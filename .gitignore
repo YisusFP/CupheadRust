@@ -1,0 +1,28 @@
+# Assets extraidos de Cuphead (no subir sprites ni audio con copyright)
+assets/
+
+# Compilados y binarios
+build/
+build_psp/
+core/target/
+*.exe
+*.dll
+*.obj
+*.o
+*.a
+*.elf
+*.PBP
+PARAM.SFO
+*.lib
+*.pdb
+
+# Dependencias externas locales (SDL2, stb)
+third_party/
+
+# Cache y rutas locales del IDE / clangd / Python
+.cache/
+.vscode/
+tools/__pycache__/
+*.pyc
+compile_commands.json
+.clangd
