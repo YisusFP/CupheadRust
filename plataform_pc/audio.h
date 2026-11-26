@@ -1,8 +1,6 @@
 #pragma once
 #include <SDL.h>
-#include <atomic>
 #include <cstdint>
-#include <cstdio>
 
 struct SoundClip
 {
@@ -21,19 +19,12 @@ struct Voice
 };
 
 const int MAX_SFX_VOICES = 12; // voces simultaneas (0 = loop de disparo); varias capas a la vez
-const int BGM_BUF_SAMPLES = 16384; // ~0.37s stereo @ 22050Hz por half-buffer (64 KB total)
 
 struct MusicStream
 {
-    FILE *fp;
-    uint32_t data_offset;
-    uint32_t data_bytes;
-    uint32_t file_pos;
-    int16_t buf[2][BGM_BUF_SAMPLES];
-    uint32_t buf_samples[2];
+    int16_t *pcm;
+    uint32_t total_samples;
     uint32_t cur_pos;
-    std::atomic<uint8_t> cur_buf;
-    std::atomic<bool> buf_ready[2];
     bool active;
     int32_t vol_q8;
 };

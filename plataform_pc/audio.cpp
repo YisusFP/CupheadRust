@@ -1,4 +1,5 @@
 #include "audio.h"
+#include <cstdio>
 #include <cstring>
 
 static uint16_t read_le16(FILE *f)
@@ -15,32 +16,6 @@ static uint32_t read_le32(FILE *f)
     if (std::fread(b, 1, 4, f) != 4)
         return 0;
     return (uint32_t)b[0] | ((uint32_t)b[1] << 8) | ((uint32_t)b[2] << 16) | ((uint32_t)b[3] << 24);
-}
-
-static uint32_t fill_music_half(MusicStream &m, int idx)
-{
-    if (!m.fp || m.data_bytes == 0)
-        return 0;
-    uint32_t target_bytes = (uint32_t)(BGM_BUF_SAMPLES * sizeof(int16_t));
-    uint8_t *dst = (uint8_t *)m.buf[idx];
-    uint32_t filled = 0;
-    while (filled < target_bytes)
-    {
-        uint32_t rem_in_file = m.data_bytes - m.file_pos;
-        if (rem_in_file == 0)
-        {
-            std::fseek(m.fp, (long)m.data_offset, SEEK_SET);
-            m.file_pos = 0;
-            rem_in_file = m.data_bytes;
-        }
-        uint32_t to_read = (target_bytes - filled < rem_in_file) ? (target_bytes - filled) : rem_in_file;
-        size_t got = std::fread(dst + filled, 1, to_read, m.fp);
-        if (got == 0)
-            break;
-        filled += (uint32_t)got;
-        m.file_pos += (uint32_t)got;
-    }
-    return filled / 2;
 }
 
 static void mix_q8_block(int32_t *accum, const int16_t *src, int count, int32_t vol_q8)
@@ -81,42 +56,20 @@ static void audio_callback(void *userdata, Uint8 *stream, int len)
         std::memset(accum, 0, sizeof(int32_t) * (size_t)block_len);
 
         MusicStream &m = eng->music;
-        if (m.active)
+        if (m.active && m.pcm && m.total_samples > 0)
         {
             int rem = block_len;
             int out_off = 0;
             while (rem > 0)
             {
-                uint8_t cb = m.cur_buf.load(std::memory_order_acquire);
-                if (!m.buf_ready[cb].load(std::memory_order_acquire))
-                {
-                    uint8_t alt = cb ^ 1;
-                    if (m.buf_ready[alt].load(std::memory_order_acquire))
-                    {
-                        m.cur_buf.store(alt, std::memory_order_release);
-                        m.cur_pos = 0;
-                        cb = alt;
-                    }
-                    else
-                    {
-                        break;
-                    }
-                }
-                int avail = (int)(m.buf_samples[cb] - m.cur_pos);
-                int chunk = (avail < rem) ? avail : rem;
-                if (chunk > 0)
-                {
-                    mix_q8_block(accum + out_off, m.buf[cb] + m.cur_pos, chunk, m.vol_q8);
-                    m.cur_pos += (uint32_t)chunk;
-                    out_off += chunk;
-                    rem -= chunk;
-                }
-                if (m.cur_pos >= m.buf_samples[cb])
-                {
-                    m.buf_ready[cb].store(false, std::memory_order_release);
-                    m.cur_buf.store(cb ^ 1, std::memory_order_release);
+                if (m.cur_pos >= m.total_samples)
                     m.cur_pos = 0;
-                }
+                uint32_t avail = m.total_samples - m.cur_pos;
+                int chunk = (avail < (uint32_t)rem) ? (int)avail : rem;
+                mix_q8_block(accum + out_off, m.pcm + m.cur_pos, chunk, m.vol_q8);
+                m.cur_pos += (uint32_t)chunk;
+                out_off += chunk;
+                rem -= chunk;
             }
         }
 
@@ -245,7 +198,7 @@ void music_open_stream(AudioEngine *eng, const char *path, float vol)
         return;
     }
     std::fseek(f, 12, SEEK_SET);
-    uint32_t data_off = 0, data_bytes = 0;
+    uint32_t data_bytes = 0;
     bool valid_fmt = false;
     while (std::fread(id, 1, 4, f) == 4)
     {
@@ -263,13 +216,12 @@ void music_open_stream(AudioEngine *eng, const char *path, float vol)
         }
         else if (std::memcmp(id, "data", 4) == 0)
         {
-            data_off = (uint32_t)std::ftell(f);
             data_bytes = sz;
             break;
         }
         std::fseek(f, next_chunk, SEEK_SET);
     }
-    if (!valid_fmt || data_bytes == 0)
+    if (!valid_fmt || data_bytes < 2 || data_bytes > 128u * 1024u * 1024u)
     {
         if (!valid_fmt)
             std::fprintf(stderr, "Formato BGM incompatible (%s): esperado PCM 22050Hz 16-bit 2ch\n", path);
@@ -277,66 +229,56 @@ void music_open_stream(AudioEngine *eng, const char *path, float vol)
         return;
     }
 
+    // Cargar la pista completa en RAM (~18 MB) para evitar fread en el bucle principal (OneDrive/disco)
+    uint32_t total_samples = data_bytes / 2;
+    int16_t *pcm = new int16_t[total_samples];
+    uint32_t read_bytes = 0;
+    uint8_t *dst = (uint8_t *)pcm;
+    uint32_t target_bytes = total_samples * 2;
+    while (read_bytes < target_bytes)
+    {
+        size_t got = std::fread(dst + read_bytes, 1, target_bytes - read_bytes, f);
+        if (got == 0)
+            break;
+        read_bytes += (uint32_t)got;
+    }
+    std::fclose(f);
+    total_samples = read_bytes / 2;
+    if (total_samples == 0)
+    {
+        delete[] pcm;
+        return;
+    }
+
     if (eng->dev)
         SDL_LockAudioDevice(eng->dev);
     MusicStream &m = eng->music;
-    m.fp = f;
-    m.data_offset = data_off;
-    m.data_bytes = data_bytes;
-    m.file_pos = 0;
+    m.pcm = pcm;
+    m.total_samples = total_samples;
     m.cur_pos = 0;
-    m.cur_buf.store(0, std::memory_order_relaxed);
     m.vol_q8 = (int32_t)(vol * 256.0f);
-    m.buf_samples[0] = fill_music_half(m, 0);
-    m.buf_ready[0].store(m.buf_samples[0] > 0, std::memory_order_relaxed);
-    m.buf_samples[1] = fill_music_half(m, 1);
-    m.buf_ready[1].store(m.buf_samples[1] > 0, std::memory_order_relaxed);
     m.active = true;
     if (eng->dev)
         SDL_UnlockAudioDevice(eng->dev);
 }
 
-void music_refill(AudioEngine *eng)
+void music_refill(AudioEngine *)
 {
-    MusicStream &m = eng->music;
-    if (!eng->dev || !m.active || !m.fp)
-        return;
-    // Verifica ambos half-buffers lock-free para recuperarse incluso tras underrun (>0.74s)
-    uint8_t cur = m.cur_buf.load(std::memory_order_acquire);
-    int order[2] = {cur ^ 1, cur};
-    for (int k = 0; k < 2; k++)
-    {
-        int idx = order[k];
-        if (!m.buf_ready[idx].load(std::memory_order_acquire))
-        {
-            uint32_t samples = fill_music_half(m, idx);
-            SDL_LockAudioDevice(eng->dev);
-            if (!m.buf_ready[idx].load(std::memory_order_relaxed))
-            {
-                m.buf_samples[idx] = samples;
-                if (m.cur_buf.load(std::memory_order_relaxed) == (uint8_t)idx)
-                    m.cur_pos = 0;
-                m.buf_ready[idx].store(samples > 0, std::memory_order_release);
-            }
-            SDL_UnlockAudioDevice(eng->dev);
-        }
-    }
 }
 
 void music_close(AudioEngine *eng)
 {
-    FILE *fp = nullptr;
+    int16_t *pcm = nullptr;
     if (eng->dev)
         SDL_LockAudioDevice(eng->dev);
     eng->music.active = false;
-    eng->music.buf_ready[0].store(false, std::memory_order_relaxed);
-    eng->music.buf_ready[1].store(false, std::memory_order_relaxed);
-    fp = eng->music.fp;
-    eng->music.fp = nullptr;
+    pcm = eng->music.pcm;
+    eng->music.pcm = nullptr;
+    eng->music.total_samples = 0;
+    eng->music.cur_pos = 0;
     if (eng->dev)
         SDL_UnlockAudioDevice(eng->dev);
-    if (fp)
-        std::fclose(fp);
+    delete[] pcm;
 }
 
 void audio_play_sfx_unlocked(AudioEngine *eng, const SoundClip *clip, float vol)
