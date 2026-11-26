@@ -93,6 +93,8 @@ static void start_preloader(int phase, int count, const char *pattern)
             std::snprintf(path, sizeof(path), pattern, i);
             int w = 0, h = 0, ch = 0;
             unsigned char *px = stbi_load(path, &w, &h, &ch, 4);
+            if (!px)
+                std::fprintf(stderr, "No se pudo cargar %s: %s\n", path, stbi_failure_reason());
             g_loader.pages[i].pixels = px;
             g_loader.pages[i].w = w;
             g_loader.pages[i].h = h;
@@ -179,6 +181,8 @@ Sprite load_sprite(SDL_Renderer *r, const char *path, SDL_BlendMode blend)
 {
     int w = 0, h = 0, ch = 0;
     unsigned char *pixels = stbi_load(path, &w, &h, &ch, 4);
+    if (!pixels)
+        std::fprintf(stderr, "No se pudo cargar %s: %s\n", path, stbi_failure_reason());
     return create_texture_from_rgba(r, pixels, w, h, blend);
 }
 
@@ -225,6 +229,31 @@ static bool has_active_radish_vfx(const GameState &state)
     return false;
 }
 
+// Efectos que dibujan con el atlas de la Papa / la Cebolla: no se puede descargar el atlas
+// mientras alguno siga vivo (draw_atlas_vfx los omite en silencio si la textura no esta).
+static bool has_active_vfx_of(const GameState &state, uint8_t kind_a, uint8_t kind_b, uint8_t kind_c)
+{
+    for (int i = 0; i < MAX_VFX; i++)
+    {
+        if (!state.vfx[i].active)
+            continue;
+        uint8_t k = state.vfx[i].kind;
+        if (k == kind_a || k == kind_b || k == kind_c)
+            return true;
+    }
+    return false;
+}
+
+static bool has_active_potato_vfx(const GameState &state)
+{
+    return has_active_vfx_of(state, VFX_POTATO_SPIT, VFX_POTATO_SHOT_DIE, VFX_POTATO_PINK_DIE);
+}
+
+static bool has_active_onion_vfx(const GameState &state)
+{
+    return has_active_vfx_of(state, VFX_ONION_TEAR_DIE, VFX_ONION_PINK_DIE, VFX_ONION_PINK_DIE);
+}
+
 void step_level_phase_assets(SDL_Renderer *r, Assets &assets, const GameState &state)
 {
     if (state.enemy.phase == 0 && state.enemy.anim_id == 5)
@@ -243,7 +272,7 @@ void step_level_phase_assets(SDL_Renderer *r, Assets &assets, const GameState &s
     else if (state.enemy.phase == 1)
     {
         finish_preload(r, 1, g_phase_loaded[1], assets.onion, ONION_ATLAS_PAGES, "assets/onion_atlas_%d.png");
-        if (!has_active_enemy_bullet(state, 0))
+        if (!has_active_enemy_bullet(state, 0) && !has_active_potato_vfx(state))
             free_atlas_staggered(assets.potato, POTATO_ATLAS_PAGES, 2);
 
         if (state.enemy.anim_id == 7 && !g_radish_loaded)
@@ -271,7 +300,7 @@ void step_level_phase_assets(SDL_Renderer *r, Assets &assets, const GameState &s
             g_dirt_loaded = false;
         }
         // onion_atlas se descarga inmediatamente tras Cebolla incluso si el Rábano secreto sigue vivo
-        if (!has_active_enemy_bullet(state, 1))
+        if (!has_active_enemy_bullet(state, 1) && !has_active_onion_vfx(state))
             free_atlas_staggered(assets.onion, ONION_ATLAS_PAGES, 2);
         if (state.veggies.radish.active && !g_radish_loaded)
         {

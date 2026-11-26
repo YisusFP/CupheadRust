@@ -30,8 +30,8 @@ pub fn update_shake(state: &mut GameState, dt: f32) {
     }
     let val = (1.0 - state.shake_timer / state.shake_duration).max(0.0);
     let half = state.shake_amount * 0.5;
-    let rx = rand_range(&mut state.rng, -half, half);
-    let ry = rand_range(&mut state.rng, -half, half);
+    let rx = rand_range(&mut state.vfx_rng, -half, half);
+    let ry = rand_range(&mut state.vfx_rng, -half, half);
     state.shake_x = rx * val;
     state.shake_y = ry * val;
     state.shake_timer += dt;
@@ -177,9 +177,9 @@ pub fn update_vfx(state: &mut GameState, dt: f32) {
 
 pub fn spawn_radish_pieces(state: &mut GameState, x: f32, y: f32) {
     for variant in 0..4u8 {
-        let vx = rand_range(&mut state.rng, -900.0, 900.0);
-        let vy = rand_range(&mut state.rng, 1125.0, 2325.0);
-        let rot_speed = rand_range(&mut state.rng, -540.0, 540.0);
+        let vx = rand_range(&mut state.vfx_rng, -900.0, 900.0);
+        let vy = rand_range(&mut state.vfx_rng, 1125.0, 2325.0);
+        let rot_speed = rand_range(&mut state.vfx_rng, -540.0, 540.0);
         spawn_vfx(state, VFX_RADISH_BIT, variant, x, y, vx, vy, -6000.0, rot_speed, 1);
     }
 }

@@ -24,6 +24,40 @@ const uint8_t VFX_POTATO_PINK_DIE = 12;
 const uint8_t VFX_ONION_TEAR_DIE = 13;
 const uint8_t VFX_ONION_PINK_DIE = 14;
 
+// Banderas de sonido (bitmask en GameState.sfx_flags). Deben coincidir con core/src/types.rs;
+// el test `ffi_header_matches_rust_constants` falla si dejan de coincidir.
+const uint32_t SFX_JUMP             = 1u << 0;
+const uint32_t SFX_DASH             = 1u << 1;
+const uint32_t SFX_SHOOT            = 1u << 2;
+const uint32_t SFX_PARRY            = 1u << 3;
+const uint32_t SFX_HIT              = 1u << 4;
+const uint32_t SFX_POTATO_SPIT      = 1u << 5;
+const uint32_t SFX_CARROT_BEAM      = 1u << 6;
+const uint32_t SFX_KNOCKOUT         = 1u << 7;
+const uint32_t SFX_EX_FIRE          = 1u << 8;
+const uint32_t SFX_EX_HIT           = 1u << 9;
+const uint32_t SFX_PARRY_FULL       = 1u << 10;
+const uint32_t SFX_LAND             = 1u << 11;
+const uint32_t SFX_PARRY_POWER      = 1u << 12;
+const uint32_t SFX_DAMAGE_CRACK     = 1u << 13;
+const uint32_t SFX_POTATO_GROUND    = 1u << 14;
+const uint32_t SFX_POTATO_WORM      = 1u << 15;
+const uint32_t SFX_ONION_RISE       = 1u << 16;
+const uint32_t SFX_ONION_CRY        = 1u << 17;
+const uint32_t SFX_ONION_DROP       = 1u << 18;
+const uint32_t SFX_ONION_DIE        = 1u << 19;
+const uint32_t SFX_ONION_BASHFUL    = 1u << 20;
+const uint32_t SFX_RADISH_START     = 1u << 21;
+const uint32_t SFX_RADISH_DIE       = 1u << 22;
+const uint32_t SFX_CARROT_RISE      = 1u << 23;
+const uint32_t SFX_CARROT_MIND      = 1u << 24;
+const uint32_t SFX_CARROT_DIE       = 1u << 25;
+const uint32_t SFX_BOSS_EXPLO       = 1u << 26;
+const uint32_t SFX_WORM_EXPLODE     = 1u << 27;
+const uint32_t SFX_CARROT_BOMB      = 1u << 28;
+const uint32_t SFX_RADISH_END       = 1u << 29;
+const uint32_t SFX_RADISH_VOICE_DIE = 1u << 30;
+
 struct Bullet
 {
     bool active;
@@ -226,6 +260,7 @@ struct GameState
     uint8_t _intro_pad[3];
     float intro_timer;
     float win_timer;
+    uint32_t vfx_rng; // RNG solo para efectos visuales (no toca el de los jefes)
 };
 
 const float INTRO_CARD_START = 1.9f;      // 0.4 + 0.25 + 0.25 + LevelIntroTime(1s)
@@ -244,7 +279,8 @@ static_assert(sizeof(BgCarrot) == 12, "FFI BgCarrot size mismatch");
 static_assert(sizeof(Vfx) == 36, "FFI Vfx size mismatch");
 static_assert(sizeof(VeggiesState) == 156, "FFI VeggiesState size mismatch");
 static_assert(sizeof(InputState) == 8, "FFI InputState size mismatch");
-static_assert(sizeof(GameState) == 3492, "FFI GameState size mismatch");
+static_assert(sizeof(GameState) == 3496, "FFI GameState size mismatch");
+static_assert(offsetof(GameState, vfx_rng) == 3492, "FFI vfx_rng offset mismatch");
 static_assert(offsetof(GameState, bullets) == 48, "FFI bullets offset mismatch");
 static_assert(offsetof(GameState, enemy) == 688, "FFI enemy offset mismatch");
 static_assert(offsetof(GameState, enemy_Bullets) == 772, "FFI enemy_Bullets offset mismatch");

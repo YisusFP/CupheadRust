@@ -1,5 +1,6 @@
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
+#include <cstdio>
 #include "assets.h"
 #include "audio.h"
 #include "ffi_core.h"
@@ -77,32 +78,32 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
     if (lock && audio.dev)
         SDL_LockAudioDevice(audio.dev);
 
-    if (flags & (1 << 0))
+    if (flags & SFX_JUMP)
         play_clip(audio, bank.sfx_jump, 0.6f);
-    if (flags & (1 << 1))
+    if (flags & SFX_DASH)
         play_clip(audio, bank.sfx_dash, 0.6f);
-    if (flags & (1 << 3))
+    if (flags & SFX_PARRY)
         play_clip(audio, bank.sfx_parry, 0.75f);
-    if (flags & (1 << 4))
+    if (flags & SFX_HIT)
         play_variant(audio, bank.sfx_hit, 5, 0.75f);
     // Volumenes exactos por key (AudioSource.m_Volume del banco de scene_level_veggies.unity)
-    if (flags & (1 << 5))
+    if (flags & SFX_POTATO_SPIT)
         play_variant(audio, bank.sfx_potato_spit, 3, 0.75f);   // levels_veggies_potato_spit
-    if (flags & (1 << 6))
+    if (flags & SFX_CARROT_BEAM)
         play_variant(audio, bank.sfx_carrot_beam, 2, 0.30f);   // level_veggies_carrot_beam
-    if (flags & (1 << 7))
+    if (flags & SFX_KNOCKOUT)
         play_clip(audio, bank.sfx_knockout, 0.55f); // Announcer (-7 dB)
-    if (flags & (1 << 8))
+    if (flags & SFX_EX_FIRE)
         play_clip(audio, bank.sfx_ex_fire, 0.70f);
-    if (flags & (1 << 9))
+    if (flags & SFX_EX_HIT)
         play_clip(audio, bank.sfx_ex_hit, 0.75f);
-    if (flags & (1 << 10))
+    if (flags & SFX_PARRY_FULL)
         play_clip(audio, bank.sfx_parry_full, 0.75f);
-    if (flags & (1 << 11))
+    if (flags & SFX_LAND)
         play_clip(audio, bank.sfx_land, 0.55f);
-    if (flags & (1 << 12))
+    if (flags & SFX_PARRY_POWER)
         play_clip(audio, bank.sfx_parry_power, 0.70f);
-    if (flags & (1 << 13))
+    if (flags & SFX_DAMAGE_CRACK)
     {
         // LevelPlayerAnimationController.OnDamageTaken: player_damage_crack_levelN segun la
         // vida ANTES del golpe (4->level1, 3->level2, 2->level3, 1->level4).
@@ -110,39 +111,39 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
         int level = (health_before >= 4) ? 1 : (health_before == 3) ? 2 : (health_before == 2) ? 3 : 4;
         play_clip(audio, bank.sfx_damage_crack[level - 1], 0.70f);
     }
-    if (flags & (1 << 14))
+    if (flags & SFX_POTATO_GROUND)
         play_clip(audio, bank.sfx_potato_ground, 0.70f);       // level_veggies_potato_ground
-    if (flags & (1 << 15))
+    if (flags & SFX_POTATO_WORM)
         play_variant(audio, bank.sfx_potato_worm, 2, 0.80f);   // level_veggies_potato_spit_worm
-    if (flags & (1 << 16))
+    if (flags & SFX_ONION_RISE)
         play_clip(audio, bank.sfx_onion_rise, 0.80f);          // level_veggies_onion_rise
-    if (flags & (1 << 17))
+    if (flags & SFX_ONION_CRY)
         play_clip(audio, bank.sfx_onion_crying, 0.65f);        // level_veggies_onion_crying
-    if (flags & (1 << 18))
+    if (flags & SFX_ONION_DROP)
         play_variant(audio, bank.sfx_onion_teardrop, 6, 0.45f); // level_veggies_onion_teardrop
-    if (flags & (1 << 19))
+    if (flags & SFX_ONION_DIE)
         play_clip(audio, bank.sfx_onion_die, 0.70f);           // level_veggies_onion_die
-    if (flags & (1 << 20))
+    if (flags & SFX_ONION_BASHFUL)
         play_clip(audio, bank.sfx_onion_bashful, 0.70f);       // level_veggies_onion_exit_bashful
-    if (flags & (1 << 21))
+    if (flags & SFX_RADISH_START)
         play_clip(audio, bank.sfx_radish_start, 0.82f);        // level_veggies_raddish_start
-    if (flags & (1 << 22))
+    if (flags & SFX_RADISH_DIE)
         play_clip(audio, bank.sfx_radish_death, 1.00f);        // level_veggies_raddish_death
-    if (flags & (1 << 23))
+    if (flags & SFX_CARROT_RISE)
         play_clip(audio, bank.sfx_carrot_rise, 0.75f);         // level_veggies_carrot_rise
-    if (flags & (1 << 24))
+    if (flags & SFX_CARROT_MIND)
         play_clip(audio, bank.sfx_carrot_mindmeld, 0.60f);     // level_veggies_mindmeld_start
-    if (flags & (1 << 25))
+    if (flags & SFX_CARROT_DIE)
         play_clip(audio, bank.sfx_carrot_die, 1.00f);          // level_veggies_carrot_die
-    if (flags & (1 << 26))
+    if (flags & SFX_BOSS_EXPLO)
         play_clip(audio, bank.sfx_boss_explo, 0.80f);          // level_explosion_boss_death (m_Volume=0.8)
-    if (flags & (1 << 27))
+    if (flags & SFX_WORM_EXPLODE)
         play_variant(audio, bank.sfx_worm_explode, 2, 1.00f);  // level_veggies_potato_worm_explode
-    if (flags & (1 << 28))
+    if (flags & SFX_CARROT_BOMB)
         play_variant(audio, bank.sfx_carrot_bomb, 4, 1.00f);   // level_veggies_carrot_projectile_death
-    if (flags & (1 << 29))
+    if (flags & SFX_RADISH_END)
         play_clip(audio, bank.sfx_radish_end, 0.85f);          // level_veggies_raddish_end
-    if (flags & (1 << 30))
+    if (flags & SFX_RADISH_VOICE_DIE)
         play_clip(audio, bank.sfx_radish_voice_death, 0.85f);  // veggies_raddish_voice_death
     if (shoot_changed)
     {
@@ -179,7 +180,7 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
 
     // Level.knockoutSFX_cr: campana + voz. La campana llega como SFX_KNOCKOUT; la voz
     // se dispara con ese flag o al marcarse level_won (lo que ocurra primero).
-    if (!ko.active && (state.level_won || (flags & (1 << 7))))
+    if (!ko.active && (state.level_won || (flags & SFX_KNOCKOUT)))
     {
         ko.active = true;
         ko.timer = 0.0f;
@@ -207,13 +208,38 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
 
 int main()
 {
-    SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO);
+    if (SDL_Init(SDL_INIT_VIDEO) != 0)
+    {
+        std::fprintf(stderr, "SDL_Init fallo: %s\n", SDL_GetError());
+        return 1;
+    }
+    // Sin audio el juego sigue funcionando (audio.dev queda en 0 y todo se omite)
+    if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
+        std::fprintf(stderr, "Audio no disponible: %s\n", SDL_GetError());
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
     SDL_Window *window = SDL_CreateWindow("cuphead", SDL_WINDOWPOS_CENTERED,
                                           SDL_WINDOWPOS_CENTERED, 1280, 720,
                                           SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
+    if (!window)
+    {
+        std::fprintf(stderr, "SDL_CreateWindow fallo: %s\n", SDL_GetError());
+        SDL_Quit();
+        return 1;
+    }
     SDL_Renderer *renderer = SDL_CreateRenderer(
         window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+    if (!renderer)
+    {
+        std::fprintf(stderr, "Render acelerado no disponible (%s); usando software\n", SDL_GetError());
+        renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE);
+    }
+    if (!renderer)
+    {
+        std::fprintf(stderr, "SDL_CreateRenderer fallo: %s\n", SDL_GetError());
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        return 1;
+    }
     SDL_RenderSetLogicalSize(renderer, 1280, 720);
 
     Assets assets = load_level_assets(renderer);
@@ -306,6 +332,12 @@ int main()
         {
             render_game(renderer, state, assets, show_debug);
             first_frame = false;
+        }
+        else
+        {
+            // Sin paso ni dibujo no hay vsync que frene el bucle: cede la CPU hasta el
+            // siguiente paso de simulacion (antes giraba al 100% en monitores > 60 Hz).
+            SDL_Delay(1);
         }
     }
 

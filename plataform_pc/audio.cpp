@@ -203,7 +203,10 @@ SoundClip load_wav(const char *path)
     SDL_AudioSpec spec = {};
     SoundClip c = {nullptr, 0, 256};
     if (!SDL_LoadWAV(path, &spec, &c.data, &c.len))
+    {
+        std::fprintf(stderr, "No se pudo cargar %s: %s\n", path, SDL_GetError());
         return c;
+    }
     if (spec.freq != 22050 || spec.channels != 2 || spec.format != AUDIO_S16LSB)
     {
         std::fprintf(stderr, "Formato WAV incompatible (%s): esperado 22050Hz S16LSB 2ch\n", path);
@@ -231,7 +234,10 @@ void music_open_stream(AudioEngine *eng, const char *path, float vol)
     music_close(eng);
     FILE *f = std::fopen(path, "rb");
     if (!f)
+    {
+        std::fprintf(stderr, "No se pudo abrir la musica %s\n", path);
         return;
+    }
     char id[4] = {};
     if (std::fread(id, 1, 4, f) != 4 || std::memcmp(id, "RIFF", 4) != 0)
     {

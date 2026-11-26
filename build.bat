@@ -4,7 +4,10 @@ where cl >nul 2>nul || call "C:\Program Files (x86)\Microsoft Visual Studio\2022
 
 pushd core
 cargo build
-if errorlevel 1 exit /b 1
+if errorlevel 1 (
+    popd
+    exit /b 1
+)
 popd
 
 if not exist build mkdir build

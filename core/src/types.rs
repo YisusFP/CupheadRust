@@ -332,7 +332,7 @@ pub struct GameState {
     pub world_time: f32,
     pub hitstop_timer: f32,
     pub buffer_timer: f32,
-    pub buffered_input: u8, // 0 = Ninguno, 1 = Salto/Parry, 2 = Dash
+    pub buffered_input: u8, // 0 = Ninguno, 1 = Salto/Parry, 2 = Dash, 3 = EX
     pub veggies: VeggiesState,
     pub shake_x: f32,
     pub shake_y: f32,
@@ -355,6 +355,8 @@ pub struct GameState {
     pub _intro_pad: [u8; 3],
     pub intro_timer: f32,
     pub win_timer: f32,
+    // RNG solo para efectos visuales. Va al final para no mover los offsets anteriores.
+    pub vfx_rng: u32,
 }
 
 const _: () = {
@@ -367,5 +369,12 @@ const _: () = {
     assert!(core::mem::size_of::<Vfx>() == 36);
     assert!(core::mem::size_of::<VeggiesState>() == 156);
     assert!(core::mem::size_of::<InputState>() == 8);
-    assert!(core::mem::size_of::<GameState>() == 3492);
+    assert!(core::mem::size_of::<GameState>() == 3496);
+    // Mismos offsets que verifica plataform_pc/ffi_core.h del lado C++
+    assert!(core::mem::offset_of!(GameState, bullets) == 48);
+    assert!(core::mem::offset_of!(GameState, enemy) == 688);
+    assert!(core::mem::offset_of!(GameState, enemy_bullets) == 772);
+    assert!(core::mem::offset_of!(GameState, rng) == 1944);
+    assert!(core::mem::offset_of!(GameState, veggies) == 1968);
+    assert!(core::mem::offset_of!(GameState, vfx_rng) == 3492);
 };

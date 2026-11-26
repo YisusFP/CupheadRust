@@ -79,7 +79,7 @@ fn check_parry_prepass(state: &mut GameState, player_cy: f32) -> bool {
         let parry_reach = PARRY_RADIUS + parry_eb_r;
         if (pdx * pdx + pdy * pdy) <= (parry_reach * parry_reach) {
             state.sfx_flags |= SFX_PARRY;
-            if eb.kind == 0 && eb.parryable {
+            if eb.kind == 0 {
                 // VeggiesLevelSpit.Die(): la lombriz rosa explota al morir
                 state.sfx_flags |= SFX_WORM_EXPLODE;
             }

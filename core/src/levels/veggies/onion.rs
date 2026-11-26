@@ -41,6 +41,7 @@ fn start_cry_cycle(state: &mut GameState) {
     state.veggies.onion_right_timer = TEAR_ANTICIPATE + random_tear_delay(&mut state.rng);
 }
 
+#[allow(clippy::too_many_arguments)]
 fn step_tear_side(
     bullets: &mut [EnemyBullet; MAX_ENEMY_BULLETS],
     rng: &mut u32,
@@ -53,7 +54,7 @@ fn step_tear_side(
 ) {
     *timer -= dt;
     if *timer <= 0.0 {
-        let offset = PATTERNS[pat][(*idx as usize) % 11];
+        let offset = PATTERNS[pat][(*idx as usize) % (PATTERN_LEN as usize)];
         *idx += 1;
         *pink_left -= 1;
         let is_pink = *pink_left <= 0;

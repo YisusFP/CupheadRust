@@ -19,6 +19,8 @@ fn panic(_info: &core::panic::PanicInfo) -> ! {
 #[cfg(test)]
 mod tests;
 
+// Los punteros vienen de C++ y se validan contra null; clippy no puede saberlo.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
 pub extern "C" fn game_init(state: *mut GameState, seed: u32) {
     if state.is_null() {
@@ -179,12 +181,16 @@ pub extern "C" fn game_init(state: *mut GameState, seed: u32) {
         _intro_pad: [0; 3],
         intro_timer: 0.0,
         win_timer: 0.0,
+        // RNG aparte para efectos visuales (temblor, piezas del rabano): asi no altera
+        // la secuencia aleatoria que usan los patrones de los jefes.
+        vfx_rng: (seed ^ 0x9E37_79B9) | 1,
     };
     unsafe {
         core::ptr::write(state, init);
     }
 }
 
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
 pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, dt: f32) {
     if state.is_null() || input.is_null() || !dt.is_finite() || dt <= 0.0 {

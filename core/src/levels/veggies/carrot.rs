@@ -12,9 +12,14 @@ fn reset_bg_wave(state: &mut GameState) {
     state.enemy_fire_timer = 0.0;
 }
 
+// Espera entre ataques de rayo: 6.8s + Random(0, 1.2s)
+fn next_beam_delay(rng: &mut u32) -> f32 {
+    6.8 + (next_rand(rng) % 1201) as f32 * 0.001
+}
+
 pub fn start_fight(state: &mut GameState) {
     state.veggies.carrot_beam_state = 0;
-    state.veggies.carrot_beam_timer = 6.8 + (next_rand(&mut state.rng) % 1201) as f32 * 0.001;
+    state.veggies.carrot_beam_timer = next_beam_delay(&mut state.rng);
     state.enemy_shot_count = 0;
     reset_bg_wave(state);
 }
@@ -114,7 +119,7 @@ pub fn update(state: &mut GameState, dt: f32) {
             state.enemy.anim_id = 0;
             state.enemy.anim_time = 0.0;
             state.veggies.carrot_beam_state = 0;
-            state.veggies.carrot_beam_timer = 6.8 + (next_rand(&mut state.rng) % 1201) as f32 * 0.001;
+            state.veggies.carrot_beam_timer = next_beam_delay(&mut state.rng);
             state.enemy_shot_count = 0;
             reset_bg_wave(state);
         }

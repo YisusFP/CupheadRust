@@ -162,7 +162,7 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
             }
         }
 
-        if bx < -740.0 || bx > 740.0 || by < -420.0 || by > 700.0 {
+        if !(-740.0..=740.0).contains(&bx) || !(-420.0..=700.0).contains(&by) {
             state.bullets[i].active = false;
         }
     }
@@ -179,8 +179,8 @@ pub fn fire_peashot_ex(state: &mut GameState) {
         dx = state.facing as f32;
     }
     if dx != 0.0 && dy != 0.0 {
-        dx *= 0.70710677;
-        dy *= 0.70710677;
+        dx *= core::f32::consts::FRAC_1_SQRT_2;
+        dy *= core::f32::consts::FRAC_1_SQRT_2;
     }
     for ex in &mut state.ex_bullets {
         if !ex.active {
@@ -322,8 +322,8 @@ pub fn try_shoot(state: &mut GameState, input: &InputState) {
     let mut dx = state.aim_x as f32;
     let mut dy = state.aim_y as f32;
     if dx != 0.0 && dy != 0.0 {
-        dx *= 0.7071;
-        dy *= 0.7071;
+        dx *= core::f32::consts::FRAC_1_SQRT_2;
+        dy *= core::f32::consts::FRAC_1_SQRT_2;
     }
 
     let running = !state.locked && !state.ducking && state.grounded && input.move_x != 0;

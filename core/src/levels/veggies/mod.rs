@@ -6,6 +6,7 @@ use crate::math::sqrtf;
 use crate::rng::next_rand;
 use crate::types::*;
 
+#[allow(clippy::too_many_arguments)]
 pub fn spawn_enemy_bullet(
     bullets: &mut [EnemyBullet; MAX_ENEMY_BULLETS],
     kind: u8,
