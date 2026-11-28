@@ -550,7 +550,7 @@ void title_menu_dispatch_audio(AudioEngine &audio, TitleMenuAssets &a, const Men
         if (FILE *fp = std::fopen("assets/audio/bgm_title_alt.wav", "rb"))
         {
             std::fclose(fp);
-            music_open_stream(&audio, "assets/audio/bgm_title_alt.wav", 0.24f * mscale);
+            music_open_stream(&audio, "assets/audio/bgm_title_alt.wav", 0.50f * mscale); // MUS_Intro_DontDealWithDevil_Vocal_666 (bgmAlt2)
         }
     }
     if (audio.dev)

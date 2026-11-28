@@ -18,10 +18,14 @@ constexpr int slot_bytes = 12;
 constexpr int options_bytes_v1 = 8;
 constexpr int options_bytes_v2 = 13;
 constexpr int progress_offset = slot_bytes + options_bytes_v2;
-constexpr int profile_bytes = progress_offset + 3;
+constexpr int extras_offset = progress_offset + 3;
+constexpr int extras_per_slot = 7;
+constexpr int profile_bytes_v3 = extras_offset;
+constexpr int profile_bytes = extras_offset + 3 * extras_per_slot;
 constexpr uint8_t options_version_v1 = 1;
 constexpr uint8_t options_version_v2 = 2;
 constexpr uint8_t profile_version_v3 = 3;
+constexpr uint8_t profile_version_v4 = 4;
 }
 
 void title_menu_load_profile(MenuState &ms, ProfileProgress &progress)
@@ -43,7 +47,7 @@ void title_menu_load_profile(MenuState &ms, ProfileProgress &progress)
         ms.slots[i] = {slot[0] == 1, slot[1] == 1, slot[2], slot[3]};
         if (!ms.slots[i].used)
             continue;
-        if (length >= profile_bytes && bytes[12] == profile_version_v3)
+        if (length >= profile_bytes_v3 && (bytes[12] == profile_version_v3 || bytes[12] == profile_version_v4))
         {
             const uint8_t saved = bytes[progress_offset + i];
             if (saved <= 13)
@@ -55,8 +59,24 @@ void title_menu_load_profile(MenuState &ms, ProfileProgress &progress)
             progress.slots[i].root_pack_cleared = true;
         }
     }
+    if (length >= profile_bytes && bytes[12] == profile_version_v4)
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            const uint8_t *e = bytes + extras_offset + i * extras_per_slot;
+            if (!ms.slots[i].used)
+                continue;
+            SlotProgress &p = progress.slots[i];
+            p.slime_cleared = e[0] == 1;
+            p.best_slime_grade = e[1] <= 12 ? e[1] : 0;
+            p.map_valid = e[2] == 1;
+            p.map_x_cm = static_cast<int16_t>(e[3] | (e[4] << 8));
+            p.map_y_cm = static_cast<int16_t>(e[5] | (e[6] << 8));
+        }
+    }
     if (length >= slot_bytes + options_bytes_v1 &&
-        (bytes[12] == options_version_v1 || bytes[12] == options_version_v2 || bytes[12] == profile_version_v3))
+        (bytes[12] == options_version_v1 || bytes[12] == options_version_v2 || bytes[12] == profile_version_v3 ||
+         bytes[12] == profile_version_v4))
     {
         ms.master_vol = bytes[13] <= 10 ? bytes[13] : ms.master_vol;
         ms.music_vol = bytes[14] <= 10 ? bytes[14] : ms.music_vol;
@@ -66,7 +86,7 @@ void title_menu_load_profile(MenuState &ms, ProfileProgress &progress)
         ms.filter = bytes[18] <= 2 ? bytes[18] : ms.filter;
         ms.language = bytes[19] <= 2 ? bytes[19] : ms.language;
     }
-    if (length >= progress_offset && (bytes[12] == options_version_v2 || bytes[12] == profile_version_v3))
+    if (length >= progress_offset && (bytes[12] == options_version_v2 || bytes[12] == profile_version_v3 || bytes[12] == profile_version_v4))
     {
         ms.resolution = bytes[20] <= 2 ? bytes[20] : ms.resolution;
         ms.vsync = bytes[21] == 1;
@@ -88,6 +108,18 @@ bool record_root_pack_win(SaveSlot &slot, SlotProgress &progress, uint8_t grade)
     return true;
 }
 
+bool record_slime_win(SaveSlot &slot, SlotProgress &progress, uint8_t grade)
+{
+    const uint8_t best = std::max(grade, progress.best_slime_grade);
+    if (!slot.used || (progress.slime_cleared && progress.best_slime_grade == best && slot.percent >= 30))
+        return false;
+    progress.slime_cleared = true;
+    progress.best_slime_grade = best;
+    slot.world = std::max<uint8_t>(slot.world, 1);
+    slot.percent = std::max<uint8_t>(slot.percent, 30);
+    return true;
+}
+
 bool title_menu_save_profile(const MenuState &ms, const ProfileProgress &progress)
 {
     uint8_t bytes[profile_bytes] = {};
@@ -101,8 +133,19 @@ bool title_menu_save_profile(const MenuState &ms, const ProfileProgress &progres
         const SlotProgress &level = progress.slots[i];
         if (slot.used && level.root_pack_cleared)
             bytes[progress_offset + i] = static_cast<uint8_t>(1 + level.best_root_pack_grade);
+        if (slot.used)
+        {
+            uint8_t *e = bytes + extras_offset + i * extras_per_slot;
+            e[0] = level.slime_cleared;
+            e[1] = level.best_slime_grade;
+            e[2] = level.map_valid;
+            e[3] = static_cast<uint8_t>(level.map_x_cm & 0xFF);
+            e[4] = static_cast<uint8_t>((level.map_x_cm >> 8) & 0xFF);
+            e[5] = static_cast<uint8_t>(level.map_y_cm & 0xFF);
+            e[6] = static_cast<uint8_t>((level.map_y_cm >> 8) & 0xFF);
+        }
     }
-    bytes[12] = profile_version_v3;
+    bytes[12] = profile_version_v4;
     bytes[13] = ms.master_vol;
     bytes[14] = ms.music_vol;
     bytes[15] = ms.sfx_vol;

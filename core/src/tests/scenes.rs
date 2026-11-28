@@ -356,3 +356,27 @@ fn startup_menu_splash_title_slots_player_select_delete_and_options() {
     assert!(!ms.slots[0].used);
     assert_eq!(ms.action, MENU_ACT_SAVE_SLOTS);
 }
+
+#[test]
+fn world_map_entries_follow_original_loaders() {
+    use crate::worldmap::*;
+    let mut ms = core::mem::MaybeUninit::<MapState>::zeroed();
+    map_init(ms.as_mut_ptr(), 1);
+    let mut ms = unsafe { ms.assume_init() };
+    unsafe {
+        assert_eq!(map_entry_at(&ms), 0);
+        for id in [1u8, 2u8] {
+            let (mut rx, mut ry) = (0.0f32, 0.0f32);
+            assert!(map_entry_return_pos(id, &mut rx, &mut ry));
+            // Al volver de un nivel el jugador queda justo fuera de la zona (evita reentrar al instante)
+            map_place_player(&mut ms, rx, ry);
+            assert_eq!((ms.x, ms.y), (rx, ry));
+            assert_eq!(map_entry_at(&ms), 0, "entrada {id}");
+        }
+        map_place_player(&mut ms, -3.28, -4.99);
+        assert_eq!(map_entry_at(&ms), 1);
+        map_place_player(&mut ms, 0.57, 3.10);
+        assert_eq!(map_entry_at(&ms), 2);
+        assert!(!map_entry_return_pos(9, core::ptr::null_mut(), core::ptr::null_mut()));
+    }
+}

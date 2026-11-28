@@ -10,8 +10,27 @@ pub const MAP_CAM_HALF_W: f32 = 6.4; // CupheadMapCamera.cs: Ortho 3.6 -> 12.8 x
 pub const MAP_CAM_HALF_H: f32 = 3.6;
 pub const MAP_CAM_LERP: f32 = 6.0;
 pub const MAP_WALK_CYCLE: f32 = 16.0 / 30.0; // 0.53333336s
-const ROOT_PACK_ENTRY: (f32, f32) = (-1.95, -5.48);
-const ROOT_PACK_ENTRY_RADIUS: f32 = 0.72;
+
+// scene_map_world_1.unity: MapLevelLoader de cada nivel (posicion del objeto + interactionPoint,
+// interactionDistance y returnPositions.singlePlayer).
+pub const ENTRY_NONE: u8 = 0;
+pub const ENTRY_VEGGIES: u8 = 1; // The Root Pack (Levels.Veggies)
+pub const ENTRY_SLIME: u8 = 2; // Ruse of an Ooze (Levels.Slime)
+
+struct MapEntry {
+    id: u8,
+    point: (f32, f32),
+    distance: f32,
+    ret: (f32, f32),
+}
+
+const ENTRIES: [MapEntry; 2] = [
+    MapEntry { id: ENTRY_VEGGIES, point: (-3.28, -4.99), distance: 1.57, ret: (-1.64, -4.70) },
+    MapEntry { id: ENTRY_SLIME, point: (0.57, 3.10), distance: 0.80, ret: (0.30, 2.28) },
+];
+
+// Posicion usada solo para partidas viejas que ya habian superado el primer nivel
+const ROOT_PACK_ENTRY: (f32, f32) = (-1.64, -4.70);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -65,14 +84,60 @@ fn clamp_cam(tx: f32, ty: f32) -> (f32, f32) {
     )
 }
 
+/// Devuelve el nivel cuya zona de interaccion contiene al jugador (AbstractMapInteractiveEntity.PlayerWithinDistance).
+///
+/// # Safety
+/// A non-null pointer must point to an initialized map state.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn map_entry_at(state: *const MapState) -> u8 {
+    let Some(state) = (unsafe { state.as_ref() }) else { return ENTRY_NONE };
+    let mut best = (ENTRY_NONE, f32::MAX);
+    for e in &ENTRIES {
+        let dx = state.x - e.point.0;
+        let dy = state.y - e.point.1;
+        let d2 = dx * dx + dy * dy;
+        if d2 <= e.distance * e.distance && d2 < best.1 {
+            best = (e.id, d2);
+        }
+    }
+    best.0
+}
+
+/// Posicion a la que vuelve el jugador al salir del nivel (loader + returnPositions.singlePlayer).
+///
+/// # Safety
+/// `x` and `y` must be null or valid for writes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn map_entry_return_pos(id: u8, x: *mut f32, y: *mut f32) -> bool {
+    let Some(e) = ENTRIES.iter().find(|e| e.id == id) else { return false };
+    if let Some(x) = unsafe { x.as_mut() } {
+        *x = e.ret.0;
+    }
+    if let Some(y) = unsafe { y.as_mut() } {
+        *y = e.ret.1;
+    }
+    true
+}
+
 /// # Safety
 /// A non-null pointer must point to an initialized map state.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn map_at_root_pack_entry(state: *const MapState) -> bool {
-    let Some(state) = (unsafe { state.as_ref() }) else { return false };
-    let dx = state.x - ROOT_PACK_ENTRY.0;
-    let dy = state.y - ROOT_PACK_ENTRY.1;
-    dx * dx + dy * dy <= ROOT_PACK_ENTRY_RADIUS * ROOT_PACK_ENTRY_RADIUS
+    unsafe { map_entry_at(state) == ENTRY_VEGGIES }
+}
+
+/// Reinicia el mapa y coloca al jugador en una posicion guardada (Map.CreatePlayers).
+///
+/// # Safety
+/// A non-null pointer must uniquely reference an initialized map state.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn map_place_player(state: *mut MapState, x: f32, y: f32) {
+    let Some(state) = (unsafe { state.as_mut() }) else { return };
+    let seed = state.rng;
+    map_init(state, seed);
+    state.x = x.clamp(MAP_LEFT, MAP_RIGHT);
+    state.y = y.clamp(MAP_BOTTOM, MAP_TOP);
+    (state.cam_x, state.cam_y) = clamp_cam(state.x, state.y);
 }
 
 /// # Safety

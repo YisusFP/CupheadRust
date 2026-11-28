@@ -13,7 +13,7 @@
 | --slime | Ruse of an Ooze (Goopy Le Grande, Normal) |
 | --sandbox-map | Observatorio de prueba con acceso al primer nivel |
 
-En Inkwell Isle One se camina con las flechas o WASD. Acércate al camino junto al huerto y presiona Z o Enter para jugar The Root Pack. En cualquier momento puedes presionar `F2` para saltar directo a The Devil (Normal), o usar `--devil` al ejecutar. En la casa y el tutorial, Z o Enter también confirma cuando aparece un aviso. M o Tab recorre las escenas de prueba fuera de una partida guardada.
+En Inkwell Isle One se camina con las flechas o WASD. Acércate al huerto (The Root Pack) o al árbol de Goopy (Ruse of an Ooze) y presiona Z o Enter para jugar. Al salir de un nivel vuelves a la posición de regreso del original y queda guardada en la ranura. En cualquier momento puedes presionar `F2` para saltar directo a The Devil (Normal), o usar `--devil` al ejecutar. En la casa y el tutorial, Z o Enter también confirma cuando aparece un aviso. M o Tab recorre las escenas de prueba fuera de una partida guardada.
 
 En el observatorio, camina hasta el centro y pulsa Z o Enter cuando se ilumine. Elige volver al mapa desde la pausa o la pantalla de fin para regresar al observatorio.
 
@@ -26,7 +26,7 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 - [menu_profile.cpp](plataform_pc/menu_profile.cpp) guarda las ranuras, las preferencias y la mejor nota del primer nivel.
 - [atlas_text.h](plataform_pc/atlas_text.h) declara las funciones compartidas de texto de atlas.
 - [atlas_text.cpp](plataform_pc/atlas_text.cpp) mide y dibuja texto con las fuentes del atlas existente.
-- [worldmap/mod.rs](core/src/worldmap/mod.rs) contiene el movimiento, las colisiones y la cámara del mapa.
+- [worldmap/mod.rs](core/src/worldmap/mod.rs) contiene el movimiento, las colisiones y la cámara del mapa, y las entradas a niveles (`map_entry_at`, posiciones de `MapLevelLoader` de Veggies y Slime, posición de regreso).
 - [world1_colliders.rs](core/src/worldmap/world1_colliders.rs) contiene la geometría de colisión de la isla.
 - [worldmap.cpp](plataform_pc/worldmap.cpp) dibuja el mapa y gestiona sus texturas y sonidos.
 - [worldmap_depth.h](plataform_pc/worldmap_depth.h) define los recortes de la capa superior y la profundidad de dibujo de los puentes.

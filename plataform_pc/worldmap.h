@@ -54,6 +54,9 @@ extern "C"
     void map_init(MapState *state, uint32_t seed);
     void map_update(MapState *state, const MapInput *input, float dt);
     bool map_at_root_pack_entry(const MapState *state);
+    uint8_t map_entry_at(const MapState *state);
+    bool map_entry_return_pos(uint8_t id, float *x, float *y);
+    void map_place_player(MapState *state, float x, float y);
     void map_spawn_at_root_pack(MapState *state);
 }
 
@@ -75,5 +78,7 @@ void worldmap_free_assets(WorldMapAssets &assets);
 void worldmap_play_step_sfx(AudioEngine &audio, const WorldMapAssets &assets, const MapState &ms, float sfx_scale = 1.0f);
 void worldmap_render(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets,
                      SDL_Texture *film_grain, bool show_debug, bool present = true, bool root_pack_cleared = false);
-void worldmap_draw_root_pack_prompt(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets,
-                                    bool cleared, uint8_t grade, bool spanish);
+const uint8_t MAP_ENTRY_VEGGIES = 1;
+const uint8_t MAP_ENTRY_SLIME = 2;
+void worldmap_draw_entry_prompt(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets,
+                                bool cleared, uint8_t grade, bool spanish);

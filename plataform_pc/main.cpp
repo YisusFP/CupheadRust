@@ -931,9 +931,20 @@ int main(int argc, char **argv)
         menu_state.in_pause = false;
     };
 
+    // Map.CreatePlayers: el jugador aparece en MapData.playerOnePosition (guardada al activar un nivel).
+    auto restore_map_position = [&]() {
+        if (active_save < 0 || active_save >= 3)
+            return;
+        const SlotProgress &p = profile_progress.slots[active_save];
+        if (p.map_valid)
+            map_place_player(&map_state, (float)p.map_x_cm / 100.0f, (float)p.map_y_cm / 100.0f);
+        else if (p.root_pack_cleared)
+            map_spawn_at_root_pack(&map_state); // partidas viejas sin posicion guardada
+    };
+
     auto enter_worldmap = [&]() {
-        if (mode == MODE_LEVEL && level_from_map)
-            map_spawn_at_root_pack(&map_state);
+        if ((mode == MODE_LEVEL || mode == MODE_SLIME) && level_from_map)
+            restore_map_position();
         if (active_save >= 0 && active_save < 3)
         {
             bool changed = false;
@@ -1297,8 +1308,7 @@ int main(int argc, char **argv)
                     active_save = menu_state.active_slot;
                     const SaveSlot &slot = menu_state.slots[active_save];
                     map_init(&map_state, seed);
-                    if (current_progress().root_pack_cleared)
-                        map_spawn_at_root_pack(&map_state);
+                    restore_map_position();
                     if (menu_state.action == MENU_ACT_START_NEW_GAME || slot.world == 0)
                         start_transition(MODE_HOUSE, 0, 0.40f, 1);
                     else
@@ -1439,10 +1449,21 @@ int main(int argc, char **argv)
                 worldmap_play_step_sfx(audio, map_assets, map_state);
                 accumulator -= FIXED_DT;
                 did_step = true;
-                if (can_move && confirm && map_at_root_pack_entry(&map_state))
+                const uint8_t entry = (can_move && confirm) ? map_entry_at(&map_state) : 0;
+                if (entry != 0)
                 {
+                    // MapLevelLoader.Activate: guarda la posicion de regreso (loader + returnPositions)
+                    float rx = 0.0f, ry = 0.0f;
+                    if (active_save >= 0 && active_save < 3 && map_entry_return_pos(entry, &rx, &ry))
+                    {
+                        SlotProgress &p = profile_progress.slots[active_save];
+                        p.map_valid = true;
+                        p.map_x_cm = (int16_t)std::lround(rx * 100.0f);
+                        p.map_y_cm = (int16_t)std::lround(ry * 100.0f);
+                        autosave_progress();
+                    }
                     level_from_map = true;
-                    start_transition(MODE_LEVEL, 0, 0.35f, 2);
+                    start_transition(entry == MAP_ENTRY_SLIME ? MODE_SLIME : MODE_LEVEL, 0, 0.35f, 2);
                     break;
                 }
             }
@@ -1455,8 +1476,13 @@ int main(int argc, char **argv)
                                     progress.root_pack_cleared);
                 }, [&]() {
                     if (trans.phase != SceneTrans::OUT_FADE)
-                        worldmap_draw_root_pack_prompt(renderer, map_state, map_assets, progress.root_pack_cleared,
-                                                        progress.best_root_pack_grade, menu_state.language != 0);
+                    {
+                        const bool slime_entry = map_entry_at(&map_state) == MAP_ENTRY_SLIME;
+                        worldmap_draw_entry_prompt(renderer, map_state, map_assets,
+                                                   slime_entry ? progress.slime_cleared : progress.root_pack_cleared,
+                                                   slime_entry ? progress.best_slime_grade : progress.best_root_pack_grade,
+                                                   menu_state.language != 0);
+                    }
                 });
                 first_frame = false;
             }
@@ -1530,10 +1556,15 @@ int main(int argc, char **argv)
         if (end.result_ready && !win_progress_saved)
         {
             win_progress_saved = true;
-            if (mode == MODE_LEVEL && level_from_map && active_save >= 0 && active_save < 3 &&
-                record_root_pack_win(menu_state.slots[active_save], profile_progress.slots[active_save],
-                                     static_cast<uint8_t>(end.target_grade + 1)))
-                autosave_progress();
+            if ((mode == MODE_LEVEL || mode == MODE_SLIME) && level_from_map && active_save >= 0 && active_save < 3)
+            {
+                const uint8_t grade = static_cast<uint8_t>(end.target_grade + 1);
+                const bool changed = (mode == MODE_SLIME)
+                    ? record_slime_win(menu_state.slots[active_save], profile_progress.slots[active_save], grade)
+                    : record_root_pack_win(menu_state.slots[active_save], profile_progress.slots[active_save], grade);
+                if (changed)
+                    autosave_progress();
+            }
         }
         if (end.want_quit)
         {
