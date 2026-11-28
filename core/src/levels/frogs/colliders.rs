@@ -1,7 +1,7 @@
-// Auto-generado por tools/gen_frogs_colliders.py: BoxCollider2D (offset x, y, tamano x, y) por fotograma
-// de cada clip (24 fps). Indices = SA_* (rana baja), TA_* (rana alta), llama del bisonte grande.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Col(pub f32, pub f32, pub f32, pub f32);
+// Auto-generado por tools/gen_colliders.py: colliders de las ranas (BoxCollider2D offset x, y, tamano x, y). Indices = SA_* (rana baja), TA_* (rana alta), llama del bisonte grande.
+// 24 fps; cada fila es un fotograma del clip (crate::coltab::frame lo muestrea).
+#![allow(dead_code)]
+pub use crate::coltab::*;
 
 pub const SHORT_COLS: [&[Col]; 19] = [
     // idle
@@ -85,4 +85,3 @@ pub const BISON_FLAME_COLS: [&[Col]; 2] = [
     // large_loop
     &[Col(0.0, 280.2, 70.0, 638.6), Col(0.0, 280.2, 70.0, 638.6), Col(0.0, 280.2, 70.0, 638.6), Col(0.0, 280.2, 70.0, 638.6), Col(0.0, 280.2, 70.0, 638.6), Col(0.0, 280.2, 70.0, 638.6)],
 ];
-

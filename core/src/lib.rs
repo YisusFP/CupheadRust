@@ -1,6 +1,7 @@
 #![cfg_attr(target_os = "psp", no_std)]
 
 pub mod animctl;
+pub mod coltab;
 mod combat;
 mod init;
 pub mod intro;
