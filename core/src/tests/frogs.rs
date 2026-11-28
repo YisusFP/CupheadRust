@@ -81,6 +81,8 @@ fn machine_dies_into_knockout() {
         g.sim.final_form = true;
         g.sim.morphed.active = true;
         g.sim.morphed.damageable = true;
+        g.sim.short.hidden = true; // las ranas ya se transformaron
+        g.sim.tall_hidden = true;
     }
     let b = morph_box();
     assert!(circle_hits(&mut s, b.0, b.1, 10.0));
@@ -131,4 +133,44 @@ fn player_lands_on_snake_platform_and_rides_it() {
     run(&mut s, 10);
     assert!(s.x < x0 - 20.0, "la plataforma lo arrastra a la izquierda");
     assert_eq!(s.hp, hp0, "parado sobre la plataforma no recibe dano");
+}
+
+#[test]
+fn machine_handle_is_reachable_and_bullets_hit_closed_machine_without_damage() {
+    let mut s = fresh(9);
+    {
+        let g = game(&mut s);
+        g.sim.state = State::Morph;
+        g.sim.final_form = true;
+        g.sim.short.hidden = true;
+        g.sim.tall_hidden = true;
+        g.sim.morphed.active = true;
+        g.sim.morphed.handle_enabled = true;
+    }
+    // con el brazo abajo la palanca queda a poca altura: un parry desde un salto normal la alcanza
+    assert!(SWITCH_POS.1 < 100.0);
+    s.x = SWITCH_POS.0;
+    s.parry_timer = 0.2;
+    assert!(try_parry(&mut s, SWITCH_POS.1 - 40.0));
+    let hp0 = game_ref(&s).sim.hp;
+    let b = morph_box();
+    assert!(circle_hits(&mut s, b.0, b.1, 10.0)); // la bala choca con la maquina cerrada...
+    apply_damage(&mut s, 5.0);
+    assert_eq!(game_ref(&s).sim.hp, hp0); // ...pero no le hace dano
+}
+
+#[test]
+fn intro_plays_tall_then_short_and_ends_in_idle() {
+    let mut s = fresh(4);
+    for _ in 0..60 {
+        update_intro(&mut s, 1.0 / 60.0);
+    }
+    assert_eq!(game_ref(&s).sim.tall.anim, TA_INTRO);
+    assert_eq!(game_ref(&s).sim.short.anim, SA_INTRO_INIT);
+    for _ in 0..60 * 4 {
+        update_intro(&mut s, 1.0 / 60.0);
+    }
+    let g = game_ref(&s);
+    assert_eq!(resolve_short(g.sim.short.anim, g.sim.short.anim_t).0, SA_IDLE);
+    assert_eq!(resolve_tall(g.sim.tall.anim, g.sim.tall.anim_t).0, TA_IDLE);
 }

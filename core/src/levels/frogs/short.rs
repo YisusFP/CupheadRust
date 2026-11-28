@@ -11,6 +11,7 @@ pub const K_DONE: u8 = 4; // estado -> Complete
 pub const K_HIDE: u8 = 5;
 pub const K_FLIP_RIGHT: u8 = 6; // gira (scale -1), mira a la derecha y reaparece en x = b
 pub const K_ROLL_MOVE: u8 = 7; // empieza a rodar: a = duracion
+pub const K_SHAKE: u8 = 8; // temblor continuo de camara: a = intensidad (0 = EndShake)
 
 pub const SA_IDLE: u8 = 0;
 pub const SA_RAGE_START: u8 = 1;
@@ -28,11 +29,12 @@ pub const SA_ROLLING_LOOP: u8 = 12;
 pub const SA_ROLLING_END: u8 = 13;
 
 /// rage_cr: Rage -> espera anticipationDelay -> ataque; shotCount bolas cada shotDelay.
-pub fn build_rage(s: &mut Sched, rng: &mut u32) {
+/// `w` = espera hasta que el Animator sale de Idle (WaitForAnimationToEnd("Rage") la incluye).
+pub fn build_rage(s: &mut Sched, rng: &mut u32, w: f32) {
     let p = &SHORT_RAGE;
     s.clear();
-    s.push(0.0, K_ANIM, SA_RAGE_START as f32, 0.0);
-    let mut t = D_RAGE_START;
+    s.push(w, K_ANIM, SA_RAGE_START as f32, 0.0);
+    let mut t = w + D_RAGE_START;
     s.push(t, K_ANIM, SA_RAGE_ANTIC_LOOP as f32, 0.0);
     t += p.anticipation_delay;
     s.push(t, K_ANIM, SA_RAGE_ANTIC_END as f32, 0.0);
@@ -53,7 +55,8 @@ pub fn build_rage(s: &mut Sched, rng: &mut u32) {
 }
 
 /// clap_cr. Devuelve el angulo elegido para el clapRoot.
-pub fn build_clap(s: &mut Sched, rng: &mut u32) {
+/// `w` = espera del Animator en Idle; el codigo no la espera (Play("Clap_Shoot") corta el clip).
+pub fn build_clap(s: &mut Sched, rng: &mut u32, w: f32) {
     let p = &SHORT_CLAP;
     s.clear();
     let angle = p.angles[rand_int(rng, 0, p.angles.len() as i32) as usize];
@@ -61,8 +64,10 @@ pub fn build_clap(s: &mut Sched, rng: &mut u32) {
     let pat = p.patterns[rand_int(rng, 0, p.patterns.len() as i32) as usize];
     let mut kv = [(0u8, 0.0f32); 12];
     let n = parse_kv(pat, &mut kv);
-    s.push(0.0, K_ANIM, SA_CLAP_START as f32, 0.0);
     let mut t = 1.0 + p.shot_delay;
+    if w < t {
+        s.push(w, K_ANIM, SA_CLAP_START as f32, 0.0);
+    }
     for i in 0..n {
         let (k, v) = kv[i];
         if k == b'S' {
@@ -86,17 +91,19 @@ pub fn build_clap(s: &mut Sched, rng: &mut u32) {
 }
 
 /// roll_cr (state Roll de ShortRoll). Rueda hasta -(x+240), reaparece en -(x+140) mirando a la derecha.
-pub fn build_roll(s: &mut Sched, start_x: f32) {
+pub fn build_roll(s: &mut Sched, start_x: f32, w: f32) {
     let p = &SHORT_ROLL;
     s.clear();
-    s.push(0.0, K_ANIM, SA_ROLL_START as f32, 0.0);
+    s.push(w, K_ANIM, SA_ROLL_START as f32, 0.0);
     let t_cont = 1.2 + p.delay; // OnRollContinue
     s.push(t_cont, K_ANIM, SA_ROLLING_START as f32, 0.0);
+    s.push(t_cont, K_SHAKE, 4.0, 0.0); // CupheadLevelCamera.StartShake(4)
     let t_loop = t_cont + D_ROLLING_START;
     s.push(t_loop, K_ANIM, SA_ROLLING_LOOP as f32, 0.0);
     let t_move = (t_cont + 1.0).max(t_loop); // espera 1 s y a que arranque Roll_Loop
     s.push(t_move, K_ROLL_MOVE, p.time, -(start_x + 240.0));
     let mut t = t_move + p.time;
+    s.push(t, K_SHAKE, 0.0, 0.0); // EndShake(0.5) al chocar
     s.push(t, K_HIDE, 0.0, 0.0);
     t += p.return_delay;
     s.push(t, K_FLIP_RIGHT, 0.0, -(start_x + 140.0));
@@ -117,7 +124,7 @@ mod tests {
     fn rage_fires_shot_count_with_one_parry_per_three() {
         let mut s = Sched::new();
         let mut rng = 7;
-        build_rage(&mut s, &mut rng);
+        build_rage(&mut s, &mut rng, 0.0);
         assert_eq!(count(&s, K_FIREBALL), 9);
         let parries = s.ev[..s.len()].iter().filter(|e| e.kind == K_FIREBALL && e.b == 1.0).count();
         assert_eq!(parries, 3);
@@ -131,7 +138,7 @@ mod tests {
     fn clap_alternates_direction_and_shots_follow_pattern_sum() {
         let mut s = Sched::new();
         let mut rng = 3;
-        build_clap(&mut s, &mut rng);
+        build_clap(&mut s, &mut rng, 0.0);
         let shots = count(&s, K_CLAP);
         assert_eq!(shots, 3); // los tres patrones de Normal tienen 3 "S:1"
         let dirs: Vec<f32> = s.ev[..s.len()].iter().filter(|e| e.kind == K_CLAP).map(|e| e.b).collect();
@@ -142,7 +149,7 @@ mod tests {
     #[test]
     fn roll_total_time_matches_original() {
         let mut s = Sched::new();
-        build_roll(&mut s, 543.0);
+        build_roll(&mut s, 543.0, 0.0);
         // 1.2+2 =3.2 ; +1 =4.2 (mueve 1.7) ; 5.9 ; +0.8 ; +1+0.1
         assert!((s.ev[s.len() - 1].t - (4.2 + 1.7 + 0.8 + 1.1)).abs() < 1e-3);
         let m = s.ev[..s.len()].iter().find(|e| e.kind == K_ROLL_MOVE).unwrap();

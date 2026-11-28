@@ -7,7 +7,9 @@ use crate::math::{atan2f, cosf, sinf};
 
 // posiciones de mundo: Frog_Morphed (594,-274) escala 0.9 + locales de la escena
 pub const MORPH_POS: (f32, f32) = (594.0, -274.0);
-pub const SWITCH_POS: (f32, f32) = (193.7, 255.3); // Switch_Root
+// Switch_Root mientras el brazo esta abajo (clip arm_down_loop: local (-677.5, 330)); en reposo esta
+// arriba en (-444.8, 588.1), fuera del alcance, pero la palanca solo se activa con el brazo abajo.
+pub const SWITCH_POS: (f32, f32) = (594.0 - 677.5 * 0.9, -274.0 + 330.0 * 0.9);
 pub const COIN_ROOT: (f32, f32) = (360.0, 149.0); // Coin_Root
 pub const BULLET_ROOT: (f32, f32) = (382.5, -104.8); // Slot_Root
 pub const DEMON_TRIGGER_POS: (f32, f32) = (-139.0, 81.0);

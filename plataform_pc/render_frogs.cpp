@@ -11,13 +11,14 @@ const float MORPH_X = 594.0f, MORPH_Y = -274.0f, MORPH_SCALE = 0.9f;
 
 // SA_* (short.rs + anim.rs) -> FS_*. El core ya resuelve las transiciones automaticas del Animator,
 // asi que cada clip se repite en bucle hasta que el core cambie de estado.
-const int SHORT_ANIM[15] = {FS_IDLE, FS_RAGE_START, FS_RAGE_ANT_LOOP, FS_RAGE_ANT_END, FS_RAGE_ATTACK_LOOP,
+const int SHORT_ANIM[19] = {FS_IDLE, FS_RAGE_START, FS_RAGE_ANT_LOOP, FS_RAGE_ANT_END, FS_RAGE_ATTACK_LOOP,
                             FS_RAGE_ATTACK_END, FS_CLAP_START, FS_CLAP_SHOOT, FS_CLAP_END, FS_ROLL_START,
-                            FS_ROLL_DELAY, FS_ROLLING_START, FS_ROLLING_LOOP, FS_ROLLING_END, FS_CLAP_DELAY};
+                            FS_ROLL_DELAY, FS_ROLLING_START, FS_ROLLING_LOOP, FS_ROLLING_END, FS_CLAP_DELAY,
+                            FS_INTRO_INIT, FS_INTRO_START, FS_INTRO_LOOP, FS_INTRO_END};
 // TA_* (tall.rs/sim.rs/anim.rs) -> FT_*
-const int TALL_ANIM[14] = {FT_IDLE, FT_FAN_START, FT_FAN_ATTACK, FT_FAN_END, FT_SPIT_START, FT_SPIT_START_BUILDUP,
+const int TALL_ANIM[16] = {FT_IDLE, FT_FAN_START, FT_FAN_ATTACK, FT_FAN_END, FT_SPIT_START, FT_SPIT_START_BUILDUP,
                            FT_SPIT_DELAY, FT_SPIT_DELAY_END, FT_SPIT_SHOOT, FT_SPIT_REPEAT, FT_SPIT_SHOOT_END,
-                           FT_MORPH_START, FT_MORPH_END, FT_MORPH_WAIT};
+                           FT_MORPH_START, FT_MORPH_END, FT_MORPH_WAIT, FT_INTRO_START, FT_INTRO_FULL};
 // MA_* (morph.rs) -> FM_*
 const int MORPH_ANIM[11] = {FM_OPEN, FM_IDLE, FM_ARM_DOWN, FM_ARM_DOWN_LOOP, FM_ARM_UP, FM_IDLE, FM_ATTACK_START,
                             FM_ATTACK_LOOP, FM_ATTACK_END, FM_DEATH_TRANSITION, FM_START_LOOP};
@@ -151,16 +152,30 @@ void draw_tall(SDL_Renderer *r, const Assets &a, const FrogsView &v)
 {
     if (v.tall_hidden || !a.frogs[0].tex)
         return;
-    const int id = v.tall_anim < 14 ? TALL_ANIM[v.tall_anim] : FT_IDLE;
-    draw_main(r, a, id, v.tall_t, true, v.tall_x, TALL_Y, false);
+    const int id = v.tall_anim < 16 ? TALL_ANIM[v.tall_anim] : FT_IDLE;
+    float y = TALL_Y;
+    if (v.tall_anim == 12) // morph_cr: baja a (631, -314) con easeInOutSine en 1 s
+    {
+        const float k = v.tall_t < 1.0f ? v.tall_t : 1.0f;
+        y = TALL_Y + (-314.0f - TALL_Y) * (0.5f - 0.5f * std::cos(k * 3.14159265f));
+    }
+    draw_main(r, a, id, v.tall_t, true, v.tall_x, y, false);
 }
 
 void draw_short(SDL_Renderer *r, const Assets &a, const FrogsView &v)
 {
     if (v.short_hidden || !a.frogs[0].tex)
         return;
-    const int id = v.short_anim < 15 ? SHORT_ANIM[v.short_anim] : FS_IDLE;
+    const int id = v.short_anim < 19 ? SHORT_ANIM[v.short_anim] : FS_IDLE;
     draw_main(r, a, id, v.short_t, true, v.short_x, v.short_y, v.short_right != 0);
+    // PlayIntroEffect (evento a 0.25 s de Intro): polvo de 0.333 s donde esta la rana
+    float dust = -1.0f;
+    if (v.short_anim == 16 && v.short_t >= 0.25f)
+        dust = v.short_t - 0.25f;
+    else if (v.short_anim == 17)
+        dust = v.short_t + 0.125f;
+    if (dust >= 0.0f && dust < 0.3333f)
+        draw_main(r, a, FS_INTRO_DUST, dust, false, v.short_x, v.short_y, false);
 }
 
 void draw_machine(SDL_Renderer *r, const Assets &a, const FrogsView &v, float world_time)

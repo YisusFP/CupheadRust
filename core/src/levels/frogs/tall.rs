@@ -64,15 +64,16 @@ pub fn fan_force(t: f32, t_end: f32) -> f32 {
 }
 
 /// fireflies_cr: escupe luciernagas segun el patron elegido.
-pub fn build_fireflies(s: &mut Sched, rng: &mut u32) {
+/// `w` = espera del Animator en Idle antes de Spit (Idle -> Spit tiene Has Exit Time).
+pub fn build_fireflies(s: &mut Sched, rng: &mut u32, w: f32) {
     let p = &TALL_FIREFLIES;
     s.clear();
     let pat = p.patterns[rand_int(rng, 0, p.patterns.len() as i32) as usize];
     let mut kv = [(0u8, 0.0f32); 12];
     let n = parse_kv(pat, &mut kv);
-    s.push(0.0, K_T_ANIM, TA_SPIT_START as f32, 0.0);
-    s.push(D_SPIT_START, K_T_ANIM, TA_SPIT_BUILDUP as f32, 0.0);
-    let mut anim_ready = D_SPIT_START + D_SPIT_BUILDUP; // llega a Spit_Delay
+    s.push(w, K_T_ANIM, TA_SPIT_START as f32, 0.0);
+    s.push(w + D_SPIT_START, K_T_ANIM, TA_SPIT_BUILDUP as f32, 0.0);
+    let mut anim_ready = w + D_SPIT_START + D_SPIT_BUILDUP; // llega a Spit_Delay
     s.push(anim_ready, K_T_ANIM, TA_SPIT_DELAY as f32, 0.0);
     let mut t_code: f32 = 2.0; // yield WaitForSeconds(2)
     for i in 0..n {
@@ -140,7 +141,7 @@ mod tests {
     fn fireflies_use_each_root_once_per_group_and_follow_pattern() {
         let mut s = Sched::new();
         let mut rng = 5;
-        build_fireflies(&mut s, &mut rng);
+        build_fireflies(&mut s, &mut rng, 0.0);
         let shots: usize = s.ev[..s.len()].iter().filter(|e| e.kind == K_T_FIREFLY).count();
         assert!(shots >= 5 && shots <= 7); // los 4 patrones de Normal suman 5-7 luciernagas... ver abajo
         assert!(s.ev[..s.len()].windows(2).all(|w| w[0].t <= w[1].t + 1e-4));

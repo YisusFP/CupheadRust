@@ -5,6 +5,7 @@ use super::morph::*;
 use super::short::*;
 use super::tall::*;
 use super::sim::*;
+use super::anim::*;
 use super::hits::platforms_after_player;
 use crate::types::*;
 
@@ -55,6 +56,8 @@ pub struct FrogsGame {
     /// plataforma de la tragamonedas donde esta parado el jugador (-1 = suelo) y su x al empezar el frame
     pub ride: i8,
     pub ride_x: f32,
+    prev_shake: f32,
+    intro_clock: f32,
     prev_morph: u8,
     prev_slots: bool,
     prev_counts: [u8; 4],
@@ -78,7 +81,7 @@ pub fn init(state: &mut GameState) {
         sim, sfx: 0, last_target: 0, last_idx: 0, short_anim_t: 0.0, tall_anim_t: 0.0, morph_anim_t: 0.0,
         fire_age: [0.0; MAX_FIREBALLS], clap_age: [0.0; MAX_CLAPS], firefly_age: [0.0; MAX_FIREFLIES],
         coin_age: [0.0; MAX_COINS], slot_age: [0.0; MAX_SLOT_BULLETS], ko_t: 0.0, ko_burst: 0,
-        prev_short: 255, prev_tall: 255, ride: -1, ride_x: 0.0, prev_morph: 255, prev_slots: false, prev_counts: [0; 4],
+        prev_short: 255, prev_tall: 255, ride: -1, ride_x: 0.0, prev_shake: 0.0, intro_clock: 0.0, prev_morph: 255, prev_slots: false, prev_counts: [0; 4],
     };
     unsafe { core::ptr::write(state.frogs.as_mut_ptr() as *mut FrogsGame, g) };
     state.enemy = Enemy {
@@ -95,6 +98,28 @@ fn age(ages: &mut [f32], alive: impl Fn(usize) -> bool, dt: f32) {
 
 fn count<T>(items: &[T], alive: impl Fn(&T) -> bool) -> u8 {
     items.iter().filter(|x| alive(x)).count() as u8
+}
+
+/// Level.startBattle_cr dispara OnIntroEvent 0.25 s despues del intro de Cuphead (t = 0.65 s):
+/// la rana alta hace Play("Intro") en ese momento y la baja espera 1 s mas (intro_cr).
+pub const INTRO_EVENT_T: f32 = 0.9;
+
+/// Durante las tarjetas READY?/WALLOP! y la aparicion: corre el intro de las ranas.
+pub fn update_intro(state: &mut GameState, dt: f32) {
+    let g = game(state);
+    let c0 = g.intro_clock;
+    g.intro_clock += dt;
+    let c = g.intro_clock;
+    g.sim.short.anim_t += dt;
+    g.sim.tall.anim_t += dt;
+    if c0 < INTRO_EVENT_T && c >= INTRO_EVENT_T {
+        g.sim.tall.set_anim(TA_INTRO);
+    }
+    if c0 < INTRO_EVENT_T + 1.0 && c >= INTRO_EVENT_T + 1.0 {
+        g.sim.short.set_anim(SA_INTRO_START);
+    }
+    g.short_anim_t = g.sim.short.anim_t;
+    g.tall_anim_t = g.sim.tall.anim_t;
 }
 
 pub fn update(state: &mut GameState, dt: f32) {
@@ -123,12 +148,10 @@ pub fn update(state: &mut GameState, dt: f32) {
         let (sa, ta, ma) = (g.sim.short.anim_seq, g.sim.tall.anim_seq, g.sim.morphed.anim);
         let (sa_id, ta_id) = (g.sim.short.anim, g.sim.tall.anim);
         if sa != g.prev_short {
-            g.short_anim_t = 0.0;
             if sa_id == SA_RAGE_START { g.sfx |= FSFX_RAGE; }
             if sa_id == SA_ROLL_START || sa_id == SA_ROLLING_START { g.sfx |= FSFX_ROLL; }
         }
         if ta != g.prev_tall {
-            g.tall_anim_t = 0.0;
             if ta_id == TA_FAN_ATTACK { g.sfx |= FSFX_FAN; }
             if ta_id == TA_MORPH { g.sfx |= FSFX_MORPH; }
         }
@@ -145,8 +168,8 @@ pub fn update(state: &mut GameState, dt: f32) {
         g.prev_tall = ta;
         g.prev_morph = ma;
     }
-    g.short_anim_t += dt;
-    g.tall_anim_t += dt;
+    g.short_anim_t = g.sim.short.anim_t;
+    g.tall_anim_t = g.sim.tall.anim_t;
     g.morph_anim_t += dt;
     let (sim_ref, fa, ca, ffa, coa, sla) = (g.sim, &mut g.fire_age, &mut g.clap_age, &mut g.firefly_age, &mut g.coin_age, &mut g.slot_age);
     age(fa, |i| sim_ref.fireballs[i].alive, dt);
@@ -155,6 +178,9 @@ pub fn update(state: &mut GameState, dt: f32) {
     age(coa, |i| sim_ref.morphed.coins[i].alive, dt);
     age(sla, |i| sim_ref.morphed.bullets[i].alive, dt);
     let (hp, shake, force) = (g.sim.hp, g.sim.shake, g.sim.fan_force);
+    let (once, prev_shake) = (g.sim.shake_once, g.prev_shake);
+    g.sim.shake_once = 0.0;
+    g.prev_shake = shake;
     let mx = g.sim.morphed;
     // viento del abanico sobre el jugador (LevelPlayerMotor.Force)
     if alive_player && !won && force != 0.0 {
@@ -163,8 +189,14 @@ pub fn update(state: &mut GameState, dt: f32) {
     state.enemy.hp = hp.max(0.0);
     state.enemy.x = if mx.active { MORPH_POS.0 } else { SHORT_POS.0 };
     state.enemy.y = if mx.active { MORPH_POS.1 } else { SHORT_POS.1 };
+    // StartShake mantiene el temblor; EndShake(0.5) lo apaga en medio segundo; Shake(x, 0.6) es un golpe
     if shake > 0.0 {
         crate::vfx::trigger_shake(state, shake, 0.05);
+    } else if prev_shake > 0.0 {
+        crate::vfx::trigger_shake(state, prev_shake, 0.5);
+    }
+    if once > 0.0 {
+        crate::vfx::trigger_shake(state, once, 0.6);
     }
     if won {
         knockout(state, dt);

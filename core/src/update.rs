@@ -69,7 +69,8 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
             // el salto se encola hasta el inicio del nivel (WALLOP!).
             levels::slime::update_battle_intro(state, dt);
         } else if state.level_id == LEVEL_FROGS {
-            // Ribby & Croaks esperan quietas hasta el inicio de la pelea.
+            // OnIntroEvent: Intro de la rana alta y, 1 s despues, de la baja
+            levels::frogs::update_intro(state, dt);
         } else {
             step_potato_intro_anim(state, prev_intro, state.intro_timer, dt);
         }
@@ -124,7 +125,7 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
             // y el trigger Jump de OnLevelStart arranca el ciclo en cuanto termina.
             levels::slime::update(state, dt);
         } else if state.level_id == LEVEL_FROGS {
-            // las ranas aparecen en su sitio; la pelea arranca al terminar la aparicion
+            levels::frogs::update_intro(state, dt);
         } else {
             step_potato_intro_anim(state, INTRO_POTATO_SPAWN, INTRO_POTATO_SPAWN + dt, dt);
         }

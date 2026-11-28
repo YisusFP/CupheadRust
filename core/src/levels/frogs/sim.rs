@@ -7,6 +7,7 @@ use super::sched::Sched;
 use super::morph::*;
 use super::short::*;
 use super::tall::*;
+use super::anim::*;
 use crate::math::{cosf, sinf};
 
 pub const TA_MORPH: u8 = 11;
@@ -44,6 +45,7 @@ pub struct ShortFrog {
     pub hidden: bool,
     pub anim: u8,
     pub anim_seq: u8, // sube en cada Play()/SetTrigger: reinicia el clip aunque sea el mismo
+    pub anim_t: f32,  // segundos desde que se pidio `anim`
     pub rolling: bool,
     roll_t0: f32,
     roll_dur: f32,
@@ -55,6 +57,7 @@ impl ShortFrog {
     pub fn set_anim(&mut self, a: u8) {
         self.anim = a;
         self.anim_seq = self.anim_seq.wrapping_add(1);
+        self.anim_t = 0.0;
     }
 }
 
@@ -64,6 +67,7 @@ pub struct TallFrog {
     pub x: f32,
     pub anim: u8,
     pub anim_seq: u8,
+    pub anim_t: f32,
     pub fan_t_end: f32,
     pub fan_on: bool,
     pub first_fan: bool,
@@ -77,6 +81,7 @@ impl TallFrog {
     pub fn set_anim(&mut self, a: u8) {
         self.anim = a;
         self.anim_seq = self.anim_seq.wrapping_add(1);
+        self.anim_t = 0.0;
     }
 }
 
@@ -94,7 +99,8 @@ pub struct FrogsSim {
     pub morphed: Morphed,
     pub demon_alive: bool, // FrogsLevelDemonTrigger todavia sin golpear
     pub tall_hidden: bool,
-    pub shake: f32,
+    pub shake: f32,      // StartShake: temblor continuo (0 = EndShake)
+    pub shake_once: f32, // Shake(x, 0.6) de un solo golpe; game.rs lo consume
     pub morph_stage: u8, // 0 no, 1 espera ranas, 2 transformando, 3 maquina activa
     morph_t: f32,
     morph_roll_x0: f32,
@@ -117,8 +123,8 @@ impl FrogsSim {
             rng,
             hp: FROGS_HP,
             state: State::Main,
-            short: ShortFrog { sched: Sched::new(), x: SHORT_POS.0, y: SHORT_POS.1, facing_right: false, hidden: false, anim: SA_IDLE, anim_seq: 0, rolling: false, roll_t0: 0.0, roll_dur: 1.0, roll_x0: 0.0, roll_x1: 0.0 },
-            tall: TallFrog { sched: Sched::new(), x: TALL_POS.0, anim: TA_IDLE, anim_seq: 0, fan_t_end: 0.0, fan_on: false, first_fan: true, move_t0: 0.0, move_dur: 0.5, move_dx: 0.0, move_x0: 0.0 },
+            short: ShortFrog { sched: Sched::new(), x: SHORT_POS.0, y: SHORT_POS.1, facing_right: false, hidden: false, anim: SA_INTRO_INIT, anim_seq: 0, anim_t: 0.0, rolling: false, roll_t0: 0.0, roll_dur: 1.0, roll_x0: 0.0, roll_x1: 0.0 },
+            tall: TallFrog { sched: Sched::new(), x: TALL_POS.0, anim: TA_INTRO_INIT, anim_seq: 0, anim_t: 0.0, fan_t_end: 0.0, fan_on: false, first_fan: true, move_t0: 0.0, move_dur: 0.5, move_dx: 0.0, move_x0: 0.0 },
             fireballs: [Fireball::default(); MAX_FIREBALLS],
             claps: [ClapBullet::default(); MAX_CLAPS],
             fireflies: [Firefly::default(); MAX_FIREFLIES],
@@ -127,6 +133,7 @@ impl FrogsSim {
             demon_alive: true,
             tall_hidden: false,
             shake: 0.0,
+            shake_once: 0.0,
             morph_stage: 0,
             morph_t: 0.0,
             morph_roll_x0: 0.0,
@@ -185,14 +192,17 @@ impl FrogsSim {
     }
 
     fn start_rage(&mut self) {
-        build_rage(&mut self.short.sched, &mut self.rng);
+        let w = short_idle_wait(self.short.anim, self.short.anim_t);
+        build_rage(&mut self.short.sched, &mut self.rng, w);
     }
     fn start_clap(&mut self) {
-        build_clap(&mut self.short.sched, &mut self.rng);
+        let w = short_idle_wait(self.short.anim, self.short.anim_t);
+        build_clap(&mut self.short.sched, &mut self.rng, w);
     }
     fn start_roll(&mut self) {
         let x = self.short.x;
-        build_roll(&mut self.short.sched, x);
+        let w = short_idle_wait(self.short.anim, self.short.anim_t);
+        build_roll(&mut self.short.sched, x, w);
         self.short.roll_x0 = x;
     }
     fn start_fan(&mut self) {
@@ -202,7 +212,8 @@ impl FrogsSim {
         self.tall.fan_on = true;
     }
     fn start_fireflies(&mut self) {
-        build_fireflies(&mut self.tall.sched, &mut self.rng);
+        let w = tall_idle_wait(self.tall.anim, self.tall.anim_t);
+        build_fireflies(&mut self.tall.sched, &mut self.rng, w);
     }
 
     fn spawn_fireball(&mut self, root: usize, parry: bool) {
@@ -241,7 +252,11 @@ impl FrogsSim {
         self.short.sched.advance(dt);
         while let Some(e) = self.short.sched.pop_due() {
             match e.kind {
-                K_ANIM => self.short.set_anim(e.a as u8),
+                K_ANIM => {
+                    self.short.set_anim(e.a as u8);
+                    self.short.anim_t = self.short.sched.t - e.t;
+                }
+                K_SHAKE => self.shake = e.a,
                 K_FIREBALL => self.spawn_fireball(e.a as usize, e.b > 0.5),
                 K_CLAP => self.spawn_clap(e.a, e.b > 0.5),
                 K_HIDE => {
@@ -273,7 +288,10 @@ impl FrogsSim {
         self.tall.sched.advance(dt);
         while let Some(e) = self.tall.sched.pop_due() {
             match e.kind {
-                K_T_ANIM => self.tall.set_anim(e.a as u8),
+                K_T_ANIM => {
+                    self.tall.set_anim(e.a as u8);
+                    self.tall.anim_t = self.tall.sched.t - e.t;
+                }
                 K_T_FIREFLY => self.spawn_firefly(e.a as usize),
                 K_T_MOVE_X => {
                     self.tall.move_t0 = e.t;
@@ -329,6 +347,8 @@ impl FrogsSim {
     /// Avanza un paso. (px, py) = centro del jugador mas cercano.
     pub fn step(&mut self, dt: f32, px: f32, py: f32) {
         self.time += dt;
+        self.short.anim_t += dt;
+        self.tall.anim_t += dt;
         self.step_short(dt);
         self.step_tall(dt);
         self.step_bullets(dt, px, py);
@@ -404,7 +424,7 @@ impl FrogsSim {
                 self.tall.fan_on = false;
                 self.fan_force = 0.0;
                 self.short.rolling = false;
-                self.short.set_anim(SA_ROLL_START);
+                self.short.set_anim(SA_IDLE);
                 self.tall.set_anim(TA_MORPH);
                 self.morph_roll_x0 = self.short.x;
                 self.morph_roll_y0 = self.short.y;
@@ -418,12 +438,19 @@ impl FrogsSim {
         let t0 = self.morph_t;
         self.morph_t += dt;
         let t = self.morph_t;
-        let roll_go = D_ROLL_START + 1.5; // Roll + 1.5 s de espera
+        // morphRoll_cr: Play("Idle") + OnRoll (sale de Idle al final de su vuelta), espera a que termine Roll y 1.5 s
+        let idle_len = short_idle_wait(SA_IDLE, 0.0);
+        if t0 < idle_len && t >= idle_len {
+            self.short.set_anim(SA_ROLL_START);
+        }
+        let roll_go = idle_len + D_ROLL_START + 1.5;
         if t0 < roll_go && t >= roll_go {
             self.short.set_anim(SA_ROLLING_START);
         }
-        if t >= roll_go {
+        if t0 < roll_go && t >= roll_go {
             self.shake = 4.0;
+        }
+        if t >= roll_go {
             let v = ((t - roll_go) / 1.0).clamp(0.0, 1.0);
             let end = (self.tall.x + SHORT_MORPH_ROOT.0, TALL_POS.1 + SHORT_MORPH_ROOT.1);
             self.short.x = self.morph_roll_x0 + (end.0 - self.morph_roll_x0) * v;
@@ -444,7 +471,7 @@ impl FrogsSim {
         if t0 < enable_at && t >= enable_at {
             let demon = !self.demon_alive;
             self.tall_hidden = true;
-            self.shake = 20.0; // Shake(20, 0.6)
+            self.shake_once = 20.0; // CupheadLevelCamera.Shake(20, 0.6)
             self.morph_stage = 3;
             self.morphed.enable(demon, &mut self.rng);
         }

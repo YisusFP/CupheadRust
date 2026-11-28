@@ -51,19 +51,20 @@ pub fn circle_hits(state: &mut GameState, cx: f32, cy: f32, r: f32) -> bool {
             found = (T_DEMON, 0);
         }
     }
-    if found.0 == T_NONE && !s.short.hidden && !s.final_form {
+    // Los colliders siguen activos aunque no reciban dano (FINAL_FORM / maquina cerrada): la bala choca igual.
+    if found.0 == T_NONE && !s.short.hidden {
         let b = sb;
         if circle_box(cx, cy, r, b.0, b.1, b.2, b.3) {
             found = (T_SHORT, 0);
         }
     }
-    if found.0 == T_NONE && !s.tall_hidden && !s.final_form {
+    if found.0 == T_NONE && !s.tall_hidden {
         let b = tb;
         if circle_box(cx, cy, r, b.0, b.1, b.2, b.3) {
             found = (T_TALL, 0);
         }
     }
-    if found.0 == T_NONE && s.morphed.active && s.morphed.damageable && !s.morphed.dead {
+    if found.0 == T_NONE && s.morphed.active && !s.morphed.dead {
         let b = morph_box();
         if circle_box(cx, cy, r, b.0, b.1, b.2, b.3) {
             found = (T_MORPHED, 0);
