@@ -4,9 +4,13 @@ use super::consts::*;
 use super::firefly::Firefly;
 use super::rand::*;
 use super::sched::Sched;
+use super::morph::*;
 use super::short::*;
 use super::tall::*;
 use crate::math::{cosf, sinf};
+
+pub const TA_MORPH: u8 = 11;
+pub const TA_MORPH_CONTINUE: u8 = 12;
 
 pub const MAX_FIREBALLS: usize = 16;
 pub const MAX_CLAPS: usize = 8;
@@ -71,6 +75,15 @@ pub struct FrogsSim {
     pub claps: [ClapBullet; MAX_CLAPS],
     pub fireflies: [Firefly; MAX_FIREFLIES],
     pub fan_force: f32,
+    pub morphed: Morphed,
+    pub demon_alive: bool, // FrogsLevelDemonTrigger todavia sin golpear
+    pub tall_hidden: bool,
+    pub shake: f32,
+    pub morph_stage: u8, // 0 no, 1 espera ranas, 2 transformando, 3 maquina activa
+    morph_t: f32,
+    morph_roll_x0: f32,
+    morph_roll_y0: f32,
+    morph_tall_x0: f32,
     pub final_form: bool,
     pub time: f32,
     pat_idx: usize,
@@ -94,6 +107,15 @@ impl FrogsSim {
             claps: [ClapBullet::default(); MAX_CLAPS],
             fireflies: [Firefly::default(); MAX_FIREFLIES],
             fan_force: 0.0,
+            morphed: Morphed::new(),
+            demon_alive: true,
+            tall_hidden: false,
+            shake: 0.0,
+            morph_stage: 0,
+            morph_t: 0.0,
+            morph_roll_x0: 0.0,
+            morph_roll_y0: 0.0,
+            morph_tall_x0: 0.0,
             final_form: false,
             time: 0.0,
             pat_idx,
@@ -121,6 +143,24 @@ impl FrogsSim {
         if !self.final_form && self.state != State::Main {
             self.hp -= d;
         }
+    }
+
+    /// Dano a la maquina de la fase final (solo cuando esta abierta al ataque).
+    pub fn damage_morphed(&mut self, d: f32) {
+        if self.morphed.damageable {
+            self.hp -= d;
+        }
+    }
+
+    /// Un disparo toco el DEMONTRIGGER: la maquina usara el patron del demonio.
+    pub fn hit_demon_trigger(&mut self) {
+        if self.demon_alive && self.state != State::Morph {
+            self.demon_alive = false;
+        }
+    }
+
+    pub fn demon_triggered(&self) -> bool {
+        !self.demon_alive
     }
 
     fn short_world(&self, lx: f32, ly: f32) -> (f32, f32) {
@@ -278,6 +318,8 @@ impl FrogsSim {
         self.step_bullets(dt, px, py);
         self.update_state();
         self.direct(dt);
+        self.step_morph(dt, px, py);
+        self.morphed.step(dt, px, py, &mut self.rng, self.hp);
     }
 
     fn update_state(&mut self) {
@@ -329,6 +371,69 @@ impl FrogsSim {
         }
     }
 
+    fn step_morph(&mut self, dt: f32, _px: f32, _py: f32) {
+        if self.state != State::Morph {
+            return;
+        }
+        if self.morph_stage == 0 {
+            self.morph_stage = 1;
+        }
+        if self.morph_stage == 1 {
+            // waitForFrogs_cr: ambas ranas libres
+            if self.short_ready() && self.tall_ready() {
+                self.morph_stage = 2;
+                self.morph_t = 0.0;
+                self.short.sched.clear();
+                self.tall.sched.clear();
+                self.tall.fan_on = false;
+                self.fan_force = 0.0;
+                self.short.rolling = false;
+                self.short.anim = SA_ROLL_START;
+                self.tall.anim = TA_MORPH;
+                self.morph_roll_x0 = self.short.x;
+                self.morph_roll_y0 = self.short.y;
+                self.morph_tall_x0 = self.tall.x;
+            }
+            return;
+        }
+        if self.morph_stage != 2 {
+            return;
+        }
+        let t0 = self.morph_t;
+        self.morph_t += dt;
+        let t = self.morph_t;
+        let roll_go = D_ROLL_START + 1.5; // Roll + 1.5 s de espera
+        if t0 < roll_go && t >= roll_go {
+            self.short.anim = SA_ROLLING_LOOP;
+        }
+        if t >= roll_go {
+            self.shake = 4.0;
+            let v = ((t - roll_go) / 1.0).clamp(0.0, 1.0);
+            let end = (self.tall.x + SHORT_MORPH_ROOT.0, TALL_POS.1 + SHORT_MORPH_ROOT.1);
+            self.short.x = self.morph_roll_x0 + (end.0 - self.morph_roll_x0) * v;
+            self.short.y = self.morph_roll_y0 + (end.1 - self.morph_roll_y0) * v;
+        }
+        let cont = roll_go + 1.0; // la rana baja llega y la alta continua
+        if t0 < cont && t >= cont {
+            self.short.hidden = true;
+            self.shake = 0.0;
+            self.tall.anim = TA_MORPH_CONTINUE;
+        }
+        if t >= cont {
+            let v = ((t - cont) / 1.0).clamp(0.0, 1.0);
+            let e = 0.5 - 0.5 * cosf(v * 3.141_592_7); // easeInOutSine
+            self.tall.x = self.morph_tall_x0 + (TALL_MORPH_END.0 - self.morph_tall_x0) * e;
+        }
+        let enable_at = cont + D_MORPH_END;
+        if t0 < enable_at && t >= enable_at {
+            let demon = !self.demon_alive;
+            self.tall_hidden = true;
+            self.shake = 20.0; // Shake(20, 0.6)
+            self.morph_stage = 3;
+            self.morphed.enable(demon, &mut self.rng);
+        }
+    }
+
     fn direct_roll(&mut self, dt: f32) {
         match self.roll_stage {
             0 => {
@@ -357,90 +462,5 @@ impl FrogsSim {
                 }
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn run(sim: &mut FrogsSim, secs: f32) {
-        let mut t = 0.0;
-        while t < secs {
-            sim.step(1.0 / 60.0, -300.0, -200.0);
-            t += 1.0 / 60.0;
-        }
-    }
-
-    #[test]
-    fn main_phase_alternates_rage_and_fireflies() {
-        let mut sim = FrogsSim::new(42);
-        let mut saw_fireball = false;
-        let mut saw_firefly = false;
-        for _ in 0..(60 * 60) {
-            sim.step(1.0 / 60.0, -300.0, -200.0);
-            saw_fireball |= sim.fireballs.iter().any(|f| f.alive);
-            saw_firefly |= sim.fireflies.iter().any(|f| f.alive);
-        }
-        assert!(saw_fireball && saw_firefly);
-    }
-
-    #[test]
-    fn only_short_takes_damage_in_main() {
-        let mut sim = FrogsSim::new(1);
-        sim.damage_tall(10.0);
-        assert_eq!(sim.hp, FROGS_HP);
-        sim.damage_short(10.0);
-        assert_eq!(sim.hp, FROGS_HP - 10.0);
-    }
-
-    #[test]
-    fn roll_phase_starts_at_76_percent_and_short_rolls_across_screen() {
-        let mut sim = FrogsSim::new(9);
-        sim.damage_short(FROGS_HP * 0.25);
-        sim.step(1.0 / 60.0, 0.0, 0.0);
-        assert_eq!(sim.state, State::Roll);
-        let mut min_x = sim.short.x;
-        let mut flipped = false;
-        for _ in 0..(60 * 40) {
-            sim.step(1.0 / 60.0, -300.0, -200.0);
-            min_x = min_x.min(sim.short.x);
-            flipped |= sim.short.facing_right;
-        }
-        assert!(min_x < -700.0, "rodo hasta -783: {}", min_x);
-        assert!(flipped);
-        sim.damage_tall(1.0); // en Roll el alto tambien recibe dano
-        assert!(sim.hp < FROGS_HP * 0.76);
-    }
-
-    #[test]
-    fn fan_pushes_player_left_during_roll_phase() {
-        let mut sim = FrogsSim::new(5);
-        sim.damage_short(FROGS_HP * 0.25);
-        let mut min_force: f32 = 0.0;
-        for _ in 0..(60 * 60) {
-            sim.step(1.0 / 60.0, -300.0, -200.0);
-            min_force = min_force.min(sim.fan_force);
-        }
-        assert!((min_force - TALL_FAN.power).abs() < 1.0);
-    }
-
-    #[test]
-    fn clap_bullets_bounce_off_ground_and_ceiling() {
-        let mut sim = FrogsSim::new(3);
-        sim.damage_short(FROGS_HP * 0.25);
-        let mut bounces = 0;
-        for _ in 0..(60 * 60) {
-            sim.step(1.0 / 60.0, -300.0, -200.0);
-            bounces = bounces.max(sim.claps.iter().map(|c| c.bounced).max().unwrap_or(0));
-            assert!(sim.claps.iter().filter(|c| c.alive).all(|c| c.y >= GROUND_Y - 80.0 && c.y <= CEILING_Y + 80.0));
-        }
-        assert!(bounces >= 1);
-    }
-
-    #[test]
-    fn sim_runs_long_without_panicking() {
-        let mut sim = FrogsSim::new(77);
-        run(&mut sim, 120.0);
     }
 }

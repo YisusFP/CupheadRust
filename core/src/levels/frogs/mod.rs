@@ -6,6 +6,8 @@ pub use self::consts::*;
 #[allow(unused_imports)]
 pub use self::short::*;
 #[allow(unused_imports)]
+pub use self::morph::*;
+#[allow(unused_imports)]
 pub use self::sim::*;
 #[allow(unused_imports)]
 pub use self::firefly::*;
@@ -13,9 +15,13 @@ pub use self::firefly::*;
 pub use self::tall::*;
 
 mod consts;
+mod ease;
+mod morph;
 mod firefly;
 mod rand;
 mod sched;
 mod short;
 mod sim;
+#[cfg(test)]
+mod sim_tests;
 mod tall;
