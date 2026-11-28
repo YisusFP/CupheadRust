@@ -28,6 +28,10 @@ static const MapDepthRegion MAP_BRIDGE_DEPTH[] = {
     {{2426,  974,  42,  51}, 1020, 1020}, // Middle bridge, near right
     {{2874,  359,  34,  59},  413,  413}, // North bridge, near left
     {{3050,  361,  34,  60},  416,  416}, // North bridge, near right
+    {{2872,  255,  32,  52},  306,  306}, // North bridge, far left post
+    {{3050,  257,  32,  52},  308,  308}, // North bridge, far right post
+    {{2878,  308, 200,  51},  300,  300}, // North bridge, planks (player walks over them)
+    {{2908,  359, 142,  58},  300,  300}, // North bridge, planks below the near posts
     {{2678, 1313,  68,  84}, 1350, 1350}, // Diagonal bridge, far northeast
     {{2570, 1423,  75,  77}, 1483, 1483}, // Diagonal bridge, far southwest
     {{2678, 1397, 156, 184}, 1588, 1434}, // Diagonal bridge, near rail

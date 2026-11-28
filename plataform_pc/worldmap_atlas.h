@@ -629,7 +629,7 @@ static const W1EntityInstance W1_ENTITIES[19] = {
     { 13,   11.17f,   -5.72f,   -5.72f, 1.00f, 0 }, // anim_map_mausoleum_idle
     { 14,    6.99f,   -7.89f,   -7.89f, 1.00f, 0 }, // anim_map_fishgirl
     { 15,    0.38f,   -8.94f,   -8.94f, 1.00f, 0 }, // anim_map_frog
-    { 16,    4.66f,    8.02f,    7.58f, 1.00f, 0 }, // anim_map_w1_canteen
+    { 16,    3.07f,    8.51f,    8.07f, 1.00f, 0 }, // anim_map_w1_canteen (sentado en el tocon junto al puente norte)
     { 17,    6.77f,    8.35f,    7.65f, 1.15f, 0 }, // anim_map_w1_plane_tutorial
     { 18,   19.09f,    4.81f,    4.81f, 1.00f, 0 }, // anim_map_baroness_idle
 };
