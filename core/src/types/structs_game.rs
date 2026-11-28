@@ -100,4 +100,6 @@ pub struct GameState {
     pub devil: DevilState,
     // 'Ruse of an Ooze' se agrega al final para no mover los offsets existentes del ABI.
     pub slime: SlimeState,
+    // 'Ribby & Croaks' (levels::frogs::FrogsGame guardado como palabras para no exponer su layout)
+    pub frogs: [u64; crate::levels::frogs::FROGS_WORDS],
 }

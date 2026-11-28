@@ -183,6 +183,7 @@ pub extern "C" fn game_init(state: *mut GameState, seed: u32) {
         ground_y: GROUND_Y,
         devil: unsafe { core::mem::zeroed() },
         slime: unsafe { core::mem::zeroed() },
+        frogs: [0; crate::levels::frogs::FROGS_WORDS],
     };
     unsafe {
         core::ptr::write(state, init);
@@ -238,4 +239,20 @@ pub extern "C" fn game_init_slime(state: *mut GameState, seed: u32) {
     s.x = -420.0;
     s.y = SLIME_GROUND_Y;
     s.cam_x = 0.0; // camara fija: la arena de Goopy cabe en una pantalla
+}
+
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_init_frogs(state: *mut GameState, seed: u32) {
+    if state.is_null() {
+        return;
+    }
+    game_init(state, seed);
+    let s = unsafe { &mut *state };
+    s.level_id = LEVEL_FROGS;
+    s.ground_y = levels::frogs::FROGS_GROUND_Y;
+    s.x = -420.0;
+    s.y = levels::frogs::FROGS_GROUND_Y;
+    levels::frogs::init(s);
+    s.cam_x = 0.0; // camara fija: el salon de Ribby & Croaks cabe en una pantalla
 }

@@ -131,9 +131,9 @@ mod tests {
         let mut s = Sched::new();
         let mut rng = 11;
         let t_end = build_fan(&mut s, &mut rng, true);
-        assert!(s.ev[..s.n].iter().any(|e| e.kind == K_T_MOVE_X && e.a == 60.0));
+        assert!(s.ev[..s.len()].iter().any(|e| e.kind == K_T_MOVE_X && e.a == 60.0));
         assert!(t_end > 2.5 + 3.0 && t_end < 2.5 + 4.0 + 4.0 + 0.3);
-        assert!((s.ev[s.n - 1].t - (t_end + 0.5)).abs() < 1e-3);
+        assert!((s.ev[s.len() - 1].t - (t_end + 0.5)).abs() < 1e-3);
     }
 
     #[test]
@@ -141,11 +141,11 @@ mod tests {
         let mut s = Sched::new();
         let mut rng = 5;
         build_fireflies(&mut s, &mut rng);
-        let shots: usize = s.ev[..s.n].iter().filter(|e| e.kind == K_T_FIREFLY).count();
+        let shots: usize = s.ev[..s.len()].iter().filter(|e| e.kind == K_T_FIREFLY).count();
         assert!(shots >= 5 && shots <= 7); // los 4 patrones de Normal suman 5-7 luciernagas... ver abajo
-        assert!(s.ev[..s.n].windows(2).all(|w| w[0].t <= w[1].t + 1e-4));
+        assert!(s.ev[..s.len()].windows(2).all(|w| w[0].t <= w[1].t + 1e-4));
         // primer disparo no antes de 2 s + Delay_End + evento
-        let first = s.ev[..s.n].iter().find(|e| e.kind == K_T_FIREFLY).unwrap();
+        let first = s.ev[..s.len()].iter().find(|e| e.kind == K_T_FIREFLY).unwrap();
         assert!(first.t >= 2.0 + D_SPIT_DELAY_END + D_SPIT_SHOOT_EVENT - 1e-3);
     }
 }

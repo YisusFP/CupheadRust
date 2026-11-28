@@ -110,7 +110,7 @@ mod tests {
     use super::*;
 
     fn count(s: &Sched, kind: u8) -> usize {
-        s.ev[..s.n].iter().filter(|e| e.kind == kind).count()
+        s.ev[..s.len()].iter().filter(|e| e.kind == kind).count()
     }
 
     #[test]
@@ -119,12 +119,12 @@ mod tests {
         let mut rng = 7;
         build_rage(&mut s, &mut rng);
         assert_eq!(count(&s, K_FIREBALL), 9);
-        let parries = s.ev[..s.n].iter().filter(|e| e.kind == K_FIREBALL && e.b == 1.0).count();
+        let parries = s.ev[..s.len()].iter().filter(|e| e.kind == K_FIREBALL && e.b == 1.0).count();
         assert_eq!(parries, 3);
         // primer disparo: Rage(0.875) + 1.0 + 0.2917 + 0.65
-        let first = s.ev[..s.n].iter().find(|e| e.kind == K_FIREBALL).unwrap();
+        let first = s.ev[..s.len()].iter().find(|e| e.kind == K_FIREBALL).unwrap();
         assert!((first.t - (0.875 + 1.0 + 0.29166666 + 0.65)).abs() < 1e-3);
-        assert!(s.ev[s.n - 1].kind == K_DONE);
+        assert!(s.ev[s.len() - 1].kind == K_DONE);
     }
 
     #[test]
@@ -134,9 +134,9 @@ mod tests {
         build_clap(&mut s, &mut rng);
         let shots = count(&s, K_CLAP);
         assert_eq!(shots, 3); // los tres patrones de Normal tienen 3 "S:1"
-        let dirs: Vec<f32> = s.ev[..s.n].iter().filter(|e| e.kind == K_CLAP).map(|e| e.b).collect();
+        let dirs: Vec<f32> = s.ev[..s.len()].iter().filter(|e| e.kind == K_CLAP).map(|e| e.b).collect();
         assert!(dirs[0] != dirs[1] && dirs[1] != dirs[2]);
-        assert!(s.ev[..s.n].windows(2).all(|w| w[0].t <= w[1].t));
+        assert!(s.ev[..s.len()].windows(2).all(|w| w[0].t <= w[1].t));
     }
 
     #[test]
@@ -144,8 +144,8 @@ mod tests {
         let mut s = Sched::new();
         build_roll(&mut s, 543.0);
         // 1.2+2 =3.2 ; +1 =4.2 (mueve 1.7) ; 5.9 ; +0.8 ; +1+0.1
-        assert!((s.ev[s.n - 1].t - (4.2 + 1.7 + 0.8 + 1.1)).abs() < 1e-3);
-        let m = s.ev[..s.n].iter().find(|e| e.kind == K_ROLL_MOVE).unwrap();
+        assert!((s.ev[s.len() - 1].t - (4.2 + 1.7 + 0.8 + 1.1)).abs() < 1e-3);
+        let m = s.ev[..s.len()].iter().find(|e| e.kind == K_ROLL_MOVE).unwrap();
         assert!((m.b - (-783.0)).abs() < 1e-3);
     }
 }

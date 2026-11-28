@@ -30,3 +30,4 @@ mod ffi;
 mod scenes;
 mod devil;
 mod slime;
+mod frogs;

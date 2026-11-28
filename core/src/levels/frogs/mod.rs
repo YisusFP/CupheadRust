@@ -13,8 +13,12 @@ pub use self::sim::*;
 pub use self::firefly::*;
 #[allow(unused_imports)]
 pub use self::tall::*;
+#[allow(unused_imports)]
+pub use self::rand::*;
 
 mod consts;
+mod game;
+mod hits;
 mod ease;
 mod morph;
 mod firefly;
@@ -25,3 +29,12 @@ mod sim;
 #[cfg(test)]
 mod sim_tests;
 mod tall;
+mod view;
+
+#[allow(unused_imports)]
+pub use self::game::*;
+#[allow(unused_imports)]
+pub use self::hits::*;
+
+#[allow(unused_imports)]
+pub use self::view::*;

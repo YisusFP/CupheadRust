@@ -16,6 +16,7 @@ pub const MAP_WALK_CYCLE: f32 = 16.0 / 30.0; // 0.53333336s
 pub const ENTRY_NONE: u8 = 0;
 pub const ENTRY_VEGGIES: u8 = 1; // The Root Pack (Levels.Veggies)
 pub const ENTRY_SLIME: u8 = 2; // Ruse of an Ooze (Levels.Slime)
+pub const ENTRY_FROGS: u8 = 3; // Ribby and Croaks (Levels.Frogs)
 
 struct MapEntry {
     id: u8,
@@ -24,9 +25,10 @@ struct MapEntry {
     ret: (f32, f32),
 }
 
-const ENTRIES: [MapEntry; 2] = [
+const ENTRIES: [MapEntry; 3] = [
     MapEntry { id: ENTRY_VEGGIES, point: (-3.28, -4.99), distance: 1.57, ret: (-1.64, -4.70) },
     MapEntry { id: ENTRY_SLIME, point: (0.57, 3.10), distance: 0.80, ret: (0.30, 2.28) },
+    MapEntry { id: ENTRY_FROGS, point: (0.45, -8.71), distance: 1.28, ret: (0.52, -7.38) },
 ];
 
 // Posicion usada solo para partidas viejas que ya habian superado el primer nivel

@@ -19,7 +19,7 @@ const _: () = {
     assert!(core::mem::size_of::<DevilState>() == 1472);
     assert!(core::mem::size_of::<SlimeState>() == 284);
     assert!(core::mem::size_of::<InputState>() == 8);
-    assert!(core::mem::size_of::<GameState>() == 5280);
+    assert!(core::mem::size_of::<GameState>() == 8800);
     // Mismos offsets que verifica plataform_pc/ffi_core.h del lado C++
     assert!(core::mem::offset_of!(GameState, bullets) == 48);
     assert!(core::mem::offset_of!(GameState, enemy) == 688);
@@ -29,4 +29,5 @@ const _: () = {
     assert!(core::mem::offset_of!(GameState, vfx_rng) == 3512);
     assert!(core::mem::offset_of!(GameState, devil) == 3524);
     assert!(core::mem::offset_of!(GameState, slime) == 4996);
+    assert!(core::mem::offset_of!(GameState, frogs) == 5280);
 };

@@ -14,8 +14,8 @@ pub struct Ev {
 #[derive(Clone, Copy, Debug)]
 pub struct Sched {
     pub ev: [Ev; MAX_EV],
-    pub n: usize,
-    pub i: usize,
+    pub n: u32,
+    pub i: u32,
     pub t: f32,
 }
 
@@ -31,10 +31,14 @@ impl Sched {
     }
 
     pub fn push(&mut self, t: f32, kind: u8, a: f32, b: f32) {
-        if self.n < MAX_EV {
-            self.ev[self.n] = Ev { t, kind, a, b };
+        if (self.n as usize) < MAX_EV {
+            self.ev[self.n as usize] = Ev { t, kind, a, b };
             self.n += 1;
         }
+    }
+
+    pub fn len(&self) -> usize {
+        self.n as usize
     }
 
     pub fn running(&self) -> bool {
@@ -47,9 +51,9 @@ impl Sched {
     }
 
     pub fn pop_due(&mut self) -> Option<Ev> {
-        if self.i < self.n && self.ev[self.i].t <= self.t {
+        if self.i < self.n && self.ev[self.i as usize].t <= self.t {
             self.i += 1;
-            return Some(self.ev[self.i - 1]);
+            return Some(self.ev[self.i as usize - 1]);
         }
         None
     }

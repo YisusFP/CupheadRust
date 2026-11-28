@@ -63,6 +63,9 @@ fn apply_player_hit(state: &mut GameState, hit_dir: i8) {
             let dmg_dealt = (crate::levels::devil::DEVIL_NORMAL_HP - state.enemy.hp).max(0.0);
             state.death_progress = (dmg_dealt / crate::levels::devil::DEVIL_NORMAL_HP).clamp(0.0, 1.0);
             state.death_secret = false;
+        } else if state.level_id == LEVEL_FROGS {
+            state.death_progress = crate::levels::frogs::on_player_death_progress(state);
+            state.death_secret = false;
         } else if state.level_id == LEVEL_SLIME {
             let dmg_dealt = (crate::levels::slime::SLIME_HP - state.enemy.hp).max(0.0);
             state.death_progress = (dmg_dealt / crate::levels::slime::SLIME_HP).clamp(0.0, 1.0);
@@ -157,6 +160,19 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
         }
         if state.enemy.hit_flash > 0.0 {
             state.enemy.hit_flash -= dt;
+        }
+        return;
+    }
+
+    if state.level_id == LEVEL_FROGS {
+        if crate::levels::frogs::try_parry(state, player_cy) {
+            return;
+        }
+        let player_can_interact = state.hp > 0 && !state.level_won;
+        if player_can_interact && state.invuln_timer <= 0.0
+            && crate::levels::frogs::hits_player(state, state.x, player_cy, player_hw, player_hh)
+        {
+            apply_player_hit(state, -state.facing);
         }
         return;
     }
