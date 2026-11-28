@@ -3,17 +3,8 @@ use super::consts::{CEILING_Y, DEMON, GROUND_Y};
 use super::game::*;
 use super::morph::*;
 use super::anim::*;
+use crate::levels::common::{box_box, circle_box, do_parry};
 use crate::types::*;
-
-fn circle_box(cx: f32, cy: f32, r: f32, bx: f32, by: f32, hw: f32, hh: f32) -> bool {
-    let dx = ((cx - bx).abs() - hw).max(0.0);
-    let dy = ((cy - by).abs() - hh).max(0.0);
-    dx * dx + dy * dy <= r * r
-}
-
-fn box_box(ax: f32, ay: f32, ahw: f32, ahh: f32, bx: f32, by: f32, bhw: f32, bhh: f32) -> bool {
-    (ax - bx).abs() < ahw + bhw && (ay - by).abs() < ahh + bhh
-}
 
 /// Caja de la rana baja (BoxCollider2D de Frog_Short; los clips la mueven y la escalan por fotograma,
 /// ver colliders.rs). Con scale -1 (mirando a la derecha) el offset x se voltea.
@@ -214,20 +205,6 @@ pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) ->
         }
     }
     hit
-}
-
-fn do_parry(state: &mut GameState, cx: f32, cy: f32) {
-    state.sfx_flags |= SFX_PARRY;
-    state.parry_timer = 0.0;
-    state.parry_ready = true;
-    state.parries_count = state.parries_count.saturating_add(1);
-    state.grounded = false;
-    state.jump_holding = false;
-    state.y_norm = PARRY_POWER;
-    state.hitstop_timer = HITSTOP_TIME;
-    state.super_meter = (state.super_meter + EX_COST).min(SUPER_METER_MAX);
-    state.sfx_flags |= if state.super_meter >= SUPER_METER_MAX { SFX_PARRY_FULL } else { SFX_PARRY_POWER };
-    crate::vfx::spawn_vfx(state, VFX_PARRY, 0, cx, cy, 0.0, 0.0, 0.0, 0.0, 1);
 }
 
 /// Parry: bolas de fuego rosas, caja de parry del oni y la palanca de la maquina.

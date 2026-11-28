@@ -24,7 +24,7 @@ mod hits;
 mod ease;
 mod morph;
 mod firefly;
-mod rand;
+use crate::levels::rand;
 mod sched;
 mod short;
 #[cfg(test)]

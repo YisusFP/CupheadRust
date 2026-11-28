@@ -1,4 +1,4 @@
-// Azar de las ranas (UnityEngine.Random.Range sobre el rng del core).
+// Azar de los jefes (UnityEngine.Random.Range sobre el rng del core).
 use crate::rng::next_rand;
 
 pub fn rand01(rng: &mut u32) -> f32 {
