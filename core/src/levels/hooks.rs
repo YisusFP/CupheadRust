@@ -25,6 +25,10 @@ pub struct LevelHooks {
     pub death_progress: fn(&GameState) -> f32,
     /// Plataformas moviles antes del paso del jugador.
     pub platforms_before_player: fn(&mut GameState),
+    /// Limites horizontales del jugador (la arena de cada nivel).
+    pub x_bounds: (f32, f32),
+    /// Objetivo de la camara en x (None = formula comun).
+    pub camera_x: Option<fn(&GameState) -> f32>,
 }
 
 fn none_parry(_: &mut GameState, _: f32) -> bool {
@@ -42,11 +46,28 @@ static FROGS: LevelHooks = LevelHooks {
     hits_player: super::frogs::hits_player,
     death_progress: super::frogs::on_player_death_progress,
     platforms_before_player: super::frogs::platforms_before_player,
+    x_bounds: (PLAYER_MIN_X, PLAYER_MAX_X),
+    camera_x: None,
+};
+
+static FLOWER: LevelHooks = LevelHooks {
+    update: super::flower::update,
+    update_intro: super::flower::update_intro,
+    circle_hits: super::flower::circle_hits,
+    vulnerable: super::flower::vulnerable,
+    apply_damage: super::flower::apply_damage,
+    try_parry: super::flower::try_parry,
+    hits_player: super::flower::hits_player,
+    death_progress: super::flower::death_progress,
+    platforms_before_player: super::flower::platforms_before_player,
+    x_bounds: (super::flower::PLAYER_MIN, super::flower::PLAYER_MAX),
+    camera_x: Some(super::flower::camera_target),
 };
 
 pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
     match level_id {
         LEVEL_FROGS => Some(&FROGS),
+        LEVEL_FLOWER => Some(&FLOWER),
         _ => None,
     }
 }

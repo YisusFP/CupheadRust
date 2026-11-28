@@ -20,7 +20,10 @@ pub fn update_camera(state: &mut GameState, dt: f32) {
         state.cam_x = 0.0;
         return;
     }
-    let target = if state.level_id == LEVEL_DEVIL && state.devil.underground {
+    let hook_cam = crate::levels::hooks(state.level_id).and_then(|h| h.camera_x);
+    let target = if let Some(f) = hook_cam {
+        f(state)
+    } else if state.level_id == LEVEL_DEVIL && state.devil.underground {
         ((state.x / 860.0).clamp(-1.0, 1.0)) * 120.0
     } else {
         ((state.x / ARENA_BOUND_X).clamp(-1.0, 1.0)) * 40.0

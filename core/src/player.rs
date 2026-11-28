@@ -69,6 +69,8 @@ fn ex_anim_id(state: &GameState) -> u8 {
 pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
     let (min_x, max_x) = if state.level_id == LEVEL_DEVIL && state.devil.underground {
         (-860.0, 860.0)
+    } else if let Some(h) = crate::levels::hooks(state.level_id) {
+        h.x_bounds
     } else {
         (PLAYER_MIN_X, PLAYER_MAX_X)
     };

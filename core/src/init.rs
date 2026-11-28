@@ -256,3 +256,19 @@ pub extern "C" fn game_init_frogs(state: *mut GameState, seed: u32) {
     levels::frogs::init(s);
     s.cam_x = 0.0; // camara fija: el salon de Ribby & Croaks cabe en una pantalla
 }
+
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_init_flower(state: *mut GameState, seed: u32) {
+    if state.is_null() {
+        return;
+    }
+    game_init(state, seed);
+    let s = unsafe { &mut *state };
+    s.level_id = LEVEL_FLOWER;
+    s.ground_y = levels::flower::GROUND_Y;
+    s.x = levels::flower::PLAYER_START.0;
+    s.y = levels::flower::GROUND_Y;
+    levels::flower::init(s);
+    s.cam_x = levels::flower::camera_target(s);
+}
