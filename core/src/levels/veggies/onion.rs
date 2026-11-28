@@ -22,9 +22,9 @@ fn random_tear_delay(rng: &mut u32) -> f32 {
     0.30 + (next_rand(rng) % 401) as f32 * 0.001
 }
 
-// properties.pinkTearRange = MinMax(4f, 6f)
+// properties.pinkTearRange = MinMax(4f, 6f) -> Unity Random.Range(int 4, int 6) yields 4 or 5
 fn random_pink_gap(rng: &mut u32) -> i32 {
-    4 + (next_rand(rng) % 3) as i32
+    4 + (next_rand(rng) % 2) as i32
 }
 
 fn start_cry_cycle(state: &mut GameState) {
@@ -62,12 +62,9 @@ fn step_tear_side(
             *pink_left = random_pink_gap(rng);
         }
         spawn_enemy_bullet(bullets, 1, is_pink, 0.0, side * offset, 420.0, 0.0, 0.0);
-        // tears_cr: entre lagrimas solo tearDelay; al cerrar una tanda de 11 -> + tearCommaDelay
-        let mut delay = random_tear_delay(rng);
-        if *idx % PATTERN_LEN == 0 {
-            delay += TEAR_COMMA_DELAY;
-        }
-        *timer = delay;
+        // VeggiesLevelOnion.tears_cr: en Normal los 7 patrones separan cada posicion con ',',
+        // asi que tearCommaDelay (0.2s) corre tras CADA lagrima ademas de tearDelay (0.3..0.7s).
+        *timer = random_tear_delay(rng) + TEAR_COMMA_DELAY;
     }
 }
 
@@ -85,9 +82,8 @@ pub fn update(state: &mut GameState, dt: f32) {
                 state.enemy.anim_time = 0.0;
             } else if state.veggies.onion_passive && state.veggies.onion_happy_timer >= 6.0 {
                 state.veggies.onion_passive = false;
-                state.enemy.anim_id = 7; // ONION_BASHFUL
+                state.enemy.anim_id = 7; // ONION_BASHFUL (SFX en t=0.375s)
                 state.enemy.anim_time = 0.0;
-                state.sfx_flags |= SFX_ONION_BASHFUL;
             } else {
                 state.enemy.anim_id = 0; // In_Idle terminado: se queda en Idle
                 state.enemy.anim_time = 0.0;
@@ -101,9 +97,8 @@ pub fn update(state: &mut GameState, dt: f32) {
             state.veggies.onion_happy_timer += dt;
             if state.veggies.onion_happy_timer >= 6.0 {
                 state.veggies.onion_passive = false;
-                state.enemy.anim_id = 7; // ONION_BASHFUL
+                state.enemy.anim_id = 7; // ONION_BASHFUL (SFX en t=0.375s)
                 state.enemy.anim_time = 0.0;
-                state.sfx_flags |= SFX_ONION_BASHFUL;
             }
         }
         return;
@@ -168,6 +163,7 @@ pub fn spawn_radish(state: &mut GameState) {
         timer: 2.917,
         anim_time: 0.0,
         hit_flash: 0.0,
+        rot: 0.0,
     };
 }
 
@@ -206,22 +202,29 @@ pub fn update_radish(state: &mut GameState, dt: f32) {
     }
 
     let r = &mut state.veggies.radish;
+    // anim_level_veggies_radish_intro.anim: evento RaddishLoopStartSFX @ 1.6667s
+    if r.anim_id == 0 && prev_t < 1.6666666 && new_t >= 1.6666666 {
+        state.sfx_flags |= SFX_RADISH_START;
+    }
     if r.timer > 0.0 {
         r.timer -= dt;
         if r.anim_id == 0 && r.timer <= 1.0 {
             r.anim_id = 1;
             r.anim_time = 0.0;
-            state.sfx_flags |= SFX_RADISH_START;
         }
         if r.timer > 0.0 {
             return;
         }
     }
 
+    // GroundHomingMovement.cs: inclina radishRot.z gradualmente (±0.01/frame = ±0.6/s) hasta ±pi/60
+    const MAX_RADISH_ROT: f32 = core::f32::consts::PI / 60.0;
     if state.x > r.x {
         r.vx += 850.0 * dt;
+        r.rot = (r.rot + 0.60 * dt).min(MAX_RADISH_ROT);
     } else {
         r.vx -= 850.0 * dt;
+        r.rot = (r.rot - 0.60 * dt).max(-MAX_RADISH_ROT);
     }
     r.vx = r.vx.clamp(-750.0, 750.0);
     r.x += r.vx * dt;

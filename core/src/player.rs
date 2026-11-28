@@ -25,11 +25,12 @@ fn has_buffered(state: &GameState, kind: u8) -> bool {
 }
 
 fn land_player(state: &mut GameState) {
+    let gy = state.ground_y;
     if !state.grounded && state.hp > 0 {
         state.sfx_flags |= SFX_LAND;
-        crate::vfx::spawn_vfx(state, VFX_GROUND_DUST, 0, state.x, GROUND_Y, 0.0, 0.0, 0.0, 0.0, 1);
+        crate::vfx::spawn_vfx(state, VFX_GROUND_DUST, 0, state.x, gy, 0.0, 0.0, 0.0, 0.0, 1);
     }
-    state.y = GROUND_Y;
+    state.y = gy;
     state.y_norm = 0.0;
     state.grounded = true;
     state.jump_holding = false;
@@ -66,6 +67,12 @@ fn ex_anim_id(state: &GameState) -> u8 {
 }
 
 pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
+    let (min_x, max_x) = if state.level_id == LEVEL_DEVIL && state.devil.underground {
+        (-860.0, 860.0)
+    } else {
+        (PLAYER_MIN_X, PLAYER_MAX_X)
+    };
+
     if state.hp <= 0 {
         state.is_shooting = false;
         state.parry_timer = 0.0;
@@ -75,14 +82,30 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         state.ducking = false;
         state.locked = false;
         clear_buffer(state);
-        if !state.grounded {
-            state.y_norm = (state.y_norm + GRAVITY_RATE * dt).min(1.0);
-            state.y += (-state.y_norm * MAX_SPEED_Y) * dt;
-            if state.y <= GROUND_Y && state.y_norm >= 0.0 {
-                land_player(state);
-            }
+        if state.anim_id != 41 {
+            state.anim_id = 41;
+            state.anim_time = 0.0;
+        } else {
+            state.anim_time += dt;
         }
-        set_anim(state, 9, dt);
+        state.death_timer += dt;
+        if state.death_timer >= 0.25 {
+            state.y += 125.0 * dt;
+        }
+        return;
+    }
+
+    if state.level_id == LEVEL_DEVIL && state.devil.boss_state == crate::levels::devil::DEVIL_STATE_P2_TRANS {
+        state.is_shooting = false;
+        state.ducking = false;
+        state.locked = false;
+        state.dash_timer = 0.0;
+        state.ex_timer = 0.0;
+        state.parry_timer = 0.0;
+        clear_buffer(state);
+        crate::levels::devil::step_player_transition(state, dt);
+        let anim = if state.grounded { 0 } else { 2 };
+        set_anim(state, anim, dt);
         return;
     }
 
@@ -94,6 +117,8 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         state.duck_trans_timer = (state.duck_trans_timer - dt).max(0.0);
     }
 
+    let prev_player_y = state.y;
+
     if state.hit_stun_timer > 0.0 {
         state.is_shooting = false;
         state.ducking = false;
@@ -102,15 +127,35 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         state.hit_stun_timer -= dt;
         let speed = HIT_KNOCKBACK * (state.hit_stun_timer / HIT_STUN_TIME).max(0.0);
         state.x += (state.hit_dir as f32) * speed * dt;
-        state.x = state.x.clamp(PLAYER_MIN_X, PLAYER_MAX_X);
+        state.x = state.x.clamp(min_x, max_x);
         state.y_norm = (state.y_norm + GRAVITY_RATE * dt).min(1.0);
         state.y += (-state.y_norm * MAX_SPEED_Y) * dt;
         set_anim(state, 9, dt);
 
-        if state.y <= GROUND_Y && state.y_norm >= 0.0 {
-            land_player(state);
+        if state.level_id == LEVEL_DEVIL && state.devil.underground {
+            if crate::levels::devil::handle_underground_platforms_and_pit(state, prev_player_y) {
+                land_player(state);
+            }
+            return;
+        }
+
+        if state.y <= state.ground_y && state.y_norm >= 0.0 {
+            let in_hole = state.level_id == LEVEL_DEVIL
+                && state.devil.hole_open
+                && (state.devil.plunging_hole || state.x.abs() < 90.0);
+            if !in_hole {
+                land_player(state);
+            }
         }
         return;
+    }
+
+    if state.level_id == LEVEL_DEVIL && state.devil.underground {
+        crate::levels::devil::sync_grounded_platform(state);
+    } else if state.level_id == LEVEL_DEVIL && state.devil.hole_open && state.grounded && state.x.abs() < 90.0 {
+        state.grounded = false;
+        state.y_norm = 0.0;
+        state.devil.plunging_hole = true;
     }
 
     if state.grounded {
@@ -133,7 +178,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         }
         if state.ex_fired && !(state.ex_aim_x == 0 && state.ex_aim_y != 0) {
             state.x -= (state.facing as f32) * EX_KNOCKBACK * dt;
-            state.x = state.x.clamp(PLAYER_MIN_X, PLAYER_MAX_X);
+            state.x = state.x.clamp(min_x, max_x);
         }
         let dir_anim = ex_anim_id(state);
         set_anim(state, dir_anim, dt);
@@ -173,6 +218,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
             state.ex_aim_y = 0;
         }
         state.sfx_flags |= SFX_EX_FIRE;
+        crate::vfx::spawn_vfx(state, VFX_EX_CHARGE, 0, state.x, state.y + 70.0, 0.0, 0.0, 0.0, 0.0, state.facing);
         let dir_anim = ex_anim_id(state);
         set_anim(state, dir_anim, dt);
         return;
@@ -217,11 +263,14 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         state.is_shooting = false;
         if state.dash_timer <= DASH_TIME {
             state.x += (state.dash_dir as f32) * DASH_SPEED * dt;
-            state.x = state.x.clamp(PLAYER_MIN_X, PLAYER_MAX_X);
+            state.x = state.x.clamp(min_x, max_x);
         }
         state.dash_timer -= dt;
         if state.dash_timer <= 0.0 && state.grounded {
             state.dash_cooldown = DASH_COOLDOWN + dt; // 1 frame End + 0.10s cooldown en suelo
+        }
+        if state.level_id == LEVEL_DEVIL && state.devil.underground {
+            crate::levels::devil::sync_grounded_platform(state);
         }
         set_anim(state, 4, dt);
         return;
@@ -238,7 +287,11 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
 
     if !state.ducking && !state.locked {
         state.x += (input.move_x as f32) * MOVE_SPEED * dt;
-        state.x = state.x.clamp(PLAYER_MIN_X, PLAYER_MAX_X);
+        state.x = state.x.clamp(min_x, max_x);
+    }
+
+    if state.level_id == LEVEL_DEVIL && state.devil.underground {
+        crate::levels::devil::sync_grounded_platform(state);
     }
 
     // salto + parry + input buffer
@@ -247,6 +300,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         clear_buffer(state);
         state.sfx_flags |= SFX_JUMP; // sonido de salto
         state.grounded = false;
+        state.devil.grounded_plat = -1;
         state.jump_holding = true;
         state.jump_timer = dt; // LevelPlayerMotor.cs: jumpManager.timer = CupheadTime.FixedDelta
         state.y_norm = JUMP_POWER;
@@ -291,11 +345,32 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         state.aim_y = 0;
     }
 
-    state.is_shooting = !state.level_won && input.shoot_held;
-    weapons::try_shoot(state, input);
+    state.is_shooting = !state.level_won && !state.devil.plunging_hole && input.shoot_held;
+    if !state.devil.plunging_hole {
+        weapons::try_shoot(state, input);
+    }
 
-    if state.y <= GROUND_Y && state.y_norm >= 0.0 {
-        land_player(state);
+    if state.level_id == LEVEL_DEVIL && state.devil.underground {
+        if crate::levels::devil::handle_underground_platforms_and_pit(state, prev_player_y) {
+            land_player(state);
+        }
+        if state.hp <= 0 {
+            return;
+        }
+    } else if state.y <= state.ground_y && state.y_norm >= 0.0 {
+        let in_hole = state.level_id == LEVEL_DEVIL
+            && state.devil.hole_open
+            && (state.devil.plunging_hole || state.x.abs() < 90.0);
+        if in_hole {
+            state.devil.plunging_hole = true;
+            state.x = state.x.clamp(-80.0, 80.0);
+            if state.y <= -430.0 {
+                crate::levels::devil::start_underground_transition(state);
+                return;
+            }
+        } else {
+            land_player(state);
+        }
     }
 
     let new_anim: u8 = if state.parry_timer > 0.0 {
@@ -335,7 +410,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         let b = a + dt;
         if (a < 0.25 && b >= 0.25) || (a < 0.50 && b >= 0.50) {
             let rx = state.x - (state.facing as f32) * 14.0;
-            crate::vfx::spawn_vfx(state, VFX_RUN_DUST, 0, rx, GROUND_Y + 8.0, 0.0, 0.0, 0.0, 0.0, 1);
+            crate::vfx::spawn_vfx(state, VFX_RUN_DUST, 0, rx, state.ground_y + 8.0, 0.0, 0.0, 0.0, 0.0, 1);
         }
     }
 }

@@ -1,18 +1,115 @@
 #pragma once
 #include "atlas_types.h"
-// Auto-generado por tools/pack_ui_atlas.py (tarjetas READY? / WALLOP! / KNOCKOUT)
+// Auto-generado (animaciones completas READY?/WALLOP!, KNOCKOUT e Iris)
 
-const int UI_ATLAS_PAGES = 1;
+const int UI_ATLAS_PAGES = 5;
 
-enum UiSprite {
-    UI_FRAME_READY = 0,
-    UI_FRAME_WALLOP = 1,
-    UI_FRAME_KO = 2,
-    UI_FRAME_COUNT = 3
+enum UiAnim {
+    UI_ANIM_READY = 0,
+    UI_ANIM_KO = 1,
+    UI_ANIM_IRIS = 2,
+    UI_ANIM_COUNT = 3
 };
 
-static const SpriteFrame UI_FRAMES[UI_FRAME_COUNT] = {
-    { 0,   2,   2, 513, 289, -257, -145 }, // ui_ready
-    { 0, 1032,   2, 513, 288, -257, -144 }, // ui_wallop
-    { 0, 517,   2, 513, 289, -257, -145 }, // ui_ko
+static const SpriteAnimDef UI_ANIMS[UI_ANIM_COUNT] = {
+    {   0, 50, 24.0f, false }, // UI_ANIM_READY
+    {  50, 27, 24.0f, false }, // UI_ANIM_KO
+    {  77, 17, 24.0f, false }, // UI_ANIM_IRIS
+};
+
+static const SpriteFrame UI_FRAMES[94] = {
+    { 0,    2,    2, 513, 289, -256, -144 }, // FightText_GetReady_0002
+    { 0,  517,    2, 513, 289, -256, -144 }, // FightText_GetReady_0003
+    { 0, 1032,    2, 513, 289, -256, -144 }, // FightText_GetReady_0004
+    { 0,    2,  293, 513, 289, -256, -144 }, // FightText_GetReady_0005
+    { 3, 1032,  292, 512, 289, -256, -144 }, // FightText_GetReady_0006
+    { 0,  517,  293, 513, 289, -256, -144 }, // FightText_GetReady_0007
+    { 0, 1032,  293, 513, 289, -256, -144 }, // FightText_GetReady_0008
+    { 0,    2,  584, 513, 289, -256, -144 }, // FightText_GetReady_0009
+    { 2,  517, 1166, 513, 288, -256, -143 }, // FightText_GetReady_0010
+    { 0,    2,  875, 513, 289, -256, -144 }, // FightText_GetReady_0011
+    { 0,    2, 1166, 513, 289, -256, -144 }, // FightText_GetReady_0012
+    { 2,  517, 1456, 513, 288, -256, -144 }, // FightText_GetReady_0013
+    { 0,    2, 1457, 513, 289, -256, -144 }, // FightText_GetReady_0014
+    { 0,    2, 1748, 513, 289, -256, -144 }, // FightText_GetReady_0015
+    { 0,  517,  584, 513, 289, -257, -144 }, // FightText_GetReady_0016
+    { 2,  517, 1746, 513, 288, -256, -144 }, // FightText_GetReady_0017
+    { 0, 1032,  584, 513, 289, -256, -144 }, // FightText_GetReady_0018
+    { 0,  517,  875, 513, 289, -256, -144 }, // FightText_GetReady_0019
+    { 0, 1032,  875, 513, 289, -256, -144 }, // FightText_GetReady_0020
+    { 0,  517, 1166, 513, 289, -256, -144 }, // FightText_GetReady_0021
+    { 2, 1032, 1166, 513, 288, -256, -143 }, // FightText_GetReady_0022
+    { 0,  517, 1457, 513, 289, -256, -144 }, // FightText_GetReady_0023
+    { 2, 1032, 1456, 513, 288, -256, -143 }, // FightText_GetReady_0024
+    { 0,  517, 1748, 513, 289, -256, -144 }, // FightText_GetReady_0025
+    { 0, 1032, 1166, 513, 289, -257, -144 }, // FightText_GetReady_0026
+    { 0, 1032, 1457, 513, 289, -256, -144 }, // FightText_GetReady_0027
+    { 0, 1032, 1748, 513, 289, -256, -144 }, // FightText_GetReady_0028
+    { 1,    2,    2, 513, 289, -257, -144 }, // FightText_GetReady_0029
+    { 1,  517,    2, 513, 289, -256, -144 }, // FightText_GetReady_0030
+    { 1, 1032,    2, 513, 289, -256, -144 }, // FightText_GetReady_0031
+    { 2, 1032, 1746, 513, 288, -256, -144 }, // FightText_GetReady_0032
+    { 0, 1547,    2, 480, 289, -232, -144 }, // FightText_GetReady_0033
+    { 3,    2,    2, 513, 288, -257, -144 }, // FightText_GetReady_0034
+    { 0, 1547,  293, 480, 289, -232, -144 }, // FightText_GetReady_0035
+    { 3,  517,    2, 513, 288, -257, -143 }, // FightText_GetReady_0036
+    { 0, 1547, 1748, 480, 288, -232, -144 }, // FightText_GetReady_0037
+    { 1,    2,  293, 513, 289, -256, -144 }, // FightText_GetReady_0038
+    { 0, 1547,  584, 480, 289, -232, -144 }, // FightText_GetReady_0039
+    { 1,  517,  293, 513, 289, -256, -144 }, // FightText_GetReady_0040
+    { 0, 1547,  875, 480, 289, -232, -144 }, // FightText_GetReady_0041
+    { 1, 1032,  293, 513, 289, -256, -144 }, // FightText_GetReady_0042
+    { 0, 1547, 1166, 480, 289, -232, -144 }, // FightText_GetReady_0043
+    { 1,    2,  584, 513, 289, -256, -144 }, // FightText_GetReady_0044
+    { 1, 1547,    2, 480, 288, -233, -144 }, // FightText_GetReady_0045
+    { 1,    2,  875, 513, 289, -257, -144 }, // FightText_GetReady_0046
+    { 0, 1547, 1457, 480, 289, -232, -144 }, // FightText_GetReady_0047
+    { 1,    2, 1166, 513, 289, -256, -144 }, // FightText_GetReady_0048
+    { 1,    2, 1457, 513, 289, -256, -144 }, // FightText_GetReady_0049
+    { 1,    2, 1748, 513, 289, -256, -144 }, // FightText_GetReady_0050
+    { 1,  517,  584, 513, 289, -256, -144 }, // FightText_GetReady_0051
+    { 1, 1032,  584, 513, 289, -256, -144 }, // FightText_KO_0000
+    { 1,  517,  875, 513, 289, -256, -144 }, // FightText_KO_0001
+    { 1, 1032,  875, 513, 289, -256, -144 }, // FightText_KO_0002
+    { 1,  517, 1166, 513, 289, -256, -144 }, // FightText_KO_0003
+    { 1,  517, 1457, 513, 289, -256, -144 }, // FightText_KO_0004
+    { 1,  517, 1748, 513, 289, -257, -144 }, // FightText_KO_0005
+    { 1, 1032, 1166, 513, 289, -257, -144 }, // FightText_KO_0006
+    { 1, 1032, 1457, 513, 289, -257, -144 }, // FightText_KO_0007
+    { 3, 1032,    2, 513, 288, -256, -143 }, // FightText_KO_0008
+    { 3,    2,  292, 513, 288, -256, -143 }, // FightText_KO_0009
+    { 1, 1032, 1748, 513, 289, -256, -144 }, // FightText_KO_0010
+    { 2,    2,    2, 513, 289, -257, -144 }, // FightText_KO_0011
+    { 2,  517,    2, 513, 289, -256, -144 }, // FightText_KO_0012
+    { 2, 1032,    2, 513, 289, -256, -144 }, // FightText_KO_0013
+    { 2,    2,  293, 513, 289, -256, -144 }, // FightText_KO_0014
+    { 2,  517,  293, 513, 289, -257, -144 }, // FightText_KO_0015
+    { 2, 1032,  293, 513, 289, -257, -144 }, // FightText_KO_0016
+    { 2,    2,  584, 513, 289, -256, -144 }, // FightText_KO_0017
+    { 2,    2,  875, 513, 289, -256, -144 }, // FightText_KO_0018
+    { 2,    2, 1166, 513, 289, -257, -144 }, // FightText_KO_0019
+    { 2,    2, 1457, 513, 289, -256, -144 }, // FightText_KO_0020
+    { 2,    2, 1748, 513, 289, -256, -144 }, // FightText_KO_0021
+    { 2,  517,  584, 513, 289, -256, -144 }, // FightText_KO_0022
+    { 3,  517,  292, 513, 288, -256, -143 }, // FightText_KO_0023
+    { 2, 1032,  584, 513, 289, -256, -144 }, // FightText_KO_0024
+    { 2,  517,  875, 513, 289, -256, -144 }, // FightText_KO_0025
+    { 2, 1032,  875, 513, 289, -256, -144 }, // FightText_KO_0026
+    { 3,    2,  582, 512, 288, -256, -144 }, // irisA_0000
+    { 3,  516,  582, 512, 288, -256, -144 }, // irisA_0001
+    { 3, 1030,  583, 512, 288, -256, -144 }, // irisA_0002
+    { 3,    2,  872, 512, 288, -256, -144 }, // irisA_0003
+    { 3,  516,  872, 512, 288, -256, -144 }, // irisA_0004
+    { 3, 1030,  873, 512, 288, -256, -144 }, // irisA_0005
+    { 3,    2, 1162, 512, 288, -256, -144 }, // irisA_0006
+    { 3,  516, 1162, 512, 288, -256, -144 }, // irisA_0007
+    { 3,    2, 1452, 512, 288, -256, -144 }, // irisA_0008
+    { 3,    2, 1742, 512, 288, -256, -144 }, // irisA_0009
+    { 3,  516, 1452, 512, 288, -256, -144 }, // irisA_0010
+    { 3,  516, 1742, 512, 288, -256, -144 }, // irisA_0011
+    { 3, 1030, 1163, 512, 288, -256, -144 }, // irisA_0012
+    { 3, 1030, 1453, 512, 288, -256, -144 }, // irisA_0013
+    { 3, 1030, 1743, 512, 288, -256, -144 }, // irisA_0014
+    { 4,    2,    2, 512, 288, -256, -144 }, // irisA_0015
+    { 0,    2, 2039,   1,   1,  255,  143 }, // irisA_0016
 };

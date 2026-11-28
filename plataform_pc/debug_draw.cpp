@@ -1,6 +1,11 @@
 #include "debug_draw.h"
 #include "render.h"
+#include "greybox.h"
+#include <algorithm>
 #include <cmath>
+#include <cstdio>
+
+static constexpr float DEVIL_PLATFORM_X[MAX_DEVIL_PLATS] = {-697.0f, -372.0f, 7.0f, 350.0f, 640.0f};
 
 static void draw_circle(SDL_Renderer *r, int cx, int cy, float rad_px, Uint8 cr, Uint8 cg, Uint8 cb)
 {
@@ -72,8 +77,163 @@ void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
         draw_circle(r, pcx, pcy_px, pr_px, 255, 80, 220);
     }
 
+    if (state.level_id == LEVEL_SLIME)
+    {
+        const SlimeState &s = state.slime;
+        float cx = state.enemy.x;
+        float cy, rad;
+        if (s.mode == SLIME_MODE_TOMB)
+        {
+            cy = s.tomb_y + 170.0f;
+            rad = 100.0f;
+        }
+        else if (s.mode == SLIME_MODE_BIG)
+        {
+            cy = state.enemy.y + 130.0f;
+            rad = 160.0f;
+        }
+        else
+        {
+            cy = state.enemy.y + 75.0f;
+            rad = 80.0f;
+        }
+        int pcx = to_screen_x(cx);
+        draw_circle(r, pcx, to_screen_y(cy), (float)(to_screen_x(cx + rad) - pcx), 255, 220, 0);
+        // Signos de interrogacion (Spiker): CircleCollider2D r=28, parryables.
+        if (s.mode != SLIME_MODE_TOMB && s.sub == SLIME_SUB_MORPH && s.qmarks_on)
+        {
+            static const float QX[3] = {-209.0f, 0.0f, 209.0f};
+            static const float QY[3] = {226.4f, 403.0f, 226.4f};
+            for (int i = 0; i < 3; ++i)
+            {
+                if (s.qmark_gone & (1u << i))
+                    continue;
+                int qx = to_screen_x(cx + QX[i]);
+                draw_circle(r, qx, to_screen_y(state.ground_y + QY[i]),
+                            (float)(to_screen_x(cx + QX[i] + 28.0f) - qx), 255, 80, 220);
+            }
+        }
+        if (s.tomb_damage)
+        {
+            int l = to_screen_x(cx - 280.0f), t = to_screen_y(state.ground_y + 200.0f);
+            draw_box(r, l, t, to_screen_x(cx + 280.0f) - l, to_screen_y(state.ground_y) - t, 255, 90, 0);
+        }
+    }
+
+    if (state.level_id == LEVEL_DEVIL)
+    {
+        const DevilState &d = state.devil;
+        const Enemy &e = state.enemy;
+        if (d.underground)
+        {
+            for (int p = 0; p < MAX_DEVIL_PLATS; p++)
+            {
+                if (d.plats[p].state_id == 5)
+                    continue;
+                int l = to_screen_x(DEVIL_PLATFORM_X[p] - 120.0f), r_x = to_screen_x(DEVIL_PLATFORM_X[p] + 120.0f);
+                int ty = to_screen_y(d.plats[p].y + 33.2f);
+                draw_rect(r, l, ty, r_x - l, 3, 80, 220, 255);
+            }
+            float hx = d.p3_head_x;
+            if (e.alive && !state.level_won && d.boss_state != 7)
+            {
+                int l1 = to_screen_x(hx - 216.0f), t1 = to_screen_y(155.0f);
+                draw_box(r, l1, t1, to_screen_x(hx - 116.0f) - l1, to_screen_y(-101.0f) - t1, 255, 255, 0);
+                int l2 = to_screen_x(hx + 166.2f), t2 = to_screen_y(159.6f);
+                draw_box(r, l2, t2, to_screen_x(hx + 270.2f) - l2, to_screen_y(-112.4f) - t2, 255, 255, 0);
+            }
+            constexpr uint32_t contact_slots = MAX_DEVIL_HAZARDS + MAX_DEVIL_HANDS + MAX_DEVIL_SWOOPERS;
+            for (uint32_t i = 0; i < contact_slots; ++i)
+            {
+                float bounds[4];
+                const uint8_t shape = devil_debug_underground_contact(&state, i, &bounds);
+                if (shape == 1)
+                {
+                    const int x = to_screen_x(bounds[0]);
+                    const float radius = static_cast<float>(to_screen_x(bounds[0] + bounds[2]) - x);
+                    draw_circle(r, x, to_screen_y(bounds[1]), radius, 255, 96, 56);
+                }
+                else if (shape == 2)
+                {
+                    const int left = to_screen_x(bounds[0] - bounds[2]);
+                    const int top = to_screen_y(bounds[1] + bounds[3]);
+                    draw_box(r, left, top, to_screen_x(bounds[0] + bounds[2]) - left,
+                             to_screen_y(bounds[1] - bounds[3]) - top, 255, 96, 56);
+                }
+            }
+
+            int hb_l = to_screen_x(-200.0f), hb_t = to_screen_y(280.0f);
+            int hb_w = to_screen_x(200.0f) - hb_l;
+            draw_rect(r, hb_l, hb_t, hb_w, 6, 40, 40, 40);
+            int hp_w = (int)(hb_w * (e.hp / e.max_hp));
+            draw_rect(r, hb_l, hb_t, hp_w < 0 ? 0 : hp_w, 6, 240, 80, 80);
+            return;
+        }
+        for (uint32_t i = 0; i < DEVIL_THRONE_MOVING_BOXES; ++i)
+        {
+            float box[4];
+            if (!devil_debug_throne_box(&state, i, &box))
+                continue;
+            const int left = to_screen_x(box[0] - box[2]);
+            const int top = to_screen_y(box[1] + box[3]);
+            draw_box(r, left, top, to_screen_x(box[0] + box[2]) - left,
+                     to_screen_y(box[1] - box[3]) - top, 255, 120, 60);
+        }
+        float head[3];
+        if (devil_debug_head_circle(&state, &head))
+        {
+            float r_px = (float)(to_screen_x(head[0] + head[2]) - to_screen_x(head[0]));
+            draw_circle(r, to_screen_x(head[0]), to_screen_y(head[1]), r_px, 255, 255, 0);
+            int left = to_screen_x(head[0] - 80.0f);
+            int top = to_screen_y(head[1] + 80.0f);
+            int w = to_screen_x(head[0] + 80.0f) - left;
+            draw_rect(r, left, top - 10, w, 5, 40, 40, 40);
+            int hp_w = (int)(w * (e.hp / e.max_hp));
+            draw_rect(r, left, top - 10, hp_w < 0 ? 0 : hp_w, 5, 240, 80, 80);
+        }
+        float spider[4];
+        const uint8_t spider_shape = devil_debug_spider_collider(&state, &spider);
+        if (spider_shape == 1)
+        {
+            const int x = to_screen_x(spider[0]);
+            const float radius = static_cast<float>(to_screen_x(spider[0] + spider[2]) - x);
+            draw_circle(r, x, to_screen_y(spider[1]), radius, 255, 220, 0);
+        }
+        else if (spider_shape == 2)
+        {
+            const int left = to_screen_x(spider[0] - spider[2]);
+            const int top = to_screen_y(spider[1] + spider[3]);
+            draw_box(r, left, top, to_screen_x(spider[0] + spider[2]) - left,
+                     to_screen_y(spider[1] - spider[3]) - top, 255, 220, 0);
+        }
+        for (int i = 0; i < MAX_DEVIL_IMPS; i++)
+        {
+            const DevilImp &imp = state.devil.imps[i];
+            if (imp.active && imp.foreground)
+            {
+                float icx = imp.x + 120.0f * (float)imp.dir;
+                float icy = imp.y - 70.0f;
+                int il = to_screen_x(icx - 25.0f), it = to_screen_y(icy + 70.0f);
+                draw_box(r, il, it, to_screen_x(icx + 25.0f) - il, to_screen_y(icy - 70.0f) - it, 255, 140, 0);
+            }
+        }
+        for (int i = 0; i < MAX_DEVIL_FLAMES; i++)
+        {
+            const DevilFlame &fl = state.devil.flames[i];
+            if (fl.active && !fl.parried_hidden && fl.phase > 0)
+            {
+                float rad = (fl.kind == 0) ? 28.0f : 24.0f;
+                float r_px = (float)(to_screen_x(fl.x + rad) - to_screen_x(fl.x));
+                draw_circle(r, to_screen_x(fl.x), to_screen_y(fl.y), r_px,
+                            fl.parryable ? 255 : 255, fl.parryable ? 80 : 120, fl.parryable ? 220 : 40);
+            }
+        }
+        return;
+    }
+
     // Hitbox y barra de vida del jefe (solo visibles en modo debug F1 / H)
-    bool boss_vuln = state.enemy.alive && state.enemy.anim_id != 4 && state.enemy.anim_id != 5 && state.enemy.anim_id != 7;
+    bool carrot_in_ready = (state.enemy.phase == 2 && state.enemy.anim_id == 4 && state.enemy.anim_time >= 0.9583333f);
+    bool boss_vuln = state.enemy.alive && (state.enemy.anim_id != 4 || carrot_in_ready) && state.enemy.anim_id != 5 && state.enemy.anim_id != 7;
     if (boss_vuln)
     {
         const Enemy &e = state.enemy;
@@ -104,11 +264,11 @@ void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
 
     if (state.veggies.radish.active && !state.veggies.radish.dead)
     {
-        float off_x = (state.veggies.radish.facing < 0) ? -1.3f : 1.3f;
+        float off_x = (state.veggies.radish.facing < 0) ? -0.3f : 0.3f;
         float rcx = state.veggies.radish.x + off_x;
-        float rcy = state.veggies.radish.y - 26.4f;
-        int rl = to_screen_x(rcx - 34.2f), rt = to_screen_y(rcy + 58.6f);
-        int rw = to_screen_x(rcx + 34.2f) - rl, rh = to_screen_y(rcy - 58.6f) - rt;
+        float rcy = state.veggies.radish.y - 24.8f;
+        int rl = to_screen_x(rcx - 53.05f), rt = to_screen_y(rcy + 58.585f);
+        int rw = to_screen_x(rcx + 53.05f) - rl, rh = to_screen_y(rcy - 58.585f) - rt;
         draw_box(r, rl, rt, rw, rh, 255, 200, 0);
     }
 
@@ -137,4 +297,141 @@ void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
             draw_circle(r, px, to_screen_y(cy), (float)(to_screen_x(cx + rad) - px), cr, cg, cb);
         }
     }
+}
+
+namespace {
+
+void greybox_rect(SDL_Renderer *r, float x, float y, float half_w, float half_h, SDL_Color color)
+{
+    const int left = to_screen_x(x - half_w);
+    const int top = to_screen_y(y + half_h);
+    draw_rect(r, left, top, to_screen_x(x + half_w) - left,
+              to_screen_y(y - half_h) - top, color.r, color.g, color.b);
+}
+
+void draw_greybox(SDL_Renderer *r, const GameState &state, bool hitboxes)
+{
+    const DevilState &boss = state.devil;
+    g_cam_x = state.cam_x + state.shake_x;
+    g_cam_y = boss.cam_y_off + state.shake_y;
+    g_cam_zoom = boss.cam_zoom;
+    const SDL_Color surface = {68, 82, 99, 255};
+    const SDL_Color neutral = {126, 142, 160, 255};
+    const SDL_Color player = {54, 181, 210, 255};
+    const SDL_Color shot = {154, 226, 242, 255};
+    const SDL_Color danger = {194, 94, 63, 255};
+    const SDL_Color pink = {222, 100, 178, 255};
+
+    SDL_SetRenderDrawColor(r, 24, 28, 36, 255);
+    SDL_RenderClear(r);
+    if (boss.underground)
+    {
+        for (int i = 0; i < MAX_DEVIL_PLATS; ++i)
+            if (boss.plats[i].state_id != 5)
+                greybox_rect(r, DEVIL_PLATFORM_X[i], boss.plats[i].y + 18.2f, 120, 15, surface);
+        greybox_rect(r, 0, -640, 2000, 80, {91, 48, 42, 255});
+
+        greybox_rect(r, boss.p3_head_x + 26, 25, 245, 132, {45, 52, 65, 255});
+        for (const DevilHand &hand : boss.hands)
+        {
+            if (hand.state_id == 1 || hand.state_id == 2)
+                greybox_rect(r, hand.x, hand.hand_y, 72, 28, neutral);
+            if (hand.state_id >= 2 && hand.state_id <= 4)
+                greybox_rect(r, hand.x, hand.demon_y - 25, 47, 47, danger);
+        }
+        for (const DevilSwooper &sw : boss.swoopers)
+            if (sw.active)
+                greybox_rect(r, sw.x, sw.y - 15, 38, 27, sw.state_id < 2 ? neutral : danger);
+        for (uint32_t i = 0; i < MAX_DEVIL_HAZARDS; ++i)
+        {
+            const DevilP3Hazard &item = boss.hazards[i];
+            if (!item.active)
+                continue;
+            float box[4];
+            const uint8_t shape = devil_debug_underground_contact(&state, i, &box);
+            const float x = shape ? box[0] : item.x;
+            const float y = shape ? box[1] : item.y;
+            greybox_rect(r, x, y, shape == 2 ? box[2] : 15.0f, shape == 2 ? box[3] : 15.0f,
+                         item.parryable ? pink : shape ? danger : neutral);
+        }
+    }
+    else
+    {
+        if (boss.hole_open || boss.plunging_hole)
+        {
+            greybox_rect(r, -1045, state.ground_y - 25, 955, 25, surface);
+            greybox_rect(r, 1045, state.ground_y - 25, 955, 25, surface);
+            greybox_rect(r, 0, state.ground_y - 55, 5, 32, neutral);
+        }
+        else
+            greybox_rect(r, 0, state.ground_y - 25, 2000, 25, surface);
+        float head[3];
+        if (devil_debug_head_circle(&state, &head))
+            greybox_rect(r, head[0], head[1], head[2] * 0.7f, head[2] * 0.7f, neutral);
+        if (boss.spider_active)
+            greybox_rect(r, boss.spider_x, boss.spider_y + 55, 28, 28, danger);
+        for (uint32_t i = 0; i < DEVIL_THRONE_MOVING_BOXES; ++i)
+        {
+            float box[4];
+            if (devil_debug_throne_box(&state, i, &box))
+                greybox_rect(r, box[0], box[1], box[2], box[3], danger);
+        }
+        for (const DevilImp &imp : boss.imps)
+            if (imp.active)
+            {
+                const float x = imp.foreground ? imp.x + 120.0f * imp.dir : imp.x;
+                const float y = imp.foreground ? imp.y - 70.0f : imp.y;
+                greybox_rect(r, x, y, 20, imp.foreground ? 50.0f : 20.0f, imp.foreground ? danger : neutral);
+            }
+        for (const DevilFlame &flame : boss.flames)
+            if (flame.active && !flame.parried_hidden)
+                greybox_rect(r, flame.x, flame.y, 12, 12, flame.parryable ? pink : flame.phase ? danger : neutral);
+    }
+
+    for (const Bullet &bullet : state.bullets)
+        if (bullet.active)
+            greybox_rect(r, bullet.x, bullet.y, 11, 4, shot);
+    for (const ExBullet &bullet : state.ex_bullets)
+        if (bullet.active && !bullet.dead)
+            greybox_rect(r, bullet.x, bullet.y, 19, 13, shot);
+    if (state.hp > 0)
+    {
+        const bool low = state.ducking || state.dash_timer > 0;
+        const float y = state.y + (low ? 25.0f : state.grounded ? 62.0f : 57.0f);
+        const float height = low ? 17.5f : state.grounded ? 52.5f : 25.0f;
+        greybox_rect(r, state.x, y, 22, height, state.parry_timer > 0 ? pink : player);
+        greybox_rect(r, state.x + 16.0f * state.facing, y + 3, 7, 3, shot);
+    }
+    if (hitboxes)
+        draw_debug_overlay(r, state);
+
+    for (int i = 0; i < 3; ++i)
+    {
+        const SDL_Color color = i < state.hp ? player : surface;
+        draw_rect(r, 26 + i * 32, 25, 24, 16, color.r, color.g, color.b);
+    }
+    draw_rect(r, 470, 25, 340, 10, surface.r, surface.g, surface.b);
+    const float life = std::max(0.0f, std::min(1.0f, state.enemy.hp / state.enemy.max_hp));
+    const SDL_Color bar = devil_debug_phase_pending(&state) ? neutral : danger;
+    if (life > 0.0f)
+        draw_rect(r, 470, 25, static_cast<int>(340 * life), 10, bar.r, bar.g, bar.b);
+}
+
+void update_greybox_title(SDL_Window *window, const GameState &state, bool hitboxes)
+{
+    const char *status = state.level_won ? "Victoria" : state.hp <= 0 ? "Derrota"
+        : devil_debug_phase_pending(&state) ? "Cambio pendiente" : "En combate";
+    char title[144];
+    std::snprintf(title, sizeof(title), "Greybox | Fase %u | Vida %d | %s | F1: hitboxes %s | R: reiniciar",
+                  static_cast<unsigned>(state.enemy.phase) + 1, static_cast<int>(state.hp),
+                  status, hitboxes ? "SI" : "NO");
+    SDL_SetWindowTitle(window, title);
+}
+
+} // namespace
+
+int run_devil_greybox(SDL_Window *window, SDL_Renderer *renderer)
+{
+    const GreyboxScene scene{game_init_devil, draw_greybox, update_greybox_title, true, false};
+    return run_greybox(window, renderer, scene);
 }

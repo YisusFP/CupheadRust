@@ -2,10 +2,21 @@
 #include <cstddef>
 #include <cstdint>
 
+const uint8_t LEVEL_VEGGIES = 0;
+const uint8_t LEVEL_DEVIL = 1;
+const uint8_t LEVEL_SLIME = 2;
+const uint32_t DEVIL_THRONE_MOVING_BOXES = 13;
+
 const int MAX_BULLETS = 32;
 const int MAX_EX_BULLETS = 4;
 const int MAX_ENEMY_BULLETS = 32;
 const int MAX_BG_CARROTS = 6;
+const int MAX_DEVIL_IMPS = 4;
+const int MAX_DEVIL_FLAMES = 8;
+const int MAX_DEVIL_PLATS = 5;
+const int MAX_DEVIL_HAZARDS = 12;
+const int MAX_DEVIL_HANDS = 2;
+const int MAX_DEVIL_SWOOPERS = 5;
 const int MAX_VFX = 32;
 
 const uint8_t VFX_PARRY = 0;
@@ -23,6 +34,54 @@ const uint8_t VFX_POTATO_SHOT_DIE = 11;
 const uint8_t VFX_POTATO_PINK_DIE = 12;
 const uint8_t VFX_ONION_TEAR_DIE = 13;
 const uint8_t VFX_ONION_PINK_DIE = 14;
+const uint8_t VFX_EX_CHARGE = 15;
+const uint8_t VFX_EX_DUST = 16;
+const uint8_t VFX_CARROT_RING_DIE = 17;
+const uint8_t VFX_DEVIL_BOUNCE = 18;
+const uint8_t VFX_DEVIL_BOUNCE_PINK = 19;
+const uint8_t VFX_DEVIL_SPARKLE = 20;
+const uint8_t VFX_DEVIL_SPARKLE_PINK = 21;
+
+const uint32_t DEVIL_SFX_INTRO_PUPILS = 1u << 0;
+const uint32_t DEVIL_SFX_RAM_START    = 1u << 1;
+const uint32_t DEVIL_SFX_RAM_CLAP     = 1u << 2;
+const uint32_t DEVIL_SFX_RAM_END      = 1u << 3;
+const uint32_t DEVIL_SFX_SPIDER_INTRO = 1u << 4;
+const uint32_t DEVIL_SFX_SPIDER_FALL  = 1u << 5;
+const uint32_t DEVIL_SFX_SPIDER_HIT   = 1u << 6;
+const uint32_t DEVIL_SFX_SPIDER_END   = 1u << 7;
+const uint32_t DEVIL_SFX_DRAGON_START = 1u << 8;
+const uint32_t DEVIL_SFX_DRAGON_END   = 1u << 9;
+const uint32_t DEVIL_SFX_TRIDENT_START= 1u << 10;
+const uint32_t DEVIL_SFX_TRIDENT_HEAD = 1u << 11;
+const uint32_t DEVIL_SFX_TRIDENT_ATK  = 1u << 12;
+const uint32_t DEVIL_SFX_TRIDENT_END  = 1u << 13;
+const uint32_t DEVIL_SFX_PROJ_START   = 1u << 14;
+const uint32_t DEVIL_SFX_PROJ_STOP    = 1u << 15;
+const uint32_t DEVIL_SFX_BOUNCE       = 1u << 16;
+const uint32_t DEVIL_SFX_RING         = 1u << 17;
+const uint32_t DEVIL_SFX_IMP_SPAWN    = 1u << 18;
+const uint32_t DEVIL_SFX_IMP_DEATH    = 1u << 19;
+const uint32_t DEVIL_SFX_P1_DEATH     = 1u << 20;
+const uint32_t DEVIL_SFX_FIREWALL     = 1u << 21;
+const uint32_t DEVIL_SFX_IMP_STEP     = 1u << 22;
+const uint32_t DEVIL_SFX_TRANS_STING  = 1u << 23;
+
+const uint32_t DEVIL_P3_SFX_INTRO_END   = 1u << 0;
+const uint32_t DEVIL_P3_SFX_BOMB_APPEAR = 1u << 1;
+const uint32_t DEVIL_P3_SFX_BOMB_ATK    = 1u << 2;
+const uint32_t DEVIL_P3_SFX_BOMB_EXPLO  = 1u << 3;
+const uint32_t DEVIL_P3_SFX_SPIRAL_ATK  = 1u << 4;
+const uint32_t DEVIL_P3_SFX_HURT_TRANS  = 1u << 5;
+const uint32_t DEVIL_P3_SFX_HAND_REL    = 1u << 6;
+const uint32_t DEVIL_P3_SFX_FAT_SPAWN   = 1u << 7;
+const uint32_t DEVIL_P3_SFX_FAT_ATK     = 1u << 8;
+const uint32_t DEVIL_P3_SFX_FAT_DIE     = 1u << 9;
+const uint32_t DEVIL_P3_SFX_SWOOP_ATK   = 1u << 10;
+const uint32_t DEVIL_P3_SFX_SWOOP_DIE   = 1u << 11;
+const uint32_t DEVIL_P3_SFX_SWOOP_END   = 1u << 12;
+const uint32_t DEVIL_P3_SFX_CRY         = 1u << 13;
+const uint32_t DEVIL_P3_SFX_DEAD_LOOP   = 1u << 14;
 
 // Banderas de sonido (bitmask en GameState.sfx_flags). Deben coincidir con core/src/types.rs;
 // el test `ffi_header_matches_rust_constants` falla si dejan de coincidir.
@@ -57,6 +116,38 @@ const uint32_t SFX_WORM_EXPLODE     = 1u << 27;
 const uint32_t SFX_CARROT_BOMB      = 1u << 28;
 const uint32_t SFX_RADISH_END       = 1u << 29;
 const uint32_t SFX_RADISH_VOICE_DIE = 1u << 30;
+const uint32_t SFX_PLAYER_DEATH     = 1u << 31;
+
+// 'Ruse of an Ooze' (bitmask en SlimeState.sfx_flags)
+const uint32_t SLIME_SFX_INTRO     = 1u << 0;
+const uint32_t SLIME_SFX_BLINK     = 1u << 1;
+const uint32_t SLIME_SFX_JUMP      = 1u << 2;
+const uint32_t SLIME_SFX_LAND      = 1u << 3;
+const uint32_t SLIME_SFX_PUNCH     = 1u << 4;
+const uint32_t SLIME_SFX_TRANSFORM = 1u << 5;
+const uint32_t SLIME_SFX_BIG_DEATH = 1u << 6;
+const uint32_t SLIME_SFX_TOMB_DROP = 1u << 7;
+const uint32_t SLIME_SFX_TOMB_SLIDE= 1u << 8;
+const uint32_t SLIME_SFX_TOMB_SPLAT= 1u << 9;
+const uint32_t SLIME_SFX_TOMB_TAUNT= 1u << 10;
+const uint32_t SLIME_SFX_TOMB_DEATH= 1u << 11;
+const uint32_t SLIME_SFX_EXPLODE   = 1u << 12;
+
+// SlimeLevelSlime.State / SlimeLevelTombstone.State
+const uint8_t SLIME_SUB_INTRO  = 0;
+const uint8_t SLIME_SUB_SQUISH = 1;
+const uint8_t SLIME_SUB_AIR    = 2;
+const uint8_t SLIME_SUB_PUNCH  = 3;
+const uint8_t SLIME_SUB_MORPH  = 4;
+const uint8_t SLIME_SUB_DYING  = 5;
+const uint8_t SLIME_SUB_TAKEOFF = 6;
+const uint8_t SLIME_TOMB_FALL  = 10;
+const uint8_t SLIME_TOMB_MOVE  = 11;
+const uint8_t SLIME_TOMB_CENTER= 12;
+const uint8_t SLIME_TOMB_SMASH = 13;
+const uint8_t SLIME_MODE_SMALL = 0;
+const uint8_t SLIME_MODE_BIG   = 1;
+const uint8_t SLIME_MODE_TOMB  = 2;
 
 struct Bullet
 {
@@ -131,6 +222,7 @@ struct Radish
     float timer;
     float anim_time;
     float hit_flash;
+    float rot;
 };
 
 struct BgCarrot
@@ -175,6 +267,259 @@ struct VeggiesState
     int32_t carrot_bg_target;
     Radish radish;
     BgCarrot bg_carrots[MAX_BG_CARROTS];
+    bool carrot_homing_right;
+    uint8_t onion_drops;
+    uint8_t _vpad0;
+    uint8_t _vpad1;
+};
+
+struct DevilImp
+{
+    float x;
+    float y;
+    float vx;
+    float vy;
+    float hp;
+    float hit_flash;
+    float anim_time;
+    float wait_timer;
+    float scale;
+    bool active;
+    bool foreground;
+    uint8_t state_id;
+    int8_t dir;
+};
+
+struct DevilFlame
+{
+    float x;
+    float y;
+    float vx;
+    float vy;
+    float old_vx;
+    float old_vy;
+    float timer;
+    float anim_time;
+    float angle;
+    float rot_speed;
+    float bounce_timer;
+    bool active;
+    bool parryable;
+    bool parried_hidden;
+    uint8_t kind;
+    uint8_t phase;
+    uint8_t bounces_left;
+    uint8_t order_idx;
+    uint8_t _fpad;
+};
+
+struct DevilPlatform
+{
+    float y;
+    float prev_y;
+    float timer;
+    uint8_t state_id;
+    uint8_t _pad0;
+    uint8_t _pad1;
+    uint8_t _pad2;
+};
+
+struct DevilP3Hazard
+{
+    float x;
+    float y;
+    float vx;
+    float vy;
+    float origin_x;
+    float origin_y;
+    float timer;
+    float anim_time;
+    bool active;
+    bool parryable;
+    uint8_t kind;
+    uint8_t sub_state;
+};
+
+struct DevilHand
+{
+    float x;
+    float hand_y;
+    float demon_y;
+    float hp;
+    float hit_flash;
+    float timer;
+    float anim_time;
+    uint8_t state_id;
+    uint8_t hand_anim;
+    uint8_t demon_anim;
+    bool dir_up;
+};
+
+struct DevilSwooper
+{
+    float x;
+    float y;
+    float vx;
+    float vy;
+    float hp;
+    float hit_flash;
+    float anim_time;
+    bool active;
+    uint8_t state_id;
+    uint8_t slot_idx;
+    bool facing_right;
+};
+
+struct DevilState
+{
+    uint32_t sfx_flags;
+    uint32_t sfx_p3_flags;
+    float state_timer;
+    float hesitate_timer;
+    float imp_timer;
+    float arm_left_x;
+    float arm_right_x;
+    float arm_timer;
+    float spider_x;
+    float spider_y;
+    float spider_timer;
+    float dragon_x;
+    float dragon_y;
+    float dragon_timer;
+    float trident_timer;
+    float ring_fire_timer;
+    float firewall_left_x;
+    float firewall_right_x;
+    float death_timer;
+    float trans_timer;
+    float cam_zoom;
+    float cam_y_off;
+    float plat_timer;
+    float chip_timer;
+    float hand_shot_timer;
+    float swoop_spawn_timer;
+    float swoop_atk_timer;
+    float tear_timer;
+    float p3_head_x;
+    float p3_explo_timer;
+    DevilImp imps[MAX_DEVIL_IMPS];
+    DevilFlame flames[MAX_DEVIL_FLAMES];
+    DevilPlatform plats[MAX_DEVIL_PLATS];
+    DevilP3Hazard hazards[MAX_DEVIL_HAZARDS];
+    DevilHand hands[MAX_DEVIL_HANDS];
+    DevilSwooper swoopers[MAX_DEVIL_SWOOPERS];
+    uint8_t boss_state;
+    uint8_t sub_phase;
+    uint8_t body_anim;
+    uint8_t pattern_idx;
+    bool spider_next;
+    uint8_t spider_offset_idx;
+    uint8_t spider_attacks_left;
+    uint8_t spider_anim;
+    bool spider_active;
+    uint8_t arm_state;
+    uint8_t arm_anim;
+    bool dragon_left;
+    uint8_t dragon_state;
+    uint8_t pitchfork_group;
+    uint8_t pitchfork_idx;
+    uint8_t bouncer_angle_idx;
+    uint8_t spinner_angle_idx;
+    uint8_t ring_angle_idx;
+    uint8_t ring_next_order;
+    bool trident_parts_on;
+    bool imp_from_left;
+    bool hole_open;
+    bool go_sign_on;
+    bool plunging_hole;
+    bool underground;
+    bool bgm_p3_started;
+    int8_t grounded_plat;
+    uint8_t plat_seq_idx;
+    uint8_t chip_plat_idx;
+    bool chip_from_right;
+    uint8_t p3_pattern_idx;
+    uint8_t p3_head_anim;
+    bool bomb_on_left;
+    bool hand_left_turn;
+    uint8_t hand_pink_idx;
+    uint8_t swoop_slot_cursor;
+    bool tear_left_next;
+    bool whince_active;
+    uint8_t _dpad0;
+    uint8_t _dpad1;
+};
+
+struct SlimeState
+{
+    uint32_t sfx_flags;
+    uint8_t mode;
+    uint8_t sub;
+    uint8_t anim;
+    int8_t facing;
+    int8_t move_dir;
+    bool in_air;
+    bool going_up;
+    bool wants_transform;
+    bool die_on_land;
+    bool first_punch;
+    bool first_time;
+    bool tomb_damage;
+    bool tomb_landed;
+    bool qmarks_on;
+    bool punch_damage;
+    bool high_jump;
+    bool punch_turn;
+    bool queued_jump;
+    bool punch_blink;
+    bool tomb_first_move;
+    uint8_t qmark_gone;
+    bool tomb_turning;
+    uint8_t _spad2;
+    uint8_t _spad3;
+    float timer;
+    float anim_time;
+    float vy;
+    float speed_x;
+    float gravity;
+    float ground_delay;
+    float punch_pre_hold;
+    float punch_main_hold;
+    int32_t jumps_left;
+    int32_t jumps_before_punch;
+    uint8_t pattern[24];
+    float pattern_delay[24];
+    uint8_t pattern_len;
+    uint8_t pattern_idx;
+    int8_t punch_dir;
+    uint8_t _spad4;
+    float death_timer;
+    float morph_timer;
+    float tomb_y;
+    float tomb_target_x;
+    float tomb_from_x;
+    float tomb_move_t;
+    float tomb_move_time;
+    int8_t tomb_dir;
+    uint8_t tomb_offset_idx;
+    uint8_t tomb_dust;
+    bool body_exploded;
+    bool want_smash;
+    uint8_t _spad5[3];
+    float tomb_attack_timer;
+    float tomb_attack_delay;
+    float tomb_smash_timer;
+    float turn_timer;
+    float anim_hold;
+    float land_puff_t;
+    float qmark_timer;
+    float intro_timer;
+    float hit_flash;
+    float ko_timer;
+    int32_t ko_burst;
+    float fx_explode_t;
+    float fx_slam_t;
+    float fx_dust_t;
 };
 
 struct InputState
@@ -257,30 +602,56 @@ struct GameState
     float turn_timer;
     float duck_trans_timer;
     uint8_t intro_state;
-    uint8_t _intro_pad[3];
+    uint8_t parries_count;
+    uint8_t super_used;
+    uint8_t death_secret;
     float intro_timer;
     float win_timer;
+    float fight_time;
+    float death_timer;
+    float death_progress;
     uint32_t vfx_rng; // RNG solo para efectos visuales (no toca el de los jefes)
+    uint8_t level_id;
+    uint8_t _lpad0;
+    uint8_t _lpad1;
+    uint8_t _lpad2;
+    float ground_y;
+    DevilState devil;
+    SlimeState slime; // 'Ruse of an Ooze' (agregado al final para no mover offsets)
 };
 
-const float INTRO_CARD_START = 1.9f;      // 0.4 + 0.25 + 0.25 + LevelIntroTime(1s)
+const float INTRO_CARD_START = 1.9f;      // 0.4 + 0.25 + 0.25 + LevelIntroTime(1.0)
 const float INTRO_READY_LEN = 0.9166667f; // evento StartLevel dentro de anim_level_intro_play
+const float INTRO_CARD_LEN = 2.0833333f;  // duracion completa de anim_level_intro_play
+const float INTRO_ANNOUNCE_READY = 0.4f;  // 0.4s tras iniciar el iris para voz y tierra
+const float INTRO_POTATO_SPAWN = 0.4f;    // inicio de anim_level_veggies_potato_in (0.875s tierra + salida)
+const float INTRO_SPAWN_DELAY = 1.0f;     // veggiesPattern_cr espera 1s tras WALLOP!
 const float WIN_KO_LEN = 1.125f;          // anim_level_win_outro
-const uint8_t INTRO_STATE_BATTLE = 0;     // aviso READY?/WALLOP!
-const uint8_t INTRO_STATE_SPAWN = 1;      // 1s hasta que aparece el jefe
+const uint8_t INTRO_STATE_BATTLE = 0;     // intro jugador + aviso READY?
+const uint8_t INTRO_STATE_SPAWN = 1;      // jugador libre con WALLOP! 1s hasta que aparece el jefe
 const uint8_t INTRO_STATE_FIGHT = 2;      // pelea
 
 static_assert(sizeof(Bullet) == 20, "FFI Bullet size mismatch");
 static_assert(sizeof(ExBullet) == 40, "FFI ExBullet size mismatch");
 static_assert(sizeof(Enemy) == 60, "FFI Enemy size mismatch");
 static_assert(sizeof(EnemyBullet) == 36, "FFI EnemyBullet size mismatch");
-static_assert(sizeof(Radish) == 36, "FFI Radish size mismatch");
+static_assert(sizeof(Radish) == 40, "FFI Radish size mismatch");
 static_assert(sizeof(BgCarrot) == 12, "FFI BgCarrot size mismatch");
 static_assert(sizeof(Vfx) == 36, "FFI Vfx size mismatch");
-static_assert(sizeof(VeggiesState) == 156, "FFI VeggiesState size mismatch");
+static_assert(sizeof(VeggiesState) == 164, "FFI VeggiesState size mismatch");
+static_assert(sizeof(DevilImp) == 40, "FFI DevilImp size mismatch");
+static_assert(sizeof(DevilFlame) == 52, "FFI DevilFlame size mismatch");
+static_assert(sizeof(DevilPlatform) == 16, "FFI DevilPlatform size mismatch");
+static_assert(sizeof(DevilP3Hazard) == 36, "FFI DevilP3Hazard size mismatch");
+static_assert(sizeof(DevilHand) == 32, "FFI DevilHand size mismatch");
+static_assert(sizeof(DevilSwooper) == 32, "FFI DevilSwooper size mismatch");
+static_assert(sizeof(DevilState) == 1472, "FFI DevilState size mismatch");
+static_assert(sizeof(SlimeState) == 284, "FFI SlimeState size mismatch");
 static_assert(sizeof(InputState) == 8, "FFI InputState size mismatch");
-static_assert(sizeof(GameState) == 3496, "FFI GameState size mismatch");
-static_assert(offsetof(GameState, vfx_rng) == 3492, "FFI vfx_rng offset mismatch");
+static_assert(sizeof(GameState) == 5280, "FFI GameState size mismatch");
+static_assert(offsetof(GameState, slime) == 4996, "FFI slime offset mismatch");
+static_assert(offsetof(GameState, vfx_rng) == 3512, "FFI vfx_rng offset mismatch");
+static_assert(offsetof(GameState, devil) == 3524, "FFI devil offset mismatch");
 static_assert(offsetof(GameState, bullets) == 48, "FFI bullets offset mismatch");
 static_assert(offsetof(GameState, enemy) == 688, "FFI enemy offset mismatch");
 static_assert(offsetof(GameState, enemy_Bullets) == 772, "FFI enemy_Bullets offset mismatch");
@@ -290,5 +661,12 @@ static_assert(offsetof(GameState, veggies) == 1968, "FFI veggies offset mismatch
 extern "C"
 {
     void game_init(GameState *state, uint32_t seed);
+    void game_init_devil(GameState *state, uint32_t seed);
+    void game_init_slime(GameState *state, uint32_t seed);
     void game_update(GameState *state, const InputState *input, float dt);
+    bool devil_debug_throne_box(const GameState *state, uint32_t index, float (*bounds)[4]);
+    bool devil_debug_phase_pending(const GameState *state);
+    bool devil_debug_head_circle(const GameState *state, float (*circle)[3]);
+    uint8_t devil_debug_spider_collider(const GameState *state, float (*bounds)[4]);
+    uint8_t devil_debug_underground_contact(const GameState *state, uint32_t index, float (*bounds)[4]);
 }

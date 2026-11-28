@@ -22,26 +22,59 @@ inline int pick_anim_frame(const SpriteAnimDef &anim, float time, bool ping_pong
     return step % anim.count;
 }
 
+inline void draw_rotated_sprite_frame(SDL_Renderer *r, const Sprite *pages, const SpriteFrame &f,
+                                      float x, float y, double angle, bool flip_y = false)
+{
+    SDL_Texture *tex = pages[f.page].tex;
+    if (!tex)
+        return;
+    const float z = g_cam_zoom;
+    const SDL_Rect src = {f.x, f.y, f.w, f.h};
+    const SDL_FPoint pivot = {(float)-f.ox * z, (flip_y ? (float)(f.h + f.oy) : (float)-f.oy) * z};
+    const SDL_FRect dst = {x - pivot.x, y - pivot.y, (float)f.w * z, (float)f.h * z};
+    SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, flip_y ? SDL_FLIP_VERTICAL : SDL_FLIP_NONE);
+}
+
+inline void draw_hit_flash(SDL_Renderer *r, SDL_Texture *tex, const SDL_Rect &src,
+                           const SDL_FRect &dst, double angle, SDL_RendererFlip flip)
+{
+    SDL_BlendMode blend;
+    Uint8 alpha;
+    SDL_GetTextureBlendMode(tex, &blend);
+    SDL_GetTextureAlphaMod(tex, &alpha);
+    Uint8 red, green, blue;
+    SDL_GetTextureColorMod(tex, &red, &green, &blue);
+    SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_ADD);
+    // Keep the warm channels from clipping before the flash is visible.
+    SDL_SetTextureColorMod(tex, (Uint8)(red * 125 / 255), (Uint8)(green * 208 / 255), blue);
+    SDL_SetTextureAlphaMod(tex, (Uint8)(alpha * 160 / 255));
+    SDL_RenderCopyExF(r, tex, &src, &dst, angle, nullptr, flip);
+    SDL_SetTextureAlphaMod(tex, alpha);
+    SDL_SetTextureColorMod(tex, red, green, blue);
+    SDL_SetTextureBlendMode(tex, blend);
+}
+
 inline void draw_sprite_frame(SDL_Renderer *r, const Sprite *pages, const SpriteFrame &f,
                               float base_x, float base_y, bool flip_x, bool hit_flash, Uint8 alpha = 255)
 {
     SDL_Texture *tex = pages[f.page].tex;
     if (!tex)
         return;
+    const float z = g_cam_zoom;
     SDL_Rect src = {f.x, f.y, f.w, f.h};
-    float draw_x = flip_x ? (base_x - (float)f.ox - (float)f.w) : (base_x + (float)f.ox);
-    SDL_FRect dst = {draw_x, base_y + (float)f.oy, (float)f.w, (float)f.h};
+    float fw = (float)f.w * z;
+    float fh = (float)f.h * z;
+    float fox = (float)f.ox * z;
+    float foy = (float)f.oy * z;
+    float draw_x = flip_x ? (base_x - fox - fw) : (base_x + fox);
+    SDL_FRect dst = {draw_x, base_y + foy, fw, fh};
     SDL_RendererFlip flip = flip_x ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE;
     if (alpha != 255)
         SDL_SetTextureAlphaMod(tex, alpha);
     SDL_RenderCopyExF(r, tex, &src, &dst, 0.0, nullptr, flip);
 
     if (hit_flash)
-    {
-        SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_ADD);
-        SDL_RenderCopyExF(r, tex, &src, &dst, 0.0, nullptr, flip);
-        SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
-    }
+        draw_hit_flash(r, tex, src, dst, 0.0, flip);
     if (alpha != 255)
         SDL_SetTextureAlphaMod(tex, 255);
 }

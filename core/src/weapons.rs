@@ -11,7 +11,7 @@ pub fn explode_mini_carrot(eb: &mut EnemyBullet) {
     eb.anim_time = 0.0;
 }
 
-fn mini_carrot_hurtbox_hit(bx: f32, by: f32, eb: &EnemyBullet) -> bool {
+fn mini_carrot_hurtbox_hit(bx: f32, by: f32, rad: f32, eb: &EnemyBullet) -> bool {
     let speed = sqrtf(eb.vx * eb.vx + eb.vy * eb.vy);
     let (fx, fy) = if speed > 1.0 {
         (eb.vx / speed, eb.vy / speed)
@@ -22,24 +22,93 @@ fn mini_carrot_hurtbox_hit(bx: f32, by: f32, eb: &EnemyBullet) -> bool {
     let dy = by - eb.y;
     let proj_f = (dx * fx + dy * fy).abs();
     let proj_r = (dx * -fy + dy * fx).abs();
-    proj_f < (75.0 + PEASHOT_RADIUS) && proj_r < (35.0 + PEASHOT_RADIUS)
+    // Circle vs rotated OBB (CarrotHitbox 150x70 -> half-extents 75x35)
+    let cf = (proj_f - 75.0).max(0.0);
+    let cr = (proj_r - 35.0).max(0.0);
+    cf * cf + cr * cr <= rad * rad
 }
 
-fn enemy_hit_circle(cx: f32, cy: f32, rad: f32, enemy: &Enemy) -> bool {
+fn enemy_hit_circle(cx: f32, cy: f32, rad: f32, state: &GameState) -> bool {
+    if state.level_id == LEVEL_DEVIL {
+        return crate::levels::devil::devil_boss_hit_circle(cx, cy, rad, state);
+    }
+    if state.level_id == LEVEL_SLIME {
+        return crate::levels::slime::circle_hits(state, cx, cy, rad);
+    }
+    let enemy = &state.enemy;
+    let (ex, ey, ehw, ehh) = boss_hurtbox(enemy);
     if enemy.phase != 0 {
-        let dx = cx - enemy.x;
-        let dy = cy - enemy.y;
-        let r = enemy.half_w + rad;
+        let dx = cx - ex;
+        let dy = cy - ey;
+        let r = ehw + rad;
         dx * dx + dy * dy < r * r
     } else {
-        (cx - enemy.x).abs() < (enemy.half_w + rad) && (cy - enemy.y).abs() < (enemy.half_h + rad)
+        (cx - ex).abs() < (ehw + rad) && (cy - ey).abs() < (ehh + rad)
     }
 }
 
-fn damage_boss(state: &mut GameState, dmg: f32, gain_meter: bool) -> bool {
-    let enemy_vuln = state.enemy.anim_id != 4 && state.enemy.anim_id != 5 && state.enemy.anim_id != 7;
-    if !state.enemy.alive || !enemy_vuln {
+fn boss_hitbox_active(state: &GameState) -> bool {
+    if state.level_id == LEVEL_DEVIL {
+        return crate::levels::devil::devil_boss_vuln(state);
+    }
+    if state.level_id == LEVEL_SLIME {
+        return crate::levels::slime::vulnerable(state);
+    }
+    if !state.enemy.alive || state.enemy.anim_id == 5 {
         return false;
+    }
+    if state.enemy.phase == 0
+        && ((state.intro_state == INTRO_STATE_BATTLE && state.intro_timer < INTRO_POTATO_SPAWN)
+            || (state.enemy.anim_id == 4 && state.enemy.anim_time < 0.875))
+    {
+        return false;
+    }
+    // anim_level_veggies_onion_in (<0.9167s) y bashful_exit (anim_id==7): CircleCollider2D desactivado
+    if state.enemy.phase == 1
+        && (state.enemy.anim_id == 7
+            || (state.enemy.anim_id == 4 && state.enemy.anim_time < 0.9166667))
+    {
+        return false;
+    }
+    // VeggiesLevelCarrot.cs desactiva Collider2D en Start() hasta OnInAnimComplete() @ 0.9583s
+    if state.enemy.phase == 2 && state.enemy.anim_id == 4 && state.enemy.anim_time < 0.9583333 {
+        return false;
+    }
+    true
+}
+
+fn damage_boss(state: &mut GameState, dmg: f32, gain_meter: bool) -> bool {
+    if !boss_hitbox_active(state) {
+        return false;
+    }
+    // Aunque no pierda HP todavia (SPAWN antes de LevelInitWithGroup o Intro de Papa/Cebolla),
+    // el Collider2D + HitFlash siguen activos y las balas parpadean en blanco.
+    state.enemy.hit_flash = 0.125;
+    if gain_meter {
+        state.super_meter = (state.super_meter + 0.0625 * dmg).min(SUPER_METER_MAX);
+    }
+    if state.level_id == LEVEL_DEVIL {
+        if state.intro_state != INTRO_STATE_FIGHT {
+            return true;
+        }
+        crate::levels::devil::apply_devil_boss_damage(state, dmg);
+        return true;
+    }
+    if state.level_id == LEVEL_SLIME {
+        // El DamageReceiver de Goopy esta activo desde el inicio de la pelea (incluso
+        // durante su animacion de saludo), como en SlimeLevelSlime.cs.
+        if state.intro_state == INTRO_STATE_BATTLE {
+            return true;
+        }
+        crate::levels::slime::apply_damage(state, dmg);
+        return true;
+    }
+    let carrot_ready = state.enemy.phase == 2 && state.enemy.anim_id == 4 && state.enemy.anim_time >= 0.9583333;
+    let enemy_vuln = state.intro_state == INTRO_STATE_FIGHT
+        && (state.enemy.anim_id != 4 || carrot_ready)
+        && state.enemy.anim_id != 7;
+    if !enemy_vuln {
+        return true;
     }
     if state.enemy.phase == 1
         && (state.enemy.anim_id == 0 || state.enemy.anim_id == 3)
@@ -54,14 +123,9 @@ fn damage_boss(state: &mut GameState, dmg: f32, gain_meter: bool) -> bool {
             state.enemy.anim_id = 6;
             state.enemy.anim_time = 0.0;
         }
-        state.enemy.hit_flash = 0.125;
         return true;
     }
     state.enemy.hp -= dmg;
-    state.enemy.hit_flash = 0.125;
-    if gain_meter {
-        state.super_meter = (state.super_meter + 0.0625 * dmg).min(SUPER_METER_MAX);
-    }
     if state.enemy.hp <= 0.0 {
         state.enemy.hp = 0.0;
         state.enemy.anim_id = 5;
@@ -128,7 +192,13 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
         let bx = state.bullets[i].x;
         let by = state.bullets[i].y;
 
-        if can_damage_enemies && enemy_hit_circle(bx, by, PEASHOT_RADIUS, &state.enemy) && damage_boss(state, BULLET_DAMAGE, true) {
+        if can_damage_enemies && enemy_hit_circle(bx, by, PEASHOT_RADIUS, state) && damage_boss(state, BULLET_DAMAGE, true) {
+            state.bullets[i].active = false;
+            crate::vfx::spawn_vfx(state, VFX_PEASHOT_DIE, 0, bx, by, 0.0, 0.0, 0.0, 0.0, 1);
+            continue;
+        }
+
+        if can_damage_enemies && state.level_id == LEVEL_DEVIL && crate::levels::devil::check_devil_minion_peashot(state, bx, by) {
             state.bullets[i].active = false;
             crate::vfx::spawn_vfx(state, VFX_PEASHOT_DIE, 0, bx, by, 0.0, 0.0, 0.0, 0.0, 1);
             continue;
@@ -148,7 +218,7 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
         if can_damage_enemies {
             for idx in 0..MAX_ENEMY_BULLETS {
                 let eb = state.enemy_bullets[idx];
-                if eb.active && eb.kind == 2 && eb.hp > 0.0 && eb.death_delay <= 0.0 && mini_carrot_hurtbox_hit(bx, by, &eb) {
+                if eb.active && eb.kind == 2 && eb.hp > 0.0 && eb.death_delay <= 0.0 && mini_carrot_hurtbox_hit(bx, by, PEASHOT_RADIUS, &eb) {
                     state.bullets[i].active = false;
                     state.super_meter = (state.super_meter + 0.0625 * BULLET_DAMAGE).min(SUPER_METER_MAX);
                     state.enemy_bullets[idx].hp -= BULLET_DAMAGE;
@@ -162,7 +232,12 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
             }
         }
 
-        if !(-740.0..=740.0).contains(&bx) || !(-420.0..=700.0).contains(&by) {
+        let (x_lim, y_min, y_max) = if state.level_id == LEVEL_DEVIL && state.devil.underground {
+            (980.0, -620.0, 820.0)
+        } else {
+            (740.0, -420.0, 700.0)
+        };
+        if !(-x_lim..=x_lim).contains(&bx) || !(y_min..=y_max).contains(&by) {
             state.bullets[i].active = false;
         }
     }
@@ -173,6 +248,7 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
 }
 
 pub fn fire_peashot_ex(state: &mut GameState) {
+    state.super_used = state.super_used.saturating_add(1);
     let mut dx = state.ex_aim_x as f32;
     let mut dy = state.ex_aim_y as f32;
     if dx == 0.0 && dy == 0.0 {
@@ -182,6 +258,19 @@ pub fn fire_peashot_ex(state: &mut GameState) {
         dx *= core::f32::consts::FRAC_1_SQRT_2;
         dy *= core::f32::consts::FRAC_1_SQRT_2;
     }
+    // LevelPlayerWeaponManager.CreateExDust: detras de ExRoot (-15 adelante) y rotado al disparo
+    crate::vfx::spawn_vfx(
+        state,
+        VFX_EX_DUST,
+        0,
+        state.x - dx * 15.0,
+        state.y + 70.0 - dy * 15.0,
+        dx,
+        dy,
+        0.0,
+        0.0,
+        state.facing,
+    );
     for ex in &mut state.ex_bullets {
         if !ex.active {
             *ex = ExBullet {
@@ -226,7 +315,7 @@ pub fn update_ex_bullets(state: &mut GameState, dt: f32) {
         }
         b.anim_time += dt;
         if b.dead {
-            if b.anim_time >= 5.0 / 12.0 {
+            if b.anim_time >= 9.0 / 24.0 {
                 b.active = false;
             }
             continue;
@@ -248,8 +337,18 @@ pub fn update_ex_bullets(state: &mut GameState, dt: f32) {
         let hx = ex.x + 188.0 * nx;
         let hy = ex.y + 188.0 * ny;
 
-        if can_damage && ex.boss_cd <= 0.0 && enemy_hit_circle(cx, cy, EX_RADIUS, &state.enemy) && damage_boss(state, EX_DAMAGE, false) {
+        if can_damage && ex.boss_cd <= 0.0 && enemy_hit_circle(cx, cy, EX_RADIUS, state) && damage_boss(state, EX_DAMAGE, false) {
             state.ex_bullets[i].boss_cd = EX_DAMAGE_RATE;
+            if record_ex_impact(state, i, hx, hy) {
+                continue;
+            }
+        }
+
+        // This level uses the secondary-target cooldown for its minions.
+        if can_damage && !state.ex_bullets[i].dead && state.level_id == LEVEL_DEVIL
+            && ex.radish_cd <= 0.0 && crate::levels::devil::check_devil_minion_ex(state, cx, cy)
+        {
+            state.ex_bullets[i].radish_cd = EX_DAMAGE_RATE;
             if record_ex_impact(state, i, hx, hy) {
                 continue;
             }
@@ -269,24 +368,30 @@ pub fn update_ex_bullets(state: &mut GameState, dt: f32) {
         if can_damage && !state.ex_bullets[i].dead {
             for idx in 0..MAX_ENEMY_BULLETS {
                 let eb = state.enemy_bullets[idx];
-                if eb.active && eb.kind == 2 && eb.hp > 0.0 && eb.death_delay <= 0.0 {
-                    let dx = cx - eb.x;
-                    let dy = cy - eb.y;
-                    if dx * dx + dy * dy <= (EX_RADIUS + 40.0) * (EX_RADIUS + 40.0) {
-                        state.enemy_bullets[idx].hp -= EX_DAMAGE;
-                        if state.enemy_bullets[idx].hp <= 0.0 {
-                            state.enemy_bullets[idx].death_delay = 0.10;
-                            state.sfx_flags |= SFX_CARROT_BOMB;
-                        }
-                        if record_ex_impact(state, i, hx, hy) {
-                            break;
-                        }
+                if eb.active
+                    && eb.kind == 2
+                    && eb.hp > 0.0
+                    && eb.death_delay <= 0.0
+                    && mini_carrot_hurtbox_hit(cx, cy, EX_RADIUS, &eb)
+                {
+                    state.enemy_bullets[idx].hp -= EX_DAMAGE;
+                    if state.enemy_bullets[idx].hp <= 0.0 {
+                        state.enemy_bullets[idx].death_delay = 0.10;
+                        state.sfx_flags |= SFX_CARROT_BOMB;
+                    }
+                    if record_ex_impact(state, i, hx, hy) {
+                        break;
                     }
                 }
             }
         }
 
-        if ex.x < -820.0 || ex.x > 820.0 || ex.y < -460.0 || ex.y > 760.0 {
+        let (ex_lim, ey_min, ey_max) = if state.level_id == LEVEL_DEVIL && state.devil.underground {
+            (1050.0, -650.0, 900.0)
+        } else {
+            (820.0, -460.0, 760.0)
+        };
+        if ex.x < -ex_lim || ex.x > ex_lim || ex.y < ey_min || ex.y > ey_max {
             state.ex_bullets[i].active = false;
         }
     }

@@ -13,9 +13,18 @@ pub fn trigger_shake(state: &mut GameState, amount: f32, duration: f32) {
     state.shake_timer = 0.0;
 }
 
-// CupheadLevelCamera.cs: UpdateModeRelative (Level.Left/Right = ±680) -> Vector3.Lerp(..., dt * 5f)
+// CupheadLevelCamera.cs: UpdateModeRelative (Level.Left/Right = ±680; ±860 en Devil Fases 2-4) -> Vector3.Lerp(..., dt * 5f)
 pub fn update_camera(state: &mut GameState, dt: f32) {
-    let target = ((state.x / ARENA_BOUND_X).clamp(-1.0, 1.0)) * 40.0;
+    if state.level_id == LEVEL_SLIME {
+        // CupheadLevelCamera queda fijo: la arena de Goopy cabe en una pantalla.
+        state.cam_x = 0.0;
+        return;
+    }
+    let target = if state.level_id == LEVEL_DEVIL && state.devil.underground {
+        ((state.x / 860.0).clamp(-1.0, 1.0)) * 120.0
+    } else {
+        ((state.x / ARENA_BOUND_X).clamp(-1.0, 1.0)) * 40.0
+    };
     let t = (dt * 5.0).min(1.0);
     state.cam_x += (target - state.cam_x) * t;
 }
@@ -114,7 +123,17 @@ pub fn update_vfx(state: &mut GameState, dt: f32) {
                 }
             }
             VFX_EX_HIT => {
-                if v.anim_time >= 5.0 / 12.0 {
+                if v.anim_time >= 9.0 / 24.0 {
+                    v.active = false;
+                }
+            }
+            VFX_EX_CHARGE => {
+                if v.anim_time >= 6.0 / 24.0 {
+                    v.active = false;
+                }
+            }
+            VFX_EX_DUST => {
+                if v.anim_time >= 20.0 / 24.0 {
                     v.active = false;
                 }
             }
@@ -165,6 +184,21 @@ pub fn update_vfx(state: &mut GameState, dt: f32) {
             }
             VFX_ONION_PINK_DIE => {
                 if v.anim_time >= 6.0 / 24.0 {
+                    v.active = false;
+                }
+            }
+            VFX_CARROT_RING_DIE => {
+                if v.anim_time >= 3.0 / 24.0 {
+                    v.active = false;
+                }
+            }
+            VFX_DEVIL_BOUNCE | VFX_DEVIL_BOUNCE_PINK => {
+                if v.anim_time >= 8.0 / 24.0 {
+                    v.active = false;
+                }
+            }
+            VFX_DEVIL_SPARKLE | VFX_DEVIL_SPARKLE_PINK => {
+                if v.anim_time >= 8.0 / 24.0 {
                     v.active = false;
                 }
             }

@@ -19,7 +19,12 @@ void draw_player_shadow(SDL_Renderer *r, const GameState &state, const Sprite cu
     // LevelPlayerShadow.cs: sombra en el suelo solo en el aire o durante dash (maxDistance = 250)
     if ((state.grounded && state.dash_timer <= 0.0f) || state.hp <= 0)
         return;
-    float dist = state.y - (-250.0f);
+    if (state.level_id == LEVEL_DEVIL && (state.devil.plunging_hole || (state.devil.hole_open && state.x > -95.0f && state.x < 95.0f)))
+        return;
+    if (state.level_id == LEVEL_DEVIL && state.devil.underground && state.ground_y < -600.0f)
+        return;
+    float gy = state.ground_y;
+    float dist = state.y - gy;
     if (dist < 0.0f)
         dist = 0.0f;
     if (dist >= 250.0f)
@@ -28,7 +33,7 @@ void draw_player_shadow(SDL_Renderer *r, const GameState &state, const Sprite cu
     int idx = (int)(dist / 250.0f * (float)anim.count);
     if (idx < 0) idx = 0;
     if (idx >= anim.count) idx = anim.count - 1;
-    draw_sprite_frame(r, cuphead_pages, CUPHEAD_FRAMES[anim.start + idx], to_screen_fx(state.x), to_screen_fy(-250.0f), false, false);
+    draw_sprite_frame(r, cuphead_pages, CUPHEAD_FRAMES[anim.start + idx], to_screen_fx(state.x), to_screen_fy(gy), false, false);
 }
 
 void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[])
@@ -52,9 +57,14 @@ void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_p
     if (!tex)
         return;
 
+    const float z = g_cam_zoom;
     SDL_Rect src = {f.x, f.y, f.w, f.h};
-    float draw_x = (state.facing < 0) ? (sx - (float)f.ox - (float)f.w) : (sx + (float)f.ox);
-    SDL_FRect dst = {draw_x, sy + (float)f.oy, (float)f.w, (float)f.h};
+    float fw = (float)f.w * z;
+    float fh = (float)f.h * z;
+    float fox = (float)f.ox * z;
+    float foy = (float)f.oy * z;
+    float draw_x = (state.facing < 0) ? (sx - fox - fw) : (sx + fox);
+    SDL_FRect dst = {draw_x, sy + foy, fw, fh};
     SDL_RendererFlip flip = (state.facing < 0) ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE;
 
     if (alpha != 255)
@@ -71,18 +81,13 @@ void draw_bullets(SDL_Renderer *r, const GameState &state, const Sprite cuphead_
     const SpriteAnimDef &anim = CUPHEAD_ANIMS[ANIM_PEASHOT];
     int fidx = anim.start + pick_anim_frame(anim, state.world_time, false);
     const SpriteFrame &f = CUPHEAD_FRAMES[fidx];
-    SDL_Texture *tex = cuphead_pages[f.page].tex;
-    if (!tex)
-        return;
-    SDL_Rect src = {f.x, f.y, f.w, f.h};
-
     for (int i = 0; i < MAX_BULLETS; i++)
     {
         const Bullet &b = state.bullets[i];
         if (!b.active)
             continue;
-        SDL_FRect dst = {to_screen_fx(b.x) + (float)f.ox, to_screen_fy(b.y) + (float)f.oy, (float)f.w, (float)f.h};
-        SDL_RenderCopyExF(r, tex, &src, &dst, peashot_angle(b.vx, b.vy), nullptr, SDL_FLIP_NONE);
+        draw_rotated_sprite_frame(r, cuphead_pages, f, to_screen_fx(b.x), to_screen_fy(b.y),
+                                  peashot_angle(b.vx, b.vy));
     }
 
     for (int i = 0; i < MAX_EX_BULLETS; i++)
@@ -95,17 +100,12 @@ void draw_bullets(SDL_Renderer *r, const GameState &state, const Sprite cuphead_
         const SpriteAnimDef &ea = CUPHEAD_ANIMS[aid];
         int ef_idx = ea.start + pick_anim_frame(ea, t, false);
         const SpriteFrame &ef = CUPHEAD_FRAMES[ef_idx];
-        SDL_Texture *etex = cuphead_pages[ef.page].tex;
-        if (!etex)
-            continue;
-        SDL_Rect esrc = {ef.x, ef.y, ef.w, ef.h};
-        SDL_FRect edst = {to_screen_fx(ex.x) + (float)ef.ox, to_screen_fy(ex.y) + (float)ef.oy, (float)ef.w, (float)ef.h};
-        SDL_RendererFlip eflip = (ex.vx < -1.0f) ? SDL_FLIP_VERTICAL : SDL_FLIP_NONE;
-        SDL_RenderCopyExF(r, etex, &esrc, &edst, peashot_angle(ex.vx, ex.vy), nullptr, eflip);
+        draw_rotated_sprite_frame(r, cuphead_pages, ef, to_screen_fx(ex.x), to_screen_fy(ex.y),
+                                  peashot_angle(ex.vx, ex.vy), ex.vx < -1.0f);
     }
 }
 
-void draw_hud(SDL_Renderer *r, const GameState &state, const Sprite &hud)
+void draw_hud(SDL_Renderer *r, const GameState &state, const Sprite &hud, float displayed_super_meter)
 {
     if (!hud.tex)
         return;
@@ -123,10 +123,10 @@ void draw_hud(SDL_Renderer *r, const GameState &state, const Sprite &hud)
     SDL_RenderCopy(r, hud.tex, &src, &dst);
 
     // Level_HUD.prefab + LevelHUDPlayerSuper.cs: 5 cartas, SPACE = 18 px en 1280x720
-    bool full_super = (state.super_meter >= 50.0f);
+    const bool full_super = state.super_meter >= 50.0f && displayed_super_meter >= 50.0f;
     for (int i = 0; i < 5; i++)
     {
-        float fill = (state.super_meter - (float)i * 10.0f) / 10.0f;
+        float fill = (displayed_super_meter - (float)i * 10.0f) / 10.0f;
         if (fill <= 0.0f)
             continue;
         if (fill > 1.0f)

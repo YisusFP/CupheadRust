@@ -1,4 +1,5 @@
 #include "render_anim.h"
+#include <algorithm>
 #include <cmath>
 
 static Uint8 calc_fade_alpha(float t, float start_t, float end_t)
@@ -43,9 +44,9 @@ static void draw_onion_streams(SDL_Renderer *r, const Enemy &e, const Assets &as
     const SpriteAnimDef &sa = ONION_ANIMS[aid];
     const SpriteFrame &f = ONION_FRAMES[sa.start + pick_anim_frame(sa, st, false)];
     // Veggies_Onion.prefab: raiz (0,-115) + Roots (0,160) + RightRoot (17.1, 17.6)
-    // / LeftRoot (-63.9, 21.8) -> ojos en mundo (17.1, 62.6) y (-63.9, 66.8)
-    draw_sprite_frame(r, assets.onion, f, to_screen_fx(25.0f), to_screen_fy(52.0f), false, false);
-    draw_sprite_frame(r, assets.onion, f, to_screen_fx(-75.0f), to_screen_fy(56.0f), true, false);
+    // / LeftRoot (-63.9, 21.8) -> ojos exactos en mundo (17.1, 62.6) y (-63.9, 66.8)
+    draw_sprite_frame(r, assets.onion, f, to_screen_fx(17.1f), to_screen_fy(62.6f), false, false);
+    draw_sprite_frame(r, assets.onion, f, to_screen_fx(-63.9f), to_screen_fy(66.8f), true, false);
 }
 
 // anim_level_veggies_carrot_in.anim: curvas de sprites 'Dirt_Front' (29 claves) y 'Dirt'
@@ -76,11 +77,25 @@ static int carrot_in_dirt_index(float t, bool front)
     return idx;
 }
 
+// anim_level_veggies_potato_in.anim: curva exacta de Dirt_Front antes de salir (0..0.875s);
+// front_0001..0018 son contiguos desde DIRT_FRAMES[0]..DIRT_FRAMES[17].
+static int potato_shake_dirt_index(float t)
+{
+    static const float T[18] = {0.0f, 0.0416667f, 0.0833333f, 0.125f, 0.1666667f, 0.25f,
+        0.2916667f, 0.3333333f, 0.375f, 0.5f, 0.5416667f, 0.5833333f, 0.625f, 0.6666667f,
+        0.7083333f, 0.75f, 0.7916667f, 0.8333333f};
+    static const uint8_t F[18] = {1, 2, 3, 4, 5, 4, 3, 2, 1, 2, 4, 3, 5, 4, 6, 5, 7, 6};
+    int idx = 0;
+    for (int i = 0; i < 18 && t >= T[i]; i++)
+        idx = F[i] - 1;
+    return idx;
+}
+
 void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
 {
     const Enemy &e = state.enemy;
-    // Durante el aviso de inicio (READY?/WALLOP!) todavia no existe el jefe
-    if (!e.alive || state.intro_state != INTRO_STATE_FIGHT)
+    // La Papa emerge en potatoStart_cr (t=1.0s), junto con Cuphead y el locutor
+    if (!e.alive || (state.intro_state == INTRO_STATE_BATTLE && state.intro_timer < INTRO_POTATO_SPAWN))
         return;
 
     float base_x = to_screen_fx(e.phase == 0 ? 245.0f : (e.phase == 1 ? 18.67f : 0.0f));
@@ -116,8 +131,10 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
     int id_front = (e.phase < 2) ? DIRT_FRONT : CARROT_DIRT_FRONT;
     int id_back = (e.phase < 2) ? DIRT_BACK : CARROT_DIRT_BACK;
 
-    bool use_shake = (e.anim_id == 4 && e.anim_time < 0.20f);
-    float dirt_t = (e.anim_id == 4) ? (use_shake ? e.anim_time : (e.anim_time - 0.20f)) : 99.0f;
+    bool use_shake = (e.anim_id == 4 && e.anim_time < (e.phase == 0 ? 0.875f : 0.20f));
+    float dirt_t = (e.anim_id == 4)
+                 ? (use_shake ? e.anim_time : (e.anim_time - (e.phase == 0 ? 0.875f : 0.20f)))
+                 : 99.0f;
     Uint8 dirt_alpha = 255;
     if (e.phase == 0 && e.anim_id == 5)
         dirt_alpha = calc_fade_alpha(e.anim_time, 3.375f, 3.500f);
@@ -164,7 +181,7 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
             {
                 aid = (e.anim_id < POTATO_ANIM_COUNT) ? e.anim_id : POTATO_IDLE;
                 if (e.anim_id == 4)
-                    anim_t = e.anim_time - 0.20f;
+                    anim_t = e.anim_time - 0.875f;
             }
         }
         else if (e.phase == 1)
@@ -221,9 +238,48 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
 
     if (dirt_alpha > 0)
     {
-        const SpriteAnimDef &dfa = danims[use_shake ? id_shake : id_front];
-        int fidx = dfa.start + pick_anim_frame(dfa, dirt_t, false);
+        int fidx;
+        if (e.phase == 0 && use_shake)
+            fidx = potato_shake_dirt_index(dirt_t);
+        else if (e.phase == 0 && e.anim_id == 4)
+            fidx = danims[id_front].start + 2 + std::min(10, (int)(dirt_t * 24.0f));
+        else
+        {
+            const SpriteAnimDef &dfa = danims[use_shake ? id_shake : id_front];
+            fidx = dfa.start + pick_anim_frame(dfa, dirt_t, false);
+        }
         draw_sprite_frame(r, dpages, dframes[fidx], dirt_x, dirt_y, false, false, dirt_alpha);
+    }
+
+    // Veggies_Onion.prefab: capa Arms (order 3) se dibuja POR DELANTE de Dirt_Front (order 2)
+    if (e.phase == 1 && show_boss)
+    {
+        int arm_aid = -1;
+        int arm_local = -1;
+        if (e.anim_id == 0 || e.anim_id == 3)
+        {
+            arm_aid = ONION_ARMS_IDLE;
+            arm_local = pick_anim_frame(ONION_ANIMS[ONION_ARMS_IDLE], e.anim_time, true);
+        }
+        else if (e.anim_id == 4 && e.anim_time >= 0.9166667f)
+        {
+            int body_f = pick_anim_frame(ONION_ANIMS[ONION_INTRO], e.anim_time - 0.9166667f, false);
+            if (body_f >= 7 && body_f - 7 < ONION_ANIMS[ONION_ARMS_INTRO].count)
+            {
+                arm_aid = ONION_ARMS_INTRO;
+                arm_local = body_f - 7;
+            }
+        }
+        else if (e.anim_id == 7 && e.anim_time < 7.0f / 12.0f)
+        {
+            arm_aid = ONION_ARMS_BASHFUL;
+            arm_local = pick_anim_frame(ONION_ANIMS[ONION_ARMS_BASHFUL], e.anim_time, false);
+        }
+        if (arm_aid >= 0 && arm_local >= 0)
+        {
+            const SpriteAnimDef &aa = ONION_ANIMS[arm_aid];
+            draw_sprite_frame(r, assets.onion, ONION_FRAMES[aa.start + arm_local], base_x, base_y, false, e.hit_flash > 0.083f);
+        }
     }
 
     // Los chorros van en la capa Map (orden 4) del original, por encima del jefe y de la tierra
@@ -268,14 +324,10 @@ void draw_radish(SDL_Renderer *r, const GameState &state, const Assets &assets)
     float draw_x = flip_x ? (sx - (float)f.ox - (float)f.w) : (sx + (float)f.ox);
     SDL_FRect dst = {draw_x, sy + (float)f.oy, (float)f.w, (float)f.h};
     SDL_RendererFlip flip = flip_x ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE;
-    double rot = (rad.anim_id == 1) ? (double)(-(rad.vx / 750.0f) * 3.0f) : 0.0;
+    double rot = (rad.anim_id == 1) ? (double)(-rad.rot * (360.0f / 3.14159265f)) : 0.0;
     SDL_RenderCopyExF(r, tex, &src, &dst, rot, nullptr, flip);
     if (rad.hit_flash > 0.083f)
-    {
-        SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_ADD);
-        SDL_RenderCopyExF(r, tex, &src, &dst, rot, nullptr, flip);
-        SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
-    }
+        draw_hit_flash(r, tex, src, dst, rot, flip);
 }
 
 void draw_enemy_bullet(SDL_Renderer *r, const GameState &state, const Assets &assets)
@@ -302,7 +354,9 @@ void draw_enemy_bullet(SDL_Renderer *r, const GameState &state, const Assets &as
         else
         {
             anims = CARROT_ANIMS; frames = CARROT_FRAMES; pages = assets.carrot;
-            aid = (eb.kind == 2) ? CARROT_BOMB : (eb.kind == 4) ? CARROT_BOMB_DEATH : CARROT_RING;
+            aid = (eb.kind == 2) ? CARROT_BOMB
+                : (eb.kind == 4) ? ((i & 1) ? CARROT_BOMB_DEATH_B : CARROT_BOMB_DEATH)
+                                 : CARROT_RING;
         }
         const SpriteAnimDef &anim = anims[aid];
         int s = (eb.anim_time > 0.0f) ? (int)(eb.anim_time * anim.fps) : 0;
@@ -315,19 +369,16 @@ void draw_enemy_bullet(SDL_Renderer *r, const GameState &state, const Assets &as
             local_frame = s % anim.count;
 
         const SpriteFrame &f = frames[anim.start + local_frame];
-        SDL_Texture *tex = pages[f.page].tex;
-        if (!tex)
-            continue;
-        SDL_Rect src = {f.x, f.y, f.w, f.h};
-        SDL_FRect dst = {to_screen_fx(eb.x) + (float)f.ox, to_screen_fy(eb.y) + (float)f.oy, (float)f.w, (float)f.h};
+        const float x = to_screen_fx(eb.x);
+        const float y = to_screen_fy(eb.y);
         if (eb.kind == 2)
         {
             double angle = (double)(std::atan2f(-eb.vy, eb.vx) * (180.0f / 3.14159265f) - 90.0f);
-            SDL_RenderCopyExF(r, tex, &src, &dst, angle, nullptr, SDL_FLIP_NONE);
+            draw_rotated_sprite_frame(r, pages, f, x, y, angle);
         }
         else
         {
-            SDL_RenderCopyF(r, tex, &src, &dst);
+            draw_sprite_frame(r, pages, f, x, y, false, false);
         }
     }
 }
@@ -347,7 +398,8 @@ void draw_vfx(SDL_Renderer *r, const GameState &state, const Assets &assets, boo
         const Vfx &v = state.vfx[i];
         if (!v.active)
             continue;
-        if ((v.kind == VFX_PEASHOT_MUZZLE) != behind_player)
+        bool is_behind = (v.kind == VFX_PEASHOT_MUZZLE || v.kind == VFX_EX_CHARGE || v.kind == VFX_EX_DUST);
+        if (is_behind != behind_player)
             continue;
         float sx = to_screen_fx(v.x);
         float sy = to_screen_fy(v.y);
@@ -355,7 +407,7 @@ void draw_vfx(SDL_Renderer *r, const GameState &state, const Assets &assets, boo
         {
             int step = (v.anim_time > 0.0f) ? (int)(v.anim_time * 24.0f) : 0;
             int aid = (step % 2 == 0) ? ANIM_PARRY_FX_B : ANIM_PARRY_FX;
-            draw_sprite_frame(r, assets.cuphead, CUPHEAD_FRAMES[CUPHEAD_ANIMS[aid].start], sx, sy, false, false);
+            draw_atlas_vfx(r, assets.cuphead, CUPHEAD_ANIMS, CUPHEAD_FRAMES, aid, v.anim_time * 0.5f, sx, sy);
         }
         else if (v.kind == VFX_POTATO_SPIT)
             draw_atlas_vfx(r, assets.potato, POTATO_ANIMS, POTATO_FRAMES, POTATO_SPIT_FX, v.anim_time, sx, sy);
@@ -364,11 +416,52 @@ void draw_vfx(SDL_Renderer *r, const GameState &state, const Assets &assets, boo
         else if (v.kind == VFX_POTATO_PINK_DIE)
             draw_atlas_vfx(r, assets.potato, POTATO_ANIMS, POTATO_FRAMES, POTATO_PINK_DIE, v.anim_time, sx, sy);
         else if (v.kind == VFX_ONION_TEAR_DIE)
-            draw_atlas_vfx(r, assets.onion, ONION_ANIMS, ONION_FRAMES, ONION_TEAR_DIE, v.anim_time, sx, sy);
+        {
+            int td_aid = (v.variant == 1) ? ONION_TEAR_DIE_B
+                       : (v.variant == 2) ? ONION_TEAR_DIE_C
+                                          : ONION_TEAR_DIE;
+            draw_atlas_vfx(r, assets.onion, ONION_ANIMS, ONION_FRAMES, td_aid, v.anim_time, sx, sy);
+        }
         else if (v.kind == VFX_ONION_PINK_DIE)
             draw_atlas_vfx(r, assets.onion, ONION_ANIMS, ONION_FRAMES, ONION_PINK_DIE, v.anim_time, sx, sy);
+        else if (v.kind == VFX_CARROT_RING_DIE)
+            draw_atlas_vfx(r, assets.carrot, CARROT_ANIMS, CARROT_FRAMES, CARROT_RING_DIE, v.anim_time, sx, sy);
+        else if (v.kind == VFX_DEVIL_BOUNCE || v.kind == VFX_DEVIL_BOUNCE_PINK)
+        {
+            int daid = (v.kind == VFX_DEVIL_BOUNCE_PINK) ? DEVIL_FLAME_BOUNCE_PINK : DEVIL_FLAME_BOUNCE;
+            const SpriteAnimDef &da = DEVIL_P1_ANIMS[daid];
+            int df = da.start + pick_anim_frame(da, v.anim_time, false);
+            draw_devil_frame(r, assets.devil_p1, DEVIL_P1_FRAMES[df], sx, sy, false, false);
+        }
+        else if (v.kind == VFX_DEVIL_SPARKLE || v.kind == VFX_DEVIL_SPARKLE_PINK)
+        {
+            const int daid = (v.kind == VFX_DEVIL_SPARKLE_PINK) ? DEVIL_FLAME_ZAP_CORE_PINK : DEVIL_FLAME_ZAP_CORE;
+            const SpriteAnimDef &da = DEVIL_P1_ANIMS[daid];
+            const int frame = std::min(static_cast<int>(v.anim_time * da.fps), da.count - 1);
+            const Uint8 alpha = static_cast<Uint8>(std::min(255, (da.count - frame) * 100));
+            draw_devil_frame(r, assets.devil_p1, DEVIL_P1_FRAMES[da.start + frame], sx, sy,
+                             false, false, 0.90f, 255, 255, 255, alpha);
+        }
         else if (v.kind == VFX_BOSS_EXPLO)
-            draw_atlas_vfx(r, assets.explo, EXPLO_ANIMS, EXPLO_FRAMES, BOSS_EXPLO, v.anim_time, sx, sy);
+        {
+            if (v.variant == 1)
+            {
+                const SpriteAnimDef &ea = EXPLO_ANIMS[BOSS_EXPLO];
+                const SpriteFrame &ef = EXPLO_FRAMES[ea.start + pick_anim_frame(ea, v.anim_time, false)];
+                SDL_Texture *etex = assets.explo[ef.page].tex;
+                if (etex)
+                {
+                    float es = 0.55f * g_cam_zoom;
+                    SDL_Rect esrc = {ef.x, ef.y, ef.w, ef.h};
+                    SDL_FRect edst = {sx + ef.ox * es, sy + ef.oy * es, ef.w * es, ef.h * es};
+                    SDL_RenderCopyF(r, etex, &esrc, &edst);
+                }
+            }
+            else
+            {
+                draw_atlas_vfx(r, assets.explo, EXPLO_ANIMS, EXPLO_FRAMES, BOSS_EXPLO, v.anim_time, sx, sy);
+            }
+        }
         else if (v.kind == VFX_RADISH_POOF)
             draw_atlas_vfx(r, assets.radish, RADISH_ANIMS, RADISH_FRAMES, RADISH_POOF, v.anim_time, sx, sy);
         else if (v.kind == VFX_RADISH_BIT)
@@ -382,10 +475,18 @@ void draw_vfx(SDL_Renderer *r, const GameState &state, const Assets &assets, boo
             SDL_FRect dst = {sx + (float)f.ox, sy + (float)f.oy, (float)f.w, (float)f.h};
             SDL_RenderCopyExF(r, tex, &src, &dst, (double)v.rot, nullptr, SDL_FLIP_NONE);
         }
+        else if (v.kind == VFX_EX_DUST)
+        {
+            const SpriteAnimDef &anim = CUPHEAD_ANIMS[ANIM_EX_DUST];
+            const SpriteFrame &f = CUPHEAD_FRAMES[anim.start + pick_anim_frame(anim, v.anim_time, false)];
+            double angle = (double)(std::atan2f(-v.vy, v.vx) * 57.2957795f);
+            draw_rotated_sprite_frame(r, assets.cuphead, f, sx, sy, angle, v.vx < -0.1f);
+        }
         else
         {
             int aid = -1;
             if (v.kind == VFX_EX_HIT) aid = ANIM_PEASHOT_EX_DIE;
+            else if (v.kind == VFX_EX_CHARGE) aid = ANIM_EX_CHARGE;
             else if (v.kind == VFX_GROUND_DUST) aid = ANIM_GROUND_DUST;
             else if (v.kind == VFX_DASH_DUST) aid = ANIM_DASH_DUST;
             else if (v.kind == VFX_RUN_DUST) aid = ANIM_RUN_DUST;

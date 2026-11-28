@@ -26,3 +26,6 @@ tools/__pycache__/
 *.pyc
 compile_commands.json
 .clangd
+
+# Codigo C# decompilado del juego original (copyright de Studio MDHR; solo local)
+cuphead_original_cs/

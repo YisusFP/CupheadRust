@@ -58,6 +58,7 @@ fn enter_carrot_phase(state: &mut GameState) {
     state.veggies.carrot_beam_state = 0;
     state.veggies.carrot_bg_count = 0;
     state.veggies.carrot_bg_target = 0;
+    state.veggies.carrot_homing_right = false;
 }
 
 fn rand01(rng: &mut u32) -> f32 {
@@ -146,6 +147,15 @@ pub fn update_ai(state: &mut GameState, dt: f32) {
         if state.enemy.phase == 1 && state.veggies.onion_passive {
             state.veggies.onion_happy_timer += dt;
         }
+        // VeggiesLevelCarrot.cs: OnInAnimComplete se dispara a 0.9583s (habilita collider y
+        // arranca rings_cr/carrot_cr mientras el clip termina visualmente en 1.9583s).
+        if state.enemy.phase == 2 {
+            if prev_t < 0.9583333 && state.enemy.anim_time >= 0.9583333 {
+                carrot::start_fight(state);
+            } else if prev_t >= 0.9583333 {
+                carrot::update(state, dt);
+            }
+        }
         let intro_dur = match state.enemy.phase {
             0 => 0.875,      // anim_level_veggies_potato_in: 1.3333s total (0.875 + Idle 0.458)
             1 => 2.7916667,  // anim_level_veggies_onion_in: sprite nulo hasta 0.9167s y luego
@@ -163,14 +173,16 @@ pub fn update_ai(state: &mut GameState, dt: f32) {
                 state.enemy_fire_timer = 0.458;
             } else if state.enemy.phase == 1 {
                 state.veggies.onion_cry_target = 8;
-            } else if state.enemy.phase == 2 {
-                carrot::start_fight(state);
             }
         }
         return;
     }
 
     if state.enemy.anim_id == 7 && state.enemy.phase == 1 {
+        // anim_level_veggies_onion_bashful_exit.anim: evento OnionVoiceExisBashfulSFX @ 0.375s
+        if prev_t < 0.375 && state.enemy.anim_time >= 0.375 {
+            state.sfx_flags |= SFX_ONION_BASHFUL;
+        }
         if state.enemy.anim_time >= 3.708 {
             onion::spawn_radish(state);
             enter_carrot_phase(state);

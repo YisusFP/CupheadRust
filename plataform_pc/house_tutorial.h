@@ -1,0 +1,167 @@
+#pragma once
+#include <SDL.h>
+#include <cstdint>
+#include "assets.h"
+#include "audio.h"
+#include "ffi_core.h"
+#include "house_atlas.h"
+#include "tutorial_atlas.h"
+
+const int MAX_INTRO_BULLETS = 24;
+const int MAX_INTRO_EX = 4;
+const int MAX_INTRO_VFX = 24;
+
+const uint8_t HOUSE_ZONE_NONE = 0;
+const uint8_t HOUSE_ZONE_EXIT = 1;
+const uint8_t HOUSE_ZONE_TUTORIAL = 2;
+const uint8_t HOUSE_ZONE_TALK = 3;
+
+const uint8_t HOUSE_ACT_NONE = 0;
+const uint8_t HOUSE_ACT_EXIT_WORLDMAP = 1;
+const uint8_t HOUSE_ACT_ENTER_TUTORIAL = 2;
+
+const uint8_t HOUSE_SFX_TALK = 1 << 0;
+const uint8_t HOUSE_SFX_POTION = 1 << 1;
+
+const uint8_t TUT_ACT_NONE = 0;
+const uint8_t TUT_ACT_EXIT_HOUSE = 1;
+
+const uint8_t TUT_SFX_EXPLODE = 1 << 0;
+const uint8_t TUT_SFX_COIN = 1 << 1;
+const uint8_t TUT_SFX_REVIVE = 1 << 2;
+
+struct IntroBullet
+{
+    float x, y, vx, vy;
+    bool active;
+    uint8_t _p0, _p1, _p2;
+};
+
+struct IntroExBullet
+{
+    float x, y, vx, vy;
+    float anim_time, total_damage, hit_cd, freeze_timer;
+    bool active, dead;
+    uint8_t _p0, _p1;
+};
+
+struct IntroVfx
+{
+    float x, y, anim_time;
+    uint8_t kind;
+    bool active;
+    int8_t facing;
+    uint8_t _p0;
+};
+
+struct IntroPlayer
+{
+    float x, y, y_norm;
+    float jump_timer, dash_timer, dash_cooldown, fire_timer, anim_time;
+    float turn_timer, duck_trans_timer, parry_timer, ex_timer;
+    float super_meter, hitstop_timer, drop_timer, world_time;
+    int8_t facing, dash_dir, aim_x, aim_y;
+    int8_t ex_aim_x, ex_aim_y;
+    uint8_t anim_id, shot_wave_idx;
+    bool grounded, jump_holding, air_dash_used, locked;
+    bool ducking, is_shooting, parry_ready, ex_fired;
+    bool ex_air_able;
+    uint8_t _p0, _p1, _p2;
+    uint32_t sfx_flags;
+    uint32_t rng;
+};
+
+struct HouseState
+{
+    IntroPlayer player;
+    IntroBullet bullets[MAX_INTRO_BULLETS];
+    IntroExBullet ex_bullets[MAX_INTRO_EX];
+    IntroVfx vfx[MAX_INTRO_VFX];
+    float ek_anim_time;
+    float notes_anim_time;
+    bool dialogue_active;
+    uint8_t dialogue_page;
+    uint8_t prompt;
+    uint8_t action;
+    bool can_shoot;
+    uint8_t house_sfx;
+    uint8_t _h0, _h1;
+};
+
+struct TutorialState
+{
+    IntroPlayer player;
+    IntroBullet bullets[MAX_INTRO_BULLETS];
+    IntroExBullet ex_bullets[MAX_INTRO_EX];
+    IntroVfx vfx[MAX_INTRO_VFX];
+    float cam_x;
+    float target_hp;
+    float target_flash;
+    float target_anim_time;
+    float ghost_y;
+    float ghost_anim_time;
+    float ghost_revive_timer;
+    float coin_anim_time;
+    bool pyramid_alive;
+    uint8_t active_sphere;
+    bool ghost_reviving;
+    bool coin_collected;
+    bool prompt_exit;
+    uint8_t action;
+    uint8_t tut_sfx;
+    uint8_t _t0;
+};
+
+static_assert(sizeof(IntroBullet) == 20, "FFI IntroBullet size mismatch");
+static_assert(sizeof(IntroExBullet) == 36, "FFI IntroExBullet size mismatch");
+static_assert(sizeof(IntroVfx) == 16, "FFI IntroVfx size mismatch");
+static_assert(sizeof(IntroPlayer) == 92, "FFI IntroPlayer size mismatch");
+static_assert(sizeof(HouseState) == 1116, "FFI HouseState size mismatch");
+static_assert(sizeof(TutorialState) == 1140, "FFI TutorialState size mismatch");
+
+extern "C"
+{
+    void house_init(HouseState *state, uint32_t seed, uint8_t spawn_mode);
+    void house_update(HouseState *state, const InputState *input, bool interact_pressed, float dt);
+    void tutorial_init(TutorialState *state, uint32_t seed);
+    void tutorial_update(TutorialState *state, const InputState *input, bool interact_pressed, float dt);
+}
+
+struct HouseAssets
+{
+    bool loaded;
+    Sprite bg;
+    Sprite fg;
+    Sprite sprites;
+    Sprite cuphead[CUPHEAD_ATLAS_PAGES];
+    SoundClip sfx_ek_talk[4];
+    SoundClip sfx_potion_poof;
+};
+
+struct TutorialAssets
+{
+    bool loaded;
+    Sprite bg;
+    Sprite fg;
+    Sprite atlas[TUTORIAL_ATLAS_PAGES];
+    Sprite cuphead[CUPHEAD_ATLAS_PAGES];
+    Sprite explo[EXPLO_ATLAS_PAGES];
+    Sprite hud;
+    SoundClip sfx_explode;
+    SoundClip sfx_coin;
+    SoundClip sfx_revive;
+};
+
+void house_load_assets(SDL_Renderer *r, HouseAssets &assets, bool mugman_palette = false);
+void house_free_assets(HouseAssets &assets);
+void house_dispatch_audio(AudioEngine &audio, const SoundBank &bank, const HouseAssets &ha,
+                          const HouseState &hs, bool &prev_shoot);
+void house_render(SDL_Renderer *r, const HouseState &hs, const HouseAssets &ha,
+                  SDL_Texture *film_grain, bool show_debug, bool present = true);
+
+void tutorial_load_assets(SDL_Renderer *r, TutorialAssets &assets, bool mugman_palette = false);
+void tutorial_free_assets(TutorialAssets &assets);
+void tutorial_dispatch_audio(AudioEngine &audio, const SoundBank &bank, const TutorialAssets &ta,
+                             const TutorialState &ts, bool &prev_shoot);
+void tutorial_render(SDL_Renderer *r, const TutorialState &ts, const TutorialAssets &ta,
+                     SDL_Texture *film_grain, bool show_debug, bool present = true);

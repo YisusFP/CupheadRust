@@ -1,11 +1,26 @@
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
+#include <algorithm>
 #include <cstdio>
+#include <cstring>
+#ifdef _WIN32
+#include <direct.h>
+#else
+#include <unistd.h>
+#endif
 #include "assets.h"
 #include "audio.h"
+#include "debug_draw.h"
 #include "ffi_core.h"
+#include "greybox.h"
 #include "input.h"
 #include "render.h"
+#include "render_end.h"
+#include "overworld.h"
+#include "worldmap.h"
+#include "menu_profile.h"
+#include "house_tutorial.h"
+#include "title_menu.h"
 
 // El AudioManager original mapea cada key a varias tomas y elige una al azar
 // (Level_Audio.prefab); replicamos esa variacion con un contador determinista.
@@ -25,6 +40,13 @@ static const SoundClip *pick_variant(const SoundClip *set, int count)
     return nullptr;
 }
 
+// AudioManager.Stop(key): corta todas las tomas de una key (p. ej. slime_tombstone_slide).
+static void stop_variant_set(AudioEngine &audio, const SoundClip *set, int count)
+{
+    for (int i = 0; i < count; ++i)
+        audio_stop_clip(&audio, &set[i]);
+}
+
 static void play_clip(AudioEngine &audio, const SoundClip &clip, float vol)
 {
     audio_play_sfx_unlocked(&audio, &clip, vol);
@@ -35,6 +57,20 @@ static void play_variant(AudioEngine &audio, const SoundClip *set, int count, fl
     const SoundClip *clip = pick_variant(set, count);
     if (clip)
         audio_play_sfx_unlocked(&audio, clip, vol);
+}
+
+static void play_variant_pitched(AudioEngine &audio, const SoundClip *set, const float *pitches, int count, float vol)
+{
+    for (int i = 0; i < count; i++)
+    {
+        int idx = (int)((g_sfx_variant + (uint32_t)i) % (uint32_t)count);
+        if (set[idx].data)
+        {
+            g_sfx_variant = (uint32_t)(idx + 1);
+            audio_play_sfx_unlocked(&audio, &set[idx], vol, pitches ? pitches[idx] : 1.0f);
+            return;
+        }
+    }
 }
 
 // Level.knockoutSFX_cr: campana + "Knockout!" y 1.4s despues el sting de derrota.
@@ -50,20 +86,168 @@ struct IntroAudio
 {
     bool ready;
     bool begin;
+    bool radish_active;
+    bool radish_bonk;
+    bool radish_loop;
+    bool carrot_loop;
+    bool devil_firewall_loop;
+    bool devil_amb_loop;
+    bool devil_p3_bgm;
+    bool devil_swoop_spin_loop;
+    bool devil_dead_loop;
 };
+
+static void sync_ambient_loops(AudioEngine &audio, const SoundBank &bank, const GameState &state, IntroAudio &st)
+{
+    const Radish &rad = state.veggies.radish;
+    bool rad_on = rad.active;
+    // anim_level_veggies_radish_intro.anim: RaddishVoiceIntroSFX @ 0.0833s, RaddishBonkSFX @ 0.375s
+    if (!st.radish_active && rad_on && !rad.dead && rad.anim_id == 0 && rad.anim_time >= 0.0833333f)
+    {
+        st.radish_active = true;
+        if (audio.dev) SDL_LockAudioDevice(audio.dev);
+        play_clip(audio, bank.sfx_radish_voice_intro, 0.70f);
+        if (audio.dev) SDL_UnlockAudioDevice(audio.dev);
+    }
+    if (rad_on && !rad.dead && rad.anim_id == 0 && !st.radish_bonk && rad.anim_time >= 0.375f)
+    {
+        st.radish_bonk = true;
+        if (audio.dev) SDL_LockAudioDevice(audio.dev);
+        play_clip(audio, bank.sfx_radish_bonk, 0.70f);
+        if (audio.dev) SDL_UnlockAudioDevice(audio.dev);
+    }
+    // VeggiesLevelOnionHomingHeart.start_cr(): PlayLoop("level_veggies_raddish_loop") 1s tras Radish_Intro (timer <= 0)
+    bool rad_rolling = rad_on && !rad.dead && rad.anim_id == 1 && rad.timer <= 0.0f && !state.level_won;
+    if (rad_rolling && !st.radish_loop)
+    {
+        if (audio.dev) SDL_LockAudioDevice(audio.dev);
+        audio_play_sfx_loop_unlocked(&audio, &bank.sfx_radish_loop, 0.50f);
+        if (audio.dev) SDL_UnlockAudioDevice(audio.dev);
+    }
+    else if (!rad_rolling && st.radish_loop)
+    {
+        if (audio.dev) SDL_LockAudioDevice(audio.dev);
+        audio_stop_clip(&audio, &bank.sfx_radish_loop);
+        if (audio.dev) SDL_UnlockAudioDevice(audio.dev);
+    }
+    if (!rad_on)
+    {
+        st.radish_active = false;
+        st.radish_bonk = false;
+    }
+    st.radish_loop = rad_rolling;
+
+    // VeggiesLevelCarrot.carrot_cr(): mindLoop empieza en OnInAnimComplete (0.9583s)
+    bool carrot_ready = (state.enemy.anim_id != 4) || (state.enemy.anim_time >= 0.9583333f);
+    bool carrot_on = state.enemy.alive && state.enemy.phase == 2 && carrot_ready
+                  && state.enemy.anim_id != 5 && !state.level_won;
+    if (carrot_on && !st.carrot_loop)
+    {
+        if (audio.dev) SDL_LockAudioDevice(audio.dev);
+        audio_play_sfx_loop_unlocked(&audio, &bank.sfx_carrot_mindmeld_loop, 0.30f);
+        if (audio.dev) SDL_UnlockAudioDevice(audio.dev);
+    }
+    else if (!carrot_on && st.carrot_loop)
+    {
+        if (audio.dev) SDL_LockAudioDevice(audio.dev);
+        audio_stop_clip(&audio, &bank.sfx_carrot_mindmeld_loop);
+        if (audio.dev) SDL_UnlockAudioDevice(audio.dev);
+    }
+    st.carrot_loop = carrot_on;
+
+    bool fw_on = (state.level_id == LEVEL_DEVIL) && state.devil.hole_open && !state.level_won && state.hp > 0;
+    if (fw_on && !st.devil_firewall_loop)
+    {
+        if (audio.dev) SDL_LockAudioDevice(audio.dev);
+        audio_play_sfx_loop_unlocked(&audio, &bank.sfx_devil_firewall, 0.45f);
+        if (audio.dev) SDL_UnlockAudioDevice(audio.dev);
+    }
+    else if (!fw_on && st.devil_firewall_loop)
+    {
+        if (audio.dev) SDL_LockAudioDevice(audio.dev);
+        audio_stop_clip(&audio, &bank.sfx_devil_firewall);
+        if (audio.dev) SDL_UnlockAudioDevice(audio.dev);
+    }
+    st.devil_firewall_loop = fw_on;
+
+    bool amb_on = (state.level_id == LEVEL_DEVIL) && !state.level_won && state.hp > 0;
+    if (amb_on && !st.devil_amb_loop)
+    {
+        if (audio.dev) SDL_LockAudioDevice(audio.dev);
+        audio_play_sfx_loop_unlocked(&audio, &bank.sfx_devil_amb_hell, 0.26f);
+        if (audio.dev) SDL_UnlockAudioDevice(audio.dev);
+    }
+    else if (!amb_on && st.devil_amb_loop)
+    {
+        if (audio.dev) SDL_LockAudioDevice(audio.dev);
+        audio_stop_clip(&audio, &bank.sfx_devil_amb_hell);
+        if (audio.dev) SDL_UnlockAudioDevice(audio.dev);
+    }
+    st.devil_amb_loop = amb_on;
+
+    if (state.level_id == LEVEL_DEVIL && state.devil.bgm_p3_started && !st.devil_p3_bgm)
+    {
+        st.devil_p3_bgm = true;
+        music_open_stream(&audio, "assets/audio/bgm_devil_p3.wav", 0.22f);
+    }
+
+    bool spin_on = false;
+    if (state.level_id == LEVEL_DEVIL && state.devil.underground && !state.level_won && state.hp > 0)
+    {
+        for (int i = 0; i < MAX_DEVIL_SWOOPERS; i++)
+        {
+            if (state.devil.swoopers[i].active && state.devil.swoopers[i].state_id == 5)
+            {
+                spin_on = true;
+                break;
+            }
+        }
+    }
+    if (spin_on && !st.devil_swoop_spin_loop)
+    {
+        if (audio.dev) SDL_LockAudioDevice(audio.dev);
+        audio_play_sfx_loop_unlocked(&audio, &bank.sfx_devil_p3_swoop_spin, 0.55f);
+        if (audio.dev) SDL_UnlockAudioDevice(audio.dev);
+    }
+    else if (!spin_on && st.devil_swoop_spin_loop)
+    {
+        if (audio.dev) SDL_LockAudioDevice(audio.dev);
+        audio_stop_clip(&audio, &bank.sfx_devil_p3_swoop_spin);
+        if (audio.dev) SDL_UnlockAudioDevice(audio.dev);
+    }
+    st.devil_swoop_spin_loop = spin_on;
+
+    bool dead_on = (state.level_id == LEVEL_DEVIL) && state.level_won && state.win_timer < 5.5f;
+    if (dead_on && !st.devil_dead_loop)
+    {
+        if (audio.dev) SDL_LockAudioDevice(audio.dev);
+        audio_play_sfx_loop_unlocked(&audio, &bank.sfx_devil_p3_dead_loop, 0.72f);
+        if (audio.dev) SDL_UnlockAudioDevice(audio.dev);
+    }
+    else if (!dead_on && st.devil_dead_loop)
+    {
+        if (audio.dev) SDL_LockAudioDevice(audio.dev);
+        audio_stop_clip(&audio, &bank.sfx_devil_p3_dead_loop);
+        if (audio.dev) SDL_UnlockAudioDevice(audio.dev);
+    }
+    st.devil_dead_loop = dead_on;
+}
 
 static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameState &state,
                                 bool &prev_shoot, bool &prev_cry, KoAudio &ko, IntroAudio &intro,
                                 float dt)
 {
     uint32_t flags = state.sfx_flags;
+    uint32_t dflags = state.devil.sfx_flags;
+    uint32_t p3flags = state.devil.sfx_p3_flags;
+    uint32_t sflags = state.slime.sfx_flags;
     bool is_shooting = state.is_shooting;
     bool shoot_changed = (is_shooting != prev_shoot);
 
     // VeggiesLevelOnion.StopCrying(): el llanto se corta al entrar en Sad_Cry_Break
     // (evento StopCrying en t=0), al morir y al pasar a la zanahoria. El clip dura 10s,
     // asi que hay que silenciarlo explicitamente o sigue sonando en la fase 2.
-    bool crying = (state.enemy.alive && state.enemy.phase == 1 && state.enemy.anim_id == 1);
+    bool crying = (state.level_id == LEVEL_VEGGIES && state.enemy.alive && state.enemy.phase == 1 && state.enemy.anim_id == 1);
     if (prev_cry && !crying)
     {
         if (audio.dev)
@@ -74,109 +258,249 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
     }
     prev_cry = crying;
 
-    bool lock = (flags != 0) || shoot_changed;
+    bool lock = (flags != 0) || (dflags != 0) || (p3flags != 0) || (sflags != 0) || shoot_changed;
     if (lock && audio.dev)
         SDL_LockAudioDevice(audio.dev);
 
+    // Volumenes exactos: AudioSource.m_Volume * bus del AudioMixer (Announcer=-7dB, creatures=-3.5dB)
     if (flags & SFX_JUMP)
-        play_clip(audio, bank.sfx_jump, 0.6f);
+        play_variant(audio, bank.sfx_jump, 3, 0.50f);
     if (flags & SFX_DASH)
-        play_clip(audio, bank.sfx_dash, 0.6f);
+        play_variant(audio, bank.sfx_dash, 3, 0.80f);
     if (flags & SFX_PARRY)
-        play_clip(audio, bank.sfx_parry, 0.75f);
+        play_variant(audio, bank.sfx_parry, 2, 1.00f);
     if (flags & SFX_HIT)
-        play_variant(audio, bank.sfx_hit, 5, 0.75f);
-    // Volumenes exactos por key (AudioSource.m_Volume del banco de scene_level_veggies.unity)
+        play_variant(audio, bank.sfx_hit, 5, 0.60f);
     if (flags & SFX_POTATO_SPIT)
-        play_variant(audio, bank.sfx_potato_spit, 3, 0.75f);   // levels_veggies_potato_spit
+        play_variant(audio, bank.sfx_potato_spit, 3, 0.50f);   // 0.75 * creatures(-3.5dB)
     if (flags & SFX_CARROT_BEAM)
-        play_variant(audio, bank.sfx_carrot_beam, 2, 0.30f);   // level_veggies_carrot_beam
+        play_variant(audio, bank.sfx_carrot_beam, 2, 0.22f);   // 0.30 * creatures
     if (flags & SFX_KNOCKOUT)
-        play_clip(audio, bank.sfx_knockout, 0.55f); // Announcer (-7 dB)
+        play_clip(audio, bank.sfx_knockout, 0.90f);            // sfx_level_announcer_knockout_bell
     if (flags & SFX_EX_FIRE)
-        play_clip(audio, bank.sfx_ex_fire, 0.70f);
+        play_variant(audio, bank.sfx_ex_fire, 4, 1.00f);       // sfx_player_ex_forward_ground
     if (flags & SFX_EX_HIT)
-        play_clip(audio, bank.sfx_ex_hit, 0.75f);
+        play_variant(audio, bank.sfx_ex_hit, 3, 0.60f);        // sfx_player_ex_impact
     if (flags & SFX_PARRY_FULL)
-        play_clip(audio, bank.sfx_parry_full, 0.75f);
+        play_clip(audio, bank.sfx_parry_full, 1.00f);
     if (flags & SFX_LAND)
-        play_clip(audio, bank.sfx_land, 0.55f);
+        play_variant(audio, bank.sfx_land, 2, 0.25f);          // sfx_player_land_ground
     if (flags & SFX_PARRY_POWER)
-        play_clip(audio, bank.sfx_parry_power, 0.70f);
+        play_variant(audio, bank.sfx_parry_power, 2, 0.90f);
     if (flags & SFX_DAMAGE_CRACK)
     {
-        // LevelPlayerAnimationController.OnDamageTaken: player_damage_crack_levelN segun la
-        // vida ANTES del golpe (4->level1, 3->level2, 2->level3, 1->level4).
+        static const float CRACK_VOL[4] = {0.70f, 0.75f, 0.80f, 0.82f};
         int health_before = state.hp + 1;
         int level = (health_before >= 4) ? 1 : (health_before == 3) ? 2 : (health_before == 2) ? 3 : 4;
-        play_clip(audio, bank.sfx_damage_crack[level - 1], 0.70f);
+        play_clip(audio, bank.sfx_damage_crack[level - 1], CRACK_VOL[level - 1]);
     }
     if (flags & SFX_POTATO_GROUND)
-        play_clip(audio, bank.sfx_potato_ground, 0.70f);       // level_veggies_potato_ground
+        play_clip(audio, bank.sfx_potato_ground, 0.50f);       // 0.70 * creatures
     if (flags & SFX_POTATO_WORM)
-        play_variant(audio, bank.sfx_potato_worm, 2, 0.80f);   // level_veggies_potato_spit_worm
+        play_variant(audio, bank.sfx_potato_worm, 2, 0.55f);   // 0.80 * creatures
     if (flags & SFX_ONION_RISE)
-        play_clip(audio, bank.sfx_onion_rise, 0.80f);          // level_veggies_onion_rise
+        play_clip(audio, bank.sfx_onion_rise, 0.55f);          // 0.80 * creatures
     if (flags & SFX_ONION_CRY)
-        play_clip(audio, bank.sfx_onion_crying, 0.65f);        // level_veggies_onion_crying
+        play_clip(audio, bank.sfx_onion_crying, 0.45f);        // 0.65 * creatures
     if (flags & SFX_ONION_DROP)
-        play_variant(audio, bank.sfx_onion_teardrop, 6, 0.45f); // level_veggies_onion_teardrop
+    {
+        // scene_level_veggies.unity: cada gota tiene pitch propio (001..006) y suena por cada impacto
+        static const float DROP_PITCH[6] = {1.03f, 1.00f, 0.96f, 1.02f, 0.98f, 1.00f};
+        int drops = (state.veggies.onion_drops > 0) ? (int)state.veggies.onion_drops : 1;
+        for (int d = 0; d < drops; d++)
+            play_variant_pitched(audio, bank.sfx_onion_teardrop, DROP_PITCH, 6, 0.32f);
+    }
     if (flags & SFX_ONION_DIE)
-        play_clip(audio, bank.sfx_onion_die, 0.70f);           // level_veggies_onion_die
+        play_clip(audio, bank.sfx_onion_die, 0.50f);           // 0.70 * creatures
     if (flags & SFX_ONION_BASHFUL)
-        play_clip(audio, bank.sfx_onion_bashful, 0.70f);       // level_veggies_onion_exit_bashful
+        play_clip(audio, bank.sfx_onion_bashful, 0.50f);
     if (flags & SFX_RADISH_START)
-        play_clip(audio, bank.sfx_radish_start, 0.82f);        // level_veggies_raddish_start
+        play_clip(audio, bank.sfx_radish_start, 0.58f);
     if (flags & SFX_RADISH_DIE)
-        play_clip(audio, bank.sfx_radish_death, 1.00f);        // level_veggies_raddish_death
+        play_clip(audio, bank.sfx_radish_death, 0.70f);
     if (flags & SFX_CARROT_RISE)
-        play_clip(audio, bank.sfx_carrot_rise, 0.75f);         // level_veggies_carrot_rise
+        play_clip(audio, bank.sfx_carrot_rise, 0.52f);
     if (flags & SFX_CARROT_MIND)
-        play_clip(audio, bank.sfx_carrot_mindmeld, 0.60f);     // level_veggies_mindmeld_start
+        play_clip(audio, bank.sfx_carrot_mindmeld, 0.42f);
     if (flags & SFX_CARROT_DIE)
-        play_clip(audio, bank.sfx_carrot_die, 1.00f);          // level_veggies_carrot_die
+        play_clip(audio, bank.sfx_carrot_die, 0.70f);
     if (flags & SFX_BOSS_EXPLO)
-        play_clip(audio, bank.sfx_boss_explo, 0.80f);          // level_explosion_boss_death (m_Volume=0.8)
+        play_clip(audio, bank.sfx_boss_explo, 0.80f);
     if (flags & SFX_WORM_EXPLODE)
-        play_variant(audio, bank.sfx_worm_explode, 2, 1.00f);  // level_veggies_potato_worm_explode
+        play_variant(audio, bank.sfx_worm_explode, 2, 0.68f);
     if (flags & SFX_CARROT_BOMB)
-        play_variant(audio, bank.sfx_carrot_bomb, 4, 1.00f);   // level_veggies_carrot_projectile_death
+        play_variant(audio, bank.sfx_carrot_bomb, 4, 0.68f);
     if (flags & SFX_RADISH_END)
-        play_clip(audio, bank.sfx_radish_end, 0.85f);          // level_veggies_raddish_end
+        play_clip(audio, bank.sfx_radish_end, 0.60f);
     if (flags & SFX_RADISH_VOICE_DIE)
-        play_clip(audio, bank.sfx_radish_voice_death, 0.85f);  // veggies_raddish_voice_death
+        play_clip(audio, bank.sfx_radish_voice_death, 0.60f);
+    if (flags & SFX_PLAYER_DEATH)
+        play_variant(audio, bank.sfx_player_death, 2, 1.00f);
+    if (dflags & DEVIL_SFX_INTRO_PUPILS)
+        play_clip(audio, bank.sfx_devil_intro_pupils, 0.65f);
+    if (dflags & DEVIL_SFX_RAM_START)
+        play_clip(audio, bank.sfx_devil_ram_start, 0.70f);
+    if (dflags & DEVIL_SFX_RAM_CLAP)
+    {
+        play_variant(audio, bank.sfx_devil_ram_clap, 2, 0.85f);
+        play_clip(audio, bank.sfx_devil_ram_slap, 0.75f);
+    }
+    if (dflags & DEVIL_SFX_RAM_END)
+        play_clip(audio, bank.sfx_devil_ram_end, 0.65f);
+    if (dflags & DEVIL_SFX_SPIDER_INTRO)
+        play_clip(audio, bank.sfx_devil_spider_intro, 0.72f);
+    if (dflags & DEVIL_SFX_SPIDER_FALL)
+        play_variant(audio, bank.sfx_devil_spider_fall, 2, 0.65f);
+    if (dflags & DEVIL_SFX_SPIDER_HIT)
+        play_variant(audio, bank.sfx_devil_spider_hit, 2, 0.80f);
+    if (dflags & DEVIL_SFX_SPIDER_END)
+        play_clip(audio, bank.sfx_devil_spider_end, 0.68f);
+    if (dflags & DEVIL_SFX_DRAGON_START)
+        play_clip(audio, bank.sfx_devil_dragon_start, 0.78f);
+    if (dflags & DEVIL_SFX_DRAGON_END)
+        play_clip(audio, bank.sfx_devil_dragon_end, 0.68f);
+    if (dflags & DEVIL_SFX_TRIDENT_START)
+        play_clip(audio, bank.sfx_devil_trident_start, 0.72f);
+    if (dflags & DEVIL_SFX_TRIDENT_HEAD)
+        play_clip(audio, bank.sfx_devil_trident_head, 0.65f);
+    if (dflags & DEVIL_SFX_TRIDENT_ATK)
+        play_variant(audio, bank.sfx_devil_trident_atk, 2, 0.75f);
+    if (dflags & DEVIL_SFX_TRIDENT_END)
+        play_clip(audio, bank.sfx_devil_trident_end, 0.68f);
+    if (dflags & DEVIL_SFX_PROJ_START)
+        play_clip(audio, bank.sfx_devil_proj_start, 0.65f);
+    if (dflags & DEVIL_SFX_PROJ_STOP)
+        play_clip(audio, bank.sfx_devil_proj_stop, 0.58f);
+    if (dflags & DEVIL_SFX_BOUNCE)
+        play_variant(audio, bank.sfx_devil_bounce, 2, 0.55f);
+    if (dflags & DEVIL_SFX_RING)
+        play_variant(audio, bank.sfx_devil_ring, 2, 0.62f);
+    if (dflags & DEVIL_SFX_IMP_SPAWN)
+        play_variant(audio, bank.sfx_devil_imp_spawn, 2, 0.62f);
+    if (dflags & DEVIL_SFX_IMP_DEATH)
+        play_variant(audio, bank.sfx_devil_imp_death, 2, 0.72f);
+    if (dflags & DEVIL_SFX_P1_DEATH)
+        play_clip(audio, bank.sfx_devil_p1_death, 0.85f);
+    if (dflags & DEVIL_SFX_IMP_STEP)
+        play_variant(audio, bank.sfx_devil_imp_step, 2, 0.34f);
+    if (dflags & DEVIL_SFX_TRANS_STING)
+        play_clip(audio, bank.sfx_devil_trans_sting, 0.72f);
+    if (p3flags & DEVIL_P3_SFX_INTRO_END)
+        play_clip(audio, bank.sfx_devil_p3_intro_end, 0.78f);
+    if (p3flags & DEVIL_P3_SFX_BOMB_APPEAR)
+        play_clip(audio, bank.sfx_devil_p3_bomb_appear, 0.68f);
+    if (p3flags & DEVIL_P3_SFX_BOMB_ATK)
+        play_clip(audio, bank.sfx_devil_p3_bomb_atk, 0.75f);
+    if (p3flags & DEVIL_P3_SFX_BOMB_EXPLO)
+        play_variant(audio, bank.sfx_devil_p3_bomb_explo, 2, 0.85f);
+    if (p3flags & DEVIL_P3_SFX_SPIRAL_ATK)
+        play_clip(audio, bank.sfx_devil_p3_spiral_atk, 0.75f);
+    if (p3flags & DEVIL_P3_SFX_HURT_TRANS)
+        play_variant(audio, bank.sfx_devil_p3_hurt_trans, 2, 0.82f);
+    if (p3flags & DEVIL_P3_SFX_HAND_REL)
+        play_clip(audio, bank.sfx_devil_p3_hand_rel, 0.72f);
+    if (p3flags & DEVIL_P3_SFX_FAT_SPAWN)
+        play_variant(audio, bank.sfx_devil_p3_fat_spawn, 2, 0.65f);
+    if (p3flags & DEVIL_P3_SFX_FAT_ATK)
+        play_variant(audio, bank.sfx_devil_p3_fat_atk, 2, 0.70f);
+    if (p3flags & DEVIL_P3_SFX_FAT_DIE)
+        play_variant(audio, bank.sfx_devil_p3_fat_die, 2, 0.76f);
+    if (p3flags & DEVIL_P3_SFX_SWOOP_ATK)
+        play_variant(audio, bank.sfx_devil_p3_swoop_atk, 2, 0.65f);
+    if (p3flags & DEVIL_P3_SFX_SWOOP_DIE)
+        play_variant(audio, bank.sfx_devil_p3_swoop_die, 2, 0.68f);
+    if (p3flags & DEVIL_P3_SFX_SWOOP_END)
+        play_variant(audio, bank.sfx_devil_p3_swoop_end, 2, 0.58f);
+    if (p3flags & DEVIL_P3_SFX_CRY)
+        play_variant(audio, bank.sfx_devil_p3_cry, 2, 0.75f);
+    // 'Ruse of an Ooze': AudioManager.Play por key en SlimeLevelSlime/SlimeLevelTombstone
+    if (sflags != 0)
+    {
+        bool big = (state.slime.mode == SLIME_MODE_BIG);
+        if (sflags & SLIME_SFX_INTRO)
+        {
+            // IntroAudio(): slime_small_intro_anim + slime_tiphat
+            play_clip(audio, bank.sfx_slime_intro, 0.70f);
+            play_variant(audio, bank.sfx_slime_tiphat, 3, 0.62f);
+        }
+        if (sflags & SLIME_SFX_JUMP)
+        {
+            if (big)
+                play_variant(audio, bank.sfx_slime_big_jump, 5, 0.62f);
+            else
+                play_variant(audio, bank.sfx_slime_small_jump, 4, 0.55f);
+        }
+        if (sflags & SLIME_SFX_LAND)
+        {
+            if (big)
+                play_variant(audio, bank.sfx_slime_big_land, 6, 0.62f);
+            else
+                play_variant(audio, bank.sfx_slime_small_land, 5, 0.52f);
+        }
+        if (sflags & SLIME_SFX_PUNCH)
+        {
+            if (big)
+                play_variant(audio, bank.sfx_slime_big_punch, 4, 0.70f);
+            else
+                play_variant(audio, bank.sfx_slime_stretch_punch, 2, 0.60f);
+        }
+        if (sflags & SLIME_SFX_BLINK)
+            play_variant(audio, bank.sfx_slime_blink, 3, 0.55f);
+        if (sflags & SLIME_SFX_TRANSFORM)
+            play_clip(audio, bank.sfx_slime_transform, 0.66f);
+        if (sflags & SLIME_SFX_BIG_DEATH)
+            play_clip(audio, bank.sfx_slime_big_death, 0.76f);
+        if (sflags & SLIME_SFX_TOMB_DROP)
+            play_clip(audio, bank.sfx_slime_tomb_drop, 0.80f);
+        if (sflags & SLIME_SFX_TOMB_SLIDE)
+            play_variant(audio, bank.sfx_slime_tomb_slide, 5, 0.55f);
+        if (sflags & SLIME_SFX_TOMB_SPLAT)
+        {
+            // Smash_Pre_Hold: AudioManager.Stop("slime_tombstone_slide") + splat + splat_start
+            stop_variant_set(audio, bank.sfx_slime_tomb_slide, 5);
+            play_clip(audio, bank.sfx_slime_tomb_splat_start, 0.80f);
+            play_variant(audio, bank.sfx_slime_tomb_splat, 5, 0.75f);
+        }
+        if (sflags & SLIME_SFX_EXPLODE)
+            play_clip(audio, bank.sfx_boss_explo, 0.85f); // bigSlime.Explode() bajo la lapida
+        if (sflags & SLIME_SFX_TOMB_TAUNT)
+            play_variant(audio, bank.sfx_slime_tomb_taunt, 4, 0.55f);
+        if (sflags & SLIME_SFX_TOMB_DEATH)
+            play_clip(audio, bank.sfx_slime_tomb_death, 0.82f);
+    }
     if (shoot_changed)
     {
         if (is_shooting)
-            play_clip(audio, bank.sfx_shoot, 0.22f);
+            play_clip(audio, bank.sfx_shoot, 0.18f);
         audio_set_shoot_loop_unlocked(&audio, &bank.sfx_shoot_loop, is_shooting, 0.20f);
         prev_shoot = is_shooting;
     }
     if (lock && audio.dev)
         SDL_UnlockAudioDevice(audio.dev);
 
-    // Level.startBattle_cr: aviso de inicio de pelea (no gasta bits de SFX)
-    if (state.intro_state == 0)
+    // Level.startBattle_cr: "Ready?" en 0.4s y "Wallop!" justo al pasar a INTRO_STATE_SPAWN.
+    if (!intro.ready && (state.intro_state != INTRO_STATE_BATTLE || state.intro_timer >= INTRO_ANNOUNCE_READY))
     {
-        if (!intro.ready && state.intro_timer >= 0.4f)
-        {
-            intro.ready = true;
-            if (audio.dev)
-                SDL_LockAudioDevice(audio.dev);
-            play_clip(audio, bank.sfx_announcer_ready, 0.90f);
-            if (audio.dev)
-                SDL_UnlockAudioDevice(audio.dev);
-        }
-        if (!intro.begin && state.intro_timer >= INTRO_CARD_START + INTRO_READY_LEN)
-        {
-            intro.begin = true;
-            if (audio.dev)
-                SDL_LockAudioDevice(audio.dev);
-            play_clip(audio, bank.sfx_announcer_begin, 0.90f);
-            if (audio.dev)
-                SDL_UnlockAudioDevice(audio.dev);
-        }
+        intro.ready = true;
+        g_sfx_variant = (uint32_t)(state.rng ^ (uint32_t)SDL_GetPerformanceCounter());
+        if (audio.dev)
+            SDL_LockAudioDevice(audio.dev);
+        play_variant(audio, bank.sfx_announcer_ready, 5, 0.36f); // 0.75 * Announcer(-7dB)
+        if (audio.dev)
+            SDL_UnlockAudioDevice(audio.dev);
     }
+    if (!intro.begin && state.intro_state != INTRO_STATE_BATTLE)
+    {
+        intro.begin = true;
+        g_sfx_variant = (uint32_t)((state.rng >> 3) ^ (uint32_t)SDL_GetPerformanceCounter());
+        if (audio.dev)
+            SDL_LockAudioDevice(audio.dev);
+        play_variant(audio, bank.sfx_announcer_begin, 5, 0.36f); // 0.75 * Announcer(-7dB)
+        if (audio.dev)
+            SDL_UnlockAudioDevice(audio.dev);
+    }
+
+    sync_ambient_loops(audio, bank, state, intro);
 
     // Level.knockoutSFX_cr: campana + voz. La campana llega como SFX_KNOCKOUT; la voz
     // se dispara con ese flag o al marcarse level_won (lo que ocurra primero).
@@ -187,7 +511,7 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
         ko.sting_played = false;
         if (audio.dev)
             SDL_LockAudioDevice(audio.dev);
-        play_clip(audio, bank.sfx_ko_voice, 0.55f); // Announcer (-7 dB)
+        play_clip(audio, bank.sfx_ko_voice, 0.45f); // 1.00 * Announcer(-7dB)
         if (audio.dev)
             SDL_UnlockAudioDevice(audio.dev);
     }
@@ -199,25 +523,79 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
             ko.sting_played = true;
             if (audio.dev)
                 SDL_LockAudioDevice(audio.dev);
-            play_clip(audio, bank.sfx_defeat_sting, 0.48f); // Music_Sting (-5.7 dB) * 0.75
+            play_clip(audio, bank.sfx_defeat_sting, 0.39f); // 0.75 * Music_Sting(-5.7dB)
             if (audio.dev)
                 SDL_UnlockAudioDevice(audio.dev);
         }
     }
 }
 
-int main()
+// Las rutas de assets y de la partida guardada son relativas al directorio de trabajo.
+// Si se lanza el .exe desde otra carpeta, nos movemos a la carpeta del ejecutable.
+static void ensure_executable_working_dir()
 {
+    std::FILE *probe = std::fopen("assets/hud_atlas.png", "rb");
+    if (probe)
+    {
+        std::fclose(probe);
+        return;
+    }
+    char *base = SDL_GetBasePath();
+    if (!base)
+        return;
+    std::printf("Assets no encontrados en el directorio actual; usando %s\n", base);
+#ifdef _WIN32
+    _chdir(base);
+#else
+    chdir(base);
+#endif
+    SDL_free(base);
+}
+
+enum AppMode
+{
+    MODE_TITLE,
+    MODE_HOUSE,
+    MODE_TUTORIAL,
+    MODE_WORLDMAP,
+    MODE_SANDBOX_MAP,
+    MODE_LEVEL,
+    MODE_DEVIL,
+    MODE_SLIME
+};
+
+int main(int argc, char **argv)
+{
+    const bool devil_greybox = argc > 1 && std::strcmp(argv[1], "--devil-greybox") == 0;
+    const bool greybox = devil_greybox;
+    const bool sandbox_map = argc > 1 && std::strcmp(argv[1], "--sandbox-map") == 0;
+    AppMode initial_mode = sandbox_map ? MODE_SANDBOX_MAP : MODE_TITLE;
+    if (argc > 1)
+    {
+        if (std::strcmp(argv[1], "--level") == 0)
+            initial_mode = MODE_LEVEL;
+        else if (std::strcmp(argv[1], "--devil") == 0)
+            initial_mode = MODE_DEVIL;
+        else if (std::strcmp(argv[1], "--slime") == 0)
+            initial_mode = MODE_SLIME;
+        else if (std::strcmp(argv[1], "--map") == 0 || std::strcmp(argv[1], "--worldmap") == 0)
+            initial_mode = MODE_WORLDMAP;
+        else if (std::strcmp(argv[1], "--tutorial") == 0)
+            initial_mode = MODE_TUTORIAL;
+        else if (std::strcmp(argv[1], "--house") == 0)
+            initial_mode = MODE_HOUSE;
+    }
     if (SDL_Init(SDL_INIT_VIDEO) != 0)
     {
         std::fprintf(stderr, "SDL_Init fallo: %s\n", SDL_GetError());
         return 1;
     }
+    ensure_executable_working_dir();
     // Sin audio el juego sigue funcionando (audio.dev queda en 0 y todo se omite)
-    if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
+    if (!greybox && SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
         std::fprintf(stderr, "Audio no disponible: %s\n", SDL_GetError());
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
-    SDL_Window *window = SDL_CreateWindow("cuphead", SDL_WINDOWPOS_CENTERED,
+    SDL_Window *window = SDL_CreateWindow(sandbox_map ? "Observatorio costero" : "cuphead", SDL_WINDOWPOS_CENTERED,
                                           SDL_WINDOWPOS_CENTERED, 1280, 720,
                                           SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
     if (!window)
@@ -241,32 +619,409 @@ int main()
         return 1;
     }
     SDL_RenderSetLogicalSize(renderer, 1280, 720);
-
-    Assets assets = load_level_assets(renderer);
+    if (greybox)
+    {
+        const int result = run_devil_greybox(window, renderer);
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        return result;
+    }
 
     AudioEngine audio = {};
     audio_start(&audio);
-    SoundBank bank = load_sound_bank();
-    music_open_stream(&audio, "assets/audio/bgm_veggies.wav", 0.34f); // BGM (-3.5 dB) + BGM_Level (-6 dB)
+
+    TitleMenuAssets menu_assets = {};
+    MenuState menu_state = {};
+    ProfileProgress profile_progress = {};
+    menu_init(&menu_state, false);
+    title_menu_load_profile(menu_state, profile_progress);
+    int active_save = -1;
+    const SlotProgress no_progress = {};
+    auto current_progress = [&]() -> const SlotProgress & {
+        return active_save >= 0 && active_save < 3 ? profile_progress.slots[active_save] : no_progress;
+    };
+    bool retry_progress_save = false;
+    Uint32 next_progress_retry = 0;
+    auto save_profile = [&]() {
+        if (!title_menu_save_profile(menu_state, profile_progress))
+            return false;
+        retry_progress_save = false;
+        return true;
+    };
+    auto autosave_progress = [&]() {
+        if (!save_profile())
+        {
+            retry_progress_save = true;
+            next_progress_retry = SDL_GetTicks() + 1000;
+        }
+    };
+    uint8_t applied_resolution = 0;
+    bool applied_vsync = true;
+
+    Sprite shared_grain = {};
+    HouseAssets house_assets = {};
+    TutorialAssets tutorial_assets = {};
+    WorldMapAssets map_assets = {};
+    Assets assets = {};
+    bool level_assets_loaded = false;
+    uint8_t loaded_level_kind = 0; // 1 = Veggies, 2 = Devil
+    bool house_is_mugman = false;
+    bool tut_is_mugman = false;
+    bool level_is_mugman = false;
+    bool level_from_map = false;
+    bool win_progress_saved = false;
+    SoundBank bank = {};
+    bool bank_loaded = false;
+
+    struct SceneTrans
+    {
+        enum Phase { NONE, OUT_FADE, IN_FADE, IN_IRIS } phase;
+        AppMode next_mode;
+        uint8_t next_spawn;
+        uint8_t in_kind; // 1 = IN_FADE, 2 = IN_IRIS
+        float t;
+        float dur;
+    } trans = {};
+
+    uint32_t seed = (SDL_GetTicks() ^ (uint32_t)SDL_GetPerformanceCounter()) | 1u;
+    HouseState house_state = {};
+    house_init(&house_state, seed, 0);
+    TutorialState tutorial_state = {};
+    tutorial_init(&tutorial_state, seed);
+    MapState map_state = {};
+    map_init(&map_state, seed);
+    OverworldState sandbox_state = {};
+    if (sandbox_map)
+        overworld_init(&sandbox_state);
+    AppMode return_map = MODE_WORLDMAP;
 
     GameState state = {};
-    uint32_t seed = (SDL_GetTicks() ^ (uint32_t)SDL_GetPerformanceCounter()) | 1u;
     game_init(&state, seed);
 
     bool running = true;
+    bool paused = false;
     bool show_debug = false;
     bool prev_shoot = false;
     bool prev_cry = false;
     bool first_frame = true;
     KoAudio ko = {};
     IntroAudio intro = {};
+    EndScreenState end = {};
+    end_screen_reset(end);
     InputTracker tracker = {};
     SDL_Event event;
 
-    Uint64 prev_ticks = SDL_GetPerformanceCounter();
+    AppMode mode = initial_mode;
+    const Uint64 render_start_ticks = SDL_GetPerformanceCounter();
+    Uint64 prev_ticks = render_start_ticks;
+    float displayed_super_meter = state.super_meter;
     double freq = (double)SDL_GetPerformanceFrequency();
     double accumulator = 0.0;
     const double FIXED_DT = 1.0 / 60.0;
+
+    auto ensure_bank = [&]() {
+        if (!bank_loaded)
+        {
+            bank = load_sound_bank();
+            bank_loaded = true;
+        }
+    };
+
+    auto free_inactive_assets = [&](AppMode keep) {
+        if (keep != MODE_TITLE)
+            title_menu_free_assets(menu_assets);
+        if (keep != MODE_HOUSE)
+            house_free_assets(house_assets);
+        if (keep != MODE_TUTORIAL)
+            tutorial_free_assets(tutorial_assets);
+        if (keep != MODE_WORLDMAP)
+            worldmap_free_assets(map_assets);
+        bool keep_level = (keep == MODE_LEVEL || keep == MODE_DEVIL || keep == MODE_SLIME);
+        uint8_t want_kind = (keep == MODE_DEVIL) ? 2 : (keep == MODE_SLIME) ? 3 : (keep == MODE_LEVEL) ? 1 : 0;
+        if (level_assets_loaded && (!keep_level || loaded_level_kind != want_kind))
+        {
+            free_level_assets(assets);
+            level_assets_loaded = false;
+            loaded_level_kind = 0;
+        }
+    };
+
+    auto music_scale = [&]() {
+        return ((float)menu_state.master_vol / 10.0f) * ((float)menu_state.music_vol / 10.0f);
+    };
+    auto sfx_scale = [&]() {
+        return ((float)menu_state.master_vol / 10.0f) * ((float)menu_state.sfx_vol / 10.0f);
+    };
+
+    auto apply_menu_options = [&]() {
+        const bool fullscreen = (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0;
+        if (fullscreen != menu_state.fullscreen &&
+            SDL_SetWindowFullscreen(window, menu_state.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0) != 0)
+        {
+            std::fprintf(stderr, "Pantalla completa: %s\n", SDL_GetError());
+            menu_state.fullscreen = fullscreen;
+        }
+        if (!menu_state.fullscreen && applied_resolution != menu_state.resolution)
+        {
+            static const int RES_W[3] = {1280, 1600, 1920};
+            static const int RES_H[3] = {720, 900, 1080};
+            uint8_t ridx = (menu_state.resolution < 3) ? menu_state.resolution : 0;
+            SDL_SetWindowSize(window, RES_W[ridx], RES_H[ridx]);
+            SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+            applied_resolution = ridx;
+        }
+        if (applied_vsync != menu_state.vsync)
+        {
+            SDL_RenderSetVSync(renderer, menu_state.vsync ? 1 : 0);
+            applied_vsync = menu_state.vsync;
+        }
+        audio_set_mix(&audio, music_scale(), sfx_scale());
+        if (audio.dev)
+            SDL_LockAudioDevice(audio.dev);
+        audio.vintage_enabled = menu_state.vintage_mode;
+        if (audio.dev)
+            SDL_UnlockAudioDevice(audio.dev);
+    };
+
+    auto enter_mode = [&](AppMode next, uint8_t house_spawn_mode = 0) {
+        mode = next;
+        if (mode != MODE_LEVEL && mode != MODE_DEVIL && mode != MODE_SLIME)
+        {
+            level_from_map = false;
+            return_map = MODE_WORLDMAP;
+        }
+        if (sandbox_map && mode != MODE_SANDBOX_MAP)
+            SDL_SetWindowTitle(window, return_map == MODE_SANDBOX_MAP ? "Nivel 1" : "cuphead");
+        paused = false;
+        win_progress_saved = false;
+        audio_stop_sfx(&audio);
+        music_set_pitch(&audio, 1.0f);
+        accumulator = 0.0;
+        first_frame = true;
+        prev_shoot = false;
+        prev_cry = false;
+        tracker.pending_jump = false;
+        tracker.pending_dash = false;
+        tracker.pending_ex = false;
+        tracker.pending_confirm = false;
+        tracker.menu = {};
+        free_inactive_assets(mode);
+        if (mode == MODE_LEVEL || mode == MODE_DEVIL || mode == MODE_SLIME || mode == MODE_SANDBOX_MAP)
+            free_sprite(shared_grain);
+        else if (!shared_grain.tex)
+            shared_grain = load_sprite(renderer, "assets/film_grain_atlas.png", SDL_BLENDMODE_MOD);
+
+        const bool is_mugman = (active_save >= 0 && active_save < 3) ? menu_state.slots[active_save].is_mugman : false;
+        uint32_t s_seed = (SDL_GetTicks() ^ (uint32_t)SDL_GetPerformanceCounter()) | 1u;
+        if (mode == MODE_TITLE)
+        {
+            active_save = -1;
+            music_close(&audio);
+            title_menu_load_base(renderer, menu_assets);
+            bool skip_splash = (house_spawn_mode != 0);
+            uint8_t saved_master = menu_state.master_vol;
+            uint8_t saved_mvol = menu_state.music_vol;
+            uint8_t saved_svol = menu_state.sfx_vol;
+            bool saved_vint = menu_state.vintage_mode;
+            uint8_t saved_res = menu_state.resolution;
+            bool saved_fs = menu_state.fullscreen;
+            bool saved_vsync = menu_state.vsync;
+            uint8_t saved_os = menu_state.overscan;
+            uint8_t saved_br = menu_state.brightness;
+            uint8_t saved_cb = menu_state.color_bleed;
+            uint8_t saved_flt = menu_state.filter;
+            uint8_t saved_lang = menu_state.language;
+            SaveSlot saved_slots[3] = {menu_state.slots[0], menu_state.slots[1], menu_state.slots[2]};
+            menu_init(&menu_state, skip_splash);
+            menu_state.master_vol = saved_master;
+            menu_state.music_vol = saved_mvol;
+            menu_state.sfx_vol = saved_svol;
+            menu_state.vintage_mode = saved_vint;
+            menu_state.resolution = saved_res;
+            menu_state.fullscreen = saved_fs;
+            menu_state.vsync = saved_vsync;
+            menu_state.overscan = saved_os;
+            menu_state.brightness = saved_br;
+            menu_state.color_bleed = saved_cb;
+            menu_state.filter = saved_flt;
+            menu_state.language = saved_lang;
+            for (int i = 0; i < 3; i++)
+                menu_state.slots[i] = saved_slots[i];
+            if (skip_splash)
+                title_menu_dispatch_audio(audio, menu_assets, menu_state, 1.0f);
+        }
+        else if (mode == MODE_HOUSE)
+        {
+            ensure_bank();
+            if (house_assets.loaded && house_is_mugman != is_mugman)
+                house_free_assets(house_assets);
+            house_load_assets(renderer, house_assets, is_mugman);
+            house_is_mugman = is_mugman;
+            house_init(&house_state, s_seed, house_spawn_mode);
+            music_open_stream(&audio, "assets/audio/bgm_house.wav", 0.20f);
+        }
+        else if (mode == MODE_TUTORIAL)
+        {
+            ensure_bank();
+            if (tutorial_assets.loaded && tut_is_mugman != is_mugman)
+                tutorial_free_assets(tutorial_assets);
+            tutorial_load_assets(renderer, tutorial_assets, is_mugman);
+            tut_is_mugman = is_mugman;
+            tutorial_init(&tutorial_state, s_seed);
+            music_open_stream(&audio, "assets/audio/bgm_tutorial.wav", 0.20f);
+        }
+        else if (mode == MODE_WORLDMAP)
+        {
+            worldmap_load_assets(renderer, map_assets, is_mugman);
+            music_open_stream(&audio, "assets/audio/bgm_world1.wav", 0.18f);
+        }
+        else if (mode == MODE_SANDBOX_MAP)
+        {
+            music_close(&audio);
+            SDL_SetWindowTitle(window, "Observatorio costero | Centro: Z o Enter para entrar");
+        }
+        else
+        {
+            ensure_bank();
+            uint8_t want_kind = (mode == MODE_DEVIL) ? 2 : (mode == MODE_SLIME) ? 3 : 1;
+            if (level_assets_loaded && (level_is_mugman != is_mugman || loaded_level_kind != want_kind))
+            {
+                free_level_assets(assets);
+                level_assets_loaded = false;
+                loaded_level_kind = 0;
+            }
+            if (!level_assets_loaded)
+            {
+                assets = (mode == MODE_DEVIL)
+                    ? load_devil_assets(renderer, is_mugman)
+                    : (mode == MODE_SLIME) ? load_slime_assets(renderer, is_mugman)
+                                           : load_level_assets(renderer, is_mugman);
+                level_assets_loaded = true;
+                loaded_level_kind = want_kind;
+                level_is_mugman = is_mugman;
+            }
+            end_screen_reset(end);
+            end.return_to_map = level_from_map;
+            if (mode == MODE_DEVIL)
+                game_init_devil(&state, s_seed);
+            else if (mode == MODE_SLIME)
+                game_init_slime(&state, s_seed);
+            else
+                game_init(&state, s_seed);
+            displayed_super_meter = state.super_meter;
+            ko = {};
+            intro = {};
+            music_open_stream(&audio,
+                (mode == MODE_DEVIL) ? "assets/audio/bgm_devil_p1.wav"
+                : (mode == MODE_SLIME) ? "assets/audio/bgm_slime.wav"
+                                       : "assets/audio/bgm_veggies.wav",
+                0.20f);
+        }
+    };
+
+    auto start_transition = [&](AppMode next_m, uint8_t spawn_m, float out_dur, uint8_t in_kind) {
+        trans.phase = SceneTrans::OUT_FADE;
+        trans.next_mode = next_m;
+        trans.next_spawn = spawn_m;
+        trans.in_kind = in_kind;
+        trans.t = 0.0f;
+        trans.dur = out_dur;
+        paused = false;
+        menu_state.in_pause = false;
+    };
+
+    auto enter_worldmap = [&]() {
+        if (mode == MODE_LEVEL && level_from_map)
+            map_spawn_at_root_pack(&map_state);
+        if (active_save >= 0 && active_save < 3)
+        {
+            bool changed = false;
+            if (menu_state.slots[active_save].world == 0)
+            {
+                menu_state.slots[active_save].world = 1;
+                changed = true;
+            }
+            if (menu_state.slots[active_save].percent < 5)
+            {
+                menu_state.slots[active_save].percent = 5;
+                changed = true;
+            }
+            if (changed)
+                autosave_progress();
+        }
+        enter_mode(MODE_WORLDMAP);
+        trans.phase = SceneTrans::IN_IRIS;
+        trans.t = 0.0f;
+        trans.dur = 0.6666667f;
+    };
+
+    auto present_with_fx = [&](auto &&draw_bg_fn, auto &&draw_ui_fn) {
+        const bool in_menu = (mode == MODE_TITLE || paused);
+        const bool tone_needed = (menu_state.filter != 0) || (menu_state.brightness != 5) || (menu_state.overscan != 0);
+        const bool game_bleed = !in_menu && (menu_state.color_bleed != 5);
+
+        if (in_menu && menu_state.color_bleed > 0)
+        {
+            // Igual que el original: fondo + letras + grano pasan juntos por la aberracion cromatica (RenderCamera.prefab)
+            if (title_menu_begin_postfx(renderer, menu_state, menu_assets, true))
+            {
+                draw_bg_fn();
+                draw_ui_fn();
+                if (menu_state.screen != MENU_SCREEN_SPLASH)
+                    title_menu_draw_grain(renderer, shared_grain.tex, menu_state.world_time);
+                title_menu_end_postfx(renderer, menu_state, menu_assets, true, true, tone_needed, 1.0f);
+            }
+            else
+            {
+                draw_bg_fn();
+                draw_ui_fn();
+                if (menu_state.screen != MENU_SCREEN_SPLASH)
+                    title_menu_draw_grain(renderer, shared_grain.tex, menu_state.world_time);
+            }
+        }
+        else if (tone_needed || game_bleed)
+        {
+            const bool fx = title_menu_begin_postfx(renderer, menu_state, menu_assets, in_menu);
+            draw_bg_fn();
+            draw_ui_fn();
+            if (in_menu && menu_state.screen != MENU_SCREEN_SPLASH)
+                title_menu_draw_grain(renderer, shared_grain.tex, menu_state.world_time);
+            if (fx)
+                title_menu_end_postfx(renderer, menu_state, menu_assets, in_menu, game_bleed, tone_needed);
+        }
+        else
+        {
+            draw_bg_fn();
+            draw_ui_fn();
+            if (in_menu && menu_state.screen != MENU_SCREEN_SPLASH)
+                title_menu_draw_grain(renderer, shared_grain.tex, menu_state.world_time);
+        }
+
+        const float proj_t = in_menu
+            ? menu_state.world_time
+            : (float)((double)(SDL_GetPerformanceCounter() - render_start_ticks) / freq);
+        title_menu_draw_projector(renderer, menu_assets, proj_t, in_menu);
+        if (trans.phase == SceneTrans::OUT_FADE || trans.phase == SceneTrans::IN_FADE)
+        {
+            float u = (trans.dur > 0.0f) ? (trans.t / trans.dur) : 1.0f;
+            if (u > 1.0f) u = 1.0f;
+            float a = (trans.phase == SceneTrans::OUT_FADE) ? u : (1.0f - u);
+            SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+            SDL_SetRenderDrawColor(renderer, 0, 0, 0, (Uint8)(a * 255.0f));
+            SDL_Rect scr = {0, 0, 1280, 720};
+            SDL_RenderFillRect(renderer, &scr);
+        }
+        else if (trans.phase == SceneTrans::IN_IRIS)
+        {
+            float u = (trans.dur > 0.0f) ? (trans.t / trans.dur) : 1.0f;
+            title_menu_draw_iris(renderer, menu_assets, u, true);
+        }
+        SDL_RenderPresent(renderer);
+    };
+
+    apply_menu_options();
+    enter_mode(mode, 0);
 
     while (running)
     {
@@ -274,27 +1029,41 @@ int main()
         {
             if (event.type == SDL_QUIT)
                 running = false;
+            else if (event.type == SDL_KEYDOWN)
+                queue_game_button_press(tracker, event.key);
+            else if (event.type == SDL_RENDER_TARGETS_RESET && level_assets_loaded)
+                assets.defeat_background_captured = false;
         }
+
+        if (!running)
+            break;
+        if (retry_progress_save && SDL_TICKS_PASSED(SDL_GetTicks(), next_progress_retry))
+            autosave_progress();
 
         const Uint8 *keys = SDL_GetKeyboardState(nullptr);
         FrameInput frame = poll_frame_input(tracker, keys);
         bool did_step = false;
 
-        if (frame.retry_pressed)
+        if (mode != MODE_SANDBOX_MAP && return_map != MODE_SANDBOX_MAP && frame.devil_toggled && trans.phase == SceneTrans::NONE && mode != MODE_DEVIL)
         {
-            audio_stop_sfx(&audio);
-            reload_retry_assets(renderer, assets);
-            uint32_t retry_seed = (SDL_GetTicks() ^ (uint32_t)SDL_GetPerformanceCounter()) | 1u;
-            game_init(&state, retry_seed);
-            accumulator = 0.0;
-            prev_shoot = false;
-            prev_cry = false;
-            ko = {};
-            intro = {};
-            tracker.pending_jump = false;
-            tracker.pending_dash = false;
-            tracker.pending_ex = false;
-            did_step = true;
+            level_from_map = (mode == MODE_WORLDMAP);
+            start_transition(MODE_DEVIL, 0, 0.35f, 2);
+            prev_ticks = SDL_GetPerformanceCounter();
+            continue;
+        }
+
+        if (mode != MODE_SANDBOX_MAP && return_map != MODE_SANDBOX_MAP && frame.map_toggled && active_save < 0 && trans.phase == SceneTrans::NONE)
+        {
+            AppMode next = (mode == MODE_TITLE) ? MODE_HOUSE
+                         : (mode == MODE_HOUSE) ? MODE_TUTORIAL
+                         : (mode == MODE_TUTORIAL) ? MODE_WORLDMAP
+                         : (mode == MODE_WORLDMAP) ? MODE_LEVEL
+                         : (mode == MODE_LEVEL) ? MODE_DEVIL
+                         : (mode == MODE_DEVIL) ? MODE_SLIME
+                         : MODE_TITLE;
+            enter_mode(next, next == MODE_TITLE ? 1 : 2);
+            prev_ticks = SDL_GetPerformanceCounter();
+            continue;
         }
 
         if (frame.debug_toggled)
@@ -310,40 +1079,511 @@ int main()
             frame_time = 0.1;
         accumulator += frame_time;
 
-        InputState step_input = frame.game;
-        while (accumulator >= FIXED_DT)
+        if (trans.phase != SceneTrans::NONE)
         {
-            step_input.jump_pressed = tracker.pending_jump;
-            step_input.dash_pressed = tracker.pending_dash;
-            step_input.ex_pressed = tracker.pending_ex;
+            trans.t += (float)frame_time;
+            first_frame = true;
+            if (trans.t >= trans.dur)
+            {
+                if (trans.phase == SceneTrans::OUT_FADE)
+                {
+                    if (trans.next_mode == MODE_WORLDMAP)
+                        enter_worldmap();
+                    else
+                    {
+                        enter_mode(trans.next_mode, trans.next_spawn);
+                        if (trans.in_kind == 1)
+                        {
+                            trans.phase = SceneTrans::IN_FADE;
+                            trans.t = 0.0f;
+                            trans.dur = 0.40f;
+                        }
+                        else if (trans.in_kind == 2)
+                        {
+                            trans.phase = SceneTrans::IN_IRIS;
+                            trans.t = 0.0f;
+                            trans.dur = 0.6666667f;
+                        }
+                        else
+                        {
+                            trans.phase = SceneTrans::NONE;
+                        }
+                    }
+                    prev_ticks = SDL_GetPerformanceCounter();
+                    accumulator = 0.0;
+                    continue;
+                }
+                else
+                {
+                    trans.phase = SceneTrans::NONE;
+                }
+            }
+        }
+
+        if (mode == MODE_SANDBOX_MAP)
+        {
+            if (tracker.menu.back)
+                break;
+
+            const bool can_interact = trans.phase == SceneTrans::NONE;
+            while (accumulator >= FIXED_DT)
+            {
+                const bool confirm = tracker.menu.confirm;
+                tracker.menu = {};
+                overworld_step(&sandbox_state, can_interact ? frame.map_move_x : 0,
+                               can_interact ? -frame.map_move_y : 0, (float)FIXED_DT);
+                accumulator -= FIXED_DT;
+                did_step = true;
+                if (can_interact && confirm && overworld_at_level_entry(&sandbox_state))
+                {
+                    level_from_map = true;
+                    return_map = MODE_SANDBOX_MAP;
+                    start_transition(MODE_LEVEL, 0, 0.35f, 1);
+                    break;
+                }
+            }
+            if (did_step || first_frame)
+            {
+                present_with_fx([&]() { draw_overworld(renderer, sandbox_state); }, []() {});
+                first_frame = false;
+            }
+            else
+                SDL_Delay(1);
+            continue;
+        }
+
+        bool just_paused = false;
+        bool in_boss_level = (mode == MODE_LEVEL || mode == MODE_DEVIL || mode == MODE_SLIME);
+        if (!paused && trans.phase == SceneTrans::NONE && mode != MODE_TITLE && tracker.menu.back && !(in_boss_level && end.mode != END_NONE))
+        {
+            paused = true;
+            just_paused = true;
+            tracker.menu = {};
+            audio_stop_sfx(&audio);
+            title_menu_load_base(renderer, menu_assets);
+            bool has_retry = (mode == MODE_TUTORIAL || in_boss_level);
+            bool has_map = (mode == MODE_HOUSE || mode == MODE_TUTORIAL || in_boss_level);
+            menu_open_pause(&menu_state, has_retry, has_map);
+            title_menu_dispatch_audio(audio, menu_assets, menu_state, 1.0f);
+            accumulator = 0.0;
+            did_step = true;
+        }
+
+        if (paused)
+        {
             tracker.pending_jump = false;
             tracker.pending_dash = false;
             tracker.pending_ex = false;
-
-            game_update(&state, &step_input, (float)FIXED_DT);
-            accumulator -= FIXED_DT;
-            did_step = true;
-            dispatch_tick_audio(audio, bank, state, prev_shoot, prev_cry, ko, intro, (float)FIXED_DT);
+            tracker.pending_confirm = false;
+            while (accumulator >= FIXED_DT || just_paused)
+            {
+                just_paused = false;
+                const MenuInput cur = tracker.menu;
+                tracker.menu = {};
+                menu_update(&menu_state, &cur, (float)FIXED_DT);
+                title_menu_dispatch_audio(audio, menu_assets, menu_state, 1.0f);
+                if (accumulator >= FIXED_DT)
+                    accumulator -= FIXED_DT;
+                did_step = true;
+                if (menu_state.action == MENU_ACT_APPLY_OPTIONS)
+                {
+                    apply_menu_options();
+                    save_profile();
+                }
+                else if (menu_state.action == MENU_ACT_PAUSE_RESUME)
+                {
+                    paused = false;
+                    menu_state.in_pause = false;
+                    first_frame = true;
+                    accumulator = 0.0;
+                    prev_ticks = SDL_GetPerformanceCounter();
+                    break;
+                }
+                else if (menu_state.action == MENU_ACT_PAUSE_RETRY)
+                {
+                    paused = false;
+                    menu_state.in_pause = false;
+                    enter_mode(mode, 0);
+                    prev_ticks = SDL_GetPerformanceCounter();
+                    break;
+                }
+                else if (menu_state.action == MENU_ACT_PAUSE_EXIT_MAP)
+                {
+                    start_transition(return_map, 0, 0.35f, return_map == MODE_SANDBOX_MAP ? 1 : 2);
+                    break;
+                }
+                else if (menu_state.action == MENU_ACT_PAUSE_EXIT_TITLE)
+                {
+                    start_transition(MODE_TITLE, 1, 0.35f, 1);
+                    break;
+                }
+                else if (menu_state.action == MENU_ACT_QUIT)
+                {
+                    running = false;
+                    break;
+                }
+            }
+            if (!running)
+                continue;
+            if (!paused && trans.phase != SceneTrans::OUT_FADE)
+                continue;
+            music_refill(&audio);
+            if (did_step || first_frame || trans.phase != SceneTrans::NONE)
+            {
+                present_with_fx([&]() {
+                    if (mode == MODE_HOUSE)
+                        house_render(renderer, house_state, house_assets, shared_grain.tex, show_debug, false);
+                    else if (mode == MODE_TUTORIAL)
+                        tutorial_render(renderer, tutorial_state, tutorial_assets, shared_grain.tex, show_debug, false);
+                    else if (mode == MODE_WORLDMAP)
+                        worldmap_render(renderer, map_state, map_assets, shared_grain.tex, show_debug, false,
+                                        current_progress().root_pack_cleared);
+                    else
+                    {
+                        const double rt = (double)(now_ticks - render_start_ticks) / freq;
+                        render_game(renderer, state, assets, &end, show_debug, rt, displayed_super_meter, false);
+                    }
+                    if (paused)
+                        title_menu_render_overlay(renderer, menu_state, menu_assets, true);
+                }, [&]() {
+                    if (paused)
+                        title_menu_render_overlay_labels(renderer, menu_state, menu_assets);
+                });
+                first_frame = false;
+            }
+            else
+            {
+                SDL_Delay(1);
+            }
+            continue;
         }
 
-        music_refill(&audio);
-        step_level_phase_assets(renderer, assets, state);
-        if (did_step || first_frame)
+        if (mode == MODE_TITLE)
         {
-            render_game(renderer, state, assets, show_debug);
+            while (accumulator >= FIXED_DT)
+            {
+                const MenuInput cur = (trans.phase == SceneTrans::OUT_FADE) ? MenuInput{} : tracker.menu;
+                tracker.menu = {};
+                const uint8_t slot_index = menu_state.slot_cursor;
+                const SaveSlot old_slot = menu_state.slots[slot_index];
+                menu_update(&menu_state, &cur, (float)FIXED_DT);
+                title_menu_dispatch_audio(audio, menu_assets, menu_state, 1.0f);
+                accumulator -= FIXED_DT;
+                did_step = true;
+                if (menu_state.action == MENU_ACT_APPLY_OPTIONS)
+                {
+                    apply_menu_options();
+                    save_profile();
+                }
+                else if (menu_state.action == MENU_ACT_SAVE_SLOTS)
+                {
+                    const SlotProgress old_progress = profile_progress.slots[slot_index];
+                    profile_progress.slots[slot_index] = {};
+                    if (!save_profile())
+                    {
+                        menu_state.slots[slot_index] = old_slot;
+                        profile_progress.slots[slot_index] = old_progress;
+                    }
+                }
+                else if (menu_state.action == MENU_ACT_START_NEW_GAME || menu_state.action == MENU_ACT_CONTINUE_GAME)
+                {
+                    if (!save_profile())
+                    {
+                        menu_state.slots[slot_index] = old_slot;
+                        menu_state.pselect_phase = PSEL_ACTIVE;
+                        menu_state.pselect_timer = 0.0f;
+                        continue;
+                    }
+                    active_save = menu_state.active_slot;
+                    const SaveSlot &slot = menu_state.slots[active_save];
+                    map_init(&map_state, seed);
+                    if (current_progress().root_pack_cleared)
+                        map_spawn_at_root_pack(&map_state);
+                    if (menu_state.action == MENU_ACT_START_NEW_GAME || slot.world == 0)
+                        start_transition(MODE_HOUSE, 0, 0.40f, 1);
+                    else
+                        start_transition(MODE_WORLDMAP, 0, 0.40f, 2);
+                    break;
+                }
+                else if (menu_state.action == MENU_ACT_QUIT)
+                {
+                    running = false;
+                    break;
+                }
+            }
+            if (!running || mode != MODE_TITLE)
+                continue;
+            music_refill(&audio);
+            if (did_step || first_frame || trans.phase != SceneTrans::NONE)
+            {
+                present_with_fx([&]() {
+                    title_menu_render_bg(renderer, menu_state, menu_assets, shared_grain.tex);
+                }, [&]() {
+                    title_menu_render_labels(renderer, menu_state, menu_assets);
+                });
+                first_frame = false;
+            }
+            else
+            {
+                SDL_Delay(1);
+            }
+            continue;
+        }
+        if (mode != MODE_WORLDMAP)
+            tracker.menu = {};
+
+        if (mode == MODE_HOUSE)
+        {
+            InputState step_in = frame.game;
+            while (accumulator >= FIXED_DT)
+            {
+                step_in.jump_pressed = tracker.pending_jump;
+                step_in.dash_pressed = tracker.pending_dash;
+                step_in.ex_pressed = tracker.pending_ex;
+                tracker.pending_jump = false;
+                tracker.pending_dash = false;
+                tracker.pending_ex = false;
+                house_update(&house_state, &step_in, tracker.pending_confirm, (float)FIXED_DT);
+                tracker.pending_confirm = false;
+                house_dispatch_audio(audio, bank, house_assets, house_state, prev_shoot);
+                accumulator -= FIXED_DT;
+                did_step = true;
+                if (house_state.action == HOUSE_ACT_ENTER_TUTORIAL)
+                {
+                    enter_mode(MODE_TUTORIAL);
+                    prev_ticks = SDL_GetPerformanceCounter();
+                    break;
+                }
+                if (house_state.action == HOUSE_ACT_EXIT_WORLDMAP)
+                {
+                    enter_worldmap();
+                    prev_ticks = SDL_GetPerformanceCounter();
+                    break;
+                }
+            }
+            if (mode != MODE_HOUSE)
+                continue;
+            music_refill(&audio);
+            if (did_step || first_frame || trans.phase != SceneTrans::NONE)
+            {
+                present_with_fx([&]() {
+                    house_render(renderer, house_state, house_assets, shared_grain.tex, show_debug, false);
+                }, []() {});
+                first_frame = false;
+            }
+            else
+            {
+                SDL_Delay(1);
+            }
+            continue;
+        }
+
+        if (mode == MODE_TUTORIAL)
+        {
+            InputState step_in = frame.game;
+            while (accumulator >= FIXED_DT)
+            {
+                step_in.jump_pressed = tracker.pending_jump;
+                step_in.dash_pressed = tracker.pending_dash;
+                step_in.ex_pressed = tracker.pending_ex;
+                tracker.pending_jump = false;
+                tracker.pending_dash = false;
+                tracker.pending_ex = false;
+                tutorial_update(&tutorial_state, &step_in, tracker.pending_confirm, (float)FIXED_DT);
+                tracker.pending_confirm = false;
+                tutorial_dispatch_audio(audio, bank, tutorial_assets, tutorial_state, prev_shoot);
+                accumulator -= FIXED_DT;
+                did_step = true;
+                if (tutorial_state.action == TUT_ACT_EXIT_HOUSE)
+                {
+                    if (active_save >= 0 && active_save < 3 && menu_state.slots[active_save].percent < 5)
+                    {
+                        menu_state.slots[active_save].percent = 5;
+                        autosave_progress();
+                    }
+                    enter_mode(MODE_HOUSE, 1);
+                    prev_ticks = SDL_GetPerformanceCounter();
+                    break;
+                }
+            }
+            if (mode != MODE_TUTORIAL)
+                continue;
+            music_refill(&audio);
+            if (did_step || first_frame || trans.phase != SceneTrans::NONE)
+            {
+                present_with_fx([&]() {
+                    tutorial_render(renderer, tutorial_state, tutorial_assets, shared_grain.tex, show_debug, false);
+                }, []() {});
+                first_frame = false;
+            }
+            else
+            {
+                SDL_Delay(1);
+            }
+            continue;
+        }
+
+        if (mode == MODE_WORLDMAP)
+        {
+            const bool can_move = trans.phase == SceneTrans::NONE;
+            const MapInput minp = can_move ? MapInput{frame.map_move_x, frame.map_move_y} : MapInput{};
+            while (accumulator >= FIXED_DT)
+            {
+                const bool confirm = tracker.menu.confirm;
+                tracker.menu = {};
+                tracker.pending_confirm = false;
+                tracker.pending_jump = false;
+                tracker.pending_dash = false;
+                tracker.pending_ex = false;
+                map_update(&map_state, &minp, (float)FIXED_DT);
+                worldmap_play_step_sfx(audio, map_assets, map_state);
+                accumulator -= FIXED_DT;
+                did_step = true;
+                if (can_move && confirm && map_at_root_pack_entry(&map_state))
+                {
+                    level_from_map = true;
+                    start_transition(MODE_LEVEL, 0, 0.35f, 2);
+                    break;
+                }
+            }
+            music_refill(&audio);
+            if (did_step || first_frame || trans.phase != SceneTrans::NONE)
+            {
+                const SlotProgress &progress = current_progress();
+                present_with_fx([&]() {
+                    worldmap_render(renderer, map_state, map_assets, shared_grain.tex, show_debug, false,
+                                    progress.root_pack_cleared);
+                }, [&]() {
+                    if (trans.phase != SceneTrans::OUT_FADE)
+                        worldmap_draw_root_pack_prompt(renderer, map_state, map_assets, progress.root_pack_cleared,
+                                                        progress.best_root_pack_grade, menu_state.language != 0);
+                });
+                first_frame = false;
+            }
+            else
+            {
+                SDL_Delay(1);
+            }
+            continue;
+        }
+
+        if (frame.retry_pressed || end.want_retry)
+        {
+            audio_stop_sfx(&audio);
+            if (end.win_bgm_started || intro.devil_p3_bgm)
+                music_open_stream(&audio,
+                    (mode == MODE_DEVIL) ? "assets/audio/bgm_devil_p1.wav"
+                    : (mode == MODE_SLIME) ? "assets/audio/bgm_slime.wav"
+                                           : "assets/audio/bgm_veggies.wav",
+                    0.20f);
+            else
+                music_set_pitch(&audio, 1.0f);
+            end_screen_reset(end);
+            end.return_to_map = level_from_map;
+            win_progress_saved = false;
+            reload_retry_assets(renderer, assets);
+            uint32_t retry_seed = (SDL_GetTicks() ^ (uint32_t)SDL_GetPerformanceCounter()) | 1u;
+            if (mode == MODE_DEVIL)
+                game_init_devil(&state, retry_seed);
+            else if (mode == MODE_SLIME)
+                game_init_slime(&state, retry_seed);
+            else
+                game_init(&state, retry_seed);
+            displayed_super_meter = state.super_meter;
+            accumulator = 0.0;
+            prev_shoot = false;
+            prev_cry = false;
+            ko = {};
+            intro = {};
+            tracker.pending_jump = false;
+            tracker.pending_dash = false;
+            tracker.pending_ex = false;
+            did_step = true;
+        }
+
+        InputState step_input = frame.game;
+        bool sim_active = (end.mode == END_NONE || end.mode == END_YOUDIED);
+        while (accumulator >= FIXED_DT)
+        {
+            if (sim_active)
+            {
+                step_input.jump_pressed = tracker.pending_jump;
+                step_input.dash_pressed = tracker.pending_dash;
+                step_input.ex_pressed = tracker.pending_ex;
+                tracker.pending_jump = false;
+                tracker.pending_dash = false;
+                tracker.pending_ex = false;
+                game_update(&state, &step_input, (float)FIXED_DT);
+                dispatch_tick_audio(audio, bank, state, prev_shoot, prev_cry, ko, intro, (float)FIXED_DT);
+            }
+            accumulator -= FIXED_DT;
+            did_step = true;
+        }
+
+        // Smooth the HUD without changing the meter used by combat.
+        constexpr float METER_UNITS_PER_SECOND = 90.0f;
+        const float meter_step = METER_UNITS_PER_SECOND * (float)frame_time;
+        displayed_super_meter = std::min(displayed_super_meter + meter_step,
+            std::max(displayed_super_meter - meter_step, state.super_meter));
+
+        end_screen_update(end, renderer, assets, audio, bank, state, frame, (float)frame_time);
+        if (end.result_ready && !win_progress_saved)
+        {
+            win_progress_saved = true;
+            if (mode == MODE_LEVEL && level_from_map && active_save >= 0 && active_save < 3 &&
+                record_root_pack_win(menu_state.slots[active_save], profile_progress.slots[active_save],
+                                     static_cast<uint8_t>(end.target_grade + 1)))
+                autosave_progress();
+        }
+        if (end.want_quit)
+        {
+            if (level_from_map)
+            {
+                if (return_map == MODE_SANDBOX_MAP)
+                {
+                    enter_mode(return_map);
+                    trans.phase = SceneTrans::IN_FADE;
+                    trans.t = 0.0f;
+                    trans.dur = 0.40f;
+                }
+                else
+                    enter_worldmap();
+                prev_ticks = SDL_GetPerformanceCounter();
+                continue;
+            }
+            running = false;
+        }
+
+        music_update_ramp(&audio, (float)frame_time);
+        music_refill(&audio);
+        if (sim_active)
+            step_level_phase_assets(renderer, assets, state);
+        if (did_step || first_frame || end.mode != END_NONE || end.closing || trans.phase != SceneTrans::NONE)
+        {
+            const double render_time = (double)(now_ticks - render_start_ticks) / freq;
+            present_with_fx([&]() {
+                render_game(renderer, state, assets, &end, show_debug, render_time, displayed_super_meter, false);
+            }, []() {});
             first_frame = false;
         }
         else
         {
-            // Sin paso ni dibujo no hay vsync que frene el bucle: cede la CPU hasta el
-            // siguiente paso de simulacion (antes giraba al 100% en monitores > 60 Hz).
             SDL_Delay(1);
         }
     }
 
+    if (retry_progress_save)
+        save_profile();
     audio_shutdown(&audio);
-    free_sound_bank(bank);
-    free_level_assets(assets);
+    title_menu_free_assets(menu_assets);
+    house_free_assets(house_assets);
+    tutorial_free_assets(tutorial_assets);
+    worldmap_free_assets(map_assets);
+    free_sprite(shared_grain);
+    if (bank_loaded)
+        free_sound_bank(bank);
+    if (level_assets_loaded)
+        free_level_assets(assets);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();

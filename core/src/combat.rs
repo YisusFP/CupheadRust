@@ -55,8 +55,32 @@ fn apply_player_hit(state: &mut GameState, hit_dir: i8) {
     } else {
         state.invuln_timer = 0.0;
         state.hit_stun_timer = 0.0;
-        state.anim_id = 9;
+        state.sfx_flags |= SFX_PLAYER_DEATH;
+        state.anim_id = 41; // ANIM_PLAYER_GHOST
         state.anim_time = 0.0;
+        state.death_timer = 0.0;
+        if state.level_id == LEVEL_DEVIL {
+            let dmg_dealt = (crate::levels::devil::DEVIL_NORMAL_HP - state.enemy.hp).max(0.0);
+            state.death_progress = (dmg_dealt / crate::levels::devil::DEVIL_NORMAL_HP).clamp(0.0, 1.0);
+            state.death_secret = false;
+        } else if state.level_id == LEVEL_SLIME {
+            let dmg_dealt = (crate::levels::slime::SLIME_HP - state.enemy.hp).max(0.0);
+            state.death_progress = (dmg_dealt / crate::levels::slime::SLIME_HP).clamp(0.0, 1.0);
+            state.death_secret = false;
+        } else {
+            // VeggiesLevel.cs: la linea de tiempo suma Papa(360) + Cebolla(400) + Zanahoria(475) = 1235
+            // OnionHappyLeave(): al activar el secreto suma los 400 HP de la Cebolla inmediatamente
+            let dmg_dealt = match state.enemy.phase {
+                0 => 360.0 - state.enemy.hp,
+                1 if state.enemy.anim_id == 7 => 360.0 + 400.0,
+                1 => 360.0 + (400.0 - state.enemy.hp),
+                _ => 360.0 + 400.0 + (475.0 - state.enemy.hp),
+            };
+            state.death_progress = (dmg_dealt / 1235.0).clamp(0.0, 1.0);
+            state.death_secret = state.veggies.radish.active
+                || state.veggies.radish.dead
+                || (state.enemy.phase == 1 && state.enemy.anim_id == 7);
+        }
     }
 }
 
@@ -86,6 +110,7 @@ fn check_parry_prepass(state: &mut GameState, player_cy: f32) -> bool {
             state.enemy_bullets[i].active = false;
             state.parry_timer = 0.0;
             state.parry_ready = true;
+            state.parries_count = state.parries_count.saturating_add(1);
             state.grounded = false;
             state.jump_holding = false;
             state.y_norm = PARRY_POWER;
@@ -115,6 +140,42 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
     let (player_cy, player_hw, player_hh) =
         player_hurtbox(state.y, state.grounded, state.ducking, state.dash_timer > 0.0);
 
+    if state.level_id == LEVEL_DEVIL {
+        if state.level_won {
+            crate::levels::devil::step_devil_win_explosions(state, dt);
+            return;
+        }
+        if crate::levels::devil::check_devil_parry(state, player_cy) {
+            return;
+        }
+        let player_can_interact = state.hp > 0 && !state.level_won;
+        if player_can_interact
+            && state.invuln_timer <= 0.0
+            && crate::levels::devil::check_devil_hazards_hit_player(state, state.x, player_cy, player_hw, player_hh)
+        {
+            apply_player_hit(state, -state.facing);
+        }
+        if state.enemy.hit_flash > 0.0 {
+            state.enemy.hit_flash -= dt;
+        }
+        return;
+    }
+
+    if state.level_id == LEVEL_SLIME {
+        // Parry de los signos de interrogacion (Spiker con _canParry=1) antes del daño.
+        if crate::levels::slime::try_parry_qmark(state, player_cy) {
+            return;
+        }
+        // SlimeLevelSlime.OnCollisionPlayer: cuerpo, signos y golpe de la lapida.
+        let player_can_interact = state.hp > 0 && !state.level_won;
+        if player_can_interact && state.invuln_timer <= 0.0
+            && crate::levels::slime::contact_hits_player(state, state.x, player_cy, player_hw, player_hh)
+        {
+            apply_player_hit(state, -state.facing);
+        }
+        return;
+    }
+
     // Evaluar parry ANTES que cualquier movimiento/daño para congelar todo en hitstop
     if check_parry_prepass(state, player_cy) {
         return;
@@ -122,26 +183,26 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
 
     let player_can_interact = state.hp > 0 && !state.level_won;
 
+    let (ex, ey, ehw, ehh) = boss_hurtbox(&state.enemy);
     let body_hit = if state.enemy.phase == 1 {
-        circle_intersects_aabb(
-            state.enemy.x,
-            state.enemy.y,
-            state.enemy.half_w,
-            state.x,
-            player_cy,
-            player_hw,
-            player_hh,
-        )
+        circle_intersects_aabb(ex, ey, ehw, state.x, player_cy, player_hw, player_hh)
     } else {
-        (state.x - state.enemy.x).abs() < (state.enemy.half_w + player_hw)
-            && (player_cy - state.enemy.y).abs() < (state.enemy.half_h + player_hh)
+        (state.x - ex).abs() < (ehw + player_hw) && (player_cy - ey).abs() < (ehh + player_hh)
     };
 
+    // Papa: collider off en tierra (<0.875s); Cebolla: collider off en tierra (<0.9167s)
+    // y en Bashful Exit (anim_id == 7); ambos off al morir (anim_id == 5).
+    let potato_underground = state.enemy.phase == 0
+        && ((state.intro_state == INTRO_STATE_BATTLE && state.intro_timer < INTRO_POTATO_SPAWN)
+            || (state.enemy.anim_id == 4 && state.enemy.anim_time < 0.875));
+    let onion_no_col = state.enemy.phase == 1
+        && (state.enemy.anim_id == 7
+            || (state.enemy.anim_id == 4 && state.enemy.anim_time < 0.9166667));
     let enemy_can_touch = state.enemy.alive
-        && state.enemy.anim_id != 4
+        && state.enemy.phase < 2
         && state.enemy.anim_id != 5
-        && state.enemy.anim_id != 7
-        && state.enemy.phase < 2;
+        && !potato_underground
+        && !onion_no_col;
 
     let radish_hit = if state.veggies.radish.active && !state.veggies.radish.dead {
         let (rcx, rcy, rhw, rhh) = radish_hurtbox(&state.veggies.radish);
@@ -201,8 +262,10 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
                 eb.active = false;
                 state.enemy_bullets[i] = eb;
                 state.sfx_flags |= SFX_ONION_DROP;
+                state.veggies.onion_drops = state.veggies.onion_drops.saturating_add(1);
                 let vfx = if eb.parryable { VFX_ONION_PINK_DIE } else { VFX_ONION_TEAR_DIE };
-                crate::vfx::spawn_vfx(state, vfx, 0, eb.x, GROUND_Y, 0.0, 0.0, 0.0, 0.0, 1);
+                let var = (crate::rng::next_rand(&mut state.vfx_rng) % 3) as u8;
+                crate::vfx::spawn_vfx(state, vfx, var, eb.x, GROUND_Y, 0.0, 0.0, 0.0, 0.0, 1);
                 continue;
             }
         } else {
@@ -217,10 +280,11 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
             continue;
         }
 
-        // Veggies_Carrot_Hypno_Ring.prefab: CollisionDeath.Ground = 1
+        // Veggies_Carrot_Hypno_Ring.prefab: CollisionDeath.Ground = 1 -> anim_level_veggies_carrot_hypno_ring_die
         if eb.kind == 3 && eb.y <= GROUND_Y {
             eb.active = false;
             state.enemy_bullets[i] = eb;
+            crate::vfx::spawn_vfx(state, VFX_CARROT_RING_DIE, 0, eb.x, GROUND_Y, 0.0, 0.0, 0.0, 0.0, 1);
             continue;
         }
 
@@ -256,7 +320,8 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
                 crate::vfx::spawn_vfx(state, vfx, 0, eb.x, eb.y, 0.0, 0.0, 0.0, 0.0, 1);
             } else if eb.kind == 1 {
                 let vfx = if eb.parryable { VFX_ONION_PINK_DIE } else { VFX_ONION_TEAR_DIE };
-                crate::vfx::spawn_vfx(state, vfx, 0, eb.x, eb.y, 0.0, 0.0, 0.0, 0.0, 1);
+                let var = (crate::rng::next_rand(&mut state.vfx_rng) % 3) as u8;
+                crate::vfx::spawn_vfx(state, vfx, var, eb.x, eb.y, 0.0, 0.0, 0.0, 0.0, 1);
             }
             apply_player_hit(state, -state.facing);
             continue;

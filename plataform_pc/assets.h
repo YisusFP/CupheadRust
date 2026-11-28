@@ -11,6 +11,13 @@
 #include "potato_atlas.h"
 #include "radish_atlas.h"
 #include "ui_atlas.h"
+#include "end_atlas.h"
+#include "veggies_bg_atlas.h"
+#include "devil_bg_atlas.h"
+#include "devil_p1_atlas.h"
+#include "devil_p3_atlas.h"
+#include "slime_atlas.h"
+#include "slime_bg_atlas.h"
 
 struct Sprite
 {
@@ -23,37 +30,43 @@ struct Assets
 {
     Sprite cuphead[CUPHEAD_ATLAS_PAGES];
     Sprite hud;
-    Sprite sky;
-    Sprite far_bg;
-    Sprite bg;
-    Sprite mid;
-    Sprite fg;
+    Sprite veggies_bg; // atlas unico 2048x2048 con las 12 capas de paralaje, 7 nubes y columpio
     Sprite potato[POTATO_ATLAS_PAGES];
     Sprite onion[ONION_ATLAS_PAGES];
     Sprite carrot[CARROT_ATLAS_PAGES];
     Sprite dirt[DIRT_ATLAS_PAGES];
     Sprite explo[EXPLO_ATLAS_PAGES];
     Sprite radish[RADISH_ATLAS_PAGES];
-    Sprite ui[UI_ATLAS_PAGES]; // tarjetas READY? / WALLOP! / KNOCKOUT (siempre residentes)
+    Sprite ui[UI_ATLAS_PAGES]; // tarjetas READY? / WALLOP! / KNOCKOUT / Iris
+    Sprite end_pages[END_ATLAS_PAGES]; // YOU DIED, Death Card, WinScreen, fuentes
+    Sprite winscreen_bg;
+    Sprite defeat_background;
+    bool defeat_background_captured;
+    Sprite film_grain; // 32 frames 512x256 de cuphead_screen_fx (SDL_BLENDMODE_MOD)
+    Sprite devil_bg[DEVIL_BG_ATLAS_PAGES];
+    Sprite devil_p1[DEVIL_P1_ATLAS_PAGES];
+    Sprite devil_p3[DEVIL_P3_ATLAS_PAGES];
+    Sprite slime[SLIME_ATLAS_PAGES];
+    Sprite slime_bg[SLIME_BG_ATLAS_PAGES];
 };
 
 struct SoundBank
 {
-    SoundClip sfx_jump;
-    SoundClip sfx_dash;
+    SoundClip sfx_jump[3];             // player_jump_01..03
+    SoundClip sfx_dash[3];             // player_dash_01..03
     SoundClip sfx_shoot;
     SoundClip sfx_shoot_loop;
-    SoundClip sfx_parry;
+    SoundClip sfx_parry[2];            // player_parry_slap_01..02
     SoundClip sfx_hit[5];              // player_hit: el AudioManager original elige al azar
     SoundClip sfx_potato_spit[3];      // Potato_Spit_01/002/003
     SoundClip sfx_carrot_beam[2];      // MindMeld_BeamFire_01/02
     SoundClip sfx_carrot_bomb[4];      // Carrot_Bomb_Explode_01..04 (mini-zanahoria destruida)
     SoundClip sfx_knockout;
-    SoundClip sfx_ex_fire;
-    SoundClip sfx_ex_hit;
+    SoundClip sfx_ex_fire[4];          // player_ex_forward_ground_01..04
+    SoundClip sfx_ex_hit[3];           // player_weapon_peashoot_ex_impact_01..03
     SoundClip sfx_parry_full;
-    SoundClip sfx_land;
-    SoundClip sfx_parry_power;
+    SoundClip sfx_land[2];             // player_land_ground_01..02
+    SoundClip sfx_parry_power[2];      // player_parry_power_up_hit_01..02
     SoundClip sfx_damage_crack[4];     // player_damage_crack_level1..4 (segun vida restante)
     SoundClip sfx_potato_ground;
     SoundClip sfx_potato_worm[2];      // Potato_Spit_Worm_01/02
@@ -73,13 +86,93 @@ struct SoundBank
     SoundClip sfx_boss_explo;
     SoundClip sfx_ko_voice;            // level_announcer_knockout
     SoundClip sfx_defeat_sting;        // level_boss_defeat_sting (silbato de derrota, 1.4s tras KO)
-    SoundClip sfx_announcer_ready;     // level_announcer_ready (inicio de pelea)
-    SoundClip sfx_announcer_begin;     // level_announcer_begin ("Wallop!")
+    SoundClip sfx_announcer_ready[5];  // level_announcer_ready (0001_a..e)
+    SoundClip sfx_announcer_begin[5];  // level_announcer_begin (0002_a..e)
+    SoundClip sfx_player_death[2];     // player_death_01/02
+    SoundClip sfx_vinyl_scratch[2];    // sfx_vinyl_scratch_01/02
+    SoundClip sfx_menu_card_up;        // Menu_CardUp
+    SoundClip sfx_menu_card_down;      // Menu_CardDown
+    SoundClip sfx_menu_move;           // Menu_Move
+    SoundClip sfx_menu_select;         // Menu_Category_Select
+    SoundClip sfx_win_tick[2];         // win_score_tick_01/02
+    SoundClip sfx_win_chalk[2];        // win_chalk_scoreboard_01/02
+    SoundClip sfx_win_ping[2];         // win_award_ping_01/02
+    SoundClip sfx_win_time_loop;       // win_time_loop
+    SoundClip sfx_win_time_end;        // win_time_loop_end
+    SoundClip sfx_radish_voice_intro;  // veggies_Raddish_Voice_Intro
+    SoundClip sfx_radish_bonk;         // level_veggies_raddish_bonk
+    SoundClip sfx_radish_loop;         // level_veggies_raddish_loop
+    SoundClip sfx_carrot_mindmeld_loop;// level_veggies_mindmeld_loop
+    // The Devil (Phase 1 Normal)
+    SoundClip sfx_devil_intro_pupils;
+    SoundClip sfx_devil_ram_start;
+    SoundClip sfx_devil_ram_clap[2];
+    SoundClip sfx_devil_ram_slap;
+    SoundClip sfx_devil_ram_end;
+    SoundClip sfx_devil_spider_intro;
+    SoundClip sfx_devil_spider_fall[2];
+    SoundClip sfx_devil_spider_hit[2];
+    SoundClip sfx_devil_spider_end;
+    SoundClip sfx_devil_dragon_start;
+    SoundClip sfx_devil_dragon_end;
+    SoundClip sfx_devil_trident_start;
+    SoundClip sfx_devil_trident_head;
+    SoundClip sfx_devil_trident_atk[2];
+    SoundClip sfx_devil_trident_end;
+    SoundClip sfx_devil_proj_start;
+    SoundClip sfx_devil_proj_stop;
+    SoundClip sfx_devil_bounce[2];
+    SoundClip sfx_devil_ring[2];
+    SoundClip sfx_devil_imp_spawn[2];
+    SoundClip sfx_devil_imp_death[2];
+    SoundClip sfx_devil_p1_death;
+    SoundClip sfx_devil_firewall;
+    SoundClip sfx_devil_amb_hell;
+    SoundClip sfx_devil_trans_sting;
+    SoundClip sfx_devil_imp_step[2];
+    // The Devil (Phases 2-4 Underground)
+    SoundClip sfx_devil_p3_intro_end;
+    SoundClip sfx_devil_p3_bomb_appear;
+    SoundClip sfx_devil_p3_bomb_atk;
+    SoundClip sfx_devil_p3_bomb_explo[2];
+    SoundClip sfx_devil_p3_spiral_atk;
+    SoundClip sfx_devil_p3_hurt_trans[2];
+    SoundClip sfx_devil_p3_hand_rel;
+    SoundClip sfx_devil_p3_fat_spawn[2];
+    SoundClip sfx_devil_p3_fat_atk[2];
+    SoundClip sfx_devil_p3_fat_die[2];
+    SoundClip sfx_devil_p3_swoop_atk[2];
+    SoundClip sfx_devil_p3_swoop_die[2];
+    SoundClip sfx_devil_p3_swoop_spin;
+    SoundClip sfx_devil_p3_swoop_end[2];
+    SoundClip sfx_devil_p3_cry[2];
+    SoundClip sfx_devil_p3_dead_loop;
+    // 'Ruse of an Ooze' (Goopy Le Grande)
+    SoundClip sfx_slime_intro;
+    SoundClip sfx_slime_tiphat[3];
+    SoundClip sfx_slime_small_jump[4];
+    SoundClip sfx_slime_small_land[5];
+    SoundClip sfx_slime_big_jump[5];
+    SoundClip sfx_slime_big_land[6];
+    SoundClip sfx_slime_big_punch[4];
+    SoundClip sfx_slime_stretch_punch[2];
+    SoundClip sfx_slime_blink[3];
+    SoundClip sfx_slime_tomb_splat[5];
+    SoundClip sfx_slime_tomb_taunt[4];
+    SoundClip sfx_slime_transform;
+    SoundClip sfx_slime_big_death;
+    SoundClip sfx_slime_tomb_drop;
+    SoundClip sfx_slime_tomb_slide[5];
+    SoundClip sfx_slime_tomb_splat_start;
+    SoundClip sfx_slime_tomb_death;
 };
 
-Sprite load_sprite(SDL_Renderer *r, const char *path, SDL_BlendMode blend = SDL_BLENDMODE_BLEND);
+Sprite load_sprite(SDL_Renderer *r, const char *path, SDL_BlendMode blend = SDL_BLENDMODE_BLEND, bool mugman_palette = false);
 void free_sprite(Sprite &s);
-Assets load_level_assets(SDL_Renderer *r);
+Assets load_level_assets(SDL_Renderer *r, bool mugman_palette = false);
+Assets load_devil_assets(SDL_Renderer *r, bool mugman_palette = false);
+Assets load_slime_assets(SDL_Renderer *r, bool mugman_palette = false);
+void ensure_end_assets(SDL_Renderer *r, Assets &assets);
 void step_level_phase_assets(SDL_Renderer *r, Assets &assets, const GameState &state);
 void reload_retry_assets(SDL_Renderer *r, Assets &assets);
 void free_level_assets(Assets &assets);

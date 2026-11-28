@@ -51,7 +51,8 @@ pub fn update(state: &mut GameState, dt: f32) {
             return;
         }
 
-        const ANIM_DUR: f32 = 11.0 / 16.0;
+        // anim_level_veggies_potato_shoot.anim: 22 frames @ 24fps = 0.9166667s
+        const ANIM_DUR: f32 = 22.0 / 24.0;
         if state.enemy.anim_time >= ANIM_DUR {
             state.enemy.anim_id = 0;
             state.enemy.anim_time = 0.0;
