@@ -94,3 +94,4 @@ Se ejecutan con `cargo test --release` dentro de `core/`. Hacen falta `plataform
 - [plane/](core/src/plane/mod.rs): avion de Cuphead (en desarrollo, aun sin conectar al juego). `motor.rs` reproduce `PlanePlayerMotor.cs`. Plan por etapas en `PLAN_AVION.md`.
 - [core/src/plane/peashot.rs](core/src/plane/peashot.rs) disparo basico del avion (PlaneWeaponPeashot: 0.07 s, 1800 px/s, daño 4, alterna y ±20, version encogida).
 - [core/src/plane/status.rs](core/src/plane/status.rs) vida (3), invulnerabilidad (2 s al golpe, 3 s al revivir), encogerse con cooldown 0.233 s y cajas de impacto 75x75 / 45x45.
+- [core/src/levels/frogs/](core/src/levels/frogs/mod.rs) Ribby & Croaks: propiedades originales (Normal). Plan en PLAN_RANAS_FLOR.md.
