@@ -5,15 +5,18 @@ pub(super) fn spawn_imp(state: &mut GameState) {
     let from_left = state.devil.imp_from_left;
     state.devil.imp_from_left = !from_left;
     let dir: i8 = if from_left { 1 } else { -1 };
+    // DevilLevelDemon.Create: Random.Range(0, 3) -> 0 asoma y salta (JumpOut), 1 asoma y sale corriendo
+    // desde RunRoot (RunOut), 2 salta directo. La variante de asomarse (PeekVariation) es otro Range(0, 3).
     let roll = next_rand(&mut state.rng) % 3;
     let peek_var = (next_rand(&mut state.rng) % 3) as u8;
-    let (ix, iy, st) = if roll < 2 {
-        // 2/3 de las veces asoma primero detras del trono (DevilLevelDemon.Create: Peek A/B/C)
-        let px = if from_left { -124.5 } else { 133.1 };
-        (px, -97.1, peek_var) // state_id 0..=2 = Peek A/B/C
-    } else {
-        let jx = if from_left { -219.0 } else { 219.0 };
-        (jx, -49.0, 3) // state_id 3 = JumpOut directo
+    let px = if from_left { -124.5 } else { 133.1 };
+    let (ix, iy, st) = match roll {
+        0 => (px, -97.1, peek_var),      // state_id 0..=2 = Peek A/B/C -> JumpOut
+        1 => (px, -97.1, 10 + peek_var), // state_id 10..=12 = Peek A/B/C -> RunOut
+        _ => {
+            let jx = if from_left { -219.0 } else { 219.0 };
+            (jx, -49.0, 3) // state_id 3 = JumpOut directo
+        }
     };
 
     for imp in &mut state.devil.imps {
@@ -59,6 +62,23 @@ pub(super) fn update_imps(state: &mut GameState, dt: f32) {
             imp.hit_flash = (imp.hit_flash - dt).max(0.0);
         }
         match imp.state_id {
+            10..=12 => {
+                // Peek -> RunOut: StartMoving sin haber saltado coloca al diablillo en RunRoot
+                let dur = if imp.state_id == 10 { 27.0 / 24.0 } else { 21.0 / 24.0 };
+                if imp.anim_time >= dur {
+                    imp.anim_time = 0.0;
+                    imp.x = if imp.dir > 0 { -5.0 } else { 5.0 }; // Left/RightDemonRunRoot (level37)
+                    imp.y = -53.0;
+                    let (px, py) = if imp.dir > 0 { (-893.0, -25.0) } else { (893.0, -25.0) };
+                    let dx = px - imp.x;
+                    let dy = py - imp.y;
+                    let len = sqrtf(dx * dx + dy * dy).max(1.0);
+                    imp.vx = (dx / len) * 550.0;
+                    imp.vy = (dy / len) * 550.0;
+                    imp.state_id = 4;
+                    state.devil.sfx_flags |= DEVIL_SFX_IMP_SPAWN; // StartMoving: devil_imp_spawn
+                }
+            }
             0..=2 => {
                 // Peek A (27f), B (21f), C (21f) @ 24fps -> pasa a JumpOut
                 let dur = if imp.state_id == 0 { 27.0 / 24.0 } else { 21.0 / 24.0 };

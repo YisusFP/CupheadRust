@@ -128,9 +128,10 @@ static void draw_devil_imps(SDL_Renderer *r, const GameState &state, const Asset
             continue;
 
         int aid;
-        if (imp.state_id == 0)      aid = DEVIL_IMP_PEEK_A;
-        else if (imp.state_id == 1) aid = DEVIL_IMP_PEEK_B;
-        else if (imp.state_id == 2) aid = DEVIL_IMP_PEEK_C;
+        const int st = imp.state_id >= 10 ? imp.state_id - 10 : imp.state_id; // 10..12: asoma y sale corriendo
+        if (st == 0)      aid = DEVIL_IMP_PEEK_A;
+        else if (st == 1) aid = DEVIL_IMP_PEEK_B;
+        else if (st == 2) aid = DEVIL_IMP_PEEK_C;
         else if (imp.state_id == 3) aid = DEVIL_IMP_JUMP;
         else                        aid = DEVIL_IMP_RUN;
 

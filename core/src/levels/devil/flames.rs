@@ -58,7 +58,7 @@ pub(super) fn spawn_pitchfork_flames(state: &mut GameState) -> f32 {
                 _fpad: var, // bits 0..1 = variacion orb A/B/C; bits 2..3 = eje de rebote
             };
         }
-        0.0
+        1.5 // hesitate tras el ultimo rebote
     } else if atk == 5 {
         state.devil.spinner_angle_idx = ((state.devil.spinner_angle_idx as usize + 1) % SPINNER_ANGLES.len()) as u8;
         let offset = SPINNER_ANGLES[state.devil.spinner_angle_idx as usize];

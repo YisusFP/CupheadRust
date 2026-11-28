@@ -243,7 +243,9 @@ pub(super) fn update_throne_room(state: &mut GameState, dt: f32, phase_pending: 
                 }
                 1 => {
                     state.devil.trident_timer += dt;
-                    if state.devil.hesitate_timer > 0.0 {
+                    // FourFlameBouncer: la espera empieza cuando terminan los rebotes (pitchforkFourFlameBouncer_cr)
+                    let bouncing = state.devil.flames.iter().any(|f| f.active && f.kind == 0 && f.bounces_left > 0);
+                    if state.devil.hesitate_timer > 0.0 && !bouncing {
                         state.devil.hesitate_timer = (state.devil.hesitate_timer - dt).max(0.0);
                     }
                     if state.devil.trident_timer >= 1.375 {
@@ -257,7 +259,9 @@ pub(super) fn update_throne_room(state: &mut GameState, dt: f32, phase_pending: 
                 }
                 2 => {
                     state.devil.trident_timer += dt;
-                    if state.devil.hesitate_timer > 0.0 {
+                    // FourFlameBouncer: la espera empieza cuando terminan los rebotes (pitchforkFourFlameBouncer_cr)
+                    let bouncing = state.devil.flames.iter().any(|f| f.active && f.kind == 0 && f.bounces_left > 0);
+                    if state.devil.hesitate_timer > 0.0 && !bouncing {
                         state.devil.hesitate_timer = (state.devil.hesitate_timer - dt).max(0.0);
                     }
                     if state.devil.trident_timer >= 22.0 / 24.0 {
