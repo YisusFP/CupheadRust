@@ -85,7 +85,7 @@ pub(super) fn throne_box(d: &DevilState, index: usize) -> Option<(f32, f32, f32,
         1 if d.arm_state != 0 => Some((d.arm_right_x + 56.9, -241.0, 471.9, 54.0)),
         2 if d.hole_open => Some((d.firewall_left_x - 234.57, 0.0, 258.5, 417.5)),
         3 if d.hole_open => Some((d.firewall_right_x + 234.57, 0.0, 258.5, 417.5)),
-        4.. if d.dragon_state != 0 => dragon_boxes(d).nth(index - 4),
+        4.. if d.dragon_state != 0 => tables::dragon_box(d, index - 4),
         _ => None,
     }
 }
@@ -129,12 +129,7 @@ pub fn check_devil_hazards_hit_player(state: &GameState, px: f32, py: f32, phw: 
     }
 
     // ======================= COLISIONES FASE 1 =======================
-    if let Some((hx, hy, hr)) = devil_head_hurtbox(state)
-        && circle_hits_player(hx, hy, hr, px, py, phw, phh)
-    {
-        return true;
-    }
-
+    // El diablo sentado no tiene DamageDealer (solo DamageReceiver): tocarlo no hace dano.
     for imp in &state.devil.imps {
         if imp.active && imp.foreground {
             let (icx, icy, ihw, ihh) = imp_hurtbox(imp);
@@ -166,7 +161,7 @@ pub fn check_devil_hazards_hit_player(state: &GameState, px: f32, py: f32, phw: 
         }
     }
 
-    (0..(4 + DRAGON_COLS.len()))
+    (0..(4 + DRAGON_BOX_COUNT))
         .filter_map(|index| throne_box(&state.devil, index))
         .any(|(x, y, half_w, half_h)| aabb_hits_player(x, y, half_w, half_h, px, py, phw, phh))
 }

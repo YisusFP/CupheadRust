@@ -57,6 +57,7 @@ pub(super) fn enabled(state: &GameState) -> bool {
         && state.devil.boss_state != DEVIL_STATE_P2_TRANS
 }
 
+/// Circulo con el que el jugador puede hacer parry (la bomba solo se parrea: no daña, solo su explosion).
 pub(super) fn projectile_circle(h: &DevilP3Hazard) -> Option<(f32, f32, f32)> {
     match h.kind {
         HAZ_BOMB => Some((h.x + 6.8, h.y - 5.0, 46.5)),
@@ -96,6 +97,7 @@ fn hazard_contact(h: &DevilP3Hazard, parrying: bool) -> Option<Contact> {
         }
         HAZ_AXE => Some(circle(h.x, h.y, 38.0)),
         // Only the live projectile types return a circle here, never chip debris.
+        HAZ_BOMB => None,
         _ => projectile_circle(h).map(|(x, y, radius)| circle(x, y, radius)),
     }
 }

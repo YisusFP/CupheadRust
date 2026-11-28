@@ -10,6 +10,8 @@ mod contact;
 mod consts;
 mod init;
 mod hitboxes;
+mod colliders;
+mod tables;
 mod underground;
 mod transition;
 mod imps;

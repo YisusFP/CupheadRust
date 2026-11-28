@@ -134,13 +134,16 @@ void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
                 int ty = to_screen_y(d.plats[p].y + 33.2f);
                 draw_rect(r, l, ty, r_x - l, 3, 80, 220, 255);
             }
-            float hx = d.p3_head_x;
-            if (e.alive && !state.level_won && d.boss_state != 7)
+            // Cajas de las pupilas (BoxCollider2D + CollisionChild): siguen el clip de la cabeza.
+            for (uint32_t i = 0; i < 2; ++i)
             {
-                int l1 = to_screen_x(hx - 216.0f), t1 = to_screen_y(155.0f);
-                draw_box(r, l1, t1, to_screen_x(hx - 116.0f) - l1, to_screen_y(-101.0f) - t1, 255, 255, 0);
-                int l2 = to_screen_x(hx + 166.2f), t2 = to_screen_y(159.6f);
-                draw_box(r, l2, t2, to_screen_x(hx + 270.2f) - l2, to_screen_y(-112.4f) - t2, 255, 255, 0);
+                float box[4];
+                if (!devil_debug_giant_box(&state, i, &box))
+                    continue;
+                const int left = to_screen_x(box[0] - box[2]);
+                const int top = to_screen_y(box[1] + box[3]);
+                draw_box(r, left, top, to_screen_x(box[0] + box[2]) - left,
+                         to_screen_y(box[1] - box[3]) - top, 255, 255, 0);
             }
             constexpr uint32_t contact_slots = MAX_DEVIL_HAZARDS + MAX_DEVIL_HANDS + MAX_DEVIL_SWOOPERS;
             for (uint32_t i = 0; i < contact_slots; ++i)

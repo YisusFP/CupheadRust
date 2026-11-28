@@ -258,9 +258,17 @@ void free_wav(SoundClip *clip)
         clip->gain_q8 = 256;
 }
 
+static char s_music_path[260] = {};
+
+const char *music_current_path()
+{
+    return s_music_path[0] ? s_music_path : nullptr;
+}
+
 void music_open_stream(AudioEngine *eng, const char *path, float vol)
 {
     music_close(eng);
+    std::snprintf(s_music_path, sizeof s_music_path, "%s", path);
     FILE *f = std::fopen(path, "rb");
     if (!f)
     {
@@ -417,6 +425,7 @@ void music_refill(AudioEngine *)
 
 void music_close(AudioEngine *eng)
 {
+    s_music_path[0] = 0;
     int16_t *pcm = nullptr;
     if (eng->dev)
         SDL_LockAudioDevice(eng->dev);

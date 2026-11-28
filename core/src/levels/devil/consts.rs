@@ -130,17 +130,7 @@ pub(super) const RING_ANGLES: [f32; 11] = [0.0, 10.0, -10.0, 25.0, 5.0, 30.0, -2
 
 // Local collision boxes for the dragon neck animation.
 pub(super) const DRAGON_ATTACK_DURATION: f32 = 98.0 / 24.0;
-pub(super) const DRAGON_COLS: [(f32, f32, f32, f32); 9] = [
-    (575.0, 16.0, 40.8, 138.0),
-    (437.2, 103.2, 60.3, 55.8),
-    (337.0, 4.0, 40.8, 138.0),
-    (195.2, -97.8, 101.4, 35.0),
-    (82.2, -0.8, 37.3, 122.7),
-    (-27.8, 95.2, 116.8, 38.1),
-    (-195.8, -2.8, 145.9, 38.1),
-    (-321.8, -91.8, 93.4, 38.1),
-    (-471.8, -1.8, 143.7, 38.9),
-];
+pub(super) const DRAGON_BOX_COUNT: usize = 11;
 
 // Tipos en DevilP3Hazard.kind
 pub const HAZ_CHIP: u8 = 0;

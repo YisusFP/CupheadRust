@@ -190,7 +190,9 @@ fn devil_normal_all_four_phases_spider_bouncer_platforms_and_knockout() {
 
     // 7. Fase 2 -> Fase 3 (<= 665 HP: plataformas exteriores 0 y 4 se hunden, salen Manos y Swoopers)
     s.enemy.hp = 667.0;
-    s.bullets[0] = Bullet { active: true, x: s.devil.p3_head_x - 166.0, y: 27.0, vx: 0.0, vy: 0.0 };
+    let mut eye = [0.0; 4];
+    assert!(unsafe { crate::levels::devil::devil_debug_giant_box(&s, 0, &mut eye) });
+    s.bullets[0] = Bullet { active: true, x: eye[0], y: eye[1], vx: 0.0, vy: 0.0 };
     game_update(&mut s, &empty_input(), dt);
     assert_eq!(s.devil.boss_state, DEVIL_STATE_P3_HANDS);
     assert!(s.devil.plats[0].state_id >= 4 && s.devil.plats[4].state_id >= 4);
@@ -198,7 +200,9 @@ fn devil_normal_all_four_phases_spider_bouncer_platforms_and_knockout() {
 
     // 8. Fase 3 -> Fase 4 (<= 190 HP: plataformas 1 y 3 se hunden, queda solo plataforma central 2 y llora lagrimas rosas)
     s.enemy.hp = 192.0;
-    s.bullets[0] = Bullet { active: true, x: s.devil.p3_head_x - 166.0, y: 27.0, vx: 0.0, vy: 0.0 };
+    let mut eye = [0.0; 4];
+    assert!(unsafe { crate::levels::devil::devil_debug_giant_box(&s, 0, &mut eye) });
+    s.bullets[0] = Bullet { active: true, x: eye[0], y: eye[1], vx: 0.0, vy: 0.0 };
     game_update(&mut s, &empty_input(), dt);
     assert_eq!(s.devil.boss_state, DEVIL_STATE_P3_HANDS);
     assert_eq!(s.devil.p3_head_anim, P3_HEAD_TRANS_A);
@@ -229,7 +233,9 @@ fn devil_normal_all_four_phases_spider_bouncer_platforms_and_knockout() {
 
     // 9. Fase 4 -> 0 HP: verdadero KNOCKOUT!
     s.enemy.hp = 3.0;
-    s.bullets[0] = Bullet { active: true, x: s.devil.p3_head_x - 166.0, y: 27.0, vx: 0.0, vy: 0.0 };
+    let mut eye = [0.0; 4];
+    assert!(unsafe { crate::levels::devil::devil_debug_giant_box(&s, 0, &mut eye) });
+    s.bullets[0] = Bullet { active: true, x: eye[0], y: eye[1], vx: 0.0, vy: 0.0 };
     for _ in 0..170 {
         game_update(&mut s, &empty_input(), dt);
         if s.level_won {
@@ -528,8 +534,12 @@ fn devil_underground_contact_is_independent_of_vulnerability() {
     state.level_id = LEVEL_DEVIL;
     state.devil.underground = true;
     state.devil.boss_state = DEVIL_STATE_P2_GIANT;
-    assert!(devil_boss_hit_circle(-166.0, 27.0, PEASHOT_RADIUS, &state));
-    assert!(!check_devil_hazards_hit_player(&state, -166.0, 27.0, 10.0, 10.0));
+    state.devil.p3_head_anim = P3_HEAD_IDLE;
+    // La caja de la pupila sigue la animacion (clip idle): daña a los disparos, nunca al jugador.
+    let mut eye = [0.0; 4];
+    assert!(unsafe { devil_debug_giant_box(&state, 0, &mut eye) });
+    assert!(devil_boss_hit_circle(eye[0], eye[1], PEASHOT_RADIUS, &state));
+    assert!(!check_devil_hazards_hit_player(&state, eye[0], eye[1], 10.0, 10.0));
 
     let h = &mut state.devil.hazards[0];
     h.active = true;

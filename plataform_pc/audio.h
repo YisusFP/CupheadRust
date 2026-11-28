@@ -61,6 +61,8 @@ void music_update_ramp(AudioEngine *eng, float dt);
 void music_set_active(AudioEngine *eng, bool active);
 void music_refill(AudioEngine *eng);
 void music_close(AudioEngine *eng);
+// Ruta del WAV que suena ahora (nullptr si no hay musica abierta).
+const char *music_current_path();
 void audio_play_sfx(AudioEngine &audio, const SoundClip &clip, float vol);
 void audio_play_sfx_unlocked(AudioEngine *eng, const SoundClip *clip, float vol = 0.65f, float pitch = 1.0f);
 void audio_play_sfx_loop_unlocked(AudioEngine *eng, const SoundClip *clip, float vol = 0.65f);

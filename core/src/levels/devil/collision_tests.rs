@@ -48,7 +48,7 @@ fn dragon_boxes_keep_the_render_origin_until_the_attack_clip_ends() {
     let mut bounds = [0.0; 4];
     assert!(unsafe { devil_debug_throne_box(&state, 4, &mut bounds) });
     let [x, y, _, _] = bounds;
-    assert_eq!(x, state.devil.dragon_x + DRAGON_COLS[0].0);
+    assert_eq!(x, state.devil.dragon_x + super::colliders::DRAGON_OFFSETS[0].0);
     assert!(devil_boss_hit_circle(x, y, 1.0, &state));
     assert!(check_devil_hazards_hit_player(&state, x, y, 1.0, 1.0));
 

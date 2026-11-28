@@ -6,7 +6,7 @@ const uint8_t LEVEL_VEGGIES = 0;
 const uint8_t LEVEL_DEVIL = 1;
 const uint8_t LEVEL_SLIME = 2;
 const uint8_t LEVEL_FROGS = 3;
-const uint32_t DEVIL_THRONE_MOVING_BOXES = 13;
+const uint32_t DEVIL_THRONE_MOVING_BOXES = 15;
 
 const int MAX_BULLETS = 32;
 const int MAX_EX_BULLETS = 4;
@@ -748,6 +748,7 @@ extern "C"
     void game_update(GameState *state, const InputState *input, float dt);
     bool devil_debug_throne_box(const GameState *state, uint32_t index, float (*bounds)[4]);
     bool devil_debug_phase_pending(const GameState *state);
+    bool devil_debug_giant_box(const GameState *state, uint32_t index, float (*bounds)[4]);
     bool devil_debug_head_circle(const GameState *state, float (*circle)[3]);
     uint8_t devil_debug_spider_collider(const GameState *state, float (*bounds)[4]);
     uint8_t devil_debug_underground_contact(const GameState *state, uint32_t index, float (*bounds)[4]);

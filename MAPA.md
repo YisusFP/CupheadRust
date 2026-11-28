@@ -64,6 +64,7 @@ Cada archivo guarda una parte de `DevilState`; la logica es la misma que tenia e
 - [consts.rs](core/src/levels/devil/consts.rs) indices de animacion, estados del jefe, HP por fase, plataformas, tablas de patrones y helpers de easing/azar.
 - [init.rs](core/src/levels/devil/init.rs) `init_devil_state`: estado inicial de la pelea.
 - [hitboxes.rs](core/src/levels/devil/hitboxes.rs) hurtboxes de cabeza, arana y dragon, dano al jefe y colision de Peashot/EX contra esbirros.
+- [tables.rs](core/src/levels/devil/tables.rs) lee los colliders animados (diablo sentado, cabeza gigante con CollisionChild y las 11 cajas del dragon) por (clip, tiempo); [colliders.rs](core/src/levels/devil/colliders.rs) lo genera `tools/gen_devil_colliders.py` desde los AnimationClip (60 muestras/s). Ningun collider del Devil es fijo. El diablo sentado no hace dano al tocarlo (no tiene DamageDealer) y la bomba solo se parrea: dana su explosion.
 - [underground.rs](core/src/levels/devil/underground.rs) intro, derrota de Fase 1 y plataformas de poker.
 - [transition.rs](core/src/levels/devil/transition.rs) transicion de Fase 1 a 2 como `phase_1_end_trans` (camara, scroll de 3685 px de Phase1, ZoomOut, Intro_Scared sin control, la cabeza empieza a t=4.3) y `devil_transition_view` para el render.
 - [imps.rs](core/src/levels/devil/imps.rs) esbirros (imps) y su ataque.

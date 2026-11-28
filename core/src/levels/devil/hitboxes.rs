@@ -6,20 +6,7 @@ pub fn devil_head_hurtbox(state: &GameState) -> Option<(f32, f32, f32)> {
     if !state.enemy.alive || d.underground || d.boss_state >= DEVIL_STATE_END_P1 {
         return None;
     }
-    let (ox, oy, r) = match d.body_anim {
-        ANIM_SPIDER_LOOP | ANIM_DRAGON_LEFT | ANIM_DRAGON_RIGHT | ANIM_DRAGON_MID_L | ANIM_DRAGON_MID_R => {
-            return None;
-        }
-        ANIM_SPIDER_START if state.enemy.anim_time >= 0.45 => return None,
-        ANIM_SPIDER_END if state.enemy.anim_time < 0.75 => return None,
-        ANIM_RAM_START => (-2.0, 165.0, 68.0),
-        ANIM_RAM_LOOP => (-2.5, 203.9, 68.0),
-        ANIM_RAM_END if state.enemy.anim_time < 0.8 => (-2.0, 185.0, 68.0),
-        ANIM_DRAGON_END if state.enemy.anim_time < 0.6 => (-2.0, 210.0, 68.0),
-        ANIM_TRIDENT_HEAD => (-5.0, 132.0, 68.0),
-        _ => (-24.0, 128.0, 67.4),
-    };
-    Some((6.0 + ox, 42.0 + oy, r))
+    tables::sitting_circle(d.body_anim, state.enemy.anim_time)
 }
 
 /// # Safety
@@ -32,6 +19,25 @@ pub unsafe extern "C" fn devil_debug_head_circle(state: *const GameState, circle
     let Some((x, y, radius)) = devil_head_hurtbox(state) else { return false };
     *circle = [x, y, radius];
     true
+}
+
+/// # Safety
+/// `state` must reference an initialized game state and `bounds` must hold four floats.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn devil_debug_giant_box(state: *const GameState, index: u32, bounds: *mut [f32; 4]) -> bool {
+    let (Some(state), Some(bounds)) = (unsafe { state.as_ref() }, unsafe { bounds.as_mut() }) else {
+        return false;
+    };
+    if !state.devil.underground || !state.enemy.alive {
+        return false;
+    }
+    match tables::giant_boxes(&state.devil, state.enemy.anim_time).get(index as usize).copied().flatten() {
+        Some((x, y, half_w, half_h)) => {
+            *bounds = [x, y, half_w, half_h];
+            true
+        }
+        None => false,
+    }
 }
 
 pub(super) fn circle_vs_aabb(cx: f32, cy: f32, r: f32, bx: f32, by: f32, bhw: f32, bhh: f32) -> bool {
@@ -105,10 +111,7 @@ pub fn devil_boss_vuln(state: &GameState) -> bool {
 }
 
 pub(super) fn dragon_boxes(d: &DevilState) -> impl Iterator<Item = (f32, f32, f32, f32)> + '_ {
-    let facing = if d.dragon_left { 1.0 } else { -1.0 };
-    DRAGON_COLS.iter().map(move |&(offset_x, offset_y, half_w, half_h)| {
-        (d.dragon_x + offset_x * facing, d.dragon_y + offset_y, half_w, half_h)
-    })
+    (0..DRAGON_BOX_COUNT).filter_map(move |i| tables::dragon_box(d, i))
 }
 
 pub fn devil_boss_hit_circle(cx: f32, cy: f32, rad: f32, state: &GameState) -> bool {
@@ -117,14 +120,11 @@ pub fn devil_boss_hit_circle(cx: f32, cy: f32, rad: f32, state: &GameState) -> b
         return false;
     }
     if d.underground {
-        // devil_giant_head.BoxCollider2D (ojo izquierdo) + CollisionChild (ojo derecho)
-        let hx = d.p3_head_x;
-        let lx = hx - 166.0;
-        let ly = 27.0;
-        let rx = hx + 218.2;
-        let ry = 23.6;
-        return circle_vs_aabb(cx, cy, rad, lx, ly, 50.0, 128.0)
-            || circle_vs_aabb(cx, cy, rad, rx, ry, 52.0, 136.0);
+        // BoxCollider2D raiz + CollisionChild, animados por fotograma (HEAD_CLIPS).
+        return tables::giant_boxes(d, state.enemy.anim_time)
+            .into_iter()
+            .flatten()
+            .any(|(x, y, half_w, half_h)| circle_vs_aabb(cx, cy, rad, x, y, half_w, half_h));
     }
 
     // 1. Cabeza en el trono (Idle, Ram, Trident, inicio/fin de Spider y Dragon)
