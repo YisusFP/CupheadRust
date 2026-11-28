@@ -70,6 +70,8 @@ struct WorldMapAssets
     Sprite wat_pages[W1_WAT_PAGES];
     Sprite cuphead;
     Sprite entry_font_pages[END_ATLAS_PAGES];
+    Sprite bubble[4];   // img_map_ui_bubble_001..004 (MapUIInteractionDialogue)
+    Sprite bubble_stem;
     SoundClip sfx_step[6];
 };
 
@@ -80,5 +82,4 @@ void worldmap_render(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &
                      SDL_Texture *film_grain, bool show_debug, bool present = true, bool root_pack_cleared = false);
 const uint8_t MAP_ENTRY_VEGGIES = 1;
 const uint8_t MAP_ENTRY_SLIME = 2;
-void worldmap_draw_entry_prompt(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets,
-                                bool cleared, uint8_t grade, bool spanish);
+void worldmap_draw_entry_prompt(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets);

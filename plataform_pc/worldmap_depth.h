@@ -34,8 +34,10 @@ static const MapDepthRegion MAP_BRIDGE_DEPTH[] = {
 };
 
 // The base tiles already contain this terrain. The top patch also contains baked
-// copies of the two sprites rendered separately on the north plateau.
-static const SDL_Rect MAP_NORTH_PLATEAU_PATCH = {2516, 168, 357, 345};
+// copies of the two sprites rendered separately on the north plateau (they end near
+// y=330). Only that upper part is skipped; the plateau edge and the arch below it
+// stay in the foreground so the player walks behind them (secret under the bridge).
+static const SDL_Rect MAP_NORTH_PLATEAU_PATCH = {2516, 168, 357, 162};
 
 static SDL_Rect map_tile_rect(int tile)
 {

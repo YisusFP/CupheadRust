@@ -47,6 +47,12 @@ void worldmap_load_assets(SDL_Renderer *r, WorldMapAssets &assets, bool mugman_p
     assets.cuphead = load_sprite(r, "assets/map_cuphead_atlas.png", SDL_BLENDMODE_BLEND, mugman_palette);
     assets.cuphead_is_mugman = mugman_palette;
     assets.entry_font_pages[0] = load_sprite(r, "assets/end_atlas_0.png", SDL_BLENDMODE_BLEND);
+    for (int i = 0; i < 4; i++)
+    {
+        std::snprintf(path, sizeof(path), "assets/map_ui/bubble_%03d.png", i + 1);
+        assets.bubble[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND);
+    }
+    assets.bubble_stem = load_sprite(r, "assets/map_ui/bubble_stem.png", SDL_BLENDMODE_BLEND);
     for (int i = 0; i < 6; i++)
     {
         std::snprintf(path, sizeof(path), "assets/audio/sfx_map_step_%02d.wav", i + 1);
@@ -70,6 +76,9 @@ void worldmap_free_assets(WorldMapAssets &assets)
         free_sprite(assets.wat_pages[i]);
     free_sprite(assets.cuphead);
     free_sprite(assets.entry_font_pages[0]);
+    for (int i = 0; i < 4; i++)
+        free_sprite(assets.bubble[i]);
+    free_sprite(assets.bubble_stem);
     for (int i = 0; i < 6; i++)
         free_wav(&assets.sfx_step[i]);
     assets.loaded = false;

@@ -1476,13 +1476,7 @@ int main(int argc, char **argv)
                                     progress.root_pack_cleared);
                 }, [&]() {
                     if (trans.phase != SceneTrans::OUT_FADE)
-                    {
-                        const bool slime_entry = map_entry_at(&map_state) == MAP_ENTRY_SLIME;
-                        worldmap_draw_entry_prompt(renderer, map_state, map_assets,
-                                                   slime_entry ? progress.slime_cleared : progress.root_pack_cleared,
-                                                   slime_entry ? progress.best_slime_grade : progress.best_root_pack_grade,
-                                                   menu_state.language != 0);
-                    }
+                        worldmap_draw_entry_prompt(renderer, map_state, map_assets);
                 });
                 first_frame = false;
             }
