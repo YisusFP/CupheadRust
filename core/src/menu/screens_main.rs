@@ -92,9 +92,8 @@ pub(super) fn update_slots(s: &mut MenuState, inp: &MenuInput, dt: f32) {
             s.delete_cursor = 1; // SlotSelectScreen.cs:445 _confirmDeleteSelection = 1 (NO) por seguridad
             s.timer = 0.0;
             s.sfx_flags |= MENU_SFX_SELECT;
-        } else {
-            s.sfx_flags |= MENU_SFX_LOCKED;
         }
+        // SlotSelectScreen.cs: con la ranura vacia el boton EquipMenu no hace nada (ni suena)
     } else if inp.confirm {
         // SlotSelectScreen.cs:423-435 -> ranuras vacias y usadas entran a PlayerSelect
         let idx = (s.slot_cursor as usize) % 3;
@@ -172,7 +171,8 @@ pub(super) fn update_player_select(s: &mut MenuState, inp: &MenuInput, dt: f32) 
 #[allow(unused_variables)]
 pub(super) fn update_confirm_delete(s: &mut MenuState, inp: &MenuInput, dt: f32) {
     // delete_cursor: 0 = Yes, 1 = No (igual que SlotSelectScreen.ConfirmDeleteItem)
-    if inp.up || inp.down || inp.left || inp.right {
+    // SlotSelectScreen.UpdateConfirmDelete solo responde a MenuUp/MenuDown (izq/der no hacen nada)
+    if inp.up || inp.down {
         s.delete_cursor = 1 - s.delete_cursor;
         s.sfx_flags |= MENU_SFX_MOVE;
     } else if inp.back {
