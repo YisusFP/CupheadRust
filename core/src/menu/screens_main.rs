@@ -33,7 +33,8 @@ pub(super) fn update_title(s: &mut MenuState, inp: &MenuInput, dt: f32) {
             s.main_cursor = 0;
             s.timer = 0.0; // arranca el Fade-In 0.4s y gate 0.75s igual que SlotSelectScreen.cs
         }
-    } else if s.timer >= 0.10 && inp.confirm {
+    } else if inp.confirm || inp.any_key {
+        // PlayerManager.SetPlayerCanJoin: cualquier boton une al jugador y abre SlotSelect
         s.title_fading = true;
         s.title_fade = 0.0;
         s.sfx_flags |= MENU_SFX_CONFIRM | MENU_SFX_LEVEL_SELECT;
@@ -117,16 +118,6 @@ pub(super) fn update_player_select(s: &mut MenuState, inp: &MenuInput, dt: f32) 
                 s.pselect_timer = 0.0;
             }
         }
-        PSEL_ZOOM_OUT => {
-            s.pselect_timer += dt;
-            if s.pselect_timer >= PSEL_ZOOM_DUR {
-                s.pselect_phase = PSEL_NONE;
-                s.pselect_timer = 0.0;
-                s.screen = MENU_SCREEN_SLOTS;
-                s.slot_noise_timer = SLOT_NOISE_RESTORE_DUR;
-                s.timer = 0.0;
-            }
-        }
         PSEL_CONFIRM => {
             s.pselect_timer += dt;
             if s.pselect_timer >= PSEL_CONFIRM_DUR {
@@ -156,8 +147,12 @@ pub(super) fn update_player_select(s: &mut MenuState, inp: &MenuInput, dt: f32) 
                 s.player_cursor = 1 - s.player_cursor;
                 s.sfx_flags |= MENU_SFX_MOVE;
             } else if inp.back {
+                // SlotSelectScreen.cs: SetState(SlotSelect) al instante; el Zoom_Out sigue
+                // en paralelo (ver advance_zoom_out) y el ruido vuelve a los 10 frames.
+                s.screen = MENU_SCREEN_SLOTS;
                 s.pselect_phase = PSEL_ZOOM_OUT;
                 s.pselect_timer = 0.0;
+                s.slot_noise_timer = SLOT_NOISE_RESTORE_DUR;
                 s.sfx_flags |= MENU_SFX_SELECT;
             } else if inp.confirm {
                 s.pselect_phase = PSEL_CONFIRM;

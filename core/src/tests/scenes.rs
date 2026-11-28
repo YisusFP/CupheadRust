@@ -231,13 +231,11 @@ fn startup_menu_splash_title_slots_player_select_delete_and_options() {
     assert!(saw_sting && saw_bgm);
     assert_eq!(ms.screen, MENU_SCREEN_TITLE);
 
-    // 2. Title Screen: solo confirm inicia Iris de salida (0.667s) con ui_playerconfirm + level_select
+    // 2. Title Screen: cualquier boton inicia Iris de salida (0.667s) con ui_playerconfirm + level_select
     for _ in 0..10 {
         menu_update(&mut ms, &empty, dt);
     }
-    menu_update(&mut ms, &press_any, dt); // tecla aleatoria no confirma
-    assert!(!ms.title_fading);
-    menu_update(&mut ms, &confirm, dt);
+    menu_update(&mut ms, &press_any, dt); // cualquier boton entra (PlayerManager join)
     assert!(ms.title_fading);
     assert_ne!(ms.sfx_flags & (MENU_SFX_CONFIRM | MENU_SFX_LEVEL_SELECT), 0);
     for _ in 0..42 {

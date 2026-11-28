@@ -748,10 +748,10 @@ int main(int argc, char **argv)
     };
 
     auto music_scale = [&]() {
-        return ((float)menu_state.master_vol / 10.0f) * ((float)menu_state.music_vol / 10.0f);
+        return menu_slider_gain(menu_state.master_vol) * menu_slider_gain(menu_state.music_vol);
     };
     auto sfx_scale = [&]() {
-        return ((float)menu_state.master_vol / 10.0f) * ((float)menu_state.sfx_vol / 10.0f);
+        return menu_slider_gain(menu_state.master_vol) * menu_slider_gain(menu_state.sfx_vol);
     };
 
     auto apply_menu_options = [&]() {

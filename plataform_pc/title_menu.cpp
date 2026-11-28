@@ -84,17 +84,6 @@ static void draw_menu_film_grain(SDL_Renderer *r, SDL_Texture *grain_tex, float 
     SDL_Rect src = {(frame % 4) * 512, (frame / 4) * 256, 512, 256};
     SDL_FRect dst = {0.0f, 0.0f, 1280.0f, 720.0f};
     SDL_RenderCopyExF(r, grain_tex, &src, &dst, 0.0, nullptr, (SDL_RendererFlip)flip_bits);
-
-    // Segunda capa con otro cuadro y volteo distinto: duplica el contraste del grano (el atlas es muy sutil)
-    int frame2 = (frame + 11) % 24;
-    int flip2 = flip_bits ^ (SDL_FLIP_HORIZONTAL | SDL_FLIP_VERTICAL);
-    SDL_Rect src2 = {(frame2 % 4) * 512, (frame2 / 4) * 256, 512, 256};
-    SDL_RenderCopyExF(r, grain_tex, &src2, &dst, 0.0, nullptr, (SDL_RendererFlip)flip2);
-
-    // Tercera capa: grano claramente visible como en proyector antiguo
-    int frame3 = (frame + 17) % 24;
-    SDL_Rect src3 = {(frame3 % 4) * 512, (frame3 / 4) * 256, 512, 256};
-    SDL_RenderCopyExF(r, grain_tex, &src3, &dst, 0.0, nullptr, (SDL_RendererFlip)(flip_bits ^ SDL_FLIP_HORIZONTAL));
 }
 
 static void free_mdhr_cache(TitleMenuAssets &a)
@@ -551,9 +540,19 @@ void title_menu_dispatch_audio(AudioEngine &audio, TitleMenuAssets &a, const Men
     uint32_t f = ms.sfx_flags;
     if (!f || !a.loaded)
         return;
-    float mscale = ((float)ms.master_vol / 10.0f) * ((float)ms.music_vol / 10.0f);
+    float mscale = menu_slider_gain(ms.master_vol) * menu_slider_gain(ms.music_vol);
     if (f & MENU_SFX_START_BGM)
         music_open_stream(&audio, "assets/audio/bgm_title.wav", 0.24f * mscale);
+    if (f & MENU_SFX_ALT_BGM)
+    {
+        // StartScreenAudio.cs: el codigo secreto cambia la musica del titulo. Solo suena si
+        // existe el WAV extraido (assets/audio/bgm_title_alt.wav); sin el, no se toca la musica.
+        if (FILE *fp = std::fopen("assets/audio/bgm_title_alt.wav", "rb"))
+        {
+            std::fclose(fp);
+            music_open_stream(&audio, "assets/audio/bgm_title_alt.wav", 0.24f * mscale);
+        }
+    }
     if (audio.dev)
         SDL_LockAudioDevice(audio.dev);
     if (f & MENU_SFX_MDHR_STING)   audio_play_sfx_unlocked(&audio, &a.sfx_mdhr_sting, 0.75f * sfx_scale, 1.0f);
@@ -580,77 +579,10 @@ void title_menu_draw_iris(SDL_Renderer *r, TitleMenuAssets &a, float norm_progre
     draw_iris(r, a.iris_pages, norm_progress, opening);
 }
 
-void title_menu_draw_projector(SDL_Renderer *r, TitleMenuAssets &a, float world_time, bool strong)
+void title_menu_draw_projector(SDL_Renderer *, TitleMenuAssets &, float, bool)
 {
-    ensure_vignette_loaded(r, a);
-    if (a.vignette_tex)
-    {
-        SDL_RenderCopy(r, a.vignette_tex, nullptr, nullptr);
-        if (strong)
-            SDL_RenderCopy(r, a.vignette_tex, nullptr, nullptr); // vineta mas marcada en menus
-    }
-
-    uint32_t f = (uint32_t)(world_time * 24.0f);
-    uint32_t h = f * 747796405u + 2891336453u;
-    h = ((h >> ((h >> 28) + 4u)) ^ h) * 277803737u;
-
-    uint32_t flk = (h >> 8) & 15u;
-    if (flk < (strong ? 9u : 5u))
-    {
-        // Parpadeo de lampara
-        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-        SDL_SetRenderDrawColor(r, 10, 6, 2, (Uint8)(strong ? (14u + flk * 4u) : (4u + flk)));
-        SDL_Rect full = {0, 0, 1280, 720};
-        SDL_RenderFillRect(r, &full);
-    }
-    else if (strong && flk == 15u)
-    {
-        // Destello calido ocasional
-        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_ADD);
-        SDL_SetRenderDrawColor(r, 26, 20, 10, 255);
-        SDL_Rect full = {0, 0, 1280, 720};
-        SDL_RenderFillRect(r, &full);
-    }
-
-    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-    int n_scratch = strong ? (((h & 3u) == 0u) ? 3 : (((h & 1u) == 0u) ? 2 : 1))
-                           : (((h & 7u) == 0u) ? 2 : (((h & 3u) == 0u) ? 1 : 0));
-    for (int i = 0; i < n_scratch; i++)
-    {
-        uint32_t sh = h * (uint32_t)(i + 3) * 2654435761u;
-        float sx = (float)(sh % 1240u) + 20.0f;
-        float sy0 = (float)((sh >> 12) % 300u);
-        float len = (float)((strong ? 240u : 180u) + ((sh >> 20) % 460u));
-        bool light = ((sh >> 7) & 1u) != 0u;
-        SDL_SetRenderDrawColor(r, light ? 235 : 22, light ? 225 : 18, light ? 205 : 14,
-                               (Uint8)((strong ? 46 : 18) + ((sh >> 4) & (strong ? 31u : 15u))));
-        SDL_RenderDrawLineF(r, sx, sy0, sx + ((sh & 2u) ? 1.5f : -1.0f), sy0 + len);
-        if (strong)
-            SDL_RenderDrawLineF(r, sx + 1.0f, sy0, sx + 1.0f + ((sh & 2u) ? 1.5f : -1.0f), sy0 + len);
-    }
-
-    int n_dust = strong ? (9 + (int)((h >> 16) & 3u)) : (2 + (int)((h >> 16) & 1u));
-    for (int i = 0; i < n_dust; i++)
-    {
-        uint32_t dh = (h ^ (uint32_t)(i * 0x9E3779B9u)) * 2246822519u;
-        float dx = (float)(dh % 1220u) + 30.0f;
-        float dy = (float)((dh >> 11) % 660u) + 30.0f;
-        bool light = ((dh >> 5) & 1u) == 0u;
-        Uint8 alpha = (Uint8)(strong ? (50 + ((dh >> 19) & 63u)) : (22 + ((dh >> 19) & 31u)));
-        SDL_SetRenderDrawColor(r, light ? 240 : 14, light ? 232 : 12, light ? 214 : 10, alpha);
-        float sc = strong ? 1.3f : 1.0f;
-        if ((dh & 3u) == 0u)
-        {
-            float k = ((dh & 8u) ? 1.0f : -1.0f);
-            SDL_RenderDrawLineF(r, dx, dy, dx + 7.0f * sc * k, dy - 6.0f * sc);
-            SDL_RenderDrawLineF(r, dx + 7.0f * sc * k, dy - 6.0f * sc, dx + 13.0f * sc * k, dy + 4.0f * sc);
-        }
-        else
-        {
-            SDL_FRect dot = {dx, dy, 2.5f * sc, 2.0f * sc};
-            SDL_RenderFillRectF(r, &dot);
-        }
-    }
+    // Intencionalmente vacio: el original solo aplica ChromaticAberrationFilmGrain (grano + aberracion).
+    // La vineta, el parpadeo de lampara, los rayones y el polvo que habia aqui no existen en el juego original.
 }
 
 bool title_menu_needs_postfx(const MenuState &ms, bool in_menu)
@@ -887,7 +819,7 @@ void title_menu_render_bg(SDL_Renderer *r, const MenuState &ms, TitleMenuAssets 
         draw_slot_spr(r, a.slot_page, SLOT_SPR_CARD, 640.0f, 360.0f, 1.0f);
 
         static const float SLOT_Y[3] = {174.0f, 331.0f, 487.0f};
-        const bool in_psel = (ms.screen == MENU_SCREEN_PLAYER_SELECT);
+        const bool in_psel = (ms.screen == MENU_SCREEN_PLAYER_SELECT) || (ms.pselect_phase == PSEL_ZOOM_OUT);
         const bool hide_other_noise = in_psel || (ms.slot_noise_timer > 0.0f);
 
         for (int i = 0; i < 3; i++)
@@ -1024,7 +956,7 @@ void title_menu_render_labels(SDL_Renderer *r, const MenuState &ms, const TitleM
         static const int SLOT_MM_SEL[3]   = {UI_SLOT_MM_A_SEL, UI_SLOT_MM_B_SEL, UI_SLOT_MM_C_SEL};
         static const int SLOT_MM_UNSEL[3] = {UI_SLOT_MM_A_UNSEL, UI_SLOT_MM_B_UNSEL, UI_SLOT_MM_C_UNSEL};
         static const int WORLDS[4] = {UI_SLOT_ISLE1_EN_SEL, UI_SLOT_ISLE2_EN_SEL, UI_SLOT_ISLE3_EN_SEL, UI_SLOT_ISLE4_EN_SEL};
-        const bool in_psel = (ms.screen == MENU_SCREEN_PLAYER_SELECT);
+        const bool in_psel = (ms.screen == MENU_SCREEN_PLAYER_SELECT) || (ms.pselect_phase == PSEL_ZOOM_OUT);
         const float visibility = in_psel ? player_select_visibility(ms) : 0.0f;
 
         for (int i = 0; i < 3; i++)

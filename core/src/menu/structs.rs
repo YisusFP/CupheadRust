@@ -53,8 +53,8 @@ pub struct MenuState {
     pub action: u8,
     pub active_slot: u8,
     pub pselect_phase: u8,   // PSEL_*
-    pub _p0: u8,
-    pub _p1: u8,
+    pub konami_idx: u8,  // progreso del codigo secreto de StartScreenAudio.cs
+    pub konami_done: u8, // 1 = ya activado
     pub _p2: u8,
     pub timer: f32,
     pub world_time: f32,

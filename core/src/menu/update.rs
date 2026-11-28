@@ -22,6 +22,9 @@ pub extern "C" fn menu_update(state: *mut MenuState, input: *const MenuInput, dt
         s.slot_noise_timer = (s.slot_noise_timer - dt).max(0.0);
     }
 
+    advance_zoom_out(s, dt);
+    update_konami(s, inp);
+
     match s.screen {
         MENU_SCREEN_SPLASH => update_splash(s, inp, dt),
         MENU_SCREEN_TITLE => update_title(s, inp, dt),
@@ -36,5 +39,38 @@ pub extern "C" fn menu_update(state: *mut MenuState, input: *const MenuInput, dt
         MENU_SCREEN_OPT_CONTROLS => update_opt_controls(s, inp, dt),
         MENU_SCREEN_OPT_LANGUAGE => update_opt_language(s, inp, dt),
         _ => {}
+    }
+}
+
+/// El Zoom_Out del selector de personaje corre mientras ya se esta en SlotSelect.
+fn advance_zoom_out(s: &mut MenuState, dt: f32) {
+    if s.pselect_phase == PSEL_ZOOM_OUT && s.screen != MENU_SCREEN_PLAYER_SELECT {
+        s.pselect_timer += dt;
+        if s.pselect_timer >= PSEL_ZOOM_DUR {
+            s.pselect_phase = PSEL_NONE;
+            s.pselect_timer = 0.0;
+        }
+    }
+}
+
+const KONAMI: [u8; 10] = [0, 0, 1, 1, 2, 3, 2, 3, 4, 5]; // arriba x2, abajo x2, izq, der, izq, der, Cancel, Accept
+
+/// StartScreenAudio.cs: con cualquier boton, si coincide avanza; si no, reinicia.
+fn update_konami(s: &mut MenuState, inp: &MenuInput) {
+    if s.konami_done != 0 || s.in_pause {
+        return;
+    }
+    let pressed = [inp.up, inp.down, inp.left, inp.right, inp.back, inp.confirm];
+    if !(inp.any_key || pressed.iter().any(|&p| p)) {
+        return;
+    }
+    if pressed[KONAMI[s.konami_idx as usize] as usize] {
+        s.konami_idx += 1;
+        if s.konami_idx as usize == KONAMI.len() {
+            s.konami_done = 1;
+            s.sfx_flags |= MENU_SFX_ALT_BGM;
+        }
+    } else {
+        s.konami_idx = 0;
     }
 }

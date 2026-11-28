@@ -1,4 +1,5 @@
 #pragma once
+#include <cmath>
 #include <SDL.h>
 #include <cstdint>
 #include "assets.h"
@@ -40,6 +41,7 @@ const uint32_t MENU_SFX_LEVEL_SELECT = 1u << 6;
 const uint32_t MENU_SFX_SLOT_MOVE = 1u << 7;
 const uint32_t MENU_SFX_PLAYER_OK = 1u << 8;
 const uint32_t MENU_SFX_LOCKED = 1u << 9;
+const uint32_t MENU_SFX_ALT_BGM = 1u << 10; // codigo secreto del titulo
 
 const uint8_t PSEL_NONE = 0;
 const uint8_t PSEL_ZOOM_IN = 1;
@@ -87,8 +89,8 @@ struct MenuState
     uint8_t action;
     uint8_t active_slot;
     uint8_t pselect_phase;
-    uint8_t _p0;
-    uint8_t _p1;
+    uint8_t konami_idx;
+    uint8_t konami_done;
     uint8_t _p2;
     float timer;
     float world_time;
@@ -159,3 +161,13 @@ void title_menu_render_overlay(SDL_Renderer *r, const MenuState &ms, const Title
 void title_menu_render_overlay_labels(SDL_Renderer *r, const MenuState &ms, const TitleMenuAssets &assets);
 void title_menu_draw_iris(SDL_Renderer *r, TitleMenuAssets &assets, float norm_progress, bool opening);
 
+
+// OptionsGUI.cs: slider 0..10 -> 0 = silencio, 1..10 = -48..0 dB (ganancia lineal).
+inline float menu_slider_gain(uint8_t idx)
+{
+    if (idx == 0)
+        return 0.0f;
+    if (idx > 10)
+        idx = 10;
+    return std::pow(10.0f, (-48.0f + 48.0f * (float)idx / 10.0f) / 20.0f);
+}

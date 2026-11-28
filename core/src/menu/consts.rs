@@ -34,6 +34,7 @@ pub const MENU_SFX_LEVEL_SELECT: u32 = 1 << 6;
 pub const MENU_SFX_SLOT_MOVE: u32 = 1 << 7;
 pub const MENU_SFX_PLAYER_OK: u32 = 1 << 8;
 pub const MENU_SFX_LOCKED: u32 = 1 << 9;
+pub const MENU_SFX_ALT_BGM: u32 = 1 << 10; // codigo secreto: musica alterna del titulo
 
 pub const FILTER_NONE: u8 = 0;
 pub const FILTER_2STRIP: u8 = 1;
