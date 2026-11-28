@@ -31,6 +31,8 @@ pub fn tall_box(g: &FrogsGame) -> (f32, f32, f32, f32) {
 pub fn morph_box() -> (f32, f32, f32, f32) {
     (MORPH_POS.0 - 180.3 * 0.9, MORPH_POS.1 + 329.2 * 0.9, 282.0 * 0.9, 338.3 * 0.9)
 }
+/// El objetivo secreto del demonio esta desactivado en el original.
+const DEMON_TRIGGER_ACTIVE: bool = false;
 const DEMON_BOX: (f32, f32, f32) = (-139.0, 81.0, 42.8);
 
 /// Una bala del jugador (circulo) toca algun objetivo. Guarda cual en FrogsGame.last_target.
@@ -45,7 +47,8 @@ pub fn circle_hits(state: &mut GameState, cx: f32, cy: f32, r: f32) -> bool {
             break;
         }
     }
-    if found.0 == T_NONE && s.demon_alive && s.state != super::consts::State::Morph {
+    // scene_level_frogs: DEMONTRIGGER tiene m_IsActive = 0 y ningun script ni clip lo activa: nunca se puede golpear.
+    if DEMON_TRIGGER_ACTIVE && found.0 == T_NONE && s.demon_alive && s.state != super::consts::State::Morph {
         let (x, y, h) = DEMON_BOX;
         if circle_box(cx, cy, r, x, y, h, h) {
             found = (T_DEMON, 0);
@@ -269,9 +272,6 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
         0 => s.fireballs[i].alive = false,
         1 => s.morphed.parry_switch(),
         _ => s.morphed.bullets[i].alive = false,
-    }
-    if kind == 1 {
-        game(state).sfx |= FSFX_SWITCH;
     }
     do_parry(state, cx, cy);
     true

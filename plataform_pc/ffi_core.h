@@ -554,6 +554,7 @@ struct FrogsView
     uint32_t sfx;
     uint8_t state, short_anim, short_hidden, short_right;
     float short_x, short_y, short_t;
+    uint32_t loops;
     uint8_t tall_anim, tall_hidden, demon_alive, morph_active;
     float tall_x, tall_t;
     uint8_t morph_anim, morph_dead, morph_demon, slots_visible;
@@ -569,23 +570,10 @@ struct FrogsView
     FrogsObj slot_bullets[FROGS_MAX_SLOT_BULLETS];
 };
 static_assert(sizeof(FrogsObj) == 20, "FFI FrogsObj size mismatch");
-static_assert(sizeof(FrogsView) == 1028, "FFI FrogsView size mismatch");
+static_assert(sizeof(FrogsView) == 1032, "FFI FrogsView size mismatch");
 
-// bits de FrogsView.sfx (core/src/levels/frogs/game.rs)
-const uint32_t FSFX_FIREBALL = 1u << 0;
-const uint32_t FSFX_CLAP = 1u << 1;
-const uint32_t FSFX_FIREFLY = 1u << 2;
-const uint32_t FSFX_COIN = 1u << 3;
-const uint32_t FSFX_FAN = 1u << 4;
-const uint32_t FSFX_ROLL = 1u << 5;
-const uint32_t FSFX_MORPH = 1u << 6;
-const uint32_t FSFX_ARM_DOWN = 1u << 7;
-const uint32_t FSFX_SLOT_SPIN = 1u << 8;
-const uint32_t FSFX_SLOT_STOP = 1u << 9;
-const uint32_t FSFX_ATTACK = 1u << 10;
-const uint32_t FSFX_RAGE = 1u << 11;
-const uint32_t FSFX_FIREFLY_DIE = 1u << 12;
-const uint32_t FSFX_SWITCH = 1u << 13;
+// bits de FrogsView.sfx / FrogsView.loops: el orden es el de FROGS_ONESHOTS / FROGS_LOOPS (frogs_sfx_table.h)
+// y el de core/src/levels/frogs/sfx.rs. El bit i del one-shot o del bucle indexa la tabla.
 
 struct GameState
 {

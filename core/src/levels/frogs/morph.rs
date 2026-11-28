@@ -72,6 +72,11 @@ pub struct SlotBullet {
 }
 
 impl SlotBullet {
+    /// Segundos de vida de la plataforma.
+    pub fn age(&self) -> f32 {
+        self.t
+    }
+
     fn spawn(kind: u8, speed: f32, up: bool) -> SlotBullet {
         SlotBullet {
             alive: true,
@@ -300,6 +305,21 @@ impl Morphed {
             self.atk_val = 1.0;
         }
         false
+    }
+
+    /// Bucle del dial: suena desde que giran las ruedas hasta que para la primera (Slot.StopSpin corta la clave).
+    pub fn spin_loop(&self) -> bool {
+        self.phase == 4 && self.pt >= 0.0 && self.pt < 3.0 * MORPH.slot_selection_duration_pct
+    }
+
+    /// La rueda `i` ya paro (suena Slot.StopSpin una vez por rueda).
+    pub fn slot_stopped(&self, i: usize) -> bool {
+        self.phase == 4 && self.pt - 0.2 * i as f32 >= 3.0 * MORPH.slot_selection_duration_pct
+    }
+
+    /// pattern_cr: PlayLoop("level_frogs_platform_loop") al acabar la animacion Attack y mientras duran las balas.
+    pub fn platform_loop(&self) -> bool {
+        self.phase == 5 && self.t >= D_ATTACK && !self.dead
     }
 
     fn slots_update(&mut self) {

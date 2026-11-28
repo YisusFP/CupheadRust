@@ -22,6 +22,7 @@
 #include "house_tutorial.h"
 #include "title_menu.h"
 #include "film_grain.h"
+#include "frogs_sfx_table.h"
 
 // El AudioManager original mapea cada key a varias tomas y elige una al azar
 // (Level_Audio.prefab); replicamos esa variacion con un contador determinista.
@@ -191,6 +192,19 @@ static void sync_ambient_loops(AudioEngine &audio, const SoundBank &bank, const 
         st.devil_p3_bgm = true;
         music_open_stream(&audio, "assets/audio/bgm_devil_p3.wav", 0.22f);
     }
+    // Autocorreccion: si suena la pista de otro nivel (o la del titulo/mapa) dentro del Devil, se restaura la
+    // que toca (MUS_DevilPhase1_2 hasta la transicion, MUS_DevilPhase3 despues).
+    if (state.level_id == LEVEL_DEVIL && !state.level_won)
+    {
+        const bool p3 = state.devil.bgm_p3_started;
+        const char *want = p3 ? "assets/audio/bgm_devil_p3.wav" : "assets/audio/bgm_devil_p1.wav";
+        const char *cur = music_current_path();
+        if (cur && std::strcmp(cur, want) != 0)
+        {
+            st.devil_p3_bgm = p3;
+            music_open_stream(&audio, want, p3 ? 0.22f : 0.20f);
+        }
+    }
 
     bool spin_on = false;
     if (state.level_id == LEVEL_DEVIL && state.devil.underground && !state.level_won && state.hp > 0)
@@ -243,11 +257,15 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
     uint32_t p3flags = state.devil.sfx_p3_flags;
     uint32_t sflags = state.slime.sfx_flags;
     uint32_t fflags = 0;
+    uint32_t floops = 0;
     if (state.level_id == LEVEL_FROGS)
     {
         FrogsView fv;
         if (frogs_view(&state, &fv))
+        {
             fflags = fv.sfx;
+            floops = fv.loops;
+        }
     }
     bool is_shooting = state.is_shooting;
     bool shoot_changed = (is_shooting != prev_shoot);
@@ -423,24 +441,28 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
         play_variant(audio, bank.sfx_devil_p3_swoop_end, 2, 0.58f);
     if (p3flags & DEVIL_P3_SFX_CRY)
         play_variant(audio, bank.sfx_devil_p3_cry, 2, 0.75f);
-    // Ribby & Croaks: bits de FrogsView.sfx -> fila de bank.sfx_frogs (orden de FROGS_SFX_NAMES)
-    if (fflags != 0)
+    // Ribby & Croaks: AudioManager.Play (one-shot) y PlayLoop/Stop (bucles) con el volumen de cada AudioSource
+    for (int k = 0; k < 23; ++k)
+        if (fflags & (1u << k))
+            play_variant(audio, bank.sfx_frogs[k], FROGS_ONESHOTS[k].count, FROGS_ONESHOTS[k].vol * 0.62f);
+    static uint32_t s_frogs_loops = 0;
+    static const SoundClip *s_frogs_loop_clip[9] = {};
+    for (int k = 0; k < 9; ++k)
     {
-        static const struct { uint32_t bit; int row; int n; float vol; } MAP[] = {
-            {FSFX_FIREBALL, 0, 4, 0.55f}, {FSFX_CLAP, 1, 4, 0.62f}, {FSFX_FIREFLY, 2, 6, 0.50f},
-            {FSFX_FIREFLY_DIE, 3, 4, 0.55f}, {FSFX_COIN, 4, 3, 0.45f}, {FSFX_FAN, 5, 1, 0.65f},
-            {FSFX_ROLL, 6, 1, 0.65f}, {FSFX_MORPH, 7, 1, 0.75f}, {FSFX_ARM_DOWN, 8, 4, 0.65f},
-            {FSFX_SWITCH, 9, 4, 0.60f}, {FSFX_SLOT_SPIN, 10, 3, 0.55f}, {FSFX_SLOT_STOP, 11, 4, 0.55f},
-            {FSFX_ATTACK, 12, 4, 0.65f}, {FSFX_RAGE, 13, 1, 0.65f}};
-        for (const auto &m : MAP)
-            if (fflags & m.bit)
-            {
-                if (m.n > 1)
-                    play_variant(audio, bank.sfx_frogs[m.row], m.n, m.vol);
-                else
-                    play_clip(audio, bank.sfx_frogs[m.row][0], m.vol);
-            }
+        const uint32_t bit = 1u << k;
+        if ((floops & bit) && !(s_frogs_loops & bit))
+        {
+            s_frogs_loop_clip[k] = pick_variant(bank.sfx_frogs_loops[k], FROGS_LOOPS[k].count);
+            if (s_frogs_loop_clip[k])
+                audio_play_sfx_loop_unlocked(&audio, s_frogs_loop_clip[k], FROGS_LOOPS[k].vol * 0.62f);
+        }
+        else if (!(floops & bit) && (s_frogs_loops & bit) && s_frogs_loop_clip[k])
+        {
+            audio_stop_clip(&audio, s_frogs_loop_clip[k]);
+            s_frogs_loop_clip[k] = nullptr;
+        }
     }
+    s_frogs_loops = floops;
     // 'Ruse of an Ooze': AudioManager.Play por key en SlimeLevelSlime/SlimeLevelTombstone
     if (sflags != 0)
     {

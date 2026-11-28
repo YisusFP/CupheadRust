@@ -2,8 +2,6 @@
 // golpes a los jefes, dano al jugador, parry, viento del abanico y K.O.
 use super::consts::{FROGS_HP, SHORT_POS};
 use super::morph::*;
-use super::short::*;
-use super::tall::*;
 use super::sim::*;
 use super::anim::*;
 use super::hits::platforms_after_player;
@@ -12,21 +10,7 @@ use crate::types::*;
 pub const FROGS_GROUND_Y: f32 = super::consts::GROUND_Y;
 pub const FROGS_WORDS: usize = 440; // u64 reservados en GameState (FrogsGame debe caber)
 
-// bits de FrogsGame.sfx (los lee plataform_pc via FrogsView)
-pub const FSFX_FIREBALL: u32 = 1 << 0;
-pub const FSFX_CLAP: u32 = 1 << 1;
-pub const FSFX_FIREFLY: u32 = 1 << 2;
-pub const FSFX_COIN: u32 = 1 << 3;
-pub const FSFX_FAN: u32 = 1 << 4;
-pub const FSFX_ROLL: u32 = 1 << 5;
-pub const FSFX_MORPH: u32 = 1 << 6;
-pub const FSFX_ARM_DOWN: u32 = 1 << 7;
-pub const FSFX_SLOT_SPIN: u32 = 1 << 8;
-pub const FSFX_SLOT_STOP: u32 = 1 << 9;
-pub const FSFX_ATTACK: u32 = 1 << 10;
-pub const FSFX_RAGE: u32 = 1 << 11;
-pub const FSFX_FIREFLY_DIE: u32 = 1 << 12;
-pub const FSFX_SWITCH: u32 = 1 << 13;
+pub use super::sfx::*;
 
 pub const T_NONE: u8 = 0;
 pub const T_SHORT: u8 = 1;
@@ -39,6 +23,12 @@ pub const T_DEMON: u8 = 5;
 pub struct FrogsGame {
     pub sim: FrogsSim,
     pub sfx: u32,
+    pub loops: u32,
+    /// eventos pendientes de un golpe fuera de update (muerte)
+    pub pend: u32,
+    /// bucles que siguen sonando tras la muerte
+    pub dead_loops: u32,
+    pub sp: Prev,
     pub last_target: u8,
     pub last_idx: u8,
     pub short_anim_t: f32,
@@ -51,16 +41,11 @@ pub struct FrogsGame {
     pub slot_age: [f32; MAX_SLOT_BULLETS],
     pub ko_t: f32,
     pub ko_burst: u8,
-    prev_short: u8,
-    prev_tall: u8,
     /// plataforma de la tragamonedas donde esta parado el jugador (-1 = suelo) y su x al empezar el frame
     pub ride: i8,
     pub ride_x: f32,
     prev_shake: f32,
     intro_clock: f32,
-    prev_morph: u8,
-    prev_slots: bool,
-    prev_counts: [u8; 4],
 }
 
 const _: () = assert!(core::mem::size_of::<FrogsGame>() <= FROGS_WORDS * 8);
@@ -78,10 +63,10 @@ pub fn init(state: &mut GameState) {
     let sim = FrogsSim::new(seed);
     let hp = sim.hp;
     let g = FrogsGame {
-        sim, sfx: 0, last_target: 0, last_idx: 0, short_anim_t: 0.0, tall_anim_t: 0.0, morph_anim_t: 0.0,
+        sim, sfx: 0, loops: 0, pend: 0, dead_loops: 0, sp: Prev::new(), last_target: 0, last_idx: 0, short_anim_t: 0.0, tall_anim_t: 0.0, morph_anim_t: 0.0,
         fire_age: [0.0; MAX_FIREBALLS], clap_age: [0.0; MAX_CLAPS], firefly_age: [0.0; MAX_FIREFLIES],
         coin_age: [0.0; MAX_COINS], slot_age: [0.0; MAX_SLOT_BULLETS], ko_t: 0.0, ko_burst: 0,
-        prev_short: 255, prev_tall: 255, ride: -1, ride_x: 0.0, prev_shake: 0.0, intro_clock: 0.0, prev_morph: 255, prev_slots: false, prev_counts: [0; 4],
+        ride: -1, ride_x: 0.0, prev_shake: 0.0, intro_clock: 0.0,
     };
     unsafe { core::ptr::write(state.frogs.as_mut_ptr() as *mut FrogsGame, g) };
     state.enemy = Enemy {
@@ -120,6 +105,9 @@ pub fn update_intro(state: &mut GameState, dt: f32) {
     }
     g.short_anim_t = g.sim.short.anim_t;
     g.tall_anim_t = g.sim.tall.anim_t;
+    let (one, lp) = derive(&g.sim, &mut g.sp);
+    g.sfx = one;
+    g.loops = lp;
 }
 
 pub fn update(state: &mut GameState, dt: f32) {
@@ -129,45 +117,18 @@ pub fn update(state: &mut GameState, dt: f32) {
     let alive_player = state.hp > 0;
     platforms_after_player(state);
     let g = game(state);
-    g.sfx = 0;
+    g.sfx = core::mem::take(&mut g.pend);
+    g.loops = 0;
     if !won {
         g.sim.step(dt, px, py);
-        // sonidos por cambios de estado/animacion
-        let c = [
-            count(&g.sim.fireballs, |f| f.alive),
-            count(&g.sim.claps, |f| f.alive),
-            count(&g.sim.fireflies, |f| f.alive),
-            count(&g.sim.morphed.coins, |f| f.alive),
-        ];
-        if c[0] > g.prev_counts[0] { g.sfx |= FSFX_FIREBALL; }
-        if c[1] > g.prev_counts[1] { g.sfx |= FSFX_CLAP; }
-        if c[2] > g.prev_counts[2] { g.sfx |= FSFX_FIREFLY; }
-        if c[2] < g.prev_counts[2] { g.sfx |= FSFX_FIREFLY_DIE; }
-        if c[3] > g.prev_counts[3] { g.sfx |= FSFX_COIN; }
-        g.prev_counts = c;
-        let (sa, ta, ma) = (g.sim.short.anim_seq, g.sim.tall.anim_seq, g.sim.morphed.anim);
-        let (sa_id, ta_id) = (g.sim.short.anim, g.sim.tall.anim);
-        if sa != g.prev_short {
-            if sa_id == SA_RAGE_START { g.sfx |= FSFX_RAGE; }
-            if sa_id == SA_ROLL_START || sa_id == SA_ROLLING_START { g.sfx |= FSFX_ROLL; }
-        }
-        if ta != g.prev_tall {
-            if ta_id == TA_FAN_ATTACK { g.sfx |= FSFX_FAN; }
-            if ta_id == TA_MORPH { g.sfx |= FSFX_MORPH; }
-        }
-        if ma != g.prev_morph {
+        if g.sim.morphed.anim != g.sp.morph_anim {
             g.morph_anim_t = 0.0;
-            if ma == MA_ARM_DOWN { g.sfx |= FSFX_ARM_DOWN; }
-            if ma == MA_ATTACK { g.sfx |= FSFX_ATTACK; }
         }
-        let spin = g.sim.morphed.slots_spinning;
-        if spin && !g.prev_slots { g.sfx |= FSFX_SLOT_SPIN; }
-        if !spin && g.prev_slots { g.sfx |= FSFX_SLOT_STOP; }
-        g.prev_slots = spin;
-        g.prev_short = sa;
-        g.prev_tall = ta;
-        g.prev_morph = ma;
+        let (one, lp) = derive(&g.sim, &mut g.sp);
+        g.sfx |= one;
+        g.loops = lp;
     }
+    g.loops |= g.dead_loops;
     g.short_anim_t = g.sim.short.anim_t;
     g.tall_anim_t = g.sim.tall.anim_t;
     g.morph_anim_t += dt;
@@ -241,6 +202,9 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
     if dead {
         g.sim.hp = 0.0;
         g.sim.morphed.damageable = false;
+        // OnBossDeath de Short/Tall (suenan siempre) y de la maquina si ya esta abierta.
+        g.pend |= FSFX_SHORT_DEATH | FSFX_TALL_DEATH;
+        g.dead_loops = FLOOP_SHORT_DEATH | if g.sim.morphed.active { FLOOP_MORPH_DEATH } else { 0 };
         state.enemy.hp = 0.0;
         state.level_won = true;
         state.is_shooting = false;

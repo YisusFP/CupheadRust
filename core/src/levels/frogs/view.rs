@@ -21,6 +21,7 @@ pub struct FrogsObj {
 #[derive(Clone, Copy)]
 pub struct FrogsView {
     pub sfx: u32,
+    pub loops: u32,
     pub state: u8, // 0 Main, 1 Roll, 2 Morph
     pub short_anim: u8,
     pub short_hidden: u8,
@@ -73,6 +74,7 @@ pub extern "C" fn frogs_view(state: *const GameState, out: *mut FrogsView) -> i3
     let m = &s.morphed;
     let mut v: FrogsView = unsafe { core::mem::zeroed() };
     v.sfx = g.sfx;
+    v.loops = g.loops;
     v.state = match s.state {
         super::consts::State::Main => 0,
         super::consts::State::Roll => 1,
@@ -147,4 +149,4 @@ mod tests {
 }
 
 const _: () = assert!(core::mem::size_of::<FrogsObj>() == 20);
-const _: () = assert!(core::mem::size_of::<FrogsView>() == 1028);
+const _: () = assert!(core::mem::size_of::<FrogsView>() == 1032);

@@ -175,8 +175,9 @@ struct SoundBank
     SoundClip sfx_slime_tomb_drop;
     SoundClip sfx_slime_tomb_slide[5];
     SoundClip sfx_slime_tomb_splat_start;
-    // Ribby & Croaks: una fila por sonido (ver FROGS_SFX_NAMES en sound_bank.cpp), hasta 6 tomas
-    SoundClip sfx_frogs[14][6];
+    // Ribby & Croaks: una fila por clave de AudioManager (frogs_sfx_table.h), hasta 6 tomas
+    SoundClip sfx_frogs[23][6];
+    SoundClip sfx_frogs_loops[9][6];
     SoundClip sfx_slime_tomb_death;
 };
 

@@ -27,6 +27,7 @@ mod firefly;
 mod rand;
 mod sched;
 mod short;
+mod sfx;
 mod sim;
 #[cfg(test)]
 mod sim_tests;
