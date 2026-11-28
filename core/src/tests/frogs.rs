@@ -30,7 +30,7 @@ fn frogs_initial_state() {
 #[test]
 fn player_shot_hurts_the_short_frog_and_not_the_tall_one_in_main() {
     let mut s = fresh(3);
-    let sb = short_box(&game_ref(&s).sim);
+    let sb = short_box(game_ref(&s));
     assert!(circle_hits(&mut s, sb.0, sb.1, 10.0));
     apply_damage(&mut s, 5.0);
     assert_eq!(game_ref(&s).sim.hp, 1695.0);
@@ -97,4 +97,38 @@ fn full_fight_runs_two_minutes_without_panics() {
     s.hp = 100;
     run(&mut s, 60 * 120);
     assert!(game_ref(&s).sim.time > 100.0);
+}
+
+#[test]
+fn player_lands_on_snake_platform_and_rides_it() {
+    let mut s = fresh(7);
+    let mut b = SlotBullet::default();
+    b.alive = true;
+    b.kind = MODE_SNAKE;
+    b.x = 0.0;
+    b.y = FROGS_GROUND_Y + 50.0;
+    b.speed = 300.0;
+    b.big_t = -1.0;
+    game(&mut s).sim.morphed.bullets[0] = b;
+    s.x = -500.0;
+    run(&mut s, 40); // la bala termina de caer (easeOutBounce 0.45 s)
+    s.x = game_ref(&s).sim.morphed.bullets[0].x;
+    s.y = FROGS_GROUND_Y + 200.0;
+    s.grounded = false;
+    s.y_norm = 0.0;
+    let hp0 = s.hp;
+    // la bala sigue moviendose sola (sin maquina activa); el jugador cae sobre ella
+    for _ in 0..40 {
+        run(&mut s, 1);
+        if s.grounded {
+            break;
+        }
+    }
+    assert!(s.grounded);
+    let top = game_ref(&s).sim.morphed.bullets[0].y + 35.0;
+    assert!((s.y - top).abs() < 1.0, "y={} top={}", s.y, top);
+    let x0 = s.x;
+    run(&mut s, 10);
+    assert!(s.x < x0 - 20.0, "la plataforma lo arrastra a la izquierda");
+    assert_eq!(s.hp, hp0, "parado sobre la plataforma no recibe dano");
 }

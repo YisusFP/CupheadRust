@@ -117,6 +117,10 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         state.duck_trans_timer = (state.duck_trans_timer - dt).max(0.0);
     }
 
+    if state.level_id == LEVEL_FROGS {
+        // plataformas de la tragamonedas (Ribby & Croaks): arrastre y suelo bajo los pies
+        crate::levels::frogs::platforms_before_player(state);
+    }
     let prev_player_y = state.y;
 
     if state.hit_stun_timer > 0.0 {

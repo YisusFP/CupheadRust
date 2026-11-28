@@ -62,6 +62,7 @@ pub struct SlotBullet {
     pub speed: f32,
     pub up: bool,      // bison: llama hacia arriba
     pub big: bool,     // bison: llama grande activa
+    pub big_t: f32,    // bison: segundos desde el trigger Big (-1 = aun chica)
     pub flame_on: bool, // bison: la llama ya hace dano
     pub ball_off: f32, // tigre: altura de la bola sobre la base
     pub oni_parry_h: f32,
@@ -80,6 +81,7 @@ impl SlotBullet {
             up,
             oni_parry_h: DEMON.parry_height,
             oni_flame_h: DEMON.flame_height,
+            big_t: -1.0,
             ..Default::default()
         }
     }
@@ -103,6 +105,9 @@ impl SlotBullet {
                 if !self.big && self.t >= 0.05 && self.x - px <= MORPH.bison_big_x {
                     self.big = true;
                     self.flame_on = true;
+                    self.big_t = 0.0;
+                } else if self.big {
+                    self.big_t += dt;
                 }
             }
             _ => {}
@@ -161,7 +166,7 @@ impl Morphed {
             active: false, demon: false, anim: MA_OPEN, phase: 0, dead: false, handle_enabled: false, damageable: false,
             slots_visible: false, slots_spinning: false, slot_offset: [0.4; 3], slot_flash: [false; 3], mode: MODE_SNAKE, mouth_t: 0.0,
             coins: [Coin { alive: false, x: 0.0, y: 0.0, vx: 0.0, vy: 0.0 }; MAX_COINS],
-            bullets: [SlotBullet { alive: false, kind: 0, x: 0.0, y: 0.0, y0: 0.0, t: 0.0, speed: 0.0, up: false, big: false, flame_on: false, ball_off: 0.0, oni_parry_h: 0.0, oni_flame_h: 0.0 }; MAX_SLOT_BULLETS],
+            bullets: [SlotBullet { alive: false, kind: 0, x: 0.0, y: 0.0, y0: 0.0, t: 0.0, speed: 0.0, up: false, big: false, big_t: -1.0, flame_on: false, ball_off: 0.0, oni_parry_h: 0.0, oni_flame_h: 0.0 }; MAX_SLOT_BULLETS],
             t: 0.0, pt: 0.0, anim_t: 0.0, coin_t: 0.0, coin_delay: 0.0, coin_val: 0.0, coin_shoot_at: -1.0,
             atk_t: 0.0, atk_val: 0.0, atk_bd: 0.0, atk_delay: 0.0, atk_speed: 0.0, same_dir: 0, dir_up: true,
             main_idx: 0, idx: 0, shot_pending: -1.0, trigger_arm: false,

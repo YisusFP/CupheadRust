@@ -9,16 +9,15 @@ namespace
 const float TALL_Y = -233.0f;
 const float MORPH_X = 594.0f, MORPH_Y = -274.0f, MORPH_SCALE = 0.9f;
 
-// SA_* (short.rs) -> FS_* (frogs_atlas.h)
-const int SHORT_ANIM[14] = {FS_IDLE, FS_RAGE_START, FS_RAGE_ANT_LOOP, FS_RAGE_ANT_END, FS_RAGE_ATTACK_LOOP,
+// SA_* (short.rs + anim.rs) -> FS_*. El core ya resuelve las transiciones automaticas del Animator,
+// asi que cada clip se repite en bucle hasta que el core cambie de estado.
+const int SHORT_ANIM[15] = {FS_IDLE, FS_RAGE_START, FS_RAGE_ANT_LOOP, FS_RAGE_ANT_END, FS_RAGE_ATTACK_LOOP,
                             FS_RAGE_ATTACK_END, FS_CLAP_START, FS_CLAP_SHOOT, FS_CLAP_END, FS_ROLL_START,
-                            FS_ROLL_DELAY, FS_ROLLING_START, FS_ROLLING_LOOP, FS_ROLLING_END};
-const bool SHORT_LOOPS[14] = {true, false, true, false, true, false, false, false, false, false, true, false, true, false};
-// TA_* (tall.rs/sim.rs) -> FT_*
-const int TALL_ANIM[13] = {FT_IDLE, FT_FAN_START, FT_FAN_ATTACK, FT_FAN_END, FT_SPIT_START, FT_SPIT_START_BUILDUP,
+                            FS_ROLL_DELAY, FS_ROLLING_START, FS_ROLLING_LOOP, FS_ROLLING_END, FS_CLAP_DELAY};
+// TA_* (tall.rs/sim.rs/anim.rs) -> FT_*
+const int TALL_ANIM[14] = {FT_IDLE, FT_FAN_START, FT_FAN_ATTACK, FT_FAN_END, FT_SPIT_START, FT_SPIT_START_BUILDUP,
                            FT_SPIT_DELAY, FT_SPIT_DELAY_END, FT_SPIT_SHOOT, FT_SPIT_REPEAT, FT_SPIT_SHOOT_END,
-                           FT_MORPH_START, FT_MORPH_END};
-const bool TALL_LOOPS[13] = {true, false, true, false, false, false, true, false, true, false, false, false, false};
+                           FT_MORPH_START, FT_MORPH_END, FT_MORPH_WAIT};
 // MA_* (morph.rs) -> FM_*
 const int MORPH_ANIM[11] = {FM_OPEN, FM_IDLE, FM_ARM_DOWN, FM_ARM_DOWN_LOOP, FM_ARM_UP, FM_IDLE, FM_ATTACK_START,
                             FM_ATTACK_LOOP, FM_ATTACK_END, FM_DEATH_TRANSITION, FM_START_LOOP};
@@ -152,33 +151,16 @@ void draw_tall(SDL_Renderer *r, const Assets &a, const FrogsView &v)
 {
     if (v.tall_hidden || !a.frogs[0].tex)
         return;
-    int id = v.tall_anim < 13 ? TALL_ANIM[v.tall_anim] : FT_IDLE;
-    bool loop = v.tall_anim < 13 ? TALL_LOOPS[v.tall_anim] : true;
-    float t = v.tall_t;
-    if (v.tall_anim == 11) // Morph: morph_start y luego morph_wait en bucle hasta OnMorphContinue
-    {
-        const SpriteAnimDef &d = FROGS_ANIMS[FT_MORPH_START];
-        if (t >= d.count / d.fps)
-        {
-            id = FT_MORPH_WAIT;
-            t -= d.count / d.fps;
-            loop = true;
-        }
-    }
-    else if (v.tall_anim == 12)
-    {
-        id = FT_MORPH_END;
-    }
-    draw_main(r, a, id, t, loop, v.tall_x, TALL_Y, false);
+    const int id = v.tall_anim < 14 ? TALL_ANIM[v.tall_anim] : FT_IDLE;
+    draw_main(r, a, id, v.tall_t, true, v.tall_x, TALL_Y, false);
 }
 
 void draw_short(SDL_Renderer *r, const Assets &a, const FrogsView &v)
 {
     if (v.short_hidden || !a.frogs[0].tex)
         return;
-    int id = v.short_anim < 14 ? SHORT_ANIM[v.short_anim] : FS_IDLE;
-    bool loop = v.short_anim < 14 ? SHORT_LOOPS[v.short_anim] : true;
-    draw_main(r, a, id, v.short_t, loop, v.short_x, v.short_y, v.short_right != 0);
+    const int id = v.short_anim < 15 ? SHORT_ANIM[v.short_anim] : FS_IDLE;
+    draw_main(r, a, id, v.short_t, true, v.short_x, v.short_y, v.short_right != 0);
 }
 
 void draw_machine(SDL_Renderer *r, const Assets &a, const FrogsView &v, float world_time)
@@ -191,19 +173,17 @@ void draw_machine(SDL_Renderer *r, const Assets &a, const FrogsView &v, float wo
     int id = v.morph_anim < 11 ? MORPH_ANIM[v.morph_anim] : FM_IDLE;
     bool loop = v.morph_anim < 11 ? MORPH_LOOPS[v.morph_anim] : true;
     float t = v.morph_t;
-    if (v.mouth_t > 0.0f && (v.morph_anim == 1 || v.morph_anim == 3))
-    {
-        id = FM_MOUTH_SHOOT;
-        t = 0.25f - v.mouth_t;
-        loop = false;
-    }
-    if (v.morph_anim == 9 && t >= 0.125f)
+    if (v.morph_anim == 9 && t >= 0.125f) // Death_Transition -> Death
     {
         id = FM_DEATH;
         t -= 0.125f;
         loop = true;
     }
     draw_morph(r, a, id, t, loop, MORPH_X, MORPH_Y, false, s);
+    // Capa "Mouth" del Animator: el hijo Coin_Slot (orden 200) se dibuja ENCIMA del cuerpo solo mientras
+    // dura Shoot (0.25 s); en Idle su sprite es nulo. Antes reemplazaba al cuerpo y la maquina parpadeaba.
+    if (v.mouth_t > 0.0f)
+        draw_morph(r, a, FM_MOUTH_SHOOT, 0.25f - v.mouth_t, false, MORPH_X, MORPH_Y, false, s);
     if (v.morph_anim == 6 || v.morph_anim == 7)
         draw_morph(r, a, FM_ATTACK_TOP, v.morph_t, v.morph_anim == 7, MORPH_X, MORPH_Y, false, s);
     if (!v.morph_dead)
@@ -290,8 +270,11 @@ void draw_slot_bullets(SDL_Renderer *r, const Assets &a, const FrogsView &v)
             {
                 const double ang = o.flag ? 0.0 : 180.0;
                 const float fy = o.flag ? o.y + 30.0f : o.y + 30.0f - 115.0f;
-                if (big)
-                    draw_morph(r, a, SLOT_BISON_LARGE_LOOP, t, true, o.x, fy, false, 1.0f, ang);
+                const float lg = FROGS_MORPH_ANIMS[SLOT_BISON_LARGE].count / FROGS_MORPH_ANIMS[SLOT_BISON_LARGE].fps;
+                if (big && o.extra < lg) // Big: large y luego large_loop
+                    draw_morph(r, a, SLOT_BISON_LARGE, o.extra, false, o.x, fy, false, 1.0f, ang);
+                else if (big)
+                    draw_morph(r, a, SLOT_BISON_LARGE_LOOP, o.extra - lg, true, o.x, fy, false, 1.0f, ang);
                 else
                     draw_morph(r, a, SLOT_BISON_SMALL, t, true, o.x, fy, false, 1.0f, ang);
             }

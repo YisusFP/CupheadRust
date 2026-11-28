@@ -78,18 +78,20 @@ pub extern "C" fn frogs_view(state: *const GameState, out: *mut FrogsView) -> i3
         super::consts::State::Roll => 1,
         super::consts::State::Morph => 2,
     };
-    v.short_anim = s.short.anim;
+    let (sa, st) = super::anim::resolve_short(s.short.anim, g.short_anim_t);
+    let (ta, tt) = super::anim::resolve_tall(s.tall.anim, g.tall_anim_t);
+    v.short_anim = sa;
     v.short_hidden = s.short.hidden as u8;
     v.short_right = s.short.facing_right as u8;
     v.short_x = s.short.x;
     v.short_y = s.short.y;
-    v.short_t = g.short_anim_t;
-    v.tall_anim = s.tall.anim;
+    v.short_t = st;
+    v.tall_anim = ta;
     v.tall_hidden = s.tall_hidden as u8;
     v.demon_alive = s.demon_alive as u8;
     v.morph_active = m.active as u8;
     v.tall_x = s.tall.x;
-    v.tall_t = g.tall_anim_t;
+    v.tall_t = tt;
     v.morph_anim = m.anim;
     v.morph_dead = m.dead as u8;
     v.morph_demon = m.demon as u8;
@@ -114,7 +116,7 @@ pub extern "C" fn frogs_view(state: *const GameState, out: *mut FrogsView) -> i3
         v.coins[i] = obj(c.alive, 0, 0, 0, c.x, c.y, g.coin_age[i], 0.0);
     }
     for (i, b) in m.bullets.iter().enumerate() {
-        v.slot_bullets[i] = obj(b.alive, b.kind, b.up as u8, (b.big as u8) | ((b.flame_on as u8) << 1), b.x, b.y, g.slot_age[i], b.ball_off);
+        v.slot_bullets[i] = obj(b.alive, b.kind, b.up as u8, (b.big as u8) | ((b.flame_on as u8) << 1), b.x, b.y, g.slot_age[i], if b.kind == MODE_BISON { b.big_t } else { b.ball_off });
     }
     unsafe { core::ptr::write(out, v) };
     1

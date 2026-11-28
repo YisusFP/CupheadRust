@@ -5,6 +5,7 @@ use super::morph::*;
 use super::short::*;
 use super::tall::*;
 use super::sim::*;
+use super::hits::platforms_after_player;
 use crate::types::*;
 
 pub const FROGS_GROUND_Y: f32 = super::consts::GROUND_Y;
@@ -51,6 +52,9 @@ pub struct FrogsGame {
     pub ko_burst: u8,
     prev_short: u8,
     prev_tall: u8,
+    /// plataforma de la tragamonedas donde esta parado el jugador (-1 = suelo) y su x al empezar el frame
+    pub ride: i8,
+    pub ride_x: f32,
     prev_morph: u8,
     prev_slots: bool,
     prev_counts: [u8; 4],
@@ -74,7 +78,7 @@ pub fn init(state: &mut GameState) {
         sim, sfx: 0, last_target: 0, last_idx: 0, short_anim_t: 0.0, tall_anim_t: 0.0, morph_anim_t: 0.0,
         fire_age: [0.0; MAX_FIREBALLS], clap_age: [0.0; MAX_CLAPS], firefly_age: [0.0; MAX_FIREFLIES],
         coin_age: [0.0; MAX_COINS], slot_age: [0.0; MAX_SLOT_BULLETS], ko_t: 0.0, ko_burst: 0,
-        prev_short: 255, prev_tall: 255, prev_morph: 255, prev_slots: false, prev_counts: [0; 4],
+        prev_short: 255, prev_tall: 255, ride: -1, ride_x: 0.0, prev_morph: 255, prev_slots: false, prev_counts: [0; 4],
     };
     unsafe { core::ptr::write(state.frogs.as_mut_ptr() as *mut FrogsGame, g) };
     state.enemy = Enemy {
@@ -98,6 +102,7 @@ pub fn update(state: &mut GameState, dt: f32) {
     let px = state.x;
     let won = state.level_won;
     let alive_player = state.hp > 0;
+    platforms_after_player(state);
     let g = game(state);
     g.sfx = 0;
     if !won {
@@ -115,16 +120,17 @@ pub fn update(state: &mut GameState, dt: f32) {
         if c[2] < g.prev_counts[2] { g.sfx |= FSFX_FIREFLY_DIE; }
         if c[3] > g.prev_counts[3] { g.sfx |= FSFX_COIN; }
         g.prev_counts = c;
-        let (sa, ta, ma) = (g.sim.short.anim, g.sim.tall.anim, g.sim.morphed.anim);
+        let (sa, ta, ma) = (g.sim.short.anim_seq, g.sim.tall.anim_seq, g.sim.morphed.anim);
+        let (sa_id, ta_id) = (g.sim.short.anim, g.sim.tall.anim);
         if sa != g.prev_short {
             g.short_anim_t = 0.0;
-            if sa == SA_RAGE_START { g.sfx |= FSFX_RAGE; }
-            if sa == SA_ROLL_START || sa == SA_ROLLING_START { g.sfx |= FSFX_ROLL; }
+            if sa_id == SA_RAGE_START { g.sfx |= FSFX_RAGE; }
+            if sa_id == SA_ROLL_START || sa_id == SA_ROLLING_START { g.sfx |= FSFX_ROLL; }
         }
         if ta != g.prev_tall {
             g.tall_anim_t = 0.0;
-            if ta == TA_FAN_ATTACK { g.sfx |= FSFX_FAN; }
-            if ta == TA_MORPH { g.sfx |= FSFX_MORPH; }
+            if ta_id == TA_FAN_ATTACK { g.sfx |= FSFX_FAN; }
+            if ta_id == TA_MORPH { g.sfx |= FSFX_MORPH; }
         }
         if ma != g.prev_morph {
             g.morph_anim_t = 0.0;

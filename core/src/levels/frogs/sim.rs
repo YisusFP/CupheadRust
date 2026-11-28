@@ -43,6 +43,7 @@ pub struct ShortFrog {
     pub facing_right: bool, // scale -1 tras rodar
     pub hidden: bool,
     pub anim: u8,
+    pub anim_seq: u8, // sube en cada Play()/SetTrigger: reinicia el clip aunque sea el mismo
     pub rolling: bool,
     roll_t0: f32,
     roll_dur: f32,
@@ -50,11 +51,19 @@ pub struct ShortFrog {
     roll_x1: f32,
 }
 
+impl ShortFrog {
+    pub fn set_anim(&mut self, a: u8) {
+        self.anim = a;
+        self.anim_seq = self.anim_seq.wrapping_add(1);
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct TallFrog {
     pub sched: Sched,
     pub x: f32,
     pub anim: u8,
+    pub anim_seq: u8,
     pub fan_t_end: f32,
     pub fan_on: bool,
     pub first_fan: bool,
@@ -62,6 +71,13 @@ pub struct TallFrog {
     move_dur: f32,
     move_dx: f32,
     move_x0: f32,
+}
+
+impl TallFrog {
+    pub fn set_anim(&mut self, a: u8) {
+        self.anim = a;
+        self.anim_seq = self.anim_seq.wrapping_add(1);
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -101,8 +117,8 @@ impl FrogsSim {
             rng,
             hp: FROGS_HP,
             state: State::Main,
-            short: ShortFrog { sched: Sched::new(), x: SHORT_POS.0, y: SHORT_POS.1, facing_right: false, hidden: false, anim: SA_IDLE, rolling: false, roll_t0: 0.0, roll_dur: 1.0, roll_x0: 0.0, roll_x1: 0.0 },
-            tall: TallFrog { sched: Sched::new(), x: TALL_POS.0, anim: TA_IDLE, fan_t_end: 0.0, fan_on: false, first_fan: true, move_t0: 0.0, move_dur: 0.5, move_dx: 0.0, move_x0: 0.0 },
+            short: ShortFrog { sched: Sched::new(), x: SHORT_POS.0, y: SHORT_POS.1, facing_right: false, hidden: false, anim: SA_IDLE, anim_seq: 0, rolling: false, roll_t0: 0.0, roll_dur: 1.0, roll_x0: 0.0, roll_x1: 0.0 },
+            tall: TallFrog { sched: Sched::new(), x: TALL_POS.0, anim: TA_IDLE, anim_seq: 0, fan_t_end: 0.0, fan_on: false, first_fan: true, move_t0: 0.0, move_dur: 0.5, move_dx: 0.0, move_x0: 0.0 },
             fireballs: [Fireball::default(); MAX_FIREBALLS],
             claps: [ClapBullet::default(); MAX_CLAPS],
             fireflies: [Firefly::default(); MAX_FIREFLIES],
@@ -225,7 +241,7 @@ impl FrogsSim {
         self.short.sched.advance(dt);
         while let Some(e) = self.short.sched.pop_due() {
             match e.kind {
-                K_ANIM => self.short.anim = e.a as u8,
+                K_ANIM => self.short.set_anim(e.a as u8),
                 K_FIREBALL => self.spawn_fireball(e.a as usize, e.b > 0.5),
                 K_CLAP => self.spawn_clap(e.a, e.b > 0.5),
                 K_HIDE => {
@@ -257,7 +273,7 @@ impl FrogsSim {
         self.tall.sched.advance(dt);
         while let Some(e) = self.tall.sched.pop_due() {
             match e.kind {
-                K_T_ANIM => self.tall.anim = e.a as u8,
+                K_T_ANIM => self.tall.set_anim(e.a as u8),
                 K_T_FIREFLY => self.spawn_firefly(e.a as usize),
                 K_T_MOVE_X => {
                     self.tall.move_t0 = e.t;
@@ -388,8 +404,8 @@ impl FrogsSim {
                 self.tall.fan_on = false;
                 self.fan_force = 0.0;
                 self.short.rolling = false;
-                self.short.anim = SA_ROLL_START;
-                self.tall.anim = TA_MORPH;
+                self.short.set_anim(SA_ROLL_START);
+                self.tall.set_anim(TA_MORPH);
                 self.morph_roll_x0 = self.short.x;
                 self.morph_roll_y0 = self.short.y;
                 self.morph_tall_x0 = self.tall.x;
@@ -404,7 +420,7 @@ impl FrogsSim {
         let t = self.morph_t;
         let roll_go = D_ROLL_START + 1.5; // Roll + 1.5 s de espera
         if t0 < roll_go && t >= roll_go {
-            self.short.anim = SA_ROLLING_LOOP;
+            self.short.set_anim(SA_ROLLING_START);
         }
         if t >= roll_go {
             self.shake = 4.0;
@@ -417,7 +433,7 @@ impl FrogsSim {
         if t0 < cont && t >= cont {
             self.short.hidden = true;
             self.shake = 0.0;
-            self.tall.anim = TA_MORPH_CONTINUE;
+            self.tall.set_anim(TA_MORPH_CONTINUE);
         }
         if t >= cont {
             let v = ((t - cont) / 1.0).clamp(0.0, 1.0);

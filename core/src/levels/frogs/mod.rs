@@ -16,6 +16,8 @@ pub use self::tall::*;
 #[allow(unused_imports)]
 pub use self::rand::*;
 
+mod anim;
+mod colliders;
 mod consts;
 mod game;
 mod hits;
@@ -38,3 +40,5 @@ pub use self::hits::*;
 
 #[allow(unused_imports)]
 pub use self::view::*;
+#[allow(unused_imports)]
+pub use self::anim::*;
