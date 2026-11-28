@@ -19,7 +19,7 @@ En el observatorio, camina hasta el centro y pulsa Z o Enter cuando se ilumine. 
 
 En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selección y Esc vuelve. Durante el juego, Esc abre la pausa. Las ranuras y las opciones se guardan en `build/saves.dat`.
 
-- [menu/mod.rs](core/src/menu/mod.rs) actualiza la navegación y el estado del menú.
+- [menu/](core/src/menu/mod.rs) navegación y estado del menú: `consts`, `structs`, `init`, `update` (despacho) y `screens_main` / `screens_options` (una función por pantalla).
 - [title_menu.h](plataform_pc/title_menu.h) expone el estado y las acciones de menú a la capa SDL.
 - [title_menu.cpp](plataform_pc/title_menu.cpp) dibuja el menú y gestiona sus recursos y sonidos.
 - [menu_profile.h](plataform_pc/menu_profile.h) declara el progreso por ranura.
@@ -32,7 +32,7 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 - [worldmap_depth.h](plataform_pc/worldmap_depth.h) define los recortes de la capa superior y la profundidad de dibujo de los puentes.
 - [worldmap_entry.cpp](plataform_pc/worldmap_entry.cpp) muestra la entrada al primer nivel y la mejor nota guardada.
 - [contact.rs](core/src/levels/devil/contact.rs) define qué formas hacen daño por contacto en el subsuelo de The Devil.
-- [intro/mod.rs](core/src/intro/mod.rs) ejecuta la simulación de la casa y el tutorial.
+- [intro/](core/src/intro/mod.rs) simulación de la casa y el tutorial: `consts`, `structs`, `player_util`, `step_player`, `collision`, `house`, `tutorial`.
 - [house_tutorial.cpp](plataform_pc/house_tutorial.cpp) dibuja las escenas de introducción y carga sus recursos.
 - [overworld.rs](core/src/overworld.rs) y [overworld.cpp](plataform_pc/overworld.cpp) implementan la escena de prueba del observatorio.
 - [greybox.h](plataform_pc/greybox.h) declara la configuración compartida de los modos greybox.
@@ -41,8 +41,8 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 
 ## Ruse of an Ooze (Goopy Le Grande)
 
-- [slime/mod.rs](core/src/levels/slime/mod.rs) registra fases, umbrales del timeline Normal, ids de animacion, hurtboxes y dano por contacto.
-- [slime/body.rs](core/src/levels/slime/body.rs) reproduce `SlimeLevelSlime.cs`: salto bajo/alto segun `patternString`, punetazo, morph de 7.5 s y muerte con espera de 3.5 s.
+- [slime/mod.rs](core/src/levels/slime/mod.rs) reexporta: `consts` (fases, ids de animacion), `rand`, `logic` (init/update/knockout) y `hitboxes` (hurtboxes, signos de interrogacion, contacto).
+- [slime/body/](core/src/levels/slime/body/mod.rs) (`consts`, `helpers`, `jump`, `punch`, `morph`) reproduce `SlimeLevelSlime.cs`: salto bajo/alto segun `patternString`, punetazo, morph de 7.5 s y muerte con espera de 3.5 s.
 - [slime/tombstone.rs](core/src/levels/slime/tombstone.rs) reproduce `SlimeLevelTombstone.cs`: caida de 0.2 s desde y=550, barrido a 950 u/s, pase centrado en el jugador y golpe con ventana de dano de los eventos del clip.
 - [slime_atlas.h](plataform_pc/slime_atlas.h) / [slime_bg_atlas.h](plataform_pc/slime_bg_atlas.h) tablas autogeneradas (61 animaciones + fondo del bosque).
 - [render_slime.cpp](plataform_pc/render_slime.cpp) dibuja el bosque por `m_SortingOrder`, la sombra, el slime, la lapida, el polvo y la explosion.
@@ -82,3 +82,8 @@ Se ejecutan con `cargo test --release` dentro de `core/`. Hacen falta `plataform
 - [scenes.rs](core/src/tests/scenes.rs) mapa, casa, tutorial y menu.
 - [devil.rs](core/src/tests/devil.rs) y [slime.rs](core/src/tests/slime.rs) los dos jefes de los niveles nuevos.
 
+
+## Modulos del nucleo reorganizados
+- [types/](core/src/types/mod.rs) constantes, hurtboxes, sfx, structs por jefe (`structs_veggies`, `structs_devil`, `structs_slime`, `structs_game`) y `layout_checks` (asserts de layout FFI).
+- [weapons/](core/src/weapons/mod.rs) `hits` (dano a jefes), `bullets`, `ex` (super arte) y `shoot` (disparo).
+- [lib.rs](core/src/lib.rs) solo declara modulos; `init.rs` (game_init*) y `update.rs` (game_update).
