@@ -29,5 +29,5 @@ const _: () = {
     assert!(core::mem::offset_of!(GameState, vfx_rng) == 3512);
     assert!(core::mem::offset_of!(GameState, devil) == 3524);
     assert!(core::mem::offset_of!(GameState, slime) == 4996);
-    assert!(core::mem::offset_of!(GameState, frogs) == 5280);
+    assert!(core::mem::offset_of!(GameState, level_data) == 5280);
 };

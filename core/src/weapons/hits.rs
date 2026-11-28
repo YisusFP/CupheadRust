@@ -28,8 +28,8 @@ pub(super) fn mini_carrot_hurtbox_hit(bx: f32, by: f32, rad: f32, eb: &EnemyBull
 }
 
 pub(super) fn enemy_hit_circle(cx: f32, cy: f32, rad: f32, state: &mut GameState) -> bool {
-    if state.level_id == LEVEL_FROGS {
-        return crate::levels::frogs::circle_hits(state, cx, cy, rad);
+    if let Some(h) = crate::levels::hooks(state.level_id) {
+        return (h.circle_hits)(state, cx, cy, rad);
     }
     if state.level_id == LEVEL_DEVIL {
         return crate::levels::devil::devil_boss_hit_circle(cx, cy, rad, state);
@@ -53,8 +53,8 @@ pub(super) fn boss_hitbox_active(state: &GameState) -> bool {
     if state.level_id == LEVEL_DEVIL {
         return crate::levels::devil::devil_boss_vuln(state);
     }
-    if state.level_id == LEVEL_FROGS {
-        return crate::levels::frogs::vulnerable(state);
+    if let Some(h) = crate::levels::hooks(state.level_id) {
+        return (h.vulnerable)(state);
     }
     if state.level_id == LEVEL_SLIME {
         return crate::levels::slime::vulnerable(state);
@@ -99,8 +99,8 @@ pub(super) fn damage_boss(state: &mut GameState, dmg: f32, gain_meter: bool) -> 
         crate::levels::devil::apply_devil_boss_damage(state, dmg);
         return true;
     }
-    if state.level_id == LEVEL_FROGS {
-        crate::levels::frogs::apply_damage(state, dmg);
+    if let Some(h) = crate::levels::hooks(state.level_id) {
+        (h.apply_damage)(state, dmg);
         return true;
     }
     if state.level_id == LEVEL_SLIME {

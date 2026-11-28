@@ -6,6 +6,7 @@ const uint8_t LEVEL_VEGGIES = 0;
 const uint8_t LEVEL_DEVIL = 1;
 const uint8_t LEVEL_SLIME = 2;
 const uint8_t LEVEL_FROGS = 3;
+const uint8_t LEVEL_FLOWER = 4;
 const uint32_t DEVIL_THRONE_MOVING_BOXES = 15;
 
 const int MAX_BULLETS = 32;
@@ -659,7 +660,7 @@ struct GameState
     float ground_y;
     DevilState devil;
     SlimeState slime; // 'Ruse of an Ooze' (agregado al final para no mover offsets)
-    alignas(8) uint64_t frogs[440]; // 'Ribby & Croaks': FrogsGame opaco, se lee con frogs_view()
+    alignas(8) uint64_t level_data[440]; // datos opacos del nivel de turno (FrogsGame, FlowerGame...), se leen con frogs_view() etc.
 };
 
 const float INTRO_CARD_START = 1.9f;      // 0.4 + 0.25 + 0.25 + LevelIntroTime(1.0)
@@ -691,7 +692,7 @@ static_assert(sizeof(DevilState) == 1472, "FFI DevilState size mismatch");
 static_assert(sizeof(SlimeState) == 284, "FFI SlimeState size mismatch");
 static_assert(sizeof(InputState) == 8, "FFI InputState size mismatch");
 static_assert(sizeof(GameState) == 8800, "FFI GameState size mismatch");
-static_assert(offsetof(GameState, frogs) == 5280, "FFI frogs offset mismatch");
+static_assert(offsetof(GameState, level_data) == 5280, "FFI level_data offset mismatch");
 static_assert(offsetof(GameState, slime) == 4996, "FFI slime offset mismatch");
 static_assert(offsetof(GameState, vfx_rng) == 3512, "FFI vfx_rng offset mismatch");
 static_assert(offsetof(GameState, devil) == 3524, "FFI devil offset mismatch");

@@ -100,6 +100,7 @@ pub struct GameState {
     pub devil: DevilState,
     // 'Ruse of an Ooze' se agrega al final para no mover los offsets existentes del ABI.
     pub slime: SlimeState,
-    // 'Ribby & Croaks' (levels::frogs::FrogsGame guardado como palabras para no exponer su layout)
-    pub frogs: [u64; crate::levels::frogs::FROGS_WORDS],
+    // Datos del nivel de turno (FrogsGame, FlowerGame...) guardados como palabras para no exponer su layout.
+    // Un solo buffer compartido: dos niveles nunca corren a la vez (ahorra RAM).
+    pub level_data: [u64; crate::levels::LEVEL_WORDS],
 }

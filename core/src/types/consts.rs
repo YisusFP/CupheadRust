@@ -4,6 +4,7 @@ pub const LEVEL_VEGGIES: u8 = 0;
 pub const LEVEL_DEVIL: u8 = 1;
 pub const LEVEL_SLIME: u8 = 2;
 pub const LEVEL_FROGS: u8 = 3;
+pub const LEVEL_FLOWER: u8 = 4;
 
 //const de movimiento y arena (scene_level_veggies.unity + Level.cs)
 pub const MOVE_SPEED: f32 = 490.0;//velocidad de movimiento

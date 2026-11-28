@@ -8,7 +8,7 @@ use super::hits::platforms_after_player;
 use crate::types::*;
 
 pub const FROGS_GROUND_Y: f32 = super::consts::GROUND_Y;
-pub const FROGS_WORDS: usize = 440; // u64 reservados en GameState (FrogsGame debe caber)
+pub const FROGS_WORDS: usize = crate::levels::LEVEL_WORDS; // u64 reservados en GameState (FrogsGame debe caber)
 
 pub use super::sfx::*;
 
@@ -52,10 +52,10 @@ const _: () = assert!(core::mem::size_of::<FrogsGame>() <= FROGS_WORDS * 8);
 const _: () = assert!(core::mem::align_of::<FrogsGame>() <= 8);
 
 pub fn game(state: &mut GameState) -> &mut FrogsGame {
-    unsafe { &mut *(state.frogs.as_mut_ptr() as *mut FrogsGame) }
+    unsafe { &mut *(state.level_data.as_mut_ptr() as *mut FrogsGame) }
 }
 pub fn game_ref(state: &GameState) -> &FrogsGame {
-    unsafe { &*(state.frogs.as_ptr() as *const FrogsGame) }
+    unsafe { &*(state.level_data.as_ptr() as *const FrogsGame) }
 }
 
 pub fn init(state: &mut GameState) {
@@ -68,7 +68,7 @@ pub fn init(state: &mut GameState) {
         coin_age: [0.0; MAX_COINS], slot_age: [0.0; MAX_SLOT_BULLETS], ko_t: 0.0, ko_burst: 0,
         ride: -1, ride_x: 0.0, prev_shake: 0.0, intro_clock: 0.0,
     };
-    unsafe { core::ptr::write(state.frogs.as_mut_ptr() as *mut FrogsGame, g) };
+    unsafe { core::ptr::write(state.level_data.as_mut_ptr() as *mut FrogsGame, g) };
     state.enemy = Enemy {
         alive: true, x: SHORT_POS.0, y: SHORT_POS.1, half_w: 100.0, half_h: 160.0, hp, max_hp: hp,
         hit_flash: 0.0, anim_id: 0, anim_time: 0.0, shot_fired: false, burst_index: 0, phase: 0, beam_vx: 0.0, beam_vy: 0.0,

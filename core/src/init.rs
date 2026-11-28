@@ -183,7 +183,7 @@ pub extern "C" fn game_init(state: *mut GameState, seed: u32) {
         ground_y: GROUND_Y,
         devil: unsafe { core::mem::zeroed() },
         slime: unsafe { core::mem::zeroed() },
-        frogs: [0; crate::levels::frogs::FROGS_WORDS],
+        level_data: [0; crate::levels::LEVEL_WORDS],
     };
     unsafe {
         core::ptr::write(state, init);

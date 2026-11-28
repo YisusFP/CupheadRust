@@ -79,9 +79,9 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
             // El Animator ya corre Intro -> Intro_Loop durante las tarjetas;
             // el salto se encola hasta el inicio del nivel (WALLOP!).
             levels::slime::update_battle_intro(state, dt);
-        } else if state.level_id == LEVEL_FROGS {
-            // OnIntroEvent: Intro de la rana alta y, 1 s despues, de la baja
-            levels::frogs::update_intro(state, dt);
+        } else if let Some(h) = levels::hooks(state.level_id) {
+            // OnIntroEvent del nivel (ranas: Intro de la alta y, 1 s despues, de la baja)
+            (h.update_intro)(state, dt);
         } else {
             step_potato_intro_anim(state, prev_intro, state.intro_timer, dt);
         }
@@ -135,8 +135,8 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
             // El Animator no se pausa en la fase de aparicion: sigue Intro -> Intro_Loop
             // y el trigger Jump de OnLevelStart arranca el ciclo en cuanto termina.
             levels::slime::update(state, dt);
-        } else if state.level_id == LEVEL_FROGS {
-            levels::frogs::update_intro(state, dt);
+        } else if let Some(h) = levels::hooks(state.level_id) {
+            (h.update_intro)(state, dt);
         } else {
             step_potato_intro_anim(state, INTRO_POTATO_SPAWN, INTRO_POTATO_SPAWN + dt, dt);
         }
@@ -153,8 +153,10 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
         match state.level_id {
             LEVEL_DEVIL => levels::devil::update_ai(state, dt),
             LEVEL_SLIME => levels::slime::update(state, dt),
-            LEVEL_FROGS => levels::frogs::update(state, dt),
-            _ => levels::veggies::update_ai(state, dt),
+            id => match levels::hooks(id) {
+                Some(h) => (h.update)(state, dt),
+                None => levels::veggies::update_ai(state, dt),
+            },
         }
         combat::update_combat(state, dt);
     }
