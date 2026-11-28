@@ -22,6 +22,7 @@
 #include "frogs_atlas.h"
 #include "frogs_morph_atlas.h"
 #include "frogs_bg_atlas.h"
+#include "flower_atlas.h"
 
 struct Sprite
 {
@@ -58,6 +59,7 @@ struct Assets
     Sprite frogs_bg[FROGS_BG_ATLAS_PAGES];       // salon de jazz y publico
     Sprite frogs_slot;                           // tira de simbolos de los rodillos
     Sprite frogs_slot_flash;
+    Sprite flower[FLOWER_ATLAS_PAGES];           // Cagney Carnation: jefe, plantas, proyectiles, fondo
 };
 
 struct SoundBank
@@ -187,6 +189,7 @@ Assets load_level_assets(SDL_Renderer *r, bool mugman_palette = false);
 Assets load_devil_assets(SDL_Renderer *r, bool mugman_palette = false);
 Assets load_slime_assets(SDL_Renderer *r, bool mugman_palette = false);
 Assets load_frogs_assets(SDL_Renderer *r, bool mugman_palette = false);
+Assets load_flower_assets(SDL_Renderer *r, bool mugman_palette = false);
 // Carga la maquina al empezar la transformacion y libera las ranas cuando ya no se ven.
 void step_frogs_assets(SDL_Renderer *r, Assets &assets, const GameState &state);
 void ensure_end_assets(SDL_Renderer *r, Assets &assets);

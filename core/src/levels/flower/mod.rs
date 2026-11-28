@@ -24,7 +24,7 @@ mod props_gen;
 mod shots;
 mod sim;
 mod state;
-mod view;
+pub(crate) mod view;
 
 pub use self::consts::*;
 pub use self::game::*;

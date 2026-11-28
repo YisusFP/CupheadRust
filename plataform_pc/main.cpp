@@ -612,7 +612,8 @@ enum AppMode
     MODE_LEVEL,
     MODE_DEVIL,
     MODE_SLIME,
-    MODE_FROGS
+    MODE_FROGS,
+    MODE_FLOWER
 };
 
 int main(int argc, char **argv)
@@ -631,6 +632,8 @@ int main(int argc, char **argv)
             initial_mode = MODE_SLIME;
         else if (std::strcmp(argv[1], "--frogs") == 0)
             initial_mode = MODE_FROGS;
+        else if (std::strcmp(argv[1], "--flower") == 0)
+            initial_mode = MODE_FLOWER;
         else if (std::strcmp(argv[1], "--map") == 0 || std::strcmp(argv[1], "--worldmap") == 0)
             initial_mode = MODE_WORLDMAP;
         else if (std::strcmp(argv[1], "--tutorial") == 0)
@@ -794,8 +797,8 @@ int main(int argc, char **argv)
             tutorial_free_assets(tutorial_assets);
         if (keep != MODE_WORLDMAP)
             worldmap_free_assets(map_assets);
-        bool keep_level = (keep == MODE_LEVEL || keep == MODE_DEVIL || keep == MODE_SLIME || keep == MODE_FROGS);
-        uint8_t want_kind = (keep == MODE_DEVIL) ? 2 : (keep == MODE_SLIME) ? 3 : (keep == MODE_FROGS) ? 4 : (keep == MODE_LEVEL) ? 1 : 0;
+        bool keep_level = (keep == MODE_LEVEL || keep == MODE_DEVIL || keep == MODE_SLIME || keep == MODE_FROGS || keep == MODE_FLOWER);
+        uint8_t want_kind = (keep == MODE_DEVIL) ? 2 : (keep == MODE_SLIME) ? 3 : (keep == MODE_FROGS) ? 4 : (keep == MODE_FLOWER) ? 5 : (keep == MODE_LEVEL) ? 1 : 0;
         if (level_assets_loaded && (!keep_level || loaded_level_kind != want_kind))
         {
             free_level_assets(assets);
@@ -843,7 +846,7 @@ int main(int argc, char **argv)
 
     auto enter_mode = [&](AppMode next, uint8_t house_spawn_mode = 0) {
         mode = next;
-        if (mode != MODE_LEVEL && mode != MODE_DEVIL && mode != MODE_SLIME && mode != MODE_FROGS)
+        if (mode != MODE_LEVEL && mode != MODE_DEVIL && mode != MODE_SLIME && mode != MODE_FROGS && mode != MODE_FLOWER)
         {
             level_from_map = false;
             return_map = MODE_WORLDMAP;
@@ -864,7 +867,7 @@ int main(int argc, char **argv)
         tracker.pending_confirm = false;
         tracker.menu = {};
         free_inactive_assets(mode);
-        if (mode == MODE_LEVEL || mode == MODE_DEVIL || mode == MODE_SLIME || mode == MODE_FROGS || mode == MODE_SANDBOX_MAP)
+        if (mode == MODE_LEVEL || mode == MODE_DEVIL || mode == MODE_SLIME || mode == MODE_FROGS || mode == MODE_FLOWER || mode == MODE_SANDBOX_MAP)
             free_sprite(shared_grain);
         else if (!shared_grain.tex)
             shared_grain = load_sprite(renderer, "assets/film_grain_atlas.png", SDL_BLENDMODE_MOD);
@@ -941,7 +944,7 @@ int main(int argc, char **argv)
         else
         {
             ensure_bank();
-            uint8_t want_kind = (mode == MODE_DEVIL) ? 2 : (mode == MODE_SLIME) ? 3 : (mode == MODE_FROGS) ? 4 : 1;
+            uint8_t want_kind = (mode == MODE_DEVIL) ? 2 : (mode == MODE_SLIME) ? 3 : (mode == MODE_FROGS) ? 4 : (mode == MODE_FLOWER) ? 5 : 1;
             if (level_assets_loaded && (level_is_mugman != is_mugman || loaded_level_kind != want_kind))
             {
                 free_level_assets(assets);
@@ -954,6 +957,7 @@ int main(int argc, char **argv)
                     ? load_devil_assets(renderer, is_mugman)
                     : (mode == MODE_SLIME) ? load_slime_assets(renderer, is_mugman)
                     : (mode == MODE_FROGS) ? load_frogs_assets(renderer, is_mugman)
+                    : (mode == MODE_FLOWER) ? load_flower_assets(renderer, is_mugman)
                                            : load_level_assets(renderer, is_mugman);
                 level_assets_loaded = true;
                 loaded_level_kind = want_kind;
@@ -967,6 +971,8 @@ int main(int argc, char **argv)
                 game_init_slime(&state, s_seed);
             else if (mode == MODE_FROGS)
                 game_init_frogs(&state, s_seed);
+            else if (mode == MODE_FLOWER)
+                game_init_flower(&state, s_seed);
             else
                 game_init(&state, s_seed);
             displayed_super_meter = state.super_meter;
@@ -975,7 +981,7 @@ int main(int argc, char **argv)
             music_open_stream(&audio,
                 (mode == MODE_DEVIL) ? "assets/audio/bgm_devil_p1.wav"
                 : (mode == MODE_SLIME) ? "assets/audio/bgm_slime.wav"
-                : (mode == MODE_FROGS) ? "assets/audio/bgm_frogs.wav"
+                : (mode == MODE_FROGS || mode == MODE_FLOWER) ? "assets/audio/bgm_frogs.wav" /* flor: musica propia pendiente */
                                        : "assets/audio/bgm_veggies.wav",
                 0.20f);
         }
@@ -1229,7 +1235,7 @@ int main(int argc, char **argv)
         }
 
         bool just_paused = false;
-        bool in_boss_level = (mode == MODE_LEVEL || mode == MODE_DEVIL || mode == MODE_SLIME || mode == MODE_FROGS);
+        bool in_boss_level = (mode == MODE_LEVEL || mode == MODE_DEVIL || mode == MODE_SLIME || mode == MODE_FROGS || mode == MODE_FLOWER);
         if (!paused && trans.phase == SceneTrans::NONE && mode != MODE_TITLE && tracker.menu.back && !map_card && !(in_boss_level && end.mode != END_NONE))
         {
             paused = true;
@@ -1597,7 +1603,7 @@ int main(int argc, char **argv)
                 music_open_stream(&audio,
                     (mode == MODE_DEVIL) ? "assets/audio/bgm_devil_p1.wav"
                     : (mode == MODE_SLIME) ? "assets/audio/bgm_slime.wav"
-                    : (mode == MODE_FROGS) ? "assets/audio/bgm_frogs.wav"
+                    : (mode == MODE_FROGS || mode == MODE_FLOWER) ? "assets/audio/bgm_frogs.wav" /* flor: musica propia pendiente */
                                            : "assets/audio/bgm_veggies.wav",
                     0.20f);
             else
@@ -1613,6 +1619,8 @@ int main(int argc, char **argv)
                 game_init_slime(&state, retry_seed);
             else if (mode == MODE_FROGS)
                 game_init_frogs(&state, retry_seed);
+            else if (mode == MODE_FLOWER)
+                game_init_flower(&state, retry_seed);
             else
                 game_init(&state, retry_seed);
             displayed_super_meter = state.super_meter;

@@ -83,3 +83,10 @@ fn full_fight_runs_300_seconds_without_panics_and_platforms_carry_player() {
     run(&mut s, 60 * 40);
     assert_eq!(s.level_id, LEVEL_FLOWER);
 }
+
+#[test]
+fn flower_view_size_matches_ffi() {
+    // Debe coincidir con static_assert(sizeof(FlowerView) == 868) en ffi_core.h
+    assert_eq!(std::mem::size_of::<crate::levels::flower::view::FlowerObj>(), 20);
+    assert_eq!(std::mem::size_of::<crate::levels::flower::view::FlowerView>(), 868);
+}

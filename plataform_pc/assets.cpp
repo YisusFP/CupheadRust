@@ -66,6 +66,8 @@ static constexpr auto SLIME_BG_ATLAS = atlas_spec("assets/slime_bg_atlas_%d.png"
 static constexpr auto FROGS_ATLAS = atlas_spec("assets/frogs_atlas_%d.png", FROGS_FRAMES);
 static constexpr auto FROGS_MORPH_ATLAS = atlas_spec("assets/frogs_morph_atlas_%d.png", FROGS_MORPH_FRAMES);
 static constexpr auto FROGS_BG_ATLAS = atlas_spec("assets/frogs_bg_atlas_%d.png", FROGS_BG_FRAMES);
+static constexpr auto FLOWER_ATLAS = atlas_spec("assets/flower_atlas_%d.png", FLOWER_FRAMES);
+static bool g_flower_loaded = false;
 static bool g_frogs_morph_loaded = false;
 static bool g_frogs_main_loaded = false;
 
@@ -461,6 +463,28 @@ Assets load_frogs_assets(SDL_Renderer *r, bool mugman_palette)
     return assets;
 }
 
+Assets load_flower_assets(SDL_Renderer *r, bool mugman_palette)
+{
+    Assets assets = {};
+    load_atlas_pages(r, assets.cuphead, CUPHEAD_ATLAS_PAGES, CUPHEAD_ATLAS, mugman_palette);
+    assets.hud = load_sprite(r, "assets/hud_atlas.png");
+    load_atlas_pages(r, assets.explo, EXPLO_ATLAS_PAGES, EXPLO_ATLAS);
+    load_atlas_pages(r, assets.ui, UI_ATLAS_PAGES, UI_ATLAS);
+    assets.film_grain = load_film_grain(r);
+    load_atlas_pages(r, assets.flower, FLOWER_ATLAS_PAGES, FLOWER_ATLAS);
+    g_phase_loaded[0] = false;
+    g_phase_loaded[1] = false;
+    g_phase_loaded[2] = false;
+    g_dirt_loaded = false;
+    g_radish_loaded = false;
+    g_end_loaded = false;
+    g_devil_p3_loaded = false;
+    g_frogs_main_loaded = false;
+    g_frogs_morph_loaded = false;
+    g_flower_loaded = true;
+    return assets;
+}
+
 void step_frogs_assets(SDL_Renderer *r, Assets &assets, const GameState &state)
 {
     if (state.level_id != LEVEL_FROGS)
@@ -600,6 +624,21 @@ void reload_retry_assets(SDL_Renderer *r, Assets &assets)
     free_sprite(assets.defeat_background);
     assets.defeat_background_captured = false;
     g_end_loaded = false;
+    if (assets.flower[0].tex != nullptr || g_flower_loaded)
+    {
+        // Cagney Carnation: vuelve a cargar las paginas que faltan.
+        char path[64];
+        for (int i = 0; i < FLOWER_ATLAS_PAGES; i++)
+        {
+            if (!assets.flower[i].tex)
+            {
+                std::snprintf(path, sizeof(path), "assets/flower_atlas_%d.png", i);
+                assets.flower[i] = load_sprite(r, path);
+            }
+        }
+        g_flower_loaded = true;
+        return;
+    }
     if (assets.frogs_bg[0].tex != nullptr)
     {
         // Ribby & Croaks: vuelve a empezar con las ranas; la maquina se recarga al transformarse.
@@ -661,6 +700,8 @@ void free_level_assets(Assets &assets)
     free_atlas_staggered(assets.frogs_bg, FROGS_BG_ATLAS_PAGES, FROGS_BG_ATLAS_PAGES);
     free_sprite(assets.frogs_slot);
     free_sprite(assets.frogs_slot_flash);
+    free_atlas_staggered(assets.flower, FLOWER_ATLAS_PAGES, FLOWER_ATLAS_PAGES);
+    g_flower_loaded = false;
     g_frogs_main_loaded = false;
     g_frogs_morph_loaded = false;
     free_sprite(assets.winscreen_bg);

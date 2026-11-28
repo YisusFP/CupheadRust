@@ -575,6 +575,38 @@ static_assert(sizeof(FrogsView) == 1032, "FFI FrogsView size mismatch");
 
 // bits de FrogsView.sfx / FrogsView.loops: el orden es el de FROGS_ONESHOTS / FROGS_LOOPS (frogs_sfx_table.h)
 // y el de core/src/levels/frogs/sfx.rs. El bit i del one-shot o del bucle indexa la tabla.
+// Cagney Carnation: vista plana que rellena flower_view() (core/src/levels/flower/view.rs)
+typedef FrogsObj FlowerObj;
+const int FLOWER_MAX_SEEDS = 8;
+const int FLOWER_MAX_BOOMS = 2;
+const int FLOWER_MAX_BULS = 6;
+const int FLOWER_MAX_CLOUDS = 3;
+const int FLOWER_MAX_POLLEN = 4;
+const int FLOWER_MAX_MBULS = 4;
+const int FLOWER_MAX_VENUS = 3;
+const int FLOWER_MAX_CHOMPS = 3;
+const int FLOWER_MAX_HANDS = 4;
+const int FLOWER_MAX_SPROUTS = 4;
+
+struct FlowerView
+{
+    uint32_t sfx;
+    uint8_t man_state, vine_state, twinkle_state, phase2, dead, mini_state, mini_friendly, mini_alive;
+    float man_t, vine_t, twinkle_t, mini_t, mini_x, mini_y;
+    float plat_y[3];
+    FlowerObj seeds[FLOWER_MAX_SEEDS];
+    FlowerObj booms[FLOWER_MAX_BOOMS];
+    FlowerObj buls[FLOWER_MAX_BULS];
+    FlowerObj clouds[FLOWER_MAX_CLOUDS];
+    FlowerObj pollen[FLOWER_MAX_POLLEN];
+    FlowerObj mbuls[FLOWER_MAX_MBULS];
+    FlowerObj venus[FLOWER_MAX_VENUS];
+    FlowerObj chomps[FLOWER_MAX_CHOMPS];
+    FlowerObj hands[FLOWER_MAX_HANDS];
+    FlowerObj sprouts[FLOWER_MAX_SPROUTS];
+};
+static_assert(sizeof(FlowerView) == 868, "FFI FlowerView size mismatch");
+
 
 struct GameState
 {
@@ -733,6 +765,8 @@ extern "C"
     int32_t frogs_view(const GameState *state, FrogsView *out);
 
     int32_t devil_upcoming(const GameState *state, DevilUpcoming *out); // core/src/levels/devil/upcoming.rs
+    void game_init_flower(GameState *state, uint32_t seed);
+    int32_t flower_view(const GameState *state, FlowerView *out);
     int32_t devil_transition_view(const GameState *state, DevilTransView *out);
     void game_update(GameState *state, const InputState *input, float dt);
     bool devil_debug_throne_box(const GameState *state, uint32_t index, float (*bounds)[4]);
