@@ -1,8 +1,8 @@
 // Motor generico de AnimatorController de Unity (sin asignaciones; sin_std). Consume las tablas que genera
-// tools/gen_animator.py: estados con clip, transiciones por parametros (triggers y bools), Has Exit Time,
+// tools/gen_animator.py: estados con clip, transiciones por parametros (triggers, bools e ints), Has Exit Time,
 // Any State y eventos de animacion. Un nivel nuevo solo escribe su logica; las transiciones salen del .controller.
 
-/// Condicion de una transicion: modos de Unity 1 If (bool/trigger activo), 2 IfNot.
+/// Condicion de una transicion: modos de Unity 1 If (bool/trigger activo), 2 IfNot, 3 Greater, 4 Less (ints), 6 Equals, 7 NotEqual.
 #[derive(Clone, Copy)]
 pub struct Cond {
     pub p: u8,
@@ -60,6 +60,8 @@ pub struct Animator {
     pub bools: u32,
     /// triggers pendientes (se consumen al usarse en una transicion)
     pub triggers: u32,
+    /// parametros int (indice de parametro < 8)
+    pub ints: [i16; 8],
     /// sube en cada cambio de estado (para detectar reinicios del mismo estado)
     pub seq: u8,
     /// recien entro al estado: sus eventos de t = 0 aun no se dispararon
@@ -68,7 +70,7 @@ pub struct Animator {
 
 impl Animator {
     pub const fn new(table: &AnimTable) -> Self {
-        Animator { state: table.default, t: 0.0, bools: 0, triggers: 0, seq: 0, fresh: true }
+        Animator { state: table.default, t: 0.0, bools: 0, triggers: 0, ints: [0; 8], seq: 0, fresh: true }
     }
 
     /// Animator.Play("Estado"): salta al estado desde el inicio.
@@ -95,6 +97,16 @@ impl Animator {
         }
     }
 
+    pub fn set_int(&mut self, p: u8, v: i16) {
+        if (p as usize) < self.ints.len() {
+            self.ints[p as usize] = v;
+        }
+    }
+
+    fn int(&self, p: u8) -> i16 {
+        self.ints.get(p as usize).copied().unwrap_or(0)
+    }
+
     fn active(&self, p: u8) -> bool {
         (self.bools | self.triggers) & (1 << p) != 0
     }
@@ -103,7 +115,11 @@ impl Animator {
         tr.conds.iter().all(|c| match c.mode {
             1 => self.active(c.p),
             2 => !self.active(c.p),
-            _ => false, // float/int: ningun controller del juego los usa en estas transiciones
+            3 => (self.int(c.p) as f32) > c.v,
+            4 => (self.int(c.p) as f32) < c.v,
+            6 => (self.int(c.p) as f32) == c.v,
+            7 => (self.int(c.p) as f32) != c.v,
+            _ => false, // float: ningun controller del juego lo usa
         })
     }
 
@@ -127,25 +143,43 @@ impl Animator {
         for _ in 0..8 {
             let st = &table.states[self.state as usize];
             let (t0, t1) = (self.t, self.t + dt * st.speed);
+            let looping = st.looped && st.len > 0.0;
+            let (k0, k1) = if looping { ((t0 / st.len) as i32, (t1 / st.len) as i32) } else { (0, 0) };
             for e in st.events {
-                if e.t > 0.0 && e.t >= t0 && e.t < t1 {
-                    fired |= 1 << e.id;
+                // en clips con bucle el evento vuelve a dispararse en cada vuelta
+                for k in k0..=k1 {
+                    let te = e.t + k as f32 * st.len;
+                    if te > 0.0 && te >= t0 && te < t1 {
+                        fired |= 1 << e.id;
+                    }
                 }
             }
             self.t = t1;
             dt = 0.0;
             let norm = if st.len > 0.0 { self.t / st.len } else { 1.0 };
+            // Has Exit Time: en clips con bucle se cumple en cada vuelta (fraccion >= exit o al cruzar el final)
+            let crossed = looping && k1 > k0;
+            let exit_ok = |exit: f32| -> bool {
+                if norm < exit {
+                    return false;
+                }
+                if !looping || norm < 1.0 {
+                    return true;
+                }
+                let frac = norm - (norm as i32) as f32;
+                frac >= exit || (crossed && exit >= 1.0)
+            };
             // Any State primero, luego las del estado (prioridad de Unity)
             let mut chosen: Option<(Tr, f32)> = None;
             for tr in table.any {
-                if !tr.conds.is_empty() && self.conds_ok(tr) && (tr.self_ok || tr.to != self.state) && (!tr.has_exit || norm >= tr.exit) {
+                if !tr.conds.is_empty() && self.conds_ok(tr) && (tr.self_ok || tr.to != self.state) && (!tr.has_exit || exit_ok(tr.exit)) {
                     chosen = Some((*tr, 0.0));
                     break;
                 }
             }
             if chosen.is_none() {
                 for tr in st.trans {
-                    if !self.conds_ok(tr) || (tr.has_exit && norm < tr.exit) {
+                    if !self.conds_ok(tr) || (tr.has_exit && !exit_ok(tr.exit)) {
                         continue;
                     }
                     let carry = if tr.has_exit { (self.t - tr.exit * st.len).max(0.0) } else { 0.0 };
@@ -214,5 +248,37 @@ mod tests {
         a.play(B);
         a.t = 0.9;
         assert!((a.clip_time(&T) - 0.5).abs() < 1e-6);
+    }
+
+    // Estados: 0 reposo con bucle y evento a 0.5 (vuelve cada vuelta), sale a 1 con int==2 al cruzar el final.
+    static T2: AnimTable = AnimTable {
+        default: 0,
+        any: &[],
+        states: &[
+            State { len: 1.0, looped: true, speed: 1.0, trans: &[Tr { to: 1, has_exit: true, exit: 1.0, self_ok: true, conds: &[Cond { p: 3, mode: 6, v: 2.0 }] }], events: &[Ev { t: 0.5, id: 7 }] },
+            State { len: 1.0, looped: true, speed: 1.0, trans: &[], events: &[] },
+        ],
+    };
+
+    #[test]
+    fn looped_events_repeat_and_int_exit_waits_for_lap_end() {
+        let mut a = Animator::new(&T2);
+        let mut n = 0;
+        for _ in 0..30 {
+            if a.step(&T2, 0.1) & (1 << 7) != 0 {
+                n += 1;
+            }
+        }
+        assert_eq!(n, 3, "el evento se repite en cada vuelta");
+        a.set_int(3, 2);
+        a.step(&T2, 0.05); // t = 3.05 s -> vuelta recien empezada: cruza el final y sale
+        assert_eq!(a.state, 1);
+        let mut b = Animator::new(&T2);
+        b.step(&T2, 0.3);
+        b.set_int(3, 2);
+        b.step(&T2, 0.3);
+        assert_eq!(b.state, 0, "a media vuelta espera");
+        b.step(&T2, 0.5);
+        assert_eq!(b.state, 1, "al cruzar el final de la vuelta");
     }
 }
