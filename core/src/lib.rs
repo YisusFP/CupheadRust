@@ -7,6 +7,7 @@ mod levels;
 mod math;
 pub mod menu;
 mod overworld;
+mod plane;
 mod player;
 mod rng;
 mod types;
