@@ -242,6 +242,13 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
     uint32_t dflags = state.devil.sfx_flags;
     uint32_t p3flags = state.devil.sfx_p3_flags;
     uint32_t sflags = state.slime.sfx_flags;
+    uint32_t fflags = 0;
+    if (state.level_id == LEVEL_FROGS)
+    {
+        FrogsView fv;
+        if (frogs_view(&state, &fv))
+            fflags = fv.sfx;
+    }
     bool is_shooting = state.is_shooting;
     bool shoot_changed = (is_shooting != prev_shoot);
 
@@ -414,6 +421,24 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
         play_variant(audio, bank.sfx_devil_p3_swoop_end, 2, 0.58f);
     if (p3flags & DEVIL_P3_SFX_CRY)
         play_variant(audio, bank.sfx_devil_p3_cry, 2, 0.75f);
+    // Ribby & Croaks: bits de FrogsView.sfx -> fila de bank.sfx_frogs (orden de FROGS_SFX_NAMES)
+    if (fflags != 0)
+    {
+        static const struct { uint32_t bit; int row; int n; float vol; } MAP[] = {
+            {FSFX_FIREBALL, 0, 4, 0.55f}, {FSFX_CLAP, 1, 4, 0.62f}, {FSFX_FIREFLY, 2, 6, 0.50f},
+            {FSFX_FIREFLY_DIE, 3, 4, 0.55f}, {FSFX_COIN, 4, 3, 0.45f}, {FSFX_FAN, 5, 1, 0.65f},
+            {FSFX_ROLL, 6, 1, 0.65f}, {FSFX_MORPH, 7, 1, 0.75f}, {FSFX_ARM_DOWN, 8, 4, 0.65f},
+            {FSFX_SWITCH, 9, 4, 0.60f}, {FSFX_SLOT_SPIN, 10, 3, 0.55f}, {FSFX_SLOT_STOP, 11, 4, 0.55f},
+            {FSFX_ATTACK, 12, 4, 0.65f}, {FSFX_RAGE, 13, 1, 0.65f}};
+        for (const auto &m : MAP)
+            if (fflags & m.bit)
+            {
+                if (m.n > 1)
+                    play_variant(audio, bank.sfx_frogs[m.row], m.n, m.vol);
+                else
+                    play_clip(audio, bank.sfx_frogs[m.row][0], m.vol);
+            }
+    }
     // 'Ruse of an Ooze': AudioManager.Play por key en SlimeLevelSlime/SlimeLevelTombstone
     if (sflags != 0)
     {
@@ -562,7 +587,8 @@ enum AppMode
     MODE_SANDBOX_MAP,
     MODE_LEVEL,
     MODE_DEVIL,
-    MODE_SLIME
+    MODE_SLIME,
+    MODE_FROGS
 };
 
 int main(int argc, char **argv)
@@ -579,6 +605,8 @@ int main(int argc, char **argv)
             initial_mode = MODE_DEVIL;
         else if (std::strcmp(argv[1], "--slime") == 0)
             initial_mode = MODE_SLIME;
+        else if (std::strcmp(argv[1], "--frogs") == 0)
+            initial_mode = MODE_FROGS;
         else if (std::strcmp(argv[1], "--map") == 0 || std::strcmp(argv[1], "--worldmap") == 0)
             initial_mode = MODE_WORLDMAP;
         else if (std::strcmp(argv[1], "--tutorial") == 0)
@@ -742,8 +770,8 @@ int main(int argc, char **argv)
             tutorial_free_assets(tutorial_assets);
         if (keep != MODE_WORLDMAP)
             worldmap_free_assets(map_assets);
-        bool keep_level = (keep == MODE_LEVEL || keep == MODE_DEVIL || keep == MODE_SLIME);
-        uint8_t want_kind = (keep == MODE_DEVIL) ? 2 : (keep == MODE_SLIME) ? 3 : (keep == MODE_LEVEL) ? 1 : 0;
+        bool keep_level = (keep == MODE_LEVEL || keep == MODE_DEVIL || keep == MODE_SLIME || keep == MODE_FROGS);
+        uint8_t want_kind = (keep == MODE_DEVIL) ? 2 : (keep == MODE_SLIME) ? 3 : (keep == MODE_FROGS) ? 4 : (keep == MODE_LEVEL) ? 1 : 0;
         if (level_assets_loaded && (!keep_level || loaded_level_kind != want_kind))
         {
             free_level_assets(assets);
@@ -791,7 +819,7 @@ int main(int argc, char **argv)
 
     auto enter_mode = [&](AppMode next, uint8_t house_spawn_mode = 0) {
         mode = next;
-        if (mode != MODE_LEVEL && mode != MODE_DEVIL && mode != MODE_SLIME)
+        if (mode != MODE_LEVEL && mode != MODE_DEVIL && mode != MODE_SLIME && mode != MODE_FROGS)
         {
             level_from_map = false;
             return_map = MODE_WORLDMAP;
@@ -812,7 +840,7 @@ int main(int argc, char **argv)
         tracker.pending_confirm = false;
         tracker.menu = {};
         free_inactive_assets(mode);
-        if (mode == MODE_LEVEL || mode == MODE_DEVIL || mode == MODE_SLIME || mode == MODE_SANDBOX_MAP)
+        if (mode == MODE_LEVEL || mode == MODE_DEVIL || mode == MODE_SLIME || mode == MODE_FROGS || mode == MODE_SANDBOX_MAP)
             free_sprite(shared_grain);
         else if (!shared_grain.tex)
             shared_grain = load_sprite(renderer, "assets/film_grain_atlas.png", SDL_BLENDMODE_MOD);
@@ -889,7 +917,7 @@ int main(int argc, char **argv)
         else
         {
             ensure_bank();
-            uint8_t want_kind = (mode == MODE_DEVIL) ? 2 : (mode == MODE_SLIME) ? 3 : 1;
+            uint8_t want_kind = (mode == MODE_DEVIL) ? 2 : (mode == MODE_SLIME) ? 3 : (mode == MODE_FROGS) ? 4 : 1;
             if (level_assets_loaded && (level_is_mugman != is_mugman || loaded_level_kind != want_kind))
             {
                 free_level_assets(assets);
@@ -901,6 +929,7 @@ int main(int argc, char **argv)
                 assets = (mode == MODE_DEVIL)
                     ? load_devil_assets(renderer, is_mugman)
                     : (mode == MODE_SLIME) ? load_slime_assets(renderer, is_mugman)
+                    : (mode == MODE_FROGS) ? load_frogs_assets(renderer, is_mugman)
                                            : load_level_assets(renderer, is_mugman);
                 level_assets_loaded = true;
                 loaded_level_kind = want_kind;
@@ -912,6 +941,8 @@ int main(int argc, char **argv)
                 game_init_devil(&state, s_seed);
             else if (mode == MODE_SLIME)
                 game_init_slime(&state, s_seed);
+            else if (mode == MODE_FROGS)
+                game_init_frogs(&state, s_seed);
             else
                 game_init(&state, s_seed);
             displayed_super_meter = state.super_meter;
@@ -920,6 +951,7 @@ int main(int argc, char **argv)
             music_open_stream(&audio,
                 (mode == MODE_DEVIL) ? "assets/audio/bgm_devil_p1.wav"
                 : (mode == MODE_SLIME) ? "assets/audio/bgm_slime.wav"
+                : (mode == MODE_FROGS) ? "assets/audio/bgm_frogs.wav"
                                        : "assets/audio/bgm_veggies.wav",
                 0.20f);
         }
@@ -949,7 +981,7 @@ int main(int argc, char **argv)
 
     auto enter_worldmap = [&]() {
         map_card = false;
-        if ((mode == MODE_LEVEL || mode == MODE_SLIME) && level_from_map)
+        if ((mode == MODE_LEVEL || mode == MODE_SLIME || mode == MODE_FROGS) && level_from_map)
             restore_map_position();
         if (active_save >= 0 && active_save < 3)
         {
@@ -1173,7 +1205,7 @@ int main(int argc, char **argv)
         }
 
         bool just_paused = false;
-        bool in_boss_level = (mode == MODE_LEVEL || mode == MODE_DEVIL || mode == MODE_SLIME);
+        bool in_boss_level = (mode == MODE_LEVEL || mode == MODE_DEVIL || mode == MODE_SLIME || mode == MODE_FROGS);
         if (!paused && trans.phase == SceneTrans::NONE && mode != MODE_TITLE && tracker.menu.back && !map_card && !(in_boss_level && end.mode != END_NONE))
         {
             paused = true;
@@ -1508,7 +1540,7 @@ int main(int argc, char **argv)
                         autosave_progress();
                     }
                     level_from_map = true;
-                    start_transition(entry == MAP_ENTRY_SLIME ? MODE_SLIME : MODE_LEVEL, 0, 0.35f, 2);
+                    start_transition(entry == MAP_ENTRY_SLIME ? MODE_SLIME : entry == MAP_ENTRY_FROGS ? MODE_FROGS : MODE_LEVEL, 0, 0.35f, 2);
                     break;
                 }
             }
@@ -1541,6 +1573,7 @@ int main(int argc, char **argv)
                 music_open_stream(&audio,
                     (mode == MODE_DEVIL) ? "assets/audio/bgm_devil_p1.wav"
                     : (mode == MODE_SLIME) ? "assets/audio/bgm_slime.wav"
+                    : (mode == MODE_FROGS) ? "assets/audio/bgm_frogs.wav"
                                            : "assets/audio/bgm_veggies.wav",
                     0.20f);
             else
@@ -1554,6 +1587,8 @@ int main(int argc, char **argv)
                 game_init_devil(&state, retry_seed);
             else if (mode == MODE_SLIME)
                 game_init_slime(&state, retry_seed);
+            else if (mode == MODE_FROGS)
+                game_init_frogs(&state, retry_seed);
             else
                 game_init(&state, retry_seed);
             displayed_super_meter = state.super_meter;
@@ -1597,10 +1632,12 @@ int main(int argc, char **argv)
         if (end.result_ready && !win_progress_saved)
         {
             win_progress_saved = true;
-            if ((mode == MODE_LEVEL || mode == MODE_SLIME) && level_from_map && active_save >= 0 && active_save < 3)
+            if ((mode == MODE_LEVEL || mode == MODE_SLIME || mode == MODE_FROGS) && level_from_map && active_save >= 0 && active_save < 3)
             {
                 const uint8_t grade = static_cast<uint8_t>(end.target_grade + 1);
-                const bool changed = (mode == MODE_SLIME)
+                const bool changed = (mode == MODE_FROGS)
+                    ? record_frogs_win(menu_state.slots[active_save])
+                    : (mode == MODE_SLIME)
                     ? record_slime_win(menu_state.slots[active_save], profile_progress.slots[active_save], grade)
                     : record_root_pack_win(menu_state.slots[active_save], profile_progress.slots[active_save], grade);
                 if (changed)
@@ -1630,6 +1667,8 @@ int main(int argc, char **argv)
         music_refill(&audio);
         if (sim_active)
             step_level_phase_assets(renderer, assets, state);
+        if (sim_active && mode == MODE_FROGS)
+            step_frogs_assets(renderer, assets, state);
         if (did_step || first_frame || end.mode != END_NONE || end.closing || trans.phase != SceneTrans::NONE)
         {
             const double render_time = (double)(now_ticks - render_start_ticks) / freq;

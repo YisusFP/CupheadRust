@@ -31,7 +31,16 @@ void worldmap_draw_difficulty_card(SDL_Renderer *r, const WorldMapAssets &assets
     card_blit(r, assets.card_fader, cx, cy, 1.0f, a);
     card_blit(r, assets.card_bg, cx, cy, 1.0f, a);
     const int ti = (entry == MAP_ENTRY_SLIME) ? 1 : 0;
-    card_blit(r, assets.card_title[ti], cx, top + 28.0f + assets.card_title[ti].h * 0.5f, 1.0f, a);
+    if (entry == MAP_ENTRY_FROGS)
+    {
+        // Sin imagen de titulo exportada todavia: se escribe con la fuente del menu.
+        const SDL_Color ink = {40, 28, 20, a};
+        const float st = 420.0f / (float)measure_text("CLIP JOINT CALAMITY", FONT_FELIX_START);
+        draw_text(r, assets.entry_font_pages, "CLIP JOINT CALAMITY", FONT_FELIX_START, cx,
+                  top + 100.0f, st, ink, true);
+    }
+    else
+        card_blit(r, assets.card_title[ti], cx, top + 28.0f + assets.card_title[ti].h * 0.5f, 1.0f, a);
     card_blit(r, assets.card_in, cx, top + 112.0f, 1.0f, a);
     card_blit(r, assets.card_legal, cx, top + 485.0f, 1.0f, a);
 

@@ -85,6 +85,7 @@ void worldmap_render(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &
                      SDL_Texture *film_grain, bool show_debug, bool present = true, bool root_pack_cleared = false);
 const uint8_t MAP_ENTRY_VEGGIES = 1;
 const uint8_t MAP_ENTRY_SLIME = 2;
+const uint8_t MAP_ENTRY_FROGS = 3;
 void worldmap_draw_entry_prompt(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets);
 
 // Tarjeta de seleccion de dificultad que aparece al entrar a un nivel (difficulty: 0 Simple, 1 Regular, 2 Experto).

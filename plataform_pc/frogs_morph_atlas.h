@@ -25,7 +25,12 @@ enum FrogsMorphAnim {
     SLOT_BISON_LARGE_LOOP = 17,
     SLOT_TIGER_IDLE = 18,
     SLOT_SNAKE_IDLE = 19,
-    FROGS_MORPH_ANIM_COUNT = 20
+    SLOT_TIGER_BULLET = 20,
+    SLOT_TIGER_BULLET_FX = 21,
+    SLOT_TIGER_TOP = 22,
+    SLOT_BISON_TOP = 23,
+    FM_ATTACK_TOP = 24,
+    FROGS_MORPH_ANIM_COUNT = 25
 };
 
 static const SpriteAnimDef FROGS_MORPH_ANIMS[FROGS_MORPH_ANIM_COUNT] = {
@@ -49,9 +54,14 @@ static const SpriteAnimDef FROGS_MORPH_ANIMS[FROGS_MORPH_ANIM_COUNT] = {
     { 104,   6, 24.0f, true  }, // SLOT_BISON_LARGE_LOOP
     { 110,  10, 24.0f, true  }, // SLOT_TIGER_IDLE
     { 120,  10, 24.0f, true  }, // SLOT_SNAKE_IDLE
+    { 130,   3, 24.0f, true  }, // SLOT_TIGER_BULLET
+    { 133,   7, 24.0f, true  }, // SLOT_TIGER_BULLET_FX
+    { 140,  10, 24.0f, true  }, // SLOT_TIGER_TOP
+    { 150,  10, 24.0f, true  }, // SLOT_BISON_TOP
+    { 160,   6, 24.0f, true  }, // FM_ATTACK_TOP
 };
 
-static const SpriteFrame FROGS_MORPH_FRAMES[130] = {
+static const SpriteFrame FROGS_MORPH_FRAMES[166] = {
     { 7,  759,    2, 653, 760,  -504,  -723 }, // tallfrog_slotman_initial_open_0001
     { 7, 1352,  764, 653, 760,  -506,  -723 }, // tallfrog_slotman_initial_open_0002
     { 9,  657,    2, 653, 756,  -505,  -719 }, // tallfrog_slotman_initial_open_0003
@@ -106,7 +116,7 @@ static const SpriteFrame FROGS_MORPH_FRAMES[130] = {
     { 8, 1312,  764, 653, 760,  -506,  -723 }, // tallfrog_slotman_attack_transition_0002
     { 8,  657,  764, 653, 760,  -504,  -723 }, // tallfrog_slotman_attack_transition_0001
     { 2,  559, 1721, 554, 183,  -752,  -498 }, // tallfrog_slotman_spit_0001
-    { 0, 1861, 1865, 105,  54,  -304,  -500 }, // tallfrog_slotman_spit_0002
+    { 2, 1792, 1986, 105,  54,  -304,  -500 }, // tallfrog_slotman_spit_0002
     { 2,    2, 1721, 555, 194,  -752,  -498 }, // tallfrog_slotman_spit_0003
     { 1,    2, 1809, 559, 182,  -752,  -496 }, // tallfrog_slotman_spit_0004
     { 2,    2, 1526, 558, 193,  -752,  -496 }, // tallfrog_slotman_spit_0005
@@ -134,26 +144,26 @@ static const SpriteFrame FROGS_MORPH_FRAMES[130] = {
     { 0, 1089, 1522, 891, 341,  -512,  -216 }, // slot_machine_dust_front_0013
     { 0, 1991,  849,  54,  79,   -29,   -37 }, // tallfrog_slotman_coin_0001
     { 0, 1991,  764,  50,  83,   -26,   -40 }, // tallfrog_slotman_coin_0002
-    { 1,  890, 1865,  75,  44,   -39,   -19 }, // tallfrog_slotman_coin_0003
-    { 1,  890, 1808,  80,  55,   -42,   -24 }, // tallfrog_slotman_coin_0004
-    { 2, 1115, 1671, 244, 146,  -120,   -58 }, // tallfrog_slotman_platform_bison_0001
-    { 3, 1722,    2, 243, 147,  -119,   -60 }, // tallfrog_slotman_platform_bison_0002
-    { 1,  642, 1614, 247, 147,  -124,   -60 }, // tallfrog_slotman_platform_bison_0003
-    { 2, 1115, 1819, 244, 146,  -124,   -58 }, // tallfrog_slotman_platform_bison_0004
-    { 2, 1767,  773, 245, 147,  -123,   -60 }, // tallfrog_slotman_platform_bison_0005
-    { 2,  562, 1526, 244, 147,  -120,   -60 }, // tallfrog_slotman_platform_bison_0006
-    { 2, 1767, 1220, 245, 146,  -121,   -58 }, // tallfrog_slotman_platform_bison_0007
-    { 1, 1657, 1478, 246, 146,  -124,   -59 }, // tallfrog_slotman_platform_bison_0008
-    { 2, 1767, 1516, 245, 145,  -124,   -58 }, // tallfrog_slotman_platform_bison_0009
-    { 1, 1657, 1626, 246, 146,  -122,   -58 }, // tallfrog_slotman_platform_bison_0010
+    { 1,  571, 1763,  75,  44,   -39,   -19 }, // tallfrog_slotman_coin_0003
+    { 1, 1573, 1965,  80,  55,   -42,   -24 }, // tallfrog_slotman_coin_0004
+    { 3, 1722,  745, 244, 146,  -120,   -58 }, // tallfrog_slotman_platform_bison_0001
+    { 3,  248, 1740, 243, 147,  -119,   -60 }, // tallfrog_slotman_platform_bison_0002
+    { 1,  571, 1614, 247, 147,  -124,   -60 }, // tallfrog_slotman_platform_bison_0003
+    { 3,    2, 1592, 244, 146,  -124,   -58 }, // tallfrog_slotman_platform_bison_0004
+    { 2, 1792, 1688, 245, 147,  -123,   -60 }, // tallfrog_slotman_platform_bison_0005
+    { 3, 1722,  149, 244, 147,  -120,   -60 }, // tallfrog_slotman_platform_bison_0006
+    { 2,  809, 1526, 245, 146,  -121,   -58 }, // tallfrog_slotman_platform_bison_0007
+    { 2, 1792,  473, 246, 146,  -124,   -59 }, // tallfrog_slotman_platform_bison_0008
+    { 3, 1722,    2, 245, 145,  -124,   -58 }, // tallfrog_slotman_platform_bison_0009
+    { 2, 1792,  621, 246, 146,  -122,   -58 }, // tallfrog_slotman_platform_bison_0010
     { 0, 1982, 1617,  62,  91,   -31,   -63 }, // tallfrog_slotman_platform_bison_flame_sm_0001
     { 0, 1982, 1710,  64,  90,   -29,   -62 }, // tallfrog_slotman_platform_bison_flame_sm_0002
-    { 0, 1968, 1865,  65,  87,   -32,   -58 }, // tallfrog_slotman_platform_bison_flame_sm_0003
-    { 0, 1922, 1954,  63,  84,   -30,   -57 }, // tallfrog_slotman_platform_bison_flame_sm_0004
-    { 0, 1861, 1954,  59,  86,   -28,   -57 }, // tallfrog_slotman_platform_bison_flame_sm_0005
+    { 1,  890, 1614,  65,  87,   -32,   -58 }, // tallfrog_slotman_platform_bison_flame_sm_0003
+    { 1,  972, 1112,  63,  84,   -30,   -57 }, // tallfrog_slotman_platform_bison_flame_sm_0004
+    { 1,  911, 1703,  59,  86,   -28,   -57 }, // tallfrog_slotman_platform_bison_flame_sm_0005
     { 0, 1982, 1522,  64,  93,   -30,   -65 }, // tallfrog_slotman_platform_bison_flame_sm_0006
-    { 1,  891, 1614,  68, 192,   -36,  -166 }, // tallfrog_slotman_platform_bison_flame_lg_0001
-    { 1,  571, 1614,  69, 320,   -33,  -273 }, // tallfrog_slotman_platform_bison_flame_lg_0002
+    { 1,  820, 1614,  68, 192,   -36,  -166 }, // tallfrog_slotman_platform_bison_flame_lg_0001
+    { 2, 1792,    2,  69, 320,   -33,  -273 }, // tallfrog_slotman_platform_bison_flame_lg_0002
     { 1, 1946,    2,  75, 462,   -34,  -409 }, // tallfrog_slotman_platform_bison_flame_lg_0003
     { 1, 1573, 1329,  82, 634,   -33,  -581 }, // tallfrog_slotman_platform_bison_flame_lg_0004
     { 1,  972, 1329, 102, 709,   -52,  -656 }, // tallfrog_slotman_platform_bison_flame_lg_0005
@@ -162,24 +172,60 @@ static const SpriteFrame FROGS_MORPH_FRAMES[130] = {
     { 1, 1376, 1329,  97, 705,   -45,  -654 }, // tallfrog_slotman_platform_bison_flame_lg_0008
     { 1, 1475, 1329,  96, 705,   -46,  -653 }, // tallfrog_slotman_platform_bison_flame_lg_0009
     { 1, 1076, 1329, 100, 709,   -48,  -656 }, // tallfrog_slotman_platform_bison_flame_lg_0010
-    { 2,  808, 1526, 244, 147,  -120,   -60 }, // tallfrog_slotman_platform_tiger_0001
-    { 3, 1722,  151, 243, 147,  -120,   -60 }, // tallfrog_slotman_platform_tiger_0002
-    { 1,  642, 1763, 246, 147,  -124,   -60 }, // tallfrog_slotman_platform_tiger_0003
-    { 2, 1361, 1671, 244, 146,  -124,   -58 }, // tallfrog_slotman_platform_tiger_0004
-    { 2, 1767,  922, 245, 147,  -123,   -60 }, // tallfrog_slotman_platform_tiger_0005
-    { 2, 1054, 1522, 244, 147,  -120,   -60 }, // tallfrog_slotman_platform_tiger_0006
-    { 1, 1657, 1774, 246, 146,  -122,   -58 }, // tallfrog_slotman_platform_tiger_0007
-    { 2, 1788,    2, 246, 146,  -124,   -59 }, // tallfrog_slotman_platform_tiger_0008
-    { 2, 1607, 1811, 244, 145,  -124,   -58 }, // tallfrog_slotman_platform_tiger_0009
-    { 2, 1788,  150, 246, 146,  -122,   -58 }, // tallfrog_slotman_platform_tiger_00010
-    { 2, 1788,  446, 245, 175,  -121,   -88 }, // tallfrog_slotman_platform_snake_0001
-    { 3, 1722,  300, 243, 147,  -119,   -60 }, // tallfrog_slotman_platform_snake_0002
-    { 2, 1788,  623, 245, 148,  -124,   -60 }, // tallfrog_slotman_platform_snake_0003
-    { 2, 1361, 1819, 244, 146,  -124,   -58 }, // tallfrog_slotman_platform_snake_0004
-    { 2, 1767, 1071, 245, 147,  -122,   -60 }, // tallfrog_slotman_platform_snake_0005
-    { 2, 1300, 1522, 244, 147,  -120,   -60 }, // tallfrog_slotman_platform_snake_0006
-    { 1, 1657, 1329, 246, 147,  -122,   -60 }, // tallfrog_slotman_platform_snake_0007
-    { 2, 1767, 1368, 245, 146,  -124,   -59 }, // tallfrog_slotman_platform_snake_0008
-    { 2, 1607, 1663, 244, 146,  -124,   -59 }, // tallfrog_slotman_platform_snake_0009
-    { 2, 1788,  298, 246, 146,  -122,   -58 }, // tallfrog_slotman_platform_snake_00010
+    { 3, 1722,  298, 244, 147,  -120,   -60 }, // tallfrog_slotman_platform_tiger_0001
+    { 3,  248, 1889, 243, 147,  -120,   -60 }, // tallfrog_slotman_platform_tiger_0002
+    { 1, 1657, 1846, 246, 147,  -124,   -60 }, // tallfrog_slotman_platform_tiger_0003
+    { 3,    2, 1740, 244, 146,  -124,   -58 }, // tallfrog_slotman_platform_tiger_0004
+    { 2, 1792, 1837, 245, 147,  -123,   -60 }, // tallfrog_slotman_platform_tiger_0005
+    { 3, 1722,  447, 244, 147,  -120,   -60 }, // tallfrog_slotman_platform_tiger_0006
+    { 2, 1792,  769, 246, 146,  -122,   -58 }, // tallfrog_slotman_platform_tiger_0007
+    { 2, 1792,  917, 246, 146,  -124,   -59 }, // tallfrog_slotman_platform_tiger_0008
+    { 3,  494, 1522, 244, 145,  -124,   -58 }, // tallfrog_slotman_platform_tiger_0009
+    { 2, 1792, 1065, 246, 146,  -122,   -58 }, // tallfrog_slotman_platform_tiger_00010
+    { 2, 1792, 1361, 245, 175,  -121,   -88 }, // tallfrog_slotman_platform_snake_0001
+    { 3,  493, 1740, 243, 147,  -119,   -60 }, // tallfrog_slotman_platform_snake_0002
+    { 2, 1792, 1538, 245, 148,  -124,   -60 }, // tallfrog_slotman_platform_snake_0003
+    { 3,    2, 1888, 244, 146,  -124,   -58 }, // tallfrog_slotman_platform_snake_0004
+    { 2,  562, 1526, 245, 147,  -122,   -60 }, // tallfrog_slotman_platform_snake_0005
+    { 3, 1722,  596, 244, 147,  -120,   -60 }, // tallfrog_slotman_platform_snake_0006
+    { 2, 1792,  324, 246, 147,  -122,   -60 }, // tallfrog_slotman_platform_snake_0007
+    { 2, 1459, 1522, 245, 146,  -124,   -59 }, // tallfrog_slotman_platform_snake_0008
+    { 3,  248, 1592, 244, 146,  -124,   -59 }, // tallfrog_slotman_platform_snake_0009
+    { 2, 1792, 1213, 246, 146,  -122,   -58 }, // tallfrog_slotman_platform_snake_00010
+    { 1, 1905, 1920, 107,  99,   -46,   -18 }, // tallfrog_slotman_platform_tiger_bullet_0001
+    { 2,  974, 1906, 104,  99,   -44,   -19 }, // tallfrog_slotman_platform_tiger_bullet_0002
+    { 3,  979, 1927, 104,  99,   -48,   -18 }, // tallfrog_slotman_platform_tiger_bullet_0003
+    { 1, 1905, 1846, 127,  72,   -59,    10 }, // tallfrog_slotman_platform_tiger_bullet_fx_0001
+    { 2, 1459, 1670, 146,  76,   -73,   -18 }, // tallfrog_slotman_platform_tiger_bullet_fx_0002
+    { 2, 1863,  196, 157, 105,   -69,   -60 }, // tallfrog_slotman_platform_tiger_bullet_fx_0003
+    { 2, 1863,   99, 168,  95,   -77,   -72 }, // tallfrog_slotman_platform_tiger_bullet_fx_0004
+    { 0, 1861, 1865, 181,  99,   -90,   -80 }, // tallfrog_slotman_platform_tiger_bullet_fx_0005
+    { 2, 1863,    2, 181,  95,   -90,   -83 }, // tallfrog_slotman_platform_tiger_bullet_fx_0006
+    { 0, 1861, 1966, 167,  67,   -76,   -60 }, // tallfrog_slotman_platform_tiger_bullet_fx_0007
+    { 3, 1463, 1851, 238, 128,  -115,   -45 }, // tallfrog_slotman_platform_tiger_top_0001
+    { 3, 1704, 1720, 238, 127,  -115,   -45 }, // tallfrog_slotman_platform_tiger_top_0002
+    { 3,  981, 1592, 240, 128,  -119,   -45 }, // tallfrog_slotman_platform_tiger_top_0003
+    { 3, 1703, 1851, 238, 128,  -119,   -45 }, // tallfrog_slotman_platform_tiger_top_0004
+    { 3,  979, 1796, 240, 129,  -118,   -45 }, // tallfrog_slotman_platform_tiger_top_0005
+    { 3, 1463, 1721, 239, 128,  -115,   -45 }, // tallfrog_slotman_platform_tiger_top_0006
+    { 2,  245, 1917, 241, 128,  -117,   -45 }, // tallfrog_slotman_platform_tiger_top_0007
+    { 2,  731, 1906, 241, 127,  -120,   -45 }, // tallfrog_slotman_platform_tiger_top_0008
+    { 3,  493, 1889, 241, 127,  -121,   -45 }, // tallfrog_slotman_platform_tiger_top_0009
+    { 2,    2, 1917, 241, 129,  -117,   -45 }, // tallfrog_slotman_platform_tiger_top_0010
+    { 3, 1706,  893, 238, 127,  -115,   -44 }, // tallfrog_slotman_platform_bison_top_0001
+    { 3, 1706, 1151, 238, 125,  -114,   -43 }, // tallfrog_slotman_platform_bison_top_0002
+    { 3,  736, 1889, 241, 126,  -119,   -42 }, // tallfrog_slotman_platform_bison_top_0003
+    { 3, 1706, 1022, 238, 127,  -119,   -44 }, // tallfrog_slotman_platform_bison_top_0004
+    { 3, 1221, 1722, 240, 127,  -118,   -43 }, // tallfrog_slotman_platform_bison_top_0005
+    { 3, 1465, 1592, 239, 126,  -115,   -42 }, // tallfrog_slotman_platform_bison_top_0006
+    { 3, 1223, 1592, 240, 127,  -116,   -44 }, // tallfrog_slotman_platform_bison_top_0007
+    { 3,  738, 1669, 241, 125,  -120,   -43 }, // tallfrog_slotman_platform_bison_top_0008
+    { 3, 1221, 1851, 240, 124,  -120,   -42 }, // tallfrog_slotman_platform_bison_top_0009
+    { 2,  488, 1917, 241, 128,  -117,   -44 }, // tallfrog_slotman_platform_bison_top_00010
+    { 1, 1657, 1602, 342, 242,  -246,  -320 }, // tallfrog_slotman_attack_top_0001
+    { 1,  563, 1809, 346, 216,  -249,  -310 }, // tallfrog_slotman_attack_top_0002
+    { 2, 1115, 1759, 341, 246,  -248,  -340 }, // tallfrog_slotman_attack_top_0003
+    { 1, 1657, 1329, 342, 271,  -246,  -352 }, // tallfrog_slotman_attack_top_0004
+    { 2, 1458, 1759, 332, 247,  -242,  -329 }, // tallfrog_slotman_attack_top_0005
+    { 2, 1115, 1522, 342, 235,  -243,  -318 }, // tallfrog_slotman_attack_top_0006
 };

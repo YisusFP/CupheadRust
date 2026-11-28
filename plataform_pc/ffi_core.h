@@ -5,6 +5,7 @@
 const uint8_t LEVEL_VEGGIES = 0;
 const uint8_t LEVEL_DEVIL = 1;
 const uint8_t LEVEL_SLIME = 2;
+const uint8_t LEVEL_FROGS = 3;
 const uint32_t DEVIL_THRONE_MOVING_BOXES = 13;
 
 const int MAX_BULLETS = 32;
@@ -534,6 +535,57 @@ struct InputState
     bool ex_pressed;
 };
 
+// 'Ribby & Croaks': vista plana que rellena frogs_view() (core/src/levels/frogs/view.rs)
+struct FrogsObj
+{
+    uint8_t alive, kind, flag, flag2;
+    float x, y, age, extra;
+};
+
+const int FROGS_MAX_FIREBALLS = 16;
+const int FROGS_MAX_CLAPS = 8;
+const int FROGS_MAX_FIREFLIES = 10;
+const int FROGS_MAX_COINS = 6;
+const int FROGS_MAX_SLOT_BULLETS = 8;
+
+struct FrogsView
+{
+    uint32_t sfx;
+    uint8_t state, short_anim, short_hidden, short_right;
+    float short_x, short_y, short_t;
+    uint8_t tall_anim, tall_hidden, demon_alive, morph_active;
+    float tall_x, tall_t;
+    uint8_t morph_anim, morph_dead, morph_demon, slots_visible;
+    float morph_t, mouth_t;
+    float slot_offset[3];
+    uint8_t slot_flash[4];
+    float fan_force;
+    uint8_t handle_enabled, damageable, _pad[2];
+    FrogsObj fireballs[FROGS_MAX_FIREBALLS];
+    FrogsObj claps[FROGS_MAX_CLAPS];
+    FrogsObj fireflies[FROGS_MAX_FIREFLIES];
+    FrogsObj coins[FROGS_MAX_COINS];
+    FrogsObj slot_bullets[FROGS_MAX_SLOT_BULLETS];
+};
+static_assert(sizeof(FrogsObj) == 20, "FFI FrogsObj size mismatch");
+static_assert(sizeof(FrogsView) == 1028, "FFI FrogsView size mismatch");
+
+// bits de FrogsView.sfx (core/src/levels/frogs/game.rs)
+const uint32_t FSFX_FIREBALL = 1u << 0;
+const uint32_t FSFX_CLAP = 1u << 1;
+const uint32_t FSFX_FIREFLY = 1u << 2;
+const uint32_t FSFX_COIN = 1u << 3;
+const uint32_t FSFX_FAN = 1u << 4;
+const uint32_t FSFX_ROLL = 1u << 5;
+const uint32_t FSFX_MORPH = 1u << 6;
+const uint32_t FSFX_ARM_DOWN = 1u << 7;
+const uint32_t FSFX_SLOT_SPIN = 1u << 8;
+const uint32_t FSFX_SLOT_STOP = 1u << 9;
+const uint32_t FSFX_ATTACK = 1u << 10;
+const uint32_t FSFX_RAGE = 1u << 11;
+const uint32_t FSFX_FIREFLY_DIE = 1u << 12;
+const uint32_t FSFX_SWITCH = 1u << 13;
+
 struct GameState
 {
     float x;
@@ -618,6 +670,7 @@ struct GameState
     float ground_y;
     DevilState devil;
     SlimeState slime; // 'Ruse of an Ooze' (agregado al final para no mover offsets)
+    alignas(8) uint64_t frogs[440]; // 'Ribby & Croaks': FrogsGame opaco, se lee con frogs_view()
 };
 
 const float INTRO_CARD_START = 1.9f;      // 0.4 + 0.25 + 0.25 + LevelIntroTime(1.0)
@@ -648,7 +701,8 @@ static_assert(sizeof(DevilSwooper) == 32, "FFI DevilSwooper size mismatch");
 static_assert(sizeof(DevilState) == 1472, "FFI DevilState size mismatch");
 static_assert(sizeof(SlimeState) == 284, "FFI SlimeState size mismatch");
 static_assert(sizeof(InputState) == 8, "FFI InputState size mismatch");
-static_assert(sizeof(GameState) == 5280, "FFI GameState size mismatch");
+static_assert(sizeof(GameState) == 8800, "FFI GameState size mismatch");
+static_assert(offsetof(GameState, frogs) == 5280, "FFI frogs offset mismatch");
 static_assert(offsetof(GameState, slime) == 4996, "FFI slime offset mismatch");
 static_assert(offsetof(GameState, vfx_rng) == 3512, "FFI vfx_rng offset mismatch");
 static_assert(offsetof(GameState, devil) == 3524, "FFI devil offset mismatch");
@@ -663,6 +717,8 @@ extern "C"
     void game_init(GameState *state, uint32_t seed);
     void game_init_devil(GameState *state, uint32_t seed);
     void game_init_slime(GameState *state, uint32_t seed);
+    void game_init_frogs(GameState *state, uint32_t seed);
+    int32_t frogs_view(const GameState *state, FrogsView *out);
     void game_update(GameState *state, const InputState *input, float dt);
     bool devil_debug_throne_box(const GameState *state, uint32_t index, float (*bounds)[4]);
     bool devil_debug_phase_pending(const GameState *state);

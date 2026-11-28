@@ -21,4 +21,5 @@ struct ProfileProgress
 void title_menu_load_profile(MenuState &ms, ProfileProgress &progress);
 bool title_menu_save_profile(const MenuState &ms, const ProfileProgress &progress);
 bool record_slime_win(SaveSlot &slot, SlotProgress &progress, uint8_t grade);
+bool record_frogs_win(SaveSlot &slot);
 bool record_root_pack_win(SaveSlot &slot, SlotProgress &progress, uint8_t grade);

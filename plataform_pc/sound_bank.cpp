@@ -22,6 +22,11 @@ static void free_variant_set(SoundClip (&set)[N])
         free_wav(&set[i]);
 }
 
+// nombre y cantidad de tomas de cada fila de sfx_frogs
+static const char *const FROGS_SFX_NAMES[14] = {"fireball", "clap", "firefly", "firefly_die", "coin", "fan", "roll",
+                                                "morph", "arm_down", "arm_up", "spin", "mouth", "attack", "rage"};
+static const int FROGS_SFX_COUNTS[14] = {4, 4, 6, 4, 3, 1, 1, 1, 4, 4, 3, 4, 4, 1};
+
 SoundBank load_sound_bank()
 {
     SoundBank bank = {};
@@ -138,6 +143,13 @@ SoundBank load_sound_bank()
     bank.sfx_slime_tomb_drop = load_wav("assets/audio/sfx_slime_tomb_drop.wav");
     load_variant_set(bank.sfx_slime_tomb_slide, 5, "assets/audio/sfx_slime_tomb_slide_01.wav", "assets/audio/sfx_slime_tomb_slide_%02d.wav", 2);
     bank.sfx_slime_tomb_splat_start = load_wav("assets/audio/sfx_slime_tomb_splat_start.wav");
+    for (int k = 0; k < 14; k++)
+        for (int i = 0; i < FROGS_SFX_COUNTS[k]; i++)
+        {
+            char path[80];
+            std::snprintf(path, sizeof(path), "assets/audio/sfx_frogs_%s_%02d.wav", FROGS_SFX_NAMES[k], i + 1);
+            bank.sfx_frogs[k][i] = load_wav(path);
+        }
     bank.sfx_slime_tomb_death = load_wav("assets/audio/sfx_slime_tomb_death.wav");
     return bank;
 }
@@ -253,5 +265,8 @@ void free_sound_bank(SoundBank &bank)
     free_wav(&bank.sfx_slime_tomb_drop);
     free_variant_set(bank.sfx_slime_tomb_slide);
     free_wav(&bank.sfx_slime_tomb_splat_start);
+    for (int k = 0; k < 14; k++)
+        for (int i = 0; i < FROGS_SFX_COUNTS[k]; i++)
+            free_wav(&bank.sfx_frogs[k][i]);
     free_wav(&bank.sfx_slime_tomb_death);
 }

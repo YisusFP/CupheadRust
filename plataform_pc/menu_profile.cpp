@@ -120,6 +120,16 @@ bool record_slime_win(SaveSlot &slot, SlotProgress &progress, uint8_t grade)
     return true;
 }
 
+bool record_frogs_win(SaveSlot &slot)
+{
+    // Ribby & Croaks: por ahora solo avanza el porcentaje de la partida (sin nota guardada).
+    if (!slot.used || slot.percent >= 45)
+        return false;
+    slot.world = std::max<uint8_t>(slot.world, 1);
+    slot.percent = 45;
+    return true;
+}
+
 bool title_menu_save_profile(const MenuState &ms, const ProfileProgress &progress)
 {
     uint8_t bytes[profile_bytes] = {};

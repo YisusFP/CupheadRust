@@ -18,6 +18,9 @@
 #include "devil_p3_atlas.h"
 #include "slime_atlas.h"
 #include "slime_bg_atlas.h"
+#include "frogs_atlas.h"
+#include "frogs_morph_atlas.h"
+#include "frogs_bg_atlas.h"
 
 struct Sprite
 {
@@ -48,6 +51,11 @@ struct Assets
     Sprite devil_p3[DEVIL_P3_ATLAS_PAGES];
     Sprite slime[SLIME_ATLAS_PAGES];
     Sprite slime_bg[SLIME_BG_ATLAS_PAGES];
+    Sprite frogs[FROGS_ATLAS_PAGES];             // Ribby & Croaks: ranas, bolas de fuego, luciernagas
+    Sprite frogs_morph[FROGS_MORPH_ATLAS_PAGES]; // maquina tragamonedas (se carga al transformarse)
+    Sprite frogs_bg[FROGS_BG_ATLAS_PAGES];       // salon de jazz y publico
+    Sprite frogs_slot;                           // tira de simbolos de los rodillos
+    Sprite frogs_slot_flash;
 };
 
 struct SoundBank
@@ -164,6 +172,8 @@ struct SoundBank
     SoundClip sfx_slime_tomb_drop;
     SoundClip sfx_slime_tomb_slide[5];
     SoundClip sfx_slime_tomb_splat_start;
+    // Ribby & Croaks: una fila por sonido (ver FROGS_SFX_NAMES en sound_bank.cpp), hasta 6 tomas
+    SoundClip sfx_frogs[14][6];
     SoundClip sfx_slime_tomb_death;
 };
 
@@ -172,6 +182,9 @@ void free_sprite(Sprite &s);
 Assets load_level_assets(SDL_Renderer *r, bool mugman_palette = false);
 Assets load_devil_assets(SDL_Renderer *r, bool mugman_palette = false);
 Assets load_slime_assets(SDL_Renderer *r, bool mugman_palette = false);
+Assets load_frogs_assets(SDL_Renderer *r, bool mugman_palette = false);
+// Carga la maquina al empezar la transformacion y libera las ranas cuando ya no se ven.
+void step_frogs_assets(SDL_Renderer *r, Assets &assets, const GameState &state);
 void ensure_end_assets(SDL_Renderer *r, Assets &assets);
 void step_level_phase_assets(SDL_Renderer *r, Assets &assets, const GameState &state);
 void reload_retry_assets(SDL_Renderer *r, Assets &assets);

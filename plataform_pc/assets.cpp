@@ -65,6 +65,11 @@ static constexpr auto UI_ATLAS = atlas_spec("assets/ui_atlas_%d.png", UI_FRAMES)
 static constexpr auto END_ATLAS = atlas_spec("assets/end_atlas_%d.png", END_FRAMES);
 static constexpr auto SLIME_ATLAS = atlas_spec("assets/slime_atlas_%d.png", SLIME_FRAMES);
 static constexpr auto SLIME_BG_ATLAS = atlas_spec("assets/slime_bg_atlas_%d.png", SLIME_BG_FRAMES);
+static constexpr auto FROGS_ATLAS = atlas_spec("assets/frogs_atlas_%d.png", FROGS_FRAMES);
+static constexpr auto FROGS_MORPH_ATLAS = atlas_spec("assets/frogs_morph_atlas_%d.png", FROGS_MORPH_FRAMES);
+static constexpr auto FROGS_BG_ATLAS = atlas_spec("assets/frogs_bg_atlas_%d.png", FROGS_BG_FRAMES);
+static bool g_frogs_morph_loaded = false;
+static bool g_frogs_main_loaded = false;
 
 static Sprite create_texture_from_rgba(SDL_Renderer *r, unsigned char *pixels, int w, int h, SDL_BlendMode blend, int pitch = 0)
 {
@@ -423,6 +428,51 @@ Assets load_slime_assets(SDL_Renderer *r, bool mugman_palette)
     return assets;
 }
 
+Assets load_frogs_assets(SDL_Renderer *r, bool mugman_palette)
+{
+    Assets assets = {};
+    load_atlas_pages(r, assets.cuphead, CUPHEAD_ATLAS_PAGES, CUPHEAD_ATLAS, mugman_palette);
+    assets.hud = load_sprite(r, "assets/hud_atlas.png");
+    load_atlas_pages(r, assets.explo, EXPLO_ATLAS_PAGES, EXPLO_ATLAS);
+    load_atlas_pages(r, assets.ui, UI_ATLAS_PAGES, UI_ATLAS);
+    assets.film_grain = load_film_grain(r);
+    load_atlas_pages(r, assets.frogs, FROGS_ATLAS_PAGES, FROGS_ATLAS);
+    load_atlas_pages(r, assets.frogs_bg, FROGS_BG_ATLAS_PAGES, FROGS_BG_ATLAS);
+    assets.frogs_slot = load_sprite(r, "assets/frogs_slot.png", SDL_BLENDMODE_BLEND);
+    assets.frogs_slot_flash = load_sprite(r, "assets/frogs_slot_flash.png", SDL_BLENDMODE_BLEND);
+    g_phase_loaded[0] = false;
+    g_phase_loaded[1] = false;
+    g_phase_loaded[2] = false;
+    g_dirt_loaded = false;
+    g_radish_loaded = false;
+    g_end_loaded = false;
+    g_devil_p3_loaded = false;
+    g_frogs_main_loaded = true;
+    g_frogs_morph_loaded = false;
+    return assets;
+}
+
+void step_frogs_assets(SDL_Renderer *r, Assets &assets, const GameState &state)
+{
+    if (state.level_id != LEVEL_FROGS)
+        return;
+    FrogsView v;
+    if (!frogs_view(&state, &v))
+        return;
+    // La maquina se necesita desde que las ranas empiezan a transformarse (state == Morph).
+    if (v.state == 2 && !g_frogs_morph_loaded)
+    {
+        load_atlas_pages(r, assets.frogs_morph, FROGS_MORPH_ATLAS_PAGES, FROGS_MORPH_ATLAS);
+        g_frogs_morph_loaded = true;
+    }
+    // Con la maquina ya activa las ranas, el fuego y las luciernagas no se vuelven a dibujar.
+    if (v.morph_active && g_frogs_main_loaded && v.tall_hidden && v.short_hidden)
+    {
+        free_atlas_staggered(assets.frogs, FROGS_ATLAS_PAGES, FROGS_ATLAS_PAGES);
+        g_frogs_main_loaded = false;
+    }
+}
+
 void ensure_end_assets(SDL_Renderer *r, Assets &assets)
 {
     if (g_end_loaded)
@@ -584,6 +634,23 @@ void reload_retry_assets(SDL_Renderer *r, Assets &assets)
     free_sprite(assets.defeat_background);
     assets.defeat_background_captured = false;
     g_end_loaded = false;
+    if (assets.frogs_bg[0].tex != nullptr)
+    {
+        // Ribby & Croaks: vuelve a empezar con las ranas; la maquina se recarga al transformarse.
+        free_atlas_staggered(assets.frogs_morph, FROGS_MORPH_ATLAS_PAGES, FROGS_MORPH_ATLAS_PAGES);
+        g_frogs_morph_loaded = false;
+        char path[64];
+        for (int i = 0; i < FROGS_ATLAS_PAGES; i++)
+        {
+            if (!assets.frogs[i].tex)
+            {
+                std::snprintf(path, sizeof(path), "assets/frogs_atlas_%d.png", i);
+                assets.frogs[i] = load_sprite(r, path);
+            }
+        }
+        g_frogs_main_loaded = true;
+        return;
+    }
     if (assets.devil_bg[0].tex != nullptr)
     {
         free_atlas_staggered(assets.devil_p3, DEVIL_P3_ATLAS_PAGES, DEVIL_P3_ATLAS_PAGES);
@@ -632,6 +699,13 @@ void free_level_assets(Assets &assets)
     free_atlas_staggered(assets.slime, SLIME_ATLAS_PAGES, SLIME_ATLAS_PAGES);
     free_atlas_staggered(assets.slime_bg, SLIME_BG_ATLAS_PAGES, SLIME_BG_ATLAS_PAGES);
     slime_rays_free();
+    free_atlas_staggered(assets.frogs, FROGS_ATLAS_PAGES, FROGS_ATLAS_PAGES);
+    free_atlas_staggered(assets.frogs_morph, FROGS_MORPH_ATLAS_PAGES, FROGS_MORPH_ATLAS_PAGES);
+    free_atlas_staggered(assets.frogs_bg, FROGS_BG_ATLAS_PAGES, FROGS_BG_ATLAS_PAGES);
+    free_sprite(assets.frogs_slot);
+    free_sprite(assets.frogs_slot_flash);
+    g_frogs_main_loaded = false;
+    g_frogs_morph_loaded = false;
     free_sprite(assets.winscreen_bg);
     free_sprite(assets.defeat_background);
     assets.defeat_background_captured = false;
