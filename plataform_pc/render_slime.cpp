@@ -1,3 +1,4 @@
+#include "slime_rays.h"
 #include "render_anim.h"
 #include <cmath>
 
@@ -82,21 +83,6 @@ static float light_scale(int light)
     }
 }
 
-static Uint8 light_alpha(int light)
-{
-    // La mascara ya trae el haz en el canal alfa; se modula con el alfa del
-    // SpriteRenderer original (0.478..0.903) para que no lave el bosque.
-    switch (light)
-    {
-    case 1: return 118; // a: 0.759 * 0.61
-    case 2: return 134; // b: 0.866 * 0.61
-    case 3: return 74;  // c: 0.478 * 0.61
-    case 4: return 80;  // d: 0.516 * 0.61
-    case 5: return 140; // d(1): 0.903 * 0.61
-    default: return 120;
-    }
-}
-
 static void draw_bg_item(SDL_Renderer *r, const Assets &assets, const SlimeBgItem &it, float time)
 {
     const SpriteAnimDef &anim = SLIME_BG_ANIMS[it.anim];
@@ -108,18 +94,14 @@ static void draw_bg_item(SDL_Renderer *r, const Assets &assets, const SlimeBgIte
     const SpriteFrame &f = SLIME_BG_FRAMES[fidx];
     if (it.light != 0)
     {
-        // Mascara precocinada a alfa en el atlas (tools/pack_slime_atlas.py): el haz
-        // se dibuja con BLEND normal usando el alfa del SpriteRenderer de la escena.
-        SDL_Texture *tex = assets.slime_bg[f.page].tex;
+        // Shader LightRay: dos texturas deslizantes recortadas por la mascara (slime_rays.cpp).
+        SDL_Texture *tex = slime_ray_texture(r, it.light, time);
         if (!tex)
             return;
         const float s = light_scale(it.light) * g_cam_zoom;
-        SDL_Rect src = {f.x, f.y, f.w, f.h};
         SDL_FRect dst = {to_screen_fx(it.x) + (float)f.ox * s, to_screen_fy(it.y) + (float)f.oy * s,
                          (float)f.w * s, (float)f.h * s};
-        SDL_SetTextureAlphaMod(tex, light_alpha(it.light));
-        SDL_RenderCopyF(r, tex, &src, &dst);
-        SDL_SetTextureAlphaMod(tex, 255);
+        SDL_RenderCopyF(r, tex, nullptr, &dst);
         return;
     }
     draw_sprite_frame(r, assets.slime_bg, f, to_screen_fx(it.x), to_screen_fy(it.y), false, false);

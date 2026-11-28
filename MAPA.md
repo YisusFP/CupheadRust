@@ -45,6 +45,7 @@ En el men√∫, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci√
 - [slime/body/](core/src/levels/slime/body/mod.rs) (`consts`, `helpers`, `jump`, `punch`, `morph`) reproduce `SlimeLevelSlime.cs`: salto bajo/alto segun `patternString`, punetazo, morph de 7.5 s y muerte con espera de 3.5 s.
 - [slime/tombstone.rs](core/src/levels/slime/tombstone.rs) reproduce `SlimeLevelTombstone.cs`: caida de 0.2 s desde y=550, barrido a 950 u/s, pase centrado en el jugador y golpe con ventana de dano de los eventos del clip.
 - [slime_atlas.h](plataform_pc/slime_atlas.h) / [slime_bg_atlas.h](plataform_pc/slime_bg_atlas.h) tablas autogeneradas (61 animaciones + fondo del bosque).
+- [slime_rays.cpp](plataform_pc/slime_rays.cpp) reproduce el shader `LightRay` (dos texturas que se deslizan en sentidos opuestos, recortadas por la mascara del rayo, 24 pasos/s).
 - [render_slime.cpp](plataform_pc/render_slime.cpp) dibuja el bosque por `m_SortingOrder`, la sombra, el slime, la lapida, el polvo y la explosion.
 - [pack_slime_atlas.py](../tools/pack_slime_atlas.py) muestrea los `.anim` originales a su `m_SampleRate` y empaqueta los atlas.
 - [pack_slime_audio.py](../tools/pack_slime_audio.py) convierte musica y SFX del nivel a WAV 22050 Hz.

@@ -1,4 +1,5 @@
 #include "assets.h"
+#include "slime_rays.h"
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
@@ -630,6 +631,7 @@ void free_level_assets(Assets &assets)
     free_atlas_staggered(assets.devil_p3, DEVIL_P3_ATLAS_PAGES, DEVIL_P3_ATLAS_PAGES);
     free_atlas_staggered(assets.slime, SLIME_ATLAS_PAGES, SLIME_ATLAS_PAGES);
     free_atlas_staggered(assets.slime_bg, SLIME_BG_ATLAS_PAGES, SLIME_BG_ATLAS_PAGES);
+    slime_rays_free();
     free_sprite(assets.winscreen_bg);
     free_sprite(assets.defeat_background);
     assets.defeat_background_captured = false;
