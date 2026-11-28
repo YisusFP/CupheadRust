@@ -241,7 +241,7 @@ fn devil_queues_phase_changes_during_windup_and_finishes_the_active_attack() {
     assert_eq!(s.devil.body_anim, ANIM_RAM_START);
     assert_eq!(s.enemy.hp, DEVIL_P1_END_HP - 4.0);
     let mut clapped = false;
-    for _ in 0..300 {
+    for _i in 0..420 {
         s.devil.sfx_flags = 0;
         update_ai(&mut s, dt);
         clapped |= s.devil.sfx_flags & DEVIL_SFX_RAM_CLAP != 0;

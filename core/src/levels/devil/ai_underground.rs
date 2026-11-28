@@ -9,26 +9,38 @@ pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: 
         DEVIL_STATE_P2_GIANT => {
             match state.devil.sub_phase {
                 0 => {
+                    // eye_cr: el codigo pide el ataque (trigger) y espera `hesitate` desde ese momento;
+                    // la cabeza lo empieza al terminar su vuelta de Idle (Has Exit Time), ver sub 3/4.
                     state.devil.p3_head_anim = P3_HEAD_IDLE;
                     state.devil.p3_head_x = -35.0;
                     state.devil.hesitate_timer -= dt;
                     if !phase_pending && state.devil.hesitate_timer <= 0.0 {
                         let pat = GIANT_HEAD_PATTERNS[(state.devil.p3_pattern_idx as usize) % GIANT_HEAD_PATTERNS.len()];
                         state.devil.p3_pattern_idx = (state.devil.p3_pattern_idx + 1) % (GIANT_HEAD_PATTERNS.len() as u8);
+                        if pat == 0 {
+                            state.devil.sub_phase = 3;
+                            state.devil.bomb_on_left = rand_bool(&mut state.rng);
+                            state.devil.hesitate_timer = rand_float(&mut state.rng, 6.5, 8.0);
+                        } else {
+                            state.devil.sub_phase = 4;
+                            state.devil.hesitate_timer = rand_float(&mut state.rng, 5.0, 6.5);
+                        }
+                    }
+                }
+                3 | 4 => {
+                    state.devil.hesitate_timer -= dt;
+                    if idle_loop_ended(state.enemy.anim_time, dt, P3_IDLE_LOOP) {
                         state.devil.state_timer = 0.0;
                         state.enemy.anim_time = 0.0;
-                        if pat == 0 {
-                            // BombEye (6.5..8.0s ciclo total)
+                        if state.devil.sub_phase == 3 {
+                            // BombEye
                             state.devil.sub_phase = 1;
-                            state.devil.bomb_on_left = rand_bool(&mut state.rng);
                             state.devil.p3_head_anim = if state.devil.bomb_on_left { P3_HEAD_BOMB_L } else { P3_HEAD_BOMB_R };
-                            state.devil.hesitate_timer = rand_float(&mut state.rng, 6.5, 8.0);
                             state.devil.sfx_p3_flags |= DEVIL_P3_SFX_BOMB_ATK;
                         } else {
-                            // SkullEye / Golden Axe (5.0..6.5s ciclo total)
+                            // SkullEye
                             state.devil.sub_phase = 2;
                             state.devil.p3_head_anim = P3_HEAD_SPIRAL;
-                            state.devil.hesitate_timer = rand_float(&mut state.rng, 5.0, 6.5);
                             state.devil.sfx_p3_flags |= DEVIL_P3_SFX_SPIRAL_ATK;
                         }
                     }
@@ -76,7 +88,7 @@ pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: 
                     }
                     if state.devil.hesitate_timer <= 0.0 {
                         state.devil.sub_phase = 0;
-                        state.devil.hesitate_timer = 0.2;
+                        state.devil.hesitate_timer = 0.0;
                     }
                 }
                 _ => {
@@ -109,7 +121,7 @@ pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: 
                     }
                     if state.devil.hesitate_timer <= 0.0 {
                         state.devil.sub_phase = 0;
-                        state.devil.hesitate_timer = 0.2;
+                        state.devil.hesitate_timer = 0.0;
                     }
                 }
             }

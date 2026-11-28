@@ -57,3 +57,22 @@ fn dragon_boxes_keep_the_render_origin_until_the_attack_clip_ends() {
     assert!(!unsafe { devil_debug_throne_box(&state, 4, &mut bounds) });
     assert_eq!(state.devil.body_anim, ANIM_DRAGON_END);
 }
+
+#[test]
+fn next_attack_waits_for_the_end_of_the_idle_loop() {
+    // Idle -> ataque tiene Has Exit Time: aunque el codigo ya este listo, el clip arranca a los 1.5 s de Idle
+    let mut s = boss_state();
+    s.devil.boss_state = DEVIL_STATE_IDLE;
+    s.devil.hesitate_timer = 0.0;
+    s.enemy.anim_time = 0.0;
+    let dt = 1.0 / 60.0;
+    let mut started_at = -1.0;
+    for i in 0..200 {
+        update_ai(&mut s, dt);
+        if s.devil.boss_state != DEVIL_STATE_IDLE {
+            started_at = (i + 1) as f32 * dt;
+            break;
+        }
+    }
+    assert!((started_at - 1.5).abs() < 0.03, "empezo a {}", started_at);
+}

@@ -338,7 +338,7 @@ pub(super) fn start_next_pattern(state: &mut GameState) {
                 state.devil.spider_next = false;
                 state.devil.boss_state = DEVIL_STATE_SPIDER;
                 state.devil.body_anim = ANIM_SPIDER_START;
-                state.devil.spider_attacks_left = 3 + (next_rand(&mut state.rng) % 4) as u8;
+                state.devil.spider_attacks_left = 3 + (next_rand(&mut state.rng) % 3) as u8; // Random.Range(3, 6)
                 state.devil.sfx_flags |= DEVIL_SFX_SPIDER_INTRO;
             } else {
                 state.devil.spider_next = true;

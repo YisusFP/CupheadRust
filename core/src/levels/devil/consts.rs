@@ -53,6 +53,22 @@ pub const P3_FAT_ATK: u8 = 36;
 pub const P3_FAT_DEATH: u8 = 37;
 pub const P3_FAT_DEATH_LOOP: u8 = 38;
 
+// Idle -> ataque tiene Has Exit Time = 1 en los Animator originales: el ataque pedido empieza al
+// terminar la vuelta de Idle en curso (sitting devil: 36 fotogramas a 24 fps; cabeza: 20 a 24 fps).
+pub(super) const P1_IDLE_LOOP: f32 = 36.0 / 24.0;
+pub(super) const P3_IDLE_LOOP: f32 = 20.0 / 24.0;
+
+/// True si en este paso el clip en bucle (largo `len`, tiempo `t` desde que empezo) termino una vuelta.
+pub(super) fn idle_loop_ended(t: f32, dt: f32, len: f32) -> bool {
+    let prev = t - dt;
+    t >= len && libm_floor(t / len) > libm_floor(prev.max(0.0) / len)
+}
+
+fn libm_floor(x: f32) -> f32 {
+    let i = x as i32 as f32;
+    if i > x { i - 1.0 } else { i }
+}
+
 // Estados globales de The Devil
 pub const DEVIL_STATE_INTRO: u8 = 0;
 pub const DEVIL_STATE_IDLE: u8 = 1;

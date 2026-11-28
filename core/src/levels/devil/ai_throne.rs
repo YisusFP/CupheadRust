@@ -9,9 +9,12 @@ pub(super) fn update_throne_room(state: &mut GameState, dt: f32, phase_pending: 
             state.enemy.anim_time = 0.0;
         }
         DEVIL_STATE_IDLE => {
+            // El codigo pide el ataque cuando acaba su espera; el Animator lo empieza al terminar la vuelta
+            // de Idle (Has Exit Time). Si el pedido llega justo despues del final, espera otra vuelta.
             state.devil.body_anim = ANIM_IDLE;
+            let ready_before = state.devil.hesitate_timer <= 0.0;
             state.devil.hesitate_timer -= dt;
-            if !phase_pending && state.devil.hesitate_timer <= 0.0 {
+            if !phase_pending && ready_before && idle_loop_ended(state.enemy.anim_time, dt, P1_IDLE_LOOP) {
                 start_next_pattern(state);
             }
         }
@@ -27,7 +30,7 @@ pub(super) fn update_throne_room(state: &mut GameState, dt: f32, phase_pending: 
                     }
                 }
                 1 => {
-                    state.devil.state_timer -= 2.0 * dt;
+                    state.devil.state_timer -= 2.0 * dt; // compensa el += dt de arriba: cuenta atras real
                     if state.devil.state_timer <= 0.0 {
                         state.devil.sub_phase = 2;
                         state.devil.arm_state = 1;
@@ -81,7 +84,7 @@ pub(super) fn update_throne_room(state: &mut GameState, dt: f32, phase_pending: 
                     if state.devil.state_timer >= 50.0 / 24.0 {
                         state.devil.body_anim = ANIM_IDLE;
                         state.devil.boss_state = DEVIL_STATE_IDLE;
-                        state.devil.hesitate_timer = 0.15;
+                        state.devil.hesitate_timer = 0.0;
                         state.enemy.anim_time = 0.0;
                     }
                 }
@@ -157,7 +160,7 @@ pub(super) fn update_throne_room(state: &mut GameState, dt: f32, phase_pending: 
                     if state.devil.state_timer >= 40.0 / 24.0 {
                         state.devil.body_anim = ANIM_IDLE;
                         state.devil.boss_state = DEVIL_STATE_IDLE;
-                        state.devil.hesitate_timer = 1.5;
+                        state.devil.hesitate_timer = 0.0; // spider_cr: hesitate a la par que Spider_End
                         state.enemy.anim_time = 0.0;
                     }
                 }
@@ -275,7 +278,7 @@ pub(super) fn update_throne_room(state: &mut GameState, dt: f32, phase_pending: 
                         } else {
                             state.devil.sfx_flags |= DEVIL_SFX_PROJ_STOP;
                             state.devil.boss_state = DEVIL_STATE_IDLE;
-                            state.devil.hesitate_timer = 1.5;
+                            state.devil.hesitate_timer = 0.0; // Idle ya corre desde el fin de Trident_End
                         }
                     }
                 }
