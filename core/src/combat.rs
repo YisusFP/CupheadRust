@@ -315,9 +315,10 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
             1 => circle_intersects_aabb(eb.x, eb.y - 13.0, 20.0, state.x, player_cy, player_hw, player_hh),
             2 => eb.death_delay <= 0.0 && mini_carrot_hits_player(&eb, state.x, player_cy, player_hw, player_hh),
             _ => {
-                // Intro (0..0.25s): offset (0, 0), r: 10->40; Idle (>=0.25s): offset (-5, +3), r=60
+                // anim_level_veggies_carrot_hypno_ring_intro: r 10->40 lineal en 0.2083s (pendiente 144), offset (0, 0);
+                // despues (Idle) vuelve al prefab: offset (-5, +3), r=60
                 if eb.anim_time < 0.25 {
-                    let r = 10.0 + 120.0 * eb.anim_time;
+                    let r = (10.0 + 144.0 * eb.anim_time).min(40.0);
                     circle_intersects_aabb(eb.x, eb.y, r, state.x, player_cy, player_hw, player_hh)
                 } else {
                     circle_intersects_aabb(eb.x - 5.0, eb.y + 3.0, 60.0, state.x, player_cy, player_hw, player_hh)
