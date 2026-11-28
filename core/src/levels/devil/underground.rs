@@ -77,12 +77,11 @@ pub fn step_devil_platforms(state: &mut GameState, dt: f32) {
         pl.prev_y = pl.y;
         match pl.state_id {
             1 => {
-                // RaisingUp: 115 px @ 185 px/s = 0.6216s easeInOutSine
-                const MOVE_T: f32 = 115.0 / 185.0;
+                // raise_cr(riseSpeed 115, maxHeight 165): 165 px en 1.435 s, easeInOutSine
                 pl.timer += dt;
-                pl.y = ease_in_out_sine(base_y, base_y + 115.0, pl.timer / MOVE_T);
-                if pl.timer >= MOVE_T {
-                    pl.y = base_y + 115.0;
+                pl.y = ease_in_out_sine(base_y, base_y + PLAT_RISE_H, pl.timer / PLAT_MOVE_T);
+                if pl.timer >= PLAT_MOVE_T {
+                    pl.y = base_y + PLAT_RISE_H;
                     pl.timer = 0.0;
                     pl.state_id = 2;
                 }
@@ -96,18 +95,17 @@ pub fn step_devil_platforms(state: &mut GameState, dt: f32) {
                 }
             }
             3 => {
-                // Regresando a baseY
-                const MOVE_T: f32 = 115.0 / 185.0;
+                // Regresando a baseY (mismo tiempo)
                 pl.timer += dt;
-                pl.y = ease_in_out_sine(base_y + 115.0, base_y, pl.timer / MOVE_T);
-                if pl.timer >= MOVE_T {
+                pl.y = ease_in_out_sine(base_y + PLAT_RISE_H, base_y, pl.timer / PLAT_MOVE_T);
+                if pl.timer >= PLAT_MOVE_T {
                     pl.y = base_y;
                     pl.timer = 0.0;
                     pl.state_id = 0;
                 }
             }
             4 => {
-                const SINK_T: f32 = 300.0 / 200.0;
+                const SINK_T: f32 = 300.0 / 185.0; // lower_cr(exitSpeed 185): LOWER_DISTANCE 300
                 let sink_y = base_y - 300.0;
                 let previous_progress = ease_in_sine(0.0, 1.0, pl.timer / SINK_T);
                 pl.timer += dt;
@@ -126,22 +124,35 @@ pub fn step_devil_platforms(state: &mut GameState, dt: f32) {
         state.devil.plats[p] = pl;
     }
 
-    // 2. Selector de proxima plataforma que sube (riseDuringTearPhase = false en Fase 4)
+    // 2. platforms_cr: sigue riseString; si la que toca no esta en Idle, espera (riseDelayRange) hasta
+    //    que alguna lo este y pasa a la siguiente del patron sin subir nada. riseDuringTearPhase = false.
+    //    Bit 0x80 de plat_seq_idx = esperando a que haya alguna plataforma libre.
     if matches!(state.devil.boss_state, DEVIL_STATE_P2_GIANT | DEVIL_STATE_P3_HANDS)
         && !phase_change_requested(state)
     {
         state.devil.plat_timer -= dt;
-        if state.devil.plat_timer <= 0.0 {
-            for _ in 0..PLAT_RISE_SEQ.len() {
-                state.devil.plat_seq_idx = ((state.devil.plat_seq_idx as usize + 1) % PLAT_RISE_SEQ.len()) as u8;
-                let pidx = PLAT_RISE_SEQ[state.devil.plat_seq_idx as usize] as usize;
-                if state.devil.plats[pidx].state_id == 0 {
-                    state.devil.plats[pidx].state_id = 1;
-                    state.devil.plats[pidx].timer = 0.0;
-                    break;
+        let mut guard = 0;
+        while state.devil.plat_timer <= 0.0 && guard < PLAT_RISE_SEQ.len() * 2 {
+            guard += 1;
+            let any_idle = state.devil.plats.iter().any(|pl| pl.state_id == 0);
+            if state.devil.plat_seq_idx & 0x80 != 0 {
+                if !any_idle {
+                    state.devil.plat_timer += rand_float(&mut state.rng, 2.0, 3.5);
+                    continue;
                 }
+                state.devil.plat_seq_idx &= 0x7f;
             }
-            state.devil.plat_timer = rand_float(&mut state.rng, 2.0, 3.5);
+            let next = (state.devil.plat_seq_idx as usize + 1) % PLAT_RISE_SEQ.len();
+            state.devil.plat_seq_idx = next as u8;
+            let pidx = PLAT_RISE_SEQ[next] as usize;
+            if state.devil.plats[pidx].state_id == 0 {
+                state.devil.plats[pidx].state_id = 1;
+                state.devil.plats[pidx].timer = 0.0;
+                state.devil.plat_timer += rand_float(&mut state.rng, 2.0, 3.5);
+            } else if !any_idle {
+                state.devil.plat_seq_idx |= 0x80;
+                state.devil.plat_timer += rand_float(&mut state.rng, 2.0, 3.5);
+            }
         }
     }
 }

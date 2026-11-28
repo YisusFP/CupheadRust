@@ -23,7 +23,7 @@ pub(super) fn update_p3_chips_and_hazards(state: &mut GameState, dt: f32) {
                 state,
                 DevilP3Hazard {
                     x: PLAT_X[pidx],
-                    y: 520.0,
+                    y: 500.0, // DevilLevelFireball.SPAWN_Y
                     vx: 0.0,
                     vy: -215.0, // fallSpeed = 215, fallAcceleration = 515
                     origin_x: pidx as f32,

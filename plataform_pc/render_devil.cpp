@@ -361,8 +361,9 @@ static void draw_devil_underground(SDL_Renderer *r, const GameState &state, cons
         switch (h.kind)
         {
         case 0: // HAZ_CHIP (Ficha de poker en llamas: Top y Chip comparten origen en Fireball.prefab!)
-            draw_devil_p3_anim(r, assets.devil_p3, DEVIL_P3_CHIP_TOP, h.anim_time, h.x, h.y);
-            draw_devil_p3_anim(r, assets.devil_p3, DEVIL_P3_CHIP_FLAME, h.anim_time, h.x, h.y);
+            // escala 1.1 = Fireballs.size / 200 (DevilLevelFireball.Create)
+            draw_devil_p3_anim(r, assets.devil_p3, DEVIL_P3_CHIP_TOP, h.anim_time, h.x, h.y, false, false, 1.1f);
+            draw_devil_p3_anim(r, assets.devil_p3, DEVIL_P3_CHIP_FLAME, h.anim_time, h.x, h.y, false, false, 1.1f);
             break;
         case 1: // HAZ_CHIP_PIECE
             draw_devil_p3_anim(r, assets.devil_p3, h.sub_state == 0 ? DEVIL_P3_CHIP_PIECE_A : DEVIL_P3_CHIP_PIECE_B,

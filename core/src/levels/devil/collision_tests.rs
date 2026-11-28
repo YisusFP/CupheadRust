@@ -19,7 +19,7 @@ fn falling_chip_breaks_when_its_damage_box_reaches_the_deck() {
     chip.kind = HAZ_CHIP;
     chip.origin_x = 2.0;
     chip.x = PLAT_X[2];
-    chip.y = top + 90.0;
+    chip.y = top + 88.0; // el fondo de la caja (offset -64.1, medio alto 21.8) queda 2 px sobre la cubierta
     chip.vy = -215.0;
 
     update_p3_chips_and_hazards(&mut state, 1.0 / 60.0);

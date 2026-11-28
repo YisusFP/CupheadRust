@@ -98,6 +98,9 @@ pub const PLAT_BASE_Y: [f32; MAX_DEVIL_PLATS] = [-279.0, -344.0, -369.0, -345.0,
 pub const PLAT_HALF_W: f32 = 120.0;
 pub const PLAT_TOP_OFF: f32 = 33.2;
 
+/// GiantHeadPlatforms (Normal): riseSpeed 115, maxHeight 165, holdDelay 1, exitSpeed 185.
+pub const PLAT_RISE_H: f32 = 165.0;
+pub const PLAT_MOVE_T: f32 = 165.0 / 115.0;
 pub(super) const PLAT_RISE_SEQ: [u8; 15] = [0, 2, 1, 4, 3, 0, 4, 3, 1, 2, 0, 2, 4, 3, 1];
 pub(super) const SWOOPER_SLOTS_X: [f32; 13] = [
     -600.0, -300.0, 0.0, -400.0, 200.0, 400.0, -100.0, 500.0, -500.0, 300.0, -200.0, 100.0, 600.0,

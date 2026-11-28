@@ -302,7 +302,8 @@ fn devil_finishes_the_eye_attack_and_the_active_platform_before_advancing() {
     }
     assert_eq!(s.devil.boss_state, DEVIL_STATE_P2_GIANT);
     assert_eq!(s.devil.sub_phase, 0);
-    for _ in 0..40 {
+    for _ in 0..200 {
+        // la plataforma activa tarda 1.435 s en subir, 1 s arriba y 1.435 s en bajar
         step_devil_platforms(&mut s, dt);
         update_ai(&mut s, dt);
         if s.devil.boss_state == DEVIL_STATE_P3_HANDS {
@@ -453,15 +454,15 @@ fn devil_sinks_a_raised_platform_without_snapping_down() {
 
     let mut state = fresh_state(42);
     let dt = 1.0 / 60.0;
-    let raised_y = PLAT_BASE_Y[0] + 115.0;
+    let raised_y = PLAT_BASE_Y[0] + crate::levels::devil::PLAT_RISE_H;
     state.devil.plats[0].state_id = 4;
     state.devil.plats[0].y = raised_y;
     step_devil_platforms(&mut state, dt);
     assert!((raised_y - 1.0..raised_y).contains(&state.devil.plats[0].y));
     assert_eq!(state.devil.plats[0].prev_y, raised_y);
 
-    for _ in 0..90 {
-        step_devil_platforms(&mut state, dt);
+    for _ in 0..100 {
+        step_devil_platforms(&mut state, dt); // 300 px a exitSpeed 185 = 1.62 s
     }
     assert_eq!(state.devil.plats[0].state_id, 5);
     assert_eq!(state.devil.plats[0].y, PLAT_BASE_Y[0] - 300.0);

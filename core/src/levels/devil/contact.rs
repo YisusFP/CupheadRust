@@ -9,8 +9,12 @@ const EXPLOSION_LOOP: f32 = 0.40;
 const EXPLOSION_OUTRO: f32 = 11.0 / 12.0;
 const EXPLOSION_OUTRO_CONTACT: f32 = 1.0 / 12.0;
 const CONTACT_SLOTS: usize = MAX_DEVIL_HAZARDS + MAX_DEVIL_HANDS + MAX_DEVIL_SWOOPERS;
-const CHIP_CENTER_OFFSET_Y: f32 = -65.0;
-const CHIP_HALF_HEIGHT: f32 = 24.0;
+// Devil_Fireball.prefab: BoxCollider2D offset (0,-58.3) size 230x39.6, y Create() le pone escala
+// Fireballs.size / 200 = 1.1 (Normal).
+const CHIP_SCALE: f32 = 220.0 / 200.0;
+const CHIP_CENTER_OFFSET_Y: f32 = -58.3 * CHIP_SCALE;
+const CHIP_HALF_HEIGHT: f32 = 39.6 * 0.5 * CHIP_SCALE;
+const CHIP_HALF_WIDTH: f32 = 230.0 * 0.5 * CHIP_SCALE;
 
 pub(super) fn chip_bottom(chip: &DevilP3Hazard) -> f32 {
     chip.y + CHIP_CENTER_OFFSET_Y - CHIP_HALF_HEIGHT
@@ -81,7 +85,7 @@ fn hazard_contact(h: &DevilP3Hazard, parrying: bool) -> Option<Contact> {
         HAZ_CHIP => Some(Contact::Box {
             x: h.x,
             y: h.y + CHIP_CENTER_OFFSET_Y,
-            half_w: 95.0,
+            half_w: CHIP_HALF_WIDTH,
             half_h: CHIP_HALF_HEIGHT,
         }),
         HAZ_BOMB_EXPLO if h.sub_state != 2 || h.timer < EXPLOSION_OUTRO_CONTACT => {

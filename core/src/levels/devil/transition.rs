@@ -111,6 +111,7 @@ pub fn step_transition(state: &mut GameState, dt: f32) {
         state.devil.sub_phase = 0;
         state.devil.p3_head_anim = P3_HEAD_IDLE;
         state.devil.hesitate_timer = 1.0;
+        state.devil.plat_timer = 0.0; // platforms_cr arranca ya (el punto de riseString se sorteo en init)
         state.devil.bgm_p3_started = true;
         state.devil.sfx_flags |= DEVIL_SFX_TRANS_STING;
         state.devil.sfx_p3_flags |= DEVIL_P3_SFX_INTRO_END;
