@@ -670,6 +670,10 @@ int main(int argc, char **argv)
     bool tut_is_mugman = false;
     bool level_is_mugman = false;
     bool level_from_map = false;
+    bool map_card = false;          // tarjeta de dificultad abierta (MapDifficultySelectStartUI)
+    uint8_t map_card_entry = 0;
+    uint8_t map_card_diff = 1;      // 0 Simple, 1 Regular
+    float map_card_t = 0.0f;
     bool win_progress_saved = false;
     SoundBank bank = {};
     bool bank_loaded = false;
@@ -943,6 +947,7 @@ int main(int argc, char **argv)
     };
 
     auto enter_worldmap = [&]() {
+        map_card = false;
         if ((mode == MODE_LEVEL || mode == MODE_SLIME) && level_from_map)
             restore_map_position();
         if (active_save >= 0 && active_save < 3)
@@ -1165,7 +1170,7 @@ int main(int argc, char **argv)
 
         bool just_paused = false;
         bool in_boss_level = (mode == MODE_LEVEL || mode == MODE_DEVIL || mode == MODE_SLIME);
-        if (!paused && trans.phase == SceneTrans::NONE && mode != MODE_TITLE && tracker.menu.back && !(in_boss_level && end.mode != END_NONE))
+        if (!paused && trans.phase == SceneTrans::NONE && mode != MODE_TITLE && tracker.menu.back && !map_card && !(in_boss_level && end.mode != END_NONE))
         {
             paused = true;
             just_paused = true;
@@ -1440,16 +1445,52 @@ int main(int argc, char **argv)
             while (accumulator >= FIXED_DT)
             {
                 const bool confirm = tracker.menu.confirm;
+                const MenuInput mi = tracker.menu;
                 tracker.menu = {};
                 tracker.pending_confirm = false;
                 tracker.pending_jump = false;
                 tracker.pending_dash = false;
                 tracker.pending_ex = false;
-                map_update(&map_state, &minp, (float)FIXED_DT);
+                const MapInput no_move = {};
+                map_update(&map_state, map_card ? &no_move : &minp, (float)FIXED_DT);
                 worldmap_play_step_sfx(audio, map_assets, map_state);
                 accumulator -= FIXED_DT;
                 did_step = true;
-                const uint8_t entry = (can_move && confirm) ? map_entry_at(&map_state) : 0;
+                const uint8_t entry_here = (can_move && !map_card && confirm) ? map_entry_at(&map_state) : 0;
+                uint8_t entry = 0;
+                if (entry_here != 0)
+                {
+                    map_card = true;
+                    map_card_entry = entry_here;
+                    map_card_diff = 1;
+                    map_card_t = 0.0f;
+                    play_clip(audio, map_assets.sfx_card_confirm, 0.85f * sfx_scale());
+                }
+                else if (map_card && can_move)
+                {
+                    map_card_t += (float)FIXED_DT;
+                    if (mi.back)
+                    {
+                        map_card = false;
+                        play_clip(audio, map_assets.sfx_card_back, 0.85f * sfx_scale());
+                    }
+                    else if (mi.left && map_card_diff > 0)
+                    {
+                        map_card_diff--;
+                        play_clip(audio, map_assets.sfx_card_move, 0.85f * sfx_scale());
+                    }
+                    else if (mi.right && map_card_diff < 1)
+                    {
+                        map_card_diff++;
+                        play_clip(audio, map_assets.sfx_card_move, 0.85f * sfx_scale());
+                    }
+                    else if (confirm && map_card_t > 0.25f)
+                    {
+                        entry = map_card_entry;
+                        map_card = false;
+                        play_clip(audio, map_assets.sfx_card_confirm, 0.85f * sfx_scale());
+                    }
+                }
                 if (entry != 0)
                 {
                     // MapLevelLoader.Activate: guarda la posicion de regreso (loader + returnPositions)
@@ -1475,7 +1516,9 @@ int main(int argc, char **argv)
                     worldmap_render(renderer, map_state, map_assets, shared_grain.tex, show_debug, false,
                                     progress.root_pack_cleared);
                 }, [&]() {
-                    if (trans.phase != SceneTrans::OUT_FADE)
+                    if (map_card)
+                        worldmap_draw_difficulty_card(renderer, map_assets, map_card_entry, map_card_diff, false, map_card_t);
+                    else if (trans.phase != SceneTrans::OUT_FADE)
                         worldmap_draw_entry_prompt(renderer, map_state, map_assets);
                 });
                 first_frame = false;

@@ -87,3 +87,5 @@ Se ejecutan con `cargo test --release` dentro de `core/`. Hacen falta `plataform
 - [types/](core/src/types/mod.rs) constantes, hurtboxes, sfx, structs por jefe (`structs_veggies`, `structs_devil`, `structs_slime`, `structs_game`) y `layout_checks` (asserts de layout FFI).
 - [weapons/](core/src/weapons/mod.rs) `hits` (dano a jefes), `bullets`, `ex` (super arte) y `shoot` (disparo).
 - [lib.rs](core/src/lib.rs) solo declara modulos; `init.rs` (game_init*) y `update.rs` (game_update).
+
+- `plataform_pc/worldmap_entry.cpp`: burbuja original de entrada a nivel (bubble 9-slice + circulo con Z). `worldmap_card.cpp`: tarjeta original de dificultad (title_card_*, titulos de TitleCards_W1); assets en `assets/map_ui/`. La dificultad elegida aun no afecta al nivel.

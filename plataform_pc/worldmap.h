@@ -72,6 +72,9 @@ struct WorldMapAssets
     Sprite entry_font_pages[END_ATLAS_PAGES];
     Sprite bubble[4];   // img_map_ui_bubble_001..004 (MapUIInteractionDialogue)
     Sprite bubble_stem;
+    Sprite card_bg, card_in, card_tilde, card_legal, card_fader, glyph_circle; // title_card_* (MapDifficultySelectStartUI)
+    SoundClip sfx_card_move, sfx_card_confirm, sfx_card_back;
+    Sprite card_title[2];  // [0] Botanic Panic, [1] Ruse of an Ooze (TitleCards_W1)
     SoundClip sfx_step[6];
 };
 
@@ -83,3 +86,7 @@ void worldmap_render(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &
 const uint8_t MAP_ENTRY_VEGGIES = 1;
 const uint8_t MAP_ENTRY_SLIME = 2;
 void worldmap_draw_entry_prompt(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets);
+
+// Tarjeta de seleccion de dificultad que aparece al entrar a un nivel (difficulty: 0 Simple, 1 Regular, 2 Experto).
+void worldmap_draw_difficulty_card(SDL_Renderer *r, const WorldMapAssets &assets, uint8_t entry,
+                                   uint8_t difficulty, bool expert_unlocked, float t);

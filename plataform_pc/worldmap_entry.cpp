@@ -1,6 +1,8 @@
 #include "worldmap.h"
 #include "atlas_text.h"
 #include "render_end.h"
+#include "end_atlas.h"
+#include <algorithm>
 #include <cmath>
 
 // MapUIInteractionDialogue: burbuja negra con el boton de aceptar sobre el jugador.
@@ -30,21 +32,40 @@ void worldmap_draw_entry_prompt(SDL_Renderer *r, const MapState &ms, const World
 
     const int frame = (int)(ms.world_time * 8.0f) & 3; // el fondo oscila entre 4 formas
     const float bw = 71.7f * scale, bh = 51.0f * scale;
-    const SDL_FRect back = {cx - bw * 0.5f, cy - bh * 0.5f, bw, bh};
-    SDL_RenderCopyF(r, assets.bubble[frame].tex, nullptr, &back);
+    const float left = cx - bw * 0.5f, topy = cy - bh * 0.5f;
+
+    // Fondo 9-slice (sprite 80x80 con esquinas redondeadas).
+    {
+        const float sb = 26.0f;
+        const float db = std::min(22.0f * scale, bh * 0.5f - 0.5f);
+        const float sx3[4] = {0.0f, sb, 80.0f - sb, 80.0f};
+        const float dx3[4] = {left, left + db, left + bw - db, left + bw};
+        const float dy3[4] = {topy, topy + db, topy + bh - db, topy + bh};
+        for (int j = 0; j < 3; j++)
+            for (int i = 0; i < 3; i++)
+            {
+                const SDL_Rect src = {(int)sx3[i], (int)sx3[j], (int)(sx3[i + 1] - sx3[i]), (int)(sx3[j + 1] - sx3[j])};
+                const SDL_FRect dst = {dx3[i], dy3[j], dx3[i + 1] - dx3[i], dy3[j + 1] - dy3[j]};
+                SDL_RenderCopyF(r, assets.bubble[frame].tex, &src, &dst);
+            }
+    }
     if (assets.bubble_stem.tex)
     {
-        const float s = 28.0f * scale;
-        const SDL_FRect stem = {cx - s * 0.5f, cy + bh * 0.5f - 6.0f * scale, s, s};
+        const float s = 20.0f * scale;
+        const SDL_FRect stem = {cx - 12.0f * scale - s * 0.5f, topy + bh - 7.0f * scale, s, s};
         SDL_RenderCopyF(r, assets.bubble_stem.tex, nullptr, &stem);
     }
-    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(r, 30, 30, 33, 255);
-    const SDL_FRect key = {cx - 20.0f * scale, cy - 14.0f * scale, 40.0f * scale, 28.0f * scale};
-    SDL_RenderFillRectF(r, &key);
-    if (assets.entry_font_pages[0].tex && scale > 0.6f)
+    // Glifo de la tecla de aceptar: circulo blanco con la letra.
+    if (assets.glyph_circle.tex && scale > 0.3f)
     {
-        const SDL_Color white = {240, 240, 240, 255};
-        draw_text(r, assets.entry_font_pages, "Z", FONT_VOGUE_START, cx, cy + 8.0f * scale, 0.55f * scale, white, true);
+        const float d = 28.0f * scale;
+        const SDL_FRect g = {cx - d * 0.5f, cy - d * 0.5f, d, d};
+        SDL_RenderCopyF(r, assets.glyph_circle.tex, nullptr, &g);
+        if (assets.entry_font_pages[0].tex && scale > 0.6f)
+        {
+            const float cap = -(float)END_FRAMES[FONT_VOGUE_START + ('Z' - 32)].oy;
+            const SDL_Color dark = {20, 20, 22, 255};
+            draw_text(r, assets.entry_font_pages, "Z", FONT_VOGUE_START, cx, cy + cap * 0.38f * scale * 0.5f, 0.38f * scale, dark, true);
+        }
     }
 }

@@ -619,8 +619,8 @@ static const W1EntityInstance W1_ENTITIES[19] = {
     {  3,    6.77f,    2.88f,    2.88f, 1.00f, 1 }, // anim_map_entity_platforming
     {  4,   15.01f,    2.06f,    2.06f, 1.00f, 0 }, // anim_map_flower_idle
     {  5,   -0.85f,    1.35f,    1.35f, 1.00f, 1 }, // anim_map_entity_platforming
-    {  6,   -3.83f,    0.53f,   -0.02f, 1.00f, 0 }, // anim_map_appletraveller_idle
-    {  7,   -3.28f,    0.41f,    0.09f, 1.00f, 0 }, // anim_map_appletraveller_hobostick
+    {  6,   -4.28f,    1.11f,    0.20f, 1.00f, 0 }, // anim_map_appletraveller_idle
+    {  7,   -3.60f,    0.79f,    0.55f, 1.00f, 0 }, // anim_map_appletraveller_hobostick
     {  8,   10.60f,    0.77f,    0.77f, 1.00f, 0 }, // anim_map_axeman
     {  9,    1.21f,   -0.75f,   -0.75f, 1.00f, 0 }, // anim_map_entity_shop_idle
     { 10,   17.35f,   -2.21f,   -2.21f, 1.00f, 0 }, // anim_map_die_gate

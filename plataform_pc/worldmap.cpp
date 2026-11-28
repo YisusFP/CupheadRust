@@ -53,6 +53,17 @@ void worldmap_load_assets(SDL_Renderer *r, WorldMapAssets &assets, bool mugman_p
         assets.bubble[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND);
     }
     assets.bubble_stem = load_sprite(r, "assets/map_ui/bubble_stem.png", SDL_BLENDMODE_BLEND);
+    assets.sfx_card_move = load_wav("assets/audio/sfx_menu_move.wav");
+    assets.sfx_card_confirm = load_wav("assets/audio/sfx_menu_confirm.wav");
+    assets.sfx_card_back = load_wav("assets/audio/sfx_menu_back.wav");
+    assets.card_bg = load_sprite(r, "assets/map_ui/card_bg.png", SDL_BLENDMODE_BLEND);
+    assets.card_in = load_sprite(r, "assets/map_ui/card_in.png", SDL_BLENDMODE_BLEND);
+    assets.card_tilde = load_sprite(r, "assets/map_ui/card_tilde.png", SDL_BLENDMODE_BLEND);
+    assets.card_legal = load_sprite(r, "assets/map_ui/card_legal.png", SDL_BLENDMODE_BLEND);
+    assets.card_fader = load_sprite(r, "assets/map_ui/card_fader.png", SDL_BLENDMODE_BLEND);
+    assets.glyph_circle = load_sprite(r, "assets/map_ui/glyph_circle.png", SDL_BLENDMODE_BLEND);
+    assets.card_title[0] = load_sprite(r, "assets/map_ui/title_botanic.png", SDL_BLENDMODE_BLEND);
+    assets.card_title[1] = load_sprite(r, "assets/map_ui/title_ruse.png", SDL_BLENDMODE_BLEND);
     for (int i = 0; i < 6; i++)
     {
         std::snprintf(path, sizeof(path), "assets/audio/sfx_map_step_%02d.wav", i + 1);
@@ -79,6 +90,17 @@ void worldmap_free_assets(WorldMapAssets &assets)
     for (int i = 0; i < 4; i++)
         free_sprite(assets.bubble[i]);
     free_sprite(assets.bubble_stem);
+    free_wav(&assets.sfx_card_move);
+    free_wav(&assets.sfx_card_confirm);
+    free_wav(&assets.sfx_card_back);
+    free_sprite(assets.card_bg);
+    free_sprite(assets.card_in);
+    free_sprite(assets.card_tilde);
+    free_sprite(assets.card_legal);
+    free_sprite(assets.card_fader);
+    free_sprite(assets.glyph_circle);
+    free_sprite(assets.card_title[0]);
+    free_sprite(assets.card_title[1]);
     for (int i = 0; i < 6; i++)
         free_wav(&assets.sfx_step[i]);
     assets.loaded = false;
