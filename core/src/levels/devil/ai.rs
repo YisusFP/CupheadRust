@@ -6,6 +6,8 @@ pub fn update_ai(state: &mut GameState, dt: f32) {
         return;
     }
 
+    step_transition(state, dt);
+
     if advance_pending_phase(state, dt) {
         return;
     }

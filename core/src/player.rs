@@ -95,7 +95,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         return;
     }
 
-    if state.level_id == LEVEL_DEVIL && state.devil.boss_state == crate::levels::devil::DEVIL_STATE_P2_TRANS {
+    if state.level_id == LEVEL_DEVIL && crate::levels::devil::player_in_transition(state) {
         state.is_shooting = false;
         state.ducking = false;
         state.locked = false;
@@ -103,8 +103,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         state.ex_timer = 0.0;
         state.parry_timer = 0.0;
         clear_buffer(state);
-        crate::levels::devil::step_player_transition(state, dt);
-        let anim = if state.grounded { 0 } else { 2 };
+        let anim = crate::levels::devil::step_player_transition(state, dt);
         set_anim(state, anim, dt);
         return;
     }
@@ -368,7 +367,8 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         if in_hole {
             state.devil.plunging_hole = true;
             state.x = state.x.clamp(-80.0, 80.0);
-            if state.y <= -430.0 {
+            if state.y < -481.6 {
+                // DevilLevelHole.PHASE_1_COMPLETE: el jugador baja de HOLE_FOREGROUND (y = -481.6)
                 crate::levels::devil::start_underground_transition(state);
                 return;
             }

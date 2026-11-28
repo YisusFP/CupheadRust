@@ -71,6 +71,7 @@ pub const DEVIL_SFX_P1_DEATH: u32     = 1 << 20;
 pub const DEVIL_SFX_FIREWALL: u32     = 1 << 21;
 pub const DEVIL_SFX_IMP_STEP: u32     = 1 << 22;
 pub const DEVIL_SFX_TRANS_STING: u32  = 1 << 23;
+pub const DEVIL_SFX_PLAYER_SCARED: u32 = 1 << 24; // player_scared_intro (Intro_Scared del jugador)
 
 // Sonidos propios de The Devil Fases 2-4 (bitmask en DevilState.sfx_p3_flags)
 pub const DEVIL_P3_SFX_INTRO_END: u32   = 1 << 0;

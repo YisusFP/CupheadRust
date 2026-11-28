@@ -11,6 +11,7 @@ mod consts;
 mod init;
 mod hitboxes;
 mod underground;
+mod transition;
 mod imps;
 mod flames;
 mod phase_start;
@@ -30,6 +31,7 @@ pub use self::init::*;
 pub use self::hitboxes::*;
 #[allow(unused_imports)]
 pub use self::underground::*;
+pub use self::transition::*;
 #[allow(unused_imports)]
 pub use self::imps::*;
 #[allow(unused_imports)]

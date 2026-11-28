@@ -14,6 +14,7 @@
 #include "end_atlas.h"
 #include "veggies_bg_atlas.h"
 #include "devil_bg_atlas.h"
+#include "devil_bg2_atlas.h"
 #include "devil_p1_atlas.h"
 #include "devil_p3_atlas.h"
 #include "slime_atlas.h"
@@ -31,7 +32,7 @@ struct Sprite
 
 struct Assets
 {
-    Sprite cuphead[CUPHEAD_ATLAS_PAGES];
+    Sprite cuphead[CUPHEAD_ATLAS_PAGES + 1]; // +1: Intro_Scared (player_scared_atlas.h, solo The Devil)
     Sprite hud;
     Sprite veggies_bg; // atlas unico 2048x2048 con las 12 capas de paralaje, 7 nubes y columpio
     Sprite potato[POTATO_ATLAS_PAGES];
@@ -46,7 +47,8 @@ struct Assets
     Sprite defeat_background;
     bool defeat_background_captured;
     Sprite film_grain; // 32 frames 512x256 de cuphead_screen_fx (SDL_BLENDMODE_MOD)
-    Sprite devil_bg[DEVIL_BG_ATLAS_PAGES];
+    Sprite devil_bg[DEVIL_BG_ATLAS_PAGES];   // sala del trono (Fase 1 y subida)
+    Sprite devil_bg2[DEVIL_BG2_ATLAS_PAGES]; // infierno (Fases 2-4) y cueva de la transicion
     Sprite devil_p1[DEVIL_P1_ATLAS_PAGES];
     Sprite devil_p3[DEVIL_P3_ATLAS_PAGES];
     Sprite slime[SLIME_ATLAS_PAGES];
@@ -137,6 +139,7 @@ struct SoundBank
     SoundClip sfx_devil_firewall;
     SoundClip sfx_devil_amb_hell;
     SoundClip sfx_devil_trans_sting;
+    SoundClip sfx_player_intro_scared; // player_scared_intro (The Devil)
     SoundClip sfx_devil_imp_step[2];
     // The Devil (Phases 2-4 Underground)
     SoundClip sfx_devil_p3_intro_end;

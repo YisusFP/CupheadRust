@@ -381,22 +381,32 @@ Assets load_level_assets(SDL_Renderer *r, bool mugman_palette)
     return assets;
 }
 
+// Intro_Scared del jugador: una pagina chica que solo usa The Devil (inicio y llegada a Fase 2).
+static Sprite load_player_scared(SDL_Renderer *r, bool mugman)
+{
+    int w = 0, h = 0;
+    unsigned char *px = stbi_load("assets/player_scared_atlas.png", &w, &h, nullptr, 4);
+    if (!px)
+    {
+        std::fprintf(stderr, "No se pudo cargar assets/player_scared_atlas.png\n");
+        return {nullptr, 0, 0};
+    }
+    if (mugman)
+        swap_mugman_palette(px, w, h);
+    return sprite_from_rgba(r, px, w, h);
+}
+
 Assets load_devil_assets(SDL_Renderer *r, bool mugman_palette)
 {
     Assets assets = {};
     load_atlas_pages(r, assets.cuphead, CUPHEAD_ATLAS_PAGES, CUPHEAD_ATLAS, mugman_palette);
+    assets.cuphead[CUPHEAD_ATLAS_PAGES] = load_player_scared(r, mugman_palette);
     assets.hud = load_sprite(r, "assets/hud_atlas.png");
     load_atlas_pages(r, assets.explo, EXPLO_ATLAS_PAGES, EXPLO_ATLAS);
     load_atlas_pages(r, assets.ui, UI_ATLAS_PAGES, UI_ATLAS);
     assets.film_grain = load_film_grain(r);
 
-    char path[64];
-    for (int i = 0; i < DEVIL_BG_ATLAS_PAGES; i++)
-    {
-        std::snprintf(path, sizeof(path), "assets/devil_bg_atlas_%d.png", i);
-        assets.devil_bg[i] = load_sprite(r, path);
-    }
-    devil_assets_initial(r, assets); // el resto de devil_p1/devil_p3 se carga por partes (devil_assets.cpp)
+    devil_assets_initial(r, assets); // fondos y devil_p1/devil_p3 se cargan por partes (devil_assets.cpp)
     g_phase_loaded[0] = false;
     g_phase_loaded[1] = false;
     g_phase_loaded[2] = false;
@@ -629,7 +639,7 @@ void reload_retry_assets(SDL_Renderer *r, Assets &assets)
 void free_level_assets(Assets &assets)
 {
     stop_preloader();
-    free_atlas_staggered(assets.cuphead, CUPHEAD_ATLAS_PAGES, CUPHEAD_ATLAS_PAGES);
+    free_atlas_staggered(assets.cuphead, CUPHEAD_ATLAS_PAGES + 1, CUPHEAD_ATLAS_PAGES + 1);
     free_sprite(assets.hud);
     free_sprite(assets.veggies_bg);
     free_atlas_staggered(assets.potato, POTATO_ATLAS_PAGES, POTATO_ATLAS_PAGES);

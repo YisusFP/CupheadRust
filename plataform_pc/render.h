@@ -29,6 +29,8 @@ void draw_devil_frame(SDL_Renderer *r, const Sprite *pages, const DevilSpriteFra
                       float scale = 1.0f, Uint8 cr = 255, Uint8 cg = 255, Uint8 cb = 255, Uint8 alpha = 255,
                       float scale_y = -1.0f);
 void draw_devil_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
+void draw_devil_hell_bg(SDL_Renderer *r, const GameState &state, const Assets &assets, const DevilTransView &tv);
+void draw_devil_cave(SDL_Renderer *r, const Assets &assets, bool front); // camara ya desplazada por el scroll
 void draw_slime_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_frogs_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_ui_cards(SDL_Renderer *r, const GameState &state, const Sprite *pages);

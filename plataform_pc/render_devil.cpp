@@ -273,28 +273,31 @@ static void draw_devil_underground(SDL_Renderer *r, const GameState &state, cons
     g_cam_y = d.cam_y_off + state.shake_y;
     g_cam_zoom = d.cam_zoom;
 
-    SDL_SetRenderDrawColor(r, 44, 12, 10, 255);
+    DevilTransView tv = {};
+    devil_transition_view(&state, &tv);
+    SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
     SDL_RenderClear(r);
 
-    const float cx = state.cam_x;
     const float wt = state.world_time;
 
-    // 1. Capas de paralaje del infierno subterraneo (orders exactos 200..290 de scene_level_devil.unity)
-    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_FAR_BACK, cx * 0.45f, 0.0f);
-    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_FANCY_GHOST, cx * 0.38f, std::sin(wt * 1.4f) * 14.0f, SDL_FLIP_NONE, 225);
-    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_SMALL_WHISPS, cx * 0.34f, std::cos(wt * 1.8f) * 10.0f);
-    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_BIG_WHISPS_2, cx * 0.28f, 0.0f);
-    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_SKELETONS, cx * 0.22f, std::sin(wt * 2.1f) * 8.0f);
-    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_GHOSTS, cx * 0.18f, std::cos(wt * 1.6f) * 12.0f);
-    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_BIG_WHISPS_1, cx * 0.14f, 0.0f);
-    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_SMOKE_LOOP, cx * 0.12f, 0.0f, SDL_FLIP_NONE, 140, true);
-    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_MIST_1, cx * 0.10f, -52.7f, SDL_FLIP_NONE, 225);
-    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_MIST_2, cx * 0.06f, -204.5f, SDL_FLIP_NONE, 235);
+    // 1. Fin de la subida: la cueva (con su negro de abajo) sigue subiendo con Phase1 hasta t=4.3
+    //    y el infierno (orders 200..290) aparece encima en 2 s.
+    if (tv.phase1_on)
+    {
+        const float cam_y = g_cam_y;
+        g_cam_y = cam_y - tv.scroll;
+        draw_devil_cave(r, assets, false);
+        draw_devil_cave(r, assets, true);
+        g_cam_y = cam_y;
+    }
+    draw_devil_hell_bg(r, state, assets, tv);
 
     // 2. Cuello hirviente y Cabeza Gigante del Diablo (Fases 2, 3 y 4)
     const bool head_flash = (state.enemy.hit_flash > 0.083f) && !state.level_won;
-    draw_devil_p3_anim(r, assets.devil_p3, DEVIL_P3_HEAD_BODY, wt, -35.0f, 1.0f, false, head_flash);
-    draw_devil_p3_anim(r, assets.devil_p3, d.p3_head_anim, state.enemy.anim_time, d.p3_head_x, 1.0f, false, head_flash);
+    // (la cabeza va dentro de Phase1 hasta el final del scroll: head_dy)
+    draw_devil_p3_anim(r, assets.devil_p3, DEVIL_P3_HEAD_BODY, wt, -35.0f, 1.0f + tv.head_dy, false, head_flash);
+    draw_devil_p3_anim(r, assets.devil_p3, d.p3_head_anim, state.enemy.anim_time, d.p3_head_x, 1.0f + tv.head_dy,
+                       false, head_flash);
 
     if (d.p3_head_anim == DEVIL_P3_HEAD_CRY)
     {
@@ -408,15 +411,6 @@ static void draw_devil_underground(SDL_Renderer *r, const GameState &state, cons
 
     draw_vfx(r, state, assets, false);
 
-    if (d.boss_state == 7 && d.trans_timer < 1.75f)
-    {
-        float u = std::max(0.0f, std::min(1.0f, (d.trans_timer - 1.10f) / 0.65f));
-        Uint8 fa = (Uint8)((1.0f - u) * 255.0f);
-        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-        SDL_SetRenderDrawColor(r, 18, 4, 6, fa);
-        SDL_Rect scr = {0, 0, 1280, 720};
-        SDL_RenderFillRect(r, &scr);
-    }
 }
 
 void draw_devil_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
@@ -428,11 +422,20 @@ void draw_devil_world(SDL_Renderer *r, const GameState &state, const Assets &ass
     }
 
     g_cam_x = state.cam_x + state.shake_x;
-    g_cam_y = state.devil.cam_y_off + state.shake_y;
+    const float cam_y = state.devil.cam_y_off + state.shake_y;
     g_cam_zoom = state.devil.cam_zoom > 0.1f ? state.devil.cam_zoom : 1.0f;
+
+    // Transicion a Fase 2: todo "Phase1" (sala, cueva, Diablo, diablillos y la cabeza gigante) sube
+    // tv.scroll; se dibuja moviendo la camara hacia abajo. El jugador y sus disparos no van en Phase1.
+    DevilTransView tv = {};
+    devil_transition_view(&state, &tv);
+    const bool rising = state.devil.boss_state == 7;
+    g_cam_y = cam_y - tv.scroll;
 
     SDL_SetRenderDrawColor(r, 34, 10, 14, 255);
     SDL_RenderClear(r);
+    if (rising)
+        draw_devil_cave(r, assets, false); // sortingOrder -10, bajo la sala
 
     float cx = state.cam_x;
     int lava_step = ((int)(state.world_time * 6.0f)) & 7;
@@ -449,7 +452,8 @@ void draw_devil_world(SDL_Renderer *r, const GameState &state, const Assets &ass
     draw_throne_lava_fx(r, state, assets, cx);
 
     // 2. El suelo queda debajo de los personajes del fondo.
-    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_FOREGROUND, 0.0f, 0.0f);
+    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_FOREGROUND, 0.0f, 0.0f, SDL_FLIP_NONE,
+                      (Uint8)(tv.fg_alpha * 255.0f + 0.5f)); // phase1Foreground: se apaga en 0.5 s
 
     // 3. Columnas y gran trono del Diablo
     draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_PILLARS, cx * 0.08f, -48.0f);
@@ -467,20 +471,35 @@ void draw_devil_world(SDL_Renderer *r, const GameState &state, const Assets &ass
         draw_devil_anim(r, assets.devil_p1, DEVIL_P1_HOLE_BACK, state.world_time, -24.4f, -481.6f);
     }
 
+    if (rising)
+    {
+        draw_devil_cave(r, assets, true);
+        // La cabeza gigante sube en Idle desde y=-3684 (hija de Phase1 hasta el final del scroll).
+        draw_devil_p3_anim(r, assets.devil_p3, DEVIL_P3_HEAD_BODY, state.world_time, -35.0f, 1.0f - 3685.0f);
+        draw_devil_p3_anim(r, assets.devil_p3, state.devil.p3_head_anim, state.enemy.anim_time,
+                           state.devil.p3_head_x, 1.0f - 3685.0f);
+    }
+
     // 6. Jugador, proyectiles, ataques e imps morados de primer plano
+    g_cam_y = cam_y;
     draw_player_shadow(r, state, assets.cuphead);
     draw_vfx(r, state, assets, true);
     draw_player(r, state, assets.cuphead);
+    g_cam_y = cam_y - tv.scroll;
     if (state.devil.hole_open || state.devil.boss_state == 7)
     {
         draw_devil_anim(r, assets.devil_p1, DEVIL_P1_HOLE_FRONT, state.world_time, -24.4f, -481.6f);
         if (state.devil.go_sign_on)
             draw_devil_anim(r, assets.devil_p1, DEVIL_P1_GO_SIGN, state.world_time, -4.4f, -217.6f);
     }
+    g_cam_y = cam_y;
     draw_bullets(r, state, assets.cuphead);
+    g_cam_y = cam_y - tv.scroll;
     draw_devil_imps(r, state, assets, true);
     draw_devil_attacks(r, state, assets);
+    g_cam_y = cam_y;
     draw_vfx(r, state, assets, false);
+    g_cam_y = cam_y - tv.scroll;
 
     // 7. Muros de fuego cerrando la arena al abrirse el foso
     if (state.devil.hole_open)
@@ -499,16 +518,8 @@ void draw_devil_world(SDL_Renderer *r, const GameState &state, const Assets &ass
         draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_FIREWALL_A_01 + ((fw_step + 4) & 7), rx, -1.7f, rflip);
     }
 
-    if (state.devil.boss_state == 7)
-    {
-        float u = std::max(0.0f, std::min(1.0f, (state.devil.trans_timer - 0.50f) / 0.60f));
-        Uint8 fa = (Uint8)(u * 255.0f);
-        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-        SDL_SetRenderDrawColor(r, 18, 4, 6, fa);
-        SDL_Rect scr = {0, 0, 1280, 720};
-        SDL_RenderFillRect(r, &scr);
-    }
-    else if (g_cam_y < 0.0f)
+    g_cam_y = cam_y;
+    if (!rising && g_cam_y < 0.0f)
     {
         draw_rect(r, 0, (int)(720.0f + g_cam_y), 1280, (int)(-g_cam_y) + 2, 18, 6, 10);
     }

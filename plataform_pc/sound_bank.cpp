@@ -106,6 +106,7 @@ SoundBank load_sound_bank()
     bank.sfx_devil_firewall = load_wav("assets/audio/sfx_devil_firewall.wav");
     bank.sfx_devil_amb_hell = load_wav("assets/audio/sfx_devil_amb_hell.wav");
     bank.sfx_devil_trans_sting = load_wav("assets/audio/sfx_devil_trans_sting.wav");
+    bank.sfx_player_intro_scared = load_wav("assets/audio/sfx_player_intro_scared.wav");
     load_variant_set(bank.sfx_devil_imp_step, 2, "assets/audio/sfx_devil_imp_step_1.wav", "assets/audio/sfx_devil_imp_step_%d.wav", 2);
     bank.sfx_devil_p3_intro_end = load_wav("assets/audio/sfx_devil_p3_intro_end.wav");
     bank.sfx_devil_p3_bomb_appear = load_wav("assets/audio/sfx_devil_p3_bomb_appear.wav");
@@ -232,6 +233,7 @@ void free_sound_bank(SoundBank &bank)
     free_wav(&bank.sfx_devil_firewall);
     free_wav(&bank.sfx_devil_amb_hell);
     free_wav(&bank.sfx_devil_trans_sting);
+    free_wav(&bank.sfx_player_intro_scared);
     free_variant_set(bank.sfx_devil_imp_step);
     free_wav(&bank.sfx_devil_p3_intro_end);
     free_wav(&bank.sfx_devil_p3_bomb_appear);

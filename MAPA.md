@@ -46,7 +46,9 @@ En el men√∫, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci√
 - [slime/tombstone.rs](core/src/levels/slime/tombstone.rs) reproduce `SlimeLevelTombstone.cs`: caida de 0.2 s desde y=550, barrido a 950 u/s, pase centrado en el jugador y golpe con ventana de dano de los eventos del clip.
 - [slime_atlas.h](plataform_pc/slime_atlas.h) / [slime_bg_atlas.h](plataform_pc/slime_bg_atlas.h) tablas autogeneradas (61 animaciones + fondo del bosque).
 - [slime_rays.cpp](plataform_pc/slime_rays.cpp) reproduce el shader `LightRay` (dos texturas que se deslizan en sentidos opuestos, recortadas por la mascara del rayo, 24 pasos/s).
-- [devil_assets.cpp](plataform_pc/devil_assets.cpp) memoria de The Devil: `devil_p1_atlas` y `devil_p3_atlas` estan agrupados por ataque/fase (tools/repack_devil_atlas.py, `DEVIL_P*_GROUP_*`). Cada cuadro carga de golpe lo que se dibuja, carga en segundo plano lo que avisa el core (`devil_upcoming`, [upcoming.rs](core/src/levels/devil/upcoming.rs)) y libera lo demas. Las paginas van en QOI ([qoi_codec.h](plataform_pc/qoi_codec.h), tools/png2qoi.cpp), sin perdida y rapido de decodificar.
+- [devil_assets.cpp](plataform_pc/devil_assets.cpp) memoria de The Devil: `devil_p1_atlas` y `devil_p3_atlas` estan agrupados por ataque/fase (tools/repack_devil_atlas.py, `DEVIL_P*_GROUP_*`). Cada cuadro carga de golpe lo que se dibuja, carga en segundo plano lo que avisa el core (`devil_upcoming`, [upcoming.rs](core/src/levels/devil/upcoming.rs)) y libera lo demas. Las paginas van en QOI ([qoi_codec.h](plataform_pc/qoi_codec.h), tools/png2qoi.cpp), sin perdida y rapido de decodificar. Los fondos tambien entran ahi: `devil_bg` (sala del trono, sin las capas viejas del infierno, tools/repack_devil_bg.py) vive hasta caer al infierno, y `devil_bg2` (tools/extract_devil_bg2.py, sprites originales de Cuphead_Data a resolucion completa) tiene la cueva de la transicion (grupo 1) y el infierno de Fases 2-4 (grupo 0), segun `devil_transition_view`.
+- [render_devil_bg.cpp](plataform_pc/render_devil_bg.cpp) fondo del infierno (Phase2Background: ParallaxLayer Comparative + ScrollingSprite como en level37) y la cueva de Phase1Transition.
+- [player_scared_atlas.h](plataform_pc/player_scared_atlas.h) Intro_Scared del jugador (tools/extract_player_scared.py); su pagina va en el hueco extra de `Assets::cuphead` y solo se carga en The Devil.
 - [render_slime.cpp](plataform_pc/render_slime.cpp) dibuja el bosque por `m_SortingOrder`, la sombra, el slime, la lapida, el polvo y la explosion.
 - [pack_slime_atlas.py](../tools/pack_slime_atlas.py) muestrea los `.anim` originales a su `m_SampleRate` y empaqueta los atlas.
 - [pack_slime_audio.py](../tools/pack_slime_audio.py) convierte musica y SFX del nivel a WAV 22050 Hz.
@@ -62,7 +64,8 @@ Cada archivo guarda una parte de `DevilState`; la logica es la misma que tenia e
 - [consts.rs](core/src/levels/devil/consts.rs) indices de animacion, estados del jefe, HP por fase, plataformas, tablas de patrones y helpers de easing/azar.
 - [init.rs](core/src/levels/devil/init.rs) `init_devil_state`: estado inicial de la pelea.
 - [hitboxes.rs](core/src/levels/devil/hitboxes.rs) hurtboxes de cabeza, arana y dragon, dano al jefe y colision de Peashot/EX contra esbirros.
-- [underground.rs](core/src/levels/devil/underground.rs) intro, derrota de Fase 1, transicion al subsuelo y plataformas de poker.
+- [underground.rs](core/src/levels/devil/underground.rs) intro, derrota de Fase 1 y plataformas de poker.
+- [transition.rs](core/src/levels/devil/transition.rs) transicion de Fase 1 a 2 como `phase_1_end_trans` (camara, scroll de 3685 px de Phase1, ZoomOut, Intro_Scared sin control, la cabeza empieza a t=4.3) y `devil_transition_view` para el render.
 - [imps.rs](core/src/levels/devil/imps.rs) esbirros (imps) y su ataque.
 - [flames.rs](core/src/levels/devil/flames.rs) tridente (llamas), seleccion de patron de Fase 1 y `start_next_pattern`.
 - [phase_start.rs](core/src/levels/devil/phase_start.rs) arranque de Fases 3 y 4, knockout final y explosiones de victoria.

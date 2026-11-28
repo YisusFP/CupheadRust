@@ -17,8 +17,8 @@ static void draw_circle(SDL_Renderer *r, int cx, int cy, float rad_px, Uint8 cr,
         for (int i = 0; i <= 28; i++)
         {
             float a = (2.0f * 3.14159265f * (float)i) / 28.0f;
-            cos_lut[i] = std::cosf(a);
-            sin_lut[i] = std::sinf(a);
+            cos_lut[i] = std::cos(a);
+            sin_lut[i] = std::sin(a);
         }
         lut_init = true;
     }
@@ -280,7 +280,7 @@ void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
         Uint8 cr = 255, cg = eb.parryable ? 80 : 60, cb = eb.parryable ? 220 : 60;
         if (eb.kind == 2)
         {
-            float spd = std::sqrtf(eb.vx * eb.vx + eb.vy * eb.vy);
+            float spd = std::sqrt(eb.vx * eb.vx + eb.vy * eb.vy);
             float fx = (spd > 1.0f) ? (eb.vx / spd) : 0.0f;
             float fy = (spd > 1.0f) ? (eb.vy / spd) : -1.0f;
             draw_rotated_box(r, eb.x + 15.0f * fx, eb.y + 15.0f * fy, 50.0f, 25.0f, fx, fy, cr, cg, cb);

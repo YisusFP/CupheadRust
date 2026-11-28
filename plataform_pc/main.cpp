@@ -393,6 +393,8 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
         play_variant(audio, bank.sfx_devil_imp_step, 2, 0.34f);
     if (dflags & DEVIL_SFX_TRANS_STING)
         play_clip(audio, bank.sfx_devil_trans_sting, 0.72f);
+    if (dflags & DEVIL_SFX_PLAYER_SCARED)
+        play_clip(audio, bank.sfx_player_intro_scared, 0.8f);
     if (p3flags & DEVIL_P3_SFX_INTRO_END)
         play_clip(audio, bank.sfx_devil_p3_intro_end, 0.78f);
     if (p3flags & DEVIL_P3_SFX_BOMB_APPEAR)

@@ -1,4 +1,6 @@
 // Memoria de The Devil: solo se tiene cargado lo que se ve y lo que viene.
+// Fondos: devil_bg (sala del trono) vive hasta que el jugador cae al infierno; devil_bg2 grupo 1 (cueva)
+// solo durante la subida y grupo 0 (infierno) desde que aparece (DevilTransView del core).
 // devil_p1_atlas (Diablo sentado) y devil_p3_atlas (cabeza gigante) estan agrupados por ataque/fase
 // (tools/repack_devil_atlas.py). Cada cuadro se calcula:
 //  - "necesario": grupos de lo que se dibuja ahora (si falta, se carga de golpe: mejor un tiron que un hueco);
@@ -48,7 +50,9 @@ struct Stream
 };
 
 Stream g_s;
-Atlas g_p1, g_p3;
+Atlas g_p1, g_p3, g_bg1, g_bg2;
+const int BG1_FIRST[1] = {0};
+const int BG1_COUNT[1] = {DEVIL_BG_ATLAS_PAGES};
 
 unsigned char *load_page_pixels(const char *pattern, int page, int *w, int *h)
 {
@@ -195,6 +199,9 @@ void bind(Assets &as)
             DEVIL_P1_ANIM_GROUP, DEVIL_P1_ANIM_COUNT, "assets/devil_p1_atlas_%d.qoi", {}};
     g_p3 = {as.devil_p3, DEVIL_P3_ATLAS_PAGES, DEVIL_P3_GROUP_COUNT_N, DEVIL_P3_GROUP_FIRST, DEVIL_P3_GROUP_COUNT,
             DEVIL_P3_ANIM_GROUP, DEVIL_P3_ANIM_COUNT, "assets/devil_p3_atlas_%d.qoi", {}};
+    g_bg1 = {as.devil_bg, DEVIL_BG_ATLAS_PAGES, 1, BG1_FIRST, BG1_COUNT, nullptr, 0, "assets/devil_bg_atlas_%d.qoi", {}};
+    g_bg2 = {as.devil_bg2, DEVIL_BG2_ATLAS_PAGES, 2, DEVIL_BG2_GROUP_FIRST, DEVIL_BG2_GROUP_COUNT, nullptr, 0,
+             "assets/devil_bg2_atlas_%d.qoi", {}};
 }
 
 // Grupos de lo que render_devil.cpp dibuja este cuadro.
@@ -202,6 +209,11 @@ void needed(const GameState &state, bool *n1, bool *n3)
 {
     const DevilState &d = state.devil;
     mark(g_p1, n1, DEVIL_MUGSHOT_P1); // retratos de la pantalla final
+    if (!d.underground && d.boss_state == 7)
+    {
+        mark(g_p3, n3, DEVIL_P3_HEAD_BODY); // la cabeza gigante sube por la cueva
+        mark(g_p3, n3, d.p3_head_anim);
+    }
     if (!d.underground)
     {
         mark(g_p1, n1, DEVIL_P1_IDLE); // grupo comun: diablillos, llamas, humo
@@ -267,12 +279,17 @@ void devil_assets_reset(Assets &as)
         free_sprite(as.devil_p1[i]);
     for (int i = 0; i < DEVIL_P3_ATLAS_PAGES; i++)
         free_sprite(as.devil_p3[i]);
+    for (int i = 0; i < DEVIL_BG_ATLAS_PAGES; i++)
+        free_sprite(as.devil_bg[i]);
+    for (int i = 0; i < DEVIL_BG2_ATLAS_PAGES; i++)
+        free_sprite(as.devil_bg2[i]);
 }
 
 void devil_assets_initial(SDL_Renderer *r, Assets &as)
 {
     devil_assets_reset(as);
-    // Lo que se ve al empezar: comun, intro y retratos.
+    // Lo que se ve al empezar: sala del trono, comun, intro y retratos.
+    load_group_sync(r, g_bg1, 0);
     load_group_sync(r, g_p1, DEVIL_P1_ANIM_GROUP[DEVIL_P1_IDLE]);
     load_group_sync(r, g_p1, DEVIL_P1_ANIM_GROUP[DEVIL_P1_INTRO]);
     load_group_sync(r, g_p1, DEVIL_P1_ANIM_GROUP[DEVIL_MUGSHOT_P1]);
@@ -284,6 +301,8 @@ void devil_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
         return;
     g_p1.pages = as.devil_p1;
     g_p3.pages = as.devil_p3;
+    g_bg1.pages = as.devil_bg;
+    g_bg2.pages = as.devil_bg2;
     bool n1[16] = {}, w1[16] = {}, n3[16] = {}, w3[16] = {};
     needed(state, n1, n3);
     DevilUpcoming up;
@@ -296,9 +315,18 @@ void devil_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
         if (up.n3 > 0)
             mark(g_p3, w3, DEVIL_P3_HEAD_BODY); // grupo comun de la cabeza
     }
+    // Fondos (ver DevilTransView en core/src/levels/devil/transition.rs)
+    const DevilState &d = state.devil;
+    DevilTransView tv = {};
+    devil_transition_view(&state, &tv);
+    bool nb1[1] = {tv.phase1_on && !d.underground}, wb1[1] = {false};
+    bool nb2[2] = {tv.p2_alpha > 0.0f, tv.phase1_on && (d.boss_state == 7 || d.underground)};
+    bool wb2[2] = {d.boss_state == 7, d.boss_state == 6};
+    step_atlas(r, g_bg1, nb1, wb1);
+    step_atlas(r, g_bg2, nb2, wb2);
     step_atlas(r, g_p1, n1, w1);
     step_atlas(r, g_p3, n3, w3);
-    if (g_s.group < 0 && !start_wanted(g_p1, w1))
+    if (g_s.group < 0 && !start_wanted(g_bg2, wb2) && !start_wanted(g_p1, w1))
         start_wanted(g_p3, w3);
     stream_pump(r);
 }

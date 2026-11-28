@@ -373,7 +373,7 @@ void draw_enemy_bullet(SDL_Renderer *r, const GameState &state, const Assets &as
         const float y = to_screen_fy(eb.y);
         if (eb.kind == 2)
         {
-            double angle = (double)(std::atan2f(-eb.vy, eb.vx) * (180.0f / 3.14159265f) - 90.0f);
+            double angle = (double)(std::atan2(-eb.vy, eb.vx) * (180.0f / 3.14159265f) - 90.0f);
             draw_rotated_sprite_frame(r, pages, f, x, y, angle);
         }
         else
@@ -479,7 +479,7 @@ void draw_vfx(SDL_Renderer *r, const GameState &state, const Assets &assets, boo
         {
             const SpriteAnimDef &anim = CUPHEAD_ANIMS[ANIM_EX_DUST];
             const SpriteFrame &f = CUPHEAD_FRAMES[anim.start + pick_anim_frame(anim, v.anim_time, false)];
-            double angle = (double)(std::atan2f(-v.vy, v.vx) * 57.2957795f);
+            double angle = (double)(std::atan2(-v.vy, v.vx) * 57.2957795f);
             draw_rotated_sprite_frame(r, assets.cuphead, f, sx, sy, angle, v.vx < -0.1f);
         }
         else

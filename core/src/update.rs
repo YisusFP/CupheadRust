@@ -51,12 +51,23 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
             state.world_time -= 3600.0;
         }
         const PLAYER_INTRO_DELAY: f32 = 0.65;
-        const PLAYER_INTRO_LEN: f32 = 28.0 / 24.0;
+        // En The Devil PlayIntro usa Intro_Scared (LevelPlayerAnimationController.PlayIntro).
+        let devil = state.level_id == LEVEL_DEVIL;
+        let (intro_anim, intro_len) = if devil {
+            (levels::devil::PLAYER_ANIM_SCARED, levels::devil::PLAYER_SCARED_LEN)
+        } else {
+            (40, 28.0 / 24.0)
+        };
+        #[allow(non_snake_case)]
+        let PLAYER_INTRO_LEN = intro_len;
+        if devil && prev_intro < PLAYER_INTRO_DELAY && state.intro_timer >= PLAYER_INTRO_DELAY {
+            state.devil.sfx_flags |= DEVIL_SFX_PLAYER_SCARED;
+        }
         if state.intro_timer < PLAYER_INTRO_DELAY {
             state.anim_id = 0;
             state.anim_time = state.intro_timer;
         } else if state.intro_timer < PLAYER_INTRO_DELAY + PLAYER_INTRO_LEN {
-            state.anim_id = 40;
+            state.anim_id = intro_anim;
             state.anim_time = state.intro_timer - PLAYER_INTRO_DELAY;
         } else {
             state.anim_id = 0;

@@ -33,6 +33,7 @@ pub const ANIM_DEATH_SKIN: u8 = 31;
 pub const ANIM_INTRO_PUPILS: u8 = 62;
 
 // Indices de animacion que coinciden con DevilP3Anim en devil_p3_atlas.h
+#[allow(dead_code)] // clip del atlas que el original nunca reproduce (el Animator arranca en Idle)
 pub const P3_HEAD_INTRO: u8 = 6;
 pub const P3_HEAD_IDLE: u8 = 7;
 pub const P3_HEAD_BOMB_L: u8 = 8;
@@ -170,3 +171,6 @@ pub(super) fn ease_in_out_sine(start: f32, end: f32, u: f32) -> f32 {
     let t = u.clamp(0.0, 1.0);
     start + (end - start) * 0.5 * (1.0 - cosf(t * core::f32::consts::PI))
 }
+
+/// Animacion del jugador para Intro_Scared (inicio del nivel y llegada a Fase 2).
+pub const PLAYER_ANIM_SCARED: u8 = 44; // ANIM_PLAYER_SCARED de plataform_pc/player_scared_atlas.h

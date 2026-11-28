@@ -1,4 +1,6 @@
 #include "render_anim.h"
+#include "player_scared_atlas.h"
+#include <algorithm>
 
 static double peashot_angle(float vx, float vy)
 {
@@ -49,10 +51,22 @@ void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_p
 
     float sx = to_screen_fx(state.x);
     float sy = to_screen_fy(state.y);
-    int id = (state.anim_id < ANIM_COUNT) ? state.anim_id : 0;
-    const SpriteAnimDef &anim = CUPHEAD_ANIMS[id];
-    int local_frame = pick_anim_frame(anim, state.anim_time, id == ANIM_IDLE || id == ANIM_DUCK);
-    const SpriteFrame &f = CUPHEAD_FRAMES[anim.start + local_frame];
+    const SpriteFrame *fp;
+    if (state.anim_id == ANIM_PLAYER_SCARED)
+    {
+        // Intro_Scared: cuadros propios + vuelta por cuphead_idle (ver player_scared_atlas.h)
+        int k = std::min(44, std::max(0, (int)(state.anim_time * PLAYER_SCARED_FPS)));
+        int v = PLAYER_SCARED_SEQ[k];
+        fp = (v >= 0) ? &PLAYER_SCARED_FRAMES[v] : &CUPHEAD_FRAMES[CUPHEAD_ANIMS[ANIM_IDLE].start + (-v - 1)];
+    }
+    else
+    {
+        int id = (state.anim_id < ANIM_COUNT) ? state.anim_id : 0;
+        const SpriteAnimDef &anim = CUPHEAD_ANIMS[id];
+        int local_frame = pick_anim_frame(anim, state.anim_time, id == ANIM_IDLE || id == ANIM_DUCK);
+        fp = &CUPHEAD_FRAMES[anim.start + local_frame];
+    }
+    const SpriteFrame &f = *fp;
     SDL_Texture *tex = cuphead_pages[f.page].tex;
     if (!tex)
         return;

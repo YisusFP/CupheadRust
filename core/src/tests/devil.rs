@@ -156,21 +156,27 @@ fn devil_normal_all_four_phases_spider_bouncer_platforms_and_knockout() {
     assert!(!s.level_won);
     assert_eq!(s.devil.boss_state, DEVIL_STATE_P2_TRANS);
 
-    // Completar transicion subterranea -> entra a Fase 2 (GiantHead, zoom 0.811, 5 plataformas)
-    for _ in 0..150 {
+    // Transicion (phase_1_end_trans): la cabeza sube en Idle; a t=3 ZoomOut deja al jugador en
+    // Phase2P1Spawn con Intro_Scared; a t=4.3 la cabeza empieza (Fase 2).
+    assert_eq!(s.devil.p3_head_anim, P3_HEAD_IDLE);
+    for _ in 0..200 {
         game_update(&mut s, &empty_input(), dt);
         if s.devil.underground {
             break;
         }
     }
     assert!(s.devil.underground);
-    assert_eq!(s.devil.p3_head_anim, P3_HEAD_INTRO);
-    assert!(s.enemy.anim_time <= 2.0 * dt);
-    for _ in 0..120 {
-        game_update(&mut s, &empty_input(), dt);
-    }
+    assert!((s.devil.trans_timer - TR_ZOOM_AT).abs() <= dt);
+    assert_eq!((s.x, s.anim_id), (-363.0, PLAYER_ANIM_SCARED));
     assert_eq!(s.devil.boss_state, DEVIL_STATE_P2_TRANS);
-    for _ in 0..300 {
+    let mut right = empty_input();
+    right.move_x = 1;
+    for _ in 0..60 {
+        game_update(&mut s, &right, dt); // sin control durante Intro_Scared
+    }
+    assert_eq!(s.x, -363.0);
+    assert!(s.devil.cam_zoom < 0.82);
+    for _ in 0..30 {
         game_update(&mut s, &empty_input(), dt);
         if s.devil.boss_state == DEVIL_STATE_P2_GIANT {
             break;

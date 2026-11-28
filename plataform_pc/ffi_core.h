@@ -67,6 +67,7 @@ const uint32_t DEVIL_SFX_P1_DEATH     = 1u << 20;
 const uint32_t DEVIL_SFX_FIREWALL     = 1u << 21;
 const uint32_t DEVIL_SFX_IMP_STEP     = 1u << 22;
 const uint32_t DEVIL_SFX_TRANS_STING  = 1u << 23;
+const uint32_t DEVIL_SFX_PLAYER_SCARED = 1u << 24;
 
 const uint32_t DEVIL_P3_SFX_INTRO_END   = 1u << 0;
 const uint32_t DEVIL_P3_SFX_BOMB_APPEAR = 1u << 1;
@@ -721,6 +722,19 @@ struct DevilUpcoming
 };
 static_assert(sizeof(DevilUpcoming) == 10, "FFI DevilUpcoming size mismatch");
 
+// The Devil: estado de la transicion de Fase 1 a 2 (core/src/levels/devil/transition.rs)
+struct DevilTransView
+{
+    float scroll;   // cuanto subio "Phase1" (0..3685)
+    float fg_alpha; // suelo del trono
+    float p2_alpha; // fondo del infierno (0 = apagado)
+    float p2_time;  // segundos con el fondo del infierno activo (ScrollingSprite)
+    float head_dy;  // desplazamiento vertical de la cabeza mientras sube con Phase1
+    uint8_t phase1_on;
+    uint8_t _pad[3];
+};
+static_assert(sizeof(DevilTransView) == 24, "FFI DevilTransView size mismatch");
+
 extern "C"
 {
     void game_init(GameState *state, uint32_t seed);
@@ -730,6 +744,7 @@ extern "C"
     int32_t frogs_view(const GameState *state, FrogsView *out);
 
     int32_t devil_upcoming(const GameState *state, DevilUpcoming *out); // core/src/levels/devil/upcoming.rs
+    int32_t devil_transition_view(const GameState *state, DevilTransView *out);
     void game_update(GameState *state, const InputState *input, float dt);
     bool devil_debug_throne_box(const GameState *state, uint32_t index, float (*bounds)[4]);
     bool devil_debug_phase_pending(const GameState *state);

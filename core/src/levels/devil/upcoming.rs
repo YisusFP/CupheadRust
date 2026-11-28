@@ -83,8 +83,8 @@ pub fn devil_upcoming_of(state: &GameState) -> DevilUpcoming {
             }
         }
         DEVIL_STATE_END_P1 | DEVIL_STATE_P2_TRANS => {
-            u.add3(P3_HEAD_INTRO);
             u.add3(P3_HEAD_IDLE);
+            u.add3(next_p2_head_anim(d)); // primer ataque de la cabeza
         }
         DEVIL_STATE_P2_GIANT => {
             u.add3(P3_HEAD_IDLE);
