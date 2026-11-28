@@ -1,0 +1,32 @@
+use super::*;
+use core::mem::MaybeUninit;
+
+fn empty_input() -> InputState {
+    InputState {
+        move_x: 0,
+        jump_pressed: false,
+        jump_held: false,
+        dash_pressed: false,
+        move_y: 0,
+        lock_held: false,
+        shoot_held: false,
+        ex_pressed: false,
+    }
+}
+
+fn fresh_state(seed: u32) -> GameState {
+    let mut s = MaybeUninit::<GameState>::uninit();
+    game_init(s.as_mut_ptr(), seed);
+    let mut s = unsafe { s.assume_init() };
+    // Los tests saltan la secuencia de inicio de pelea (tarjetas READY?/WALLOP!)
+    s.intro_state = INTRO_STATE_FIGHT;
+    s.intro_timer = 0.0;
+    s
+}
+
+mod player;
+mod veggies;
+mod ffi;
+mod scenes;
+mod devil;
+mod slime;

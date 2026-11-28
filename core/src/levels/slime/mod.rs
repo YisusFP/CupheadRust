@@ -359,7 +359,7 @@ pub fn vulnerable(state: &GameState) -> bool {
     if s.mode == MODE_TOMB && s.sub == TOMB_SMASH {
         // anim_level_slime_tombstone_smash.anim: DisableDamageReceiver @0.125, Enable @0.5
         let smash_t = s.timer - 0.475;
-        if smash_t >= 0.125 && smash_t <= 0.5 {
+        if (0.125..=0.5).contains(&smash_t) {
             return false;
         }
     }

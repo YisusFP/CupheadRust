@@ -67,7 +67,7 @@ pub fn update(state: &mut GameState, s: &mut SlimeState, dt: f32) {
         s.tomb_smash_timer += dt;
         let st = s.tomb_smash_timer;
         // eventos: EnableDamageDealer @0.1667, DisableDamageDealer @0.4583
-        s.tomb_damage = st >= 0.1666667 && st <= 0.4583334;
+        s.tomb_damage = (0.1666667..=0.4583334).contains(&st);
         if st >= 0.2083333 && s.fx_slam_t == 0.0 {
             // OnSmash: Shake(30, 0.7) + dust delantero/trasero
             s.fx_slam_t = 0.0001;

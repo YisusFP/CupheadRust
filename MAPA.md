@@ -53,3 +53,32 @@ En el men√∫, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci√
 - [find_sprite_guid.py](../tools/find_sprite_guid.py) localiza el nombre de un sprite a partir del guid de la escena (haces de luz).
 - [audit_slime_area.py](../tools/audit_slime_area.py) mide el area de sprites por grupo para decidir escalas del atlas.
 
+## The Devil (core/src/levels/devil/)
+
+Cada archivo guarda una parte de `DevilState`; la logica es la misma que tenia el antiguo `mod.rs` de 2840 lineas. `mod.rs` solo declara los modulos y reexporta su API.
+
+- [consts.rs](core/src/levels/devil/consts.rs) indices de animacion, estados del jefe, HP por fase, plataformas, tablas de patrones y helpers de easing/azar.
+- [init.rs](core/src/levels/devil/init.rs) `init_devil_state`: estado inicial de la pelea.
+- [hitboxes.rs](core/src/levels/devil/hitboxes.rs) hurtboxes de cabeza, arana y dragon, dano al jefe y colision de Peashot/EX contra esbirros.
+- [underground.rs](core/src/levels/devil/underground.rs) intro, derrota de Fase 1, transicion al subsuelo y plataformas de poker.
+- [imps.rs](core/src/levels/devil/imps.rs) esbirros (imps) y su ataque.
+- [flames.rs](core/src/levels/devil/flames.rs) tridente (llamas), seleccion de patron de Fase 1 y `start_next_pattern`.
+- [phase_start.rs](core/src/levels/devil/phase_start.rs) arranque de Fases 3 y 4, knockout final y explosiones de victoria.
+- [chips.rs](core/src/levels/devil/chips.rs) fichas, bombas, hachas, calaveras y lagrimas (peligros de Fases 3 y 4).
+- [hands.rs](core/src/levels/devil/hands.rs) manos gigantes y swoopers.
+- [ai.rs](core/src/levels/devil/ai.rs) `update_ai`: orquesta cada frame; delega en [ai_throne.rs](core/src/levels/devil/ai_throne.rs) (Fase 1, sala del trono) y [ai_underground.rs](core/src/levels/devil/ai_underground.rs) (Fases 2 a 4).
+- [player_hits.rs](core/src/levels/devil/player_hits.rs) parry contra el jefe y dano de peligros al jugador.
+- [contact.rs](core/src/levels/devil/contact.rs) formas que hacen dano por contacto en el subsuelo.
+- [collision_tests.rs](core/src/levels/devil/collision_tests.rs) pruebas de colision del subsuelo.
+
+## Pruebas del core (core/src/tests/)
+
+Se ejecutan con `cargo test --release` dentro de `core/`. Hacen falta `plataform_pc/ffi_core.h` y los archivos del core.
+
+- [mod.rs](core/src/tests/mod.rs) ayudantes compartidos (`fresh_state`, `empty_input`).
+- [player.rs](core/src/tests/player.rs) salto, dash, parry, Super EX, camara y VFX.
+- [veggies.rs](core/src/tests/veggies.rs) The Root Pack: Papa, Cebolla, Rabano, Zanahoria, intro y puntuacion.
+- [ffi.rs](core/src/tests/ffi.rs) constantes `SFX_*`/`VFX_*` iguales en Rust y en `ffi_core.h`.
+- [scenes.rs](core/src/tests/scenes.rs) mapa, casa, tutorial y menu.
+- [devil.rs](core/src/tests/devil.rs) y [slime.rs](core/src/tests/slime.rs) los dos jefes de los niveles nuevos.
+
