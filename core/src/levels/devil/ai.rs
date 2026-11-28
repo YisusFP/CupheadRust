@@ -6,7 +6,7 @@ pub fn update_ai(state: &mut GameState, dt: f32) {
         return;
     }
 
-    if advance_pending_phase(state) {
+    if advance_pending_phase(state, dt) {
         return;
     }
     let phase_pending = phase_change_requested(state);

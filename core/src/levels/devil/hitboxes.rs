@@ -175,7 +175,7 @@ pub(super) fn phase_change_requested(state: &GameState) -> bool {
     state.enemy.hp <= threshold
 }
 
-pub(super) fn advance_pending_phase(state: &mut GameState) -> bool {
+pub(super) fn advance_pending_phase(state: &mut GameState, dt: f32) -> bool {
     if !phase_change_requested(state) {
         return false;
     }
@@ -183,7 +183,13 @@ pub(super) fn advance_pending_phase(state: &mut GameState) -> bool {
     let d = &state.devil;
     let platforms_settled = d.plats.iter().all(|p| !(1..=3).contains(&p.state_id));
     match d.boss_state {
-        DEVIL_STATE_IDLE if d.flames.iter().all(|f| !f.active) => start_phase1_defeat(state),
+        // OnPhase2: Idle -> Death_Start tiene Has Exit Time: espera el final de la vuelta de Idle
+        DEVIL_STATE_IDLE
+            if d.flames.iter().all(|f| !f.active)
+                && idle_loop_ended(state.enemy.anim_time + dt, dt, P1_IDLE_LOOP) =>
+        {
+            start_phase1_defeat(state)
+        }
         DEVIL_STATE_P2_GIANT if d.sub_phase == 0 && platforms_settled => start_phase3_hands(state),
         DEVIL_STATE_P3_HANDS
             if !d.whince_active

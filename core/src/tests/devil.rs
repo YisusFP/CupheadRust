@@ -126,11 +126,20 @@ fn devil_normal_all_four_phases_spider_bouncer_platforms_and_knockout() {
     let (hx, hy, _) = devil_head_hurtbox(&s).unwrap();
     s.bullets[0] = Bullet { active: true, x: hx, y: hy, vx: 0.0, vy: 0.0 };
     game_update(&mut s, &empty_input(), dt);
-    assert_eq!(s.devil.boss_state, DEVIL_STATE_END_P1);
     assert!(s.enemy.hp < DEVIL_P1_END_HP);
-    assert_ne!(s.devil.sfx_flags & DEVIL_SFX_P1_DEATH, 0);
+    // Death_Start empieza al terminar la vuelta de Idle (Has Exit Time), como mucho 1.5 s despues
+    let mut death_sfx = false;
+    for _ in 0..100 {
+        if s.devil.boss_state == DEVIL_STATE_END_P1 {
+            break;
+        }
+        game_update(&mut s, &empty_input(), dt);
+        death_sfx |= s.devil.sfx_flags & DEVIL_SFX_P1_DEATH != 0;
+    }
+    assert_eq!(s.devil.boss_state, DEVIL_STATE_END_P1);
+    assert!(death_sfx || s.devil.sfx_flags & DEVIL_SFX_P1_DEATH != 0);
 
-    for _ in 0..240 {
+    for _ in 0..250 {
         game_update(&mut s, &empty_input(), dt);
     }
     assert!(s.devil.hole_open && s.devil.go_sign_on);

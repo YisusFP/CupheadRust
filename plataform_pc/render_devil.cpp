@@ -179,10 +179,11 @@ static void draw_sitting_devil(SDL_Renderer *r, const GameState &state, const As
         draw_devil_anim(r, assets.devil_p1, DEVIL_P1_TRIDENT_ATK, d.trident_timer, 6.0f, 42.0f, false, false);
     }
 
-    // En p1_death_start (63f = 2.625s), el esqueleto (TOP: 24f = 1.0s) salta al agujero en el ultimo segundo
-    if (d.boss_state == 6 && !d.hole_open && d.death_timer >= 1.625f)
+    // Death_Start (3.875 s): el cuerpo termina a los 2.625 s y el esqueleto (hijo TOP) salta al foso de
+    // 2.625 a 3.875 s. DEATH_JUMP esta muestreado sobre todo el clip, asi que se usa el tiempo del clip.
+    if (d.boss_state == 6 && !d.hole_open && d.death_timer >= 2.625f)
     {
-        draw_devil_anim(r, assets.devil_p1, DEVIL_P1_DEATH_JUMP, d.death_timer - 1.625f, 6.0f, 42.0f, false, false);
+        draw_devil_anim(r, assets.devil_p1, DEVIL_P1_DEATH_JUMP, d.death_timer, 6.0f, 42.0f, false, false);
     }
 }
 

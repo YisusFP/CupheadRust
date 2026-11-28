@@ -291,7 +291,9 @@ pub(super) fn update_throne_room(state: &mut GameState, dt: f32, phase_pending: 
         _ => {
             let prev_d = state.devil.death_timer;
             state.devil.death_timer += dt;
-            if prev_d < 2.625 && state.devil.death_timer >= 2.625 {
+            // Death_Start dura 3.875 s (el cuerpo se queda en el ultimo cuadro desde 2.625 mientras el
+            // esqueleto TOP salta al foso); despues Death_Hole: piel, foso y muros de fuego (on_phase_2_cr)
+            if prev_d < 3.875 && state.devil.death_timer >= 3.875 {
                 state.devil.body_anim = ANIM_DEATH_SKIN;
                 state.enemy.anim_time = 0.0;
                 state.devil.hole_open = true;
