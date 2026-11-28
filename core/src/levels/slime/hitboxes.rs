@@ -1,14 +1,9 @@
 // Extraido de mod.rs (sin cambios de logica).
 use super::*;
 
-// CircleCollider2D de scene_level_slime.unity (offset/radio por fase)
+// CircleCollider2D principal del cuerpo en este instante (animado por los clips: ver anim_cols.rs).
 pub fn hurtbox_circle(state: &GameState) -> (f32, f32, f32) {
-    let s = &state.slime;
-    match s.mode {
-        MODE_TOMB => (state.enemy.x, s.tomb_y + 170.0, 100.0),
-        MODE_BIG => (state.enemy.x, state.enemy.y + 130.0, 160.0),
-        _ => (state.enemy.x, state.enemy.y + 75.0, 80.0),
-    }
+    anim_cols::current(state).circles[0]
 }
 
 pub fn vulnerable(state: &GameState) -> bool {
@@ -30,11 +25,7 @@ pub fn vulnerable(state: &GameState) -> bool {
 }
 
 pub fn circle_hits(state: &GameState, cx: f32, cy: f32, r: f32) -> bool {
-    let (ex, ey, er) = hurtbox_circle(state);
-    let dx = cx - ex;
-    let dy = cy - ey;
-    let rr = er + r;
-    dx * dx + dy * dy < rr * rr
+    anim_cols::current(state).hit_by_circle(cx, cy, r)
 }
 
 pub(super) fn circle_hits_player_box(cx: f32, cy: f32, r: f32, px: f32, py: f32, phw: f32, phh: f32) -> bool {
@@ -110,9 +101,9 @@ pub fn try_parry_qmark(state: &mut GameState, player_cy: f32) -> bool {
     false
 }
 
-// El punetazo NO tiene hitbox extendida en la escena original: `ArmCollider` es un
-// BoxCollider2D de 1x1 en (0,0) con DamageReceiverChild (hurtbox), no un DamageDealer.
-// Solo el cuerpo (CircleCollider2D) y los signos de interrogacion danan al jugador.
+// Dano al tocar: los CircleCollider2D del cuerpo (que en los clips de punetazo viajan con el puno) y el
+// BoxCollider2D raiz del Big Slime durante el golpe; `ArmCollider` del slime pequeno es solo hurtbox
+// (DamageReceiverChild), sin DamageDealer. Los signos de interrogacion tambien danan (parreables).
 pub fn contact_hits_player(state: &GameState, px: f32, py: f32, phw: f32, phh: f32) -> bool {
     let s = &state.slime;
     if !state.enemy.alive || state.level_won {
@@ -123,11 +114,10 @@ pub fn contact_hits_player(state: &GameState, px: f32, py: f32, phw: f32, phh: f
         if s.sub != TOMB_SMASH || !s.tomb_damage {
             return false;
         }
-        return (px - state.enemy.x).abs() < 280.0 + phw && py < SLIME_GROUND_Y + 200.0 + phh;
+        return anim_cols::current(state).hits_player(px, py, phw, phh);
     }
     if qmark_hits_player(state, px, py, phw, phh) {
         return true;
     }
-    let (ex, ey, er) = hurtbox_circle(state);
-    circle_hits_player_box(ex, ey, er, px, py, phw, phh)
+    anim_cols::current(state).hits_player(px, py, phw, phh)
 }

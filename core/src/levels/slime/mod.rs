@@ -19,6 +19,8 @@ mod consts;
 mod rand;
 mod logic;
 mod hitboxes;
+mod colliders;
+mod anim_cols;
 
 #[allow(unused_imports)]
 pub use self::consts::*;
