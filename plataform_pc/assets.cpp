@@ -14,7 +14,6 @@ static_assert(CARROT_ATLAS_PAGES <= MAX_PRELOAD_PAGES, "CARROT_ATLAS_PAGES exced
 static_assert(DIRT_ATLAS_PAGES <= MAX_PRELOAD_PAGES, "DIRT_ATLAS_PAGES excede MAX_PRELOAD_PAGES");
 static_assert(RADISH_ATLAS_PAGES <= MAX_PRELOAD_PAGES, "RADISH_ATLAS_PAGES excede MAX_PRELOAD_PAGES");
 static_assert(DEVIL_P1_ATLAS_PAGES <= MAX_PRELOAD_PAGES, "DEVIL_P1_ATLAS_PAGES excede MAX_PRELOAD_PAGES");
-static_assert(DEVIL_P3_ATLAS_PAGES <= MAX_PRELOAD_PAGES, "DEVIL_P3_ATLAS_PAGES excede MAX_PRELOAD_PAGES");
 
 struct DecodedPage
 {
@@ -294,6 +293,11 @@ static void finish_preload(SDL_Renderer *r, int target_id, bool &loaded_flag, Sp
     loaded_flag = true;
 }
 
+Sprite sprite_from_rgba(SDL_Renderer *r, unsigned char *pixels, int w, int h)
+{
+    return create_texture_from_rgba(r, pixels, w, h, SDL_BLENDMODE_BLEND);
+}
+
 Sprite load_sprite(SDL_Renderer *r, const char *path, SDL_BlendMode blend, bool mugman_palette)
 {
     int w = 0, h = 0, ch = 0;
@@ -521,36 +525,7 @@ void step_level_phase_assets(SDL_Renderer *r, Assets &assets, const GameState &s
 {
     if (state.level_id == LEVEL_DEVIL)
     {
-        if (state.devil.boss_state >= 6 && !g_devil_p3_loaded)
-        {
-            start_preloader(10, DEVIL_P3_ATLAS_PAGES, "assets/devil_p3_atlas_%d.png");
-            upload_next_raw_pages(r, assets.devil_p3, DEVIL_P3_ATLAS_PAGES, 2);
-            if (g_loader.uploaded_count >= DEVIL_P3_ATLAS_PAGES)
-            {
-                stop_preloader();
-                g_devil_p3_loaded = true;
-            }
-        }
-        if ((state.devil.underground || (state.devil.boss_state == 7 && state.devil.trans_timer >= 0.9f)) && !g_devil_p3_loaded)
-        {
-            if (g_loader.target_phase == 10)
-            {
-                if (g_loader.worker.joinable())
-                    g_loader.worker.join();
-                upload_next_raw_pages(r, assets.devil_p3, DEVIL_P3_ATLAS_PAGES, DEVIL_P3_ATLAS_PAGES);
-                stop_preloader();
-            }
-            char path[64];
-            for (int i = 0; i < DEVIL_P3_ATLAS_PAGES; i++)
-            {
-                if (!assets.devil_p3[i].tex)
-                {
-                    std::snprintf(path, sizeof(path), "assets/devil_p3_atlas_%d.png", i);
-                    assets.devil_p3[i] = load_sprite(r, path);
-                }
-            }
-            g_devil_p3_loaded = true;
-        }
+        devil_assets_step(r, assets, state);
         if (state.devil.underground)
         {
             const int mug1_page = DEVIL_P1_FRAMES[DEVIL_P1_ANIMS[DEVIL_MUGSHOT_P1].start].page;
@@ -653,7 +628,7 @@ void reload_retry_assets(SDL_Renderer *r, Assets &assets)
     }
     if (assets.devil_bg[0].tex != nullptr)
     {
-        free_atlas_staggered(assets.devil_p3, DEVIL_P3_ATLAS_PAGES, DEVIL_P3_ATLAS_PAGES);
+        devil_assets_reset(assets);
         g_devil_p3_loaded = false;
         char path[64];
         for (int i = 0; i < DEVIL_P1_ATLAS_PAGES; i++)
@@ -695,7 +670,7 @@ void free_level_assets(Assets &assets)
     free_atlas_staggered(assets.end_pages, END_ATLAS_PAGES, END_ATLAS_PAGES);
     free_atlas_staggered(assets.devil_bg, DEVIL_BG_ATLAS_PAGES, DEVIL_BG_ATLAS_PAGES);
     free_atlas_staggered(assets.devil_p1, DEVIL_P1_ATLAS_PAGES, DEVIL_P1_ATLAS_PAGES);
-    free_atlas_staggered(assets.devil_p3, DEVIL_P3_ATLAS_PAGES, DEVIL_P3_ATLAS_PAGES);
+    devil_assets_reset(assets);
     free_atlas_staggered(assets.slime, SLIME_ATLAS_PAGES, SLIME_ATLAS_PAGES);
     free_atlas_staggered(assets.slime_bg, SLIME_BG_ATLAS_PAGES, SLIME_BG_ATLAS_PAGES);
     slime_rays_free();

@@ -272,11 +272,11 @@ static void draw_devil_underground(SDL_Renderer *r, const GameState &state, cons
 
     // 1. Capas de paralaje del infierno subterraneo (orders exactos 200..290 de scene_level_devil.unity)
     draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_FAR_BACK, cx * 0.45f, 0.0f);
-    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_FANCY_GHOST, cx * 0.38f, std::sinf(wt * 1.4f) * 14.0f, SDL_FLIP_NONE, 225);
-    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_SMALL_WHISPS, cx * 0.34f, std::cosf(wt * 1.8f) * 10.0f);
+    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_FANCY_GHOST, cx * 0.38f, std::sin(wt * 1.4f) * 14.0f, SDL_FLIP_NONE, 225);
+    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_SMALL_WHISPS, cx * 0.34f, std::cos(wt * 1.8f) * 10.0f);
     draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_BIG_WHISPS_2, cx * 0.28f, 0.0f);
-    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_SKELETONS, cx * 0.22f, std::sinf(wt * 2.1f) * 8.0f);
-    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_GHOSTS, cx * 0.18f, std::cosf(wt * 1.6f) * 12.0f);
+    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_SKELETONS, cx * 0.22f, std::sin(wt * 2.1f) * 8.0f);
+    draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_GHOSTS, cx * 0.18f, std::cos(wt * 1.6f) * 12.0f);
     draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_BIG_WHISPS_1, cx * 0.14f, 0.0f);
     draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_SMOKE_LOOP, cx * 0.12f, 0.0f, SDL_FLIP_NONE, 140, true);
     draw_devil_bg_spr(r, assets.devil_bg, DEVIL_BG_P3_MIST_1, cx * 0.10f, -52.7f, SDL_FLIP_NONE, 225);

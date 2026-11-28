@@ -189,6 +189,11 @@ void ensure_end_assets(SDL_Renderer *r, Assets &assets);
 void step_level_phase_assets(SDL_Renderer *r, Assets &assets, const GameState &state);
 void reload_retry_assets(SDL_Renderer *r, Assets &assets);
 void free_level_assets(Assets &assets);
+// Sube pixeles RGBA ya decodificados (los libera) como textura con mezcla alfa.
+Sprite sprite_from_rgba(SDL_Renderer *r, unsigned char *pixels, int w, int h);
+// The Devil fases 2-4: carga y libera los grupos de devil_p3_atlas segun la fase (devil_assets.cpp).
+void devil_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
+void devil_assets_reset(Assets &assets);
 
 SoundBank load_sound_bank();
 void free_sound_bank(SoundBank &bank);
