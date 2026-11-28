@@ -93,3 +93,4 @@ Se ejecutan con `cargo test --release` dentro de `core/`. Hacen falta `plataform
 - `plataform_pc/film_grain.cpp`: grano original (127 cuadros 1024x512 en `assets/film_grain/`, formula del shader: grano.rgb*(imagen+(1-grano.a))), dibujado una vez por cuadro tras la aberracion cromatica en `present_with_fx`. Los grano antiguos (title_menu, worldmap, house_tutorial, render) quedaron desactivados.
 - [plane/](core/src/plane/mod.rs): avion de Cuphead (en desarrollo, aun sin conectar al juego). `motor.rs` reproduce `PlanePlayerMotor.cs`. Plan por etapas en `PLAN_AVION.md`.
 - [core/src/plane/peashot.rs](core/src/plane/peashot.rs) disparo basico del avion (PlaneWeaponPeashot: 0.07 s, 1800 px/s, daño 4, alterna y ±20, version encogida).
+- [core/src/plane/status.rs](core/src/plane/status.rs) vida (3), invulnerabilidad (2 s al golpe, 3 s al revivir), encogerse con cooldown 0.233 s y cajas de impacto 75x75 / 45x45.
