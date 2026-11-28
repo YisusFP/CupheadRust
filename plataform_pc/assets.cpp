@@ -13,7 +13,6 @@ static_assert(ONION_ATLAS_PAGES <= MAX_PRELOAD_PAGES, "ONION_ATLAS_PAGES excede 
 static_assert(CARROT_ATLAS_PAGES <= MAX_PRELOAD_PAGES, "CARROT_ATLAS_PAGES excede MAX_PRELOAD_PAGES");
 static_assert(DIRT_ATLAS_PAGES <= MAX_PRELOAD_PAGES, "DIRT_ATLAS_PAGES excede MAX_PRELOAD_PAGES");
 static_assert(RADISH_ATLAS_PAGES <= MAX_PRELOAD_PAGES, "RADISH_ATLAS_PAGES excede MAX_PRELOAD_PAGES");
-static_assert(DEVIL_P1_ATLAS_PAGES <= MAX_PRELOAD_PAGES, "DEVIL_P1_ATLAS_PAGES excede MAX_PRELOAD_PAGES");
 
 struct DecodedPage
 {
@@ -397,11 +396,7 @@ Assets load_devil_assets(SDL_Renderer *r, bool mugman_palette)
         std::snprintf(path, sizeof(path), "assets/devil_bg_atlas_%d.png", i);
         assets.devil_bg[i] = load_sprite(r, path);
     }
-    for (int i = 0; i < DEVIL_P1_ATLAS_PAGES; i++)
-    {
-        std::snprintf(path, sizeof(path), "assets/devil_p1_atlas_%d.png", i);
-        assets.devil_p1[i] = load_sprite(r, path);
-    }
+    devil_assets_initial(r, assets); // el resto de devil_p1/devil_p3 se carga por partes (devil_assets.cpp)
     g_phase_loaded[0] = false;
     g_phase_loaded[1] = false;
     g_phase_loaded[2] = false;
@@ -526,20 +521,6 @@ void step_level_phase_assets(SDL_Renderer *r, Assets &assets, const GameState &s
     if (state.level_id == LEVEL_DEVIL)
     {
         devil_assets_step(r, assets, state);
-        if (state.devil.underground)
-        {
-            const int mug1_page = DEVIL_P1_FRAMES[DEVIL_P1_ANIMS[DEVIL_MUGSHOT_P1].start].page;
-            const int mug3_page = DEVIL_P1_FRAMES[DEVIL_P1_ANIMS[DEVIL_MUGSHOT_P3].start].page;
-            int freed = 0;
-            for (int i = 0; i < DEVIL_P1_ATLAS_PAGES && freed < 2; i++)
-            {
-                if (i != mug1_page && i != mug3_page && assets.devil_p1[i].tex)
-                {
-                    free_sprite(assets.devil_p1[i]);
-                    freed++;
-                }
-            }
-        }
         return;
     }
     if (state.enemy.phase == 0 && state.enemy.anim_id == 5)
@@ -628,17 +609,8 @@ void reload_retry_assets(SDL_Renderer *r, Assets &assets)
     }
     if (assets.devil_bg[0].tex != nullptr)
     {
-        devil_assets_reset(assets);
+        devil_assets_initial(r, assets);
         g_devil_p3_loaded = false;
-        char path[64];
-        for (int i = 0; i < DEVIL_P1_ATLAS_PAGES; i++)
-        {
-            if (!assets.devil_p1[i].tex)
-            {
-                std::snprintf(path, sizeof(path), "assets/devil_p1_atlas_%d.png", i);
-                assets.devil_p1[i] = load_sprite(r, path);
-            }
-        }
         return;
     }
     free_atlas_staggered(assets.onion, ONION_ATLAS_PAGES, ONION_ATLAS_PAGES);

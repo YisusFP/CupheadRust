@@ -18,8 +18,7 @@ pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: 
                         let pat = GIANT_HEAD_PATTERNS[(state.devil.p3_pattern_idx as usize) % GIANT_HEAD_PATTERNS.len()];
                         state.devil.p3_pattern_idx = (state.devil.p3_pattern_idx + 1) % (GIANT_HEAD_PATTERNS.len() as u8);
                         if pat == 0 {
-                            state.devil.sub_phase = 3;
-                            state.devil.bomb_on_left = rand_bool(&mut state.rng);
+                            state.devil.sub_phase = 3; // bomb_on_left ya se sorteo al acabar el ataque anterior
                             state.devil.hesitate_timer = rand_float(&mut state.rng, 6.5, 8.0);
                         } else {
                             state.devil.sub_phase = 4;
@@ -85,6 +84,7 @@ pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: 
                         state.devil.p3_head_anim = P3_HEAD_IDLE;
                         state.devil.p3_head_x = -35.0;
                         state.enemy.anim_time = 0.0;
+                        state.devil.bomb_on_left = rand_bool(&mut state.rng); // lado de la proxima bomba (se carga antes)
                     }
                     if state.devil.hesitate_timer <= 0.0 {
                         state.devil.sub_phase = 0;
@@ -118,6 +118,7 @@ pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: 
                     if state.devil.state_timer >= 2.333 && state.devil.p3_head_anim != P3_HEAD_IDLE {
                         state.devil.p3_head_anim = P3_HEAD_IDLE;
                         state.enemy.anim_time = 0.0;
+                        state.devil.bomb_on_left = rand_bool(&mut state.rng);
                     }
                     if state.devil.hesitate_timer <= 0.0 {
                         state.devil.sub_phase = 0;

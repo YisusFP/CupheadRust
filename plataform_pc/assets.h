@@ -194,6 +194,8 @@ Sprite sprite_from_rgba(SDL_Renderer *r, unsigned char *pixels, int w, int h);
 // The Devil fases 2-4: carga y libera los grupos de devil_p3_atlas segun la fase (devil_assets.cpp).
 void devil_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void devil_assets_reset(Assets &assets);
+// Carga lo que se ve al empezar el nivel (grupo comun, intro y retratos).
+void devil_assets_initial(SDL_Renderer *r, Assets &assets);
 
 SoundBank load_sound_bank();
 void free_sound_bank(SoundBank &bank);

@@ -20,6 +20,7 @@ mod ai;
 mod ai_throne;
 mod ai_underground;
 mod player_hits;
+mod upcoming;
 
 #[allow(unused_imports)]
 pub use self::consts::*;
@@ -47,6 +48,8 @@ pub use self::ai_throne::*;
 pub use self::ai_underground::*;
 #[allow(unused_imports)]
 pub use self::player_hits::*;
+#[allow(unused_imports)]
+pub use self::upcoming::*;
 
 #[cfg(test)]
 mod collision_tests;

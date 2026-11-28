@@ -712,6 +712,15 @@ static_assert(offsetof(GameState, enemy_Bullets) == 772, "FFI enemy_Bullets offs
 static_assert(offsetof(GameState, rng) == 1944, "FFI rng offset mismatch");
 static_assert(offsetof(GameState, veggies) == 1968, "FFI veggies offset mismatch");
 
+// The Devil: animaciones que van a hacer falta pronto (para cargar solo eso)
+struct DevilUpcoming
+{
+    uint8_t p1[4]; // DevilP1Anim
+    uint8_t p3[4]; // DevilP3Anim
+    uint8_t n1, n3;
+};
+static_assert(sizeof(DevilUpcoming) == 10, "FFI DevilUpcoming size mismatch");
+
 extern "C"
 {
     void game_init(GameState *state, uint32_t seed);
@@ -719,6 +728,8 @@ extern "C"
     void game_init_slime(GameState *state, uint32_t seed);
     void game_init_frogs(GameState *state, uint32_t seed);
     int32_t frogs_view(const GameState *state, FrogsView *out);
+
+    int32_t devil_upcoming(const GameState *state, DevilUpcoming *out); // core/src/levels/devil/upcoming.rs
     void game_update(GameState *state, const InputState *input, float dt);
     bool devil_debug_throne_box(const GameState *state, uint32_t index, float (*bounds)[4]);
     bool devil_debug_phase_pending(const GameState *state);
