@@ -95,3 +95,5 @@ Se ejecutan con `cargo test --release` dentro de `core/`. Hacen falta `plataform
 - [core/src/plane/peashot.rs](core/src/plane/peashot.rs) disparo basico del avion (PlaneWeaponPeashot: 0.07 s, 1800 px/s, daño 4, alterna y ±20, version encogida).
 - [core/src/plane/status.rs](core/src/plane/status.rs) vida (3), invulnerabilidad (2 s al golpe, 3 s al revivir), encogerse con cooldown 0.233 s y cajas de impacto 75x75 / 45x45.
 - [core/src/levels/frogs/](core/src/levels/frogs/mod.rs) Ribby & Croaks: propiedades originales (Normal). Plan en PLAN_RANAS_FLOR.md.
+
+- `core/src/levels/frogs/` (Ribby & Croaks, fases Main y Roll en Normal): `rand.rs` (aleatorios), `sched.rs` (agenda de eventos que reemplaza las corrutinas), `short.rs` (rana baja: fuego, aplauso, rodar), `tall.rs` (rana alta: abanico y luciérnagas), `firefly.rs` (luciérnaga), `sim.rs` (director). Falta: fase Morph (tragamonedas), FFI, render, audio, mapa.
