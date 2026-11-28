@@ -18,19 +18,19 @@ pub const SA_INTRO_LOOP: u8 = 17;
 pub const SA_INTRO_END: u8 = 18;
 pub const TA_INTRO_INIT: u8 = 14;
 pub const TA_INTRO: u8 = 15; // Intro (intro_full) -> Idle
-const NONE: u8 = 255;
+pub(super) const NONE: u8 = 255;
 
 // duracion de cada clip (m_StopTime), indexada por SA_* / TA_*
-const SHORT_LEN: [f32; 19] = [
+pub(super) const SHORT_LEN: [f32; 19] = [
     1.4999996, 0.875, 0.125, 0.29166666, 0.3333333, 1.1666666, 1.0833333, 0.45833328, 1.2083333, 1.2499998,
     0.125, 0.25, 0.3333333, 0.9166668, 0.125, 0.5, 0.37499997, 1.125, 0.125,
 ];
-const TALL_LEN: [f32; 16] = [
+pub(super) const TALL_LEN: [f32; 16] = [
     1.4999996, 2.1666665, 0.375, 1.6666662, 0.5833334, 0.6666667, 0.125, 0.125, 0.3333333, 0.125, 0.5416666,
     0.16666667, 1.0416667, 0.125, 0.25, 0.9166667,
 ];
 // siguiente estado al terminar el clip (NONE = el clip se repite)
-const SHORT_NEXT: [u8; 19] = [
+pub(super) const SHORT_NEXT: [u8; 19] = [
     NONE,                // Idle
     SA_RAGE_ANTIC_LOOP,  // Rage
     NONE,                // Rage_Anticipate_Loop (espera OnRageAttack)
@@ -51,7 +51,7 @@ const SHORT_NEXT: [u8; 19] = [
     SA_INTRO_END,        // Intro_Loop
     SA_IDLE,             // Intro_End
 ];
-const TALL_NEXT: [u8; 16] = [
+pub(super) const TALL_NEXT: [u8; 16] = [
     NONE,             // Idle
     TA_FAN_ATTACK,    // Fan
     NONE,             // Fan_Attack (espera OnFanEnd)

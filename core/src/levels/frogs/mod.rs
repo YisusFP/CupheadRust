@@ -27,6 +27,14 @@ mod firefly;
 mod rand;
 mod sched;
 mod short;
+#[cfg(test)]
+mod anim_gen_tests;
+#[cfg(test)]
+#[allow(dead_code)]
+mod anim_short_gen;
+#[cfg(test)]
+#[allow(dead_code)]
+mod anim_tall_gen;
 mod sfx;
 mod sim;
 #[cfg(test)]
