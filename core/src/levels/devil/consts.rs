@@ -96,6 +96,9 @@ pub const DEVIL_P3_END_HP: f32 = 190.0;  // 0.10 * 1900 (475 dmg en Fase 3; 190 
 pub const PLAT_X: [f32; MAX_DEVIL_PLATS] = [-697.0, -372.0, 7.0, 350.0, 640.0];
 pub const PLAT_BASE_Y: [f32; MAX_DEVIL_PLATS] = [-279.0, -344.0, -369.0, -345.0, -279.0];
 pub const PLAT_HALF_W: f32 = 120.0;
+// Devil_Platform > Sprite: BoxCollider2D offset (7.8, 0), tamano 240 x 66.43 (centrado en pl.y).
+pub const PLAT_COLL_OFF_X: f32 = 7.8;
+pub const PLAT_HALF_H: f32 = 33.215;
 pub const PLAT_TOP_OFF: f32 = 33.2;
 
 /// GiantHeadPlatforms (Normal): riseSpeed 115, maxHeight 165, holdDelay 1, exitSpeed 185.

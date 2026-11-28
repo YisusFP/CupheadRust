@@ -163,7 +163,7 @@ pub fn sync_grounded_platform(state: &mut GameState) {
         if gp >= 0 && (gp as usize) < MAX_DEVIL_PLATS {
             let p = gp as usize;
             let pl = state.devil.plats[p];
-            if pl.state_id != 5 && (state.x - PLAT_X[p]).abs() <= PLAT_HALF_W + 4.0 {
+            if pl.state_id != 5 && (state.x - PLAT_X[p] - PLAT_COLL_OFF_X).abs() <= PLAT_HALF_W + 4.0 {
                 let top = pl.y + PLAT_TOP_OFF;
                 state.y = top;
                 state.ground_y = top;
@@ -178,7 +178,8 @@ pub fn sync_grounded_platform(state: &mut GameState) {
 
     // Actualizar ground_y bajo Cuphead para proyectar la sombra sobre la plataforma correcta
     let mut shadow_y = -900.0f32;
-    for (p, &px) in PLAT_X.iter().enumerate() {
+    for (p, &plat_x) in PLAT_X.iter().enumerate() {
+        let px = plat_x + PLAT_COLL_OFF_X;
         let pl = state.devil.plats[p];
         if pl.state_id != 5 && (state.x - px).abs() <= PLAT_HALF_W {
             let top = pl.y + PLAT_TOP_OFF;
@@ -197,7 +198,8 @@ pub fn handle_underground_platforms_and_pit(state: &mut GameState, prev_player_y
 
     // 1. Aterrizaje sobre cualquiera de las plataformas vivas
     if state.y_norm >= 0.0 {
-        for (p, &px) in PLAT_X.iter().enumerate() {
+        for (p, &plat_x) in PLAT_X.iter().enumerate() {
+        let px = plat_x + PLAT_COLL_OFF_X;
             let pl = state.devil.plats[p];
             if pl.state_id == 5 {
                 continue;

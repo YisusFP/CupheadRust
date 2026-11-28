@@ -1,5 +1,7 @@
 // Extraido de levels/devil/mod.rs (sin cambios de logica).
 use super::*;
+#[path = "tear_roots.rs"]
+mod tear_roots;
 
 pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: bool) {
     update_p3_chips_and_hazards(state, dt);
@@ -168,7 +170,17 @@ pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: 
                 state.devil.tear_timer = 1.0; // Normal Tears(465f, 1f)
                 let from_left = state.devil.tear_left_next;
                 state.devil.tear_left_next = !from_left;
-                let (tx, ty) = if from_left { (-159.0, 199.0) } else { (95.0, 187.0) };
+                // Tear_Left/Right_Root los anima el clip del llanto: la lagrima nace donde estan en ese instante.
+                let (tx, ty) = if state.devil.p3_head_anim == P3_HEAD_CRY {
+                    let n = tear_roots::TEAR_ROOT_ROWS.len();
+                    let row = tear_roots::TEAR_ROOT_ROWS[(state.enemy.anim_time.max(0.0) * 60.0) as usize % n];
+                    let (lx, ly) = if from_left { (row.0, row.1) } else { (row.2, row.3) };
+                    (state.devil.p3_head_x + lx, 1.0 + ly)
+                } else if from_left {
+                    (-159.0, 199.0)
+                } else {
+                    (95.0, 187.0)
+                };
                 let var = (next_rand(&mut state.rng) % 2) as u8;
                 spawn_p3_hazard(
                     state,
