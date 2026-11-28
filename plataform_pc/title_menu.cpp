@@ -58,6 +58,9 @@ static void compute_smooth_shake(float t, float amount, float period, int octave
 
 static void draw_menu_film_grain(SDL_Renderer *r, SDL_Texture *grain_tex, float world_time)
 {
+    // El grano ahora lo dibuja film_grain.cpp una sola vez por cuadro, despues de la aberracion cromatica.
+    (void)r; (void)grain_tex;
+    return;
     if (!grain_tex)
         return;
     int step = (int)(world_time / 0.025f);

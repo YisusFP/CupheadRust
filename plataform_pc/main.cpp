@@ -21,6 +21,7 @@
 #include "menu_profile.h"
 #include "house_tutorial.h"
 #include "title_menu.h"
+#include "film_grain.h"
 
 // El AudioManager original mapea cada key a varias tomas y elige una al azar
 // (Level_Audio.prefab); replicamos esa variacion con un contador determinista.
@@ -1014,6 +1015,9 @@ int main(int argc, char **argv)
                 title_menu_draw_grain(renderer, shared_grain.tex, menu_state.world_time);
         }
 
+        if (!(mode == MODE_TITLE && menu_state.screen == MENU_SCREEN_SPLASH))
+            film_grain_draw(renderer);
+
         const float proj_t = in_menu
             ? menu_state.world_time
             : (float)((double)(SDL_GetPerformanceCounter() - render_start_ticks) / freq);
@@ -1648,6 +1652,7 @@ int main(int argc, char **argv)
     tutorial_free_assets(tutorial_assets);
     worldmap_free_assets(map_assets);
     free_sprite(shared_grain);
+    film_grain_free();
     if (bank_loaded)
         free_sound_bank(bank);
     if (level_assets_loaded)

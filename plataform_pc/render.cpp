@@ -19,6 +19,9 @@ static void draw_bg_spr(SDL_Renderer *r, SDL_Texture *tex, int id, float wx, flo
 
 static void draw_film_grain(SDL_Renderer *r, SDL_Texture *grain_tex, double render_time)
 {
+    // El grano ahora lo dibuja film_grain.cpp una sola vez por cuadro, despues de la aberracion cromatica.
+    (void)r; (void)grain_tex;
+    return;
     if (!grain_tex)
         return;
     const uint64_t step = (uint64_t)(render_time * 40.0);
