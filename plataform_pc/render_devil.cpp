@@ -301,7 +301,9 @@ static void draw_devil_underground(SDL_Renderer *r, const GameState &state, cons
 
     if (d.p3_head_anim == DEVIL_P3_HEAD_CRY)
     {
-        draw_devil_p3_anim(r, assets.devil_p3, DEVIL_P3_HEAD_TEARS_LYR, state.enemy.anim_time, d.p3_head_x, 228.0f);
+        // TearsLayer: hijo de la cabeza en (35, 164) segun la escena (la cabeza esta en y=1).
+        draw_devil_p3_anim(r, assets.devil_p3, DEVIL_P3_HEAD_TEARS_LYR, state.enemy.anim_time,
+                           d.p3_head_x + 35.0f, 165.0f + tv.head_dy);
     }
 
     // 3. Fase 3: Manos Gigantes y Demonios Murcielago Azules en los costados
@@ -403,9 +405,9 @@ static void draw_devil_underground(SDL_Renderer *r, const GameState &state, cons
             draw_devil_p3_anim(r, assets.devil_p3, kaid, kt, h.x, h.y, h.vx > 0.0f);
             break;
         }
-        default: // HAZ_TEAR (Lagrimas rosas parreables de Fase 4)
+        default: // HAZ_TEAR (Lagrimas rosas parreables de Fase 4): el sprite ya es rosa translucido, sin tinte
             draw_devil_p3_anim(r, assets.devil_p3, h.sub_state == 0 ? DEVIL_P3_TEAR_A : DEVIL_P3_TEAR_B,
-                               h.anim_time, h.x, h.y, false, false, 1.0f, 255, 130, 210);
+                               h.anim_time, h.x, h.y);
             break;
         }
     }
