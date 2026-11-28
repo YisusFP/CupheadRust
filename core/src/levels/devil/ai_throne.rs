@@ -4,9 +4,9 @@ use super::*;
 pub(super) fn update_throne_room(state: &mut GameState, dt: f32, phase_pending: bool) {
     match state.devil.boss_state {
         DEVIL_STATE_INTRO => {
-            state.devil.body_anim = ANIM_IDLE;
-            state.devil.boss_state = DEVIL_STATE_IDLE;
-            state.enemy.anim_time = 0.0;
+            // la intro sigue si la pelea empieza antes de que termine (el primer ataque espera a Idle)
+            state.enemy.anim_time -= dt; // update_ai ya lo avanzo; step_devil_intro lo hace otra vez
+            step_devil_intro(state, 0.0, 0.0, dt);
         }
         DEVIL_STATE_IDLE => {
             // El codigo pide el ataque cuando acaba su espera; el Animator lo empieza al terminar la vuelta

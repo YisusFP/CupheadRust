@@ -155,9 +155,16 @@ static void draw_sitting_devil(SDL_Renderer *r, const GameState &state, const As
         draw_devil_anim(r, assets.devil_p1, DEVIL_P1_TRIDENT_BODY, d.trident_timer, 6.0f, 42.0f, false, flash);
     }
 
-    draw_devil_anim(r, assets.devil_p1, d.body_anim, state.enemy.anim_time, 6.0f, 42.0f, false, flash);
+    // IntroPupils: el cuerpo sigue en el hervor de BoilStart y el hijo "Pupil" gira (clip sitting_devil_pupil)
+    const bool pupils = d.body_anim == DEVIL_P1_INTRO_PUPILS;
+    draw_devil_anim(r, assets.devil_p1, pupils ? DEVIL_P1_INTRO_WAIT : d.body_anim, state.enemy.anim_time, 6.0f, 42.0f,
+                    false, flash);
 
-    if (d.body_anim == DEVIL_P1_INTRO_WAIT)
+    if (pupils)
+    {
+        draw_devil_anim(r, assets.devil_p1, DEVIL_P1_INTRO_PUPILS, state.enemy.anim_time, -86.6f, -84.0f, false, false);
+    }
+    else if (d.body_anim == DEVIL_P1_INTRO_WAIT)
     {
         draw_devil_anim(r, assets.devil_p1, DEVIL_P1_INTRO_WAIT_PUP, state.enemy.anim_time, -86.6f, -84.0f, false, false);
     }

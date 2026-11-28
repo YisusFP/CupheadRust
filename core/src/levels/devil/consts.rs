@@ -28,6 +28,9 @@ pub const ANIM_TRIDENT_HEAD: u8 = 25;
 pub const ANIM_TRIDENT_END: u8 = 28;
 pub const ANIM_DEATH_START: u8 = 29;
 pub const ANIM_DEATH_SKIN: u8 = 31;
+// Pupilas de IntroPupils: agregado al final de DevilP1Anim (tools/add_devil_clip.py). Como body_anim
+// significa: cuerpo en INTRO_WAIT + pupilas girando.
+pub const ANIM_INTRO_PUPILS: u8 = 62;
 
 // Indices de animacion que coinciden con DevilP3Anim en devil_p3_atlas.h
 pub const P3_HEAD_INTRO: u8 = 6;

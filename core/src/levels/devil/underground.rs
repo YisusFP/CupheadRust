@@ -1,16 +1,35 @@
 // Extraido de levels/devil/mod.rs (sin cambios de logica).
 use super::*;
 
-pub fn step_devil_intro(state: &mut GameState, prev_t: f32, cur_t: f32, dt: f32) {
+/// intro_cr de DevilLevelSittingDevil (empieza en Start, con la escena):
+/// BoilStart (pupilas quietas, bucle de 0.25 s) -> a los 0.25 s "Continue", que espera el final de la
+/// vuelta (Has Exit Time) -> IntroPupils 2.417 s (el cuerpo sigue hirviendo y las pupilas giran) ->
+/// Intro 13 fotogramas -> Idle. Sigue corriendo aunque ya haya empezado la pelea.
+pub fn step_devil_intro(state: &mut GameState, _prev_t: f32, _cur_t: f32, dt: f32) {
+    if state.devil.boss_state != DEVIL_STATE_INTRO {
+        return;
+    }
+    const PUPILS_AT: f32 = 0.5; // primera vuelta de BoilStart que termina despues del Continue (0.25 s)
+    const PUPILS_LEN: f32 = 2.416_667;
+    const INTRO_LEN: f32 = 13.0 / 24.0;
+    let t0 = state.devil.state_timer;
+    state.devil.state_timer += dt;
+    let t = state.devil.state_timer;
     state.enemy.anim_time += dt;
-    if prev_t < 0.25 && cur_t >= 0.25 {
-        state.devil.sfx_flags |= DEVIL_SFX_INTRO_PUPILS;
+    if t0 < PUPILS_AT && t >= PUPILS_AT {
+        state.devil.sfx_flags |= DEVIL_SFX_INTRO_PUPILS; // evento IntroPupilsSFX
+        state.devil.body_anim = ANIM_INTRO_PUPILS;
+        state.enemy.anim_time = t - PUPILS_AT;
+    }
+    if t0 < PUPILS_AT + PUPILS_LEN && t >= PUPILS_AT + PUPILS_LEN {
         state.devil.body_anim = ANIM_INTRO;
-        state.enemy.anim_time = cur_t - 0.25;
-    } else if state.devil.body_anim == ANIM_INTRO && state.enemy.anim_time >= 13.0 / 24.0 {
+        state.enemy.anim_time = t - PUPILS_AT - PUPILS_LEN;
+    }
+    if t >= PUPILS_AT + PUPILS_LEN + INTRO_LEN {
         state.devil.body_anim = ANIM_IDLE;
         state.devil.boss_state = DEVIL_STATE_IDLE;
-        state.enemy.anim_time = 0.0;
+        state.devil.state_timer = 0.0;
+        state.enemy.anim_time = t - (PUPILS_AT + PUPILS_LEN + INTRO_LEN);
     }
     if let Some((hx, hy, hr)) = devil_head_hurtbox(state) {
         state.enemy.x = hx;

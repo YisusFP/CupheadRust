@@ -74,14 +74,15 @@ enum DevilP1Anim {
     DEVIL_BG_SMOKE_PUFF = 59,
     DEVIL_MUGSHOT_P1 = 60,
     DEVIL_MUGSHOT_P3 = 61,
-    DEVIL_P1_ANIM_COUNT = 62
+    DEVIL_P1_INTRO_PUPILS = 62,
+    DEVIL_P1_ANIM_COUNT = 63
 };
 
 // Grupos de carga (tools/repack_devil_atlas.py): comun, intro, aplauso, arana, dragon, tridente, muerte, retratos
 const int DEVIL_P1_GROUP_COUNT_N = 8;
 const int DEVIL_P1_GROUP_FIRST[8] = {0, 19, 21, 33, 38, 44, 51, 54};
 const int DEVIL_P1_GROUP_COUNT[8] = {19, 2, 12, 5, 6, 7, 3, 1};
-static const uint8_t DEVIL_P1_ANIM_GROUP[DEVIL_P1_ANIM_COUNT] = {1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 7};
+static const uint8_t DEVIL_P1_ANIM_GROUP[DEVIL_P1_ANIM_COUNT] = {1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 7, 1};
 
 static const SpriteAnimDef DEVIL_P1_ANIMS[DEVIL_P1_ANIM_COUNT] = {
     {    0,   3, 12.0f, true  }, // DEVIL_P1_INTRO_WAIT
@@ -146,15 +147,16 @@ static const SpriteAnimDef DEVIL_P1_ANIMS[DEVIL_P1_ANIM_COUNT] = {
     { 1053,  24,  6.0f, false }, // DEVIL_BG_SMOKE_PUFF
     { 1077,   1,  1.0f, false }, // DEVIL_MUGSHOT_P1
     { 1078,   1,  1.0f, false }, // DEVIL_MUGSHOT_P3
+    { 1079,  58, 24.0f, false }, // DEVIL_P1_INTRO_PUPILS
 };
 
-static const DevilSpriteFrame DEVIL_P1_FRAMES[1079] = {
+static const DevilSpriteFrame DEVIL_P1_FRAMES[1137] = {
     { 19,    2, 1407,  688,  479,  955,  665,  -534,  -305 }, // devil_ph1_intro_0001
     { 19,    2,  931,  690,  474,  958,  659,  -533,  -305 }, // devil_ph1_intro_0002
     { 19,  692, 1407,  687,  474,  954,  659,  -533,  -303 }, // devil_ph1_intro_0003
-    { 19,   71, 1888,   31,   85,   37,  100,   -68,   -32 }, // devil_ph1_intro_pupil_0001a
-    { 19,   36, 1888,   33,   87,   39,  102,   -69,   -34 }, // devil_ph1_intro_pupil_0001b
-    { 19,    2, 1888,   32,   89,   38,  105,   -68,   -34 }, // devil_ph1_intro_pupil_0001c
+    { 19,  913, 1883,   31,   85,   37,  100,   -68,   -32 }, // devil_ph1_intro_pupil_0001a
+    { 19, 1342, 1883,   33,   87,   39,  102,   -69,   -34 }, // devil_ph1_intro_pupil_0001b
+    { 19,  452, 1888,   32,   89,   38,  105,   -68,   -34 }, // devil_ph1_intro_pupil_0001c
     { 19,  713,  469,  694,  471,  964,  654,  -533,  -299 }, // devil_ph1_intro_0004
     { 19,    2,  465,  709,  464,  985,  645,  -534,  -289 }, // devil_ph1_intro_0005
     { 19,  723,    2,  716,  465,  994,  646,  -537,  -287 }, // devil_ph1_intro_0006
@@ -168,7 +170,7 @@ static const DevilSpriteFrame DEVIL_P1_FRAMES[1079] = {
     { 20,  442,  494,  459,  511,  637,  710,  -304,  -356 }, // devil_ph1_intro_0014
     { 20,    2,  494,  438,  512,  609,  711,  -275,  -355 }, // devil_ph1_intro_0015
     { 19, 1381, 1463,  433,  517,  601,  718,  -275,  -358 }, // devil_ph1_intro_0016
-    { 19,  104, 1888,   34,   81,   40,   95,   -73,   -28 }, // devil_intro_pupil_0049
+    { 19, 1941, 1964,   34,   81,   40,   95,   -73,   -28 }, // devil_intro_pupil_0049
     {  2,    2,    2,  450,  513,  625,  712,  -281,  -361 }, // devil_idle_0001
     {  2,  454,    2,  446,  513,  620,  713,  -273,  -362 }, // devil_idle_0002
     {  1,  399,    2,  441,  514,  612,  714,  -275,  -361 }, // devil_idle_0003
@@ -1228,4 +1230,62 @@ static const DevilSpriteFrame DEVIL_P1_FRAMES[1079] = {
     {  4,  884,    2,  122,  151,  188,  233,   -87,   -85 }, // devil_bg_smoke_one_a_0047
     { 54,    2,    2,  263,  226,  263,  226,  -132,  -113 }, // death_card_mugshot_devil_ph1
     { 54,    2,  230,  250,  235,  250,  235,  -125,  -118 }, // death_card_mugshot_devil_ph3
+    { 19, 1942, 1621,   41,  104,   41,  104,   -70,   -34 }, // devil_intro_pupil_0002
+    { 19, 1942, 1441,   42,  106,   42,  106,   -70,   -34 }, // devil_intro_pupil_0003
+    { 19, 1999, 1099,   43,  108,   43,  108,   -70,   -36 }, // devil_intro_pupil_0004
+    { 19, 1114, 1071,   43,  106,   43,  106,   -70,   -36 }, // devil_intro_pupil_0005
+    { 19, 1331,  942,   42,  108,   42,  108,   -70,   -36 }, // devil_intro_pupil_0006
+    { 19, 1069, 1071,   43,  107,   43,  107,   -70,   -35 }, // devil_intro_pupil_0007
+    { 19, 1069, 1071,   43,  107,   43,  107,   -70,   -35 }, // devil_intro_pupil_0007
+    { 19, 1069, 1071,   43,  107,   43,  107,   -70,   -35 }, // devil_intro_pupil_0007
+    { 19, 1069, 1071,   43,  107,   43,  107,   -70,   -35 }, // devil_intro_pupil_0007
+    { 19, 1069, 1071,   43,  107,   43,  107,   -70,   -35 }, // devil_intro_pupil_0007
+    { 19, 1069, 1071,   43,  107,   43,  107,   -70,   -35 }, // devil_intro_pupil_0007
+    { 19, 1069, 1071,   43,  107,   43,  107,   -70,   -35 }, // devil_intro_pupil_0007
+    { 19, 1069, 1071,   43,  107,   43,  107,   -70,   -35 }, // devil_intro_pupil_0007
+    { 19, 1069, 1071,   43,  107,   43,  107,   -70,   -35 }, // devil_intro_pupil_0007
+    { 19, 1069, 1071,   43,  107,   43,  107,   -70,   -35 }, // devil_intro_pupil_0007
+    { 19, 1069, 1071,   43,  107,   43,  107,   -70,   -35 }, // devil_intro_pupil_0007
+    { 19, 1069, 1071,   43,  107,   43,  107,   -70,   -35 }, // devil_intro_pupil_0007
+    { 19, 1986, 1441,   43,  104,   43,  104,   -70,   -34 }, // devil_intro_pupil_0008
+    { 19, 1942, 1099,   55,  132,   55,  132,   -63,   -60 }, // devil_intro_pupil_0009
+    { 19, 1942,  962,  103,  135,  103,  135,   -52,   -67 }, // devil_intro_pupil_0010
+    { 19,  944, 1225,  119,  136,  119,  136,   -49,   -72 }, // devil_intro_pupil_0011
+    { 19,  946, 1883,  124,  143,  124,  143,   -48,   -80 }, // devil_intro_pupil_0012
+    { 19,  944, 1084,  123,  139,  123,  139,   -47,   -80 }, // devil_intro_pupil_0013
+    { 19, 1816, 1747,  123,  140,  123,  140,   -47,   -80 }, // devil_intro_pupil_0014
+    { 19, 1816, 1889,  123,  140,  123,  140,   -47,   -80 }, // devil_intro_pupil_0015
+    { 19,  694,  942,  123,  140,  123,  140,   -47,   -80 }, // devil_intro_pupil_0016
+    { 19,  694, 1084,  123,  140,  123,  140,   -47,   -80 }, // devil_intro_pupil_0017
+    { 19,  694, 1226,  123,  140,  123,  140,   -47,   -80 }, // devil_intro_pupil_0018
+    { 19,  819,  942,  123,  140,  123,  140,   -47,   -80 }, // devil_intro_pupil_0019
+    { 19,  819, 1084,  123,  140,  123,  140,   -47,   -80 }, // devil_intro_pupil_0020
+    { 19,  819, 1226,  123,  140,  123,  140,   -47,   -80 }, // devil_intro_pupil_0021
+    { 19,  944,  942,  123,  140,  123,  140,   -47,   -80 }, // devil_intro_pupil_0022
+    { 19, 1216, 1883,  124,  140,  124,  140,   -47,   -80 }, // devil_intro_pupil_0023
+    { 19, 1816, 1463,  124,  140,  124,  140,   -47,   -80 }, // devil_intro_pupil_0024
+    { 19, 1816, 1605,  124,  140,  124,  140,   -47,   -80 }, // devil_intro_pupil_0025
+    { 19, 1069,  942,  117,  127,  117,  127,   -45,   -67 }, // devil_intro_pupil_0026
+    { 19, 1204, 1143,   85,   94,   85,   94,   -42,     0 }, // devil_intro_pupil_0027
+    { 19, 1204, 1047,   91,   94,   91,   94,   -45,    -1 }, // devil_intro_pupil_0028
+    { 19, 1941, 1808,  105,   57,  105,   57,   -56,    -5 }, // devil_intro_pupil_0029
+    { 19,  798, 1982,  146,   62,  146,   62,   -62,   -18 }, // devil_intro_pupil_0030
+    { 19,  331, 1982,  158,   64,  158,   64,   -77,   -21 }, // devil_intro_pupil_0031
+    { 19, 1941, 1747,  105,   59,  105,   59,   -62,   -13 }, // devil_intro_pupil_0032
+    { 19, 1942, 1549,  104,   70,  104,   70,   -56,   -22 }, // devil_intro_pupil_0033
+    { 19, 1934, 1233,  112,  112,  112,  112,   -44,   -61 }, // devil_intro_pupil_0034
+    { 19,  648, 1888,  148,  141,  148,  141,   -81,   -58 }, // devil_intro_pupil_0035
+    { 19,  491, 1888,  155,  116,  155,  116,   -79,   -30 }, // devil_intro_pupil_0036
+    { 19,  798, 1883,  113,   82,  113,   82,   -35,   -38 }, // devil_intro_pupil_0037
+    { 19,  331, 1888,  119,   82,  119,   82,   -41,   -42 }, // devil_intro_pupil_0038
+    { 19, 1934, 1347,  109,   92,  109,   92,   -41,   -49 }, // devil_intro_pupil_0039
+    { 19, 1199,  942,  130,  103,  130,  103,   -50,   -54 }, // devil_intro_pupil_0040
+    { 19,    2, 1888,  163,  112,  163,  112,   -78,   -58 }, // devil_intro_pupil_0041
+    { 19,  167, 1888,  162,  112,  162,  112,   -78,   -59 }, // devil_intro_pupil_0042
+    { 19, 1072, 1883,  142,  118,  142,  118,   -70,   -61 }, // devil_intro_pupil_0043
+    { 19, 1065, 1225,  132,  113,  132,  113,   -68,   -58 }, // devil_intro_pupil_0044
+    { 19, 1941, 1867,   96,   95,   96,   95,   -65,   -41 }, // devil_intro_pupil_0045
+    { 19, 1297, 1052,   39,   94,   39,   94,   -67,   -31 }, // devil_intro_pupil_0046
+    { 19, 1985, 1621,   39,  104,   39,  104,   -68,   -34 }, // devil_intro_pupil_0047
+    { 19, 1159, 1071,   43,  106,   43,  106,   -69,   -34 }, // devil_intro_pupil_0048
 };

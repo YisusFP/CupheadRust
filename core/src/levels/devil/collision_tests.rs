@@ -76,3 +76,22 @@ fn next_attack_waits_for_the_end_of_the_idle_loop() {
     }
     assert!((started_at - 1.5).abs() < 0.03, "empezo a {}", started_at);
 }
+
+#[test]
+fn intro_plays_the_pupils_then_intro_and_reaches_idle_after_about_3_5_seconds() {
+    let mut s = boss_state();
+    assert_eq!(s.devil.boss_state, DEVIL_STATE_INTRO);
+    let dt = 1.0 / 60.0;
+    let mut saw_pupils = false;
+    let mut idle_at = -1.0;
+    for i in 0..400 {
+        step_devil_intro(&mut s, 0.0, 0.0, dt);
+        saw_pupils |= s.devil.body_anim == ANIM_INTRO_PUPILS;
+        if s.devil.boss_state == DEVIL_STATE_IDLE {
+            idle_at = (i + 1) as f32 * dt;
+            break;
+        }
+    }
+    assert!(saw_pupils);
+    assert!((idle_at - 3.458).abs() < 0.03, "idle a {}", idle_at);
+}
