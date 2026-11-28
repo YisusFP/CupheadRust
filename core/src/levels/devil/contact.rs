@@ -1,8 +1,11 @@
 use super::{
-    DEVIL_STATE_P2_TRANS, DevilP3Hazard, DevilSwooper, GameState, HAZ_AXE, HAZ_BOMB,
+    DEVIL_STATE_P2_TRANS, DevilFlame, DevilP3Hazard, DevilSwooper, GameState, HAZ_AXE, HAZ_BOMB,
     HAZ_BOMB_EXPLO, HAZ_CHIP, HAZ_SKULL, HAZ_TEAR, MAX_DEVIL_HANDS, MAX_DEVIL_HAZARDS,
     MAX_DEVIL_SWOOPERS, aabb_hits_player, circle_hits_player,
 };
+
+#[path = "hazard_cols.rs"]
+pub(super) mod hazard_cols;
 
 const EXPLOSION_INTRO: f32 = 6.0 / 24.0;
 const EXPLOSION_LOOP: f32 = 0.40;
@@ -67,6 +70,22 @@ pub(super) fn projectile_circle(h: &DevilP3Hazard) -> Option<(f32, f32, f32)> {
     }
 }
 
+/// Collider de dano de una llama de la fase 1 (prefabs Devil_*_Projectile): circulo o caja animada.
+pub(super) enum FlameShape {
+    Circle(f32, f32, f32),
+    Box(f32, f32, f32, f32),
+}
+
+pub(super) fn flame_shape(fl: &DevilFlame) -> FlameShape {
+    let dancer = |b: hazard_cols::B| FlameShape::Box(fl.x + b.0, fl.y + b.1, b.2 * 0.5, b.3 * 0.5);
+    match fl.kind {
+        0 => FlameShape::Circle(fl.x - 0.775, fl.y, 30.0), // Devil_Bouncing_Projectile
+        1 => dancer(hazard_cols::FIRE_DANCER_PINK.at(fl.anim_time)), // Devil_Spinner_Projectile
+        2 => dancer(hazard_cols::FIRE_DANCER.at(fl.anim_time)), // Devil_Spinner_Orbiting_Projectile
+        _ => FlameShape::Circle(fl.x - 3.108, fl.y, 25.0), // Devil_Ring_Projectile
+    }
+}
+
 pub(super) fn swooper_box(swooper: &DevilSwooper) -> Option<(f32, f32, f32, f32)> {
     let offset_x = if swooper.facing_right { -7.5 } else { 7.5 };
     (swooper.active && swooper.state_id >= 2).then_some((
@@ -90,12 +109,16 @@ fn hazard_contact(h: &DevilP3Hazard, parrying: bool) -> Option<Contact> {
             half_h: CHIP_HALF_HEIGHT,
         }),
         HAZ_BOMB_EXPLO if h.sub_state != 2 || h.timer < EXPLOSION_OUTRO_CONTACT => {
-            // The contact expands with the opening burst and ends while the outro is still visible.
-            let growth = (h.anim_time * 24.0 / 2.0).clamp(0.0, 1.0);
-            let radius = 215.0 + 305.0 * crate::math::sqrtf(growth);
-            Some(circle(h.x, h.y, radius))
+            // CircleCollider2D animado por los clips bomb_explosion_intro / bomb_explosion / _outro.
+            let k = match h.sub_state {
+                0 => hazard_cols::EXPLO_INTRO.at(h.anim_time),
+                1 => hazard_cols::EXPLO_LOOP.at(h.timer),
+                _ => hazard_cols::EXPLO_OUTRO.at(h.timer),
+            };
+            k.0.then(|| circle(h.x + k.1, h.y + k.2, k.3))
         }
-        HAZ_AXE => Some(circle(h.x, h.y, 38.0)),
+        // Devil_Skull.prefab: CircleCollider2D offset (0, 0), radio 40.
+        HAZ_AXE => Some(circle(h.x, h.y, 40.0)),
         // Only the live projectile types return a circle here, never chip debris.
         HAZ_BOMB => None,
         _ => projectile_circle(h).map(|(x, y, radius)| circle(x, y, radius)),

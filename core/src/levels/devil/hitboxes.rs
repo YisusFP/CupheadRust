@@ -52,28 +52,23 @@ pub(super) enum SpiderCollider {
 }
 
 pub(super) fn spider_collider(d: &DevilState) -> Option<SpiderCollider> {
+    use contact::hazard_cols::{SPIDER_FALL, SPIDER_SPLAT, SPIDER_UP};
     if !d.spider_active {
         return None;
     }
-    let x = d.spider_x;
-    let (offset, radius) = match d.spider_anim {
-        ANIM_SPIDER_SPLAT => match (d.spider_timer * 24.0) as u8 {
-            // The first two impact frames still show the head above the ground.
-            0 => (15.0, 88.0),
-            1 => (-95.0, 70.0),
-            2..=5 => {
-                return Some(SpiderCollider::Box { x, y: d.spider_y - 260.0, half_w: 130.0, half_h: 32.0 });
-            }
-            frame => {
-                // Follow the head as the flattened sprite lifts off the floor.
-                let recovery = ((f32::from(frame) - 9.0) / 5.0).clamp(0.0, 1.0);
-                (-225.0 + 390.0 * recovery, 90.0)
-            }
-        },
-        ANIM_SPIDER_UP => (165.0, 90.0),
-        _ => (63.7, 90.0),
+    // Spider_Head: CircleCollider2D + BoxCollider2D (apagada por defecto) animados por los clips de la arana.
+    let clip = match d.spider_anim {
+        ANIM_SPIDER_SPLAT => &SPIDER_SPLAT,
+        ANIM_SPIDER_UP => &SPIDER_UP,
+        _ => &SPIDER_FALL,
     };
-    Some(SpiderCollider::Circle { x, y: d.spider_y + offset, radius })
+    let row = clip.at(d.spider_timer);
+    let x = d.spider_x;
+    if row.1 {
+        let b = row.2;
+        return Some(SpiderCollider::Box { x: x + b.0, y: d.spider_y + b.1, half_w: b.2 * 0.5, half_h: b.3 * 0.5 });
+    }
+    row.0.0.then_some(SpiderCollider::Circle { x: x + row.0.1, y: d.spider_y + row.0.2, radius: row.0.3 })
 }
 
 /// # Safety

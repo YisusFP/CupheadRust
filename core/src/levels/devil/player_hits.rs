@@ -155,8 +155,11 @@ pub fn check_devil_hazards_hit_player(state: &GameState, px: f32, py: f32, phw: 
         if fl.parryable && state.parry_timer > 0.0 {
             continue;
         }
-        let r = if fl.kind == 0 { 28.0 } else { 24.0 };
-        if circle_hits_player(fl.x, fl.y, r, px, py, phw, phh) {
+        let hit = match contact::flame_shape(fl) {
+            contact::FlameShape::Circle(x, y, r) => circle_hits_player(x, y, r, px, py, phw, phh),
+            contact::FlameShape::Box(x, y, hw, hh) => aabb_hits_player(x, y, hw, hh, px, py, phw, phh),
+        };
+        if hit {
             return true;
         }
     }

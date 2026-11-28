@@ -408,21 +408,21 @@ fn devil_spider_floor_collision_starts_on_the_visible_impact_frame() {
     assert_eq!(state.devil.spider_timer, 0.0);
     assert_eq!(state.hp, 3);
 
+    // fall_splat: el CircleCollider2D baja de y-37 a y-258 en 0.083 s (apagado despues) y entonces se
+    // enciende la caja del suelo; el dano empieza en cuanto el circulo alcanza a Cuphead, no antes del impacto.
     let mut bounds = [0.0; 4];
-    for _ in 0..4 {
-        assert_eq!(unsafe { devil_debug_spider_collider(&state, &mut bounds) }, 1);
-        assert!(!devil_boss_hit_circle(state.x, -273.0, PEASHOT_RADIUS, &state));
-        game_update(&mut state, &empty_input(), dt);
-        assert_eq!(state.hp, 3);
-    }
-
-    for _ in 0..2 {
+    assert_eq!(unsafe { devil_debug_spider_collider(&state, &mut bounds) }, 1);
+    for _ in 0..15 {
         game_update(&mut state, &empty_input(), dt);
         if state.hp < 3 {
             break;
         }
     }
     assert_eq!(state.hp, 2);
+    assert!(state.devil.spider_timer < 0.25, "el golpe llega durante el impacto");
+    while state.devil.spider_timer < 0.10 {
+        game_update(&mut state, &empty_input(), dt);
+    }
     assert_eq!(unsafe { devil_debug_spider_collider(&state, &mut bounds) }, 2);
     assert!(devil_boss_hit_circle(state.devil.spider_x, -273.0, PEASHOT_RADIUS, &state));
 }
