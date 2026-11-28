@@ -298,18 +298,20 @@ void draw_slot_bullets(SDL_Renderer *r, const Assets &a, const FrogsView &v)
             draw_morph(r, a, SLOT_BISON_TOP, t, true, o.x, o.y, false);
             break;
         }
-        default: // oni (demonio): plataforma de tigre + columna de fuego
+        default: // oni (demonio): Frog_Oni.prefab no tiene arte; son 3 cuadrados de color
         {
-            draw_morph(r, a, SLOT_TIGER_IDLE, t, true, o.x, o.y, false);
-            draw_morph(r, a, SLOT_TIGER_TOP, t, true, o.x, o.y, false);
-            // Sprites del oni sin exportar todavia: cajas de parry (rosa) y dano (naranja) como guia.
-            SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-            SDL_SetRenderDrawColor(r, 255, 120, 200, 140);
-            SDL_FRect pr = {to_screen_fx(o.x + 1.0f - 27.0f), to_screen_fy(o.y + 118.0f + 240.0f), 54.0f, 480.0f};
-            SDL_RenderFillRectF(r, &pr);
-            SDL_SetRenderDrawColor(r, 255, 140, 40, 200);
-            SDL_FRect hr = {to_screen_fx(o.x + 0.7f - 16.0f), to_screen_fy(o.y + 114.0f + 128.0f), 32.0f, 256.0f};
-            SDL_RenderFillRectF(r, &hr);
+            // Base (sprite placeholder 248x175 amarillo, orden 500), ParryBox rosa (505) y HurtBox verde (510),
+            // los dos con sprite_square 32x32 escalado en y por las alturas de la columna.
+            SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
+            auto box = [&](float cx, float cy, float w, float h, Uint8 R, Uint8 G, Uint8 B) {
+                SDL_SetRenderDrawColor(r, R, G, B, 255);
+                const float z = g_cam_zoom;
+                SDL_FRect q = {to_screen_fx(cx) - w * z * 0.5f, to_screen_fy(cy) - h * z * 0.5f, w * z, h * z};
+                SDL_RenderFillRectF(r, &q);
+            };
+            box(o.x, o.y, 248.0f, 175.0f, 241, 255, 0);
+            box(o.x + 1.0f, o.y + 118.0f + 240.0f, 53.2f, 480.0f, 255, 0, 248);
+            box(o.x + 0.7f, o.y + 114.0f + 128.0f, 32.0f, 256.0f, 0, 208, 10);
             break;
         }
         }
