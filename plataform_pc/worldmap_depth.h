@@ -28,6 +28,7 @@ static const MapDepthRegion MAP_BRIDGE_DEPTH[] = {
     {{2426,  974,  42,  51}, 1020, 1020}, // Middle bridge, near right
     {{2874,  359,  34,  59},  413,  413}, // North bridge, near left
     {{3050,  361,  34,  60},  416,  416}, // North bridge, near right
+    {{2516,  330, 357, 183},  452,  452}, // North plateau lip (above the secret arch)
     {{2872,  255,  32,  52},  306,  306}, // North bridge, far left post
     {{3050,  257,  32,  52},  308,  308}, // North bridge, far right post
     {{2878,  308, 200,  51},  300,  300}, // North bridge, planks (player walks over them)
@@ -42,6 +43,10 @@ static const MapDepthRegion MAP_BRIDGE_DEPTH[] = {
 // y=330). Only that upper part is skipped; the plateau edge and the arch below it
 // stay in the foreground so the player walks behind them (secret under the bridge).
 static const SDL_Rect MAP_NORTH_PLATEAU_PATCH = {2516, 168, 357, 162};
+
+// Lower part of the plateau patch: the grass lip over the "secret" arch. It is sorted by
+// depth so the player walks over the plateau top but behind the lip when he is in the arch.
+static const SDL_Rect MAP_NORTH_PLATEAU_LIP = {2516, 330, 357, 183};
 
 static SDL_Rect map_tile_rect(int tile)
 {

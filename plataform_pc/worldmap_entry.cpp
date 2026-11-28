@@ -31,7 +31,7 @@ void worldmap_draw_entry_prompt(SDL_Renderer *r, const MapState &ms, const World
     const float cy = sy - 105.0f;
 
     const int frame = (int)(ms.world_time * 8.0f) & 3; // el fondo oscila entre 4 formas
-    const float bw = 71.7f * scale, bh = 51.0f * scale;
+    const float bw = 60.0f * scale, bh = 51.0f * scale; // AbstractUIInteractionDialogue.Init: glyph 40 + 10 + 10 de ancho, 40 + 11 de alto
     const float left = cx - bw * 0.5f, topy = cy - bh * 0.5f;
 
     // Fondo 9-slice (sprite 80x80 con esquinas redondeadas).
@@ -52,20 +52,22 @@ void worldmap_draw_entry_prompt(SDL_Renderer *r, const MapState &ms, const World
     if (assets.bubble_stem.tex)
     {
         const float s = 20.0f * scale;
-        const SDL_FRect stem = {cx - 12.0f * scale - s * 0.5f, topy + bh - 7.0f * scale, s, s};
+        const SDL_FRect stem = {cx - s * 0.5f, topy + bh - 7.0f * scale, s, s};
         SDL_RenderCopyF(r, assets.bubble_stem.tex, nullptr, &stem);
     }
     // Glifo de la tecla de aceptar: circulo blanco con la letra.
     if (assets.glyph_circle.tex && scale > 0.3f)
     {
         const float d = 28.0f * scale;
-        const SDL_FRect g = {cx - d * 0.5f, cy - d * 0.5f, d, d};
+        const SDL_FRect g = {cx + 0.8f * scale - d * 0.5f, cy + 1.0f * scale - d * 0.5f, d, d}; // BGChar 28x28 en (0.8,-1)
         SDL_RenderCopyF(r, assets.glyph_circle.tex, nullptr, &g);
         if (assets.entry_font_pages[0].tex && scale > 0.6f)
         {
             const float cap = -(float)END_FRAMES[FONT_VOGUE_START + ('Z' - 32)].oy;
             const SDL_Color dark = {20, 20, 22, 255};
-            draw_text(r, assets.entry_font_pages, "Z", FONT_VOGUE_START, cx, cy + cap * 0.38f * scale * 0.5f, 0.38f * scale, dark, true);
+            const float zs = 15.0f / cap; // fuente Vogue Bold de 22 pt: mayuscula de ~15 px
+            draw_text(r, assets.entry_font_pages, "Z", FONT_VOGUE_START, cx + 2.4f * scale,
+                      cy + 1.0f * scale + cap * zs * scale * 0.5f, zs * scale, dark, true);
         }
     }
 }
