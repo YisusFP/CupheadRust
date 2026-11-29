@@ -27,17 +27,11 @@ pub fn col_box(c: Col, x: f32, y: f32) -> (f32, f32, f32, f32) {
 
 impl FlowerSim {
     pub fn spawn_seed(&mut self, x: f32, t: u8) {
-        let mut kind = match t {
+        let kind = match t {
             b'B' => 1,
             b'C' => 2,
             _ => 0,
         };
-        if kind == 2 {
-            if self.mini_alive {
-                kind = 3; // ya hay mini flor: la semilla C se vuelve venus sin parry
-            }
-            self.mini_alive = true;
-        }
         if let Some(s) = self.seeds.iter_mut().find(|s| !s.alive) {
             *s = Seed { alive: true, kind, x, y: HEIGHT, age: 0.0, landed: false, land_t: 0.0, spawned: false };
         }
@@ -51,6 +45,7 @@ impl FlowerSim {
         let mut new_chomp: Option<(f32, f32)> = None;
         let mut new_sprout: [Option<(u8, f32)>; 2] = [None; 2];
         let mut ns = 0;
+        let mut mini_claimed = self.mini_alive;
         for s in self.seeds.iter_mut().filter(|s| s.alive) {
             s.age += dt;
             if !s.landed {
@@ -58,6 +53,14 @@ impl FlowerSim {
                 if s.y <= GROUND_Y {
                     s.y = GROUND_Y;
                     s.landed = true;
+                    if s.kind == 2 {
+                        if mini_claimed {
+                            s.kind = 0; // ya hay mini flor: al aterrizar se vuelve venus
+                        } else {
+                            mini_claimed = true;
+                            self.mini_alive = true;
+                        }
+                    }
                 }
                 continue;
             }

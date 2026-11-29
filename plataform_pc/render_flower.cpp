@@ -146,8 +146,8 @@ void draw_plants(SDL_Renderer *r, const Assets &a, const FlowerView &v)
         else
         {
             draw_a(r, a, LAND[o.kind & 3], o.extra, o.x, o.y);
-            if (o.kind != 1)
-                draw_a(r, a, FL_SEED_2_GROUNDBURSTSTART, o.extra, o.x, GROUND);
+            if (o.kind != 1 && o.extra >= 0.4167f)
+                draw_a(r, a, FL_SEED_2_GROUNDBURSTSTART, o.extra - 0.4167f, o.x, GROUND);
         }
     }
     for (int i = 0; i < FLOWER_MAX_CHOMPS; ++i)
@@ -156,7 +156,10 @@ void draw_plants(SDL_Renderer *r, const Assets &a, const FlowerView &v)
         if (!o.alive)
             continue;
         if (o.kind)
+        {
             draw_a(r, a, FL_CHOMP_L1_5_DEATH, o.age, o.x, o.y);
+            draw_a(r, a, FL_X_CHOMP_DEATH_EXPLO, o.age, o.x, o.y);
+        }
         else if (o.age < clip_len(FL_CHOMP_0_SPROUTSTART))
             draw_a(r, a, FL_CHOMP_0_SPROUTSTART, o.age, o.x, o.y);
         else
@@ -176,19 +179,27 @@ void draw_plants(SDL_Renderer *r, const Assets &a, const FlowerView &v)
             draw_a(r, a, FL_VENUS_3_PATHACHOMP1, o.age, o.x, o.y, ang);
     }
     if (v.mini_alive)
+    {
         draw_a(r, a, FL_BASE_MINI + v.mini_state, v.mini_t, v.mini_x, v.mini_y);
+        if (v.mini_state == 6) // FL_MINI_6_DEATH
+            draw_a(r, a, FL_X_MINI_DEATH_EXPLO, v.mini_t, v.mini_x, v.mini_y);
+    }
 }
 
 void draw_shots(SDL_Renderer *r, const Assets &a, const FlowerView &v)
 {
     for (int i = 0; i < FLOWER_MAX_BOOMS; ++i)
         if (v.booms[i].alive)
+        {
+            if (v.booms[i].kind != 2)
+                draw_a(r, a, FL_X_BOOM_SHADOW, v.booms[i].age, v.booms[i].x, GROUND);
             draw_a(r, a, FL_BOOM_0_IDLE, v.booms[i].age, v.booms[i].x, v.booms[i].y);
+        }
     for (int i = 0; i < FLOWER_MAX_BULS; ++i)
     {
         const FlowerObj &o = v.buls[i];
         if (o.alive)
-            draw_a(r, a, o.flag ? FL_BUL_0_SPIN : FL_BUL_1_IDLE, o.age, o.x, o.y, o.flag ? -o.extra * 180.0 / PI_F : 0.0);
+            draw_a(r, a, o.flag ? FL_BUL_0_SPIN : FL_BUL_1_IDLE, o.age, o.x, o.y, o.flag ? -(o.extra + PI_F) * 180.0 / PI_F : 0.0);
     }
     for (int i = 0; i < FLOWER_MAX_CLOUDS; ++i)
     {
@@ -236,14 +247,16 @@ void draw_flower_world(SDL_Renderer *r, const GameState &state, const Assets &as
     draw_a(r, assets, FL_BASE_MAN + v.man_state, v.man_t, FLOWER_X, FLOWER_Y, 0.0, state.enemy.hit_flash > 0.083f);
     if (v.man_state == FL_MAN_20_GATTLINGGUNLOOP)
         draw_a(r, assets, FL_X_GAT_FX, v.man_t, 237.0f, 178.0f); // gattlingFX en topProjectileSpawnPoint
+    if (v.man_state == FL_MAN_15_POTHANDSOPEN || v.man_state == FL_MAN_16_POTHANDSOPENHOLD)
+        draw_a(r, assets, FL_X_POD_FX, v.man_t, 237.0f, 53.0f);
     if (v.twinkle_state != 0)
         draw_a(r, assets, FL_BASE_MAN_L2 + v.twinkle_state, v.twinkle_t, FX_X, FX_Y);
-    draw_hands(r, assets, v, false);
     draw_plants(r, assets, v);
 
     draw_player_shadow(r, state, assets.cuphead);
     draw_vfx(r, state, assets, true);
     draw_player(r, state, assets.cuphead);
+    draw_hands(r, assets, v, false);
     draw_bullets(r, state, assets.cuphead);
     draw_shots(r, assets, v);
     draw_vfx(r, state, assets, false);

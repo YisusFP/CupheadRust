@@ -42,7 +42,7 @@ fn player_is_clamped_to_the_arena() {
 #[test]
 fn bullets_hit_the_body_and_damage_it() {
     let mut s = fresh(3);
-    let b = body_circle(&game_ref(&s).sim);
+    let b = body_circle(&game_ref(&s).sim).unwrap();
     assert!(circle_hits(&mut s, b.0, b.1, 10.0));
     apply_damage(&mut s, 7.0);
     assert_eq!(game_ref(&s).sim.hp, 1293.0);
@@ -51,7 +51,7 @@ fn bullets_hit_the_body_and_damage_it() {
 #[test]
 fn killing_the_flower_wins_the_level() {
     let mut s = fresh(3);
-    let b = body_circle(&game_ref(&s).sim);
+    let b = body_circle(&game_ref(&s).sim).unwrap();
     assert!(circle_hits(&mut s, b.0, b.1, 10.0));
     apply_damage(&mut s, 5000.0);
     assert!(s.level_won);

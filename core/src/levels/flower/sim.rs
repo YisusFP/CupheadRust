@@ -179,6 +179,10 @@ impl FlowerSim {
         super::plats::step(&mut self.plats, landed, dt);
         if self.dead {
             self.man.step(&am::TABLE, dt);
+            self.vine.step(&am::TABLE_L1, dt);
+            self.twinkle.step(&am::TABLE_L2, dt);
+            self.step_shots(dt);
+            self.step_plants(dt);
             return;
         }
         let e0 = self.man.step(&am::TABLE, dt);
@@ -236,6 +240,7 @@ impl FlowerSim {
         }
         if ev(e0 | e1, am::EV_MAINVINESPAWNED) {
             self.pol_spawned = false;
+            self.atk_count = 1;
             self.timers.add(K_VINE, 0.0);
             self.pollen_arm();
         }

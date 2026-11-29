@@ -96,8 +96,8 @@ pub extern "C" fn flower_view(state: *const GameState, out: *mut FlowerView) -> 
     fill(&mut v.mbuls, &s.mbuls, |q| {
         o(q.alive, q.friendly as u8, 0, 0, q.x, q.y, q.age, crate::math::atan2f(q.dy, q.dx))
     });
-    fill(&mut v.venus, &s.venus, |q| o(q.alive, (q.dying > 0.0) as u8, 0, 0, q.x, q.y, q.t, q.ang));
-    fill(&mut v.chomps, &s.chomps, |q| o(q.alive, (q.dying > 0.0) as u8, 0, 0, q.x, q.y, q.t, 0.0));
+    fill(&mut v.venus, &s.venus, |q| o(q.alive, (q.dying > 0.0) as u8, 0, 0, q.x, q.y, if q.dying > 0.0 { (0.5 - q.dying).max(0.0) } else { q.t }, q.ang));
+    fill(&mut v.chomps, &s.chomps, |q| o(q.alive, (q.dying > 0.0) as u8, 0, 0, q.x, q.y, if q.dying > 0.0 { (0.5 - q.dying).max(0.0) } else { q.t }, 0.0));
     fill(&mut v.hands, &s.hands, |q| o(q.alive, q.stage, 0, 0, q.x, super::consts::VINE_Y, q.t, 0.0));
     fill(&mut v.sprouts, &s.sprouts, |q| o(q.alive, q.kind, 0, 0, q.x, super::consts::GROUND_Y, q.t, 0.0));
     unsafe { *out = v };

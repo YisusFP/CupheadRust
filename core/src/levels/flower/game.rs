@@ -111,6 +111,22 @@ fn kill(state: &mut GameState) {
     let g = game(state);
     g.sim.dead = true;
     g.sim.dir_on = false;
+    g.sim.timers.clear();
+    for s in g.sim.seeds.iter_mut() {
+        s.alive = false;
+    }
+    for b in g.sim.buls.iter_mut() {
+        b.alive = false;
+    }
+    for v in g.sim.venus.iter_mut().filter(|v| v.alive && v.dying <= 0.0) {
+        v.dying = 0.5;
+    }
+    for c in g.sim.chomps.iter_mut().filter(|c| c.alive && c.dying <= 0.0) {
+        c.dying = 0.5;
+    }
+    if g.sim.mini.alive && !g.sim.mini.dead {
+        g.sim.kill_mini();
+    }
     g.sim.man.set_trigger(if g.sim.phase2 { am::P_PHASETWODEATH } else { am::P_PHASEONEDEATH });
     state.enemy.hp = 0.0;
     state.level_won = true;
@@ -206,5 +222,34 @@ mod tests {
         let n = core::mem::size_of::<FlowerGame>();
         assert!(n <= FLOWER_WORDS * 8, "FlowerGame ocupa {} bytes", n);
         std::println!("FlowerGame = {} bytes", n);
+    }
+
+    #[test]
+    fn bottom_laser_outro_disables_only_the_body_collider() {
+        let mut state = core::mem::MaybeUninit::<GameState>::uninit();
+        crate::game_init_flower(state.as_mut_ptr(), 3);
+        let mut state = unsafe { state.assume_init() };
+        let man = &mut game(&mut state).sim.man;
+        man.play(am::S_BOTTOMLASERATTACKEND);
+        man.t = 6.0 / 60.0;
+        assert!(body_circle(&game_ref(&state).sim).is_some());
+        game(&mut state).sim.man.t = 7.0 / 60.0;
+        assert!(body_circle(&game_ref(&state).sim).is_none());
+
+        game(&mut state).sim.man.t = 8.0 / 60.0;
+        let (x, y) = (238.5, -76.3);
+        assert!(!circle_hits(&mut state, x, y, 1.0));
+        assert!(!hits_player(&mut state, x, y, 1.0, 1.0));
+        let (x, y, _, _) = adr_box(&game_ref(&state).sim);
+        assert!(circle_hits(&mut state, x, y, 1.0));
+
+        let mut shapes = [[0.0; 6]; 16];
+        let count = super::super::debug::shapes(&state, &mut shapes);
+        assert!(shapes[..count].iter().all(|shape| shape[0] != 0.0 && shape[0] != 3.0));
+
+        game(&mut state).sim.man.t = 10.0 / 60.0;
+        let (x, y, _) = body_circle(&game_ref(&state).sim).unwrap();
+        assert!(circle_hits(&mut state, x, y, 1.0));
+        assert!(hits_player(&mut state, x, y, 1.0, 1.0));
     }
 }

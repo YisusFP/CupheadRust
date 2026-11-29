@@ -124,7 +124,7 @@ impl FlowerSim {
             let sp = bl.speed_min_max.0 + (bl.speed_min_max.1 - bl.speed_min_max.0) * pct;
             b.x += b.dx * sp * dt;
             b.y += b.dy * sp * dt;
-            if b.x < LEFT - 100.0 || b.y > CEILING_Y + 100.0 || b.y < GROUND_Y - 300.0 || b.x > RIGHT + 300.0 {
+            if b.x < LEFT - 100.0 || b.y > CEILING_Y + 100.0 || b.y <= GROUND_Y || b.x > RIGHT + 300.0 {
                 b.alive = false;
             }
         }

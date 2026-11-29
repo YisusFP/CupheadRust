@@ -19,10 +19,15 @@ pub const T_VENUS: u8 = 2;
 pub const T_CHOMP: u8 = 3;
 pub const T_MINI: u8 = 4;
 
-/// Circulo del cuerpo (centro, radio) segun el cuadro del animator.
-pub fn body_circle(s: &FlowerSim) -> (f32, f32, f32) {
+/// Circulo del cuerpo (centro, radio) cuando el collider esta habilitado.
+pub fn body_circle(s: &FlowerSim) -> Option<(f32, f32, f32)> {
+    // Curva m_Enabled de anim_level_flower_man_bottom_laser_attack_end.anim.
+    // Se evalúa en tiempo de simulación porque las claves no coinciden con el muestreo de la geometría.
+    if s.man.state == am::S_BOTTOMLASERATTACKEND && (0.111_111_11..0.166_666_67).contains(&s.man.t) {
+        return None;
+    }
     let c = frame(BODY_COLS[s.man.state as usize], 24.0, s.man.t, true);
-    (FLOWER_POS.0 + c.0, FLOWER_POS.1 + c.1, c.2)
+    Some((FLOWER_POS.0 + c.0, FLOWER_POS.1 + c.1, c.2.max(0.0)))
 }
 
 pub fn adr_box(s: &FlowerSim) -> (f32, f32, f32, f32) {
@@ -97,9 +102,10 @@ pub fn circle_hits(state: &mut GameState, cx: f32, cy: f32, r: f32) -> bool {
         }
     }
     if found.0 == T_NONE && !s.dead {
-        let b = body_circle(s);
+        let body_hit =
+            body_circle(s).is_some_and(|(x, y, radius)| (cx - x).powi(2) + (cy - y).powi(2) <= (r + radius).powi(2));
         let a = adr_box(s);
-        if (cx - b.0).powi(2) + (cy - b.1).powi(2) <= (r + b.2).powi(2) || circle_box(cx, cy, r, a.0, a.1, a.2, a.3) {
+        if body_hit || circle_box(cx, cy, r, a.0, a.1, a.2, a.3) {
             found = (T_BODY, 0);
         }
     }
@@ -117,9 +123,7 @@ pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) ->
     if s.dead {
         return false;
     }
-    let mut hit = false;
-    let b = body_circle(s);
-    hit |= circle_box(b.0, b.1, b.2, px, py, hw, hh);
+    let mut hit = body_circle(s).is_some_and(|(x, y, radius)| circle_box(x, y, radius, px, py, hw, hh));
     let mut boxes = [(0.0, 0.0, 0.0, 0.0); 5];
     let n = damage_boxes(s, &mut boxes);
     for bx in boxes.iter().take(n) {

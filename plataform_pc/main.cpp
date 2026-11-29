@@ -292,7 +292,7 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
     }
     prev_cry = crying;
 
-    bool lock = (flags != 0) || (dflags != 0) || (p3flags != 0) || (sflags != 0) || shoot_changed;
+    bool lock = (flags != 0) || (dflags != 0) || (p3flags != 0) || (sflags != 0) || (wflags != 0) || shoot_changed;
     if (lock && audio.dev)
         SDL_LockAudioDevice(audio.dev);
 
@@ -471,21 +471,23 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
         }
     }
     s_frogs_loops = floops;
-    // Cagney Carnation: los bucles del laser (EV 4..5) y de la gattling (EV 14..15) arrancan y paran con sus eventos
+    // Cagney Carnation: los bucles del láser y la ametralladora siguen sus eventos de animación.
+    if (wflags != 0)
     {
-        static const SoundClip *s_flw_loop[2] = {};
         const uint32_t on[2] = {1u << 4, 1u << 14}, off[2] = {1u << 5, 1u << 15};
         for (int k = 0; k < 2; ++k)
         {
-            if ((wflags & on[k]) && !s_flw_loop[k])
+            const SoundClip *clip = &bank.sfx_flower_loops[k][0];
+            if (wflags & off[k])
             {
-                s_flw_loop[k] = &bank.sfx_flower_loops[k][0];
-                audio_play_sfx_loop_unlocked(&audio, s_flw_loop[k], FLOWER_LOOPS[k].vol * 0.62f);
+                audio_stop_clip(&audio, clip);
             }
-            if (((wflags & off[k]) || state.level_id != LEVEL_FLOWER) && s_flw_loop[k])
+            else if (wflags & on[k])
             {
-                audio_stop_clip(&audio, s_flw_loop[k]);
-                s_flw_loop[k] = nullptr;
+                const bool playing = std::any_of(audio.voices, audio.voices + MAX_SFX_VOICES,
+                    [clip](const Voice &voice) { return voice.active && voice.loop && voice.clip == clip; });
+                if (!playing)
+                    audio_play_sfx_loop_unlocked(&audio, clip, FLOWER_LOOPS[k].vol * 0.62f);
             }
         }
         for (int k = 0; k < 25; ++k)
@@ -1164,6 +1166,7 @@ int main(int argc, char **argv)
         if (mode != MODE_SANDBOX_MAP && return_map != MODE_SANDBOX_MAP && frame.devil_toggled && trans.phase == SceneTrans::NONE && mode != MODE_DEVIL)
         {
             level_from_map = (mode == MODE_WORLDMAP);
+            level_difficulty = 1;
             start_transition(MODE_DEVIL, 0, 0.35f, 2);
             prev_ticks = SDL_GetPerformanceCounter();
             continue;

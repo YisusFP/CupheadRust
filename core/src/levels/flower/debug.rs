@@ -24,8 +24,10 @@ pub fn shapes(state: &GameState, out: &mut [[f32; 6]]) -> usize {
     let s = &game_ref(state).sim;
     let mut n = 0;
     if !s.dead {
-        let b = body_circle(s);
-        push(out, &mut n, [0.0, b.0, b.1, b.2, 0.0, 0.0]);
+        if let Some((x, y, radius)) = body_circle(s) {
+            push(out, &mut n, [0.0, x, y, radius, 0.0, 0.0]);
+            push(out, &mut n, [3.0, x, y, radius, 0.0, 0.0]);
+        }
         let a = adr_box(s);
         push(out, &mut n, [1.0, a.0, a.1, a.2, a.3, 0.0]);
         let mut boxes = [(0.0, 0.0, 0.0, 0.0); 5];
@@ -33,8 +35,6 @@ pub fn shapes(state: &GameState, out: &mut [[f32; 6]]) -> usize {
         for bx in boxes.iter().take(k) {
             push(out, &mut n, [2.0, bx.0, bx.1, bx.2, bx.3, 0.0]);
         }
-        // el cuerpo tambien dana al jugador
-        push(out, &mut n, [3.0, b.0, b.1, b.2, 0.0, 0.0]);
     }
     for q in s.seeds.iter().filter(|q| q.alive) {
         let b = seed_box(q);
