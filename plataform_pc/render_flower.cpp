@@ -14,9 +14,6 @@ const float HAND_Y = -270.0f;
 const float PLAT_X[3] = {-530.0f, -265.0f, 0.0f}; // B, C, A (orden del core)
 const float CAM_START = -51.8f;                   // LevelCamera de la escena (ParallaxLayer Comparative)
 const float PI_F = 3.14159265f;
-// Primer clip de cada grupo en FlowerAnim (el estado del core indexa desde aqui)
-const int FL_BASE_MAN = FL_MAN_0_INTROSTART, FL_BASE_MAN_L1 = FL_MAN_L1_0_OFF, FL_BASE_MAN_L2 = FL_MAN_L2_0_OFF;
-const int FL_BASE_MINI = FL_MINI_0_SPROUT;
 
 
 int pick(const SpriteAnimDef &a, float t)
