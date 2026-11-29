@@ -117,8 +117,8 @@ pub fn init_devil_state(rng: &mut u32) -> DevilState {
         hands: [
             DevilHand {
                 x: -1150.0,
-                hand_y: 100.0,
-                demon_y: 100.0,
+                hand_y: hands::DEMON_TOP_Y,
+                demon_y: hands::DEMON_TOP_Y,
                 hp: 42.0,
                 hit_flash: 0.0,
                 timer: 0.0,
@@ -130,8 +130,8 @@ pub fn init_devil_state(rng: &mut u32) -> DevilState {
             },
             DevilHand {
                 x: 1150.0,
-                hand_y: 100.0,
-                demon_y: 100.0,
+                hand_y: hands::DEMON_TOP_Y,
+                demon_y: hands::DEMON_TOP_Y,
                 hp: 42.0,
                 hit_flash: 0.0,
                 timer: 0.0,

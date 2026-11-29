@@ -130,9 +130,11 @@ void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
             {
                 if (d.plats[p].state_id == 5)
                     continue;
-                int l = to_screen_x(DEVIL_PLATFORM_X[p] - 120.0f), r_x = to_screen_x(DEVIL_PLATFORM_X[p] + 120.0f);
-                int ty = to_screen_y(d.plats[p].y + 33.2f);
-                draw_rect(r, l, ty, r_x - l, 3, 80, 220, 255);
+                // BoxCollider2D de Devil_Platform > Sprite: offset (7.8, 0), 240 x 66.43 centrada en plats[p].y
+                const float cx = DEVIL_PLATFORM_X[p] + 7.8f;
+                int l = to_screen_x(cx - 120.0f), r_x = to_screen_x(cx + 120.0f);
+                int ty = to_screen_y(d.plats[p].y + 33.215f);
+                draw_box(r, l, ty, r_x - l, to_screen_y(d.plats[p].y - 33.215f) - ty, 80, 120, 255);
             }
             // Cajas de las pupilas (BoxCollider2D + CollisionChild): siguen el clip de la cabeza.
             for (uint32_t i = 0; i < 2; ++i)
@@ -172,8 +174,24 @@ void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
             draw_rect(r, hb_l, hb_t, hp_w < 0 ? 0 : hp_w, 6, 240, 80, 80);
             return;
         }
+        // Dragon: cajas giradas que siguen al cuerpo (las alineadas 4..14 solo sirven al greybox).
+        for (uint32_t i = 0; i < DEVIL_DRAGON_BOXES; ++i)
+        {
+            float c[8];
+            if (!devil_debug_dragon_obb(&state, i, &c))
+                continue;
+            SDL_SetRenderDrawColor(r, 255, 120, 60, 255);
+            for (int k = 0; k < 4; ++k)
+            {
+                const int j = (k + 1) & 3;
+                SDL_RenderDrawLine(r, to_screen_x(c[k * 2]), to_screen_y(c[k * 2 + 1]),
+                                   to_screen_x(c[j * 2]), to_screen_y(c[j * 2 + 1]));
+            }
+        }
         for (uint32_t i = 0; i < DEVIL_THRONE_MOVING_BOXES; ++i)
         {
+            if (i >= 4 && i < 4 + DEVIL_DRAGON_BOXES)
+                continue;
             float box[4];
             if (!devil_debug_throne_box(&state, i, &box))
                 continue;

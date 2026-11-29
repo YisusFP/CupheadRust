@@ -45,17 +45,75 @@ fn dragon_boxes_keep_the_render_origin_until_the_attack_clip_ends() {
 
     update_ai(&mut state, 0.10);
 
-    let mut bounds = [0.0; 4];
-    assert!(unsafe { devil_debug_throne_box(&state, 4, &mut bounds) });
-    let [x, y, _, _] = bounds;
-    assert_eq!(x, state.devil.dragon_x + super::colliders::DRAGON_OFFSETS[0].0);
-    assert!(devil_boss_hit_circle(x, y, 1.0, &state));
-    assert!(check_devil_hazards_hit_player(&state, x, y, 1.0, 1.0));
+    // Cabeza (ultima caja) del fotograma que se dibuja, relativa a dragon_x/y.
+    let frame = ((state.devil.dragon_timer * 24.0) as usize).min(97);
+    let (hx, hy, _, _, _) = super::dragon_obb::DRAGON_OBB[frame][DRAGON_BOX_COUNT - 1];
+    let mut corners = [0.0; 8];
+    assert!(unsafe { devil_debug_dragon_obb(&state, (DRAGON_BOX_COUNT - 1) as u32, &mut corners) });
+    let cx = (corners[0] + corners[4]) * 0.5;
+    let cy = (corners[1] + corners[5]) * 0.5;
+    assert!((cx - (state.devil.dragon_x + hx)).abs() < 0.01);
+    assert!((cy - (state.devil.dragon_y + hy)).abs() < 0.01);
+    assert!(devil_boss_hit_circle(cx, cy, 1.0, &state));
+    assert!(check_devil_hazards_hit_player(&state, cx, cy, 1.0, 1.0));
 
     update_ai(&mut state, 0.10);
 
-    assert!(!unsafe { devil_debug_throne_box(&state, 4, &mut bounds) });
+    assert!(!unsafe { devil_debug_dragon_obb(&state, (DRAGON_BOX_COUNT - 1) as u32, &mut corners) });
     assert_eq!(state.devil.body_anim, ANIM_DRAGON_END);
+}
+
+#[test]
+fn dragon_boxes_follow_the_body_from_frame_to_frame() {
+    // En el original las cajas son hijas animadas: cambian de lugar y giro con cada fotograma del cuerpo.
+    let mut state = boss_state();
+    state.devil.dragon_state = 1;
+    state.devil.dragon_left = true;
+    state.devil.dragon_x = 0.0;
+    state.devil.dragon_y = -113.0;
+    state.devil.dragon_timer = 0.0;
+    let a = super::tables::dragon_obb(&state.devil, 3).unwrap();
+    state.devil.dragon_timer = 30.0 / 24.0;
+    let b = super::tables::dragon_obb(&state.devil, 3).unwrap();
+    assert!((a.x - b.x).abs() + (a.y - b.y).abs() > 20.0 || (a.s - b.s).abs() > 0.2);
+    assert!(DRAGON_BOX_COUNT == super::dragon_obb::DRAGON_OBB[0].len());
+
+    // Entrando por la derecha, el sprite se voltea y las cajas son su espejo.
+    state.devil.dragon_left = false;
+    let m = super::tables::dragon_obb(&state.devil, 3).unwrap();
+    assert!((m.x + b.x).abs() < 0.01 && (m.y - b.y).abs() < 0.01 && (m.s + b.s).abs() < 0.001);
+}
+
+#[test]
+fn rotated_dragon_box_misses_a_player_inside_its_aabb_corner() {
+    let b = super::tables::Obb { x: 0.0, y: 0.0, hw: 200.0, hh: 30.0, c: 0.7071, s: 0.7071 };
+    assert!(b.hits_aabb(0.0, 0.0, 10.0, 10.0));
+    assert!(b.hits_aabb(100.0, 100.0, 10.0, 10.0));
+    // Esquina de la caja alineada que la contiene, lejos de la diagonal: antes contaba como golpe.
+    assert!(!b.hits_aabb(120.0, -120.0, 10.0, 10.0));
+    assert!(!b.hits_circle(120.0, -120.0, 10.0));
+    assert!(b.hits_circle(-100.0, -100.0, 5.0));
+}
+
+#[test]
+fn death_skeleton_hurts_the_player_but_takes_no_shots() {
+    let mut state = boss_state();
+    state.enemy.hp = DEVIL_P1_END_HP;
+    start_phase1_defeat(&mut state);
+    state.devil.death_timer = 72.0 / 24.0; // agachado frente al trono
+    let (x, y, _, _) = super::skeleton::skeleton_box(&state.devil).expect("esqueleto activo");
+    assert!(check_devil_hazards_hit_player(&state, x, y, 20.0, 40.0));
+    assert!(!devil_boss_hit_circle(x, y, 10.0, &state));
+    assert!(!devil_boss_vuln(&state));
+    let mut b = [0.0; 4];
+    assert!(unsafe { devil_debug_throne_box(&state, THRONE_SKELETON_BOX as u32, &mut b) });
+
+    // Antes de caer al piso y una vez abierto el foso, no hay caja.
+    state.devil.death_timer = 2.0;
+    assert!(super::skeleton::skeleton_box(&state.devil).is_none());
+    state.devil.death_timer = 3.7;
+    state.devil.hole_open = true;
+    assert!(super::skeleton::skeleton_box(&state.devil).is_none());
 }
 
 #[test]

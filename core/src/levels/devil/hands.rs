@@ -1,6 +1,14 @@
 // Extraido de levels/devil/mod.rs (sin cambios de logica).
 use super::*;
 
+/// Altura a la que la mano trae al demonio gordo y tope de su vaiven; el piso del vaiven esta 280 px
+/// abajo. Antes iban 180 px mas arriba (100 / -180) y el demonio salia a la altura de los ojos de la
+/// cabeza: en el original flota a la altura de las fichas (en la captura de referencia su circulo esta
+/// en y ~ -200), y sus calaveras (a demon_y - 10) cruzan a la altura del jugador parado en ellas
+/// (plataforma baja ~ -336, subida ~ -146).
+pub(super) const DEMON_TOP_Y: f32 = -80.0;
+pub(super) const DEMON_BOTTOM_Y: f32 = DEMON_TOP_Y - 280.0;
+
 pub(super) fn update_hands_and_swoopers(state: &mut GameState, dt: f32) {
     let in_p3 = state.devil.boss_state == DEVIL_STATE_P3_HANDS;
     let can_start_action = in_p3
@@ -20,12 +28,12 @@ pub(super) fn update_hands_and_swoopers(state: &mut GameState, dt: f32) {
 
         match h.state_id {
             1 => {
-                // Mano entrando 1.0s hacia x = +-560, y = 100
+                // Mano entrando 1.0s hacia x = +-560, y = DEMON_TOP_Y
                 h.timer += dt;
                 let u = (h.timer / 1.0).clamp(0.0, 1.0);
                 h.x = off_x + (target_x - off_x) * u;
-                h.hand_y = 100.0;
-                h.demon_y = 100.0;
+                h.hand_y = DEMON_TOP_Y;
+                h.demon_y = DEMON_TOP_Y;
                 if h.timer >= 1.0 {
                     h.x = target_x;
                     h.state_id = 2;
@@ -42,7 +50,7 @@ pub(super) fn update_hands_and_swoopers(state: &mut GameState, dt: f32) {
                 if h.timer >= 0.25 {
                     h.hand_anim = P3_HAND_REL_LOOP;
                     let u = ((h.timer - 0.25) / 0.50).clamp(0.0, 1.0);
-                    h.hand_y = 100.0 + (860.0 - 100.0) * u;
+                    h.hand_y = DEMON_TOP_Y + (860.0 - DEMON_TOP_Y) * u;
                 }
                 if h.timer >= 0.75 {
                     h.hand_y = 860.0;
@@ -52,17 +60,17 @@ pub(super) fn update_hands_and_swoopers(state: &mut GameState, dt: f32) {
                 }
             }
             3 => {
-                // Demonio azul deslizando entre y = -180..+100 @ 175 px/s y disparando calaveras
+                // Demonio azul deslizando entre DEMON_BOTTOM_Y..DEMON_TOP_Y @ 175 px/s y disparando calaveras
                 if h.dir_up {
                     h.demon_y += 175.0 * dt;
-                    if h.demon_y >= 100.0 {
-                        h.demon_y = 100.0;
+                    if h.demon_y >= DEMON_TOP_Y {
+                        h.demon_y = DEMON_TOP_Y;
                         h.dir_up = false;
                     }
                 } else {
                     h.demon_y -= 175.0 * dt;
-                    if h.demon_y <= -180.0 {
-                        h.demon_y = -180.0;
+                    if h.demon_y <= DEMON_BOTTOM_Y {
+                        h.demon_y = DEMON_BOTTOM_Y;
                         h.dir_up = true;
                     }
                 }
@@ -125,8 +133,8 @@ pub(super) fn update_hands_and_swoopers(state: &mut GameState, dt: f32) {
                     h.state_id = 1;
                     h.hp = 42.0;
                     h.x = off_x;
-                    h.hand_y = 100.0;
-                    h.demon_y = 100.0;
+                    h.hand_y = DEMON_TOP_Y;
+                    h.demon_y = DEMON_TOP_Y;
                     h.hand_anim = P3_HAND_LOOP;
                     h.demon_anim = P3_FAT_IDLE;
                     h.timer = 0.0;

@@ -35,8 +35,8 @@ pub(super) fn start_phase3_hands(state: &mut GameState) {
     let d1 = d0 + rand_float(&mut state.rng, 1.0, 1.8);
     state.devil.hands[0] = DevilHand {
         x: -1150.0,
-        hand_y: 100.0,
-        demon_y: 100.0,
+        hand_y: hands::DEMON_TOP_Y,
+        demon_y: hands::DEMON_TOP_Y,
         hp: 42.0,
         hit_flash: 0.0,
         timer: d0,
@@ -48,8 +48,8 @@ pub(super) fn start_phase3_hands(state: &mut GameState) {
     };
     state.devil.hands[1] = DevilHand {
         x: 1150.0,
-        hand_y: 100.0,
-        demon_y: 100.0,
+        hand_y: hands::DEMON_TOP_Y,
+        demon_y: hands::DEMON_TOP_Y,
         hp: 42.0,
         hit_flash: 0.0,
         timer: d1,

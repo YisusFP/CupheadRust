@@ -11,6 +11,7 @@ int run_greybox(SDL_Window *window, SDL_Renderer *renderer, const GreyboxScene &
     double accumulated = 0.0;
     GameState state{};
     InputTracker input{};
+    open_first_gamepad(input);
     bool hitboxes = scene.show_hitboxes;
     uint32_t seed = SDL_GetTicks();
     scene.init(&state, seed);
@@ -25,9 +26,14 @@ int run_greybox(SDL_Window *window, SDL_Renderer *renderer, const GreyboxScene &
         {
             if (event.type == SDL_QUIT ||
                 (event.type == SDL_KEYDOWN && event.key.keysym.scancode == SDL_SCANCODE_ESCAPE))
+            {
+                close_gamepad(input);
                 return 0;
+            }
             if (event.type == SDL_KEYDOWN)
                 queue_game_button_press(input, event.key);
+            else
+                handle_gamepad_event(input, event);
         }
 
         FrameInput frame = poll_frame_input(input, SDL_GetKeyboardState(nullptr));

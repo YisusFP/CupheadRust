@@ -11,6 +11,8 @@ mod consts;
 mod init;
 mod hitboxes;
 mod colliders;
+mod dragon_obb;
+mod skeleton;
 mod tables;
 mod underground;
 mod transition;

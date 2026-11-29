@@ -7,7 +7,9 @@ const uint8_t LEVEL_DEVIL = 1;
 const uint8_t LEVEL_SLIME = 2;
 const uint8_t LEVEL_FROGS = 3;
 const uint8_t LEVEL_FLOWER = 4;
-const uint32_t DEVIL_THRONE_MOVING_BOXES = 15;
+// 0-3 brazos y muros de fuego, 4-14 tramos del dragon (caja alineada que los contiene), 15 esqueleto.
+const uint32_t DEVIL_THRONE_MOVING_BOXES = 16;
+const uint32_t DEVIL_DRAGON_BOXES = 11;
 
 const int MAX_BULLETS = 32;
 const int MAX_EX_BULLETS = 4;
@@ -553,9 +555,9 @@ const int FROGS_MAX_SLOT_BULLETS = 8;
 struct FrogsView
 {
     uint32_t sfx;
+    uint32_t loops;
     uint8_t state, short_anim, short_hidden, short_right;
     float short_x, short_y, short_t;
-    uint32_t loops;
     uint8_t tall_anim, tall_hidden, demon_alive, morph_active;
     float tall_x, tall_t;
     uint8_t morph_anim, morph_dead, morph_demon, slots_visible;
@@ -573,8 +575,6 @@ struct FrogsView
 static_assert(sizeof(FrogsObj) == 20, "FFI FrogsObj size mismatch");
 static_assert(sizeof(FrogsView) == 1032, "FFI FrogsView size mismatch");
 
-// bits de FrogsView.sfx / FrogsView.loops: el orden es el de FROGS_ONESHOTS / FROGS_LOOPS (frogs_sfx_table.h)
-// y el de core/src/levels/frogs/sfx.rs. El bit i del one-shot o del bucle indexa la tabla.
 // Cagney Carnation: vista plana que rellena flower_view() (core/src/levels/flower/view.rs)
 typedef FrogsObj FlowerObj;
 const int FLOWER_MAX_SEEDS = 8;
@@ -607,6 +607,8 @@ struct FlowerView
 };
 static_assert(sizeof(FlowerView) == 868, "FFI FlowerView size mismatch");
 
+// bits de FrogsView.sfx / FrogsView.loops: el orden es el de FROGS_ONESHOTS / FROGS_LOOPS (frogs_sfx_table.h)
+// y el de core/src/levels/frogs/sfx.rs. El bit i del one-shot o del bucle indexa la tabla.
 
 struct GameState
 {
@@ -763,8 +765,6 @@ extern "C"
     void game_init_slime(GameState *state, uint32_t seed);
     void game_init_frogs(GameState *state, uint32_t seed);
     int32_t frogs_view(const GameState *state, FrogsView *out);
-
-    int32_t devil_upcoming(const GameState *state, DevilUpcoming *out); // core/src/levels/devil/upcoming.rs
     void game_init_flower(GameState *state, uint32_t seed);
     int32_t flower_view(const GameState *state, FlowerView *out);
     uint32_t flower_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap); // [tipo, x, y, a, b, angulo]
@@ -773,6 +773,7 @@ extern "C"
     int32_t devil_transition_view(const GameState *state, DevilTransView *out);
     void game_update(GameState *state, const InputState *input, float dt);
     bool devil_debug_throne_box(const GameState *state, uint32_t index, float (*bounds)[4]);
+    bool devil_debug_dragon_obb(const GameState *state, uint32_t index, float (*corners)[8]); // tramos girados del dragon
     bool devil_debug_phase_pending(const GameState *state);
     bool devil_debug_giant_box(const GameState *state, uint32_t index, float (*bounds)[4]);
     bool devil_debug_head_circle(const GameState *state, float (*circle)[3]);

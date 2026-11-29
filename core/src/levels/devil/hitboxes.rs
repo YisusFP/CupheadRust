@@ -105,8 +105,8 @@ pub fn devil_boss_vuln(state: &GameState) -> bool {
     devil_head_hurtbox(state).is_some() || d.spider_active || d.dragon_state != 0
 }
 
-pub(super) fn dragon_boxes(d: &DevilState) -> impl Iterator<Item = (f32, f32, f32, f32)> + '_ {
-    (0..DRAGON_BOX_COUNT).filter_map(move |i| tables::dragon_box(d, i))
+pub(super) fn dragon_boxes(d: &DevilState) -> impl Iterator<Item = tables::Obb> + '_ {
+    (0..DRAGON_BOX_COUNT).filter_map(move |i| tables::dragon_obb(d, i))
 }
 
 pub fn devil_boss_hit_circle(cx: f32, cy: f32, rad: f32, state: &GameState) -> bool {
@@ -147,9 +147,7 @@ pub fn devil_boss_hit_circle(cx: f32, cy: f32, rad: f32, state: &GameState) -> b
     }
 
     d.dragon_state != 0
-        && dragon_boxes(d).any(|(x, y, half_w, half_h)| {
-            circle_vs_aabb(cx, cy, rad, x, y, half_w, half_h)
-        })
+        && dragon_boxes(d).any(|b| b.hits_circle(cx, cy, rad))
 }
 
 pub fn apply_devil_boss_damage(state: &mut GameState, dmg: f32) {

@@ -1,4 +1,160 @@
 #include "input.h"
+#include <cstdio>
+
+namespace
+{
+constexpr int16_t STICK_DEADZONE = 12000;
+constexpr int16_t TRIGGER_THRESHOLD = 8000;
+
+int8_t axis_dir(Sint16 value)
+{
+    if (value <= -STICK_DEADZONE)
+        return -1;
+    if (value >= STICK_DEADZONE)
+        return 1;
+    return 0;
+}
+
+int clamp_axis(int value)
+{
+    if (value < -1)
+        return -1;
+    if (value > 1)
+        return 1;
+    return value;
+}
+} // namespace
+
+void open_first_gamepad(InputTracker &tracker)
+{
+    if (tracker.pad)
+        return;
+    const int count = SDL_NumJoysticks();
+    for (int i = 0; i < count; ++i)
+    {
+        if (!SDL_IsGameController(i))
+            continue;
+        SDL_GameController *ctrl = SDL_GameControllerOpen(i);
+        if (!ctrl)
+            continue;
+        tracker.pad = ctrl;
+        tracker.pad_id = SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(ctrl));
+        std::printf("[Input] Mando conectado: %s\n", SDL_GameControllerName(ctrl));
+        return;
+    }
+}
+
+void close_gamepad(InputTracker &tracker)
+{
+    if (tracker.pad)
+    {
+        SDL_GameControllerClose(tracker.pad);
+        tracker.pad = nullptr;
+        tracker.pad_id = -1;
+    }
+}
+
+void handle_gamepad_event(InputTracker &tracker, const SDL_Event &event)
+{
+    if (event.type == SDL_CONTROLLERDEVICEADDED)
+    {
+        open_first_gamepad(tracker);
+        return;
+    }
+    if (event.type == SDL_CONTROLLERDEVICEREMOVED)
+    {
+        if (tracker.pad && event.cdevice.which == tracker.pad_id)
+        {
+            std::printf("[Input] Mando desconectado.\n");
+            close_gamepad(tracker);
+            open_first_gamepad(tracker);
+        }
+        return;
+    }
+    if (!tracker.pad)
+        return;
+
+    if (event.type == SDL_CONTROLLERBUTTONDOWN && event.cbutton.which == tracker.pad_id)
+    {
+        tracker.menu.any_key = true;
+        switch (event.cbutton.button)
+        {
+            case SDL_CONTROLLER_BUTTON_A:
+                tracker.pending_jump = true;
+                tracker.pending_confirm = true;
+                tracker.menu.confirm = true;
+                break;
+            case SDL_CONTROLLER_BUTTON_B:
+                tracker.pending_ex = true;
+                tracker.menu.back = true;
+                break;
+            case SDL_CONTROLLER_BUTTON_X:
+                tracker.pending_dash = true;
+                tracker.menu.delete_pressed = true;
+                break;
+            case SDL_CONTROLLER_BUTTON_Y:
+                break;
+            case SDL_CONTROLLER_BUTTON_START:
+                tracker.pending_confirm = true;
+                tracker.menu.confirm = true;
+                tracker.pause_pressed = true;
+                break;
+            case SDL_CONTROLLER_BUTTON_BACK:
+                tracker.menu.back = true;
+                break;
+            case SDL_CONTROLLER_BUTTON_DPAD_UP:
+                tracker.menu.up = true;
+                break;
+            case SDL_CONTROLLER_BUTTON_DPAD_DOWN:
+                tracker.menu.down = true;
+                break;
+            case SDL_CONTROLLER_BUTTON_DPAD_LEFT:
+                tracker.menu.left = true;
+                break;
+            case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:
+                tracker.menu.right = true;
+                break;
+            default:
+                break;
+        }
+        return;
+    }
+
+    if (event.type == SDL_CONTROLLERAXISMOTION && event.caxis.which == tracker.pad_id)
+    {
+        if (event.caxis.axis == SDL_CONTROLLER_AXIS_LEFTX)
+        {
+            const int8_t dir = axis_dir(event.caxis.value);
+            if (dir != tracker.prev_pad_menu_x)
+            {
+                if (dir < 0)
+                    tracker.menu.left = true;
+                else if (dir > 0)
+                    tracker.menu.right = true;
+                tracker.prev_pad_menu_x = dir;
+            }
+        }
+        else if (event.caxis.axis == SDL_CONTROLLER_AXIS_LEFTY)
+        {
+            const int8_t dir = axis_dir(event.caxis.value);
+            if (dir != tracker.prev_pad_menu_y)
+            {
+                if (dir < 0)
+                    tracker.menu.up = true;
+                else if (dir > 0)
+                    tracker.menu.down = true;
+                tracker.prev_pad_menu_y = dir;
+            }
+        }
+        else if (event.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT)
+        {
+            const bool lt_down = event.caxis.value >= TRIGGER_THRESHOLD;
+            if (lt_down && !tracker.prev_pad_lt)
+                tracker.pending_weapon_switch = true;
+            tracker.prev_pad_lt = lt_down;
+        }
+    }
+}
 
 void queue_game_button_press(InputTracker &tracker, const SDL_KeyboardEvent &key)
 {
@@ -32,7 +188,10 @@ void queue_game_button_press(InputTracker &tracker, const SDL_KeyboardEvent &key
         case SDL_SCANCODE_RIGHT:
         case SDL_SCANCODE_D: tracker.menu.right = true; break;
         case SDL_SCANCODE_ESCAPE:
-        case SDL_SCANCODE_BACKSPACE: tracker.menu.back = true; break;
+        case SDL_SCANCODE_BACKSPACE:
+            tracker.menu.back = true;
+            tracker.pause_pressed = true;
+            break;
         case SDL_SCANCODE_X:
         case SDL_SCANCODE_DELETE: tracker.menu.delete_pressed = true; break;
         case SDL_SCANCODE_LSHIFT: tracker.pending_dash = true; break;
@@ -92,6 +251,31 @@ FrameInput poll_frame_input(InputTracker &tracker, const Uint8 *keys)
     bool now_devil = keys[SDL_SCANCODE_F2] != 0;
     out.devil_toggled = now_devil && !tracker.prev_devil_shortcut;
     tracker.prev_devil_shortcut = now_devil;
+
+    if (tracker.pad)
+    {
+        const int pad_x = axis_dir(SDL_GameControllerGetAxis(tracker.pad, SDL_CONTROLLER_AXIS_LEFTX))
+                        + (SDL_GameControllerGetButton(tracker.pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT) ? 1 : 0)
+                        - (SDL_GameControllerGetButton(tracker.pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT) ? 1 : 0);
+        const int pad_y = -axis_dir(SDL_GameControllerGetAxis(tracker.pad, SDL_CONTROLLER_AXIS_LEFTY))
+                        + (SDL_GameControllerGetButton(tracker.pad, SDL_CONTROLLER_BUTTON_DPAD_UP) ? 1 : 0)
+                        - (SDL_GameControllerGetButton(tracker.pad, SDL_CONTROLLER_BUTTON_DPAD_DOWN) ? 1 : 0);
+
+        out.game.move_x = static_cast<int8_t>(clamp_axis(static_cast<int>(out.game.move_x) + clamp_axis(pad_x)));
+        out.game.move_y = static_cast<int8_t>(clamp_axis(static_cast<int>(out.game.move_y) + clamp_axis(pad_y)));
+        out.map_move_x = static_cast<int8_t>(clamp_axis(static_cast<int>(out.map_move_x) + clamp_axis(pad_x)));
+        out.map_move_y = static_cast<int8_t>(clamp_axis(static_cast<int>(out.map_move_y) + clamp_axis(pad_y)));
+
+        if (SDL_GameControllerGetButton(tracker.pad, SDL_CONTROLLER_BUTTON_A))
+            out.game.jump_held = true;
+        if (SDL_GameControllerGetAxis(tracker.pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) >= TRIGGER_THRESHOLD)
+            out.game.shoot_held = true;
+        if (SDL_GameControllerGetButton(tracker.pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER))
+            out.game.lock_held = true;
+
+        out.weapon_switch_pressed = tracker.pending_weapon_switch;
+        tracker.pending_weapon_switch = false;
+    }
 
     return out;
 }

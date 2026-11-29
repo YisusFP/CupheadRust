@@ -670,11 +670,12 @@ int main(int argc, char **argv)
         else if (std::strcmp(argv[1], "--house") == 0)
             initial_mode = MODE_HOUSE;
     }
-    if (SDL_Init(SDL_INIT_VIDEO) != 0)
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0)
     {
         std::fprintf(stderr, "SDL_Init fallo: %s\n", SDL_GetError());
         return 1;
     }
+    SDL_GameControllerEventState(SDL_ENABLE);
     ensure_executable_working_dir();
     // Sin audio el juego sigue funcionando (audio.dev queda en 0 y todo se omite)
     if (!greybox && SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
@@ -1133,6 +1134,7 @@ int main(int argc, char **argv)
 
     apply_menu_options();
     enter_mode(mode, 0);
+    open_first_gamepad(tracker);
 
     while (running)
     {
@@ -1144,6 +1146,8 @@ int main(int argc, char **argv)
                 queue_game_button_press(tracker, event.key);
             else if (event.type == SDL_RENDER_TARGETS_RESET && level_assets_loaded)
                 assets.defeat_background_captured = false;
+            else
+                handle_gamepad_event(tracker, event);
         }
 
         if (!running)
@@ -1153,6 +1157,8 @@ int main(int argc, char **argv)
 
         const Uint8 *keys = SDL_GetKeyboardState(nullptr);
         FrameInput frame = poll_frame_input(tracker, keys);
+        const bool pause_now = tracker.pause_pressed;
+        tracker.pause_pressed = false;
         bool did_step = false;
 
         if (mode != MODE_SANDBOX_MAP && return_map != MODE_SANDBOX_MAP && frame.devil_toggled && trans.phase == SceneTrans::NONE && mode != MODE_DEVIL)
@@ -1265,10 +1271,11 @@ int main(int argc, char **argv)
 
         bool just_paused = false;
         bool in_boss_level = (mode == MODE_LEVEL || mode == MODE_DEVIL || mode == MODE_SLIME || mode == MODE_FROGS || mode == MODE_FLOWER);
-        if (!paused && trans.phase == SceneTrans::NONE && mode != MODE_TITLE && tracker.menu.back && !map_card && !(in_boss_level && end.mode != END_NONE))
+        if (!paused && trans.phase == SceneTrans::NONE && mode != MODE_TITLE && pause_now && !map_card && !(in_boss_level && end.mode != END_NONE))
         {
             paused = true;
             just_paused = true;
+            tracker.pause_pressed = false;
             tracker.menu = {};
             audio_stop_sfx(&audio);
             title_menu_load_base(renderer, menu_assets);
@@ -1757,6 +1764,7 @@ int main(int argc, char **argv)
         free_sound_bank(bank);
     if (level_assets_loaded)
         free_level_assets(assets);
+    close_gamepad(tracker);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();

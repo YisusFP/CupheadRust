@@ -20,11 +20,18 @@ struct InputTracker
     bool prev_debug;
     bool prev_map_toggle;
     bool prev_devil_shortcut;
+    bool prev_pad_lt;
     bool pending_jump;
     bool pending_dash;
     bool pending_ex;
     bool pending_confirm;
+    bool pending_weapon_switch;
+    bool pause_pressed;
     MenuInput menu;
+    SDL_GameController *pad;
+    SDL_JoystickID pad_id;
+    int8_t prev_pad_menu_x;
+    int8_t prev_pad_menu_y;
 };
 
 struct FrameInput
@@ -39,7 +46,11 @@ struct FrameInput
     bool menu_up;
     bool menu_down;
     bool menu_confirm;
+    bool weapon_switch_pressed;
 };
 
+void open_first_gamepad(InputTracker &tracker);
+void close_gamepad(InputTracker &tracker);
+void handle_gamepad_event(InputTracker &tracker, const SDL_Event &event);
 void queue_game_button_press(InputTracker &tracker, const SDL_KeyboardEvent &key);
 FrameInput poll_frame_input(InputTracker &tracker, const Uint8 *keys);

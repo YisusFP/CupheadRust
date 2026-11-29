@@ -79,13 +79,18 @@ pub(super) fn aabb_hits_player(bx: f32, by: f32, bhw: f32, bhh: f32, px: f32, py
     (px - bx).abs() < (bhw + phw) && (py - by).abs() < (bhh + phh)
 }
 
+/// Indice de throne_box para el esqueleto (despues de brazos, muros de fuego y las 11 cajas del dragon).
+pub(super) const THRONE_SKELETON_BOX: usize = 4 + DRAGON_BOX_COUNT;
+
 pub(super) fn throne_box(d: &DevilState, index: usize) -> Option<(f32, f32, f32, f32)> {
     match index {
         0 if d.arm_state != 0 => Some((d.arm_left_x - 56.9, -241.0, 471.9, 54.0)),
         1 if d.arm_state != 0 => Some((d.arm_right_x + 56.9, -241.0, 471.9, 54.0)),
         2 if d.hole_open => Some((d.firewall_left_x - 234.57, 0.0, 258.5, 417.5)),
         3 if d.hole_open => Some((d.firewall_right_x + 234.57, 0.0, 258.5, 417.5)),
-        4.. if d.dragon_state != 0 => tables::dragon_box(d, index - 4),
+        // La caja alineada que contiene cada tramo del dragon; el choque real usa la caja orientada.
+        4..=14 if d.dragon_state != 0 => tables::dragon_obb(d, index - 4).map(|b| b.aabb()),
+        15 => skeleton::skeleton_box(d),
         _ => None,
     }
 }
@@ -112,6 +117,32 @@ pub unsafe extern "C" fn devil_debug_throne_box(
     false
 }
 
+/// Esquinas (x0, y0 .. x3, y3) del tramo `index` (0..11) del dragon, que gira con el cuerpo.
+///
+/// # Safety
+/// `state` must point to an initialized game state and `corners` must hold eight floats.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn devil_debug_dragon_obb(
+    state: *const GameState,
+    index: u32,
+    corners: *mut [f32; 8],
+) -> bool {
+    let (Some(state), Some(corners)) = (unsafe { state.as_ref() }, unsafe { corners.as_mut() })
+    else {
+        return false;
+    };
+    if state.devil.underground || state.devil.dragon_state == 0 || !contact::enabled(state) {
+        return false;
+    }
+    match tables::dragon_obb(&state.devil, index as usize) {
+        Some(b) => {
+            *corners = b.corners();
+            true
+        }
+        None => false,
+    }
+}
+
 /// # Safety
 /// `state` must point to an initialized game state.
 #[unsafe(no_mangle)]
@@ -130,6 +161,7 @@ pub fn check_devil_hazards_hit_player(state: &GameState, px: f32, py: f32, phw: 
 
     // ======================= COLISIONES FASE 1 =======================
     // El diablo sentado no tiene DamageDealer (solo DamageReceiver): tocarlo no hace dano.
+    // Al morir, su esqueleto si hace dano (skeleton.rs) pero no recibe.
     for imp in &state.devil.imps {
         if imp.active && imp.foreground {
             let (icx, icy, ihw, ihh) = imp_hurtbox(imp);
@@ -164,7 +196,14 @@ pub fn check_devil_hazards_hit_player(state: &GameState, px: f32, py: f32, phw: 
         }
     }
 
-    (0..(4 + DRAGON_BOX_COUNT))
-        .filter_map(|index| throne_box(&state.devil, index))
-        .any(|(x, y, half_w, half_h)| aabb_hits_player(x, y, half_w, half_h, px, py, phw, phh))
+    let d = &state.devil;
+    let dragon_hit = d.dragon_state != 0
+        && (0..DRAGON_BOX_COUNT)
+            .filter_map(|i| tables::dragon_obb(d, i))
+            .any(|b| b.hits_aabb(px, py, phw, phh));
+    dragon_hit
+        || (0..4)
+            .chain(core::iter::once(THRONE_SKELETON_BOX))
+            .filter_map(|index| throne_box(d, index))
+            .any(|(x, y, half_w, half_h)| aabb_hits_player(x, y, half_w, half_h, px, py, phw, phh))
 }
