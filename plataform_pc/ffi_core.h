@@ -767,6 +767,9 @@ extern "C"
     int32_t devil_upcoming(const GameState *state, DevilUpcoming *out); // core/src/levels/devil/upcoming.rs
     void game_init_flower(GameState *state, uint32_t seed);
     int32_t flower_view(const GameState *state, FlowerView *out);
+    uint32_t flower_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap); // [tipo, x, y, a, b, angulo]
+
+    int32_t devil_upcoming(const GameState *state, DevilUpcoming *out); // core/src/levels/devil/upcoming.rs
     int32_t devil_transition_view(const GameState *state, DevilTransView *out);
     void game_update(GameState *state, const InputState *input, float dt);
     bool devil_debug_throne_box(const GameState *state, uint32_t index, float (*bounds)[4]);

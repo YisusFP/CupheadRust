@@ -27,7 +27,7 @@ int pick(const SpriteAnimDef &a, float t)
 }
 
 void draw_f(SDL_Renderer *r, const Sprite *pages, const SpriteFrame &f, float wx, float wy, float scale = 1.0f,
-            double angle = 0.0, Uint8 alpha = 255)
+            double angle = 0.0, Uint8 alpha = 255, bool flash = false)
 {
     SDL_Texture *tex = pages[f.page].tex;
     if (!tex)
@@ -41,19 +41,21 @@ void draw_f(SDL_Renderer *r, const Sprite *pages, const SpriteFrame &f, float wx
     if (alpha != 255)
         SDL_SetTextureAlphaMod(tex, alpha);
     SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, SDL_FLIP_NONE);
+    if (flash)
+        draw_hit_flash(r, tex, src, dst, angle, SDL_FLIP_NONE);
     if (alpha != 255)
         SDL_SetTextureAlphaMod(tex, 255);
 }
 
 // Dibuja el clip `anim` (indice de FlowerAnim) en el tiempo t; el bucle sale de la definicion del clip.
-void draw_a(SDL_Renderer *r, const Assets &a, int anim, float t, float wx, float wy, double angle = 0.0)
+void draw_a(SDL_Renderer *r, const Assets &a, int anim, float t, float wx, float wy, double angle = 0.0, bool flash = false)
 {
     if (anim < 0 || anim >= FLOWER_ANIM_COUNT)
         return;
     const SpriteAnimDef &d = FLOWER_ANIMS[anim];
     if (d.count == 0)
         return;
-    draw_f(r, a.flower, FLOWER_FRAMES[d.start + pick(d, t)], wx, wy, 1.0f, angle);
+    draw_f(r, a.flower, FLOWER_FRAMES[d.start + pick(d, t)], wx, wy, 1.0f, angle, 255, flash);
 }
 
 float clip_len(int anim)
@@ -104,7 +106,7 @@ void draw_platforms(SDL_Renderer *r, const Assets &a, const FlowerView &v, float
     for (int i = 0; i < 3; ++i)
     {
         const float y = v.plat_y[i];
-        draw_a(r, a, FL_X_PLAT_SHADOW, t, PLAT_X[i], y - 150.0f);
+        draw_a(r, a, FL_X_PLAT_SHADOW, t, PLAT_X[i], GROUND); // FlowerLevelPlatform: la sombra se suelta y queda en Level.Ground
         draw_a(r, a, FL_X_PLAT_PROP, t, PLAT_X[i], y);
         draw_a(r, a, plat_clip[i], t, PLAT_X[i], y);
     }
@@ -231,7 +233,9 @@ void draw_flower_world(SDL_Renderer *r, const GameState &state, const Assets &as
     draw_hands(r, assets, v, true);
     if (v.vine_state != 0)
         draw_a(r, assets, FL_BASE_MAN_L1 + v.vine_state, v.vine_t, VINE_X, VINE_Y);
-    draw_a(r, assets, FL_BASE_MAN + v.man_state, v.man_t, FLOWER_X, FLOWER_Y);
+    draw_a(r, assets, FL_BASE_MAN + v.man_state, v.man_t, FLOWER_X, FLOWER_Y, 0.0, state.enemy.hit_flash > 0.083f);
+    if (v.man_state == FL_MAN_20_GATTLINGGUNLOOP)
+        draw_a(r, assets, FL_X_GAT_FX, v.man_t, 237.0f, 178.0f); // gattlingFX en topProjectileSpawnPoint
     if (v.twinkle_state != 0)
         draw_a(r, assets, FL_BASE_MAN_L2 + v.twinkle_state, v.twinkle_t, FX_X, FX_Y);
     draw_hands(r, assets, v, false);

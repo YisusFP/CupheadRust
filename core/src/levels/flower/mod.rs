@@ -14,6 +14,7 @@ mod anim_venus_gen;
 mod anim_vine_gen;
 mod body;
 mod colliders;
+mod debug;
 mod colliders_plants;
 mod consts;
 mod game;
@@ -27,6 +28,7 @@ mod state;
 pub(crate) mod view;
 
 pub use self::consts::*;
+pub use self::debug::*;
 pub use self::game::*;
 pub use self::hits::{body_circle, circle_hits, hits_player, platforms_before_player, testing_pollen, try_parry};
 pub use self::view::*;

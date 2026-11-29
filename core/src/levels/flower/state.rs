@@ -100,6 +100,8 @@ pub struct Venus {
     pub hp: f32,
     pub t: f32,
     pub dying: f32,
+    pub lock: bool,
+    pub off: f32,
 }
 
 #[derive(Clone, Copy)]
@@ -160,7 +162,7 @@ pub const BUL0: Bul = Bul { alive: false, launched: false, x: 0.0, y: 0.0, dx: 0
 pub const CLOUD0: Cloud = Cloud { alive: false, x: 0.0, y: 0.0, tx: 0.0, ty: 0.0, t: 0.0, exploding: false };
 pub const POLLEN0: Pollen = Pollen { alive: false, pink: false, moving: false, x: 0.0, y: 0.0, y0: 0.0, time: 0.0, pct: 0.0, age: 0.0 };
 pub const MBUL0: MBul = MBul { alive: false, friendly: false, x: 0.0, y: 0.0, dx: 0.0, dy: 0.0, age: 0.0 };
-pub const VENUS0: Venus = Venus { alive: false, x: 0.0, y: 0.0, ang: 0.0, hp: 0.0, t: 0.0, dying: 0.0 };
+pub const VENUS0: Venus = Venus { alive: false, x: 0.0, y: 0.0, ang: 0.0, hp: 0.0, t: 0.0, dying: 0.0, lock: false, off: 0.0 };
 pub const CHOMP0: Chomp = Chomp { alive: false, x: 0.0, y: 0.0, hp: 0.0, t: 0.0, dying: 0.0 };
 pub const HAND0: Hand = Hand { alive: false, x: 0.0, stage: 0, t: 0.0 };
 pub const SPROUT0: Sprout = Sprout { alive: false, kind: 0, x: 0.0, t: 0.0 };

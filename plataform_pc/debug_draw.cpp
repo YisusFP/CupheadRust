@@ -234,6 +234,50 @@ void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
         return;
     }
 
+    if (state.level_id == LEVEL_FLOWER)
+    {
+        // Cagney Carnation: formas reales del core (tipo 0/1 jefe, 2/3 danan, 4 parry, 5 plataforma, 6 caja girada)
+        float sh[64][6];
+        const uint32_t n = flower_debug_shapes(&state, sh, 64);
+        for (uint32_t i = 0; i < n; ++i)
+        {
+            const int k = (int)sh[i][0];
+            const float x = sh[i][1], y = sh[i][2], a = sh[i][3], b = sh[i][4];
+            Uint8 cr = 255, cg = 60, cb = 60; // danan: rojo
+            if (k <= 1)
+                cr = 255, cg = 255, cb = 0; // jefe: amarillo
+            else if (k == 4)
+                cr = 255, cg = 80, cb = 220; // parry: magenta
+            else if (k == 5)
+                cr = 80, cg = 120, cb = 255; // plataforma: azul
+            if (k == 0 || k == 3 || k == 4)
+            {
+                const int px = to_screen_x(x);
+                draw_circle(r, px, to_screen_y(y), (float)(to_screen_x(x + a) - px), cr, cg, cb);
+            }
+            else if (k == 6)
+                draw_rotated_box(r, x, y, a, b, std::cos(sh[i][5]), std::sin(sh[i][5]), cr, cg, cb);
+            else if (k == 5)
+            {
+                const int l = to_screen_x(x - a), t = to_screen_y(y);
+                draw_rect(r, l, t, to_screen_x(x + a) - l, 3, cr, cg, cb);
+            }
+            else
+            {
+                const int l = to_screen_x(x - a), t = to_screen_y(y + b);
+                draw_box(r, l, t, to_screen_x(x + a) - l, to_screen_y(y - b) - t, cr, cg, cb);
+            }
+        }
+        const Enemy &fe = state.enemy;
+        if (fe.hp > 0.0f && fe.max_hp > 0.0f)
+        {
+            const int left = to_screen_x(-100.0f), w = 200;
+            draw_rect(r, left, 12, w, 5, 40, 40, 40);
+            draw_rect(r, left, 12, (int)(w * (fe.hp / fe.max_hp)), 5, 80, 220, 80);
+        }
+        return;
+    }
+
     // Hitbox y barra de vida del jefe (solo visibles en modo debug F1 / H)
     bool carrot_in_ready = (state.enemy.phase == 2 && state.enemy.anim_id == 4 && state.enemy.anim_time >= 0.9583333f);
     bool boss_vuln = state.enemy.alive && (state.enemy.anim_id != 4 || carrot_in_ready) && state.enemy.anim_id != 5 && state.enemy.anim_id != 7;

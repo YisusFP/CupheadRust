@@ -71,6 +71,7 @@ pub fn update(state: &mut GameState, dt: f32) {
     let (py, _, _) = player_hurtbox(state.y, state.grounded, state.ducking, state.dash_timer > 0.0);
     let px = state.x;
     let won = state.level_won;
+    state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);
     platforms_after_player(state);
     let g = game(state);
     if !g.started {

@@ -15,6 +15,7 @@ const SPROUT_LEN: [f32; 3] = [0.8333, 0.8333, 1.0];
 /// SpawnPoint de la planta al terminar el brote (ver clips *_sprout): (dx, dy) sobre el suelo.
 const SPROUT_SPAWN: [(f32, f32); 3] = [(-12.3, 222.9), (5.7, 280.9), (-45.7, 349.7)];
 const CHOMPER_LANDING_LEN: f32 = 0.5;
+const VENUS_MOVE_START: f32 = 0.4167;
 
 pub fn hand_len(stage: usize) -> f32 {
     VINE_HAND_COLS[stage].len() as f32 / 24.0
@@ -101,7 +102,7 @@ impl FlowerSim {
         }
         for v in new_venus.iter().take(nv) {
             if let Some(q) = self.venus.iter_mut().find(|q| !q.alive) {
-                *q = Venus { alive: true, x: v.0, y: v.1, ang: core::f32::consts::PI, hp: ep.venus_plant_hp as f32, t: 0.0, dying: 0.0 };
+                *q = Venus { alive: true, x: v.0, y: v.1, ang: core::f32::consts::PI, hp: ep.venus_plant_hp as f32, t: 0.0, dying: 0.0, lock: false, off: 0.0 };
             }
         }
         if let Some((x, y)) = new_chomp {
@@ -135,25 +136,38 @@ impl FlowerSim {
                 }
                 continue;
             }
-            if v.t < ep.venus_turning_delay {
+            // move_cr arranca al terminar el brote (Spawn 0.25 s + Path_Start 0.167 s)
+            if v.t < VENUS_MOVE_START {
                 continue;
             }
-            // right gira hacia -vector al jugador a rotationSpeed rad/s; avanza por -right (hacia el jugador)
-            let want = atan2f(py - v.y, px - v.x);
-            let mut d = want - v.ang;
-            while d > core::f32::consts::PI {
-                d -= 2.0 * core::f32::consts::PI;
+            // right gira hacia -vector al jugador a rotationSpeed rad/s; avanza por -right (hacia el jugador).
+            // Al quedar a menos de 5 grados, lockRotation fija el rumbo para siempre.
+            if !v.lock && v.t >= ep.venus_turning_delay {
+                let want = atan2f(py - v.y, px - v.x);
+                let mut d = want - v.ang;
+                while d > core::f32::consts::PI {
+                    d -= 2.0 * core::f32::consts::PI;
+                }
+                while d < -core::f32::consts::PI {
+                    d += 2.0 * core::f32::consts::PI;
+                }
+                let m = ep.venus_turning_speed as f32 * dt;
+                let step = d.clamp(-m, m);
+                v.ang += step;
+                if (d - step).abs() < 5.0f32.to_radians() {
+                    v.lock = true;
+                }
             }
-            while d < -core::f32::consts::PI {
-                d += 2.0 * core::f32::consts::PI;
-            }
-            let m = ep.venus_turning_speed as f32 * dt;
-            v.ang += d.clamp(-m, m);
             let sp = ep.venus_movment_speed as f32 * dt;
             v.x += cosf(v.ang) * sp;
             v.y += sinf(v.ang) * sp;
-            if v.x < LEFT - 300.0 || v.x > RIGHT + 300.0 || v.y > CEILING_Y + 300.0 || v.y < GROUND_Y - 300.0 {
-                v.alive = false;
+            if v.y <= GROUND_Y {
+                v.dying = 0.5; // OnCollisionGround -> Die
+            } else if v.x < LEFT || v.x > RIGHT || v.y > CEILING_Y {
+                v.off += dt; // paredes y techo: offScreenDeath_cr destruye a los 0.5 s
+                if v.off >= 0.5 {
+                    v.alive = false;
+                }
             }
         }
     }
