@@ -94,7 +94,7 @@ pub struct GameState {
     // RNG solo para efectos visuales. Va al final para no mover los offsets anteriores.
     pub vfx_rng: u32,
     pub level_id: u8,
-    pub _lpad0: u8,
+    pub difficulty: u8, // DIFF_EASY/NORMAL/HARD; ocupa el antiguo byte de relleno, no mueve offsets
     pub _lpad1: u8,
     pub _lpad2: u8,
     pub ground_y: f32,

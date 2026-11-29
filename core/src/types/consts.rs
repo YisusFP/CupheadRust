@@ -6,6 +6,11 @@ pub const LEVEL_SLIME: u8 = 2;
 pub const LEVEL_FROGS: u8 = 3;
 pub const LEVEL_FLOWER: u8 = 4;
 
+// Level.Mode del original (Easy = Simple, Normal = Regular, Hard = Expert)
+pub const DIFF_EASY: u8 = 0;
+pub const DIFF_NORMAL: u8 = 1;
+pub const DIFF_HARD: u8 = 2;
+
 //const de movimiento y arena (scene_level_veggies.unity + Level.cs)
 pub const MOVE_SPEED: f32 = 490.0; //velocidad de movimiento
 pub const GROUND_Y: f32 = -250.0; //altura del piso en Unity

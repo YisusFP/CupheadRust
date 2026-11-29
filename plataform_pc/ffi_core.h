@@ -688,7 +688,7 @@ struct GameState
     float death_progress;
     uint32_t vfx_rng; // RNG solo para efectos visuales (no toca el de los jefes)
     uint8_t level_id;
-    uint8_t _lpad0;
+    uint8_t difficulty; // 0 Simple, 1 Regular, 2 Expert (Level.Mode)
     uint8_t _lpad1;
     uint8_t _lpad2;
     float ground_y;
@@ -766,6 +766,7 @@ extern "C"
     void game_init_frogs(GameState *state, uint32_t seed);
     int32_t frogs_view(const GameState *state, FrogsView *out);
     void game_init_flower(GameState *state, uint32_t seed);
+    void game_set_difficulty(GameState *state, uint8_t difficulty);
     int32_t flower_view(const GameState *state, FlowerView *out);
     uint32_t flower_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap); // [tipo, x, y, a, b, angulo]
 

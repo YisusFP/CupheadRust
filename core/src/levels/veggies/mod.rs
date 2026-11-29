@@ -193,7 +193,10 @@ pub fn update_ai(state: &mut GameState, dt: f32) {
     if state.enemy.anim_id == 5 {
         step_boss_death_explosions(state, dt);
         // Papa: Sad_Die (3.542) + 1.0s = 4.542s | Cebolla: Sad_Die (2.583) + Die_Dirt (0.833) = 3.417s
-        if state.enemy.phase == 0 && state.enemy.anim_time >= 4.542 {
+        if state.enemy.phase == 0 && state.enemy.anim_time >= 4.542 && state.difficulty == DIFF_EASY {
+            // En Simple el Root Pack no tiene cebolla: de la papa pasa directo a la zanahoria.
+            enter_carrot_phase(state);
+        } else if state.enemy.phase == 0 && state.enemy.anim_time >= 4.542 {
             state.sfx_flags |= SFX_ONION_RISE;
             state.enemy.phase = 1;
             state.enemy.x = 0.0;

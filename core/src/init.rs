@@ -167,7 +167,7 @@ pub extern "C" fn game_init(state: *mut GameState, seed: u32) {
         // la secuencia aleatoria que usan los patrones de los jefes.
         vfx_rng: (seed ^ 0x9E37_79B9) | 1,
         level_id: LEVEL_VEGGIES,
-        _lpad0: 0,
+        difficulty: DIFF_NORMAL,
         _lpad1: 0,
         _lpad2: 0,
         ground_y: GROUND_Y,
@@ -261,4 +261,16 @@ pub extern "C" fn game_init_flower(state: *mut GameState, seed: u32) {
     s.y = levels::flower::GROUND_Y;
     levels::flower::init(s);
     s.cam_x = levels::flower::camera_target(s);
+}
+
+/// Fija la dificultad del combate (Level.Mode). Se llama justo despues de cualquier
+/// game_init_*: el combate todavia esta en el intro, asi que ningun patron ha empezado.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
+    if state.is_null() {
+        return;
+    }
+    let s = unsafe { &mut *state };
+    s.difficulty = difficulty.min(DIFF_HARD);
 }

@@ -819,3 +819,45 @@ fn onion_comma_delay_carrot_alternating_homing_ring_gap_and_radish_tilt() {
     }
     assert!(r.veggies.radish.rot > 0.05);
 }
+
+fn kill_potato_and_wait_next_phase(s: &mut GameState) {
+    let dt = 1.0 / 60.0;
+    game_update(s, &empty_input(), dt);
+    s.enemy.anim_id = 0;
+    s.enemy.anim_time = 0.0;
+    s.enemy.hp = 1.0;
+    s.bullets[0] = Bullet { active: true, x: s.enemy.x, y: s.enemy.y, vx: 0.0, vy: 0.0 };
+    for _ in 0..400 {
+        game_update(s, &empty_input(), dt);
+        if s.enemy.phase != 0 {
+            break;
+        }
+    }
+}
+
+#[test]
+fn difficulty_defaults_to_regular_and_is_clamped() {
+    let mut s = fresh_state(5);
+    assert_eq!(s.difficulty, DIFF_NORMAL);
+    game_set_difficulty(&mut s, 7);
+    assert_eq!(s.difficulty, DIFF_HARD);
+    game_set_difficulty(&mut s, DIFF_EASY);
+    assert_eq!(s.difficulty, DIFF_EASY);
+}
+
+#[test]
+fn simple_skips_onion_and_goes_from_potato_to_carrot() {
+    let mut s = fresh_state(21);
+    game_set_difficulty(&mut s, DIFF_EASY);
+    kill_potato_and_wait_next_phase(&mut s);
+    assert_eq!(s.enemy.phase, 2);
+    assert_eq!(s.enemy.anim_id, 4);
+    assert!(!s.veggies.radish.active);
+}
+
+#[test]
+fn regular_still_goes_from_potato_to_onion() {
+    let mut s = fresh_state(21);
+    kill_potato_and_wait_next_phase(&mut s);
+    assert_eq!(s.enemy.phase, 1);
+}

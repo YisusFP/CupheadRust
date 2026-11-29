@@ -761,6 +761,7 @@ int main(int argc, char **argv)
     bool map_card = false;          // tarjeta de dificultad abierta (MapDifficultySelectStartUI)
     uint8_t map_card_entry = 0;
     uint8_t map_card_diff = 1;      // 0 Simple, 1 Regular
+    uint8_t level_difficulty = 1;   // dificultad del combate en curso (Level.Mode); Regular fuera del mapa
     float map_card_t = 0.0f;
     bool win_progress_saved = false;
     SoundBank bank = {};
@@ -881,6 +882,7 @@ int main(int argc, char **argv)
         if (mode != MODE_LEVEL && mode != MODE_DEVIL && mode != MODE_SLIME && mode != MODE_FROGS && mode != MODE_FLOWER)
         {
             level_from_map = false;
+            level_difficulty = 1;
             return_map = MODE_WORLDMAP;
         }
         if (sandbox_map && mode != MODE_SANDBOX_MAP)
@@ -1007,13 +1009,15 @@ int main(int argc, char **argv)
                 game_init_flower(&state, s_seed);
             else
                 game_init(&state, s_seed);
+            game_set_difficulty(&state, level_difficulty);
             displayed_super_meter = state.super_meter;
             ko = {};
             intro = {};
             music_open_stream(&audio,
                 (mode == MODE_DEVIL) ? "assets/audio/bgm_devil_p1.wav"
                 : (mode == MODE_SLIME) ? "assets/audio/bgm_slime.wav"
-                : (mode == MODE_FROGS || mode == MODE_FLOWER) ? "assets/audio/bgm_frogs.wav" /* flor: musica propia pendiente */
+                : (mode == MODE_FROGS) ? "assets/audio/bgm_frogs.wav"
+                : (mode == MODE_FLOWER) ? "assets/audio/bgm_flower.wav"
                                        : "assets/audio/bgm_veggies.wav",
                 0.20f);
         }
@@ -1592,6 +1596,7 @@ int main(int argc, char **argv)
                     else if (confirm && map_card_t > 0.25f)
                     {
                         entry = map_card_entry;
+                        level_difficulty = map_card_diff;
                         map_card = false;
                         play_clip(audio, map_assets.sfx_card_confirm, 0.85f * sfx_scale());
                     }
@@ -1642,7 +1647,8 @@ int main(int argc, char **argv)
                 music_open_stream(&audio,
                     (mode == MODE_DEVIL) ? "assets/audio/bgm_devil_p1.wav"
                     : (mode == MODE_SLIME) ? "assets/audio/bgm_slime.wav"
-                    : (mode == MODE_FROGS || mode == MODE_FLOWER) ? "assets/audio/bgm_frogs.wav" /* flor: musica propia pendiente */
+                    : (mode == MODE_FROGS) ? "assets/audio/bgm_frogs.wav"
+                    : (mode == MODE_FLOWER) ? "assets/audio/bgm_flower.wav"
                                            : "assets/audio/bgm_veggies.wav",
                     0.20f);
             else
@@ -1662,6 +1668,7 @@ int main(int argc, char **argv)
                 game_init_flower(&state, retry_seed);
             else
                 game_init(&state, retry_seed);
+            game_set_difficulty(&state, level_difficulty);
             displayed_super_meter = state.super_meter;
             accumulator = 0.0;
             prev_shoot = false;

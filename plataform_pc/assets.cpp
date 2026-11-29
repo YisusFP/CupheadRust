@@ -557,7 +557,21 @@ void step_level_phase_assets(SDL_Renderer *r, Assets &assets, const GameState &s
         devil_assets_step(r, assets, state);
         return;
     }
-    if (state.enemy.phase == 0 && state.enemy.anim_id == 5)
+    if (state.enemy.phase == 0 && state.enemy.anim_id == 5 && state.difficulty == 0)
+    {
+        // Simple: sin cebolla, la papa da paso directo a la zanahoria
+        if (!g_phase_loaded[2])
+        {
+            start_preloader(2, CARROT_ATLAS_PAGES, "assets/carrot_atlas_%d.png");
+            upload_next_pages(r, assets.carrot, CARROT_ATLAS_PAGES, 1, CARROT_ATLAS);
+            if (g_loader.uploaded_count >= CARROT_ATLAS_PAGES)
+            {
+                stop_preloader();
+                g_phase_loaded[2] = true;
+            }
+        }
+    }
+    else if (state.enemy.phase == 0 && state.enemy.anim_id == 5)
     {
         if (!g_phase_loaded[1])
         {
@@ -595,6 +609,9 @@ void step_level_phase_assets(SDL_Renderer *r, Assets &assets, const GameState &s
     else if (state.enemy.phase >= 2)
     {
         finish_preload(r, 2, g_phase_loaded[2], assets.carrot, CARROT_ATLAS_PAGES, CARROT_ATLAS);
+        // Simple salta la cebolla: la papa se libera aqui en vez de en la fase 1
+        if (!has_active_enemy_bullet(state, 0) && !has_active_potato_vfx(state))
+            free_atlas_staggered(assets.potato, POTATO_ATLAS_PAGES, 2);
         if (g_dirt_loaded)
         {
             free_atlas_staggered(assets.dirt, DIRT_ATLAS_PAGES, DIRT_ATLAS_PAGES);
