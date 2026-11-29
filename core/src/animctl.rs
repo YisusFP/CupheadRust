@@ -172,7 +172,11 @@ impl Animator {
             // Any State primero, luego las del estado (prioridad de Unity)
             let mut chosen: Option<(Tr, f32)> = None;
             for tr in table.any {
-                if !tr.conds.is_empty() && self.conds_ok(tr) && (tr.self_ok || tr.to != self.state) && (!tr.has_exit || exit_ok(tr.exit)) {
+                if !tr.conds.is_empty()
+                    && self.conds_ok(tr)
+                    && (tr.self_ok || tr.to != self.state)
+                    && (!tr.has_exit || exit_ok(tr.exit))
+                {
                     chosen = Some((*tr, 0.0));
                     break;
                 }
@@ -198,11 +202,7 @@ impl Animator {
     /// Tiempo (s) a mostrar en el clip actual; los clips sin bucle se quedan en el ultimo fotograma.
     pub fn clip_time(&self, table: &AnimTable) -> f32 {
         let st = &table.states[self.state as usize];
-        if st.looped || st.len <= 0.0 {
-            self.t
-        } else {
-            self.t.min(st.len)
-        }
+        if st.looped || st.len <= 0.0 { self.t } else { self.t.min(st.len) }
     }
 }
 
@@ -219,9 +219,27 @@ mod tests {
         any: &[],
         states: &[
             // A: espera el trigger P_GO
-            State { len: 1.0, looped: true, speed: 1.0, trans: &[Tr { to: B, has_exit: false, exit: 1.0, self_ok: false, conds: &[Cond { p: P_GO, mode: 1, v: 0.0 }] }], events: &[] },
+            State {
+                len: 1.0,
+                looped: true,
+                speed: 1.0,
+                trans: &[Tr {
+                    to: B,
+                    has_exit: false,
+                    exit: 1.0,
+                    self_ok: false,
+                    conds: &[Cond { p: P_GO, mode: 1, v: 0.0 }],
+                }],
+                events: &[],
+            },
             // B: dura 0.5 s y pasa solo a C; evento a 0.25
-            State { len: 0.5, looped: false, speed: 1.0, trans: &[Tr { to: C, has_exit: true, exit: 1.0, self_ok: false, conds: &[] }], events: &[Ev { t: 0.25, id: 3 }] },
+            State {
+                len: 0.5,
+                looped: false,
+                speed: 1.0,
+                trans: &[Tr { to: C, has_exit: true, exit: 1.0, self_ok: false, conds: &[] }],
+                events: &[Ev { t: 0.25, id: 3 }],
+            },
             State { len: 2.0, looped: true, speed: 1.0, trans: &[], events: &[] },
         ],
     };
@@ -255,7 +273,19 @@ mod tests {
         default: 0,
         any: &[],
         states: &[
-            State { len: 1.0, looped: true, speed: 1.0, trans: &[Tr { to: 1, has_exit: true, exit: 1.0, self_ok: true, conds: &[Cond { p: 3, mode: 6, v: 2.0 }] }], events: &[Ev { t: 0.5, id: 7 }] },
+            State {
+                len: 1.0,
+                looped: true,
+                speed: 1.0,
+                trans: &[Tr {
+                    to: 1,
+                    has_exit: true,
+                    exit: 1.0,
+                    self_ok: true,
+                    conds: &[Cond { p: 3, mode: 6, v: 2.0 }],
+                }],
+                events: &[Ev { t: 0.5, id: 7 }],
+            },
             State { len: 1.0, looped: true, speed: 1.0, trans: &[], events: &[] },
         ],
     };

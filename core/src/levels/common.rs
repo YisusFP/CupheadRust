@@ -69,6 +69,7 @@ impl Timers {
     pub const fn new() -> Self {
         Timers { left: [0.0; MAX_TIMERS], kind: [0; MAX_TIMERS], arg: [0; MAX_TIMERS], used: [false; MAX_TIMERS] }
     }
+    #[allow(dead_code)] // API comun para jefes futuros
     pub fn clear(&mut self) {
         self.used = [false; MAX_TIMERS];
     }
@@ -87,6 +88,7 @@ impl Timers {
             }
         }
     }
+    #[allow(dead_code)] // API comun para jefes futuros
     pub fn pending(&self, kind: u8) -> bool {
         (0..MAX_TIMERS).any(|i| self.used[i] && self.kind[i] == kind)
     }

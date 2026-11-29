@@ -46,11 +46,11 @@ pub fn ease_out_elastic(start: f32, end: f32, v: f32) -> f32 {
 }
 
 pub fn ease_out_sine(start: f32, end: f32, v: f32) -> f32 {
-    start + (end - start) * sinf(v * 1.570_796_3)
+    start + (end - start) * sinf(v * core::f32::consts::FRAC_PI_2)
 }
 
 pub fn ease_in_sine(start: f32, end: f32, v: f32) -> f32 {
-    start + (end - start) * (1.0 - crate::math::cosf(v * 1.570_796_3))
+    start + (end - start) * (1.0 - crate::math::cosf(v * core::f32::consts::FRAC_PI_2))
 }
 
 #[cfg(test)]
@@ -63,7 +63,7 @@ mod tests {
         assert!((ease_out_bounce(100.0, 0.0, 0.0) - 100.0).abs() < 1e-3);
         for i in 0..=100 {
             let y = ease_out_bounce(100.0, 0.0, i as f32 / 100.0);
-            assert!(y >= -0.01 && y <= 100.01);
+            assert!((-0.01..=100.01).contains(&y));
         }
     }
 

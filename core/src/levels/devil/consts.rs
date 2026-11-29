@@ -89,8 +89,8 @@ pub const DEVIL_STATE_P4_TEARS: u8 = 10;
 // LevelProperties.Devil Normal mode constants (1900 HP totales en 4 fases)
 pub const DEVIL_NORMAL_HP: f32 = 1900.0;
 pub const DEVIL_P1_END_HP: f32 = 1235.0; // 0.65 * 1900 (665 dmg en Fase 1)
-pub const DEVIL_P2_END_HP: f32 = 665.0;  // 0.35 * 1900 (570 dmg en Fase 2)
-pub const DEVIL_P3_END_HP: f32 = 190.0;  // 0.10 * 1900 (475 dmg en Fase 3; 190 dmg en Fase 4 -> 0)
+pub const DEVIL_P2_END_HP: f32 = 665.0; // 0.35 * 1900 (570 dmg en Fase 2)
+pub const DEVIL_P3_END_HP: f32 = 190.0; // 0.10 * 1900 (475 dmg en Fase 3; 190 dmg en Fase 4 -> 0)
 
 // Coordenadas exactas de las 5 plataformas de poker (scene_level_devil.unity)
 pub const PLAT_X: [f32; MAX_DEVIL_PLATS] = [-697.0, -372.0, 7.0, 350.0, 640.0];
@@ -105,16 +105,10 @@ pub const PLAT_TOP_OFF: f32 = 33.2;
 pub const PLAT_RISE_H: f32 = 165.0;
 pub const PLAT_MOVE_T: f32 = 165.0 / 115.0;
 pub(super) const PLAT_RISE_SEQ: [u8; 15] = [0, 2, 1, 4, 3, 0, 4, 3, 1, 2, 0, 2, 4, 3, 1];
-pub(super) const SWOOPER_SLOTS_X: [f32; 13] = [
-    -600.0, -300.0, 0.0, -400.0, 200.0, 400.0, -100.0, 500.0, -500.0, 300.0, -200.0, 100.0, 600.0,
-];
-pub(super) const SWOOPER_SPAWNS: [(f32, f32); 5] = [
-    (-331.9, 136.5),
-    (-173.9, 249.5),
-    (-14.9, 177.5),
-    (184.1, 136.5),
-    (290.1, 211.5),
-];
+pub(super) const SWOOPER_SLOTS_X: [f32; 13] =
+    [-600.0, -300.0, 0.0, -400.0, 200.0, 400.0, -100.0, 500.0, -500.0, 300.0, -200.0, 100.0, 600.0];
+pub(super) const SWOOPER_SPAWNS: [(f32, f32); 5] =
+    [(-331.9, 136.5), (-173.9, 249.5), (-14.9, 177.5), (184.1, 136.5), (290.1, 211.5)];
 
 // Pattern cycle en States.Main (Normal): [Head, Clap, Pitchfork, Clap, Head, Clap, Pitchfork]
 pub(super) const MAIN_PATTERNS: [u8; 7] = [0, 1, 2, 1, 0, 1, 2];
@@ -123,8 +117,8 @@ pub(super) const MAIN_PATTERNS: [u8; 7] = [0, 1, 2, 1, 0, 1, 2];
 pub(super) const GIANT_HEAD_PATTERNS: [u8; 18] = [0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 0, 1];
 
 pub(super) const SPIDER_OFFSETS: [f32; 20] = [
-    -150.0, 50.0, -50.0, 300.0, -200.0, 50.0, 150.0, -300.0, 0.0, 100.0,
-    -50.0, 200.0, 50.0, 0.0, 100.0, -150.0, 50.0, -250.0, 200.0, 0.0,
+    -150.0, 50.0, -50.0, 300.0, -200.0, 50.0, 150.0, -300.0, 0.0, 100.0, -50.0, 200.0, 50.0, 0.0, 100.0, -150.0, 50.0,
+    -250.0, 200.0, 0.0,
 ];
 
 pub(super) const BOUNCER_ANGLES: [f32; 11] = [55.0, 30.0, 35.0, 60.0, 40.0, 70.0, 20.0, 35.0, 50.0, 100.0, 200.0];

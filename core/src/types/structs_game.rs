@@ -1,7 +1,8 @@
 // Extraido de types/mod.rs (sin cambios de logica).
 use super::*;
 
-#[repr(C)] #[derive(Clone, Copy)]
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct InputState {
     pub move_x: i8,
     pub jump_pressed: bool,
@@ -50,7 +51,7 @@ pub struct GameState {
     //parry
     pub parry_ready: bool,
     pub parry_timer: f32,
-    //animaciones 
+    //animaciones
     pub anim_id: u8,
     pub anim_time: f32,
     //audios

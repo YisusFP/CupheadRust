@@ -1,8 +1,8 @@
 // Colisiones de Ribby & Croaks: balas del jugador contra los objetivos, dano al jugador y parry.
+use super::anim::*;
 use super::consts::{CEILING_Y, DEMON, GROUND_Y};
 use super::game::*;
 use super::morph::*;
-use super::anim::*;
 use crate::levels::common::{box_box, circle_box, do_parry};
 use crate::types::*;
 
@@ -125,7 +125,9 @@ pub fn platforms_before_player(state: &mut GameState) {
     if carry != 0.0 {
         state.x = (state.x + carry).clamp(PLAYER_MIN_X, PLAYER_MAX_X);
         // si la pared lo frena, la plataforma se le escapa por debajo
-        if (state.x - (x + carry)).abs() > 0.01 && (state.x - bullets[game(state).ride as usize].x).abs() > platform(&bullets[game(state).ride as usize]).0 {
+        if (state.x - (x + carry)).abs() > 0.01
+            && (state.x - bullets[game(state).ride as usize].x).abs() > platform(&bullets[game(state).ride as usize]).0
+        {
             fall = true;
             game(state).ride = -1;
         }

@@ -280,13 +280,7 @@ fn parry_and_damage_charge_super_meter_up_to_fifty() {
     let dt = 1.0 / 60.0;
     let mut s = fresh_state(42);
     s.enemy.anim_id = 0;
-    s.bullets[0] = Bullet {
-        active: true,
-        x: s.enemy.x,
-        y: s.enemy.y,
-        vx: 0.0,
-        vy: 0.0,
-    };
+    s.bullets[0] = Bullet { active: true, x: s.enemy.x, y: s.enemy.y, vx: 0.0, vy: 0.0 };
     game_update(&mut s, &empty_input(), dt);
     assert!((s.super_meter - 0.25).abs() < 1e-4);
 

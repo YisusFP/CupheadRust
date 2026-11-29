@@ -57,11 +57,7 @@ pub fn next_p2_head_anim(d: &DevilState) -> u8 {
         4 => P3_HEAD_SPIRAL,
         _ => {
             if GIANT_HEAD_PATTERNS[(d.p3_pattern_idx as usize) % GIANT_HEAD_PATTERNS.len()] == 0 {
-                if d.bomb_on_left {
-                    P3_HEAD_BOMB_L
-                } else {
-                    P3_HEAD_BOMB_R
-                }
+                if d.bomb_on_left { P3_HEAD_BOMB_L } else { P3_HEAD_BOMB_R }
             } else {
                 P3_HEAD_SPIRAL
             }

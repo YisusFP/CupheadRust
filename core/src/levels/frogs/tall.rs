@@ -143,7 +143,7 @@ mod tests {
         let mut rng = 5;
         build_fireflies(&mut s, &mut rng, 0.0);
         let shots: usize = s.ev[..s.len()].iter().filter(|e| e.kind == K_T_FIREFLY).count();
-        assert!(shots >= 5 && shots <= 7); // los 4 patrones de Normal suman 5-7 luciernagas... ver abajo
+        assert!((5..=7).contains(&shots)); // los 4 patrones de Normal suman 5-7 luciernagas... ver abajo
         assert!(s.ev[..s.len()].windows(2).all(|w| w[0].t <= w[1].t + 1e-4));
         // primer disparo no antes de 2 s + Delay_End + evento
         let first = s.ev[..s.len()].iter().find(|e| e.kind == K_T_FIREFLY).unwrap();

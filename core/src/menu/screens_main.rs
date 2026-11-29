@@ -134,11 +134,7 @@ pub(super) fn update_player_select(s: &mut MenuState, inp: &MenuInput, dt: f32) 
                 s.active_slot = s.slot_cursor;
                 s.pselect_phase = PSEL_LAUNCH;
                 s.pselect_timer = PSEL_CONFIRM_DUR;
-                s.action = if !was_used || saved_world == 0 {
-                    MENU_ACT_START_NEW_GAME
-                } else {
-                    MENU_ACT_CONTINUE_GAME
-                };
+                s.action = if !was_used || saved_world == 0 { MENU_ACT_START_NEW_GAME } else { MENU_ACT_CONTINUE_GAME };
             }
         }
         PSEL_LAUNCH => {}

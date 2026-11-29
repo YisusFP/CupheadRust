@@ -91,7 +91,11 @@ pub fn update_ex_bullets(state: &mut GameState, dt: f32) {
         let hx = ex.x + 188.0 * nx;
         let hy = ex.y + 188.0 * ny;
 
-        if can_damage && ex.boss_cd <= 0.0 && enemy_hit_circle(cx, cy, EX_RADIUS, state) && damage_boss(state, EX_DAMAGE, false) {
+        if can_damage
+            && ex.boss_cd <= 0.0
+            && enemy_hit_circle(cx, cy, EX_RADIUS, state)
+            && damage_boss(state, EX_DAMAGE, false)
+        {
             state.ex_bullets[i].boss_cd = EX_DAMAGE_RATE;
             if record_ex_impact(state, i, hx, hy) {
                 continue;
@@ -99,8 +103,11 @@ pub fn update_ex_bullets(state: &mut GameState, dt: f32) {
         }
 
         // This level uses the secondary-target cooldown for its minions.
-        if can_damage && !state.ex_bullets[i].dead && state.level_id == LEVEL_DEVIL
-            && ex.radish_cd <= 0.0 && crate::levels::devil::check_devil_minion_ex(state, cx, cy)
+        if can_damage
+            && !state.ex_bullets[i].dead
+            && state.level_id == LEVEL_DEVIL
+            && ex.radish_cd <= 0.0
+            && crate::levels::devil::check_devil_minion_ex(state, cx, cy)
         {
             state.ex_bullets[i].radish_cd = EX_DAMAGE_RATE;
             if record_ex_impact(state, i, hx, hy) {
@@ -108,7 +115,12 @@ pub fn update_ex_bullets(state: &mut GameState, dt: f32) {
             }
         }
 
-        if can_damage && !state.ex_bullets[i].dead && state.ex_bullets[i].radish_cd <= 0.0 && state.veggies.radish.active && !state.veggies.radish.dead {
+        if can_damage
+            && !state.ex_bullets[i].dead
+            && state.ex_bullets[i].radish_cd <= 0.0
+            && state.veggies.radish.active
+            && !state.veggies.radish.dead
+        {
             let (rcx, rcy, rhw, rhh) = radish_hurtbox(&state.veggies.radish);
             if (cx - rcx).abs() < (rhw + EX_RADIUS) && (cy - rcy).abs() < (rhh + EX_RADIUS) {
                 state.ex_bullets[i].radish_cd = EX_DAMAGE_RATE;

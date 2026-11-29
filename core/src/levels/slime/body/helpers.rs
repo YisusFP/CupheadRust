@@ -57,9 +57,5 @@ pub(super) fn in_punch_position(state: &GameState, s: &SlimeState) -> bool {
     let big = s.mode == MODE_BIG;
     let (min_x, max_x_punch) = if big { (-425.0, 200.0) } else { (-1000.0, 200.0) };
     let x = state.enemy.x;
-    if state.x > x {
-        x > min_x && x < max_x_punch
-    } else {
-        x > -max_x_punch && x < -min_x
-    }
+    if state.x > x { x > min_x && x < max_x_punch } else { x > -max_x_punch && x < -min_x }
 }

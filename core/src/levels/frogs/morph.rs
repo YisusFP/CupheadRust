@@ -62,11 +62,11 @@ pub struct SlotBullet {
     y0: f32,
     t: f32,
     pub speed: f32,
-    pub up: bool,      // bison: llama hacia arriba
-    pub big: bool,     // bison: llama grande activa
-    pub big_t: f32,    // bison: segundos desde el trigger Big (-1 = aun chica)
+    pub up: bool,       // bison: llama hacia arriba
+    pub big: bool,      // bison: llama grande activa
+    pub big_t: f32,     // bison: segundos desde el trigger Big (-1 = aun chica)
     pub flame_on: bool, // bison: la llama ya hace dano
-    pub ball_off: f32, // tigre: altura de la bola sobre la base
+    pub ball_off: f32,  // tigre: altura de la bola sobre la base
     pub oni_parry_h: f32,
     pub oni_flame_h: f32,
 }
@@ -98,12 +98,20 @@ impl SlotBullet {
         let (ty, tt) = if self.kind == MODE_BISON { (-60.0, 2.0) } else { (GROUND_Y + 50.0, 0.45) };
         if self.t < tt {
             let v = (self.t / tt).min(1.0);
-            self.y = if self.kind == MODE_BISON { ease_out_elastic(self.y0, ty, v) } else { ease_out_bounce(self.y0, ty, v) };
+            self.y = if self.kind == MODE_BISON {
+                ease_out_elastic(self.y0, ty, v)
+            } else {
+                ease_out_bounce(self.y0, ty, v)
+            };
         }
         match self.kind {
             MODE_TIGER => {
                 let c = self.t % 1.0;
-                self.ball_off = if c < 0.5 { ease_out_sine(0.0, 500.0, c / 0.5) } else { ease_in_sine(500.0, 0.0, (c - 0.5) / 0.5) };
+                self.ball_off = if c < 0.5 {
+                    ease_out_sine(0.0, 500.0, c / 0.5)
+                } else {
+                    ease_in_sine(500.0, 0.0, (c - 0.5) / 0.5)
+                };
             }
             MODE_BISON => {
                 if self.t >= 0.1 {
@@ -170,13 +178,54 @@ fn lerp(r: (f32, f32), v: f32) -> f32 {
 impl Morphed {
     pub const fn new() -> Self {
         Morphed {
-            active: false, demon: false, anim: MA_OPEN, phase: 0, dead: false, handle_enabled: false, damageable: false,
-            slots_visible: false, slots_spinning: false, slot_offset: [0.4; 3], slot_flash: [false; 3], mode: MODE_SNAKE, mouth_t: 0.0,
+            active: false,
+            demon: false,
+            anim: MA_OPEN,
+            phase: 0,
+            dead: false,
+            handle_enabled: false,
+            damageable: false,
+            slots_visible: false,
+            slots_spinning: false,
+            slot_offset: [0.4; 3],
+            slot_flash: [false; 3],
+            mode: MODE_SNAKE,
+            mouth_t: 0.0,
             coins: [Coin { alive: false, x: 0.0, y: 0.0, vx: 0.0, vy: 0.0 }; MAX_COINS],
-            bullets: [SlotBullet { alive: false, kind: 0, x: 0.0, y: 0.0, y0: 0.0, t: 0.0, speed: 0.0, up: false, big: false, big_t: -1.0, flame_on: false, ball_off: 0.0, oni_parry_h: 0.0, oni_flame_h: 0.0 }; MAX_SLOT_BULLETS],
-            t: 0.0, pt: 0.0, anim_t: 0.0, coin_t: 0.0, coin_delay: 0.0, coin_val: 0.0, coin_shoot_at: -1.0,
-            atk_t: 0.0, atk_val: 0.0, atk_bd: 0.0, atk_delay: 0.0, atk_speed: 0.0, same_dir: 0, dir_up: true,
-            main_idx: 0, idx: 0, shot_pending: -1.0, trigger_arm: false,
+            bullets: [SlotBullet {
+                alive: false,
+                kind: 0,
+                x: 0.0,
+                y: 0.0,
+                y0: 0.0,
+                t: 0.0,
+                speed: 0.0,
+                up: false,
+                big: false,
+                big_t: -1.0,
+                flame_on: false,
+                ball_off: 0.0,
+                oni_parry_h: 0.0,
+                oni_flame_h: 0.0,
+            }; MAX_SLOT_BULLETS],
+            t: 0.0,
+            pt: 0.0,
+            anim_t: 0.0,
+            coin_t: 0.0,
+            coin_delay: 0.0,
+            coin_val: 0.0,
+            coin_shoot_at: -1.0,
+            atk_t: 0.0,
+            atk_val: 0.0,
+            atk_bd: 0.0,
+            atk_delay: 0.0,
+            atk_speed: 0.0,
+            same_dir: 0,
+            dir_up: true,
+            main_idx: 0,
+            idx: 0,
+            shot_pending: -1.0,
+            trigger_arm: false,
         }
     }
 
@@ -453,7 +502,7 @@ impl Morphed {
                 }
             }
         }
-            }
+    }
 }
 
 #[cfg(test)]

@@ -28,11 +28,8 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
     let dt = dt.min(0.1);
     let state = unsafe { &mut *state };
     let raw_in = unsafe { &*input };
-    let sanitized_input = InputState {
-        move_x: raw_in.move_x.clamp(-1, 1),
-        move_y: raw_in.move_y.clamp(-1, 1),
-        ..*raw_in
-    };
+    let sanitized_input =
+        InputState { move_x: raw_in.move_x.clamp(-1, 1), move_y: raw_in.move_y.clamp(-1, 1), ..*raw_in };
 
     state.sfx_flags = 0;
     state.veggies.onion_drops = 0;

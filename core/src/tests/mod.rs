@@ -24,11 +24,11 @@ fn fresh_state(seed: u32) -> GameState {
     s
 }
 
-mod player;
-mod veggies;
-mod ffi;
-mod scenes;
 mod devil;
-mod slime;
+mod ffi;
 mod flower;
 mod frogs;
+mod player;
+mod scenes;
+mod slime;
+mod veggies;

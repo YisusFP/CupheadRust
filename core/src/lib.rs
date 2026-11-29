@@ -1,4 +1,8 @@
 #![cfg_attr(target_os = "psp", no_std)]
+// Las tablas generadas desde el original traen valores que casualmente se parecen a PI/LN_2.
+#![allow(clippy::approx_constant)]
+// Sin let-chains (`if let .. && let ..`) para no exigir un Rust muy nuevo.
+#![allow(clippy::collapsible_if)]
 
 pub mod animctl;
 pub mod coltab;
@@ -13,8 +17,8 @@ mod plane;
 mod player;
 mod rng;
 mod types;
-mod vfx;
 mod update;
+mod vfx;
 mod weapons;
 pub mod worldmap;
 pub use types::*;

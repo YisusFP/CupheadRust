@@ -76,18 +76,28 @@ pub(super) fn pause_item_count(s: &MenuState) -> u8 {
 
 pub(super) fn pause_item_action(s: &MenuState, idx: u8) -> u8 {
     let mut cur = 0u8;
-    if idx == cur { return 0; } // Resume
+    if idx == cur {
+        return 0;
+    } // Resume
     cur += 1;
     if s.pause_has_retry {
-        if idx == cur { return 1; } // Retry
+        if idx == cur {
+            return 1;
+        } // Retry
         cur += 1;
     }
-    if idx == cur { return 2; } // Options
+    if idx == cur {
+        return 2;
+    } // Options
     cur += 1;
     if s.pause_has_map {
-        if idx == cur { return 3; } // Exit to Map
+        if idx == cur {
+            return 3;
+        } // Exit to Map
         cur += 1;
     }
-    if idx == cur { return 4; } // Exit to Title
+    if idx == cur {
+        return 4;
+    } // Exit to Title
     5 // Quit Game
 }

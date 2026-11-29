@@ -62,16 +62,7 @@ fn update_bg_carrots(state: &mut GameState, dt: f32) {
             let side = if state.veggies.carrot_homing_right { 1.0 } else { -1.0 };
             state.veggies.carrot_homing_right = !state.veggies.carrot_homing_right;
             let rx = HOMING_X[(next_rand(&mut state.rng) % 4) as usize];
-            spawn_enemy_bullet(
-                &mut state.enemy_bullets,
-                2,
-                false,
-                4.0,
-                side * rx,
-                611.0,
-                0.0,
-                -250.0,
-            );
+            spawn_enemy_bullet(&mut state.enemy_bullets, 2, false, 4.0, side * rx, 611.0, 0.0, -250.0);
         }
     }
 }
@@ -104,8 +95,7 @@ pub fn update(state: &mut GameState, dt: f32) {
             state.veggies.carrot_beam_timer = 0.75;
         }
         3 => {
-            let (player_cy, _, _) =
-                player_hurtbox(state.y, state.grounded, state.ducking, state.dash_timer > 0.0);
+            let (player_cy, _, _) = player_hurtbox(state.y, state.grounded, state.ducking, state.dash_timer > 0.0);
             let dx = state.x - EYE_X;
             let dy = player_cy - EYE_Y;
             let dist = sqrtf(dx * dx + dy * dy).max(1.0);
@@ -142,16 +132,7 @@ fn fire_ring(state: &mut GameState) {
 
     state.sfx_flags |= SFX_CARROT_BEAM;
     state.enemy_shot_count += 1;
-    spawn_enemy_bullet(
-        &mut state.enemy_bullets,
-        3,
-        false,
-        0.0,
-        EYE_X,
-        EYE_Y,
-        state.enemy.beam_vx,
-        state.enemy.beam_vy,
-    );
+    spawn_enemy_bullet(&mut state.enemy_bullets, 3, false, 0.0, EYE_X, EYE_Y, state.enemy.beam_vx, state.enemy.beam_vy);
 
     if state.enemy_shot_count >= 15 {
         state.veggies.carrot_beam_timer = 0.10;

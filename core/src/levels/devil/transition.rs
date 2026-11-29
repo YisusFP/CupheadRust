@@ -40,8 +40,7 @@ pub fn transition_cam_y(t: f32) -> f32 {
 /// True mientras el jugador sigue en la transicion: cayendo fuera de camara o en Intro_Scared sin control.
 pub fn player_in_transition(state: &GameState) -> bool {
     state.devil.boss_state == DEVIL_STATE_P2_TRANS
-        || (state.devil.underground
-            && (TR_ZOOM_AT..TR_ZOOM_AT + PLAYER_SCARED_LEN).contains(&state.devil.trans_timer))
+        || (state.devil.underground && (TR_ZOOM_AT..TR_ZOOM_AT + PLAYER_SCARED_LEN).contains(&state.devil.trans_timer))
 }
 
 pub fn start_underground_transition(state: &mut GameState) {
@@ -147,12 +146,12 @@ pub fn step_player_transition(state: &mut GameState, dt: f32) -> u8 {
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 pub struct DevilTransView {
-    pub scroll: f32,     // cuanto subio "Phase1" (0..3685)
-    pub fg_alpha: f32,   // phase1Foreground (suelo del trono)
-    pub p2_alpha: f32,   // phase2Background (infierno), 0 = apagado
-    pub p2_time: f32,    // segundos con phase2Background activo (reloj de sus ScrollingSprite)
-    pub head_dy: f32,    // la cabeza va dentro de Phase1 hasta el fin del scroll: y extra = scroll - 3685
-    pub phase1_on: u8,   // Phase1 (trono + cueva) aun activo
+    pub scroll: f32,   // cuanto subio "Phase1" (0..3685)
+    pub fg_alpha: f32, // phase1Foreground (suelo del trono)
+    pub p2_alpha: f32, // phase2Background (infierno), 0 = apagado
+    pub p2_time: f32,  // segundos con phase2Background activo (reloj de sus ScrollingSprite)
+    pub head_dy: f32,  // la cabeza va dentro de Phase1 hasta el fin del scroll: y extra = scroll - 3685
+    pub phase1_on: u8, // Phase1 (trono + cueva) aun activo
     pub _pad: [u8; 3],
 }
 

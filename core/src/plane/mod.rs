@@ -4,7 +4,6 @@
 //! Aun no esta conectado a GameState: es logica pura con pruebas.
 #[allow(unused_imports)]
 pub use self::motor::*;
-pub use self::peashot::*;
 
 mod motor;
 mod peashot;

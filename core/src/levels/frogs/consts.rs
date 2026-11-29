@@ -181,6 +181,41 @@ pub const DEMON: Demon = Demon {
     ],
 };
 
+// --- Escena scene_level_frogs.unity (unidades de mundo, origen al centro de la pantalla) ---
+pub const SHORT_POS: (f32, f32) = (543.0, -270.0);
+pub const TALL_POS: (f32, f32) = (613.0, -233.0);
+pub const GROUND_Y: f32 = -245.0; // Level.Ground = -bounds.bottom
+pub const CEILING_Y: f32 = 360.0;
+/// rageRoots (orden del array): Low, Mid, High, Mid; posiciones locales de Frog_Short.
+pub const RAGE_ROOTS: [(f32, f32); 4] = [(-324.0, 71.0), (-353.0, 170.0), (-324.0, 263.0), (-353.0, 170.0)];
+pub const CLAP_ROOT: (f32, f32) = (-350.0, 195.0);
+/// Spit_Root y Firefly_Roots (locales de Frog_Tall, radio 100 cada uno).
+pub const SPIT_ROOT: (f32, f32) = (-302.0, 388.0);
+pub const FIREFLY_ROOTS: [(f32, f32); 5] =
+    [(-1100.0, 504.0), (-800.0, 504.0), (-500.0, 504.0), (-950.0, 419.0), (-650.0, 419.0)];
+pub const FIREFLY_ROOT_RADIUS: f32 = 100.0;
+pub const SHORT_MORPH_ROOT: (f32, f32) = (-665.0, 34.0); // local de Frog_Tall
+pub const TALL_MORPH_END: (f32, f32) = (631.0, -314.0);
+
+// --- Duracion (s) de los clips de animacion (m_StopTime) ---
+pub const D_RAGE_START: f32 = 0.875;
+pub const D_RAGE_ANTIC_END: f32 = 0.29166666;
+pub const D_CLAP_END: f32 = 1.2083333;
+pub const D_CLAP_SHOOT_EVENT: f32 = 0.125; // ShootClap se dispara a 0.125 s del clip
+pub const D_ROLL_START: f32 = 1.2499998;
+pub const D_ROLLING_START: f32 = 0.25;
+pub const D_ROLLING_END: f32 = 0.9166668;
+pub const D_FAN_START: f32 = 2.1666665;
+pub const D_FAN_END: f32 = 1.6666662;
+pub const D_SPIT_START: f32 = 0.5833334;
+pub const D_SPIT_BUILDUP: f32 = 0.6666667;
+pub const D_SPIT_DELAY_END: f32 = 0.125;
+pub const D_SPIT_SHOOT: f32 = 0.3333333; // clip en bucle; ShootFirefly a 0.29166666 s
+pub const D_SPIT_SHOOT_EVENT: f32 = 0.29166666;
+pub const D_SPIT_SHOOT_REPEAT: f32 = 0.125;
+pub const D_SPIT_SHOOT_END: f32 = 0.5416666;
+pub const D_MORPH_END: f32 = 1.0416667;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -205,37 +240,3 @@ mod tests {
         }
     }
 }
-
-// --- Escena scene_level_frogs.unity (unidades de mundo, origen al centro de la pantalla) ---
-pub const SHORT_POS: (f32, f32) = (543.0, -270.0);
-pub const TALL_POS: (f32, f32) = (613.0, -233.0);
-pub const GROUND_Y: f32 = -245.0; // Level.Ground = -bounds.bottom
-pub const CEILING_Y: f32 = 360.0;
-/// rageRoots (orden del array): Low, Mid, High, Mid; posiciones locales de Frog_Short.
-pub const RAGE_ROOTS: [(f32, f32); 4] = [(-324.0, 71.0), (-353.0, 170.0), (-324.0, 263.0), (-353.0, 170.0)];
-pub const CLAP_ROOT: (f32, f32) = (-350.0, 195.0);
-/// Spit_Root y Firefly_Roots (locales de Frog_Tall, radio 100 cada uno).
-pub const SPIT_ROOT: (f32, f32) = (-302.0, 388.0);
-pub const FIREFLY_ROOTS: [(f32, f32); 5] = [(-1100.0, 504.0), (-800.0, 504.0), (-500.0, 504.0), (-950.0, 419.0), (-650.0, 419.0)];
-pub const FIREFLY_ROOT_RADIUS: f32 = 100.0;
-pub const SHORT_MORPH_ROOT: (f32, f32) = (-665.0, 34.0); // local de Frog_Tall
-pub const TALL_MORPH_END: (f32, f32) = (631.0, -314.0);
-
-// --- Duracion (s) de los clips de animacion (m_StopTime) ---
-pub const D_RAGE_START: f32 = 0.875;
-pub const D_RAGE_ANTIC_END: f32 = 0.29166666;
-pub const D_CLAP_END: f32 = 1.2083333;
-pub const D_CLAP_SHOOT_EVENT: f32 = 0.125; // ShootClap se dispara a 0.125 s del clip
-pub const D_ROLL_START: f32 = 1.2499998;
-pub const D_ROLLING_START: f32 = 0.25;
-pub const D_ROLLING_END: f32 = 0.9166668;
-pub const D_FAN_START: f32 = 2.1666665;
-pub const D_FAN_END: f32 = 1.6666662;
-pub const D_SPIT_START: f32 = 0.5833334;
-pub const D_SPIT_BUILDUP: f32 = 0.6666667;
-pub const D_SPIT_DELAY_END: f32 = 0.125;
-pub const D_SPIT_SHOOT: f32 = 0.3333333; // clip en bucle; ShootFirefly a 0.29166666 s
-pub const D_SPIT_SHOOT_EVENT: f32 = 0.29166666;
-pub const D_SPIT_SHOOT_REPEAT: f32 = 0.125;
-pub const D_SPIT_SHOOT_END: f32 = 0.5416666;
-pub const D_MORPH_END: f32 = 1.0416667;

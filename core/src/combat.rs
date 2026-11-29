@@ -10,11 +10,7 @@ fn circle_intersects_aabb(cx: f32, cy: f32, r: f32, rx: f32, ry: f32, rhw: f32, 
 
 fn mini_carrot_hits_player(eb: &EnemyBullet, px: f32, py: f32, phw: f32, phh: f32) -> bool {
     let speed = sqrtf(eb.vx * eb.vx + eb.vy * eb.vy);
-    let (fx, fy) = if speed > 1.0 {
-        (eb.vx / speed, eb.vy / speed)
-    } else {
-        (0.0, -1.0)
-    };
+    let (fx, fy) = if speed > 1.0 { (eb.vx / speed, eb.vy / speed) } else { (0.0, -1.0) };
     let cx = eb.x + 15.0 * fx;
     let cy = eb.y + 15.0 * fy;
     let dx = px - cx;
@@ -169,7 +165,8 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
             return;
         }
         let player_can_interact = state.hp > 0 && !state.level_won;
-        if player_can_interact && state.invuln_timer <= 0.0
+        if player_can_interact
+            && state.invuln_timer <= 0.0
             && (h.hits_player)(state, state.x, player_cy, player_hw, player_hh)
         {
             apply_player_hit(state, -state.facing);
@@ -184,7 +181,8 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
         }
         // SlimeLevelSlime.OnCollisionPlayer: cuerpo, signos y golpe de la lapida.
         let player_can_interact = state.hp > 0 && !state.level_won;
-        if player_can_interact && state.invuln_timer <= 0.0
+        if player_can_interact
+            && state.invuln_timer <= 0.0
             && crate::levels::slime::contact_hits_player(state, state.x, player_cy, player_hw, player_hh)
         {
             apply_player_hit(state, -state.facing);
@@ -212,13 +210,9 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
         && ((state.intro_state == INTRO_STATE_BATTLE && state.intro_timer < INTRO_POTATO_SPAWN)
             || (state.enemy.anim_id == 4 && state.enemy.anim_time < 0.875));
     let onion_no_col = state.enemy.phase == 1
-        && (state.enemy.anim_id == 7
-            || (state.enemy.anim_id == 4 && state.enemy.anim_time < 0.9166667));
-    let enemy_can_touch = state.enemy.alive
-        && state.enemy.phase < 2
-        && state.enemy.anim_id != 5
-        && !potato_underground
-        && !onion_no_col;
+        && (state.enemy.anim_id == 7 || (state.enemy.anim_id == 4 && state.enemy.anim_time < 0.9166667));
+    let enemy_can_touch =
+        state.enemy.alive && state.enemy.phase < 2 && state.enemy.anim_id != 5 && !potato_underground && !onion_no_col;
 
     let radish_hit = if state.veggies.radish.active && !state.veggies.radish.dead {
         let (rcx, rcy, rhw, rhh) = radish_hurtbox(&state.veggies.radish);

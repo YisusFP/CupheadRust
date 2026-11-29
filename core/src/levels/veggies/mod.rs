@@ -86,8 +86,8 @@ fn step_boss_death_explosions(state: &mut GameState, dt: f32) {
         // radius * Random.value * 2. Valores de offset/radius de cada prefab.
         let (cx, cy, radius) = match state.enemy.phase {
             0 => (245.0 + 178.67, -90.0 + 72.29, 278.7), // Veggies_Potato.prefab
-            1 => (0.0, -115.0, 200.0),                    // Veggies_Onion.prefab
-            _ => (0.0, -181.0 + 313.6, 166.22),           // Veggies_Carrot.prefab
+            1 => (0.0, -115.0, 200.0),                   // Veggies_Onion.prefab
+            _ => (0.0, -181.0 + 313.6, 166.22),          // Veggies_Carrot.prefab
         };
         let ux = rand_pm1(&mut state.rng);
         let uy = rand_pm1(&mut state.rng);
@@ -157,11 +157,11 @@ pub fn update_ai(state: &mut GameState, dt: f32) {
             }
         }
         let intro_dur = match state.enemy.phase {
-            0 => 0.875,      // anim_level_veggies_potato_in: 1.3333s total (0.875 + Idle 0.458)
-            1 => 2.7916667,  // anim_level_veggies_onion_in: sprite nulo hasta 0.9167s y luego
-                             // 24 sprites hasta 2.7917s (la cebolla se sacude la tierra de la nariz)
-            _ => 1.9583333,  // anim_level_veggies_carrot_in: nulo hasta 0.9167s, luego 25 sprites
-                             // a 24fps; el 1er estiron falla y sale al 2do
+            0 => 0.875,     // anim_level_veggies_potato_in: 1.3333s total (0.875 + Idle 0.458)
+            1 => 2.7916667, // anim_level_veggies_onion_in: sprite nulo hasta 0.9167s y luego
+            // 24 sprites hasta 2.7917s (la cebolla se sacude la tierra de la nariz)
+            _ => 1.9583333, // anim_level_veggies_carrot_in: nulo hasta 0.9167s, luego 25 sprites
+                            // a 24fps; el 1er estiron falla y sale al 2do
         };
         if state.enemy.anim_time >= intro_dur {
             // La cebolla entra en In_Idle (1.5833s): el SadStart/HappyExit solo se aplican al

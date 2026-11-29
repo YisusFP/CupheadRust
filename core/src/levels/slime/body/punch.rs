@@ -67,13 +67,16 @@ pub(super) fn start_punch(state: &mut GameState, s: &mut SlimeState) {
     s.punch_main_hold = 0.4;
     if big {
         // El primer punetazo del grande usa Punch_Blink_Start(_Turn) (bool FirstPunch).
-        set_anim(s, if s.punch_blink {
-            if s.punch_turn { A_BIG_PUNCH_BLINK_TURN } else { A_BIG_PUNCH_BLINK }
-        } else if s.punch_turn {
-            A_BIG_PUNCH_START_TURN
-        } else {
-            A_BIG_PUNCH_START
-        });
+        set_anim(
+            s,
+            if s.punch_blink {
+                if s.punch_turn { A_BIG_PUNCH_BLINK_TURN } else { A_BIG_PUNCH_BLINK }
+            } else if s.punch_turn {
+                A_BIG_PUNCH_START_TURN
+            } else {
+                A_BIG_PUNCH_START
+            },
+        );
     } else {
         // Punch(): Continue -> Jump_Squish_End y luego StartPunch.
         set_anim(s, A_SMALL_SQUISH_END);
@@ -94,7 +97,11 @@ pub(super) fn update_punch(state: &mut GameState, s: &mut SlimeState, dt: f32) {
     let (start_len, turn_event) = if blink {
         if s.punch_turn { (BLINK_TURN_EVENT, BLINK_TURN_EVENT) } else { (BLINK_PRE, BLINK_PRE) }
     } else if s.punch_turn {
-        if big { (PUNCH_START_TURN_BIG, PUNCH_TURN_EVENT_BIG) } else { (PUNCH_START_TURN_SMALL, PUNCH_TURN_EVENT_SMALL) }
+        if big {
+            (PUNCH_START_TURN_BIG, PUNCH_TURN_EVENT_BIG)
+        } else {
+            (PUNCH_START_TURN_SMALL, PUNCH_TURN_EVENT_SMALL)
+        }
     } else {
         (PUNCH_START, PUNCH_START)
     };
@@ -118,13 +125,16 @@ pub(super) fn update_punch(state: &mut GameState, s: &mut SlimeState, dt: f32) {
                 }
             }
         }
-        set_anim(s, if blink {
-            if s.punch_turn { A_BIG_PUNCH_BLINK_TURN } else { A_BIG_PUNCH_BLINK }
-        } else if s.punch_turn {
-            anim(big, A_SMALL_PUNCH_START_TURN, A_BIG_PUNCH_START_TURN)
-        } else {
-            anim(big, A_SMALL_PUNCH_START, A_BIG_PUNCH_START)
-        });
+        set_anim(
+            s,
+            if blink {
+                if s.punch_turn { A_BIG_PUNCH_BLINK_TURN } else { A_BIG_PUNCH_BLINK }
+            } else if s.punch_turn {
+                anim(big, A_SMALL_PUNCH_START_TURN, A_BIG_PUNCH_START_TURN)
+            } else {
+                anim(big, A_SMALL_PUNCH_START, A_BIG_PUNCH_START)
+            },
+        );
         if s.punch_turn && t >= turn_event {
             // evento PunchTurn: voltea el sprite y quita la variante de giro
             s.punch_turn = false;

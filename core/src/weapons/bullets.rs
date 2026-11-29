@@ -13,13 +13,19 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
         let bx = state.bullets[i].x;
         let by = state.bullets[i].y;
 
-        if can_damage_enemies && enemy_hit_circle(bx, by, PEASHOT_RADIUS, state) && damage_boss(state, BULLET_DAMAGE, true) {
+        if can_damage_enemies
+            && enemy_hit_circle(bx, by, PEASHOT_RADIUS, state)
+            && damage_boss(state, BULLET_DAMAGE, true)
+        {
             state.bullets[i].active = false;
             crate::vfx::spawn_vfx(state, VFX_PEASHOT_DIE, 0, bx, by, 0.0, 0.0, 0.0, 0.0, 1);
             continue;
         }
 
-        if can_damage_enemies && state.level_id == LEVEL_DEVIL && crate::levels::devil::check_devil_minion_peashot(state, bx, by) {
+        if can_damage_enemies
+            && state.level_id == LEVEL_DEVIL
+            && crate::levels::devil::check_devil_minion_peashot(state, bx, by)
+        {
             state.bullets[i].active = false;
             crate::vfx::spawn_vfx(state, VFX_PEASHOT_DIE, 0, bx, by, 0.0, 0.0, 0.0, 0.0, 1);
             continue;
@@ -39,7 +45,12 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
         if can_damage_enemies {
             for idx in 0..MAX_ENEMY_BULLETS {
                 let eb = state.enemy_bullets[idx];
-                if eb.active && eb.kind == 2 && eb.hp > 0.0 && eb.death_delay <= 0.0 && mini_carrot_hurtbox_hit(bx, by, PEASHOT_RADIUS, &eb) {
+                if eb.active
+                    && eb.kind == 2
+                    && eb.hp > 0.0
+                    && eb.death_delay <= 0.0
+                    && mini_carrot_hurtbox_hit(bx, by, PEASHOT_RADIUS, &eb)
+                {
                     state.bullets[i].active = false;
                     state.super_meter = (state.super_meter + 0.0625 * BULLET_DAMAGE).min(SUPER_METER_MAX);
                     state.enemy_bullets[idx].hp -= BULLET_DAMAGE;

@@ -1,13 +1,13 @@
 // FrogsLevel.cs (director) + FrogsLevelShort/Tall: orquesta los patrones de Ribby & Croaks.
 // Fases implementadas: Main y Roll (Normal). La fase final (Morph) se agrega aparte.
+use super::anim::*;
 use super::consts::*;
 use super::firefly::Firefly;
+use super::morph::*;
 use super::rand::*;
 use super::sched::Sched;
-use super::morph::*;
 use super::short::*;
 use super::tall::*;
-use super::anim::*;
 use crate::math::{cosf, sinf};
 
 pub const TA_MORPH: u8 = 11;
@@ -112,7 +112,7 @@ pub struct FrogsSim {
     cur_short: bool, // el patron en curso usa la rana baja
     cur_tall: bool,
     roll_stage: u8, // 0 espera ranas, 1 rodando, 2 patron de roll
-    fan_gap: f32, // espera antes del siguiente abanico en Roll (-1 = sin esperar)
+    fan_gap: f32,   // espera antes del siguiente abanico en Roll (-1 = sin esperar)
 }
 
 impl FrogsSim {
@@ -123,8 +123,35 @@ impl FrogsSim {
             rng,
             hp: FROGS_HP,
             state: State::Main,
-            short: ShortFrog { sched: Sched::new(), x: SHORT_POS.0, y: SHORT_POS.1, facing_right: false, hidden: false, anim: SA_INTRO_INIT, anim_seq: 0, anim_t: 0.0, rolling: false, roll_t0: 0.0, roll_dur: 1.0, roll_x0: 0.0, roll_x1: 0.0 },
-            tall: TallFrog { sched: Sched::new(), x: TALL_POS.0, anim: TA_INTRO_INIT, anim_seq: 0, anim_t: 0.0, fan_t_end: 0.0, fan_on: false, first_fan: true, move_t0: 0.0, move_dur: 0.5, move_dx: 0.0, move_x0: 0.0 },
+            short: ShortFrog {
+                sched: Sched::new(),
+                x: SHORT_POS.0,
+                y: SHORT_POS.1,
+                facing_right: false,
+                hidden: false,
+                anim: SA_INTRO_INIT,
+                anim_seq: 0,
+                anim_t: 0.0,
+                rolling: false,
+                roll_t0: 0.0,
+                roll_dur: 1.0,
+                roll_x0: 0.0,
+                roll_x1: 0.0,
+            },
+            tall: TallFrog {
+                sched: Sched::new(),
+                x: TALL_POS.0,
+                anim: TA_INTRO_INIT,
+                anim_seq: 0,
+                anim_t: 0.0,
+                fan_t_end: 0.0,
+                fan_on: false,
+                first_fan: true,
+                move_t0: 0.0,
+                move_dur: 0.5,
+                move_dx: 0.0,
+                move_x0: 0.0,
+            },
             fireballs: [Fireball::default(); MAX_FIREBALLS],
             claps: [ClapBullet::default(); MAX_CLAPS],
             fireflies: [Firefly::default(); MAX_FIREFLIES],
@@ -279,7 +306,7 @@ impl FrogsSim {
         }
         if self.short.rolling {
             let v = ((self.short.sched.t - self.short.roll_t0) / self.short.roll_dur).clamp(0.0, 1.0);
-            let e = 1.0 - cosf(v * 1.570_796_3); // easeInSine
+            let e = 1.0 - cosf(v * core::f32::consts::FRAC_PI_2); // easeInSine
             self.short.x = self.short.roll_x0 + (self.short.roll_x1 - self.short.roll_x0) * e;
         }
     }
@@ -304,7 +331,7 @@ impl FrogsSim {
         }
         if self.tall.move_dx != 0.0 {
             let v = ((self.tall.sched.t - self.tall.move_t0) / self.tall.move_dur).clamp(0.0, 1.0);
-            self.tall.x = self.tall.move_x0 + self.tall.move_dx * (1.0 - cosf(v * 1.570_796_3));
+            self.tall.x = self.tall.move_x0 + self.tall.move_dx * (1.0 - cosf(v * core::f32::consts::FRAC_PI_2));
             if v >= 1.0 {
                 self.tall.move_dx = 0.0;
             }
@@ -325,10 +352,7 @@ impl FrogsSim {
         for c in self.claps.iter_mut().filter(|c| c.alive) {
             c.x += c.vx * dt;
             c.y += c.vy * dt;
-            if c.vy > 0.0 && c.y >= CEILING_Y {
-                c.vy = -c.vy;
-                c.bounced += 1;
-            } else if c.vy < 0.0 && c.y <= GROUND_Y {
+            if (c.vy > 0.0 && c.y >= CEILING_Y) || (c.vy < 0.0 && c.y <= GROUND_Y) {
                 c.vy = -c.vy;
                 c.bounced += 1;
             }
@@ -464,7 +488,7 @@ impl FrogsSim {
         }
         if t >= cont {
             let v = ((t - cont) / 1.0).clamp(0.0, 1.0);
-            let e = 0.5 - 0.5 * cosf(v * 3.141_592_7); // easeInOutSine
+            let e = 0.5 - 0.5 * cosf(v * core::f32::consts::PI); // easeInOutSine
             self.tall.x = self.morph_tall_x0 + (TALL_MORPH_END.0 - self.morph_tall_x0) * e;
         }
         let enable_at = cont + D_MORPH_END;

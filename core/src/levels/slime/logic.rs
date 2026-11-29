@@ -121,8 +121,7 @@ pub(super) fn step_knockout(state: &mut GameState, s: &mut SlimeState, dt: f32) 
         s.ko_burst += 1;
         let ox = rand_range(&mut state.vfx_rng, -120.0, 120.0);
         let oy = rand_range(&mut state.vfx_rng, -40.0, 160.0);
-        crate::vfx::spawn_vfx(state, VFX_BOSS_EXPLO, 0, state.enemy.x + ox, state.enemy.y + oy,
-                              0.0, 0.0, 0.0, 0.0, 1);
+        crate::vfx::spawn_vfx(state, VFX_BOSS_EXPLO, 0, state.enemy.x + ox, state.enemy.y + oy, 0.0, 0.0, 0.0, 0.0, 1);
         crate::vfx::trigger_shake(state, 10.0, 0.40);
         state.enemy.hit_flash = 0.125;
         if s.ko_burst == 1 {
@@ -130,9 +129,6 @@ pub(super) fn step_knockout(state: &mut GameState, s: &mut SlimeState, dt: f32) 
         }
     }
 }
-
-
-
 
 pub fn apply_damage(state: &mut GameState, dmg: f32) {
     if state.level_won || !state.enemy.alive {

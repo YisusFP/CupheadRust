@@ -1,3 +1,4 @@
+#[rustfmt::skip]
 pub mod world1_colliders;
 
 use crate::math::sqrtf;
@@ -341,11 +342,11 @@ pub extern "C" fn map_update(state: *mut MapState, input: *const MapInput, dt: f
     if state.walking {
         state.flip_x = ix < 0;
         state.dir = match (ix != 0, iy.signum()) {
-            (false, 1) => 0,  // Up
-            (true, 1) => 1,   // DiagUp
-            (true, 0) => 2,   // Side
-            (true, -1) => 3,  // DiagDown
-            _ => 4,           // Down
+            (false, 1) => 0, // Up
+            (true, 1) => 1,  // DiagUp
+            (true, 0) => 2,  // Side
+            (true, -1) => 3, // DiagDown
+            _ => 4,          // Down
         };
     }
 

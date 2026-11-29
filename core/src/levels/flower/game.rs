@@ -1,7 +1,6 @@
 //! Union entre FlowerSim y el GameState: ciclo del cuadro, dano a la flor, K.O. y camara.
 use super::anim_man_gen as am;
 use super::consts::*;
-use super::consts::GROUND_Y;
 use super::hits::*;
 use super::props_gen::HP;
 use super::sim::*;
@@ -48,8 +47,21 @@ pub fn init(state: &mut GameState) {
     };
     unsafe { core::ptr::write(state.level_data.as_mut_ptr() as *mut FlowerGame, g) };
     state.enemy = Enemy {
-        alive: true, x: FLOWER_POS.0, y: FLOWER_POS.1, half_w: 100.0, half_h: 160.0, hp: HP as f32, max_hp: HP as f32,
-        hit_flash: 0.0, anim_id: 0, anim_time: 0.0, shot_fired: false, burst_index: 0, phase: 0, beam_vx: 0.0, beam_vy: 0.0,
+        alive: true,
+        x: FLOWER_POS.0,
+        y: FLOWER_POS.1,
+        half_w: 100.0,
+        half_h: 160.0,
+        hp: HP as f32,
+        max_hp: HP as f32,
+        hit_flash: 0.0,
+        anim_id: 0,
+        anim_time: 0.0,
+        shot_fired: false,
+        burst_index: 0,
+        phase: 0,
+        beam_vx: 0.0,
+        beam_vy: 0.0,
     };
 }
 
@@ -115,7 +127,18 @@ fn knockout(state: &mut GameState, dt: f32) {
         let first = g.ko_burst == 1;
         let ox = crate::levels::common::rand_range(&mut state.vfx_rng, -150.0, 150.0);
         let oy = crate::levels::common::rand_range(&mut state.vfx_rng, -150.0, 150.0);
-        crate::vfx::spawn_vfx(state, VFX_BOSS_EXPLO, 0, FLOWER_POS.0 + 40.0 + ox, FLOWER_POS.1 + 350.0 + oy, 0.0, 0.0, 0.0, 0.0, 1);
+        crate::vfx::spawn_vfx(
+            state,
+            VFX_BOSS_EXPLO,
+            0,
+            FLOWER_POS.0 + 40.0 + ox,
+            FLOWER_POS.1 + 350.0 + oy,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1,
+        );
         crate::vfx::trigger_shake(state, 10.0, 0.40);
         if first {
             state.sfx_flags |= SFX_BOSS_EXPLO;

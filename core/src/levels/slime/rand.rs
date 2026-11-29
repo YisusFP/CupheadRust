@@ -30,11 +30,7 @@ pub fn parse_pattern(s: &str, pattern: &mut [u8; 24], delay: &mut [f32; 24]) -> 
         }
         let bytes = token.as_bytes();
         pattern[n] = bytes[0];
-        delay[n] = if bytes[0] == b'D' {
-            token[1..].trim().parse::<f32>().unwrap_or(0.5)
-        } else {
-            0.0
-        };
+        delay[n] = if bytes[0] == b'D' { token[1..].trim().parse::<f32>().unwrap_or(0.5) } else { 0.0 };
         n += 1;
     }
     n as u8

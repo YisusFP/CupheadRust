@@ -112,17 +112,30 @@ pub extern "C" fn frogs_view(state: *const GameState, out: *mut FrogsView) -> i3
         v.claps[i] = obj(c.alive, c.bounced, (c.vx < 0.0) as u8, 0, c.x, c.y, g.clap_age[i], 0.0);
     }
     for (i, f) in s.fireflies.iter().enumerate() {
-        v.fireflies[i] = obj(f.alive, f.phase, (f.facing > 0) as u8, (f.dying > 0.0) as u8, f.x, f.y, g.firefly_age[i], f.dying);
+        v.fireflies[i] =
+            obj(f.alive, f.phase, (f.facing > 0) as u8, (f.dying > 0.0) as u8, f.x, f.y, g.firefly_age[i], f.dying);
     }
     for (i, c) in m.coins.iter().enumerate() {
         v.coins[i] = obj(c.alive, 0, 0, 0, c.x, c.y, g.coin_age[i], 0.0);
     }
     for (i, b) in m.bullets.iter().enumerate() {
-        v.slot_bullets[i] = obj(b.alive, b.kind, b.up as u8, (b.big as u8) | ((b.flame_on as u8) << 1), b.x, b.y, g.slot_age[i], if b.kind == MODE_BISON { b.big_t } else { b.ball_off });
+        v.slot_bullets[i] = obj(
+            b.alive,
+            b.kind,
+            b.up as u8,
+            (b.big as u8) | ((b.flame_on as u8) << 1),
+            b.x,
+            b.y,
+            g.slot_age[i],
+            if b.kind == MODE_BISON { b.big_t } else { b.ball_off },
+        );
     }
     unsafe { core::ptr::write(out, v) };
     1
 }
+
+const _: () = assert!(core::mem::size_of::<FrogsObj>() == 20);
+const _: () = assert!(core::mem::size_of::<FrogsView>() == 1032);
 
 #[cfg(test)]
 mod tests {
@@ -144,9 +157,10 @@ mod tests {
         let st2 = unsafe { s2.assume_init() };
         let mut v2 = MaybeUninit::<FrogsView>::uninit();
         assert_eq!(frogs_view(&st2, v2.as_mut_ptr()), 0);
-        std::println!("FrogsView = {} bytes, FrogsObj = {}", core::mem::size_of::<FrogsView>(), core::mem::size_of::<FrogsObj>());
+        std::println!(
+            "FrogsView = {} bytes, FrogsObj = {}",
+            core::mem::size_of::<FrogsView>(),
+            core::mem::size_of::<FrogsObj>()
+        );
     }
 }
-
-const _: () = assert!(core::mem::size_of::<FrogsObj>() == 20);
-const _: () = assert!(core::mem::size_of::<FrogsView>() == 1032);

@@ -12,11 +12,7 @@ pub fn explode_mini_carrot(eb: &mut EnemyBullet) {
 
 pub(super) fn mini_carrot_hurtbox_hit(bx: f32, by: f32, rad: f32, eb: &EnemyBullet) -> bool {
     let speed = sqrtf(eb.vx * eb.vx + eb.vy * eb.vy);
-    let (fx, fy) = if speed > 1.0 {
-        (eb.vx / speed, eb.vy / speed)
-    } else {
-        (0.0, -1.0)
-    };
+    let (fx, fy) = if speed > 1.0 { (eb.vx / speed, eb.vy / speed) } else { (0.0, -1.0) };
     let dx = bx - eb.x;
     let dy = by - eb.y;
     let proj_f = (dx * fx + dy * fy).abs();
@@ -70,8 +66,7 @@ pub(super) fn boss_hitbox_active(state: &GameState) -> bool {
     }
     // anim_level_veggies_onion_in (<0.9167s) y bashful_exit (anim_id==7): CircleCollider2D desactivado
     if state.enemy.phase == 1
-        && (state.enemy.anim_id == 7
-            || (state.enemy.anim_id == 4 && state.enemy.anim_time < 0.9166667))
+        && (state.enemy.anim_id == 7 || (state.enemy.anim_id == 4 && state.enemy.anim_time < 0.9166667))
     {
         return false;
     }
@@ -119,10 +114,7 @@ pub(super) fn damage_boss(state: &mut GameState, dmg: f32, gain_meter: bool) -> 
     if !enemy_vuln {
         return true;
     }
-    if state.enemy.phase == 1
-        && (state.enemy.anim_id == 0 || state.enemy.anim_id == 3)
-        && state.veggies.onion_passive
-    {
+    if state.enemy.phase == 1 && (state.enemy.anim_id == 0 || state.enemy.anim_id == 3) && state.veggies.onion_passive {
         // VeggiesLevelOnion.cs: el 1.er tiro solo dispara SadStart (no resta HP). Si esta en
         // In_Idle, la transicion espera a que el clip termine (HasExitTime=1 en el Animator).
         state.veggies.onion_passive = false;

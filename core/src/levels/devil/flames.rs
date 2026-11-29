@@ -174,11 +174,7 @@ pub(super) fn update_flames(state: &mut GameState, dt: f32) {
                         let dx = state.x - fl.x;
                         let dy = player_cy - fl.y;
                         let len = sqrtf(dx * dx + dy * dy);
-                        (fl.vx, fl.vy) = if len > 0.001 {
-                            (dx / len * 565.0, dy / len * 565.0)
-                        } else {
-                            (0.0, -565.0)
-                        };
+                        (fl.vx, fl.vy) = if len > 0.001 { (dx / len * 565.0, dy / len * 565.0) } else { (0.0, -565.0) };
                         fl.phase = 2;
                         state.devil.sfx_flags |= DEVIL_SFX_RING;
                         break;

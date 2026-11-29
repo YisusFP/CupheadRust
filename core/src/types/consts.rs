@@ -7,10 +7,10 @@ pub const LEVEL_FROGS: u8 = 3;
 pub const LEVEL_FLOWER: u8 = 4;
 
 //const de movimiento y arena (scene_level_veggies.unity + Level.cs)
-pub const MOVE_SPEED: f32 = 490.0;//velocidad de movimiento
-pub const GROUND_Y: f32 = -250.0;//altura del piso en Unity
-pub const DEVIL_GROUND_Y: f32 = -306.0;//altura del piso en scene_level_devil.unity
-pub const SLIME_GROUND_Y: f32 = -247.0;//raiz de BigSlime/Slime en scene_level_slime.unity
+pub const MOVE_SPEED: f32 = 490.0; //velocidad de movimiento
+pub const GROUND_Y: f32 = -250.0; //altura del piso en Unity
+pub const DEVIL_GROUND_Y: f32 = -306.0; //altura del piso en scene_level_devil.unity
+pub const SLIME_GROUND_Y: f32 = -247.0; //raiz de BigSlime/Slime en scene_level_slime.unity
 
 pub const ARENA_BOUND_X: f32 = 680.0;
 pub const PLAYER_MIN_X: f32 = -655.0;
@@ -49,47 +49,47 @@ pub const VFX_DEVIL_SPARKLE_PINK: u8 = 21;
 
 // Sonidos propios de The Devil Fase 1 (bitmask en DevilState.sfx_flags)
 pub const DEVIL_SFX_INTRO_PUPILS: u32 = 1 << 0;
-pub const DEVIL_SFX_RAM_START: u32    = 1 << 1;
-pub const DEVIL_SFX_RAM_CLAP: u32     = 1 << 2;
-pub const DEVIL_SFX_RAM_END: u32      = 1 << 3;
+pub const DEVIL_SFX_RAM_START: u32 = 1 << 1;
+pub const DEVIL_SFX_RAM_CLAP: u32 = 1 << 2;
+pub const DEVIL_SFX_RAM_END: u32 = 1 << 3;
 pub const DEVIL_SFX_SPIDER_INTRO: u32 = 1 << 4;
-pub const DEVIL_SFX_SPIDER_FALL: u32  = 1 << 5;
-pub const DEVIL_SFX_SPIDER_HIT: u32   = 1 << 6;
-pub const DEVIL_SFX_SPIDER_END: u32   = 1 << 7;
+pub const DEVIL_SFX_SPIDER_FALL: u32 = 1 << 5;
+pub const DEVIL_SFX_SPIDER_HIT: u32 = 1 << 6;
+pub const DEVIL_SFX_SPIDER_END: u32 = 1 << 7;
 pub const DEVIL_SFX_DRAGON_START: u32 = 1 << 8;
-pub const DEVIL_SFX_DRAGON_END: u32   = 1 << 9;
-pub const DEVIL_SFX_TRIDENT_START: u32= 1 << 10;
+pub const DEVIL_SFX_DRAGON_END: u32 = 1 << 9;
+pub const DEVIL_SFX_TRIDENT_START: u32 = 1 << 10;
 pub const DEVIL_SFX_TRIDENT_HEAD: u32 = 1 << 11;
-pub const DEVIL_SFX_TRIDENT_ATK: u32  = 1 << 12;
-pub const DEVIL_SFX_TRIDENT_END: u32  = 1 << 13;
-pub const DEVIL_SFX_PROJ_START: u32   = 1 << 14;
-pub const DEVIL_SFX_PROJ_STOP: u32    = 1 << 15;
-pub const DEVIL_SFX_BOUNCE: u32       = 1 << 16;
-pub const DEVIL_SFX_RING: u32         = 1 << 17;
-pub const DEVIL_SFX_IMP_SPAWN: u32    = 1 << 18;
-pub const DEVIL_SFX_IMP_DEATH: u32    = 1 << 19;
-pub const DEVIL_SFX_P1_DEATH: u32     = 1 << 20;
-pub const DEVIL_SFX_FIREWALL: u32     = 1 << 21;
-pub const DEVIL_SFX_IMP_STEP: u32     = 1 << 22;
-pub const DEVIL_SFX_TRANS_STING: u32  = 1 << 23;
+pub const DEVIL_SFX_TRIDENT_ATK: u32 = 1 << 12;
+pub const DEVIL_SFX_TRIDENT_END: u32 = 1 << 13;
+pub const DEVIL_SFX_PROJ_START: u32 = 1 << 14;
+pub const DEVIL_SFX_PROJ_STOP: u32 = 1 << 15;
+pub const DEVIL_SFX_BOUNCE: u32 = 1 << 16;
+pub const DEVIL_SFX_RING: u32 = 1 << 17;
+pub const DEVIL_SFX_IMP_SPAWN: u32 = 1 << 18;
+pub const DEVIL_SFX_IMP_DEATH: u32 = 1 << 19;
+pub const DEVIL_SFX_P1_DEATH: u32 = 1 << 20;
+pub const DEVIL_SFX_FIREWALL: u32 = 1 << 21;
+pub const DEVIL_SFX_IMP_STEP: u32 = 1 << 22;
+pub const DEVIL_SFX_TRANS_STING: u32 = 1 << 23;
 pub const DEVIL_SFX_PLAYER_SCARED: u32 = 1 << 24; // player_scared_intro (Intro_Scared del jugador)
 
 // Sonidos propios de The Devil Fases 2-4 (bitmask en DevilState.sfx_p3_flags)
-pub const DEVIL_P3_SFX_INTRO_END: u32   = 1 << 0;
+pub const DEVIL_P3_SFX_INTRO_END: u32 = 1 << 0;
 pub const DEVIL_P3_SFX_BOMB_APPEAR: u32 = 1 << 1;
-pub const DEVIL_P3_SFX_BOMB_ATK: u32    = 1 << 2;
-pub const DEVIL_P3_SFX_BOMB_EXPLO: u32  = 1 << 3;
-pub const DEVIL_P3_SFX_SPIRAL_ATK: u32  = 1 << 4;
-pub const DEVIL_P3_SFX_HURT_TRANS: u32  = 1 << 5;
-pub const DEVIL_P3_SFX_HAND_REL: u32    = 1 << 6;
-pub const DEVIL_P3_SFX_FAT_SPAWN: u32   = 1 << 7;
-pub const DEVIL_P3_SFX_FAT_ATK: u32     = 1 << 8;
-pub const DEVIL_P3_SFX_FAT_DIE: u32     = 1 << 9;
-pub const DEVIL_P3_SFX_SWOOP_ATK: u32   = 1 << 10;
-pub const DEVIL_P3_SFX_SWOOP_DIE: u32   = 1 << 11;
-pub const DEVIL_P3_SFX_SWOOP_END: u32   = 1 << 12;
-pub const DEVIL_P3_SFX_CRY: u32         = 1 << 13;
-pub const DEVIL_P3_SFX_DEAD_LOOP: u32   = 1 << 14;
+pub const DEVIL_P3_SFX_BOMB_ATK: u32 = 1 << 2;
+pub const DEVIL_P3_SFX_BOMB_EXPLO: u32 = 1 << 3;
+pub const DEVIL_P3_SFX_SPIRAL_ATK: u32 = 1 << 4;
+pub const DEVIL_P3_SFX_HURT_TRANS: u32 = 1 << 5;
+pub const DEVIL_P3_SFX_HAND_REL: u32 = 1 << 6;
+pub const DEVIL_P3_SFX_FAT_SPAWN: u32 = 1 << 7;
+pub const DEVIL_P3_SFX_FAT_ATK: u32 = 1 << 8;
+pub const DEVIL_P3_SFX_FAT_DIE: u32 = 1 << 9;
+pub const DEVIL_P3_SFX_SWOOP_ATK: u32 = 1 << 10;
+pub const DEVIL_P3_SFX_SWOOP_DIE: u32 = 1 << 11;
+pub const DEVIL_P3_SFX_SWOOP_END: u32 = 1 << 12;
+pub const DEVIL_P3_SFX_CRY: u32 = 1 << 13;
+pub const DEVIL_P3_SFX_DEAD_LOOP: u32 = 1 << 14;
 
 //const de salto
 pub const MAX_SPEED_Y: f32 = 1620.0; //velocidad de caida maxima

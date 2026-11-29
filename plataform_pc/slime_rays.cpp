@@ -63,7 +63,7 @@ bool load_all(SDL_Renderer *r)
     static const float ALPHA[5] = {0.759f, 0.866f, 0.478f, 0.516f, 0.903f};
     static const float OFFS[5] = {0.13f, 0.47f, 0.71f, 0.29f, 0.88f};
     std::vector<uint8_t> pages[3];
-    int pw[3] = {0, 0, 0}, ph[3] = {0, 0, 0};
+    int pw[3] = {0, 0, 0};
     for (int i = 0; i < 5; i++)
     {
         Ray &ray = g_rays[i];
@@ -72,7 +72,7 @@ bool load_all(SDL_Renderer *r)
         ray.offset = OFFS[i];
         const SpriteAnimDef &a = SLIME_BG_ANIMS[ray.anim];
         const SpriteFrame &f = SLIME_BG_FRAMES[a.start];
-        if (f.page < 0 || f.page > 2)
+        if (f.page > 2)
             return false;
         if (pages[f.page].empty())
         {
@@ -84,7 +84,6 @@ bool load_all(SDL_Renderer *r)
                 return false;
             pages[f.page].assign(px, px + (size_t)w * h * 4);
             pw[f.page] = w;
-            ph[f.page] = h;
             stbi_image_free(px);
         }
         ray.w = (f.w + DOWN - 1) / DOWN;

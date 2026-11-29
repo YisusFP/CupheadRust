@@ -1,10 +1,11 @@
 use super::{
-    DEVIL_STATE_P2_TRANS, DevilFlame, DevilP3Hazard, DevilSwooper, GameState, HAZ_AXE, HAZ_BOMB,
-    HAZ_BOMB_EXPLO, HAZ_CHIP, HAZ_SKULL, HAZ_TEAR, MAX_DEVIL_HANDS, MAX_DEVIL_HAZARDS,
-    MAX_DEVIL_SWOOPERS, aabb_hits_player, circle_hits_player,
+    DEVIL_STATE_P2_TRANS, DevilFlame, DevilP3Hazard, DevilSwooper, GameState, HAZ_AXE, HAZ_BOMB, HAZ_BOMB_EXPLO,
+    HAZ_CHIP, HAZ_SKULL, HAZ_TEAR, MAX_DEVIL_HANDS, MAX_DEVIL_HAZARDS, MAX_DEVIL_SWOOPERS, aabb_hits_player,
+    circle_hits_player,
 };
 
 #[path = "hazard_cols.rs"]
+#[rustfmt::skip]
 pub(super) mod hazard_cols;
 
 const EXPLOSION_INTRO: f32 = 6.0 / 24.0;
@@ -24,17 +25,8 @@ pub(super) fn chip_bottom(chip: &DevilP3Hazard) -> f32 {
 }
 
 enum Contact {
-    Circle {
-        x: f32,
-        y: f32,
-        radius: f32,
-    },
-    Box {
-        x: f32,
-        y: f32,
-        half_w: f32,
-        half_h: f32,
-    },
+    Circle { x: f32, y: f32, radius: f32 },
+    Box { x: f32, y: f32, half_w: f32, half_h: f32 },
 }
 
 pub(super) fn update_explosion(hazard: &mut DevilP3Hazard) {
@@ -54,10 +46,7 @@ pub(super) fn update_explosion(hazard: &mut DevilP3Hazard) {
 }
 
 pub(super) fn enabled(state: &GameState) -> bool {
-    state.hp > 0
-        && !state.level_won
-        && !state.devil.plunging_hole
-        && state.devil.boss_state != DEVIL_STATE_P2_TRANS
+    state.hp > 0 && !state.level_won && !state.devil.plunging_hole && state.devil.boss_state != DEVIL_STATE_P2_TRANS
 }
 
 /// Circulo con el que el jugador puede hacer parry (la bomba solo se parrea: no daña, solo su explosion).
@@ -88,12 +77,7 @@ pub(super) fn flame_shape(fl: &DevilFlame) -> FlameShape {
 
 pub(super) fn swooper_box(swooper: &DevilSwooper) -> Option<(f32, f32, f32, f32)> {
     let offset_x = if swooper.facing_right { -7.5 } else { 7.5 };
-    (swooper.active && swooper.state_id >= 2).then_some((
-        swooper.x + offset_x,
-        swooper.y - 15.0,
-        54.65,
-        45.15,
-    ))
+    (swooper.active && swooper.state_id >= 2).then_some((swooper.x + offset_x, swooper.y - 15.0, 54.65, 45.15))
 }
 
 fn hazard_contact(h: &DevilP3Hazard, parrying: bool) -> Option<Contact> {
@@ -141,30 +125,14 @@ fn contact_at(state: &GameState, index: usize) -> Option<Contact> {
         });
     }
     let swooper = devil.swoopers.get(index - MAX_DEVIL_HANDS)?;
-    swooper_box(swooper).map(|(x, y, half_w, half_h)| Contact::Box {
-        x,
-        y,
-        half_w,
-        half_h,
-    })
+    swooper_box(swooper).map(|(x, y, half_w, half_h)| Contact::Box { x, y, half_w, half_h })
 }
 
 pub(super) fn hits_player(state: &GameState, x: f32, y: f32, half_w: f32, half_h: f32) -> bool {
-    (0..CONTACT_SLOTS)
-        .filter_map(|index| contact_at(state, index))
-        .any(|shape| match shape {
-            Contact::Circle {
-                x: cx,
-                y: cy,
-                radius,
-            } => circle_hits_player(cx, cy, radius, x, y, half_w, half_h),
-            Contact::Box {
-                x: cx,
-                y: cy,
-                half_w: cw,
-                half_h: ch,
-            } => aabb_hits_player(cx, cy, cw, ch, x, y, half_w, half_h),
-        })
+    (0..CONTACT_SLOTS).filter_map(|index| contact_at(state, index)).any(|shape| match shape {
+        Contact::Circle { x: cx, y: cy, radius } => circle_hits_player(cx, cy, radius, x, y, half_w, half_h),
+        Contact::Box { x: cx, y: cy, half_w: cw, half_h: ch } => aabb_hits_player(cx, cy, cw, ch, x, y, half_w, half_h),
+    })
 }
 
 /// # Safety
@@ -175,8 +143,7 @@ pub unsafe extern "C" fn devil_debug_underground_contact(
     index: u32,
     bounds: *mut [f32; 4],
 ) -> u8 {
-    let (Some(state), Some(bounds)) = (unsafe { state.as_ref() }, unsafe { bounds.as_mut() })
-    else {
+    let (Some(state), Some(bounds)) = (unsafe { state.as_ref() }, unsafe { bounds.as_mut() }) else {
         return 0;
     };
     if !state.devil.underground || !enabled(state) {
@@ -187,12 +154,7 @@ pub unsafe extern "C" fn devil_debug_underground_contact(
             *bounds = [x, y, radius, radius];
             1
         }
-        Some(Contact::Box {
-            x,
-            y,
-            half_w,
-            half_h,
-        }) => {
+        Some(Contact::Box { x, y, half_w, half_h }) => {
             *bounds = [x, y, half_w, half_h];
             2
         }

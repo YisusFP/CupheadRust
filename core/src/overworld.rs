@@ -16,13 +16,7 @@ fn walkable(x: f32, y: f32) -> bool {
 #[unsafe(no_mangle)]
 extern "C" fn overworld_init(state: *mut OverworldState) {
     if let Some(state) = unsafe { state.as_mut() } {
-        *state = OverworldState {
-            x: 450.0,
-            y: 435.0,
-            facing: 1.0,
-            walk_distance: 0.0,
-            moving: 0,
-        };
+        *state = OverworldState { x: 450.0, y: 435.0, facing: 1.0, walk_distance: 0.0, moving: 0 };
     }
 }
 
@@ -33,11 +27,7 @@ extern "C" fn overworld_step(state: *mut OverworldState, x_input: i8, y_input: i
     };
     let x_input = x_input.clamp(-1, 1);
     let y_input = y_input.clamp(-1, 1);
-    let scale = if x_input != 0 && y_input != 0 {
-        core::f32::consts::FRAC_1_SQRT_2
-    } else {
-        1.0
-    };
+    let scale = if x_input != 0 && y_input != 0 { core::f32::consts::FRAC_1_SQRT_2 } else { 1.0 };
     let dx = f32::from(x_input) * scale * 245.0 * dt.clamp(0.0, 0.05);
     let dy = f32::from(y_input) * scale * 245.0 * dt.clamp(0.0, 0.05);
     let (old_x, old_y) = (state.x, state.y);

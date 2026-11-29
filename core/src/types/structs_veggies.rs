@@ -1,7 +1,8 @@
 // Extraido de types/mod.rs (sin cambios de logica).
 use super::*;
 
-#[repr(C)] #[derive(Clone, Copy)]
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct ExBullet {
     pub x: f32,
     pub y: f32,
@@ -18,7 +19,8 @@ pub struct ExBullet {
     pub _pad1: u8,
 }
 
-#[repr(C)] #[derive(Clone, Copy)]
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct Bullet {
     pub active: bool,
     pub x: f32,
@@ -27,7 +29,8 @@ pub struct Bullet {
     pub vy: f32,
 }
 
-#[repr(C)] #[derive(Clone, Copy)]
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct Enemy {
     pub alive: bool,
     pub x: f32,
@@ -46,7 +49,8 @@ pub struct Enemy {
     pub beam_vy: f32,
 }
 
-#[repr(C)] #[derive(Clone, Copy)]
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct EnemyBullet {
     pub active: bool,
     pub parryable: bool,
@@ -60,7 +64,8 @@ pub struct EnemyBullet {
     pub death_delay: f32,
 }
 
-#[repr(C)] #[derive(Clone, Copy)]
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct Radish {
     pub active: bool,
     pub dead: bool,
@@ -77,14 +82,16 @@ pub struct Radish {
     pub rot: f32, // GroundHomingMovement.cs: radishRot.z en [-pi/60, +pi/60]
 }
 
-#[repr(C)] #[derive(Clone, Copy)]
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct BgCarrot {
     pub active: bool,
     pub x: f32,
     pub y: f32,
 }
 
-#[repr(C)] #[derive(Clone, Copy)]
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct Vfx {
     pub x: f32,
     pub y: f32,
@@ -100,7 +107,8 @@ pub struct Vfx {
     pub facing: i8,
 }
 
-#[repr(C)] #[derive(Clone, Copy)]
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct VeggiesState {
     pub carrot_beam_state: u8,
     pub onion_pattern_idx: u8,

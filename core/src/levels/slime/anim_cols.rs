@@ -53,7 +53,8 @@ pub fn current(state: &GameState) -> Cols {
         _ => SC(0.0, 75.0, 80.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0),
     };
     let c = clip_for(s).map_or(default, |(clip, t)| clip.at(t));
-    let rect = |x: f32, y: f32, w: f32, h: f32| (w > 2.0 && h > 2.0).then_some((ox + x * mirror, oy + y, w * 0.5, h * 0.5));
+    let rect =
+        |x: f32, y: f32, w: f32, h: f32| (w > 2.0 && h > 2.0).then_some((ox + x * mirror, oy + y, w * 0.5, h * 0.5));
     let mut circles = [(ox + c.0 * mirror, oy + c.1, c.2), (0.0, 0.0, 0.0)];
     let mut n_circles = 1;
     if s.mode == MODE_BIG {

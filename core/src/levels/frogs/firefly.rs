@@ -3,7 +3,7 @@ use super::consts::*;
 use crate::math::{sinf, sqrtf};
 
 const FALLOFF_DISTANCE: f32 = 200.0;
-const HALF_PI: f32 = 1.570_796_3;
+const HALF_PI: f32 = core::f32::consts::FRAC_PI_2;
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Firefly {
@@ -11,9 +11,9 @@ pub struct Firefly {
     pub x: f32,
     pub y: f32,
     pub hp: f32,
-    pub inv: f32, // invencible (sin colision) los primeros invincibleDuration s
+    pub inv: f32,   // invencible (sin colision) los primeros invincibleDuration s
     pub dying: f32, // >0: reproduciendo la muerte
-    pub phase: u8, // 0 vuelo, 1 frenado, 2 espera, 3 salto hacia el jugador
+    pub phase: u8,  // 0 vuelo, 1 frenado, 2 espera, 3 salto hacia el jugador
     pub facing: i8, // -1 mira a la izquierda (scale 1), +1 derecha
     pub t: f32,
     tx: f32,

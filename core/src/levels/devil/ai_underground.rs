@@ -1,6 +1,7 @@
 // Extraido de levels/devil/mod.rs (sin cambios de logica).
 use super::*;
 #[path = "tear_roots.rs"]
+#[rustfmt::skip]
 mod tear_roots;
 
 pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: bool) {
@@ -17,8 +18,10 @@ pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: 
                     state.devil.p3_head_x = -35.0;
                     state.devil.hesitate_timer -= dt;
                     if !phase_pending && state.devil.hesitate_timer <= 0.0 {
-                        let pat = GIANT_HEAD_PATTERNS[(state.devil.p3_pattern_idx as usize) % GIANT_HEAD_PATTERNS.len()];
-                        state.devil.p3_pattern_idx = (state.devil.p3_pattern_idx + 1) % (GIANT_HEAD_PATTERNS.len() as u8);
+                        let pat =
+                            GIANT_HEAD_PATTERNS[(state.devil.p3_pattern_idx as usize) % GIANT_HEAD_PATTERNS.len()];
+                        state.devil.p3_pattern_idx =
+                            (state.devil.p3_pattern_idx + 1) % (GIANT_HEAD_PATTERNS.len() as u8);
                         if pat == 0 {
                             state.devil.sub_phase = 3; // bomb_on_left ya se sorteo al acabar el ataque anterior
                             state.devil.hesitate_timer = rand_float(&mut state.rng, 6.5, 8.0);
@@ -36,7 +39,8 @@ pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: 
                         if state.devil.sub_phase == 3 {
                             // BombEye
                             state.devil.sub_phase = 1;
-                            state.devil.p3_head_anim = if state.devil.bomb_on_left { P3_HEAD_BOMB_L } else { P3_HEAD_BOMB_R };
+                            state.devil.p3_head_anim =
+                                if state.devil.bomb_on_left { P3_HEAD_BOMB_L } else { P3_HEAD_BOMB_R };
                             state.devil.sfx_p3_flags |= DEVIL_P3_SFX_BOMB_ATK;
                         } else {
                             // SkullEye

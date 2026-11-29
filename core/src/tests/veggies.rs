@@ -6,13 +6,7 @@ use core::mem::MaybeUninit;
 fn boss_invulnerable_during_intro() {
     let mut s = fresh_state(42);
     assert_eq!(s.enemy.anim_id, 4);
-    s.bullets[0] = Bullet {
-        active: true,
-        x: s.enemy.x,
-        y: s.enemy.y,
-        vx: 0.0,
-        vy: 0.0,
-    };
+    s.bullets[0] = Bullet { active: true, x: s.enemy.x, y: s.enemy.y, vx: 0.0, vy: 0.0 };
     let inp = empty_input();
     game_update(&mut s, &inp, 1.0 / 60.0);
     assert_eq!(s.enemy.hp, s.enemy.max_hp);
@@ -24,13 +18,7 @@ fn carrot_knockout_clears_rings_and_explodes_carrots() {
     s.enemy.phase = 2;
     s.enemy.anim_id = 0;
     s.enemy.hp = 4.0;
-    s.bullets[0] = Bullet {
-        active: true,
-        x: s.enemy.x,
-        y: s.enemy.y,
-        vx: 0.0,
-        vy: 0.0,
-    };
+    s.bullets[0] = Bullet { active: true, x: s.enemy.x, y: s.enemy.y, vx: 0.0, vy: 0.0 };
     s.enemy_bullets[0] = EnemyBullet {
         active: true,
         parryable: false,
@@ -90,13 +78,7 @@ fn carrot_knockout_kills_secret_radish() {
     s.veggies.radish.active = true;
     s.veggies.radish.dead = false;
     s.veggies.radish.hp = 200.0;
-    s.bullets[0] = Bullet {
-        active: true,
-        x: s.enemy.x,
-        y: s.enemy.y,
-        vx: 0.0,
-        vy: 0.0,
-    };
+    s.bullets[0] = Bullet { active: true, x: s.enemy.x, y: s.enemy.y, vx: 0.0, vy: 0.0 };
     game_update(&mut s, &empty_input(), 1.0 / 60.0);
     assert!(s.level_won);
     assert!(s.veggies.radish.dead);
@@ -167,13 +149,7 @@ fn onion_passive_first_shot_no_damage_and_secret_radish() {
     s1.enemy.max_hp = 400.0;
     s1.enemy.anim_id = 0;
     s1.veggies.onion_passive = true;
-    s1.bullets[0] = Bullet {
-        active: true,
-        x: 0.0,
-        y: -115.0,
-        vx: 0.0,
-        vy: 0.0,
-    };
+    s1.bullets[0] = Bullet { active: true, x: 0.0, y: -115.0, vx: 0.0, vy: 0.0 };
     game_update(&mut s1, &empty_input(), dt);
     assert_eq!(s1.enemy.hp, 400.0);
     assert_eq!(s1.enemy.anim_id, 6);
@@ -249,13 +225,7 @@ fn onion_in_idle_delays_sad_start_until_clip_ends() {
     s.hp = 3;
 
     // Primer golpe durante In_Idle: no resta HP, no corta el clip, queda pendiente
-    s.bullets[0] = Bullet {
-        active: true,
-        x: 0.0,
-        y: -115.0,
-        vx: 0.0,
-        vy: 0.0,
-    };
+    s.bullets[0] = Bullet { active: true, x: 0.0, y: -115.0, vx: 0.0, vy: 0.0 };
     game_update(&mut s, &empty_input(), dt);
     assert_eq!(s.enemy.hp, 400.0);
     assert_eq!(s.enemy.anim_id, 3);
@@ -356,13 +326,7 @@ fn boss_death_explosion_vfx_is_centered_on_the_potato() {
     let mut s = fresh_state(21);
     s.enemy.anim_id = 0;
     s.enemy.hp = 1.0;
-    s.bullets[0] = Bullet {
-        active: true,
-        x: s.enemy.x,
-        y: s.enemy.y,
-        vx: 0.0,
-        vy: 0.0,
-    };
+    s.bullets[0] = Bullet { active: true, x: s.enemy.x, y: s.enemy.y, vx: 0.0, vy: 0.0 };
     game_update(&mut s, &empty_input(), dt);
     assert_eq!(s.enemy.anim_id, 5);
 
@@ -473,13 +437,7 @@ fn boss_death_spawns_explosions_and_phase_rise_sfx() {
     s.enemy.anim_id = 0;
     s.enemy.anim_time = 0.0;
     s.enemy.hp = 1.0;
-    s.bullets[0] = Bullet {
-        active: true,
-        x: s.enemy.x,
-        y: s.enemy.y,
-        vx: 0.0,
-        vy: 0.0,
-    };
+    s.bullets[0] = Bullet { active: true, x: s.enemy.x, y: s.enemy.y, vx: 0.0, vy: 0.0 };
     let mut explo_sfx_count = 0;
     let mut saw_explo_vfx = false;
     let mut saw_onion_rise = false;
@@ -800,8 +758,30 @@ fn onion_comma_delay_carrot_alternating_homing_ring_gap_and_radish_tilt() {
     assert!(s.enemy_fire_timer >= 0.499 && s.enemy_fire_timer <= 0.901);
 
     // Dos gotas cayendo en el mismo tick cuentan onion_drops == 2
-    s.enemy_bullets[0] = EnemyBullet { active: true, parryable: false, x: -300.0, y: GROUND_Y + 5.0, vx: 0.0, vy: 0.0, kind: 1, hp: 0.0, anim_time: 1.095, death_delay: 0.0 };
-    s.enemy_bullets[1] = EnemyBullet { active: true, parryable: false, x: 300.0, y: GROUND_Y + 5.0, vx: 0.0, vy: 0.0, kind: 1, hp: 0.0, anim_time: 1.095, death_delay: 0.0 };
+    s.enemy_bullets[0] = EnemyBullet {
+        active: true,
+        parryable: false,
+        x: -300.0,
+        y: GROUND_Y + 5.0,
+        vx: 0.0,
+        vy: 0.0,
+        kind: 1,
+        hp: 0.0,
+        anim_time: 1.095,
+        death_delay: 0.0,
+    };
+    s.enemy_bullets[1] = EnemyBullet {
+        active: true,
+        parryable: false,
+        x: 300.0,
+        y: GROUND_Y + 5.0,
+        vx: 0.0,
+        vy: 0.0,
+        kind: 1,
+        hp: 0.0,
+        anim_time: 1.095,
+        death_delay: 0.0,
+    };
     game_update(&mut s, &empty_input(), dt);
     assert_eq!(s.veggies.onion_drops, 2);
 

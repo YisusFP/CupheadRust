@@ -14,13 +14,13 @@ pub(super) fn tutorial_solids(pyramid_alive: bool) -> [SolidBox; 7] {
         SolidBox { x0: 3602.0, x1: 3816.0, y0: -403.0, y1: -37.6 }
     };
     [
-        SolidBox { x0: 956.0, x1: 1198.0, y0: -370.0, y1: -107.0 },   // tutorial_cube_1
-        SolidBox { x0: 1617.0, x1: 1838.0, y0: -440.0, y1: 107.4 },   // tutorial_cylinder_1
-        SolidBox { x0: 2189.0, x1: 2423.0, y0: 166.4, y1: 486.0 },    // Wall_Collider (techo sobre plataforma)
-        plinth,                                                        // Plinth / Pyramid
-        SolidBox { x0: 4785.0, x1: 5016.0, y0: -430.0, y1: 81.4 },    // tutorial_cylinder_2
-        SolidBox { x0: 5006.0, x1: 5248.0, y0: -370.0, y1: -107.0 },  // tutorial_cube_2
-        SolidBox { x0: 6647.0, x1: 6889.0, y0: -370.0, y1: -107.0 },  // tutorial_cube_3
+        SolidBox { x0: 956.0, x1: 1198.0, y0: -370.0, y1: -107.0 }, // tutorial_cube_1
+        SolidBox { x0: 1617.0, x1: 1838.0, y0: -440.0, y1: 107.4 }, // tutorial_cylinder_1
+        SolidBox { x0: 2189.0, x1: 2423.0, y0: 166.4, y1: 486.0 },  // Wall_Collider (techo sobre plataforma)
+        plinth,                                                     // Plinth / Pyramid
+        SolidBox { x0: 4785.0, x1: 5016.0, y0: -430.0, y1: 81.4 },  // tutorial_cylinder_2
+        SolidBox { x0: 5006.0, x1: 5248.0, y0: -370.0, y1: -107.0 }, // tutorial_cube_2
+        SolidBox { x0: 6647.0, x1: 6889.0, y0: -370.0, y1: -107.0 }, // tutorial_cube_3
     ]
 }
 
@@ -80,7 +80,12 @@ pub(super) fn apply_parry_success(p: &mut IntroPlayer, vfx: &mut [IntroVfx; MAX_
 
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
-pub extern "C" fn tutorial_update(state: *mut TutorialState, input: *const InputState, interact_pressed: bool, dt: f32) {
+pub extern "C" fn tutorial_update(
+    state: *mut TutorialState,
+    input: *const InputState,
+    interact_pressed: bool,
+    dt: f32,
+) {
     if state.is_null() || input.is_null() || !dt.is_finite() || dt <= 0.0 {
         return;
     }

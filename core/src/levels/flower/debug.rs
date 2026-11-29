@@ -1,15 +1,15 @@
 //! Formas de colision de la flor para el overlay de depuracion de plataform_pc.
 //! Cada forma es [tipo, x, y, a, b, angulo]: tipo 0 circulo del jefe (a = radio), 1 caja del jefe (a, b = semiejes),
 //! 2 caja que dana, 3 circulo que dana, 4 circulo de parry, 5 plataforma, 6 caja que dana girada (angulo en rad).
+use super::colliders_plants::VINE_HAND_COLS;
+use super::consts::*;
 use super::game::*;
 use super::hits::*;
 use super::plants::col_box;
 use super::shots::*;
-use crate::types::*;
-use super::colliders_plants::VINE_HAND_COLS;
 use crate::coltab::frame;
-use super::consts::*;
 use crate::math::atan2f;
+use crate::types::*;
 
 pub const MAX_SHAPES: usize = 64;
 

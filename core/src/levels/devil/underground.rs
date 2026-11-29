@@ -127,9 +127,7 @@ pub fn step_devil_platforms(state: &mut GameState, dt: f32) {
     // 2. platforms_cr: sigue riseString; si la que toca no esta en Idle, espera (riseDelayRange) hasta
     //    que alguna lo este y pasa a la siguiente del patron sin subir nada. riseDuringTearPhase = false.
     //    Bit 0x80 de plat_seq_idx = esperando a que haya alguna plataforma libre.
-    if matches!(state.devil.boss_state, DEVIL_STATE_P2_GIANT | DEVIL_STATE_P3_HANDS)
-        && !phase_change_requested(state)
-    {
+    if matches!(state.devil.boss_state, DEVIL_STATE_P2_GIANT | DEVIL_STATE_P3_HANDS) && !phase_change_requested(state) {
         state.devil.plat_timer -= dt;
         let mut guard = 0;
         while state.devil.plat_timer <= 0.0 && guard < PLAT_RISE_SEQ.len() * 2 {
@@ -199,7 +197,7 @@ pub fn handle_underground_platforms_and_pit(state: &mut GameState, prev_player_y
     // 1. Aterrizaje sobre cualquiera de las plataformas vivas
     if state.y_norm >= 0.0 {
         for (p, &plat_x) in PLAT_X.iter().enumerate() {
-        let px = plat_x + PLAT_COLL_OFF_X;
+            let px = plat_x + PLAT_COLL_OFF_X;
             let pl = state.devil.plats[p];
             if pl.state_id == 5 {
                 continue;

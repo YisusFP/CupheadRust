@@ -81,11 +81,7 @@ pub(super) fn step_platform_player(
         return;
     }
 
-    if allow_shoot
-        && p.dash_timer <= 0.0
-        && p.super_meter >= EX_COST
-        && (p.grounded || p.ex_air_able)
-        && inp.ex_pressed
+    if allow_shoot && p.dash_timer <= 0.0 && p.super_meter >= EX_COST && (p.grounded || p.ex_air_able) && inp.ex_pressed
     {
         p.super_meter = (p.super_meter - EX_COST).max(0.0);
         p.ex_timer = EX_DURATION + dt;
@@ -280,7 +276,13 @@ pub(super) fn step_platform_player(
     } else if !p.grounded {
         2
     } else if p.ducking {
-        if p.is_shooting { 13 } else if p.duck_trans_timer > 0.0 { 31 } else { 3 }
+        if p.is_shooting {
+            13
+        } else if p.duck_trans_timer > 0.0 {
+            31
+        } else {
+            3
+        }
     } else if !p.locked && inp.move_x != 0 {
         if p.turn_timer > 0.0 {
             if p.is_shooting { 33 } else { 32 }

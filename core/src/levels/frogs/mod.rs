@@ -4,36 +4,37 @@
 #[allow(unused_imports)]
 pub use self::consts::*;
 #[allow(unused_imports)]
-pub use self::short::*;
+pub use self::firefly::*;
 #[allow(unused_imports)]
 pub use self::morph::*;
 #[allow(unused_imports)]
+pub use self::rand::*;
+#[allow(unused_imports)]
+pub use self::short::*;
+#[allow(unused_imports)]
 pub use self::sim::*;
 #[allow(unused_imports)]
-pub use self::firefly::*;
-#[allow(unused_imports)]
 pub use self::tall::*;
-#[allow(unused_imports)]
-pub use self::rand::*;
 
 mod anim;
+#[rustfmt::skip]
 mod colliders;
 mod consts;
+mod ease;
+mod firefly;
 mod game;
 mod hits;
-mod ease;
 mod morph;
-mod firefly;
 use crate::levels::rand;
+#[cfg(test)]
+mod anim_gen_tests;
 mod sched;
 mod short;
 #[cfg(test)]
-mod anim_gen_tests;
-#[cfg(test)]
-#[allow(dead_code)]
+#[rustfmt::skip]
 mod anim_short_gen;
 #[cfg(test)]
-#[allow(dead_code)]
+#[rustfmt::skip]
 mod anim_tall_gen;
 mod sfx;
 mod sim;
@@ -48,6 +49,6 @@ pub use self::game::*;
 pub use self::hits::*;
 
 #[allow(unused_imports)]
-pub use self::view::*;
-#[allow(unused_imports)]
 pub use self::anim::*;
+#[allow(unused_imports)]
+pub use self::view::*;

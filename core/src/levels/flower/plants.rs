@@ -3,7 +3,6 @@ use super::anim_mini_gen as mg;
 use super::colliders::*;
 use super::colliders_plants::*;
 use super::consts::*;
-use super::props_gen::*;
 use super::sim::*;
 use super::state::*;
 use crate::levels::common::*;
@@ -102,7 +101,17 @@ impl FlowerSim {
         }
         for v in new_venus.iter().take(nv) {
             if let Some(q) = self.venus.iter_mut().find(|q| !q.alive) {
-                *q = Venus { alive: true, x: v.0, y: v.1, ang: core::f32::consts::PI, hp: ep.venus_plant_hp as f32, t: 0.0, dying: 0.0, lock: false, off: 0.0 };
+                *q = Venus {
+                    alive: true,
+                    x: v.0,
+                    y: v.1,
+                    ang: core::f32::consts::PI,
+                    hp: ep.venus_plant_hp as f32,
+                    t: 0.0,
+                    dying: 0.0,
+                    lock: false,
+                    off: 0.0,
+                };
             }
         }
         if let Some((x, y)) = new_chomp {

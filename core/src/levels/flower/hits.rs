@@ -3,8 +3,8 @@ use super::anim_man_gen as am;
 use super::anim_mini_gen as mg;
 use super::colliders::*;
 use super::colliders_plants::*;
-use super::consts::*;
 use super::consts::GROUND_Y;
+use super::consts::*;
 use super::game::*;
 use super::plants::col_box;
 use super::sim::*;
@@ -34,7 +34,12 @@ pub fn adr_box(s: &FlowerSim) -> (f32, f32, f32, f32) {
 pub fn damage_boxes(s: &FlowerSim, out: &mut [(f32, f32, f32, f32); 5]) -> usize {
     let st = s.man.state as usize;
     let mut n = 0;
-    let parts: [(&[ColE], (f32, f32)); 4] = [(LHAND_COLS[st], LHAND_POS), (RHAND_COLS[st], RHAND_POS), (LFOOT_COLS[st], LFOOT_POS), (RFOOT_COLS[st], RFOOT_POS)];
+    let parts: [(&[ColE], (f32, f32)); 4] = [
+        (LHAND_COLS[st], LHAND_POS),
+        (RHAND_COLS[st], RHAND_POS),
+        (LFOOT_COLS[st], LFOOT_POS),
+        (RFOOT_COLS[st], RFOOT_POS),
+    ];
     for (rows, pos) in parts {
         let c = frame(rows, 24.0, s.man.t, true);
         if c.0 {
@@ -137,7 +142,11 @@ pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) ->
         }
     }
     for c in s.clouds.iter().filter(|c| c.alive) {
-        hit |= if c.exploding { hurt(px, py, hw, hh, (c.x, c.y, 102.0, 102.0)) } else { circle_box(c.x, c.y, 30.0, px, py, hw, hh) };
+        hit |= if c.exploding {
+            hurt(px, py, hw, hh, (c.x, c.y, 102.0, 102.0))
+        } else {
+            circle_box(c.x, c.y, 30.0, px, py, hw, hh)
+        };
     }
     for q in s.pollen.iter_mut().filter(|q| q.alive) {
         if circle_box(q.x, q.y, super::shots::POLLEN_R, px, py, hw, hh) {
@@ -179,17 +188,29 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
     {
         let s = &game(state).sim;
         for (i, q) in s.pollen.iter().enumerate() {
-            if q.alive && q.pink && (q.x - px).powi(2) + (q.y - py).powi(2) <= (PARRY_RADIUS + super::shots::POLLEN_R).powi(2) {
+            if q.alive
+                && q.pink
+                && (q.x - px).powi(2) + (q.y - py).powi(2) <= (PARRY_RADIUS + super::shots::POLLEN_R).powi(2)
+            {
                 hit = Some((q.x, q.y, 0, i));
             }
         }
         for (i, q) in s.mbuls.iter().enumerate() {
-            if hit.is_none() && q.alive && !q.friendly && (q.x - px).powi(2) + (q.y - py).powi(2) <= (PARRY_RADIUS + 20.0).powi(2) {
+            if hit.is_none()
+                && q.alive
+                && !q.friendly
+                && (q.x - px).powi(2) + (q.y - py).powi(2) <= (PARRY_RADIUS + 20.0).powi(2)
+            {
                 hit = Some((q.x, q.y, 1, i));
             }
         }
         for (i, q) in s.seeds.iter().enumerate() {
-            if hit.is_none() && q.alive && q.kind == 2 && !q.landed && (q.x - px).powi(2) + (q.y - py).powi(2) <= (PARRY_RADIUS + 16.0).powi(2) {
+            if hit.is_none()
+                && q.alive
+                && q.kind == 2
+                && !q.landed
+                && (q.x - px).powi(2) + (q.y - py).powi(2) <= (PARRY_RADIUS + 16.0).powi(2)
+            {
                 hit = Some((q.x, q.y, 2, i));
             }
         }

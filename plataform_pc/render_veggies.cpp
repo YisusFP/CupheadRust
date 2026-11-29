@@ -127,9 +127,9 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
     const SpriteAnimDef *danims = (e.phase < 2) ? DIRT_ANIMS : CARROT_ANIMS;
     const SpriteFrame *dframes = (e.phase < 2) ? DIRT_FRAMES : CARROT_FRAMES;
     const Sprite *dpages = (e.phase < 2) ? assets.dirt : assets.carrot;
-    int id_shake = (e.phase < 2) ? DIRT_SHAKE : CARROT_DIRT_SHAKE;
-    int id_front = (e.phase < 2) ? DIRT_FRONT : CARROT_DIRT_FRONT;
-    int id_back = (e.phase < 2) ? DIRT_BACK : CARROT_DIRT_BACK;
+    int id_shake = (e.phase < 2) ? (int)DIRT_SHAKE : (int)CARROT_DIRT_SHAKE;
+    int id_front = (e.phase < 2) ? (int)DIRT_FRONT : (int)CARROT_DIRT_FRONT;
+    int id_back = (e.phase < 2) ? (int)DIRT_BACK : (int)CARROT_DIRT_BACK;
 
     bool use_shake = (e.anim_id == 4 && e.anim_time < (e.phase == 0 ? 0.875f : 0.20f));
     float dirt_t = (e.anim_id == 4)
@@ -179,7 +179,7 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
             }
             else
             {
-                aid = (e.anim_id < POTATO_ANIM_COUNT) ? e.anim_id : POTATO_IDLE;
+                aid = (e.anim_id < POTATO_ANIM_COUNT) ? e.anim_id : (int)POTATO_IDLE;
                 if (e.anim_id == 4)
                     anim_t = e.anim_time - 0.875f;
             }

@@ -18,16 +18,50 @@ fn check(table: &AnimTable, names: &[u8], len: &[f32], next: &[u8]) {
 #[test]
 fn short_generated_table_matches_hand_written() {
     use super::anim_short_gen::*;
-    let names = [S_IDLE, S_RAGE, S_RAGE_ANTICIPATE_LOOP, S_RAGE_ANTICIPATE_END, S_RAGE_ATTACK_LOOP, S_RAGE_ATTACK_END,
-        S_CLAP, S_CLAP_SHOOT, S_CLAP_END, S_ROLL, S_ROLL_DELAY, S_ROLL_START, S_ROLL_LOOP, S_ROLL_END, S_CLAP_DELAY,
-        S_INTRO_START, S_INTRO, S_INTRO_LOOP, S_INTRO_END];
+    let names = [
+        S_IDLE,
+        S_RAGE,
+        S_RAGE_ANTICIPATE_LOOP,
+        S_RAGE_ANTICIPATE_END,
+        S_RAGE_ATTACK_LOOP,
+        S_RAGE_ATTACK_END,
+        S_CLAP,
+        S_CLAP_SHOOT,
+        S_CLAP_END,
+        S_ROLL,
+        S_ROLL_DELAY,
+        S_ROLL_START,
+        S_ROLL_LOOP,
+        S_ROLL_END,
+        S_CLAP_DELAY,
+        S_INTRO_START,
+        S_INTRO,
+        S_INTRO_LOOP,
+        S_INTRO_END,
+    ];
     check(&TABLE, &names, &SHORT_LEN, &SHORT_NEXT);
 }
 
 #[test]
 fn tall_generated_table_matches_hand_written() {
     use super::anim_tall_gen::*;
-    let names = [S_IDLE, S_FAN, S_FAN_ATTACK, S_FAN_END, S_SPIT, S_SPIT_BUILDUP, S_SPIT_DELAY, S_SPIT_DELAY_END,
-        S_SPIT_SHOOT, S_SPIT_SHOOT_REPEAT, S_SPIT_SHOOT_END, S_MORPH, S_MORPH_END, S_MORPH_LOOP, S_INTRO_START, S_INTRO];
+    let names = [
+        S_IDLE,
+        S_FAN,
+        S_FAN_ATTACK,
+        S_FAN_END,
+        S_SPIT,
+        S_SPIT_BUILDUP,
+        S_SPIT_DELAY,
+        S_SPIT_DELAY_END,
+        S_SPIT_SHOOT,
+        S_SPIT_SHOOT_REPEAT,
+        S_SPIT_SHOOT_END,
+        S_MORPH,
+        S_MORPH_END,
+        S_MORPH_LOOP,
+        S_INTRO_START,
+        S_INTRO,
+    ];
     check(&TABLE, &names, &TALL_LEN, &TALL_NEXT);
 }

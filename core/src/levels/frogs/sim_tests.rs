@@ -1,10 +1,7 @@
 // Pruebas del director de las ranas.
-use super::sim::*;
-use super::consts::*;
 mod a {
-    use super::super::sim::*;
     use super::super::consts::*;
-    use super::super::morph::*;
+    use super::super::sim::*;
 
     fn run(sim: &mut FrogsSim, secs: f32) {
         let mut t = 0.0;
@@ -88,9 +85,8 @@ mod a {
 }
 
 mod b {
-    use super::super::sim::*;
     use super::super::consts::*;
-    use super::super::morph::*;
+    use super::super::sim::*;
 
     fn to_morph(seed: u32) -> FrogsSim {
         let mut sim = FrogsSim::new(seed);

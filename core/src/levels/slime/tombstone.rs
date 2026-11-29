@@ -8,16 +8,16 @@
 //! clip del golpe sigue reproduciendose (eventos de daño incluidos).
 use super::*;
 
-const START_Y: f32 = 550.0;     // private const float startY
+const START_Y: f32 = 550.0; // private const float startY
 const ON_GROUND_Y: f32 = -80.0; // private const float onGroundY
-const MAX_X: f32 = 500.0;       // private const float maxX
-const FALL_TIME: f32 = 0.2;     // private const float fallTime
-const CRUSH_Y: f32 = 70.0;      // private const float crushSlimeY
-const MOVE_SPEED: f32 = 950.0;  // properties.tombstone.moveSpeed
+const MAX_X: f32 = 500.0; // private const float maxX
+const FALL_TIME: f32 = 0.2; // private const float fallTime
+const CRUSH_Y: f32 = 70.0; // private const float crushSlimeY
+const MOVE_SPEED: f32 = 950.0; // properties.tombstone.moveSpeed
 const ANTICIPATION_HOLD: f32 = 0.35;
-const MOVE_START_LEN: f32 = 0.125;   // Move_*_Start
-const TURN_LEN: f32 = 0.29166666;    // Turn_Left_To_Right / Turn_Right_To_Left
-const DUST_START_LEN: f32 = 0.25;    // Dust_Start
+const MOVE_START_LEN: f32 = 0.125; // Move_*_Start
+const TURN_LEN: f32 = 0.29166666; // Turn_Left_To_Right / Turn_Right_To_Left
+const DUST_START_LEN: f32 = 0.25; // Dust_Start
 const DUST_START_END_LEN: f32 = 0.29166666; // Dust_Start_End
 const DUST_END_LEN: f32 = 0.20833334;
 const SMASH_CLIP_LEN: f32 = 0.75;

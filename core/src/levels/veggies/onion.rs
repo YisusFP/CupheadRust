@@ -14,7 +14,7 @@ const PATTERNS: [[f32; 11]; 7] = [
 ];
 
 // LevelProperties.Veggies.Onion (modo Normal, LevelProperties.cs:19584)
-const TEAR_ANTICIPATE: f32 = 0.2;  // properties.tearAnticipate
+const TEAR_ANTICIPATE: f32 = 0.2; // properties.tearAnticipate
 const TEAR_COMMA_DELAY: f32 = 0.2; // properties.tearCommaDelay
 const PATTERN_LEN: i32 = 11;
 

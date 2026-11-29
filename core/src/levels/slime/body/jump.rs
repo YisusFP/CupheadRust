@@ -42,7 +42,6 @@ pub fn begin_big_death(s: &mut SlimeState) {
     s.anim_time = 0.0;
 }
 
-
 pub fn update(state: &mut GameState, s: &mut SlimeState, dt: f32) {
     s.anim_time += dt;
     match s.sub {
@@ -135,7 +134,6 @@ pub(super) fn update_takeoff(_state: &mut GameState, s: &mut SlimeState, dt: f32
     s.move_dir = s.facing;
     set_anim(s, jump_up(big));
 }
-
 
 pub(super) fn update_air(state: &mut GameState, s: &mut SlimeState, dt: f32) {
     let big = s.mode == MODE_BIG;

@@ -1,10 +1,10 @@
 // Union entre la simulacion de Ribby & Croaks (sim.rs) y el GameState del juego:
 // golpes a los jefes, dano al jugador, parry, viento del abanico y K.O.
+use super::anim::*;
 use super::consts::{FROGS_HP, SHORT_POS};
+use super::hits::platforms_after_player;
 use super::morph::*;
 use super::sim::*;
-use super::anim::*;
-use super::hits::platforms_after_player;
 use crate::types::*;
 
 pub const FROGS_GROUND_Y: f32 = super::consts::GROUND_Y;
@@ -63,15 +63,46 @@ pub fn init(state: &mut GameState) {
     let sim = FrogsSim::new(seed);
     let hp = sim.hp;
     let g = FrogsGame {
-        sim, sfx: 0, loops: 0, pend: 0, dead_loops: 0, sp: Prev::new(), last_target: 0, last_idx: 0, short_anim_t: 0.0, tall_anim_t: 0.0, morph_anim_t: 0.0,
-        fire_age: [0.0; MAX_FIREBALLS], clap_age: [0.0; MAX_CLAPS], firefly_age: [0.0; MAX_FIREFLIES],
-        coin_age: [0.0; MAX_COINS], slot_age: [0.0; MAX_SLOT_BULLETS], ko_t: 0.0, ko_burst: 0,
-        ride: -1, ride_x: 0.0, prev_shake: 0.0, intro_clock: 0.0,
+        sim,
+        sfx: 0,
+        loops: 0,
+        pend: 0,
+        dead_loops: 0,
+        sp: Prev::new(),
+        last_target: 0,
+        last_idx: 0,
+        short_anim_t: 0.0,
+        tall_anim_t: 0.0,
+        morph_anim_t: 0.0,
+        fire_age: [0.0; MAX_FIREBALLS],
+        clap_age: [0.0; MAX_CLAPS],
+        firefly_age: [0.0; MAX_FIREFLIES],
+        coin_age: [0.0; MAX_COINS],
+        slot_age: [0.0; MAX_SLOT_BULLETS],
+        ko_t: 0.0,
+        ko_burst: 0,
+        ride: -1,
+        ride_x: 0.0,
+        prev_shake: 0.0,
+        intro_clock: 0.0,
     };
     unsafe { core::ptr::write(state.level_data.as_mut_ptr() as *mut FrogsGame, g) };
     state.enemy = Enemy {
-        alive: true, x: SHORT_POS.0, y: SHORT_POS.1, half_w: 100.0, half_h: 160.0, hp, max_hp: hp,
-        hit_flash: 0.0, anim_id: 0, anim_time: 0.0, shot_fired: false, burst_index: 0, phase: 0, beam_vx: 0.0, beam_vy: 0.0,
+        alive: true,
+        x: SHORT_POS.0,
+        y: SHORT_POS.1,
+        half_w: 100.0,
+        half_h: 160.0,
+        hp,
+        max_hp: hp,
+        hit_flash: 0.0,
+        anim_id: 0,
+        anim_time: 0.0,
+        shot_fired: false,
+        burst_index: 0,
+        phase: 0,
+        beam_vx: 0.0,
+        beam_vy: 0.0,
     };
 }
 
@@ -132,7 +163,8 @@ pub fn update(state: &mut GameState, dt: f32) {
     g.short_anim_t = g.sim.short.anim_t;
     g.tall_anim_t = g.sim.tall.anim_t;
     g.morph_anim_t += dt;
-    let (sim_ref, fa, ca, ffa, coa, sla) = (g.sim, &mut g.fire_age, &mut g.clap_age, &mut g.firefly_age, &mut g.coin_age, &mut g.slot_age);
+    let (sim_ref, fa, ca, ffa, coa, sla) =
+        (g.sim, &mut g.fire_age, &mut g.clap_age, &mut g.firefly_age, &mut g.coin_age, &mut g.slot_age);
     age(fa, |i| sim_ref.fireballs[i].alive, dt);
     age(ca, |i| sim_ref.claps[i].alive, dt);
     age(ffa, |i| sim_ref.fireflies[i].alive, dt);
@@ -173,7 +205,18 @@ fn knockout(state: &mut GameState, dt: f32) {
         let first = g.ko_burst == 1;
         let ox = crate::levels::frogs::rand_range(&mut state.vfx_rng, -200.0, 200.0);
         let oy = crate::levels::frogs::rand_range(&mut state.vfx_rng, -150.0, 250.0);
-        crate::vfx::spawn_vfx(state, VFX_BOSS_EXPLO, 0, MORPH_POS.0 - 180.0 + ox, MORPH_POS.1 + 330.0 + oy, 0.0, 0.0, 0.0, 0.0, 1);
+        crate::vfx::spawn_vfx(
+            state,
+            VFX_BOSS_EXPLO,
+            0,
+            MORPH_POS.0 - 180.0 + ox,
+            MORPH_POS.1 + 330.0 + oy,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1,
+        );
         crate::vfx::trigger_shake(state, 10.0, 0.40);
         if first {
             state.sfx_flags |= SFX_BOSS_EXPLO;

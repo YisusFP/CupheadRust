@@ -1,10 +1,10 @@
 //! PlanePlayerMotor.cs: el avion mueve un punto objetivo (`pos`) y el transform
 //! lo persigue con Lerp(15 * dt) — por eso el avion tiene esa inercia suave.
 
-pub const SPEED: f32 = 520.0;          // Properties.speed
-pub const SHRUNK_SPEED: f32 = 720.0;   // Properties.shrunkSpeed
+pub const SPEED: f32 = 520.0; // Properties.speed
+pub const SHRUNK_SPEED: f32 = 720.0; // Properties.shrunkSpeed
 pub const DIAGONAL_FALLOFF: f32 = 0.75;
-pub const EASING: f32 = 15.0;          // EASING_TIME (factor del Lerp)
+pub const EASING: f32 = 15.0; // EASING_TIME (factor del Lerp)
 pub const HIT_STUN_TIME: f32 = 0.15;
 pub const PADDING_TOP: f32 = 65.0;
 pub const PADDING_BOTTOM: f32 = 35.0;

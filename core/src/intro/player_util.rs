@@ -7,8 +7,18 @@ pub(super) fn empty_bullet() -> IntroBullet {
 
 pub(super) fn empty_ex() -> IntroExBullet {
     IntroExBullet {
-        x: 0.0, y: 0.0, vx: 0.0, vy: 0.0, anim_time: 0.0, total_damage: 0.0,
-        hit_cd: 0.0, freeze_timer: 0.0, active: false, dead: false, _p0: 0, _p1: 0,
+        x: 0.0,
+        y: 0.0,
+        vx: 0.0,
+        vy: 0.0,
+        anim_time: 0.0,
+        total_damage: 0.0,
+        hit_cd: 0.0,
+        freeze_timer: 0.0,
+        active: false,
+        dead: false,
+        _p0: 0,
+        _p1: 0,
     }
 }
 
@@ -141,7 +151,11 @@ pub(super) fn muzzle_pos(p: &IntroPlayer) -> (f32, f32) {
     }
 }
 
-pub(super) fn fire_peashot(p: &mut IntroPlayer, bullets: &mut [IntroBullet; MAX_INTRO_BULLETS], vfx: &mut [IntroVfx; MAX_INTRO_VFX]) {
+pub(super) fn fire_peashot(
+    p: &mut IntroPlayer,
+    bullets: &mut [IntroBullet; MAX_INTRO_BULLETS],
+    vfx: &mut [IntroVfx; MAX_INTRO_VFX],
+) {
     if p.fire_timer > 0.0 {
         return;
     }

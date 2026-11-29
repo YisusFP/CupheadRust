@@ -4,8 +4,7 @@ use super::*;
 #[test]
 fn worldmap_movement_dust_collisions_camera_and_bridge_crossing() {
     use crate::worldmap::{
-        map_init, map_update, world1_colliders::*, MapInput, MapState, MAP_CAM_HALF_H,
-        MAP_CAM_HALF_W, MAP_MOVE_SPEED,
+        MAP_CAM_HALF_H, MAP_CAM_HALF_W, MAP_MOVE_SPEED, MapInput, MapState, map_init, map_update, world1_colliders::*,
     };
 
     let dt = 1.0 / 60.0;
@@ -196,8 +195,14 @@ fn startup_menu_splash_title_slots_player_select_delete_and_options() {
 
     let dt = 1.0 / 60.0;
     let empty = MenuInput {
-        up: false, down: false, left: false, right: false,
-        confirm: false, back: false, delete_pressed: false, any_key: false,
+        up: false,
+        down: false,
+        left: false,
+        right: false,
+        confirm: false,
+        back: false,
+        delete_pressed: false,
+        any_key: false,
     };
 
     let mut ms = core::mem::MaybeUninit::<MenuState>::zeroed();
@@ -248,9 +253,12 @@ fn startup_menu_splash_title_slots_player_select_delete_and_options() {
     }
 
     // 3. Main Menu -> Options (Audio/Visual/Language) -> ajustar y volver
-    let mut down = empty; down.down = true;
-    let mut left = empty; left.left = true;
-    let mut back = empty; back.back = true;
+    let mut down = empty;
+    down.down = true;
+    let mut left = empty;
+    left.left = true;
+    let mut back = empty;
+    back.back = true;
 
     menu_update(&mut ms, &down, dt);
     assert_eq!(ms.main_cursor, 1);
@@ -300,7 +308,8 @@ fn startup_menu_splash_title_slots_player_select_delete_and_options() {
     ms.timer = 1.0;
 
     // 4. Main Menu -> Slot Select -> Player Select (Zoom In + 45f confirm) -> Start New Game -> Re-enter used slot -> Delete
-    let mut up = empty; up.up = true;
+    let mut up = empty;
+    up.up = true;
     menu_update(&mut ms, &up, dt);
     assert_eq!(ms.main_cursor, 0);
     menu_update(&mut ms, &confirm, dt);
@@ -338,19 +347,24 @@ fn startup_menu_splash_title_slots_player_select_delete_and_options() {
     menu_update(&mut ms, &confirm, dt);
     assert_eq!(ms.screen, MENU_SCREEN_PLAYER_SELECT);
     assert_eq!(ms.player_cursor, 1);
-    for _ in 0..9 { menu_update(&mut ms, &empty, dt); }
+    for _ in 0..9 {
+        menu_update(&mut ms, &empty, dt);
+    }
     menu_update(&mut ms, &back, dt);
     assert_eq!(ms.pselect_phase, PSEL_ZOOM_OUT);
-    for _ in 0..9 { menu_update(&mut ms, &empty, dt); }
+    for _ in 0..9 {
+        menu_update(&mut ms, &empty, dt);
+    }
     assert_eq!(ms.screen, MENU_SCREEN_SLOTS);
     assert!(ms.slot_noise_timer > 0.0);
 
     // Probar borrado con confirmacion YES (0)
-    let mut del = empty; del.delete_pressed = true;
+    let mut del = empty;
+    del.delete_pressed = true;
     menu_update(&mut ms, &del, dt);
     assert_eq!(ms.screen, MENU_SCREEN_CONFIRM_DELETE);
     assert_eq!(ms.delete_cursor, 1); // NO por defecto
-    menu_update(&mut ms, &up, dt);  // YES (0)
+    menu_update(&mut ms, &up, dt); // YES (0)
     menu_update(&mut ms, &confirm, dt);
     assert_eq!(ms.screen, MENU_SCREEN_SLOTS);
     assert!(!ms.slots[0].used);

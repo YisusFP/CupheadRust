@@ -12,11 +12,30 @@ pub(super) fn update_options(s: &mut MenuState, inp: &MenuInput, dt: f32) {
     } else if inp.confirm {
         s.sfx_flags |= MENU_SFX_SELECT;
         match s.opt_cursor {
-            0 => { s.screen = MENU_SCREEN_OPT_AUDIO; s.sub_cursor = 0; s.timer = 0.0; }
-            1 => { s.screen = MENU_SCREEN_OPT_VISUAL; s.sub_cursor = 0; s.timer = 0.0; }
-            2 => { s.screen = MENU_SCREEN_OPT_CONTROLS; s.sub_cursor = 0; s.timer = 0.0; }
-            3 => { s.screen = MENU_SCREEN_OPT_LANGUAGE; s.sub_cursor = 0; s.timer = 0.0; }
-            _ => { s.screen = if s.in_pause { MENU_SCREEN_PAUSE } else { MENU_SCREEN_MAIN }; s.timer = 1.0; }
+            0 => {
+                s.screen = MENU_SCREEN_OPT_AUDIO;
+                s.sub_cursor = 0;
+                s.timer = 0.0;
+            }
+            1 => {
+                s.screen = MENU_SCREEN_OPT_VISUAL;
+                s.sub_cursor = 0;
+                s.timer = 0.0;
+            }
+            2 => {
+                s.screen = MENU_SCREEN_OPT_CONTROLS;
+                s.sub_cursor = 0;
+                s.timer = 0.0;
+            }
+            3 => {
+                s.screen = MENU_SCREEN_OPT_LANGUAGE;
+                s.sub_cursor = 0;
+                s.timer = 0.0;
+            }
+            _ => {
+                s.screen = if s.in_pause { MENU_SCREEN_PAUSE } else { MENU_SCREEN_MAIN };
+                s.timer = 1.0;
+            }
         }
     } else if inp.back {
         s.screen = if s.in_pause { MENU_SCREEN_PAUSE } else { MENU_SCREEN_MAIN };
@@ -39,15 +58,27 @@ pub(super) fn update_opt_audio(s: &mut MenuState, inp: &MenuInput, dt: f32) {
         match s.sub_cursor {
             0 => {
                 let nv = (s.master_vol as i8 + dir).clamp(0, 10) as u8;
-                if nv != s.master_vol { s.master_vol = nv; s.action = MENU_ACT_APPLY_OPTIONS; s.sfx_flags |= MENU_SFX_SELECT; }
+                if nv != s.master_vol {
+                    s.master_vol = nv;
+                    s.action = MENU_ACT_APPLY_OPTIONS;
+                    s.sfx_flags |= MENU_SFX_SELECT;
+                }
             }
             1 => {
                 let nv = (s.sfx_vol as i8 + dir).clamp(0, 10) as u8;
-                if nv != s.sfx_vol { s.sfx_vol = nv; s.action = MENU_ACT_APPLY_OPTIONS; s.sfx_flags |= MENU_SFX_SELECT; }
+                if nv != s.sfx_vol {
+                    s.sfx_vol = nv;
+                    s.action = MENU_ACT_APPLY_OPTIONS;
+                    s.sfx_flags |= MENU_SFX_SELECT;
+                }
             }
             2 => {
                 let nv = (s.music_vol as i8 + dir).clamp(0, 10) as u8;
-                if nv != s.music_vol { s.music_vol = nv; s.action = MENU_ACT_APPLY_OPTIONS; s.sfx_flags |= MENU_SFX_SELECT; }
+                if nv != s.music_vol {
+                    s.music_vol = nv;
+                    s.action = MENU_ACT_APPLY_OPTIONS;
+                    s.sfx_flags |= MENU_SFX_SELECT;
+                }
             }
             3 => {
                 s.vintage_mode = !s.vintage_mode;
@@ -102,15 +133,27 @@ pub(super) fn update_opt_visual(s: &mut MenuState, inp: &MenuInput, dt: f32) {
             }
             3 => {
                 let nv = (s.overscan as i8 + dir).clamp(0, 10) as u8;
-                if nv != s.overscan { s.overscan = nv; s.action = MENU_ACT_APPLY_OPTIONS; s.sfx_flags |= MENU_SFX_SELECT; }
+                if nv != s.overscan {
+                    s.overscan = nv;
+                    s.action = MENU_ACT_APPLY_OPTIONS;
+                    s.sfx_flags |= MENU_SFX_SELECT;
+                }
             }
             4 => {
                 let nv = (s.brightness as i8 + dir).clamp(0, 10) as u8;
-                if nv != s.brightness { s.brightness = nv; s.action = MENU_ACT_APPLY_OPTIONS; s.sfx_flags |= MENU_SFX_SELECT; }
+                if nv != s.brightness {
+                    s.brightness = nv;
+                    s.action = MENU_ACT_APPLY_OPTIONS;
+                    s.sfx_flags |= MENU_SFX_SELECT;
+                }
             }
             5 => {
                 let nv = (s.color_bleed as i8 + dir).clamp(0, 10) as u8;
-                if nv != s.color_bleed { s.color_bleed = nv; s.action = MENU_ACT_APPLY_OPTIONS; s.sfx_flags |= MENU_SFX_SELECT; }
+                if nv != s.color_bleed {
+                    s.color_bleed = nv;
+                    s.action = MENU_ACT_APPLY_OPTIONS;
+                    s.sfx_flags |= MENU_SFX_SELECT;
+                }
             }
             6 => {
                 s.filter = ((s.filter as i8 + dir + 3) % 3) as u8;

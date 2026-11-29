@@ -172,11 +172,8 @@ pub(super) fn update_throne_room(state: &mut GameState, dt: f32, phase_pending: 
                 0 => {
                     if state.devil.state_timer >= 46.0 / 24.0 {
                         state.devil.sub_phase = 1;
-                        state.devil.body_anim = if state.devil.dragon_left {
-                            ANIM_DRAGON_LEFT
-                        } else {
-                            ANIM_DRAGON_RIGHT
-                        };
+                        state.devil.body_anim =
+                            if state.devil.dragon_left { ANIM_DRAGON_LEFT } else { ANIM_DRAGON_RIGHT };
                         state.enemy.anim_time = 0.0;
                         state.devil.state_timer = 0.0;
                     }
@@ -184,11 +181,8 @@ pub(super) fn update_throne_room(state: &mut GameState, dt: f32, phase_pending: 
                 1 => {
                     if state.devil.state_timer >= 5.0 / 24.0 {
                         state.devil.sub_phase = 2;
-                        state.devil.body_anim = if state.devil.dragon_left {
-                            ANIM_DRAGON_MID_L
-                        } else {
-                            ANIM_DRAGON_MID_R
-                        };
+                        state.devil.body_anim =
+                            if state.devil.dragon_left { ANIM_DRAGON_MID_L } else { ANIM_DRAGON_MID_R };
                         state.enemy.anim_time = 0.0;
                         state.devil.dragon_state = 1;
                         state.devil.dragon_timer = 0.0;
@@ -271,11 +265,8 @@ pub(super) fn update_throne_room(state: &mut GameState, dt: f32, phase_pending: 
                     }
                 }
                 _ => {
-                    let bouncers_busy = state
-                        .devil
-                        .flames
-                        .iter()
-                        .any(|f| f.active && f.kind == 0 && f.bounces_left > 0);
+                    let bouncers_busy =
+                        state.devil.flames.iter().any(|f| f.active && f.kind == 0 && f.bounces_left > 0);
                     if !bouncers_busy {
                         if state.devil.hesitate_timer > 0.0 {
                             state.devil.hesitate_timer -= dt;

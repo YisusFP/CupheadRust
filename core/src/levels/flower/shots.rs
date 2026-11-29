@@ -1,7 +1,6 @@
 //! Proyectiles de la flor: boomerang, balas de semilla, nube bomba, polen y balas de la mini flor.
 use super::anim_man_gen as am;
 use super::consts::*;
-use super::props_gen::*;
 use super::sim::*;
 use super::state::*;
 use crate::levels::common::*;
@@ -40,7 +39,10 @@ impl FlowerSim {
         let n = self.state().bullets.number_of_projectiles.clamp(1, MAX_BUL as i32) as usize;
         for k in 0..n {
             let f = if n > 1 { k as f32 / (n - 1) as f32 } else { 0.0 };
-            let (x, y) = (BOTTOM_SPAWN.0 + (TOP_SPAWN.0 - BOTTOM_SPAWN.0) * f, BOTTOM_SPAWN.1 + (TOP_SPAWN.1 - BOTTOM_SPAWN.1) * f);
+            let (x, y) = (
+                BOTTOM_SPAWN.0 + (TOP_SPAWN.0 - BOTTOM_SPAWN.0) * f,
+                BOTTOM_SPAWN.1 + (TOP_SPAWN.1 - BOTTOM_SPAWN.1) * f,
+            );
             if let Some(b) = self.buls.iter_mut().find(|b| !b.alive) {
                 *b = Bul { alive: true, launched: false, x, y, dx: -1.0, dy: 0.0, t: 0.0 };
             }

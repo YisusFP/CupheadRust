@@ -25,13 +25,7 @@ pub extern "C" fn game_init(state: *mut GameState, seed: u32) {
         aim_x: 1,
         aim_y: 0,
         fire_timer: 0.0,
-        bullets: [Bullet {
-            active: false,
-            x: 0.0,
-            y: 0.0,
-            vx: 0.0,
-            vy: 0.0,
-        }; MAX_BULLETS],
+        bullets: [Bullet { active: false, x: 0.0, y: 0.0, vx: 0.0, vy: 0.0 }; MAX_BULLETS],
         enemy: Enemy {
             alive: true,
             x: 400.65,
@@ -111,11 +105,7 @@ pub extern "C" fn game_init(state: *mut GameState, seed: u32) {
                 hit_flash: 0.0,
                 rot: 0.0,
             },
-            bg_carrots: [BgCarrot {
-                active: false,
-                x: 0.0,
-                y: 0.0,
-            }; MAX_BG_CARROTS],
+            bg_carrots: [BgCarrot { active: false, x: 0.0, y: 0.0 }; MAX_BG_CARROTS],
             carrot_homing_right: false,
             onion_drops: 0,
             _vpad0: 0,

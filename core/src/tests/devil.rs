@@ -70,7 +70,7 @@ fn devil_normal_all_four_phases_spider_bouncer_platforms_and_knockout() {
     s.devil.sub_phase = 0;
     s.devil.state_timer = 1.12;
     s.devil.pitchfork_group = 0; // [4, 6, 5]
-    s.devil.pitchfork_idx = 2;   // -> avanza a 0 ('4' FourFlameBouncer)
+    s.devil.pitchfork_idx = 2; // -> avanza a 0 ('4' FourFlameBouncer)
     game_update(&mut s, &empty_input(), dt);
     assert!(s.devil.flames[0].active && s.devil.flames[0].kind == 0);
     for _ in 0..170 {
@@ -88,7 +88,7 @@ fn devil_normal_all_four_phases_spider_bouncer_platforms_and_knockout() {
     s.devil.sub_phase = 0;
     s.devil.state_timer = 1.12;
     s.devil.pitchfork_group = 1; // [5, 4, 6, 4]
-    s.devil.pitchfork_idx = 3;   // -> avanza a 0 ('5' FiveFlameSpinner)
+    s.devil.pitchfork_idx = 3; // -> avanza a 0 ('5' FiveFlameSpinner)
     game_update(&mut s, &empty_input(), dt);
     assert!(s.devil.flames[0].active && s.devil.flames[0].kind == 1 && s.devil.flames[0].parryable);
     assert!(s.devil.flames[1].active && s.devil.flames[1].kind == 2);
@@ -456,7 +456,7 @@ fn devil_minion_ex_damage_waits_between_overlapping_hits() {
 
 #[test]
 fn devil_sinks_a_raised_platform_without_snapping_down() {
-    use crate::levels::devil::{step_devil_platforms, PLAT_BASE_Y};
+    use crate::levels::devil::{PLAT_BASE_Y, step_devil_platforms};
 
     let mut state = fresh_state(42);
     let dt = 1.0 / 60.0;

@@ -64,20 +64,8 @@ pub fn spawn_vfx(
 ) {
     for v in state.vfx.iter_mut() {
         if !v.active {
-            *v = Vfx {
-                x,
-                y,
-                vx,
-                vy,
-                anim_time: 0.0,
-                gravity,
-                rot: 0.0,
-                rot_speed,
-                kind,
-                variant,
-                active: true,
-                facing,
-            };
+            *v =
+                Vfx { x, y, vx, vy, anim_time: 0.0, gravity, rot: 0.0, rot_speed, kind, variant, active: true, facing };
             return;
         }
     }

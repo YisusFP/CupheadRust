@@ -1,7 +1,8 @@
 // Extraido de types/mod.rs (sin cambios de logica).
 use super::*;
 
-#[repr(C)] #[derive(Clone, Copy)]
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct DevilImp {
     pub x: f32,
     pub y: f32,
@@ -18,7 +19,8 @@ pub struct DevilImp {
     pub dir: i8,
 }
 
-#[repr(C)] #[derive(Clone, Copy)]
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct DevilFlame {
     pub x: f32,
     pub y: f32,
@@ -41,7 +43,8 @@ pub struct DevilFlame {
     pub _fpad: u8,
 }
 
-#[repr(C)] #[derive(Clone, Copy)]
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct DevilPlatform {
     pub y: f32,
     pub prev_y: f32,
@@ -52,7 +55,8 @@ pub struct DevilPlatform {
     pub _pad2: u8,
 }
 
-#[repr(C)] #[derive(Clone, Copy)]
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct DevilP3Hazard {
     pub x: f32,
     pub y: f32,
@@ -68,7 +72,8 @@ pub struct DevilP3Hazard {
     pub sub_state: u8,
 }
 
-#[repr(C)] #[derive(Clone, Copy)]
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct DevilHand {
     pub x: f32,
     pub hand_y: f32,
@@ -83,7 +88,8 @@ pub struct DevilHand {
     pub dir_up: bool,
 }
 
-#[repr(C)] #[derive(Clone, Copy)]
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct DevilSwooper {
     pub x: f32,
     pub y: f32,
@@ -98,7 +104,8 @@ pub struct DevilSwooper {
     pub facing_right: bool,
 }
 
-#[repr(C)] #[derive(Clone, Copy)]
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct DevilState {
     pub sfx_flags: u32,
     pub sfx_p3_flags: u32,

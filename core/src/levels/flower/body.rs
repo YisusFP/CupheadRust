@@ -213,7 +213,17 @@ impl FlowerSim {
         let pink = nth(p.pollen_type, self.pol_type as i32 % m).as_bytes()[0] != b'R';
         self.pol_type = ((self.pol_type as i32 + 1) % m) as u8;
         if let Some(i) = self.pollen.iter().position(|q| !q.alive) {
-            self.pollen[i] = Pollen { alive: true, pink, moving: false, x: TOP_SPAWN.0, y: TOP_SPAWN.1, y0: TOP_SPAWN.1, time: 0.7795515, pct: 0.0, age: 0.0 };
+            self.pollen[i] = Pollen {
+                alive: true,
+                pink,
+                moving: false,
+                x: TOP_SPAWN.0,
+                y: TOP_SPAWN.1,
+                y0: TOP_SPAWN.1,
+                time: 0.7795515,
+                pct: 0.0,
+                age: 0.0,
+            };
             self.last_pollen = i as u8;
         }
         self.atk_count += 1;

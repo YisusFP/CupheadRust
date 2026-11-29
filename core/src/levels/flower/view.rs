@@ -93,7 +93,9 @@ pub extern "C" fn flower_view(state: *const GameState, out: *mut FlowerView) -> 
     fill(&mut v.buls, &s.buls, |q| o(q.alive, 0, q.launched as u8, 0, q.x, q.y, q.t, crate::math::atan2f(q.dy, q.dx)));
     fill(&mut v.clouds, &s.clouds, |q| o(q.alive, q.exploding as u8, 0, 0, q.x, q.y, q.t, 0.0));
     fill(&mut v.pollen, &s.pollen, |q| o(q.alive, q.pink as u8, q.moving as u8, 0, q.x, q.y, q.age, 0.0));
-    fill(&mut v.mbuls, &s.mbuls, |q| o(q.alive, q.friendly as u8, 0, 0, q.x, q.y, q.age, crate::math::atan2f(q.dy, q.dx)));
+    fill(&mut v.mbuls, &s.mbuls, |q| {
+        o(q.alive, q.friendly as u8, 0, 0, q.x, q.y, q.age, crate::math::atan2f(q.dy, q.dx))
+    });
     fill(&mut v.venus, &s.venus, |q| o(q.alive, (q.dying > 0.0) as u8, 0, 0, q.x, q.y, q.t, q.ang));
     fill(&mut v.chomps, &s.chomps, |q| o(q.alive, (q.dying > 0.0) as u8, 0, 0, q.x, q.y, q.t, 0.0));
     fill(&mut v.hands, &s.hands, |q| o(q.alive, q.stage, 0, 0, q.x, super::consts::VINE_Y, q.t, 0.0));

@@ -21,7 +21,12 @@ fn flower_runs_attacks_without_stalling() {
             s.step(1.0 / 60.0, -300.0, -150.0, -1);
             states.insert(s.man.state);
         }
-        assert!(states.contains(&am::S_TOPLASERATTACK) || states.contains(&am::S_BOTTOMLASERATTACK), "seed {} sin laser: {:?}", seed, states);
+        assert!(
+            states.contains(&am::S_TOPLASERATTACK) || states.contains(&am::S_BOTTOMLASERATTACK),
+            "seed {} sin laser: {:?}",
+            seed,
+            states
+        );
         assert!(states.contains(&am::S_GATTLINGGUNLOOP), "seed {} sin ametralladora", seed);
     }
 }

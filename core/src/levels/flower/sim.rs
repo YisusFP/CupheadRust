@@ -1,7 +1,6 @@
 //! Simulacion de Cagney Carnation (FlowerLevel*.cs): director de patrones, animator del cuerpo y objetos.
 //! Los ataques y proyectiles viven en body.rs, shots.rs y plants.rs (impl de FlowerSim).
 use super::anim_man_gen as am;
-use super::consts::*;
 use super::props_gen::*;
 use super::state::*;
 use crate::animctl::Animator;

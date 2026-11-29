@@ -40,11 +40,7 @@ pub const QMARK_RADIUS: f32 = 28.0;
 
 pub fn qmark_active(state: &GameState, i: usize) -> bool {
     let s = &state.slime;
-    i < 3
-        && s.mode != MODE_TOMB
-        && s.sub == SUB_MORPH
-        && s.qmarks_on
-        && (s.qmark_gone & (1u8 << i)) == 0
+    i < 3 && s.mode != MODE_TOMB && s.sub == SUB_MORPH && s.qmarks_on && (s.qmark_gone & (1u8 << i)) == 0
 }
 
 pub fn qmark_center(state: &GameState, i: usize) -> (f32, f32) {

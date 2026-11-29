@@ -16,17 +16,18 @@ use crate::rng::next_rand;
 use crate::types::*;
 
 mod consts;
-mod rand;
-mod logic;
 mod hitboxes;
+mod logic;
+mod rand;
+#[rustfmt::skip]
 mod colliders;
 mod anim_cols;
 
 #[allow(unused_imports)]
 pub use self::consts::*;
 #[allow(unused_imports)]
-pub use self::rand::*;
+pub use self::hitboxes::*;
 #[allow(unused_imports)]
 pub use self::logic::*;
 #[allow(unused_imports)]
-pub use self::hitboxes::*;
+pub use self::rand::*;

@@ -17,11 +17,7 @@ pub fn update(state: &mut GameState, dt: f32) {
         if state.enemy.anim_time >= 0.375 && !state.enemy.shot_fired {
             state.enemy.shot_fired = true;
             state.enemy_shot_count += 1;
-            state.sfx_flags |= if state.enemy_shot_count % 4 == 0 {
-                SFX_POTATO_WORM
-            } else {
-                SFX_POTATO_SPIT
-            };
+            state.sfx_flags |= if state.enemy_shot_count % 4 == 0 { SFX_POTATO_WORM } else { SFX_POTATO_SPIT };
             crate::vfx::spawn_vfx(state, VFX_POTATO_SPIT, 0, 180.0, -184.0, 0.0, 0.0, 0.0, 0.0, 1);
 
             spawn_enemy_bullet(

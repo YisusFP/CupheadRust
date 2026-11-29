@@ -11,18 +11,18 @@ use super::*;
 mod consts;
 mod helpers;
 mod jump;
-mod punch;
 mod morph;
+mod punch;
 
 #[allow(unused_imports)]
 pub use self::consts::*;
 #[allow(unused_imports)]
 pub use self::helpers::*;
 #[allow(unused_imports)]
-pub use self::jump::*;
+pub use self::jump::update;
 #[allow(unused_imports)]
-pub use self::punch::*;
+pub use self::jump::*;
 #[allow(unused_imports)]
 pub use self::morph::*;
 #[allow(unused_imports)]
-pub use self::jump::update; // explicito: evita ambiguedad con slime::update
+pub use self::punch::*; // explicito: evita ambiguedad con slime::update

@@ -322,9 +322,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
     if state.jump_holding {
         // LevelPlayerMotor.cs: incluso en el último frame donde timer >= jumpHoldMax aplica jumpPower
         state.y_norm = JUMP_POWER;
-        if (state.jump_timer >= JUMP_HOLD_MIN && !input.jump_held)
-            || state.jump_timer >= JUMP_HOLD_MAX
-        {
+        if (state.jump_timer >= JUMP_HOLD_MIN && !input.jump_held) || state.jump_timer >= JUMP_HOLD_MAX {
             state.jump_holding = false;
         } else {
             state.jump_timer += dt;
@@ -384,7 +382,13 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
     } else if !state.grounded {
         2
     } else if state.ducking {
-        if state.is_shooting { 13 } else if state.duck_trans_timer > 0.0 { 31 } else { 3 }
+        if state.is_shooting {
+            13
+        } else if state.duck_trans_timer > 0.0 {
+            31
+        } else {
+            3
+        }
     } else if !state.locked && input.move_x != 0 {
         if state.turn_timer > 0.0 {
             if state.is_shooting { 33 } else { 32 }

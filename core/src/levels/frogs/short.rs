@@ -44,7 +44,7 @@ pub fn build_rage(s: &mut Sched, rng: &mut u32, w: f32) {
     let (mut root, mut pi) = (0usize, 0usize);
     for _ in 0..p.shot_count {
         t += p.shot_delay;
-        s.push(t, K_FIREBALL, root as f32, if parry[pi].to_ascii_lowercase() == b'p' { 1.0 } else { 0.0 });
+        s.push(t, K_FIREBALL, root as f32, if parry[pi].eq_ignore_ascii_case(&b'p') { 1.0 } else { 0.0 });
         root = (root + 1) % RAGE_ROOTS.len();
         pi = (pi + 1) % parry.len();
     }

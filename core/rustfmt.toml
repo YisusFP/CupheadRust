@@ -1,0 +1,3 @@
+# Estilo del core: lineas de hasta 120 columnas; las tablas generadas llevan #[rustfmt::skip] en su `mod`.
+max_width = 120
+use_small_heuristics = "Max"

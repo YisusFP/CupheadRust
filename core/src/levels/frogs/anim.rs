@@ -5,7 +5,6 @@
 use super::colliders::*;
 use super::short::*;
 use super::tall::*;
-use super::sim::TA_MORPH;
 
 /// Clap_Delay (bucle de espera entre aplausos): estado que el codigo nunca pide directamente.
 pub const SA_CLAP_DELAY: u8 = 14;
@@ -22,8 +21,8 @@ pub(super) const NONE: u8 = 255;
 
 // duracion de cada clip (m_StopTime), indexada por SA_* / TA_*
 pub(super) const SHORT_LEN: [f32; 19] = [
-    1.4999996, 0.875, 0.125, 0.29166666, 0.3333333, 1.1666666, 1.0833333, 0.45833328, 1.2083333, 1.2499998,
-    0.125, 0.25, 0.3333333, 0.9166668, 0.125, 0.5, 0.37499997, 1.125, 0.125,
+    1.4999996, 0.875, 0.125, 0.29166666, 0.3333333, 1.1666666, 1.0833333, 0.45833328, 1.2083333, 1.2499998, 0.125,
+    0.25, 0.3333333, 0.9166668, 0.125, 0.5, 0.37499997, 1.125, 0.125,
 ];
 pub(super) const TALL_LEN: [f32; 16] = [
     1.4999996, 2.1666665, 0.375, 1.6666662, 0.5833334, 0.6666667, 0.125, 0.125, 0.3333333, 0.125, 0.5416666,
@@ -52,22 +51,22 @@ pub(super) const SHORT_NEXT: [u8; 19] = [
     SA_IDLE,             // Intro_End
 ];
 pub(super) const TALL_NEXT: [u8; 16] = [
-    NONE,             // Idle
-    TA_FAN_ATTACK,    // Fan
-    NONE,             // Fan_Attack (espera OnFanEnd)
-    TA_IDLE,          // Fan_End
-    TA_SPIT_BUILDUP,  // Spit
-    TA_SPIT_DELAY,    // Spit_Buildup
-    NONE,             // Spit_Delay (espera OnFireflyStart)
-    TA_SPIT_SHOOT,    // Spit_Delay_End
-    NONE,             // Spit_Shoot (el codigo elige Repeat/End)
-    TA_SPIT_BUILDUP,  // Spit_Shoot_Repeat
-    TA_IDLE,          // Spit_Shoot_End
-    TA_MORPH_WAIT,    // Morph
-    NONE,             // Morph_End (la rana alta se oculta al terminar)
-    NONE,             // Morph_Loop
-    NONE,             // Intro_Start (pose antes del intro)
-    TA_IDLE,          // Intro
+    NONE,            // Idle
+    TA_FAN_ATTACK,   // Fan
+    NONE,            // Fan_Attack (espera OnFanEnd)
+    TA_IDLE,         // Fan_End
+    TA_SPIT_BUILDUP, // Spit
+    TA_SPIT_DELAY,   // Spit_Buildup
+    NONE,            // Spit_Delay (espera OnFireflyStart)
+    TA_SPIT_SHOOT,   // Spit_Delay_End
+    NONE,            // Spit_Shoot (el codigo elige Repeat/End)
+    TA_SPIT_BUILDUP, // Spit_Shoot_Repeat
+    TA_IDLE,         // Spit_Shoot_End
+    TA_MORPH_WAIT,   // Morph
+    NONE,            // Morph_End (la rana alta se oculta al terminar)
+    NONE,            // Morph_Loop
+    NONE,            // Intro_Start (pose antes del intro)
+    TA_IDLE,         // Intro
 ];
 
 fn resolve(len: &[f32], next: &[u8], mut a: u8, mut t: f32) -> (u8, f32) {
@@ -158,6 +157,7 @@ pub fn bison_flame_col(big_t: f32) -> Col {
 
 #[cfg(test)]
 mod tests {
+    use super::super::sim::TA_MORPH;
     use super::*;
 
     #[test]

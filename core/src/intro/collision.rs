@@ -1,7 +1,14 @@
 // Extraido de intro/mod.rs (sin cambios de logica).
 use super::*;
 
-pub(super) fn resolve_horizontal(p: &mut IntroPlayer, prev_x: f32, half_w: f32, min_x: f32, max_x: f32, solids: &[SolidBox]) {
+pub(super) fn resolve_horizontal(
+    p: &mut IntroPlayer,
+    prev_x: f32,
+    half_w: f32,
+    min_x: f32,
+    max_x: f32,
+    solids: &[SolidBox],
+) {
     let ph = player_height(p);
     let py0 = p.y + 4.0;
     let py1 = p.y + ph;
