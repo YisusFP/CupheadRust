@@ -1,4 +1,5 @@
 #include "frogs_sfx_table.h"
+#include "flower_sfx_table.h"
 #include <cstdio>
 #include "assets.h"
 
@@ -154,6 +155,19 @@ SoundBank load_sound_bank()
             std::snprintf(path, sizeof(path), "assets/audio/frg_%s_%02d.wav", FROGS_LOOPS[k].name, i + 1);
             bank.sfx_frogs_loops[k][i] = load_wav(path);
         }
+    for (int k = 0; k < 25; k++)
+        for (int i = 0; i < FLOWER_ONESHOTS[k].count; i++)
+        {
+            char path[96];
+            std::snprintf(path, sizeof(path), "assets/audio/flw_%s_%02d.wav", FLOWER_ONESHOTS[k].name, i + 1);
+            bank.sfx_flower[k][i] = load_wav(path);
+        }
+    for (int k = 0; k < 2; k++)
+    {
+        char path[96];
+        std::snprintf(path, sizeof(path), "assets/audio/flw_%s_01.wav", FLOWER_LOOPS[k].name);
+        bank.sfx_flower_loops[k][0] = load_wav(path);
+    }
     bank.sfx_slime_tomb_death = load_wav("assets/audio/sfx_slime_tomb_death.wav");
     return bank;
 }
@@ -276,5 +290,10 @@ void free_sound_bank(SoundBank &bank)
     for (int k = 0; k < 9; k++)
         for (int i = 0; i < FROGS_LOOPS[k].count; i++)
             free_wav(&bank.sfx_frogs_loops[k][i]);
+    for (int k = 0; k < 25; k++)
+        for (int i = 0; i < FLOWER_ONESHOTS[k].count; i++)
+            free_wav(&bank.sfx_flower[k][i]);
+    for (int k = 0; k < 2; k++)
+        free_wav(&bank.sfx_flower_loops[k][0]);
     free_wav(&bank.sfx_slime_tomb_death);
 }

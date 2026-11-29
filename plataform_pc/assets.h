@@ -180,6 +180,9 @@ struct SoundBank
     // Ribby & Croaks: una fila por clave de AudioManager (frogs_sfx_table.h), hasta 6 tomas
     SoundClip sfx_frogs[23][6];
     SoundClip sfx_frogs_loops[9][6];
+    // Cagney Carnation (flower_sfx_table.h)
+    SoundClip sfx_flower[25][1];
+    SoundClip sfx_flower_loops[2][1];
     SoundClip sfx_slime_tomb_death;
 };
 

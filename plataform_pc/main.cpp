@@ -23,6 +23,7 @@
 #include "title_menu.h"
 #include "film_grain.h"
 #include "frogs_sfx_table.h"
+#include "flower_sfx_table.h"
 
 // El AudioManager original mapea cada key a varias tomas y elige una al azar
 // (Level_Audio.prefab); replicamos esa variacion con un contador determinista.
@@ -258,6 +259,13 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
     uint32_t sflags = state.slime.sfx_flags;
     uint32_t fflags = 0;
     uint32_t floops = 0;
+    uint32_t wflags = 0;
+    if (state.level_id == LEVEL_FLOWER)
+    {
+        FlowerView wv;
+        if (flower_view(&state, &wv))
+            wflags = wv.sfx;
+    }
     if (state.level_id == LEVEL_FROGS)
     {
         FrogsView fv;
@@ -463,6 +471,27 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
         }
     }
     s_frogs_loops = floops;
+    // Cagney Carnation: los bucles del laser (EV 4..5) y de la gattling (EV 14..15) arrancan y paran con sus eventos
+    {
+        static const SoundClip *s_flw_loop[2] = {};
+        const uint32_t on[2] = {1u << 4, 1u << 14}, off[2] = {1u << 5, 1u << 15};
+        for (int k = 0; k < 2; ++k)
+        {
+            if ((wflags & on[k]) && !s_flw_loop[k])
+            {
+                s_flw_loop[k] = &bank.sfx_flower_loops[k][0];
+                audio_play_sfx_loop_unlocked(&audio, s_flw_loop[k], FLOWER_LOOPS[k].vol * 0.62f);
+            }
+            if (((wflags & off[k]) || state.level_id != LEVEL_FLOWER) && s_flw_loop[k])
+            {
+                audio_stop_clip(&audio, s_flw_loop[k]);
+                s_flw_loop[k] = nullptr;
+            }
+        }
+        for (int k = 0; k < 25; ++k)
+            if ((wflags & (1u << k)) && FLOWER_ONESHOTS[k].count)
+                play_variant(audio, bank.sfx_flower[k], FLOWER_ONESHOTS[k].count, FLOWER_ONESHOTS[k].vol * 0.62f);
+    }
     // 'Ruse of an Ooze': AudioManager.Play por key en SlimeLevelSlime/SlimeLevelTombstone
     if (sflags != 0)
     {
