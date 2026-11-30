@@ -1,0 +1,42 @@
+#pragma once
+// Dibujo de Hilda Berg compartido por render_blimp.cpp (jefa, luna, avion) y render_blimp_objects.cpp
+// (esbirros, proyectiles, OVNIs). Hay dos atlas: el principal (pack_blimp_atlas.py) y el complementario
+// (pack_blimp_extra_atlas.py: canonero B y peashot encogido).
+#include "render_anim.h"
+#include "blimp_atlas.h"
+#include "blimp_extra_atlas.h"
+
+struct BlimpAtlas
+{
+    const Sprite *pages;
+    const SpriteAnimDef *anims;
+    const SpriteFrame *frames;
+    int count;
+};
+
+inline BlimpAtlas blimp_main_atlas(const Sprite *pages)
+{
+    return {pages, BLIMP_ANIMS, BLIMP_FRAMES, BLIMP_ANIM_COUNT};
+}
+
+inline BlimpAtlas blimp_extra_atlas(const Sprite *pages)
+{
+    return {pages, BLIMP_EXTRA_ANIMS, BLIMP_EXTRA_FRAMES, BLIMP_EXTRA_ANIM_COUNT};
+}
+
+// Animacion `anim` del atlas en el punto del mundo (wx, wy). `angle` en grados de SDL (horario);
+// `flip` espeja en x antes de rotar (escala -1 del transform). `flash`: HitFlash (draw_hit_flash).
+void blimp_draw_anim(SDL_Renderer *r, const BlimpAtlas &a, int anim, float t, float wx, float wy, bool flip = false,
+                     double angle = 0.0, Uint8 alpha = 255, bool flash = false, float scale = 1.0f);
+
+// Duracion del clip en segundos (para encadenar un clip de entrada con su bucle).
+float blimp_anim_len(const BlimpAtlas &a, int anim);
+
+// Clip `intro` y luego su bucle `loop`, contando `t` desde que empezo la entrada.
+void blimp_draw_chain(SDL_Renderer *r, const BlimpAtlas &a, int intro, int loop, float t, float wx, float wy,
+                      bool flip = false, double angle = 0.0);
+
+// render_blimp_objects.cpp
+void draw_blimp_objects(SDL_Renderer *r, const BlimpAtlas &atlas, const BlimpAtlas &extra, const BlimpView &v,
+                        float now);
+void draw_blimp_ufos(SDL_Renderer *r, const BlimpAtlas &atlas, const BlimpView &v);

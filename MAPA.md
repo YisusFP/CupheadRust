@@ -11,6 +11,9 @@
 | --level | The Root Pack |
 | --devil | The Devil (Normal, cuatro fases) |
 | --slime | Ruse of an Ooze (Goopy Le Grande, Normal) |
+| --blimp | Hilda Berg (FlyingBlimpLevel, Normal) |
+| --blimp-taurus | Hilda Berg empezando en Taurus (debug: vida al 90%) |
+| --blimp-moon | Hilda Berg empezando en la luna (debug: vida al 30%) |
 | --sandbox-map | Observatorio de prueba con acceso al primer nivel |
 
 En Inkwell Isle One se camina con las flechas o WASD. Acércate al huerto (The Root Pack) o al árbol de Goopy (Ruse of an Ooze) y presiona Z o Enter para jugar. Al salir de un nivel vuelves a la posición de regreso del original y queda guardada en la ranura. En cualquier momento puedes presionar `F2` para saltar directo a The Devil (Normal), o usar `--devil` al ejecutar. En la casa y el tutorial, Z o Enter también confirma cuando aparece un aviso. M o Tab recorre las escenas de prueba fuera de una partida guardada.
@@ -78,6 +81,46 @@ Cada archivo guarda una parte de `DevilState`; la logica es la misma que tenia e
 - [contact.rs](core/src/levels/devil/contact.rs) formas que hacen dano por contacto en el subsuelo.
 - [collision_tests.rs](core/src/levels/devil/collision_tests.rs) pruebas de colision del subsuelo.
 
+## Hilda Berg (core/src/levels/blimp/)
+
+- [blimp/mod.rs](core/src/levels/blimp/mod.rs) declara y reexporta el nivel; `props.rs` y los `anim_*_gen.rs` son generados.
+- [blimp/props.rs](core/src/levels/blimp/props.rs) `LevelProperties.FlyingBlimp` (Normal) volcado por `tools/gen_properties.py` (HP 2600, linea de tiempo 0.95 Taurus / 0.77 Generic / 0.64 SagOrGem / 0.46 Generic / 0.34 Moon).
+- [blimp/consts.rs](core/src/levels/blimp/consts.rs) posiciones de `scene_level_flying_blimp.unity` (BlimpLady (244,-71), pivot, ProjectileRoot, ArrowRoot, TransformationPoint, GeminiSpawnRadius, MoonLadySpawnPoint/MorphEndPoint, puntos del OVNI) y cajas de los prefabs `FlyingBlimp_*` (tools/dump_blimp_scene.py, dump_blimp_prefabs.py, dump_blimp_fields.py).
+- [blimp/lady.rs](core/src/levels/blimp/lady.rs) `FlyingBlimpLevelBlimpLady`: intro, `PathMovement` (circulo de radio 80 con inversion), dash/summon (D0.5,1, hold, dash 2700 px/s a -1280, vuelta a 780) y `Appear` tras una constelacion. Avanza los 5 Animator (cuerpo y capas L1-L3 + constellation handler) y despacha sus eventos.
+- [blimp/attacks.rs](core/src/levels/blimp/attacks.rs) Taurus (Taurus_Attack), Sagittarius (anticipacion 0.5 s, flechas), Gemini (Gemini_Attack + orbe), disparo "HA" y tornado.
+- [blimp/enemies.rs](core/src/levels/blimp/enemies.rs) canoneros `FlyingBlimpLevelEnemy` y `spawnEnemy_cr` (spawnString/typeString con oleadas dobles `"50-250"`, parry de los A, FireSingle a 525 px/s en A y FireSpreadshot de 4 balas a 475 en 90 grados en B, un solo FlipEnemy al volver) y `split_row`/`TOKENS` compartidos con la luna.
+- [blimp/objects.rs](core/src/levels/blimp/objects.rs) estructuras planas de los objetos (Enemy, Shot, Star, Arrow, Ufo, GeminiSphere, Tornado, Cloud y Spawner); [blimp/state.rs](core/src/levels/blimp/state.rs) guarda `Lady`, `Moon` y `BlimpGame`.
+- [blimp/shots.rs](core/src/levels/blimp/shots.rs) balas de canon, "HA" (400->1600 px/s), balas del orbe de Geminis, flechas teledirigidas de Sagitario (HomingProjectile), estrellas de la luna, tornado y el orbe giratorio.
+- [blimp/moon.rs](core/src/levels/blimp/moon.rs) `FlyingBlimpLevelMoonLady`: aparece en BlimpLady + (72, 109), morph (MoveTowards 300 px/s cada 0.1 s, crazyAHold/crazyBHold), lluvia de estrellas, OVNIs A/B con rayo (ataque de 10 s) y `SetBounds` tras Morph_End (limite derecho 390).
+- [blimp/hits.rs](core/src/levels/blimp/hits.rs) colliders animados de la jefa y la luna (`boss_circle`, `boss_takes_damage`), hijo TaurusCollider (`taurus_box`), peashot contra jefe/esbirros/flechas (las estrellas no tienen DamageReceiver), caja del avion, peligros (offsets de los prefabs; balas y estrellas rosas tambien dañan, el orbe de Geminis no), `contact_deaths` (bala de canonero y flecha mueren al tocar al avion) y parry rosa.
+- [blimp/sim.rs](core/src/levels/blimp/sim.rs) director: linea de tiempo, `nextPattern_cr` (su WaitForSeconds(1f) corre aunque la jefa no este Idle), corrutinas pendientes que esperan a que la jefa este Idle y K.O.
+- [blimp/game.rs](core/src/levels/blimp/game.rs) union con `GameState`: init, cuadro, combate del avion, muerte y `step_plane` (movimiento/disparo del avion).
+- [blimp/view.rs](core/src/levels/blimp/view.rs) `blimp_view()` (`BlimpView`, 1508 B; `tests/ffi.rs` comprueba que coincide con el `static_assert` de `ffi_core.h`) para el render. OVNIs: `flag` bit 2 = collider del rayo encendido, bit 4 = clip beam_end (0.333 s), `anim` = cuadros desde End. Canoneros: `flag` 1 tambien mientras explotan (`variant` 4). `lady_flags` 16/32 = HitFlash de la jefa/luna, `portrait` = retrato de la tarjeta de derrota, `pea_shrunk` = peashots encogidos.
+- [plane/sfx.rs](core/src/plane/sfx.rs) sonidos del jugador en los niveles de avion (`PSFX_*`, bit i = fila i de `BLIMP_PLAYER_SFX`): impactos, EX, golpe + crack, parry, barra del HUD y explosion del K.O.; `blimp::begin_frame` / `end_frame` ([blimp/psfx.rs](core/src/levels/blimp/psfx.rs)) los juntan en `BlimpGame::psfx` -> `BlimpView.psfx`.
+- [plane/player.rs](core/src/plane/player.rs) `PlanePlayer`: motor, estado (3 HP, invulnerabilidad 2 s), encogerse, parry y armas (`PlaneInput`); lo usan los niveles de avion.
+- [plane/weapons.rs](core/src/plane/weapons.rs) `PlanePlayerWeaponManager`: basico, EX (ex_cr, -10 de barra), super_cr (barra a 0, Inactive hasta ver Ending) y cambio peashot/bomba; pruebas en [plane/weapons_tests.rs](core/src/plane/weapons_tests.rs).
+- [plane/super_bomb.rs](core/src/plane/super_bomb.rs) `PlaneSuperBomb` (AbstractPlaneSuper + PlaneSuperBomb + animator_super_bomb): intro en pausa, cuenta de 3 s / earlyExplosion, collider de la explosion (radio 120 -> 300), daño 38 cada 0.25 s, onda x1.15 y eventos del clip; temblor de bomb_cr. Pruebas en [plane/super_tests.rs](core/src/plane/super_tests.rs).
+- [plane/player_super.rs](core/src/plane/player_super.rs) el avion alrededor del super: PauseAll/UnpauseAll, golpe sin perder vida (State == Super), super_cr del WeaponManager y orden motor/HandleShrunk tras Unpause.
+- [plane/player_tests.rs](core/src/plane/player_tests.rs) pruebas de `PlanePlayer` (movidas desde player.rs).
+- [plane/projectiles.rs](core/src/plane/projectiles.rs) EX del peashot, temporizadores por receptor (DamageDealer) y `Arsenal` (proyectiles vivos que guarda el nivel).
+- [plane/bomb.rs](core/src/plane/bomb.rs) bomba (`PlaneWeaponBombProjectile`), explosion y bomba EX teledirigida.
+- [blimp/pweapons.rs](core/src/levels/blimp/pweapons.rs) proyectiles del avion contra jefa, TaurusCollider, canoneros, flechas y OVNIs; los ids de estrellas quedan reservados sin collider (reemplaza update_player_bullets en este nivel) y explosion del super (`super_hits`).
+- [blimp/bug_tests.rs](core/src/levels/blimp/bug_tests.rs) pruebas de la auditoria de jugabilidad (8 bugs): rosas por contacto, spreadshot del canonero B, oleadas dobles y listas largas, peashot que atraviesa estrellas, orbe de Geminis inofensivo, flecha que muere al tocar, punteria/director y cola visible del rayo del OVNI.
+- [blimp/super_tests.rs](core/src/levels/blimp/super_tests.rs) el super dentro del nivel: la jefa se congela en la intro y la explosion le da 4 golpes de 38 sin barra. `game.rs` (`super_paused`, `step_super_paused`, fase Update del super tras las colisiones) y `update.rs` (cuadros con PauseManager en pausa) lo conectan.
+- [blimp/colliders.rs](core/src/levels/blimp/colliders.rs) evalua las curvas de [blimp/colliders_gen.rs](core/src/levels/blimp/colliders_gen.rs) (CircleCollider2D animado de la jefa y `child_pos`: localPosition animada de TaurusCollider, m_PositionCurves de Taurus_Attack).
+- [blimp/flash.rs](core/src/levels/blimp/flash.rs) `HitFlash.cs` de BlimpLady y MoonLady (0.1 s; 3 cuadros teñidos y 5 normales por vuelta a 60 Hz).
+- [render_blimp.cpp](plataform_pc/render_blimp.cpp) dibuja cielo/dia-noche, jefa con constelaciones y HitFlash, luna, avion (peashot normal o encogido, EX, super) y atenuacion; [render_blimp_draw.h](plataform_pc/render_blimp_draw.h) dibujo comun de los dos atlas (`BlimpAtlas`).
+- [render_blimp_objects.cpp](plataform_pc/render_blimp_objects.cpp) canoneros A/B (con explosion), balas, "HA" (HA_Start + HA), orbe, flecha grande, estrellas (volteadas al azar), estrellas teledirigidas de Sagitario (sagg_star), tornado y OVNIs (aviso, rayo y beam_end).
+- [blimp_extra_atlas.h](plataform_pc/blimp_extra_atlas.h) atlas complementario (`assets/blimp_extra_atlas_N.png`): canonero B (a_blimp_enemy_*, enemy_explode_2), peashot encogido (weaponPshotA/B) y retratos de derrota; lo genera [tools/pack_blimp_extra_atlas.py](../tools/pack_blimp_extra_atlas.py) sin tocar las 36 paginas del atlas principal.
+- [render_end_blimp.cpp](plataform_pc/render_end_blimp.cpp) retrato y frase de Hilda Berg en la tarjeta de derrota (Main / constelaciones / luna, `FlyingBlimpLevel.BossPortrait/BossQuote`).
+- [render_blimp_bg.cpp](plataform_pc/render_blimp_bg.cpp) fondo (ScrollingSprite/FadeBackground: cielo, nubes, niebla, colinas, estrellas con el cambio a noche) y primer plano (spawners de bosques, suelo y objetos delante del avion, con FlyingBlimpLevelDarken).
+- [tools/build_sprite_index.py](../tools/build_sprite_index.py) indice completo guid -> sprite del export (tools/cache/sprite_guid.json) para todos los empaquetadores.
+- [tools/pack_blimp_atlas.py](../tools/pack_blimp_atlas.py) empaqueta los sprites desde los `.anim` originales con `gen_animator.py`; [blimp_guid_cache.py](../tools/blimp_guid_cache.py) indexa los guid de sprite.
+- [tools/dump_blimp_scene.py](../tools/dump_blimp_scene.py), [dump_blimp_fields.py](../tools/dump_blimp_fields.py), [dump_blimp_prefabs.py](../tools/dump_blimp_prefabs.py), [scene_chain.py](../tools/scene_chain.py) y [anim_sprites.py](../tools/anim_sprites.py) documentan de donde salen posiciones, cajas y sprites.
+- Audio del jugador: `BLIMP_PLAYER_SFX` (misma tabla generada, keys de Plane_Audio.prefab, `blp_<nombre>_NN.wav`) y `SoundBank::sfx_blimp_player`; `main.cpp` toca `BlimpView.psfx` y lleva el bucle de disparo con `BlimpView.ploops`.
+- Audio: [blimp_sfx_table.h](plataform_pc/blimp_sfx_table.h) lo genera [tools/pack_blimp_audio.py](../tools/pack_blimp_audio.py) (resuelve cada clip por el nombre del AudioSource y cachea `tools/cache/audio_guid.json`); `BLIMP_PLANE_SFX` trae super_beam_start, el tic-tac del super y su explosion. `main.cpp` reinicia los bucles (pedaleo, rueda, motor, disparo, tic-tac) despues de `audio_stop_sfx` (pausa, retry).
+- Pendiente: entrada en el mapa, boton de cambio de arma en el FFI, piezas del canonero al morir (FlyingBlimp_Piece*) y reducir el atlas (36 paginas de 2048).
+
 ## Pruebas del core (core/src/tests/)
 
 Se ejecutan con `cargo test --release` dentro de `core/`. Hacen falta `plataform_pc/ffi_core.h` y los archivos del core.
@@ -88,6 +131,12 @@ Se ejecutan con `cargo test --release` dentro de `core/`. Hacen falta `plataform
 - [ffi.rs](core/src/tests/ffi.rs) constantes `SFX_*`/`VFX_*` iguales en Rust y en `ffi_core.h`.
 - [scenes.rs](core/src/tests/scenes.rs) mapa, casa, tutorial y menu.
 - [devil.rs](core/src/tests/devil.rs) y [slime.rs](core/src/tests/slime.rs) los dos jefes de los niveles nuevos.
+- [golden_master.rs](core/src/tests/golden_master.rs) y [traces/README.md](core/src/tests/traces/README.md) arnes Golden Master para reproducir trazas CSV frame a frame grabadas con `tools/GoldenMasterMod`: bucle de reproduccion y pruebas del arnes.
+- [golden_parse.rs](core/src/tests/golden_parse.rs) metadatos y filas de las trazas, lectura del CSV y estado inicial de cada traza.
+- [golden_check.rs](core/src/tests/golden_check.rs) comparacion de cada fila (x, y, hp, shrunk, p_box, b_box...) y mensaje de divergencia.
+- [golden_super.rs](core/src/tests/golden_super.rs) Super en las trazas: pulsacion deducida de `super_meter` (o con fila propia si el motor corre antes que el WeaponManager), cuadros sin fila (intro y explosion), golpe durante la cuenta, temblor de bomb_cr tomado de `p_box`, auditoria de la explosion contra 110454 y del temblor contra 130144.
+- [golden_blimp.rs](core/src/tests/golden_blimp.rs) ayudas del arnes para Hilda Berg (vida del jefe sincronizada, damageStun real de Steam, golpe durante el K.O., barra deducida sin `super_meter`) y auditoria del collider de la luna contra `b_box`.
+- [golden_av.rs](core/src/tests/golden_av.rs) auditoria de hitboxes contra `trace_blimp_20261129_130144_av.jsonl` (snapshots `bx`/`sp` de Steam): TaurusCollider, colliders de los prefabs respecto al pivote del sprite y tamaños del rayo de los OVNIs.
 
 
 ## Modulos del nucleo reorganizados
@@ -97,8 +146,8 @@ Se ejecutan con `cargo test --release` dentro de `core/`. Hacen falta `plataform
 
 - `plataform_pc/worldmap_entry.cpp`: burbuja original de entrada a nivel (bubble 9-slice + circulo con Z). `worldmap_card.cpp`: tarjeta original de dificultad (title_card_*, titulos de TitleCards_W1); assets en `assets/map_ui/`. La dificultad elegida aun no afecta al nivel.
 - `plataform_pc/film_grain.cpp`: grano original (127 cuadros 1024x512 en `assets/film_grain/`, formula del shader: grano.rgb*(imagen+(1-grano.a))), dibujado una vez por cuadro tras la aberracion cromatica en `present_with_fx`. Los grano antiguos (title_menu, worldmap, house_tutorial, render) quedaron desactivados.
-- [plane/](core/src/plane/mod.rs): avion de Cuphead (en desarrollo, aun sin conectar al juego). `motor.rs` reproduce `PlanePlayerMotor.cs`. Plan por etapas en `PLAN_AVION.md`.
-- [core/src/plane/peashot.rs](core/src/plane/peashot.rs) disparo basico del avion (PlaneWeaponPeashot: 0.07 s, 1800 px/s, daño 4, alterna y ±20, version encogida).
+- [plane/](core/src/plane/mod.rs): avion de Cuphead (lo usa Hilda Berg). `motor.rs` reproduce `PlanePlayerMotor.cs`. Plan por etapas en `PLAN_AVION.md`.
+- [core/src/plane/peashot.rs](core/src/plane/peashot.rs) disparo basico del avion (PlaneWeaponPeashot: cada 6 cuadros, 1800 px/s, daño 4, alterna y ±20, BulletRoot (54,13), version encogida).
 - [core/src/plane/status.rs](core/src/plane/status.rs) vida (3), invulnerabilidad (2 s al golpe, 3 s al revivir), encogerse con cooldown 0.233 s y cajas de impacto 75x75 / 45x45.
 - [core/src/levels/frogs/](core/src/levels/frogs/mod.rs) Ribby & Croaks: propiedades originales (Normal). Plan en PLAN_RANAS_FLOR.md.
 
@@ -108,3 +157,12 @@ Se ejecutan con `cargo test --release` dentro de `core/`. Hacen falta `plataform
 - Flor en C++: [render_flower.cpp](plataform_pc/render_flower.cpp) (paralaje, plataformas, plantas, proyectiles, manos); atlas `flower_atlas.h` generado por tools/pack_flower_atlas.py; sonidos `flw_*.wav` y `flower_sfx_table.h` por tools/pack_flower_audio.py; `main.cpp` MODE_FLOWER (`--flower`). Falta: entrada en el mapa, musica propia (usa bgm_frogs), sprites de la nube (CLOUD), reducir el atlas (23 paginas).
 
 - [rustfmt.toml](core/rustfmt.toml) estilo de `cargo fmt` (120 columnas). Las tablas generadas (colliders, anim_*_gen, props_gen, hazard_cols, tear_roots, world1_colliders) llevan `#[rustfmt::skip]` en su `mod` para que no se inflen.
+
+## Verificador A/V de Hilda Berg (tools/avcheck)
+
+- [core/src/avcheck/mod.rs](core/src/avcheck/mod.rs) FFI del verificador, solo con `cargo build --features avcheck` (nunca en el juego ni en `cargo test`): `av_replay_*` y `av_blimp_shapes_tagged`.
+- [core/src/avcheck/replay.rs](core/src/avcheck/replay.rs) reproduce `<traza>.csv` con las ayudas de `tests/golden_*.rs` sin borrar balas ni parar en la primera divergencia, y acumula el sonido de cada `game_update`.
+- [core/src/avcheck/steam_events.rs](core/src/avcheck/steam_events.rs) lee de `_av.jsonl` las decisiones al azar de Steam (patrones, SagOrGem, canoneros, estrellas, OVNIs, inicio de ataques).
+- [core/src/avcheck/replay/steer.rs](core/src/avcheck/replay/steer.rs) y [steer_lady.rs](core/src/avcheck/replay/steer_lady.rs) sincronizan ese azar (indices de las cadenas, semilla, sentido del bucle y esperas de la jefa contra `b_box`).
+- `levels/blimp/debug.rs`: `for_each_shape` + `debug::tag` (entidad de cada forma; `blimp_debug_shapes` da lo mismo que antes).
+- `tools/avcheck/` (C++): `sdl_shim.cpp` (SDL falso que guarda cada copia), `av_port.cpp` (render real -> bounds de Unity, formas -> Collider2D), `av_steam.cpp`, `av_audio.cpp` (sonidos de `dispatch_tick_audio` con nombres de Steam), `av_compare*.cpp`, `av_report.cpp`, `av_main.cpp`; `gen_av_tables.py` genera `av_tables_gen.h` (incluye `AV_BLIMP_PLAYER_SFX`); [av_baseline.py](../tools/avcheck/av_baseline.py) compara/reescribe las lineas base para `build_avcheck.bat` (mismo calculo que el awk del `.sh`). `av_capture.cpp` (modelo de cache de AvCapture: objetos refrescados cada 16 cuadros). Compila con `build_avcheck.bat [run|baseline [jefe]]` (MSVC) o `build_avcheck.sh run|baseline [jefe]`; `run` recorre todas las `trace_<jefe>_*_av.jsonl` y falla si alguna categoria empeora contra `core/src/tests/traces/<traza>_avcheck_baseline.txt` (`baseline` la reescribe); reportes en `build/avcheck/<traza>_avcheck.txt`.

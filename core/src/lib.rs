@@ -32,6 +32,10 @@ fn panic(_info: &core::panic::PanicInfo) -> ! {
 #[cfg(test)]
 mod tests;
 
+// Verificador A/V (tools/avcheck): solo con `cargo build --features avcheck`.
+#[cfg(all(feature = "avcheck", not(test)))]
+mod avcheck;
+
 #[allow(unused_imports)]
 pub use self::init::*;
 #[allow(unused_imports)]

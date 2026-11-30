@@ -2,6 +2,11 @@
 use super::*;
 
 pub fn update_player_bullets(state: &mut GameState, dt: f32) {
+    // Niveles de avion: proyectiles propios (PlaneWeapon*), ver levels/blimp/pweapons.rs.
+    if state.level_id == LEVEL_BLIMP {
+        crate::levels::blimp::pweapons::update(state, dt);
+        return;
+    }
     let can_damage_enemies = state.hp > 0 && !state.level_won;
 
     for i in 0..MAX_BULLETS {

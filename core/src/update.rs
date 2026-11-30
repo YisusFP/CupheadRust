@@ -25,9 +25,18 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
     if state.is_null() || input.is_null() || !dt.is_finite() || dt <= 0.0 {
         return;
     }
-    let dt = dt.min(0.1);
     let state = unsafe { &mut *state };
-    let raw_in = unsafe { &*input };
+    let blimp = state.level_id == LEVEL_BLIMP;
+    if blimp {
+        levels::blimp::begin_frame(state);
+    }
+    update_frame(state, unsafe { &*input }, dt.min(0.1));
+    if blimp {
+        levels::blimp::end_frame(state, dt.min(0.1));
+    }
+}
+
+fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
     let sanitized_input =
         InputState { move_x: raw_in.move_x.clamp(-1, 1), move_y: raw_in.move_y.clamp(-1, 1), ..*raw_in };
 
@@ -101,6 +110,12 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
         }
     }
 
+    // PlaneSuperBomb.StartSuper: PauseManager.Pause hasta EndIntroAnimation (solo anima el super).
+    if state.level_id == LEVEL_BLIMP && levels::blimp::super_paused(state) {
+        levels::blimp::step_super_paused(state, dt);
+        return;
+    }
+
     if state.hitstop_timer > 0.0 {
         state.hitstop_timer -= dt;
         state.buffer_timer += dt;
@@ -125,6 +140,11 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
         levels::devil::step_devil_platforms(state, dt);
     }
     player::update_player(state, &sanitized_input, dt);
+    if state.level_id == LEVEL_BLIMP && levels::blimp::super_paused(state) {
+        // El super empezo en este FixedUpdate: el resto del cuadro ya corre en pausa.
+        levels::blimp::step_super_paused(state, dt);
+        return;
+    }
     if state.intro_state == INTRO_STATE_SPAWN {
         if state.level_id == LEVEL_DEVIL {
             levels::devil::step_devil_intro(state, 1.0, 1.0 + dt, dt);

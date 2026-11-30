@@ -48,6 +48,47 @@ static void draw_rotated_box(SDL_Renderer *r, float cx, float cy, float hw, floa
 
 void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
 {
+    if (state.level_id == LEVEL_BLIMP)
+    {
+        float sh[96][6];
+        const uint32_t n = blimp_debug_shapes(&state, sh, 96);
+        for (uint32_t i = 0; i < n; ++i)
+        {
+            const int k = (int)sh[i][0];
+            const float x = sh[i][1], y = sh[i][2], a = sh[i][3], b = sh[i][4];
+            Uint8 cr = 255, cg = 60, cb = 60; // peligro: rojo
+            if (k <= 1)
+                cr = 255, cg = 255, cb = 0; // jefe: amarillo
+            else if (k == 4)
+                cr = 255, cg = 80, cb = 220; // parry: magenta
+            else if (k == 7)
+                cr = 80, cg = 255, cb = 80; // avion jugador: verde
+            else if (k >= 8)
+                cr = 80, cg = 230, cb = 255; // proyectiles / super jugador: cian
+            else if (k == 5)
+                cr = 160, cg = 160, cb = 160; // collider sin daño (orbe de Geminis): gris
+            if (k == 0 || k == 3 || k == 4 || k == 5 || k == 9)
+            {
+                const int px = to_screen_x(x);
+                draw_circle(r, px, to_screen_y(y), (float)(to_screen_x(x + a) - px), cr, cg, cb);
+            }
+            else if (k == 6)
+                draw_rotated_box(r, x, y, a, b, std::cos(sh[i][5]), std::sin(sh[i][5]), cr, cg, cb);
+            else
+            {
+                const int l = to_screen_x(x - a), t = to_screen_y(y + b);
+                draw_box(r, l, t, to_screen_x(x + a) - l, to_screen_y(y - b) - t, cr, cg, cb);
+            }
+        }
+        if (state.enemy.hp > 0.0f && state.enemy.max_hp > 0.0f)
+        {
+            const int left = to_screen_x(-100.0f), w = 200;
+            draw_rect(r, left, 12, w, 5, 40, 40, 40);
+            draw_rect(r, left, 12, (int)(w * (state.enemy.hp / state.enemy.max_hp)), 5, 80, 220, 80);
+        }
+        return;
+    }
+
     // Hitbox exacta de Cuphead (verde) y círculo de parry (magenta)
     float pcy, phh;
     if (state.dash_timer > 0.0f || state.ducking)

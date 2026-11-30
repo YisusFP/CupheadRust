@@ -24,6 +24,7 @@
 #include "film_grain.h"
 #include "frogs_sfx_table.h"
 #include "flower_sfx_table.h"
+#include "blimp_sfx_table.h"
 
 // El AudioManager original mapea cada key a varias tomas y elige una al azar
 // (Level_Audio.prefab); replicamos esa variacion con un contador determinista.
@@ -249,6 +250,16 @@ static void sync_ambient_loops(AudioEngine &audio, const SoundBank &bank, const 
     st.devil_dead_loop = dead_on;
 }
 
+// audio_stop_sfx (pausa, retry, cambio de modo) corta tambien los bucles de Hilda Berg (pedaleo, rueda de
+// Geminis, motor, disparo, tic-tac del super): al volver hay que reiniciarlos aunque el estado no cambie.
+static bool g_blimp_audio_resync = false;
+
+static void stop_all_sfx(AudioEngine *audio)
+{
+    audio_stop_sfx(audio);
+    g_blimp_audio_resync = true;
+}
+
 static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameState &state,
                                 bool &prev_shoot, bool &prev_cry, KoAudio &ko, IntroAudio &intro,
                                 float dt)
@@ -260,6 +271,13 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
     uint32_t fflags = 0;
     uint32_t floops = 0;
     uint32_t wflags = 0;
+    uint32_t bflags = 0;
+    uint32_t bloops = 0;
+    uint32_t bpsfx = 0;
+    uint32_t bploops = 0;
+    bool blimp_shrunk = false;
+    bool blimp_engine = false;
+    uint8_t blimp_super = 0;
     if (state.level_id == LEVEL_FLOWER)
     {
         FlowerView wv;
@@ -275,7 +293,42 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
             floops = fv.loops;
         }
     }
-    bool is_shooting = state.is_shooting;
+    if (state.level_id == LEVEL_BLIMP)
+    {
+        BlimpView bv;
+        if (blimp_view(&state, &bv))
+        {
+            bflags = bv.sfx;
+            bloops = bv.loops;
+            blimp_shrunk = (bv.plane_flags & 1) != 0;
+            // PlanePlayerAudioController: PlayLoop en Start y ningun Stop (sigue con el K.O. y al morir).
+            blimp_engine = true;
+            blimp_super = bv.super_phase;
+            bpsfx = bv.psfx;
+            bploops = bv.ploops;
+        }
+    }
+    static uint32_t s_blimp_loops = 0;
+    static const SoundClip *s_blimp_loop_clip[32] = {};
+    static bool s_blimp_shrunk = false;
+    static bool s_blimp_engine = false;
+    static uint8_t s_blimp_super = 0;
+    static bool s_blimp_tick = false;
+    if (g_blimp_audio_resync)
+    {
+        // Los clips ya no suenan: se olvida lo que estaba activo para que todo bucle vigente vuelva a empezar.
+        g_blimp_audio_resync = false;
+        s_blimp_loops = 0;
+        for (const SoundClip *&c : s_blimp_loop_clip)
+            c = nullptr;
+        s_blimp_engine = false;
+        s_blimp_tick = false;
+        if (state.level_id == LEVEL_BLIMP)
+            prev_shoot = false; // el bucle de disparo tambien se corto
+    }
+    const bool blimp_tick = (blimp_super == 2); // PlaneSuperBomb: PlayLoop en EndIntroAnimation, Stop en Fire
+    // Hilda Berg: el bucle de disparo lo lleva el core (PlayLoop en fireBasic, Stop en EndBasic, tambien con el EX).
+    bool is_shooting = (state.level_id == LEVEL_BLIMP) ? (bploops & 1) != 0 : state.is_shooting;
     bool shoot_changed = (is_shooting != prev_shoot);
 
     // VeggiesLevelOnion.StopCrying(): el llanto se corta al entrar en Sad_Cry_Break
@@ -292,7 +345,10 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
     }
     prev_cry = crying;
 
-    bool lock = (flags != 0) || (dflags != 0) || (p3flags != 0) || (sflags != 0) || (wflags != 0) || shoot_changed;
+    bool blimp_changed = (bflags != 0) || (bpsfx != 0) || (bloops != s_blimp_loops) || (blimp_shrunk != s_blimp_shrunk) ||
+                         (blimp_engine != s_blimp_engine) || (blimp_super != s_blimp_super) || (blimp_tick != s_blimp_tick);
+
+    bool lock = (flags != 0) || (dflags != 0) || (p3flags != 0) || (sflags != 0) || (wflags != 0) || (fflags != 0) || blimp_changed || shoot_changed;
     if (lock && audio.dev)
         SDL_LockAudioDevice(audio.dev);
 
@@ -549,11 +605,78 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
         if (sflags & SLIME_SFX_TOMB_DEATH)
             play_clip(audio, bank.sfx_slime_tomb_death, 0.82f);
     }
+    if (state.level_id == LEVEL_BLIMP || s_blimp_loops != 0 || s_blimp_engine || s_blimp_tick)
+    {
+        // Hilda Berg: bits 0..26 corresponden a BLIMP_SFX[0..26]; los loops activos van en bloops.
+        for (int k = 0; k < 27; ++k)
+        {
+            const uint32_t bit = 1u << k;
+            if ((bflags & bit) && !(bloops & bit) && BLIMP_SFX[k].count > 0)
+                play_variant(audio, bank.sfx_blimp[k], BLIMP_SFX[k].count, BLIMP_SFX[k].vol * 0.62f);
+            if ((bloops & bit) && !(s_blimp_loops & bit) && BLIMP_SFX[k].count > 0)
+            {
+                s_blimp_loop_clip[k] = pick_variant(bank.sfx_blimp[k], BLIMP_SFX[k].count);
+                if (s_blimp_loop_clip[k])
+                    audio_play_sfx_loop_unlocked(&audio, s_blimp_loop_clip[k], BLIMP_SFX[k].vol * 0.62f);
+            }
+            else if (!(bloops & bit) && (s_blimp_loops & bit))
+            {
+                if (s_blimp_loop_clip[k])
+                    audio_stop_clip(&audio, s_blimp_loop_clip[k]);
+                s_blimp_loop_clip[k] = nullptr;
+            }
+        }
+        s_blimp_loops = bloops;
+        if (state.level_id == LEVEL_BLIMP && blimp_shrunk != s_blimp_shrunk)
+        {
+            const int idx = blimp_shrunk ? 28 : 30; // plane_shrink / plane_expand
+            play_variant(audio, bank.sfx_blimp[idx], BLIMP_SFX[idx].count, BLIMP_SFX[idx].vol * 0.62f);
+        }
+        s_blimp_shrunk = blimp_shrunk;
+        if (blimp_engine && !s_blimp_engine)
+            audio_play_sfx_loop_unlocked(&audio, &bank.sfx_blimp_plane[BLIMP_PLANE_ENGINE][0],
+                                         BLIMP_PLANE_SFX[BLIMP_PLANE_ENGINE].vol * 0.85f);
+        else if (!blimp_engine && s_blimp_engine)
+            audio_stop_clip(&audio, &bank.sfx_blimp_plane[BLIMP_PLANE_ENGINE][0]);
+        s_blimp_engine = blimp_engine;
+        // PlaneSuperBomb / AbstractPlaneSuper (130144_av: +player_super_beam_start, +L:ticktock, -ticktock y
+        // +player_plane_bomb_explosion en el mismo cuadro del golpe que adelanta la explosion).
+        if (blimp_super == 1 && s_blimp_super == 0)
+            play_variant(audio, bank.sfx_blimp_plane[BLIMP_PLANE_SUPER_START],
+                         BLIMP_PLANE_SFX[BLIMP_PLANE_SUPER_START].count, BLIMP_PLANE_SFX[BLIMP_PLANE_SUPER_START].vol);
+        if (blimp_tick && !s_blimp_tick)
+            audio_play_sfx_loop_unlocked(&audio, &bank.sfx_blimp_plane[BLIMP_PLANE_TICKTOCK][0],
+                                         BLIMP_PLANE_SFX[BLIMP_PLANE_TICKTOCK].vol);
+        else if (!blimp_tick && s_blimp_tick)
+            audio_stop_clip(&audio, &bank.sfx_blimp_plane[BLIMP_PLANE_TICKTOCK][0]);
+        if (blimp_super == 3 && s_blimp_super == 2)
+            play_clip(audio, bank.sfx_blimp_plane[BLIMP_PLANE_BOMB_EXPLOSION][0],
+                      BLIMP_PLANE_SFX[BLIMP_PLANE_BOMB_EXPLOSION].vol);
+        s_blimp_tick = blimp_tick;
+        s_blimp_super = blimp_super;
+        // Sonidos del jugador (bits de BlimpView.psfx = filas de BLIMP_PLAYER_SFX, core/src/plane/sfx.rs).
+        for (int k = 0; k < BLIMP_PLAYER_COUNT; ++k)
+            if ((bpsfx & (1u << k)) && BLIMP_PLAYER_SFX[k].count > 0)
+                play_variant(audio, bank.sfx_blimp_player[k], BLIMP_PLAYER_SFX[k].count < 16 ? BLIMP_PLAYER_SFX[k].count : 16,
+                             BLIMP_PLAYER_SFX[k].vol);
+    }
     if (shoot_changed)
     {
-        if (is_shooting)
-            play_clip(audio, bank.sfx_shoot, 0.18f);
-        audio_set_shoot_loop_unlocked(&audio, &bank.sfx_shoot_loop, is_shooting, 0.20f);
+        if (state.level_id == LEVEL_BLIMP)
+        {
+            audio_set_shoot_loop_unlocked(&audio, &bank.sfx_blimp_plane[BLIMP_PLANE_FIRE_LOOP][0], is_shooting,
+                                          BLIMP_PLANE_SFX[BLIMP_PLANE_FIRE_LOOP].vol);
+            if (!is_shooting)
+                play_variant(audio, bank.sfx_blimp_plane[BLIMP_PLANE_FIRE_END],
+                             BLIMP_PLANE_SFX[BLIMP_PLANE_FIRE_END].count,
+                             BLIMP_PLANE_SFX[BLIMP_PLANE_FIRE_END].vol);
+        }
+        else
+        {
+            if (is_shooting)
+                play_clip(audio, bank.sfx_shoot, 0.18f);
+            audio_set_shoot_loop_unlocked(&audio, &bank.sfx_shoot_loop, is_shooting, 0.20f);
+        }
         prev_shoot = is_shooting;
     }
     if (lock && audio.dev)
@@ -644,7 +767,8 @@ enum AppMode
     MODE_DEVIL,
     MODE_SLIME,
     MODE_FROGS,
-    MODE_FLOWER
+    MODE_FLOWER,
+    MODE_BLIMP
 };
 
 int main(int argc, char **argv)
@@ -653,6 +777,7 @@ int main(int argc, char **argv)
     const bool greybox = devil_greybox;
     const bool sandbox_map = argc > 1 && std::strcmp(argv[1], "--sandbox-map") == 0;
     AppMode initial_mode = sandbox_map ? MODE_SANDBOX_MAP : MODE_TITLE;
+    float blimp_debug_hp = 0.0f;
     if (argc > 1)
     {
         if (std::strcmp(argv[1], "--level") == 0)
@@ -665,6 +790,18 @@ int main(int argc, char **argv)
             initial_mode = MODE_FROGS;
         else if (std::strcmp(argv[1], "--flower") == 0)
             initial_mode = MODE_FLOWER;
+        else if (std::strcmp(argv[1], "--blimp") == 0)
+            initial_mode = MODE_BLIMP;
+        else if (std::strcmp(argv[1], "--blimp-taurus") == 0)
+        {
+            initial_mode = MODE_BLIMP;
+            blimp_debug_hp = 0.90f;
+        }
+        else if (std::strcmp(argv[1], "--blimp-moon") == 0)
+        {
+            initial_mode = MODE_BLIMP;
+            blimp_debug_hp = 0.30f;
+        }
         else if (std::strcmp(argv[1], "--map") == 0 || std::strcmp(argv[1], "--worldmap") == 0)
             initial_mode = MODE_WORLDMAP;
         else if (std::strcmp(argv[1], "--tutorial") == 0)
@@ -830,8 +967,8 @@ int main(int argc, char **argv)
             tutorial_free_assets(tutorial_assets);
         if (keep != MODE_WORLDMAP)
             worldmap_free_assets(map_assets);
-        bool keep_level = (keep == MODE_LEVEL || keep == MODE_DEVIL || keep == MODE_SLIME || keep == MODE_FROGS || keep == MODE_FLOWER);
-        uint8_t want_kind = (keep == MODE_DEVIL) ? 2 : (keep == MODE_SLIME) ? 3 : (keep == MODE_FROGS) ? 4 : (keep == MODE_FLOWER) ? 5 : (keep == MODE_LEVEL) ? 1 : 0;
+        bool keep_level = (keep == MODE_LEVEL || keep == MODE_DEVIL || keep == MODE_SLIME || keep == MODE_FROGS || keep == MODE_FLOWER || keep == MODE_BLIMP);
+        uint8_t want_kind = (keep == MODE_DEVIL) ? 2 : (keep == MODE_SLIME) ? 3 : (keep == MODE_FROGS) ? 4 : (keep == MODE_FLOWER) ? 5 : (keep == MODE_BLIMP) ? 6 : (keep == MODE_LEVEL) ? 1 : 0;
         if (level_assets_loaded && (!keep_level || loaded_level_kind != want_kind))
         {
             free_level_assets(assets);
@@ -879,7 +1016,7 @@ int main(int argc, char **argv)
 
     auto enter_mode = [&](AppMode next, uint8_t house_spawn_mode = 0) {
         mode = next;
-        if (mode != MODE_LEVEL && mode != MODE_DEVIL && mode != MODE_SLIME && mode != MODE_FROGS && mode != MODE_FLOWER)
+        if (mode != MODE_LEVEL && mode != MODE_DEVIL && mode != MODE_SLIME && mode != MODE_FROGS && mode != MODE_FLOWER && mode != MODE_BLIMP)
         {
             level_from_map = false;
             level_difficulty = 1;
@@ -889,7 +1026,7 @@ int main(int argc, char **argv)
             SDL_SetWindowTitle(window, return_map == MODE_SANDBOX_MAP ? "Nivel 1" : "cuphead");
         paused = false;
         win_progress_saved = false;
-        audio_stop_sfx(&audio);
+        stop_all_sfx(&audio);
         music_set_pitch(&audio, 1.0f);
         accumulator = 0.0;
         first_frame = true;
@@ -901,7 +1038,7 @@ int main(int argc, char **argv)
         tracker.pending_confirm = false;
         tracker.menu = {};
         free_inactive_assets(mode);
-        if (mode == MODE_LEVEL || mode == MODE_DEVIL || mode == MODE_SLIME || mode == MODE_FROGS || mode == MODE_FLOWER || mode == MODE_SANDBOX_MAP)
+        if (mode == MODE_LEVEL || mode == MODE_DEVIL || mode == MODE_SLIME || mode == MODE_FROGS || mode == MODE_FLOWER || mode == MODE_BLIMP || mode == MODE_SANDBOX_MAP)
             free_sprite(shared_grain);
         else if (!shared_grain.tex)
             shared_grain = load_sprite(renderer, "assets/film_grain_atlas.png", SDL_BLENDMODE_MOD);
@@ -978,7 +1115,7 @@ int main(int argc, char **argv)
         else
         {
             ensure_bank();
-            uint8_t want_kind = (mode == MODE_DEVIL) ? 2 : (mode == MODE_SLIME) ? 3 : (mode == MODE_FROGS) ? 4 : (mode == MODE_FLOWER) ? 5 : 1;
+            uint8_t want_kind = (mode == MODE_DEVIL) ? 2 : (mode == MODE_SLIME) ? 3 : (mode == MODE_FROGS) ? 4 : (mode == MODE_FLOWER) ? 5 : (mode == MODE_BLIMP) ? 6 : 1;
             if (level_assets_loaded && (level_is_mugman != is_mugman || loaded_level_kind != want_kind))
             {
                 free_level_assets(assets);
@@ -992,6 +1129,7 @@ int main(int argc, char **argv)
                     : (mode == MODE_SLIME) ? load_slime_assets(renderer, is_mugman)
                     : (mode == MODE_FROGS) ? load_frogs_assets(renderer, is_mugman)
                     : (mode == MODE_FLOWER) ? load_flower_assets(renderer, is_mugman)
+                    : (mode == MODE_BLIMP) ? load_blimp_assets(renderer, is_mugman)
                                            : load_level_assets(renderer, is_mugman);
                 level_assets_loaded = true;
                 loaded_level_kind = want_kind;
@@ -1007,9 +1145,13 @@ int main(int argc, char **argv)
                 game_init_frogs(&state, s_seed);
             else if (mode == MODE_FLOWER)
                 game_init_flower(&state, s_seed);
+            else if (mode == MODE_BLIMP)
+                game_init_blimp(&state, s_seed);
             else
                 game_init(&state, s_seed);
             game_set_difficulty(&state, level_difficulty);
+            if (mode == MODE_BLIMP && blimp_debug_hp > 0.0f)
+                blimp_debug_set_hp(&state, 2600.0f * blimp_debug_hp);
             displayed_super_meter = state.super_meter;
             ko = {};
             intro = {};
@@ -1018,6 +1160,7 @@ int main(int argc, char **argv)
                 : (mode == MODE_SLIME) ? "assets/audio/bgm_slime.wav"
                 : (mode == MODE_FROGS) ? "assets/audio/bgm_frogs.wav"
                 : (mode == MODE_FLOWER) ? "assets/audio/bgm_flower.wav"
+                : (mode == MODE_BLIMP) ? "assets/audio/bgm_flying_blimp.wav"
                                        : "assets/audio/bgm_veggies.wav",
                 0.20f);
         }
@@ -1277,14 +1420,14 @@ int main(int argc, char **argv)
         }
 
         bool just_paused = false;
-        bool in_boss_level = (mode == MODE_LEVEL || mode == MODE_DEVIL || mode == MODE_SLIME || mode == MODE_FROGS || mode == MODE_FLOWER);
+        bool in_boss_level = (mode == MODE_LEVEL || mode == MODE_DEVIL || mode == MODE_SLIME || mode == MODE_FROGS || mode == MODE_FLOWER || mode == MODE_BLIMP);
         if (!paused && trans.phase == SceneTrans::NONE && mode != MODE_TITLE && pause_now && !map_card && !(in_boss_level && end.mode != END_NONE))
         {
             paused = true;
             just_paused = true;
             tracker.pause_pressed = false;
             tracker.menu = {};
-            audio_stop_sfx(&audio);
+            stop_all_sfx(&audio);
             title_menu_load_base(renderer, menu_assets);
             bool has_retry = (mode == MODE_TUTORIAL || in_boss_level);
             bool has_map = (mode == MODE_HOUSE || mode == MODE_TUTORIAL || in_boss_level);
@@ -1642,13 +1785,14 @@ int main(int argc, char **argv)
 
         if (frame.retry_pressed || end.want_retry)
         {
-            audio_stop_sfx(&audio);
+            stop_all_sfx(&audio);
             if (end.win_bgm_started || intro.devil_p3_bgm)
                 music_open_stream(&audio,
                     (mode == MODE_DEVIL) ? "assets/audio/bgm_devil_p1.wav"
                     : (mode == MODE_SLIME) ? "assets/audio/bgm_slime.wav"
                     : (mode == MODE_FROGS) ? "assets/audio/bgm_frogs.wav"
                     : (mode == MODE_FLOWER) ? "assets/audio/bgm_flower.wav"
+                    : (mode == MODE_BLIMP) ? "assets/audio/bgm_flying_blimp.wav"
                                            : "assets/audio/bgm_veggies.wav",
                     0.20f);
             else
@@ -1666,9 +1810,13 @@ int main(int argc, char **argv)
                 game_init_frogs(&state, retry_seed);
             else if (mode == MODE_FLOWER)
                 game_init_flower(&state, retry_seed);
+            else if (mode == MODE_BLIMP)
+                game_init_blimp(&state, retry_seed);
             else
                 game_init(&state, retry_seed);
             game_set_difficulty(&state, level_difficulty);
+            if (mode == MODE_BLIMP && blimp_debug_hp > 0.0f)
+                blimp_debug_set_hp(&state, 2600.0f * blimp_debug_hp);
             displayed_super_meter = state.super_meter;
             accumulator = 0.0;
             prev_shoot = false;

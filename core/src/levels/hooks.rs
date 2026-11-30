@@ -4,7 +4,7 @@
 use crate::types::*;
 
 /// u64 reservados en `GameState.level_data` (buffer unico compartido por los niveles de turno).
-pub const LEVEL_WORDS: usize = 440;
+pub const LEVEL_WORDS: usize = 464; // BlimpGame (Hilda Berg) ocupa ~3640 bytes
 
 #[derive(Clone, Copy)]
 pub struct LevelHooks {
@@ -64,10 +64,25 @@ static FLOWER: LevelHooks = LevelHooks {
     camera_x: Some(super::flower::camera_target),
 };
 
+static BLIMP: LevelHooks = LevelHooks {
+    update: super::blimp::update,
+    update_intro: super::blimp::update_intro,
+    circle_hits: super::blimp::circle_hits,
+    vulnerable: super::blimp::vulnerable,
+    apply_damage: super::blimp::apply_damage,
+    try_parry: super::blimp::try_parry,
+    hits_player: super::blimp::hits_player,
+    death_progress: super::blimp::death_progress,
+    platforms_before_player: super::blimp::platforms_before_player,
+    x_bounds: super::blimp::X_BOUNDS,
+    camera_x: Some(super::blimp::camera_target),
+};
+
 pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
     match level_id {
         LEVEL_FROGS => Some(&FROGS),
         LEVEL_FLOWER => Some(&FLOWER),
+        LEVEL_BLIMP => Some(&BLIMP),
         _ => None,
     }
 }

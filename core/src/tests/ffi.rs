@@ -80,3 +80,16 @@ fn ffi_header_matches_rust_constants() {
         assert_eq!(v, *value, "{} no coincide", name);
     }
 }
+
+// Las vistas planas de los niveles: el static_assert(sizeof(...)) de ffi_core.h debe coincidir con Rust.
+#[test]
+fn ffi_header_view_sizes_match_rust() {
+    let header = include_str!("../../../plataform_pc/ffi_core.h");
+    let size_in_header = |name: &str| -> usize {
+        let key = format!("static_assert(sizeof({name}) == ");
+        let line = header.lines().find(|l| l.contains(&key)).unwrap_or_else(|| panic!("{name} sin static_assert"));
+        line.split(&key).nth(1).unwrap().split(',').next().unwrap().trim().parse().unwrap()
+    };
+    assert_eq!(size_in_header("BlimpView"), core::mem::size_of::<crate::levels::blimp::view::BlimpView>());
+    assert_eq!(size_in_header("BlimpObj"), core::mem::size_of::<crate::levels::blimp::view::BlimpObj>());
+}

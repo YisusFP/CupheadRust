@@ -66,11 +66,23 @@ pub struct Animator {
     pub seq: u8,
     /// recien entro al estado: sus eventos de t = 0 aun no se dispararon
     fresh: bool,
+    /// Una sola transicion por `step`, como el Animator de Unity (el estado nuevo evalua sus transiciones
+    /// en la siguiente actualizacion). Apagado por defecto: los jefes ya validados encadenan.
+    pub one_transition: bool,
 }
 
 impl Animator {
     pub const fn new(table: &AnimTable) -> Self {
-        Animator { state: table.default, t: 0.0, bools: 0, triggers: 0, ints: [0; 8], seq: 0, fresh: true }
+        Animator {
+            state: table.default,
+            t: 0.0,
+            bools: 0,
+            triggers: 0,
+            ints: [0; 8],
+            seq: 0,
+            fresh: true,
+            one_transition: false,
+        }
     }
 
     /// Animator.Play("Estado"): salta al estado desde el inicio.
@@ -186,7 +198,18 @@ impl Animator {
                     if !self.conds_ok(tr) || (tr.has_exit && !exit_ok(tr.exit)) {
                         continue;
                     }
-                    let carry = if tr.has_exit { (self.t - tr.exit * st.len).max(0.0) } else { 0.0 };
+                    let carry = if tr.has_exit {
+                        if looping && tr.exit >= 1.0 {
+                            // Union sale al terminar la vuelta: el tiempo arrastrado es solo el
+                            // sobrepaso del limite (t puede llevar varias vueltas acumuladas).
+                            let lap = (self.t / st.len) as i32 as f32;
+                            (self.t - lap * st.len).max(0.0)
+                        } else {
+                            (self.t - tr.exit * st.len).max(0.0)
+                        }
+                    } else {
+                        0.0
+                    };
                     chosen = Some((*tr, carry));
                     break;
                 }
@@ -195,6 +218,9 @@ impl Animator {
             self.take(&tr, carry);
             fired |= start_events(table, self.state);
             self.fresh = false;
+            if self.one_transition {
+                break;
+            }
         }
         fired
     }

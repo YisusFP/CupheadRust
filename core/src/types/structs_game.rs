@@ -12,6 +12,8 @@ pub struct InputState {
     pub lock_held: bool,
     pub shoot_held: bool,
     pub ex_pressed: bool,
+    /// Boton de dash sostenido (el avion se encoge mientras se mantiene).
+    pub dash_held: bool,
 }
 
 #[repr(C)]

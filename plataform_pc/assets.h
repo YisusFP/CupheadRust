@@ -23,6 +23,8 @@
 #include "frogs_morph_atlas.h"
 #include "frogs_bg_atlas.h"
 #include "flower_atlas.h"
+#include "blimp_atlas.h"
+#include "blimp_extra_atlas.h"
 
 struct Sprite
 {
@@ -60,6 +62,8 @@ struct Assets
     Sprite frogs_slot;                           // tira de simbolos de los rodillos
     Sprite frogs_slot_flash;
     Sprite flower[FLOWER_ATLAS_PAGES];           // Cagney Carnation: jefe, plantas, proyectiles, fondo
+    Sprite blimp[BLIMP_ATLAS_PAGES];             // Hilda Berg: jefa, constelaciones, luna, avion y fondo
+    Sprite blimp_extra[BLIMP_EXTRA_ATLAS_PAGES]; // canonero B y peashot encogido (pack_blimp_extra_atlas.py)
 };
 
 struct SoundBank
@@ -183,6 +187,10 @@ struct SoundBank
     // Cagney Carnation (flower_sfx_table.h)
     SoundClip sfx_flower[25][1];
     SoundClip sfx_flower_loops[2][1];
+    // Hilda Berg y avion (blimp_sfx_table.h)
+    SoundClip sfx_blimp[32][5];
+    SoundClip sfx_blimp_plane[6][4]; // BLIMP_PLANE_SFX de blimp_sfx_table.h (super_beam_start trae 4 tomas)
+    SoundClip sfx_blimp_player[17][16]; // BLIMP_PLAYER_SFX (BlimpView.psfx); player_shoot_hit_cuphead trae 16 tomas
     SoundClip sfx_slime_tomb_death;
 };
 
@@ -193,6 +201,7 @@ Assets load_devil_assets(SDL_Renderer *r, bool mugman_palette = false);
 Assets load_slime_assets(SDL_Renderer *r, bool mugman_palette = false);
 Assets load_frogs_assets(SDL_Renderer *r, bool mugman_palette = false);
 Assets load_flower_assets(SDL_Renderer *r, bool mugman_palette = false);
+Assets load_blimp_assets(SDL_Renderer *r, bool mugman_palette = false);
 // Carga la maquina al empezar la transformacion y libera las ranas cuando ya no se ven.
 void step_frogs_assets(SDL_Renderer *r, Assets &assets, const GameState &state);
 void ensure_end_assets(SDL_Renderer *r, Assets &assets);

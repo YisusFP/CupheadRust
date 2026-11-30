@@ -3,6 +3,10 @@ name = "cuphead_core"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+# Verificador A/V (tools/avcheck): reproduce trazas de Steam por FFI. Nunca en el juego.
+avcheck = []
+
 [dependencies]
 [lib]
 crate-type = ["staticlib"]

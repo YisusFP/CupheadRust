@@ -1,0 +1,246 @@
+// Hilda Berg (scene_level_flying_blimp): cielo, jefa/constelaciones, luna y avion. Esbirros, proyectiles y
+// OVNIs en render_blimp_objects.cpp. La logica vive en core/src/levels/blimp; aqui solo se dibuja lo que
+// devuelve blimp_view().
+#include "render_blimp_draw.h"
+#include "render_blimp_bg.h"
+#include <cmath>
+
+namespace
+{
+int pick(const SpriteAnimDef &a, float t)
+{
+    if (a.count == 0)
+        return 0;
+    const int step = (t > 0.0f) ? (int)(t * a.fps) : 0;
+    if (a.loop)
+        return step % a.count;
+    return step < a.count ? step : a.count - 1;
+}
+
+// HitFlash con el mismo pivote que el sprite (draw_hit_flash rota alrededor del centro).
+void flash_copy(SDL_Renderer *r, SDL_Texture *tex, const SDL_Rect &src, const SDL_FRect &dst, double angle,
+                const SDL_FPoint &pivot, SDL_RendererFlip fl)
+{
+    SDL_BlendMode blend;
+    Uint8 alpha, red, green, blue;
+    SDL_GetTextureBlendMode(tex, &blend);
+    SDL_GetTextureAlphaMod(tex, &alpha);
+    SDL_GetTextureColorMod(tex, &red, &green, &blue);
+    SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_ADD);
+    SDL_SetTextureColorMod(tex, (Uint8)(red * 125 / 255), (Uint8)(green * 208 / 255), blue);
+    SDL_SetTextureAlphaMod(tex, (Uint8)(alpha * 160 / 255));
+    SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, fl);
+    SDL_SetTextureAlphaMod(tex, alpha);
+    SDL_SetTextureColorMod(tex, red, green, blue);
+    SDL_SetTextureBlendMode(tex, blend);
+}
+
+void draw_frame(SDL_Renderer *r, const Sprite *pages, const SpriteFrame &f, float sx, float sy, bool flip, double angle,
+                Uint8 alpha, bool flash, float scale)
+{
+    SDL_Texture *tex = pages[f.page].tex;
+    if (!tex)
+        return;
+    const float z = g_cam_zoom * scale;
+    const float fw = f.w * z, fh = f.h * z, fox = f.ox * z, foy = f.oy * z;
+    const SDL_Rect src = {f.x, f.y, f.w, f.h};
+    const SDL_FRect dst = flip ? SDL_FRect{sx - fox - fw, sy + foy, fw, fh} : SDL_FRect{sx + fox, sy + foy, fw, fh};
+    const SDL_FPoint pivot = {flip ? fw + fox : -fox, -foy};
+    const SDL_RendererFlip fl = flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE;
+    if (alpha != 255)
+        SDL_SetTextureAlphaMod(tex, alpha);
+    SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, fl);
+    if (flash)
+        flash_copy(r, tex, src, dst, angle, pivot, fl);
+    if (alpha != 255)
+        SDL_SetTextureAlphaMod(tex, 255);
+}
+}
+
+void blimp_draw_anim(SDL_Renderer *r, const BlimpAtlas &a, int anim, float t, float wx, float wy, bool flip,
+                     double angle, Uint8 alpha, bool flash, float scale)
+{
+    if (anim < 0 || anim >= a.count)
+        return;
+    const SpriteAnimDef &d = a.anims[anim];
+    if (d.count == 0)
+        return;
+    const SpriteFrame &f = a.frames[d.start + pick(d, t)];
+    if (f.w == 0) // sprite null en el clip (p. ej. un hijo que ese cuadro no muestra)
+        return;
+    draw_frame(r, a.pages, f, to_screen_fx(wx), to_screen_fy(wy), flip, angle, alpha, flash, scale);
+}
+
+float blimp_anim_len(const BlimpAtlas &a, int anim)
+{
+    if (anim < 0 || anim >= a.count || a.anims[anim].count == 0)
+        return 0.0f;
+    return a.anims[anim].count / a.anims[anim].fps;
+}
+
+void blimp_draw_chain(SDL_Renderer *r, const BlimpAtlas &a, int intro, int loop, float t, float wx, float wy,
+                      bool flip, double angle)
+{
+    const float len = blimp_anim_len(a, intro);
+    if (t < len)
+        blimp_draw_anim(r, a, intro, t, wx, wy, flip, angle);
+    else
+        blimp_draw_anim(r, a, loop, t - len, wx, wy, flip, angle);
+}
+
+namespace
+{
+void draw_boss(SDL_Renderer *r, const BlimpAtlas &a, const BlimpAtlas &x, const BlimpView &v)
+{
+    if (v.lady_state == 10) // S_GONE: la blimp desaparecio al entrar la luna
+        return;
+    // HitFlash de BlimpLady (lady_flags & 16): tiñe a la jefa y a SagCloudTop/SagCloudBottom/GeminiTop.
+    const bool flash = (v.lady_flags & 16) != 0 || v.lady_state == 8;
+    // Orden de la escena (m_SortingOrder): SagCloudBottom 0, BlimpLady 1, GeminiTop 3, SagArrow 4,
+    // IntroLayer2Clouds 4, SagCloudTop 5. GeminiTop/SagArrow/SagCloudTop son hijos que anima el mismo clip.
+    blimp_draw_anim(r, a, BL_BASE_BL_L2 + v.l2, v.l2_t, v.lady_x, v.lady_y, false, 0.0, 255, flash);
+    blimp_draw_anim(r, a, BL_BASE_BL + v.lady_anim, v.lady_anim_t, v.lady_x, v.lady_y, false, 0.0, 255, flash);
+    blimp_draw_anim(r, a, BL_BASE_BL_L3 + v.l3, v.l3_t, v.lady_x, v.lady_y, false, 0.0, 255, flash);
+    blimp_draw_anim(r, x, BLX_BASE_C_GEMTOP + v.lady_anim, v.lady_anim_t, v.lady_x, v.lady_y, false, 0.0, 255, flash);
+    // SagArrow: hijo en (164.2, 1.5)
+    blimp_draw_anim(r, x, BLX_BASE_C_SAGARROW + v.lady_anim, v.lady_anim_t, v.lady_x + 164.2f, v.lady_y + 1.5f);
+    blimp_draw_anim(r, a, BL_BASE_BL_L1 + v.l1, v.l1_t, v.lady_x, v.lady_y);
+    blimp_draw_anim(r, x, BLX_BASE_C_SAGTOP + v.l2, v.l2_t, v.lady_x, v.lady_y, false, 0.0, 255, flash);
+    if (v.gemini_on)
+    {
+        blimp_draw_anim(r, a, BL_BASE_BG + v.gemini_anim, v.gemini_t, v.gemini_x, v.gemini_y, false,
+                        -(double)v.gemini_rot, 255, true);
+        blimp_draw_anim(r, a, BL_BASE_BG_L1 + 1, v.gemini_t, v.gemini_x, v.gemini_y, false, -(double)v.gemini_rot,
+                        220);
+    }
+}
+
+void draw_moon(SDL_Renderer *r, const BlimpAtlas &a, const BlimpAtlas &x, const BlimpView &v)
+{
+    if (!v.moon_started)
+        return;
+    // HitFlash de MoonLady (lady_flags & 32): tambien en Morph, aunque la luna ignore el daño.
+    const bool flash = (v.lady_flags & 32) != 0 || v.moon_state == 4;
+    // BottomLayer (orden 0, debajo de la luna): hijo que anima Moon_Attack_Loop.
+    blimp_draw_anim(r, x, BLX_BASE_C_BOTTOM + v.moon_anim, v.moon_t, v.moon_x, v.moon_y, false, 0.0, 255, flash);
+    blimp_draw_anim(r, a, BL_BASE_BM + v.moon_anim, v.moon_t, v.moon_x, v.moon_y, false, 0.0, 255, flash);
+    blimp_draw_anim(r, a, BL_BASE_BM_L1 + v.moon_l1, v.moon_l1_t, v.moon_x, v.moon_y);
+    draw_blimp_ufos(r, a, v);
+}
+
+void draw_plane(SDL_Renderer *r, const GameState &state, const BlimpAtlas &a, const BlimpAtlas &x,
+                const BlimpView &v, float now)
+{
+    if (v.plane_flags & 4)
+    {
+        // animator_player_plane_death: Start (vacio) -> Plane_Start -> Plane_Idle en bucle
+        blimp_draw_chain(r, a, BL_BASE_PD + 1, BL_BASE_PD + 2, v.plane_dead_t, v.plane_x, v.plane_y);
+    }
+    else if (v.super_phase == 1)
+    {
+        // AbstractPlaneSuper.StartSuper: SetSpriteVisible(false); el hijo Cuphead de Plane_Super_Bomb hace la
+        // intro (anim_super_bomb_start, sprites ch_shmup_super_intro) en la posicion del avion.
+        blimp_draw_anim(r, x, BX_SUPER_INTRO, v.super_t, v.super_x, v.super_y);
+    }
+    else if (!v.plane_hidden)
+    {
+        // Parpadeo de invulnerabilidad: alterna visible/translucido cada 2 fotogramas a 24 fps.
+        const bool blink = (v.plane_flags & 2) && (((int)(now * 12.0f)) & 1);
+        // Capa "Bomb" (capa sincronizada 2, anim_player_plane_bomb_*: ch_shmup_super_*) durante la cuenta atras
+        // del Super, "Shrunk" (PLS) al encogerse, o base (PL).
+        const float sc = (v.plane_scale > 0.1f) ? v.plane_scale : 1.0f;
+        if (v.super_phase == 2 && BLIMP_EXTRA_ANIMS[BLX_BASE_C_BOMB + v.plane_anim].count > 0)
+            blimp_draw_anim(r, x, BLX_BASE_C_BOMB + v.plane_anim, v.plane_t, v.plane_x, v.plane_y, false, 0.0,
+                            blink ? 90 : 255, false, sc);
+        else
+        {
+            int anim = BL_BASE_PL + v.plane_anim;
+            if ((v.plane_flags & 1) && BLIMP_ANIMS[BL_BASE_PLS + v.plane_anim].count > 0)
+                anim = BL_BASE_PLS + v.plane_anim;
+            blimp_draw_anim(r, a, anim, v.plane_t, v.plane_x, v.plane_y, false, 0.0, blink ? 90 : 255, false, sc);
+        }
+        if ((v.plane_flags & 8) && v.super_phase == 0 && !(v.plane_flags & 1))
+            blimp_draw_anim(r, a, BSZ_MUZZLE, now, v.plane_x + 54.0f, v.plane_y + 13.0f);
+    }
+    for (int i = 0; i < MAX_BULLETS; i++)
+    {
+        const Bullet &b = state.bullets[i];
+        if (!b.active)
+            continue;
+        // Plane_Weapon_Peashot_Shrunk (weaponPshotA/B) con el avion encogido; si no, el peashot basico con su
+        // Variant (A, B o C: Random.Range en PlaneWeaponPeashot.fireBasic).
+        if ((v.pea_shrunk >> i) & 1u)
+            blimp_draw_anim(r, x, (i & 1) ? BX_SHRUNK_B : BX_SHRUNK_A, now + i * 0.04f, b.x, b.y);
+        else
+        {
+            static const int PEA_VARIANT_STATE[3] = {7, 1, 2}; // animator_player_plane_weapon_peashot_basic: A, B, C
+            const int var = (int)((v.pea_var_lo >> i) & 1u) | (int)(((v.pea_var_hi >> i) & 1u) << 1);
+            blimp_draw_anim(r, a, BL_BASE_PW + PEA_VARIANT_STATE[var % 3], now + i * 0.04f, b.x, b.y);
+        }
+    }
+    for (int i = 0; i < 3; i++)
+    {
+        const BlimpObj &ex = v.ex_shots[i];
+        if (!(ex.flag & 1))
+            continue;
+        // Plane_Weapon_Peashot_Ex: hijo Fire (capa Fire, orden 99) e hijo Cuphead (capa base, orden 100).
+        blimp_draw_chain(r, x, BX_EX_FIRE_INTRO, BX_EX_FIRE_LOOP, ex.age, ex.x, ex.y);
+        blimp_draw_chain(r, x, BX_EX_INTRO, BX_EX_LOOP, ex.age, ex.x, ex.y);
+    }
+    // Muerte del peashot (anim_player_plane_weapon_peashot_basic_die) al chocar o al agotar su distancia.
+    for (int i = 0; i < MAX_VFX; i++)
+    {
+        const Vfx &fx = state.vfx[i];
+        if (fx.active && fx.kind == VFX_PEASHOT_DIE)
+            blimp_draw_anim(r, a, BL_BASE_PW + 3, fx.anim_time, fx.x, fx.y);
+    }
+    if (v.super_phase == 3)
+    {
+        // anim_super_bomb_explode: hijos Explosion y Boom en (-7.1, 33.8); Boom escalado por boomScale_cr.
+        const float bx = v.super_x - 7.1f, by = v.super_y + 33.8f;
+        blimp_draw_anim(r, x, BX_SUPER_EXPLODE, v.super_t, bx, by);
+        blimp_draw_anim(r, x, BX_SUPER_BOOM, v.super_t, bx, by, false, 0.0, 255, false,
+                        v.super_boom > 0.0f ? v.super_boom : 1.0f);
+    }
+}
+}
+
+// ConstellationHandler: objeto raiz en (0, 0) de la escena, capa Top (encima de todo).
+void draw_constellation(SDL_Renderer *r, const Sprite *pages, const BlimpView &v)
+{
+    // El SpriteRenderer sigue encendido con alfa 0 cuando la constelacion se desvanece (final_fade_cr solo
+    // baja m_Color.a): se dibuja igual, transparente, mientras el estado no sea Off.
+    blimp_draw_anim(r, blimp_main_atlas(pages), BL_BASE_BC + v.cst, v.cst_t, 0.0f, 0.0f, false, 0.0,
+                    (Uint8)(v.cst_alpha * 255));
+}
+
+void draw_blimp_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
+{
+    BlimpView v;
+    if (!blimp_view(&state, &v))
+        return;
+    g_cam_x = state.shake_x;
+    g_cam_y = state.shake_y;
+    g_cam_zoom = 1.0f;
+    SDL_SetRenderDrawColor(r, 26, 22, 58, 255);
+    SDL_RenderClear(r);
+    const float now = state.world_time;
+    const BlimpAtlas atlas = blimp_main_atlas(assets.blimp);
+    const BlimpAtlas extra = blimp_extra_atlas(assets.blimp_extra);
+    draw_blimp_background(r, assets.blimp, v, now);
+    if (v.dim > 0.001f)
+    {
+        // BlackDim: capa Background, orden 9 -> oscurece solo el fondo, no a la jefa ni al avion.
+        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(r, 0, 0, 0, (Uint8)(v.dim * 255.0f));
+        SDL_FRect all = {0.0f, 0.0f, 1280.0f, 720.0f};
+        SDL_RenderFillRectF(r, &all);
+        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
+    }
+    draw_boss(r, atlas, extra, v);
+    draw_moon(r, atlas, extra, v);
+    draw_blimp_objects(r, atlas, extra, v, now);
+    draw_plane(r, state, atlas, extra, v, now);
+    draw_blimp_foreground(r, assets.blimp, v, now);
+    draw_constellation(r, assets.blimp, v);
+}

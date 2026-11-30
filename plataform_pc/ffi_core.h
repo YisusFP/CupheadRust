@@ -7,6 +7,7 @@ const uint8_t LEVEL_DEVIL = 1;
 const uint8_t LEVEL_SLIME = 2;
 const uint8_t LEVEL_FROGS = 3;
 const uint8_t LEVEL_FLOWER = 4;
+const uint8_t LEVEL_BLIMP = 5;
 // 0-3 brazos y muros de fuego, 4-14 tramos del dragon (caja alineada que los contiene), 15 esqueleto.
 const uint32_t DEVIL_THRONE_MOVING_BOXES = 16;
 const uint32_t DEVIL_DRAGON_BOXES = 11;
@@ -537,6 +538,7 @@ struct InputState
     bool lock_held;
     bool shoot_held;
     bool ex_pressed;
+    bool dash_held; // avion: encogerse mientras se mantiene el dash
 };
 
 // 'Ribby & Croaks': vista plana que rellena frogs_view() (core/src/levels/frogs/view.rs)
@@ -606,6 +608,52 @@ struct FlowerView
     FlowerObj sprouts[FLOWER_MAX_SPROUTS];
 };
 static_assert(sizeof(FlowerView) == 868, "FFI FlowerView size mismatch");
+
+// Hilda Berg: vista plana que rellena blimp_view() (core/src/levels/blimp/view.rs)
+struct BlimpObj
+{
+    float x, y, rot, age;
+    uint8_t kind, variant, flag, anim;
+};
+static_assert(sizeof(BlimpObj) == 20, "FFI BlimpObj size mismatch");
+
+const int BLIMP_MAX_ENEMIES = 10;
+const int BLIMP_MAX_SHOTS = 20;
+const int BLIMP_MAX_STARS = 14;
+const int BLIMP_MAX_ARROWS = 6;
+const int BLIMP_MAX_UFO = 6;
+const int BLIMP_MAX_CLOUDS = 8;
+
+struct BlimpView
+{
+    uint32_t sfx, loops;
+    float lady_x, lady_y, lady_anim_t, l1_t, l2_t, l3_t, cst_t, cst_alpha, dim, hp, max_hp;
+    uint8_t lady_anim, l1, l2, l3, cst, constellation, lady_state, lady_flags;
+    float moon_x, moon_y, moon_t, moon_l1_t;
+    uint8_t moon_anim, moon_l1, moon_state, moon_started;
+    float gemini_x, gemini_y, gemini_rot, gemini_t;
+    uint8_t gemini_anim, gemini_on;
+    float tornado_x, tornado_y, tornado_t, night_t;
+    uint8_t tornado_on, tornado_moving;
+    float plane_x, plane_y, plane_t, plane_dead_t;
+    uint8_t plane_anim, plane_flags;
+    BlimpObj enemies[BLIMP_MAX_ENEMIES];
+    BlimpObj shots[BLIMP_MAX_SHOTS];
+    BlimpObj stars[BLIMP_MAX_STARS];
+    BlimpObj arrows[BLIMP_MAX_ARROWS];
+    BlimpObj ufos[BLIMP_MAX_UFO];
+    BlimpObj clouds[BLIMP_MAX_CLOUDS];
+    float plane_scale, super_x, super_y, super_t, super_r;
+    uint8_t super_phase, plane_hidden, ex_count, portrait; // portrait: 0 Main/Generic, 1 constelaciones, 2 luna
+    BlimpObj ex_shots[3];
+    uint32_t pea_shrunk; // bit i: GameState.bullets[i] es el peashot encogido
+    uint32_t pea_var_lo, pea_var_hi; // bits del Variant (0 A, 1 B, 2 C) de cada peashot
+    float super_boom;    // escala del hijo Boom de Plane_Super_Bomb (boomScale_cr)
+    uint32_t psfx;       // sonidos del jugador: bit i = BLIMP_PLAYER_SFX[i] (core/src/plane/sfx.rs)
+    uint32_t ploops;     // 1 = player_plane_weapon_fire_loop_cuphead sonando (al apagarse suena el _end)
+};
+static_assert(sizeof(BlimpView) == 1528, "FFI BlimpView size mismatch");
+
 
 // bits de FrogsView.sfx / FrogsView.loops: el orden es el de FROGS_ONESHOTS / FROGS_LOOPS (frogs_sfx_table.h)
 // y el de core/src/levels/frogs/sfx.rs. El bit i del one-shot o del bucle indexa la tabla.
@@ -694,7 +742,7 @@ struct GameState
     float ground_y;
     DevilState devil;
     SlimeState slime; // 'Ruse of an Ooze' (agregado al final para no mover offsets)
-    alignas(8) uint64_t level_data[440]; // datos opacos del nivel de turno (FrogsGame, FlowerGame...), se leen con frogs_view() etc.
+    alignas(8) uint64_t level_data[464]; // datos opacos del nivel de turno (FrogsGame, FlowerGame...), se leen con frogs_view() etc.
 };
 
 const float INTRO_CARD_START = 1.9f;      // 0.4 + 0.25 + 0.25 + LevelIntroTime(1.0)
@@ -724,8 +772,8 @@ static_assert(sizeof(DevilHand) == 32, "FFI DevilHand size mismatch");
 static_assert(sizeof(DevilSwooper) == 32, "FFI DevilSwooper size mismatch");
 static_assert(sizeof(DevilState) == 1472, "FFI DevilState size mismatch");
 static_assert(sizeof(SlimeState) == 284, "FFI SlimeState size mismatch");
-static_assert(sizeof(InputState) == 8, "FFI InputState size mismatch");
-static_assert(sizeof(GameState) == 8800, "FFI GameState size mismatch");
+static_assert(sizeof(InputState) == 9, "FFI InputState size mismatch");
+static_assert(sizeof(GameState) == 8992, "FFI GameState size mismatch");
 static_assert(offsetof(GameState, level_data) == 5280, "FFI level_data offset mismatch");
 static_assert(offsetof(GameState, slime) == 4996, "FFI slime offset mismatch");
 static_assert(offsetof(GameState, vfx_rng) == 3512, "FFI vfx_rng offset mismatch");
@@ -766,8 +814,12 @@ extern "C"
     void game_init_frogs(GameState *state, uint32_t seed);
     int32_t frogs_view(const GameState *state, FrogsView *out);
     void game_init_flower(GameState *state, uint32_t seed);
+    void game_init_blimp(GameState *state, uint32_t seed);
     void game_set_difficulty(GameState *state, uint8_t difficulty);
     int32_t flower_view(const GameState *state, FlowerView *out);
+    int32_t blimp_view(const GameState *state, BlimpView *out);
+    void blimp_debug_set_hp(GameState *state, float hp);
+    uint32_t blimp_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap); // [tipo, x, y, a, b, angulo]
     uint32_t flower_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap); // [tipo, x, y, a, b, angulo]
 
     int32_t devil_upcoming(const GameState *state, DevilUpcoming *out); // core/src/levels/devil/upcoming.rs

@@ -24,13 +24,15 @@ fn has_buffered(state: &GameState, kind: u8) -> bool {
     state.buffered_input == kind && state.buffer_timer < INPUT_BUFFER_TIME
 }
 
-fn land_player(state: &mut GameState) {
+fn land_player(state: &mut GameState, snap_y: bool) {
     let gy = state.ground_y;
     if !state.grounded && state.hp > 0 {
         state.sfx_flags |= SFX_LAND;
         crate::vfx::spawn_vfx(state, VFX_GROUND_DUST, 0, state.x, gy, 0.0, 0.0, 0.0, 0.0, 1);
     }
-    state.y = gy;
+    if snap_y {
+        state.y = gy;
+    }
     state.y_norm = 0.0;
     state.grounded = true;
     state.jump_holding = false;
@@ -67,6 +69,11 @@ fn ex_anim_id(state: &GameState) -> u8 {
 }
 
 pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
+    // Niveles de avion (Hilda Berg): el motor es PlanePlayerMotor, no el de suelo.
+    if state.level_id == LEVEL_BLIMP {
+        crate::levels::blimp::step_plane(state, input, dt);
+        return;
+    }
     let (min_x, max_x) = if state.level_id == LEVEL_DEVIL && state.devil.underground {
         (-860.0, 860.0)
     } else if let Some(h) = crate::levels::hooks(state.level_id) {
@@ -139,7 +146,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
 
         if state.level_id == LEVEL_DEVIL && state.devil.underground {
             if crate::levels::devil::handle_underground_platforms_and_pit(state, prev_player_y) {
-                land_player(state);
+                land_player(state, true);
             }
             return;
         }
@@ -149,7 +156,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
                 && state.devil.hole_open
                 && (state.devil.plunging_hole || state.x.abs() < 90.0);
             if !in_hole {
-                land_player(state);
+                land_player(state, true);
             }
         }
         return;
@@ -266,11 +273,13 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
 
     if state.dash_timer > 0.0 {
         state.is_shooting = false;
-        if state.dash_timer <= DASH_TIME {
+        let next_timer = state.dash_timer - dt;
+        // LevelPlayerMotor.cs:1745-1753: al llegar a dashTime, DashComplete() anula velocidad antes de Move().
+        if state.dash_timer <= DASH_TIME && next_timer > 1e-5 {
             state.x += (state.dash_dir as f32) * DASH_SPEED * dt;
             state.x = state.x.clamp(min_x, max_x);
         }
-        state.dash_timer -= dt;
+        state.dash_timer = if next_timer <= 1e-5 { 0.0 } else { next_timer };
         if state.dash_timer <= 0.0 && state.grounded {
             state.dash_cooldown = DASH_COOLDOWN + dt; // 1 frame End + 0.10s cooldown en suelo
         }
@@ -335,7 +344,14 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
     }
 
     let vel_y = -state.y_norm * MAX_SPEED_Y;
-    state.y += vel_y * dt;
+    let on_platform = (state.level_id == LEVEL_FLOWER && state.ground_y > -199.5)
+        || (state.level_id == LEVEL_FROGS && state.ground_y > crate::levels::frogs::FROGS_GROUND_Y + 0.5);
+    if state.grounded && !(state.level_id == LEVEL_DEVIL && state.devil.underground) && !on_platform {
+        // LevelPlayerMotor.Move(): mientras Grounded == true al inicio de Move(), fija y al suelo.
+        state.y = state.ground_y;
+    } else if !state.grounded {
+        state.y += vel_y * dt;
+    }
 
     if state.ducking {
         state.aim_x = state.facing;
@@ -355,12 +371,13 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
 
     if state.level_id == LEVEL_DEVIL && state.devil.underground {
         if crate::levels::devil::handle_underground_platforms_and_pit(state, prev_player_y) {
-            land_player(state);
+            land_player(state, true);
         }
         if state.hp <= 0 {
             return;
         }
-    } else if state.y <= state.ground_y && state.y_norm >= 0.0 {
+    } else if !state.grounded && state.y_norm > 0.0 && state.y < state.ground_y + 20.0 {
+        // LevelPlayerMotor.HandleRaycasts(): aterriza si |y - ground_y| < 20f; el snap a ground_y ocurre en el siguiente Move().
         let in_hole = state.level_id == LEVEL_DEVIL
             && state.devil.hole_open
             && (state.devil.plunging_hole || state.x.abs() < 90.0);
@@ -373,7 +390,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
                 return;
             }
         } else {
-            land_player(state);
+            land_player(state, state.y < state.ground_y || on_platform);
         }
     }
 

@@ -34,6 +34,7 @@ void draw_devil_cave(SDL_Renderer *r, const Assets &assets, bool front); // cama
 void draw_slime_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_frogs_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_flower_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
+void draw_blimp_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_ui_cards(SDL_Renderer *r, const GameState &state, const Sprite *pages);
 void draw_iris(SDL_Renderer *r, const Sprite *pages, float norm_progress, bool opening);
 

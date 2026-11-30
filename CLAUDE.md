@@ -1,0 +1,52 @@
+# Reglas de Arquitectura y Desarrollo — CupheadRust
+
+## 0. Mapa Real del Proyecto (Fuente Única de Verdad)
+- **Core lógico en Rust (`CupheadRustByYisusFP/core/`):** Único crate Rust (`cuphead_core`) para toda la simulación lógica a 60 Hz (`1280×720`, coordenadas lógicas, 100% ciego a SDL/PSP/archivos/audio). **Nunca crear otro `core/` en la raíz ni duplicar módulos de jefes ya existentes** (ej. usar `levels/blimp/`, nunca `levels/flying_blimp/`).
+- **Plataforma PC (`CupheadRustByYisusFP/plataform_pc/`):** Capa SDL2 en C++ y compilación PC (`CupheadRustByYisusFP/build.bat`).
+- **Plataforma PSP (`plataform_psp/`):** Capa PSP en C++/Make (`build_psp.bat`), enlazada contra `CupheadRustByYisusFP/core`, `CupheadRustByYisusFP/plataform_pc/ffi_core.h` y `CupheadRustByYisusFP/assets/`.
+- **Herramientas (`tools/`):** Scripts Python de extracción y mod Golden Master (`tools/GoldenMasterMod/`).
+- **Carpetas ignoradas (no leer, no editar, no reutilizar):** `.orchestrator_rust/`, `_para_borrar/`, `_sobrantes_del_repo/`.
+
+## 1. Orden Obligatorio "De Abajo Hacia Arriba" (Bottom-Up Gate)
+**PROHIBIDO** avanzar a un nivel superior mientras el nivel inferior no esté terminado, compilando y con **todos** sus tests (incluidos los Golden Master correspondientes) en verde:
+
+1. **Nivel 0 — Base y Determinismo:** Matemáticas (`math.rs`), `f32`, RNG (`rng.rs`, `levels/rand.rs`), `animctl.rs`, `coltab.rs`, temporizadores y constantes extraídas de prefabs/escenas.
+2. **Nivel 1 — Movimiento y Física del Jugador:** Motor en tierra (`player.rs`) y en avión (`plane/`), entrada, bounds, dash/encogerse, salto y aterrizaje. **Gate:** traza Golden Master de Steam pasando sin divergencias.
+3. **Nivel 2 — Armas, Proyectiles, Parry y Colisiones:** Disparos (`weapons/`, `plane/peashot.rs`), EX/Super, hurtboxes, hitboxes y parry. **Gate:** tests unitarios + Golden Master pasando.
+4. **Nivel 3 — Un Solo Jefe / Una Sola Fase a la Vez:** Primero tabla de propiedades/escena (`props.rs`, `consts.rs`), luego **una fase/ataque a la vez** con verificación contra el C# original y traza Golden Master (`check_boss=1`) antes de pasar a la siguiente fase o a la capa C++ (`render_*.cpp`).
+
+Si una tarea pide algo de un nivel superior (ej. un jefe) y falta o falla algo del nivel inferior, **detente, reporta qué falta abajo y resuelve primero el nivel inferior**.
+
+## 1.5 Regla Estricta: Solo Rust Primero (Prohibido C++ / Sprites Antes de Tiempo)
+- **Separación estricta de fases:** Durante el port de mecánicas, física, armas o jefes, trabaja **exclusivamente en Rust (`CupheadRustByYisusFP/core/`)**.
+- **PROHIBIDO tocar C++ o assets visuales antes de tiempo:** No edites `plataform_pc/`, `plataform_psp/`, `ffi_core.h` ni empaquetes PNGs/sprites/atlas (`pack_*_atlas.py`) mientras la lógica completa del jefe o sistema en Rust no compile y pase al 100% sus tests unitarios y trazas Golden Master.
+- Solo se pasa a C++ (`render_*.cpp`, `assets.cpp`, audio) cuando toda la simulación Rust del jefe/nivel está terminada y en verde.
+
+## 2. Fidelidad 1:1 (Decomp-Driven Porting)
+- **Referencia obligatoria al original:** Antes de programar o corregir cualquier ataque, patrón, hitbox, hurtbox, vida, daño, física, easing o transición de fase, revisa los scripts C#, prefabs y escenas en `G:\Codex_Projects\2026-10-05\que\work\cuphead-unity-pruebas`.
+- **Solo `f32` (prohibido `f64`):** Toda física, velocidad, posición, temporizador, ángulo y trayectoria debe usar `f32`, igual que `float` en Unity/C#.
+- **Orden exacto de ejecución por frame (`60 Hz`):** Respeta el orden de Unity (`FixedUpdate` vs `Update` vs `LateUpdate`, avance de `Animator` y disparo de *Animation Events*).
+- **Código Rust plano, explícito y orientado a datos:** Convierte coroutines (`IEnumerator` / `yield return`) en máquinas de estados explícitas (`enum`) con temporizadores. No inventes traits complejos ni abstracciones genéricas innecesarias.
+- **Justifica la referencia:** Indica brevemente qué archivo/método C# o asset de `cuphead-unity-pruebas` consultaste para la lógica y constantes.
+
+## 3. Verificación y Pruebas (Golden Master + `cargo test`)
+- **Arnés Golden Master existente:**
+  - Trazas grabadas del Cuphead real de Steam viven en `CupheadRustByYisusFP/core/src/tests/traces/*.csv` (grabadas con `tools/GoldenMasterMod/`).
+  - El reproductor está en `CupheadRustByYisusFP/core/src/tests/golden_master.rs`.
+  - Ejecuta `cargo test --release -- golden_master --nocapture` en `CupheadRustByYisusFP/core/` para validar frame por frame contra el juego original.
+- **Tests reales, no inventados:** Prioriza pruebas espejo (*Golden Master*) comparando frame por frame (`x`, `y`, `grounded`, `facing`, `hp`, `boss_hp`) contra trazas reales de Steam/Unity. No agregues tests que solo validen suposiciones propias sin contrastar contra el C#.
+- **Compilación y tests obligatorios:** Después de cada cambio en Rust, ejecuta `cargo test --release` dentro de `CupheadRustByYisusFP/core/`. Reporta exactamente cuántos pasaron y si alguno falló; nunca des una tarea por terminada si falla la compilación o hay regresiones sin explicarlas.
+
+## 4. Arquitectura Modular y Tamaño de Archivos
+- **Límite de tamaño:** Mantén los archivos enfocados y manejables (**200–350 líneas máx.** como objetivo). Divide por responsabilidad: jugador (`player.rs`), avión (`plane/`), armas (`weapons/`), colisiones compartidas, y una carpeta por jefe/nivel (`levels/<boss>/mod.rs`, fases, ataques, constantes).
+- **Capa de Plataforma (`plataform_pc/` y `plataform_psp/`):** Separa render, carga de assets, audio y controles; unifica estructuras de sprites/animación y mantén el debug visual (hitboxes, barras) detrás de una tecla rápida (`F1`).
+
+## 5. Gestión de Memoria y Descarga de Assets (VRAM/RAM)
+- **Objetivo:** Minimizar RAM/VRAM para hardware limitado (PSP) **sin sacrificar 60 FPS estables**.
+- **Descarga segura por fase:** Libera texturas/audio exclusivos de una fase únicamente cuando completó su animación de salida/derrota y no volverá a aparecer en el combate.
+- **Protección contra tirones:** Mueve cargas pesadas a ventanas seguras de transición; mantén residentes los assets globales del nivel (Cuphead, proyectiles comunes, HUD, fondo) para que *Retry* sea instantáneo; al salir del nivel, libera el 100% sin fugas.
+
+## 6. Flujo de Trabajo y Control de Cambios
+- **Un cambio a la vez:** Al corregir bugs visuales o de lógica, toca solo los archivos relacionados; no refactorices mecánicas que ya funcionan.
+- **Refactors aislados:** Divide archivos grandes en tareas dedicadas exclusivamente a refactorizar, sin mezclar mecánicas nuevas.
+- **Mapa vivo:** Si creas o mueves archivos en `CupheadRustByYisusFP/`, actualiza `CupheadRustByYisusFP/MAPA.md` con una línea por archivo.

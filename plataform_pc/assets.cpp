@@ -67,6 +67,8 @@ static constexpr auto FROGS_ATLAS = atlas_spec("assets/frogs_atlas_%d.png", FROG
 static constexpr auto FROGS_MORPH_ATLAS = atlas_spec("assets/frogs_morph_atlas_%d.png", FROGS_MORPH_FRAMES);
 static constexpr auto FROGS_BG_ATLAS = atlas_spec("assets/frogs_bg_atlas_%d.png", FROGS_BG_FRAMES);
 static constexpr auto FLOWER_ATLAS = atlas_spec("assets/flower_atlas_%d.png", FLOWER_FRAMES);
+static constexpr auto BLIMP_ATLAS = atlas_spec("assets/blimp_atlas_%d.png", BLIMP_FRAMES);
+static constexpr auto BLIMP_EXTRA_ATLAS = atlas_spec("assets/blimp_extra_atlas_%d.png", BLIMP_EXTRA_FRAMES);
 static bool g_flower_loaded = false;
 static bool g_frogs_morph_loaded = false;
 static bool g_frogs_main_loaded = false;
@@ -692,6 +694,29 @@ void reload_retry_assets(SDL_Renderer *r, Assets &assets)
     g_radish_loaded = false;
 }
 
+Assets load_blimp_assets(SDL_Renderer *r, bool mugman_palette)
+{
+    Assets assets = {};
+    load_atlas_pages(r, assets.cuphead, CUPHEAD_ATLAS_PAGES, CUPHEAD_ATLAS, mugman_palette);
+    assets.hud = load_sprite(r, "assets/hud_atlas.png");
+    load_atlas_pages(r, assets.explo, EXPLO_ATLAS_PAGES, EXPLO_ATLAS);
+    load_atlas_pages(r, assets.ui, UI_ATLAS_PAGES, UI_ATLAS);
+    assets.film_grain = load_film_grain(r);
+    load_atlas_pages(r, assets.blimp, BLIMP_ATLAS_PAGES, BLIMP_ATLAS);
+    load_atlas_pages(r, assets.blimp_extra, BLIMP_EXTRA_ATLAS_PAGES, BLIMP_EXTRA_ATLAS);
+    g_phase_loaded[0] = false;
+    g_phase_loaded[1] = false;
+    g_phase_loaded[2] = false;
+    g_dirt_loaded = false;
+    g_radish_loaded = false;
+    g_end_loaded = false;
+    g_devil_p3_loaded = false;
+    g_frogs_main_loaded = false;
+    g_frogs_morph_loaded = false;
+    g_flower_loaded = false;
+    return assets;
+}
+
 void free_level_assets(Assets &assets)
 {
     stop_preloader();
@@ -718,6 +743,8 @@ void free_level_assets(Assets &assets)
     free_sprite(assets.frogs_slot);
     free_sprite(assets.frogs_slot_flash);
     free_atlas_staggered(assets.flower, FLOWER_ATLAS_PAGES, FLOWER_ATLAS_PAGES);
+    free_atlas_staggered(assets.blimp, BLIMP_ATLAS_PAGES, BLIMP_ATLAS_PAGES);
+    free_atlas_staggered(assets.blimp_extra, BLIMP_EXTRA_ATLAS_PAGES, BLIMP_EXTRA_ATLAS_PAGES);
     g_flower_loaded = false;
     g_frogs_main_loaded = false;
     g_frogs_morph_loaded = false;

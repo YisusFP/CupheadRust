@@ -92,6 +92,23 @@ impl PlaneStatus {
         true
     }
 
+    /// PlayerDamageReceiver.TakeDamage con `Level.Current.Ending` (tras el K.O.): el receptor se vuelve
+    /// invulnerable 2 s (Invulnerable(2f)) y avisa OnDamageTaken, pero PlayerStatsManager.TakeDamage sale
+    /// antes de `Health--` porque el nivel ya termina. Devuelve true si el golpe entro.
+    pub fn take_damage_ending(&mut self) -> bool {
+        if self.invulnerable() || self.dead() {
+            return false;
+        }
+        self.invulnerable = HIT_INVULNERABLE_TIME;
+        true
+    }
+
+    /// Solo pruebas Golden Master (y el verificador A/V): reproduce un golpe recibido en Steam aunque el sim siga invulnerable.
+    #[cfg(any(test, feature = "avcheck"))]
+    pub fn clear_invulnerable(&mut self) {
+        self.invulnerable = 0.0;
+    }
+
     pub fn revive(&mut self, health: i32) {
         self.health = health;
         self.invulnerable = REVIVE_INVULNERABLE_TIME;

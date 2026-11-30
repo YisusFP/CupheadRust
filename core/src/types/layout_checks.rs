@@ -18,8 +18,8 @@ const _: () = {
     assert!(core::mem::size_of::<DevilSwooper>() == 32);
     assert!(core::mem::size_of::<DevilState>() == 1472);
     assert!(core::mem::size_of::<SlimeState>() == 284);
-    assert!(core::mem::size_of::<InputState>() == 8);
-    assert!(core::mem::size_of::<GameState>() == 8800);
+    assert!(core::mem::size_of::<InputState>() == 9);
+    assert!(core::mem::size_of::<GameState>() == 8992);
     // Mismos offsets que verifica plataform_pc/ffi_core.h del lado C++
     assert!(core::mem::offset_of!(GameState, bullets) == 48);
     assert!(core::mem::offset_of!(GameState, enemy) == 688);

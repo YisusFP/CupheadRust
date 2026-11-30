@@ -1,0 +1,18 @@
+AZAR sin igualar	9
+BX conteo	237
+BX equivocado	22
+BX falta	290
+BX offset	10
+BX sobra	209
+BX tamano	4
+SFX falta	171
+SFX sobra	185
+SP clip	271
+SP conteo	384
+SP cuadro	1972
+SP equivocado	46
+SP falta	1009
+SP posicion	60
+SP sobra	435
+SP tamano	285
+~azar sincronizado	10

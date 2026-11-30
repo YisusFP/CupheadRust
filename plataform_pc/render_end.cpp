@@ -279,6 +279,8 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
     float scale = 0.72f + 0.28f * ease;
     double angle = 18.0 - 21.5 * ease;
 
+    const char *blimp_q1 = nullptr;
+    const char *blimp_q2 = nullptr;
     int card_spr = state.death_secret ? END_SPR_DEATH_CARD_SECRET : END_SPR_DEATH_CARD;
     draw_end_frame(r, assets.end_pages, card_spr, 640.0f, 355.0f, scale, angle);
 
@@ -294,6 +296,9 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
             SDL_FRect dst = {640.0f + mf.ox * ms, 208.0f + mf.oy * ms, mf.dw * ms, mf.dh * ms};
             SDL_RenderCopyExF(r, mtex, &src, &dst, angle * 0.4, nullptr, SDL_FLIP_NONE);
         }
+    }
+    else if (blimp_death_card(r, assets, state, 640.0f, 208.0f, scale * 0.90f, angle * 0.4, &blimp_q1, &blimp_q2))
+    {
     }
     else
     {
@@ -325,6 +330,11 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
                 q2 = "pay for that!\"";
             }
         }
+        else if (blimp_q1)
+        {
+            q1 = blimp_q1;
+            q2 = blimp_q2;
+        }
         else
         {
             q1 = (state.enemy.phase == 0) ? "\"Buttered, smashed, and mashed."
@@ -352,6 +362,17 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
             {
                 constexpr float DEVIL_BREAKS[] = {0.35f, 0.65f, 0.90f};
                 for (float pb : DEVIL_BREAKS)
+                {
+                    const int x = BAR_X + (int)(BAR_WIDTH * pb);
+                    draw_rect(r, x - 1, BAR_Y - 3, 2, 12, 237, 207, 158);
+                }
+            }
+            else if (state.level_id == LEVEL_BLIMP)
+            {
+                // LevelProperties.FlyingBlimp timeline (Taurus 0.95, Generic 0.77, SagOrGem 0.64, Generic 0.46,
+                // Moon 0.34): Lerp(end, start, percentage) -> la linea queda a (1 - percentage) del inicio.
+                constexpr float BLIMP_BREAKS[] = {0.05f, 0.23f, 0.36f, 0.54f, 0.66f};
+                for (float pb : BLIMP_BREAKS)
                 {
                     const int x = BAR_X + (int)(BAR_WIDTH * pb);
                     draw_rect(r, x - 1, BAR_Y - 3, 2, 12, 237, 207, 158);

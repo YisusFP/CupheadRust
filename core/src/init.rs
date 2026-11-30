@@ -263,6 +263,18 @@ pub extern "C" fn game_init_flower(state: *mut GameState, seed: u32) {
     s.cam_x = levels::flower::camera_target(s);
 }
 
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_init_blimp(state: *mut GameState, seed: u32) {
+    if state.is_null() {
+        return;
+    }
+    game_init(state, seed);
+    let s = unsafe { &mut *state };
+    s.level_id = LEVEL_BLIMP;
+    levels::blimp::init(s);
+}
+
 /// Fija la dificultad del combate (Level.Mode). Se llama justo despues de cualquier
 /// game_init_*: el combate todavia esta en el intro, asi que ningun patron ha empezado.
 #[allow(clippy::not_unsafe_ptr_arg_deref)]

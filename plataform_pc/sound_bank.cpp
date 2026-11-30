@@ -1,7 +1,10 @@
 #include "frogs_sfx_table.h"
 #include "flower_sfx_table.h"
+#include "blimp_sfx_table.h"
 #include <cstdio>
 #include "assets.h"
+static_assert(BLIMP_PLANE_COUNT <= 6, "SoundBank::sfx_blimp_plane: amplia el arreglo de assets.h");
+static_assert(BLIMP_PLAYER_COUNT <= 17, "SoundBank::sfx_blimp_player: amplia el arreglo de assets.h");
 
 // El AudioManager original mapea cada key a varias tomas y elige una al azar
 // (Level_Audio.prefab). Cargamos la primera con el nombre historico y el resto
@@ -168,6 +171,27 @@ SoundBank load_sound_bank()
         std::snprintf(path, sizeof(path), "assets/audio/flw_%s_01.wav", FLOWER_LOOPS[k].name);
         bank.sfx_flower_loops[k][0] = load_wav(path);
     }
+    for (int k = 0; k < 32; k++)
+        for (int i = 0; i < BLIMP_SFX[k].count; i++)
+        {
+            char path[96];
+            std::snprintf(path, sizeof(path), "assets/audio/blp_%s_%02d.wav", BLIMP_SFX[k].name, i + 1);
+            bank.sfx_blimp[k][i] = load_wav(path);
+        }
+    for (int k = 0; k < BLIMP_PLANE_COUNT; k++)
+        for (int i = 0; i < BLIMP_PLANE_SFX[k].count; i++)
+        {
+            char path[96];
+            std::snprintf(path, sizeof(path), "assets/audio/blp_%s_%02d.wav", BLIMP_PLANE_SFX[k].name, i + 1);
+            bank.sfx_blimp_plane[k][i] = load_wav(path);
+        }
+    for (int k = 0; k < BLIMP_PLAYER_COUNT; k++)
+        for (int i = 0; i < BLIMP_PLAYER_SFX[k].count && i < 16; i++)
+        {
+            char path[96];
+            std::snprintf(path, sizeof(path), "assets/audio/blp_%s_%02d.wav", BLIMP_PLAYER_SFX[k].name, i + 1);
+            bank.sfx_blimp_player[k][i] = load_wav(path);
+        }
     bank.sfx_slime_tomb_death = load_wav("assets/audio/sfx_slime_tomb_death.wav");
     return bank;
 }
@@ -295,5 +319,14 @@ void free_sound_bank(SoundBank &bank)
             free_wav(&bank.sfx_flower[k][i]);
     for (int k = 0; k < 2; k++)
         free_wav(&bank.sfx_flower_loops[k][0]);
+    for (int k = 0; k < 32; k++)
+        for (int i = 0; i < BLIMP_SFX[k].count; i++)
+            free_wav(&bank.sfx_blimp[k][i]);
+    for (int k = 0; k < BLIMP_PLANE_COUNT; k++)
+        for (int i = 0; i < BLIMP_PLANE_SFX[k].count; i++)
+            free_wav(&bank.sfx_blimp_plane[k][i]);
+    for (int k = 0; k < BLIMP_PLAYER_COUNT; k++)
+        for (int i = 0; i < BLIMP_PLAYER_SFX[k].count && i < 16; i++)
+            free_wav(&bank.sfx_blimp_player[k][i]);
     free_wav(&bank.sfx_slime_tomb_death);
 }

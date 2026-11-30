@@ -5,6 +5,7 @@ pub const LEVEL_DEVIL: u8 = 1;
 pub const LEVEL_SLIME: u8 = 2;
 pub const LEVEL_FROGS: u8 = 3;
 pub const LEVEL_FLOWER: u8 = 4;
+pub const LEVEL_BLIMP: u8 = 5;
 
 // Level.Mode del original (Easy = Simple, Normal = Regular, Hard = Expert)
 pub const DIFF_EASY: u8 = 0;

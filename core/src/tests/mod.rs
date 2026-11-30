@@ -11,6 +11,7 @@ fn empty_input() -> InputState {
         lock_held: false,
         shoot_held: false,
         ex_pressed: false,
+        dash_held: false,
     }
 }
 
@@ -28,6 +29,8 @@ mod devil;
 mod ffi;
 mod flower;
 mod frogs;
+mod golden_av;
+mod golden_master;
 mod player;
 mod scenes;
 mod slime;

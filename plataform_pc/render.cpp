@@ -74,6 +74,11 @@ static void draw_world(SDL_Renderer *r, const GameState &state, const Assets &as
         draw_flower_world(r, state, assets);
         return;
     }
+    if (state.level_id == LEVEL_BLIMP)
+    {
+        draw_blimp_world(r, state, assets);
+        return;
+    }
     // CupheadLevelCamera UpdateModeRelative (Lerp dt*5f en core) + ParallaxLayer exacto de scene_level_veggies
     g_cam_x = state.cam_x + state.shake_x;
     g_cam_y = state.shake_y;

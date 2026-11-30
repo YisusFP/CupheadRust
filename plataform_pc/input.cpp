@@ -214,6 +214,7 @@ FrameInput poll_frame_input(InputTracker &tracker, const Uint8 *keys)
     out.game.jump_pressed = tracker.pending_jump;
     out.game.jump_held = keys[SDL_SCANCODE_Z] != 0;
     out.game.dash_pressed = tracker.pending_dash;
+    out.game.dash_held = keys[SDL_SCANCODE_LSHIFT] != 0;
     out.game.ex_pressed = tracker.pending_ex;
 
     if (keys[SDL_SCANCODE_UP])
@@ -272,6 +273,8 @@ FrameInput poll_frame_input(InputTracker &tracker, const Uint8 *keys)
             out.game.shoot_held = true;
         if (SDL_GameControllerGetButton(tracker.pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER))
             out.game.lock_held = true;
+        if (SDL_GameControllerGetButton(tracker.pad, SDL_CONTROLLER_BUTTON_X))
+            out.game.dash_held = true;
 
         out.weapon_switch_pressed = tracker.pending_weapon_switch;
         tracker.pending_weapon_switch = false;

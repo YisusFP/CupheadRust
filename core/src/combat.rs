@@ -128,6 +128,11 @@ fn check_parry_prepass(state: &mut GameState, player_cy: f32) -> bool {
 }
 
 pub fn update_combat(state: &mut GameState, dt: f32) {
+    // Niveles de avion: los peligros usan la caja del PlanePlayerColliderManager.
+    if state.level_id == LEVEL_BLIMP {
+        crate::levels::blimp::combat(state, dt);
+        return;
+    }
     if state.invuln_timer > 0.0 {
         state.invuln_timer -= dt;
     }

@@ -46,3 +46,7 @@ void end_screen_update(EndScreenState &end, SDL_Renderer *r, Assets &assets,
                        const GameState &state, const FrameInput &in, float dt);
 void end_screen_draw(SDL_Renderer *r, const EndScreenState &end,
                      const Assets &assets, const GameState &state);
+
+// render_end_blimp.cpp: retrato y frase de Hilda Berg en la tarjeta de derrota (false si no es su nivel).
+bool blimp_death_card(SDL_Renderer *r, const Assets &assets, const GameState &state, float cx, float cy, float scale,
+                      double angle, const char **q1, const char **q2);

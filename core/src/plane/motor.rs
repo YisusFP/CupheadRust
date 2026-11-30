@@ -34,6 +34,8 @@ pub struct PlaneMotor {
     pub vel_x: f32,
     pub vel_y: f32,
     pub stun: f32,
+    /// MoveDirection.y de HandleInput (0 durante damageStun); lo lee el parametro Y del Animator.
+    pub dir_y: i8,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -64,6 +66,7 @@ pub fn step(m: &mut PlaneMotor, input: PlaneMove, shrunk: bool, b: &PlaneBounds,
     } else {
         (input.x.signum(), input.y.signum())
     };
+    m.dir_y = my;
     let mut speed = if shrunk { SHRUNK_SPEED } else { SPEED };
     if mx != 0 && my != 0 {
         speed *= DIAGONAL_FALLOFF;
