@@ -11,6 +11,9 @@ use crate::animctl::Animator;
 #[path = "player_super.rs"]
 mod player_super;
 
+#[path = "player_damage.rs"]
+mod damage;
+
 /// Estados del Animator del avion que usa el render (animator_player_plane).
 pub const ST_IDLE: u8 = 0;
 pub const ST_UP: u8 = 1;
@@ -90,6 +93,8 @@ pub struct PlanePlayer {
     shoot_down: bool,
     /// Sonidos pendientes (bits `sfx::PSFX_*`); el nivel los toma con `take_sfx`.
     pub sfx: u32,
+    /// PlanePlayerAnimationController.HandleRotation: angulo z (grados) del sprite del avion.
+    pub rotation: f32,
 }
 
 impl PlanePlayer {
@@ -122,6 +127,7 @@ impl PlanePlayer {
             prev_fire: false,
             shoot_down: false,
             sfx: 0,
+            rotation: 0.0,
         }
     }
 
@@ -150,56 +156,6 @@ impl PlanePlayer {
     /// El collider del parry esta activo (toca objetos rosas para parrearlos).
     pub fn parrying(&self) -> bool {
         self.parry == ParryState::Parrying && self.parry_t > 0.0
-    }
-
-    /// OnParrySuccess: enfriamiento, collider fuera y ParrySuccess en el Animator.
-    pub fn parry_hit(&mut self) {
-        use super::anim_plane_gen as pa;
-        self.parry = ParryState::Cooldown;
-        self.parry_cd = 0.0;
-        self.parry_t = 0.0;
-        self.anim.set_bool(pa::P_PARRYSUCCESS, true);
-        // hit_cr: player_parry; PlayerStatsManager.OnParry: player_parry_power_up (o _full, ver el nivel).
-        self.sfx |= super::sfx::PSFX_PARRY | super::sfx::PSFX_PARRY_POWER;
-        // AbstractParryEffect.hit_cr: PauseManager.Pause/Unpause -> SetChildren(true) en orden del prefab.
-        self.motor_after_anim = false;
-    }
-
-    /// Caja de impacto del ColliderManager. Devuelve (cx, cy, hw, hh). bomb_cr escala el transform.
-    pub fn hurtbox(&self) -> (f32, f32, f32, f32) {
-        let b = self.status.hitbox();
-        let s = self.sup.box_scale;
-        (self.motor.x + b.cx * s, self.motor.y + b.cy * s, b.w * 0.5 * s, b.h * 0.5 * s)
-    }
-
-    /// TakeDamage del PlayerDamageReceiver del avion. Devuelve true si el golpe entro.
-    pub fn hit(&mut self) -> bool {
-        if self.paused {
-            return false; // PauseAll apago el PlayerDamageReceiver (`if (!base.enabled) return`)
-        }
-        if self.weapons.in_super {
-            return self.hit_during_super();
-        }
-        if !self.status.take_damage() {
-            return false;
-        }
-        motor::on_damage(&mut self.motor);
-        self.sfx |= super::sfx::damage_taken(self.status.health);
-        if self.status.dead() {
-            self.dead_anim = 0.0;
-        }
-        true
-    }
-
-    /// Golpe recibido despues del K.O. (`Level.Current.Ending`): invulnerabilidad de 2 s y
-    /// PlanePlayerMotor.onDamageTaken_cr (damageStun 0.15 s), sin perder vida.
-    pub fn hit_ending(&mut self) -> bool {
-        if !self.status.take_damage_ending() {
-            return false;
-        }
-        motor::on_damage(&mut self.motor);
-        self.sfx |= super::sfx::damage_taken(self.status.health);
-        true
     }
 
     /// Sonidos del avion y de sus armas desde la ultima llamada.
@@ -330,6 +286,19 @@ impl PlanePlayer {
         // PlanePlayerAnimationController.FixedUpdate: HandleShrunk y SetInteger("Y", motor.MoveDirection.y).
         // Tras LevelStart corre antes que el motor (ve la direccion del cuadro anterior); tras un Unpause, despues.
         let y_param = self.motor.dir_y;
+        // HandleRotation (antes de HandleShrunk): +-9 grados segun MoveDirection.x, +5 * -x encogido, Lerp 7 * dt.
+        let mx = self.motor.dir_x;
+        let mut target = if mx < 0 {
+            9.0
+        } else if mx > 0 {
+            -9.0
+        } else {
+            0.0
+        };
+        if self.status.shrunk() {
+            target += 5.0 * -(mx as f32);
+        }
+        self.rotation += (target - self.rotation) * (7.0 * dt).clamp(0.0, 1.0);
         if self.status.step(pressed, inp.shrink_held, busy, dt) {
             self.anim.play(if self.status.shrunk() { pa::S_SHRINK_IN } else { pa::S_SHRINK_OUT });
         }

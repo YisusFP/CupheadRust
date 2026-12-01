@@ -25,7 +25,7 @@ pub const MODE_BIG: u8 = 1;
 pub const MODE_TOMB: u8 = 2;
 
 // Ids de SLIME_ANIMS. Deben coincidir con el enum generado en plataform_pc/slime_atlas.h
-// (tools/pack_slime_atlas.py recorre SMALL_CLIPS, BIG_CLIPS, TOMB_CLIPS, QMARK_CLIPS, SHADOW_CLIPS).
+// (tools/pack_slime_atlas.py recorre SMALL_CLIPS, BIG_CLIPS, TOMB_CLIPS, QMARK_CLIPS, SHADOW_CLIPS, STATIC_SPRITES).
 pub const A_SMALL_SQUISH_START: u8 = 0;
 pub const A_SMALL_SQUISH_LOOP: u8 = 1;
 pub const A_SMALL_SQUISH_END: u8 = 2;
@@ -91,6 +91,9 @@ pub const A_QMARK_C_START: u8 = 61;
 pub const A_QMARK_C_LOOP: u8 = 62;
 pub const A_QMARK_C_END: u8 = 63;
 pub const A_SHADOW: u8 = 64;
+// Estado "Fall" del Animator de la lapida: sin clip (m_Motion 0), conserva el sprite de escena
+// slime_tomb_fall_0001 hasta Continue -> Land (STATIC_SPRITES de tools/pack_slime_atlas.py).
+pub const A_TOMB_FALL: u8 = 65;
 
 // Patrones de salto (patternString de cada estado)
 pub const PATTERN_MAIN: &str = "HJ,LJ,HJ,LJ,D.5, LJ,RJ,HJ,LJ,HJ,LJ,LJ,HJ,RJ,LJ,LJ";

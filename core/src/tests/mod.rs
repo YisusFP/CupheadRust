@@ -26,12 +26,23 @@ fn fresh_state(seed: u32) -> GameState {
 }
 
 mod devil;
+mod devil_rules;
 mod ffi;
 mod flower;
 mod frogs;
 mod golden_av;
 mod golden_master;
+mod golden_movement;
 mod player;
+mod player_combat;
 mod scenes;
+mod scenes_menu;
 mod slime;
+mod slime_debug;
+mod slime_diff;
+mod slime_gate;
+mod slime_gate_tomb;
 mod veggies;
+mod veggies_boss;
+mod veggies_carrot;
+mod veggies_onion;

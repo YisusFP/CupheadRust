@@ -45,7 +45,8 @@ pub struct BlimpView {
     pub cst: u8,
     pub constellation: u8,
     pub lady_state: u8,
-    pub lady_flags: u8, // 1 moving, 2 fading, 4 small_clouds, 8 dash_explosions, 16 HitFlash jefa, 32 HitFlash luna
+    pub lady_flags: u8, // 1 moving, 2 fading, 4 small_clouds, 8 dash_explosions, 16 HitFlash jefa, 32 HitFlash luna,
+    // 64 GeminiTop delante del cuerpo (si no, detras), 128 GeminiSphere en orden 2 (si no, 0: detras de todo)
     // Luna
     pub moon_x: f32,
     pub moon_y: f32,
@@ -146,7 +147,9 @@ pub extern "C" fn blimp_view(state: *const GameState, out: *mut BlimpView) -> i3
         | ((g.lady.small_clouds as u8) << 2)
         | ((g.lady.dash_explosions as u8) << 3)
         | ((g.lady_flash.on() as u8) << 4)
-        | ((g.moon_flash.on() as u8) << 5);
+        | ((g.moon_flash.on() as u8) << 5)
+        | ((g.lady.clone_top as u8) << 6)
+        | (((g.lady.sphere_order == 2) as u8) << 7);
     v.moon_x = g.moon.x;
     v.moon_y = g.moon.y;
     v.moon_anim = g.moon.anim.state;
@@ -262,7 +265,7 @@ pub extern "C" fn blimp_view(state: *const GameState, out: *mut BlimpView) -> i3
         crate::plane::super_bomb::SuperPhase::Countdown => 2,
         crate::plane::super_bomb::SuperPhase::Explode => 3,
     };
-    v.plane_hidden = (g.plane.paused && v.super_phase == 3) as u8;
+    v.plane_hidden = ((g.plane.paused && v.super_phase == 3) || super::plane_intro::hidden(st)) as u8;
     v.portrait = {
         use super::props::States;
         match super::props::STATES[g.state_index as usize].name {

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <vector>
 #ifdef _WIN32
 #include <direct.h>
 #else
@@ -931,6 +932,8 @@ int main(int argc, char **argv)
 
     bool running = true;
     bool paused = false;
+    bool photo_paused = false;
+    double frozen_render_time = 0.0;
     bool show_debug = false;
     bool prev_shoot = false;
     bool prev_cry = false;
@@ -939,6 +942,20 @@ int main(int argc, char **argv)
     IntroAudio intro = {};
     EndScreenState end = {};
     end_screen_reset(end);
+    struct PhotoSnap
+    {
+        GameState state;
+        KoAudio ko;
+        IntroAudio intro;
+        EndScreenState end;
+        bool prev_shoot;
+        bool prev_cry;
+        float displayed_super_meter;
+        double render_time;
+    };
+    std::vector<PhotoSnap> photo_hist(360); // ~6 s a 60 Hz para retroceder cuadro a cuadro
+    size_t photo_head = 0;
+    size_t photo_len = 0;
     InputTracker tracker = {};
     SDL_Event event;
 
@@ -1025,6 +1042,9 @@ int main(int argc, char **argv)
         if (sandbox_map && mode != MODE_SANDBOX_MAP)
             SDL_SetWindowTitle(window, return_map == MODE_SANDBOX_MAP ? "Nivel 1" : "cuphead");
         paused = false;
+        photo_paused = false;
+        photo_head = 0;
+        photo_len = 0;
         win_progress_saved = false;
         stop_all_sfx(&audio);
         music_set_pitch(&audio, 1.0f);
@@ -1344,7 +1364,30 @@ int main(int argc, char **argv)
         prev_ticks = now_ticks;
         if (frame_time > 0.1)
             frame_time = 0.1;
-        accumulator += frame_time;
+
+        if (!paused && mode != MODE_TITLE && trans.phase == SceneTrans::NONE && frame.photo_pause_toggled)
+        {
+            photo_paused = !photo_paused;
+            if (photo_paused)
+            {
+                stop_all_sfx(&audio);
+                frozen_render_time = (double)(now_ticks - render_start_ticks) / freq;
+            }
+            accumulator = 0.0;
+            did_step = true;
+        }
+
+        const bool photo_step = photo_paused && frame.frame_step_pressed;
+        if (photo_paused)
+        {
+            accumulator = photo_step ? FIXED_DT : 0.0;
+            if (photo_step)
+                frozen_render_time += FIXED_DT;
+        }
+        else
+        {
+            accumulator += frame_time;
+        }
 
         if (trans.phase != SceneTrans::NONE)
         {
@@ -1785,6 +1828,9 @@ int main(int argc, char **argv)
 
         if (frame.retry_pressed || end.want_retry)
         {
+            photo_paused = false;
+            photo_head = 0;
+            photo_len = 0;
             stop_all_sfx(&audio);
             if (end.win_bgm_started || intro.devil_p3_bgm)
                 music_open_stream(&audio,
@@ -1831,10 +1877,31 @@ int main(int argc, char **argv)
 
         InputState step_input = frame.game;
         bool sim_active = (end.mode == END_NONE || end.mode == END_YOUDIED);
+        if (photo_paused && frame.frame_back_pressed && photo_len > 0)
+        {
+            photo_head = (photo_head + photo_hist.size() - 1) % photo_hist.size();
+            --photo_len;
+            const PhotoSnap &snap = photo_hist[photo_head];
+            state = snap.state;
+            ko = snap.ko;
+            intro = snap.intro;
+            end = snap.end;
+            prev_shoot = snap.prev_shoot;
+            prev_cry = snap.prev_cry;
+            displayed_super_meter = snap.displayed_super_meter;
+            frozen_render_time = snap.render_time;
+            did_step = true;
+        }
         while (accumulator >= FIXED_DT)
         {
             if (sim_active)
             {
+                const double snap_rt = photo_paused ? (frozen_render_time - FIXED_DT)
+                                                    : (double)(now_ticks - render_start_ticks) / freq;
+                photo_hist[photo_head] = {state, ko, intro, end, prev_shoot, prev_cry, displayed_super_meter, snap_rt};
+                photo_head = (photo_head + 1) % photo_hist.size();
+                if (photo_len < photo_hist.size())
+                    ++photo_len;
                 step_input.jump_pressed = tracker.pending_jump;
                 step_input.dash_pressed = tracker.pending_dash;
                 step_input.ex_pressed = tracker.pending_ex;
@@ -1849,12 +1916,14 @@ int main(int argc, char **argv)
         }
 
         // Smooth the HUD without changing the meter used by combat.
+        const double active_dt = photo_paused ? (photo_step ? FIXED_DT : 0.0) : frame_time;
         constexpr float METER_UNITS_PER_SECOND = 90.0f;
-        const float meter_step = METER_UNITS_PER_SECOND * (float)frame_time;
+        const float meter_step = METER_UNITS_PER_SECOND * (float)active_dt;
         displayed_super_meter = std::min(displayed_super_meter + meter_step,
             std::max(displayed_super_meter - meter_step, state.super_meter));
 
-        end_screen_update(end, renderer, assets, audio, bank, state, frame, (float)frame_time);
+        if (!photo_paused || photo_step)
+            end_screen_update(end, renderer, assets, audio, bank, state, frame, (float)active_dt);
         if (end.result_ready && !win_progress_saved)
         {
             win_progress_saved = true;
@@ -1895,9 +1964,10 @@ int main(int argc, char **argv)
             step_level_phase_assets(renderer, assets, state);
         if (sim_active && mode == MODE_FROGS)
             step_frogs_assets(renderer, assets, state);
-        if (did_step || first_frame || end.mode != END_NONE || end.closing || trans.phase != SceneTrans::NONE)
+        if (did_step || first_frame || (!photo_paused && (end.mode != END_NONE || end.closing || trans.phase != SceneTrans::NONE)))
         {
-            const double render_time = (double)(now_ticks - render_start_ticks) / freq;
+            const double render_time = photo_paused ? frozen_render_time
+                                                    : (double)(now_ticks - render_start_ticks) / freq;
             present_with_fx([&]() {
                 render_game(renderer, state, assets, &end, show_debug, render_time, displayed_super_meter, false);
             }, []() {});

@@ -68,6 +68,7 @@ pub fn update_intro(state: &mut GameState, dt: f32) {
     if g.lady_started || total - elapsed <= LADY_LEAD {
         sim::lady_prestep(g, dt);
     }
+    super::plane_intro::step(state, dt);
 }
 
 /// Avanza solo a la jefa `frames` cuadros de 1/60 s antes del combate (para empezar justo en

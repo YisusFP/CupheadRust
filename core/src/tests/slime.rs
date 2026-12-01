@@ -39,11 +39,13 @@ fn slime_level_initial_state() {
 #[test]
 fn slime_jumps_after_the_hat_tip_intro() {
     let mut s = fresh_slime_state(11);
-    // anim_level_slime_small_slime_intro dura 3.2083s: aun esta en Intro
-    step_slime(&mut s, 60 * 3);
+    // anim_level_slime_small_slime_intro dura 3.2083s y arranca INTRO_ANIM_LEAD (0.65 s) antes de las
+    // tarjetas (Steam: en Level.Started ya esta en Intro_Loop): aun quedan 2.56 s de Intro
+    step_slime(&mut s, 60 * 2);
     assert_eq!(s.slime.sub, SUB_INTRO);
-    // justo despues arranca el ciclo de saltos (squish en el suelo)
-    step_slime(&mut s, 30);
+    assert_eq!(s.slime.anim, A_SMALL_INTRO);
+    // tras Intro_Loop (exitTime, 0.4167 s) arranca el ciclo de saltos (squish en el suelo)
+    step_slime(&mut s, 60);
     assert_ne!(s.slime.sub, SUB_INTRO);
     // en algun momento deja el suelo
     let mut left_ground = false;
@@ -63,13 +65,18 @@ fn slime_jump_apex_matches_level_properties() {
     // high jump Normal: v0 2350, g 6500 -> altura = v0^2 / (2g) = 424.8 px
     let mut s = fresh_slime_state(21);
     step_slime(&mut s, (60.0 * 3.25) as usize);
+    // mide un salto completo: espera a que este en el suelo
+    while s.slime.in_air {
+        step_slime(&mut s, 1);
+    }
     let mut start_y = 0.0f32;
     let mut peak = f32::MIN;
     for _ in 0..(60 * 8) {
+        let ground_y = s.enemy.y;
         step_slime(&mut s, 1);
         if s.slime.in_air {
             if start_y == 0.0 {
-                start_y = s.enemy.y;
+                start_y = ground_y;
             }
             peak = peak.max(s.enemy.y);
         } else if start_y != 0.0 {
@@ -94,7 +101,8 @@ fn slime_transforms_into_big_slime_below_76_percent() {
         step_slime(&mut s, 1);
     }
     assert_eq!(s.slime.mode, MODE_BIG);
-    assert_eq!(s.slime.jumps_before_punch, 2); // bigSlimeInitialJumpPunchCount
+    // jumpsBeforeFirstPunch viene de LevelInit (estado Main): 3 en Regular. Steam: 3 saltos antes del puno.
+    assert_eq!(s.slime.jumps_before_punch, 3);
 }
 
 #[test]
@@ -216,6 +224,17 @@ fn slime_question_mark_can_be_parried() {
 }
 
 #[test]
+fn slime_question_mark_contact_does_not_damage_player() {
+    let mut s = fresh_slime_state(32);
+    s.slime.sub = SUB_MORPH;
+    s.slime.morph_timer = 3.0;
+    s.slime.qmarks_on = true;
+    s.slime.qmark_timer = 0.5;
+    let (cx, cy) = crate::levels::slime::qmark_center(&s, 0);
+    assert!(!crate::levels::slime::contact_hits_player(&s, cx, cy, 25.0, 25.0));
+}
+
+#[test]
 fn slime_tombstone_first_pass_uses_dust_start_then_landing_puff() {
     let mut s = fresh_slime_state(37);
     s.enemy.hp = 300.0;
@@ -227,7 +246,8 @@ fn slime_tombstone_first_pass_uses_dust_start_then_landing_puff() {
         if s.slime.land_puff_t > 0.0 {
             saw_land_puff = true;
         }
-        if s.slime.mode == MODE_TOMB && s.slime.sub == TOMB_MOVE {
+        // move_cr espera a Move_* (Land 1.9167 s + Move_*_Start) antes de Dust_Start y de moverse
+        if s.slime.mode == MODE_TOMB && s.slime.sub == TOMB_MOVE && s.slime.anim_hold <= 0.0 {
             break;
         }
     }
@@ -247,4 +267,40 @@ fn slime_body_contact_uses_scene_colliders() {
     assert_eq!((cx, cy, r), (0.0, SLIME_GROUND_Y + 75.0, 80.0));
     assert!(crate::levels::slime::contact_hits_player(&s, 0.0, SLIME_GROUND_Y + 60.0, 25.0, 52.5));
     assert!(!crate::levels::slime::contact_hits_player(&s, 0.0, SLIME_GROUND_Y + 400.0, 25.0, 52.5));
+}
+
+#[test]
+fn slime_tombstone_shows_fall_sprite_until_it_lands() {
+    // animator_level_slime_tombstone.controller: "Fall" no tiene clip (sprite de escena slime_tomb_fall_0001);
+    // Continue -> Land al terminar TweenPositionY(550, -80, 0.2). Steam av 122534: fall en f2790-2796, slam en f2802.
+    let mut s = fresh_slime_state(41);
+    s.enemy.hp = 300.0;
+    s.slime.mode = MODE_BIG;
+    crate::levels::slime::body::begin_big_death(&mut s.slime);
+    for _ in 0..(60 * 10) {
+        if s.slime.mode == MODE_TOMB {
+            break;
+        }
+        step_slime(&mut s, 1);
+    }
+    assert_eq!(s.slime.sub, TOMB_FALL);
+    assert_eq!(s.slime.anim, A_TOMB_FALL);
+    let mut fall_frames = 0;
+    while s.slime.sub == TOMB_FALL && !s.slime.tomb_landed {
+        assert_eq!(s.slime.anim, A_TOMB_FALL, "sin Land durante la caida");
+        step_slime(&mut s, 1);
+        fall_frames += 1;
+    }
+    assert!((11..=13).contains(&fall_frames), "caida de 0.2 s: {fall_frames} cuadros");
+    assert_eq!(s.slime.anim, A_TOMB_LAND);
+    assert!(s.slime.anim_time < 1.0 / 30.0, "Land arranca al tocar el suelo");
+}
+
+#[test]
+fn slime_anim_ids_match_generated_atlas_header() {
+    // tools/pack_slime_atlas.py genera el enum SlimeAnim; los A_* del core son su contrato.
+    let h = include_str!("../../../plataform_pc/slime_atlas.h");
+    for (name, id) in [("TOMB_LAND", A_TOMB_LAND), ("SLIME_SHADOW", A_SHADOW), ("TOMB_FALL", A_TOMB_FALL)] {
+        assert!(h.contains(&format!("    {name} = {id},")), "{name} = {id} no coincide con slime_atlas.h");
+    }
 }

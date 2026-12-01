@@ -11,6 +11,7 @@ mod consts;
 mod init;
 mod hitboxes;
 mod colliders;
+#[rustfmt::skip]
 mod dragon_obb;
 mod skeleton;
 mod tables;

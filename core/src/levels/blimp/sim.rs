@@ -60,10 +60,17 @@ pub fn step(game: &mut BlimpGame, dt: f32, pos: (f32, f32), center: (f32, f32)) 
         }
     }
     pattern_director(game, dt);
-    if game.hp <= 0.0 && game.lady.state != S_DEATH {
-        kill(game);
-    } else if game.hp <= 0.0 {
-        ko_projectiles(game, dt);
+    if game.hp <= 0.0 {
+        let death_started = if game.moon_started {
+            game.moon.state == moon::STATE_DEATH
+        } else {
+            game.lady.state == S_DEATH
+        };
+        if death_started {
+            ko_projectiles(game, dt);
+        } else {
+            kill(game);
+        }
     }
 }
 
@@ -197,9 +204,10 @@ fn next_pattern(game: &mut BlimpGame) -> props::Pattern {
 /// hijos de la luna tambien siguen (MoonLady.die_cr solo apaga el collider de la raiz).
 fn kill(game: &mut BlimpGame) {
     game.hp = 0.0;
-    lady::start_death(game);
     if game.moon_started {
         moon::start_death(game);
+    } else {
+        lady::start_death(game);
     }
     for e in &mut game.enemies {
         // FlyingBlimpLevelEnemy.Die(): StopAllCoroutines + Destroy

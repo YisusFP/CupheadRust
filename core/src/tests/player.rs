@@ -167,11 +167,72 @@ fn jump_hold_lasts_exact_nine_frames_and_buffers_before_landing() {
 }
 
 #[test]
+fn dash_keeps_its_direction_when_player_looks_back() {
+    let mut s = fresh_state(42);
+    let dt = 1.0 / 60.0;
+    let mut input = empty_input();
+    input.move_x = 1;
+    input.dash_pressed = true;
+    game_update(&mut s, &input, dt);
+
+    // Steam 002757, frame 135: mira a la izquierda mientras el dash avanza a la derecha.
+    let x = s.x;
+    input.move_x = -1;
+    input.dash_pressed = false;
+    game_update(&mut s, &input, dt);
+
+    assert_eq!(s.facing, -1);
+    assert_eq!(s.dash_dir, 1);
+    assert!(s.x > x);
+}
+
+#[test]
 fn air_and_dash_shrink_player_hurtbox() {
     assert_eq!(player_hurtbox(-300.0, true, false, false), (-238.0, 25.0, 52.5));
     assert_eq!(player_hurtbox(-300.0, false, false, false), (-243.0, 25.0, 25.0));
     assert_eq!(player_hurtbox(-300.0, true, true, false), (-275.0, 25.0, 17.5));
     assert_eq!(player_hurtbox(-200.0, false, false, true), (-175.0, 25.0, 17.5));
+}
+
+#[test]
+fn combat_box_lags_motor_one_tick_like_collider_manager() {
+    // LevelPlayerColliderManager (executionOrder -80) elige la caja con el estado del motor anterior a
+    // LevelPlayerMotor (-20). trace_slime_20261130_002618: dash en f299 con caja de pie, caja de dash
+    // en f300..f317 y caja de pie otra vez en f318, siempre sobre la `y` ya movida.
+    let mut s = fresh_state(42);
+    let dt = 1.0 / 60.0;
+    game_update(&mut s, &empty_input(), dt);
+    assert_eq!(player_combat_box(&s), (s.y + 62.0, 25.0, 52.5));
+
+    let mut dash_inp = empty_input();
+    dash_inp.dash_pressed = true;
+    game_update(&mut s, &dash_inp, dt);
+    assert!(s.dash_timer > 0.0);
+    assert_eq!(player_combat_box(&s), (s.y + 62.0, 25.0, 52.5), "cuadro de la pulsacion: caja de pie");
+
+    game_update(&mut s, &empty_input(), dt);
+    assert_eq!(player_combat_box(&s), (s.y + 25.0, 25.0, 17.5), "cuadro siguiente: caja de dash");
+
+    let mut ticks = 0;
+    while s.dash_timer > 0.0 && ticks < 60 {
+        game_update(&mut s, &empty_input(), dt);
+        ticks += 1;
+    }
+    assert!(s.dash_timer <= 0.0);
+    assert_eq!(player_combat_box(&s), (s.y + 25.0, 25.0, 17.5), "cuadro en que termina el dash: sigue la de dash");
+    game_update(&mut s, &empty_input(), dt);
+    assert_eq!(player_combat_box(&s), (s.y + 62.0, 25.0, 52.5), "cuadro siguiente: caja de pie");
+}
+
+#[test]
+fn collider_state_follows_collider_manager_priority() {
+    // LevelPlayerColliderManager.UpdateColliders: Dashing > !Grounded > Ducking > Default.
+    assert_eq!(player_collider_state(true, false, false), PCOL_DEFAULT);
+    assert_eq!(player_collider_state(false, false, false), PCOL_AIR);
+    assert_eq!(player_collider_state(true, true, false), PCOL_DUCKING);
+    assert_eq!(player_collider_state(false, true, false), PCOL_AIR);
+    assert_eq!(player_collider_state(false, false, true), PCOL_DASHING);
+    assert_eq!(player_collider_box(-300.0, PCOL_DASHING), player_collider_box(-300.0, PCOL_DUCKING));
 }
 
 #[test]
@@ -222,224 +283,4 @@ fn jump_applies_gravity_while_holding_and_buffers_across_dash() {
     game_update(&mut s2, &empty_input(), dt);
     assert!(!s2.grounded);
     assert_ne!(s2.sfx_flags & SFX_JUMP, 0);
-}
-
-#[test]
-fn damage_triggers_camera_shake_and_spawns_vfx() {
-    let dt = 1.0 / 60.0;
-    let mut s = fresh_state(42);
-    // 1. Daño al jugador -> Camera Shake (20, 0.6s)
-    s.enemy_bullets[0] = EnemyBullet {
-        active: true,
-        parryable: false,
-        x: s.x,
-        y: s.y + 40.0,
-        vx: 0.0,
-        vy: 0.0,
-        kind: 0,
-        hp: 0.0,
-        anim_time: 0.0,
-        death_delay: 0.0,
-    };
-    game_update(&mut s, &empty_input(), dt);
-    assert!(s.shake_duration > 0.59);
-    assert!(s.shake_x != 0.0 || s.shake_y != 0.0);
-
-    // 2. Potato spit -> VFX_POTATO_SPIT en (180, -184)
-    let mut sp = fresh_state(42);
-    sp.enemy.anim_id = 1;
-    sp.enemy.anim_time = 0.37;
-    sp.enemy.shot_fired = false;
-    game_update(&mut sp, &empty_input(), dt);
-    assert!(sp.vfx.iter().any(|v| v.active && v.kind == VFX_POTATO_SPIT && v.x == 180.0));
-
-    // 3. Parry -> VFX_PARRY
-    let mut pr = fresh_state(42);
-    pr.grounded = false;
-    pr.y = -180.0;
-    pr.enemy_bullets[0] = EnemyBullet {
-        active: true,
-        parryable: true,
-        x: pr.x,
-        y: pr.y + 60.0,
-        vx: 0.0,
-        vy: 0.0,
-        kind: 0,
-        hp: 0.0,
-        anim_time: 0.0,
-        death_delay: 0.0,
-    };
-    let mut jp = empty_input();
-    jp.jump_pressed = true;
-    game_update(&mut pr, &jp, dt);
-    assert!(pr.vfx.iter().any(|v| v.active && v.kind == VFX_PARRY));
-}
-
-#[test]
-fn parry_and_damage_charge_super_meter_up_to_fifty() {
-    let dt = 1.0 / 60.0;
-    let mut s = fresh_state(42);
-    s.enemy.anim_id = 0;
-    s.bullets[0] = Bullet { active: true, x: s.enemy.x, y: s.enemy.y, vx: 0.0, vy: 0.0 };
-    game_update(&mut s, &empty_input(), dt);
-    assert!((s.super_meter - 0.25).abs() < 1e-4);
-
-    // Parry suma +10 (PlayerStatsManager.OnParry) con tope 50
-    s.super_meter = 45.0;
-    s.grounded = false;
-    s.y = -180.0;
-    s.enemy_bullets[0] = EnemyBullet {
-        active: true,
-        parryable: true,
-        x: s.x,
-        y: s.y + 60.0,
-        vx: 0.0,
-        vy: 0.0,
-        kind: 0,
-        hp: 0.0,
-        anim_time: 0.0,
-        death_delay: 0.0,
-    };
-    let mut jp = empty_input();
-    jp.jump_pressed = true;
-    game_update(&mut s, &jp, dt);
-    assert_eq!(s.super_meter, SUPER_METER_MAX);
-    assert!((s.sfx_flags & SFX_PARRY_FULL) != 0);
-}
-
-#[test]
-fn peashot_ex_costs_card_fires_at_250ms_and_deals_capped_multi_hit() {
-    let dt = 1.0 / 60.0;
-    let mut s = fresh_state(42);
-    s.enemy.anim_id = 0;
-    s.enemy.hp = 100.0;
-    s.enemy_fire_timer = 10.0;
-    s.super_meter = 15.0;
-
-    let mut ex_in = empty_input();
-    ex_in.ex_pressed = true;
-    game_update(&mut s, &ex_in, dt);
-    assert!((s.super_meter - 5.0).abs() < 1e-4);
-    assert!(s.ex_timer > 0.0);
-    assert!(!s.ex_fired);
-
-    // Avanzar hasta después de 0.25s (_WeaponFireEx) y dejar que el EX atraviese a la Papa
-    for _ in 0..65 {
-        game_update(&mut s, &empty_input(), dt);
-    }
-    assert!(s.ex_fired);
-    // 3 golpes de 8.334 = 25.002 dmg (> maxDamage 25.0)
-    assert!((s.enemy.hp - (100.0 - 3.0 * EX_DAMAGE)).abs() < 0.01);
-    assert!(s.vfx.iter().any(|v| v.kind == VFX_EX_HIT));
-}
-
-#[test]
-fn ducking_ex_fires_horizontally_and_parry_vfx_animates_during_hitstop() {
-    let dt = 1.0 / 60.0;
-    let mut s = fresh_state(42);
-    s.super_meter = 20.0;
-    let mut duck_ex = empty_input();
-    duck_ex.move_y = -1;
-    duck_ex.ex_pressed = true;
-    game_update(&mut s, &duck_ex, dt);
-    assert_eq!(s.ex_aim_y, 0);
-    assert_eq!(s.ex_aim_x, s.facing);
-
-    // Parry VFX avanza su anim_time incluso mientras hitstop_timer > 0
-    let mut pr = fresh_state(42);
-    pr.grounded = false;
-    pr.y = -180.0;
-    pr.enemy_bullets[0] = EnemyBullet {
-        active: true,
-        parryable: true,
-        x: pr.x,
-        y: pr.y + 60.0,
-        vx: 0.0,
-        vy: 0.0,
-        kind: 0,
-        hp: 0.0,
-        anim_time: 0.0,
-        death_delay: 0.0,
-    };
-    let mut jp = empty_input();
-    jp.jump_pressed = true;
-    game_update(&mut pr, &jp, dt);
-    assert!(pr.hitstop_timer > 0.15);
-    game_update(&mut pr, &empty_input(), dt);
-    let parry_vfx = pr.vfx.iter().find(|v| v.active && v.kind == VFX_PARRY).unwrap();
-    assert!(parry_vfx.anim_time > 0.0);
-}
-
-#[test]
-fn landing_dash_shoot_emit_vfx_and_camera_lerps_and_pauses_in_hitstop() {
-    let dt = 1.0 / 60.0;
-    let mut s = fresh_state(42);
-    s.grounded = false;
-    s.y = GROUND_Y + 2.0;
-    s.y_norm = 0.5;
-    game_update(&mut s, &empty_input(), dt);
-    assert!(s.grounded);
-    assert_ne!(s.sfx_flags & SFX_LAND, 0);
-    assert!(s.vfx.iter().any(|v| v.active && v.kind == VFX_GROUND_DUST));
-
-    // Dash y disparo emiten polvo de dash, muzzle y chispa de impacto
-    let mut act = empty_input();
-    act.dash_pressed = true;
-    game_update(&mut s, &act, dt);
-    assert!(s.vfx.iter().any(|v| v.active && v.kind == VFX_DASH_DUST));
-
-    let mut sh = empty_input();
-    sh.shoot_held = true;
-    s.dash_timer = 0.0;
-    game_update(&mut s, &sh, dt);
-    assert!(s.vfx.iter().any(|v| v.active && v.kind == VFX_PEASHOT_MUZZLE));
-
-    // Cámara hace Lerp hacia target y se congela durante hitstop
-    let cam_before = s.cam_x;
-    s.x = 500.0;
-    game_update(&mut s, &empty_input(), dt);
-    assert!(s.cam_x > cam_before && s.cam_x < 30.0);
-
-    let cam_frozen = s.cam_x;
-    s.hitstop_timer = 0.1;
-    game_update(&mut s, &empty_input(), dt);
-    assert_eq!(s.cam_x, cam_frozen);
-}
-
-#[test]
-fn dash_cooldown_does_not_buffer_and_landing_resets_dash_cooldown() {
-    let dt = 1.0 / 60.0;
-    let mut s = fresh_state(7);
-    let mut inp = empty_input();
-    inp.dash_pressed = true;
-    game_update(&mut s, &inp, dt);
-    assert!(s.dash_timer > 0.0);
-
-    // Esperar a que termine el dash y entre en cooldown
-    for _ in 0..30 {
-        game_update(&mut s, &empty_input(), dt);
-        if s.dash_timer <= 0.0 && s.dash_cooldown > 0.0 {
-            break;
-        }
-    }
-    assert!(s.dash_timer <= 0.0 && s.dash_cooldown > 0.0);
-
-    // Pulsar dash durante cooldown no se guarda en buffer
-    game_update(&mut s, &inp, dt);
-    assert!(s.dash_timer <= 0.0);
-    for _ in 0..10 {
-        game_update(&mut s, &empty_input(), dt);
-    }
-    assert!(s.dash_timer <= 0.0);
-
-    // En el aire con dash_cooldown > 0, aterrizar resetea dash_cooldown a 0 ("saltito")
-    s.grounded = false;
-    s.y = GROUND_Y + 1.0;
-    s.y_norm = 0.5;
-    s.dash_cooldown = 0.10;
-    game_update(&mut s, &empty_input(), dt);
-    assert!(s.grounded);
-    assert_eq!(s.dash_cooldown, 0.0);
-    game_update(&mut s, &inp, dt);
-    assert!(s.dash_timer > 0.0);
 }

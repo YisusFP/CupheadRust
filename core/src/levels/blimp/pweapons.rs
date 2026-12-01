@@ -239,7 +239,7 @@ pub fn update(state: &mut GameState, dt: f32) {
             continue;
         }
         let e = ars.ex[k];
-        let (ox, oy, hw, hh) = EX_BOX;
+        let (ox, oy, hw, hh) = e.collider();
         let shape = Shape::Box(e.x + ox, e.y + oy, hw, hh);
         for id in 0..ID_END {
             let hit = target(super::game::game_ref(state), id).is_some_and(|t| overlap(shape, t));

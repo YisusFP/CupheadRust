@@ -1,0 +1,736 @@
+diff --git a/CupheadRustByYisusFP/core/src/levels/slime/anim_cols.rs b/CupheadRustByYisusFP/core/src/levels/slime/anim_cols.rs
+index dda5147..2eb7fa2 100755
+--- a/CupheadRustByYisusFP/core/src/levels/slime/anim_cols.rs
++++ b/CupheadRustByYisusFP/core/src/levels/slime/anim_cols.rs
+@@ -12,6 +12,8 @@ pub struct Cols {
+     pub root_box: Option<(f32, f32, f32, f32)>,
+     /// ArmCollider (DamageReceiverChild): solo recibe disparos.
+     pub arm_box: Option<(f32, f32, f32, f32)>,
++    /// Centro de los dos CircleCollider2D (r 80 y 160) del BigSlime aplastado antes de Explode().
++    pub big_body: Option<(f32, f32)>,
+ }
+ 
+ fn clip_for(s: &SlimeState) -> Option<(&'static ClipTable, f32)> {
+@@ -56,13 +58,19 @@ pub fn current(state: &GameState) -> Cols {
+     let rect =
+         |x: f32, y: f32, w: f32, h: f32| (w > 2.0 && h > 2.0).then_some((ox + x * mirror, oy + y, w * 0.5, h * 0.5));
+     let mut circles = [(ox + c.0 * mirror, oy + c.1, c.2), (0.0, 0.0, 0.0)];
+-    let mut n_circles = 1;
++    // anim_level_slime_small_slime_punch_start_turn.anim: CircleCollider2D.m_Enabled 1 @0, 0 @0.25,
++    // 1 @0.625 (escalonado). Sin ese circulo no hay contacto ni impactos en el cuerpo (Steam 122534:
++    // b_box "off" 498-519). El ArmCollider no tiene curva m_Enabled.
++    let body_off = s.mode == MODE_SMALL && s.anim == A_SMALL_PUNCH_START_TURN && (0.25..0.625).contains(&s.anim_time);
++    let mut n_circles = if body_off { 0 } else { 1 };
+     if s.mode == MODE_BIG {
+         // Segundo CircleCollider2D del BigSlime: offset (0, 130) radio 160, sin curvas.
+         circles[1] = (ox, oy + 130.0, 160.0);
+         n_circles = 2;
+     }
+-    Cols { circles, n_circles, root_box: rect(c.3, c.4, c.5, c.6), arm_box: rect(c.7, c.8, c.9, c.10) }
++    // SlimeLevelTombstone.crush_slime_cr: los colliders del BigSlime siguen activos hasta Explode() (y <= 70).
++    let big_body = (s.mode == MODE_TOMB && !s.body_exploded).then_some((state.enemy.x, state.enemy.y + 130.0));
++    Cols { circles, n_circles, root_box: rect(c.3, c.4, c.5, c.6), arm_box: rect(c.7, c.8, c.9, c.10), big_body }
+ }
+ 
+ fn circle_vs_box(cx: f32, cy: f32, r: f32, b: (f32, f32, f32, f32)) -> bool {
+@@ -79,6 +87,15 @@ impl Cols {
+             dx * dx + dy * dy < rr * rr
+         }) || self.root_box.is_some_and(|b| circle_vs_box(cx, cy, r, b))
+             || self.arm_box.is_some_and(|b| circle_vs_box(cx, cy, r, b))
++            || self.big_body.is_some_and(|(x, y)| {
++                let (dx, dy, rr) = (cx - x, cy - y, 160.0 + r);
++                dx * dx + dy * dy < rr * rr
++            })
++    }
++
++    /// Contacto con el cuerpo del BigSlime que la lapida aun no aplasto (el circulo r 160 contiene al de 80).
++    pub fn big_body_hits_player(&self, px: f32, py: f32, phw: f32, phh: f32) -> bool {
++        self.big_body.is_some_and(|(x, y)| circle_vs_box(x, y, 160.0, (px, py, phw, phh)))
+     }
+ 
+     /// El jugador toca un collider que hace dano (circulos y caja raiz; el ArmCollider no).
+diff --git a/CupheadRustByYisusFP/core/src/levels/slime/body/consts.rs b/CupheadRustByYisusFP/core/src/levels/slime/body/consts.rs
+index 475e46c..4e460ff 100755
+--- a/CupheadRustByYisusFP/core/src/levels/slime/body/consts.rs
++++ b/CupheadRustByYisusFP/core/src/levels/slime/body/consts.rs
+@@ -1,7 +1,13 @@
+ // Extraido de mod.rs (sin cambios de logica).
+ 
+ pub(super) const INTRO_LEN: f32 = 3.2083335; // anim_level_slime_small_slime_intro.anim
++pub(super) const INTRO_LOOP_LEN: f32 = 0.41666666; // anim_level_slime_small_slime_intro_loop.anim (bucle)
+ pub(super) const SQUISH_START: f32 = 0.125;
++// Jump_Squish_Loop (0.0833 s, bucle): sus salidas tienen exitTime, asi que esperan al final del ciclo.
++pub(super) const SQUISH_LOOP: f32 = 0.083333336;
++// WaitForAnimationToStart + WaitForSeconds + SetTrigger("Continue"): Steam termina cada espera de
++// jump_cr/punch_cr 2 cuadros despues del tiempo pedido (Pre_Hold 41, Punch_Hold 26, suelo 34/37).
++pub(super) const CR_LAG: f32 = 2.0 / 60.0;
+ pub(super) const SQUISH_END_SMALL: f32 = 0.16666667;
+ pub(super) const SQUISH_END_BIG: f32 = 0.125;
+ pub(super) const APEX_LEN: f32 = 0.2083334;
+@@ -13,6 +19,10 @@ pub(super) const PUNCH_TURN_EVENT_SMALL: f32 = 0.25;
+ pub(super) const PUNCH_TURN_EVENT_BIG: f32 = 0.29166666;
+ pub(super) const BLINK_PRE: f32 = 0.975; // Punch_Blink_Start: 0.9 * 1.0833
+ pub(super) const BLINK_TURN_EVENT: f32 = 0.25; // Punch_Blink_Start_Turn: PunchTurn @0.25
++// Punch_Blink_Start_Turn -> Pre_Hold: exitTime (clip completo, 1.25 s) aunque Continue llegue en 0.25.
++pub(super) const BLINK_TURN_LEN: f32 = 1.25;
++// Punch_Blink_Start -> Pre_Hold: m_TransitionDuration 0.1 s fijos; WaitForAnimationToStart espera al final.
++pub(super) const BLINK_FADE: f32 = 0.1;
+ pub(super) const PUNCH_CLIP_SMALL: f32 = 0.0833333; // anim_level_slime_small_slime_punch
+ pub(super) const PUNCH_CLIP_BIG: f32 = 0.29166666; // anim_level_slime_big_slime_punch
+ pub(super) const PUNCH_END_SMALL: f32 = 0.2083334;
+diff --git a/CupheadRustByYisusFP/core/src/levels/slime/body/jump.rs b/CupheadRustByYisusFP/core/src/levels/slime/body/jump.rs
+index 955aba6..a357a00 100755
+--- a/CupheadRustByYisusFP/core/src/levels/slime/body/jump.rs
++++ b/CupheadRustByYisusFP/core/src/levels/slime/body/jump.rs
+@@ -61,13 +61,17 @@ pub(super) fn update_intro(state: &mut GameState, s: &mut SlimeState, dt: f32) {
+     s.intro_timer += dt;
+     // Intro (3.2083s) -> Intro_Loop.
+     if s.anim == A_SMALL_INTRO && s.anim_time >= INTRO_LEN {
+-        set_anim(s, A_SMALL_IDLE);
++        s.anim = A_SMALL_IDLE;
++        s.anim_time -= INTRO_LEN;
+     }
+     // OnLevelStart -> IntroContinue() -> StartJump(): el trigger "Jump" espera al Intro_Loop.
+     if state.intro_state != INTRO_STATE_BATTLE {
+         s.queued_jump = true;
+     }
+-    if s.queued_jump && s.anim == A_SMALL_IDLE {
++    // Intro_Loop -> Jump_Squish_Start tiene exitTime: el salto espera al final del ciclo (0.4167 s).
++    // Steam: Jump_Squish_Start 6-9 cuadros despues de Level.Started.
++    let crossed = (s.anim_time / INTRO_LOOP_LEN).floor() > ((s.anim_time - dt) / INTRO_LOOP_LEN).floor();
++    if s.queued_jump && s.anim == A_SMALL_IDLE && crossed {
+         start_jump_cycle(state, s);
+     }
+ }
+@@ -94,7 +98,15 @@ pub(super) fn update_squish(state: &mut GameState, s: &mut SlimeState, dt: f32)
+         s.timer = 0.0;
+         resolve_delay_tokens(s);
+     }
+-    if s.anim != squish_loop(big) || s.timer < s.ground_delay {
++    if s.anim != squish_loop(big) {
++        return;
++    }
++    // jump_cr: WaitForAnimationToStart(Loop) + WaitForSeconds(delay) + Continue (CR_LAG); la salida
++    // Jump_Squish_Loop -> Jump_Squish_End tiene exitTime y espera al final del ciclo del bucle.
++    // Steam: 34 cuadros en el suelo (chico, 0.2 s), 37-38 (grande, 0.3 s), 54 (D.5).
++    let ready = s.ground_delay + CR_LAG;
++    let exit = (ready / SQUISH_LOOP - 1.0e-3).ceil() * SQUISH_LOOP;
++    if s.timer + 1.0e-4 < exit {
+         return;
+     }
+     take_off(state, s);
+@@ -120,19 +132,24 @@ pub(super) fn take_off(state: &mut GameState, s: &mut SlimeState) {
+     s.pattern_idx = ((idx + 1) % (s.pattern_len as usize).max(1)) as u8;
+ }
+ 
+-pub(super) fn update_takeoff(_state: &mut GameState, s: &mut SlimeState, dt: f32) {
++pub(super) fn update_takeoff(state: &mut GameState, s: &mut SlimeState, dt: f32) {
+     let big = s.mode == MODE_BIG;
+     s.timer += dt;
+     let len = if big { SQUISH_END_BIG } else { SQUISH_END_SMALL };
+     if s.timer < len {
+         return;
+     }
++    if s.anim != jump_up(big) {
++        // Jump_Squish_End -> Up; jump_cr aplica la velocidad al ver "Up" (WaitForAnimationToStart).
++        set_anim(s, jump_up(big));
++        return;
++    }
+     s.in_air = true;
+     s.going_up = true;
+     s.sub = SUB_AIR;
+     s.timer = 0.0;
+     s.move_dir = s.facing;
+-    set_anim(s, jump_up(big));
++    update_air(state, s, dt); // primer paso del bucle de vuelo en este mismo cuadro
+ }
+ 
+ pub(super) fn update_air(state: &mut GameState, s: &mut SlimeState, dt: f32) {
+diff --git a/CupheadRustByYisusFP/core/src/levels/slime/body/punch.rs b/CupheadRustByYisusFP/core/src/levels/slime/body/punch.rs
+index c03f138..76e4c99 100755
+--- a/CupheadRustByYisusFP/core/src/levels/slime/body/punch.rs
++++ b/CupheadRustByYisusFP/core/src/levels/slime/body/punch.rs
+@@ -58,6 +58,8 @@ pub(super) fn start_punch(state: &mut GameState, s: &mut SlimeState) {
+     let big = s.mode == MODE_BIG;
+     let dir = if state.x > state.enemy.x { 1 } else { -1 };
+     s.punch_dir = dir;
++    // punch_turn marca la variante del clip de apertura durante todo el punetazo (Punch_*_Turn);
++    // el evento PunchTurn solo voltea el sprite (facing), no cambia de clip.
+     s.punch_turn = dir != s.facing;
+     s.sub = SUB_PUNCH;
+     s.timer = 0.0;
+@@ -65,51 +67,53 @@ pub(super) fn start_punch(state: &mut GameState, s: &mut SlimeState) {
+     // LevelProperties.Slime.Punch(0.65, 0.4)
+     s.punch_pre_hold = 0.65;
+     s.punch_main_hold = 0.4;
+-    if big {
+-        // El primer punetazo del grande usa Punch_Blink_Start(_Turn) (bool FirstPunch).
+-        set_anim(
+-            s,
+-            if s.punch_blink {
+-                if s.punch_turn { A_BIG_PUNCH_BLINK_TURN } else { A_BIG_PUNCH_BLINK }
+-            } else if s.punch_turn {
+-                A_BIG_PUNCH_START_TURN
+-            } else {
+-                A_BIG_PUNCH_START
+-            },
+-        );
+-    } else {
+-        // Punch(): Continue -> Jump_Squish_End y luego StartPunch.
+-        set_anim(s, A_SMALL_SQUISH_END);
+-    }
++    // Land -> Jump_Squish_Start (land() ya lo puso); el clip de apertura espera al bucle.
++    set_anim(s, squish_start(big));
+ }
+ 
+ pub(super) fn update_punch(state: &mut GameState, s: &mut SlimeState, dt: f32) {
+     let big = s.mode == MODE_BIG;
+     s.timer += dt;
+-    let prep = if big { 0.0 } else { SQUISH_END_SMALL };
++    // Jump_Squish_Start y un ciclo de Jump_Squish_Loop se reproducen completos (las salidas tienen exitTime):
++    // el chico pide Continue y pasa por Jump_Squish_End (Punch()); el grande sale del bucle directo al clip
++    // de apertura. Steam: aterrizaje -> Punch_Start_Turn 23 cuadros (chico), -> Punch_Blink_Start 13 (grande).
++    let loop_end = SQUISH_START + SQUISH_LOOP;
++    let prep = if big { loop_end } else { loop_end + SQUISH_END_SMALL };
+     if s.timer < prep {
+-        set_anim(s, A_SMALL_SQUISH_END);
++        let id = if s.timer < SQUISH_START {
++            squish_start(big)
++        } else if s.timer < loop_end {
++            squish_loop(big)
++        } else {
++            squish_end(big)
++        };
++        set_anim(s, id);
+         return;
+     }
+     let prev = s.timer - dt - prep;
+     let t = s.timer - prep;
+     let blink = big && s.punch_blink;
+-    let (start_len, turn_event) = if blink {
+-        if s.punch_turn { (BLINK_TURN_EVENT, BLINK_TURN_EVENT) } else { (BLINK_PRE, BLINK_PRE) }
++    // (duracion del clip de apertura, evento PunchTurn, fundido antes de que punch_cr vea Punch_Pre_Hold)
++    let (start_len, turn_event, fade) = if blink {
++        if s.punch_turn { (BLINK_TURN_LEN, BLINK_TURN_EVENT, 0.0) } else { (BLINK_PRE, BLINK_PRE, BLINK_FADE) }
+     } else if s.punch_turn {
+         if big {
+-            (PUNCH_START_TURN_BIG, PUNCH_TURN_EVENT_BIG)
++            // Punch_Start_Turn -> Pre_Hold sin exitTime: sale con el Continue de PunchTurn.
++            (PUNCH_TURN_EVENT_BIG, PUNCH_TURN_EVENT_BIG, 0.0)
+         } else {
+-            (PUNCH_START_TURN_SMALL, PUNCH_TURN_EVENT_SMALL)
++            // Punch_Start_Turn -> Pre_Hold con exitTime 1: el clip termina aunque Continue llegue en 0.25.
++            (PUNCH_START_TURN_SMALL, PUNCH_TURN_EVENT_SMALL, 0.0)
+         }
+     } else {
+-        (PUNCH_START, PUNCH_START)
++        (PUNCH_START, PUNCH_START, 0.0)
+     };
+     let clip = if big { PUNCH_CLIP_BIG } else { PUNCH_CLIP_SMALL };
++    let end_len = if big { PUNCH_END_BIG } else { PUNCH_END_SMALL };
+     let t1 = start_len;
+-    let t2 = t1 + s.punch_pre_hold;
++    let t2 = t1 + fade + s.punch_pre_hold + CR_LAG;
+     let t3 = t2 + clip;
+-    let t4 = t3 + s.punch_main_hold;
++    let t4 = t3 + s.punch_main_hold + CR_LAG;
++    let t5 = t4 + end_len;
+ 
+     if t < t1 {
+         // Eventos del clip de apertura (BlinkAudio / BigPunchAudio).
+@@ -125,6 +129,9 @@ pub(super) fn update_punch(state: &mut GameState, s: &mut SlimeState, dt: f32) {
+                 }
+             }
+         }
++        if blink && s.punch_turn && prev < 1.0833334 && t >= 1.0833334 {
++            s.sfx_flags |= SLIME_SFX_PUNCH; // BigPunchAudio de Punch_Blink_Start_Turn
++        }
+         set_anim(
+             s,
+             if blink {
+@@ -135,16 +142,16 @@ pub(super) fn update_punch(state: &mut GameState, s: &mut SlimeState, dt: f32) {
+                 anim(big, A_SMALL_PUNCH_START, A_BIG_PUNCH_START)
+             },
+         );
+-        if s.punch_turn && t >= turn_event {
+-            // evento PunchTurn: voltea el sprite y quita la variante de giro
+-            s.punch_turn = false;
++        if s.punch_turn && s.facing != s.punch_dir && t >= turn_event {
++            // evento PunchTurn: voltea el sprite (SetScale); el clip de giro sigue
+             s.facing = s.punch_dir;
+         }
+         return;
+     }
+     if t < t2 {
+-        if s.anim != anim(big, A_SMALL_PUNCH_PRE, A_BIG_PUNCH_PRE) {
+-            s.sfx_flags |= SLIME_SFX_PUNCH; // SmallStretchPunchAudio / BigPunchAudio
++        if s.anim != anim(big, A_SMALL_PUNCH_PRE, A_BIG_PUNCH_PRE) && !blink {
++            // SmallStretchPunchAudio / BigPunchAudio (el del parpadeo ya sono dentro de su clip)
++            s.sfx_flags |= SLIME_SFX_PUNCH;
+         }
+         set_anim(s, anim(big, A_SMALL_PUNCH_PRE, A_BIG_PUNCH_PRE));
+         return;
+@@ -158,7 +165,13 @@ pub(super) fn update_punch(state: &mut GameState, s: &mut SlimeState, dt: f32) {
+         s.punch_damage = true;
+         return;
+     }
+-    // Punch_End dispara el trigger Jump (exitTime 0): el ciclo siguiente arranca ya.
++    if t < t5 {
++        // Punch_End: punch_cr llama StartJump() al empezar, pero Punch_End -> Jump_Squish_Start tiene
++        // exitTime: el clip se ve completo (Steam: 13 cuadros el chico, 27 el grande).
++        s.punch_damage = false;
++        set_anim(s, anim(big, A_SMALL_PUNCH_END, A_BIG_PUNCH_END));
++        return;
++    }
+     s.punch_damage = false;
+     s.punch_blink = false;
+     start_jump_cycle(state, s);
+diff --git a/CupheadRustByYisusFP/core/src/levels/slime/hitboxes.rs b/CupheadRustByYisusFP/core/src/levels/slime/hitboxes.rs
+index 8139b32..17966ef 100755
+--- a/CupheadRustByYisusFP/core/src/levels/slime/hitboxes.rs
++++ b/CupheadRustByYisusFP/core/src/levels/slime/hitboxes.rs
+@@ -11,13 +11,12 @@ pub fn vulnerable(state: &GameState) -> bool {
+         return false;
+     }
+     let s = &state.slime;
+-    if s.mode != MODE_TOMB && s.sub == SUB_DYING {
+-        return false; // cuerpo muriendo/morph: el timeline ya no otorga otra fase
+-    }
+-    if s.mode == MODE_TOMB && s.sub == TOMB_SMASH {
+-        // anim_level_slime_tombstone_smash.anim: DisableDamageReceiver @0.125, Enable @0.5
+-        let smash_t = s.timer - 0.475;
+-        if (0.125..=0.5).contains(&smash_t) {
++    // El BigSlime muriendo conserva su DamageReceiver hasta Explode(): Steam sigue restando vida durante
++    // Death_Ground/Death_Loop (122534: 371.3 -> 267.3 entre 2544 y 2788) y ese dano ya cuenta para la lapida.
++    if s.mode == MODE_TOMB && s.tomb_smash_timer > 0.0 {
++        // anim_level_slime_tombstone_smash.anim: DisableDamageReceiver @0.125, EnableDamageReceiver @0.5.
++        // El clip corre con su propio reloj mientras la lapida ya esta en la pasada siguiente.
++        if (0.125..0.5).contains(&s.tomb_smash_timer) {
+             return false;
+         }
+     }
+@@ -106,11 +105,17 @@ pub fn contact_hits_player(state: &GameState, px: f32, py: f32, phw: f32, phh: f
+         return false;
+     }
+     if s.mode == MODE_TOMB {
+-        // La lapida solo dana durante el golpe (OnCollisionPlayer exige dealDamage).
+-        if s.sub != TOMB_SMASH || !s.tomb_damage {
++        let cols = anim_cols::current(state);
++        // El BigSlime aplastado sigue tocando (DamageDealer sin condicion) hasta Explode() en y <= 70.
++        if !s.body_exploded && cols.big_body_hits_player(px, py, phw, phh) {
++            return true;
++        }
++        // La lapida solo dana con dealDamage (EnableDamageDealer @0.1667 .. Disable @0.4583 del clip Smash),
++        // que corre mientras la maquina de estados ya esta en la pasada siguiente.
++        if !s.tomb_damage {
+             return false;
+         }
+-        return anim_cols::current(state).hits_player(px, py, phw, phh);
++        return cols.hits_player(px, py, phw, phh);
+     }
+     if qmark_hits_player(state, px, py, phw, phh) {
+         return true;
+diff --git a/CupheadRustByYisusFP/core/src/levels/slime/logic.rs b/CupheadRustByYisusFP/core/src/levels/slime/logic.rs
+index 7fa5184..837df99 100755
+--- a/CupheadRustByYisusFP/core/src/levels/slime/logic.rs
++++ b/CupheadRustByYisusFP/core/src/levels/slime/logic.rs
+@@ -1,11 +1,19 @@
+ // Extraido de mod.rs (sin cambios de logica).
+ use super::*;
+ 
++/// Adelanto del clip Intro respecto al inicio de las tarjetas (3.4667 - 2.8167 s, ver init()).
++pub const INTRO_ANIM_LEAD: f32 =
++    0.4 + 0.6 + 0.25 + 0.25 + 1.0 + 0.916_666_7 + 3.0 / 60.0 - (INTRO_CARD_START + INTRO_READY_LEN);
++
+ pub fn init(state: &mut GameState) {
+     let mut s: SlimeState = unsafe { core::mem::zeroed() };
+     s.mode = MODE_SMALL;
+     s.sub = SUB_INTRO;
+     s.anim = A_SMALL_INTRO;
++    // El Animator del slime arranca con la escena, antes que las tarjetas: como en FlyingBlimpLevel
++    // (LADY_LEAD, medido en Steam) van 3.4667 s hasta Level.Started y el port solo cuenta 2.8167 s
++    // (INTRO_CARD_START + INTRO_READY_LEN). Steam: en el cuadro 0 ya esta en Intro_Loop.
++    s.anim_time = INTRO_ANIM_LEAD;
+     s.facing = -1; // mira a Cuphead, que empieza a la izquierda
+     s.ground_delay = 0.2;
+     s.first_time = true;
+@@ -45,7 +53,7 @@ pub fn update_battle_intro(state: &mut GameState, dt: f32) {
+         s.anim_time += dt;
+         if s.anim == A_SMALL_INTRO && s.anim_time >= 3.2083335 {
+             s.anim = A_SMALL_IDLE;
+-            s.anim_time = 0.0;
++            s.anim_time -= 3.2083335; // Intro -> Intro_Loop por exitTime: conserva el sobrante
+         }
+     }
+     state.slime = s;
+@@ -165,6 +173,9 @@ pub fn on_knockout(state: &mut GameState) {
+     s.punch_damage = false;
+     s.tomb_damage = false;
+     s.qmarks_on = false;
++    // OnBossDeath: StopAllCoroutines + trigger Death; el clip Smash no sigue (si no, el render y los
++    // colliders se quedan congelados en el golpe porque update() ya no avanza tomb_smash_timer).
++    s.tomb_smash_timer = 0.0;
+     if s.mode == MODE_TOMB {
+         s.anim = A_TOMB_DEATH;
+         s.anim_time = 0.0;
+diff --git a/CupheadRustByYisusFP/core/src/levels/slime/tombstone.rs b/CupheadRustByYisusFP/core/src/levels/slime/tombstone.rs
+index ca14853..8fd456c 100755
+--- a/CupheadRustByYisusFP/core/src/levels/slime/tombstone.rs
++++ b/CupheadRustByYisusFP/core/src/levels/slime/tombstone.rs
+@@ -21,6 +21,10 @@ const DUST_START_LEN: f32 = 0.25; // Dust_Start
+ const DUST_START_END_LEN: f32 = 0.29166666; // Dust_Start_End
+ const DUST_END_LEN: f32 = 0.20833334;
+ const SMASH_CLIP_LEN: f32 = 0.75;
++const LAND_LEN: f32 = 1.9166665; // anim_level_slime_tombstone_land.anim (Land -> Move_*_Start con exitTime)
++// WaitForAnimationToStart(Smash_Pre_Hold) + WaitForSeconds(anticipationHold) + Continue: Steam 32 cuadros
++// quieta entre el centrado y el primer cuadro del clip Smash (122534: 3058-3089 y 3330-3361).
++const SMASH_LAG: f32 = 3.0 / 60.0;
+ const OFFSETS: [f32; 6] = [-130.0, 70.0, 0.0, 130.0, -70.0, 0.0];
+ 
+ fn set_anim(s: &mut SlimeState, id: u8) {
+@@ -104,7 +108,8 @@ fn update_fall(state: &mut GameState, s: &mut SlimeState) {
+         s.tomb_y = ON_GROUND_Y;
+         s.tomb_landed = true;
+         s.land_puff_t = 0.0001;
+-        start_move(state, s);
++        // move_cr espera a que empiece Move_*: el clip Land (exitTime) y Move_*_Start se ven completos.
++        start_move(state, s, LAND_LEN + MOVE_START_LEN);
+     }
+ }
+ 
+@@ -117,9 +122,6 @@ fn set_pass(state: &GameState, s: &mut SlimeState) {
+     s.tomb_move_t = 0.0;
+     let end_x = pass_end_x(s);
+     s.tomb_move_time = ((end_x - s.tomb_from_x).abs() / MOVE_SPEED).max(0.0001);
+-    s.tomb_turning = false;
+-    // Move_Left_Start / Move_Right_Start -> Move_Left / Move_Right
+-    set_anim(s, if s.tomb_dir > 0 { A_TOMB_MOVE_RIGHT_START } else { A_TOMB_MOVE_LEFT_START });
+ }
+ 
+ fn start_dust(s: &mut SlimeState) {
+@@ -129,23 +131,18 @@ fn start_dust(s: &mut SlimeState) {
+     s.tomb_first_move = false;
+ }
+ 
+-pub fn start_move(state: &mut GameState, s: &mut SlimeState) {
++/// StartMove(). `hold`: segundos hasta que el Animator entra en Move_* (move_cr no mueve antes).
++pub fn start_move(state: &mut GameState, s: &mut SlimeState, hold: f32) {
+     s.sub = TOMB_MOVE;
+     s.timer = 0.0;
+     s.tomb_damage = false;
+     s.want_smash = false;
+     s.tomb_dir = if rand_bool(&mut state.rng) { -1 } else { 1 };
+     s.tomb_offset_idx = (s.tomb_offset_idx + 1) % OFFSETS.len() as u8;
+-    set_pass(state, s);
+-    let first = s.tomb_first_move;
+-    start_dust(s);
++    s.tomb_turning = false;
++    s.anim_hold = hold;
+     s.tomb_attack_timer = 0.0;
+     s.tomb_attack_delay = rand_range(&mut state.rng, 2.0, 4.0); // MinMax(2,4).RandomFloat()
+-    s.sfx_flags |= SLIME_SFX_TOMB_SLIDE;
+-    if first {
+-        // evento TombstoneTauntsAudio dentro de Dust_Start
+-        s.sfx_flags |= SLIME_SFX_TOMB_TAUNT;
+-    }
+ }
+ 
+ fn update_dust(s: &mut SlimeState) {
+@@ -157,63 +154,85 @@ fn update_dust(s: &mut SlimeState) {
+     }
+ }
+ 
+-fn update_move(state: &mut GameState, s: &mut SlimeState, dt: f32) {
+-    s.tomb_move_t += dt;
+-    let progress = (s.tomb_move_t / s.tomb_move_time).min(1.0);
+-    let end_x = pass_end_x(s);
+-    state.enemy.x = s.tomb_from_x + (end_x - s.tomb_from_x) * ease_in_out_sine(progress);
++fn move_anim(s: &SlimeState) -> u8 {
++    if s.tomb_dir > 0 { A_TOMB_MOVE_RIGHT } else { A_TOMB_MOVE_LEFT }
++}
+ 
++/// Espera de move_cr a WaitForAnimationToStart("Move_*"): la lapida no se mueve mientras el Animator
++/// termina Land, Smash o Turn_*_To_* (y Move_*_Start). Devuelve true mientras siga esperando.
++fn wait_for_move(state: &GameState, s: &mut SlimeState, dt: f32) -> bool {
++    if s.anim_hold <= 0.0 {
++        return false;
++    }
++    s.anim_hold -= dt;
+     if s.tomb_smash_timer > 0.0 {
+-        // El clip del golpe sigue reproduciendose mientras la lapida ya se mueve.
+-        set_anim(s, A_TOMB_SMASH);
++        set_anim(s, A_TOMB_SMASH); // el clip del golpe sigue reproduciendose
+     } else if s.tomb_turning {
+-        // Turn_*_To_* -> Move_*
+         set_anim(s, if s.tomb_dir > 0 { A_TOMB_TURN_LR } else { A_TOMB_TURN_RL });
+-        if s.anim_time >= TURN_LEN {
+-            s.tomb_turning = false;
+-            set_anim(s, if s.tomb_dir > 0 { A_TOMB_MOVE_RIGHT } else { A_TOMB_MOVE_LEFT });
+-        }
+-    } else if s.anim_time < MOVE_START_LEN && (s.anim == A_TOMB_MOVE_LEFT_START || s.anim == A_TOMB_MOVE_RIGHT_START) {
+-        // Move_*_Start -> Move_* (exit time del clip)
+-    } else {
+-        set_anim(s, if s.tomb_dir > 0 { A_TOMB_MOVE_RIGHT } else { A_TOMB_MOVE_LEFT });
++    } else if s.anim_hold < MOVE_START_LEN {
++        set_anim(s, if s.tomb_dir > 0 { A_TOMB_MOVE_RIGHT_START } else { A_TOMB_MOVE_LEFT_START });
+     }
+-    update_dust(s);
++    if s.anim_hold > 0.0 {
++        return true;
++    }
++    // Move_* empezo: Dirt + Dust_Start(_End), slime_tombstone_slide y la tween desde la x actual.
++    let first = s.tomb_first_move;
++    s.tomb_turning = false;
++    set_anim(s, move_anim(s));
++    set_pass(state, s);
++    start_dust(s);
++    s.sfx_flags |= SLIME_SFX_TOMB_SLIDE;
++    if first {
++        s.sfx_flags |= SLIME_SFX_TOMB_TAUNT;
++    }
++    false
++}
+ 
+-    // waitForSmash_cr: attackDelay.RandomFloat() en [2,4)
++/// Fin de una pasada en el borde: Move_* --MoveX--> Turn_*_To_* (sin exitTime) -> Move_* con exitTime.
++fn turn_at_edge(state: &mut GameState, s: &mut SlimeState, end_x: f32) {
++    state.enemy.x = end_x;
++    s.tomb_dir = -s.tomb_dir;
++    s.tomb_turning = true;
++    s.anim_hold = TURN_LEN;
++    set_anim(s, if s.tomb_dir > 0 { A_TOMB_TURN_LR } else { A_TOMB_TURN_RL });
++    s.anim_time = 0.0;
++}
++
++fn update_move(state: &mut GameState, s: &mut SlimeState, dt: f32) {
++    // waitForSmash_cr: attackDelay.RandomFloat() en [2,4), cuenta desde StartMove()
+     s.tomb_attack_timer += dt;
+     if s.tomb_attack_timer >= s.tomb_attack_delay {
+         s.want_smash = true;
+     }
++    if wait_for_move(state, s, dt) {
++        update_dust(s);
++        return;
++    }
++    s.tomb_move_t += dt;
++    let progress = (s.tomb_move_t / s.tomb_move_time).min(1.0);
++    let end_x = pass_end_x(s);
++    state.enemy.x = s.tomb_from_x + (end_x - s.tomb_from_x) * ease_in_out_sine(progress);
++    if s.tomb_smash_timer > 0.0 {
++        set_anim(s, A_TOMB_SMASH);
++    } else {
++        set_anim(s, move_anim(s));
++    }
++    update_dust(s);
+     if progress >= 1.0 {
+-        state.enemy.x = end_x;
++        // while (!wantsToSmash): la ultima pasada tambien gira y sale en la direccion nueva.
++        turn_at_edge(state, s, end_x);
+         if s.want_smash {
+-            // El pase final se centra en el jugador (no hay giro: se coloca y golpea).
+             s.sub = TOMB_CENTER;
+             s.timer = 0.0;
+-            s.tomb_from_x = state.enemy.x;
+-            s.tomb_move_t = 0.0;
+-            let end2 = pass_end_x(s);
+-            s.tomb_move_time = ((end2 - s.tomb_from_x).abs() / MOVE_SPEED).max(0.0001);
+-            s.tomb_turning = false;
+-            set_anim(s, if s.tomb_dir > 0 { A_TOMB_MOVE_RIGHT } else { A_TOMB_MOVE_LEFT });
+-            return;
+         }
+-        // Move_Left --MoveRight--> Turn_Left_To_Right -> Move_Right (y viceversa)
+-        s.tomb_dir = -s.tomb_dir;
+-        s.tomb_from_x = end_x;
+-        s.tomb_move_t = 0.0;
+-        let end2 = pass_end_x(s);
+-        s.tomb_move_time = ((end2 - end_x).abs() / MOVE_SPEED).max(0.0001);
+-        s.tomb_turning = true;
+-        set_anim(s, if s.tomb_dir > 0 { A_TOMB_TURN_LR } else { A_TOMB_TURN_RL });
+-        s.anim_time = 0.0;
+-        start_dust(s);
+-        s.sfx_flags |= SLIME_SFX_TOMB_SLIDE;
+     }
+ }
+ 
+ fn update_center(state: &mut GameState, s: &mut SlimeState, dt: f32) {
++    if wait_for_move(state, s, dt) {
++        update_dust(s);
++        return;
++    }
+     s.tomb_move_t += dt;
+     let progress = (s.tomb_move_t / s.tomb_move_time).min(1.0);
+     let end_x = pass_end_x(s);
+@@ -222,14 +241,16 @@ fn update_center(state: &mut GameState, s: &mut SlimeState, dt: f32) {
+     if s.tomb_smash_timer > 0.0 {
+         set_anim(s, A_TOMB_SMASH);
+     } else {
+-        set_anim(s, if s.tomb_dir > 0 { A_TOMB_MOVE_RIGHT } else { A_TOMB_MOVE_LEFT });
++        set_anim(s, move_anim(s));
+     }
++    update_dust(s);
+     let offset = OFFSETS[(s.tomb_offset_idx as usize) % OFFSETS.len()];
+-    let target = (state.x + offset).clamp(-MAX_X, MAX_X);
+-    s.tomb_target_x = target;
++    let target = state.x + offset;
++    s.tomb_target_x = target.clamp(-MAX_X, MAX_X);
+     let reached = (s.tomb_dir > 0 && x > target) || (s.tomb_dir < 0 && x < target);
+     if reached || progress >= 1.0 {
+-        state.enemy.x = target;
++        // SetPosition(Mathf.Clamp(targetX, -500, 500)) + Dust_End + Dirt_Off + StartSmash()
++        state.enemy.x = s.tomb_target_x;
+         s.tomb_dust = 3; // Dust_End
+         s.fx_dust_t = 0.0;
+         start_smash(state, s);
+@@ -246,7 +267,7 @@ fn start_smash(_state: &mut GameState, s: &mut SlimeState) {
+ 
+ fn update_smash(state: &mut GameState, s: &mut SlimeState) {
+     let t = s.timer;
+-    let smash_start = 0.125 + ANTICIPATION_HOLD;
++    let smash_start = 0.125 + ANTICIPATION_HOLD + SMASH_LAG;
+     if t < 0.125 {
+         set_anim(s, A_TOMB_SMASH_START);
+         return;
+@@ -263,5 +284,6 @@ fn update_smash(state: &mut GameState, s: &mut SlimeState) {
+     // del golpe sigue su ventana de dano (tomb_smash_timer) mientras la lapida se mueve.
+     s.tomb_smash_timer = 0.0001;
+     set_anim(s, A_TOMB_SMASH);
+-    start_move(state, s);
++    // move_cr espera Move_*: Smash -> Move_*_Start tiene exitTime (clip completo) + Move_*_Start.
++    start_move(state, s, SMASH_CLIP_LEN + MOVE_START_LEN);
+ }
+diff --git a/CupheadRustByYisusFP/core/src/tests/slime.rs b/CupheadRustByYisusFP/core/src/tests/slime.rs
+index a4fa6de..94b865e 100755
+--- a/CupheadRustByYisusFP/core/src/tests/slime.rs
++++ b/CupheadRustByYisusFP/core/src/tests/slime.rs
+@@ -39,11 +39,13 @@ fn slime_level_initial_state() {
+ #[test]
+ fn slime_jumps_after_the_hat_tip_intro() {
+     let mut s = fresh_slime_state(11);
+-    // anim_level_slime_small_slime_intro dura 3.2083s: aun esta en Intro
+-    step_slime(&mut s, 60 * 3);
++    // anim_level_slime_small_slime_intro dura 3.2083s y arranca INTRO_ANIM_LEAD (0.65 s) antes de las
++    // tarjetas (Steam: en Level.Started ya esta en Intro_Loop): aun quedan 2.56 s de Intro
++    step_slime(&mut s, 60 * 2);
+     assert_eq!(s.slime.sub, SUB_INTRO);
+-    // justo despues arranca el ciclo de saltos (squish en el suelo)
+-    step_slime(&mut s, 30);
++    assert_eq!(s.slime.anim, A_SMALL_INTRO);
++    // tras Intro_Loop (exitTime, 0.4167 s) arranca el ciclo de saltos (squish en el suelo)
++    step_slime(&mut s, 60);
+     assert_ne!(s.slime.sub, SUB_INTRO);
+     // en algun momento deja el suelo
+     let mut left_ground = false;
+@@ -63,13 +65,18 @@ fn slime_jump_apex_matches_level_properties() {
+     // high jump Normal: v0 2350, g 6500 -> altura = v0^2 / (2g) = 424.8 px
+     let mut s = fresh_slime_state(21);
+     step_slime(&mut s, (60.0 * 3.25) as usize);
++    // mide un salto completo: espera a que este en el suelo
++    while s.slime.in_air {
++        step_slime(&mut s, 1);
++    }
+     let mut start_y = 0.0f32;
+     let mut peak = f32::MIN;
+     for _ in 0..(60 * 8) {
++        let ground_y = s.enemy.y;
+         step_slime(&mut s, 1);
+         if s.slime.in_air {
+             if start_y == 0.0 {
+-                start_y = s.enemy.y;
++                start_y = ground_y;
+             }
+             peak = peak.max(s.enemy.y);
+         } else if start_y != 0.0 {
+@@ -227,7 +234,8 @@ fn slime_tombstone_first_pass_uses_dust_start_then_landing_puff() {
+         if s.slime.land_puff_t > 0.0 {
+             saw_land_puff = true;
+         }
+-        if s.slime.mode == MODE_TOMB && s.slime.sub == TOMB_MOVE {
++        // move_cr espera a Move_* (Land 1.9167 s + Move_*_Start) antes de Dust_Start y de moverse
++        if s.slime.mode == MODE_TOMB && s.slime.sub == TOMB_MOVE && s.slime.anim_hold <= 0.0 {
+             break;
+         }
+     }
+diff --git a/CupheadRustByYisusFP/core/src/tests/slime_gate.rs b/CupheadRustByYisusFP/core/src/tests/slime_gate.rs
+index 2e1373d..ba36281 100644
+--- a/CupheadRustByYisusFP/core/src/tests/slime_gate.rs
++++ b/CupheadRustByYisusFP/core/src/tests/slime_gate.rs
+@@ -111,7 +111,6 @@ fn span(tl: &[(u8, bool)], id: u8) -> (usize, usize) {
+ }
+ 
+ #[test]
+-#[ignore = "Bottom-Up Gate: Golden Master de slime en rojo por el jugador (PENDIENTE_SLIME.md)"]
+ fn slime_gate_small_turn_punch_body_collider_off() {
+     // Steam: el circulo se apaga 22-23 cuadros en cada Punch_Start_Turn (122534 498-519, 1077-1099 ...).
+     let steam = steam_all(|r| {
+@@ -131,7 +130,6 @@ fn slime_gate_small_turn_punch_body_collider_off() {
+ }
+ 
+ #[test]
+-#[ignore = "Bottom-Up Gate: Golden Master de slime en rojo por el jugador (PENDIENTE_SLIME.md)"]
+ fn slime_gate_small_punch_phases_match_steam() {
+     // Steam (b_box): suelo -> giro 23, Pre_Hold (r120) 40-41, Punch_Hold (r170) 26, Punch_End visible.
+     let land = steam_all(|r| {
+@@ -176,7 +174,6 @@ fn ground_runs(big: bool) -> Vec<usize> {
+ }
+ 
+ #[test]
+-#[ignore = "Bottom-Up Gate: Golden Master de slime en rojo por el jugador (PENDIENTE_SLIME.md)"]
+ fn slime_gate_jump_ground_time_matches_steam() {
+     // Steam: 34 cuadros en el suelo por salto chico (groundDelay 0.2) y 37-38 el grande (0.3).
+     let small =
+@@ -191,7 +188,6 @@ fn slime_gate_jump_ground_time_matches_steam() {
+ }
+ 
+ #[test]
+-#[ignore = "Bottom-Up Gate: Golden Master de slime en rojo por el jugador (PENDIENTE_SLIME.md)"]
+ fn slime_gate_opening_first_jump_after_level_started() {
+     // Steam (Level.Started = cuadro 0): Intro_Loop en el cuadro 0, Jump_Squish_Start a los 6-9 y despegue a
+     // los 40-42 (sin el token D.5). En el port Level.Started es el paso a INTRO_STATE_SPAWN.
+@@ -219,7 +215,6 @@ fn slime_gate_opening_first_jump_after_level_started() {
+ }
+ 
+ #[test]
+-#[ignore = "Bottom-Up Gate: Golden Master de slime en rojo por el jugador (PENDIENTE_SLIME.md)"]
+ fn slime_gate_big_dying_still_takes_damage() {
+     // Steam 122534: boss_hp 371.3 -> 267.3 entre Death_Ground (2544) y la caida de la lapida (2788).
+     let mut s = slime();
+@@ -230,7 +225,6 @@ fn slime_gate_big_dying_still_takes_damage() {
+ }
+ 
+ #[test]
+-#[ignore = "Bottom-Up Gate: Golden Master de slime en rojo por el jugador (PENDIENTE_SLIME.md)"]
+ fn slime_gate_big_blink_turn_plays_full_clip() {
+     // Steam 002618: aterriza en 1622, Punch_Blink_Start_Turn desde 1635 y Pre_Hold en 1710 (clip de 1.25 s),
+     // BigPunchAudio en 1700 (evento @1.0833) y ningun BlinkAudio. Sin el evento PunchTurn el golpe sale de espaldas.
+@@ -285,7 +279,6 @@ fn tomb_run(px: f32, frames: usize) -> (GameState, Vec<(bool, bool, f32, u8, f32
+ }
+ 
+ #[test]
+-#[ignore = "Bottom-Up Gate: Golden Master de slime en rojo por el jugador (PENDIENTE_SLIME.md)"]
+ fn slime_gate_tomb_smash_receiver_and_damage_windows() {
+     // Steam: DamageReceiver apagado 22-23 cuadros por golpe (DisableDamageReceiver @0.125 .. @0.5) y el golpe
+     // hiere (002618: hp 2 -> 1 en 2975, 3 cuadros despues de que se apaga en 2972).
+@@ -306,7 +299,6 @@ fn slime_gate_tomb_smash_receiver_and_damage_windows() {
+ }
+ 
+ #[test]
+-#[ignore = "Bottom-Up Gate: Golden Master de slime en rojo por el jugador (PENDIENTE_SLIME.md)"]
+ fn slime_gate_tomb_waits_for_its_animator() {
+     // Steam 122534: quieta 124 cuadros tras aterrizar (Land 1.9167 s + Move_Start), 18 en cada giro, y 84 desde
+     // el centrado hasta volver a moverse (32 de Smash_Start + Pre_Hold, 52 de Smash + Move_Start: 3058-3141).
+@@ -330,7 +322,6 @@ fn slime_gate_tomb_waits_for_its_animator() {
+ }
+ 
+ #[test]
+-#[ignore = "Bottom-Up Gate: Golden Master de slime en rojo por el jugador (PENDIENTE_SLIME.md)"]
+ fn slime_gate_big_body_touches_until_explode() {
+     // Steam 002618/002757/122534: al soltar la lapida siguen los colliders del BigSlime (r 80 y 160) hasta
+     // crush_slime_cr -> Explode() (lapida en y <= 70).
+@@ -340,7 +331,6 @@ fn slime_gate_big_body_touches_until_explode() {
+ }
+ 
+ #[test]
+-#[ignore = "Bottom-Up Gate: Golden Master de slime en rojo por el jugador (PENDIENTE_SLIME.md)"]
+ fn slime_gate_knockout_during_smash_stops_the_clip() {
+     // OnBossDeath: StopAllCoroutines + Death. Sin limpiar tomb_smash_timer el clip Smash queda congelado
+     // (anim_cols y render_slime.cpp lo priorizan sobre Death) porque update() ya no avanza.

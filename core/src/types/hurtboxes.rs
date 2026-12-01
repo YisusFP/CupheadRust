@@ -12,6 +12,43 @@ pub fn player_hurtbox(y: f32, grounded: bool, ducking: bool, dashing: bool) -> (
     }
 }
 
+// LevelPlayerColliderManager.State (mismos valores que el enum de C#).
+pub const PCOL_DEFAULT: u8 = 0;
+pub const PCOL_AIR: u8 = 1;
+pub const PCOL_DUCKING: u8 = 2;
+pub const PCOL_DASHING: u8 = 3;
+
+// LevelPlayerColliderManager.UpdateColliders: Dashing > !Grounded > Ducking > Default.
+// `Ducking` de LevelPlayerMotor exige Grounded, por eso va despues del aire.
+pub fn player_collider_state(grounded: bool, ducking: bool, dashing: bool) -> u8 {
+    if dashing {
+        PCOL_DASHING
+    } else if !grounded {
+        PCOL_AIR
+    } else if ducking {
+        PCOL_DUCKING
+    } else {
+        PCOL_DEFAULT
+    }
+}
+
+// Caja de un estado (centro y semiejes) sobre la `y` actual del transform. pairs[3] = ducking en C#.
+pub fn player_collider_box(y: f32, pcol: u8) -> (f32, f32, f32) {
+    match pcol {
+        PCOL_DASHING | PCOL_DUCKING => (y + 25.0, 25.0, 17.5),
+        PCOL_AIR => (y + 57.0, 25.0, 25.0),
+        _ => (y + 62.0, 25.0, 52.5),
+    }
+}
+
+// Caja con la que colisiona el jugador de tierra en este tick. LevelPlayerColliderManager
+// (executionOrder -80) elige forma y offset con el estado del motor ANTES de LevelPlayerMotor (-20);
+// la fisica corre despues de todos los FixedUpdate, con el transform ya movido. Asi: forma de
+// `p_collider` (fijada al empezar update_player) y posicion actual `state.y`.
+pub fn player_combat_box(state: &GameState) -> (f32, f32, f32) {
+    player_collider_box(state.y, state.p_collider)
+}
+
 // Hurtbox exacta del Rábano (Veggies_Onion_Radish.prefab + anim_level_veggies_radish_intro.anim)
 pub fn radish_hurtbox(r: &Radish) -> (f32, f32, f32, f32) {
     let dir = if r.facing < 0 { 1.0 } else { -1.0 }; // scale.x=+1 cuando entra por izquierda

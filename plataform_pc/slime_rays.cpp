@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <vector>
 
 namespace
@@ -21,11 +22,24 @@ struct Ray
     int w = 0, h = 0;         // tamano del mapa reducido
     float tex_w = 1.0f;       // textureWidth del shader
     std::vector<uint8_t> mask;
+    // Precalculado en load_all (constante por rayo): fila V de las texturas del shader, tramo [x0, x1)
+    // de la mascara distinto de 0 en cada fila y coordenada U base de cada columna.
+    std::vector<int> row_v;
+    std::vector<int> span0, span1;
+    std::vector<float> u_col;
     SDL_Texture *tex = nullptr;
     int step = -1;
 };
 
+// Parametros de muestreo bilinear de una columna (los mismos calculos que hacia sample() por pixel).
+struct ColSample
+{
+    int x0, x1;
+    float t;
+};
+
 Ray g_rays[5];
+std::vector<ColSample> g_col_a, g_col_b; // reutilizados entre rayos: sin reservas por cuadro
 std::vector<uint8_t> g_shadow, g_glow;  // 2048x512 premultiplicadas RGBA
 int g_tw = 0, g_th = 0;
 bool g_ready = false, g_tried = false;
@@ -105,6 +119,29 @@ bool load_all(SDL_Renderer *r)
                     }
                 ray.mask[(size_t)y * ray.w + x] = (uint8_t)(cnt ? sum / cnt : 0);
             }
+        ray.row_v.resize(ray.h);
+        ray.span0.assign(ray.h, 0);
+        ray.span1.assign(ray.h, 0);
+        for (int y = 0; y < ray.h; y++)
+        {
+            ray.row_v[y] = std::min(g_th - 1, (int)(((float)y + 0.5f) / (float)ray.h * (float)g_th));
+            const uint8_t *m = &ray.mask[(size_t)y * ray.w];
+            int x0 = 0, x1 = ray.w;
+            while (x0 < x1 && m[x0] == 0)
+                x0++;
+            while (x1 > x0 && m[x1 - 1] == 0)
+                x1--;
+            ray.span0[y] = x0;
+            ray.span1[y] = x1;
+        }
+        ray.u_col.resize(ray.w);
+        for (int x = 0; x < ray.w; x++)
+            ray.u_col[x] = ((float)x + 0.5f) / (float)ray.w / ray.tex_w;
+        if ((int)g_col_a.size() < ray.w)
+        {
+            g_col_a.resize(ray.w);
+            g_col_b.resize(ray.w);
+        }
         ray.tex = SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, ray.w, ray.h);
         if (!ray.tex)
             return false;
@@ -117,8 +154,10 @@ bool load_all(SDL_Renderer *r)
     return true;
 }
 
-// Muestreo bilinear con repeticion en U (wrapU = Repeat) y fila fija en V.
-void sample(const std::vector<uint8_t> &tex, float u, int row, float out[4])
+// Muestreo bilinear con repeticion en U (wrapU = Repeat) y fila fija en V. U solo depende de la columna,
+// asi que los indices y el peso se calculan una vez por columna y cuadro; el resultado es identico al
+// muestreo por pixel anterior (mismas operaciones en float, en el mismo orden).
+ColSample col_sample(float u)
 {
     u -= std::floor(u);
     const float fx = u * (float)g_tw - 0.5f;
@@ -126,10 +165,15 @@ void sample(const std::vector<uint8_t> &tex, float u, int row, float out[4])
     const float t = fx - (float)x0;
     const int x1 = ((x0 + 1) % g_tw + g_tw) % g_tw;
     x0 = (x0 % g_tw + g_tw) % g_tw;
-    const uint8_t *a = &tex[((size_t)row * g_tw + x0) * 4];
-    const uint8_t *b = &tex[((size_t)row * g_tw + x1) * 4];
+    return {x0, x1, t};
+}
+
+inline void lerp_texel(const uint8_t *row, const ColSample &cs, float out[4])
+{
+    const uint8_t *a = &row[(size_t)cs.x0 * 4];
+    const uint8_t *b = &row[(size_t)cs.x1 * 4];
     for (int c = 0; c < 4; c++)
-        out[c] = ((float)a[c] * (1.0f - t) + (float)b[c] * t) / 255.0f;
+        out[c] = ((float)a[c] * (1.0f - cs.t) + (float)b[c] * cs.t) / 255.0f;
 }
 
 void render_ray(Ray &ray, float t)
@@ -140,22 +184,37 @@ void render_ray(Ray &ray, float t)
         return;
     const float shift_a = t * SPEED;
     const float shift_b = 0.25f * t * SPEED;
+    for (int x = 0; x < ray.w; x++)
+    {
+        g_col_a[x] = col_sample(ray.u_col[x] - shift_a);
+        g_col_b[x] = col_sample(ray.u_col[x] + shift_b);
+    }
+    const size_t row_bytes = (size_t)g_tw * 4;
     for (int y = 0; y < ray.h; y++)
     {
-        const int row = std::min(g_th - 1, (int)(((float)y + 0.5f) / (float)ray.h * (float)g_th));
         uint32_t *out = (uint32_t *)((uint8_t *)pixels + y * pitch);
-        for (int x = 0; x < ray.w; x++)
+        const int xs = ray.span0[y], xe = ray.span1[y];
+        // La textura de streaming no conserva el contenido: fuera del tramo de la mascara todo es 0.
+        if (xs > 0)
+            std::memset(out, 0, (size_t)xs * 4);
+        if (xe < ray.w)
+            std::memset(out + xe, 0, (size_t)(ray.w - xe) * 4);
+        if (xs >= xe)
+            continue;
+        const uint8_t *mrow = &ray.mask[(size_t)y * ray.w];
+        const uint8_t *row_a = &g_shadow[(size_t)ray.row_v[y] * row_bytes];
+        const uint8_t *row_b = &g_glow[(size_t)ray.row_v[y] * row_bytes];
+        for (int x = xs; x < xe; x++)
         {
-            const float m = (float)ray.mask[(size_t)y * ray.w + x] / 255.0f;
-            if (m <= 0.0f)
+            if (mrow[x] == 0)
             {
                 out[x] = 0;
                 continue;
             }
-            const float u = ((float)x + 0.5f) / (float)ray.w / ray.tex_w;
+            const float m = (float)mrow[x] / 255.0f;
             float A[4], B[4];
-            sample(g_shadow, u - shift_a, row, A);
-            sample(g_glow, u + shift_b, row, B);
+            lerp_texel(row_a, g_col_a[x], A);
+            lerp_texel(row_b, g_col_b[x], B);
             // P = A * (1 - B.a) + B ; rgb *= mascara * color.a ; a *= mascara * color.a
             const float k = m * ray.alpha;
             float o[4];
@@ -206,6 +265,8 @@ void slime_rays_free()
     }
     g_shadow.clear();
     g_glow.clear();
+    g_col_a.clear();
+    g_col_b.clear();
     g_ready = false;
     g_tried = false;
     g_tw = g_th = 0;

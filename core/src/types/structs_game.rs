@@ -97,7 +97,9 @@ pub struct GameState {
     pub vfx_rng: u32,
     pub level_id: u8,
     pub difficulty: u8, // DIFF_EASY/NORMAL/HARD; ocupa el antiguo byte de relleno, no mueve offsets
-    pub _lpad1: u8,
+    // LevelPlayerColliderManager.state (PCOL_*), elegido antes del motor. Ocupa el antiguo byte de
+    // relleno `_lpad1` (asi se sigue llamando en ffi_core.h): no mueve offsets.
+    pub p_collider: u8,
     pub _lpad2: u8,
     pub ground_y: f32,
     pub devil: DevilState,

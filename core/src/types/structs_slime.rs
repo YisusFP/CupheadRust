@@ -28,7 +28,7 @@ pub struct SlimeState {
     pub tomb_first_move: bool,
     pub qmark_gone: u8, // bitmask de signos ya parriados (QuestionMarks On/Off)
     pub tomb_turning: bool,
-    pub _spad2: u8,
+    pub jump_state: u8, // CurrentPropertyState capturado por jump_cr (slime::JS_MAIN/GENERIC/BIG)
     pub _spad3: u8,
     pub timer: f32,
     pub anim_time: f32,

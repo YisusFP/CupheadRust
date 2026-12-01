@@ -55,6 +55,7 @@ pub(crate) mod hits;
 mod lady;
 mod moon;
 mod objects;
+mod plane_intro;
 #[rustfmt::skip]
 mod props;
 pub(crate) mod pweapons;

@@ -14,6 +14,11 @@ pub struct Lady {
     pub l2: Animator,
     pub l3: Animator,
     pub cst: Animator,
+    /// Orden de dibujo de Geminis (SwitchCloneTopLayer / SwitchCloneBottomLayer): true = GeminiTop (clon, orden 3)
+    /// delante del cuerpo (orden 1); false = clon 1, cuerpo 3. Escena: clon 3, cuerpo 1.
+    pub clone_top: bool,
+    /// sortingOrder de GeminiSphere (SwitchSphereLayer): 0 en la escena, 2 desde el primer evento.
+    pub sphere_order: u8,
     pub x: f32,
     pub y: f32,
     pub angle: f32,
@@ -123,6 +128,8 @@ pub struct BlimpGame {
     pub pending: u8,
     pub pattern_ready: bool,
     pub rng: u32,
+    /// Azar solo visual (nubes y explosiones del dash, Effect.Instantiate): no desplaza el de la pelea.
+    pub vfx_rng: u32,
     pub sfx: u32,
     /// Sonidos del jugador de este game_update (bits `plane::sfx::PSFX_*`, ver `game::end_frame`).
     pub psfx: u32,
@@ -130,6 +137,8 @@ pub struct BlimpGame {
     pub meter_cards: u8,
     /// Tiempo que le queda sonando a player_parry_power_increment_cuphead.
     pub incr_playing: f32,
+    /// Level.startBattle_cr ya llamo a PlayIntro del avion (plane_intro.rs).
+    pub plane_intro: bool,
     /// HitFlash de BlimpLady y de MoonLady (flash.rs).
     pub lady_flash: super::flash::HitFlash,
     pub moon_flash: super::flash::HitFlash,
@@ -163,6 +172,8 @@ impl BlimpGame {
                 summon: true,
                 small_clouds: false,
                 dash_explosions: false,
+                clone_top: true,
+                sphere_order: 0,
                 fading: false,
                 looping: false,
                 wait_loop: 0.0,
@@ -232,10 +243,12 @@ impl BlimpGame {
             pending: 0,
             pattern_ready: false,
             rng: 0,
+            vfx_rng: 0x9E37_79B9,
             sfx: 0,
             psfx: 0,
             meter_cards: 0,
             incr_playing: 0.0,
+            plane_intro: false,
             lady_flash: super::flash::HitFlash::NEW,
             moon_flash: super::flash::HitFlash::NEW,
         }

@@ -5,6 +5,11 @@ use super::ease::*;
 use super::rand::*;
 use crate::math::{atan2f, cosf, sinf};
 
+mod bullets;
+pub use self::bullets::{Coin, SlotBullet};
+
+mod machine;
+
 // posiciones de mundo: Frog_Morphed (594,-274) escala 0.9 + locales de la escena
 pub const MORPH_POS: (f32, f32) = (594.0, -274.0);
 // Switch_Root mientras el brazo esta abajo (clip arm_down_loop: local (-677.5, 330)); en reposo esta
@@ -43,96 +48,6 @@ const D_ATTACK_END: f32 = 0.291_666_66;
 const D_SHOOT: f32 = 0.25;
 const SHOOT_EVENT: f32 = 0.125;
 const SLOT_OFFSETS: [f32; 4] = [0.4, -0.095, 0.095, -0.4]; // snake, tiger, bison, oni
-
-#[derive(Clone, Copy, Default, Debug)]
-pub struct Coin {
-    pub alive: bool,
-    pub x: f32,
-    pub y: f32,
-    pub vx: f32,
-    pub vy: f32,
-}
-
-#[derive(Clone, Copy, Default, Debug)]
-pub struct SlotBullet {
-    pub alive: bool,
-    pub kind: u8,
-    pub x: f32,
-    pub y: f32,
-    y0: f32,
-    t: f32,
-    pub speed: f32,
-    pub up: bool,       // bison: llama hacia arriba
-    pub big: bool,      // bison: llama grande activa
-    pub big_t: f32,     // bison: segundos desde el trigger Big (-1 = aun chica)
-    pub flame_on: bool, // bison: la llama ya hace dano
-    pub ball_off: f32,  // tigre: altura de la bola sobre la base
-    pub oni_parry_h: f32,
-    pub oni_flame_h: f32,
-}
-
-impl SlotBullet {
-    /// Segundos de vida de la plataforma.
-    pub fn age(&self) -> f32 {
-        self.t
-    }
-
-    fn spawn(kind: u8, speed: f32, up: bool) -> SlotBullet {
-        SlotBullet {
-            alive: true,
-            kind,
-            x: BULLET_ROOT.0,
-            y: BULLET_ROOT.1,
-            y0: BULLET_ROOT.1,
-            speed,
-            up,
-            oni_parry_h: DEMON.parry_height,
-            oni_flame_h: DEMON.flame_height,
-            big_t: -1.0,
-            ..Default::default()
-        }
-    }
-
-    fn step(&mut self, dt: f32, px: f32) {
-        self.x -= self.speed * dt;
-        let (ty, tt) = if self.kind == MODE_BISON { (-60.0, 2.0) } else { (GROUND_Y + 50.0, 0.45) };
-        if self.t < tt {
-            let v = (self.t / tt).min(1.0);
-            self.y = if self.kind == MODE_BISON {
-                ease_out_elastic(self.y0, ty, v)
-            } else {
-                ease_out_bounce(self.y0, ty, v)
-            };
-        }
-        match self.kind {
-            MODE_TIGER => {
-                let c = self.t % 1.0;
-                self.ball_off = if c < 0.5 {
-                    ease_out_sine(0.0, 500.0, c / 0.5)
-                } else {
-                    ease_in_sine(500.0, 0.0, (c - 0.5) / 0.5)
-                };
-            }
-            MODE_BISON => {
-                if self.t >= 0.1 {
-                    self.flame_on = true;
-                }
-                if !self.big && self.t >= 0.05 && self.x - px <= MORPH.bison_big_x {
-                    self.big = true;
-                    self.flame_on = true;
-                    self.big_t = 0.0;
-                } else if self.big {
-                    self.big_t += dt;
-                }
-            }
-            _ => {}
-        }
-        self.t += dt;
-        if self.x < -1280.0 {
-            self.alive = false;
-        }
-    }
-}
 
 #[derive(Clone, Copy, Debug)]
 pub struct Morphed {
@@ -255,107 +170,6 @@ impl Morphed {
         self.anim_t = 0.0;
     }
 
-    fn start_coin_loop(&mut self) {
-        self.coin_t = 0.0;
-        self.coin_val = 0.0;
-        self.coin_delay = 0.0;
-    }
-
-    fn coin_step(&mut self, dt: f32, px: f32, py: f32) {
-        let delay = lerp(MORPH.coin_delay, self.coin_val);
-        if self.coin_delay >= delay {
-            self.coin_delay = 0.0;
-            self.shot_pending = SHOOT_EVENT;
-            self.mouth_t = D_SHOOT;
-        }
-        if self.coin_val < 1.0 {
-            self.coin_val = self.coin_t / MORPH.coin_min_max_time;
-            self.coin_t += dt;
-        } else {
-            self.coin_val = 1.0;
-        }
-        self.coin_delay += dt;
-        if self.shot_pending >= 0.0 {
-            self.shot_pending -= dt;
-            if self.shot_pending < 0.0 {
-                let a = atan2f(py - COIN_ROOT.1, px - COIN_ROOT.0);
-                let sp = lerp(MORPH.coin_speed, self.coin_val);
-                if let Some(c) = self.coins.iter_mut().find(|c| !c.alive) {
-                    *c = Coin { alive: true, x: COIN_ROOT.0, y: COIN_ROOT.1, vx: cosf(a) * sp, vy: sinf(a) * sp };
-                }
-                self.shot_pending = -1.0;
-            }
-        }
-    }
-
-    fn spawn(&mut self, kind: u8, speed: f32, up: bool) {
-        if let Some(b) = self.bullets.iter_mut().find(|b| !b.alive) {
-            *b = SlotBullet::spawn(kind, speed, up);
-        }
-    }
-
-    /// Un tick de los bucles de disparo (snake_cr / bison_cr / tiger_cr / oni_cr). Devuelve true al terminar.
-    fn attack_step(&mut self, dt: f32, rng: &mut u32) -> bool {
-        let m = &MORPH;
-        let (dur, spd, dly): (f32, (f32, f32), (f32, f32)) = match self.mode {
-            MODE_SNAKE => (m.snake_duration, m.snake_speed, m.snake_delay),
-            MODE_BISON => (m.bison_duration as f32, m.bison_speed, m.bison_delay),
-            MODE_TIGER => (m.tiger_duration, (m.tiger_speed, m.tiger_speed), m.tiger_delay),
-            _ => (DEMON.max_time, DEMON.speed, DEMON.delay),
-        };
-        let oni = self.mode == MODE_ONI;
-        if !oni && self.atk_t >= dur {
-            return true;
-        }
-        if self.atk_bd >= self.atk_delay {
-            self.atk_speed = lerp(spd, self.atk_val);
-            match self.mode {
-                MODE_SNAKE => self.spawn(MODE_SNAKE, self.atk_speed, false),
-                MODE_TIGER => self.spawn(MODE_TIGER, self.atk_speed, false),
-                MODE_BISON => {
-                    let up = self.dir_up;
-                    self.spawn(MODE_BISON, self.atk_speed, up);
-                    let last = self.dir_up;
-                    self.dir_up = rand_int(rng, 0, 2) == 0;
-                    self.same_dir = if last == self.dir_up { self.same_dir + 1 } else { 0 };
-                    if self.same_dir >= 3 {
-                        self.dir_up = !self.dir_up;
-                        self.same_dir = 0;
-                    }
-                }
-                _ => {
-                    let s = DEMON.strings[self.main_idx];
-                    let c = s.split(',').nth(self.idx).unwrap_or("S").as_bytes()[0];
-                    match c {
-                        b'S' => self.spawn(MODE_SNAKE, self.atk_speed, false),
-                        b'T' => self.spawn(MODE_TIGER, self.atk_speed, false),
-                        b'B' => {
-                            let up = rand_int(rng, 0, 2) == 0;
-                            self.spawn(MODE_BISON, self.atk_speed, up);
-                        }
-                        _ => self.spawn(MODE_ONI, self.atk_speed, false),
-                    }
-                    if self.idx < 11 {
-                        self.idx += 1;
-                    } else {
-                        self.main_idx = (self.main_idx + 1) % DEMON.strings.len();
-                        self.idx = 0;
-                    }
-                }
-            }
-            self.atk_bd = 0.0;
-        }
-        self.atk_delay = lerp(dly, self.atk_val);
-        self.atk_bd += dt;
-        if self.atk_val < 1.0 {
-            self.atk_val = self.atk_t / dur;
-            self.atk_t += dt;
-        } else {
-            self.atk_val = 1.0;
-        }
-        false
-    }
-
     /// Bucle del dial: suena desde que giran las ruedas hasta que para la primera (Slot.StopSpin corta la clave).
     pub fn spin_loop(&self) -> bool {
         self.phase == 4 && self.pt >= 0.0 && self.pt < 3.0 * MORPH.slot_selection_duration_pct
@@ -369,33 +183,6 @@ impl Morphed {
     /// pattern_cr: PlayLoop("level_frogs_platform_loop") al acabar la animacion Attack y mientras duran las balas.
     pub fn platform_loop(&self) -> bool {
         self.phase == 5 && self.t >= D_ATTACK && !self.dead
-    }
-
-    fn slots_update(&mut self) {
-        let s = MORPH.slot_selection_duration_pct;
-        let stop = 3.0 * s;
-        let flash0 = stop + 1.0 * s;
-        let fl = 0.8 * s;
-        let mode_off = SLOT_OFFSETS[self.mode as usize];
-        for i in 0..3 {
-            let d = 0.2 * i as f32;
-            let tt = self.pt - d;
-            if tt < 0.0 {
-                continue;
-            }
-            if self.pt - d < stop {
-                self.slot_offset[i] = (tt * 5.0) % 1.0;
-                self.slots_spinning = true;
-            } else {
-                let v = ((self.pt - stop - d) / 1.0).clamp(0.0, 1.0);
-                self.slot_offset[i] = ease_out_elastic(-3.0, mode_off, v);
-            }
-            self.slot_flash[i] = (0..3).any(|k| {
-                let a = flash0 + fl * k as f32 + d;
-                self.pt >= a && self.pt < a + 0.2
-            });
-        }
-        self.slots_spinning = self.pt < stop + 0.4;
     }
 
     /// Un paso. `hp` es la vida del jefe (solo para marcar la muerte).
@@ -506,104 +293,4 @@ impl Morphed {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn tick(m: &mut Morphed, rng: &mut u32, secs: f32, hp: f32) {
-        let mut t = 0.0;
-        while t < secs {
-            m.step(1.0 / 60.0, -300.0, -200.0, rng, hp);
-            t += 1.0 / 60.0;
-        }
-    }
-
-    #[test]
-    fn opens_then_shoots_coins_and_enables_handle_after_delay() {
-        let mut m = Morphed::new();
-        let mut rng = 3;
-        m.enable(false, &mut rng);
-        let mut seen = false;
-        for _ in 0..(60 * 9 / 2) {
-            m.step(1.0 / 60.0, -300.0, -200.0, &mut rng, 100.0);
-            seen |= m.coins.iter().any(|c| c.alive);
-        }
-        assert!(seen && !m.handle_enabled);
-        tick(&mut m, &mut rng, 1.0, 100.0);
-        assert!(m.handle_enabled && m.anim == MA_ARM_DOWN_LOOP);
-    }
-
-    #[test]
-    fn parry_runs_slots_then_attack_with_bullets_then_loops() {
-        let mut m = Morphed::new();
-        let mut rng = 8;
-        m.enable(false, &mut rng);
-        tick(&mut m, &mut rng, 5.5, 100.0);
-        m.parry_switch();
-        tick(&mut m, &mut rng, 4.0, 100.0);
-        assert!(m.slots_visible && m.phase == 4);
-        tick(&mut m, &mut rng, 1.0, 100.0);
-        assert!(m.damageable && m.phase == 5);
-        tick(&mut m, &mut rng, 3.0, 100.0);
-        assert!(m.bullets.iter().any(|b| b.alive));
-        let first = m.mode;
-        assert!(first <= MODE_BISON);
-        tick(&mut m, &mut rng, 11.0, 100.0);
-        assert!(!m.damageable && m.phase <= 3);
-    }
-
-    #[test]
-    fn demon_mode_never_ends_and_fires_all_flames() {
-        let mut m = Morphed::new();
-        let mut rng = 21;
-        m.enable(true, &mut rng);
-        tick(&mut m, &mut rng, 5.5, 100.0);
-        m.parry_switch();
-        let mut kinds = [false; 4];
-        for _ in 0..(60 * 60) {
-            m.step(1.0 / 60.0, -300.0, -200.0, &mut rng, 100.0);
-            for b in m.bullets.iter().filter(|b| b.alive) {
-                kinds[b.kind as usize] = true;
-            }
-        }
-        assert!(m.phase == 5 && m.damageable);
-        assert!(kinds[MODE_SNAKE as usize] && kinds[MODE_TIGER as usize]);
-    }
-
-    #[test]
-    fn bison_flame_gets_big_when_player_close_and_bullets_leave_screen() {
-        let mut b = SlotBullet::spawn(MODE_BISON, 600.0, true);
-        for _ in 0..30 {
-            b.step(1.0 / 60.0, 0.0);
-        }
-        assert!(b.flame_on);
-        for _ in 0..200 {
-            b.step(1.0 / 60.0, 0.0);
-        }
-        assert!(b.big);
-        for _ in 0..400 {
-            b.step(1.0 / 60.0, 0.0);
-        }
-        assert!(!b.alive);
-    }
-
-    #[test]
-    fn tiger_ball_goes_up_500_and_back() {
-        let mut b = SlotBullet::spawn(MODE_TIGER, 478.0, false);
-        let mut max: f32 = 0.0;
-        for _ in 0..60 {
-            b.step(1.0 / 60.0, -9999.0);
-            max = max.max(b.ball_off);
-        }
-        assert!(max > 480.0 && max <= 500.1);
-    }
-
-    #[test]
-    fn death_stops_the_machine() {
-        let mut m = Morphed::new();
-        let mut rng = 1;
-        m.enable(false, &mut rng);
-        tick(&mut m, &mut rng, 1.0, 100.0);
-        tick(&mut m, &mut rng, 0.1, 0.0);
-        assert!(m.dead && m.anim == MA_DEATH);
-    }
-}
+mod tests;

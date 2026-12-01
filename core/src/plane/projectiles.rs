@@ -9,6 +9,13 @@ use super::peashot::*;
 pub const EX_DAMAGE_RATE: f32 = EX_FREEZE_TIME + EX_DAMAGE_DISTANCE / EX_MAX_SPEED;
 /// Plane_Weapon_Peashot_Ex.prefab: BoxCollider2D 50x90 con offset (55, 0). No muere al golpear.
 pub const EX_BOX: (f32, f32, f32, f32) = (55.0, 0.0, 25.0, 45.0);
+/// anim_player_plane_weapon_peashot_ex_intro (0.2083 s): anima el BoxCollider2D de 0 a 0.1667 s con tangentes
+/// planas, (offset.x, offset.y, size.x, size.y) de EX_INTRO_FROM a EX_INTRO_TO; el estado Loop tiene Write Defaults
+/// y vuelve a EX_BOX. Steam 142434 f5106 (EX recien disparado): semiejes (22.06, 24.98).
+pub const EX_INTRO_LEN: f32 = 0.208_333_34;
+const EX_INTRO_KEY: f32 = 0.166_666_67;
+const EX_INTRO_FROM: (f32, f32, f32, f32) = (6.072_998, 1.130_203_2, 36.377_075, 22.863_25);
+const EX_INTRO_TO: (f32, f32, f32, f32) = (53.807_312, 1.130_294_8, 44.337_097, 50.707_55);
 
 pub const MAX_PEA: usize = crate::types::MAX_BULLETS;
 pub const MAX_EX: usize = 3;
@@ -112,6 +119,18 @@ impl ExShot {
         self.life += dt;
     }
 
+    /// Collider (offset x, offset y, semiancho, semialto) segun el tiempo del clip (`life`, ya avanzado este cuadro).
+    pub fn collider(&self) -> (f32, f32, f32, f32) {
+        if self.life >= EX_INTRO_LEN {
+            return EX_BOX;
+        }
+        let s = (self.life / EX_INTRO_KEY).clamp(0.0, 1.0);
+        let h = s * s * (3.0 - 2.0 * s); // Hermite con tangentes 0
+        let (a, b) = (EX_INTRO_FROM, EX_INTRO_TO);
+        let lerp = |p: f32, q: f32| p + (q - p) * h;
+        (lerp(a.0, b.0), lerp(a.1, b.1), lerp(a.2, b.2) * 0.5, lerp(a.3, b.3) * 0.5)
+    }
+
     /// OnDealDamage: se congela (speed 0) durante FreezeTime.
     pub fn on_deal_damage(&mut self) {
         self.frozen = true;
@@ -201,6 +220,22 @@ mod tests {
         z.step(10.0);
         assert!(!z.try_hit(1, 0.0));
         assert!(z.try_hit(2, 0.0));
+    }
+
+    #[test]
+    fn ex_collider_follows_intro_clip_then_prefab() {
+        let mut e = ExShot::spawn(0.0, 0.0, 0.0);
+        let (_, _, hw0, hh0) = e.collider();
+        assert!((hw0 - 18.19).abs() < 0.01 && (hh0 - 11.43).abs() < 0.01, "clave 0: {hw0} {hh0}");
+        // Steam 142434 f5106: (22.06, 24.98) cae en la curva con el mismo tiempo para los dos ejes.
+        let found = (0..=20).any(|k| {
+            e.life = k as f32 / 120.0;
+            let (_, _, hw, hh) = e.collider();
+            (hw - 22.06).abs() < 0.1 && (hh - 24.98).abs() < 0.4
+        });
+        assert!(found, "la muestra de Steam no esta en la curva del clip");
+        e.life = EX_INTRO_LEN;
+        assert_eq!(e.collider(), EX_BOX, "Loop: Write Defaults -> collider del prefab");
     }
 
     #[test]

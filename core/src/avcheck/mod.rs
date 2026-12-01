@@ -71,6 +71,19 @@ pub extern "C" fn av_replay_psfx(r: *const Replay) -> u32 {
     unsafe { &*r }.psfx()
 }
 
+/// Angulo z (grados) del sprite del avion (HandleRotation), para auditarlo contra los bounds de Steam.
+#[unsafe(no_mangle)]
+pub extern "C" fn av_plane_rotation(state: *const GameState) -> f32 {
+    if state.is_null() {
+        return 0.0;
+    }
+    let st = unsafe { &*state };
+    if st.level_id != LEVEL_BLIMP {
+        return 0.0;
+    }
+    crate::levels::blimp::game_ref(st).plane.rotation
+}
+
 /// Cuantos `game_update` corrio la ultima fila (tiempo de juego que paso, para el K.O.).
 #[unsafe(no_mangle)]
 pub extern "C" fn av_replay_updates(r: *const Replay) -> u32 {

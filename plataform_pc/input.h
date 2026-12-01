@@ -18,6 +18,7 @@ struct InputTracker
 {
     bool prev_retry;
     bool prev_debug;
+    bool prev_photo_pause;
     bool prev_map_toggle;
     bool prev_devil_shortcut;
     bool prev_pad_lt;
@@ -26,6 +27,8 @@ struct InputTracker
     bool pending_ex;
     bool pending_confirm;
     bool pending_weapon_switch;
+    bool pending_frame_step;
+    bool pending_frame_back;
     bool pause_pressed;
     MenuInput menu;
     SDL_GameController *pad;
@@ -41,6 +44,9 @@ struct FrameInput
     int8_t map_move_y;
     bool retry_pressed;
     bool debug_toggled;
+    bool photo_pause_toggled;
+    bool frame_step_pressed;
+    bool frame_back_pressed;
     bool map_toggled;
     bool devil_toggled;
     bool menu_up;

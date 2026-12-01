@@ -481,7 +481,7 @@ struct SlimeState
     bool tomb_first_move;
     uint8_t qmark_gone;
     bool tomb_turning;
-    uint8_t _spad2;
+    uint8_t jump_state; // CurrentPropertyState capturado por jump_cr (solo lo usa el core)
     uint8_t _spad3;
     float timer;
     float anim_time;
@@ -821,6 +821,7 @@ extern "C"
     void blimp_debug_set_hp(GameState *state, float hp);
     uint32_t blimp_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap); // [tipo, x, y, a, b, angulo]
     uint32_t flower_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap); // [tipo, x, y, a, b, angulo]
+    uint32_t slime_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap);  // [tipo, x, y, a, b, angulo]
 
     int32_t devil_upcoming(const GameState *state, DevilUpcoming *out); // core/src/levels/devil/upcoming.rs
     int32_t devil_transition_view(const GameState *state, DevilTransView *out);

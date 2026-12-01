@@ -7,8 +7,19 @@ struct SlimeBgItem
 {
     int anim;      // indice en SLIME_BG_ANIMS
     float x, y;
-    int order;
+    int layer;     // SL_BACKGROUND / SL_FOREGROUND (m_SortingLayerID)
+    int order;     // m_SortingOrder dentro de su capa
     int light;     // 0 = capa normal; 1..5 = haz de luz a/b/c/d/d(1)
+    float angle;   // grados SDL (horario, pantalla Y-abajo) = -angulo Unity de m_LocalRotation
+};
+
+// Capas de ordenacion de TagManager.asset usadas por el fondo: Background < Default < ... < Foreground.
+// Enemies/Player/Effects quedan entre Default y Foreground y se dibujan aparte en draw_slime_world.
+enum
+{
+    SL_BACKGROUND = 0,
+    SL_DEFAULT = 1,
+    SL_FOREGROUND = 2
 };
 
 enum
@@ -39,34 +50,46 @@ enum
     SG_LIGHT_D   // 23 light_ray_mask_d (se reutiliza para la copia FG)
 };
 
-// Orden de dibujo por m_SortingOrder (BG -400..-200, MG 0..15, FG 40..200).
-// light: 0 = capa normal, 1..5 = haz A/B/C/D/D(1) de LightRay.cs
+// Orden de dibujo por capa y m_SortingOrder (scene_level_slime.unity). Cada lista va ya ordenada:
+// los empates conservan el orden de la tabla (Light_Ray_a antes que fg_leaves_1, ambos 100).
+// light: 0 = capa normal, 1..5 = haz A/B/C/D/D(1) de LightRay.cs.
+// Angulos: m_LocalRotation (padres BG/MG/FG/LevelArt sin rotacion) -> 2*atan2(z, w) en grados Unity
+// (antihorario, Y-arriba); SDL_RenderCopyExF gira en horario con Y-abajo, asi que se guarda el negado.
+//   Light_Ray_a   z=-0.14030811  w=0.9901079   -> Unity -16.131351  -> SDL +16.131351
+//   Light_Ray_c   z=-0.17724988  w=0.98416597  -> Unity -20.419226  -> SDL +20.419226
+//   Light_Ray_d   z=-0.18026729  w=0.9836177   -> Unity -20.770657  -> SDL +20.770657
+//   Light_Ray_d(1) z=0.036985274 w=0.99931586  -> Unity  +4.2391668 -> SDL  -4.2391668
+//   Light_Ray_b   z=0            w=1           -> 0
+// (m_LocalEulerAnglesHint trae el signo contrario, pero el editor no lo usa para dibujar.)
 static const SlimeBgItem BG_ITEMS[] = {
-    {SG_FAR_FOREST, 16.0f, 110.0f, -400, 0},
-    {SG_EVERGREENS, -11.0f, 198.0f, -300, 0},
-    {SG_LIGHT_C, 110.0f, 177.0f, -210, 3},
-    {SG_FOREST, 0.0f, 185.0f, -200, 0},
-    {SG_STREAM, 92.7f, -7.3f, -199, 0},
-    {SG_LIGHT_D, -315.0f, 109.0f, -100, 4},
-    {SG_LIGHT_B, 114.0f, -100.0f, -10, 2},
-    {SG_SLIME_3, -540.0f, 328.0f, 10, 0},
-    {SG_SLIME_2, 380.0f, 334.0f, 10, 0},
-    {SG_ROCK_1, -575.1f, -149.2f, 12, 0},
-    {SG_ROCK_2, 397.2f, -161.2f, 10, 0},
-    {SG_ROCK_3, 356.0f, -152.8f, 10, 0},
-    {SG_ROCK_4, 506.1f, -196.6f, 10, 0},
-    {SG_STICK_1, -579.4f, -137.6f, 10, 0},
-    {SG_STICK_2, -204.0f, -137.6f, 10, 0},
-    {SG_SLIME_1, 490.0f, 320.0f, 15, 0},
-    {SG_GROUND, 0.0f, 0.0f, 20, 0},
-    {SG_MUSHROOMS_L, -461.0f, -283.0f, 40, 0},
-    {SG_MUSHROOMS_R, 333.0f, -268.0f, 50, 0},
-    {SG_LEAVES_2, 541.0f, 335.0f, 90, 0},
-    {SG_LIGHT_D, 594.0f, -9.0f, 95, 5},
-    {SG_LIGHT_A, -860.0f, -35.0f, 100, 1},
-    {SG_LEAVES_1, 144.0f, 318.0f, 100, 0},
-    {SG_LEFT_BRANCH, -581.0f, 291.0f, 150, 0},
-    {SG_RIGHT_BRANCH, 589.0f, 302.0f, 200, 0},
+    // --- Background (m_SortingLayerID 1476054201), -400..15 ---
+    {SG_FAR_FOREST, 16.0f, 110.0f, SL_BACKGROUND, -400, 0, 0.0f},
+    {SG_EVERGREENS, -11.0f, 198.0f, SL_BACKGROUND, -300, 0, 0.0f},
+    {SG_LIGHT_C, 110.0f, 177.0f, SL_BACKGROUND, -210, 3, 20.419226f},
+    {SG_FOREST, 0.0f, 185.0f, SL_BACKGROUND, -200, 0, 0.0f},
+    {SG_LIGHT_D, -315.0f, 109.0f, SL_BACKGROUND, -100, 4, 20.770657f},
+    {SG_LIGHT_B, 114.0f, -100.0f, SL_BACKGROUND, -10, 2, 0.0f},
+    {SG_GROUND, 0.0f, 0.0f, SL_BACKGROUND, 0, 0, 0.0f}, // slime_bg_mg_main_ground: debajo de rocas/palos/slimes
+    {SG_SLIME_3, -540.0f, 328.0f, SL_BACKGROUND, 10, 0, 0.0f},
+    {SG_SLIME_2, 380.0f, 334.0f, SL_BACKGROUND, 10, 0, 0.0f},
+    {SG_ROCK_1, -575.1f, -149.2f, SL_BACKGROUND, 12, 0, 0.0f},
+    {SG_ROCK_2, 397.2f, -161.2f, SL_BACKGROUND, 10, 0, 0.0f},
+    {SG_ROCK_3, 356.0f, -152.8f, SL_BACKGROUND, 10, 0, 0.0f},
+    {SG_ROCK_4, 506.1f, -196.6f, SL_BACKGROUND, 10, 0, 0.0f},
+    {SG_STICK_1, -579.4f, -137.6f, SL_BACKGROUND, 10, 0, 0.0f},
+    {SG_STICK_2, -204.0f, -137.6f, SL_BACKGROUND, 10, 0, 0.0f},
+    {SG_SLIME_1, 490.0f, 320.0f, SL_BACKGROUND, 15, 0, 0.0f},
+    // --- Default (m_SortingLayerID 0): encima de todo Background, debajo de Enemies ---
+    {SG_STREAM, 92.7f, -7.3f, SL_DEFAULT, 0, 0, 0.0f},
+    // --- Foreground: por encima de Cuphead y Goopy ---
+    {SG_LIGHT_D, 594.0f, -9.0f, SL_FOREGROUND, 0, 5, -4.2391668f}, // Light_Ray_d (1): bajo setas/hojas
+    {SG_MUSHROOMS_L, -461.0f, -283.0f, SL_FOREGROUND, 40, 0, 0.0f},
+    {SG_MUSHROOMS_R, 333.0f, -268.0f, SL_FOREGROUND, 50, 0, 0.0f},
+    {SG_LEAVES_2, 541.0f, 335.0f, SL_FOREGROUND, 90, 0, 0.0f},
+    {SG_LIGHT_A, -860.0f, -35.0f, SL_FOREGROUND, 100, 1, 16.131351f},
+    {SG_LEAVES_1, 144.0f, 318.0f, SL_FOREGROUND, 100, 0, 0.0f},
+    {SG_LEFT_BRANCH, -581.0f, 291.0f, SL_FOREGROUND, 150, 0, 0.0f},
+    {SG_RIGHT_BRANCH, 589.0f, 302.0f, SL_FOREGROUND, 200, 0, 0.0f},
 };
 static constexpr int BG_ITEM_COUNT = (int)(sizeof(BG_ITEMS) / sizeof(BG_ITEMS[0]));
 
@@ -101,19 +124,26 @@ static void draw_bg_item(SDL_Renderer *r, const Assets &assets, const SlimeBgIte
         const float s = light_scale(it.light) * g_cam_zoom;
         SDL_FRect dst = {to_screen_fx(it.x) + (float)f.ox * s, to_screen_fy(it.y) + (float)f.oy * s,
                          (float)f.w * s, (float)f.h * s};
-        SDL_RenderCopyF(r, tex, nullptr, &dst);
+        if (it.angle == 0.0f)
+        {
+            SDL_RenderCopyF(r, tex, nullptr, &dst);
+            return;
+        }
+        // Gira alrededor del pivote del sprite (la posicion del Transform), no del centro del rect.
+        const SDL_FPoint pivot = {-(float)f.ox * s, -(float)f.oy * s};
+        SDL_RenderCopyExF(r, tex, nullptr, &dst, (double)it.angle, &pivot, SDL_FLIP_NONE);
         return;
     }
     draw_sprite_frame(r, assets.slime_bg, f, to_screen_fx(it.x), to_screen_fy(it.y), false, false);
 }
 
-static void draw_bg_layer(SDL_Renderer *r, const Assets &assets, const GameState &state,
+static void draw_bg_layer(SDL_Renderer *r, const Assets &assets, const GameState &state, int layer,
                           int order_min, int order_max)
 {
     for (int i = 0; i < BG_ITEM_COUNT; ++i)
     {
         const SlimeBgItem &it = BG_ITEMS[i];
-        if (it.order >= order_min && it.order <= order_max)
+        if (it.layer == layer && it.order >= order_min && it.order <= order_max)
             draw_bg_item(r, assets, it, state.world_time);
     }
 }
@@ -254,6 +284,15 @@ static void draw_slime_fx(SDL_Renderer *r, const Assets &assets, const GameState
     }
 }
 
+static bool tombstone_in_front(const SlimeState &sl)
+{
+    if (sl.mode != SLIME_MODE_TOMB || sl.tomb_smash_timer <= 0.0f)
+        return false;
+    // Tombstone/Front (slime_tomb_smash_0009..0011) se activa en Effects entre 0.167 y 0.417 s.
+    int frame = pick_anim_frame(SLIME_ANIMS[TOMB_SMASH], sl.tomb_smash_timer, false);
+    return frame >= 4 && frame <= 9;
+}
+
 static void draw_slime_tombstone(SDL_Renderer *r, const Assets &assets, const GameState &state)
 {
     const SlimeState &sl = state.slime;
@@ -281,12 +320,14 @@ void draw_slime_world(SDL_Renderer *r, const GameState &state, const Assets &ass
     SDL_SetRenderDrawColor(r, 24, 36, 30, 255);
     SDL_RenderClear(r);
 
-    draw_bg_layer(r, assets, state, -1000, 15); // bosque, haces de luz y props medios
-    draw_bg_layer(r, assets, state, 20, 20);    // suelo de la arena
+    draw_bg_layer(r, assets, state, SL_BACKGROUND, -1000, 1000); // bosque, haces c/d/b, suelo (0) y props (10..15)
+    draw_bg_layer(r, assets, state, SL_DEFAULT, -1000, 1000);    // slime_bg_stream
 
     draw_slime_shadow(r, assets, state);
     draw_slime_fx(r, assets, state, false);
     draw_slime_body(r, assets, state);
+    if (!tombstone_in_front(state.slime))
+        draw_slime_tombstone(r, assets, state); // Enemies: detras de Cuphead
     draw_slime_question_marks(r, assets, state);
 
     draw_player_shadow(r, state, assets.cuphead);
@@ -295,7 +336,9 @@ void draw_slime_world(SDL_Renderer *r, const GameState &state, const Assets &ass
     draw_bullets(r, state, assets.cuphead);
     draw_vfx(r, state, assets, false);
 
-    draw_bg_layer(r, assets, state, 40, 200); // primer plano (hojas, ramas, setas y haces FG)
-    draw_slime_tombstone(r, assets, state);   // m_SortingOrder 1000
-    draw_slime_fx(r, assets, state, true);    // polvo del golpe delante de la lapida
+    if (tombstone_in_front(state.slime))
+        draw_slime_tombstone(r, assets, state); // Effects: delante de Cuphead solo en los cuadros de aplaste
+    draw_slime_fx(r, assets, state, true);      // Effects: polvo del golpe delante de la lapida
+    // Foreground (orden 0..200): Light_Ray_d (1) (0), setas (40/50), hojas (90/100), Light_Ray_a (100), ramas
+    draw_bg_layer(r, assets, state, SL_FOREGROUND, -1000, 1000);
 }

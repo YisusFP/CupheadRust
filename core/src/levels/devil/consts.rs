@@ -98,6 +98,8 @@ pub const PLAT_BASE_Y: [f32; MAX_DEVIL_PLATS] = [-279.0, -344.0, -369.0, -345.0,
 pub const PLAT_HALF_W: f32 = 120.0;
 // Devil_Platform > Sprite: BoxCollider2D offset (7.8, 0), tamano 240 x 66.43 (centrado en pl.y).
 pub const PLAT_COLL_OFF_X: f32 = 7.8;
+// Sin uso todavia: se conserva el valor del prefab para el repulido de The Devil con Golden Master.
+#[allow(dead_code)]
 pub const PLAT_HALF_H: f32 = 33.215;
 pub const PLAT_TOP_OFF: f32 = 33.2;
 

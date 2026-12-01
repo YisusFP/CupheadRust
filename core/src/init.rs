@@ -168,7 +168,7 @@ pub extern "C" fn game_init(state: *mut GameState, seed: u32) {
         vfx_rng: (seed ^ 0x9E37_79B9) | 1,
         level_id: LEVEL_VEGGIES,
         difficulty: DIFF_NORMAL,
-        _lpad1: 0,
+        p_collider: PCOL_DEFAULT,
         _lpad2: 0,
         ground_y: GROUND_Y,
         devil: unsafe { core::mem::zeroed() },
@@ -285,4 +285,7 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     }
     let s = unsafe { &mut *state };
     s.difficulty = difficulty.min(DIFF_HARD);
+    if s.level_id == LEVEL_SLIME {
+        levels::slime::apply_difficulty(s); // vida del timeline segun Level.Mode
+    }
 }

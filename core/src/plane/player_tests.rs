@@ -76,3 +76,25 @@ fn three_hits_kill_and_invulnerability_blocks() {
     assert!(p.hit());
     assert!(p.dead());
 }
+
+/// PlanePlayerAnimationController.HandleRotation: objetivo -9 hacia la derecha, +9 hacia la izquierda (+5 * -x
+/// encogido), Lerp(rotation, objetivo, 7 * FixedDelta) con el MoveDirection del HandleInput anterior. El angulo
+/// coincide con los bounds del sprite de Steam (130144 y 142434: mediana 0.00 grados, auditado con avcheck).
+#[test]
+fn rotation_follows_move_direction_x_with_lerp() {
+    let mut p = PlanePlayer::new();
+    p.spawn(0.0, 0.0);
+    st(&mut p, 1, 0, false, false, false);
+    assert_eq!(p.rotation, 0.0, "primer cuadro: MoveDirection del HandleInput anterior (0)");
+    st(&mut p, 1, 0, false, false, false);
+    let k = 7.0 * DT;
+    assert!((p.rotation - (-9.0 * k)).abs() < 1e-5, "{}", p.rotation);
+    for _ in 0..200 {
+        st(&mut p, -1, 1, false, false, false);
+    }
+    assert!((p.rotation - 9.0).abs() < 1e-3, "izquierda: +9 ({})", p.rotation);
+    for _ in 0..200 {
+        st(&mut p, 0, -1, false, false, false);
+    }
+    assert!(p.rotation.abs() < 1e-3, "solo vertical: vuelve a 0 ({})", p.rotation);
+}

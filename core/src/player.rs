@@ -1,6 +1,11 @@
 use crate::types::*;
 use crate::weapons;
 
+mod anim;
+mod dash;
+mod ex;
+mod hit;
+
 pub fn buffer_inputs(state: &mut GameState, input: &InputState) {
     // LevelPlayerMotor.cs:1545 -> no bufferea Dash mientras IsDashing ni EX durante EX
     if input.jump_pressed {
@@ -15,6 +20,28 @@ pub fn buffer_inputs(state: &mut GameState, input: &InputState) {
     }
 }
 
+/// buffered_input: EX ya cobrado por el WeaponManager, empieza en el FixedUpdate siguiente.
+const EX_PAID: u8 = 4;
+/// ex_timer < 0: el EX acaba de terminar y falta la EnableGravity() de exDelay_cr/exMove_cr.
+const EX_GRAVITY_REARM: f32 = -1.0;
+
+// Replay asistido (solo tests): el evento _WeaponFireEx llega en Update con deltaTime real (Animator en
+// m_UpdateMode Normal), asi que su cuadro respecto al motor no se puede simular. Si la traza trae
+// <traza>_ev.csv, tests/golden_ev.rs marca aqui el cuadro del evento ex_fire grabado.
+#[cfg(test)]
+std::thread_local! {
+    pub(crate) static EX_FIRE_ASSIST: core::cell::Cell<Option<bool>> = const { core::cell::Cell::new(None) };
+}
+
+/// _WeaponFireEx a 0.25 s del clip del EX.
+fn ex_fire_due(elapsed: f32) -> bool {
+    #[cfg(test)]
+    if let Some(v) = EX_FIRE_ASSIST.with(|c| c.get()) {
+        return v;
+    }
+    elapsed >= 0.25
+}
+
 fn clear_buffer(state: &mut GameState) {
     state.buffered_input = 0;
     state.buffer_timer = INPUT_BUFFER_TIME;
@@ -22,6 +49,18 @@ fn clear_buffer(state: &mut GameState) {
 
 fn has_buffered(state: &GameState, kind: u8) -> bool {
     state.buffered_input == kind && state.buffer_timer < INPUT_BUFFER_TIME
+}
+
+/// LevelPlayerMotor.Ducking = LookDirection.y < 0 && !Locked && Grounded. HandleLooking() actualiza LookDirection
+/// en cada FixedUpdate (tambien durante el dash) y LevelPlayerColliderManager lee Ducking despues del motor, asi
+/// que un aterrizaje o el fin de un dash con abajo mantenido ya dejan la caja agachada en la fila siguiente
+/// (Steam 155411 f721 -> 722, 155128 f942 -> 943).
+fn refresh_ducking(state: &mut GameState, input: &InputState) {
+    let duck = input.move_y < 0 && !input.lock_held && state.grounded;
+    if duck && !state.ducking {
+        state.duck_trans_timer = 4.0 / 24.0; // anim_player_duck_transition_in.anim
+    }
+    state.ducking = duck;
 }
 
 fn land_player(state: &mut GameState, snap_y: bool) {
@@ -74,33 +113,20 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         crate::levels::blimp::step_plane(state, input, dt);
         return;
     }
+    // LevelPlayerColliderManager.FixedUpdate (-80) corre antes que LevelPlayerMotor (-20).
+    state.p_collider = player_collider_state(state.grounded, state.ducking, state.dash_timer > 0.0);
     let (min_x, max_x) = if state.level_id == LEVEL_DEVIL && state.devil.underground {
         (-860.0, 860.0)
     } else if let Some(h) = crate::levels::hooks(state.level_id) {
         h.x_bounds
+    } else if state.level_id == LEVEL_SLIME {
+        (-SLIME_PLAYER_BOUND_X, SLIME_PLAYER_BOUND_X)
     } else {
         (PLAYER_MIN_X, PLAYER_MAX_X)
     };
 
     if state.hp <= 0 {
-        state.is_shooting = false;
-        state.parry_timer = 0.0;
-        state.dash_timer = 0.0;
-        state.ex_timer = 0.0;
-        state.ex_fired = false;
-        state.ducking = false;
-        state.locked = false;
-        clear_buffer(state);
-        if state.anim_id != 41 {
-            state.anim_id = 41;
-            state.anim_time = 0.0;
-        } else {
-            state.anim_time += dt;
-        }
-        state.death_timer += dt;
-        if state.death_timer >= 0.25 {
-            state.y += 125.0 * dt;
-        }
+        hit::step_dead(state, dt);
         return;
     }
 
@@ -132,33 +158,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
     let prev_player_y = state.y;
 
     if state.hit_stun_timer > 0.0 {
-        state.is_shooting = false;
-        state.ducking = false;
-        state.locked = false;
-        state.parry_timer = 0.0;
-        state.hit_stun_timer -= dt;
-        let speed = HIT_KNOCKBACK * (state.hit_stun_timer / HIT_STUN_TIME).max(0.0);
-        state.x += (state.hit_dir as f32) * speed * dt;
-        state.x = state.x.clamp(min_x, max_x);
-        state.y_norm = (state.y_norm + GRAVITY_RATE * dt).min(1.0);
-        state.y += (-state.y_norm * MAX_SPEED_Y) * dt;
-        set_anim(state, 9, dt);
-
-        if state.level_id == LEVEL_DEVIL && state.devil.underground {
-            if crate::levels::devil::handle_underground_platforms_and_pit(state, prev_player_y) {
-                land_player(state, true);
-            }
-            return;
-        }
-
-        if state.y <= state.ground_y && state.y_norm >= 0.0 {
-            let in_hole = state.level_id == LEVEL_DEVIL
-                && state.devil.hole_open
-                && (state.devil.plunging_hole || state.x.abs() < 90.0);
-            if !in_hole {
-                land_player(state, true);
-            }
-        }
+        hit::step_hit_stun(state, input, dt, min_x, max_x, prev_player_y);
         return;
     }
 
@@ -174,119 +174,20 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         state.ex_air_able = true;
     }
 
+    ex::tick_ex_timers(state, dt);
     if state.ex_timer > 0.0 {
-        buffer_inputs(state, input);
-        state.is_shooting = false;
-        state.ducking = false;
-        state.locked = false;
-        state.jump_holding = false;
-        state.y_norm = 0.0;
-        state.ex_timer -= dt;
-        let elapsed = (EX_DURATION + dt - state.ex_timer).max(0.0);
-        if !state.ex_fired && elapsed >= 0.25 {
-            state.ex_fired = true;
-            weapons::fire_peashot_ex(state);
-            crate::vfx::trigger_shake(state, 5.0, 0.50);
-        }
-        if state.ex_fired && !(state.ex_aim_x == 0 && state.ex_aim_y != 0) {
-            state.x -= (state.facing as f32) * EX_KNOCKBACK * dt;
-            state.x = state.x.clamp(min_x, max_x);
-        }
-        let dir_anim = ex_anim_id(state);
-        set_anim(state, dir_anim, dt);
-        if state.ex_timer <= 0.0 {
-            state.ex_timer = 0.0;
-            if state.grounded {
-                state.ex_air_able = true;
-            }
-        }
+        ex::step_ex_active(state, input, dt, min_x, max_x);
         return;
     }
 
-    if !state.level_won
-        && state.dash_timer <= 0.0
-        && state.super_meter >= EX_COST
-        && (state.grounded || state.ex_air_able)
-        && (input.ex_pressed || has_buffered(state, 3))
-    {
-        clear_buffer(state);
-        state.super_meter = (state.super_meter - EX_COST).max(0.0);
-        state.ex_timer = EX_DURATION + dt; // 0.5417s + 1 frame salida de exMove_cr/exDelay_cr
-        state.ex_fired = false;
-        state.ex_air_able = false;
-        state.is_shooting = false;
-        state.ducking = false;
-        state.locked = false;
-        state.jump_holding = false;
-        state.parry_timer = 0.0;
-        state.y_norm = 0.0;
-        let is_locked = input.lock_held && state.grounded;
-        let is_ducking = input.move_y < 0 && !is_locked && state.grounded;
-        if !is_ducking && input.move_y != 0 {
-            state.ex_aim_x = input.move_x;
-            state.ex_aim_y = input.move_y;
-        } else {
-            state.ex_aim_x = state.facing;
-            state.ex_aim_y = 0;
-        }
-        state.sfx_flags |= SFX_EX_FIRE;
-        crate::vfx::spawn_vfx(state, VFX_EX_CHARGE, 0, state.x, state.y + 70.0, 0.0, 0.0, 0.0, 0.0, state.facing);
-        let dir_anim = ex_anim_id(state);
-        set_anim(state, dir_anim, dt);
+    if ex::try_start_ex(state, input, dt) {
         return;
     }
 
-    if state.dash_timer > 0.0 {
-        buffer_inputs(state, input);
-    }
-
-    // dash
-    if state.dash_cooldown > 0.0 {
-        state.dash_cooldown -= dt;
-    }
-
-    if state.dash_timer <= 0.0 && input.move_x != 0 {
-        if state.grounded && !state.locked && !state.ducking && input.move_x != state.facing {
-            state.turn_timer = 0.0833; // anim_player_run_turnaround.anim
-        }
-        state.facing = input.move_x;
-    }
-
-    let can_dash = if state.grounded { state.dash_cooldown <= 0.0 } else { !state.air_dash_used };
-
-    if state.dash_timer <= 0.0 && can_dash && (input.dash_pressed || has_buffered(state, 2)) {
-        clear_buffer(state);
-        state.sfx_flags |= SFX_DASH;
-        state.dash_timer = DASH_TIME + dt; // 1 frame State.Start antes de acelerar
-        state.dash_dir = state.facing;
-        state.jump_holding = false;
-        state.y_norm = 0.0;
-        state.ducking = false;
-        state.locked = false;
-        state.is_shooting = false;
-        state.parry_timer = 0.0; // OnDashCancel en LevelPlayerParryEffect.cs
-        crate::vfx::spawn_vfx(state, VFX_DASH_DUST, 0, state.x, state.y, 0.0, 0.0, 0.0, 0.0, state.dash_dir);
-        if !state.grounded {
-            state.air_dash_used = true;
-        }
-    }
+    dash::start_dash(state, input, dt);
 
     if state.dash_timer > 0.0 {
-        state.is_shooting = false;
-        let next_timer = state.dash_timer - dt;
-        // LevelPlayerMotor.cs:1745-1753: al llegar a dashTime, DashComplete() anula velocidad antes de Move().
-        if state.dash_timer <= DASH_TIME && next_timer > 1e-5 {
-            state.x += (state.dash_dir as f32) * DASH_SPEED * dt;
-            state.x = state.x.clamp(min_x, max_x);
-        }
-        state.dash_timer = if next_timer <= 1e-5 { 0.0 } else { next_timer };
-        if state.dash_timer <= 0.0 && state.grounded {
-            state.dash_cooldown = DASH_COOLDOWN + dt; // 1 frame End + 0.10s cooldown en suelo
-        }
-        if state.level_id == LEVEL_DEVIL && state.devil.underground {
-            crate::levels::devil::sync_grounded_platform(state);
-        }
-        set_anim(state, 4, dt);
+        dash::step_dash(state, input, dt, min_x, max_x);
         return;
     }
 
@@ -390,54 +291,12 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
                 return;
             }
         } else {
-            land_player(state, state.y < state.ground_y || on_platform);
+            // HandleRaycasts no corrige y: Steam marca grounded aun por debajo del suelo (155128 f1159 y=-251.07,
+            // 122534 f3117 y=-252.19) y el Move() del cuadro siguiente la fija. Las plataformas si la fijan aqui.
+            land_player(state, on_platform);
+            refresh_ducking(state, input);
         }
     }
 
-    let new_anim: u8 = if state.parry_timer > 0.0 {
-        8
-    } else if !state.grounded {
-        2
-    } else if state.ducking {
-        if state.is_shooting {
-            13
-        } else if state.duck_trans_timer > 0.0 {
-            31
-        } else {
-            3
-        }
-    } else if !state.locked && input.move_x != 0 {
-        if state.turn_timer > 0.0 {
-            if state.is_shooting { 33 } else { 32 }
-        } else if state.is_shooting {
-            if state.aim_y > 0 { 12 } else { 11 }
-        } else {
-            1
-        }
-    } else if state.is_shooting {
-        match (state.aim_y.signum(), state.aim_x == 0) {
-            (1, true) => 6,
-            (1, false) => 7,
-            (-1, true) => 14,
-            (-1, false) => 15,
-            _ => 5,
-        }
-    } else {
-        0
-    };
-
-    let prev_anim = state.anim_id;
-    let prev_t = state.anim_time;
-    set_anim(state, new_anim, dt);
-
-    // anim_player_run.anim: OnRunDust en t=0.25s y t=0.50s del ciclo de 16 frames @24fps (0.6667s)
-    if state.grounded && (new_anim == 1 || new_anim == 11 || new_anim == 12) && prev_anim == new_anim {
-        const CYCLE: f32 = 16.0 / 24.0;
-        let a = prev_t % CYCLE;
-        let b = a + dt;
-        if (a < 0.25 && b >= 0.25) || (a < 0.50 && b >= 0.50) {
-            let rx = state.x - (state.facing as f32) * 14.0;
-            crate::vfx::spawn_vfx(state, VFX_RUN_DUST, 0, rx, state.ground_y + 8.0, 0.0, 0.0, 0.0, 0.0, 1);
-        }
-    }
+    anim::finish_anim(state, input, dt);
 }

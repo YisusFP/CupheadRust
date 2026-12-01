@@ -18,7 +18,7 @@ pub(super) fn update_morph(state: &mut GameState, s: &mut SlimeState, dt: f32) {
         s.first_time = true;
         s.first_punch = false;
         s.punch_blink = true; // FirstPunch = true hasta el primer punetazo
-        s.jumps_before_punch = 2;
+        // jumps_before_punch se conserva: el grande lo recibio en LevelInit (Main: 3 Regular/Experto, 4 Simple).
         s.wants_transform = false;
         s.qmarks_on = false;
         s.in_air = false;
@@ -26,7 +26,8 @@ pub(super) fn update_morph(state: &mut GameState, s: &mut SlimeState, dt: f32) {
         s.turn_timer = 0.0;
         s.move_dir = s.facing;
         state.enemy.y = state.ground_y;
-        if state.enemy.hp / SLIME_HP <= SLIME_TOMB_TRIGGER {
+        let p = mode_props(state);
+        if p.tomb_trigger > 0.0 && state.enemy.hp / p.hp <= p.tomb_trigger {
             // Un golpe grande pudo cruzar ambos umbrales del timeline antes del morph.
             begin_big_death(s);
         } else {

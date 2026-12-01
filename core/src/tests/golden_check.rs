@@ -62,7 +62,7 @@ pub(super) fn compare(meta: &TraceMeta, state: &GameState, row: &TraceRow, prev_
             let (cx, cy, hw, hh) = crate::levels::blimp::hits::plane_box(g);
             (!g.plane.status.invulnerable(), cx, cy, hw, hh)
         } else {
-            let (cy, hw, hh) = player_hurtbox(state.y, state.grounded, state.ducking, state.dash_timer > 0.0);
+            let (cy, hw, hh) = player_combat_box(state);
             (state.invuln_timer <= 0.0, state.x, cy, hw, hh)
         };
         if meta.check_boss && act_en != exp.enabled {

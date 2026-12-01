@@ -158,11 +158,18 @@ void handle_gamepad_event(InputTracker &tracker, const SDL_Event &event)
 
 void queue_game_button_press(InputTracker &tracker, const SDL_KeyboardEvent &key)
 {
+    if (key.keysym.scancode == SDL_SCANCODE_F4 || key.keysym.scancode == SDL_SCANCODE_PERIOD)
+        tracker.pending_frame_step = true;
+    if (key.keysym.scancode == SDL_SCANCODE_F5 || key.keysym.scancode == SDL_SCANCODE_COMMA)
+        tracker.pending_frame_back = true;
     if (key.repeat)
         return;
     if (key.keysym.scancode != SDL_SCANCODE_M && key.keysym.scancode != SDL_SCANCODE_TAB
         && key.keysym.scancode != SDL_SCANCODE_F1 && key.keysym.scancode != SDL_SCANCODE_F2
-        && key.keysym.scancode != SDL_SCANCODE_H)
+        && key.keysym.scancode != SDL_SCANCODE_F3 && key.keysym.scancode != SDL_SCANCODE_F4
+        && key.keysym.scancode != SDL_SCANCODE_F5 && key.keysym.scancode != SDL_SCANCODE_H
+        && key.keysym.scancode != SDL_SCANCODE_P && key.keysym.scancode != SDL_SCANCODE_PERIOD
+        && key.keysym.scancode != SDL_SCANCODE_COMMA)
     {
         tracker.menu.any_key = true;
     }
@@ -231,6 +238,15 @@ FrameInput poll_frame_input(InputTracker &tracker, const Uint8 *keys)
     bool now_debug = (keys[SDL_SCANCODE_F1] != 0) || (keys[SDL_SCANCODE_H] != 0);
     out.debug_toggled = now_debug && !tracker.prev_debug;
     tracker.prev_debug = now_debug;
+
+    bool now_photo = (keys[SDL_SCANCODE_F3] != 0) || (keys[SDL_SCANCODE_P] != 0);
+    out.photo_pause_toggled = now_photo && !tracker.prev_photo_pause;
+    tracker.prev_photo_pause = now_photo;
+
+    out.frame_step_pressed = tracker.pending_frame_step;
+    tracker.pending_frame_step = false;
+    out.frame_back_pressed = tracker.pending_frame_back;
+    tracker.pending_frame_back = false;
 
     out.menu_up = tracker.menu.up;
     out.menu_down = tracker.menu.down;

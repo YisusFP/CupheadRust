@@ -36,7 +36,5 @@ mod tests;
 #[cfg(all(feature = "avcheck", not(test)))]
 mod avcheck;
 
-#[allow(unused_imports)]
 pub use self::init::*;
-#[allow(unused_imports)]
 pub use self::update::*;

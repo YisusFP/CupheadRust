@@ -10,8 +10,10 @@ pub struct Cols {
     pub n_circles: usize,
     /// BoxCollider2D raiz del Big Slime durante el puno (x, y, mitad ancho, mitad alto): hurtbox y dano.
     pub root_box: Option<(f32, f32, f32, f32)>,
-    /// ArmCollider (DamageReceiverChild): solo recibe disparos.
-    pub arm_box: Option<(f32, f32, f32, f32)>,
+    /// ArmCollider (DamageReceiverChild): solo recibe disparos (cx, cy, hw, hh, ang_rad).
+    pub arm_box: Option<(f32, f32, f32, f32, f32)>,
+    /// Centro de los dos CircleCollider2D (r 80 y 160) del BigSlime aplastado antes de Explode().
+    pub big_body: Option<(f32, f32)>,
 }
 
 fn clip_for(s: &SlimeState) -> Option<(&'static ClipTable, f32)> {
@@ -48,27 +50,41 @@ pub fn current(state: &GameState) -> Cols {
         _ => (state.enemy.x, state.enemy.y, if s.facing > 0 { -1.0 } else { 1.0 }),
     };
     let default = match s.mode {
-        MODE_TOMB => SC(0.0, 170.0, 100.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0),
-        MODE_BIG => SC(0.0, 130.0, 80.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0),
-        _ => SC(0.0, 75.0, 80.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0),
+        MODE_TOMB => SC(0.0, 170.0, 100.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0),
+        MODE_BIG => SC(0.0, 130.0, 80.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0),
+        _ => SC(0.0, 75.0, 80.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0),
     };
     let c = clip_for(s).map_or(default, |(clip, t)| clip.at(t));
     let rect =
         |x: f32, y: f32, w: f32, h: f32| (w > 2.0 && h > 2.0).then_some((ox + x * mirror, oy + y, w * 0.5, h * 0.5));
+    let arm_box =
+        (c.9 > 2.0 && c.10 > 2.0).then_some((ox + c.7 * mirror, oy + c.8, c.9 * 0.5, c.10 * 0.5, c.11 * mirror));
     let mut circles = [(ox + c.0 * mirror, oy + c.1, c.2), (0.0, 0.0, 0.0)];
-    let mut n_circles = 1;
+    // anim_level_slime_small_slime_punch_start_turn.anim: CircleCollider2D.m_Enabled 1 @0, 0 @0.25,
+    // 1 @0.625 (escalonado). Sin ese circulo no hay contacto ni impactos en el cuerpo (Steam 122534:
+    // b_box "off" 498-519). El ArmCollider no tiene curva m_Enabled.
+    let body_off = s.mode == MODE_SMALL && s.anim == A_SMALL_PUNCH_START_TURN && (0.25..0.625).contains(&s.anim_time);
+    let mut n_circles = if body_off { 0 } else { 1 };
     if s.mode == MODE_BIG {
         // Segundo CircleCollider2D del BigSlime: offset (0, 130) radio 160, sin curvas.
         circles[1] = (ox, oy + 130.0, 160.0);
         n_circles = 2;
     }
-    Cols { circles, n_circles, root_box: rect(c.3, c.4, c.5, c.6), arm_box: rect(c.7, c.8, c.9, c.10) }
+    // SlimeLevelTombstone.crush_slime_cr: los colliders del BigSlime siguen activos hasta Explode() (y <= 70).
+    let big_body = (s.mode == MODE_TOMB && !s.body_exploded).then_some((state.enemy.x, state.enemy.y + 130.0));
+    Cols { circles, n_circles, root_box: rect(c.3, c.4, c.5, c.6), arm_box, big_body }
 }
 
 fn circle_vs_box(cx: f32, cy: f32, r: f32, b: (f32, f32, f32, f32)) -> bool {
     let dx = ((cx - b.0).abs() - b.2).max(0.0);
     let dy = ((cy - b.1).abs() - b.3).max(0.0);
     dx * dx + dy * dy <= r * r
+}
+
+fn circle_vs_obb(cx: f32, cy: f32, r: f32, b: (f32, f32, f32, f32, f32)) -> bool {
+    let (s, c) = (crate::math::sinf(b.4), crate::math::cosf(b.4));
+    let (dx, dy) = (cx - b.0, cy - b.1);
+    circle_vs_box(dx * c + dy * s, -dx * s + dy * c, r, (0.0, 0.0, b.2, b.3))
 }
 
 impl Cols {
@@ -78,7 +94,16 @@ impl Cols {
             let (dx, dy, rr) = (cx - x, cy - y, cr + r);
             dx * dx + dy * dy < rr * rr
         }) || self.root_box.is_some_and(|b| circle_vs_box(cx, cy, r, b))
-            || self.arm_box.is_some_and(|b| circle_vs_box(cx, cy, r, b))
+            || self.arm_box.is_some_and(|b| circle_vs_obb(cx, cy, r, b))
+            || self.big_body.is_some_and(|(x, y)| {
+                let (dx, dy, rr) = (cx - x, cy - y, 160.0 + r);
+                dx * dx + dy * dy < rr * rr
+            })
+    }
+
+    /// Contacto con el cuerpo del BigSlime que la lapida aun no aplasto (el circulo r 160 contiene al de 80).
+    pub fn big_body_hits_player(&self, px: f32, py: f32, phw: f32, phh: f32) -> bool {
+        self.big_body.is_some_and(|(x, y)| circle_vs_box(x, y, 160.0, (px, py, phw, phh)))
     }
 
     /// El jugador toca un collider que hace dano (circulos y caja raiz; el ArmCollider no).

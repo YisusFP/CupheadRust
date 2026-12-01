@@ -8,6 +8,9 @@ use super::state::*;
 use crate::levels::rand::{rand_bool, rand_range};
 use crate::math::{cosf, sinf};
 
+mod dash;
+use self::dash::dash;
+
 /// properties.CurrentState.move.pathSpeed al empezar la pelea (estado Main).
 pub const ORIGINAL_SPEED: f32 = 5.0;
 
@@ -47,7 +50,7 @@ pub fn update(game: &mut BlimpGame, dt: f32) {
 }
 
 /// Avanza los 5 Animator (cuerpo + 3 capas + constelacion) y despacha sus eventos.
-fn step_animators(game: &mut BlimpGame, dt: f32) {
+pub(super) fn step_animators(game: &mut BlimpGame, dt: f32) {
     let ev = game.lady.anim.step(&la::TABLE, dt);
     let ev1 = game.lady.l1.step(&la::TABLE_L1, dt);
     game.lady.l2.step(&la::TABLE_L2, dt);
@@ -66,6 +69,18 @@ fn step_animators(game: &mut BlimpGame, dt: f32) {
     }
     if ev & (1 << la::EV_FIREARROWSSTARS) != 0 {
         attacks::fire_arrows_stars(game);
+    }
+    // FlyingBlimpLevelBlimpLady.SwitchCloneBottomLayer / SwitchCloneTopLayer / SwitchSphereLayer(int): eventos de
+    // anim_level_flying_blimp_blimp_gemini(_continue). El intParameter de SwitchSphereLayer es 2 en todos los clips
+    // (la tabla de eventos no guarda parametros). Mismo cuadro en Gemini_Continue: el orden del clip (clon, esfera).
+    if ev & (1 << la::EV_SWITCHCLONEBOTTOMLAYER) != 0 {
+        game.lady.clone_top = false;
+    }
+    if ev & (1 << la::EV_SWITCHCLONETOPLAYER) != 0 {
+        game.lady.clone_top = true;
+    }
+    if ev & (1 << la::EV_SWITCHSPHERELAYER) != 0 {
+        game.lady.sphere_order = 2;
     }
     if ev & (1 << la::EV_SAGATTACKSFX) != 0 {
         game.sfx |= SFX_SAG_ATTACK;
@@ -135,115 +150,6 @@ pub fn start_dash(game: &mut BlimpGame, constellation: u8) {
     l.fading = false;
     l.cloud_t = 0.0;
     game.gemini = None;
-}
-
-/// dash_cr: D0.5,1 -> inhala, Dash_Start, hold, exhala, vuela a -1280 y vuelve hasta startPos.
-fn dash(game: &mut BlimpGame, dt: f32) {
-    let mut stop_pedal = false;
-    let mut start_pedal = false;
-    {
-        let l = &mut game.lady;
-        match l.sub {
-            0 => {
-                l.timer += dt; // patternString "D0.5,1"
-                if l.timer >= 0.5 {
-                    l.sub = 1;
-                    l.timer = 0.0;
-                }
-            }
-            1 => {
-                l.timer += dt;
-                if l.timer >= 0.1 {
-                    stop_pedal = true;
-                    game.sfx |= SFX_INHALE;
-                    l.anim.play(la::S_DASH_START);
-                    l.sub = 2;
-                }
-            }
-            2 => {
-                if l.anim.state == la::S_DASH_HOLD {
-                    l.sub = 3;
-                    l.timer = 0.0;
-                }
-            }
-            3 => {
-                l.timer += dt;
-                let hold = props::STATES[game.state_index as usize].dash_summon.hold;
-                if l.timer >= hold {
-                    game.sfx |= SFX_EXHALE;
-                    l.anim.set_bool(la::P_DEFLATE, true);
-                    l.sub = 4;
-                    l.timer = 0.0;
-                }
-            }
-            4 => {
-                l.timer += dt;
-                if l.timer >= 0.2 {
-                    l.fading = true;
-                    start_constellation_fade(l, 1);
-                    game.sfx |= SFX_CONST_LOOP;
-                    let cs = constellation_state(l.constellation);
-                    l.cst.play(cs);
-                    l.trigger(la::P_MOVE);
-                    l.sub = 5;
-                }
-            }
-            5 => {
-                l.x -= 2700.0 * dt; // dashSpeed
-                if l.x <= -1280.0 {
-                    l.dash_explosions = false;
-                    l.trigger(la::P_TOOFF);
-                    l.sub = 6;
-                    l.timer = 0.0;
-                }
-            }
-            6 => {
-                l.timer += dt;
-                let reeentry = props::STATES[game.state_index as usize].dash_summon.reeentry_delay;
-                if l.timer >= reeentry {
-                    l.trigger(la::P_STARTSUMMON);
-                    game.sfx |= SFX_CONST_TRANSFORM;
-                    start_pedal = true;
-                    let mut end_x = LADY_START.0;
-                    if l.constellation == C_GEMINI {
-                        end_x += 100.0; // endPos.x = startPos.x + 100
-                        reset_pivot(l, end_x, LADY_START.1);
-                    }
-                    l.end_x = end_x;
-                    l.y = LADY_START.1;
-                    l.sub = 7;
-                    l.started_clouds = false;
-                }
-            }
-            7 => {
-                if !l.started_clouds && l.x >= TRANSFORMATION_X {
-                    l.fading = false;
-                    start_constellation_fade(l, 2);
-                    game.sfx |= SFX_CONST_END;
-                    l.started_clouds = true;
-                }
-                let summon_speed = props::STATES[game.state_index as usize].dash_summon.summon_speed;
-                if l.x < l.end_x {
-                    l.x = (l.x + summon_speed * dt).min(l.end_x);
-                }
-                if l.x >= l.end_x {
-                    l.summon = props::STATES[game.state_index as usize].name != props::States::Generic;
-                    stop_pedal = true;
-                    l.l1.play(la::S_L1_BIG_CLOUD);
-                    l.small_clouds = false;
-                    l.anim.set_bool(la::P_DEFLATE, false);
-                    l.sub = 8;
-                }
-            }
-            _ => {}
-        }
-    }
-    if stop_pedal {
-        game.loops &= !SFX_PEDAL_LOOP;
-    }
-    if start_pedal {
-        game.loops |= SFX_PEDAL_LOOP;
-    }
 }
 
 /// Aparicion de la jefa tras una constelacion: Appear, pedal, summonHesitate y vuelve a Idle.
@@ -358,14 +264,16 @@ fn paths_and_fx(game: &mut BlimpGame, dt: f32) {
 
 /// Instantiate(cloudEffect) en GetRandomPoint(): centro + direccion aleatoria * radio * rand * 2.
 fn spawn_cloud(game: &mut BlimpGame, explosion: bool) {
-    let rx = rand_range(&mut game.rng, -1.0, 1.0);
-    let ry = rand_range(&mut game.rng, -1.0, 1.0);
+    // Solo visual: con game.rng, que la jefa saliera de Dash_Hold (StartSmoke) cambiaba todo el azar posterior.
+    let rng = &mut game.vfx_rng;
+    let rx = rand_range(rng, -1.0, 1.0);
+    let ry = rand_range(rng, -1.0, 1.0);
     let len = crate::math::sqrtf(rx * rx + ry * ry).max(0.0001);
-    let dist = DASH_EXPL_RADIUS * rand_range(&mut game.rng, 0.0, 1.0) * 2.0;
+    let dist = DASH_EXPL_RADIUS * rand_range(rng, 0.0, 1.0) * 2.0;
     let x = game.lady.x + (rx / len) * dist;
     let y = game.lady.y + (ry / len) * dist;
-    let variant = crate::levels::rand::rand_int(&mut game.rng, 0, 3) as u8;
-    let _flip = rand_bool(&mut game.rng);
+    let variant = crate::levels::rand::rand_int(rng, 0, 3) as u8;
+    let _flip = rand_bool(rng);
     for c in &mut game.clouds {
         if c.t >= 2.0 {
             *c = Cloud { x, y, vx: 0.0, vy: 0.0, t: 0.0, kind: if explosion { 1 } else { 2 + variant } };

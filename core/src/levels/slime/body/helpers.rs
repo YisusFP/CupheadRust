@@ -1,13 +1,10 @@
 // Extraido de mod.rs (sin cambios de logica).
 use super::*;
 
-pub(super) fn jump_cfg(big: bool) -> (f32, f32, f32, f32, f32, f32, f32) {
-    // (groundDelay, highV, highH, highG, lowV, lowH, lowG) — LevelProperties.Slime Normal
-    if big {
-        (0.3, 2850.0, 820.0, 7500.0, 2250.0, 760.0, 7500.0)
-    } else {
-        (0.2, 2350.0, 840.0, 6500.0, 2000.0, 780.0, 6500.0)
-    }
+/// `p = CurrentPropertyState.jump` capturado por jump_cr al empezar el ciclo (ver diff.rs).
+pub(super) fn jump_cfg(state: &GameState, s: &SlimeState) -> &'static JumpProps {
+    // El grande solo vive en BigSlime/Tombstone (mismas propiedades): no depende del valor capturado.
+    jump_props(state, if s.mode == MODE_SMALL { s.jump_state } else { JS_BIG })
 }
 
 pub(super) fn max_x(big: bool) -> f32 {

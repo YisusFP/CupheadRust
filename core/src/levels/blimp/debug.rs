@@ -3,7 +3,6 @@ use super::consts::*;
 use super::game::game_ref;
 use super::hits;
 use crate::plane::peashot::{BASIC_BOX, SHRUNK_CIRCLE};
-use crate::plane::projectiles::EX_BOX;
 use crate::types::*;
 
 /// Rellena `out` con `[tipo, x, y, a, b, angulo]` de todas las hitboxes vivas en Hilda Berg:
@@ -88,7 +87,8 @@ pub fn for_each_shape(st: &GameState, f: &mut dyn FnMut(u8, [f32; 6])) {
     }
     for ex in &g.arsenal.ex {
         if ex.active {
-            push(tag::EX, 8.0, ex.x + EX_BOX.0, ex.y + EX_BOX.1, EX_BOX.2, EX_BOX.3, 0.0);
+            let (ox, oy, hw, hh) = ex.collider();
+            push(tag::EX, 8.0, ex.x + ox, ex.y + oy, hw, hh, 0.0);
         }
     }
     // Jefa / Luna / Taurus

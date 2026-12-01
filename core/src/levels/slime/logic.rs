@@ -1,15 +1,23 @@
 // Extraido de mod.rs (sin cambios de logica).
 use super::*;
 
+/// Adelanto del clip Intro respecto al inicio de las tarjetas (3.4667 - 2.8167 s, ver init()).
+pub const INTRO_ANIM_LEAD: f32 =
+    0.4 + 0.6 + 0.25 + 0.25 + 1.0 + 0.916_666_7 + 3.0 / 60.0 - (INTRO_CARD_START + INTRO_READY_LEN);
+
 pub fn init(state: &mut GameState) {
     let mut s: SlimeState = unsafe { core::mem::zeroed() };
     s.mode = MODE_SMALL;
     s.sub = SUB_INTRO;
     s.anim = A_SMALL_INTRO;
+    // El Animator del slime arranca con la escena, antes que las tarjetas: como en FlyingBlimpLevel
+    // (LADY_LEAD, medido en Steam) van 3.4667 s hasta Level.Started y el port solo cuenta 2.8167 s
+    // (INTRO_CARD_START + INTRO_READY_LEN). Steam: en el cuadro 0 ya esta en Intro_Loop.
+    s.anim_time = INTRO_ANIM_LEAD;
     s.facing = -1; // mira a Cuphead, que empieza a la izquierda
     s.ground_delay = 0.2;
     s.first_time = true;
-    s.jumps_before_punch = 3;
+    s.jumps_before_punch = 3; // Main.bigSlimeInitialJumpPunchCount de Regular; apply_difficulty lo ajusta
     s.tomb_offset_idx = rand_int(&mut state.rng, 0, 6) as u8;
     s.pattern_len = parse_pattern(PATTERN_MAIN, &mut s.pattern, &mut s.pattern_delay);
     s.tomb_attack_delay = rand_range(&mut state.rng, 2.0, 4.0);
@@ -45,7 +53,7 @@ pub fn update_battle_intro(state: &mut GameState, dt: f32) {
         s.anim_time += dt;
         if s.anim == A_SMALL_INTRO && s.anim_time >= 3.2083335 {
             s.anim = A_SMALL_IDLE;
-            s.anim_time = 0.0;
+            s.anim_time -= 3.2083335; // Intro -> Intro_Loop por exitTime: conserva el sobrante
         }
     }
     state.slime = s;
@@ -140,12 +148,18 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
         on_knockout(state);
         return;
     }
-    let frac = state.enemy.hp / SLIME_HP;
-    if state.slime.mode == MODE_SMALL && frac <= SLIME_BIG_TRIGGER {
+    let p = mode_props(state);
+    let frac = state.enemy.hp / p.hp;
+    if state.slime.mode == MODE_SMALL && frac <= p.big_trigger {
         // SlimeLevel.OnStateChanged(BigSlime) -> smallSlime.Transform()
         state.slime.wants_transform = true;
-    } else if state.slime.mode == MODE_BIG && frac <= SLIME_TOMB_TRIGGER && state.slime.sub != SUB_DYING {
-        // SlimeLevel.OnStateChanged(Tombstone) -> bigSlime.DeathTransform()
+    } else if state.slime.mode == MODE_BIG
+        && p.tomb_trigger > 0.0
+        && frac <= p.tomb_trigger
+        && state.slime.sub != SUB_DYING
+    {
+        // SlimeLevel.OnStateChanged(Tombstone) -> bigSlime.DeathTransform(). Simple no tiene este estado:
+        // el grande sigue hasta 0 HP y muere con OnBossDeath -> Die(false) (on_knockout).
         state.slime.wants_transform = true;
         if state.slime.in_air {
             state.slime.die_on_land = true;
@@ -165,6 +179,9 @@ pub fn on_knockout(state: &mut GameState) {
     s.punch_damage = false;
     s.tomb_damage = false;
     s.qmarks_on = false;
+    // OnBossDeath: StopAllCoroutines + trigger Death; el clip Smash no sigue (si no, el render y los
+    // colliders se quedan congelados en el golpe porque update() ya no avanza tomb_smash_timer).
+    s.tomb_smash_timer = 0.0;
     if s.mode == MODE_TOMB {
         s.anim = A_TOMB_DEATH;
         s.anim_time = 0.0;

@@ -227,6 +227,14 @@ fn full_fight_walks_through_every_phase_without_panics() {
     assert!(seen_generic, "nunca se vio la fase Generic");
     assert!(seen_moon, "nunca aparecio la luna");
     assert!(st.level_won, "la pelea no termino en K.O.");
+    let g = game_ref(&st);
+    assert_eq!(g.moon.state, super::moon::STATE_DEATH);
+    assert_eq!(g.lady.state, S_GONE, "la jefa anterior sigue oculta en el K.O. de Luna");
+    let ko_clock = g.ko_clock;
+    step_secs(&mut st, 0.5);
+    let g = game_ref(&st);
+    assert_eq!(g.lady.state, S_GONE);
+    assert!((g.ko_clock - ko_clock - 0.5).abs() < 0.001, "el reloj del K.O. sigue avanzando");
 }
 
 fn props_name(state: &GameState) -> Option<u8> {
@@ -301,4 +309,29 @@ fn peashot_hits_make_the_lady_hit_flash_blink() {
     }
     assert!(game_ref(&st).hp < hp0, "los peashots dañan a la jefa");
     assert!(on > 0 && off > 0, "HitFlash parpadea: {on} cuadros teñidos, {off} normales");
+}
+
+/// anim_level_flying_blimp_blimp_gemini_continue (0.875 s, sin bucle): SwitchCloneBottomLayer y SwitchSphereLayer(2)
+/// a 0.125 s, SwitchCloneTopLayer a 0.7917 s; sale por exitTime a Gemini (0.4583 s, solo SwitchSphereLayer(2)) y
+/// Gemini vuelve a Gemini_Continue: ciclo de 1.3333 s (80 cuadros). Escena: GeminiTop 3, cuerpo 1, GeminiSphere 0.
+#[test]
+fn gemini_layers_follow_clip_events() {
+    use super::anim_lady_gen as la;
+    let mut g = BlimpGame::new();
+    assert!(g.lady.clone_top && g.lady.sphere_order == 0, "orden de la escena");
+    g.lady.anim.play(la::S_GEMINI_CONTINUE);
+    let mut flips = Vec::new();
+    let mut prev = g.lady.clone_top;
+    for f in 1..=110u32 {
+        super::lady::step_animators(&mut g, 1.0 / 60.0);
+        if g.lady.clone_top != prev {
+            flips.push((f, g.lady.clone_top));
+            prev = g.lady.clone_top;
+        }
+    }
+    assert_eq!(g.lady.sphere_order, 2);
+    // 0.125 s -> cuadro 8, 0.7917 s -> 48 y el siguiente Gemini_Continue (+80 cuadros): 88.
+    assert_eq!(flips.len(), 3, "{flips:?}");
+    assert_eq!((flips[0].1, flips[1].1, flips[2].1), (false, true, false));
+    assert!(flips[0].0.abs_diff(8) <= 1 && flips[1].0.abs_diff(48) <= 1 && flips[2].0.abs_diff(88) <= 1, "{flips:?}");
 }

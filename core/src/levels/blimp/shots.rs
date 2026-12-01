@@ -5,13 +5,11 @@ use super::props;
 use super::state::*;
 use crate::math::{atan2f, cosf, sinf};
 
-pub fn spawn_shot(game: &mut BlimpGame, x: f32, y: f32, vx: f32, vy: f32, kind: u8, variant: u8, parry: bool) {
-    for s in &mut game.shots {
-        if !s.active {
-            *s = Shot { x, y, vx, vy, t: 0.0, kind, variant, parry, active: true, seen: false };
-            return;
-        }
-    }
+/// Devuelve el indice ocupado (None si no quedan huecos).
+pub fn spawn_shot(game: &mut BlimpGame, x: f32, y: f32, vx: f32, vy: f32, kind: u8, variant: u8, parry: bool) -> Option<usize> {
+    let i = game.shots.iter().position(|s| !s.active)?;
+    game.shots[i] = Shot { x, y, vx, vy, t: 0.0, kind, variant, parry, active: true, seen: false };
+    Some(i)
 }
 
 /// BasicProjectile.DestroyedAfterLeavingScreen (AbstractProjectile.Update): con la camara en (cx, cy), el
@@ -254,7 +252,13 @@ pub fn update(game: &mut BlimpGame, dt: f32, pos: (f32, f32), center: (f32, f32)
             pending = Some((g.x + rx, g.y + ry, cosf(ang) * p.bullet_speed, sinf(ang) * p.bullet_speed));
         }
         if let Some((x, y, vx, vy)) = pending {
-            spawn_shot(game, x, y, vx, vy, 2, 0, false);
+            let i = spawn_shot(game, x, y, vx, vy, 2, 0, false);
+            // El Animator de FlyingBlimp_GeminiProjectile ya avanza en el cuadro en que se crea; aqui la bala nace
+            // despues del bucle que suma `t`. Steam 142434 (sprite y collider asociados por angulo desde el orbe):
+            // con orb_bullet_stream_0003 el collider va en ~2.45/24 s y el port lo evaluaba en ~2.05/24 s.
+            if let Some(i) = i {
+                game.shots[i].t = dt;
+            }
         }
     }
 }

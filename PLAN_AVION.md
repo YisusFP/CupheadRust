@@ -56,6 +56,29 @@ Todo se hace 1:1 contra el codigo decompilado. Primero el avion del jugador (com
   2. Bucle de disparo como en Unity (`BlimpView.ploops`): PlayLoop en fireBasic del peashot, Stop + fire_loop_end en EndBasic (tambien al empezar el EX y el super). El motor (player_plane_engine) suena desde PlanePlayerAudioController.Start y nunca se detiene (Steam no graba ni el PlayLoop ni un Stop).
   3. Parametro Y del Animator del avion = `motor.MoveDirection.y` (0 en damageStun) leido en PlanePlayerAnimationController.FixedUpdate: tras LevelStart corre antes que el motor (direccion del cuadro anterior); tambien decide Ex_Up / Ex_Down. `Animator::one_transition` (solo el avion): una transicion por actualizacion, como Unity (Steam 130144 f206: Up_Back -> Idle sin entrar a Down).
   4. TaurusCollider: la curva es correcta (evaluada al mismo tiempo de clip da los valores de Steam, p. ej. semiancho 246.9 en el cuadro 20). El -102 vs -50/-60 de avcheck es fase: el ataque empieza en otro cuadro (130144: Steam 960/1225, port 943/1250) porque el dash corre en Update con el deltaTime real de Steam (no grabado) y el ataque se cuantiza al bucle de Taurus_Idle; el steer de la espera no alcanza esos cuadros.
+- [x] Revision por hallazgos (Rust primero; `cargo test --release` 227/227, golden_master 6/6):
+  1. Dash_Hold (0.0833 s, bucle, salida exit 0.9 + Deflate): a 60 Hz la fraccion salta 0.85 -> 0.05 y la salida solo
+     ocurria por deriva de coma flotante; con la mezcla Dash_Start -> Dash_Hold ya no salia nunca (130144: Dash_Hold
+     de 399 a 648, las dos poses durante el dash y Summon). `animctl` dispara la salida si `n + exit` cae entre el
+     tiempo anterior y el actual. Revisados todos los estados con bucle + exit < 1: solo Dash_Hold tiene la ventana
+     [exit, 1) menor que un paso (Flower: 2 a 23 cuadros, no cambian). Desajustes de clip de la jefa en el dash:
+     44 -> 10 (130144) y 51 -> 26 (142434). El total de 130144 sube porque desde ahi el replay asistido sincroniza
+     el azar posterior de otra forma (tornado 1721 -> 1722 en Idle). Nubes y explosiones del dash usan `vfx_rng`.
+  2. Intro del avion (`plane_intro.rs`): oculto hasta PlayIntro a 0.65 s, Intro de 43 cuadros y Idle antes de
+     WALLOP!, tambien tras Retry (prueba propia; el Golden Master empieza ya en combate).
+  3. Geminis: SwitchCloneBottomLayer / SwitchCloneTopLayer / SwitchSphereLayer(2) -> `Lady::clone_top`,
+     `sphere_order` y bits 64/128 de `lady_flags` (escena: GeminiTop 3, cuerpo 1, GeminiSphere 0). El ciclo real es
+     Gemini 0.458 s -> Gemini_Continue 0.875 s sin bucle.
+  4. Hitboxes: EX con el collider animado de anim_player_plane_weapon_peashot_ex_intro (`ExShot::collider`; la
+     muestra de 142434 f5106 cae en la curva con el mismo tiempo en los dos ejes) y EX_BOX desde Loop (Write
+     Defaults). Taurus: curva exacta alineada por tiempo de clip (±0.4 px); el desfase es el inicio del ataque.
+     Luna: entrada retrasada por un patron distinto en 3105 (HA en vez de tornado); hijos 441 cuadros tras nacer
+     (Steam 456, esperas de 0.1 s). Balas de Geminis: geometria igual por edad (sprite y collider asociados por
+     angulo desde el orbe); el reloj del Animator empieza en `dt` en el cuadro en que nace la bala.
+  5-6. Render (bloqueado por el gate: no hay trazas check_boss=1): el orden de dibujo observado con el shim es
+     siempre cuerpo -> esfera -> clon (ignora los bits 64/128); `PlanePlayer::rotation` (HandleRotation) coincide con
+     los bounds de Steam (mediana 0.00 grados) pero `BlimpView` no lo expone (cambia ffi_core.h); `BFX` (StarFX) se
+     empaca a 0.75 y se dibuja sin 1/0.75 (90 x 52.1 contra 120 x 69.5); BDX/BSX/BEX (0.5) igual, sin muestra.
 - [ ] Pendiente de avcheck: puffs del avion (Effect.cs elige variante A/B/C y rotacion con UnityEngine.Random: hace falta sincronizar ese azar), StarFX, humo de la bala del canonero, chispa del EX, piezas del canonero, Boss_Death_Explosion en el render de Hilda, y los desfases de la jefa/luna que salen del deltaTime real (dash, Taurus, OVNIs). Los peashots del port van ~25 px (casi un cuadro) por delante de Steam en `bx`.
 - [ ] Pendiente de auditar (no pasa en el flujo normal: el K.O. llega en la fase de luna): la esfera de Geminis y el tornado si la jefa muere (el tornado lo mueve una corrutina de la jefa).
 - [x] HandleRaycasts del motor: no aplica a los niveles de avion. `Level.CreateColliders` solo crea `Level_Wall_*`, `Level_Ceiling` y `Level_Ground` (capas Bounds_Walls/Ceiling/Ground) si `playerMode != PlayerMode.Plane`, asi que los BoxCast nunca chocan y `SetBounds` solo mueve los limites que usa ClampPosition. Lo confirman las trazas: el avion llega a x = -580 (< Left + 70) y a y = 329.9 (a 0.1 del techo menos 65) sin que lo encajen.

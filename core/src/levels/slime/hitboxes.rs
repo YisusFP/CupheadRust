@@ -11,13 +11,12 @@ pub fn vulnerable(state: &GameState) -> bool {
         return false;
     }
     let s = &state.slime;
-    if s.mode != MODE_TOMB && s.sub == SUB_DYING {
-        return false; // cuerpo muriendo/morph: el timeline ya no otorga otra fase
-    }
-    if s.mode == MODE_TOMB && s.sub == TOMB_SMASH {
-        // anim_level_slime_tombstone_smash.anim: DisableDamageReceiver @0.125, Enable @0.5
-        let smash_t = s.timer - 0.475;
-        if (0.125..=0.5).contains(&smash_t) {
+    // El BigSlime muriendo conserva su DamageReceiver hasta Explode(): Steam sigue restando vida durante
+    // Death_Ground/Death_Loop (122534: 371.3 -> 267.3 entre 2544 y 2788) y ese dano ya cuenta para la lapida.
+    if s.mode == MODE_TOMB && s.tomb_smash_timer > 0.0 {
+        // anim_level_slime_tombstone_smash.anim: DisableDamageReceiver @0.125, EnableDamageReceiver @0.5.
+        // El clip corre con su propio reloj mientras la lapida ya esta en la pasada siguiente.
+        if (0.125..0.5).contains(&s.tomb_smash_timer) {
             return false;
         }
     }
@@ -28,13 +27,9 @@ pub fn circle_hits(state: &GameState, cx: f32, cy: f32, r: f32) -> bool {
     anim_cols::current(state).hit_by_circle(cx, cy, r)
 }
 
-pub(super) fn circle_hits_player_box(cx: f32, cy: f32, r: f32, px: f32, py: f32, phw: f32, phh: f32) -> bool {
-    let dx = ((cx - px).abs() - phw).max(0.0);
-    let dy = ((cy - py).abs() - phh).max(0.0);
-    dx * dx + dy * dy <= r * r
-}
-
-// Signos de interrogacion (Spiker): CircleCollider2D r=28 y DamageDealer con _canParry=1.
+// Signos de interrogacion (Spiker): SlimeLevelQuestionMark hereda de AbstractProjectile (sin BasicProjectile),
+// asi que OnCollisionPlayer nunca llama a damageDealer.DealDamage y CollisionDeath.Player es 0.
+// Solo responden a OnParry; no hacen dano por contacto.
 pub const QMARK_POS: [(f32, f32); 3] = [(-209.0, 226.4), (0.0, 403.0), (209.0, 226.4)];
 pub const QMARK_RADIUS: f32 = 28.0;
 
@@ -45,19 +40,6 @@ pub fn qmark_active(state: &GameState, i: usize) -> bool {
 
 pub fn qmark_center(state: &GameState, i: usize) -> (f32, f32) {
     (state.enemy.x + QMARK_POS[i].0, state.ground_y + QMARK_POS[i].1)
-}
-
-pub fn qmark_hits_player(state: &GameState, px: f32, py: f32, phw: f32, phh: f32) -> bool {
-    for i in 0..3 {
-        if !qmark_active(state, i) {
-            continue;
-        }
-        let (cx, cy) = qmark_center(state, i);
-        if circle_hits_player_box(cx, cy, QMARK_RADIUS, px, py, phw, phh) {
-            return true;
-        }
-    }
-    false
 }
 
 // Parry sobre un signo: misma recompensa que parriar un proyectil (PlayerParryEffect).
@@ -99,21 +81,24 @@ pub fn try_parry_qmark(state: &mut GameState, player_cy: f32) -> bool {
 
 // Dano al tocar: los CircleCollider2D del cuerpo (que en los clips de punetazo viajan con el puno) y el
 // BoxCollider2D raiz del Big Slime durante el golpe; `ArmCollider` del slime pequeno es solo hurtbox
-// (DamageReceiverChild), sin DamageDealer. Los signos de interrogacion tambien danan (parreables).
+// (DamageReceiverChild), sin DamageDealer. Los signos de interrogacion solo se parrean (sin dano).
 pub fn contact_hits_player(state: &GameState, px: f32, py: f32, phw: f32, phh: f32) -> bool {
     let s = &state.slime;
     if !state.enemy.alive || state.level_won {
         return false;
     }
     if s.mode == MODE_TOMB {
-        // La lapida solo dana durante el golpe (OnCollisionPlayer exige dealDamage).
-        if s.sub != TOMB_SMASH || !s.tomb_damage {
+        let cols = anim_cols::current(state);
+        // El BigSlime aplastado sigue tocando (DamageDealer sin condicion) hasta Explode() en y <= 70.
+        if !s.body_exploded && cols.big_body_hits_player(px, py, phw, phh) {
+            return true;
+        }
+        // La lapida solo dana con dealDamage (EnableDamageDealer @0.1667 .. Disable @0.4583 del clip Smash),
+        // que corre mientras la maquina de estados ya esta en la pasada siguiente.
+        if !s.tomb_damage {
             return false;
         }
-        return anim_cols::current(state).hits_player(px, py, phw, phh);
-    }
-    if qmark_hits_player(state, px, py, phw, phh) {
-        return true;
+        return cols.hits_player(px, py, phw, phh);
     }
     anim_cols::current(state).hits_player(px, py, phw, phh)
 }

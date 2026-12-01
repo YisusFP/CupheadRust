@@ -54,7 +54,7 @@ fn load() -> Option<Vec<AvFrame>> {
     let txt = std::fs::read_to_string(path).ok()?;
     let mut v = Vec::new();
     for l in txt.lines() {
-        let f = field(l, "f").and_then(|x| x.split(|c| c == ',' || c == '}').next()).unwrap().parse().unwrap();
+        let f = field(l, "f").and_then(|x| x.split([',', '}']).next()).unwrap().parse().unwrap();
         if l.contains("\"bx\":") {
             v.push(AvFrame { f, sp: objs(l, "sp"), bx: objs(l, "bx") });
         }
@@ -94,14 +94,13 @@ fn taurus_collider_follows_clip_position_curves() {
         let best = (0..240)
             .map(|q| {
                 let f0 = first - 60.0 + q as f32 * 0.25;
-                let err = samples.iter().fold(0.0f32, |m, (f, b)| {
+                samples.iter().fold(0.0f32, |m, (f, b)| {
                     let t = (*f as f32 - f0) / 60.0;
                     let Some((ox, oy, sx, sy)) = child_box(tracks, t, TAURUS_COLLIDER_DEFAULT) else { return 1e9 };
                     let (px, py) = child_pos(tracks, t, TAURUS_COLLIDER_POS);
                     let r = [tx + px + ox, ty + py + oy, sx * 0.5, sy * 0.5];
                     (0..4).fold(m, |m, k| m.max((r[k] - b[k]).abs()))
-                });
-                err
+                })
             })
             .fold(f32::MAX, f32::min);
         assert!(best < 2.0, "TaurusCollider a {best} px de Steam (ataque {attacks})");

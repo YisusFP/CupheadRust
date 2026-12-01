@@ -3,14 +3,14 @@ use super::*;
 
 pub fn start_jump_cycle(state: &mut GameState, s: &mut SlimeState) {
     let big = s.mode == MODE_BIG;
-    let cfg = jump_cfg(big);
-    s.ground_delay = cfg.0;
-    let pattern = if big { PATTERN_BIG } else { PATTERN_MAIN };
-    s.pattern_len = parse_pattern(pattern, &mut s.pattern, &mut s.pattern_delay);
+    s.jump_state = current_jump_state(state, s); // jump_cr: p = CurrentPropertyState.jump
+    let cfg = jump_cfg(state, s);
+    s.ground_delay = cfg.ground_delay;
+    s.pattern_len = parse_pattern(cfg.pattern, &mut s.pattern, &mut s.pattern_delay);
     s.pattern_idx = rand_int(&mut state.rng, 0, s.pattern_len as i32) as u8;
     s.jumps_left = if big && s.first_time {
         s.first_time = false;
-        2 // bigSlimeInitialJumpPunchCount
+        cfg.big_initial_punch // bigSlimeInitialJumpPunchCount (2 en los tres modos)
     } else {
         rand_int(&mut state.rng, 5, 8) // MinMax(5, 8).RandomInt() -> 5..7
     };
@@ -61,13 +61,17 @@ pub(super) fn update_intro(state: &mut GameState, s: &mut SlimeState, dt: f32) {
     s.intro_timer += dt;
     // Intro (3.2083s) -> Intro_Loop.
     if s.anim == A_SMALL_INTRO && s.anim_time >= INTRO_LEN {
-        set_anim(s, A_SMALL_IDLE);
+        s.anim = A_SMALL_IDLE;
+        s.anim_time -= INTRO_LEN;
     }
     // OnLevelStart -> IntroContinue() -> StartJump(): el trigger "Jump" espera al Intro_Loop.
     if state.intro_state != INTRO_STATE_BATTLE {
         s.queued_jump = true;
     }
-    if s.queued_jump && s.anim == A_SMALL_IDLE {
+    // Intro_Loop -> Jump_Squish_Start tiene exitTime: el salto espera al final del ciclo (0.4167 s).
+    // Steam: Jump_Squish_Start 6-9 cuadros despues de Level.Started.
+    let crossed = (s.anim_time / INTRO_LOOP_LEN).floor() > ((s.anim_time - dt) / INTRO_LOOP_LEN).floor();
+    if s.queued_jump && s.anim == A_SMALL_IDLE && crossed {
         start_jump_cycle(state, s);
     }
 }
@@ -94,7 +98,15 @@ pub(super) fn update_squish(state: &mut GameState, s: &mut SlimeState, dt: f32) 
         s.timer = 0.0;
         resolve_delay_tokens(s);
     }
-    if s.anim != squish_loop(big) || s.timer < s.ground_delay {
+    if s.anim != squish_loop(big) {
+        return;
+    }
+    // jump_cr: WaitForAnimationToStart(Loop) + WaitForSeconds(delay) + Continue (CR_LAG); la salida
+    // Jump_Squish_Loop -> Jump_Squish_End tiene exitTime y espera al final del ciclo del bucle.
+    // Steam: 34 cuadros en el suelo (chico, 0.2 s), 37-38 (grande, 0.3 s), 54 (D.5).
+    let ready = s.ground_delay + CR_LAG;
+    let exit = (ready / SQUISH_LOOP - 1.0e-3).ceil() * SQUISH_LOOP;
+    if s.timer + 1.0e-4 < exit {
         return;
     }
     take_off(state, s);
@@ -102,7 +114,8 @@ pub(super) fn update_squish(state: &mut GameState, s: &mut SlimeState, dt: f32) 
 
 pub(super) fn take_off(state: &mut GameState, s: &mut SlimeState) {
     let big = s.mode == MODE_BIG;
-    let (_, hi_v, hi_h, hi_g, lo_v, lo_h, lo_g) = jump_cfg(big);
+    let p = jump_cfg(state, s);
+    let (hi_v, hi_h, hi_g, lo_v, lo_h, lo_g) = (p.high_v, p.high_h, p.high_g, p.low_v, p.low_h, p.low_g);
     let idx = s.pattern_idx as usize;
     let token = *s.pattern.get(idx).unwrap_or(&b'L');
     let mut high = token == b'H';
@@ -120,11 +133,16 @@ pub(super) fn take_off(state: &mut GameState, s: &mut SlimeState) {
     s.pattern_idx = ((idx + 1) % (s.pattern_len as usize).max(1)) as u8;
 }
 
-pub(super) fn update_takeoff(_state: &mut GameState, s: &mut SlimeState, dt: f32) {
+pub(super) fn update_takeoff(state: &mut GameState, s: &mut SlimeState, dt: f32) {
     let big = s.mode == MODE_BIG;
     s.timer += dt;
     let len = if big { SQUISH_END_BIG } else { SQUISH_END_SMALL };
     if s.timer < len {
+        return;
+    }
+    if s.anim != jump_up(big) {
+        // Jump_Squish_End -> Up; jump_cr aplica la velocidad al ver "Up" (WaitForAnimationToStart).
+        set_anim(s, jump_up(big));
         return;
     }
     s.in_air = true;
@@ -132,7 +150,7 @@ pub(super) fn update_takeoff(_state: &mut GameState, s: &mut SlimeState, dt: f32
     s.sub = SUB_AIR;
     s.timer = 0.0;
     s.move_dir = s.facing;
-    set_anim(s, jump_up(big));
+    update_air(state, s, dt); // primer paso del bucle de vuelo en este mismo cuadro
 }
 
 pub(super) fn update_air(state: &mut GameState, s: &mut SlimeState, dt: f32) {

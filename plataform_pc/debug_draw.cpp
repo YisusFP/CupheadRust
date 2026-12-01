@@ -46,40 +46,57 @@ static void draw_rotated_box(SDL_Renderer *r, float cx, float cy, float hw, floa
     }
 }
 
+// Formas del core `[tipo, x, y, a, b, angulo]` (blimp_debug_shapes / flower_debug_shapes / slime_debug_shapes):
+// 0 circulo / 1 caja del jefe que recibe disparos (amarillo), 2 caja / 3 circulo que dana (rojo),
+// 4 circulo de parry (magenta), 5 plataforma (azul, solo Flower: `platforms`) o circulo sin dano ni
+// receptor (gris), 6 caja girada que dana, 7 avion del jugador (verde), 8 caja / 9 circulo de proyectil
+// del jugador (cian). Un collider que recibe y dana llega dos veces (amarillo y luego rojo encima).
+static void draw_core_shapes(SDL_Renderer *r, const float (*sh)[6], uint32_t n, bool platforms)
+{
+    for (uint32_t i = 0; i < n; ++i)
+    {
+        const int k = (int)sh[i][0];
+        const float x = sh[i][1], y = sh[i][2], a = sh[i][3], b = sh[i][4];
+        Uint8 cr = 255, cg = 60, cb = 60; // peligro: rojo
+        if (k <= 1)
+            cr = 255, cg = 255, cb = 0; // jefe: amarillo
+        else if (k == 4)
+            cr = 255, cg = 80, cb = 220; // parry: magenta
+        else if (k == 5 && platforms)
+            cr = 80, cg = 120, cb = 255; // plataforma: azul
+        else if (k == 5)
+            cr = 160, cg = 160, cb = 160; // collider sin dano ni receptor: gris
+        else if (k == 7)
+            cr = 80, cg = 255, cb = 80; // avion jugador: verde
+        else if (k >= 8)
+            cr = 80, cg = 230, cb = 255; // proyectiles / super jugador: cian
+        if (k == 0 || k == 3 || k == 4 || k == 9 || (k == 5 && !platforms))
+        {
+            const int px = to_screen_x(x);
+            draw_circle(r, px, to_screen_y(y), (float)(to_screen_x(x + a) - px), cr, cg, cb);
+        }
+        else if (k == 6 || (k == 1 && sh[i][5] != 0.0f))
+            draw_rotated_box(r, x, y, a, b, std::cos(sh[i][5]), std::sin(sh[i][5]), cr, cg, cb);
+        else if (k == 5)
+        {
+            const int l = to_screen_x(x - a), t = to_screen_y(y);
+            draw_rect(r, l, t, to_screen_x(x + a) - l, 3, cr, cg, cb);
+        }
+        else
+        {
+            const int l = to_screen_x(x - a), t = to_screen_y(y + b);
+            draw_box(r, l, t, to_screen_x(x + a) - l, to_screen_y(y - b) - t, cr, cg, cb);
+        }
+    }
+}
+
 void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
 {
     if (state.level_id == LEVEL_BLIMP)
     {
         float sh[96][6];
         const uint32_t n = blimp_debug_shapes(&state, sh, 96);
-        for (uint32_t i = 0; i < n; ++i)
-        {
-            const int k = (int)sh[i][0];
-            const float x = sh[i][1], y = sh[i][2], a = sh[i][3], b = sh[i][4];
-            Uint8 cr = 255, cg = 60, cb = 60; // peligro: rojo
-            if (k <= 1)
-                cr = 255, cg = 255, cb = 0; // jefe: amarillo
-            else if (k == 4)
-                cr = 255, cg = 80, cb = 220; // parry: magenta
-            else if (k == 7)
-                cr = 80, cg = 255, cb = 80; // avion jugador: verde
-            else if (k >= 8)
-                cr = 80, cg = 230, cb = 255; // proyectiles / super jugador: cian
-            else if (k == 5)
-                cr = 160, cg = 160, cb = 160; // collider sin daño (orbe de Geminis): gris
-            if (k == 0 || k == 3 || k == 4 || k == 5 || k == 9)
-            {
-                const int px = to_screen_x(x);
-                draw_circle(r, px, to_screen_y(y), (float)(to_screen_x(x + a) - px), cr, cg, cb);
-            }
-            else if (k == 6)
-                draw_rotated_box(r, x, y, a, b, std::cos(sh[i][5]), std::sin(sh[i][5]), cr, cg, cb);
-            else
-            {
-                const int l = to_screen_x(x - a), t = to_screen_y(y + b);
-                draw_box(r, l, t, to_screen_x(x + a) - l, to_screen_y(y - b) - t, cr, cg, cb);
-            }
-        }
+        draw_core_shapes(r, sh, n, false);
         if (state.enemy.hp > 0.0f && state.enemy.max_hp > 0.0f)
         {
             const int left = to_screen_x(-100.0f), w = 200;
@@ -120,6 +137,7 @@ void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
 
     if (state.level_id == LEVEL_SLIME)
     {
+        // Posicion de la barra de vida: encima del cuerpo segun la forma actual.
         const SlimeState &s = state.slime;
         float cx = state.enemy.x;
         float cy, rad;
@@ -138,27 +156,22 @@ void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
             cy = state.enemy.y + 75.0f;
             rad = 80.0f;
         }
-        int pcx = to_screen_x(cx);
-        draw_circle(r, pcx, to_screen_y(cy), (float)(to_screen_x(cx + rad) - pcx), 255, 220, 0);
-        // Signos de interrogacion (Spiker): CircleCollider2D r=28, parryables.
-        if (s.mode != SLIME_MODE_TOMB && s.sub == SLIME_SUB_MORPH && s.qmarks_on)
+        // Colliders reales del core este cuadro (anim_cols + hitboxes.rs): circulos del cuerpo que viajan con el
+        // puno, caja raiz del Goopy grande, ArmCollider (amarillo: solo recibe disparos), cuerpo aplastado r 160,
+        // signos `?` (magenta) y lapida (TOMB_CLIPS[2] al golpear; roja solo con tomb_damage, gris sin receptor).
+        float sh[16][6];
+        const uint32_t n = slime_debug_shapes(&state, sh, 16);
+        draw_core_shapes(r, sh, n, false);
+        if (state.enemy.hp > 0.0f && state.enemy.max_hp > 0.0f)
         {
-            static const float QX[3] = {-209.0f, 0.0f, 209.0f};
-            static const float QY[3] = {226.4f, 403.0f, 226.4f};
-            for (int i = 0; i < 3; ++i)
-            {
-                if (s.qmark_gone & (1u << i))
-                    continue;
-                int qx = to_screen_x(cx + QX[i]);
-                draw_circle(r, qx, to_screen_y(state.ground_y + QY[i]),
-                            (float)(to_screen_x(cx + QX[i] + 28.0f) - qx), 255, 80, 220);
-            }
+            int left = to_screen_x(cx - rad);
+            int top = std::max(8, to_screen_y(cy + rad) - 10);
+            int w = to_screen_x(cx + rad) - left;
+            draw_rect(r, left, top, w, 5, 40, 40, 40);
+            int hp_w = std::max(0, (int)(w * (state.enemy.hp / state.enemy.max_hp)));
+            draw_rect(r, left, top, hp_w, 5, 80, 220, 80);
         }
-        if (s.tomb_damage)
-        {
-            int l = to_screen_x(cx - 280.0f), t = to_screen_y(state.ground_y + 200.0f);
-            draw_box(r, l, t, to_screen_x(cx + 280.0f) - l, to_screen_y(state.ground_y) - t, 255, 90, 0);
-        }
+        return;
     }
 
     if (state.level_id == LEVEL_DEVIL)
@@ -298,35 +311,7 @@ void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
         // Cagney Carnation: formas reales del core (tipo 0/1 jefe, 2/3 danan, 4 parry, 5 plataforma, 6 caja girada)
         float sh[64][6];
         const uint32_t n = flower_debug_shapes(&state, sh, 64);
-        for (uint32_t i = 0; i < n; ++i)
-        {
-            const int k = (int)sh[i][0];
-            const float x = sh[i][1], y = sh[i][2], a = sh[i][3], b = sh[i][4];
-            Uint8 cr = 255, cg = 60, cb = 60; // danan: rojo
-            if (k <= 1)
-                cr = 255, cg = 255, cb = 0; // jefe: amarillo
-            else if (k == 4)
-                cr = 255, cg = 80, cb = 220; // parry: magenta
-            else if (k == 5)
-                cr = 80, cg = 120, cb = 255; // plataforma: azul
-            if (k == 0 || k == 3 || k == 4)
-            {
-                const int px = to_screen_x(x);
-                draw_circle(r, px, to_screen_y(y), (float)(to_screen_x(x + a) - px), cr, cg, cb);
-            }
-            else if (k == 6)
-                draw_rotated_box(r, x, y, a, b, std::cos(sh[i][5]), std::sin(sh[i][5]), cr, cg, cb);
-            else if (k == 5)
-            {
-                const int l = to_screen_x(x - a), t = to_screen_y(y);
-                draw_rect(r, l, t, to_screen_x(x + a) - l, 3, cr, cg, cb);
-            }
-            else
-            {
-                const int l = to_screen_x(x - a), t = to_screen_y(y + b);
-                draw_box(r, l, t, to_screen_x(x + a) - l, to_screen_y(y - b) - t, cr, cg, cb);
-            }
-        }
+        draw_core_shapes(r, sh, n, true);
         const Enemy &fe = state.enemy;
         if (fe.hp > 0.0f && fe.max_hp > 0.0f)
         {
