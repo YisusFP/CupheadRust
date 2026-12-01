@@ -1,6 +1,6 @@
-use crate::math::{atan2f, cosf, sinf, sqrtf};
+use crate::levels::veggies::carrot_minis;
+use crate::math::sqrtf;
 use crate::types::*;
-use crate::weapons::explode_mini_carrot;
 
 mod hit;
 pub(crate) use self::hit::apply_player_hit;
@@ -120,58 +120,50 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
         eb.anim_time += dt;
 
         if eb.kind == 4 {
-            if eb.anim_time >= 0.38 {
+            if carrot_minis::explosion_done(&eb) {
                 eb.active = false;
             }
             state.enemy_bullets[i] = eb;
             continue;
         }
 
-        if eb.kind == 2 && eb.death_delay > 0.0 {
-            eb.death_delay -= dt;
-            if eb.death_delay <= 0.0 {
-                explode_mini_carrot(&mut eb);
-                state.enemy_bullets[i] = eb;
-                continue;
+        let mut frozen = false;
+        if eb.kind == 2 {
+            match carrot_minis::step(&mut eb, state.difficulty, state.x, player_cy, &mut state.vfx_rng, dt) {
+                carrot_minis::STEP_EXPLODED => {
+                    state.enemy_bullets[i] = eb;
+                    continue;
+                }
+                carrot_minis::STEP_FROZEN => frozen = true,
+                _ => {}
             }
-        }
-
-        if eb.kind == 2 && eb.death_delay <= 0.0 {
-            let cur_a = atan2f(eb.vy, eb.vx);
-            let tgt_a = atan2f(player_cy - eb.y, state.x - eb.x);
-            let mut diff = tgt_a - cur_a;
-            while diff > core::f32::consts::PI {
-                diff -= core::f32::consts::TAU;
-            }
-            while diff < -core::f32::consts::PI {
-                diff += core::f32::consts::TAU;
-            }
-            let new_a = cur_a + diff * (dt * 2.3).min(1.0);
-            eb.vx = cosf(new_a) * 250.0;
-            eb.vy = sinf(new_a) * 250.0;
         }
 
         if eb.kind == 1 {
-            let u = (eb.anim_time / 1.1).min(1.0);
+            // VeggiesLevelOnionTearProjectile.projectile_cr: easeInQuad durante properties.tearTime
+            // (Normal 1.1s | Hard 0.9s)
+            let tear_time = crate::levels::veggies::onion::props(state.difficulty).tear_time;
+            let u = (eb.anim_time / tear_time).min(1.0);
             eb.y = 420.0 + (GROUND_Y - 420.0) * (u * u);
-            if eb.anim_time >= 1.1 {
+            if eb.anim_time >= tear_time {
                 eb.active = false;
                 state.enemy_bullets[i] = eb;
                 state.sfx_flags |= SFX_ONION_DROP;
                 state.veggies.onion_drops = state.veggies.onion_drops.saturating_add(1);
                 let vfx = if eb.parryable { VFX_ONION_PINK_DIE } else { VFX_ONION_TEAR_DIE };
-                let var = (crate::rng::next_rand(&mut state.vfx_rng) % 3) as u8;
-                crate::vfx::spawn_vfx(state, vfx, var, eb.x, GROUND_Y, 0.0, 0.0, 0.0, 0.0, 1);
+                let facing = tear_die_facing(&mut state.vfx_rng);
+                crate::vfx::spawn_vfx(state, vfx, 0, eb.x, GROUND_Y, 0.0, 0.0, 0.0, 0.0, facing);
                 continue;
             }
-        } else {
+        } else if !frozen {
             eb.x += eb.vx * dt;
             eb.y += eb.vy * dt;
         }
 
-        if eb.kind == 2 && eb.y <= GROUND_Y {
+        // OnCollisionGround -> Die() solo si el collider sigue activo
+        if eb.kind == 2 && carrot_minis::collider_on(&eb) && eb.y <= GROUND_Y {
             eb.y = GROUND_Y;
-            explode_mini_carrot(&mut eb);
+            carrot_minis::explode(&mut eb, &mut state.vfx_rng);
             state.enemy_bullets[i] = eb;
             continue;
         }
@@ -193,7 +185,10 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
         let bullet_hit = match eb.kind {
             0 => circle_intersects_aabb(eb.x, eb.y, 50.0, state.x, player_cy, player_hw, player_hh),
             1 => circle_intersects_aabb(eb.x, eb.y - 13.0, 20.0, state.x, player_cy, player_hw, player_hh),
-            2 => eb.death_delay <= 0.0 && mini_carrot_hits_player(&eb, state.x, player_cy, player_hw, player_hh),
+            // dying_cr deja el collider activo los 0.1s previos a Die()
+            2 => {
+                carrot_minis::collider_on(&eb) && mini_carrot_hits_player(&eb, state.x, player_cy, player_hw, player_hh)
+            }
             _ => {
                 // anim_level_veggies_carrot_hypno_ring_intro: r 10->40 lineal en 0.2083s (pendiente 144), offset (0, 0);
                 // despues (Idle) vuelve al prefab: offset (-5, +3), r=60
@@ -217,8 +212,14 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
                 crate::vfx::spawn_vfx(state, vfx, 0, eb.x, eb.y, 0.0, 0.0, 0.0, 0.0, 1);
             } else if eb.kind == 1 {
                 let vfx = if eb.parryable { VFX_ONION_PINK_DIE } else { VFX_ONION_TEAR_DIE };
-                let var = (crate::rng::next_rand(&mut state.vfx_rng) % 3) as u8;
-                crate::vfx::spawn_vfx(state, vfx, var, eb.x, eb.y, 0.0, 0.0, 0.0, 0.0, 1);
+                let facing = tear_die_facing(&mut state.vfx_rng);
+                crate::vfx::spawn_vfx(state, vfx, 0, eb.x, eb.y, 0.0, 0.0, 0.0, 0.0, facing);
+            } else if eb.kind == 2 {
+                // CollisionDeath.OnlyPlayer: HomingProjectile.OnCollisionPlayer -> Die() -> "OnDeath"
+                // (explota en el sitio en vez de desaparecer)
+                eb.active = true;
+                carrot_minis::explode(&mut eb, &mut state.vfx_rng);
+                state.enemy_bullets[i] = eb;
             }
             apply_player_hit(state, -state.facing);
             continue;
@@ -230,4 +231,11 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
     if state.enemy.hit_flash > 0.0 {
         state.enemy.hit_flash -= dt;
     }
+}
+
+// VeggiesLevelOnionTearProjectile.Die(): transform.SetScale(MathUtils.RandomBool() ? 1 : -1).
+// El Animator de la lagrima siempre arranca en el estado A y A -> Death_A (Steam: solo aparecen
+// veggie_onion_tear_drop_a_* y tear_drop_death_a_*), asi que no hay variantes B/C de muerte.
+fn tear_die_facing(vfx_rng: &mut u32) -> i8 {
+    if crate::rng::next_rand(vfx_rng) & 1 == 0 { 1 } else { -1 }
 }

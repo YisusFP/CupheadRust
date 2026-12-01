@@ -56,6 +56,9 @@ En el menÃº, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecciÃ
 - [devil_assets.cpp](plataform_pc/devil_assets.cpp) memoria de The Devil: `devil_p1_atlas` y `devil_p3_atlas` estan agrupados por ataque/fase (tools/repack_devil_atlas.py, `DEVIL_P*_GROUP_*`). Cada cuadro carga de golpe lo que se dibuja, carga en segundo plano lo que avisa el core (`devil_upcoming`, [upcoming.rs](core/src/levels/devil/upcoming.rs)) y libera lo demas. Las paginas van en QOI ([qoi_codec.h](plataform_pc/qoi_codec.h), tools/png2qoi.cpp), sin perdida y rapido de decodificar. Los fondos tambien entran ahi: `devil_bg` (sala del trono, sin las capas viejas del infierno, tools/repack_devil_bg.py) vive hasta caer al infierno, y `devil_bg2` (tools/extract_devil_bg2.py, sprites originales de Cuphead_Data a resolucion completa) tiene la cueva de la transicion (grupo 1) y el infierno de Fases 2-4 (grupo 0), segun `devil_transition_view`.
 - [render_devil_bg.cpp](plataform_pc/render_devil_bg.cpp) fondo del infierno (Phase2Background: ParallaxLayer Comparative + ScrollingSprite como en level37) y la cueva de Phase1Transition.
 - [player_scared_atlas.h](plataform_pc/player_scared_atlas.h) Intro_Scared del jugador (tools/extract_player_scared.py); su pagina va en el hueco extra de `Assets::cuphead` y solo se carga en The Devil.
+- [veggies_kf.h](plataform_pc/veggies_kf.h) tablas autogeneradas (desde los AnimationClip de Unity) con el sprite exacto por frame de 24 fps de los clips de Papa/Cebolla/lagrimas/Zanahoria/mini-zanahorias; las usa render_veggies.cpp.
+- [carrot.rs](core/src/levels/veggies/carrot.rs) Zanahoria (`VeggiesLevelCarrot.cs`): tabla Simple/Regular/Experto, `rings_cr`/`carrot_cr` en paralelo, Attack_Start al final de la vuelta de Idle y zanahorias de fondo (tambien tras el KO).
+- [carrot_minis.rs](core/src/levels/veggies/carrot_minis.rs) mini-zanahorias (`VeggiesLevelCarrotHomingProjectile.cs`): homing, `dying_cr`, explosion Dead_A/Dead_B, congelado por el KO y `OnLevelEnd`.
 - [render_slime.cpp](plataform_pc/render_slime.cpp) dibuja el bosque por capa (`Background`/`Foreground`) y `m_SortingOrder`, con la rotacion de cada `Light_Ray_*`, la sombra, el slime, la lapida, el polvo y la explosion.
 - [pack_slime_atlas.py](../tools/pack_slime_atlas.py) muestrea los `.anim` originales a su `m_SampleRate` y empaqueta los atlas.
 - [pack_slime_audio.py](../tools/pack_slime_audio.py) convierte musica y SFX del nivel a WAV 22050 Hz.
@@ -139,7 +142,9 @@ Se ejecutan con `cargo test --release` dentro de `core/`. Hacen falta `plataform
 - [player.rs](core/src/tests/player.rs) salto, dash, parry, Super EX, camara y VFX.
 - [player_combat.rs](core/src/tests/player_combat.rs) dano, Super, EX, VFX y enfriamiento del dash del jugador.
 - [veggies.rs](core/src/tests/veggies.rs) The Root Pack: Papa, Cebolla, Rabano, Zanahoria, intro y puntuacion.
-- [veggies_onion.rs](core/src/tests/veggies_onion.rs), [veggies_carrot.rs](core/src/tests/veggies_carrot.rs) y [veggies_boss.rs](core/src/tests/veggies_boss.rs) pruebas de la cebolla, la zanahoria y de intro/muerte/puntuacion de The Root Pack.
+- [veggies_diff.rs](core/src/tests/veggies_diff.rs) Simple/Experto de Papa, Cebolla y Rabano, golpe en el intro de la Cebolla, In_Idle/llanto contra Steam y death_progress por dificultad.
+- [veggies_carrot_minis.rs](core/src/tests/veggies_carrot_minis.rs) mini-zanahorias: `dying_cr`, contacto con el jugador y `OnLevelEnd` tras el KO.
+- [veggies_onion.rs](core/src/tests/veggies_onion.rs), [veggies_carrot.rs](core/src/tests/veggies_carrot.rs) y [veggies_boss.rs](core/src/tests/veggies_boss.rs) pruebas de la cebolla, la zanahoria (incluye Simple/Experto, Idle -> Attack_Start y AttackEnd en paralelo contra Steam) y de intro/muerte/puntuacion de The Root Pack.
 - [ffi.rs](core/src/tests/ffi.rs) constantes `SFX_*`/`VFX_*` iguales en Rust y en `ffi_core.h`.
 - [scenes.rs](core/src/tests/scenes.rs) mapa, casa, tutorial y menu.
 - [scenes_menu.rs](core/src/tests/scenes_menu.rs) menu de inicio, ranuras, seleccion de jugador y opciones.

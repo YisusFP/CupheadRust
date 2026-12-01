@@ -1,4 +1,7 @@
 #include "render_anim.h"
+#include "veggies_kf.h"
+
+static const float CARROT_SPARK_LEN = 17.0f / 24.0f; // carrot_spark_timer del core
 #include <algorithm>
 #include <cmath>
 
@@ -110,12 +113,10 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
         int back = carrot_in_dirt_index(e.anim_time, false);
         if (back >= 0)
             draw_sprite_frame(r, assets.carrot, CARROT_FRAMES[CARROT_ANIMS[CARROT_DIRT_BACK].start + back], dx, dy, false, false);
-        if (e.anim_time >= 0.9166667f)
-        {
-            const SpriteAnimDef &anim = CARROT_ANIMS[CARROT_INTRO];
-            int f = pick_anim_frame(anim, e.anim_time - 0.9166667f, false);
-            draw_sprite_frame(r, assets.carrot, CARROT_FRAMES[anim.start + f], base_x, base_y, false, e.hit_flash > 0.083f);
-        }
+        // anim_level_veggies_carrot_in: sprite nulo hasta 0.9167s y luego intro_0001..0025 a 24 fps
+        const int in_f = veggies_kf_frame(CARROT_KF_IN, e.anim_time);
+        if (in_f >= 0)
+            draw_sprite_frame(r, assets.carrot, CARROT_FRAMES[in_f], base_x, base_y, false, e.hit_flash > 0.083f);
         int front = carrot_in_dirt_index(e.anim_time, true);
         draw_sprite_frame(r, assets.carrot, CARROT_FRAMES[CARROT_ANIMS[CARROT_DIRT_SHAKE].start + front], dx, dy, false, false);
         return;
@@ -160,7 +161,62 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
     else if (e.phase == 1 && e.anim_id == 7 && e.anim_time >= 3.708f)
         show_boss = false;
 
-    if (show_boss)
+    // Clips de Papa/Cebolla reproducidos con la curva de sprites exacta de Unity (veggies_kf.h):
+    // >= 0 indice en POTATO_FRAMES/ONION_FRAMES, -1 sprite nulo, -2 sin tabla (ruta antigua).
+    int kf_frame = -2;
+    if (show_boss && e.phase == 0)
+    {
+        if (e.anim_id == 0)
+            kf_frame = veggies_kf_frame(POTATO_KF_IDLE, e.anim_time);
+        else if (e.anim_id == 5)
+            kf_frame = veggies_kf_frame(POTATO_KF_DEATH, e.anim_time);
+    }
+    else if (show_boss && e.phase == 1)
+    {
+        if (e.anim_id == 0 || e.anim_id == 3)
+            kf_frame = veggies_kf_frame(ONION_KF_IN_IDLE, e.anim_time);
+        else if (e.anim_id == 4)
+            kf_frame = veggies_kf_frame(ONION_KF_IN, e.anim_time);
+        else if (e.anim_id == 6)
+            kf_frame = veggies_kf_frame(ONION_KF_SAD_START, e.anim_time);
+        else if (e.anim_id == 1)
+        {
+            // StartCrying llega 1/24s antes del final de Sad_Start / Sad_Cry_Break (ambos acaban en
+            // veggie_onion_cry_0018); Sad_Cry_Attack empieza cuando termina ese ultimo frame.
+            const float attack_start = 1.0f / 24.0f;
+            kf_frame = (e.anim_time < attack_start)
+                     ? ONION_KF_SAD_START.f[ONION_KF_SAD_START.len - 1]
+                     : veggies_kf_frame(ONION_KF_CRY_ATTACK, e.anim_time - attack_start);
+        }
+        else if (e.anim_id == 2)
+            kf_frame = veggies_kf_frame(ONION_KF_CRY_BREAK, e.anim_time);
+        else if (e.anim_id == 5)
+            kf_frame = veggies_kf_frame(ONION_KF_DIE, e.anim_time);
+        else if (e.anim_id == 7)
+            kf_frame = veggies_kf_frame(ONION_KF_BASHFUL, e.anim_time);
+    }
+    else if (show_boss && e.phase == 2)
+    {
+        // Idle 0.9167s, Attack_Start, Attack_Idle (12 fps, cuerpo + Eyes), Attack_End y Death
+        // (1.4583s en bucle: el estado Death no tiene salida)
+        if (e.anim_id == 0)
+            kf_frame = veggies_kf_frame(CARROT_KF_IDLE, e.anim_time);
+        else if (e.anim_id == 3)
+            kf_frame = veggies_kf_frame(CARROT_KF_ATTACK_START, e.anim_time);
+        else if (e.anim_id == 1)
+            kf_frame = veggies_kf_frame(CARROT_KF_ATTACK_IDLE, e.anim_time);
+        else if (e.anim_id == 6)
+            kf_frame = veggies_kf_frame(CARROT_KF_ATTACK_END, e.anim_time);
+        else if (e.anim_id == 5)
+            kf_frame = veggies_kf_frame(CARROT_KF_DEATH, e.anim_time);
+    }
+    if (kf_frame >= 0)
+    {
+        const SpriteFrame *kfr = (e.phase == 0) ? POTATO_FRAMES : (e.phase == 1) ? ONION_FRAMES : CARROT_FRAMES;
+        const Sprite *kpg = (e.phase == 0) ? assets.potato : (e.phase == 1) ? assets.onion : assets.carrot;
+        draw_sprite_frame(r, kpg, kfr[kf_frame], base_x, base_y, false, e.hit_flash > 0.083f);
+    }
+    else if (show_boss && kf_frame == -2)
     {
         int aid = 0;
         float anim_t = e.anim_time;
@@ -231,8 +287,8 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
 
     if (e.phase == 2 && state.veggies.carrot_spark_timer > 0.0f)
     {
-        const SpriteAnimDef &sa = CARROT_ANIMS[CARROT_SPARK];
-        int sf = sa.start + pick_anim_frame(sa, 0.75f - state.veggies.carrot_spark_timer, false);
+        // anim_level_veggies_carrot_hypno_effect_a: 18 sprites a 24 fps, OnEffectComplete @0.7083s
+        const int sf = veggies_kf_frame(CARROT_KF_SPARK, CARROT_SPARK_LEN - state.veggies.carrot_spark_timer);
         draw_sprite_frame(r, assets.carrot, CARROT_FRAMES[sf], to_screen_fx(-9.0f), to_screen_fy(280.3f), false, false);
     }
 
@@ -261,20 +317,13 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
             arm_aid = ONION_ARMS_IDLE;
             arm_local = pick_anim_frame(ONION_ANIMS[ONION_ARMS_IDLE], e.anim_time, true);
         }
-        else if (e.anim_id == 4 && e.anim_time >= 0.9166667f)
-        {
-            int body_f = pick_anim_frame(ONION_ANIMS[ONION_INTRO], e.anim_time - 0.9166667f, false);
-            if (body_f >= 7 && body_f - 7 < ONION_ANIMS[ONION_ARMS_INTRO].count)
-            {
-                arm_aid = ONION_ARMS_INTRO;
-                arm_local = body_f - 7;
-            }
-        }
-        else if (e.anim_id == 7 && e.anim_time < 7.0f / 12.0f)
-        {
-            arm_aid = ONION_ARMS_BASHFUL;
-            arm_local = pick_anim_frame(ONION_ANIMS[ONION_ARMS_BASHFUL], e.anim_time, false);
-        }
+        int arm_kf = -1;
+        if (e.anim_id == 4)
+            arm_kf = veggies_kf_frame(ONION_KF_ARMS_IN, e.anim_time);
+        else if (e.anim_id == 7)
+            arm_kf = veggies_kf_frame(ONION_KF_ARMS_BASHFUL, e.anim_time);
+        if (arm_kf >= 0)
+            draw_sprite_frame(r, assets.onion, ONION_FRAMES[arm_kf], base_x, base_y, false, e.hit_flash > 0.083f);
         if (arm_aid >= 0 && arm_local >= 0)
         {
             const SpriteAnimDef &aa = ONION_ANIMS[arm_aid];
@@ -358,8 +407,34 @@ void draw_enemy_bullet(SDL_Renderer *r, const GameState &state, const Assets &as
                 : (eb.kind == 4) ? ((i & 1) ? CARROT_BOMB_DEATH_B : CARROT_BOMB_DEATH)
                                  : CARROT_RING;
         }
+        if (eb.kind == 2 || eb.kind == 4)
+        {
+            // projectile_in (6 sprites a 24 fps en bucle) y Dead_A / Dead_B: la variante la elige el
+            // core al azar (RandomizeVariant) y la guarda en hp (0 = A, 1 = B)
+            const VeggiesKf &bk = (eb.kind == 2) ? CARROT_KF_BOMB : (eb.hp >= 0.5f) ? CARROT_KF_BOMB_DEATH_B : CARROT_KF_BOMB_DEATH_A;
+            const SpriteFrame &bf = CARROT_FRAMES[veggies_kf_frame(bk, eb.anim_time)];
+            if (eb.kind == 2)
+            {
+                double angle = (double)(std::atan2(-eb.vy, eb.vx) * (180.0f / 3.14159265f) - 90.0f);
+                draw_rotated_sprite_frame(r, assets.carrot, bf, to_screen_fx(eb.x), to_screen_fy(eb.y), angle);
+            }
+            else
+                draw_sprite_frame(r, assets.carrot, bf, to_screen_fx(eb.x), to_screen_fy(eb.y), false, false);
+            continue;
+        }
+        if (eb.kind == 1)
+        {
+            // anim_level_veggies_onion_tear_projectile_a (12 fps, loop) / _pink (12 fps, LoopTime=0:
+            // se queda en tear_drop_pink_0003, como en las trazas de Steam)
+            const int tf = veggies_kf_frame(eb.parryable ? ONION_KF_PINK : ONION_KF_TEAR, eb.anim_time);
+            draw_sprite_frame(r, assets.onion, ONION_FRAMES[tf], to_screen_fx(eb.x), to_screen_fy(eb.y), false, false);
+            continue;
+        }
         const SpriteAnimDef &anim = anims[aid];
-        int s = (eb.anim_time > 0.0f) ? (int)(eb.anim_time * anim.fps) : 0;
+        // anim_level_veggies_potato_projectile_a / _parryable: 8 y 4 sprites a 24 fps (el atlas
+        // empaquetado trae 18 y 14 fps)
+        const float fps = (eb.kind == 0) ? 24.0f : anim.fps;
+        int s = (eb.anim_time > 0.0f) ? (int)(eb.anim_time * fps) : 0;
         int local_frame;
         if (eb.kind == 3 && anim.count > 6)
             local_frame = (s < 6) ? s : (6 + ((s - 6) % (anim.count - 6)));
@@ -417,13 +492,12 @@ void draw_vfx(SDL_Renderer *r, const GameState &state, const Assets &assets, boo
             draw_atlas_vfx(r, assets.potato, POTATO_ANIMS, POTATO_FRAMES, POTATO_PINK_DIE, v.anim_time, sx, sy);
         else if (v.kind == VFX_ONION_TEAR_DIE)
         {
-            int td_aid = (v.variant == 1) ? ONION_TEAR_DIE_B
-                       : (v.variant == 2) ? ONION_TEAR_DIE_C
-                                          : ONION_TEAR_DIE;
-            draw_atlas_vfx(r, assets.onion, ONION_ANIMS, ONION_FRAMES, td_aid, v.anim_time, sx, sy);
+            // Siempre Death_A (A -> Death_A en el Animator); Die() voltea al azar con scale.x = +-1
+            const int tf = veggies_kf_frame(ONION_KF_TEAR_DIE, v.anim_time);
+            draw_sprite_frame(r, assets.onion, ONION_FRAMES[tf], sx, sy, v.facing < 0, false);
         }
         else if (v.kind == VFX_ONION_PINK_DIE)
-            draw_atlas_vfx(r, assets.onion, ONION_ANIMS, ONION_FRAMES, ONION_PINK_DIE, v.anim_time, sx, sy);
+            draw_atlas_vfx(r, assets.onion, ONION_ANIMS, ONION_FRAMES, ONION_PINK_DIE, v.anim_time, sx, sy, v.facing < 0);
         else if (v.kind == VFX_CARROT_RING_DIE)
             draw_atlas_vfx(r, assets.carrot, CARROT_ANIMS, CARROT_FRAMES, CARROT_RING_DIE, v.anim_time, sx, sy);
         else if (v.kind == VFX_DEVIL_BOUNCE || v.kind == VFX_DEVIL_BOUNCE_PINK)

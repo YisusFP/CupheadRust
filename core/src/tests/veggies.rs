@@ -98,7 +98,7 @@ fn radish_death_emits_end_voice_and_pop_sfx_and_carrot_ko_delays_explosion() {
     assert_eq!(late_explo_count, 1);
 }
 
-fn kill_potato_and_wait_next_phase(s: &mut GameState) {
+pub(super) fn kill_potato_and_wait_next_phase(s: &mut GameState) {
     let dt = 1.0 / 60.0;
     game_update(s, &empty_input(), dt);
     s.enemy.anim_id = 0;

@@ -1,4 +1,5 @@
 pub mod carrot;
+pub mod carrot_minis;
 pub mod onion;
 pub mod potato;
 
@@ -42,8 +43,10 @@ fn enter_carrot_phase(state: &mut GameState) {
     state.enemy.y = 207.69;
     state.enemy.half_w = 70.0;
     state.enemy.half_h = 70.0;
-    state.enemy.hp = 475.0;
-    state.enemy.max_hp = 475.0;
+    // LevelProperties.Veggies.Carrot.hp: Easy 450 | Normal 475 | Hard 475
+    let carrot_hp = carrot::props(state.difficulty).hp;
+    state.enemy.hp = carrot_hp;
+    state.enemy.max_hp = carrot_hp;
     state.enemy.hit_flash = 0.0;
     state.enemy.anim_id = 4; // CARROT_INTRO (OnInAnimComplete@0.958s)
     state.enemy.anim_time = 0.0;
@@ -106,6 +109,29 @@ fn step_boss_death_explosions(state: &mut GameState, dt: f32) {
     }
 }
 
+// VeggiesLevel.OnionHappyLeave(): happyTimer_cr llega a happyTime con noSecret=true. El
+// timeline suma la vida de la Cebolla en ese instante, antes de que empiece Happy_Exit.
+pub fn onion_happy_left(state: &GameState) -> bool {
+    state.enemy.phase == 1 && (state.enemy.anim_id == 7 || state.veggies.onion_happy_timer >= onion::HAPPY_TIME)
+}
+
+// VeggiesLevel.Start(): timeline.health = potato.hp + (onion.hp si no es Easy) + carrot.hp
+// (Easy 450 + 450 = 900 | Normal 360 + 400 + 475 = 1235 | Hard 400 + 425 + 475 = 1300).
+pub fn death_progress(state: &GameState) -> f32 {
+    let d = state.difficulty.min(DIFF_HARD);
+    let potato_hp = potato::props(d).hp;
+    let onion_hp = if d == DIFF_EASY { 0.0 } else { onion::props(d).hp };
+    let carrot_hp = carrot::props(d).hp;
+    let total = potato_hp + onion_hp + carrot_hp;
+    let dmg_dealt = match state.enemy.phase {
+        0 => potato_hp - state.enemy.hp,
+        1 if onion_happy_left(state) => potato_hp + onion_hp,
+        1 => potato_hp + (onion_hp - state.enemy.hp),
+        _ => potato_hp + onion_hp + (carrot_hp - state.enemy.hp),
+    };
+    (dmg_dealt / total).clamp(0.0, 1.0)
+}
+
 pub fn update_ai(state: &mut GameState, dt: f32) {
     if !state.enemy.alive {
         return;
@@ -117,9 +143,11 @@ pub fn update_ai(state: &mut GameState, dt: f32) {
 
     if state.level_won && state.enemy.phase == 2 && state.enemy.anim_id == 5 {
         step_boss_death_explosions(state, dt);
+        carrot::update_after_ko(state, dt);
         state.enemy.anim_time += dt;
-        if state.enemy.anim_time >= 26.0 / 14.0 {
-            state.enemy.anim_time -= 13.0 / 14.0;
+        // anim_level_veggies_carrot_death.anim (LoopTime=1, sin salida): 35 frames @24fps en bucle
+        if state.enemy.anim_time >= 35.0 / 24.0 {
+            state.enemy.anim_time -= 35.0 / 24.0;
         }
         return;
     }
@@ -167,7 +195,9 @@ pub fn update_ai(state: &mut GameState, dt: f32) {
             // La cebolla entra en In_Idle (1.5833s): el SadStart/HappyExit solo se aplican al
             // terminar ese clip (transiciones con HasExitTime=1 en el AnimatorController).
             state.enemy.anim_id = if state.enemy.phase == 1 { 3 } else { 0 };
-            state.enemy.anim_time = 0.0;
+            // In -> In_Idle de la cebolla es por exit time: el Animator arrastra el sobrante del
+            // frame al siguiente estado (Steam 215912: rise -> bashful SFX = 475 frames exactos).
+            state.enemy.anim_time = if state.enemy.phase == 1 { state.enemy.anim_time - intro_dur } else { 0.0 };
             if state.enemy.phase == 0 {
                 // Resto de anim_level_veggies_potato_in.anim (1.333 - 0.875 = 0.458s)
                 state.enemy_fire_timer = 0.458;
@@ -203,8 +233,10 @@ pub fn update_ai(state: &mut GameState, dt: f32) {
             state.enemy.y = -115.0;
             state.enemy.half_w = 220.0;
             state.enemy.half_h = 220.0;
-            state.enemy.hp = 400.0;
-            state.enemy.max_hp = 400.0;
+            // LevelProperties.Veggies.Onion.hp: Normal 400 | Hard 425
+            let onion_hp = onion::props(state.difficulty).hp;
+            state.enemy.hp = onion_hp;
+            state.enemy.max_hp = onion_hp;
             state.enemy.hit_flash = 0.0;
             state.enemy.anim_id = 4;
             state.enemy.anim_time = 0.0;

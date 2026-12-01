@@ -288,4 +288,10 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_SLIME {
         levels::slime::apply_difficulty(s); // vida del timeline segun Level.Mode
     }
+    if s.level_id == LEVEL_VEGGIES && s.enemy.phase == 0 {
+        // LevelProperties.Veggies.Potato.hp: Easy 450 | Normal 360 | Hard 400
+        let hp = levels::veggies::potato::props(s.difficulty).hp;
+        s.enemy.hp = hp;
+        s.enemy.max_hp = hp;
+    }
 }

@@ -179,7 +179,8 @@ pub fn update_vfx(state: &mut GameState, dt: f32) {
                 }
             }
             VFX_CARROT_RING_DIE => {
-                if v.anim_time >= 3.0 / 24.0 {
+                // anim_level_veggies_carrot_hypno_ring_die: OnDieAnimationComplete @0.0833s (2 frames)
+                if v.anim_time >= 2.0 / 24.0 {
                     v.active = false;
                 }
             }

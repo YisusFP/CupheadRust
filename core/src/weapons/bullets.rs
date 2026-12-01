@@ -51,15 +51,14 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
             for idx in 0..MAX_ENEMY_BULLETS {
                 let eb = state.enemy_bullets[idx];
                 if eb.active
-                    && eb.kind == 2
-                    && eb.hp > 0.0
-                    && eb.death_delay <= 0.0
+                    && crate::levels::veggies::carrot_minis::collider_on(&eb)
                     && mini_carrot_hurtbox_hit(bx, by, PEASHOT_RADIUS, &eb)
                 {
                     state.bullets[i].active = false;
                     state.super_meter = (state.super_meter + 0.0625 * BULLET_DAMAGE).min(SUPER_METER_MAX);
+                    // hitBox activo tambien durante dying_cr (absorbe la bala; health ya <= 0)
                     state.enemy_bullets[idx].hp -= BULLET_DAMAGE;
-                    if state.enemy_bullets[idx].hp <= 0.0 {
+                    if eb.hp > 0.0 && state.enemy_bullets[idx].hp <= 0.0 {
                         state.enemy_bullets[idx].death_delay = 0.10;
                         state.sfx_flags |= SFX_CARROT_BOMB;
                     }

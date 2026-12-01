@@ -70,18 +70,10 @@ pub(crate) fn apply_player_hit(state: &mut GameState, hit_dir: i8) {
             state.death_progress = (dmg_dealt / max_hp).clamp(0.0, 1.0);
             state.death_secret = false;
         } else {
-            // VeggiesLevel.cs: la linea de tiempo suma Papa(360) + Cebolla(400) + Zanahoria(475) = 1235
-            // OnionHappyLeave(): al activar el secreto suma los 400 HP de la Cebolla inmediatamente
-            let dmg_dealt = match state.enemy.phase {
-                0 => 360.0 - state.enemy.hp,
-                1 if state.enemy.anim_id == 7 => 360.0 + 400.0,
-                1 => 360.0 + (400.0 - state.enemy.hp),
-                _ => 360.0 + 400.0 + (475.0 - state.enemy.hp),
-            };
-            state.death_progress = (dmg_dealt / 1235.0).clamp(0.0, 1.0);
+            state.death_progress = crate::levels::veggies::death_progress(state);
             state.death_secret = state.veggies.radish.active
                 || state.veggies.radish.dead
-                || (state.enemy.phase == 1 && state.enemy.anim_id == 7);
+                || crate::levels::veggies::onion_happy_left(state);
         }
     }
 }

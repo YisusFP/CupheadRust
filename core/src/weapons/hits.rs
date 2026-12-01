@@ -1,15 +1,6 @@
 // Extraido de mod.rs (sin cambios de logica).
 use super::*;
 
-pub fn explode_mini_carrot(eb: &mut EnemyBullet) {
-    eb.kind = 4; // animación de explosión de mini-zanahoria
-    eb.vx = 0.0;
-    eb.vy = 0.0;
-    eb.hp = 0.0;
-    eb.death_delay = 0.0;
-    eb.anim_time = 0.0;
-}
-
 pub(super) fn mini_carrot_hurtbox_hit(bx: f32, by: f32, rad: f32, eb: &EnemyBullet) -> bool {
     let speed = sqrtf(eb.vx * eb.vx + eb.vy * eb.vy);
     let (fx, fy) = if speed > 1.0 { (eb.vx / speed, eb.vy / speed) } else { (0.0, -1.0) };
@@ -108,17 +99,26 @@ pub(super) fn damage_boss(state: &mut GameState, dmg: f32, gain_meter: bool) -> 
         return true;
     }
     let carrot_ready = state.enemy.phase == 2 && state.enemy.anim_id == 4 && state.enemy.anim_time >= 0.9583333;
+    // VeggiesLevelOnion: LevelInitWithGroup (al crearla, antes del clip In) ya suscribe
+    // OnDamageTaken, y el CircleCollider2D se activa a los 0.9167s de anim_level_veggies_onion_in.
+    // Desde ahi un tiro durante el resto del In cuenta igual que en In_Idle: el 1.er golpe pone
+    // state=Crying + SadStart y los siguientes restan hp (Steam 203456/215518/215619: boss_hp baja
+    // de 4 en 4 durante veggie_onion_intro_*). boss_hitbox_active ya filtra el tramo < 0.9167s.
+    let onion_in_ready = state.enemy.phase == 1 && state.enemy.anim_id == 4;
     let enemy_vuln = state.intro_state == INTRO_STATE_FIGHT
-        && (state.enemy.anim_id != 4 || carrot_ready)
+        && (state.enemy.anim_id != 4 || carrot_ready || onion_in_ready)
         && state.enemy.anim_id != 7;
     if !enemy_vuln {
         return true;
     }
-    if state.enemy.phase == 1 && (state.enemy.anim_id == 0 || state.enemy.anim_id == 3) && state.veggies.onion_passive {
-        // VeggiesLevelOnion.cs: el 1.er tiro solo dispara SadStart (no resta HP). Si esta en
-        // In_Idle, la transicion espera a que el clip termine (HasExitTime=1 en el Animator).
+    if state.enemy.phase == 1
+        && (state.enemy.anim_id == 0 || state.enemy.anim_id == 3 || state.enemy.anim_id == 4)
+        && state.veggies.onion_passive
+    {
+        // VeggiesLevelOnion.OnDamageTaken: el 1.er tiro solo dispara SadStart (no resta HP). En In
+        // y en In_Idle el trigger queda pendiente: In -> In_Idle -> Sad_Start (HasExitTime=1).
         state.veggies.onion_passive = false;
-        if state.enemy.anim_id == 3 {
+        if state.enemy.anim_id == 3 || state.enemy.anim_id == 4 {
             state.veggies.onion_sad_pending = true;
         } else {
             state.enemy.anim_id = 6;
@@ -141,26 +141,15 @@ pub(super) fn damage_boss(state: &mut GameState, dmg: f32, gain_meter: bool) -> 
             state.is_shooting = false;
             state.sfx_flags |= SFX_KNOCKOUT | SFX_CARROT_DIE;
             state.veggies.carrot_spark_timer = 0.0;
-            for bg in &mut state.veggies.bg_carrots {
-                bg.active = false;
-            }
+            // Las zanahorias de fondo y los anillos no dependen de OnDeathEvent: siguen (ver
+            // carrot::update_after_ko y carrot_minis::level_end_projectiles).
             if state.veggies.radish.active && !state.veggies.radish.dead {
                 state.veggies.radish.hp = 0.0;
                 state.veggies.radish.dead = true;
                 state.veggies.radish.anim_id = 2;
                 state.veggies.radish.anim_time = 0.0;
             }
-            for eb in &mut state.enemy_bullets {
-                if !eb.active {
-                    continue;
-                }
-                if eb.kind == 2 {
-                    eb.hp = 0.0;
-                    eb.death_delay = 0.02 + (next_rand(&mut state.rng) % 481) as f32 * 0.001;
-                } else if eb.kind == 3 {
-                    eb.active = false;
-                }
-            }
+            crate::levels::veggies::carrot_minis::on_knockout(state);
         }
     }
     true
@@ -172,7 +161,9 @@ pub(super) fn damage_radish(state: &mut GameState, dmg: f32, gain_meter: bool) {
     if gain_meter {
         state.super_meter = (state.super_meter + 0.0625 * dmg).min(SUPER_METER_MAX);
     }
-    if state.veggies.radish.hp <= 0.0 {
+    // VeggiesLevelOnionHomingHeart.OnDamageTaken: muere con health < 0 (estricto); con 0 exacto
+    // sigue vivo (Hard: 260 HP = 65 tiros de 4 -> hace falta uno mas).
+    if state.veggies.radish.hp < 0.0 {
         state.veggies.radish.hp = 0.0;
         state.veggies.radish.dead = true;
         state.veggies.radish.anim_id = 2;

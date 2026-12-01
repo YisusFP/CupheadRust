@@ -45,4 +45,6 @@ mod slime_gate_tomb;
 mod veggies;
 mod veggies_boss;
 mod veggies_carrot;
+mod veggies_carrot_minis;
+mod veggies_diff;
 mod veggies_onion;
