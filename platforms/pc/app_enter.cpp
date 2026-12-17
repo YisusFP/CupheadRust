@@ -1,0 +1,252 @@
+// enter_mode: carga y prepara cada escena (assets, estado del core, musica y dificultad).
+#include "app.h"
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+
+void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
+{
+    app.mode = next;
+    if (app.mode != MODE_LEVEL && app.mode != MODE_DEVIL && app.mode != MODE_SLIME && app.mode != MODE_FROGS && app.mode != MODE_FLOWER && app.mode != MODE_BLIMP && app.mode != MODE_FOREST && app.mode != MODE_TREE && app.mode != MODE_MAUSOLEUM && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DICE_GATE)
+    {
+        app.level_from_map = false;
+        app.level_difficulty = 1;
+        app.return_map = MODE_WORLDMAP;
+    }
+    if (app.sandbox_map && app.mode != MODE_SANDBOX_MAP)
+        SDL_SetWindowTitle(app.window, app.return_map == MODE_SANDBOX_MAP ? "Nivel 1" : "cuphead");
+    app.paused = false;
+    app.photo_paused = false;
+    app.photo_head = 0;
+    app.photo_len = 0;
+    app.win_progress_saved = false;
+    stop_all_sfx(&app.audio);
+    music_set_pitch(&app.audio, 1.0f);
+    app.accumulator = 0.0;
+    app.first_frame = true;
+    app.prev_shoot = false;
+    app.prev_cry = false;
+    app.tracker.pending_jump = false;
+    app.tracker.pending_dash = false;
+    app.tracker.pending_ex = false;
+    app.tracker.pending_weapon_switch = false;
+    app.tracker.pending_confirm = false;
+    app.tracker.menu = {};
+    free_inactive_assets(app, app.mode);
+    if (app.mode == MODE_LEVEL || app.mode == MODE_DEVIL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_FLOWER || app.mode == MODE_BLIMP || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || app.mode == MODE_SANDBOX_MAP)
+        free_sprite(app.shared_grain);
+    else if (!app.shared_grain.tex)
+        app.shared_grain = load_sprite(app.renderer, "assets/film_grain_atlas.png", SDL_BLENDMODE_MOD);
+
+    const bool is_mugman = (app.active_save >= 0 && app.active_save < 3) ? app.menu_state.slots[app.active_save].is_mugman : false;
+    render_player_set_mugman(is_mugman);
+    uint32_t s_seed = (SDL_GetTicks() ^ (uint32_t)SDL_GetPerformanceCounter()) | 1u;
+    if (app.mode == MODE_TITLE)
+    {
+        app.active_save = -1;
+        app.pending_contract_boss = -1;
+        music_close(&app.audio);
+        title_menu_load_base(app.renderer, app.menu_assets);
+        bool skip_splash = (house_spawn_mode != 0);
+        uint8_t saved_master = app.menu_state.master_vol;
+        uint8_t saved_mvol = app.menu_state.music_vol;
+        uint8_t saved_svol = app.menu_state.sfx_vol;
+        bool saved_vint = app.menu_state.vintage_mode;
+        uint8_t saved_res = app.menu_state.resolution;
+        bool saved_fs = app.menu_state.fullscreen;
+        bool saved_vsync = app.menu_state.vsync;
+        uint8_t saved_os = app.menu_state.overscan;
+        uint8_t saved_br = app.menu_state.brightness;
+        uint8_t saved_cb = app.menu_state.color_bleed;
+        uint8_t saved_flt = app.menu_state.filter;
+        uint8_t saved_lang = app.menu_state.language;
+        SaveSlot saved_slots[3] = {app.menu_state.slots[0], app.menu_state.slots[1], app.menu_state.slots[2]};
+        menu_init(&app.menu_state, skip_splash);
+        app.menu_state.master_vol = saved_master;
+        app.menu_state.music_vol = saved_mvol;
+        app.menu_state.sfx_vol = saved_svol;
+        app.menu_state.vintage_mode = saved_vint;
+        app.menu_state.resolution = saved_res;
+        app.menu_state.fullscreen = saved_fs;
+        app.menu_state.vsync = saved_vsync;
+        app.menu_state.overscan = saved_os;
+        app.menu_state.brightness = saved_br;
+        app.menu_state.color_bleed = saved_cb;
+        app.menu_state.filter = saved_flt;
+        app.menu_state.language = saved_lang;
+        for (int i = 0; i < 3; i++)
+            app.menu_state.slots[i] = saved_slots[i];
+        if (skip_splash)
+            title_menu_dispatch_audio(app.audio, app.menu_assets, app.menu_state, 1.0f);
+    }
+    else if (app.mode == MODE_INTRO_CUTSCENE)
+    {
+        ensure_bank(app);
+        intro_cutscene_load_assets(app.renderer, app.icut_assets);
+        intro_cutscene_init(app.icut_state, s_seed);
+        music_open_stream(&app.audio, "assets/audio/bgm_intro_cutscene.wav", 0.24f);
+    }
+    else if (app.mode == MODE_HOUSE)
+    {
+        ensure_bank(app);
+        if (app.house_assets.loaded && app.house_is_mugman != is_mugman)
+            house_free_assets(app.house_assets);
+        house_load_assets(app.renderer, app.house_assets, is_mugman);
+        app.house_is_mugman = is_mugman;
+        house_init(&app.house_state, s_seed, house_spawn_mode);
+        music_open_stream(&app.audio, "assets/audio/bgm_house.wav", 0.20f);
+    }
+    else if (app.mode == MODE_TUTORIAL)
+    {
+        ensure_bank(app);
+        if (app.tutorial_assets.loaded && app.tut_is_mugman != is_mugman)
+            tutorial_free_assets(app.tutorial_assets);
+        tutorial_load_assets(app.renderer, app.tutorial_assets, is_mugman);
+        app.tut_is_mugman = is_mugman;
+        tutorial_init(&app.tutorial_state, s_seed);
+        app.tutorial_state.coin_collected = (current_progress(app).map_flags & MAP_FLAG_TUT_COIN) != 0;
+        app.prev_tut_coin = app.tutorial_state.coin_collected;
+        music_open_stream(&app.audio, "assets/audio/bgm_tutorial.wav", 0.20f);
+    }
+    else if (app.mode == MODE_WORLDMAP)
+    {
+        worldmap_load_assets(app.renderer, app.map_assets, is_mugman);
+        equip_menu_load_assets(app.renderer, app.equip_assets);
+        app.map_dlg_open = false;
+        music_open_stream(&app.audio, "assets/audio/bgm_world1.wav", 0.18f);
+    }
+    else if (app.mode == MODE_SHOP)
+    {
+        ensure_bank(app);
+        worldmap_load_assets(app.renderer, app.map_assets, is_mugman);
+        equip_menu_load_assets(app.renderer, app.equip_assets);
+        const SlotProgress &sp = current_progress(app);
+        shop_scene_open(app.shop_scene, sp.coins, slot_owned_weapons(sp), sp.owned_charms);
+        music_open_stream(&app.audio, "assets/audio/bgm_shop.wav", 0.22f);
+    }
+    else if (app.mode == MODE_SANDBOX_MAP)
+    {
+        music_close(&app.audio);
+        SDL_SetWindowTitle(app.window, "Observatorio costero | Centro: Z o Enter para entrar");
+    }
+    else
+    {
+        ensure_bank(app);
+        uint8_t want_kind = (app.mode == MODE_DEVIL) ? 2 : (app.mode == MODE_SLIME) ? 3 : (app.mode == MODE_FROGS) ? 4 : (app.mode == MODE_FLOWER) ? 5 : (app.mode == MODE_BLIMP || app.mode == MODE_SHMUP_TUTORIAL) ? 6 : (app.mode == MODE_FOREST) ? 7 : (app.mode == MODE_TREE) ? 8 : 1;
+        if (app.level_assets_loaded && (app.level_is_mugman != is_mugman || app.loaded_level_kind != want_kind))
+        {
+            free_level_assets(app.assets);
+            app.level_assets_loaded = false;
+            app.loaded_level_kind = 0;
+        }
+        if (!app.level_assets_loaded)
+        {
+            app.assets = (app.mode == MODE_DEVIL)
+                ? load_devil_assets(app.renderer, is_mugman)
+                : (app.mode == MODE_SLIME) ? load_slime_assets(app.renderer, is_mugman)
+                : (app.mode == MODE_FROGS) ? load_frogs_assets(app.renderer, is_mugman)
+                : (app.mode == MODE_FLOWER) ? load_flower_assets(app.renderer, is_mugman)
+                : (app.mode == MODE_BLIMP || app.mode == MODE_SHMUP_TUTORIAL) ? load_blimp_assets(app.renderer, is_mugman)
+                : (app.mode == MODE_FOREST) ? load_forest_assets(app.renderer, is_mugman)
+                : (app.mode == MODE_TREE) ? load_tree_assets(app.renderer, is_mugman)
+                                       : load_level_assets(app.renderer, is_mugman);
+            app.level_assets_loaded = true;
+            app.loaded_level_kind = want_kind;
+            app.level_is_mugman = is_mugman;
+        }
+        end_screen_reset(app.end);
+        app.equip = {};
+        app.end.return_to_map = app.level_from_map;
+        app.end.is_mugman = is_mugman;
+        if (app.mode == MODE_DEVIL)
+            game_init_devil(&app.state, s_seed);
+        else if (app.mode == MODE_SLIME)
+            game_init_slime(&app.state, s_seed);
+        else if (app.mode == MODE_FROGS)
+            game_init_frogs(&app.state, s_seed);
+        else if (app.mode == MODE_FLOWER)
+            game_init_flower(&app.state, s_seed);
+        else if (app.mode == MODE_BLIMP)
+            game_init_blimp(&app.state, s_seed);
+        else if (app.mode == MODE_MAUSOLEUM)
+        {
+            game_init_mausoleum(&app.state, s_seed);
+            mausoleum_set_already_cleared(&app.state, current_progress(app).mausoleum1_cleared ? 1 : 0);
+        }
+        else if (app.mode == MODE_SHMUP_TUTORIAL)
+            game_init_shmup_tutorial(&app.state, s_seed);
+        else if (app.mode == MODE_DICE_GATE)
+        {
+            game_init_dice_gate(&app.state, s_seed);
+            const SlotProgress &dp = current_progress(app);
+            const uint8_t vis = (dp.map_flags & MAP_FLAG_DIE_HOUSE_VISITED) ? 1 : 0;
+            const uint8_t gone = (dp.die_house_cleared || (dp.map_flags & MAP_FLAG_KING_DICE_GONE)) ? 1 : 0;
+            dice_gate_set_state(&app.state, profile_isle1_cleared_mask(dp), vis, gone);
+        }
+        else if (app.mode == MODE_FOREST)
+        {
+            game_init_forest(&app.state, s_seed);
+            forest_enemies_reset();
+        }
+        else if (app.mode == MODE_TREE)
+        {
+            game_init_tree(&app.state, s_seed);
+            tree_enemies_reset();
+        }
+        else
+            game_init(&app.state, s_seed);
+        game_set_difficulty(&app.state, app.level_difficulty);
+        if (app.active_save >= 0 && app.active_save < 3)
+        {
+            uint8_t chk_i = 0xFF;
+            if (app.mode == MODE_LEVEL)       chk_i = CHK_LVL_VEGGIES;
+            else if (app.mode == MODE_SLIME)  chk_i = CHK_LVL_SLIME;
+            else if (app.mode == MODE_BLIMP)  chk_i = CHK_LVL_BLIMP;
+            else if (app.mode == MODE_FLOWER) chk_i = CHK_LVL_FLOWER;
+            else if (app.mode == MODE_FROGS)  chk_i = CHK_LVL_FROGS;
+            else if (app.mode == MODE_FOREST) chk_i = CHK_LVL_FOREST;
+            else if (app.mode == MODE_TREE)   chk_i = CHK_LVL_TREE;
+            if (chk_i != 0xFF && record_level_played(app.profile_progress.slots[app.active_save], chk_i))
+                autosave_progress(app);
+        }
+        // PlayerLoadout del perfil (armas, super, charm y mini-bombas de avion)
+        {
+            const SlotProgress &lp = current_progress(app);
+            if (app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL)
+                game_set_weapon(&app.state, lp.shot_a, slot_shot_b(lp));
+            game_set_charm(&app.state, lp.equipped_charm);
+            game_set_super(&app.state, lp.equipped_super);
+            game_set_plane_bomb(&app.state, lp.plane_bomb_unlocked ? 1 : 0);
+            g_equipped_charm = lp.equipped_charm;
+        }
+        // LevelCoin.Awake: las monedas ya guardadas no aparecen
+        if (app.mode == MODE_FOREST || app.mode == MODE_TREE)
+            platforming_set_saved_coins(&app.state, app.mode == MODE_TREE ? current_progress(app).tree_coins : current_progress(app).forest_coins);
+        if (app.mode == MODE_BLIMP && app.blimp_debug_hp > 0.0f)
+            blimp_debug_set_hp(&app.state, 2600.0f * app.blimp_debug_hp);
+        app.displayed_super_meter = app.state.super_meter;
+        app.ko = {};
+        app.intro = {};
+        const SlotProgress &bgm_lp = current_progress(app);
+        const bool dice_gone_bgm = bgm_lp.die_house_cleared || (bgm_lp.map_flags & MAP_FLAG_KING_DICE_GONE) != 0;
+        music_open_stream(&app.audio,
+            (app.mode == MODE_DEVIL) ? "assets/audio/bgm_devil_p1.wav"
+            : (app.mode == MODE_SLIME) ? "assets/audio/bgm_slime.wav"
+            : (app.mode == MODE_FROGS) ? "assets/audio/bgm_frogs.wav"
+            : (app.mode == MODE_FLOWER) ? "assets/audio/bgm_flower.wav"
+            : (app.mode == MODE_BLIMP) ? "assets/audio/bgm_flying_blimp.wav"
+            : (app.mode == MODE_SHMUP_TUTORIAL) ? "assets/audio/bgm_tutorial.wav"
+            : (app.mode == MODE_FOREST) ? "assets/audio/bgm_forest.wav"
+            : (app.mode == MODE_TREE) ? "assets/audio/bgm_tree.wav"
+            : (app.mode == MODE_MAUSOLEUM) ? "assets/audio/bgm_mausoleum.wav"
+            : (app.mode == MODE_DICE_GATE) ? (dice_gone_bgm ? "assets/audio/bgm_dicegate_empty.wav" : "assets/audio/bgm_dicegate_full.wav")
+                                   : "assets/audio/bgm_veggies.wav",
+            0.22f);
+    }
+    app.prev_state = app.state;
+    app.prev_map_state = app.map_state;
+    app.prev_house_state = app.house_state;
+    app.prev_tut_state = app.tutorial_state;
+    app.prev_equip = app.equip;
+    app.prev_menu_state = app.menu_state;
+}

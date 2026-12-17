@@ -1,0 +1,1305 @@
+#pragma once
+#include <cstddef>
+#include <cstdint>
+
+const uint8_t LEVEL_VEGGIES = 0;
+const uint8_t LEVEL_DEVIL = 1;
+const uint8_t LEVEL_SLIME = 2;
+const uint8_t LEVEL_FROGS = 3;
+const uint8_t LEVEL_FLOWER = 4;
+const uint8_t LEVEL_BLIMP = 5;
+const uint8_t LEVEL_FOREST = 6; // Forest Follies (primer run and gun)
+const uint8_t LEVEL_TREE = 7;   // Treetop Trouble (segundo run and gun)
+const uint8_t LEVEL_MAUSOLEUM = 8; // Mausoleo I (Super Art I: Energy Beam)
+const uint8_t LEVEL_SHMUP_TUTORIAL = 9; // Tutorial de avion (ShmupTutorialLevel)
+const uint8_t LEVEL_DICE_GATE = 10; // Die House Interior (DiceGateLevel)
+
+const float SUPER_BEAM_INTRO_TIME = 1.5416666f;
+const float SUPER_BEAM_TIME = 1.25f;
+const float SUPER_BEAM_END_TIME = 0.29166666f;
+
+const uint8_t CHALICE_STATE_NONE = 0;
+const uint8_t CHALICE_STATE_SPARKLE = 1;
+const uint8_t CHALICE_STATE_LID_POP = 2;
+const uint8_t CHALICE_STATE_ARC = 3;
+const uint8_t CHALICE_STATE_DIALOGUE = 4;
+const uint8_t CHALICE_STATE_MAGIC_BURST = 5;
+const uint8_t CHALICE_STATE_DONE = 6;
+const uint8_t CHALICE_STATE_NO_CHALICE = 7;
+
+const uint32_t MAUS_SFX_JAR_SHAKE = 1u << 0;
+const uint32_t MAUS_SFX_LID_POP = 1u << 1;
+const uint32_t MAUS_SFX_JAR_TRAVEL = 1u << 2;
+const uint32_t MAUS_SFX_QUEEN_APPEAR = 1u << 3;
+const uint32_t MAUS_SFX_POWER_UP = 1u << 4;
+const uint32_t MAUS_SFX_JAR_BURST = 1u << 5;
+const uint32_t MAUS_SFX_VICTORY = 1u << 6;
+
+const uint8_t DICE_PROMPT_NONE = 0;
+const uint8_t DICE_PROMPT_PREV = 1;
+const uint8_t DICE_PROMPT_DICE = 2;
+const uint8_t DICE_PROMPT_NEXT = 3;
+const uint8_t DICE_ACT_NONE = 0;
+const uint8_t DICE_ACT_PREV_WORLD = 1;
+const uint8_t DICE_ACT_NEXT_WORLD = 2;
+const uint8_t DICE_DLG_FIRST = 0;
+const uint8_t DICE_DLG_RETURN = 1;
+const uint8_t DICE_DLG_COMPLETE = 2;
+
+const uint8_t SHOP_STATE_INIT = 0;
+const uint8_t SHOP_STATE_SELECTING = 1;
+const uint8_t SHOP_STATE_PURCHASING = 3;
+const uint8_t SHOP_STATE_EXITING = 4;
+const uint8_t SHOP_STATE_EXITED = 5;
+
+const uint8_t PIG_WELCOME = 0;
+const uint8_t PIG_IDLE = 1;
+const uint8_t PIG_NOD = 2;
+const uint8_t PIG_BYE = 3;
+const uint8_t PIG_CLOCK = 4;
+
+const uint32_t SHOP_SFX_WELCOME = 1u << 0;
+const uint32_t SHOP_SFX_OPEN = 1u << 1;
+const uint32_t SHOP_SFX_MOVE = 1u << 2;
+const uint32_t SHOP_SFX_BUY = 1u << 3;
+const uint32_t SHOP_SFX_CANT_BUY = 1u << 4;
+const uint32_t SHOP_SFX_NOD = 1u << 5;
+const uint32_t SHOP_SFX_BYE = 1u << 6;
+const uint32_t SHOP_SFX_DROP = 1u << 7;
+
+const uint8_t MAP_GATE_VEGGIES = 1u << 0;
+const uint8_t MAP_GATE_SLIME = 1u << 1;
+const uint8_t MAP_GATE_FOREST = 1u << 2;
+const uint8_t MAP_GATE_TREE = 1u << 3;
+const uint8_t MAP_GATE_FROGS = 1u << 4;
+const uint8_t MAP_GATE_BLIMP = 1u << 5;
+const uint8_t MAP_GATE_FLOWER = 1u << 6;
+const uint8_t MAP_GATE_SHMUP_TUT = 1u << 7;
+// 0-3 brazos y muros de fuego, 4-14 tramos del dragon (caja alineada que los contiene), 15 esqueleto.
+const uint32_t DEVIL_THRONE_MOVING_BOXES = 16;
+const uint32_t DEVIL_DRAGON_BOXES = 11;
+
+const int MAX_BULLETS = 32;
+const int MAX_EX_BULLETS = 4;
+const int MAX_ENEMY_BULLETS = 32;
+const int MAX_BG_CARROTS = 6;
+const int MAX_DEVIL_IMPS = 4;
+const int MAX_DEVIL_FLAMES = 8;
+const int MAX_DEVIL_PLATS = 5;
+const int MAX_DEVIL_HAZARDS = 12;
+const int MAX_DEVIL_HANDS = 2;
+const int MAX_DEVIL_SWOOPERS = 5;
+const int MAX_VFX = 32;
+
+const uint8_t VFX_PARRY = 0;
+const uint8_t VFX_POTATO_SPIT = 1;
+const uint8_t VFX_RADISH_POOF = 2;
+const uint8_t VFX_RADISH_BIT = 3;
+const uint8_t VFX_EX_HIT = 4;
+const uint8_t VFX_GROUND_DUST = 5;
+const uint8_t VFX_DASH_DUST = 6;
+const uint8_t VFX_RUN_DUST = 7;
+const uint8_t VFX_PEASHOT_MUZZLE = 8;
+const uint8_t VFX_PEASHOT_DIE = 9;
+const uint8_t VFX_BOSS_EXPLO = 10;
+const uint8_t VFX_POTATO_SHOT_DIE = 11;
+const uint8_t VFX_POTATO_PINK_DIE = 12;
+const uint8_t VFX_ONION_TEAR_DIE = 13;
+const uint8_t VFX_ONION_PINK_DIE = 14;
+const uint8_t VFX_EX_CHARGE = 15;
+const uint8_t VFX_EX_DUST = 16;
+const uint8_t VFX_CARROT_RING_DIE = 17;
+const uint8_t VFX_DEVIL_BOUNCE = 18;
+const uint8_t VFX_DEVIL_BOUNCE_PINK = 19;
+const uint8_t VFX_DEVIL_SPARKLE = 20;
+const uint8_t VFX_DEVIL_SPARKLE_PINK = 21;
+
+const uint32_t DEVIL_SFX_INTRO_PUPILS = 1u << 0;
+const uint32_t DEVIL_SFX_RAM_START    = 1u << 1;
+const uint32_t DEVIL_SFX_RAM_CLAP     = 1u << 2;
+const uint32_t DEVIL_SFX_RAM_END      = 1u << 3;
+const uint32_t DEVIL_SFX_SPIDER_INTRO = 1u << 4;
+const uint32_t DEVIL_SFX_SPIDER_FALL  = 1u << 5;
+const uint32_t DEVIL_SFX_SPIDER_HIT   = 1u << 6;
+const uint32_t DEVIL_SFX_SPIDER_END   = 1u << 7;
+const uint32_t DEVIL_SFX_DRAGON_START = 1u << 8;
+const uint32_t DEVIL_SFX_DRAGON_END   = 1u << 9;
+const uint32_t DEVIL_SFX_TRIDENT_START= 1u << 10;
+const uint32_t DEVIL_SFX_TRIDENT_HEAD = 1u << 11;
+const uint32_t DEVIL_SFX_TRIDENT_ATK  = 1u << 12;
+const uint32_t DEVIL_SFX_TRIDENT_END  = 1u << 13;
+const uint32_t DEVIL_SFX_PROJ_START   = 1u << 14;
+const uint32_t DEVIL_SFX_PROJ_STOP    = 1u << 15;
+const uint32_t DEVIL_SFX_BOUNCE       = 1u << 16;
+const uint32_t DEVIL_SFX_RING         = 1u << 17;
+const uint32_t DEVIL_SFX_IMP_SPAWN    = 1u << 18;
+const uint32_t DEVIL_SFX_IMP_DEATH    = 1u << 19;
+const uint32_t DEVIL_SFX_P1_DEATH     = 1u << 20;
+const uint32_t DEVIL_SFX_FIREWALL     = 1u << 21;
+const uint32_t DEVIL_SFX_IMP_STEP     = 1u << 22;
+const uint32_t DEVIL_SFX_TRANS_STING  = 1u << 23;
+const uint32_t DEVIL_SFX_PLAYER_SCARED = 1u << 24;
+
+const uint32_t DEVIL_P3_SFX_INTRO_END   = 1u << 0;
+const uint32_t DEVIL_P3_SFX_BOMB_APPEAR = 1u << 1;
+const uint32_t DEVIL_P3_SFX_BOMB_ATK    = 1u << 2;
+const uint32_t DEVIL_P3_SFX_BOMB_EXPLO  = 1u << 3;
+const uint32_t DEVIL_P3_SFX_SPIRAL_ATK  = 1u << 4;
+const uint32_t DEVIL_P3_SFX_HURT_TRANS  = 1u << 5;
+const uint32_t DEVIL_P3_SFX_HAND_REL    = 1u << 6;
+const uint32_t DEVIL_P3_SFX_FAT_SPAWN   = 1u << 7;
+const uint32_t DEVIL_P3_SFX_FAT_ATK     = 1u << 8;
+const uint32_t DEVIL_P3_SFX_FAT_DIE     = 1u << 9;
+const uint32_t DEVIL_P3_SFX_SWOOP_ATK   = 1u << 10;
+const uint32_t DEVIL_P3_SFX_SWOOP_DIE   = 1u << 11;
+const uint32_t DEVIL_P3_SFX_SWOOP_END   = 1u << 12;
+const uint32_t DEVIL_P3_SFX_CRY         = 1u << 13;
+const uint32_t DEVIL_P3_SFX_DEAD_LOOP   = 1u << 14;
+
+// Banderas de sonido (bitmask en GameState.sfx_flags). Deben coincidir con core/src/types.rs;
+// el test `ffi_header_matches_rust_constants` falla si dejan de coincidir.
+const uint32_t SFX_JUMP             = 1u << 0;
+const uint32_t SFX_DASH             = 1u << 1;
+const uint32_t SFX_SHOOT            = 1u << 2;
+const uint32_t SFX_PARRY            = 1u << 3;
+const uint32_t SFX_HIT              = 1u << 4;
+const uint32_t SFX_POTATO_SPIT      = 1u << 5;
+const uint32_t SFX_CARROT_BEAM      = 1u << 6;
+const uint32_t SFX_KNOCKOUT         = 1u << 7;
+const uint32_t SFX_EX_FIRE          = 1u << 8;
+const uint32_t SFX_EX_HIT           = 1u << 9;
+const uint32_t SFX_PARRY_FULL       = 1u << 10;
+const uint32_t SFX_LAND             = 1u << 11;
+const uint32_t SFX_PARRY_POWER      = 1u << 12;
+const uint32_t SFX_DAMAGE_CRACK     = 1u << 13;
+const uint32_t SFX_POTATO_GROUND    = 1u << 14;
+const uint32_t SFX_POTATO_WORM      = 1u << 15;
+const uint32_t SFX_ONION_RISE       = 1u << 16;
+const uint32_t SFX_ONION_CRY        = 1u << 17;
+const uint32_t SFX_ONION_DROP       = 1u << 18;
+const uint32_t SFX_ONION_DIE        = 1u << 19;
+const uint32_t SFX_ONION_BASHFUL    = 1u << 20;
+const uint32_t SFX_RADISH_START     = 1u << 21;
+const uint32_t SFX_RADISH_DIE       = 1u << 22;
+const uint32_t SFX_CARROT_RISE      = 1u << 23;
+const uint32_t SFX_CARROT_MIND      = 1u << 24;
+const uint32_t SFX_CARROT_DIE       = 1u << 25;
+const uint32_t SFX_BOSS_EXPLO       = 1u << 26;
+const uint32_t SFX_WORM_EXPLODE     = 1u << 27;
+const uint32_t SFX_CARROT_BOMB      = 1u << 28;
+const uint32_t SFX_RADISH_END       = 1u << 29;
+const uint32_t SFX_RADISH_VOICE_DIE = 1u << 30;
+const uint32_t SFX_PLAYER_DEATH     = 1u << 31;
+
+// 'Ruse of an Ooze' (bitmask en SlimeState.sfx_flags)
+const uint32_t SLIME_SFX_INTRO     = 1u << 0;
+const uint32_t SLIME_SFX_BLINK     = 1u << 1;
+const uint32_t SLIME_SFX_JUMP      = 1u << 2;
+const uint32_t SLIME_SFX_LAND      = 1u << 3;
+const uint32_t SLIME_SFX_PUNCH     = 1u << 4;
+const uint32_t SLIME_SFX_TRANSFORM = 1u << 5;
+const uint32_t SLIME_SFX_BIG_DEATH = 1u << 6;
+const uint32_t SLIME_SFX_TOMB_DROP = 1u << 7;
+const uint32_t SLIME_SFX_TOMB_SLIDE= 1u << 8;
+const uint32_t SLIME_SFX_TOMB_SPLAT= 1u << 9;
+const uint32_t SLIME_SFX_TOMB_TAUNT= 1u << 10;
+const uint32_t SLIME_SFX_TOMB_DEATH= 1u << 11;
+const uint32_t SLIME_SFX_EXPLODE   = 1u << 12;
+
+// SlimeLevelSlime.State / SlimeLevelTombstone.State
+const uint8_t SLIME_SUB_INTRO  = 0;
+const uint8_t SLIME_SUB_SQUISH = 1;
+const uint8_t SLIME_SUB_AIR    = 2;
+const uint8_t SLIME_SUB_PUNCH  = 3;
+const uint8_t SLIME_SUB_MORPH  = 4;
+const uint8_t SLIME_SUB_DYING  = 5;
+const uint8_t SLIME_SUB_TAKEOFF = 6;
+const uint8_t SLIME_TOMB_FALL  = 10;
+const uint8_t SLIME_TOMB_MOVE  = 11;
+const uint8_t SLIME_TOMB_CENTER= 12;
+const uint8_t SLIME_TOMB_SMASH = 13;
+const uint8_t SLIME_MODE_SMALL = 0;
+const uint8_t SLIME_MODE_BIG   = 1;
+const uint8_t SLIME_MODE_TOMB  = 2;
+
+struct Bullet
+{
+    bool active;
+    float x;
+    float y;
+    float vx;
+    float vy;
+};
+
+struct ExBullet
+{
+    float x;
+    float y;
+    float vx;
+    float vy;
+    float anim_time;
+    float total_damage;
+    float boss_cd;
+    float radish_cd;
+    float freeze_timer;
+    bool active;
+    bool dead;
+    uint8_t _pad0;
+    uint8_t _pad1;
+};
+
+struct Enemy
+{
+    bool alive;
+    float x;
+    float y;
+    float half_w;
+    float half_h;
+    float hp;
+    float max_hp;
+    float hit_flash;
+    uint8_t anim_id;
+    float anim_time;
+    bool shot_fired;
+    int32_t burst_index;
+    uint8_t phase;
+    float beam_vx;
+    float beam_vy;
+};
+
+struct EnemyBullet
+{
+    bool active;
+    bool parryable;
+    int8_t scale_pct;
+    float x;
+    float y;
+    float vx;
+    float vy;
+    uint8_t kind;
+    float hp;
+    float anim_time;
+    float death_delay;
+};
+
+static_assert(sizeof(EnemyBullet) == 36 && offsetof(EnemyBullet, scale_pct) == 2 && offsetof(EnemyBullet, x) == 4, "EnemyBullet ABI");
+
+struct Radish
+{
+    bool active;
+    bool dead;
+    uint8_t anim_id;
+    int8_t facing;
+    float x;
+    float y;
+    float vx;
+    float hp;
+    float max_hp;
+    float timer;
+    float anim_time;
+    float hit_flash;
+    float rot;
+};
+
+struct BgCarrot
+{
+    bool active;
+    float x;
+    float y;
+};
+
+struct Vfx
+{
+    float x;
+    float y;
+    float vx;
+    float vy;
+    float anim_time;
+    float gravity;
+    float rot;
+    float rot_speed;
+    uint8_t kind;
+    uint8_t variant;
+    bool active;
+    int8_t facing;
+};
+
+struct VeggiesState
+{
+    uint8_t carrot_beam_state;
+    uint8_t onion_pattern_idx;
+    bool onion_passive;
+    bool onion_sad_pending;
+    float carrot_spark_timer;
+    float carrot_beam_timer;
+    float onion_happy_timer;
+    float onion_right_timer;
+    int32_t onion_left_idx;
+    int32_t onion_right_idx;
+    int32_t onion_left_pink;
+    int32_t onion_right_pink;
+    int32_t onion_cry_target;
+    int32_t carrot_bg_count;
+    int32_t carrot_bg_target;
+    Radish radish;
+    BgCarrot bg_carrots[MAX_BG_CARROTS];
+    bool carrot_homing_right;
+    uint8_t onion_drops;
+    uint8_t _vpad0;
+    uint8_t _vpad1;
+};
+
+struct DevilImp
+{
+    float x;
+    float y;
+    float vx;
+    float vy;
+    float hp;
+    float hit_flash;
+    float anim_time;
+    float wait_timer;
+    float scale;
+    bool active;
+    bool foreground;
+    uint8_t state_id;
+    int8_t dir;
+};
+
+struct DevilFlame
+{
+    float x;
+    float y;
+    float vx;
+    float vy;
+    float old_vx;
+    float old_vy;
+    float timer;
+    float anim_time;
+    float angle;
+    float rot_speed;
+    float bounce_timer;
+    bool active;
+    bool parryable;
+    bool parried_hidden;
+    uint8_t kind;
+    uint8_t phase;
+    uint8_t bounces_left;
+    uint8_t order_idx;
+    uint8_t _fpad;
+};
+
+struct DevilPlatform
+{
+    float y;
+    float prev_y;
+    float timer;
+    uint8_t state_id;
+    uint8_t _pad0;
+    uint8_t _pad1;
+    uint8_t _pad2;
+};
+
+struct DevilP3Hazard
+{
+    float x;
+    float y;
+    float vx;
+    float vy;
+    float origin_x;
+    float origin_y;
+    float timer;
+    float anim_time;
+    bool active;
+    bool parryable;
+    uint8_t kind;
+    uint8_t sub_state;
+};
+
+struct DevilHand
+{
+    float x;
+    float hand_y;
+    float demon_y;
+    float hp;
+    float hit_flash;
+    float timer;
+    float anim_time;
+    uint8_t state_id;
+    uint8_t hand_anim;
+    uint8_t demon_anim;
+    bool dir_up;
+};
+
+struct DevilSwooper
+{
+    float x;
+    float y;
+    float vx;
+    float vy;
+    float hp;
+    float hit_flash;
+    float anim_time;
+    bool active;
+    uint8_t state_id;
+    uint8_t slot_idx;
+    bool facing_right;
+};
+
+struct DevilState
+{
+    uint32_t sfx_flags;
+    uint32_t sfx_p3_flags;
+    float state_timer;
+    float hesitate_timer;
+    float imp_timer;
+    float arm_left_x;
+    float arm_right_x;
+    float arm_timer;
+    float spider_x;
+    float spider_y;
+    float spider_timer;
+    float dragon_x;
+    float dragon_y;
+    float dragon_timer;
+    float trident_timer;
+    float ring_fire_timer;
+    float firewall_left_x;
+    float firewall_right_x;
+    float death_timer;
+    float trans_timer;
+    float cam_zoom;
+    float cam_y_off;
+    float plat_timer;
+    float chip_timer;
+    float hand_shot_timer;
+    float swoop_spawn_timer;
+    float swoop_atk_timer;
+    float tear_timer;
+    float p3_head_x;
+    float p3_explo_timer;
+    DevilImp imps[MAX_DEVIL_IMPS];
+    DevilFlame flames[MAX_DEVIL_FLAMES];
+    DevilPlatform plats[MAX_DEVIL_PLATS];
+    DevilP3Hazard hazards[MAX_DEVIL_HAZARDS];
+    DevilHand hands[MAX_DEVIL_HANDS];
+    DevilSwooper swoopers[MAX_DEVIL_SWOOPERS];
+    uint8_t boss_state;
+    uint8_t sub_phase;
+    uint8_t body_anim;
+    uint8_t pattern_idx;
+    bool spider_next;
+    uint8_t spider_offset_idx;
+    uint8_t spider_attacks_left;
+    uint8_t spider_anim;
+    bool spider_active;
+    uint8_t arm_state;
+    uint8_t arm_anim;
+    bool dragon_left;
+    uint8_t dragon_state;
+    uint8_t pitchfork_group;
+    uint8_t pitchfork_idx;
+    uint8_t bouncer_angle_idx;
+    uint8_t spinner_angle_idx;
+    uint8_t ring_angle_idx;
+    uint8_t ring_next_order;
+    bool trident_parts_on;
+    bool imp_from_left;
+    bool hole_open;
+    bool go_sign_on;
+    bool plunging_hole;
+    bool underground;
+    bool bgm_p3_started;
+    int8_t grounded_plat;
+    uint8_t plat_seq_idx;
+    uint8_t chip_plat_idx;
+    bool chip_from_right;
+    uint8_t p3_pattern_idx;
+    uint8_t p3_head_anim;
+    bool bomb_on_left;
+    bool hand_left_turn;
+    uint8_t hand_pink_idx;
+    uint8_t swoop_slot_cursor;
+    bool tear_left_next;
+    bool whince_active;
+    uint8_t _dpad0;
+    uint8_t _dpad1;
+};
+
+struct SlimeState
+{
+    uint32_t sfx_flags;
+    uint8_t mode;
+    uint8_t sub;
+    uint8_t anim;
+    int8_t facing;
+    int8_t move_dir;
+    bool in_air;
+    bool going_up;
+    bool wants_transform;
+    bool die_on_land;
+    bool first_punch;
+    bool first_time;
+    bool tomb_damage;
+    bool tomb_landed;
+    bool qmarks_on;
+    bool punch_damage;
+    bool high_jump;
+    bool punch_turn;
+    bool queued_jump;
+    bool punch_blink;
+    bool tomb_first_move;
+    uint8_t qmark_gone;
+    bool tomb_turning;
+    uint8_t jump_state; // CurrentPropertyState capturado por jump_cr (solo lo usa el core)
+    uint8_t _spad3;
+    float timer;
+    float anim_time;
+    float vy;
+    float speed_x;
+    float gravity;
+    float ground_delay;
+    float punch_pre_hold;
+    float punch_main_hold;
+    int32_t jumps_left;
+    int32_t jumps_before_punch;
+    uint8_t pattern[24];
+    float pattern_delay[24];
+    uint8_t pattern_len;
+    uint8_t pattern_idx;
+    int8_t punch_dir;
+    uint8_t _spad4;
+    float death_timer;
+    float morph_timer;
+    float tomb_y;
+    float tomb_target_x;
+    float tomb_from_x;
+    float tomb_move_t;
+    float tomb_move_time;
+    int8_t tomb_dir;
+    uint8_t tomb_offset_idx;
+    uint8_t tomb_dust;
+    bool body_exploded;
+    bool want_smash;
+    uint8_t _spad5[3];
+    float tomb_attack_timer;
+    float tomb_attack_delay;
+    float tomb_smash_timer;
+    float turn_timer;
+    float anim_hold;
+    float land_puff_t;
+    float qmark_timer;
+    float intro_timer;
+    float hit_flash;
+    float ko_timer;
+    int32_t ko_burst;
+    float fx_explode_t;
+    float fx_slam_t;
+    float fx_dust_t;
+};
+
+struct InputState
+{
+    int8_t move_x;
+    bool jump_pressed;
+    bool jump_held;
+    bool dash_pressed;
+    int8_t move_y;
+    bool lock_held;
+    bool shoot_held;
+    bool ex_pressed;
+    bool dash_held; // avion: encogerse mientras se mantiene el dash
+};
+
+// 'Ribby & Croaks': vista plana que rellena frogs_view() (core/src/levels/frogs/view.rs)
+struct FrogsObj
+{
+    uint8_t alive, kind, flag, flag2;
+    float x, y, age, extra;
+};
+
+const int FROGS_MAX_FIREBALLS = 16;
+const int FROGS_MAX_CLAPS = 8;
+const int FROGS_MAX_FIREFLIES = 10;
+const int FROGS_MAX_COINS = 6;
+const int FROGS_MAX_SLOT_BULLETS = 8;
+const int FROGS_MAX_FX = 8; // efectos de un solo uso (core/src/levels/frogs/fx.rs)
+
+struct FrogsView
+{
+    uint32_t sfx;
+    uint32_t loops;
+    uint8_t state, short_anim, short_hidden, short_right;
+    float short_x, short_y, short_t;
+    uint8_t tall_anim, tall_hidden, demon_alive, morph_active;
+    float tall_x, tall_t;
+    uint8_t morph_anim, morph_dead, morph_demon, slots_visible;
+    float morph_t, mouth_t;
+    float slot_offset[3];
+    uint8_t slot_flash[4];
+    float fan_force;
+    uint8_t handle_enabled, damageable, frogs_dead, _pad; // frogs_dead: OnBossDeath antes de Morph (Simple)
+    FrogsObj fireballs[FROGS_MAX_FIREBALLS];
+    FrogsObj claps[FROGS_MAX_CLAPS];
+    FrogsObj fireflies[FROGS_MAX_FIREFLIES];
+    FrogsObj coins[FROGS_MAX_COINS];
+    FrogsObj slot_bullets[FROGS_MAX_SLOT_BULLETS];
+    FrogsObj fx[FROGS_MAX_FX]; // kind: 0-2 chispa a/b/c, 3 destello del aplauso, 4 rebote; flag/flag2 = espejo x/y
+    uint32_t hit_flash; // HitFlash: bit 0 baja, 1 alta, 2 maquina, 3 + i luciernaga i
+};
+static_assert(sizeof(FrogsObj) == 20, "FFI FrogsObj size mismatch");
+static_assert(sizeof(FrogsView) == 1196, "FFI FrogsView size mismatch");
+
+// Cagney Carnation: vista plana que rellena flower_view() (core/src/levels/flower/view.rs)
+typedef FrogsObj FlowerObj;
+struct FlowerPetal { float x, y, age; uint32_t variant; };
+struct FlowerPollenFx { float remaining; uint32_t serial; FlowerPetal petals[16]; };
+static_assert(sizeof(FlowerPollenFx) == 264, "FlowerPollenFx ABI");
+const int FLOWER_MAX_SEEDS = 8;
+const int FLOWER_MAX_BOOMS = 2;
+const int FLOWER_MAX_BULS = 6;
+const int FLOWER_MAX_CLOUDS = 3;
+const int FLOWER_MAX_POLLEN = 4;
+const int FLOWER_MAX_MBULS = 4;
+const int FLOWER_MAX_VENUS = 3;
+const int FLOWER_MAX_CHOMPS = 3;
+const int FLOWER_MAX_HANDS = 4;
+const int FLOWER_MAX_SPROUTS = 4;
+const int FLOWER_MAX_PUFFS = 4;
+
+struct FlowerView
+{
+    uint32_t sfx;
+    uint8_t man_state, vine_state, twinkle_state, phase2, dead, mini_state, mini_friendly, mini_alive;
+    float man_t, vine_t, twinkle_t, mini_t, mini_x, mini_y;
+    float plat_y[3];
+    FlowerObj seeds[FLOWER_MAX_SEEDS];
+    FlowerObj booms[FLOWER_MAX_BOOMS];
+    FlowerObj buls[FLOWER_MAX_BULS];
+    FlowerObj clouds[FLOWER_MAX_CLOUDS];
+    FlowerObj pollen[FLOWER_MAX_POLLEN];
+    FlowerObj mbuls[FLOWER_MAX_MBULS];
+    FlowerObj venus[FLOWER_MAX_VENUS];
+    FlowerObj chomps[FLOWER_MAX_CHOMPS];
+    FlowerObj hands[FLOWER_MAX_HANDS];
+    FlowerObj sprouts[FLOWER_MAX_SPROUTS];
+    FlowerObj puffs[FLOWER_MAX_PUFFS]; // Flower_Puff: flag = espejo Y, extra = giro (rad)
+    float mini_rot;                    // giro z de la mini flor (grados)
+};
+static_assert(sizeof(FlowerView) == 952, "FFI FlowerView size mismatch");
+
+// Forest Follies: vista plana que rellena forest_view() (core/src/levels/forest/view.rs)
+const int FOREST_MOVERS = 6;
+const uint8_t FOREST_EXIT_NONE = 0, FOREST_EXIT_WALKING = 1, FOREST_EXIT_DONE = 2;
+struct ForestView
+{
+    float cam_x, cam_y;
+    float mover_x[FOREST_MOVERS];
+    float mover_y[FOREST_MOVERS];
+    float mover_sag[FOREST_MOVERS];
+    float down_y; // suelo bajo el jugador (sombra)
+    uint8_t coins, coin_events, exit_state, coin_count;
+};
+static_assert(sizeof(ForestView) == 88, "FFI ForestView size mismatch");
+
+// Forest Follies: enemigos que rellena forest_enemy_view() (core/src/levels/forest/enemies/view.rs). anim = estado del
+// Animator en el orden de su controller; render_forest_enemies.cpp lo traduce al clip de forest_enemy_atlas.h.
+const uint8_t FOREST_EK_BLOB = 0;
+const uint8_t FOREST_EK_GRUNT = 1;
+const uint8_t FOREST_EK_CHOMPER = 2;
+const uint8_t FOREST_EK_LOBBER = 3;
+const uint8_t FOREST_EK_MUSHROOM = 4;
+const uint8_t FOREST_EK_ACORN = 5;
+const uint8_t FOREST_EK_PROPELLER = 6;
+const uint8_t FOREST_EK_MAKER = 7;
+const uint8_t FOREST_EK_MAKER_GRUNT = 8;
+const uint8_t FOREST_EK_SPIKER = 9;
+const uint8_t FOREST_EK_LOBBER_SEED = 10;
+const uint8_t FOREST_EK_MUSH_CLOUD = 11;
+const uint8_t FOREST_EK_LOBBER_EXPLOSION = 12;
+const uint8_t FOREST_EK_BUTTERFLY = 13;
+// Sonidos del tick (ForestEnemyView.sfx); fila k de forest_sfx_table.h = bit k
+const uint32_t FOREST_SFX_MAKER_IDLE = 1u << 0;
+const uint32_t FOREST_SFX_MAKER_GRUNT = 1u << 1;
+const uint32_t FOREST_SFX_MAKER_DEATH = 1u << 2;
+const uint32_t FOREST_SFX_ACORN_FLY = 1u << 3;
+const uint32_t FOREST_SFX_ACORN_FLY_STOP = 1u << 4;
+const uint32_t FOREST_SFX_ACORN_DROP = 1u << 5;
+const uint32_t FOREST_SFX_ACORN_DROP_STOP = 1u << 6;
+const uint32_t FOREST_SFX_DIE_ACORN = 1u << 7;
+const uint32_t FOREST_SFX_DIE_GRUNT = 1u << 8;
+const uint32_t FOREST_SFX_DIE_LOBBER = 1u << 9;
+const uint32_t FOREST_SFX_DIE_MUSH = 1u << 10;
+const uint32_t FOREST_SFX_BLOB_MELT = 1u << 11;
+const uint32_t FOREST_SFX_BLOB_DEATH = 1u << 12;
+const uint32_t FOREST_SFX_BLOB_REFORM = 1u << 13;
+const uint32_t FOREST_SFX_GRUNT_FLOAT = 1u << 14;
+const uint32_t FOREST_SFX_GRUNT_LAND = 1u << 15;
+const uint32_t FOREST_SFX_CHOMPER_UP = 1u << 16;
+const uint32_t FOREST_SFX_CHOMPER_BITE = 1u << 17;
+const uint32_t FOREST_SFX_MUSH_SHOOT = 1u << 18;
+const uint32_t FOREST_SFX_LOBBER_SHOOT = 1u << 19;
+const uint32_t FOREST_SFX_LOBBER_EXPLODE = 1u << 20;
+const int FOREST_EN_MAX = 80;
+struct ForestEnemySprite
+{
+    float x, y;   // transform.position
+    float cx, cy; // collider.bounds.center
+    float t;      // tiempo dentro del clip
+    float sx, sy, rot; // localScale y rotacion z (grados)
+    float hp;     // < 0: no recibe dano
+    uint8_t kind, anim;
+    uint16_t id;  // kind << 8 | ranura
+};
+static_assert(sizeof(ForestEnemySprite) == 40, "FFI ForestEnemySprite size mismatch");
+struct ForestEnemyView
+{
+    uint32_t count, sfx;
+    ForestEnemySprite items[FOREST_EN_MAX];
+};
+static_assert(sizeof(ForestEnemyView) == 3208, "FFI ForestEnemyView size mismatch");
+
+// Treetop Trouble: vista plana que rellena tree_view() (core/src/levels/tree/view.rs). Movers: los 18 de
+// pingpong_cr y despues la LevelPlatform de cada uno de los 18 mosquitos.
+const int TREE_MOVERS = 36;
+struct TreeView
+{
+    float cam_x, cam_y;
+    float mover_x[TREE_MOVERS];
+    float mover_y[TREE_MOVERS];
+    float mover_sag[TREE_MOVERS];
+    float down_y; // suelo bajo el jugador (sombra)
+    uint8_t coins, coin_events, exit_state, coin_count;
+};
+static_assert(sizeof(TreeView) == 448, "FFI TreeView size mismatch");
+
+// Enemigos del arbol (tree_enemy_view): mismo ForestEnemySprite, con estos tipos. anim = estado del Animator en el
+// orden de su controller salvo: tronco (estado | tipo de Logstacker << 4), mariquita (Type), mosquito (Type | TREE_MQ_*),
+// mariposa (color | P << 4), proyectil de tronco (rosa).
+const uint8_t TREE_EK_WOODPECKER = 0;
+const uint8_t TREE_EK_BEETLE = 1;
+const uint8_t TREE_EK_LOG = 2;
+const uint8_t TREE_EK_LOG_SHOT = 3;
+const uint8_t TREE_EK_LADYBUG = 4;
+const uint8_t TREE_EK_MOSQUITO = 5;
+const uint8_t TREE_EK_DRAGONFLY = 6;
+const uint8_t TREE_EK_DF_SHOT = 7;
+const uint8_t TREE_EK_BUTTERFLY = 8;
+const uint8_t TREE_MQ_STRUGGLING = 16, TREE_MQ_DYING = 32, TREE_MQ_LETTERS = 64;
+const uint8_t TREE_WP_ATTACKING = 128;
+const uint8_t TREE_LB_GROUNDED = 16;
+// Sonidos del tick (TreeEnemyView.sfx)
+const uint32_t TREE_SFX_BIT_WOODPECKER_ATTACK = 1u << 0;
+const uint32_t TREE_SFX_BIT_BEETLE_DEATH = 1u << 1;
+const int TREE_EN_MAX = 128;
+struct TreeEnemyView
+{
+    uint32_t count, sfx;
+    ForestEnemySprite items[TREE_EN_MAX];
+};
+static_assert(sizeof(TreeEnemyView) == 5128, "FFI TreeEnemyView size mismatch");
+
+// Hilda Berg: vista plana que rellena blimp_view() (core/src/levels/blimp/view.rs)
+struct BlimpObj
+{
+    float x, y, rot, age;
+    uint8_t kind, variant, flag, anim;
+};
+static_assert(sizeof(BlimpObj) == 20, "FFI BlimpObj size mismatch");
+
+const int BLIMP_MAX_ENEMIES = 10;
+const int BLIMP_MAX_SHOTS = 20;
+const int BLIMP_MAX_STARS = 14;
+const int BLIMP_MAX_ARROWS = 6;
+const int BLIMP_MAX_UFO = 6;
+const int BLIMP_MAX_CLOUDS = 8;
+
+struct BlimpView
+{
+    uint32_t sfx, loops;
+    float lady_x, lady_y, lady_anim_t, l1_t, l2_t, l3_t, cst_t, cst_alpha, dim, hp, max_hp;
+    uint8_t lady_anim, l1, l2, l3, cst, constellation, lady_state, lady_flags;
+    float moon_x, moon_y, moon_t, moon_l1_t;
+    uint8_t moon_anim, moon_l1, moon_state, moon_started;
+    float gemini_x, gemini_y, gemini_rot, gemini_t;
+    uint8_t gemini_anim, gemini_on;
+    float tornado_x, tornado_y, tornado_t, night_t;
+    uint8_t tornado_on, tornado_moving;
+    float plane_x, plane_y, plane_t, plane_dead_t;
+    uint8_t plane_anim, plane_flags;
+    BlimpObj enemies[BLIMP_MAX_ENEMIES];
+    BlimpObj shots[BLIMP_MAX_SHOTS];
+    BlimpObj stars[BLIMP_MAX_STARS];
+    BlimpObj arrows[BLIMP_MAX_ARROWS];
+    BlimpObj ufos[BLIMP_MAX_UFO];
+    BlimpObj clouds[BLIMP_MAX_CLOUDS];
+    float plane_scale, super_x, super_y, super_t, super_r;
+    uint8_t super_phase, plane_hidden, ex_count, portrait; // portrait: 0 Main/Generic, 1 constelaciones, 2 luna
+    BlimpObj ex_shots[3];
+    uint32_t pea_shrunk; // bit i: GameState.bullets[i] es el peashot encogido
+    uint32_t pea_var_lo, pea_var_hi; // bits del Variant (0 A, 1 B, 2 C) de cada peashot
+    float super_boom;    // escala del hijo Boom de Plane_Super_Bomb (boomScale_cr)
+    uint32_t psfx;       // sonidos del jugador: bit i = BLIMP_PLAYER_SFX[i] (core/src/plane/sfx.rs)
+    uint32_t ploops;     // 1 = player_plane_weapon_fire_loop_cuphead sonando (al apagarse suena el _end)
+};
+static_assert(sizeof(BlimpView) == 1528, "FFI BlimpView size mismatch");
+
+
+// bits de FrogsView.sfx / FrogsView.loops: el orden es el de FROGS_ONESHOTS / FROGS_LOOPS (frogs_sfx_table.h)
+// y el de core/src/levels/frogs/sfx.rs. El bit i del one-shot o del bucle indexa la tabla.
+
+struct GameState
+{
+    float x;
+    float y;
+
+    float y_norm;
+    bool grounded;
+    bool jump_holding;
+    float jump_timer;
+
+    int8_t facing;
+    float dash_timer;
+    int8_t dash_dir;
+    float dash_cooldown;
+    bool air_dash_used;
+
+    bool locked;
+    bool ducking;
+    int8_t aim_x;
+    int8_t aim_y;
+
+    float fire_timer;
+    Bullet bullets[MAX_BULLETS];
+
+    Enemy enemy;
+
+    int32_t hp;
+    float hit_stun_timer;
+    int8_t hit_dir;
+    float invuln_timer;
+    float enemy_fire_timer;
+    int32_t enemy_shot_count;
+    EnemyBullet enemy_Bullets[MAX_ENEMY_BULLETS];
+
+    bool parry_ready;
+    float parry_timer;
+
+    uint8_t anim_id;
+    float anim_time;
+
+    uint32_t sfx_flags;
+
+    uint32_t rng;
+    uint8_t shot_wave_idx;
+    bool is_shooting;
+    bool level_won;
+    float world_time;
+    float hitstop_timer;
+    float buffer_timer;
+    uint8_t buffered_input;
+    VeggiesState veggies;
+    float shake_x;
+    float shake_y;
+    float shake_timer;
+    float shake_duration;
+    float shake_amount;
+    float cam_x;
+    Vfx vfx[MAX_VFX];
+    float super_meter;
+    float ex_timer;
+    bool ex_fired;
+    bool ex_air_able;
+    int8_t ex_aim_x;
+    int8_t ex_aim_y;
+    ExBullet ex_bullets[MAX_EX_BULLETS];
+    float turn_timer;
+    float duck_trans_timer;
+    uint8_t intro_state;
+    uint8_t parries_count;
+    uint8_t super_used;
+    uint8_t death_secret;
+    float intro_timer;
+    float win_timer;
+    float fight_time;
+    float death_timer;
+    float death_progress;
+    uint32_t vfx_rng; // RNG solo para efectos visuales (no toca el de los jefes)
+    uint8_t level_id;
+    uint8_t difficulty; // 0 Simple, 1 Regular, 2 Expert (Level.Mode)
+    uint8_t _lpad1;
+    uint8_t _lpad2;
+    float ground_y;
+    DevilState devil;
+    SlimeState slime; // 'Ruse of an Ooze' (agregado al final para no mover offsets)
+    alignas(8) uint64_t level_data[528]; // datos opacos del nivel de turno (FrogsGame, FlowerGame...), se leen con frogs_view() etc.
+    uint8_t weapon_primary;   // WEAPON_* (Weapon.cs), se configura con game_set_weapon despues del init
+    uint8_t weapon_secondary; // WEAPON_* o WEAPON_NONE
+    uint8_t weapon_slot;      // 0 = primaria, 1 = secundaria (game_switch_weapon)
+    uint8_t _wpad0;
+    uint32_t _wpad1;
+    alignas(8) uint64_t weapons[900]; // proyectiles opacos de las armas no-Peashooter (weapons::loadout)
+};
+
+// Weapon.cs (armas de tierra del juego base)
+const uint8_t WEAPON_PEASHOT = 0;
+const uint8_t WEAPON_SPREAD = 1;
+const uint8_t WEAPON_HOMING = 2;    // Chaser
+const uint8_t WEAPON_BOUNCER = 3;   // Lobber
+const uint8_t WEAPON_CHARGE = 4;
+const uint8_t WEAPON_BOOMERANG = 5; // Roundabout
+const uint8_t WEAPON_NONE = 0xFF;
+
+// Amuletos (PlayerData.Loadout.charm, core/src/types/consts.rs)
+const uint8_t CHARM_NONE = 0;
+const uint8_t CHARM_HEALTH_UP_1 = 1;
+const uint8_t CHARM_HEALTH_UP_2 = 2;
+const uint8_t CHARM_SUPER_BUILDER = 3;
+const uint8_t CHARM_SMOKE_DASH = 4;
+const uint8_t CHARM_PARRY_PLUS = 5;
+const uint8_t CHARM_PIT_SAVER = 6;
+const uint8_t CHARM_PARRY_ATTACK = 7;
+
+// Super Arts (Super.cs, core/src/types/consts.rs)
+const uint8_t SUPER_NONE = 0;
+const uint8_t SUPER_BEAM = 1;
+
+// Tienda (core/src/shop.rs)
+const uint8_t SHOP_KIND_WEAPON = 0;
+const uint8_t SHOP_KIND_CHARM = 1;
+
+// Mapa NPCs (core/src/worldmap/mod.rs)
+const uint8_t MAP_NPC_NONE = 0;
+const uint8_t MAP_NPC_APPLE = 1;
+const uint8_t MAP_NPC_MONEYMAN = 2;
+const uint8_t MAP_NPC_CANTEEN = 3;
+const uint8_t MAP_NPC_AXEMAN = 4;
+const uint8_t MAP_NPC_FISHGIRL = 5;
+
+// game_weapon_sfx (core/src/weapons/sfx.rs): claves de AudioManager
+const uint32_t WSFX_BOUNCER = 1u << 0;            // player_weapon_bouncer
+const uint32_t WSFX_BOOMERANG = 1u << 1;          // player_weapon_boomerang
+const uint32_t WSFX_CHARGE_START = 1u << 2;       // player_weapon_charge_start
+const uint32_t WSFX_CHARGE_READY = 1u << 3;       // player_weapon_charge_ready
+const uint32_t WSFX_CHARGE_SMALL = 1u << 4;       // player_weapon_charge_fire_small
+const uint32_t WSFX_CHARGE_FULL = 1u << 5;        // player_weapon_charge_full_fireball
+const uint32_t WSFX_CHARGE_IMPACT = 1u << 6;      // player_weapon_charge_full_impact
+const uint32_t WSFX_HOMING_START = 1u << 7;       // player_weapon_homing_fire_start
+const uint32_t WSFX_HOMING_IMPACT = 1u << 8;      // player_weapon_homing_impact
+const uint32_t WSFX_SPREAD_EX = 1u << 9;          // player_weapon_exploder_fire
+const uint32_t WSFX_BOUNCER_EX_EXPLODE = 1u << 10; // player_weapon_bouncer_ex_explosion
+const uint32_t WSFX_SHOOT_HIT = 1u << 11;         // player_shoot_hit_cuphead
+const uint32_t WSFX_MISS = 1u << 12;              // player_weapon_peashot_miss
+const uint32_t WSFX_EX_IMPACT = 1u << 13;         // player_ex_impact_hit
+const uint32_t WSFX_LOOP_SPREAD = 1u << 16;       // player_weapon_spread_loop (estado)
+const uint32_t WSFX_LOOP_HOMING = 1u << 17;       // player_weapon_homing_loop (estado)
+
+// WeaponShotView.kind (core/src/weapons/view.rs)
+const uint8_t SHOT_SPREAD = 1;       // sub 1 = Large
+const uint8_t SHOT_SPREAD_EX = 2;
+const uint8_t SHOT_CHARGE = 3;       // sub 1 = cargado
+const uint8_t SHOT_CHARGE_EX = 4;
+const uint8_t SHOT_HOMING = 5;       // sub 1 = escala 0.8
+const uint8_t SHOT_HOMING_EX = 6;
+const uint8_t SHOT_BOUNCER = 7;
+const uint8_t SHOT_BOUNCER_EX = 8;
+const uint8_t SHOT_BOOMERANG = 9;
+const uint8_t SHOT_BOOMERANG_EX = 10; // sub 1 = muriendo
+const uint8_t SHOT_CHARGE_FX = 11;    // efecto de carga en la boca del arma; sub 1 = carga completa
+// Efectos (core/src/weapons/fx.rs): t = tiempo desde que nacieron
+const uint8_t FX_MUZZLE_SPREAD = 20;
+const uint8_t FX_MUZZLE_HOMING = 21;
+const uint8_t FX_MUZZLE_BOUNCER = 22;
+const uint8_t FX_MUZZLE_CHARGE = 23;
+const uint8_t FX_MUZZLE_BOOMERANG = 24;
+const uint8_t FX_SPREAD_HIT = 25;
+const uint8_t FX_SPREAD_HIT_LARGE = 26;
+const uint8_t FX_SPREAD_DIST = 27;
+const uint8_t FX_SPREAD_DIST_LARGE = 28;
+const uint8_t FX_SPREAD_EX_DIE = 29;
+const uint8_t FX_CHARGE_DIE = 30;
+const uint8_t FX_CHARGE_DIE_FULL = 31;
+const uint8_t FX_HOMING_DIE = 32;
+const uint8_t FX_HOMING_EX_DIE = 33;
+const uint8_t FX_BOUNCER_DIE = 34;
+const uint8_t FX_BOUNCER_EX_EXPLODE = 35; // WeaponArcProjectileExplosion
+const uint8_t FX_BOOMERANG_DIE = 36;
+
+struct WeaponShotView
+{
+    uint8_t kind;
+    uint8_t sub;
+    uint8_t _pad[2];
+    float x, y;
+    float rot;   // grados, 0 = derecha, antihorario (Unity)
+    float scale;
+    float t;     // tiempo de animacion propio (0 = usar el reloj del render)
+};
+static_assert(sizeof(WeaponShotView) == 24, "FFI WeaponShotView size mismatch");
+
+const float INTRO_CARD_START = 1.9f;      // 0.4 + 0.25 + 0.25 + LevelIntroTime(1.0)
+const float INTRO_READY_LEN = 0.9166667f; // evento StartLevel dentro de anim_level_intro_play
+const float INTRO_CARD_LEN = 2.0833333f;  // duracion completa de anim_level_intro_play
+const float INTRO_ANNOUNCE_READY = 0.4f;  // 0.4s tras iniciar el iris para voz y tierra
+const float INTRO_POTATO_SPAWN = 0.4f;    // inicio de anim_level_veggies_potato_in (0.875s tierra + salida)
+const float INTRO_SPAWN_DELAY = 1.0f;     // veggiesPattern_cr espera 1s tras WALLOP!
+const float WIN_KO_LEN = 1.125f;          // anim_level_win_outro
+const uint8_t INTRO_STATE_BATTLE = 0;     // intro jugador + aviso READY?
+const uint8_t INTRO_STATE_SPAWN = 1;      // jugador libre con WALLOP! 1s hasta que aparece el jefe
+const uint8_t INTRO_STATE_FIGHT = 2;      // pelea
+
+static_assert(sizeof(Bullet) == 20, "FFI Bullet size mismatch");
+static_assert(sizeof(ExBullet) == 40, "FFI ExBullet size mismatch");
+static_assert(sizeof(Enemy) == 60, "FFI Enemy size mismatch");
+static_assert(sizeof(EnemyBullet) == 36, "FFI EnemyBullet size mismatch");
+static_assert(sizeof(Radish) == 40, "FFI Radish size mismatch");
+static_assert(sizeof(BgCarrot) == 12, "FFI BgCarrot size mismatch");
+static_assert(sizeof(Vfx) == 36, "FFI Vfx size mismatch");
+static_assert(sizeof(VeggiesState) == 164, "FFI VeggiesState size mismatch");
+static_assert(sizeof(DevilImp) == 40, "FFI DevilImp size mismatch");
+static_assert(sizeof(DevilFlame) == 52, "FFI DevilFlame size mismatch");
+static_assert(sizeof(DevilPlatform) == 16, "FFI DevilPlatform size mismatch");
+static_assert(sizeof(DevilP3Hazard) == 36, "FFI DevilP3Hazard size mismatch");
+static_assert(sizeof(DevilHand) == 32, "FFI DevilHand size mismatch");
+static_assert(sizeof(DevilSwooper) == 32, "FFI DevilSwooper size mismatch");
+static_assert(sizeof(DevilState) == 1472, "FFI DevilState size mismatch");
+static_assert(sizeof(SlimeState) == 284, "FFI SlimeState size mismatch");
+static_assert(sizeof(InputState) == 9, "FFI InputState size mismatch");
+static_assert(sizeof(GameState) == 16712, "FFI GameState size mismatch");
+static_assert(offsetof(GameState, weapon_primary) == 9504, "FFI weapon_primary offset mismatch");
+static_assert(offsetof(GameState, weapons) == 9512, "FFI weapons offset mismatch");
+static_assert(offsetof(GameState, level_data) == 5280, "FFI level_data offset mismatch");
+static_assert(offsetof(GameState, slime) == 4996, "FFI slime offset mismatch");
+static_assert(offsetof(GameState, vfx_rng) == 3512, "FFI vfx_rng offset mismatch");
+static_assert(offsetof(GameState, devil) == 3524, "FFI devil offset mismatch");
+static_assert(offsetof(GameState, bullets) == 48, "FFI bullets offset mismatch");
+static_assert(offsetof(GameState, enemy) == 688, "FFI enemy offset mismatch");
+static_assert(offsetof(GameState, enemy_Bullets) == 772, "FFI enemy_Bullets offset mismatch");
+static_assert(offsetof(GameState, rng) == 1944, "FFI rng offset mismatch");
+static_assert(offsetof(GameState, veggies) == 1968, "FFI veggies offset mismatch");
+
+// The Devil: animaciones que van a hacer falta pronto (para cargar solo eso)
+struct DevilUpcoming
+{
+    uint8_t p1[4]; // DevilP1Anim
+    uint8_t p3[4]; // DevilP3Anim
+    uint8_t n1, n3;
+};
+static_assert(sizeof(DevilUpcoming) == 10, "FFI DevilUpcoming size mismatch");
+
+// The Devil: estado de la transicion de Fase 1 a 2 (core/src/levels/devil/transition.rs)
+struct DevilTransView
+{
+    float scroll;   // cuanto subio "Phase1" (0..3685)
+    float fg_alpha; // suelo del trono
+    float p2_alpha; // fondo del infierno (0 = apagado)
+    float p2_time;  // segundos con el fondo del infierno activo (ScrollingSprite)
+    float head_dy;  // desplazamiento vertical de la cabeza mientras sube con Phase1
+    uint8_t phase1_on;
+    uint8_t _pad[3];
+};
+static_assert(sizeof(DevilTransView) == 24, "FFI DevilTransView size mismatch");
+
+struct SuperBeamView
+{
+    uint8_t state;
+    int8_t facing;
+    uint8_t _pad[2];
+    float t;
+    float x;
+    float y;
+};
+static_assert(sizeof(SuperBeamView) == 16, "FFI SuperBeamView size mismatch");
+
+struct MausoleumGhostView
+{
+    float x;
+    float y;
+    uint8_t kind;
+    uint8_t flip_y;
+    uint8_t active;
+    uint8_t _pad;
+    float anim_t;
+};
+static_assert(sizeof(MausoleumGhostView) == 16, "FFI MausoleumGhostView size mismatch");
+
+struct MausoleumView
+{
+    uint8_t wave;
+    uint8_t urn_state;
+    uint8_t ghost_count;
+    uint8_t won;
+    uint8_t ghosts_left;
+    uint8_t chalice_state;
+    uint8_t chalice_page;
+    uint8_t no_chalice;
+    uint8_t urn_shake_kind;
+    uint8_t help_sign_out;
+    uint8_t _pad[2];
+    uint32_t sfx_flags;
+    float chalice_t;
+    float chalice_x;
+    float chalice_y;
+    float urn_x;
+    float urn_y;
+    MausoleumGhostView ghosts[24];
+};
+static_assert(sizeof(MausoleumView) == 420, "FFI MausoleumView size mismatch");
+
+struct ShmupTutShotView
+{
+    float x;
+    float y;
+    uint8_t kind;
+    uint8_t active;
+    uint8_t _pad[2];
+    float t;
+};
+static_assert(sizeof(ShmupTutShotView) == 16, "FFI ShmupTutShotView size mismatch");
+
+struct ShmupTutView
+{
+    float plane_x;
+    float plane_y;
+    float plane_rot;
+    float plane_anim_t;
+    uint8_t plane_anim_state;
+    uint8_t shrunk;
+    uint8_t weapon;
+    uint8_t bomb_unlocked;
+    uint8_t in_exit;
+    uint8_t exit_triggered;
+    uint8_t target_active[2];
+    float target_x[2];
+    float target_y[2];
+    float exit_x;
+    float exit_y;
+    float cam_x;
+    float cam_y;
+    uint8_t shot_count;
+    uint8_t _pad[3];
+    ShmupTutShotView shots[24];
+};
+static_assert(sizeof(ShmupTutView) == 444, "FFI ShmupTutView size mismatch");
+
+struct DiceGateView
+{
+    uint8_t contracts_mask;
+    uint8_t visited;
+    uint8_t king_dice_gone;
+    uint8_t king_dice_exiting;
+    uint8_t dlg_open;
+    uint8_t dlg_variant;
+    uint8_t dlg_page;
+    uint8_t prompt;
+    uint8_t action;
+    uint8_t way_open;
+    uint8_t _pad[2];
+    float king_dice_exit_t;
+};
+static_assert(sizeof(DiceGateView) == 16, "FFI DiceGateView size mismatch");
+
+struct ShopState
+{
+    uint8_t coins;
+    uint8_t owned_weapons;
+    uint8_t owned_charms;
+    uint8_t cursor;
+    uint8_t shelf_count;
+    uint8_t sold_out;
+    uint8_t state;
+    uint8_t pig_state;
+    uint8_t shelf_kind[5];
+    uint8_t shelf_id[5];
+    uint8_t shelf_price[5];
+    uint8_t shelf_purchased[5];
+    uint8_t shelf_pos_idx[5];
+    uint8_t restock_slot;
+    uint8_t restock_phase;
+    uint8_t _pad;
+    float state_t;
+    float pig_t;
+    float door_t;
+    float cant_buy_t;
+    float restock_t;
+    float restock_y;
+    float restock_shadow;
+    float item_float[5];
+    uint32_t sfx_flags;
+};
+static_assert(sizeof(ShopState) == 88, "FFI ShopState size mismatch");
+
+extern "C"
+{
+    void game_init(GameState *state, uint32_t seed);
+    void game_init_devil(GameState *state, uint32_t seed);
+    void game_init_slime(GameState *state, uint32_t seed);
+    void game_init_frogs(GameState *state, uint32_t seed);
+    int32_t frogs_view(const GameState *state, FrogsView *out);
+    void game_init_flower(GameState *state, uint32_t seed);
+    void game_init_blimp(GameState *state, uint32_t seed);
+    void game_init_forest(GameState *state, uint32_t seed);
+    int32_t forest_view(const GameState *state, ForestView *out);
+    int32_t forest_enemy_view(const GameState *state, ForestEnemyView *out);
+    void forest_camera(const GameState *state, float *out_x, float *out_y);
+    uint32_t forest_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap); // [tipo, x, y, a, b, angulo]
+    void game_init_tree(GameState *state, uint32_t seed);
+    int32_t tree_view(const GameState *state, TreeView *out);
+    int32_t tree_enemy_view(const GameState *state, TreeEnemyView *out);
+    uint32_t tree_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap); // [tipo, x, y, a, b, angulo]
+    void game_init_mausoleum(GameState *state, uint32_t seed);
+    void mausoleum_set_already_cleared(GameState *state, uint8_t cleared);
+    void mausoleum_confirm(GameState *state);
+    int32_t mausoleum_view(const GameState *state, MausoleumView *out);
+    void game_init_shmup_tutorial(GameState *state, uint32_t seed);
+    void shmup_tutorial_confirm(GameState *state);
+    int32_t shmup_tutorial_view(const GameState *state, ShmupTutView *out);
+    void game_init_dice_gate(GameState *state, uint32_t seed);
+    void dice_gate_set_state(GameState *state, uint8_t contracts_mask, uint8_t visited, uint8_t king_dice_gone);
+    void dice_gate_confirm(GameState *state);
+    int32_t dice_gate_view(const GameState *state, DiceGateView *out);
+    // Forest Follies / Treetop Trouble: monedas ya guardadas (bit i = LevelCoin i), justo despues de game_init_*
+    void platforming_set_saved_coins(GameState *state, uint8_t bits);
+    int32_t platforming_is_pacifist(const GameState *state);
+    int32_t platforming_intro_frame(const GameState *state); // -1 fuera del rotulo Run & Gun
+    float platforming_exit_time(const GameState *state);
+    void game_set_difficulty(GameState *state, uint8_t difficulty);
+    void game_set_weapon(GameState *state, uint8_t primary, uint8_t secondary); // despues del init
+    void game_set_charm(GameState *state, uint8_t charm);
+    void game_set_super(GameState *state, uint8_t super_art);
+    int32_t game_super_beam_view(const GameState *state, SuperBeamView *out);
+    void game_set_plane_bomb(GameState *state, uint8_t unlocked);
+    void game_switch_weapon(GameState *state);
+    // Proyectiles activos de las armas no-Peashooter (core/src/weapons/view.rs), solo lectura. Devuelve cuantos escribio.
+    int game_weapon_shots(const GameState *state, struct WeaponShotView *out, int max_out);
+    // Eventos de sonido de las armas en este cuadro + loops activos (WSFX_*, core/src/weapons/sfx.rs). Solo lectura.
+    uint32_t game_weapon_sfx(const GameState *state);
+    const FlowerPollenFx *flower_pollen_fx(const GameState *state);
+    int32_t flower_view(const GameState *state, FlowerView *out);
+    int32_t blimp_view(const GameState *state, BlimpView *out);
+    void blimp_debug_set_hp(GameState *state, float hp);
+    uint32_t blimp_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap); // [tipo, x, y, a, b, angulo]
+    uint32_t flower_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap); // [tipo, x, y, a, b, angulo]
+    uint32_t slime_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap);  // [tipo, x, y, a, b, angulo]
+    uint32_t frogs_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap);  // [tipo, x, y, a, b, angulo]
+
+    int32_t devil_upcoming(const GameState *state, DevilUpcoming *out); // core/src/levels/devil/upcoming.rs
+    int32_t devil_transition_view(const GameState *state, DevilTransView *out);
+    void game_update(GameState *state, const InputState *input, float dt);
+    bool devil_debug_throne_box(const GameState *state, uint32_t index, float (*bounds)[4]);
+    bool devil_debug_dragon_obb(const GameState *state, uint32_t index, float (*corners)[8]); // tramos girados del dragon
+    bool devil_debug_phase_pending(const GameState *state);
+    bool devil_debug_giant_box(const GameState *state, uint32_t index, float (*bounds)[4]);
+    bool devil_debug_head_circle(const GameState *state, float (*circle)[3]);
+    uint8_t devil_debug_spider_collider(const GameState *state, float (*bounds)[4]);
+    uint8_t devil_debug_underground_contact(const GameState *state, uint32_t index, float (*bounds)[4]);
+
+    // World Map NPCs, moneda oculta y Tienda de Porkrind
+    uint8_t map_npc_at(const struct MapState *state);
+    bool map_at_hidden_coin(const struct MapState *state);
+    void shop_init(ShopState *st, uint8_t coins, uint8_t owned_weapons, uint8_t owned_charms);
+    void shop_tick(ShopState *st, float dt);
+    void shop_move(ShopState *st, int8_t dir);
+    uint8_t shop_buy(ShopState *st);
+    void shop_exit(ShopState *st);
+}

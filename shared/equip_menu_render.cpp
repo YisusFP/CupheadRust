@@ -1,0 +1,396 @@
+#include "equip_menu.h"
+#include "equip_menu_data.h"
+#include "checklist_atlas.h"
+#include "render_end.h"
+#include "ffi_core.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+
+// Dibujo de MapEquipUICard: la tarjeta (Front o Back_Select) se arma en una textura de 595x668 con las posiciones de
+// Map_UI.prefab y luego se copia con la rotacion Y del Container (ancho * |cos|) y el roll de la tarjeta.
+
+namespace
+{
+constexpr float FRAME_DELAY = 0.07f; // AbstractMapCardIcon.FRAME_DELAY
+constexpr float HALF_W = EQUIP_CARD_W * 0.5f;
+constexpr float HALF_H = EQUIP_CARD_H * 0.5f;
+
+// Raiz (transform.position) de cada icono del reverso: ahi se ponen el cursor y la marca de equipado.
+const float BACK6_ROOT[6][2] = {{-100.0f, 100.0f}, {0.0f, 100.0f}, {100.0f, 100.0f}, {-102.0f, 7.0f}, {0.0f, 7.0f}, {96.0f, 7.0f}};
+const float BACK_SUPER_ROOT[3][2] = {{-100.0f, 100.0f}, {0.0f, 100.0f}, {100.0f, 100.0f}};
+const float BACK_CURSOR_DX = -3.1499953f, BACK_CURSOR_DY = -0.900007f; // Back_Select/Cursor/Image
+
+int anim_frame(float t, int count)
+{
+    return count <= 1 ? 0 : (int)(t / FRAME_DELAY) % count;
+}
+
+// Image de Unity UI: el rect completo del sprite se estira a (w, h) centrado en (lx, ly) (y hacia arriba).
+void blit(SDL_Renderer *r, const EquipMenuAssets &a, int frame, float lx, float ly, float w, float h, Uint8 alpha = 255)
+{
+    if (frame < 0 || frame >= EQ_FRAME_COUNT)
+        return;
+    const SpriteFrame &f = EQUIP_FRAMES[frame];
+    const EquipRect &rc = EQUIP_RECTS[frame];
+    SDL_Texture *tex = a.atlas[f.page].tex;
+    if (!tex || rc.w <= 0 || rc.h <= 0)
+        return;
+    const float ux = w / (float)rc.w, uy = h / (float)rc.h;
+    const float x = HALF_W + lx - w * 0.5f + (float)f.ox * ux;
+    const float y = HALF_H - ly - h * 0.5f + (float)f.oy * uy;
+    const SDL_Rect src = {f.x, f.y, f.w, f.h};
+    const SDL_FRect dst = {x, y, (float)f.w * ux, (float)f.h * uy};
+    SDL_SetTextureAlphaMod(tex, alpha);
+    SDL_RenderCopyF(r, tex, &src, &dst);
+    SDL_SetTextureAlphaMod(tex, 255);
+}
+
+void text(SDL_Renderer *r, const EquipMenuAssets &a, BitmapFontId id, const char *s, float lx, float ly, float size,
+          SDL_Color col)
+{
+    bmf_draw_text(r, a.fonts, id, s, HALF_W + lx, HALF_H - ly, size, col, true);
+}
+
+// MapEquipUICursor: animacion Locked = sacudida horizontal corta
+float locked_shake(const EquipMenuState &st)
+{
+    return st.locked_t > 0.0f ? std::sin(st.locked_t * 80.0f) * 6.0f * (st.locked_t / 0.25f) : 0.0f;
+}
+
+void draw_selector(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuState &st, float lx, float ly, float size)
+{
+    lx += locked_shake(st);
+    // Select: el cursor late un instante al equipar
+    const float pulse = st.select_t > 0.0f ? 1.0f + 0.08f * (st.select_t / 0.25f) : 1.0f;
+    blit(r, a, EQ_SELECTOR + anim_frame(st.anim_t, 3), lx, ly, size * pulse, size * pulse);
+    // Shine: 5 cuadros de brillo y luego una pausa
+    const float cycle = std::fmod(st.anim_t, 1.4f);
+    if (cycle < 5 * FRAME_DELAY)
+        blit(r, a, EQ_SHEEN + (int)(cycle / FRAME_DELAY), lx, ly, size, size);
+}
+
+int weapon_icon(uint8_t w, float t, bool grey)
+{
+    if (w > WEAPON_BOOMERANG)
+        return EQ_EMPTY;
+    return (grey ? EQUIP_WEAPON_ICON_GREY[w] : EQUIP_WEAPON_ICON[w]) + anim_frame(t, 3);
+}
+
+int charm_idx_from_id(uint8_t c)
+{
+    for (int i = 0; i < EQUIP_CHARM_COUNT; ++i)
+        if (EQUIP_CHARM_IDS[i] == c)
+            return i;
+    return -1;
+}
+
+const char *front_title(const EquipMenuState &st)
+{
+    switch (st.front_index)
+    {
+        case EQUIP_SLOT_SHOT_A: return st.shot_a <= WEAPON_BOOMERANG ? EQUIP_WEAPON_TEXT[st.shot_a].name : EQUIP_EMPTY_NAME;
+        case EQUIP_SLOT_SHOT_B: return st.shot_b <= WEAPON_BOOMERANG ? EQUIP_WEAPON_TEXT[st.shot_b].name : EQUIP_EMPTY_NAME;
+        case EQUIP_SLOT_SUPER: return st.super_art == SUPER_BEAM ? EQUIP_SUPER_TEXT[0].name : EQUIP_EMPTY_NAME;
+        case EQUIP_SLOT_CHARM:
+        {
+            const int ci = charm_idx_from_id(st.charm);
+            return ci >= 0 ? EQUIP_CHARM_TEXT[ci].name : EQUIP_EMPTY_NAME;
+        }
+        case EQUIP_SLOT_LIST: return "CHECKLIST";
+        default: return EQUIP_EMPTY_NAME;
+    }
+}
+
+void draw_front(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuState &st, bool mugman)
+{
+    blit(r, a, mugman ? EQ_FRONT_MM : EQ_FRONT_CH, 0.0f, 0.0f, EQUIP_CARD_W, EQUIP_CARD_H);
+    if (mugman)
+        blit(r, a, EQ_FRONT_MM_1P, 218.0f, 247.5f, 111.0f, 133.0f); // Mugman1POverlay (un jugador)
+    blit(r, a, EQ_FRONT_NOISE, 0.0f, 0.0f, EQUIP_CARD_W, EQUIP_CARD_H);
+
+    const int ci = charm_idx_from_id(st.charm);
+    const int icons[5] = {
+        weapon_icon(st.shot_a, st.anim_t, false),
+        weapon_icon(st.shot_b, st.anim_t, false),
+        st.super_art == SUPER_BEAM ? EQUIP_SUPER_ICON[0] + anim_frame(st.anim_t, 3) : EQ_EMPTY,
+        ci >= 0 ? EQUIP_CHARM_ICON[ci] + anim_frame(st.anim_t, 3) : EQ_EMPTY,
+        EQ_LIST + anim_frame(st.anim_t, 4),
+    };
+    for (int i = 0; i < 5; ++i)
+        blit(r, a, icons[i], EQUIP_FRONT_ICON_X0 + EQUIP_FRONT_ICON_DX * i, EQUIP_FRONT_ICON_Y, EQUIP_FRONT_ICON_SIZE,
+             EQUIP_FRONT_ICON_SIZE);
+    draw_selector(r, a, st, EQUIP_FRONT_ICON_X0 + EQUIP_FRONT_ICON_DX * st.front_index + EQUIP_FRONT_CURSOR_DX,
+                  EQUIP_FRONT_ICON_Y + EQUIP_FRONT_CURSOR_DY, 100.0f);
+    text(r, a, BMF_VOGUE_EXTRABOLD, front_title(st), 0.0f, EQUIP_FRONT_TEXT_Y, 34.0f, SDL_Color{75, 75, 75, 255});
+}
+
+void draw_back(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuState &st, bool mugman)
+{
+    blit(r, a, mugman ? EQ_BACK_MM : EQ_BACK_CH, 0.0f, 0.0f, EQUIP_CARD_W, EQUIP_CARD_H);
+    blit(r, a, mugman ? EQ_BACK_NOISE_MM : EQ_BACK_NOISE_CH, 0.0f, EQUIP_BACK_NOISE_Y, EQUIP_CARD_W, 162.0f);
+    text(r, a, BMF_MEMPHIS_MEDIUM, EQUIP_SLOT_TITLE[st.back_slot & 3], 0.0f, EQUIP_BACK_HEADER_Y, 50.0f,
+         SDL_Color{211, 195, 181, 255});
+
+    const bool super = (st.back_slot == EQUIP_SLOT_SUPER);
+    const bool weapons = (st.back_slot == EQUIP_SLOT_SHOT_A || st.back_slot == EQUIP_SLOT_SHOT_B);
+    blit(r, a, super ? EQ_BACK_SUPER : EQ_BACK_6, 0.0f, 0.0f, EQUIP_CARD_W, EQUIP_CARD_H);
+
+    const int n = super ? EQUIP_SUPER_COUNT : 6;
+    const float (*img)[2] = super ? EQUIP_BACK_SUPER_POS : EQUIP_BACK6_POS;
+    const float (*root)[2] = super ? BACK_SUPER_ROOT : BACK6_ROOT;
+    int equipped = -1;
+    for (int i = 0; i < n; ++i)
+    {
+        int icon = EQ_EMPTY;
+        Uint8 alpha = 255;
+        if (weapons)
+        {
+            const uint8_t w = EQUIP_WEAPON_IDS[i];
+            const bool owned = (st.owned_weapons & (1u << w)) != 0;
+            const uint8_t mine = (st.back_slot == EQUIP_SLOT_SHOT_A) ? st.shot_a : st.shot_b;
+            const uint8_t other = (st.back_slot == EQUIP_SLOT_SHOT_A) ? st.shot_b : st.shot_a;
+            if (owned)
+            {
+                if (w == mine)
+                    equipped = i;
+                icon = weapon_icon(w, st.anim_t, w == other);
+            }
+            else
+            {
+                icon = EQ_EMPTY;
+                alpha = 180;
+            }
+        }
+        else if (super)
+        {
+            const bool owned = (st.unlocked_supers & (1u << i)) != 0;
+            if (owned)
+            {
+                if (st.super_art == EQUIP_SUPER_IDS[i])
+                    equipped = i;
+                icon = EQUIP_SUPER_ICON[i] + anim_frame(st.anim_t, 3);
+            }
+            else
+            {
+                icon = EQ_EMPTY;
+                alpha = 180;
+            }
+        }
+        else
+        {
+            const bool owned = (st.owned_charms & (1u << i)) != 0;
+            if (owned)
+            {
+                if (st.charm == EQUIP_CHARM_IDS[i])
+                    equipped = i;
+                icon = EQUIP_CHARM_ICON[i] + anim_frame(st.anim_t, 3);
+            }
+            else
+            {
+                icon = EQ_EMPTY;
+                alpha = 180;
+            }
+        }
+        blit(r, a, icon, img[i][0], img[i][1], EQUIP_BACK_ICON_SIZE, EQUIP_BACK_ICON_SIZE, alpha);
+    }
+    const int ci = std::min<int>(st.back_index, n - 1);
+    draw_selector(r, a, st, root[ci][0] + BACK_CURSOR_DX, root[ci][1] + BACK_CURSOR_DY, 100.0f * EQUIP_BACK_CURSOR_SCALE);
+    if (equipped >= 0)
+        blit(r, a, EQ_EQUIP_E + anim_frame(st.anim_t, 4), root[equipped][0] + EQUIP_E_DX, root[equipped][1] + EQUIP_E_DY,
+             EQUIP_E_W, EQUIP_E_H);
+
+    const bool sel_owned = weapons ? ((st.owned_weapons & (1u << EQUIP_WEAPON_IDS[ci])) != 0)
+                         : super   ? ((st.unlocked_supers & (1u << ci)) != 0)
+                                   : ((st.owned_charms & (1u << ci)) != 0);
+    const EquipItemText locked_txt = {
+        "???",
+        "",
+        super ? "Beat a Mausoleum to unlock." : "Available at Porkrind's Emporium.",
+    };
+    const EquipItemText &t = !sel_owned ? locked_txt
+                           : weapons    ? EQUIP_WEAPON_TEXT[EQUIP_WEAPON_IDS[ci]]
+                           : super      ? EQUIP_SUPER_TEXT[ci]
+                                        : EQUIP_CHARM_TEXT[ci];
+    const SDL_Color dark = {54, 54, 54, 255};
+    text(r, a, BMF_VOGUE_EXTRABOLD, t.name, 0.0f, EQUIP_BACK_TITLE_Y, 37.0f, dark);
+    text(r, a, BMF_VOGUE_EXTRABOLD, t.subtext, 0.0f, EQUIP_BACK_EX_Y, 28.0f, dark);
+    text(r, a, BMF_MEMPHIS_MEDIUM, t.desc, 0.0f, EQUIP_BACK_DESC_Y, 24.0f, dark);
+}
+
+Sprite g_chk_atlas = {};
+bool g_chk_atlas_tried = false;
+
+void ensure_chk_atlas(SDL_Renderer *r)
+{
+    if (!g_chk_atlas_tried)
+    {
+        g_chk_atlas_tried = true;
+        g_chk_atlas = load_sprite(r, "assets/checklist_atlas_0.png");
+    }
+}
+
+void draw_chk_spr(SDL_Renderer *r, int id, float lx, float ly,
+                  Uint8 cr = 255, Uint8 cg = 255, Uint8 cb = 255, Uint8 ca = 255)
+{
+    if (!g_chk_atlas.tex || id < 0 || id >= CHK_FRAME_COUNT)
+        return;
+    const SpriteFrame &f = CHK_FRAMES[id];
+    const SDL_Rect src = {f.x, f.y, f.w, f.h};
+    const SDL_FRect dst = {HALF_W + lx + (float)f.ox, HALF_H - ly + (float)f.oy, (float)f.w, (float)f.h};
+    SDL_SetTextureColorMod(g_chk_atlas.tex, cr, cg, cb);
+    SDL_SetTextureAlphaMod(g_chk_atlas.tex, ca);
+    SDL_RenderCopyF(r, g_chk_atlas.tex, &src, &dst);
+    SDL_SetTextureColorMod(g_chk_atlas.tex, 255, 255, 255);
+    SDL_SetTextureAlphaMod(g_chk_atlas.tex, 255);
+}
+
+const char *chk_grade_str(uint8_t g)
+{
+    if (g >= 1 && g <= 13)
+        return level_grade_name(g);
+    if (g == 14)
+        return "P";
+    return "?";
+}
+
+void draw_checklist(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuState &st, const SlotProgress *p)
+{
+    ensure_chk_atlas(r);
+    if (g_chk_atlas.tex)
+        draw_chk_spr(r, CHK_EQUIP_CHECKLIST_BG, 0.0f, 0.0f);
+    else
+        blit(r, a, EQ_BACK_CH, 0.0f, 0.0f, EQUIP_CARD_W, EQUIP_CARD_H);
+
+    // Franja de pestanas de mundos (Map_UI.prefab: Icons ap=(-190, +129), World1..Finale en +0/+130/+250/+364)
+    const int sel_f = ((int)(st.anim_t * 12.0f)) % 3;
+    draw_chk_spr(r, CHK_EQUIP_CHECKLIST_SELECTOR_0001 + sel_f, -190.0f, 129.0f);
+    draw_chk_spr(r, CHK_EQUIP_CHECKLIST_WORLD_1_LIGHT, -190.0f, 129.0f);
+    draw_chk_spr(r, CHK_EQUIP_CHECKLIST_WORLD_2_DARK, -60.0f, 129.0f, 255, 255, 255, 115);
+    draw_chk_spr(r, CHK_EQUIP_CHECKLIST_WORLD_3_DARK, 60.0f, 129.0f, 255, 255, 255, 115);
+    draw_chk_spr(r, CHK_EQUIP_CHECKLIST_FINALE_LIGHT, 174.0f, 129.0f, 137, 127, 118, 145);
+
+    // Banner de columnas SOUL CONTRACTS / GRADE / TIME (World123Top ap=(-5, +79))
+    draw_chk_spr(r, CHK_EQUIP_CHECKLIST_WORLD123_TOPPER, -5.0f, 79.0f);
+
+    const SDL_Color ink = {54, 54, 54, 255};
+    const float font_sz = 22.0f;
+    const float sc = font_sz / (float)BMF_DEFS[BMF_MEMPHIS_MEDIUM].size;
+
+    struct Row
+    {
+        const char *name;
+        bool has_box;
+        bool played;
+        bool cleared;
+        bool expert;
+        uint8_t grade;
+        uint16_t time_s;
+    };
+    const uint8_t pm = p ? p->played_mask : 0u;
+    const uint8_t em = p ? p->expert_mask : 0u;
+    const uint8_t cm = p ? p->contracts_mask : 0u;
+    const Row rows[7] = {
+        {"The Root Pack",     true,  (pm & (1u << CHK_LVL_VEGGIES)) != 0, (cm & (1u << CHK_LVL_VEGGIES)) != 0, (em & (1u << CHK_LVL_VEGGIES)) != 0, p ? p->best_root_pack_grade : uint8_t(0), p ? p->best_time_s[CHK_LVL_VEGGIES] : uint16_t(0)},
+        {"Goopy Le Grande",   true,  (pm & (1u << CHK_LVL_SLIME)) != 0,   (cm & (1u << CHK_LVL_SLIME)) != 0,   (em & (1u << CHK_LVL_SLIME)) != 0,   p ? p->best_slime_grade : uint8_t(0),     p ? p->best_time_s[CHK_LVL_SLIME] : uint16_t(0)},
+        {"Hilda Berg",        true,  (pm & (1u << CHK_LVL_BLIMP)) != 0,   (cm & (1u << CHK_LVL_BLIMP)) != 0,   (em & (1u << CHK_LVL_BLIMP)) != 0,   p ? p->best_blimp_grade : uint8_t(0),     p ? p->best_time_s[CHK_LVL_BLIMP] : uint16_t(0)},
+        {"Cagney Carnation",  true,  (pm & (1u << CHK_LVL_FLOWER)) != 0,  (cm & (1u << CHK_LVL_FLOWER)) != 0,  (em & (1u << CHK_LVL_FLOWER)) != 0,  p ? p->best_flower_grade : uint8_t(0),    p ? p->best_time_s[CHK_LVL_FLOWER] : uint16_t(0)},
+        {"Ribby and Croaks",  true,  (pm & (1u << CHK_LVL_FROGS)) != 0,   (cm & (1u << CHK_LVL_FROGS)) != 0,   (em & (1u << CHK_LVL_FROGS)) != 0,   p ? p->best_frogs_grade : uint8_t(0),     p ? p->best_time_s[CHK_LVL_FROGS] : uint16_t(0)},
+        {"Forest Follies",    false, (pm & (1u << CHK_LVL_FOREST)) != 0,  p && p->forest_cleared,                false,                               p ? p->best_forest_grade : uint8_t(0),    p ? p->best_time_s[CHK_LVL_FOREST] : uint16_t(0)},
+        {"Treetop Trouble",   false, (pm & (1u << CHK_LVL_TREE)) != 0,    p && p->tree_cleared,                  false,                               p ? p->best_tree_grade : uint8_t(0),      p ? p->best_time_s[CHK_LVL_TREE] : uint16_t(0)},
+    };
+
+    static const float CHK_OX[5] = {4.2f, 2.8f, 2.1f, 3.8f, 3.8f};
+    static const float CHK_OY[5] = {3.7f, 3.1f, 2.7f, 3.8f, 3.8f};
+    static const float STAR_OX[5] = {-0.4f, -1.3f, -0.03f, -0.8f, -0.3f};
+    static const float STAR_OY[5] = {-0.6f, -1.2f, 0.5f, -0.5f, -0.5f};
+
+    const float name_lx = -200.0f;
+    const float grade_lx = 117.5f;
+    const float time_lx = 198.0f;
+    const float dot_end_sx = HALF_W + 78.0f;
+    const float dot_step = 11.0f;
+
+    for (int i = 0; i < 7; ++i)
+    {
+        const float ly = 47.0f - (float)i * 35.0f;
+        const float sy = HALF_H - ly;
+        if (rows[i].has_box)
+        {
+            draw_chk_spr(r, CHK_EQUIP_CHECKLIST_BOX_0001 + i, -223.0f, ly);
+            if (rows[i].expert)
+                draw_chk_spr(r, CHK_EQUIP_CHECKLIST_EXPERT_STAR_0001 + (i % 3), -223.0f + STAR_OX[i], ly + STAR_OY[i]);
+            else if (rows[i].cleared)
+                draw_chk_spr(r, CHK_EQUIP_CHECKLIST_CHECKMARK_0001 + i, -223.0f + CHK_OX[i], ly + CHK_OY[i]);
+        }
+
+        const char *title = (rows[i].played || rows[i].cleared || rows[i].grade > 0 || rows[i].time_s > 0) ? rows[i].name : "?????";
+        const float name_sx = HALF_W + name_lx;
+        bmf_draw_text(r, a.fonts, BMF_MEMPHIS_MEDIUM, title, name_sx, sy, font_sz, ink, false);
+
+        const float name_w = bmf_measure_line(BMF_MEMPHIS_MEDIUM, title, title + std::strlen(title), sc);
+        const float dot_start_sx = name_sx + name_w + 8.0f;
+        const int first_col = (int)std::ceil((dot_start_sx - HALF_W) / dot_step);
+        for (float dx_s = HALF_W + (float)first_col * dot_step; dx_s <= dot_end_sx; dx_s += dot_step)
+            bmf_draw_text(r, a.fonts, BMF_MEMPHIS_MEDIUM, ".", dx_s, sy, font_sz, ink, true);
+
+        const char *gtxt = (rows[i].cleared || rows[i].grade > 0) ? chk_grade_str(rows[i].grade) : "?";
+        bmf_draw_text(r, a.fonts, BMF_MEMPHIS_MEDIUM, gtxt, HALF_W + grade_lx, sy, font_sz, ink, true);
+
+        char tbuf[16];
+        if (rows[i].time_s > 0)
+            std::snprintf(tbuf, sizeof(tbuf), "%u:%02u", rows[i].time_s / 60u, rows[i].time_s % 60u);
+        else
+            std::snprintf(tbuf, sizeof(tbuf), "?");
+        bmf_draw_text(r, a.fonts, BMF_MEMPHIS_MEDIUM, tbuf, HALF_W + time_lx, sy, font_sz, ink, true);
+    }
+}
+} // namespace
+
+void equip_menu_render(SDL_Renderer *r, const EquipMenuState &st, const EquipMenuAssets &assets_in, bool mugman,
+                       const SlotProgress *progress)
+{
+    if (!st.open || !assets_in.loaded)
+        return;
+    EquipMenuAssets &assets = const_cast<EquipMenuAssets &>(assets_in);
+    if (!assets.card_target)
+    {
+        assets.card_target = SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET,
+                                               (int)EQUIP_CARD_W, (int)EQUIP_CARD_H);
+        if (assets.card_target)
+            SDL_SetTextureBlendMode(assets.card_target, SDL_BLENDMODE_BLEND);
+    }
+
+    // Fondo: el mapa queda detras oscurecido mientras la tarjeta esta arriba (CupheadMapCamera.StartBlur)
+    const float shown = std::max(0.0f, std::min(1.0f, 1.0f - (-st.pos_y) / 720.0f));
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(r, 0, 0, 0, (Uint8)(150.0f * shown));
+    SDL_RenderFillRect(r, nullptr);
+
+    if (!assets.card_target)
+        return;
+    SDL_Texture *prev = SDL_GetRenderTarget(r);
+    if (SDL_SetRenderTarget(r, assets.card_target) != 0)
+        return;
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
+    SDL_SetRenderDrawColor(r, 0, 0, 0, 0);
+    SDL_RenderClear(r);
+    if (st.rot > 90.0f)
+    {
+        if (st.back_slot == EQUIP_SLOT_LIST)
+            draw_checklist(r, assets, st, progress);
+        else
+            draw_back(r, assets, st, mugman);
+    }
+    else
+        draw_front(r, assets, st, mugman);
+    SDL_SetRenderTarget(r, prev);
+
+    // Container.localEulerAngles.y = rot (las caras traseras ya llevan SetScale(-1)): solo cambia el ancho.
+    const float k = std::fabs(std::cos(st.rot * 3.14159265f / 180.0f));
+    const float cx = 640.0f + EQUIP_PLAYERS_X;
+    const float cy = 360.0f - (EQUIP_PLAYERS_Y + st.pos_y);
+    const SDL_FRect dst = {cx - HALF_W * k, cy - HALF_H, EQUIP_CARD_W * k, EQUIP_CARD_H};
+    SDL_RenderCopyExF(r, assets.card_target, nullptr, &dst, -st.roll, nullptr, SDL_FLIP_NONE);
+}

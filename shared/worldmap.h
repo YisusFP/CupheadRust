@@ -1,0 +1,189 @@
+#pragma once
+#include <SDL.h>
+#include <cstddef>
+#include <cstdint>
+#include "assets.h"
+#include "audio.h"
+#include "bitmap_font.h"
+#include "worldmap_atlas.h"
+#include "world1_obstacles_atlas.h"
+#include "contract_atlas.h"
+
+const int MAX_MAP_DUST = 8;
+
+struct MapInput
+{
+    int8_t move_x;
+    int8_t move_y;
+};
+
+struct MapDust
+{
+    float x;
+    float y;
+    float anim_time;
+    float scale;
+    float alpha;
+    bool active;
+    uint8_t _pad0;
+    uint8_t _pad1;
+    uint8_t _pad2;
+};
+
+struct MapState
+{
+    float x;
+    float y;
+    float vx;
+    float vy;
+    float cam_x;
+    float cam_y;
+    float world_time;
+    float anim_time;
+    uint8_t dir; // 0=Up, 1=DiagUp, 2=Side, 3=DiagDown, 4=Down
+    bool flip_x;
+    bool walking;
+    uint8_t step_sfx;
+    MapDust dust[MAX_MAP_DUST];
+    uint32_t rng;
+};
+
+static_assert(sizeof(MapInput) == 2, "FFI MapInput size mismatch");
+static_assert(sizeof(MapDust) == 24, "FFI MapDust size mismatch");
+static_assert(sizeof(MapState) == 232, "FFI MapState size mismatch");
+
+extern "C"
+{
+    void map_init(MapState *state, uint32_t seed);
+    void map_update(MapState *state, const MapInput *input, float dt);
+    void map_update_gated(MapState *state, const MapInput *input, float dt, uint8_t unlocked_gates);
+    bool map_at_root_pack_entry(const MapState *state);
+    uint8_t map_entry_at(const MapState *state);
+    bool map_entry_return_pos(uint8_t id, float *x, float *y);
+    void map_place_player(MapState *state, float x, float y);
+    void map_spawn_at_root_pack(MapState *state);
+}
+
+struct WorldMapAssets
+{
+    bool loaded;
+    bool cuphead_is_mugman;
+    Sprite base_tiles[MAP_TILE_COUNT];
+    Sprite top_tiles[MAP_TILE_COUNT];
+    Sprite ent_pages[W1_ENT_PAGES];
+    Sprite wat_pages[W1_WAT_PAGES];
+    Sprite obs_pages[W1_OBS_ATLAS_PAGES];
+    Sprite cuphead;
+    Sprite entry_font_pages[END_ATLAS_PAGES];
+    Sprite bubble[4];   // img_map_ui_bubble_001..004 (MapUIInteractionDialogue)
+    Sprite bubble_stem;
+    Sprite speech_box, speech_tail, speech_arrow; // SpeechBubble.prefab (dialogos NPC)
+    Sprite glyph_box, glyph_tail; // world_map_PC_glyph_box / world_map_PC_glyph_tail
+    Sprite card_bg, card_bg_general, card_in, card_tilde, card_legal, card_fader, glyph_circle; // title_card_* (MapDifficultySelectStartUI / MapBasicStartUI)
+    Sprite card_selector[3]; // equip_checklist_selector_0001..0003
+    BitmapFontBank fonts;
+    SoundClip sfx_card_move, sfx_card_confirm, sfx_card_back;
+    Sprite card_title[5];  // [0] Botanic Panic, [1] Ruse of an Ooze, [2] Clip Joint Calamity, [3] Threatenin' Zeppelin, [4] Floral Fury (TitleCards_W1)
+    // ConfirmStartGUI (MapConfirmStartUI, run and gun): title_card_background_platforming, ranura vacia (5 cuadros) y
+    // moneda (16 cuadros) de UIImageAnimationLoop (frameDelay 0.07)
+    Sprite card_bg_platforming;
+    Sprite card_empty_slot[5];
+    Sprite card_coin[16];
+    SoundClip sfx_step[6];
+    SoundClip sfx_bridge_poof;
+    Sprite contract_pages[CONTRACT_SPR_ATLAS_PAGES];
+    SoundClip sfx_contract_open, sfx_contract_shimmer;
+    SoundClip sfx_notif_super_open, sfx_notif_super_loop, sfx_notif_coin_open, sfx_mausoleum_destr;
+};
+
+struct EquipMenuAssets;
+
+enum MapNotifKind : uint8_t
+{
+    MAP_NOTIF_CONTRACT = 0,
+    MAP_NOTIF_SUPER_I = 1,
+    MAP_NOTIF_COIN = 2,
+    MAP_NOTIF_THREE_COINS = 3,
+    MAP_NOTIF_CANTEEN = 4,
+};
+
+struct MapContractState
+{
+    bool active;
+    uint8_t kind;     // MapNotifKind
+    uint8_t boss_idx; // 0=Root Pack, 1=Slime, 2=Blimp, 3=Flower, 4=Frogs
+    int phase;        // 0=abriendo (0..1.792s), 1=esperando confirmar, 2=cerrando (0..0.60s)
+    float t;
+    float confirm_a;
+    bool open_sfx_played;
+    bool shimmer_active;
+};
+
+void worldmap_notif_start(MapContractState &st, uint8_t kind, uint8_t sub_idx = 0);
+void worldmap_contract_start(MapContractState &st, uint8_t boss_idx);
+bool worldmap_contract_update(MapContractState &st, bool confirm_pressed, float dt, AudioEngine &audio,
+                              const WorldMapAssets &assets, float sfx_scale = 1.0f);
+void worldmap_draw_contract(SDL_Renderer *r, const MapContractState &st, const WorldMapAssets &assets,
+                            const EquipMenuAssets *equip_assets = nullptr);
+
+struct MapObstacleAnimState
+{
+    uint8_t seen_gates;
+    uint8_t pending_gates;
+    int active_gate; // -1 = inactivo, 0..7 = bit
+    int phase;       // 0=pan_to, 1=poof_flash, 2=hold, 3=pan_back
+    float phase_t;
+    float cam_from_x;
+    float cam_from_y;
+    bool sfx_played;
+};
+
+void worldmap_begin_unlock_check(MapObstacleAnimState &anim, const MapState &ms, uint8_t unlocked_gates);
+bool worldmap_step_unlock_anim(MapObstacleAnimState &anim, MapState &ms, AudioEngine &audio,
+                               const WorldMapAssets &assets, float dt, float sfx_scale = 1.0f);
+
+void worldmap_load_assets(SDL_Renderer *r, WorldMapAssets &assets, bool mugman_palette = false);
+void worldmap_free_assets(WorldMapAssets &assets);
+void worldmap_play_step_sfx(AudioEngine &audio, const WorldMapAssets &assets, const MapState &ms, float sfx_scale = 1.0f);
+void worldmap_render(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets,
+                     SDL_Texture *film_grain, bool show_debug, bool present = true,
+                     bool root_pack_cleared = false, bool slime_cleared = false,
+                     uint8_t root_pack_grade = 0, uint8_t slime_grade = 0,
+                     bool frogs_cleared = false, uint8_t frogs_grade = 0,
+                     bool blimp_cleared = false, uint8_t blimp_grade = 0,
+                     bool flower_cleared = false, uint8_t flower_grade = 0,
+                     bool hidden_coin_taken = false,
+                     bool forest_cleared = false, bool tree_cleared = false,
+                     uint8_t unlocked_gates = 0xFF,
+                     uint8_t forest_grade = 0, uint8_t tree_grade = 0,
+                     const MapObstacleAnimState *obs_anim = nullptr,
+                     uint8_t contracts_mask = 0, uint8_t expert_mask = 0,
+                     bool mausoleum1_cleared = false, bool chip_relocated = false);
+const uint8_t MAP_ENTRY_VEGGIES = 1;
+const uint8_t MAP_ENTRY_SLIME = 2;
+const uint8_t MAP_ENTRY_FROGS = 3;
+const uint8_t MAP_ENTRY_BLIMP = 4;
+const uint8_t MAP_ENTRY_FLOWER = 5;
+const uint8_t MAP_ENTRY_HOUSE = 6;
+const uint8_t MAP_ENTRY_FOREST = 7; // Forest Follies (Levels.Platforming_Level_1_1)
+const uint8_t MAP_ENTRY_TREE = 8;   // Treetop Trouble (Levels.Platforming_Level_1_2)
+const uint8_t MAP_ENTRY_SHOP = 9;
+const uint8_t MAP_ENTRY_MAUSOLEUM = 10;
+const uint8_t MAP_ENTRY_SHMUP_TUT = 11;
+const uint8_t MAP_ENTRY_DIE_HOUSE = 12;
+// MapLevelLoader.askDifficulty: solo los jefes eligen dificultad; la casa, tienda, tutoriales, mausoleo y run and gun entran directo.
+inline bool map_entry_has_difficulty(uint8_t e)
+{
+    return e == MAP_ENTRY_VEGGIES || e == MAP_ENTRY_SLIME || e == MAP_ENTRY_FROGS || e == MAP_ENTRY_BLIMP
+           || e == MAP_ENTRY_FLOWER;
+}
+void worldmap_draw_entry_prompt(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets);
+void worldmap_draw_coin_hud(SDL_Renderer *r, const WorldMapAssets &assets, uint16_t coins, uint8_t contracts, float t);
+void worldmap_draw_dialogue(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets,
+                            uint8_t npc_id, const char *speaker, const char *body, float anim_t,
+                            bool chip_relocated = false);
+
+// Tarjeta de seleccion de dificultad que aparece al entrar a un nivel (difficulty: 0 Simple, 1 Regular, 2 Experto).
+// Para un run and gun dibuja la tarjeta de MapConfirmStartUI con sus monedas (bit i = moneda i recogida).
+void worldmap_draw_difficulty_card(SDL_Renderer *r, const WorldMapAssets &assets, uint8_t entry,
+                                   uint8_t difficulty, bool expert_unlocked, float t, uint8_t coins = 0);

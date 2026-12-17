@@ -1,0 +1,160 @@
+#include "render.h"
+#include "render_anim.h"
+#include "render_blimp_draw.h"
+#include "shmup_tut_atlas.h"
+#include "bitmap_font.h"
+#include "ffi_core.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+namespace
+{
+BitmapFontBank g_shmup_fonts;
+bool g_shmup_fonts_loaded = false;
+Sprite g_stut_atlas[STUT_ATLAS_PAGES] = {};
+bool g_stut_atlas_tried = false;
+
+void ensure_stut_assets(SDL_Renderer *r)
+{
+    if (!g_shmup_fonts_loaded)
+    {
+        g_shmup_fonts_loaded = true;
+        bmf_load(r, g_shmup_fonts, BMF_MEMPHIS_MEDIUM);
+        bmf_load(r, g_shmup_fonts, BMF_VOGUE_EXTRABOLD);
+    }
+    if (!g_stut_atlas_tried)
+    {
+        g_stut_atlas_tried = true;
+        char path[64];
+        for (int i = 0; i < STUT_ATLAS_PAGES; ++i)
+        {
+            std::snprintf(path, sizeof(path), "assets/shmup_tut_atlas_%d.png", i);
+            g_stut_atlas[i] = load_sprite(r, path);
+        }
+    }
+}
+
+void fill_circle(SDL_Renderer *r, float cx, float cy, float rad, SDL_Color col)
+{
+    SDL_SetRenderDrawColor(r, col.r, col.g, col.b, col.a);
+    const int ir = (int)rad;
+    for (int dy = -ir; dy <= ir; dy += 2)
+    {
+        const float dx = std::sqrt(std::max(0.0f, rad * rad - (float)(dy * dy)));
+        SDL_FRect row = {cx - dx, cy + (float)dy, dx * 2.0f, 2.0f};
+        SDL_RenderFillRectF(r, &row);
+    }
+}
+} // namespace
+
+void draw_shmup_tutorial_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
+{
+    ensure_stut_assets(r);
+
+    ShmupTutView sv;
+    if (!shmup_tutorial_view(&state, &sv))
+    {
+        g_cam_x = -86.0f;
+        g_cam_y = 185.0f;
+        g_cam_zoom = 1.0f;
+        SDL_SetRenderDrawColor(r, 30, 56, 86, 255);
+        SDL_RenderClear(r);
+        return;
+    }
+
+    g_cam_x = sv.cam_x;
+    g_cam_y = sv.cam_y;
+    g_cam_zoom = 1.0f;
+
+    SDL_SetRenderDrawColor(r, 30, 56, 86, 255);
+    SDL_RenderClear(r);
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+
+    // Blueprint oficial animado + linework de tutorial
+    if (g_stut_atlas[0].tex)
+    {
+        const int bg_idx = ((int)(state.world_time * 12.0f)) % 8;
+        draw_sprite_frame(r, g_stut_atlas, STUT_FRAMES[STUT_SHMUP_TUTORIAL_BLUEPRINT_BG_0001 + bg_idx],
+                          640.0f, 360.0f, false, false);
+        draw_sprite_frame(r, g_stut_atlas, STUT_FRAMES[STUT_SHMUP_TUTORIAL_LINEWORK],
+                          640.0f, 360.0f, false, false);
+    }
+
+    // Esferas rosas oficiales de parry
+    for (int i = 0; i < 2; ++i)
+    {
+        if (!sv.target_active[i])
+            continue;
+        const float tx = to_screen_fx(sv.target_x[i]);
+        const float ty = to_screen_fy(sv.target_y[i]);
+        if (g_stut_atlas[STUT_FRAMES[STUT_SHMUP_TUTORIAL_PINK_SPHERE_1].page].tex)
+            draw_sprite_frame(r, g_stut_atlas, STUT_FRAMES[STUT_SHMUP_TUTORIAL_PINK_SPHERE_1 + (i % 2)],
+                              tx, ty, false, false);
+        else
+            fill_circle(r, tx, ty, 24.0f, SDL_Color{255, 165, 220, 255});
+    }
+
+    // Letrero oficial EXIT (ShmupTutorialExitSign.cs)
+    const float ex = to_screen_fx(sv.exit_x);
+    const float ey = to_screen_fy(sv.exit_y);
+    if (g_stut_atlas[STUT_FRAMES[STUT_SHMUP_TUTORIAL_EXIT].page].tex)
+    {
+        draw_sprite_frame(r, g_stut_atlas, STUT_FRAMES[STUT_SHMUP_TUTORIAL_EXIT], ex, ey, false, sv.in_exit != 0);
+    }
+    if (sv.in_exit)
+    {
+        bmf_draw_text(r, g_shmup_fonts, BMF_VOGUE_EXTRABOLD, "Z: EXIT", ex, ey - 38.0f, 20.0f,
+                      SDL_Color{255, 240, 150, 255}, true);
+    }
+
+    // Avion (reutiliza blimp atlas)
+    const BlimpAtlas atlas = blimp_main_atlas(assets.blimp);
+    const BlimpAtlas extra = blimp_extra_atlas(assets.blimp_extra);
+    if (assets.blimp[0].tex)
+    {
+        int anim = BL_BASE_PL + sv.plane_anim_state;
+        if (sv.shrunk && BLIMP_ANIMS[BL_BASE_PLS + sv.plane_anim_state].count > 0)
+            anim = BL_BASE_PLS + sv.plane_anim_state;
+        blimp_draw_anim(r, atlas, anim, sv.plane_anim_t, sv.plane_x, sv.plane_y, false, -(double)sv.plane_rot);
+    }
+
+    // Peashots basicos
+    for (int i = 0; i < MAX_BULLETS; ++i)
+    {
+        const Bullet &b = state.bullets[i];
+        if (!b.active)
+            continue;
+        if (assets.blimp[0].tex)
+            blimp_draw_anim(r, atlas, BL_BASE_PW + 7, state.world_time + i * 0.04f, b.x, b.y);
+    }
+
+    // EX / Mini-Bombas / Explosiones usando sprites reales de blimp_atlas
+    for (int i = 0; i < sv.shot_count; ++i)
+    {
+        const ShmupTutShotView &sh = sv.shots[i];
+        if (!sh.active)
+            continue;
+        if (sh.kind == 0 && assets.blimp_extra[0].tex)
+        {
+            blimp_draw_chain(r, extra, BX_EX_FIRE_INTRO, BX_EX_FIRE_LOOP, sh.t, sh.x, sh.y);
+            blimp_draw_chain(r, extra, BX_EX_INTRO, BX_EX_LOOP, sh.t, sh.x, sh.y);
+        }
+        else if ((sh.kind == 2 || sh.kind == 3) && assets.blimp[0].tex)
+        {
+            blimp_draw_anim(r, atlas, BE_3_ENEMYEXPLODE, sh.t, sh.x, sh.y);
+        }
+        else if (assets.blimp[0].tex)
+        {
+            blimp_draw_anim(r, atlas, BL_BASE_PW + 7, state.world_time + i * 0.04f, sh.x, sh.y, false, 45.0);
+        }
+    }
+
+    if (sv.bomb_unlocked)
+    {
+        const char *wlabel = (sv.weapon == 1) ? "WEAPON: MINI-BOMB (TAB)" : "WEAPON: PEASHOT (TAB)";
+        bmf_draw_text_right(r, g_shmup_fonts, BMF_MEMPHIS_MEDIUM, wlabel, 1252.0f, 688.0f, 20.0f,
+                            SDL_Color{230, 242, 255, 225});
+    }
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
+}

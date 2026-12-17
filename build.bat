@@ -1,20 +1,26 @@
 @echo off
-
-where cl >nul 2>nul || call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat" >nul
-
-pushd core
-cargo build --release
-if errorlevel 1 (
-    popd
-    exit /b 1
-)
-popd
-
-if not exist build mkdir build
-
-cl /nologo /O2 /EHsc /I third_party\SDL2\include /I third_party\stb plataform_pc\*.cpp /Fe:cuphead_demake.exe /Fo:build\ /link core\target\release\cuphead_core.lib third_party\SDL2\lib\x64\SDL2.lib ws2_32.lib userenv.lib bcrypt.lib ntdll.lib advapi32.lib synchronization.lib /SUBSYSTEM:CONSOLE
+setlocal
+cd /d "%~dp0"
+if /i "%~1"=="pc" goto pc
+if /i "%~1"=="psp" goto psp
+if /i "%~1"=="all" goto pc
+if /i "%~1"=="test" goto test
+if /i "%~1"=="installer" goto installer
+echo Uso: build.bat pc ^| psp ^| all ^| test ^| installer
+exit /b 2
+:pc
+call build_pc.bat
 if errorlevel 1 exit /b 1
-
-copy /Y third_party\SDL2\lib\x64\SDL2.dll . >nul
-echo Compilado OK!
-cuphead_demake.exe
+if /i "%~1"=="pc" exit /b 0
+:psp
+call build_psp.bat
+exit /b %errorlevel%
+:test
+cd core
+cargo test --release
+if errorlevel 1 exit /b 1
+cargo test --release -- golden_master --nocapture
+exit /b %errorlevel%
+:installer
+powershell.exe -NoProfile -File installer\build.ps1
+exit /b %errorlevel%

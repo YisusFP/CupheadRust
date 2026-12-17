@@ -1,0 +1,634 @@
+#include "menu_profile.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cerrno>
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#else
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+
+namespace
+{
+constexpr char profile_path[] = "build/saves.dat";
+constexpr int slot_bytes = 12;
+constexpr int options_bytes_v1 = 8;
+constexpr int options_bytes_v2 = 13;
+constexpr int progress_offset = slot_bytes + options_bytes_v2;
+constexpr int extras_offset = progress_offset + 3;
+constexpr int extras_per_slot = 7;
+constexpr int profile_bytes_v3 = extras_offset;
+constexpr int profile_bytes_v4 = extras_offset + 3 * extras_per_slot;
+constexpr int weapons_offset = profile_bytes_v4; // v5: Shot-A, Shot-B+1 por ranura
+constexpr int profile_bytes_v5 = weapons_offset + 3 * 2;
+constexpr int runs_offset = profile_bytes_v5; // v6: niveles extra y monedas por ranura
+constexpr int runs_per_slot = 3;               // [bit0 Hilda, bit1 Forest Follies, bit2 Treetop Trouble], monedas 1-1, 1-2
+constexpr int profile_bytes_v6 = runs_offset + 3 * runs_per_slot;
+constexpr int v7_offset = profile_bytes_v6; // v7: monedas, tienda, equipamiento y progreso Isla 1
+constexpr int v7_per_slot = 12;
+constexpr int profile_bytes_v7 = v7_offset + 3 * v7_per_slot;
+constexpr int v8_offset = profile_bytes_v7; // v8: mejores tiempos, grados Run & Gun, jugado y experto
+constexpr int v8_per_slot = 18;
+constexpr int profile_bytes_v8 = v8_offset + 3 * v8_per_slot;
+constexpr int v9_offset = profile_bytes_v8; // v9: mascara de contratos (solo Regular/Expert)
+constexpr int v9_per_slot = 1;
+constexpr int profile_bytes = v9_offset + 3 * v9_per_slot;
+constexpr uint8_t options_version_v1 = 1;
+constexpr uint8_t options_version_v2 = 2;
+constexpr uint8_t profile_version_v3 = 3;
+constexpr uint8_t profile_version_v4 = 4;
+constexpr uint8_t profile_version_v5 = 5;
+constexpr uint8_t profile_version_v6 = 6;
+constexpr uint8_t profile_version_v7 = 7;
+constexpr uint8_t profile_version_v8 = 8;
+constexpr uint8_t profile_version_v9 = 9;
+
+uint8_t popcount5(uint8_t m)
+{
+    uint8_t c = 0;
+    for (int b = 0; b < 5; ++b)
+        c += (m & (1u << b)) != 0 ? 1 : 0;
+    return c;
+}
+
+bool at_least_v3(uint8_t v)
+{
+    return v == profile_version_v3 || v == profile_version_v4 || v == profile_version_v5 || v == profile_version_v6
+           || v == profile_version_v7 || v == profile_version_v8 || v == profile_version_v9;
+}
+bool at_least_v5(uint8_t v)
+{
+    return v == profile_version_v5 || v == profile_version_v6 || v == profile_version_v7 || v == profile_version_v8
+           || v == profile_version_v9;
+}
+bool at_least_v6(uint8_t v)
+{
+    return v == profile_version_v6 || v == profile_version_v7 || v == profile_version_v8 || v == profile_version_v9;
+}
+bool at_least_v7(uint8_t v) { return v == profile_version_v7 || v == profile_version_v8 || v == profile_version_v9; }
+bool at_least_v8(uint8_t v) { return v == profile_version_v8 || v == profile_version_v9; }
+
+bool update_best_time(SlotProgress &progress, uint8_t chk_idx, uint16_t clear_time_s, uint8_t grade, uint8_t prev_best_grade)
+{
+    if (chk_idx >= 7 || clear_time_s == 0)
+        return false;
+    uint16_t &best = progress.best_time_s[chk_idx];
+    if (best == 0 || grade > prev_best_grade || (grade == prev_best_grade && clear_time_s < best))
+    {
+        best = clear_time_s;
+        return true;
+    }
+    return false;
+}
+}
+
+void title_menu_load_profile(MenuState &ms, ProfileProgress &progress)
+{
+    progress = {};
+    read_profile_file(ms, progress, profile_path, false); // Keep legacy PC imports compatible.
+}
+
+ProfileRead read_profile_file(MenuState &ms, ProfileProgress &progress, const char *path, bool strict)
+{
+    FILE *file = std::fopen(path, "rb");
+    if (!file)
+        return errno == ENOENT ? ProfileRead::Missing : ProfileRead::Unreadable;
+
+    uint8_t bytes[profile_bytes + 1] = {};
+    const size_t length = std::fread(bytes, 1, sizeof(bytes), file);
+    const bool failed = std::ferror(file) != 0;
+    if (std::fclose(file) || failed)
+        return ProfileRead::Unreadable;
+    // Legacy slot-only saves have no version byte. Never decode a partial
+    // newer save as an earlier version just because its prefix fits.
+    constexpr size_t sizes[] = {0, slot_bytes + options_bytes_v1, progress_offset,
+        profile_bytes_v3, profile_bytes_v4, profile_bytes_v5, profile_bytes_v6,
+        profile_bytes_v7, profile_bytes_v8, profile_bytes};
+    if (length < slot_bytes || (strict && length != slot_bytes && (bytes[12] == 0 ||
+        bytes[12] > profile_version_v9 || length != sizes[bytes[12]])))
+        return ProfileRead::Invalid;
+    progress = {};
+
+    for (int i = 0; i < 3; ++i)
+    {
+        const uint8_t *slot = bytes + i * 4;
+        ms.slots[i] = {slot[0] == 1, slot[1] == 1, slot[2], slot[3]};
+        if (!ms.slots[i].used)
+            continue;
+        if (length >= profile_bytes_v3 && at_least_v3(bytes[12]))
+        {
+            const uint8_t saved = bytes[progress_offset + i];
+            if (saved <= 13)
+                progress.slots[i] = {saved != 0, static_cast<uint8_t>(saved > 1 ? saved - 1 : 0)};
+        }
+        else if (ms.slots[i].world != 0 && ms.slots[i].percent >= 15)
+        {
+            // Previous builds only advanced to 15 percent on the first clear.
+            progress.slots[i].root_pack_cleared = true;
+        }
+    }
+    if (length >= profile_bytes_v4 && (bytes[12] == profile_version_v4 || at_least_v5(bytes[12])))
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            const uint8_t *e = bytes + extras_offset + i * extras_per_slot;
+            if (!ms.slots[i].used)
+                continue;
+            SlotProgress &p = progress.slots[i];
+            p.slime_cleared = e[0] == 1;
+            p.best_slime_grade = e[1] <= 13 ? e[1] : 0;
+            p.map_valid = e[2] == 1;
+            p.map_x_cm = static_cast<int16_t>(e[3] | (e[4] << 8));
+            p.map_y_cm = static_cast<int16_t>(e[5] | (e[6] << 8));
+        }
+    }
+    if (length >= profile_bytes_v6 && at_least_v6(bytes[12]))
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            if (!ms.slots[i].used)
+                continue;
+            const uint8_t *r = bytes + runs_offset + i * runs_per_slot;
+            SlotProgress &p = progress.slots[i];
+            p.blimp_cleared = (r[0] & 1) != 0;
+            p.forest_cleared = (r[0] & 2) != 0;
+            p.tree_cleared = (r[0] & 4) != 0;
+            p.forest_coins = r[1] & 31;
+            p.tree_coins = r[2] & 31;
+        }
+    }
+    if (length >= profile_bytes_v7 && at_least_v7(bytes[12]))
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            if (!ms.slots[i].used)
+                continue;
+            const uint8_t *v = bytes + v7_offset + i * v7_per_slot;
+            SlotProgress &p = progress.slots[i];
+            p.coins = static_cast<uint16_t>(v[0] | (v[1] << 8));
+            p.owned_weapons = static_cast<uint8_t>(v[2] | 1u);
+            p.owned_charms = v[3] & 63u;
+            p.unlocked_supers = v[4];
+            p.equipped_super = v[5];
+            p.equipped_charm = v[6];
+            p.frogs_cleared = (v[7] & 1) != 0;
+            p.flower_cleared = (v[7] & 2) != 0;
+            p.mausoleum1_cleared = (v[7] & 4) != 0;
+            p.shmup_tut_cleared = (v[7] & 8) != 0;
+            p.plane_bomb_unlocked = (v[7] & 16) != 0;
+            p.die_house_cleared = (v[7] & 32) != 0;
+            p.best_frogs_grade = v[8] <= 13 ? v[8] : 0;
+            p.best_flower_grade = v[9] <= 13 ? v[9] : 0;
+            p.best_blimp_grade = v[10] <= 13 ? v[10] : 0;
+            p.map_flags = v[11];
+        }
+    }
+    else
+    {
+        // Migracion desde v1..v6: Peashooter siempre en propiedad y contratos previos inferidos
+        for (int i = 0; i < 3; ++i)
+        {
+            if (!ms.slots[i].used)
+                continue;
+            SlotProgress &p = progress.slots[i];
+            p.owned_weapons |= 1u;
+            if (ms.slots[i].percent >= 45)
+                p.frogs_cleared = true;
+            if (ms.slots[i].percent >= 60)
+                p.flower_cleared = true;
+            p.coins = static_cast<uint16_t>(popcount5(p.forest_coins) + popcount5(p.tree_coins));
+        }
+    }
+    if (length >= profile_bytes_v8 && at_least_v8(bytes[12]))
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            if (!ms.slots[i].used)
+                continue;
+            const uint8_t *v8 = bytes + v8_offset + i * v8_per_slot;
+            SlotProgress &p = progress.slots[i];
+            for (int k = 0; k < 7; ++k)
+                p.best_time_s[k] = static_cast<uint16_t>(v8[k * 2] | (v8[k * 2 + 1] << 8));
+            p.best_forest_grade = v8[14] <= 14 ? v8[14] : 0;
+            p.best_tree_grade = v8[15] <= 14 ? v8[15] : 0;
+            p.played_mask = v8[16];
+            p.expert_mask = v8[17];
+        }
+    }
+    else
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            if (!ms.slots[i].used)
+                continue;
+            SlotProgress &p = progress.slots[i];
+            if (p.root_pack_cleared) p.played_mask |= (1u << CHK_LVL_VEGGIES);
+            if (p.slime_cleared)     p.played_mask |= (1u << CHK_LVL_SLIME);
+            if (p.blimp_cleared)     p.played_mask |= (1u << CHK_LVL_BLIMP);
+            if (p.flower_cleared)    p.played_mask |= (1u << CHK_LVL_FLOWER);
+            if (p.frogs_cleared)     p.played_mask |= (1u << CHK_LVL_FROGS);
+            if (p.forest_cleared)    p.played_mask |= (1u << CHK_LVL_FOREST);
+            if (p.tree_cleared)      p.played_mask |= (1u << CHK_LVL_TREE);
+        }
+    }
+    if (length >= profile_bytes && bytes[12] == profile_version_v9)
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            if (!ms.slots[i].used)
+                continue;
+            progress.slots[i].contracts_mask = bytes[v9_offset + i] & 31u;
+        }
+    }
+    else
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            if (!ms.slots[i].used)
+                continue;
+            SlotProgress &p = progress.slots[i];
+            p.contracts_mask = static_cast<uint8_t>((p.root_pack_cleared ? (1u << CHK_LVL_VEGGIES) : 0u)
+                                                    | (p.slime_cleared ? (1u << CHK_LVL_SLIME) : 0u)
+                                                    | (p.blimp_cleared ? (1u << CHK_LVL_BLIMP) : 0u)
+                                                    | (p.flower_cleared ? (1u << CHK_LVL_FLOWER) : 0u)
+                                                    | (p.frogs_cleared ? (1u << CHK_LVL_FROGS) : 0u));
+        }
+    }
+    if (length >= profile_bytes_v5 && at_least_v5(bytes[12]))
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            if (!ms.slots[i].used)
+                continue;
+            const uint8_t *w = bytes + weapons_offset + i * 2;
+            slot_set_shots(progress.slots[i], w[0], w[1] == 0 ? 0xFF : static_cast<uint8_t>(w[1] - 1));
+        }
+    }
+    if (length >= profile_bytes_v7 && at_least_v7(bytes[12]))
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            if (ms.slots[i].used)
+                ms.slots[i].percent = compute_completion_percent(progress.slots[i]);
+        }
+    }
+    if (length >= slot_bytes + options_bytes_v1 &&
+        (bytes[12] == options_version_v1 || bytes[12] == options_version_v2 || at_least_v3(bytes[12])))
+    {
+        ms.master_vol = bytes[13] <= 10 ? bytes[13] : ms.master_vol;
+        ms.music_vol = bytes[14] <= 10 ? bytes[14] : ms.music_vol;
+        ms.sfx_vol = bytes[15] <= 10 ? bytes[15] : ms.sfx_vol;
+        ms.vintage_mode = bytes[16] == 1;
+        ms.fullscreen = bytes[17] == 1;
+        ms.filter = bytes[18] <= 2 ? bytes[18] : ms.filter;
+        ms.language = bytes[19] <= 2 ? bytes[19] : ms.language;
+    }
+    if (length >= progress_offset && (bytes[12] == options_version_v2 || at_least_v3(bytes[12])))
+    {
+        ms.resolution = bytes[20] <= 2 ? bytes[20] : ms.resolution;
+        ms.vsync = bytes[21] == 1;
+        ms.overscan = bytes[22] <= 10 ? bytes[22] : ms.overscan;
+        ms.brightness = bytes[23] <= 10 ? bytes[23] : ms.brightness;
+        ms.color_bleed = bytes[24] <= 10 ? bytes[24] : ms.color_bleed;
+    }
+    return ProfileRead::Complete;
+}
+
+uint8_t compute_completion_percent(const SlotProgress &progress)
+{
+    // PlayerData.GetCompletionPercentage (PlayerData.cs:1723-1787) para Isla 1 base
+    const int bosses_cleared = (progress.root_pack_cleared ? 1 : 0) + (progress.slime_cleared ? 1 : 0)
+                             + (progress.frogs_cleared ? 1 : 0) + (progress.blimp_cleared ? 1 : 0)
+                             + (progress.flower_cleared ? 1 : 0);
+    const int bosses_normal_plus = popcount5(progress.contracts_mask);
+    const int bosses_expert = popcount5(progress.expert_mask);
+    const int rg_cleared = (progress.forest_cleared ? 1 : 0) + (progress.tree_cleared ? 1 : 0);
+    const int supers = ((progress.unlocked_supers & 1u) != 0) ? 1 : 0;
+    const int coins = ((progress.map_flags & MAP_FLAG_TUT_COIN) ? 1 : 0)
+                    + ((progress.map_flags & MAP_FLAG_MAC_COIN) ? 3 : 0)
+                    + ((progress.map_flags & MAP_FLAG_HIDDEN_COIN) ? 1 : 0)
+                    + popcount5(progress.forest_coins) + popcount5(progress.tree_coins);
+    const double pct = bosses_cleared * 1.5 + rg_cleared * 1.5 + coins * 0.5 + supers * 1.5
+                     + bosses_normal_plus * 2.0 + bosses_expert * 5.0;
+    const long rounded = std::lrint(pct);
+    return static_cast<uint8_t>(std::max<long>(0L, std::min<long>(200L, rounded)));
+}
+
+bool record_level_played(SlotProgress &progress, uint8_t chk_idx)
+{
+    if (chk_idx >= 7)
+        return false;
+    const uint8_t bit = static_cast<uint8_t>(1u << chk_idx);
+    if ((progress.played_mask & bit) != 0)
+        return false;
+    progress.played_mask |= bit;
+    return true;
+}
+
+bool record_root_pack_win(SaveSlot &slot, SlotProgress &progress, uint8_t grade, uint16_t clear_time_s, bool expert, bool award_contract)
+{
+    if (!slot.used)
+        return false;
+    const uint8_t prev_best = progress.best_root_pack_grade;
+    const uint8_t best = std::max(grade, prev_best);
+    const uint8_t exp_bit = expert ? static_cast<uint8_t>(1u << CHK_LVL_VEGGIES) : 0u;
+    const uint8_t ctr_bit = award_contract ? static_cast<uint8_t>(1u << CHK_LVL_VEGGIES) : 0u;
+    const bool t_upd = update_best_time(progress, CHK_LVL_VEGGIES, clear_time_s, grade, prev_best);
+    const bool p_upd = record_level_played(progress, CHK_LVL_VEGGIES);
+    const bool e_upd = (progress.expert_mask & exp_bit) != exp_bit;
+    const bool c_upd = (progress.contracts_mask & ctr_bit) != ctr_bit;
+    const bool was_cleared = progress.root_pack_cleared;
+    // Solo los campos de la Raiz: con progress = {true, best} se perdian Slime, el mapa y las armas.
+    progress.root_pack_cleared = true;
+    progress.best_root_pack_grade = best;
+    progress.expert_mask |= exp_bit;
+    progress.contracts_mask |= ctr_bit;
+    const uint8_t next_pct = compute_completion_percent(progress);
+    const uint8_t next_world = std::max<uint8_t>(slot.world, 1);
+    if (!t_upd && !p_upd && !e_upd && !c_upd && was_cleared && prev_best == best
+        && slot.world == next_world && slot.percent == next_pct)
+        return false;
+    slot.world = next_world;
+    slot.percent = next_pct;
+    return true;
+}
+
+bool record_slime_win(SaveSlot &slot, SlotProgress &progress, uint8_t grade, uint16_t clear_time_s, bool expert, bool award_contract)
+{
+    if (!slot.used)
+        return false;
+    const uint8_t prev_best = progress.best_slime_grade;
+    const uint8_t best = std::max(grade, prev_best);
+    const uint8_t exp_bit = expert ? static_cast<uint8_t>(1u << CHK_LVL_SLIME) : 0u;
+    const uint8_t ctr_bit = award_contract ? static_cast<uint8_t>(1u << CHK_LVL_SLIME) : 0u;
+    const bool t_upd = update_best_time(progress, CHK_LVL_SLIME, clear_time_s, grade, prev_best);
+    const bool p_upd = record_level_played(progress, CHK_LVL_SLIME);
+    const bool e_upd = (progress.expert_mask & exp_bit) != exp_bit;
+    const bool c_upd = (progress.contracts_mask & ctr_bit) != ctr_bit;
+    const bool was_cleared = progress.slime_cleared;
+    progress.slime_cleared = true;
+    progress.best_slime_grade = best;
+    progress.expert_mask |= exp_bit;
+    progress.contracts_mask |= ctr_bit;
+    const uint8_t next_pct = compute_completion_percent(progress);
+    const uint8_t next_world = std::max<uint8_t>(slot.world, 1);
+    if (!t_upd && !p_upd && !e_upd && !c_upd && was_cleared && prev_best == best
+        && slot.world == next_world && slot.percent == next_pct)
+        return false;
+    slot.world = next_world;
+    slot.percent = next_pct;
+    return true;
+}
+
+bool record_frogs_win(SaveSlot &slot, SlotProgress &progress, uint8_t grade, uint16_t clear_time_s, bool expert, bool award_contract)
+{
+    if (!slot.used)
+        return false;
+    const uint8_t prev_best = progress.best_frogs_grade;
+    const uint8_t best = std::max(grade, prev_best);
+    const uint8_t exp_bit = expert ? static_cast<uint8_t>(1u << CHK_LVL_FROGS) : 0u;
+    const uint8_t ctr_bit = award_contract ? static_cast<uint8_t>(1u << CHK_LVL_FROGS) : 0u;
+    const bool t_upd = update_best_time(progress, CHK_LVL_FROGS, clear_time_s, grade, prev_best);
+    const bool p_upd = record_level_played(progress, CHK_LVL_FROGS);
+    const bool e_upd = (progress.expert_mask & exp_bit) != exp_bit;
+    const bool c_upd = (progress.contracts_mask & ctr_bit) != ctr_bit;
+    const bool was_cleared = progress.frogs_cleared;
+    progress.frogs_cleared = true;
+    progress.best_frogs_grade = best;
+    progress.expert_mask |= exp_bit;
+    progress.contracts_mask |= ctr_bit;
+    const uint8_t next_pct = compute_completion_percent(progress);
+    const uint8_t next_world = std::max<uint8_t>(slot.world, 1);
+    if (!t_upd && !p_upd && !e_upd && !c_upd && was_cleared && prev_best == best
+        && slot.world == next_world && slot.percent == next_pct)
+        return false;
+    slot.world = next_world;
+    slot.percent = next_pct;
+    return true;
+}
+
+bool record_flower_win(SaveSlot &slot, SlotProgress &progress, uint8_t grade, uint16_t clear_time_s, bool expert, bool award_contract)
+{
+    if (!slot.used)
+        return false;
+    const uint8_t prev_best = progress.best_flower_grade;
+    const uint8_t best = std::max(grade, prev_best);
+    const uint8_t exp_bit = expert ? static_cast<uint8_t>(1u << CHK_LVL_FLOWER) : 0u;
+    const uint8_t ctr_bit = award_contract ? static_cast<uint8_t>(1u << CHK_LVL_FLOWER) : 0u;
+    const bool t_upd = update_best_time(progress, CHK_LVL_FLOWER, clear_time_s, grade, prev_best);
+    const bool p_upd = record_level_played(progress, CHK_LVL_FLOWER);
+    const bool e_upd = (progress.expert_mask & exp_bit) != exp_bit;
+    const bool c_upd = (progress.contracts_mask & ctr_bit) != ctr_bit;
+    const bool was_cleared = progress.flower_cleared;
+    progress.flower_cleared = true;
+    progress.best_flower_grade = best;
+    progress.expert_mask |= exp_bit;
+    progress.contracts_mask |= ctr_bit;
+    const uint8_t next_pct = compute_completion_percent(progress);
+    const uint8_t next_world = std::max<uint8_t>(slot.world, 1);
+    if (!t_upd && !p_upd && !e_upd && !c_upd && was_cleared && prev_best == best
+        && slot.world == next_world && slot.percent == next_pct)
+        return false;
+    slot.world = next_world;
+    slot.percent = next_pct;
+    return true;
+}
+
+bool record_blimp_win(SaveSlot &slot, SlotProgress &progress, uint8_t grade, uint16_t clear_time_s, bool expert, bool award_contract)
+{
+    if (!slot.used)
+        return false;
+    const uint8_t prev_best = progress.best_blimp_grade;
+    const uint8_t best = std::max(grade, prev_best);
+    const uint8_t exp_bit = expert ? static_cast<uint8_t>(1u << CHK_LVL_BLIMP) : 0u;
+    const uint8_t ctr_bit = award_contract ? static_cast<uint8_t>(1u << CHK_LVL_BLIMP) : 0u;
+    const bool t_upd = update_best_time(progress, CHK_LVL_BLIMP, clear_time_s, grade, prev_best);
+    const bool p_upd = record_level_played(progress, CHK_LVL_BLIMP);
+    const bool e_upd = (progress.expert_mask & exp_bit) != exp_bit;
+    const bool c_upd = (progress.contracts_mask & ctr_bit) != ctr_bit;
+    const bool was_cleared = progress.blimp_cleared;
+    progress.blimp_cleared = true;
+    progress.best_blimp_grade = best;
+    progress.expert_mask |= exp_bit;
+    progress.contracts_mask |= ctr_bit;
+    const uint8_t next_pct = compute_completion_percent(progress);
+    const uint8_t next_world = std::max<uint8_t>(slot.world, 1);
+    if (!t_upd && !p_upd && !e_upd && !c_upd && was_cleared && prev_best == best
+        && slot.world == next_world && slot.percent == next_pct)
+        return false;
+    slot.world = next_world;
+    slot.percent = next_pct;
+    return true;
+}
+
+bool record_platforming_win(SaveSlot &slot, SlotProgress &progress, bool tree, uint8_t coins, uint8_t grade, uint16_t clear_time_s)
+{
+    // LevelCoin.OnLevelComplete -> PlayerData.ApplyLevelCoins: las monedas del intento cuentan al terminar el nivel.
+    if (!slot.used)
+        return false;
+    const uint8_t chk_idx = tree ? CHK_LVL_TREE : CHK_LVL_FOREST;
+    bool &cleared = tree ? progress.tree_cleared : progress.forest_cleared;
+    uint8_t &saved = tree ? progress.tree_coins : progress.forest_coins;
+    uint8_t &best_g = tree ? progress.best_tree_grade : progress.best_forest_grade;
+    const uint8_t prev_best = best_g;
+    const uint8_t next_g = std::max(grade, prev_best);
+    const uint8_t added = static_cast<uint8_t>((coins & ~saved) & 31);
+    const uint8_t merged = static_cast<uint8_t>(saved | added);
+    const bool t_upd = update_best_time(progress, chk_idx, clear_time_s, grade, prev_best);
+    const bool p_upd = record_level_played(progress, chk_idx);
+    const bool was_cleared = cleared;
+    const uint8_t prev_saved = saved;
+    cleared = true;
+    saved = merged;
+    best_g = next_g;
+    progress.coins = static_cast<uint16_t>(progress.coins + popcount5(added));
+    const uint8_t next_pct = compute_completion_percent(progress);
+    const uint8_t next_world = std::max<uint8_t>(slot.world, 1);
+    if (was_cleared && merged == prev_saved && next_g == prev_best && !t_upd && !p_upd
+        && slot.world == next_world && slot.percent == next_pct)
+        return false;
+    slot.world = next_world;
+    slot.percent = next_pct;
+    return true;
+}
+
+bool record_mausoleum1_win(SaveSlot &slot, SlotProgress &progress)
+{
+    if (!slot.used)
+        return false;
+    const bool prev_cleared = progress.mausoleum1_cleared && (progress.unlocked_supers & 1u) != 0;
+    progress.mausoleum1_cleared = true;
+    progress.unlocked_supers |= 1u;
+    const uint8_t next_pct = compute_completion_percent(progress);
+    const uint8_t next_world = std::max<uint8_t>(slot.world, 1);
+    if (prev_cleared && slot.world == next_world && slot.percent == next_pct)
+        return false;
+    slot.world = next_world;
+    slot.percent = next_pct;
+    return true;
+}
+
+bool record_shmup_tut_win(SaveSlot &slot, SlotProgress &progress)
+{
+    if (!slot.used || progress.shmup_tut_cleared)
+        return false;
+    progress.shmup_tut_cleared = true;
+    return true;
+}
+
+bool record_tutorial_coin(SaveSlot &slot, SlotProgress &progress)
+{
+    if (!slot.used || (progress.map_flags & 1u) != 0)
+        return false;
+    progress.map_flags |= 1u;
+    progress.coins = static_cast<uint16_t>(progress.coins + 1);
+    slot.percent = compute_completion_percent(progress);
+    return true;
+}
+
+bool title_menu_save_profile(const MenuState &ms, const ProfileProgress &progress)
+{
+    uint8_t bytes[profile_bytes] = {};
+    for (int i = 0; i < 3; ++i)
+    {
+        const SaveSlot &slot = ms.slots[i];
+        bytes[i * 4] = slot.used;
+        bytes[i * 4 + 1] = slot.is_mugman;
+        bytes[i * 4 + 2] = slot.percent;
+        bytes[i * 4 + 3] = slot.world;
+        const SlotProgress &level = progress.slots[i];
+        if (slot.used && level.root_pack_cleared)
+            bytes[progress_offset + i] = static_cast<uint8_t>(1 + level.best_root_pack_grade);
+        if (slot.used)
+        {
+            uint8_t *e = bytes + extras_offset + i * extras_per_slot;
+            e[0] = level.slime_cleared;
+            e[1] = level.best_slime_grade;
+            e[2] = level.map_valid;
+            e[3] = static_cast<uint8_t>(level.map_x_cm & 0xFF);
+            e[4] = static_cast<uint8_t>((level.map_x_cm >> 8) & 0xFF);
+            e[5] = static_cast<uint8_t>(level.map_y_cm & 0xFF);
+            e[6] = static_cast<uint8_t>((level.map_y_cm >> 8) & 0xFF);
+            bytes[weapons_offset + i * 2] = level.shot_a;
+            bytes[weapons_offset + i * 2 + 1] = level.shot_b_plus1;
+            uint8_t *r = bytes + runs_offset + i * runs_per_slot;
+            r[0] = (uint8_t)((level.blimp_cleared ? 1 : 0) | (level.forest_cleared ? 2 : 0) | (level.tree_cleared ? 4 : 0));
+            r[1] = level.forest_coins & 31;
+            r[2] = level.tree_coins & 31;
+            uint8_t *v = bytes + v7_offset + i * v7_per_slot;
+            v[0] = static_cast<uint8_t>(level.coins & 0xFF);
+            v[1] = static_cast<uint8_t>((level.coins >> 8) & 0xFF);
+            v[2] = static_cast<uint8_t>(level.owned_weapons | 1u);
+            v[3] = level.owned_charms & 63u;
+            v[4] = level.unlocked_supers;
+            v[5] = level.equipped_super;
+            v[6] = level.equipped_charm;
+            v[7] = static_cast<uint8_t>((level.frogs_cleared ? 1 : 0) | (level.flower_cleared ? 2 : 0)
+                                        | (level.mausoleum1_cleared ? 4 : 0) | (level.shmup_tut_cleared ? 8 : 0)
+                                        | (level.plane_bomb_unlocked ? 16 : 0) | (level.die_house_cleared ? 32 : 0));
+            v[8] = level.best_frogs_grade;
+            v[9] = level.best_flower_grade;
+            v[10] = level.best_blimp_grade;
+            v[11] = level.map_flags;
+            uint8_t *v8 = bytes + v8_offset + i * v8_per_slot;
+            for (int k = 0; k < 7; ++k)
+            {
+                v8[k * 2] = static_cast<uint8_t>(level.best_time_s[k] & 0xFF);
+                v8[k * 2 + 1] = static_cast<uint8_t>((level.best_time_s[k] >> 8) & 0xFF);
+            }
+            v8[14] = level.best_forest_grade;
+            v8[15] = level.best_tree_grade;
+            v8[16] = level.played_mask;
+            v8[17] = level.expert_mask;
+            bytes[v9_offset + i] = level.contracts_mask & 31u;
+        }
+    }
+    bytes[12] = profile_version_v9;
+    bytes[13] = ms.master_vol;
+    bytes[14] = ms.music_vol;
+    bytes[15] = ms.sfx_vol;
+    bytes[16] = ms.vintage_mode;
+    bytes[17] = ms.fullscreen;
+    bytes[18] = ms.filter;
+    bytes[19] = ms.language;
+    bytes[20] = ms.resolution;
+    bytes[21] = ms.vsync;
+    bytes[22] = ms.overscan;
+    bytes[23] = ms.brightness;
+    bytes[24] = ms.color_bleed;
+
+#ifdef _WIN32
+    CreateDirectoryA("build", nullptr);
+    const unsigned long process_id = GetCurrentProcessId();
+#else
+    mkdir("build", 0755);
+    const unsigned long process_id = static_cast<unsigned long>(getpid());
+#endif
+    char temp[64];
+    std::snprintf(temp, sizeof(temp), "%s.%lu.tmp", profile_path, process_id);
+    FILE *file = std::fopen(temp, "wb");
+    if (!file)
+    {
+        std::perror(temp);
+        return false;
+    }
+    const bool written = std::fwrite(bytes, 1, sizeof(bytes), file) == sizeof(bytes);
+    const bool closed = std::fclose(file) == 0;
+    if (written && closed)
+    {
+#ifdef _WIN32
+        if (MoveFileExA(temp, profile_path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+#else
+        if (std::rename(temp, profile_path) == 0)
+#endif
+            return true;
+    }
+    std::fprintf(stderr, "No se pudo guardar %s\n", profile_path);
+    std::remove(temp);
+    return false;
+}
