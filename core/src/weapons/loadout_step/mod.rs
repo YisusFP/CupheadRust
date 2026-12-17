@@ -154,11 +154,14 @@ pub fn update(state: &mut GameState, dt: f32) {
     w.prev_facing = sf;
     w.prev_aim_x = ax;
     w.prev_aim_y = ay;
-    w.prev_ducking = dk;
+    // LevelPlayerWeaponManager: al aterrizar sin bloqueo, mirar verticalmente
+    // hacia abajo ya usa Pose.Duck antes de que el motor actualice Ducking.
+    // Steam 180243 f928 (horizontal) y f937 (bloqueo, vertical).
+    w.prev_ducking = dk || (gr && !lk && ax == 0 && ay < 0);
     w.prev_grounded = gr;
     // Pose Run del Animator: se decide con el estado al final del cuadro anterior (ya aterrizado). Steam 180758
     // f501: aterriza en f500 caminando y dispara con la boca de correr (70, 46), no la de parado (78, 64).
-    w.prev_running = w.cur_running && gr && !dk && !lk;
+    w.prev_running = w.cur_running && gr && !w.prev_ducking && !lk;
     // fireWeapon_cr avanza aunque try_shoot no corra (EX, golpe...); sin try_shoot el boton no cuenta.
     if !w.shot_seen {
         w.firing_latched = false;

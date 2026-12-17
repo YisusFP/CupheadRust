@@ -420,7 +420,7 @@ const MIN_LIVE: &[(&str, &str, u32, u32)] = &[
     ("trace_veggies_20261204_180133.csv", "Level_Weapon_Spread_Basic", 16054, 16054),
     ("trace_veggies_20261204_180243.csv", "Level_Weapon_Homing_Basic", 11201, 11248),
     ("trace_veggies_20261204_180243.csv", "Level_Weapon_Homing_Ex", 1854, 1934),
-    ("trace_veggies_20261204_180243.csv", "Level_Weapon_Spread_Basic", 21294, 21340),
+    ("trace_veggies_20261204_180243.csv", "Level_Weapon_Spread_Basic", 21340, 21340),
     ("trace_veggies_20261204_180243.csv", "Level_Weapon_Spread_Ex_Child", 4054, 4054),
     ("trace_veggies_20261204_180552.csv", "Level_Weapon_Bouncer_Basic", 6271, 7314),
     ("trace_veggies_20261204_180552.csv", "Level_Weapon_Bouncer_Ex", 90, 90),
