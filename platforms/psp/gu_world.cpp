@@ -427,6 +427,12 @@ bool queue_page(Sprite sprite,bool asyncOpen);
 static void anticipate(const GameState& state) {
     const bool inRam=stage_in_ram();
     if(!poll_page()) return;
+    if(state.level_won && state.win_timer>=2.5f && state.level_id!=LEVEL_DICE_GATE &&
+       state.level_id!=LEVEL_MAUSOLEUM && state.level_id!=LEVEL_SHMUP_TUTORIAL){
+        extern void anticipate_results(const GameState&);
+        anticipate_results(state);
+        return;
+    }
     if(actors.pump(state.level_id==LEVEL_DEVIL && state.devil.boss_state==9))return;
     if(state.level_id==LEVEL_VEGGIES){
         // Predictions run after visible draws so misses take priority.

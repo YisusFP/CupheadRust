@@ -1,10 +1,16 @@
 #include "island.h"
 #include "isle_stream.h"
 #include ".isle/render.h"
+#include ".isle/bitmap_font.h"
+#include ".isle/native_fonts.h"
+extern bool psp_full_fonts;
+bool queue_page(Sprite,bool);
+
 
 namespace {
 EndScreenState finish;
 bool recorded;
+int result_cursor;
 uint8_t coins;
 void win(const GameState& s){
     auto&i=island;
@@ -58,7 +64,31 @@ void release_results(){
         free_wav(&b.sfx_win_tick[j]);free_wav(&b.sfx_win_ping[j]);free_wav(&b.sfx_win_chalk[j]);
     }
 }
+// Called between GU lists, after poll_page. Walk the list just once so a
+// late eviction cannot trigger a cycle of speculative reads during the fade.
+void anticipate_results(const GameState& s){
+    if(finish.mode!=END_NONE || s.win_timer<2.5f || s.win_timer>=6.1f)return;
+    auto& a=gu_art();
+    constexpr int n=sizeof(a.winscreen_atlas)/sizeof(a.winscreen_atlas[0]);
+    if(result_cursor>=n+3)return;
+    ensure_end_assets(&island.r,a);
+    const int index=result_cursor++;
+    Sprite page{};
+    if(index<n)page=a.winscreen_atlas[index];
+    else if(index==n)page=a.winscreen_bg;
+    else{
+        const auto id=index==n+1?BMF_MEMPHIS_MEDIUM:BMF_VOGUE_EXTRABOLD;
+        if(psp_full_fonts)page=load_sprite(&island.r,native_path[id],SDL_BLENDMODE_BLEND);
+        if(!page.tex){
+            BitmapFontBank fonts{};
+            if(bmf_load(&island.r,fonts,id))page=fonts.tex[id];
+        }
+    }
+    if(page.tex)queue_page(page,true);
+}
+
 void campaign_level(GameState&s){
+    result_cursor=0;
     auto&i=island;auto&p=i.slot();
     end_screen_reset(finish);
     finish.return_to_map=true;
@@ -129,12 +159,15 @@ int campaign_result(GameState&s,unsigned edge){
     end_screen_update(finish,&i.r,gu_art(),*i.audio,i.clips,s,f,step);
     if(finish.mode!=old && (finish.mode==END_WINSCREEN || finish.mode==END_YOUDIED)){
         auto& assets=gu_art();
-        preload(assets.end_pages);
         if(finish.mode==END_WINSCREEN){
+            // Fallback for evictions, short fades and the Forest scratch slot.
             preload(assets.winscreen_atlas);
             warm_page(assets.winscreen_bg);
             result_sounds();
-        }else warm_page(assets.death_card_extra);
+        }else{
+            preload(assets.end_pages);
+            warm_page(assets.death_card_extra);
+        }
     }
     if(s.level_won&&finish.result_ready)win(s);
     return finish.want_retry?RETRY:finish.want_title?EXIT_TITLE:finish.want_quit?EXIT_MAP:PLAY_ON;
