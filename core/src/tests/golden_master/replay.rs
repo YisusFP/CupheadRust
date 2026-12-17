@@ -62,6 +62,7 @@ pub(super) fn replay_once(
     let tree_sync = tree_gm::load(&trace_path, &meta);
     let tree_cam = tree_gm::load_cam(&trace_path, &meta);
     let mut tree_audit = tree_en::load(&trace_path, &meta);
+    let audit = std::env::var_os("CUPHEAD_AUDIT").is_some();
     let mut live = live_gm::load(&trace_path);
     let mut sfx_tally = sfx_gm::Tally::default();
     if let Some(l) = &live {
@@ -309,7 +310,16 @@ pub(super) fn replay_once(
         crate::levels::forest::enemies::PARRY_FROM_TRACE.with(|c| c.set(false));
         crate::levels::tree::enemies::PARRY_FROM_TRACE.with(|c| c.set(false));
         if let Some(l) = live.as_mut() {
-            live_gm::compare(l, &state, row.frame);
+            live_gm::compare(l, &state, row.frame, audit.then_some(name));
+        }
+        // Solo lectura, tras el tick y antes de las correcciones de fin de cuadro.
+        if audit {
+            let f = row.frame;
+            match trace_level(name) {
+                "slime" => println!("GM_BOSS {name} {f} {} {}", state.slime.mode, state.slime.anim),
+                "veggies" => println!("GM_BOSS {name} {f} {} {}", state.enemy.phase, state.enemy.anim_id),
+                _ => {}
+            }
         }
         sfx_tally.record(&state);
         for (k, eb) in state.enemy_bullets.iter_mut().enumerate() {

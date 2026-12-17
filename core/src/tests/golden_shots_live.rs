@@ -3,7 +3,7 @@
 //! - El cambio de arma no esta en InputState: el arma en uso se toma del siguiente evento `F` (disparo basico)
 //!   o `X` (EX) del `_shots.csv`, que trae el nombre del arma (Weapon.cs).
 //! - Cada cuadro, cada proyectil vivo de PlayerOne en Steam (`dead=0`) busca uno del mismo tipo en Rust a menos
-//!   de EPS en x e y. El resumen por tipo dice cuantos coinciden; no hace fallar el test todavia.
+//!   de EPS en x e y. El resumen por tipo dice cuantos coinciden; MIN_LIVE exige coincidencias uno a uno.
 use super::super::super::*;
 use super::parse::{TraceMeta, parse_weapon};
 use crate::weapons::loadout::ws_ref;
@@ -375,7 +375,7 @@ fn assign(row: usize, edges: &[Vec<usize>], used: &mut [Option<usize>], seen: &m
     false
 }
 
-pub(super) fn compare(live: &mut Live, state: &GameState, frame: u32) {
+pub(super) fn compare(live: &mut Live, state: &GameState, frame: u32, trace: Option<&str>) {
     let Some(rows) = live.by_frame.get(&frame) else { return };
     let mut groups = BTreeMap::<&str, Vec<(f32, f32)>>::new();
     for (kind, x, y) in rows {
@@ -401,6 +401,10 @@ pub(super) fn compare(live: &mut Live, state: &GameState, frame: u32) {
                 seen.fill(false);
                 if assign(row, &edges, &mut used, &mut seen) { continue; }
                 audit.reused += 1;
+            }
+            if let Some(name) = trace {
+                let why = if list.is_empty() { "missing" } else if edges[row].is_empty() { "offset" } else { "reused" };
+                println!("GM_SHOT {name} {frame} {kind} {why} {x} {y}");
             }
             audit.first.get_or_insert_with(|| {
                 let distance = |(a,b): (f32,f32)| (a-x).abs().max((b-y).abs());
@@ -430,9 +434,43 @@ const MIN_LIVE: &[(&str, &str, u32, u32)] = &[
     ("trace_veggies_20261204_180758.csv", "Level_Weapon_Boomerang_Ex", 825, 935),
     ("trace_veggies_20261204_180758.csv", "Level_Weapon_Peashot_Basic", 3668, 3668),
     ("trace_veggies_20261204_180758.csv", "Level_Weapon_Peashot_Ex", 20, 20),
+    // Referencia del 17/12. Limites de regresion, no equivalencia al original.
+    ("trace_devil_20261213_232403.csv", "Level_Weapon_Peashot_Basic", 6433, 8246),
+    ("trace_devil_20261213_232403.csv", "Level_Weapon_Peashot_Ex", 137, 500),
+    ("trace_devil_20261213_232701.csv", "Level_Weapon_Peashot_Basic", 6973, 12779),
+    ("trace_devil_20261213_232701.csv", "Level_Weapon_Peashot_Ex", 196, 530),
+    ("trace_devil_20261213_233025.csv", "Level_Weapon_Bouncer_Basic", 76, 85),
+    ("trace_devil_20261213_233025.csv", "Level_Weapon_Bouncer_Ex", 7, 8),
+    ("trace_devil_20261213_233025.csv", "Level_Weapon_Spread_Basic", 12059, 21906),
+    ("trace_devil_20261213_233025.csv", "Level_Weapon_Spread_Ex_Child", 249, 1028),
+    ("trace_devil_20261214_103717.csv", "Level_Weapon_Peashot_Basic", 13435, 16290),
+    ("trace_devil_20261214_103717.csv", "Level_Weapon_Peashot_Ex", 152, 481),
+    ("trace_platforming_level_1_2_20261210_144823.csv", "Level_Weapon_Peashot_Basic", 9380, 9868),
+    ("trace_platforming_level_1_2_20261210_145127.csv", "Level_Weapon_Peashot_Basic", 7547, 8266),
+    ("trace_platforming_level_1_2_20261210_145127.csv", "Level_Weapon_Peashot_Ex", 12, 283),
+    ("trace_platforming_level_1_2_20261210_150445.csv", "Level_Weapon_Peashot_Basic", 5602, 6275),
+    ("trace_platforming_level_1_2_20261210_150445.csv", "Level_Weapon_Peashot_Ex", 0, 251),
+    ("trace_platforming_level_1_2_20261210_150719.csv", "Level_Weapon_Peashot_Basic", 6643, 13906),
+    ("trace_platforming_level_1_2_20261210_150719.csv", "Level_Weapon_Peashot_Ex", 20, 86),
+    ("trace_platforming_level_1_2_20261210_151004.csv", "Level_Weapon_Peashot_Basic", 523, 564),
+    ("trace_veggies_20261210_144739.csv", "Level_Weapon_Peashot_Basic", 180, 180),
+    ("trace_veggies_20261210_144739.csv", "Level_Weapon_Spread_Basic", 9149, 9149),
+    ("trace_veggies_20261212_225536.csv", "Level_Weapon_Bouncer_Basic", 2639, 2705),
+    ("trace_veggies_20261212_225536.csv", "Level_Weapon_Bouncer_Ex", 21, 21),
+    ("trace_veggies_20261212_225536.csv", "Level_Weapon_Spread_Basic", 2603, 6174),
+    ("trace_veggies_20261212_225654.csv", "Level_Weapon_Bouncer_Basic", 1428, 1561),
+    ("trace_veggies_20261212_225654.csv", "Level_Weapon_Bouncer_Ex", 29, 29),
+    ("trace_veggies_20261212_225654.csv", "Level_Weapon_Spread_Basic", 2845, 8611),
+    ("trace_veggies_20261212_225815.csv", "Level_Weapon_Bouncer_Basic", 2647, 2655),
+    ("trace_veggies_20261212_225815.csv", "Level_Weapon_Bouncer_Ex", 7, 7),
+    ("trace_veggies_20261212_225815.csv", "Level_Weapon_Spread_Basic", 4393, 6528),
+    ("trace_veggies_20261212_225815.csv", "Level_Weapon_Spread_Ex_Child", 373, 373),
 ];
 
 pub(super) fn report(name: &str, live: &Live) {
+    for &(_, kind, _, _) in MIN_LIVE.iter().filter(|m| m.0 == name) {
+        assert!(live.stats.contains_key(kind), "{name}: falta el grupo de proyectiles {kind}");
+    }
     for (k, (ok, tot)) in &live.stats {
         println!("    disparos {name}: {k}: {ok}/{tot} posiciones iguales a Steam");
         let a = &live.audit[k];

@@ -1359,3 +1359,14 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - `platforms/psp/obj/` contiene los objetos, dependencias y la biblioteca adaptada del núcleo. Make mantiene `EBOOT.PBP` junto al Makefile.
 - [Sesiones locales](../sesiones/) agrupa las mediciones y utilidades por día. [Índice de la migración](../sesiones/indice.csv) relaciona cada nombre anterior con su destino. Los respaldos por día están en `respaldos/`. Estos archivos quedan fuera de Git.
 - [Control de versiones y evidencia](OPTIMIZATIONS.md#registro-de-versiones) describe cómo registrar una entrega.
+
+## Auditoría de la Isla 1
+
+- `tools/audit_isle.py` ejecuta el replay asistido y compara los estados lógicos de los jefes con las capturas de Steam. Desde la raíz, ejecuta `python tools/audit_isle.py ../sesiones/AAAA-MM-DD/auditoria-isla` con Python 3.10 o posterior y las trazas locales en `core/src/tests/traces/`. Usar una carpeta distinta para conservar cada medición.
+- `tools/audit_isle.csv` fija los mínimos de coincidencias por captura, el tipo de fuente y los totales esperados. Revisar cualquier cambio de referencia contra Steam antes de actualizar la tabla. Los mínimos de proyectiles están en `MIN_LIVE` dentro de `core/src/tests/golden_shots_live.rs`.
+
+El informe genera `replay.log`, `jefes.csv`, `cambios.csv`, `proyectiles.csv` y `desvios.csv`. El comando falla si retroceden los mínimos, faltan grupos protegidos o cambia la cobertura de las referencias. El test Rust habitual aplica los mínimos de armas. La comprobación de jefes requiere ejecutar el comando de Python.
+
+La fuente clip lee filas A de BossCapture. La fuente sprite agrupa nombres de imágenes de AV por acción y solo evalúa cuadros observados. Para Goopy toma el primer cuerpo disponible en orden pequeño, grande y lápida, porque los siguientes pueden estar fuera de pantalla. Se agrupan giros y subclips de un mismo ataque. Un cambio se cuenta como alineado si el estado anterior y el nuevo coinciden en las dos muestras que lo delimitan. No se interpola ni se mide el reinicio del mismo clip. En cambios.csv cada fila indica que cambió el par observado. Los IDs de Rust se interpretan según `shared/render_veggies.cpp` y `core/src/levels/slime/consts.rs`.
+
+Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,05 por eje. En desvios.csv, missing indica ausencia del tipo, offset indica que ninguna posición coincide y reused indica que no hay suficientes candidatos distintos. Se cuentan posiciones de Steam, no proyectiles extra de Rust. La prueba utiliza las ayudas del replay, incluida la vida sincronizada cuando corresponde. No demuestra por sí sola la fidelidad autónoma de los jefes ni verifica la imagen final de PSP.

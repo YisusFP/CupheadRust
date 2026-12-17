@@ -38,3 +38,9 @@ Leer [el plan](ROADMAP.md) y [los experimentos](OPTIMIZATIONS.md). Revisar el pi
 - Para PSP, `build_psp.bat` compila Rust nightly, enlaza con PSPSDK mediante WSL Ubuntu-24.04 y empaqueta. Verificar el entorno de WSL y el contenido antes de desplegar. PC usa `build_pc.bat` y Android tiene `platforms/android/build.ps1`.
 - La carpeta de la consola es `PSP/GAME/CupheadRustGU`. La letra de unidad puede cambiar. Con autorizaciÃ³n, respaldar antes de instalar y verificar los archivos por SHA-256. Conservar partidas, controles y plugins.
 - Al acabar una prueba, salir con HOME y activar ConexiÃ³n USB. Copiar `arranque.log`, `perf-resumen.csv`, `perf-gu.csv`, `perf-mapa.csv`, `fps-gu.csv` y `perf-diablo.csv` antes de reiniciar. Verificar fechas porque algunos registros pueden pertenecer a otra sesiÃ³n.
+
+## Auditoría de jefes y proyectiles del 17 de diciembre
+
+[Resultados locales](../sesiones/2026-12-17/auditoria-isla/) y [procedimiento](MAPA.md#auditoría-de-la-isla-1). Se compararon 21 trazas de jefes y 44 grupos de proyectiles. Los umbrales iniciales conservan diferencias conocidas. Las trazas cortas de Goopy tienen tan solo una y tres muestras en dos casos.
+
+Investigar primero el arranque de Goopy. En `trace_slime_20261130_155128.csv` la captura AV muestra salto en f12 y el replay Rust sigue en intro hasta la muestra f156. Revisar `init_state_for_trace`, `update_battle_intro` y la sincronización con Level.Started antes de modificar la lógica. En verduras, revisar las transiciones por clip en los CSV y distinguir los desfases de pocos cuadros de fases completas desalineadas. La medición de pantallas de resultados en PSP sigue pendiente.
