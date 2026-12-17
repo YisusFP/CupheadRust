@@ -316,8 +316,16 @@ pub(super) fn replay_once(
         if audit {
             let f = row.frame;
             match trace_level(name) {
-                "slime" => println!("GM_BOSS {name} {f} {} {}", state.slime.mode, state.slime.anim),
-                "veggies" => println!("GM_BOSS {name} {f} {} {}", state.enemy.phase, state.enemy.anim_id),
+                "slime" => {
+                    let sl = &state.slime;
+                    let (id, t) = if sl.mode == crate::levels::slime::MODE_TOMB && sl.tomb_smash_timer > 0.0 {
+                        (crate::levels::slime::A_TOMB_SMASH, sl.tomb_smash_timer)
+                    } else {
+                        (sl.anim, sl.anim_time)
+                    };
+                    println!("GM_BOSS {name} {f} {} {id} {t}", sl.mode);
+                }
+                "veggies" => println!("GM_BOSS {name} {f} {} {} {}", state.enemy.phase, state.enemy.anim_id, state.enemy.anim_time),
                 _ => {}
             }
         }

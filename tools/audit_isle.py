@@ -1,4 +1,4 @@
-"""AuditorÃ­a de solo lectura sobre el replay asistido. Ver MAPA.md."""
+"""Auditoría de solo lectura sobre el replay asistido. Ver MAPA.md."""
 import argparse
 import csv
 import json
@@ -13,7 +13,7 @@ TRACES = ROOT / "core/src/tests/traces"
 LIMITS = Path(__file__).with_suffix(".csv")
 TEST = "tests::golden_master::replay_golden_master_traces"
 ACTORS = ("Slime/Sprite", "BigSlime/Sprite", "Tombstone/Sprite")
-# IDs de render_veggies.cpp. Se compara el clip lÃ³gico, no el sprite de cada cel.
+# IDs de render_veggies.cpp. Se compara el clip lógico, no el sprite de cada cel.
 VEG = [
     {0:"potato_idle", 1:"potato_shoot", 5:"potato_death"},
     {0:"onion_in_idle", 3:"onion_in_idle", 4:"onion_in", 6:"onion_sad_start",
@@ -23,38 +23,42 @@ VEG = [
 ]
 
 
-def rust_family(phase, anim):
-    # Derivar los identificadores del contrato Rust sin duplicar sus valores.
-    for prefix, family in (("SQUISH","jump"), ("JUMP_UP","air_up"),
-                           ("AIR_DOWN","air_down"), ("APEX","apex"), ("PUNCH","punch"),
-                           ("INTRO","intro"), ("IDLE","idle"), ("TRANSFORM","morph"),
-                           ("DEATH","death"), ("EXPLODE","death"), ("LAND","slam"),
-                           ("MOVE","move"), ("TURN","turn"), ("SMASH","smash"), ("FALL","fall")):
-        if anim.startswith(prefix):
-            return f"{phase}/{family}"
-    return f"{phase}/?{anim}"
+def slime_atlas():
+    # El mismo ID puede contener familias distintas. SLIME_IDLE, por ejemplo,
+    # usa sprites slime_intro. Leer las tablas que usa draw_slime_anim.
+    text = (ROOT / "shared/slime_atlas.h").read_text(encoding="utf-8")
+    defs, sprites = text.split("static const SpriteFrame SLIME_FRAMES[")
+    clips = re.findall(r"\{\s*(\d+),\s*(\d+),\s*([\d.]+)f,\s*(true|false)\s*\}", defs)
+    names = re.findall(r"\},?\s*// (\w+)", sprites.split("};", 1)[0])
+    if not clips or any(int(i)+int(n)>len(names) for i,n,_,_ in clips):
+        raise ValueError("Formato de slime_atlas.h desconocido")
+    return [(names[int(i):int(i)+int(n)], float(fps), loop=="true") for i,n,fps,loop in clips]
+
+
+def slime_family(phase, sprite):
+    base = re.sub(r"^(?:lg_)?slime_(?:tomb_)?", "", sprite)
+    base = re.sub(r"_\d+[a-z]?$", "", base)
+    if "punch" in base:
+        base = "punch"
+    elif base in ("lt_move", "rt_move"):
+        base = "move"
+    elif base in ("lt_trans", "rt_trans", "trans"):
+        base = "turn"
+    elif base == "up_down_trans":
+        base = "apex"
+    return f"{phase}/{base.removesuffix('_turn')}"
 
 
 def slime_samples(path):
     for line in path.open(encoding="utf-8-sig"):
         row = json.loads(line)
         objects = {o["o"]: o["s"] for o in row.get("sp", [])}
-        # Los actores de fases futuras ya estÃ¡n en la escena, fuera de cÃ¡mara.
+        # Los actores de fases futuras ya están en la escena, fuera de cámara.
         for phase, actor in enumerate(ACTORS):
             if actor not in objects:
                 continue
             sprite = objects[actor]
-            base = re.sub(r"^(?:lg_)?slime_(?:tomb_)?", "", sprite)
-            base = re.sub(r"_\d+[a-z]?$", "", base)
-            if "punch" in base:
-                base = "punch"
-            elif base in ("lt_move", "rt_move"):
-                base = "move"
-            elif base in ("lt_trans", "rt_trans", "trans"):
-                base = "turn"
-            elif base == "up_down_trans":
-                base = "apex"
-            yield row["f"], f"{phase}/{base.removesuffix('_turn')}", sprite
+            yield row["f"], slime_family(phase, sprite), sprite
             break
 
 
@@ -89,7 +93,7 @@ def write(out, name, columns, rows):
         w.writerows(rows)
 
 
-def compare_boss(name, frames, symbols, events):
+def compare_boss(name, frames, atlas, events):
     slime = name.startswith("trace_slime_")
     ref = TRACES / (Path(name).stem + ("_av.jsonl" if slime else "_boss.csv"))
     if not ref.exists():
@@ -103,11 +107,17 @@ def compare_boss(name, frames, symbols, events):
     for frame, expected, raw in samples:
         if frame not in frames:
             raise ValueError(f"{name} f{frame}: falta el cuadro en Rust")
-        phase, anim = frames[frame]
+        phase, anim, time = frames[frame]
         if slime:
-            actual = rust_family(phase, symbols.get(anim, str(anim)))
+            names, fps, loop = atlas[anim]
+            step = max(0, int(time * fps))
+            sprite = names[step % len(names) if loop else min(step, len(names)-1)]
+            actual = slime_family(phase, sprite)
         else:
             actual = VEG[phase].get(anim, f"?{phase}/{anim}") if phase < len(VEG) else f"?{phase}/{anim}"
+            # render_veggies.cpp oculta la cebolla y mantiene solo la tierra.
+            if not sampled and phase == 1 and anim == 5 and time >= 2.583:
+                actual = "onion_die_dirt"
             if sampled:
                 actual = veg_family(actual)
         count += 1
@@ -132,13 +142,13 @@ def run(out):
                                 "--","--exact","--nocapture"], cwd=ROOT/"core",
                                env=dict(os.environ, CUPHEAD_AUDIT="1"), stdout=f, stderr=subprocess.STDOUT)
     if code:
-        raise SystemExit(f"FallÃ³ el replay. Consulta {log}")
+        raise SystemExit(f"Falló el replay. Consulta {log}")
     frames, shots, misses = defaultdict(dict), {}, []
     totals = Counter()
     for line in log.open(encoding="utf-8", errors="replace"):
         if line.startswith("GM_BOSS "):
-            _, name, frame, phase, anim = line.split()
-            frames[name][int(frame)] = int(phase), int(anim)
+            _, name, frame, phase, anim, time = line.split()
+            frames[name][int(frame)] = int(phase), int(anim), float(time)
         elif line.startswith("GM_SHOT "):
             _, name, frame, kind, reason, x, y = line.split()
             misses.append((name,frame,kind,reason,x,y))
@@ -148,15 +158,14 @@ def run(out):
             hits, count = map(int, ratio.split("=")[1].split("/"))
             shots[name,kind] = hits, count, *(int(v.split("=")[1]) for v in (missing,offset,reused))
     if not shots or not frames:
-        raise SystemExit("No se ejecutÃ³ la auditorÃ­a o faltan las capturas")
+        raise SystemExit("No se ejecutó la auditoría o faltan las capturas")
     for key, (hits, count, *errors) in shots.items():
         if totals[key] != count-hits or sum(errors) != count-hits:
             raise ValueError(f"{key}: detalle de proyectiles incompleto")
-    symbols = {int(i):s for s,i in re.findall(r"pub const A_(?:SMALL|BIG|TOMB)_(\w+): u8 = (\d+);",
-               (ROOT/"core/src/levels/slime/consts.rs").read_text(encoding="utf-8"))}
+    atlas = slime_atlas()
     events, bosses, skipped = [], {}, []
     for name in sorted(frames):
-        row = compare_boss(name,frames[name],symbols,events)
+        row = compare_boss(name,frames[name],atlas,events)
         if row:
             bosses[name] = row[1:]
         else:
