@@ -33,7 +33,16 @@ fn slime_level_initial_state() {
     assert_eq!(s.slime.sub, SUB_INTRO);
     assert_eq!(s.slime.anim, A_SMALL_INTRO);
     assert_eq!(s.slime.jumps_before_punch, 3);
-    assert!(s.slime.tomb_attack_delay > 2.0);
+    // SlimeLevelTombstone.StartIntro y move_cr hacen los sorteos, no LevelInit.
+    assert_eq!(s.rng, 7);
+    assert_eq!(s.slime.tomb_attack_delay, 0.0);
+    let mut state = s;
+    let mut tomb = state.slime;
+    tombstone::start_intro(&mut state, &mut tomb);
+    assert!(tomb.tomb_offset_idx < 6);
+    assert_eq!(tomb.tomb_attack_delay, 0.0);
+    tombstone::start_move(&mut state, &mut tomb, 0.0);
+    assert!(tomb.tomb_attack_delay > 2.0 && tomb.tomb_attack_delay <= 4.0);
 }
 
 #[test]

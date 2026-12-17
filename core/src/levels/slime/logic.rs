@@ -18,9 +18,9 @@ pub fn init(state: &mut GameState) {
     s.ground_delay = 0.2;
     s.first_time = true;
     s.jumps_before_punch = 3; // Main.bigSlimeInitialJumpPunchCount de Regular; apply_difficulty lo ajusta
-    s.tomb_offset_idx = rand_int(&mut state.rng, 0, 6) as u8;
+    // SlimeLevelTombstone.StartIntro y move_cr eligen el offset y la espera
+    // al entrar en la fase. Sortearlos aqui tambien altera el primer jump_cr.
     s.pattern_len = parse_pattern(PATTERN_MAIN, &mut s.pattern, &mut s.pattern_delay);
-    s.tomb_attack_delay = rand_range(&mut state.rng, 2.0, 4.0);
     state.slime = s;
     state.enemy = Enemy {
         alive: true,

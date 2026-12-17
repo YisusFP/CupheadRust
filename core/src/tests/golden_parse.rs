@@ -327,6 +327,15 @@ pub(super) fn init_state_for_trace(meta: &TraceMeta) -> GameState {
     // Armas de la grabacion (game_set_weapon tambien va despues del init).
     crate::game_set_weapon(&mut state, meta.weapon, meta.weapon2);
     crate::game_set_charm(&mut state, meta.charm);
+    if meta.level_id == LEVEL_SLIME {
+        // SlimeLevel.OnLevelStart llama a IntroContinue. Steam empieza a grabar
+        // aqui, tras las tarjetas. Avanzar solo el Animator como en update.rs.
+        let cards = ((INTRO_CARD_START + INTRO_READY_LEN) * 60.0).round() as u32;
+        for _ in 0..cards {
+            crate::levels::slime::update_battle_intro(&mut state, 1.0 / 60.0);
+        }
+        state.slime.sfx_flags = 0;
+    }
     if meta.level_id == LEVEL_FROGS {
         // Las ranas hacen su intro durante las tarjetas (OnIntroEvent); la traza empieza en Level.Started.
         let cards = ((INTRO_CARD_START + INTRO_READY_LEN) * 60.0).round() as u32;
