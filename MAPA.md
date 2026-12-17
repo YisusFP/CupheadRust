@@ -1353,3 +1353,9 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [boss_residency.h](platforms/psp/boss_residency.h) prioriza las texturas activas y siguientes de las verduras y el Diablo en PSP.
 
 - [fight_stream.h](platforms/psp/fight_stream.h) prepara las texturas de las ranas y Hilda por fase y al reintentar en PSP.
+
+## Compilación y pruebas locales de PSP
+
+- `platforms/psp/obj/` contiene los objetos, dependencias y la biblioteca adaptada del núcleo. Make mantiene `EBOOT.PBP` junto al Makefile.
+- [Sesiones locales](../sesiones/) agrupa las mediciones y utilidades por día. [Índice de la migración](../sesiones/indice.csv) relaciona cada nombre anterior con su destino. Los respaldos por día están en `respaldos/`. Estos archivos quedan fuera de Git.
+- [Control de versiones y evidencia](OPTIMIZATIONS.md#registro-de-versiones) describe cómo registrar una entrega.

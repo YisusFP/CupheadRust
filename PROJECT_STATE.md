@@ -1,10 +1,10 @@
 # CupheadRust · estado del proyecto
 
-Actualizado el 16 de diciembre de 2026. Documento corto para retomar una sesión con cualquier asistente.
+Actualizado el 17 de diciembre de 2026. Documento corto para retomar una sesión con cualquier asistente.
 
 ## Punto de partida
 
-La raíz de trabajo es `D:\CupheadProyecto\Unificado\CupheadRustByYisusFP`. La antigua carpeta de C quedó fuera del flujo de compilación. Hay cambios locales y archivos sin seguimiento. Revisar el estado antes de editar y conservar el trabajo existente.
+La raíz de trabajo se obtiene con `git rev-parse --show-toplevel`. Revisar `git status` antes de editar y conservar el trabajo existente.
 
 El objetivo inmediato es pulir la Isla 1 en PSP antes de publicar una beta. El Diablo sirve además para probar transiciones y calidad visual. Las demás islas y la Xbox clásica quedan para después. El proyecto es de un fan y el desarrollo ha contado con asistencia de IA.
 
@@ -24,13 +24,13 @@ El objetivo inmediato es pulir la Isla 1 en PSP antes de publicar una beta. El D
 - Equipo principal de prueba PSP-1000 con ARK y pantalla de 480 × 272. El port incluye inicio, partidas, mapa, tienda, jefes, dos Run & Gun y controles configurables.
 - L + R + START cambia entre compacto, rendimiento, diagnóstico y apagado. En pausa se puede usar Triángulo. FREE mide renderizado sin límite. SIM mide pasos lógicos. La pantalla no presenta 200 imágenes distintas por segundo.
 - Si se suspende un combate se abandona el intento al despertar. Se vuelve al mapa o al selector. La última prueba de mapa recuperó las 35 páginas y rondó los 60 FPS. El mapa no usa RAM volátil por decisión del usuario.
-- La PSP tiene la prueba gráfica del Diablo con destellos incluidos. La actualización está en `builds/psp-devil-test/`. La versión anterior sigue en `builds/psp/`. Falta comprobar la calidad en consola. Android se probó antes en un Huawei P40 lite. No asumir que las últimas modificaciones de PSP están validadas allí.
-- El último ensayo de Rust en release dio 354/355 en una ejecución durante el ajuste de destellos. En Spread se igualaron 15,493 de 16,054 posiciones con la referencia de verduras. La dirección anterior al ajuste de giros alcanzaba 16,052. Conservar el cambio probado mientras se investiga. En debug también se observó un desbordamiento en `core/src/tests/golden_tree_mosq.rs` al calcular el cuadro anterior a cero.
+- La versión instalada verificada es `psp-r20261217-01`. La compilación local posterior con diagnóstico de salidas de cámara todavía no se ha instalado. Android se probó en un Huawei P40 lite.
+- Rust pasó 366/366 en debug y release. El lector de mosquitos protege el cuadro cero. Spread básico registra 16.054/16.054 posiciones únicas en la traza de verduras 180133 y 21.294/21.340 en 180243. Investigar el aterrizaje del cuadro 928 en esta última. La batería de replay incluye 53 coincidencias y 3 trazas sin simulación. Las trazas disponibles no validan `check_boss=1`.
 - No presentar esta rama como lista para distribución. Faltan pruebas prolongadas, revisión de guardado y FFI y validación en más consolas.
 
 ## Próxima sesión
 
-Leer [el plan](ROADMAP.md) y [los experimentos](OPTIMIZATIONS.md). La primera prueba gráfica se centra en la cabeza durante bomba y espiral en el infierno. Los nombres internos `devil_p3` incluyen ataques de la segunda fase jugable. Comparar con y sin las páginas opcionales, midiendo calidad a tamaño nativo y tiempos de cuadro. No mezclar esa prueba con cambios de lógica.
+Leer [el plan](ROADMAP.md) y [los experimentos](OPTIMIZATIONS.md). Revisar el pico inicial de las ranas y la transición a resultados por separado.
 
 ## Compilación y diagnóstico
 
