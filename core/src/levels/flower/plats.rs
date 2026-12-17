@@ -1,18 +1,84 @@
-//! Plataformas de la flor (FlowerLevelPlatform): suben y bajan en ciclo de 3 s (EaseInOutSine);
-//! al aterrizar el jugador bajan con un rebote y se quedan abajo hasta que se baja.
+//! Plataformas de la flor: copia 1:1 de `FlowerLevelPlatform.cs` (coroutines como maquina de estados).
+//! - `Start`: state Down -> SetPosition(Up) + StartDown; state Up -> SetPosition(Down) + StartUp.
+//! - `down_cr`/`up_cr`: `WaitForSeconds(0)` (un cuadro) y `goTo_cr` de 3 s (easeInOutSine), luego la contraria.
+//! - `goTo_cr`: fija `start`; mientras `t < time`: y = Ease(t/time), t += dt, yield; al salir fija `end`.
+//! - `AddChild` (aterriza): `fall_cr` = goTo(y, YFall, (1 - y/YDown)*0.13, easeOutSine) + goTo(YFall, YDown, 0.12).
+//! - `OnPlayerExit`: StartUp.
 use super::consts::*;
 use super::state::*;
 
-fn ease_sine(a: f32, b: f32, p: f32) -> f32 {
-    -(b - a) / 2.0 * (crate::math::cosf(core::f32::consts::PI * p) - 1.0) + a
+const MODE_WAIT: u8 = 0; // WaitForSeconds(0) antes de goTo_cr (next = a donde va)
+const MODE_GOTO: u8 = 1;
+const MODE_IDLE: u8 = 2;
+
+const NEXT_START_UP: u8 = 0; // al terminar: StartUp
+const NEXT_START_DOWN: u8 = 1; // al terminar: StartDown
+const NEXT_BOUNCE: u8 = 2; // fall_cr: segunda parte (rebote)
+const NEXT_NONE: u8 = 3;
+
+const EASE_IN_OUT_SINE: u8 = 0;
+const EASE_OUT_SINE: u8 = 1;
+
+fn ease(kind: u8, a: f32, b: f32, p: f32) -> f32 {
+    // EaseUtils.easeInOutSine / easeOutSine
+    if kind == EASE_OUT_SINE {
+        (b - a) * crate::math::sinf(p * (core::f32::consts::PI / 2.0)) + a
+    } else {
+        -(b - a) / 2.0 * (crate::math::cosf(core::f32::consts::PI * p) - 1.0) + a
+    }
+}
+
+/// Inicia goTo_cr en este cuadro: corre hasta el primer yield.
+fn enter_goto(pl: &mut Plat, start: f32, end: f32, time: f32, next: u8, dt: f32) {
+    pl.mode = MODE_GOTO;
+    pl.from = start;
+    pl.to = end;
+    pl.time = time;
+    pl.next = next;
+    pl.t = 0.0;
+    pl.y = start;
+    goto_body(pl, dt);
+}
+
+fn ease_kind(pl: &Plat) -> u8 {
+    if pl.next == NEXT_BOUNCE { EASE_OUT_SINE } else { EASE_IN_OUT_SINE }
+}
+
+/// Cuerpo del while de goTo_cr (o su salida).
+fn goto_body(pl: &mut Plat, dt: f32) {
+    if pl.t < pl.time {
+        pl.y = ease(ease_kind(pl), pl.from, pl.to, pl.t / pl.time);
+        pl.t += dt;
+        return;
+    }
+    pl.y = pl.to;
+    match pl.next {
+        NEXT_START_UP => start_wait(pl, NEXT_START_DOWN, false),
+        NEXT_START_DOWN => start_wait(pl, NEXT_START_UP, true),
+        NEXT_BOUNCE => enter_goto(pl, PLAT_Y_FALL, PLAT_Y_DOWN, PLAT_BOUNCE_TIME, NEXT_NONE, dt),
+        _ => pl.mode = MODE_IDLE,
+    }
+}
+
+/// StartUp / StartDown: `WaitForSeconds(0)` cede un cuadro. `down`: va de Up a Down.
+fn start_wait(pl: &mut Plat, next_after: u8, down: bool) {
+    pl.mode = MODE_WAIT;
+    pl.next = next_after;
+    pl.from = if down { PLAT_Y_UP } else { PLAT_Y_DOWN };
+    pl.to = if down { PLAT_Y_DOWN } else { PLAT_Y_UP };
 }
 
 pub fn init() -> [Plat; 3] {
     let mut p = [PLAT0; 3];
     for (i, pl) in p.iter_mut().enumerate() {
-        let down = PLAT_START_DOWN[i];
-        let (y, to) = if down { (PLAT_Y_DOWN, PLAT_Y_UP) } else { (PLAT_Y_UP, PLAT_Y_DOWN) };
-        *pl = Plat { y, from: y, to, t: 0.0, mode: 0 };
+        if PLAT_START_DOWN[i] {
+            // state == Down: SetPosition(YPositionUp) + StartDown
+            pl.y = PLAT_Y_UP;
+            start_wait(pl, NEXT_START_UP, true);
+        } else {
+            pl.y = PLAT_Y_DOWN;
+            start_wait(pl, NEXT_START_DOWN, false);
+        }
     }
     p
 }
@@ -21,67 +87,62 @@ pub fn init() -> [Plat; 3] {
 pub fn step(p: &mut [Plat; 3], landed: i8, dt: f32) {
     for (i, pl) in p.iter_mut().enumerate() {
         let on = landed == i as i8;
+        if on && !pl.on {
+            // AddChild -> StopAllCoroutines + fall_cr (corre hasta su primer yield en este cuadro)
+            pl.on = true;
+            // Las coroutines corren despues de Update: el jugador (que llama a AddChild desde el motor)
+            // no ve el primer Ease hasta un cuadro despues, asi que aqui solo se arma goTo_cr.
+            let y = pl.y;
+            pl.mode = MODE_GOTO;
+            pl.from = y;
+            pl.to = PLAT_Y_FALL;
+            pl.time = (1.0 - y / PLAT_Y_DOWN) * PLAT_FALL_TIME;
+            pl.next = NEXT_BOUNCE;
+            pl.t = 0.0;
+            continue;
+        }
+        if !on && pl.on {
+            // OnPlayerExit -> StartUp
+            pl.on = false;
+            start_wait(pl, NEXT_START_DOWN, false);
+            continue;
+        }
         match pl.mode {
-            0 => {
-                if on {
-                    // aterrizaje: cae hasta -35 en (1 - y/-30) * 0.13 s
-                    pl.mode = 1;
-                    pl.from = pl.y;
-                    pl.to = PLAT_Y_FALL;
-                    pl.t = 0.0;
-                    continue;
-                }
-                pl.t += dt / PLAT_TIME;
-                if pl.t >= 1.0 {
-                    pl.y = pl.to;
-                    let (a, b) = (pl.to, pl.from);
-                    pl.from = a;
-                    pl.to = b;
-                    pl.t -= 1.0;
-                } else {
-                    pl.y = ease_sine(pl.from, pl.to, pl.t);
-                }
+            MODE_WAIT => {
+                let (a, b, n) = (pl.from, pl.to, pl.next);
+                enter_goto(pl, a, b, PLAT_TIME, n, dt);
             }
-            1 => {
-                let dur = ((1.0 - pl.from / PLAT_Y_DOWN) * PLAT_FALL_TIME).max(0.001);
-                pl.t += dt / dur;
-                if pl.t >= 1.0 {
-                    pl.y = PLAT_Y_FALL;
-                    pl.mode = 2;
-                    pl.from = PLAT_Y_FALL;
-                    pl.to = PLAT_Y_DOWN;
-                    pl.t = 0.0;
-                } else {
-                    // easeOutSine
-                    let v = crate::math::sinf(pl.t * core::f32::consts::FRAC_PI_2);
-                    pl.y = pl.from + (pl.to - pl.from) * v;
-                }
-            }
-            2 => {
-                pl.t += dt / PLAT_BOUNCE_TIME;
-                if pl.t >= 1.0 {
-                    pl.y = PLAT_Y_DOWN;
-                    pl.mode = 3;
-                } else {
-                    pl.y = pl.from + (pl.to - pl.from) * pl.t;
-                }
-            }
-            _ => {
-                // abajo hasta que el jugador se baja; luego sube (up_cr)
-                if !on {
-                    pl.mode = 0;
-                    pl.from = PLAT_Y_DOWN;
-                    pl.to = PLAT_Y_UP;
-                    pl.t = 0.0;
-                }
-            }
+            MODE_GOTO => goto_body(pl, dt),
+            _ => {}
         }
     }
 }
 
+/// Replay asistido: alinea la fase de goTo_cr con la altura real grabada `y` (goTo_cr avanza con el
+/// deltaTime de Update, que en la grabacion no es 1/60 exacto). Solo en el vaiven libre (easeInOutSine,
+/// lejos de los extremos para que el arco coseno no sea ambiguo).
+#[cfg(test)]
+pub fn sync_y(pl: &mut Plat, y: f32, dt: f32) {
+    if pl.mode != MODE_GOTO || pl.next == NEXT_BOUNCE || pl.next == NEXT_NONE || pl.on {
+        return;
+    }
+    let span = pl.to - pl.from;
+    if span.abs() < 1.0 {
+        return;
+    }
+    let u = (y - pl.from) / span; // = (1 - cos(pi p)) / 2
+    if !(0.05..=0.95).contains(&u) {
+        return;
+    }
+    let p = (1.0 - 2.0 * u).acos() / core::f32::consts::PI;
+    // goTo_cr ya sumo el dt de este cuadro despues de fijar la y
+    pl.t = p * pl.time + dt;
+    pl.y = y;
+}
+
 /// Cara superior de la plataforma i.
 pub fn top(p: &[Plat; 3], i: usize) -> f32 {
-    p[i].y + PLAT_TOP
+    p[i].y + PLAT_TOPS[i]
 }
 
 #[cfg(test)]
@@ -94,13 +155,25 @@ mod tests {
         for _ in 0..30 {
             step(&mut p, 1, 1.0 / 60.0);
         }
-        assert_eq!(p[1].mode, 3);
+        assert_eq!(p[1].mode, MODE_IDLE);
         assert!((p[1].y - PLAT_Y_DOWN).abs() < 0.01);
         step(&mut p, -1, 1.0 / 60.0);
-        assert_eq!(p[1].mode, 0);
-        for _ in 0..175 {
+        for _ in 0..185 {
             step(&mut p, -1, 1.0 / 60.0);
         }
         assert!((p[1].y - PLAT_Y_UP).abs() < 0.5);
+    }
+
+    #[test]
+    fn half_cycle_has_the_two_extra_frames_of_go_to_and_wait_for_seconds() {
+        // goTo_cr: ~181 cuadros de while + 1 cuadro de WaitForSeconds(0)
+        let mut p = init();
+        let mut n = 0;
+        step(&mut p, -1, 1.0 / 60.0); // sale del WaitForSeconds inicial
+        while p[0].mode == MODE_GOTO {
+            step(&mut p, -1, 1.0 / 60.0);
+            n += 1;
+        }
+        assert!(n >= 180 && n <= 181, "{n}");
     }
 }

@@ -64,15 +64,16 @@ pub(super) fn update_p3_chips_and_hazards(state: &mut GameState, dt: f32) {
                     if hit_plat {
                         let py = pl.y + PLAT_TOP_OFF + 12.0;
                         crate::vfx::spawn_vfx(state, VFX_GROUND_DUST, 0, h.x, py, 0.0, 0.0, 0.0, 0.0, 1);
-                        for s in 0..2u8 {
-                            let sx = if s == 0 { -210.0 } else { 210.0 };
+                        const CHIP_VX: [f32; 4] = [-240.0, -95.0, 95.0, 240.0];
+                        const CHIP_VY: [f32; 4] = [400.0, 470.0, 460.0, 390.0];
+                        for s in 0..4u8 {
                             spawn_p3_hazard(
                                 state,
                                 DevilP3Hazard {
                                     x: h.x,
                                     y: py,
-                                    vx: sx,
-                                    vy: 420.0,
+                                    vx: CHIP_VX[s as usize],
+                                    vy: CHIP_VY[s as usize],
                                     origin_x: 0.0,
                                     origin_y: 0.0,
                                     timer: 0.0,
@@ -98,15 +99,16 @@ pub(super) fn update_p3_chips_and_hazards(state: &mut GameState, dt: f32) {
             }
             HAZ_BOMB => {
                 // DevilLevelBomb: 0.5s saliendo +-300px -> 2.2s Lissajous (200*sin(2t), 100*sin(5t)) -> Explode!
-                if h.sub_state == 0 {
+                if (h.sub_state & 0x01) == 0 {
                     h.timer += dt;
                     let u = (h.timer / 0.50).clamp(0.0, 1.0);
                     let target_x = h.origin_x + h.vx * 300.0;
                     h.x = h.origin_x + (target_x - h.origin_x) * u;
                     if h.timer >= 0.50 {
                         h.origin_x = target_x;
+                        h.vx = if (h.sub_state & 0x02) != 0 { -1.0 } else { 1.0 };
                         h.timer = 0.0;
-                        h.sub_state = 1;
+                        h.sub_state |= 0x01;
                     }
                 } else {
                     h.timer += dt;
@@ -146,11 +148,11 @@ pub(super) fn update_p3_chips_and_hazards(state: &mut GameState, dt: f32) {
                 contact::update_explosion(&mut h);
             }
             HAZ_AXE => {
-                // DevilLevelSkull (Golden Axe): Start (13/24=0.542s) -> 0.75s hacia jugador @ 315 px/s -> espiral @ 165 deg/s, 198 px/s
+                // DevilLevelSkull (Golden Axe): Start (34/60=0.5667s) -> 0.75s hacia pies del jugador @ 315 px/s -> espiral @ 165 deg/s, 198 px/s
                 if h.sub_state == 0 {
-                    if h.anim_time >= 13.0 / 24.0 {
+                    if h.anim_time >= 34.0 / 60.0 {
                         let dx = state.x - h.x;
-                        let dy = (state.y + 45.0) - h.y;
+                        let dy = state.y - h.y;
                         let len = sqrtf(dx * dx + dy * dy).max(1.0);
                         h.vx = (dx / len) * 315.0;
                         h.vy = (dy / len) * 315.0;
@@ -181,7 +183,10 @@ pub(super) fn update_p3_chips_and_hazards(state: &mut GameState, dt: f32) {
                 }
             }
             HAZ_SKULL => {
-                h.x += h.vx * dt;
+                // DevilLevelHandProjectile: move = false durante los primeros 12 cuadros (0.20s)
+                if h.anim_time >= 0.20 {
+                    h.x += h.vx * dt;
+                }
                 if h.x.abs() > 1100.0 {
                     h.active = false;
                 }

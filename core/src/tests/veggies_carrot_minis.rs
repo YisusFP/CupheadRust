@@ -10,6 +10,7 @@ fn tick(s: &mut GameState) {
 
 fn mini(x: f32, y: f32, hp: f32) -> EnemyBullet {
     EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: false,
         x,

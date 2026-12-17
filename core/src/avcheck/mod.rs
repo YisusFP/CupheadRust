@@ -1,6 +1,6 @@
 //! Verificador A/V (solo con `--features avcheck`, nunca en el juego ni en los tests): reproduce una traza
 //! de Steam con el mismo arnes que `tests/golden_master.rs` y expone el estado cuadro a cuadro por FFI para
-//! que `tools/avcheck` (C++) lo dibuje con la capa real de `plataform_pc/` y lo compare contra `_av.jsonl`.
+//! que `tools/avcheck` (C++) lo dibuje con la capa real de `shared/` y lo compare contra `_av.jsonl`.
 #![allow(dead_code)]
 use super::*;
 use core::mem::MaybeUninit;

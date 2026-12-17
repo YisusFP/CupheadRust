@@ -7,6 +7,11 @@ const DASH_START_BLEND: f32 = 0.1 * 0.4583333;
 
 /// dash_cr: D0.5,1 -> inhala, Dash_Start, hold, exhala, vuela a -1280 y vuelve hasta startPos.
 pub(super) fn dash(game: &mut BlimpGame, dt: f32) {
+    let st = game.cur_state();
+    let hold = st.dash_summon.hold;
+    let reeentry = st.dash_summon.reeentry_delay;
+    let summon_speed = st.dash_summon.summon_speed;
+    let is_generic = st.name == props::States::Generic;
     let mut stop_pedal = false;
     let mut start_pedal = false;
     {
@@ -39,7 +44,6 @@ pub(super) fn dash(game: &mut BlimpGame, dt: f32) {
             }
             3 => {
                 l.timer += dt;
-                let hold = props::STATES[game.state_index as usize].dash_summon.hold;
                 if l.timer >= hold {
                     game.sfx |= SFX_EXHALE;
                     l.anim.set_bool(la::P_DEFLATE, true);
@@ -70,7 +74,6 @@ pub(super) fn dash(game: &mut BlimpGame, dt: f32) {
             }
             6 => {
                 l.timer += dt;
-                let reeentry = props::STATES[game.state_index as usize].dash_summon.reeentry_delay;
                 if l.timer >= reeentry {
                     l.trigger(la::P_STARTSUMMON);
                     game.sfx |= SFX_CONST_TRANSFORM;
@@ -92,12 +95,11 @@ pub(super) fn dash(game: &mut BlimpGame, dt: f32) {
                     start_constellation_fade(l, 2); // dash_cr: fade + spawn_clouds_cr, sin sonido
                     l.started_clouds = true;
                 }
-                let summon_speed = props::STATES[game.state_index as usize].dash_summon.summon_speed;
                 if l.x < l.end_x {
                     l.x = (l.x + summon_speed * dt).min(l.end_x);
                 }
                 if l.x >= l.end_x {
-                    l.summon = props::STATES[game.state_index as usize].name != props::States::Generic;
+                    l.summon = !is_generic;
                     stop_pedal = true;
                     l.l1.play(la::S_L1_BIG_CLOUD);
                     l.small_clouds = false;

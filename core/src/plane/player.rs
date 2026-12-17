@@ -91,6 +91,10 @@ pub struct PlanePlayer {
     /// GetButtonDown(Shoot) de este cuadro (super_cr lo mira al terminar).
     prev_fire: bool,
     shoot_down: bool,
+    /// Smoke Bomb: true mientras dura el clip Shrink_In.
+    pub shrinking: bool,
+    /// Whetstone: ya uso el golpe de parry o parreo algo en este salto/cooldown.
+    pub attack_parry_used: bool,
     /// Sonidos pendientes (bits `sfx::PSFX_*`); el nivel los toma con `take_sfx`.
     pub sfx: u32,
     /// PlanePlayerAnimationController.HandleRotation: angulo z (grados) del sprite del avion.
@@ -126,6 +130,8 @@ impl PlanePlayer {
             paused: false,
             prev_fire: false,
             shoot_down: false,
+            shrinking: false,
+            attack_parry_used: false,
             sfx: 0,
             rotation: 0.0,
         }
@@ -271,6 +277,7 @@ impl PlanePlayer {
                 self.parry_cd += dt;
                 if self.parry_cd > PARRY_COOLDOWN {
                     self.parry = ParryState::Ready;
+                    self.attack_parry_used = false;
                 }
             }
             ParryState::Parrying => {}
@@ -300,6 +307,7 @@ impl PlanePlayer {
         }
         self.rotation += (target - self.rotation) * (7.0 * dt).clamp(0.0, 1.0);
         if self.status.step(pressed, inp.shrink_held, busy, dt) {
+            self.shrinking = self.status.shrunk();
             self.anim.play(if self.status.shrunk() { pa::S_SHRINK_IN } else { pa::S_SHRINK_OUT });
         }
         self.was_shrunk = self.status.shrunk();
@@ -312,6 +320,9 @@ impl PlanePlayer {
         let shot = self.weapons.fire(px, py, vx, self.was_shrunk, rng, ars, dt);
         self.anim.set_int(0, y_param as i16);
         let ev = self.anim.step(&pa::TABLE, dt);
+        if self.anim.state != pa::S_SHRINK_IN {
+            self.shrinking = false;
+        }
         // Evento OnParryEnd del clip Parry (o el clip ya termino): pasa a enfriamiento.
         if self.parry == ParryState::Parrying && (ev & (1 << pa::EV_ONPARRYEND) != 0 || self.anim.state != pa::S_PARRY)
         {

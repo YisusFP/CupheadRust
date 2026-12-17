@@ -29,22 +29,44 @@ pub(super) fn mini_carrot_hits_player(eb: &EnemyBullet, px: f32, py: f32, phw: f
     proj_f < (50.0 + p_on_f) && proj_r < (25.0 + p_on_r)
 }
 
+/// Marcas de parryHit_cr en `parry_timer` (cualquier valor <= 0 equivale a "sin parry").
+pub(crate) const PARRY_HIT_CLEAR_PENDING: f32 = -1.0;
+pub(crate) const PARRY_HIT_CLEAR_ARMED: f32 = -2.0;
+
 pub(crate) fn apply_player_hit(state: &mut GameState, hit_dir: i8) {
+    // Smoke Bomb (CHARM_SMOKE_DASH): invulnerable durante el dash (LevelPlayerDamageReceiver).
+    if crate::weapons::loadout::charm(state) == CHARM_SMOKE_DASH && state.dash_timer > 0.0 {
+        return;
+    }
     state.sfx_flags |= SFX_HIT | SFX_DAMAGE_CRACK;
     state.hp -= 1;
     state.hit_dir = hit_dir;
     state.dash_timer = 0.0;
+    // OnDamageTaken llama DashComplete() (dashManager.state = End) + LeaveGround().
+    // En Unity, End solo vuelve a Ready al tocar suelo; si queda en el aire tras el golpe,
+    // no puede hacer air dash hasta aterrizar (Steam 215912, f2323->2342).
+    state.air_dash_used = true;
     state.ducking = false;
     state.locked = false;
     state.is_shooting = false;
-    state.parry_timer = 0.0;
+    // OnDamageTaken -> OnHitEvent -> LevelPlayerParryEffect.OnHitCancel -> motor.OnParryHit(): si el efecto
+    // del parry sigue vivo arranca parryHit_cr, que repite velocityManager.Clear() un cuadro despues (Steam
+    // flower 220928: parry en 1371, golpe en 1372, en 1373 vy = 0). El efecto vive mas que el collider de
+    // 0.2 s: Steam platforming_level_1_1 134733 (parry 1327, golpe 1348) y 134914 (2922 -> 2944) cortan el
+    // sonido player_parry en el golpe y frenan vy en el cuadro siguiente. Se marca con parry_timer negativo.
+    state.parry_timer = if state.parry_timer > 0.0 || state.parry_fx != 0 { PARRY_HIT_CLEAR_PENDING } else { 0.0 };
+    state.parry_fx = 0;
+    let in_ex_fired = state.ex_timer > 0.0 && state.ex_fired;
     state.ex_timer = 0.0;
     state.ex_fired = false;
+    state.ex_recoil = 0;
     state.grounded = false;
     // OnDamageTaken no toca jumpManager: un salto en Hold sigue en Hold y, al acabar el damageStun,
     // HandleJumping aplica jumpPower una vez mas antes de pasar a Used (Steam 155128: golpe en 1113,
     // sube 18.72 en 1132 sin pulsar salto).
-    state.y_norm = HIT_JUMP_POWER;
+    // Si OnExFired ya corrio (exDelay_cr/exMove_cr activo), ResetSuperAndEx despierta la corrutina
+    // antes del siguiente FixedUpdate y EnableGravity pisa velocityManager.y = 0 (Steam 203456, f2737).
+    state.y_norm = if in_ex_fired { 0.0 } else { HIT_JUMP_POWER };
     crate::vfx::trigger_shake(state, 20.0, 0.60);
 
     if state.hp > 0 {
@@ -96,26 +118,12 @@ pub(super) fn check_parry_prepass(state: &mut GameState, player_cy: f32) -> bool
         let pdy = parry_cy - player_cy;
         let parry_reach = PARRY_RADIUS + parry_eb_r;
         if (pdx * pdx + pdy * pdy) <= (parry_reach * parry_reach) {
-            state.sfx_flags |= SFX_PARRY;
             if eb.kind == 0 {
                 // VeggiesLevelSpit.Die(): la lombriz rosa explota al morir
                 state.sfx_flags |= SFX_WORM_EXPLODE;
             }
             state.enemy_bullets[i].active = false;
-            state.parry_timer = 0.0;
-            state.parry_ready = true;
-            state.parries_count = state.parries_count.saturating_add(1);
-            state.grounded = false;
-            state.jump_holding = false;
-            state.y_norm = PARRY_POWER;
-            state.hitstop_timer = HITSTOP_TIME;
-            state.super_meter = (state.super_meter + EX_COST).min(SUPER_METER_MAX);
-            if state.super_meter >= SUPER_METER_MAX {
-                state.sfx_flags |= SFX_PARRY_FULL;
-            } else {
-                state.sfx_flags |= SFX_PARRY_POWER;
-            }
-            crate::vfx::spawn_vfx(state, VFX_PARRY, 0, parry_cx, parry_cy, 0.0, 0.0, 0.0, 0.0, 1);
+            crate::levels::common::do_parry(state, parry_cx, parry_cy);
             return true;
         }
     }

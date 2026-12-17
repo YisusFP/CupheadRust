@@ -19,8 +19,8 @@ pub(super) fn sitting_circle(body_anim: u8, t: f32) -> Option<(f32, f32, f32)> {
         ANIM_TRIDENT_START => 9,
         ANIM_TRIDENT_END => 10,
         // Clips con el collider apagado (Enabled=0) mientras la araña o el dragon salen.
-        ANIM_DRAGON_LEFT | ANIM_DRAGON_RIGHT | ANIM_DRAGON_MID_L | ANIM_DRAGON_MID_R
-        | ANIM_SPIDER_FALL | ANIM_SPIDER_SPLAT | ANIM_SPIDER_UP => return None,
+        ANIM_DRAGON_LEFT | ANIM_DRAGON_RIGHT | ANIM_DRAGON_MID_L | ANIM_DRAGON_MID_R | ANIM_SPIDER_FALL
+        | ANIM_SPIDER_SPLAT | ANIM_SPIDER_UP => return None,
         // Sin curvas de collider: Unity conserva el valor del reposo.
         _ => return SIT_CLIPS[0].rows.first().map(|c| (c.1, c.2, c.3)),
     };
@@ -37,10 +37,7 @@ pub(super) fn giant_boxes(d: &DevilState, t: f32) -> [Option<(f32, f32, f32, f32
     };
     let g = HEAD_CLIPS[idx].at(t);
     let hx = d.p3_head_x;
-    [
-        g.0.then_some((hx + g.1, g.2, g.3 * 0.5, g.4 * 0.5)),
-        g.5.then_some((hx + g.6, g.7, g.8 * 0.5, g.9 * 0.5)),
-    ]
+    [g.0.then_some((hx + g.1, g.2, g.3 * 0.5, g.4 * 0.5)), g.5.then_some((hx + g.6, g.7, g.8 * 0.5, g.9 * 0.5))]
 }
 
 /// Caja orientada: centro, mitades y eje local x = (c, s).
@@ -60,10 +57,14 @@ impl Obb {
         let (ux, uy) = (self.c * self.hw, self.s * self.hw);
         let (vx, vy) = (-self.s * self.hh, self.c * self.hh);
         [
-            self.x - ux - vx, self.y - uy - vy,
-            self.x + ux - vx, self.y + uy - vy,
-            self.x + ux + vx, self.y + uy + vy,
-            self.x - ux + vx, self.y - uy + vy,
+            self.x - ux - vx,
+            self.y - uy - vy,
+            self.x + ux - vx,
+            self.y + uy - vy,
+            self.x + ux + vx,
+            self.y + uy + vy,
+            self.x - ux + vx,
+            self.y - uy + vy,
         ]
     }
 

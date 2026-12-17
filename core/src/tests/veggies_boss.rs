@@ -170,6 +170,7 @@ fn scoring_stats_and_death_telemetry() {
     s.grounded = false;
     s.y = GROUND_Y + 60.0;
     s.enemy_bullets[0] = EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: true,
         x: s.x,
@@ -206,6 +207,7 @@ fn scoring_stats_and_death_telemetry() {
     s.enemy.phase = 1;
     s.enemy.hp = 200.0;
     s.enemy_bullets[1] = EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: false,
         x: s.x,

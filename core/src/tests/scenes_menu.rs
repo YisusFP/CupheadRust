@@ -153,12 +153,32 @@ fn startup_menu_splash_title_slots_player_select_delete_and_options() {
     assert_eq!(ms.pselect_phase, PSEL_LAUNCH);
     assert_eq!(ms.pselect_timer, PSEL_CONFIRM_DUR);
 
-    // Ranura usada tambien entra a Player Select preseleccionando Mugman y permite Zoom Out
-    ms.slots[0].world = 1;
+    // Ranura usada en la casa (world=0) o en el mapa tambien entra a Player Select y continua sin repetir intro
+    ms.slots[0].world = 0;
     ms.screen = MENU_SCREEN_SLOTS;
     menu_update(&mut ms, &confirm, dt);
     assert_eq!(ms.screen, MENU_SCREEN_PLAYER_SELECT);
     assert_eq!(ms.player_cursor, 1);
+    assert_eq!(ms._p2, 0);
+    // Responder izq/der de inmediato durante PSEL_ZOOM_IN (1:1 SlotSelectScreen)
+    menu_update(&mut ms, &left, dt);
+    assert_eq!(ms.player_cursor, 0);
+    assert_eq!(ms._p2, 1);
+    for _ in 0..9 {
+        menu_update(&mut ms, &empty, dt);
+    }
+    menu_update(&mut ms, &confirm, dt);
+    assert_eq!(ms.pselect_phase, PSEL_CONFIRM);
+    for _ in 0..46 {
+        menu_update(&mut ms, &empty, dt);
+    }
+    assert_eq!(ms.action, MENU_ACT_CONTINUE_GAME);
+
+    // Reentrar y probar Zoom Out
+    ms.slots[0].world = 1;
+    ms.screen = MENU_SCREEN_SLOTS;
+    menu_update(&mut ms, &confirm, dt);
+    assert_eq!(ms.screen, MENU_SCREEN_PLAYER_SELECT);
     for _ in 0..9 {
         menu_update(&mut ms, &empty, dt);
     }

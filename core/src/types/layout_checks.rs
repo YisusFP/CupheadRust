@@ -19,8 +19,8 @@ const _: () = {
     assert!(core::mem::size_of::<DevilState>() == 1472);
     assert!(core::mem::size_of::<SlimeState>() == 284);
     assert!(core::mem::size_of::<InputState>() == 9);
-    assert!(core::mem::size_of::<GameState>() == 8992);
-    // Mismos offsets que verifica plataform_pc/ffi_core.h del lado C++
+    assert!(core::mem::size_of::<GameState>() == 9512 + WEAPON_WORDS * 8);
+    // Mismos offsets que verifica shared/ffi_core.h del lado C++
     assert!(core::mem::offset_of!(GameState, bullets) == 48);
     assert!(core::mem::offset_of!(GameState, enemy) == 688);
     assert!(core::mem::offset_of!(GameState, enemy_bullets) == 772);
@@ -30,4 +30,6 @@ const _: () = {
     assert!(core::mem::offset_of!(GameState, devil) == 3524);
     assert!(core::mem::offset_of!(GameState, slime) == 4996);
     assert!(core::mem::offset_of!(GameState, level_data) == 5280);
+    assert!(core::mem::offset_of!(GameState, weapon_primary) == 9504);
+    assert!(core::mem::offset_of!(GameState, weapons) == 9512);
 };

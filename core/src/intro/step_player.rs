@@ -137,10 +137,13 @@ pub(super) fn step_platform_player(
 
     if p.dash_timer > 0.0 {
         p.is_shooting = false;
-        if p.dash_timer <= DASH_TIME {
+        // LevelPlayerMotor.cs:1745-1753: al llegar a dashTime, DashComplete() anula la velocidad antes de
+        // Move(), asi que el ultimo cuadro no avanza (igual que player/dash.rs; Steam house 194732: 17 cuadros).
+        let next_timer = p.dash_timer - dt;
+        if p.dash_timer <= DASH_TIME && next_timer > 1e-5 {
             p.x += (p.dash_dir as f32) * DASH_SPEED * dt;
         }
-        p.dash_timer -= dt;
+        p.dash_timer = if next_timer <= 1e-5 { 0.0 } else { next_timer };
         if p.dash_timer <= 0.0 && p.grounded {
             p.dash_cooldown = DASH_COOLDOWN + dt;
         }

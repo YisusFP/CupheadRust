@@ -91,6 +91,8 @@ pub(super) fn step_animators(game: &mut BlimpGame, dt: f32) {
 }
 
 fn intro(game: &mut BlimpGame, dt: f32) {
+    let orig_speed = game.original_speed();
+    let delay_range = game.cur_state().move_.inital_attack_delay_range;
     let mut play_pedal = false;
     let mut done = false;
     {
@@ -107,10 +109,10 @@ fn intro(game: &mut BlimpGame, dt: f32) {
             }
             1 => {
                 // while (movementSpeed < originalSpeed) movementSpeed += 0.2f; (por frame)
-                if l.speed < ORIGINAL_SPEED {
+                if l.speed < orig_speed {
                     l.speed += 0.2;
                 } else {
-                    let delay = rand_range(&mut game.rng, 1.3, 3.0); // initalAttackDelayRange (Main)
+                    let delay = rand_range(&mut game.rng, delay_range.0, delay_range.1);
                     l.timer = delay;
                     l.sub = 2;
                 }
@@ -154,6 +156,7 @@ pub fn start_dash(game: &mut BlimpGame, constellation: u8) {
 
 /// Aparicion de la jefa tras una constelacion: Appear, pedal, summonHesitate y vuelve a Idle.
 fn appear(game: &mut BlimpGame, dt: f32) {
+    let summon_hesitate = game.cur_state().dash_summon.summon_hesitate;
     let mut pedal = false;
     let mut idle = false;
     {
@@ -163,7 +166,7 @@ fn appear(game: &mut BlimpGame, dt: f32) {
                 if l.anim.state == la::S_IDLE {
                     l.moving = true;
                     pedal = true;
-                    l.timer = props::STATES[game.state_index as usize].dash_summon.summon_hesitate;
+                    l.timer = summon_hesitate;
                     l.sub = 11;
                 }
             }

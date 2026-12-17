@@ -98,9 +98,9 @@ pub fn for_each_shape(st: &GameState, f: &mut dyn FnMut(u8, [f32; 6])) {
     if let Some((bx, by, hw, hh)) = hits::taurus_box(g) {
         push(tag::TAURUS, 1.0, bx, by, hw, hh, 0.0);
     }
-    if g.moon_started && g.moon.state >= 2 {
-        for (ox, oy, hw, hh, ang) in MOON_BOXES {
-            push(tag::MOON_BOX, 6.0, g.moon.x + ox, g.moon.y + oy, hw, hh, ang);
+    if let Some(boxes) = hits::moon_boxes(g) {
+        for (cx, cy, hw, hh, ang) in boxes {
+            push(tag::MOON_BOX, 6.0, cx, cy, hw, hh, ang);
         }
     }
     // Canoneros

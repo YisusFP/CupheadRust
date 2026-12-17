@@ -139,7 +139,7 @@ pub extern "C" fn blimp_view(state: *const GameState, out: *mut BlimpView) -> i3
     v.cst_alpha = g.lady.const_alpha;
     v.dim = g.lady.dim;
     v.hp = g.hp;
-    v.max_hp = HP;
+    v.max_hp = g.max_hp();
     v.constellation = g.lady.constellation;
     v.lady_state = g.lady.state;
     v.lady_flags = (g.lady.moving as u8)
@@ -268,7 +268,7 @@ pub extern "C" fn blimp_view(state: *const GameState, out: *mut BlimpView) -> i3
     v.plane_hidden = ((g.plane.paused && v.super_phase == 3) || super::plane_intro::hidden(st)) as u8;
     v.portrait = {
         use super::props::States;
-        match super::props::STATES[g.state_index as usize].name {
+        match g.cur_state().name {
             States::Main | States::Generic => 0,
             States::Sagittarius | States::Taurus | States::Gemini | States::SagOrGem => 1,
             States::Moon => 2,
@@ -276,8 +276,7 @@ pub extern "C" fn blimp_view(state: *const GameState, out: *mut BlimpView) -> i3
     };
     let mut ex_n = 0u8;
     for (d, ex) in v.ex_shots.iter_mut().zip(g.arsenal.ex.iter()) {
-        *d =
-            BlimpObj { x: ex.x, y: ex.y, rot: 0.0, age: ex.life, kind: 0, variant: 0, flag: ex.active as u8, anim: 0 };
+        *d = BlimpObj { x: ex.x, y: ex.y, rot: 0.0, age: ex.life, kind: 0, variant: 0, flag: ex.active as u8, anim: 0 };
         if ex.active {
             ex_n += 1;
         }

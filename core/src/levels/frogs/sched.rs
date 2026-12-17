@@ -3,6 +3,20 @@
 
 pub const MAX_EV: usize = 48;
 
+/// Delta fijo de Unity a 60 Hz (Time.fixedDeltaTime en f32).
+pub const UNITY_DT: f32 = 0.016_666_669;
+
+/// Duracion real de CupheadTime.WaitForSeconds(time): suma Delta en f32 hasta llegar a `time`
+/// (1 s son 61 cuadros, 0.65 s son 39).
+pub fn uwait(time: f32) -> f32 {
+    let (mut t, mut n) = (0.0f32, 0u32);
+    while t < time {
+        t += UNITY_DT;
+        n += 1;
+    }
+    n as f32 * UNITY_DT
+}
+
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
 pub struct Ev {
     pub t: f32,
@@ -56,5 +70,12 @@ impl Sched {
             return Some(self.ev[self.i as usize - 1]);
         }
         None
+    }
+
+    /// Cambia el tiempo de los eventos pendientes de tipo `kind` (sin reordenar la lista).
+    pub fn retime(&mut self, kind: u8, t: f32) {
+        for e in self.ev[self.i as usize..self.n as usize].iter_mut().filter(|e| e.kind == kind) {
+            e.t = t;
+        }
     }
 }

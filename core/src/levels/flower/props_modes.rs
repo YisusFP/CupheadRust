@@ -1,0 +1,112 @@
+// LevelProperties.Flower.GetMode(Easy/Hard): vida, linea de tiempo y estados. Generado con
+// tools/gen_properties.py (Flower Easy|Hard); los tipos son los de props_gen.rs (modo Normal).
+#![allow(dead_code)]
+use super::props_gen::*;
+
+pub const HP_EASY: i32 = 1000;
+pub const TIMELINE_HEALTH_EASY: f32 = 1000.0;
+pub static STATES_EASY: [State; 4] = [
+    State {
+        health_trigger: 10.0f32,
+        patterns: &[&[Pattern::Laser]],
+        name: States::Main,
+        laser: Laser { antic_hold: 1.3f32, attack_hold: 1.2f32, attack_type: "T,B,T,B,T,T,B,T,T,B,T,B,B,T,B", hesitate_after_attack: 0.5f32 },
+        pod_hands: PodHands { attack_delay: 1.0f32, attack_hold: 1.0f32, hesitate_after_attack: 2.0f32, attack_amount: "1,2,1,2,1,2,2", attacktype: "B,S,S,B,S,B,B,S,B,S,S,B,S,S,B" },
+        boomerang: Boomerang { speed: 660, off_screen_delay: 0.7f32, hold_delay: 1.5f32, initial_movement_delay: 0.4f32 },
+        bullets: Bullets { delay_next_shot: 0.8f32, speed_min_max: (200.0f32, 600.0f32), acceleration: 2.0f32, hold_delay: 0, number_of_projectiles: 3 },
+        puff_up: PuffUp { speed: 400, delay_explosion: 1.0f32, hold_delay: 5 },
+        gattling_gun: GattlingGun { loop_duration: 1.8f32, initial_seed_delay: 0.5f32, hesitate_after_attack: 0.5f32, falling_seed_delay: 0.9f32, seed_spawn_string: &["B100,B300,B650", "B250,B550,B0", "B700,B150,B500", "B350,B50,B450", "B600,B400,B200"] },
+        enemy_plants: EnemyPlants { chomper_plant_hp: 5, venus_plant_hp: 4, falling_seed_speed: 320, venus_turning_speed: 4, venus_turning_delay: 0.9f32, venus_movment_speed: 110, mini_flower_plant_hp: 3, mini_flower_movment_speed: 4, mini_flower_shoot_delay: (5.0f32, 7.0f32), mini_flower_projectile_speed: 300, mini_flower_friend_hp: 1, mini_flower_projectile_damage: 25 },
+        vine_hands: VineHands { first_position_hold: 0.0f32, second_position_hold: 0.0f32, attack_delay: (0.0f32, 1.0f32), hand_attack_string: "" },
+        pollen_spit: PollenSpit { pollen_attack_count: "", consecutive_attack_hold: 0.0f32, pollen_type: "", pollen_comma_delay: 0.0f32, pollen_speed: 0, pollen_up_down_strength: 0.0f32 },
+    },
+    State {
+        health_trigger: 0.9f32,
+        patterns: &[&[Pattern::GattlingGun, Pattern::Laser]],
+        name: States::Generic,
+        laser: Laser { antic_hold: 1.3f32, attack_hold: 1.2f32, attack_type: "T,B,T,B,T,T,B,T,T,B,T,B,B,T,B", hesitate_after_attack: 0.5f32 },
+        pod_hands: PodHands { attack_delay: 1.0f32, attack_hold: 1.0f32, hesitate_after_attack: 2.0f32, attack_amount: "1,2,1,2,1,2,2", attacktype: "B,S,S,B,S,B,B,S,B,S,S,B,S,S,B" },
+        boomerang: Boomerang { speed: 660, off_screen_delay: 0.7f32, hold_delay: 1.5f32, initial_movement_delay: 0.4f32 },
+        bullets: Bullets { delay_next_shot: 0.8f32, speed_min_max: (200.0f32, 600.0f32), acceleration: 2.0f32, hold_delay: 0, number_of_projectiles: 3 },
+        puff_up: PuffUp { speed: 400, delay_explosion: 1.0f32, hold_delay: 5 },
+        gattling_gun: GattlingGun { loop_duration: 1.8f32, initial_seed_delay: 0.5f32, hesitate_after_attack: 0.5f32, falling_seed_delay: 0.9f32, seed_spawn_string: &["B100,B300,B650", "B250,B550,B0", "B700,B150,B500", "B350,B50,B450", "B600,B400,B200"] },
+        enemy_plants: EnemyPlants { chomper_plant_hp: 5, venus_plant_hp: 4, falling_seed_speed: 320, venus_turning_speed: 4, venus_turning_delay: 0.9f32, venus_movment_speed: 110, mini_flower_plant_hp: 3, mini_flower_movment_speed: 4, mini_flower_shoot_delay: (5.0f32, 7.0f32), mini_flower_projectile_speed: 300, mini_flower_friend_hp: 1, mini_flower_projectile_damage: 25 },
+        vine_hands: VineHands { first_position_hold: 0.0f32, second_position_hold: 0.0f32, attack_delay: (0.0f32, 1.0f32), hand_attack_string: "" },
+        pollen_spit: PollenSpit { pollen_attack_count: "", consecutive_attack_hold: 0.0f32, pollen_type: "", pollen_comma_delay: 0.0f32, pollen_speed: 0, pollen_up_down_strength: 0.0f32 },
+    },
+    State {
+        health_trigger: 0.65f32,
+        patterns: &[&[Pattern::PodHands]],
+        name: States::Generic,
+        laser: Laser { antic_hold: 1.3f32, attack_hold: 1.2f32, attack_type: "T,B,T,B,T,T,B,T,T,B,T,B,B,T,B", hesitate_after_attack: 0.5f32 },
+        pod_hands: PodHands { attack_delay: 1.0f32, attack_hold: 1.0f32, hesitate_after_attack: 2.0f32, attack_amount: "1,2,1,2,1,2,2", attacktype: "B,S,S,B,S,B,B,S,B,S,S,B,S,S,B" },
+        boomerang: Boomerang { speed: 660, off_screen_delay: 0.7f32, hold_delay: 1.5f32, initial_movement_delay: 0.4f32 },
+        bullets: Bullets { delay_next_shot: 0.8f32, speed_min_max: (200.0f32, 600.0f32), acceleration: 2.0f32, hold_delay: 0, number_of_projectiles: 3 },
+        puff_up: PuffUp { speed: 400, delay_explosion: 1.0f32, hold_delay: 5 },
+        gattling_gun: GattlingGun { loop_duration: 1.8f32, initial_seed_delay: 0.5f32, hesitate_after_attack: 0.5f32, falling_seed_delay: 0.9f32, seed_spawn_string: &["B100,B300,B650", "B250,B550,B0", "B700,B150,B500", "B350,B50,B450", "B600,B400,B200"] },
+        enemy_plants: EnemyPlants { chomper_plant_hp: 5, venus_plant_hp: 4, falling_seed_speed: 320, venus_turning_speed: 4, venus_turning_delay: 0.9f32, venus_movment_speed: 110, mini_flower_plant_hp: 3, mini_flower_movment_speed: 4, mini_flower_shoot_delay: (5.0f32, 7.0f32), mini_flower_projectile_speed: 300, mini_flower_friend_hp: 1, mini_flower_projectile_damage: 25 },
+        vine_hands: VineHands { first_position_hold: 0.0f32, second_position_hold: 0.0f32, attack_delay: (0.0f32, 1.0f32), hand_attack_string: "" },
+        pollen_spit: PollenSpit { pollen_attack_count: "", consecutive_attack_hold: 0.0f32, pollen_type: "", pollen_comma_delay: 0.0f32, pollen_speed: 0, pollen_up_down_strength: 0.0f32 },
+    },
+    State {
+        health_trigger: 0.4f32,
+        patterns: &[&[Pattern::GattlingGun]],
+        name: States::Generic,
+        laser: Laser { antic_hold: 1.3f32, attack_hold: 1.2f32, attack_type: "T,B,T,B,T,T,B,T,T,B,T,B,B,T,B", hesitate_after_attack: 0.5f32 },
+        pod_hands: PodHands { attack_delay: 1.0f32, attack_hold: 1.0f32, hesitate_after_attack: 2.0f32, attack_amount: "1,2,1,2,1,2,2", attacktype: "B,S,S,B,S,B,B,S,B,S,S,B,S,S,B" },
+        boomerang: Boomerang { speed: 660, off_screen_delay: 0.7f32, hold_delay: 1.5f32, initial_movement_delay: 0.4f32 },
+        bullets: Bullets { delay_next_shot: 0.8f32, speed_min_max: (200.0f32, 600.0f32), acceleration: 2.0f32, hold_delay: 0, number_of_projectiles: 3 },
+        puff_up: PuffUp { speed: 400, delay_explosion: 1.0f32, hold_delay: 5 },
+        gattling_gun: GattlingGun { loop_duration: 3.5f32, initial_seed_delay: 0.5f32, hesitate_after_attack: 2.5f32, falling_seed_delay: 0.9f32, seed_spawn_string: &["A0,A100,C700,A600,A400", "A300,C500,A400,A0,A700", "A600,A500,A700,A400,C550", "C0,A700,A600,A150,A250", "A300,A550,A0,A700,C200", "A0,C650,A550,A100,A250"] },
+        enemy_plants: EnemyPlants { chomper_plant_hp: 5, venus_plant_hp: 4, falling_seed_speed: 320, venus_turning_speed: 4, venus_turning_delay: 0.9f32, venus_movment_speed: 110, mini_flower_plant_hp: 3, mini_flower_movment_speed: 4, mini_flower_shoot_delay: (5.0f32, 7.0f32), mini_flower_projectile_speed: 300, mini_flower_friend_hp: 1, mini_flower_projectile_damage: 25 },
+        vine_hands: VineHands { first_position_hold: 0.0f32, second_position_hold: 0.0f32, attack_delay: (0.0f32, 1.0f32), hand_attack_string: "" },
+        pollen_spit: PollenSpit { pollen_attack_count: "", consecutive_attack_hold: 0.0f32, pollen_type: "", pollen_comma_delay: 0.0f32, pollen_speed: 0, pollen_up_down_strength: 0.0f32 },
+    },
+];
+
+pub const HP_HARD: i32 = 1500;
+pub const TIMELINE_HEALTH_HARD: f32 = 1500.0;
+pub static STATES_HARD: [State; 3] = [
+    State {
+        health_trigger: 10.0f32,
+        patterns: &[&[Pattern::GattlingGun]],
+        name: States::Main,
+        laser: Laser { antic_hold: 1.0f32, attack_hold: 1.5f32, attack_type: "T,B,B,B,T,B,B,T,B", hesitate_after_attack: 1.0f32 },
+        pod_hands: PodHands { attack_delay: 1.0f32, attack_hold: 1.0f32, hesitate_after_attack: 2.5f32, attack_amount: "3,2,3,2,2,2,3,3,2,3,2,2,2,2,3,3,3,2", attacktype: "B,S,S,B,B,S,B,S,S,S,B,B,S,B,S" },
+        boomerang: Boomerang { speed: 820, off_screen_delay: 0.6f32, hold_delay: 1.5f32, initial_movement_delay: 0.4f32 },
+        bullets: Bullets { delay_next_shot: 0.3f32, speed_min_max: (100.0f32, 700.0f32), acceleration: 1.8f32, hold_delay: 0, number_of_projectiles: 4 },
+        puff_up: PuffUp { speed: 400, delay_explosion: 1.0f32, hold_delay: 5 },
+        gattling_gun: GattlingGun { loop_duration: 3.0f32, initial_seed_delay: 0.5f32, hesitate_after_attack: 1.0f32, falling_seed_delay: 0.7f32, seed_spawn_string: &["A50,A350,C600,A100,A700", "A250,A150,A500,C650", "A700,A450,A550,A200,C50", "A100,A250,A150,C600", "A650,A500,A700,C150,A50", "C300,A450,A250,A400,A550", "A700,A500,C300,A100", "A450,A650,C150,A550,A350"] },
+        enemy_plants: EnemyPlants { chomper_plant_hp: 8, venus_plant_hp: 10, falling_seed_speed: 350, venus_turning_speed: 2, venus_turning_delay: 0.9f32, venus_movment_speed: 140, mini_flower_plant_hp: 4, mini_flower_movment_speed: 4, mini_flower_shoot_delay: (4.0f32, 7.0f32), mini_flower_projectile_speed: 400, mini_flower_friend_hp: 1, mini_flower_projectile_damage: 25 },
+        vine_hands: VineHands { first_position_hold: 0.6f32, second_position_hold: 0.2f32, attack_delay: (3.3f32, 5.7f32), hand_attack_string: "1,2,3,2,1,3" },
+        pollen_spit: PollenSpit { pollen_attack_count: "1,2,D0.5,1,1", consecutive_attack_hold: 1.5f32, pollen_type: "R,R,P,R,R,R,P", pollen_comma_delay: 2.3f32, pollen_speed: 330, pollen_up_down_strength: 50.0f32 },
+    },
+    State {
+        health_trigger: 0.73f32,
+        patterns: &[&[Pattern::PodHands, Pattern::Laser]],
+        name: States::Generic,
+        laser: Laser { antic_hold: 1.0f32, attack_hold: 1.5f32, attack_type: "T,B,B,B,T,B,B,T,B", hesitate_after_attack: 1.0f32 },
+        pod_hands: PodHands { attack_delay: 1.0f32, attack_hold: 1.0f32, hesitate_after_attack: 2.5f32, attack_amount: "3,2,3,2,2,2,3,3,2,3,2,2,2,2,3,3,3,2", attacktype: "B,S,S,B,B,S,B,S,S,S,B,B,S,B,S" },
+        boomerang: Boomerang { speed: 820, off_screen_delay: 0.6f32, hold_delay: 1.5f32, initial_movement_delay: 0.4f32 },
+        bullets: Bullets { delay_next_shot: 0.3f32, speed_min_max: (100.0f32, 700.0f32), acceleration: 1.8f32, hold_delay: 0, number_of_projectiles: 4 },
+        puff_up: PuffUp { speed: 400, delay_explosion: 1.0f32, hold_delay: 5 },
+        gattling_gun: GattlingGun { loop_duration: 3.0f32, initial_seed_delay: 0.5f32, hesitate_after_attack: 1.0f32, falling_seed_delay: 0.7f32, seed_spawn_string: &["A50,A350,C600,A100,A700", "A250,A150,A500,C650", "A700,A450,A550,A200,C50", "A100,A250,A150,C600", "A650,A500,A700,C150,A50", "C300,A450,A250,A400,A550", "A700,A500,C300,A100", "A450,A650,C150,A550,A350"] },
+        enemy_plants: EnemyPlants { chomper_plant_hp: 8, venus_plant_hp: 10, falling_seed_speed: 350, venus_turning_speed: 2, venus_turning_delay: 0.9f32, venus_movment_speed: 140, mini_flower_plant_hp: 4, mini_flower_movment_speed: 4, mini_flower_shoot_delay: (4.0f32, 7.0f32), mini_flower_projectile_speed: 400, mini_flower_friend_hp: 1, mini_flower_projectile_damage: 25 },
+        vine_hands: VineHands { first_position_hold: 0.6f32, second_position_hold: 0.2f32, attack_delay: (3.3f32, 5.7f32), hand_attack_string: "1,2,3,2,1,3" },
+        pollen_spit: PollenSpit { pollen_attack_count: "1,2,D0.5,1,1", consecutive_attack_hold: 1.5f32, pollen_type: "R,R,P,R,R,R,P", pollen_comma_delay: 2.3f32, pollen_speed: 330, pollen_up_down_strength: 50.0f32 },
+    },
+    State {
+        health_trigger: 0.46f32,
+        patterns: &[&[]],
+        name: States::PhaseTwo,
+        laser: Laser { antic_hold: 1.0f32, attack_hold: 1.5f32, attack_type: "T,B,B,B,T,B,B,T,B", hesitate_after_attack: 1.0f32 },
+        pod_hands: PodHands { attack_delay: 1.0f32, attack_hold: 1.0f32, hesitate_after_attack: 2.5f32, attack_amount: "3,2,3,2,2,2,3,3,2,3,2,2,2,2,3,3,3,2", attacktype: "B,S,S,B,B,S,B,S,S,S,B,B,S,B,S" },
+        boomerang: Boomerang { speed: 820, off_screen_delay: 0.6f32, hold_delay: 1.5f32, initial_movement_delay: 0.4f32 },
+        bullets: Bullets { delay_next_shot: 0.3f32, speed_min_max: (100.0f32, 700.0f32), acceleration: 1.8f32, hold_delay: 0, number_of_projectiles: 4 },
+        puff_up: PuffUp { speed: 400, delay_explosion: 1.0f32, hold_delay: 5 },
+        gattling_gun: GattlingGun { loop_duration: 3.0f32, initial_seed_delay: 0.5f32, hesitate_after_attack: 1.0f32, falling_seed_delay: 0.7f32, seed_spawn_string: &["A50,A350,C600,A100,A700", "A250,A150,A500,C650", "A700,A450,A550,A200,C50", "A100,A250,A150,C600", "A650,A500,A700,C150,A50", "C300,A450,A250,A400,A550", "A700,A500,C300,A100", "A450,A650,C150,A550,A350"] },
+        enemy_plants: EnemyPlants { chomper_plant_hp: 8, venus_plant_hp: 10, falling_seed_speed: 350, venus_turning_speed: 2, venus_turning_delay: 0.9f32, venus_movment_speed: 140, mini_flower_plant_hp: 4, mini_flower_movment_speed: 4, mini_flower_shoot_delay: (4.0f32, 7.0f32), mini_flower_projectile_speed: 400, mini_flower_friend_hp: 1, mini_flower_projectile_damage: 25 },
+        vine_hands: VineHands { first_position_hold: 0.6f32, second_position_hold: 0.2f32, attack_delay: (3.3f32, 5.7f32), hand_attack_string: "1,2,3,2,1,3" },
+        pollen_spit: PollenSpit { pollen_attack_count: "1,2,D0.5,1,1", consecutive_attack_hold: 1.5f32, pollen_type: "R,R,P,R,R,R,P", pollen_comma_delay: 2.3f32, pollen_speed: 330, pollen_up_down_strength: 50.0f32 },
+    },
+];

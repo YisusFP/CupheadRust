@@ -33,7 +33,7 @@ fn set_anim(s: &mut SlimeState, id: u8) {
 
 fn ease_in_out_sine(t: f32) -> f32 {
     // EaseUtils.Ease(EaseType.easeInOutSine, ...)
-    -((core::f32::consts::PI * t.clamp(0.0, 1.0)).cos() - 1.0) * 0.5
+    -(crate::math::cosf(core::f32::consts::PI * t.clamp(0.0, 1.0)) - 1.0) * 0.5
 }
 
 pub fn start_intro(state: &mut GameState, s: &mut SlimeState) {
@@ -71,7 +71,7 @@ pub fn update(state: &mut GameState, s: &mut SlimeState, dt: f32) {
         s.tomb_smash_timer += dt;
         let st = s.tomb_smash_timer;
         // eventos: EnableDamageDealer @0.1667, DisableDamageDealer @0.4583
-        s.tomb_damage = (0.1666667..=0.4583334).contains(&st);
+        s.tomb_damage = (0.16666667..0.45833334).contains(&st);
         if st >= 0.2083333 && s.fx_slam_t == 0.0 {
             // OnSmash: Shake(30, 0.7) + dust delantero/trasero
             s.fx_slam_t = 0.0001;

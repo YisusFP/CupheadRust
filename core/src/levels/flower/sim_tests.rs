@@ -4,7 +4,7 @@ use super::sim::*;
 fn run(s: &mut FlowerSim, secs: f32) {
     let n = (secs * 60.0) as i32;
     for _ in 0..n {
-        s.step(1.0 / 60.0, -300.0, -150.0, -1);
+        s.step(1.0 / 60.0, -300.0, -150.0, -200.0, -1);
     }
 }
 
@@ -18,7 +18,7 @@ fn flower_runs_attacks_without_stalling() {
         s.start_fight();
         let mut states = std::collections::BTreeSet::new();
         for _ in 0..(120 * 60) {
-            s.step(1.0 / 60.0, -300.0, -150.0, -1);
+            s.step(1.0 / 60.0, -300.0, -150.0, -200.0, -1);
             states.insert(s.man.state);
         }
         assert!(
@@ -41,7 +41,7 @@ fn phase_two_starts_vines_and_pollen() {
     let mut seen = std::collections::BTreeSet::new();
     let mut hands = false;
     for _ in 0..(40 * 60) {
-        s.step(1.0 / 60.0, -300.0, -150.0, -1);
+        s.step(1.0 / 60.0, -300.0, -150.0, -200.0, -1);
         seen.insert(s.man.state);
         hands |= s.hands.iter().any(|h| h.alive);
     }
@@ -49,4 +49,53 @@ fn phase_two_starts_vines_and_pollen() {
     assert!(seen.contains(&am::S_TRANSITIONINTOPHASE2));
     assert!(seen.contains(&am::S_POLLENATTACKSTART), "{:?}", seen);
     assert!(hands, "sin manos de enredadera");
+}
+
+#[test]
+fn acorn_bullets_spin_before_launch_and_pollen_parry_cadence_matches_unity() {
+    let mut s = FlowerSim::new(42);
+    s.intro_event();
+    run(&mut s, 0.5);
+    s.spawn_bullets();
+    for _ in 0..10 {
+        s.step(1.0 / 60.0, -300.0, -150.0, -200.0, -1);
+    }
+    let unlaunched: Vec<_> = s.buls.iter().filter(|b| b.alive && !b.launched).collect();
+    assert!(!unlaunched.is_empty());
+    for b in &unlaunched {
+        assert!(b.spin_t > 0.1, "spin_t debe avanzar antes del lanzamiento");
+        assert_eq!(b.t, 0.0, "b.t no debe avanzar hasta lanzar");
+    }
+
+    // Pollen parry cadence: Normal cycles "R,R,P,R,P" (2 pink out of 5)
+    let mut normal = FlowerSim::new(7);
+    normal.st = 3; // PhaseTwo
+    normal.pol_type = 0;
+    let mut pinks_normal = 0;
+    for _ in 0..5 {
+        for q in &mut normal.pollen {
+            q.alive = false;
+        }
+        normal.launch_pollen();
+        if normal.pollen[normal.last_pollen as usize].pink {
+            pinks_normal += 1;
+        }
+    }
+    assert_eq!(pinks_normal, 2);
+
+    // Hard cycles "R,R,P,R,R,R,P" (2 pink out of 7)
+    let mut hard = FlowerSim::new_mode(7, crate::types::DIFF_HARD);
+    hard.st = 2; // PhaseTwo
+    hard.pol_type = 0;
+    let mut pinks_hard = 0;
+    for _ in 0..7 {
+        for q in &mut hard.pollen {
+            q.alive = false;
+        }
+        hard.launch_pollen();
+        if hard.pollen[hard.last_pollen as usize].pink {
+            pinks_hard += 1;
+        }
+    }
+    assert_eq!(pinks_hard, 2);
 }

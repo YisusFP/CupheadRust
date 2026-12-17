@@ -1,5 +1,5 @@
 //! Sonidos del jugador en los niveles de avion (bit i = fila i de `BLIMP_PLAYER_SFX` en
-//! `plataform_pc/blimp_sfx_table.h`, generado por `tools/pack_blimp_audio.py` con las keys de
+//! `shared/blimp_sfx_table.h`, generado por `tools/pack_blimp_audio.py` con las keys de
 //! `Plane_Audio.prefab`). El avion y sus armas los acumulan en `PlanePlayer::sfx` /
 //! `WeaponManager::sfx`; el nivel los junta en `BlimpGame::psfx` al final de cada `game_update`.
 

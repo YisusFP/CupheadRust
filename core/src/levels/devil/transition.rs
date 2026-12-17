@@ -18,11 +18,30 @@ pub const TR_LOOP_END: f32 = TR_SLIDE_UP + TR_SCROLL_TIME;
 pub const TR_BG_FADE: f32 = 2.0;
 pub const TR_PHASE1_OFF: f32 = TR_LOOP_END + 2.0;
 pub const TR_SCROLL_DIST: f32 = 3685.0;
-pub const PLAYER_SCARED_LEN: f32 = 1.875; // anim_player_intro_scared.anim
+pub const PLAYER_SCARED_LEN: f32 = 115.0 / 60.0; // disable_input_cr en DevilLevel.cs: 115 cuadros desde ZoomOut
 const TR_CAM_BACK: f32 = 2.0;
 const TR_ZOOM_TIME: f32 = 10.0;
 const TR_END: f32 = TR_ZOOM_AT + TR_ZOOM_TIME;
 const P2_ZOOM: f32 = 0.811;
+pub const DEVIL_VOID_GROUND_Y: f32 = -10000.0;
+
+/// Hueco central tras caer MiddleGround: LeftGround borde der = -85.65, RightGround izq = +100.65 (+-25 jugador).
+#[inline]
+pub fn in_hole_x(x: f32) -> bool {
+    x > -60.65 && x < 75.65
+}
+
+/// Altura de suelo en Fase 1 / caida por el agujero (sin suelo sobre el hueco o ya bajo la losa).
+#[inline]
+pub fn phase1_ground_y(state: &GameState) -> f32 {
+    if state.devil.underground || state.devil.boss_state == DEVIL_STATE_P2_TRANS {
+        return DEVIL_VOID_GROUND_Y;
+    }
+    if state.devil.hole_open && (in_hole_x(state.x) || state.y < DEVIL_GROUND_Y - 20.0) {
+        return DEVIL_VOID_GROUND_Y;
+    }
+    DEVIL_GROUND_Y
+}
 
 /// Altura de la camara durante la transicion (los dos slide_camera_cr que se pisan: el de ZoomOut,
 /// iniciado despues, escribe al final del cuadro y manda desde t=3).
@@ -37,10 +56,9 @@ pub fn transition_cam_y(t: f32) -> f32 {
     }
 }
 
-/// True mientras el jugador sigue en la transicion: cayendo fuera de camara o en Intro_Scared sin control.
+/// True mientras el jugador sigue sin control en Intro_Scared tras ZoomOut (antes cae con fisica normal).
 pub fn player_in_transition(state: &GameState) -> bool {
-    state.devil.boss_state == DEVIL_STATE_P2_TRANS
-        || (state.devil.underground && (TR_ZOOM_AT..TR_ZOOM_AT + PLAYER_SCARED_LEN).contains(&state.devil.trans_timer))
+    state.devil.underground && (TR_ZOOM_AT..TR_ZOOM_AT + PLAYER_SCARED_LEN).contains(&state.devil.trans_timer)
 }
 
 pub fn start_underground_transition(state: &mut GameState) {
@@ -53,33 +71,27 @@ pub fn start_underground_transition(state: &mut GameState) {
     state.devil.hole_open = false; // RemoveFire
     state.devil.go_sign_on = false;
     state.devil.plunging_hole = false;
+    state.ground_y = DEVIL_VOID_GROUND_Y; // groundHandler.SetActive(false)
     state.enemy.phase = 1; // Retrato y frase de Fase 2 en Death Card
     // El Animator de la cabeza ya toca "Idle" desde Awake: sube por la cueva en Idle (no hay intro propia).
     state.devil.p3_head_anim = P3_HEAD_IDLE;
     state.devil.p3_head_x = -35.0;
     state.enemy.anim_time = 0.0;
-    for b in &mut state.bullets {
-        b.active = false;
-    }
-    for ex in &mut state.ex_bullets {
-        ex.active = false;
-    }
 }
 
 fn transition_zoom_out(state: &mut GameState) {
     state.devil.underground = true; // plataformas de Fase 3 y foso activos
-    state.x = -363.0; // Phase2P1Spawn
+    state.x = -363.0; // Phase2P1Spawn (sin reiniciar velocityManager.y: conserva caida terminal)
     state.y = -254.0;
     state.facing = 1;
     state.grounded = false;
-    state.y_norm = 0.0;
     state.devil.grounded_plat = -1;
     state.anim_id = PLAYER_ANIM_SCARED;
     state.anim_time = 0.0;
     state.devil.sfx_flags |= DEVIL_SFX_PLAYER_SCARED;
 }
 
-/// Reloj de la transicion (corre desde la IA, tambien despues de Fase 2 mientras termina el zoom).
+/// Reloj de la transicion (corre desde la IA, tambien despues de Fase 2 mientras termina el zoom y camara Y).
 pub fn step_transition(state: &mut GameState, dt: f32) {
     if state.devil.boss_state != DEVIL_STATE_P2_TRANS
         && !(state.devil.underground && state.devil.trans_timer >= TR_ZOOM_AT)
@@ -89,17 +101,25 @@ pub fn step_transition(state: &mut GameState, dt: f32) {
     let prev = state.devil.trans_timer;
     state.devil.trans_timer += dt; // sigue contando toda la pelea: reloj del fondo del infierno
     let t = state.devil.trans_timer;
-    if prev >= TR_END {
-        return;
-    }
-    state.devil.cam_y_off = transition_cam_y(t);
-    if prev >= TR_ZOOM_AT {
-        // change_zoom_cr: zoom = Lerp(zoom, 0.811, t/10) y luego t += dt
-        let tz = prev - TR_ZOOM_AT;
-        state.devil.cam_zoom += (P2_ZOOM - state.devil.cam_zoom) * (tz / TR_ZOOM_TIME).min(1.0);
-        if t >= TR_END {
-            state.devil.cam_zoom = P2_ZOOM;
+    if prev < TR_END {
+        if prev >= TR_ZOOM_AT {
+            // change_zoom_cr: zoom = Lerp(zoom, 0.811, t/10) y luego t += dt
+            let tz = prev - TR_ZOOM_AT;
+            state.devil.cam_zoom += (P2_ZOOM - state.devil.cam_zoom) * (tz / TR_ZOOM_TIME).min(1.0);
+            if t >= TR_END {
+                state.devil.cam_zoom = P2_ZOOM;
+            }
         }
+        if t < TR_ZOOM_AT + TR_CAM_BACK {
+            state.devil.cam_y_off = transition_cam_y(t);
+        }
+    }
+    if t >= TR_ZOOM_AT + TR_CAM_BACK {
+        // CupheadLevelCamera.UpdateModeRelative: bottom/top = +-360 * (1 - zoom), bounds (-306..460)
+        let half_span = 360.0 * (1.0 - state.devil.cam_zoom).max(0.0);
+        let pct = ((state.y + 52.5 - (-306.0)) / (460.0 - (-306.0))).clamp(0.0, 1.0);
+        let target_y = -half_span + 2.0 * half_span * pct;
+        state.devil.cam_y_off += (target_y - state.devil.cam_y_off) * (5.0 * dt).min(1.0);
     }
     if prev < TR_ZOOM_AT && t >= TR_ZOOM_AT {
         transition_zoom_out(state);
@@ -117,21 +137,14 @@ pub fn step_transition(state: &mut GameState, dt: f32) {
     }
 }
 
-/// Jugador durante la transicion: cae fuera de camara hasta ZoomOut; despues Intro_Scared sin control
-/// (disable_input_cr espera el final de la animacion) mientras cae sobre la plataforma 2.
+/// Jugador durante la transicion: cae con Intro_Scared sin control tras ZoomOut hasta posarse en plat 2.
 pub fn step_player_transition(state: &mut GameState, dt: f32) -> u8 {
-    if !state.devil.underground {
-        state.grounded = false;
-        state.y = (state.y - 900.0 * dt).max(-1400.0); // groundHandler apagado
-        return 2;
-    }
     let top1 = state.devil.plats[1].y + PLAT_TOP_OFF;
     state.ground_y = top1;
     if !state.grounded {
         state.y_norm = (state.y_norm + GRAVITY_RATE * dt).min(1.0);
-        state.y -= state.y_norm * MAX_SPEED_Y * dt;
-        if state.y <= top1 {
-            state.y = top1;
+        state.y -= state.y_norm.clamp(-1.0, 1.0) * MAX_SPEED_Y * dt;
+        if state.y < top1 + 20.0 {
             state.y_norm = 0.0;
             state.grounded = true;
             state.devil.grounded_plat = 1;

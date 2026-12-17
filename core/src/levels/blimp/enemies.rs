@@ -1,6 +1,5 @@
 //! Canoneros del nivel (FlyingBlimpLevelEnemy + spawnEnemy_cr de FlyingBlimpLevelBlimpLady).
 use super::consts::*;
-use super::props;
 use super::shots;
 use super::state::*;
 use crate::levels::rand::{rand_int, rand_range};
@@ -24,7 +23,7 @@ pub fn split_row<'a>(row: &'a str, out: &mut [&'a str], sep: char) -> usize {
 
 /// Reinicia `spawnEnemy_cr` (el nivel lo hace en cada OnStateChanged).
 pub fn restart_spawner(game: &mut BlimpGame) {
-    let p = props::STATES[game.state_index as usize].enemy;
+    let p = game.cur_state().enemy;
     let n_spawn = p.spawn_string.len();
     let n_type = p.type_string.len();
     let spawn_row = if n_spawn > 1 { rand_int(&mut game.rng, 0, n_spawn as i32) as u8 } else { 0 };
@@ -48,7 +47,7 @@ fn spawner_tick(game: &mut BlimpGame, dt: f32) {
     if !game.spawner.running {
         return;
     }
-    let p = props::STATES[game.state_index as usize].enemy;
+    let p = game.cur_state().enemy;
     if game.spawner.wait > 0.0 {
         game.spawner.wait -= dt;
         return;
@@ -93,7 +92,7 @@ fn spawner_tick(game: &mut BlimpGame, dt: f32) {
 }
 
 fn spawn_enemy(game: &mut BlimpGame, pattern_y: f32, variant: u8, parry: bool) {
-    let p = props::STATES[game.state_index as usize].enemy;
+    let p = game.cur_state().enemy;
     let stop_x = rand_range(&mut game.rng, p.stop_distance.0, p.stop_distance.1);
     for e in &mut game.enemies {
         if !e.active {
@@ -121,7 +120,7 @@ fn spawn_enemy(game: &mut BlimpGame, pattern_y: f32, variant: u8, parry: bool) {
 /// emerge_cr + FireSingle (A) / FireSpreadshot (B): emerge, espera, dispara, vuelve y desaparece.
 /// `px, py` es `PlayerManager.GetNext().transform.position` (no el centro del collider).
 pub fn update(game: &mut BlimpGame, dt: f32, px: f32, py: f32) {
-    let p = props::STATES[game.state_index as usize].enemy;
+    let p = game.cur_state().enemy;
     spawner_tick(game, dt);
     for i in 0..game.enemies.len() {
         let mut e = game.enemies[i];
@@ -221,7 +220,7 @@ fn fire_single(game: &mut BlimpGame, ex: f32, ey: f32, parry: bool, px: f32, py:
 /// FlyingBlimpLevelEnemy.FireSpreadshot: numBullets balas a BSpeed repartidas en spreadAngle
 /// (GetFloatAt(i / (n - 1)) - max / 2) alrededor del angulo al jugador.
 fn fire_spread(game: &mut BlimpGame, ex: f32, ey: f32, px: f32, py: f32) {
-    let p = props::STATES[game.state_index as usize].enemy;
+    let p = game.cur_state().enemy;
     let x = ex + ENEMY_PROJ_ROOT.0;
     let y = ey + ENEMY_PROJ_ROOT.1;
     game.sfx |= SFX_ENEMY_FIRE;

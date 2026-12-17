@@ -6,7 +6,7 @@
 //! - `SlimeLevelTombstone.cs` (lapida que aplasta al slime grande)
 //! - `LevelProperties.cs` -> `LevelProperties.Slime.GetMode(Level.Mode.Normal)`
 //! - `scene_level_slime.unity` (posiciones, colliders y radios)
-#![allow(dead_code)] // los ids A_* documentan el contrato con plataform_pc/slime_atlas.h
+#![allow(dead_code)] // los ids A_* documentan el contrato con shared/slime_atlas.h
 pub mod body;
 pub mod tombstone;
 

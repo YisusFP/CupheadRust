@@ -16,6 +16,7 @@ mod overworld;
 mod plane;
 mod player;
 mod rng;
+pub mod shop;
 mod types;
 mod update;
 mod vfx;

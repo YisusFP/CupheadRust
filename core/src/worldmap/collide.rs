@@ -50,11 +50,32 @@ fn push_circle_from_box(px: &mut f32, py: &mut f32, r: f32, bx: f32, by: f32, hw
     }
 }
 
-pub(super) fn resolve_map_collisions(px: &mut f32, py: &mut f32) {
+/// Barreras de progresion de Inkwell Isle 1 (EdgeCollider2D de ToDisable en scene_map_world_1.unity).
+/// Bit i de `unlocked_gates`: 0=Veggies(Stairs 3), 1=Slime(Stairs 1), 2=Forest(Bridge 2),
+/// 3=Tree(Stairs 2), 4=Frogs(Bridge 3), 5=Blimp(Stairs 5), 6=Flower(Stairs 4), 7=ShmupTut(Bridge 4).
+const GATE_POLYLINES: [(u8, &[[f32; 2]]); 8] = [
+    (super::MAP_GATE_VEGGIES, &[[0.594, -4.759], [-0.856, -6.124], [-1.086, -5.925], [0.362, -4.488]]),
+    (super::MAP_GATE_SLIME, &[[-2.093, 5.468], [-0.37, 5.351], [-0.375, 4.749], [-2.1, 4.733]]),
+    (super::MAP_GATE_FOREST, &[[2.605, 2.237], [2.807, 0.449], [1.399, 0.301], [1.501, 1.985]]),
+    (super::MAP_GATE_TREE, &[[4.978, 3.597], [6.534, 2.007], [6.303, 1.735], [4.787, 3.132]]),
+    (super::MAP_GATE_FROGS, &[[5.181, -2.878], [7.784, -4.359], [6.427, -5.427], [3.643, -2.951]]),
+    (super::MAP_GATE_BLIMP, &[[10.739, 5.664], [12.01, 5.662], [12.04, 4.892], [10.738, 4.986]]),
+    (super::MAP_GATE_FLOWER, &[[13.674, 0.071], [12.224, -1.294], [11.994, -1.095], [13.442, 0.342]]),
+    (super::MAP_GATE_SHMUP_TUT, &[[8.488, 7.85], [8.729, 6.406], [8.385, 6.388], [7.457, 7.231], [8.3, 8.339]]),
+];
+
+pub(super) fn resolve_map_collisions(px: &mut f32, py: &mut f32, unlocked_gates: u8) {
     let r = MAP_PLAYER_RADIUS;
     for _ in 0..3 {
         for seg in MAP_SEGMENTS {
             push_circle_from_segment(px, py, r, seg[0], seg[1], seg[2], seg[3]);
+        }
+        for &(bit, pts) in &GATE_POLYLINES {
+            if unlocked_gates & bit == 0 {
+                for w in pts.windows(2) {
+                    push_circle_from_segment(px, py, r, w[0][0], w[0][1], w[1][0], w[1][1]);
+                }
+            }
         }
         for cir in MAP_CIRCLES {
             push_circle_from_circle(px, py, r, cir[0], cir[1], cir[2]);

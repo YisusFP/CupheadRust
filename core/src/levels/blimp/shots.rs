@@ -1,12 +1,20 @@
 //! Proyectiles del nivel: balas de los canoneros, "HA" del disparo, balas y orbe de Geminis,
 //! flechas de Sagitario, estrellas de la luna y el tornado. Las colisiones viven en hits.rs.
 use super::consts::*;
-use super::props;
 use super::state::*;
 use crate::math::{atan2f, cosf, sinf};
 
 /// Devuelve el indice ocupado (None si no quedan huecos).
-pub fn spawn_shot(game: &mut BlimpGame, x: f32, y: f32, vx: f32, vy: f32, kind: u8, variant: u8, parry: bool) -> Option<usize> {
+pub fn spawn_shot(
+    game: &mut BlimpGame,
+    x: f32,
+    y: f32,
+    vx: f32,
+    vy: f32,
+    kind: u8,
+    variant: u8,
+    parry: bool,
+) -> Option<usize> {
     let i = game.shots.iter().position(|s| !s.active)?;
     game.shots[i] = Shot { x, y, vx, vy, t: 0.0, kind, variant, parry, active: true, seen: false };
     Some(i)
@@ -32,20 +40,30 @@ pub fn spawn_enemy_bullet(game: &mut BlimpGame, x: f32, y: f32, angle: f32, spee
 
 /// FlyingBlimpLevelShootProjectile: sale del morro hacia la izquierda acelerando 1300 px/s^2.
 pub fn spawn_ha(game: &mut BlimpGame) {
-    let p = props::STATES[game.state_index as usize].shoot;
+    let p = game.cur_state().shoot;
     let x = game.lady.x + PROJECTILE_ROOT.0;
-    let y = game.lady.y + PROJECTILE_ROOT.1 + SHOOT_OFF.1;
+    let y = game.lady.y + PROJECTILE_ROOT.1;
     for s in &mut game.shots {
         if !s.active {
-            *s = Shot { x, y, vx: p.speed_min, vy: 0.0, t: 0.0, kind: 1, variant: 0, parry: false, active: true, seen: false };
+            *s = Shot {
+                x,
+                y,
+                vx: p.speed_min,
+                vy: 0.0,
+                t: 0.0,
+                kind: 1,
+                variant: 0,
+                parry: false,
+                active: true,
+                seen: false,
+            };
             return;
         }
     }
 }
 
 pub fn spawn_tornado(game: &mut BlimpGame) {
-    game.tornado =
-        Tornado {
+    game.tornado = Tornado {
         x: game.lady.x + PROJECTILE_ROOT.0,
         y: game.lady.y + PROJECTILE_ROOT.1,
         t: 0.0,
@@ -87,7 +105,7 @@ pub fn spawn_main_arrow(game: &mut BlimpGame, x: f32, y: f32, speed: f32) {
 /// Un cuadro de todos los proyectiles. `pos`: transform.position del avion (tornado); `center`:
 /// player.center (HomingProjectile de las flechas).
 pub fn update(game: &mut BlimpGame, dt: f32, pos: (f32, f32), center: (f32, f32)) {
-    let shoot_props = props::STATES[game.state_index as usize].shoot;
+    let shoot_props = game.cur_state().shoot;
     for s in &mut game.shots {
         if !s.active {
             continue;
@@ -129,7 +147,7 @@ pub fn update(game: &mut BlimpGame, dt: f32, pos: (f32, f32), center: (f32, f32)
     update_gemini(game, dt);
 
     fn update_stars(game: &mut BlimpGame, dt: f32) {
-        let p = props::STATES[game.state_index as usize].stars;
+        let p = game.cur_state().stars;
         for st in &mut game.stars {
             if !st.active {
                 continue;
@@ -145,7 +163,7 @@ pub fn update(game: &mut BlimpGame, dt: f32, pos: (f32, f32), center: (f32, f32)
     }
 
     fn update_arrows(game: &mut BlimpGame, dt: f32, px: f32, py: f32) {
-        let p = props::STATES[game.state_index as usize].sagittarius;
+        let p = game.cur_state().sagittarius;
         for ar in &mut game.arrows {
             if !ar.active {
                 continue;
@@ -188,7 +206,7 @@ pub fn update(game: &mut BlimpGame, dt: f32, pos: (f32, f32), center: (f32, f32)
 
     /// FlyingBlimpLevelTornado.move_cr: homingDirection = player.transform.position - position.
     fn update_tornado(game: &mut BlimpGame, dt: f32, py: f32) {
-        let p = props::STATES[game.state_index as usize].tornado;
+        let p = game.cur_state().tornado;
         let t = &mut game.tornado;
         if t.active {
             t.t += dt;
@@ -208,7 +226,7 @@ pub fn update(game: &mut BlimpGame, dt: f32, pos: (f32, f32), center: (f32, f32)
     /// FlyingBlimpLevelGeminiShoot.rotate_cr: espera 1 s, gira 360 grados y dispara en espiral.
     fn update_gemini(game: &mut BlimpGame, dt: f32) {
         use super::anim_gemini_gen as ge;
-        let p = props::STATES[game.state_index as usize].gemini;
+        let p = game.cur_state().gemini;
         let mut pending: Option<(f32, f32, f32, f32)> = None;
         let Some(g) = game.gemini.as_mut() else { return };
         g.anim.step(&ge::TABLE, dt);

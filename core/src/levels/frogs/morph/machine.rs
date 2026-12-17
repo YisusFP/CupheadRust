@@ -1,6 +1,7 @@
 // Monedas, ataque y rodillos de la tragamonedas (FrogsLevelMorphed)
-// Extraido de morph.rs (sin cambios de logica).
+// Valores del grupo Morph/Demon del modo (props.rs).
 use super::*;
+use crate::levels::frogs::props::{demon_len, mode_props};
 
 impl Morphed {
     pub(super) fn start_coin_loop(&mut self) {
@@ -9,25 +10,31 @@ impl Morphed {
         self.coin_delay = 0.0;
     }
 
-    pub(super) fn coin_step(&mut self, dt: f32, px: f32, py: f32) {
-        let delay = lerp(MORPH.coin_delay, self.coin_val);
+    pub(super) fn coin_step(&mut self, dt: f32) {
+        let m = &mode_props(self.diff).morph;
+        let delay = lerp(m.coin_delay, self.coin_val);
         if self.coin_delay >= delay {
             self.coin_delay = 0.0;
             self.shot_pending = SHOOT_EVENT;
             self.mouth_t = D_SHOOT;
         }
         if self.coin_val < 1.0 {
-            self.coin_val = self.coin_t / MORPH.coin_min_max_time;
+            self.coin_val = self.coin_t / m.coin_min_max_time;
             self.coin_t += dt;
         } else {
             self.coin_val = 1.0;
         }
         self.coin_delay += dt;
+    }
+
+    // EndShooting detiene la corrutina, pero ShootCoin es un evento del clip de la boca.
+    pub(super) fn update_mouth_event(&mut self, dt: f32, px: f32, py: f32) {
         if self.shot_pending >= 0.0 {
+            let m = &mode_props(self.diff).morph;
             self.shot_pending -= dt;
             if self.shot_pending < 0.0 {
                 let a = atan2f(py - COIN_ROOT.1, px - COIN_ROOT.0);
-                let sp = lerp(MORPH.coin_speed, self.coin_val);
+                let sp = lerp(m.coin_speed, self.coin_val);
                 if let Some(c) = self.coins.iter_mut().find(|c| !c.alive) {
                     *c = Coin { alive: true, x: COIN_ROOT.0, y: COIN_ROOT.1, vx: cosf(a) * sp, vy: sinf(a) * sp };
                 }
@@ -37,6 +44,7 @@ impl Morphed {
     }
 
     pub(super) fn spawn(&mut self, kind: u8, speed: f32, up: bool) {
+        let speed = crate::levels::frogs::assist::slot_speed().unwrap_or(speed);
         if let Some(b) = self.bullets.iter_mut().find(|b| !b.alive) {
             *b = SlotBullet::spawn(kind, speed, up);
         }
@@ -44,12 +52,13 @@ impl Morphed {
 
     /// Un tick de los bucles de disparo (snake_cr / bison_cr / tiger_cr / oni_cr). Devuelve true al terminar.
     pub(super) fn attack_step(&mut self, dt: f32, rng: &mut u32) -> bool {
-        let m = &MORPH;
+        let m = &mode_props(self.diff).morph;
+        let d = &mode_props(self.diff).demon;
         let (dur, spd, dly): (f32, (f32, f32), (f32, f32)) = match self.mode {
             MODE_SNAKE => (m.snake_duration, m.snake_speed, m.snake_delay),
             MODE_BISON => (m.bison_duration as f32, m.bison_speed, m.bison_delay),
             MODE_TIGER => (m.tiger_duration, (m.tiger_speed, m.tiger_speed), m.tiger_delay),
-            _ => (DEMON.max_time, DEMON.speed, DEMON.delay),
+            _ => (d.max_time, d.speed, d.delay),
         };
         let oni = self.mode == MODE_ONI;
         if !oni && self.atk_t >= dur {
@@ -72,7 +81,7 @@ impl Morphed {
                     }
                 }
                 _ => {
-                    let s = DEMON.strings[self.main_idx];
+                    let s = d.strings[self.main_idx];
                     let c = s.split(',').nth(self.idx).unwrap_or("S").as_bytes()[0];
                     match c {
                         b'S' => self.spawn(MODE_SNAKE, self.atk_speed, false),
@@ -83,10 +92,10 @@ impl Morphed {
                         }
                         _ => self.spawn(MODE_ONI, self.atk_speed, false),
                     }
-                    if self.idx < 11 {
+                    if self.idx + 1 < demon_len(s) {
                         self.idx += 1;
                     } else {
-                        self.main_idx = (self.main_idx + 1) % DEMON.strings.len();
+                        self.main_idx = (self.main_idx + 1) % d.strings.len();
                         self.idx = 0;
                     }
                 }
@@ -105,10 +114,8 @@ impl Morphed {
     }
 
     pub(super) fn slots_update(&mut self) {
-        let s = MORPH.slot_selection_duration_pct;
-        let stop = 3.0 * s;
-        let flash0 = stop + 1.0 * s;
-        let fl = 0.8 * s;
+        let marks = self.slot_marks();
+        let stop = marks[0];
         let mode_off = SLOT_OFFSETS[self.mode as usize];
         for i in 0..3 {
             let d = 0.2 * i as f32;
@@ -124,7 +131,7 @@ impl Morphed {
                 self.slot_offset[i] = ease_out_elastic(-3.0, mode_off, v);
             }
             self.slot_flash[i] = (0..3).any(|k| {
-                let a = flash0 + fl * k as f32 + d;
+                let a = marks[1 + k] + d;
                 self.pt >= a && self.pt < a + 0.2
             });
         }

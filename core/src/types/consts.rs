@@ -6,6 +6,42 @@ pub const LEVEL_SLIME: u8 = 2;
 pub const LEVEL_FROGS: u8 = 3;
 pub const LEVEL_FLOWER: u8 = 4;
 pub const LEVEL_BLIMP: u8 = 5;
+/// Forest Follies (primer nivel de plataformas / run and gun).
+pub const LEVEL_FOREST: u8 = 6;
+/// Treetop Trouble (segundo run and gun, platforming_level_1_2).
+pub const LEVEL_TREE: u8 = 7;
+/// Mausoleo I (Super Art I: Energy Beam).
+pub const LEVEL_MAUSOLEUM: u8 = 8;
+/// Tutorial de avion (ShmupTutorialLevel).
+pub const LEVEL_SHMUP_TUTORIAL: u8 = 9;
+/// Die House (DiceGateLevel, King Dice entre islas).
+pub const LEVEL_DICE_GATE: u8 = 10;
+
+// Amuletos (PlayerData.Loadout.charm; solo los que cambian la simulacion, el resto queda en CHARM_NONE)
+pub const CHARM_NONE: u8 = 0;
+pub const CHARM_HEALTH_UP_1: u8 = 1;
+pub const CHARM_HEALTH_UP_2: u8 = 2;
+pub const CHARM_SUPER_BUILDER: u8 = 3;
+pub const CHARM_SMOKE_DASH: u8 = 4;
+/// P. Sugar: LeaveGround (sin dash) y DashComplete hacen ForceParry.
+pub const CHARM_PARRY_PLUS: u8 = 5;
+pub const CHARM_PIT_SAVER: u8 = 6;
+/// Whetstone: el parry pega a enemigos (parryAttackBounce).
+pub const CHARM_PARRY_ATTACK: u8 = 7;
+
+// Super Arts (Super.cs + PlayerSuperBeam.cs + anim_super_beam_*.anim + Player_Super_Beam.prefab)
+pub const SUPER_NONE: u8 = 0;
+pub const SUPER_BEAM: u8 = 1;
+pub const SUPER_BEAM_INTRO_TIME: f32 = 1.5416666; // anim_super_beam_start.anim m_StopTime
+pub const SUPER_BEAM_TIME: f32 = 1.25; // WeaponProperties.LevelSuperBeam.time
+pub const SUPER_BEAM_DAMAGE: f32 = 14.5; // WeaponProperties.LevelSuperBeam.damage
+pub const SUPER_BEAM_RATE: f32 = 0.25; // WeaponProperties.LevelSuperBeam.damageRate
+pub const SUPER_BEAM_END_TIME: f32 = 0.29166666; // anim_super_beam_end.anim m_StopTime
+pub const SUPER_KNOCK_UP: f32 = -0.6; // LevelPlayerMotor.Properties.superKnockUp
+pub const SUPER_BEAM_BOX_OFF_X: f32 = 812.0; // Player_Super_Beam.prefab Super (46) + BoxCollider offset (766)
+pub const SUPER_BEAM_BOX_OFF_Y: f32 = 76.0;
+pub const SUPER_BEAM_BOX_HW: f32 = 766.0;
+pub const SUPER_BEAM_BOX_HH: f32 = 230.0;
 
 // Level.Mode del original (Easy = Simple, Normal = Regular, Hard = Expert)
 pub const DIFF_EASY: u8 = 0;
@@ -15,7 +51,7 @@ pub const DIFF_HARD: u8 = 2;
 //const de movimiento y arena (scene_level_veggies.unity + Level.cs)
 pub const MOVE_SPEED: f32 = 490.0; //velocidad de movimiento
 pub const GROUND_Y: f32 = -250.0; //altura del piso en Unity
-pub const DEVIL_GROUND_Y: f32 = -306.0; //altura del piso en scene_level_devil.unity
+pub const DEVIL_GROUND_Y: f32 = -303.9711; //altura del piso en scene_level_devil.unity (Left/Middle/RightGround top = -303.9736, Steam -303.9711)
 pub const SLIME_GROUND_Y: f32 = -247.0; //raiz de BigSlime/Slime en scene_level_slime.unity
 
 pub const ARENA_BOUND_X: f32 = 680.0;
@@ -144,3 +180,14 @@ pub const PARRY_DURATION: f32 = 0.2;
 pub const PARRY_RADIUS: f32 = 70.0; // Player_Parry_Effect.prefab
 pub const HITSTOP_TIME: f32 = 0.185; // AbstractParryEffect.cs PAUSE_TIME = 0.185f
 pub const INPUT_BUFFER_TIME: f32 = 0.134; // LevelPlayerMotor.cs HasBufferedInput = 0.134f
+
+// Weapon.cs (armas de tierra del juego base). GameState.weapon_primary / weapon_secondary.
+pub const WEAPON_PEASHOT: u8 = 0;
+pub const WEAPON_SPREAD: u8 = 1;
+pub const WEAPON_HOMING: u8 = 2; // Chaser
+pub const WEAPON_BOUNCER: u8 = 3; // Lobber
+pub const WEAPON_CHARGE: u8 = 4;
+pub const WEAPON_BOOMERANG: u8 = 5; // Roundabout
+pub const WEAPON_NONE: u8 = 0xFF;
+/// u64 de GameState.weapons (WeaponsState).
+pub const WEAPON_WORDS: usize = 900;

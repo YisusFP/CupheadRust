@@ -27,6 +27,8 @@ mod anim_vine_gen;
 mod body;
 #[rustfmt::skip]
 mod colliders;
+#[rustfmt::skip]
+mod colliders_hands;
 mod debug;
 #[rustfmt::skip]
 mod colliders_plants;
@@ -37,6 +39,8 @@ mod plants;
 mod plats;
 #[rustfmt::skip]
 mod props_gen;
+#[rustfmt::skip]
+mod props_modes;
 mod shots;
 mod sim;
 mod state;
@@ -47,5 +51,7 @@ pub use self::game::*;
 #[cfg(test)]
 pub use self::hits::{body_circle, testing_pollen};
 pub use self::hits::{circle_hits, hits_player, platforms_before_player, try_parry};
+#[cfg(test)]
+pub use self::plats::{init as plats_init, step as plats_step};
 #[cfg(test)]
 mod sim_tests;

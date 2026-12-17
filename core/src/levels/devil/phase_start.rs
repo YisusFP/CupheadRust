@@ -31,12 +31,12 @@ pub(super) fn start_phase3_hands(state: &mut GameState) {
     }
 
     // Iniciar aparicion escalonada de las dos manos gigantes (initialSpawnDelay = 1.0..2.0s)
-    let d0 = rand_float(&mut state.rng, 1.0, 1.8);
-    let d1 = d0 + rand_float(&mut state.rng, 1.0, 1.8);
+    let d0 = rand_float(&mut state.rng, 1.0, 2.0);
+    let d1 = d0 + rand_float(&mut state.rng, 1.0, 2.0);
     state.devil.hands[0] = DevilHand {
-        x: -1150.0,
+        x: hands::LEFT_HAND_OFF_X,
         hand_y: hands::DEMON_TOP_Y,
-        demon_y: hands::DEMON_TOP_Y,
+        demon_y: hands::DEMON_TOP_Y + hands::FAT_LOCAL_OFF_Y,
         hp: 42.0,
         hit_flash: 0.0,
         timer: d0,
@@ -47,9 +47,9 @@ pub(super) fn start_phase3_hands(state: &mut GameState) {
         dir_up: false,
     };
     state.devil.hands[1] = DevilHand {
-        x: 1150.0,
+        x: hands::RIGHT_HAND_OFF_X,
         hand_y: hands::DEMON_TOP_Y,
-        demon_y: hands::DEMON_TOP_Y,
+        demon_y: hands::DEMON_TOP_Y + hands::FAT_LOCAL_OFF_Y,
         hp: 42.0,
         hit_flash: 0.0,
         timer: d1,
@@ -73,6 +73,7 @@ pub(super) fn start_phase4_tears(state: &mut GameState) {
     state.enemy.anim_time = 0.0;
     state.enemy.phase = 3;
     state.devil.whince_active = false;
+    state.devil._dpad1 = 0;
     state.devil.sfx_p3_flags |= DEVIL_P3_SFX_HURT_TRANS;
 
     // Hundir plataformas 1 (-372) y 3 (+350) (y 0,4 si seguian vivas): queda SOLO la central (2: x=7)!
@@ -116,7 +117,9 @@ pub(super) fn on_final_knockout(state: &mut GameState) {
     state.enemy.anim_time = 0.0;
     state.devil.p3_explo_timer = 0.15;
     for h in &mut state.devil.hazards {
-        h.active = false;
+        if h.kind != HAZ_TEAR && h.kind != HAZ_CHIP_PIECE {
+            h.active = false;
+        }
     }
     for sw in &mut state.devil.swoopers {
         sw.active = false;
@@ -128,6 +131,31 @@ pub(super) fn on_final_knockout(state: &mut GameState) {
 
 pub fn step_devil_win_explosions(state: &mut GameState, dt: f32) {
     state.enemy.anim_time += dt;
+    for h in &mut state.devil.hazards {
+        if !h.active {
+            continue;
+        }
+        h.anim_time += dt;
+        match h.kind {
+            HAZ_TEAR => {
+                h.y -= 465.0 * dt;
+                if h.y < -620.0 {
+                    h.active = false;
+                }
+            }
+            HAZ_CHIP_PIECE => {
+                h.vy -= 1450.0 * dt;
+                h.x += h.vx * dt;
+                h.y += h.vy * dt;
+                if h.y < -600.0 || h.anim_time > 1.2 {
+                    h.active = false;
+                }
+            }
+            _ => {
+                h.active = false;
+            }
+        }
+    }
     state.devil.p3_explo_timer -= dt;
     if state.devil.p3_explo_timer <= 0.0 && state.win_timer < 4.5 {
         state.devil.p3_explo_timer = 0.22;

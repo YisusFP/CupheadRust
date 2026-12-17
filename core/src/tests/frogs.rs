@@ -81,6 +81,8 @@ fn machine_dies_into_knockout() {
         g.sim.final_form = true;
         g.sim.morphed.active = true;
         g.sim.morphed.damageable = true;
+        g.sim.morphed.slots_visible = true;
+        g.sim.morphed.mouth_t = 0.2;
         g.sim.short.hidden = true; // las ranas ya se transformaron
         g.sim.tall_hidden = true;
     }
@@ -89,8 +91,14 @@ fn machine_dies_into_knockout() {
     apply_damage(&mut s, 5.0);
     assert!(s.level_won);
     assert_eq!(s.enemy.hp, 0.0);
+    let m0 = game_ref(&s).sim.morphed;
+    assert!(m0.dead);
+    assert_eq!(m0.anim, MA_DEATH);
+    assert!(!m0.slots_visible);
+    assert_eq!(m0.mouth_t, 0.0);
     run(&mut s, 200);
     assert!(game_ref(&s).ko_burst > 0);
+    assert!(game_ref(&s).morph_anim_t > 1.0);
 }
 
 #[test]
@@ -127,6 +135,7 @@ fn player_lands_on_snake_platform_and_rides_it() {
         }
     }
     assert!(s.grounded);
+    run(&mut s, 1); // HandleRaycasts aterriza a menos de 20 px; el Move() siguiente lo pone sobre la tapa
     let top = game_ref(&s).sim.morphed.bullets[0].y + 35.0;
     assert!((s.y - top).abs() < 1.0, "y={} top={}", s.y, top);
     let x0 = s.x;
@@ -157,6 +166,27 @@ fn machine_handle_is_reachable_and_bullets_hit_closed_machine_without_damage() {
     assert!(circle_hits(&mut s, b.0, b.1, 10.0)); // la bala choca con la maquina cerrada...
     apply_damage(&mut s, 5.0);
     assert_eq!(game_ref(&s).sim.hp, hp0); // ...pero no le hace dano
+    assert!(!target_damageable(&s));
+
+    // Peashot y EX contra la maquina cerrada: no cargan cartas ni detonan el EX
+    s.bullets[0].active = true;
+    s.bullets[0].x = b.0;
+    s.bullets[0].y = b.1;
+    s.bullets[0].vx = 0.0;
+    s.bullets[0].vy = 0.0;
+    s.ex_bullets[0].active = true;
+    s.ex_bullets[0].x = b.0 - 120.0;
+    s.ex_bullets[0].y = b.1;
+    s.ex_bullets[0].vx = EX_SPEED;
+    s.ex_bullets[0].vy = 0.0;
+    s.super_meter = 0.0;
+    crate::weapons::update_player_bullets(&mut s, 1.0 / 60.0);
+    crate::weapons::update_ex_bullets(&mut s, 1.0 / 60.0);
+    assert!(!s.bullets[0].active); // peashot choca con el collider
+    assert_eq!(s.super_meter, 0.0); // sin DamageReceiver no carga super
+    assert_eq!(s.sfx_flags & SFX_EX_HIT, 0); // EX atraviesa sin explotar ni congelarse
+    assert_eq!(s.ex_bullets[0].freeze_timer, 0.0);
+    assert_eq!(game_ref(&s).sim.hp, hp0);
 }
 
 #[test]

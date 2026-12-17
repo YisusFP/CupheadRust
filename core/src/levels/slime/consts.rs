@@ -24,7 +24,7 @@ pub const MODE_SMALL: u8 = 0;
 pub const MODE_BIG: u8 = 1;
 pub const MODE_TOMB: u8 = 2;
 
-// Ids de SLIME_ANIMS. Deben coincidir con el enum generado en plataform_pc/slime_atlas.h
+// Ids de SLIME_ANIMS. Deben coincidir con el enum generado en shared/slime_atlas.h
 // (tools/pack_slime_atlas.py recorre SMALL_CLIPS, BIG_CLIPS, TOMB_CLIPS, QMARK_CLIPS, SHADOW_CLIPS, STATIC_SPRITES).
 pub const A_SMALL_SQUISH_START: u8 = 0;
 pub const A_SMALL_SQUISH_LOOP: u8 = 1;

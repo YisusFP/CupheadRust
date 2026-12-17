@@ -134,15 +134,18 @@ impl FlowerSim {
         }
     }
 
-    // ---- manos de enredadera ----
-    pub fn vine_step(&mut self) {
+    // ---- manos de enredadera (vineHands_cr; `lane` distingue los dos bucles que corren a la vez) ----
+    pub fn vine_step(&mut self, lane: i16) {
         if self.dead {
             return;
         }
         let v = &self.state().vine_hands;
         let n = count(v.hand_attack_string);
         let tok = nth(v.hand_attack_string, self.vine_idx as i32 % n);
-        if !tok.starts_with('D') {
+        let mut extra_delay = 0.0f32;
+        if let Some(d) = tok.strip_prefix('D') {
+            extra_delay = d.parse().unwrap_or(0.0);
+        } else {
             let mut it = tok.split('-');
             let a: usize = it.next().and_then(|s| s.parse().ok()).unwrap_or(1);
             self.spawn_hand(a);
@@ -156,8 +159,8 @@ impl FlowerSim {
         if self.vine_idx as i32 >= n {
             self.vine_idx = 0;
         }
-        let d = rand_range(&mut self.rng, v.attack_delay.0, v.attack_delay.1);
-        self.timers.add(K_VINE, d);
+        let d = extra_delay + rand_range(&mut self.rng, v.attack_delay.0, v.attack_delay.1);
+        self.timers.add_arg(K_VINE, d, lane);
     }
 
     fn spawn_hand(&mut self, pos: usize) {
@@ -212,14 +215,16 @@ impl FlowerSim {
         let m = count(p.pollen_type);
         let pink = nth(p.pollen_type, self.pol_type as i32 % m).as_bytes()[0] != b'R';
         self.pol_type = ((self.pol_type as i32 + 1) % m) as u8;
+        self.last_pollen = MAX_POLLEN as u8;
         if let Some(i) = self.pollen.iter().position(|q| !q.alive) {
+            self.petal_delay[i] = 0.0;
             self.pollen[i] = Pollen {
                 alive: true,
                 pink,
                 moving: false,
-                x: TOP_SPAWN.0,
-                y: TOP_SPAWN.1,
-                y0: TOP_SPAWN.1,
+                x: POLLEN_SPAWN.0,
+                y: POLLEN_SPAWN.1,
+                y0: POLLEN_SPAWN.1,
                 time: 0.7795515,
                 pct: 0.0,
                 age: 0.0,
@@ -237,10 +242,11 @@ impl FlowerSim {
     }
 
     pub fn start_pollen_moving(&mut self) {
-        let q = &mut self.pollen[self.last_pollen as usize % MAX_POLLEN];
-        if q.alive {
-            q.moving = true;
+        let Some(q) = self.pollen.get_mut(self.last_pollen as usize) else { return };
+        if q.alive && !q.moving {
+            (q.x, q.y) = super::shots::pollen_anchor(0.125);
             q.y0 = q.y;
+            q.moving = true;
         }
     }
 }

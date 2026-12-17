@@ -17,7 +17,7 @@ pub fn spawn_enemy_bullet(
     y: f32,
     vx: f32,
     vy: f32,
-) {
+) -> Option<&mut EnemyBullet> {
     for eb in bullets.iter_mut() {
         if !eb.active {
             eb.active = true;
@@ -30,9 +30,11 @@ pub fn spawn_enemy_bullet(
             eb.anim_time = 0.0;
             eb.death_delay = 0.0;
             eb.kind = kind;
-            break;
+            eb.scale_pct = 0;
+            return Some(eb);
         }
     }
+    None
 }
 
 fn enter_carrot_phase(state: &mut GameState) {

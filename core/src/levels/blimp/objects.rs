@@ -74,8 +74,18 @@ pub struct Shot {
 }
 
 impl Shot {
-    pub const EMPTY: Shot =
-        Shot { x: 0.0, y: 0.0, vx: 0.0, vy: 0.0, t: 0.0, kind: 0, variant: 0, parry: false, active: false, seen: false };
+    pub const EMPTY: Shot = Shot {
+        x: 0.0,
+        y: 0.0,
+        vx: 0.0,
+        vy: 0.0,
+        t: 0.0,
+        kind: 0,
+        variant: 0,
+        parry: false,
+        active: false,
+        seen: false,
+    };
 }
 
 /// Estrella de la luna (FlyingBlimpLevelStars). kind: 0=A, 1=B, 2=C, 3=Pink.

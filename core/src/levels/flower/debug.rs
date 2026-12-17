@@ -8,7 +8,6 @@ use super::hits::*;
 use super::plants::col_box;
 use super::shots::*;
 use crate::coltab::frame;
-use crate::math::atan2f;
 use crate::types::*;
 
 pub const MAX_SHAPES: usize = 64;
@@ -30,10 +29,11 @@ pub fn shapes(state: &GameState, out: &mut [[f32; 6]]) -> usize {
         }
         let a = adr_box(s);
         push(out, &mut n, [1.0, a.0, a.1, a.2, a.3, 0.0]);
-        let mut boxes = [(0.0, 0.0, 0.0, 0.0); 5];
+        let mut boxes = [(0.0, 0.0, 0.0, 0.0, 0.0); 5];
         let k = damage_boxes(s, &mut boxes);
         for bx in boxes.iter().take(k) {
-            push(out, &mut n, [2.0, bx.0, bx.1, bx.2, bx.3, 0.0]);
+            let kind = if bx.4.abs() > 1e-4 { 6.0 } else { 2.0 };
+            push(out, &mut n, [kind, bx.0, bx.1, bx.2, bx.3, bx.4]);
         }
     }
     for q in s.seeds.iter().filter(|q| q.alive) {
@@ -43,11 +43,10 @@ pub fn shapes(state: &GameState, out: &mut [[f32; 6]]) -> usize {
     for q in s.booms.iter().filter(|q| q.alive && q.stage != 2) {
         push(out, &mut n, [2.0, q.x, q.y, BOOM_BOX.0 * 0.5, BOOM_BOX.1 * 0.5, 0.0]);
     }
-    for q in s.buls.iter().filter(|q| q.alive) {
-        let (ox, oy, w, h) = BULLET_BOX;
-        let ang = atan2f(q.dy, q.dx);
-        let (sn, cs) = (crate::math::sinf(ang), crate::math::cosf(ang));
-        push(out, &mut n, [6.0, q.x + ox * cs - oy * sn, q.y + ox * sn + oy * cs, w * 0.5, h * 0.5, ang]);
+    for q in s.buls.iter().filter(|q| q.alive && q.dead_t <= 0.0) {
+        let (_, _, w, h) = BULLET_BOX;
+        let (cx, cy, ang) = bullet_obb(q);
+        push(out, &mut n, [6.0, cx, cy, w * 0.5, h * 0.5, ang]);
     }
     for c in s.clouds.iter().filter(|c| c.alive) {
         if c.exploding {
@@ -60,7 +59,8 @@ pub fn shapes(state: &GameState, out: &mut [[f32; 6]]) -> usize {
         push(out, &mut n, [if q.pink { 4.0 } else { 3.0 }, q.x, q.y, POLLEN_R, 0.0, 0.0]);
     }
     for q in s.mbuls.iter().filter(|q| q.alive && !q.friendly) {
-        push(out, &mut n, [2.0, q.x, q.y, MBUL_BOX.0 * 0.5, MBUL_BOX.1 * 0.5, 0.0]);
+        let (x, y, angle) = mini_bullet_obb(q);
+        push(out, &mut n, [6.0, x, y, MBUL_BOX.0 * 0.5, MBUL_BOX.1 * 0.5, angle]);
         push(out, &mut n, [4.0, q.x, q.y, 20.0, 0.0, 0.0]);
     }
     for v in s.venus.iter().filter(|v| v.alive && v.dying <= 0.0) {
@@ -83,7 +83,8 @@ pub fn shapes(state: &GameState, out: &mut [[f32; 6]]) -> usize {
         push(out, &mut n, [2.0, b.0, b.1, b.2, b.3, 0.0]);
     }
     for i in 0..3 {
-        push(out, &mut n, [5.0, PLAT_X[i], super::plats::top(&s.plats, i), PLAT_HALF_W, 0.0, 0.0]);
+        // caja real 140x20 (cara superior, media anchura, alto), no solo la linea de arriba
+        push(out, &mut n, [5.0, PLAT_X[i], super::plats::top(&s.plats, i), PLAT_HALF_W, PLAT_BOX_H, 0.0]);
     }
     n
 }

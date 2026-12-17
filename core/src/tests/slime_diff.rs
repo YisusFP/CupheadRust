@@ -187,3 +187,17 @@ fn slime_big_first_punch_uses_main_initial_jump_count() {
     assert_eq!(big_arcs_before_first_punch(DIFF_HARD, 3, 340.0), 3);
     assert_eq!(big_arcs_before_first_punch(DIFF_EASY, 3, 450.0), 4);
 }
+
+#[test]
+fn slime_easy_air_knockout_lands_directly_in_death_loop() {
+    // SlimeLevelSlime.airDeath_cr + animator_level_slime_big_slime.controller:
+    // Death_Falling --Continue (exitTime=0)--> Death_Loop (sin pasar por Death_Ground).
+    let mut s = slime_with(DIFF_EASY, 5);
+    apply_damage(&mut s, 450.0);
+    assert!(step_until(&mut s, 60 * 40, |s| s.slime.mode == MODE_BIG && s.slime.in_air));
+    apply_damage(&mut s, 600.0); // 0 HP en el aire -> AirDeath
+    assert!(s.level_won);
+    assert_eq!(s.slime.anim, A_BIG_DEATH_FALLING);
+    assert!(step_until(&mut s, 60 * 5, |s| !s.slime.in_air));
+    assert_eq!(s.slime.anim, A_BIG_DEATH_LOOP);
+}

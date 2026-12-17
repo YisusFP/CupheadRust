@@ -4,7 +4,27 @@ use crate::types::*;
 
 mod hit;
 pub(crate) use self::hit::apply_player_hit;
+pub(crate) use self::hit::{PARRY_HIT_CLEAR_ARMED, PARRY_HIT_CLEAR_PENDING};
 use self::hit::{check_parry_prepass, circle_intersects_aabb, mini_carrot_hits_player};
+
+fn try_whetstone(state: &mut GameState, parry_cy: f32) -> bool {
+    #[cfg(test)]
+    if (state.level_id == LEVEL_FOREST && crate::levels::forest::enemies::PARRY_FROM_TRACE.with(|c| c.get()))
+        || (state.level_id == LEVEL_TREE && crate::levels::tree::enemies::PARRY_FROM_TRACE.with(|c| c.get()))
+    {
+        return false;
+    }
+    if crate::weapons::loadout::charm(state) != CHARM_PARRY_ATTACK
+        || crate::weapons::loadout::ws_ref(state).whetstone_used
+    {
+        return false;
+    }
+    if crate::weapons::try_whetstone_parry(state, parry_cy) {
+        crate::weapons::loadout::ws(state).whetstone_used = true;
+        return true;
+    }
+    false
+}
 
 pub fn update_combat(state: &mut GameState, dt: f32) {
     // Niveles de avion: los peligros usan la caja del PlanePlayerColliderManager.
@@ -12,13 +32,18 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
         crate::levels::blimp::combat(state, dt);
         return;
     }
+    if state.level_id == LEVEL_SHMUP_TUTORIAL {
+        crate::levels::shmup_tutorial::combat(state, dt);
+        return;
+    }
     if state.invuln_timer > 0.0 {
         state.invuln_timer -= dt;
     }
 
-    if state.parry_timer > 0.0 {
+    if state.parry_timer > 0.0 && (crate::weapons::loadout::charm(state) != CHARM_PARRY_PLUS || state.grounded) {
         state.parry_timer -= dt;
     }
+    let super_paused = matches!(crate::weapons::loadout::ws_ref(state).super_state, 1 | 2);
 
     // Golpes: caja del LevelPlayerColliderManager de este tick (forma previa al motor, posicion actual).
     let (player_cy, player_hw, player_hh) = player_combat_box(state);
@@ -30,7 +55,7 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
             crate::levels::devil::step_devil_win_explosions(state, dt);
             return;
         }
-        if crate::levels::devil::check_devil_parry(state, parry_cy) {
+        if crate::levels::devil::check_devil_parry(state, parry_cy) || try_whetstone(state, parry_cy) {
             return;
         }
         let player_can_interact = state.hp > 0 && !state.level_won;
@@ -47,10 +72,10 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
     }
 
     if let Some(h) = crate::levels::hooks(state.level_id) {
-        if (h.try_parry)(state, parry_cy) {
+        if !super_paused && ((h.try_parry)(state, parry_cy) || try_whetstone(state, parry_cy)) {
             return;
         }
-        let player_can_interact = state.hp > 0 && !state.level_won;
+        let player_can_interact = !super_paused && state.hp > 0 && !state.level_won;
         if player_can_interact
             && state.invuln_timer <= 0.0
             && (h.hits_player)(state, state.x, player_cy, player_hw, player_hh)
@@ -62,11 +87,11 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
 
     if state.level_id == LEVEL_SLIME {
         // Parry de los signos de interrogacion (Spiker con _canParry=1) antes del daño.
-        if crate::levels::slime::try_parry_qmark(state, parry_cy) {
+        if !super_paused && (crate::levels::slime::try_parry_qmark(state, parry_cy) || try_whetstone(state, parry_cy)) {
             return;
         }
         // SlimeLevelSlime.OnCollisionPlayer: cuerpo, signos y golpe de la lapida.
-        let player_can_interact = state.hp > 0 && !state.level_won;
+        let player_can_interact = !super_paused && state.hp > 0 && !state.level_won;
         if player_can_interact
             && state.invuln_timer <= 0.0
             && crate::levels::slime::contact_hits_player(state, state.x, player_cy, player_hw, player_hh)
@@ -77,11 +102,11 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
     }
 
     // Evaluar parry ANTES que cualquier movimiento/daño para congelar todo en hitstop
-    if check_parry_prepass(state, parry_cy) {
+    if !super_paused && (check_parry_prepass(state, parry_cy) || try_whetstone(state, parry_cy)) {
         return;
     }
 
-    let player_can_interact = state.hp > 0 && !state.level_won;
+    let player_can_interact = !super_paused && state.hp > 0 && !state.level_won;
 
     let (ex, ey, ehw, ehh) = boss_hurtbox(&state.enemy);
     let body_hit = if state.enemy.phase == 1 {

@@ -51,42 +51,43 @@ pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: 
                     }
                 }
                 1 => {
-                    // BombEye: SpawnBomb en 1.50s (izq) o 1.625s (der), fin anim en 2.917s
+                    // BombEye: SpawnBomb en 1.50s (izq) o 1.625s (der), Offset() vuelve en 67/24=2.7917s, fin anim 70/24=2.9167s
                     let prev = state.devil.state_timer;
                     state.devil.state_timer += dt;
                     state.devil.hesitate_timer -= dt;
                     let spawn_t = if state.devil.bomb_on_left { 1.50 } else { 1.625 };
                     if !state.devil.bomb_on_left {
-                        if prev < 0.0833 && state.devil.state_timer >= 0.0833 {
+                        if prev < 2.0 / 24.0 && state.devil.state_timer >= 2.0 / 24.0 {
                             state.devil.p3_head_x = 25.0;
-                        } else if prev < 2.79 && state.devil.state_timer >= 2.79 {
+                        } else if prev < 67.0 / 24.0 && state.devil.state_timer >= 67.0 / 24.0 {
                             state.devil.p3_head_x = -35.0;
                         }
                     }
                     if prev < spawn_t && state.devil.state_timer >= spawn_t {
-                        let bx = if state.devil.bomb_on_left { -215.0 } else { 195.0 };
-                        let dir_x = if state.devil.bomb_on_left { 1.0 } else { -1.0 };
-                        let dir_y = if rand_bool(&mut state.rng) { 1.0 } else { -1.0 };
+                        let bx = if state.devil.bomb_on_left { -25.0 } else { -45.0 };
+                        let come_dir = if state.devil.bomb_on_left { 1.0 } else { -1.0 };
+                        let flip_x = rand_bool(&mut state.rng);
+                        let dir_y = if rand_bool(&mut state.rng) { -1.0 } else { 1.0 };
                         state.devil.sfx_p3_flags |= DEVIL_P3_SFX_BOMB_APPEAR;
                         spawn_p3_hazard(
                             state,
                             DevilP3Hazard {
                                 x: bx,
-                                y: 15.0,
-                                vx: dir_x,
+                                y: 1.0,
+                                vx: come_dir,
                                 vy: dir_y,
                                 origin_x: bx,
-                                origin_y: 15.0,
+                                origin_y: 1.0,
                                 timer: 0.0,
                                 anim_time: 0.0,
                                 active: true,
                                 parryable: true, // Bat-Bomb rosa parreable!
                                 kind: HAZ_BOMB,
-                                sub_state: 0,
+                                sub_state: if flip_x { 0x02 } else { 0x00 },
                             },
                         );
                     }
-                    if state.devil.state_timer >= 2.917 && state.devil.p3_head_anim != P3_HEAD_IDLE {
+                    if state.devil.state_timer >= 70.0 / 24.0 && state.devil.p3_head_anim != P3_HEAD_IDLE {
                         state.devil.p3_head_anim = P3_HEAD_IDLE;
                         state.devil.p3_head_x = -35.0;
                         state.enemy.anim_time = 0.0;
@@ -136,56 +137,62 @@ pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: 
         DEVIL_STATE_P3_HANDS => {
             state.devil.state_timer += dt;
             if state.devil.whince_active {
-                if state.devil.p3_head_anim == P3_HEAD_WHINCE_S && state.devil.state_timer >= 1.05 {
+                let total = (state.devil._dpad1 >> 3) & 0x07;
+                let end_w = if total > 0 { 25.0 / 24.0 + 0.4 * (total as f32) + 1.50 } else { 3.80 };
+                let end_all = end_w + 19.0 / 24.0;
+                if state.devil.p3_head_anim == P3_HEAD_WHINCE_S && state.devil.state_timer >= 25.0 / 24.0 {
                     state.devil.p3_head_anim = P3_HEAD_WHINCE;
                     state.enemy.anim_time = 0.0;
-                } else if state.devil.p3_head_anim == P3_HEAD_WHINCE && state.devil.state_timer >= 2.30 {
+                } else if state.devil.p3_head_anim == P3_HEAD_WHINCE
+                    && (state.devil._dpad1 & 0x07) == 0
+                    && state.devil.state_timer >= end_w
+                {
                     state.devil.p3_head_anim = P3_HEAD_WHINCE_E;
                     state.enemy.anim_time = 0.0;
-                } else if state.devil.p3_head_anim == P3_HEAD_WHINCE_E && state.devil.state_timer >= 3.10 {
+                } else if state.devil.p3_head_anim == P3_HEAD_WHINCE_E && state.devil.state_timer >= end_all {
                     state.devil.whince_active = false;
+                    state.devil._dpad1 = 0;
                     state.devil.p3_head_anim = P3_HEAD_GRIMACE;
                     state.enemy.anim_time = 0.0;
                 }
-            } else if state.devil.p3_head_anim == P3_HEAD_TRANS_A && state.devil.state_timer >= 2.08 {
+            } else if state.devil.p3_head_anim == P3_HEAD_TRANS_A && state.devil.state_timer >= 49.0 / 24.0 {
                 state.devil.p3_head_anim = P3_HEAD_GRIMACE;
                 state.enemy.anim_time = 0.0;
             }
         }
         _ => {
-            // DEVIL_STATE_P4_TEARS: hurt_trans_b (1.92s) -> cry_start (2.75s) -> cry_idle + lagrimas rosas cada 1.0s!
+            // DEVIL_STATE_P4_TEARS: hurt_trans_b (46/24s) -> cry_start (65/24s) -> cry_idle + lagrimas rosas cada 1.0s!
             state.devil.state_timer += dt;
-            if state.devil.p3_head_anim == P3_HEAD_TRANS_B && state.devil.state_timer >= 1.92 {
+            if state.devil.p3_head_anim == P3_HEAD_TRANS_B && state.devil.state_timer >= 46.0 / 24.0 {
                 state.devil.p3_head_anim = P3_HEAD_CRY_START;
                 state.enemy.anim_time = 0.0;
                 state.devil.sfx_p3_flags |= DEVIL_P3_SFX_CRY;
-            } else if state.devil.p3_head_anim == P3_HEAD_CRY_START && state.enemy.anim_time >= 2.70 {
+            } else if state.devil.p3_head_anim == P3_HEAD_CRY_START && state.enemy.anim_time >= 65.0 / 24.0 {
                 state.devil.p3_head_anim = P3_HEAD_CRY;
                 state.enemy.anim_time = 0.0;
+                state.devil.tear_timer = 4.0 / 60.0;
+                state.devil.sfx_p3_flags |= DEVIL_P3_SFX_CRY;
+            } else if state.devil.p3_head_anim == P3_HEAD_CRY && idle_loop_ended(state.enemy.anim_time, dt, 65.0 / 24.0)
+            {
                 state.devil.sfx_p3_flags |= DEVIL_P3_SFX_CRY;
             }
 
-            // The countdown begins with the crying animation, after the transformation.
-            if state.devil.p3_head_anim == P3_HEAD_TRANS_B || phase_pending {
+            // Las lagrimas empiezan justo al entrar en cry_idle (Steam 233025 f4984 -> f4988)
+            if state.devil.p3_head_anim != P3_HEAD_CRY || phase_pending {
+                return;
+            }
+            if state.enemy.anim_time == 0.0 {
                 return;
             }
             state.devil.tear_timer -= dt;
-            if state.devil.tear_timer <= 0.0 {
-                state.devil.tear_timer = 1.0; // Normal Tears(465f, 1f)
+            if state.devil.tear_timer <= 0.00001 {
+                state.devil.tear_timer += 1.0; // Normal Tears(465f, 1f)
                 let from_left = state.devil.tear_left_next;
                 state.devil.tear_left_next = !from_left;
                 // Tear_Left/Right_Root los anima el clip del llanto: la lagrima nace donde estan en ese instante.
-                let (tx, ty) = if state.devil.p3_head_anim == P3_HEAD_CRY {
-                    let n = tear_roots::TEAR_ROOT_ROWS.len();
-                    let row = tear_roots::TEAR_ROOT_ROWS[(state.enemy.anim_time.max(0.0) * 60.0) as usize % n];
-                    let (lx, ly) = if from_left { (row.0, row.1) } else { (row.2, row.3) };
-                    (state.devil.p3_head_x + lx, 1.0 + ly)
-                } else if from_left {
-                    (-159.0, 199.0)
-                } else {
-                    (95.0, 187.0)
-                };
-                let var = (next_rand(&mut state.rng) % 2) as u8;
+                let (lx, ly) = tear_root(state.enemy.anim_time, from_left);
+                let (tx, ty) = (state.devil.p3_head_x + lx, 1.0 + ly);
+                let var = (next_rand(&mut state.rng) % 6) as u8;
                 spawn_p3_hazard(
                     state,
                     DevilP3Hazard {
@@ -204,6 +211,30 @@ pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: 
                     },
                 );
             }
+        }
+    }
+}
+
+// One 65/24 s loop is 325 half-ticks. Never round it up to 163 full ticks.
+fn tear_root(time: f32, left: bool) -> (f32, f32) {
+    let half = (((time.max(0.0) * 60.0 + 0.5) as u32) % 325 * 2) % 325;
+    let i = (half / 2) as usize;
+    let eye = |idx: usize| {
+        let row = tear_roots::TEAR_ROOT_ROWS[idx];
+        if left { (row.0, row.1) } else { (row.2, row.3) }
+    };
+    let a = eye(i);
+    if half % 2 == 0 { return a; }
+    let b = eye(i + 1);
+    ((a.0 + b.0) * 0.5, (a.1 + b.1) * 0.5)
+}
+
+#[test]
+fn tear_roots_repeat_after_two_exact_animation_loops() {
+    for tick in 0..325 {
+        for left in [true, false] {
+            assert_eq!(tear_root(tick as f32 / 60.0, left),
+                       tear_root((tick + 325) as f32 / 60.0, left));
         }
     }
 }

@@ -1,4 +1,5 @@
 // Vista plana (repr(C)) del estado de las ranas para el render de plataform_pc.
+use super::fx::MAX_FX;
 use super::game::*;
 use super::morph::*;
 use super::sim::*;
@@ -46,12 +47,17 @@ pub struct FrogsView {
     pub fan_force: f32,
     pub handle_enabled: u8,
     pub damageable: u8,
-    pub _pad: [u8; 2],
+    pub frogs_dead: u8, // OnBossDeath con las ranas aun en escena (Simple muere en Roll): clip Death
+    pub _pad: u8,
     pub fireballs: [FrogsObj; MAX_FIREBALLS],
     pub claps: [FrogsObj; MAX_CLAPS],
     pub fireflies: [FrogsObj; MAX_FIREFLIES],
     pub coins: [FrogsObj; MAX_COINS],
     pub slot_bullets: [FrogsObj; MAX_SLOT_BULLETS],
+    /// efectos (fx.rs): kind = FX_*, flag / flag2 = escala x / y -1, age = segundos del clip
+    pub fx: [FrogsObj; MAX_FX],
+    /// HitFlash: bit 0 baja, 1 alta, 2 maquina, 3 + i luciernaga i (color de dano en este cuadro)
+    pub hit_flash: u32,
 }
 
 fn obj(alive: bool, kind: u8, flag: u8, flag2: u8, x: f32, y: f32, age: f32, extra: f32) -> FrogsObj {
@@ -69,11 +75,15 @@ pub extern "C" fn frogs_view(state: *const GameState, out: *mut FrogsView) -> i3
     if st.level_id != LEVEL_FROGS {
         return 0;
     }
+    let won = st.level_won;
     let g = game_ref(st);
     let s = &g.sim;
     let m = &s.morphed;
     let mut v: FrogsView = unsafe { core::mem::zeroed() };
-    v.sfx = g.sfx;
+    // LevelEnd.win_cr: PauseManager.Pause (AudioListener.pause) durante la tarjeta del K.O.; el core no corre
+    // update y g.sfx se queda con los one-shots del cuadro del golpe: no se repiten en cada cuadro de la pausa.
+    let ko_paused = won && st.win_timer > 0.0 && st.win_timer < WIN_KO_LEN + super::sched::UNITY_DT;
+    v.sfx = if ko_paused { 0 } else { g.sfx };
     v.loops = g.loops;
     v.state = match s.state {
         super::consts::State::Main => 0,
@@ -105,15 +115,25 @@ pub extern "C" fn frogs_view(state: *const GameState, out: *mut FrogsView) -> i3
     v.fan_force = s.fan_force;
     v.handle_enabled = m.handle_enabled as u8;
     v.damageable = m.damageable as u8;
+    v.frogs_dead = (won && !m.active) as u8;
+    if v.frogs_dead != 0 {
+        // SetTrigger("OnDeath"): el clip Death corre desde el K.O. (short_t / tall_t = segundos en Death)
+        v.short_t = g.dead_t;
+        v.tall_t = g.dead_t;
+    }
     for (i, f) in s.fireballs.iter().enumerate() {
         v.fireballs[i] = obj(f.alive, f.parry as u8, (f.vx < 0.0) as u8, 0, f.x, f.y, g.fire_age[i], 0.0);
     }
     for (i, c) in s.claps.iter().enumerate() {
-        v.claps[i] = obj(c.alive, c.bounced, (c.vx < 0.0) as u8, 0, c.x, c.y, g.clap_age[i], 0.0);
+        // go_cr: LookAt2D hacia la velocidad; extra = angulo en grados (antihorario, como Unity)
+        let ang = crate::math::atan2f(c.vy, c.vx) * 57.295_78;
+        v.claps[i] = obj(c.alive, c.bounced, (c.vx < 0.0) as u8, 0, c.x, c.y, g.clap_age[i], ang);
     }
     for (i, f) in s.fireflies.iter().enumerate() {
+        // kind: fase del vuelo (0 vuelo, 1 frenado, 2 espera = Idle, 3 salto) o 4 = Move_Down
+        let kind = if f.moving_down() { 4 } else { f.phase };
         v.fireflies[i] =
-            obj(f.alive, f.phase, (f.facing > 0) as u8, (f.dying > 0.0) as u8, f.x, f.y, g.firefly_age[i], f.dying);
+            obj(f.alive, kind, (f.facing > 0) as u8, (f.dying > 0.0) as u8, f.x, f.y, g.firefly_age[i], f.dying);
     }
     for (i, c) in m.coins.iter().enumerate() {
         v.coins[i] = obj(c.alive, 0, 0, 0, c.x, c.y, g.coin_age[i], 0.0);
@@ -130,12 +150,16 @@ pub extern "C" fn frogs_view(state: *const GameState, out: *mut FrogsView) -> i3
             if b.kind == MODE_BISON { b.big_t } else { b.ball_off },
         );
     }
+    for (i, f) in s.fx.iter().enumerate() {
+        v.fx[i] = obj(f.alive, f.kind, f.flip_x as u8, f.flip_y as u8, f.x, f.y, f.age, 0.0);
+    }
+    v.hit_flash = s.flash.mask();
     unsafe { core::ptr::write(out, v) };
     1
 }
 
 const _: () = assert!(core::mem::size_of::<FrogsObj>() == 20);
-const _: () = assert!(core::mem::size_of::<FrogsView>() == 1032);
+const _: () = assert!(core::mem::size_of::<FrogsView>() == 1196);
 
 #[cfg(test)]
 mod tests {

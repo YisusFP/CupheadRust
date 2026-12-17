@@ -38,14 +38,35 @@ pub fn obb_box(cx: f32, cy: f32, hw: f32, hh: f32, ang: f32, bx: f32, by: f32, b
 pub fn do_parry(state: &mut GameState, cx: f32, cy: f32) {
     state.sfx_flags |= SFX_PARRY;
     state.parry_timer = 0.0;
+    state.parry_fx = 0;
     state.parry_ready = true;
     state.parries_count = state.parries_count.saturating_add(1);
     state.grounded = false;
-    state.jump_holding = false;
+    // OnParryComplete no toca jumpManager: un salto aun en Hold (parry forzado por P. Sugar) sigue fijando jumpPower
+    // (Steam platforming_level_1_2 150445 f4133: dy 18.72 constante tras el parry).
+    if crate::weapons::loadout::charm(state) == CHARM_PARRY_PLUS {
+        crate::weapons::loadout::ws(state).hard_exit_parry = true;
+    } else {
+        state.jump_holding = false;
+    }
     state.y_norm = PARRY_POWER;
     state.hitstop_timer = HITSTOP_TIME;
     state.super_meter = (state.super_meter + EX_COST).min(SUPER_METER_MAX);
     state.sfx_flags |= if state.super_meter >= SUPER_METER_MAX { SFX_PARRY_FULL } else { SFX_PARRY_POWER };
+    crate::weapons::loadout::ws(state).whetstone_used = true;
+    crate::vfx::spawn_vfx(state, VFX_PARRY, 0, cx, cy, 0.0, 0.0, 0.0, 0.0, 1);
+}
+
+/// Whetstone (AbstractParryEffect.cs::hit_cr(hitEnemy = true)): rebote + hitstop de 0.13875s sin meter ni parries_count.
+pub fn do_whetstone_parry(state: &mut GameState, cx: f32, cy: f32) {
+    state.sfx_flags |= SFX_PARRY;
+    state.parry_timer = 0.0;
+    state.parry_fx = 0;
+    state.parry_ready = true;
+    state.grounded = false;
+    state.jump_holding = false;
+    state.y_norm = PARRY_POWER;
+    state.hitstop_timer = 0.13875;
     crate::vfx::spawn_vfx(state, VFX_PARRY, 0, cx, cy, 0.0, 0.0, 0.0, 0.0, 1);
 }
 

@@ -192,7 +192,7 @@ pub(super) fn update_throne_room(state: &mut GameState, dt: f32, phase_pending: 
                 }
                 2 => {
                     state.devil.dragon_timer += dt;
-                    if state.devil.dragon_timer < 3.0 {
+                    if state.devil.dragon_timer < 3.05 {
                         let dir = if state.devil.dragon_left { 1.0 } else { -1.0 };
                         state.devil.dragon_x += dir * 490.0 * dt;
                     } else {
@@ -225,14 +225,16 @@ pub(super) fn update_throne_room(state: &mut GameState, dt: f32, phase_pending: 
                     if prev_t < 0.8333333 && state.devil.state_timer >= 0.8333333 {
                         state.devil.sfx_flags |= DEVIL_SFX_TRIDENT_START;
                     }
-                    if state.devil.state_timer >= 1.125 {
+                    if prev_t < 1.125 && state.devil.state_timer >= 1.125 {
+                        state.devil.sfx_flags |= DEVIL_SFX_TRIDENT_ATK;
+                        state.devil.hesitate_timer = spawn_pitchfork_flames(state);
+                    }
+                    if state.devil.state_timer >= 28.0 / 24.0 {
                         state.devil.sub_phase = 1;
                         state.devil.body_anim = ANIM_TRIDENT_HEAD;
                         state.devil.trident_parts_on = true;
                         state.devil.trident_timer = 0.0;
                         state.enemy.anim_time = 0.0;
-                        state.devil.sfx_flags |= DEVIL_SFX_TRIDENT_ATK;
-                        state.devil.hesitate_timer = spawn_pitchfork_flames(state);
                     }
                 }
                 1 => {
@@ -284,7 +286,17 @@ pub(super) fn update_throne_room(state: &mut GameState, dt: f32, phase_pending: 
             state.devil.death_timer += dt;
             // Death_Start dura 3.875 s (el cuerpo se queda en el ultimo cuadro desde 2.625 mientras el
             // esqueleto TOP salta al foso); despues Death_Hole: piel, foso y muros de fuego (on_phase_2_cr)
-            if prev_d < 3.875 && state.devil.death_timer >= 3.875 {
+            let auto_hole = {
+                #[cfg(test)]
+                {
+                    !super::trace_assist::is_on()
+                }
+                #[cfg(not(test))]
+                {
+                    true
+                }
+            };
+            if auto_hole && prev_d < 3.875 && state.devil.death_timer >= 3.875 {
                 state.devil.body_anim = ANIM_DEATH_SKIN;
                 state.enemy.anim_time = 0.0;
                 state.devil.hole_open = true;

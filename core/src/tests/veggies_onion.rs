@@ -53,6 +53,7 @@ fn onion_tears_spawn_both_sides_and_fall_ease_in_quad() {
 
     let mut s2 = fresh_state(7);
     s2.enemy_bullets[0] = EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: false,
         x: 350.0,
@@ -132,6 +133,7 @@ fn onion_tear_ground_emits_drop_sfx_and_tear_die_vfx() {
     s.enemy.phase = 1;
     s.enemy.anim_id = 1;
     s.enemy_bullets[0] = EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: false,
         hp: 0.0,
@@ -144,6 +146,7 @@ fn onion_tear_ground_emits_drop_sfx_and_tear_die_vfx() {
         kind: 1,
     };
     s.enemy_bullets[1] = EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: true,
         hp: 0.0,
@@ -250,6 +253,7 @@ fn onion_comma_delay_carrot_alternating_homing_ring_gap_and_radish_tilt() {
 
     // Dos gotas cayendo en el mismo tick cuentan onion_drops == 2
     s.enemy_bullets[0] = EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: false,
         x: -300.0,
@@ -262,6 +266,7 @@ fn onion_comma_delay_carrot_alternating_homing_ring_gap_and_radish_tilt() {
         death_delay: 0.0,
     };
     s.enemy_bullets[1] = EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: false,
         x: 300.0,

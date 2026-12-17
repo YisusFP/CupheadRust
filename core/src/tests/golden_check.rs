@@ -135,6 +135,25 @@ pub(super) fn divergence(
             g.moon_started,
             g.plane.sup.phase
         )
+    } else if meta.level_id == LEVEL_FROGS {
+        let g = crate::levels::frogs::game_ref(state);
+        let plats: Vec<String> = g
+            .sim
+            .morphed
+            .bullets
+            .iter()
+            .filter(|b| b.alive)
+            .map(|b| format!("({:.2},{:.2})", b.x, b.y + 35.0))
+            .collect();
+        format!(
+            " | gy={:.2} ride={} m_act={} ph={} md={} plats=[{}]",
+            state.ground_y,
+            g.ride,
+            g.sim.morphed.active,
+            g.sim.morphed.phase,
+            g.sim.morphed.mode,
+            plats.join(",")
+        )
     } else {
         String::new()
     };

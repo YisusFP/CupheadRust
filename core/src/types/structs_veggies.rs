@@ -54,6 +54,7 @@ pub struct Enemy {
 pub struct EnemyBullet {
     pub active: bool,
     pub parryable: bool,
+    pub scale_pct: i8, // Variacion visual en el espacio de alineacion de la FFI.
     pub x: f32,
     pub y: f32,
     pub vx: f32,
@@ -63,6 +64,7 @@ pub struct EnemyBullet {
     pub anim_time: f32,
     pub death_delay: f32,
 }
+const _: () = assert!(core::mem::size_of::<EnemyBullet>() == 36 && core::mem::offset_of!(EnemyBullet, scale_pct) == 2);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

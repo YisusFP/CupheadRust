@@ -94,32 +94,18 @@ fn devil_waits_for_the_minion_already_firing_and_blocks_new_attacks() {
     s.devil.chip_timer = 60.0;
     s.enemy.hp = DEVIL_P3_END_HP + 1.0;
 
+    // Unity StartTears / tears_cr: al cruzar 190 HP en Grimace Idle y con plataformas listas,
+    // pasa a Fase 4 (OnTransB), hunde manos activas y limpia swoopers; en 0 HP Death() gana de inmediato.
     apply_devil_boss_damage(&mut s, 5.0);
-    for _ in 0..20 {
-        update_ai(&mut s, dt);
-    }
-    assert_eq!(s.devil.boss_state, DEVIL_STATE_P3_HANDS);
-    assert!(s.devil.hazards.iter().any(|h| h.active && h.kind == HAZ_SKULL));
-    assert_eq!(s.devil.hands[1].state_id, 5);
-    assert!(s.devil.swoopers.iter().all(|sw| !sw.active));
-    for _ in 0..120 {
-        update_ai(&mut s, dt);
-        if s.devil.boss_state == DEVIL_STATE_P4_TEARS {
-            break;
-        }
-    }
+    update_ai(&mut s, dt);
     assert_eq!(s.devil.boss_state, DEVIL_STATE_P4_TEARS);
     assert_eq!(s.devil.p3_head_anim, P3_HEAD_TRANS_B);
+    assert_eq!(s.devil.hands[0].state_id, 4);
+    assert_eq!(s.devil.hands[1].state_id, 0);
+    assert!(s.devil.swoopers.iter().all(|sw| !sw.active));
 
     apply_devil_boss_damage(&mut s, DEVIL_P3_END_HP);
     update_ai(&mut s, dt);
-    assert!(!s.level_won);
-    for _ in 0..330 {
-        update_ai(&mut s, dt);
-        if s.level_won {
-            break;
-        }
-    }
     assert!(s.level_won);
 }
 
@@ -241,7 +227,7 @@ fn devil_lethal_pit_preserves_ghost_animation_on_the_damage_tick() {
     state.devil.boss_state = DEVIL_STATE_P4_TEARS;
     state.hp = 1;
     state.grounded = false;
-    state.y = -561.0;
+    state.y = -582.0;
     state.y_norm = 1.0;
     game_update(&mut state, &empty_input(), 1.0 / 60.0);
     assert_eq!(state.hp, 0);

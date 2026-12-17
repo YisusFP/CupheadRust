@@ -4,6 +4,7 @@ use super::*;
 pub(super) fn trigger_player_parry_success(state: &mut GameState, fx_x: f32, fx_y: f32) {
     state.sfx_flags |= SFX_PARRY;
     state.parry_timer = 0.0;
+    state.parry_fx = 0;
     state.parry_ready = true;
     state.parries_count = state.parries_count.saturating_add(1);
     state.grounded = false;
@@ -49,7 +50,13 @@ pub fn check_devil_parry(state: &mut GameState, player_cy: f32) -> bool {
         if !fl.active || !fl.parryable || fl.parried_hidden || fl.phase == 0 {
             continue;
         }
-        let r = if fl.kind == 0 { 30.0 } else if fl.kind == 1 { 32.0 } else { 25.0 };
+        let r = if fl.kind == 0 {
+            30.0
+        } else if fl.kind == 1 {
+            32.0
+        } else {
+            25.0
+        };
         let pdx = fl.x - state.x;
         let pdy = fl.y - player_cy;
         let reach = PARRY_RADIUS + r;
@@ -84,10 +91,10 @@ pub(super) const THRONE_SKELETON_BOX: usize = 4 + DRAGON_BOX_COUNT;
 
 pub(super) fn throne_box(d: &DevilState, index: usize) -> Option<(f32, f32, f32, f32)> {
     match index {
-        0 if d.arm_state != 0 => Some((d.arm_left_x - 56.9, -241.0, 471.9, 54.0)),
-        1 if d.arm_state != 0 => Some((d.arm_right_x + 56.9, -241.0, 471.9, 54.0)),
-        2 if d.hole_open => Some((d.firewall_left_x - 234.57, 0.0, 258.5, 417.5)),
-        3 if d.hole_open => Some((d.firewall_right_x + 234.57, 0.0, 258.5, 417.5)),
+        0 if d.arm_state != 0 => Some((d.arm_left_x - 56.9, -242.27, 471.9, 55.19)),
+        1 if d.arm_state != 0 => Some((d.arm_right_x + 56.9, -240.17, 471.9, 53.09)),
+        2 if d.hole_open => Some((d.firewall_left_x - 234.57, -1.6962, 258.5, 417.5)),
+        3 if d.hole_open => Some((d.firewall_right_x + 234.57, -1.6962, 258.5, 417.5)),
         // La caja alineada que contiene cada tramo del dragon; el choque real usa la caja orientada.
         4..=14 if d.dragon_state != 0 => tables::dragon_obb(d, index - 4).map(|b| b.aabb()),
         15 => skeleton::skeleton_box(d),
@@ -98,13 +105,8 @@ pub(super) fn throne_box(d: &DevilState, index: usize) -> Option<(f32, f32, f32,
 /// # Safety
 /// `state` must point to an initialized game state and `bounds` must hold four floats.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn devil_debug_throne_box(
-    state: *const GameState,
-    index: u32,
-    bounds: *mut [f32; 4],
-) -> bool {
-    let (Some(state), Some(bounds)) = (unsafe { state.as_ref() }, unsafe { bounds.as_mut() })
-    else {
+pub unsafe extern "C" fn devil_debug_throne_box(state: *const GameState, index: u32, bounds: *mut [f32; 4]) -> bool {
+    let (Some(state), Some(bounds)) = (unsafe { state.as_ref() }, unsafe { bounds.as_mut() }) else {
         return false;
     };
     if state.devil.underground || !contact::enabled(state) {
@@ -122,13 +124,8 @@ pub unsafe extern "C" fn devil_debug_throne_box(
 /// # Safety
 /// `state` must point to an initialized game state and `corners` must hold eight floats.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn devil_debug_dragon_obb(
-    state: *const GameState,
-    index: u32,
-    corners: *mut [f32; 8],
-) -> bool {
-    let (Some(state), Some(corners)) = (unsafe { state.as_ref() }, unsafe { corners.as_mut() })
-    else {
+pub unsafe extern "C" fn devil_debug_dragon_obb(state: *const GameState, index: u32, corners: *mut [f32; 8]) -> bool {
+    let (Some(state), Some(corners)) = (unsafe { state.as_ref() }, unsafe { corners.as_mut() }) else {
         return false;
     };
     if state.devil.underground || state.devil.dragon_state == 0 || !contact::enabled(state) {
@@ -198,9 +195,7 @@ pub fn check_devil_hazards_hit_player(state: &GameState, px: f32, py: f32, phw: 
 
     let d = &state.devil;
     let dragon_hit = d.dragon_state != 0
-        && (0..DRAGON_BOX_COUNT)
-            .filter_map(|i| tables::dragon_obb(d, i))
-            .any(|b| b.hits_aabb(px, py, phw, phh));
+        && (0..DRAGON_BOX_COUNT).filter_map(|i| tables::dragon_obb(d, i)).any(|b| b.hits_aabb(px, py, phw, phh));
     dragon_hit
         || (0..4)
             .chain(core::iter::once(THRONE_SKELETON_BOX))

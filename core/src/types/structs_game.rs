@@ -100,7 +100,9 @@ pub struct GameState {
     // LevelPlayerColliderManager.state (PCOL_*), elegido antes del motor. Ocupa el antiguo byte de
     // relleno `_lpad1` (asi se sigue llamando en ffi_core.h): no mueve offsets.
     pub p_collider: u8,
-    pub _lpad2: u8,
+    /// exMove_cr del EX anterior sigue corriendo si se encadena otro EX en el mismo cuadro que termina
+    /// (ResetSuperAndEx llama StopCoroutine(exMove_cr()) y no lo detiene; ocupa `_lpad2` en ffi_core.h).
+    pub ex_recoil: u8,
     pub ground_y: f32,
     pub devil: DevilState,
     // 'Ruse of an Ooze' se agrega al final para no mover los offsets existentes del ABI.
@@ -108,4 +110,16 @@ pub struct GameState {
     // Datos del nivel de turno (FrogsGame, FlowerGame...) guardados como palabras para no exponer su layout.
     // Un solo buffer compartido: dos niveles nunca corren a la vez (ahorra RAM).
     pub level_data: [u64; crate::levels::LEVEL_WORDS],
+    /// Armas equipadas (WEAPON_*, Weapon.cs) y la que esta en uso (0 = primaria, 1 = secundaria).
+    /// Se agregan al final para no mover offsets; se configuran con game_set_weapon despues del init.
+    pub weapon_primary: u8,
+    pub weapon_secondary: u8,
+    pub weapon_slot: u8,
+    /// LevelPlayerParryEffect vivo (1): su OnHitCancel sigue suscrito a motor.OnHitEvent hasta que el efecto se
+    /// destruye (aterrizar, dash, EX o parry exitoso), no solo los 0.2 s del collider. Ocupa el byte `_wpad0`
+    /// (asi se sigue llamando en ffi_core.h): no mueve offsets.
+    pub parry_fx: u8,
+    pub _wpad1: u32,
+    /// Proyectiles de las armas que no son Peashooter (weapons::loadout::WeaponsState), opaco para C++.
+    pub weapons: [u64; WEAPON_WORDS],
 }

@@ -15,18 +15,12 @@ pub fn init_devil_state(rng: &mut u32) -> DevilState {
     let plat_seq_idx = (next_rand(rng) % (PLAT_RISE_SEQ.len() as u32)) as u8;
     let chip_from_right = rand_bool(rng);
     let hand_left_turn = rand_bool(rng);
-    let hand_pink_idx = (next_rand(rng) % 3) as u8;
+    let hand_pink_idx = (next_rand(rng) % 5) as u8;
+    let hand_right_pink_idx = (next_rand(rng) % 5) as u8;
     let swoop_slot_cursor = (next_rand(rng) % 13) as u8;
 
-    let mut plats = [DevilPlatform {
-        y: 0.0,
-        prev_y: 0.0,
-        timer: 0.0,
-        state_id: 0,
-        _pad0: 0,
-        _pad1: 0,
-        _pad2: 0,
-    }; MAX_DEVIL_PLATS];
+    let mut plats =
+        [DevilPlatform { y: 0.0, prev_y: 0.0, timer: 0.0, state_id: 0, _pad0: 0, _pad1: 0, _pad2: 0 }; MAX_DEVIL_PLATS];
     for i in 0..MAX_DEVIL_PLATS {
         plats[i].y = PLAT_BASE_Y[i];
         plats[i].prev_y = PLAT_BASE_Y[i];
@@ -193,7 +187,7 @@ pub fn init_devil_state(rng: &mut u32) -> DevilState {
         swoop_slot_cursor,
         tear_left_next: true,
         whince_active: false,
-        _dpad0: 0,
+        _dpad0: hand_right_pink_idx,
         _dpad1: 0,
     }
 }

@@ -2,7 +2,6 @@
 use super::anim_moon_gen as mo;
 use super::consts::*;
 use super::enemies::{TOKENS, split_row};
-use super::props;
 use super::state::*;
 use crate::levels::rand::{rand_int, rand_range};
 
@@ -62,6 +61,10 @@ pub fn update(game: &mut BlimpGame, dt: f32, px: f32, py: f32) {
 
 fn morph(game: &mut BlimpGame, dt: f32) {
     let mut init = false;
+    let st = game.cur_state();
+    let crazy_a = st.morph.crazy_ahold;
+    let crazy_b = st.morph.crazy_bhold;
+    let ufo_wait = st.u_fo.moon_wait_for_next_atk;
     let m = &mut game.moon;
     match m.sub {
         0 => {
@@ -89,9 +92,8 @@ fn morph(game: &mut BlimpGame, dt: f32) {
         }
         1 => {
             // yield WaitForSeconds(crazyAHold) ; pedal.Stop ; trigger "To B"
-            let hold = props::STATES[game.state_index as usize].morph.crazy_ahold;
             m.timer += dt;
-            if m.timer >= hold {
+            if m.timer >= crazy_a {
                 m.timer = 0.0;
                 m.anim.set_trigger(mo::P_TO_B);
                 m.sub = 2;
@@ -99,9 +101,8 @@ fn morph(game: &mut BlimpGame, dt: f32) {
         }
         2 => {
             // yield WaitForSeconds(crazyBHold) ; trigger "End" ; stars_cr
-            let hold = props::STATES[game.state_index as usize].morph.crazy_bhold;
             m.timer += dt;
-            if m.timer >= hold {
+            if m.timer >= crazy_b {
                 m.anim.set_trigger(mo::P_END);
                 m.stars_on = true;
                 init = true;
@@ -114,7 +115,7 @@ fn morph(game: &mut BlimpGame, dt: f32) {
             if m.anim.state == mo::S_MOON_IDLE {
                 m.state = 2;
                 m.sub = 0;
-                m.timer = props::STATES[game.state_index as usize].u_fo.moon_wait_for_next_atk;
+                m.timer = ufo_wait;
             }
         }
     }
@@ -124,20 +125,21 @@ fn morph(game: &mut BlimpGame, dt: f32) {
 }
 
 fn idle(game: &mut BlimpGame, dt: f32) {
+    let ant = game.cur_state().u_fo.moon_atkanticipation;
     let m = &mut game.moon;
     m.timer -= dt;
     if m.timer <= 0.0 {
         // ufo_cr: trigger "To ATK" y espera moonATKAnticipation
         m.state = 3;
         m.sub = 0;
-        m.timer = props::STATES[game.state_index as usize].u_fo.moon_atkanticipation;
+        m.timer = ant;
         game.sfx |= SFX_MOON_ANTICIPATION;
         m.anim.set_trigger(mo::P_TO_ATK);
     }
 }
 
 fn attack(game: &mut BlimpGame, dt: f32) {
-    let p = props::STATES[game.state_index as usize].u_fo;
+    let p = game.cur_state().u_fo;
     let mut spawn = false;
     let m = &mut game.moon;
     match m.sub {
@@ -196,7 +198,7 @@ fn attack(game: &mut BlimpGame, dt: f32) {
 }
 
 fn init_stars(game: &mut BlimpGame) {
-    let p = props::STATES[game.state_index as usize].stars;
+    let p = game.cur_state().stars;
     let n_pos = p.position_string.len();
     let n_typ = p.type_string.len();
     let row = if n_pos > 1 { rand_int(&mut game.rng, 0, n_pos as i32) as u8 } else { 0 };
@@ -214,7 +216,7 @@ fn init_stars(game: &mut BlimpGame) {
 }
 
 fn stars_tick(game: &mut BlimpGame, dt: f32) {
-    let p = props::STATES[game.state_index as usize].stars;
+    let p = game.cur_state().stars;
     if game.moon.star_wait > 0.0 {
         game.moon.star_wait -= dt;
         return;
@@ -253,7 +255,7 @@ fn stars_tick(game: &mut BlimpGame, dt: f32) {
 }
 
 fn spawn_star(game: &mut BlimpGame, y: f32, kind: u8) {
-    let p = props::STATES[game.state_index as usize].stars;
+    let p = game.cur_state().stars;
     let speed = rand_range(&mut game.rng, p.speed_x.0, p.speed_x.1);
     let flip = rand_int(&mut game.rng, 0, 2) == 0;
     for st in &mut game.stars {

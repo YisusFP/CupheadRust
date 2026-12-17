@@ -35,7 +35,7 @@ pub extern "C" fn tutorial_init(state: *mut TutorialState, seed: u32) {
         return;
     }
     let init = TutorialState {
-        player: init_player(-350.0, TUT_GROUND_Y, seed),
+        player: init_player(TUT_SPAWN_SINGLE_X, TUT_GROUND_Y, seed),
         bullets: [empty_bullet(); MAX_INTRO_BULLETS],
         ex_bullets: [empty_ex(); MAX_INTRO_EX],
         vfx: [empty_vfx(); MAX_INTRO_VFX],
@@ -176,7 +176,10 @@ pub extern "C" fn tutorial_update(
         }
     }
 
-    step_projectiles(&mut s.bullets, &mut s.ex_bullets, dt, TUT_MIN_X, TUT_MAX_X);
+    let half_view = 640.0 * TUT_CAM_ZOOM;
+    let proj_min_x = (s.cam_x - half_view).max(TUT_MIN_X);
+    let proj_max_x = (s.cam_x + half_view).min(TUT_MAX_X);
+    step_projectiles(&mut s.bullets, &mut s.ex_bullets, dt, proj_min_x, proj_max_x);
 
     // Parry Slap en las 3 esferas encadenadas (TutorialLevelParryNext.cs)
     let parry_cx = s.player.x;
@@ -235,9 +238,9 @@ pub extern "C" fn tutorial_update(
         }
     }
 
-    // Camara horizontal suave (CupheadLevelCamera Mode.TrapBox/Lerp)
+    // Camara horizontal suave (CupheadLevelCamera Mode.TrapBox, LERP_SPEED = 2.0)
     let target_cam = s.player.x.clamp(TUT_CAM_MIN_X, TUT_CAM_MAX_X);
-    let cam_t = (dt * 6.0).min(1.0);
+    let cam_t = (dt * 2.0).min(1.0);
     s.cam_x += (target_cam - s.cam_x) * cam_t;
     s.cam_x = s.cam_x.clamp(TUT_CAM_MIN_X, TUT_CAM_MAX_X);
 }

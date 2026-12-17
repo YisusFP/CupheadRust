@@ -1,7 +1,7 @@
 // FrogsLevelTall.cs: abanico (fan) y luciernagas (fireflies).
 use super::consts::*;
 use super::rand::*;
-use super::sched::Sched;
+use super::sched::{Sched, uwait};
 
 pub const K_T_ANIM: u8 = 20; // a = animacion (TA_*)
 pub const K_T_DONE: u8 = 21;
@@ -26,30 +26,29 @@ pub const FAN_FULL_AT: f32 = 2.5; // 0.5 + accelerationTime(2)
 pub const FAN_DECEL_TIME: f32 = 0.75;
 
 /// fan_cr. Devuelve (tiempo de OnFanEnd). El viento: ver `fan_force`.
-pub fn build_fan(s: &mut Sched, rng: &mut u32, first_fan: bool) -> f32 {
-    let p = &TALL_FAN;
+pub fn build_fan(s: &mut Sched, rng: &mut u32, first_fan: bool, p: &TallFan) -> f32 {
     s.clear();
     s.push(0.0, K_T_ANIM, TA_FAN_START as f32, 0.0);
     s.push(D_FAN_START, K_T_ANIM, TA_FAN_ATTACK as f32, 0.0);
     let time = rand_range(rng, p.duration.0, p.duration.1); // float time = p.duration
-    let mut t = FAN_FULL_AT;
+    // fan_cr: Play("Fan"), WaitForSeconds(0.5) (fan_start y fanAccelerate_cr), WaitForSeconds(2) ...
+    let mut t = uwait(FAN_ACCEL_START) + uwait(FAN_FULL_AT - FAN_ACCEL_START);
     if first_fan {
-        s.push(t + 0.25, K_T_MOVE_X, 60.0, 0.5);
-        t += 0.25 + 0.5 + (rand_range(rng, p.duration.0, p.duration.1) - 0.75);
+        s.push(t + uwait(0.25), K_T_MOVE_X, 60.0, 0.5);
+        t += uwait(0.25) + uwait(0.5) + uwait(rand_range(rng, p.duration.0, p.duration.1) - 0.75);
     } else {
-        t += rand_range(rng, p.duration.0, p.duration.1);
+        t += uwait(rand_range(rng, p.duration.0, p.duration.1));
     }
-    t += time;
-    t += 0.2; // tras level_frogs_tall_fan_end
+    t += uwait(time);
+    t += uwait(0.2); // tras level_frogs_tall_fan_end
     s.push(t, K_T_FAN_END, 0.0, 0.0);
     s.push(t, K_T_ANIM, TA_FAN_END as f32, 0.0);
-    s.push(t + 0.5, K_T_DONE, 0.0, 0.0);
+    s.push(t + uwait(0.5), K_T_DONE, 0.0, 0.0);
     t
 }
 
 /// Fuerza horizontal del abanico sobre el jugador en el instante `t` (power negativa = empuja a la izquierda).
-pub fn fan_force(t: f32, t_end: f32) -> f32 {
-    let power = TALL_FAN.power;
+pub fn fan_force(t: f32, t_end: f32, power: f32) -> f32 {
     if t < FAN_ACCEL_START {
         0.0
     } else if t < FAN_FULL_AT {
@@ -65,8 +64,7 @@ pub fn fan_force(t: f32, t_end: f32) -> f32 {
 
 /// fireflies_cr: escupe luciernagas segun el patron elegido.
 /// `w` = espera del Animator en Idle antes de Spit (Idle -> Spit tiene Has Exit Time).
-pub fn build_fireflies(s: &mut Sched, rng: &mut u32, w: f32) {
-    let p = &TALL_FIREFLIES;
+pub fn build_fireflies(s: &mut Sched, rng: &mut u32, w: f32, p: &TallFireflies) {
     s.clear();
     let pat = p.patterns[rand_int(rng, 0, p.patterns.len() as i32) as usize];
     let mut kv = [(0u8, 0.0f32); 12];
@@ -75,7 +73,7 @@ pub fn build_fireflies(s: &mut Sched, rng: &mut u32, w: f32) {
     s.push(w + D_SPIT_START, K_T_ANIM, TA_SPIT_BUILDUP as f32, 0.0);
     let mut anim_ready = w + D_SPIT_START + D_SPIT_BUILDUP; // llega a Spit_Delay
     s.push(anim_ready, K_T_ANIM, TA_SPIT_DELAY as f32, 0.0);
-    let mut t_code: f32 = 2.0; // yield WaitForSeconds(2)
+    let mut t_code: f32 = uwait(2.0); // yield WaitForSeconds(2)
     for i in 0..n {
         let (k, v) = kv[i];
         if k == b'S' {
@@ -105,10 +103,10 @@ pub fn build_fireflies(s: &mut Sched, rng: &mut u32, w: f32) {
                 s.push(anim_ready, K_T_ANIM, TA_SPIT_DELAY as f32, 0.0);
             }
         } else {
-            t_code += v;
+            t_code += uwait(v);
         }
     }
-    t_code += p.hesitate;
+    t_code += uwait(p.hesitate);
     s.push(t_code.max(anim_ready), K_T_ANIM, TA_IDLE as f32, 0.0);
     s.push(t_code, K_T_DONE, 0.0, 0.0);
 }
@@ -120,18 +118,18 @@ mod tests {
     #[test]
     fn fan_force_ramps_holds_and_releases() {
         let t_end = 7.0;
-        assert_eq!(fan_force(0.2, t_end), 0.0);
-        assert!((fan_force(1.5, t_end) - TALL_FAN.power * 0.5).abs() < 1e-3);
-        assert_eq!(fan_force(4.0, t_end), TALL_FAN.power);
-        assert!((fan_force(7.375, t_end) - TALL_FAN.power * 0.5).abs() < 1e-3);
-        assert_eq!(fan_force(8.0, t_end), 0.0);
+        assert_eq!(fan_force(0.2, t_end, TALL_FAN.power), 0.0);
+        assert!((fan_force(1.5, t_end, TALL_FAN.power) - TALL_FAN.power * 0.5).abs() < 1e-3);
+        assert_eq!(fan_force(4.0, t_end, TALL_FAN.power), TALL_FAN.power);
+        assert!((fan_force(7.375, t_end, TALL_FAN.power) - TALL_FAN.power * 0.5).abs() < 1e-3);
+        assert_eq!(fan_force(8.0, t_end, TALL_FAN.power), 0.0);
     }
 
     #[test]
     fn fan_first_time_moves_forward_and_total_time_is_sane() {
         let mut s = Sched::new();
         let mut rng = 11;
-        let t_end = build_fan(&mut s, &mut rng, true);
+        let t_end = build_fan(&mut s, &mut rng, true, &TALL_FAN);
         assert!(s.ev[..s.len()].iter().any(|e| e.kind == K_T_MOVE_X && e.a == 60.0));
         assert!(t_end > 2.5 + 3.0 && t_end < 2.5 + 4.0 + 4.0 + 0.3);
         assert!((s.ev[s.len() - 1].t - (t_end + 0.5)).abs() < 1e-3);
@@ -141,7 +139,7 @@ mod tests {
     fn fireflies_use_each_root_once_per_group_and_follow_pattern() {
         let mut s = Sched::new();
         let mut rng = 5;
-        build_fireflies(&mut s, &mut rng, 0.0);
+        build_fireflies(&mut s, &mut rng, 0.0, &TALL_FIREFLIES);
         let shots: usize = s.ev[..s.len()].iter().filter(|e| e.kind == K_T_FIREFLY).count();
         assert!((5..=7).contains(&shots)); // los 4 patrones de Normal suman 5-7 luciernagas... ver abajo
         assert!(s.ev[..s.len()].windows(2).all(|w| w[0].t <= w[1].t + 1e-4));

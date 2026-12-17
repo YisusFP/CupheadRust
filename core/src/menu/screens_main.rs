@@ -104,58 +104,63 @@ pub(super) fn update_slots(s: &mut MenuState, inp: &MenuInput, dt: f32) {
         s.pselect_phase = PSEL_ZOOM_IN;
         s.pselect_timer = 0.0;
         s.slot_noise_timer = 0.0;
+        s._p2 = 0;
         s.sfx_flags |= MENU_SFX_LEVEL_SELECT;
     }
 }
 
 #[allow(unused_variables)]
 pub(super) fn update_player_select(s: &mut MenuState, inp: &MenuInput, dt: f32) {
-    match s.pselect_phase {
-        PSEL_ZOOM_IN => {
-            s.pselect_timer += dt;
-            if s.pselect_timer >= PSEL_ZOOM_DUR {
-                s.pselect_phase = PSEL_ACTIVE;
-                s.pselect_timer = 0.0;
-            }
+    if s.pselect_phase == PSEL_ZOOM_IN {
+        s.pselect_timer += dt;
+        if s.pselect_timer >= PSEL_ZOOM_DUR {
+            s.pselect_phase = PSEL_ACTIVE;
+            s.pselect_timer = 0.0;
         }
-        PSEL_CONFIRM => {
-            s.pselect_timer += dt;
-            if s.pselect_timer >= PSEL_CONFIRM_DUR {
-                let idx = (s.slot_cursor as usize) % 3;
-                let was_used = s.slots[idx].used;
-                let saved_world = s.slots[idx].world;
-                let saved_pct = s.slots[idx].percent;
-                s.slots[idx] = SaveSlot {
-                    used: true,
-                    is_mugman: s.player_cursor == 1,
-                    percent: if was_used { saved_pct } else { 0 },
-                    world: if was_used { saved_world } else { 0 },
-                };
-                s.active_slot = s.slot_cursor;
-                s.pselect_phase = PSEL_LAUNCH;
-                s.pselect_timer = PSEL_CONFIRM_DUR;
-                s.action = if !was_used || saved_world == 0 { MENU_ACT_START_NEW_GAME } else { MENU_ACT_CONTINUE_GAME };
-            }
+    }
+    if s.pselect_phase == PSEL_CONFIRM {
+        s.pselect_timer += dt;
+        if s.pselect_timer >= PSEL_CONFIRM_DUR {
+            let idx = (s.slot_cursor as usize) % 3;
+            let was_used = s.slots[idx].used;
+            let saved_world = s.slots[idx].world;
+            let saved_pct = s.slots[idx].percent;
+            s.slots[idx] = SaveSlot {
+                used: true,
+                is_mugman: s.player_cursor == 1,
+                percent: if was_used { saved_pct } else { 0 },
+                world: if was_used { saved_world } else { 0 },
+            };
+            s.active_slot = s.slot_cursor;
+            s.pselect_phase = PSEL_LAUNCH;
+            s.pselect_timer = PSEL_CONFIRM_DUR;
+            s._p2 = 0;
+            // SlotSelectScreen.cs:514-528: solo la ranura vacia lanza la intro del libro.
+            s.action = if !was_used { MENU_ACT_START_NEW_GAME } else { MENU_ACT_CONTINUE_GAME };
         }
-        PSEL_LAUNCH => {}
-        _ => {
-            if inp.left || inp.right {
-                s.player_cursor = 1 - s.player_cursor;
-                s.sfx_flags |= MENU_SFX_MOVE;
-            } else if inp.back {
-                // SlotSelectScreen.cs: SetState(SlotSelect) al instante; el Zoom_Out sigue
-                // en paralelo (ver advance_zoom_out) y el ruido vuelve a los 10 frames.
-                s.screen = MENU_SCREEN_SLOTS;
-                s.pselect_phase = PSEL_ZOOM_OUT;
-                s.pselect_timer = 0.0;
-                s.slot_noise_timer = SLOT_NOISE_RESTORE_DUR;
-                s.sfx_flags |= MENU_SFX_SELECT;
-            } else if inp.confirm {
-                s.pselect_phase = PSEL_CONFIRM;
-                s.pselect_timer = 0.0;
-                s.sfx_flags |= MENU_SFX_PLAYER_OK;
-            }
-        }
+        return;
+    }
+    if s.pselect_phase == PSEL_LAUNCH {
+        return;
+    }
+    if inp.left || inp.right {
+        s.player_cursor = 1 - s.player_cursor;
+        s._p2 = 1;
+        s.sfx_flags |= MENU_SFX_MOVE;
+    } else if inp.back {
+        // SlotSelectScreen.cs: SetState(SlotSelect) al instante; el Zoom_Out sigue
+        // en paralelo (ver advance_zoom_out) y el ruido vuelve a los 10 frames.
+        s.screen = MENU_SCREEN_SLOTS;
+        s.pselect_phase = PSEL_ZOOM_OUT;
+        s.pselect_timer = 0.0;
+        s.slot_noise_timer = SLOT_NOISE_RESTORE_DUR;
+        s._p2 = 0;
+        s.sfx_flags |= MENU_SFX_SELECT;
+    } else if inp.confirm {
+        s.pselect_phase = PSEL_CONFIRM;
+        s.pselect_timer = 0.0;
+        s._p2 = 0;
+        s.sfx_flags |= MENU_SFX_PLAYER_OK;
     }
 }
 

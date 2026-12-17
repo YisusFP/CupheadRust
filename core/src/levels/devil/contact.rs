@@ -117,12 +117,12 @@ fn contact_at(state: &GameState, index: usize) -> Option<Contact> {
     let index = index - MAX_DEVIL_HAZARDS;
     if index < MAX_DEVIL_HANDS {
         let hand = &devil.hands[index];
-        // A defeated demon stops receiving shots, but it still has contact while sinking.
-        return (2..=4).contains(&hand.state_id).then_some(Contact::Circle {
-            x: hand.x,
-            y: hand.demon_y - 25.0,
-            radius: 120.0,
-        });
+        // FatSprite CircleCollider2D offset (+23.1, -42.03), radius = 207.0
+        if (2..=4).contains(&hand.state_id) {
+            let (cx, cy) = super::hands::hand_collider_center(index, hand);
+            return Some(Contact::Circle { x: cx, y: cy, radius: 207.0 });
+        }
+        return None;
     }
     let swooper = devil.swoopers.get(index - MAX_DEVIL_HANDS)?;
     swooper_box(swooper).map(|(x, y, half_w, half_h)| Contact::Box { x, y, half_w, half_h })

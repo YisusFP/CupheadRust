@@ -47,9 +47,11 @@ pub(super) fn update_dying(state: &mut GameState, s: &mut SlimeState, dt: f32) {
             state.enemy.y = state.ground_y;
             s.in_air = false;
             s.die_on_land = false;
+            crate::vfx::spawn_vfx(state, VFX_GROUND_DUST, 0, state.enemy.x, state.ground_y, 0.0, 0.0, 0.0, 0.0, 1);
             crate::vfx::trigger_shake(state, 12.5, 0.5); // 5 * 2.5 / 0.2 * 2.5
             s.death_timer = 0.0;
-            set_anim(s, A_BIG_DEATH_GROUND);
+            set_anim(s, A_BIG_DEATH_LOOP);
+            s.sfx_flags |= SLIME_SFX_BIG_DEATH;
         }
         return;
     }

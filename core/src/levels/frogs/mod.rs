@@ -1,12 +1,21 @@
-//! Ribby & Croaks (FrogsLevel*.cs). Etapa 1: propiedades originales (LevelProperties.Frogs, Normal).
-//! Aun no esta conectado al juego: ver PLAN_RANAS_FLOR.md.
+//! Ribby & Croaks (FrogsLevel*.cs): LevelProperties.Frogs en Simple / Normal / Experto (props.rs).
 #![allow(dead_code)]
+#[cfg(test)]
+pub(crate) use self::assist::{
+    ATTACK_ASSIST, FAN_ASSIST, MORPH_END_ASSIST, PATTERN_ASSIST, SLOT_ASSIST, SPEED_ASSIST, TRACE_ASSIST,
+};
+#[allow(unused_imports)]
+pub use self::assist::{FAN_END, FAN_NONE, FAN_START};
 #[allow(unused_imports)]
 pub use self::consts::*;
+#[allow(unused_imports)]
+pub use self::debug::frogs_debug_shapes;
 #[allow(unused_imports)]
 pub use self::firefly::*;
 #[allow(unused_imports)]
 pub use self::morph::*;
+#[allow(unused_imports)]
+pub use self::props::*;
 #[allow(unused_imports)]
 pub use self::rand::*;
 #[allow(unused_imports)]
@@ -17,14 +26,19 @@ pub use self::sim::*;
 pub use self::tall::*;
 
 mod anim;
+mod assist;
 #[rustfmt::skip]
 mod colliders;
 mod consts;
-mod ease;
+mod debug;
+pub(crate) mod ease;
 mod firefly;
+mod flash;
+mod fx;
 mod game;
 mod hits;
 mod morph;
+mod props;
 use crate::levels::rand;
 #[cfg(test)]
 mod anim_gen_tests;

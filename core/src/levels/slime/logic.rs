@@ -114,9 +114,13 @@ pub(super) fn step_knockout(state: &mut GameState, s: &mut SlimeState, dt: f32) 
             state.enemy.y = state.ground_y;
             s.in_air = false;
             s.die_on_land = false;
-            s.anim = A_BIG_DEATH_GROUND;
+            // airDeath_cr: dustPrefab + Shake(12.5, 0.5) + Continue -> Death_Loop (exitTime=0)
+            crate::vfx::spawn_vfx(state, VFX_GROUND_DUST, 0, state.enemy.x, state.ground_y, 0.0, 0.0, 0.0, 0.0, 1);
+            crate::vfx::trigger_shake(state, 12.5, 0.5);
+            s.anim = A_BIG_DEATH_LOOP;
             s.anim_time = 0.0;
             s.death_timer = 0.0;
+            s.sfx_flags |= SLIME_SFX_BIG_DEATH;
         }
     } else if s.mode != MODE_TOMB && s.anim == A_BIG_DEATH_GROUND && s.death_timer >= 0.5416666 {
         // Death_Ground -> Death_Loop

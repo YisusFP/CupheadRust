@@ -1,8 +1,9 @@
 // Sonidos de Ribby & Croaks: eventos (one-shot) y bucles que el original dispara con AudioManager.Play / PlayLoop / Stop.
-// Los bits siguen el orden de plataform_pc/frogs_sfx_table.h (generado por tools/pack_frogs_audio.py).
+// Los bits siguen el orden de shared/frogs_sfx_table.h (generado por tools/pack_frogs_audio.py).
 use super::anim::*;
 use super::consts::State;
 use super::morph::*;
+use super::sched::uwait;
 use super::short::*;
 use super::sim::*;
 use super::tall::*;
@@ -56,6 +57,8 @@ pub struct Prev {
     slot_stopped: [bool; 3],
     hidden: bool,
     rolling_loop: bool,
+    short_res: u8, // estado de la rana baja que se ve (con las transiciones automaticas del Animator)
+    fan_t: f32,    // reloj del abanico del cuadro anterior (-1 = sin abanico)
     ball: [i8; MAX_SLOT_BULLETS],
     flame: [bool; MAX_SLOT_BULLETS],
 }
@@ -75,6 +78,8 @@ impl Prev {
             slot_stopped: [false; 3],
             hidden: false,
             rolling_loop: false,
+            short_res: 255,
+            fan_t: -1.0,
             ball: [-1; MAX_SLOT_BULLETS],
             flame: [false; MAX_SLOT_BULLETS],
         }
@@ -123,9 +128,15 @@ pub fn derive(s: &FrogsSim, p: &mut Prev) -> (u32, u32) {
     }
 
     let (short, tall) = (&s.short, &s.tall);
+    // SfxEndIntro es un evento al empezar Intro_End, que el Animator alcanza solo (Intro -> Loop -> End):
+    // Steam 232809 lo oye en la fila 34 y ahi corta el bucle del intro.
+    let short_res = resolve_short(short.anim, short.anim_t).0;
+    if short_res != p.short_res && short_res == SA_INTRO_END {
+        one |= FSFX_INTRO_START;
+    }
+    p.short_res = short_res;
     if short.anim_seq != p.short_seq {
         match short.anim {
-            SA_INTRO_END => one |= FSFX_INTRO_START, // SfxEndIntro
             SA_ROLLING_START => {
                 one |= FSFX_ROLL_START; // PlayRollSfx
                 p.rolling_loop = true;
@@ -137,8 +148,6 @@ pub fn derive(s: &FrogsSim, p: &mut Prev) -> (u32, u32) {
     if tall.anim_seq != p.tall_seq {
         match tall.anim {
             TA_INTRO => one |= FSFX_TALL_INTRO,
-            TA_FAN_START => one |= FSFX_FAN_START,
-            TA_FAN_END => one |= FSFX_FAN_END,
             TA_MORPH_CONTINUE => one |= FSFX_MORPH_END, // MorphSFX
             _ => {}
         }
@@ -156,16 +165,17 @@ pub fn derive(s: &FrogsSim, p: &mut Prev) -> (u32, u32) {
     }
 
     let m = &s.morphed;
-    if m.anim != p.morph_anim {
+    if m.anim != p.morph_anim && m.active {
         match m.anim {
-            MA_OPEN => one |= FSFX_OPEN,
-            MA_ARM_DOWN => one |= FSFX_ARM_DOWN,
-            MA_ARM_UP => one |= FSFX_ARM_UP,
-            MA_ATTACK => one |= FSFX_ATTACK,
+            // loop_cr: "morphed_open" al habilitarse (Start_Loop) y otra vez con Play("Open") 1 s despues
+            // (Steam 232809: 3483 y 3543). Arm_Up no tiene evento ni llamada: FSFX_ARM_UP no suena nunca.
+            MA_START_LOOP | MA_OPEN => one |= FSFX_OPEN,
+            MA_ARM_DOWN => one |= FSFX_ARM_DOWN, // waitForActivate_cr
+            MA_ATTACK => one |= FSFX_ATTACK,     // pattern_cr
             _ => {}
         }
-        p.morph_anim = m.anim;
     }
+    p.morph_anim = m.anim;
     for i in 0..3 {
         let st = m.slot_stopped(i);
         if st && !p.slot_stopped[i] {
@@ -189,7 +199,7 @@ pub fn derive(s: &FrogsSim, p: &mut Prev) -> (u32, u32) {
         }
     }
 
-    if matches!(short.anim, SA_INTRO_START | SA_INTRO_LOOP) {
+    if matches!(short_res, SA_INTRO_START | SA_INTRO_LOOP) {
         lp |= FLOOP_INTRO;
     }
     if short.anim == SA_RAGE_ATTACK_LOOP {
@@ -198,9 +208,27 @@ pub fn derive(s: &FrogsSim, p: &mut Prev) -> (u32, u32) {
     if p.rolling_loop {
         lp |= FLOOP_ROLLING;
     }
-    if tall.anim == TA_FAN_ATTACK {
+    // fan_cr: Play("Fan"), 0.5 s -> fan_start (y empieza el viento), 2 s -> bucle fan_attack_loop,
+    // fan_end 0.2 s antes de OnFanEnd, que corta el bucle (Steam 232809: 1902 / 2023 / 3127 / 3140).
+    let ft = if tall.fan_on && tall.sched.running() { tall.sched.t } else { -1.0 };
+    let loop_at = FAN_ACCEL_START + uwait(2.0);
+    let end_sfx = tall.fan_t_end - uwait(0.2);
+    if ft >= FAN_ACCEL_START && p.fan_t < FAN_ACCEL_START {
+        one |= FSFX_FAN_START;
+    }
+    // Con el replay asistido el fin lo marca la traza (la duracion es MinMax.RandomFloat()): sin esto sonaba
+    // el fin previsto por el port y otra vez el grabado.
+    let end_now = match super::assist::fan_assist() {
+        Some(ev) => ev == super::assist::FAN_END && tall.fan_on,
+        None => ft >= end_sfx && p.fan_t < end_sfx && p.fan_t >= 0.0,
+    };
+    if end_now {
+        one |= FSFX_FAN_END;
+    }
+    if ft >= loop_at && ft < tall.fan_t_end {
         lp |= FLOOP_FAN;
     }
+    p.fan_t = ft;
     if m.spin_loop() {
         lp |= FLOOP_DIAL_SPIN;
     }

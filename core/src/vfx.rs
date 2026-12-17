@@ -13,18 +13,25 @@ pub fn trigger_shake(state: &mut GameState, amount: f32, duration: f32) {
     state.shake_timer = 0.0;
 }
 
-// CupheadLevelCamera.cs: UpdateModeRelative (Level.Left/Right = ±680; ±860 en Devil Fases 2-4) -> Vector3.Lerp(..., dt * 5f)
+// CupheadLevelCamera.cs: UpdateModeRelative (Level.Left/Right = Â±680; Â±860 en Devil Fases 2-4) -> Vector3.Lerp(..., dt * 5f)
 pub fn update_camera(state: &mut GameState, dt: f32) {
     if state.level_id == LEVEL_SLIME {
         // CupheadLevelCamera queda fijo: la arena de Goopy cabe en una pantalla.
         state.cam_x = 0.0;
         return;
     }
+    if crate::levels::is_platforming(state.level_id) {
+        // CupheadLevelCamera (modo Path) ya suaviza su posicion en el update del nivel.
+        state.cam_x = crate::levels::platforming_camera(state).0;
+        return;
+    }
     let hook_cam = crate::levels::hooks(state.level_id).and_then(|h| h.camera_x);
     let target = if let Some(f) = hook_cam {
         f(state)
     } else if state.level_id == LEVEL_DEVIL && state.devil.underground {
-        ((state.x / 860.0).clamp(-1.0, 1.0)) * 120.0
+        // ZoomOut changes the level limits, while camera bounds stay at ±700.
+        let span = 700.0 - 640.0 * state.devil.cam_zoom;
+        (state.x / 932.0).clamp(-1.0, 1.0) * span
     } else {
         ((state.x / ARENA_BOUND_X).clamp(-1.0, 1.0)) * 40.0
     };
@@ -144,7 +151,11 @@ pub fn update_vfx(state: &mut GameState, dt: f32) {
                 }
             }
             VFX_PEASHOT_MUZZLE => {
-                if v.anim_time >= 0.20 {
+                if v.variant & crate::weapons::fx::NEW != 0 {
+                    v.variant &= !crate::weapons::fx::NEW;
+                    v.anim_time = 0.0;
+                }
+                if v.anim_time + 0.000001 >= 0.20 {
                     v.active = false;
                 }
             }

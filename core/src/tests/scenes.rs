@@ -70,20 +70,35 @@ fn elder_kettle_house_dialogue_potion_prompts_and_transitions() {
     house_init(hs.as_mut_ptr(), 77, 0);
     let mut hs = unsafe { hs.assume_init() };
 
-    // Inicio de partida nueva: spawn (-400, -240), dialogo abierto, disparo bloqueado hasta pocion
-    assert!((hs.player.x - (-400.0)).abs() < 1e-3);
+    // Inicio de partida nueva: spawn (-460, -240 = playerOneSingle), espera 0.5s, camina hacia Elder Kettle (217.8), dialogo abierto, disparo bloqueado hasta pocion
+    assert!((hs.player.x - (-460.0)).abs() < 1e-3);
     assert!(hs.dialogue_active);
     assert!(!hs.can_shoot);
 
-    // Pagina 0 -> 1 desbloquea disparo con SFX de pocion
-    house_update(&mut hs, &empty_input(), true, dt);
-    assert_eq!(hs.dialogue_page, 1);
+    for _ in 0..240 {
+        if hs._h1 == 0 {
+            break;
+        }
+        house_update(&mut hs, &empty_input(), false, dt);
+    }
+    assert_eq!(hs._h1, 0);
+    assert!((hs.player.x - 217.8).abs() < 1e-2);
+    assert!(hs.dialogue_active);
+    assert_eq!(hs.dialogue_page, 0);
+
+    // Avanzar paginas hasta HOUSE_DLG_POTION_PAGE (pagina 7 = Line8_B) desbloquea disparo con SFX de pocion
+    for p in 1..=HOUSE_DLG_POTION_PAGE {
+        house_update(&mut hs, &empty_input(), true, dt);
+        assert_eq!(hs.dialogue_page, p);
+    }
     assert!(hs.can_shoot);
     assert_ne!(hs.house_sfx & HOUSE_SFX_POTION, 0);
 
-    // Pagina 1 -> 2 -> cierra dialogo
-    house_update(&mut hs, &empty_input(), true, dt);
-    assert_eq!(hs.dialogue_page, 2);
+    // Resto de las 11 paginas -> cierra dialogo
+    for p in (HOUSE_DLG_POTION_PAGE + 1)..HOUSE_DLG_INITIAL_PAGES {
+        house_update(&mut hs, &empty_input(), true, dt);
+        assert_eq!(hs.dialogue_page, p);
+    }
     house_update(&mut hs, &empty_input(), true, dt);
     assert!(!hs.dialogue_active);
 
@@ -197,7 +212,7 @@ fn world_map_entries_follow_original_loaders() {
     let mut ms = unsafe { ms.assume_init() };
     unsafe {
         assert_eq!(map_entry_at(&ms), 0);
-        for id in [1u8, 2u8] {
+        for id in [1u8, 2u8, 3u8, 4u8, 5u8, 6u8] {
             let (mut rx, mut ry) = (0.0f32, 0.0f32);
             assert!(map_entry_return_pos(id, &mut rx, &mut ry));
             // Al volver de un nivel el jugador queda justo fuera de la zona (evita reentrar al instante)
@@ -209,6 +224,32 @@ fn world_map_entries_follow_original_loaders() {
         assert_eq!(map_entry_at(&ms), 1);
         map_place_player(&mut ms, 0.57, 3.10);
         assert_eq!(map_entry_at(&ms), 2);
-        assert!(!map_entry_return_pos(9, core::ptr::null_mut(), core::ptr::null_mut()));
+        map_place_player(&mut ms, 0.45, -8.71);
+        assert_eq!(map_entry_at(&ms), 3);
+        map_place_player(&mut ms, 12.06, 8.25);
+        assert_eq!(map_entry_at(&ms), 4);
+        map_place_player(&mut ms, 14.98, 2.04);
+        assert_eq!(map_entry_at(&ms), 5);
+        map_place_player(&mut ms, -13.75, 3.12);
+        assert_eq!(map_entry_at(&ms), 6);
+        for (id, x, y) in [(9u8, 0.85f32, -1.26f32), (10, 10.72, -6.33), (11, 6.71, 7.91), (12, 17.25, -2.72)] {
+            let (mut rx, mut ry) = (0.0f32, 0.0f32);
+            assert!(map_entry_return_pos(id, &mut rx, &mut ry));
+            map_place_player(&mut ms, x, y);
+            assert_eq!(map_entry_at(&ms), id, "entrada {id}");
+        }
+        assert!(!map_entry_return_pos(99, core::ptr::null_mut(), core::ptr::null_mut()));
+
+        // Progression gates: Bridge 2 bloqueado sin MAP_GATE_FOREST, transitable al desbloquear
+        map_place_player(&mut ms, 1.0, 1.35);
+        let east = MapInput { move_x: 1, move_y: 0 };
+        for _ in 0..120 {
+            map_update_gated(&mut ms, &east, 1.0 / 60.0, 0);
+        }
+        assert!(ms.x < 2.2, "Bridge 2 debe bloquear sin Forest Follies: x={}", ms.x);
+        for _ in 0..120 {
+            map_update_gated(&mut ms, &east, 1.0 / 60.0, MAP_GATE_FOREST);
+        }
+        assert!(ms.x > 3.2, "Bridge 2 debe abrirse tras Forest Follies: x={}", ms.x);
     }
 }

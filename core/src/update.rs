@@ -30,10 +30,35 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
     if blimp {
         levels::blimp::begin_frame(state);
     }
+    let before = (state.x, state.y);
     update_frame(state, unsafe { &*input }, dt.min(0.1));
+    if !blimp && state.level_id != LEVEL_SHMUP_TUTORIAL {
+        weapons::fx::follow_sparks(state, before);
+    }
     if blimp {
         levels::blimp::end_frame(state, dt.min(0.1));
     }
+}
+
+// Level.startPlatforming_cr: espera base + SceneLoader.EndTransitionDelay.
+// anim_level_platforming_intro_intro (24 Hz): StartLevel en 4, OnAnimComplete en 27.
+const RG_CARD_START: f32 = 0.4 + 0.6;
+const RG_READY: f32 = 4.0 / 24.0;
+const RG_EPS: f32 = 0.00001; // redondeo al sumar pasos de 1/60
+
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn platforming_intro_frame(state: *const GameState) -> i32 {
+    let Some(s) = (unsafe { state.as_ref() }) else { return -1 };
+    if !matches!(s.level_id, LEVEL_FOREST | LEVEL_TREE) {
+        return -1;
+    }
+    let t = if s.intro_state == INTRO_STATE_BATTLE {
+        s.intro_timer - RG_CARD_START
+    } else {
+        RG_READY + s.fight_time
+    } + RG_EPS;
+    if (0.0..27.0 / 24.0).contains(&t) { (t * 24.0) as i32 } else { -1 }
 }
 
 fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
@@ -41,10 +66,17 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         InputState { move_x: raw_in.move_x.clamp(-1, 1), move_y: raw_in.move_y.clamp(-1, 1), ..*raw_in };
 
     state.sfx_flags = 0;
+    crate::weapons::loadout::ws(state).sfx = 0;
     state.veggies.onion_drops = 0;
     state.devil.sfx_flags = 0;
     state.devil.sfx_p3_flags = 0;
     state.slime.sfx_flags = 0;
+    if state.level_id == LEVEL_FOREST {
+        levels::forest::clear_sfx(state);
+    }
+    if state.level_id == LEVEL_TREE {
+        levels::tree::clear_sfx(state);
+    }
 
     // Secuencia de inicio de pelea (Level.startBattle_cr):
     // En t=0..0.65s Cuphead espera en Idle; a t=0.4s habla el locutor y tiembla la tierra de la Papa;
@@ -55,6 +87,21 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         state.world_time += dt;
         if state.world_time >= 3600.0 {
             state.world_time -= 3600.0;
+        }
+        if matches!(state.level_id, LEVEL_FOREST | LEVEL_TREE) {
+            // OnPlatformingLevelAwake omite PlayIntro y no hay espera de spawn de jefe.
+            state.anim_id = 0;
+            state.anim_time = state.intro_timer;
+            if let Some(h) = levels::hooks(state.level_id) {
+                (h.update_intro)(state, dt);
+            }
+            vfx::update_camera(state, dt);
+            if state.intro_timer + RG_EPS >= RG_CARD_START + RG_READY {
+                state.intro_state = INTRO_STATE_FIGHT;
+                state.intro_timer = 0.0;
+                state.fight_time = 0.0;
+            }
+            return;
         }
         const PLAYER_INTRO_DELAY: f32 = 0.65;
         // En The Devil PlayIntro usa Intro_Scared (LevelPlayerAnimationController.PlayIntro).
@@ -115,13 +162,31 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         levels::blimp::step_super_paused(state, dt);
         return;
     }
+    // PlayerSuperBeam intro (AbstractPlayerSuper.StartSuper -> PauseManager.Pause): solo anima la carga.
+    if weapons::loadout::super_world_paused(state) {
+        player::step_super_beam_intro(state, dt);
+        return;
+    }
 
     if state.hitstop_timer > 0.0 {
         state.hitstop_timer -= dt;
         state.buffer_timer += dt;
         vfx::update_parry_hitstop(state, dt);
+        // El FixedUpdate del motor sigue en la pausa con FixedDelta = 0: un salto en Hold (parry forzado por P. Sugar)
+        // fija jumpPower y pasa a Used al soltar, sin avanzar su timer (Steam 150445 f423-f434: dy 18.72 al reanudar).
+        if state.jump_holding {
+            state.y_norm = JUMP_POWER;
+            if (state.jump_timer >= JUMP_HOLD_MIN && !sanitized_input.jump_held) || state.jump_timer >= JUMP_HOLD_MAX {
+                state.jump_holding = false;
+            }
+        }
         if state.hitstop_timer < INPUT_BUFFER_TIME {
             player::buffer_inputs(state, &sanitized_input);
+        }
+        if state.level_id == LEVEL_TREE {
+            // En la pausa del parry los enemigos no tienen Update (dt 0) y solo avanzan las corrutinas; el arnes da el
+            // deltaTime del Update de Steam cuando la pausa acaba entre el FixedUpdate y el Update de ese cuadro.
+            levels::tree::enemies::update(state, 0.0);
         }
         return;
     }
@@ -132,17 +197,44 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
     }
     if state.hp > 0 && !state.level_won {
         state.fight_time += dt;
+        if (state.intro_state == INTRO_STATE_FIGHT || state.intro_state == INTRO_STATE_SPAWN)
+            && crate::weapons::loadout::charm(state) == CHARM_SUPER_BUILDER
+        {
+            let w = crate::weapons::loadout::ws(state);
+            w.coffee_timer += dt;
+            if w.coffee_timer >= 1.0 {
+                w.coffee_timer -= 1.0;
+                state.super_meter = (state.super_meter + 0.4).min(SUPER_METER_MAX);
+            }
+        }
     }
 
-    weapons::update_player_bullets(state, dt);
-    weapons::update_ex_bullets(state, dt);
-    if state.level_id == LEVEL_DEVIL && state.devil.underground && !state.level_won {
+    if !weapons::take_skip_player_shots() {
+        weapons::update_player_bullets(state, dt);
+        weapons::update_ex_bullets(state, dt);
+    }
+    weapons::loadout::flush_pending_ex(state);
+    if state.level_id == LEVEL_DEVIL && state.devil.underground {
         levels::devil::step_devil_platforms(state, dt);
     }
-    player::update_player(state, &sanitized_input, dt);
+    if state.level_id == LEVEL_FOREST {
+        // Nivel de plataformas: suelo y paredes salen de los raycasts de LevelPlayerMotor.
+        let inp = levels::forest::before_player(state, &sanitized_input, dt);
+        player::update_player(state, &inp, dt);
+        levels::forest::after_player(state);
+    } else if state.level_id == LEVEL_TREE {
+        let inp = levels::tree::before_player(state, &sanitized_input, dt);
+        player::update_player(state, &inp, dt);
+        levels::tree::after_player(state);
+    } else {
+        player::update_player(state, &sanitized_input, dt);
+    }
     if state.level_id == LEVEL_BLIMP && levels::blimp::super_paused(state) {
         // El super empezo en este FixedUpdate: el resto del cuadro ya corre en pausa.
         levels::blimp::step_super_paused(state, dt);
+        return;
+    }
+    if weapons::loadout::super_world_paused(state) {
         return;
     }
     if state.intro_state == INTRO_STATE_SPAWN {

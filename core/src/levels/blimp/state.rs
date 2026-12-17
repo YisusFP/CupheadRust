@@ -1,6 +1,7 @@
 //! Estado de Hilda Berg: Lady, Moon y BlimpGame. Los objetos (canoneros, balas, estrellas, flechas,
 //! OVNIs, orbe de Geminis, tornado, nubes y Spawner) estan en objects.rs.
 use super::consts::*;
+use super::props;
 use crate::animctl::Animator;
 use crate::plane::PlanePlayer;
 use crate::plane::projectiles::Arsenal;
@@ -103,6 +104,7 @@ pub struct BlimpGame {
     pub tornado: Tornado,
     pub spawner: Spawner,
     pub hp: f32,
+    pub difficulty: u8,
     pub state_index: u8,
     pub pat_row: [u8; 6],
     pub pat_idx: [u8; 6],
@@ -223,6 +225,7 @@ impl BlimpGame {
             tornado: Tornado::EMPTY,
             spawner: Spawner::EMPTY,
             hp: HP,
+            difficulty: crate::types::DIFF_NORMAL,
             state_index: 0,
             pat_row: [0; 6],
             pat_idx: [0; 6],
@@ -252,5 +255,22 @@ impl BlimpGame {
             lady_flash: super::flash::HitFlash::NEW,
             moon_flash: super::flash::HitFlash::NEW,
         }
+    }
+
+    pub fn states(&self) -> &'static [props::State] {
+        props::states_for(self.difficulty)
+    }
+
+    pub fn cur_state(&self) -> &'static props::State {
+        let s = self.states();
+        &s[(self.state_index as usize).min(s.len() - 1)]
+    }
+
+    pub fn max_hp(&self) -> f32 {
+        props::max_hp_for(self.difficulty)
+    }
+
+    pub fn original_speed(&self) -> f32 {
+        self.states()[0].move_.path_speed
     }
 }

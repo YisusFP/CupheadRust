@@ -18,6 +18,16 @@ pub fn sinf(x: f32) -> f32 {
     x.sin()
 }
 
+#[cfg(not(target_os = "psp"))]
+pub fn floorf(x: f32) -> f32 {
+    x.floor()
+}
+
+#[cfg(not(target_os = "psp"))]
+pub fn ceilf(x: f32) -> f32 {
+    x.ceil()
+}
+
 #[cfg(target_os = "psp")]
 unsafe extern "C" {
     #[link_name = "sqrtf"]
@@ -28,6 +38,10 @@ unsafe extern "C" {
     fn c_cosf(x: f32) -> f32;
     #[link_name = "sinf"]
     fn c_sinf(x: f32) -> f32;
+    #[link_name = "floorf"]
+    fn c_floorf(x: f32) -> f32;
+    #[link_name = "ceilf"]
+    fn c_ceilf(x: f32) -> f32;
 }
 
 #[cfg(target_os = "psp")]
@@ -48,4 +62,21 @@ pub fn cosf(x: f32) -> f32 {
 #[cfg(target_os = "psp")]
 pub fn sinf(x: f32) -> f32 {
     unsafe { c_sinf(x) }
+}
+
+#[cfg(target_os = "psp")]
+pub fn floorf(x: f32) -> f32 {
+    unsafe { c_floorf(x) }
+}
+
+#[cfg(target_os = "psp")]
+pub fn ceilf(x: f32) -> f32 {
+    unsafe { c_ceilf(x) }
+}
+
+/// Equivalente a f32::rem_euclid(360.0), disponible tambien sin std.
+#[inline]
+pub fn wrap_degrees(angle: f32) -> f32 {
+    let r = angle % 360.0;
+    if r < 0.0 { r + 360.0 } else { r }
 }

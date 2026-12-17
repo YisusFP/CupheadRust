@@ -70,7 +70,8 @@ pub(super) fn update_intro(state: &mut GameState, s: &mut SlimeState, dt: f32) {
     }
     // Intro_Loop -> Jump_Squish_Start tiene exitTime: el salto espera al final del ciclo (0.4167 s).
     // Steam: Jump_Squish_Start 6-9 cuadros despues de Level.Started.
-    let crossed = (s.anim_time / INTRO_LOOP_LEN).floor() > ((s.anim_time - dt) / INTRO_LOOP_LEN).floor();
+    let crossed =
+        crate::math::floorf(s.anim_time / INTRO_LOOP_LEN) > crate::math::floorf((s.anim_time - dt) / INTRO_LOOP_LEN);
     if s.queued_jump && s.anim == A_SMALL_IDLE && crossed {
         start_jump_cycle(state, s);
     }
@@ -105,7 +106,7 @@ pub(super) fn update_squish(state: &mut GameState, s: &mut SlimeState, dt: f32) 
     // Jump_Squish_Loop -> Jump_Squish_End tiene exitTime y espera al final del ciclo del bucle.
     // Steam: 34 cuadros en el suelo (chico, 0.2 s), 37-38 (grande, 0.3 s), 54 (D.5).
     let ready = s.ground_delay + CR_LAG;
-    let exit = (ready / SQUISH_LOOP - 1.0e-3).ceil() * SQUISH_LOOP;
+    let exit = crate::math::ceilf(ready / SQUISH_LOOP - 1.0e-3) * SQUISH_LOOP;
     if s.timer + 1.0e-4 < exit {
         return;
     }

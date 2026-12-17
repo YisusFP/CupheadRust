@@ -1,0 +1,178 @@
+//! Ajustes de la partida (dificultad, armas, amuleto, super, bomba del avion) y consultas de los run and gun.
+use super::*;
+
+/// Fija la dificultad del combate (Level.Mode). Se llama justo despues de cualquier
+/// game_init_*: el combate todavia esta en el intro, asi que ningun patron ha empezado.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
+    if state.is_null() {
+        return;
+    }
+    let s = unsafe { &mut *state };
+    s.difficulty = difficulty.min(DIFF_HARD);
+    if s.level_id == LEVEL_SLIME {
+        levels::slime::apply_difficulty(s); // vida del timeline segun Level.Mode
+    }
+    if s.level_id == LEVEL_FROGS {
+        levels::frogs::apply_difficulty(s); // LevelProperties.Frogs.GetMode: vida, estados y patrones
+    }
+    if s.level_id == LEVEL_FLOWER {
+        levels::flower::apply_difficulty(s); // LevelProperties.Flower.GetMode: vida, linea de tiempo y estados
+    }
+    if s.level_id == LEVEL_BLIMP {
+        levels::blimp::apply_difficulty(s); // LevelProperties.FlyingBlimp.GetMode: Simple 2200 | Normal 2600 | Hard 3000
+    }
+    if s.level_id == LEVEL_VEGGIES && s.enemy.phase == 0 {
+        // LevelProperties.Veggies.Potato.hp: Easy 450 | Normal 360 | Hard 400
+        let hp = levels::veggies::potato::props(s.difficulty).hp;
+        s.enemy.hp = hp;
+        s.enemy.max_hp = hp;
+    }
+}
+
+/// Equipa las armas (WEAPON_*; secundaria WEAPON_NONE si no hay) y limpia sus proyectiles. Va despues del init.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_set_weapon(state: *mut GameState, primary: u8, secondary: u8) {
+    if state.is_null() {
+        return;
+    }
+    let s = unsafe { &mut *state };
+    let ok = |w: u8| if w <= WEAPON_BOOMERANG { w } else { WEAPON_NONE };
+    s.weapon_primary = if primary <= WEAPON_BOOMERANG { primary } else { WEAPON_PEASHOT };
+    s.weapon_secondary = ok(secondary);
+    s.weapon_slot = 0;
+    crate::weapons::loadout::reset(s);
+}
+
+/// Amuleto equipado (CHARM_*). Va despues de game_set_weapon.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_set_charm(state: *mut GameState, charm: u8) {
+    if state.is_null() {
+        return;
+    }
+    let s = unsafe { &mut *state };
+    let c = if charm <= CHARM_PARRY_ATTACK { charm } else { CHARM_NONE };
+    crate::weapons::loadout::ws(s).charm = c;
+    let hp = match c {
+        CHARM_HEALTH_UP_1 => 4,
+        CHARM_HEALTH_UP_2 => 5,
+        _ => 3,
+    };
+    if s.world_time == 0.0 && s.fight_time == 0.0 {
+        s.hp = hp;
+        if s.level_id == LEVEL_BLIMP {
+            levels::blimp::game(s).plane.status.health = hp;
+        } else if s.level_id == LEVEL_SHMUP_TUTORIAL {
+            levels::shmup_tutorial::game(s).plane.status.health = hp;
+        }
+    }
+}
+
+/// Super Art equipado (SUPER_NONE / SUPER_BEAM). Va despues de game_set_weapon.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_set_super(state: *mut GameState, super_art: u8) {
+    if state.is_null() {
+        return;
+    }
+    let s = unsafe { &mut *state };
+    crate::weapons::loadout::ws(s).super_art = if super_art <= SUPER_BEAM { super_art } else { SUPER_NONE };
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SuperBeamView {
+    pub state: u8,
+    pub facing: i8,
+    pub _pad: [u8; 2],
+    pub t: f32,
+    pub x: f32,
+    pub y: f32,
+}
+
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_super_beam_view(state: *const GameState, out: *mut SuperBeamView) -> i32 {
+    if state.is_null() || out.is_null() {
+        return 0;
+    }
+    let s = unsafe { &*state };
+    let w = crate::weapons::loadout::ws_ref(s);
+    if w.super_state == 0 {
+        return 0;
+    }
+    unsafe {
+        *out = SuperBeamView {
+            state: w.super_state,
+            facing: w.super_facing,
+            _pad: [0; 2],
+            t: w.super_t,
+            x: w.super_x,
+            y: w.super_y,
+        };
+    }
+    1
+}
+
+/// Desbloquea o bloquea las mini-bombas del avion (Canteen Hughes).
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_set_plane_bomb(state: *mut GameState, unlocked: u8) {
+    if state.is_null() {
+        return;
+    }
+    let s = unsafe { &mut *state };
+    crate::weapons::loadout::ws(s).plane_bomb_unlocked = unlocked != 0;
+}
+
+/// Cambia entre arma primaria y secundaria (boton de cambio de arma). En avion alterna peashot <-> bombas.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_switch_weapon(state: *mut GameState) {
+    if state.is_null() {
+        return;
+    }
+    let s = unsafe { &mut *state };
+    if s.level_id == LEVEL_BLIMP || s.level_id == LEVEL_SHMUP_TUTORIAL {
+        crate::weapons::loadout::ws(s).plane_switch_pending = true;
+        return;
+    }
+    if s.weapon_secondary != WEAPON_NONE {
+        s.weapon_slot ^= 1;
+        crate::weapons::loadout::on_switch(s);
+    }
+}
+
+/// Run & Gun: 1 si el jugador termino sin matar enemigos (rango P).
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn platforming_is_pacifist(state: *const GameState) -> i32 {
+    if state.is_null() {
+        return 0;
+    }
+    let s = unsafe { &*state };
+    let pacifist = match s.level_id {
+        LEVEL_FOREST => levels::forest::is_pacifist(s),
+        LEVEL_TREE => levels::tree::is_pacifist(s),
+        _ => false,
+    };
+    if pacifist { 1 } else { 0 }
+}
+
+/// Run & Gun: segundos desde que cruzo `EXIT_X` (`-1.0` si aun no activa la salida).
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn platforming_exit_time(state: *const GameState) -> f32 {
+    if state.is_null() {
+        return -1.0;
+    }
+    let s = unsafe { &*state };
+    match s.level_id {
+        LEVEL_FOREST => levels::forest::exit_elapsed(s),
+        LEVEL_TREE => levels::tree::exit_elapsed(s),
+        _ => -1.0,
+    }
+}

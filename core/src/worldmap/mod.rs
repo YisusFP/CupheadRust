@@ -7,6 +7,8 @@ use world1_colliders::*;
 
 mod collide;
 use self::collide::resolve_map_collisions;
+mod update;
+pub use self::update::{map_init, map_update, map_update_gated};
 
 pub const MAX_MAP_DUST: usize = 8;
 pub const MAP_MOVE_SPEED: f32 = 2.5; // MapPlayerMotor.cs: SPEED = 2.5f
@@ -21,6 +23,32 @@ pub const ENTRY_NONE: u8 = 0;
 pub const ENTRY_VEGGIES: u8 = 1; // The Root Pack (Levels.Veggies)
 pub const ENTRY_SLIME: u8 = 2; // Ruse of an Ooze (Levels.Slime)
 pub const ENTRY_FROGS: u8 = 3; // Ribby and Croaks (Levels.Frogs)
+pub const ENTRY_BLIMP: u8 = 4; // Hilda Berg (Levels.FlyingBlimp)
+pub const ENTRY_FLOWER: u8 = 5; // Cagney Carnation (Levels.Flower)
+pub const ENTRY_HOUSE: u8 = 6; // Elder Kettle's House (CupHouse)
+pub const ENTRY_FOREST: u8 = 7; // Forest Follies (Levels.Platforming_Level_1_1)
+pub const ENTRY_TREE: u8 = 8; // Treetop Trouble (Levels.Platforming_Level_1_2)
+pub const ENTRY_SHOP: u8 = 9; // Porkrind's Emporium
+pub const ENTRY_MAUSOLEUM: u8 = 10; // Mausoleum I
+pub const ENTRY_SHMUP_TUT: u8 = 11; // Shmup Tutorial (Blueprint)
+pub const ENTRY_DIE_HOUSE: u8 = 12; // Die House (King Dice)
+
+pub const MAP_NPC_NONE: u8 = 0;
+pub const MAP_NPC_APPLE: u8 = 1; // Appletraveller (+3 coins)
+pub const MAP_NPC_MONEYMAN: u8 = 2; // CoinMoneyman
+pub const MAP_NPC_CANTEEN: u8 = 3; // Canteen Hughes (Plane mini-bombs)
+pub const MAP_NPC_AXEMAN: u8 = 4; // Axeman
+pub const MAP_NPC_FISHGIRL: u8 = 5; // Fishgirl
+pub const MAP_HIDDEN_COIN_POS: (f32, f32) = (10.54, 1.44);
+
+pub const MAP_GATE_VEGGIES: u8 = 1 << 0; // Stairs 3
+pub const MAP_GATE_SLIME: u8 = 1 << 1; // Stairs 1
+pub const MAP_GATE_FOREST: u8 = 1 << 2; // Bridge 2
+pub const MAP_GATE_TREE: u8 = 1 << 3; // Stairs 2
+pub const MAP_GATE_FROGS: u8 = 1 << 4; // Bridge 3
+pub const MAP_GATE_BLIMP: u8 = 1 << 5; // Stairs 5
+pub const MAP_GATE_FLOWER: u8 = 1 << 6; // Stairs 4
+pub const MAP_GATE_SHMUP_TUT: u8 = 1 << 7; // Bridge 4 (Blueprint)
 
 struct MapEntry {
     id: u8,
@@ -29,10 +57,20 @@ struct MapEntry {
     ret: (f32, f32),
 }
 
-const ENTRIES: [MapEntry; 3] = [
+const ENTRIES: [MapEntry; 12] = [
     MapEntry { id: ENTRY_VEGGIES, point: (-3.28, -4.99), distance: 1.57, ret: (-1.64, -4.70) },
     MapEntry { id: ENTRY_SLIME, point: (0.57, 3.10), distance: 0.80, ret: (0.30, 2.28) },
     MapEntry { id: ENTRY_FROGS, point: (0.45, -8.71), distance: 1.28, ret: (0.52, -7.38) },
+    MapEntry { id: ENTRY_BLIMP, point: (12.06, 8.25), distance: 1.64, ret: (11.37, 6.61) },
+    MapEntry { id: ENTRY_FLOWER, point: (14.98, 2.04), distance: 1.00, ret: (14.09, 1.27) },
+    MapEntry { id: ENTRY_HOUSE, point: (-13.75, 3.12), distance: 1.00, ret: (-13.40, 1.92) },
+    // Entities/Platforming 1-1 y 1-2 (askDifficulty = 0: MapConfirmStartUI)
+    MapEntry { id: ENTRY_FOREST, point: (-0.85, 1.35), distance: 0.66, ret: (-0.27, 0.88) },
+    MapEntry { id: ENTRY_TREE, point: (6.77, 2.88), distance: 0.70, ret: (7.51, 2.66) },
+    MapEntry { id: ENTRY_SHOP, point: (0.85, -1.26), distance: 1.00, ret: (-0.13, -1.89) },
+    MapEntry { id: ENTRY_MAUSOLEUM, point: (10.72, -6.33), distance: 1.00, ret: (10.267, -7.367) },
+    MapEntry { id: ENTRY_SHMUP_TUT, point: (6.71, 7.91), distance: 1.00, ret: (6.773, 7.017) },
+    MapEntry { id: ENTRY_DIE_HOUSE, point: (17.25, -2.72), distance: 0.99, ret: (16.332, -3.267) },
 ];
 
 // Posicion usada solo para partidas viejas que ya habian superado el primer nivel
@@ -143,6 +181,7 @@ pub unsafe extern "C" fn map_place_player(state: *mut MapState, x: f32, y: f32) 
     map_init(state, seed);
     state.x = x.clamp(MAP_LEFT, MAP_RIGHT);
     state.y = y.clamp(MAP_BOTTOM, MAP_TOP);
+    resolve_map_collisions(&mut state.x, &mut state.y, 0xFF);
     (state.cam_x, state.cam_y) = clamp_cam(state.x, state.y);
 }
 
@@ -163,166 +202,43 @@ fn rand_range(rng: &mut u32, min: f32, max: f32) -> f32 {
     min + (max - min) * u
 }
 
-fn spawn_map_dust(state: &mut MapState, left_foot: bool) {
-    let off_x = if left_foot { -0.10 } else { 0.10 };
-    let off_y = -0.06;
-    let scale = rand_range(&mut state.rng, 0.70, 1.00);
-    let alpha = rand_range(&mut state.rng, 0.55, 0.85);
-    for d in &mut state.dust {
-        if !d.active {
-            *d = MapDust {
-                x: state.x + off_x,
-                y: state.y + off_y,
-                anim_time: 0.0,
-                scale,
-                alpha,
-                active: true,
-                _pad0: 0,
-                _pad1: 0,
-                _pad2: 0,
-            };
-            return;
-        }
-    }
-}
-
-#[allow(clippy::not_unsafe_ptr_arg_deref)]
+/// NPC cercano al jugador en Isla 1 (MAP_NPC_*).
+///
+/// # Safety
+/// A non-null pointer must point to an initialized map state.
 #[unsafe(no_mangle)]
-pub extern "C" fn map_init(state: *mut MapState, seed: u32) {
-    if state.is_null() {
-        return;
+pub unsafe extern "C" fn map_npc_at(state: *const MapState) -> u8 {
+    let Some(s) = (unsafe { state.as_ref() }) else { return MAP_NPC_NONE };
+    const NPCS: [(u8, f32, f32, f32); 5] = [
+        (MAP_NPC_APPLE, -4.27, 0.94, 1.0),
+        (MAP_NPC_MONEYMAN, 1.67, -4.47, 1.0),
+        (MAP_NPC_CANTEEN, 4.66, 8.02, 1.0),
+        (MAP_NPC_AXEMAN, 10.60, 0.77, 1.0),
+        (MAP_NPC_FISHGIRL, 6.99, -7.89, 1.0),
+    ];
+    let mut best = (MAP_NPC_NONE, f32::MAX);
+    for &(id, px, py, d) in &NPCS {
+        let dx = s.x - px;
+        let dy = s.y - py;
+        let d2 = dx * dx + dy * dy;
+        if d2 <= d * d && d2 < best.1 {
+            best = (id, d2);
+        }
     }
-    let (cx, cy) = clamp_cam(MAP_SPAWN_X, MAP_SPAWN_Y);
-    let init = MapState {
-        x: MAP_SPAWN_X,
-        y: MAP_SPAWN_Y,
-        vx: 0.0,
-        vy: 0.0,
-        cam_x: cx,
-        cam_y: cy,
-        world_time: 0.0,
-        anim_time: 0.0,
-        dir: 4, // Down (mirando hacia el frente)
-        flip_x: false,
-        walking: false,
-        step_sfx: 0,
-        dust: [MapDust {
-            x: 0.0,
-            y: 0.0,
-            anim_time: 0.0,
-            scale: 1.0,
-            alpha: 1.0,
-            active: false,
-            _pad0: 0,
-            _pad1: 0,
-            _pad2: 0,
-        }; MAX_MAP_DUST],
-        rng: if seed != 0 { seed } else { 0xCAFE_BABE },
-    };
-    unsafe {
-        core::ptr::write(state, init);
-    }
+    best.0
 }
 
-#[allow(clippy::not_unsafe_ptr_arg_deref)]
+/// Verdadero si el jugador pisa la moneda escondida de Isla 1 en (10.54, 1.44).
+///
+/// # Safety
+/// A non-null pointer must point to an initialized map state.
 #[unsafe(no_mangle)]
-pub extern "C" fn map_update(state: *mut MapState, input: *const MapInput, dt: f32) {
-    if state.is_null() || input.is_null() || !dt.is_finite() || dt <= 0.0 {
-        return;
-    }
-    let dt = dt.min(0.1);
-    let state = unsafe { &mut *state };
-    let inp = unsafe { &*input };
-    let ix = inp.move_x.clamp(-1, 1);
-    let iy = inp.move_y.clamp(-1, 1);
-
-    state.step_sfx = 0;
-    state.world_time += dt;
-    if state.world_time >= 3600.0 {
-        state.world_time -= 3600.0;
-    }
-
-    let mut ax = ix as f32;
-    let mut ay = iy as f32;
-    let mag = sqrtf(ax * ax + ay * ay);
-    if mag > 0.0001 {
-        ax /= mag;
-        ay /= mag;
-    } else {
-        ax = 0.0;
-        ay = 0.0;
-    }
-
-    // MapPlayerMotor.MoveWalking(): Vector2.Lerp(velocity, axis * 2.5f, dt * 100f)
-    let blend = (dt * 100.0).min(1.0);
-    state.vx += (ax * MAP_MOVE_SPEED - state.vx) * blend;
-    state.vy += (ay * MAP_MOVE_SPEED - state.vy) * blend;
-
-    // Sub-stepping simple para evitar atravesar bordes finos en frames grandes
-    let prev_x = state.x;
-    let prev_y = state.y;
-    let steps = 2;
-    let sub_dt = dt / (steps as f32);
-    for _ in 0..steps {
-        state.x += state.vx * sub_dt;
-        state.y += state.vy * sub_dt;
-        resolve_map_collisions(&mut state.x, &mut state.y);
-    }
-    // Si quedo bloqueado contra un muro, reflejar la velocidad real
-    if (state.x - prev_x).abs() < 1e-5 && (state.y - prev_y).abs() < 1e-5 && mag < 0.0001 {
-        state.vx = 0.0;
-        state.vy = 0.0;
-    }
-
-    // Animacion direccional (MapPlayerAnimationController.cs)
-    let was_walking = state.walking;
-    state.walking = mag > 0.3;
-    if state.walking {
-        state.flip_x = ix < 0;
-        state.dir = match (ix != 0, iy.signum()) {
-            (false, 1) => 0, // Up
-            (true, 1) => 1,  // DiagUp
-            (true, 0) => 2,  // Side
-            (true, -1) => 3, // DiagDown
-            _ => 4,          // Down
-        };
-    }
-
-    let prev_anim = state.anim_time;
-    if state.walking != was_walking {
-        state.anim_time = 0.0;
-    } else {
-        state.anim_time += dt;
-    }
-
-    // WalkStepRight @ 0.20s (0.2333s en Up) y WalkStepLeft @ 0.4667s dentro del ciclo de 0.5333s
-    if state.walking && was_walking {
-        let a = prev_anim % MAP_WALK_CYCLE;
-        let b = a + dt;
-        let step_r = if state.dir == 0 { 0.2333333 } else { 0.20 };
-        let step_l = 0.4666667;
-        if a < step_r && b >= step_r {
-            state.step_sfx = 1;
-            spawn_map_dust(state, false);
-        } else if a < step_l && b >= step_l {
-            state.step_sfx = 1;
-            spawn_map_dust(state, true);
-        }
-    }
-
-    // Actualizar polvo de pasos (anim_map_player_dust_A: 19 frames @ 24fps = 0.7917s)
-    for d in &mut state.dust {
-        if d.active {
-            d.anim_time += dt;
-            if d.anim_time >= 19.0 / 24.0 {
-                d.active = false;
-            }
-        }
-    }
-
-    // CupheadMapCamera.Update(): Lerp(..., dt * 6f) dentro de los limites de Inkwell Isle 1
-    let (tx, ty) = clamp_cam(state.x, state.y);
-    let cam_t = (dt * MAP_CAM_LERP).min(1.0);
-    state.cam_x += (tx - state.cam_x) * cam_t;
-    state.cam_y += (ty - state.cam_y) * cam_t;
+pub unsafe extern "C" fn map_at_hidden_coin(state: *const MapState) -> bool {
+    let Some(s) = (unsafe { state.as_ref() }) else { return false };
+    let dx = s.x - MAP_HIDDEN_COIN_POS.0;
+    let dy = s.y - MAP_HIDDEN_COIN_POS.1;
+    dx * dx + dy * dy <= 0.75 * 0.75
 }
+
+#[cfg(test)]
+mod tests;

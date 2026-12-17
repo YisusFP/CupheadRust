@@ -3,7 +3,7 @@
 use super::*;
 
 pub(super) fn spawn_ufo(game: &mut BlimpGame) {
-    let p = props::STATES[game.state_index as usize].u_fo;
+    let p = game.cur_state().u_fo;
     let mut ty = [""; TOKENS];
     let n = split_row(p.ufostring[game.moon.ufo_row as usize], &mut ty, ',');
     let letter = if n > 0 { ty[(game.moon.ufo_idx as usize) % n] } else { "A" };
@@ -43,7 +43,7 @@ fn move_towards(x: &mut f32, y: &mut f32, tx: f32, ty: f32, speed: f32, dt: f32)
 }
 
 pub(super) fn update_ufos(game: &mut BlimpGame, dt: f32, px: f32, _py: f32) {
-    let p = props::STATES[game.state_index as usize].u_fo;
+    let p = game.cur_state().u_fo;
     for u in &mut game.ufos {
         if !u.active {
             continue;
@@ -61,37 +61,56 @@ pub(super) fn update_ufos(game: &mut BlimpGame, dt: f32, px: f32, _py: f32) {
                 }
             }
             _ => {
+                let dist = px - u.x;
                 u.x -= p.ufospeed * dt;
                 let proximity = if u.kind == 0 { p.ufoproximity_a } else { p.ufoproximity_b };
-                let dist = px - u.x;
+                if u.beam_ended() && u.beam_clock < UFO_BEAM_END_LEN + 1.0 {
+                    u.beam_clock += dt;
+                }
                 if !u.counted && dist > -proximity && dist < proximity {
                     u.counted = true;
                     u.beam_t = p.ufowarning_beam_duration + p.beam_duration;
-                }
-                if u.beam_t > 0.0 {
+                } else if u.beam_t > 0.0 {
                     u.beam_t -= dt;
                     let elapsed = p.ufowarning_beam_duration + p.beam_duration - u.beam_t;
                     if u.beam_on {
                         u.beam_clock += dt;
                     }
-                    if elapsed >= p.ufowarning_beam_duration && !u.beam_on {
+                    if elapsed + 1e-6 >= p.ufowarning_beam_duration && !u.beam_on {
                         u.beam_on = true;
                         u.beam_clock = 0.0;
                         game.sfx |= SFX_UFO_LASER;
                     }
-                    if u.beam_t <= 0.0 {
+                    if u.beam_t <= 1e-6 {
                         u.beam_t = 0.0;
                         u.beam_on = false;
                         u.beam_clock = 0.0; // trigger End -> beam_end
                     }
                 }
-                if u.beam_ended() && u.beam_clock < UFO_BEAM_END_LEN + 1.0 {
-                    u.beam_clock += dt;
-                }
                 if u.x < -690.0 {
                     u.active = false;
                 }
             }
+        }
+    }
+}
+
+#[test]
+fn end_clip_starts_at_zero_after_laser() {
+    let mut state = core::mem::MaybeUninit::<crate::types::GameState>::uninit();
+    crate::game_init_blimp(state.as_mut_ptr(), 42);
+    let mut st = unsafe { state.assume_init() };
+    let g = super::super::game::game(&mut st);
+    let dt = 1.0 / 60.0;
+    for kind in [0, 1] {
+        g.ufos[0] = Ufo { active: true, state: 2, counted: true, beam_on: true,
+            beam_t: dt, kind, x: 0.0, ..Ufo::EMPTY };
+        for i in 0..=5 {
+            update_ufos(g, dt, 0.0, 0.0);
+            let u = &g.ufos[0];
+            assert!(u.beam_ended());
+            assert!((u.beam_clock - dt * i as f32).abs() < 1e-6);
+            assert_eq!(u.beam_clock < UFO_BEAM_END_TIME, i < 5);
         }
     }
 }

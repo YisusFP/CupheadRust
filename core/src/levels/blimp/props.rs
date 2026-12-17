@@ -158,6 +158,25 @@ pub struct State {
 }
 
 pub const HP: i32 = 2600;
+pub const HP_EASY: i32 = 2200;
+pub const HP_NORMAL: i32 = 2600;
+pub const HP_HARD: i32 = 3000;
+
+pub fn max_hp_for(difficulty: u8) -> f32 {
+    match difficulty {
+        0 => HP_EASY as f32,
+        2 => HP_HARD as f32,
+        _ => HP_NORMAL as f32,
+    }
+}
+
+pub fn states_for(difficulty: u8) -> &'static [State] {
+    match difficulty {
+        0 => &STATES_EASY,
+        2 => &STATES_HARD,
+        _ => &STATES,
+    }
+}
 pub const GOAL_TIMES: (f32, f32, f32) = (120f32, 120f32, 120f32);
 pub const TIMELINE_HEALTH: f32 = 2600.0;
 /// (nombre del estado, fraccion de vida en que se activa)
@@ -268,11 +287,207 @@ pub static STATES: [State; 6] = [
     },
 ];
 
+pub static STATES_EASY: [State; 5] = [
+    State {
+        health_trigger: 10.0f32,
+        patterns: &[&[Pattern::Shoot]],
+        name: States::Main,
+        move_: Move { path_speed: 4.2f32, inital_attack_delay_range: (1.5f32, 4.0f32) },
+        dash_summon: DashSummon { pattern_string: &["D0.5,1"], hold: 1.0f32, dash_speed: 2700.0f32, reeentry_delay: 0.1f32, summon_speed: 780.0f32, summon_hesitate: 3.0f32 },
+        enemy: Enemy { active: true, hp: 10, speed: 700.0f32, shot_delay: 0.4f32, stop_distance: (10.0f32, 80.0f32), string_delay: 4.6f32, spawn_string: &["50,250,450,150,550,100,300,500,200,600"], type_string: &["A,A"], spread_angle: (0.0f32, 90.0f32), num_bullets: 3, aspeed: 425.0f32, bspeed: 475.0f32, apink_occurance: (1.0f32, 1.0f32) },
+        tornado: Tornado { move_speed: 600.0f32, homing_speed: 0.75f32, loop_duration: 1.0f32, hesitate_after_attack: 3.4f32 },
+        shoot: Shoot { speed_min: 400.0f32, speed_max: 1600.0f32, acceleration_time: 1300.0f32, hesitate_after_attack_range: (1.5f32, 2.0f32) },
+        morph: Morph { crazy_ahold: 0.4f32, crazy_bhold: 2.3f32 },
+        stars: Stars { speed_x: (1.0f32, 1.0f32), speed_y: 1.0f32, sine_size: 1.0f32, delay: 1.0f32, type_string: &["A,B,C"], position_string: &["1,100"] },
+        sagittarius: Sagittarius { arrow_hp: 8, movement_speed: 3, attack_delay_range: (3.0f32, 6.0f32), arrow_initial_speed: 450.0f32, arrow_warning: 0.5f32, homing_spread_angle: (0.0f32, 90.0f32), homing_delay: 1.5f32, homing_speed: 470.0f32, homing_rotation: 2.3f32, homing_duration_range: (0.0f32, 1.0f32) },
+        taurus: Taurus { attack_delay_range: (3.5f32, 6.0f32), movement_speed: 3.4f32 },
+        gemini: Gemini { spawner_delay: (2.0f32, 4.0f32), spawner_speed: 1.0f32, bullet_delay: 5.0f32, rotation_speed: 0.18f32, bullet_speed: 300.0f32 },
+        u_fo: UFO { ufohp: 1.0f32, ufospeed: 1.0f32, ufoproximity_a: 1.0f32, ufoproximity_b: 1.0f32, beam_duration: 11.0f32, ufodelay: 1.0f32, ufostring: &["A,B"], ufowarning_beam_duration: 1.0f32, ufoinitial_delay: 1.0f32, moon_atkanticipation: 1.0f32, moon_atkduration: 1.0f32, moon_wait_for_next_atk: 1.0f32, invincibility: false },
+        gear: Gear { parry_count: 2, bounce_speed: -255.0f32, bounce_height: 1000.0f32 },
+    },
+    State {
+        health_trigger: 0.9f32,
+        patterns: &[&[]],
+        name: States::Taurus,
+        move_: Move { path_speed: 4.2f32, inital_attack_delay_range: (1.5f32, 4.0f32) },
+        dash_summon: DashSummon { pattern_string: &["D0.5,1"], hold: 1.0f32, dash_speed: 2700.0f32, reeentry_delay: 0.1f32, summon_speed: 780.0f32, summon_hesitate: 3.0f32 },
+        enemy: Enemy { active: true, hp: 10, speed: 700.0f32, shot_delay: 0.4f32, stop_distance: (10.0f32, 80.0f32), string_delay: 4.4f32, spawn_string: &["50,250,450,150,550,100,300,500,200,600"], type_string: &["A,A,B"], spread_angle: (0.0f32, 90.0f32), num_bullets: 3, aspeed: 425.0f32, bspeed: 475.0f32, apink_occurance: (1.0f32, 2.0f32) },
+        tornado: Tornado { move_speed: 600.0f32, homing_speed: 0.75f32, loop_duration: 1.0f32, hesitate_after_attack: 3.4f32 },
+        shoot: Shoot { speed_min: 400.0f32, speed_max: 1600.0f32, acceleration_time: 1300.0f32, hesitate_after_attack_range: (1.5f32, 2.0f32) },
+        morph: Morph { crazy_ahold: 0.4f32, crazy_bhold: 2.3f32 },
+        stars: Stars { speed_x: (1.0f32, 1.0f32), speed_y: 1.0f32, sine_size: 1.0f32, delay: 1.0f32, type_string: &["A,B,C"], position_string: &["1,100"] },
+        sagittarius: Sagittarius { arrow_hp: 8, movement_speed: 3, attack_delay_range: (3.0f32, 6.0f32), arrow_initial_speed: 450.0f32, arrow_warning: 0.5f32, homing_spread_angle: (0.0f32, 90.0f32), homing_delay: 1.5f32, homing_speed: 470.0f32, homing_rotation: 2.3f32, homing_duration_range: (0.0f32, 1.0f32) },
+        taurus: Taurus { attack_delay_range: (3.5f32, 6.0f32), movement_speed: 3.4f32 },
+        gemini: Gemini { spawner_delay: (2.0f32, 4.0f32), spawner_speed: 1.0f32, bullet_delay: 5.0f32, rotation_speed: 0.18f32, bullet_speed: 300.0f32 },
+        u_fo: UFO { ufohp: 1.0f32, ufospeed: 1.0f32, ufoproximity_a: 1.0f32, ufoproximity_b: 1.0f32, beam_duration: 11.0f32, ufodelay: 1.0f32, ufostring: &["A,B"], ufowarning_beam_duration: 1.0f32, ufoinitial_delay: 1.0f32, moon_atkanticipation: 1.0f32, moon_atkduration: 1.0f32, moon_wait_for_next_atk: 1.0f32, invincibility: false },
+        gear: Gear { parry_count: 2, bounce_speed: -255.0f32, bounce_height: 1000.0f32 },
+    },
+    State {
+        health_trigger: 0.65f32,
+        patterns: &[&[Pattern::Tornado, Pattern::Shoot, Pattern::Shoot]],
+        name: States::Generic,
+        move_: Move { path_speed: 4.2f32, inital_attack_delay_range: (1.5f32, 4.0f32) },
+        dash_summon: DashSummon { pattern_string: &["D0.5,1"], hold: 1.0f32, dash_speed: 2700.0f32, reeentry_delay: 0.1f32, summon_speed: 780.0f32, summon_hesitate: 3.0f32 },
+        enemy: Enemy { active: true, hp: 10, speed: 700.0f32, shot_delay: 0.4f32, stop_distance: (10.0f32, 80.0f32), string_delay: 4.4f32, spawn_string: &["50,250,450,150,550,100,300,500,200,600"], type_string: &["A"], spread_angle: (0.0f32, 90.0f32), num_bullets: 3, aspeed: 425.0f32, bspeed: 475.0f32, apink_occurance: (1.0f32, 2.0f32) },
+        tornado: Tornado { move_speed: 600.0f32, homing_speed: 0.75f32, loop_duration: 1.0f32, hesitate_after_attack: 3.4f32 },
+        shoot: Shoot { speed_min: 400.0f32, speed_max: 1600.0f32, acceleration_time: 1300.0f32, hesitate_after_attack_range: (1.5f32, 2.0f32) },
+        morph: Morph { crazy_ahold: 0.4f32, crazy_bhold: 2.3f32 },
+        stars: Stars { speed_x: (1.0f32, 1.0f32), speed_y: 1.0f32, sine_size: 1.0f32, delay: 1.0f32, type_string: &["A,B,C"], position_string: &["1,100"] },
+        sagittarius: Sagittarius { arrow_hp: 8, movement_speed: 3, attack_delay_range: (3.0f32, 6.0f32), arrow_initial_speed: 450.0f32, arrow_warning: 0.5f32, homing_spread_angle: (0.0f32, 90.0f32), homing_delay: 1.5f32, homing_speed: 470.0f32, homing_rotation: 2.3f32, homing_duration_range: (0.0f32, 1.0f32) },
+        taurus: Taurus { attack_delay_range: (3.5f32, 6.0f32), movement_speed: 3.4f32 },
+        gemini: Gemini { spawner_delay: (2.0f32, 4.0f32), spawner_speed: 1.0f32, bullet_delay: 5.0f32, rotation_speed: 0.18f32, bullet_speed: 300.0f32 },
+        u_fo: UFO { ufohp: 1.0f32, ufospeed: 1.0f32, ufoproximity_a: 1.0f32, ufoproximity_b: 1.0f32, beam_duration: 11.0f32, ufodelay: 1.0f32, ufostring: &["A,B"], ufowarning_beam_duration: 1.0f32, ufoinitial_delay: 1.0f32, moon_atkanticipation: 1.0f32, moon_atkduration: 1.0f32, moon_wait_for_next_atk: 1.0f32, invincibility: false },
+        gear: Gear { parry_count: 2, bounce_speed: -255.0f32, bounce_height: 1000.0f32 },
+    },
+    State {
+        health_trigger: 0.45f32,
+        patterns: &[&[]],
+        name: States::Gemini,
+        move_: Move { path_speed: 4.2f32, inital_attack_delay_range: (1.5f32, 4.0f32) },
+        dash_summon: DashSummon { pattern_string: &["D0.5,1"], hold: 1.0f32, dash_speed: 2700.0f32, reeentry_delay: 0.1f32, summon_speed: 780.0f32, summon_hesitate: 3.0f32 },
+        enemy: Enemy { active: true, hp: 10, speed: 700.0f32, shot_delay: 0.4f32, stop_distance: (0.0f32, -20.0f32), string_delay: 4.2f32, spawn_string: &["50,250,450,150,550,100,300,500,200,600"], type_string: &["A,A"], spread_angle: (0.0f32, 90.0f32), num_bullets: 3, aspeed: 425.0f32, bspeed: 475.0f32, apink_occurance: (1.0f32, 2.0f32) },
+        tornado: Tornado { move_speed: 600.0f32, homing_speed: 0.75f32, loop_duration: 1.0f32, hesitate_after_attack: 3.4f32 },
+        shoot: Shoot { speed_min: 400.0f32, speed_max: 1600.0f32, acceleration_time: 1300.0f32, hesitate_after_attack_range: (1.5f32, 2.0f32) },
+        morph: Morph { crazy_ahold: 0.4f32, crazy_bhold: 2.3f32 },
+        stars: Stars { speed_x: (1.0f32, 1.0f32), speed_y: 1.0f32, sine_size: 1.0f32, delay: 1.0f32, type_string: &["A,B,C"], position_string: &["1,100"] },
+        sagittarius: Sagittarius { arrow_hp: 8, movement_speed: 3, attack_delay_range: (3.0f32, 6.0f32), arrow_initial_speed: 450.0f32, arrow_warning: 0.5f32, homing_spread_angle: (0.0f32, 90.0f32), homing_delay: 1.5f32, homing_speed: 470.0f32, homing_rotation: 2.3f32, homing_duration_range: (0.0f32, 1.0f32) },
+        taurus: Taurus { attack_delay_range: (3.5f32, 6.0f32), movement_speed: 3.4f32 },
+        gemini: Gemini { spawner_delay: (2.0f32, 4.0f32), spawner_speed: 1.0f32, bullet_delay: 5.0f32, rotation_speed: 0.18f32, bullet_speed: 300.0f32 },
+        u_fo: UFO { ufohp: 1.0f32, ufospeed: 1.0f32, ufoproximity_a: 1.0f32, ufoproximity_b: 1.0f32, beam_duration: 11.0f32, ufodelay: 1.0f32, ufostring: &["A,B"], ufowarning_beam_duration: 1.0f32, ufoinitial_delay: 1.0f32, moon_atkanticipation: 1.0f32, moon_atkduration: 1.0f32, moon_wait_for_next_atk: 1.0f32, invincibility: false },
+        gear: Gear { parry_count: 2, bounce_speed: -255.0f32, bounce_height: 1000.0f32 },
+    },
+    State {
+        health_trigger: 0.2f32,
+        patterns: &[&[Pattern::Shoot, Pattern::Shoot, Pattern::Tornado, Pattern::Shoot, Pattern::Shoot, Pattern::Shoot, Pattern::Tornado]],
+        name: States::Generic,
+        move_: Move { path_speed: 4.2f32, inital_attack_delay_range: (1.5f32, 4.0f32) },
+        dash_summon: DashSummon { pattern_string: &["D0.5,1"], hold: 1.0f32, dash_speed: 2700.0f32, reeentry_delay: 0.1f32, summon_speed: 780.0f32, summon_hesitate: 3.0f32 },
+        enemy: Enemy { active: true, hp: 10, speed: 900.0f32, shot_delay: 0.4f32, stop_distance: (10.0f32, 80.0f32), string_delay: 2.5f32, spawn_string: &["50,250,450,150,550,100,300,500,200,600"], type_string: &["A"], spread_angle: (0.0f32, 90.0f32), num_bullets: 3, aspeed: 425.0f32, bspeed: 475.0f32, apink_occurance: (2.0f32, 3.0f32) },
+        tornado: Tornado { move_speed: 600.0f32, homing_speed: 0.75f32, loop_duration: 1.0f32, hesitate_after_attack: 3.4f32 },
+        shoot: Shoot { speed_min: 400.0f32, speed_max: 1600.0f32, acceleration_time: 1300.0f32, hesitate_after_attack_range: (1.5f32, 2.0f32) },
+        morph: Morph { crazy_ahold: 0.4f32, crazy_bhold: 2.3f32 },
+        stars: Stars { speed_x: (1.0f32, 1.0f32), speed_y: 1.0f32, sine_size: 1.0f32, delay: 1.0f32, type_string: &["A,B,C"], position_string: &["1,100"] },
+        sagittarius: Sagittarius { arrow_hp: 8, movement_speed: 3, attack_delay_range: (3.0f32, 6.0f32), arrow_initial_speed: 450.0f32, arrow_warning: 0.5f32, homing_spread_angle: (0.0f32, 90.0f32), homing_delay: 1.5f32, homing_speed: 470.0f32, homing_rotation: 2.3f32, homing_duration_range: (0.0f32, 1.0f32) },
+        taurus: Taurus { attack_delay_range: (3.5f32, 6.0f32), movement_speed: 3.4f32 },
+        gemini: Gemini { spawner_delay: (2.0f32, 4.0f32), spawner_speed: 1.0f32, bullet_delay: 5.0f32, rotation_speed: 0.18f32, bullet_speed: 300.0f32 },
+        u_fo: UFO { ufohp: 1.0f32, ufospeed: 1.0f32, ufoproximity_a: 1.0f32, ufoproximity_b: 1.0f32, beam_duration: 11.0f32, ufodelay: 1.0f32, ufostring: &["A,B"], ufowarning_beam_duration: 1.0f32, ufoinitial_delay: 1.0f32, moon_atkanticipation: 1.0f32, moon_atkduration: 1.0f32, moon_wait_for_next_atk: 1.0f32, invincibility: false },
+        gear: Gear { parry_count: 2, bounce_speed: -255.0f32, bounce_height: 1000.0f32 },
+    },
+];
+
+pub static STATES_HARD: [State; 6] = [
+    State {
+        health_trigger: 10.0f32,
+        patterns: &[&[Pattern::Shoot, Pattern::Shoot, Pattern::Shoot]],
+        name: States::Main,
+        move_: Move { path_speed: 5.1f32, inital_attack_delay_range: (1.3f32, 2.8f32) },
+        dash_summon: DashSummon { pattern_string: &["D0.5,1"], hold: 1.0f32, dash_speed: 2700.0f32, reeentry_delay: 0.1f32, summon_speed: 780.0f32, summon_hesitate: 3.0f32 },
+        enemy: Enemy { active: true, hp: 10, speed: 805.0f32, shot_delay: 0.4f32, stop_distance: (10.0f32, 80.0f32), string_delay: 3.6f32, spawn_string: &["600,200,500,300,100,550,150,450,250,50"], type_string: &["A,B,A"], spread_angle: (0.0f32, 90.0f32), num_bullets: 5, aspeed: 575.0f32, bspeed: 525.0f32, apink_occurance: (1.0f32, 1.0f32) },
+        tornado: Tornado { move_speed: 600.0f32, homing_speed: 1.05f32, loop_duration: 1.0f32, hesitate_after_attack: 2.6f32 },
+        shoot: Shoot { speed_min: 450.0f32, speed_max: 1800.0f32, acceleration_time: 1450.0f32, hesitate_after_attack_range: (1.2f32, 1.5f32) },
+        morph: Morph { crazy_ahold: 0.4f32, crazy_bhold: 2.3f32 },
+        stars: Stars { speed_x: (350.0f32, 800.0f32), speed_y: 5.0f32, sine_size: 5.0f32, delay: 0.9f32, type_string: &["A,B,C,A,C,A,A,B,C,C,A,B,C,B,A,A,P", "B,C,A,A,C,B,A,B,B,C,A,B,C,C,B,A,P"], position_string: &["100,300,400,500,600,200,350,550,50,600", "300,600,400,50,200,500,50,550,450,150"] },
+        sagittarius: Sagittarius { arrow_hp: 10, movement_speed: 3, attack_delay_range: (3.0f32, 5.1f32), arrow_initial_speed: 755.0f32, arrow_warning: 0.5f32, homing_spread_angle: (0.0f32, 90.0f32), homing_delay: 1.45f32, homing_speed: 495.0f32, homing_rotation: 2.5f32, homing_duration_range: (5.0f32, 8.0f32) },
+        taurus: Taurus { attack_delay_range: (1.7f32, 3.9f32), movement_speed: 4.0f32 },
+        gemini: Gemini { spawner_delay: (1.5f32, 3.0f32), spawner_speed: 1.0f32, bullet_delay: 5.0f32, rotation_speed: 0.3f32, bullet_speed: 300.0f32 },
+        u_fo: UFO { ufohp: 9999.0f32, ufospeed: 325.0f32, ufoproximity_a: 140.0f32, ufoproximity_b: 340.0f32, beam_duration: 0.65f32, ufodelay: 1.6f32, ufostring: &["A,B,A,A,B,B,A", "B,A,B,B,A,A,B", "A,A,B,A,A,B,B", "B,B,A,B,A,A,A", "A,B,A,B,A,A,B", "B,A,A,B,A,A,B"], ufowarning_beam_duration: 0.3f32, ufoinitial_delay: 0.5f32, moon_atkanticipation: 1.5f32, moon_atkduration: 8.0f32, moon_wait_for_next_atk: 2.0f32, invincibility: false },
+        gear: Gear { parry_count: 2, bounce_speed: -255.0f32, bounce_height: 1100.0f32 },
+    },
+    State {
+        health_trigger: 0.95f32,
+        patterns: &[&[]],
+        name: States::Gemini,
+        move_: Move { path_speed: 5.1f32, inital_attack_delay_range: (1.3f32, 2.8f32) },
+        dash_summon: DashSummon { pattern_string: &["D0.5,1"], hold: 1.0f32, dash_speed: 2700.0f32, reeentry_delay: 0.1f32, summon_speed: 780.0f32, summon_hesitate: 3.0f32 },
+        enemy: Enemy { active: true, hp: 10, speed: 805.0f32, shot_delay: 0.4f32, stop_distance: (60.0f32, 100.0f32), string_delay: 3.6f32, spawn_string: &["600,200,500,300,100,550,150,450,250,50"], type_string: &["A,A,B"], spread_angle: (0.0f32, 90.0f32), num_bullets: 5, aspeed: 575.0f32, bspeed: 525.0f32, apink_occurance: (1.0f32, 2.0f32) },
+        tornado: Tornado { move_speed: 600.0f32, homing_speed: 1.05f32, loop_duration: 1.0f32, hesitate_after_attack: 2.6f32 },
+        shoot: Shoot { speed_min: 450.0f32, speed_max: 1800.0f32, acceleration_time: 1450.0f32, hesitate_after_attack_range: (1.2f32, 1.5f32) },
+        morph: Morph { crazy_ahold: 0.4f32, crazy_bhold: 2.3f32 },
+        stars: Stars { speed_x: (350.0f32, 800.0f32), speed_y: 5.0f32, sine_size: 5.0f32, delay: 0.9f32, type_string: &["A,B,C,A,C,A,A,B,C,C,A,B,C,B,A,A,P", "B,C,A,A,C,B,A,B,B,C,A,B,C,C,B,A,P"], position_string: &["100,300,400,500,600,200,350,550,50,600", "300,600,400,50,200,500,50,550,450,150"] },
+        sagittarius: Sagittarius { arrow_hp: 10, movement_speed: 3, attack_delay_range: (3.0f32, 5.1f32), arrow_initial_speed: 755.0f32, arrow_warning: 0.5f32, homing_spread_angle: (0.0f32, 90.0f32), homing_delay: 1.45f32, homing_speed: 495.0f32, homing_rotation: 2.5f32, homing_duration_range: (5.0f32, 8.0f32) },
+        taurus: Taurus { attack_delay_range: (1.7f32, 3.9f32), movement_speed: 4.0f32 },
+        gemini: Gemini { spawner_delay: (1.5f32, 3.0f32), spawner_speed: 1.0f32, bullet_delay: 5.0f32, rotation_speed: 0.3f32, bullet_speed: 300.0f32 },
+        u_fo: UFO { ufohp: 9999.0f32, ufospeed: 325.0f32, ufoproximity_a: 140.0f32, ufoproximity_b: 340.0f32, beam_duration: 0.65f32, ufodelay: 1.6f32, ufostring: &["A,B,A,A,B,B,A", "B,A,B,B,A,A,B", "A,A,B,A,A,B,B", "B,B,A,B,A,A,A", "A,B,A,B,A,A,B", "B,A,A,B,A,A,B"], ufowarning_beam_duration: 0.3f32, ufoinitial_delay: 0.5f32, moon_atkanticipation: 1.5f32, moon_atkduration: 8.0f32, moon_wait_for_next_atk: 2.0f32, invincibility: false },
+        gear: Gear { parry_count: 2, bounce_speed: -255.0f32, bounce_height: 1100.0f32 },
+    },
+    State {
+        health_trigger: 0.8f32,
+        patterns: &[&[Pattern::Shoot, Pattern::Tornado, Pattern::Shoot, Pattern::Shoot, Pattern::Tornado]],
+        name: States::Generic,
+        move_: Move { path_speed: 5.1f32, inital_attack_delay_range: (1.3f32, 2.8f32) },
+        dash_summon: DashSummon { pattern_string: &["D0.5,1"], hold: 1.0f32, dash_speed: 2700.0f32, reeentry_delay: 0.1f32, summon_speed: 780.0f32, summon_hesitate: 3.0f32 },
+        enemy: Enemy { active: true, hp: 10, speed: 805.0f32, shot_delay: 0.4f32, stop_distance: (50.0f32, 100.0f32), string_delay: 3.2f32, spawn_string: &["600,200,500,300,100,550,150,450,250,50"], type_string: &["B"], spread_angle: (0.0f32, 90.0f32), num_bullets: 5, aspeed: 575.0f32, bspeed: 525.0f32, apink_occurance: (1.0f32, 2.0f32) },
+        tornado: Tornado { move_speed: 600.0f32, homing_speed: 1.05f32, loop_duration: 1.0f32, hesitate_after_attack: 2.6f32 },
+        shoot: Shoot { speed_min: 450.0f32, speed_max: 1800.0f32, acceleration_time: 1450.0f32, hesitate_after_attack_range: (1.2f32, 1.5f32) },
+        morph: Morph { crazy_ahold: 0.4f32, crazy_bhold: 2.3f32 },
+        stars: Stars { speed_x: (350.0f32, 800.0f32), speed_y: 5.0f32, sine_size: 5.0f32, delay: 0.9f32, type_string: &["A,B,C,A,C,A,A,B,C,C,A,B,C,B,A,A,P", "B,C,A,A,C,B,A,B,B,C,A,B,C,C,B,A,P"], position_string: &["100,300,400,500,600,200,350,550,50,600", "300,600,400,50,200,500,50,550,450,150"] },
+        sagittarius: Sagittarius { arrow_hp: 10, movement_speed: 3, attack_delay_range: (3.0f32, 5.1f32), arrow_initial_speed: 755.0f32, arrow_warning: 0.5f32, homing_spread_angle: (0.0f32, 90.0f32), homing_delay: 1.45f32, homing_speed: 495.0f32, homing_rotation: 2.5f32, homing_duration_range: (5.0f32, 8.0f32) },
+        taurus: Taurus { attack_delay_range: (1.7f32, 3.9f32), movement_speed: 4.0f32 },
+        gemini: Gemini { spawner_delay: (1.5f32, 3.0f32), spawner_speed: 1.0f32, bullet_delay: 5.0f32, rotation_speed: 0.3f32, bullet_speed: 300.0f32 },
+        u_fo: UFO { ufohp: 9999.0f32, ufospeed: 325.0f32, ufoproximity_a: 140.0f32, ufoproximity_b: 340.0f32, beam_duration: 0.65f32, ufodelay: 1.6f32, ufostring: &["A,B,A,A,B,B,A", "B,A,B,B,A,A,B", "A,A,B,A,A,B,B", "B,B,A,B,A,A,A", "A,B,A,B,A,A,B", "B,A,A,B,A,A,B"], ufowarning_beam_duration: 0.3f32, ufoinitial_delay: 0.5f32, moon_atkanticipation: 1.5f32, moon_atkduration: 8.0f32, moon_wait_for_next_atk: 2.0f32, invincibility: false },
+        gear: Gear { parry_count: 2, bounce_speed: -255.0f32, bounce_height: 1100.0f32 },
+    },
+    State {
+        health_trigger: 0.67f32,
+        patterns: &[&[]],
+        name: States::Sagittarius,
+        move_: Move { path_speed: 5.1f32, inital_attack_delay_range: (1.3f32, 2.8f32) },
+        dash_summon: DashSummon { pattern_string: &["D0.5,1"], hold: 1.0f32, dash_speed: 2700.0f32, reeentry_delay: 0.1f32, summon_speed: 780.0f32, summon_hesitate: 3.0f32 },
+        enemy: Enemy { active: true, hp: 10, speed: 805.0f32, shot_delay: 0.4f32, stop_distance: (10.0f32, 80.0f32), string_delay: 3.0f32, spawn_string: &["600,200,500,300,100,550,150,450,250,50"], type_string: &["A,B,A"], spread_angle: (0.0f32, 90.0f32), num_bullets: 5, aspeed: 575.0f32, bspeed: 525.0f32, apink_occurance: (1.0f32, 2.0f32) },
+        tornado: Tornado { move_speed: 600.0f32, homing_speed: 1.05f32, loop_duration: 1.0f32, hesitate_after_attack: 2.6f32 },
+        shoot: Shoot { speed_min: 450.0f32, speed_max: 1800.0f32, acceleration_time: 1450.0f32, hesitate_after_attack_range: (1.2f32, 1.5f32) },
+        morph: Morph { crazy_ahold: 0.4f32, crazy_bhold: 2.3f32 },
+        stars: Stars { speed_x: (350.0f32, 800.0f32), speed_y: 5.0f32, sine_size: 5.0f32, delay: 0.9f32, type_string: &["A,B,C,A,C,A,A,B,C,C,A,B,C,B,A,A,P", "B,C,A,A,C,B,A,B,B,C,A,B,C,C,B,A,P"], position_string: &["100,300,400,500,600,200,350,550,50,600", "300,600,400,50,200,500,50,550,450,150"] },
+        sagittarius: Sagittarius { arrow_hp: 10, movement_speed: 3, attack_delay_range: (3.0f32, 5.1f32), arrow_initial_speed: 755.0f32, arrow_warning: 0.5f32, homing_spread_angle: (0.0f32, 90.0f32), homing_delay: 1.45f32, homing_speed: 495.0f32, homing_rotation: 2.5f32, homing_duration_range: (5.0f32, 8.0f32) },
+        taurus: Taurus { attack_delay_range: (1.7f32, 3.9f32), movement_speed: 4.0f32 },
+        gemini: Gemini { spawner_delay: (1.5f32, 3.0f32), spawner_speed: 1.0f32, bullet_delay: 5.0f32, rotation_speed: 0.3f32, bullet_speed: 300.0f32 },
+        u_fo: UFO { ufohp: 9999.0f32, ufospeed: 325.0f32, ufoproximity_a: 140.0f32, ufoproximity_b: 340.0f32, beam_duration: 0.65f32, ufodelay: 1.6f32, ufostring: &["A,B,A,A,B,B,A", "B,A,B,B,A,A,B", "A,A,B,A,A,B,B", "B,B,A,B,A,A,A", "A,B,A,B,A,A,B", "B,A,A,B,A,A,B"], ufowarning_beam_duration: 0.3f32, ufoinitial_delay: 0.5f32, moon_atkanticipation: 1.5f32, moon_atkduration: 8.0f32, moon_wait_for_next_atk: 2.0f32, invincibility: false },
+        gear: Gear { parry_count: 2, bounce_speed: -255.0f32, bounce_height: 1100.0f32 },
+    },
+    State {
+        health_trigger: 0.51f32,
+        patterns: &[&[Pattern::Shoot, Pattern::Shoot, Pattern::Tornado, Pattern::Shoot, Pattern::Shoot, Pattern::Shoot, Pattern::Tornado]],
+        name: States::Generic,
+        move_: Move { path_speed: 5.1f32, inital_attack_delay_range: (1.3f32, 2.8f32) },
+        dash_summon: DashSummon { pattern_string: &["D0.5,1"], hold: 1.0f32, dash_speed: 2700.0f32, reeentry_delay: 0.1f32, summon_speed: 780.0f32, summon_hesitate: 3.0f32 },
+        enemy: Enemy { active: true, hp: 10, speed: 805.0f32, shot_delay: 0.4f32, stop_distance: (10.0f32, 80.0f32), string_delay: 3.2f32, spawn_string: &["600-200,500-300,600-400,100-550,150-450,250-50"], type_string: &["A,A,A,B"], spread_angle: (0.0f32, 90.0f32), num_bullets: 5, aspeed: 575.0f32, bspeed: 525.0f32, apink_occurance: (1.0f32, 2.0f32) },
+        tornado: Tornado { move_speed: 600.0f32, homing_speed: 1.05f32, loop_duration: 1.0f32, hesitate_after_attack: 2.6f32 },
+        shoot: Shoot { speed_min: 450.0f32, speed_max: 1800.0f32, acceleration_time: 1450.0f32, hesitate_after_attack_range: (1.2f32, 1.5f32) },
+        morph: Morph { crazy_ahold: 0.4f32, crazy_bhold: 2.3f32 },
+        stars: Stars { speed_x: (350.0f32, 800.0f32), speed_y: 5.0f32, sine_size: 5.0f32, delay: 0.9f32, type_string: &["A,B,C,A,C,A,A,B,C,C,A,B,C,B,A,A,P", "B,C,A,A,C,B,A,B,B,C,A,B,C,C,B,A,P"], position_string: &["100,300,400,500,600,200,350,550,50,600", "300,600,400,50,200,500,50,550,450,150"] },
+        sagittarius: Sagittarius { arrow_hp: 10, movement_speed: 3, attack_delay_range: (3.0f32, 5.1f32), arrow_initial_speed: 755.0f32, arrow_warning: 0.5f32, homing_spread_angle: (0.0f32, 90.0f32), homing_delay: 1.45f32, homing_speed: 495.0f32, homing_rotation: 2.5f32, homing_duration_range: (5.0f32, 8.0f32) },
+        taurus: Taurus { attack_delay_range: (1.7f32, 3.9f32), movement_speed: 4.0f32 },
+        gemini: Gemini { spawner_delay: (1.5f32, 3.0f32), spawner_speed: 1.0f32, bullet_delay: 5.0f32, rotation_speed: 0.3f32, bullet_speed: 300.0f32 },
+        u_fo: UFO { ufohp: 9999.0f32, ufospeed: 325.0f32, ufoproximity_a: 140.0f32, ufoproximity_b: 340.0f32, beam_duration: 0.65f32, ufodelay: 1.6f32, ufostring: &["A,B,A,A,B,B,A", "B,A,B,B,A,A,B", "A,A,B,A,A,B,B", "B,B,A,B,A,A,A", "A,B,A,B,A,A,B", "B,A,A,B,A,A,B"], ufowarning_beam_duration: 0.3f32, ufoinitial_delay: 0.5f32, moon_atkanticipation: 1.5f32, moon_atkduration: 8.0f32, moon_wait_for_next_atk: 2.0f32, invincibility: false },
+        gear: Gear { parry_count: 2, bounce_speed: -255.0f32, bounce_height: 1100.0f32 },
+    },
+    State {
+        health_trigger: 0.39f32,
+        patterns: &[&[]],
+        name: States::Moon,
+        move_: Move { path_speed: 5.1f32, inital_attack_delay_range: (1.3f32, 2.8f32) },
+        dash_summon: DashSummon { pattern_string: &["D0.5,1"], hold: 1.0f32, dash_speed: 2700.0f32, reeentry_delay: 0.1f32, summon_speed: 780.0f32, summon_hesitate: 3.0f32 },
+        enemy: Enemy { active: true, hp: 10, speed: 805.0f32, shot_delay: 0.4f32, stop_distance: (10.0f32, 80.0f32), string_delay: 3.2f32, spawn_string: &["600-200,500-300,600-400,100-550,150-450,250-50"], type_string: &["A,A,A,B"], spread_angle: (0.0f32, 90.0f32), num_bullets: 5, aspeed: 575.0f32, bspeed: 525.0f32, apink_occurance: (1.0f32, 2.0f32) },
+        tornado: Tornado { move_speed: 600.0f32, homing_speed: 1.05f32, loop_duration: 1.0f32, hesitate_after_attack: 2.6f32 },
+        shoot: Shoot { speed_min: 450.0f32, speed_max: 1800.0f32, acceleration_time: 1450.0f32, hesitate_after_attack_range: (1.2f32, 1.5f32) },
+        morph: Morph { crazy_ahold: 0.4f32, crazy_bhold: 2.3f32 },
+        stars: Stars { speed_x: (350.0f32, 800.0f32), speed_y: 5.0f32, sine_size: 5.0f32, delay: 0.9f32, type_string: &["A,B,C,A,C,A,A,B,C,C,A,B,C,B,A,A,P", "B,C,A,A,C,B,A,B,B,C,A,B,C,C,B,A,P"], position_string: &["100,300,400,500,600,200,350,550,50,600", "300,600,400,50,200,500,50,550,450,150"] },
+        sagittarius: Sagittarius { arrow_hp: 10, movement_speed: 3, attack_delay_range: (3.0f32, 5.1f32), arrow_initial_speed: 755.0f32, arrow_warning: 0.5f32, homing_spread_angle: (0.0f32, 90.0f32), homing_delay: 1.45f32, homing_speed: 495.0f32, homing_rotation: 2.5f32, homing_duration_range: (5.0f32, 8.0f32) },
+        taurus: Taurus { attack_delay_range: (1.7f32, 3.9f32), movement_speed: 4.0f32 },
+        gemini: Gemini { spawner_delay: (1.5f32, 3.0f32), spawner_speed: 1.0f32, bullet_delay: 5.0f32, rotation_speed: 0.3f32, bullet_speed: 300.0f32 },
+        u_fo: UFO { ufohp: 9999.0f32, ufospeed: 325.0f32, ufoproximity_a: 140.0f32, ufoproximity_b: 340.0f32, beam_duration: 0.65f32, ufodelay: 1.6f32, ufostring: &["A,B,A,A,B,B,A", "B,A,B,B,A,A,B", "A,A,B,A,A,B,B", "B,B,A,B,A,A,A", "A,B,A,B,A,A,B", "B,A,A,B,A,A,B"], ufowarning_beam_duration: 0.3f32, ufoinitial_delay: 0.5f32, moon_atkanticipation: 1.5f32, moon_atkduration: 8.0f32, moon_wait_for_next_atk: 2.0f32, invincibility: false },
+        gear: Gear { parry_count: 2, bounce_speed: -255.0f32, bounce_height: 1100.0f32 },
+    },
+];
+
 pub fn pattern_by_id(id: &str) -> Option<Pattern> {
-    match id.to_ascii_uppercase().as_str() {
-        "D" => Some(Pattern::Dash),
-        "T" => Some(Pattern::Tornado),
-        "S" => Some(Pattern::Shoot),
-        _ => None,
+    if id.eq_ignore_ascii_case("D") {
+        Some(Pattern::Dash)
+    } else if id.eq_ignore_ascii_case("T") {
+        Some(Pattern::Tornado)
+    } else if id.eq_ignore_ascii_case("S") {
+        Some(Pattern::Shoot)
+    } else {
+        None
     }
 }

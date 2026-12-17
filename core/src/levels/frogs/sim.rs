@@ -1,11 +1,15 @@
 // FrogsLevel.cs (director) + FrogsLevelShort/Tall: orquesta los patrones de Ribby & Croaks.
-// Fases implementadas: Main y Roll (Normal). La fase final (Morph) se agrega aparte.
+// Estados Main, Roll y Morph con las propiedades del modo (props.rs: Simple / Normal / Experto).
 use super::anim::*;
+use super::assist::*;
 use super::consts::*;
 use super::firefly::Firefly;
+use super::flash::{FL_FIREFLY, FL_MORPHED, FL_SHORT, FL_TALL, Flashes};
+use super::fx::{Fx, MAX_FX};
 use super::morph::*;
+use super::props::{ModeProps, StateProps, mode_props};
 use super::rand::*;
-use super::sched::Sched;
+use super::sched::{Sched, UNITY_DT, uwait};
 use super::short::*;
 use super::tall::*;
 use crate::math::{cosf, sinf};
@@ -13,6 +17,9 @@ use crate::math::{cosf, sinf};
 mod attacks;
 
 mod director;
+
+/// Cuadros entre el sonido grabado y el cambio de viento en el motor (ver assist.rs).
+pub const FAN_ASSIST_LEAD: f32 = 0.0;
 
 pub const TA_MORPH: u8 = 11;
 pub const TA_MORPH_CONTINUE: u8 = 12;
@@ -55,6 +62,8 @@ pub struct ShortFrog {
     roll_dur: f32,
     roll_x0: f32,
     roll_x1: f32,
+    rage_speed: f32, // ShortRage.shotSpeed del rage en curso (p se lee al empezar rage_cr)
+    clap_speed: f32, // ShortClap.bulletSpeed del clap en curso
 }
 
 impl ShortFrog {
@@ -75,6 +84,7 @@ pub struct TallFrog {
     pub fan_t_end: f32,
     pub fan_on: bool,
     pub first_fan: bool,
+    pub fan_power: f32, // TallFan.power del abanico en curso
     move_t0: f32,
     move_dur: f32,
     move_dx: f32,
@@ -92,6 +102,7 @@ impl TallFrog {
 #[derive(Clone, Copy, Debug)]
 pub struct FrogsSim {
     pub rng: u32,
+    pub mode: u8, // DIFF_EASY / DIFF_NORMAL / DIFF_HARD (LevelProperties.Frogs.GetMode)
     pub hp: f32,
     pub state: State,
     pub short: ShortFrog,
@@ -99,6 +110,8 @@ pub struct FrogsSim {
     pub fireballs: [Fireball; MAX_FIREBALLS],
     pub claps: [ClapBullet; MAX_CLAPS],
     pub fireflies: [Firefly; MAX_FIREFLIES],
+    pub fx: [Fx; MAX_FX], // efectos visuales (chispas, destellos, rebotes)
+    pub flash: Flashes,   // HitFlash de cada objetivo (flash.rs)
     pub fan_force: f32,
     pub morphed: Morphed,
     pub demon_alive: bool, // FrogsLevelDemonTrigger todavia sin golpear
@@ -110,9 +123,11 @@ pub struct FrogsSim {
     morph_roll_x0: f32,
     morph_roll_y0: f32,
     morph_tall_x0: f32,
+    morph_idle_w: f32, // espera de Idle antes del Roll de morphRoll_cr
     pub final_form: bool,
     pub time: f32,
     pat_idx: usize,
+    roll_idx: usize, // patternIndex del estado Roll (Random.Range al construir el estado)
     cur_short: bool, // el patron en curso usa la rana baja
     cur_tall: bool,
     roll_stage: u8, // 0 espera ranas, 1 rodando, 2 patron de roll
@@ -121,11 +136,20 @@ pub struct FrogsSim {
 
 impl FrogsSim {
     pub fn new(seed: u32) -> Self {
+        Self::new_mode(seed, crate::types::DIFF_NORMAL)
+    }
+
+    pub fn new_mode(seed: u32, mode: u8) -> Self {
         let mut rng = seed;
-        let pat_idx = rand_int(&mut rng, 0, state_patterns(State::Main).len() as i32) as usize;
+        let p = mode_props(mode);
+        let pat_idx = rand_int(&mut rng, 0, p.main_patterns.len() as i32) as usize;
+        // Roll de un solo patron (Normal) no consume RNG: Regular queda igual que antes.
+        let roll_idx =
+            if p.roll_patterns.len() > 1 { rand_int(&mut rng, 0, p.roll_patterns.len() as i32) as usize } else { 0 };
         FrogsSim {
             rng,
-            hp: FROGS_HP,
+            mode,
+            hp: p.hp,
             state: State::Main,
             short: ShortFrog {
                 sched: Sched::new(),
@@ -141,6 +165,8 @@ impl FrogsSim {
                 roll_dur: 1.0,
                 roll_x0: 0.0,
                 roll_x1: 0.0,
+                rage_speed: 0.0,
+                clap_speed: 0.0,
             },
             tall: TallFrog {
                 sched: Sched::new(),
@@ -151,6 +177,7 @@ impl FrogsSim {
                 fan_t_end: 0.0,
                 fan_on: false,
                 first_fan: true,
+                fan_power: 0.0,
                 move_t0: 0.0,
                 move_dur: 0.5,
                 move_dx: 0.0,
@@ -159,6 +186,8 @@ impl FrogsSim {
             fireballs: [Fireball::default(); MAX_FIREBALLS],
             claps: [ClapBullet::default(); MAX_CLAPS],
             fireflies: [Firefly::default(); MAX_FIREFLIES],
+            fx: [Fx::default(); MAX_FX],
+            flash: Flashes::new(),
             fan_force: 0.0,
             morphed: Morphed::new(),
             demon_alive: true,
@@ -170,14 +199,26 @@ impl FrogsSim {
             morph_roll_x0: 0.0,
             morph_roll_y0: 0.0,
             morph_tall_x0: 0.0,
+            morph_idle_w: 0.0,
             final_form: false,
             time: 0.0,
             pat_idx,
+            roll_idx,
             cur_short: false,
             cur_tall: false,
             roll_stage: 0,
             fan_gap: -1.0,
         }
+    }
+
+    pub fn props(&self) -> &'static ModeProps {
+        mode_props(self.mode)
+    }
+
+    /// Propiedades del estado actual (properties.CurrentState.*).
+    pub fn sp(&self) -> &'static StateProps {
+        let p = self.props();
+        if self.state == State::Main { &p.main } else { &p.roll }
     }
 
     pub fn short_ready(&self) -> bool {
@@ -187,13 +228,16 @@ impl FrogsSim {
         !self.tall.sched.running()
     }
 
-    /// FrogsLevelShort/Tall.OnDamageTaken
+    /// FrogsLevelShort/Tall.OnDamageTaken. HitFlash escucha al DamageReceiver, asi que destella aunque el dano
+    /// no cuente (FINAL_FORM, o la alta en Main).
     pub fn damage_short(&mut self, d: f32) {
+        self.flash.hit(FL_SHORT);
         if !self.final_form {
             self.hp -= d;
         }
     }
     pub fn damage_tall(&mut self, d: f32) {
+        self.flash.hit(FL_TALL);
         if !self.final_form && self.state != State::Main {
             self.hp -= d;
         }
@@ -202,8 +246,17 @@ impl FrogsSim {
     /// Dano a la maquina de la fase final (solo cuando esta abierta al ataque).
     pub fn damage_morphed(&mut self, d: f32) {
         if self.morphed.damageable {
+            self.flash.hit(FL_MORPHED); // el DamageReceiver solo esta activo durante el ataque
             self.hp -= d;
         }
+    }
+
+    /// FrogsLevelTallFirefly.OnDamageTaken (con el collider activo).
+    pub fn damage_firefly(&mut self, i: usize, d: f32) {
+        if self.fireflies[i].collidable() {
+            self.flash.hit(FL_FIREFLY + i);
+        }
+        self.fireflies[i].damage(d);
     }
 
     /// Un disparo toco el DEMONTRIGGER: la maquina usara el patron del demonio.
@@ -225,6 +278,7 @@ impl FrogsSim {
     /// Avanza un paso. (px, py) = centro del jugador mas cercano.
     pub fn step(&mut self, dt: f32, px: f32, py: f32) {
         self.time += dt;
+        super::fx::step(&mut self.fx, dt);
         self.short.anim_t += dt;
         self.tall.anim_t += dt;
         self.step_short(dt);

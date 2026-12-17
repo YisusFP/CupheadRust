@@ -4,7 +4,7 @@
 use crate::types::*;
 
 /// u64 reservados en `GameState.level_data` (buffer unico compartido por los niveles de turno).
-pub const LEVEL_WORDS: usize = 464; // BlimpGame (Hilda Berg) ocupa ~3640 bytes
+pub const LEVEL_WORDS: usize = 528; // ForestGame del arbol (Treetop Trouble) ocupa ~3700 bytes sin las mariposas
 
 #[derive(Clone, Copy)]
 pub struct LevelHooks {
@@ -16,6 +16,8 @@ pub struct LevelHooks {
     pub circle_hits: fn(&mut GameState, f32, f32, f32) -> bool,
     /// Los objetivos reciben dano ahora mismo.
     pub vulnerable: fn(&GameState) -> bool,
+    /// DamageReceiver.enabled del ultimo objetivo tocado (carga cartas e impacta EX).
+    pub target_damageable: fn(&GameState) -> bool,
     pub apply_damage: fn(&mut GameState, f32),
     /// Parry de algun objeto del nivel (true = el parry se consumio).
     pub try_parry: fn(&mut GameState, f32) -> bool,
@@ -35,18 +37,22 @@ fn none_parry(_: &mut GameState, _: f32) -> bool {
     false
 }
 fn none_platforms(_: &mut GameState) {}
+fn always_damageable(_: &GameState) -> bool {
+    true
+}
 
 static FROGS: LevelHooks = LevelHooks {
     update: super::frogs::update,
     update_intro: super::frogs::update_intro,
     circle_hits: super::frogs::circle_hits,
     vulnerable: super::frogs::vulnerable,
+    target_damageable: super::frogs::target_damageable,
     apply_damage: super::frogs::apply_damage,
     try_parry: super::frogs::try_parry,
     hits_player: super::frogs::hits_player,
     death_progress: super::frogs::on_player_death_progress,
     platforms_before_player: super::frogs::platforms_before_player,
-    x_bounds: (PLAYER_MIN_X, PLAYER_MAX_X),
+    x_bounds: (super::frogs::PLAYER_MIN, super::frogs::PLAYER_MAX),
     camera_x: None,
 };
 
@@ -55,6 +61,7 @@ static FLOWER: LevelHooks = LevelHooks {
     update_intro: super::flower::update_intro,
     circle_hits: super::flower::circle_hits,
     vulnerable: super::flower::vulnerable,
+    target_damageable: always_damageable,
     apply_damage: super::flower::apply_damage,
     try_parry: super::flower::try_parry,
     hits_player: super::flower::hits_player,
@@ -69,6 +76,7 @@ static BLIMP: LevelHooks = LevelHooks {
     update_intro: super::blimp::update_intro,
     circle_hits: super::blimp::circle_hits,
     vulnerable: super::blimp::vulnerable,
+    target_damageable: always_damageable,
     apply_damage: super::blimp::apply_damage,
     try_parry: super::blimp::try_parry,
     hits_player: super::blimp::hits_player,
@@ -78,11 +86,91 @@ static BLIMP: LevelHooks = LevelHooks {
     camera_x: Some(super::blimp::camera_target),
 };
 
+static FOREST: LevelHooks = LevelHooks {
+    update: super::forest::update,
+    update_intro: super::forest::update,
+    circle_hits: super::forest::enemies::circle_hits,
+    vulnerable: super::forest::always_vulnerable,
+    target_damageable: super::forest::enemies::target_damageable,
+    apply_damage: super::forest::enemies::apply_damage,
+    try_parry: super::forest::enemies::try_parry,
+    hits_player: super::forest::enemies::hits_player,
+    death_progress: super::forest::death_progress,
+    platforms_before_player: none_platforms,
+    x_bounds: super::forest::X_BOUNDS,
+    camera_x: Some(super::forest::camera_target),
+};
+
+static TREE: LevelHooks = LevelHooks {
+    update: super::tree::update,
+    update_intro: super::tree::update,
+    circle_hits: super::tree::enemies::circle_hits,
+    vulnerable: super::tree::always_vulnerable,
+    target_damageable: super::tree::enemies::target_damageable,
+    apply_damage: super::tree::enemies::apply_damage,
+    try_parry: super::tree::enemies::try_parry,
+    hits_player: super::tree::enemies::hits_player,
+    death_progress: super::tree::death_progress,
+    platforms_before_player: none_platforms,
+    x_bounds: super::tree::X_BOUNDS,
+    camera_x: Some(super::tree::camera_target),
+};
+
+static MAUSOLEUM: LevelHooks = LevelHooks {
+    update: super::mausoleum::update,
+    update_intro: super::mausoleum::update_intro,
+    circle_hits: super::mausoleum::circle_hits,
+    vulnerable: super::mausoleum::vulnerable,
+    target_damageable: always_damageable,
+    apply_damage: super::mausoleum::apply_damage,
+    try_parry: super::mausoleum::try_parry,
+    hits_player: super::mausoleum::hits_player,
+    death_progress: super::mausoleum::death_progress,
+    platforms_before_player: super::mausoleum::platforms_before_player,
+    x_bounds: super::mausoleum::X_BOUNDS,
+    camera_x: None,
+};
+
+static SHMUP_TUTORIAL: LevelHooks = LevelHooks {
+    update: super::shmup_tutorial::update,
+    update_intro: super::shmup_tutorial::update_intro,
+    circle_hits: super::shmup_tutorial::circle_hits,
+    vulnerable: super::shmup_tutorial::vulnerable,
+    target_damageable: always_damageable,
+    apply_damage: super::shmup_tutorial::apply_damage,
+    try_parry: super::shmup_tutorial::try_parry,
+    hits_player: super::shmup_tutorial::hits_player,
+    death_progress: super::shmup_tutorial::death_progress,
+    platforms_before_player: none_platforms,
+    x_bounds: (super::shmup_tutorial::BOUNDS.left, super::shmup_tutorial::BOUNDS.right),
+    camera_x: None,
+};
+
+static DICE_GATE: LevelHooks = LevelHooks {
+    update: super::dice_gate::update,
+    update_intro: super::dice_gate::update_intro,
+    circle_hits: super::dice_gate::circle_hits,
+    vulnerable: super::dice_gate::vulnerable,
+    target_damageable: always_damageable,
+    apply_damage: super::dice_gate::apply_damage,
+    try_parry: super::dice_gate::try_parry,
+    hits_player: super::dice_gate::hits_player,
+    death_progress: super::dice_gate::death_progress,
+    platforms_before_player: none_platforms,
+    x_bounds: super::dice_gate::X_BOUNDS,
+    camera_x: None,
+};
+
 pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
     match level_id {
         LEVEL_FROGS => Some(&FROGS),
         LEVEL_FLOWER => Some(&FLOWER),
         LEVEL_BLIMP => Some(&BLIMP),
+        LEVEL_FOREST => Some(&FOREST),
+        LEVEL_TREE => Some(&TREE),
+        LEVEL_MAUSOLEUM => Some(&MAUSOLEUM),
+        LEVEL_SHMUP_TUTORIAL => Some(&SHMUP_TUTORIAL),
+        LEVEL_DICE_GATE => Some(&DICE_GATE),
         _ => None,
     }
 }

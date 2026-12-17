@@ -1,53 +1,91 @@
 // Ataques de Ribby y Croaks: arranques, disparos y pasos de cada rana (FrogsLevelShort/Tall)
-// Extraido de sim.rs (sin cambios de logica).
+// Cada ataque lee las propiedades del estado actual al empezar (como `p = properties.CurrentState.x`).
 use super::*;
 
 impl FrogsSim {
     pub(super) fn start_rage(&mut self) {
         let w = short_idle_wait(self.short.anim, self.short.anim_t);
-        build_rage(&mut self.short.sched, &mut self.rng, w);
+        let p = &self.sp().rage;
+        self.short.rage_speed = p.shot_speed;
+        build_rage(&mut self.short.sched, &mut self.rng, w, p);
     }
 
     pub(super) fn start_clap(&mut self) {
         let w = short_idle_wait(self.short.anim, self.short.anim_t);
-        build_clap(&mut self.short.sched, &mut self.rng, w);
+        let p = &self.sp().clap;
+        self.short.clap_speed = p.bullet_speed;
+        build_clap(&mut self.short.sched, &mut self.rng, w, p);
     }
 
     pub(super) fn start_roll(&mut self) {
         let x = self.short.x;
         let w = short_idle_wait(self.short.anim, self.short.anim_t);
-        build_roll(&mut self.short.sched, x, w);
+        let p = &self.sp().roll;
+        build_roll(&mut self.short.sched, x, w, p);
         self.short.roll_x0 = x;
     }
 
     pub(super) fn start_fan(&mut self) {
         let first = self.tall.first_fan;
         self.tall.first_fan = false;
-        self.tall.fan_t_end = build_fan(&mut self.tall.sched, &mut self.rng, first);
+        let p = &self.sp().fan;
+        self.tall.fan_power = p.power;
+        self.tall.fan_t_end = build_fan(&mut self.tall.sched, &mut self.rng, first, p);
         self.tall.fan_on = true;
+    }
+
+    fn retime_fan_end(&mut self, t_end: f32) {
+        self.tall.fan_t_end = t_end;
+        self.tall.sched.retime(K_T_FAN_END, t_end);
+        for e in self.tall.sched.ev[self.tall.sched.i as usize..self.tall.sched.n as usize].iter_mut() {
+            if e.kind == K_T_ANIM && e.a == TA_FAN_END as f32 {
+                e.t = t_end;
+            }
+        }
+        self.tall.sched.retime(K_T_DONE, t_end + 0.5);
+    }
+
+    /// Replay asistido (assist.rs): alinea el reloj del abanico con los sonidos grabados en Steam.
+    pub(super) fn assist_fan(&mut self, ev: u8) {
+        if ev == FAN_START {
+            self.start_fan();
+            self.tall.sched.t = FAN_ACCEL_START + FAN_ASSIST_LEAD * UNITY_DT;
+            // En replay asistido, FAN_END fija el final real: evita que un azar corto lo frene antes.
+            self.retime_fan_end(60.0);
+        } else if ev == FAN_END && self.tall.fan_on {
+            let t_end = self.tall.sched.t + uwait(0.2) + FAN_ASSIST_LEAD * UNITY_DT;
+            self.retime_fan_end(t_end);
+        }
     }
 
     pub(super) fn start_fireflies(&mut self) {
         let w = tall_idle_wait(self.tall.anim, self.tall.anim_t);
-        build_fireflies(&mut self.tall.sched, &mut self.rng, w);
+        let p = &self.sp().fireflies;
+        build_fireflies(&mut self.tall.sched, &mut self.rng, w, p);
     }
 
     pub(super) fn spawn_fireball(&mut self, root: usize, parry: bool) {
         let (x, y) = self.short_world(RAGE_ROOTS[root].0, RAGE_ROOTS[root].1);
         let dir = if self.short.facing_right { 1.0 } else { -1.0 };
         if let Some(f) = self.fireballs.iter_mut().find(|f| !f.alive) {
-            *f = Fireball { alive: true, parry, x, y, vx: SHORT_RAGE.shot_speed * dir };
+            *f = Fireball { alive: true, parry, x, y, vx: self.short.rage_speed * dir };
         }
+        // rageFireballSpark.Create(pos, scale (num, num)): la variante la elige Effect con Random.Range; aqui
+        // rota por raiz para no gastar el RNG de la pelea
+        let flip = dir < 0.0;
+        crate::levels::frogs::fx::spawn(&mut self.fx, (root % 3) as u8, x, y, flip, flip);
     }
 
     pub(super) fn spawn_clap(&mut self, angle_deg: f32, down: bool) {
         let (x, y) = self.short_world(CLAP_ROOT.0, CLAP_ROOT.1);
         let a = angle_deg * 0.017_453_292;
-        let (vx, vy) = (cosf(a) * SHORT_CLAP.bullet_speed, sinf(a) * SHORT_CLAP.bullet_speed);
+        let sp = self.short.clap_speed;
+        let (vx, vy) = (cosf(a) * sp, sinf(a) * sp);
         let x_dir = if self.short.facing_right { vx } else { -vx };
         if let Some(c) = self.claps.iter_mut().find(|c| !c.alive) {
             *c = ClapBullet { alive: true, x, y, vx: x_dir, vy: if down { -vy } else { vy }, bounced: 0 };
         }
+        crate::levels::frogs::fx::spawn(&mut self.fx, crate::levels::frogs::fx::FX_CLAP, x, y, false, false);
     }
 
     pub(super) fn spawn_firefly(&mut self, root: usize) {
@@ -60,7 +98,7 @@ impl FrogsSim {
         let (tx, ty) = (rx + vx / l * r, ry + vy / l * r);
         let (px, py) = (self.tall.x + SPIT_ROOT.0, TALL_POS.1 + SPIT_ROOT.1);
         if let Some(f) = self.fireflies.iter_mut().find(|f| !f.alive) {
-            *f = Firefly::spawn(px, py, tx, ty);
+            *f = Firefly::spawn(px, py, tx, ty, self.mode);
         }
     }
 
@@ -125,7 +163,8 @@ impl FrogsSim {
                 self.tall.move_dx = 0.0;
             }
         }
-        self.fan_force = if self.tall.fan_on { fan_force(self.tall.sched.t, self.tall.fan_t_end) } else { 0.0 };
+        self.fan_force =
+            if self.tall.fan_on { fan_force(self.tall.sched.t, self.tall.fan_t_end, self.tall.fan_power) } else { 0.0 };
         if self.tall.fan_on && !self.tall.sched.running() && self.tall.sched.t > self.tall.fan_t_end + FAN_DECEL_TIME {
             self.tall.fan_on = false;
         }
@@ -142,6 +181,16 @@ impl FrogsSim {
             c.x += c.vx * dt;
             c.y += c.vy * dt;
             if (c.vy > 0.0 && c.y >= CEILING_Y) || (c.vy < 0.0 && c.y <= GROUND_Y) {
+                // bounceEffect.Create(pos) en el suelo y con escala (1, -1) en el techo
+                let ceiling = c.vy > 0.0;
+                crate::levels::frogs::fx::spawn(
+                    &mut self.fx,
+                    crate::levels::frogs::fx::FX_BOUNCE,
+                    c.x,
+                    c.y,
+                    false,
+                    ceiling,
+                );
                 c.vy = -c.vy;
                 c.bounced += 1;
             }

@@ -45,6 +45,10 @@ pub struct FlowerView {
     pub chomps: [FlowerObj; MAX_CHOMP],
     pub hands: [FlowerObj; MAX_HANDS],
     pub sprouts: [FlowerObj; MAX_SPROUT],
+    /// Flower_Puff: flag = espejo Y, extra = giro (rad, LookAt2D al jugador)
+    pub puffs: [FlowerObj; MAX_PUFF],
+    /// giro z de la mini flor en grados (move_cr)
+    pub mini_rot: f32,
 }
 
 fn o(alive: bool, kind: u8, flag: u8, flag2: u8, x: f32, y: f32, age: f32, extra: f32) -> FlowerObj {
@@ -90,16 +94,60 @@ pub extern "C" fn flower_view(state: *const GameState, out: *mut FlowerView) -> 
     }
     fill(&mut v.seeds, &s.seeds, |q| o(q.alive, q.kind, q.landed as u8, 0, q.x, q.y, q.age, q.land_t));
     fill(&mut v.booms, &s.booms, |q| o(q.alive, q.stage, 0, 0, q.x, q.y, q.t, q.vx));
-    fill(&mut v.buls, &s.buls, |q| o(q.alive, 0, q.launched as u8, 0, q.x, q.y, q.t, crate::math::atan2f(q.dy, q.dx)));
+    // flag2 = 1: Flower_Bullet_Poof en el suelo (age = tiempo desde el choque)
+    fill(&mut v.buls, &s.buls, |q| {
+        let dead = q.dead_t > 0.0;
+        let age = if dead {
+            q.dead_t
+        } else if q.launched {
+            q.t
+        } else {
+            q.spin_t
+        };
+        o(q.alive, 0, q.launched as u8, dead as u8, q.x, q.y, age, crate::math::atan2f(q.dy, q.dx))
+    });
     fill(&mut v.clouds, &s.clouds, |q| o(q.alive, q.exploding as u8, 0, 0, q.x, q.y, q.t, 0.0));
     fill(&mut v.pollen, &s.pollen, |q| o(q.alive, q.pink as u8, q.moving as u8, 0, q.x, q.y, q.age, 0.0));
     fill(&mut v.mbuls, &s.mbuls, |q| {
         o(q.alive, q.friendly as u8, 0, 0, q.x, q.y, q.age, crate::math::atan2f(q.dy, q.dx))
     });
-    fill(&mut v.venus, &s.venus, |q| o(q.alive, (q.dying > 0.0) as u8, 0, 0, q.x, q.y, if q.dying > 0.0 { (0.5 - q.dying).max(0.0) } else { q.t }, q.ang));
-    fill(&mut v.chomps, &s.chomps, |q| o(q.alive, (q.dying > 0.0) as u8, 0, 0, q.x, q.y, if q.dying > 0.0 { (0.5 - q.dying).max(0.0) } else { q.t }, 0.0));
+    fill(&mut v.venus, &s.venus, |q| {
+        o(
+            q.alive,
+            (q.dying > 0.0) as u8,
+            q.variant,
+            0,
+            q.x,
+            q.y,
+            if q.dying > 0.0 { (0.5 - q.dying).max(0.0) } else { q.t },
+            q.ang,
+        )
+    });
+    fill(&mut v.chomps, &s.chomps, |q| {
+        o(
+            q.alive,
+            (q.dying > 0.0) as u8,
+            q.variant,
+            0,
+            q.x,
+            q.y,
+            if q.dying > 0.0 { (0.5 - q.dying).max(0.0) } else { q.t },
+            0.0,
+        )
+    });
     fill(&mut v.hands, &s.hands, |q| o(q.alive, q.stage, 0, 0, q.x, super::consts::VINE_Y, q.t, 0.0));
     fill(&mut v.sprouts, &s.sprouts, |q| o(q.alive, q.kind, 0, 0, q.x, super::consts::GROUND_Y, q.t, 0.0));
+    fill(&mut v.puffs, &s.puffs, |q| o(q.alive, 0, q.flip_y as u8, 0, q.x, q.y, q.t, q.ang));
+    v.mini_rot = s.mini.rot;
     unsafe { *out = v };
     1
+}
+
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn flower_pollen_fx(state: *const GameState) -> *const PollenFx {
+    if state.is_null() { return core::ptr::null(); }
+    let st = unsafe { &*state };
+    if st.level_id != LEVEL_FLOWER { return core::ptr::null(); }
+    &game_ref(st).sim.fx_pollen
 }

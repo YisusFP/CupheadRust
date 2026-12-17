@@ -2,6 +2,7 @@
 use super::anim_man_gen as am;
 use super::anim_mini_gen as mg;
 use super::colliders::*;
+use super::colliders_hands::*;
 use super::colliders_plants::*;
 use super::consts::GROUND_Y;
 use super::consts::*;
@@ -10,7 +11,6 @@ use super::plants::col_box;
 use super::sim::*;
 use crate::coltab::frame;
 use crate::levels::common::*;
-use crate::math::atan2f;
 use crate::types::*;
 
 pub const T_NONE: u8 = 0;
@@ -30,31 +30,36 @@ pub fn body_circle(s: &FlowerSim) -> Option<(f32, f32, f32)> {
     Some((FLOWER_POS.0 + c.0, FLOWER_POS.1 + c.1, c.2.max(0.0)))
 }
 
-pub fn adr_box(s: &FlowerSim) -> (f32, f32, f32, f32) {
-    let c = frame(ADR_COLS[s.man.state as usize], 24.0, s.man.t, true);
-    col_box(c, ADR_POS.0, ADR_POS.1)
+#[inline]
+fn sq(x: f32) -> f32 {
+    x * x
 }
 
-/// Cajas de dano (manos, pies, enredadera principal) activas ahora.
-pub fn damage_boxes(s: &FlowerSim, out: &mut [(f32, f32, f32, f32); 5]) -> usize {
+fn obb_frame(rows: &[ObbCol], t: f32) -> ObbCol {
+    let i = (crate::math::floorf(t * 24.0).max(0.0) as usize) % rows.len();
+    rows[i]
+}
+
+pub fn adr_box(s: &FlowerSim) -> (f32, f32, f32, f32) {
+    let c = obb_frame(ADR_WORLD_COLS[s.man.state as usize], s.man.t);
+    (c.1, c.2, c.3 * 0.5, c.4 * 0.5)
+}
+
+/// Cajas de dano (manos, pies, enredadera principal) activas ahora: `(cx, cy, hw, hh, ang)`.
+pub fn damage_boxes(s: &FlowerSim, out: &mut [(f32, f32, f32, f32, f32); 5]) -> usize {
     let st = s.man.state as usize;
     let mut n = 0;
-    let parts: [(&[ColE], (f32, f32)); 4] = [
-        (LHAND_COLS[st], LHAND_POS),
-        (RHAND_COLS[st], RHAND_POS),
-        (LFOOT_COLS[st], LFOOT_POS),
-        (RFOOT_COLS[st], RFOOT_POS),
-    ];
-    for (rows, pos) in parts {
-        let c = frame(rows, 24.0, s.man.t, true);
+    let parts = [LHAND_WORLD_COLS[st], RHAND_WORLD_COLS[st], LFOOT_WORLD_COLS[st], RFOOT_WORLD_COLS[st]];
+    for rows in parts {
+        let c = obb_frame(rows, s.man.t);
         if c.0 {
-            out[n] = (pos.0 + c.1, pos.1 + c.2, c.3 * 0.5, c.4 * 0.5);
+            out[n] = (c.1, c.2, c.3 * 0.5, c.4 * 0.5, c.5);
             n += 1;
         }
     }
     let v = frame(VINE_COLS[s.vine.state as usize], 24.0, s.vine.t, true);
     if v.0 && s.vine.state != 0 {
-        out[n] = (VINE_POS.0 + v.1, VINE_POS.1 + v.2, v.3 * 0.5, v.4 * 0.5);
+        out[n] = (VINE_POS.0 + v.1, VINE_POS.1 + v.2, v.3 * 0.5, v.4 * 0.5, 0.0);
         n += 1;
     }
     n
@@ -67,7 +72,17 @@ pub fn mini_circle(s: &FlowerSim) -> (f32, f32, f32) {
 }
 
 pub fn venus_box(v: &super::state::Venus) -> (f32, f32, f32, f32) {
-    col_box(VENUS_COLS[3][0], v.x, v.y)
+    // Spawn (6 fotogramas a 24 fps) y Path_A_Start antes de la primera mordida.
+    let col = if v.t < 0.25 {
+        frame(VENUS_COLS[0], 24.0, v.t, false)
+    } else if v.t < 10.0 / 24.0 {
+        frame(VENUS_COLS[1 + (v.variant / 3) as usize], 12.0, v.t - 0.25, false)
+    } else {
+        let i = (v.variant % 6) as usize;
+        let clip = [3, 7, 8, 4, 9, 10][i];
+        frame(VENUS_COLS[clip], if i == 0 { 24.0 } else { 12.0 }, v.t - 10.0 / 24.0, true)
+    };
+    col_box(col, v.x, v.y)
 }
 pub fn chomp_box(c: &super::state::Chomp) -> (f32, f32, f32, f32) {
     col_box(CHOMPER_COLS[0][0], c.x, c.y)
@@ -97,13 +112,12 @@ pub fn circle_hits(state: &mut GameState, cx: f32, cy: f32, r: f32) -> bool {
     // la mini flor solo recibe dano mientras dispara (damageReceiver.enabled = isAttacking)
     if found.0 == T_NONE && s.mini.alive && s.mini.attacking && s.mini.dying <= 0.0 {
         let m = mini_circle(s);
-        if (cx - m.0).powi(2) + (cy - m.1).powi(2) <= (r + m.2).powi(2) {
+        if sq(cx - m.0) + sq(cy - m.1) <= sq(r + m.2) {
             found = (T_MINI, 0);
         }
     }
     if found.0 == T_NONE && !s.dead {
-        let body_hit =
-            body_circle(s).is_some_and(|(x, y, radius)| (cx - x).powi(2) + (cy - y).powi(2) <= (r + radius).powi(2));
+        let body_hit = body_circle(s).is_some_and(|(x, y, radius)| sq(cx - x) + sq(cy - y) <= sq(r + radius));
         let a = adr_box(s);
         if body_hit || circle_box(cx, cy, r, a.0, a.1, a.2, a.3) {
             found = (T_BODY, 0);
@@ -124,10 +138,10 @@ pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) ->
         return false;
     }
     let mut hit = body_circle(s).is_some_and(|(x, y, radius)| circle_box(x, y, radius, px, py, hw, hh));
-    let mut boxes = [(0.0, 0.0, 0.0, 0.0); 5];
+    let mut boxes = [(0.0, 0.0, 0.0, 0.0, 0.0); 5];
     let n = damage_boxes(s, &mut boxes);
     for bx in boxes.iter().take(n) {
-        hit |= hurt(px, py, hw, hh, *bx);
+        hit |= obb_box(bx.0, bx.1, bx.2, bx.3, bx.4, px, py, hw, hh);
     }
     for sd in s.seeds.iter().filter(|q| q.alive) {
         hit |= hurt(px, py, hw, hh, seed_box(sd));
@@ -135,11 +149,10 @@ pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) ->
     for q in s.booms.iter().filter(|q| q.alive && q.stage != 2) {
         hit |= hurt(px, py, hw, hh, (q.x, q.y, super::shots::BOOM_BOX.0 * 0.5, super::shots::BOOM_BOX.1 * 0.5));
     }
-    for q in s.buls.iter_mut().filter(|q| q.alive) {
-        let (ox, oy, w, h) = super::shots::BULLET_BOX;
-        let ang = atan2f(q.dy, q.dx);
-        let (sn, cs) = (crate::math::sinf(ang), crate::math::cosf(ang));
-        let (cx, cy) = (q.x + ox * cs - oy * sn, q.y + ox * sn + oy * cs);
+    // Die() apaga el collider: la bellota que ya choco con el suelo (Flower_Bullet_Poof) no hace dano
+    for q in s.buls.iter_mut().filter(|q| q.alive && q.dead_t <= 0.0) {
+        let (_, _, w, h) = super::shots::BULLET_BOX;
+        let (cx, cy, ang) = super::shots::bullet_obb(q);
         if obb_box(cx, cy, w * 0.5, h * 0.5, ang, px, py, hw, hh) {
             hit = true;
             q.alive = false;
@@ -154,12 +167,16 @@ pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) ->
     }
     for q in s.pollen.iter_mut().filter(|q| q.alive) {
         if circle_box(q.x, q.y, super::shots::POLLEN_R, px, py, hw, hh) {
+            s.fx_pollen.remaining = 2.2;
+            s.fx_pollen.serial = s.fx_pollen.serial.wrapping_add(1);
             hit = true;
             q.alive = false;
         }
     }
     for q in s.mbuls.iter_mut().filter(|q| q.alive && !q.friendly) {
-        if hurt(px, py, hw, hh, (q.x, q.y, super::shots::MBUL_BOX.0 * 0.5, super::shots::MBUL_BOX.1 * 0.5)) {
+        let (x, y, angle) = super::shots::mini_bullet_obb(q);
+        let (w, h) = super::shots::MBUL_BOX;
+        if obb_box(x, y, w * 0.5, h * 0.5, angle, px, py, hw, hh) {
             hit = true;
             q.alive = false;
         }
@@ -170,7 +187,7 @@ pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) ->
     for c in s.chomps.iter().filter(|c| c.alive && c.dying <= 0.0) {
         hit |= hurt(px, py, hw, hh, chomp_box(c));
     }
-    if s.mini.alive && s.mini.dying <= 0.0 && !s.mini.friendly {
+    if s.mini.alive && s.mini.dying <= 0.0 {
         let m = mini_circle(s);
         hit |= circle_box(m.0, m.1, m.2, px, py, hw, hh);
     }
@@ -192,20 +209,8 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
     {
         let s = &game(state).sim;
         for (i, q) in s.pollen.iter().enumerate() {
-            if q.alive
-                && q.pink
-                && (q.x - px).powi(2) + (q.y - py).powi(2) <= (PARRY_RADIUS + super::shots::POLLEN_R).powi(2)
-            {
+            if q.alive && q.pink && sq(q.x - px) + sq(q.y - py) <= sq(PARRY_RADIUS + super::shots::POLLEN_R) {
                 hit = Some((q.x, q.y, 0, i));
-            }
-        }
-        for (i, q) in s.mbuls.iter().enumerate() {
-            if hit.is_none()
-                && q.alive
-                && !q.friendly
-                && (q.x - px).powi(2) + (q.y - py).powi(2) <= (PARRY_RADIUS + 20.0).powi(2)
-            {
-                hit = Some((q.x, q.y, 1, i));
             }
         }
         for (i, q) in s.seeds.iter().enumerate() {
@@ -213,7 +218,7 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
                 && q.alive
                 && q.kind == 2
                 && !q.landed
-                && (q.x - px).powi(2) + (q.y - py).powi(2) <= (PARRY_RADIUS + 16.0).powi(2)
+                && sq(q.x - px) + sq(q.y - py) <= sq(PARRY_RADIUS + 16.0)
             {
                 hit = Some((q.x, q.y, 2, i));
             }
@@ -223,15 +228,14 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
     let s = &mut game(state).sim;
     match kind {
         0 => s.pollen[i].alive = false,
-        1 => {
-            s.mbuls[i].alive = false;
-            s.make_mini_friendly();
-        }
         _ => s.seeds[i].alive = false,
     }
     do_parry(state, cx, cy);
     true
 }
+
+/// Media anchura efectiva para apoyar el BoxCast de 50 px del jugador (70 + 25 + 0.01 contactOffset).
+const PLAT_HIT_HALF_W: f32 = PLAT_HALF_W + 25.01;
 
 /// Antes de mover al jugador: lo baja con la plataforma donde esta parado y fija el suelo.
 pub fn platforms_before_player(state: &mut GameState) {
@@ -241,42 +245,66 @@ pub fn platforms_before_player(state: &mut GameState) {
     let mut fall = false;
     if grounded && g.ride >= 0 {
         let i = g.ride as usize;
-        if (x - PLAT_X[i]).abs() <= PLAT_HALF_W {
+        if (x - PLAT_X[i]).abs() <= PLAT_HIT_HALF_W {
             gy = super::plats::top(&g.sim.plats, i);
         } else {
             g.ride = -1;
             fall = true;
         }
     } else if !grounded {
+        if g.ignore_plat >= 0 {
+            let j = g.ignore_plat as usize;
+            let top = super::plats::top(&g.sim.plats, j);
+            if (x - PLAT_X[j]).abs() > PLAT_HIT_HALF_W || y <= top - 20.0 {
+                g.ignore_plat = -1;
+            }
+        }
         for i in 0..3 {
+            if i as i8 == g.ignore_plat {
+                continue;
+            }
             let top = super::plats::top(&g.sim.plats, i);
-            if (x - PLAT_X[i]).abs() <= PLAT_HALF_W && top <= y + 1.0 && top > gy {
+            if (x - PLAT_X[i]).abs() <= PLAT_HIT_HALF_W && top <= y + 20.0 && top > gy {
                 gy = top;
             }
         }
+    }
+    if grounded {
+        g.ignore_plat = -1;
     }
     state.ground_y = gy;
     if grounded && game(state).ride >= 0 {
         state.y = gy;
     }
     if fall {
+        crate::player::reset_super_and_ex(state);
         state.grounded = false;
         state.y_norm = 0.0;
         state.ground_y = GROUND_Y;
     }
 }
 
-/// Despues de mover al jugador: anota sobre que plataforma aterrizo (son de un solo sentido).
+/// Despues de mover al jugador: anota sobre que plataforma aterrizo (son de un solo sentido),
+/// o si camino fuera del borde (HandleRaycasts -> LeaveGround(true) en Unity).
 pub fn platforms_after_player(state: &mut GameState) {
-    let (x, y, grounded) = (state.x, state.y, state.grounded);
+    let (x, y, ground_y, grounded) = (state.x, state.y, state.ground_y, state.grounded);
+    let prev_ride = game(state).ride;
     let g = game(state);
     g.ride = -1;
     if !grounded || y <= GROUND_Y + 1.0 {
         return;
     }
+    if prev_ride >= 0 && (x - PLAT_X[prev_ride as usize]).abs() > PLAT_HIT_HALF_W {
+        crate::player::reset_super_and_ex(state);
+        state.grounded = false;
+        state.y_norm = 0.0;
+        state.ground_y = GROUND_Y;
+        state.jump_timer = -0.0834;
+        return;
+    }
     for i in 0..3 {
         let top = super::plats::top(&g.sim.plats, i);
-        if (x - PLAT_X[i]).abs() <= PLAT_HALF_W && (top - y).abs() < 3.0 {
+        if (x - PLAT_X[i]).abs() <= PLAT_HIT_HALF_W && (ground_y - top).abs() < 0.1 {
             g.ride = i as i8;
             return;
         }
@@ -286,4 +314,22 @@ pub fn platforms_after_player(state: &mut GameState) {
 /// Solo para pruebas: polen listo para parry.
 pub fn testing_pollen(x: f32, y: f32, pink: bool) -> super::state::Pollen {
     super::state::Pollen { alive: true, pink, moving: true, x, y, y0: y, time: 0.0, pct: 0.0, age: 0.0 }
+}
+
+#[test]
+fn spawn_and_projectile_match_flower_colliders() {
+    use super::state::{VENUS0, MBUL0, MBul};
+    let mut v = VENUS0;
+    v.x = 0.0;
+    v.y = 0.0;
+    v.t = 0.0;
+    assert_eq!(venus_box(&v), (0.0, -16.4, 0.5, 0.5));
+    v.t = 0.125;
+    assert_eq!(venus_box(&v), (1.0, -5.9, 15.05, 12.85));
+    v.t = 0.5;
+    assert_eq!(venus_box(&v).2, 24.75);
+    let b = MBul { dx: 1.0, dy: 0.0, x: 0.0, y: 0.0, ..MBUL0 };
+    let (x, y, a) = super::shots::mini_bullet_obb(&b);
+    assert!((x + 0.1).abs() < 0.001 && (y + 0.9985657).abs() < 0.001);
+    assert!((a - core::f32::consts::FRAC_PI_2).abs() < 0.001);
 }

@@ -50,12 +50,12 @@ pub(crate) mod debug;
 mod enemies;
 mod flash;
 mod game;
-mod psfx;
 pub(crate) mod hits;
 mod lady;
 mod moon;
 mod objects;
 mod plane_intro;
+mod psfx;
 #[rustfmt::skip]
 mod props;
 pub(crate) mod pweapons;

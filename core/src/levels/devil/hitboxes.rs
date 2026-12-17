@@ -3,7 +3,10 @@ use super::*;
 
 pub fn devil_head_hurtbox(state: &GameState) -> Option<(f32, f32, f32)> {
     let d = &state.devil;
-    if !state.enemy.alive || d.underground || d.boss_state >= DEVIL_STATE_END_P1 {
+    if !state.enemy.alive || d.underground || d.boss_state >= DEVIL_STATE_P2_TRANS {
+        return None;
+    }
+    if d.boss_state == DEVIL_STATE_END_P1 && (d.body_anim != ANIM_DEATH_START || d.death_timer >= 0.50) {
         return None;
     }
     tables::sitting_circle(d.body_anim, state.enemy.anim_time)
@@ -96,8 +99,11 @@ pub fn devil_boss_vuln(state: &GameState) -> bool {
         return false;
     }
     let d = &state.devil;
-    if d.boss_state == DEVIL_STATE_END_P1 || d.boss_state == DEVIL_STATE_P2_TRANS {
+    if d.boss_state == DEVIL_STATE_P2_TRANS {
         return false;
+    }
+    if d.boss_state == DEVIL_STATE_END_P1 {
+        return d.body_anim == ANIM_DEATH_START && d.death_timer < 0.50 && devil_head_hurtbox(state).is_some();
     }
     if d.underground {
         return true;
@@ -111,7 +117,10 @@ pub(super) fn dragon_boxes(d: &DevilState) -> impl Iterator<Item = tables::Obb> 
 
 pub fn devil_boss_hit_circle(cx: f32, cy: f32, rad: f32, state: &GameState) -> bool {
     let d = &state.devil;
-    if d.boss_state == DEVIL_STATE_END_P1 || d.boss_state == DEVIL_STATE_P2_TRANS || state.level_won {
+    if d.boss_state == DEVIL_STATE_P2_TRANS || state.level_won {
+        return false;
+    }
+    if d.boss_state == DEVIL_STATE_END_P1 && (d.body_anim != ANIM_DEATH_START || d.death_timer >= 0.50) {
         return false;
     }
     if d.underground {
@@ -146,13 +155,14 @@ pub fn devil_boss_hit_circle(cx: f32, cy: f32, rad: f32, state: &GameState) -> b
         return true;
     }
 
-    d.dragon_state != 0
-        && dragon_boxes(d).any(|b| b.hits_circle(cx, cy, rad))
+    d.dragon_state != 0 && dragon_boxes(d).any(|b| b.hits_circle(cx, cy, rad))
 }
 
 pub fn apply_devil_boss_damage(state: &mut GameState, dmg: f32) {
-    let d_state = state.devil.boss_state;
-    if d_state != DEVIL_STATE_END_P1 && d_state != DEVIL_STATE_P2_TRANS && !state.level_won {
+    let d = &state.devil;
+    let p1_death_vuln = d.boss_state == DEVIL_STATE_END_P1 && d.body_anim == ANIM_DEATH_START && d.death_timer < 0.50;
+    if d.boss_state != DEVIL_STATE_P2_TRANS && (d.boss_state != DEVIL_STATE_END_P1 || p1_death_vuln) && !state.level_won
+    {
         state.enemy.hp = (state.enemy.hp - dmg).max(0.0);
     }
 }
@@ -169,6 +179,10 @@ pub(super) fn phase_change_requested(state: &GameState) -> bool {
 }
 
 pub(super) fn advance_pending_phase(state: &mut GameState, dt: f32) -> bool {
+    #[cfg(test)]
+    if super::trace_assist::is_on() {
+        return false;
+    }
     if !phase_change_requested(state) {
         return false;
     }
@@ -177,26 +191,14 @@ pub(super) fn advance_pending_phase(state: &mut GameState, dt: f32) -> bool {
     let platforms_settled = d.plats.iter().all(|p| !(1..=3).contains(&p.state_id));
     match d.boss_state {
         // OnPhase2: Idle -> Death_Start tiene Has Exit Time: espera el final de la vuelta de Idle
-        DEVIL_STATE_IDLE
-            if d.flames.iter().all(|f| !f.active)
-                && idle_loop_ended(state.enemy.anim_time + dt, dt, P1_IDLE_LOOP) =>
-        {
+        DEVIL_STATE_IDLE if idle_loop_ended(state.enemy.anim_time + dt, dt, P1_IDLE_LOOP) => {
             start_phase1_defeat(state)
         }
         DEVIL_STATE_P2_GIANT if d.sub_phase == 0 && platforms_settled => start_phase3_hands(state),
-        DEVIL_STATE_P3_HANDS
-            if !d.whince_active
-                && d.p3_head_anim == P3_HEAD_GRIMACE
-                && platforms_settled
-                && d.hands.iter().all(|h| {
-                    !matches!(h.state_id, 1 | 2 | 4)
-                        && !(h.state_id == 3 && h.demon_anim == P3_FAT_ATK)
-                })
-                && d.swoopers.iter().all(|sw| !sw.active || sw.state_id == 3) =>
-        {
+        DEVIL_STATE_P3_HANDS if !d.whince_active && d.p3_head_anim == P3_HEAD_GRIMACE && platforms_settled => {
             start_phase4_tears(state);
         }
-        DEVIL_STATE_P4_TEARS if d.p3_head_anim == P3_HEAD_CRY => on_final_knockout(state),
+        DEVIL_STATE_P4_TEARS => on_final_knockout(state),
         _ => return false,
     }
     true
@@ -235,9 +237,10 @@ pub fn check_devil_minion_peashot(state: &mut GameState, bx: f32, by: f32) -> bo
     for h_idx in 0..MAX_DEVIL_HANDS {
         let h = state.devil.hands[h_idx];
         if h.state_id == 2 || h.state_id == 3 {
-            let dx = bx - h.x;
-            let dy = by - (h.demon_y - 25.0);
-            let r = 135.0 + PEASHOT_RADIUS;
+            let (cx, cy) = hands::hand_collider_center(h_idx, &h);
+            let dx = bx - cx;
+            let dy = by - cy;
+            let r = 207.0 + PEASHOT_RADIUS;
             if dx * dx + dy * dy <= r * r {
                 state.super_meter = (state.super_meter + 0.0625 * BULLET_DAMAGE).min(SUPER_METER_MAX);
                 state.devil.hands[h_idx].hp -= BULLET_DAMAGE;
@@ -248,7 +251,7 @@ pub fn check_devil_minion_peashot(state: &mut GameState, bx: f32, by: f32) -> bo
                     state.devil.hands[h_idx].anim_time = 0.0;
                     state.devil.hands[h_idx].timer = 0.0;
                     state.devil.sfx_p3_flags |= DEVIL_P3_SFX_FAT_DIE;
-                    crate::vfx::spawn_vfx(state, VFX_BOSS_EXPLO, 1, h.x, h.demon_y, 0.0, 0.0, 0.0, 0.0, 1);
+                    crate::vfx::spawn_vfx(state, VFX_BOSS_EXPLO, 1, cx, cy, 0.0, 0.0, 0.0, 0.0, 1);
                 }
                 return true;
             }
@@ -259,17 +262,18 @@ pub fn check_devil_minion_peashot(state: &mut GameState, bx: f32, by: f32) -> bo
     for s_idx in 0..MAX_DEVIL_SWOOPERS {
         let sw = state.devil.swoopers[s_idx];
         if let Some((x, y, half_w, half_h)) = contact::swooper_box(&sw)
-            && circle_vs_aabb(bx, by, PEASHOT_RADIUS, x, y, half_w, half_h) {
-                state.super_meter = (state.super_meter + 0.0625 * BULLET_DAMAGE).min(SUPER_METER_MAX);
-                state.devil.swoopers[s_idx].hp -= BULLET_DAMAGE;
-                state.devil.swoopers[s_idx].hit_flash = 0.125;
-                if state.devil.swoopers[s_idx].hp < 0.0 {
-                    state.devil.swoopers[s_idx].active = false;
-                    state.devil.sfx_p3_flags |= DEVIL_P3_SFX_SWOOP_DIE;
-                    crate::vfx::spawn_vfx(state, VFX_BOSS_EXPLO, 1, sw.x, sw.y, 0.0, 0.0, 0.0, 0.0, 1);
-                }
-                return true;
+            && circle_vs_aabb(bx, by, PEASHOT_RADIUS, x, y, half_w, half_h)
+        {
+            state.super_meter = (state.super_meter + 0.0625 * BULLET_DAMAGE).min(SUPER_METER_MAX);
+            state.devil.swoopers[s_idx].hp -= BULLET_DAMAGE;
+            state.devil.swoopers[s_idx].hit_flash = 0.125;
+            if state.devil.swoopers[s_idx].hp < 0.0 {
+                state.devil.swoopers[s_idx].active = false;
+                state.devil.sfx_p3_flags |= DEVIL_P3_SFX_SWOOP_DIE;
+                crate::vfx::spawn_vfx(state, VFX_BOSS_EXPLO, 1, sw.x, sw.y, 0.0, 0.0, 0.0, 0.0, 1);
             }
+            return true;
+        }
     }
 
     false
@@ -295,9 +299,10 @@ pub fn check_devil_minion_ex(state: &mut GameState, cx: f32, cy: f32) -> bool {
     for h_idx in 0..MAX_DEVIL_HANDS {
         let h = state.devil.hands[h_idx];
         if h.state_id == 2 || h.state_id == 3 {
-            let dx = cx - h.x;
-            let dy = cy - (h.demon_y - 25.0);
-            let r = 135.0 + EX_RADIUS;
+            let (hc_x, hc_y) = hands::hand_collider_center(h_idx, &h);
+            let dx = cx - hc_x;
+            let dy = cy - hc_y;
+            let r = 207.0 + EX_RADIUS;
             if dx * dx + dy * dy <= r * r {
                 state.devil.hands[h_idx].hp -= EX_DAMAGE;
                 state.devil.hands[h_idx].hit_flash = 0.125;
@@ -307,7 +312,7 @@ pub fn check_devil_minion_ex(state: &mut GameState, cx: f32, cy: f32) -> bool {
                     state.devil.hands[h_idx].anim_time = 0.0;
                     state.devil.hands[h_idx].timer = 0.0;
                     state.devil.sfx_p3_flags |= DEVIL_P3_SFX_FAT_DIE;
-                    crate::vfx::spawn_vfx(state, VFX_BOSS_EXPLO, 1, h.x, h.demon_y, 0.0, 0.0, 0.0, 0.0, 1);
+                    crate::vfx::spawn_vfx(state, VFX_BOSS_EXPLO, 1, hc_x, hc_y, 0.0, 0.0, 0.0, 0.0, 1);
                 }
                 return true;
             }
@@ -317,12 +322,13 @@ pub fn check_devil_minion_ex(state: &mut GameState, cx: f32, cy: f32) -> bool {
     for s_idx in 0..MAX_DEVIL_SWOOPERS {
         let sw = state.devil.swoopers[s_idx];
         if let Some((x, y, half_w, half_h)) = contact::swooper_box(&sw)
-            && circle_vs_aabb(cx, cy, EX_RADIUS, x, y, half_w, half_h) {
-                state.devil.swoopers[s_idx].active = false;
-                state.devil.sfx_p3_flags |= DEVIL_P3_SFX_SWOOP_DIE;
-                crate::vfx::spawn_vfx(state, VFX_BOSS_EXPLO, 1, sw.x, sw.y, 0.0, 0.0, 0.0, 0.0, 1);
-                return true;
-            }
+            && circle_vs_aabb(cx, cy, EX_RADIUS, x, y, half_w, half_h)
+        {
+            state.devil.swoopers[s_idx].active = false;
+            state.devil.sfx_p3_flags |= DEVIL_P3_SFX_SWOOP_DIE;
+            crate::vfx::spawn_vfx(state, VFX_BOSS_EXPLO, 1, sw.x, sw.y, 0.0, 0.0, 0.0, 0.0, 1);
+            return true;
+        }
     }
 
     false

@@ -155,7 +155,12 @@ fn move_bg_carrots(state: &mut GameState, dt: f32) {
             state.veggies.carrot_homing_right = !state.veggies.carrot_homing_right;
             let rx = HOMING_X[(next_rand(&mut state.rng) % 4) as usize];
             let hp = p.homing_hp;
-            spawn_enemy_bullet(&mut state.enemy_bullets, 2, false, hp, side * rx, 611.0, 0.0, -p.homing_speed);
+            if let Some(eb) =
+                spawn_enemy_bullet(&mut state.enemy_bullets, 2, false, hp, side * rx, 611.0, 0.0, -p.homing_speed)
+            {
+                // VeggiesLevelCarrotHomingProjectile.Init: localScale +/-10%, once per spawn.
+                eb.scale_pct = (next_rand(&mut state.vfx_rng) % 21) as i8 - 10;
+            }
         }
     }
 }

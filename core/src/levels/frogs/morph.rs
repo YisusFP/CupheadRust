@@ -2,7 +2,9 @@
 // Fase final de Ribby & Croaks: la maquina escupe monedas, se activa la palanca (parry) y lanza un ataque.
 use super::consts::*;
 use super::ease::*;
+use super::props::{demon_len, mode_props};
 use super::rand::*;
+use super::sched::{UNITY_DT, uwait};
 use crate::math::{atan2f, cosf, sinf};
 
 mod bullets;
@@ -46,7 +48,7 @@ const D_ARM_UP: f32 = 0.416_666_66;
 const D_ATTACK: f32 = 0.291_666_66;
 const D_ATTACK_END: f32 = 0.291_666_66;
 const D_SHOOT: f32 = 0.25;
-const SHOOT_EVENT: f32 = 0.125;
+const SHOOT_EVENT: f32 = 0.083_333_336; // ShootCoin (m_Events de anim_level_frogs_morphed_mouth_shoot)
 const SLOT_OFFSETS: [f32; 4] = [0.4, -0.095, 0.095, -0.4]; // snake, tiger, bison, oni
 
 #[derive(Clone, Copy, Debug)]
@@ -63,6 +65,7 @@ pub struct Morphed {
     pub slot_offset: [f32; 3],
     pub slot_flash: [bool; 3],
     pub mode: u8,
+    pub diff: u8,     // DIFF_*: grupo Morph/Demon del modo (LevelProperties.Frogs)
     pub mouth_t: f32, // >0 mientras suena la animacion Shoot de la boca
     pub coins: [Coin; MAX_COINS],
     pub bullets: [SlotBullet; MAX_SLOT_BULLETS],
@@ -105,6 +108,7 @@ impl Morphed {
             slot_offset: [0.4; 3],
             slot_flash: [false; 3],
             mode: MODE_SNAKE,
+            diff: crate::types::DIFF_NORMAL,
             mouth_t: 0.0,
             coins: [Coin { alive: false, x: 0.0, y: 0.0, vx: 0.0, vy: 0.0 }; MAX_COINS],
             bullets: [SlotBullet {
@@ -144,16 +148,19 @@ impl Morphed {
         }
     }
 
-    pub fn enable(&mut self, demon: bool, rng: &mut u32) {
+    pub fn enable(&mut self, demon: bool, rng: &mut u32, diff: u8) {
         *self = Morphed::new();
+        self.diff = diff;
         self.active = true;
         self.demon = demon;
         self.phase = 1;
         self.slots_visible = true;
         self.anim = MA_START_LOOP;
         if demon {
-            self.main_idx = rand_int(rng, 0, DEMON.strings.len() as i32) as usize;
-            self.idx = rand_int(rng, 0, 12) as usize;
+            // Enable: mainIndex = Random.Range(0, demonString.Length); index = Random.Range(0, Split(',').Length)
+            let strings = mode_props(diff).demon.strings;
+            self.main_idx = rand_int(rng, 0, strings.len() as i32) as usize;
+            self.idx = rand_int(rng, 0, demon_len(strings[self.main_idx]) as i32) as usize;
         }
     }
 
@@ -172,21 +179,35 @@ impl Morphed {
 
     /// Bucle del dial: suena desde que giran las ruedas hasta que para la primera (Slot.StopSpin corta la clave).
     pub fn spin_loop(&self) -> bool {
-        self.phase == 4 && self.pt >= 0.0 && self.pt < 3.0 * MORPH.slot_selection_duration_pct
+        self.phase == 4 && self.pt >= 0.0 && self.pt < self.slot_marks()[0]
+    }
+
+    /// pattern_cr: Spin, WaitForSeconds(3s) Stop, (1s) Flash, (0.8s) Flash, (0.8s) Flash, (0.8s) OnAttack, con
+    /// s = slotSelectionDurationPercentage. Cada espera dura lo que CupheadTime.WaitForSeconds (uwait).
+    pub(super) fn slot_marks(&self) -> [f32; 5] {
+        let s = mode_props(self.diff).morph.slot_selection_duration_pct;
+        // -1e-4: `pt` suma dt en f32 y queda apenas por debajo del producto n * UNITY_DT
+        let mut m = [uwait(3.0 * s) - 1e-4, 0.0, 0.0, 0.0, 0.0];
+        m[1] = m[0] + uwait(1.0 * s);
+        for i in 2..5 {
+            m[i] = m[i - 1] + uwait(0.8 * s);
+        }
+        m
     }
 
     /// La rueda `i` ya paro (suena Slot.StopSpin una vez por rueda).
     pub fn slot_stopped(&self, i: usize) -> bool {
-        self.phase == 4 && self.pt - 0.2 * i as f32 >= 3.0 * MORPH.slot_selection_duration_pct
+        self.phase == 4 && self.pt - 0.2 * i as f32 >= self.slot_marks()[0]
     }
 
     /// pattern_cr: PlayLoop("level_frogs_platform_loop") al acabar la animacion Attack y mientras duran las balas.
     pub fn platform_loop(&self) -> bool {
-        self.phase == 5 && self.t >= D_ATTACK && !self.dead
+        self.phase == 5 && self.t >= D_ATTACK + UNITY_DT && !self.dead
     }
 
-    /// Un paso. `hp` es la vida del jefe (solo para marcar la muerte).
-    pub fn step(&mut self, dt: f32, px: f32, py: f32, rng: &mut u32, hp: f32) {
+    /// Monedas y plataformas: objetos sueltos que siguen moviendose aunque la maquina muera
+    /// (x_cr / y_cr de AbstractFrogsLevelSlotBullet; Steam 232809 f5659: el K.O. no las detiene).
+    pub fn step_projectiles(&mut self, dt: f32, px: f32) {
         for c in self.coins.iter_mut().filter(|c| c.alive) {
             c.x += c.vx * dt;
             c.y += c.vy * dt;
@@ -197,15 +218,27 @@ impl Morphed {
         for b in self.bullets.iter_mut().filter(|b| b.alive) {
             b.step(dt, px);
         }
+    }
+
+    /// Paso a muerte de la maquina (tambien al disparar `boss_death` desde `apply_damage`).
+    pub fn die(&mut self) {
+        self.dead = true;
+        self.damageable = false;
+        self.handle_enabled = false;
+        self.slots_visible = false;
+        self.mouth_t = 0.0;
+        self.shot_pending = -1.0;
+        self.set_anim(MA_DEATH);
+    }
+
+    /// Un paso. `hp` es la vida del jefe (solo para marcar la muerte).
+    pub fn step(&mut self, dt: f32, px: f32, py: f32, rng: &mut u32, hp: f32) {
+        self.step_projectiles(dt, px);
         if !self.active || self.dead {
             return;
         }
         if hp <= 0.0 {
-            self.dead = true;
-            self.damageable = false;
-            self.handle_enabled = false;
-            self.slots_visible = false;
-            self.set_anim(MA_DEATH);
+            self.die();
             return;
         }
         self.t += dt;
@@ -235,8 +268,8 @@ impl Morphed {
                 }
             }
             2 | 3 => {
-                self.coin_step(dt, px, py);
-                if self.phase == 2 && self.t >= MORPH.arm_down_delay {
+                self.coin_step(dt);
+                if self.phase == 2 && self.t >= mode_props(self.diff).morph.arm_down_delay {
                     self.phase = 3;
                     self.handle_enabled = true;
                     self.set_anim(MA_ARM_DOWN);
@@ -247,20 +280,23 @@ impl Morphed {
                     self.phase = 4;
                     self.t = 0.0;
                     self.pt = if self.demon { -dt } else { 0.0 };
-                    self.mode = if self.demon { MODE_ONI } else { rand_int(rng, 0, 3) as u8 };
+                    self.mode = if self.demon {
+                        MODE_ONI
+                    } else {
+                        let r = rand_int(rng, 0, 3) as u8;
+                        super::assist::slot_assist().unwrap_or(r)
+                    };
                     self.set_anim(MA_ARM_UP);
                 }
             }
             4 => {
                 self.pt += dt;
                 self.slots_update();
-                let s = MORPH.slot_selection_duration_pct;
-                if self.pt >= 3.0 * s + 1.0 * s + 2.4 * s {
+                if super::assist::attack_assist().unwrap_or(self.pt >= self.slot_marks()[4]) {
                     self.damageable = true;
                     self.set_anim(MA_ATTACK);
                     self.phase = 5;
                     self.t = 0.0;
-                    self.slots_visible = false;
                     self.atk_t = 0.0;
                     self.atk_val = 0.0;
                     self.atk_bd = 1000.0;
@@ -271,7 +307,16 @@ impl Morphed {
                 }
             }
             5 => {
-                if self.t >= D_ATTACK && self.attack_step(dt, rng) {
+                // La bala se crea en el Update en que termina Attack; su Start (y el primer paso de x_cr)
+                // llega antes del FixedUpdate siguiente: spawn() ya trae ese paso (ver bullets.rs).
+                // FrogsLevelMorphed.pattern_cr: damageReceiver se activa al iniciar Attack,
+                // slotsParent se oculta solo al terminar ese clip.
+                if self.t < D_ATTACK {
+                    self.update_mouth_event(dt, px, py);
+                    return;
+                }
+                self.slots_visible = false;
+                if self.attack_step(dt, rng) {
                     self.damageable = false;
                     self.slots_visible = true;
                     self.slot_offset = [SLOT_OFFSETS[MODE_SNAKE as usize]; 3];
@@ -289,6 +334,7 @@ impl Morphed {
                 }
             }
         }
+        self.update_mouth_event(dt, px, py);
     }
 }
 

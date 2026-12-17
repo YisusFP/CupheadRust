@@ -8,6 +8,7 @@ fn damage_triggers_camera_shake_and_spawns_vfx() {
     let mut s = fresh_state(42);
     // 1. Daño al jugador -> Camera Shake (20, 0.6s)
     s.enemy_bullets[0] = EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: false,
         x: s.x,
@@ -36,6 +37,7 @@ fn damage_triggers_camera_shake_and_spawns_vfx() {
     pr.grounded = false;
     pr.y = -180.0;
     pr.enemy_bullets[0] = EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: true,
         x: pr.x,
@@ -67,6 +69,7 @@ fn parry_and_damage_charge_super_meter_up_to_fifty() {
     s.grounded = false;
     s.y = -180.0;
     s.enemy_bullets[0] = EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: true,
         x: s.x,
@@ -142,6 +145,7 @@ fn ducking_ex_fires_horizontally_and_parry_vfx_animates_during_hitstop() {
     pr.grounded = false;
     pr.y = -180.0;
     pr.enemy_bullets[0] = EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: true,
         x: pr.x,
@@ -183,6 +187,7 @@ fn landing_dash_shoot_emit_vfx_and_camera_lerps_and_pauses_in_hitstop() {
     let mut sh = empty_input();
     sh.shoot_held = true;
     s.dash_timer = 0.0;
+    game_update(&mut s, &sh, dt);
     game_update(&mut s, &sh, dt);
     assert!(s.vfx.iter().any(|v| v.active && v.kind == VFX_PEASHOT_MUZZLE));
 
@@ -234,4 +239,79 @@ fn dash_cooldown_does_not_buffer_and_landing_resets_dash_cooldown() {
     assert_eq!(s.dash_cooldown, 0.0);
     game_update(&mut s, &inp, dt);
     assert!(s.dash_timer > 0.0);
+}
+
+#[test]
+fn chaining_ex_on_end_frame_keeps_recoil_during_windup() {
+    let dt = 1.0 / 60.0;
+    let mut s = fresh_state(9);
+    s.super_meter = 30.0;
+    let mut ex_in = empty_input();
+    ex_in.ex_pressed = true;
+    game_update(&mut s, &ex_in, dt);
+    game_update(&mut s, &empty_input(), dt);
+    assert!(s.ex_timer > 0.0);
+
+    // Esperar hasta el cuadro exacto en que termina el primer EX (ex_timer pasa a < 0)
+    for _ in 0..40 {
+        if s.ex_timer <= dt {
+            game_update(&mut s, &ex_in, dt);
+            break;
+        }
+        game_update(&mut s, &empty_input(), dt);
+    }
+    assert!(s.ex_timer < 0.0);
+    let x_before = s.x;
+    game_update(&mut s, &empty_input(), dt);
+    assert!(s.ex_timer > 0.0 && !s.ex_fired && s.ex_recoil != 0);
+    assert!((s.x - (x_before - EX_KNOCKBACK * dt)).abs() < 1e-4);
+}
+
+#[test]
+fn hit_after_ex_fired_clears_hit_jump_velocity() {
+    let dt = 1.0 / 60.0;
+    let mut s = fresh_state(9);
+    s.super_meter = 10.0;
+    let mut ex_in = empty_input();
+    ex_in.ex_pressed = true;
+    game_update(&mut s, &ex_in, dt);
+    for _ in 0..30 {
+        if s.ex_fired {
+            break;
+        }
+        game_update(&mut s, &empty_input(), dt);
+    }
+    assert!(s.ex_timer > 0.0 && s.ex_fired);
+
+    crate::combat::apply_player_hit(&mut s, -1);
+    assert_eq!(s.y_norm, 0.0);
+    assert_eq!(s.ex_timer, 0.0);
+    assert!(!s.ex_fired);
+    assert!(!s.grounded);
+}
+
+#[test]
+fn hit_prevents_air_dash_until_landing() {
+    let dt = 1.0 / 60.0;
+    let mut s = fresh_state(9);
+    s.grounded = false;
+    s.y = -150.0;
+    s.air_dash_used = false;
+
+    crate::combat::apply_player_hit(&mut s, -1);
+    s.hit_stun_timer = HIT_STUN_TIME;
+    assert!(s.air_dash_used);
+
+    for _ in 0..30 {
+        if s.hit_stun_timer <= 0.0 {
+            break;
+        }
+        game_update(&mut s, &empty_input(), dt);
+    }
+    assert!(!s.grounded);
+    let mut dash_in = empty_input();
+    dash_in.dash_pressed = true;
+    dash_in.dash_held = true;
+    game_update(&mut s, &dash_in, dt);
+    assert_eq!(s.dash_timer, 0.0);
 }

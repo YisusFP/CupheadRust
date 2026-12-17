@@ -1,4 +1,5 @@
 // Valores exactos de LevelProperties.Frogs.GetMode(Level.Mode.Normal) y CreateTimeline.
+// Simple (Easy) y Experto (Hard) viven en props.rs.
 
 pub const FROGS_HP: f32 = 1700.0; // timeline.health
 pub const ROLL_TRIGGER: f32 = 0.76; // timeline.Event("Roll")
@@ -48,7 +49,7 @@ pub struct TallFan {
 pub const TALL_FAN: TallFan = TallFan { power: -300.0, acceleration_time: 2, duration: (3.0, 4.0), hesitate: 1 };
 
 pub struct TallFireflies {
-    pub patterns: [&'static str; 4],
+    pub patterns: &'static [&'static str],
     pub speed: f32,
     pub follow_time: f32,
     pub follow_delay: f32,
@@ -58,7 +59,7 @@ pub struct TallFireflies {
     pub invincible_duration: f32,
 }
 pub const TALL_FIREFLIES: TallFireflies = TallFireflies {
-    patterns: [
+    patterns: &[
         "D:1, S:2, D:1, S:2, D:1, S:1, D:1, S:2",
         "D:1, S:2, D:1, S:2, D:1, S:2",
         "D:1, S:2, D:1, S:1, D:1, S:2, D:1, S:2",
@@ -78,7 +79,7 @@ pub struct ShortRage {
     pub shot_speed: f32,
     pub shot_delay: f32,
     pub shot_count: i32,
-    pub parry_patterns: [&'static str; 3],
+    pub parry_patterns: &'static [&'static str],
     pub hesitate: f32,
 }
 pub const SHORT_RAGE: ShortRage = ShortRage {
@@ -86,7 +87,7 @@ pub const SHORT_RAGE: ShortRage = ShortRage {
     shot_speed: 900.0,
     shot_delay: 0.65,
     shot_count: 9,
-    parry_patterns: ["RRP", "PRR", "RPR"],
+    parry_patterns: &["RRP", "PRR", "RPR"],
     hesitate: 1.0,
 };
 
@@ -99,15 +100,15 @@ pub struct ShortRoll {
 pub const SHORT_ROLL: ShortRoll = ShortRoll { delay: 2.0, time: 1.7, return_delay: 0.8, hesitate: 0.1 };
 
 pub struct ShortClap {
-    pub patterns: [&'static str; 3],
-    pub angles: [f32; 9],
+    pub patterns: &'static [&'static str],
+    pub angles: &'static [f32],
     pub bullet_speed: f32,
     pub shot_delay: f32,
     pub hesitate: f32,
 }
 pub const SHORT_CLAP: ShortClap = ShortClap {
-    patterns: ["S:1, D:1.5, S:1, D:1.7, S:1", "S:1, D:1.7, S:1, D:1.5, S:1", "S:1, D:1.6, S:1, D:1.6, S:1"],
-    angles: [72.0, 68.0, 70.0, 69.0, 66.0, 71.0, 68.0, 70.0, 67.0],
+    patterns: &["S:1, D:1.5, S:1, D:1.7, S:1", "S:1, D:1.7, S:1, D:1.5, S:1", "S:1, D:1.6, S:1, D:1.6, S:1"],
+    angles: &[72.0, 68.0, 70.0, 69.0, 66.0, 71.0, 68.0, 70.0, 67.0],
     bullet_speed: 950.0,
     shot_delay: 0.8,
     hesitate: 2.0,
@@ -163,7 +164,7 @@ pub struct Demon {
     pub speed: (f32, f32),
     pub delay: (f32, f32),
     pub max_time: f32,
-    pub strings: [&'static str; 6],
+    pub strings: &'static [&'static str],
 }
 pub const DEMON: Demon = Demon {
     flame_height: 8.0,
@@ -171,7 +172,7 @@ pub const DEMON: Demon = Demon {
     speed: (480.0, 620.0),
     delay: (1.4, 0.85),
     max_time: 13.0,
-    strings: [
+    strings: &[
         "S,S,T,S,B,B,S,S,O,S,S,T",
         "S,S,O,S,T,B,S,S,B,B,S,O",
         "S,T,B,S,S,T,S,B,T,S,S,O",
@@ -186,6 +187,12 @@ pub const SHORT_POS: (f32, f32) = (543.0, -270.0);
 pub const TALL_POS: (f32, f32) = (613.0, -233.0);
 pub const GROUND_Y: f32 = -245.0; // Level.Ground = -bounds.bottom
 pub const CEILING_Y: f32 = 360.0;
+// Level.Left/Right = -/+ bounds.left/right (640); LevelPlayerMotor.ClampToBounds resta la mitad del
+// ancho del collider de Cuphead (25): Steam 232649/233019/002504 topan en x = -615.
+pub const LEFT: f32 = -640.0;
+pub const RIGHT: f32 = 640.0;
+pub const PLAYER_MIN: f32 = LEFT + 25.0;
+pub const PLAYER_MAX: f32 = RIGHT - 25.0;
 /// rageRoots (orden del array): Low, Mid, High, Mid; posiciones locales de Frog_Short.
 pub const RAGE_ROOTS: [(f32, f32); 4] = [(-324.0, 71.0), (-353.0, 170.0), (-324.0, 263.0), (-353.0, 170.0)];
 pub const CLAP_ROOT: (f32, f32) = (-350.0, 195.0);
@@ -211,10 +218,11 @@ pub const D_SPIT_START: f32 = 0.5833334;
 pub const D_SPIT_BUILDUP: f32 = 0.6666667;
 pub const D_SPIT_DELAY_END: f32 = 0.125;
 pub const D_SPIT_SHOOT: f32 = 0.3333333; // clip en bucle; ShootFirefly a 0.29166666 s
-pub const D_SPIT_SHOOT_EVENT: f32 = 0.29166666;
+pub const D_SPIT_SHOOT_EVENT: f32 = 0.083333336; // m_Events de anim_level_frogs_tall_spit_shoot (ShootFirefly)
 pub const D_SPIT_SHOOT_REPEAT: f32 = 0.125;
 pub const D_SPIT_SHOOT_END: f32 = 0.5416666;
 pub const D_MORPH_END: f32 = 1.0416667;
+pub const D_MORPH_COMPLETE_EVENT: f32 = 1.0; // OnMorphAnimationComplete (m_Events de tall_morph_end)
 
 #[cfg(test)]
 mod tests {

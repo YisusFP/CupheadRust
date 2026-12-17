@@ -100,7 +100,11 @@ fn target(g: &BlimpGame, id: u8) -> Option<Shape> {
 /// tiene CollisionDeath.Other = 1, asi que la bala muere en el rayo con projectileMissImpactSFX (Steam
 /// 130144/142434: player_weapon_peashot_miss solo con un rayo encendido).
 fn beam_hit(g: &BlimpGame, p: Shape) -> bool {
-    g.ufos.iter().filter(|u| u.active).filter_map(hits::ufo_beam_box).any(|(x, y, w, h)| overlap(p, Shape::Box(x, y, w, h)))
+    g.ufos
+        .iter()
+        .filter(|u| u.active)
+        .filter_map(hits::ufo_beam_box)
+        .any(|(x, y, w, h)| overlap(p, Shape::Box(x, y, w, h)))
 }
 
 fn first_hit(g: &BlimpGame, p: Shape) -> Option<u8> {
@@ -108,8 +112,9 @@ fn first_hit(g: &BlimpGame, p: Shape) -> Option<u8> {
 }
 
 /// DamageReceiver.TakeDamage del receptor `id`. `meter`: el proyectil viene de fireBasic
-/// (OnDealDamage -> PlayerStatsManager.OnDealDamage, +0.0625 * daño).
-fn damage(state: &mut GameState, id: u8, dmg: f32, meter: bool) {
+/// (OnDealDamage -> PlayerStatsManager.OnDealDamage, +0.0625 * daño sin descuento de amuleto).
+fn damage(state: &mut GameState, id: u8, dmg: f32, meter: bool, use_charm: bool) {
+    let applied = if use_charm { dmg * crate::weapons::loadout::charm_damage_mult(state) } else { dmg };
     {
         let g = super::game::game(state);
         let (t, i) = match id {
@@ -129,10 +134,20 @@ fn damage(state: &mut GameState, id: u8, dmg: f32, meter: bool) {
         }
         super::game::game(state).boss_flash();
     }
-    super::game::apply_damage(state, dmg);
+    super::game::apply_damage(state, applied);
     if meter {
         state.super_meter = (state.super_meter + 0.0625 * dmg).min(SUPER_METER_MAX);
     }
+}
+
+/// Whetstone en avion (PlanePlayerParryController : IParryAttack): 16 de dano al primer enemigo tocado.
+pub fn try_whetstone(state: &mut GameState) -> bool {
+    let (pcx, pcy, _, _) = hits::plane_box(super::game::game_ref(state));
+    if let Some(id) = first_hit(super::game::game_ref(state), Shape::Circle(pcx, pcy, crate::plane::PARRY_RADIUS)) {
+        damage(state, id, 16.0, false, false);
+        return true;
+    }
+    false
 }
 
 /// CupheadLevelCamera.ContainsPoint(bounds.center, bounds.size / 2).
@@ -179,7 +194,7 @@ pub fn update(state: &mut GameState, dt: f32) {
             };
             if let Some(id) = first_hit(super::game::game_ref(state), shape) {
                 state.bullets[i].active = false;
-                damage(state, id, dmg, true);
+                damage(state, id, dmg, true, true);
                 // BasicProjectile.OnCollisionDie contra un DamageReceiver (o DamageReceiverChild) encendido.
                 super::game::game(state).psfx |= crate::plane::sfx::PSFX_SHOOT_HIT;
                 crate::vfx::spawn_vfx(state, VFX_PEASHOT_DIE, 0, bx, by, 0.0, 0.0, 0.0, 0.0, 1);
@@ -224,7 +239,7 @@ pub fn update(state: &mut GameState, dt: f32) {
                     .is_some_and(|t| overlap(Shape::Circle(b.x, b.y, BOOM_RADIUS * BOMB_SIZE_EXPLOSION), t));
                 if hit && ars.booms[k].hit & (1u64 << id) == 0 {
                     ars.booms[k].hit |= 1u64 << id;
-                    damage(state, id, BOMB_DAMAGE, false);
+                    damage(state, id, BOMB_DAMAGE, false, true);
                 }
             }
         }
@@ -244,7 +259,7 @@ pub fn update(state: &mut GameState, dt: f32) {
         for id in 0..ID_END {
             let hit = target(super::game::game_ref(state), id).is_some_and(|t| overlap(shape, t));
             if hit && ars.ex[k].timers.try_hit(id, crate::plane::projectiles::EX_DAMAGE_RATE) {
-                damage(state, id, crate::plane::peashot::EX_DAMAGE, false);
+                damage(state, id, crate::plane::peashot::EX_DAMAGE, false, true);
                 ars.ex[k].on_deal_damage();
                 super::game::game(state).psfx |= crate::plane::sfx::PSFX_EX_CHOMP;
             }
@@ -257,7 +272,7 @@ pub fn update(state: &mut GameState, dt: f32) {
         ars.bombs[k].step(dt);
         let b = ars.bombs[k];
         if can && let Some(id) = first_hit(super::game::game_ref(state), Shape::Box(b.x, b.y, BOMB_BOX.0, BOMB_BOX.1)) {
-            damage(state, id, BOMB_DAMAGE, true);
+            damage(state, id, BOMB_DAMAGE, true, true);
             ars.bombs[k].active = false;
             ars.add_boom(b.x, b.y);
         }
@@ -278,7 +293,7 @@ pub fn update(state: &mut GameState, dt: f32) {
         }
         let (x, y, hw, hh, a) = ars.bex[k].obb();
         if let Some(id) = first_hit(super::game::game_ref(state), Shape::Obb(x, y, hw, hh, a)) {
-            damage(state, id, BEX_DAMAGE, false);
+            damage(state, id, BEX_DAMAGE, false, true);
             ars.bex[k].active = false;
         }
     }
@@ -297,7 +312,7 @@ pub fn super_hits(state: &mut GameState) {
     for id in 0..ID_END {
         let touching = target(super::game::game_ref(state), id).is_some_and(|t| overlap(Shape::Circle(x, y, r), t));
         if touching && super::game::game(state).plane.sup.timers.try_hit(id, SUPER_RATE) {
-            damage(state, id, SUPER_DAMAGE, false);
+            damage(state, id, SUPER_DAMAGE, false, false);
             if id == 0 || id == ID_TAURUS {
                 super::game::game(state).plane.sup.boss_hits += 1;
             }

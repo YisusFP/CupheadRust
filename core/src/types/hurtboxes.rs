@@ -46,7 +46,13 @@ pub fn player_collider_box(y: f32, pcol: u8) -> (f32, f32, f32) {
 // la fisica corre despues de todos los FixedUpdate, con el transform ya movido. Asi: forma de
 // `p_collider` (fijada al empezar update_player) y posicion actual `state.y`.
 pub fn player_combat_box(state: &GameState) -> (f32, f32, f32) {
-    player_collider_box(state.y, state.p_collider)
+    let (sx, sy) = crate::levels::platforming_parent_scale(state);
+    let (cy, hw, hh) = player_collider_box(0.0, state.p_collider);
+    if sx == 1.0 && sy == 1.0 {
+        return (state.y + cy, hw, hh);
+    }
+    // Hijo de una LevelPlatform escalada (mosquitos del arbol, 0.94): el BoxCollider2D del jugador hereda su escala.
+    (state.y + cy * sy, hw * sx, hh * sy)
 }
 
 // Hurtbox exacta del Rábano (Veggies_Onion_Radish.prefab + anim_level_veggies_radish_intro.anim)

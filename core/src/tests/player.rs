@@ -43,6 +43,7 @@ fn parry_triggers_hitstop_freeze_and_buffers_input() {
     s.y = GROUND_Y + 120.0;
     s.parry_ready = true;
     s.enemy_bullets[0] = EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: true,
         x: s.x + 110.0,
@@ -96,6 +97,7 @@ fn parry_grants_hitstop_immunity_against_overlapping_bullet() {
     s.parry_ready = true;
     // Bala normal en índice 0 solapando al jugador y bala rosa en índice 1: parry debe ganar primero
     s.enemy_bullets[0] = EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: false,
         x: s.x,
@@ -108,6 +110,7 @@ fn parry_grants_hitstop_immunity_against_overlapping_bullet() {
         death_delay: 0.0,
     };
     s.enemy_bullets[1] = EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: true,
         x: s.x + 80.0,
@@ -283,4 +286,22 @@ fn jump_applies_gravity_while_holding_and_buffers_across_dash() {
     game_update(&mut s2, &empty_input(), dt);
     assert!(!s2.grounded);
     assert_ne!(s2.sfx_flags & SFX_JUMP, 0);
+}
+
+#[test]
+fn jump_while_ducking_walks_on_the_jump_frame() {
+    // LevelPlayerMotor.HandleInput: HandleJumping deja Grounded = false antes de HandleWalking
+    // (Steam frogs 232809 f617: abajo+izquierda+salto se mueve -8.17 en el mismo cuadro).
+    let mut s = fresh_state(1);
+    let mut inp = empty_input();
+    inp.move_y = -1;
+    game_update(&mut s, &inp, 1.0 / 60.0);
+    assert!(s.ducking);
+    let x0 = s.x;
+    inp.move_x = -1;
+    inp.jump_pressed = true;
+    inp.jump_held = true;
+    game_update(&mut s, &inp, 1.0 / 60.0);
+    assert!(!s.grounded);
+    assert!((s.x - (x0 - MOVE_SPEED / 60.0)).abs() < 1e-3, "x={} x0={x0}", s.x);
 }

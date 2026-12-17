@@ -7,6 +7,24 @@ use crate::types::{Bullet, GameState, INTRO_STATE_FIGHT};
 
 const DT: f32 = 1.0 / 60.0;
 
+#[test]
+fn knockout_pauses_then_restores_flight_without_weapons() {
+    let mut st = fresh();
+    st.level_won = true;
+    st.win_timer = 0.0;
+    let input = crate::types::InputState {
+        move_x: 1, move_y: 0, shoot_held: true, jump_pressed: false, jump_held: false,
+        dash_pressed: false, dash_held: false, ex_pressed: false, lock_held: false,
+    };
+    let x = game_ref(&st).plane.motor.x;
+    crate::game_update(&mut st, &input, DT);
+    assert_eq!(game_ref(&st).plane.motor.x, x);
+    st.win_timer = crate::types::WIN_KO_LEN;
+    crate::game_update(&mut st, &input, DT);
+    assert!(game_ref(&st).plane.motor.x > x);
+    assert!(!st.is_shooting);
+}
+
 fn fresh() -> GameState {
     let mut state = core::mem::MaybeUninit::<GameState>::uninit();
     crate::game_init_blimp(state.as_mut_ptr(), 0x1234_5678);
@@ -32,8 +50,17 @@ fn shot_at(g: &mut BlimpGame, kind: u8, parry: bool) -> usize {
 fn star_at(g: &mut BlimpGame, kind: u8) {
     let (x, y) = plane_center(g);
     let ox = super::hits::star_off(kind, false);
-    g.stars[0] =
-        Star { x: x - ox, y, speed: 0.0, angle: 0.0, r: STAR_R[kind as usize], kind, flip: false, active: true, t: 0.0 };
+    g.stars[0] = Star {
+        x: x - ox,
+        y,
+        speed: 0.0,
+        angle: 0.0,
+        r: STAR_R[kind as usize],
+        kind,
+        flip: false,
+        active: true,
+        t: 0.0,
+    };
 }
 
 fn arrow_at(g: &mut BlimpGame) {
@@ -127,8 +154,12 @@ fn bug4_peashot_passes_through_stars() {
         let ox = super::hits::star_off(kind, false);
         assert!(!super::hits::circle_hits(g, -100.0 + ox, -250.0, 6.0), "circle_hits ignora estrellas");
         st.bullets[0] = Bullet { active: true, x: -100.0 + ox, y: -250.0, vx: 0.0, vy: 0.0 };
-        game(&mut st).arsenal.pea[0] =
-            crate::plane::projectiles::PeaMeta { start_x: -100.0, destroy_distance: 3000, shrunk: false, ..Default::default() };
+        game(&mut st).arsenal.pea[0] = crate::plane::projectiles::PeaMeta {
+            start_x: -100.0,
+            destroy_distance: 3000,
+            shrunk: false,
+            ..Default::default()
+        };
         super::pweapons::update(&mut st, DT);
         assert!(st.bullets[0].active, "la bala sigue (kind {kind})");
         assert!(game_ref(&st).stars[0].active, "la estrella sigue (kind {kind})");

@@ -9,8 +9,9 @@ use crate::levels::rand::rand_int;
 
 /// `AbstractLevelState`: cada estado elige un array de patrones y un indice inicial al azar.
 pub fn init(game: &mut BlimpGame) {
-    for i in 0..props::STATES.len() {
-        let rows = props::STATES[i].patterns;
+    let states = game.states();
+    for i in 0..states.len() {
+        let rows = states[i].patterns;
         let row = if rows.len() > 1 { rand_int(&mut game.rng, 0, rows.len() as i32) as u8 } else { 0 };
         let len = rows[row as usize].len().max(1);
         game.pat_row[i] = row;
@@ -54,18 +55,15 @@ pub fn step(game: &mut BlimpGame, dt: f32, pos: (f32, f32), center: (f32, f32)) 
     }
     resolve_pending(game);
     if game.hp > 0.0 {
-        let idx = timeline_index(game.hp);
+        let idx = timeline_index(game);
         if idx != game.state_index {
             on_state_change(game, idx);
         }
     }
     pattern_director(game, dt);
     if game.hp <= 0.0 {
-        let death_started = if game.moon_started {
-            game.moon.state == moon::STATE_DEATH
-        } else {
-            game.lady.state == S_DEATH
-        };
+        let death_started =
+            if game.moon_started { game.moon.state == moon::STATE_DEATH } else { game.lady.state == S_DEATH };
         if death_started {
             ko_projectiles(game, dt);
         } else {
@@ -75,10 +73,10 @@ pub fn step(game: &mut BlimpGame, dt: f32, pos: (f32, f32), center: (f32, f32)) 
 }
 
 /// `AbstractLevelProperties.DealDamage`: el ultimo estado cuyo healthTrigger supera la vida actual.
-pub fn timeline_index(hp: f32) -> u8 {
-    let ratio = hp / HP;
+pub fn timeline_index(game: &BlimpGame) -> u8 {
+    let ratio = game.hp / game.max_hp();
     let mut num = 0u8;
-    for (i, st) in props::STATES.iter().enumerate() {
+    for (i, st) in game.states().iter().enumerate() {
         if ratio < st.health_trigger {
             num = i as u8;
         }
@@ -95,7 +93,7 @@ fn on_state_change(game: &mut BlimpGame, idx: u8) {
     game.lady.pattern_ready = false;
     game.pattern_ready = false;
     super::enemies::restart_spawner(game);
-    game.pending = match props::STATES[idx as usize].name {
+    game.pending = match game.cur_state().name {
         props::States::Taurus => P_TAURUS,
         props::States::Sagittarius => P_SAG,
         props::States::Gemini => P_GEMINI,
@@ -188,7 +186,7 @@ pub(super) fn pattern_director(game: &mut BlimpGame, dt: f32) {
 /// AbstractLevelState.NextPattern: incrementa primero y devuelve el patron (con vuelta).
 fn next_pattern(game: &mut BlimpGame) -> props::Pattern {
     let i = game.state_index as usize;
-    let row = props::STATES[i].patterns[game.pat_row[i] as usize];
+    let row = game.cur_state().patterns[game.pat_row[i] as usize];
     let len = row.len();
     if len == 0 {
         return props::Pattern::Uninitialized;

@@ -1,5 +1,6 @@
 // FrogsLevelTallFirefly.cs: vuela al destino, frena (easeOutSine) y luego persigue al jugador a saltos.
-use super::consts::*;
+use super::consts::TallFireflies;
+use super::props::mode_props;
 use crate::math::{sinf, sqrtf};
 
 const FALLOFF_DISTANCE: f32 = 200.0;
@@ -15,6 +16,7 @@ pub struct Firefly {
     pub dying: f32, // >0: reproduciendo la muerte
     pub phase: u8,  // 0 vuelo, 1 frenado, 2 espera, 3 salto hacia el jugador
     pub facing: i8, // -1 mira a la izquierda (scale 1), +1 derecha
+    pub mode: u8,   // DIFF_*: TallFireflies del modo (igual en todos sus estados)
     pub t: f32,
     tx: f32,
     ty: f32,
@@ -29,9 +31,9 @@ fn len(x: f32, y: f32) -> f32 {
 }
 
 impl Firefly {
-    pub fn spawn(x: f32, y: f32, tx: f32, ty: f32) -> Firefly {
+    pub fn spawn(x: f32, y: f32, tx: f32, ty: f32, mode: u8) -> Firefly {
         let l = len(tx - x, ty - y).max(0.0001);
-        let p = &TALL_FIREFLIES;
+        let p = &mode_props(mode).main.fireflies;
         Firefly {
             alive: true,
             x,
@@ -41,6 +43,7 @@ impl Firefly {
             dying: 0.0,
             phase: 0,
             facing: if tx - x > 0.0 { 1 } else { -1 },
+            mode,
             t: 0.0,
             tx,
             ty,
@@ -49,6 +52,13 @@ impl Firefly {
             dx: (tx - x) / l,
             dy: (ty - y) / l,
         }
+    }
+
+    /// SetMovementPose: Move_Down si el destino esta mas de lado que de alto y por debajo; si no, Move_Forward.
+    /// En la espera (fase 2) el clip es Idle.
+    pub fn moving_down(&self) -> bool {
+        let (vx, vy) = if self.phase == 3 { (self.tx - self.fx, self.ty - self.fy) } else { (self.dx, self.dy) };
+        self.phase != 2 && vx.abs() >= vy.abs() && vy < 0.0
     }
 
     pub fn collidable(&self) -> bool {
@@ -85,7 +95,8 @@ impl Firefly {
         if self.inv > 0.0 {
             self.inv -= dt;
         }
-        let speed = TALL_FIREFLIES.speed;
+        let p: &TallFireflies = &mode_props(self.mode).main.fireflies;
+        let speed = p.speed;
         match self.phase {
             0 => {
                 self.x += self.dx * speed * dt;
@@ -109,12 +120,12 @@ impl Firefly {
             }
             2 => {
                 self.t += dt;
-                if self.t >= TALL_FIREFLIES.follow_delay {
+                if self.t >= p.follow_delay {
                     let l = len(px - self.x, py - self.y).max(0.0001);
                     self.fx = self.x;
                     self.fy = self.y;
-                    self.tx = self.x + (px - self.x) / l * TALL_FIREFLIES.follow_distance;
-                    self.ty = self.y + (py - self.y) / l * TALL_FIREFLIES.follow_distance;
+                    self.tx = self.x + (px - self.x) / l * p.follow_distance;
+                    self.ty = self.y + (py - self.y) / l * p.follow_distance;
                     self.facing = if px - self.x > 0.0 { 1 } else { -1 };
                     self.phase = 3;
                     self.t = 0.0;
@@ -122,7 +133,7 @@ impl Firefly {
             }
             _ => {
                 self.t += dt;
-                let v = (self.t / TALL_FIREFLIES.follow_time).min(1.0);
+                let v = (self.t / p.follow_time).min(1.0);
                 let e = sinf(v * HALF_PI);
                 self.x = self.fx + (self.tx - self.fx) * e;
                 self.y = self.fy + (self.ty - self.fy) * e;
@@ -141,7 +152,7 @@ mod tests {
 
     #[test]
     fn flies_to_target_then_brakes_near_it() {
-        let mut f = Firefly::spawn(0.0, 0.0, 1000.0, 0.0);
+        let mut f = Firefly::spawn(0.0, 0.0, 1000.0, 0.0, crate::types::DIFF_NORMAL);
         for _ in 0..240 {
             f.step(1.0 / 60.0, -500.0, 0.0);
             if f.phase >= 2 {
@@ -154,7 +165,7 @@ mod tests {
 
     #[test]
     fn follow_jumps_210_toward_player() {
-        let mut f = Firefly::spawn(0.0, 0.0, 300.0, 0.0);
+        let mut f = Firefly::spawn(0.0, 0.0, 300.0, 0.0, crate::types::DIFF_NORMAL);
         for _ in 0..400 {
             f.step(1.0 / 60.0, 0.0, 1000.0); // jugador arriba
             if f.phase == 3 {
@@ -170,7 +181,7 @@ mod tests {
 
     #[test]
     fn invincible_at_first_and_dies_after_four_hits() {
-        let mut f = Firefly::spawn(0.0, 0.0, 300.0, 0.0);
+        let mut f = Firefly::spawn(0.0, 0.0, 300.0, 0.0, crate::types::DIFF_NORMAL);
         f.damage(10.0);
         assert!(f.hp == 4.0); // aun invencible
         f.step(0.2, 0.0, 0.0);

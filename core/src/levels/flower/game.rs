@@ -2,7 +2,6 @@
 use super::anim_man_gen as am;
 use super::consts::*;
 use super::hits::*;
-use super::props_gen::HP;
 use super::sim::*;
 use crate::types::*;
 
@@ -13,6 +12,7 @@ pub struct FlowerGame {
     pub sim: FlowerSim,
     pub sfx: u32,
     pub ride: i8,
+    pub ignore_plat: i8,
     pub last_target: u8,
     pub last_idx: u8,
     pub started: bool,
@@ -37,6 +37,7 @@ pub fn init(state: &mut GameState) {
         sim: FlowerSim::new(state.rng),
         sfx: 0,
         ride: -1,
+        ignore_plat: -1,
         last_target: 0,
         last_idx: 0,
         started: false,
@@ -52,8 +53,8 @@ pub fn init(state: &mut GameState) {
         y: FLOWER_POS.1,
         half_w: 100.0,
         half_h: 160.0,
-        hp: HP as f32,
-        max_hp: HP as f32,
+        hp: max_hp(crate::types::DIFF_NORMAL),
+        max_hp: max_hp(crate::types::DIFF_NORMAL),
         hit_flash: 0.0,
         anim_id: 0,
         anim_time: 0.0,
@@ -68,20 +69,49 @@ pub fn init(state: &mut GameState) {
 /// Level.startBattle_cr dispara OnIntroEvent 0.25 s despues del intro de Cuphead.
 pub const INTRO_EVENT_T: f32 = 0.9;
 
+pub fn ignore_current_platform(state: &mut GameState) {
+    let g = game(state);
+    g.ignore_plat = g.ride;
+    g.ride = -1;
+}
+
+/// Avanza las plataformas `frames` cuadros antes de la traza (tiempo entre `Start()` y `Level.Started`).
+#[cfg(test)]
+pub fn preroll_plats(state: &mut GameState, frames: u32, dt: f32) {
+    let g = game(state);
+    g.sim.plats = super::plats::init();
+    for _ in 0..frames {
+        super::plats::step(&mut g.sim.plats, -1, dt);
+    }
+}
+
+/// Corre la intro de la flor durante las tarjetas (como las ranas): la traza de Steam empieza en
+/// Level.Started, con Cagney ya en man_idle.
+pub fn preroll_intro(state: &mut GameState, frames: u32) {
+    for _ in 0..frames {
+        update_intro(state, 1.0 / 60.0);
+    }
+}
+
 pub fn update_intro(state: &mut GameState, dt: f32) {
+    if state.intro_state == crate::types::INTRO_STATE_SPAWN {
+        platforms_after_player(state);
+    }
+    let ride = if state.intro_state == crate::types::INTRO_STATE_SPAWN { game(state).ride } else { -1 };
     let g = game(state);
     let c0 = g.intro_clock;
     g.intro_clock += dt;
     if c0 < INTRO_EVENT_T && g.intro_clock >= INTRO_EVENT_T {
         g.sim.intro_event();
     }
-    g.sim.step_intro(dt);
+    g.sim.step_intro(dt, ride);
     g.sfx = g.sim.ev as u32;
 }
 
 pub fn update(state: &mut GameState, dt: f32) {
     let (py, _, _) = player_hurtbox(state.y, state.grounded, state.ducking, state.dash_timer > 0.0);
     let px = state.x;
+    let feet_y = state.y;
     let won = state.level_won;
     state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);
     platforms_after_player(state);
@@ -91,7 +121,7 @@ pub fn update(state: &mut GameState, dt: f32) {
         g.sim.start_fight();
     }
     let ride = g.ride;
-    g.sim.step(dt, px, py, ride);
+    g.sim.step(dt, px, py, feet_y, ride);
     g.sfx = g.sim.ev as u32 | g.sim.sfx << 24;
     let hp = g.sim.hp;
     let shake = core::mem::take(&mut g.sim.shake);
@@ -99,7 +129,7 @@ pub fn update(state: &mut GameState, dt: f32) {
     if shake > 0.0 {
         crate::vfx::trigger_shake(state, shake, 0.4);
     }
-    if hp <= 0.0 && !won {
+    if hp <= 0.0 && !won && !trace_owns_hp() {
         kill(state);
     }
     if state.level_won {
@@ -127,7 +157,11 @@ fn kill(state: &mut GameState) {
     if g.sim.mini.alive && !g.sim.mini.dead {
         g.sim.kill_mini();
     }
-    g.sim.man.set_trigger(if g.sim.phase2 { am::P_PHASETWODEATH } else { am::P_PHASEONEDEATH });
+    g.sim.man.set_trigger(if g.sim.mode == crate::types::DIFF_EASY {
+        am::P_PHASEONEDEATH
+    } else {
+        am::P_PHASETWODEATH
+    });
     state.enemy.hp = 0.0;
     state.level_won = true;
     state.is_shooting = false;
@@ -193,10 +227,44 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
         }
         _ => {}
     }
-    if s.hp <= 0.0 {
+    if s.hp <= 0.0 && !trace_owns_hp() {
         s.hp = 0.0;
         kill(state);
     }
+}
+
+#[cfg(test)]
+std::thread_local! {
+    /// Replay asistido con check_boss=0: la vida del jefe la manda la traza (tambien su muerte).
+    pub static TRACE_HP_ASSIST: core::cell::Cell<bool> = const { core::cell::Cell::new(false) };
+}
+
+fn trace_owns_hp() -> bool {
+    #[cfg(test)]
+    if TRACE_HP_ASSIST.with(|c| c.get()) {
+        return true;
+    }
+    false
+}
+
+/// Replay asistido (trazas con check_boss=0): la vida del jefe se toma de Steam, como en las ranas.
+#[cfg(test)]
+pub fn set_boss_hp(state: &mut GameState, hp: f32) {
+    TRACE_HP_ASSIST.with(|c| c.set(true));
+    if state.level_won {
+        return;
+    }
+    game(state).sim.hp = hp;
+    state.enemy.hp = hp.max(0.0);
+    if hp <= 0.0 {
+        kill(state);
+    }
+}
+
+/// Replay asistido: altura real de la plataforma `i` (orden PLAT_X: B, C, A) leida de `_av.jsonl`.
+#[cfg(test)]
+pub fn sync_plat_y(state: &mut GameState, i: usize, y: f32, dt: f32) {
+    super::plats::sync_y(&mut game(state).sim.plats[i], y, dt);
 }
 
 pub fn vulnerable(state: &GameState) -> bool {
@@ -204,7 +272,27 @@ pub fn vulnerable(state: &GameState) -> bool {
 }
 
 pub fn death_progress(state: &GameState) -> f32 {
-    ((HP as f32 - state.enemy.hp) / HP as f32).clamp(0.0, 1.0)
+    let hp = state.enemy.max_hp.max(1.0);
+    ((hp - state.enemy.hp) / hp).clamp(0.0, 1.0)
+}
+
+/// Level.mode elegido (game_set_difficulty corre despues de init): vida y estados de GetMode(mode).
+pub fn apply_difficulty(state: &mut GameState) {
+    let d = state.difficulty;
+    // misma semilla que game_init_flower (FlowerSim::new(state.rng)): game_set_difficulty corre justo despues
+    let seed = state.rng;
+    let g = game(state);
+    let old = g.sim;
+    let mut sim = FlowerSim::new_mode(seed, d);
+    // conserva lo que ya corrio (plataformas, animadores de la intro, reloj)
+    sim.plats = old.plats;
+    sim.man = old.man;
+    sim.vine = old.vine;
+    sim.twinkle = old.twinkle;
+    g.sim = sim;
+    let hp = g.sim.hp;
+    state.enemy.hp = hp;
+    state.enemy.max_hp = hp;
 }
 
 /// Camara Relative: x = lerp(-80, 30, porcentaje del jugador dentro de la arena).

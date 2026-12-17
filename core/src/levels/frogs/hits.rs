@@ -23,8 +23,13 @@ pub fn morph_box() -> (f32, f32, f32, f32) {
     (MORPH_POS.0 - 180.3 * 0.9, MORPH_POS.1 + 329.2 * 0.9, 282.0 * 0.9, 338.3 * 0.9)
 }
 /// El objetivo secreto del demonio esta desactivado en el original.
-const DEMON_TRIGGER_ACTIVE: bool = false;
-const DEMON_BOX: (f32, f32, f32) = (-139.0, 81.0, 42.8);
+pub(super) const DEMON_TRIGGER_ACTIVE: bool = false;
+pub(super) const DEMON_BOX: (f32, f32, f32) = (-139.0, 81.0, 42.8);
+
+#[inline]
+fn sq(x: f32) -> f32 {
+    x * x
+}
 
 /// Una bala del jugador (circulo) toca algun objetivo. Guarda cual en FrogsGame.last_target.
 pub fn circle_hits(state: &mut GameState, cx: f32, cy: f32, r: f32) -> bool {
@@ -33,7 +38,7 @@ pub fn circle_hits(state: &mut GameState, cx: f32, cy: f32, r: f32) -> bool {
     let (sb, tb) = (short_box(g), tall_box(g));
     let mut found = (T_NONE, 0u8);
     for (i, f) in s.fireflies.iter().enumerate() {
-        if f.collidable() && (cx - f.x + 7.0).powi(2) + (cy - f.y).powi(2) <= (50.0 + r).powi(2) {
+        if f.collidable() && sq(cx - f.x + 7.0) + sq(cy - f.y) <= sq(50.0 + r) {
             found = (T_FIREFLY, i as u8);
             break;
         }
@@ -69,27 +74,61 @@ pub fn circle_hits(state: &mut GameState, cx: f32, cy: f32, r: f32) -> bool {
     found.0 != T_NONE
 }
 
+/// "Damage Shit!": caja 240x40 en el centro de la bala (AbstractFrogsLevelSlotBullet.Start).
+/// La caja del prefab (185x40, +15) NO hace dano: es la plataforma donde se para el jugador.
+pub(super) fn slot_damage_box(b: &SlotBullet) -> (f32, f32, f32, f32) {
+    (b.x, b.y, 120.0, 20.0)
+}
+
+/// Pelota del tigre (circulo que dana).
+pub(super) fn tiger_ball(b: &SlotBullet) -> (f32, f32, f32) {
+    (b.x + 7.0, b.y - 30.0 + b.ball_off, 40.0)
+}
+
+/// Llama del bisonte (si esta encendida): local (0,30); hacia abajo gira 180 y baja 115. Su caja la anima Big.
+pub(super) fn bison_flame(b: &SlotBullet) -> Option<(f32, f32, f32, f32)> {
+    if b.kind != MODE_BISON || !b.flame_on {
+        return None;
+    }
+    let c = bison_flame_col(if b.big { b.big_t } else { -1.0 });
+    let cy = if b.up { b.y + 30.0 + c.1 } else { b.y + 30.0 - 115.0 - c.1 };
+    Some((b.x + c.0, cy, c.2 * 0.5, c.3 * 0.5))
+}
+
+/// HurtBox del oni (columna de llamas) y su ParryBox.
+pub(super) fn oni_flame(b: &SlotBullet) -> (f32, f32, f32, f32) {
+    (b.x + 0.7, b.y + 114.0, 16.0, 16.0 * DEMON.flame_height)
+}
+pub(super) fn oni_parry(b: &SlotBullet) -> (f32, f32, f32, f32) {
+    (b.x + 1.0, b.y + 118.0, 27.0, 16.0 * DEMON.parry_height)
+}
+
 fn slot_hits(b: &SlotBullet, px: f32, py: f32, hw: f32, hh: f32) -> bool {
-    // "Damage Shit!": caja 240x40 en el centro de la bala (AbstractFrogsLevelSlotBullet.Start).
-    // La caja del prefab (185x40, +15) NO hace dano: es la plataforma donde se para el jugador.
-    if box_box(b.x, b.y, 120.0, 20.0, px, py, hw, hh) {
+    let d = slot_damage_box(b);
+    if box_box(d.0, d.1, d.2, d.3, px, py, hw, hh) {
         return true;
     }
     match b.kind {
-        MODE_TIGER => circle_box(b.x + 7.0, b.y - 30.0 + b.ball_off, 40.0, px, py, hw, hh),
-        MODE_BISON if b.flame_on => {
-            // Flame: local (0,30); hacia abajo gira 180 y baja 115. Su caja la anima el clip Big.
-            let c = bison_flame_col(if b.big { b.big_t } else { -1.0 });
-            let cy = if b.up { b.y + 30.0 + c.1 } else { b.y + 30.0 - 115.0 - c.1 };
-            box_box(b.x + c.0, cy, c.2 * 0.5, c.3 * 0.5, px, py, hw, hh)
+        MODE_TIGER => {
+            let (x, y, r) = tiger_ball(b);
+            circle_box(x, y, r, px, py, hw, hh)
         }
-        MODE_ONI => box_box(b.x + 0.7, b.y + 114.0, 16.0, 16.0 * DEMON.flame_height, px, py, hw, hh),
+        MODE_BISON => bison_flame(b).is_some_and(|f| box_box(f.0, f.1, f.2, f.3, px, py, hw, hh)),
+        MODE_ONI => {
+            let f = oni_flame(b);
+            box_box(f.0, f.1, f.2, f.3, px, py, hw, hh)
+        }
         _ => false,
     }
 }
 
 /// Media anchura y altura de la cara superior de la plataforma de cada bala (BoxCollider2D del prefab).
-fn platform(b: &SlotBullet) -> (f32, f32) {
+/// LevelPlayerMotor.HandleRaycasts lanza los rayos hacia abajo a lo ancho del collider del jugador (50):
+/// sigue parado mientras el borde de su caja pisa la plataforma (Steam 232809 f4217: centro a 93.6 px del
+/// centro de la tapa del tigre, que mide 90 de semiancho, y todavia salta desde ella).
+const FEET_HW: f32 = 25.0;
+
+pub(super) fn platform(b: &SlotBullet) -> (f32, f32) {
     let hw = if b.kind == MODE_TIGER { 90.0 } else { 92.5 };
     (hw, b.y + 15.0 + 20.0)
 }
@@ -105,10 +144,15 @@ pub fn platforms_before_player(state: &mut GameState) {
     let mut fall = false;
     if grounded && g.ride >= 0 {
         let b = &bullets[g.ride as usize];
-        let (hw, top) = platform(b);
-        if b.alive && (x - b.x).abs() <= hw {
+
+        // Sigue siendo hijo de la plataforma hasta el HandleRaycasts de este cuadro: la arrastra y el Move()
+        // lo deja sobre la tapa aunque ya se pase del borde; platforms_after_player lo suelta despues
+        // (Steam 232809 f4289: arrastre de -8 y y fija en el cuadro en que deja de estar grounded).
+        if b.alive {
             carry = b.x - g.ride_x;
-            gy = top;
+            // Move() fija y con directionManager.down del HandleRaycasts del cuadro anterior: la tapa de antes
+            // del ultimo paso de y_cr (Steam 232809 f5423: la serpiente aun rebota, y = -159.15 y no -158.64).
+            gy = g.ride_top;
         } else {
             g.ride = -1;
             fall = true;
@@ -116,22 +160,19 @@ pub fn platforms_before_player(state: &mut GameState) {
     } else if !grounded {
         for b in bullets.iter().filter(|b| b.alive) {
             let (hw, top) = platform(b);
-            if (x - b.x).abs() <= hw && top <= y + 1.0 && top > gy {
+            // HandleRaycasts acepta la tapa hasta 20 px por encima de los pies (Steam 232809 f5709: cae a -175.3
+            // con la tapa en -158.6 y aterriza)
+            if (x - b.x).abs() <= hw + FEET_HW && top < y + 20.0 && top > gy {
                 gy = top;
             }
         }
     }
     state.ground_y = gy;
-    if carry != 0.0 {
-        state.x = (state.x + carry).clamp(PLAYER_MIN_X, PLAYER_MAX_X);
-        // si la pared lo frena, la plataforma se le escapa por debajo
-        if (state.x - (x + carry)).abs() > 0.01
-            && (state.x - bullets[game(state).ride as usize].x).abs() > platform(&bullets[game(state).ride as usize]).0
-        {
-            fall = true;
-            game(state).ride = -1;
-        }
-    }
+    // ClampToBounds corre al final del FixedUpdate, despues de HandleRaycasts: contra la pared el arrastre lo
+    // deja fuera de la arena al lanzar los rayos (Steam 232809: pegado en -615, suelta la tapa en 5705).
+    let carried = state.x + carry;
+    state.x = carried.clamp(super::consts::PLAYER_MIN, super::consts::PLAYER_MAX);
+    game(state).wall_overshoot = carried - state.x;
     if grounded && game(state).ride >= 0 {
         state.y = gy;
     }
@@ -144,20 +185,30 @@ pub fn platforms_before_player(state: &mut GameState) {
 
 /// Despues de mover al jugador y antes de mover las balas: anota sobre que plataforma aterrizo.
 pub fn platforms_after_player(state: &mut GameState) {
-    let (x, y, grounded) = (state.x, state.y, state.grounded);
+    let (y, grounded) = (state.y, state.grounded);
+    let at_wall = state.x <= super::consts::PLAYER_MIN || state.x >= super::consts::PLAYER_MAX;
+    let x = if at_wall { state.x + game(state).wall_overshoot } else { state.x };
+    let on_platform = state.ground_y > GROUND_Y + 0.5; // el suelo de este cuadro era una tapa
     let g = game(state);
     g.ride = -1;
-    if !grounded || y <= GROUND_Y + 1.0 {
+    if !grounded || !on_platform {
         return;
     }
     for (i, b) in g.sim.morphed.bullets.iter().enumerate() {
         let (hw, top) = platform(b);
-        if b.alive && (x - b.x).abs() <= hw && (top - y).abs() < 2.0 {
+        // HandleRaycasts aterriza a menos de 20 px de la tapa; el Move() del cuadro siguiente baja y
+        if b.alive && (x - b.x).abs() <= hw + FEET_HW && (y - top).abs() < 20.0 {
             g.ride = i as i8;
             g.ride_x = b.x;
+            g.ride_top = top;
             return;
         }
     }
+    // ya no hay tapa bajo sus pies: deja de estar grounded y cae desde el cuadro siguiente
+    state.grounded = false;
+    state.jump_timer = -crate::player::COYOTE_TIME;
+    state.y_norm = 0.0;
+    state.ground_y = GROUND_Y;
 }
 
 /// Dano al jugador (rana baja/alta, maquina, proyectiles). Quita los proyectiles que mueren al tocar.
@@ -173,10 +224,12 @@ pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) ->
         let b = tb;
         hit |= box_box(b.0, b.1, b.2, b.3, px, py, hw, hh);
     }
-    if s.morphed.active && !s.morphed.dead {
+    // FrogsLevelMorphed.OnCollisionPlayer: el choque con la maquina suena como el aplauso (clap_shock)
+    let morph_hit = s.morphed.active && !s.morphed.dead && {
         let b = morph_box();
-        hit |= box_box(b.0, b.1, b.2, b.3, px, py, hw, hh);
-    }
+        box_box(b.0, b.1, b.2, b.3, px, py, hw, hh)
+    };
+    hit |= morph_hit;
     for f in s.fireballs.iter_mut().filter(|f| f.alive) {
         let dir = if f.vx >= 0.0 { 1.0 } else { -1.0 };
         if circle_box(f.x + 35.0 * dir, f.y, 35.0, px, py, hw, hh) {
@@ -206,12 +259,18 @@ pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) ->
             hit = true;
         }
     }
+    if morph_hit {
+        game(state).pend |= FSFX_CLAP_SHOCK;
+    }
     hit
 }
 
 /// Parry: bolas de fuego rosas, caja de parry del oni y la palanca de la maquina.
 pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
     if state.hp <= 0 || state.level_won || state.hit_stun_timer > 0.0 || state.parry_timer <= 0.0 {
+        return false;
+    }
+    if super::assist::trace_assist() {
         return false;
     }
     let (px, py) = (state.x, player_cy);
@@ -222,23 +281,22 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
             if f.alive && f.parry {
                 let dir = if f.vx >= 0.0 { 1.0 } else { -1.0 };
                 let (cx, cy) = (f.x + 35.0 * dir, f.y);
-                if (cx - px).powi(2) + (cy - py).powi(2) <= (PARRY_RADIUS + 35.0).powi(2) {
+                if sq(cx - px) + sq(cy - py) <= sq(PARRY_RADIUS + 35.0) {
                     hit = Some((cx, cy, 0, i));
                 }
             }
         }
         if hit.is_none() && s.morphed.handle_enabled {
             let (cx, cy) = SWITCH_POS;
-            if (cx - px).powi(2) + (cy - py).powi(2) <= (PARRY_RADIUS + SWITCH_RADIUS).powi(2) {
+            if sq(cx - px) + sq(cy - py) <= sq(PARRY_RADIUS + SWITCH_RADIUS) {
                 hit = Some((cx, cy, 1, 0));
             }
         }
         if hit.is_none() {
             for (i, b) in s.morphed.bullets.iter().enumerate() {
                 if b.alive && b.kind == MODE_ONI {
-                    let (cx, cy) = (b.x + 1.0, b.y + 118.0);
-                    let hh = 16.0 * DEMON.parry_height;
-                    if circle_box(px, py, PARRY_RADIUS, cx, cy, 27.0, hh) {
+                    let (cx, cy, phw, hh) = oni_parry(b);
+                    if circle_box(px, py, PARRY_RADIUS, cx, cy, phw, hh) {
                         hit = Some((cx.clamp(px - 40.0, px + 40.0), py, 2, i));
                     }
                 }
@@ -254,6 +312,31 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
     }
     do_parry(state, cx, cy);
     true
+}
+
+/// Arnes: parry grabado en Steam. Consume el objeto parryable del nivel mas cercano (la palanca si esta
+/// activa); el rebote del jugador lo hace el arnes con do_parry.
+pub fn parry_from_trace(state: &mut GameState) {
+    let px = state.x;
+    let s = &mut game(state).sim;
+    if s.morphed.handle_enabled {
+        s.morphed.parry_switch();
+        return;
+    }
+    let near = |x: f32| (x - px).abs();
+    if let Some(f) =
+        s.fireballs.iter_mut().filter(|f| f.alive && f.parry).min_by(|a, b| near(a.x).total_cmp(&near(b.x)))
+    {
+        f.alive = false;
+    } else if let Some(b) = s
+        .morphed
+        .bullets
+        .iter_mut()
+        .filter(|b| b.alive && b.kind == MODE_ONI)
+        .min_by(|a, b| near(a.x).total_cmp(&near(b.x)))
+    {
+        b.alive = false;
+    }
 }
 
 pub const FROGS_LIMITS: (f32, f32) = (GROUND_Y, CEILING_Y);

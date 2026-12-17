@@ -58,22 +58,8 @@ pub fn try_parry_qmark(state: &mut GameState, player_cy: f32) -> bool {
         if dx * dx + dy * dy > reach * reach {
             continue;
         }
-        state.sfx_flags |= SFX_PARRY;
         state.slime.qmark_gone |= 1u8 << i;
-        state.parry_timer = 0.0;
-        state.parry_ready = true;
-        state.parries_count = state.parries_count.saturating_add(1);
-        state.grounded = false;
-        state.jump_holding = false;
-        state.y_norm = PARRY_POWER;
-        state.hitstop_timer = HITSTOP_TIME;
-        state.super_meter = (state.super_meter + EX_COST).min(SUPER_METER_MAX);
-        if state.super_meter >= SUPER_METER_MAX {
-            state.sfx_flags |= SFX_PARRY_FULL;
-        } else {
-            state.sfx_flags |= SFX_PARRY_POWER;
-        }
-        crate::vfx::spawn_vfx(state, VFX_PARRY, 0, cx, cy, 0.0, 0.0, 0.0, 0.0, 1);
+        crate::levels::common::do_parry(state, cx, cy);
         return true;
     }
     false

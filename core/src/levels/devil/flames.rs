@@ -218,7 +218,6 @@ pub(super) fn update_flames(state: &mut GameState, dt: f32) {
                         let r = 30.0;
                         if fl.bounces_left > 0 {
                             if (fl.vx < 0.0 && fl.x < -700.0 + r) || (fl.vx > 0.0 && fl.x > 700.0 - r) {
-                                fl.x = fl.x.clamp(-700.0 + r, 700.0 - r);
                                 fl.old_vx = -fl.vx;
                                 fl.old_vy = fl.vy;
                                 fl.vx = 0.0;
@@ -227,8 +226,7 @@ pub(super) fn update_flames(state: &mut GameState, dt: f32) {
                                 fl._fpad = (fl._fpad & 0x03) | (1 << 2); // wall squash
                                 fl.bounces_left -= 1;
                                 state.devil.sfx_flags |= DEVIL_SFX_BOUNCE;
-                            } else if fl.vy > 0.0 && fl.y > 360.0 - r {
-                                fl.y = 360.0 - r;
+                            } else if fl.vy > 0.0 && fl.y > 360.0 + r {
                                 fl.old_vx = fl.vx;
                                 fl.old_vy = -fl.vy;
                                 fl.vx = 0.0;
@@ -240,7 +238,6 @@ pub(super) fn update_flames(state: &mut GameState, dt: f32) {
                             }
                         }
                         if fl.vy < 0.0 && fl.y < DEVIL_GROUND_Y + r {
-                            fl.y = DEVIL_GROUND_Y + r;
                             fl.old_vx = fl.vx;
                             fl.old_vy = -fl.vy;
                             fl.vx = 0.0;
@@ -275,7 +272,7 @@ pub(super) fn update_flames(state: &mut GameState, dt: f32) {
                     }
                     fl.x += fl.vx * dt;
                     fl.y = 50.0 + sinf(t_act * core::f32::consts::TAU / 1.5) * 10.0;
-                    if fl.x.abs() > 1200.0 {
+                    if fl.x.abs() > 1500.0 {
                         fl.active = false;
                     }
                 }

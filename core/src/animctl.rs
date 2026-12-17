@@ -69,6 +69,11 @@ pub struct Animator {
     /// Una sola transicion por `step`, como el Animator de Unity (el estado nuevo evalua sus transiciones
     /// en la siguiente actualizacion). Apagado por defecto: los jefes ya validados encadenan.
     pub one_transition: bool,
+    /// Has Exit Time con exitTime < 1 en un clip con bucle: Unity solo sale al cruzar `n + exitTime` en este paso (no
+    /// en cualquier punto posterior de la vuelta). Woodpecker Attack -> Moving_Up (exit 0): isAttacking baja en la
+    /// vuelta 2.4 y el cambio llega al pasar por 3.0 (Steam 144823 f909 -> f920). Apagado por defecto: los jefes ya
+    /// validados usan la regla anterior.
+    pub exit_cross: bool,
 }
 
 impl Animator {
@@ -82,6 +87,7 @@ impl Animator {
             seq: 0,
             fresh: true,
             one_transition: false,
+            exit_cross: false,
         }
     }
 
@@ -154,21 +160,13 @@ impl Animator {
         }
         for _ in 0..8 {
             let st = &table.states[self.state as usize];
+            // Un estado sin clip (Motion None) dura 1 s en Unity y se repite: Has Exit Time espera el final de
+            // esa vuelta (Flower Main_Vine Off -> Main_Vine_Intro: el polen de la fase 2 sale 15-55 cuadros tarde).
+            let (len, looped) = if st.len > 0.0 { (st.len, st.looped) } else { (1.0, true) };
             let (t0, t1) = (self.t, self.t + dt * st.speed);
-            let looping = st.looped && st.len > 0.0;
-            let (k0, k1) = if looping { ((t0 / st.len) as i32, (t1 / st.len) as i32) } else { (0, 0) };
-            for e in st.events {
-                // en clips con bucle el evento vuelve a dispararse en cada vuelta
-                for k in k0..=k1 {
-                    let te = e.t + k as f32 * st.len;
-                    if te > 0.0 && te >= t0 && te < t1 {
-                        fired |= 1 << e.id;
-                    }
-                }
-            }
-            self.t = t1;
-            dt = 0.0;
-            let norm = if st.len > 0.0 { self.t / st.len } else { 1.0 };
+            let looping = looped;
+            let (k0, k1) = if looping { ((t0 / len) as i32, (t1 / len) as i32) } else { (0, 0) };
+            let norm = if len > 0.0 { t1 / len } else { 1.0 };
             // Has Exit Time: en clips con bucle se cumple en cada vuelta (fraccion >= exit o al cruzar el final)
             let crossed = looping && k1 > k0;
             let exit_ok = |exit: f32| -> bool {
@@ -200,13 +198,22 @@ impl Animator {
                 if !looping || exit >= 1.0 || t1 <= t0 {
                     return None;
                 }
-                let n = (t1 / st.len - exit).floor();
-                let point = (n + exit) * st.len;
+                let n = crate::math::floorf(t1 / len - exit);
+                let point = (n + exit) * len;
                 (point > t0 && point <= t1).then_some(t1 - point)
             };
             if chosen.is_none() {
                 for tr in st.trans {
                     if !self.conds_ok(tr) {
+                        continue;
+                    }
+                    if self.exit_cross && tr.has_exit && looping && tr.exit < 1.0 {
+                        let n = crate::math::floorf(t1 / len - tr.exit);
+                        let point = (n + tr.exit) * len;
+                        if point > t0 && point <= t1 {
+                            chosen = Some((*tr, t1 - point));
+                            break;
+                        }
                         continue;
                     }
                     let skipped = if tr.has_exit && !exit_ok(tr.exit) { skipped_exit(tr.exit) } else { None };
@@ -219,10 +226,10 @@ impl Animator {
                         if looping && tr.exit >= 1.0 {
                             // Union sale al terminar la vuelta: el tiempo arrastrado es solo el
                             // sobrepaso del limite (t puede llevar varias vueltas acumuladas).
-                            let lap = (self.t / st.len) as i32 as f32;
-                            (self.t - lap * st.len).max(0.0)
+                            let lap = (t1 / len) as i32 as f32;
+                            (t1 - lap * len).max(0.0)
                         } else {
-                            (self.t - tr.exit * st.len).max(0.0)
+                            (t1 - tr.exit * len).max(0.0)
                         }
                     } else {
                         0.0
@@ -231,6 +238,23 @@ impl Animator {
                     break;
                 }
             }
+            // Si sale por Exit Time antes de volver a t=0 del bucle, los eventos en el punto de salida
+            // (o de la vuelta siguiente) ya pertenecen al nuevo estado y no deben re-dispararse.
+            let ev_end = match chosen {
+                Some((tr, carry)) if tr.has_exit => (t1 - carry).max(t0),
+                _ => t1,
+            };
+            for e in st.events {
+                // en clips con bucle el evento vuelve a dispararse en cada vuelta
+                for k in k0..=k1 {
+                    let te = e.t + k as f32 * len;
+                    if te > 0.0 && te >= t0 && te < ev_end {
+                        fired |= 1 << e.id;
+                    }
+                }
+            }
+            self.t = t1;
+            dt = 0.0;
             let Some((tr, carry)) = chosen else { break };
             self.take(&tr, carry);
             fired |= start_events(table, self.state);
@@ -246,6 +270,76 @@ impl Animator {
     pub fn clip_time(&self, table: &AnimTable) -> f32 {
         let st = &table.states[self.state as usize];
         if st.looped || st.len <= 0.0 { self.t } else { self.t.min(st.len) }
+    }
+}
+
+/// Animator compacto para estados que tienen que caber en GameState.level_data: estado, bools y triggers de los
+/// parametros 0..8, el primer paso pendiente, `exit_cross` y el tiempo en el estado (8 bytes en vez de 36).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct MiniAnimator {
+    pub state: u8,
+    pub bools: u8,
+    pub triggers: u8,
+    flags: u8,
+    pub t: f32,
+}
+
+const MINI_FRESH: u8 = 1;
+const MINI_EXIT_CROSS: u8 = 2;
+
+impl MiniAnimator {
+    pub const fn new(table: &AnimTable, exit_cross: bool) -> Self {
+        MiniAnimator {
+            state: table.default,
+            bools: 0,
+            triggers: 0,
+            flags: MINI_FRESH | if exit_cross { MINI_EXIT_CROSS } else { 0 },
+            t: 0.0,
+        }
+    }
+
+    fn full(&self) -> Animator {
+        Animator {
+            state: self.state,
+            t: self.t,
+            bools: self.bools as u32,
+            triggers: self.triggers as u32,
+            ints: [0; 8],
+            seq: 0,
+            fresh: self.flags & MINI_FRESH != 0,
+            one_transition: false,
+            exit_cross: self.flags & MINI_EXIT_CROSS != 0,
+        }
+    }
+
+    /// Animator::step con el estado completo reconstruido.
+    pub fn step(&mut self, table: &AnimTable, dt: f32) -> u64 {
+        let mut a = self.full();
+        let ev = a.step(table, dt);
+        self.state = a.state;
+        self.t = a.t;
+        self.bools = a.bools as u8;
+        self.triggers = a.triggers as u8;
+        self.flags = (self.flags & !MINI_FRESH) | if a.fresh { MINI_FRESH } else { 0 };
+        ev
+    }
+
+    pub fn play(&mut self, s: u8) {
+        self.state = s;
+        self.t = 0.0;
+        self.flags |= MINI_FRESH;
+    }
+
+    pub fn set_trigger(&mut self, p: u8) {
+        self.triggers |= 1 << p;
+    }
+
+    pub fn set_bool(&mut self, p: u8, v: bool) {
+        if v {
+            self.bools |= 1 << p;
+        } else {
+            self.bools &= !(1 << p);
+        }
     }
 }
 

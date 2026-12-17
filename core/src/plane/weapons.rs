@@ -1,6 +1,5 @@
 //! PlanePlayerWeaponManager.cs: arma basica, EX (ex_cr), super (super_cr, ver super_bomb.rs) y
 //! cambio peashot <-> bomba.
-use super::bomb::*;
 use super::peashot::{Peashot, PeashotShot, RAPID_FIRE_RATE, WeaponCore, muzzle};
 use super::projectiles::*;
 

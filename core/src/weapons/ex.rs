@@ -94,7 +94,7 @@ pub fn update_ex_bullets(state: &mut GameState, dt: f32) {
         if can_damage
             && ex.boss_cd <= 0.0
             && enemy_hit_circle(cx, cy, EX_RADIUS, state)
-            && damage_boss(state, EX_DAMAGE, false)
+            && damage_boss(state, EX_DAMAGE, false, true)
         {
             state.ex_bullets[i].boss_cd = EX_DAMAGE_RATE;
             if record_ex_impact(state, i, hx, hy) {
@@ -124,7 +124,7 @@ pub fn update_ex_bullets(state: &mut GameState, dt: f32) {
             let (rcx, rcy, rhw, rhh) = radish_hurtbox(&state.veggies.radish);
             if (cx - rcx).abs() < (rhw + EX_RADIUS) && (cy - rcy).abs() < (rhh + EX_RADIUS) {
                 state.ex_bullets[i].radish_cd = EX_DAMAGE_RATE;
-                damage_radish(state, EX_DAMAGE, false);
+                damage_radish(state, EX_DAMAGE, false, true);
                 if record_ex_impact(state, i, hx, hy) {
                     continue;
                 }
@@ -136,7 +136,7 @@ pub fn update_ex_bullets(state: &mut GameState, dt: f32) {
                 let eb = state.enemy_bullets[idx];
                 if eb.active
                     && crate::levels::veggies::carrot_minis::collider_on(&eb)
-                    && mini_carrot_hurtbox_hit(cx, cy, EX_RADIUS, &eb)
+                    && mini_carrot_hurtbox_hit(cx, cy, EX_RADIUS, &eb, mini_scale(idx))
                 {
                     // hitBox activo tambien durante dying_cr (absorbe la bala; health ya <= 0)
                     state.enemy_bullets[idx].hp -= EX_DAMAGE;
@@ -156,7 +156,13 @@ pub fn update_ex_bullets(state: &mut GameState, dt: f32) {
         } else {
             (820.0, -460.0, 760.0)
         };
-        if ex.x < -ex_lim || ex.x > ex_lim || ex.y < ey_min || ex.y > ey_max {
+        let off = if crate::levels::is_platforming(state.level_id) {
+            // mismos margenes que en las arenas (820 = 640 + 180, -460 = -360 - 100, 760 = 360 + 400) sobre la camara
+            !crate::levels::platforming_on_screen(state, ex.x, ex.y, (180.0, 100.0, 400.0))
+        } else {
+            ex.x < -ex_lim || ex.x > ex_lim || ex.y < ey_min || ex.y > ey_max
+        };
+        if off {
             state.ex_bullets[i].active = false;
         }
     }

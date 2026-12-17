@@ -184,12 +184,17 @@ pub static STATES: [State; 4] = [
 ];
 
 pub fn pattern_by_id(id: &str) -> Option<Pattern> {
-    match id.to_ascii_uppercase().as_str() {
-        "L" => Some(Pattern::Laser),
-        "H" => Some(Pattern::PodHands),
-        "S" => Some(Pattern::GattlingGun),
-        "V" => Some(Pattern::VineHands),
-        "D" => Some(Pattern::Nothing),
-        _ => None,
+    if id.eq_ignore_ascii_case("L") {
+        Some(Pattern::Laser)
+    } else if id.eq_ignore_ascii_case("H") {
+        Some(Pattern::PodHands)
+    } else if id.eq_ignore_ascii_case("S") {
+        Some(Pattern::GattlingGun)
+    } else if id.eq_ignore_ascii_case("V") {
+        Some(Pattern::VineHands)
+    } else if id.eq_ignore_ascii_case("D") {
+        Some(Pattern::Nothing)
+    } else {
+        None
     }
 }

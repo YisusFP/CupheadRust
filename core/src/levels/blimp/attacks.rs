@@ -12,7 +12,7 @@ mod basic;
 pub use self::basic::{shoot_update, tornado_update};
 
 fn sp(game: &BlimpGame) -> &'static props::State {
-    &props::STATES[game.state_index as usize]
+    game.cur_state()
 }
 
 /// select_constellation_cr (evento Select_Constellation_cr de Big_Cloud).
@@ -215,7 +215,7 @@ pub fn gemini_update(game: &mut BlimpGame, dt: f32) {
 /// Fin de una constelacion: Big_Cloud (evento -> Appear) y velocidad normal.
 fn end_constellation(game: &mut BlimpGame) {
     game.lady.l1.play(la::S_L1_BIG_CLOUD);
-    game.lady.speed = lady::ORIGINAL_SPEED;
+    game.lady.speed = game.original_speed();
     game.lady.sub = 99;
     game.lady.fading = false;
     game.lady.dim_target = 0.0;

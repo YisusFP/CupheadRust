@@ -31,14 +31,17 @@ pub(super) fn start_dash(state: &mut GameState, input: &InputState, dt: f32) {
         if !state.grounded {
             // DashManager.State.Start: sin gravedad ni empuje, pero Move() aun aplica la velocidad y previa;
             // velocityManager.y = 0 llega con Dashing (Steam 122534: y 124.98 -> 118.70 en 1624, luego fija).
-            state.y += -state.y_norm * MAX_SPEED_Y * dt;
+            state.y += -state.y_norm.clamp(-1.0, 1.0) * MAX_SPEED_Y * dt;
         }
         state.y_norm = 0.0;
         state.ducking = false;
         state.locked = false;
         state.is_shooting = false;
         state.parry_timer = 0.0; // OnDashCancel en LevelPlayerParryEffect.cs
-        crate::vfx::spawn_vfx(state, VFX_DASH_DUST, 0, state.x, state.y, 0.0, 0.0, 0.0, 0.0, state.dash_dir);
+        state.parry_fx = 0;
+        if crate::weapons::loadout::charm(state) != CHARM_SMOKE_DASH {
+            crate::vfx::spawn_vfx(state, VFX_DASH_DUST, 0, state.x, state.y, 0.0, 0.0, 0.0, 0.0, state.dash_dir);
+        }
         if !state.grounded {
             state.air_dash_used = true;
         }
@@ -54,20 +57,66 @@ pub(super) fn step_dash(state: &mut GameState, input: &InputState, dt: f32, min_
         state.x += (state.dash_dir as f32) * DASH_SPEED * dt;
         state.x = state.x.clamp(min_x, max_x);
     }
+    // LevelPlayerMotor.Move(): con Grounded al inicio de Move() fija y = directionManager.down.pos.y tambien
+    // durante el dash (Steam 134605 f636: dash en tierra sobre una plataforma que se mueve).
+    let on_platform = (state.level_id == LEVEL_FLOWER && state.ground_y > -199.5)
+        || (state.level_id == LEVEL_FROGS && state.ground_y > crate::levels::frogs::FROGS_GROUND_Y + 0.5);
+    if state.grounded && !(state.level_id == LEVEL_DEVIL && state.devil.underground) && !on_platform {
+        state.y = state.ground_y;
+    }
     state.dash_timer = if next_timer <= 1e-5 { 0.0 } else { next_timer };
     if state.dash_timer <= 0.0 {
         refresh_ducking(state, input);
+        // DashComplete: P. Sugar hace ForceParry
+        if crate::weapons::loadout::charm(state) == CHARM_PARRY_PLUS {
+            super::force_parry(state);
+        }
+    }
+    // DashManager.State.End solo vuelve a Ready si Grounded (LevelPlayerMotor.cs:1760-1778): un dash que
+    // termina en el aire (aunque empezara en tierra) bloquea otro dash hasta aterrizar (Steam 134605 f1348).
+    if state.dash_timer <= 0.0 && !state.grounded {
+        state.air_dash_used = true;
+    }
+    if state.level_id == LEVEL_DEVIL && !state.devil.underground {
+        state.ground_y = crate::levels::devil::phase1_ground_y(state);
+        if state.grounded && state.devil.hole_open && crate::levels::devil::in_hole_x(state.x) {
+            state.grounded = false;
+            state.y_norm = 0.0;
+            state.devil.plunging_hole = true;
+        }
+        if state.devil.hole_open && state.y < -481.6 {
+            crate::levels::devil::start_underground_transition(state);
+        }
+    }
+    if state.level_id == LEVEL_DEVIL && state.devil.underground && state.grounded {
+        crate::levels::devil::sync_grounded_platform(state);
     }
     if state.dash_timer <= 0.0 && state.grounded {
         state.dash_cooldown = DASH_COOLDOWN + dt; // 1 frame End + 0.10s cooldown en suelo
-    } else if state.dash_timer <= 0.0 && !(state.level_id == LEVEL_DEVIL && state.devil.underground) {
-        // DashComplete() dentro de HandleDash: HandleFalling ya suma gravedad desde velocity.y = 0 en
-        // este mismo FixedUpdate (Steam 122534: x fija y y baja 1.66 en 1642).
-        state.y_norm = (GRAVITY_RATE * dt).min(1.0);
-        state.y += -state.y_norm * MAX_SPEED_Y * dt;
-    }
-    if state.level_id == LEVEL_DEVIL && state.devil.underground {
-        crate::levels::devil::sync_grounded_platform(state);
+    } else {
+        let prev_y = state.y;
+        if state.dash_timer <= 0.0 && !state.grounded {
+            // DashComplete() dentro de HandleDash: HandleFalling ya suma gravedad desde velocity.y = 0 en
+            // este mismo FixedUpdate (Steam 122534: x fija y y baja 1.66 en 1642).
+            state.y_norm = (GRAVITY_RATE * dt).min(1.0);
+            state.y += -state.y_norm.clamp(-1.0, 1.0) * MAX_SPEED_Y * dt;
+        }
+        if !state.grounded {
+            if state.level_id == LEVEL_DEVIL && state.devil.underground {
+                if crate::levels::devil::handle_underground_platforms_and_pit(state, prev_y) {
+                    land_player(state, false);
+                    refresh_ducking(state, input);
+                }
+            } else {
+                if let Some(h) = crate::levels::hooks(state.level_id) {
+                    (h.platforms_before_player)(state);
+                }
+                if state.y < state.ground_y + 20.0 {
+                    land_player(state, false);
+                    refresh_ducking(state, input);
+                }
+            }
+        }
     }
     set_anim(state, 4, dt);
 }

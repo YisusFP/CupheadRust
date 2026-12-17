@@ -1,5 +1,5 @@
 // Monedas y balas de la tragamonedas (FrogsLevelMorphedCoin / FrogsLevelMorphedSlotBullet)
-// Extraido de morph.rs (sin cambios de logica).
+// Moviemiento de AbstractFrogsLevelSlotBullet (x_cr / y_cr en WaitForFixedUpdate) y de cada figura.
 use super::*;
 
 #[derive(Clone, Copy, Default, Debug)]
@@ -39,9 +39,10 @@ impl SlotBullet {
         SlotBullet {
             alive: true,
             kind,
-            x: BULLET_ROOT.0,
+            x: BULLET_ROOT.0 - speed * super::super::sched::UNITY_DT,
             y: BULLET_ROOT.1,
             y0: BULLET_ROOT.1,
+            t: super::super::sched::UNITY_DT,
             speed,
             up,
             oni_parry_h: DEMON.parry_height,

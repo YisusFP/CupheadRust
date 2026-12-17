@@ -10,6 +10,7 @@ fn carrot_knockout_freezes_mini_carrots_and_keeps_rings() {
     s.enemy.hp = 4.0;
     s.bullets[0] = Bullet { active: true, x: s.enemy.x, y: s.enemy.y, vx: 0.0, vy: 0.0 };
     s.enemy_bullets[0] = EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: false,
         x: 10.0,
@@ -22,6 +23,7 @@ fn carrot_knockout_freezes_mini_carrots_and_keeps_rings() {
         death_delay: 0.0,
     };
     s.enemy_bullets[1] = EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: false,
         x: s.x,
@@ -78,6 +80,7 @@ fn carrot_rings_die_on_ground_and_play_attack_end() {
     let dt = 1.0 / 60.0;
     let mut s = fresh_state(42);
     s.enemy_bullets[0] = EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: false,
         x: 0.0,
@@ -109,6 +112,7 @@ fn mini_carrot_slerps_gradually_and_explodes_on_ground() {
     let dt = 1.0 / 60.0;
     let mut s = fresh_state(42);
     s.enemy_bullets[0] = EnemyBullet {
+        scale_pct: 0,
         active: true,
         parryable: false,
         x: 300.0,
@@ -250,6 +254,7 @@ fn carrot_easy_and_hard_use_official_values() {
                 ring_v = (r.vx * r.vx + r.vy * r.vy).sqrt();
             }
             if let Some(m) = s.enemy_bullets.iter().find(|b| b.active && b.kind == 2 && b.anim_time < 0.02) {
+                assert!((-10..=10).contains(&m.scale_pct));
                 assert_eq!(m.hp, 4.0); // homingHP
                 mini_vy = (m.vx * m.vx + m.vy * m.vy).sqrt();
             }

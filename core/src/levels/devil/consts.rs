@@ -56,6 +56,7 @@ pub const P3_FAT_IDLE: u8 = 35;
 pub const P3_FAT_ATK: u8 = 36;
 pub const P3_FAT_DEATH: u8 = 37;
 pub const P3_FAT_DEATH_LOOP: u8 = 38;
+pub const P3_FAT_TRANS: u8 = 52;
 
 // Idle -> ataque tiene Has Exit Time = 1 en los Animator originales: el ataque pedido empieza al
 // terminar la vuelta de Idle en curso (sitting devil: 36 fotogramas a 24 fps; cabeza: 20 a 24 fps).
@@ -101,7 +102,7 @@ pub const PLAT_COLL_OFF_X: f32 = 7.8;
 // Sin uso todavia: se conserva el valor del prefab para el repulido de The Devil con Golden Master.
 #[allow(dead_code)]
 pub const PLAT_HALF_H: f32 = 33.215;
-pub const PLAT_TOP_OFF: f32 = 33.2;
+pub const PLAT_TOP_OFF: f32 = 33.215;
 
 /// GiantHeadPlatforms (Normal): riseSpeed 115, maxHeight 165, holdDelay 1, exitSpeed 185.
 pub const PLAT_RISE_H: f32 = 165.0;
@@ -115,8 +116,8 @@ pub(super) const SWOOPER_SPAWNS: [(f32, f32); 5] =
 // Pattern cycle en States.Main (Normal): [Head, Clap, Pitchfork, Clap, Head, Clap, Pitchfork]
 pub(super) const MAIN_PATTERNS: [u8; 7] = [0, 1, 2, 1, 0, 1, 2];
 
-// Pattern cycle en States.GiantHead (Normal): 0 = BombEye, 1 = SkullEye (Golden Axe)
-pub(super) const GIANT_HEAD_PATTERNS: [u8; 18] = [0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 0, 1];
+// Pattern cycle en States.GiantHead (Normal, LevelProperties.cs:5526-5545): 0 = BombEye, 1 = SkullEye
+pub(super) const GIANT_HEAD_PATTERNS: [u8; 18] = [0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1];
 
 pub(super) const SPIDER_OFFSETS: [f32; 20] = [
     -150.0, 50.0, -50.0, 300.0, -200.0, 50.0, 150.0, -300.0, 0.0, 100.0, -50.0, 200.0, 50.0, 0.0, 100.0, -150.0, 50.0,
@@ -127,8 +128,8 @@ pub(super) const BOUNCER_ANGLES: [f32; 11] = [55.0, 30.0, 35.0, 60.0, 40.0, 70.0
 pub(super) const SPINNER_ANGLES: [f32; 11] = [0.0, 10.0, -10.0, 0.0, 5.0, -5.0, -20.0, 20.0, 0.0, 30.0, -30.0];
 pub(super) const RING_ANGLES: [f32; 11] = [0.0, 10.0, -10.0, 25.0, 5.0, 30.0, -25.0, 15.0, 35.0, 20.0, -20.0];
 
-// Local collision boxes for the dragon neck animation.
-pub(super) const DRAGON_ATTACK_DURATION: f32 = 98.0 / 24.0;
+// Local collision boxes for the dragon neck animation (Steam: 248 frames = 99/24 = 4.125s).
+pub(super) const DRAGON_ATTACK_DURATION: f32 = 99.0 / 24.0;
 pub(super) const DRAGON_BOX_COUNT: usize = 11;
 
 // Tipos en DevilP3Hazard.kind
@@ -165,4 +166,4 @@ pub(super) fn ease_in_out_sine(start: f32, end: f32, u: f32) -> f32 {
 }
 
 /// Animacion del jugador para Intro_Scared (inicio del nivel y llegada a Fase 2).
-pub const PLAYER_ANIM_SCARED: u8 = 44; // ANIM_PLAYER_SCARED de plataform_pc/player_scared_atlas.h
+pub const PLAYER_ANIM_SCARED: u8 = 44; // ANIM_PLAYER_SCARED de shared/player_scared_atlas.h
