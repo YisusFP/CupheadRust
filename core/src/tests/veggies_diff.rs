@@ -287,3 +287,16 @@ fn death_progress_uses_timeline_total_per_difficulty() {
     assert_eq!(d.hp, 0);
     assert!((d.death_progress - 100.0 / 1300.0).abs() < 1e-5);
 }
+
+#[test]
+fn charge_full_onion_contact_matches_steam_180552() {
+    // _shots.csv -224444 nace en f3767. _boss.csv B: centro (0,-115), radio 220.
+    // El primer impacto H de este disparo (46) llega en f3771, no en f3770.
+    use crate::weapons::kinds::charge;
+    let mut pool = crate::weapons::kinds::ShotPool::new();
+    assert!(pool.spawn(charge::fire_basic(-395.666443, -203.996857, 0.0, true)));
+    for frame in 3768..=3771 {
+        pool.update(DT);
+        assert_eq!(charge::full_circle_hit(&pool.shots[0], DT, 0.0, -115.0, 220.0), frame == 3771);
+    }
+}

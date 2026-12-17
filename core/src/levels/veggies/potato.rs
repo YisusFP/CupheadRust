@@ -102,6 +102,9 @@ pub fn update(state: &mut GameState, dt: f32) {
             let rest_of_shoot = ANIM_DUR - 0.375;
 
             if is_group_end {
+                // potato_cr: tambien tras el ultimo Shoot se reanuda el while
+                // (!didShoot) al tick siguiente, antes de las esperas de serie.
+                let delay = delay + dt;
                 state.enemy.burst_index += 1;
                 if state.enemy.burst_index >= p.series_count as i32 {
                     state.enemy.burst_index = 0;

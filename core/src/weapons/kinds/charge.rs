@@ -110,3 +110,35 @@ pub fn fire_basic(x: f32, y: f32, aim_deg: f32, full: bool) -> Shot {
         ..Shot::default()
     }
 }
+
+// anim_charge_full_intro.anim (claves a 0, 1 y 2/24) y anim_charge_full_loop.anim.
+// La caja se desplaza en el eje del disparo. La fisica usa la pose anterior
+// al avance del Animator del cuadro actual.
+pub(crate) fn full_circle_hit(s: &Shot, dt: f32, x: f32, y: f32, radius: f32) -> bool {
+    let ux = s.vx / SPEED_FULL;
+    let uy = s.vy / SPEED_FULL;
+    let age = ((s.x - s.start_x) * ux + (s.y - s.start_y) * uy) / SPEED_FULL - dt;
+    let (ox, oy, width, height) = if age >= 0.125 {
+        (38.767235, 0.0, 152.40141, 80.0)
+    } else {
+        let k = (age * 24.0).clamp(0.0, 2.0);
+        let smooth = |t: f32| t * t * (3.0 - 2.0 * t);
+        let interp = |a: f32, b: f32, c: f32, slope: f32| {
+            let m = slope / 24.0;
+            if k < 1.0 {
+                a + (b - a) * smooth(k) + m * k * k * (k - 1.0)
+            } else {
+                let t = k - 1.0;
+                b + (c - b) * smooth(t) + m * t * (1.0 - t) * (1.0 - t)
+            }
+        };
+        (interp(44.229324, 49.96382, 50.312843, 16.75306),
+         interp(-0.0001068, -1.0391693, -2.0782318, -24.9375),
+         interp(130.07523, 140.15878, 139.47139, 0.0),
+         34.689682 + (69.32524 - 34.689682) * smooth(k * 0.5))
+    };
+    let (dx, dy) = (x - s.x, y - s.y);
+    let a = ((dx * ux + dy * uy - ox).abs() - width * 0.5).max(0.0);
+    let b = ((dy * ux - dx * uy - oy).abs() - height * 0.5).max(0.0);
+    a * a + b * b <= radius * radius
+}

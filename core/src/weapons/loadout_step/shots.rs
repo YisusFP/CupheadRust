@@ -36,13 +36,32 @@ pub(super) fn step_pool(state: &mut GameState, dt: f32) {
             } else {
                 s.y - s.radius <= floor_y
             };
-        let mut hit = hit_boss(state, s.x, s.y, s.radius, s.damage, s.ex);
-        if !hit && !s.ex && s.radius != 24.0 && s.large {
+        // Cebolla y Zanahoria usan CircleCollider2D. Conservar el recorrido
+        // normal para la colision con secundarios y los demas niveles.
+        let charged = !s.ex && s.radius != 24.0 && s.large;
+        let round_boss = charged && state.level_id == LEVEL_VEGGIES && state.enemy.phase != 0;
+        let mut hit = false;
+        if round_boss && state.hp > 0 && !state.level_won && boss_hitbox_active(state) {
+            let (x, y, r, _) = boss_hurtbox(&state.enemy);
+            if crate::weapons::kinds::charge::full_circle_hit(&s, dt, x, y, r) {
+                hit = damage_boss(state, s.damage, true, true);
+            }
+        }
+        // No volver a probar la caja animada con los tres circulos antiguos.
+        let probe = |state: &mut GameState, x, y| {
+            if round_boss {
+                state.hp > 0 && !state.level_won && hit_secondary(state, x, y, s.radius, s.damage, false)
+            } else {
+                hit_boss(state, x, y, s.radius, s.damage, s.ex)
+            }
+        };
+        hit = hit || probe(state, s.x, s.y);
+        if !hit && charged {
             let sp = crate::math::sqrtf(s.vx * s.vx + s.vy * s.vy);
             if sp > 1.0 {
                 let (ux, uy) = (s.vx / sp, s.vy / sp);
-                hit = hit_boss(state, s.x + ux * 20.0, s.y + uy * 20.0, s.radius, s.damage, false)
-                    || hit_boss(state, s.x - ux * 20.0, s.y - uy * 20.0, s.radius, s.damage, false);
+                hit = probe(state, s.x + ux * 20.0, s.y + uy * 20.0)
+                    || probe(state, s.x - ux * 20.0, s.y - uy * 20.0);
             }
         }
         if ground || hit {

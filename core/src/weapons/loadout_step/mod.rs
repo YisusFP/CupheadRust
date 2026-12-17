@@ -79,6 +79,10 @@ fn hit_boss(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32, ex: bool) -
             return true;
         }
     }
+    hit_secondary(state, x, y, r, dmg, ex)
+}
+
+fn hit_secondary(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32, ex: bool) -> bool {
     if state.veggies.radish.active && !state.veggies.radish.dead {
         let (rcx, rcy, rhw, rhh) = radish_hurtbox(&state.veggies.radish);
         if (x - rcx).abs() < rhw + r && (y - rcy).abs() < rhh + r {
