@@ -29,3 +29,19 @@ compile_commands.json
 
 # Codigo C# decompilado del juego original (copyright de Studio MDHR; solo local)
 cuphead_original_cs/
+
+# Trazas Golden Master grabadas de Steam (814 MB): solo en disco y en el respaldo de D:
+core/src/tests/traces/
+/builds/
+platforms/psp/.isle/
+platforms/psp/.core_objs/
+platforms/psp/*.d
+platforms/psp/*.prx
+platforms/psp/*.sfo
+installer/revision.txt
+tools/cache/
+__pycache__/
+
+/platforms/android/obj/
+
+/platforms/android/libs/
