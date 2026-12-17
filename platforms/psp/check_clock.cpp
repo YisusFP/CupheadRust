@@ -1,0 +1,37 @@
+#include "clock_policy.h"
+using namespace powerlab;
+static_assert(matches(166,165,95) && matches(166,166,95));
+static_assert(!matches(166,333,166) && !matches(166,333,95));
+static_assert(!matches(166,165,111) && !matches(222,222,95));
+static_assert(matches(266,265,133) && matches(333,333,166));
+static_assert(matches(222,222,111) && matches(166,166,83));
+static_assert(matches(166,165,83) && !matches(166,165,166));
+static_assert(!matches(222,333,166) && !matches(266,266,111));
+static_assert(nextProfile(0,-1)==5 && nextProfile(4,1)==5 && nextProfile(5,1)==0);
+static_assert(mhz[initialSpeed(5)]==133 && mhz[initialSpeed(4)]==166);
+static_assert(mhz[initialSpeed(1)]==222 && mhz[initialSpeed(0)]==333);
+static_assert(matches(133,133,66) && matches(133,132,66) && matches(133,132,95));
+static_assert(!matches(133,165,95) && !matches(133,333,166) && !matches(133,133,166));
+constexpr bool run_tests(){
+    Window easy{},busy{},heavy{},one{};
+    Governor g{};
+    for(int i=0;i<100;i++){
+        easy.push(16667,6000);
+        busy.push(16667,15100);
+        heavy.push(33000,18000);
+        one.push(16667,i==0?25000:8000);
+    }
+    if(easy.sum!=600000 || easy.elapsed!=1666700 || easy.late)return false;
+    if(one.p99()!=8250 || one.late!=1 || one.peak!=25000)return false;
+    for(int i=0;i<5;i++)if(g.update(1,easy)!=1)return false;
+    if(g.update(1,easy)!=0 || g.update(0,easy)!=0)return false;
+    for(int j=0;j<30;++j)if(g.update(0,easy)!=0)return false;
+    if(g.update(initialSpeed(5),easy)!=1)return false;
+    if(g.update(0,busy)!=0 || g.update(0,busy)!=1)return false;
+    if(g.update(1,heavy)!=3 || g.update(3,heavy)!=3)return false;
+    if(g.update(1,one)!=1 || g.update(1,easy)!=1)return false;
+    Window resume{};
+    resume.push(1000000,900000);
+    return resume.p99()==900000;
+}
+static_assert(run_tests(),"clock policy regression");

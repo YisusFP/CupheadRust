@@ -1,0 +1,554 @@
+#include "native.h"
+#include "devil_stream.h"
+#include "boss_residency.h"
+#include "fight_stream.h"
+#include "../../shared/render.h"
+#include <cmath>
+#include <initializer_list>
+#include "../../shared/shmup_tut_atlas.h"
+#include "../../shared/mausoleum_atlas.h"
+#include "../../shared/dice_gate_atlas.h"
+#include <cstdio>
+#include <cstring>
+#include <pspiofilemgr.h>
+#include "devil_detail.h"
+#include "attack_detail.h"
+void warm_page(Sprite);
+#include "scene_detail.h"
+#include "actor_detail.h"
+static ActorDetail actors;
+static SceneDetail scenes;
+static AttackDetail attacks;
+const Sprite* psp_attack_detail(bool first,int id,int local,DevilSpriteFrame& frame){
+    if(!first)if(auto page=actors.demon(id,local,frame))return page;
+    if(auto page=scenes.get(first,id,local,frame))return page;
+    return attacks.get(first,id,local,frame);
+}
+#include "head_detail.h"
+#include "cry_detail.h"
+static CryDetail cry;
+const Sprite* psp_cry_detail(int id,float t,DevilSpriteFrame& frame){
+    return cry.get(id,t,frame);
+}
+static HeadDetail heads;
+const Sprite* psp_devil_ear(bool right,int tick,DevilSpriteFrame& frame){
+    return heads.foreground(right,tick,frame);
+}
+static DevilDetail detail;
+const Sprite* psp_devil_detail(int id,int local,DevilSpriteFrame& frame){
+    if(auto page=heads.get(id,local,frame))return page;
+    return detail.get(id,local,frame);
+}
+void save_devil_detail(){
+    unsigned total=0;
+    for(int i=0;i<3;++i)total+=detail.hits[i]+detail.fallback[i];
+    for(auto& c:attacks.first)total+=c.hits+c.miss;
+    for(auto& c:attacks.hell)total+=c.hits+c.miss;
+    for(int i=0;i<DEVIL_P3_ANIM_COUNT;++i)total+=heads.hits[i]+heads.miss[i];
+    for(auto c:scenes.stats)total+=c.hit+c.miss;
+    total+=cry.hits+cry.misses;
+    if(!total)return;
+    FILE* f=fopen("perf-diablo.csv","w");
+    if(!f)return;
+    fprintf(f,"clip,detail_frames,base_fallback_frames\n");
+    const char* names[]={"bomb_l","bomb_r","spiral"};
+    for(int i=0;i<3;++i)fprintf(f,"%s,%u,%u\n",names[i],detail.hits[i],detail.fallback[i]);
+    attacks.report(f);
+    scenes.report(f);
+    actors.report(f);
+    fprintf(f,"cry_24hz,%u,%u\n",cry.hits,cry.misses);
+    for(int i=0;i<DEVIL_P3_ANIM_COUNT;++i)if(heads.hits[i] || heads.miss[i])
+        fprintf(f,"head_v2_%d,%u,%u\n",i,heads.hits[i],heads.miss[i]);
+    fclose(f);
+}
+
+float g_cam_x = 0.0f;
+float g_cam_y = 0.0f;
+float g_cam_zoom = 1.0f;
+const GameState *g_prev_game_state = nullptr;
+float g_render_alpha = 1.0f;
+
+static void draw_bg_spr(SDL_Renderer *r, SDL_Texture *tex, int id, float wx, float wy)
+{
+    if (!tex)
+        return;
+    const BgLayerSprite &s = VEGGIES_BG_SPRITES[id];
+    SDL_Rect src = {s.sx, s.sy, s.sw, s.sh};
+    SDL_FRect dst = {to_screen_fx(wx) + s.ox, to_screen_fy(wy) + s.oy, s.dw, s.dh};
+    SDL_RenderCopyF(r, tex, &src, &dst);
+}
+
+void draw_box(SDL_Renderer*r,int x,int y,int w,int h,Uint8 red,Uint8 green,Uint8 blue){
+    SDL_SetRenderDrawColor(r,red,green,blue,255);
+    SDL_RenderDrawLineF(r,x,y,x+w,y); SDL_RenderDrawLineF(r,x+w,y,x+w,y+h);
+    SDL_RenderDrawLineF(r,x+w,y+h,x,y+h); SDL_RenderDrawLineF(r,x,y+h,x,y);
+}
+void draw_rect(SDL_Renderer *r, int x, int y, int w, int h, Uint8 red, Uint8 green, Uint8 blue)
+{
+    SDL_SetRenderDrawColor(r, red, green, blue, 255);
+    SDL_Rect rect{x, y, w, h};
+    SDL_RenderFillRect(r, &rect);
+}
+
+static void draw_veggies_world(SDL_Renderer* r, const GameState& state, const Assets& assets) {
+    // CupheadLevelCamera UpdateModeRelative (Lerp dt*5f en core) + ParallaxLayer exacto de scene_level_veggies
+    g_cam_x = state.cam_x + state.shake_x;
+    g_cam_y = state.shake_y;
+    g_cam_zoom = 1.0f;
+
+    SDL_SetRenderDrawColor(r, 168, 212, 224, 255);
+    SDL_RenderClear(r);
+
+    SDL_Texture *bg_tex = assets.veggies_bg.tex;
+    float cx = state.cam_x;
+
+    // 1. Cielo (veggie_bg_0012, order -1000)
+    draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0012, cx * 0.90f, 0.0f);
+
+    // 2. 7 nubes con ScrollingSprite.cs (order -200, velocidades exactas de scene_level_veggies.unity)
+    static const float CLOUD_SPEEDS[7] = {20.0f, 30.0f, 22.0f, 40.0f, 23.0f, 25.0f, 33.0f};
+    constexpr float CLOUD_WRAP = 1481.0f;
+    for (int i = 0; i < 7; i++)
+    {
+        float scroll = std::fmod(state.world_time * CLOUD_SPEEDS[i], CLOUD_WRAP);
+        int sid = BG_SPR_VEGGIE_BG_CLOUDS_0001 + i;
+        draw_bg_spr(r, bg_tex, sid, -scroll, 0.0f);
+        draw_bg_spr(r, bg_tex, sid, -scroll + CLOUD_WRAP, 0.0f);
+    }
+
+    // 3. Mini-zanahorias de fondo (order -110, detras de las colinas lejanas)
+    draw_bg_carrots(r, state, assets);
+
+    // 4. Capas de paralaje lejanas (order -80 .. -20) + columpio de llanta animado (order -71, hijo de 0010)
+    draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0011, cx * 0.45f, 0.0f);
+
+    static const int TIRE_SEQ[24] = {0,1,2,3,4,5,6,7,8,9,10,11,12,11,10,9,8,7,6,5,4,3,2,1};
+    int tire_idx = TIRE_SEQ[(int)(state.world_time * (24.0f / 2.3333333f)) % 24];
+    draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_TIRESWING_0001 + tire_idx, cx * 0.40f - 315.2f, 228.5f);
+
+    draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0010, cx * 0.40f, 0.0f);
+    draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0009, cx * 0.35f, 0.0f);
+    draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0008, cx * 0.30f, 0.0f);
+    draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0007, cx * 0.25f, 0.0f);
+    draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0006, cx * 0.20f, 0.0f);
+    draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0005, cx * 0.15f, 0.0f);
+
+    // 5. Zanahoria (orders -13/-12/-11: entre veggie_bg_0005 [-20] y veggie_bg_0004 [-10])
+    if (state.enemy.phase == 2)
+        draw_enemy(r, state, assets);
+
+    // 6. Cerca cercana (order -10, parallax 0.10) y suelo de la arena (order 0, parallax 0.0)
+    draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0004, cx * 0.10f, 0.0f);
+    draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0003, 0.0f, 0.0f);
+
+    if (state.enemy.phase < 2)
+        draw_enemy(r, state, assets);
+    draw_radish(r, state, assets);
+    draw_player_shadow(r, state, assets.cuphead);
+    // Player_Weapon_Peashot_Muzzle.prefab: SortingOrder -100 -> el fogonazo va DETRAS de Cuphead
+    draw_vfx(r, state, assets, true);
+    draw_player(r, state, assets.cuphead);
+    draw_bullets(r, state, assets.cuphead);
+    draw_enemy_bullet(r, state, assets);
+    draw_vfx(r, state, assets, false);
+
+    // 7. Primer plano (Foreground: parallax -0.30, veggie_bg_0001 en (19,-16) y 0002 en (19,-13))
+    if (g_cam_y < 0.0f)
+        draw_rect(r, 0, (int)(720.0f + g_cam_y), 1280, (int)(-g_cam_y) + 2, 32, 20, 14);
+    draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0001, cx * -0.30f + 19.0f, -16.0f);
+    draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0002, cx * -0.30f + 19.0f, -13.0f);
+}
+
+void warm_page(Sprite sprite);
+void deprioritize_page(Sprite sprite);
+static SDL_Renderer renderer;
+static Assets art;
+static bool nativeMug=false;
+bool mug_select(bool);
+void mug_warm(bool,bool,bool);
+void psp_player_texture(const Sprite* pages,int index,SDL_Texture*& tex,SDL_Rect& src){
+    if(nativeMug || pages!=art.cuphead || unsigned(index)>=sizeof heroTiles/sizeof *heroTiles)return;
+    const auto& tile=heroTiles[index];
+    if(auto* detailTex=actors.lookup(tile,0)){
+        tex=detailTex;
+        src={tile.x,tile.y,tile.w,tile.h};
+    }
+}
+static int stage, cursor;
+static DevilStream devil_stream;
+static FightStream fight_stream;
+void gu_fight_retry(bool plane){fight_stream.reset(art,plane);}
+void open_stage_bank(const char* path);
+bool stage_in_ram();
+static SDL_Texture rays[5];
+static bool mugman;
+void gu_character(bool mug){mugman=mug;nativeMug=mug_select(mug);render_player_set_mugman(mug);}
+
+template<int N>
+static void group(Sprite (&pages)[N],const char* name,int warm=0,int count=N) {
+    for (int i=0;i<count;i++) {
+        char path[64];
+        snprintf(path,sizeof path,"assets/%s_atlas_%d.gu",name,i);
+        pages[i]=load_sprite(&renderer,path,SDL_BLENDMODE_BLEND,mugman && !strcmp(name,"cuphead"));
+        extern void tag_isle_sprite(SDL_Texture*,const char*,int);
+        tag_isle_sprite(pages[i].tex,name,i);
+        if(i<warm) warm_page(pages[i]);
+    }
+}
+
+Assets& gu_art(){return art;}
+void ensure_end_assets(SDL_Renderer* r,Assets& assets) {
+    if(assets.end_pages[0].tex) return;
+    group(assets.end_pages,"end");
+    group(assets.winscreen_atlas,"winscreen");
+    assets.death_card_extra=load_sprite(r,"assets/death_card_extra.gu");
+    assets.winscreen_bg=load_sprite(r,"assets/winscreen_bg.gu",SDL_BLENDMODE_NONE);
+}
+static void warm_scene(const char* prefix,int n){
+    for(int k=0;k<n;++k){
+        char path[64];
+        snprintf(path,sizeof path,"assets/%s_atlas_%d.gu",prefix,k);
+        warm_page(load_sprite(&renderer,path));
+    }
+}
+void tree_window_load(const Sprite* pages);
+// Called inside the retry loading screen, never during active play.
+void gu_devil_retry(){
+    devil_stream.valid=false;
+    for(auto s:art.devil_p3)deprioritize_page(s);
+    for(auto s:art.devil_bg2)deprioritize_page(s);
+    for(auto s:art.devil_bg)warm_page(s);
+    // Intro poses first. Stream idle frames while the intro is being drawn.
+    for(int k:{19,20,0,1})warm_page(art.devil_p1[k]);
+    cursor=0;
+    stage=1;
+    for(int k=0;k<CUPHEAD_ATLAS_PAGES;++k)warm_page(art.cuphead[k]);
+    for(auto s:art.ui)warm_page(s);
+    warm_page(art.explo[0]);
+    warm_page(art.hud);
+    scenes.intro();
+}
+void gu_veggies_retry(){
+    reset_veggie_plan();
+    for(auto page:art.carrot)deprioritize_page(page);
+    for(auto page:art.onion)deprioritize_page(page);
+    warm_page(art.veggies_bg);
+    for(auto page:art.potato)warm_page(page);
+    for(auto page:art.dirt)warm_page(page);
+    for(auto page:art.ui)warm_page(page);
+    for(auto page:art.cuphead)warm_page(page);
+    warm_page(art.hud);
+}
+void warm_isle_pose(SDL_Texture*,SDL_Rect);
+static void warm_pose(const Sprite* pages,const SpriteFrame& f){
+    warm_isle_pose(pages[f.page].tex,{f.x,f.y,f.w,f.h});
+}
+
+void warm_cards(bool);
+void advance_cards(const GameState&);
+static void warm_opening(unsigned id){
+    mug_warm(id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_DEVIL,id==LEVEL_FROGS);
+    if(id!=LEVEL_DICE_GATE && id!=LEVEL_SHMUP_TUTORIAL)warm_cards(id==LEVEL_TREE || id==LEVEL_FOREST);
+    switch(id){
+    case LEVEL_VEGGIES:
+        warm_pose(art.potato,POTATO_FRAMES[POTATO_ANIMS[POTATO_INTRO].start]);
+        break;
+    case LEVEL_SLIME:
+        warm_pose(art.slime,SLIME_FRAMES[SLIME_ANIMS[SLIME_INTRO].start]);
+        break;
+    case LEVEL_FROGS:
+        // Refresh the opening set *after* the ten Ready pages on load and retry.
+        warm_scene("weapons",3);
+        for(auto bg:art.frogs_bg)warm_page(bg);
+        for(int page:{1,2})warm_page(art.cuphead[page]);
+        warm_pose(art.frogs,FROGS_FRAMES[FROGS_ANIMS[FS_INTRO_START].start]);
+        warm_pose(art.frogs,FROGS_FRAMES[FROGS_ANIMS[FT_INTRO_FULL].start]);
+        warm_pose(art.frogs,FROGS_FRAMES[FROGS_ANIMS[FS_INTRO_INIT].start]);
+        warm_pose(art.frogs,FROGS_FRAMES[FROGS_ANIMS[FT_INTRO_START].start]);
+        break;
+    case LEVEL_FLOWER:
+        warm_pose(art.flower,FLOWER_FRAMES[FLOWER_ANIMS[FL_MAN_0_INTROSTART].start]);
+        break;
+    case LEVEL_BLIMP:
+        warm_pose(art.blimp,BLIMP_FRAMES[BLIMP_ANIMS[BL_0_INTROSTART].start]);
+        break;
+    }
+}
+
+void finish_pending_page();
+void gu_boss_retry(unsigned id){
+    if(id==LEVEL_FOREST || id==LEVEL_TREE){
+        finish_pending_page();
+        warm_cards(true);
+        return;
+    }
+    if(id>LEVEL_BLIMP)return;
+    finish_pending_page();
+    for(auto& flag:actors.wanted)flag=false;
+    actors.phase3=false;
+    if(id==LEVEL_DEVIL){
+        heads.current=heads.next=heads.ear=-1;
+        for(auto& flag:attacks.wanted)flag=false;
+        for(auto& flag:cry.wanted)flag=false;
+        cry.wasFinal=false;
+        gu_devil_retry();
+    }else if(id==LEVEL_VEGGIES)gu_veggies_retry();
+    else if(id==LEVEL_FROGS || id==LEVEL_BLIMP)gu_fight_retry(id==LEVEL_BLIMP);
+    warm_opening(id);
+}
+
+void open_fast_pages(bool,bool,bool);
+bool spend_prediction();
+void gu_level(uint8_t id) {
+    cache_reset();
+    open_fast_pages(nativeMug,id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_VEGGIES || id==LEVEL_FROGS);
+    cache_errors=0;
+    reset_veggie_plan();
+    art={};
+    stage=cursor=0;
+    devil_stream.valid=false;
+    switch(id) {
+    case LEVEL_VEGGIES:
+        open_stage_bank("assets/veggies.lz4");
+        art.veggies_bg=load_sprite(&renderer,"assets/veggies_bg_atlas.gu");
+        warm_page(art.veggies_bg);
+        group(art.potato,"potato",5);
+        group(art.dirt,"dirt",2);
+        group(art.onion,"onion");
+        group(art.carrot,"carrot");
+        group(art.radish,"radish");
+        warm_scene("weapons",4);
+        break;
+    case LEVEL_SLIME:
+        open_stage_bank("assets/slime.lz4");
+        group(art.slime_bg,"slime_bg",3);
+        group(art.slime,"slime",11);
+        break;
+    case LEVEL_FROGS:
+        open_stage_bank("assets/frogs.lz4");
+        group(art.frogs_bg,"frogs_bg");
+        group(art.frogs,"frogs");
+        group(art.frogs_morph,"frogs_morph");
+        art.frogs_slot=load_sprite(&renderer,"assets/frogs_slot.gu");
+        art.frogs_slot_flash=load_sprite(&renderer,"assets/frogs_slot_flash.gu");
+        break;
+    case LEVEL_FLOWER:
+        open_stage_bank("assets/flower.lz4");
+        group(art.flower,"flower",25);
+        group(art.flower_puff,"flower_puff",1);
+        break;
+    case LEVEL_DICE_GATE:warm_scene("dice_gate",DICE_SPR_ATLAS_PAGES);break;
+    case LEVEL_MAUSOLEUM:warm_scene("mausoleum",MAUS_ATLAS_PAGES);break;
+    case LEVEL_SHMUP_TUTORIAL:
+        warm_scene("shmup_tut",STUT_ATLAS_PAGES);
+        // The pilot and bullet animations are in group 0, before Hilda.
+        group(art.blimp,"blimp",BLIMP_GROUP_COUNT[0]);
+        group(art.blimp_extra,"blimp_extra",8);
+        break;
+    case LEVEL_BLIMP:
+        open_stage_bank("assets/blimp.lz4");
+        group(art.blimp,"blimp");
+        group(art.blimp_extra,"blimp_extra");
+        break;
+    case LEVEL_FOREST:
+        open_stage_bank("assets/forest.lz4");
+        group(art.forest,"forest");
+        group(art.forest_en,"forest_en");
+        for(int k:{15,16,17}) warm_page(art.forest[k]);
+        for(auto s:art.forest)warm_page(s);
+        break;
+    case LEVEL_TREE:
+        open_stage_bank("assets/tree.lz4");
+        group(art.tree,"tree");
+        group(art.tree_en,"tree_en");
+        for(int k:{9,13,15,12}) warm_page(art.tree[k]);
+        for(auto s:art.tree)warm_page(s);
+        tree_window_load(art.tree);
+        break;
+    case LEVEL_DEVIL:
+        open_stage_bank("assets/devil.lz4");
+        group(art.devil_bg,"devil_bg",3);
+        group(art.devil_bg2,"devil_bg2");
+        group(art.devil_p1,"devil_p1",21);
+        warm_page(art.devil_p1[DEVIL_P1_GROUP_FIRST[DEVIL_P1_ANIM_GROUP[DEVIL_MUGSHOT_P1]]]);
+        group(art.devil_p3,"devil_p3");
+        detail.open(&renderer);
+        attacks.open();
+        heads.open();
+        cry.open(&renderer);
+        scenes.open();
+        art.cuphead[CUPHEAD_ATLAS_PAGES]=load_sprite(&renderer,"assets/player_scared_atlas.gu");
+        break;
+    }
+    const bool streamed=id==LEVEL_FROGS || id==LEVEL_BLIMP;
+    if(id!=LEVEL_BLIMP && id!=LEVEL_SHMUP_TUTORIAL) group(art.cuphead,"cuphead",streamed?0:5,CUPHEAD_ATLAS_PAGES);
+    if(id==LEVEL_FOREST||id==LEVEL_TREE) {
+        group(art.rg_ui,"rg_ui");
+        warm_page(load_sprite(&renderer,"assets/hud_hp_extra.gu"));
+        for(int k:{0,15,16,1,2,3,4})warm_page(art.rg_ui[k]);
+    }
+    if(id!=LEVEL_BLIMP && id!=LEVEL_SHMUP_TUTORIAL)
+        warm_page(load_sprite(&renderer,"assets/psp_blue_flash.gu"));
+    group(art.ui,"ui",streamed?0:5);
+    group(art.explo,"explo",streamed?0:1);
+    art.hud=load_sprite(&renderer,"assets/hud_atlas.gu");
+    if(streamed)gu_fight_retry(id==LEVEL_BLIMP);
+    else warm_page(art.hud);
+    if(id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL)actors.enabled=false;
+    else actors.open(mugman,id==LEVEL_DEVIL);
+    warm_opening(id);
+    if(id==LEVEL_DEVIL)scenes.intro();
+}
+
+// Reutiliza las mascaras del bosque. El GE modula el alfa sin recrear texturas por cuadro.
+SDL_Texture* slime_ray_texture(SDL_Renderer*,int light,float time) {
+    if(light<1 || light>5) return nullptr;
+    static constexpr float opacity[]={.759f,.866f,.478f,.516f,.903f};
+    int i=light-1;
+    const auto& f=SLIME_BG_FRAMES[SLIME_BG_ANIMS[LIGHT_RAY_MASK_A+(i==4?3:i)].start];
+    auto* base=art.slime_bg[f.page].tex;
+    if(!base) return nullptr;
+    auto& ray=rays[i];
+    ray=*base;
+    ray.source=base;
+    ray.crop={f.x,f.y,f.w,f.h};
+    const Uint8 lightness=(Uint8)(opacity[i]*(32.f+6.f*sinf(time+i)));
+    ray.color={lightness,lightness,(Uint8)(lightness*0.85f),255};
+    ray.mode=SDL_BLENDMODE_ADD;
+    return &ray;
+}
+
+bool poll_page();
+bool queue_page(Sprite sprite);
+bool queue_page(Sprite sprite,bool asyncOpen);
+
+// Mismos avisos de la simulacion que phase_assets.cpp y devil_assets.cpp.
+// No se descarta una textura por cambiar de fase: las salidas pueden seguir dibujandola.
+static void anticipate(const GameState& state) {
+    const bool inRam=stage_in_ram();
+    if(!poll_page()) return;
+    if(actors.pump(state.level_id==LEVEL_DEVIL && state.devil.boss_state==9))return;
+    if(state.level_id==LEVEL_VEGGIES){
+        // Predictions run after visible draws so misses take priority.
+        return;
+    }
+    if(state.level_id==LEVEL_FOREST || state.level_id==LEVEL_TREE){
+        // Only retire the opening card once its last frame has finished.
+        const bool tree=state.level_id==LEVEL_TREE;
+        auto* enemies=tree?art.tree_en:art.forest_en;
+        const int n=tree?TREE_EN_ATLAS_PAGES:FOREST_EN_ATLAS_PAGES;
+        // draw_iris ends at 40/60 s. Reuse only its five pages until the
+        // title has finished. On Retry rebuild the same opening working set.
+        if(state.intro_state==INTRO_STATE_BATTLE && state.intro_timer<40.f/60.f){
+            if(stage){
+                stage=cursor=0;
+                // Keep the stage, HUD and player resident across Retry.
+                for(int i=0;i<n;++i)deprioritize_page(enemies[i]);
+                for(int k:{0,15,16,1,2,3,4})warm_page(art.rg_ui[k]);
+                for(auto s:art.ui)warm_page(s);
+            }
+            return;
+        }
+        if(!stage){
+            for(auto s:art.ui)deprioritize_page(s);
+            stage=1;
+        }
+        if(stage==1 && state.intro_state!=INTRO_STATE_BATTLE && platforming_intro_frame(&state)<0){
+            for(auto s:art.rg_ui)deprioritize_page(s);
+            stage=2;
+        }
+        // A RAM hit only needs decoding. Raw asynchronous reads here would
+        // evict visible pages and compete with audio on the Memory Stick.
+        if(inRam)return;
+        // The first ladybugs and woodpeckers share pages 16, 8 and 15.
+        static constexpr int order[]={16,8,15,9,10,0,1,4,7,5,3,13,11,12,14,6,2};
+        static_assert(sizeof(order)/sizeof(*order)==TREE_EN_ATLAS_PAGES);
+        while(cursor<(stage==1?5:n)){
+            int idx=tree?order[cursor]:(cursor+9)%n;
+            ++cursor;
+            if(queue_page(enemies[idx],true))return;
+        }
+
+    } else if(state.level_id==LEVEL_BLIMP) {
+        BlimpView v;
+        if(state.hp>0 && !state.level_won && blimp_view(&state,&v))fight_stream.blimp(art,state,v);
+    } else if(state.level_id==LEVEL_DEVIL) {
+        if(scenes.pump(state))return;
+        if(cry.pump(state.devil.boss_state==10 && !state.level_won))return;
+        if(stage==1){
+            const auto& idle=DEVIL_P1_ANIMS[DEVIL_P1_IDLE];
+            while(cursor<idle.count){
+                int page=DEVIL_P1_FRAMES[idle.start+cursor++].page;
+                if(queue_page(art.devil_p1[page],true))return;
+            }
+            stage=0;
+        }
+        // Deja que los fondos y las primeras poses entren en uso antes de reciclar paginas.
+        if(state.world_time<1.f) return;
+        DevilUpcoming up={};
+        if(!devil_upcoming(&state,&up)) return;
+        if(retain_devil_transition(art,state.devil.boss_state))return;
+        const bool changing=state.devil.boss_state==6 || state.devil.boss_state==7;
+        devil_stream.plan(art,up,changing);
+        if(scenes.enabled && devil_stream.next==0 && devil_stream.count){
+            for(int i=0;i<up.n1 && i<4;++i)
+                if(up.p1[i]==DEVIL_P1_DEATH_START)devil_stream.add(scenes.pages[scene_DEATH_START[0].page]);
+        }
+        // Schedule optional pages only after the mandatory set. The shared
+        // tail page covers the last poses of all three clips.
+        if(heads.enabled && devil_stream.next==0 && devil_stream.count){
+            for(int i=0;i<up.n3 && i<4;++i)heads.predict(up.p3[i],devil_stream);
+        }else if(detail.enabled && devil_stream.next==0 && devil_stream.count){
+            for(int i=0;i<up.n3 && i<4;++i){
+                const int k=DevilDetail::clip(up.p3[i]);
+                if(k<0)continue;
+                for(int n=0;n<3;++n)devil_stream.add(detail.pages[k*3+n]);
+                devil_stream.add(detail.pages[9]);
+            }
+        }
+        if(devil_stream.next==0 && devil_stream.count){
+            for(int i=0;i<up.n1 && i<4;++i)attacks.predict(true,up.p1[i],devil_stream);
+            for(int i=0;i<up.n3 && i<4;++i)attacks.predict(false,up.p3[i],devil_stream);
+        }
+        while(devil_stream.next<devil_stream.count){
+            const Sprite& page=*devil_stream.pages[devil_stream.next++];
+            if(queue_page(page,true))return;
+        }
+        if(!changing && !heads.pump())attacks.pump();
+    }
+}
+
+void gu_draw(const GameState& state) {
+    advance_cards(state);
+    anticipate(state);
+    auto* r=&renderer;
+    r->mode=SDL_BLENDMODE_BLEND;
+    switch(state.level_id) {
+    case LEVEL_SLIME: draw_slime_world(r,state,art); break;
+    case LEVEL_FROGS: draw_frogs_world(r,state,art); break;
+    case LEVEL_FLOWER: draw_flower_world(r,state,art); break;
+    case LEVEL_BLIMP: draw_blimp_world(r,state,art); break;
+    case LEVEL_FOREST: draw_forest_world(r,state,art); break;
+    case LEVEL_TREE: draw_tree_world(r,state,art); break;
+    case LEVEL_MAUSOLEUM: draw_mausoleum_world(r,state,art); break;
+    case LEVEL_DICE_GATE: draw_dice_gate_world(r,state,art); break;
+    case LEVEL_SHMUP_TUTORIAL: draw_shmup_tutorial_world(r,state,art); break;
+    case LEVEL_DEVIL: draw_devil_world(r,state,art); break;
+    default: draw_veggies_world(r,state,art); break;
+    }
+    g_cam_zoom=1;
+    if(state.level_id<LEVEL_MAUSOLEUM) draw_hud(r,state,art.hud,state.super_meter);
+    draw_ui_cards(r,state,art);
+    if((state.level_id==LEVEL_VEGGIES || state.level_id==LEVEL_FROGS) &&
+       state.hp>0 && !state.level_won && spend_prediction()){
+        if(state.level_id==LEVEL_VEGGIES)anticipate_veggies(art,state);
+        else {
+            FrogsView v;
+            if(frogs_view(&state,&v))fight_stream.frogs(art,state,v);
+        }
+    }
+    if(state.level_id==LEVEL_FLOWER && !state.level_won && state.hp>0){
+        const auto* fx=flower_pollen_fx(&state);
+        if(fx && fx->remaining>0.f)gu_pollen_effect(fx->remaining);
+    }
+}

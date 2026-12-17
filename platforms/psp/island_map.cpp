@@ -1,0 +1,216 @@
+#include "island.h"
+#include "boot_log.h"
+bool protect_map_page(Sprite);
+void release_map_pages();
+#include "isle_stream.h"
+#include ".isle/shop_atlas.h"
+#include "../../shared/isle1_dialogue.h"
+namespace {
+WorldMapAssets art;
+EquipMenuAssets gear;
+EquipMenuState equip;
+ShopSceneState shop;
+MapContractState note;
+uint8_t card,npc,page,pages;
+float card_t;
+const char* speaker;
+const char*const* lines;
+void talk(uint8_t id){
+    auto&i=island;
+    auto&p=i.slot();
+    npc=id;
+    page=0;
+    switch(id){
+    case MAP_NPC_APPLE:{
+        bool got=p.map_flags&MAP_FLAG_MAC_COIN;
+        speaker="MAC";lines=got?MAC_W1_GOTCOIN:MAC_W1_NOCOIN;pages=got?4:5;
+        break;
+    }
+    case MAP_NPC_MONEYMAN:{
+        bool all=(p.map_flags&MAP_FLAG_HIDDEN_COIN) && p.forest_coins==31 && p.tree_coins==31;
+        speaker="QUINT";lines=all?QUINT_W1_COINS:QUINT_W1_STD;pages=all?3:5;
+        break;
+    }
+    case MAP_NPC_AXEMAN:
+        speaker="CHIP";lines=isle1_contracts_count(p)>=5?CHIP_W1_DONE:CHIP_W1_STD;pages=4;
+        break;
+    case MAP_NPC_CANTEEN:
+        speaker="CANTEEN HUGHES";
+        lines=p.shmup_tut_cleared?CANTEEN_W1_POST:CANTEEN_W1_PRE;
+        pages=p.shmup_tut_cleared?7:2;
+        p.map_flags|=MAP_FLAG_CANTEEN_SPOKEN;
+        if(p.shmup_tut_cleared)p.plane_bomb_unlocked=true;
+        i.remember();
+        break;
+    case MAP_NPC_FISHGIRL:
+        speaker="ANGEL";lines=p.mausoleum1_cleared?ANGEL_W1_POST:ANGEL_W1_PRE;
+        pages=p.mausoleum1_cleared?4:6;
+        break;
+    default:npc=0;
+    }
+}
+int launch(uint8_t e){
+    // Indices in the PSP fight table. House and shop run outside GameState.
+    static const int levels[]={-1,0,1,2,4,3,-1,6,7,-1,8,9,10};
+    static const int check[]={-1,0,1,4,2,3,-1,5,6,-1,-1,-1,-1};
+    if(!e || e>=sizeof(levels)/sizeof(levels[0])) return FRONT_WAIT;
+    auto&i=island;
+    i.entry=e;
+    card=0;
+    float x,y;
+    if(map_entry_return_pos(e,&x,&y)) isle_place(&i.map,x,y);
+    if(check[e]>=0)record_level_played(i.slot(),check[e]);
+    i.remember();
+    if(e==MAP_ENTRY_HOUSE)i.enter(House,2);
+    else if(e==MAP_ENTRY_SHOP)i.enter(Shop);
+    else {
+        audio_play_sfx(*i.audio,art.sfx_card_confirm,.75f);
+        i.enter(Playing);
+        return levels[e];
+    }
+    return FRONT_WAIT;
+}
+}
+void map_load(){
+    auto&i=island;
+    auto&p=i.slot();
+    // World and shop share the cache without a full scene reset.
+    release_map_pages();
+    worldmap_load_assets(&i.r,art,i.save().is_mugman);
+    equip_menu_load_assets(&i.r,gear);
+    equip={};card=npc=0;
+    if(i.scene==Shop){
+        for(int j=0;j<SHOP_SPR_ATLAS_PAGES;j++){
+            char path[48];
+            snprintf(path,sizeof path,"assets/shop_atlas_%d.gu",j);
+            warm_page(load_sprite(&i.r,path,SDL_BLENDMODE_BLEND));
+        }
+        shop_scene_open(shop,p.coins,slot_owned_weapons(p),p.owned_charms);
+    }else{
+        warm_world(art);
+        // Verify the rotating sets while the loading screen is still active.
+        // 16 large water pages and 16 small coin pages have separate LRU pools.
+        int water=0,coins=0,icons=0;
+        for(int pass=0;pass<3;++pass){
+            water=coins=icons=0;
+            for(auto page:art.wat_pages)water+=protect_map_page(page);
+            for(auto page:art.card_coin)coins+=protect_map_page(page);
+            for(auto page:{art.glyph_box,art.glyph_tail,art.glyph_circle})
+                icons+=protect_map_page(page);
+            if(water==16 && coins==16 && icons==3)break;
+            if(pass<2)sceKernelDelayThread(50000);
+        }
+        char msg[80];
+        snprintf(msg,sizeof msg,"map: water=%d coins=%d icons=%d",water,coins,icons);
+        boot_log(msg);
+        if(i.pending==6) worldmap_notif_start(note,MAP_NOTIF_SUPER_I);
+        else if(i.pending) worldmap_contract_start(note,i.pending-1);
+        i.pending=0;
+        worldmap_begin_unlock_check(i.obs,i.map,profile_isle1_unlocked_gates(p));
+    }
+}
+void release_g_shop_audio();
+void map_free(){
+    release_g_shop_audio();
+    worldmap_free_assets(art);
+    equip_menu_free_assets(gear);
+    art={};gear={};equip={};note={};
+}
+int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
+    auto&i=island;
+    auto&p=i.slot();
+    auto&a=*i.audio;
+    if(i.scene==Shop){
+        if(shop_scene_update(shop,m,step,a,gear,.85f)){
+            p.coins=shop.shop.coins;p.owned_weapons=shop.shop.owned_weapons;
+            p.owned_charms=shop.shop.owned_charms;
+            i.remember();
+        }
+        if(shop.exit_requested || (edge&PSP_CTRL_SELECT))i.enter(World);
+        return FRONT_WAIT;
+    }
+    if(note.active){
+        worldmap_contract_update(note,m.confirm,step,a,art);
+        return FRONT_WAIT;
+    }
+    if(worldmap_step_unlock_anim(i.obs,i.map,a,art,step))return FRONT_WAIT;
+    if(equip.open){
+        MenuInput e=m;
+        if(edge&PSP_CTRL_TRIANGLE)e.back=true;
+        if(equip_menu_update(equip,e,step,a,gear,.85f)==EQUIP_ACT_WEAPONS_CHANGED){
+            slot_set_shots(p,equip.shot_a,equip.shot_b);
+            p.equipped_super=equip.super_art;p.equipped_charm=equip.charm;
+            i.remember();
+        }
+        return FRONT_WAIT;
+    }
+    if(npc){
+        if(m.back)npc=0;
+        else if(m.confirm && ++page>=pages){
+            if(npc==MAP_NPC_APPLE && !(p.map_flags&MAP_FLAG_MAC_COIN)){
+                p.map_flags|=MAP_FLAG_MAC_COIN;p.coins+=3;
+                i.remember();
+                worldmap_notif_start(note,MAP_NOTIF_THREE_COINS);
+            }
+            npc=0;
+        }
+        return FRONT_WAIT;
+    }
+    if(card){
+        card_t+=step;
+        if(m.back){card=0; audio_play_sfx(a,art.sfx_card_back,.7f);}
+        else if(m.confirm)return launch(card);
+        else if(map_entry_has_difficulty(card)){
+            auto old=i.difficulty;
+            if(m.left && old)i.difficulty--;
+            if(m.right && old<(profile_expert_unlocked(p)?2:1))i.difficulty++;
+            if(old!=i.difficulty)audio_play_sfx(a,art.sfx_card_move,.7f);
+        }
+        return FRONT_WAIT;
+    }
+    if(edge&PSP_CTRL_SELECT){i.remember();if(!i.save_error)i.enter(Title,1);return FRONT_WAIT;}
+    if(edge&PSP_CTRL_TRIANGLE){
+        preload(gear.atlas);
+        equip_menu_open(equip,p.shot_a,slot_shot_b(p),p.equipped_super,p.equipped_charm,
+                        slot_owned_weapons(p),p.owned_charms,p.unlocked_supers);
+        return FRONT_WAIT;
+    }
+    MapInput move={pad.move_x,pad.move_y};
+    isle_step(&i.map,&move,step,profile_isle1_unlocked_gates(p));
+    worldmap_play_step_sfx(a,art,i.map);
+    if(!(p.map_flags&MAP_FLAG_HIDDEN_COIN)&&map_at_hidden_coin(&i.map)){
+        p.map_flags|=MAP_FLAG_HIDDEN_COIN;++p.coins;i.remember();
+        worldmap_notif_start(note,MAP_NOTIF_COIN);
+    }else if(m.confirm){
+        uint8_t e=map_entry_at(&i.map);
+        if(!e) talk(map_npc_at(&i.map));
+        else {
+            warm_card(art,e);
+            card=e;i.difficulty=1;card_t=0;
+            audio_play_sfx(a,art.sfx_card_move,.72f);
+        }
+    }
+    return FRONT_WAIT;
+}
+
+bool map_can_pause(){
+    return !card && !npc && !note.active && !equip.open && island.obs.active_gate<0;
+}
+void map_draw(){
+    auto&i=island;auto&p=i.slot();auto*r=&i.r;auto&s=i.map;
+    if(i.scene==Shop){shop_scene_render(r,shop,gear,art);return;}
+    const int contracts=isle1_contracts_count(p);
+    worldmap_render(r,s,art,nullptr,false,false,p.root_pack_cleared,p.slime_cleared,
+        p.best_root_pack_grade,p.best_slime_grade,p.frogs_cleared,p.best_frogs_grade,
+        p.blimp_cleared,p.best_blimp_grade,p.flower_cleared,p.best_flower_grade,
+        p.map_flags&MAP_FLAG_HIDDEN_COIN,p.forest_cleared,p.tree_cleared,
+        profile_isle1_unlocked_gates(p),p.best_forest_grade,p.best_tree_grade,&i.obs,
+        p.contracts_mask,p.expert_mask,p.mausoleum1_cleared,contracts>=5||p.die_house_cleared);
+    worldmap_draw_coin_hud(r,art,p.coins,contracts,s.world_time);
+    if(note.active)worldmap_draw_contract(r,note,art,&gear);
+    else if(npc)worldmap_draw_dialogue(r,s,art,npc,speaker,lines[page],s.world_time,contracts>=5);
+    else if(card)worldmap_draw_difficulty_card(r,art,card,i.difficulty,profile_expert_unlocked(p),
+        card_t,card==MAP_ENTRY_FOREST?p.forest_coins:card==MAP_ENTRY_TREE?p.tree_coins:0);
+    else if(equip.open)equip_menu_render(r,equip,gear,i.save().is_mugman,&p);
+    else worldmap_draw_entry_prompt(r,s,art);
+}

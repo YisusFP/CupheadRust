@@ -1,0 +1,146 @@
+#include "island.h"
+#include "isle_stream.h"
+#include ".isle/render.h"
+
+namespace {
+EndScreenState finish;
+bool recorded;
+uint8_t coins;
+void win(const GameState& s){
+    auto&i=island;
+    if(recorded||i.quick)return;
+    auto&p=i.slot();auto&sl=i.save();
+    uint8_t grade=finish.target_grade+1;
+    uint16_t time=(uint16_t)std::max(1,(int)s.fight_time);
+    const bool hard=s.difficulty==2,contract=s.difficulty!=0;
+    const auto before=p.contracts_mask;
+    const bool maus=p.mausoleum1_cleared;
+    switch(s.level_id){
+    case LEVEL_VEGGIES:record_root_pack_win(sl,p,grade,time,hard,contract);break;
+    case LEVEL_SLIME:record_slime_win(sl,p,grade,time,hard,contract);break;
+    case LEVEL_FROGS:record_frogs_win(sl,p,grade,time,hard,contract);break;
+    case LEVEL_FLOWER:record_flower_win(sl,p,grade,time,hard,contract);break;
+    case LEVEL_BLIMP:record_blimp_win(sl,p,grade,time,hard,contract);break;
+    case LEVEL_TREE: case LEVEL_FOREST:
+        record_platforming_win(sl,p,s.level_id==LEVEL_TREE,coins,grade,time);break;
+    case LEVEL_MAUSOLEUM:record_mausoleum1_win(sl,p);break;
+    case LEVEL_SHMUP_TUTORIAL:record_shmup_tut_win(sl,p);break;
+    default:return;
+    }
+    const unsigned earned=p.contracts_mask & ~before;
+    if(earned)i.pending=1+__builtin_ctz(earned);
+    if(!maus && p.mausoleum1_cleared)i.pending=6;
+    i.remember();
+    recorded=true;
+}
+void result_sounds(){
+    auto&b=island.clips;
+    b.sfx_win_time_loop=load_wav("assets/audio/sfx_win_time_loop.wav");
+    b.sfx_win_time_end=load_wav("assets/audio/sfx_win_time_end.wav");
+    b.sfx_win_tick[0]=load_wav("assets/audio/sfx_win_tick_01.wav");
+    b.sfx_win_tick[1]=load_wav("assets/audio/sfx_win_tick_02.wav");
+    b.sfx_win_chalk[0]=load_wav("assets/audio/sfx_win_chalk_01.wav");
+    b.sfx_win_chalk[1]=load_wav("assets/audio/sfx_win_chalk_02.wav");
+    b.sfx_win_ping[0]=load_wav("assets/audio/sfx_win_ping_01.wav");
+    b.sfx_win_ping[1]=load_wav("assets/audio/sfx_win_ping_02.wav");
+}
+}
+void release_win_vox();
+void release_g_dice_audio();
+void release_g_maus_audio();
+void release_results(){
+    release_win_vox();
+    release_g_dice_audio();
+    release_g_maus_audio();
+    auto&b=island.clips;
+    free_wav(&b.sfx_win_time_loop);free_wav(&b.sfx_win_time_end);
+    for(int j=0;j<2;j++){
+        free_wav(&b.sfx_win_tick[j]);free_wav(&b.sfx_win_ping[j]);free_wav(&b.sfx_win_chalk[j]);
+    }
+}
+void campaign_level(GameState&s){
+    auto&i=island;auto&p=i.slot();
+    end_screen_reset(finish);
+    finish.return_to_map=true;
+    if(!i.quick){
+        const uint8_t grades[]={0,p.best_root_pack_grade,p.best_slime_grade,p.best_frogs_grade,
+            p.best_blimp_grade,p.best_flower_grade,0,p.best_forest_grade,p.best_tree_grade};
+        if(i.entry<sizeof(grades))finish.prev_best_grade=grades[i.entry];
+        finish.prev_cleared=finish.prev_best_grade>0;
+        if(i.entry>=1 && i.entry<=5)
+            finish.prev_has_regular=profile_isle1_contracts_mask(p)&(1u<<(i.entry-1));
+    }
+    finish.is_mugman=!i.quick&&i.save().is_mugman;
+    gu_character(finish.is_mugman);
+    coins=0;recorded=false;
+    g_equipped_charm=CHARM_NONE;
+    if(i.quick)return;
+    game_set_difficulty(&s,i.difficulty);
+    if(s.level_id!=LEVEL_BLIMP && s.level_id!=LEVEL_SHMUP_TUTORIAL)
+        game_set_weapon(&s,p.shot_a,slot_shot_b(p));
+    game_set_charm(&s,p.equipped_charm);
+    g_equipped_charm=p.equipped_charm;
+    game_set_super(&s,p.equipped_super);
+    game_set_plane_bomb(&s,p.plane_bomb_unlocked);
+    if(s.level_id==LEVEL_FOREST||s.level_id==LEVEL_TREE)
+        platforming_set_saved_coins(&s,s.level_id==LEVEL_TREE?p.tree_coins:p.forest_coins);
+    if(s.level_id==LEVEL_MAUSOLEUM)mausoleum_set_already_cleared(&s,p.mausoleum1_cleared);
+    if(s.level_id==LEVEL_DICE_GATE)
+        dice_gate_set_state(&s,profile_isle1_contracts_mask(p),!!(p.map_flags&MAP_FLAG_DIE_HOUSE_VISITED),
+                            !!(p.map_flags&MAP_FLAG_KING_DICE_GONE));
+}
+int campaign_result(GameState&s,unsigned edge){
+    auto&i=island;
+    const bool confirm=edge&PSP_CTRL_CROSS;
+    if(s.level_id==LEVEL_DICE_GATE){
+        if(confirm)dice_gate_confirm(&s);
+        DiceGateView v={};
+        dice_gate_tick_audio(*i.audio,s,.75f);
+        if(dice_gate_view(&s,&v)&&v.action!=DICE_ACT_NONE){
+            auto&p=i.slot();
+            if(v.visited)p.map_flags|=MAP_FLAG_DIE_HOUSE_VISITED;
+            if(v.king_dice_gone){p.map_flags|=MAP_FLAG_KING_DICE_GONE;p.die_house_cleared=true;}
+            i.remember();
+            return EXIT_MAP;
+        }
+    }else if(s.level_id==LEVEL_SHMUP_TUTORIAL){
+        if(confirm)shmup_tutorial_confirm(&s);
+        if(s.level_won){win(s);return EXIT_MAP;}
+    }else if(s.level_id==LEVEL_MAUSOLEUM){
+        if(confirm)mausoleum_confirm(&s);
+        mausoleum_tick_audio(*i.audio,s,.75f);
+        MausoleumView v={};
+        if(s.level_won && mausoleum_view(&s,&v) && v.chalice_t>=.5f &&
+           (v.chalice_state==CHALICE_STATE_DONE || v.chalice_state==CHALICE_STATE_NO_CHALICE)){
+            win(s);return EXIT_MAP;
+        }
+    }
+    if(!s.level_won && s.hp>0)return PLAY_ON;
+    if(s.level_won && !finish.result_ready && (s.level_id==LEVEL_FOREST || s.level_id==LEVEL_TREE)){
+        if(s.level_id==LEVEL_FOREST){ForestView v={};if(forest_view(&s,&v))coins=v.coins;}
+        else{TreeView v={};if(tree_view(&s,&v))coins=v.coins;}
+        finish.rg_coins=__builtin_popcount((unsigned)coins&31);
+        finish.rg_pacifist=platforming_is_pacifist(&s)!=0;
+    }
+    FrameInput f={};
+    f.menu_up=edge&PSP_CTRL_UP;f.menu_down=edge&PSP_CTRL_DOWN;
+    f.menu_confirm=confirm;f.game.jump_pressed=confirm;
+    const auto old=finish.mode;
+    end_screen_update(finish,&i.r,gu_art(),*i.audio,i.clips,s,f,step);
+    if(finish.mode!=old && (finish.mode==END_WINSCREEN || finish.mode==END_YOUDIED)){
+        auto& assets=gu_art();
+        preload(assets.end_pages);
+        if(finish.mode==END_WINSCREEN){
+            preload(assets.winscreen_atlas);
+            warm_page(assets.winscreen_bg);
+            result_sounds();
+        }else warm_page(assets.death_card_extra);
+    }
+    if(s.level_won&&finish.result_ready)win(s);
+    return finish.want_retry?RETRY:finish.want_title?EXIT_TITLE:finish.want_quit?EXIT_MAP:PLAY_ON;
+}
+void campaign_overlay(const GameState&s){
+    if(finish.mode!=END_NONE)end_screen_draw(&island.r,finish,gu_art(),s);
+}
+bool result_active(){return finish.mode!=END_NONE;}
+bool show_results(){return finish.mode==END_WINSCREEN;}

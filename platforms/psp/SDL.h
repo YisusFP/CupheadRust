@@ -1,0 +1,65 @@
+#pragma once
+// Solo las firmas que consumen los dibujantes compartidos. El backend es sceGu.
+#include <cstdint>
+using Uint8 = uint8_t;
+using Uint32 = uint32_t;
+using SDL_AudioDeviceID = unsigned;
+struct SDL_Rect { int x, y, w, h; };
+struct SDL_FRect { float x, y, w, h; };
+struct SDL_FPoint { float x, y; };
+struct SDL_Color { Uint8 r, g, b, a; };
+struct SDL_Vertex {SDL_FPoint position; SDL_Color color; SDL_FPoint tex_coord;};
+enum SDL_RendererFlip { SDL_FLIP_NONE=0, SDL_FLIP_HORIZONTAL=1, SDL_FLIP_VERTICAL=2 };
+enum SDL_BlendMode { SDL_BLENDMODE_NONE, SDL_BLENDMODE_BLEND, SDL_BLENDMODE_ADD };
+struct SDL_Renderer {
+    SDL_Color color;
+    SDL_BlendMode mode;
+    float ox=0,oy=0;
+};
+struct SDL_Texture {
+    char path[64];
+    int w, h, tw, th, slot;
+    SDL_Color color;
+    SDL_BlendMode mode;
+    SDL_Rect crop;
+    SDL_Texture* source;
+    bool mugman;
+    float u_scale,v_scale;
+};
+inline int SDL_SetTextureAlphaMod(SDL_Texture* t, Uint8 a) { t->color.a=a; return 0; }
+inline int SDL_GetTextureAlphaMod(SDL_Texture* t, Uint8* a) { *a=t->color.a; return 0; }
+inline int SDL_SetTextureBlendMode(SDL_Texture* t, SDL_BlendMode m) { t->mode=m; return 0; }
+inline int SDL_GetTextureBlendMode(SDL_Texture* t, SDL_BlendMode* m) { *m=t->mode; return 0; }
+inline int SDL_SetTextureColorMod(SDL_Texture* t, Uint8 r, Uint8 g, Uint8 b) {
+    t->color={r,g,b,t->color.a}; return 0;
+}
+inline int SDL_GetTextureColorMod(SDL_Texture* t, Uint8* r, Uint8* g, Uint8* b) {
+    *r=t->color.r; *g=t->color.g; *b=t->color.b; return 0;
+}
+inline int SDL_QueryTexture(SDL_Texture* t, Uint32*, int*, int* w, int* h) {
+    if(w) *w=t->w;
+    if(h) *h=t->h;
+    return 0;
+}
+inline int SDL_SetRenderDrawBlendMode(SDL_Renderer* r, SDL_BlendMode m) { r->mode=m; return 0; }
+inline int SDL_SetRenderDrawColor(SDL_Renderer* r, Uint8 a, Uint8 b, Uint8 c, Uint8 d) {
+    r->color={a,b,c,d}; return 0;
+}
+int SDL_RenderGeometry(SDL_Renderer*,SDL_Texture*,const SDL_Vertex*,int,const int*,int);
+int SDL_RenderClear(SDL_Renderer*);
+int SDL_RenderCopyExF(SDL_Renderer*,SDL_Texture*,const SDL_Rect*,const SDL_FRect*,float,const SDL_FPoint*,SDL_RendererFlip);
+inline int SDL_RenderCopyF(SDL_Renderer* r,SDL_Texture* t,const SDL_Rect* s,const SDL_FRect* d) {
+    return SDL_RenderCopyExF(r,t,s,d,0,nullptr,SDL_FLIP_NONE);
+}
+inline int SDL_RenderCopy(SDL_Renderer* r,SDL_Texture* t,const SDL_Rect* s,const SDL_Rect* d) {
+    if(!d) return SDL_RenderCopyF(r,t,s,nullptr);
+    SDL_FRect f={(float)d->x,(float)d->y,(float)d->w,(float)d->h};
+    return SDL_RenderCopyF(r,t,s,&f);
+}
+int SDL_RenderFillRectF(SDL_Renderer*,const SDL_FRect*);
+inline int SDL_RenderFillRect(SDL_Renderer* r,const SDL_Rect* d) {
+    if(!d) return SDL_RenderFillRectF(r,nullptr);
+    SDL_FRect f={(float)d->x,(float)d->y,(float)d->w,(float)d->h};
+    return SDL_RenderFillRectF(r,&f);
+}
+int SDL_RenderDrawLineF(SDL_Renderer*,float,float,float,float);

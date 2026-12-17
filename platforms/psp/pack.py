@@ -1,0 +1,128 @@
+"""Build the PSP atlas cache from the project's existing textures and sound bank."""
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import re
+from pack_sfx import build_banks
+import shutil
+import subprocess
+import struct
+import wave
+import numpy as np
+from PIL import Image
+
+HERE = Path(__file__).resolve().parent
+SOURCE = HERE.parents[1] / "assets"
+OUT = HERE.parents[1] / "builds" / "psp" / "assets"
+GROUPS = ("cuphead ui potato onion carrot dirt explo radish slime slime_bg frogs frogs_bg "
+          "frogs_morph flower flower_puff blimp blimp_extra devil_bg devil_bg2 devil_p1 "
+          "devil_p3 weapons super_fx").split()
+SINGLE = "hud_atlas veggies_bg_atlas frogs_slot frogs_slot_flash player_scared_atlas hud_hp_extra".split()
+MUSIC = "veggies slime frogs flower flying_blimp devil_p1 devil_p3".split()
+
+
+def convert(path):
+    target = OUT / path.relative_to(SOURCE).with_suffix(".gu")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists() and target.stat().st_mtime > path.stat().st_mtime and target.stat().st_size >= 1040:
+        return
+    with Image.open(path) as source:
+        encode_gu(source, target)
+
+
+def encode_gu(source, target):
+    w, h = source.size
+    tw = max(16, min(512, 1 << (w-1).bit_length()))
+    th = max(8, min(512, 1 << (h-1).bit_length()))
+    rgba = source.convert("RGBA")
+    if (w, h) != (tw, th):
+        rgba = rgba.resize((tw, th), Image.Resampling.LANCZOS)
+    indexed = rgba.quantize(256, method=Image.Quantize.FASTOCTREE)
+    palette = bytes(indexed.getpalette("RGBA")).ljust(1024, b"\0")
+    assert len(palette) == 1024
+    # GU_PSM_T8: bloques de 16 bytes x 8 filas para la cache del GE.
+    blocks = np.asarray(indexed).reshape(th//8, 8, tw//16, 16).transpose(0, 2, 1, 3)
+    tmp = target.with_suffix(".part")
+    tmp.write_bytes(struct.pack("<4s4H4x", b"GU01", w, h, tw, th) + palette + blocks.tobytes())
+    tmp.replace(target)
+
+
+def write_index():
+    entries = []
+    for file in sorted(OUT.rglob("*.gu"), key=lambda f:f.relative_to(OUT).as_posix()):
+        path = ("assets/" + file.relative_to(OUT).as_posix()).encode()
+        with file.open("rb") as src:
+            header = src.read(16)
+        if len(path) >= 64 or len(header) != 16 or header[:4] != b"GU01":
+            raise ValueError(file)
+        entries.append(path.ljust(64, b"\0") + header)
+    idx = OUT / "gu.idx"
+    tmp = idx.with_suffix(".part")
+    tmp.write_bytes(struct.pack("<4sI",b"GUI1",len(entries)) + b"".join(entries))
+    tmp.replace(idx)
+
+
+def main():
+    if OUT.is_symlink() or getattr(OUT, "is_junction", lambda: False)() or OUT.resolve() == SOURCE.resolve():
+        raise SystemExit("builds/psp/assets debe ser un directorio independiente")
+    (OUT / "audio").mkdir(parents=True, exist_ok=True)
+    from pack_native_fonts import build as build_fonts
+    build_fonts(OUT / "fonts")
+    from pack_isle_detail import build as build_isle_detail
+    build_isle_detail(OUT)
+    from pack_hourglass import pack_hourglass
+    pack_hourglass(SOURCE, OUT)
+    pages = [SOURCE / (name + ".png") for name in SINGLE]
+    if (SOURCE / "psp_blue_flash.png").is_file():
+        pages.append(SOURCE / "psp_blue_flash.png")
+    for group in GROUPS:
+        header = SOURCE.parent / "shared" / (group + "_atlas.h")
+        count = int(re.search(r'ATLAS_PAGES\s*=\s*(\d+)', header.read_text(encoding="utf8"))[1])
+        ext = "qoi" if group.startswith("devil_") or group in ("blimp", "flower") else "png"
+        pages.extend(SOURCE / f"{group}_atlas_{i}.{ext}" for i in range(count))
+    for folder in ("title_menu", "intro_cutscene", "fonts", "world1_sprites", "map_ui"):
+        pages.extend((SOURCE / folder).glob("*.png"))
+    for prefix in ("rg_ui_", "winscreen_", "death_card_", "map_", "world1_", "end_atlas", "contract_", "equip_", "shop_", "tutorial_",
+                   "house_", "mausoleum_", "dice_gate_", "shmup_", "tree_", "forest_"):
+        pages.extend(SOURCE.glob(prefix + "*.png"))
+    missing = [p.name for p in pages if not p.is_file()]
+    if missing:
+        raise SystemExit(str(missing))
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(convert, pages))
+    write_index()
+    from pack_devil_cache import build as build_devil_cache
+    build_devil_cache(OUT)
+    build_banks(SOURCE, OUT)
+    audio = {f"bgm_{track}.wav" for track in MUSIC}
+    bank = (HERE / "sound_bank.cpp").read_text(encoding="utf8")
+    for name in re.findall(r'"assets/audio/([^"]+\.wav)"', bank):
+        if "%" not in name:
+            audio.add(name)
+    for count, pattern, start in re.findall(r'load_variant_set\([^,]+, (\d+), "[^"]+", "assets/audio/([^"]+)", (\d+)\)', bank):
+        audio.update(pattern % i for i in range(int(start), int(start)+int(count)-1))
+    for track in "title title_alt title_inst intro_cutscene world1 house shop tutorial forest tree mausoleum mausoleum_win dicegate_full dicegate_empty".split():
+        audio.add("bgm_" + track + ".wav")
+    for module in "title_menu intro_cutscene worldmap house_tutorial shop_scene equip_menu".split():
+        code = (SOURCE.parent / "shared" / (module+".cpp")).read_text(encoding="utf8")
+        for pattern in re.findall(r'"assets/audio/([^"]+\.wav)"', code):
+            matches = list((SOURCE / "audio").glob(re.sub(r"%[0-9]*d", "*", pattern)))
+            audio.update(p.name for p in matches)
+    for pattern in ("sfx_win_*", "sfx_vinyl_scratch*", "sfx_maus_*", "sfx_dice_*", "vo_results_*", "bgm_winscreen"):
+        audio.update(w.name for w in (SOURCE/"audio").glob(pattern+".wav"))
+    for name in sorted(audio):
+        src = SOURCE / "audio" / name
+        with wave.open(str(src)) as f:
+            native = f.getparams()[:3] == (2, 2, 22050)
+        dest = OUT / "audio" / name
+        if not dest.exists() or dest.stat().st_mtime != src.stat().st_mtime:
+            if native:
+                shutil.copy2(src, dest)
+            else:
+                subprocess.run(["ffmpeg","-v","error","-y","-i",str(src),"-ac","2","-ar","22050","-c:a","pcm_s16le",str(dest)],check=True)
+                shutil.copystat(src,dest)
+    print(f"PSP: {len(pages)} texturas GU y {len(audio)} WAV")
+
+
+if __name__ == "__main__":
+    main()
+

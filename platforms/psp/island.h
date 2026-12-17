@@ -1,0 +1,52 @@
+#pragma once
+#include "campaign.h"
+#include "isle_audio.h"
+#include ".isle/house_tutorial.h"
+#include ".isle/intro_cutscene.h"
+#include ".isle/shop_scene.h"
+#include ".isle/render_end.h"
+#include <pspctrl.h>
+
+extern "C" {
+void isle_menu(MenuState*,const MenuInput*,float);
+void isle_step(MapState*,const MapInput*,float,uint8_t);
+void isle_place(MapState*,float,float);
+void isle_house(HouseState*,const InputState*,bool,float);
+void isle_tutorial(TutorialState*,const InputState*,bool,float);
+}
+constexpr float step=1.f/60.f;
+enum Scene { Title, Book, House, Tutorial, World, Shop, Playing };
+struct Island {
+    Scene scene;
+    AudioEngine* audio;
+    SDL_Renderer r;
+    MenuState menu;
+    ProfileProgress progress;
+    MapState map;
+    MapObstacleAnimState obs;
+    SoundBank clips;
+    uint8_t active,difficulty,entry,pending;
+    bool save_error,quick;
+    SlotProgress& slot(){return progress.slots[active];}
+    SaveSlot& save(){return menu.slots[active];}
+    bool store();
+    void remember();
+    void enter(Scene next,int spawn=0);
+};
+extern Island island;
+void map_load();
+void map_free();
+int map_step(const MenuInput&,const InputState&,unsigned);
+void map_draw();
+bool map_can_pause();
+bool result_active();
+void campaign_draw_scene();
+void apply_menu_volume();
+void port_title_begin(TitleMenuAssets&,bool initial);
+bool port_card_active();
+bool port_notice_step(const MenuInput&);
+void port_title_input(const MenuInput&,unsigned edge);
+void port_title_draw(TitleMenuAssets&);
+void menu_step_psp(MenuState&,const MenuInput&,unsigned edge);
+void init_result(GameState&);
+Assets& gu_art();

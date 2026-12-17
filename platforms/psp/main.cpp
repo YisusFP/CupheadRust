@@ -1,0 +1,460 @@
+#include <pspkernel.h>
+#include <psppower.h>
+#include <psprtc.h>
+#include "native.h"
+#include "diagnostic.h"
+#include "map_perf.h"
+#include "campaign.h"
+#include "loading.h"
+#include "boot_log.h"
+void cache_expand();
+void hud_new_attempt();
+bool wait_for_resume(volatile bool&);
+void cancel_pause_after_sleep();
+void gu_boss_retry(unsigned id);
+#include "fight_audio.h"
+#include "audio.h"
+#include "ffi_psp.h"
+#include "input.h"
+#include <cstdio>
+#include "weapon_audio.h"
+
+PSP_MODULE_INFO("CupheadRust", 0, 1, 0);
+PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
+PSP_HEAP_SIZE_KB(8704);
+PSP_MAIN_THREAD_STACK_SIZE_KB(512);
+
+void forest_enemies_reset();
+void tree_enemies_reset();
+static volatile bool g_running = true;
+
+static int exit_callback(int, int, void *) {
+    g_running = false;
+    return 0;
+}
+
+static int callback_thread(SceSize, void *) {
+    int cbid = sceKernelCreateCallback("Exit Callback", exit_callback, nullptr);
+    if (cbid < 0) return cbid;
+    if (sceKernelRegisterExitCallback(cbid) < 0) {
+        sceKernelDeleteCallback(cbid);
+        return -1;
+    }
+    extern void register_cache_power_callback();
+    register_cache_power_callback();
+    while(g_running)sceKernelSleepThreadCB();
+    return 0;
+}
+
+static void setup_callbacks() {
+    SceUID thid = sceKernelCreateThread("update_thread", callback_thread, 0x11, 0xFA0, 0, nullptr);
+    if (thid >= 0 && sceKernelStartThread(thid, 0, nullptr) < 0) sceKernelDeleteThread(thid);
+}
+
+static uint32_t g_sfx_variant = 0;
+
+static const SoundClip *pick_variant(const SoundClip *set, int count) {
+    for (int i = 0; i < count; ++i) {
+        int idx = (int)((g_sfx_variant + (uint32_t)i) % (uint32_t)count);
+        if (set[idx].data) {
+            g_sfx_variant = (uint32_t)(idx + 1);
+            return &set[idx];
+        }
+    }
+    return nullptr;
+}
+
+static void play_clip(AudioEngine &audio, const SoundClip &clip, float vol) {
+    audio_play_sfx_unlocked(&audio, &clip, vol);
+}
+
+static void play_variant(AudioEngine &audio, const SoundClip *set, int count, float vol) {
+    const SoundClip *clip = pick_variant(set, count);
+    if (clip) audio_play_sfx_unlocked(&audio, clip, vol);
+}
+
+struct KoAudio {
+    bool active;
+    float timer;
+    bool sting_played;
+};
+
+static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameState &state,
+                                const SoundClip *&previous_loop, bool &prev_cry, KoAudio &ko, float dt) {
+    uint32_t flags = state.sfx_flags;
+    // Los bits superiores de los efectos de las verduras pertenecen a ese combate.
+    if (state.level_id != LEVEL_VEGGIES) flags &= 0x3f9bu;
+    const auto shots=weapon_tick(state,bank);
+
+    bool crying = (state.level_id == LEVEL_VEGGIES && state.enemy.alive && state.enemy.phase == 1 && state.enemy.anim_id == 1);
+    if (prev_cry && !crying) {
+        audio_lock(&audio);
+        audio_stop_clip(&audio, &bank.sfx_onion_crying);
+        audio_unlock(&audio);
+    }
+    prev_cry = crying;
+
+    bool lock = (flags != 0) || shots.events || shots.loop!=previous_loop;
+    if (lock) audio_lock(&audio);
+
+    if (flags & (1 << 0))  play_clip(audio, bank.sfx_jump, 0.6f);
+    if (flags & (1 << 1))  play_clip(audio, bank.sfx_dash, 0.6f);
+    if (flags & (1 << 3))  play_clip(audio, bank.sfx_parry, 0.75f);
+    if (flags & (1 << 4))  play_variant(audio, bank.sfx_hit, 5, 0.75f);
+    if (flags & (1 << 5))  play_variant(audio, bank.sfx_potato_spit, 3, 0.75f);
+    if (flags & (1 << 6))  play_variant(audio, bank.sfx_carrot_beam, 2, 0.30f);
+    if (flags & (1 << 7))  play_clip(audio, bank.sfx_knockout, 0.55f);
+    if (flags & (1 << 8))  play_clip(audio, bank.sfx_ex_fire, 0.70f);
+    if (flags & (1 << 9))  play_clip(audio, bank.sfx_ex_hit, 0.75f);
+    if (flags & (1 << 10)) play_clip(audio, bank.sfx_parry_full, 0.75f);
+    if (flags & (1 << 11)) play_clip(audio, bank.sfx_land, 0.55f);
+    if (flags & (1 << 12)) play_clip(audio, bank.sfx_parry_power, 0.70f);
+    if (flags & (1 << 13)) {
+        int health_before = state.hp + 1;
+        int level = (health_before >= 4) ? 1 : (health_before == 3) ? 2 : (health_before == 2) ? 3 : 4;
+        play_clip(audio, bank.sfx_damage_crack[level - 1], 0.70f);
+    }
+    if (flags & (1 << 14)) play_clip(audio, bank.sfx_potato_ground, 0.70f);
+    if (flags & (1 << 15)) play_variant(audio, bank.sfx_potato_worm, 2, 0.80f);
+    if (flags & (1 << 16)) play_clip(audio, bank.sfx_onion_rise, 0.80f);
+    if (flags & (1 << 17)) play_clip(audio, bank.sfx_onion_crying, 0.65f);
+    if (flags & (1 << 18)) play_variant(audio, bank.sfx_onion_teardrop, 6, 0.45f);
+    if (flags & (1 << 19)) play_clip(audio, bank.sfx_onion_die, 0.70f);
+    if (flags & (1 << 20)) play_clip(audio, bank.sfx_onion_bashful, 0.70f);
+    if (flags & (1 << 21)) play_clip(audio, bank.sfx_radish_start, 0.82f);
+    if (flags & (1 << 22)) play_clip(audio, bank.sfx_radish_death, 1.00f);
+    if (flags & (1 << 23)) play_clip(audio, bank.sfx_carrot_rise, 0.75f);
+    if (flags & (1 << 24)) play_clip(audio, bank.sfx_carrot_mindmeld, 0.60f);
+    if (flags & (1 << 25)) play_clip(audio, bank.sfx_carrot_die, 1.00f);
+    if (flags & (1 << 26)) play_clip(audio, bank.sfx_boss_explo, 0.80f);
+    if (flags & (1 << 27)) play_variant(audio, bank.sfx_worm_explode, 2, 1.00f);
+    if (flags & (1 << 28)) play_variant(audio, bank.sfx_carrot_bomb, 4, 1.00f);
+    if (flags & (1 << 29)) play_clip(audio, bank.sfx_radish_end, 0.85f);
+    if (flags & (1 << 30)) play_clip(audio, bank.sfx_radish_voice_death, 0.85f);
+
+    if (lock) {
+        play_weapon_tick(audio,bank,shots,previous_loop);
+        audio_unlock(&audio);
+    }
+
+    if (state.level_id == LEVEL_TREE || state.level_id == LEVEL_FOREST) {
+        // El mismo reloj que usa draw_ui_cards para el primer cuadro de BRAVO.
+        if (!ko.active && platforming_exit_time(&state) >= 0.0f) {
+            ko.active = ko.sting_played = true;
+            audio_lock(&audio);
+            play_clip(audio, bank.sfx_win_voice, 0.50f);
+            audio_unlock(&audio);
+        }
+        return;
+    }
+    if (!ko.active && (state.level_won || (flags & (1 << 7)))) {
+        ko.active = true;
+        ko.timer = 0.0f;
+        ko.sting_played = false;
+        audio_lock(&audio);
+        play_clip(audio, bank.sfx_win_voice, 0.55f);
+        audio_unlock(&audio);
+    }
+    if (ko.active && !ko.sting_played) {
+        ko.timer += dt;
+        if (ko.timer >= 1.4f) {
+            ko.sting_played = true;
+            audio_lock(&audio);
+            play_clip(audio, bank.sfx_defeat_sting, 0.48f);
+            audio_unlock(&audio);
+        }
+    }
+}
+
+struct Fight {
+    const char* name;
+    const char* music;
+    void (*init)(GameState*, uint32_t);
+};
+static const Fight fights[]={
+    {"The Root Pack", "veggies", psp_core_init},
+    {"Goopy Le Grande", "slime", game_init_slime},
+    {"Ribby & Croaks", "frogs", game_init_frogs},
+    {"Cagney Carnation", "flower", game_init_flower},
+    {"Hilda Berg", "flying_blimp", game_init_blimp},
+    {"The Devil", "devil_p1", game_init_devil},
+    {"Forest Follies","forest",game_init_forest},
+    {"Treetop Trouble","tree",game_init_tree},
+    {"Mausoleum I","mausoleum",game_init_mausoleum},
+    {"Aeroplane","tutorial",game_init_shmup_tutorial},
+    {"Die House","dicegate_full",game_init_dice_gate},
+};
+constexpr int total=6;
+static GameState state;
+#include "power_lab.h"
+#include "psp_options.h"
+static AudioEngine engine;
+static SoundBank bank;
+
+static void menu_frame(int choice) {
+    gu_begin();
+    SDL_Renderer r={{31,25,38,255},SDL_BLENDMODE_NONE};
+    SDL_RenderClear(&r);
+    char title[640];
+    int n=snprintf(title,sizeof title,"\n\n\n     CUPHEAD RUST    /    PSP\n\n     Elige un combate\n\n");
+    for(int i=0;i<total;i++)
+        n+=snprintf(title+n,sizeof title-n,"     %c   %s\n\n",choice==i?'>':' ',fights[i].name);
+    snprintf(title+n,sizeof title-n,"\n     %s\n\n     START  Pausa           SELECT  Volver\n     L + R + START  Ajustes PSP",
+        "Arriba / Abajo       X  Jugar");
+    gu_present(title,nullptr);
+}
+
+static void music(const char* name) {
+    char path[64];
+    snprintf(path,sizeof path,"assets/audio/bgm_%s.wav",name);
+    music_open_stream(&engine,path,.34f);
+}
+
+int main() {
+    const bool recovery=interrupted_boot();
+    if(!recovery) boot_log(boot_tag,true);
+    scePowerSetClockFrequency(333,333,166);
+    setup_callbacks();
+    input_init();
+    controls_init();
+    gu_init();
+    tracing_boot=!recovery;
+    trace_first("video");
+    int choice=0;
+    const SoundClip* previous_loop=nullptr;
+    bool menu=true, weapon_pending=false, prev_cry=false, hell=false;
+    KoAudio ko={};
+    unsigned pollenSerial=0;
+    InputTracker tracker={};
+    uint32_t old=0, last=0, accumulator=0;
+    bool quick=false;
+    bool audio_ok=true;
+    audio_start(&engine);
+    trace_first("audio");
+    {
+        LoadingScreen startup(!recovery);
+        campaign_boot(engine);
+    }
+    trace_first("title assets");
+    cache_expand();
+    trace_first("ready");
+    if(recovery) quick=campaign_step({},PSP_CTRL_SELECT)==FRONT_QUICK;
+    PspOptions options;
+    unsigned startup_frames=0;
+    while(g_running) {
+        const bool resumed=wait_for_resume(g_running);
+        if(!g_running)break;
+        const bool abandon=resumed && !menu;
+        if(resumed){
+            powerlab::restart();powerlab::apply(3,true);
+            options.open=false;
+            accumulator=0;
+            last=sceKernelGetSystemTimeLow();
+            weapon_pending=false;
+            tracker={};
+            if(abandon)cancel_pause_after_sleep();
+            else if(!quick)perf::map_wake(false);
+        }
+        powerlab::verify();
+        perf::begin();
+        SceCtrlData pad={};
+        sceCtrlPeekBufferPositive(&pad,1);
+        uint32_t edge=resumed?0:(pad.Buttons & ~old);
+        old=pad.Buttons;
+        const unsigned shoulders=PSP_CTRL_LTRIGGER|PSP_CTRL_RTRIGGER;
+        if(!abandon && options.handle(pad.Buttons,edge,menu)){
+            music_refill(&engine);
+            if(options.open)options.draw();
+            else powerlab::saveClocks();
+            weapon_pending=false;
+            tracker={};
+            accumulator=0;
+            last=sceKernelGetSystemTimeLow();
+            continue;
+        }
+        // Capture the physical shortcut before mapping gameplay actions.
+        if(game_buttons(edge)&PSP_CTRL_LTRIGGER)weapon_pending=!menu;
+        if(edge&(PSP_CTRL_START|PSP_CTRL_SELECT))weapon_pending=false;
+        if((edge&PSP_CTRL_START) && (pad.Buttons&shoulders)==shoulders){
+            gu_toggle_stats();
+            edge&=~(PSP_CTRL_START|shoulders);
+            pad.Buttons&=~shoulders;
+        }
+        unsigned gameplay=game_buttons(pad.Buttons);
+        int action=abandon?EXIT_MAP:pause_step(state,menu,quick,edge,pad.Lx,pad.Ly);
+        if(action==QUIT_NOW)break;
+        if(action==PAUSED || action==RESUMED){
+            previous_loop=nullptr;
+            weapon_pending=false;
+            accumulator=0;
+            last=sceKernelGetSystemTimeLow();
+            tracker={};
+            tracker.prev_jump=gameplay&PSP_CTRL_CROSS;
+            tracker.prev_dash=gameplay&PSP_CTRL_CIRCLE;
+            tracker.prev_ex=gameplay&PSP_CTRL_TRIANGLE;
+            continue;
+        }
+        if(!menu && action==PLAY_ON)action=campaign_result(state,edge);
+        if(!menu && ((edge&PSP_CTRL_SELECT) ||
+                     action==EXIT_MAP || action==EXIT_TITLE)){
+            powerlab::boost();powerlab::flush();
+            if(abandon)boot_log("wake: leaving level");
+            audio_stop_sfx(&engine);
+            music_release_devil();
+            music_close(&engine);
+            close_fight_audio();
+            previous_loop=nullptr;
+            close_weapon_audio();
+            if(!abandon){extern void report_fast_pages();report_fast_pages();}
+            free_sound_bank(bank);
+            release_results();
+            cache_reset();
+            if(abandon)boot_log("wake: level released");
+            else perf::save();
+            menu=true;
+            if(action==EXIT_TITLE)quick=false;
+            if(!quick)campaign_return(action==EXIT_TITLE);
+            if(abandon && !quick)perf::map_wake(true);
+            if(abandon)boot_log(quick?"wake: selector":"wake: map");
+            tracker={};
+            continue;
+        }
+        if(menu && !quick){
+            pad.Buttons=gameplay;
+            auto nav=poll_frame_input(tracker,pad);
+            tracker.pending_jump=tracker.pending_dash=tracker.pending_ex=false;
+            trace_first("pad");
+            int requested=campaign_step(nav.game,edge);
+            if(startup_frames<420){
+                ++startup_frames;
+                if(startup_frames==1){
+                    boot_log("first frame");
+                    tracing_boot=false;
+                }
+                if(startup_frames==420)boot_log("420 frames");
+            }
+            if(requested==FRONT_QUIT)break;
+            if(requested==FRONT_QUICK){quick=true;choice=0;continue;}
+            if(requested<0){powerlab::sample(-2,true);continue;}
+            choice=requested;
+        }else if(menu){
+            if(edge&(PSP_CTRL_CIRCLE|PSP_CTRL_SELECT)){
+                quick=false;campaign_return(true);continue;
+            }
+            if(edge & PSP_CTRL_UP) choice=(choice+total-1)%total;
+            if(edge & PSP_CTRL_DOWN) choice=(choice+1)%total;
+            if(!(edge & PSP_CTRL_CROSS)) {
+                menu_frame(choice);
+                continue;
+            }
+        }
+        pad.Buttons=gameplay;
+        if(weapon_pending && !(pad.Buttons&PSP_CTRL_LTRIGGER)){
+            weapon_pending=false;
+            if(!menu && action==PLAY_ON && !state.level_won)game_switch_weapon(&state);
+        }
+        const bool starting_level = menu || action==RETRY;
+        if(starting_level) {
+            powerlab::boost();
+            LoadingScreen loading(menu);
+            weapon_pending=false;
+            audio_stop_sfx(&engine);
+            const bool restart_music=show_results();
+            release_results();
+            fights[choice].init(&state,sceKernelGetSystemTimeLow()|1u);
+            if(state.level_id==LEVEL_FOREST)forest_enemies_reset();
+            if(state.level_id==LEVEL_TREE)tree_enemies_reset();
+            campaign_level(state);
+            reset_fight_audio();
+            if(menu) {
+                gu_level(state.level_id);
+                const bool rg=state.level_id==LEVEL_FOREST || state.level_id==LEVEL_TREE;
+                bank=load_sound_bank(state.level_id==LEVEL_VEGGIES,rg ? int(sceKernelGetSystemTimeLow()%4) : -1);
+                audio_ok=open_fight_audio(state.level_id) && bank.sfx_jump.data && bank.sfx_win_voice.data;
+                if(!open_weapon_audio(state))audio_ok=false;
+            }
+            if(!menu)gu_boss_retry(state.level_id);
+            if(state.level_id==LEVEL_DEVIL)music_prepare_devil(&engine);
+            if(menu || hell || restart_music) music(fights[choice].music);
+            menu=false;
+            hell=false;
+            previous_loop=nullptr;
+            prev_cry=false;
+            ko={};
+            pollenSerial=0;
+            audio_lock(&engine);
+            engine.pollenSamples=engine.pollenFrac=0;
+            audio_unlock(&engine);
+            tracker={};
+            tracker.prev_jump=gameplay&PSP_CTRL_CROSS;
+            tracker.prev_dash=gameplay&PSP_CTRL_CIRCLE;
+            tracker.prev_ex=gameplay&PSP_CTRL_TRIANGLE;
+            accumulator=0;
+        }
+        // LoadingScreen joins its presenter on scope exit, sometimes after a VBlank.
+        if(starting_level){hud_new_attempt();last=sceKernelGetSystemTimeLow();}
+        auto frame=poll_frame_input(tracker,pad);
+        const uint32_t now=sceKernelGetSystemTimeLow();
+        const uint32_t elapsed=now-last;
+        last=now;
+        // Reloj entero en microsegundos. Recupera como maximo seis pasos tras una lectura lenta.
+        // campaign_result ya atiende las entradas y el audio de resultados.
+        // No avanzar el nivel oculto ni acumular ticks para el reintento.
+        if(show_results()){
+            accumulator=0;
+            tracker={};
+            previous_loop=nullptr;
+            weapon_pending=false;
+        }else accumulator+=(elapsed>100000 ? 100000 : elapsed)*60;
+        while(accumulator>=1000000) {
+            frame.game.jump_pressed=tracker.pending_jump;
+            frame.game.dash_pressed=tracker.pending_dash;
+            frame.game.ex_pressed=tracker.pending_ex;
+            tracker.pending_jump=tracker.pending_dash=tracker.pending_ex=false;
+            gu_count_tick(state.level_id);
+            ++perf::frame.ticks;
+            { perf::Timer timer(perf::frame.logic); psp_core_update(&state,&frame.game,1.f/60.f); }
+            accumulator-=1000000;
+            if(state.level_id==LEVEL_FLOWER){
+                const auto* fx=flower_pollen_fx(&state);
+                if(fx && fx->serial!=pollenSerial){
+                    pollenSerial=fx->serial;
+                    audio_lock(&engine);
+                    engine.pollenFrac=0;
+                    engine.pollenSamples=22050;
+                    audio_unlock(&engine);
+                }
+            }
+            tick_fight_audio(engine,state);
+            dispatch_tick_audio(engine,bank,state,previous_loop,prev_cry,ko,1.f/60.f);
+        }
+        if(state.level_id==LEVEL_DEVIL && state.devil.underground && !hell) {
+            perf::Timer timer(perf::frame.music);
+            if(!music_start_devil(&engine))music("devil_p3");
+            hell=true;
+        }
+        { perf::Timer timer(perf::frame.music); music_refill(&engine); }
+        gu_begin();
+        if(!show_results())gu_draw(state);
+        campaign_overlay(state);
+        const char* info=cache_errors?"Error de textura. Comprueba assets/":(!engine.running || !audio_ok)?"Error de audio":nullptr;
+        // Keep frame-driven results at display cadence. Gameplay uses the 60 Hz accumulator.
+        gu_present(nullptr,info,psp_sync || state.hp <= 0 || state.level_won);
+        perf::end(state,starting_level,action==RETRY);
+        if(!starting_level && state.hp>0 && !state.level_won && !show_results())
+            powerlab::sample(state.level_id,psp_sync);
+    }
+    powerlab::boost();powerlab::flush();
+    if(!menu){extern void report_fast_pages();report_fast_pages();}
+    campaign_stop();
+    release_results();
+    audio_shutdown(&engine);
+    close_weapon_audio();
+    close_fight_audio();
+    free_sound_bank(bank);
+    gu_release();
+    gu_stop();
+    perf::save();
+    sceKernelExitGame();
+    return 0;
+}
