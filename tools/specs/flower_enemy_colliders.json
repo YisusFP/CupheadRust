@@ -1,0 +1,123 @@
+{
+ "header": "colliders de las plantas enemigas y las manos de enredadera de la flor. Indices = S_* de cada anim_*_gen (capa 0).",
+ "hz": 24,
+ "prec": 1,
+ "groups": [
+  {
+   "name": "SEED_COLS",
+   "prefix": "",
+   "kind": "box",
+   "path": "",
+   "default": [
+    -2.2334747,
+    -2.8796387,
+    29.46694,
+    30.759365
+   ],
+   "clips": [
+    "-",
+    "anim_level_flower_plants_vine_groundburst_end",
+    "anim_level_flower_plants_vine_groundburst_start",
+    "-",
+    "anim_level_flower_man_plants_venus_one",
+    "anim_level_flower_man_plants_venus_two",
+    "anim_level_flower_man_plants_venus_three",
+    "anim_level_flower_man_plants_chomper_seed_one",
+    "anim_level_flower_man_plants_chomper_seed_two",
+    "anim_level_flower_man_plants_chomper_seed_three",
+    "anim_level_flower_man_plants_mini_flower_one",
+    "anim_level_flower_man_plants_mini_flower_two",
+    "anim_level_flower_man_plants_mini_flower_three",
+    "-",
+    "-",
+    "-",
+    "anim_level_flower_man_plants_chomper_landing",
+    "anim_level_flower_man_plants_venus_landing",
+    "anim_level_flower_man_plants_mini_flower_landing",
+    "-"
+   ]
+  },
+  {
+   "name": "CHOMPER_COLS",
+   "prefix": "",
+   "kind": "box",
+   "path": "",
+   "default": [
+    -1.4509277,
+    -0.5015869,
+    37.22861,
+    54.17633
+   ],
+   "clips": [
+    "anim_level_flower_plants_chomper_start",
+    "anim_level_flower_plants_vine_groundburst",
+    "-"
+   ]
+  },
+  {
+   "name": "VENUS_COLS",
+   "prefix": "",
+   "kind": "box",
+   "path": "",
+   "default": [
+    1.593338,
+    0.700531,
+    49.50847,
+    42.08819
+   ],
+   "clips": [
+    "anim_level_flower_plants_venus_grow_start",
+    "anim_level_flower_plants_venus_a_grow_end",
+    "anim_level_flower_plants_venus_b_grow_end",
+    "anim_level_flower_plants_venus_a_chomp_1",
+    "anim_level_flower_plants_venus_b_chomp_1",
+    "anim_level_flower_plants_venus_death",
+    "-",
+    "anim_level_flower_plants_venus_a_chomp_2",
+    "anim_level_flower_plants_venus_a_chomp_3",
+    "anim_level_flower_plants_venus_b_chomp_2",
+    "anim_level_flower_plants_venus_b_chomp_3"
+   ]
+  },
+  {
+   "name": "MINI_COLS",
+   "prefix": "",
+   "kind": "circle",
+   "path": "",
+   "default": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "clips": [
+    "anim_level_flower_plants_mini_flower_intro",
+    "anim_level_flower_plants_mini_flower_fly_loop",
+    "anim_level_flower_plants_mini_flower_fly_blue",
+    "anim_level_flower_plants_mini_flower_shooting",
+    "anim_level_flower_plants_mini_flower_shooting_blue",
+    "anim_level_flower_plants_mini_flower_transition",
+    "anim_level_flower_plants_mini_flower_death",
+    "-"
+   ]
+  },
+  {
+   "name": "VINE_HAND_COLS",
+   "prefix": "",
+   "kind": "box",
+   "path": "",
+   "default": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "clips": [
+    "anim_level_flower_phase_two_front_vinehand_start",
+    "anim_level_flower_phase_two_front_vinehand_first_hold",
+    "anim_level_flower_phase_two_front_vinehand_grow",
+    "anim_level_flower_phase_two_front_vinehand_second_hold",
+    "anim_level_flower_phase_two_front_vinehand_retract"
+   ]
+  }
+ ]
+}

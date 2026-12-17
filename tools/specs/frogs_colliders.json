@@ -1,0 +1,11 @@
+{
+  "header": "colliders de las ranas (BoxCollider2D offset x, y, tamano x, y). Indices = SA_* (rana baja), TA_* (rana alta), llama del bisonte grande.",
+  "hz": 24, "prec": 1,
+  "groups": [
+    {"name": "SHORT_COLS", "prefix": "anim_level_frogs_short_", "kind": "box", "default": [-150.0, 175.0, 200.0, 320.0],
+     "clips": ["idle", "ragefist_start", "ragefist_anticipate_loop", "ragefist_anticipate_end", "ragefist_attack_loop", "ragefist_attack_end", "clap_start", "clap_shoot", "clap_end", "roll_start", "roll_delay", "rolling_start", "rolling_loop", "rolling_end", "clap_delay_loop", "intro_init", "intro_start", "intro_loop", "intro_end"]},
+    {"name": "TALL_COLS", "prefix": "anim_level_frogs_tall_", "kind": "box", "default": [-115.4, 250.0, 284.2, 505.0],
+     "clips": ["idle", "fan_start", "fan_attack", "fan_end", "spit_start", "spit_start_buildup", "spit_delay", "spit_delay_end", "spit_shoot", "spit_shoot_repeat", "spit_shoot_end", "morph_start", "morph_end", "morph_wait_loop", "intro_start", "intro_full"]},
+    {"name": "BISON_FLAME_COLS", "prefix": "anim_level_frogs_bison_", "kind": "box", "path": "Flame", "default": [0.0, 70.0, 70.0, 140.0], "clips": ["large", "large_loop"]}
+  ]
+}
