@@ -25,7 +25,7 @@ Si una tarea pide algo de un nivel superior (ej. un jefe) y falta o falla algo d
 - **Excepción (autorizada por Yisus, 2026-12-03):** se permite tocar `platforms/pc/main.cpp` y `shared/menu_profile.*` para conectar un nivel con el mapa y guardar su progreso (por ejemplo `record_flower_win`), siempre que la simulación Rust del nivel ya pase todas sus trazas Golden Master.
 
 ## 2. Fidelidad 1:1 (Decomp-Driven Porting)
-- **Referencia obligatoria al original:** Antes de programar o corregir cualquier ataque, patrón, hitbox, hurtbox, vida, daño, física, easing o transición de fase, revisa los scripts C#, prefabs y escenas en `G:\Codex_Projects\2026-10-05\que\work\cuphead-unity-pruebas`.
+- **Referencia obligatoria al original:** Antes de programar o corregir cualquier ataque, patrón, hitbox, hurtbox, vida, daño, física, easing o transición de fase, revisa los scripts C#, prefabs y escenas en la raíz indicada por `CUPHEAD_UNITY_ROOT` o, si no está definida, por `git config --get cuphead.unityRoot` desde el repositorio. Verifica que contenga `Assets/` y úsala en modo de solo lectura. Si falta, configura `git config --local cuphead.unityRoot "<ruta-local>"` antes de continuar.
 - **Solo `f32` (prohibido `f64`):** Toda física, velocidad, posición, temporizador, ángulo y trayectoria debe usar `f32`, igual que `float` en Unity/C#.
 - **Orden exacto de ejecución por frame (`60 Hz`):** Respeta el orden de Unity (`FixedUpdate` vs `Update` vs `LateUpdate`, avance de `Animator` y disparo de *Animation Events*).
 - **Código Rust plano, explícito y orientado a datos:** Convierte coroutines (`IEnumerator` / `yield return`) en máquinas de estados explícitas (`enum`) con temporizadores. No inventes traits complejos ni abstracciones genéricas innecesarias.

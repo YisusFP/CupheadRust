@@ -39,7 +39,7 @@
 - Scripts Python de extracción y empaquetado (`pack_blimp_audio.py`, `pack_blimp_atlas.py`, `pack_blimp_extra_atlas.py`, `gen_animator.py`, `gen_collider_curves.py`, `gen_av_tables.py`, etc.).
 
 ### Referencia 1:1 (Cuphead decompilado)
-- **Ruta (solo lectura, HDD lento `G:`):** `G:\Codex_Projects\2026-10-05\que\work\cuphead-unity-pruebas\Assets`
+- **Ruta de solo lectura** — subcarpeta `Assets/` de `CUPHEAD_UNITY_ROOT` o de la ruta indicada por `git config --get cuphead.unityRoot`
 - **Regla importante:** Nunca escanear todo `Assets/` en `G:`. Leer archivos puntuales (`Scripts/Assembly-CSharp/*.cs`, prefabs, escenas) y usar los cachés de `tools/cache/` en SSD.
 
 ### Carpetas ignoradas (no leer, no editar, no reutilizar)
