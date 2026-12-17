@@ -1,5 +1,7 @@
 # Mapa del proyecto
 
+[Arquitectura y compilación](README.md) · [Inventario de integración](#inventario-de-integración)
+
 ## Escenas de prueba
 
 | Opción de PC | Escena |
@@ -15,6 +17,12 @@
 | --blimp-taurus | Hilda Berg empezando en Taurus (debug: vida al 90%) |
 | --blimp-moon | Hilda Berg empezando en la luna (debug: vida al 30%) |
 | --sandbox-map | Observatorio de prueba con acceso al primer nivel |
+| --forest | Forest Follies (primer run and gun, con enemigos) |
+| --tree | Treetop Trouble (segundo run and gun, con enemigos) |
+| --mausoleum | Mausoleum I (minijuego de parry para Super Art I) |
+| --shmup-tutorial | Aviation Tutorial (tutorial de avion y cambio a Mini-Bombs) |
+| --dice-gate | Die House Interior (`DiceGateLevel`, King Dice y puertas Isla I/II) |
+| --shop | Porkrind's Emporium (tienda de armas y amuletos de Isla 1) |
 
 En Inkwell Isle One se camina con las flechas o WASD. Acércate al huerto (The Root Pack) o al árbol de Goopy (Ruse of an Ooze) y presiona Z o Enter para jugar. Al salir de un nivel vuelves a la posición de regreso del original y queda guardada en la ranura. En cualquier momento puedes presionar `F2` para saltar directo a The Devil (Normal), o usar `--devil` al ejecutar. En la casa y el tutorial, Z o Enter también confirma cuando aparece un aviso. M o Tab recorre las escenas de prueba fuera de una partida guardada.
 
@@ -23,25 +31,35 @@ En el observatorio, camina hasta el centro y pulsa Z o Enter cuando se ilumine. 
 En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selección y Esc vuelve. Durante el juego, Esc abre la pausa. Las ranuras y las opciones se guardan en `build/saves.dat`.
 
 - [menu/](core/src/menu/mod.rs) navegación y estado del menú: `consts`, `structs`, `init`, `update` (despacho) y `screens_main` / `screens_options` (una función por pantalla).
-- [title_menu.h](plataform_pc/title_menu.h) expone el estado y las acciones de menú a la capa SDL.
-- [title_menu.cpp](plataform_pc/title_menu.cpp) dibuja el menú y gestiona sus recursos y sonidos.
-- [menu_profile.h](plataform_pc/menu_profile.h) declara el progreso por ranura.
-- [menu_profile.cpp](plataform_pc/menu_profile.cpp) guarda las ranuras, las preferencias y la mejor nota del primer nivel.
-- [atlas_text.h](plataform_pc/atlas_text.h) declara las funciones compartidas de texto de atlas.
-- [atlas_text.cpp](plataform_pc/atlas_text.cpp) mide y dibuja texto con las fuentes del atlas existente.
-- [worldmap/mod.rs](core/src/worldmap/mod.rs) contiene el movimiento, las colisiones y la cámara del mapa, y las entradas a niveles (`map_entry_at`, posiciones de `MapLevelLoader` de Veggies y Slime, posición de regreso).
+- [title_menu.h](shared/title_menu.h) expone el estado y las acciones de menú a la capa SDL.
+- [title_menu.cpp](shared/title_menu.cpp) dibuja el menú y gestiona sus recursos y sonidos.
+- [menu_profile.h](shared/menu_profile.h) declara el progreso por ranura.
+- [menu_profile.cpp](shared/menu_profile.cpp) guarda las ranuras, las preferencias, notas, monedas, inventario (armas, amuletos, Super Art I), progreso completo de Isla 1 y equipamiento (perfil v7 con migracion desde v1..v6).
+- [shop.rs](core/src/shop/mod.rs), [shop_scene.h](shared/shop_scene.h), [shop_scene.cpp](shared/shop_scene.cpp) tienda de Porkrind (`ShopState`, catalogo base sin DLC, compra de armas y amuletos).
+- [levels/mausoleum/](core/src/levels/mausoleum/mod.rs) y [render_mausoleum.cpp](shared/render_mausoleum.cpp) Mausoleum I (3 oleadas de fantasmas, urna central, Legendary Chalice).
+- [levels/shmup_tutorial/](core/src/levels/shmup_tutorial/mod.rs) y [render_shmup_tutorial.cpp](shared/render_shmup_tutorial.cpp) Tutorial de avion (`ShmupTutorialLevel` con esferas de parry, letrero EXIT y bombas).
+- [levels/dice_gate/mod.rs](core/src/levels/dice_gate/mod.rs) y [render_dice_gate.cpp](shared/render_dice_gate.cpp) Interior del Die House (`LEVEL_DICE_GATE`, King Dice, contratos tachados y dialogo multi-pagina).
+- [isle1_dialogue.h](shared/isle1_dialogue.h) dialogos ingleses literales de `LocalizationAsset.asset` para Isla 1 (`CHIP`, `QUINT`, `ANGEL`, `CANTEEN`, `MAC`, `CHALICE`, `KINGDICE`).
+- [pack_isle1_extras.py](../tools/pack_isle1_extras.py) empaqueta atlas PNG y WAV oficiales extra de Isla 1 (`hud_hp_extra`, `super_fx_atlas`, `mausoleum_atlas`, `shmup_tut_atlas`, `shop_atlas`, `dice_gate_atlas`, `checklist_atlas` y audio oficial).
+- [equip_menu.cpp](shared/equip_menu.cpp) y [equip_menu_render.cpp](shared/equip_menu_render.cpp) tarjeta de equipamiento completa (Shot-A, Shot-B, Super Art I, amuletos y Checklist de Isla 1).
+- [atlas_text.h](shared/atlas_text.h) declara las funciones compartidas de texto de atlas.
+- [atlas_text.cpp](shared/atlas_text.cpp) mide y dibuja texto con las fuentes del atlas existente.
+- [bitmap_fonts_data.h](shared/bitmap_fonts_data.h) tabla autogenerada desde `assets/fonts/bitmap_fonts_manifest.json` para las 6 fuentes oficiales (`CupheadVogue-ExtraBold`, `CupheadVogue-Bold`, `CupheadMemphis-Medium`, `CupheadFelix-Regular`, `CupheadHenriette-A`, `Dimbo`).
+- [bitmap_font.h](shared/bitmap_font.h) y [bitmap_font.cpp](shared/bitmap_font.cpp) carga y render de texto UTF-8, multilinea y etiquetas `<color=#RRGGBB>` con las hojas de sprites oficiales en `assets/fonts/`.
+- [worldmap/mod.rs](core/src/worldmap/mod.rs) contiene el movimiento, las colisiones y la cámara del mapa, entradas (`ENTRY_*` 1..12: niveles, tienda, Mausoleum I, Shmup Tutorial, Die House), NPCs (`map_npc_at`) y moneda oculta (`map_at_hidden_coin`).
 - [worldmap/collide.rs](core/src/worldmap/collide.rs) empuje del jugador del mapa contra segmentos, circulos y cajas (`resolve_map_collisions`).
 - [world1_colliders.rs](core/src/worldmap/world1_colliders.rs) contiene la geometría de colisión de la isla.
-- [worldmap.cpp](plataform_pc/worldmap.cpp) dibuja el mapa y gestiona sus texturas y sonidos.
-- [worldmap_depth.h](plataform_pc/worldmap_depth.h) define los recortes de la capa superior y la profundidad de dibujo de los puentes.
-- [worldmap_entry.cpp](plataform_pc/worldmap_entry.cpp) muestra la entrada al primer nivel y la mejor nota guardada.
+- [worldmap.cpp](shared/worldmap.cpp) dibuja el mapa y gestiona sus texturas y sonidos.
+- [worldmap_depth.h](shared/worldmap_depth.h) define los recortes de la capa superior y la profundidad de dibujo de los puentes.
+- [worldmap_entry.cpp](shared/worldmap_entry.cpp) muestra la entrada al primer nivel y la mejor nota guardada.
+- [worldmap_card.cpp](shared/worldmap_card.cpp) tarjetas de entrada: dificultad de los jefes y, para los run and gun (`map_entry_has_difficulty` falso), la de MapConfirmStartUI con titulo, monedas guardadas (`assets/map_ui/card_bg_platforming.png`, `card_empty_slot_N.png`, `card_coin_NN.png`) y "RUN & GUN".
 - [contact.rs](core/src/levels/devil/contact.rs) define qué formas hacen daño por contacto en el subsuelo de The Devil.
 - [intro/](core/src/intro/mod.rs) simulación de la casa y el tutorial: `consts`, `structs`, `player_util`, `step_player`, `collision`, `house`, `tutorial`.
-- [house_tutorial.cpp](plataform_pc/house_tutorial.cpp) dibuja las escenas de introducción y carga sus recursos.
-- [overworld.rs](core/src/overworld.rs) y [overworld.cpp](plataform_pc/overworld.cpp) implementan la escena de prueba del observatorio.
-- [greybox.h](plataform_pc/greybox.h) declara la configuración compartida de los modos greybox.
-- [greybox.cpp](plataform_pc/greybox.cpp) actualiza los modos greybox a 60 Hz.
-- [main.cpp](plataform_pc/main.cpp) coordina las transiciones y libera los recursos de cada escena.
+- [house_tutorial.cpp](shared/house_tutorial.cpp) dibuja las escenas de introducción y carga sus recursos.
+- [overworld.rs](core/src/overworld.rs) y [overworld.cpp](platforms/pc/overworld.cpp) implementan la escena de prueba del observatorio.
+- [greybox.h](shared/greybox.h) declara la configuración compartida de los modos greybox.
+- [greybox.cpp](platforms/pc/greybox.cpp) actualiza los modos greybox a 60 Hz.
+- [main.cpp](platforms/pc/main.cpp) coordina las transiciones y libera los recursos de cada escena.
 
 ## Ruse of an Ooze (Goopy Le Grande)
 
@@ -50,16 +68,16 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 - [slime/tombstone.rs](core/src/levels/slime/tombstone.rs) reproduce `SlimeLevelTombstone.cs`: caida de 0.2 s desde y=550, barrido a 950 u/s, pase centrado en el jugador y golpe con ventana de dano de los eventos del clip.
 - [slime/diff.rs](core/src/levels/slime/diff.rs) tabla de dificultad de `LevelProperties.Slime.GetMode` (Simple/Regular/Experto): vida y umbrales del timeline (Simple: `Generic` 0.8, `BigSlime` 0.56, sin lapida), saltos, `Punch` y `Tombstone` por estado; `jump_state` = `CurrentPropertyState` capturado por `jump_cr`.
 - [slime/debug.rs](core/src/levels/slime/debug.rs) `slime_debug_shapes` (FFI): colliders reales de Goopy para el overlay F1/H (circulos del cuerpo, caja raiz, ArmCollider, cuerpo aplastado, signos `?` y lapida al golpear), mismo contrato `[tipo, x, y, a, b, angulo]` que Blimp/Flower.
-- [PENDIENTE_SLIME.md](PENDIENTE_SLIME.md) y [pendiente_slime_gate.patch](pendiente_slime_gate.patch) revision de Goopy (2026-11-30): defectos, evidencia y estado; el parche ya esta aplicado en el core (se conserva como registro).
-- [slime_atlas.h](plataform_pc/slime_atlas.h) / [slime_bg_atlas.h](plataform_pc/slime_bg_atlas.h) tablas autogeneradas (66 animaciones, incluido el sprite fijo `TOMB_FALL` del estado `Fall` de la lapida, + fondo del bosque).
-- [slime_rays.cpp](plataform_pc/slime_rays.cpp) reproduce el shader `LightRay` (dos texturas que se deslizan en sentidos opuestos, recortadas por la mascara del rayo, 24 pasos/s); muestreo por columna y tramos de mascara precalculados.
-- [devil_assets.cpp](plataform_pc/devil_assets.cpp) memoria de The Devil: `devil_p1_atlas` y `devil_p3_atlas` estan agrupados por ataque/fase (tools/repack_devil_atlas.py, `DEVIL_P*_GROUP_*`). Cada cuadro carga de golpe lo que se dibuja, carga en segundo plano lo que avisa el core (`devil_upcoming`, [upcoming.rs](core/src/levels/devil/upcoming.rs)) y libera lo demas. Las paginas van en QOI ([qoi_codec.h](plataform_pc/qoi_codec.h), tools/png2qoi.cpp), sin perdida y rapido de decodificar. Los fondos tambien entran ahi: `devil_bg` (sala del trono, sin las capas viejas del infierno, tools/repack_devil_bg.py) vive hasta caer al infierno, y `devil_bg2` (tools/extract_devil_bg2.py, sprites originales de Cuphead_Data a resolucion completa) tiene la cueva de la transicion (grupo 1) y el infierno de Fases 2-4 (grupo 0), segun `devil_transition_view`.
-- [render_devil_bg.cpp](plataform_pc/render_devil_bg.cpp) fondo del infierno (Phase2Background: ParallaxLayer Comparative + ScrollingSprite como en level37) y la cueva de Phase1Transition.
-- [player_scared_atlas.h](plataform_pc/player_scared_atlas.h) Intro_Scared del jugador (tools/extract_player_scared.py); su pagina va en el hueco extra de `Assets::cuphead` y solo se carga en The Devil.
-- [veggies_kf.h](plataform_pc/veggies_kf.h) tablas autogeneradas (desde los AnimationClip de Unity) con el sprite exacto por frame de 24 fps de los clips de Papa/Cebolla/lagrimas/Zanahoria/mini-zanahorias; las usa render_veggies.cpp.
+- [slime_atlas.h](shared/slime_atlas.h) / [slime_bg_atlas.h](shared/slime_bg_atlas.h) tablas autogeneradas (66 animaciones, incluido el sprite fijo `TOMB_FALL` del estado `Fall` de la lapida, + fondo del bosque).
+- [slime_rays.cpp](platforms/pc/slime_rays.cpp) reproduce el shader `LightRay` (dos texturas que se deslizan en sentidos opuestos, recortadas por la mascara del rayo, 24 pasos/s); muestreo por columna y tramos de mascara precalculados.
+- [devil_assets.cpp](platforms/pc/devil_assets.cpp) memoria de The Devil: `devil_p1_atlas` y `devil_p3_atlas` estan agrupados por ataque/fase (tools/repack_devil_atlas.py, `DEVIL_P*_GROUP_*`). Cada cuadro carga de golpe lo que se dibuja, carga en segundo plano lo que avisa el core (`devil_upcoming`, [upcoming.rs](core/src/levels/devil/upcoming.rs)) y libera lo demas. Las paginas van en QOI ([qoi_codec.h](shared/qoi_codec.h), tools/png2qoi.cpp), sin perdida y rapido de decodificar. Los fondos tambien entran ahi: `devil_bg` (sala del trono, sin las capas viejas del infierno, tools/repack_devil_bg.py) vive hasta caer al infierno, y `devil_bg2` (tools/extract_devil_bg2.py, sprites originales de Cuphead_Data a resolucion completa) tiene la cueva de la transicion (grupo 1) y el infierno de Fases 2-4 (grupo 0), segun `devil_transition_view`.
+- [phase_assets.cpp](platforms/pc/phase_assets.cpp) carga y descarga por fase en QOI para Hilda Berg (`blimp_atlas`, 6 grupos: common, lady, taurus, gemini, sagittarius, moon) y Cagney Carnation (`flower_atlas`, 3 grupos: common, phase1, phase2), generados por `tools/repack_level_atlas.py`.
+- [render_devil_bg.cpp](shared/render_devil_bg.cpp) fondo del infierno (Phase2Background: ParallaxLayer Comparative + ScrollingSprite como en level37) y la cueva de Phase1Transition.
+- [player_scared_atlas.h](shared/player_scared_atlas.h) Intro_Scared del jugador (tools/extract_player_scared.py); su pagina va en el hueco extra de `Assets::cuphead` y solo se carga en The Devil.
+- [veggies_kf.h](shared/veggies_kf.h) tablas autogeneradas (desde los AnimationClip de Unity) con el sprite exacto por frame de 24 fps de los clips de Papa/Cebolla/lagrimas/Zanahoria/mini-zanahorias; las usa render_veggies.cpp.
 - [carrot.rs](core/src/levels/veggies/carrot.rs) Zanahoria (`VeggiesLevelCarrot.cs`): tabla Simple/Regular/Experto, `rings_cr`/`carrot_cr` en paralelo, Attack_Start al final de la vuelta de Idle y zanahorias de fondo (tambien tras el KO).
 - [carrot_minis.rs](core/src/levels/veggies/carrot_minis.rs) mini-zanahorias (`VeggiesLevelCarrotHomingProjectile.cs`): homing, `dying_cr`, explosion Dead_A/Dead_B, congelado por el KO y `OnLevelEnd`.
-- [render_slime.cpp](plataform_pc/render_slime.cpp) dibuja el bosque por capa (`Background`/`Foreground`) y `m_SortingOrder`, con la rotacion de cada `Light_Ray_*`, la sombra, el slime, la lapida, el polvo y la explosion.
+- [render_slime.cpp](shared/render_slime.cpp) dibuja el bosque por capa (`Background`/`Foreground`) y `m_SortingOrder`, con la rotacion de cada `Light_Ray_*`, la sombra, el slime, la lapida, el polvo y la explosion.
 - [pack_slime_atlas.py](../tools/pack_slime_atlas.py) muestrea los `.anim` originales a su `m_SampleRate` y empaqueta los atlas.
 - [pack_slime_audio.py](../tools/pack_slime_audio.py) convierte musica y SFX del nivel a WAV 22050 Hz.
 - [scene_dump.py](../tools/scene_dump.py), [dump_slime_anims.py](../tools/dump_slime_anims.py) y [dump_sprite_bounds.py](../tools/dump_sprite_bounds.py) documentan de donde salen posiciones, tiempos y cajas.
@@ -103,9 +121,9 @@ Cada archivo guarda una parte de `DevilState`; la logica es la misma que tenia e
 - [blimp/shots.rs](core/src/levels/blimp/shots.rs) balas de canon, "HA" (400->1600 px/s), balas del orbe de Geminis, flechas teledirigidas de Sagitario (HomingProjectile), estrellas de la luna, tornado y el orbe giratorio.
 - [blimp/moon.rs](core/src/levels/blimp/moon.rs) `FlyingBlimpLevelMoonLady`: aparece en BlimpLady + (72, 109), morph (MoveTowards 300 px/s cada 0.1 s, crazyAHold/crazyBHold), lluvia de estrellas, OVNIs A/B con rayo (ataque de 10 s) y `SetBounds` tras Morph_End (limite derecho 390).
 - [blimp/moon/ufo.rs](core/src/levels/blimp/moon/ufo.rs) OVNIs de la fase luna: aparicion, `move_towards` y rayo.
-- [blimp/hits.rs](core/src/levels/blimp/hits.rs) colliders animados de la jefa y la luna (`boss_circle`, `boss_takes_damage`), hijo TaurusCollider (`taurus_box`), peashot contra jefe/esbirros/flechas (las estrellas no tienen DamageReceiver), caja del avion, peligros (offsets de los prefabs; balas y estrellas rosas tambien dañan, el orbe de Geminis no), `contact_deaths` (bala de canonero y flecha mueren al tocar al avion) y parry rosa.
+- [blimp/hits.rs](core/src/levels/blimp/hits/mod.rs) colliders animados de la jefa y la luna (`boss_circle`, `boss_takes_damage`), hijo TaurusCollider (`taurus_box`), peashot contra jefe/esbirros/flechas (las estrellas no tienen DamageReceiver), caja del avion, peligros (offsets de los prefabs; balas y estrellas rosas tambien dañan, el orbe de Geminis no), `contact_deaths` (bala de canonero y flecha mueren al tocar al avion) y parry rosa.
 - [blimp/sim.rs](core/src/levels/blimp/sim.rs) director: linea de tiempo, `nextPattern_cr` (su WaitForSeconds(1f) corre aunque la jefa no este Idle), corrutinas pendientes que esperan a que la jefa este Idle y K.O.
-- [blimp/game.rs](core/src/levels/blimp/game.rs) union con `GameState`: init, cuadro, combate del avion, muerte y `step_plane` (movimiento/disparo del avion).
+- [blimp/game.rs](core/src/levels/blimp/game/mod.rs) union con `GameState`: init, cuadro, combate del avion, muerte y `step_plane` (movimiento/disparo del avion).
 - [blimp/view.rs](core/src/levels/blimp/view.rs) `blimp_view()` (`BlimpView`, 1508 B; `tests/ffi.rs` comprueba que coincide con el `static_assert` de `ffi_core.h`) para el render. OVNIs: `flag` bit 2 = collider del rayo encendido, bit 4 = clip beam_end (0.333 s), `anim` = cuadros desde End. Canoneros: `flag` 1 tambien mientras explotan (`variant` 4). `lady_flags` 16/32 = HitFlash de la jefa/luna, `portrait` = retrato de la tarjeta de derrota, `pea_shrunk` = peashots encogidos.
 - [plane/sfx.rs](core/src/plane/sfx.rs) sonidos del jugador en los niveles de avion (`PSFX_*`, bit i = fila i de `BLIMP_PLAYER_SFX`): impactos, EX, golpe + crack, parry, barra del HUD y explosion del K.O.; `blimp::begin_frame` / `end_frame` ([blimp/psfx.rs](core/src/levels/blimp/psfx.rs)) los juntan en `BlimpGame::psfx` -> `BlimpView.psfx`.
 - [plane/player.rs](core/src/plane/player.rs) `PlanePlayer`: motor, estado (3 HP, invulnerabilidad 2 s), encogerse, parry y armas (`PlaneInput`); lo usan los niveles de avion.
@@ -122,77 +140,1216 @@ Cada archivo guarda una parte de `DevilState`; la logica es la misma que tenia e
 - [blimp/colliders.rs](core/src/levels/blimp/colliders.rs) evalua las curvas de [blimp/colliders_gen.rs](core/src/levels/blimp/colliders_gen.rs) (CircleCollider2D animado de la jefa y `child_pos`: localPosition animada de TaurusCollider, m_PositionCurves de Taurus_Attack).
 - [blimp/plane_intro.rs](core/src/levels/blimp/plane_intro.rs) entrada del avion en las tarjetas (LevelInit oculta el sprite, PlayIntro a 0.65 s, Intro -> Idle); prueba con Retry.
 - [blimp/flash.rs](core/src/levels/blimp/flash.rs) `HitFlash.cs` de BlimpLady y MoonLady (0.1 s; 3 cuadros teñidos y 5 normales por vuelta a 60 Hz).
-- [render_blimp.cpp](plataform_pc/render_blimp.cpp) dibuja cielo/dia-noche, jefa con constelaciones y HitFlash, luna, avion (peashot normal o encogido, EX, super) y atenuacion; [render_blimp_draw.h](plataform_pc/render_blimp_draw.h) dibujo comun de los dos atlas (`BlimpAtlas`).
-- [render_blimp_objects.cpp](plataform_pc/render_blimp_objects.cpp) canoneros A/B (con explosion), balas, "HA" (HA_Start + HA), orbe, flecha grande, estrellas (volteadas al azar), estrellas teledirigidas de Sagitario (sagg_star), tornado y OVNIs (aviso, rayo y beam_end).
-- [blimp_extra_atlas.h](plataform_pc/blimp_extra_atlas.h) atlas complementario (`assets/blimp_extra_atlas_N.png`): canonero B (a_blimp_enemy_*, enemy_explode_2), peashot encogido (weaponPshotA/B) y retratos de derrota; lo genera [tools/pack_blimp_extra_atlas.py](../tools/pack_blimp_extra_atlas.py) sin tocar las 36 paginas del atlas principal.
-- [render_end_blimp.cpp](plataform_pc/render_end_blimp.cpp) retrato y frase de Hilda Berg en la tarjeta de derrota (Main / constelaciones / luna, `FlyingBlimpLevel.BossPortrait/BossQuote`).
-- [render_blimp_bg.cpp](plataform_pc/render_blimp_bg.cpp) fondo (ScrollingSprite/FadeBackground: cielo, nubes, niebla, colinas, estrellas con el cambio a noche) y primer plano (spawners de bosques, suelo y objetos delante del avion, con FlyingBlimpLevelDarken).
-- [tools/build_sprite_index.py](../tools/build_sprite_index.py) indice completo guid -> sprite del export (tools/cache/sprite_guid.json) para todos los empaquetadores.
-- [tools/pack_blimp_atlas.py](../tools/pack_blimp_atlas.py) empaqueta los sprites desde los `.anim` originales con `gen_animator.py`; [blimp_guid_cache.py](../tools/blimp_guid_cache.py) indexa los guid de sprite.
-- [tools/dump_blimp_scene.py](../tools/dump_blimp_scene.py), [dump_blimp_fields.py](../tools/dump_blimp_fields.py), [dump_blimp_prefabs.py](../tools/dump_blimp_prefabs.py), [scene_chain.py](../tools/scene_chain.py) y [anim_sprites.py](../tools/anim_sprites.py) documentan de donde salen posiciones, cajas y sprites.
+- [render_blimp.cpp](shared/render_blimp.cpp) dibuja cielo/dia-noche, jefa con constelaciones y HitFlash, luna, avion (peashot normal o encogido, EX, super) y atenuacion; [render_blimp_draw.h](shared/render_blimp_draw.h) dibujo comun de los dos atlas (`BlimpAtlas`).
+- [render_blimp_objects.cpp](shared/render_blimp_objects.cpp) canoneros A/B (con explosion), balas, "HA" (HA_Start + HA), orbe, flecha grande, estrellas (volteadas al azar), estrellas teledirigidas de Sagitario (sagg_star), tornado y OVNIs (aviso, rayo y beam_end).
+- [blimp_extra_atlas.h](shared/blimp_extra_atlas.h) atlas complementario (`assets/blimp_extra_atlas_N.png`): canonero B (a_blimp_enemy_*, enemy_explode_2), peashot encogido (weaponPshotA/B) y retratos de derrota; lo genera [../tools/pack_blimp_extra_atlas.py](../tools/pack_blimp_extra_atlas.py) sin tocar las 36 paginas del atlas principal.
+- [render_end_blimp.cpp](shared/render_end_blimp.cpp) retrato y frase de Hilda Berg en la tarjeta de derrota (Main / constelaciones / luna, `FlyingBlimpLevel.BossPortrait/BossQuote`).
+- [render_blimp_bg.cpp](shared/render_blimp_bg.cpp) fondo (ScrollingSprite/FadeBackground: cielo, nubes, niebla, colinas, estrellas con el cambio a noche) y primer plano (spawners de bosques, suelo y objetos delante del avion, con FlyingBlimpLevelDarken).
+- [../tools/build_sprite_index.py](../tools/build_sprite_index.py) indice completo guid -> sprite del export (tools/cache/sprite_guid.json) para todos los empaquetadores.
+- [../tools/pack_blimp_atlas.py](../tools/pack_blimp_atlas.py) empaqueta los sprites desde los `.anim` originales con `gen_animator.py`; [blimp_guid_cache.py](../tools/blimp_guid_cache.py) indexa los guid de sprite.
+- [../tools/dump_blimp_scene.py](../tools/dump_blimp_scene.py), [dump_blimp_fields.py](../tools/dump_blimp_fields.py), [dump_blimp_prefabs.py](../tools/dump_blimp_prefabs.py), [scene_chain.py](../tools/scene_chain.py) y [anim_sprites.py](../tools/anim_sprites.py) documentan de donde salen posiciones, cajas y sprites.
 - Audio del jugador: `BLIMP_PLAYER_SFX` (misma tabla generada, keys de Plane_Audio.prefab, `blp_<nombre>_NN.wav`) y `SoundBank::sfx_blimp_player`; `main.cpp` toca `BlimpView.psfx` y lleva el bucle de disparo con `BlimpView.ploops`.
-- Audio: [blimp_sfx_table.h](plataform_pc/blimp_sfx_table.h) lo genera [tools/pack_blimp_audio.py](../tools/pack_blimp_audio.py) (resuelve cada clip por el nombre del AudioSource y cachea `tools/cache/audio_guid.json`); `BLIMP_PLANE_SFX` trae super_beam_start, el tic-tac del super y su explosion. `main.cpp` reinicia los bucles (pedaleo, rueda, motor, disparo, tic-tac) despues de `audio_stop_sfx` (pausa, retry).
+- Audio: [blimp_sfx_table.h](shared/blimp_sfx_table.h) lo genera [../tools/pack_blimp_audio.py](../tools/pack_blimp_audio.py) (resuelve cada clip por el nombre del AudioSource y cachea `tools/cache/audio_guid.json`); `BLIMP_PLANE_SFX` trae super_beam_start, el tic-tac del super y su explosion. `main.cpp` reinicia los bucles (pedaleo, rueda, motor, disparo, tic-tac) despues de `audio_stop_sfx` (pausa, retry).
 - Pendiente: entrada en el mapa, boton de cambio de arma en el FFI, piezas del canonero al morir (FlyingBlimp_Piece*) y reducir el atlas (36 paginas de 2048).
 
-## Pruebas del core (core/src/tests/)
+## Forest Follies (core/src/levels/forest/) — primer run and gun
 
-Se ejecutan con `cargo test --release` dentro de `core/`. Hacen falta `plataform_pc/ffi_core.h` y los archivos del core.
+Capa base (logica en Rust, sin render todavia). Sin Golden Master aun: la referencia es el C# y la escena `scene_level_platforming_1_1F.unity`.
 
-- [mod.rs](core/src/tests/mod.rs) ayudantes compartidos (`fresh_state`, `empty_input`).
-- [player.rs](core/src/tests/player.rs) salto, dash, parry, Super EX, camara y VFX.
-- [player_combat.rs](core/src/tests/player_combat.rs) dano, Super, EX, VFX y enfriamiento del dash del jugador.
-- [veggies.rs](core/src/tests/veggies.rs) The Root Pack: Papa, Cebolla, Rabano, Zanahoria, intro y puntuacion.
-- [veggies_diff.rs](core/src/tests/veggies_diff.rs) Simple/Experto de Papa, Cebolla y Rabano, golpe en el intro de la Cebolla, In_Idle/llanto contra Steam y death_progress por dificultad.
-- [veggies_carrot_minis.rs](core/src/tests/veggies_carrot_minis.rs) mini-zanahorias: `dying_cr`, contacto con el jugador y `OnLevelEnd` tras el KO.
-- [veggies_onion.rs](core/src/tests/veggies_onion.rs), [veggies_carrot.rs](core/src/tests/veggies_carrot.rs) y [veggies_boss.rs](core/src/tests/veggies_boss.rs) pruebas de la cebolla, la zanahoria (incluye Simple/Experto, Idle -> Attack_Start y AttackEnd en paralelo contra Steam) y de intro/muerte/puntuacion de The Root Pack.
-- [ffi.rs](core/src/tests/ffi.rs) constantes `SFX_*`/`VFX_*` iguales en Rust y en `ffi_core.h`.
-- [scenes.rs](core/src/tests/scenes.rs) mapa, casa, tutorial y menu.
-- [scenes_menu.rs](core/src/tests/scenes_menu.rs) menu de inicio, ranuras, seleccion de jugador y opciones.
-- [devil.rs](core/src/tests/devil.rs) y [slime.rs](core/src/tests/slime.rs) los dos jefes de los niveles nuevos.
-- [devil_rules.rs](core/src/tests/devil_rules.rs) The Devil: cola de fases, esbirros, plataformas y contacto.
-- [slime_debug.rs](core/src/tests/slime_debug.rs) `slime_debug_shapes` refleja `body_off`, caja raiz, ArmCollider (solo hurtbox), signos `?` activos y el golpe de la lapida.
-- [slime_diff.rs](core/src/tests/slime_diff.rs) dificultades de Goopy: Regular identico a `init`, Simple (1000 HP, estado `Generic`, `BigSlime` 0.56, K.O. del grande sin lapida) y Experto (1400 HP, `groundDelay` 0.001/0.05, lapida en 0.36 a 1050 u/s con 11 offsets).
-- [slime_gate.rs](core/src/tests/slime_gate.rs) casos de Goopy contra las trazas de Steam (b_box de los CSV): punetazo con giro (122534 498-521), fases del punetazo, tiempo en el suelo, apertura, Goopy grande muriendo/giro con parpadeo/cuerpo hasta Explode, lapida (ventanas, esperas del Animator, sin teletransporte) y K.O.
-- [slime_gate_tomb.rs](core/src/tests/slime_gate_tomb.rs) casos de la lapida de Goopy (receptor, ventana de dano, esperas del Animator, K.O.).
-- [traces/legacy/](core/src/tests/traces/README.md) trazas viejas de Goopy sin `_ev.csv` (002618, 002757, 122534, 122645): fuera del replay, siguen como evidencia `b_box` para `slime_gate*`.
-- [golden_master.rs](core/src/tests/golden_master.rs) y [traces/README.md](core/src/tests/traces/README.md) arnes Golden Master para reproducir trazas CSV frame a frame grabadas con `tools/GoldenMasterMod` (`GoldenMasterPlugin.cs` filas del motor, `AvCapture.cs` sprites/colliders/sonido, `EvCapture.cs` eventos del EX y ticks en `<traza>_ev.csv`): bucle de reproduccion y pruebas del arnes. `CLOSED_LEVELS` (hoy `blimp` y `slime`) decide que niveles hacen fallar el test; las trazas de los demas solo se reportan como EN PROGRESO.
-- [golden_parse.rs](core/src/tests/golden_parse.rs) metadatos y filas de las trazas, lectura del CSV y estado inicial de cada traza.
-- [golden_check.rs](core/src/tests/golden_check.rs) comparacion de cada fila (x, y, hp, shrunk, p_box, b_box...) y mensaje de divergencia.
-- [golden_super.rs](core/src/tests/golden_super.rs) Super en las trazas: pulsacion deducida de `super_meter` (o con fila propia si el motor corre antes que el WeaponManager), cuadros sin fila (intro y explosion), golpe durante la cuenta, temblor de bomb_cr tomado de `p_box`, auditoria de la explosion contra 110454 y del temblor contra 130144.
-- [golden_ev.rs](core/src/tests/golden_ev.rs) replay asistido con `<traza>_ev.csv` (eventos reales `ex_start`/`ex_fire`/`ex_end` de `tools/GoldenMasterMod/EvCapture.cs`): el disparo del EX se toma del evento grabado y se contrastan inicio y fin; sin ese archivo el replay no cambia.
-- [golden_movement.rs](core/src/tests/golden_movement.rs) cobertura de la captura de movimiento de Goopy (Regular, Peashooter, sin EX): dash en suelo y aire, golpe, aterrizaje tras golpe y parry; y prueba del gancho asistido del EX. Basta con que una captura este completa; las parciales solo se informan.
-- [golden_blimp.rs](core/src/tests/golden_blimp.rs) ayudas del arnes para Hilda Berg (vida del jefe sincronizada, damageStun real de Steam, golpe durante el K.O., barra deducida sin `super_meter`) y auditoria del collider de la luna contra `b_box`.
-- [golden_av.rs](core/src/tests/golden_av.rs) auditoria de hitboxes contra `trace_blimp_20261129_130144_av.jsonl` (snapshots `bx`/`sp` de Steam): TaurusCollider, colliders de los prefabs respecto al pivote del sprite y tamaños del rayo de los OVNIs.
+- [forest/mod.rs](core/src/levels/forest/mod.rs) declara el nivel (`LEVEL_FOREST = 6`, `game_init_forest`, `forest_camera` en init.rs) y su fila en `levels/hooks.rs`.
+- [forest/scene_gen.rs](core/src/levels/forest/scene_gen.rs) GENERADO por [../tools/gen_forest_scene.py](../tools/gen_forest_scene.py) (+ [../tools/uscene.py](../tools/uscene.py), lector de escenas .unity): 135 cajas giradas de `PlatformingLevelEditorPlatform` (Solid = suelo/pared/techo, Platform = LevelPlatform), plataformas moviles y que se hunden, spawn, `Level.bounds`, path, zoom y stabilizeY de la camara, LevelPit, monedas, salida, `ACORN_MAKER_COLS` y `CHAIN`/`COL_CHAIN` (transforms locales raiz -> LevelPlatform de cada plataforma). El mismo script genera `tree/scene_gen.rs` (mosquitos, PitMoveTrigger).
+- [forest/geom.rs](core/src/levels/forest/geom.rs) `Physics2D.BoxCast` de caja alineada contra caja girada (recorte de poligono; empezando solapado da el origen del cast) y `chain_to_local`/`chain_to_world` (InverseTransformPoint/TransformPoint nivel por nivel en f32).
+- [forest/motor.rs](core/src/levels/forest/motor/mod.rs) `LevelPlayerMotor.HandleRaycasts`/`OnGrounded`/`LeaveGround`/`OnHitCeiling`/`ClampToBounds`, caida por plataforma (Ignore 1 s) y knock-up del pozo; Move() del hijo de una LevelPlatform en su localPosition (`ForestGame.local`) y escala x en mundo del collider (`sx_world`, SetScale del AnimationController); `update.rs` lo llama antes y despues de `player::update_player`.
+- [forest/movers.rs](core/src/levels/forest/movers.rs) `PlatformingLevelMovingPlatform.pingpong_cr` y `PlatformingLevelPlatformSag` (easeOutBounce 0.4/0.6 s); el jugador hijo de la plataforma se arrastra con ella.
+- [forest/camera.rs](core/src/levels/forest/camera.rs) `CupheadLevelCamera` modo Path (GetClosestPoint, limite de velocidad, Lerp 15), paredes de camara y LevelPit (camara y - 500).
+- [forest/game.rs](core/src/levels/forest/game/mod.rs) `ForestGame` en `level_data`: cuadro del nivel, pozo (`OnPitKnockUp`, -1.5 x 1.3, camara del cuadro anterior, PitMoveTrigger), `LevelCoin` (100 px), `PlatformingLevelExit` (camina solo, 500 px o 2 s), linea de tiempo (`checkPosition_cr`) y `parent_chain` (jerarquia de la plataforma padre con el nivel movil del mover o mosquito).
+- [forest/tests.rs](core/src/levels/forest/tests.rs) BoxCast, aterrizaje, paredes de camara, pozo, monedas, salida, plataformas y un bot que llega a la salida con la maquina de bellotas apagada.
+- [forest/view.rs](core/src/levels/forest/view.rs) `forest_view()` (`ForestView`, 88 B, `static_assert` en `ffi_core.h` comprobado por `tests/ffi.rs`: camara, plataformas moviles, hundimiento, suelo para la sombra, monedas, salida) y `forest_debug_shapes()` (cajas giradas para F1). Al terminar la salida el core marca `level_won` con `win_timer = 3.425` (fundido y pantalla de victoria sin KO).
+- [render_forest.cpp](shared/render_forest.cpp) dibuja el decorado (`basePos + camara * speed` de PlatformingLevelParallax, color, volteo, giro, pivote), plataformas moviles, los 7 `Light_Ray_a` (shader LightRay de [slime_rays.cpp](platforms/pc/slime_rays.cpp), `light` 6), sombra y jugador; zoom de camara 0.811 y color de fondo de la Camera de la escena. Intercala enemigos, monedas, helices y rayos con el decorado por capa y orden.
+- [render_forest_enemies.cpp](shared/render_forest_enemies.cpp) traduce `forest_enemy_view()` (tipo, estado del Animator, tiempo) a clips del atlas; tambien las monedas (`LevelCoin`: idle y muerte con escala 1.2 y volteo al azar) y las helices de las plataformas moviles. [forest_enemy_fx.cpp](shared/forest_enemy_fx.cpp) / [forest_enemy_fx.h](shared/forest_enemy_fx.h) llevan lo solo visual, una vez por tick (`forest_enemies_tick` desde `main.cpp`): destello de HitFlash, explosiones de muerte (PlatformingLevelGenericExplosion con rayo/estrellas), Lobber_Shoot_Effect, rastro de la nube de la seta, fase/espejo de semillas y explosion, estado P1..P4 de las mariposas, monedas recogidas y sonidos de reposo.
+- [forest_enemy_atlas.h](shared/forest_enemy_atlas.h) GENERADO por [../tools/pack_forest_enemies.py](../tools/pack_forest_enemies.py) (Pillow, PyYAML y `rectpack`): 70 clips (pistas por SpriteRenderer con su capa/orden, llaves de sprite y posicion local del hijo, fin en OnEffectComplete/OnDeathAnimComplete) y 790 sprites de `CupheadSprites_Isla1` + monedas en 15 paginas `assets/forest_en_atlas_N.png`. [../tools/extract_level_coin.py](../tools/extract_level_coin.py) recorta las monedas del atlas sactx `level_coin` a `../tools/cache/level_coin/` (sin UV en el export; asignadas por tamano; de la muerte solo los cuadros 1-4).
+- [forest_sfx_table.h](shared/forest_sfx_table.h) GENERADO por [../tools/pack_forest_audio.py](../tools/pack_forest_audio.py) (ffmpeg): claves del AudioManager de la escena -> `assets/audio/fst_<clave>_NN.wav` con volumen y pitch; `main.cpp` (`play_forest_sfx`) las toca con los bits de `ForestEnemyView.sfx`.
+- [forest_atlas.h](shared/forest_atlas.h) GENERADO por [../tools/pack_forest_atlas.py](../tools/pack_forest_atlas.py) (necesita Pillow y `rectpack`): 133 sprites de `CupheadSprites_Isla1` (pivote y escala 1/`m_PixelsToUnits` de `Assets/Sprite/*.asset`) en 18 paginas `assets/forest_atlas_N.png` y 289 decorados ordenados por capa/orden. `load_forest_assets` (assets.cpp) carga todo al entrar; pendiente cargar por tramos.
+- Musica: `assets/audio/bgm_forest.wav` (MUS_ForestFollies del AssetBundle `music_mus_forestfollies`, 22050 Hz).
+- `main.cpp`: `MODE_FOREST` (`--forest`), retry, sin KNOCKOUT; `debug_draw.cpp`: geometria del nivel con F1.
+- [forest/enemies/](core/src/levels/forest/enemies/mod.rs) enemigos (capa 3): `Enemies` dentro de `ForestGame` (3672 B de 3712; `MAX_SAG` = 6); orden por cuadro FixedUpdate -> triggers -> Update -> Animator, antes de la camara.
+  - [enemies/data.rs](core/src/levels/forest/enemies/data.rs) GENERADO por [../tools/gen_forest_enemies.py](../tools/gen_forest_enemies.py): posiciones y campos de escena de AcornMaker, spawners (bellotas, FlowerGrunt de tierra y flotantes), JumpTrigger, Chomper (+spawners), Lobber, Mushroom (+ProjectileRoot), Spiker y mariposas. [enemies/types.rs](core/src/levels/forest/enemies/types.rs) sus tipos.
+  - [enemies/props.rs](core/src/levels/forest/enemies/props.rs) EnemyProperties de `data_enemies.asset` y colliders de prefabs/escena.
+  - [enemies/util.rs](core/src/levels/forest/enemies/util.rs) `Wait` (CupheadTime.WaitForSeconds), rectangulo de camara con temblor, Random y casts Physics2D (BoxCast/Raycast/BoxCastAll) contra el nivel.
+  - [enemies/acorn.rs](core/src/levels/forest/enemies/acorn.rs) ForestPlatformingLevelAcornMaker (ranged_cr 800 px, Die apaga sus colliders), Acorn (move_up_cr/main_cr/caida), AcornPropeller y AcornSpawner.
+  - [enemies/ground.rs](core/src/levels/forest/enemies/ground.rs) PlatformingLevelGroundMovementEnemy (HandleRaycasts/HandleFalling/Move, GoToGround, collider animado del FlowerGrunt); [enemies/ground_co.rs](core/src/levels/forest/enemies/ground_co.rs) turn_cr/jump_cr/floatLand_cr, melt_cr del BlobRunner, Animator, JumpTrigger y spawners de tierra/flotantes.
+  - [enemies/chomper.rs](core/src/levels/forest/enemies/chomper.rs) main_cr/move_cr y ChomperSpawner; [enemies/spiker.rs](core/src/levels/forest/enemies/spiker.rs) PathMovementEnemy pingpong easeInOutSine.
+  - [enemies/shooter.rs](core/src/levels/forest/enemies/shooter.rs) ShootingEnemy OnScreen (Lobber, Mushroom), Shoot ArcAimedAtPlayer, proyectiles y explosion del Lobber; [enemies/butterfly.rs](core/src/levels/forest/enemies/butterfly.rs) TreePlatformingLevelButterfly(Spawner).
+  - [enemies/view.rs](core/src/levels/forest/enemies/view.rs) `forest_enemy_view()` (`ForestEnemyView`/`ForestEnemySprite`, `static_assert` en `ffi_core.h`): tipo, estado del Animator en el orden de su controller, tiempo en el clip, transform, centro del collider y vida; y los bits de sonido del tick (`SFX_*`, limpiados en `update_frame`). [enemies/sfx.rs](core/src/levels/forest/enemies/sfx.rs) sonidos por cambio de estado (bellotas, FlowerGrunt flotante, BlobRunner, eventos de la maquina).
+  - [enemies/hits.rs](core/src/levels/forest/enemies/hits.rs) ganchos de combate (balas, contacto, parry; Chomper y Spiker con DamageReceiver apagado) y `debug_shapes` (F1, tipo 12); [enemies/golden.rs](core/src/levels/forest/enemies/golden.rs) piezas de pruebas/arnes; [enemies/tests.rs](core/src/levels/forest/enemies/tests.rs) pruebas contra medidas de Steam.
+- `forest::projectile_on_screen` / `projectile_hits_solid`: las balas del jugador (bullets.rs, ex.rs, loadout_step.rs) usan la camara del bosque y mueren en colliders Ground/Wall/Ceiling.
+- Pendiente: carga por tramos (33 paginas al entrar; las del decorado no estan agrupadas por zona y hay que reempaquetarlas), cuadros 5-17 de la muerte de la moneda, ambiente `sfx_platforming_amb_forest` (no esta en el export y su DeferredAudioSource tiene playOnInitialize 0), conectar al mapa (la excepcion de CLAUDE.md pide antes todas las trazas Golden Master en verde).
+
+## Treetop Trouble (core/src/levels/tree/) — segundo run and gun
+
+- [tree/mod.rs](core/src/levels/tree/mod.rs) declara el nivel (`LEVEL_TREE = 7`, `game_init_tree` en init.rs, fila `TREE` en `levels/hooks.rs`) y reutiliza con `#[path]` el motor del bosque (`forest/{camera,game,geom,motor,movers}.rs`) con su propia escena y sus enemigos. Ayudas del arnes: `scene_movers`, `scene_mosq_platforms`, `mover_sag`, `set_camera`, `parent_index`, `rays_dbg`.
+- [tree/scene_gen.rs](core/src/levels/tree/scene_gen.rs) GENERADO por [../tools/gen_forest_scene.py](../tools/gen_forest_scene.py) desde `scene_level_platforming_1_2F`: 183 colliders, 18 movers, 18 mosquitos (`MOSQS`, su LevelPlatform es un mover extra), 4 `PIT_TRIGGERS`, 5 monedas, camara Path con moveY y stabilizeY.
+- [tree/enemies/mod.rs](core/src/levels/tree/enemies/mod.rs) `Enemies` del arbol (en `ForestGame.en`), arranque con OnLevelStart, Update(s) de cada cuadro (`UPDATES`: en el arnes los Update reales de Steam, 0/1/2 por FixedUpdate, y la pausa del parry), contacto con el jugador; en pruebas aplica las filas L de BossCapture (`MOVER_SYNC`) y `KillPlatform` del mosquito (DetachChildren).
+  - [enemies/data.rs](core/src/levels/tree/enemies/data.rs) GENERADO por [../tools/gen_tree_enemies.py](../tools/gen_tree_enemies.py) (posiciones y campos de escena: pajaros carpinteros, BeetleSpawner, 12 escarabajos y sus 3 paths, LEVEL_CEILING, LogHandler y prefabs Logstacker_A..F de Assets/GameObject, 17 LadybugSpawner); [enemies/types.rs](core/src/levels/tree/enemies/types.rs) sus tipos; [enemies/util](core/src/levels/forest/enemies/util.rs) es el del bosque (`#[path]`).
+  - [enemies/woodpecker.rs](core/src/levels/tree/enemies/woodpecker.rs) TreePlatformingLevelWoodpecker: triggerVolumes_cr, move_down_cr (baja, aviso, pica, temblor de camara, sube), collider girado (bounds y contacto SAT). [enemies/wp_anim.rs](core/src/levels/tree/enemies/wp_anim.rs) GENERADO por `../tools/gen_animator.py Woodpecker` (Animator con `exit_cross`).
+  - [enemies/beetle.rs](core/src/levels/tree/enemies/beetle.rs) TreePlatformingLevelBeetle (PlatformingLevelPathMovementEnemy, DelayAtPoint): Activate/PrepareBeetle, delay_at_point_cr (tween por tramo, Turn, fin del path -> Deactivate), check_hit_box_cr/check_for_death_cr, collider por visibilidad, corrutinas con Delta 0 en la pausa del parry. [enemies/beetle_anim.rs](core/src/levels/tree/enemies/beetle_anim.rs) GENERADO por `../tools/gen_animator.py Beetle`.
+  - [enemies/spawner.rs](core/src/levels/tree/enemies/spawner.rs) BeetleHandler (TreePlatformingLevelBeetleSpawner): rectangulos de inicio/fin, loop_cr (Spawn -> Activate al azar), sigue tras OnLevelEnd; en el arnes las activaciones y muertes salen de Steam (`BEETLE_SYNC`).
+  - [enemies/cr.rs](core/src/levels/tree/enemies/cr.rs) `UWait`: CupheadTime.WaitForSeconds con la semantica de Unity (cuenta el dt del mismo cuadro).
+  - [enemies/logs.rs](core/src/levels/tree/enemies/logs.rs) TreePlatformingLevelLogHandler y sus troncos (Logstacker): drop_logs_cr (caida en FixedUpdate), collider del handler, shoot_cr (WaitForSeconds y tronco al azar), OnDamageTaken/KillLog; Animator del tronco guardado compacto.
+  - [enemies/log_level.rs](core/src/levels/tree/enemies/log_level.rs) paso de los LogHandler en el cuadro (fase fija, Update, pausa), balas, contacto y parry de sus proyectiles. [enemies/log_shot.rs](core/src/levels/tree/enemies/log_shot.rs) TreePlatformingLevelLogProjectile (BasicProjectile recto, rosa segun pinkString, vida 10 s y salida de pantalla).
+  - [enemies/log_anim/](core/src/levels/tree/enemies/log_anim/mod.rs) Animator de Logstacker_A..F: `a.rs`..`f.rs` GENERADOS por `../tools/gen_animator.py <controller>`; `mod.rs` tablas, estados por tipo y nombres de clip.
+  - [enemies/ladybug.rs](core/src/levels/tree/enemies/ladybug.rs) TreePlatformingLevelLadyBug (PlatformingLevelGroundMovementEnemy): Spawn en xMax + 50, Start/Setup por tipo, HandleRaycasts (BoxCast arriba/abajo), HandleFalling, Move, Jump/jump_cr, y_cr/no_y_cr, salida de pantalla (ContainsPoint con margen 100) y de los limites del nivel; sin FixedUpdate en la pausa del parry.
+  - [enemies/ladybugs.rs](core/src/levels/tree/enemies/ladybugs.rs) LadybugSpawner (rectangulos de inicio/fin, loop_cr con tipo y lado en orden), hasta 8 mariquitas vivas, sus balas, dano y parry (la rosa muere); en el arnes los Spawn salen de Steam (`LADYBUG_SYNC`).
+  - [enemies/mosquito.rs](core/src/levels/tree/enemies/mosquito.rs) TreePlatformingLevelMosquito: delay_start_cr, activate_cr (desde y 1200), down_cr/up_cr con goTo_cr (Time.deltaTime), check_platform_cr (fall_cr al pisarlo, shoot_up_cr), KillPlatform/die_cr/reaparicion; mueve la LevelPlatform hija (mover `N_PINGPONG + k`). [enemies/mosq_ext.rs](core/src/levels/tree/enemies/mosq_ext.rs) balas que lo apagan, pausa del parry y fase de goTo del arnes.
+  - [enemies/platforms.rs](core/src/levels/tree/enemies/platforms.rs) `step_platforms`: plataformas de los mosquitos al empezar el tick (y en pruebas las filas L de Steam hasta alinearlos) y DetachChildren del jugador.
+  - [enemies/dragonfly.rs](core/src/levels/tree/enemies/dragonfly/mod.rs) TreePlatformingLevelDragonfly (PlatformingLevelBigEnemy): enter_cr, sine_cr, camera_locking_cr (LockCamera), ranged_cr, dano, Die/fall_cr. [enemies/dragonfly/shoot.rs](core/src/levels/tree/enemies/dragonfly/shoot.rs) su shoot_cr (aviso, eleccion de mosquito, disparo, espera). [enemies/df_anim.rs](core/src/levels/tree/enemies/df_anim.rs) GENERADO por `../tools/gen_animator.py Dragonfly`.
+  - [enemies/df_shot.rs](core/src/levels/tree/enemies/df_shot.rs) TreePlatformingLevelDragonflyProjectile (de la libelula y de los mosquitos): movimiento, vida, DestroyDistance, salida de pantalla y contacto.
+  - [enemies/butterfly.rs](core/src/levels/tree/enemies/butterfly.rs) TreePlatformingLevelButterflySpawner + 5 TreePlatformingLevelButterfly (decorado): spawner_cr, move_cr a 12 fps, switch_y_cr, adjust_x_speed (vx fija en endVel, como el original), check_dist_cr y ParrySwitch de la rosa. Sin traza Golden Master (BossCapture no las graba).
+  - [enemies/sync.rs](core/src/levels/tree/enemies/sync.rs) (solo pruebas) lo que el arnes le pasa a los enemigos del arbol en cada tick.
+  - [enemies/hits.rs](core/src/levels/tree/enemies/hits.rs) ganchos de balas, dano (DamageMultiplier de Heart/Twin Heart), parry y contacto con el jugador. [enemies/harness.rs](core/src/levels/tree/enemies/harness.rs) (solo pruebas) alinea escarabajos y LogHandler con la fila de arranque.
+- [tests/golden_tree_enemies.rs](core/src/tests/golden_tree_enemies.rs) enemigos contra las filas A/B de `*_boss.csv`: cambios de estado del Animator en el mismo cuadro y posicion/collider a menos de 3 px (falla la traza si no); deltaTime de cada Update (el Animator con menos tiempo acumulado) y frame_count de `_ev.csv`, cuadros en pausa; activaciones y muertes de los escarabajos leidas de Steam (incluida la pausa del EX). `TREE_EN=1` resume, `TREE_WP=<nombre>` vuelca un enemigo.
+  - [tests/golden_tree_beetles.rs](core/src/tests/golden_tree_beetles.rs) activaciones/muertes de los escarabajos y su estado en la fila de arranque. [tests/golden_tree_logs.rs](core/src/tests/golden_tree_logs.rs) filas de LogHandler y troncos (puesto en la pila: "<handler> #<puesto>"), dano de las filas H (con el multiplicador del amuleto de esa vida), tronco que dispara y su primer tick posible.
+  - [tests/golden_tree_mosq.rs](core/src/tests/golden_tree_mosq.rs) mosquitos ("Mosquito #<k>") contra las filas L "Platform" (apagada = KillPlatform o fila que BossCapture aun no ve); el arnes solo da la primera activacion (azar de Start) y la fase del vaiven (Time.deltaTime no grabado).
+  - [tests/golden_tree_dragonfly.rs](core/src/tests/golden_tree_dragonfly.rs) libelula contra sus filas A/B/H: primer disparo y delayIndex (azar), mosquito elegido y su tick (orden de randomizeList), fin de la espera de fall_cr.
+  - [tests/golden_tree_dt.rs](core/src/tests/golden_tree_dt.rs) deltaTime de cada Update de Steam y cuadros en pausa por tick.
+  - [tests/golden_tree_ladybugs.rs](core/src/tests/golden_tree_ladybugs.rs) mariquitas ("Lady_Bug #<vida>"): vidas por continuidad, tick y camara del Spawn (x, caida libre, pausas del parry), dano de las filas H (tambien antes de que BossCapture las vea), parry de la traza del jugador, camara de Steam en ContainsPoint y franja de ~3 px donde la salida de pantalla sigue a Steam. `TREE_LB=1` lista las que Rust deja vivas de mas.
+- `animctl::Animator::exit_cross`: Has Exit Time < 1 en clips con bucle solo sale al cruzar `n + exitTime` (Unity); apagado por defecto.
+- `forest/camera.rs` `Cam.locked`: CupheadLevelCamera.LockCamera (la libelula del arbol).
+- `animctl::MiniAnimator`: estado del Animator en 8 bytes (escarabajos y pajaros carpinteros del arbol) para que `ForestGame` quepa en `level_data`.
+- [tree/tests.rs](core/src/levels/tree/tests.rs) aparicion en el suelo.
+- [tests/golden_tree.rs](core/src/tests/golden_tree.rs) arnes Golden Master del arbol: plataformas desde las filas L de `*_boss.csv`, camara desde las filas K (paredes K(f), pozo K(f-1), sin el temblor de Rust), `TREE_CAM=1` y `TREE_DBG=a-b` para diagnostico. Las 5 trazas `trace_platforming_level_1_2_*` pasan.
+- Amuletos: `CHARM_*` en `types/consts.rs`, `game_set_charm`, P. Sugar (`force_parry` en LeaveGround/DashComplete, `hard_exit_parry`).
+- [tree/view.rs](core/src/levels/tree/view.rs) `tree_view()` (`TreeView`, 448 B: camara, movers y hundimiento, suelo de la sombra, monedas, salida), `tree_enemy_view()` (`TreeEnemyView`: hasta 128 sprites `ForestEnemySprite` con tipo `TREE_EK_*`, estado del Animator y banderas `TREE_MQ_*`/`TREE_WP_ATTACKING`/`TREE_LB_GROUNDED`), `tree_debug_shapes()` y `platforming_set_saved_coins` (monedas ya recogidas, bosque y arbol). Tamanos comprobados por `tests/ffi.rs`.
+- [enemies/debug.rs](core/src/levels/tree/enemies/debug.rs) formas de F1 de los enemigos (collider girado del pajaro, circulos de escarabajo y mariquita, libelula, troncos y balas).
+- C++: [render_tree.cpp](shared/render_tree.cpp) decorado (PlatformingLevelParallax, ParallaxLayer, ScrollingSprite, movers), 3 `Light_Ray`, sombra, jugador; zoom 0.811 y fondo negro de la Camera. [render_tree_enemies.cpp](shared/render_tree_enemies.cpp) traduce `tree_enemy_view()` a clips (helices de los movers, mosquitos con letras, monedas). [tree_enemy_fx.cpp](shared/tree_enemy_fx.cpp) / [tree_enemy_fx.h](shared/tree_enemy_fx.h) lo solo visual por tick (`tree_enemies_tick`: HitFlash, Animator de mosquitos y capa FX del pajaro, explosiones, piezas de tronco, Log_Puff, estela del Cigar_Bullet, Counter de mariposas, sonidos); sus ayudantes en [tree_enemy_fx_parts.cpp](shared/tree_enemy_fx_parts.cpp) / [tree_enemy_fx_parts.h](shared/tree_enemy_fx_parts.h).
+- [tree_atlas.h](shared/tree_atlas.h) GENERADO por [../tools/pack_tree_atlas.py](../tools/pack_tree_atlas.py): 83 sprites y 225 decorados en 16 paginas `assets/tree_atlas_N.png`. [tree_enemy_atlas.h](shared/tree_enemy_atlas.h) GENERADO por [../tools/pack_tree_enemies.py](../tools/pack_tree_enemies.py): 125 clips y 990 sprites en 17 paginas `assets/tree_en_atlas_N.png` (las balas Cigar_Bullet salen de `cuphead-unity-pruebas`, con UV). [tree_sfx_table.h](shared/tree_sfx_table.h) GENERADO por [../tools/pack_tree_audio.py](../tools/pack_tree_audio.py): `assets/audio/tst_<clave>_NN.wav` y `bgm_tree.wav` (MUS_TreetopTrouble).
+- `main.cpp`: `MODE_TREE` (`--tree` y entrada `MAP_ENTRY_TREE` del mapa), retry, sin KNOCKOUT, `play_tree_sfx` y bucles (`g_tree_loops`); al ganar guarda la victoria y las monedas. `debug_draw.cpp`: F1 del arbol.
+- Pendiente: capa PSP; carga por tramos de los atlas.
+
+## Organizacion del codigo (limpieza 2026-12-13)
+
+Herramientas: los scripts de `CupheadRustByYisusFP/tools/` se movieron a la carpeta [tools/](../tools/) de la raiz (donde ya estaban los demas). `GEMINI.md` y `PLAN_AVION.md` estan en `../docs/`. Las trazas Golden Master (`core/src/tests/traces/`) estan en `.gitignore`: viven solo en disco y en el respaldo.
+
+Rust (`core/`): `cargo fmt` con `rustfmt.toml` (las tablas generadas llevan `#[rustfmt::skip]` en su `mod`), sin warnings, y ningun archivo escrito a mano pasa de 350 lineas salvo arneses de prueba (`tests/golden_master/replay.rs`, `golden_shots_live.rs`, `golden_forest_enemies.rs`, `golden_parse.rs`). Las ayudas que solo usa el arnes llevan `#[cfg(test)]`. Archivos nuevos al dividir:
+- [weapons/loadout_fire.rs](core/src/weapons/loadout_fire.rs) disparo y EX del arma activa; [weapons/loadout_aim.rs](core/src/weapons/loadout_aim.rs) angulo de la pose y blancos del Homing.
+- [weapons/loadout_step/mod.rs](core/src/weapons/loadout_step/mod.rs) paso de las armas; [shots.rs](core/src/weapons/loadout_step/shots.rs) proyectiles normales; [ex.rs](core/src/weapons/loadout_step/ex.rs) proyectiles EX.
+- [shop/mod.rs](core/src/shop/mod.rs) tienda; [shop/tick.rs](core/src/shop/tick.rs) un cuadro de la tienda; [shop/tests.rs](core/src/shop/tests.rs).
+- [init/mod.rs](core/src/init/mod.rs) `game_init`; [init/level_init.rs](core/src/init/level_init.rs) `game_init_<nivel>`; [init/settings.rs](core/src/init/settings.rs) dificultad, armas, amuleto, super y consultas de los run and gun.
+- [player/mod.rs](core/src/player/mod.rs) ayudas del jugador; [player/update.rs](core/src/player/update.rs) `update_player`.
+- [levels/mausoleum/sim/mod.rs](core/src/levels/mausoleum/sim/mod.rs) y [update.rs](core/src/levels/mausoleum/sim/update.rs) un cuadro de la Mausoleum.
+- [levels/forest/motor/after.rs](core/src/levels/forest/motor/after.rs) LevelPlayerMotor despues del jugador; [levels/forest/game/progress.rs](core/src/levels/forest/game/progress.rs) pozo, salida y monedas (el arbol los incluye con `#[path]`).
+- [levels/forest/enemies/step.rs](core/src/levels/forest/enemies/step.rs) paso de los enemigos del bosque.
+- [levels/blimp/hits/player.rs](core/src/levels/blimp/hits/player.rs) golpes contra el avion; [levels/blimp/game/plane.rs](core/src/levels/blimp/game/plane.rs) avion del jugador.
+- [worldmap/update.rs](core/src/worldmap/update.rs) un cuadro del mapa; [worldmap/tests.rs](core/src/worldmap/tests.rs).
+- [levels/shmup_tutorial/view.rs](core/src/levels/shmup_tutorial/view.rs) vista para C++; [tests.rs](core/src/levels/shmup_tutorial/tests.rs).
+- [levels/tree/enemies/dragonfly/moves.rs](core/src/levels/tree/enemies/dragonfly/moves.rs) corrutinas de movimiento de la libelula; [levels/tree/enemies/paused.rs](core/src/levels/tree/enemies/paused.rs) cuadros en pausa del parry.
+- [levels/frogs/game/tests.rs](core/src/levels/frogs/game/tests.rs); [levels/flower/sim/modes.rs](core/src/levels/flower/sim/modes.rs) tablas por dificultad de Cagney.
+- [tests/player_charms.rs](core/src/tests/player_charms.rs) amuletos, super y cambio a avion; [tests/golden_shots_ex_homing.rs](core/src/tests/golden_shots_ex_homing.rs) EX del Homing; [tests/golden_master/replay.rs](core/src/tests/golden_master/replay.rs) `replay_once`.
+
+C++ (`shared/`): `main.cpp` solo arranca SDL, llama a los pasos del bucle y libera todo. El estado que antes eran variables locales de `main` vive en `App` y sus lambdas son funciones normales:
+- [app.h](shared/app.h) `AppMode`, `SceneTrans`, `PhotoSnap`, `struct App` y las funciones de abajo; [app_args.cpp](platforms/pc/app_args.cpp) argumentos (`--tree`, `--devil`...).
+- [app_profile.cpp](platforms/pc/app_profile.cpp) partida guardada, banco de sonido, liberacion de assets y opciones; [app_enter.cpp](platforms/pc/app_enter.cpp) `enter_mode`; [app_transitions.cpp](platforms/pc/app_transitions.cpp) transiciones y vuelta al mapa; [app_present.cpp](platforms/pc/app_present.cpp) presentacion con filtros y ritmo de cuadros ocioso.
+- Pasos del bucle (`LoopStep`): [scene_transitions.cpp](platforms/pc/scene_transitions.cpp), [scene_menus.cpp](platforms/pc/scene_menus.cpp), [scene_pause.cpp](platforms/pc/scene_pause.cpp), [scene_house.cpp](platforms/pc/scene_house.cpp), [scene_worldmap.cpp](platforms/pc/scene_worldmap.cpp) + [scene_worldmap_draw.cpp](platforms/pc/scene_worldmap_draw.cpp), [scene_level.cpp](platforms/pc/scene_level.cpp), [scene_results.cpp](platforms/pc/scene_results.cpp).
+- Audio: [audio_dispatch.h](shared/audio_dispatch.h) / [audio_dispatch.cpp](platforms/pc/audio_dispatch.cpp) `dispatch_tick_audio`; [audio_internal.h](shared/audio_internal.h) y [audio_common.cpp](platforms/pc/audio_common.cpp) tomas al azar y corte general; [audio_ambient.cpp](platforms/pc/audio_ambient.cpp) ambientes y enemigos de los run and gun; [audio_sfx_bosses.cpp](platforms/pc/audio_sfx_bosses.cpp) jugador, Veggies y Devil; [audio_sfx_levels.cpp](platforms/pc/audio_sfx_levels.cpp) ranas, Cagney, Goopy y Super Art I.
+- [frame_pacer.h](shared/frame_pacer.h) frecuencia del monitor y temporizador de 1 ms de Windows.
+- [qoi_streamer.h](shared/qoi_streamer.h) / [qoi_streamer.cpp](platforms/pc/qoi_streamer.cpp) carga por grupos de atlas QOI con hilo de decodificacion, compartida por `devil_assets.cpp` (32 paginas por grupo) y `phase_assets.cpp` (24 y aviso a la pantalla de carga).
 
 
-## Modulos del nucleo reorganizados
-- [types/](core/src/types/mod.rs) constantes, hurtboxes, sfx, structs por jefe (`structs_veggies`, `structs_devil`, `structs_slime`, `structs_game`) y `layout_checks` (asserts de layout FFI).
-- [weapons/](core/src/weapons/mod.rs) `hits` (dano a jefes), `bullets`, `ex` (super arte) y `shoot` (disparo).
-- [lib.rs](core/src/lib.rs) solo declara modulos; `init.rs` (game_init*) y `update.rs` (game_update).
-- [player/](core/src/player.rs) motor de tierra: `player.rs` (orden del cuadro, `update_player`) con `hit` (muerte y damageStun), `ex` (temporizador, EX en curso y arranque), `dash` (arranque y dash en curso) y `anim` (clip final y polvo de carrera).
-- [combat/hit.rs](core/src/combat/hit.rs) golpe al jugador (`apply_player_hit`), pre-paso de parry y pruebas de circulo/mini zanahoria.
-- [animctl/tests.rs](core/src/animctl/tests.rs) pruebas del motor de AnimatorController.
+## Inventario de integración
 
-- `plataform_pc/worldmap_entry.cpp`: burbuja original de entrada a nivel (bubble 9-slice + circulo con Z). `worldmap_card.cpp`: tarjeta original de dificultad (title_card_*, titulos de TitleCards_W1); assets en `assets/map_ui/`. La dificultad elegida aun no afecta al nivel.
-- `plataform_pc/film_grain.cpp`: grano original (127 cuadros 1024x512 en `assets/film_grain/`, formula del shader: grano.rgb*(imagen+(1-grano.a))), dibujado una vez por cuadro tras la aberracion cromatica en `present_with_fx`. Los grano antiguos (title_menu, worldmap, house_tutorial, render) quedaron desactivados.
-- [plane/](core/src/plane/mod.rs): avion de Cuphead (lo usa Hilda Berg). `motor.rs` reproduce `PlanePlayerMotor.cs`. Plan por etapas en `PLAN_AVION.md`.
-- [core/src/plane/peashot.rs](core/src/plane/peashot.rs) disparo basico del avion (PlaneWeaponPeashot: cada 6 cuadros, 1800 px/s, daño 4, alterna y ±20, BulletRoot (54,13), version encogida).
-- [core/src/plane/status.rs](core/src/plane/status.rs) vida (3), invulnerabilidad (2 s al golpe, 3 s al revivir), encogerse con cooldown 0.233 s y cajas de impacto 75x75 / 45x45.
-- [core/src/levels/frogs/](core/src/levels/frogs/mod.rs) Ribby & Croaks: propiedades originales (Normal). Plan en PLAN_RANAS_FLOR.md.
+Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recursos locales.
 
-- `core/src/levels/frogs/` (Ribby & Croaks, Normal; fases Main, Roll y Morph completas): `rand.rs`, `sched.rs` (agenda de eventos que reemplaza las corrutinas), `short.rs`, `tall.rs`, `firefly.rs`, `ease.rs`, `morph.rs` (maquina tragamonedas; `morph/bullets.rs` monedas y balas serpiente/tigre/bisonte/oni, `morph/machine.rs` monedas, ataque y rodillos, `morph/tests.rs`), `sim.rs` (estado de las ranas; `sim/attacks.rs` arranques y pasos de cada rana, `sim/director.rs` fases, patrones, morph y rodada), `hits.rs` (colisiones, parry y plataformas de la tragamonedas donde se para el jugador), `anim.rs` (transiciones automaticas del Animator y caja de golpe del fotograma actual), `colliders.rs` (generado por tools/gen_frogs_colliders.py desde los clips), `game.rs` (estado dentro de GameState.frogs, sfx, K.O.), `view.rs` (`frogs_view` para C++). `sfx.rs` deriva los 23 eventos y 9 bucles de sonido (orden de plataform_pc/frogs_sfx_table.h; los .wav `frg_*` los genera tools/pack_frogs_audio.py).
-- Ranas en C++: [render_frogs.cpp](plataform_pc/render_frogs.cpp) dibuja salon, ranas, proyectiles y maquina con rodillos; `assets.cpp` carga los atlas (la maquina se carga al transformarse y las ranas se liberan despues); `main.cpp` MODE_FROGS (`--frogs`); sonidos en `sfx_frogs_*.wav` (FROGS_SFX_NAMES en sound_bank.cpp). Falta: musica del nivel (bgm_frogs.wav), sprites del oni/DEMONTRIGGER, titulo en imagen.
-- `core/src/levels/flower/` (Cagney Carnation, Normal; fases 1 y 2): `consts.rs`, `state.rs`, `plats.rs` (3 plataformas que suben/bajan), `sim.rs` (director y temporizadores), `body.rs` (ataques: laser, manos, gattling, vides, polen), `shots.rs` (bumeran, balas, nube, polen), `plants.rs` (semillas, venus, chomper, mini flor, manos), `hits.rs`, `game.rs`, `view.rs` (`flower_view` para C++, FlowerView = 868 B), `anim_*_gen.rs`/`props_gen.rs`/`colliders*.rs` (generados). Motor comun: `animctl.rs` (Animator), `coltab.rs`, `levels/hooks.rs` (registro de niveles: update, golpes, `x_bounds`, `camera_x`).
-- Flor en C++: [render_flower.cpp](plataform_pc/render_flower.cpp) (paralaje, plataformas, plantas, proyectiles, manos); atlas `flower_atlas.h` generado por tools/pack_flower_atlas.py; sonidos `flw_*.wav` y `flower_sfx_table.h` por tools/pack_flower_audio.py; `main.cpp` MODE_FLOWER (`--flower`). Falta: entrada en el mapa, musica propia (usa bgm_frogs), sprites de la nube (CLOUD), reducir el atlas (23 paginas).
+### .
 
-- [rustfmt.toml](core/rustfmt.toml) estilo de `cargo fmt` (120 columnas). Las tablas generadas (colliders, anim_*_gen, props_gen, hazard_cols, tear_roots, world1_colliders, dragon_obb) llevan `#[rustfmt::skip]` en su `mod` para que no se inflen.
+- [.gitignore](.gitignore)
+- [AGENTS.md](AGENTS.md)
+- [CLAUDE.md](CLAUDE.md)
+- [MAPA.md](MAPA.md)
+- [README.md](README.md)
+- [build.bat](build.bat)
+- [build_pc.bat](build_pc.bat)
+- [build_psp.bat](build_psp.bat)
+- [jugar_pc.bat](jugar_pc.bat)
 
-## Verificador A/V de Hilda Berg (tools/avcheck)
+### core
 
-- [core/src/avcheck/mod.rs](core/src/avcheck/mod.rs) FFI del verificador, solo con `cargo build --features avcheck` (nunca en el juego ni en `cargo test`): `av_replay_*` y `av_blimp_shapes_tagged`.
-- `av_plane_rotation` (avcheck/mod.rs): angulo de `PlanePlayer::rotation` para auditarlo contra los bounds del sprite de Steam.
-- [core/src/avcheck/replay.rs](core/src/avcheck/replay.rs) reproduce `<traza>.csv` con las ayudas de `tests/golden_*.rs` sin borrar balas ni parar en la primera divergencia, y acumula el sonido de cada `game_update`.
-- [core/src/avcheck/steam_events.rs](core/src/avcheck/steam_events.rs) lee de `_av.jsonl` las decisiones al azar de Steam (patrones, SagOrGem, canoneros, estrellas, OVNIs, inicio de ataques).
-- [core/src/avcheck/replay/steer.rs](core/src/avcheck/replay/steer.rs) y [steer_lady.rs](core/src/avcheck/replay/steer_lady.rs) sincronizan ese azar (indices de las cadenas, semilla, sentido del bucle y esperas de la jefa contra `b_box`).
-- `levels/blimp/debug.rs`: `for_each_shape` + `debug::tag` (entidad de cada forma; `blimp_debug_shapes` da lo mismo que antes).
-- `tools/avcheck/` (C++): `sdl_shim.cpp` (SDL falso que guarda cada copia), `av_port.cpp` (render real -> bounds de Unity, formas -> Collider2D), `av_steam.cpp`, `av_audio.cpp` (sonidos de `dispatch_tick_audio` con nombres de Steam), `av_compare*.cpp`, `av_report.cpp`, `av_main.cpp`; `gen_av_tables.py` genera `av_tables_gen.h` (incluye `AV_BLIMP_PLAYER_SFX`); [av_baseline.py](../tools/avcheck/av_baseline.py) compara/reescribe las lineas base para `build_avcheck.bat` (mismo calculo que el awk del `.sh`). `av_capture.cpp` (modelo de cache de AvCapture: objetos refrescados cada 16 cuadros). Compila con `build_avcheck.bat [run|baseline [jefe]]` (MSVC) o `build_avcheck.sh run|baseline [jefe]`; `run` recorre todas las `trace_<jefe>_*_av.jsonl` y falla si alguna categoria empeora contra `core/src/tests/traces/<traza>_avcheck_baseline.txt` (`baseline` la reescribe); reportes en `build/avcheck/<traza>_avcheck.txt`.
+- [core/.gitignore](core/.gitignore)
+- [core/Cargo.lock](core/Cargo.lock)
+- [core/Cargo.toml](core/Cargo.toml)
+- [core/rustfmt.toml](core/rustfmt.toml)
+- [core/src/animctl.rs](core/src/animctl.rs)
+- [core/src/animctl/tests.rs](core/src/animctl/tests.rs)
+- [core/src/avcheck/mod.rs](core/src/avcheck/mod.rs)
+- [core/src/avcheck/replay.rs](core/src/avcheck/replay.rs)
+- [core/src/avcheck/replay/steer.rs](core/src/avcheck/replay/steer.rs)
+- [core/src/avcheck/replay/steer_lady.rs](core/src/avcheck/replay/steer_lady.rs)
+- [core/src/avcheck/steam_events.rs](core/src/avcheck/steam_events.rs)
+- [core/src/coltab.rs](core/src/coltab.rs)
+- [core/src/combat.rs](core/src/combat.rs)
+- [core/src/combat/hit.rs](core/src/combat/hit.rs)
+- [core/src/init/level_init.rs](core/src/init/level_init.rs)
+- [core/src/init/mod.rs](core/src/init/mod.rs)
+- [core/src/init/settings.rs](core/src/init/settings.rs)
+- [core/src/intro/collision.rs](core/src/intro/collision.rs)
+- [core/src/intro/consts.rs](core/src/intro/consts.rs)
+- [core/src/intro/house.rs](core/src/intro/house.rs)
+- [core/src/intro/mod.rs](core/src/intro/mod.rs)
+- [core/src/intro/player_util.rs](core/src/intro/player_util.rs)
+- [core/src/intro/step_player.rs](core/src/intro/step_player.rs)
+- [core/src/intro/structs.rs](core/src/intro/structs.rs)
+- [core/src/intro/tutorial.rs](core/src/intro/tutorial.rs)
+- [core/src/levels/blimp/anim_arrow_gen.rs](core/src/levels/blimp/anim_arrow_gen.rs)
+- [core/src/levels/blimp/anim_bullet_gen.rs](core/src/levels/blimp/anim_bullet_gen.rs)
+- [core/src/levels/blimp/anim_const_gen.rs](core/src/levels/blimp/anim_const_gen.rs)
+- [core/src/levels/blimp/anim_dashexp_gen.rs](core/src/levels/blimp/anim_dashexp_gen.rs)
+- [core/src/levels/blimp/anim_enemy_gen.rs](core/src/levels/blimp/anim_enemy_gen.rs)
+- [core/src/levels/blimp/anim_enemyb_gen.rs](core/src/levels/blimp/anim_enemyb_gen.rs)
+- [core/src/levels/blimp/anim_enemyfx_gen.rs](core/src/levels/blimp/anim_enemyfx_gen.rs)
+- [core/src/levels/blimp/anim_gemini_gen.rs](core/src/levels/blimp/anim_gemini_gen.rs)
+- [core/src/levels/blimp/anim_gemini_shot_gen.rs](core/src/levels/blimp/anim_gemini_shot_gen.rs)
+- [core/src/levels/blimp/anim_lady_gen.rs](core/src/levels/blimp/anim_lady_gen.rs)
+- [core/src/levels/blimp/anim_moon_gen.rs](core/src/levels/blimp/anim_moon_gen.rs)
+- [core/src/levels/blimp/anim_pbullet_gen.rs](core/src/levels/blimp/anim_pbullet_gen.rs)
+- [core/src/levels/blimp/anim_shoot_gen.rs](core/src/levels/blimp/anim_shoot_gen.rs)
+- [core/src/levels/blimp/anim_smallfx_gen.rs](core/src/levels/blimp/anim_smallfx_gen.rs)
+- [core/src/levels/blimp/anim_star_a_gen.rs](core/src/levels/blimp/anim_star_a_gen.rs)
+- [core/src/levels/blimp/anim_star_b_gen.rs](core/src/levels/blimp/anim_star_b_gen.rs)
+- [core/src/levels/blimp/anim_star_c_gen.rs](core/src/levels/blimp/anim_star_c_gen.rs)
+- [core/src/levels/blimp/anim_star_gen.rs](core/src/levels/blimp/anim_star_gen.rs)
+- [core/src/levels/blimp/anim_starfx_gen.rs](core/src/levels/blimp/anim_starfx_gen.rs)
+- [core/src/levels/blimp/anim_tornado_gen.rs](core/src/levels/blimp/anim_tornado_gen.rs)
+- [core/src/levels/blimp/anim_trail_gen.rs](core/src/levels/blimp/anim_trail_gen.rs)
+- [core/src/levels/blimp/anim_ufo_a_gen.rs](core/src/levels/blimp/anim_ufo_a_gen.rs)
+- [core/src/levels/blimp/anim_ufo_b_gen.rs](core/src/levels/blimp/anim_ufo_b_gen.rs)
+- [core/src/levels/blimp/attacks.rs](core/src/levels/blimp/attacks.rs)
+- [core/src/levels/blimp/attacks/basic.rs](core/src/levels/blimp/attacks/basic.rs)
+- [core/src/levels/blimp/bug_tests.rs](core/src/levels/blimp/bug_tests.rs)
+- [core/src/levels/blimp/colliders.rs](core/src/levels/blimp/colliders.rs)
+- [core/src/levels/blimp/colliders_gen.rs](core/src/levels/blimp/colliders_gen.rs)
+- [core/src/levels/blimp/consts.rs](core/src/levels/blimp/consts.rs)
+- [core/src/levels/blimp/debug.rs](core/src/levels/blimp/debug.rs)
+- [core/src/levels/blimp/enemies.rs](core/src/levels/blimp/enemies.rs)
+- [core/src/levels/blimp/flash.rs](core/src/levels/blimp/flash.rs)
+- [core/src/levels/blimp/game/mod.rs](core/src/levels/blimp/game/mod.rs)
+- [core/src/levels/blimp/game/plane.rs](core/src/levels/blimp/game/plane.rs)
+- [core/src/levels/blimp/hits/mod.rs](core/src/levels/blimp/hits/mod.rs)
+- [core/src/levels/blimp/hits/player.rs](core/src/levels/blimp/hits/player.rs)
+- [core/src/levels/blimp/lady.rs](core/src/levels/blimp/lady.rs)
+- [core/src/levels/blimp/lady/dash.rs](core/src/levels/blimp/lady/dash.rs)
+- [core/src/levels/blimp/mod.rs](core/src/levels/blimp/mod.rs)
+- [core/src/levels/blimp/moon.rs](core/src/levels/blimp/moon.rs)
+- [core/src/levels/blimp/moon/ufo.rs](core/src/levels/blimp/moon/ufo.rs)
+- [core/src/levels/blimp/objects.rs](core/src/levels/blimp/objects.rs)
+- [core/src/levels/blimp/plane_intro.rs](core/src/levels/blimp/plane_intro.rs)
+- [core/src/levels/blimp/props.rs](core/src/levels/blimp/props.rs)
+- [core/src/levels/blimp/psfx.rs](core/src/levels/blimp/psfx.rs)
+- [core/src/levels/blimp/pweapons.rs](core/src/levels/blimp/pweapons.rs)
+- [core/src/levels/blimp/shots.rs](core/src/levels/blimp/shots.rs)
+- [core/src/levels/blimp/sim.rs](core/src/levels/blimp/sim.rs)
+- [core/src/levels/blimp/sim_tests.rs](core/src/levels/blimp/sim_tests.rs)
+- [core/src/levels/blimp/state.rs](core/src/levels/blimp/state.rs)
+- [core/src/levels/blimp/super_tests.rs](core/src/levels/blimp/super_tests.rs)
+- [core/src/levels/blimp/view.rs](core/src/levels/blimp/view.rs)
+- [core/src/levels/common.rs](core/src/levels/common.rs)
+- [core/src/levels/devil/ai.rs](core/src/levels/devil/ai.rs)
+- [core/src/levels/devil/ai_throne.rs](core/src/levels/devil/ai_throne.rs)
+- [core/src/levels/devil/ai_underground.rs](core/src/levels/devil/ai_underground.rs)
+- [core/src/levels/devil/chips.rs](core/src/levels/devil/chips.rs)
+- [core/src/levels/devil/colliders.rs](core/src/levels/devil/colliders.rs)
+- [core/src/levels/devil/collision_tests.rs](core/src/levels/devil/collision_tests.rs)
+- [core/src/levels/devil/consts.rs](core/src/levels/devil/consts.rs)
+- [core/src/levels/devil/contact.rs](core/src/levels/devil/contact.rs)
+- [core/src/levels/devil/dragon_obb.rs](core/src/levels/devil/dragon_obb.rs)
+- [core/src/levels/devil/flames.rs](core/src/levels/devil/flames.rs)
+- [core/src/levels/devil/flames/pattern.rs](core/src/levels/devil/flames/pattern.rs)
+- [core/src/levels/devil/hands.rs](core/src/levels/devil/hands.rs)
+- [core/src/levels/devil/hazard_cols.rs](core/src/levels/devil/hazard_cols.rs)
+- [core/src/levels/devil/hitboxes.rs](core/src/levels/devil/hitboxes.rs)
+- [core/src/levels/devil/imps.rs](core/src/levels/devil/imps.rs)
+- [core/src/levels/devil/init.rs](core/src/levels/devil/init.rs)
+- [core/src/levels/devil/mod.rs](core/src/levels/devil/mod.rs)
+- [core/src/levels/devil/phase_start.rs](core/src/levels/devil/phase_start.rs)
+- [core/src/levels/devil/player_hits.rs](core/src/levels/devil/player_hits.rs)
+- [core/src/levels/devil/skeleton.rs](core/src/levels/devil/skeleton.rs)
+- [core/src/levels/devil/tables.rs](core/src/levels/devil/tables.rs)
+- [core/src/levels/devil/tear_roots.rs](core/src/levels/devil/tear_roots.rs)
+- [core/src/levels/devil/transition.rs](core/src/levels/devil/transition.rs)
+- [core/src/levels/devil/underground.rs](core/src/levels/devil/underground.rs)
+- [core/src/levels/devil/upcoming.rs](core/src/levels/devil/upcoming.rs)
+- [core/src/levels/dice_gate/mod.rs](core/src/levels/dice_gate/mod.rs)
+- [core/src/levels/flower/anim_boomerang_gen.rs](core/src/levels/flower/anim_boomerang_gen.rs)
+- [core/src/levels/flower/anim_bullet_gen.rs](core/src/levels/flower/anim_bullet_gen.rs)
+- [core/src/levels/flower/anim_chomper_gen.rs](core/src/levels/flower/anim_chomper_gen.rs)
+- [core/src/levels/flower/anim_cloud_gen.rs](core/src/levels/flower/anim_cloud_gen.rs)
+- [core/src/levels/flower/anim_explosion_gen.rs](core/src/levels/flower/anim_explosion_gen.rs)
+- [core/src/levels/flower/anim_man_gen.rs](core/src/levels/flower/anim_man_gen.rs)
+- [core/src/levels/flower/anim_mini_gen.rs](core/src/levels/flower/anim_mini_gen.rs)
+- [core/src/levels/flower/anim_minibullet_gen.rs](core/src/levels/flower/anim_minibullet_gen.rs)
+- [core/src/levels/flower/anim_pollen_gen.rs](core/src/levels/flower/anim_pollen_gen.rs)
+- [core/src/levels/flower/anim_seed_gen.rs](core/src/levels/flower/anim_seed_gen.rs)
+- [core/src/levels/flower/anim_venus_gen.rs](core/src/levels/flower/anim_venus_gen.rs)
+- [core/src/levels/flower/anim_vine_gen.rs](core/src/levels/flower/anim_vine_gen.rs)
+- [core/src/levels/flower/body.rs](core/src/levels/flower/body.rs)
+- [core/src/levels/flower/colliders.rs](core/src/levels/flower/colliders.rs)
+- [core/src/levels/flower/colliders_hands.rs](core/src/levels/flower/colliders_hands.rs)
+- [core/src/levels/flower/colliders_plants.rs](core/src/levels/flower/colliders_plants.rs)
+- [core/src/levels/flower/consts.rs](core/src/levels/flower/consts.rs)
+- [core/src/levels/flower/debug.rs](core/src/levels/flower/debug.rs)
+- [core/src/levels/flower/game.rs](core/src/levels/flower/game.rs)
+- [core/src/levels/flower/hits.rs](core/src/levels/flower/hits.rs)
+- [core/src/levels/flower/mod.rs](core/src/levels/flower/mod.rs)
+- [core/src/levels/flower/plants.rs](core/src/levels/flower/plants.rs)
+- [core/src/levels/flower/plats.rs](core/src/levels/flower/plats.rs)
+- [core/src/levels/flower/props_gen.rs](core/src/levels/flower/props_gen.rs)
+- [core/src/levels/flower/props_modes.rs](core/src/levels/flower/props_modes.rs)
+- [core/src/levels/flower/shots.rs](core/src/levels/flower/shots.rs)
+- [core/src/levels/flower/sim/mod.rs](core/src/levels/flower/sim/mod.rs)
+- [core/src/levels/flower/sim/modes.rs](core/src/levels/flower/sim/modes.rs)
+- [core/src/levels/flower/sim_tests.rs](core/src/levels/flower/sim_tests.rs)
+- [core/src/levels/flower/state.rs](core/src/levels/flower/state.rs)
+- [core/src/levels/flower/view.rs](core/src/levels/flower/view.rs)
+- [core/src/levels/forest/camera.rs](core/src/levels/forest/camera.rs)
+- [core/src/levels/forest/enemies/acorn.rs](core/src/levels/forest/enemies/acorn.rs)
+- [core/src/levels/forest/enemies/butterfly.rs](core/src/levels/forest/enemies/butterfly.rs)
+- [core/src/levels/forest/enemies/chomper.rs](core/src/levels/forest/enemies/chomper.rs)
+- [core/src/levels/forest/enemies/data.rs](core/src/levels/forest/enemies/data.rs)
+- [core/src/levels/forest/enemies/golden.rs](core/src/levels/forest/enemies/golden.rs)
+- [core/src/levels/forest/enemies/ground.rs](core/src/levels/forest/enemies/ground.rs)
+- [core/src/levels/forest/enemies/ground_co.rs](core/src/levels/forest/enemies/ground_co.rs)
+- [core/src/levels/forest/enemies/hits.rs](core/src/levels/forest/enemies/hits.rs)
+- [core/src/levels/forest/enemies/mod.rs](core/src/levels/forest/enemies/mod.rs)
+- [core/src/levels/forest/enemies/props.rs](core/src/levels/forest/enemies/props.rs)
+- [core/src/levels/forest/enemies/sfx.rs](core/src/levels/forest/enemies/sfx.rs)
+- [core/src/levels/forest/enemies/shooter.rs](core/src/levels/forest/enemies/shooter.rs)
+- [core/src/levels/forest/enemies/spiker.rs](core/src/levels/forest/enemies/spiker.rs)
+- [core/src/levels/forest/enemies/step.rs](core/src/levels/forest/enemies/step.rs)
+- [core/src/levels/forest/enemies/tests.rs](core/src/levels/forest/enemies/tests.rs)
+- [core/src/levels/forest/enemies/types.rs](core/src/levels/forest/enemies/types.rs)
+- [core/src/levels/forest/enemies/util.rs](core/src/levels/forest/enemies/util.rs)
+- [core/src/levels/forest/enemies/view.rs](core/src/levels/forest/enemies/view.rs)
+- [core/src/levels/forest/game/mod.rs](core/src/levels/forest/game/mod.rs)
+- [core/src/levels/forest/game/progress.rs](core/src/levels/forest/game/progress.rs)
+- [core/src/levels/forest/geom.rs](core/src/levels/forest/geom.rs)
+- [core/src/levels/forest/mod.rs](core/src/levels/forest/mod.rs)
+- [core/src/levels/forest/motor/after.rs](core/src/levels/forest/motor/after.rs)
+- [core/src/levels/forest/motor/candidates.rs](core/src/levels/forest/motor/candidates.rs)
+- [core/src/levels/forest/motor/mod.rs](core/src/levels/forest/motor/mod.rs)
+- [core/src/levels/forest/movers.rs](core/src/levels/forest/movers.rs)
+- [core/src/levels/forest/scene_gen.rs](core/src/levels/forest/scene_gen.rs)
+- [core/src/levels/forest/tests.rs](core/src/levels/forest/tests.rs)
+- [core/src/levels/forest/view.rs](core/src/levels/forest/view.rs)
+- [core/src/levels/frogs/anim.rs](core/src/levels/frogs/anim.rs)
+- [core/src/levels/frogs/anim_gen_tests.rs](core/src/levels/frogs/anim_gen_tests.rs)
+- [core/src/levels/frogs/anim_short_gen.rs](core/src/levels/frogs/anim_short_gen.rs)
+- [core/src/levels/frogs/anim_tall_gen.rs](core/src/levels/frogs/anim_tall_gen.rs)
+- [core/src/levels/frogs/assist.rs](core/src/levels/frogs/assist.rs)
+- [core/src/levels/frogs/colliders.rs](core/src/levels/frogs/colliders.rs)
+- [core/src/levels/frogs/consts.rs](core/src/levels/frogs/consts.rs)
+- [core/src/levels/frogs/debug.rs](core/src/levels/frogs/debug.rs)
+- [core/src/levels/frogs/ease.rs](core/src/levels/frogs/ease.rs)
+- [core/src/levels/frogs/firefly.rs](core/src/levels/frogs/firefly.rs)
+- [core/src/levels/frogs/flash.rs](core/src/levels/frogs/flash.rs)
+- [core/src/levels/frogs/fx.rs](core/src/levels/frogs/fx.rs)
+- [core/src/levels/frogs/game/mod.rs](core/src/levels/frogs/game/mod.rs)
+- [core/src/levels/frogs/game/tests.rs](core/src/levels/frogs/game/tests.rs)
+- [core/src/levels/frogs/hits.rs](core/src/levels/frogs/hits.rs)
+- [core/src/levels/frogs/mod.rs](core/src/levels/frogs/mod.rs)
+- [core/src/levels/frogs/morph.rs](core/src/levels/frogs/morph.rs)
+- [core/src/levels/frogs/morph/bullets.rs](core/src/levels/frogs/morph/bullets.rs)
+- [core/src/levels/frogs/morph/machine.rs](core/src/levels/frogs/morph/machine.rs)
+- [core/src/levels/frogs/morph/tests.rs](core/src/levels/frogs/morph/tests.rs)
+- [core/src/levels/frogs/props.rs](core/src/levels/frogs/props.rs)
+- [core/src/levels/frogs/sched.rs](core/src/levels/frogs/sched.rs)
+- [core/src/levels/frogs/sfx.rs](core/src/levels/frogs/sfx.rs)
+- [core/src/levels/frogs/short.rs](core/src/levels/frogs/short.rs)
+- [core/src/levels/frogs/sim.rs](core/src/levels/frogs/sim.rs)
+- [core/src/levels/frogs/sim/attacks.rs](core/src/levels/frogs/sim/attacks.rs)
+- [core/src/levels/frogs/sim/director.rs](core/src/levels/frogs/sim/director.rs)
+- [core/src/levels/frogs/sim_tests.rs](core/src/levels/frogs/sim_tests.rs)
+- [core/src/levels/frogs/tall.rs](core/src/levels/frogs/tall.rs)
+- [core/src/levels/frogs/view.rs](core/src/levels/frogs/view.rs)
+- [core/src/levels/hooks.rs](core/src/levels/hooks.rs)
+- [core/src/levels/mausoleum/consts.rs](core/src/levels/mausoleum/consts.rs)
+- [core/src/levels/mausoleum/mod.rs](core/src/levels/mausoleum/mod.rs)
+- [core/src/levels/mausoleum/sim/mod.rs](core/src/levels/mausoleum/sim/mod.rs)
+- [core/src/levels/mausoleum/sim/update.rs](core/src/levels/mausoleum/sim/update.rs)
+- [core/src/levels/mausoleum/view.rs](core/src/levels/mausoleum/view.rs)
+- [core/src/levels/mod.rs](core/src/levels/mod.rs)
+- [core/src/levels/rand.rs](core/src/levels/rand.rs)
+- [core/src/levels/shmup_tutorial/mod.rs](core/src/levels/shmup_tutorial/mod.rs)
+- [core/src/levels/shmup_tutorial/tests.rs](core/src/levels/shmup_tutorial/tests.rs)
+- [core/src/levels/shmup_tutorial/view.rs](core/src/levels/shmup_tutorial/view.rs)
+- [core/src/levels/slime/anim_cols.rs](core/src/levels/slime/anim_cols.rs)
+- [core/src/levels/slime/body/consts.rs](core/src/levels/slime/body/consts.rs)
+- [core/src/levels/slime/body/helpers.rs](core/src/levels/slime/body/helpers.rs)
+- [core/src/levels/slime/body/jump.rs](core/src/levels/slime/body/jump.rs)
+- [core/src/levels/slime/body/mod.rs](core/src/levels/slime/body/mod.rs)
+- [core/src/levels/slime/body/morph.rs](core/src/levels/slime/body/morph.rs)
+- [core/src/levels/slime/body/punch.rs](core/src/levels/slime/body/punch.rs)
+- [core/src/levels/slime/colliders.rs](core/src/levels/slime/colliders.rs)
+- [core/src/levels/slime/consts.rs](core/src/levels/slime/consts.rs)
+- [core/src/levels/slime/debug.rs](core/src/levels/slime/debug.rs)
+- [core/src/levels/slime/diff.rs](core/src/levels/slime/diff.rs)
+- [core/src/levels/slime/hitboxes.rs](core/src/levels/slime/hitboxes.rs)
+- [core/src/levels/slime/logic.rs](core/src/levels/slime/logic.rs)
+- [core/src/levels/slime/mod.rs](core/src/levels/slime/mod.rs)
+- [core/src/levels/slime/rand.rs](core/src/levels/slime/rand.rs)
+- [core/src/levels/slime/tombstone.rs](core/src/levels/slime/tombstone.rs)
+- [core/src/levels/tree/enemies/beetle.rs](core/src/levels/tree/enemies/beetle.rs)
+- [core/src/levels/tree/enemies/beetle_anim.rs](core/src/levels/tree/enemies/beetle_anim.rs)
+- [core/src/levels/tree/enemies/butterfly.rs](core/src/levels/tree/enemies/butterfly.rs)
+- [core/src/levels/tree/enemies/cr.rs](core/src/levels/tree/enemies/cr.rs)
+- [core/src/levels/tree/enemies/data.rs](core/src/levels/tree/enemies/data.rs)
+- [core/src/levels/tree/enemies/debug.rs](core/src/levels/tree/enemies/debug.rs)
+- [core/src/levels/tree/enemies/df_anim.rs](core/src/levels/tree/enemies/df_anim.rs)
+- [core/src/levels/tree/enemies/df_shot.rs](core/src/levels/tree/enemies/df_shot.rs)
+- [core/src/levels/tree/enemies/dragonfly/mod.rs](core/src/levels/tree/enemies/dragonfly/mod.rs)
+- [core/src/levels/tree/enemies/dragonfly/moves.rs](core/src/levels/tree/enemies/dragonfly/moves.rs)
+- [core/src/levels/tree/enemies/dragonfly/shoot.rs](core/src/levels/tree/enemies/dragonfly/shoot.rs)
+- [core/src/levels/tree/enemies/harness.rs](core/src/levels/tree/enemies/harness.rs)
+- [core/src/levels/tree/enemies/hits.rs](core/src/levels/tree/enemies/hits.rs)
+- [core/src/levels/tree/enemies/ladybug.rs](core/src/levels/tree/enemies/ladybug.rs)
+- [core/src/levels/tree/enemies/ladybugs.rs](core/src/levels/tree/enemies/ladybugs.rs)
+- [core/src/levels/tree/enemies/log_anim/a.rs](core/src/levels/tree/enemies/log_anim/a.rs)
+- [core/src/levels/tree/enemies/log_anim/b.rs](core/src/levels/tree/enemies/log_anim/b.rs)
+- [core/src/levels/tree/enemies/log_anim/c.rs](core/src/levels/tree/enemies/log_anim/c.rs)
+- [core/src/levels/tree/enemies/log_anim/d.rs](core/src/levels/tree/enemies/log_anim/d.rs)
+- [core/src/levels/tree/enemies/log_anim/e.rs](core/src/levels/tree/enemies/log_anim/e.rs)
+- [core/src/levels/tree/enemies/log_anim/f.rs](core/src/levels/tree/enemies/log_anim/f.rs)
+- [core/src/levels/tree/enemies/log_anim/mod.rs](core/src/levels/tree/enemies/log_anim/mod.rs)
+- [core/src/levels/tree/enemies/log_level.rs](core/src/levels/tree/enemies/log_level.rs)
+- [core/src/levels/tree/enemies/log_shot.rs](core/src/levels/tree/enemies/log_shot.rs)
+- [core/src/levels/tree/enemies/logs.rs](core/src/levels/tree/enemies/logs.rs)
+- [core/src/levels/tree/enemies/mod.rs](core/src/levels/tree/enemies/mod.rs)
+- [core/src/levels/tree/enemies/mosq_ext.rs](core/src/levels/tree/enemies/mosq_ext.rs)
+- [core/src/levels/tree/enemies/mosquito.rs](core/src/levels/tree/enemies/mosquito.rs)
+- [core/src/levels/tree/enemies/paused.rs](core/src/levels/tree/enemies/paused.rs)
+- [core/src/levels/tree/enemies/platforms.rs](core/src/levels/tree/enemies/platforms.rs)
+- [core/src/levels/tree/enemies/spawner.rs](core/src/levels/tree/enemies/spawner.rs)
+- [core/src/levels/tree/enemies/sync.rs](core/src/levels/tree/enemies/sync.rs)
+- [core/src/levels/tree/enemies/types.rs](core/src/levels/tree/enemies/types.rs)
+- [core/src/levels/tree/enemies/woodpecker.rs](core/src/levels/tree/enemies/woodpecker.rs)
+- [core/src/levels/tree/enemies/wp_anim.rs](core/src/levels/tree/enemies/wp_anim.rs)
+- [core/src/levels/tree/mod.rs](core/src/levels/tree/mod.rs)
+- [core/src/levels/tree/scene_gen.rs](core/src/levels/tree/scene_gen.rs)
+- [core/src/levels/tree/tests.rs](core/src/levels/tree/tests.rs)
+- [core/src/levels/tree/view.rs](core/src/levels/tree/view.rs)
+- [core/src/levels/veggies/carrot.rs](core/src/levels/veggies/carrot.rs)
+- [core/src/levels/veggies/carrot_minis.rs](core/src/levels/veggies/carrot_minis.rs)
+- [core/src/levels/veggies/mod.rs](core/src/levels/veggies/mod.rs)
+- [core/src/levels/veggies/onion.rs](core/src/levels/veggies/onion.rs)
+- [core/src/levels/veggies/potato.rs](core/src/levels/veggies/potato.rs)
+- [core/src/lib.rs](core/src/lib.rs)
+- [core/src/math.rs](core/src/math.rs)
+- [core/src/menu/consts.rs](core/src/menu/consts.rs)
+- [core/src/menu/init.rs](core/src/menu/init.rs)
+- [core/src/menu/mod.rs](core/src/menu/mod.rs)
+- [core/src/menu/screens_main.rs](core/src/menu/screens_main.rs)
+- [core/src/menu/screens_options.rs](core/src/menu/screens_options.rs)
+- [core/src/menu/structs.rs](core/src/menu/structs.rs)
+- [core/src/menu/update.rs](core/src/menu/update.rs)
+- [core/src/overworld.rs](core/src/overworld.rs)
+- [core/src/plane/anim_plane_death_gen.rs](core/src/plane/anim_plane_death_gen.rs)
+- [core/src/plane/anim_plane_gen.rs](core/src/plane/anim_plane_gen.rs)
+- [core/src/plane/anim_pshot_gen.rs](core/src/plane/anim_pshot_gen.rs)
+- [core/src/plane/bomb.rs](core/src/plane/bomb.rs)
+- [core/src/plane/mod.rs](core/src/plane/mod.rs)
+- [core/src/plane/motor.rs](core/src/plane/motor.rs)
+- [core/src/plane/peashot.rs](core/src/plane/peashot.rs)
+- [core/src/plane/player.rs](core/src/plane/player.rs)
+- [core/src/plane/player_damage.rs](core/src/plane/player_damage.rs)
+- [core/src/plane/player_super.rs](core/src/plane/player_super.rs)
+- [core/src/plane/player_tests.rs](core/src/plane/player_tests.rs)
+- [core/src/plane/projectiles.rs](core/src/plane/projectiles.rs)
+- [core/src/plane/sfx.rs](core/src/plane/sfx.rs)
+- [core/src/plane/status.rs](core/src/plane/status.rs)
+- [core/src/plane/super_bomb.rs](core/src/plane/super_bomb.rs)
+- [core/src/plane/super_tests.rs](core/src/plane/super_tests.rs)
+- [core/src/plane/weapons.rs](core/src/plane/weapons.rs)
+- [core/src/plane/weapons_tests.rs](core/src/plane/weapons_tests.rs)
+- [core/src/player/anim.rs](core/src/player/anim.rs)
+- [core/src/player/dash.rs](core/src/player/dash.rs)
+- [core/src/player/ex.rs](core/src/player/ex.rs)
+- [core/src/player/hit.rs](core/src/player/hit.rs)
+- [core/src/player/mod.rs](core/src/player/mod.rs)
+- [core/src/player/update.rs](core/src/player/update.rs)
+- [core/src/rng.rs](core/src/rng.rs)
+- [core/src/shop/mod.rs](core/src/shop/mod.rs)
+- [core/src/shop/tests.rs](core/src/shop/tests.rs)
+- [core/src/shop/tick.rs](core/src/shop/tick.rs)
+- [core/src/tests/devil.rs](core/src/tests/devil.rs)
+- [core/src/tests/devil_rules.rs](core/src/tests/devil_rules.rs)
+- [core/src/tests/ffi.rs](core/src/tests/ffi.rs)
+- [core/src/tests/flower.rs](core/src/tests/flower.rs)
+- [core/src/tests/frogs.rs](core/src/tests/frogs.rs)
+- [core/src/tests/frogs_diff.rs](core/src/tests/frogs_diff.rs)
+- [core/src/tests/frogs_sfx.rs](core/src/tests/frogs_sfx.rs)
+- [core/src/tests/golden_av.rs](core/src/tests/golden_av.rs)
+- [core/src/tests/golden_blimp.rs](core/src/tests/golden_blimp.rs)
+- [core/src/tests/golden_check.rs](core/src/tests/golden_check.rs)
+- [core/src/tests/golden_devil.rs](core/src/tests/golden_devil.rs)
+- [core/src/tests/golden_ev.rs](core/src/tests/golden_ev.rs)
+- [core/src/tests/golden_flower.rs](core/src/tests/golden_flower.rs)
+- [core/src/tests/golden_forest.rs](core/src/tests/golden_forest.rs)
+- [core/src/tests/golden_forest_enemies.rs](core/src/tests/golden_forest_enemies.rs)
+- [core/src/tests/golden_frogs.rs](core/src/tests/golden_frogs.rs)
+- [core/src/tests/golden_house.rs](core/src/tests/golden_house.rs)
+- [core/src/tests/golden_master/mod.rs](core/src/tests/golden_master/mod.rs)
+- [core/src/tests/golden_master/replay.rs](core/src/tests/golden_master/replay.rs)
+- [core/src/tests/golden_movement.rs](core/src/tests/golden_movement.rs)
+- [core/src/tests/golden_parse.rs](core/src/tests/golden_parse.rs)
+- [core/src/tests/golden_sfx.rs](core/src/tests/golden_sfx.rs)
+- [core/src/tests/golden_shots.rs](core/src/tests/golden_shots.rs)
+- [core/src/tests/golden_shots_ex.rs](core/src/tests/golden_shots_ex.rs)
+- [core/src/tests/golden_shots_ex_homing.rs](core/src/tests/golden_shots_ex_homing.rs)
+- [core/src/tests/golden_shots_live.rs](core/src/tests/golden_shots_live.rs)
+- [core/src/tests/golden_super.rs](core/src/tests/golden_super.rs)
+- [core/src/tests/golden_tree.rs](core/src/tests/golden_tree.rs)
+- [core/src/tests/golden_tree_beetles.rs](core/src/tests/golden_tree_beetles.rs)
+- [core/src/tests/golden_tree_dragonfly.rs](core/src/tests/golden_tree_dragonfly.rs)
+- [core/src/tests/golden_tree_dt.rs](core/src/tests/golden_tree_dt.rs)
+- [core/src/tests/golden_tree_enemies.rs](core/src/tests/golden_tree_enemies.rs)
+- [core/src/tests/golden_tree_ladybugs.rs](core/src/tests/golden_tree_ladybugs.rs)
+- [core/src/tests/golden_tree_logs.rs](core/src/tests/golden_tree_logs.rs)
+- [core/src/tests/golden_tree_mosq.rs](core/src/tests/golden_tree_mosq.rs)
+- [core/src/tests/mod.rs](core/src/tests/mod.rs)
+- [core/src/tests/player.rs](core/src/tests/player.rs)
+- [core/src/tests/player_charms.rs](core/src/tests/player_charms.rs)
+- [core/src/tests/player_combat.rs](core/src/tests/player_combat.rs)
+- [core/src/tests/scenes.rs](core/src/tests/scenes.rs)
+- [core/src/tests/scenes_menu.rs](core/src/tests/scenes_menu.rs)
+- [core/src/tests/slime.rs](core/src/tests/slime.rs)
+- [core/src/tests/slime_debug.rs](core/src/tests/slime_debug.rs)
+- [core/src/tests/slime_diff.rs](core/src/tests/slime_diff.rs)
+- [core/src/tests/slime_gate.rs](core/src/tests/slime_gate.rs)
+- [core/src/tests/slime_gate_tomb.rs](core/src/tests/slime_gate_tomb.rs)
+- [core/src/tests/veggies.rs](core/src/tests/veggies.rs)
+- [core/src/tests/veggies_boss.rs](core/src/tests/veggies_boss.rs)
+- [core/src/tests/veggies_carrot.rs](core/src/tests/veggies_carrot.rs)
+- [core/src/tests/veggies_carrot_minis.rs](core/src/tests/veggies_carrot_minis.rs)
+- [core/src/tests/veggies_diff.rs](core/src/tests/veggies_diff.rs)
+- [core/src/tests/veggies_onion.rs](core/src/tests/veggies_onion.rs)
+- [core/src/types/consts.rs](core/src/types/consts.rs)
+- [core/src/types/hurtboxes.rs](core/src/types/hurtboxes.rs)
+- [core/src/types/layout_checks.rs](core/src/types/layout_checks.rs)
+- [core/src/types/mod.rs](core/src/types/mod.rs)
+- [core/src/types/sfx.rs](core/src/types/sfx.rs)
+- [core/src/types/structs_devil.rs](core/src/types/structs_devil.rs)
+- [core/src/types/structs_game.rs](core/src/types/structs_game.rs)
+- [core/src/types/structs_slime.rs](core/src/types/structs_slime.rs)
+- [core/src/types/structs_veggies.rs](core/src/types/structs_veggies.rs)
+- [core/src/update.rs](core/src/update.rs)
+- [core/src/vfx.rs](core/src/vfx.rs)
+- [core/src/weapons/bullets.rs](core/src/weapons/bullets.rs)
+- [core/src/weapons/ex.rs](core/src/weapons/ex.rs)
+- [core/src/weapons/fx.rs](core/src/weapons/fx.rs)
+- [core/src/weapons/hits.rs](core/src/weapons/hits.rs)
+- [core/src/weapons/kinds/boomerang.rs](core/src/weapons/kinds/boomerang.rs)
+- [core/src/weapons/kinds/boomerang_ex.rs](core/src/weapons/kinds/boomerang_ex.rs)
+- [core/src/weapons/kinds/bouncer.rs](core/src/weapons/kinds/bouncer.rs)
+- [core/src/weapons/kinds/bouncer_ex.rs](core/src/weapons/kinds/bouncer_ex.rs)
+- [core/src/weapons/kinds/charge.rs](core/src/weapons/kinds/charge.rs)
+- [core/src/weapons/kinds/charge_ex.rs](core/src/weapons/kinds/charge_ex.rs)
+- [core/src/weapons/kinds/homing.rs](core/src/weapons/kinds/homing.rs)
+- [core/src/weapons/kinds/homing_ex.rs](core/src/weapons/kinds/homing_ex.rs)
+- [core/src/weapons/kinds/mod.rs](core/src/weapons/kinds/mod.rs)
+- [core/src/weapons/kinds/spread.rs](core/src/weapons/kinds/spread.rs)
+- [core/src/weapons/kinds/spread_ex.rs](core/src/weapons/kinds/spread_ex.rs)
+- [core/src/weapons/kinds/tests.rs](core/src/weapons/kinds/tests.rs)
+- [core/src/weapons/kinds/urandom.rs](core/src/weapons/kinds/urandom.rs)
+- [core/src/weapons/loadout.rs](core/src/weapons/loadout.rs)
+- [core/src/weapons/loadout_aim.rs](core/src/weapons/loadout_aim.rs)
+- [core/src/weapons/loadout_fire.rs](core/src/weapons/loadout_fire.rs)
+- [core/src/weapons/loadout_step/ex.rs](core/src/weapons/loadout_step/ex.rs)
+- [core/src/weapons/loadout_step/mod.rs](core/src/weapons/loadout_step/mod.rs)
+- [core/src/weapons/loadout_step/shots.rs](core/src/weapons/loadout_step/shots.rs)
+- [core/src/weapons/mod.rs](core/src/weapons/mod.rs)
+- [core/src/weapons/sfx.rs](core/src/weapons/sfx.rs)
+- [core/src/weapons/shoot.rs](core/src/weapons/shoot.rs)
+- [core/src/weapons/view.rs](core/src/weapons/view.rs)
+- [core/src/worldmap/collide.rs](core/src/worldmap/collide.rs)
+- [core/src/worldmap/mod.rs](core/src/worldmap/mod.rs)
+- [core/src/worldmap/tests.rs](core/src/worldmap/tests.rs)
+- [core/src/worldmap/update.rs](core/src/worldmap/update.rs)
+- [core/src/worldmap/world1_colliders.rs](core/src/worldmap/world1_colliders.rs)
+
+### shared
+
+- [shared/app.h](shared/app.h)
+- [shared/assets.h](shared/assets.h)
+- [shared/atlas_text.cpp](shared/atlas_text.cpp)
+- [shared/atlas_text.h](shared/atlas_text.h)
+- [shared/atlas_types.h](shared/atlas_types.h)
+- [shared/audio.h](shared/audio.h)
+- [shared/audio_dispatch.h](shared/audio_dispatch.h)
+- [shared/audio_internal.h](shared/audio_internal.h)
+- [shared/bitmap_font.cpp](shared/bitmap_font.cpp)
+- [shared/bitmap_font.h](shared/bitmap_font.h)
+- [shared/bitmap_fonts_data.h](shared/bitmap_fonts_data.h)
+- [shared/blimp_atlas.h](shared/blimp_atlas.h)
+- [shared/blimp_extra_atlas.h](shared/blimp_extra_atlas.h)
+- [shared/blimp_sfx_table.h](shared/blimp_sfx_table.h)
+- [shared/carrot_atlas.h](shared/carrot_atlas.h)
+- [shared/checklist_atlas.h](shared/checklist_atlas.h)
+- [shared/contract_atlas.h](shared/contract_atlas.h)
+- [shared/cuphead_atlas.h](shared/cuphead_atlas.h)
+- [shared/death_card_atlas.h](shared/death_card_atlas.h)
+- [shared/debug_draw.h](shared/debug_draw.h)
+- [shared/devil_bg2_atlas.h](shared/devil_bg2_atlas.h)
+- [shared/devil_bg_atlas.h](shared/devil_bg_atlas.h)
+- [shared/devil_p1_atlas.h](shared/devil_p1_atlas.h)
+- [shared/devil_p3_atlas.h](shared/devil_p3_atlas.h)
+- [shared/dice_gate_atlas.h](shared/dice_gate_atlas.h)
+- [shared/dirt_atlas.h](shared/dirt_atlas.h)
+- [shared/end_atlas.h](shared/end_atlas.h)
+- [shared/equip_atlas.h](shared/equip_atlas.h)
+- [shared/equip_menu.cpp](shared/equip_menu.cpp)
+- [shared/equip_menu.h](shared/equip_menu.h)
+- [shared/equip_menu_data.h](shared/equip_menu_data.h)
+- [shared/equip_menu_render.cpp](shared/equip_menu_render.cpp)
+- [shared/explo_atlas.h](shared/explo_atlas.h)
+- [shared/ffi_core.h](shared/ffi_core.h)
+- [shared/film_grain.h](shared/film_grain.h)
+- [shared/flower_atlas.h](shared/flower_atlas.h)
+- [shared/flower_puff_atlas.h](shared/flower_puff_atlas.h)
+- [shared/flower_sfx_table.h](shared/flower_sfx_table.h)
+- [shared/forest_atlas.h](shared/forest_atlas.h)
+- [shared/forest_enemy_atlas.h](shared/forest_enemy_atlas.h)
+- [shared/forest_enemy_fx.cpp](shared/forest_enemy_fx.cpp)
+- [shared/forest_enemy_fx.h](shared/forest_enemy_fx.h)
+- [shared/forest_sfx_table.h](shared/forest_sfx_table.h)
+- [shared/frame_pacer.h](shared/frame_pacer.h)
+- [shared/frogs_atlas.h](shared/frogs_atlas.h)
+- [shared/frogs_bg_atlas.h](shared/frogs_bg_atlas.h)
+- [shared/frogs_morph_atlas.h](shared/frogs_morph_atlas.h)
+- [shared/frogs_sfx_table.h](shared/frogs_sfx_table.h)
+- [shared/greybox.h](shared/greybox.h)
+- [shared/hourglass_atlas.h](shared/hourglass_atlas.h)
+- [shared/house_atlas.h](shared/house_atlas.h)
+- [shared/house_tutorial.cpp](shared/house_tutorial.cpp)
+- [shared/house_tutorial.h](shared/house_tutorial.h)
+- [shared/hud_atlas.h](shared/hud_atlas.h)
+- [shared/hud_hp_extra.h](shared/hud_hp_extra.h)
+- [shared/input.h](shared/input.h)
+- [shared/intro_cutscene.cpp](shared/intro_cutscene.cpp)
+- [shared/intro_cutscene.h](shared/intro_cutscene.h)
+- [shared/intro_cutscene_atlas.h](shared/intro_cutscene_atlas.h)
+- [shared/isle1_dialogue.h](shared/isle1_dialogue.h)
+- [shared/mausoleum_atlas.h](shared/mausoleum_atlas.h)
+- [shared/menu_profile.cpp](shared/menu_profile.cpp)
+- [shared/menu_profile.h](shared/menu_profile.h)
+- [shared/onion_atlas.h](shared/onion_atlas.h)
+- [shared/overworld.h](shared/overworld.h)
+- [shared/player_scared_atlas.h](shared/player_scared_atlas.h)
+- [shared/potato_atlas.h](shared/potato_atlas.h)
+- [shared/qoi_codec.h](shared/qoi_codec.h)
+- [shared/qoi_streamer.h](shared/qoi_streamer.h)
+- [shared/radish_atlas.h](shared/radish_atlas.h)
+- [shared/render.h](shared/render.h)
+- [shared/render_anim.h](shared/render_anim.h)
+- [shared/render_blimp.cpp](shared/render_blimp.cpp)
+- [shared/render_blimp_bg.cpp](shared/render_blimp_bg.cpp)
+- [shared/render_blimp_bg.h](shared/render_blimp_bg.h)
+- [shared/render_blimp_draw.h](shared/render_blimp_draw.h)
+- [shared/render_blimp_objects.cpp](shared/render_blimp_objects.cpp)
+- [shared/render_devil.cpp](shared/render_devil.cpp)
+- [shared/render_devil_bg.cpp](shared/render_devil_bg.cpp)
+- [shared/render_dice_gate.cpp](shared/render_dice_gate.cpp)
+- [shared/render_end.cpp](shared/render_end.cpp)
+- [shared/render_end.h](shared/render_end.h)
+- [shared/render_end_blimp.cpp](shared/render_end_blimp.cpp)
+- [shared/render_flower.cpp](shared/render_flower.cpp)
+- [shared/render_forest.cpp](shared/render_forest.cpp)
+- [shared/render_forest_enemies.cpp](shared/render_forest_enemies.cpp)
+- [shared/render_frogs.cpp](shared/render_frogs.cpp)
+- [shared/render_mausoleum.cpp](shared/render_mausoleum.cpp)
+- [shared/render_player.cpp](shared/render_player.cpp)
+- [shared/render_shmup_tutorial.cpp](shared/render_shmup_tutorial.cpp)
+- [shared/render_slime.cpp](shared/render_slime.cpp)
+- [shared/render_tree.cpp](shared/render_tree.cpp)
+- [shared/render_tree_enemies.cpp](shared/render_tree_enemies.cpp)
+- [shared/render_ui.cpp](shared/render_ui.cpp)
+- [shared/render_veggies.cpp](shared/render_veggies.cpp)
+- [shared/render_weapons.cpp](shared/render_weapons.cpp)
+- [shared/render_weapons.h](shared/render_weapons.h)
+- [shared/rg_ui_atlas.h](shared/rg_ui_atlas.h)
+- [shared/shmup_tut_atlas.h](shared/shmup_tut_atlas.h)
+- [shared/shop_atlas.h](shared/shop_atlas.h)
+- [shared/shop_scene.cpp](shared/shop_scene.cpp)
+- [shared/shop_scene.h](shared/shop_scene.h)
+- [shared/slime_atlas.h](shared/slime_atlas.h)
+- [shared/slime_bg_atlas.h](shared/slime_bg_atlas.h)
+- [shared/slime_rays.h](shared/slime_rays.h)
+- [shared/super_fx_atlas.h](shared/super_fx_atlas.h)
+- [shared/title_menu.cpp](shared/title_menu.cpp)
+- [shared/title_menu.h](shared/title_menu.h)
+- [shared/title_menu_atlas.h](shared/title_menu_atlas.h)
+- [shared/tree_atlas.h](shared/tree_atlas.h)
+- [shared/tree_enemy_atlas.h](shared/tree_enemy_atlas.h)
+- [shared/tree_enemy_fx.cpp](shared/tree_enemy_fx.cpp)
+- [shared/tree_enemy_fx.h](shared/tree_enemy_fx.h)
+- [shared/tree_enemy_fx_parts.cpp](shared/tree_enemy_fx_parts.cpp)
+- [shared/tree_enemy_fx_parts.h](shared/tree_enemy_fx_parts.h)
+- [shared/tree_sfx_table.h](shared/tree_sfx_table.h)
+- [shared/tutorial_atlas.h](shared/tutorial_atlas.h)
+- [shared/ui_atlas.h](shared/ui_atlas.h)
+- [shared/veggies_bg_atlas.h](shared/veggies_bg_atlas.h)
+- [shared/veggies_kf.h](shared/veggies_kf.h)
+- [shared/weapon_sfx.cpp](shared/weapon_sfx.cpp)
+- [shared/weapon_sfx.h](shared/weapon_sfx.h)
+- [shared/weapons_atlas.h](shared/weapons_atlas.h)
+- [shared/winscreen_atlas.h](shared/winscreen_atlas.h)
+- [shared/world1_obstacles_atlas.h](shared/world1_obstacles_atlas.h)
+- [shared/worldmap.cpp](shared/worldmap.cpp)
+- [shared/worldmap.h](shared/worldmap.h)
+- [shared/worldmap_atlas.h](shared/worldmap_atlas.h)
+- [shared/worldmap_card.cpp](shared/worldmap_card.cpp)
+- [shared/worldmap_depth.h](shared/worldmap_depth.h)
+- [shared/worldmap_entry.cpp](shared/worldmap_entry.cpp)
+
+### platforms/pc
+
+- [platforms/pc/app_args.cpp](platforms/pc/app_args.cpp)
+- [platforms/pc/app_enter.cpp](platforms/pc/app_enter.cpp)
+- [platforms/pc/app_present.cpp](platforms/pc/app_present.cpp)
+- [platforms/pc/app_profile.cpp](platforms/pc/app_profile.cpp)
+- [platforms/pc/app_transitions.cpp](platforms/pc/app_transitions.cpp)
+- [platforms/pc/assets.cpp](platforms/pc/assets.cpp)
+- [platforms/pc/audio.cpp](platforms/pc/audio.cpp)
+- [platforms/pc/audio_ambient.cpp](platforms/pc/audio_ambient.cpp)
+- [platforms/pc/audio_common.cpp](platforms/pc/audio_common.cpp)
+- [platforms/pc/audio_dispatch.cpp](platforms/pc/audio_dispatch.cpp)
+- [platforms/pc/audio_sfx_bosses.cpp](platforms/pc/audio_sfx_bosses.cpp)
+- [platforms/pc/audio_sfx_levels.cpp](platforms/pc/audio_sfx_levels.cpp)
+- [platforms/pc/debug_draw.cpp](platforms/pc/debug_draw.cpp)
+- [platforms/pc/devil_assets.cpp](platforms/pc/devil_assets.cpp)
+- [platforms/pc/film_grain.cpp](platforms/pc/film_grain.cpp)
+- [platforms/pc/greybox.cpp](platforms/pc/greybox.cpp)
+- [platforms/pc/input.cpp](platforms/pc/input.cpp)
+- [platforms/pc/main.cpp](platforms/pc/main.cpp)
+- [platforms/pc/overworld.cpp](platforms/pc/overworld.cpp)
+- [platforms/pc/phase_assets.cpp](platforms/pc/phase_assets.cpp)
+- [platforms/pc/qoi_streamer.cpp](platforms/pc/qoi_streamer.cpp)
+- [platforms/pc/render.cpp](platforms/pc/render.cpp)
+- [platforms/pc/scene_house.cpp](platforms/pc/scene_house.cpp)
+- [platforms/pc/scene_level.cpp](platforms/pc/scene_level.cpp)
+- [platforms/pc/scene_menus.cpp](platforms/pc/scene_menus.cpp)
+- [platforms/pc/scene_pause.cpp](platforms/pc/scene_pause.cpp)
+- [platforms/pc/scene_results.cpp](platforms/pc/scene_results.cpp)
+- [platforms/pc/scene_transitions.cpp](platforms/pc/scene_transitions.cpp)
+- [platforms/pc/scene_worldmap.cpp](platforms/pc/scene_worldmap.cpp)
+- [platforms/pc/scene_worldmap_draw.cpp](platforms/pc/scene_worldmap_draw.cpp)
+- [platforms/pc/slime_rays.cpp](platforms/pc/slime_rays.cpp)
+- [platforms/pc/sound_bank.cpp](platforms/pc/sound_bank.cpp)
+
+### platforms/psp
+
+- [platforms/psp/Makefile](platforms/psp/Makefile)
+- [platforms/psp/SDL.h](platforms/psp/SDL.h)
+- [platforms/psp/assets.cpp](platforms/psp/assets.cpp)
+- [platforms/psp/assets.h](platforms/psp/assets.h)
+- [platforms/psp/audio.cpp](platforms/psp/audio.cpp)
+- [platforms/psp/audio.h](platforms/psp/audio.h)
+- [platforms/psp/boot_log.h](platforms/psp/boot_log.h)
+- [platforms/psp/campaign.cpp](platforms/psp/campaign.cpp)
+- [platforms/psp/campaign.h](platforms/psp/campaign.h)
+- [platforms/psp/controls.cpp](platforms/psp/controls.cpp)
+- [platforms/psp/debug_draw.cpp](platforms/psp/debug_draw.cpp)
+- [platforms/psp/debug_draw.h](platforms/psp/debug_draw.h)
+- [platforms/psp/ffi_psp.h](platforms/psp/ffi_psp.h)
+- [platforms/psp/fight_audio.cpp](platforms/psp/fight_audio.cpp)
+- [platforms/psp/fight_audio.h](platforms/psp/fight_audio.h)
+- [platforms/psp/gu_assets.cpp](platforms/psp/gu_assets.cpp)
+- [platforms/psp/gu_backend.cpp](platforms/psp/gu_backend.cpp)
+- [platforms/psp/gu_world.cpp](platforms/psp/gu_world.cpp)
+- [platforms/psp/input.cpp](platforms/psp/input.cpp)
+- [platforms/psp/input.h](platforms/psp/input.h)
+- [platforms/psp/island.h](platforms/psp/island.h)
+- [platforms/psp/island_ffi.S](platforms/psp/island_ffi.S)
+- [platforms/psp/island_map.cpp](platforms/psp/island_map.cpp)
+- [platforms/psp/island_results.cpp](platforms/psp/island_results.cpp)
+- [platforms/psp/isle_audio.h](platforms/psp/isle_audio.h)
+- [platforms/psp/isle_map_pieces.h](platforms/psp/isle_map_pieces.h)
+- [platforms/psp/isle_stream.h](platforms/psp/isle_stream.h)
+- [platforms/psp/isle_wrap.h](platforms/psp/isle_wrap.h)
+- [platforms/psp/main.cpp](platforms/psp/main.cpp)
+- [platforms/psp/native.h](platforms/psp/native.h)
+- [platforms/psp/pack.py](platforms/psp/pack.py)
+- [platforms/psp/pack_sfx.py](platforms/psp/pack_sfx.py)
+- [platforms/psp/pause.cpp](platforms/psp/pause.cpp)
+- [platforms/psp/port_credits.cpp](platforms/psp/port_credits.cpp)
+- [platforms/psp/psp_core_bridge.S](platforms/psp/psp_core_bridge.S)
+- [platforms/psp/render.cpp](platforms/psp/render.cpp)
+- [platforms/psp/render.h](platforms/psp/render.h)
+- [platforms/psp/render_anim.h](platforms/psp/render_anim.h)
+- [platforms/psp/render_player.cpp](platforms/psp/render_player.cpp)
+- [platforms/psp/render_veggies.cpp](platforms/psp/render_veggies.cpp)
+- [platforms/psp/sound_bank.cpp](platforms/psp/sound_bank.cpp)
+- [platforms/psp/sound_bank.h](platforms/psp/sound_bank.h)
+- [platforms/psp/stage_isle.py](platforms/psp/stage_isle.py)
+- [platforms/psp/tree_visibility.h](platforms/psp/tree_visibility.h)
+- [platforms/psp/tree_windows.cpp](platforms/psp/tree_windows.cpp)
+- [platforms/psp/weapon_audio.cpp](platforms/psp/weapon_audio.cpp)
+- [platforms/psp/weapon_audio.h](platforms/psp/weapon_audio.h)
+
+### installer
+
+- [installer/README.md](installer/README.md)
+- [installer/Setup.cs](installer/Setup.cs)
+- [installer/build.ps1](installer/build.ps1)
+- [installer/manifests/isla1-r12-sha256.txt](installer/manifests/isla1-r12-sha256.txt)
+
+### tools
+
+- [tools/GoldenMasterMod/AvCapture.cs](tools/GoldenMasterMod/AvCapture.cs)
+- [tools/GoldenMasterMod/BossCapture.cs](tools/GoldenMasterMod/BossCapture.cs)
+- [tools/GoldenMasterMod/EvCapture.cs](tools/GoldenMasterMod/EvCapture.cs)
+- [tools/GoldenMasterMod/FrameCapture.cs](tools/GoldenMasterMod/FrameCapture.cs)
+- [tools/GoldenMasterMod/GoldenMasterMod.csproj](tools/GoldenMasterMod/GoldenMasterMod.csproj)
+- [tools/GoldenMasterMod/GoldenMasterPlugin.cs](tools/GoldenMasterMod/GoldenMasterPlugin.cs)
+- [tools/GoldenMasterMod/ShotCapture.cs](tools/GoldenMasterMod/ShotCapture.cs)
+- [tools/GoldenMasterRecorder.cs](tools/GoldenMasterRecorder.cs)
+- [tools/add_devil_clip.py](tools/add_devil_clip.py)
+- [tools/anim_sprites.py](tools/anim_sprites.py)
+- [tools/atlas_packer.py](tools/atlas_packer.py)
+- [tools/audit_slime_area.py](tools/audit_slime_area.py)
+- [tools/avcheck/av.h](tools/avcheck/av.h)
+- [tools/avcheck/av_audio.cpp](tools/avcheck/av_audio.cpp)
+- [tools/avcheck/av_baseline.py](tools/avcheck/av_baseline.py)
+- [tools/avcheck/av_capture.cpp](tools/avcheck/av_capture.cpp)
+- [tools/avcheck/av_compare.cpp](tools/avcheck/av_compare.cpp)
+- [tools/avcheck/av_compare_pairs.cpp](tools/avcheck/av_compare_pairs.cpp)
+- [tools/avcheck/av_main.cpp](tools/avcheck/av_main.cpp)
+- [tools/avcheck/av_port.cpp](tools/avcheck/av_port.cpp)
+- [tools/avcheck/av_report.cpp](tools/avcheck/av_report.cpp)
+- [tools/avcheck/av_report.h](tools/avcheck/av_report.h)
+- [tools/avcheck/av_steam.cpp](tools/avcheck/av_steam.cpp)
+- [tools/avcheck/av_tables_gen.h](tools/avcheck/av_tables_gen.h)
+- [tools/avcheck/build_avcheck.bat](tools/avcheck/build_avcheck.bat)
+- [tools/avcheck/build_avcheck.sh](tools/avcheck/build_avcheck.sh)
+- [tools/avcheck/gen_av_tables.py](tools/avcheck/gen_av_tables.py)
+- [tools/avcheck/sdl_shim.cpp](tools/avcheck/sdl_shim.cpp)
+- [tools/blimp_guid_cache.py](tools/blimp_guid_cache.py)
+- [tools/build_sprite_index.py](tools/build_sprite_index.py)
+- [tools/dump_animator.py](tools/dump_animator.py)
+- [tools/dump_blimp_fields.py](tools/dump_blimp_fields.py)
+- [tools/dump_blimp_prefabs.py](tools/dump_blimp_prefabs.py)
+- [tools/dump_blimp_scene.py](tools/dump_blimp_scene.py)
+- [tools/dump_boss_actions.py](tools/dump_boss_actions.py)
+- [tools/dump_slime_anims.py](tools/dump_slime_anims.py)
+- [tools/dump_sprite_bounds.py](tools/dump_sprite_bounds.py)
+- [tools/extract_devil_bg2.py](tools/extract_devil_bg2.py)
+- [tools/extract_level_coin.py](tools/extract_level_coin.py)
+- [tools/extract_player_scared.py](tools/extract_player_scared.py)
+- [tools/find_sprite_guid.py](tools/find_sprite_guid.py)
+- [tools/gen_animator.py](tools/gen_animator.py)
+- [tools/gen_collider_curves.py](tools/gen_collider_curves.py)
+- [tools/gen_colliders.py](tools/gen_colliders.py)
+- [tools/gen_devil_colliders.py](tools/gen_devil_colliders.py)
+- [tools/gen_devil_dragon_obb.py](tools/gen_devil_dragon_obb.py)
+- [tools/gen_devil_hazards.py](tools/gen_devil_hazards.py)
+- [tools/gen_forest_enemies.py](tools/gen_forest_enemies.py)
+- [tools/gen_forest_scene.py](tools/gen_forest_scene.py)
+- [tools/gen_frogs_colliders.py](tools/gen_frogs_colliders.py)
+- [tools/gen_properties.py](tools/gen_properties.py)
+- [tools/gen_slime_colliders.py](tools/gen_slime_colliders.py)
+- [tools/gen_tear_roots.py](tools/gen_tear_roots.py)
+- [tools/gen_tree_enemies.py](tools/gen_tree_enemies.py)
+- [tools/pack_blimp_atlas.py](tools/pack_blimp_atlas.py)
+- [tools/pack_blimp_audio.py](tools/pack_blimp_audio.py)
+- [tools/pack_blimp_extra_atlas.py](tools/pack_blimp_extra_atlas.py)
+- [tools/pack_cuphead_atlas.py](tools/pack_cuphead_atlas.py)
+- [tools/pack_death_cards.py](tools/pack_death_cards.py)
+- [tools/pack_equip_atlas.py](tools/pack_equip_atlas.py)
+- [tools/pack_flower_atlas.py](tools/pack_flower_atlas.py)
+- [tools/pack_flower_audio.py](tools/pack_flower_audio.py)
+- [tools/pack_flower_puff.py](tools/pack_flower_puff.py)
+- [tools/pack_forest_atlas.py](tools/pack_forest_atlas.py)
+- [tools/pack_forest_audio.py](tools/pack_forest_audio.py)
+- [tools/pack_forest_enemies.py](tools/pack_forest_enemies.py)
+- [tools/pack_frogs_atlas.py](tools/pack_frogs_atlas.py)
+- [tools/pack_frogs_audio.py](tools/pack_frogs_audio.py)
+- [tools/pack_frogs_extra.py](tools/pack_frogs_extra.py)
+- [tools/pack_hud_atlas.py](tools/pack_hud_atlas.py)
+- [tools/pack_intro_cutscene.py](tools/pack_intro_cutscene.py)
+- [tools/pack_isle1_extras.py](tools/pack_isle1_extras.py)
+- [tools/pack_slime_atlas.py](tools/pack_slime_atlas.py)
+- [tools/pack_slime_audio.py](tools/pack_slime_audio.py)
+- [tools/pack_speech_bubble.py](tools/pack_speech_bubble.py)
+- [tools/pack_tree_atlas.py](tools/pack_tree_atlas.py)
+- [tools/pack_tree_audio.py](tools/pack_tree_audio.py)
+- [tools/pack_tree_enemies.py](tools/pack_tree_enemies.py)
+- [tools/pack_ui_atlas.py](tools/pack_ui_atlas.py)
+- [tools/pack_veggies_audio.py](tools/pack_veggies_audio.py)
+- [tools/pack_veggies_phase1.py](tools/pack_veggies_phase1.py)
+- [tools/pack_veggies_phase2.py](tools/pack_veggies_phase2.py)
+- [tools/pack_veggies_phase3.py](tools/pack_veggies_phase3.py)
+- [tools/pack_veggies_shared.py](tools/pack_veggies_shared.py)
+- [tools/pack_weapons_atlas.py](tools/pack_weapons_atlas.py)
+- [tools/pack_winscreen.py](tools/pack_winscreen.py)
+- [tools/pack_world1_extras.py](tools/pack_world1_extras.py)
+- [tools/png2qoi.cpp](tools/png2qoi.cpp)
+- [tools/repack_devil_atlas.py](tools/repack_devil_atlas.py)
+- [tools/repack_devil_bg.py](tools/repack_devil_bg.py)
+- [tools/repack_level_atlas.py](tools/repack_level_atlas.py)
+- [tools/scene_chain.py](tools/scene_chain.py)
+- [tools/scene_dump.py](tools/scene_dump.py)
+- [tools/slice_av_attack.py](tools/slice_av_attack.py)
+- [tools/specs/baroness/00_overview.md](tools/specs/baroness/00_overview.md)
+- [tools/specs/baroness/INDEX.md](tools/specs/baroness/INDEX.md)
+- [tools/specs/baroness/actions/01_baronesslevel_pickminibosses.md](tools/specs/baroness/actions/01_baronesslevel_pickminibosses.md)
+- [tools/specs/baroness/actions/02_baronesslevel_update_current_boss.md](tools/specs/baroness/actions/02_baronesslevel_update_current_boss.md)
+- [tools/specs/baroness/actions/03_baronesslevel_setuptimeline.md](tools/specs/baroness/actions/03_baronesslevel_setuptimeline.md)
+- [tools/specs/baroness/actions/04_baronesslevel_onstatechanged.md](tools/specs/baroness/actions/04_baronesslevel_onstatechanged.md)
+- [tools/specs/baroness/actions/05_baronesslevel_onlevelstart.md](tools/specs/baroness/actions/05_baronesslevel_onlevelstart.md)
+- [tools/specs/baroness/actions/06_baronesslevel_baronesspattern.md](tools/specs/baroness/actions/06_baronesslevel_baronesspattern.md)
+- [tools/specs/baroness/actions/07_baronesslevel_nextpattern.md](tools/specs/baroness/actions/07_baronesslevel_nextpattern.md)
+- [tools/specs/baroness/actions/08_baronesslevel_chase.md](tools/specs/baroness/actions/08_baronesslevel_chase.md)
+- [tools/specs/baroness/actions/09_baroness_ondamagetaken.md](tools/specs/baroness/actions/09_baroness_ondamagetaken.md)
+- [tools/specs/baroness/actions/100_cupcake_startdeath.md](tools/specs/baroness/actions/100_cupcake_startdeath.md)
+- [tools/specs/baroness/actions/101_cupcake_death.md](tools/specs/baroness/actions/101_cupcake_death.md)
+- [tools/specs/baroness/actions/102_cupcake_soundcupcakejump.md](tools/specs/baroness/actions/102_cupcake_soundcupcakejump.md)
+- [tools/specs/baroness/actions/103_cupcake_soundcupcakeland.md](tools/specs/baroness/actions/103_cupcake_soundcupcakeland.md)
+- [tools/specs/baroness/actions/104_cupcake_soundcupcakespin.md](tools/specs/baroness/actions/104_cupcake_soundcupcakespin.md)
+- [tools/specs/baroness/actions/105_followingprojectile_init.md](tools/specs/baroness/actions/105_followingprojectile_init.md)
+- [tools/specs/baroness/actions/106_followingprojectile_killprojectile.md](tools/specs/baroness/actions/106_followingprojectile_killprojectile.md)
+- [tools/specs/baroness/actions/107_followingprojectile_oncollisionplayer.md](tools/specs/baroness/actions/107_followingprojectile_oncollisionplayer.md)
+- [tools/specs/baroness/actions/108_followingprojectile_move.md](tools/specs/baroness/actions/108_followingprojectile_move.md)
+- [tools/specs/baroness/actions/109_followingprojectile_die.md](tools/specs/baroness/actions/109_followingprojectile_die.md)
+- [tools/specs/baroness/actions/10_baroness_getproperties.md](tools/specs/baroness/actions/10_baroness_getproperties.md)
+- [tools/specs/baroness/actions/110_foregroundchange_start_phase2.md](tools/specs/baroness/actions/110_foregroundchange_start_phase2.md)
+- [tools/specs/baroness/actions/111_foregroundchange_startloop.md](tools/specs/baroness/actions/111_foregroundchange_startloop.md)
+- [tools/specs/baroness/actions/112_foregroundchange_loop.md](tools/specs/baroness/actions/112_foregroundchange_loop.md)
+- [tools/specs/baroness/actions/113_foregroundchange_onspawn.md](tools/specs/baroness/actions/113_foregroundchange_onspawn.md)
+- [tools/specs/baroness/actions/114_gumball_init.md](tools/specs/baroness/actions/114_gumball_init.md)
+- [tools/specs/baroness/actions/115_gumball_leaving_castle.md](tools/specs/baroness/actions/115_gumball_leaving_castle.md)
+- [tools/specs/baroness/actions/116_gumball_switch_child.md](tools/specs/baroness/actions/116_gumball_switch_child.md)
+- [tools/specs/baroness/actions/117_gumball_oncollisionplayer.md](tools/specs/baroness/actions/117_gumball_oncollisionplayer.md)
+- [tools/specs/baroness/actions/118_gumball_ondamagetaken.md](tools/specs/baroness/actions/118_gumball_ondamagetaken.md)
+- [tools/specs/baroness/actions/119_gumball_move.md](tools/specs/baroness/actions/119_gumball_move.md)
+- [tools/specs/baroness/actions/11_baroness_shootcounter.md](tools/specs/baroness/actions/11_baroness_shootcounter.md)
+- [tools/specs/baroness/actions/120_gumball_switch.md](tools/specs/baroness/actions/120_gumball_switch.md)
+- [tools/specs/baroness/actions/121_gumball_on.md](tools/specs/baroness/actions/121_gumball_on.md)
+- [tools/specs/baroness/actions/122_gumball_fireprojectiles.md](tools/specs/baroness/actions/122_gumball_fireprojectiles.md)
+- [tools/specs/baroness/actions/123_gumball_gumball_off_timer.md](tools/specs/baroness/actions/123_gumball_gumball_off_timer.md)
+- [tools/specs/baroness/actions/124_gumball_death.md](tools/specs/baroness/actions/124_gumball_death.md)
+- [tools/specs/baroness/actions/125_gumball_soundgumballlidopen.md](tools/specs/baroness/actions/125_gumball_soundgumballlidopen.md)
+- [tools/specs/baroness/actions/126_gumball_soundgumballlidclose.md](tools/specs/baroness/actions/126_gumball_soundgumballlidclose.md)
+- [tools/specs/baroness/actions/127_gumballprojectile_create.md](tools/specs/baroness/actions/127_gumballprojectile_create.md)
+- [tools/specs/baroness/actions/128_gumballprojectile_oncollisionplayer.md](tools/specs/baroness/actions/128_gumballprojectile_oncollisionplayer.md)
+- [tools/specs/baroness/actions/129_gumballprojectile_spawn_trail.md](tools/specs/baroness/actions/129_gumballprojectile_spawn_trail.md)
+- [tools/specs/baroness/actions/12_baroness_popupcounter.md](tools/specs/baroness/actions/12_baroness_popupcounter.md)
+- [tools/specs/baroness/actions/130_gumballprojectile_die.md](tools/specs/baroness/actions/130_gumballprojectile_die.md)
+- [tools/specs/baroness/actions/131_gumballprojectile_kill.md](tools/specs/baroness/actions/131_gumballprojectile_kill.md)
+- [tools/specs/baroness/actions/132_jawbreaker_switch.md](tools/specs/baroness/actions/132_jawbreaker_switch.md)
+- [tools/specs/baroness/actions/133_jawbreaker_oncollisionplayer.md](tools/specs/baroness/actions/133_jawbreaker_oncollisionplayer.md)
+- [tools/specs/baroness/actions/134_jawbreaker_check_rotation.md](tools/specs/baroness/actions/134_jawbreaker_check_rotation.md)
+- [tools/specs/baroness/actions/135_jawbreaker_turn.md](tools/specs/baroness/actions/135_jawbreaker_turn.md)
+- [tools/specs/baroness/actions/136_jawbreaker_ondamagetaken.md](tools/specs/baroness/actions/136_jawbreaker_ondamagetaken.md)
+- [tools/specs/baroness/actions/137_jawbreaker_init.md](tools/specs/baroness/actions/137_jawbreaker_init.md)
+- [tools/specs/baroness/actions/138_jawbreaker_pickplayer.md](tools/specs/baroness/actions/138_jawbreaker_pickplayer.md)
+- [tools/specs/baroness/actions/139_jawbreaker_minis.md](tools/specs/baroness/actions/139_jawbreaker_minis.md)
+- [tools/specs/baroness/actions/13_baroness_transformcounter.md](tools/specs/baroness/actions/13_baroness_transformcounter.md)
+- [tools/specs/baroness/actions/140_jawbreaker_stopminis.md](tools/specs/baroness/actions/140_jawbreaker_stopminis.md)
+- [tools/specs/baroness/actions/141_jawbreaker_killminis.md](tools/specs/baroness/actions/141_jawbreaker_killminis.md)
+- [tools/specs/baroness/actions/142_jawbreaker_startdeath.md](tools/specs/baroness/actions/142_jawbreaker_startdeath.md)
+- [tools/specs/baroness/actions/143_jawbreaker_dying.md](tools/specs/baroness/actions/143_jawbreaker_dying.md)
+- [tools/specs/baroness/actions/144_jawbreaker_reset_sprite.md](tools/specs/baroness/actions/144_jawbreaker_reset_sprite.md)
+- [tools/specs/baroness/actions/145_jawbreaker_soundjawbreakermouth.md](tools/specs/baroness/actions/145_jawbreaker_soundjawbreakermouth.md)
+- [tools/specs/baroness/actions/146_jawbreaker_soundjawbreakerdeath.md](tools/specs/baroness/actions/146_jawbreaker_soundjawbreakerdeath.md)
+- [tools/specs/baroness/actions/147_jawbreakerghost_deathrotation.md](tools/specs/baroness/actions/147_jawbreakerghost_deathrotation.md)
+- [tools/specs/baroness/actions/148_jawbreakerghost_die.md](tools/specs/baroness/actions/148_jawbreakerghost_die.md)
+- [tools/specs/baroness/actions/149_jawbreakermini_oncollisionplayer.md](tools/specs/baroness/actions/149_jawbreakermini_oncollisionplayer.md)
+- [tools/specs/baroness/actions/14_baroness_fireprojectilebunch.md](tools/specs/baroness/actions/14_baroness_fireprojectilebunch.md)
+- [tools/specs/baroness/actions/150_jawbreakermini_init.md](tools/specs/baroness/actions/150_jawbreakermini_init.md)
+- [tools/specs/baroness/actions/151_jawbreakermini_switch.md](tools/specs/baroness/actions/151_jawbreakermini_switch.md)
+- [tools/specs/baroness/actions/152_jawbreakermini_turn.md](tools/specs/baroness/actions/152_jawbreakermini_turn.md)
+- [tools/specs/baroness/actions/153_jawbreakermini_check_rotation.md](tools/specs/baroness/actions/153_jawbreakermini_check_rotation.md)
+- [tools/specs/baroness/actions/154_jawbreakermini_move.md](tools/specs/baroness/actions/154_jawbreakermini_move.md)
+- [tools/specs/baroness/actions/155_jawbreakermini_calculate_path.md](tools/specs/baroness/actions/155_jawbreakermini_calculate_path.md)
+- [tools/specs/baroness/actions/156_jawbreakermini_stop.md](tools/specs/baroness/actions/156_jawbreakermini_stop.md)
+- [tools/specs/baroness/actions/157_jawbreakermini_startdying.md](tools/specs/baroness/actions/157_jawbreakermini_startdying.md)
+- [tools/specs/baroness/actions/158_jawbreakermini_rotateexplode.md](tools/specs/baroness/actions/158_jawbreakermini_rotateexplode.md)
+- [tools/specs/baroness/actions/159_jawbreakermini_dying.md](tools/specs/baroness/actions/159_jawbreakermini_dying.md)
+- [tools/specs/baroness/actions/15_baroness_firefinalprojectile.md](tools/specs/baroness/actions/15_baroness_firefinalprojectile.md)
+- [tools/specs/baroness/actions/160_jawbreakermini_blink.md](tools/specs/baroness/actions/160_jawbreakermini_blink.md)
+- [tools/specs/baroness/actions/161_jawbreakermini_killmini.md](tools/specs/baroness/actions/161_jawbreakermini_killmini.md)
+- [tools/specs/baroness/actions/162_jellybeans_create.md](tools/specs/baroness/actions/162_jellybeans_create.md)
+- [tools/specs/baroness/actions/163_jellybeans_killjelly.md](tools/specs/baroness/actions/163_jellybeans_killjelly.md)
+- [tools/specs/baroness/actions/164_jellybeans_oncollisionplayer.md](tools/specs/baroness/actions/164_jellybeans_oncollisionplayer.md)
+- [tools/specs/baroness/actions/165_jellybeans_ondamagetaken.md](tools/specs/baroness/actions/165_jellybeans_ondamagetaken.md)
+- [tools/specs/baroness/actions/166_jellybeans_hitpausecoefficient.md](tools/specs/baroness/actions/166_jellybeans_hitpausecoefficient.md)
+- [tools/specs/baroness/actions/167_jellybeans_fade_color.md](tools/specs/baroness/actions/167_jellybeans_fade_color.md)
+- [tools/specs/baroness/actions/168_jellybeans_beginning_offset.md](tools/specs/baroness/actions/168_jellybeans_beginning_offset.md)
+- [tools/specs/baroness/actions/169_jellybeans_move.md](tools/specs/baroness/actions/169_jellybeans_move.md)
+- [tools/specs/baroness/actions/16_baroness_soundvoiceangry.md](tools/specs/baroness/actions/16_baroness_soundvoiceangry.md)
+- [tools/specs/baroness/actions/170_jellybeans_startjump.md](tools/specs/baroness/actions/170_jellybeans_startjump.md)
+- [tools/specs/baroness/actions/171_jellybeans_jump.md](tools/specs/baroness/actions/171_jellybeans_jump.md)
+- [tools/specs/baroness/actions/172_jellybeans_timer.md](tools/specs/baroness/actions/172_jellybeans_timer.md)
+- [tools/specs/baroness/actions/173_jellybeans_deathcomplete.md](tools/specs/baroness/actions/173_jellybeans_deathcomplete.md)
+- [tools/specs/baroness/actions/174_jellybeans_die.md](tools/specs/baroness/actions/174_jellybeans_die.md)
+- [tools/specs/baroness/actions/175_minibossbase_ondamagetaken.md](tools/specs/baroness/actions/175_minibossbase_ondamagetaken.md)
+- [tools/specs/baroness/actions/176_minibossbase_switchlayer.md](tools/specs/baroness/actions/176_minibossbase_switchlayer.md)
+- [tools/specs/baroness/actions/177_minibossbase_fade_color.md](tools/specs/baroness/actions/177_minibossbase_fade_color.md)
+- [tools/specs/baroness/actions/178_minibossbase_hitpausecoefficient.md](tools/specs/baroness/actions/178_minibossbase_hitpausecoefficient.md)
+- [tools/specs/baroness/actions/179_minibossbase_startexplosions.md](tools/specs/baroness/actions/179_minibossbase_startexplosions.md)
+- [tools/specs/baroness/actions/17_baroness_soundvoiceeffort.md](tools/specs/baroness/actions/17_baroness_soundvoiceeffort.md)
+- [tools/specs/baroness/actions/180_minibossbase_endexplosions.md](tools/specs/baroness/actions/180_minibossbase_endexplosions.md)
+- [tools/specs/baroness/actions/181_minibossbase_die.md](tools/specs/baroness/actions/181_minibossbase_die.md)
+- [tools/specs/baroness/actions/182_peppermint_oncollisionplayer.md](tools/specs/baroness/actions/182_peppermint_oncollisionplayer.md)
+- [tools/specs/baroness/actions/183_peppermint_init.md](tools/specs/baroness/actions/183_peppermint_init.md)
+- [tools/specs/baroness/actions/184_peppermint_fade_color.md](tools/specs/baroness/actions/184_peppermint_fade_color.md)
+- [tools/specs/baroness/actions/185_peppermint_move.md](tools/specs/baroness/actions/185_peppermint_move.md)
+- [tools/specs/baroness/actions/186_peppermint_die.md](tools/specs/baroness/actions/186_peppermint_die.md)
+- [tools/specs/baroness/actions/187_peppermint_onparryprepause.md](tools/specs/baroness/actions/187_peppermint_onparryprepause.md)
+- [tools/specs/baroness/actions/188_peppermint_onparrypostpause.md](tools/specs/baroness/actions/188_peppermint_onparrypostpause.md)
+- [tools/specs/baroness/actions/189_peppermint_peppermintparrycooldown.md](tools/specs/baroness/actions/189_peppermint_peppermintparrycooldown.md)
+- [tools/specs/baroness/actions/18_baroness_soundvoicecastleyank.md](tools/specs/baroness/actions/18_baroness_soundvoicecastleyank.md)
+- [tools/specs/baroness/actions/190_platform_getproperties.md](tools/specs/baroness/actions/190_platform_getproperties.md)
+- [tools/specs/baroness/actions/191_platform_move.md](tools/specs/baroness/actions/191_platform_move.md)
+- [tools/specs/baroness/actions/192_platform_sweatcounter.md](tools/specs/baroness/actions/192_platform_sweatcounter.md)
+- [tools/specs/baroness/actions/193_waffle_oncollisionplayer.md](tools/specs/baroness/actions/193_waffle_oncollisionplayer.md)
+- [tools/specs/baroness/actions/194_waffle_init.md](tools/specs/baroness/actions/194_waffle_init.md)
+- [tools/specs/baroness/actions/195_waffle_switchlayer.md](tools/specs/baroness/actions/195_waffle_switchlayer.md)
+- [tools/specs/baroness/actions/196_waffle_ondamagetaken.md](tools/specs/baroness/actions/196_waffle_ondamagetaken.md)
+- [tools/specs/baroness/actions/197_waffle_enter.md](tools/specs/baroness/actions/197_waffle_enter.md)
+- [tools/specs/baroness/actions/198_waffle_startcircle.md](tools/specs/baroness/actions/198_waffle_startcircle.md)
+- [tools/specs/baroness/actions/199_waffle_circle.md](tools/specs/baroness/actions/199_waffle_circle.md)
+- [tools/specs/baroness/actions/19_baroness_soundvoiceintroa.md](tools/specs/baroness/actions/19_baroness_soundvoiceintroa.md)
+- [tools/specs/baroness/actions/200_waffle_movepivot.md](tools/specs/baroness/actions/200_waffle_movepivot.md)
+- [tools/specs/baroness/actions/201_waffle_pathmovement.md](tools/specs/baroness/actions/201_waffle_pathmovement.md)
+- [tools/specs/baroness/actions/202_waffle_checkifturn.md](tools/specs/baroness/actions/202_waffle_checkifturn.md)
+- [tools/specs/baroness/actions/203_waffle_turn.md](tools/specs/baroness/actions/203_waffle_turn.md)
+- [tools/specs/baroness/actions/204_waffle_check_attack.md](tools/specs/baroness/actions/204_waffle_check_attack.md)
+- [tools/specs/baroness/actions/205_waffle_attack.md](tools/specs/baroness/actions/205_waffle_attack.md)
+- [tools/specs/baroness/actions/206_waffle_hitpause.md](tools/specs/baroness/actions/206_waffle_hitpause.md)
+- [tools/specs/baroness/actions/207_waffle_waffle_pieces.md](tools/specs/baroness/actions/207_waffle_waffle_pieces.md)
+- [tools/specs/baroness/actions/208_waffle_switchanimation.md](tools/specs/baroness/actions/208_waffle_switchanimation.md)
+- [tools/specs/baroness/actions/209_waffle_destroymouth.md](tools/specs/baroness/actions/209_waffle_destroymouth.md)
+- [tools/specs/baroness/actions/20_baroness_soundvoiceintrob.md](tools/specs/baroness/actions/20_baroness_soundvoiceintrob.md)
+- [tools/specs/baroness/actions/210_waffle_death.md](tools/specs/baroness/actions/210_waffle_death.md)
+- [tools/specs/baroness/actions/211_waffle_soundwaffleexplode.md](tools/specs/baroness/actions/211_waffle_soundwaffleexplode.md)
+- [tools/specs/baroness/actions/212_waffle_soundwafflewingflap.md](tools/specs/baroness/actions/212_waffle_soundwafflewingflap.md)
+- [tools/specs/baroness/actions/213_waffle_soundwafflereform.md](tools/specs/baroness/actions/213_waffle_soundwafflereform.md)
+- [tools/specs/baroness/actions/21_baronessprojectile_oncollisionplayer.md](tools/specs/baroness/actions/21_baronessprojectile_oncollisionplayer.md)
+- [tools/specs/baroness/actions/22_baronessprojectile_ondamagetaken.md](tools/specs/baroness/actions/22_baronessprojectile_ondamagetaken.md)
+- [tools/specs/baroness/actions/23_baronessprojectile_die.md](tools/specs/baroness/actions/23_baronessprojectile_die.md)
+- [tools/specs/baroness/actions/24_baronessprojectilebunch_init.md](tools/specs/baroness/actions/24_baronessprojectilebunch_init.md)
+- [tools/specs/baroness/actions/25_baronessprojectilebunch_killprojectilebunch.md](tools/specs/baroness/actions/25_baronessprojectilebunch_killprojectilebunch.md)
+- [tools/specs/baroness/actions/26_baronessprojectilebunch_scale_up.md](tools/specs/baroness/actions/26_baronessprojectilebunch_scale_up.md)
+- [tools/specs/baroness/actions/27_baronessprojectilebunch_dying.md](tools/specs/baroness/actions/27_baronessprojectilebunch_dying.md)
+- [tools/specs/baroness/actions/28_candycorn_oncollisionplayer.md](tools/specs/baroness/actions/28_candycorn_oncollisionplayer.md)
+- [tools/specs/baroness/actions/29_candycorn_init.md](tools/specs/baroness/actions/29_candycorn_init.md)
+- [tools/specs/baroness/actions/30_candycorn_ondamagetaken.md](tools/specs/baroness/actions/30_candycorn_ondamagetaken.md)
+- [tools/specs/baroness/actions/31_candycorn_switchlayer.md](tools/specs/baroness/actions/31_candycorn_switchlayer.md)
+- [tools/specs/baroness/actions/32_candycorn_spawnminis.md](tools/specs/baroness/actions/32_candycorn_spawnminis.md)
+- [tools/specs/baroness/actions/33_candycorn_movealongx.md](tools/specs/baroness/actions/33_candycorn_movealongx.md)
+- [tools/specs/baroness/actions/34_candycorn_movealongy.md](tools/specs/baroness/actions/34_candycorn_movealongy.md)
+- [tools/specs/baroness/actions/35_candycorn_checkifswitch.md](tools/specs/baroness/actions/35_candycorn_checkifswitch.md)
+- [tools/specs/baroness/actions/36_candycorn_switch.md](tools/specs/baroness/actions/36_candycorn_switch.md)
+- [tools/specs/baroness/actions/37_candycorn_startdeath.md](tools/specs/baroness/actions/37_candycorn_startdeath.md)
+- [tools/specs/baroness/actions/38_candycorn_death.md](tools/specs/baroness/actions/38_candycorn_death.md)
+- [tools/specs/baroness/actions/39_candycorn_soundcandycornbite.md](tools/specs/baroness/actions/39_candycorn_soundcandycornbite.md)
+- [tools/specs/baroness/actions/40_candycornmini_oncollisionplayer.md](tools/specs/baroness/actions/40_candycornmini_oncollisionplayer.md)
+- [tools/specs/baroness/actions/41_candycornmini_init.md](tools/specs/baroness/actions/41_candycornmini_init.md)
+- [tools/specs/baroness/actions/42_candycornmini_hitpausecoefficient.md](tools/specs/baroness/actions/42_candycornmini_hitpausecoefficient.md)
+- [tools/specs/baroness/actions/43_candycornmini_ondamagetaken.md](tools/specs/baroness/actions/43_candycornmini_ondamagetaken.md)
+- [tools/specs/baroness/actions/44_candycornmini_die.md](tools/specs/baroness/actions/44_candycornmini_die.md)
+- [tools/specs/baroness/actions/45_candycornmini_soundcandycornminibite.md](tools/specs/baroness/actions/45_candycornmini_soundcandycornminibite.md)
+- [tools/specs/baroness/actions/46_castle_ondamagetaken.md](tools/specs/baroness/actions/46_castle_ondamagetaken.md)
+- [tools/specs/baroness/actions/47_castle_startintro.md](tools/specs/baroness/actions/47_castle_startintro.md)
+- [tools/specs/baroness/actions/48_castle_intro.md](tools/specs/baroness/actions/48_castle_intro.md)
+- [tools/specs/baroness/actions/49_castle_oncollisionplayer.md](tools/specs/baroness/actions/49_castle_oncollisionplayer.md)
+- [tools/specs/baroness/actions/50_castle_startopen.md](tools/specs/baroness/actions/50_castle_startopen.md)
+- [tools/specs/baroness/actions/51_castle_seteyes.md](tools/specs/baroness/actions/51_castle_seteyes.md)
+- [tools/specs/baroness/actions/52_castle_open.md](tools/specs/baroness/actions/52_castle_open.md)
+- [tools/specs/baroness/actions/53_castle_blink.md](tools/specs/baroness/actions/53_castle_blink.md)
+- [tools/specs/baroness/actions/54_castle_spawngumball.md](tools/specs/baroness/actions/54_castle_spawngumball.md)
+- [tools/specs/baroness/actions/55_castle_spawnwaffle.md](tools/specs/baroness/actions/55_castle_spawnwaffle.md)
+- [tools/specs/baroness/actions/56_castle_spawncandycorn.md](tools/specs/baroness/actions/56_castle_spawncandycorn.md)
+- [tools/specs/baroness/actions/57_castle_spawncupcake.md](tools/specs/baroness/actions/57_castle_spawncupcake.md)
+- [tools/specs/baroness/actions/58_castle_spawnjawbreaker.md](tools/specs/baroness/actions/58_castle_spawnjawbreaker.md)
+- [tools/specs/baroness/actions/59_castle_startbaronessshoot.md](tools/specs/baroness/actions/59_castle_startbaronessshoot.md)
+- [tools/specs/baroness/actions/60_castle_shoot.md](tools/specs/baroness/actions/60_castle_shoot.md)
+- [tools/specs/baroness/actions/61_castle_shoot_easy.md](tools/specs/baroness/actions/61_castle_shoot_easy.md)
+- [tools/specs/baroness/actions/62_castle_startjellybeans.md](tools/specs/baroness/actions/62_castle_startjellybeans.md)
+- [tools/specs/baroness/actions/63_castle_spawnjellybeans.md](tools/specs/baroness/actions/63_castle_spawnjellybeans.md)
+- [tools/specs/baroness/actions/64_castle_startdeatheasy.md](tools/specs/baroness/actions/64_castle_startdeatheasy.md)
+- [tools/specs/baroness/actions/65_castle_death_easy.md](tools/specs/baroness/actions/65_castle_death_easy.md)
+- [tools/specs/baroness/actions/66_castle_startdeath.md](tools/specs/baroness/actions/66_castle_startdeath.md)
+- [tools/specs/baroness/actions/67_castle_death.md](tools/specs/baroness/actions/67_castle_death.md)
+- [tools/specs/baroness/actions/68_castle_startchase.md](tools/specs/baroness/actions/68_castle_startchase.md)
+- [tools/specs/baroness/actions/69_castle_chase_intro.md](tools/specs/baroness/actions/69_castle_chase_intro.md)
+- [tools/specs/baroness/actions/70_castle_pausescroll.md](tools/specs/baroness/actions/70_castle_pausescroll.md)
+- [tools/specs/baroness/actions/71_castle_activateteeth.md](tools/specs/baroness/actions/71_castle_activateteeth.md)
+- [tools/specs/baroness/actions/72_castle_hitcastleframe.md](tools/specs/baroness/actions/72_castle_hitcastleframe.md)
+- [tools/specs/baroness/actions/73_castle_transitioncounter.md](tools/specs/baroness/actions/73_castle_transitioncounter.md)
+- [tools/specs/baroness/actions/74_castle_switchlayerstodefault.md](tools/specs/baroness/actions/74_castle_switchlayerstodefault.md)
+- [tools/specs/baroness/actions/75_castle_handle_scroll.md](tools/specs/baroness/actions/75_castle_handle_scroll.md)
+- [tools/specs/baroness/actions/76_castle_handssound.md](tools/specs/baroness/actions/76_castle_handssound.md)
+- [tools/specs/baroness/actions/77_castle_castleroar.md](tools/specs/baroness/actions/77_castle_castleroar.md)
+- [tools/specs/baroness/actions/78_castle_pointsound.md](tools/specs/baroness/actions/78_castle_pointsound.md)
+- [tools/specs/baroness/actions/79_castle_peppermint.md](tools/specs/baroness/actions/79_castle_peppermint.md)
+- [tools/specs/baroness/actions/80_castle_openteeth.md](tools/specs/baroness/actions/80_castle_openteeth.md)
+- [tools/specs/baroness/actions/81_castle_open_teeth.md](tools/specs/baroness/actions/81_castle_open_teeth.md)
+- [tools/specs/baroness/actions/82_castle_closeteeth.md](tools/specs/baroness/actions/82_castle_closeteeth.md)
+- [tools/specs/baroness/actions/83_castle_hideteeth.md](tools/specs/baroness/actions/83_castle_hideteeth.md)
+- [tools/specs/baroness/actions/84_castle_showteeth.md](tools/specs/baroness/actions/84_castle_showteeth.md)
+- [tools/specs/baroness/actions/85_castle_final_shoot.md](tools/specs/baroness/actions/85_castle_final_shoot.md)
+- [tools/specs/baroness/actions/86_castle_firehead.md](tools/specs/baroness/actions/86_castle_firehead.md)
+- [tools/specs/baroness/actions/87_cupcake_init.md](tools/specs/baroness/actions/87_cupcake_init.md)
+- [tools/specs/baroness/actions/88_cupcake_ondamagetaken.md](tools/specs/baroness/actions/88_cupcake_ondamagetaken.md)
+- [tools/specs/baroness/actions/89_cupcake_oncollisionplayer.md](tools/specs/baroness/actions/89_cupcake_oncollisionplayer.md)
+- [tools/specs/baroness/actions/90_cupcake_hitpausecoefficient.md](tools/specs/baroness/actions/90_cupcake_hitpausecoefficient.md)
+- [tools/specs/baroness/actions/91_cupcake_setlaunchoffset.md](tools/specs/baroness/actions/91_cupcake_setlaunchoffset.md)
+- [tools/specs/baroness/actions/92_cupcake_moving.md](tools/specs/baroness/actions/92_cupcake_moving.md)
+- [tools/specs/baroness/actions/93_cupcake_goingup.md](tools/specs/baroness/actions/93_cupcake_goingup.md)
+- [tools/specs/baroness/actions/94_cupcake_goingdown.md](tools/specs/baroness/actions/94_cupcake_goingdown.md)
+- [tools/specs/baroness/actions/95_cupcake_boundarycheck.md](tools/specs/baroness/actions/95_cupcake_boundarycheck.md)
+- [tools/specs/baroness/actions/96_cupcake_select_x_speed.md](tools/specs/baroness/actions/96_cupcake_select_x_speed.md)
+- [tools/specs/baroness/actions/97_cupcake_firebullets.md](tools/specs/baroness/actions/97_cupcake_firebullets.md)
+- [tools/specs/baroness/actions/98_cupcake_startsplashes.md](tools/specs/baroness/actions/98_cupcake_startsplashes.md)
+- [tools/specs/baroness/actions/99_cupcake_splash.md](tools/specs/baroness/actions/99_cupcake_splash.md)
+- [tools/specs/flower_colliders.json](tools/specs/flower_colliders.json)
+- [tools/specs/flower_enemy_colliders.json](tools/specs/flower_enemy_colliders.json)
+- [tools/specs/frogs_colliders.json](tools/specs/frogs_colliders.json)
+- [tools/specs/shmup_tutorial/00_overview.md](tools/specs/shmup_tutorial/00_overview.md)
+- [tools/specs/shmup_tutorial/INDEX.md](tools/specs/shmup_tutorial/INDEX.md)
+- [tools/specs/shmup_tutorial/actions/01_exitsign_activate.md](tools/specs/shmup_tutorial/actions/01_exitsign_activate.md)
+- [tools/specs/shmup_tutorial/actions/02_exitsign_go.md](tools/specs/shmup_tutorial/actions/02_exitsign_go.md)
+- [tools/specs/shmup_tutorial/actions/03_level_onlevelstart.md](tools/specs/shmup_tutorial/actions/03_level_onlevelstart.md)
+- [tools/specs/shmup_tutorial/actions/04_level_shmuptutorialpattern.md](tools/specs/shmup_tutorial/actions/04_level_shmuptutorialpattern.md)
+- [tools/specs/shmup_tutorial/actions/05_level_shmuptutorialstartanimation.md](tools/specs/shmup_tutorial/actions/05_level_shmuptutorialstartanimation.md)
+- [tools/specs/shmup_tutorial/actions/06_level_nextpattern.md](tools/specs/shmup_tutorial/actions/06_level_nextpattern.md)
+- [tools/specs/slime/00_overview.md](tools/specs/slime/00_overview.md)
+- [tools/specs/slime/INDEX.md](tools/specs/slime/INDEX.md)
+- [tools/specs/slime/actions/01_slimelevel_onlevelstart.md](tools/specs/slime/actions/01_slimelevel_onlevelstart.md)
+- [tools/specs/slime/actions/02_slimelevel_onstatechanged.md](tools/specs/slime/actions/02_slimelevel_onstatechanged.md)
+- [tools/specs/slime/actions/03_slimelevel_slimepattern.md](tools/specs/slime/actions/03_slimelevel_slimepattern.md)
+- [tools/specs/slime/actions/04_slimelevel_nextpattern.md](tools/specs/slime/actions/04_slimelevel_nextpattern.md)
+- [tools/specs/slime/actions/05_lightray_main.md](tools/specs/slime/actions/05_lightray_main.md)
+- [tools/specs/slime/actions/06_slime_oncollisionplayer.md](tools/specs/slime/actions/06_slime_oncollisionplayer.md)
+- [tools/specs/slime/actions/07_slime_questionmarkson.md](tools/specs/slime/actions/07_slime_questionmarkson.md)
+- [tools/specs/slime/actions/08_slime_questionmarksoff.md](tools/specs/slime/actions/08_slime_questionmarksoff.md)
+- [tools/specs/slime/actions/09_slime_introcontinue.md](tools/specs/slime/actions/09_slime_introcontinue.md)
+- [tools/specs/slime/actions/10_slime_startjump.md](tools/specs/slime/actions/10_slime_startjump.md)
+- [tools/specs/slime/actions/11_slime_jump.md](tools/specs/slime/actions/11_slime_jump.md)
+- [tools/specs/slime/actions/12_slime_punch.md](tools/specs/slime/actions/12_slime_punch.md)
+- [tools/specs/slime/actions/13_slime_updateshadow.md](tools/specs/slime/actions/13_slime_updateshadow.md)
+- [tools/specs/slime/actions/14_slime_turn.md](tools/specs/slime/actions/14_slime_turn.md)
+- [tools/specs/slime/actions/15_slime_inpunchposition.md](tools/specs/slime/actions/15_slime_inpunchposition.md)
+- [tools/specs/slime/actions/16_slime_startpunch.md](tools/specs/slime/actions/16_slime_startpunch.md)
+- [tools/specs/slime/actions/17_slime_punchturn.md](tools/specs/slime/actions/17_slime_punchturn.md)
+- [tools/specs/slime/actions/18_slime_transform.md](tools/specs/slime/actions/18_slime_transform.md)
+- [tools/specs/slime/actions/19_slime_turnbig.md](tools/specs/slime/actions/19_slime_turnbig.md)
+- [tools/specs/slime/actions/20_slime_onbossdeath.md](tools/specs/slime/actions/20_slime_onbossdeath.md)
+- [tools/specs/slime/actions/21_slime_deathtransform.md](tools/specs/slime/actions/21_slime_deathtransform.md)
+- [tools/specs/slime/actions/22_slime_transformtotombstone.md](tools/specs/slime/actions/22_slime_transformtotombstone.md)
+- [tools/specs/slime/actions/23_slime_die.md](tools/specs/slime/actions/23_slime_die.md)
+- [tools/specs/slime/actions/24_slime_airdeath.md](tools/specs/slime/actions/24_slime_airdeath.md)
+- [tools/specs/slime/actions/25_slime_hitpausecoefficient.md](tools/specs/slime/actions/25_slime_hitpausecoefficient.md)
+- [tools/specs/slime/actions/26_slime_explode.md](tools/specs/slime/actions/26_slime_explode.md)
+- [tools/specs/slime/actions/27_slime_ondamagetaken.md](tools/specs/slime/actions/27_slime_ondamagetaken.md)
+- [tools/specs/slime/actions/28_tinyslime_init.md](tools/specs/slime/actions/28_tinyslime_init.md)
+- [tools/specs/slime/actions/29_tinyslime_oncollisionplayer.md](tools/specs/slime/actions/29_tinyslime_oncollisionplayer.md)
+- [tools/specs/slime/actions/30_tinyslime_ondamagetaken.md](tools/specs/slime/actions/30_tinyslime_ondamagetaken.md)
+- [tools/specs/slime/actions/31_tinyslime_melt.md](tools/specs/slime/actions/31_tinyslime_melt.md)
+- [tools/specs/slime/actions/32_tinyslime_move.md](tools/specs/slime/actions/32_tinyslime_move.md)
+- [tools/specs/slime/actions/33_tinyslime_death.md](tools/specs/slime/actions/33_tinyslime_death.md)
+- [tools/specs/slime/actions/34_tombstone_oncollisionplayer.md](tools/specs/slime/actions/34_tombstone_oncollisionplayer.md)
+- [tools/specs/slime/actions/35_tombstone_ondamagetaken.md](tools/specs/slime/actions/35_tombstone_ondamagetaken.md)
+- [tools/specs/slime/actions/36_tombstone_startintro.md](tools/specs/slime/actions/36_tombstone_startintro.md)
+- [tools/specs/slime/actions/37_tombstone_intro.md](tools/specs/slime/actions/37_tombstone_intro.md)
+- [tools/specs/slime/actions/38_tombstone_crush_slime.md](tools/specs/slime/actions/38_tombstone_crush_slime.md)
+- [tools/specs/slime/actions/39_tombstone_startmove.md](tools/specs/slime/actions/39_tombstone_startmove.md)
+- [tools/specs/slime/actions/40_tombstone_move.md](tools/specs/slime/actions/40_tombstone_move.md)
+- [tools/specs/slime/actions/41_tombstone_dustdirection.md](tools/specs/slime/actions/41_tombstone_dustdirection.md)
+- [tools/specs/slime/actions/42_tombstone_hitpausecoefficient.md](tools/specs/slime/actions/42_tombstone_hitpausecoefficient.md)
+- [tools/specs/slime/actions/43_tombstone_waitforsmash.md](tools/specs/slime/actions/43_tombstone_waitforsmash.md)
+- [tools/specs/slime/actions/44_tombstone_startsmash.md](tools/specs/slime/actions/44_tombstone_startsmash.md)
+- [tools/specs/slime/actions/45_tombstone_smash.md](tools/specs/slime/actions/45_tombstone_smash.md)
+- [tools/specs/slime/actions/46_tombstone_disabledamagereceiver.md](tools/specs/slime/actions/46_tombstone_disabledamagereceiver.md)
+- [tools/specs/slime/actions/47_tombstone_enabledamagereceiver.md](tools/specs/slime/actions/47_tombstone_enabledamagereceiver.md)
+- [tools/specs/slime/actions/48_tombstone_enabledamagedealer.md](tools/specs/slime/actions/48_tombstone_enabledamagedealer.md)
+- [tools/specs/slime/actions/49_tombstone_disabledamagedealer.md](tools/specs/slime/actions/49_tombstone_disabledamagedealer.md)
+- [tools/specs/slime/actions/50_tombstone_onsmash.md](tools/specs/slime/actions/50_tombstone_onsmash.md)
+- [tools/specs/slime/actions/51_tombstone_onbossdeath.md](tools/specs/slime/actions/51_tombstone_onbossdeath.md)
+- [tools/sprite_guid_cache.py](tools/sprite_guid_cache.py)
+- [tools/unity_extract.py](tools/unity_extract.py)
+- [tools/uscene.py](tools/uscene.py)
+- [tools/verify_psp.py](tools/verify_psp.py)
+
+### docs
+
+- [docs/GEMINI.md](docs/GEMINI.md)
+- [docs/PLAN_AVION.md](docs/PLAN_AVION.md)
+
+## R13 · Carga de PSP
+
+- [loading.cpp](platforms/psp/loading.cpp) anima el reloj durante la lectura.
+- [loading.h](platforms/psp/loading.h) limita la animación al periodo entre listas GU.
+- [pack_hourglass.py](platforms/psp/pack_hourglass.py) convierte los 53 cuadros de la fuente común.
+- [isla1-r13-sha256.txt](installer/manifests/isla1-r13-sha256.txt) verifica los archivos del paquete PSP.
+- [isla1-r14-sha256.txt](installer/manifests/isla1-r14-sha256.txt) verifica el paquete con la protección al calcular el progreso de derrota.
+
+## Android ARM64
+
+- [Android.mk](platforms/android/Android.mk) enlaza SDL2, la capa móvil y el core Rust.
+- [AndroidManifest.xml](platforms/android/AndroidManifest.xml) declara el importador y la actividad de juego.
+- [Application.mk](platforms/android/Application.mk) define la ABI y nivel mínimo del NDK.
+- [build.ps1](platforms/android/build.ps1) compila y firma el APK de prueba.
+- [Game.java](platforms/android/java/Game.java) gestiona el mando multitáctil y la actividad SDL.
+- [Setup.java](platforms/android/java/Setup.java) importa y verifica los archivos de la aplicación.
+- [pack.py](platforms/android/pack.py) incorpora DEX y bibliotecas ARM64 al APK.
+- [README.md](platforms/android/README.md) documenta instalación, compilación y controles.
+- [resources.py](platforms/android/resources.py) genera el ZIP privado y su manifiesto.
+- [app_args.cpp](platforms/android/src/app_args.cpp) copia móvil independiente del módulo de PC.
+- [app_enter.cpp](platforms/android/src/app_enter.cpp) copia móvil independiente del módulo de PC.
+- [app_present.cpp](platforms/android/src/app_present.cpp) copia móvil independiente del módulo de PC.
+- [app_profile.cpp](platforms/android/src/app_profile.cpp) copia móvil independiente del módulo de PC.
+- [app_transitions.cpp](platforms/android/src/app_transitions.cpp) copia móvil independiente del módulo de PC.
+- [assets.cpp](platforms/android/src/assets.cpp) copia móvil independiente del módulo de PC.
+- [audio.cpp](platforms/android/src/audio.cpp) copia móvil independiente del módulo de PC.
+- [audio_ambient.cpp](platforms/android/src/audio_ambient.cpp) copia móvil independiente del módulo de PC.
+- [audio_common.cpp](platforms/android/src/audio_common.cpp) copia móvil independiente del módulo de PC.
+- [audio_dispatch.cpp](platforms/android/src/audio_dispatch.cpp) copia móvil independiente del módulo de PC.
+- [audio_sfx_bosses.cpp](platforms/android/src/audio_sfx_bosses.cpp) copia móvil independiente del módulo de PC.
+- [audio_sfx_levels.cpp](platforms/android/src/audio_sfx_levels.cpp) copia móvil independiente del módulo de PC.
+- [debug_draw.cpp](platforms/android/src/debug_draw.cpp) copia móvil independiente del módulo de PC.
+- [devil_assets.cpp](platforms/android/src/devil_assets.cpp) copia móvil independiente del módulo de PC.
+- [film_grain.cpp](platforms/android/src/film_grain.cpp) copia móvil independiente del módulo de PC.
+- [greybox.cpp](platforms/android/src/greybox.cpp) copia móvil independiente del módulo de PC.
+- [input.cpp](platforms/android/src/input.cpp) copia móvil independiente del módulo de PC.
+- [main.cpp](platforms/android/src/main.cpp) copia móvil independiente del módulo de PC.
+- [overworld.cpp](platforms/android/src/overworld.cpp) copia móvil independiente del módulo de PC.
+- [phase_assets.cpp](platforms/android/src/phase_assets.cpp) copia móvil independiente del módulo de PC.
+- [qoi_streamer.cpp](platforms/android/src/qoi_streamer.cpp) copia móvil independiente del módulo de PC.
+- [render.cpp](platforms/android/src/render.cpp) copia móvil independiente del módulo de PC.
+- [scene_house.cpp](platforms/android/src/scene_house.cpp) copia móvil independiente del módulo de PC.
+- [scene_level.cpp](platforms/android/src/scene_level.cpp) copia móvil independiente del módulo de PC.
+- [scene_menus.cpp](platforms/android/src/scene_menus.cpp) copia móvil independiente del módulo de PC.
+- [scene_pause.cpp](platforms/android/src/scene_pause.cpp) copia móvil independiente del módulo de PC.
+- [scene_results.cpp](platforms/android/src/scene_results.cpp) copia móvil independiente del módulo de PC.
+- [scene_transitions.cpp](platforms/android/src/scene_transitions.cpp) copia móvil independiente del módulo de PC.
+- [scene_worldmap.cpp](platforms/android/src/scene_worldmap.cpp) copia móvil independiente del módulo de PC.
+- [scene_worldmap_draw.cpp](platforms/android/src/scene_worldmap_draw.cpp) copia móvil independiente del módulo de PC.
+- [slime_rays.cpp](platforms/android/src/slime_rays.cpp) copia móvil independiente del módulo de PC.
+- [sound_bank.cpp](platforms/android/src/sound_bank.cpp) copia móvil independiente del módulo de PC.
+- [perf.cpp](platforms/android/src/perf.cpp) mide presentación, CPU y memoria en Android.
+- [PerfHud.java](platforms/android/java/PerfHud.java) muestra los FPS y la gráfica táctil.
+- [PerfLog.java](platforms/android/java/PerfLog.java) escribe registros por sesión en segundo plano.
+- [metricas.py](platforms/android/metricas.py) descarga y resume las mediciones del dispositivo.
+
+- [mobile_cards.cpp](platforms/android/src/mobile_cards.cpp) comprime los carteles sin perder pixeles y reutiliza una textura en Android.
+
+- [diagnostic.h](platforms/psp/diagnostic.h) declara contadores y temporizadores por cuadro en PSP.
+- [diagnostic.cpp](platforms/psp/diagnostic.cpp) conserva muestras y cuadros lentos y escribe perf-gu.csv al salir.
+
+- [devil_stream.h](platforms/psp/devil_stream.h) ordena la precarga de texturas del Diablo por animacion en PSP.
+
+- [devil_bank.h](platforms/psp/devil_bank.h) lee paginas LZ4 sin perdida durante el combate del Diablo.
+- [pack_devil_cache.py](platforms/psp/pack_devil_cache.py) genera y verifica el banco opcional de PSP con python-lz4.
+
+- [boss_residency.h](platforms/psp/boss_residency.h) prioriza las texturas activas y siguientes de las verduras y el Diablo en PSP.
+
+- [fight_stream.h](platforms/psp/fight_stream.h) prepara las texturas de las ranas y Hilda por fase y al reintentar en PSP.

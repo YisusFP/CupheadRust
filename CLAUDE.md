@@ -2,9 +2,10 @@
 
 ## 0. Mapa Real del Proyecto (Fuente Única de Verdad)
 - **Core lógico en Rust (`CupheadRustByYisusFP/core/`):** Único crate Rust (`cuphead_core`) para toda la simulación lógica a 60 Hz (`1280×720`, coordenadas lógicas, 100% ciego a SDL/PSP/archivos/audio). **Nunca crear otro `core/` en la raíz ni duplicar módulos de jefes ya existentes** (ej. usar `levels/blimp/`, nunca `levels/flying_blimp/`).
-- **Plataforma PC (`CupheadRustByYisusFP/plataform_pc/`):** Capa SDL2 en C++ y compilación PC (`CupheadRustByYisusFP/build.bat`).
-- **Plataforma PSP (`plataform_psp/`):** Capa PSP en C++/Make (`build_psp.bat`), enlazada contra `CupheadRustByYisusFP/core`, `CupheadRustByYisusFP/plataform_pc/ffi_core.h` y `CupheadRustByYisusFP/assets/`.
-- **Herramientas (`tools/`):** Scripts Python de extracción y mod Golden Master (`tools/GoldenMasterMod/`).
+- **Plataforma PC (`CupheadRustByYisusFP/platforms/pc/`):** Capa SDL2 en C++ y compilación PC (`CupheadRustByYisusFP/build.bat`).
+- **Plataforma PSP (`CupheadRustByYisusFP/platforms/psp/`):** Capa PSP en C++/Make (`CupheadRustByYisusFP/build_psp.bat`), enlazada contra `CupheadRustByYisusFP/core`, `CupheadRustByYisusFP/shared/ffi_core.h` y `CupheadRustByYisusFP/assets/`.
+- **Código común (`CupheadRustByYisusFP/shared/`):** FFI, render y escenas compartidas. Las rutas cortas se entienden relativas a CupheadRustByYisusFP/.
+- **Herramientas (`CupheadRustByYisusFP/tools/`):** Scripts Python de extracción y mod Golden Master (`CupheadRustByYisusFP/tools/GoldenMasterMod/`).
 - **Carpetas ignoradas (no leer, no editar, no reutilizar):** `.orchestrator_rust/`, `_para_borrar/`, `_sobrantes_del_repo/`.
 
 ## 1. Orden Obligatorio "De Abajo Hacia Arriba" (Bottom-Up Gate)
@@ -19,8 +20,9 @@ Si una tarea pide algo de un nivel superior (ej. un jefe) y falta o falla algo d
 
 ## 1.5 Regla Estricta: Solo Rust Primero (Prohibido C++ / Sprites Antes de Tiempo)
 - **Separación estricta de fases:** Durante el port de mecánicas, física, armas o jefes, trabaja **exclusivamente en Rust (`CupheadRustByYisusFP/core/`)**.
-- **PROHIBIDO tocar C++ o assets visuales antes de tiempo:** No edites `plataform_pc/`, `plataform_psp/`, `ffi_core.h` ni empaquetes PNGs/sprites/atlas (`pack_*_atlas.py`) mientras la lógica completa del jefe o sistema en Rust no compile y pase al 100% sus tests unitarios y trazas Golden Master.
+- **PROHIBIDO tocar C++ o assets visuales antes de tiempo:** No edites `shared/`, `platforms/pc/`, `platforms/psp/`, `ffi_core.h` ni empaquetes PNGs/sprites/atlas (`pack_*_atlas.py`) mientras la lógica completa del jefe o sistema en Rust no compile y pase al 100% sus tests unitarios y trazas Golden Master.
 - Solo se pasa a C++ (`render_*.cpp`, `assets.cpp`, audio) cuando toda la simulación Rust del jefe/nivel está terminada y en verde.
+- **Excepción (autorizada por Yisus, 2026-12-03):** se permite tocar `platforms/pc/main.cpp` y `shared/menu_profile.*` para conectar un nivel con el mapa y guardar su progreso (por ejemplo `record_flower_win`), siempre que la simulación Rust del nivel ya pase todas sus trazas Golden Master.
 
 ## 2. Fidelidad 1:1 (Decomp-Driven Porting)
 - **Referencia obligatoria al original:** Antes de programar o corregir cualquier ataque, patrón, hitbox, hurtbox, vida, daño, física, easing o transición de fase, revisa los scripts C#, prefabs y escenas en `G:\Codex_Projects\2026-10-05\que\work\cuphead-unity-pruebas`.
@@ -31,7 +33,7 @@ Si una tarea pide algo de un nivel superior (ej. un jefe) y falta o falla algo d
 
 ## 3. Verificación y Pruebas (Golden Master + `cargo test`)
 - **Arnés Golden Master existente:**
-  - Trazas grabadas del Cuphead real de Steam viven en `CupheadRustByYisusFP/core/src/tests/traces/*.csv` (grabadas con `tools/GoldenMasterMod/`).
+  - Trazas grabadas del Cuphead real de Steam viven en `CupheadRustByYisusFP/core/src/tests/traces/*.csv` (grabadas con `CupheadRustByYisusFP/tools/GoldenMasterMod/`).
   - El reproductor está en `CupheadRustByYisusFP/core/src/tests/golden_master.rs`.
   - Ejecuta `cargo test --release -- golden_master --nocapture` en `CupheadRustByYisusFP/core/` para validar frame por frame contra el juego original.
 - **Tests reales, no inventados:** Prioriza pruebas espejo (*Golden Master*) comparando frame por frame (`x`, `y`, `grounded`, `facing`, `hp`, `boss_hp`) contra trazas reales de Steam/Unity. No agregues tests que solo validen suposiciones propias sin contrastar contra el C#.
@@ -39,7 +41,7 @@ Si una tarea pide algo de un nivel superior (ej. un jefe) y falta o falla algo d
 
 ## 4. Arquitectura Modular y Tamaño de Archivos
 - **Límite de tamaño:** Mantén los archivos enfocados y manejables (**200–350 líneas máx.** como objetivo). Divide por responsabilidad: jugador (`player.rs`), avión (`plane/`), armas (`weapons/`), colisiones compartidas, y una carpeta por jefe/nivel (`levels/<boss>/mod.rs`, fases, ataques, constantes).
-- **Capa de Plataforma (`plataform_pc/` y `plataform_psp/`):** Separa render, carga de assets, audio y controles; unifica estructuras de sprites/animación y mantén el debug visual (hitboxes, barras) detrás de una tecla rápida (`F1`).
+- **Capa de Plataforma (`platforms/pc/` y `platforms/psp/`):** Separa render, carga de assets, audio y controles; unifica estructuras de sprites/animación y mantén el debug visual (hitboxes, barras) detrás de una tecla rápida (`F1`).
 
 ## 5. Gestión de Memoria y Descarga de Assets (VRAM/RAM)
 - **Objetivo:** Minimizar RAM/VRAM para hardware limitado (PSP) **sin sacrificar 60 FPS estables**.
