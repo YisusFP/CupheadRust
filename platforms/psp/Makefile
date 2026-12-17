@@ -1,12 +1,13 @@
 TARGET = CupheadRustPSP
+OBJDIR := obj
 PC = ../../shared
 ISLE = forest_enemy_fx tree_enemy_fx tree_enemy_fx_parts atlas_text render_end render_end_blimp render_tree title_menu bitmap_font menu_profile intro_cutscene worldmap worldmap_entry worldmap_card house_tutorial shop_scene equip_menu equip_menu_render render_mausoleum render_shmup_tutorial render_dice_gate
-ISLE_OBJS = $(addprefix isle_,$(addsuffix .o,$(ISLE)))
+ISLE_OBJS = $(addprefix $(OBJDIR)/isle_,$(addsuffix .o,$(ISLE)))
 DRAW = forest forest_enemies tree_enemies player ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg
-SHARED = $(addprefix shared_,$(addsuffix .o,$(DRAW)))
-FRONT = campaign.o port_credits.o island_map.o island_results.o pause.o controls.o
-OBJS = diagnostic.o loading.o $(FRONT) $(ISLE_OBJS) main.o gu_backend.o gu_assets.o gu_world.o tree_windows.o fight_audio.o weapon_audio.o audio.o sound_bank.o input.o \
-       psp_core_bridge.o island_ffi.o $(SHARED) libcuphead_core_psp.a
+SHARED = $(addprefix $(OBJDIR)/shared_,$(addsuffix .o,$(DRAW)))
+FRONT = $(addprefix $(OBJDIR)/,campaign.o port_credits.o island_map.o island_results.o pause.o controls.o)
+OBJS = $(addprefix $(OBJDIR)/,diagnostic.o loading.o) $(FRONT) $(ISLE_OBJS) $(addprefix $(OBJDIR)/,main.o gu_backend.o gu_assets.o gu_world.o tree_windows.o fight_audio.o weapon_audio.o audio.o sound_bank.o input.o \
+       psp_core_bridge.o island_ffi.o) $(SHARED) $(OBJDIR)/libcuphead_core_psp.a
 
 
 INCDIR = . ../../shared ../../third_party/stb
@@ -25,12 +26,20 @@ CORE_LIB := ../../core/target/mipsel-sony-psp/release/libcuphead_core.a
 
 include $(PSPSDK)/lib/build.mak
 
-$(filter %.o,$(OBJS)): Makefile
+EXTRA_CLEAN += $(patsubst %.o,%.d,$(filter %.o,$(OBJS)))
+$(OBJDIR):
+	mkdir -p $@
+$(filter %.o,$(OBJS)): Makefile | $(OBJDIR)
+$(OBJDIR)/%.o: %.cpp | $(OBJDIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+$(OBJDIR)/%.o: %.S | $(OBJDIR)
+	$(CC) $(ASFLAGS) -c $< -o $@
+
 .isle/stamp: Makefile stage_isle.py pack_native_fonts.py $(addprefix $(PC)/,$(addsuffix .cpp,$(ISLE))) $(wildcard $(PC)/*.h)
 	python3 stage_isle.py $(ISLE)
 $(FRONT): .isle/stamp
 $(FRONT) $(ISLE_OBJS): CXXFLAGS += -DSoundBank=IsleBank -DInputTracker=IsleTracker -DFrameInput=IsleFrame
-$(ISLE_OBJS): isle_%.o: .isle/stamp
+$(ISLE_OBJS): $(OBJDIR)/isle_%.o: .isle/stamp
 	$(CXX) $(CXXFLAGS) -c .isle/$*.cpp -o $@
 .PHONY: scenes
 scenes: $(ISLE_OBJS) $(SHARED)
@@ -38,36 +47,36 @@ scenes: $(ISLE_OBJS) $(SHARED)
 
 # EABI sends binary float arguments in f12/f13. Rust O32 reads f12/f14.
 # Keep Rust builtins private so the C++ callers resolve to PSPSDK libm.
-libcuphead_core_psp.a: $(CORE_LIB) Makefile
-	rm -rf .core_objs && mkdir -p .core_objs
-	cd .core_objs && psp-ar x ../$(CORE_LIB)
+$(OBJDIR)/libcuphead_core_psp.a: $(CORE_LIB) Makefile | $(OBJDIR)
+	rm -rf $(OBJDIR)/.core_objs && mkdir -p $(OBJDIR)/.core_objs
+	cd $(OBJDIR)/.core_objs && psp-ar x $(abspath $(CORE_LIB))
 	python3 -c 'import glob, struct; \
 	[ (lambda f: (h := bytearray(f.read(52)), \
 	  struct.pack_into("<I", h, 36, (struct.unpack_from("<I", h, 36)[0] & ~0x00fff00c) | 0x10a23001), \
-	  f.seek(0), f.write(h), f.close()))(open(p, "r+b")) for p in glob.glob(".core_objs/*.o") ]'
-	for o in .core_objs/*.o; do \
+	  f.seek(0), f.write(h), f.close()))(open(p, "r+b")) for p in glob.glob("$(OBJDIR)/.core_objs/*.o") ]'
+	for o in $(OBJDIR)/.core_objs/*.o; do \
 		psp-objcopy --redefine-sym atan2f=__o32_atan2f --redefine-sym fmodf=__o32_fmodf \
 			--redefine-sym powf=__rust_o32_powf --redefine-sym fminf=__rust_o32_fminf --redefine-sym fmaxf=__rust_o32_fmaxf \
 			--remove-section=.MIPS.abiflags --remove-section=.mdebug.abi32 "$$o" "$$o.tmp" && mv "$$o.tmp" "$$o"; \
 	done
 	rm -f $@
-	psp-ar rcs $@ .core_objs/*.o
-	rm -rf .core_objs
+	psp-ar rcs $@ $(OBJDIR)/.core_objs/*.o
+	rm -rf $(OBJDIR)/.core_objs
 
 # Los tipos de audio del PC no participan en el render de PSP.
-$(SHARED) gu_world.o gu_assets.o tree_windows.o: CXXFLAGS += -DSoundBank=PcBank -DSoundClip=PcClip -DAudioEngine=PcAudio -DVoice=PcVoice -DMusicStream=PcMusic
+$(SHARED) $(addprefix $(OBJDIR)/,gu_world.o gu_assets.o tree_windows.o): CXXFLAGS += -DSoundBank=PcBank -DSoundClip=PcClip -DAudioEngine=PcAudio -DVoice=PcVoice -DMusicStream=PcMusic
 # newlib usa long para int32_t. Ajuste local para la deduccion de std::max.
-shared_player.o: $(PC)/render_player.cpp
+$(OBJDIR)/shared_player.o: $(PC)/render_player.cpp
 	sed 's|#include "render_anim.h"|#include "$(PC)/render_anim.h"|;s/std::max(0, state.hp - 4)/std::max<int>(0, state.hp - 4)/' $< | $(CXX) $(CXXFLAGS) -x c++ -c - -o $@
 
 # El enum privado de PC ubica el arroyo en 19, pero el atlas actual coloca las mascaras
 # en 19..22 y el arroyo en 23. Vincular el dibujo PSP a los nombres generados.
-shared_slime.o: $(PC)/render_slime.cpp
+$(OBJDIR)/shared_slime.o: $(PC)/render_slime.cpp
 	sed 's|#include "render_anim.h"|#include "$(PC)/render_anim.h"|;s/^    SG_STREAM,/    SG_STREAM = BG_STREAM,/;s/^    SG_LIGHT_A,.*/    SG_LIGHT_A = LIGHT_RAY_MASK_A,/' $< | $(CXX) $(CXXFLAGS) -x c++ -c - -o $@
 
-shared_%.o: $(PC)/render_%.cpp
+$(OBJDIR)/shared_%.o: $(PC)/render_%.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 .PHONY: shared
-shared: $(SHARED) libcuphead_core_psp.a
+shared: $(SHARED) $(OBJDIR)/libcuphead_core_psp.a
 -include $(patsubst %.o,%.d,$(filter %.o,$(OBJS)))

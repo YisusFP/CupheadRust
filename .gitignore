@@ -45,3 +45,5 @@ __pycache__/
 /platforms/android/obj/
 
 /platforms/android/libs/
+
+/platforms/psp/obj/
