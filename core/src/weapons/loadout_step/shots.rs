@@ -25,6 +25,8 @@ pub(super) fn step_pool(state: &mut GameState, dt: f32) {
         if !s.active {
             continue;
         }
+        // Separar los tipos en la auditoria aunque compartan el mismo pool.
+        let death_kind = if s.ex { 6 } else if s.radius == 24.0 { 0 } else { 5 };
         let floor_y = arena_floor_y(state);
         // CollisionDeath con el suelo (los hijos del Spread EX y Charge cargado agachado no chocan con el suelo)
         let ground = !s.ex
@@ -45,7 +47,7 @@ pub(super) fn step_pool(state: &mut GameState, dt: f32) {
         }
         if ground || hit {
             ws(state).pool.shots[i].active = false;
-            record_death(state, 0, s.x, s.y);
+            record_death(state, death_kind, s.x, s.y);
             // BasicProjectile.OnCollisionDie: contra un DamageReceiver suena el golpe; contra el suelo, el fallo.
             // WeaponChargeProjectile.Die: el disparo cargado suena su impacto.
             if !s.ex {
@@ -68,6 +70,9 @@ pub(super) fn step_pool(state: &mut GameState, dt: f32) {
             };
             super::super::fx::push(state, k, s.x, s.y, crate::math::atan2f(s.vy, s.vx).to_degrees());
         } else if !on_screen(state, s.x, s.y, SCREEN_PAD) {
+            // AbstractProjectile.Destroy se difiere al final del cuadro. ShotCapture
+            // todavia ve la posicion de salida, pero no hay impacto ni otro tick.
+            record_death(state, death_kind, s.x, s.y);
             ws(state).pool.shots[i].active = false;
         }
     }

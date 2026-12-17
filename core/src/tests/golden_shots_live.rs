@@ -316,9 +316,11 @@ fn sync_minis(live: &Live, state: &mut GameState, frame: u32) {
 /// Proyectiles de Rust por tipo de Steam.
 fn rust_shots(state: &GameState, kind: &str) -> Vec<(f32, f32)> {
     let mut v = rust_alive(state, kind);
-    // Choques de este cuadro: Steam aun muestra el proyectil (dead=0) en el punto del choque.
+    // Choques y salidas de este cuadro: Steam aun muestra el proyectil (dead=0) en su ultima posicion.
     let k = match kind {
-        "Level_Weapon_Spread_Basic" | "Level_Weapon_Charge_Basic" | "Level_Weapon_Spread_Ex_Child" => 0,
+        "Level_Weapon_Spread_Basic" => 0,
+        "Level_Weapon_Charge_Basic" => 5,
+        "Level_Weapon_Spread_Ex_Child" => 6,
         "Level_Weapon_Bouncer_Basic" => 1,
         "Level_Weapon_Boomerang_Basic" => 2,
         "Level_Weapon_Homing_Basic" => 3,
@@ -415,10 +417,10 @@ pub(super) fn compare(live: &mut Live, state: &GameState, frame: u32) {
 /// Zanahoria, cuya vida no se sincroniza. Si una cifra sube, subela aqui.
 const MIN_LIVE: &[(&str, &str, u32, u32)] = &[
     ("trace_veggies_20261204_180133.csv", "Level_Weapon_Homing_Basic", 2890, 2890),
-    ("trace_veggies_20261204_180133.csv", "Level_Weapon_Spread_Basic", 16052, 16054),
+    ("trace_veggies_20261204_180133.csv", "Level_Weapon_Spread_Basic", 16054, 16054),
     ("trace_veggies_20261204_180243.csv", "Level_Weapon_Homing_Basic", 11201, 11248),
     ("trace_veggies_20261204_180243.csv", "Level_Weapon_Homing_Ex", 1854, 1934),
-    ("trace_veggies_20261204_180243.csv", "Level_Weapon_Spread_Basic", 21272, 21340),
+    ("trace_veggies_20261204_180243.csv", "Level_Weapon_Spread_Basic", 21294, 21340),
     ("trace_veggies_20261204_180243.csv", "Level_Weapon_Spread_Ex_Child", 4054, 4054),
     ("trace_veggies_20261204_180552.csv", "Level_Weapon_Bouncer_Basic", 6271, 7314),
     ("trace_veggies_20261204_180552.csv", "Level_Weapon_Bouncer_Ex", 90, 90),
@@ -440,7 +442,7 @@ pub(super) fn report(name: &str, live: &Live) {
             a.missing_type, a.displaced, a.reused, a.first);
         if let Some(&(_, _, min, total)) = MIN_LIVE.iter().find(|m| m.0 == name && m.1 == k) {
             assert_eq!(*tot, total, "{name} {k}: cambio el numero de filas de Steam ({tot} != {total})");
-            assert!(*ok >= min, "{name} {k}: regresion de disparos {ok}/{tot} (minimo {min})");
+            assert!(unique >= min, "{name} {k}: regresion de disparos unicos {unique}/{tot} (minimo {min})");
         }
     }
 }

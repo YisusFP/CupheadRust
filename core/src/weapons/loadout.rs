@@ -79,8 +79,8 @@ pub struct WeaponsState {
     /// Cuadro del parry: las coroutines de las armas (WaitForFixedUpdate, despues de la fisica donde ocurre el parry)
     /// ya ven CupheadTime.FixedDelta = 0, aunque el FixedUpdate de los proyectiles si avanzo.
     pub coroutine_paused: bool,
-    /// Proyectiles que chocaron en este cuadro (tipo, x, y): Steam los sigue mostrando ese cuadro en el punto del
-    /// choque y los marca muertos en el siguiente. 0 linea recta, 1 Lobber, 2 Roundabout, 3 Chaser, 4 Peashooter.
+    /// Ultima posicion del cuadro por choque o salida de camara (tipo, x, y).
+    /// 0 Spread, 1 Lobber, 2 Roundabout, 3 Chaser, 4 Peashooter, 5 Charge, 6 Spread EX.
     pub deaths: [(u8, f32, f32); 16],
     pub n_deaths: u8,
     /// StartEx -> UpdateAim: `aim` (hijo del WeaponManager) toma la rotacion con el LookDirection de la entrada y el
