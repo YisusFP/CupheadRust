@@ -44,6 +44,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-17 21:45 · Codex · Entrega PSP de los cambios de Claude
+- Qué: moví el cfg(test) duplicado de sync a trace_assist del Diablo y entregué los cambios hasta c00f11a.
+- Por qué: std::thread_local! impedía compilar para PSP sin std.
+- Archivos: core/src/levels/devil/mod.rs y BITACORA_IA.md.
+- Decisiones: solo sustituí EBOOT.PBP. Respaldo en ../sesiones/2026-12-17/respaldos/PSP-antes-claude-04.
+- Descartado: nada. PSPLink solo se consultó.
+- Verificado: 369/369 en release, compilación PSP y SHA256 en consola por USB. Logs en ../sesiones/2026-12-17/claude-psp-04.
+- Estado: integrado, etiqueta psp-r20261217-04.
+- Pendiente: probar Goopy, Cagney y Diablo en la consola.
+
 ## 2026-12-17 22:10 · Claude · The Devil fases 2-3 (cabeza gigante y manos): fidelidad
 - Qué: el clip de `devil_giant_head` pasó de 76 % a 95 % de coincidencia con Steam; la fase 1 sigue en 77 %. Tres arreglos de lógica (también afectan al juego) y replay asistido para las decisiones al azar.
   - Murciélagos (`swooper_spawn_cr`): `spawnCount` es `MinMax(3,4).RandomInt()` = `Random.Range(3,4)`, siempre 3 (Rust sacaba 2 o 3); la espera `spawnDelay` corre solo fuera del whince (empieza con `IsWhincing = false`), y si no hay lugar igual espera 1.5 s; `initialSpawnDelay` es 2..3 s (Rust usaba 3..4).
