@@ -26,7 +26,7 @@ pub use self::sim::*;
 pub use self::tall::*;
 
 mod anim;
-mod assist;
+pub(crate) mod assist;
 #[rustfmt::skip]
 mod colliders;
 mod consts;

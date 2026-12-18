@@ -129,3 +129,37 @@ pub fn morph_end_assist() -> Option<bool> {
     #[cfg(not(test))]
     None
 }
+
+// fireflies_cr / clap_cr eligen su patron con Random.Range. El arnes da, por cada ataque de Steam, su primer
+// cuadro y su duracion visible (primer sprite del ataque -> primer sprite de Idle, muestras cada 6 cuadros);
+// el port elige el patron cuya duracion programada se le acerca mas.
+pub const SPAN_TALL_SPIT: u8 = 0;
+pub const SPAN_SHORT_CLAP: u8 = 1;
+
+#[cfg(test)]
+#[derive(Default)]
+pub struct SpanAssist {
+    pub frame: u32,
+    /// (primer cuadro, tipo SPAN_*, cuadros hasta Idle)
+    pub attacks: Vec<(u32, u8, u32)>,
+}
+
+#[cfg(test)]
+std::thread_local! {
+    pub static SPAN_ASSIST: core::cell::RefCell<Option<SpanAssist>> = const { core::cell::RefCell::new(None) };
+}
+
+/// Indice de patron (0..n) cuya duracion `span(j)` en segundos mas se acerca al ataque de Steam que empieza ahora.
+#[cfg(test)]
+pub fn pick_by_span(kind: u8, n: usize, span: impl Fn(usize) -> Option<f32>) -> Option<usize> {
+    let want = SPAN_ASSIST.with(|c| {
+        let c = c.borrow();
+        let a = c.as_ref()?;
+        let f = a.frame as i64;
+        a.attacks
+            .iter()
+            .find(|e| e.1 == kind && (e.0 as i64) >= f - 10 && (e.0 as i64) <= f + 120)
+            .map(|e| e.2 as f32 / 60.0)
+    })?;
+    (0..n).filter_map(|j| span(j).map(|d| (j, (d - want).abs()))).min_by(|a, b| a.1.total_cmp(&b.1)).map(|e| e.0)
+}

@@ -58,8 +58,26 @@ pub fn build_rage(s: &mut Sched, rng: &mut u32, w: f32, p: &ShortRage) {
 pub fn build_clap(s: &mut Sched, rng: &mut u32, w: f32, p: &ShortClap) {
     s.clear();
     let angle = p.angles[rand_int(rng, 0, p.angles.len() as i32) as usize];
-    let mut dir_down = rand_bool(rng); // clapDirection inicial (Down/Up)
-    let pat = p.patterns[rand_int(rng, 0, p.patterns.len() as i32) as usize];
+    let dir_down = rand_bool(rng); // clapDirection inicial (Down/Up)
+    #[allow(unused_mut)]
+    let mut i = rand_int(rng, 0, p.patterns.len() as i32) as usize;
+    #[cfg(test)]
+    {
+        // Golden Master: clap.patterns[Random.Range] cuya duracion (Clap_Start -> Idle) es la de Steam
+        let span = |j: usize| {
+            let mut s2 = Sched::new();
+            build_clap_with(&mut s2, w, p, angle, dir_down, p.patterns[j]);
+            s2.anim_at(K_ANIM, SA_IDLE as f32).map(|t| t - w)
+        };
+        if let Some(j) = super::assist::pick_by_span(super::assist::SPAN_SHORT_CLAP, p.patterns.len(), span) {
+            i = j;
+        }
+    }
+    build_clap_with(s, w, p, angle, dir_down, p.patterns[i]);
+}
+
+fn build_clap_with(s: &mut Sched, w: f32, p: &ShortClap, angle: f32, mut dir_down: bool, pat: &str) {
+    s.clear();
     let mut kv = [(0u8, 0.0f32); 12];
     let n = parse_kv(pat, &mut kv);
     let mut t = uwait(1.0 + p.shot_delay);

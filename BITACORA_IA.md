@@ -41,7 +41,6 @@ Plantilla:
 
 ## En curso
 
-- (nadie)
 
 ## Historial
 
@@ -180,3 +179,14 @@ Plantilla:
 ## Antes de esta bitácora
 
 El historial anterior está en `git log` (casi todo a nombre de Yisus o JesusAlonsoFelixPerez) y en `../sesiones/<fecha>/`, indexado en `../sesiones/indice.csv`.
+
+## 2026-12-17 — Claude — Ranas: patron de luciernagas y aplausos en el replay asistido
+- **Qué:** `fireflies_cr` (alta) y `clap_cr` (baja) eligen `patterns[Random.Range]`; en tests el puerto elige el patron cuya duracion programada coincide con la vista en Steam.
+- **Por qué:** el patron sorteado cambiaba la duracion del ataque y desfasaba todo lo que venia despues (p. ej. 185833: primera rabia 84 cuadros antes, 232649: segunda rabia 90 antes).
+- **Archivos:** `core/src/levels/frogs/{tall,short,sched,assist,mod}.rs`, `core/src/tests/golden_frogs_sync.rs` (nuevo), `core/src/tests/golden_master/{mod,replay}.rs`, `MAPA.md`.
+- **Decisiones:** se sigue llamando al RNG (no cambia el flujo); solo se sustituye el indice. Referencia: `FrogsLevelTall.fireflies_cr`, `FrogsLevelShort.clap_cr`. Sesgo `SPAN_SPIT_BIAS = 0.25 s` medido entre Spit_Start->Spit_Shoot_End y el sprite spit->idle de Steam (muestras cada 6 cuadros).
+- **Descartado:** medir hasta el evento Idle del Sched (incluye el hesitate y el codigo, no el Animator): elegia patrones malos y bajo la baja al 75 %.
+- **Verificado:** `cargo test --release` 368/368, debug 368/368, 0 warnings. Fidelidad de sprites: baja 82 % -> 88 %, alta 93 % -> 93 %.
+- **Estado:** hecho.
+- **Pendiente:** desfase fijo de ~6 cuadros en intro->idle de la baja; en Normal los 3 patrones de aplauso duran igual (no se distinguen).
+

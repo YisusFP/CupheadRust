@@ -62,11 +62,34 @@ pub fn fan_force(t: f32, t_end: f32, power: f32) -> f32 {
     }
 }
 
+/// Sesgo medido entre la duracion programada (Spit_Start -> Spit_Shoot_End) y la vista en el _av.jsonl de
+/// Steam (primer sprite spit -> primer idle, muestras cada 6 cuadros): ~0.25 s en las 5 trazas.
+#[cfg(test)]
+const SPAN_SPIT_BIAS: f32 = 0.25;
+
 /// fireflies_cr: escupe luciernagas segun el patron elegido.
 /// `w` = espera del Animator en Idle antes de Spit (Idle -> Spit tiene Has Exit Time).
 pub fn build_fireflies(s: &mut Sched, rng: &mut u32, w: f32, p: &TallFireflies) {
+    #[allow(unused_mut)]
+    let mut i = rand_int(rng, 0, p.patterns.len() as i32) as usize;
+    #[cfg(test)]
+    {
+        // Golden Master: fireflyProperties.patterns[Random.Range] cuya duracion (Spit -> Idle) es la de Steam
+        let r0 = *rng;
+        let span = |j: usize| {
+            let (mut s2, mut r2) = (Sched::new(), r0);
+            build_fireflies_with(&mut s2, &mut r2, w, p, p.patterns[j]);
+            s2.anim_at(K_T_ANIM, TA_SPIT_SHOOT_END as f32).map(|t| t - w - SPAN_SPIT_BIAS)
+        };
+        if let Some(j) = super::assist::pick_by_span(super::assist::SPAN_TALL_SPIT, p.patterns.len(), span) {
+            i = j;
+        }
+    }
+    build_fireflies_with(s, rng, w, p, p.patterns[i]);
+}
+
+fn build_fireflies_with(s: &mut Sched, rng: &mut u32, w: f32, p: &TallFireflies, pat: &str) {
     s.clear();
-    let pat = p.patterns[rand_int(rng, 0, p.patterns.len() as i32) as usize];
     let mut kv = [(0u8, 0.0f32); 12];
     let n = parse_kv(pat, &mut kv);
     s.push(w, K_T_ANIM, TA_SPIT_START as f32, 0.0);

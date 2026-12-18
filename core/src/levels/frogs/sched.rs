@@ -38,6 +38,12 @@ impl Sched {
         Sched { ev: [Ev { t: 0.0, kind: 0, a: 0.0, b: 0.0 }; MAX_EV], n: 0, i: 0, t: 0.0 }
     }
 
+    /// Tiempo del primer evento `kind` con argumento `a` (solo tests: duracion de un ataque programado).
+    #[cfg(test)]
+    pub fn anim_at(&self, kind: u8, a: f32) -> Option<f32> {
+        self.ev[..self.n as usize].iter().find(|e| e.kind == kind && e.a == a).map(|e| e.t)
+    }
+
     pub fn clear(&mut self) {
         self.n = 0;
         self.i = 0;

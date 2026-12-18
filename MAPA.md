@@ -601,6 +601,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/tests/golden_forest.rs](core/src/tests/golden_forest.rs)
 - [core/src/tests/golden_forest_enemies.rs](core/src/tests/golden_forest_enemies.rs)
 - [core/src/tests/golden_frogs.rs](core/src/tests/golden_frogs.rs)
+- `core/src/tests/golden_frogs_sync.rs`: duracion de cada escupida/aplauso de Steam para elegir el patron de fireflies_cr / clap_cr en el replay asistido.
 - [core/src/tests/golden_house.rs](core/src/tests/golden_house.rs)
 - [core/src/tests/golden_master/mod.rs](core/src/tests/golden_master/mod.rs)
 - [core/src/tests/golden_master/replay.rs](core/src/tests/golden_master/replay.rs)

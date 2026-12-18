@@ -21,6 +21,8 @@ mod forest_en;
 mod forest_gm;
 #[path = "../golden_frogs.rs"]
 mod frogs_gm;
+#[path = "../golden_frogs_sync.rs"]
+mod frogs_sync_gm;
 #[path = "../golden_tree_logs.rs"]
 mod golden_tree_logs;
 #[path = "../golden_house.rs"]
