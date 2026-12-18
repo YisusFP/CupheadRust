@@ -22,6 +22,15 @@ class SteamTests(unittest.TestCase):
             self.assertEqual(((k&3)-1,((k>>2)&3)-1),(int(r['move_x']),int(r['move_y'])))
             self.assertEqual([(k>>j)&1 for j in range(4,11)],[int(r[b]) for b in BUTTONS])
 
+    @unittest.skipUnless(TRACE.exists(), 'Necesita la grabación local de Steam')
+    def test_assisted_preserves_buttons(self):
+        raw, _ = convert(TRACE)
+        timed, _ = convert(TRACE, timed=True, seed=1544721)
+        keys = struct.unpack('<2908H',timed[28:])
+        self.assertEqual([k & 4095 for k in keys],list(struct.unpack('<2908H',raw[28:])))
+        self.assertEqual([i for i,k in enumerate(keys) if k & 4096],[1091,1155,1211,2179])
+        self.assertEqual(sum(bool(k & 8192) for k in keys),15)
+
     def test_bad_take(self):
         m = dict(source='steam',level='veggies',mode='Normal',charm='charm_smoke_dash',
                  weapon='level_weapon_spreadshot',weapon2='level_weapon_bouncer',

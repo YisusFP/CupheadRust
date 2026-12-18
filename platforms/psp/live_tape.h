@@ -4,6 +4,7 @@
 #include <initializer_list>
 #include <cstdio>
 #include <cstring>
+#include <cmath>
 
 namespace tape {
 constexpr unsigned limit=60*180, magic=0x31524c43;
@@ -42,13 +43,14 @@ inline unsigned checksum(const Take& t){
     return v;
 }
 inline unsigned size(){return sizeof(Header)+data.h.count*sizeof(uint16_t);}
+constexpr unsigned steamProfile=0x53540001, eventProfile=steamProfile+1;
 inline bool valid(unsigned bytes,unsigned choice){
     auto& h=data.h;
     if(bytes<sizeof(Header)||h.version!=magic||h.choice!=choice||!h.count||h.count>limit||
        bytes!=size()||checksum(data)!=h.checksum)return false;
     for(unsigned i=0;i<h.count;++i){
         unsigned k=data.keys[i];
-        if(k>=4096 || (k&3)==3 || (k&12)==12)return false;
+        if(k>=(h.config==eventProfile?16384u:4096u) || (k&3)==3 || (k&12)==12)return false;
     }
     return true;
 }
@@ -68,19 +70,42 @@ inline void observe(float x,float y,int hp){
     hash=mix(mix(mix(hash,a),b),unsigned(hp));
 }
 // Profile 1 is a Steam Root Pack trace starting at Level.Started.
-constexpr unsigned steamProfile=0x53540001;
 struct Sample {float x,y;int32_t hp;float boss;};
 static_assert(sizeof(Sample)==16 && sizeof(Header)==28);
 inline Sample samples[3072];
 inline bool steam=false,armSteam=false;
 inline bool compatible(){
-    return data.h.choice==0 && data.h.config==steamProfile && data.h.count<=3072;
+    return data.h.choice==0 && (data.h.config==steamProfile || data.h.config==eventProfile) && data.h.count<=3072;
 }
 inline void equipSteam(GameState& s){
     game_set_difficulty(&s,1);
     game_set_weapon(&s,WEAPON_SPREAD,WEAPON_BOUNCER);
     game_set_charm(&s,CHARM_SMOKE_DASH);
     game_set_super(&s,SUPER_NONE);
+}
+// Assisted reference clock. No writes to player motion, hit points or damage.
+inline bool beforeEvents(GameState& s,unsigned k){
+    if(data.h.config!=eventProfile)return false;
+    if(s.enemy.phase==2 && s.veggies.carrot_beam_state>=3 && s.enemy_shot_count<15){
+        bool ring=k&8192;
+        if(ring && s.veggies.carrot_beam_state==3){
+            // Unity aims between fixed updates, before this tick's player input.
+            float dx=s.x+9.f,dy=s.y+(s.grounded?62.f:57.f)-280.3f;
+            float norm=std::sqrt(dx*dx+dy*dy);
+            if(norm>0.f){
+                s.enemy.beam_vx=800.f*dx/norm;
+                s.enemy.beam_vy=800.f*dy/norm;
+                s.veggies.carrot_beam_state=4;
+            }
+        }
+        s.veggies.carrot_beam_timer=ring?0.f:1.f;
+    }
+    bool hold=(k&4096) && s.ex_timer>0 && !s.ex_fired;
+    if(hold)s.ex_timer+=1.f/60;
+    return hold;
+}
+inline void afterEvents(GameState& s,bool hold){
+    if(hold && s.ex_timer>0)s.ex_timer-=1.f/60;
 }
 #ifdef __PSP__
 inline void report(const char* event){
@@ -152,7 +177,7 @@ inline unsigned prepare(unsigned choice,unsigned seed){
 inline void configure(unsigned config){
     if(mode==Capture){data.h.config=config;report("RECORD");}
     if(mode==Replay){
-        if(steam){report("STEAM_PLAY");return;}
+        if(steam){report(data.h.config==eventProfile?"STEAM_EVENTS":"STEAM_PLAY");return;}
         if(data.h.config!=config){mode=Off;report("WRONG_LOADOUT");}
         else report("PLAY");
     }

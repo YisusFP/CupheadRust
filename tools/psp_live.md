@@ -180,3 +180,20 @@ cl /std:c++17 /EHsc tools\test_steam_live.cpp core\target\release\cuphead_core.l
 ~~~
 
 Usa --compare con la ruta de steam_pc.bin para revisar el resultado de PC.
+
+### Reloj asistido de Steam para la toma 225815
+
+Para reproducir la prueba de fidelidad con la configuración de arriba:
+
+~~~powershell
+python tools/steam_to_live.py $trace "$pc/host" --events --seed 1544721
+python tools/psp_pad.py $pc steam
+# Después de STEAM_EVENTS y STEAM_EARLY o STEAM_DONE en la sesión actual
+python tools/steam_to_live.py $trace "$pc/host" --events --seed 1544721 --compare "$pc/host/steam_actual.bin"
+~~~
+
+El perfil 0x53540002 conserva los 12 bits originales. El bit 12 difiere el evento de disparo EX un paso según _ev.csv y el 13 marca la creación de cada uno de los 15 anillos según _shots.csv. El jefe apunta a la posición del jugador antes del paso. La semilla de Rust 1544721 se eligió por el patrón de lágrimas y las cinco posiciones iniciales de zanahorias (-500, 500, -300, 600, -400). Es aproximada y no equivale al estado interno de Unity. Este modo sirve para aislar diferencias. No mide la fidelidad autónoma del reloj de los ataques.
+
+En PSP la toma termina al ganar o perder. STEAM_EARLY también aparece al ganar antes del final del CSV. Comprueba la última muestra. En PC el verificador sigue avanzando durante la animación de victoria hasta consumir la toma y comunica el primer tick de KO (base 1). Las filas de comparación usan base 0.
+
+Para repetir el control solo con entradas, vuelve a convertir sin --events ni --seed. Usa el mismo perfil al comparar. La vida calculada a partir de las fases descarta el daño que supera la vida restante de cada verdura, mientras el contador agregado de Unity puede incluirlo.

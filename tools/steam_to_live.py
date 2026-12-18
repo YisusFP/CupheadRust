@@ -21,7 +21,34 @@ def read(path):
     return meta, list(csv.DictReader(lines))
 
 
-def convert(path):
+def event_flags(path, events, rows):
+    # The PC records animation events between fixed ticks. Never read HP or
+    # positions here. Mark only 1-tick EX deferrals and ring creation ticks.
+    flags = [0]*len(rows)
+    _, timeline = read(path.with_name(path.stem+'_ev.csv'))
+    start = None
+    for e in timeline:
+        if e['event'] == 'ex_start':
+            start = int(e['next_row'])-1
+        elif e['event'] == 'ex_fire':
+            tick = int(e['next_row'])
+            if start is None or not 0 <= start < tick < len(rows) or tick-start not in (16,17):
+                raise ValueError('Cadencia EX incompatible')
+            if tick-start == 17:
+                flags[tick-1] |= 4096
+            start = None
+    for e in events:
+        if e['kind']=='S' and e['type']=='Veggies_Carrot_Hypno_Ring*':
+            tick = int(e['frame'])
+            if not 0 <= tick < len(rows) or flags[tick]&8192:
+                raise ValueError('Anillo fuera de la toma o duplicado')
+            flags[tick] |= 8192
+    if sum(bool(k & 8192) for k in flags) != 15:
+        raise ValueError('Este perfil requiere una tanda completa de 15 anillos')
+    return flags
+
+
+def convert(path, timed=False, seed=None):
     m, rows = read(path)
     for k, v in dict(source='steam', level='veggies', mode='Normal', charm='charm_smoke_dash',
                      weapon=WEAPONS[0], weapon2=WEAPONS[1], start_hp='3', super_meter='0').items():
@@ -37,6 +64,7 @@ def convert(path):
             if not 0 <= i < len(rows) or i in swaps or e['value'] != WEAPONS[(len(swaps)+1)%2]:
                 raise ValueError(f'Cambio de arma ambiguo en {i}')
             swaps.add(i)
+    flags = event_flags(path,events,rows) if timed else [0]*len(rows)
     keys = []
     for i, r in enumerate(rows):
         x, y = int(r['move_x']), int(r['move_y'])
@@ -44,15 +72,18 @@ def convert(path):
                 or max(abs(x),abs(y)) > 1 or any(r[b] not in ('0','1') for b in BUTTONS)):
             raise ValueError(f'Entrada incompatible en {i}')
         k = (x+1) | ((y+1)<<2) | ((i in swaps)<<11)
-        keys.append(k | sum(int(r[b]) << j for j,b in enumerate(BUTTONS,4)))
-    header = (0x31524c43,0,int(m['seed'],0),PROFILE,len(rows),0)
+        keys.append(flags[i] | k | sum(int(r[b]) << j for j,b in enumerate(BUTTONS,4)))
+    seed = int(m['seed'],0) if seed is None else seed
+    if not 0 < seed <= 0xffffffff:
+        raise ValueError('Semilla fuera de rango')
+    header = (0x31524c43,0,seed,PROFILE+int(timed),len(rows),0)
     h = 2166136261
     for v in (*header,*keys):
         h = (h ^ v)*16777619 & 0xffffffff
     return struct.pack(f'<7I{len(keys)}H',*header,h,*keys), rows
 
 
-def compare(path, data, rows):
+def compare(path, data, rows, trace):
     raw = path.read_bytes()
     if raw[:28] != data[:28] or not 0 < len(raw)-28 <= len(rows)*16 or (len(raw)-28)%16:
         raise ValueError('Muestras incompletas o de otra toma')
@@ -67,6 +98,16 @@ def compare(path, data, rows):
         previous = active
         samples[i] = x,y,hp,max(0,active)+sum(remaining)
     print(f'Ticks reproducidos {len(samples)}/{len(rows)}')
+    ko = next((i for i,s in enumerate(samples) if s[3] <= 0),None)
+    steam_ko = next((i for i,r in enumerate(rows) if float(r['boss_hp']) <= 0),None)
+    print('HP final',samples[-1][2], 'KO Live (frame)',ko, 'vida total Steam a cero (frame)',steam_ko)
+    boss = trace.with_name(trace.stem+'_boss.csv')
+    if boss.exists():
+        _, events = read(boss)
+        death = next((int(e['frame']) for e in events if e['kind']=='A' and
+                      e['info']=='anim_level_veggies_carrot_death'),None)
+        if death is not None and ko is not None:
+            print('Animación de derrota Steam (frame)',death,'diferencia Live',ko-death)
     for j,field in enumerate(('x','y','hp','boss_hp')):
         diffs = [(i,float(r[field]),s[j]) for i,(r,s) in enumerate(zip(rows,samples))
                  if abs(float(r[field])-s[j]) > .05]
@@ -78,12 +119,14 @@ if __name__ == '__main__':
     parser.add_argument('csv',type=Path)
     parser.add_argument('host',type=Path)
     parser.add_argument('--compare',type=Path)
+    parser.add_argument('--events',action='store_true',help='Reloj asistido por los eventos de Steam')
+    parser.add_argument('--seed',type=lambda s:int(s,0),help='Semilla alternativa del port')
     args = parser.parse_args()
-    data, rows = convert(args.csv)
+    data, rows = convert(args.csv,args.events,args.seed)
     print(f'{len(rows)} ticks, {len(rows)/60:.3f} s, {len(data)} B, checksum {struct.unpack_from("<I",data,24)[0]:08X}')
-    print('Semilla de referencia del mod. No reproduce el estado aleatorio de Unity.')
+    print('Con eventos' if args.events else 'Solo entradas', 'semilla',struct.unpack_from('<I',data,8)[0], '(no restaura el RNG de Unity)')
     if args.compare:
-        compare(args.compare,data,rows)
+        compare(args.compare,data,rows,args.csv)
     else:
         temp = args.host/'steam_take.tmp'
         temp.write_bytes(data)

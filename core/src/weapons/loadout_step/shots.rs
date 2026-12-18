@@ -144,7 +144,7 @@ pub(super) fn step_boomerangs(state: &mut GameState, dt: f32) {
         }
         boomerang::update(&mut b, dt);
         let off = b.stage == 2 && !on_screen(state, b.x, b.y, SCREEN_PAD); // headedOffscreen
-        if hit_boss(state, b.x, b.y, BOOMERANG_BASIC_RADIUS, boomerang::DAMAGE, false) {
+        if hit_projectile(state, b.x, b.y, BOOMERANG_BASIC_RADIUS, boomerang::DAMAGE, false, true) {
             b.active = false;
             record_death(state, 2, b.x, b.y);
             super::super::sfx::emit(state, super::super::sfx::WSFX_SHOOT_HIT);

@@ -62,6 +62,14 @@ pub(super) fn step_ex_active(state: &mut GameState, input: &InputState, dt: f32,
     state.locked = false;
     state.jump_holding = false;
     state.y_norm = 0.0;
+    // Steam veggies 225815: cambiar de arma durante el EX reinicia el disparo
+    // basico del arma entrante (Spread f1103, Lobber f1152). Mantener su cadencia.
+    if weapons::loadout::ws_ref(state).switched_in_ex
+        && matches!(weapons::loadout::active_weapon(state), WEAPON_SPREAD | WEAPON_BOUNCER)
+    {
+        weapons::loadout::latch_only(state, input);
+        weapons::loadout::step_fire(state, input, input.shoot_held, dt);
+    }
     let elapsed = (EX_DURATION - state.ex_timer).max(0.0);
     if !state.ex_fired && ex_fire_due(elapsed) {
         state.ex_fired = true;

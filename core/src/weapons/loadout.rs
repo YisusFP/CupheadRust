@@ -66,6 +66,7 @@ pub struct WeaponsState {
     pub fire_ready: bool,
     /// try_shoot corrio este cuadro (si no, el WeaponManager no tenia `firing`: EX, golpe, etc.).
     pub shot_seen: bool,
+    pub switched_in_ex: bool,
     /// `t` de fireWeapon_cr de cada arma equipada (primaria, secundaria) mientras no esta en uso.
     pub slot_fire_t: [f32; 2],
     /// EX disparado en el cuadro anterior, por crear.
@@ -148,6 +149,7 @@ impl WeaponsState {
             cur_running: false,
             fire_ready: false,
             shot_seen: false,
+            switched_in_ex: false,
             pending_ex: false,
             urand: [123_456_789, 362_436_069, 521_288_629, 88_675_123],
             cam_bounds: (0.0, 0.0),
@@ -273,7 +275,9 @@ pub fn on_switch(state: &mut GameState) {
     // Cada AbstractLevelWeapon tiene su propio `t` y solo lo avanza mientras es CurrentWeapon: se guarda el del
     // arma que sale y se recupera el de la que entra (Steam 180758 f5600: el Peashooter dispara al volver).
     let new_slot = state.weapon_slot as usize & 1;
+    let in_ex = state.ex_timer > 0.0;
     let w = ws(state);
+    w.switched_in_ex = in_ex;
     w.slot_fire_t[new_slot ^ 1] = w.fire.t;
     w.fire.t = w.slot_fire_t[new_slot];
     w.fire_ready = false;

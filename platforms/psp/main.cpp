@@ -494,11 +494,14 @@ int main() {
             const bool waiting=tape::steam && tape::mode==tape::Replay && state.intro_state==INTRO_STATE_BATTLE;
             if(waiting)frame.game={};
             else if(tape::input(frame.game))game_switch_weapon(&state);
+            const bool holdEx=!waiting && tape::mode==tape::Replay && tape::steam &&
+                tape::beforeEvents(state,tape::data.keys[tape::index]);
 #endif
             gu_count_tick(state.level_id);
             ++perf::frame.ticks;
             { perf::Timer timer(perf::frame.logic); psp_core_update(&state,&frame.game,1.f/60.f); }
 #ifdef CUPHEAD_LIVE
+            tape::afterEvents(state,holdEx);
             bool replayTick=tape::mode==tape::Replay;
             if(!waiting && replayTick && tape::steam)
                 tape::samples[tape::index]={state.x,state.y,state.hp,state.enemy.hp};

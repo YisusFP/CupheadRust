@@ -47,7 +47,17 @@ pub(super) fn step_bouncer_ex(state: &mut GameState, dt: f32) {
         if ground || touch {
             // Die(): WeaponArcProjectileExplosion en la posicion del proyectil
             b.active = false;
-            hit_boss(state, b.x, b.y, BOUNCER_EX_EXPLOSION_RADIUS, bouncer_ex::DAMAGE, true);
+            let radius = BOUNCER_EX_EXPLOSION_RADIUS;
+            if state.level_id == LEVEL_VEGGIES {
+                // WeaponArcProjectileExplosion alcanza a cada receptor en el area
+                // aunque tambien toque al jefe (Steam 225815 f1950).
+                if enemy_hit_circle(b.x, b.y, radius, state) {
+                    damage_boss(state, bouncer_ex::DAMAGE, false, true);
+                }
+                hit_area_secondary(state, b.x, b.y, radius, bouncer_ex::DAMAGE);
+            } else {
+                hit_boss(state, b.x, b.y, radius, bouncer_ex::DAMAGE, true);
+            }
             super::super::fx::push(state, super::super::fx::FX_BOUNCER_EX_EXPLODE, b.x, b.y, 0.0);
             super::super::sfx::emit(state, super::super::sfx::WSFX_BOUNCER_EX_EXPLODE);
         }

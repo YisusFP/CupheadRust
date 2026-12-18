@@ -300,3 +300,19 @@ fn charge_full_onion_contact_matches_steam_180552() {
         assert_eq!(charge::full_circle_hit(&pool.shots[0], DT, 0.0, -115.0, 220.0), frame == 3771);
     }
 }
+
+#[test]
+fn spread_after_switch_during_lobber_ex_uses_ex_origin() {
+    let mut s = fresh_state(42);
+    crate::init::game_set_weapon(&mut s, WEAPON_BOUNCER, WEAPON_SPREAD);
+    s.ex_timer = 0.2;
+    s.ex_fired = true;
+    s.ex_aim_x = 1;
+    crate::init::game_switch_weapon(&mut s);
+    let mut input = empty_input();
+    input.shoot_held = true;
+    let (x, y) = (s.x, s.y);
+    game_update(&mut s, &input, DT);
+    let pool = &crate::weapons::loadout::ws_ref(&s).pool;
+    assert_eq!(pool.shots.iter().filter(|b| b.active && b.x == x && b.y == y + 54.0).count(), 5);
+}

@@ -24,8 +24,8 @@ pub(crate) fn mini_carrot_hurtbox_hit(bx: f32, by: f32, rad: f32, eb: &EnemyBull
     let dy = by - eb.y;
     let proj_f = (dx * fx + dy * fy).abs();
     let proj_r = (dx * -fy + dy * fx).abs();
-    let cf = (proj_f - 37.5 * scale).max(0.0);
-    let cr = (proj_r - 17.5 * scale).max(0.0);
+    let cf = (proj_f - 75.0 * scale).max(0.0);
+    let cr = (proj_r - 35.0 * scale).max(0.0);
     cf * cf + cr * cr <= rad * rad
 }
 

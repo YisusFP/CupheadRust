@@ -69,6 +69,10 @@ fn arena_floor_y(state: &GameState) -> f32 {
 /// mismo orden que las balas del Peashooter (bullets.rs): jefe, Rabano secreto y mini zanahorias
 /// (Veggies_Carrot_Homing, CarrotHitbox). Devuelve true si pego.
 fn hit_boss(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32, ex: bool) -> bool {
+    hit_projectile(state, x, y, r, dmg, ex, false)
+}
+
+fn hit_projectile(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32, ex: bool, roundabout: bool) -> bool {
     if state.hp <= 0 || state.level_won {
         return false;
     }
@@ -79,22 +83,38 @@ fn hit_boss(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32, ex: bool) -
             return true;
         }
     }
-    hit_secondary(state, x, y, r, dmg, ex)
+    hit_targets(state, x, y, r, dmg, ex, if roundabout { Contact::Roundabout } else { Contact::Single })
+}
+
+enum Contact { Single, Area, Roundabout }
+
+fn hit_area_secondary(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32) {
+    hit_targets(state, x, y, r, dmg, true, Contact::Area);
 }
 
 fn hit_secondary(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32, ex: bool) -> bool {
+    hit_targets(state, x, y, r, dmg, ex, Contact::Single)
+}
+
+fn hit_targets(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32, ex: bool, contact: Contact) -> bool {
+    let area = matches!(contact, Contact::Area);
+    // Conservar el alcance anterior de Roundabout hasta revisar el barrido
+    // de regreso (regresion de una muestra en Steam 180758).
+    let scale = if matches!(contact, Contact::Roundabout) { 0.5 } else { 1.0 };
+    let mut hit = false;
     if state.veggies.radish.active && !state.veggies.radish.dead {
         let (rcx, rcy, rhw, rhh) = radish_hurtbox(&state.veggies.radish);
         if (x - rcx).abs() < rhw + r && (y - rcy).abs() < rhh + r {
             damage_radish(state, dmg, !ex, true);
-            return true;
+            hit = true;
+            if !area { return true; }
         }
     }
     for idx in 0..MAX_ENEMY_BULLETS {
         let eb = state.enemy_bullets[idx];
         if eb.active
             && crate::levels::veggies::carrot_minis::collider_on(&eb)
-            && mini_carrot_hurtbox_hit(x, y, r, &eb, mini_scale(idx))
+            && mini_carrot_hurtbox_hit(x, y, r, &eb, mini_scale(idx) * scale)
         {
             let effective_dmg = dmg * super::loadout::charm_damage_mult(state);
             if !ex {
@@ -105,10 +125,11 @@ fn hit_secondary(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32, ex: bo
                 state.enemy_bullets[idx].death_delay = 0.10;
                 state.sfx_flags |= SFX_CARROT_BOMB;
             }
-            return true;
+            hit = true;
+            if !area { return true; }
         }
     }
-    false
+    hit
 }
 
 /// Impacto simultaneo (WeaponChargeExBurst / DamageDealer): dana a cada blanco solapado.

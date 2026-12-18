@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 12:44 · Codex · Victoria de verduras con reloj asistido en PSP-1000
+- Qué: disparos básicos tras cambiar a Spread/Lobber durante EX, origen de pose EX y temporizador compartido. Explosión de Lobber contra múltiples receptores y semiejes 75/35 de CarrotHitbox. Perfil opcional de eventos de Steam.
+- Por qué: faltaba carga para el cuarto EX y sobrevivían mini zanahorias alcanzadas.
+- Archivos: core/src/{player/ex.rs,weapons/{hits.rs,loadout.rs,loadout_fire.rs,loadout_step/{mod,shots,ex}.rs},tests/veggies_diff.rs}, platforms/psp/{live_tape.h,main.cpp}, tools/{steam_to_live.py,test_steam_live.cpp,test_steam_to_live.py,psp_live.md}.
+- Decisiones: --events --seed 1544721 aproxima el patrón observado. Sincroniza cuatro disparos EX y 15 anillos sin copiar posiciones, daño ni HP. Roundabout básico conserva el alcance anterior por regresión de una muestra en 180758.
+- Descartado: considerar la semilla aproximada equivalente al estado de Unity. PC solo entradas 2404 pasos vs 2149 iniciales. Solo semilla 2404, solo eventos 2403. Los tres pierden.
+- Verificado: 370 pruebas release, 12 Python, MSVC, PRX 71E9DF5F. Toma 4CC5D316 sesión 20261218-124234-223437 a 333 MHz. Victoria con 1 HP confirmada por Yisus. 2598 muestras PSP idénticas a PC hasta KO. PC consumió los 2908 ticks incluyendo la victoria. Respaldos -pc.bin, -steam.bin y -toma.bin en registros.
+- Estado: CupheadLive desde PC, sin instalar. KO frame 2597 contra primera animación Steam 2587. Primera diferencia de posición a 2412. Vida del jugador difiere en 4 pasos hasta KO.
+- Pendiente: reloj autónomo, RNG, impacto inicial f109, diferencias de daño agregado, escala de mini zanahorias y barrido de Roundabout. Rust nightly avisa de tres flags MIPS inestables del build habitual.
+
 ## 2026-12-18 12:30 · Codex · Steam a CupheadLive, verduras en PSP-1000
 - Qué: conversor CLR1 de controles y cambios W, orden steam, muestras por tick y comparación con Steam y con el core de PC.
 - Por qué: medir diferencias sin forzar la trayectoria ni el daño.

@@ -12,6 +12,7 @@ use super::*;
 
 /// Al empezar un EX, Charge suelta inmediatamente si estaba cargando (en C#, IsShooting pasa a false).
 pub fn on_ex_start(state: &mut GameState, input: &InputState, dt: f32) {
+    ws(state).switched_in_ex = false;
     if active_weapon(state) == WEAPON_CHARGE {
         let w = ws(state);
         if w.charge.charging || w.charge.already_released {
@@ -66,6 +67,8 @@ pub fn step_fire(state: &mut GameState, _input: &InputState, firing: bool, dt: f
         w_ref.prev_grounded,
         w_ref.prev_running,
     );
+    // Pose EX, incluso en el aire (Steam 225815, f1103 y f1954).
+    let (mx, my) = if state.ex_timer > 0.0 && w_ref.switched_in_ex { (0.0, 54.0) } else { (mx, my) };
     let (x, y) = (px + mx, py + my);
     // Steam 180133 f155: al girar el origen ya mira a la derecha, pero el abanico
     // conserva el angulo de UpdateAim. GetBulletRotation usa la pose actual al agacharse.
@@ -168,6 +171,11 @@ pub(super) fn spawn_ex(state: &mut GameState) {
     if weapon == WEAPON_PEASHOT {
         fire_peashot_ex(state);
         return;
+    }
+    if ws_ref(state).switched_in_ex && matches!(weapon, WEAPON_SPREAD | WEAPON_BOUNCER) {
+        let w = ws(state);
+        w.fire.t = 0.0;
+        w.fire_ready = false;
     }
     state.super_used = state.super_used.saturating_add(1);
     let (x, y) = (state.x, state.y + 70.0);
