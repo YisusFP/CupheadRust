@@ -40,6 +40,33 @@ def command(*args):
     return b''.join(arg.encode('ascii')+b'\0' for arg in args)+b'\1'
 
 
+SLOW_FIELDS = (
+    'kind seq start_us frames elapsed_us max_us level phase sub underground mode ticks x y hp free_kb '
+    'rust_us music_us music_read_us tex_read_us tex_copy_us gu_wait_us draw_us swap_us tex_bytes '
+    'async_latency_us hits misses prefetched draw_calls errors overwritten texture longest_read_us '
+    'attempt slot_waits slot_deferred music_worker_us music_underruns'
+).split()
+
+
+def slow_sample(line):
+    row=line.rstrip().split(',')
+    if len(row)!=len(SLOW_FIELDS) or row[0]!='CHS':
+        return None
+    row[0]='slow'
+    try:
+        v={k:int(x) for k,x in zip(SLOW_FIELDS,row) if k not in ('kind','texture')}
+    except ValueError:
+        return None
+    level=v['level']
+    name=LEVELS[level] if 0<=level<len(LEVELS) else str(level)
+    texture=row[SLOW_FIELDS.index('texture')] or '-'
+    msg=(f"  TIRON {name} intento {v['attempt']}  {v['max_us']/1000:.2f} ms  "
+         f"CPU logica {v['rust_us']/1000:.2f}  GE {v['gu_wait_us']/1000:.2f}  "
+         f"lectura {v['tex_read_us']/1000:.2f}  texturas {v['tex_copy_us']/1000:.2f} ms  "
+         f"fallos {v['misses']}  pos ({v['x']},{v['y']})  {texture}")
+    return row, msg if v['max_us']>=25000 or v['errors'] or v['music_underruns'] else None
+
+
 def sample(line):
     parts = line.strip().split(',')
     if (parts[0],len(parts)) not in (('CH1',17),('CH2',len(FIELDS)+1)):
@@ -105,6 +132,7 @@ def monitor(stack, directory, port=PORT):
     base=directory/datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
     log=stack.enter_context(base.with_suffix('.log').open('x',encoding='utf8',buffering=1))
     writer=csv.writer(stack.enter_context(base.with_suffix('.csv').open('x',newline='',buffering=1)))
+    slow_writer=None
     audit = Audit()
     width = 0
     print('Registro',base,flush=True)
@@ -149,6 +177,20 @@ def monitor(stack, directory, port=PORT):
                         shell.sendall(command('exit'))
                         time.sleep(2)
                         return
+                    detail=slow_sample(line) if line.startswith('CHS,') else None
+                    if detail:
+                        if slow_writer is None:
+                            folder=directory/'detalle'
+                            folder.mkdir(exist_ok=True)
+                            path=folder/base.with_suffix('.csv').name
+                            slow_writer=csv.writer(stack.enter_context(path.open('x',newline='',buffering=1)))
+                            slow_writer.writerow(SLOW_FIELDS)
+                            print('Cuadros lentos',path,flush=True)
+                        slow_writer.writerow(detail[0])
+                        if detail[1]:
+                            print(detail[1],flush=True)
+                        last=time.monotonic()
+                        continue
                     reading=sample(line)
                     if reading:
                         if not width:

@@ -44,6 +44,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 10:59 · Codex · Cuadros lentos por PSPLink
+- Qué: CupheadLive emite CHS por lotes del registro slow. Monitor con avisos desde 25 ms, errores y faltas de audio, CSV completo en registros/detalle.
+- Por qué: medir tirones sin salir al almacenamiento USB para leer perf-gu.csv.
+- Archivos: platforms/psp/diagnostic.cpp, tools/{psp_live.py,psp_live.md,test_psp_live.py}.
+- Decisiones: reutilizar el anillo y formato de la tarjeta, conservar CH2 y el registro local.
+- Descartado: imprimir cada cuadro en la consola.
+- Verificado: build LIVE, 5 pruebas de monitor con mensaje fragmentado, 1225 filas históricas idénticas y encabezado completo.
+- Estado: integrado en PC, sesión previa sin interrumpir.
+- Pendiente: probar con PSP física al reiniciar monitor y LIVE, medir impacto de stdout y posible pérdida del último lote por desconexión.
+
 ## 2026-12-18 02:25 · Codex · Panel T4 permanente y armas del árbol
 - Qué: generación directa T4 sin atlas 4444 (16 KiB menos), nueve opciones, bit 4 siempre activo. LIVE prepara armas 1/2 tras expandir la caché y al reintentar. Anticipa 1/2/0/3 en RAM desde x=17800.
 - Por qué: en árbol a 133 FREE se repiten armas 1/2 al inicio y al final. Intento 9 con pico 52.27 ms, 43.53 ms preparando dos páginas. CSV en D:/CupheadProyecto/ConsolaPSP/antes-armas-20261218-022539.

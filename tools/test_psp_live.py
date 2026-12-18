@@ -33,12 +33,25 @@ class TestLive(unittest.TestCase):
                         return
                     sockets[2].sendall(b'CH1,1,500000,2,1,30,500')
                     sockets[2].sendall(b'000,17000,30,100,0,0,0,333,4000,1990,4096\n')
+                    sockets[2].sendall(b'CHS,77835,1225020918,1,21274,21274,7,0,0,0,0,1,20220,5528,2,2357,')
+                    sockets[2].sendall(b'1964,4,0,0,14369,548,18746,14,0,0,20,1,0,22,0,0,assets/rg_ui_atlas_16.gu,0,9,0,0,0,0\n')
                     sockets[2].shutdown(socket.SHUT_WR)
 
             t = threading.Thread(target=send,daemon=True)
             t.start()
             live.monitor(stack,directory,port)
             self.assertIn('1,500000,2,1,30,500000', next(directory.glob('*.csv')).read_text())
+
+            lines=next((directory/'detalle').glob('*.csv')).read_text().splitlines()
+            self.assertEqual(lines[0].split(','),live.SLOW_FIELDS)
+            self.assertEqual(len(lines),2)
+            line=lines[1].replace('slow,','CHS,')
+            self.assertIsNone(live.slow_sample(line)[1])
+            msg=live.slow_sample(line.replace('21274','43000'))[1]
+            self.assertIn('43.00 ms',msg)
+            self.assertIn('assets/rg_ui_atlas_16.gu',msg)
+            self.assertIsNone(live.slow_sample(line[:-3]))
+            self.assertIsNone(live.slow_sample(line.replace('21274','oops')))
 
     def test_publish(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -19,8 +19,8 @@ template<unsigned N> struct Ring {
     Record data[N];
     unsigned used;
     void push(const Record &v){data[used++%N]=v;}
-    void write(FILE *out,const char *kind){
-        for(unsigned i=used>N?used-N:0;i<used;++i){
+    void write(FILE *out,const char *kind,unsigned first=0){
+        for(unsigned i=used>N && used-N>first?used-N:first;i<used;++i){
             const auto &v=data[i%N];
             const auto &t=v.t;
             std::fprintf(out,"%s,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%d,%d,%u,"
@@ -36,6 +36,18 @@ template<unsigned N> struct Ring {
 // when a long fight fills a ring. Avoid writing to storage during a retry.
 Ring<400> windows;
 Ring<256> slow;
+#ifdef CUPHEAD_LIVE
+// Use the card recorder's existing ring. Never resend a sample on retry.
+unsigned sentSlow=0,lastBatch=0;
+void sendSlow(unsigned now,bool force){
+    if(sentSlow==slow.used)return;
+    if(!force && now-lastBatch<500000 && slow.used-sentSlow<32)return;
+    slow.write(stdout,"CHS",sentSlow);
+    std::fflush(stdout);
+    sentSlow=slow.used;
+    lastBatch=now;
+}
+#endif
 Ring<32> loads;
 bool appended;
 unsigned attempt;
@@ -139,8 +151,14 @@ void end(const GameState &s,bool loading,bool retry){
     if(window.elapsed>=500000)flush();
     // Separate display waits from work on result screens.
     if(!r.mode && dt>16666)slow.push(r);
+#ifdef CUPHEAD_LIVE
+    sendSlow(start,r.mode!=0);
+#endif
 }
 void save(){
+#ifdef CUPHEAD_LIVE
+    sendSlow(now(),true);
+#endif
     save_devil_detail();
     save_isle_detail();
     save_map();
@@ -159,6 +177,9 @@ void save(){
     if(std::fclose(out)==0 && ok){
         appended=true;
         windows.used=loads.used=slow.used=0;
+#ifdef CUPHEAD_LIVE
+        sentSlow=0;
+#endif
     }
 }
 }
