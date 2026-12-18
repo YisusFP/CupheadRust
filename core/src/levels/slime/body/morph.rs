@@ -27,7 +27,7 @@ pub(super) fn update_morph(state: &mut GameState, s: &mut SlimeState, dt: f32) {
         s.move_dir = s.facing;
         state.enemy.y = state.ground_y;
         let p = mode_props(state);
-        if p.tomb_trigger > 0.0 && state.enemy.hp / p.hp <= p.tomb_trigger {
+        if p.tomb_trigger > 0.0 && state.enemy.hp / p.hp < p.tomb_trigger {
             // Un golpe grande pudo cruzar ambos umbrales del timeline antes del morph.
             begin_big_death(s);
         } else {

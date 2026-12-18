@@ -1,10 +1,10 @@
 traza,fuente,iguales,muestras,cambios_alineados,cambios_steam
-trace_slime_20261130_155128.csv,sprite,202,889,10,171
-trace_slime_20261130_155411.csv,sprite,477,1251,50,256
-trace_slime_20261130_185838.csv,sprite,137,385,22,124
+trace_slime_20261130_155128.csv,sprite,766,889,82,171
+trace_slime_20261130_155411.csv,sprite,1038,1251,72,256
+trace_slime_20261130_185838.csv,sprite,290,385,50,124
 trace_slime_20261130_190300.csv,sprite,3,3,1,1
 trace_slime_20261130_190543.csv,sprite,1,1,0,0
-trace_slime_20261130_190553.csv,sprite,32,63,3,21
+trace_slime_20261130_190553.csv,sprite,59,63,17,21
 trace_veggies_20261130_203424.csv,sprite,2,2,0,0
 trace_veggies_20261130_203436.csv,sprite,22,24,0,1
 trace_veggies_20261130_203456.csv,sprite,361,364,13,16

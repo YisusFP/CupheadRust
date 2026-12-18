@@ -153,13 +153,15 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
         return;
     }
     let p = mode_props(state);
+    // AbstractLevelProperties.DealDamage: el estado cambia con `CurrentHealth / TotalHealth < healthTrigger`
+    // (estricto): con 372/1200 = 0.31 exacto el grande sigue saltando (Steam 155128 f3386-f3433).
     let frac = state.enemy.hp / p.hp;
-    if state.slime.mode == MODE_SMALL && frac <= p.big_trigger {
+    if state.slime.mode == MODE_SMALL && frac < p.big_trigger {
         // SlimeLevel.OnStateChanged(BigSlime) -> smallSlime.Transform()
         state.slime.wants_transform = true;
     } else if state.slime.mode == MODE_BIG
         && p.tomb_trigger > 0.0
-        && frac <= p.tomb_trigger
+        && frac < p.tomb_trigger
         && state.slime.sub != SUB_DYING
     {
         // SlimeLevel.OnStateChanged(Tombstone) -> bigSlime.DeathTransform(). Simple no tiene este estado:

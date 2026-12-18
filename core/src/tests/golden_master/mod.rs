@@ -31,6 +31,8 @@ mod live_gm;
 mod parse;
 #[path = "../golden_sfx.rs"]
 mod sfx_gm;
+#[path = "../golden_slime.rs"]
+mod slime_gm;
 #[path = "../golden_super.rs"]
 mod super_gm;
 #[path = "../golden_tree_enemies.rs"]

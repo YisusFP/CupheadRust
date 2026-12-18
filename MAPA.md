@@ -66,6 +66,7 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 - [slime/mod.rs](core/src/levels/slime/mod.rs) reexporta: `consts` (fases, ids de animacion), `rand`, `logic` (init/update/knockout) y `hitboxes` (hurtboxes, signos de interrogacion, contacto).
 - [slime/body/](core/src/levels/slime/body/mod.rs) (`consts`, `helpers`, `jump`, `punch`, `morph`) reproduce `SlimeLevelSlime.cs`: salto bajo/alto segun `patternString`, punetazo, morph de 7.5 s y muerte con espera de 3.5 s.
 - [slime/tombstone.rs](core/src/levels/slime/tombstone.rs) reproduce `SlimeLevelTombstone.cs`: caida de 0.2 s desde y=550, barrido a 950 u/s, pase centrado en el jugador y golpe con ventana de dano de los eventos del clip.
+- [slime/sync.rs](core/src/levels/slime/sync.rs) (solo tests) decisiones de `UnityEngine.Random` que el arnes toma de Steam: indice inicial del `patternString`, `numJumps` y saltos `R` de `jump_cr`; direccion, `attackDelay` y `offsetIndex` de la lapida.
 - [slime/diff.rs](core/src/levels/slime/diff.rs) tabla de dificultad de `LevelProperties.Slime.GetMode` (Simple/Regular/Experto): vida y umbrales del timeline (Simple: `Generic` 0.8, `BigSlime` 0.56, sin lapida), saltos, `Punch` y `Tombstone` por estado; `jump_state` = `CurrentPropertyState` capturado por `jump_cr`.
 - [slime/debug.rs](core/src/levels/slime/debug.rs) `slime_debug_shapes` (FFI): colliders reales de Goopy para el overlay F1/H (circulos del cuerpo, caja raiz, ArmCollider, cuerpo aplastado, signos `?` y lapida al golpear), mismo contrato `[tipo, x, y, a, b, angulo]` que Blimp/Flower.
 - [slime_atlas.h](shared/slime_atlas.h) / [slime_bg_atlas.h](shared/slime_bg_atlas.h) tablas autogeneradas (66 animaciones, incluido el sprite fijo `TOMB_FALL` del estado `Fall` de la lapida, + fondo del bosque).
@@ -218,6 +219,7 @@ Capa base (logica en Rust, sin render todavia). Sin Golden Master aun: la refere
 - `animctl::MiniAnimator`: estado del Animator en 8 bytes (escarabajos y pajaros carpinteros del arbol) para que `ForestGame` quepa en `level_data`.
 - [tree/tests.rs](core/src/levels/tree/tests.rs) aparicion en el suelo.
 - [tests/golden_tree.rs](core/src/tests/golden_tree.rs) arnes Golden Master del arbol: plataformas desde las filas L de `*_boss.csv`, camara desde las filas K (paredes K(f), pozo K(f-1), sin el temblor de Rust), `TREE_CAM=1` y `TREE_DBG=a-b` para diagnostico. Las 5 trazas `trace_platforming_level_1_2_*` pasan.
+- [tests/golden_slime.rs](core/src/tests/golden_slime.rs) replay asistido de Goopy (check_boss=0): vida de Steam al empezar cada cuadro (transiciones Small/Big/Lapida en el cuadro de Steam), saltos y golpes de la lapida leidos del `_av.jsonl` para `levels/slime/sync.rs`, y reinicios sin cambio de vida (frame_count de `_ev.csv` + slime de vuelta en x 369). `SLIME_SYNC=1` vuelca los saltos y ciclos.
 - Amuletos: `CHARM_*` en `types/consts.rs`, `game_set_charm`, P. Sugar (`force_parry` en LeaveGround/DashComplete, `hard_exit_parry`).
 - [tree/view.rs](core/src/levels/tree/view.rs) `tree_view()` (`TreeView`, 448 B: camara, movers y hundimiento, suelo de la sombra, monedas, salida), `tree_enemy_view()` (`TreeEnemyView`: hasta 128 sprites `ForestEnemySprite` con tipo `TREE_EK_*`, estado del Animator y banderas `TREE_MQ_*`/`TREE_WP_ATTACKING`/`TREE_LB_GROUNDED`), `tree_debug_shapes()` y `platforming_set_saved_coins` (monedas ya recogidas, bosque y arbol). Tamanos comprobados por `tests/ffi.rs`.
 - [enemies/debug.rs](core/src/levels/tree/enemies/debug.rs) formas de F1 de los enemigos (collider girado del pajaro, circulos de escarabajo y mariquita, libelula, troncos y balas).
@@ -494,6 +496,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/levels/slime/logic.rs](core/src/levels/slime/logic.rs)
 - [core/src/levels/slime/mod.rs](core/src/levels/slime/mod.rs)
 - [core/src/levels/slime/rand.rs](core/src/levels/slime/rand.rs)
+- [core/src/levels/slime/sync.rs](core/src/levels/slime/sync.rs)
 - [core/src/levels/slime/tombstone.rs](core/src/levels/slime/tombstone.rs)
 - [core/src/levels/tree/enemies/beetle.rs](core/src/levels/tree/enemies/beetle.rs)
 - [core/src/levels/tree/enemies/beetle_anim.rs](core/src/levels/tree/enemies/beetle_anim.rs)
@@ -603,6 +606,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/tests/golden_shots_ex.rs](core/src/tests/golden_shots_ex.rs)
 - [core/src/tests/golden_shots_ex_homing.rs](core/src/tests/golden_shots_ex_homing.rs)
 - [core/src/tests/golden_shots_live.rs](core/src/tests/golden_shots_live.rs)
+- [core/src/tests/golden_slime.rs](core/src/tests/golden_slime.rs)
 - [core/src/tests/golden_super.rs](core/src/tests/golden_super.rs)
 - [core/src/tests/golden_tree.rs](core/src/tests/golden_tree.rs)
 - [core/src/tests/golden_tree_beetles.rs](core/src/tests/golden_tree_beetles.rs)

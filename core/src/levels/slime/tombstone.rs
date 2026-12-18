@@ -142,6 +142,22 @@ pub fn start_move(state: &mut GameState, s: &mut SlimeState, hold: f32) {
     s.tomb_dir = if rand_bool(&mut state.rng) { -1 } else { 1 };
     let tomb = &mode_props(state).tomb;
     s.tomb_offset_idx = (s.tomb_offset_idx + 1) % tomb.offsets.len() as u8;
+    #[cfg(test)]
+    {
+        // Golden Master: RandomBool() y el offsetIndex inicial (Random.Range) de Steam.
+        if let Some(d) = super::sync::forced_tomb_dir(hold * 60.0) {
+            s.tomb_dir = d;
+        }
+        if let Some(o) = super::sync::forced_tomb_offset() {
+            let n = tomb.offsets.len();
+            let cur = s.tomb_offset_idx as usize;
+            let order = (0..n).map(|k| (cur + k) % n);
+            if let Some(k) = order.min_by(|&a, &b| (tomb.offsets[a] - o).abs().total_cmp(&(tomb.offsets[b] - o).abs()))
+            {
+                s.tomb_offset_idx = k as u8;
+            }
+        }
+    }
     s.tomb_turning = false;
     s.anim_hold = hold;
     s.tomb_attack_timer = 0.0;
@@ -225,6 +241,10 @@ fn update_move(state: &mut GameState, s: &mut SlimeState, dt: f32) {
     if progress >= 1.0 {
         // while (!wantsToSmash): la ultima pasada tambien gira y sale en la direccion nueva.
         turn_at_edge(state, s, end_x);
+        #[cfg(test)]
+        if let Some(w) = super::sync::forced_smash() {
+            s.want_smash = w; // Golden Master: attackDelay.RandomFloat() de Steam
+        }
         if s.want_smash {
             s.sub = TOMB_CENTER;
             s.timer = 0.0;

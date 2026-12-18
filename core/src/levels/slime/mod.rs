@@ -24,6 +24,8 @@ mod rand;
 mod colliders;
 mod anim_cols;
 mod debug;
+#[cfg(test)]
+pub mod sync;
 
 #[allow(unused_imports)]
 pub use self::consts::*;

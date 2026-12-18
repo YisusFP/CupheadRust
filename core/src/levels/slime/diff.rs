@@ -215,7 +215,7 @@ pub fn current_jump_state(state: &GameState, s: &SlimeState) -> u8 {
         return JS_BIG;
     }
     let p = mode_props(state);
-    if p.generic_trigger > 0.0 && state.enemy.hp / p.hp <= p.generic_trigger { JS_GENERIC } else { JS_MAIN }
+    if p.generic_trigger > 0.0 && state.enemy.hp / p.hp < p.generic_trigger { JS_GENERIC } else { JS_MAIN }
 }
 
 pub fn jump_props(state: &GameState, js: u8) -> &'static JumpProps {

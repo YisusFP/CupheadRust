@@ -14,6 +14,19 @@ pub fn start_jump_cycle(state: &mut GameState, s: &mut SlimeState) {
     } else {
         rand_int(&mut state.rng, 5, 8) // MinMax(5, 8).RandomInt() -> 5..7
     };
+    #[cfg(test)]
+    {
+        let n = s.pattern_len as usize;
+        let peaks = (peak(cfg.high_v, cfg.high_g), peak(cfg.low_v, cfg.low_g));
+        if let Some((idx, jumps)) =
+            crate::levels::slime::sync::forced_cycle(big, &s.pattern[..n], &s.pattern_delay[..n], peaks)
+        {
+            s.pattern_idx = idx;
+            if !(big && !s.first_punch) {
+                s.jumps_left = jumps;
+            }
+        }
+    }
     s.sub = SUB_SQUISH;
     s.timer = 0.0;
     s.turn_timer = 0.0;
@@ -21,6 +34,12 @@ pub fn start_jump_cycle(state: &mut GameState, s: &mut SlimeState) {
     s.queued_jump = false;
     set_anim(s, squish_start(big));
     s.anim_time = 0.0;
+}
+
+/// Altura maxima de un salto (v^2 / 2g): solo para clasificar los saltos de Steam en el arnes.
+#[cfg(test)]
+fn peak(v: f32, g: f32) -> f32 {
+    v * v / (2.0 * g)
 }
 
 pub fn begin_big_death(s: &mut SlimeState) {
@@ -123,6 +142,10 @@ pub(super) fn take_off(state: &mut GameState, s: &mut SlimeState) {
     if token == b'R' {
         high = rand_bool(&mut state.rng);
     }
+    #[cfg(test)]
+    if let Some(h) = crate::levels::slime::sync::forced_high(big, peak(hi_v, hi_g), peak(lo_v, lo_g)) {
+        high = h;
+    }
     s.vy = if high { hi_v } else { lo_v };
     s.speed_x = if high { hi_h } else { lo_h };
     s.gravity = if high { hi_g } else { lo_g };
@@ -165,7 +188,13 @@ pub(super) fn update_air(state: &mut GameState, s: &mut SlimeState, dt: f32) {
         s.turn_timer = (s.turn_timer - dt).max(0.0);
         if s.turn_timer == 0.0 {
             s.facing = s.move_dir;
-            set_anim(s, if s.going_up { jump_up(big) } else { air_down(big) });
+            // Up_Turn -> Up (exitTime) y el trigger Apex que llego durante el giro sigue pendiente: Up -> Apex.
+            // Down_Turn -> Down. (Steam 155128 f1908-f1920: lg_slime_air_up_turn -> up_down_trans.)
+            if s.anim == up_turn(big) {
+                set_anim(s, if s.going_up { jump_up(big) } else { anim(big, A_SMALL_APEX, A_BIG_APEX) });
+            } else if s.anim == down_turn(big) {
+                set_anim(s, air_down(big));
+            }
         }
     }
 
@@ -179,23 +208,32 @@ pub(super) fn update_air(state: &mut GameState, s: &mut SlimeState, dt: f32) {
                 set_anim(s, anim(big, A_SMALL_APEX, A_BIG_APEX));
             }
         }
-        if s.anim == anim(big, A_SMALL_APEX, A_BIG_APEX) && s.anim_time >= APEX_LEN {
-            set_anim(s, air_down(big));
+        let apex = anim(big, A_SMALL_APEX, A_BIG_APEX);
+        if s.anim == apex && s.anim_time >= APEX_LEN {
+            // Apex -> Down (exitTime); un Turn pedido durante Apex espera a Down: Down -> Down_Turn.
+            set_anim(s, if s.turn_timer > 0.0 { down_turn(big) } else { air_down(big) });
         }
         let limit = max_x(big);
         if (state.enemy.x > limit || state.enemy.x < -limit) && s.turn_timer <= 0.0 {
             state.enemy.x = state.enemy.x.clamp(-limit, limit);
             s.move_dir = -s.move_dir; // moveDir se invierte ya; facing espera al clip Turn
-            s.turn_timer = TURN_LEN;
-            set_anim(s, if s.going_up { up_turn(big) } else { down_turn(big) });
+            if s.anim == apex && s.anim_time > 0.0 {
+                // Apex no tiene transicion Turn: el trigger queda pendiente hasta Down (turn_cr espera Down_Turn).
+                s.turn_timer = (APEX_LEN - s.anim_time).max(0.0) + TURN_LEN;
+            } else {
+                // Up: Up_Turn va antes que Apex en las transiciones del estado, aunque Apex llegue en el mismo cuadro.
+                let up = s.going_up || s.anim == apex;
+                s.turn_timer = TURN_LEN;
+                set_anim(s, if up { up_turn(big) } else { down_turn(big) });
+            }
             if !s.going_up {
                 s.speed_x = 0.0; // jump_cr: speedX = 0 al tocar el borde bajando
             }
         }
-        if state.enemy.y <= ground && s.vy < 0.0 {
-            state.enemy.y = ground;
-            land(state, s);
-        }
+        // jump_cr: el `while (goingUp || y > onGroundY)` se evalua al volver de WaitForFixedUpdate, asi que el
+        // cuadro del ultimo paso deja el cuerpo bajo el suelo y SetPosition(onGroundY) + Land llegan en el
+        // siguiente (Steam 155128 f84: collider en y -195.89 < -172; aterriza en f85). Aterrizar en el mismo
+        // cuadro adelantaba cada salto 1 cuadro (13 cuadros tras 13 saltos).
     } else {
         state.enemy.y = ground;
         land(state, s);

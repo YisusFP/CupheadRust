@@ -39,10 +39,13 @@ pub(super) fn replay_once(
     let _assist = ev_gm::Reset;
     let _fan_assist = frogs_gm::Reset;
     let _devil_assist = devil_gm::Reset;
+    let _slime_assist = slime_gm::Reset;
     let trace_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tests/traces").join(name);
     let fan = frogs_gm::load(&trace_path);
     frogs_gm::set_slots(fan.as_ref());
     let devil_sync = devil_gm::load(&trace_path, &meta);
+    slime_gm::load(&trace_path, &meta);
+    let slime_restarts = slime_gm::restarts(&trace_path, &meta);
     let mut ev_notes: Vec<String> = Vec::new();
     let meter_known = rows.iter().any(|r| r.super_meter.is_some());
     let mut ex_log = blimp_gm::ExLog::default();
@@ -87,7 +90,9 @@ pub(super) fn replay_once(
         let boss_reset =
             matches!((row.boss_hp, rows[i.saturating_sub(1)].boss_hp), (Some(b), Some(pb)) if b > pb + 1.0);
         let hp_reset = matches!((row.hp, rows[i.saturating_sub(1)].hp), (Some(h), Some(ph)) if h > ph);
-        if i > 0 && (boss_reset || hp_reset) {
+        // (sin repetir un reinicio que boss_hp/hp ya marcaron en las filas anteriores: 185838 f1778)
+        let slime_restart = slime_restarts.contains(&row.frame) && !restarts.last().is_some_and(|&r| row.frame < r + 5);
+        if i > 0 && (boss_reset || hp_reset || slime_restart) {
             let seg = TraceMeta {
                 start_x: meta.start_x.or(Some(row.x)),
                 start_y: meta.start_y.or(Some(row.y)),
@@ -106,6 +111,9 @@ pub(super) fn replay_once(
             restarts.push(row.frame);
         }
         elapsed += row.dt;
+        // slime: la vida de Steam al terminar el cuadro anterior entra antes de la pausa del KO (como un golpe propio)
+        let prev_boss = if i > 0 && !boss_reset { rows[i - 1].boss_hp } else { None };
+        slime_gm::before_tick(&meta, &mut state, row.frame, prev_boss);
         // LevelEnd.win_cr: PauseManager.Pause() mientras corre la tarjeta KNOCKOUT (WIN_KO_LEN). El grabador
         // no escribe filas con CupheadTime.FixedDelta == 0, asi que esos frames no estan en la traza.
         while state.level_won && state.win_timer < WIN_KO_LEN {

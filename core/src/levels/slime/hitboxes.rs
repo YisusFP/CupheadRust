@@ -30,16 +30,57 @@ pub fn circle_hits(state: &GameState, cx: f32, cy: f32, r: f32) -> bool {
 // Signos de interrogacion (Spiker): SlimeLevelQuestionMark hereda de AbstractProjectile (sin BasicProjectile),
 // asi que OnCollisionPlayer nunca llama a damageDealer.DealDamage y CollisionDeath.Player es 0.
 // Solo responden a OnParry; no hacen dano por contacto.
-pub const QMARK_POS: [(f32, f32); 3] = [(-209.0, 226.4), (0.0, 403.0), (209.0, 226.4)];
+/// Posicion final (anim_level_slime_small_slime_transform.anim, 4.8333 s en adelante) de SpikerParent, (1), (2),
+/// relativa al transform del slime (pies en el suelo). Antes, desde QuestionMarksOn (2.5 s) hasta 4.2917 s,
+/// estan en QMARK_START; entre ambos tiempos suben con las curvas del clip (ver qmark_local).
+/// Steam 155128/155411: Spiker (1) en (x, 66) = suelo + 313 y los laterales en (x +-156.2, suelo + 197).
+pub const QMARK_POS: [(f32, f32); 3] = [(-209.0, 226.4), (0.0, 403.02), (209.0, 226.4)];
+pub const QMARK_START: [(f32, f32); 3] = [(-156.2, 197.0), (0.0, 313.0), (156.2, 197.0)];
 pub const QMARK_RADIUS: f32 = 28.0;
+const QMARK_RISE: (f32, f32) = (4.2916665, 4.8333335);
 
 pub fn qmark_active(state: &GameState, i: usize) -> bool {
     let s = &state.slime;
     i < 3 && s.mode != MODE_TOMB && s.sub == SUB_MORPH && s.qmarks_on && (s.qmark_gone & (1u8 << i)) == 0
 }
 
+/// Hermite de Unity entre dos claves (valor, pendiente).
+fn hermite(t: f32, t0: f32, v0: f32, m0: f32, t1: f32, v1: f32, m1: f32) -> f32 {
+    let d = t1 - t0;
+    let u = ((t - t0) / d).clamp(0.0, 1.0);
+    let (u2, u3) = (u * u, u * u * u);
+    (2.0 * u3 - 3.0 * u2 + 1.0) * v0 + (u3 - 2.0 * u2 + u) * d * m0 + (-2.0 * u3 + 3.0 * u2) * v1 + (u3 - u2) * d * m1
+}
+
+/// m_LocalPosition de SpikerParent i en el tiempo `t` del clip Transform.
+pub fn qmark_local(i: usize, t: f32) -> (f32, f32) {
+    let (a, b) = (QMARK_START[i], QMARK_POS[i]);
+    if t <= QMARK_RISE.0 {
+        return a;
+    }
+    if t >= QMARK_RISE.1 {
+        return b;
+    }
+    if i == 1 {
+        // SpikerParent (1): 313 @4.2917 -> 430.1 @4.4167 (pendiente 515.1) -> 484.7 @4.625 -> 403.02 @4.8333
+        let y = if t < 4.4166665 {
+            hermite(t, QMARK_RISE.0, 313.0, 0.0, 4.4166665, 430.1, 515.09985)
+        } else if t < 4.625 {
+            hermite(t, 4.4166665, 430.1, 515.0998, 4.625, 484.7, 0.0)
+        } else {
+            hermite(t, 4.625, 484.7, 0.0, QMARK_RISE.1, 403.02, 0.0)
+        };
+        return (0.0, y);
+    }
+    // Laterales: claves con pendiente 0 en ambos extremos.
+    let x = hermite(t, QMARK_RISE.0, a.0, 0.0, QMARK_RISE.1, b.0, 0.0);
+    let y = hermite(t, QMARK_RISE.0, a.1, 0.0, QMARK_RISE.1, b.1, 0.0);
+    (x, y)
+}
+
 pub fn qmark_center(state: &GameState, i: usize) -> (f32, f32) {
-    (state.enemy.x + QMARK_POS[i].0, state.ground_y + QMARK_POS[i].1)
+    let (x, y) = qmark_local(i, state.slime.morph_timer);
+    (state.enemy.x + x, state.ground_y + y)
 }
 
 // Parry sobre un signo: misma recompensa que parriar un proyectil (PlayerParryEffect).

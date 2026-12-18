@@ -1,0 +1,89 @@
+# Bitácora de cambios de IA — CupheadRust
+
+Historial de lo que hace cada asistente en el proyecto, para que el siguiente sepa qué cambió, por qué, qué se verificó y qué falta.
+No reemplaza a `PROJECT_STATE.md` (estado general) ni a `../sesiones/indice.csv` (logs y respaldos); los enlaza.
+
+## Cómo usarla
+
+**Al empezar una tarea:**
+1. Lee la sección "En curso" y las últimas 5 entradas.
+2. Revisa `git log -10` y `git status`.
+3. Anota en "En curso" el área que vas a tocar. Si otro agente ya la tiene, coordina con Yisus antes de editar.
+
+**Al terminar:**
+1. Quita tu línea de "En curso".
+2. Agrega una entrada arriba de "Historial", siguiendo la plantilla.
+3. Haz commit con tu propio autor, para que `git log --author=<agente>` muestre solo tu trabajo:
+
+   ```
+   git -c user.name="Claude" -c user.email="claude@ia" commit ...
+   git -c user.name="Codex" -c user.email="codex@ia" commit ...
+   ```
+
+**Reglas:**
+- Nunca borres ni reescribas entradas de otros. Si algo quedó obsoleto, agrega una entrada nueva que lo diga.
+- Las fechas van en hora local de Culiacán.
+
+Plantilla:
+
+```
+## AAAA-MM-DD HH:MM · <agente> · <tema>
+- Qué: <cambio en una o dos líneas>
+- Por qué: <archivo/método C# o asset de referencia, o motivo>
+- Archivos: <rutas>
+- Verificado: <cargo test --release N/N, audit, prueba en PSP...>
+- Estado: integrado (commit <hash>) | entregado sin integrar (<ruta>) | en pruebas
+- Pendiente: <lo que queda o riesgos; "nada" si no hay>
+```
+
+## En curso
+
+- (nadie)
+
+## Historial
+
+## 2026-12-17 18:00 · Claude · Integración de la entrega de Goopy
+- Qué: se aplicó `../sesiones/_claude/goopy-fidelidad/goopy-fidelidad.patch` sobre dabc1a9 (ver la entrada de 12:30). Son 14 archivos: 2 nuevos (`levels/slime/sync.rs`, `tests/golden_slime.rs`) y 12 modificados.
+- Por qué: Yisus pidió integrarla.
+- Verificado:
+  - Antes de aplicar: los 10 archivos de Rust modificados eran idénticos a la base con la que se probó la entrega.
+  - `git apply --check` limpio.
+  - Después de aplicar: los 14 archivos coinciden byte a byte con la entrega.
+  - `cargo test --release` 367/367 en esa misma base (no hay cargo en la VM del equipo; conviene correrlo en Windows antes del siguiente build).
+- Estado: integrado en el commit "Goopy: fidelidad de saltos, umbrales, signos ? y replay asistido" (autor Claude).
+- Pendiente: `shared/render_slime.cpp` (dibujar los `?` con `qmark_center`) y regrabar las trazas de slime con `BossCapture`.
+
+## 2026-12-17 17:35 · Claude · Bitácora de IA
+- Qué: se crea este archivo.
+- Por qué: varios asistentes editan el árbol y todos los commits salían a nombre de Yisus, así que no se sabía quién hizo qué ni qué entregas faltaban por integrar.
+- Archivos: BITACORA_IA.md
+- Verificado: no aplica.
+- Estado: creado en el árbol, sin commit.
+- Pendiente: agregar a `AGENTS.md` y `CLAUDE.md` una línea que pida leer y llenar esta bitácora.
+
+## 2026-12-17 12:30 · Claude · Goopy (slime): fidelidad
+- Qué:
+  - Aterriza 1 cuadro después, igual que el original (`jump_cr` evalúa el `while` al volver de `WaitForFixedUpdate`).
+  - Umbrales de fase con `<` en vez de `<=`.
+  - Signos `?` del morph con las curvas del clip Transform.
+  - `Up_Turn → Up → Apex` y Turn pendiente durante Apex.
+  - Replay asistido de vida, azar de saltos y lápida, y reinicios sin cambio de vida.
+- Por qué: `SlimeLevelSlime.jump_cr`, `AbstractLevelProperties.DealDamage`, `anim_level_slime_small_slime_transform.anim`, `animator_level_slime_*.controller`, `SlimeLevelTombstone`.
+- Archivos:
+  - `core/src/levels/slime/{body/jump,body/morph,diff,hitboxes,logic,mod,tombstone}.rs` y `sync.rs` (nuevo).
+  - `core/src/tests/{golden_slime.rs (nuevo), slime_gate.rs, golden_master/mod.rs, golden_master/replay.rs}`.
+  - `tools/audit_isle.csv` y `MAPA.md`.
+- Verificado: `cargo test --release` 367/367, 0 warnings; Golden Master también en debug. `audit_isle.py`: slime pasó de 23–38 % a 75–86 % (lápida de 6 a 78 %).
+- Estado: entregado en `../sesiones/_claude/goopy-fidelidad/` (archivos completos + `goopy-fidelidad.patch` + `LEEME.md`). La base es el snapshot posterior al commit dabc1a9. Antes de integrar, revisa que no choque con cambios hechos después en `levels/slime/` o en `golden_master/replay.rs`.
+- Pendiente: `shared/render_slime.cpp` sigue dibujando los `?` en su posición final; quedan desfases de 2–6 cuadros en los ciclos del grande. Las trazas de slime son anteriores a `BossCapture`: conviene regrabarlas.
+
+## 2026-12-17 · Claude · Revisión de fidelidad de la Isla 1 y de la capa PSP
+- Qué: solo reportes, sin cambios de código.
+  - Revisión de fidelidad de core y PSP en el doc "Revisión de fidelidad · Isla 1".
+  - Revisión de portabilidad de `platforms/psp`, enviada en el chat. Encontró tres cosas: el flujo de pantallas está triplicado (PC, Android copia y PSP); el mapeo de SFX está duplicado entre PC y `pack_sfx.py`; y `stage_isle.py` parchea `shared/` con reemplazos de texto.
+- Estado: informativo.
+- Pendiente: refactors de portabilidad para después de la Isla 1, como tareas aisladas (regla 6).
+
+## Antes de esta bitácora
+
+El historial anterior está en `git log` (casi todo a nombre de Yisus o JesusAlonsoFelixPerez) y en `../sesiones/<fecha>/`, indexado en `../sesiones/indice.csv`.
