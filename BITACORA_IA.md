@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 13:51 · Codex · Pruebas manuales de 66 y 50 MHz
+- Qué: dos perfiles después de 80 MHz, lectura de CPU/bus y guía de prueba.
+- Por qué: explorar el margen inferior tras confirmar 99 y 79 MHz en las verduras (20261218-134506-367915).
+- Archivos: platforms/psp/{clock_policy.h,check_clock.cpp,power_lab.h}, tools/panel/GUIA.txt.
+- Decisiones: solo Live, solicitudes 66/33 y 50/25 con tolerancia previa del bus 95, recuperación a 333 por fallo de reloj.
+- Descartado: modificar el gobernador automático o el juego instalado.
+- Verificado: MSVC normal y Live, 19 pruebas Python, PRX compilado y SHA256 9C0C18D3 coincidente en host.
+- Estado: monitor abierto y copia del PRX anterior en ConsolaPSP.
+- Pendiente: confirmar los dos relojes en la consola, comparar verduras y árbol.
+
 ## 2026-12-18 13:42 · Codex · Perfiles de 100 y 80 MHz en Live
 - Qué: dos frecuencias manuales tras 133 con lectura de CPU y bus.
 - Por qué: comparar latencia del GameSir y rendimiento a menor frecuencia.

@@ -3,12 +3,12 @@ namespace powerlab {
 // The governor indexes 0..3 only. Indices >=4 are manual tests.
 constexpr int mhz[]={166,222,266,333,133
 #ifdef CUPHEAD_LIVE
-    ,100,80
+    ,100,80,66,50
 #endif
 };
 constexpr int profileSpeeds[]={3,1,2,1,0,4
 #ifdef CUPHEAD_LIVE
-    ,5,6
+    ,5,6,7,8
 #endif
 };
 constexpr int profileCount=sizeof(profileSpeeds)/sizeof(*profileSpeeds);
@@ -19,7 +19,7 @@ constexpr bool matches(int target,int cpu,int bus){
     const bool nominal=bus>=target/2-1 && bus<=target/2+1;
     const bool measured=(target==166 || target==133
 #ifdef CUPHEAD_LIVE
-                         || target==100 || target==80
+                         || target==100 || target==80 || target==66 || target==50
 #endif
                         ) && bus==95 && (cpu==target-1 || cpu==target);
     return cpu>=target-1 && cpu<=target+1 && (nominal || measured);

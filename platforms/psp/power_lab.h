@@ -8,7 +8,7 @@ unsigned lab_tail=0;
 namespace powerlab {
 const char* const names[]={"333 MHz","Ahorro auto","266 MHz","222 MHz","166 MHz","133 MHz"
 #ifdef CUPHEAD_LIVE
-    ,"100 MHz","80 MHz"
+    ,"100 MHz","80 MHz","66 MHz","50 MHz"
 #endif
 };
 static_assert(sizeof(names)/sizeof(*names)==profileCount);

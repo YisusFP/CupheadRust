@@ -66,7 +66,9 @@ MEDIR LA LATENCIA DEL GAMESIR
    PSPLink. Cada sesión genera un CSV en ConsolaPSP\registros\latencia.
 2. Prueba el mismo nivel, equipo, modo FREE o SYNC y duración a 133 y 333 MHz.
    Cambia la frecuencia antes de entrar y comprueba los MHz en el juego.
-   Solo en Live, prueba después 100 y 80 MHz (L + R + START en el menú).
+   Solo en Live, prueba después 100, 80, 66 y 50 MHz (L + R + START en el menú).
+   Baja un paso por prueba. Si se entrecorta el audio o el control responde
+   tarde, vuelve a 333 MHz antes de probar otro nivel.
    Entre paréntesis se muestran CPU/bus. Si aparece Fallo/real, se intenta
    volver a 333 MHz. No cuentes esa partida como prueba del perfil elegido.
    El perfil de 133 puede informar 132 MHz. Evita capturas durante la prueba.
