@@ -23,6 +23,7 @@ No reemplaza a `PROJECT_STATE.md` (estado general) ni a `../sesiones/indice.csv`
 **Reglas:**
 - Nunca borres ni reescribas entradas de otros. Si algo quedó obsoleto, agrega una entrada nueva que lo diga.
 - Las fechas van en hora local de Culiacán.
+- Anota por qué tomaste cada decisión técnica que no sea obvia y, sobre todo, los experimentos descartados: qué se probó, qué se midió y por qué no se quedó. Así nadie vuelve a intentar lo mismo sin saberlo.
 
 Plantilla:
 
@@ -31,6 +32,8 @@ Plantilla:
 - Qué: <cambio en una o dos líneas>
 - Por qué: <archivo/método C# o asset de referencia, o motivo>
 - Archivos: <rutas>
+- Decisiones: <alternativas consideradas y por qué se eligió esta>
+- Descartado: <experimento probado, resultado medido y motivo; "nada" si no hubo>
 - Verificado: <cargo test --release N/N, audit, prueba en PSP...>
 - Estado: integrado (commit <hash>) | entregado sin integrar (<ruta>) | en pruebas
 - Pendiente: <lo que queda o riesgos; "nada" si no hay>
@@ -41,6 +44,22 @@ Plantilla:
 - (nadie)
 
 ## Historial
+
+## 2026-12-17 18:05 · Claude · Decisiones y descartes del trabajo de Goopy
+- Qué: se completan las entradas de Goopy de 12:30 y 18:00 con sus decisiones técnicas. Se agrega a la plantilla el registro de decisiones y experimentos descartados, como sugirió ChatGPT.
+- Decisiones:
+  - El azar de Unity (`Random.Range`, `RandomBool`, `attackDelay`) no se puede reproducir, así que el replay toma de Steam el resultado de cada sorteo y sigue llamando a la RNG de Rust para no alterar su secuencia. Es el mismo criterio que la vida sincronizada de frogs y flower.
+  - La vida de Steam se aplica con `apply_damage` antes de la pausa del KO, para que las transiciones y el KO caigan en el mismo cuadro que en Steam.
+  - Los ganchos del replay quedan bajo `#[cfg(test)]` en `levels/slime/sync.rs`: el juego real no cambia.
+  - La posición de los `?` se calcula con el Hermite de las claves del clip en vez de tabular la curva, porque son pocas claves y así queda exacto.
+- Descartado:
+  - Adelantar el comienzo del morph o ajustar los tiempos de suelo para cerrar los 2–6 cuadros que quedan. Vienen del Animator de Unity, que avanza con el `deltaTime` de render, y forzarlos sin captura del jefe cada cuadro sería ajustar a ciegas.
+  - Usar 47 cuadros como umbral de espera larga (`D.5`). Marcaba saltos normales del grande como largos y elegía mal el patrón; se subió a 50.
+  - Detectar los reinicios solo por saltos de `frame_count`: la pausa también los produce. Por eso se exige además que el slime vuelva a x 369.
+  - Agregar un campo `apex_pending` a `SlimeState`: ese struct cruza la FFI (`ffi_core.h`). Se dedujo del clip de giro actual sin cambiar el struct.
+  - Tocar `shared/render_slime.cpp` para los `?`: va contra la regla 1.5 y la entrega era solo de Rust.
+- Estado: documentación.
+- Pendiente: nada.
 
 ## 2026-12-17 18:00 · Claude · Integración de la entrega de Goopy
 - Qué: se aplicó `../sesiones/_claude/goopy-fidelidad/goopy-fidelidad.patch` sobre dabc1a9 (ver la entrada de 12:30). Son 14 archivos: 2 nuevos (`levels/slime/sync.rs`, `tests/golden_slime.rs`) y 12 modificados.
