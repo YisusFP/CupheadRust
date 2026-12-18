@@ -19,17 +19,20 @@ template<unsigned N> struct Ring {
     Record data[N];
     unsigned used;
     void push(const Record &v){data[used++%N]=v;}
-    void write(FILE *out,const char *kind,unsigned first=0){
-        for(unsigned i=used>N && used-N>first?used-N:first;i<used;++i){
-            const auto &v=data[i%N];
-            const auto &t=v.t;
-            std::fprintf(out,"%s,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%d,%d,%u,"
+    template<class Sink>
+    static void row(Sink sink,const char* kind,const Record& v,unsigned overwritten){
+        const auto& t=v.t;
+        sink("%s,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%d,%d,%u,"
                 "%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%s,%u,%u,%u,%u,%u,%u\n",
                 kind,v.seq,v.start,v.count,v.elapsed,v.longest,v.level,v.phase,v.sub,v.underground,
                 v.mode,t.ticks,v.x,v.y,v.hp,v.free_kb,t.logic,t.music,t.audio_io,t.io,t.copy,t.gpu,
-                t.draw,t.swap,t.bytes,t.async_us,t.hits,t.misses,t.prefetched,t.calls,t.errors,used>N?used-N:0,
+                t.draw,t.swap,t.bytes,t.async_us,t.hits,t.misses,t.prefetched,t.calls,t.errors,overwritten,
                 t.texture?t.texture:"",t.longest_read,v.attempt,t.slot_waits,t.deferred,t.bg_read_us,t.underruns);
-        }
+    }
+    void write(FILE *out,const char *kind){
+        for(unsigned i=used>N?used-N:0;i<used;++i)
+            row([out](const char* fmt,auto... args){std::fprintf(out,fmt,args...);},
+                kind,data[i%N],used>N?used-N:0);
     }
 };
 // Detail is drained between fights. Totals cover the whole session even
@@ -37,15 +40,17 @@ template<unsigned N> struct Ring {
 Ring<400> windows;
 Ring<256> slow;
 #ifdef CUPHEAD_LIVE
-// Use the card recorder's existing ring. Never resend a sample on retry.
-unsigned sentSlow=0,lastBatch=0;
-void sendSlow(unsigned now,bool force){
-    if(sentSlow==slow.used)return;
-    if(!force && now-lastBatch<500000 && slow.used-sentSlow<32)return;
-    slow.write(stdout,"CHS",sentSlow);
-    std::fflush(stdout);
-    sentSlow=slow.used;
-    lastBatch=now;
+// Emit at most one complete line per frame. Sending half a second of
+// accumulated rows at once delayed simulation by up to 45 ms at 133 MHz.
+void sendSlow(const Record& r){
+    char line[640]; // 37 decimal fields, separators, tag and a 63-byte path.
+    slow.row([&](const char* fmt,auto... args){
+        const int n=std::snprintf(line,sizeof line,fmt,args...);
+        if(n>0 && n<int(sizeof line)){
+            std::fwrite(line,1,n,stdout);
+            std::fflush(stdout);
+        }
+    },"CHS",r,slow.used>256?slow.used-256:0);
 }
 #endif
 Ring<32> loads;
@@ -152,13 +157,10 @@ void end(const GameState &s,bool loading,bool retry){
     // Separate display waits from work on result screens.
     if(!r.mode && dt>16666)slow.push(r);
 #ifdef CUPHEAD_LIVE
-    sendSlow(start,r.mode!=0);
+    if(!r.mode && dt>16666)sendSlow(r);
 #endif
 }
 void save(){
-#ifdef CUPHEAD_LIVE
-    sendSlow(now(),true);
-#endif
     save_devil_detail();
     save_isle_detail();
     save_map();
@@ -177,9 +179,6 @@ void save(){
     if(std::fclose(out)==0 && ok){
         appended=true;
         windows.used=loads.used=slow.used=0;
-#ifdef CUPHEAD_LIVE
-        sentSlow=0;
-#endif
     }
 }
 }

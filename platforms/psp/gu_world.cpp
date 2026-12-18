@@ -572,10 +572,18 @@ void gu_draw(const GameState& state) {
         }else if(state.level_id==LEVEL_TREE && stage==2 && stage_in_ram()){
             extern bool live_warm_cached(Sprite);
             // One forward pass per attempt, only pages already in compressed RAM.
-            const struct {float x; Sprite page;} lead[]={
+            static const struct {float x; const Sprite& page;} lead[]={
                 {300,art.tree_en[16]},{400,art.tree_en[15]},
-                {8250,art.tree[10]},{8600,art.tree[1]},{8850,art.tree_en[11]},
+                // The first enemy cluster touches several sheets in quick
+                // succession around x=1490..1650. Stagger the earlier decodes.
+                {650,art.tree_en[3]},{800,art.tree_en[4]},{950,art.tree_en[5]},
+                {1050,art.tree_en[10]},{1200,art.tree_en[13]},
+                // Avoid competing with the busy section around x=7400..8400.
+                {8440,art.tree[10]},{8600,art.tree[1]},{8850,art.tree_en[11]},
                 {9100,art.tree[6]},{9200,art.tree_en[2]},{9250,art.tree_en[15]},
+                // Second cluster near x=10360, before the vertical climb.
+                {9500,art.tree_en[6]},{9680,art.tree_en[5]},
+                {9860,art.tree_en[12]},{10040,art.tree_en[13]},
                 // Last encounter first uses several weapon sheets around x=18500.
                 {17800,treeWeapons[1]},{17950,treeWeapons[2]},
                 {18100,treeWeapons[0]},{18250,treeWeapons[3]}};

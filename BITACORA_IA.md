@@ -44,6 +44,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 11:09 · Codex · Distribuir CHS y anticipar enemigos del árbol
+- Qué: una línea preformateada por cuadro lento, sin ráfagas cada 500 ms. Anticipar páginas de enemigos antes de x=1490 y 10360, retrasar página 10 hasta 8440. Tabla estática de referencias.
+- Por qué: detalle/20261218-110212-482514.csv registró 525 cuadros lentos. Pausa entre cuadros de 45.1 ms, hasta 4 ticks de recuperación, dos fallos juntos cerca de x=1586 y 10386.
+- Archivos: platforms/psp/{diagnostic.cpp,gu_world.cpp}, tools/psp_live.md.
+- Decisiones: conservar todas las filas CHS, mismo formato en tarjeta, solo precargar en LIVE desde RAM y bajo presupuesto.
+- Descartado: omitir muestras, alterar la frecuencia de simulación o cambiar la calidad de imagen.
+- Verificado: build LIVE y host0 SHA256 812A4676, 5 pruebas de monitor, MSVC 525 registros CHS y últimas 256 filas de tarjeta.
+- Estado: listo en PC.
+- Pendiente: medir en PSP a 133 FREE sin VFPU. stdout sigue siendo síncrono, comprobar pausas entre cuadros, carga por tick y reemplazos de texturas.
+
 ## 2026-12-18 10:59 · Codex · Cuadros lentos por PSPLink
 - Qué: CupheadLive emite CHS por lotes del registro slow. Monitor con avisos desde 25 ms, errores y faltas de audio, CSV completo en registros/detalle.
 - Por qué: medir tirones sin salir al almacenamiento USB para leer perf-gu.csv.

@@ -95,6 +95,6 @@ efectivo se reduce si hay menos espacio o falla la asignación alineada.
 
 ## Cuadros lentos de CupheadLive
 
-El monitor guarda las filas slow de perf-gu.csv en registros/detalle/ con el mismo nombre de sesión que el CSV CH2. El archivo aparece al recibir la primera fila CHS. El resumen CH2 sigue separado. Se envían lotes aproximadamente cada 500 ms, al acumular 32 filas o al cerrar el intento. Un corte USB puede perder el último lote. El envío por stdout puede afectar el tiempo del siguiente cuadro.
+El monitor guarda las filas slow de perf-gu.csv en registros/detalle/ con el mismo nombre de sesión que el CSV CH2. El archivo aparece al recibir la primera fila CHS. El resumen CH2 sigue separado. Cada cuadro lento genera una línea completa con una sola llamada a fwrite, sin acumular medio segundo de registros. Un corte USB puede perder la última línea. El envío por stdout puede afectar el tiempo del siguiente cuadro.
 
 En consola se imprimen los cuadros de 25 ms o más y los que tienen errores o falta de audio. El CSV conserva el umbral de la tarjeta (más de 16666 us, jugador vivo, sin victoria ni carga). Incluye la introducción y puede incluir la espera de sincronización. Los tiempos se solapan. La textura indicada es una referencia, no la lista completa de texturas preparadas. Reinicia el monitor y la aplicación LIVE para usar el protocolo nuevo.
