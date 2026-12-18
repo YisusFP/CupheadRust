@@ -44,6 +44,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 00:00 · Codex · Encuadre de Mugman en PSP
+- Qué: ajusté posición y dimensiones por pose al enlazar la textura de Mugman, incluidos reflejos y rotación.
+- Por qué: se aplicaban los rectángulos de Cuphead pese a que los sprites tienen otros límites y pivotes.
+- Archivos: platforms/psp/{gu_backend.cpp,mug_detail.h,mug_pose.h,mug_pose.py,mug_poses.inc,pack_mug.py}, tools/test_psp_mug.py.
+- Decisiones: reutilizar las UV y 21 páginas instaladas. En los dos giros con disparo a 100 px/unidad conservé la línea inferior de la pose original. Sin cambios de lógica, colisiones ni cadencia.
+- Descartado: escala directa de los dos giros, habría reducido cada pose a 1x2.
+- Verificado: tabla reproducible, 609 poses en MSVC con reflexión y rotación (561 con cambios), builds normal y LIVE, 21 páginas y ambos ejecutables verificados con SHA256 en la PSP. Respaldo ../sesiones/2026-12-18/respaldos/PSP-antes-mug-01.
+- Estado: integrado (psp-r20261218-01)
+- Pendiente: revisión visual en la consola, en especial entrada, giro disparando y avión.
+
 ## 2026-12-17 23:14 · Codex · CH2 y primera auditoría del heap en PSP-1000
 - Qué: separé ventanas y operaciones de carga, reintento, combate, fase, pausa, derrota, victoria, resultados, liberación, guardado y regreso. Añadí mallinfo, WAV, slots y análisis por sesión. CH_EXIT pide salir a XMB tras limpiar recursos.
 - Por qué: CH1 ocultaba cambios internos del heap y mezclaba cargas con cuadros. HOME reiniciaba PSPLink.

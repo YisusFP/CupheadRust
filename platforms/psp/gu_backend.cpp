@@ -1,4 +1,5 @@
 #include "native.h"
+#include "mug_pose.h"
 #include "diagnostic.h"
 #include <pspgu.h>
 #include <pspkernel.h>
@@ -305,9 +306,8 @@ int SDL_RenderCopyExF(SDL_Renderer* r,SDL_Texture* t,const SDL_Rect* src,const S
     if (s.w<=0 || s.h<=0) return 0;
     // Reject rotated sprites before cache_bind can decode an entire page.
     // Use the same pivot and vertices as the GU, including off-centre pivots.
-    float rx[4],ry[4];
+    float rx[4],ry[4],ca=1.f,sa=0.f;
     if(angle){
-        float ca,sa;
         if(lab_vfpu){
             const float quarterTurns=angle*(1.f/90.f);
             asm volatile("mtv %2, S000\n"
@@ -330,8 +330,10 @@ int SDL_RenderCopyExF(SDL_Renderer* r,SDL_Texture* t,const SDL_Rect* src,const S
     }
     room();
     extern SDL_Texture* bind_isle_sprite(SDL_Texture*,SDL_Rect&);
-    extern SDL_Texture* bind_mug(SDL_Texture*,SDL_Rect&);
-    auto* detail=src?bind_mug(t,s):nullptr;
+    extern SDL_Texture* bind_mug(SDL_Texture*,SDL_Rect&,const MugPose*&);
+    const MugPose* pose=nullptr;
+    auto* detail=src?bind_mug(t,s,pose):nullptr;
+    if(pose)apply_mug_pose(*pose,*src,d,flip,angle!=0,ca,sa,rx,ry);
     if(src && !detail)detail=bind_isle_sprite(t,s);
     extern SDL_Texture* bind_menu_detail(SDL_Texture*,SDL_Rect&,SDL_FRect&);
     if (!detail && src && !angle && !flip) detail=bind_menu_detail(t,s,d);

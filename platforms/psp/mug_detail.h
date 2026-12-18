@@ -1,7 +1,10 @@
+#include "mug_pose.h"
 #pragma once
 namespace {
 struct MugTile { unsigned short path,x,y,w,h,page,u,v,a,b; };
 #include "mug_tiles.inc"
+#include "mug_poses.inc"
+static_assert(sizeof mugPoses/sizeof *mugPoses==sizeof mugTiles/sizeof *mugTiles);
 SDL_Texture mugSheets[sizeof mugGroup];
 unsigned char mugKeys[704];
 bool mugActive=false;
@@ -43,7 +46,7 @@ void mug_warm(bool plane,bool devil,bool frogs){
            (devil && mugGroup[i]==3))
             resident(mugSheets[i],false);
 }
-SDL_Texture* bind_mug(SDL_Texture* base,SDL_Rect& s){
+SDL_Texture* bind_mug(SDL_Texture* base,SDL_Rect& s, const MugPose*& pose){
     if(uintptr_t(base)<uintptr_t(textures)||uintptr_t(base)>=uintptr_t(textures+count))return nullptr;
     const int path=int(mugKeys[base-textures])-1;
     if(path<0 || !(path==0?base->mugman:mugActive) || !mug_ready())return nullptr;
@@ -61,6 +64,7 @@ SDL_Texture* bind_mug(SDL_Texture* base,SDL_Rect& s){
         else {
             auto* sheet=&mugSheets[t.page];
             if(!cache_bind(sheet))return nullptr;
+            pose=&mugPoses[mid];
             s={t.u,t.v,t.a,t.b};
             return sheet;
         }

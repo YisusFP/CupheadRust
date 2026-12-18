@@ -9,18 +9,7 @@ def encode(im,path,orig):
     ix,pal=imagequant.quantize_raw_rgba_bytes(im.tobytes(),w,h,0,256)
     data=np.frombuffer(bytes(ix),np.uint8).reshape(h//8,8,w//16,16).transpose(0,2,1,3).tobytes()
     path.write_bytes(struct.pack('<4s4H4x',b'GU01',*orig,w,h)+bytes(pal).ljust(1024,b'\0')+data)
-def name_for(label):
-    key=label.replace('cuphead','mugman')
-    if Path(unity.SPRITE_DIR,key+'.asset').exists():return key
-    stem,n=re.match(r'(.+_)(\d+)$',key).groups()
-    n=int(n)
-    if stem=='mugman_plane_idle_down_':return stem+'0001-%03d'%(n-1)
-    if stem=='mugman_plane_ex_':return 'mugman_plane_ex_up_%04d'%n
-    if stem=='mugman_duck_shoot_':stem='mugman_duckshoot_'
-    for width in range(1,7):
-        key=stem+str(n).zfill(width)
-        if Path(unity.SPRITE_DIR,key+'.asset').exists():return key
-    raise ValueError(label)
+from mug_pose import name_for, generate
 def build():
     guid=unity.build_guid_map()
     cache={}
@@ -69,4 +58,7 @@ def cards():
         w,h,tw,th=struct.unpack_from('<4H',base.read_bytes(),4)
         assert im.size==(w,h)
         encode(im.resize((tw,th),Image.Resampling.LANCZOS),folder/base.name,im.size)
-if __name__=='__main__':build();cards()
+if __name__=='__main__':
+    build()
+    generate()
+    cards()
