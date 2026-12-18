@@ -2,6 +2,7 @@
 import csv
 import psp_pad
 import psp_gamepad
+import psp_latency
 import hashlib
 import datetime
 from pathlib import Path
@@ -186,6 +187,11 @@ def monitor(stack, directory, port=PORT):
     time.sleep(.4)
     shell.sendall(command('cd',GAME))
     last=time.monotonic()
+    latency_dir=directory/'latencia'
+    latency_dir.mkdir(exist_ok=True)
+    stream=stack.enter_context((latency_dir/(base.name+'.csv')).open('x',newline='',buffering=1))
+    latency=psp_latency.Recorder(stream)
+    stack.callback(latency.close)
     controller=psp_gamepad.Controller()
     bridge=psp_gamepad.Bridge()
     shared=psp_gamepad.channel()
@@ -198,6 +204,7 @@ def monitor(stack, directory, port=PORT):
         ready=select.select(list(channels),[],[],.005 if active else .05 if pad_ready else 1)[0]
         if pad_ready:
             now=time.monotonic()
+            latency.expire(time.perf_counter_ns())
             if now>=next_check and not (bridge.pending and now-bridge.sent<.1):
                 next_check=now+.025
                 request=psp_pad.take(directory)
@@ -210,12 +217,13 @@ def monitor(stack, directory, port=PORT):
             if now>=manual_until:
                 packet=bridge.poll(controller.read() if active else None,now)
                 if packet:
-                    pad_socket.sendall(packet)
+                    latency.send(pad_socket,packet)
         if time.monotonic()-last>10:
             print('Sin muestras recientes. Comprueba PSPLink y el cable USB.',flush=True)
             last=time.monotonic()
         for sock in ready:
             data=sock.recv(8192)
+            received_ns=time.perf_counter_ns()
             if not data:
                 print('Canal USB cerrado.',flush=True)
                 return
@@ -281,9 +289,11 @@ def monitor(stack, directory, port=PORT):
                         pad_ready=True
                         pad_socket.sendall(psp_pad.packet(0,'ping'))
                         continue
-                    if re.fullmatch(r'CHPAD,[0-9A-F]{4},(?:OK|EXPIRED),[0-9A-F]{4},\d+,[0-9A-F]+',line.strip()):
-                        if line.startswith('CHPAD,FFFF,'):
-                            bridge.pending=False
+                    if re.fullmatch(r'CHPAD,[0-9A-F]{4},(?:OK|EXPIRED),[0-9A-F]{4},\d+,[0-9A-F]+(?:,\d+){0,6}',line.strip()):
+                        fields=line.strip().split(',')
+                        if int(fields[1],16)>=0x8000:
+                            if len(fields) in (6,12) and latency.ack(fields,received_ns):
+                                bridge.pending=False
                             continue
                         print(line.strip(),flush=True)
                         try:

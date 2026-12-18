@@ -31,6 +31,7 @@ sys.path.insert(0,str(TOOLS))
 import psp_live
 import psp_pad
 import psp_gamepad
+import psp_latency
 
 
 def stamp():
@@ -134,7 +135,7 @@ def panel():
     style.theme_use('clam')
     style.configure('.',font=('Segoe UI',10))
     style.configure('TButton',width=0,padding=(9,6),background='#f5f7fc')
-    style.configure('TNotebook.Tab',padding=(12,8))
+    style.configure('TNotebook.Tab',padding=(7,8))
     style.map('TNotebook.Tab',background=[('selected','#ffdb80')])
     title = tk.Frame(win,bg='#16253d')
     title.pack(fill='x',padx=20,pady=12)
@@ -304,6 +305,31 @@ def panel():
         indicator.config(text='Sin mando' if value is None else 'Detectado   '+(names or '· en reposo'))
         win.after(40 if value is not None else 500,preview)
     preview()
+
+    f = page('Latencia')
+    hint(f,'Activa GameSir en PSP Live. Juega el mismo nivel en FREE a 133 y 333 MHz. La medición es automática. Pulsa Actualizar durante la partida o al terminar.')
+    latency_dir = LOG/'latencia'
+    def latency_report(choose=False):
+        if choose:
+            files = filedialog.askopenfilenames(title='Selecciona una o más sesiones de GameSir',initialdir=latency_dir,filetypes=[('Latencia','*.csv')])
+            paths = list(map(Path,files))
+        else:
+            paths = sorted(latency_dir.glob('*.csv'),reverse=True)[:1]
+        if not paths:
+            return printline('Sin sesiones seleccionadas. Abre el monitor actualizado y PSPLink.')
+        def work(emit):
+            for path in paths:
+                emit(path.name)
+            for text in psp_latency.report(paths,psp_live.LEVELS):
+                emit(text)
+        job('Latencia GameSir',work)
+    row = line(f)
+    btn(row,'Actualizar última sesión',latency_report)
+    btn(row,'Elegir sesiones',lambda:latency_report(True))
+    folder(row,'Abrir CSV',latency_dir)
+    hint(f,'Ida y vuelta incluye el envío desde el PC, la espera en la PSP y el regreso de la confirmación. PSP mide solo la espera desde el lector USB hasta aplicar la orden. No sumes ambas cifras.')
+    hint(f,'Cambio incluye botones nuevos y combinaciones. Soltar es volver a neutral. Mantener mide las renovaciones. P99 es el tiempo que no supera el 99 % de las muestras. Con menos de 100 puede coincidir con el máximo.')
+    hint(f,'Las tablas solo incluyen combate. SIN_ACK indica que no hubo confirmación a tiempo. No se mide el tiempo físico del mando ni el de la pantalla.')
 
     f = page('Steam')
     hint(f,'Verduras · Normal · Spread + Lobber + humo. La prueba de PC se ejecuta sin gráficos. Puedes usar la toma de 48 segundos sin conectar la consola.')

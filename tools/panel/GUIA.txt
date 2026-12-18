@@ -60,6 +60,34 @@ JUGAR CON EL GAMESIR CONECTADO AL PC
    desmarca la casilla. «Soltar» solo cancela la pulsación remota actual.
    El mando no controla el XMB ni otras aplicaciones de la PSP.
 
+MEDIR LA LATENCIA DEL GAMESIR
+
+1. Abre el panel y el monitor actualizados. Con GameSir marcado, entra por
+   PSPLink. Cada sesión genera un CSV en ConsolaPSP\registros\latencia.
+2. Prueba el mismo nivel, equipo, modo FREE o SYNC y duración a 133 y 333 MHz.
+   Cambia la frecuencia antes de entrar y comprueba los MHz en el juego.
+   El perfil de 133 puede informar 132 MHz. Evita capturas durante la prueba.
+   Alterna saltos, cambios de dirección, disparo sostenido y soltar el mando.
+3. Pulsa Latencia → Actualizar última sesión. Para comparar sesiones distintas
+   usa Elegir sesiones y selecciona varios CSV con Ctrl. Se agrupan por nivel,
+   MHz reales y modo. La tabla solo usa combate. No mezcla cargas ni pausas.
+4. Lee primero “cambio”. Una orden puede cambiar varios botones a la vez.
+   “soltar” significa volver a neutral. “mantener” renueva el estado.
+   Se muestran media, P99 y máximo en ms de las confirmaciones OK. Con menos
+   de 100 datos el P99 coincide con el máximo. Repite para reunir más cambios.
+5. Ida y vuelta mide desde el envío en el PC hasta leer la respuesta de PSPLink.
+   Incluye ambas direcciones, espera de la PSP y trabajo del monitor. PSP mide
+   desde que el lector acepta la orden hasta que el juego la aplica al mando
+   virtual. Es parte de la ida y vuelta. No dividas por dos ni sumes los tiempos.
+   Faltan el retardo físico del mando, el muestreo previo, la simulación y la
+   pantalla. Este registro no mide de botón a píxel.
+6. EXPIRED es una orden caducada. SIN_ACK indica que venció la espera de 100 ms
+   para asociar la respuesta. CIERRE indica fin de sesión con una orden pendiente.
+   Sin confirmación no conocemos la escena exacta. Esos casos quedan en el total
+   de sesión y no prueban por sí solos que se perdiera una pulsación.
+   El CSV guarda microsegundos, identificador, máscara de botones, escena,
+   frecuencia, nivel, sincronización e intento. No reconstruye sesiones antiguas.
+
 GRABAR UNA PARTIDA PROPIA Y REPETIRLA
 
 1. Desde el mapa o antes de reintentar pulsa «Grabar intento». Entra al

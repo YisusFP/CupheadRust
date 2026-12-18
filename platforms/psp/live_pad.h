@@ -78,11 +78,20 @@ inline unsigned poll(bool resumed,unsigned physical){
     if(pending.load(std::memory_order_acquire)){
         Command c=mailbox;
         pending.store(false,std::memory_order_release);
+        // Read the clock after acquiring the mailbox, even if the reader preempted poll.
+        now=sceKernelGetSystemTimeLow();
         bool ok=true;
         if(!c.mask && c.ms==5)request_shot(c.id);
         else if(!c.mask && c.ms>=2)tape::command(c.ms);
         else ok=pad.apply(c,now);
-        std::printf("CHPAD,%04X,%s,%04X,%u,%04X\n",c.id,ok?"OK":"EXPIRED",c.mask,c.ms,physical|pad.sample(now));
+        if(c.id>=0x8000 && (c.mask || !c.ms)){
+            unsigned age=sceKernelGetSystemTimeLow()-c.received;
+            std::printf("CHPAD,%04X,%s,%04X,%u,%04X,%u,%u,%u,%u,%u,%u\n",
+                c.id,ok?"OK":"EXPIRED",c.mask,c.ms,physical|pad.sample(now),age,
+                unsigned(scePowerGetCpuClockFrequencyInt()),live::scene,live::level,live::lastSync,live::attempt);
+        }else{
+            std::printf("CHPAD,%04X,%s,%04X,%u,%04X\n",c.id,ok?"OK":"EXPIRED",c.mask,c.ms,physical|pad.sample(now));
+        }
         std::fflush(stdout);
     }
     return pad.sample(now);

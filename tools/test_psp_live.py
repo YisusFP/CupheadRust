@@ -46,15 +46,18 @@ class TestLive(unittest.TestCase):
                     if stream.readline()==b'PAD1000000000001\n':
                         sockets[2].sendall(b'CHPAD,0000,OK,0000,1,0000\n')
                     received.append(stream.readline())
-                    sockets[2].sendall(b'CHPAD,FFFF,OK,8020,100,8020\n')
+                    sockets[2].sendall(b'CHPAD,8001,OK,8020,100,8020,345,132,10,0,0,1\n')
                     received.append(stream.readline())
-                    sockets[2].sendall(b'CHPAD,FFFF,OK,0000,0,0000\n')
+                    sockets[2].sendall(b'CHPAD,8002,OK,0000,0,0000,123,333,10,0,0,2\n')
                     sockets[2].shutdown(socket.SHUT_WR)
 
             t = threading.Thread(target=send,daemon=True)
             t.start()
             live.monitor(stack,directory,port)
-            self.assertEqual(received,[b'PAD1FFFF80200064\n',b'PAD1FFFF00000000\n'])
+            timings=next((directory/'latencia').glob('*.csv')).read_text()
+            self.assertIn(',345,132,10,0,0,1',timings)
+            self.assertIn(',123,333,10,0,0,2',timings)
+            self.assertEqual(received,[b'PAD1800180200064\n',b'PAD1800200000000\n'])
             self.assertIn('1,500000,2,1,30,500000', next(directory.glob('*.csv')).read_text())
 
             self.assertEqual((directory/'pad.ack').read_text(),'CHPAD,0000,OK,0000,1,0000')

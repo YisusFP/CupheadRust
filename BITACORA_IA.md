@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 13:39 · Codex · Latencia del GameSir por frecuencia
+- Qué: pestaña Latencia, CSV por sesión, identificador por orden, RTT del PC y espera hasta aplicación en PSP. Media, P99 y máximo por tipo de entrada, nivel, modo y MHz.
+- Por qué: comparar el control a 133 y 333 MHz sin confundir los FPS con latencia.
+- Archivos: platforms/psp/live_pad.h, tools/{psp_live.py,psp_pad.py,psp_latency.py,test_psp_live.py,test_psp_latency.py,panel/panel.py,panel/GUIA.txt}.
+- Decisiones: IDs 8000-FFFF para mando. Separar renovaciones, cambios y liberaciones. SIN_ACK a 100 ms queda sin escena, las respuestas tardías no confirman órdenes posteriores.
+- Descartado: sumar tiempos o inferir latencia hasta la pantalla. El RTT ya incluye la espera en PSP.
+- Verificado: 19 pruebas Python y panel, PRX 368BA0ED. PSP física registros/latencia/20261218-133500-394435.csv, verduras FREE. Cambios a 132 MHz n=206 RTT 4.24 ms P99 12.12 ms y espera PSP 2.05 ms. A 333 MHz n=209 RTT 2.06 ms P99 5.70 ms y espera PSP 1.18 ms. 57 SIN_ACK entre mapa/intro, opciones y victoria. Pico de renovación 66.83 ms a 333.
+- Estado: probado en Live desde PC sin cambiar el EBOOT instalado.
+- Pendiente: repetir en SYNC y separar la espera del transporte de la del monitor en los picos.
+
 ## 2026-12-18 13:27 · Codex · GameSir por XInput y PSPLink
 - Qué: casilla opcional y vista de botones en PSP Live, envío sostenido por PAD1, neutral al conectar y liberación automática.
 - Por qué: jugar desde el mando conectado a Windows sin modificar el juego instalado.
