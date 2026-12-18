@@ -491,14 +491,18 @@ int main() {
             tracker.pending_jump=tracker.pending_dash=tracker.pending_ex=false;
 #ifdef CUPHEAD_LIVE
             const auto physical=frame.game;
-            if(tape::input(frame.game))game_switch_weapon(&state);
+            const bool waiting=tape::steam && tape::mode==tape::Replay && state.intro_state==INTRO_STATE_BATTLE;
+            if(waiting)frame.game={};
+            else if(tape::input(frame.game))game_switch_weapon(&state);
 #endif
             gu_count_tick(state.level_id);
             ++perf::frame.ticks;
             { perf::Timer timer(perf::frame.logic); psp_core_update(&state,&frame.game,1.f/60.f); }
 #ifdef CUPHEAD_LIVE
             bool replayTick=tape::mode==tape::Replay;
-            tape::after(state.x,state.y,state.hp,state.level_won);
+            if(!waiting && replayTick && tape::steam)
+                tape::samples[tape::index]={state.x,state.y,state.hp,state.enemy.hp};
+            if(!waiting)tape::after(state.x,state.y,state.hp,state.level_won);
             frame.game=physical;
 #endif
             accumulator-=1000000;

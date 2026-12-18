@@ -25,8 +25,8 @@ struct Parser {
         }
         unsigned mask=words[1],ms=words[2];
         if((mask&~0xf3f9u) || (mask&0x50)==0x50 || (mask&0xa0)==0xa0)return false;
-        // No buttons: zero milliseconds releases, one pings, 2..4 control the tape, 5 requests a screenshot, 6 arms a replay with captures.
-        if(mask?(ms<30 || ms>1000):ms>6)return false;
+        // No buttons: zero milliseconds releases, one pings, 2..4 control the tape, 5 requests a screenshot, 6 arms a replay with captures, 7 plays a Steam trace.
+        if(mask?(ms<30 || ms>1000):ms>7)return false;
         out={words[0],mask,ms,0};
         return true;
     }

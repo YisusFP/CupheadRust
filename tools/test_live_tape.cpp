@@ -19,6 +19,10 @@ int main(){
     assert(!valid(size(),6) && !valid(size()-1,7));
     data.keys[100]^=8;
     assert(!valid(size(),7));
+    data.h={magic,0,123,steamProfile,3072,0,0};
+    assert(compatible());
+    ++data.h.count;
+    assert(!compatible());
     data.h.count=limit+1;
     assert(!valid(size(),7));
 }

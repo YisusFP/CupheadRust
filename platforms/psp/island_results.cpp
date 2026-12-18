@@ -1,4 +1,7 @@
 #include "live.h"
+#ifdef CUPHEAD_LIVE
+#include "live_tape.h"
+#endif
 #include "island.h"
 #include "isle_stream.h"
 #include ".isle/render.h"
@@ -121,6 +124,14 @@ void campaign_level(GameState&s){
     gu_character(finish.is_mugman);
     coins=0;recorded=false;
     g_equipped_charm=CHARM_NONE;
+#ifdef CUPHEAD_LIVE
+    if(tape::steam){
+        recorded=true; // Never award campaign progress from the imported attempt.
+        tape::equipSteam(s);
+        g_equipped_charm=CHARM_SMOKE_DASH;
+        return;
+    }
+#endif
     if(i.quick)return;
     game_set_difficulty(&s,i.difficulty);
     if(s.level_id!=LEVEL_BLIMP && s.level_id!=LEVEL_SHMUP_TUTORIAL)

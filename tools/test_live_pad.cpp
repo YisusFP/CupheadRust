@@ -11,6 +11,8 @@ int main(){
         while(*s)ok=parser.feed(*s++,c);
         return ok;
     };
+    assert(parse("PAD1000100000007\n") && c.ms==7);
+    assert(!parse("PAD1000100000008\n"));
     assert(parse("PAD1000C40200078\n"));
     c.received=0xffffff00;
     assert(pad.apply(c,c.received));

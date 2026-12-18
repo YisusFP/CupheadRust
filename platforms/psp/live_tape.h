@@ -67,6 +67,21 @@ inline void observe(float x,float y,int hp){
     std::memcpy(&a,&x,4);std::memcpy(&b,&y,4);
     hash=mix(mix(mix(hash,a),b),unsigned(hp));
 }
+// Profile 1 is a Steam Root Pack trace starting at Level.Started.
+constexpr unsigned steamProfile=0x53540001;
+struct Sample {float x,y;int32_t hp;float boss;};
+static_assert(sizeof(Sample)==16 && sizeof(Header)==28);
+inline Sample samples[3072];
+inline bool steam=false,armSteam=false;
+inline bool compatible(){
+    return data.h.choice==0 && data.h.config==steamProfile && data.h.count<=3072;
+}
+inline void equipSteam(GameState& s){
+    game_set_difficulty(&s,1);
+    game_set_weapon(&s,WEAPON_SPREAD,WEAPON_BOUNCER);
+    game_set_charm(&s,CHARM_SMOKE_DASH);
+    game_set_super(&s,SUPER_NONE);
+}
 #ifdef __PSP__
 inline void report(const char* event){
     std::printf("CHT,%s,%u,%u,%u,%08X\n",event,unsigned(data.h.choice),unsigned(data.h.seed),index,hash);
@@ -82,10 +97,20 @@ inline void finish(){
         bool ok=fd>=0 && sceIoClose(fd)>=0 && n==int(size());
         report(ok?"SAVED":"WRITE_ERROR");
     }else if(previous==Replay){
+        if(steam){
+            int fd=sceIoOpen("host0:/steam_actual.bin",PSP_O_WRONLY|PSP_O_CREAT|PSP_O_TRUNC,0666);
+            int bytes=int(index*sizeof(Sample));
+            bool ok=fd>=0 && sceIoWrite(fd,&data.h,sizeof(Header))==int(sizeof(Header))
+                && sceIoWrite(fd,samples,bytes)==bytes;
+            if(fd>=0 && sceIoClose(fd)<0)ok=false;
+            report(!ok?"STEAM_WRITE_ERROR":index==data.h.count?"STEAM_DONE":"STEAM_EARLY");
+            return;
+        }
         report(index!=data.h.count?"INTERRUPTED":hash==data.h.trajectory?"MATCH":"DIVERGED");
     }
 }
 inline void command(unsigned op){
+    armSteam=op==7;
     armShots=op==6;
     if(op==4){armed=Off;finish();return;}
     armed=op==2?Capture:Replay;
@@ -93,12 +118,13 @@ inline void command(unsigned op){
 }
 inline unsigned prepare(unsigned choice,unsigned seed){
     finish();
+    bool requested=armSteam;steam=armSteam=false;
     mode=armed;armed=Off;index=0;hash=2166136261u;
     plan.count=cursor=0;
     bool useShots=armShots;armShots=false;
     if(mode==Capture)data.h={magic,choice,seed,0,0,0,0};
     if(mode==Replay){
-        int fd=sceIoOpen("host0:/live_take.bin",PSP_O_RDONLY,0);
+        int fd=sceIoOpen(requested?"host0:/steam_take.bin":"host0:/live_take.bin",PSP_O_RDONLY,0);
         int n=-1;
         if(fd>=0){
             n=sceIoRead(fd,&data,sizeof data);
@@ -106,8 +132,9 @@ inline unsigned prepare(unsigned choice,unsigned seed){
             if(sceIoRead(fd,&extra,1)!=0)n=-1;
             sceIoClose(fd);
         }
-        if(n<0 || !valid(unsigned(n),choice)){mode=Off;report("INVALID_OR_WRONG_LEVEL");}
+        if(n<0 || !valid(unsigned(n),choice) || (requested&&!compatible())){mode=Off;report("INVALID_OR_WRONG_LEVEL");}
         else {
+            steam=requested;
             if(useShots){
                 int f=sceIoOpen("host0:/tickplan.bin",PSP_O_RDONLY,0);
                 int bytes=f<0?-1:sceIoRead(f,&plan,sizeof plan);
@@ -125,6 +152,7 @@ inline unsigned prepare(unsigned choice,unsigned seed){
 inline void configure(unsigned config){
     if(mode==Capture){data.h.config=config;report("RECORD");}
     if(mode==Replay){
+        if(steam){report("STEAM_PLAY");return;}
         if(data.h.config!=config){mode=Off;report("WRONG_LOADOUT");}
         else report("PLAY");
     }

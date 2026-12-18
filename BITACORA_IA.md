@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 12:30 · Codex · Steam a CupheadLive, verduras en PSP-1000
+- Qué: conversor CLR1 de controles y cambios W, orden steam, muestras por tick y comparación con Steam y con el core de PC.
+- Por qué: medir diferencias sin forzar la trayectoria ni el daño.
+- Archivos: tools/{steam_to_live.py,test_steam_to_live.py,test_steam_live.cpp,psp_pad.py,psp_live.md,test_live_pad.cpp,test_live_tape.cpp}, platforms/psp/{main.cpp,island_results.cpp,live_tape.h,live_pad.h}.
+- Decisiones: perfil Normal con Spread, Lobber y humo, sin súper ni premio de victoria. Inicio en SPAWN, límite 3072 ticks. Archivo separado de live_take.bin.
+- Descartado: interpretar 0x12345678 como estado de Unity. Hay 1685 filas R en el auxiliar.
+- Verificado: 11 pruebas Python, MSVC pad y tape, release Rust, LIVE 11CC0AD4. Traza 20261212_225815, 2908 ticks, 16 cambios, E73BC7F2. Sesión 20261218-122820-249928, 333 MHz. Volcados PC y PSP idénticos A88552F9 en registros, derrota tras 2149 pasos.
+- Estado: prueba integrada solo en LIVE. El original gana con 1 HP. Primera diferencia de vida del jefe frame 109 (impacto un paso después en el port), X 1091, HP 1402, Y 1403.
+- Pendiente: investigar impacto, retroceso EX y patrón de lágrimas con RNG Unity. Falta comparar el tramo posterior a la derrota y capturas sincronizadas con Steam.
+
 ## 2026-12-18 12:12 · Codex · Capturas por tick y comparación RGB en PSP-1000
 - Qué: shots arma una reproducción con hasta 32 ticks. CHTICK y PNG por intento, comparación exacta, CSV y diferencias amplificadas.
 - Por qué: comprobar repetibilidad visual antes de comparar versiones del port.

@@ -147,3 +147,36 @@ python tools/psp_pixels.py A B salida --ticks 120,240,290,400,562,575,700,830,90
 ```
 
 Lee comparison.csv. Cuenta cambios RGB exactos, porcentaje, error absoluto medio por canal, máximo, píxeles con diferencia mayor que 8 en algún canal y rectángulo inclusivo de cambios. Los PNG diff muestran diferencias absolutas amplificadas cuatro veces. El código de salida 2 indica imágenes ausentes. Comparar dos ejecuciones mide repetibilidad, no fidelidad a una referencia externa.
+
+## Reproducir la traza de Steam de las verduras
+
+Desde la raíz, con CupheadLive en el mapa y el monitor conectado a PSPLink:
+
+~~~powershell
+$pc = 'D:/CupheadProyecto/ConsolaPSP'
+$trace = 'core/src/tests/traces/trace_veggies_20261212_225815.csv'
+python tools/steam_to_live.py $trace "$pc/host"
+python tools/psp_pad.py $pc steam
+~~~
+
+Entra en Normal y suelta los botones. Espera CHT,STEAM_PLAY y después STEAM_DONE o STEAM_EARLY en el registro de esta sesión. Solo entonces compara el último intento, pues repetir una misma toma reutiliza el nombre y la cabecera.
+
+~~~powershell
+python tools/steam_to_live.py $trace "$pc/host" --compare "$pc/host/steam_actual.bin"
+~~~
+
+El comando 7 lee steam_take.bin una vez. El perfil 0x53540001 exige verduras, Normal, Spread, Lobber, humo, 3 HP y medidor vacío. No se equipa súper. Se omite el registro de victoria de campaña durante ese intento. El archivo live_take.bin y el comando play siguen independientes.
+
+Se requieren el CSV de controles a 60 Hz y su compañero _shots.csv para los cambios W. Máximo 3072 ticks sin pausas. El frame 0 corresponde al primer paso tras READY. El conversor conserva el marcador de semilla del mod, sin restaurar el estado de Unity ni imponer posiciones o daños. No interpretar STEAM_DONE como coincidencia.
+
+El volcado contiene la misma cabecera CLR1 y por tick x, y, HP y vida de la verdura activa en formato little endian <ffif. Para comparar con la vida total de Steam se suman las fases pendientes de Normal (400 y 475). Tolerancia 0.05, índices desde cero. Una derrota anticipada limita la comparación a los ticks consumidos.
+
+Prueba en PC desde Developer Command Prompt con MSVC:
+
+~~~bat
+cargo build --release --manifest-path core/Cargo.toml
+cl /std:c++17 /EHsc tools\test_steam_live.cpp core\target\release\cuphead_core.lib ws2_32.lib userenv.lib ntdll.lib bcrypt.lib synchronization.lib advapi32.lib /Fo"%TEMP%\steam_live.obj" /Fe"%TEMP%\steam_live.exe"
+"%TEMP%\steam_live.exe" D:\CupheadProyecto\ConsolaPSP\host\steam_take.bin "%TEMP%\steam_pc.bin"
+~~~
+
+Usa --compare con la ruta de steam_pc.bin para revisar el resultado de PC.
