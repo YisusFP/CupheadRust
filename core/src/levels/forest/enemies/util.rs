@@ -80,13 +80,14 @@ pub struct Hit {
 /// Physics2D.BoxCast (o Raycast con `half_lat` = 0) contra la capa `kind`: primer contacto.
 pub fn cast(g: &ForestGame, kind: u8, d: Dir, o: (f32, f32), half_lat: f32, max: f32) -> Option<Hit> {
     let mut best: Option<Hit> = None;
+    let mut nearest = f32::INFINITY.to_bits();
     for i in candidates::cast(kind, d, o.0, half_lat, max) {
         let (c, dx, dy) = collider(g, i);
         if c.kind != kind || !g.col_enabled(i) {
             continue;
         }
         if let Some(h) = box_cast(&c, dx, dy, d, o, half_lat.max(1e-4), 0.5, max)
-            && best.is_none_or(|b| h.distance < b.dist)
+            && super::super::geom::nearer(h.distance, &mut nearest)
         {
             best = Some(Hit { point: h.point, dist: h.distance, col: i });
         }

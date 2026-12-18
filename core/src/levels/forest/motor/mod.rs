@@ -90,13 +90,14 @@ pub fn collider(g: &ForestGame, i: i16) -> (Col, f32, f32) {
 /// Primer contacto de un BoxCast contra la capa `kind`.
 fn first_hit(g: &ForestGame, kind: u8, d: Dir, o: (f32, f32), half_lat: f32) -> Option<(f32, f32, i16)> {
     let mut best: Option<(f32, f32, i16)> = None;
+    let mut nearest = f32::INFINITY.to_bits();
     for i in candidates::cast(kind, d, o.0, half_lat, RAY_DISTANCE) {
         let (c, dx, dy) = collider(g, i);
         if c.kind != kind || !g.col_enabled(i) {
             continue;
         }
         if let Some(h) = box_cast(&c, dx, dy, d, o, half_lat, 0.5, RAY_DISTANCE) {
-            if best.is_none_or(|b| h.distance < b.1) {
+            if super::geom::nearer(h.distance, &mut nearest) {
                 best = Some((h.point, h.distance, i));
             }
         }

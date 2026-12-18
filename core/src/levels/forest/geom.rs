@@ -272,3 +272,29 @@ pub(super) fn circle_with_axes(
     let (qx, qy) = (lx.clamp(-c.hw, c.hw), ly.clamp(-c.hh, c.hh));
     (lx - qx) * (lx - qx) + (ly - qy) * (ly - qy) <= r * r
 }
+
+// box_cast only returns nonnegative distances. Their IEEE-754 magnitudes
+// sort as unsigned integers. Never speculatively compare the payload of a
+// vacant Option on PSP (c.olt.s can trap on stale stack bits).
+#[inline]
+pub(super) fn nearer(distance: f32, best: &mut u32) -> bool {
+    let key = distance.to_bits() & 0x7fff_ffff; // normalize signed zero
+    if key < *best {
+        *best = key;
+        true
+    } else {
+        false
+    }
+}
+
+#[test]
+fn first_contact_and_equal_distances_keep_scene_order() {
+    let mut best = f32::INFINITY.to_bits();
+    assert!(!nearer(f32::from_bits(0x7f80_0001), &mut best));
+    assert!(nearer(2000.0, &mut best));
+    assert!(!nearer(2000.0, &mut best));
+    assert!(nearer(0.125, &mut best));
+    assert!(!nearer(0.25, &mut best));
+    assert!(nearer(-0.0, &mut best));
+    assert!(!nearer(0.0, &mut best));
+}

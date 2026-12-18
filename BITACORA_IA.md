@@ -43,6 +43,17 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 15:12 · Codex · Excepción FPU en el primer contacto
+- Qué: comparar distancias no negativas por magnitud IEEE-754 entera con límite inicial explícito, conservar empates. Aplica al jugador y enemigos del árbol y bosque.
+- Por qué: sesión 20261218-150631-380095, 99 MHz, último cuadro X=10510 Y=1436. Excepción en tree::motor::first_hit +0x488 (0x13053C), c.olt.s antes de consultar si había contacto previo (s3=0). Posible valor residual de F30, sin volcado de su contenido.
+- Archivos: core/src/levels/forest/{geom.rs,motor/mod.rs,enemies/util.rs}.
+- Decisiones: no depender del contenido de Option vacío ni comparar en FPU. Mantener los demás cambios XY.
+- Descartado: deshabilitar excepciones o atribuirlo a una frecuencia concreta.
+- Verificado: 376/376 Rust release, trazas y dos pruebas nuevas, PRX FEAE155D verificado en host. Objdump confirma sltu sin comparación flotante en esa selección en las cuatro rutas. Tres advertencias MIPS nightly habituales.
+- Estado: monitor reiniciado y copia de ELF, PRX y log anteriores en ConsolaPSP/registros/fpu-150631. EBOOT intacto.
+- Pendiente: repetir la subida en la PSP física.
+
+
 ## 2026-12-18 15:00 · Codex · Colisiones XY y tiempos por bala de Spread
 - Qué: índice por ejes para sólidos, máscaras y rotaciones reutilizables por paso. Muestreo de escenario y enemigos en CHW. Anticipación en la entrada y prioridad local de tree_en 0, 3 y 9 en la subida.
 - Por qué: sesión 20261218-144112-351487. El coste por paso subía en rampas y varias páginas de enemigos se descomprimían repetidamente.
