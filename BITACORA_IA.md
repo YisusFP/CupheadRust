@@ -45,6 +45,23 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-17 19:10 · Claude · Medición de fidelidad del resto de los jefes
+- Qué: se midió en una copia, sin cambiar el árbol, qué tanto coincide la animación de Rust con la de Steam.
+  - Ranas, flor y Hilda: sprite de cada `_av.jsonl` contra el clip que dibuja `shared/render_*.cpp` con el estado de Rust.
+  - Diablo: clip de las filas A de `_boss.csv`, cada cuadro.
+- Resultados:
+  - Ranas: corta 82 %, alta 93 %.
+  - Hilda (BlimpLady): 83 %, solo 2 trazas con `_av`.
+  - Flor: 46 %.
+  - Diablo: fase 1 31 %, cabeza de la fase 3 75 %.
+  - Como referencia: verduras 87–99 % y Goopy 75–86 %.
+- Decisiones: la medición usa familias de sprite, igual que `audit_isle.py`. Las impresiones de diagnóstico (`GM_FROGS`, `GM_FLOWER`, `GM_BLIMP`, `GM_DEVIL`) quedaron solo en la copia.
+- Descartado: comparar colliders del `_av` contra `*_debug_shapes`. Los proyectiles no salen en esas funciones y la flor tiene colliders de 0.5 px de relleno, así que el número salía engañoso.
+- Estado: informativo. Scripts en `../sesiones/_claude/` (si se piden).
+- Pendiente:
+  - Flor y diablo fase 1 bajan sobre todo porque eligen otro ataque (azar de Unity: gatling/manos/láser arriba-abajo; ram/spider/dragon/trident). Para medir la fidelidad real hace falta un replay asistido de esos sorteos, como el de Goopy.
+  - Los proyectiles siguen sin medirse.
+
 ## 2026-12-17 18:05 · Claude · Decisiones y descartes del trabajo de Goopy
 - Qué: se completan las entradas de Goopy de 12:30 y 18:00 con sus decisiones técnicas. Se agrega a la plantilla el registro de decisiones y experimentos descartados, como sugirió ChatGPT.
 - Decisiones:
