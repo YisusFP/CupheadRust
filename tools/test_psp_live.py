@@ -65,6 +65,22 @@ class TestLive(unittest.TestCase):
         for keys,ms in [('up+down',30),('home',100),('x',1001),('x',-1)]:
             self.assertRaises(ValueError,packet,1,keys,ms)
 
+    def test_take(self):
+        self.assertEqual(live.psp_pad.packet(1,'record'),b'PAD1000100000002\n')
+        self.assertEqual(live.psp_pad.packet(2,'play'),b'PAD1000200000003\n')
+        with tempfile.TemporaryDirectory() as root:
+            base=Path(root)/'registros'/'test'
+            base.parent.mkdir()
+            host=Path(root)/'host'
+            host.mkdir()
+            part=host/'live_take.part'
+            part.write_bytes(b'CLR1'+bytes(26))
+            archived=live.archive_take(base)
+            self.assertEqual(archived.read_bytes(),(host/'live_take.bin').read_bytes())
+            part.write_bytes(b'bad')
+            self.assertRaises(ValueError,live.archive_take,base)
+            self.assertEqual(archived.read_bytes(),(host/'live_take.bin').read_bytes())
+
     def test_publish(self):
         with tempfile.TemporaryDirectory() as tmp:
             host=Path(tmp)

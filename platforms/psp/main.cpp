@@ -8,7 +8,9 @@ void warm_tree_weapons();
 #include <pspkernel.h>
 #ifdef CUPHEAD_LIVE
 #include <pspstdio.h>
+#include "live_tape.h"
 #include "live_pad.h"
+unsigned live_config(const GameState&);
 #endif
 #include <psppower.h>
 #include <psprtc.h>
@@ -335,6 +337,7 @@ int main() {
                      action==EXIT_MAP || action==EXIT_TITLE)){
 #ifdef CUPHEAD_LIVE
             {
+            tape::finish();
             live::Event unloading(live::Release);
 #endif
             powerlab::boost();powerlab::flush();
@@ -402,7 +405,13 @@ int main() {
         pad.Buttons=gameplay;
         if(weapon_pending && !(pad.Buttons&PSP_CTRL_LTRIGGER)){
             weapon_pending=false;
-            if(!menu && action==PLAY_ON && !state.level_won)game_switch_weapon(&state);
+            if(!menu && action==PLAY_ON && !state.level_won){
+#ifdef CUPHEAD_LIVE
+                if(tape::mode==tape::Capture)tape::change=!tape::change;
+                if(tape::mode!=tape::Replay)
+#endif
+                game_switch_weapon(&state);
+            }
         }
         const bool starting_level = menu || action==RETRY;
         if(starting_level) {
@@ -416,13 +425,20 @@ int main() {
             audio_stop_sfx(&engine);
             const bool restart_music=show_results();
             release_results();
-            fights[choice].init(&state,sceKernelGetSystemTimeLow()|1u);
+            unsigned seed=sceKernelGetSystemTimeLow()|1u;
+#ifdef CUPHEAD_LIVE
+            seed=tape::prepare(choice,seed);
+#endif
+            fights[choice].init(&state,seed);
 #ifdef CUPHEAD_LIVE
             live::level=state.level_id;live::phase=0;
 #endif
             if(state.level_id==LEVEL_FOREST)forest_enemies_reset();
             if(state.level_id==LEVEL_TREE)tree_enemies_reset();
             campaign_level(state);
+#ifdef CUPHEAD_LIVE
+            tape::configure(live_config(state));
+#endif
             reset_fight_audio();
             if(menu) {
                 gu_level(state.level_id);
@@ -473,9 +489,17 @@ int main() {
             frame.game.dash_pressed=tracker.pending_dash;
             frame.game.ex_pressed=tracker.pending_ex;
             tracker.pending_jump=tracker.pending_dash=tracker.pending_ex=false;
+#ifdef CUPHEAD_LIVE
+            const auto physical=frame.game;
+            if(tape::input(frame.game))game_switch_weapon(&state);
+#endif
             gu_count_tick(state.level_id);
             ++perf::frame.ticks;
             { perf::Timer timer(perf::frame.logic); psp_core_update(&state,&frame.game,1.f/60.f); }
+#ifdef CUPHEAD_LIVE
+            tape::after(state.x,state.y,state.hp,state.level_won);
+            frame.game=physical;
+#endif
             accumulator-=1000000;
             if(state.level_id==LEVEL_FLOWER){
                 const auto* fx=flower_pollen_fx(&state);
@@ -517,6 +541,9 @@ int main() {
         if(!starting_level && state.hp>0 && !state.level_won && !show_results())
             powerlab::sample(state.level_id,psp_sync);
     }
+#ifdef CUPHEAD_LIVE
+    tape::finish();
+#endif
     powerlab::boost();powerlab::flush();
     if(!menu){extern void report_fast_pages();report_fast_pages();}
     campaign_stop();

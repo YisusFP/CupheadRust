@@ -124,6 +124,20 @@ class Audit:
         return warnings
 
 
+def archive_take(base):
+    host=base.parent.parent/'host'
+    part=host/'live_take.part'
+    payload=part.read_bytes()
+    if not 30<=len(payload)<=21628 or payload[:4]!=b'CLR1':
+        raise ValueError('Formato de toma incorrecto')
+    folder=base.parent/'tomas'
+    folder.mkdir(exist_ok=True)
+    path=folder/(base.name+'-'+str(time.time_ns())+'.bin')
+    path.write_bytes(payload)
+    part.replace(host/'live_take.bin')
+    return path
+
+
 def monitor(stack, directory, port=PORT):
     channels = {}
     for i in [2,3,0]:
@@ -197,6 +211,14 @@ def monitor(stack, directory, port=PORT):
                         if detail[1]:
                             print(detail[1],flush=True)
                         last=time.monotonic()
+                        continue
+                    if line.startswith('CHT,'):
+                        print(line.strip(),flush=True)
+                        if line.startswith('CHT,SAVED,'):
+                            try:
+                                print('Toma guardada',archive_take(base),flush=True)
+                            except (OSError,ValueError) as e:
+                                print('No se pudo publicar la toma:',e,flush=True)
                         continue
                     if line.strip()=='CHPAD,READY':
                         psp_pad.take(directory)  # discard commands predating this session

@@ -88,6 +88,22 @@ void anticipate_results(const GameState& s){
     if(page.tex)queue_page(page,true);
 }
 
+#ifdef CUPHEAD_LIVE
+unsigned live_config(const GameState& s){
+    auto& i=island;
+    unsigned v=s.difficulty;
+    auto add=[&](unsigned n){v=(v^n)*16777619u;};
+    add(i.quick);add(s.weapon_primary);add(s.weapon_secondary);
+    if(!i.quick){
+        auto& p=i.slot();
+        add(i.save().is_mugman);add(p.equipped_charm);add(p.equipped_super);
+        add(p.plane_bomb_unlocked);
+        if(s.level_id==LEVEL_TREE)add(p.tree_coins);
+        if(s.level_id==LEVEL_FOREST)add(p.forest_coins);
+    }
+    return v;
+}
+#endif
 void campaign_level(GameState&s){
     result_cursor=0;
     auto&i=island;auto&p=i.slot();

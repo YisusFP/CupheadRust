@@ -114,3 +114,11 @@ python tools/psp_pad.py $pc release
 Botones digitales disponibles: up, down, left, right, x, circle, square, triangle, l, r, start y select. Duración de 30 a 1000 ms (100 por defecto). La pulsación se suma al mando físico y reemplaza la orden remota anterior. El ping no cambia los botones. Las órdenes no se encolan. Espera la confirmación antes de enviar la siguiente. Si falta la respuesta comprueba la pantalla antes de repetir una acción.
 
 El monitor usa el canal 2 de PSPLink en ambos sentidos, sin tocar la shell. La solicitud local pad.req caduca al segundo. El lector de la PSP recibe PAD1 seguido de identificador, máscara y duración (4 dígitos hexadecimales cada uno) y LF. CHPAD devuelve identificador, estado, máscara solicitada, milisegundos en decimal y botones combinados en hexadecimal. OK confirma la lectura en el bucle de entrada, no el efecto en un menú. La pausa y la carga pueden dejar caducar una orden. No se controla HOME, el sistema ni el stick.
+
+## Repetir una partida a 60 ticks por segundo
+
+Desde la raíz del proyecto, con CupheadLive conectado y en el mapa o selector, ejecuta `python tools/psp_pad.py D:/CupheadProyecto/ConsolaPSP record`. Espera CHT,ARM_RECORD antes de iniciar el nivel. Al morir, ganar, salir del nivel o alcanzar 10800 ticks, el monitor guarda una copia en registros/tomas y publica la más reciente en host/live_take.bin. Espera «Toma guardada» antes de reproducirla.
+
+Ejecuta el mismo comando con `play` antes de reintentar o entrar de nuevo. Conserva el mismo personaje, dificultad, equipo y monedas recogidas del nivel. La orden solo afecta al siguiente intento. `stop` desarma la orden o termina la toma actual. Si se interrumpe la reproducción, el control vuelve al jugador. Una reproducción puede ganar el nivel y guardar progreso como una partida normal.
+
+Cada tick usa dos bytes con movimiento, acciones y cambio de arma. Se graban las entradas lógicas después del mapeo. Pausas, acciones de menú y efectos audiovisuales no se reproducen. CHPAD confirma el comando, CHT informa del estado de la toma. MATCH compara un resumen acumulado de las coordenadas y vida del jugador durante todos los ticks. No verifica los demás estados del juego. DIVERGED indica diferencias e INTERRUPTED un final anticipado. Los comandos de toma usan PAD1 con máscara cero y códigos 2, 3 y 4.

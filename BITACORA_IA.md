@@ -44,6 +44,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 11:53 · Codex · Grabación y reproducción a 60 ticks en CupheadLive
+- Qué: record/play/stop por el canal PAD1. Toma de hasta 10800 ticks con semilla, equipo, controles lógicos y verificación acumulada de posición y vida. Copia histórica en registros/tomas y última en host/live_take.bin.
+- Por qué: repetir condiciones entre pruebas de rendimiento aun con distinto ritmo de renderizado.
+- Archivos: platforms/psp/{live_pad.h,live_tape.h,main.cpp,island_results.cpp}, tools/{psp_live.md,psp_live.py,psp_pad.py,test_live_tape.cpp,test_psp_live.py}.
+- Decisiones: dos bytes por tick, volcado por host0 fuera del combate activo, misma ruta de simulación. Las victorias pueden guardar progreso normalmente.
+- Descartado: registrar por cuadro de render o mandar cada tick por USB.
+- Verificado: LIVE E3B28565, 7 pruebas Python, MSVC entradas y validación del formato. PSP-1000 sesión 20261218-115036-545279 verduras, semilla 65632855, 1620 ticks, archivo 3268 B, checksum verificado, CHT MATCH 4ABAB081 y confirmación visual.
+- Estado: integrado en LIVE sin actualizar EBOOT.
+- Pendiente: comparar frecuencias y otros niveles, cambios de arma y suspensión. El resumen no prueba todos los estados internos ni imagen. Capturas bajo demanda siguen pendientes.
+
 ## 2026-12-18 11:44 · Codex · Botones remotos por PSPLink en CupheadLive
 - Qué: canal 2 bidireccional, lector en hilo LIVE, PAD1/CHPAD, ping, pulsaciones combinadas de 30 a 1000 ms y release. CLI tools/psp_pad.py y documentación.
 - Por qué: automatizar pruebas en PSP-1000 sin otro plugin. PSPLink usa ASYNC_STDOUT también para stdin.
