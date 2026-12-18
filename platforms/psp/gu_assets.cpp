@@ -1,4 +1,8 @@
 #include "native.h"
+#ifdef CUPHEAD_LIVE
+#include <malloc.h>
+#include "live_cache.h"
+#endif
 #include "diagnostic.h"
 #include "../../shared/render.h"
 #include <pspgu.h>
@@ -36,7 +40,16 @@ constexpr int spareSlot=smallBase+smallSlots, hudSlot=spareSlot+1;
 constexpr int hudOffset=start+vramSlots*pageBytes, hudBytes=32*1024;
 // The two pollen scratch strips occupy the final 128 KiB, outside all cache pages.
 static_assert(hudOffset+hudBytes<=1920*1024);
-Slot slots[hudSlot+1];
+#ifdef CUPHEAD_LIVE
+constexpr int liveBase=hudSlot+1, slotCount=liveBase+live_cache::maxPages;
+static_assert(slotCount<128);
+unsigned char* livePages=nullptr;
+unsigned char* mapData=nullptr;
+int liveCount=0;
+#else
+constexpr int slotCount=hudSlot+1;
+#endif
+Slot slots[slotCount];
 bool forestCache=false;
 alignas(64) unsigned char small[smallSlots][smallBytes];
 // Boot with 28 RAM pages. Add up to eight only after the heap, audio
@@ -57,7 +70,7 @@ bool predictive=false;
 unsigned predicted=0,usedEarly=0,unusedEarly=0;
 unsigned candidates=0,budgetSkips=0,cardWarm=0,cardLate=0,decodeCount=0,decodeTime=0;
 bool openingActive=false;
-bool early[hudSlot+1]{};
+bool early[slotCount]{};
 SDL_Texture* forecast=nullptr;
 unsigned urgency=0;
 struct Header { char magic[4]; uint16_t w,h,tw,th; uint32_t reserved; };
@@ -146,6 +159,9 @@ SDL_Texture* requested;
 SDL_Texture* ready;
 
 unsigned char* pixels(int i) {
+#ifdef CUPHEAD_LIVE
+    if(i>=liveBase)return livePages+(i-liveBase)*pageBytes;
+#endif
     if(i==hudSlot)return (unsigned char*)sceGeEdramGetAddr()+hudOffset;
     if(i==spareSlot)return reinterpret_cast<unsigned char*>(&pending);
     if(i>=smallBase) return small[i-smallBase];
@@ -181,6 +197,10 @@ bool read_page(SDL_Texture& t, int i,unsigned first=0) {
             decode=perf::now()-before;
             ok=true;
         }else if(!strncmp(t.path,"assets/mug/",11)){
+#ifdef CUPHEAD_LIVE
+            if(mapData)ok=cardBank.read(t,slot.palette,dst,stored,decode);
+            else
+#endif
             ok=playerBank.read(t,slot.palette,dst,stored,decode);
             if(ok)++playerHits;else ++playerFallback;
         }else{
@@ -276,6 +296,9 @@ bool resident(SDL_Texture& t,bool drawing,bool slice=false) {
                 consider(j);
             }
             if(forestCache)consider(spareSlot);
+#ifdef CUPHEAD_LIVE
+            for(int j=0;j<liveCount;++j)consider(liveBase+j);
+#endif
         }
         if(i<0)return false;
         auto& slot=slots[i];
@@ -491,6 +514,50 @@ void open_fast_pages(bool mug,bool plane,bool predict){
     else playerBank.close();
 }
 
+#ifdef CUPHEAD_LIVE
+namespace {
+void allocate_live_pages(unsigned requested){
+    if(livePages || !requested)return;
+    unsigned n=live_cache::pages(requested,mallinfo().uordblks);
+    while(n){
+        livePages=static_cast<unsigned char*>(memalign(64,n*pageBytes));
+        if(livePages){liveCount=int(n);return;}
+        --n;
+    }
+}
+}
+void live_expand_level(unsigned id){
+    // Keep extra slots outside the packed banks and the small/GE pools.
+    switch(id){
+    case LEVEL_FOREST: allocate_live_pages(16);break;
+    case LEVEL_TREE: allocate_live_pages(10);break;
+    case LEVEL_FROGS: case LEVEL_FLOWER: allocate_live_pages(8);break;
+    case LEVEL_BLIMP: allocate_live_pages(3);break;
+    default:return;
+    }
+    std::printf("CACHE level=%u extra=%d\n",id,liveCount);
+}
+void live_map_bank(){
+    if(mapData || livePages)return;
+    // No volatile RAM. Complete the USB read before drawing, keep no host file open.
+    const char* path="host0:/map_live.lz4";
+    SceIoStat st{};
+    if(sceIoGetstat(path,&st)>=0 && st.st_size>8 && st.st_size<=3584*1024){
+        const unsigned bytes=unsigned(st.st_size);
+        if(live_cache::fits(bytes,mallinfo().uordblks)){
+            mapData=static_cast<unsigned char*>(memalign(64,bytes));
+            if(mapData){
+                cardBank.open(path);
+                if(cardBank.preload(mapData,bytes)!=bytes){
+                    cardBank.close();free(mapData);mapData=nullptr;
+                }
+            }
+        }
+    }
+    allocate_live_pages(8);
+    std::printf("CACHE map=%d extra=%d\n",mapData!=nullptr,liveCount);
+}
+#endif
 void cache_reset() {
     for(auto& s:slots)if(s.inFlight){gu_flush();break;}
     release_map_pages();
@@ -512,6 +579,11 @@ void cache_reset() {
         s.openingPinned=false;
         s.stamp=0;
     }
+#ifdef CUPHEAD_LIVE
+    // After finishing the GE list, invalidating owners and closing the bank.
+    free(livePages);livePages=nullptr;liveCount=0;
+    free(mapData);mapData=nullptr;
+#endif
     bound=nullptr;
     tick=0;
     cache_misses=0;

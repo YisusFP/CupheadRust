@@ -1,4 +1,9 @@
 #include "live.h"
+#ifdef CUPHEAD_LIVE
+#include <unistd.h>
+#include <pspiofilemgr.h>
+void live_expand_level(unsigned);
+#endif
 #include <pspkernel.h>
 #include <psppower.h>
 #include <psprtc.h>
@@ -212,6 +217,17 @@ static void music(const char* name) {
 }
 
 int main() {
+#ifdef CUPHEAD_LIVE
+    // PSPLink loads host0:/CupheadLive.prx. Both libc and native I/O need ms0.
+    const char* root="ms0:/PSP/GAME/CupheadRustGU";
+    if(chdir(root)<0 || sceIoChdir(root)<0){
+        std::puts("LIVE: cannot select ms0 game directory");
+        std::fflush(stdout);
+        return 1;
+    }
+    std::puts("LIVE: host build / map and cache v1");
+    std::fflush(stdout);
+#endif
     const bool recovery=interrupted_boot();
     if(!recovery) boot_log(boot_tag,true);
     scePowerSetClockFrequency(333,333,166);
@@ -403,6 +419,9 @@ int main() {
                 bank=load_sound_bank(state.level_id==LEVEL_VEGGIES,rg ? int(sceKernelGetSystemTimeLow()%4) : -1);
                 audio_ok=open_fight_audio(state.level_id) && bank.sfx_jump.data && bank.sfx_win_voice.data;
                 if(!open_weapon_audio(state))audio_ok=false;
+#ifdef CUPHEAD_LIVE
+                live_expand_level(state.level_id);
+#endif
             }
             if(!menu)gu_boss_retry(state.level_id);
             if(state.level_id==LEVEL_DEVIL)music_prepare_devil(&engine);

@@ -44,6 +44,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 01:49 · Codex · CupheadLive desde host0 y caché temporal
+- Qué: el lanzador publica y carga el PRX desde PC, con cwd en ms0. Banco opcional del mapa en host0 (85 páginas sin pérdida). Páginas de caché en heap según disponibilidad tras cargar el audio, liberadas al salir. Comparador CH2 por nivel, MHz y sincronía.
+- Por qué: fallos de caché en los Run & Gun y lecturas largas en el mapa. No requerir instalaciones de PRX.
+- Archivos: platforms/psp/{main.cpp,gu_assets.cpp,live_cache.h,devil_bank.h,island_map.cpp,pack_live_map.py}, tools/{psp_live.py,psp_live.md,psp_compare.py,test_psp_live.py,test_psp_lifecycle.py}.
+- Decisiones: solo probar en LIVE, sin escribir ejecutables en la PSP, reserva 1792 KiB y margen, sin memoria volátil en el mapa. Tres desconexiones previas confirmadas como reposos por el usuario.
+- Descartado: atribuir los 92 ms de Hilda solo a capacidad de caché, persistieron con dos páginas extra.
+- Verificado: 5 pruebas Python, MSVC (600 bancos, barrido del presupuesto y eventos), compilación LIVE y arranque host0 real. D:/CupheadProyecto/ConsolaPSP/registros/20261218-010015-908350.csv vs 20261218-013556-713490.csv. FREE 132 MHz, recorridos distintos. Pico bosque 171 a 38 ms, árbol 77 a 58 ms. Regreso medio de estos niveles y los tres jefes 4.80 a 2.05 s por USB. 5 liberaciones a 440552 bytes, cero slots y cero KiB volátiles. Sin errores CH2 hasta muestra 1575.
+- Estado: integrado en desarrollo LIVE.
+- Pendiente: aislar el pico de Hilda (ventanas >33 ms subieron de 7.2 a 9.8 %), Cagney y ranas con picos mayores pese a menos ventanas lentas. Medir sin USB antes de generalizar. No se probó suspensión con este banco.
+
 ## 2026-12-18 00:00 · Codex · Encuadre de Mugman en PSP
 - Qué: ajusté posición y dimensiones por pose al enlazar la textura de Mugman, incluidos reflejos y rotación.
 - Por qué: se aplicaban los rectángulos de Cuphead pese a que los sprites tienen otros límites y pivotes.

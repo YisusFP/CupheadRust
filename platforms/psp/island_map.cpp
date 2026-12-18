@@ -79,6 +79,10 @@ void map_load(){
     worldmap_load_assets(&i.r,art,i.save().is_mugman);
     equip_menu_load_assets(&i.r,gear);
     equip={};card=npc=0;
+#ifdef CUPHEAD_LIVE
+    extern void live_map_bank();
+    live_map_bank();
+#endif
     if(i.scene==Shop){
         for(int j=0;j<SHOP_SPR_ATLAS_PAGES;j++){
             char path[48];

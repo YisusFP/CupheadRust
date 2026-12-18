@@ -4,7 +4,10 @@ En Ubuntu con PSPSDK y el core PSP compilado, ejecutar desde platforms/psp
 
     make -j4 LIVE=1 CupheadLive.prx
 
-Copiar CupheadLive.prx junto a EBOOT.PBP en ms0:/PSP/GAME/CupheadRustGU/.
+El lanzador publica la compilación local en host/CupheadLive.prx al arrancar
+y ejecuta host0:/CupheadLive.prx por USB. Mantener los recursos instalados
+en ms0:/PSP/GAME/CupheadRustGU/. Para probar otra compilación cerrar el
+juego y volver a abrir el monitor y PSPLink. No copiar el PRX a la tarjeta.
 El juego normal no inicia el monitor. Las dos versiones comparten recursos,
 configuración y guardados. Usar la misma revisión de los recursos.
 
@@ -16,6 +19,18 @@ Extraer pspsh-windows.zip en la ruta del monitor, bajo pspsh-windows/.
 El ejecutable debe quedar en pspsh-windows/psplinkusb-windows/usbhostfs_pc.exe.
 
     python -u tools/psp_live.py D:/CupheadProyecto/ConsolaPSP
+
+Para generar el banco opcional del mapa desde los archivos .gu locales
+de builds/psp y builds/psp-mug (misma revisión que la consola), con python-lz4
+desde la raíz y el directorio host creado:
+
+    python platforms/psp/pack_live_map.py D:/CupheadProyecto/ConsolaPSP/host/map_live.lz4
+
+Se lee desde el PC al entrar al mapa y se descarta al salir al nivel.
+CACHE map=1 confirma la precarga. Con map=0 siguen disponibles las páginas
+normales en la tarjeta. El tiempo del mapa depende también del transporte USB.
+La caché temporal consume heap durante la escena. Comparar el heap después
+de Liberar y contrastar CACHE extra con los slots realmente utilizados.
 
 Abrir PSPLink en la PSP con el cable conectado y sin activar almacenamiento.
 El monitor arranca usbhostfs_pc en localhost (base 17300), cambia al directorio
@@ -63,3 +78,17 @@ La última prueba requiere un Developer Command Prompt de MSVC. Usa el banco
 real con un cargador WAV simulado y un reloj de prueba para las transiciones.
 Al acabar el juego, CH_EXIT pide al monitor que envíe exit a PSPLink antes del
 reinicio automático. Mantener el monitor conectado al salir.
+
+## Comparar sesiones
+
+    python tools/psp_compare.py antes.csv ahora.csv
+
+Se emparejan solo combates del mismo nivel, MHz y modo de sincronización.
+Las duraciones y recorridos pueden diferir. La columna de ventanas lentas
+cuenta intervalos con al menos un cuadro mayor a 33.333 ms. No es un
+porcentaje de cuadros. Los fallos de caché se normalizan por segundo.
+
+La prueba de caché en LIVE reserva páginas después de cargar los bancos de
+audio. El tope usa la reserva de 8704 KiB del juego menos 1792 KiB y 4 KiB
+de margen. Si se cambia PSP_HEAP_SIZE_KB, actualizar live_cache.h. El valor
+efectivo se reduce si hay menos espacio o falla la asignación alineada.

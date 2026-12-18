@@ -6,6 +6,7 @@ import subprocess
 PSP = Path(__file__).resolve().parents[1]/'platforms/psp'
 SOURCE = r'''
 #include "sound_bank.h"
+#include "live_cache.h"
 #include "live.h"
 #include <cassert>
 #include <set>
@@ -29,6 +30,16 @@ unsigned live_texture_count(){return 180;}
 unsigned live_slot_count(){return 0;}
 perf::Times perf::frame{};
 int main(){
+    // Sweep available heap and check each page boundary, including no space.
+    for(unsigned request : {1u,3u,8u,10u,16u,32u}){
+        for(unsigned used=0;used<=live_cache::heap;used+=64){
+            unsigned n=live_cache::pages(request,used);
+            assert(n<=request && n<=live_cache::maxPages);
+            assert(!n || used+n*live_cache::page<=live_cache::limit);
+            assert(n==request || n==live_cache::maxPages ||
+                   used+(n+1)*live_cache::page>live_cache::limit);
+        }
+    }
     for(int cycle=0;cycle<100;++cycle){
         for(int mode=-2;mode<4;++mode){
             requests=0; fail_at=cycle;

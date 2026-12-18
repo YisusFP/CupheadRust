@@ -29,7 +29,7 @@ class TestLive(unittest.TestCase):
                     if shell.recv(512)!=live.command('cd',live.GAME):
                         return
                     shell.sendall(b'\xff\xfb'+live.GAME.encode()+b'/\xfe\xff\xfd0x00000000\xfe')
-                    if shell.recv(512)!=live.command('ldstart',live.GAME+'/CupheadLive.prx'):
+                    if shell.recv(512)!=live.command('ldstart','host0:/CupheadLive.prx'):
                         return
                     sockets[2].sendall(b'CH1,1,500000,2,1,30,500')
                     sockets[2].sendall(b'000,17000,30,100,0,0,0,333,4000,1990,4096\n')
@@ -39,6 +39,17 @@ class TestLive(unittest.TestCase):
             t.start()
             live.monitor(stack,directory,port)
             self.assertIn('1,500000,2,1,30,500000', next(directory.glob('*.csv')).read_text())
+
+    def test_publish(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            host=Path(tmp)
+            source=host/'built.prx'
+            source.write_bytes(b'\x7fELF'+bytes(64))
+            live.publish(host,source)
+            source.write_bytes(b'broken')
+            with self.assertRaises(ValueError):
+                live.publish(host,source)
+            self.assertEqual((host/'CupheadLive.prx').read_bytes(),b'\x7fELF'+bytes(64))
 
     def test_heap(self):
         audit=live.Audit()
@@ -64,6 +75,10 @@ class TestLive(unittest.TestCase):
                 '2,5700000,2,0,0,5200000,0,0,0,0,0,0,333,2300,1824,0,18,1,0,900,5100,3,9999,500,1,180,0\n')
             with contextlib.redirect_stdout(io.StringIO()) as output:
                 report(path)
+            from psp_compare import summary, stats
+            groups=summary(path)
+            self.assertEqual(list(groups),[(2,333,0)])
+            self.assertEqual(stats(groups[2,333,0]),(.5,60,17,0,0))
             self.assertIn('60.00 FPS',output.getvalue())
             self.assertIn('5200.00 ms',output.getvalue())
             self.assertIn('Goopy 1 900 500 1',output.getvalue())

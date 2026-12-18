@@ -1,5 +1,6 @@
 """Consola USB de desarrollo. Python 3 + PSPLink USB 3.2.1."""
 import csv
+import hashlib
 import datetime
 from pathlib import Path
 import re
@@ -18,6 +19,21 @@ SCENES = ('Titulo Libro Casa Tutorial Mapa Tienda Selector Opciones Pausa Intro 
           'CambioEscena Reanudar CargaFinal Fase Arranque Guardar').split()
 GAME = 'ms0:/PSP/GAME/CupheadRustGU'
 PORT = 17300
+MODULE = 'host0:/CupheadLive.prx'
+
+
+def publish(host, source):
+    """Expose only the compiled PRX, never the repository or user directory."""
+    payload = source.read_bytes()
+    if len(payload)<52 or payload[:4]!=b'\x7fELF':
+        raise ValueError(f'PRX invalido: {source}')
+    temp=host/'CupheadLive.prx.new'
+    target=host/'CupheadLive.prx'
+    temp.write_bytes(payload)
+    if temp.read_bytes()!=payload:
+        raise IOError('Error al verificar la copia local')
+    temp.replace(target)
+    print('Compilacion PC SHA256',hashlib.sha256(payload).hexdigest()[:16],flush=True)
 
 
 def command(*args):
@@ -111,12 +127,12 @@ def monitor(stack, directory, port=PORT):
             log.write(data.decode('utf8','replace'))
             if sock==shell:
                 reply=(reply+data)[-16384:]
-                if b'\xff\xfc' in reply:
+                if b'\xff\xfc' in reply or b'Failed to Load/Start' in reply:
                     raise RuntimeError('Error de PSPLink: '+repr(reply[-350:]))
                 if not sent and GAME.lower().encode() in reply.lower() and b'\xff\xfd' in reply:
                     sent=True
-                    print('Abriendo CupheadLive...',flush=True)
-                    shell.sendall(command('ldstart',GAME+'/CupheadLive.prx'))
+                    print('Abriendo CupheadLive desde el PC...',flush=True)
+                    shell.sendall(command('ldstart',MODULE))
                     reply=b''
                 plain=re.sub(rb'\xff.*?\xfe',b'',data,flags=re.S)
                 if plain.strip():
@@ -155,6 +171,7 @@ def main(root):
     logs.mkdir(exist_ok=True)
     host=root/'host'
     host.mkdir(exist_ok=True)
+    publish(host, Path(__file__).resolve().parents[1]/'platforms/psp/CupheadLive.prx')
     exe=root/'pspsh-windows/psplinkusb-windows/usbhostfs_pc.exe'
     print('Abre PSPLink en la PSP con el cable conectado. Ctrl+C para cerrar.',flush=True)
     with ExitStack() as stack:

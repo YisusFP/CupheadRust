@@ -114,10 +114,10 @@ public:
             if(cmp>0){lo=mid+1;continue;}
             const auto& h=e.header;
             if(memcmp(h.magic,"GU01",4)||h.tw!=t.tw||h.th!=t.th||h.w!=t.w||h.h!=t.h||
-               e.size<=1024||e.size>sizeof(block)||e.offset>0x7fffffff)return false;
+               e.size<=1024||e.offset>0x7fffffff)return false;
             const unsigned char* src=resident(e);
             if(!src){
-                if(file<0 || sceIoLseek32(file,e.offset,PSP_SEEK_SET)!=int(e.offset) ||
+                if(e.size>sizeof(block) || file<0 || sceIoLseek32(file,e.offset,PSP_SEEK_SET)!=int(e.offset) ||
                    sceIoRead(file,block,e.size)!=int(e.size))return false;
                 src=block;
             }
