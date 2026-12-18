@@ -124,7 +124,7 @@ class Audit:
         return warnings
 
 
-def save_shot(base,tag,clock,elapsed):
+def save_shot(base,tag,clock,elapsed,tick_info=None):
     from PIL import Image
     folder=base.parent/'capturas'
     folder.mkdir(parents=True,exist_ok=True)
@@ -135,12 +135,17 @@ def save_shot(base,tag,clock,elapsed):
     # PSP 5650 stores red in the least significant five bits.
     image=Image.frombytes('RGB',(480,272),data,'raw','RGB;16')
     path=folder/f'{base.name}-{clock}-{tag}.png'
+    if tick_info:
+        attempt,tick,checksum=tick_info
+        run=folder/'ticks'/f'{base.name}-{checksum}-a{attempt}'
+        run.mkdir(parents=True,exist_ok=True)
+        path=run/f'{int(tick):05}.png'
     image.save(path)
     with (folder/(base.name+'.csv')).open('a',newline='') as f:
         w=csv.writer(f)
         if not f.tell():
             w.writerow(['start_us','capture_us','png'])
-        w.writerow([clock,elapsed,path.name])
+        w.writerow([clock,elapsed,path.relative_to(folder).as_posix()])
     raw.unlink()
     return path
 
@@ -234,10 +239,11 @@ def monitor(stack, directory, port=PORT):
                         last=time.monotonic()
                         continue
                     shot=re.fullmatch(r'CHSHOT,([0-9A-F]{4}),OK,(\d+),(\d+)',line.strip())
-                    if shot:
-                        tag,clock,elapsed=shot.groups()
+                    tickshot=re.fullmatch(r'CHTICK,([0-9A-F]{4}),OK,(\d+),(\d+),(\d+),(\d+),([0-9A-F]{8})',line.strip())
+                    if shot or tickshot:
+                        tag,clock,elapsed,*info=(tickshot or shot).groups()
                         try:
-                            path=save_shot(base,tag,clock,elapsed)
+                            path=save_shot(base,tag,clock,elapsed,info)
                             print(f'Captura {path} ({int(elapsed)/1000:.1f} ms)',flush=True)
                         except (OSError,ValueError,ImportError) as exc:
                             print('Error de captura:',exc,flush=True)

@@ -84,6 +84,25 @@ class TestLive(unittest.TestCase):
                                  [(255,0,0),(0,255,0),(0,0,255)])
             self.assertFalse(raw.exists())
 
+    def test_pixels(self):
+        from PIL import Image
+        from psp_pixels import compare
+        with tempfile.TemporaryDirectory() as root:
+            a,b,out=[Path(root)/s for s in ('a','b','out')]
+            a.mkdir()
+            b.mkdir()
+            im=Image.new('RGB',(480,272))
+            for path in (a,b):
+                im.save(path/'00001.png')
+            im.save(a/'00002.png')
+            im.putpixel((23,8),(3,5,15))
+            im.save(b/'00002.png')
+            rows=compare(a,b,out,[1,2,3])
+            self.assertEqual([r['status'] for r in rows],['equal','different','missing_AB'])
+            self.assertEqual(rows[1]['pixels'],1)
+            self.assertEqual(rows[1]['left'],23)
+            self.assertEqual(rows[1]['max_channel'],15)
+
     def test_take(self):
         self.assertEqual(live.psp_pad.packet(1,'record'),b'PAD1000100000002\n')
         self.assertEqual(live.psp_pad.packet(2,'play'),b'PAD1000200000003\n')

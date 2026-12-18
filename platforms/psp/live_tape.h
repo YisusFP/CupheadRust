@@ -19,6 +19,21 @@ inline Take data{};
 inline Mode mode=Off,armed=Off;
 inline unsigned index=0,hash=0;
 inline bool change=false;
+struct Plan {
+    uint32_t checksum,count,ticks[32];
+    bool valid(const Header& h)const{
+        if(checksum!=h.checksum || count==0 || count>32)return false;
+        unsigned prev=0;
+        for(unsigned i=0;i<count;++i){
+            if(ticks[i]<=prev || ticks[i]>h.count)return false;
+            prev=ticks[i];
+        }
+        return true;
+    }
+};
+inline Plan plan{};
+inline bool armShots=false;
+inline unsigned cursor=0;
 inline unsigned mix(unsigned h,unsigned value){return (h^value)*16777619u;}
 inline unsigned checksum(const Take& t){
     unsigned v=2166136261u;
@@ -71,6 +86,7 @@ inline void finish(){
     }
 }
 inline void command(unsigned op){
+    armShots=op==6;
     if(op==4){armed=Off;finish();return;}
     armed=op==2?Capture:Replay;
     report(armed==Capture?"ARM_RECORD":"ARM_PLAY");
@@ -78,6 +94,8 @@ inline void command(unsigned op){
 inline unsigned prepare(unsigned choice,unsigned seed){
     finish();
     mode=armed;armed=Off;index=0;hash=2166136261u;
+    plan.count=cursor=0;
+    bool useShots=armShots;armShots=false;
     if(mode==Capture)data.h={magic,choice,seed,0,0,0,0};
     if(mode==Replay){
         int fd=sceIoOpen("host0:/live_take.bin",PSP_O_RDONLY,0);
@@ -89,7 +107,18 @@ inline unsigned prepare(unsigned choice,unsigned seed){
             sceIoClose(fd);
         }
         if(n<0 || !valid(unsigned(n),choice)){mode=Off;report("INVALID_OR_WRONG_LEVEL");}
-        else return data.h.seed;
+        else {
+            if(useShots){
+                int f=sceIoOpen("host0:/tickplan.bin",PSP_O_RDONLY,0);
+                int bytes=f<0?-1:sceIoRead(f,&plan,sizeof plan);
+                if(f>=0)sceIoClose(f);
+                if(bytes!=int(sizeof plan) || !plan.valid(data.h)){
+                    plan.count=0;mode=Off;report("INVALID_PLAN");return seed;
+                }
+                report("PLAN");
+            }
+            return data.h.seed;
+        }
     }
     return seed;
 }

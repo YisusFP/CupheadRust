@@ -40,6 +40,7 @@ Plantilla:
 ```
 
 ## En curso
+- Codex: capturas por tick y comparación de imágenes LIVE.
 
 
 ## 2026-12-18 12:05 · Codex · Repetición a tres frecuencias y PNG bajo demanda

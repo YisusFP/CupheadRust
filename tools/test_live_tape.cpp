@@ -11,6 +11,11 @@ int main(){
     data.h={magic,7,123,0,limit,0,0};
     data.h.checksum=checksum(data);
     assert(valid(size(),7));
+    Plan plan{data.h.checksum,2,{1,limit}};
+    assert(plan.valid(data.h));
+    plan.ticks[1]=1;assert(!plan.valid(data.h));
+    plan.ticks[1]=limit+1;assert(!plan.valid(data.h));
+    plan.count=33;assert(!plan.valid(data.h));
     assert(!valid(size(),6) && !valid(size()-1,7));
     data.keys[100]^=8;
     assert(!valid(size(),7));

@@ -2,6 +2,7 @@
 from pathlib import Path
 import re
 import secrets
+import struct
 import sys
 import time
 
@@ -11,7 +12,7 @@ BUTTONS=dict(select=1,start=8,up=16,right=32,down=64,left=128,l=256,r=512,
 
 def packet(tag,keys,duration=100):
     mask=0
-    actions=('release','ping','record','play','stop','shot')
+    actions=('release','ping','record','play','stop','shot','shots')
     if keys in actions:
         duration=actions.index(keys)
     else:
@@ -37,6 +38,18 @@ def take(directory):
         return data
 
 
+def prepare_plan(host,ticks):
+    payload=(host/'live_take.bin').read_bytes()
+    if len(payload)<28 or payload[:4]!=b'CLR1':
+        raise ValueError('Toma incorrecta')
+    _,_,_,_,count,_,checksum=struct.unpack_from('<7I',payload)
+    if len(payload)!=28+2*count or not 1<=len(ticks)<=32 or ticks!=sorted(set(ticks)) or not 1<=ticks[0]<=ticks[-1]<=count:
+        raise ValueError('Usa 1 a 32 ticks distintos en orden ascendente dentro de la toma')
+    tmp=host/'tickplan.tmp'
+    tmp.write_bytes(struct.pack('<34I',checksum,len(ticks),*ticks,*([0]*(32-len(ticks)))))
+    tmp.replace(host/'tickplan.bin')
+
+
 def send(directory,keys,ms=100):
     tag=secrets.randbelow(65535)+1
     data=packet(tag,keys,ms)
@@ -60,6 +73,13 @@ if __name__=='__main__':
     if len(sys.argv) not in (3,4):
         sys.exit('psp_pad.py DIRECTORIO_CONSOLA ping|release|record|play|stop|shot|right+x [ms]')
     try:
-        print(send(Path(sys.argv[1])/'registros',sys.argv[2],int(sys.argv[3]) if len(sys.argv)==4 else 100))
+        root=Path(sys.argv[1])
+        if sys.argv[2]=='shots':
+            if len(sys.argv)!=4:
+                raise ValueError('Ejemplo: shots 60,120,300')
+            prepare_plan(root/'host',[int(x) for x in sys.argv[3].split(',')])
+            print(send(root/'registros','shots'))
+        else:
+            print(send(root/'registros',sys.argv[2],int(sys.argv[3]) if len(sys.argv)==4 else 100))
     except (OSError,ValueError) as e:
         sys.exit(str(e))

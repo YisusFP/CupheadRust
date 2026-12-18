@@ -128,3 +128,22 @@ Cada tick usa dos bytes con movimiento, acciones y cambio de arma. Se graban las
 Con el monitor activo ejecuta `python tools/psp_pad.py D:/CupheadProyecto/ConsolaPSP shot`. Requiere Pillow en el PC. CHPAD confirma la recepción de la orden (máscara cero, código 5). Espera «Captura» antes de solicitar otra. CHSHOT informa del resultado y del tiempo en microsegundos. La imagen se toma tras terminar el GE y antes del intercambio, con el panel si está visible. Solo se capturan cuadros presentados por gu_present dentro de CupheadLive.
 
 Los PNG de 480×272 y su índice CSV quedan en registros/capturas. En la PSP se reutiliza la memoria de la lista GU, sin escritura en la tarjeta. La transferencia al PC es síncrona y puede provocar una pausa. Separa las sesiones de capturas de las pruebas de rendimiento. Los cuadros afectados siguen dentro de las métricas CH2.
+
+## Capturas por tick y comparación
+
+Con una toma válida en host/live_take.bin, ejecuta desde la raíz del proyecto antes de entrar o reintentar:
+
+```powershell
+$pc = 'D:/CupheadProyecto/ConsolaPSP'
+python tools/psp_pad.py $pc shots 120,240,290,400,562,575,700,830,905,1150,1450,1605
+```
+
+El código 6 activa una sola reproducción con 1 a 32 ticks ascendentes, sin duplicados. El tick 1 es el estado posterior al primer paso del motor, incluida la introducción. El plan se valida contra la suma de comprobación de la toma. Si toca una captura se presenta el cuadro antes de procesar pasos pendientes. CHTICK incluye intento, tick y suma. Espera MATCH y comprueba que llegaron todos los PNG en registros/capturas/ticks antes de repetir la orden. Usa los mismos ajustes de imagen y oculta las métricas en pantalla para comparar.
+
+Con Pillow y NumPy instalados, sustituye A y B por los directorios de los intentos:
+
+```powershell
+python tools/psp_pixels.py A B salida --ticks 120,240,290,400,562,575,700,830,905,1150,1450,1605
+```
+
+Lee comparison.csv. Cuenta cambios RGB exactos, porcentaje, error absoluto medio por canal, máximo, píxeles con diferencia mayor que 8 en algún canal y rectángulo inclusivo de cambios. Los PNG diff muestran diferencias absolutas amplificadas cuatro veces. El código de salida 2 indica imágenes ausentes. Comparar dos ejecuciones mide repetibilidad, no fidelidad a una referencia externa.

@@ -173,7 +173,10 @@ void hud_pause_frame(bool summary){
 #include <pspiofilemgr.h>
 #include <cstring>
 namespace live_pad {
-static unsigned shotId;
+static unsigned shotId,shotAttempt,shotTick,shotChecksum;
+void request_tick(unsigned attempt,unsigned tick,unsigned checksum){
+    shotId=tick;shotAttempt=attempt;shotTick=tick;shotChecksum=checksum;
+}
 void request_shot(unsigned id){shotId=id;}
 static void capture(){
     const unsigned start=perf::now();
@@ -201,7 +204,11 @@ static void capture(){
             ok=sceIoClose(fd)>=0 && done==bytes;
         }
     }
-    std::printf("CHSHOT,%04X,%s,%u,%u\n",id,ok?"OK":"ERROR",start,perf::now()-start);
+    if(shotTick){
+        std::printf("CHTICK,%04X,%s,%u,%u,%u,%u,%08X\n",id,ok?"OK":"ERROR",start,
+                    perf::now()-start,shotAttempt,shotTick,shotChecksum);
+        shotTick=0;
+    }else std::printf("CHSHOT,%04X,%s,%u,%u\n",id,ok?"OK":"ERROR",start,perf::now()-start);
     std::fflush(stdout);
 }
 }

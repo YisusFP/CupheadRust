@@ -497,6 +497,7 @@ int main() {
             ++perf::frame.ticks;
             { perf::Timer timer(perf::frame.logic); psp_core_update(&state,&frame.game,1.f/60.f); }
 #ifdef CUPHEAD_LIVE
+            bool replayTick=tape::mode==tape::Replay;
             tape::after(state.x,state.y,state.hp,state.level_won);
             frame.game=physical;
 #endif
@@ -513,6 +514,15 @@ int main() {
             }
             tick_fight_audio(engine,state);
             dispatch_tick_audio(engine,bank,state,previous_loop,prev_cry,ko,1.f/60.f);
+#ifdef CUPHEAD_LIVE
+            // Present this exact tick before catching up. Keep unspent steps.
+            if(replayTick && tape::cursor<tape::plan.count &&
+               tape::index==tape::plan.ticks[tape::cursor]){
+                ++tape::cursor;
+                live_pad::request_tick(live::attempt,tape::index,tape::data.h.checksum);
+                break;
+            }
+#endif
         }
         if(state.level_id==LEVEL_DEVIL && state.devil.underground && !hell) {
             perf::Timer timer(perf::frame.music);
