@@ -6,7 +6,11 @@ bool lab_vfpu=false;
 int lab_margin=0;
 unsigned lab_tail=0;
 namespace powerlab {
-const char* const names[]={"333 MHz","Ahorro auto","266 MHz","222 MHz","166 MHz","133 MHz"};
+const char* const names[]={"333 MHz","Ahorro auto","266 MHz","222 MHz","166 MHz","133 MHz"
+#ifdef CUPHEAD_LIVE
+    ,"100 MHz","80 MHz"
+#endif
+};
 static_assert(sizeof(names)/sizeof(*names)==profileCount);
 int profile=0,speed=3,scene=-1;
 bool fault=false,pending=false;
@@ -35,7 +39,7 @@ int lastResult=0;
 const char* label(){
     static char msg[36];
     if(!fault && !pending){
-        if(profile!=4 && profile!=5 && profile!=1)return names[profile];
+        if(profile<4 && profile!=1)return names[profile];
         snprintf(msg,sizeof msg,"%s (%d/%d)",names[profile],
                  scePowerGetCpuClockFrequencyInt(),scePowerGetBusClockFrequencyInt());
         return msg;

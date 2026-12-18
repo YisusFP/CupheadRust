@@ -1,15 +1,27 @@
 #pragma once
 namespace powerlab {
-// The governor indexes 0..3 only. Index 4 is exclusively a manual test.
-constexpr int mhz[]={166,222,266,333,133};
-constexpr int profileSpeeds[]={3,1,2,1,0,4};
+// The governor indexes 0..3 only. Indices >=4 are manual tests.
+constexpr int mhz[]={166,222,266,333,133
+#ifdef CUPHEAD_LIVE
+    ,100,80
+#endif
+};
+constexpr int profileSpeeds[]={3,1,2,1,0,4
+#ifdef CUPHEAD_LIVE
+    ,5,6
+#endif
+};
 constexpr int profileCount=sizeof(profileSpeeds)/sizeof(*profileSpeeds);
 constexpr int initialSpeed(int profile){return profileSpeeds[profile];}
 constexpr bool matches(int target,int cpu,int bus){
     // This PSP-1000 reports 165/95 for a successful 166/166/83 request.
     // Keep rejecting a stuck 166 MHz bus and unrelated profile mismatches.
     const bool nominal=bus>=target/2-1 && bus<=target/2+1;
-    const bool measured=(target==166 || target==133) && bus==95 && (cpu==target-1 || cpu==target);
+    const bool measured=(target==166 || target==133
+#ifdef CUPHEAD_LIVE
+                         || target==100 || target==80
+#endif
+                        ) && bus==95 && (cpu==target-1 || cpu==target);
     return cpu>=target-1 && cpu<=target+1 && (nominal || measured);
 }
 constexpr int nextProfile(int selected,int direction){return (selected+direction+profileCount)%profileCount;}

@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 13:42 · Codex · Perfiles de 100 y 80 MHz en Live
+- Qué: dos frecuencias manuales tras 133 con lectura de CPU y bus.
+- Por qué: comparar latencia del GameSir y rendimiento a menor frecuencia.
+- Archivos: platforms/psp/{clock_policy.h,check_clock.cpp,power_lab.h}, tools/panel/GUIA.txt.
+- Decisiones: solo CUPHEAD_LIVE. Solicitudes 100/50 y 80/40. Admitir también bus 95 con CPU objetivo o un MHz menos como en 133. Si falla se solicita 333.
+- Descartado: cambiar el mínimo automático de 166 o el arranque a 333.
+- Verificado: MSVC normal y Live, 19 pruebas Python, PRX compilado y SHA256 coincidente en host. Monitor iniciado.
+- Estado: listo en PC, sin instalar en la tarjeta.
+- Pendiente: confirmar CPU/bus y latencia en la PSP física.
+
 ## 2026-12-18 13:39 · Codex · Latencia del GameSir por frecuencia
 - Qué: pestaña Latencia, CSV por sesión, identificador por orden, RTT del PC y espera hasta aplicación en PSP. Media, P99 y máximo por tipo de entrada, nivel, modo y MHz.
 - Por qué: comparar el control a 133 y 333 MHz sin confundir los FPS con latencia.
