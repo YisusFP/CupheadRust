@@ -253,3 +253,18 @@ intento o sincronización. El reloj de CPU se lee al abrir el grupo.
   de tiempos entre la suma de ticks. La instrumentación tiene coste propio.
 - x, y y reloj_us corresponden al último paso. Cruza reloj_us con detalle
   y el CSV principal. No atribuyas un pico de tex_copy_us a la lógica.
+
+COLISIONES DE SPREAD · Árbol
+La revisión ampliada de CHW añade tres columnas. El monitor nuevo acepta
+las tomas anteriores y deja estas columnas vacías si faltan en el mensaje.
+Se mide un paso de cada ocho durante el combate, solo en balas básicas
+de Spread. Una muestra es una bala evaluada, aunque no impacte.
+- escenario_us / muestras_spread mide el coste medio por bala de consultar
+  los sólidos. Incluye el índice, las paredes móviles y la prueba exacta.
+- enemigos_us / muestras_spread mide la búsqueda de blancos y la aplicación
+  de daño cuando hay contacto. Incluye la comprobación de tipo de disparo.
+- Con cero muestras no hay medición. Agrupa por MHz y zona, suma los
+  tiempos y divide por la suma de muestras. Estos tiempos ya se incluyen
+  en armas_us y llevan algo de coste del reloj de diagnóstico.
+Compara las rampas (X 7500 a 8000) y la subida (X 10000 a 11500). X e Y
+son del jugador al cierre de la ventana, no la ubicación de cada proyectil.

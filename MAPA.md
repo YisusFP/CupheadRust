@@ -1390,3 +1390,4 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `platforms/psp/check_tree_perf.cpp` — reproduce la compactación desde filas de intento, nivel y duración en microsegundos. Ver tools/panel/GUIA.txt.
 - `core/src/weapons/probe.rs` — cronómetro y conteo de proyectiles del árbol, optativos en PSP. Sin modificar GameState.
 - `platforms/psp/live_weapons.h` — reúne hasta 30 pasos de simulación por arma e intento y envía CHW al monitor de PC.
+- `core/src/levels/tree/projectiles.rs` — filtros X/Y para Spread, reutilización de candidatos y rotaciones por paso, prueba contra el recorrido original.

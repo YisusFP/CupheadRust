@@ -576,17 +576,22 @@ void gu_draw(const GameState& state) {
             extern void live_touch(Sprite);
             if(state.x<6150)live_touch(art.tree[3]);
             if(state.x<7700)live_touch(art.tree[9]);
+            // Keep recurring sheets warm only during the climb.
+            if(state.x>=10300 && state.x<11350 && state.y<5500){
+                for(int k:{0,3,9})live_touch(art.tree_en[k]);
+            }
             // One forward pass per attempt, only pages already in compressed RAM.
             static const struct {float x; const Sprite& page;} lead[]={
                 {300,art.tree_en[16]},{400,art.tree_en[15]},
                 // The first enemy cluster touches several sheets in quick
                 // succession around x=1490..1650. Stagger the earlier decodes.
                 {650,art.tree_en[3]},{800,art.tree_en[4]},{950,art.tree_en[5]},
-                {1050,art.tree_en[10]},{1200,art.tree_en[13]},
+                {1020,art.tree_en[10]},{1120,art.tree_en[9]},
+                {1200,art.tree_en[13]},{1320,art.tree_en[0]},
                 // Retry can start with either opening sheet already evicted.
                 {5200,art.tree[3]},{6750,art.tree[9]},
                 // Avoid competing with the busy section around x=7400..8400.
-                {8440,art.tree[10]},{8600,art.tree[1]},{8850,art.tree_en[11]},
+                {8150,art.tree[10]},{8500,art.tree[1]},{8850,art.tree_en[11]},
                 {9100,art.tree[6]},{9200,art.tree_en[2]},{9250,art.tree_en[15]},
                 // Second cluster near x=10360, before the vertical climb.
                 {9500,art.tree_en[6]},{9680,art.tree_en[5]},

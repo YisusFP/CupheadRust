@@ -52,30 +52,36 @@ SLOW_FIELDS = (
 
 
 WEAPON_FIELDS = ('intento mhz sync arma ticks disparando activos_suma activos_max spread_suma '
-                 'spread_max armas_us pico_armas_us logica_us x y reloj_us').split()
+                 'spread_max armas_us pico_armas_us logica_us x y reloj_us muestras_spread escenario_us enemigos_us').split()
 
 
 WEAPON_NAMES = ('Peashooter','Spread','Chaser','Lobber','Charge','Roundabout')
 
 
 def weapon_status(row):
-    run,mhz,sync,weapon,ticks,held,active,peak,red,red_peak,cost,worst,logic,x,y,_ = row
+    run,mhz,sync,weapon,ticks,held,active,peak,red,red_peak,cost,worst,logic,x,y,_,*detail = row
+    extra = ''
+    if detail and detail[0]:
+        n,ground,enemy = detail
+        extra = f' · Spread {n} pruebas · suelo {ground/n:.1f} us · enemigos {enemy/n:.1f} us por bala'
     name = WEAPON_NAMES[weapon] if 0 <= weapon < len(WEAPON_NAMES) else str(weapon)
     return (f'Arbol #{run} · {mhz} MHz · {name} · gatillo {held}/{ticks} · '
             f'balas {active/ticks:.1f} (Spread {red/ticks:.1f}) · '
             f'armas {cost/ticks/1000:.2f} ms/tick · pico {worst/1000:.2f} ms · '
-            f'logica {logic/ticks/1000:.2f} ms/tick · x={x} y={y}')
+            f'logica {logic/ticks/1000:.2f} ms/tick · x={x} y={y}{extra}')
 
 
 def weapon_sample(line):
     values = line.strip().split(',')
-    if values[0] != 'CHW' or len(values) != len(WEAPON_FIELDS)+1:
+    if values[0] != 'CHW' or len(values) not in (17, len(WEAPON_FIELDS)+1):
         return None
     try:
         row = list(map(int,values[1:]))
     except ValueError:
         return None
     if not 0 < row[4] <= 30 or not 0 <= row[5] <= row[4] or row[8] > row[6]:
+        return None
+    if len(row)==19 and (min(row[16:]) < 0 or (row[16]==0 and any(row[17:]))):
         return None
     return row
 
@@ -292,7 +298,7 @@ def monitor(stack, directory, port=PORT):
                                 weapon_writer=csv.writer(stack.enter_context(path.open('x',newline='',buffering=1)))
                                 weapon_writer.writerow(WEAPON_FIELDS)
                                 print('Armas',path,flush=True)
-                            weapon_writer.writerow(weapon_row)
+                            weapon_writer.writerow(weapon_row + [None]*(len(WEAPON_FIELDS)-len(weapon_row)))
                             print(weapon_status(weapon_row),flush=True)
                             last=time.monotonic()
                         continue

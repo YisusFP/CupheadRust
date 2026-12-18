@@ -249,6 +249,13 @@ pub fn box_cast(
 
 /// Un circulo (x, y, r) toca la caja girada `c` desplazada por (dx, dy) (punto mas cercano en el espacio local).
 pub fn circle_hits_box(c: &Col, dx: f32, dy: f32, x: f32, y: f32, r: f32) -> bool {
+    circle_with_axes(c, dx, dy, x, y, r, |rad| (sinf(rad), cosf(rad)))
+}
+
+#[inline]
+pub(super) fn circle_with_axes(
+    c: &Col, dx: f32, dy: f32, x: f32, y: f32, r: f32, axes: impl FnOnce(f32) -> (f32, f32),
+) -> bool {
     let (rx, ry) = (x - (c.cx + dx), y - (c.cy + dy));
     let extent = c.hw + c.hh + r + 1.0;
     if rx.abs() > extent || ry.abs() > extent {
@@ -259,7 +266,7 @@ pub fn circle_hits_box(c: &Col, dx: f32, dy: f32, x: f32, y: f32, r: f32) -> boo
         (rx, ry)
     } else {
         let rad = c.rot * (core::f32::consts::PI / 180.0);
-        let (s, co) = (sinf(rad), cosf(rad));
+        let (s, co) = axes(rad);
         (rx * co + ry * s, -rx * s + ry * co)
     };
     let (qx, qy) = (lx.clamp(-c.hw, c.hw), ly.clamp(-c.hh, c.hh));

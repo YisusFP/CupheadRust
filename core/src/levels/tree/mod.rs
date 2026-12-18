@@ -7,6 +7,7 @@
 #[path = "../forest/camera.rs"]
 mod camera;
 pub mod enemies;
+pub(crate) mod projectiles;
 #[path = "../forest/game/mod.rs"]
 mod game;
 #[path = "../forest/geom.rs"]

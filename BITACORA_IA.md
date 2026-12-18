@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 15:00 · Codex · Colisiones XY y tiempos por bala de Spread
+- Qué: índice por ejes para sólidos, máscaras y rotaciones reutilizables por paso. Muestreo de escenario y enemigos en CHW. Anticipación en la entrada y prioridad local de tree_en 0, 3 y 9 en la subida.
+- Por qué: sesión 20261218-144112-351487. El coste por paso subía en rampas y varias páginas de enemigos se descomprimían repetidamente.
+- Archivos: core/src/{levels/forest/geom.rs,levels/tree/{mod,projectiles}.rs,weapons/{loadout_step/shots,probe}.rs}, platforms/psp/{gu_world.cpp,live_weapons.h}, tools/{psp_live.py,test_psp_live.py,panel/GUIA.txt}, MAPA.md.
+- Decisiones: solo Spread básico en el árbol. El índice estático usa 3168 bytes y se comprueba cada impacto en orden. Cronómetro cada ocho pasos en Live. El monitor admite CHW anterior.
+- Descartado: compartir impactos, fijar slots o alterar resolución. Estimación con posiciones de jugador en subida 21,99 a 2,83 candidatos estáticos, rampas 8,07 a 8,29. No mide FPS ni ubicaciones reales de balas.
+- Verificado: 374/374 Rust release incluidas trazas y comparación con detección anterior, 21 pruebas Python, integración simulada MSVC y monitor. PSP nightly con tres avisos de flags MIPS. PRX EF378562 y host idénticos.
+- Estado: respaldo antesXY en PC, sin instalar ni arrancar en consola.
+- Pendiente: comparar Spread sostenido en FREE a 100 y 80 MHz, tiempos por bala y tirones durante subida.
+
 ## 2026-12-18 14:30 · Codex · Spread y métricas de armas del árbol
 - Qué: tiempos de proyectiles y EX, botón lógico y proyectiles activos por arma en CHW. Monitor y CSV armas. Rotación fija por carpintero, descarte X de troncos y mariquitas inactivas, atajo para sólidos sin rotación. Máscaras de caducidad en vez de copiar 64 Shot.
 - Por qué: el registro 20261218-141129-211217 no identificaba el arma y no permitía atribuir las caídas a Spread.

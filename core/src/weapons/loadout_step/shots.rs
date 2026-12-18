@@ -22,6 +22,9 @@ pub(super) fn step_pool(state: &mut GameState, dt: f32) {
             super::super::fx::push(state, k, b.x, b.y, crate::math::atan2f(b.vy, b.vx).to_degrees());
         }
     }
+    let mut batch = None;
+    #[cfg(target_os = "psp")]
+    let sample = state.level_id == LEVEL_TREE && crate::weapons::probe::sampling();
     for i in 0..super::super::kinds::MAX_SHOTS {
         let s = ws(state).pool.shots[i];
         if !s.active {
@@ -31,13 +34,21 @@ pub(super) fn step_pool(state: &mut GameState, dt: f32) {
         let death_kind = if s.ex { 6 } else if s.radius == 24.0 { 0 } else { 5 };
         let floor_y = arena_floor_y(state);
         // CollisionDeath con el suelo (los hijos del Spread EX y Charge cargado agachado no chocan con el suelo)
+        let tree_spread = state.level_id == LEVEL_TREE && death_kind == 0;
+        #[cfg(target_os = "psp")]
+        let before = if tree_spread && sample { crate::weapons::probe::now() } else { 0 };
         let ground = !s.ex
             && !s.ignore_ground
-            && if crate::levels::is_platforming(state.level_id) {
+            && if tree_spread {
+                batch.get_or_insert_with(crate::levels::tree::projectiles::Batch::default)
+                    .hits(state, s.x, s.y, s.radius)
+            } else if crate::levels::is_platforming(state.level_id) {
                 crate::levels::platforming_hits_solid(state, s.x, s.y, s.radius)
             } else {
                 s.y - s.radius <= floor_y
             };
+        #[cfg(target_os = "psp")]
+        let middle = if tree_spread && sample { crate::weapons::probe::now() } else { 0 };
         // Cebolla y Zanahoria usan CircleCollider2D. Conservar el recorrido
         // normal para la colision con secundarios y los demas niveles.
         let charged = !s.ex && s.radius != 24.0 && s.large;
@@ -58,6 +69,10 @@ pub(super) fn step_pool(state: &mut GameState, dt: f32) {
             }
         };
         hit = hit || probe(state, s.x, s.y);
+        #[cfg(target_os = "psp")]
+        if tree_spread && sample {
+            crate::weapons::probe::record(before, middle);
+        }
         if !hit && charged {
             let sp = crate::math::sqrtf(s.vx * s.vx + s.vy * s.vy);
             if sp > 1.0 {
