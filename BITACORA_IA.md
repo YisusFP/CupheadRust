@@ -52,7 +52,7 @@ Plantilla:
 - Decisiones: el RNG se sigue llamando (mismo flujo); solo se sustituye el valor. Adelantos (`LEAD`) entre el fin de la espera y el primer sprite: disparo 0.4 s, tornado 0.2 s, Tauro 0.5 s, calibrados en las dos trazas con `_av.jsonl`.
 - Descartado: sincronizar la espera de Sagitario al empezar el estado (tomaba el primer ataque, que es inmediato, y daba 0.46 s, fuera de rango); adelantos de 0.6 s (disparo) y 0.7 s (Tauro): 89 %.
 - Verificado: `cargo test --release` 369/369 y debug 369/369, 0 warnings.
-- Estado: integrado (commit pendiente de este mismo cambio)
+- Estado: integrado (commit 895ddd5)
 - Pendiente: 130144, segundo ataque del Tauro 36 cuadros tarde (en 142434 coincide); los "dash" dependen de la vida y van ~6-18 cuadros antes. Solo hay 2 trazas con `_av.jsonl`: los adelantos podrían no generalizar.
 
 ## 2026-12-17 21:00 · Claude · Ranas: fase de la intro alineada con cada traza
