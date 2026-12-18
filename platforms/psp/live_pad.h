@@ -1,0 +1,86 @@
+#pragma once
+#include <atomic>
+#include <cstdio>
+#include <cstring>
+
+namespace live_pad {
+struct Command { unsigned id, mask, ms, received; };
+struct Parser {
+    char line[16]{};
+    unsigned n=0;
+    bool feed(char c,Command& out){
+        if(c!='\n'){
+            if(n<16)line[n]=c;
+            if(n<=16)++n;
+            return false;
+        }
+        unsigned len=n;n=0;
+        if(len!=16 || std::memcmp(line,"PAD1",4))return false;
+        unsigned words[3]={};
+        for(unsigned i=4;i<16;i++){
+            char ch=line[i];
+            unsigned digit=ch>='0' && ch<='9'?ch-'0':ch>='A' && ch<='F'?ch-'A'+10:16;
+            if(digit>15)return false;
+            auto& w=words[i/4-1];w=w*16+digit;
+        }
+        unsigned mask=words[1],ms=words[2];
+        if((mask&~0xf3f9u) || (mask&0x50)==0x50 || (mask&0xa0)==0xa0)return false;
+        // No buttons: zero milliseconds releases, one is a non-mutating ping.
+        if(mask?(ms<30 || ms>1000):ms>1)return false;
+        out={words[0],mask,ms,0};
+        return true;
+    }
+};
+struct Pad {
+    unsigned mask=0,start=0,length=0;
+    unsigned sample(unsigned now){
+        if(now-start>=length)mask=0;
+        return mask;
+    }
+    bool apply(Command c,unsigned now){
+        if(!c.mask && c.ms==1)return true;
+        if(c.mask && now-c.received>=c.ms*1000)return false;
+        mask=c.mask;start=c.received;length=c.ms*1000;
+        return true;
+    }
+};
+#ifdef __PSP__
+inline std::atomic<bool> pending{false};
+inline Command mailbox{};
+inline Pad pad{};
+inline int reader(SceSize,void*){
+    Parser parser;
+    char bytes[64];
+    for(;;){
+        int n=sceIoRead(sceKernelStdin(),bytes,sizeof bytes);
+        if(n<=0){sceKernelDelayThread(100000);continue;}
+        for(int i=0;i<n;i++){
+            Command c;
+            if(parser.feed(bytes[i],c) && !pending.load(std::memory_order_acquire)){
+                c.received=sceKernelGetSystemTimeLow();
+                mailbox=c;
+                pending.store(true,std::memory_order_release);
+            }
+        }
+    }
+}
+inline void begin(){
+    SceUID id=sceKernelCreateThread("LivePad",reader,0x20,8192,PSP_THREAD_ATTR_USER,nullptr);
+    if(id>=0 && sceKernelStartThread(id,0,nullptr)>=0)std::puts("CHPAD,READY");
+    else std::puts("CHPAD,UNAVAILABLE");
+    std::fflush(stdout);
+}
+inline unsigned poll(bool resumed,unsigned physical){
+    unsigned now=sceKernelGetSystemTimeLow();
+    if(resumed){pad={};pending.store(false,std::memory_order_release);return 0;}
+    if(pending.load(std::memory_order_acquire)){
+        Command c=mailbox;
+        pending.store(false,std::memory_order_release);
+        bool ok=pad.apply(c,now);
+        std::printf("CHPAD,%04X,%s,%04X,%u,%04X\n",c.id,ok?"OK":"EXPIRED",c.mask,c.ms,physical|pad.sample(now));
+        std::fflush(stdout);
+    }
+    return pad.sample(now);
+}
+#endif
+}

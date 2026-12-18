@@ -1,5 +1,6 @@
 """Consola USB de desarrollo. Python 3 + PSPLink USB 3.2.1."""
 import csv
+import psp_pad
 import hashlib
 import datetime
 from pathlib import Path
@@ -129,6 +130,8 @@ def monitor(stack, directory, port=PORT):
         sock = stack.enter_context(socket.create_connection(('127.0.0.1',port+i),5))
         channels[sock]=i
     shell=sock
+    pad_socket=next(s for s,i in channels.items() if i==2)
+    pad_ready=False
     base=directory/datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
     log=stack.enter_context(base.with_suffix('.log').open('x',encoding='utf8',buffering=1))
     writer=csv.writer(stack.enter_context(base.with_suffix('.csv').open('x',newline='',buffering=1)))
@@ -143,7 +146,11 @@ def monitor(stack, directory, port=PORT):
     shell.sendall(command('cd',GAME))
     last=time.monotonic()
     while True:
-        ready=select.select(list(channels),[],[],1)[0]
+        ready=select.select(list(channels),[],[],.05 if pad_ready else 1)[0]
+        if pad_ready:
+            request=psp_pad.take(directory)
+            if request:
+                pad_socket.sendall(request)
         if time.monotonic()-last>10:
             print('Sin muestras recientes. Comprueba PSPLink y el cable USB.',flush=True)
             last=time.monotonic()
@@ -190,6 +197,18 @@ def monitor(stack, directory, port=PORT):
                         if detail[1]:
                             print(detail[1],flush=True)
                         last=time.monotonic()
+                        continue
+                    if line.strip()=='CHPAD,READY':
+                        psp_pad.take(directory)  # discard commands predating this session
+                        pad_ready=True
+                        pad_socket.sendall(psp_pad.packet(0,'ping'))
+                        continue
+                    if re.fullmatch(r'CHPAD,[0-9A-F]{4},(?:OK|EXPIRED),[0-9A-F]{4},\d+,[0-9A-F]+',line.strip()):
+                        print(line.strip(),flush=True)
+                        try:
+                            (directory/'pad.ack').write_text(line.strip(),encoding='ascii')
+                        except OSError as e:
+                            print('Error al guardar confirmacion',e)
                         continue
                     reading=sample(line)
                     if reading:

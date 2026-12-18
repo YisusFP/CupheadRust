@@ -35,6 +35,10 @@ class TestLive(unittest.TestCase):
                     sockets[2].sendall(b'000,17000,30,100,0,0,0,333,4000,1990,4096\n')
                     sockets[2].sendall(b'CHS,77835,1225020918,1,21274,21274,7,0,0,0,0,1,20220,5528,2,2357,')
                     sockets[2].sendall(b'1964,4,0,0,14369,548,18746,14,0,0,20,1,0,22,0,0,assets/rg_ui_atlas_16.gu,0,9,0,0,0,0\n')
+                    sockets[2].sendall(b'CHPAD,READY\n')
+                    sockets[2].settimeout(3)
+                    if sockets[2].makefile('rb').readline()==b'PAD1000000000001\n':
+                        sockets[2].sendall(b'CHPAD,0000,OK,0000,1,0000\n')
                     sockets[2].shutdown(socket.SHUT_WR)
 
             t = threading.Thread(target=send,daemon=True)
@@ -42,6 +46,7 @@ class TestLive(unittest.TestCase):
             live.monitor(stack,directory,port)
             self.assertIn('1,500000,2,1,30,500000', next(directory.glob('*.csv')).read_text())
 
+            self.assertEqual((directory/'pad.ack').read_text(),'CHPAD,0000,OK,0000,1,0000')
             lines=next((directory/'detalle').glob('*.csv')).read_text().splitlines()
             self.assertEqual(lines[0].split(','),live.SLOW_FIELDS)
             self.assertEqual(len(lines),2)
@@ -52,6 +57,13 @@ class TestLive(unittest.TestCase):
             self.assertIn('assets/rg_ui_atlas_16.gu',msg)
             self.assertIsNone(live.slow_sample(line[:-3]))
             self.assertIsNone(live.slow_sample(line.replace('21274','oops')))
+
+    def test_pad(self):
+        packet=live.psp_pad.packet
+        self.assertEqual(packet(12,'x+right',120),b'PAD1000C40200078\n')
+        self.assertEqual(packet(1,'release'),b'PAD1000100000000\n')
+        for keys,ms in [('up+down',30),('home',100),('x',1001),('x',-1)]:
+            self.assertRaises(ValueError,packet,1,keys,ms)
 
     def test_publish(self):
         with tempfile.TemporaryDirectory() as tmp:

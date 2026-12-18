@@ -44,6 +44,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 11:44 · Codex · Botones remotos por PSPLink en CupheadLive
+- Qué: canal 2 bidireccional, lector en hilo LIVE, PAD1/CHPAD, ping, pulsaciones combinadas de 30 a 1000 ms y release. CLI tools/psp_pad.py y documentación.
+- Por qué: automatizar pruebas en PSP-1000 sin otro plugin. PSPLink usa ASYNC_STDOUT también para stdin.
+- Archivos: platforms/psp/{live_pad.h,main.cpp}, tools/{psp_live.py,psp_pad.py,psp_live.md,test_psp_live.py,test_live_pad.cpp}.
+- Decisiones: sumar botones antes del cálculo de flancos, una orden pendiente, caducidad y limpieza al despertar. Solo botones del juego.
+- Descartado: instalar PSP Debug Bridge o interceptar entradas del sistema.
+- Verificado: 6 pruebas Python, MSVC del parser y temporización, LIVE BDD07EA5. PSP física registros/20261218-114333-179808.log con ping, release y abajo/arriba 120 ms confirmados visualmente por Yisus. CH2 siguió activo.
+- Estado: integrado en LIVE. EBOOT sin cambios.
+- Pendiente: probar cortes USB, reposo, cierre y combinaciones en combate. No hay reproducción por tick ni stick analógico remoto.
+
 ## 2026-12-18 11:33 · Codex · Fondos del árbol en CupheadLive
 - Qué: ventanas al 50% y bosque lateral de la subida al 75% de la resolución PSP por eje. Mismo tamaño de dibujo. El resto conserva los atlas existentes.
 - Por qué: prueba solicitada para el paisaje. El sprite 50 se usa en ambos contextos.

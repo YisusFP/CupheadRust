@@ -6,6 +6,10 @@ void live_expand_level(unsigned);
 void warm_tree_weapons();
 #endif
 #include <pspkernel.h>
+#ifdef CUPHEAD_LIVE
+#include <pspstdio.h>
+#include "live_pad.h"
+#endif
 #include <psppower.h>
 #include <psprtc.h>
 #include "native.h"
@@ -257,6 +261,9 @@ int main() {
     cache_expand();
     trace_first("ready");
     if(recovery) quick=campaign_step({},PSP_CTRL_SELECT)==FRONT_QUICK;
+#ifdef CUPHEAD_LIVE
+    live_pad::begin();
+#endif
     PspOptions options;
     unsigned startup_frames=0;
     while(g_running) {
@@ -280,6 +287,9 @@ int main() {
         perf::begin();
         SceCtrlData pad={};
         sceCtrlPeekBufferPositive(&pad,1);
+#ifdef CUPHEAD_LIVE
+        pad.Buttons|=live_pad::poll(resumed,pad.Buttons);
+#endif
         uint32_t edge=resumed?0:(pad.Buttons & ~old);
         old=pad.Buttons;
         const unsigned shoulders=PSP_CTRL_LTRIGGER|PSP_CTRL_RTRIGGER;

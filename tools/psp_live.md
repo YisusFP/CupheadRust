@@ -98,3 +98,19 @@ efectivo se reduce si hay menos espacio o falla la asignación alineada.
 El monitor guarda las filas slow de perf-gu.csv en registros/detalle/ con el mismo nombre de sesión que el CSV CH2. El archivo aparece al recibir la primera fila CHS. El resumen CH2 sigue separado. Cada cuadro lento genera una línea completa con una sola llamada a fwrite, sin acumular medio segundo de registros. Un corte USB puede perder la última línea. El envío por stdout puede afectar el tiempo del siguiente cuadro.
 
 En consola se imprimen los cuadros de 25 ms o más y los que tienen errores o falta de audio. El CSV conserva el umbral de la tarjeta (más de 16666 us, jugador vivo, sin victoria ni carga). Incluye la introducción y puede incluir la espera de sincronización. Los tiempos se solapan. La textura indicada es una referencia, no la lista completa de texturas preparadas. Reinicia el monitor y la aplicación LIVE para usar el protocolo nuevo.
+
+## Botones remotos de CupheadLive
+
+Con el monitor abierto, usa otra terminal desde la raíz del repositorio.
+
+```powershell
+$pc = 'D:/CupheadProyecto/ConsolaPSP'
+python tools/psp_pad.py $pc ping
+python tools/psp_pad.py $pc down 80
+python tools/psp_pad.py $pc right+x 150
+python tools/psp_pad.py $pc release
+```
+
+Botones digitales disponibles: up, down, left, right, x, circle, square, triangle, l, r, start y select. Duración de 30 a 1000 ms (100 por defecto). La pulsación se suma al mando físico y reemplaza la orden remota anterior. El ping no cambia los botones. Las órdenes no se encolan. Espera la confirmación antes de enviar la siguiente. Si falta la respuesta comprueba la pantalla antes de repetir una acción.
+
+El monitor usa el canal 2 de PSPLink en ambos sentidos, sin tocar la shell. La solicitud local pad.req caduca al segundo. El lector de la PSP recibe PAD1 seguido de identificador, máscara y duración (4 dígitos hexadecimales cada uno) y LF. CHPAD devuelve identificador, estado, máscara solicitada, milisegundos en decimal y botones combinados en hexadecimal. OK confirma la lectura en el bucle de entrada, no el efecto en un menú. La pausa y la carga pueden dejar caducar una orden. No se controla HOME, el sistema ni el stick.
