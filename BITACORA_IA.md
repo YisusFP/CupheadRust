@@ -56,7 +56,7 @@ Plantilla:
 - Decisiones: los arreglos de lógica se aplican también fuera de los tests porque son del C#; la sincronía solo sustituye valores (las llamadas a la RNG no cambian). Adelanto de media vuelta de Idle (10/24 s) entre el fin del `hesitate` y el clip del ataque. Mínimos de `golden_shots_live` subidos (EX de Spread de 233025: 56 → 1016 de 1028).
 - Descartado: forzar el hesitate tras el último ataque solo cuando el siguiente ataque está cerca: el último no tiene siguiente y quedaba al azar (93 %); ahora apunta al primer whince menos 2.5 s (95 %).
 - Verificado: `cargo test --release` 369/369 y debug 369/369, 0 warnings. `tests/devil.rs` y `collision_tests.rs` ajustados al orden del C# (la fase 3 espera la vuelta de Idle; las plataformas se hunden tras `hands_cr`).
-- Estado: integrado (commit pendiente de este mismo cambio)
+- Estado: integrado (commit c2a22f7)
 - Pendiente: Difícil usa `maxCount` 7 y `spawnDelay` 4.5..6, pero Rust tiene 5 y 6..8 fijos (todas las trazas son Normal). El primer whince aún sale hasta ~80 cuadros antes en 2 trazas (las esperas tocan el límite del rango). La fase 1 sigue en 77 %.
 
 ## 2026-12-17 21:40 · Claude · Dirigible (Hilda Berg): fidelidad
