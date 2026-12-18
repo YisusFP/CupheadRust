@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 16:45 · Codex · Árbol Live a 66 MHz
+- Qué: calcular límites conservadores de clips durante la carga, omitir animaciones fuera de cámara antes de ordenarlas, evitar copiar 16712 bytes por sombra y calentar ocho páginas del primer grupo. Atajo para giro cero en el render compartido.
+- Por qué: en cuadros lentos el mundo costaba 12.35 ms de mediana y la preparación de texturas llegaba a 86.5 ms.
+- Archivos: shared/render_tree{,_enemies}.cpp, platforms/psp/gu_world.cpp.
+- Decisiones: conservar calidad, frecuencia, lógica y reserva de memoria. Radio incluye posiciones de todas las claves, pivotes y margen del render.
+- Descartado: considerar el promedio como prueba de estabilidad. Sin cambios en el EBOOT.
+- Verificado: 12 pruebas test_psp_live, compilación Live 9154419B y PSP-1000 FREE perfil 66 (lectura 65). Sesiones 20261218-161737-092446 intento 6 y 20261218-164142-765819 intento 1. MATCH 4828 ticks B0F2B4BF. CH2 combate 58.17 a 77.03 FPS, ventanas bajo 60 de 88 a 63/157. CHS modo 0 sobre 50 ms de 44 a 33, mundo mediano 9.83 ms tras cambio. Victoria B- con 1 HP.
+- Estado: probado en Live, monitor activo, mapa a 333 MHz. Una pasada por revisión.
+- Pendiente: las expulsiones de enemigos subieron de 36 a 44. Aislar precarga y repartir decodificación cerca de X 9004 y 10451. Los 33 picos superan 10 ms en tex_copy_us. MATCH no comprueba píxeles.
+
 ## 2026-12-18 16:01 · Claude · Reparto del tiempo de dibujo y MHz en CHS (Live)
 - Qué: en Live, cada fila CHS y perf-gu.csv añade `mhz` y seis temporizadores del dibujo: previo (advance_cards y anticipate), mundo, primitivas (dentro de mundo y HUD), HUD y tarjetas, resto Live y panel. Monitor admite filas CHS anteriores (relleno con ceros) y muestra el desglose en cada tirón. Nuevo `tools/psp_draw_report.py` con la mediana por cuadro y reloj.
 - Por qué: en los CHS del árbol (20261218-152401, nivel 7) el dibujo ajusta a unos 7,3 ms fijos más 359/MHz (99 MHz 10,9 ms, 79 11,9, 65 12,6, 49 14,6) y no depende de las llamadas de dibujo (pendiente ~0). El bus queda en 95 MHz en todos los perfiles manuales. Sin desglose no se sabe qué parte de esos ~11 ms es fija.

@@ -111,13 +111,29 @@ int clip_of(const ForestEnemySprite &it, const TreeObjFx &o, float *t, float *sx
     }
 }
 
+#ifdef CUPHEAD_LIVE
+// Bounds include every key, child and pivot, including the safety margin
+// from draw_tree_enemy. Compute once before the first frame of the level.
+float clipRadius[TEN_CLIP_COUNT];
+bool haveBounds;
+#endif
 int emit_clip(int clip, float t, float wt, float x, float y, float sx, float sy, float rot, bool flash, int sel, int order_over,
               ForestEnDraw *out, int n, int cap)
 {
     if (clip < 0 || clip >= TEN_CLIP_COUNT)
         return n;
     const TreeEnClip &c = TREE_EN_CLIPS[clip];
-    const float rr = rot * 0.017453292f, cs = std::cos(rr), sn = std::sin(rr);
+#ifdef CUPHEAD_LIVE
+    if (haveBounds) {
+        const float ax = std::fabs(sx), ay = std::fabs(sy);
+        const float pad = clipRadius[clip] * (ax > ay ? ax : ay) * g_cam_zoom + 2.f;
+        if (std::fabs(x - g_cam_x) * g_cam_zoom > 640.f + pad ||
+            std::fabs(y - g_cam_y) * g_cam_zoom > 360.f + pad)
+            return n;
+    }
+#endif
+    const float rr = rot * 0.017453292f;
+    const float cs = rot == 0.f ? 1.f : std::cos(rr), sn = rot == 0.f ? 0.f : std::sin(rr);
     for (int k = 0; k < c.ntracks && n < cap; ++k)
     {
         const TreeEnTrack &tr = TREE_EN_TRACKS[c.track0 + k];
@@ -154,6 +170,31 @@ int emit_clip(int clip, float t, float wt, float x, float y, float sx, float sy,
     return n;
 }
 } // namespace
+
+#ifdef CUPHEAD_LIVE
+void prepare_tree_bounds()
+{
+    if (haveBounds) return;
+    for (int i=0; i<TEN_CLIP_COUNT; ++i) {
+        const auto &c = TREE_EN_CLIPS[i];
+        for (int j=0; j<c.ntracks; ++j) {
+            const auto &tr = TREE_EN_TRACKS[c.track0+j];
+            for (int k=0; k<tr.nkeys; ++k) {
+                const auto &key = TREE_EN_KEYS[tr.key0+k];
+                if (key.spr < 0) continue;
+                const auto &s = TREE_EN_SPRITES[key.spr];
+                const float offset = std::fabs(tr.px+key.dx*tr.psx) + std::fabs(tr.py+key.dy*tr.psy);
+                const float w = std::fabs(tr.sx), h = std::fabs(tr.sy);
+                const float rx = (std::fabs(s.ox)+s.w)*w;
+                const float ry = (std::fabs(s.oy)+s.h)*h;
+                const float radius = offset + (rx>ry ? rx : ry) + std::fmax(s.w*w,s.h*h);
+                if (radius > clipRadius[i]) clipRadius[i] = radius;
+            }
+        }
+    }
+    haveBounds = true;
+}
+#endif
 
 int tree_enemy_draws(const GameState &state, ForestEnDraw *out, int cap)
 {

@@ -270,7 +270,19 @@ void draw_tree_world(SDL_Renderer *r, const GameState &state, const Assets &asse
     if (!state.grounded && state.hp > 0 && v.down_y > -9000.0f)
     {
         static GameState shadow_state;
+#ifdef CUPHEAD_LIVE
+        // Only fields used by draw_player_shadow for LEVEL_TREE. Avoid a
+        // 16 KiB copy per airborne frame on the PSP.
+        shadow_state.level_id = state.level_id;
+        shadow_state.x = state.x;
+        shadow_state.y = state.y;
+        shadow_state.hp = state.hp;
+        shadow_state.grounded = state.grounded;
+        shadow_state.dash_timer = state.dash_timer;
+        shadow_state.anim_id = state.anim_id;
+#else
         shadow_state = state;
+#endif
         shadow_state.ground_y = v.down_y;
         draw_player_shadow(r, shadow_state, assets.cuphead);
     }

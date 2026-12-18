@@ -380,6 +380,14 @@ void gu_level(uint8_t id) {
         for(int k:{9,13,15,12}) warm_page(art.tree[k]);
         for(auto s:art.tree)warm_page(s);
         tree_window_load(art.tree);
+#ifdef CUPHEAD_LIVE
+        {
+            extern void prepare_tree_bounds();
+            prepare_tree_bounds();
+            // These sheets are used together at the first group of enemies.
+            for(int k:{16,7,9,12,1,15,4,3})warm_page(art.tree_en[k]);
+        }
+#endif
         break;
     case LEVEL_DEVIL:
         open_stage_bank("assets/devil.lz4");
