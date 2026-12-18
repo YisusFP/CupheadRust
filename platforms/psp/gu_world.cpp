@@ -577,8 +577,9 @@ void gu_draw(const GameState& state) {
             if(state.x<6150)live_touch(art.tree[3]);
             if(state.x<7700)live_touch(art.tree[9]);
             // Keep recurring sheets warm only during the climb.
-            if(state.x>=10300 && state.x<11350 && state.y<5500){
-                for(int k:{0,3,9})live_touch(art.tree_en[k]);
+            if(state.x>=10100 && state.x<11350 && state.y<5500){
+                if(state.y<2450)for(int k:{0,3,9})live_touch(art.tree_en[k]);
+                else if(state.y<3250)for(int k:{7,12})live_touch(art.tree_en[k]);
             }
             // One forward pass per attempt, only pages already in compressed RAM.
             static const struct {float x; const Sprite& page;} lead[]={
@@ -596,6 +597,8 @@ void gu_draw(const GameState& state) {
                 // Second cluster near x=10360, before the vertical climb.
                 {9500,art.tree_en[6]},{9680,art.tree_en[5]},
                 {9860,art.tree_en[12]},{10040,art.tree_en[13]},
+                // Stagger the two sheets needed near x=10520 on the ascent.
+                {10110,art.tree_en[0]},{10220,art.tree_en[3]},
                 // Last encounter first uses several weapon sheets around x=18500.
                 {17800,treeWeapons[1]},{17950,treeWeapons[2]},
                 {18100,treeWeapons[0]},{18250,treeWeapons[3]}};

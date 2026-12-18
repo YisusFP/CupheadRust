@@ -1,4 +1,9 @@
 #pragma once
+// The pending transfer buffer is only available with no outstanding request.
+// queue_page must remain disabled for the lifetime of this allocation.
+constexpr bool can_reuse_pending(unsigned bytes,int fd,bool ready,bool stale){
+    return bytes!=0 && fd<0 && !ready && !stale;
+}
 // No speculative work on a frame that already needed a texture or I/O.
 // Leave headroom for the overlay and the GE at the lowest clock.
 constexpr bool allow_prediction(unsigned elapsed,unsigned copy,unsigned io,unsigned misses){

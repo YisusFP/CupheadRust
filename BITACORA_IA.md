@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 15:21 · Codex · Rampas y reemplazos de texturas del árbol
+- Qué: precalcular ejes de colisión de proyectiles al inicializar el árbol. En Live, anticipar tree_en 0 y 3, retener según altura y prolongar prioridad de Mugman 5/10 y páginas compartidas 1/2. Resumen TREE_CACHE al salir.
+- Por qué: sesión 20261218-151328-425649 completó la subida sin excepción. En rampas 240,73 us de escenario por bala. Cerca de X=10521 hubo dos fallos de caché y 51,7 ms de preparación.
+- Archivos: core/src/levels/tree/{mod,projectiles}.rs, platforms/psp/{gu_assets.cpp,gu_world.cpp,prediction_policy.h,check_prediction.cpp}, tools/panel/GUIA.txt.
+- Decisiones: tabla de 1464 bytes para 183 colliders. En Live reutilizar Pending con bloqueo de cola asíncrona cuando el banco se precargó y no hay operación en curso. Prioridad temporal sin fijar slots.
+- Descartado: aumentar heap, tocar el EBOOT instalado o bajar calidad.
+- Verificado: 377/377 Rust release, exactitud de rampas, MSVC check_prediction, enlace PSP y SHA256 43AE16E0 idéntico en host. Objdump conserva comparación entera en cuatro rutas. Nightly informa tres avisos MIPS habituales.
+- Estado: PRX anterior respaldado en PC. La sesión previa quedó abierta sin interrupción.
+- Pendiente: reiniciar Live, repetir árbol con Mugman y Spread FREE a 80 y 66 MHz. Volver al mapa entre pruebas para separar TREE_CACHE. Comprobar reintento y reanudación en hardware.
+
 ## 2026-12-18 15:12 · Codex · Excepción FPU en el primer contacto
 - Qué: comparar distancias no negativas por magnitud IEEE-754 entera con límite inicial explícito, conservar empates. Aplica al jugador y enemigos del árbol y bosque.
 - Por qué: sesión 20261218-150631-380095, 99 MHz, último cuadro X=10510 Y=1436. Excepción en tree::motor::first_hit +0x488 (0x13053C), c.olt.s antes de consultar si había contacto previo (s3=0). Posible valor residual de F30, sin volcado de su contenido.

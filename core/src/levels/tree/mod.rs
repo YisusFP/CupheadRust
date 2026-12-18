@@ -23,13 +23,18 @@ mod scene_gen;
 #[cfg(test)]
 mod tests;
 
-pub use self::game::{EXIT_DONE, EXIT_WALKING, camera_pos, death_progress, exit_elapsed, init, update};
+pub use self::game::{EXIT_DONE, EXIT_WALKING, camera_pos, death_progress, exit_elapsed, update};
 pub use self::motor::{after_player, before_player};
 pub use self::scene_gen::{LEVEL_LEFT, LEVEL_RIGHT, MOSQS};
 use crate::types::*;
 
 /// Id del nivel en GameState.level_id.
 pub const LEVEL_ID: u8 = LEVEL_TREE;
+
+pub fn init(state: &mut GameState) {
+    projectiles::prepare();
+    game::init(state);
+}
 
 pub fn exit_state(state: &GameState) -> u8 {
     game::game_ref(state).exit_state
@@ -83,7 +88,7 @@ pub fn projectile_hits_solid(state: &GameState, x: f32, y: f32, r: f32) -> bool 
         if c.platform || !g.col_enabled(i) {
             continue;
         }
-        if geom::circle_hits_box(&c, dx, dy, x, y, r) {
+        if geom::circle_with_axes(&c, dx, dy, x, y, r, |rad| projectiles::axes(i as usize, rad)) {
             return true;
         }
     }

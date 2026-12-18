@@ -46,6 +46,13 @@ static_assert(slotCount<128);
 unsigned char* livePages=nullptr;
 unsigned char* mapData=nullptr;
 int liveCount=0;
+bool treeLive=false;
+struct TreeCacheStats {
+    unsigned mugEvicted, enemyEvicted, mugDecoded, enemyDecoded;
+    unsigned mugUs, enemyUs;
+} treeStats{};
+bool treeEnemy(const char* path){return !strncmp(path,"assets/tree_en_",15);}
+bool treeMug(const char* path){return !strncmp(path,"assets/mug/",11);}
 SDL_Texture* treeSheet=nullptr;
 #else
 constexpr int slotCount=hudSlot+1;
@@ -242,6 +249,12 @@ bool read_page(SDL_Texture& t, int i,unsigned first=0) {
     sceKernelDcacheWritebackRange(pixels(i),bytes);
     sceKernelDcacheWritebackRange(slot.palette,1024);
     if(decode){++decodeCount;decodeTime+=decode;}
+#ifdef CUPHEAD_LIVE
+    if(treeLive && decode){
+        if(treeMug(t.path)){++treeStats.mugDecoded;treeStats.mugUs+=decode;}
+        if(treeEnemy(t.path)){++treeStats.enemyDecoded;treeStats.enemyUs+=decode;}
+    }
+#endif
     if(decode && !perf::frame.texture)perf::frame.texture=t.path;
     perf::frame.copy+=perf::now()-copy_start+decode;
     perf::frame.bytes+=stored;
@@ -252,6 +265,14 @@ bool read_page(SDL_Texture& t, int i,unsigned first=0) {
         if(!strncmp(t.path,"assets/weapons_",15))slot.bonus=180;
         else if(!strncmp(t.path,"assets/mug/",11) || !strncmp(t.path,"assets/cuphead_",15) ||
                 !strncmp(t.path,"assets/actor_v1_",16))slot.bonus=100;
+#ifdef CUPHEAD_LIVE
+        // Finite grace for recurring poses, never pin a slot or bypass GE fences.
+        if(treeLive && (!strcmp(t.path,"assets/mug/v7a31bd70_5.gu") ||
+                        !strcmp(t.path,"assets/mug/v7a31bd70_10.gu") ||
+                        !strcmp(t.path,"assets/cuphead_atlas_1.gu") ||
+                        !strcmp(t.path,"assets/cuphead_atlas_2.gu")))
+            slot.bonus=720;
+#endif
         // Cache age counts texture touches, not frames. Give only the four
         // frequently evicted effect sheets a longer, still finite grace.
         if(isleDetail.size && isleDetail.level==LEVEL_FROGS &&
@@ -313,6 +334,12 @@ bool resident(SDL_Texture& t,bool drawing,bool slice=false) {
         slot.openingPinned=false;
         if(bound==&slot) bound=nullptr;
         if(early[i]){++unusedEarly;early[i]=false;}
+#ifdef CUPHEAD_LIVE
+        if(treeLive && slot.owner){
+            treeStats.mugEvicted+=treeMug(slot.owner->path);
+            treeStats.enemyEvicted+=treeEnemy(slot.owner->path);
+        }
+#endif
         if(slot.owner) slot.owner->slot=-1;
         slot.owner=nullptr;
         slot.stamp=0;
@@ -444,6 +471,10 @@ void open_stage_bank(const char* path){
         }
     }
     if(bytes && fd<0 && !strcmp(path,"assets/forest.lz4"))forestCache=true;
+#ifdef CUPHEAD_LIVE
+    treeLive=!strcmp(path,"assets/tree.lz4");
+    if(treeLive && can_reuse_pending(bytes,fd,ready!=nullptr,stale_bank()))forestCache=true;
+#endif
     char msg[80];
     snprintf(msg,sizeof msg,"%.23s volatile=%u capacity=%d rc=%d",path,bytes,capacity,rc);
     boot_log(msg);
@@ -597,6 +628,7 @@ void cache_reset() {
     }
 #ifdef CUPHEAD_LIVE
     // After finishing the GE list, invalidating owners and closing the bank.
+    treeLive=false;treeStats={};
     treeSheet=nullptr;
     free(livePages);livePages=nullptr;liveCount=0;
     free(mapData);mapData=nullptr;
@@ -607,6 +639,14 @@ void cache_reset() {
 }
 
 void report_fast_pages(){
+#ifdef CUPHEAD_LIVE
+    if(treeLive){
+        std::printf("TREE_CACHE spare=%u mug_evicted=%u enemy_evicted=%u mug_decodes=%u enemy_decodes=%u mug_us=%u enemy_us=%u\n",
+            unsigned(forestCache),treeStats.mugEvicted,treeStats.enemyEvicted,
+            treeStats.mugDecoded,treeStats.enemyDecoded,treeStats.mugUs,treeStats.enemyUs);
+        std::fflush(stdout);
+    }
+#endif
     if(auto* log=fopen("opening-gu.csv","a")){
         if(fseek(log,0,SEEK_END)==0 && ftell(log)==0)
             fprintf(log,"card_warm,card_late,candidates,budget_skips,predictions,used,decode_count,decode_us,slices,finished_on_demand\n");

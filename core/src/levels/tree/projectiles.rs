@@ -38,19 +38,45 @@ static Y: [Mask; 36] = index(true);
 pub(crate) struct Batch {
     key: usize,
     mask: Mask,
-    axes: [(u32, f32, f32); 8],
+}
+
+// Index by scene collider, not by a hash of the angle. All instances of
+// this level use the same immutable geometry. Parallel test initializations
+// compute the same bits, with release/acquire publishing the complete table.
+use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+static READY: AtomicBool = AtomicBool::new(false);
+static AXES: [[AtomicU32; 2]; COLLIDERS.len()] =
+    [const { [AtomicU32::new(0), AtomicU32::new(0)] }; COLLIDERS.len()];
+
+fn trig(rad: f32) -> (f32, f32) {
+    (crate::math::sinf(rad), crate::math::cosf(rad))
+}
+
+pub(super) fn prepare() {
+    if READY.load(Ordering::Acquire) {
+        return;
+    }
+    for (c, pair) in COLLIDERS.iter().zip(&AXES) {
+        if c.rot != 0.0 {
+            let (s, co) = trig(c.rot * (core::f32::consts::PI / 180.0));
+            pair[0].store(s.to_bits(), Ordering::Relaxed);
+            pair[1].store(co.to_bits(), Ordering::Relaxed);
+        }
+    }
+    READY.store(true, Ordering::Release);
+}
+
+#[inline]
+pub(super) fn axes(id: usize, rad: f32) -> (f32, f32) {
+    // Synthetic camera and floor colliders are not scene entries.
+    if id >= AXES.len() || !READY.load(Ordering::Acquire) {
+        return trig(rad);
+    }
+    let pair = &AXES[id];
+    (f32::from_bits(pair[0].load(Ordering::Relaxed)), f32::from_bits(pair[1].load(Ordering::Relaxed)))
 }
 
 impl Batch {
-    fn rotation(&mut self, rad: f32) -> (f32, f32) {
-        let key = rad.to_bits();
-        let slot = &mut self.axes[((key >> 12) ^ key) as usize & 7];
-        if slot.0 != key || key == 0 {
-            *slot = (key, crate::math::sinf(rad), crate::math::cosf(rad));
-        }
-        (slot.1, slot.2)
-    }
-
     pub(crate) fn hits(&mut self, state: &GameState, x: f32, y: f32, r: f32) -> bool {
         if r > PAD {
             return super::projectile_hits_solid(state, x, y, r);
@@ -71,7 +97,7 @@ impl Batch {
                 bits &= bits - 1;
                 if !g.col_enabled(i) { continue; }
                 let (c, dx, dy) = motor::collider(g, i);
-                if geom::circle_with_axes(&c, dx, dy, x, y, r, |rad| self.rotation(rad)) {
+                if geom::circle_with_axes(&c, dx, dy, x, y, r, |rad| axes(i as usize, rad)) {
                     return true;
                 }
             }
@@ -107,6 +133,25 @@ fn spread_matches_original_scene_and_camera() {
             for y in (-512..6912).step_by(256) {
                 let (x,y) = (x as f32 + offset, y as f32 + offset);
                 assert_eq!(batch.hits(state,x,y,24.0),super::projectile_hits_solid(state,x,y,24.0));
+            }
+        }
+    }
+}
+
+#[test]
+fn every_ramp_matches_uncached_trigonometry() {
+    prepare();
+    prepare();
+    for (i, c) in COLLIDERS.iter().enumerate().filter(|(_, c)| c.rot != 0.0) {
+        let rad = c.rot * (core::f32::consts::PI / 180.0);
+        let (s, co) = axes(i, rad);
+        assert_eq!((s.to_bits(), co.to_bits()), (trig(rad).0.to_bits(), trig(rad).1.to_bits()));
+        for (x, y) in geom::corners(c, 0.0, 0.0) {
+            for delta in [23.99, 24.0, 24.01] {
+                assert_eq!(
+                    geom::circle_with_axes(c, 0.0, 0.0, x + delta, y, 24.0, |a| axes(i, a)),
+                    geom::circle_hits_box(c, 0.0, 0.0, x + delta, y, 24.0)
+                );
             }
         }
     }

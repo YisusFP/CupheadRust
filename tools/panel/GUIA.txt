@@ -268,3 +268,15 @@ de Spread. Una muestra es una bala evaluada, aunque no impacte.
   en armas_us y llevan algo de coste del reloj de diagnóstico.
 Compara las rampas (X 7500 a 8000) y la subida (X 10000 a 11500). X e Y
 son del jugador al cierre de la ventana, no la ubicación de cada proyectil.
+
+CACHÉ DEL ÁRBOL · CupheadLive
+Al regresar al mapa por la ruta normal, busca TREE_CACHE en el .log
+de ConsolaPSP\registros. El acumulado incluye la carga y los reintentos
+desde la entrada al nivel. Sal al mapa entre perfiles para separarlos.
+spare=1 indica que se habilitó una página reutilizando el búfer de lectura
+asíncrona y que se puede emplear el espacio reservado para el HUD.
+mug_evicted y enemy_evicted cuentan reemplazos de páginas de Mugman y de
+tree_en. mug_decodes y enemy_decodes cuentan descompresiones con tiempo
+medido. mug_us y enemy_us suman esos tiempos en microsegundos. El grupo
+mug no incluye efectos compartidos de cuphead_atlas. Una expulsión no
+implica que la misma textura se vuelva a pedir durante ese intento.
