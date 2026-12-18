@@ -57,6 +57,20 @@ void tree_window_draw(SDL_Texture* tex,int index,float wx,float wy){
     const float z=g_cam_zoom;
     if(to_screen_fx(right)<=0 || to_screen_fx(left)>=1280 ||
        to_screen_fy(bottom)<=0 || to_screen_fy(top)>=720)return;
+    float u=bg.x,v=bg.y,du=1.f,dv=1.f;
+#ifdef CUPHEAD_LIVE
+    extern SDL_Texture* live_tree_sheet();
+    const int spr=TREE_DECOR[index].spr;
+    if(auto* sheet=live_tree_sheet()){
+        if(spr==10 || spr==11 || spr==50){
+            tex=sheet;
+            u=spr==50?180.f:304.f;
+            v=spr==11?66.f:2.f;
+            du=(spr==50?114.f:147.f)/bg.w;
+            dv=(spr==50?114.f:60.f)/bg.h;
+        }
+    }
+#endif
     GuStrip batch[64];
     int n=0;
     for(int j=0;j<count;++j){
@@ -75,7 +89,7 @@ void tree_window_draw(SDL_Texture* tex,int index,float wx,float wy){
             const float a=std::max(bottom,m.top-(r.row+1)*m.height);
             if(l>=b || a>=t)continue;
             batch[n++]={to_screen_fx(l),to_screen_fy(t),to_screen_fx(b),to_screen_fy(a),
-                        bg.x+(l-left),bg.y+(top-t),bg.x+(b-left),bg.y+(top-a)};
+                        u+(l-left)*du,v+(top-t)*dv,u+(b-left)*du,v+(top-a)*dv};
             if(n==64){gu_draw_strips(tex,batch,n);n=0;}
         }
     }

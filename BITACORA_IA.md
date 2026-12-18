@@ -44,6 +44,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 11:33 · Codex · Fondos del árbol en CupheadLive
+- Qué: ventanas al 50% y bosque lateral de la subida al 75% de la resolución PSP por eje. Mismo tamaño de dibujo. El resto conserva los atlas existentes.
+- Por qué: prueba solicitada para el paisaje. El sprite 50 se usa en ambos contextos.
+- Archivos: platforms/psp/{gu_assets.cpp,stage_isle.py,tree_windows.cpp,pack_tree_live.py}.
+- Decisiones: generar con python platforms/psp/pack_tree_live.py D:/CupheadProyecto/ConsolaPSP/host/tree_bg_v1.gu. Una página LIVE existente reservada durante el nivel, originales si falta el archivo o espacio.
+- Descartado: reducir páginas enteras porque contienen plataformas y máscaras.
+- Verificado: 14 decorados enmascarados, 9 laterales, bordes de cuatro recortes T8 tras deshacer swizzle, compilación LIVE en host0 CA50729C.
+- Estado: en pruebas, sesión anterior intacta.
+- Pendiente: revisar TREE_BG, imagen, carga y coste de ceder una página de caché en PSP física.
+
 ## 2026-12-18 11:09 · Codex · Distribuir CHS y anticipar enemigos del árbol
 - Qué: una línea preformateada por cuadro lento, sin ráfagas cada 500 ms. Anticipar páginas de enemigos antes de x=1490 y 10360, retrasar página 10 hasta 8440. Tabla estática de referencias.
 - Por qué: detalle/20261218-110212-482514.csv registró 525 cuadros lentos. Pausa entre cuadros de 45.1 ms, hasta 4 ticks de recuperación, dos fallos juntos cerca de x=1586 y 10386.

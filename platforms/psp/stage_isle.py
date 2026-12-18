@@ -103,6 +103,21 @@ def stage(name):
                 raise ValueError("unexpected tree render loop")
             setup = "static TreeVisibleDecor visible;\n    visible.update(g_cam_x,g_cam_y,g_cam_zoom);\n    " if first=="0" else ""
             code = code.replace(loop, setup + f"for (int j={first}; j<{last}; ++j)\n    {{\n        const int i=visible.index[j];")
+        # Only the nine unmasked forest tiles alongside the vertical trunk.
+        # Leave destination and pivot in original world units.
+        src_rect = "    const SDL_Rect src = {s.x, s.y, s.w, s.h};"
+        if code.count(src_rect) != 1:
+            raise ValueError("tree blit source changed")
+        code = code.replace(src_rect, """    SDL_Rect src = {s.x, s.y, s.w, s.h};
+#ifdef CUPHEAD_LIVE
+    if (d.mat == 0 && d.spr == 50 && s.page == 14) {
+        if (auto* sheet = ::live_tree_sheet()) {
+            tex = sheet;
+            src = {2, 2, 171, 171};
+        }
+    }
+#endif""")
+        code = code.replace('#include "../tree_visibility.h"', '#include "../tree_visibility.h"\n#ifdef CUPHEAD_LIVE\nSDL_Texture* live_tree_sheet();\n#endif')
         # Replace the PC render targets with the PSP cutout strips in scene order.
         code = code[:code.index("SDL_Renderer *g_mask_r")] + code[code.index("void draw_ray("):]
         code = code[:code.index("    if (!ensure_mask_targets")] + """

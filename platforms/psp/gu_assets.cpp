@@ -46,6 +46,7 @@ static_assert(slotCount<128);
 unsigned char* livePages=nullptr;
 unsigned char* mapData=nullptr;
 int liveCount=0;
+SDL_Texture* treeSheet=nullptr;
 #else
 constexpr int slotCount=hudSlot+1;
 #endif
@@ -526,11 +527,26 @@ void allocate_live_pages(unsigned requested){
     }
 }
 }
+SDL_Texture* live_tree_sheet(){return treeSheet;}
+static void load_tree_sheet(){
+    // Reserve one of the existing LIVE slots, never read host0 during play.
+    if(liveCount<2 || treeSheet)return;
+    const char* path="host0:/tree_bg_v1.gu";
+    SceIoStat st{};
+    if(sceIoGetstat(path,&st)<0 || st.st_size!=1040+512*256)return;
+    auto* t=load_sprite(nullptr,path).tex;
+    if(!t || t->tw!=512 || t->th!=256 || t->w!=512 || t->h!=256)return;
+    const int i=liveBase+liveCount-1;
+    if(slots[i].owner || slots[i].inFlight || !read_page(*t,i))return;
+    --liveCount;
+    treeSheet=t;
+    std::printf("TREE_BG holes=50 sides=75\n");
+}
 void live_expand_level(unsigned id){
     // Keep extra slots outside the packed banks and the small/GE pools.
     switch(id){
     case LEVEL_FOREST: allocate_live_pages(16);break;
-    case LEVEL_TREE: allocate_live_pages(10);break;
+    case LEVEL_TREE: allocate_live_pages(10);load_tree_sheet();break;
     case LEVEL_FROGS: case LEVEL_FLOWER: allocate_live_pages(8);break;
     case LEVEL_BLIMP: allocate_live_pages(3);break;
     default:return;
@@ -581,6 +597,7 @@ void cache_reset() {
     }
 #ifdef CUPHEAD_LIVE
     // After finishing the GE list, invalidating owners and closing the bank.
+    treeSheet=nullptr;
     free(livePages);livePages=nullptr;liveCount=0;
     free(mapData);mapData=nullptr;
 #endif
