@@ -40,7 +40,18 @@ Plantilla:
 ```
 
 ## En curso
-- Codex: capturas por tick y comparación de imágenes LIVE.
+
+## Historial
+
+## 2026-12-18 12:12 · Codex · Capturas por tick y comparación RGB en PSP-1000
+- Qué: shots arma una reproducción con hasta 32 ticks. CHTICK y PNG por intento, comparación exacta, CSV y diferencias amplificadas.
+- Por qué: comprobar repetibilidad visual antes de comparar versiones del port.
+- Archivos: platforms/psp/{live_tape.h,live_pad.h,main.cpp,gu_backend.cpp}, tools/{psp_live.md,psp_live.py,psp_pad.py,psp_pixels.py,test_live_tape.cpp,test_psp_live.py}.
+- Decisiones: presentar el tick solicitado conservando el resto del acumulador y validar el plan con el checksum de la toma.
+- Descartado: capturas por tiempo de pared y reescalado para comparar.
+- Verificado: build LIVE 0FB52421, MSVC y 9 pruebas Python. PSP física sesión 20261218-120951-563180, verduras 333 MHz, toma E22C9C2A. Dos MATCH 1620 ticks 4ABAB081 y 12/12 pares idénticos. registros/capturas/ticks/comparacion-120951/comparison.csv.
+- Estado: integrado en LIVE (37377ca). EBOOT sin cambios.
+- Pendiente: otras escenas y comparación con referencia independiente. La transferencia síncrona tardó 32-57 ms por captura, no usar para medir FPS.
 
 
 ## 2026-12-18 12:05 · Codex · Repetición a tres frecuencias y PNG bajo demanda
