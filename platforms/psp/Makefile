@@ -21,6 +21,14 @@ EXTRA_TARGETS = EBOOT.PBP
 PSP_EBOOT_TITLE = CupheadRust
 PSP_FW_VERSION = 660
 
+ifeq ($(LIVE),1)
+TARGET = CupheadLive
+OBJDIR := obj/live
+BUILD_PRX = 1
+EXTRA_TARGETS =
+CXXFLAGS += -DCUPHEAD_LIVE
+endif
+
 PSPSDK := $(shell psp-config --pspsdk-path)
 CORE_LIB := ../../core/target/mipsel-sony-psp/release/libcuphead_core.a
 

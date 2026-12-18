@@ -439,6 +439,10 @@ int main() {
         campaign_overlay(state);
         const char* info=cache_errors?"Error de textura. Comprueba assets/":(!engine.running || !audio_ok)?"Error de audio":nullptr;
         // Keep frame-driven results at display cadence. Gameplay uses the 60 Hz accumulator.
+#ifdef CUPHEAD_LIVE
+        extern void live_level(unsigned);
+        live_level(state.level_id);
+#endif
         gu_present(nullptr,info,psp_sync || state.hp <= 0 || state.level_won);
         perf::end(state,starting_level,action==RETRY);
         if(!starting_level && state.hp>0 && !state.level_won && !show_results())

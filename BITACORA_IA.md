@@ -44,6 +44,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-17 22:43 · Codex · Consola USB para PSP
+- Qué: CupheadLive.prx opcional con métricas cada 500 ms y monitor Python de PSPLink 3.2.1 con CSV y log en PC.
+- Por qué: observar los tiempos, la memoria y la salida de depuración sin el panel en pantalla.
+- Archivos: platforms/psp/{Makefile,gu_backend.cpp,main.cpp}, tools/{psp_live.py,test_psp_live.py,psp_live.md}. Lanzador local en D:/CupheadProyecto/ConsolaPSP.
+- Decisiones: make LIVE=1 CupheadLive.prx con obj/live, ejecutable normal intacto. El monitor usa localhost y directorio host separado.
+- Descartado: nada.
+- Verificado: 2 pruebas simuladas, compilación PRX y EBOOT normal idéntico por SHA256. PSPLink y primer PRX copiados y verificados en tarjeta.
+- Estado: en pruebas
+- Pendiente: Windows detectó PSP Type B sin controlador (28). Probar USB real y copiar la revisión que distingue mapa y pausa del último jefe.
+
 ## 2026-12-17 21:45 · Codex · Entrega PSP de los cambios de Claude
 - Qué: moví el cfg(test) duplicado de sync a trace_assist del Diablo y entregué los cambios hasta c00f11a.
 - Por qué: std::thread_local! impedía compilar para PSP sin std.
