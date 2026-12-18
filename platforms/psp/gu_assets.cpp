@@ -635,6 +635,14 @@ void gu_release() {
     activeSlots=vramSlots+baseSlots;
 }
 
+#ifdef CUPHEAD_LIVE
+unsigned live_texture_count(){ return count; }
+unsigned live_slot_count(){
+    unsigned n=0;
+    for(const auto& slot:slots)if(slot.owner)++n;
+    return n;
+}
+#endif
 unsigned hud_volatile_kib(){return volatileBytes/1024;}
 unsigned hud_vram_kib(){return (hudOffset+(forestCache?hudBytes:0))/1024;}
 

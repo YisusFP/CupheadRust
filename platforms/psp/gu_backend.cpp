@@ -168,35 +168,6 @@ void hud_pause_frame(bool summary){
     panel::summary=summary;
     first_sample=true;
 }
-#ifdef CUPHEAD_LIVE
-static unsigned live_scene=999;
-void live_level(unsigned level){ live_scene=level; }
-// Independent of the overlay. Report only completed windows, including stalls.
-static void live_sample(bool sync) {
-    static unsigned start, prev, n, worst, logic, gpu, io, misses, errors, seq;
-    const unsigned now=perf::now();
-    if(!prev){ start=prev=now; return; }
-    worst=std::max(worst,now-prev);
-    prev=now;
-    ++n;
-    if(live_scene!=999){
-        logic+=perf::frame.logic;
-        gpu+=perf::frame.gpu;
-        io+=perf::frame.io;
-        misses+=perf::frame.misses;
-        errors+=perf::frame.errors;
-    }
-    const unsigned dt=now-start;
-    if(dt<500000)return;
-    std::printf("CH1,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u\n",
-        ++seq,now,live_scene,unsigned(sync),n,dt,worst,logic,gpu,io,
-        misses,errors,unsigned(scePowerGetCpuClockFrequencyInt()),
-        unsigned(sceKernelTotalFreeMemSize()/1024),hud_vram_kib(),hud_volatile_kib());
-    std::fflush(stdout);
-    start=now;
-    n=worst=logic=gpu=io=misses=errors=0;
-}
-#endif
 void gu_present(const char* menu, const char* stats, bool sync) {
     if(!menu)panel::render();
     finish();
@@ -218,10 +189,6 @@ void gu_present(const char* menu, const char* stats, bool sync) {
     perf::frame.swap=perf::now()-swap_start;
     if(panel::mode && !panel::paused && !menu)sample_metrics(sync,draw_us,swap_start);
     if(!menu)panel::sample(sync);
-#ifdef CUPHEAD_LIVE
-    live_sample(sync);
-    live_scene=999;
-#endif
 }
 // TouchFuzzy: keep the displayed buffer untouched. Prefetch each strip before
 // rendering its neighbour so the overlap always contains the original colours.

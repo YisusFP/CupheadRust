@@ -30,3 +30,36 @@ GE no mide la ocupación total de GPU. Los tiempos crudos del CSV son sumas
 en microsegundos salvo max_us. RAM libre es memoria del sistema en KiB.
 PSPLink y la salida USB consumen recursos. No comparar sin tenerlo en cuenta.
 Los mensajes se guardan al recibirlos, un apagado puede perder la última ventana.
+
+## CH2 y auditoría de estabilidad
+
+El monitor sigue leyendo CH1. CH2 separa las ventanas al cambiar de escena,
+fase registrada, nivel o sincronización. Los eventos sin cuadros miden operaciones
+bloqueantes en microsegundos y no se incluyen en los FPS. Liberar se registra
+después de cerrar los bancos y reiniciar la caché, antes de guardar y recrear el
+mapa. Guardar mide perf::save. CambioEscena incluye entradas a menús. Fase
+identifica el cuadro en que cambia enemy.phase o devil.boss_state, no determina
+cuánto dura la animación. La identificación de fundido usa el reloj de victoria.
+
+Comparar al menos cuatro salidas del mismo jefe con el mismo personaje, equipo
+y ruta. El monitor señala crecimientos consecutivos o slots y memoria volátil
+aún contabilizados al liberar. Una alerta no confirma una fuga. Los descriptores
+de textura son una tabla de hasta 704 entradas, reutilizadas por ruta y personaje.
+El contador de VRAM es el espacio reservado por el render. Los slots indican
+páginas con dueño en los distintos tipos de memoria. El contador volátil refleja
+los bytes registrados por la caché, no el resultado del desbloqueo del kernel.
+
+heap_usado_b y heap_libre_arena_b son los bytes asignados y libres dentro de la
+arena de newlib según mallinfo. huecos cuenta bloques libres. sistema_max_b
+corresponde a la mayor asignación libre del sistema, fuera del heap. Los WAV
+se cuentan aparte de los bancos binarios de armas y jefes. No sumar estas
+columnas entre sí. Las instantáneas no miden picos entre muestras.
+
+    python tools/psp_audit.py ruta/al/registro.csv
+    python tools/test_psp_live.py
+    python tools/test_psp_lifecycle.py
+
+La última prueba requiere un Developer Command Prompt de MSVC. Usa el banco
+real con un cargador WAV simulado y un reloj de prueba para las transiciones.
+Al acabar el juego, CH_EXIT pide al monitor que envíe exit a PSPLink antes del
+reinicio automático. Mantener el monitor conectado al salir.

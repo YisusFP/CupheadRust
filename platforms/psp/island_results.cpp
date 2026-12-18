@@ -1,3 +1,4 @@
+#include "live.h"
 #include "island.h"
 #include "isle_stream.h"
 #include ".isle/render.h"
@@ -158,6 +159,9 @@ int campaign_result(GameState&s,unsigned edge){
     const auto old=finish.mode;
     end_screen_update(finish,&i.r,gu_art(),*i.audio,i.clips,s,f,step);
     if(finish.mode!=old && (finish.mode==END_WINSCREEN || finish.mode==END_YOUDIED)){
+#ifdef CUPHEAD_LIVE
+        live::Event transition(live::ResultLoad);
+#endif
         auto& assets=gu_art();
         if(finish.mode==END_WINSCREEN){
             // Fallback for evictions, short fades and the Forest scratch slot.
@@ -177,3 +181,15 @@ void campaign_overlay(const GameState&s){
 }
 bool result_active(){return finish.mode!=END_NONE;}
 bool show_results(){return finish.mode==END_WINSCREEN;}
+
+#ifdef CUPHEAD_LIVE
+unsigned live::result_scene(){
+    if(finish.closing)return Fade;
+    switch(finish.mode){
+    case END_YOUDIED:return Death;
+    case END_GAMEOVER_CARD:return Card;
+    case END_WINSCREEN:return Results;
+    default:return Play;
+    }
+}
+#endif

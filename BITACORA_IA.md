@@ -44,6 +44,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-17 23:14 · Codex · CH2 y primera auditoría del heap en PSP-1000
+- Qué: separé ventanas y operaciones de carga, reintento, combate, fase, pausa, derrota, victoria, resultados, liberación, guardado y regreso. Añadí mallinfo, WAV, slots y análisis por sesión. CH_EXIT pide salir a XMB tras limpiar recursos.
+- Por qué: CH1 ocultaba cambios internos del heap y mezclaba cargas con cuadros. HOME reiniciaba PSPLink.
+- Archivos: platforms/psp/{live.h,main.cpp,campaign.cpp,island_results.cpp,pause.cpp,gu_backend.cpp,gu_assets.cpp,audio.cpp}, tools/{psp_live.py,psp_live.md,psp_audit.py,test_psp_live.py,test_psp_lifecycle.py}.
+- Decisiones: solo PRX de diagnóstico en PSP. Respaldo D:/CupheadProyecto/ConsolaPSP/respaldo-CH1-20261217. El EBOOT normal recompilado mantiene el SHA256 anterior.
+- Descartado: nada.
+- Verificado: 4 pruebas Python, 600 ciclos simulados de SoundBank y 5 ventanas C++ en MSVC, builds normal y LIVE. PSP física: registros/20261217-231123-132778.csv en ConsolaPSP, primeras 324 muestras sin errores. Cuatro salidas de Cagney dejaron 440552 B de heap usado, 13 WAV, 0 slots y 0 KiB volátiles. Los cuatro regresos al mapa usaron 2365080 B y 35 WAV. No se observó crecimiento.
+- Estado: integrado, PRX instalado con hash verificado.
+- Pendiente: probar muerte, reintento, victoria, suspensión, sesiones largas y salida CH_EXIT. Aislar lecturas de ~500 ms en el mapa antes de entrar a Cagney (posible warm_card). Regreso al mapa 4.76 s de media.
+
 ## 2026-12-17 22:43 · Codex · Consola USB para PSP
 - Qué: CupheadLive.prx opcional con métricas cada 500 ms y monitor Python de PSPLink 3.2.1 con CSV y log en PC.
 - Por qué: observar los tiempos, la memoria y la salida de depuración sin el panel en pantalla.

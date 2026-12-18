@@ -10,8 +10,12 @@ import sys
 import time
 from contextlib import ExitStack
 
-LEVELS = ['Verduras','Diablo','Goopy','Ranas','Cagney','Hilda','Bosque','Arbol']
+LEVELS = ['Verduras','Diablo','Goopy','Ranas','Cagney','Hilda','Bosque','Arbol','Mausoleo','Avion','Dados']
 FIELDS = 'seq reloj_us nivel sync cuadros intervalo_us max_us logica_us espera_ge_us io_us fallos_cache errores mhz ram_libre_kib vram_kib volatil_kib'.split()
+FIELDS += 'escena intento fase heap_usado_b heap_libre_arena_b huecos sistema_max_b wav_b wav_n texturas slots'.split()
+SCENES = ('Titulo Libro Casa Tutorial Mapa Tienda Selector Opciones Pausa Intro '
+          'Combate Muerte Tarjeta Victoria Fundido Resultados Carga Reintento Liberar Regreso '
+          'CambioEscena Reanudar CargaFinal Fase Arranque Guardar').split()
 GAME = 'ms0:/PSP/GAME/CupheadRustGU'
 PORT = 17300
 
@@ -22,10 +26,21 @@ def command(*args):
 
 def sample(line):
     parts = line.strip().split(',')
-    if len(parts)!=17 or parts[0]!='CH1' or not all(re.fullmatch('[0-9]{1,10}',x) for x in parts[1:]):
+    if (parts[0],len(parts)) not in (('CH1',17),('CH2',len(FIELDS)+1)):
+        return
+    if not all(re.fullmatch('[0-9]{1,10}',x) for x in parts[1:]):
         return
     values = list(map(int,parts[1:]))
-    seq, _, level, sync, n, dt, worst, logic, ge, io, misses, errors, cpu, ram, vram, vol = values
+    seq, _, level, sync, n, dt, worst, logic, ge, io, misses, errors, cpu, ram, vram, vol = values[:16]
+    extra = ''
+    if len(values)>16:
+        scene, attempt, phase, heap, free, holes, largest, wav, clips, textures, slots = values[16:]
+        if scene>=len(SCENES):
+            return
+        extra = (f' {SCENES[scene]} #{attempt} fase {phase} heap {heap/1024:.1f}K '
+                 f'WAV {clips} slots {slots} tex {textures}')
+        if not n and scene in (16,17,18,19,20,21,22,24,25):
+            return values, f'{seq:5} {dt/1000:.2f} ms'+extra
     if not n or not dt:
         return
     name = LEVELS[level] if level<len(LEVELS) else str(level)
@@ -36,8 +51,33 @@ def sample(line):
            f'{dt/n/1000:5.2f} ms  pico {worst/1000:6.2f}  '
            f'log {logic/n/1000:4.2f} GE {ge/n/1000:4.2f} IO {io/n/1000:4.2f}  '
            f'{cpu} MHz  RAM libre {ram}K VRAM {vram}K VOL {vol}K  '
-           f'cache {misses} err {errors}')
+           f'cache {misses} err {errors}')+extra
     return values, msg
+
+
+class Audit:
+    def __init__(self):
+        self.releases = {}
+        self.seq = 0
+
+    def observe(self, values):
+        warnings = []
+        if self.seq and values[0]!=self.seq+1:
+            warnings.append('Secuencia interrumpida')
+        self.seq=values[0]
+        if len(values)!=len(FIELDS) or values[16]!=18:
+            return warnings
+        if values[15] or values[26]:
+            warnings.append('Revisar memoria volatil o slots tras liberar')
+        history=self.releases.setdefault(values[2], [])
+        history.append((values[19],values[23],values[24],values[13]))
+        del history[:-4]
+        if len(history)==4:
+            for name,series in zip(('heap','bytes WAV','clips','RAM libre'),zip(*history)):
+                sign=-1 if name=='RAM libre' else 1
+                if all(sign*(b-a)>0 for a,b in zip(series,series[1:])):
+                    warnings.append(f'Revisar {name} tras 4 salidas: {series}')
+        return warnings
 
 
 def monitor(stack, directory, port=PORT):
@@ -49,7 +89,8 @@ def monitor(stack, directory, port=PORT):
     base=directory/datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
     log=stack.enter_context(base.with_suffix('.log').open('x',encoding='utf8',buffering=1))
     writer=csv.writer(stack.enter_context(base.with_suffix('.csv').open('x',newline='',buffering=1)))
-    writer.writerow(FIELDS)
+    audit = Audit()
+    width = 0
     print('Registro',base,flush=True)
     pending=b''
     reply=b''
@@ -65,7 +106,8 @@ def monitor(stack, directory, port=PORT):
         for sock in ready:
             data=sock.recv(8192)
             if not data:
-                raise ConnectionError('Canal USB cerrado')
+                print('Canal USB cerrado.',flush=True)
+                return
             log.write(data.decode('utf8','replace'))
             if sock==shell:
                 reply=(reply+data)[-16384:]
@@ -86,10 +128,23 @@ def monitor(stack, directory, port=PORT):
                 pending=lines.pop()[-2048:]
                 for raw in lines:
                     line=raw.decode('ascii','replace')
+                    if sent and line.strip()=='CH_EXIT':
+                        print('Juego cerrado. Solicitando salida al menu de PSP...',flush=True)
+                        shell.sendall(command('exit'))
+                        time.sleep(2)
+                        return
                     reading=sample(line)
                     if reading:
+                        if not width:
+                            width=len(reading[0])
+                            writer.writerow(FIELDS[:width])
+                        if len(reading[0])!=width:
+                            raise RuntimeError('Cambio de protocolo durante la sesion')
                         writer.writerow(reading[0])
                         print(reading[1],flush=True)
+                        for warning in audit.observe(reading[0]):
+                            print(warning,flush=True)
+                            log.write('AUDIT '+warning+'\n')
                         last=time.monotonic()
                     else:
                         print(repr(line),flush=True)

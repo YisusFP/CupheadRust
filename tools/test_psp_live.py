@@ -37,9 +37,36 @@ class TestLive(unittest.TestCase):
 
             t = threading.Thread(target=send,daemon=True)
             t.start()
-            with self.assertRaises(ConnectionError):
-                live.monitor(stack,directory,port)
+            live.monitor(stack,directory,port)
             self.assertIn('1,500000,2,1,30,500000', next(directory.glob('*.csv')).read_text())
+
+    def test_heap(self):
+        audit=live.Audit()
+        for i in range(1,5):
+            values, message=live.sample(f'CH2,{i},500000,2,0,0,5200000,0,0,0,0,0,0,333,2300,1824,0,18,{i},0,{100*i},5000,3,9999,500,1,180,0')
+            flags=audit.observe(values)
+            self.assertIn('Liberar',message)
+            self.assertNotIn('FPS',message)
+            self.assertEqual(bool(flags),i==4)
+        self.assertIn('heap',flags[0])
+        values[0]+=1
+        values[26]=1
+        self.assertIn('slots',audit.observe(values)[0])
+
+    def test_report(self):
+        import contextlib
+        import io
+        from psp_audit import report
+        with tempfile.TemporaryDirectory() as root:
+            path=Path(root)/'test.csv'
+            path.write_text(','.join(live.FIELDS)+'\n'
+                '1,500000,2,0,30,500000,17000,0,0,0,0,0,333,2300,1824,0,10,1,0,1000,5000,3,9999,500,1,180,2\n'
+                '2,5700000,2,0,0,5200000,0,0,0,0,0,0,333,2300,1824,0,18,1,0,900,5100,3,9999,500,1,180,0\n')
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                report(path)
+            self.assertIn('60.00 FPS',output.getvalue())
+            self.assertIn('5200.00 ms',output.getvalue())
+            self.assertIn('Goopy 1 900 500 1',output.getvalue())
 
     def test_invalid(self):
         for text in ('CH1,', 'CH1'+',0'*16, 'bad', 'CH1'+',-1'*16):

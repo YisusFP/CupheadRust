@@ -1,3 +1,4 @@
+#include "live.h"
 #include "island.h"
 
 namespace {
@@ -85,6 +86,9 @@ int pause_step(const GameState& state,bool menu,bool quick,unsigned edge,unsigne
     extern void hud_pause_frame(bool);
     hud_pause_frame(!menu && m.screen==MENU_SCREEN_PAUSE);
     gu_present(nullptr,i.save_error?"No se pudo guardar la partida":nullptr);
+#ifdef CUPHEAD_LIVE
+    live::frame(live::Pause,live::level,live::phase,true);
+#endif
     return PAUSED;
 }
 

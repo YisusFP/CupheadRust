@@ -272,6 +272,7 @@ static int32_t compute_gain_q8(const uint8_t *data, uint32_t len) {
     return (int32_t)(gain * 256.0f);
 }
 
+#include "live.h"
 SoundClip load_wav(const char *path) {
     SoundClip c = {nullptr, 0, 256};
     FILE *f = std::fopen(path, "rb");
@@ -335,12 +336,20 @@ SoundClip load_wav(const char *path) {
 
     c.data = (uint8_t *)mono;
     c.len = frames * (uint32_t)sizeof(int16_t);
+#ifdef CUPHEAD_LIVE
+    live::wavBytes+=c.len;
+    ++live::wavCount;
+#endif
     c.gain_q8 = compute_gain_q8(c.data, c.len);
     return c;
 }
 
 void free_wav(SoundClip *clip) {
     if (clip && clip->data) {
+#ifdef CUPHEAD_LIVE
+        live::wavBytes-=clip->len;
+        --live::wavCount;
+#endif
         std::free(clip->data);
         clip->data = nullptr;
         clip->len = 0;

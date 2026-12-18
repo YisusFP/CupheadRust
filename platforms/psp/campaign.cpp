@@ -1,3 +1,4 @@
+#include "live.h"
 #include "island.h"
 #include "diagnostic.h"
 #include "map_perf.h"
@@ -103,6 +104,10 @@ void Island::remember(){
 void Island::enter(Scene next,int spawn) {
     const unsigned enterStart=perf::now();
     const bool same_map=(scene==World && next==Shop)||(scene==Shop && next==World);
+#ifdef CUPHEAD_LIVE
+    live::Event transition(!live::started ? live::Start :
+        (scene==Playing && next!=Playing ? live::Return : live::SceneLoad));
+#endif
     LoadingScreen loading(next!=Playing && (next!=Title || spawn!=0));
     if(!same_map) release();
     else audio_stop_sfx(audio);
@@ -292,6 +297,9 @@ int campaign_step(const InputState& pad,unsigned edge){
     campaign_draw_scene();
     trace_first("rendered");
     gu_present(nullptr,i.save_error?"No se pudo guardar la partida":cache_errors?"Revisa assets de Isla 1":nullptr);
+#ifdef CUPHEAD_LIVE
+    live::frame(unsigned(i.scene),999,0,true);
+#endif
     if(wasWorld && i.scene==World)perf::map_sample();
     return result;
 }

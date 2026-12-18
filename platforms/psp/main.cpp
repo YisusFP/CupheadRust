@@ -1,3 +1,4 @@
+#include "live.h"
 #include <pspkernel.h>
 #include <psppower.h>
 #include <psprtc.h>
@@ -246,6 +247,9 @@ int main() {
         if(!g_running)break;
         const bool abandon=resumed && !menu;
         if(resumed){
+#ifdef CUPHEAD_LIVE
+            live::Event wake(live::Resume);
+#endif
             powerlab::restart();powerlab::apply(3,true);
             options.open=false;
             accumulator=0;
@@ -264,7 +268,12 @@ int main() {
         const unsigned shoulders=PSP_CTRL_LTRIGGER|PSP_CTRL_RTRIGGER;
         if(!abandon && options.handle(pad.Buttons,edge,menu)){
             music_refill(&engine);
-            if(options.open)options.draw();
+            if(options.open){
+                options.draw();
+#ifdef CUPHEAD_LIVE
+                live::frame(live::Options,999,0,true);
+#endif
+            }
             else powerlab::saveClocks();
             weapon_pending=false;
             tracker={};
@@ -297,6 +306,10 @@ int main() {
         if(!menu && action==PLAY_ON)action=campaign_result(state,edge);
         if(!menu && ((edge&PSP_CTRL_SELECT) ||
                      action==EXIT_MAP || action==EXIT_TITLE)){
+#ifdef CUPHEAD_LIVE
+            {
+            live::Event unloading(live::Release);
+#endif
             powerlab::boost();powerlab::flush();
             if(abandon)boot_log("wake: leaving level");
             audio_stop_sfx(&engine);
@@ -309,8 +322,16 @@ int main() {
             free_sound_bank(bank);
             release_results();
             cache_reset();
+#ifdef CUPHEAD_LIVE
+            }
+#endif
             if(abandon)boot_log("wake: level released");
-            else perf::save();
+            else {
+#ifdef CUPHEAD_LIVE
+                live::Event saving(live::Save);
+#endif
+                perf::save();
+            }
             menu=true;
             if(action==EXIT_TITLE)quick=false;
             if(!quick)campaign_return(action==EXIT_TITLE);
@@ -345,6 +366,9 @@ int main() {
             if(edge & PSP_CTRL_DOWN) choice=(choice+1)%total;
             if(!(edge & PSP_CTRL_CROSS)) {
                 menu_frame(choice);
+#ifdef CUPHEAD_LIVE
+                live::frame(live::Selector,999,0,true);
+#endif
                 continue;
             }
         }
@@ -356,12 +380,19 @@ int main() {
         const bool starting_level = menu || action==RETRY;
         if(starting_level) {
             powerlab::boost();
+#ifdef CUPHEAD_LIVE
+            live::Event loadingEvent(menu?live::Load:live::Retry);
+            ++live::attempt;
+#endif
             LoadingScreen loading(menu);
             weapon_pending=false;
             audio_stop_sfx(&engine);
             const bool restart_music=show_results();
             release_results();
             fights[choice].init(&state,sceKernelGetSystemTimeLow()|1u);
+#ifdef CUPHEAD_LIVE
+            live::level=state.level_id;live::phase=0;
+#endif
             if(state.level_id==LEVEL_FOREST)forest_enemies_reset();
             if(state.level_id==LEVEL_TREE)tree_enemies_reset();
             campaign_level(state);
@@ -439,11 +470,18 @@ int main() {
         campaign_overlay(state);
         const char* info=cache_errors?"Error de textura. Comprueba assets/":(!engine.running || !audio_ok)?"Error de audio":nullptr;
         // Keep frame-driven results at display cadence. Gameplay uses the 60 Hz accumulator.
+        const bool sync=psp_sync || state.hp <= 0 || state.level_won;
+        gu_present(nullptr,info,sync);
 #ifdef CUPHEAD_LIVE
-        extern void live_level(unsigned);
-        live_level(state.level_id);
+        unsigned scene=live::result_scene();
+        if(scene==live::Play){
+            if(state.level_won)scene=state.win_timer>=3.425f?live::Fade:live::Victory;
+            else if(state.hp<=0)scene=live::Death;
+            else if(state.intro_state!=INTRO_STATE_FIGHT)scene=live::Intro;
+        }
+        live::frame(scene,state.level_id,state.level_id==LEVEL_DEVIL?
+            unsigned(state.devil.boss_state):unsigned(state.enemy.phase),sync);
 #endif
-        gu_present(nullptr,info,psp_sync || state.hp <= 0 || state.level_won);
         perf::end(state,starting_level,action==RETRY);
         if(!starting_level && state.hp>0 && !state.level_won && !show_results())
             powerlab::sample(state.level_id,psp_sync);
@@ -459,6 +497,13 @@ int main() {
     gu_release();
     gu_stop();
     perf::save();
+#ifdef CUPHEAD_LIVE
+    live::flush();
+    std::puts("CH_EXIT");
+    std::fflush(stdout);
+    // Let the connected monitor request XMB after cleanup, before PSPLink resets.
+    sceKernelDelayThread(1500000);
+#endif
     sceKernelExitGame();
     return 0;
 }
