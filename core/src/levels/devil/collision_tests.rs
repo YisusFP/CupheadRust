@@ -189,6 +189,7 @@ fn hands_release_positions_fat_demon_collider_and_bullet_root_1_to_1() {
     let mut s = boss_state();
     s.devil.underground = true;
     start_phase3_hands(&mut s);
+    super::phase_start::begin_hands(&mut s); // hands_cr ya termino de esperar (waitingForTransform)
     s.devil.p3_head_anim = P3_HEAD_GRIMACE;
     s.devil.hands[0].timer = 0.01;
     s.devil.hands[1].timer = 0.01;

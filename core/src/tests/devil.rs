@@ -193,8 +193,21 @@ fn devil_normal_all_four_phases_spider_bouncer_platforms_and_knockout() {
     let mut eye = [0.0; 4];
     assert!(unsafe { crate::levels::devil::devil_debug_giant_box(&s, 0, &mut eye) });
     s.bullets[0] = Bullet { active: true, x: eye[0], y: eye[1], vx: 0.0, vy: 0.0 };
-    game_update(&mut s, &empty_input(), dt);
+    // OnTransA sale de Idle al final de su vuelta (20/24 s); hands_cr espera el hesitate de eye_cr (<= 8 s) y
+    // a que no suba ninguna plataforma antes de HandsPhaseExit.Lower.
+    for _ in 0..60 {
+        game_update(&mut s, &empty_input(), dt);
+        if s.devil.boss_state == DEVIL_STATE_P3_HANDS {
+            break;
+        }
+    }
     assert_eq!(s.devil.boss_state, DEVIL_STATE_P3_HANDS);
+    for _ in 0..600 {
+        if s.devil.plats[0].state_id >= 4 {
+            break;
+        }
+        game_update(&mut s, &empty_input(), dt);
+    }
     assert!(s.devil.plats[0].state_id >= 4 && s.devil.plats[4].state_id >= 4);
     assert!(s.devil.plats[1].state_id < 4 && s.devil.plats[2].state_id < 4 && s.devil.plats[3].state_id < 4);
 

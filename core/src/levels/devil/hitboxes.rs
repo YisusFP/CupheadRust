@@ -203,7 +203,14 @@ pub(super) fn advance_pending_phase(state: &mut GameState, dt: f32) -> bool {
         DEVIL_STATE_IDLE if idle_loop_ended(state.enemy.anim_time + dt, dt, P1_IDLE_LOOP) => {
             start_phase1_defeat(state)
         }
-        DEVIL_STATE_P2_GIANT if d.sub_phase == 0 && platforms_settled => start_phase3_hands(state),
+        // StartHands: OnTransA sale de Idle al final de su vuelta; hands_cr espera el resto (ver start_phase3_hands)
+        DEVIL_STATE_P2_GIANT
+            if d.p3_head_anim == P3_HEAD_IDLE
+                && d.sub_phase <= 2
+                && idle_loop_ended(state.enemy.anim_time + dt, dt, P3_IDLE_LOOP) =>
+        {
+            start_phase3_hands(state)
+        }
         DEVIL_STATE_P3_HANDS if !d.whince_active && d.p3_head_anim == P3_HEAD_GRIMACE && platforms_settled => {
             start_phase4_tears(state);
         }

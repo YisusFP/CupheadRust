@@ -18,17 +18,25 @@ pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: 
                     state.devil.p3_head_x = -35.0;
                     state.devil.hesitate_timer -= dt;
                     if !phase_pending && state.devil.hesitate_timer <= 0.0 {
-                        let pat =
-                            GIANT_HEAD_PATTERNS[(state.devil.p3_pattern_idx as usize) % GIANT_HEAD_PATTERNS.len()];
                         state.devil.p3_pattern_idx =
                             (state.devil.p3_pattern_idx + 1) % (GIANT_HEAD_PATTERNS.len() as u8);
-                        if pat == 0 {
-                            state.devil.sub_phase = 3; // bomb_on_left ya se sorteo al acabar el ataque anterior
-                            state.devil.hesitate_timer = rand_float(&mut state.rng, 6.5, 8.0);
-                        } else {
-                            state.devil.sub_phase = 4;
-                            state.devil.hesitate_timer = rand_float(&mut state.rng, 5.0, 6.5);
+                        #[allow(unused_mut)]
+                        let mut pat =
+                            GIANT_HEAD_PATTERNS[(state.devil.p3_pattern_idx as usize) % GIANT_HEAD_PATTERNS.len()];
+                        #[cfg(test)]
+                        if let Some(k) = super::sync::head_attack() {
+                            pat = k;
                         }
+                        let range = if pat == 0 { (6.5, 8.0) } else { (5.0, 6.5) };
+                        #[allow(unused_mut)]
+                        let mut hes = rand_float(&mut state.rng, range.0, range.1);
+                        #[cfg(test)]
+                        if let Some(h) = super::sync::head_hesitate(range) {
+                            hes = h;
+                        }
+                        state.devil.hesitate_timer = hes;
+                        // bomb_on_left ya se sorteo al acabar el ataque anterior
+                        state.devil.sub_phase = if pat == 0 { 3 } else { 4 };
                     }
                 }
                 3 | 4 => {
@@ -38,6 +46,10 @@ pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: 
                         state.enemy.anim_time = 0.0;
                         if state.devil.sub_phase == 3 {
                             // BombEye
+                            #[cfg(test)]
+                            if let Some(l) = super::sync::head_bomb_left() {
+                                state.devil.bomb_on_left = l;
+                            }
                             state.devil.sub_phase = 1;
                             state.devil.p3_head_anim =
                                 if state.devil.bomb_on_left { P3_HEAD_BOMB_L } else { P3_HEAD_BOMB_R };
@@ -136,6 +148,15 @@ pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: 
         }
         DEVIL_STATE_P3_HANDS => {
             state.devil.state_timer += dt;
+            if state.devil.sub_phase == 1 {
+                // hands_cr: while (state != Idle) y while (alguna plataforma Raising)
+                state.devil.hesitate_timer -= dt;
+                let raising = state.devil.plats.iter().any(|p| p.state_id == 1);
+                if state.devil.hesitate_timer <= 0.0 && !raising {
+                    state.devil.hesitate_timer = 0.0;
+                    begin_hands(state);
+                }
+            }
             if state.devil.whince_active {
                 let total = (state.devil._dpad1 >> 3) & 0x07;
                 let end_w = if total > 0 { 25.0 / 24.0 + 0.4 * (total as f32) + 1.50 } else { 3.80 };
@@ -149,6 +170,11 @@ pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: 
                 {
                     state.devil.p3_head_anim = P3_HEAD_WHINCE_E;
                     state.enemy.anim_time = 0.0;
+                    // IsWhincing = false: aqui empieza a correr el `delay` ya sorteado (spawnDelay, 6..8 s)
+                    #[cfg(test)]
+                    if let Some(d) = super::sync::swoop_delay((6.0, 8.0)) {
+                        state.devil.swoop_spawn_timer = d;
+                    }
                 } else if state.devil.p3_head_anim == P3_HEAD_WHINCE_E && state.devil.state_timer >= end_all {
                     state.devil.whince_active = false;
                     state.devil._dpad1 = 0;

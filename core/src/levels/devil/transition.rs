@@ -130,6 +130,8 @@ pub fn step_transition(state: &mut GameState, dt: f32) {
         state.devil.sub_phase = 0;
         state.devil.p3_head_anim = P3_HEAD_IDLE;
         state.devil.hesitate_timer = 1.0;
+        // AbstractLevelState: patternIndex = Random.Range(0, patterns.Length); NextPattern incrementa antes de leer
+        state.devil.p3_pattern_idx = (next_rand(&mut state.rng) % GIANT_HEAD_PATTERNS.len() as u32) as u8;
         state.devil.plat_timer = 0.0; // platforms_cr arranca ya (el punto de riseString se sorteo en init)
         state.devil.bgm_p3_started = true;
         state.devil.sfx_flags |= DEVIL_SFX_TRANS_STING;

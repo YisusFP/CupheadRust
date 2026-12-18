@@ -41,7 +41,23 @@ Plantilla:
 
 ## En curso
 
+
 ## Historial
+
+## 2026-12-17 22:10 · Claude · The Devil fases 2-3 (cabeza gigante y manos): fidelidad
+- Qué: el clip de `devil_giant_head` pasó de 76 % a 95 % de coincidencia con Steam; la fase 1 sigue en 77 %. Tres arreglos de lógica (también afectan al juego) y replay asistido para las decisiones al azar.
+  - Murciélagos (`swooper_spawn_cr`): `spawnCount` es `MinMax(3,4).RandomInt()` = `Random.Range(3,4)`, siempre 3 (Rust sacaba 2 o 3); la espera `spawnDelay` corre solo fuera del whince (empieza con `IsWhincing = false`), y si no hay lugar igual espera 1.5 s; `initialSpawnDelay` es 2..3 s (Rust usaba 3..4).
+  - Manos (`hands_cr`): esperan a que la cabeza vuelva a `State.Idle` (fin del `hesitate` del último ataque) y a que no suba ninguna plataforma; recién ahí `HandsPhaseExit.Lower`, `StartSwoopers` y manos. Rust las arrancaba en el cuadro del cambio de fase. `OnTransA` ahora sale de Idle al final de su vuelta.
+  - Orden de ataques de la cabeza: `AbstractLevelState` arranca en `patternIndex` al azar y `NextPattern` incrementa antes de leer (Rust siempre empezaba en bomba).
+  - Arnés: la fase 3 y la 4 se forzaban sin reiniciar el reloj y Rust se saltaba `hurt_trans_a` / `hurt_trans_b`; ahora llama a `start_phase3_hands` / `start_phase4_tears`.
+  - Replay asistido (solo tests): tipo y lado de cada ataque de la cabeza, `bombEye/skullEye.hesitate` y las esperas de los murciélagos elegidas para caer en el cuadro de Steam (acotadas al rango del C#).
+- Por qué: `DevilLevelGiantHead.StartHands`, `hands_cr`, `StartSwoopers`, `swooper_spawn_cr`, `eye_cr`; `DevilLevel.bombEye_cr` / `skullEye_cr`; `MinMax.RandomInt`; `LevelProperties.Devil` (Swoopers, SkullEye, BombEye, patrones de GiantHead).
+- Archivos: `core/src/levels/devil/{hands,ai_underground,phase_start,hitboxes,transition,upcoming,sync,collision_tests}.rs`, `core/src/tests/{golden_devil,golden_devil_sync,golden_shots_live,devil}.rs`.
+- Decisiones: los arreglos de lógica se aplican también fuera de los tests porque son del C#; la sincronía solo sustituye valores (las llamadas a la RNG no cambian). Adelanto de media vuelta de Idle (10/24 s) entre el fin del `hesitate` y el clip del ataque. Mínimos de `golden_shots_live` subidos (EX de Spread de 233025: 56 → 1016 de 1028).
+- Descartado: forzar el hesitate tras el último ataque solo cuando el siguiente ataque está cerca: el último no tiene siguiente y quedaba al azar (93 %); ahora apunta al primer whince menos 2.5 s (95 %).
+- Verificado: `cargo test --release` 369/369 y debug 369/369, 0 warnings. `tests/devil.rs` y `collision_tests.rs` ajustados al orden del C# (la fase 3 espera la vuelta de Idle; las plataformas se hunden tras `hands_cr`).
+- Estado: integrado (commit pendiente de este mismo cambio)
+- Pendiente: Difícil usa `maxCount` 7 y `spawnDelay` 4.5..6, pero Rust tiene 5 y 6..8 fijos (todas las trazas son Normal). El primer whince aún sale hasta ~80 cuadros antes en 2 trazas (las esperas tocan el límite del rango). La fase 1 sigue en 77 %.
 
 ## 2026-12-17 21:40 · Claude · Dirigible (Hilda Berg): fidelidad
 - Qué: el sprite de `BlimpLady` pasó de 83 % a 92 % de coincidencia con Steam (130144: 90 % → 91 %; 142434: 76 % → 93 %). Replay asistido, solo tests; el juego real no cambia.

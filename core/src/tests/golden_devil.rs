@@ -9,7 +9,7 @@ use super::parse::{TraceMeta, TraceRow};
 use crate::levels::devil::{
     ANIM_IDLE, DEVIL_P2_END_HP, DEVIL_P3_END_HP, DEVIL_STATE_END_P1, DEVIL_STATE_IDLE,
     DEVIL_STATE_P2_GIANT, DEVIL_STATE_P2_TRANS, DEVIL_STATE_P3_HANDS, DEVIL_STATE_P4_TEARS, P3_HEAD_CRY,
-    P3_HEAD_GRIMACE, P3_HEAD_IDLE, P3_HEAD_TRANS_A, P3_HEAD_TRANS_B, PLAT_BASE_Y, PLAT_MOVE_T,
+    P3_HEAD_GRIMACE, P3_HEAD_IDLE, PLAT_BASE_Y, PLAT_MOVE_T,
     PLAT_TOP_OFF, PLAT_X, TR_ZOOM_AT, start_underground_transition, step_transition, trace_assist,
 };
 use std::collections::HashMap;
@@ -203,11 +203,11 @@ pub(super) fn before_tick(sync: &DevilSync, state: &mut GameState, row: &TraceRo
     if state.devil.underground {
         if let Some(b) = row.boss_hp {
             if b <= DEVIL_P3_END_HP && b > 0.0 && state.devil.boss_state < DEVIL_STATE_P4_TEARS {
-                state.devil.boss_state = DEVIL_STATE_P4_TEARS;
-                state.devil.p3_head_anim = P3_HEAD_TRANS_B;
+                // tears_cr (reinicia el reloj de hurt_trans_b, mata manos y murcielagos)
+                crate::levels::devil::start_phase4_tears(state);
             } else if b <= DEVIL_P2_END_HP && b > DEVIL_P3_END_HP && state.devil.boss_state < DEVIL_STATE_P3_HANDS {
-                state.devil.boss_state = DEVIL_STATE_P3_HANDS;
-                state.devil.p3_head_anim = P3_HEAD_TRANS_A;
+                // StartHands (reinicia el reloj de hurt_trans_a; manos y murcielagos esperan a hands_cr)
+                crate::levels::devil::start_phase3_hands(state);
             }
         }
         if let Some(list) = sync.plat_raise.get(&row.frame) {

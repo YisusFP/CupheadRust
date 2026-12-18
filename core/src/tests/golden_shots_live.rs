@@ -435,18 +435,18 @@ const MIN_LIVE: &[(&str, &str, u32, u32)] = &[
     ("trace_veggies_20261204_180758.csv", "Level_Weapon_Peashot_Basic", 3668, 3668),
     ("trace_veggies_20261204_180758.csv", "Level_Weapon_Peashot_Ex", 20, 20),
     // Referencia del 17/12. Limites de regresion, no equivalencia al original.
-    // Diablo (2026-12-17, Claude): con los ataques de la fase 1 y la caida del trono tomados de Steam, la RNG de
-    // la fase 3 (no sincronizada) consume otro orden; los minimos de 233025 bajan por eso (EX de Spread 249 -> 56).
-    ("trace_devil_20261213_232403.csv", "Level_Weapon_Peashot_Basic", 6554, 8246),
-    ("trace_devil_20261213_232403.csv", "Level_Weapon_Peashot_Ex", 135, 500),
-    ("trace_devil_20261213_232701.csv", "Level_Weapon_Peashot_Basic", 7017, 12779),
-    ("trace_devil_20261213_232701.csv", "Level_Weapon_Peashot_Ex", 262, 530),
+    // Diablo (2026-12-17, Claude): fases 1, 2 y 3 en replay asistido (ataques, esperas y murcielagos de Steam);
+    // los minimos suben (EX de Spread de 233025: 56 -> 1016).
+    ("trace_devil_20261213_232403.csv", "Level_Weapon_Peashot_Basic", 6907, 8246),
+    ("trace_devil_20261213_232403.csv", "Level_Weapon_Peashot_Ex", 188, 500),
+    ("trace_devil_20261213_232701.csv", "Level_Weapon_Peashot_Basic", 7256, 12779),
+    ("trace_devil_20261213_232701.csv", "Level_Weapon_Peashot_Ex", 332, 530),
     ("trace_devil_20261213_233025.csv", "Level_Weapon_Bouncer_Basic", 76, 85),
     ("trace_devil_20261213_233025.csv", "Level_Weapon_Bouncer_Ex", 7, 8),
-    ("trace_devil_20261213_233025.csv", "Level_Weapon_Spread_Basic", 11981, 21906),
-    ("trace_devil_20261213_233025.csv", "Level_Weapon_Spread_Ex_Child", 56, 1028),
-    ("trace_devil_20261214_103717.csv", "Level_Weapon_Peashot_Basic", 13775, 16290),
-    ("trace_devil_20261214_103717.csv", "Level_Weapon_Peashot_Ex", 199, 481),
+    ("trace_devil_20261213_233025.csv", "Level_Weapon_Spread_Basic", 12287, 21906),
+    ("trace_devil_20261213_233025.csv", "Level_Weapon_Spread_Ex_Child", 1016, 1028),
+    ("trace_devil_20261214_103717.csv", "Level_Weapon_Peashot_Basic", 14235, 16290),
+    ("trace_devil_20261214_103717.csv", "Level_Weapon_Peashot_Ex", 204, 481),
     ("trace_platforming_level_1_2_20261210_144823.csv", "Level_Weapon_Peashot_Basic", 9380, 9868),
     ("trace_platforming_level_1_2_20261210_145127.csv", "Level_Weapon_Peashot_Basic", 7547, 8266),
     ("trace_platforming_level_1_2_20261210_145127.csv", "Level_Weapon_Peashot_Ex", 12, 283),

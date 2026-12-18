@@ -116,6 +116,9 @@ fn spawn_one_swooper(state: &mut GameState) {
 
 pub(super) fn update_hands_and_swoopers(state: &mut GameState, dt: f32) {
     let in_p3 = state.devil.boss_state == DEVIL_STATE_P3_HANDS;
+    if in_p3 && state.devil.sub_phase == 1 {
+        return; // hands_cr aun espera (waitingForTransform): ni manos ni murcielagos
+    }
     let can_start_action = in_p3 && state.devil.p3_head_anim != P3_HEAD_TRANS_A && !phase_change_requested(state);
 
     // 1. Manos Gigantes + Demonios Murcielago Azules
@@ -389,7 +392,7 @@ pub(super) fn schedule_hand_and_swooper_attacks(state: &mut GameState, dt: f32) 
         state.devil.hand_shot_timer = rand_float(&mut state.rng, 2.75, 4.25);
     }
 
-    // 2. Spawner escalonado de Swoopers cada 0.4s durante Whince (maxCount = 5, spawnCount = 2..3, spawnDelay = 6..8s)
+    // 2. Spawner escalonado de Swoopers cada 0.4s durante Whince (Normal: maxCount = 5, spawnCount = 3, spawnDelay = 6..8s)
     if state.devil.whince_active && state.devil.p3_head_anim == P3_HEAD_WHINCE {
         let rem = state.devil._dpad1 & 0x07;
         let total = (state.devil._dpad1 >> 3) & 0x07;
@@ -403,16 +406,27 @@ pub(super) fn schedule_hand_and_swooper_attacks(state: &mut GameState, dt: f32) 
         }
     }
     let active_swoopers = state.devil.swoopers.iter().filter(|s| s.active).count();
-    state.devil.swoop_spawn_timer -= dt;
-    if state.devil.swoop_spawn_timer <= 0.0 {
+    // swooper_spawn_cr: WaitForSeconds(delay) corre solo fuera del whince. El bucle de spawns + la espera de 1.5 s
+    // terminan con SetBool("IsWhincing", false), que es cuando la cabeza pasa a Whince_End (ai_underground).
+    let waiting = !state.devil.whince_active || state.devil.p3_head_anim == P3_HEAD_WHINCE_E;
+    if waiting {
+        state.devil.swoop_spawn_timer -= dt;
+    }
+    if waiting && !state.devil.whince_active && state.devil.swoop_spawn_timer <= 0.0 {
+        // delay = spawnDelay.RandomFloat() (Normal: 6..8 s) se sortea antes que spawnCount.
         state.devil.swoop_spawn_timer = rand_float(&mut state.rng, 6.0, 8.0);
         if active_swoopers < MAX_DEVIL_SWOOPERS {
-            let want = (2 + (next_rand(&mut state.rng) % 2) as usize).min(MAX_DEVIL_SWOOPERS - active_swoopers) as u8;
+            // spawnCount = MinMax(3, 4).RandomInt() = Random.Range(3, 4): siempre 3 (se consume la llamada).
+            let _ = next_rand(&mut state.rng);
+            let want = 3usize.min(MAX_DEVIL_SWOOPERS - active_swoopers) as u8;
             state.devil.whince_active = true;
             state.devil.p3_head_anim = P3_HEAD_WHINCE_S;
             state.enemy.anim_time = 0.0;
             state.devil.state_timer = 0.0;
             state.devil._dpad1 = ((want & 0x07) << 3) | (want & 0x07);
+        } else {
+            // sin lugar: igual corre WaitForSeconds(1.5) antes de volver a esperar `delay`
+            state.devil.swoop_spawn_timer += 1.5;
         }
     }
 

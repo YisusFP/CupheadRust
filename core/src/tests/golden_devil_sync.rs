@@ -1,5 +1,6 @@
-//! The Devil con check_boss=0: ataques de la fase 1 de Steam (clip de `Sitting_Devil` en las filas A de
-//! `_boss.csv`, cada cuadro) para `levels::devil::sync`, igual que el replay asistido de Goopy y la flor.
+//! The Devil con check_boss=0: ataques de la fase 1 (clip de `Sitting_Devil`) y de la cabeza gigante
+//! (`devil_giant_head`) de Steam, de las filas A de `_boss.csv` (cada cuadro), para `levels::devil::sync`,
+//! igual que el replay asistido de Goopy y la flor.
 use super::*;
 use crate::levels::devil::sync::{DEVIL_SYNC, DevilSync, SteamAttack};
 use std::path::Path;
@@ -33,8 +34,24 @@ pub(super) fn load(trace_path: &Path, meta: &TraceMeta) {
     let mut attacks: Vec<SteamAttack> = Vec::new();
     let mut prev: Option<u8> = None;
     let mut ram_from: Option<u32> = None;
+    let mut head: Vec<(u32, u8, bool)> = Vec::new();
+    let mut head_prev = String::new();
+    let mut whince: Vec<u32> = Vec::new();
     for line in text.lines() {
         let v: Vec<&str> = line.split(',').collect();
+        if v.len() >= 9 && v[1] == "A" && v[2] == "devil_giant_head" && v[8] != head_prev {
+            // fase 2: primer cuadro de cada bomb_attack_left/right y spiral_attack
+            if let Ok(f) = v[0].parse::<u32>() {
+                match v[8].strip_prefix("anim_level_devil_head_devil_") {
+                    Some("bomb_attack_left") => head.push((f, 0, true)),
+                    Some("bomb_attack_right") => head.push((f, 0, false)),
+                    Some("spiral_attack") => head.push((f, 1, false)),
+                    Some("whince_start") => whince.push(f),
+                    _ => {}
+                }
+            }
+            head_prev = v[8].to_string();
+        }
         if v.len() < 9 || v[1] != "A" || v[2] != "Sitting_Devil" {
             continue;
         }
@@ -64,9 +81,12 @@ pub(super) fn load(trace_path: &Path, meta: &TraceMeta) {
         prev = k;
     }
     if std::env::var_os("DEVIL_SYNC").is_some() {
-        std::println!("DEVIL_ATTACKS {stem} {attacks:?}");
+        std::println!("DEVIL_ATTACKS {stem} {attacks:?} head {head:?}");
     }
-    DEVIL_SYNC.with(|c| *c.borrow_mut() = Some(DevilSync { frame: 0, attacks, dragon_left: None, ram_frames: None }));
+    DEVIL_SYNC.with(|c| {
+        *c.borrow_mut() =
+            Some(DevilSync { frame: 0, attacks, dragon_left: None, ram_frames: None, head, head_left: None, whince })
+    });
 }
 
 pub(super) fn set_frame(meta: &TraceMeta, frame: u32) {

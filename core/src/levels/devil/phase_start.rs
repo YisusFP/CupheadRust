@@ -12,16 +12,23 @@ pub(super) fn spawn_p3_hazard(state: &mut GameState, h: DevilP3Hazard) {
     }
 }
 
-pub(super) fn start_phase3_hands(state: &mut GameState) {
+/// DevilLevelGiantHead.StartHands: SetTrigger("OnTransA") y hands_cr, que espera (`waitingForTransform`) a que la
+/// cabeza vuelva a State.Idle (fin del `hesitate` de eye_cr, que sigue corriendo) y a que ninguna plataforma suba.
+/// `sub_phase = 1` marca esa espera; `begin_hands` hace el resto de hands_cr.
+pub fn start_phase3_hands(state: &mut GameState) {
     state.devil.boss_state = DEVIL_STATE_P3_HANDS;
-    state.devil.sub_phase = 0;
+    state.devil.sub_phase = 1;
     state.devil.state_timer = 0.0;
     state.devil.p3_head_x = -35.0;
     state.devil.p3_head_anim = P3_HEAD_TRANS_A;
     state.enemy.anim_time = 0.0;
     state.enemy.phase = 2; // Retrato y frase de Fase 3
     state.devil.sfx_p3_flags |= DEVIL_P3_SFX_HURT_TRANS;
+}
 
+/// hands_cr tras la espera: HandsPhaseExit.Lower, StartSwoopers, manos y spawn_hand_cr.
+pub(super) fn begin_hands(state: &mut GameState) {
+    state.devil.sub_phase = 0;
     // Hundir plataformas exteriores 0 (-697) y 4 (+640): quedan 3 plataformas!
     for &pidx in &[0usize, 4usize] {
         if state.devil.plats[pidx].state_id != 5 {
@@ -60,11 +67,16 @@ pub(super) fn start_phase3_hands(state: &mut GameState) {
         dir_up: false,
     };
     state.devil.hand_shot_timer = 3.2;
-    state.devil.swoop_spawn_timer = rand_float(&mut state.rng, 3.0, 4.0);
+    // swoopers.initialSpawnDelay (Normal: MinMax(2, 3))
+    state.devil.swoop_spawn_timer = rand_float(&mut state.rng, 2.0, 3.0);
+    #[cfg(test)]
+    if let Some(d) = super::sync::swoop_delay((2.0, 3.0)) {
+        state.devil.swoop_spawn_timer = d;
+    }
     state.devil.swoop_atk_timer = rand_float(&mut state.rng, 2.0, 2.9);
 }
 
-pub(super) fn start_phase4_tears(state: &mut GameState) {
+pub fn start_phase4_tears(state: &mut GameState) {
     state.devil.boss_state = DEVIL_STATE_P4_TEARS;
     state.devil.sub_phase = 0;
     state.devil.state_timer = 0.0;
