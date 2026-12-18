@@ -63,6 +63,8 @@ pub use self::upcoming::*;
 pub mod collision_tests;
 
 #[cfg(test)]
+#[cfg(test)]
+pub mod sync;
 pub(crate) mod trace_assist {
     use core::cell::Cell;
     std::thread_local! {

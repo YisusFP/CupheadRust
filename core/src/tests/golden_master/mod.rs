@@ -33,6 +33,8 @@ mod parse;
 mod sfx_gm;
 #[path = "../golden_boss_audit.rs"]
 mod boss_audit_gm;
+#[path = "../golden_devil_sync.rs"]
+mod devil_sync_gm;
 #[path = "../golden_flower_sync.rs"]
 mod flower_sync_gm;
 #[path = "../golden_slime.rs"]

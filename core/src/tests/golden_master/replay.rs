@@ -41,12 +41,14 @@ pub(super) fn replay_once(
     let _devil_assist = devil_gm::Reset;
     let _slime_assist = slime_gm::Reset;
     let _flower_assist = flower_sync_gm::Reset;
+    let _devil_sync = devil_sync_gm::Reset;
     let trace_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tests/traces").join(name);
     let fan = frogs_gm::load(&trace_path);
     frogs_gm::set_slots(fan.as_ref());
     let devil_sync = devil_gm::load(&trace_path, &meta);
     slime_gm::load(&trace_path, &meta);
     flower_sync_gm::load(&trace_path, &meta);
+    devil_sync_gm::load(&trace_path, &meta);
     let slime_restarts = slime_gm::restarts(&trace_path, &meta);
     let mut ev_notes: Vec<String> = Vec::new();
     let meter_known = rows.iter().any(|r| r.super_meter.is_some());
@@ -117,6 +119,7 @@ pub(super) fn replay_once(
         let prev_boss = if i > 0 && !boss_reset { rows[i - 1].boss_hp } else { None };
         slime_gm::before_tick(&meta, &mut state, row.frame, prev_boss);
         flower_sync_gm::set_frame(&meta, row.frame);
+        devil_sync_gm::set_frame(&meta, row.frame);
         // LevelEnd.win_cr: PauseManager.Pause() mientras corre la tarjeta KNOCKOUT (WIN_KO_LEN). El grabador
         // no escribe filas con CupheadTime.FixedDelta == 0, asi que esos frames no estan en la traza.
         while state.level_won && state.win_timer < WIN_KO_LEN {

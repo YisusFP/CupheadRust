@@ -27,6 +27,11 @@ pub(super) fn update_throne_room(state: &mut GameState, dt: f32, phase_pending: 
                         state.devil.body_anim = ANIM_RAM_LOOP;
                         state.enemy.anim_time = 0.0;
                         state.devil.state_timer = rand_float(&mut state.rng, 0.10, 0.50);
+                        #[cfg(test)]
+                        if let Some(d) = super::sync::ram_delay(0.775) {
+                            // Golden Master: delay de Steam (0.20 + 0.375 + 0.20 s de brazos despues)
+                            state.devil.state_timer = d.clamp(0.10, 0.50);
+                        }
                     }
                 }
                 1 => {

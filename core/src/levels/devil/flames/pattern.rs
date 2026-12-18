@@ -16,7 +16,27 @@ pub(crate) fn next_pitchfork_attack_type(state: &mut GameState) -> u8 {
 }
 
 pub(crate) fn start_next_pattern(state: &mut GameState) {
-    let pat = MAIN_PATTERNS[(state.devil.pattern_idx as usize) % MAIN_PATTERNS.len()];
+    #[allow(unused_mut)]
+    let mut pat = MAIN_PATTERNS[(state.devil.pattern_idx as usize) % MAIN_PATTERNS.len()];
+    #[cfg(test)]
+    if let Some(k) = super::super::sync::next_attack() {
+        // Golden Master: patron (y cabeza/lado) que Steam ataco en este momento
+        let want = match k {
+            0..=2 => 0,
+            3 => 1,
+            _ => 2,
+        };
+        let n = MAIN_PATTERNS.len();
+        if let Some(j) = (0..n).map(|j| (state.devil.pattern_idx as usize + j) % n).find(|&j| MAIN_PATTERNS[j] == want)
+        {
+            state.devil.pattern_idx = j as u8;
+            pat = want;
+        }
+        if want == 0 {
+            state.devil.spider_next = k == 0;
+        }
+        super::super::sync::set_dragon_left(k == 1);
+    }
     state.devil.pattern_idx = (state.devil.pattern_idx + 1) % (MAIN_PATTERNS.len() as u8);
     state.devil.sub_phase = 0;
     state.devil.state_timer = 0.0;
@@ -35,6 +55,10 @@ pub(crate) fn start_next_pattern(state: &mut GameState) {
                 state.devil.boss_state = DEVIL_STATE_DRAGON;
                 state.devil.body_anim = ANIM_DRAGON_START;
                 state.devil.dragon_left = rand_bool(&mut state.rng);
+                #[cfg(test)]
+                if let Some(l) = super::super::sync::take_dragon_left() {
+                    state.devil.dragon_left = l; // Golden Master: isLeft de dragon_cr
+                }
                 state.devil.dragon_state = 0;
                 state.devil.sfx_flags |= DEVIL_SFX_DRAGON_START;
             }

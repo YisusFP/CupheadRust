@@ -11,7 +11,10 @@ pub(super) fn print(level: &str, name: &str, f: u32, state: &GameState) {
     match level {
         // filas A de _boss.csv: cada cuadro
         "devil" => {
-            println!("GM_DEVIL {name} {f} {} {} {}", state.devil.body_anim, state.devil.p3_head_anim, state.enemy.phase)
+            println!(
+                "GM_DEVIL {name} {f} {} {} {} {}",
+                state.devil.body_anim, state.devil.p3_head_anim, state.enemy.phase, state.super_meter
+            )
         }
         // _av.jsonl: una muestra cada 6 cuadros
         "frogs" if f.is_multiple_of(6) => {

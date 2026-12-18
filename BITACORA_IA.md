@@ -45,6 +45,31 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-17 22:40 · Claude · The Devil fase 1: fidelidad
+- Qué: el clip de `Sitting_Devil` pasó de 31 % a 77 % de coincidencia con Steam; la cabeza de la fase 3 sigue en 76 %. Todo es replay asistido (solo tests); el juego real no cambia.
+  - Ataque (araña, dragón, aplauso o trinche) y lado del dragón tomados de Steam.
+  - `clap.delay.RandomFloat()` deducido de lo que dura `ram_morph` en Steam (menos 0.775 s de brazos).
+  - La caída del trono (Idle → `P1_Death_Start` al final de la vuelta) ahora también corre en el replay asistido. Antes `advance_pending_phase` la apagaba y el diablo se quedaba en Idle hasta que el arnés abría el foso (233025: Steam cae en f1690).
+- Por qué:
+  - `DevilLevel.devilPattern_cr` / `nextPattern_cr`.
+  - `AbstractLevelState` (patrones y `patternIndex` al azar).
+  - `DevilLevelSittingDevil.LevelInit` (`isSpiderAttackNext = Rand.Bool()`), `StartHead`, `dragon_cr` (`isLeft = Rand.Bool()`), `clap_cr`.
+- Archivos:
+  - `core/src/levels/devil/{ai_throne,hitboxes,mod,flames/pattern}.rs` y `sync.rs` (nuevo).
+  - `core/src/tests/golden_devil_sync.rs` (nuevo), `golden_master/{mod,replay}.rs`, `golden_boss_audit.rs` (`GM_DEVIL` también imprime el súper).
+  - `golden_shots_live.rs` y `MAPA.md`.
+- Decisiones:
+  - Mínimos de disparos únicos del diablo en `golden_shots_live.rs`. Las llamadas a la RNG siguen iguales, pero araña y dragón consumen números distintos, así que la RNG no sincronizada de las fases 2–3 cambia de orden.
+  - El total de disparos únicos del diablo sube de 39 717 a 40 062. Bajan tres grupos: 232403 Peashot_Ex 137 → 135, 233025 Spread_Basic 12 059 → 11 981 y Spread_Ex_Child 249 → 56. Este último cae desde f3351, en la fase 3; el súper medido es igual al de Steam, así que no es por energía.
+  - Los mínimos quedan en los valores nuevos (los que subieron también, para que sigan sirviendo de guardia).
+- Descartado: abrir también las fases 2–4 en el replay asistido. El arnés las controla con el foso, el ZoomOut y las plataformas de Steam.
+- Verificado: `cargo test --release` 367/367, 0 warnings; el Golden Master pasa también en debug; 56 trazas, 53 coincidencias.
+- Estado: integrado (commit "Diablo: ...", autor Claude).
+- Pendiente:
+  - En la fase 1 siguen al azar las veces que ataca la araña (3–5), sus retrasos y el patrón del trinche.
+  - Fase 3: grimace/whince y espiral/bomba, también al azar.
+  - Revisar si conviene sincronizar la RNG de la fase 3 para recuperar los disparos EX de Spread de 233025.
+
 ## 2026-12-17 21:30 · Claude · Cagney (flor): fidelidad
 - Qué: el sprite de `Level/FlowerMan` pasó de 46 % a 84 % de coincidencia con Steam (Easy 85, Normal 83/89, Hard 81).
   - Juego real, `body.rs`: el hesitate del siguiente patrón empieza 2 cuadros después del callback del ataque (`PATTERN_LAG`).

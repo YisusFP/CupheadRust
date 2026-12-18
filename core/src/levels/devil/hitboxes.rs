@@ -181,6 +181,15 @@ pub(super) fn phase_change_requested(state: &GameState) -> bool {
 pub(super) fn advance_pending_phase(state: &mut GameState, dt: f32) -> bool {
     #[cfg(test)]
     if super::trace_assist::is_on() {
+        // Replay asistido: el arnes abre el foso y cambia de fase en el cuadro de Steam; solo la caida del
+        // trono (Idle -> P1_Death_Start al final de la vuelta) sale de la simulacion (233025 f1690).
+        if phase_change_requested(state)
+            && state.devil.boss_state == DEVIL_STATE_IDLE
+            && idle_loop_ended(state.enemy.anim_time + dt, dt, P1_IDLE_LOOP)
+        {
+            start_phase1_defeat(state);
+            return true;
+        }
         return false;
     }
     if !phase_change_requested(state) {
