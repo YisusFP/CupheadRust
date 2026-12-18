@@ -47,8 +47,11 @@ SLOW_FIELDS = (
     'kind seq start_us frames elapsed_us max_us level phase sub underground mode ticks x y hp free_kb '
     'rust_us music_us music_read_us tex_read_us tex_copy_us gu_wait_us draw_us swap_us tex_bytes '
     'async_latency_us hits misses prefetched draw_calls errors overwritten texture longest_read_us '
-    'attempt slot_waits slot_deferred music_worker_us music_underruns'
+    'attempt slot_waits slot_deferred music_worker_us music_underruns '
+    'mhz prof_prep_us prof_world_us prof_hud_us prof_tail_us prof_prim_us prof_panel_us'
 ).split()
+# Older builds stop at music_underruns; their rows are padded with zeros.
+SLOW_LEGACY = SLOW_FIELDS.index('mhz')
 
 
 WEAPON_FIELDS = ('intento mhz sync arma ticks disparando activos_suma activos_max spread_suma '
@@ -88,9 +91,10 @@ def weapon_sample(line):
 
 def slow_sample(line):
     row=line.rstrip().split(',')
-    if len(row)!=len(SLOW_FIELDS) or row[0]!='CHS':
+    if len(row) not in (SLOW_LEGACY,len(SLOW_FIELDS)) or row[0]!='CHS':
         return None
     row[0]='slow'
+    row+=['0']*(len(SLOW_FIELDS)-len(row))
     try:
         v={k:int(x) for k,x in zip(SLOW_FIELDS,row) if k not in ('kind','texture')}
     except ValueError:
@@ -102,6 +106,10 @@ def slow_sample(line):
          f"CPU logica {v['rust_us']/1000:.2f}  GE {v['gu_wait_us']/1000:.2f}  "
          f"lectura {v['tex_read_us']/1000:.2f}  texturas {v['tex_copy_us']/1000:.2f} ms  "
          f"fallos {v['misses']}  pos ({v['x']},{v['y']})  {texture}")
+    if v['mhz']:
+        msg+=(f"\n    {v['mhz']} MHz dibujo {v['draw_us']/1000:.2f} ms: previo {v['prof_prep_us']/1000:.2f} "
+              f"mundo {v['prof_world_us']/1000:.2f} (primitivas {v['prof_prim_us']/1000:.2f}) "
+              f"HUD {v['prof_hud_us']/1000:.2f} resto {v['prof_tail_us']/1000:.2f} panel {v['prof_panel_us']/1000:.2f}")
     return row, msg if v['max_us']>=25000 or v['errors'] or v['music_underruns'] else None
 
 

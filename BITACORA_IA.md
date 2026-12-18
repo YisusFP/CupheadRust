@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 16:01 · Claude · Reparto del tiempo de dibujo y MHz en CHS (Live)
+- Qué: en Live, cada fila CHS y perf-gu.csv añade `mhz` y seis temporizadores del dibujo: previo (advance_cards y anticipate), mundo, primitivas (dentro de mundo y HUD), HUD y tarjetas, resto Live y panel. Monitor admite filas CHS anteriores (relleno con ceros) y muestra el desglose en cada tirón. Nuevo `tools/psp_draw_report.py` con la mediana por cuadro y reloj.
+- Por qué: en los CHS del árbol (20261218-152401, nivel 7) el dibujo ajusta a unos 7,3 ms fijos más 359/MHz (99 MHz 10,9 ms, 79 11,9, 65 12,6, 49 14,6) y no depende de las llamadas de dibujo (pendiente ~0). El bus queda en 95 MHz en todos los perfiles manuales. Sin desglose no se sabe qué parte de esos ~11 ms es fija.
+- Archivos: platforms/psp/{diagnostic.h,diagnostic.cpp,gu_world.cpp,gu_backend.cpp}, tools/{psp_live.py,test_psp_live.py,psp_draw_report.py}, MAPA.md.
+- Decisiones: temporizadores en la plataforma, no en shared/render_tree.cpp, para no tocar PC/Android. `PERF_PROF` solo mide con CUPHEAD_LIVE y es una instrucción vacía en el EBOOT. MHz se lee cada 500 ms junto a la RAM libre, no por cuadro. Columnas añadidas al final para no mover las existentes.
+- Descartado: contar llamadas de dibujo como palanca (en el ajuste explican ~0 ms). Solapar la lógica con la GPU: `gu_wait_us` es de solo 1,3-1,7 ms por cuadro lento, ese sería el máximo recuperable. El ajuste usa solo cuadros lentos, así que los cuadros normales deben costar menos.
+- Verificado: 22/22 pruebas Python (una nueva para el informe y dos asserts para CHS ampliado y anterior), sintaxis de PERF_PROF y de la inicialización de Record con g++ en PC en modo Live y normal. NO compilado para PSP ni probado en consola: esta sesión no tiene psp-g++.
+- Estado: sin integrar en la consola. Falta compilar el PRX en tu WSL; si falla, el error estará en estos cuatro archivos de platforms/psp.
+- Pendiente: compilar y repetir el árbol a 100, 80 y 66 MHz con el panel apagado, luego `python tools/psp_draw_report.py ConsolaPSP/registros/detalle/<sesión>.csv --level 7`. Con el reparto decidir qué recortar (capas a pantalla completa, mezcla alfa, cambios de paleta). Después, caché de atlas del árbol: pedir más de 3 páginas extra y precargar cerca de X 1250-1500 y 10250-11000.
+
 ## 2026-12-18 15:21 · Codex · Rampas y reemplazos de texturas del árbol
 - Qué: precalcular ejes de colisión de proyectiles al inicializar el árbol. En Live, anticipar tree_en 0 y 3, retener según altura y prolongar prioridad de Mugman 5/10 y páginas compartidas 1/2. Resumen TREE_CACHE al salir.
 - Por qué: sesión 20261218-151328-425649 completó la subida sin excepción. En rampas 240,73 us de escenario por bala. Cerca de X=10521 hubo dos fallos de caché y 51,7 ms de preparación.

@@ -39,7 +39,7 @@ class TestLive(unittest.TestCase):
                     sockets[2].sendall(b'CH1,1,500000,2,1,30,500')
                     sockets[2].sendall(b'000,17000,30,100,0,0,0,333,4000,1990,4096\n')
                     sockets[2].sendall(b'CHS,77835,1225020918,1,21274,21274,7,0,0,0,0,1,20220,5528,2,2357,')
-                    sockets[2].sendall(b'1964,4,0,0,14369,548,18746,14,0,0,20,1,0,22,0,0,assets/rg_ui_atlas_16.gu,0,9,0,0,0,0\n')
+                    sockets[2].sendall(b'1964,4,0,0,14369,548,18746,14,0,0,20,1,0,22,0,0,assets/rg_ui_atlas_16.gu,0,9,0,0,0,0,99,100,200,300,400,500,600\n')
                     sockets[2].sendall(b'CHW,1,99,0,1,30,27,130,9,\nCHW,1,99,0,1,30,27,130,9,')
                     sockets[2].sendall(b'120,8,33000,1590,91000,7530,801,123456,12,300,600\nCHPAD,READY\n')
                     sockets[2].settimeout(3)
@@ -74,6 +74,9 @@ class TestLive(unittest.TestCase):
             self.assertIn('43.00 ms',msg)
             self.assertIn('assets/rg_ui_atlas_16.gu',msg)
             self.assertIsNone(live.slow_sample(line[:-3]))
+            legacy=','.join(line.split(',')[:live.SLOW_LEGACY])
+            self.assertEqual(live.slow_sample(legacy)[0][live.SLOW_LEGACY:],['0']*7)
+            self.assertIn('99 MHz dibujo',live.slow_sample(line.replace('21274','43000'))[1])
             self.assertIsNone(live.slow_sample(line.replace('21274','oops')))
 
     def test_weapon_status(self):
@@ -199,6 +202,19 @@ class TestLive(unittest.TestCase):
     def test_invalid(self):
         for text in ('CH1,', 'CH1'+',0'*16, 'bad', 'CH1'+',-1'*16):
             self.assertIsNone(live.sample(text))
+
+class DrawReportTest(unittest.TestCase):
+    def test_median_per_frame_by_clock(self):
+        import psp_draw_report as rep
+        base={'level':'7','frames':'2','draw_us':'20000','rust_us':'6000','gu_wait_us':'2000','draw_calls':'120',
+              'prof_prep_us':'200','prof_world_us':'18000','prof_prim_us':'9000','prof_hud_us':'400',
+              'prof_tail_us':'0','prof_panel_us':'0'}
+        rows=[dict(base,mhz='99'),dict(base,mhz='99',draw_us='24000'),dict(base,mhz='0'),dict(base,mhz='65',level='3')]
+        out=rep.report(rows,7)
+        self.assertEqual(list(out),[99])
+        self.assertEqual(out[99]['n'],2)
+        self.assertEqual(out[99]['draw_us'],11000)
+        self.assertEqual(out[99]['prof_prim_us'],4500)
 
 
 if __name__=='__main__':

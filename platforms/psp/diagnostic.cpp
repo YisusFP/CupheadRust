@@ -15,6 +15,7 @@ struct Record {
     unsigned seq, start, count, elapsed, longest, free_kb;
     int x,y,hp;
     unsigned char level, phase, sub, underground, mode;
+    unsigned mhz;
 };
 template<unsigned N> struct Ring {
     Record data[N];
@@ -24,11 +25,12 @@ template<unsigned N> struct Ring {
     static void row(Sink sink,const char* kind,const Record& v,unsigned overwritten){
         const auto& t=v.t;
         sink("%s,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%d,%d,%u,"
-                "%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%s,%u,%u,%u,%u,%u,%u\n",
+                "%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%s,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u\n",
                 kind,v.seq,v.start,v.count,v.elapsed,v.longest,v.level,v.phase,v.sub,v.underground,
                 v.mode,t.ticks,v.x,v.y,v.hp,v.free_kb,t.logic,t.music,t.audio_io,t.io,t.copy,t.gpu,
                 t.draw,t.swap,t.bytes,t.async_us,t.hits,t.misses,t.prefetched,t.calls,t.errors,overwritten,
-                t.texture?t.texture:"",t.longest_read,v.attempt,t.slot_waits,t.deferred,t.bg_read_us,t.underruns);
+                t.texture?t.texture:"",t.longest_read,v.attempt,t.slot_waits,t.deferred,t.bg_read_us,t.underruns,
+                v.mhz,t.prof[0],t.prof[1],t.prof[2],t.prof[3],t.prof[4],t.prof[5]);
     }
     void write(FILE *out,const char *kind,const char *grouped=nullptr){
         for(unsigned i=used>N?used-N:0;i<used;++i)
@@ -45,7 +47,7 @@ Ring<256> slow;
 // accumulated rows at once delayed simulation by up to 45 ms at 133 MHz.
 unsigned unsent=0;
 void sendSlow(const Record& r){
-    char line[640]; // 37 decimal fields, separators, tag and a 63-byte path.
+    char line[768]; // 44 decimal fields, separators, tag and a 63-byte path.
     slow.row([&](const char* fmt,auto... args){
         const int n=std::snprintf(line,sizeof line,fmt,args...);
         if(n>0 && n<int(sizeof line)){
@@ -108,7 +110,7 @@ void summary(){
     std::fclose(out);
 }
 Record window;
-unsigned start,serial,free_kb,last_ram;
+unsigned start,serial,free_kb,last_ram,mhz;
 void flush(){
     if(window.count)windows.push(window);
     window={};
@@ -122,6 +124,7 @@ void add(Times &a,const Times &b){
     a.audio_io+=b.audio_io; a.async_us+=b.async_us;
     a.hits+=b.hits; a.misses+=b.misses; a.prefetched+=b.prefetched;
     a.calls+=b.calls; a.ticks+=b.ticks; a.errors+=b.errors;
+    for(int i=0;i<PROF_COUNT;++i)a.prof[i]+=b.prof[i];
 }
 }
 unsigned hud_frame_us(){return now()-start;}
@@ -133,6 +136,7 @@ void end(const GameState &s,bool loading,bool retry){
     const unsigned dt=now()-start;
     if(!serial || start-last_ram>=500000){
         free_kb=sceKernelTotalFreeMemSize()/1024;
+        mhz=unsigned(scePowerGetCpuClockFrequencyInt());
         last_ram=start;
     }
     const bool devil=s.level_id==LEVEL_DEVIL;
@@ -141,7 +145,7 @@ void end(const GameState &s,bool loading,bool retry){
         (unsigned char)(devil?s.devil.boss_state:s.enemy.phase),
         (unsigned char)(devil?s.devil.sub_phase:0),
         (unsigned char)(devil && s.devil.underground),
-        (unsigned char)(loading?(retry?3:2):(s.hp<=0 || s.level_won))};
+        (unsigned char)(loading?(retry?3:2):(s.hp<=0 || s.level_won)),mhz};
     if(r.level<levels)totals[r.level][r.mode].include(r);
     if(loading){flush();loads.push(r);return;}
     if(window.count && (window.level!=r.level || window.phase!=r.phase ||
@@ -175,7 +179,7 @@ void save(){
     if(!out)return;
     if(!appended)std::fputs("kind,seq,start_us,frames,elapsed_us,max_us,level,phase,sub,underground,mode,ticks,x,y,hp,free_kb,"
         "rust_us,music_us,music_read_us,tex_read_us,tex_copy_us,gu_wait_us,draw_us,swap_us,tex_bytes,"
-        "async_latency_us,hits,misses,prefetched,draw_calls,errors,overwritten,texture,longest_read_us,attempt,slot_waits,slot_deferred,music_worker_us,music_underruns\n",out);
+        "async_latency_us,hits,misses,prefetched,draw_calls,errors,overwritten,texture,longest_read_us,attempt,slot_waits,slot_deferred,music_worker_us,music_underruns,mhz,prof_prep_us,prof_world_us,prof_hud_us,prof_tail_us,prof_prim_us,prof_panel_us\n",out);
     loads.write(out,"window");
     windows.write(out,"window");
     slow.write(out,"slow","slow_peak");

@@ -1359,6 +1359,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 
 - [diagnostic.h](platforms/psp/diagnostic.h) declara contadores y temporizadores por cuadro en PSP.
 - [diagnostic.cpp](platforms/psp/diagnostic.cpp) conserva muestras y cuadros lentos y escribe perf-gu.csv al salir.
+- [tools/psp_draw_report.py](tools/psp_draw_report.py) resume por reloj el reparto del tiempo de dibujo de `detalle/*.csv` de PSP Live.
 
 - [devil_stream.h](platforms/psp/devil_stream.h) ordena la precarga de texturas del Diablo por animacion en PSP.
 

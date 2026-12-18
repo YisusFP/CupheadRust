@@ -1,4 +1,5 @@
 #include "native.h"
+#include "diagnostic.h"
 #include "devil_stream.h"
 #include "boss_residency.h"
 #include "fight_stream.h"
@@ -542,10 +543,10 @@ static void anticipate(const GameState& state) {
 }
 
 void gu_draw(const GameState& state) {
-    advance_cards(state);
-    anticipate(state);
+    {PERF_PROF(PROF_PREP);advance_cards(state);anticipate(state);}
     auto* r=&renderer;
     r->mode=SDL_BLENDMODE_BLEND;
+    {PERF_PROF(PROF_WORLD);
     switch(state.level_id) {
     case LEVEL_SLIME: draw_slime_world(r,state,art); break;
     case LEVEL_FROGS: draw_frogs_world(r,state,art); break;
@@ -559,10 +560,14 @@ void gu_draw(const GameState& state) {
     case LEVEL_DEVIL: draw_devil_world(r,state,art); break;
     default: draw_veggies_world(r,state,art); break;
     }
+    }
     g_cam_zoom=1;
+    {PERF_PROF(PROF_HUD);
     if(state.level_id<LEVEL_MAUSOLEUM) draw_hud(r,state,art.hud,state.super_meter);
     draw_ui_cards(r,state,art);
+    }
 #ifdef CUPHEAD_LIVE
+    {PERF_PROF(PROF_TAIL);
     if(state.hp>0 && !state.level_won){
         if(state.level_id==LEVEL_BLIMP && spend_prediction()){
             BlimpView v;
@@ -605,6 +610,7 @@ void gu_draw(const GameState& state) {
             if(cursor<int(sizeof(lead)/sizeof(*lead)) && state.x>=lead[cursor].x &&
                live_warm_cached(lead[cursor].page))++cursor;
         }
+    }
     }
 #endif
     if((state.level_id==LEVEL_VEGGIES || state.level_id==LEVEL_FROGS) &&

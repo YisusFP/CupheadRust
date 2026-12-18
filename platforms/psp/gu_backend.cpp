@@ -214,7 +214,7 @@ static void capture(){
 }
 #endif
 void gu_present(const char* menu, const char* stats, bool sync) {
-    if(!menu)panel::render();
+    if(!menu){PERF_PROF(PROF_PANEL);panel::render();}
     finish();
     const uint32_t draw_us=sceKernelGetSystemTimeLow()-drawing_started;
     pspDebugScreenSetOffset(drawOffset);
@@ -306,6 +306,7 @@ int SDL_RenderClear(SDL_Renderer* r) {
 }
 
 static int solid(SDL_Renderer* r,float x,float y,float x2,float y2,int kind) {
+    PERF_PROF(PROF_PRIM);
     room();
     blend(r->mode);
     sceGuDisable(GU_TEXTURE_2D);
@@ -319,6 +320,7 @@ static int solid(SDL_Renderer* r,float x,float y,float x2,float y2,int kind) {
 
 int SDL_RenderGeometry(SDL_Renderer*r,SDL_Texture*t,const SDL_Vertex*v,int n,const int*idx,int) {
     if(t || (n!=3 && n!=4) || (n==4 && !idx)) return -1;
+    PERF_PROF(PROF_PRIM);
     const int count=n==3?3:6;
     room();
     blend(r->mode);
@@ -341,6 +343,7 @@ int SDL_RenderDrawLineF(SDL_Renderer* r,float x,float y,float x2,float y2) {
 // Draw all horizontal strips of a cutout in a single GU batch.
 void gu_draw_strips(SDL_Texture* t,const GuStrip* strips,int n){
     if(!n || n>64)return;
+    PERF_PROF(PROF_PRIM);
     if(sceGuCheckList()>(int)sizeof(commands)-8192)gu_flush();
     if(!cache_bind(t))return;
     blend(SDL_BLENDMODE_BLEND);
@@ -357,6 +360,7 @@ void gu_draw_strips(SDL_Texture* t,const GuStrip* strips,int n){
 int SDL_RenderCopyExF(SDL_Renderer* r,SDL_Texture* t,const SDL_Rect* src,const SDL_FRect* dst,
                       float angle,const SDL_FPoint* center,SDL_RendererFlip flip) {
     if (!t || !t->color.a) return 0;
+    PERF_PROF(PROF_PRIM);
     SDL_FRect d = dst ? *dst : SDL_FRect{0,0,1280,720};
     d.x+=r->ox; d.y+=r->oy;
     if (d.w<=0 || d.h<=0) return 0;
