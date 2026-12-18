@@ -77,7 +77,17 @@ struct FightStream {
     void blimp(const Assets& a,const GameState& s,const BlimpView& v){
         // The Rust timeline skips Moon in Simple. The threshold below is
         // a prefetch lead only, never a change to the boss transition.
+#ifdef CUPHEAD_LIVE
+        // Moon is requested at 34%. At 48% the intervening Generic
+        // animation evicted these layers before the morph could use them.
+        const bool near=s.difficulty!=0 && v.max_hp>0 && v.hp<=.36f*v.max_hp;
+        if(near && !v.moon_started){
+            extern void live_touch(Sprite);
+            for(int i:{30,32,29,24})live_touch(a.blimp[i]);
+        }
+#else
         const bool near=s.difficulty!=0 && v.max_hp>0 && v.hp<=.48f*v.max_hp;
+#endif
         const int target=v.moon_started?3:near?2:
             (v.max_hp>0 && v.hp<=.80f*v.max_hp)?1:0;
         if(change(target)){
@@ -94,7 +104,13 @@ struct FightStream {
                 for(int i=15;i<23;++i)deprioritize_page(a.blimp[i]);
                 // Morph, smoke and stars enter together. The rest of the
                 // moon animation can stream once the lady leaves the scene.
+#ifdef CUPHEAD_LIVE
+                // Do not restart the morph queue when Moon becomes visible.
+                if(target==2)for(int i:{30,32,29,24,28,23,26})add(a.blimp[i]);
+                else for(int i:{31,33,34})add(a.blimp[i]);
+#else
                 for(int i:{30,32,29,24,28,23,26,31,33,34})add(a.blimp[i]);
+#endif
                 if(target==3){
                     for(int i=7;i<15;++i)deprioritize_page(a.blimp[i]);
                     for(int i:{35,38,39,40,27,37,36,25})add(a.blimp[i]);

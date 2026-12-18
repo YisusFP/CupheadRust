@@ -198,7 +198,7 @@ void gu_pollen_effect(float remaining) {
     const float amp=std::min(1.f,std::max(0.f,(1.7f-t)*2.f));
     const float phase=std::sin(t*8.f)*15.f*sy*amp;
     const float blur=std::min(1.f,remaining)*0.48f;
-    if(sceGuCheckList()>int(sizeof(commands))-16384)gu_flush();
+    if(sceGuCheckList()>int(sizeof(commands))-24576)gu_flush();
     auto* base=static_cast<unsigned char*>(sceGeEdramGetAddr());
     auto* src=base+drawOffset;
     auto* scratch=base+1920*1024;
@@ -224,10 +224,22 @@ void gu_pollen_effect(float remaining) {
             sceGuBlendFunc(GU_ADD,GU_FIX,GU_FIX,mask,0xffffff^mask);
             float shift=(ch==0?phase:ch==1?phase*.5f:-phase)+blur;
             float v=float(y-first(y))+shift;
+#ifdef CUPHEAD_LIVE
+            // Narrow strips improve texture cache locality on the GE.
+            constexpr int n=2*(480/32);
+            auto* strip=static_cast<Vertex*>(sceGuGetMemory(n*sizeof(Vertex)));
+            for(int i=0;i<n;i+=2){
+                float x=float(i*16);
+                strip[i]={x,v,0xffffffff,x,float(y),0.f};
+                strip[i+1]={x+32,v+float(end-y),0xffffffff,x+32,float(end),0.f};
+            }
+            sceGuDrawArray(GU_SPRITES,GU_TEXTURE_32BITF|GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,n,nullptr,strip);
+#else
             auto* p=static_cast<Vertex*>(sceGuGetMemory(2*sizeof(Vertex)));
             p[0]={0.f,v,0xffffffff,0.f,float(y),0.f};
             p[1]={480.f,v+float(end-y),0xffffffff,480.f,float(end),0.f};
             sceGuDrawArray(GU_SPRITES,GU_TEXTURE_32BITF|GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,2,nullptr,p);
+#endif
             ++perf::frame.calls;
         }
     }

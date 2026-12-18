@@ -301,7 +301,11 @@ void open_fast_pages(bool,bool,bool);
 bool spend_prediction();
 void gu_level(uint8_t id) {
     cache_reset();
-    open_fast_pages(nativeMug,id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_VEGGIES || id==LEVEL_FROGS);
+    open_fast_pages(nativeMug,id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_VEGGIES || id==LEVEL_FROGS
+#ifdef CUPHEAD_LIVE
+        || id==LEVEL_BLIMP || id==LEVEL_FLOWER || id==LEVEL_TREE
+#endif
+    );
     cache_errors=0;
     reset_veggie_plan();
     art={};
@@ -476,8 +480,10 @@ static void anticipate(const GameState& state) {
         }
 
     } else if(state.level_id==LEVEL_BLIMP) {
+#ifndef CUPHEAD_LIVE
         BlimpView v;
         if(state.hp>0 && !state.level_won && blimp_view(&state,&v))fight_stream.blimp(art,state,v);
+#endif
     } else if(state.level_id==LEVEL_DEVIL) {
         if(scenes.pump(state))return;
         if(cry.pump(state.devil.boss_state==10 && !state.level_won))return;
@@ -545,6 +551,25 @@ void gu_draw(const GameState& state) {
     g_cam_zoom=1;
     if(state.level_id<LEVEL_MAUSOLEUM) draw_hud(r,state,art.hud,state.super_meter);
     draw_ui_cards(r,state,art);
+#ifdef CUPHEAD_LIVE
+    if(state.hp>0 && !state.level_won){
+        if(state.level_id==LEVEL_BLIMP && spend_prediction()){
+            BlimpView v;
+            if(blimp_view(&state,&v))fight_stream.blimp(art,state,v);
+        }else if(state.level_id==LEVEL_FLOWER){
+            spend_prediction();
+        }else if(state.level_id==LEVEL_TREE && stage==2 && stage_in_ram()){
+            extern bool live_warm_cached(Sprite);
+            // One forward pass per attempt, only pages already in compressed RAM.
+            const struct {float x; Sprite page;} lead[]={
+                {300,art.tree_en[16]},{400,art.tree_en[15]},
+                {8250,art.tree[10]},{8600,art.tree[1]},{8850,art.tree_en[11]},
+                {9100,art.tree[6]},{9200,art.tree_en[2]},{9250,art.tree_en[15]}};
+            if(cursor<int(sizeof(lead)/sizeof(*lead)) && state.x>=lead[cursor].x &&
+               live_warm_cached(lead[cursor].page))++cursor;
+        }
+    }
+#endif
     if((state.level_id==LEVEL_VEGGIES || state.level_id==LEVEL_FROGS) &&
        state.hp>0 && !state.level_won && spend_prediction()){
         if(state.level_id==LEVEL_VEGGIES)anticipate_veggies(art,state);

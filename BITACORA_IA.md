@@ -44,6 +44,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 01:55 · Codex · Tirones de Hilda, Cagney y árbol en LIVE
+- Qué: precarga de Luna al 36% antes del evento al 34%, prioridad temporal de cuatro capas y cola después del dibujo. Predicción de la pose de Cagney y polen en franjas de 32 px. Pasada por posición en árbol sobre páginas en RAM.
+- Por qué: perf-gu.csv de D:/CupheadProyecto/ConsolaPSP/antes-hilda-1797583970686 a 133 MHz FREE. Hilda 92.76 ms (84.38 preparando texturas), Cagney 59.28 (34.87 texturas + 20.96 GE), árbol 57.56 (47.69 texturas).
+- Archivos: platforms/psp/{fight_stream.h,gu_assets.cpp,gu_backend.cpp,gu_world.cpp}, shared/render_flower.cpp.
+- Decisiones: prueba CUPHEAD_LIVE desde host0, sin modificar bancos ni simulación. Comparar contra CH2 20261218-013556-713490.
+- Descartado: ampliar la memoria reservada. No hay lectura directa de texturas en esos tres cuadros.
+- Verificado: make LIVE=1, SHA256 host coincide BEE42CA9, 5 pruebas de consola, 600 bancos simulados y 5 ventanas CH2.
+- Estado: en pruebas.
+- Pendiente: repetir con Mugman a 133 MHz FREE, medir picos y revisar el polen visualmente.
+
 ## 2026-12-18 01:49 · Codex · CupheadLive desde host0 y caché temporal
 - Qué: el lanzador publica y carga el PRX desde PC, con cwd en ms0. Banco opcional del mapa en host0 (85 páginas sin pérdida). Páginas de caché en heap según disponibilidad tras cargar el audio, liberadas al salir. Comparador CH2 por nivel, MHz y sincronía.
 - Por qué: fallos de caché en los Run & Gun y lecturas largas en el mapa. No requerir instalaciones de PRX.

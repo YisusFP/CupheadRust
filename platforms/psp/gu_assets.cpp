@@ -757,6 +757,20 @@ bool spend_prediction(){
     }
     return false;
 }
+#ifdef CUPHEAD_LIVE
+void live_touch(Sprite page){
+    if(page.tex && page.tex->slot>=0)slots[page.tex->slot].stamp=++tick;
+}
+bool live_warm_cached(Sprite page){
+    auto* t=page.tex;
+    if(!t || stale_bank() || fd>=0)return false;
+    if(t->slot>=0){slots[t->slot].stamp=++tick;return true;}
+    if(!devil_bank.cached(t->path))return true;
+    if(perf::hud_frame_us()>10500 || perf::frame.copy || perf::frame.io || perf::frame.misses)return false;
+    if(resident(*t,false)){early[t->slot]=true;++predicted;}
+    return true;
+}
+#endif
 void warm_isle_pose(SDL_Texture* base,SDL_Rect rect){
     if(!base)return;
     SDL_Texture* detail=isleDetail.find(isleDetail.tags[base-textures],rect,false);
