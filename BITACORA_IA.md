@@ -40,9 +40,29 @@ Plantilla:
 ```
 
 ## En curso
-
+- Claude: fidelidad del dirigible (Hilda Berg) en copia (`core/src/levels/blimp/`, `core/src/tests/`).
 
 ## Historial
+
+## 2026-12-17 21:00 · Claude · Ranas: fase de la intro alineada con cada traza
+- Qué: `golden_frogs_sync::align_intro` adelanta la intro del port (ranas y reloj) los cuadros necesarios para que Intro_End de la baja caiga en la misma fila que Steam.
+- Por qué: las tarjetas READY?/WALLOP! corren en tiempo real y la intro avanza durante ellas; Steam oye SfxEndIntro (`+level_frogs_short_intro_start`) en las filas 33-35 segun la grabacion, y el port siempre en la 35. El "desfase de 6 cuadros" era en realidad 1-2 cuadros vistos con muestras cada 6.
+- Archivos: `core/src/tests/golden_frogs_sync.rs`, `core/src/tests/golden_master/replay.rs`.
+- Decisiones: solo arnes (no cambia el juego); si Steam llega despues de la fila 35 no se toca (no se puede retroceder).
+- Descartado: cambiar la duracion de las tarjetas o de los clips: el desfase varia por traza, no es constante.
+- Verificado: `cargo test --release` 368/368 y debug 368/368, 0 warnings. Intro -> Idle de la baja ahora coincide en 4 de 5 trazas; fidelidad global igual (baja 88 %, alta 93 %).
+- Estado: integrado (commit cfca6d3)
+- Pendiente: 233019 (Steam fila 35, igual que el port) sigue pasando a Idle un poco tarde: queda ~1 cuadro del Animator en Intro_End -> Idle; la primera rabia sigue 1-6 cuadros tarde en 3 trazas.
+
+## 2026-12-17 20:55 · Claude · Ranas: patrón de luciérnagas y aplausos
+- Qué: `fireflies_cr` (alta) y `clap_cr` (baja) eligen `patterns[Random.Range]`; en tests el puerto elige el patron cuya duracion programada coincide con la vista en Steam.
+- Por qué: el patron sorteado cambiaba la duracion del ataque y desfasaba todo lo que venia despues (p. ej. 185833: primera rabia 84 cuadros antes, 232649: segunda rabia 90 antes).
+- Archivos: `core/src/levels/frogs/{tall,short,sched,assist,mod}.rs`, `core/src/tests/golden_frogs_sync.rs` (nuevo), `core/src/tests/golden_master/{mod,replay}.rs`, `MAPA.md`.
+- Decisiones: se sigue llamando al RNG (no cambia el flujo); solo se sustituye el indice. Referencia: `FrogsLevelTall.fireflies_cr`, `FrogsLevelShort.clap_cr`. Sesgo `SPAN_SPIT_BIAS = 0.25 s` medido entre Spit_Start->Spit_Shoot_End y el sprite spit->idle de Steam (muestras cada 6 cuadros).
+- Descartado: medir hasta el evento Idle del Sched (incluye el hesitate y el codigo, no el Animator): elegia patrones malos y bajo la baja al 75 %.
+- Verificado: `cargo test --release` 368/368, debug 368/368, 0 warnings. Fidelidad de sprites: baja 82 % -> 88 %, alta 93 % -> 93 %.
+- Estado: integrado (commit 1b1369d)
+- Pendiente: (intro resuelta en cfca6d3) en Normal los 3 patrones de aplauso duran igual (no se distinguen).
 
 ## 2026-12-17 22:40 · Claude · The Devil fase 1: fidelidad
 - Qué: el clip de `Sitting_Devil` pasó de 31 % a 77 % de coincidencia con Steam; la cabeza de la fase 3 sigue en 76 %. Todo es replay asistido (solo tests); el juego real no cambia.
@@ -179,24 +199,3 @@ Plantilla:
 ## Antes de esta bitácora
 
 El historial anterior está en `git log` (casi todo a nombre de Yisus o JesusAlonsoFelixPerez) y en `../sesiones/<fecha>/`, indexado en `../sesiones/indice.csv`.
-
-## 2026-12-17 — Claude — Ranas: patron de luciernagas y aplausos en el replay asistido
-- **Qué:** `fireflies_cr` (alta) y `clap_cr` (baja) eligen `patterns[Random.Range]`; en tests el puerto elige el patron cuya duracion programada coincide con la vista en Steam.
-- **Por qué:** el patron sorteado cambiaba la duracion del ataque y desfasaba todo lo que venia despues (p. ej. 185833: primera rabia 84 cuadros antes, 232649: segunda rabia 90 antes).
-- **Archivos:** `core/src/levels/frogs/{tall,short,sched,assist,mod}.rs`, `core/src/tests/golden_frogs_sync.rs` (nuevo), `core/src/tests/golden_master/{mod,replay}.rs`, `MAPA.md`.
-- **Decisiones:** se sigue llamando al RNG (no cambia el flujo); solo se sustituye el indice. Referencia: `FrogsLevelTall.fireflies_cr`, `FrogsLevelShort.clap_cr`. Sesgo `SPAN_SPIT_BIAS = 0.25 s` medido entre Spit_Start->Spit_Shoot_End y el sprite spit->idle de Steam (muestras cada 6 cuadros).
-- **Descartado:** medir hasta el evento Idle del Sched (incluye el hesitate y el codigo, no el Animator): elegia patrones malos y bajo la baja al 75 %.
-- **Verificado:** `cargo test --release` 368/368, debug 368/368, 0 warnings. Fidelidad de sprites: baja 82 % -> 88 %, alta 93 % -> 93 %.
-- **Estado:** hecho.
-- **Pendiente:** desfase fijo de ~6 cuadros en intro->idle de la baja; en Normal los 3 patrones de aplauso duran igual (no se distinguen).
-
-## 2026-12-17 — Claude — Ranas: fase de la intro alineada con cada traza
-- **Qué:** `golden_frogs_sync::align_intro` adelanta la intro del port (ranas y reloj) los cuadros necesarios para que Intro_End de la baja caiga en la misma fila que Steam.
-- **Por qué:** las tarjetas READY?/WALLOP! corren en tiempo real y la intro avanza durante ellas; Steam oye SfxEndIntro (`+level_frogs_short_intro_start`) en las filas 33-35 segun la grabacion, y el port siempre en la 35. El "desfase de 6 cuadros" era en realidad 1-2 cuadros vistos con muestras cada 6.
-- **Archivos:** `core/src/tests/golden_frogs_sync.rs`, `core/src/tests/golden_master/replay.rs`.
-- **Decisiones:** solo arnes (no cambia el juego); si Steam llega despues de la fila 35 no se toca (no se puede retroceder).
-- **Descartado:** cambiar la duracion de las tarjetas o de los clips: el desfase varia por traza, no es constante.
-- **Verificado:** `cargo test --release` 368/368 y debug 368/368, 0 warnings. Intro -> Idle de la baja ahora coincide en 4 de 5 trazas; fidelidad global igual (baja 88 %, alta 93 %).
-- **Estado:** hecho.
-- **Pendiente:** 233019 (Steam fila 35, igual que el port) sigue pasando a Idle un poco tarde: queda ~1 cuadro del Animator en Intro_End -> Idle; la primera rabia sigue 1-6 cuadros tarde en 3 trazas.
-
