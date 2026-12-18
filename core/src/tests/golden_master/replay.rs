@@ -58,6 +58,7 @@ pub(super) fn replay_once(
     let blimp_sync = meta.level_id == LEVEL_BLIMP && !meta.check_boss;
     let mut prev_pbox: Option<PlayerBox> = None;
     let mut state = init_state_for_trace(&meta);
+    frogs_sync_gm::align_intro(&trace_path, &mut state);
     flower_gm::preroll_from_av(&trace_path, &meta, &mut state, 0);
     forest_gm::preroll_from_av(&trace_path, &meta, &mut state);
     let av_enemies = forest_en::load(&trace_path, &meta);

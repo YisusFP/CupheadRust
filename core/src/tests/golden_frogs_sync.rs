@@ -54,6 +54,29 @@ pub(super) fn load(csv_path: &Path) {
     SPAN_ASSIST.with(|c| *c.borrow_mut() = Some(SpanAssist { frame: 0, attacks }));
 }
 
+/// Fila en que el port (sin ajuste) entra en Intro_End de la rana baja (SfxEndIntro, "+level_frogs_short_intro_start").
+const PORT_INTRO_END_ROW: u32 = 35;
+
+/// Las tarjetas READY?/WALLOP! corren en tiempo real y la intro de las ranas avanza durante ellas, asi que la fase
+/// del Animator al empezar la traza varia entre grabaciones (Steam oye SfxEndIntro en las filas 33-35). Se adelanta
+/// la intro del port los cuadros que haga falta para caer en la misma fila que Steam.
+pub(super) fn align_intro(csv_path: &Path, state: &mut crate::GameState) {
+    let Some(stem) = csv_path.file_stem().and_then(|s| s.to_str()) else { return };
+    if !stem.starts_with("trace_frogs_") {
+        return;
+    }
+    let Ok(txt) = std::fs::read_to_string(csv_path.with_file_name(format!("{stem}_av.jsonl"))) else { return };
+    let Some(row) = txt
+        .lines()
+        .find(|l| l.contains("\"+level_frogs_short_intro_start\""))
+        .and_then(|l| l.strip_prefix("{\"f\":")?.split(|c| c == ',' || c == '}').next()?.parse::<u32>().ok())
+    else {
+        return;
+    };
+    // update_intro solo avanza la intro (ranas y reloj) fuera de INTRO_STATE_SPAWN: sirve tambien ya en FIGHT.
+    crate::levels::frogs::preroll_intro(state, PORT_INTRO_END_ROW.saturating_sub(row));
+}
+
 pub(super) fn set_frame(frame: u32) {
     SPAN_ASSIST.with(|c| {
         if let Some(a) = c.borrow_mut().as_mut() {

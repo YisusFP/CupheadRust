@@ -190,3 +190,13 @@ El historial anterior está en `git log` (casi todo a nombre de Yisus o JesusAlo
 - **Estado:** hecho.
 - **Pendiente:** desfase fijo de ~6 cuadros en intro->idle de la baja; en Normal los 3 patrones de aplauso duran igual (no se distinguen).
 
+## 2026-12-17 — Claude — Ranas: fase de la intro alineada con cada traza
+- **Qué:** `golden_frogs_sync::align_intro` adelanta la intro del port (ranas y reloj) los cuadros necesarios para que Intro_End de la baja caiga en la misma fila que Steam.
+- **Por qué:** las tarjetas READY?/WALLOP! corren en tiempo real y la intro avanza durante ellas; Steam oye SfxEndIntro (`+level_frogs_short_intro_start`) en las filas 33-35 segun la grabacion, y el port siempre en la 35. El "desfase de 6 cuadros" era en realidad 1-2 cuadros vistos con muestras cada 6.
+- **Archivos:** `core/src/tests/golden_frogs_sync.rs`, `core/src/tests/golden_master/replay.rs`.
+- **Decisiones:** solo arnes (no cambia el juego); si Steam llega despues de la fila 35 no se toca (no se puede retroceder).
+- **Descartado:** cambiar la duracion de las tarjetas o de los clips: el desfase varia por traza, no es constante.
+- **Verificado:** `cargo test --release` 368/368 y debug 368/368, 0 warnings. Intro -> Idle de la baja ahora coincide en 4 de 5 trazas; fidelidad global igual (baja 88 %, alta 93 %).
+- **Estado:** hecho.
+- **Pendiente:** 233019 (Steam fila 35, igual que el port) sigue pasando a Idle un poco tarde: queda ~1 cuadro del Animator en Intro_End -> Idle; la primera rabia sigue 1-6 cuadros tarde en 3 trazas.
+
