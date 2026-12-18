@@ -50,7 +50,7 @@ Plantilla:
 - Decisiones: temporizadores en la plataforma, no en shared/render_tree.cpp, para no tocar PC/Android. `PERF_PROF` solo mide con CUPHEAD_LIVE y es una instrucción vacía en el EBOOT. MHz se lee cada 500 ms junto a la RAM libre, no por cuadro. Columnas añadidas al final para no mover las existentes.
 - Descartado: contar llamadas de dibujo como palanca (en el ajuste explican ~0 ms). Solapar la lógica con la GPU: `gu_wait_us` es de solo 1,3-1,7 ms por cuadro lento, ese sería el máximo recuperable. El ajuste usa solo cuadros lentos, así que los cuadros normales deben costar menos.
 - Verificado: 22/22 pruebas Python (una nueva para el informe y dos asserts para CHS ampliado y anterior), sintaxis de PERF_PROF y de la inicialización de Record con g++ en PC en modo Live y normal. NO compilado para PSP ni probado en consola: esta sesión no tiene psp-g++.
-- Estado: sin integrar en la consola. Falta compilar el PRX en tu WSL; si falla, el error estará en estos cuatro archivos de platforms/psp.
+- Estado: commit 3822fe6, sin probar en la consola. Falta compilar el PRX en tu WSL; si falla, el error estará en estos cuatro archivos de platforms/psp.
 - Pendiente: compilar y repetir el árbol a 100, 80 y 66 MHz con el panel apagado, luego `python tools/psp_draw_report.py ConsolaPSP/registros/detalle/<sesión>.csv --level 7`. Con el reparto decidir qué recortar (capas a pantalla completa, mezcla alfa, cambios de paleta). Después, caché de atlas del árbol: pedir más de 3 páginas extra y precargar cerca de X 1250-1500 y 10250-11000.
 
 ## 2026-12-18 15:21 · Codex · Rampas y reemplazos de texturas del árbol
