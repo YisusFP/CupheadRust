@@ -385,7 +385,7 @@ void gu_level(uint8_t id) {
             extern void prepare_tree_bounds();
             prepare_tree_bounds();
             // These sheets are used together at the first group of enemies.
-            for(int k:{16,7,9,12,1,15,4,3})warm_page(art.tree_en[k]);
+            for(int k:{16,7,9})warm_page(art.tree_en[k]);
         }
 #endif
         break;
@@ -589,6 +589,10 @@ void gu_draw(const GameState& state) {
             extern void live_touch(Sprite);
             if(state.x<6150)live_touch(art.tree[3]);
             if(state.x<7700)live_touch(art.tree[9]);
+            if(state.x>=6350 && state.x<8650)live_touch(art.tree[10]);
+            if(state.x>=6750 && state.x<9100)live_touch(art.tree[1]);
+            if(state.x>=7300 && state.x<9580)live_touch(art.tree[6]);
+            if(state.x>=9000 && state.x<10450)live_touch(art.tree_en[13]);
             // Keep recurring sheets warm only during the climb.
             if(state.x>=10100 && state.x<11350 && state.y<5500){
                 if(state.y<2450)for(int k:{0,3,9})live_touch(art.tree_en[k]);
@@ -596,26 +600,25 @@ void gu_draw(const GameState& state) {
             }
             // One forward pass per attempt, only pages already in compressed RAM.
             static const struct {float x; const Sprite& page;} lead[]={
-                {300,art.tree_en[16]},{400,art.tree_en[15]},
-                // The first enemy cluster touches several sheets in quick
-                // succession around x=1490..1650. Stagger the earlier decodes.
-                {650,art.tree_en[3]},{800,art.tree_en[4]},{950,art.tree_en[5]},
-                {1020,art.tree_en[10]},{1120,art.tree_en[9]},
-                {1200,art.tree_en[13]},{1320,art.tree_en[0]},
-                // Retry can start with either opening sheet already evicted.
-                {5200,art.tree[3]},{6750,art.tree[9]},
-                // Avoid competing with the busy section around x=7400..8400.
-                {8150,art.tree[10]},{8500,art.tree[1]},{8850,art.tree_en[11]},
-                {9100,art.tree[6]},{9200,art.tree_en[2]},{9250,art.tree_en[15]},
-                // Second cluster near x=10360, before the vertical climb.
-                {9500,art.tree_en[6]},{9680,art.tree_en[5]},
-                {9860,art.tree_en[12]},{10040,art.tree_en[13]},
-                // Stagger the two sheets needed near x=10520 on the ascent.
-                {10110,art.tree_en[0]},{10220,art.tree_en[3]},
+                {-400,art.tree_en[16]},{-100,art.tree_en[7]},{100,art.tree_en[9]},
+                {260,art.tree_en[12]},{420,art.tree_en[1]},{580,art.tree_en[15]},
+                {710,art.tree_en[4]},{850,art.tree_en[5]},{960,art.tree_en[3]},
+                {1100,art.tree_en[13]},{1300,art.tree_en[0]},
+                {3200,art.tree_en[6]},{3400,art.tree_en[2]},{3700,art.tree_en[14]},
+                {5200,art.tree[3]},{5900,art.tree[9]},
+                // Allow several frames per sheet before the climb.
+                {6350,art.tree[10]},{6750,art.tree[1]},{7300,art.tree[6]},
+                {7700,art.tree_en[7]},{8000,art.tree_en[2]},{8300,art.tree_en[15]},
+                {8600,art.tree_en[9]},{8800,art.tree_en[5]},{9000,art.tree_en[13]},
+                {9250,art.tree_en[10]},{9500,art.tree_en[12]},{9660,art.tree_en[14]},
+                {9850,art.tree_en[3]},{10100,art.tree_en[0]},
                 // Last encounter first uses several weapon sheets around x=18500.
                 {17800,treeWeapons[1]},{17950,treeWeapons[2]},
                 {18100,treeWeapons[0]},{18250,treeWeapons[3]}};
-            if(cursor<int(sizeof(lead)/sizeof(*lead)) && state.x>=lead[cursor].x &&
+            constexpr int limit=int(sizeof(lead)/sizeof(*lead));
+            // Do not decode expired predictions if the player outruns the queue.
+            while(cursor+1<limit && state.x>lead[cursor].x+1300.f)++cursor;
+            if(cursor<limit && state.x>=lead[cursor].x &&
                live_warm_cached(lead[cursor].page))++cursor;
         }
     }

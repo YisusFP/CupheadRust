@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 16:57 · Codex · Banco segmentado del árbol en Live
+- Qué: banco DLZ2 opcional desde host0, bloques LZ4 de 16 KiB con diccionario previo. Una porción por cuadro con margen, completar al dibujar, proteger el slot parcial. Reducir precarga inicial a tres hojas, retener fondos de entrada, adelantar y saltar previsiones caducadas.
+- Por qué: 33 cuadros de más de 50 ms con tex_copy_us superior a 10000 en la prueba previa.
+- Archivos: platforms/psp/{devil_bank.h,gu_assets.cpp,gu_world.cpp}, tools/{psp_tree_chunks.py,psp_live.md}, MAPA.md.
+- Decisiones: DLZ1 de la tarjeta como respaldo si falta el banco o la memoria volátil. No publicar páginas incompletas al GE. No modificar el EBOOT ni los recursos instalados.
+- Descartado: dar por resueltos los tirones usando solo la media. Si falta la textura al dibujar todavía se completa síncronamente.
+- Verificado: 12 pruebas de monitor, 78 páginas y paletas idénticas tras reconstruir 1234 bloques. PRX 186D6350, sesión 20261218-165223-882746, PSP-1000 perfil 66 FREE. Dos MATCH 4828 B0F2B4BF, B-, 1 HP. Antes 77.03 FPS, ahora 78.44/78.63, ventanas bajo 60 de 32.38 a 31.66/28.79 s. CHS >30 ms 204 a 185/192, >50 ms 33 a 34/34. Expulsiones enemigas 44 a 38/38, slices 94/97, demand 3/1.
+- Estado: experimental Live, mapa a 333 MHz. PRX anterior respaldado en registros.
+- Pendiente: 34 picos con copia >10 ms en ambos intentos. En el segundo hay 1085/1169 cuadros lentos sin copia. Perfilar coste sostenido de lógica y mundo aparte. Probar reposo y reintento.
+
 ## 2026-12-18 16:45 · Codex · Árbol Live a 66 MHz
 - Qué: calcular límites conservadores de clips durante la carga, omitir animaciones fuera de cámara antes de ordenarlas, evitar copiar 16712 bytes por sombra y calentar ocho páginas del primer grupo. Atajo para giro cero en el render compartido.
 - Por qué: en cuadros lentos el mundo costaba 12.35 ms de mediana y la preparación de texturas llegaba a 86.5 ms.

@@ -212,7 +212,7 @@ bool read_page(SDL_Texture& t, int i,unsigned first=0) {
             ok=playerBank.read(t,slot.palette,dst,stored,decode);
             if(ok)++playerHits;else ++playerFallback;
         }else{
-            ok=devil_bank.read(t,slot.palette,dst,stored,decode);
+            ok=devil_bank.read(t,slot.palette,dst,stored,decode,first);
             if(!ok && cardBank.read(t,slot.palette,dst,stored,decode)){
                 ok=true;++cardHits;cardBytes+=stored;
             }
@@ -345,6 +345,19 @@ bool resident(SDL_Texture& t,bool drawing,bool slice=false) {
         slot.stamp=0;
         const unsigned first=resume?partial.done:0;
         if(resume)partial={};
+#ifdef CUPHEAD_LIVE
+        if(slice && treeLive && devil_bank.chunked()){
+            if(first+1<unsigned((t.tw*t.th+16383)/16384)){
+                const unsigned start=perf::now();
+                bool ok=devil_bank.chunk(t,pixels(i),first);
+                const unsigned cost=perf::now()-start;
+                perf::frame.copy+=cost;decodeTime+=cost;
+                if(ok){partial={&t,i,first+1};++sliced;}
+                else ++perf::frame.errors;
+                return false;
+            }
+        }else
+#endif
         if(slice && first<3){
             const unsigned start=perf::now();
             bool ok=isleDetail.chunks(t,pixels(i),first,first+1);
@@ -431,7 +444,12 @@ void register_cache_power_callback(){
 // Only the compressed copy lives here. GE reads normal RAM/VRAM exclusively.
 void open_stage_bank(const char* path){
 
+#ifdef CUPHEAD_LIVE
+    const bool tryChunks=!strcmp(path,"assets/tree.lz4");
+    devil_bank.open(tryChunks?"host0:/tree_chunks.lz4":path);
+#else
     devil_bank.open(path);
+#endif
     loadedEpoch=powerEpoch.load();
     int capacity=0;
     void* ptr=nullptr;
@@ -441,6 +459,12 @@ void open_stage_bank(const char* path){
         volatileHeld=true;
         if(ptr && capacity>0)
             bytes=devil_bank.preload(static_cast<unsigned char*>(ptr),capacity);
+#ifdef CUPHEAD_LIVE
+        if(tryChunks && !bytes && ptr && capacity>0 && !stale_bank()){
+            devil_bank.open(path);
+            bytes=devil_bank.preload(static_cast<unsigned char*>(ptr),capacity);
+        }
+#endif
         if(!bytes || stale_bank()){
             release_stage_bank();
 
@@ -473,6 +497,8 @@ void open_stage_bank(const char* path){
     if(bytes && fd<0 && !strcmp(path,"assets/forest.lz4"))forestCache=true;
 #ifdef CUPHEAD_LIVE
     treeLive=!strcmp(path,"assets/tree.lz4");
+    if(treeLive && rc!=0)devil_bank.open(path);
+    if(treeLive)std::printf("TREE_BANK chunks=%u bytes=%u\n",unsigned(devil_bank.chunked()),bytes);
     if(treeLive && can_reuse_pending(bytes,fd,ready!=nullptr,stale_bank()))forestCache=true;
 #endif
     char msg[80];
@@ -641,9 +667,9 @@ void cache_reset() {
 void report_fast_pages(){
 #ifdef CUPHEAD_LIVE
     if(treeLive){
-        std::printf("TREE_CACHE spare=%u mug_evicted=%u enemy_evicted=%u mug_decodes=%u enemy_decodes=%u mug_us=%u enemy_us=%u\n",
+        std::printf("TREE_CACHE spare=%u mug_evicted=%u enemy_evicted=%u mug_decodes=%u enemy_decodes=%u mug_us=%u enemy_us=%u slices=%u demand=%u\n",
             unsigned(forestCache),treeStats.mugEvicted,treeStats.enemyEvicted,
-            treeStats.mugDecoded,treeStats.enemyDecoded,treeStats.mugUs,treeStats.enemyUs);
+            treeStats.mugDecoded,treeStats.enemyDecoded,treeStats.mugUs,treeStats.enemyUs,sliced,finishedOnDemand);
         std::fflush(stdout);
     }
 #endif
@@ -820,11 +846,16 @@ void live_touch(Sprite page){
 }
 bool live_warm_cached(Sprite page){
     auto* t=page.tex;
-    if(!t || stale_bank() || fd>=0)return false;
+    if(!t)return true;
+    if(stale_bank() || fd>=0)return false;
+    if(partial.texture && partial.texture!=t)partial={};
     if(t->slot>=0){slots[t->slot].stamp=++tick;return true;}
     if(!devil_bank.cached(t->path))return true;
     if(perf::hud_frame_us()>10500 || perf::frame.copy || perf::frame.io || perf::frame.misses)return false;
-    if(resident(*t,false)){early[t->slot]=true;++predicted;}
+    if(devil_bank.chunked()){
+        if(!resident(*t,false,true))return false;
+        early[t->slot]=true;++predicted;
+    }else if(resident(*t,false)){early[t->slot]=true;++predicted;}
     return true;
 }
 #endif

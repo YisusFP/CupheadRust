@@ -26,6 +26,42 @@ class DevilBank {
     }
     int file=-1;
     unsigned count=0;
+#ifdef CUPHEAD_LIVE
+    bool segmented=false;
+    const Entry* findChunk(const SDL_Texture& t)const{
+        if(!segmented || !memory)return nullptr;
+        for(unsigned i=0;i<count;++i){
+            const auto& e=entries[i];
+            if(strncmp(t.path,e.path,64))continue;
+            auto& h=e.header;
+            return h.tw==t.tw && h.th==t.th && h.w==t.w && h.h==t.h &&
+                !memcmp(h.magic,"GU01",4) && resident(e)?&e:nullptr;
+        }
+        return nullptr;
+    }
+    static bool unpack(const unsigned char* src,unsigned size,unsigned char* dst,
+                       unsigned bytes,unsigned first,unsigned end){
+        constexpr unsigned step=16384;
+        const unsigned n=(bytes+step-1)/step;
+        if(!n || n>16 || first>=end || end>n || size<1024+2*n)return false;
+        unsigned pos=1024+2*n;
+        for(unsigned k=0;k<end;++k){
+            const auto* len=src+1024+2*k;
+            const unsigned part=len[0]+256u*len[1];
+            if(!part || part>size-pos)return false;
+            if(k>=first){
+                const unsigned offset=k*step, remaining=bytes-offset;
+                const int want=remaining<step?remaining:step;
+                const int history=offset<65536?offset:65536;
+                char* out=reinterpret_cast<char*>(dst+offset);
+                if(LZ4_decompress_safe_usingDict(reinterpret_cast<const char*>(src+pos),
+                    out,part,want,history?out-history:nullptr,history)!=want)return false;
+            }
+            pos+=part;
+        }
+        return end<n || pos==size;
+    }
+#endif
 public:
     unsigned warm_attacks(){
         if(!memory || file<0 || hotId>=0)return 0;
@@ -67,15 +103,31 @@ public:
         if(file>=0)sceIoClose(file);
         file=-1;
         count=0;
+#ifdef CUPHEAD_LIVE
+        segmented=false;
+#endif
         memory=nullptr;
         memorySize=0;
     }
+#ifdef CUPHEAD_LIVE
+    bool chunked()const{return segmented && memory;}
+    bool chunk(const SDL_Texture& t,unsigned char* dst,unsigned index)const{
+        const auto* e=findChunk(t);
+        return e && unpack(resident(*e),e->size,dst,t.tw*t.th,index,index+1);
+    }
+#endif
     void open(const char* path="assets/devil.lz4"){
         close();
         file=sceIoOpen(path,PSP_O_RDONLY,0);
         if(file<0)return;
         unsigned tag[2];
-        if(sceIoRead(file,tag,8)!=8 || memcmp(tag,"DLZ1",4) || tag[1]>136 ||
+        if(sceIoRead(file,tag,8)!=8){close();return;}
+        const char* magic="DLZ1";
+#ifdef CUPHEAD_LIVE
+        segmented=!strcmp(path,"host0:/tree_chunks.lz4");
+        if(segmented)magic="DLZ2";
+#endif
+        if(memcmp(tag,magic,4) || tag[1]>136 ||
            sceIoRead(file,entries,tag[1]*sizeof(Entry))!=int(tag[1]*sizeof(Entry))){
             close();
             return;
@@ -95,6 +147,9 @@ public:
         if(file<0 || !count)return 0;
         int length=sceIoLseek32(file,0,PSP_SEEK_END);
         if(length<=0 || !capacity)return 0;
+#ifdef CUPHEAD_LIVE
+        if(segmented && unsigned(length)>capacity)return 0;
+#endif
         const unsigned bytes=unsigned(length)<capacity?unsigned(length):capacity;
         if(
            sceIoLseek32(file,0,PSP_SEEK_SET)!=0 ||
@@ -104,7 +159,7 @@ public:
         if(bytes==unsigned(length)){sceIoClose(file);file=-1;}
         return memorySize;
     }
-    bool read(const SDL_Texture& t,void* palette,unsigned char* dst,unsigned& size,unsigned& decode){
+    bool read(const SDL_Texture& t,void* palette,unsigned char* dst,unsigned& size,unsigned& decode,unsigned first=0){
         unsigned lo=0,hi=count;
         while(lo<hi){
             unsigned mid=(lo+hi)/2;
@@ -122,8 +177,16 @@ public:
                 src=block;
             }
             const unsigned start=perf::now();
+#ifdef CUPHEAD_LIVE
+            if(segmented){
+                unsigned bytes=t.tw*t.th;
+                if(!unpack(src,e.size,dst,bytes,first,(bytes+16383)/16384))return false;
+            }else
+#endif
+            {
             int n=LZ4_decompress_safe((const char*)src+1024,(char*)dst,e.size-1024,t.tw*t.th);
             if(n!=t.tw*t.th)return false;
+            }
             memcpy(palette,src,1024);
             decode=perf::now()-start;
             size=src==block?e.size:0;

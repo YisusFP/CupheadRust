@@ -115,6 +115,20 @@ Botones digitales disponibles: up, down, left, right, x, circle, square, triangl
 
 El monitor usa el canal 2 de PSPLink en ambos sentidos, sin tocar la shell. La solicitud local pad.req caduca al segundo. El lector de la PSP recibe PAD1 seguido de identificador, máscara y duración (4 dígitos hexadecimales cada uno) y LF. CHPAD devuelve identificador, estado, máscara solicitada, milisegundos en decimal y botones combinados en hexadecimal. OK confirma la lectura en el bucle de entrada, no el efecto en un menú. La pausa y la carga pueden dejar caducar una orden. No se controla HOME, el sistema ni el stick.
 
+## Banco opcional por bloques del árbol
+
+Con Python y el paquete lz4, desde la raíz del proyecto, ejecuta
+`python tools/psp_tree_chunks.py D:/CupheadProyecto/ConsolaPSP/host` antes de abrir Live.
+La entrada es `builds/psp/assets/tree.lz4`. Usa la misma versión de recursos que la consola.
+La herramienta verifica cada bloque de 16 KiB al comprimir y publica el banco en el PC.
+Para volver al banco de la tarjeta, retira `tree_chunks.lz4` del directorio host con Live cerrado.
+
+En el registro, `TREE_BANK chunks=1` confirma que se cargó el banco por USB en memoria volátil.
+En `TREE_CACHE`, `slices` cuenta bloques anticipados antes del último de cada página.
+`demand` cuenta páginas parciales que el dibujo tuvo que terminar en el cuadro actual.
+Una página que se pide sin anticipación se decodifica de una vez. No se cuenta en demand.
+Para comparar, vuelve al mapa entre intentos y usa la misma grabación, frecuencia y modo de pantalla.
+
 ## Repetir una partida a 60 ticks por segundo
 
 Desde la raíz del proyecto, con CupheadLive conectado y en el mapa o selector, ejecuta `python tools/psp_pad.py D:/CupheadProyecto/ConsolaPSP record`. Espera CHT,ARM_RECORD antes de iniciar el nivel. Al morir, ganar, salir del nivel o alcanzar 10800 ticks, el monitor guarda una copia en registros/tomas y publica la más reciente en host/live_take.bin. Espera «Toma guardada» antes de reproducirla.
