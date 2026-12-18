@@ -206,6 +206,9 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
     };
     let s = &mut game(state).sim;
     match t {
+        // Replay asistido: la vida del cuerpo la pone la traza; un golpe propio de Rust (bala que en Steam no dio)
+        // adelantaria el cambio de estado por vida (221244 f2160: Steam sigue en 598.99/1300 > 0.46 hasta f2311).
+        T_BODY if trace_owns_hp() => {}
         T_BODY => s.hp -= dmg,
         T_VENUS => {
             s.venus[i].hp -= dmg;

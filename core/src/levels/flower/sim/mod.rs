@@ -146,6 +146,9 @@ impl FlowerSim {
             ev: 0,
             sfx: 0,
         };
+        // Unity: Has Exit Time < 1 en Idle (bucle) solo sale al cruzar n + exitTime (PotHandsStart 0.65,
+        // GattlingGunStart 0.61): si la orden llega despues del punto espera la vuelta siguiente.
+        s.man.exit_cross = true;
         s.init_indices();
         s.pat_idx = rand_int(&mut s.rng, 0, states(mode)[0].patterns[0].len() as i32) as u8;
         s
@@ -318,6 +321,10 @@ impl FlowerSim {
         self.pat_idx = if plen == 0 { 0 } else { rand_int(&mut self.rng, 0, plen as i32) as u8 };
         // Simple no tiene PhaseTwo en su linea de tiempo (FlowerLevel.OnStateChanged: WinInstantly).
         if tab[next].name == States::PhaseTwo {
+            #[cfg(test)]
+            if let Some(i) = super::sync::pollen_start(tab[next].pollen_spit.pollen_attack_count, self.pol_idx) {
+                self.pol_idx = i; // Golden Master: pollenAttackCount sorteado en LevelInit
+            }
             self.phase2 = true;
             self.dir_on = false;
             self.timers.cancel(K_DIR);

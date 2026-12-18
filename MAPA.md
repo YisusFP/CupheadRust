@@ -220,6 +220,8 @@ Capa base (logica en Rust, sin render todavia). Sin Golden Master aun: la refere
 - [tree/tests.rs](core/src/levels/tree/tests.rs) aparicion en el suelo.
 - [tests/golden_tree.rs](core/src/tests/golden_tree.rs) arnes Golden Master del arbol: plataformas desde las filas L de `*_boss.csv`, camara desde las filas K (paredes K(f), pozo K(f-1), sin el temblor de Rust), `TREE_CAM=1` y `TREE_DBG=a-b` para diagnostico. Las 5 trazas `trace_platforming_level_1_2_*` pasan.
 - [tests/golden_slime.rs](core/src/tests/golden_slime.rs) replay asistido de Goopy (check_boss=0): vida de Steam al empezar cada cuadro (transiciones Small/Big/Lapida en el cuadro de Steam), saltos y golpes de la lapida leidos del `_av.jsonl` para `levels/slime/sync.rs`, y reinicios sin cambio de vida (frame_count de `_ev.csv` + slime de vuelta en x 369). `SLIME_SYNC=1` vuelca los saltos y ciclos.
+- [tests/golden_flower_sync.rs](core/src/tests/golden_flower_sync.rs) replay asistido de Cagney (check_boss=0): ataques de Steam (sprite de `Level/FlowerMan`), laser arriba/abajo, aperturas y proyectil de las manos y escupitajos de la fase 2 para `levels/flower/sync.rs`. `FLOWER_SYNC=1` los vuelca.
+- [tests/golden_boss_audit.rs](core/src/tests/golden_boss_audit.rs) con `CUPHEAD_AUDIT=1` imprime el estado de animacion de ranas, flor, Hilda y diablo (`GM_FROGS`, `GM_FLOWER`, `GM_BLIMP`, `GM_DEVIL`) para los scripts de `../sesiones/_claude/medicion/`.
 - Amuletos: `CHARM_*` en `types/consts.rs`, `game_set_charm`, P. Sugar (`force_parry` en LeaveGround/DashComplete, `hard_exit_parry`).
 - [tree/view.rs](core/src/levels/tree/view.rs) `tree_view()` (`TreeView`, 448 B: camara, movers y hundimiento, suelo de la sombra, monedas, salida), `tree_enemy_view()` (`TreeEnemyView`: hasta 128 sprites `ForestEnemySprite` con tipo `TREE_EK_*`, estado del Animator y banderas `TREE_MQ_*`/`TREE_WP_ATTACKING`/`TREE_LB_GROUNDED`), `tree_debug_shapes()` y `platforming_set_saved_coins` (monedas ya recogidas, bosque y arbol). Tamanos comprobados por `tests/ffi.rs`.
 - [enemies/debug.rs](core/src/levels/tree/enemies/debug.rs) formas de F1 de los enemigos (collider girado del pajaro, circulos de escarabajo y mariquita, libelula, troncos y balas).
@@ -497,6 +499,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/levels/slime/mod.rs](core/src/levels/slime/mod.rs)
 - [core/src/levels/slime/rand.rs](core/src/levels/slime/rand.rs)
 - [core/src/levels/slime/sync.rs](core/src/levels/slime/sync.rs)
+- [core/src/levels/flower/sync.rs](core/src/levels/flower/sync.rs)
 - [core/src/levels/slime/tombstone.rs](core/src/levels/slime/tombstone.rs)
 - [core/src/levels/tree/enemies/beetle.rs](core/src/levels/tree/enemies/beetle.rs)
 - [core/src/levels/tree/enemies/beetle_anim.rs](core/src/levels/tree/enemies/beetle_anim.rs)
@@ -607,6 +610,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/tests/golden_shots_ex_homing.rs](core/src/tests/golden_shots_ex_homing.rs)
 - [core/src/tests/golden_shots_live.rs](core/src/tests/golden_shots_live.rs)
 - [core/src/tests/golden_slime.rs](core/src/tests/golden_slime.rs)
+- [core/src/tests/golden_flower_sync.rs](core/src/tests/golden_flower_sync.rs)
+- [core/src/tests/golden_boss_audit.rs](core/src/tests/golden_boss_audit.rs)
 - [core/src/tests/golden_super.rs](core/src/tests/golden_super.rs)
 - [core/src/tests/golden_tree.rs](core/src/tests/golden_tree.rs)
 - [core/src/tests/golden_tree_beetles.rs](core/src/tests/golden_tree_beetles.rs)

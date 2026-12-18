@@ -45,6 +45,38 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-17 21:30 · Claude · Cagney (flor): fidelidad
+- Qué: el sprite de `Level/FlowerMan` pasó de 46 % a 84 % de coincidencia con Steam (Easy 85, Normal 83/89, Hard 81).
+  - Juego real, `body.rs`: el hesitate del siguiente patrón empieza 2 cuadros después del callback del ataque (`PATTERN_LAG`).
+  - Replay asistido (solo tests, `levels/flower/sync.rs` + `tests/golden_flower_sync.rs`), sorteos de `UnityEngine.Random` tomados de Steam:
+    - patrón siguiente y láser arriba/abajo;
+    - cuántas veces abre las manos y qué lanza en cada apertura (boomerang o semillas);
+    - `pollenAttackCount` y el primer episodio de polen.
+  - Replay: con la vida en manos de la traza, los golpes propios de Rust ya no bajan la vida del cuerpo (`game.rs`, solo con `trace_owns_hp`).
+- Por qué:
+  - `FlowerLevel.flowerPattern_cr` / `nextPattern_cr`: `while (attacking) yield return null` + `yield return null` antes de `NextPattern`.
+  - `AbstractLevelState` (lista de patrones y `patternIndex` al azar).
+  - `FlowerLevelFlower.LevelInit` / `find_s_cr` / `StartPotHands` / `pollenAttack_cr` / `launchPollen`.
+  - `AbstractLevelProperties.DealDamage`.
+- Archivos:
+  - `core/src/levels/flower/{body,game,mod,sim/mod}.rs` y `sync.rs` (nuevo).
+  - `core/src/tests/{golden_flower_sync.rs, golden_boss_audit.rs}` (nuevos) y `golden_master/{mod,replay}.rs`.
+  - `MAPA.md`.
+- Decisiones:
+  - El replay asistido sigue el criterio de Goopy: Rust llama a su RNG igual y solo reemplaza el resultado.
+  - Los ataques de Steam se buscan hasta 260 cuadros después del callback: 3 s de hesitate más la espera del Idle (exit 0.61/0.65 en una vuelta de 1 s).
+  - Los `GM_*` de medición se movieron a `golden_boss_audit.rs` para no inflar `replay.rs`.
+- Descartado:
+  - Sumar 1 cuadro por cada `WaitForSeconds` anidado de la ametralladora: con las semillas de Steam salía +0.4 de media, no +1, y bajaba Hard de 72 a 65 %.
+  - `exit_cross` en el Animator del cuerpo: no cambió la medición. Se dejó en `sim/mod.rs` porque es el comportamiento de Unity (Has Exit Time < 1 en Idle con bucle) y hace que la traza 220928 pase completa.
+  - Medir colliders contra `*_debug_shapes`.
+- Verificado: `cargo test --release` 367/367, 0 warnings, sin clippy nuevo en estos archivos; el Golden Master pasa también en debug; 56 trazas, 53 coincidencias.
+- Estado: integrado (commit "Flor: ...", autor Claude).
+- Pendiente:
+  - Las manos después de la ametralladora en Normal 220928 salen una vuelta de Idle (60 cuadros) antes que en Steam. Al callback de Rust le faltan unos 8 cuadros; la causa no está clara (desfase de 3–4 cuadros en el `SpawnProjectile` de `GattlingGunStart`).
+  - El cuerpo de Rust entra a `TransitionIntoPhase2` y vuelve a Idle justo antes del reinicio de 220928 (f2460).
+  - Proyectiles sin medir.
+
 ## 2026-12-17 19:10 · Claude · Medición de fidelidad del resto de los jefes
 - Qué: se midió en una copia, sin cambiar el árbol, qué tanto coincide la animación de Rust con la de Steam.
   - Ranas, flor y Hilda: sprite de cada `_av.jsonl` contra el clip que dibuja `shared/render_*.cpp` con el estado de Rust.

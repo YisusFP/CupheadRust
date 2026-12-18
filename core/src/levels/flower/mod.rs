@@ -44,6 +44,8 @@ mod props_modes;
 mod shots;
 mod sim;
 mod state;
+#[cfg(test)]
+pub mod sync;
 pub(crate) mod view;
 
 pub use self::consts::*;

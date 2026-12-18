@@ -7,6 +7,9 @@ use super::sim::*;
 use super::state::*;
 use crate::levels::common::*;
 
+/// Cuadros entre el callback de un ataque y el inicio del hesitate del siguiente (ver next_pattern).
+const PATTERN_LAG: f32 = 2.0 / 60.0;
+
 impl FlowerSim {
     /// FlowerLevel.nextPattern_cr: elige el patron, espera su titubeo y ataca.
     pub fn next_pattern(&mut self) {
@@ -15,6 +18,20 @@ impl FlowerSim {
         }
         let st = self.state();
         let group = st.patterns[0];
+        #[cfg(test)]
+        if let Some(k) = super::sync::next_attack() {
+            // Golden Master: el patron que Steam ataco despues (patternIndex sorteado en AbstractLevelState)
+            let want = match k {
+                0 | 1 => Pattern::Laser,
+                2 => Pattern::PodHands,
+                _ => Pattern::GattlingGun,
+            };
+            let n = group.len();
+            if let Some(j) = (0..n).map(|j| (self.pat_idx as usize + j) % n).find(|&j| group[j] == want) {
+                self.pat_idx = j as u8;
+            }
+            super::sync::set_laser(if k < 2 { Some(k == 0) } else { None });
+        }
         let p = group[self.pat_idx as usize % group.len()];
         self.pat_idx = ((self.pat_idx as usize + 1) % group.len()) as u8;
         let (id, hes) = match p {
@@ -23,6 +40,10 @@ impl FlowerSim {
             Pattern::GattlingGun => (PAT_GAT, st.gattling_gun.hesitate_after_attack),
             _ => (0, 1.0),
         };
+        // FlowerLevel: el callback del ataque pone attacking = false; el `while (attacking) yield return null` lo ve
+        // un cuadro despues y flowerPattern_cr hace `yield return null` antes de NextPattern: el hesitate empieza
+        // 2 cuadros despues del callback.
+        let hes = hes + PATTERN_LAG;
         if id == 0 {
             self.timers.add(K_DIR, hes);
         } else {
@@ -41,6 +62,10 @@ impl FlowerSim {
                 let n = count(st.laser.attack_type);
                 let c = nth(st.laser.attack_type, self.laser_idx as i32 % n).as_bytes()[0];
                 self.laser_top = c == b'T';
+                #[cfg(test)]
+                if let Some(t) = super::sync::take_laser() {
+                    self.laser_top = t; // Golden Master: currentLaserAttack sorteado en LevelInit
+                }
                 self.man.set_bool(if self.laser_top { am::P_TOPLASER } else { am::P_BOTTOMLASER }, true);
             }
             PAT_POD => {
@@ -52,6 +77,10 @@ impl FlowerSim {
                 self.pod_target = nth(st.pod_hands.attack_amount, self.pod_target_idx as i32).parse().unwrap_or(2);
                 let m = count(st.pod_hands.attacktype);
                 self.atk_type = nth(st.pod_hands.attacktype, self.pod_idx as i32 % m).as_bytes()[0];
+                #[cfg(test)]
+                if let Some(n) = super::sync::pod_target() {
+                    self.pod_target = n as i8; // Golden Master: aperturas de Steam
+                }
                 self.pod_started(st.pod_hands.attack_hold);
             }
             _ => {
@@ -92,6 +121,12 @@ impl FlowerSim {
 
     /// SpawnProjectile (evento del animator): segun `atk_type`; despues avanza el indice de proyectiles.
     pub fn spawn_projectile(&mut self) {
+        #[cfg(test)]
+        if self.atk_type != b'G' {
+            if let Some(t) = super::sync::pod_type() {
+                self.atk_type = t; // Golden Master: proyectil de Steam en esta apertura
+            }
+        }
         match self.atk_type {
             b'B' => self.spawn_boomerang(),
             b'S' => self.spawn_bullets(),
@@ -203,6 +238,12 @@ impl FlowerSim {
     }
 
     pub fn pollen_finish(&mut self) {
+        #[cfg(test)]
+        if let Some(w) = super::sync::first_spits() {
+            // Golden Master: launchPollen hace attackCount++ y para cuando attackCount > attackCountTarget; el
+            // primer episodio arrastra attackCount (y con un token D tambien el objetivo) de las manos de la fase 1.
+            self.atk_count = self.pod_target + 1 - w as i8;
+        }
         let n = count(self.state().pollen_spit.pollen_attack_count);
         self.pol_idx = ((self.pol_idx as i32 + 1) % n) as u8;
         self.pol_spawned = true;
