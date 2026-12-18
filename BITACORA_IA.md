@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 13:27 · Codex · GameSir por XInput y PSPLink
+- Qué: casilla opcional y vista de botones en PSP Live, envío sostenido por PAD1, neutral al conectar y liberación automática.
+- Por qué: jugar desde el mando conectado a Windows sin modificar el juego instalado.
+- Archivos: tools/{psp_gamepad.py,psp_pad.py,psp_live.py,test_psp_gamepad.py,test_psp_live.py,panel/panel.py,panel/GUIA.txt}.
+- Decisiones: primer XInput, ocho direcciones, LT apunta y RT dispara. Reservar FFFF para que las confirmaciones del mando no interfieran con las manuales.
+- Descartado: instalar plugins o cambiar el PRX.
+- Verificado: 4 pruebas XInput, 9 del monitor con canal simulado, 3 del panel, apertura y PSP física sesión 20261218-132631-477033 con 216 OK y 2 EXPIRED tras transiciones de carga. ACK de dirección, Cruz y liberación.
+- Estado: panel y monitor locales actualizados, guía ampliada.
+- Pendiente: medir latencia en combate. Sin control del XMB ni stick proporcional.
+
 ## 2026-12-18 13:17 · Codex · Panel de herramientas de desarrollo
 - Qué: panel Tkinter, guía en español y accesos organizados en D:/CupheadProyecto/Herramientas. Incluye PSP Live, Steam, capturas, análisis, Android, builds y consultas Git.
 - Por qué: permitir a Yisus ejecutar las pruebas sin depender de una IA.

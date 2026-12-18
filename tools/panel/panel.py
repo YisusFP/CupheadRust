@@ -30,6 +30,7 @@ DEMO = LOG/'20261218-124234-223437-steam.bin'
 sys.path.insert(0,str(TOOLS))
 import psp_live
 import psp_pad
+import psp_gamepad
 
 
 def stamp():
@@ -282,6 +283,27 @@ def panel():
         job('Toque',lambda emit:send(k,emit,int(d)))
     btn(row,'Enviar combinación',pulse)
     pad(row,'Soltar','release')
+    gamepad = psp_gamepad.Controller()
+    shared = psp_gamepad.channel()
+    using = tk.BooleanVar()
+    row = line(f)
+    def toggle():
+        psp_gamepad.enable(shared,using.get())
+        if using.get():
+            printline('GameSir activo. Suelta todos los botones para empezar. Mantén este panel abierto.')
+        else:
+            printline('GameSir desactivado.')
+    ttk.Checkbutton(row,text='Usar GameSir · XInput 1',variable=using,command=toggle).pack(side='left')
+    indicator = ttk.Label(row,text='')
+    indicator.pack(side='left',padx=12)
+    def preview():
+        value = gamepad.read()
+        if using.get():
+            psp_gamepad.enable(shared,True)
+        names = ' '.join(name for bit,name in psp_gamepad.NAMES if value and bit&value)
+        indicator.config(text='Sin mando' if value is None else 'Detectado   '+(names or '· en reposo'))
+        win.after(40 if value is not None else 500,preview)
+    preview()
 
     f = page('Steam')
     hint(f,'Verduras · Normal · Spread + Lobber + humo. La prueba de PC se ejecuta sin gráficos. Puedes usar la toma de 48 segundos sin conectar la consola.')
@@ -461,6 +483,8 @@ def panel():
         if busy:
             messagebox.showinfo('En curso','Espera a que termine la tarea para cerrar el panel.')
         else:
+            if using.get():
+                psp_gamepad.enable(shared,False)
             win.destroy()
     win.protocol('WM_DELETE_WINDOW',close)
     printline('Para empezar sin consola, abre Steam → Demo sin PSP o Rendimiento → Demo de rendimiento.')

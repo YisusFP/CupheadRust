@@ -51,7 +51,7 @@ def prepare_plan(host,ticks):
 
 
 def send(directory,keys,ms=100):
-    tag=secrets.randbelow(65535)+1
+    tag=secrets.randbelow(65534)+1
     data=packet(tag,keys,ms)
     (directory/'pad.ack').unlink(missing_ok=True)
     tmp=directory/f'pad-{tag}.tmp'

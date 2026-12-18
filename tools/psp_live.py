@@ -1,6 +1,7 @@
 """Consola USB de desarrollo. Python 3 + PSPLink USB 3.2.1."""
 import csv
 import psp_pad
+import psp_gamepad
 import hashlib
 import datetime
 from pathlib import Path
@@ -185,12 +186,31 @@ def monitor(stack, directory, port=PORT):
     time.sleep(.4)
     shell.sendall(command('cd',GAME))
     last=time.monotonic()
+    controller=psp_gamepad.Controller()
+    bridge=psp_gamepad.Bridge()
+    shared=psp_gamepad.channel()
+    if hasattr(shared,'close'):
+        stack.callback(shared.close)
+    next_check=0
+    manual_until=0
     while True:
-        ready=select.select(list(channels),[],[],.05 if pad_ready else 1)[0]
+        active=pad_ready and psp_gamepad.enabled(shared)
+        ready=select.select(list(channels),[],[],.005 if active else .05 if pad_ready else 1)[0]
         if pad_ready:
-            request=psp_pad.take(directory)
-            if request:
-                pad_socket.sendall(request)
+            now=time.monotonic()
+            if now>=next_check and not (bridge.pending and now-bridge.sent<.1):
+                next_check=now+.025
+                request=psp_pad.take(directory)
+                if request:
+                    pad_socket.sendall(request)
+                    manual_until=now+.04
+                    if int(request[8:12],16) or request[12:16]==b'0000':
+                        manual_until=now+int(request[12:16],16)/1000+.02
+                        bridge=psp_gamepad.Bridge()
+            if now>=manual_until:
+                packet=bridge.poll(controller.read() if active else None,now)
+                if packet:
+                    pad_socket.sendall(packet)
         if time.monotonic()-last>10:
             print('Sin muestras recientes. Comprueba PSPLink y el cable USB.',flush=True)
             last=time.monotonic()
@@ -262,6 +282,9 @@ def monitor(stack, directory, port=PORT):
                         pad_socket.sendall(psp_pad.packet(0,'ping'))
                         continue
                     if re.fullmatch(r'CHPAD,[0-9A-F]{4},(?:OK|EXPIRED),[0-9A-F]{4},\d+,[0-9A-F]+',line.strip()):
+                        if line.startswith('CHPAD,FFFF,'):
+                            bridge.pending=False
+                            continue
                         print(line.strip(),flush=True)
                         try:
                             (directory/'pad.ack').write_text(line.strip(),encoding='ascii')

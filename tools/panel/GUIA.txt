@@ -41,6 +41,25 @@ PROBAR UN CAMBIO EN LA PSP
   right+x o l+r+start y usa 100 ms. Se permiten 30 a 1000 ms. «Soltar»
   libera el mando remoto. «Detener» es para grabaciones o repeticiones.
 
+JUGAR CON EL GAMESIR CONECTADO AL PC
+
+1. Conecta el mando en modo XInput como primer jugador en Windows.
+   En PSP Live comprueba que diga Detectado. El indicador refleja la lectura
+   local incluso sin PSP. Pulsa un botón para ver su equivalente en la consola.
+2. Arranca el monitor y PSPLink como arriba. Marca «Usar GameSir · XInput 1».
+   Suelta los controles una vez y mantén el panel abierto. Funciona en
+   CupheadLive incluso con el panel en segundo plano. Desmarca la casilla
+   antes de usar el mando en otra aplicación o reproducir una toma.
+3. Usa la cruceta o el stick izquierdo (ocho direcciones digitales).
+   A → Cruz, X o RT → Cuadrado, Y → Círculo, B → Triángulo,
+   LB → L, RB o LT → R. Start y Back corresponden a Start y Select.
+   Con el perfil predeterminado A salta, X dispara, Y hace dash y B hace EX.
+   Si reasignaste controles en el juego se respeta esa configuración.
+4. Si pierde conexión, suelta todos los botones al reconectar. Cada orden
+   de movimiento caduca en 100 ms si deja de renovarse. Para apagarlo
+   desmarca la casilla. «Soltar» solo cancela la pulsación remota actual.
+   El mando no controla el XMB ni otras aplicaciones de la PSP.
+
 GRABAR UNA PARTIDA PROPIA Y REPETIRLA
 
 1. Desde el mapa o antes de reintentar pulsa «Grabar intento». Entra al

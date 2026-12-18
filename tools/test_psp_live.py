@@ -1,4 +1,5 @@
 import tempfile
+from unittest.mock import patch
 import threading
 import unittest
 from contextlib import ExitStack
@@ -8,7 +9,11 @@ import psp_live as live
 
 
 class TestLive(unittest.TestCase):
-    def test_stream(self):
+    @patch.object(live.psp_gamepad, 'enabled', return_value=True)
+    @patch.object(live.psp_gamepad, 'Controller')
+    def test_stream(self, controller, _enabled):
+        controller.return_value.read.side_effect = iter([0,0x8020]+[0]*200)
+        received = []
         with ExitStack() as stack:
             directory = Path(stack.enter_context(tempfile.TemporaryDirectory()))
             servers = {}
@@ -37,13 +42,19 @@ class TestLive(unittest.TestCase):
                     sockets[2].sendall(b'1964,4,0,0,14369,548,18746,14,0,0,20,1,0,22,0,0,assets/rg_ui_atlas_16.gu,0,9,0,0,0,0\n')
                     sockets[2].sendall(b'CHPAD,READY\n')
                     sockets[2].settimeout(3)
-                    if sockets[2].makefile('rb').readline()==b'PAD1000000000001\n':
+                    stream = peers.enter_context(sockets[2].makefile('rb'))
+                    if stream.readline()==b'PAD1000000000001\n':
                         sockets[2].sendall(b'CHPAD,0000,OK,0000,1,0000\n')
+                    received.append(stream.readline())
+                    sockets[2].sendall(b'CHPAD,FFFF,OK,8020,100,8020\n')
+                    received.append(stream.readline())
+                    sockets[2].sendall(b'CHPAD,FFFF,OK,0000,0,0000\n')
                     sockets[2].shutdown(socket.SHUT_WR)
 
             t = threading.Thread(target=send,daemon=True)
             t.start()
             live.monitor(stack,directory,port)
+            self.assertEqual(received,[b'PAD1FFFF80200064\n',b'PAD1FFFF00000000\n'])
             self.assertIn('1,500000,2,1,30,500000', next(directory.glob('*.csv')).read_text())
 
             self.assertEqual((directory/'pad.ack').read_text(),'CHPAD,0000,OK,0000,1,0000')
