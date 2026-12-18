@@ -42,7 +42,15 @@ Plantilla:
 ## En curso
 
 
-## Historial
+## 2026-12-18 12:05 · Codex · Repetición a tres frecuencias y PNG bajo demanda
+- Qué: pruebas de la toma de verduras y comando shot en LIVE. Copia RGB565 de 480x272 tras el GE desde el búfer de dibujo, host0 y PNG en registros/capturas, con índice temporal.
+- Por qué: medir el mismo combate y obtener capturas para revisar fidelidad.
+- Archivos: platforms/psp/{gu_backend.cpp,live_pad.h}, tools/{psp_live.py,psp_pad.py,psp_live.md,test_psp_live.py}.
+- Decisiones: reutilizar la lista GU terminada como memoria temporal. Sesiones de captura separadas porque la transferencia es síncrona.
+- Descartado: conversión BGR;16 (rojo y azul invertidos en prueba).
+- Verificado: sesión 20261218-115036-545279, intentos 5/7/3 FREE 132/222/333, 1620 ticks MATCH 4ABAB081. Combate 23.15 s, 205.29/243.93/378.51 FPS, picos 31.125/20.933/13.359 ms. Ocho pruebas de PC y build LIVE 00EB3A8B. PSP física 20261218-120517-332363 dos PNG revisados, aviso y título, 36.351 y 42.804 ms.
+- Estado: integrado en LIVE. Sin cambios en el ejecutable instalado.
+- Pendiente: otras escenas y disparo por tick. No usar capturas para medir tiempos de combate.
 
 ## 2026-12-18 11:53 · Codex · Grabación y reproducción a 60 ticks en CupheadLive
 - Qué: record/play/stop por el canal PAD1. Toma de hasta 10800 ticks con semilla, equipo, controles lógicos y verificación acumulada de posición y vida. Copia histórica en registros/tomas y última en host/live_take.bin.

@@ -25,8 +25,8 @@ struct Parser {
         }
         unsigned mask=words[1],ms=words[2];
         if((mask&~0xf3f9u) || (mask&0x50)==0x50 || (mask&0xa0)==0xa0)return false;
-        // No buttons: zero milliseconds releases, one pings, 2..4 control the tape.
-        if(mask?(ms<30 || ms>1000):ms>4)return false;
+        // No buttons: zero milliseconds releases, one pings, 2..4 control the tape, 5 requests a screenshot.
+        if(mask?(ms<30 || ms>1000):ms>5)return false;
         out={words[0],mask,ms,0};
         return true;
     }
@@ -45,6 +45,7 @@ struct Pad {
     }
 };
 #ifdef __PSP__
+void request_shot(unsigned id);
 inline std::atomic<bool> pending{false};
 inline Command mailbox{};
 inline Pad pad{};
@@ -77,7 +78,8 @@ inline unsigned poll(bool resumed,unsigned physical){
         Command c=mailbox;
         pending.store(false,std::memory_order_release);
         bool ok=true;
-        if(!c.mask && c.ms>=2)tape::command(c.ms);
+        if(!c.mask && c.ms==5)request_shot(c.id);
+        else if(!c.mask && c.ms>=2)tape::command(c.ms);
         else ok=pad.apply(c,now);
         std::printf("CHPAD,%04X,%s,%04X,%u,%04X\n",c.id,ok?"OK":"EXPIRED",c.mask,c.ms,physical|pad.sample(now));
         std::fflush(stdout);

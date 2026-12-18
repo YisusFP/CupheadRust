@@ -65,6 +65,25 @@ class TestLive(unittest.TestCase):
         for keys,ms in [('up+down',30),('home',100),('x',1001),('x',-1)]:
             self.assertRaises(ValueError,packet,1,keys,ms)
 
+    def test_shot(self):
+        from PIL import Image
+        import struct
+        self.assertEqual(live.psp_pad.packet(5,'shot'),b'PAD1000500000005\n')
+        with tempfile.TemporaryDirectory() as root:
+            base=Path(root)/'registros'/'test'
+            host=Path(root)/'host'
+            host.mkdir()
+            raw=host/'shot_ABCD.raw'
+            raw.write_bytes(b'x')
+            self.assertRaises(ValueError,live.save_shot,base,'ABCD',1,2)
+            raw.write_bytes(struct.pack('<HHH',31,2016,63488)*(480*272//3))
+            path=live.save_shot(base,'ABCD',1,2)
+            with Image.open(path) as im:
+                self.assertEqual(im.size,(480,272))
+                self.assertEqual([im.getpixel((x,0)) for x in range(3)],
+                                 [(255,0,0),(0,255,0),(0,0,255)])
+            self.assertFalse(raw.exists())
+
     def test_take(self):
         self.assertEqual(live.psp_pad.packet(1,'record'),b'PAD1000100000002\n')
         self.assertEqual(live.psp_pad.packet(2,'play'),b'PAD1000200000003\n')

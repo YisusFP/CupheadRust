@@ -169,6 +169,43 @@ void hud_pause_frame(bool summary){
     panel::summary=summary;
     first_sample=true;
 }
+#ifdef CUPHEAD_LIVE
+#include <pspiofilemgr.h>
+#include <cstring>
+namespace live_pad {
+static unsigned shotId;
+void request_shot(unsigned id){shotId=id;}
+static void capture(){
+    const unsigned start=perf::now();
+    const unsigned id=shotId;
+    shotId=0;
+    // GU is finished. Reuse command memory until the next sceGuStart.
+    constexpr int bytes=480*272*2;
+    static_assert(sizeof(commands)>=bytes);
+    bool ok=false;
+    if(drawOffset==0 || drawOffset==frameBytes){
+        auto* dst=reinterpret_cast<unsigned char*>(commands);
+        const auto* src=reinterpret_cast<const unsigned char*>(
+            reinterpret_cast<uintptr_t>(sceGeEdramGetAddr())|0x40000000u)+drawOffset;
+        for(int y=0;y<272;++y)std::memcpy(dst+y*960,src+y*1024,960);
+        char path[64];
+        std::snprintf(path,sizeof path,"host0:/shot_%04X.raw",id);
+        const int fd=sceIoOpen(path,PSP_O_WRONLY|PSP_O_CREAT|PSP_O_TRUNC,0666);
+        if(fd>=0){
+            int done=0;
+            while(done<bytes){
+                const int n=sceIoWrite(fd,dst+done,bytes-done);
+                if(n<=0)break;
+                done+=n;
+            }
+            ok=sceIoClose(fd)>=0 && done==bytes;
+        }
+    }
+    std::printf("CHSHOT,%04X,%s,%u,%u\n",id,ok?"OK":"ERROR",start,perf::now()-start);
+    std::fflush(stdout);
+}
+}
+#endif
 void gu_present(const char* menu, const char* stats, bool sync) {
     if(!menu)panel::render();
     finish();
@@ -181,6 +218,9 @@ void gu_present(const char* menu, const char* stats, bool sync) {
 
         if (stats) { pspDebugScreenSetXY(0,32); pspDebugScreenPuts(stats); }
     }
+#ifdef CUPHEAD_LIVE
+    if(live_pad::shotId)live_pad::capture();
+#endif
     const uint32_t swap_start=sceKernelGetSystemTimeLow();
     guSwapBuffersBehaviour(PSP_DISPLAY_SETBUF_IMMEDIATE);
     if (sync) sceDisplayWaitVblankStart();

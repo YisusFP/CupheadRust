@@ -122,3 +122,9 @@ Desde la raíz del proyecto, con CupheadLive conectado y en el mapa o selector, 
 Ejecuta el mismo comando con `play` antes de reintentar o entrar de nuevo. Conserva el mismo personaje, dificultad, equipo y monedas recogidas del nivel. La orden solo afecta al siguiente intento. `stop` desarma la orden o termina la toma actual. Si se interrumpe la reproducción, el control vuelve al jugador. Una reproducción puede ganar el nivel y guardar progreso como una partida normal.
 
 Cada tick usa dos bytes con movimiento, acciones y cambio de arma. Se graban las entradas lógicas después del mapeo. Pausas, acciones de menú y efectos audiovisuales no se reproducen. CHPAD confirma el comando, CHT informa del estado de la toma. MATCH compara un resumen acumulado de las coordenadas y vida del jugador durante todos los ticks. No verifica los demás estados del juego. DIVERGED indica diferencias e INTERRUPTED un final anticipado. Los comandos de toma usan PAD1 con máscara cero y códigos 2, 3 y 4.
+
+## Captura bajo demanda
+
+Con el monitor activo ejecuta `python tools/psp_pad.py D:/CupheadProyecto/ConsolaPSP shot`. Requiere Pillow en el PC. CHPAD confirma la recepción de la orden (máscara cero, código 5). Espera «Captura» antes de solicitar otra. CHSHOT informa del resultado y del tiempo en microsegundos. La imagen se toma tras terminar el GE y antes del intercambio, con el panel si está visible. Solo se capturan cuadros presentados por gu_present dentro de CupheadLive.
+
+Los PNG de 480×272 y su índice CSV quedan en registros/capturas. En la PSP se reutiliza la memoria de la lista GU, sin escritura en la tarjeta. La transferencia al PC es síncrona y puede provocar una pausa. Separa las sesiones de capturas de las pruebas de rendimiento. Los cuadros afectados siguen dentro de las métricas CH2.

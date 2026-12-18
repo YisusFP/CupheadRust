@@ -124,6 +124,27 @@ class Audit:
         return warnings
 
 
+def save_shot(base,tag,clock,elapsed):
+    from PIL import Image
+    folder=base.parent/'capturas'
+    folder.mkdir(parents=True,exist_ok=True)
+    raw=base.parent.parent/'host'/f'shot_{tag}.raw'
+    data=raw.read_bytes()
+    if len(data)!=480*272*2:
+        raise ValueError('Captura incompleta')
+    # PSP 5650 stores red in the least significant five bits.
+    image=Image.frombytes('RGB',(480,272),data,'raw','RGB;16')
+    path=folder/f'{base.name}-{clock}-{tag}.png'
+    image.save(path)
+    with (folder/(base.name+'.csv')).open('a',newline='') as f:
+        w=csv.writer(f)
+        if not f.tell():
+            w.writerow(['start_us','capture_us','png'])
+        w.writerow([clock,elapsed,path.name])
+    raw.unlink()
+    return path
+
+
 def archive_take(base):
     host=base.parent.parent/'host'
     part=host/'live_take.part'
@@ -211,6 +232,15 @@ def monitor(stack, directory, port=PORT):
                         if detail[1]:
                             print(detail[1],flush=True)
                         last=time.monotonic()
+                        continue
+                    shot=re.fullmatch(r'CHSHOT,([0-9A-F]{4}),OK,(\d+),(\d+)',line.strip())
+                    if shot:
+                        tag,clock,elapsed=shot.groups()
+                        try:
+                            path=save_shot(base,tag,clock,elapsed)
+                            print(f'Captura {path} ({int(elapsed)/1000:.1f} ms)',flush=True)
+                        except (OSError,ValueError,ImportError) as exc:
+                            print('Error de captura:',exc,flush=True)
                         continue
                     if line.startswith('CHT,'):
                         print(line.strip(),flush=True)
