@@ -15,6 +15,7 @@ void toggle_isle_detail();
 
 struct PspOptions {
     bool open=false;
+    static constexpr int rows=9;
     int row=0;
     bool handle(unsigned buttons,unsigned edge,bool menu){
         const unsigned lr=PSP_CTRL_LTRIGGER|PSP_CTRL_RTRIGGER;
@@ -25,8 +26,8 @@ struct PspOptions {
         }else if(edge&(PSP_CTRL_CIRCLE|PSP_CTRL_START)){
             open=false;
             return true;
-        }else if(edge&PSP_CTRL_UP)row=(row+9)%10;
-        else if(edge&PSP_CTRL_DOWN)row=(row+1)%10;
+        }else if(edge&PSP_CTRL_UP)row=(row+rows-1)%rows;
+        else if(edge&PSP_CTRL_DOWN)row=(row+1)%rows;
         else if(edge&(PSP_CTRL_LEFT|PSP_CTRL_RIGHT|PSP_CTRL_CROSS)){
             powerlab::restart();
             switch(row){
@@ -40,24 +41,24 @@ struct PspOptions {
                     if(powerlab::profile==1)psp_sync=true;
                     break;
                 case 7:lab_vfpu=!lab_vfpu;break;
-                case 8:lab_t4=!lab_t4;break;
-                case 9:toggle_vector_copy();break;
+                case 8:toggle_vector_copy();break;
             }
         }
         return true;
     }
     void draw()const{
         const char* panels[]={"Apagado","Solo FPS","Resumen","Detallado"};
-        const char* labels[]={"Rendimiento","Filtro de imagen","Vida y cartas EX","Fuentes","Limite en combate","Jefes Isla 1","CPU / bateria","VFPU rotaciones","Panel T4","VFPU copias"};
+        const char* labels[]={"Rendimiento","Filtro de imagen","Vida y cartas EX","Fuentes","Limite en combate","Jefes Isla 1","CPU / bateria","VFPU rotaciones","VFPU copias"};
         const char* values[]={panels[gu_panel_mode()],gu_nearest_filter()?"Nitido":"Bilineal",
             hud_large()?"Original 50%":"Clasico 37.5%",psp_full_fonts?"Originales":"Compactas",
             powerlab::profile==1?"60 (auto)":psp_sync?"60 FPS":"Libre",isle_detail_enabled()?"Mejorados":"Clasicos",
             powerlab::label(),
-            lab_vfpu?"Prueba":"Normal",lab_t4?"Prueba":"Normal",
+            lab_vfpu?"Prueba":"Normal",
             vector_failed?"Fallo / normal":vector_copy?"Prueba":"Normal"};
         char buf[1024];
         int n=snprintf(buf,sizeof buf,"\n\n\n     CUPHEAD RUST    /    AJUSTES PSP\n\n     ----------------------------------------------\n\n");
-        for(int i=0;i<10;++i)
+        static_assert(sizeof(labels)/sizeof(*labels)==rows && sizeof(values)/sizeof(*values)==rows);
+        for(int i=0;i<rows;++i)
             n+=snprintf(buf+n,sizeof buf-n,"     %c  %-24s  %s\n\n",row==i?'>':' ',labels[i],values[i]);
         snprintf(buf+n,sizeof buf-n,"     ----------------------------------------------\n\n     Arriba / Abajo   Elegir     Izq / Der o X   Cambiar\n\n     O o START   Volver          Solo esta sesion");
         gu_begin();

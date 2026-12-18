@@ -14,7 +14,6 @@ struct Interval {
 } acc,last;
 unsigned cpu,ram,low;
 char lines[8][56];
-alignas(64) unsigned short atlas[128*64];
 alignas(64) unsigned char compact[4096];
 alignas(64) unsigned palette[16]={0,0xffffffff};
 void init(){
@@ -36,13 +35,14 @@ void init(){
     for(unsigned k=0;k<sizeof(keys)-1;k++){
         unsigned c=keys[k];
         for(int x=0;x<5;x++)for(int y=0;y<7;y++)
-            if(glyphs[k][x]&(1<<y))atlas[((c>>4)*8+y)*128+(c%16)*8+x]=0xffff;
+            if(glyphs[k][x]&(1<<y)){
+                unsigned i=((c>>4)*8+y)*128+(c%16)*8+x;
+                compact[i/2]|=1u<<((i&1)*4);
+            }
     }
-    atlas[0]=0xffff;
-    for(unsigned i=0;i<8192;i+=2)compact[i/2]=(atlas[i]?1:0)|(atlas[i+1]?16:0);
+    compact[0]|=1; // opaque texel for solid rectangles
     sceKernelDcacheWritebackRange(compact,sizeof compact);
     sceKernelDcacheWritebackRange(palette,sizeof palette);
-    sceKernelDcacheWritebackRange(atlas,sizeof atlas);
 }
 void reset(){
     hist={};acc={};last={};low=0;lines[0][0]=0;
@@ -147,14 +147,9 @@ void render(){
         }
     }
     blend(SDL_BLENDMODE_BLEND);
-    if(lab_t4){
-        sceGuClutLoad(2,palette);
-        sceGuTexMode(GU_PSM_T4,0,0,GU_FALSE);
-        sceGuTexImage(0,128,64,128,compact);
-    }else{
-        sceGuTexMode(GU_PSM_4444,0,0,GU_FALSE);
-        sceGuTexImage(0,128,64,128,atlas);
-    }
+    sceGuClutLoad(2,palette);
+    sceGuTexMode(GU_PSM_T4,0,0,GU_FALSE);
+    sceGuTexImage(0,128,64,128,compact);
     sceGuTexFilter(GU_NEAREST,GU_NEAREST);
     sceGuDrawArray(GU_SPRITES,GU_TEXTURE_32BITF|GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,
                    usedVertices,nullptr,vertices);

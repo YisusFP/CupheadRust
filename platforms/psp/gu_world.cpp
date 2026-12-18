@@ -204,6 +204,14 @@ void ensure_end_assets(SDL_Renderer* r,Assets& assets) {
     assets.death_card_extra=load_sprite(r,"assets/death_card_extra.gu");
     assets.winscreen_bg=load_sprite(r,"assets/winscreen_bg.gu",SDL_BLENDMODE_NONE);
 }
+#ifdef CUPHEAD_LIVE
+static Sprite treeWeapons[4];
+void warm_tree_weapons(){
+    // Resolve handles on load/retry, never open files in the lookahead pass.
+    group(treeWeapons,"weapons");
+    for(int i:{1,2})warm_page(treeWeapons[i]);
+}
+#endif
 static void warm_scene(const char* prefix,int n){
     for(int k=0;k<n;++k){
         char path[64];
@@ -280,6 +288,9 @@ void gu_boss_retry(unsigned id){
     if(id==LEVEL_FOREST || id==LEVEL_TREE){
         finish_pending_page();
         warm_cards(true);
+#ifdef CUPHEAD_LIVE
+        if(id==LEVEL_TREE)warm_tree_weapons();
+#endif
         return;
     }
     if(id>LEVEL_BLIMP)return;
@@ -564,7 +575,10 @@ void gu_draw(const GameState& state) {
             const struct {float x; Sprite page;} lead[]={
                 {300,art.tree_en[16]},{400,art.tree_en[15]},
                 {8250,art.tree[10]},{8600,art.tree[1]},{8850,art.tree_en[11]},
-                {9100,art.tree[6]},{9200,art.tree_en[2]},{9250,art.tree_en[15]}};
+                {9100,art.tree[6]},{9200,art.tree_en[2]},{9250,art.tree_en[15]},
+                // Last encounter first uses several weapon sheets around x=18500.
+                {17800,treeWeapons[1]},{17950,treeWeapons[2]},
+                {18100,treeWeapons[0]},{18250,treeWeapons[3]}};
             if(cursor<int(sizeof(lead)/sizeof(*lead)) && state.x>=lead[cursor].x &&
                live_warm_cached(lead[cursor].page))++cursor;
         }

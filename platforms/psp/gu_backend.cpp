@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <psppower.h>
 #include "hud_history.h"
-extern bool lab_vfpu,lab_t4;
+extern bool lab_vfpu;
 extern int lab_margin;
 extern unsigned lab_tail;
 unsigned hud_volatile_kib();

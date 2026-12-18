@@ -2,7 +2,7 @@
 #include "clock_policy.h"
 namespace perf {unsigned hud_frame_us();}
 extern bool vector_copy;
-bool lab_vfpu=false,lab_t4=false;
+bool lab_vfpu=false;
 int lab_margin=0;
 unsigned lab_tail=0;
 namespace powerlab {
@@ -114,7 +114,7 @@ void sample(int level,bool sync){
     rows[cursor++%600]={perf::now(),w.frames,w.elapsed,w.sum/w.frames,lab_tail,w.peak,w.late,
         level,profile,scePowerGetCpuClockFrequencyInt(),scePowerGetBusClockFrequencyInt(),
         scePowerGetBatteryLifePercent(),scePowerGetBatteryVolt(),scePowerGetBatteryTemp(),
-        int(sync)+2*int(lab_vfpu)+4*int(lab_t4)+8*int(vector_copy)};
+        int(sync)+2*int(lab_vfpu)+4+8*int(vector_copy)};
     if(profile==1)apply(gov.update(speed,w));
     w={};
 }

@@ -44,6 +44,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 02:25 · Codex · Panel T4 permanente y armas del árbol
+- Qué: generación directa T4 sin atlas 4444 (16 KiB menos), nueve opciones, bit 4 siempre activo. LIVE prepara armas 1/2 tras expandir la caché y al reintentar. Anticipa 1/2/0/3 en RAM desde x=17800.
+- Por qué: en árbol a 133 FREE se repiten armas 1/2 al inicio y al final. Intento 9 con pico 52.27 ms, 43.53 ms preparando dos páginas. CSV en D:/CupheadProyecto/ConsolaPSP/antes-armas-20261218-022539.
+- Archivos: platforms/psp/{gu_backend.cpp,gu_world.cpp,main.cpp,performance_panel.h,power_lab.h,psp_options.h}.
+- Decisiones: aprovechar el banco existente sin cambiar LZ4, asignaciones de caché ni calidad.
+- Descartado: fijar páginas durante todo el nivel por presión sobre decorados.
+- Verificado: MSVC compara 8192 píxeles y paleta con HEAD previo, 5 pruebas del monitor y 600 bancos simulados, LIVE compilado y SHA256 host0 coincide 263BDD3F.
+- Estado: en pruebas desde PC. EBOOT instalado intacto.
+- Pendiente: medir inicio, reintento, tramo final y posibles desalojos en PSP. Comparar CH2 20261218-015933-215102 intento 7 (T4 solo).
+
 ## 2026-12-18 01:55 · Codex · Tirones de Hilda, Cagney y árbol en LIVE
 - Qué: precarga de Luna al 36% antes del evento al 34%, prioridad temporal de cuatro capas y cola después del dibujo. Predicción de la pose de Cagney y polen en franjas de 32 px. Pasada por posición en árbol sobre páginas en RAM.
 - Por qué: perf-gu.csv de D:/CupheadProyecto/ConsolaPSP/antes-hilda-1797583970686 a 133 MHz FREE. Hilda 92.76 ms (84.38 preparando texturas), Cagney 59.28 (34.87 texturas + 20.96 GE), árbol 57.56 (47.69 texturas).
