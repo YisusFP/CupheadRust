@@ -254,9 +254,14 @@ pub fn circle_hits_box(c: &Col, dx: f32, dy: f32, x: f32, y: f32, r: f32) -> boo
     if rx.abs() > extent || ry.abs() > extent {
         return false;
     }
-    let rad = c.rot * (core::f32::consts::PI / 180.0);
-    let (s, co) = (sinf(rad), cosf(rad));
-    let (lx, ly) = (rx * co + ry * s, -rx * s + ry * co);
+    // Most static tiles are axis-aligned. Keep the same clamp and radius test.
+    let (lx, ly) = if c.rot == 0.0 {
+        (rx, ry)
+    } else {
+        let rad = c.rot * (core::f32::consts::PI / 180.0);
+        let (s, co) = (sinf(rad), cosf(rad));
+        (rx * co + ry * s, -rx * s + ry * co)
+    };
     let (qx, qy) = (lx.clamp(-c.hw, c.hw), ly.clamp(-c.hh, c.hh));
     (lx - qx) * (lx - qx) + (ly - qy) * (ly - qy) <= r * r
 }

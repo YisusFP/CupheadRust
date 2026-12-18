@@ -31,6 +31,26 @@ fn spread_muere_al_pasar_su_distancia() {
 }
 
 #[test]
+fn spread_expiration_keeps_pose_across_mask_boundary() {
+    let mut p = ShotPool::new();
+    spread::fire_basic(&mut p, 0.0, 0.0, 0.0);
+    let center = p.shots[4];
+    p.shots.fill(Shot::default());
+    for i in [0, 31, 32, 63] {
+        p.shots[i] = center;
+    }
+    for _ in 0..10 {
+        assert_eq!(p.update(DT), [0, 0]);
+    }
+    assert_eq!(p.update(DT), [0x80000001, 0x80000001]);
+    for i in [0, 31, 32, 63] {
+        assert!(!p.shots[i].active);
+        assert!((p.shots[i].x - spread::DISTANCE).abs() < 0.001);
+    }
+    assert_eq!(p.update(DT), [0, 0]);
+}
+
+#[test]
 fn fire_timer_espera_rapid_fire_rate() {
     let mut t = FireTimer::new();
     assert!(t.step(WeaponId::Spread, true, false, DT));

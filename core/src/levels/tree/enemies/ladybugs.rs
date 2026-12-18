@@ -140,8 +140,11 @@ pub fn paused(en: &mut Enemies, g: &ForestGame) {
 /// Bala del jugador contra las mariquitas: indice de la tocada.
 pub fn bullet(en: &Enemies, c: (f32, f32, f32)) -> Option<usize> {
     en.ladybugs.iter().position(|b| {
+        if !b.active || b.fresh {
+            return false;
+        }
         let (x, y, r) = ladybug::circle(b);
-        b.active && !b.fresh && (x - c.0) * (x - c.0) + (y - c.1) * (y - c.1) <= (r + c.2) * (r + c.2)
+        (x - c.0) * (x - c.0) + (y - c.1) * (y - c.1) <= (r + c.2) * (r + c.2)
     })
 }
 

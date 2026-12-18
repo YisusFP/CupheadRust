@@ -40,7 +40,8 @@ class TestLive(unittest.TestCase):
                     sockets[2].sendall(b'000,17000,30,100,0,0,0,333,4000,1990,4096\n')
                     sockets[2].sendall(b'CHS,77835,1225020918,1,21274,21274,7,0,0,0,0,1,20220,5528,2,2357,')
                     sockets[2].sendall(b'1964,4,0,0,14369,548,18746,14,0,0,20,1,0,22,0,0,assets/rg_ui_atlas_16.gu,0,9,0,0,0,0\n')
-                    sockets[2].sendall(b'CHPAD,READY\n')
+                    sockets[2].sendall(b'CHW,1,99,0,1,30,27,130,9,\nCHW,1,99,0,1,30,27,130,9,')
+                    sockets[2].sendall(b'120,8,33000,1590,91000,7530,801,123456\nCHPAD,READY\n')
                     sockets[2].settimeout(3)
                     stream = peers.enter_context(sockets[2].makefile('rb'))
                     if stream.readline()==b'PAD1000000000001\n':
@@ -54,6 +55,9 @@ class TestLive(unittest.TestCase):
             t = threading.Thread(target=send,daemon=True)
             t.start()
             live.monitor(stack,directory,port)
+            weapons=next((directory/'armas').glob('*.csv')).read_text().splitlines()
+            self.assertEqual(weapons[0].split(','),live.WEAPON_FIELDS)
+            self.assertEqual(weapons[1:],['1,99,0,1,30,27,130,9,120,8,33000,1590,91000,7530,801,123456'])
             timings=next((directory/'latencia').glob('*.csv')).read_text()
             self.assertIn(',345,132,10,0,0,1',timings)
             self.assertIn(',123,333,10,0,0,2',timings)
@@ -71,6 +75,15 @@ class TestLive(unittest.TestCase):
             self.assertIn('assets/rg_ui_atlas_16.gu',msg)
             self.assertIsNone(live.slow_sample(line[:-3]))
             self.assertIsNone(live.slow_sample(line.replace('21274','oops')))
+
+    def test_weapon_status(self):
+        row = 'CHW,1,99,0,1,30,27,130,9,120,8,33000,1590,91000,7530,-801,123456'
+        msg = live.weapon_status(live.weapon_sample(row))
+        self.assertIn('Spread 4.0',msg)
+        self.assertIn('1.10 ms/tick',msg)
+        self.assertIsNone(live.weapon_sample(row.replace(',30,',',0,')))
+        self.assertIsNone(live.weapon_sample(row.replace(',120,',',131,')))
+        self.assertIsNone(live.weapon_sample(row.replace('99','xx')))
 
     def test_pad(self):
         packet=live.psp_pad.packet

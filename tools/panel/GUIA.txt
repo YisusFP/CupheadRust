@@ -229,3 +229,27 @@ El árbol en Live presenta al completar dos o más pasos si la lógica ya
 consumió 16,67 ms. Conserva hasta seis pasos pendientes y la fracción.
 Si la sobrecarga persiste se puede perder tiempo de simulación. Verifica
 también cuánto tarda el personaje en completar la misma secuencia.
+
+ARMAS DEL ÁRBOL · CupheadLive
+Reinicia el monitor del PC antes de abrir PSPLink. No hace falta GameSir.
+En Treetop Trouble, equipa Peashooter y Spread. Haz una pasada sin
+disparar, otra con disparo azul y otra con rojo en la misma zona a igual
+frecuencia y modo. Para una prueba corta mantén cada estado varios segundos.
+Compara grupos con posiciones finales cercanas y el mismo número de pasos.
+En ConsolaPSP\registros\armas se guarda un CSV con el nombre de la sesión.
+Cada línea CHW cubre hasta 30 ticks de combate. Se corta al cambiar de arma,
+intento o sincronización. El reloj de CPU se lee al abrir el grupo.
+- arma es la ranura activa resuelta a 0 Peashooter, 1 Spread, 2 Chaser,
+  3 Lobber, 4 Charge o 5 Roundabout. disparando cuenta ticks con el botón
+  lógico pulsado, incluidas las repeticiones. No cuenta las ráfagas.
+- activos_suma / ticks es la media de proyectiles de jugador en pools
+  activos al terminar cada paso, incluidos EX. spread_suma / ticks incluye
+  los hijos del EX rojo, incluso al cambiar de arma. Los sufijos _max
+  indican el mayor número simultáneo. No incluye efectos decorativos.
+- armas_us / ticks / 1000 mide ms por paso en la actualización de balas,
+  sus colisiones, EX y despacho de EX pendientes. Es parte de logica_us.
+  No incluye renderizado, lectura de texturas ni toda la creación de balas.
+  pico_armas_us es el máximo por paso. Para varias filas, divide la suma
+  de tiempos entre la suma de ticks. La instrumentación tiene coste propio.
+- x, y y reloj_us corresponden al último paso. Cruza reloj_us con detalle
+  y el CSV principal. No atribuyas un pico de tex_copy_us a la lógica.

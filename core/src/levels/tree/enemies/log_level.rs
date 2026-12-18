@@ -44,6 +44,18 @@ pub fn stop(en: &mut Enemies) {
     }
 }
 
+// Includes the handler and every reflected log offset. Only y changes on drop.
+const STACK_X: f32 = {
+    let mut i = 0;
+    let mut width = 0.5_f32;
+    while i < LOG_TYPES.len() {
+        let t = &LOG_TYPES[i];
+        width = width.max(t.off.0.abs() + t.size.0 * 0.5);
+        i += 1;
+    }
+    width + 1.0
+};
+
 fn circle_box(c: (f32, f32, f32), b: (f32, f32, f32, f32)) -> bool {
     let (nx, ny) = (c.0.clamp(b.0 - b.2, b.0 + b.2), c.1.clamp(b.1 - b.3, b.1 + b.3));
     (c.0 - nx) * (c.0 - nx) + (c.1 - ny) * (c.1 - ny) <= c.2 * c.2
@@ -58,13 +70,13 @@ fn box_box(a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)) -> bool {
 pub fn bullet(en: &Enemies, c: (f32, f32, f32)) -> (bool, Option<usize>) {
     let mut touched = false;
     for (i, (h, d)) in en.handlers.iter().zip(LOG_HANDLERS.iter()).enumerate() {
-        if !h.alive {
+        if !h.alive || (c.0 - d.x).abs() > STACK_X + c.2 {
             continue;
         }
         if circle_box(c, logs::handler_box(h, d)) {
             return (true, Some(i));
         }
-        touched |= (0..h.n as usize).any(|k| circle_box(c, logs::log_box(h, d, k)));
+        touched = touched || (0..h.n as usize).any(|k| circle_box(c, logs::log_box(h, d, k)));
     }
     (touched, None)
 }
@@ -75,7 +87,7 @@ pub fn hits_player(en: &Enemies, p: (f32, f32, f32, f32)) -> bool {
         .handlers
         .iter()
         .zip(LOG_HANDLERS.iter())
-        .any(|(h, d)| h.alive && (0..h.n as usize).any(|k| box_box(p, logs::log_box(h, d, k))));
+        .any(|(h, d)| h.alive && (p.0 - d.x).abs() <= STACK_X + p.2 && (0..h.n as usize).any(|k| box_box(p, logs::log_box(h, d, k))));
     logs_hit
         || en
             .log_shots

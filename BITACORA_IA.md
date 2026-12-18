@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 14:30 · Codex · Spread y métricas de armas del árbol
+- Qué: tiempos de proyectiles y EX, botón lógico y proyectiles activos por arma en CHW. Monitor y CSV armas. Rotación fija por carpintero, descarte X de troncos y mariquitas inactivas, atajo para sólidos sin rotación. Máscaras de caducidad en vez de copiar 64 Shot.
+- Por qué: el registro 20261218-141129-211217 no identificaba el arma y no permitía atribuir las caídas a Spread.
+- Archivos: core/src/{update.rs,weapons/{mod.rs,probe.rs,kinds/{mod,tests}.rs,loadout_step/shots.rs},levels/{forest/geom.rs,tree/enemies/{ladybugs,log_level,woodpecker}.rs}}, platforms/psp/{live_weapons.h,main.cpp}, tools/{psp_live.py,test_psp_live.py,panel/GUIA.txt}, MAPA.md.
+- Decisiones: métricas activadas solo en Live durante combate del árbol, grupos de hasta 30 ticks. El tiempo de armas está dentro de lógica. Conserva el orden de impactos y efectos. Optimizaciones Rust compartidas.
+- Descartado: agrupar los impactos de los cinco disparos o reducir calidad. El disparo EX y las balas anteriores pueden seguir activos al cambiar de arma.
+- Verificado: 373/373 Rust release incluidas trazas, 20/20 Python, prueba MSVC simulada de cambio de arma, ELF con ambas funciones y reloj, PRX 7534C2A2 verificado en host. Tres advertencias de flags MIPS nightly habituales.
+- Estado: respaldo local del PRX anterior, sin cambiar el juego instalado ni iniciar sesión.
+- Pendiente: probar en hardware con monitor actualizado, misma ruta y MHz, azul, rojo y sin disparar. No se ha medido ganancia real.
+
 ## 2026-12-18 14:08 · Codex · Árbol y diagnóstico Live
 - Qué: índice X conservador de plataformas móviles en ambos Run & Gun, comprobar solo el padre de mosquito. En Live, limitar recuperación costosa del árbol y retener páginas 3 y 9. Compactación local al saturar y CHS independiente.
 - Por qué: sesión 20261218-135248-943164, seis ticks en X=7500..7800, tree_atlas_9 reaparece a X~7530. overwritten era local, no prueba pérdidas USB.

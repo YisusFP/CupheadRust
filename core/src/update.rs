@@ -209,11 +209,15 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         }
     }
 
+    #[cfg(target_os = "psp")]
+    let weapon_start = weapons::probe::start(state);
     if !weapons::take_skip_player_shots() {
         weapons::update_player_bullets(state, dt);
         weapons::update_ex_bullets(state, dt);
     }
     weapons::loadout::flush_pending_ex(state);
+    #[cfg(target_os = "psp")]
+    weapons::probe::finish(weapon_start);
     if state.level_id == LEVEL_DEVIL && state.devil.underground {
         levels::devil::step_devil_platforms(state, dt);
     }

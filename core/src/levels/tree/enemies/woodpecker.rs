@@ -47,6 +47,7 @@ pub const WE_ATTACK_SOUND: u8 = 2;
 
 #[derive(Clone, Copy)]
 pub struct Woodpecker {
+    axes: (f32, f32),
     pub x: f32,
     pub y: f32,
     /// Variable `start` de move_down_cr (origen del tramo en curso).
@@ -67,7 +68,9 @@ pub struct Woodpecker {
 
 pub fn init(d: &WoodpeckerDef) -> Woodpecker {
     let anim = MiniAnimator::new(&TABLE, true);
+    let r = d.rot.to_radians();
     Woodpecker {
+        axes: (crate::math::cosf(r), crate::math::sinf(r)),
         x: d.x,
         y: d.y,
         from: (d.x, d.y),
@@ -238,8 +241,7 @@ fn run(w: &mut Woodpecker, d: &WoodpeckerDef, dt: f32) -> u8 {
 
 /// BoxCollider2D en mundo: centro y semiejes locales (escalados) con el giro del transform.
 pub fn obb(w: &Woodpecker, d: &WoodpeckerDef) -> (f32, f32, f32, f32, f32) {
-    let r = d.rot.to_radians();
-    let (c, s) = (crate::math::cosf(r), crate::math::sinf(r));
+    let (c, s) = w.axes;
     let (ox, oy) = (d.off.0 * d.sx, d.off.1 * d.sy);
     let (hw, hh) = (d.size.0 * d.sx * 0.5, d.size.1 * d.sy * 0.5);
     (w.x + c * ox - s * oy, w.y + s * ox + c * oy, hw, hh, d.rot)
@@ -247,17 +249,15 @@ pub fn obb(w: &Woodpecker, d: &WoodpeckerDef) -> (f32, f32, f32, f32, f32) {
 
 /// Collider2D.bounds (AABB del collider girado): centro y semiejes.
 pub fn bounds(w: &Woodpecker, d: &WoodpeckerDef) -> (f32, f32, f32, f32) {
-    let (cx, cy, hw, hh, rot) = obb(w, d);
-    let r = rot.to_radians();
-    let (c, s) = (crate::math::cosf(r).abs(), crate::math::sinf(r).abs());
+    let (cx, cy, hw, hh, _) = obb(w, d);
+    let (c, s) = (w.axes.0.abs(), w.axes.1.abs());
     (cx, cy, c * hw + s * hh, s * hw + c * hh)
 }
 
 /// Contacto con una caja alineada (centro px, py y semiejes): separacion por ejes (SAT) de la caja girada.
 pub fn touches_box(w: &Woodpecker, d: &WoodpeckerDef, px: f32, py: f32, phw: f32, phh: f32) -> bool {
-    let (cx, cy, hw, hh, rot) = obb(w, d);
-    let r = rot.to_radians();
-    let (c, s) = (crate::math::cosf(r), crate::math::sinf(r));
+    let (cx, cy, hw, hh, _) = obb(w, d);
+    let (c, s) = w.axes;
     let (dx, dy) = (px - cx, py - cy);
     // ejes del mundo
     if dx.abs() > phw + c.abs() * hw + s.abs() * hh || dy.abs() > phh + s.abs() * hw + c.abs() * hh {

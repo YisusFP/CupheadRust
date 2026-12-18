@@ -27,6 +27,8 @@ mod loadout_step;
 pub mod sfx;
 mod shoot;
 pub mod view;
+#[cfg(target_os = "psp")]
+pub mod probe;
 pub use self::loadout_step::update as update_loadout;
 
 #[allow(unused_imports)]

@@ -11,6 +11,7 @@ void warm_tree_weapons();
 #include <pspstdio.h>
 #include "live_tape.h"
 #include "live_pad.h"
+#include "live_weapons.h"
 unsigned live_config(const GameState&);
 #endif
 #include <psppower.h>
@@ -504,8 +505,16 @@ int main() {
 #endif
             gu_count_tick(state.level_id);
             ++perf::frame.ticks;
+#ifdef CUPHEAD_LIVE
+            const bool measureWeapon=state.level_id==LEVEL_TREE && state.hp>0 &&
+                !state.level_won && state.intro_state==INTRO_STATE_FIGHT;
+            const unsigned beforeLogic=perf::frame.logic;
+            if(measureWeapon)live_weapon_begin();
+#endif
             { perf::Timer timer(perf::frame.logic); psp_core_update(&state,&frame.game,1.f/60.f); }
 #ifdef CUPHEAD_LIVE
+            if(measureWeapon)live::weapons.sample(state,frame.game.shoot_held,psp_sync,
+                perf::frame.logic-beforeLogic);
             tape::afterEvents(state,holdEx);
             bool replayTick=tape::mode==tape::Replay;
             if(!waiting && replayTick && tape::steam)
@@ -560,6 +569,7 @@ int main() {
             else if(state.hp<=0)scene=live::Death;
             else if(state.intro_state!=INTRO_STATE_FIGHT)scene=live::Intro;
         }
+        if(scene!=live::Play)live::weapons.flush();
         live::frame(scene,state.level_id,state.level_id==LEVEL_DEVIL?
             unsigned(state.devil.boss_state):unsigned(state.enemy.phase),sync);
 #endif
@@ -568,6 +578,7 @@ int main() {
             powerlab::sample(state.level_id,psp_sync);
     }
 #ifdef CUPHEAD_LIVE
+    live::weapons.flush();
     tape::finish();
 #endif
     powerlab::boost();powerlab::flush();

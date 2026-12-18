@@ -51,6 +51,35 @@ SLOW_FIELDS = (
 ).split()
 
 
+WEAPON_FIELDS = ('intento mhz sync arma ticks disparando activos_suma activos_max spread_suma '
+                 'spread_max armas_us pico_armas_us logica_us x y reloj_us').split()
+
+
+WEAPON_NAMES = ('Peashooter','Spread','Chaser','Lobber','Charge','Roundabout')
+
+
+def weapon_status(row):
+    run,mhz,sync,weapon,ticks,held,active,peak,red,red_peak,cost,worst,logic,x,y,_ = row
+    name = WEAPON_NAMES[weapon] if 0 <= weapon < len(WEAPON_NAMES) else str(weapon)
+    return (f'Arbol #{run} · {mhz} MHz · {name} · gatillo {held}/{ticks} · '
+            f'balas {active/ticks:.1f} (Spread {red/ticks:.1f}) · '
+            f'armas {cost/ticks/1000:.2f} ms/tick · pico {worst/1000:.2f} ms · '
+            f'logica {logic/ticks/1000:.2f} ms/tick · x={x} y={y}')
+
+
+def weapon_sample(line):
+    values = line.strip().split(',')
+    if values[0] != 'CHW' or len(values) != len(WEAPON_FIELDS)+1:
+        return None
+    try:
+        row = list(map(int,values[1:]))
+    except ValueError:
+        return None
+    if not 0 < row[4] <= 30 or not 0 <= row[5] <= row[4] or row[8] > row[6]:
+        return None
+    return row
+
+
 def slow_sample(line):
     row=line.rstrip().split(',')
     if len(row)!=len(SLOW_FIELDS) or row[0]!='CHS':
@@ -177,6 +206,7 @@ def monitor(stack, directory, port=PORT):
     base=directory/datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
     log=stack.enter_context(base.with_suffix('.log').open('x',encoding='utf8',buffering=1))
     writer=csv.writer(stack.enter_context(base.with_suffix('.csv').open('x',newline='',buffering=1)))
+    weapon_writer=None
     slow_writer=None
     audit = Audit()
     width = 0
@@ -252,6 +282,20 @@ def monitor(stack, directory, port=PORT):
                         shell.sendall(command('exit'))
                         time.sleep(2)
                         return
+                    if line.startswith('CHW,'):
+                        weapon_row=weapon_sample(line)
+                        if weapon_row:
+                            if weapon_writer is None:
+                                folder=directory/'armas'
+                                folder.mkdir(exist_ok=True)
+                                path=folder/base.with_suffix('.csv').name
+                                weapon_writer=csv.writer(stack.enter_context(path.open('x',newline='',buffering=1)))
+                                weapon_writer.writerow(WEAPON_FIELDS)
+                                print('Armas',path,flush=True)
+                            weapon_writer.writerow(weapon_row)
+                            print(weapon_status(weapon_row),flush=True)
+                            last=time.monotonic()
+                        continue
                     detail=slow_sample(line) if line.startswith('CHS,') else None
                     if detail:
                         if slow_writer is None:

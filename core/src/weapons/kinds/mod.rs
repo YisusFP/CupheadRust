@@ -100,8 +100,11 @@ impl ShotPool {
     }
 
     /// BasicProjectile.Move + chequeo de DestroyDistance de AbstractProjectile.FixedUpdate.
-    pub fn update(&mut self, dt: f32) {
-        for s in &mut self.shots {
+    /// Expired slots keep their final pose until effects are emitted.
+    pub fn update(&mut self, dt: f32) -> [u32; 2] {
+        const _: () = assert!(MAX_SHOTS <= 64);
+        let mut expired = [0; 2];
+        for (i, s) in self.shots.iter_mut().enumerate() {
             if !s.active {
                 continue;
             }
@@ -109,11 +112,13 @@ impl ShotPool {
             let dy = s.y - s.start_y;
             if s.destroy_distance > 0.0 && crate::math::sqrtf(dx * dx + dy * dy) >= s.destroy_distance {
                 s.active = false;
+                expired[i / 32] |= 1 << (i % 32);
                 continue;
             }
             s.x += s.vx * dt;
             s.y += s.vy * dt;
         }
+        expired
     }
 }
 

@@ -2,11 +2,13 @@
 use super::*;
 
 pub(super) fn step_pool(state: &mut GameState, dt: f32) {
-    let before = ws(state).pool.shots;
-    ws(state).pool.update(dt);
-    // DestroyDistance: Small/Large_Distance_A
-    for (i, b) in before.iter().enumerate() {
-        if b.active && !ws(state).pool.shots[i].active {
+    let expired = ws(state).pool.update(dt);
+    // Same effect order, without copying 64 shots every tick.
+    for (word, mut bits) in expired.into_iter().enumerate() {
+        while bits != 0 {
+            let i = word * 32 + bits.trailing_zeros() as usize;
+            bits &= bits - 1;
+            let b = ws_ref(state).pool.shots[i];
             if b.radius != 24.0 && b.large && !b.ex {
                 super::super::sfx::emit(state, super::super::sfx::WSFX_CHARGE_IMPACT);
             }
