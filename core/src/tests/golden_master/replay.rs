@@ -39,6 +39,7 @@ pub(super) fn replay_once(
     let _assist = ev_gm::Reset;
     let _fan_assist = frogs_gm::Reset;
     let _span_assist = frogs_sync_gm::Reset;
+    let _blimp_sync = blimp_sync_gm::Reset;
     let _devil_assist = devil_gm::Reset;
     let _slime_assist = slime_gm::Reset;
     let _flower_assist = flower_sync_gm::Reset;
@@ -47,6 +48,7 @@ pub(super) fn replay_once(
     let fan = frogs_gm::load(&trace_path);
     frogs_gm::set_slots(fan.as_ref());
     frogs_sync_gm::load(&trace_path);
+    blimp_sync_gm::load(&trace_path);
     let devil_sync = devil_gm::load(&trace_path, &meta);
     slime_gm::load(&trace_path, &meta);
     flower_sync_gm::load(&trace_path, &meta);
@@ -267,6 +269,7 @@ pub(super) fn replay_once(
         ev_gm::set_fire(ev, row.frame);
         frogs_gm::set_fan(fan.as_ref(), row.frame);
         frogs_sync_gm::set_frame(row.frame);
+        blimp_sync_gm::set_frame(row.frame);
         flower_gm::absorb_plat_drift(&av_plats, &mut state, row);
         let forest_parent = forest_gm::parent_before(&state);
         let forest_pits = crate::levels::forest::pit_hits(&state);

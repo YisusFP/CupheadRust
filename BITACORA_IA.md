@@ -40,9 +40,20 @@ Plantilla:
 ```
 
 ## En curso
-- Claude: fidelidad del dirigible (Hilda Berg) en copia (`core/src/levels/blimp/`, `core/src/tests/`).
 
 ## Historial
+
+## 2026-12-17 21:40 · Claude · Dirigible (Hilda Berg): fidelidad
+- Qué: el sprite de `BlimpLady` pasó de 83 % a 92 % de coincidencia con Steam (130144: 90 % → 91 %; 142434: 76 % → 93 %). Replay asistido, solo tests; el juego real no cambia.
+  - `nextPattern_cr`: Tornado o Shoot tomado del siguiente ataque visto en Steam.
+  - Esperas al azar elegidas para que el siguiente ataque se vea en la fila de Steam (acotadas al rango del C#): `initalAttackDelayRange` (se corrige en la fila 0 porque se sortea durante las tarjetas), `shoot.hesitateAfterAttackRange`, `taurus.attackDelayRange`, `sagittarius.attackDelayRange` (en la primera espera, porque sagittarius_cr ataca antes de esperar) y `gemini.spawnerDelay`.
+- Por qué: `FlyingBlimpLevel.flyingblimpPattern_cr` / `nextPattern_cr`; `FlyingBlimpLevelBlimpLady.intro_cr`, `shoot_cr`, `tornado_cr`, `taurus_cr`, `sagittarius_cr`, `gemini_cr`.
+- Archivos: `core/src/levels/blimp/{sync (nuevo),attacks,attacks/basic,lady,sim,mod}.rs`, `core/src/tests/golden_blimp_sync.rs` (nuevo), `golden_master/{mod,replay}.rs`, `MAPA.md`.
+- Decisiones: el RNG se sigue llamando (mismo flujo); solo se sustituye el valor. Adelantos (`LEAD`) entre el fin de la espera y el primer sprite: disparo 0.4 s, tornado 0.2 s, Tauro 0.5 s, calibrados en las dos trazas con `_av.jsonl`.
+- Descartado: sincronizar la espera de Sagitario al empezar el estado (tomaba el primer ataque, que es inmediato, y daba 0.46 s, fuera de rango); adelantos de 0.6 s (disparo) y 0.7 s (Tauro): 89 %.
+- Verificado: `cargo test --release` 369/369 y debug 369/369, 0 warnings.
+- Estado: integrado (commit pendiente de este mismo cambio)
+- Pendiente: 130144, segundo ataque del Tauro 36 cuadros tarde (en 142434 coincide); los "dash" dependen de la vida y van ~6-18 cuadros antes. Solo hay 2 trazas con `_av.jsonl`: los adelantos podrían no generalizar.
 
 ## 2026-12-17 21:00 · Claude · Ranas: fase de la intro alineada con cada traza
 - Qué: `golden_frogs_sync::align_intro` adelanta la intro del port (ranas y reloj) los cuadros necesarios para que Intro_End de la baja caiga en la misma fila que Steam.

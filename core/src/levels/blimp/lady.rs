@@ -114,10 +114,15 @@ fn intro(game: &mut BlimpGame, dt: f32) {
                 } else {
                     let delay = rand_range(&mut game.rng, delay_range.0, delay_range.1);
                     l.timer = delay;
+                    l.wait_loop = delay; // solo para el replay asistido (intro_cr no usa waitLoopTime)
                     l.sub = 2;
                 }
             }
             _ => {
+                #[cfg(test)]
+                if let Some(r) = super::sync::intro_remaining(delay_range, l.timer, l.wait_loop) {
+                    l.timer = r;
+                }
                 l.timer -= dt;
                 if l.timer <= 0.0 {
                     l.state = S_IDLE;

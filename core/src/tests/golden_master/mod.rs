@@ -13,6 +13,8 @@ mod check;
 mod devil_gm;
 #[path = "../golden_ev.rs"]
 pub(super) mod ev_gm;
+#[path = "../golden_blimp_sync.rs"]
+mod blimp_sync_gm;
 #[path = "../golden_flower.rs"]
 mod flower_gm;
 #[path = "../golden_forest_enemies.rs"]

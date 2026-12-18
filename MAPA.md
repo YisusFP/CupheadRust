@@ -109,6 +109,7 @@ Cada archivo guarda una parte de `DevilState`; la logica es la misma que tenia e
 - [collision_tests.rs](core/src/levels/devil/collision_tests.rs) pruebas de colision del subsuelo.
 
 ## Hilda Berg (core/src/levels/blimp/)
+- `core/src/levels/blimp/sync.rs`: replay asistido (solo tests): patrón y esperas al azar de Hilda tomados de Steam.
 
 - [blimp/mod.rs](core/src/levels/blimp/mod.rs) declara y reexporta el nivel; `props.rs` y los `anim_*_gen.rs` son generados.
 - [blimp/props.rs](core/src/levels/blimp/props.rs) `LevelProperties.FlyingBlimp` (Normal) volcado por `tools/gen_properties.py` (HP 2600, linea de tiempo 0.95 Taurus / 0.77 Generic / 0.64 SagOrGem / 0.46 Generic / 0.34 Moon).
@@ -602,6 +603,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/tests/golden_forest_enemies.rs](core/src/tests/golden_forest_enemies.rs)
 - [core/src/tests/golden_frogs.rs](core/src/tests/golden_frogs.rs)
 - `core/src/tests/golden_frogs_sync.rs`: duracion de cada escupida/aplauso de Steam para elegir el patron de fireflies_cr / clap_cr en el replay asistido.
+- `core/src/tests/golden_blimp_sync.rs`: primer cuadro visible de cada ataque de Hilda Berg en el _av.jsonl, para el replay asistido.
 - [core/src/tests/golden_house.rs](core/src/tests/golden_house.rs)
 - [core/src/tests/golden_master/mod.rs](core/src/tests/golden_master/mod.rs)
 - [core/src/tests/golden_master/replay.rs](core/src/tests/golden_master/replay.rs)

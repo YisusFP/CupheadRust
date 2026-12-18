@@ -52,7 +52,12 @@ pub fn select_constellation(game: &mut BlimpGame) {
 
 pub fn start_taurus(game: &mut BlimpGame) {
     let p = sp(game).taurus;
-    let delay = rand_range(&mut game.rng, p.attack_delay_range.0, p.attack_delay_range.1);
+    #[allow(unused_mut)]
+    let mut delay = rand_range(&mut game.rng, p.attack_delay_range.0, p.attack_delay_range.1);
+    #[cfg(test)]
+    if let Some(w) = super::sync::wait_for(&[super::sync::K_TAURUS], p.attack_delay_range, 0.0) {
+        delay = w;
+    }
     let l = &mut game.lady;
     l.state = S_TAURUS;
     l.moving = true;
@@ -64,9 +69,11 @@ pub fn start_taurus(game: &mut BlimpGame) {
 
 pub fn start_sagittarius(game: &mut BlimpGame) {
     let p = sp(game).sagittarius;
-    let delay = rand_range(&mut game.rng, p.attack_delay_range.0, p.attack_delay_range.1);
+    #[allow(unused_mut)]
+    let mut delay = rand_range(&mut game.rng, p.attack_delay_range.0, p.attack_delay_range.1);
     let l = &mut game.lady;
     l.state = S_SAGITTARIUS;
+    l.repeat = false; // replay asistido: la primera espera aun no se sincronizo (sagittarius_cr no usa repeat)
     l.moving = true;
     l.speed = p.movement_speed as f32;
     l.wait_loop = delay;
@@ -76,7 +83,12 @@ pub fn start_sagittarius(game: &mut BlimpGame) {
 
 pub fn start_gemini(game: &mut BlimpGame) {
     let p = sp(game).gemini;
-    let delay = rand_range(&mut game.rng, p.spawner_delay.0, p.spawner_delay.1);
+    #[allow(unused_mut)]
+    let mut delay = rand_range(&mut game.rng, p.spawner_delay.0, p.spawner_delay.1);
+    #[cfg(test)]
+    if let Some(w) = super::sync::wait_for(&[super::sync::K_GEMINI], p.spawner_delay, 0.0) {
+        delay = w;
+    }
     let l = &mut game.lady;
     l.wait_loop = delay;
     l.pivot_x = l.x;
@@ -126,6 +138,8 @@ pub fn taurus_update(game: &mut BlimpGame, dt: f32) {
 /// sagittarius_cr: Sagittarius_Attack_Loop -> Continue (dispara flechas) -> espera -> repite.
 pub fn sagittarius_update(game: &mut BlimpGame, dt: f32) {
     let warning = sp(game).sagittarius.arrow_warning;
+    #[cfg(test)]
+    let sag_range = sp(game).sagittarius.attack_delay_range;
     let l = &mut game.lady;
     match l.sub {
         0 => {
@@ -145,6 +159,15 @@ pub fn sagittarius_update(game: &mut BlimpGame, dt: f32) {
                 l.trigger(la::P_CONTINUE);
                 l.timer = 0.0;
                 l.sub = 3;
+                // sagittarius_cr ataca primero y despues espera waitLoopTime: el valor de Steam sale del
+                // segundo ataque, asi que se sincroniza al empezar la primera espera.
+                #[cfg(test)]
+                if !l.repeat {
+                    l.repeat = true;
+                    if let Some(w) = super::sync::wait_for(&[super::sync::K_SAG], sag_range, 0.0) {
+                        l.wait_loop = w;
+                    }
+                }
             }
         }
         3 => {

@@ -27,7 +27,16 @@ pub fn shoot_update(game: &mut BlimpGame, dt: f32) {
         2 => {
             l.timer += dt;
             if l.timer >= 0.7 {
-                let d = rand_range(&mut game.rng, hesitate.0, hesitate.1);
+                #[allow(unused_mut)]
+                let mut d = rand_range(&mut game.rng, hesitate.0, hesitate.1);
+                #[cfg(test)]
+                if let Some(w) = super::super::sync::wait_for(
+                    &[super::super::sync::K_SHOOT, super::super::sync::K_TORNADO],
+                    hesitate,
+                    0.0,
+                ) {
+                    d = w;
+                }
                 l.timer = d;
                 l.sub = 3;
             }

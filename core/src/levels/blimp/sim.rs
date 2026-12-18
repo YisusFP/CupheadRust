@@ -160,7 +160,12 @@ pub(super) fn pattern_director(game: &mut BlimpGame, dt: f32) {
     if game.pending != P_NONE || game.lady.state != S_IDLE {
         return;
     }
-    let pat = next_pattern(game);
+    #[allow(unused_mut)]
+    let mut pat = next_pattern(game);
+    #[cfg(test)]
+    if let Some(t) = super::sync::next_is_tornado() {
+        pat = if t { props::Pattern::Tornado } else { props::Pattern::Shoot };
+    }
     match pat {
         props::Pattern::Tornado => {
             let l = &mut game.lady;
