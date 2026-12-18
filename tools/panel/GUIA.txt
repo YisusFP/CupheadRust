@@ -1,0 +1,132 @@
+CUPHEADRUST  /  GUÍA DE DESARROLLO SIN IA
+========================================
+
+Abre D:\CupheadProyecto\Herramientas y haz doble clic en «00 ABRIR PANEL».
+Los accesos apuntan a las herramientas reales. Si modificas el código original,
+el panel utilizará la versión nueva. Mover una carpeta de destino rompe el acceso.
+
+PRIMERA PRÁCTICA · SIN CONSOLA
+
+1. En Steam pulsa «Demo sin PSP». Lee la partida ya guardada de las verduras.
+   2598 pasos y 1 HP al ganar son el resultado esperado de la PSP.
+2. Pulsa «Simular en PC» dejando la asistencia marcada. Se compila el core
+   actual y se juega sin gráficos. La referencia del 18 de diciembre daba
+   2908 pasos, KO en el paso 2598 y 1 HP. El PC sigue hasta el final del CSV.
+   Prueba a desmarcar la asistencia y repite. En esa versión pierde a los 2404.
+   Cada ejecución se guarda en ConsolaPSP\registros\pruebas-pc.
+3. En Rendimiento pulsa «Demo de rendimiento». La misma prueba en la PSP
+   a 333 MHz FREE dio 342.5 FPS de render y un pico de 18.62 ms.
+4. Pulsa «Guardar texto» si quieres conservar el resultado. «Limpiar vista»
+   solo borra lo que ves en el panel. La salida del monitor es independiente.
+
+PROBAR UN CAMBIO EN LA PSP
+
+• Si cambiaste Rust o C++, sal del juego y pulsa «Compilar Live».
+  Espera el mensaje de éxito. Si solo quieres jugar con la última compilación,
+  salta ese paso. No se actualiza el EBOOT instalado.
+• Conecta el cable sin activar Ajustes → Conexión USB. Pulsa «Abrir monitor».
+  Deja abierta la ventana negra. En la PSP abre Juego → Memory Stick → PSPLink.
+  Al arrancar el juego, pulsa «Probar conexión». OK confirma la comunicación.
+  «Datos USB recientes» solo indica que un CSV se actualizó en los últimos 6 s.
+• El monitor envía CupheadLive.prx al arrancar. Para cambiar de versión sal
+  con HOME, cierra el monitor anterior y abre el nuevo antes de PSPLink.
+  Los recursos, controles y partidas se comparten con el juego normal.
+  La prueba requiere PSPLink y los recursos de CupheadRustGU ya instalados.
+• Para cerrar el monitor usa Ctrl+C tras salir del juego. Cerrar el panel
+  deja el monitor independiente abierto. Si no responde, espera a que termine
+  la carga. Revisa el cable de datos y el dispositivo PSP Type B en Windows.
+  No abras dos monitores. El modo de almacenamiento USB es para copiar archivos.
+• Probar conexión no pulsa botones. Las flechas, X, O, cuadrado, triángulo
+  y Start sí actúan en el juego. Para combinaciones escribe por ejemplo
+  right+x o l+r+start y usa 100 ms. Se permiten 30 a 1000 ms. «Soltar»
+  libera el mando remoto. «Detener» es para grabaciones o repeticiones.
+
+GRABAR UNA PARTIDA PROPIA Y REPETIRLA
+
+1. Desde el mapa o antes de reintentar pulsa «Grabar intento». Entra al
+   nivel y juega. Graba controles, no vídeo. Límite de 180 segundos a 60 Hz.
+2. Tras la derrota, victoria o parada busca SAVED en el monitor o pulsa
+   Rendimiento → Últimos eventos. Debe existir una copia en registros\tomas.
+   La última toma es host\live_take.bin. El panel respalda la anterior
+   en registros\respaldos-panel antes de grabar o recuperar otra.
+3. Pulsa «Reproducir» antes de reintentar. Usa el mismo nivel, dificultad,
+   personaje y equipo. Selecciona Reintentar y suelta los botones.
+   Una victoria normal puede guardar progreso. Para repetir otra toma usa
+   «Recuperar toma» y elige el BIN del historial, fuera del combate.
+4. MATCH indica que coincidió el resumen de posición y vida. DIVERGED indica
+   diferencias. WRONG_LOADOUT significa equipo distinto. INVALID_OR_WRONG_LEVEL
+   pide revisar nivel y archivo. INTERRUPTED indica que la ejecución se cortó.
+
+COMPARAR CON STEAM
+
+El mod Golden Master instalado en el juego original graba con F9 y se detiene
+con F9. F10 durante la grabación pide una foto. Fuera de ella cambia la opción
+de capturar imágenes. Comprueba OutputDirectory en su configuración BepInEx.
+Conserva juntos el CSV principal, _shots.csv, _ev.csv y _boss.csv.
+El conversor actual acepta únicamente verduras Normal con Spread, Lobber,
+bomba de humo, 3 HP y medidor vacío. Máximo 3072 ticks sin pausa.
+Elige el CSV principal, nunca uno de los auxiliares ni un vídeo.
+
+• Sin asistencia se usan las entradas y el marcador de semilla del mod.
+• La casilla asistida usa los eventos de EX y 15 anillos, y la semilla
+  aproximada 1544721 ajustada para la toma 225815. No restaura el RNG de Unity.
+  Para otras grabaciones desmarca la casilla. Una victoria asistida no demuestra
+  una simulación autónoma idéntica al original.
+• En el mapa pulsa «Preparar en PSP». Entra a las verduras en Normal y suelta
+  el mando. Espera STEAM_DONE o STEAM_EARLY en la sesión actual. EARLY también
+  aparece cuando ganas antes del final. Pulsa «Comparar último resultado»
+  manteniendo el mismo CSV y casilla. Si no terminó, podrías leer la toma anterior.
+  El panel respalda los BIN de Steam anteriores. La toma propia es independiente.
+• La columna frame empieza en cero. El paso 2598 es el frame 2597. Un paso
+  equivale a 1/60 s. Compara la animación de muerte del jefe por separado de
+  la vida total de Steam, que puede llegar a cero antes por daño sobrante.
+
+FOTOS Y RENDIMIENTO
+
+• Captura PNG guarda una imagen del juego en registros\capturas. No transmite
+  vídeo. El visor de OBS usa un plugin aparte. No lo actives para PSPLink.
+• Para comparar imágenes usa dos repeticiones de la misma toma PSP. Desde
+  el mapa pulsa «Preparar repetición con fotos» antes de cada intento y
+  deja que termine. Indica de 1 a 32 ticks en orden ascendente. Con la toma
+  de 27 s puedes usar 120,400,700,1450. Elige las carpetas a1 y a2 de cada
+  intento en «Comparar dos carpetas». En comparison.csv, equal es idéntico,
+  different muestra los píxeles que cambiaron y missing indica que falta
+  una imagen. Los PNG diff resaltan diferencias. Evita medir FPS tomando fotos.
+• «Última sesión» resume combate. «Elegir sesión» acepta el CSV principal
+  CH2 de registros. «Comparar sesiones» cruza nivel, MHz y SYNC/FREE.
+  Si no coinciden esos datos no hay filas comparables. «Auditar memoria»
+  incluye mapa, cargas y liberación. Repite entrar y salir del mismo nivel
+  varias veces. Una caída sostenida de RAM libre merece revisión.
+• A 60 FPS un cuadro dura 16.67 ms. Un pico de 50 ms ocupa tres intervalos.
+  FREE mide render sin límite, la lógica permanece a 60 Hz. GE es tiempo
+  de espera gráfica. Ver detalle\ para lecturas, texturas y cuadros lentos.
+• Android requiere depuración USB y autorización ADB para «Leer móvil».
+  También puedes abrir un CSV local. No hace falta conectar la PSP.
+
+PROYECTO Y COMPILACIONES
+
+• «Pruebas Rust» ejecuta cargo test --release. Si hay FAILED guarda la salida
+  y revisa qué cambió antes de distribuir. Live y Steam tienen pruebas Python.
+• «Compilar PC» prepara la versión de escritorio. «Jugar en PC» la abre.
+  «PSP normal» regenera EBOOT y recursos en builds\psp. «Android» compila
+  el APK local. No se instala nada automáticamente en dispositivos.
+• Antes de modificar el proyecto lee BITACORA_IA.md. Proyecto → Estado Git
+  muestra archivos cambiados. Últimos commits muestra autor y código corto.
+  Ningún botón hace commit, publica en GitHub ni envía archivos a terceros.
+• «07 Avanzado» agrupa scripts por tarea. Los accesos individuales abren
+  su código en Bloc de notas. pack y repack generan recursos, gen genera
+  datos o código, check y test verifican resultados, dump inspecciona
+  estructuras. No ejecutes generadores a ciegas. Algunos sustituyen archivos.
+  Las carpetas con scripts originales sí contienen programas ejecutables.
+
+SI EL PANEL NO ABRE
+
+Desde la raíz D:\CupheadProyecto\Unificado\CupheadRustByYisusFP
+abre una terminal y ejecuta python tools\panel\panel.py para ver el error.
+El panel usa Python 3 con Tkinter. Para comparar imágenes necesita Pillow
+y NumPy. Compilar Live usa Rust nightly y PSPSDK en WSL Ubuntu-24.04.
+Simular en PC requiere Visual Studio Build Tools 2022 y Rust.
+Para reconstruir los accesos en esta distribución usa PowerShell desde la raíz
+y ejecuta .\tools\panel\crear_accesos.ps1
+Los accesos no son una copia de seguridad. Conserva también ConsolaPSP,
+los recursos locales y las trazas de Steam que Git no guarda.

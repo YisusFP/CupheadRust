@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 13:17 · Codex · Panel de herramientas de desarrollo
+- Qué: panel Tkinter, guía en español y accesos organizados en D:/CupheadProyecto/Herramientas. Incluye PSP Live, Steam, capturas, análisis, Android, builds y consultas Git.
+- Por qué: permitir a Yisus ejecutar las pruebas sin depender de una IA.
+- Archivos: tools/panel/{panel.py,GUIA.txt,crear_accesos.ps1,live.cmd,prueba_pc.cmd,test_panel.py}.
+- Decisiones: accesos regenerables a las herramientas existentes. Los scripts avanzados se abren como texto. Restauración de tomas con validación y respaldo. Dos demos locales.
+- Descartado: mover los SDK, el monitor o scripts con rutas relativas. No se instala nada en dispositivos.
+- Verificado: 189 enlaces y destinos locales, arranque de las seis pestañas, tres pruebas del panel, auditoría CH2, comparación de sesiones, 12 pares PNG y simulación PC 2908 ticks con 1 HP y KO 2598.
+- Estado: uso local desde 00 ABRIR PANEL. Para recrear accesos ejecutar tools/panel/crear_accesos.ps1 desde la misma distribución de carpetas.
+- Pendiente: probar botones con el dispositivo, compilaciones de plataforma y lectura ADB desde el panel. Las demos usan archivos locales fuera de Git.
+
 ## 2026-12-18 12:44 · Codex · Victoria de verduras con reloj asistido en PSP-1000
 - Qué: disparos básicos tras cambiar a Spread/Lobber durante EX, origen de pose EX y temporizador compartido. Explosión de Lobber contra múltiples receptores y semiejes 75/35 de CarrotHitbox. Perfil opcional de eventos de Steam.
 - Por qué: faltaba carga para el cuarto EX y sobrevivían mini zanahorias alcanzadas.
