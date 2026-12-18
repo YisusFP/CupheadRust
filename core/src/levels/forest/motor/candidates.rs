@@ -1,7 +1,7 @@
 //! Conservative X buckets shared by Forest and Tree. The exact tests remain
 //! BoxCast and circle_hits_box. Preserve scene order even across bucket edges.
 use super::{COL_CAM_LEFT, COL_CAM_RIGHT, COL_LEVEL_GROUND, GROUND, WALL, Dir};
-use super::super::scene_gen::{COLLIDERS, LEVEL_BOTTOM_ENABLED};
+use super::super::scene_gen::{COLLIDERS, LEVEL_BOTTOM_ENABLED, MOVERS, MOSQS};
 
 const WORDS: usize = (COLLIDERS.len() + 3).div_ceil(32);
 const BINS: usize = 108;
@@ -21,8 +21,24 @@ static INDEX: [[Bits; BINS]; 4] = {
         let c = &COLLIDERS[i];
         // |cos|*hw + |sin|*hh <= hw + hh. Sag only changes Y.
         let radius = c.hw + c.hh + 1.0;
-        let mut b = if c.mover >= 0 { 0 } else { bucket(c.cx - radius) };
-        let end = if c.mover >= 0 { BINS - 1 } else { bucket(c.cx + radius) };
+        // Cover spawn AND the whole tween, not just the current position.
+        // Mosquito platforms move only vertically. Preserve the original
+        // collider order when multiple paths intersect a bucket.
+        let mut x = c.cx;
+        let mut span = radius;
+        if c.mover >= 0 {
+            let j = c.mover as usize;
+            if j < MOVERS.len() {
+                let m = &MOVERS[j];
+                x += m.ox;
+                span += m.p0.0.abs() + m.p1.0.abs();
+            } else {
+                let q = &MOSQS[j - MOVERS.len()];
+                x += q.x + q.plat.0;
+            }
+        }
+        let mut b = bucket(x - span);
+        let end = bucket(x + span);
         while b <= end {
             let bit = 1 << (i % 32);
             index[c.kind as usize][b][i / 32] |= bit;
@@ -101,4 +117,20 @@ pub(crate) fn cast(kind: u8, d: Dir, x: f32, half_lat: f32, max: f32) -> Candida
 #[inline]
 pub(crate) fn solids(x: f32, r: f32) -> Candidates {
     range(SOLID, x - r, x + r)
+}
+
+#[test]
+fn moving_colliders_cover_spawn_and_full_path() {
+    let mut movers = super::super::movers::init_movers();
+    for _ in 0..600 {
+        for (i, c) in COLLIDERS.iter().enumerate().filter(|(_, c)| c.mover >= 0) {
+            let x = c.cx + movers[c.mover as usize].x;
+            for edge in [x - c.hw, x, x + c.hw] {
+                assert!(range(c.kind as usize, edge, edge).any(|id| id as usize == i));
+            }
+        }
+        for (m, s) in MOVERS.iter().zip(&mut movers) {
+            super::super::movers::step_mover(m, s, 1.0 / 60.0);
+        }
+    }
 }

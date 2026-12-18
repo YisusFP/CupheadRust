@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 14:08 · Codex · Árbol y diagnóstico Live
+- Qué: índice X conservador de plataformas móviles en ambos Run & Gun, comprobar solo el padre de mosquito. En Live, limitar recuperación costosa del árbol y retener páginas 3 y 9. Compactación local al saturar y CHS independiente.
+- Por qué: sesión 20261218-135248-943164, seis ticks en X=7500..7800, tree_atlas_9 reaparece a X~7530. overwritten era local, no prueba pérdidas USB.
+- Archivos: core/src/levels/{forest/motor/candidates.rs,tree/enemies/platforms.rs}, platforms/psp/{main.cpp,gu_world.cpp,diagnostic.cpp,tree_perf.h,check_tree_perf.cpp}, tools/panel/GUIA.txt y MAPA.md.
+- Decisiones: conservar pasos de 1/60, limitar deuda a seis más fracción, preservar pico y totales por grupos. En CHS overwritten registra fallos de salida. Sin cambios de calidad.
+- Descartado: ampliar RAM o escribir en la tarjeta en combate. No publicar recursos ni registros.
+- Verificado: cargo test --release 372/372, incluidas trazas y dos pruebas nuevas. Rust PSP con los tres avisos MIPS habituales, PRX 79BAC9F7 verificado en host. MSVC 5131 muestras a 234 filas, tiempos, conteos y picos intactos.
+- Estado: monitor en PC listo, juego instalado intacto.
+- Pendiente: validar en hardware a 133, 100 y 80 MHz. Comparar tiempo por tick, duración, latencia y posibles desalojos al retener dos páginas. A baja frecuencia puede ralentizarse la simulación.
+
 ## 2026-12-18 13:51 · Codex · Pruebas manuales de 66 y 50 MHz
 - Qué: dos perfiles después de 80 MHz, lectura de CPU/bus y guía de prueba.
 - Por qué: explorar el margen inferior tras confirmar 99 y 79 MHz en las verduras (20261218-134506-367915).

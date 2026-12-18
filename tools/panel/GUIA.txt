@@ -182,3 +182,50 @@ Para reconstruir los accesos en esta distribución usa PowerShell desde la raíz
 y ejecuta .\tools\panel\crear_accesos.ps1
 Los accesos no son una copia de seguridad. Conserva también ConsolaPSP,
 los recursos locales y las trazas de Steam que Git no guarda.
+
+PRUEBA REPRODUCIBLE · TREETOP TROUBLE
+Desde la raíz, con Rust nightly + rust-src en Windows y PSPSDK en
+Ubuntu-24.04 (WSL, /opt/pspdev), ejecuta tools\panel\live.cmd.
+Usa el monitor y PSPLink como arriba. No hace falta copiar el PRX a la PSP.
+Mantén los mismos recursos, personaje, arma, filtro y modo FREE entre pruebas.
+Prueba 133 y 100 MHz antes de bajar a 80. Repite el recorrido y dispara
+al pasar por X=7500..7800 y X=10300..10900. Para comparar dos versiones
+usa la misma grabación y comprueba posición y vida a igual tick.
+Evita capturas y suspensiones durante la medición.
+
+Lectura de ConsolaPSP\registros (nombres con fecha y hora)
+- CSV principal. Filtra escena=10, nivel=7 y separa intento, mhz y sync.
+  FPS = 1000000 * suma(cuadros) / suma(intervalo_us). Compara max_us
+  y duración además del promedio. FREE cuenta presentaciones, no pasos.
+- detalle\mismo-nombre.csv. Cada CHS recibido describe un cuadro lento.
+  Divide rust_us entre ticks si ticks>0. tex_copy_us incluye descompresión
+  y puede estar dentro de draw_us. No sumes estas columnas. texture es
+  una pista, puede haber varias páginas en un cuadro. Los huecos en seq
+  también incluyen cuadros rápidos. No equivalen a pérdidas de paquetes.
+- latencia\mismo-nombre.csv. RTT incluye la espera PSP. Revisa SIN_ACK
+  por separado. La medición termina antes de la presentación en pantalla.
+- Referencia local 20261218-135248-943164. En el árbol a 79 MHz hubo
+  dos intentos con 54,16 FPS combinados y un máximo de 107,74 ms.
+  Las rutas y el tiempo jugado varían. No es un benchmark determinista.
+
+Búfer de diagnóstico de Live
+El campo overwritten de CHS en esta revisión cuenta errores al escribir
+o vaciar stdout antes de la fila actual. No confirma recepción en el PC.
+En versiones anteriores contaba sobrescrituras locales de la PSP.
+En perf-gu.csv de la tarjeta, al llenarse 256 registros lentos se agrupan
+pares consecutivos del mismo intento y nivel. slow_peak conserva frames
+y elapsed_us acumulados de esos cuadros lentos. El resto de sus campos
+describe el peor cuadro del grupo, no el total. No usar para calcular FPS.
+Si no hay pares combinables se mantiene la rotación normal del búfer.
+El CSV del PC conserva los cuadros lentos individuales que recibe.
+
+Para comprobar la compactación desde Developer PowerShell de Visual Studio
+en la raíz del proyecto, cambia $csv por un detalle con más de 256 filas
+e intentos de 1 a 63. No necesitas conectar la consola.
+  cl /nologo /std:c++17 /EHsc platforms\psp\check_tree_perf.cpp /Fo"$env:TEMP\check_tree_perf.obj" /Fe"$env:TEMP\check_tree_perf.exe"
+  Import-Csv $csv | ForEach-Object {"$($_.attempt) $($_.level) $($_.max_us)"} | & "$env:TEMP\check_tree_perf.exe"
+
+El árbol en Live presenta al completar dos o más pasos si la lógica ya
+consumió 16,67 ms. Conserva hasta seis pasos pendientes y la fracción.
+Si la sobrecarga persiste se puede perder tiempo de simulación. Verifica
+también cuánto tarda el personaje en completar la misma secuencia.

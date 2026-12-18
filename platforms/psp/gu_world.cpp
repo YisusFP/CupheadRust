@@ -571,6 +571,11 @@ void gu_draw(const GameState& state) {
             spend_prediction();
         }else if(state.level_id==LEVEL_TREE && stage==2 && stage_in_ram()){
             extern bool live_warm_cached(Sprite);
+            // Keep the two opening sheets until their next use without
+            // decoding a whole page on the critical approach to the climb.
+            extern void live_touch(Sprite);
+            if(state.x<6150)live_touch(art.tree[3]);
+            if(state.x<7700)live_touch(art.tree[9]);
             // One forward pass per attempt, only pages already in compressed RAM.
             static const struct {float x; const Sprite& page;} lead[]={
                 {300,art.tree_en[16]},{400,art.tree_en[15]},
@@ -578,6 +583,8 @@ void gu_draw(const GameState& state) {
                 // succession around x=1490..1650. Stagger the earlier decodes.
                 {650,art.tree_en[3]},{800,art.tree_en[4]},{950,art.tree_en[5]},
                 {1050,art.tree_en[10]},{1200,art.tree_en[13]},
+                // Retry can start with either opening sheet already evicted.
+                {5200,art.tree[3]},{6750,art.tree[9]},
                 // Avoid competing with the busy section around x=7400..8400.
                 {8440,art.tree[10]},{8600,art.tree[1]},{8850,art.tree_en[11]},
                 {9100,art.tree[6]},{9200,art.tree_en[2]},{9250,art.tree_en[15]},

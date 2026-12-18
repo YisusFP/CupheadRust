@@ -1,4 +1,5 @@
 #include "live.h"
+#include "tree_perf.h"
 #ifdef CUPHEAD_LIVE
 #include <unistd.h>
 #include <pspiofilemgr.h>
@@ -483,7 +484,11 @@ int main() {
             tracker={};
             previous_loop=nullptr;
             weapon_pending=false;
-        }else accumulator+=(elapsed>100000 ? 100000 : elapsed)*60;
+        }
+#ifdef CUPHEAD_LIVE
+        else if(state.level_id==LEVEL_TREE)accumulator=treeperf::accrue(accumulator,elapsed);
+#endif
+        else accumulator+=(elapsed>100000 ? 100000 : elapsed)*60;
         while(accumulator>=1000000) {
             frame.game.jump_pressed=tracker.pending_jump;
             frame.game.dash_pressed=tracker.pending_dash;
@@ -529,6 +534,10 @@ int main() {
                 live_pad::request_tick(live::attempt,tape::index,tape::data.h.checksum);
                 break;
             }
+            // Never change dt or skip tape inputs. Present, then spend
+            // remaining debt next frame instead of blocking for six slow ticks.
+            if(state.level_id==LEVEL_TREE &&
+               treeperf::yield_render(perf::frame.ticks,perf::frame.logic))break;
 #endif
         }
         if(state.level_id==LEVEL_DEVIL && state.devil.underground && !hell) {

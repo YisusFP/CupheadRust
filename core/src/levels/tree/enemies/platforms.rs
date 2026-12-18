@@ -33,24 +33,30 @@ pub fn step_platforms(g: &mut ForestGame, _dt: f32) {
             }
         }
     });
-    for k in 0..super::super::scene_gen::MOSQS.len() {
-        let i = super::super::movers::N_PINGPONG + k;
-        let on = super::super::scene_gen::COLLIDERS
-            .iter()
-            .enumerate()
-            .any(|(c, col)| col.mover as i16 == i as i16 && g.col_enabled(c as i16));
-        if !on && g.parent >= 0 && super::super::scene_gen::COLLIDERS[g.parent as usize].mover as i16 == i as i16 {
-            // TreePlatformingLevelMosquito.KillPlatform: platform.transform.DetachChildren() suelta al jugador sin
-            // ClearParent (conserva la escala en mundo); el Move() siguiente ya no va en su espacio local
-            // (Steam 150445 f6034: 8.166 px en vez de 7.676).
-            g.parent = -1;
-            g.local_par = -1;
-            // KillPlatform corre en la fase de colisiones, antes del Update del cuadro anterior: su SetScale ya
-            // fue sin padre (escala 1; Steam 150445 f6034 vuelve a 25 de ancho)
-            if g.scaled_last {
-                g.sx_world = 1.0;
-                g.sx_pending = 1.0;
-            }
+    // Only the current parent can detach the player. Check all its
+    // colliders, as before, even if a future platform has several.
+    if g.parent < 0 {
+        return;
+    }
+    let parent = super::super::scene_gen::COLLIDERS[g.parent as usize].mover;
+    if parent < super::super::movers::N_PINGPONG as i8 {
+        return;
+    }
+    let on = super::super::scene_gen::COLLIDERS
+        .iter()
+        .enumerate()
+        .any(|(c, col)| col.mover == parent && g.col_enabled(c as i16));
+    if !on {
+        // TreePlatformingLevelMosquito.KillPlatform: platform.transform.DetachChildren() suelta al jugador sin
+        // ClearParent (conserva la escala en mundo); el Move() siguiente ya no va en su espacio local
+        // (Steam 150445 f6034: 8.166 px en vez de 7.676).
+        g.parent = -1;
+        g.local_par = -1;
+        // KillPlatform corre en la fase de colisiones, antes del Update del cuadro anterior: su SetScale ya
+        // fue sin padre (escala 1; Steam 150445 f6034 vuelve a 25 de ancho)
+        if g.scaled_last {
+            g.sx_world = 1.0;
+            g.sx_pending = 1.0;
         }
     }
 }

@@ -1,5 +1,6 @@
 #include "native.h"
 #include "diagnostic.h"
+#include "tree_perf.h"
 #include <cstdio>
 #include <psppower.h>
 #include "map_perf.h"
@@ -29,10 +30,10 @@ template<unsigned N> struct Ring {
                 t.draw,t.swap,t.bytes,t.async_us,t.hits,t.misses,t.prefetched,t.calls,t.errors,overwritten,
                 t.texture?t.texture:"",t.longest_read,v.attempt,t.slot_waits,t.deferred,t.bg_read_us,t.underruns);
     }
-    void write(FILE *out,const char *kind){
+    void write(FILE *out,const char *kind,const char *grouped=nullptr){
         for(unsigned i=used>N?used-N:0;i<used;++i)
             row([out](const char* fmt,auto... args){std::fprintf(out,fmt,args...);},
-                kind,data[i%N],used>N?used-N:0);
+                grouped && data[i%N].count>1?grouped:kind,data[i%N],used>N?used-N:0);
     }
 };
 // Detail is drained between fights. Totals cover the whole session even
@@ -42,15 +43,15 @@ Ring<256> slow;
 #ifdef CUPHEAD_LIVE
 // Emit at most one complete line per frame. Sending half a second of
 // accumulated rows at once delayed simulation by up to 45 ms at 133 MHz.
+unsigned unsent=0;
 void sendSlow(const Record& r){
     char line[640]; // 37 decimal fields, separators, tag and a 63-byte path.
     slow.row([&](const char* fmt,auto... args){
         const int n=std::snprintf(line,sizeof line,fmt,args...);
         if(n>0 && n<int(sizeof line)){
-            std::fwrite(line,1,n,stdout);
-            std::fflush(stdout);
-        }
-    },"CHS",r,slow.used>256?slow.used-256:0);
+            if(std::fwrite(line,1,n,stdout)!=unsigned(n) || std::fflush(stdout)!=0)++unsent;
+        }else ++unsent;
+    },"CHS",r,unsent);
 }
 #endif
 Ring<32> loads;
@@ -155,10 +156,13 @@ void end(const GameState &s,bool loading,bool retry){
     }
     if(window.elapsed>=500000)flush();
     // Separate display waits from work on result screens.
-    if(!r.mode && dt>16666)slow.push(r);
+    if(!r.mode && dt>16666){
 #ifdef CUPHEAD_LIVE
-    if(!r.mode && dt>16666)sendSlow(r);
+        sendSlow(r); // Raw PC samples are independent of the local archive.
+        if(slow.used==256)slow.used=treeperf::compact(slow.data);
 #endif
+        slow.push(r);
+    }
 }
 void save(){
     save_devil_detail();
@@ -174,7 +178,7 @@ void save(){
         "async_latency_us,hits,misses,prefetched,draw_calls,errors,overwritten,texture,longest_read_us,attempt,slot_waits,slot_deferred,music_worker_us,music_underruns\n",out);
     loads.write(out,"window");
     windows.write(out,"window");
-    slow.write(out,"slow");
+    slow.write(out,"slow","slow_peak");
     const bool ok=!std::ferror(out);
     if(std::fclose(out)==0 && ok){
         appended=true;
