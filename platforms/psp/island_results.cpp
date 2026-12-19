@@ -3,6 +3,7 @@
 #include "live_tape.h"
 #endif
 #include "island.h"
+#include "quick_setup.h"
 #include "isle_stream.h"
 #include ".isle/render.h"
 #include ".isle/bitmap_font.h"
@@ -94,6 +95,11 @@ void anticipate_results(const GameState& s){
 #ifdef CUPHEAD_LIVE
 unsigned live_config(const GameState& s){
     auto& i=island;
+    if(i.quick){
+        auto q=practice::active;
+        q.difficulty=s.difficulty;q.primary=s.weapon_primary;q.secondary=s.weapon_secondary;
+        return q.signature(s.level_id==LEVEL_TREE || s.level_id==LEVEL_FOREST,practice::oldTape);
+    }
     unsigned v=s.difficulty;
     auto add=[&](unsigned n){v=(v^n)*16777619u;};
     add(i.quick);add(s.weapon_primary);add(s.weapon_secondary);
@@ -120,7 +126,21 @@ void campaign_level(GameState&s){
         if(i.entry>=1 && i.entry<=5)
             finish.prev_has_regular=profile_isle1_contracts_mask(p)&(1u<<(i.entry-1));
     }
-    finish.is_mugman=!i.quick&&i.save().is_mugman;
+    const bool run=s.level_id==LEVEL_FOREST || s.level_id==LEVEL_TREE;
+    if(i.quick){
+        practice::active=practice::settings;
+        practice::oldTape=false;
+#ifdef CUPHEAD_LIVE
+        if(tape::mode==tape::Replay && !tape::steam){
+            practice::Setup saved;
+            if(practice::recover(tape::data.h.config,s.level_id==LEVEL_BLIMP,run,saved,practice::oldTape))
+                practice::active=saved;
+            else {tape::mode=tape::Off;tape::report("WRONG_LOADOUT");}
+        }
+        if(tape::steam)practice::active={};
+#endif
+    }
+    finish.is_mugman=i.quick?practice::active.mug:i.save().is_mugman;
     gu_character(finish.is_mugman);
     coins=0;recorded=false;
     g_equipped_charm=CHARM_NONE;
@@ -132,7 +152,17 @@ void campaign_level(GameState&s){
         return;
     }
 #endif
-    if(i.quick)return;
+    if(i.quick){
+        const auto& q=practice::active;
+        game_set_difficulty(&s,q.difficulty);
+        if(s.level_id!=LEVEL_BLIMP)game_set_weapon(&s,q.primary,q.secondary);
+        game_set_charm(&s,q.charm);
+        g_equipped_charm=q.charm;
+        game_set_super(&s,q.super);
+        game_set_plane_bomb(&s,q.bombs);
+        if(run)platforming_set_saved_coins(&s,q.coins);
+        return;
+    }
     game_set_difficulty(&s,i.difficulty);
     if(s.level_id!=LEVEL_BLIMP && s.level_id!=LEVEL_SHMUP_TUTORIAL)
         game_set_weapon(&s,p.shot_a,slot_shot_b(p));

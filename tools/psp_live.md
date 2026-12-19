@@ -165,6 +165,30 @@ En `TREE_CACHE`, `slices` cuenta bloques anticipados antes del último de cada p
 Una página que se pide sin anticipación se decodifica de una vez. No se cuenta en demand.
 Para comparar, vuelve al mapa entre intentos y usa la misma grabación, frecuencia y modo de pantalla.
 
+## Práctica desde el título
+
+Pulsa SELECT en el título o el menú principal. Hay seis combates, Forest Follies y Treetop Trouble.
+Con X abre la configuración del nivel. Arriba y abajo recorren las filas, izquierda y derecha cambian
+valores y X sobre Jugar inicia. Triángulo restablece el equipo y círculo vuelve. L + R + START abre
+los ajustes de PSP. SELECT durante el combate regresa a la lista. La práctica no otorga progreso.
+
+En Live prepara una toma con el panel antes de pulsar Jugar. Una repetición usa su propio equipo,
+aunque el menú muestre tus ajustes manuales. Se comprueba la firma CLR1 del mapa o del antiguo
+selector. Las tomas de avión conservan armas del avión y las de Run & Gun recuperan las monedas.
+
+Para repetir una lista desde el PC, abre el selector y deja el cursor sobre The Root Pack.
+Desde la raíz del repositorio, usando las rutas de tu PC, ejecuta por ejemplo
+
+~~~powershell
+python tools/psp_practice.py D:/CupheadProyecto/ConsolaPSP toma1.bin toma2.bin
+~~~
+
+Usa archivos archivados en registros/tomas. Si el cursor empieza en otra fila, añade --cursor N
+(0 verduras, 1 Goopy, 2 ranas, 3 flor, 4 avión, 5 Diablo, 6 bosque, 7 árbol). Deja los controles
+libres. El script valida cada toma, carga una copia en host/live_take.bin y restaura el archivo
+previo al terminar. MATCH compara la trayectoria de posición y vida del jugador. DIVERGED indica
+diferencias e INTERRUPTED una salida anticipada. No se comparan píxeles ni estados completos del jefe.
+
 ## Repetir una partida a 60 ticks por segundo
 
 Desde la raíz del proyecto, con CupheadLive conectado y en el mapa o selector, ejecuta `python tools/psp_pad.py D:/CupheadProyecto/ConsolaPSP record`. Espera CHT,ARM_RECORD antes de iniciar el nivel. Al morir, ganar, salir del nivel o alcanzar 10800 ticks, el monitor guarda una copia en registros/tomas y publica la más reciente en host/live_take.bin. Espera «Toma guardada» antes de reproducirla.

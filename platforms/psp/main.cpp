@@ -199,23 +199,91 @@ static const Fight fights[]={
     {"Aeroplane","tutorial",game_init_shmup_tutorial},
     {"Die House","dicegate_full",game_init_dice_gate},
 };
-constexpr int total=6;
+#include "quick_setup.h"
+constexpr int total=8;
 static GameState state;
 #include "power_lab.h"
 #include "psp_options.h"
 static AudioEngine engine;
 static SoundBank bank;
 
+static bool setupOpen=false;
+static int setupRow=0;
+static bool selector_step(int& choice,unsigned edge){
+    using practice::settings;
+    if(!setupOpen){
+        if(edge&PSP_CTRL_UP)choice=(choice+total-1)%total;
+        if(edge&PSP_CTRL_DOWN)choice=(choice+1)%total;
+        if(edge&PSP_CTRL_CROSS){setupOpen=true;setupRow=0;}
+        return false;
+    }
+    if(edge&(PSP_CTRL_CIRCLE|PSP_CTRL_SELECT)){setupOpen=false;return false;}
+    const bool plane=choice==4, run=choice>=6;
+    const int count=plane?5:7;
+    if(edge&PSP_CTRL_UP)setupRow=(setupRow+count-1)%count;
+    if(edge&PSP_CTRL_DOWN)setupRow=(setupRow+1)%count;
+    if(edge&PSP_CTRL_TRIANGLE)settings={};
+    if(!setupRow && (edge&PSP_CTRL_CROSS)){setupOpen=false;return true;}
+    int delta=edge&PSP_CTRL_LEFT?-1:edge&(PSP_CTRL_RIGHT|PSP_CTRL_CROSS)?1:0;
+    if(!delta)return false;
+    auto cycle=[&](unsigned& v,int n){v=(int(v)+delta+n)%n;};
+    auto& q=settings;
+    switch(setupRow){
+    case 1: q.mug^=1;break;
+    case 2: if(run)q.coins=q.coins?0:31;else cycle(q.difficulty,3);break;
+    case 3:
+        if(plane)q.bombs^=1;
+        else {cycle(q.primary,6);if(q.primary==q.secondary)q.secondary=255;}
+        break;
+    case 4:
+        if(plane)cycle(q.charm,8);
+        else {
+            unsigned v=q.secondary==255?6:q.secondary;
+            do{cycle(v,7);}while(v==q.primary);
+            q.secondary=v==6?255:v;
+        }
+        break;
+    case 5: cycle(q.charm,8);break;
+    case 6: q.super^=1;break;
+    }
+    return false;
+}
+
 static void menu_frame(int choice) {
     gu_begin();
     SDL_Renderer r={{31,25,38,255},SDL_BLENDMODE_NONE};
     SDL_RenderClear(&r);
-    char title[640];
-    int n=snprintf(title,sizeof title,"\n\n\n     CUPHEAD RUST    /    PSP\n\n     Elige un combate\n\n");
-    for(int i=0;i<total;i++)
-        n+=snprintf(title+n,sizeof title-n,"     %c   %s\n\n",choice==i?'>':' ',fights[i].name);
-    snprintf(title+n,sizeof title-n,"\n     %s\n\n     START  Pausa           SELECT  Volver\n     L + R + START  Ajustes PSP",
-        "Arriba / Abajo       X  Jugar");
+    char title[768];
+    int n=snprintf(title,sizeof title,"\n\n     PRACTICA   /   SIN GUARDAR\n\n");
+    auto row=[&](bool on,const char* label,const char* value){
+        n+=snprintf(title+n,sizeof title-n,"     %c  %-21s %s\n\n",on?'>':' ',label,value);
+    };
+    if(!setupOpen){
+        for(int i=0;i<total;i++)row(choice==i,fights[i].name,i>=6?"Run & Gun":"");
+    }else{
+        const auto& q=practice::settings;
+        const char* shots[]={"Peashooter","Spread","Chaser","Lobber","Charge","Roundabout"};
+        const char* charms[]={"Ninguno","Corazon","Corazon doble","Cafe","Humo","Parry","Salvavidas","Afilador"};
+        const char* modes[]={"Simple","Normal","Experto"};
+        row(setupRow==0,"Jugar",fights[choice].name);
+        row(setupRow==1,"Personaje",q.mug?"Mugman":"Cuphead");
+        if(choice>=6)row(setupRow==2,"Monedas recogidas",q.coins?"Todas":"Ninguna");
+        else row(setupRow==2,"Dificultad",modes[q.difficulty]);
+        if(choice==4)row(setupRow==3,"Bomba del avion",q.bombs?"Si":"No");
+        else {
+            row(setupRow==3,"Arma A",shots[q.primary]);
+            row(setupRow==4,"Arma B",q.secondary==255?"Ninguna":shots[q.secondary]);
+        }
+        row(setupRow==(choice==4?4:5),"Amuleto",charms[q.charm]);
+        if(choice!=4)row(setupRow==6,"Super",q.super?"Rayo":"Ninguno");
+    }
+    const char* status="";
+#ifdef CUPHEAD_LIVE
+    if(tape::armed==tape::Replay)status="Repeticion: equipo automatico";
+    if(tape::armed==tape::Capture)status="Grabacion preparada";
+#endif
+    snprintf(title+n,sizeof title-n,"     %s\n     %s\n     O Volver    L + R + START Ajustes PSP",
+        status,setupOpen?"Izq/Der Cambiar   X Elegir   Triangulo Reiniciar":"Arriba / Abajo     X Configurar");
     gu_present(title,nullptr);
 }
 
@@ -391,12 +459,10 @@ int main() {
             if(requested<0){powerlab::sample(-2,true);continue;}
             choice=requested;
         }else if(menu){
-            if(edge&(PSP_CTRL_CIRCLE|PSP_CTRL_SELECT)){
+            if(!setupOpen && (edge&(PSP_CTRL_CIRCLE|PSP_CTRL_SELECT))){
                 quick=false;campaign_return(true);continue;
             }
-            if(edge & PSP_CTRL_UP) choice=(choice+total-1)%total;
-            if(edge & PSP_CTRL_DOWN) choice=(choice+1)%total;
-            if(!(edge & PSP_CTRL_CROSS)) {
+            if(!selector_step(choice,edge)) {
                 menu_frame(choice);
 #ifdef CUPHEAD_LIVE
                 live::frame(live::Selector,999,0,true);

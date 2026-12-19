@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-19 00:35 · Codex · Selector de práctica y tanda CLR1
+- Qué: SELECT incluye ambos Run & Gun y configuración temporal. Live reconoce equipo de mapa y selector anterior. Script de pruebas desde PC.
+- Por qué: ejecutar los ocho niveles sin entrar al mapa ni dar progreso.
+- Archivos: platforms/psp/{main.cpp,island_results.cpp,quick_setup.h}, tools/{psp_practice.py,psp_live.md}.
+- Decisiones: recuperar perfil compatible y verificar la firma antes de reproducir. Restaurar live_take.bin al salir.
+- Descartado: pulsar SELECT dos segundos después del final. EXPIRED en tarjeta de verduras. Esperar escena estable.
+- Verificado: compilación Live 8B5B1A2346899ECD y objetos normales. Prueba MSVC de filas, equipos y 32 máscaras de monedas. PSP-1000 sesión 20261219-002214-166105, 333 MHz libre ME apagado, MATCH en los cinco jefes de Isla 1 y los dos Run & Gun. Diablo 1783085895 llegó a llanto tras 52.34 s en fase 3 y murió el jugador al tick 7942. Toma anterior restaurada por hash.
+- Estado: probado en Live desde PC. Selector en primera fila. Sin instalación normal.
+- Pendiente: grabar victoria del Diablo si se desea comparar toda la fase final. Hilda con ME queda fuera de esta tanda.
+
 ## 2026-12-19 00:05 · Codex · Salida de la fase de manos del Diablo
 - Qué: avanzar la oleada pendiente durante la espera de Whince_End sin iniciar ataques.
 - Por qué: intento 17, semilla 1783085895, 130.43 s en estado 9. La espera impedía descontar los murciélagos restantes.
