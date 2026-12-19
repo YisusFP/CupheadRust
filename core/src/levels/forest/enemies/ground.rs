@@ -1,6 +1,6 @@
 //! PlatformingLevelGroundMovementEnemy (BlobRunner y FlowerGrunt): FixedUpdate = HandleRaycasts + HandleFalling +
 //! Move; Turn/Jump/floatLand como corrutinas explicitas (ground_co.rs). Ver PlatformingLevelGroundMovementEnemy.cs.
-use super::super::game::ForestGame;
+use super::super::game::Terrain;
 use super::super::geom::{CEIL, Dir, GROUND};
 use super::props::*;
 use super::types::*;
@@ -130,7 +130,7 @@ impl Ground {
 }
 
 /// OnGrounded().
-fn on_grounded(e: &mut Ground, down_col: i16, g: &ForestGame) {
+fn on_grounded(e: &mut Ground, down_col: i16, g: &Terrain) {
     if !e.grounded && e.able_to_land {
         let m = mover_of(down_col);
         if m >= 0 {
@@ -154,7 +154,7 @@ pub fn leave_ground(e: &mut Ground) {
 }
 
 /// HandleRaycasts(). Devuelve true si hay que llamar a Turn().
-pub fn raycasts(e: &mut Ground, g: &ForestGame, px: f32) -> bool {
+pub fn raycasts(e: &mut Ground, g: &Terrain, px: f32) -> bool {
     let flag = e.up_able;
     let (cx, cy, hw, hh) = e.bounds();
     e.up_able = true;
@@ -221,7 +221,7 @@ pub fn fall_and_move(e: &mut Ground, dt: f32) {
 
 /// PlatformingLevelGroundMovementEnemy.FixedUpdate (BlobRunner: no corre derretido).
 /// `prev` = posicion de cada mover en el cuadro anterior (el hijo de una LevelPlatform se mueve con ella).
-pub fn fixed(e: &mut Ground, g: &ForestGame, dt: f32, px: f32, prev: &[(f32, f32)]) {
+pub fn fixed(e: &mut Ground, g: &Terrain, dt: f32, px: f32, prev: &[(f32, f32)]) {
     if e.parent >= 0 {
         let s = &g.movers[e.parent as usize];
         let p = prev[e.parent as usize];
@@ -254,7 +254,7 @@ pub fn render_checks(e: &mut Ground, cam: &super::super::camera::Cam) {
 
 /// GoToGround(): baja al primer suelo bajo el collider (sin plataformas que se atraviesan) y se destruye si no lo
 /// hay o si no hay suelo justo delante.
-pub fn go_to_ground(e: &mut Ground, g: &ForestGame, px: f32) {
+pub fn go_to_ground(e: &mut Ground, g: &Terrain, px: f32) {
     e.play(GA_RUN);
     let (cx, cy, hw, hh) = e.bounds();
     let mut hits = [Hit { point: 0.0, dist: 0.0, col: -1 }; 8];

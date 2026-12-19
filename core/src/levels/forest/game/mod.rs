@@ -40,7 +40,7 @@ pub const COIN_RANGE: f32 = 100.0;
 pub const WIN_SCREEN_T: f32 = 3.425;
 
 #[derive(Clone, Copy)]
-pub struct ForestGame {
+pub struct Terrain {
     pub cam: Cam,
     pub movers: [MoverState; N_MOVERS],
     pub sag: [SagState; MAX_SAG],
@@ -83,6 +83,12 @@ pub struct ForestGame {
     pub pit_extra: f32,
     /// Sin bajas por dano al terminar el nivel (Level.ScoringData.pacifistRun -> rango P).
     pub pacifist_run: bool,
+}
+
+// Split borrows let enemy AI query terrain without copying all enemies twice per tick.
+#[derive(Clone, Copy)]
+pub struct ForestGame {
+    pub terrain: Terrain,
     /// Enemigos del nivel (enemies/).
     pub en: super::enemies::Enemies,
 }
@@ -99,7 +105,15 @@ pub fn game_ref(state: &GameState) -> &ForestGame {
 
 const _: () = assert!(COLLIDERS.len() <= 64 * 3);
 
-impl ForestGame {
+impl core::ops::Deref for ForestGame {
+    type Target = Terrain;
+    fn deref(&self) -> &Terrain { &self.terrain }
+}
+impl core::ops::DerefMut for ForestGame {
+    fn deref_mut(&mut self) -> &mut Terrain { &mut self.terrain }
+}
+
+impl Terrain {
     pub fn col_enabled(&self, i: i16) -> bool {
         i < 0 || i as usize >= COLLIDERS.len() || self.disabled[i as usize / 64] & (1u64 << (i as usize % 64)) == 0
     }
@@ -143,7 +157,7 @@ pub fn init(state: &mut GameState) {
         }
     }
     let rest = SagState { y: 0.0, from: 0.0, to: 0.0, t: 0.0, time: 0.0, active: false };
-    let g = ForestGame {
+    let terrain = Terrain {
         cam: camera::init(),
         movers: movers::init_movers(),
         sag: [rest; MAX_SAG],
@@ -170,6 +184,9 @@ pub fn init(state: &mut GameState) {
         fall_col: 0xFF,
         pit_extra: PIT_EXTRA_OFFSET,
         pacifist_run: true,
+    };
+    let g = ForestGame {
+        terrain,
         en: super::enemies::init(state.rng),
     };
     unsafe { core::ptr::write(state.level_data.as_mut_ptr() as *mut ForestGame, g) };

@@ -44,7 +44,7 @@ use self::shooter::*;
 use self::spiker::*;
 use self::types::*;
 use self::util::*;
-use super::game::{ForestGame, game, game_ref, player_center};
+use super::game::{Terrain, game, game_ref, player_center};
 use crate::types::*;
 mod step;
 pub(super) use self::step::step;
@@ -166,12 +166,8 @@ pub fn update(state: &mut GameState, dt: f32) {
     let (px, py) = (state.x, state.y);
     let alive = state.hp > 0;
     let fight = state.intro_state == INTRO_STATE_FIGHT;
-    let mut en = game_ref(state).en;
-    {
-        let g = game_ref(state);
-        step(&mut en, g, pc, px, py, alive, fight, dt);
-    }
-    game(state).en = en;
+    let g = game(state);
+    step(&mut g.en, &g.terrain, pc, px, py, alive, fight, dt);
 }
 
 fn add_shot(en: &mut Enemies, s: Shot) {

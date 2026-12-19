@@ -1,8 +1,10 @@
 """Run with python tools/test_psp_lz4_tune.py."""
 import random
+import tempfile
+from pathlib import Path
 import unittest
 
-from psp_lz4_tune import BLOCK, ENTRY, lz4, matches, rewrite, struct, tune
+from psp_lz4_tune import BLOCK, ENTRY, lz4, matches, priorities, rewrite, struct, tune
 
 
 class TuneTests(unittest.TestCase):
@@ -17,6 +19,14 @@ class TuneTests(unittest.TestCase):
                     part = rewrite(raw, list(matches(data)), cutoff)
                     self.assertEqual(lz4.block.decompress(part, uncompressed_size=len(raw),
                                                           dict=history), raw)
+
+    def test_trace(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "trace.csv"
+            path.write_text("level,kind,tex_copy_us,texture\n"
+                            + "6,slow,3000,page\n" * 15
+                            + "7,slow,3000,other\n6,slow,2999,other\n6,frame,9000,other\n")
+            self.assertEqual(priorities(path, "6"), {b"page": 4})
 
     def test_bank(self):
         raw = (random.Random(5).randbytes(64) + b"1234") * 512

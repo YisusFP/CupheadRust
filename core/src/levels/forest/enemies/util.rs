@@ -1,7 +1,7 @@
 //! Piezas compartidas por los enemigos: corrutinas de espera, rectangulo de la camara, Random de Unity y los casts de
 //! Physics2D contra la geometria del nivel (capa Bounds_Ground / Bounds_Ceiling).
 use super::super::camera::{Cam, HALF_W, ORTHO};
-use super::super::game::ForestGame;
+use super::super::game::Terrain;
 use super::super::geom::{Dir, scene_cast};
 use super::super::motor::{candidates, collider};
 use super::super::scene_gen::COLLIDERS;
@@ -78,7 +78,7 @@ pub struct Hit {
 }
 
 /// Physics2D.BoxCast (o Raycast con `half_lat` = 0) contra la capa `kind`: primer contacto.
-pub fn cast(g: &ForestGame, kind: u8, d: Dir, o: (f32, f32), half_lat: f32, max: f32) -> Option<Hit> {
+pub fn cast(g: &Terrain, kind: u8, d: Dir, o: (f32, f32), half_lat: f32, max: f32) -> Option<Hit> {
     let mut best: Option<Hit> = None;
     let mut nearest = f32::INFINITY.to_bits();
     for i in candidates::cast(kind, d, o.0, half_lat, max) {
@@ -96,7 +96,7 @@ pub fn cast(g: &ForestGame, kind: u8, d: Dir, o: (f32, f32), half_lat: f32, max:
 }
 
 /// Physics2D.BoxCastAll hacia abajo: contactos ordenados por distancia (hasta 8).
-pub fn cast_all_down(g: &ForestGame, kind: u8, o: (f32, f32), half_lat: f32, max: f32, out: &mut [Hit; 8]) -> usize {
+pub fn cast_all_down(g: &Terrain, kind: u8, o: (f32, f32), half_lat: f32, max: f32, out: &mut [Hit; 8]) -> usize {
     let mut n = 0;
     for i in candidates::cast(kind, Dir::Down, o.0, half_lat, max) {
         let (c, dx, dy) = collider(g, i);

@@ -1,5 +1,6 @@
 """Build an experimental DLZ2 bank from DLZ1. Usage: python tools/psp_lz4_tune.py input.lz4 output.lz4"""
 import argparse
+import csv
 import heapq
 import struct
 from pathlib import Path
@@ -68,12 +69,25 @@ def rewrite(raw, runs, cutoff):
     return bytes(out)
 
 
-def tune(source, limit=LIMIT):
+def priorities(path, level):
+    # The trace names only the first texture. Cap the bias to avoid starving other pages.
+    counts = {}
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        for row in csv.DictReader(stream):
+            if row["level"] != level or row["kind"] != "slow" or int(row["tex_copy_us"]) < 3000:
+                continue
+            key = row["texture"].encode()
+            counts[key] = counts.get(key, 0) + 1
+    return {k: 1 + min(3, n / 3) for k, n in counts.items()}
+
+
+def tune(source, limit=LIMIT, weights=None):
     base = pack(source)
     count = struct.unpack_from("<I", base, 4)[0]
     out = base[:8 + count * ENTRY.size]
     choices, pages, queue = [], [], []
     total = len(base)
+    priority = []
     before = 0
     for i in range(count):
         idx = 8 + i * ENTRY.size
@@ -96,6 +110,7 @@ def tune(source, limit=LIMIT):
                     options.append((sum(size > cutoff for _, _, size in runs),
                                     rewrite(block, runs, cutoff)))
             choices.append(options)
+            priority.append((weights or {}).get(name.rstrip(b"\0"), 1))
         if cursor != off + size:
             raise ValueError(name)
 
@@ -107,7 +122,7 @@ def tune(source, limit=LIMIT):
         runs, part = options[start]
         # Greedy marginal bytes per removed match, including multi-step upgrades.
         if start + 1 < len(options):
-            heapq.heappush(queue, min(((len(data)-len(part))/(runs-left), i, j)
+            heapq.heappush(queue, min(((len(data)-len(part))/((runs-left)*priority[i]), i, j)
                                       for j, (left, data) in enumerate(options)
                                       if j > start))
 
@@ -145,7 +160,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--trace", type=Path, help="CSV de detalle de CupheadLive")
+    parser.add_argument("--level", choices=["6", "7"], help="6 bosque, 7 árbol")
     args = parser.parse_args()
-    result = tune(args.source.read_bytes())
+    if bool(args.trace) != bool(args.level):
+        parser.error("--trace y --level se usan juntos")
+    weights = priorities(args.trace, args.level) if args.trace else None
+    result = tune(args.source.read_bytes(), weights=weights)
     with args.output.open("xb") as dest:
         dest.write(result)

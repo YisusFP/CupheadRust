@@ -321,7 +321,7 @@ pub fn shot_update(p: &mut Shot, cam: &Cam, dt: f32) {
 
 /// ForestPlatformingLevelLobberProjectile.OnCollisionGround/Other: explota en suelo solido o al caer sobre una
 /// plataforma que no se atraviesa.
-pub fn lobber_hits_ground(p: &Shot, g: &super::super::game::ForestGame) -> bool {
+pub fn lobber_hits_ground(p: &Shot, g: &super::super::game::Terrain) -> bool {
     use super::super::geom::{GROUND, corners_with_axes};
     use super::super::motor::collider;
     let falling = p.acc.abs() > p.sy * p.speed;

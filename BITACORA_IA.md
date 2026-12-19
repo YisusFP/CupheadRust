@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-19 12:16 · Codex · Prioridad DLZ2 por traza y terreno separado
+- Qué: --trace CSV --level 6/7 para ponderar páginas con copia >=3 ms. Separar Terrain para actualizar enemigos in situ y acotar en X cajas sin rotación.
+- Por qué: reducir copias por tick y repartir el espacio libre entre páginas frecuentes. El CSV solo identifica la primera textura, por eso se limita el peso a 4.
+- Archivos: tools/{psp_lz4_tune,test_psp_lz4_tune}.py y core/src/levels/forest/{game,motor,enemies}.
+- Decisiones: traza 113119, inicio limpio en 120959-726972, FREE ME apagado. Comparación exploratoria con 113119 tras jefes.
+- Descartado: activar automáticamente los bancos. En árbol sube el pico de 70.61/106.02 a 104.26/115.92 ms.
+- Verificado: 383 pruebas Rust, 3 Python, 156 páginas idénticas y 4 MATCH sin errores. FPS y cuadros >50 ms a 66/50: bosque 73.49/1 y 56.26/7, árbol 96.21/9 y 77.97/49.
+- Estado: Live 2BC1593B1E257E4F, 333 MHz, bancos originales restaurados. Respaldo y experimentos en LabME/DLZ2-prueba-1797706331179-prioridad.
+- Pendiente: a 50 MHz bosque 39.22 s en ventanas bajo 60 sin fallos de caché. Árbol X 10345-10427 tree_en_atlas_2 en ambos perfiles. Sin 60 estables.
+
 ## 2026-12-19 12:04 · Codex · Experimento DLZ2 en PSP-1000
 - Qué: generador opcional de DLZ2 desde DLZ1 y pruebas de diccionario y límites.
 - Por qué: eliminar coincidencias cortas de LZ4 reduce operaciones del decodificador.

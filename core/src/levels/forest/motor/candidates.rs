@@ -20,7 +20,7 @@ static INDEX: [[Bits; BINS]; 4] = {
     while i < COLLIDERS.len() {
         let c = &COLLIDERS[i];
         // |cos|*hw + |sin|*hh <= hw + hh. Sag only changes Y.
-        let radius = c.hw + c.hh + 1.0;
+        let radius = c.hw + (if c.rot == 0.0 { 0.0 } else { c.hh }) + 1.0;
         // Cover spawn AND the whole tween, not just the current position.
         // Mosquito platforms move only vertically. Preserve the original
         // collider order when multiple paths intersect a bucket.

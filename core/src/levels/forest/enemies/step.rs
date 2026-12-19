@@ -4,7 +4,7 @@ use super::*;
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn step(
     en: &mut Enemies,
-    g: &ForestGame,
+    g: &Terrain,
     pc: (f32, f32),
     px: f32,
     py: f32,

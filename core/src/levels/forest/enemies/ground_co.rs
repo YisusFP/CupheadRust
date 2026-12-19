@@ -2,7 +2,7 @@
 //! Animator simplificado (duraciones de los clips de animator_platforming_forest_blob_runner / _flower_grunt) y
 //! spawners (PlatformingLevelGroundMovementEnemySpawner, PlatformingLevelFloatingSpawner) y JumpTrigger.
 use super::super::camera::Cam;
-use super::super::game::ForestGame;
+use super::super::game::Terrain;
 use super::data::*;
 use super::ground::*;
 use super::props::*;
@@ -321,7 +321,7 @@ pub fn spawn_grunt(
     d: &GruntSpawnerDef,
     lp: &mut SpawnLoop,
     cam: &Cam,
-    g: &ForestGame,
+    g: &Terrain,
     rng: &mut u32,
     px: f32,
 ) -> Option<Ground> {

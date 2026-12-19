@@ -73,7 +73,7 @@ fn level_ground() -> Col {
 }
 
 /// Collider `i` (incluidos los de camara y nivel) y su desplazamiento actual.
-pub fn collider(g: &ForestGame, i: i16) -> (Col, f32, f32) {
+pub fn collider(g: &super::game::Terrain, i: i16) -> (Col, f32, f32) {
     if i == COL_CAM_LEFT || i == COL_CAM_RIGHT {
         let w = camera::walls(&g.cam);
         return (w[(i - COL_CAM_LEFT) as usize], 0.0, 0.0);
