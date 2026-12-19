@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-19 12:04 · Codex · Experimento DLZ2 en PSP-1000
+- Qué: generador opcional de DLZ2 desde DLZ1 y pruebas de diccionario y límites.
+- Por qué: eliminar coincidencias cortas de LZ4 reduce operaciones del decodificador.
+- Archivos: tools/psp_lz4_tune.py y tools/test_psp_lz4_tune.py. Bancos y copias en D:/CupheadProyecto/LabME/DLZ2-prueba-1797706331179.
+- Decisiones: selección voraz por bytes por coincidencia eliminada. Reserva 8192 bytes. Uso con python tools/psp_lz4_tune.py builds/psp/assets/tree.lz4 salida.lz4.
+- Descartado: activar por defecto tras una sola pareja por perfil. Restaurados originales SHA256 y 333 MHz.
+- Verificado: 2 pruebas, 156 páginas idénticas. Registro 20261219-113119-849829, intentos 9 a 16, FREE sin ME, 8 MATCH. FPS y cuadros >50 ms antes y después en escenas 10/23. Bosque 66 (73.28/6 a 73.20/3), 50 (55.18/11 a 55.69/10). Árbol 66 (95.46/28 a 97.54/14), 50 (77.21/90 a 76.36/59).
+- Estado: experimental, sin cambios en la instalación ni el ejecutable.
+- Pendiente: repetir para medir variabilidad y evaluar 40 MHz en jefes después.
+
 ## 2026-12-19 11:36 · Codex · Páginas Live independientes y colisiones del bosque
 - Qué: asignar cada página Live alineada por separado y liberar también la reservada por treeSheet. Compartir índice de Spread y ejes de escena con Tree, reutilizar los ejes en los casts de terreno y tiros enemigos.
 - Por qué: una reserva contigua perdía cinco páginas tras entrar en seis jefes. Trigonometría redundante en pendientes.
