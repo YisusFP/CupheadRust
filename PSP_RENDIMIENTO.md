@@ -140,6 +140,25 @@ Los nueve intentos coincidieron en firma y no registraron errores ni sobrescritu
 
 Los perfiles experimentales viven en CupheadLive. Se solicita una frecuencia, se espera al menos 150 ms, se lee el resultado y se intenta volver a 333 MHz si la comprobación falla. La PSP usada en estas pruebas puede devolver 95 MHz de bus con una solicitud distinta. En el menú de 30 MHz, por ejemplo, leímos 29/95. El CSV registra CPU y no certifica la frecuencia del bus. Véanse [la política de reloj](platforms/psp/clock_policy.h) y [la interfaz del SDK](https://github.com/pspdev/pspsdk/blob/master/src/power/psppower.h). Estos ensayos son para desarrollo y pueden causar bloqueos.
 
+### Del estrés a baja frecuencia a la estabilidad con límite de 60 FPS
+
+En la PSP-1000 repetimos las mismas tres grabaciones con Mugman en práctica, con el Media Engine y el panel apagados. Cada celda compara la referencia con el ajuste de caché de CupheadLive. Contamos cuadros de al menos 25 ms para detectar saltos entre los intervalos habituales de 16,7 y 33,4 ms. Este criterio deja fuera variaciones pequeñas. Un fallo de caché significa que hubo que preparar una textura ausente y puede resolverse dentro del presupuesto del cuadro.
+
+| Jefe | MHz | Fallos de caché | Cuadros ≥25 ms | Máximo en ms | FPS medios |
+|---|---:|---:|---:|---:|---:|
+| Verduras | 333 | 12 → 9 | 0 → 0 | 17,18 → 17,41 | 59,940 → 59,940 |
+| Goopy | 333 | 19 → 15 | 0 → 0 | 17,61 → 17,54 | 59,940 → 59,940 |
+| Ranas | 333 | 155 → 137 | 1 → 1 | 33,37 → 33,35 | 59,928 → 59,928 |
+| Verduras | 222 | 12 → 9 | 1 → 1 | 33,36 → 33,38 | 59,898 → 59,897 |
+| Goopy | 222 | 19 → 15 | 2 → 1 | 33,36 → 33,35 | 59,909 → 59,925 |
+| Ranas | 222 | 159 → 142 | 18 → 18 | 33,39 → 33,68 | 59,715 → 59,715 |
+
+En Goopy y las verduras ampliamos la caché de cuatro a ocho páginas cuando hay memoria disponible y adelantamos tres hojas de Mugman. En Goopy desapareció el cuadro largo asociado al efecto del jugador a 222 MHz. En las verduras persistió la pausa del inicio con 21,8 ms de copia de texturas y 0 ms de lectura en ese cuadro.
+
+En las ranas reutilizamos dos espacios de 64 KiB de VRAM para la máquina y su destello, dimos prioridad a efectos recurrentes y protegimos la predicción de ambas ranas. A 222 MHz, los cuadros largos pasaron a coincidir con otras hojas de animación y armas. La reducción de recargas por sí sola resultó insuficiente. Conviene medir el coste de las copias que coinciden en un mismo cuadro antes de reservar más memoria.
+
+Una pasada por combinación y versión, con las doce firmas correctas. La diferencia de un cuadro en Goopy requiere repetición para confirmar que sea consistente. Registros locales 20261219-130406-140154 (intentos 10–15) y 20261219-132913-917927 (1–6). Firmas de las partidas en orden 4ABAB081, 8772C108 y 077A8D90.
+
 ## 7. Calidad, estabilidad y otras pruebas
 
 Para estas técnicas la evidencia disponible es de memoria, calidad, funcionamiento o tiempos de carga. No hay una comparación aislada de FPS para cada una.

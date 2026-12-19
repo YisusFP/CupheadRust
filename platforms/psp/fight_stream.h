@@ -63,6 +63,10 @@ struct FightStream {
                 if(simple){add(a.frogs[22]);add(a.frogs[23]);}
             }
             if(!simple && target>=2 && target<4){
+#ifdef CUPHEAD_LIVE
+                // The outgoing pose still draws while the morph begins.
+                add(a.frogs[7]);
+#endif
                 for(int i:{0,1,7,8,9})add(a.frogs_morph[i]);
             }
             if(!simple && target>=3){

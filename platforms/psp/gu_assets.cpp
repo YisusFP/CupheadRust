@@ -1,6 +1,7 @@
 #include "native.h"
 #ifdef CUPHEAD_LIVE
 #include <malloc.h>
+#include <initializer_list>
 #include "live_cache.h"
 #endif
 #include "diagnostic.h"
@@ -45,7 +46,12 @@ constexpr int hudOffset=start+vramSlots*pageBytes, hudBytes=32*1024;
 // The two pollen scratch strips occupy the final 128 KiB, outside all cache pages.
 static_assert(hudOffset+hudBytes<=1920*1024);
 #ifdef CUPHEAD_LIVE
-constexpr int liveBase=hudSlot+1, slotCount=liveBase+live_cache::maxPages;
+// The pollen scratch region is idle outside Cagney. Only the frog stage
+// may map these two small sheets here. cache_reset fences the previous GE list.
+constexpr int frogFirst=hudSlot+1, frogBytes=64*1024, frogOffset=1920*1024;
+constexpr int liveBase=frogFirst+2, slotCount=liveBase+live_cache::maxPages;
+static_assert(frogOffset+2*frogBytes<=2048*1024);
+bool frogPool=false;
 static_assert(slotCount<128);
 // The GE needs each page contiguous, not the entire extension.
 unsigned char* livePages[live_cache::maxPages]{};
@@ -189,6 +195,7 @@ SDL_Texture* ready;
 unsigned char* pixels(int i) {
 #ifdef CUPHEAD_LIVE
     if(i>=liveBase)return livePages[i-liveBase];
+    if(i>=frogFirst)return (unsigned char*)sceGeEdramGetAddr()+frogOffset+(i-frogFirst)*frogBytes;
 #endif
     if(i==hudSlot)return (unsigned char*)sceGeEdramGetAddr()+hudOffset;
     if(i==spareSlot)return reinterpret_cast<unsigned char*>(&pending);
@@ -214,7 +221,11 @@ bool read_page(SDL_Texture& t, int i,unsigned first=0) {
         memcpy(slot.palette,pending.palette,1024);
         copy_pixels(pixels(i),pending.image,bytes);
     } else {
-        const bool inVram=i<vramSlots || i==hudSlot;
+        const bool inVram=i<vramSlots || i==hudSlot
+#ifdef CUPHEAD_LIVE
+            || (i>=frogFirst && i<liveBase)
+#endif
+            ;
         auto dst=inVram ? transfer : pixels(i);
         if(stale_bank())return false;
         bool ok;
@@ -302,6 +313,16 @@ bool read_page(SDL_Texture& t, int i,unsigned first=0) {
            (!strcmp(t.path,"assets/cuphead_atlas_1.gu") || !strcmp(t.path,"assets/cuphead_atlas_2.gu") ||
             !strcmp(t.path,"assets/weapons_atlas_0.gu") || !strcmp(t.path,"assets/weapons_atlas_1.gu")))
             slot.bonus=1100;
+#ifdef CUPHEAD_LIVE
+        // Keep a short history of repeated player effects through the
+        // two actors' animation cycles. Units are binds, not milliseconds.
+        if(frogPool && (!strcmp(t.path,"assets/cuphead_atlas_0.gu") ||
+                        !strcmp(t.path,"assets/cuphead_atlas_1.gu") ||
+                        !strcmp(t.path,"assets/cuphead_atlas_2.gu") ||
+                        !strcmp(t.path,"assets/mug/v7a31bd70_5.gu") ||
+                        !strcmp(t.path,"assets/mug/v7a31bd70_10.gu")))
+            slot.bonus=6000;
+#endif
     }
     return true;
 }
@@ -332,6 +353,14 @@ bool resident(SDL_Texture& t,bool drawing,bool slice=false) {
         if(resume)i=partial.slot;
         else if(tiny){
             for(int j=smallBase;j<smallBase+smallSlots;++j)consider(j);
+#ifdef CUPHEAD_LIVE
+        }else if(frogPool && t.tw*t.th<=frogBytes && !strcmp(t.path,"assets/frogs_slot.gu")){
+            consider(frogFirst);
+        }else if(frogPool && t.tw*t.th<=frogBytes && !strcmp(t.path,"assets/frogs_slot_flash.gu")){
+            consider(frogFirst+1);
+        }else if(frogPool && t.tw*t.th<=hudBytes && !strcmp(t.path,"assets/hud_atlas.gu")){
+            consider(hudSlot);
+#endif
         }else if(forestCache && t.tw*t.th<=hudBytes && !strcmp(t.path,"assets/hud_atlas.gu")){
             consider(hudSlot);
         }else{
@@ -506,6 +535,7 @@ void register_cache_power_callback(){
 void open_stage_bank(const char* path){
 
 #ifdef CUPHEAD_LIVE
+    frogPool=!strcmp(path,"assets/frogs.lz4");
     forestLive=!strcmp(path,"assets/forest.lz4");
     stageLive=true;
     const bool tryChunks=forestLive || !strcmp(path,"assets/tree.lz4");
@@ -680,6 +710,7 @@ static void load_tree_sheet(){
     treeSheet=t;
     std::printf("TREE_BG holes=50 sides=75\n");
 }
+void warm_live_foot_poses();
 void live_expand_level(unsigned id){
     // Keep extra slots outside the packed banks and the small/GE pools.
     switch(id){
@@ -687,7 +718,10 @@ void live_expand_level(unsigned id){
     case LEVEL_TREE: allocate_live_pages(10);load_tree_sheet();break;
     case LEVEL_FROGS: case LEVEL_FLOWER: allocate_live_pages(8);break;
     case LEVEL_BLIMP: allocate_live_pages(3);break;
-    case LEVEL_SLIME: case LEVEL_VEGGIES: allocate_live_pages(4);break;
+    case LEVEL_SLIME: case LEVEL_VEGGIES:
+        allocate_live_pages(8);
+        if(liveCount>=7)warm_live_foot_poses();
+        break;
     case LEVEL_DEVIL: allocate_live_pages(2);break;
     case LEVEL_MAUSOLEUM: case LEVEL_SHMUP_TUTORIAL: case LEVEL_DICE_GATE:
         allocate_live_pages(3);break;
@@ -739,6 +773,7 @@ void cache_reset() {
     }
 #ifdef CUPHEAD_LIVE
     // After finishing the GE list, invalidating owners and closing the bank.
+    frogPool=false;
     treeLive=forestLive=stageLive=false;treeStats={};
     treeSheet=nullptr;
     // treeSheet may own a page beyond liveCount.
@@ -897,7 +932,12 @@ unsigned live_slot_count(){
 }
 #endif
 unsigned hud_volatile_kib(){return volatileBytes/1024;}
-unsigned hud_vram_kib(){return (hudOffset+(forestCache?hudBytes:0))/1024;}
+unsigned hud_vram_kib(){
+#ifdef CUPHEAD_LIVE
+    if(frogPool)return (hudOffset+hudBytes+2*frogBytes)/1024;
+#endif
+    return (hudOffset+(forestCache?hudBytes:0))/1024;
+}
 
 bool isle_detail_enabled(){return isleDetail.enabled;}
 void toggle_isle_detail(){isleDetail.enabled=!isleDetail.enabled;}
@@ -918,6 +958,11 @@ void forecast_pose(const Sprite* pages,const SpriteFrame& f,unsigned priority){
     SDL_Rect rect={f.x,f.y,f.w,f.h};
     auto* detail=isleDetail.find(isleDetail.tags[base-textures],rect,false);
     auto* t=detail?detail:base;
+#ifdef CUPHEAD_LIVE
+    // Both frogs can draw a different page next frame. Protect a predicted
+    // hit from being picked as the victim of the other frog's prefetch.
+    if(frogPool && t->slot>=0 && priority>=2)slots[t->slot].stamp=tick;
+#endif
     if(t->slot>=0 || (!detail && !devil_bank.cached(t->path)))return;
     forecast=t;urgency=priority;++candidates;
 }
@@ -983,6 +1028,15 @@ void warm_isle_pose(SDL_Texture* base,SDL_Rect rect){
 }
 #include "menu_detail.h"
 #include "mug_detail.h"
+#ifdef CUPHEAD_LIVE
+void warm_live_foot_poses(){
+    // Refresh the first movement and firing poses only after allocating
+    // live pages, so they do not displace the opening card during loading.
+    if(!mugActive || !playerSlots || strcmp(mugPrefix,"v7a31bd70_"))return;
+    static_assert(sizeof(mugSheets)/sizeof(*mugSheets)>10);
+    for(int i:{4,5,10})resident(mugSheets[i],false);
+}
+#endif
 SDL_Texture* bind_isle_sprite(SDL_Texture* base,SDL_Rect& rect){
     if(!isleDetail.size || base->source)return nullptr;
     const auto addr=reinterpret_cast<uintptr_t>(base);

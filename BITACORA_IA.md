@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-19 13:37 · Codex · Caché de jefes a 60 FPS en CupheadLive
+- Qué: precarga de Mugman en verduras y Goopy, espacios de VRAM y predicción en ranas.
+- Por qué: recargas simultáneas de animaciones y efectos a 222 MHz.
+- Archivos: platforms/psp/gu_assets.cpp, platforms/psp/fight_stream.h y PSP_RENDIMIENTO.md.
+- Decisiones: solo Live, con la misma calidad y sin instalar en la tarjeta.
+- Descartado: promover a normal por ahora. En ranas 159 → 142 fallos pero 18 → 18 cuadros largos a 222.
+- Verificado: compilación Live, 12 firmas correctas en PSP real. Goopy 2 → 1 cuadros ≥25 ms a 222. A 333 se mantiene 0/0/1.
+- Estado: en pruebas. Monitor a 333 MHz en SELECT.
+- Pendiente: distribuir copias de las ranas y revisar #isle0_52 y #isle2_34. Sesiones y tabla en el informe.
+
 ## 2026-12-19 13:17 · Codex · Pruebas de 30/25/20 MHz e informe de rendimiento
 - Qué: perfiles manuales Live y nueve repeticiones. Guía española con técnicas, descartes, límites y evidencia.
 - Por qué: comparar el coste del contenido 2D en una PSP-1000 y documentar la metodología reproducible.
