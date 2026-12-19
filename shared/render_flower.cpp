@@ -3,7 +3,7 @@
 #include "render_anim.h"
 #include <algorithm>
 #include <cmath>
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
 void forecast_pose(const Sprite*,const SpriteFrame&,unsigned);
 #endif
 
@@ -64,7 +64,7 @@ void draw_a(SDL_Renderer *r, const Assets &a, int anim, float t, float wx, float
     const SpriteAnimDef &d = FLOWER_ANIMS[anim];
     if (d.count == 0)
         return;
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
     if(anim>=FL_BASE_MAN && anim<FL_BASE_MAN_L2 && d.count>1 && d.fps>0){
         const int next=pick(d,t+1.f/d.fps);
         if(next!=pick(d,t))forecast_pose(a.flower,FLOWER_FRAMES[d.start+next],2);

@@ -12,7 +12,7 @@ OBJS = $(addprefix $(OBJDIR)/,diagnostic.o loading.o) $(FRONT) $(ISLE_OBJS) $(ad
 
 INCDIR = . ../../shared ../../third_party/stb
 CFLAGS = -O2 -G0 -Wall -ffunction-sections -fdata-sections -MMD -MP
-CXXFLAGS = -std=gnu++17 -fno-exceptions -fno-rtti
+CXXFLAGS = -std=gnu++17 -fno-exceptions -fno-rtti -DCUPHEAD_PSP_OPT
 ASFLAGS = $(CFLAGS)
 
 LIBS = -llz4 -lpspgu -lpspaudio -lpspctrl -lpspdisplay -lpspge -lpsprtc -lpsppower -lstdc++ -lm
@@ -21,12 +21,19 @@ EXTRA_TARGETS = EBOOT.PBP
 PSP_EBOOT_TITLE = CupheadRust
 PSP_FW_VERSION = 660
 
+ifeq ($(DEV),1)
+TARGET = CupheadRustDev
+OBJDIR := obj/dev
+PSP_EBOOT_TITLE = CupheadRust Dev
+CXXFLAGS += -DCUPHEAD_PSP_DEV
+endif
+
 ifeq ($(LIVE),1)
 TARGET = CupheadLive
 OBJDIR := obj/live
 BUILD_PRX = 1
 EXTRA_TARGETS =
-CXXFLAGS += -DCUPHEAD_LIVE
+CXXFLAGS += -DCUPHEAD_PSP_DEV -DCUPHEAD_LIVE
 ifeq ($(LIVE_ME),1)
 OBJDIR := obj/live-me
 LAB ?= /mnt/d/CupheadProyecto/LabME

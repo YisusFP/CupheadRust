@@ -18,12 +18,13 @@ El alcance acordado termina en Isla 1. Priorizar estabilidad en PSP-1000. Las ca
 - [ ] Comparar animaciones, impactos, sonidos y transiciones por jefe. Recorrer Forest Follies y Treetop Trouble completos, incluida una muerte y un reintento.
 - [ ] Revisar la espera de victoria y confirmar que las páginas de resultados estén en el banco instalado.
 
-## 3. Opciones del port dentro del menú del juego
+## 3. Opciones y ediciones del port en PSP
 
-- [ ] Normal como opción inicial recomendada para la beta, 60 FPS y diagnóstico desactivado.
-- [ ] Avanzado con ajustes de rendimiento, calidad, memoria y registro según plataforma. Incluir restauración de valores.
-- [ ] Desarrollador con selector, pruebas de fases y herramientas visuales. Aislar el progreso experimental de las partidas normales.
-- [ ] Retirar dinero máximo y accesos de prueba del perfil normal. Verificar persistencia y migración de controles.
+- [x] Separar en compilación las optimizaciones validadas (`CUPHEAD_PSP_OPT`) de los ganchos de laboratorio (`CUPHEAD_LIVE`) para que ambas ediciones instalables las incluyan.
+- [x] Separar dos ediciones instalables: **Casual** (`builds/psp/EBOOT.PBP`, 60 FPS, 333 MHz, sin menú dev ni `SELECT` ni `255` monedas) y **Técnica / Dev** (`builds/psp-dev/EBOOT.PBP`, `CUPHEAD_PSP_DEV` con selector, menú `L + R + START` y CSV locales), manteniendo `CupheadLive.prx` (`CUPHEAD_LIVE`) para pruebas USB.
+- [ ] Validar en PSP-1000 real ambas ediciones (`EBOOT.PBP` casual y dev) cargando desde `ms0:/` sin PC, incluyendo mapa, resultados y suspensión/reposo.
+- [ ] Si se desea incluir `DLZ2` (`forest_chunks.lz4`/`tree_chunks.lz4`), `tree_bg_v1.gu` o `map_live.lz4` fuera de Live, empaquetarlos en `pack.py` y cargarlos desde `assets/` en vez de `host0:/`.
+- [ ] Unificar ajustes seguros persistentes y migración de controles (y valorar si el menú Avanzado/Desarrollador pasa a ser opción interna o se mantiene como `EBOOT` separado).
 
 ## 4. Estabilidad antes de distribuir
 

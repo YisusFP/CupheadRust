@@ -65,7 +65,7 @@ void draw_enemies_before(SDL_Renderer *r, const Assets &a, uint8_t layer, int16_
     }
 }
 
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
 // Project each fixed sprite's horizontal visibility interval into camera space.
 // Keep movers and near-camera-locked parallax on the exact path.
 struct CameraRange { float lo, hi; };
@@ -175,7 +175,7 @@ void draw_forest_world(SDL_Renderer *r, const GameState &state, const Assets &as
     g_cam_x = v.cam_x + state.shake_x;
     g_cam_y = v.cam_y + state.shake_y;
     g_cam_zoom = FOREST_ZOOM;
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
     prepare_decor_ranges();
 #endif
     SDL_SetRenderDrawColor(r, CLEAR_R, CLEAR_G, CLEAR_B, 255);
@@ -196,7 +196,7 @@ void draw_forest_world(SDL_Renderer *r, const GameState &state, const Assets &as
     g_en_i = 0;
     for (int i = 0; i < FOREST_DECOR_FRONT; ++i)
     {
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
         if (g_cam_x < decorRange[i].lo || g_cam_x > decorRange[i].hi) continue;
 #endif
         draw_enemies_before(r, assets, FOREST_DECOR[i].layer, FOREST_DECOR[i].order);
@@ -208,7 +208,7 @@ void draw_forest_world(SDL_Renderer *r, const GameState &state, const Assets &as
     if (!state.grounded && state.hp > 0 && v.down_y > -9000.0f)
     {
         static GameState shadow_state;
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
         // Only fields used by draw_player_shadow for LEVEL_FOREST. Avoid a
         // 16 KiB copy per airborne frame on the PSP.
         shadow_state.level_id = state.level_id;
@@ -231,7 +231,7 @@ void draw_forest_world(SDL_Renderer *r, const GameState &state, const Assets &as
 
     for (int i = FOREST_DECOR_FRONT; i < FOREST_DECOR_COUNT; ++i)
     {
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
         if (g_cam_x < decorRange[i].lo || g_cam_x > decorRange[i].hi) continue;
 #endif
         draw_enemies_before(r, assets, FOREST_DECOR[i].layer, FOREST_DECOR[i].order);

@@ -1,5 +1,8 @@
 # Optimizaciones y evidencia · PSP-1000
 
+> [!NOTE]
+> Documento histórico del 16–17 de diciembre de 2026. Para las mediciones y decisiones más recientes (18–19 dic: Bosque, Árbol, DLZ2, Media Engine, 30/25/20 MHz y estabilidad a 222/333 MHz), consulta [PSP_RENDIMIENTO.md](PSP_RENDIMIENTO.md) y [PSP_MEDICIONES.csv](PSP_MEDICIONES.csv).
+
 ## Cómo leer los números
 
 Las sesiones se guardan en `../sesiones/AAAA-MM-DD/` fuera del repositorio. Consulta el [índice local](../sesiones/indice.csv). Para combate usar `perf-resumen.csv` filtrado por `mode=combate`. Separar entrada, resultados y reintento. `perf-gu.csv` guarda detalle limitado y puede perder muestras antiguas. Los tiempos están en microsegundos. La espera de GU ya forma parte del dibujo. No sumar ambos tiempos.

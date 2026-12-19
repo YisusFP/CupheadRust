@@ -1,5 +1,5 @@
 #include "native.h"
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
 #include <malloc.h>
 #include <initializer_list>
 #include "live_cache.h"
@@ -45,7 +45,7 @@ constexpr int spareSlot=smallBase+smallSlots, hudSlot=spareSlot+1;
 constexpr int hudOffset=start+vramSlots*pageBytes, hudBytes=32*1024;
 // The two pollen scratch strips occupy the final 128 KiB, outside all cache pages.
 static_assert(hudOffset+hudBytes<=1920*1024);
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
 // The pollen scratch region is idle outside Cagney. Only the frog stage
 // may map these two small sheets here. cache_reset fences the previous GE list.
 constexpr int frogFirst=hudSlot+1, frogBytes=64*1024, frogOffset=1920*1024;
@@ -56,9 +56,12 @@ static_assert(slotCount<128);
 // The GE needs each page contiguous, not the entire extension.
 unsigned char* livePages[live_cache::maxPages]{};
 static_assert(pageBytes==live_cache::page);
-unsigned char* mapData=nullptr;
 int liveCount=0;
-bool treeLive=false,forestLive=false,stageLive=false;
+bool treeLive=false,forestLive=false;
+int liveX=0;
+#ifdef CUPHEAD_LIVE
+unsigned char* mapData=nullptr;
+bool stageLive=false;
 struct TreeCacheStats {
     unsigned mugEvicted, enemyEvicted, mugDecoded, enemyDecoded;
     unsigned mugUs, enemyUs;
@@ -67,10 +70,10 @@ struct TreeCacheStats {
     struct Replacement {int x; const char *oldPage, *newPage; bool predicted;} replaced[64];
     unsigned replacements;
 } treeStats{};
-int liveX=0;
 bool treeEnemy(const char* path){return !strncmp(path,"assets/tree_en_",15);}
 bool treeMug(const char* path){return !strncmp(path,"assets/mug/",11);}
 SDL_Texture* treeSheet=nullptr;
+#endif
 #else
 constexpr int slotCount=hudSlot+1;
 #endif
@@ -193,7 +196,7 @@ SDL_Texture* requested;
 SDL_Texture* ready;
 
 unsigned char* pixels(int i) {
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
     if(i>=liveBase)return livePages[i-liveBase];
     if(i>=frogFirst)return (unsigned char*)sceGeEdramGetAddr()+frogOffset+(i-frogFirst)*frogBytes;
 #endif
@@ -222,7 +225,7 @@ bool read_page(SDL_Texture& t, int i,unsigned first=0) {
         copy_pixels(pixels(i),pending.image,bytes);
     } else {
         const bool inVram=i<vramSlots || i==hudSlot
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
             || (i>=frogFirst && i<liveBase)
 #endif
             ;
@@ -296,7 +299,7 @@ bool read_page(SDL_Texture& t, int i,unsigned first=0) {
         if(!strncmp(t.path,"assets/weapons_",15))slot.bonus=180;
         else if(!strncmp(t.path,"assets/mug/",11) || !strncmp(t.path,"assets/cuphead_",15) ||
                 !strncmp(t.path,"assets/actor_v1_",16))slot.bonus=100;
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
         // Finite grace for recurring poses, never pin a slot or bypass GE fences.
         if((treeLive || forestLive) && (!strcmp(t.path,"assets/mug/v7a31bd70_5.gu") ||
                         !strcmp(t.path,"assets/mug/v7a31bd70_10.gu") ||
@@ -313,7 +316,7 @@ bool read_page(SDL_Texture& t, int i,unsigned first=0) {
            (!strcmp(t.path,"assets/cuphead_atlas_1.gu") || !strcmp(t.path,"assets/cuphead_atlas_2.gu") ||
             !strcmp(t.path,"assets/weapons_atlas_0.gu") || !strcmp(t.path,"assets/weapons_atlas_1.gu")))
             slot.bonus=1100;
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
         // Keep a short history of repeated player effects through the
         // two actors' animation cycles. Units are binds, not milliseconds.
         if(frogPool && (!strcmp(t.path,"assets/cuphead_atlas_0.gu") ||
@@ -353,7 +356,7 @@ bool resident(SDL_Texture& t,bool drawing,bool slice=false) {
         if(resume)i=partial.slot;
         else if(tiny){
             for(int j=smallBase;j<smallBase+smallSlots;++j)consider(j);
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
         }else if(frogPool && t.tw*t.th<=frogBytes && !strcmp(t.path,"assets/frogs_slot.gu")){
             consider(frogFirst);
         }else if(frogPool && t.tw*t.th<=frogBytes && !strcmp(t.path,"assets/frogs_slot_flash.gu")){
@@ -370,7 +373,7 @@ bool resident(SDL_Texture& t,bool drawing,bool slice=false) {
                 consider(j);
             }
             if(forestCache)consider(spareSlot);
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
             for(int j=0;j<liveCount;++j)consider(liveBase+j);
 #endif
         }
@@ -534,11 +537,14 @@ void register_cache_power_callback(){
 // Only the compressed copy lives here. GE reads normal RAM/VRAM exclusively.
 void open_stage_bank(const char* path){
 
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
     frogPool=!strcmp(path,"assets/frogs.lz4");
     forestLive=!strcmp(path,"assets/forest.lz4");
+    treeLive=!strcmp(path,"assets/tree.lz4");
+#endif
+#ifdef CUPHEAD_LIVE
     stageLive=true;
-    const bool tryChunks=forestLive || !strcmp(path,"assets/tree.lz4");
+    const bool tryChunks=forestLive || treeLive;
 #ifdef CUPHEAD_LIVE_ME
     // Complete the one-time ME startup before filling volatile RAM.
     tree_me::prepare();
@@ -600,13 +606,14 @@ void open_stage_bank(const char* path){
     }
     if(bytes && fd<0 && !strcmp(path,"assets/forest.lz4"))forestCache=true;
 #ifdef CUPHEAD_LIVE
-    treeLive=!strcmp(path,"assets/tree.lz4");
     if(tryChunks && rc!=0)devil_bank.open(path);
 #ifdef CUPHEAD_LIVE_ME
     tree_me::begin(bytes && !stale_bank() && (!tryChunks || devil_bank.chunked()),treeLive);
     std::printf("STAGE_BANK path=%s chunks=%u bytes=%u\n",path,unsigned(devil_bank.chunked()),bytes);
 #endif
     if(treeLive)std::printf("TREE_BANK chunks=%u bytes=%u\n",unsigned(devil_bank.chunked()),bytes);
+#endif
+#ifdef CUPHEAD_PSP_OPT
     if(treeLive && can_reuse_pending(bytes,fd,ready!=nullptr,stale_bank()))forestCache=true;
 #endif
     char msg[80];
@@ -680,7 +687,7 @@ void open_fast_pages(bool mug,bool plane,bool predict){
     else playerBank.close();
 }
 
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
 namespace {
 void allocate_live_pages(unsigned requested){
     if(livePages[0] || !requested)return;
@@ -695,6 +702,7 @@ void allocate_live_pages(unsigned requested){
     }
 }
 }
+#ifdef CUPHEAD_LIVE
 SDL_Texture* live_tree_sheet(){return treeSheet;}
 static void load_tree_sheet(){
     // Reserve one of the existing LIVE slots, never read host0 during play.
@@ -710,12 +718,18 @@ static void load_tree_sheet(){
     treeSheet=t;
     std::printf("TREE_BG holes=50 sides=75\n");
 }
+#endif
 void warm_live_foot_poses();
 void live_expand_level(unsigned id){
     // Keep extra slots outside the packed banks and the small/GE pools.
     switch(id){
     case LEVEL_FOREST: allocate_live_pages(16);break;
-    case LEVEL_TREE: allocate_live_pages(10);load_tree_sheet();break;
+    case LEVEL_TREE:
+        allocate_live_pages(10);
+#ifdef CUPHEAD_LIVE
+        load_tree_sheet();
+#endif
+        break;
     case LEVEL_FROGS: case LEVEL_FLOWER: allocate_live_pages(8);break;
     case LEVEL_BLIMP: allocate_live_pages(3);break;
     case LEVEL_SLIME: case LEVEL_VEGGIES:
@@ -727,8 +741,11 @@ void live_expand_level(unsigned id){
         allocate_live_pages(3);break;
     default:return;
     }
+#ifdef CUPHEAD_LIVE
     std::printf("CACHE level=%u extra=%d\n",id,liveCount);
+#endif
 }
+#ifdef CUPHEAD_LIVE
 void live_map_bank(){
     if(mapData || livePages[0])return;
     // No volatile RAM. Complete the USB read before drawing, keep no host file open.
@@ -749,6 +766,7 @@ void live_map_bank(){
     allocate_live_pages(8);
     std::printf("CACHE map=%d extra=%d\n",mapData!=nullptr,liveCount);
 }
+#endif
 #endif
 void cache_reset() {
     for(auto& s:slots)if(s.inFlight){gu_flush();break;}
@@ -771,15 +789,18 @@ void cache_reset() {
         s.openingPinned=false;
         s.stamp=0;
     }
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
     // After finishing the GE list, invalidating owners and closing the bank.
     frogPool=false;
-    treeLive=forestLive=stageLive=false;treeStats={};
+    treeLive=forestLive=false;
+#ifdef CUPHEAD_LIVE
+    stageLive=false;treeStats={};
     treeSheet=nullptr;
+    free(mapData);mapData=nullptr;
+#endif
     // treeSheet may own a page beyond liveCount.
     for(auto& page:livePages){free(page);page=nullptr;}
     liveCount=0;
-    free(mapData);mapData=nullptr;
 #endif
     bound=nullptr;
     tick=0;
@@ -933,7 +954,7 @@ unsigned live_slot_count(){
 #endif
 unsigned hud_volatile_kib(){return volatileBytes/1024;}
 unsigned hud_vram_kib(){
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
     if(frogPool)return (hudOffset+hudBytes+2*frogBytes)/1024;
 #endif
     return (hudOffset+(forestCache?hudBytes:0))/1024;
@@ -958,7 +979,7 @@ void forecast_pose(const Sprite* pages,const SpriteFrame& f,unsigned priority){
     SDL_Rect rect={f.x,f.y,f.w,f.h};
     auto* detail=isleDetail.find(isleDetail.tags[base-textures],rect,false);
     auto* t=detail?detail:base;
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
     // Both frogs can draw a different page next frame. Protect a predicted
     // hit from being picked as the victim of the other frog's prefetch.
     if(frogPool && t->slot>=0 && priority>=2)slots[t->slot].stamp=tick;
@@ -986,7 +1007,7 @@ bool spend_prediction(){
     }
     return false;
 }
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
 void live_tree_position(int x){liveX=x;}
 void live_touch(Sprite page){
     if(page.tex && page.tex->slot>=0)slots[page.tex->slot].stamp=++tick;
@@ -1008,6 +1029,7 @@ bool live_warm_cached(Sprite page){
 #endif
         return false;
     }
+#ifdef CUPHEAD_LIVE
     if(devil_bank.chunked()){
 #ifdef CUPHEAD_LIVE_ME
         if((treeLive || forestLive) && tree_me::active){
@@ -1017,7 +1039,9 @@ bool live_warm_cached(Sprite page){
 #endif
         if(!resident(*t,false,true))return false;
         early[t->slot]=true;++predicted;
-    }else if(resident(*t,false)){early[t->slot]=true;++predicted;}
+    }else
+#endif
+    if(resident(*t,false)){early[t->slot]=true;++predicted;}
     return true;
 }
 #endif
@@ -1028,7 +1052,7 @@ void warm_isle_pose(SDL_Texture* base,SDL_Rect rect){
 }
 #include "menu_detail.h"
 #include "mug_detail.h"
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
 void warm_live_foot_poses(){
     // Refresh the first movement and firing poses only after allocating
     // live pages, so they do not displace the opening card during loading.

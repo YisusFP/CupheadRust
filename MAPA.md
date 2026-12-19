@@ -1,6 +1,6 @@
 # Mapa del proyecto
 
-[Arquitectura y compilación](README.md) · [Inventario de integración](#inventario-de-integración)
+[Arquitectura y compilación](README.md) · [Herramientas y ediciones PSP](HERRAMIENTAS.md) · [Inventario de integración](#inventario-de-integración)
 
 ## Escenas de prueba
 

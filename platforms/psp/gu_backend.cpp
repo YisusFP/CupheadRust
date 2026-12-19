@@ -271,7 +271,7 @@ void gu_pollen_effect(float remaining) {
             sceGuBlendFunc(GU_ADD,GU_FIX,GU_FIX,mask,0xffffff^mask);
             float shift=(ch==0?phase:ch==1?phase*.5f:-phase)+blur;
             float v=float(y-first(y))+shift;
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
             // Narrow strips improve texture cache locality on the GE.
             constexpr int n=2*(480/32);
             auto* strip=static_cast<Vertex*>(sceGuGetMemory(n*sizeof(Vertex)));
@@ -378,7 +378,7 @@ int SDL_RenderCopyExF(SDL_Renderer* r,SDL_Texture* t,const SDL_Rect* src,const S
                          "mfv %0, S010\n"
                          "mfv %1, S011\n":"=r"(ca),"=r"(sa):"r"(quarterTurns));
         } else {
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
             // Repeated Spread volleys share angles. Cache the exact libm
             // results, keeping the VFPU experiment completely separate.
             struct Rotation {float angle,c,s;};
@@ -391,7 +391,7 @@ int SDL_RenderCopyExF(SDL_Renderer* r,SDL_Texture* t,const SDL_Rect* src,const S
 #endif
             const float a=angle*0.01745329252f;
             ca=cosf(a);sa=sinf(a);
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
             recent[next++ & 31]={angle,ca,sa};
             }
 #endif

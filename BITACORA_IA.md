@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-19 14:04 · Antigravity · Ediciones PSP Casual/Dev/Live y promoción a `CUPHEAD_PSP_OPT`
+- Qué: se movieron las optimizaciones autocontenidas de `CUPHEAD_LIVE` a `CUPHEAD_PSP_OPT` (activo en Casual, Dev y Live), se separó `CUPHEAD_PSP_DEV` para tener dos `EBOOT.PBP` instalables (Casual limpio y Dev/"Cómo se hizo") manteniendo `CupheadLive.prx`, se documentaron las herramientas en `HERRAMIENTAS.md` y se actualizaron los docs de PSP.
+- Por qué: `build_psp.bat` dejaba fuera casi todas las optimizaciones recientes de `shared/` y `platforms/psp/`, y se pidieron dos ediciones instalables más las herramientas de desarrollo aparte.
+- Archivos: `shared/{render_flower,render_forest,render_slime,render_tree,render_tree_enemies,render_weapons,tree_enemy_fx}.cpp`, `platforms/psp/{Makefile,campaign.cpp,fight_stream.h,gu_assets.cpp,gu_backend.cpp,gu_world.cpp,main.cpp,psp_options.h}`, `build.bat`, `build_psp.bat`, `HERRAMIENTAS.md`, `PROJECT_STATE.md`, `ROADMAP.md`, `OPTIMIZATIONS.md`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `MAPA.md`.
+- Decisiones: usar `CUPHEAD_PSP_OPT` para no tocar PC/Android; en Casual fijar `psp_sync=true` (60 FPS) y 333 MHz, ocultar `L+R+START`, desactivar `SELECT` y `255` monedas y evitar escribir CSVs de diagnóstico. Mantener `host0:/` (`DLZ2`, `tree_bg_v1.gu`, `map_live.lz4`, replays, clocks `100..20 MHz`) y `LIVE_ME=1` únicamente bajo `CUPHEAD_LIVE`. Eliminar `EBOOT.PBP` y `PARAM.SFO` antes de cada `make` en `build_psp.bat` para evitar colisión de salida y título entre Casual y Dev.
+- Descartado: incluir `DLZ2`, `tree_bg_v1.gu`, `map_live.lz4` o Media Engine en las ediciones instalables antes de empaquetarlos en `assets/` o validarlos en `ms0:/`.
+- Verificado: compilación WSL de las 4 variantes (Casual `5AF73A98…`, Dev `A9BDCF33…`, Live `8BA3405C…`, Live+ME `306262F6…`, 0 errores, 0 warnings tras proteger `shoulders`), títulos `PARAM.SFO` verificados (`CupheadRust` vs `CupheadRust Dev`), aislamiento `host0:/` (`False`/`False`/`True`), `check_clock.cpp` (normal y Live), `check_prediction.cpp`, `check_tree_perf.cpp` (`STATIC_CHECKS_OK`), `AGENTS.md == CLAUDE.md`, y `git diff --check` limpio.
+- Estado: integrado en `main` (sin instalar aún en la Memory Stick; respaldos previos en scratch).
+- Pendiente: probar ambos `EBOOT.PBP` (Casual y Dev) en PSP-1000 real desde `ms0:/` (incluyendo mapa, resultados y suspensión/reposo), revisar copias simultáneas de Ranas a 222 MHz (`#isle0_52`, `#isle2_34`) y regenerar manifiesto SHA-256 / tag al congelar revisión.
+
 ## 2026-12-19 13:37 · Codex · Caché de jefes a 60 FPS en CupheadLive
 - Qué: precarga de Mugman en verduras y Goopy, espacios de VRAM y predicción en ranas.
 - Por qué: recargas simultáneas de animaciones y efectos a 222 MHz.

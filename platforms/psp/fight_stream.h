@@ -63,7 +63,7 @@ struct FightStream {
                 if(simple){add(a.frogs[22]);add(a.frogs[23]);}
             }
             if(!simple && target>=2 && target<4){
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
                 // The outgoing pose still draws while the morph begins.
                 add(a.frogs[7]);
 #endif
@@ -81,7 +81,7 @@ struct FightStream {
     void blimp(const Assets& a,const GameState& s,const BlimpView& v){
         // The Rust timeline skips Moon in Simple. The threshold below is
         // a prefetch lead only, never a change to the boss transition.
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
         // Moon is requested at 34%. At 48% the intervening Generic
         // animation evicted these layers before the morph could use them.
         const bool near=s.difficulty!=0 && v.max_hp>0 && v.hp<=.36f*v.max_hp;
@@ -108,7 +108,7 @@ struct FightStream {
                 for(int i=15;i<23;++i)deprioritize_page(a.blimp[i]);
                 // Morph, smoke and stars enter together. The rest of the
                 // moon animation can stream once the lady leaves the scene.
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
                 // Do not restart the morph queue when Moon becomes visible.
                 if(target==2)for(int i:{30,32,29,24,28,23,26})add(a.blimp[i]);
                 else for(int i:{31,33,34})add(a.blimp[i]);

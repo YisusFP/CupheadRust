@@ -208,11 +208,13 @@ void campaign_draw_scene(){
 
 static int title_step(const MenuInput& mi,unsigned edge){
     auto&i=island;auto&m=i.menu;
+#ifdef CUPHEAD_PSP_DEV
     if((edge&PSP_CTRL_SELECT) && m.screen<=MENU_SCREEN_MAIN && !port_card_active()){
         i.quick=true;
         i.enter(Playing);
         return FRONT_QUICK;
     }
+#endif
     if(port_notice_step(mi))return FRONT_WAIT;
     const int n=m.slot_cursor;
     const auto old=m.slots[n];
@@ -235,8 +237,10 @@ static int title_step(const MenuInput& mi,unsigned edge){
         if(i.active>=3) {i.active=0;return FRONT_WAIT;}
         bool fresh=m.action==MENU_ACT_START_NEW_GAME;
         if(fresh) i.slot()={};
-        // PSP test edition. Refill on profile selection only, never on shop entry.
+#ifdef CUPHEAD_PSP_DEV
+        // PSP test/dev edition. Refill on profile selection only, never on shop entry.
         i.slot().coins=255;
+#endif
         if(!i.store()){
             m.slots[n]=old;i.progress.slots[n]=prev;
             m.pselect_phase=PSEL_ACTIVE;m.pselect_timer=0;
@@ -269,7 +273,11 @@ int campaign_step(const InputState& pad,unsigned edge){
         isle_house(&room,&pad,mi.confirm,step);
         house_dispatch_audio(a,i.clips,house,room,shooting);
         if(room.action==HOUSE_ACT_ENTER_TUTORIAL)i.enter(Tutorial);
-        else if(room.action==HOUSE_ACT_EXIT_WORLDMAP || (edge&PSP_CTRL_SELECT)){
+        else if(room.action==HOUSE_ACT_EXIT_WORLDMAP
+#ifdef CUPHEAD_PSP_DEV
+                || (edge&PSP_CTRL_SELECT)
+#endif
+               ){
             i.remember();i.enter(World);
         }
         break;
@@ -279,7 +287,11 @@ int campaign_step(const InputState& pad,unsigned edge){
         if(lesson.coin_collected && !(i.slot().map_flags&MAP_FLAG_TUT_COIN)){
             record_tutorial_coin(i.save(),i.slot());i.store();
         }
-        if(lesson.action==TUT_ACT_EXIT_HOUSE || (edge&PSP_CTRL_SELECT))i.enter(House,1);
+        if(lesson.action==TUT_ACT_EXIT_HOUSE
+#ifdef CUPHEAD_PSP_DEV
+           || (edge&PSP_CTRL_SELECT)
+#endif
+          )i.enter(House,1);
         break;
     case World: case Shop:{
         perf::Timer timer(perf::frame.logic);

@@ -1,7 +1,7 @@
 #include "slime_rays.h"
 #include "render_anim.h"
 #include <cmath>
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
 void forecast_pose(const Sprite*,const SpriteFrame&,unsigned);
 #endif
 
@@ -158,7 +158,7 @@ static void draw_slime_anim(SDL_Renderer *r, const Assets &assets, int anim_id, 
         return;
     const SpriteAnimDef &anim = SLIME_ANIMS[anim_id];
     int frame = pick_anim_frame(anim, time, false);
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
     for(int ahead=1;ahead<=2 && frame+ahead<anim.count;++ahead)
         forecast_pose(assets.slime,SLIME_FRAMES[anim.start+frame+ahead],3-ahead);
 #endif

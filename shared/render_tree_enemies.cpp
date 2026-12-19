@@ -111,7 +111,7 @@ int clip_of(const ForestEnemySprite &it, const TreeObjFx &o, float *t, float *sx
     }
 }
 
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
 // Bounds include every key, child and pivot, including the safety margin
 // from draw_tree_enemy. Compute once before the first frame of the level.
 float clipRadius[TEN_CLIP_COUNT];
@@ -123,7 +123,7 @@ int emit_clip(int clip, float t, float wt, float x, float y, float sx, float sy,
     if (clip < 0 || clip >= TEN_CLIP_COUNT)
         return n;
     const TreeEnClip &c = TREE_EN_CLIPS[clip];
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
     if (haveBounds) {
         const float ax = std::fabs(sx), ay = std::fabs(sy);
         const float pad = clipRadius[clip] * (ax > ay ? ax : ay) * g_cam_zoom + 2.f;
@@ -171,7 +171,7 @@ int emit_clip(int clip, float t, float wt, float x, float y, float sx, float sy,
 }
 } // namespace
 
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
 void prepare_tree_bounds()
 {
     if (haveBounds) return;
@@ -200,7 +200,7 @@ int tree_enemy_draws(const GameState &state, ForestEnDraw *out, int cap)
 {
     static TreeEnemyView pv;
     TreeView tv, ptv;
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
     extern TreeEnemyView liveTreeEnemies;
     extern const GameState* liveTreeOwner;
     auto& v=liveTreeEnemies;

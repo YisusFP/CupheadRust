@@ -1,10 +1,12 @@
 #include "live.h"
 #include "tree_perf.h"
+#ifdef CUPHEAD_PSP_OPT
+void live_expand_level(unsigned);
+void warm_tree_weapons();
+#endif
 #ifdef CUPHEAD_LIVE
 #include <unistd.h>
 #include <pspiofilemgr.h>
-void live_expand_level(unsigned);
-void warm_tree_weapons();
 #endif
 #include <pspkernel.h>
 #ifdef CUPHEAD_LIVE
@@ -332,7 +334,9 @@ int main() {
     trace_first("title assets");
     cache_expand();
     trace_first("ready");
+#ifdef CUPHEAD_PSP_DEV
     if(recovery) quick=campaign_step({},PSP_CTRL_SELECT)==FRONT_QUICK;
+#endif
 #ifdef CUPHEAD_LIVE
     live_pad::begin();
 #endif
@@ -364,7 +368,9 @@ int main() {
 #endif
         uint32_t edge=resumed?0:(pad.Buttons & ~old);
         old=pad.Buttons;
+#ifdef CUPHEAD_PSP_DEV
         const unsigned shoulders=PSP_CTRL_LTRIGGER|PSP_CTRL_RTRIGGER;
+#endif
         if(!abandon && options.handle(pad.Buttons,edge,menu)){
             music_refill(&engine);
             if(options.open){
@@ -383,11 +389,13 @@ int main() {
         // Capture the physical shortcut before mapping gameplay actions.
         if(game_buttons(edge)&PSP_CTRL_LTRIGGER)weapon_pending=!menu;
         if(edge&(PSP_CTRL_START|PSP_CTRL_SELECT))weapon_pending=false;
+#ifdef CUPHEAD_PSP_DEV
         if((edge&PSP_CTRL_START) && (pad.Buttons&shoulders)==shoulders){
             gu_toggle_stats();
             edge&=~(PSP_CTRL_START|shoulders);
             pad.Buttons&=~shoulders;
         }
+#endif
         unsigned gameplay=game_buttons(pad.Buttons);
         int action=abandon?EXIT_MAP:pause_step(state,menu,quick,edge,pad.Lx,pad.Ly);
         if(action==QUIT_NOW)break;
@@ -403,14 +411,21 @@ int main() {
             continue;
         }
         if(!menu && action==PLAY_ON)action=campaign_result(state,edge);
-        if(!menu && ((edge&PSP_CTRL_SELECT) ||
+        if(!menu && (
+#ifdef CUPHEAD_PSP_DEV
+                     (edge&PSP_CTRL_SELECT) ||
+#endif
                      action==EXIT_MAP || action==EXIT_TITLE)){
 #ifdef CUPHEAD_LIVE
             {
             tape::finish();
             live::Event unloading(live::Release);
 #endif
+#ifdef CUPHEAD_PSP_DEV
             powerlab::boost();powerlab::flush();
+#else
+            powerlab::boost();
+#endif
             if(abandon)boot_log("wake: leaving level");
             audio_stop_sfx(&engine);
             music_release_devil();
@@ -418,7 +433,9 @@ int main() {
             close_fight_audio();
             previous_loop=nullptr;
             close_weapon_audio();
+#ifdef CUPHEAD_PSP_DEV
             if(!abandon){extern void report_fast_pages();report_fast_pages();}
+#endif
             free_sound_bank(bank);
             release_results();
             cache_reset();
@@ -430,7 +447,9 @@ int main() {
 #ifdef CUPHEAD_LIVE
                 live::Event saving(live::Save);
 #endif
+#ifdef CUPHEAD_PSP_DEV
                 perf::save();
+#endif
             }
             menu=true;
             if(action==EXIT_TITLE)quick=false;
@@ -455,8 +474,12 @@ int main() {
                 if(startup_frames==420)boot_log("420 frames");
             }
             if(requested==FRONT_QUIT)break;
+#ifdef CUPHEAD_PSP_DEV
             if(requested==FRONT_QUICK){quick=true;choice=0;continue;}
             if(requested<0){powerlab::sample(-2,true);continue;}
+#else
+            if(requested<0)continue;
+#endif
             choice=requested;
         }else if(menu){
             if(!setupOpen && (edge&(PSP_CTRL_CIRCLE|PSP_CTRL_SELECT))){
@@ -514,7 +537,7 @@ int main() {
                 bank=load_sound_bank(state.level_id==LEVEL_VEGGIES,rg ? int(sceKernelGetSystemTimeLow()%4) : -1);
                 audio_ok=open_fight_audio(state.level_id) && bank.sfx_jump.data && bank.sfx_win_voice.data;
                 if(!open_weapon_audio(state))audio_ok=false;
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
                 live_expand_level(state.level_id);
                 if(rg)warm_tree_weapons();
 #endif
@@ -552,7 +575,7 @@ int main() {
             previous_loop=nullptr;
             weapon_pending=false;
         }
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
         else if(state.level_id==LEVEL_TREE)accumulator=treeperf::accrue(accumulator,elapsed);
 #endif
         else accumulator+=(elapsed>100000 ? 100000 : elapsed)*60;
@@ -609,7 +632,9 @@ int main() {
                 live_pad::request_tick(live::attempt,tape::index,tape::data.h.checksum);
                 break;
             }
-            // Never change dt or skip tape inputs. Present, then spend
+#endif
+#ifdef CUPHEAD_PSP_OPT
+            // Never change dt or skip inputs. Present, then spend
             // remaining debt next frame instead of blocking for six slow ticks.
             if(state.level_id==LEVEL_TREE &&
                treeperf::yield_render(perf::frame.ticks,perf::frame.logic))break;
@@ -640,15 +665,21 @@ int main() {
             unsigned(state.devil.boss_state):unsigned(state.enemy.phase),sync);
 #endif
         perf::end(state,starting_level,action==RETRY);
+#ifdef CUPHEAD_PSP_DEV
         if(!starting_level && state.hp>0 && !state.level_won && !show_results())
             powerlab::sample(state.level_id,psp_sync);
+#endif
     }
 #ifdef CUPHEAD_LIVE
     live::weapons.flush();
     tape::finish();
 #endif
+#ifdef CUPHEAD_PSP_DEV
     powerlab::boost();powerlab::flush();
     if(!menu){extern void report_fast_pages();report_fast_pages();}
+#else
+    powerlab::boost();
+#endif
     campaign_stop();
     release_results();
     audio_shutdown(&engine);
@@ -657,7 +688,9 @@ int main() {
     free_sound_bank(bank);
     gu_release();
     gu_stop();
+#ifdef CUPHEAD_PSP_DEV
     perf::save();
+#endif
 #ifdef CUPHEAD_LIVE
     live::flush();
     std::puts("CH_EXIT");

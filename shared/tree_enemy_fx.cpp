@@ -22,14 +22,14 @@ TreeCoinFx g_tree_coin[TREE_COINS];
 using namespace tree_fx;
 
 
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
 // Live runs tick and draw on the same thread. Invalidate on every retry.
 TreeEnemyView liveTreeEnemies;
 const GameState* liveTreeOwner;
 #endif
 void tree_enemies_reset()
 {
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
     liveTreeOwner=nullptr;
 #endif
     for (TreeObjFx &o : g_tree_obj)
@@ -42,7 +42,7 @@ void tree_enemies_reset()
 
 uint32_t tree_enemies_tick(const GameState &state, uint32_t *loops)
 {
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
     auto& v=liveTreeEnemies;
     liveTreeOwner=nullptr;
 #else
@@ -52,7 +52,7 @@ uint32_t tree_enemies_tick(const GameState &state, uint32_t *loops)
     *loops = 0;
     if (!tree_enemy_view(&state, &v) || !tree_view(&state, &tv))
         return 0;
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
     liveTreeOwner=&state;
 #endif
     tv.cam_x += state.shake_x;

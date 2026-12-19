@@ -205,7 +205,7 @@ void ensure_end_assets(SDL_Renderer* r,Assets& assets) {
     assets.death_card_extra=load_sprite(r,"assets/death_card_extra.gu");
     assets.winscreen_bg=load_sprite(r,"assets/winscreen_bg.gu",SDL_BLENDMODE_NONE);
 }
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
 static Sprite treeWeapons[4];
 void warm_tree_weapons(){
     // Resolve handles on load/retry, never open files in the lookahead pass.
@@ -289,7 +289,7 @@ void gu_boss_retry(unsigned id){
     if(id==LEVEL_FOREST || id==LEVEL_TREE){
         finish_pending_page();
         warm_cards(true);
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
         warm_tree_weapons();
 #endif
         return;
@@ -314,7 +314,7 @@ bool spend_prediction();
 void gu_level(uint8_t id) {
     cache_reset();
     open_fast_pages(nativeMug,id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_VEGGIES || id==LEVEL_FROGS
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
         || id==LEVEL_BLIMP || id==LEVEL_FLOWER || id==LEVEL_TREE || id==LEVEL_FOREST || id==LEVEL_SLIME
 #endif
     );
@@ -372,7 +372,7 @@ void gu_level(uint8_t id) {
         group(art.forest_en,"forest_en");
         for(int k:{15,16,17}) warm_page(art.forest[k]);
         for(auto s:art.forest)warm_page(s);
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
         // First wave can already need these five sheets at x=615..811.
         for(int k:{13,12,5,6,11,3,7,9,8,4})warm_page(art.forest_en[k]);
 #endif
@@ -384,7 +384,7 @@ void gu_level(uint8_t id) {
         for(int k:{9,13,15,12}) warm_page(art.tree[k]);
         for(auto s:art.tree)warm_page(s);
         tree_window_load(art.tree);
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
         {
             extern void prepare_tree_bounds();
             prepare_tree_bounds();
@@ -508,7 +508,7 @@ static void anticipate(const GameState& state) {
         }
 
     } else if(state.level_id==LEVEL_BLIMP) {
-#ifndef CUPHEAD_LIVE
+#ifndef CUPHEAD_PSP_OPT
         BlimpView v;
         if(state.hp>0 && !state.level_won && blimp_view(&state,&v))fight_stream.blimp(art,state,v);
 #endif
@@ -559,7 +559,7 @@ static void anticipate(const GameState& state) {
 }
 
 void gu_draw(const GameState& state) {
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
     extern void live_tree_position(int);
     if(state.level_id==LEVEL_TREE)live_tree_position(int(state.x));
 #endif
@@ -586,7 +586,7 @@ void gu_draw(const GameState& state) {
     if(state.level_id<LEVEL_MAUSOLEUM) draw_hud(r,state,art.hud,state.super_meter);
     draw_ui_cards(r,state,art);
     }
-#ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_PSP_OPT
     {PERF_PROF(PROF_TAIL);
     if(state.hp>0 && !state.level_won){
         if(state.level_id==LEVEL_BLIMP && spend_prediction()){

@@ -51,4 +51,5 @@ Si una tarea pide algo de un nivel superior (ej. un jefe) y falta o falla algo d
 ## 6. Flujo de Trabajo y Control de Cambios
 - **Un cambio a la vez:** Al corregir bugs visuales o de lógica, toca solo los archivos relacionados; no refactorices mecánicas que ya funcionan.
 - **Refactors aislados:** Divide archivos grandes en tareas dedicadas exclusivamente a refactorizar, sin mezclar mecánicas nuevas.
+- **Bitácora de IA:** Al empezar una tarea lee "En curso" y las últimas 5 entradas de `BITACORA_IA.md`, anota tu área mientras trabajas y añade una entrada con tu autor al terminar. Para rendimiento PSP revisa `PSP_RENDIMIENTO.md`; para el mapa de herramientas y ediciones PSP (`CUPHEAD_PSP_OPT`, `CUPHEAD_PSP_DEV`, `CUPHEAD_LIVE`) revisa `HERRAMIENTAS.md`.
 - **Mapa vivo:** Si creas o mueves archivos en `CupheadRustByYisusFP/`, actualiza `CupheadRustByYisusFP/MAPA.md` con una línea por archivo.

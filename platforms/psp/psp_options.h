@@ -3,7 +3,11 @@
 extern bool vector_copy,vector_failed;
 void toggle_vector_copy();
 bool psp_full_fonts=true;
+#ifdef CUPHEAD_PSP_DEV
 bool psp_sync=false;
+#else
+bool psp_sync=true;
+#endif
 bool gu_nearest_filter();
 void gu_toggle_filter();
 unsigned gu_panel_mode();
@@ -25,6 +29,10 @@ struct PspOptions {
 #endif
     int row=0;
     bool handle(unsigned buttons,unsigned edge,bool menu){
+#ifndef CUPHEAD_PSP_DEV
+        (void)buttons;(void)edge;(void)menu;
+        return false;
+#else
         const unsigned lr=PSP_CTRL_LTRIGGER|PSP_CTRL_RTRIGGER;
         const bool shortcut=(edge&PSP_CTRL_START) && (buttons&lr)==lr;
         if(!open){
@@ -55,6 +63,7 @@ struct PspOptions {
             }
         }
         return true;
+#endif
     }
     void draw()const{
         const char* panels[]={"Apagado","Solo FPS","Resumen","Detallado"};
