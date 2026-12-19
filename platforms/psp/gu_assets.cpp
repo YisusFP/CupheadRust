@@ -290,6 +290,9 @@ bool read_page(SDL_Texture& t, int i,unsigned first=0) {
                         !strcmp(t.path,"assets/cuphead_atlas_1.gu") ||
                         !strcmp(t.path,"assets/cuphead_atlas_2.gu")))
             slot.bonus=720;
+        if(treeLive && (!strcmp(t.path,"assets/mug/v7a31bd70_4.gu") ||
+                        !strcmp(t.path,"assets/mug/v7a31bd70_11.gu")))
+            slot.bonus=1200;
 #endif
         // Cache age counts texture touches, not frames. Give only the four
         // frequently evicted effect sheets a longer, still finite grace.

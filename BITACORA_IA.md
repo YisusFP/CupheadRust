@@ -43,6 +43,14 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-19 12:43 · Codex · Prueba del render y ajuste de residencia en Tree
+- Qué: anticipar tree_en 1 y prolongar la residencia de Mugman 4/11 en Tree Live. Archivos platforms/psp/gu_world.cpp y gu_assets.cpp.
+- Por qué: en 122942 faltaron juntas a X 10427/10435. Descartado renovar continuamente las cuatro páginas nuevas, picos 107/129 ms.
+- Decisiones: mismos bancos por prioridad y orden de 120959. FREE sin ME. Conservar la segunda variante por la mejora a 66.
+- Verificado: dos rondas de cuatro MATCH, cero errores. En 123707 PRX D65A3806DC14AAD7 a 66/50: bosque 79.66/62.74 FPS, 1/6 cuadros >50 ms, 19.39/34.52 s en ventanas bajo 60. Árbol 97.82/79.18 FPS, 5/48 cuadros >50 ms, 6.67/26.06 s bajo 60.
+- Estado: 333 MHz, bancos originales restaurados, solo Live. Respaldo antes-poses.prx en LabME/DLZ2-prueba-1797706331179-prioridad.
+- Pendiente: sin 60 estables. A 50 MHz tree_en 2 vuelve a faltar en X 10410, pico global 116.17 ms. Bosque 33.17 s en ventanas lentas sin fallos de caché.
+
 ## 2026-12-19 12:22 · Codex · Render de Forest y subida de Tree en Live
 - Qué: filtro de decorado por intervalo horizontal de cámara y sombra sin copia completa. Adelantar tree_en 2/16/8/5 a X 10120–10180 y renovar su uso hasta Y 1770.
 - Por qué: coste sostenido sin fallos en el bosque y TREE_MISS simultáneos a X 10345–10402 en 120959.
