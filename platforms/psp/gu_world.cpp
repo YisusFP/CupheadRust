@@ -551,6 +551,10 @@ static void anticipate(const GameState& state) {
 }
 
 void gu_draw(const GameState& state) {
+#ifdef CUPHEAD_LIVE
+    extern void live_tree_position(int);
+    if(state.level_id==LEVEL_TREE)live_tree_position(int(state.x));
+#endif
     {PERF_PROF(PROF_PREP);advance_cards(state);anticipate(state);}
     auto* r=&renderer;
     r->mode=SDL_BLENDMODE_BLEND;
@@ -587,6 +591,11 @@ void gu_draw(const GameState& state) {
             // Keep the two opening sheets until their next use without
             // decoding a whole page on the critical approach to the climb.
             extern void live_touch(Sprite);
+            if(state.x<1700){
+                live_touch(art.tree_en[3]);
+                live_touch(art.tree_en[0]);
+            }
+            if(state.x>=17300 && state.x<20060)live_touch(art.rg_ui[10]);
             if(state.x<6150)live_touch(art.tree[3]);
             if(state.x<7700)live_touch(art.tree[9]);
             if(state.x>=6350 && state.x<8650)live_touch(art.tree[10]);
@@ -600,10 +609,12 @@ void gu_draw(const GameState& state) {
             }
             // One forward pass per attempt, only pages already in compressed RAM.
             static const struct {float x; const Sprite& page;} lead[]={
-                {-400,art.tree_en[16]},{-100,art.tree_en[7]},{100,art.tree_en[9]},
+                {-400,art.tree_en[16]},{-100,art.tree_en[7]},{-50,art.tree_en[9]},
+                {0,art.tree_en[3]},{0,art.tree_en[0]},
+                {60,art.tree_en[8]},{120,art.tree_en[10]},
                 {260,art.tree_en[12]},{420,art.tree_en[1]},{580,art.tree_en[15]},
                 {710,art.tree_en[4]},{850,art.tree_en[5]},{960,art.tree_en[3]},
-                {1100,art.tree_en[13]},{1300,art.tree_en[0]},
+                {1100,art.tree_en[13]},
                 {3200,art.tree_en[6]},{3400,art.tree_en[2]},{3700,art.tree_en[14]},
                 {5200,art.tree[3]},{5900,art.tree[9]},
                 // Allow several frames per sheet before the climb.
@@ -613,8 +624,11 @@ void gu_draw(const GameState& state) {
                 {9250,art.tree_en[10]},{9500,art.tree_en[12]},{9660,art.tree_en[14]},
                 {9850,art.tree_en[3]},{10100,art.tree_en[0]},
                 // Last encounter first uses several weapon sheets around x=18500.
+                {16000,art.tree[9]},{17300,art.rg_ui[10]},
                 {17800,treeWeapons[1]},{17950,treeWeapons[2]},
-                {18100,treeWeapons[0]},{18250,treeWeapons[3]}};
+                {18100,treeWeapons[0]},{18250,treeWeapons[3]},
+                {18700,art.rg_ui[10]},{19000,art.rg_ui[8]},
+                {19200,art.rg_ui[9]},{19400,art.rg_ui[11]}};
             constexpr int limit=int(sizeof(lead)/sizeof(*lead));
             // Do not decode expired predictions if the player outruns the queue.
             while(cursor+1<limit && state.x>lead[cursor].x+1300.f)++cursor;

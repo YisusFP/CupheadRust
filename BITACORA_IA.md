@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 22:16 · Codex · Precarga inicial y final del árbol en Live
+- Qué: adelantar enemigos 3 y 0, mantener la hoja 10 de interfaz y registrar hojas ausentes en ambas zonas. Despachar al ME antes de 13.7 ms y publicar antes de 10.5 ms de trabajo acumulado.
+- Por qué: en 215946 el ME falló en solicitud 28 y se repitió la lectura desde tarjeta. Iniciar MIST antes de llenar RAM volátil y verificar tres páginas finales al cargar.
+- Archivos: platforms/psp/{gu_world.cpp,gu_assets.cpp,tree_me.h,devil_bank.h}.
+- Decisiones: recortar predicciones tras sesión 220433. No cambiar resolución ni la reserva de caché.
+- Descartado: atribuir al ME una mejora sostenida. Una pasada final por perfil, sin aislar la causa exacta del fallo inicial.
+- Verificado: 20261218-221101-836143, PRX 9AD00A513D5FB564, Mugman FREE, ME 66/50, 41 slots, MATCH 4828 B0F2B4BF ambos, errores 0. Precargas usadas 31/23, FPS 90.63/71.45, cuadros >50 ms 21/54, ventanas bajo 60 FPS 13.36/38.26 s. Sin fallos de caché en X 1586 o 19995.
+- Estado: mapa 66 MHz, solo Live desde PC.
+- Pendiente: picos en X 9004 y 10468. Revisar coste de expulsión antes de ampliar predicciones.
+
 ## 2026-12-18 21:20 · Codex · Caché y comparación del árbol con ME
 - Qué: reservar 400 KiB del heap al predecir tras asignar caché y liberarlos al salir salvo error del ME.
 - Por qué: recuperar dos páginas sin reducir la reserva de sistema.

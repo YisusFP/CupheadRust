@@ -89,6 +89,20 @@ public:
     }
 #ifdef CUPHEAD_LIVE
 #ifdef CUPHEAD_LIVE_ME
+    bool checkFinishPages(unsigned char* dst)const{
+        unsigned checked=0;
+        for(unsigned i=0;i<count;++i){
+            const auto& e=entries[i];
+            if(strncmp(e.path,"assets/rg_ui_atlas_10.gu",64) &&
+               strncmp(e.path,"assets/rg_ui_atlas_11.gu",64) &&
+               strncmp(e.path,"assets/cuphead_atlas_2.gu",64))continue;
+            unsigned bytes=unsigned(e.header.tw)*e.header.th;
+            if(!resident(e) || !bytes || bytes>262144 ||
+               !unpack_tree(resident(e),e.size,dst,bytes,0,(bytes+16383)/16384))return false;
+            ++checked;
+        }
+        return checked==3;
+    }
     bool waitPrediction(const SDL_Texture& t)const{
         const auto* e=findChunk(t);
         return e && tree_me::predict(&t,resident(*e),e->size,t.tw*t.th);

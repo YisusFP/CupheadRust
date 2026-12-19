@@ -46,17 +46,16 @@ static void stop(){
     active=false;
     owner=nullptr;
 }
-static void begin(bool available){
+static void prepare(){
     stop();
+    if(!treeMeEnabled || treeMeFailed || registered)return;
+    if(meEasyMistRegisterTrigger(&trigger,(u32)worker)<0){fail();return;}
+    sceKernelDcacheWritebackInvalidateAll();
+    registered=true;
+}
+static void begin(bool available){
     sent=hits=late=drops=cost=0;
-    if(treeMeEnabled && available && !treeMeFailed){
-        if(!registered){
-            if(meEasyMistRegisterTrigger(&trigger,(u32)worker)<0){fail();return;}
-            sceKernelDcacheWritebackInvalidateAll();
-            registered=true;
-        }
-        active=true;
-    }
+    active=treeMeEnabled && available && registered && !treeMeFailed;
     std::printf("TREE_ME active=%u requested=%u\n",unsigned(active),unsigned(treeMeEnabled));
 }
 static bool ready(const SDL_Texture* t){return active && owner==t && !pending;}

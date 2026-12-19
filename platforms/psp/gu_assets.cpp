@@ -54,7 +54,10 @@ bool treeLive=false;
 struct TreeCacheStats {
     unsigned mugEvicted, enemyEvicted, mugDecoded, enemyDecoded;
     unsigned mugUs, enemyUs;
+    struct Miss {int x;const char* path;} misses[24];
+    unsigned count;
 } treeStats{};
+int liveX=0;
 bool treeEnemy(const char* path){return !strncmp(path,"assets/tree_en_",15);}
 bool treeMug(const char* path){return !strncmp(path,"assets/mug/",11);}
 SDL_Texture* treeSheet=nullptr;
@@ -386,6 +389,11 @@ bool resident(SDL_Texture& t,bool drawing,bool slice=false) {
         }
         if(first && drawing)++finishedOnDemand;
         if(!read_page(t,i,first)) { ++perf::frame.errors; ++cache_errors; return false; }
+#ifdef CUPHEAD_LIVE
+        if(drawing && treeLive && treeStats.count<24 &&
+           ((liveX>=1480 && liveX<1700) || (liveX>=19900 && liveX<20100)))
+            treeStats.misses[treeStats.count++]={liveX,t.path};
+#endif
         if(drawing) ++cache_misses;
     }
     if(drawing && early[t.slot]){early[t.slot]=false;++usedEarly;}
@@ -463,6 +471,10 @@ void open_stage_bank(const char* path){
 
 #ifdef CUPHEAD_LIVE
     const bool tryChunks=!strcmp(path,"assets/tree.lz4");
+#ifdef CUPHEAD_LIVE_ME
+    // Complete the one-time ME startup before filling volatile RAM.
+    if(tryChunks)tree_me::prepare();
+#endif
     devil_bank.open(tryChunks?"host0:/tree_chunks.lz4":path);
 #else
     devil_bank.open(path);
@@ -477,6 +489,13 @@ void open_stage_bank(const char* path){
         if(ptr && capacity>0)
             bytes=devil_bank.preload(static_cast<unsigned char*>(ptr),capacity);
 #ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_LIVE_ME
+        if(tryChunks && bytes && devil_bank.chunked() && !stale_bank()){
+            bool ok=devil_bank.checkFinishPages(transfer);
+            std::printf("TREE_FINISH verified=%u\n",unsigned(ok));
+            if(!ok)bytes=0;
+        }
+#endif
         if(tryChunks && !bytes && ptr && capacity>0 && !stale_bank()){
             devil_bank.open(path);
             bytes=devil_bank.preload(static_cast<unsigned char*>(ptr),capacity);
@@ -689,6 +708,8 @@ void report_fast_pages(){
     if(treeLive){
 #ifdef CUPHEAD_LIVE_ME
         tree_me::report();
+        for(unsigned i=0;i<treeStats.count;++i)
+            std::printf("TREE_MISS x=%d page=%s\n",treeStats.misses[i].x,treeStats.misses[i].path);
 #endif
         std::printf("TREE_CACHE spare=%u mug_evicted=%u enemy_evicted=%u mug_decodes=%u enemy_decodes=%u mug_us=%u enemy_us=%u slices=%u demand=%u\n",
             unsigned(forestCache),treeStats.mugEvicted,treeStats.enemyEvicted,
@@ -864,6 +885,7 @@ bool spend_prediction(){
     return false;
 }
 #ifdef CUPHEAD_LIVE
+void live_tree_position(int x){liveX=x;}
 void live_touch(Sprite page){
     if(page.tex && page.tex->slot>=0)slots[page.tex->slot].stamp=++tick;
 }
@@ -874,7 +896,16 @@ bool live_warm_cached(Sprite page){
     if(partial.texture && partial.texture!=t)partial={};
     if(t->slot>=0){slots[t->slot].stamp=++tick;return true;}
     if(!devil_bank.cached(t->path))return true;
-    if(perf::hud_frame_us()>10500 || perf::frame.copy || perf::frame.io || perf::frame.misses)return false;
+    if(perf::frame.copy || perf::frame.io || perf::frame.misses)return false;
+    const unsigned elapsed=perf::hud_frame_us();
+    if(elapsed>10500){
+#ifdef CUPHEAD_LIVE_ME
+        // Dispatch only. Defer the full upload until a frame with more margin.
+        if(treeLive && tree_me::active && elapsed<13700 && devil_bank.chunked())
+            devil_bank.waitPrediction(*t);
+#endif
+        return false;
+    }
     if(devil_bank.chunked()){
 #ifdef CUPHEAD_LIVE_ME
         if(treeLive && tree_me::active){
