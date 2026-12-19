@@ -21,6 +21,10 @@
 #include "vector_copy.h"
 namespace perf {unsigned hud_frame_us();}
 
+#ifdef CUPHEAD_LIVE_ME
+#include <me-mist-easy.h>
+bool treeMeEnabled=false,treeMeFailed=false;
+#endif
 unsigned cache_misses, cache_errors;
 namespace {
 constexpr int pageBytes = 512*512, vramSlots = 5, ramSlots = 36;
@@ -83,6 +87,12 @@ SDL_Texture* forecast=nullptr;
 unsigned urgency=0;
 struct Header { char magic[4]; uint16_t w,h,tw,th; uint32_t reserved; };
 static_assert(sizeof(Header)==16);
+#ifdef CUPHEAD_LIVE
+#include "tree_unpack.h"
+#endif
+#ifdef CUPHEAD_LIVE_ME
+#include "tree_me.h"
+#endif
 #include "devil_bank.h"
 DevilBank devil_bank,playerBank,cardBank;
 // The stage reserves at most 16 pages at the front. Store the player bank
@@ -123,6 +133,9 @@ int cache_power_event(int,int flags,void*){
 }
 bool stale_bank(){ return volatileHeld && loadedEpoch!=powerEpoch.load(); }
 void release_stage_bank(){
+#ifdef CUPHEAD_LIVE_ME
+    tree_me::stop();
+#endif
     isleDetail.reset();
     devil_bank.close();
     if(volatileHeld)sceKernelVolatileMemUnlock(0);
@@ -347,7 +360,11 @@ bool resident(SDL_Texture& t,bool drawing,bool slice=false) {
         if(resume)partial={};
 #ifdef CUPHEAD_LIVE
         if(slice && treeLive && devil_bank.chunked()){
-            if(first+1<unsigned((t.tw*t.th+16383)/16384)){
+            if(
+#ifdef CUPHEAD_LIVE_ME
+               !tree_me::ready(&t) &&
+#endif
+               first+1<unsigned((t.tw*t.th+16383)/16384)){
                 const unsigned start=perf::now();
                 bool ok=devil_bank.chunk(t,pixels(i),first);
                 const unsigned cost=perf::now()-start;
@@ -498,6 +515,9 @@ void open_stage_bank(const char* path){
 #ifdef CUPHEAD_LIVE
     treeLive=!strcmp(path,"assets/tree.lz4");
     if(treeLive && rc!=0)devil_bank.open(path);
+#ifdef CUPHEAD_LIVE_ME
+    if(treeLive)tree_me::begin(devil_bank.chunked() && !stale_bank());
+#endif
     if(treeLive)std::printf("TREE_BANK chunks=%u bytes=%u\n",unsigned(devil_bank.chunked()),bytes);
     if(treeLive && can_reuse_pending(bytes,fd,ready!=nullptr,stale_bank()))forestCache=true;
 #endif
@@ -667,6 +687,9 @@ void cache_reset() {
 void report_fast_pages(){
 #ifdef CUPHEAD_LIVE
     if(treeLive){
+#ifdef CUPHEAD_LIVE_ME
+        tree_me::report();
+#endif
         std::printf("TREE_CACHE spare=%u mug_evicted=%u enemy_evicted=%u mug_decodes=%u enemy_decodes=%u mug_us=%u enemy_us=%u slices=%u demand=%u\n",
             unsigned(forestCache),treeStats.mugEvicted,treeStats.enemyEvicted,
             treeStats.mugDecoded,treeStats.enemyDecoded,treeStats.mugUs,treeStats.enemyUs,sliced,finishedOnDemand);
@@ -853,6 +876,12 @@ bool live_warm_cached(Sprite page){
     if(!devil_bank.cached(t->path))return true;
     if(perf::hud_frame_us()>10500 || perf::frame.copy || perf::frame.io || perf::frame.misses)return false;
     if(devil_bank.chunked()){
+#ifdef CUPHEAD_LIVE_ME
+        if(treeLive && tree_me::active){
+            if(devil_bank.waitPrediction(*t))return false;
+            if(stale_bank())return false;
+        }
+#endif
         if(!resident(*t,false,true))return false;
         early[t->slot]=true;++predicted;
     }else if(resident(*t,false)){early[t->slot]=true;++predicted;}

@@ -27,6 +27,14 @@ OBJDIR := obj/live
 BUILD_PRX = 1
 EXTRA_TARGETS =
 CXXFLAGS += -DCUPHEAD_LIVE
+ifeq ($(LIVE_ME),1)
+OBJDIR := obj/live-me
+LAB ?= /mnt/d/CupheadProyecto/LabME
+INCDIR += $(LAB)/include $(LAB)/mist
+CXXFLAGS += -DCUPHEAD_LIVE_ME
+LIBS += -lpspkubridge
+OBJS += $(addprefix $(OBJDIR)/,mapper.o me-mist.o me-mist-kcall.o me-mist-utils.o)
+endif
 endif
 
 PSPSDK := $(shell psp-config --pspsdk-path)
@@ -85,6 +93,14 @@ $(OBJDIR)/shared_slime.o: $(PC)/render_slime.cpp
 $(OBJDIR)/shared_%.o: $(PC)/render_%.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
+ifeq ($(LIVE)$(LIVE_ME),11)
+$(OBJDIR)/mapper.o: $(LAB)/core/me-core-mapping.c
+	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/me-mist.o: $(LAB)/mist/me-mist.c
+	$(CC) $(CFLAGS) -DPRX_FREE=1 -c $< -o $@
+$(OBJDIR)/me-mist-%.o: $(LAB)/mist/me-mist-%.c
+	$(CC) $(CFLAGS) -DPRX_FREE=1 -c $< -o $@
+endif
 .PHONY: shared
 shared: $(SHARED) $(OBJDIR)/libcuphead_core_psp.a
 -include $(patsubst %.o,%.d,$(filter %.o,$(OBJS)))

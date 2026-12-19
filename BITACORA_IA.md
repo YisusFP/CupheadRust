@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 19:29 · Codex · Media Engine opcional para el árbol
+- Qué: LIVE_ME=1, selector de sesión y precarga DLZ2 con MIST.
+- Por qué: solapar descompresión anticipada y dibujo.
+- Archivos: platforms/psp/{Makefile,devil_bank.h,gu_assets.cpp,psp_options.h,tree_me.h,tree_unpack.h}, tools/psp_live.md.
+- Decisiones: una petición en RAM privada, comprobar secuencia y resultado, resolver por CPU si llega tarde. Reserva fija de 400 KiB.
+- Descartado: escribir desde ME en memoria volátil o slots del GE.
+- Verificado: compilación PSP y SHA256 A560EDEB5259223F coincidente en host. Respaldo en LabME.
+- Estado: monitor preparado, apagado por defecto en Live.
+- Pendiente: arranque físico, comparar repetición a 66 y 50 MHz y validar reposo con actividad.
+
 ## 2026-12-18 19:26 · Codex · Reanudación de PageBench confirmada
 - Qué: cerrar el resultado pendiente de Wake-175911.log.
 - Por qué: desde READY SLEEP la salida es local.

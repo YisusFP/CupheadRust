@@ -39,28 +39,6 @@ class DevilBank {
         }
         return nullptr;
     }
-    static bool unpack(const unsigned char* src,unsigned size,unsigned char* dst,
-                       unsigned bytes,unsigned first,unsigned end){
-        constexpr unsigned step=16384;
-        const unsigned n=(bytes+step-1)/step;
-        if(!n || n>16 || first>=end || end>n || size<1024+2*n)return false;
-        unsigned pos=1024+2*n;
-        for(unsigned k=0;k<end;++k){
-            const auto* len=src+1024+2*k;
-            const unsigned part=len[0]+256u*len[1];
-            if(!part || part>size-pos)return false;
-            if(k>=first){
-                const unsigned offset=k*step, remaining=bytes-offset;
-                const int want=remaining<step?remaining:step;
-                const int history=offset<65536?offset:65536;
-                char* out=reinterpret_cast<char*>(dst+offset);
-                if(LZ4_decompress_safe_usingDict(reinterpret_cast<const char*>(src+pos),
-                    out,part,want,history?out-history:nullptr,history)!=want)return false;
-            }
-            pos+=part;
-        }
-        return end<n || pos==size;
-    }
 #endif
 public:
     unsigned warm_attacks(){
@@ -110,10 +88,16 @@ public:
         memorySize=0;
     }
 #ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_LIVE_ME
+    bool waitPrediction(const SDL_Texture& t)const{
+        const auto* e=findChunk(t);
+        return e && tree_me::predict(&t,resident(*e),e->size,t.tw*t.th);
+    }
+#endif
     bool chunked()const{return segmented && memory;}
     bool chunk(const SDL_Texture& t,unsigned char* dst,unsigned index)const{
         const auto* e=findChunk(t);
-        return e && unpack(resident(*e),e->size,dst,t.tw*t.th,index,index+1);
+        return e && unpack_tree(resident(*e),e->size,dst,t.tw*t.th,index,index+1);
     }
 #endif
     void open(const char* path="assets/devil.lz4"){
@@ -180,7 +164,10 @@ public:
 #ifdef CUPHEAD_LIVE
             if(segmented){
                 unsigned bytes=t.tw*t.th;
-                if(!unpack(src,e.size,dst,bytes,first,(bytes+16383)/16384))return false;
+#ifdef CUPHEAD_LIVE_ME
+                if(!tree_me::consume(&t,dst,bytes))
+#endif
+                if(!unpack_tree(src,e.size,dst,bytes,first,(bytes+16383)/16384))return false;
             }else
 #endif
             {

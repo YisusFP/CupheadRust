@@ -4,6 +4,29 @@ En Ubuntu con PSPSDK y el core PSP compilado, ejecutar desde platforms/psp
 
     make -j4 LIVE=1 CupheadLive.prx
 
+### Prueba opcional del Media Engine en el árbol
+
+Desde platforms/psp con las dependencias de tools/psp_me/README.md en LabME
+
+    make -j4 LIVE=1 LIVE_ME=1 CupheadLive.prx
+
+Para alternar compilaciones con y sin ME, borrar solo CupheadLive.elf y
+CupheadLive.prx antes de recompilar, porque ambos perfiles comparten la salida.
+Los objetos de la variante ME viven en obj/live-me. Requiere MIST y
+me-core-mapper de mcidclan (MIT), kuBridge y host/tree_chunks.lz4.
+
+En el menú abrir L + R + START y cambiar Media Engine / arbol con X.
+Apagado de inicio. Se aplica en la siguiente carga completa del árbol.
+Comparar dos entradas desde el mapa con la misma repetición, frecuencia y
+modo FREE. Verificar TREE_ME active=1. En el resumen sent cuenta envíos,
+hits páginas copiadas completas, late demandas resueltas por CPU antes de
+terminar el ME, dropped predicciones reemplazadas y submit_us el tiempo
+acumulado de preparar y enviar. Los hits incluyen precargas aún sin dibujar.
+La variante reserva 400 KiB de buffers incluso apagada. Evitar suspender
+durante esta primera prueba. PageBench validó reposo con la cola vacía.
+
+### Lanzador
+
 El lanzador publica la compilación local en host/CupheadLive.prx al arrancar
 y ejecuta host0:/CupheadLive.prx por USB. Mantener los recursos instalados
 en ms0:/PSP/GAME/CupheadRustGU/. Para probar otra compilación cerrar el

@@ -13,9 +13,16 @@ bool psp_paused();
 bool isle_detail_enabled();
 void toggle_isle_detail();
 
+#ifdef CUPHEAD_LIVE_ME
+extern bool treeMeEnabled,treeMeFailed;
+#endif
 struct PspOptions {
     bool open=false;
+#ifdef CUPHEAD_LIVE_ME
+    static constexpr int rows=10;
+#else
     static constexpr int rows=9;
+#endif
     int row=0;
     bool handle(unsigned buttons,unsigned edge,bool menu){
         const unsigned lr=PSP_CTRL_LTRIGGER|PSP_CTRL_RTRIGGER;
@@ -42,19 +49,30 @@ struct PspOptions {
                     break;
                 case 7:lab_vfpu=!lab_vfpu;break;
                 case 8:toggle_vector_copy();break;
+#ifdef CUPHEAD_LIVE_ME
+                case 9:if(!treeMeFailed)treeMeEnabled=!treeMeEnabled;break;
+#endif
             }
         }
         return true;
     }
     void draw()const{
         const char* panels[]={"Apagado","Solo FPS","Resumen","Detallado"};
-        const char* labels[]={"Rendimiento","Filtro de imagen","Vida y cartas EX","Fuentes","Limite en combate","Jefes Isla 1","CPU / bateria","VFPU rotaciones","VFPU copias"};
+        const char* labels[]={"Rendimiento","Filtro de imagen","Vida y cartas EX","Fuentes","Limite en combate","Jefes Isla 1","CPU / bateria","VFPU rotaciones","VFPU copias"
+#ifdef CUPHEAD_LIVE_ME
+            ,"Media Engine / arbol"
+#endif
+        };
         const char* values[]={panels[gu_panel_mode()],gu_nearest_filter()?"Nitido":"Bilineal",
             hud_large()?"Original 50%":"Clasico 37.5%",psp_full_fonts?"Originales":"Compactas",
             powerlab::profile==1?"60 (auto)":psp_sync?"60 FPS":"Libre",isle_detail_enabled()?"Mejorados":"Clasicos",
             powerlab::label(),
             lab_vfpu?"Prueba":"Normal",
-            vector_failed?"Fallo / normal":vector_copy?"Prueba":"Normal"};
+            vector_failed?"Fallo / normal":vector_copy?"Prueba":"Normal"
+#ifdef CUPHEAD_LIVE_ME
+            ,treeMeFailed?"Fallo / CPU":treeMeEnabled?"Proxima carga":"Apagado"
+#endif
+        };
         char buf[1024];
         int n=snprintf(buf,sizeof buf,"\n\n\n     CUPHEAD RUST    /    AJUSTES PSP\n\n     ----------------------------------------------\n\n");
         static_assert(sizeof(labels)/sizeof(*labels)==rows && sizeof(values)/sizeof(*values)==rows);
