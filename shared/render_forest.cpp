@@ -65,6 +65,36 @@ void draw_enemies_before(SDL_Renderer *r, const Assets &a, uint8_t layer, int16_
     }
 }
 
+#ifdef CUPHEAD_LIVE
+// Project each fixed sprite's horizontal visibility interval into camera space.
+// Keep movers and near-camera-locked parallax on the exact path.
+struct CameraRange { float lo, hi; };
+CameraRange decorRange[FOREST_DECOR_COUNT];
+void prepare_decor_ranges()
+{
+    static bool ready = false;
+    if (ready) return;
+    for (int i = 0; i < FOREST_DECOR_COUNT; ++i)
+    {
+        const auto &d = FOREST_DECOR[i];
+        const auto &s = FOREST_SPRITES[d.spr];
+        float speed = 1.f - d.spx;
+        auto &range = decorRange[i];
+        range = {-1.e30f, 1.e30f};
+        if (d.mover >= 0 || std::fabs(speed) < .001f) continue;
+        float width = s.w * std::fabs(d.sx);
+        float pivot = -s.ox * std::fabs(d.sx);
+        if (d.sx < 0.f) pivot = width - pivot;
+        float margin = 640.f / FOREST_ZOOM + 2.f; // rounding guard in world units
+        if (d.rot != 0.f) margin += std::fmax(width, s.h * std::fabs(d.sy));
+        float a = (d.x - pivot - margin) / speed;
+        float b = (d.x - pivot + width + margin) / speed;
+        range = speed > 0.f ? CameraRange{a,b} : CameraRange{b,a};
+    }
+    ready = true;
+}
+#endif
+
 void draw_decor(SDL_Renderer *r, const Assets &a, const ForestView &v, const ForestDecor &d)
 {
     const ForestSprite &s = FOREST_SPRITES[d.spr];
@@ -145,6 +175,9 @@ void draw_forest_world(SDL_Renderer *r, const GameState &state, const Assets &as
     g_cam_x = v.cam_x + state.shake_x;
     g_cam_y = v.cam_y + state.shake_y;
     g_cam_zoom = FOREST_ZOOM;
+#ifdef CUPHEAD_LIVE
+    prepare_decor_ranges();
+#endif
     SDL_SetRenderDrawColor(r, CLEAR_R, CLEAR_G, CLEAR_B, 255);
     SDL_RenderClear(r);
 
@@ -163,6 +196,9 @@ void draw_forest_world(SDL_Renderer *r, const GameState &state, const Assets &as
     g_en_i = 0;
     for (int i = 0; i < FOREST_DECOR_FRONT; ++i)
     {
+#ifdef CUPHEAD_LIVE
+        if (g_cam_x < decorRange[i].lo || g_cam_x > decorRange[i].hi) continue;
+#endif
         draw_enemies_before(r, assets, FOREST_DECOR[i].layer, FOREST_DECOR[i].order);
         draw_decor(r, assets, v, FOREST_DECOR[i]);
     }
@@ -172,7 +208,19 @@ void draw_forest_world(SDL_Renderer *r, const GameState &state, const Assets &as
     if (!state.grounded && state.hp > 0 && v.down_y > -9000.0f)
     {
         static GameState shadow_state;
+#ifdef CUPHEAD_LIVE
+        // Only fields used by draw_player_shadow for LEVEL_FOREST. Avoid a
+        // 16 KiB copy per airborne frame on the PSP.
+        shadow_state.level_id = state.level_id;
+        shadow_state.x = state.x;
+        shadow_state.y = state.y;
+        shadow_state.hp = state.hp;
+        shadow_state.grounded = state.grounded;
+        shadow_state.dash_timer = state.dash_timer;
+        shadow_state.anim_id = state.anim_id;
+#else
         shadow_state = state;
+#endif
         shadow_state.ground_y = v.down_y;
         draw_player_shadow(r, shadow_state, assets.cuphead);
     }
@@ -183,6 +231,9 @@ void draw_forest_world(SDL_Renderer *r, const GameState &state, const Assets &as
 
     for (int i = FOREST_DECOR_FRONT; i < FOREST_DECOR_COUNT; ++i)
     {
+#ifdef CUPHEAD_LIVE
+        if (g_cam_x < decorRange[i].lo || g_cam_x > decorRange[i].hi) continue;
+#endif
         draw_enemies_before(r, assets, FOREST_DECOR[i].layer, FOREST_DECOR[i].order);
         draw_decor(r, assets, v, FOREST_DECOR[i]);
     }

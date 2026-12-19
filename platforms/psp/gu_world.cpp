@@ -644,6 +644,9 @@ void gu_draw(const GameState& state) {
             }
             if(state.x>=9670 && state.x<10480 && state.y<1600)
                 live_touch(art.tree_en[14]);
+            if(state.x>=10120 && state.x<10750 && state.y<1770){
+                for(int k:{2,16,8,5})live_touch(art.tree_en[k]);
+            }
             // Keep recurring sheets warm only during the climb.
             if(state.x>=10100 && state.x<11350 && state.y<5500){
                 if(state.y<2450)for(int k:{0,3,9})live_touch(art.tree_en[k]);
@@ -669,6 +672,9 @@ void gu_draw(const GameState& state) {
                 {9540,art.tree_en[11]},{9670,art.tree_en[14]},{9750,art.tree_en[6]},
                 {9850,art.tree_en[7]},{9960,art.tree_en[12]},
                 {10050,art.tree_en[3]},{10100,art.tree_en[0]},
+                // Two enemy pairs appear together as the camera starts scrolling up.
+                {10120,art.tree_en[2]},{10140,art.tree_en[16]},
+                {10160,art.tree_en[8]},{10180,art.tree_en[5]},
                 // Last encounter first uses several weapon sheets around x=18500.
                 {16000,art.tree[9]},{17300,art.rg_ui[10]},
                 {17800,treeWeapons[1]},{17950,treeWeapons[2]},

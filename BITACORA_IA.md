@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-19 12:22 · Codex · Render de Forest y subida de Tree en Live
+- Qué: filtro de decorado por intervalo horizontal de cámara y sombra sin copia completa. Adelantar tree_en 2/16/8/5 a X 10120–10180 y renovar su uso hasta Y 1770.
+- Por qué: coste sostenido sin fallos en el bosque y TREE_MISS simultáneos a X 10345–10402 en 120959.
+- Archivos: shared/render_forest.cpp y platforms/psp/gu_world.cpp.
+- Decisiones: solo Live, conservar comprobación exacta, orden y tratamiento de plataformas móviles. Mismos bancos DLZ2 por prioridad.
+- Descartado: nada.
+- Verificado: 383 pruebas Rust, PRX EFA8FB9D57E0FE6C, MSVC range.cpp en LabME/DLZ2-prueba-1797706331179-prioridad, 14801936 descartes de 17368033 sin falsas exclusiones y orden por capas comprobado.
+- Estado: compilado, respaldo antes-render.prx. Instalación normal intacta.
+- Pendiente: repetir a 66 y 50 MHz sin ME tras reiniciar Live.
+
 ## 2026-12-19 12:16 · Codex · Prioridad DLZ2 por traza y terreno separado
 - Qué: --trace CSV --level 6/7 para ponderar páginas con copia >=3 ms. Separar Terrain para actualizar enemigos in situ y acotar en X cajas sin rotación.
 - Por qué: reducir copias por tick y repartir el espacio libre entre páginas frecuentes. El CSV solo identifica la primera textura, por eso se limita el peso a 4.
