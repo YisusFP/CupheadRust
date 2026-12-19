@@ -23,6 +23,7 @@ pub(super) fn step_pool(state: &mut GameState, dt: f32) {
         }
     }
     let mut batch = None;
+    let mut forest_batch = None;
     #[cfg(target_os = "psp")]
     let sample = state.level_id == LEVEL_TREE && crate::weapons::probe::sampling();
     for i in 0..super::super::kinds::MAX_SHOTS {
@@ -41,6 +42,9 @@ pub(super) fn step_pool(state: &mut GameState, dt: f32) {
             && !s.ignore_ground
             && if tree_spread {
                 batch.get_or_insert_with(crate::levels::tree::projectiles::Batch::default)
+                    .hits(state, s.x, s.y, s.radius)
+            } else if state.level_id == crate::types::LEVEL_FOREST && death_kind == 0 {
+                forest_batch.get_or_insert_with(crate::levels::forest::projectiles::Batch::default)
                     .hits(state, s.x, s.y, s.radius)
             } else if crate::levels::is_platforming(state.level_id) {
                 crate::levels::platforming_hits_solid(state, s.x, s.y, s.radius)

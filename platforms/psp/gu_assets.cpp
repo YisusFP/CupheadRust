@@ -47,7 +47,9 @@ static_assert(hudOffset+hudBytes<=1920*1024);
 #ifdef CUPHEAD_LIVE
 constexpr int liveBase=hudSlot+1, slotCount=liveBase+live_cache::maxPages;
 static_assert(slotCount<128);
-unsigned char* livePages=nullptr;
+// The GE needs each page contiguous, not the entire extension.
+unsigned char* livePages[live_cache::maxPages]{};
+static_assert(pageBytes==live_cache::page);
 unsigned char* mapData=nullptr;
 int liveCount=0;
 bool treeLive=false,forestLive=false,stageLive=false;
@@ -184,7 +186,7 @@ SDL_Texture* ready;
 
 unsigned char* pixels(int i) {
 #ifdef CUPHEAD_LIVE
-    if(i>=liveBase)return livePages+(i-liveBase)*pageBytes;
+    if(i>=liveBase)return livePages[i-liveBase];
 #endif
     if(i==hudSlot)return (unsigned char*)sceGeEdramGetAddr()+hudOffset;
     if(i==spareSlot)return reinterpret_cast<unsigned char*>(&pending);
@@ -644,12 +646,15 @@ void open_fast_pages(bool mug,bool plane,bool predict){
 #ifdef CUPHEAD_LIVE
 namespace {
 void allocate_live_pages(unsigned requested){
-    if(livePages || !requested)return;
-    unsigned n=live_cache::pages(requested,mallinfo().uordblks);
-    while(n){
-        livePages=static_cast<unsigned char*>(memalign(64,n*pageBytes));
-        if(livePages){liveCount=int(n);return;}
-        --n;
+    if(livePages[0] || !requested)return;
+    // Recheck the reserve after each allocation (alignment and allocator overhead).
+    const unsigned count=live_cache::pages(requested,mallinfo().uordblks);
+    for(unsigned i=0;i<count;++i){
+        if(!live_cache::fits(pageBytes+128,mallinfo().uordblks))break;
+        auto* page=static_cast<unsigned char*>(memalign(64,pageBytes));
+        if(!page)break;
+        livePages[i]=page;
+        ++liveCount;
     }
 }
 }
@@ -684,7 +689,7 @@ void live_expand_level(unsigned id){
     std::printf("CACHE level=%u extra=%d\n",id,liveCount);
 }
 void live_map_bank(){
-    if(mapData || livePages)return;
+    if(mapData || livePages[0])return;
     // No volatile RAM. Complete the USB read before drawing, keep no host file open.
     const char* path="host0:/map_live.lz4";
     SceIoStat st{};
@@ -729,7 +734,9 @@ void cache_reset() {
     // After finishing the GE list, invalidating owners and closing the bank.
     treeLive=forestLive=stageLive=false;treeStats={};
     treeSheet=nullptr;
-    free(livePages);livePages=nullptr;liveCount=0;
+    // treeSheet may own a page beyond liveCount.
+    for(auto& page:livePages){free(page);page=nullptr;}
+    liveCount=0;
     free(mapData);mapData=nullptr;
 #endif
     bound=nullptr;

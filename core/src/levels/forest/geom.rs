@@ -116,7 +116,11 @@ pub fn chain_to_world(chain: &[Tr], lx: f32, ly: f32) -> (f32, f32) {
 /// Vertices en mundo de una caja girada desplazada por (dx, dy).
 pub fn corners(c: &Col, dx: f32, dy: f32) -> [(f32, f32); 4] {
     let r = c.rot * (core::f32::consts::PI / 180.0);
-    let (s, co) = (sinf(r), cosf(r));
+    corners_with_axes(c, dx, dy, (sinf(r), cosf(r)))
+}
+
+#[inline]
+pub(super) fn corners_with_axes(c: &Col, dx: f32, dy: f32, (s, co): (f32, f32)) -> [(f32, f32); 4] {
     let (cx, cy) = (c.cx + dx, c.cy + dy);
     let ax = (co * c.hw, s * c.hw);
     let ay = (-s * c.hh, co * c.hh);
@@ -183,11 +187,19 @@ pub fn box_cast(
     half_along: f32,
     max_dist: f32,
 ) -> Option<CastHit> {
-    cast_impl::<true>(c, dx, dy, d, o, half_lat, half_along, max_dist)
+    cast_impl::<true>(usize::MAX, c, dx, dy, d, o, half_lat, half_along, max_dist)
+}
+
+#[inline]
+#[allow(clippy::too_many_arguments)]
+pub(super) fn scene_cast(id: i16, c: &Col, dx: f32, dy: f32, d: Dir, o: (f32, f32),
+                         half_lat: f32, half_along: f32, max_dist: f32) -> Option<CastHit> {
+    cast_impl::<true>(id as usize, c, dx, dy, d, o, half_lat, half_along, max_dist)
 }
 
 #[allow(clippy::too_many_arguments)]
 fn cast_impl<const FAST: bool>(
+    id: usize,
     c: &Col,
     dx: f32,
     dy: f32,
@@ -224,7 +236,9 @@ fn cast_impl<const FAST: bool>(
     // Recorte Sutherland-Hodgman del poligono a la franja lateral [lmin, lmax].
     let mut poly: [(f32, f32); 8] = [(0.0, 0.0); 8];
     let mut n = 0usize;
-    for p in corners(c, dx, dy) {
+    let rad = c.rot * (core::f32::consts::PI / 180.0);
+    let axes = super::projectiles::axes(id, rad);
+    for p in corners_with_axes(c, dx, dy, axes) {
         poly[n] = to_local(d, p);
         n += 1;
     }
@@ -233,7 +247,7 @@ fn cast_impl<const FAST: bool>(
         let mut m = 0usize;
         for i in 0..n {
             let a = poly[i];
-            let b = poly[(i + 1) % n];
+            let b = poly[if i + 1 == n { 0 } else { i + 1 }];
             let ina = if keep_ge { a.0 >= bound } else { a.0 <= bound };
             let inb = if keep_ge { b.0 >= bound } else { b.0 <= bound };
             if ina && m < 8 {
@@ -320,15 +334,16 @@ pub(super) fn nearer(distance: f32, best: &mut u32) -> bool {
 
 #[test]
 fn axis_cast_matches_clipped_scene_boxes() {
-    for c in super::scene_gen::COLLIDERS.iter().filter(|c| c.rot == 0.0) {
+    super::projectiles::prepare();
+    for (id, c) in super::scene_gen::COLLIDERS.iter().enumerate() {
         for d in [Dir::Left, Dir::Right, Dir::Down, Dir::Up] {
             for x in [-c.hw-25.0, -c.hw, 0.0, c.hw, c.hw+25.0] {
                 for y in [-c.hh-1000.5, -c.hh, 0.0, c.hh, c.hh+0.5, c.hh+1000.5] {
                     let o = (c.cx + x + 8.25, c.cy + y - 3.5);
                     let hit = |h: CastHit| (h.point, h.distance);
                     assert_eq!(
-                        box_cast(c, 8.25, -3.5, d, o, 25.0, 0.5, 1000.0).map(hit),
-                        cast_impl::<false>(c, 8.25, -3.5, d, o, 25.0, 0.5, 1000.0).map(hit)
+                        scene_cast(id as i16, c, 8.25, -3.5, d, o, 25.0, 0.5, 1000.0).map(hit),
+                        cast_impl::<false>(usize::MAX, c, 8.25, -3.5, d, o, 25.0, 0.5, 1000.0).map(hit)
                     );
                 }
             }

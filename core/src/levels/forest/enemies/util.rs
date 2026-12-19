@@ -2,7 +2,7 @@
 //! Physics2D contra la geometria del nivel (capa Bounds_Ground / Bounds_Ceiling).
 use super::super::camera::{Cam, HALF_W, ORTHO};
 use super::super::game::ForestGame;
-use super::super::geom::{Dir, box_cast};
+use super::super::geom::{Dir, scene_cast};
 use super::super::motor::{candidates, collider};
 use super::super::scene_gen::COLLIDERS;
 use crate::levels::rand::{rand_bool, rand_int, rand_range};
@@ -86,7 +86,7 @@ pub fn cast(g: &ForestGame, kind: u8, d: Dir, o: (f32, f32), half_lat: f32, max:
         if c.kind != kind || !g.col_enabled(i) {
             continue;
         }
-        if let Some(h) = box_cast(&c, dx, dy, d, o, half_lat.max(1e-4), 0.5, max)
+        if let Some(h) = scene_cast(i, &c, dx, dy, d, o, half_lat.max(1e-4), 0.5, max)
             && super::super::geom::nearer(h.distance, &mut nearest)
         {
             best = Some(Hit { point: h.point, dist: h.distance, col: i });
@@ -103,7 +103,7 @@ pub fn cast_all_down(g: &ForestGame, kind: u8, o: (f32, f32), half_lat: f32, max
         if c.kind != kind || !g.col_enabled(i) {
             continue;
         }
-        if let Some(h) = box_cast(&c, dx, dy, Dir::Down, o, half_lat, 0.5, max)
+        if let Some(h) = scene_cast(i, &c, dx, dy, Dir::Down, o, half_lat, 0.5, max)
             && n < out.len()
         {
             out[n] = Hit { point: h.point, dist: h.distance, col: i };

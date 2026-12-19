@@ -133,6 +133,7 @@ impl ForestGame {
 }
 
 pub fn init(state: &mut GameState) {
+    super::projectiles::prepare();
     let mut sag_col = [-1i16; MAX_SAG];
     let mut n = 0;
     for (i, c) in COLLIDERS.iter().enumerate() {

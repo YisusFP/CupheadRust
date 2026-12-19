@@ -4,6 +4,10 @@
 // La API de salida/monedas/colliders la usaran la capa de enemigos y el render (aun sin conectar).
 #![allow(dead_code, unused_imports)]
 mod camera;
+#[path = "../tree/projectiles.rs"]
+pub(crate) mod projectiles;
+#[cfg(test)]
+use crate::game_init_forest as init_projectile_test;
 pub mod enemies;
 mod game;
 mod geom;

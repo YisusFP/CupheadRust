@@ -3,7 +3,7 @@
 //! dash, EX) sigue en player.rs; aqui solo se cambia el suelo plano por la geometria del nivel.
 use super::camera;
 use super::game::{ForestGame, game, game_ref};
-use super::geom::{CEIL, Col, Dir, GROUND, WALL, box_cast};
+use super::geom::{CEIL, Col, Dir, GROUND, WALL, scene_cast};
 use super::movers::{N_COLS, col_offset};
 use super::scene_gen::{COLLIDERS, LEVEL_BOTTOM, LEVEL_LEFT, LEVEL_RIGHT};
 use crate::types::*;
@@ -96,7 +96,7 @@ fn first_hit(g: &ForestGame, kind: u8, d: Dir, o: (f32, f32), half_lat: f32) -> 
         if c.kind != kind || !g.col_enabled(i) {
             continue;
         }
-        if let Some(h) = box_cast(&c, dx, dy, d, o, half_lat, 0.5, RAY_DISTANCE) {
+        if let Some(h) = scene_cast(i, &c, dx, dy, d, o, half_lat, 0.5, RAY_DISTANCE) {
             if super::geom::nearer(h.distance, &mut nearest) {
                 best = Some((h.point, h.distance, i));
             }
@@ -131,7 +131,7 @@ pub fn raycasts(g: &ForestGame, x: f32, y: f32) -> Rays {
         if c.kind != GROUND || !g.col_enabled(i) {
             continue;
         }
-        if let Some(h) = box_cast(&c, dx, dy, Dir::Down, origin, DEFAULT_W * 0.5, 0.5, DOWN_DISTANCE) {
+        if let Some(h) = scene_cast(i, &c, dx, dy, Dir::Down, origin, DEFAULT_W * 0.5, 0.5, DOWN_DISTANCE) {
             if n < hits.len() {
                 hits[n] = (h.point, h.distance, i);
                 n += 1;

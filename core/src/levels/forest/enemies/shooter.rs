@@ -322,7 +322,7 @@ pub fn shot_update(p: &mut Shot, cam: &Cam, dt: f32) {
 /// ForestPlatformingLevelLobberProjectile.OnCollisionGround/Other: explota en suelo solido o al caer sobre una
 /// plataforma que no se atraviesa.
 pub fn lobber_hits_ground(p: &Shot, g: &super::super::game::ForestGame) -> bool {
-    use super::super::geom::{GROUND, corners};
+    use super::super::geom::{GROUND, corners_with_axes};
     use super::super::motor::collider;
     let falling = p.acc.abs() > p.sy * p.speed;
     for i in super::super::motor::candidates::cast(GROUND, super::super::geom::Dir::Down, p.x, LOBBER_SHOT_R, 0.0) {
@@ -334,10 +334,11 @@ pub fn lobber_hits_ground(p: &Shot, g: &super::super::game::ForestGame) -> bool 
             continue;
         }
         // circulo r 20 contra la caja girada: punto mas cercano en el espacio local de la caja
-        let k = corners(&c, dx, dy);
+        let (s, co) = if c.rot == 0.0 { (0.0, 1.0) } else {
+            super::super::projectiles::axes(i as usize, c.rot.to_radians())
+        };
+        let k = corners_with_axes(&c, dx, dy, (s, co));
         let (cx, cy) = ((k[0].0 + k[2].0) * 0.5, (k[0].1 + k[2].1) * 0.5);
-        let r = c.rot.to_radians();
-        let (s, co) = (crate::math::sinf(r), crate::math::cosf(r));
         let (rx, ry) = (p.x - cx, p.y - cy);
         let (lx, ly) = (rx * co + ry * s, -rx * s + ry * co);
         let (qx, qy) = (lx.clamp(-c.hw, c.hw), ly.clamp(-c.hh, c.hh));

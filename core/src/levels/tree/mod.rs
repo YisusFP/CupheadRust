@@ -8,6 +8,8 @@
 mod camera;
 pub mod enemies;
 pub(crate) mod projectiles;
+#[cfg(test)]
+use crate::game_init_tree as init_projectile_test;
 #[path = "../forest/game/mod.rs"]
 mod game;
 #[path = "../forest/geom.rs"]
@@ -32,7 +34,6 @@ use crate::types::*;
 pub const LEVEL_ID: u8 = LEVEL_TREE;
 
 pub fn init(state: &mut GameState) {
-    projectiles::prepare();
     game::init(state);
 }
 

@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-19 11:36 · Codex · Páginas Live independientes y colisiones del bosque
+- Qué: asignar cada página Live alineada por separado y liberar también la reservada por treeSheet. Compartir índice de Spread y ejes de escena con Tree, reutilizar los ejes en los casts de terreno y tiros enemigos.
+- Por qué: una reserva contigua perdía cinco páginas tras entrar en seis jefes. Trigonometría redundante en pendientes.
+- Archivos: platforms/psp/gu_assets.cpp, core/src/levels/forest/{mod,game/mod,geom,motor/mod,enemies/shooter,enemies/util}.rs, core/src/levels/tree/{mod,projectiles}.rs y core/src/weapons/loadout_step/shots.rs.
+- Decisiones: conservar reserva de heap y orden de recorte. Comparar con 015009 intentos 9 y 10 tras cargar jefes, no con arranque limpio.
+- Descartado: reducir calidad o reserva. La prueba conjunta no aísla el aporte de cada cambio.
+- Verificado: 383/383 release, objeto PSP normal y PRX Live 76B9340829649E3E. PSP 113119 intentos 7/8 66/50 FREE ME apagado, ambos MATCH 3933 B4BDF181. Extra 9 a 14, slots activos 44–45 a 48–49. FPS 51.19/29.85 a 73.03/55.32, cuadros >50 ms 49/223 a 5/12, lógica 30.295/39.303 a 18.619/23.848 s. Errores 0.
+- Estado: host Live actualizado, respaldo antesCache-20261219-113044.prx. Selector a 333 MHz.
+- Pendiente: 21.32/41.05 s bajo 60 por ventanas. Revisar render y espera GE X 4000–12000. Falta comprobar reposo y Tree en hardware con esta revisión.
+
 ## 2026-12-19 01:58 · Codex · Colisiones del bosque en Rust
 - Qué: indexar 21 zonas de salto con máscaras por tramos de 256 px. Filtrar en X antes de interpolar colisiones de proyectiles y contacto.
 - Por qué: los cuadros lentos sin textura acumulaban hasta cuatro pasos de lógica de unos 11 ms a 50 MHz.

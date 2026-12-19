@@ -115,11 +115,15 @@ impl Batch {
 #[test]
 fn spread_matches_original_scene_and_camera() {
     let mut storage = Box::new(core::mem::MaybeUninit::<GameState>::zeroed());
-    crate::game_init_tree(storage.as_mut_ptr(), 7);
+    super::init_projectile_test(storage.as_mut_ptr(), 7);
     let state = unsafe { storage.assume_init_mut() };
     let mut batch = Batch::default();
     for c in &COLLIDERS {
-        super::set_camera(state, c.cx, c.cy, c.cy);
+        let cam = &mut game::game(state).cam;
+        cam.x = c.cx;
+        cam.y = c.cy;
+        cam.pit_cam_y = c.cy;
+        state.cam_x = c.cx;
         for x in [c.cx, c.cx - c.hw, c.cx + c.hw + 24.0, c.cx + 640.0, c.cx - 640.0] {
             for y in [c.cy, c.cy - c.hh, c.cy + c.hh + 24.0] {
                 for r in [24.0, 32.0, 50.0] {
