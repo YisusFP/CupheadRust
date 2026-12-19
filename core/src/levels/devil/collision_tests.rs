@@ -8,6 +8,35 @@ fn boss_state() -> GameState {
 }
 
 #[test]
+fn pending_tears_finishes_swooper_wave_without_starting_new_attacks() {
+    for elapsed in [0, 65, 90, 140] {
+        let mut s = boss_state();
+        s.devil.underground = true;
+        start_phase3_hands(&mut s);
+        super::phase_start::begin_hands(&mut s);
+        s.devil.p3_head_anim = P3_HEAD_GRIMACE;
+        s.devil.swoop_spawn_timer = 0.0;
+        let dt = 1.0 / 60.0;
+        for _ in 0..=elapsed {
+            update_ai(&mut s, dt);
+        }
+        assert!(s.devil.whince_active);
+        s.enemy.hp = DEVIL_P3_END_HP;
+        s.devil.hand_shot_timer = 0.0;
+        s.devil.swoop_spawn_timer = 0.0;
+        for _ in 0..360 {
+            update_ai(&mut s, dt);
+            if s.devil.boss_state == DEVIL_STATE_P4_TEARS {
+                break;
+            }
+            assert_eq!(s.devil.hand_shot_timer, 0.0);
+            assert_eq!(s.devil.swoop_spawn_timer, 0.0);
+        }
+        assert_eq!(s.devil.boss_state, DEVIL_STATE_P4_TEARS, "wave tick {elapsed}");
+    }
+}
+
+#[test]
 fn falling_chip_breaks_when_its_damage_box_reaches_the_deck() {
     let mut state = boss_state();
     state.devil.underground = true;

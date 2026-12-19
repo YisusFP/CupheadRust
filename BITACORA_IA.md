@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-19 00:05 · Codex · Salida de la fase de manos del Diablo
+- Qué: avanzar la oleada pendiente durante la espera de Whince_End sin iniciar ataques.
+- Por qué: intento 17, semilla 1783085895, 130.43 s en estado 9. La espera impedía descontar los murciélagos restantes.
+- Archivos: core/src/levels/devil/{hands,collision_tests}.rs.
+- Decisiones: conservar cadencia y orden del ataque normal. Cubrir daño en ticks 0, 65, 90 y 140.
+- Descartado: forzar la fase por tiempo y saltar la animación.
+- Verificado: prueba previa atascada en 9, después 380/380 release incluidas trazas Golden Master. PRX Live 6F4D69F3D7ECD61B verificado en host.
+- Estado: compilado para el siguiente arranque Live. Respaldo LabME/antesLlanto-20261219-000530.prx.
+- Pendiente: reproducir en PSP la toma 67AD3A0A, truncada a 10800 ticks.
+
 ## 2026-12-18 23:11 · Codex · Precarga y ME en niveles de Live
 - Qué: extender el ME opcional a bosque y seis jefes, anticipar hojas del bosque por avance y poses de Goopy.
 - Por qué: reducir cargas síncronas con los bancos existentes y sin alterar los píxeles.

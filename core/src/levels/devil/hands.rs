@@ -282,6 +282,10 @@ pub(super) fn update_hands_and_swoopers(state: &mut GameState, dt: f32) {
 
     if can_start_action {
         schedule_hand_and_swooper_attacks(state, dt);
+    } else if in_p3 && state.devil.whince_active {
+        // Whince_End espera que la oleada en curso se agote antes del llanto.
+        // No reiniciar temporizadores ni programar disparos durante la salida.
+        advance_swooper_wave(state);
     }
 
     for i in 0..MAX_DEVIL_SWOOPERS {
@@ -378,6 +382,22 @@ pub(super) fn update_hands_and_swoopers(state: &mut GameState, dt: f32) {
     }
 }
 
+fn advance_swooper_wave(state: &mut GameState) {
+    // 2. Spawner escalonado de Swoopers cada 0.4s durante Whince (Normal: maxCount = 5, spawnCount = 3, spawnDelay = 6..8s)
+    if state.devil.whince_active && state.devil.p3_head_anim == P3_HEAD_WHINCE {
+        let rem = state.devil._dpad1 & 0x07;
+        let total = (state.devil._dpad1 >> 3) & 0x07;
+        if rem > 0 {
+            let spawned = total.saturating_sub(rem);
+            let target_t = 1.05 + 0.4 * (spawned as f32);
+            if state.devil.state_timer >= target_t {
+                spawn_one_swooper(state);
+                state.devil._dpad1 = ((total & 0x07) << 3) | ((rem - 1) & 0x07);
+            }
+        }
+    }
+}
+
 pub(super) fn schedule_hand_and_swooper_attacks(state: &mut GameState, dt: f32) {
     // Cadencia de disparo alternada entre mano izquierda y derecha (shotDelay = 2.75..4.25s)
     state.devil.hand_shot_timer -= dt;
@@ -392,19 +412,7 @@ pub(super) fn schedule_hand_and_swooper_attacks(state: &mut GameState, dt: f32) 
         state.devil.hand_shot_timer = rand_float(&mut state.rng, 2.75, 4.25);
     }
 
-    // 2. Spawner escalonado de Swoopers cada 0.4s durante Whince (Normal: maxCount = 5, spawnCount = 3, spawnDelay = 6..8s)
-    if state.devil.whince_active && state.devil.p3_head_anim == P3_HEAD_WHINCE {
-        let rem = state.devil._dpad1 & 0x07;
-        let total = (state.devil._dpad1 >> 3) & 0x07;
-        if rem > 0 {
-            let spawned = total.saturating_sub(rem);
-            let target_t = 1.05 + 0.4 * (spawned as f32);
-            if state.devil.state_timer >= target_t {
-                spawn_one_swooper(state);
-                state.devil._dpad1 = ((total & 0x07) << 3) | ((rem - 1) & 0x07);
-            }
-        }
-    }
+    advance_swooper_wave(state);
     let active_swoopers = state.devil.swoopers.iter().filter(|s| s.active).count();
     // swooper_spawn_cr: WaitForSeconds(delay) corre solo fuera del whince. El bucle de spawns + la espera de 1.5 s
     // terminan con SetBool("IsWhincing", false), que es cuando la cabeza pasa a Whince_End (ai_underground).
