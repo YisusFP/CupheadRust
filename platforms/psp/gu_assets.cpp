@@ -58,6 +58,8 @@ struct TreeCacheStats {
     unsigned mugUs, enemyUs;
     struct Miss {int x;const char* path;} misses[64];
     unsigned count;
+    struct Replacement {int x; const char *oldPage, *newPage; bool predicted;} replaced[64];
+    unsigned replacements;
 } treeStats{};
 int liveX=0;
 bool treeEnemy(const char* path){return !strncmp(path,"assets/tree_en_",15);}
@@ -357,6 +359,8 @@ bool resident(SDL_Texture& t,bool drawing,bool slice=false) {
         if(early[i]){++unusedEarly;early[i]=false;}
 #ifdef CUPHEAD_LIVE
         if(treeLive && slot.owner){
+            if(liveX>=9900 && liveX<11200 && treeStats.replacements<64)
+                treeStats.replaced[treeStats.replacements++]={liveX,slot.owner->path,t.path,!drawing};
             treeStats.mugEvicted+=treeMug(slot.owner->path);
             treeStats.enemyEvicted+=treeEnemy(slot.owner->path);
         }
@@ -754,6 +758,10 @@ void report_fast_pages(){
 #endif
     if(treeLive){
 #ifdef CUPHEAD_LIVE_ME
+        for(unsigned i=0;i<treeStats.replacements;++i){
+            const auto& e=treeStats.replaced[i];
+            std::printf("TREE_REPLACE x=%d old=%s new=%s background=%d\n",e.x,e.oldPage,e.newPage,int(e.predicted));
+        }
         for(unsigned i=0;i<treeStats.count;++i)
             std::printf("TREE_MISS x=%d page=%s\n",treeStats.misses[i].x,treeStats.misses[i].path);
 #endif

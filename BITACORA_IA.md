@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-19 13:01 · Codex · Perfil manual 40 MHz y registro TREE_REPLACE
+- Qué: perfil Live 40/20, validación y hasta 64 reemplazos en la subida registrados al salir.
+- Por qué: medir margen en jefes y detectar recargas encadenadas. Mugman 3 expulsó tree_en 2 a 66 y 50.
+- Archivos: platforms/psp/{power_lab.h,clock_policy.h,check_clock.cpp,gu_assets.cpp}.
+- Decisiones: solo Live. Sin cambios al arranque normal. Restaurados 333 MHz y bancos originales.
+- Descartado: reutilizar vista, omitir giro cero y buscar claves al revés en bosque sin mejora medible. Bono 720 para tree_en 2 aumentó cuadros largos.
+- Verificado: sesión 125321-300291, PRX 235A99ABACA8A691, 6 MATCH sin errores FREE ME apagado. Bosque 66/50 79.04/62.50 FPS con 1/7 cuadros >50ms, árbol 96.66/77.77 con 8/52. Perfil 40 medido 39, verduras 185.20 y Goopy 133.94 con 10/15 cuadros >50ms. Ambos check_clock y compilación final OK.
+- Estado: compilación final 0D34BFD7DA156512 sin los dos experimentos descartados para el siguiente inicio del monitor. Respaldo antes40.prx en LabME/DLZ2-prueba-1797706331179-prioridad.
+- Pendiente: probar versión final en consola. 30/15 y 20/10 solo candidatos de SDK.
+
 ## 2026-12-19 12:43 · Codex · Prueba del render y ajuste de residencia en Tree
 - Qué: anticipar tree_en 1 y prolongar la residencia de Mugman 4/11 en Tree Live. Archivos platforms/psp/gu_world.cpp y gu_assets.cpp.
 - Por qué: en 122942 faltaron juntas a X 10427/10435. Descartado renovar continuamente las cuatro páginas nuevas, picos 107/129 ms.

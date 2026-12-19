@@ -9,8 +9,10 @@ static_assert(matches(166,165,83) && !matches(166,165,166));
 static_assert(!matches(222,333,166) && !matches(266,266,111));
 static_assert(nextProfile(4,1)==5);
 #ifdef CUPHEAD_LIVE
-static_assert(nextProfile(0,-1)==9 && nextProfile(5,1)==6 && nextProfile(7,1)==8);
-static_assert(nextProfile(8,1)==9 && nextProfile(9,1)==0);
+static_assert(nextProfile(0,-1)==10 && nextProfile(5,1)==6 && nextProfile(7,1)==8);
+static_assert(nextProfile(8,1)==9 && nextProfile(9,1)==10 && nextProfile(10,1)==0);
+static_assert(mhz[initialSpeed(10)]==40 && matches(40,40,20) && matches(40,39,95));
+static_assert(!matches(40,49,95) && !matches(40,40,166));
 static_assert(mhz[initialSpeed(8)]==66 && mhz[initialSpeed(9)]==50);
 static_assert(matches(66,66,33) && matches(50,50,25));
 static_assert(matches(66,65,95) && matches(50,49,95));
