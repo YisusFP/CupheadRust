@@ -102,10 +102,9 @@ raiz del proyecto y abre PSPLink en la PSP cuando el monitor este esperando.
   Circulo cancela antes de dormir. Sin tareas pendientes, el banco queda en
   RAM normal. La PSP comprueba el ME, descarte, audio y dibujo tras despertar.
   Leer el resultado en la pantalla de la consola y pulsar X para salir.
-  PSPLink puede perder el USB. En el primer ensayo físico, el registro llegó a
-  READY SLEEP y PSPLink reportó Resetting psplink al suspender. El USB volvió
-  a conectarse, pero el monitor no recibió un resultado de reanudación. Falta
-  confirmar qué pantalla mostró la PSP y si completó la prueba local.
+  Desde READY SLEEP se desactiva la salida al PC. Wake-175911.log muestra
+  Resetting psplink sin indicar el momento exacto. El usuario confirmó
+  BENCH OK en pantalla tras despertar la PSP-1000 y pulsó X para salir.
   El modo no valida suspender con una tarea a medias ni memoria volatil.
 
 PSP-1000, 2026-12-18, AV-175754.log, BENCH OK

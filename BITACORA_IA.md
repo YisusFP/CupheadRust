@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 19:26 · Codex · Reanudación de PageBench confirmada
+- Qué: cerrar el resultado pendiente de Wake-175911.log.
+- Por qué: desde READY SLEEP la salida es local.
+- Archivos: tools/psp_me/README.md y BITACORA_IA.md.
+- Decisiones: registrar por separado la observación del usuario.
+- Descartado: atribuir el reinicio de PSPLink a la suspensión sin conocer el instante.
+- Verificado: el usuario vio BENCH OK y pulsó X. Pasaron respuesta del ME, descarte, ocho páginas, dibujo y audio tras despertar.
+- Estado: un ciclo aprobado con tareas terminadas y RAM normal.
+- Pendiente: tareas activas y RAM volátil.
+
 ## 2026-12-18 18:01 · Codex · PageBench AV y Wake
 - Qué: laboratorio independiente con doble búfer T8, audio SRC, descarte y reposo controlado.
 - Por qué: verificar convivencia del ME con GE y audio en PSP-1000.
