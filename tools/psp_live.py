@@ -229,7 +229,10 @@ def monitor(stack, directory, port=PORT):
     reply=b''
     sent=False
     time.sleep(.4)
+    print('Esperando directorio del juego en PSPLink...',flush=True)
     shell.sendall(command('cd',GAME))
+    retries=0
+    retry_at=time.monotonic()+3
     last=time.monotonic()
     latency_dir=directory/'latencia'
     latency_dir.mkdir(exist_ok=True)
@@ -262,6 +265,11 @@ def monitor(stack, directory, port=PORT):
                 packet=bridge.poll(controller.read() if active else None,now)
                 if packet:
                     latency.send(pad_socket,packet)
+        if not sent and not ready and retries<3 and time.monotonic()>=retry_at:
+            retries+=1
+            retry_at=time.monotonic()+3
+            print(f'PSPLink sin confirmar directorio. Reintento {retries}/3.',flush=True)
+            shell.sendall(command('cd',GAME))
         if time.monotonic()-last>10:
             print('Sin muestras recientes. Comprueba PSPLink y el cable USB.',flush=True)
             last=time.monotonic()
@@ -273,6 +281,8 @@ def monitor(stack, directory, port=PORT):
                 return
             log.write(data.decode('utf8','replace'))
             if sock==shell:
+                # PSPLink prompts have no newline. Preserve them even if loading hangs.
+                log.flush()
                 reply=(reply+data)[-16384:]
                 if b'\xff\xfc' in reply or b'Failed to Load/Start' in reply:
                     raise RuntimeError('Error de PSPLink: '+repr(reply[-350:]))
@@ -280,6 +290,7 @@ def monitor(stack, directory, port=PORT):
                     sent=True
                     print('Abriendo CupheadLive desde el PC...',flush=True)
                     shell.sendall(command('ldstart',MODULE))
+                    log.write('\n[PC] ldstart enviado\n')
                     reply=b''
                 plain=re.sub(rb'\xff.*?\xfe',b'',data,flags=re.S)
                 if plain.strip():

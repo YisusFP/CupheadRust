@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 19:32 · Codex · Reintento de directorio en PSPLink
+- Qué: reintentar cd hasta tres veces y registrar la orden de carga y respuestas sin salto de línea.
+- Por qué: USB conectado sin confirmación inicial de PSPLink.
+- Archivos: tools/psp_live.py.
+- Decisiones: enviar ldstart una sola vez.
+- Descartado: atribuir el bloqueo al ME sin haber cargado el ejecutable.
+- Verificado: sesión 20261218-193147-475457, primer reintento, CHPAD listo y título a 59.9 FPS. Usuario confirma arranque.
+- Estado: Live activo. También se pidió reconectar el cable, sin aislar su efecto.
+- Pendiente: medir el árbol con ME.
+
 ## 2026-12-18 19:29 · Codex · Media Engine opcional para el árbol
 - Qué: LIVE_ME=1, selector de sesión y precarga DLZ2 con MIST.
 - Por qué: solapar descompresión anticipada y dibujo.
