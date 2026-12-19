@@ -215,11 +215,37 @@ fn step_melt(e: &mut Ground, rng: &mut u32, dt: f32) {
     }
 }
 
+// Un bit por zona, en el mismo orden que la escena. El giro desplaza el
+// centro hasta 120 px y el semiancho mayor es 37.5 (GA_FLOAT).
+const fn jump_bin(x: f32) -> usize {
+    let i = (x * (1.0 / 256.0)) as usize;
+    if i < 100 { i } else { 99 }
+}
+
+static JUMP_MASK: [u32; 100] = {
+    let mut masks = [0; 100];
+    let mut i = 0;
+    while i < JUMP_TRIGGERS.len() {
+        let t = &JUMP_TRIGGERS[i];
+        let mut b = jump_bin(t.x - t.hw - 160.0);
+        while b <= jump_bin(t.x + t.hw + 160.0) {
+            masks[b] |= 1 << i;
+            b += 1;
+        }
+        i += 1;
+    }
+    masks
+};
+
 /// PlatformingLevelJumpTrigger.OnCollisionEnemy (Enter): salta si la direccion coincide.
 pub fn jump_triggers(e: &mut Ground) {
     let mut now = 0u32;
-    for (i, t) in JUMP_TRIGGERS.iter().enumerate() {
-        if e.col_on && touches_box(e, t.x, t.y, t.hw, t.hh) {
+    let mut mask = if e.col_on { JUMP_MASK[jump_bin(e.x)] } else { 0 };
+    while mask != 0 {
+        let i = mask.trailing_zeros() as usize;
+        mask &= mask - 1;
+        let t = &JUMP_TRIGGERS[i];
+        if touches_box(e, t.x, t.y, t.hw, t.hh) {
             now |= 1 << i;
             if e.jt_in & (1 << i) == 0 && e.dir == t.dir {
                 jump(e);
@@ -227,6 +253,34 @@ pub fn jump_triggers(e: &mut Ground) {
         }
     }
     e.jt_in = now;
+}
+
+#[test]
+fn indexed_jumps_match_scene_scan() {
+    for zone in &JUMP_TRIGGERS {
+        for dx in -220..=220 {
+            for (kind, anim, dir) in [(GK_GRUNT, GA_TURN, 1), (GK_GRUNT, GA_TURN, -1),
+                                       (GK_GRUNT, GA_FLOAT, 1), (GK_BLOB, GA_RUN, -1)] {
+                let mut e = Ground::new(kind, zone.x + dx as f32, zone.y, dir, false);
+                e.anim = anim;
+                e.anim_t = 0.375;
+                e.jump_ready = true;
+                e.jt_in = u32::from(dx % 2 == 0);
+                let mut full = e;
+                let mut mask = 0;
+                for (i, t) in JUMP_TRIGGERS.iter().enumerate() {
+                    if full.col_on && touches_box(&full, t.x, t.y, t.hw, t.hh) {
+                        mask |= 1 << i;
+                        if full.jt_in & (1 << i) == 0 && full.dir == t.dir {
+                            jump(&mut full);
+                        }
+                    }
+                }
+                jump_triggers(&mut e);
+                assert_eq!((e.jt_in, e.jumping, e.jump_ready), (mask, full.jumping, full.jump_ready));
+            }
+        }
+    }
 }
 
 /// PlatformingLevelEnemySpawner (start/stop por rectangulo y loop_cr).

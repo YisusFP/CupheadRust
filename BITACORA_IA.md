@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-19 01:58 · Codex · Colisiones del bosque en Rust
+- Qué: indexar 21 zonas de salto con máscaras por tramos de 256 px. Filtrar en X antes de interpolar colisiones de proyectiles y contacto.
+- Por qué: los cuadros lentos sin textura acumulaban hasta cuatro pasos de lógica de unos 11 ms a 50 MHz.
+- Archivos: core/src/levels/forest/enemies/{ground_co,hits}.rs.
+- Decisiones: conservar orden de escena y pruebas exactas. Comparar después de cargar los seis jefes en orden, sin jugar las seis peleas completas, para recuperar extra=9.
+- Descartado: comparar solo arranque limpio (extra=14, 51.9/31.3 FPS y 16/165 cuadros >50 ms) con la tanda anterior de extra=9.
+- Verificado: 381/381 release y Live F90CA39110C30FC2. PSP 015009, 4 MATCH 3933 B4BDF181 sin ME. Intentos 9/10 frente a 15/23 de 002214, 66/50 MHz. Lógica 33.64/43.47 a 30.30/39.30 s, FPS 44.4/23.4 a 51.2/29.9, cuadros >50 ms 122/408 a 49/223.
+- Estado: Live desde PC, sin cambios a instalación. Respaldo antesBosque-20261219-014947.prx. Selector a 333 MHz.
+- Pendiente: pico de 188.9 ms a 50 (antes 175.3), caché variable y coste sostenido. No alcanza 60 estables.
+
 ## 2026-12-19 00:35 · Codex · Selector de práctica y tanda CLR1
 - Qué: SELECT incluye ambos Run & Gun y configuración temporal. Live reconoce equipo de mapa y selector anterior. Script de pruebas desde PC.
 - Por qué: ejecutar los ocho niveles sin entrar al mapa ni dar progreso.

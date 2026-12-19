@@ -28,6 +28,11 @@ fn maker_box() -> (f32, f32, f32, f32) {
     (ACORN_MAKER.x, ACORN_MAKER.y + MAKER_OFF_Y, MAKER_HW, MAKER_HH)
 }
 
+// Filtro horizontal conservador antes de interpolar los colliders animados.
+// Incluye giro del grunt (120 + 25), seta (60 + 40) y el margen de redondeo.
+const GROUND_X: f32 = 160.0;
+const MUSH_X: f32 = 101.0;
+
 /// Bala del jugador (circulo) contra los colliders de los enemigos.
 pub fn circle_hits(state: &mut GameState, cx: f32, cy: f32, r: f32) -> bool {
     let cam = game_ref(state).cam;
@@ -38,36 +43,55 @@ pub fn circle_hits(state: &mut GameState, cx: f32, cy: f32, r: f32) -> bool {
         found = (T_MAKER, 0);
     }
     for (i, a) in en.acorns.iter().enumerate() {
+        if found.0 != T_NONE { break; }
+        if !a.active || (cx - a.x).abs() > r + ACORN_R + 6.0 {
+            continue;
+        }
         let c = a.center();
-        if found.0 == T_NONE && a.active && circle_circle(cx, cy, r, c.0, c.1, ACORN_R) {
+        if circle_circle(cx, cy, r, c.0, c.1, ACORN_R) {
             found = (T_ACORN, i);
         }
     }
     for (i, e) in en.ground.iter().enumerate() {
-        if found.0 == T_NONE && e.active && e.col_on && touches_circle(e, cx, cy, r) {
+        if found.0 != T_NONE { break; }
+        if e.active && e.col_on && (cx - e.x).abs() <= r + GROUND_X && touches_circle(e, cx, cy, r) {
             found = (T_GROUND, i);
         }
     }
     for (i, c) in en.chompers.iter().enumerate() {
+        if found.0 != T_NONE { break; }
+        if !c.alive || (cx - c.x).abs() > r + CHOMPER_R + 1.0 {
+            continue;
+        }
         let (ccx, ccy) = super::chomper::center(c);
-        if found.0 == T_NONE && c.alive && circle_circle(cx, cy, r, ccx, ccy, CHOMPER_R) {
+        if circle_circle(cx, cy, r, ccx, ccy, CHOMPER_R) {
             found = (T_CHOMPER, i);
         }
     }
     for (i, l) in en.lobbers.iter().enumerate() {
+        if found.0 != T_NONE { break; }
+        if !l.alive || (cx - LOBBERS[i].x).abs() > r + LOBBER_R + 6.0 {
+            continue;
+        }
         let c = collider(l, SH_LOBBER, &LOBBERS[i]);
-        if found.0 == T_NONE && l.alive && circle_circle(cx, cy, r, c.0, c.1, c.2) {
+        if circle_circle(cx, cy, r, c.0, c.1, c.2) {
             found = (T_LOBBER, i);
         }
     }
     for (i, m) in en.mushrooms.iter().enumerate() {
+        if found.0 != T_NONE { break; }
+        if !m.alive || (cx - MUSHROOMS[i].x).abs() > r + MUSH_X {
+            continue;
+        }
         let c = collider(m, SH_MUSHROOM, &MUSHROOMS[i]);
-        if found.0 == T_NONE && m.alive && circle_circle(cx, cy, r, c.0, c.1, c.2) {
+        if circle_circle(cx, cy, r, c.0, c.1, c.2) {
             found = (T_MUSH, i);
         }
     }
     for (i, s) in en.spikers.iter().enumerate() {
-        if found.0 == T_NONE && super::spiker::collider_on(s, &cam) && circle_circle(cx, cy, r, s.x, s.y, SPIKER_R) {
+        if found.0 != T_NONE { break; }
+        if (cx - s.x).abs() <= r + SPIKER_R + 1.0 && super::spiker::collider_on(s, &cam)
+            && circle_circle(cx, cy, r, s.x, s.y, SPIKER_R) {
             found = (T_SPIKER, i);
         }
     }
@@ -192,21 +216,35 @@ pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) ->
     let b = maker_box();
     let mut hit = !en.maker.dying && box_box(b.0, b.1, b.2, b.3, px, py, hw, hh);
     for a in en.acorns.iter().filter(|a| a.active) {
+        if (px - a.x).abs() > hw + ACORN_R + 6.0 {
+            continue;
+        }
         let c = a.center();
         hit |= circle_box(c.0, c.1, ACORN_R, px, py, hw, hh);
     }
     for e in en.ground.iter().filter(|e| e.active && e.col_on) {
-        hit |= touches_box(e, px, py, hw, hh);
+        if (px - e.x).abs() <= hw + GROUND_X {
+            hit |= touches_box(e, px, py, hw, hh);
+        }
     }
     for c in en.chompers.iter().filter(|c| c.alive) {
+        if (px - c.x).abs() > hw + CHOMPER_R + 1.0 {
+            continue;
+        }
         let (ccx, ccy) = super::chomper::center(c);
         hit |= circle_box(ccx, ccy, CHOMPER_R, px, py, hw, hh);
     }
     for (i, l) in en.lobbers.iter().enumerate().filter(|(_, l)| l.alive) {
+        if (px - LOBBERS[i].x).abs() > hw + LOBBER_R + 6.0 {
+            continue;
+        }
         let c = collider(l, SH_LOBBER, &LOBBERS[i]);
         hit |= circle_box(c.0, c.1, c.2, px, py, hw, hh);
     }
     for (i, m) in en.mushrooms.iter().enumerate().filter(|(_, m)| m.alive) {
+        if (px - MUSHROOMS[i].x).abs() > hw + MUSH_X {
+            continue;
+        }
         let c = collider(m, SH_MUSHROOM, &MUSHROOMS[i]);
         hit |= circle_box(c.0, c.1, c.2, px, py, hw, hh);
     }
