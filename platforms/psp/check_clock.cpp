@@ -9,8 +9,13 @@ static_assert(matches(166,165,83) && !matches(166,165,166));
 static_assert(!matches(222,333,166) && !matches(266,266,111));
 static_assert(nextProfile(4,1)==5);
 #ifdef CUPHEAD_LIVE
-static_assert(nextProfile(0,-1)==10 && nextProfile(5,1)==6 && nextProfile(7,1)==8);
-static_assert(nextProfile(8,1)==9 && nextProfile(9,1)==10 && nextProfile(10,1)==0);
+static_assert(nextProfile(0,-1)==13 && nextProfile(5,1)==6 && nextProfile(7,1)==8);
+static_assert(nextProfile(8,1)==9 && nextProfile(9,1)==10 && nextProfile(10,1)==11);
+static_assert(nextProfile(11,1)==12 && nextProfile(12,1)==13 && nextProfile(13,1)==0);
+static_assert(mhz[initialSpeed(11)]==30 && mhz[initialSpeed(12)]==25 && mhz[initialSpeed(13)]==20);
+static_assert(matches(30,30,15) && matches(25,25,12) && matches(20,20,10));
+static_assert(matches(30,29,95) && matches(25,24,95) && matches(20,19,95));
+static_assert(!matches(30,39,95) && !matches(25,29,95) && !matches(20,24,95) && !matches(20,20,166));
 static_assert(mhz[initialSpeed(10)]==40 && matches(40,40,20) && matches(40,39,95));
 static_assert(!matches(40,49,95) && !matches(40,40,166));
 static_assert(mhz[initialSpeed(8)]==66 && mhz[initialSpeed(9)]==50);

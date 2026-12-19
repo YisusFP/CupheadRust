@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-19 13:17 · Codex · Pruebas de 30/25/20 MHz e informe de rendimiento
+- Qué: perfiles manuales Live y nueve repeticiones. Guía española con técnicas, descartes, límites y evidencia.
+- Por qué: comparar el coste del contenido 2D en una PSP-1000 y documentar la metodología reproducible.
+- Archivos: platforms/psp/{clock_policy.h,check_clock.cpp,power_lab.h}, tools/psp_export_replays.py, PSP_RENDIMIENTO.md, PSP_MEDICIONES.csv y README.md.
+- Decisiones: FREE, sin ME, mismas tres tomas en cada perfil. Exportar ventanas 10/23 y cuadros lentos, omitir datos privados.
+- Descartado: atribuir mejoras individuales a grupos o equiparar FPS de render con fluidez.
+- Verificado: check_clock normal y Live, PRX BA71B4B1D7A99BBF, sesión 130406-140154 con 9 MATCH a 29/24/19 reales. Verduras 165.27/155.27/138.23, Goopy 121.38/114.70/97.78, ranas 100.89/84.00/60.63. CSV previo 40 comprobado. HTML con CSV incrustado en Informes/PSP-1000-20261219.
+- Estado: restaurados 333 MHz y límite 60. Instalación normal intacta.
+- Pendiente: repetir para dispersión y estudiar las recargas de las ranas. No generalizar a otros juegos.
+
 ## 2026-12-19 13:01 · Codex · Perfil manual 40 MHz y registro TREE_REPLACE
 - Qué: perfil Live 40/20, validación y hasta 64 reemplazos en la subida registrados al salir.
 - Por qué: medir margen en jefes y detectar recargas encadenadas. Mugman 3 expulsó tree_en 2 a 66 y 50.

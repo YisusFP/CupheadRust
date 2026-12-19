@@ -1,5 +1,7 @@
 # CupheadRust · PC y PSP
 
+[Estudio de rendimiento en PSP-1000](PSP_RENDIMIENTO.md) · [Mediciones en CSV](PSP_MEDICIONES.csv)
+
 Trabaja desde esta carpeta. Las dos plataformas compilan el mismo crate y usan las mismas declaraciones FFI. La carpeta superior solo contiene registros de la migración e instrucciones.
 
 | Ruta | Responsabilidad |
