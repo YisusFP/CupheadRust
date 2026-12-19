@@ -601,7 +601,15 @@ void gu_draw(const GameState& state) {
             if(state.x>=6350 && state.x<8650)live_touch(art.tree[10]);
             if(state.x>=6750 && state.x<9100)live_touch(art.tree[1]);
             if(state.x>=7300 && state.x<9580)live_touch(art.tree[6]);
-            if(state.x>=9000 && state.x<10450)live_touch(art.tree_en[13]);
+            if(state.x>=7750 && state.x<9160)live_touch(art.tree_en[13]);
+            if(state.x>=8050 && state.x<9100)live_touch(art.tree_en[5]);
+            if(state.x>=8700 && state.x<10400)live_touch(art.tree_en[7]);
+            if(state.x>=9260 && state.x<10500 && state.y<1600){
+                live_touch(art.tree_en[12]);
+                live_touch(art.tree_en[10]);
+            }
+            if(state.x>=9670 && state.x<10480 && state.y<1600)
+                live_touch(art.tree_en[14]);
             // Keep recurring sheets warm only during the climb.
             if(state.x>=10100 && state.x<11350 && state.y<5500){
                 if(state.y<2450)for(int k:{0,3,9})live_touch(art.tree_en[k]);
@@ -619,10 +627,14 @@ void gu_draw(const GameState& state) {
                 {5200,art.tree[3]},{5900,art.tree[9]},
                 // Allow several frames per sheet before the climb.
                 {6350,art.tree[10]},{6750,art.tree[1]},{7300,art.tree[6]},
-                {7700,art.tree_en[7]},{8000,art.tree_en[2]},{8300,art.tree_en[15]},
-                {8600,art.tree_en[9]},{8800,art.tree_en[5]},{9000,art.tree_en[13]},
-                {9250,art.tree_en[10]},{9500,art.tree_en[12]},{9660,art.tree_en[14]},
-                {9850,art.tree_en[3]},{10100,art.tree_en[0]},
+                {7750,art.tree_en[13]},{8050,art.tree_en[5]},
+                // Recheck the terrain after enemy uploads have rotated the cache.
+                {8250,art.tree[1]},{8500,art.tree[6]},{8700,art.tree_en[7]},
+                {8770,art.tree[1]},{9020,art.tree_en[2]},{9120,art.tree_en[15]},
+                {9200,art.tree_en[9]},{9260,art.tree_en[12]},{9400,art.tree_en[10]},
+                {9540,art.tree_en[11]},{9670,art.tree_en[14]},{9750,art.tree_en[6]},
+                {9850,art.tree_en[7]},{9960,art.tree_en[12]},
+                {10050,art.tree_en[3]},{10100,art.tree_en[0]},
                 // Last encounter first uses several weapon sheets around x=18500.
                 {16000,art.tree[9]},{17300,art.rg_ui[10]},
                 {17800,treeWeapons[1]},{17950,treeWeapons[2]},

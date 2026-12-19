@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 22:23 · Codex · Preparar precarga de subida del árbol
+- Qué: anticipar hojas por orden de aparición, revisar el terreno tras cargar enemigos y registrar fallos entre X 8400 y 10580.
+- Por qué: la sesión 20261218-221101-836143 marcó 3 fallos en X 9004 a 66 MHz y 2 en X 10468 a 50 MHz.
+- Archivos: platforms/psp/gu_world.cpp y gu_assets.cpp.
+- Decisiones: prioridad temporal con live_touch sin bloquear slots. Comparar X 8950–9079 y 10320–10509 con Y menor a 1600.
+- Descartado: asumir que cada pico corresponde solo a la primera textura registrada.
+- Verificado: compilación LIVE=1 LIVE_ME=1 SHA256 541B67D5BD1406DC y git diff --check.
+- Estado: preparado en PC. Sigue abierta la versión anterior en la consola.
+- Pendiente: reiniciar Live y repetir Mugman FREE con ME a 66 y 50 MHz.
+
 ## 2026-12-18 22:16 · Codex · Precarga inicial y final del árbol en Live
 - Qué: adelantar enemigos 3 y 0, mantener la hoja 10 de interfaz y registrar hojas ausentes en ambas zonas. Despachar al ME antes de 13.7 ms y publicar antes de 10.5 ms de trabajo acumulado.
 - Por qué: en 215946 el ME falló en solicitud 28 y se repitió la lectura desde tarjeta. Iniciar MIST antes de llenar RAM volátil y verificar tres páginas finales al cargar.

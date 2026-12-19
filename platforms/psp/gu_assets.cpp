@@ -54,7 +54,7 @@ bool treeLive=false;
 struct TreeCacheStats {
     unsigned mugEvicted, enemyEvicted, mugDecoded, enemyDecoded;
     unsigned mugUs, enemyUs;
-    struct Miss {int x;const char* path;} misses[24];
+    struct Miss {int x;const char* path;} misses[64];
     unsigned count;
 } treeStats{};
 int liveX=0;
@@ -390,8 +390,8 @@ bool resident(SDL_Texture& t,bool drawing,bool slice=false) {
         if(first && drawing)++finishedOnDemand;
         if(!read_page(t,i,first)) { ++perf::frame.errors; ++cache_errors; return false; }
 #ifdef CUPHEAD_LIVE
-        if(drawing && treeLive && treeStats.count<24 &&
-           ((liveX>=1480 && liveX<1700) || (liveX>=19900 && liveX<20100)))
+        if(drawing && treeLive && treeStats.count<64 &&
+           ((liveX>=1480 && liveX<1700) || (liveX>=8400 && liveX<10580) || (liveX>=19900 && liveX<20100)))
             treeStats.misses[treeStats.count++]={liveX,t.path};
 #endif
         if(drawing) ++cache_misses;
