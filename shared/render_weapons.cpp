@@ -53,9 +53,22 @@ static void draw_spark(SDL_Renderer *r,const WeaponShotView& s){
 static bool muzzle(const WeaponShotView& s){
     return s.kind>=FX_MUZZLE_SPREAD && s.kind<=FX_MUZZLE_BOOMERANG;
 }
+#ifdef CUPHEAD_LIVE
+// The tree draws sparks and bullets in two passes, with no simulation
+// step in between. The first pass always refreshes the snapshot.
+static WeaponShotView treeShots[96];
+static const GameState* sparkOwner;
+static int treeShotCount;
+#endif
 void draw_psp_sparks(SDL_Renderer *r,const GameState& state){
+#ifdef CUPHEAD_LIVE
+    auto& shots=treeShots;
+    sparkOwner=state.level_id==LEVEL_TREE ? &state : nullptr;
+    const int n=treeShotCount=game_weapon_shots(&state,shots,96);
+#else
     WeaponShotView shots[96];
     const int n=game_weapon_shots(&state,shots,96);
+#endif
     for(int i=0;i<n;++i)if(muzzle(shots[i]) && !(shots[i].sub&4)){
         ensure_loaded(r);
         draw_spark(r,shots[i]);
@@ -64,8 +77,15 @@ void draw_psp_sparks(SDL_Renderer *r,const GameState& state){
 #endif
 void draw_weapon_shots(SDL_Renderer *r, const GameState &state)
 {
+#ifdef CUPHEAD_LIVE
+    auto& shots=treeShots;
+    const int n = sparkOwner==&state && state.level_id==LEVEL_TREE
+        ? treeShotCount : game_weapon_shots(&state, shots, 96);
+    sparkOwner=nullptr;
+#else
     WeaponShotView shots[96];
     const int n = game_weapon_shots(&state, shots, 96);
+#endif
     if (n <= 0)
         return;
     ensure_loaded(r);

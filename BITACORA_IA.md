@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 17:06 · Codex · Lógica y dibujo del árbol a 66 y 50 MHz
+- Qué: BoxCast por intervalos para cajas sin giro del árbol y bosque. En Live compartir vistas de enemigos entre efectos y dibujo y de disparos entre destellos y balas del árbol. Caché circular de 32 giros exactos en GU fuera de la ruta VFPU.
+- Por qué: las cajas rectas conservan sus extremos al recortar la franja. El render repetía las mismas consultas FFI y trigonometría.
+- Archivos: core/src/levels/forest/geom.rs, shared/{render_tree_enemies,tree_enemy_fx,render_weapons}.cpp, platforms/psp/gu_backend.cpp.
+- Decisiones: mantener el cálculo poligonal para rotaciones y comparar ambos caminos en pruebas de las dos escenas. Sin cambios de recursos, reloj de simulación o resolución.
+- Descartado: aproximar giros u omitir cuadros. MATCH no verifica píxeles.
+- Verificado: 379/379 Rust release, 12/12 monitor, nightly PSP con tres avisos habituales, PRX 7B30BF51. PSP-1000 sesión 20261218-170143-481603 FREE, una pasada por frecuencia, dos MATCH B0F2B4BF 4828 ticks B- 1 HP. A 66 MHz 88.91 FPS, 16.88 s en ventanas bajo 60, 24 cuadros >50 ms frente a 34 antes. A 50 MHz 69.40 FPS, 42.50 s bajo 60 por ventanas, 65 cuadros >50 ms.
+- Estado: Live desde PC, vuelta al mapa a 333 MHz, EBOOT instalado intacto.
+- Pendiente: los 24 picos de 66 MHz superan 10 ms de preparación de texturas. Revisar rotación de páginas de Mugman (10 expulsiones), validar otros niveles y arranque tras reposo.
+
 ## 2026-12-18 16:57 · Codex · Banco segmentado del árbol en Live
 - Qué: banco DLZ2 opcional desde host0, bloques LZ4 de 16 KiB con diccionario previo. Una porción por cuadro con margen, completar al dibujar, proteger el slot parcial. Reducir precarga inicial a tres hojas, retener fondos de entrada, adelantar y saltar previsiones caducadas.
 - Por qué: 33 cuadros de más de 50 ms con tex_copy_us superior a 10000 en la prueba previa.

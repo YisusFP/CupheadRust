@@ -183,6 +183,20 @@ pub fn box_cast(
     half_along: f32,
     max_dist: f32,
 ) -> Option<CastHit> {
+    cast_impl::<true>(c, dx, dy, d, o, half_lat, half_along, max_dist)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn cast_impl<const FAST: bool>(
+    c: &Col,
+    dx: f32,
+    dy: f32,
+    d: Dir,
+    o: (f32, f32),
+    half_lat: f32,
+    half_along: f32,
+    max_dist: f32,
+) -> Option<CastHit> {
     let (ol, oa) = to_local(d, o);
     let (lmin, lmax) = (ol - half_lat - CAST_SKIN, ol + half_lat + CAST_SKIN);
     let lead = oa - half_along;
@@ -194,6 +208,18 @@ pub fn box_cast(
         || along + extent < lead - max_dist || along - extent > oa + half_along
     {
         return None;
+    }
+    // Clipping an axis-aligned box to a lateral strip leaves its along
+    // interval intact. Keep inclusive edges and the original overlap rules.
+    if FAST && c.rot == 0.0 {
+        let (w, h) = match d {
+            Dir::Left | Dir::Right => (c.hh, c.hw),
+            _ => (c.hw, c.hh),
+        };
+        if lat + w < lmin || lat - w > lmax {
+            return None;
+        }
+        return cast_interval(d, oa, lead, half_along, max_dist, along - h, along + h);
     }
     // Recorte Sutherland-Hodgman del poligono a la franja lateral [lmin, lmax].
     let mut poly: [(f32, f32); 8] = [(0.0, 0.0); 8];
@@ -232,6 +258,11 @@ pub fn box_cast(
         amax = amax.max(p.1);
         amin = amin.min(p.1);
     }
+    cast_interval(d, oa, lead, half_along, max_dist, amin, amax)
+}
+
+#[inline]
+fn cast_interval(d: Dir, oa: f32, lead: f32, half_along: f32, max_dist: f32, amin: f32, amax: f32) -> Option<CastHit> {
     if amax <= lead {
         let dist = lead - amax;
         if dist > max_dist {
@@ -284,6 +315,24 @@ pub(super) fn nearer(distance: f32, best: &mut u32) -> bool {
         true
     } else {
         false
+    }
+}
+
+#[test]
+fn axis_cast_matches_clipped_scene_boxes() {
+    for c in super::scene_gen::COLLIDERS.iter().filter(|c| c.rot == 0.0) {
+        for d in [Dir::Left, Dir::Right, Dir::Down, Dir::Up] {
+            for x in [-c.hw-25.0, -c.hw, 0.0, c.hw, c.hw+25.0] {
+                for y in [-c.hh-1000.5, -c.hh, 0.0, c.hh, c.hh+0.5, c.hh+1000.5] {
+                    let o = (c.cx + x + 8.25, c.cy + y - 3.5);
+                    let hit = |h: CastHit| (h.point, h.distance);
+                    assert_eq!(
+                        box_cast(c, 8.25, -3.5, d, o, 25.0, 0.5, 1000.0).map(hit),
+                        cast_impl::<false>(c, 8.25, -3.5, d, o, 25.0, 0.5, 1000.0).map(hit)
+                    );
+                }
+            }
+        }
     }
 }
 

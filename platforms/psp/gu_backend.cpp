@@ -378,8 +378,23 @@ int SDL_RenderCopyExF(SDL_Renderer* r,SDL_Texture* t,const SDL_Rect* src,const S
                          "mfv %0, S010\n"
                          "mfv %1, S011\n":"=r"(ca),"=r"(sa):"r"(quarterTurns));
         } else {
+#ifdef CUPHEAD_LIVE
+            // Repeated Spread volleys share angles. Cache the exact libm
+            // results, keeping the VFPU experiment completely separate.
+            struct Rotation {float angle,c,s;};
+            static Rotation recent[32]{};
+            static unsigned next=0;
+            const Rotation* found=nullptr;
+            for(const auto& rot:recent)if(rot.angle==angle){found=&rot;break;}
+            if(found){ca=found->c;sa=found->s;}
+            else{
+#endif
             const float a=angle*0.01745329252f;
             ca=cosf(a);sa=sinf(a);
+#ifdef CUPHEAD_LIVE
+            recent[next++ & 31]={angle,ca,sa};
+            }
+#endif
         }
         const float px=center?center->x:d.w*.5f, py=center?center->y:d.h*.5f;
         unsigned outside=15;

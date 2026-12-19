@@ -198,9 +198,17 @@ void prepare_tree_bounds()
 
 int tree_enemy_draws(const GameState &state, ForestEnDraw *out, int cap)
 {
-    static TreeEnemyView v, pv;
+    static TreeEnemyView pv;
     TreeView tv, ptv;
+#ifdef CUPHEAD_LIVE
+    extern TreeEnemyView liveTreeEnemies;
+    extern const GameState* liveTreeOwner;
+    auto& v=liveTreeEnemies;
+    if ((liveTreeOwner!=&state && !tree_enemy_view(&state, &v)) || !tree_view(&state, &tv))
+#else
+    static TreeEnemyView v;
     if (!tree_enemy_view(&state, &v) || !tree_view(&state, &tv))
+#endif
         return 0;
     const bool has_prev = g_prev_game_state && g_render_alpha < 0.999f && g_prev_game_state->level_id == state.level_id
                           && tree_enemy_view(g_prev_game_state, &pv) && tree_view(g_prev_game_state, &ptv);
