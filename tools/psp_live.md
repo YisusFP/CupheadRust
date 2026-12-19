@@ -22,7 +22,9 @@ modo FREE. Verificar TREE_ME active=1. En el resumen sent cuenta envíos,
 hits páginas copiadas completas, late demandas resueltas por CPU antes de
 terminar el ME, dropped predicciones reemplazadas y submit_us el tiempo
 acumulado de preparar y enviar. Los hits incluyen precargas aún sin dibujar.
-La variante reserva 400 KiB de buffers incluso apagada. Evitar suspender
+La primera predicción activa pide 400 KiB al heap tras asignar las páginas.
+Se exige un margen estimado de 1 MiB al reservar. Si falla se usa CPU.
+Al salir se libera el bloque salvo fallo del ME, para evitar reutilizarlo sin confirmación. Evitar suspender
 durante esta primera prueba. PageBench validó reposo con la cola vacía.
 
 ### Lanzador

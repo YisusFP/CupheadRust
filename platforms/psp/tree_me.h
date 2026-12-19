@@ -2,13 +2,17 @@
 // Live only. MIST and me-core-mapper by mcidclan (MIT).
 // The worker never receives a pointer to volatile memory, a GE slot or a descriptor.
 namespace tree_me {
-struct alignas(64) Request {unsigned seq,done,size,bytes,ok;};
+struct alignas(64) Scratch {unsigned char input[144*1024],output[256*1024];};
+struct alignas(64) Request {unsigned seq,done,size,bytes,ok; Scratch* scratch;};
+static_assert(sizeof(Request)==64);
+static Scratch* pool;
 static Request req;
-alignas(64) static unsigned char input[144*1024], output[256*1024];
 static MistTrigger trigger={MIST_SYSCALL_INDEX_13,&req};
 MIST_TASK(worker,index,param,{
     meCoreDcacheInvalidateRange(param,64);
     Request* r=(Request*)param;
+    auto& input=r->scratch->input;
+    auto& output=r->scratch->output;
     meCoreDcacheInvalidateRange(input,sizeof input);
     meCoreDcacheInvalidateRange(output,sizeof output);
     r->ok=unpack_tree(input,r->size,output,r->bytes,0,(r->bytes+16383)/16384);
@@ -33,10 +37,12 @@ static void poll(bool drain=false){
     sceKernelDcacheInvalidateRange(&req,64);
     pending=false;
     if(req.done!=seq || !req.ok){fail();return;}
-    sceKernelDcacheInvalidateRange(output,sizeof output);
+    sceKernelDcacheInvalidateRange(pool->output,sizeof pool->output);
 }
 static void stop(){
     poll(true);
+    // Quarantine the allocation if completion was not confirmed.
+    if(pool && !treeMeFailed){free(pool);pool=nullptr;}
     active=false;
     owner=nullptr;
 }
@@ -55,7 +61,16 @@ static void begin(bool available){
 }
 static bool ready(const SDL_Texture* t){return active && owner==t && !pending;}
 static bool predict(const SDL_Texture* t,const unsigned char* src,unsigned size,unsigned bytes){
-    if(!active || size>sizeof input || !bytes || bytes>sizeof output)return false;
+    if(!active || size>sizeof(Scratch::input) || !bytes || bytes>sizeof(Scratch::output))return false;
+    // Allocate only after the stage has claimed its texture slots.
+    if(!pool){
+        constexpr unsigned budget=live_cache::heap-1024*1024-sizeof(Scratch)-4096;
+        if(unsigned(mallinfo().uordblks)>budget){fail();return false;}
+        pool=static_cast<Scratch*>(memalign(64,sizeof(Scratch)));
+        if(!pool){fail();return false;}
+    }
+    auto& input=pool->input;
+    auto& output=pool->output;
     poll();
     if(!active)return false;
     if(pending)return true;
@@ -65,7 +80,7 @@ static bool predict(const SDL_Texture* t,const unsigned char* src,unsigned size,
     memcpy(input,src,size);
     sceKernelDcacheWritebackRange(input,(size+63)&~63u);
     sceKernelDcacheWritebackInvalidateRange(output,sizeof output);
-    req={++seq,0,size,bytes,0};
+    req={++seq,0,size,bytes,0,pool};
     sceKernelDcacheWritebackInvalidateRange(&req,64);
     if(meMistTrigger(&trigger)<0){fail();return false;}
     owner=t;pending=true;++sent;
@@ -80,7 +95,7 @@ static bool consume(const SDL_Texture* t,unsigned char* dst,unsigned bytes){
     owner=nullptr;
     if(pending){++late;return false;}
     if(bytes!=req.bytes){fail();return false;}
-    memcpy(dst,output,bytes);
+    memcpy(dst,pool->output,bytes);
     ++hits;
     return true;
 }

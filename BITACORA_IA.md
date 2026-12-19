@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 21:20 · Codex · Caché y comparación del árbol con ME
+- Qué: reservar 400 KiB del heap al predecir tras asignar caché y liberarlos al salir salvo error del ME.
+- Por qué: recuperar dos páginas sin reducir la reserva de sistema.
+- Archivos: platforms/psp/tree_me.h y tools/psp_live.md.
+- Decisiones: exigir 1 MiB de margen estimado al reservar. Mantener ME opcional.
+- Descartado: atribuir al ME por sí solo la mejora al recuperar caché.
+- Verificado: PRX C005E53421F2A2CE, sesión 20261218-194239-886442, 41 slots y MATCH B0F2B4BF de 4828 ticks en las cuatro pasadas. FREE en orden 66 sin/con y 50 con/sin ME. FPS 91.15/90.43/72.72/72.92, cuadros >50 ms 17/28/63/62. Sin errores registrados ni sobrescrituras.
+- Estado: mapa a 66 con ME seleccionado para la próxima carga.
+- Pendiente: lectura de rg_ui_atlas_10.gu de 198.547 ms al terminar y tree_en_atlas_3.gu en X 1586 a 50. Una muestra por combinación.
+
 ## 2026-12-18 19:32 · Codex · Reintento de directorio en PSPLink
 - Qué: reintentar cd hasta tres veces y registrar la orden de carga y respuestas sin salto de línea.
 - Por qué: USB conectado sin confirmación inicial de PSPLink.
