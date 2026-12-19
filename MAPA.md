@@ -991,7 +991,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [tools/pack_slime_atlas.py](tools/pack_slime_atlas.py)
 - [tools/pack_slime_audio.py](tools/pack_slime_audio.py)
 - [tools/pack_speech_bubble.py](tools/pack_speech_bubble.py)
-- [Laboratorio ME](tools/psp_me/README.md) · [benchmark](tools/psp_me/main.cpp), [compilación](tools/psp_me/Makefile), [lanzador](tools/psp_me/run.py).
+- [Laboratorio ME](tools/psp_me/README.md) · [benchmark](tools/psp_me/main.cpp), [prueba audiovisual](tools/psp_me/av.h), [compilación](tools/psp_me/Makefile), [lanzador](tools/psp_me/run.py).
 - [tools/psp_tree_chunks.py](tools/psp_tree_chunks.py) Reempaqueta y verifica el banco opcional del árbol en bloques de 16 KiB para Live.
 - [tools/pack_tree_atlas.py](tools/pack_tree_atlas.py)
 - [tools/pack_tree_audio.py](tools/pack_tree_audio.py)

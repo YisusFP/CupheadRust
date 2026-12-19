@@ -77,7 +77,7 @@ def monitor(stack, module):
                 while b'\n' in pending:
                     line, pending = pending.split(b'\n', 1)
                     print(line.decode('ascii', 'replace'), flush=True)
-                    if line.strip() == b'BENCH OK':
+                    if line.strip() in (b'BENCH OK', b'BENCH FAILED'):
                         shell.sendall(command('exit'))
                         time.sleep(2)
                         return
@@ -85,7 +85,7 @@ def monitor(stack, module):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('mode', choices=['prepare','CPU','ME'])
+    ap.add_argument('mode', choices=['prepare','CPU','ME','AV','Wake'])
     ap.add_argument('--lab', type=Path, default=ROOT.parents[1]/'LabME')
     args = ap.parse_args()
     console = args.lab.parent/'ConsolaPSP'

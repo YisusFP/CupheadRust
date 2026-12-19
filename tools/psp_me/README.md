@@ -22,6 +22,8 @@ ln -s ../core include/me-core-mapper
 cd build
 make -f "$src/Makefile" SRC="$src" ME=0 BenchCPU.prx
 make -f "$src/Makefile" SRC="$src" ME=1 BenchME.prx
+make -f "$src/Makefile" SRC="$src" ME=AV BenchAV.prx
+make -f "$src/Makefile" SRC="$src" ME=Wake BenchWake.prx
 ```
 
 Las bibliotecas de mcidclan son MIT. Conservar los avisos de core/LICENSE.md y
@@ -74,3 +76,46 @@ La verificacion y la lectura del banco quedan fuera del cronometro.
 Ambos PRX terminaron con BENCH OK. El orden fijo (serie y luego paralelo)
 puede favorecer el segundo recorrido por cache. El peor par incluye el
 trabajo de Allegrex. No mide la latencia individual del ME.
+
+## Pruebas de convivencia
+
+Usa la misma carpeta host preparada arriba. Ejecuta un modo a la vez desde la
+raiz del proyecto y abre PSPLink en la PSP cuando el monitor este esperando.
+
+- `python -u tools/psp_me/run.py AV` prueba un descarte controlado, cinco
+  frecuencias y 78 paginas por frecuencia. No suspender durante este modo.
+  Se descarta un trabajo terminado sin publicarlo, se reutiliza la ranura
+  y se verifica la siguiente pagina. No se fuerza un cuelgue del ME.
+- El GE dibuja cuatro pasadas T8 con paleta de prueba sobre una region fuera
+  de pantalla. Se cotejan los canales RGB de 256 x 128 pixeles tras sincronizar.
+  El byte alto es stencil. VRAM ... got=00000000 LUT=ff000000 significa que
+  ambos son negro. Una diferencia RGB detiene el ensayo con PIXEL FAIL.
+  La CPU decodifica
+  en paralelo los mismos datos para verificar la salida completa del ME.
+  Los tiempos en microsegundos incluyen envio, dibujo, referencia CPU y espera,
+  pero excluyen la comparacion y el hash. No son FPS del juego.
+- El tono bajo de 172 Hz usa sceAudioSRC a 22050 Hz. Una entrega de 1024
+  muestras dura unos 46 ms. gaps cuenta intervalos entre retornos mayores
+  de 70 ms, no es un contador directo de underruns ni mide el sonido analogico.
+- `python -u tools/psp_me/run.py Wake` prueba ocho paginas a 333 MHz antes de
+  dormir. Esperar READY SLEEP y pulsar POWER brevemente. Tras 10 s, despertar.
+  Circulo cancela antes de dormir. Sin tareas pendientes, el banco queda en
+  RAM normal. La PSP comprueba el ME, descarte, audio y dibujo tras despertar.
+  Leer el resultado en la pantalla de la consola y pulsar X para salir.
+  PSPLink puede perder el USB. No relanzar el PRX mientras siga activo.
+  El modo no valida suspender con una tarea a medias ni memoria volatil.
+
+PSP-1000, 2026-12-18, AV-175754.log, BENCH OK
+
+MHz solicitados / leidos | pico us | trabajos >16666 us de 78
+333 / 333                | 12309   | 0
+222 / 222                | 18799   | 4
+133 / 132                | 27656   | 33
+ 66 /  65                | 47941   | 68
+ 50 /  49                | 60670   | 75
+
+390 paginas verificadas, 395 dibujos RGB, 711 retornos de audio, sin gaps
+ni errores de envio. El primer cierre SRC devolvio 80268002 en cada perfil.
+Reintentar una sola vez tras 150 ms funciono en los cinco. Esta pausa ocurre
+al terminar el ensayo, fuera de la medicion. Para medir ahorro en juego
+habria que quitar la referencia CPU duplicada y medir contra CPU sola.

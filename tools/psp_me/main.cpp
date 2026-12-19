@@ -62,7 +62,8 @@ static bool intact(const Buffer& buf){
     for(auto x:buf.guard)if(x!=0xa5)return false;
     return true;
 }
-#define LOG(...) do{printf(__VA_ARGS__);fflush(stdout);pspDebugScreenPrintf(__VA_ARGS__);}while(0)
+static bool offline;
+#define LOG(...) do{if(!offline){printf(__VA_ARGS__);fflush(stdout);}pspDebugScreenPrintf(__VA_ARGS__);}while(0)
 static unsigned now(){return sceKernelGetSystemTimeLow();}
 static unsigned sums[78];
 static unsigned hashPage(const unsigned char* p,unsigned n){
@@ -70,6 +71,7 @@ static unsigned hashPage(const unsigned char* p,unsigned n){
     for(unsigned i=0;i<n;i++)v=(v^p[i])*16777619u;
     return v;
 }
+#ifndef WITH_ME
 static bool baseline(int profile){
     unsigned total=0,peak=0,blocks=0;
     for(int i=0;i<78;i++){
@@ -85,17 +87,18 @@ static bool baseline(int profile){
         profile,scePowerGetCpuClockFrequencyInt(),scePowerGetBusClockFrequencyInt(),blocks,total,peak);
     return blocks==1234;
 }
+#endif
 #ifdef WITH_ME
-struct alignas(64) Job{ Page page; unsigned seq,done; int result; };
+struct alignas(64) Job{ Page page; unsigned seq,done; int result; Buffer* dst; };
 static Job job;
 static MistTrigger trigger={MIST_SYSCALL_INDEX_13,&job};
 MIST_TASK(pageTask,index,param,{
     meCoreDcacheInvalidateRange(param,64);
     Job* j=(Job*)param;
     if(j->page.bytes){
-        meCoreDcacheInvalidateRange(&b,sizeof b);
-        j->result=decode(j->page,b.data);
-        meCoreDcacheWritebackRange(&b,sizeof b);
+        meCoreDcacheInvalidateRange(j->dst,sizeof b);
+        j->result=decode(j->page,j->dst->data);
+        meCoreDcacheWritebackRange(j->dst,sizeof b);
     }else{
         j->result=1234;
     }
@@ -103,8 +106,8 @@ MIST_TASK(pageTask,index,param,{
     meCoreDcacheWritebackRange(param,64);
 });
 static unsigned seq;
-static bool submit(Page p){
-    job={p,++seq,0,-1};
+static bool submit(Page p,Buffer* dst=&b){
+    job={p,++seq,0,-1,dst};
     sceKernelDcacheWritebackInvalidateRange(&job,64);
     return meMistTrigger(&trigger)>=0;
 }
@@ -113,6 +116,9 @@ static bool finish(){
     sceKernelDcacheInvalidateRange(&job,64);
     return job.done==seq && job.result>0;
 }
+#ifdef AV_TEST
+#include "av.h"
+#else
 static bool dual(int profile){
     unsigned serial=0,parallel=0,wait=0,peak=0;
     for(int i=0;i<78;i++){
@@ -146,6 +152,7 @@ static bool dual(int profile){
     return true;
 }
 #endif
+#endif
 static bool run(){
     int fd=sceIoOpen("host0:/pages.bin",PSP_O_RDONLY,0);
     if(fd<0)return false;
@@ -153,6 +160,9 @@ static bool run(){
     sceIoClose(fd);
     if(bytes!=sizeof sums||!load())return false;
     for(auto* v:{&a,&b,&reference})memset(v->guard,0xa5,64);
+#ifdef AV_TEST
+    return avRun();
+#else
     for(int profile:{333,222,133,66,50}){
         scePowerSetClockFrequency(profile,profile,profile/2);
         sceKernelDelayThread(250000);
@@ -172,15 +182,28 @@ static bool run(){
 #endif
     }
     return true;
+#endif
 }
 int main(){
     pspDebugScreenInit();
     LOG("PageBench start\n");
-    scePowerLock(0);
+    if(scePowerLock(0)<0){LOG("POWER LOCK FAILED\n");return 1;}
     bool ok=run();
     scePowerSetClockFrequency(333,333,166);
     scePowerUnlock(0);
     LOG("BENCH %s\n",ok?"OK":"FAILED");
+#ifdef WAKE_TEST
+    if(offline){
+        pspDebugScreenPrintf("X: volver al menu\n");
+        for(;;){
+            SceCtrlData pad{};
+            sceCtrlPeekBufferPositive(&pad,1);
+            if(pad.Buttons&PSP_CTRL_CROSS)break;
+            sceKernelDelayThread(50000);
+        }
+        sceKernelExitGame();
+    }
+#endif
     sceKernelSleepThread();
     return 0;
 }

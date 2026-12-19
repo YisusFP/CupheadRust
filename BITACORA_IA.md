@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 18:01 · Codex · PageBench AV y Wake
+- Qué: laboratorio independiente con doble búfer T8, audio SRC, descarte y reposo controlado.
+- Por qué: verificar convivencia del ME con GE y audio en PSP-1000.
+- Archivos: tools/psp_me/{Makefile,README.md,main.cpp,av.h,run.py}, MAPA.md.
+- Decisiones: comparar RGB y datos completos, reintentar cierre SRC 150 ms después de 80268002.
+- Descartado: comparar stencil con alfa de paleta daba falso fallo en página 77.
+- Verificado: AV-175754.log BENCH OK, 390 páginas, 395 dibujos y 711 entregas de audio sin gaps. CPU/ME/AV/Wake compilados.
+- Estado: AV aprobado. Wake compilado y lanzador esperando PSPLink, pendiente prueba física. Sin tocar el juego.
+- Pendiente: medir ganancia sin duplicar decodificación. Sin validar reposo con tareas activas o RAM volátil.
+
 ## 2026-12-18 17:49 · Codex · PageBench en PSP-1000 con MIST
 - Qué: laboratorio independiente CPU y ME con lanzador PSPLink, verificación contra DLZ1 y comparación de 78 pares DLZ2 por perfil.
 - Por qué: aislar si el solapamiento de descompresiones compensa las copias y la espera.
