@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 22:51 · Codex · Validación de la subida en PSP-1000
+- Qué: revalidar terreno 1/0 y enemigos 13/6/14 antes de avanzar la cola, conservar decodificación parcial al consultar páginas residentes.
+- Por qué: primera prueba 223700 agrupó tres fallos en X 10419 y llegó a 178 ms a 50 MHz.
+- Archivos: platforms/psp/gu_world.cpp y gu_assets.cpp.
+- Decisiones: comparar tramos de la entrada anterior con 221101. Una pasada por perfil y revisión.
+- Descartado: afirmar 60 estables o mejora general a 50 MHz.
+- Verificado: 20261218-224523-813199 E05A65FA37F5C13F, Mugman FREE 66/50 ME 35/35 y 24/24, MATCH 4828 B0F2B4BF, 41 slots sin errores. Picos de ambos tramos a 66 de 99.68/92.17 a 45.02/57.57 ms y a 50 de 88.24/115.11 a 66.15/113.15 ms.
+- Estado: medias 90.26/71.56, cuadros >50 ms 18/52, ventanas bajo 60 de 13.31/39.29 s.
+- Pendiente: X 9855 a 50 MHz pico 128.79 ms con hojas 15 y 9, segundo tramo casi igual a 50.
+
 ## 2026-12-18 22:23 · Codex · Preparar precarga de subida del árbol
 - Qué: anticipar hojas por orden de aparición, revisar el terreno tras cargar enemigos y registrar fallos entre X 8400 y 10580.
 - Por qué: la sesión 20261218-221101-836143 marcó 3 fallos en X 9004 a 66 MHz y 2 en X 10468 a 50 MHz.

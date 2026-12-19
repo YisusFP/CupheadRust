@@ -644,7 +644,18 @@ void gu_draw(const GameState& state) {
             constexpr int limit=int(sizeof(lead)/sizeof(*lead));
             // Do not decode expired predictions if the player outruns the queue.
             while(cursor+1<limit && state.x>lead[cursor].x+1300.f)++cursor;
-            if(cursor<limit && state.x>=lead[cursor].x &&
+            // Recheck the whole group until visible. A slow frame can skip
+            // a one-shot prediction, and each group is drawn in a single tick.
+            bool groupReady=true;
+            if(state.x>=7350 && state.x<9050){
+                groupReady=live_warm_cached(art.tree[1]) &&
+                           live_warm_cached(art.tree[0]);
+            }else if(state.x>=9050 && state.x<10500 && state.y<1600){
+                groupReady=live_warm_cached(art.tree_en[13]) &&
+                           live_warm_cached(art.tree_en[6]) &&
+                           live_warm_cached(art.tree_en[14]);
+            }
+            if(groupReady && cursor<limit && state.x>=lead[cursor].x &&
                live_warm_cached(lead[cursor].page))++cursor;
         }
     }

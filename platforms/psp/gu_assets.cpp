@@ -893,8 +893,8 @@ bool live_warm_cached(Sprite page){
     auto* t=page.tex;
     if(!t)return true;
     if(stale_bank() || fd>=0)return false;
-    if(partial.texture && partial.texture!=t)partial={};
     if(t->slot>=0){slots[t->slot].stamp=++tick;return true;}
+    if(partial.texture && partial.texture!=t)partial={};
     if(!devil_bank.cached(t->path))return true;
     if(perf::frame.copy || perf::frame.io || perf::frame.misses)return false;
     const unsigned elapsed=perf::hud_frame_us();
