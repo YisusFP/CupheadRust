@@ -450,7 +450,7 @@ int main() {
                 if(!open_weapon_audio(state))audio_ok=false;
 #ifdef CUPHEAD_LIVE
                 live_expand_level(state.level_id);
-                if(state.level_id==LEVEL_TREE)warm_tree_weapons();
+                if(rg)warm_tree_weapons();
 #endif
             }
             if(!menu)gu_boss_retry(state.level_id);

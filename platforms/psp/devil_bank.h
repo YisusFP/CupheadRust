@@ -29,7 +29,7 @@ class DevilBank {
 #ifdef CUPHEAD_LIVE
     bool segmented=false;
     const Entry* findChunk(const SDL_Texture& t)const{
-        if(!segmented || !memory)return nullptr;
+        if(!memory)return nullptr;
         for(unsigned i=0;i<count;++i){
             const auto& e=entries[i];
             if(strncmp(t.path,e.path,64))continue;
@@ -105,13 +105,13 @@ public:
     }
     bool waitPrediction(const SDL_Texture& t)const{
         const auto* e=findChunk(t);
-        return e && tree_me::predict(&t,resident(*e),e->size,t.tw*t.th);
+        return e && tree_me::predict(&t,resident(*e),e->size,t.tw*t.th,segmented?tree_me::RunChunks:tree_me::RawLz4);
     }
 #endif
     bool chunked()const{return segmented && memory;}
     bool chunk(const SDL_Texture& t,unsigned char* dst,unsigned index)const{
         const auto* e=findChunk(t);
-        return e && unpack_tree(resident(*e),e->size,dst,t.tw*t.th,index,index+1);
+        return segmented && e && unpack_tree(resident(*e),e->size,dst,t.tw*t.th,index,index+1);
     }
 #endif
     void open(const char* path="assets/devil.lz4"){
@@ -122,7 +122,7 @@ public:
         if(sceIoRead(file,tag,8)!=8){close();return;}
         const char* magic="DLZ1";
 #ifdef CUPHEAD_LIVE
-        segmented=!strcmp(path,"host0:/tree_chunks.lz4");
+        segmented=!strcmp(path,"host0:/tree_chunks.lz4") || !strcmp(path,"host0:/forest_chunks.lz4");
         if(segmented)magic="DLZ2";
 #endif
         if(memcmp(tag,magic,4) || tag[1]>136 ||
@@ -175,18 +175,20 @@ public:
                 src=block;
             }
             const unsigned start=perf::now();
+#ifdef CUPHEAD_LIVE_ME
+            if(!tree_me::consume(&t,dst,t.tw*t.th))
+#endif
+            {
 #ifdef CUPHEAD_LIVE
             if(segmented){
                 unsigned bytes=t.tw*t.th;
-#ifdef CUPHEAD_LIVE_ME
-                if(!tree_me::consume(&t,dst,bytes))
-#endif
                 if(!unpack_tree(src,e.size,dst,bytes,first,(bytes+16383)/16384))return false;
             }else
 #endif
             {
             int n=LZ4_decompress_safe((const char*)src+1024,(char*)dst,e.size-1024,t.tw*t.th);
             if(n!=t.tw*t.th)return false;
+            }
             }
             memcpy(palette,src,1024);
             decode=perf::now()-start;

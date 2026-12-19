@@ -117,8 +117,22 @@ struct IsleDetail {
         }
         return !stale_bank();
     }
+#ifdef CUPHEAD_LIVE_ME
+    bool predictME(SDL_Texture& t){
+        auto* p=reinterpret_cast<Page*>(&t);
+        return size && enabled && !stale_bank() && tree_me::predict(&t,p->data,p->bytes,pageBytes,
+            chunked?tree_me::DetailChunks:tree_me::RawLz4);
+    }
+#endif
     bool decode(SDL_Texture& t,void* pal,unsigned char* dst,unsigned first=0){
         auto* p=reinterpret_cast<Page*>(&t);
+#ifdef CUPHEAD_LIVE_ME
+        if(size && !stale_bank() && p->data && tree_me::consume(&t,dst,pageBytes)){
+            memcpy(pal,p->data,1024);
+            ++stats[level].decodes;
+            return true;
+        }
+#endif
         if(!size || stale_bank() || !p->data || (chunked?!chunks(t,dst,first,4):
            LZ4_decompress_safe((const char*)p->data+1024,(char*)dst,p->bytes-1024,pageBytes)!=pageBytes)){
             ++stats[level].errors;

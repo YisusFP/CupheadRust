@@ -290,7 +290,7 @@ void gu_boss_retry(unsigned id){
         finish_pending_page();
         warm_cards(true);
 #ifdef CUPHEAD_LIVE
-        if(id==LEVEL_TREE)warm_tree_weapons();
+        warm_tree_weapons();
 #endif
         return;
     }
@@ -315,7 +315,7 @@ void gu_level(uint8_t id) {
     cache_reset();
     open_fast_pages(nativeMug,id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_VEGGIES || id==LEVEL_FROGS
 #ifdef CUPHEAD_LIVE
-        || id==LEVEL_BLIMP || id==LEVEL_FLOWER || id==LEVEL_TREE
+        || id==LEVEL_BLIMP || id==LEVEL_FLOWER || id==LEVEL_TREE || id==LEVEL_FOREST || id==LEVEL_SLIME
 #endif
     );
     cache_errors=0;
@@ -372,6 +372,10 @@ void gu_level(uint8_t id) {
         group(art.forest_en,"forest_en");
         for(int k:{15,16,17}) warm_page(art.forest[k]);
         for(auto s:art.forest)warm_page(s);
+#ifdef CUPHEAD_LIVE
+        // First wave can already need these five sheets at x=615..811.
+        for(int k:{13,12,5,6,11,3,7,9,8,4})warm_page(art.forest_en[k]);
+#endif
         break;
     case LEVEL_TREE:
         open_stage_bank("assets/tree.lz4");
@@ -451,6 +455,10 @@ bool queue_page(Sprite sprite,bool asyncOpen);
 static void anticipate(const GameState& state) {
     const bool inRam=stage_in_ram();
     if(!poll_page()) return;
+#ifdef CUPHEAD_LIVE_ME
+    extern bool live_finish_boss_page();
+    if(live_finish_boss_page())return;
+#endif
     if(state.level_won && state.win_timer>=2.5f && state.level_id!=LEVEL_DICE_GATE &&
        state.level_id!=LEVEL_MAUSOLEUM && state.level_id!=LEVEL_SHMUP_TUTORIAL){
         extern void anticipate_results(const GameState&);
@@ -584,8 +592,34 @@ void gu_draw(const GameState& state) {
         if(state.level_id==LEVEL_BLIMP && spend_prediction()){
             BlimpView v;
             if(blimp_view(&state,&v))fight_stream.blimp(art,state,v);
-        }else if(state.level_id==LEVEL_FLOWER){
+        }else if(state.level_id==LEVEL_FLOWER || state.level_id==LEVEL_SLIME){
             spend_prediction();
+        }else if(state.level_id==LEVEL_FOREST && stage==2 && stage_in_ram()){
+            extern bool live_warm_cached(Sprite);
+            extern void live_touch(Sprite);
+            if(state.x<900)for(int k:{13,12,5,6,11})live_touch(art.forest_en[k]);
+            // Forest Follies has its own atlas numbering and a longer approach to the goal.
+            static const struct {float x; const Sprite& page;} forestLead[]={
+                {-460,art.forest_en[13]},{-400,art.forest_en[12]},{-320,art.forest[3]},
+                {-200,art.forest_en[5]},{-100,art.forest_en[6]},{0,art.forest_en[11]},
+                {50,art.forest_en[3]},{110,art.forest_en[7]},{170,art.forest_en[9]},
+                {230,art.forest_en[8]},{290,art.forest_en[4]},{410,art.forest[10]},
+                {1300,art.forest[7]},{1500,art.forest_en[5]},
+                {1650,art.forest_en[8]},{1760,art.forest_en[3]},{1900,art.forest_en[0]},
+                {2050,art.forest_en[10]},{2200,art.forest_en[14]},{2400,art.forest_en[1]},
+                {2950,art.forest[0]},{3250,art.forest_en[6]},{3410,art.forest_en[11]},
+                {3550,art.forest[12]},{3730,art.forest_en[4]},{3920,art.forest_en[7]},
+                {4160,art.forest[14]},{4550,art.forest[11]},{4700,art.forest_en[2]},
+                {17900,treeWeapons[0]},{18100,treeWeapons[1]},{18300,treeWeapons[2]},
+                {22400,art.rg_ui[4]},{22550,art.rg_ui[5]},{22700,art.rg_ui[6]},
+                {22850,art.rg_ui[7]},{23000,art.rg_ui[8]},{23150,art.rg_ui[9]},
+                {23250,art.rg_ui[10]},{23350,art.rg_ui[11]},{23450,art.rg_ui[12]},
+                {23550,art.rg_ui[13]},{23650,art.rg_ui[14]},
+                {23750,art.rg_ui[15]},{23850,art.rg_ui[16]}};
+            constexpr int count=int(sizeof(forestLead)/sizeof(*forestLead));
+            while(cursor<count && state.x>forestLead[cursor].x+1550.f)++cursor;
+            if(cursor<count && state.x>=forestLead[cursor].x &&
+               live_warm_cached(forestLead[cursor].page))++cursor;
         }else if(state.level_id==LEVEL_TREE && stage==2 && stage_in_ram()){
             extern bool live_warm_cached(Sprite);
             // Keep the two opening sheets until their next use without

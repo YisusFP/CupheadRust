@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 23:11 · Codex · Precarga y ME en niveles de Live
+- Qué: extender el ME opcional a bosque y seis jefes, anticipar hojas del bosque por avance y poses de Goopy.
+- Por qué: reducir cargas síncronas con los bancos existentes y sin alterar los píxeles.
+- Archivos: platforms/psp/{devil_bank.h,gu_assets.cpp,gu_world.cpp,isle_detail.h,main.cpp,psp_options.h,tree_me.h}, shared/render_slime.cpp, tools/{psp_live.md,psp_tree_chunks.py}.
+- Decisiones: usar solo datos residentes con margen de heap y respaldo CPU. Los niveles sin banco conservan precarga directa.
+- Descartado: esperar hasta X 1050 o más para hojas 3/7/9/8/4 del bosque. Ya se pidieron entre X 615 y 811.
+- Verificado: PRX Live y objetos PSP normales compilados, 594 páginas decodificadas y equivalencia de 156 en bloques. PSP 230459 a 66 MHz FREE con ME, bosque 49.52 FPS y 29 cuadros >50 ms, 20/20 trabajos. Ranas arrancó con ME y hubo tirones al cargar hojas 6 y 3.
+- Estado: en pruebas. Adelanto de primera oleada recompilado en host después de esa partida.
+- Pendiente: repetir bosque con el adelanto, comparar con la misma grabación, verificar demás jefes y suspensión.
+
 ## 2026-12-18 22:51 · Codex · Validación de la subida en PSP-1000
 - Qué: revalidar terreno 1/0 y enemigos 13/6/14 antes de avanzar la cola, conservar decodificación parcial al consultar páginas residentes.
 - Por qué: primera prueba 223700 agrupó tres fallos en X 10419 y llegó a 178 ms a 50 MHz.

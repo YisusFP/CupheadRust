@@ -50,7 +50,7 @@ static_assert(slotCount<128);
 unsigned char* livePages=nullptr;
 unsigned char* mapData=nullptr;
 int liveCount=0;
-bool treeLive=false;
+bool treeLive=false,forestLive=false,stageLive=false;
 struct TreeCacheStats {
     unsigned mugEvicted, enemyEvicted, mugDecoded, enemyDecoded;
     unsigned mugUs, enemyUs;
@@ -283,7 +283,7 @@ bool read_page(SDL_Texture& t, int i,unsigned first=0) {
                 !strncmp(t.path,"assets/actor_v1_",16))slot.bonus=100;
 #ifdef CUPHEAD_LIVE
         // Finite grace for recurring poses, never pin a slot or bypass GE fences.
-        if(treeLive && (!strcmp(t.path,"assets/mug/v7a31bd70_5.gu") ||
+        if((treeLive || forestLive) && (!strcmp(t.path,"assets/mug/v7a31bd70_5.gu") ||
                         !strcmp(t.path,"assets/mug/v7a31bd70_10.gu") ||
                         !strcmp(t.path,"assets/cuphead_atlas_1.gu") ||
                         !strcmp(t.path,"assets/cuphead_atlas_2.gu")))
@@ -362,7 +362,7 @@ bool resident(SDL_Texture& t,bool drawing,bool slice=false) {
         const unsigned first=resume?partial.done:0;
         if(resume)partial={};
 #ifdef CUPHEAD_LIVE
-        if(slice && treeLive && devil_bank.chunked()){
+        if(slice && (treeLive || forestLive) && devil_bank.chunked()){
             if(
 #ifdef CUPHEAD_LIVE_ME
                !tree_me::ready(&t) &&
@@ -431,6 +431,30 @@ bool poll_page() {
     return true;
 }
 
+#ifdef CUPHEAD_LIVE_ME
+// A completed boss prediction stays private until the render thread owns a slot.
+// Scene changes drain it in release_stage_bank before descriptors are recycled.
+static bool boss_submit(SDL_Texture* t){
+    if(!stageLive || treeLive || forestLive || !tree_me::active || stale_bank() ||
+       tree_me::owner || tree_me::pending || partial.texture || fd>=0)return false;
+    return t->path[0]=='#' ? isleDetail.predictME(*t) : devil_bank.waitPrediction(*t);
+}
+bool live_finish_boss_page(){
+    if(!stageLive || forestLive || treeLive || !tree_me::active || stale_bank())return false;
+    tree_me::poll();
+    auto* t=const_cast<SDL_Texture*>(tree_me::owner);
+    if(!t)return false;
+    if(tree_me::pending)return true;
+    if(t->slot>=0 || (t->path[0]=='#' && !isleDetail.enabled)){
+        tree_me::owner=nullptr;
+        ++tree_me::drops;
+        return false;
+    }
+    if(resident(*t,false)){early[t->slot]=true;++predicted;}
+    return true;
+}
+#endif
+
 bool queue_page(Sprite sprite,bool asyncOpen) {
     if(forestCache)return false;
     auto t=sprite.tex;
@@ -440,6 +464,9 @@ bool queue_page(Sprite sprite,bool asyncOpen) {
         return false;
     }
     if(!stale_bank() && devil_bank.cached(t->path)){
+#ifdef CUPHEAD_LIVE_ME
+        if(boss_submit(t))return true;
+#endif
         // Called between lists. Decode at most one anticipated page per frame.
         resident(*t,false);
         return true;
@@ -470,12 +497,14 @@ void register_cache_power_callback(){
 void open_stage_bank(const char* path){
 
 #ifdef CUPHEAD_LIVE
-    const bool tryChunks=!strcmp(path,"assets/tree.lz4");
+    forestLive=!strcmp(path,"assets/forest.lz4");
+    stageLive=true;
+    const bool tryChunks=forestLive || !strcmp(path,"assets/tree.lz4");
 #ifdef CUPHEAD_LIVE_ME
     // Complete the one-time ME startup before filling volatile RAM.
-    if(tryChunks)tree_me::prepare();
+    tree_me::prepare();
 #endif
-    devil_bank.open(tryChunks?"host0:/tree_chunks.lz4":path);
+    devil_bank.open(forestLive?"host0:/forest_chunks.lz4":tryChunks?"host0:/tree_chunks.lz4":path);
 #else
     devil_bank.open(path);
 #endif
@@ -492,7 +521,7 @@ void open_stage_bank(const char* path){
 #ifdef CUPHEAD_LIVE_ME
         if(tryChunks && bytes && devil_bank.chunked() && !stale_bank()){
             bool ok=devil_bank.checkFinishPages(transfer);
-            std::printf("TREE_FINISH verified=%u\n",unsigned(ok));
+            std::printf("%s verified=%u\n",forestLive?"FOREST_FINISH":"TREE_FINISH",unsigned(ok));
             if(!ok)bytes=0;
         }
 #endif
@@ -533,9 +562,10 @@ void open_stage_bank(const char* path){
     if(bytes && fd<0 && !strcmp(path,"assets/forest.lz4"))forestCache=true;
 #ifdef CUPHEAD_LIVE
     treeLive=!strcmp(path,"assets/tree.lz4");
-    if(treeLive && rc!=0)devil_bank.open(path);
+    if(tryChunks && rc!=0)devil_bank.open(path);
 #ifdef CUPHEAD_LIVE_ME
-    if(treeLive)tree_me::begin(devil_bank.chunked() && !stale_bank());
+    tree_me::begin(bytes && !stale_bank() && (!tryChunks || devil_bank.chunked()),treeLive);
+    std::printf("STAGE_BANK path=%s chunks=%u bytes=%u\n",path,unsigned(devil_bank.chunked()),bytes);
 #endif
     if(treeLive)std::printf("TREE_BANK chunks=%u bytes=%u\n",unsigned(devil_bank.chunked()),bytes);
     if(treeLive && can_reuse_pending(bytes,fd,ready!=nullptr,stale_bank()))forestCache=true;
@@ -645,6 +675,10 @@ void live_expand_level(unsigned id){
     case LEVEL_TREE: allocate_live_pages(10);load_tree_sheet();break;
     case LEVEL_FROGS: case LEVEL_FLOWER: allocate_live_pages(8);break;
     case LEVEL_BLIMP: allocate_live_pages(3);break;
+    case LEVEL_SLIME: case LEVEL_VEGGIES: allocate_live_pages(4);break;
+    case LEVEL_DEVIL: allocate_live_pages(2);break;
+    case LEVEL_MAUSOLEUM: case LEVEL_SHMUP_TUTORIAL: case LEVEL_DICE_GATE:
+        allocate_live_pages(3);break;
     default:return;
     }
     std::printf("CACHE level=%u extra=%d\n",id,liveCount);
@@ -693,7 +727,7 @@ void cache_reset() {
     }
 #ifdef CUPHEAD_LIVE
     // After finishing the GE list, invalidating owners and closing the bank.
-    treeLive=false;treeStats={};
+    treeLive=forestLive=stageLive=false;treeStats={};
     treeSheet=nullptr;
     free(livePages);livePages=nullptr;liveCount=0;
     free(mapData);mapData=nullptr;
@@ -705,9 +739,11 @@ void cache_reset() {
 
 void report_fast_pages(){
 #ifdef CUPHEAD_LIVE
+#ifdef CUPHEAD_LIVE_ME
+    if(stageLive)tree_me::report();
+#endif
     if(treeLive){
 #ifdef CUPHEAD_LIVE_ME
-        tree_me::report();
         for(unsigned i=0;i<treeStats.count;++i)
             std::printf("TREE_MISS x=%d page=%s\n",treeStats.misses[i].x,treeStats.misses[i].path);
 #endif
@@ -878,6 +914,9 @@ bool spend_prediction(){
         return false;
     }
     if(!forecast || forecast->slot>=0)return true;
+#ifdef CUPHEAD_LIVE_ME
+    if(boss_submit(forecast))return false;
+#endif
     if(resident(*forecast,false,isleDetail.chunked && forecast->path[0]=='#')){
         early[forecast->slot]=true;
         ++predicted;
@@ -901,14 +940,14 @@ bool live_warm_cached(Sprite page){
     if(elapsed>10500){
 #ifdef CUPHEAD_LIVE_ME
         // Dispatch only. Defer the full upload until a frame with more margin.
-        if(treeLive && tree_me::active && elapsed<13700 && devil_bank.chunked())
+        if((treeLive || forestLive) && tree_me::active && elapsed<13700 && devil_bank.chunked())
             devil_bank.waitPrediction(*t);
 #endif
         return false;
     }
     if(devil_bank.chunked()){
 #ifdef CUPHEAD_LIVE_ME
-        if(treeLive && tree_me::active){
+        if((treeLive || forestLive) && tree_me::active){
             if(devil_bank.waitPrediction(*t))return false;
             if(stale_bank())return false;
         }

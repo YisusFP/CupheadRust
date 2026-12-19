@@ -4,7 +4,7 @@ En Ubuntu con PSPSDK y el core PSP compilado, ejecutar desde platforms/psp
 
     make -j4 LIVE=1 CupheadLive.prx
 
-### Prueba opcional del Media Engine en el árbol
+### Media Engine opcional en CupheadLive
 
 Desde platforms/psp con las dependencias de tools/psp_me/README.md en LabME
 
@@ -13,12 +13,21 @@ Desde platforms/psp con las dependencias de tools/psp_me/README.md en LabME
 Para alternar compilaciones con y sin ME, borrar solo CupheadLive.elf y
 CupheadLive.prx antes de recompilar, porque ambos perfiles comparten la salida.
 Los objetos de la variante ME viven en obj/live-me. Requiere MIST y
-me-core-mapper de mcidclan (MIT), kuBridge y host/tree_chunks.lz4.
+me-core-mapper de mcidclan (MIT) y kuBridge.
 
-En el menú abrir L + R + START y cambiar Media Engine / arbol con X.
-Apagado de inicio. Se aplica en la siguiente carga completa del árbol.
-Comparar dos entradas desde el mapa con la misma repetición, frecuencia y
-modo FREE. Verificar TREE_ME active=1. En el resumen sent cuenta envíos,
+En el menú abrir L + R + START y cambiar Media Engine / niveles con X.
+Apagado de inicio. Se aplica en la siguiente entrada desde el mapa o selector.
+Los dos Run & Gun requieren sus bancos por bloques en host. El bosque usa
+su propia lista de anticipación por posición. En los seis jefes se usan los
+bancos instalados y se envían al ME las predicciones de páginas en RAM que
+caben en el búfer. Hilda y el Diablo siguen leyendo de la tarjeta las páginas
+que quedan fuera de RAM. El mausoleo, la puerta y el tutorial de avión usan
+caché adicional cuando hay espacio y mantienen su carga inicial completa.
+
+Comparar dos entradas con la misma repetición, frecuencia y modo FREE.
+Verificar TREE_ME active=1 en el árbol o STAGE_ME active=1 en otros niveles
+con banco. STAGE_BANK indica el archivo y los bytes en RAM. Una activación
+con sent=0 quiere decir que no se delegó ninguna página en ese intento. En el resumen sent cuenta envíos,
 hits páginas copiadas completas, late demandas resueltas por CPU antes de
 terminar el ME, dropped predicciones reemplazadas y submit_us el tiempo
 acumulado de preparar y enviar. Los hits incluyen precargas aún sin dibujar.
@@ -140,13 +149,15 @@ Botones digitales disponibles: up, down, left, right, x, circle, square, triangl
 
 El monitor usa el canal 2 de PSPLink en ambos sentidos, sin tocar la shell. La solicitud local pad.req caduca al segundo. El lector de la PSP recibe PAD1 seguido de identificador, máscara y duración (4 dígitos hexadecimales cada uno) y LF. CHPAD devuelve identificador, estado, máscara solicitada, milisegundos en decimal y botones combinados en hexadecimal. OK confirma la lectura en el bucle de entrada, no el efecto en un menú. La pausa y la carga pueden dejar caducar una orden. No se controla HOME, el sistema ni el stick.
 
-## Banco opcional por bloques del árbol
+## Bancos opcionales por bloques de los Run & Gun
 
 Con Python y el paquete lz4, desde la raíz del proyecto, ejecuta
 `python tools/psp_tree_chunks.py D:/CupheadProyecto/ConsolaPSP/host` antes de abrir Live.
-La entrada es `builds/psp/assets/tree.lz4`. Usa la misma versión de recursos que la consola.
+Para el bosque usa `python tools/psp_tree_chunks.py D:/CupheadProyecto/ConsolaPSP/host forest`.
+Las entradas son `builds/psp/assets/tree.lz4` y `builds/psp/assets/forest.lz4`.
+Usa la misma versión de recursos que la consola.
 La herramienta verifica cada bloque de 16 KiB al comprimir y publica el banco en el PC.
-Para volver al banco de la tarjeta, retira `tree_chunks.lz4` del directorio host con Live cerrado.
+Para volver al banco de la tarjeta, retira `tree_chunks.lz4` o `forest_chunks.lz4` del directorio host con Live cerrado.
 
 En el registro, `TREE_BANK chunks=1` confirma que se cargó el banco por USB en memoria volátil.
 En `TREE_CACHE`, `slices` cuenta bloques anticipados antes del último de cada página.

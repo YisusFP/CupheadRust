@@ -1,6 +1,9 @@
 #include "slime_rays.h"
 #include "render_anim.h"
 #include <cmath>
+#ifdef CUPHEAD_LIVE
+void forecast_pose(const Sprite*,const SpriteFrame&,unsigned);
+#endif
 
 // Posiciones exactas de scene_level_slime.unity (capa -> sprite, mundo XY).
 struct SlimeBgItem
@@ -155,6 +158,10 @@ static void draw_slime_anim(SDL_Renderer *r, const Assets &assets, int anim_id, 
         return;
     const SpriteAnimDef &anim = SLIME_ANIMS[anim_id];
     int frame = pick_anim_frame(anim, time, false);
+#ifdef CUPHEAD_LIVE
+    for(int ahead=1;ahead<=2 && frame+ahead<anim.count;++ahead)
+        forecast_pose(assets.slime,SLIME_FRAMES[anim.start+frame+ahead],3-ahead);
+#endif
     draw_sprite_frame(r, assets.slime, SLIME_FRAMES[anim.start + frame],
                       to_screen_fx(x), to_screen_fy(y), flip, hit_flash);
 }

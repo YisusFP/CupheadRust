@@ -60,7 +60,7 @@ struct PspOptions {
         const char* panels[]={"Apagado","Solo FPS","Resumen","Detallado"};
         const char* labels[]={"Rendimiento","Filtro de imagen","Vida y cartas EX","Fuentes","Limite en combate","Jefes Isla 1","CPU / bateria","VFPU rotaciones","VFPU copias"
 #ifdef CUPHEAD_LIVE_ME
-            ,"Media Engine / arbol"
+            ,"Media Engine / niveles"
 #endif
         };
         const char* values[]={panels[gu_panel_mode()],gu_nearest_filter()?"Nitido":"Bilineal",

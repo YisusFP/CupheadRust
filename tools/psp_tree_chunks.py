@@ -1,4 +1,4 @@
-"""Build optional host0:/tree_chunks.lz4 for CupheadLive. Requires python-lz4."""
+"""Build optional tree/forest DLZ2 banks for CupheadLive. Requires python-lz4."""
 from pathlib import Path
 import struct
 import sys
@@ -43,8 +43,11 @@ def pack(raw):
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
-    bank = pack((root/"builds/psp/assets/tree.lz4").read_bytes())
-    dest = Path(sys.argv[1])/"tree_chunks.lz4"
+    stage = sys.argv[2] if len(sys.argv)>2 else "tree"
+    if stage not in ("tree", "forest"):
+        raise SystemExit("Usa tree o forest")
+    bank = pack((root/"builds/psp/assets"/(stage+".lz4")).read_bytes())
+    dest = Path(sys.argv[1])/(stage+"_chunks.lz4")
     tmp = dest.with_suffix(".tmp")
     tmp.write_bytes(bank)
     tmp.replace(dest)
