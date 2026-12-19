@@ -50,7 +50,7 @@ Plantilla:
 - Decisiones: comparar RGB y datos completos, reintentar cierre SRC 150 ms después de 80268002.
 - Descartado: comparar stencil con alfa de paleta daba falso fallo en página 77.
 - Verificado: AV-175754.log BENCH OK, 390 páginas, 395 dibujos y 711 entregas de audio sin gaps. CPU/ME/AV/Wake compilados.
-- Estado: AV aprobado. Wake compilado y lanzador esperando PSPLink, pendiente prueba física. Sin tocar el juego.
+- Estado: AV aprobado. Wake llegó a READY SLEEP; PSPLink se reinició y reconectó tras suspender, sin resultado de reanudación en el host. Prueba física inconclusa, esperando confirmar pantalla de PSP. Sin tocar el juego.
 - Pendiente: medir ganancia sin duplicar decodificación. Sin validar reposo con tareas activas o RAM volátil.
 
 ## 2026-12-18 17:49 · Codex · PageBench en PSP-1000 con MIST
