@@ -1,0 +1,76 @@
+# PageBench para PSP-1000
+
+Prueba independiente de LZ4. Usa PSPLink y host0 en el PC. No instala el juego.
+Ejecutar desde la raiz del repositorio. Los comandos asumen D:/CupheadProyecto
+con ConsolaPSP, LabME y Unificado como carpetas hermanas. Se requiere Python
+con lz4, WSL Ubuntu, PSPSDK y liblz4 para PSP.
+
+## Preparar
+
+En WSL con PSPDEV en el entorno y desde la raiz del proyecto:
+
+```sh
+src="$PWD/tools/psp_me"
+lab=/mnt/d/CupheadProyecto/LabME
+mkdir -p "$lab"/{include,build,host}
+cd "$lab"
+git clone https://github.com/mcidclan/psp-media-engine-custom-core.git core
+git -C core checkout 0668e9770146d66f914c38647758ed8d32f70838
+git clone https://github.com/mcidclan/psp-media-engine-mist.git mist
+git -C mist checkout 5c5743fcfbd237e43b40e783d314a1f8edbe1b60
+ln -s ../core include/me-core-mapper
+cd build
+make -f "$src/Makefile" SRC="$src" ME=0 BenchCPU.prx
+make -f "$src/Makefile" SRC="$src" ME=1 BenchME.prx
+```
+
+Las bibliotecas de mcidclan son MIT. Conservar los avisos de core/LICENSE.md y
+mist/LICENSE.md con cualquier copia de BenchME. No distribuir el banco de recursos.
+Si solo se prueba CPU, omitir los clones, enlace y segundo make.
+
+## Uso en Windows
+
+Cierra CupheadLive y su monitor. Conecta el cable sin activar almacenamiento USB.
+Con el banco de [Live](../psp_live.md) ya preparado:
+
+```powershell
+python tools/psp_me/run.py prepare
+python -u tools/psp_me/run.py CPU
+```
+
+Abre PSPLink desde el menu. No desconectar ni suspender. Verifica BENCH OK y
+los cinco perfiles antes de continuar. Para la segunda prueba ejecuta
+`python -u tools/psp_me/run.py ME` y vuelve a abrir PSPLink. Esta variante
+experimental usa MIST con kuBridge en firmware modificado. Puede bloquear
+la consola. Usar solo en hardware de desarrollo. Ante un fallo detener las
+pruebas, guardar el registro y reiniciar la PSP antes de volver al juego.
+
+## Como leer la salida
+
+- CPU mide las 78 paginas (1234 bloques) y la escritura de cache, sin lectura USB
+  ni verificacion. Los valores de referencia FNV-1a detectan errores accidentales.
+- DUAL compara dos paginas en serie frente a las mismas dos en paralelo.
+  El ME hace una y Allegrex la otra. Se valida la salida del ME byte a byte.
+  Dividir serial_us por parallel_us. Un valor mayor que 1 favorece al ME.
+  wait_us incluye el retorno de la biblioteca y la espera del resultado.
+- El reloj mostrado es el de Allegrex y el bus, no una medicion directa del ME.
+  No extrapolar a FPS. La prueba no incluye audio, GE, memoria volatil ni reposo.
+  La espera de MIST tiene un limite interno, pero no garantiza recuperacion si
+  se bloquea el kernel. El programa exige comprobar la secuencia al volver.
+
+## PSP-1000 con ARK-4 y PSPLink, 18 de diciembre de 2026
+
+Una pasada por perfil. Tiempos acumulados de 78 pares en microsegundos.
+La verificacion y la lectura del banco quedan fuera del cronometro.
+
+| Perfil | CPU/bus leidos | Serie | Paralelo | Espera SC | Peor par paralelo |
+|---|---|---:|---:|---:|---:|
+| 333 | 333/166 | 977134 | 596355 | 82917 | 12520 |
+| 222 | 222/111 | 1476741 | 890201 | 110271 | 18197 |
+| 133 | 132/95 | 2198309 | 1224938 | 75657 | 27128 |
+| 66 | 65/95 | 3841676 | 2026666 | 47844 | 47296 |
+| 50 | 49/95 | 4888685 | 2567664 | 56568 | 60299 |
+
+Ambos PRX terminaron con BENCH OK. El orden fijo (serie y luego paralelo)
+puede favorecer el segundo recorrido por cache. El peor par incluye el
+trabajo de Allegrex. No mide la latencia individual del ME.

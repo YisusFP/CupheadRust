@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-18 17:49 · Codex · PageBench en PSP-1000 con MIST
+- Qué: laboratorio independiente CPU y ME con lanzador PSPLink, verificación contra DLZ1 y comparación de 78 pares DLZ2 por perfil.
+- Por qué: aislar si el solapamiento de descompresiones compensa las copias y la espera.
+- Archivos: tools/psp_me/{Makefile,main.cpp,run.py,README.md}, MAPA.md. Dependencias MIT de mcidclan en D:/CupheadProyecto/LabME. Sin cambios del juego ni tarjeta.
+- Decisiones: usar MIST mediante su API Easy y kuBridge. Validar secuencia y datos al terminar porque la espera de la biblioteca no informa del timeout. Salida automática del monitor tras BENCH OK.
+- Descartado: inferir FPS o frecuencia del ME a partir de esta prueba. No se utilizó la eDRAM local como caché de texturas.
+- Verificado: CPU-174600.log y ME-174720.log en LabME. Ambos BENCH OK. 1234 bloques por banco. 390 páginas ME idénticas byte por byte a Allegrex. Tiempo de pares reducido 38.97/39.72/44.28/47.25/47.48 % a 333/222/133/66/50 nominales.
+- Estado: commit local del laboratorio, fuera de CupheadLive. El lanzador solicitó salida a XMB.
+- Pendiente: validar audio y GE simultáneos, reposo, cancelación y recuperación antes de incluir el ME como opción de Live. Repetir con orden alterno y medir latencia por página.
+
 ## 2026-12-18 17:06 · Codex · Lógica y dibujo del árbol a 66 y 50 MHz
 - Qué: BoxCast por intervalos para cajas sin giro del árbol y bosque. En Live compartir vistas de enemigos entre efectos y dibujo y de disparos entre destellos y balas del árbol. Caché circular de 32 giros exactos en GU fuera de la ruta VFPU.
 - Por qué: las cajas rectas conservan sus extremos al recortar la franja. El render repetía las mismas consultas FFI y trigonometría.
