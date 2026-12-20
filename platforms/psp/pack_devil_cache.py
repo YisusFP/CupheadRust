@@ -42,7 +42,7 @@ def build(out):
         pack(out, level, common + (level + "_",) + extra)
     for boss in ("frogs", "blimp"):
         pack(out, boss, common + (boss + "_", "end_atlas_", "death_card_extra."))
-    pack(out, "devil", common + ("devil_", "player_scared_atlas."))
+    pack(out, "devil", common + ("devil_bg_", "devil_bg2_", "devil_p1_", "devil_p3_", "player_scared_atlas."))
     pack(out, "veggies", common + ("veggies_bg.", "veggies_bg_atlas.", "potato_atlas_",
          "dirt_atlas_", "onion_atlas_", "carrot_atlas_", "radish_atlas_", "end_atlas_", "death_card_extra."))
 

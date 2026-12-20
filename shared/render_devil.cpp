@@ -9,10 +9,15 @@ static void draw_devil_bg_spr(SDL_Renderer *r, const Sprite *pages, int id, floa
 {
     const DevilBgSprite &s = DEVIL_BG_SPRITES[id];
     SDL_Texture *tex = pages[s.page].tex;
+    SDL_Rect src = {s.sx, s.sy, s.sw, s.sh};
+#ifdef __PSP__
+    extern SDL_Texture *psp_devil_bg_detail(bool, int, SDL_Rect &);
+    if (SDL_Texture *hq = psp_devil_bg_detail(false, id, src))
+        tex = hq;
+#endif
     if (!tex)
         return;
     const float z = g_cam_zoom;
-    SDL_Rect src = {s.sx, s.sy, s.sw, s.sh};
     float ox = ((flip & SDL_FLIP_HORIZONTAL) ? (-s.ox - s.dw) : s.ox) * z;
     float oy = ((flip & SDL_FLIP_VERTICAL) ? (-s.oy - s.dh) : s.oy) * z;
     SDL_FRect dst = {to_screen_fx(wx) + ox, to_screen_fy(wy) + oy, s.dw * z, s.dh * z};

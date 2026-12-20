@@ -92,6 +92,32 @@ def main():
     write_index()
     from pack_devil_cache import build as build_devil_cache
     build_devil_cache(OUT)
+    # Bundle active Devil HQ detail packs (skip legacy hq_head_v1 superseded by head_v2).
+    devil_detail_sources = (
+        ("psp-actors-test", "actor_v1_*.gu"),
+        ("psp-attack-test", "atk_v1_*.gu"),
+        ("psp-cry-test", "cry_v1_*.gu"),
+        ("psp-ear-test", "head_v2_*.gu"),
+        ("psp-scenes-test", "scene_v1_*.gu"),
+    )
+    copied_detail = 0
+    for folder, pattern in devil_detail_sources:
+        src_dir = HERE.parents[1] / "builds" / folder / "assets"
+        if not src_dir.is_dir():
+            continue
+        for src in sorted(src_dir.glob(pattern)):
+            dest = OUT / src.name
+            if not dest.exists() or dest.stat().st_size != src.stat().st_size or dest.stat().st_mtime < src.stat().st_mtime:
+                shutil.copy2(src, dest)
+                copied_detail += 1
+    from pack_devil_props import build as build_devil_props
+    from pack_devil_bg_hq import build as build_devil_bg_hq
+    if not (OUT / "devil_props_v1_0.gu").is_file() or not (HERE / "devil_props_tiles.inc").is_file():
+        build_devil_props(OUT)
+    if not (OUT / "devil_bghq_v1_0.gu").is_file() or not (HERE / "devil_bg_tiles.inc").is_file():
+        build_devil_bg_hq(OUT)
+    if copied_detail:
+        print(f"PSP Devil detail packs copied: {copied_detail} pages")
     build_banks(SOURCE, OUT)
     audio = {f"bgm_{track}.wav" for track in MUSIC}
     bank = (HERE / "sound_bank.cpp").read_text(encoding="utf8")

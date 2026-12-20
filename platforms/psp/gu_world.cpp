@@ -15,14 +15,20 @@
 #include "devil_detail.h"
 #include "attack_detail.h"
 void warm_page(Sprite);
+#include "devil_extra_detail.h"
 #include "scene_detail.h"
 #include "actor_detail.h"
 static ActorDetail actors;
 static SceneDetail scenes;
 static AttackDetail attacks;
+static DevilExtraDetail devilExtra;
+SDL_Texture *psp_devil_bg_detail(bool bg2, int id, SDL_Rect &src) {
+    return devilExtra.bg(bg2, id, src);
+}
 const Sprite* psp_attack_detail(bool first,int id,int local,DevilSpriteFrame& frame){
     if(!first)if(auto page=actors.demon(id,local,frame))return page;
     if(auto page=scenes.get(first,id,local,frame))return page;
+    if(auto page=devilExtra.prop(first,id,local,frame))return page;
     return attacks.get(first,id,local,frame);
 }
 #include "head_detail.h"
@@ -58,6 +64,8 @@ void save_devil_detail(){
     scenes.report(f);
     actors.report(f);
     fprintf(f,"cry_24hz,%u,%u\n",cry.hits,cry.misses);
+    fprintf(f,"devil_props,%u,%u\n",devilExtra.propHits,devilExtra.propMiss);
+    fprintf(f,"devil_bghq,%u,%u\n",devilExtra.bgHits,devilExtra.bgMiss);
     for(int i=0;i<DEVIL_P3_ANIM_COUNT;++i)if(heads.hits[i] || heads.miss[i])
         fprintf(f,"head_v2_%d,%u,%u\n",i,heads.hits[i],heads.miss[i]);
     fclose(f);
@@ -402,6 +410,8 @@ void gu_level(uint8_t id) {
         group(art.devil_p3,"devil_p3");
         detail.open(&renderer);
         attacks.open();
+        devilExtra.open();
+        devilExtra.warmThroneBg();
         heads.open();
         cry.open(&renderer);
         scenes.open();
@@ -547,14 +557,21 @@ static void anticipate(const GameState& state) {
             }
         }
         if(devil_stream.next==0 && devil_stream.count){
-            for(int i=0;i<up.n1 && i<4;++i)attacks.predict(true,up.p1[i],devil_stream);
-            for(int i=0;i<up.n3 && i<4;++i)attacks.predict(false,up.p3[i],devil_stream);
+            devilExtra.predictBg(state.devil.underground,state.devil.hole_open,devil_stream);
+            for(int i=0;i<up.n1 && i<4;++i){
+                devilExtra.predictProp(true,up.p1[i],devil_stream);
+                attacks.predict(true,up.p1[i],devil_stream);
+            }
+            for(int i=0;i<up.n3 && i<4;++i){
+                devilExtra.predictProp(false,up.p3[i],devil_stream);
+                attacks.predict(false,up.p3[i],devil_stream);
+            }
         }
         while(devil_stream.next<devil_stream.count){
             const Sprite& page=*devil_stream.pages[devil_stream.next++];
             if(queue_page(page,true))return;
         }
-        if(!changing && !heads.pump())attacks.pump();
+        if(!changing && !heads.pump() && !devilExtra.pump())attacks.pump();
     }
 }
 
