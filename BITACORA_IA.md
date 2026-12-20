@@ -51,7 +51,7 @@ Plantilla:
 - Decisiones: los nombres de nivel de las tomas (`head[1]`, también el campo de `CHT`) salen de `fights[]` de `platforms/psp/main.cpp`, que tiene 11 entradas (8 = Mausoleo, 9 = Avión, 10 = Dados; el pedido hablaba de 9 y ponía Beppi en 8, pero el código no lo tiene). La prueba `test_fights_cover_main_cpp` compara el recuento con `main.cpp`. El veredicto de cada intento es el último `CHT` tras sus filas CH2 en el `.log`. «Fallos» es la suma de `fallos_cache`; «>50 ms» cuenta ventanas de 0,5 s con pico mayor. `perf-diablo.csv` se busca en `ConsolaPSP` (raíz, registros, host y subcarpetas) y en la raíz del repo, y se usa el más reciente. El reloj de la PSP no se automatiza: su fila del menú cambia entre builds.
 - Descartado: automatizar la secuencia de teclas de 66/333 MHz; no se cambiaron scripts, `core/`, `shared/` ni `platforms/`.
 - Verificado: `python3.12 -m unittest test_panel test_panel_ui` 26/26 OK con Xvfb en el contenedor; capturas de Inicio, PSP Live y Rendimiento; `panel_core` ejecutado contra datos reales del dispositivo (telemetría, tabla con veredictos, toma «Árbol · 4828 ticks», hash igual en compilado y host, `perf-diablo.csv`); `git diff --check` limpio. NO verificado en Windows (DPI, `taskkill /T /F`, `panel_estado.json`, GameSir, tooltips en monitor real). La VM del dispositivo no tiene Tkinter, así que ahí solo se probó `panel_core`.
-- Estado: integrado en `main`.
+- Estado: integrado en `main` (commit `f292aec`).
 - Pendiente: probar en Windows con `python tools\panel\test_panel_ui.py`, `python tools\panel\test_panel.py` y abrir `panel.py`; la telemetría solo se ve verde con la PSP enviando datos.
 
 ## 2026-12-20 02:50 · Claude · Rediseño del panel de herramientas (`tools/panel`)
