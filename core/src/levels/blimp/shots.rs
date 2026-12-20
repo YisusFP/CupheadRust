@@ -169,6 +169,7 @@ pub fn update(game: &mut BlimpGame, dt: f32, pos: (f32, f32), center: (f32, f32)
                 continue;
             }
             ar.t += dt;
+            let ease = p.homing_delay.max(0.0001);
             if ar.homing {
                 // Slerp(a, b, min(1, FixedDelta * rotationSpeed)) sobre el angulo actual
                 let cur = atan2f(ar.dy, ar.dx);
@@ -184,18 +185,23 @@ pub fn update(game: &mut BlimpGame, dt: f32, pos: (f32, f32), center: (f32, f32)
                 let a = cur + diff * k;
                 ar.dx = cosf(a);
                 ar.dy = sinf(a);
-                if ar.t >= ar.death_t {
-                    ar.homing = false;
-                }
             }
-            // EaseOutSine de launchVelocity a la velocidad de persecucion durante homingDelay (1.0 s)
-            let ease = p.homing_delay.max(0.0001);
-            let (vx, vy) = if ar.t < ease {
+            // EaseOutSine de launchVelocity a la velocidad de persecucion durante homingDelay
+            let (vx, vy) = if ar.homing && ar.t < ease {
                 let k = sinf((ar.t / ease) * core::f32::consts::FRAC_PI_2);
                 (ar.launch_x + (ar.dx * ar.speed - ar.launch_x) * k, ar.launch_y + (ar.dy * ar.speed - ar.launch_y) * k)
             } else {
                 (ar.dx * ar.speed, ar.dy * ar.speed)
             };
+            // FlyingBlimpLevelArrowProjectile.timer_cr: al vencer death_t fija rumbo actual y sale a velocidad plena.
+            if ar.homing && ar.t >= ar.death_t {
+                let len = crate::math::sqrtf(vx * vx + vy * vy);
+                if len > 0.0001 {
+                    ar.dx = vx / len;
+                    ar.dy = vy / len;
+                }
+                ar.homing = false;
+            }
             ar.x += vx * dt;
             ar.y += vy * dt;
             if ar.x < -840.0 || ar.x > 900.0 || ar.y < -420.0 || ar.y > 760.0 || ar.hp <= 0.0 {

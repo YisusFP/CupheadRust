@@ -162,6 +162,10 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         levels::blimp::step_super_paused(state, dt);
         return;
     }
+    if state.level_id == LEVEL_SHMUP_TUTORIAL && levels::shmup_tutorial::super_paused(state) {
+        levels::shmup_tutorial::step_super_paused(state, dt);
+        return;
+    }
     // PlayerSuperBeam intro (AbstractPlayerSuper.StartSuper -> PauseManager.Pause): solo anima la carga.
     if weapons::loadout::super_world_paused(state) {
         player::step_super_beam_intro(state, dt);
@@ -172,16 +176,18 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         state.hitstop_timer -= dt;
         state.buffer_timer += dt;
         vfx::update_parry_hitstop(state, dt);
-        // El FixedUpdate del motor sigue en la pausa con FixedDelta = 0: un salto en Hold (parry forzado por P. Sugar)
-        // fija jumpPower y pasa a Used al soltar, sin avanzar su timer (Steam 150445 f423-f434: dy 18.72 al reanudar).
+        // El FixedUpdate del motor en la pausa del parry tiene FixedDelta = 0 (Time.timeScale == 0 en la
+        // mayoria de cuadros): un salto en Hold (parry forzado por P. Sugar) conserva jumpPower y no se
+        // suelta por un jump_held=false pasajero durante hitstop (Steam 150445 f423-f434 y frogs 182857 f4179-f4192).
         if state.jump_holding {
             state.y_norm = JUMP_POWER;
-            if (state.jump_timer >= JUMP_HOLD_MIN && !sanitized_input.jump_held) || state.jump_timer >= JUMP_HOLD_MAX {
-                state.jump_holding = false;
-            }
         }
         if state.hitstop_timer < INPUT_BUFFER_TIME {
             player::buffer_inputs(state, &sanitized_input);
+        }
+        if state.level_id == LEVEL_BLIMP {
+            let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
+            levels::blimp::game(state).plane.sync_shrink_prev(held);
         }
         if state.level_id == LEVEL_TREE {
             // En la pausa del parry los enemigos no tienen Update (dt 0) y solo avanzan las corrutinas; el arnes da el
@@ -236,6 +242,10 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
     if state.level_id == LEVEL_BLIMP && levels::blimp::super_paused(state) {
         // El super empezo en este FixedUpdate: el resto del cuadro ya corre en pausa.
         levels::blimp::step_super_paused(state, dt);
+        return;
+    }
+    if state.level_id == LEVEL_SHMUP_TUTORIAL && levels::shmup_tutorial::super_paused(state) {
+        levels::shmup_tutorial::step_super_paused(state, dt);
         return;
     }
     if weapons::loadout::super_world_paused(state) {

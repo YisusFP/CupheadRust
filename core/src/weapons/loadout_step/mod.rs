@@ -83,13 +83,24 @@ fn hit_projectile(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32, ex: b
             return true;
         }
     }
+    if state.level_id == LEVEL_DEVIL
+        && crate::levels::devil::check_devil_minion_hit(state, x, y, r, dmg, !ex, true)
+    {
+        return true;
+    }
     hit_targets(state, x, y, r, dmg, ex, if roundabout { Contact::Roundabout } else { Contact::Single })
 }
 
 enum Contact { Single, Area, Roundabout }
 
-fn hit_area_secondary(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32) {
-    hit_targets(state, x, y, r, dmg, true, Contact::Area);
+fn hit_area_secondary(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32) -> bool {
+    let mut hit = hit_targets(state, x, y, r, dmg, true, Contact::Area);
+    if state.level_id == LEVEL_DEVIL
+        && crate::levels::devil::check_devil_minion_beam(state, x, y, r, r, dmg * super::loadout::charm_damage_mult(state))
+    {
+        hit = true;
+    }
+    hit
 }
 
 fn hit_secondary(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32, ex: bool) -> bool {
@@ -173,6 +184,7 @@ pub fn update(state: &mut GameState, dt: f32) {
     let (sx_cam, sy_cam) = (state.cam_x + state.shake_x, state.shake_y);
     let (sx, sy, sf, ax, ay, dk, gr, lk) =
         (state.x, state.y, state.facing, state.aim_x, state.aim_y, state.ducking, state.grounded, state.locked);
+    let active_w = super::loadout::active_weapon(state);
     let w = super::loadout::ws(state);
     w.frame_start = (sx, sy);
     w.aim_facing = w.prev_facing;
@@ -190,6 +202,9 @@ pub fn update(state: &mut GameState, dt: f32) {
     // fireWeapon_cr avanza aunque try_shoot no corra (EX, golpe...); sin try_shoot el boton no cuenta.
     if !w.shot_seen {
         w.firing_latched = false;
+        if active_w == WEAPON_CHARGE {
+            w.charge.tick_cooldown(dt);
+        }
     }
     w.shot_seen = false;
     w.n_deaths = 0;

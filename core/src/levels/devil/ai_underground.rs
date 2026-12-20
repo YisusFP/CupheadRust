@@ -188,6 +188,15 @@ pub(super) fn update_underground(state: &mut GameState, dt: f32, phase_pending: 
         }
         _ => {
             // DEVIL_STATE_P4_TEARS: hurt_trans_b (46/24s) -> cry_start (65/24s) -> cry_idle + lagrimas rosas cada 1.0s!
+            if state.devil.sub_phase == 0 && !state.devil.plats.iter().any(|pl| matches!(pl.state_id, 1 | 2 | 3)) {
+                for pidx in [0usize, 1, 3, 4] {
+                    if state.devil.plats[pidx].state_id < 4 {
+                        state.devil.plats[pidx].state_id = 4;
+                        state.devil.plats[pidx].timer = 0.0;
+                    }
+                }
+                state.devil.sub_phase = 1;
+            }
             state.devil.state_timer += dt;
             if state.devil.p3_head_anim == P3_HEAD_TRANS_B && state.devil.state_timer >= 46.0 / 24.0 {
                 state.devil.p3_head_anim = P3_HEAD_CRY_START;

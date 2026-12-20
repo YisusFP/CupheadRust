@@ -27,7 +27,7 @@ void talk(uint8_t id){
         break;
     }
     case MAP_NPC_MONEYMAN:{
-        bool all=(p.map_flags&MAP_FLAG_HIDDEN_COIN) && p.forest_coins==31 && p.tree_coins==31;
+        bool all=(p.map_flags&MAP_FLAG_HIDDEN_COIN)!=0;
         speaker="QUINT";lines=all?QUINT_W1_COINS:QUINT_W1_STD;pages=all?3:5;
         break;
     }
@@ -39,7 +39,7 @@ void talk(uint8_t id){
         lines=p.shmup_tut_cleared?CANTEEN_W1_POST:CANTEEN_W1_PRE;
         pages=p.shmup_tut_cleared?7:2;
         p.map_flags|=MAP_FLAG_CANTEEN_SPOKEN;
-        if(p.shmup_tut_cleared)p.plane_bomb_unlocked=true;
+        p.plane_bomb_unlocked=true;
         i.remember();
         break;
     case MAP_NPC_FISHGIRL:

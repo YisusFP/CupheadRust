@@ -7,8 +7,9 @@ impl FrogsSim {
         let p = self.props();
         let frac = self.hp / p.hp;
         let next = match (self.state, p.morph_trigger) {
-            (State::Main, _) if frac <= p.roll_trigger => Some(State::Roll),
-            (State::Roll, Some(m)) if frac <= m => Some(State::Morph),
+            (State::Main, Some(m)) if frac < m => Some(State::Morph),
+            (State::Main, _) if frac < p.roll_trigger => Some(State::Roll),
+            (State::Roll, Some(m)) if frac < m => Some(State::Morph),
             _ => None,
         };
         if let Some(n) = next {

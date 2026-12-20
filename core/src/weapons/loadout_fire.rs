@@ -172,12 +172,11 @@ pub(super) fn spawn_ex(state: &mut GameState) {
         fire_peashot_ex(state);
         return;
     }
-    if ws_ref(state).switched_in_ex && matches!(weapon, WEAPON_SPREAD | WEAPON_BOUNCER) {
+    if ws_ref(state).switched_in_ex {
         let w = ws(state);
         w.fire.t = 0.0;
         w.fire_ready = false;
     }
-    state.super_used = state.super_used.saturating_add(1);
     let (x, y) = (state.x, state.y + 70.0);
     // Steam veggies 180758 f4638: EX con (-1, 1) mirando a la derecha (Up_D -> 45) y el volteo a -1 en el mismo
     // cuadro: el Roundabout EX sale a 315 (= -45).

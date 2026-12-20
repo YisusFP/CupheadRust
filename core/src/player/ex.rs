@@ -62,11 +62,8 @@ pub(super) fn step_ex_active(state: &mut GameState, input: &InputState, dt: f32,
     state.locked = false;
     state.jump_holding = false;
     state.y_norm = 0.0;
-    // Steam veggies 225815: cambiar de arma durante el EX reinicia el disparo
-    // basico del arma entrante (Spread f1103, Lobber f1152). Mantener su cadencia.
-    if weapons::loadout::ws_ref(state).switched_in_ex
-        && matches!(weapons::loadout::active_weapon(state), WEAPON_SPREAD | WEAPON_BOUNCER)
-    {
+    // Cambiar de arma durante el EX mantiene el disparo basico del arma entrante (LevelPlayerWeaponManager).
+    if weapons::loadout::ws_ref(state).switched_in_ex {
         weapons::loadout::latch_only(state, input);
         weapons::loadout::step_fire(state, input, input.shoot_held, dt);
     }
@@ -103,6 +100,7 @@ pub(super) fn try_start_ex(state: &mut GameState, input: &InputState, dt: f32, m
         state.is_shooting = false;
         state.locked = false;
         state.jump_holding = false;
+        state.grounded = false; // LevelPlayerMotor.StartSuper -> LeaveGround() -> DoPostSuperHop() al acabar.
         state.parry_timer = 0.0;
         state.parry_fx = 0;
         state.y_norm = 0.0;
@@ -150,9 +148,11 @@ pub(super) fn try_start_ex(state: &mut GameState, input: &InputState, dt: f32, m
         state.ex_air_able = false;
         state.is_shooting = false;
         weapons::loadout::on_ex_start(state, input, dt);
-        let is_locked = input.lock_held && state.grounded;
-        let is_ducking = input.move_y < 0 && !is_locked && state.grounded;
+        // LevelPlayerMotor.StartEx -> DisableInput() pone Locked = false antes de leer Ducking
+        // (LookDirection.y < 0 && !Locked && Grounded; Steam flower 183359 f2091-2092: lock+abajo+EX -> hh=17.5).
+        let is_ducking = input.move_y < 0 && state.grounded;
         state.ducking = is_ducking; // Ducking del motor al entrar (LookDirection queda fija)
+        state.p_collider = player_collider_state(state.grounded, is_ducking, false);
         state.locked = false;
         state.jump_holding = false;
         state.parry_timer = 0.0;

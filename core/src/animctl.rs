@@ -143,7 +143,9 @@ impl Animator {
 
     fn take(&mut self, tr: &Tr, overshoot: f32) {
         for c in tr.conds {
-            self.triggers &= !(1 << c.p); // solo los triggers se consumen; los bools quedan
+            if c.mode == 1 {
+                self.triggers &= !(1 << c.p); // solo los triggers se consumen; los bools/ints quedan
+            }
         }
         self.state = tr.to;
         self.t = overshoot;

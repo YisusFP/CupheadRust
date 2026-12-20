@@ -50,6 +50,10 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
     }
 
     if state.level_id == LEVEL_DEVIL && state.devil.underground {
+        if state.parry_timer == crate::combat::PARRY_HIT_CLEAR_ARMED && state.hit_stun_timer <= 0.0 {
+            state.y_norm = 0.0;
+            state.parry_timer = 0.0;
+        }
         crate::levels::devil::step_underground_pit(state);
         if state.hp <= 0 {
             return;
@@ -86,6 +90,9 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
     if state.hit_stun_timer > 0.0 {
         hit::step_hit_stun(state, input, dt, min_x, max_x, prev_player_y);
         return;
+    }
+    if state.parry_fx == 2 {
+        state.parry_fx = 0;
     }
 
     let ss = crate::weapons::loadout::ws_ref(state).super_state;
@@ -175,7 +182,11 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
 
     if !state.ducking && !state.locked {
         state.x += (input.move_x as f32) * MOVE_SPEED * dt;
-        state.x = state.x.clamp(min_x, max_x);
+        // En Ranitas el recorte a la pared corre en platforms_after_player (como ClampToBounds en Unity),
+        // para no perder el arrastre de la tapa antes de sumar +vx ni antes de revisar si sigue encima.
+        if state.level_id != LEVEL_FROGS {
+            state.x = state.x.clamp(min_x, max_x);
+        }
     }
 
     // salto + parry + input buffer
@@ -210,7 +221,8 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         state.parry_ready = false;
         state.parry_timer = PARRY_DURATION;
         state.parry_fx = 1;
-        state.jump_holding = false;
+        // LevelPlayerMotor.HandleParry() no limpia jumpManager.state (si sigue en Hold, HandleJumping sigue aplicando jumpPower:
+        // Steam frogs 182857 f4190-f4192).
     } else if !state.grounded && !state.parry_ready && input.jump_pressed {
         state.buffered_input = 1;
         state.buffer_timer = 0.0;

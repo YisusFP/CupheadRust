@@ -310,13 +310,10 @@ pub(super) fn update_throne_room(state: &mut GameState, dt: f32, phase_pending: 
             if state.devil.death_timer >= 3.8333333 {
                 state.devil.go_sign_on = true;
             }
-            if state.devil.hole_open && !state.level_won {
-                if state.devil.firewall_left_x < -200.0 {
-                    state.devil.firewall_left_x = (state.devil.firewall_left_x + 300.0 * dt).min(-200.0);
-                }
-                if state.devil.firewall_right_x > 200.0 {
-                    state.devil.firewall_right_x = (state.devil.firewall_right_x - 300.0 * dt).max(200.0);
-                }
+            if state.devil.hole_open && !state.level_won && state.devil.firewall_left_x < -200.0 {
+                // DevilLevelSittingDevil.move_fire_cr: ambas paredes se detienen cuando leftWall llega a -200.
+                state.devil.firewall_left_x = (state.devil.firewall_left_x + 300.0 * dt).min(-200.0);
+                state.devil.firewall_right_x -= 300.0 * dt;
             }
         }
     }

@@ -123,7 +123,7 @@ ProfileRead read_profile_file(MenuState &ms, ProfileProgress &progress, const ch
         if (length >= profile_bytes_v3 && at_least_v3(bytes[12]))
         {
             const uint8_t saved = bytes[progress_offset + i];
-            if (saved <= 13)
+            if (saved <= 14)
                 progress.slots[i] = {saved != 0, static_cast<uint8_t>(saved > 1 ? saved - 1 : 0)};
         }
         else if (ms.slots[i].world != 0 && ms.slots[i].percent >= 15)

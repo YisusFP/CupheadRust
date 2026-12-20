@@ -10,8 +10,7 @@ pub use self::progress::check_pit_before_player;
 use self::progress::*;
 
 /// Plataformas que se hunden (PlatformingLevelPlatformSag con sagAmount != 0): Forest Follies tiene 6, el arbol 0.
-pub const MAX_SAG: usize = 6;
-const _: () = {
+pub const MAX_SAG: usize = {
     let mut n = 0;
     let mut i = 0;
     while i < COLLIDERS.len() {
@@ -20,7 +19,7 @@ const _: () = {
         }
         i += 1;
     }
-    assert!(n <= MAX_SAG);
+    n
 };
 
 /// Estados de PlatformingLevelExit.
@@ -156,7 +155,7 @@ pub fn init(state: &mut GameState) {
             n += 1;
         }
     }
-    let rest = SagState { y: 0.0, from: 0.0, to: 0.0, t: 0.0, time: 0.0, active: false };
+    let rest = SagState::rest();
     let terrain = Terrain {
         cam: camera::init(),
         movers: movers::init_movers(),
@@ -239,6 +238,9 @@ pub fn step_platforms(state: &mut GameState, dt: f32) {
         let p = g.parent;
         g.parent = -1;
         g.on_platform_exit(p);
+        if let Some(s) = g.sag_slot(p) {
+            movers::advance_last_sag(&mut g.sag[s], dt);
+        }
     }
     let g = game(state);
     let parent = g.parent;

@@ -2,7 +2,6 @@
 use super::*;
 
 pub fn fire_peashot_ex(state: &mut GameState) {
-    state.super_used = state.super_used.saturating_add(1);
     let mut dx = state.ex_aim_x as f32;
     let mut dy = state.ex_aim_y as f32;
     if dx == 0.0 && dy == 0.0 {
@@ -12,13 +11,20 @@ pub fn fire_peashot_ex(state: &mut GameState) {
         dx *= core::f32::consts::FRAC_1_SQRT_2;
         dy *= core::f32::consts::FRAC_1_SQRT_2;
     }
+    // Player.prefab ExRoot localPosition=(0,70), escalado por la plataforma padre en Run & Gun (Steam Tree 150445/150719: sy=0.94 -> 65.8).
+    let ex_root_y = 70.0
+        * if state.level_id == LEVEL_TREE {
+            crate::levels::tree::parent_scale(state).1
+        } else {
+            1.0
+        };
     // LevelPlayerWeaponManager.CreateExDust: detras de ExRoot (-15 adelante) y rotado al disparo
     crate::vfx::spawn_vfx(
         state,
         VFX_EX_DUST,
         0,
         state.x - dx * 15.0,
-        state.y + 70.0 - dy * 15.0,
+        state.y + ex_root_y - dy * 15.0,
         dx,
         dy,
         0.0,
@@ -29,7 +35,7 @@ pub fn fire_peashot_ex(state: &mut GameState) {
         if !ex.active {
             *ex = ExBullet {
                 x: state.x,
-                y: state.y + 70.0, // Player.prefab ExRoot localPosition=(0,70)
+                y: state.y + ex_root_y,
                 vx: dx * EX_SPEED,
                 vy: dy * EX_SPEED,
                 anim_time: 0.0,
@@ -48,6 +54,9 @@ pub fn fire_peashot_ex(state: &mut GameState) {
 }
 
 pub(super) fn record_ex_impact(state: &mut GameState, i: usize, hx: f32, hy: f32) -> bool {
+    if state.ex_bullets[i].total_damage == 0.0 {
+        state.super_used = state.super_used.saturating_add(1);
+    }
     state.ex_bullets[i].freeze_timer = EX_HIT_FREEZE;
     state.ex_bullets[i].total_damage += EX_DAMAGE;
     state.sfx_flags |= SFX_EX_HIT;
@@ -131,7 +140,8 @@ pub fn update_ex_bullets(state: &mut GameState, dt: f32) {
             }
         }
 
-        if can_damage && !state.ex_bullets[i].dead {
+        if can_damage && !state.ex_bullets[i].dead && state.ex_bullets[i].freeze_timer <= 0.0 {
+            let eff_dmg = EX_DAMAGE * super::loadout::charm_damage_mult(state);
             for idx in 0..MAX_ENEMY_BULLETS {
                 let eb = state.enemy_bullets[idx];
                 if eb.active
@@ -139,7 +149,7 @@ pub fn update_ex_bullets(state: &mut GameState, dt: f32) {
                     && mini_carrot_hurtbox_hit(cx, cy, EX_RADIUS, &eb, mini_scale(idx))
                 {
                     // hitBox activo tambien durante dying_cr (absorbe la bala; health ya <= 0)
-                    state.enemy_bullets[idx].hp -= EX_DAMAGE;
+                    state.enemy_bullets[idx].hp -= eff_dmg;
                     if eb.hp > 0.0 && state.enemy_bullets[idx].hp <= 0.0 {
                         state.enemy_bullets[idx].death_delay = 0.10;
                         state.sfx_flags |= SFX_CARROT_BOMB;

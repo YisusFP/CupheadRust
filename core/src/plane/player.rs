@@ -71,6 +71,9 @@ pub struct PlanePlayer {
     buffer_t: f32,
     /// PlanePlayerAnimationController.ex_cr esperando a que termine Ex_Up/Ex_Down.
     ex_anim: bool,
+    /// Retraso de 1 cuadro antes de avanzar Ex_Up/Ex_Down (f4494 = frame 1 en Steam) y
+    /// 1 cuadro tras salir de Ex_End (while IsName("Ex_End") yield return null).
+    ex_wait: u8,
     /// El motor corre despues de HandleShrunk (desde LevelStart hasta la primera pausa del juego).
     pub motor_after_anim: bool,
     pub anim: Animator,
@@ -116,6 +119,7 @@ impl PlanePlayer {
             buffer_kind: BUF_JUMP,
             buffer_t: INPUT_BUFFER_TIME,
             ex_anim: false,
+            ex_wait: 0,
             motor_after_anim: true,
             anim,
             shrink_prev: false,
@@ -144,6 +148,11 @@ impl PlanePlayer {
 
     pub fn shrunk(&self) -> bool {
         self.status.shrunk()
+    }
+
+    /// Sincroniza el flanco de encogerse durante hitstop (GetButtonDown en Unity solo salta al pulsar).
+    pub fn sync_shrink_prev(&mut self, shrink_held: bool) {
+        self.shrink_prev = shrink_held;
     }
 
     /// Valor de `Shrunk` justo al terminar `PlanePlayerMotor.FixedUpdate` (puede preceder a HandleShrunk tras un parry).
@@ -251,12 +260,15 @@ impl PlanePlayer {
             self.begin_super();
             return None;
         }
+        let mut just_started_ex = false;
         if started == ExStart::Ex {
             // PlanePlayerAnimationController.ex_cr: Ex_Up si motor.MoveDirection.y > 0, si no Ex_Down (el del
             // ultimo HandleInput: el de este cuadro solo si el motor ya corrio).
             let up = self.motor.dir_y > 0;
             self.anim.play(if up { pa::S_EX_UP } else { pa::S_EX_DOWN });
             self.ex_anim = true;
+            self.ex_wait = 0;
+            just_started_ex = true;
             if up {
                 self.sfx |= super::sfx::PSFX_UP_EX;
             }
@@ -319,7 +331,15 @@ impl PlanePlayer {
         let (px, py, vx) = (self.motor.x, self.motor.y, self.motor.vel_x);
         let shot = self.weapons.fire(px, py, vx, self.was_shrunk, rng, ars, dt);
         self.anim.set_int(0, y_param as i16);
-        let ev = self.anim.step(&pa::TABLE, dt);
+        // PlanePlayerAnimationController.ex_cr arranca Ex_Up en el Update siguiente y Ex_Down_0001
+        // aparece 2 cuadros tras el input ex=1 (Steam 20261219: 29f Ex_Up + 26f Ex_End = 55f exactos).
+        let skip_ex_step = just_started_ex || if self.ex_anim && self.ex_wait > 0 {
+            self.ex_wait -= 1;
+            true
+        } else {
+            false
+        };
+        let ev = if skip_ex_step { 0 } else { self.anim.step(&pa::TABLE, dt) };
         if self.anim.state != pa::S_SHRINK_IN {
             self.shrinking = false;
         }
@@ -334,8 +354,16 @@ impl PlanePlayer {
         let fire_event = self.ex_anim && self.anim.state != pa::S_EX_UP && self.anim.state != pa::S_EX_DOWN;
         if fire_event {
             self.ex_anim = false;
+            self.anim.t = 0.0; // Ex_End inicia sin carry (Steam 20261219: siempre 26f exactos).
+            self.ex_wait = 1; // 1 cuadro extra de WeaponManager.ex_cr (while IsName("Ex_End")).
         }
-        self.weapons.update_ex(fire_event, self.anim.state == pa::S_EX_END);
+        let in_ex_end = self.anim.state == pa::S_EX_END || if self.weapons.ex == super::weapons::ExState::Ending && self.ex_wait > 0 {
+            self.ex_wait -= 1;
+            true
+        } else {
+            false
+        };
+        self.weapons.update_ex(fire_event, in_ex_end);
         motor::late_update(&mut self.motor, bounds);
         shot
     }

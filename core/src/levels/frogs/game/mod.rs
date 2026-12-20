@@ -183,7 +183,11 @@ pub fn update(state: &mut GameState, dt: f32) {
         g.loops = lp;
     }
     if won {
-        g.sim.morphed.step_projectiles(dt, px);
+        // En el cuadro exacto del K.O. (dead_t == 0), el jugador si cae pero las balas aun no avanzan
+        // (Steam frogs 232809 f5658, 181624 f5158, 181003 f4870/f4910).
+        if g.dead_t > 0.0 {
+            g.sim.morphed.step_projectiles(dt, px);
+        }
         g.dead_t += dt;
     }
     g.loops |= g.dead_loops;
@@ -250,7 +254,7 @@ fn knockout(state: &mut GameState, dt: f32) {
 }
 
 pub fn apply_damage(state: &mut GameState, dmg: f32) {
-    if state.level_won || state.hp < 0 {
+    if state.level_won || state.hp <= 0 {
         return;
     }
     let (t, i) = {

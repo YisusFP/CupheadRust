@@ -57,6 +57,14 @@ impl ChargeState {
         self.fully_charged = self.time_charged > TIME_FULL;
     }
 
+    /// AbstractLevelWeapon.cs:518-525: `t` sigue avanzando aunque el arma este bloqueada (dash, EX, golpe).
+    pub fn tick_cooldown(&mut self, dt: f32) {
+        if self.t < FIRE_RATE {
+            self.t += dt;
+            self.charging = false;
+        }
+    }
+
     /// Un cuadro. `firing` = boton sostenido; `blocked` = dash, golpe o EX/Super.
     /// Devuelve Some(full) si dispara este cuadro.
     pub fn step(&mut self, firing: bool, blocked: bool, dt: f32) -> Option<bool> {

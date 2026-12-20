@@ -36,14 +36,14 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
         crate::levels::shmup_tutorial::combat(state, dt);
         return;
     }
-    if state.invuln_timer > 0.0 {
+    let super_paused = matches!(crate::weapons::loadout::ws_ref(state).super_state, 1 | 2);
+    if !super_paused && state.invuln_timer > 0.0 {
         state.invuln_timer -= dt;
     }
 
     if state.parry_timer > 0.0 && (crate::weapons::loadout::charm(state) != CHARM_PARRY_PLUS || state.grounded) {
         state.parry_timer -= dt;
     }
-    let super_paused = matches!(crate::weapons::loadout::ws_ref(state).super_state, 1 | 2);
 
     // Golpes: caja del LevelPlayerColliderManager de este tick (forma previa al motor, posicion actual).
     let (player_cy, player_hw, player_hh) = player_combat_box(state);
@@ -55,10 +55,10 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
             crate::levels::devil::step_devil_win_explosions(state, dt);
             return;
         }
-        if crate::levels::devil::check_devil_parry(state, parry_cy) || try_whetstone(state, parry_cy) {
+        if !super_paused && (crate::levels::devil::check_devil_parry(state, parry_cy) || try_whetstone(state, parry_cy)) {
             return;
         }
-        let player_can_interact = state.hp > 0 && !state.level_won;
+        let player_can_interact = !super_paused && state.hp > 0 && !state.level_won;
         if player_can_interact
             && state.invuln_timer <= 0.0
             && crate::levels::devil::check_devil_hazards_hit_player(state, state.x, player_cy, player_hw, player_hh)

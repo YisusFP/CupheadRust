@@ -60,6 +60,8 @@ pub(super) struct FanEvents {
     pub attacks: Vec<u32>,
     /// Velocidad medida de cada plataforma, en orden de salida (None = vista una sola vez).
     pub speeds: Vec<Option<f32>>,
+    /// Cuadro de salida extrapolado de cada plataforma en Steam, en orden de salida.
+    pub spawns: Vec<Option<f32>>,
     /// Primer patron de los estados Main y Roll (Some(true) = ShortRage), visto en los sprites.
     pub patterns: [Option<bool>; 2],
     /// Filas con "+level_frogs_tall_morph_end" (ContinueMorph).
@@ -98,7 +100,7 @@ fn platform_boxes(line: &str) -> Vec<(&'static str, f32)> {
 /// Une las muestras en recorridos (misma figura, a menos de 12 filas y avanzando a la izquierda) y devuelve la
 /// velocidad de cada uno ordenada por su salida (x = BULLET_ROOT.0 extrapolada hacia atras).
 /// `ko`: fila del K.O. (la pausa de la tarjeta se come un paso de las plataformas: no se mide despues).
-fn platform_speeds(samples: &[(u32, Vec<(&'static str, f32)>)], ko: u32) -> Vec<Option<f32>> {
+fn platform_speeds(samples: &[(u32, Vec<(&'static str, f32)>)], ko: u32) -> (Vec<Option<f32>>, Vec<Option<f32>>) {
     let mut tracks: Vec<Track> = Vec::new();
     for (f, boxes) in samples {
         let mut used: Vec<usize> = Vec::new();
@@ -126,17 +128,18 @@ fn platform_speeds(samples: &[(u32, Vec<(&'static str, f32)>)], ko: u32) -> Vec<
         }
     }
     let root = crate::levels::frogs::BULLET_ROOT.0;
-    let mut out: Vec<(f32, Option<f32>)> = tracks
+    let mut out: Vec<(f32, Option<f32>, Option<f32>)> = tracks
         .iter()
         .map(|t| {
             let frames = (t.last.0 - t.first.0) as f32;
             let v = if frames > 0.0 { Some((t.first.1 - t.last.1) / frames) } else { None };
             let spawn = t.first.0 as f32 - (root - t.first.1) / v.unwrap_or(10.0);
-            (spawn, v.map(|v| v * 60.0))
+            let spawn_opt = v.map(|_| spawn);
+            (spawn, v.map(|v| v * 60.0), spawn_opt)
         })
         .collect();
     out.sort_by(|a, b| a.0.total_cmp(&b.0));
-    out.into_iter().map(|(_, v)| v).collect()
+    (out.iter().map(|e| e.1).collect(), out.iter().map(|e| e.2).collect())
 }
 
 pub(super) fn load(csv_path: &Path) -> Option<FanEvents> {
@@ -185,7 +188,9 @@ pub(super) fn load(csv_path: &Path) -> Option<FanEvents> {
             }
         }
     }
-    ev.speeds = platform_speeds(&samples, ko);
+    let (speeds, spawns) = platform_speeds(&samples, ko);
+    ev.speeds = speeds;
+    ev.spawns = spawns;
     Some(ev)
 }
 
@@ -210,6 +215,9 @@ pub(super) fn set_slots(ev: Option<&FanEvents>) {
     crate::levels::frogs::SLOT_ASSIST.with(|s| *s.borrow_mut() = v);
     let sp = ev.map(|e| e.speeds.clone()).unwrap_or_default();
     crate::levels::frogs::SPEED_ASSIST.with(|s| *s.borrow_mut() = sp);
+    let sn = ev.map(|e| e.spawns.clone()).unwrap_or_default();
+    crate::levels::frogs::SPAWN_ASSIST.with(|s| *s.borrow_mut() = sn);
+    crate::levels::frogs::SPAWN_EXHAUSTED.with(|c| c.set(false));
     let pt = ev.map(|e| e.patterns).unwrap_or([None, None]);
     crate::levels::frogs::PATTERN_ASSIST.with(|c| c.set(pt));
 }
@@ -243,6 +251,8 @@ impl Drop for Reset {
         crate::levels::frogs::TRACE_ASSIST.with(|c| c.set(false));
         crate::levels::frogs::SLOT_ASSIST.with(|v| v.borrow_mut().clear());
         crate::levels::frogs::SPEED_ASSIST.with(|v| v.borrow_mut().clear());
+        crate::levels::frogs::SPAWN_ASSIST.with(|v| v.borrow_mut().clear());
+        crate::levels::frogs::SPAWN_EXHAUSTED.with(|c| c.set(false));
         crate::levels::frogs::PATTERN_ASSIST.with(|c| c.set([None, None]));
     }
 }

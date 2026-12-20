@@ -120,9 +120,11 @@ pub(super) fn replay_once(
             restarts.push(row.frame);
         }
         elapsed += row.dt;
-        // slime: la vida de Steam al terminar el cuadro anterior entra antes de la pausa del KO (como un golpe propio)
+        // slime/frogs: la vida de Steam entra antes de la pausa del KO para que el cuadro de K.O. no se congele
+        // dos veces (Steam frogs 181003 f4870 cae de 80.93 a 68.03 antes de la pausa de 70 cuadros).
         let prev_boss = if i > 0 && !boss_reset { rows[i - 1].boss_hp } else { None };
         slime_gm::before_tick(&meta, &mut state, row.frame, prev_boss);
+        frogs_gm::sync_boss_hp(&meta, &mut state, row);
         flower_sync_gm::set_frame(&meta, row.frame);
         devil_sync_gm::set_frame(&meta, row.frame);
         // LevelEnd.win_cr: PauseManager.Pause() mientras corre la tarjeta KNOCKOUT (WIN_KO_LEN). El grabador
@@ -133,9 +135,16 @@ pub(super) fn replay_once(
         if meta.level_id == LEVEL_BLIMP {
             super_gm::run_explosion(&mut state, row);
         }
-        frogs_gm::sync_boss_hp(&meta, &mut state, row);
         flower_gm::sync_boss_hp(&meta, &mut state, row);
-        // En veggies con check_boss=0, no dejes que la Zanahoria muera en Rust mientras Steam siga
+        // En slime con check_boss=0, no dejes que la Lapida muera en Rust por un tiro cargado mientras Steam
+        // siga con boss_hp > 0 (si level_won=true, player/ex.rs bloquea el EX: Steam slime 173144 f3561-3562).
+        if meta.level_id == LEVEL_SLIME
+            && !meta.check_boss
+            && row.boss_hp.is_some_and(|b| b > 0.0)
+            && state.slime.mode == crate::levels::slime::MODE_TOMB
+        {
+            state.enemy.hp = state.enemy.hp.max(200.0);
+        }
         // con boss_hp > 0 (si level_won=true, player.rs bloquea el EX como en 215735/215912).
         if meta.level_id == LEVEL_VEGGIES
             && !meta.check_boss
@@ -263,6 +272,28 @@ pub(super) fn replay_once(
         }
         if blimp_sync {
             super_gm::sync_shake(&mut state, row);
+        }
+        // Super Art I (PauseManager.Pause durante todo el rayo -> 0 filas grabadas entre StartSuper y DoPostSuperHop):
+        // al reanudar, super_meter cae de >=50 a <15. Si no se conoce el super equipado en el encabezado, reproducir el salto.
+        if !meta.check_boss
+            && meta.level_id != LEVEL_BLIMP
+            && i > 0
+            && !boss_reset
+            && !hp_reset
+            && prev_meter.is_some_and(|m| m >= SUPER_METER_MAX - 0.1)
+            && row.super_meter.is_some_and(|m| m < 15.0)
+            && ev.is_none_or(|e| !e.start.contains(&row.frame) && !e.start.contains(&rows[i - 1].frame))
+        {
+            state.grounded = false;
+            state.y_norm = SUPER_KNOCK_UP;
+            state.ex_timer = 0.0;
+            state.ex_fired = false;
+            state.ex_recoil = 0;
+            state.buffered_input = 0;
+            state.buffer_timer = INPUT_BUFFER_TIME;
+            state.parry_ready = true;
+            state.air_dash_used = false;
+            state.jump_holding = false;
         }
         let meter_before = state.super_meter;
         let was_in_ex = state.ex_timer > 0.0;
@@ -392,10 +423,7 @@ pub(super) fn replay_once(
         let errs = check::compare(&meta, &state, row, prev_shrunk);
         if !errs.is_empty() {
             let fix = if blimp_sync && !meter_known { blimp_gm::meter_fix_for(&state, row, i, &ex_log) } else { None };
-            let mut msg = check::divergence(name, elapsed, &meta, &state, row, &errs);
-            for n in &ev_notes {
-                msg.push_str(&format!("\n  eventos: {n}"));
-            }
+            let msg = check::divergence(name, elapsed, &meta, &state, row, &errs);
             if let Some(l) = &live {
                 live_gm::report(name, l);
             }

@@ -27,6 +27,7 @@ pub(super) fn start_dash(state: &mut GameState, input: &InputState, dt: f32) {
         state.sfx_flags |= SFX_DASH;
         state.dash_timer = DASH_TIME + dt; // 1 frame State.Start antes de acelerar
         state.dash_dir = state.facing;
+        crate::weapons::loadout::ws(state).dash_started_grounded = state.grounded;
         state.jump_holding = false;
         if !state.grounded {
             // DashManager.State.Start: sin gravedad ni empuje, pero Move() aun aplica la velocidad y previa;
@@ -51,6 +52,15 @@ pub(super) fn start_dash(state: &mut GameState, input: &InputState, dt: f32) {
 /// Dash en curso: avance a DASH_SPEED, DashComplete() y enfriamiento en suelo.
 pub(super) fn step_dash(state: &mut GameState, input: &InputState, dt: f32, min_x: f32, max_x: f32) {
     state.is_shooting = false;
+    // LevelPlayerMotor.HandleLooking() corre tambien durante el dash (LookDirection.y se actualiza para que
+    // al acabar el dash no siga agachado en el collider si se solto Abajo; Steam forest 170704 f2201).
+    if input.move_y != 0 {
+        state.aim_x = input.move_x;
+        state.aim_y = input.move_y;
+    } else {
+        state.aim_x = state.facing;
+        state.aim_y = 0;
+    }
     let next_timer = state.dash_timer - dt;
     // LevelPlayerMotor.cs:1745-1753: al llegar a dashTime, DashComplete() anula velocidad antes de Move().
     if state.dash_timer <= DASH_TIME && next_timer > 1e-5 {
@@ -74,6 +84,10 @@ pub(super) fn step_dash(state: &mut GameState, input: &InputState, dt: f32, min_
     }
     // DashManager.State.End solo vuelve a Ready si Grounded (LevelPlayerMotor.cs:1760-1778): un dash que
     // termina en el aire (aunque empezara en tierra) bloquea otro dash hasta aterrizar (Steam 134605 f1348).
+    // Si empezo en el aire, aunque aterrice durante el dash, timeSinceGroundDash no se reinicia (Steam 171129 f532).
+    if !state.grounded {
+        crate::weapons::loadout::ws(state).dash_started_grounded = false;
+    }
     if state.dash_timer <= 0.0 && !state.grounded {
         state.air_dash_used = true;
     }
@@ -91,8 +105,16 @@ pub(super) fn step_dash(state: &mut GameState, input: &InputState, dt: f32, min_
     if state.level_id == LEVEL_DEVIL && state.devil.underground && state.grounded {
         crate::levels::devil::sync_grounded_platform(state);
     }
+    if !state.grounded && state.jump_timer < 0.0 {
+        // LevelPlayerMotor: jumpManager.timeInAir sigue corriendo durante el dash en el aire
+        // (Steam flower 183659 f928-f939: 6 cuadros de dash + 5 cayendo agotan el coyote).
+        state.jump_timer = (state.jump_timer + dt).min(0.0);
+    }
     if state.dash_timer <= 0.0 && state.grounded {
-        state.dash_cooldown = DASH_COOLDOWN + dt; // 1 frame End + 0.10s cooldown en suelo
+        if crate::weapons::loadout::ws_ref(state).dash_started_grounded {
+            state.dash_cooldown = DASH_COOLDOWN + dt; // 1 frame End + 0.10s cooldown en suelo
+        }
+        crate::weapons::loadout::ws(state).dash_started_grounded = false;
     } else {
         let prev_y = state.y;
         if state.dash_timer <= 0.0 && !state.grounded {

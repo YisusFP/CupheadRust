@@ -373,7 +373,8 @@ void shop_scene_render(SDL_Renderer *r, const ShopSceneState &sc, const EquipMen
         draw_shop_spr(r, SHOP_SPR_SHOP_DRAWER_RIGHT, 640.0f, 360.0f);
         if (sc.shop.door_t < 0.99f)
         {
-            const float bounce = ease_out_bounce(std::max(0.0f, std::min(1.0f, sc.shop.door_t)));
+            const float clamped = std::max(0.0f, std::min(1.0f, sc.shop.door_t));
+            const float bounce = 1.0f - ease_out_bounce(1.0f - clamped);
             draw_shop_spr(r, SHOP_SPR_SHOP_DRAWER_LEFT, 640.0f - 505.0f * bounce, 360.0f);
         }
 

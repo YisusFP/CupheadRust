@@ -95,36 +95,41 @@ namespace GoldenMasterMod
             Logger.LogInfo("GoldenMasterMod cargado. OutputDir=" + cfgOutputDir.Value);
         }
 
+        private void ResetForLevelTransition(string reason)
+        {
+            if (recording)
+            {
+                StopRecording(reason);
+            }
+            autoRecordedThisLevel = false;
+            recordedLevel = null;
+            parryPauseActive = false;
+            pendingParryHit = false;
+            parryEmittedThisPause = false;
+            cachedEnemyReceivers = null;
+            receiverRefreshCountdown = 0;
+        }
+
         private void Update()
         {
             if (Level.Current == null)
             {
-                if (recording)
-                {
-                    StopRecording();
-                }
-                autoRecordedThisLevel = false;
-                parryPauseActive = false;
-                pendingParryHit = false;
-                parryEmittedThisPause = false;
-                cachedEnemyReceivers = null;
-                receiverRefreshCountdown = 0;
+                ResetForLevelTransition("level_null");
                 return;
             }
 
-            if (recording && recordedLevel != null && Level.Current != recordedLevel)
+            if (recordedLevel != null && !object.ReferenceEquals(Level.Current, recordedLevel))
             {
-                // Retry / reinicio: Level.Current es otra instancia; la traza termina aqui y la pelea nueva se
-                // graba en su propio archivo (antes seguia en el mismo, ver 155411 f2935).
-                StopRecording();
-                autoRecordedThisLevel = false;
+                // Retry / reinicio: Level.Current es otra instancia; si seguia grabando termina aqui y la
+                // pelea nueva se graba en su propio archivo (tambien rearma autoRecord si ya habia parado).
+                ResetForLevelTransition("level_changed_update");
             }
 
             if (Input.GetKeyDown(KeyCode.F9))
             {
                 if (recording)
                 {
-                    StopRecording();
+                    StopRecording("f9");
                 }
                 else
                 {
@@ -276,6 +281,7 @@ namespace GoldenMasterMod
             {
                 writer.WriteLine("# weapon=" + player.stats.Loadout.primaryWeapon.ToString());
                 writer.WriteLine("# weapon2=" + player.stats.Loadout.secondaryWeapon.ToString());
+                writer.WriteLine("# super=" + player.stats.Loadout.super.ToString());
             }
             writer.WriteLine("# seed=0x12345678");
             writer.WriteLine("# start_hp=" + startHp.ToString(CultureInfo.InvariantCulture));
@@ -295,7 +301,7 @@ namespace GoldenMasterMod
             writer.WriteLine("frame,dt,move_x,move_y,jump_pressed,jump_held,dash_pressed,dash_held,lock_held,shoot_held,ex_pressed,x,y,grounded,facing,hp,boss_hp,parry_hit,paused,shrunk,p_box,b_box,super_meter");
         }
 
-        private void StopRecording()
+        private void StopRecording(string reason = "manual")
         {
             if (!recording) return;
             recording = false;
@@ -313,8 +319,8 @@ namespace GoldenMasterMod
                 lastSavedFile = Path.GetFileName(currentPath);
                 Logger.LogInfo(string.Format(
                     CultureInfo.InvariantCulture,
-                    "Traza guardada ({0} frames): {1}",
-                    frameIndex, currentPath));
+                    "Traza guardada ({0} frames, {1}): {2}",
+                    frameIndex, reason, currentPath));
             }
         }
 
@@ -396,6 +402,10 @@ namespace GoldenMasterMod
             {
                 pendingInput.valid = false;
                 return;
+            }
+            if (recordedLevel != null && !object.ReferenceEquals(Level.Current, recordedLevel))
+            {
+                ResetForLevelTransition("level_changed_fixed");
             }
             if (cfgAutoRecord.Value && !autoRecordedThisLevel && !recording)
             {
@@ -565,7 +575,7 @@ namespace GoldenMasterMod
             elapsed += dt;
             if (elapsed >= cfgMaxSeconds.Value)
             {
-                StopRecording();
+                StopRecording("max_seconds");
             }
         }
 
@@ -641,7 +651,7 @@ namespace GoldenMasterMod
 
         private void OnDestroy()
         {
-            StopRecording();
+            StopRecording("plugin_destroy");
         }
 
         internal void RecordPlayerEvent(string evt, AbstractPlayerController player)
@@ -668,6 +678,37 @@ namespace GoldenMasterMod
 
         private static class MotorPatches
         {
+            // Cortes directos en transiciones de nivel (no depender solo de Update()).
+            [HarmonyPrefix]
+            [HarmonyPatch(typeof(SceneLoader), "ReloadLevel")]
+            private static void SceneReloadPrefix()
+            {
+                if (instance != null)
+                {
+                    instance.ResetForLevelTransition("reload");
+                }
+            }
+
+            [HarmonyPrefix]
+            [HarmonyPatch(typeof(Level), "OnDestroy")]
+            private static void LevelDestroyPrefix(Level __instance)
+            {
+                if (instance != null && (object.ReferenceEquals(instance.recordedLevel, __instance) || object.ReferenceEquals(Level.Current, __instance)))
+                {
+                    instance.ResetForLevelTransition("level_destroy");
+                }
+            }
+
+            [HarmonyPostfix]
+            [HarmonyPatch(typeof(Level), "_OnLevelStart")]
+            private static void LevelStartPostfix(Level __instance)
+            {
+                if (instance != null && (instance.recording || (instance.recordedLevel != null && !object.ReferenceEquals(instance.recordedLevel, __instance))))
+                {
+                    instance.ResetForLevelTransition("level_start");
+                }
+            }
+
             // ShotCapture: disparos, EX, dano, carga y cambio de arma.
             [HarmonyPostfix]
             [HarmonyPatch(typeof(LevelPlayerWeaponManager), "TriggerWeaponFire")]

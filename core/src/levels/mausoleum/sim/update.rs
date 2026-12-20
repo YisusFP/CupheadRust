@@ -136,13 +136,13 @@ pub fn update(state: &mut GameState, dt: f32) {
                             g.repeat_t = if kind == KIND_SINE { SINE_MULTI_DELAY } else { REG_MULTI_DELAY };
                             triggered_repeat = true;
                         }
-                        extra += if kind == KIND_SINE { SINE_ADD_DELAY } else { REG_ADD_DELAY };
+                        extra = if kind == KIND_SINE { SINE_ADD_DELAY } else { REG_ADD_DELAY };
                     }
                     let d_str = delay_list(g);
                     let base_d = d_str.split(',').nth(g.delay_idx as usize).map(parse_f32_simple).unwrap_or(1.2);
                     g.delay_t = base_d + extra;
                     if triggered_repeat {
-                        g.delay_t += g.repeat_rem as f32 * g.repeat_t;
+                        g.delay_t += g.repeat_t;
                     }
 
                     let d_len = d_str.split(',').count();
@@ -174,7 +174,7 @@ pub fn update(state: &mut GameState, dt: f32) {
                 if g.wave < 2 {
                     g.wave += 1;
                     g.spawn_counter = 0;
-                    g.delay_t = 0.6;
+                    g.delay_t = 0.0;
                     pick_wave_indices(g);
                 } else {
                     g.won = true;

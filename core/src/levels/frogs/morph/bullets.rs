@@ -55,7 +55,7 @@ impl SlotBullet {
     pub(super) fn step(&mut self, dt: f32, px: f32) {
         self.x -= self.speed * dt;
         let (ty, tt) = if self.kind == MODE_BISON { (-60.0, 2.0) } else { (GROUND_Y + 50.0, 0.45) };
-        if self.t < tt {
+        if self.t >= 0.0 && self.t < tt {
             let v = (self.t / tt).min(1.0);
             self.y = if self.kind == MODE_BISON {
                 ease_out_elastic(self.y0, ty, v)

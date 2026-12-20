@@ -22,6 +22,7 @@ pub(super) fn step_homing_ex(state: &mut GameState, dt: f32) {
             }
         }
         if h.active && hit_boss(state, h.x, h.y, HOMING_EX_RADIUS, homing_ex::DAMAGE, true) {
+            state.super_used = state.super_used.saturating_add(1);
             h.active = false;
             super::super::fx::push(state, super::super::fx::FX_HOMING_EX_DIE, h.x, h.y, h.rotation);
             super::super::sfx::emit(state, super::super::sfx::WSFX_EX_IMPACT | super::super::sfx::WSFX_MISS);
@@ -45,18 +46,18 @@ pub(super) fn step_bouncer_ex(state: &mut GameState, dt: f32) {
         }
         let touch = b.active && hit_test_boss(state, b.x, b.y, bouncer_ex::RADIUS);
         if ground || touch {
-            // Die(): WeaponArcProjectileExplosion en la posicion del proyectil
+            // Die(): WeaponArcProjectileExplosion alcanza a cada receptor en el area en cualquier nivel.
             b.active = false;
             let radius = BOUNCER_EX_EXPLOSION_RADIUS;
-            if state.level_id == LEVEL_VEGGIES {
-                // WeaponArcProjectileExplosion alcanza a cada receptor en el area
-                // aunque tambien toque al jefe (Steam 225815 f1950).
-                if enemy_hit_circle(b.x, b.y, radius, state) {
-                    damage_boss(state, bouncer_ex::DAMAGE, false, true);
-                }
-                hit_area_secondary(state, b.x, b.y, radius, bouncer_ex::DAMAGE);
-            } else {
-                hit_boss(state, b.x, b.y, radius, bouncer_ex::DAMAGE, true);
+            let mut ex_hit = false;
+            if enemy_hit_circle(b.x, b.y, radius, state) && damage_boss(state, bouncer_ex::DAMAGE, false, true) {
+                ex_hit = true;
+            }
+            if hit_area_secondary(state, b.x, b.y, radius, bouncer_ex::DAMAGE) {
+                ex_hit = true;
+            }
+            if ex_hit {
+                state.super_used = state.super_used.saturating_add(1);
             }
             super::super::fx::push(state, super::super::fx::FX_BOUNCER_EX_EXPLODE, b.x, b.y, 0.0);
             super::super::sfx::emit(state, super::super::sfx::WSFX_BOUNCER_EX_EXPLODE);
@@ -81,6 +82,7 @@ pub(super) fn step_charge_ex(state: &mut GameState, dt: f32) {
             && !ws(state).charge_ex_hit[i]
             && hit_all_targets_ex(state, cx, b.y, charge_ex::RADIUS, charge_ex::DAMAGE)
         {
+            state.super_used = state.super_used.saturating_add(1);
             ws(state).charge_ex_hit[i] = true;
         }
         ws(state).charge_ex[i] = b;
@@ -109,6 +111,9 @@ pub(super) fn step_boomerang_ex(state: &mut GameState, dt: f32) {
         let cd = (ws(state).boomerang_ex_cd[i] - dt).max(0.0);
         ws(state).boomerang_ex_cd[i] = cd;
         if !b.dead && cd <= 0.0 && hit_boss(state, b.x, b.y, boomerang_ex::RADIUS, boomerang_ex::DAMAGE, true) {
+            if ws_ref(state).boomerang_ex_dmg[i] == 0.0 {
+                state.super_used = state.super_used.saturating_add(1);
+            }
             let w = ws(state);
             w.boomerang_ex_cd[i] = boomerang_ex::DAMAGE_RATE + boomerang_ex::HIT_FREEZE;
             w.boomerang_ex_dmg[i] += boomerang_ex::DAMAGE;

@@ -280,7 +280,7 @@ impl FlowerSim {
             let sp = ep.mini_flower_projectile_speed as f32;
             b.x += b.dx * sp * dt;
             b.y += b.dy * sp * dt;
-            if b.x < LEFT - 200.0 || b.x > RIGHT + 300.0 || b.y > CEILING_Y + 200.0 || b.y < GROUND_Y - 300.0 {
+            if b.x < LEFT - 200.0 || b.x > RIGHT + 300.0 || b.y > CEILING_Y + 200.0 || b.y <= GROUND_Y {
                 b.alive = false;
             }
         }

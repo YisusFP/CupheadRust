@@ -304,6 +304,8 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
     }
     let Some((kind, i, x, y)) = hit else { return false };
     let meter = state.super_meter;
+    let parries = state.parries_count;
+    let whetstone = crate::weapons::loadout::ws(state).whetstone_used;
     crate::levels::common::do_parry(state, x, y);
     {
         let en = &mut game(state).en;
@@ -314,8 +316,10 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
         }
     }
     if kind == 2 {
-        // sin carta de super: solo los proyectiles y las entidades llaman a stats.OnParry
+        // sin carta de super ni stats.OnParry: solo los proyectiles y las entidades llaman a stats.OnParry
         state.super_meter = meter;
+        state.parries_count = parries;
+        crate::weapons::loadout::ws(state).whetstone_used = whetstone;
         state.sfx_flags &= !(SFX_PARRY_FULL | SFX_PARRY_POWER);
     }
     true

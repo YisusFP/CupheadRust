@@ -123,14 +123,29 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
         return false;
     }
     let px = state.x;
-    let en = &mut game(state).en;
-    let Some((x, y)) = log_level::parry(en, px, player_cy, PARRY_RADIUS)
-        .or_else(|| ladybugs::parry(en, px, player_cy, PARRY_RADIUS))
-        .or_else(|| butterfly::parry(&mut en.butterflies, px, player_cy, PARRY_RADIUS))
-    else {
-        return false;
+    let meter = state.super_meter;
+    let parries = state.parries_count;
+    let whetstone = crate::weapons::loadout::ws(state).whetstone_used;
+    let (kind, x, y) = {
+        let en = &mut game(state).en;
+        if let Some((x, y)) = log_level::parry(en, px, player_cy, PARRY_RADIUS)
+            .or_else(|| ladybugs::parry(en, px, player_cy, PARRY_RADIUS))
+        {
+            (0u8, x, y)
+        } else if let Some((x, y)) = butterfly::parry(&mut en.butterflies, px, player_cy, PARRY_RADIUS) {
+            (2u8, x, y)
+        } else {
+            return false;
+        }
     };
     crate::levels::common::do_parry(state, x, y);
+    if kind == 2 {
+        // ParrySwitch: sin stats.OnParry() (no meter, no SFX power/full, no parries_count, no whetstone_used).
+        state.super_meter = meter;
+        state.parries_count = parries;
+        crate::weapons::loadout::ws(state).whetstone_used = whetstone;
+        state.sfx_flags &= !(SFX_PARRY_FULL | SFX_PARRY_POWER);
+    }
     true
 }
 /// Contacto de los colliders de los enemigos con la caja del jugador (DamageDealer de AbstractPlatformingLevelEnemy).

@@ -114,7 +114,8 @@ pub fn update(state: &mut GameState, dt: f32) {
                     state.enemy_fire_timer = (delay + p.series_delay + START_SHOOTING_TIME - rest_of_shoot).max(0.05);
                 }
             } else {
-                state.enemy_fire_timer = (delay - rest_of_shoot).max(0.0);
+                // potato_cr: tambien tras Shoot no terminal espera 1 frame antes de WaitForSeconds(delay).
+                state.enemy_fire_timer = (delay + dt - rest_of_shoot).max(0.0);
             }
         }
     }

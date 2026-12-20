@@ -32,15 +32,35 @@ pub struct MoverState {
     pub t: f32,
 }
 
-/// goTo_cr de una plataforma que se hunde (y local relativa a su reposo).
+/// Una corrutina goTo_cr de PlatformingLevelPlatformSag (StartCoroutine no cancela las previas).
 #[derive(Clone, Copy)]
-pub struct SagState {
-    pub y: f32,
+pub struct SagTween {
     pub from: f32,
     pub to: f32,
     pub t: f32,
     pub time: f32,
-    pub active: bool,
+}
+
+pub const MAX_SAG_TWEENS: usize = 4;
+
+/// goTo_cr concurrentes de una plataforma que se hunde (y local relativa a su reposo).
+/// `tw[0..n]` guarda las corrutinas en orden de arranque (0 = mas antigua). En Unity la mas
+/// antigua sobrescribe a las mas nuevas en el mismo cuadro (LIFO: Steam forest 170820 f2965-f2995).
+#[derive(Clone, Copy)]
+pub struct SagState {
+    pub y: f32,
+    pub tw: [SagTween; MAX_SAG_TWEENS],
+    pub n: u8,
+}
+
+impl SagState {
+    pub const fn rest() -> Self {
+        SagState {
+            y: 0.0,
+            tw: [SagTween { from: 0.0, to: 0.0, t: 0.0, time: 0.0 }; MAX_SAG_TWEENS],
+            n: 0,
+        }
+    }
 }
 
 pub fn path_distance(m: &Mover) -> f32 {
@@ -109,41 +129,65 @@ pub fn step_mover(m: &Mover, s: &mut MoverState, dt: f32) {
 }
 
 pub fn start_sag(s: &mut SagState, to: f32, time: f32) {
-    // goTo_cr: SetLocalPosition(start) y tween easeOutBounce con Time.deltaTime
-    s.from = s.y;
-    s.to = to;
-    s.t = 0.0;
-    s.time = time;
-    s.active = true;
+    // PlatformingLevelPlatformSag.cs no llama StopAllCoroutines: se apila junto a las activas.
+    if s.n as usize == MAX_SAG_TWEENS {
+        s.tw.copy_within(1..MAX_SAG_TWEENS, 0);
+        s.n -= 1;
+    }
+    s.tw[s.n as usize] = SagTween { from: s.y, to, t: 0.0, time };
+    s.n += 1;
+}
+
+/// Cuando OnPlayerExit se detecta al inicio del cuadro siguiente (golpe en el cuadro previo),
+/// la corrutina go_up_cr ya avanzo 1 cuadro en Unity (Steam forest 170820 f2965->f3003).
+pub fn advance_last_sag(s: &mut SagState, dt: f32) {
+    if s.n > 0 {
+        s.tw[s.n as usize - 1].t += dt;
+    }
 }
 
 pub fn step_sag(s: &mut SagState, dt: f32) {
-    if !s.active {
+    let n = s.n as usize;
+    if n == 0 {
         return;
     }
-    if s.t < s.time {
-        s.y = ease_out_bounce(s.from, s.to, s.t / s.time);
-        s.t += dt;
-    } else {
-        s.y = s.to;
-        s.active = false;
+    let mut alive = [true; MAX_SAG_TWEENS];
+    // Se ejecuta de la mas nueva a la mas antigua: la mas antigua escribe `s.y` al final.
+    for i in (0..n).rev() {
+        let tw = &mut s.tw[i];
+        if tw.t < tw.time {
+            s.y = ease_out_bounce(tw.from, tw.to, tw.t / tw.time);
+            tw.t += dt;
+        } else {
+            s.y = tw.to;
+            alive[i] = false;
+        }
     }
+    let mut w = 0usize;
+    for i in 0..n {
+        if alive[i] {
+            s.tw[w] = s.tw[i];
+            w += 1;
+        }
+    }
+    s.n = w as u8;
 }
 
 /// Golden Master: goTo_cr avanza con Time.deltaTime (render), que la traza no graba. Busca el tiempo del tween
 /// mas cercano al actual (+-0.02 s) que deja el hundimiento `dy` mas arriba o abajo, lo aplica y devuelve lo que
 /// no explica. `None` (sin tocar nada) si no hay tween o el resto pasa de `max`.
 pub fn sync_sag(s: &mut SagState, dy: f32, max: f32) -> Option<f32> {
-    if !s.active {
+    if s.n == 0 {
         return None;
     }
+    let tw = &mut s.tw[0];
     let want = s.y + dy;
     // step_sag coloca con `t` y luego suma dt: la colocacion de este cuadro fue con t - 1/60
-    let cur = s.t - 1.0 / 60.0;
+    let cur = tw.t - 1.0 / 60.0;
     let mut best = (f32::MAX, cur, s.y);
     for k in -400..=400 {
-        let t = (cur + k as f32 * 0.00005).clamp(0.0, s.time);
-        let y = ease_out_bounce(s.from, s.to, t / s.time);
+        let t = (cur + k as f32 * 0.00005).clamp(0.0, tw.time);
+        let y = ease_out_bounce(tw.from, tw.to, t / tw.time);
         // la solucion mas cercana al tiempo actual entre las que caen a menos de 0.005 px
         let err = (y - want).abs().max(0.005) + (t - cur).abs() * 1e-3;
         if err < best.0 {
@@ -155,7 +199,7 @@ pub fn sync_sag(s: &mut SagState, dy: f32, max: f32) -> Option<f32> {
         return None;
     }
     s.y = best.2;
-    s.t = best.1 + 1.0 / 60.0;
+    tw.t = best.1 + 1.0 / 60.0;
     Some(rest)
 }
 

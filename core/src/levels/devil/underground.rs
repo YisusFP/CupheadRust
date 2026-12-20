@@ -327,7 +327,9 @@ pub fn step_underground_pit(state: &mut GameState) {
     if state.grounded || state.y > -581.0 {
         return;
     }
+    let mut took_damage = false;
     if state.invuln_timer <= 0.0 && !state.level_won {
+        took_damage = true;
         state.sfx_flags |= SFX_HIT | SFX_DAMAGE_CRACK;
         state.hp -= 1;
         crate::vfx::trigger_shake(state, 18.0, 0.55);
@@ -352,6 +354,18 @@ pub fn step_underground_pit(state: &mut GameState) {
     state.y = -581.0;
     state.hit_stun_timer = 0.0;
     state.dash_timer = 0.0;
+    // Igual que forest/game/progress.rs: solo si el pozo hizo dano (OnHitEvent) con parry vivo,
+    // parryHit_cr limpia velocityManager.y en el siguiente cuadro (Steam devil 190117 f4798->f4799,
+    // y no en 233025 f3068 donde el jugador era invulnerable).
+    let had_parry = (took_damage && (state.parry_timer > 0.0 || state.parry_fx != 0))
+        || state.parry_timer == crate::combat::PARRY_HIT_CLEAR_PENDING;
+    if had_parry {
+        state.parry_timer = crate::combat::PARRY_HIT_CLEAR_ARMED;
+        state.parry_fx = 0;
+    } else if took_damage {
+        state.parry_timer = 0.0;
+        state.parry_fx = 0;
+    }
     state.y_norm = -1.5;
     state.jump_holding = false;
     state.air_dash_used = false;
@@ -368,10 +382,49 @@ pub fn sync_free_plat_y(state: &mut GameState, p: usize, y_steam: f32) {
         return;
     }
     let pl = &mut state.devil.plats[p];
+    let by = PLAT_BASE_Y[p];
+    // Steam 190117 f5219: durante la pausa del Super, raise_cr salto al extremo superior (-204).
+    if pl.state_id == 1 && (pl._pad0 & 0x07) == 0 && y_steam >= by + PLAT_RISE_H - 0.05 {
+        pl.state_id = 2;
+        pl.timer = 0.0;
+        pl.y = by + PLAT_RISE_H;
+        return;
+    }
+    // Steam 190343 f7078: PlatformingLevelPlatformSag no cancela fall_cr/go_up_cr al salir (en state_id == 2, y_no_sag es fijo).
+    if pl.state_id == 2 && (pl._pad0 & 0x07) != 0 {
+        let y_no_sag = by + PLAT_RISE_H;
+        let sag = y_no_sag - y_steam;
+        if sag >= -0.5 && sag <= SAG_AMOUNT + 0.5 && (y_steam - pl.y).abs() <= SAG_AMOUNT + 1.0 {
+            let clamped = sag.clamp(0.0, SAG_AMOUNT);
+            pl._pad0 = (pl._pad0 & !0x07) | 4;
+            pl._pad1 = 0;
+            pl._pad2 = ((clamped / SAG_AMOUNT) * 255.0 + 0.5) as u8;
+            pl.y = y_steam;
+        }
+        return;
+    }
+    // Steam 190703 f3482: en state_id == 1 con sag activo, si el rebote (st == 4) ya casi termino,
+    // alinear `pl.timer` con `y_steam + cur_sag` para que `step_devil_platforms` no pise `pl.y`.
+    if pl.state_id == 1 && (pl._pad0 & 0x07) != 0 {
+        let cur_sag = plat_sag_offset(pl);
+        if (pl._pad0 & 0x07) == 4
+            && cur_sag < 1.5
+            && y_steam > by + 0.5
+            && y_steam < by + PLAT_RISE_H - 0.5
+            && (y_steam - pl.y).abs() <= 8.0
+        {
+            let u = ((y_steam + cur_sag - by) / PLAT_RISE_H).clamp(0.0, 1.0);
+            let frac = (1.0 - 2.0 * u).clamp(-1.0, 1.0).acos() / core::f32::consts::PI;
+            pl.timer = frac * PLAT_MOVE_T;
+            pl.y = y_steam;
+        } else if (y_steam - pl.y).abs() <= 4.0 && y_steam > by - SAG_AMOUNT && y_steam <= by + PLAT_RISE_H + 0.5 {
+            pl.y = y_steam;
+        }
+        return;
+    }
     if !matches!(pl.state_id, 1 | 3) || (pl._pad0 & 0x07) != 0 {
         return;
     }
-    let by = PLAT_BASE_Y[p];
     if y_steam <= by + 0.5 || y_steam >= by + PLAT_RISE_H - 0.5 || (y_steam - pl.y).abs() > 8.0 {
         return;
     }

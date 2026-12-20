@@ -188,7 +188,10 @@ pub extern "C" fn dice_gate_confirm(state: *mut GameState) {
         return;
     }
     match g.prompt {
-        PROMPT_PREV => g.action = ACT_PREV_WORLD,
+        PROMPT_PREV => {
+            g.visited = true; // DiceGateLevelToPrevWorld.cs: siempre marca hasVisitedDieHouse al salir.
+            g.action = ACT_PREV_WORLD;
+        }
         PROMPT_NEXT => g.action = ACT_NEXT_WORLD,
         PROMPT_DICE => {
             g.dlg_open = true;

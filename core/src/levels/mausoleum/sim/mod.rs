@@ -194,7 +194,7 @@ pub fn init(state: &mut GameState) {
         repeat_kind: KIND_REGULAR,
         repeat_counts: true,
         repeat_t: 0.0,
-        delay_t: 0.4,
+        delay_t: 0.0,
         won: false,
         urn_hit: false,
         no_chalice: false,
@@ -253,10 +253,12 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
         if !gh.active {
             continue;
         }
-        let dx = gh.x - px;
-        let dy = gh.y - player_cy;
-        let r = PARRY_RADIUS + GHOST_PARRY_RADIUS;
-        if dx * dx + dy * dy <= r * r {
+        let (ox, oy, hw, hh) = if gh.kind == KIND_SINE {
+            (SINE_PARRY_OFF_X, SINE_PARRY_OFF_Y, SINE_PARRY_HW, SINE_PARRY_HH)
+        } else {
+            (REG_PARRY_OFF_X, REG_PARRY_OFF_Y, REG_PARRY_HW, REG_PARRY_HH)
+        };
+        if crate::levels::common::circle_box(px, player_cy, PARRY_RADIUS, gh.x + ox, gh.y + oy, hw, hh) {
             gh.active = false;
             hit_pos = Some((gh.x, gh.y));
             break;
@@ -265,10 +267,11 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
     let Some((cx, cy)) = hit_pos else {
         return false;
     };
-    // MausoleumLevelGhostBase: ParryMeterMultiplier = 0 (no suma barra de super)
+    // MausoleumLevelGhostBase: ParryMeterMultiplier = 0 (no suma barra de super ni SFX de poder)
     let saved_meter = state.super_meter;
     crate::levels::common::do_parry(state, cx, cy);
     state.super_meter = saved_meter;
+    state.sfx_flags &= !(SFX_PARRY_FULL | SFX_PARRY_POWER);
     true
 }
 

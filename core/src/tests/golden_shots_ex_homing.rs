@@ -65,10 +65,15 @@ pub(super) fn homing(name: &str, shots: &BTreeMap<i64, Track>, ctx: &Ctx, rep: &
                                     })
                                     .map(|b| (b.1, b.2))
                             });
-                            // si el collider seguido desaparece (zanahoria derribada) el mas cercano con su nombre queda
-                            // lejos: target == null en Unity y deja de girar.
+                            // si un enemigo menor seguido desaparece (zanahoria derribada) el mas cercano con su nombre
+                            // queda lejos: target == null en Unity y deja de girar. Un jefe puede saltar >60 px al cambiar
+                            // de cuadro de animacion (Steam flower 183742 f1962->f1963: +73.6 px en FlowerMan).
                             let tc = match (targets[i].as_ref(), tc) {
-                                (Some(t), Some((x, y))) if (x - t.1).abs() + (y - t.2).abs() > 60.0 => None,
+                                (Some(t), Some((x, y)))
+                                    if t.0.contains("Carrot_Homing") && (x - t.1).abs() + (y - t.2).abs() > 60.0 =>
+                                {
+                                    None
+                                }
                                 _ => tc,
                             };
                             match (targets[i].as_mut(), tc) {

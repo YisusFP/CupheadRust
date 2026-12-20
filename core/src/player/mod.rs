@@ -128,7 +128,10 @@ fn land_player(state: &mut GameState, snap_y: bool) {
     state.ex_air_able = true;
     state.parry_ready = true;
     state.parry_timer = 0.0;
-    state.parry_fx = 0; // OnGroundedCancel
+    // LevelPlayerParryEffect.OnGroundedCancel llama Object.Destroy(gameObject), pero en Unity OnDestroy()
+    // se difiere hasta el final del cuadro: OnHitEvent aun puede correr en el siguiente FixedUpdate y
+    // disparar parryHit_cr (Steam flower 183659 f947->f948: -player_parry y vy=0 en f949).
+    state.parry_fx = if state.parry_fx != 0 { 2 } else { 0 };
     crate::weapons::loadout::ws(state).whetstone_used = false;
 }
 

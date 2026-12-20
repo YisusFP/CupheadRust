@@ -172,8 +172,10 @@ impl FlowerSim {
             {
                 let cb = col_box(CHOMPER_COLS[0][0], c.x, c.y);
                 if box_box(vb.0, vb.1, vb.2, vb.3, cb.0, cb.1, cb.2, cb.3) {
-                    c.hp = 0.0;
-                    c.dying = 0.5;
+                    c.hp -= 1.0;
+                    if c.hp <= 0.0 {
+                        c.dying = 0.5;
+                    }
                 }
             }
             if c.dying > 0.0 {

@@ -2,23 +2,8 @@
 use super::*;
 
 pub(super) fn trigger_player_parry_success(state: &mut GameState, fx_x: f32, fx_y: f32) {
-    state.sfx_flags |= SFX_PARRY;
-    state.parry_timer = 0.0;
-    state.parry_fx = 0;
-    state.parry_ready = true;
-    state.parries_count = state.parries_count.saturating_add(1);
-    state.grounded = false;
     state.devil.grounded_plat = -1;
-    state.jump_holding = false;
-    state.y_norm = PARRY_POWER;
-    state.hitstop_timer = HITSTOP_TIME;
-    state.super_meter = (state.super_meter + EX_COST).min(SUPER_METER_MAX);
-    if state.super_meter >= SUPER_METER_MAX {
-        state.sfx_flags |= SFX_PARRY_FULL;
-    } else {
-        state.sfx_flags |= SFX_PARRY_POWER;
-    }
-    crate::vfx::spawn_vfx(state, VFX_PARRY, 0, fx_x, fx_y, 0.0, 0.0, 0.0, 0.0, 1);
+    crate::levels::common::do_parry(state, fx_x, fx_y);
 }
 
 pub fn check_devil_parry(state: &mut GameState, player_cy: f32) -> bool {
@@ -50,15 +35,15 @@ pub fn check_devil_parry(state: &mut GameState, player_cy: f32) -> bool {
         if !fl.active || !fl.parryable || fl.parried_hidden || fl.phase == 0 {
             continue;
         }
-        let r = if fl.kind == 0 {
-            30.0
+        let (cx, cy, r) = if fl.kind == 0 {
+            (fl.x - 0.775, fl.y, 30.0)
         } else if fl.kind == 1 {
-            32.0
+            (fl.x, fl.y, 32.0)
         } else {
-            25.0
+            (fl.x - 3.108, fl.y, 25.0)
         };
-        let pdx = fl.x - state.x;
-        let pdy = fl.y - player_cy;
+        let pdx = cx - state.x;
+        let pdy = cy - player_cy;
         let reach = PARRY_RADIUS + r;
         if pdx * pdx + pdy * pdy <= reach * reach {
             if fl.kind == 1 {

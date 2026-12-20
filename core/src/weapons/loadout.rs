@@ -97,6 +97,8 @@ pub struct WeaponsState {
     pub charm: u8,
     /// LevelPlayerMotor.hardExitParry (P. Sugar: ya hubo parry en este salto, no fuerza otro).
     pub hard_exit_parry: bool,
+    /// LevelPlayerMotor.dashManager.groundDash: el cooldown solo corre si el dash empezo y termino en suelo.
+    pub dash_started_grounded: bool,
     /// Coffee (CHARM_SUPER_BUILDER): acumulador de 1.0 s para sumar +0.4 de super meter.
     pub coffee_timer: f32,
     /// Whetstone (CHARM_PARRY_ATTACK): ya gasto el golpe de parry en este salto.
@@ -164,6 +166,7 @@ impl WeaponsState {
             loop_prev: 0,
             charm: CHARM_NONE,
             hard_exit_parry: false,
+            dash_started_grounded: false,
             slot_fire_t: [1000.0; 2],
             coffee_timer: 0.0,
             whetstone_used: false,

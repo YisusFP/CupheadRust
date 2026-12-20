@@ -108,11 +108,40 @@ pub(super) fn load_paused(path: &Path) -> std::collections::HashSet<u32> {
     out
 }
 
+/// Cuadros donde Unity corrio dos FixedUpdate en el mismo frame_count (sin Update intermedio:
+/// AbstractProjectile.Update no puede destruir por salida de pantalla entre f y f+1).
+fn load_same_render_frame(path: &Path) -> std::collections::HashSet<u32> {
+    let mut out = std::collections::HashSet::new();
+    let Ok(txt) = std::fs::read_to_string(path) else { return out };
+    let mut prev_fc: Option<i64> = None;
+    for line in txt.lines() {
+        let Some(rest) = line.strip_prefix("tick,") else { continue };
+        let c: Vec<&str> = rest.split(',').collect();
+        if c.len() >= 2
+            && let (Ok(f), Ok(fc)) = (c[0].parse::<u32>(), c[1].parse::<i64>())
+        {
+            if prev_fc == Some(fc) {
+                out.insert(f);
+            }
+            prev_fc = Some(fc);
+        }
+    }
+    out
+}
+
+/// Ultimo cuadro grabado en la traza principal (no comparar `last + 1` fuera del CSV).
+fn load_max_frame(path: &Path) -> Option<u32> {
+    let txt = std::fs::read_to_string(path).ok()?;
+    txt.lines().rev().find_map(|l| l.split(',').next()?.parse::<u32>().ok())
+}
+
 pub(super) fn compare_spread_ex(
     name: &str,
     shots: &BTreeMap<i64, Track>,
     cam: &HashMap<u32, (f32, f32, f32)>,
     paused: &std::collections::HashSet<u32>,
+    same_fc: &std::collections::HashSet<u32>,
+    max_frame: Option<u32>,
 ) -> SpreadExReport {
     let mut rep = SpreadExReport::default();
     // rafagas: hijos que nacen en el mismo cuadro
@@ -147,15 +176,44 @@ pub(super) fn compare_spread_ex(
         rep.children += by_steam.len();
         let last = tracks.iter().map(|t| t.rows.last().unwrap().frame).max().unwrap();
         let mut done = vec![false; by_steam.len()];
+        let mut ambiguous_cam = vec![false; by_steam.len()];
         for f in f0..=last + 1 {
+            if max_frame.is_some_and(|mf| f > mf) {
+                break;
+            }
             if f > f0 && !paused.contains(&(f - 1)) {
-                // La fila `K,camera` del cuadro f-1 es la camara (con su temblor) que ve el Update que decide el
-                // Destroy de lo que la fila f muestra movido (Steam 180243 f2453: y=-500.69 sale con cam.y=7.09).
-                // Con zoom y seguimiento vertical usa el mismo orden que los disparos del juego.
                 let Some(&previous) = cam.get(&(f - 1)) else { break };
                 let current = cam.get(&f).copied().unwrap_or(previous);
                 let (cx, cy, o) = crate::weapons::projectile_camera(previous, current);
-                spread_ex::step(&mut pool, DT, cx, cy, o);
+                // Update() de AbstractProjectile no corre si hubo doble FixedUpdate en el mismo frame_count.
+                let check_screen = !same_fc.contains(&(f + 1));
+                for (k, &(_, i)) in by_steam.iter().enumerate() {
+                    let s = &pool.shots[i];
+                    if s.active && check_screen {
+                        let nx = s.x + s.vx * DT;
+                        let ny = s.y + s.vy * DT;
+                        let in_p = spread_ex::on_screen(nx, ny, previous.0, previous.1, previous.2);
+                        let in_c = spread_ex::on_screen(nx, ny, current.0, current.1, current.2);
+                        ambiguous_cam[k] = in_p != in_c;
+                    } else {
+                        ambiguous_cam[k] = false;
+                    }
+                }
+                spread_ex::step_with_flags(&mut pool, DT, cx, cy, o, check_screen);
+                // BossCapture lee K,camera en FixedUpdate: entre f-1 y f, AbstractProjectile.Update() pudo ver
+                // la camara previa o la actual (shake en LateUpdate). Si discrepan, el cuadro siguiente desempata.
+                for (k, &(_, i)) in by_steam.iter().enumerate() {
+                    if ambiguous_cam[k] && !pool.shots[i].active {
+                        let s = &mut pool.shots[i];
+                        let dx = s.x - s.start_x;
+                        let dy = s.y - s.start_y;
+                        let by_dist = s.destroy_distance > 0.0
+                            && crate::math::sqrtf(dx * dx + dy * dy) >= s.destroy_distance;
+                        if !by_dist {
+                            s.active = true;
+                        }
+                    }
+                }
             }
             for (k, (t, i)) in by_steam.iter().enumerate() {
                 if done[k] {
@@ -188,7 +246,7 @@ pub(super) fn compare_spread_ex(
                         }
                     }
                     None => {
-                        if s.active {
+                        if s.active && !ambiguous_cam[k] {
                             rep.errors.push(format!(
                                 "{name} f{f} hijo rot {}: Steam ya lo destruyo, Rust sigue en ({}, {})",
                                 t.rows[0].rot, s.x, s.y
@@ -218,7 +276,9 @@ fn spread_ex_contra_shots_de_steam() {
         let Some(shots) = load_shots(&dir.join(n)) else { continue };
         let cam = load_camera(&dir.join(format!("{base}_boss.csv")));
         let paused = load_paused(&dir.join(format!("{base}.csv")));
-        let r = compare_spread_ex(base, &shots, &cam, &paused);
+        let same_fc = load_same_render_frame(&dir.join(format!("{base}_ev.csv")));
+        let max_frame = load_max_frame(&dir.join(format!("{base}.csv")));
+        let r = compare_spread_ex(base, &shots, &cam, &paused, &same_fc, max_frame);
         if r.volleys > 0 {
             println!(
                 "  {base}: {} EX de Spread, {} hijos, {} cuadros iguales, {} impactos (no simulados), {} errores",

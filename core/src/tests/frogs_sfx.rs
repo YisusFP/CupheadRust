@@ -131,8 +131,8 @@ fn ko_pause_does_not_repeat_the_last_one_shots() {
 fn loops_whose_stop_lives_in_a_stopped_coroutine_keep_playing_after_death() {
     // Steam 232649 f3274: el K.O. llega con ragefist y fan sonando y no hay Stop.
     let mut s = fresh(9);
-    game(&mut s).sim.hp = 3.0;
     tick(&mut s);
+    game(&mut s).sim.hp = 3.0;
     game(&mut s).loops = FLOOP_RAGE | FLOOP_FAN | FLOOP_FLAME;
     let sb = short_box(game_ref(&s));
     assert!(circle_hits(&mut s, sb.0, sb.1, 10.0));

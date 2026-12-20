@@ -6,7 +6,16 @@ pub const SPAWN_P1: (f32, f32) = (-410.0, -285.0);
 
 pub const URN_POS: (f32, f32) = (2.0, -22.0);
 pub const DIST_TO_DIE: f32 = 30.0;
-pub const GHOST_PARRY_RADIUS: f32 = 58.0;
+/// Assets/GameObject/Mausoleum_Regular_Ghost.prefab: offset (0, 3.7), size (79.33, 94.3)
+pub const REG_PARRY_OFF_X: f32 = 0.0;
+pub const REG_PARRY_OFF_Y: f32 = 3.7;
+pub const REG_PARRY_HW: f32 = 39.665;
+pub const REG_PARRY_HH: f32 = 47.15;
+/// Assets/GameObject/Mausoleum_Sine_Ghost.prefab: offset (2.69, -16.9), size (72.8, 66.71)
+pub const SINE_PARRY_OFF_X: f32 = 2.69;
+pub const SINE_PARRY_OFF_Y: f32 = -16.9;
+pub const SINE_PARRY_HW: f32 = 36.4;
+pub const SINE_PARRY_HH: f32 = 33.355;
 
 /// MiddlePlatform en scene_level_mausoleum.unity: (-3.4, -104.1)
 pub const MID_PLAT_X: f32 = -3.4;
@@ -29,7 +38,7 @@ pub const GHOST_COUNT: u8 = 7;
 
 pub const REG_SPEED: f32 = 160.0;
 pub const REG_ADD_DELAY: f32 = 0.6;
-pub const REG_MULTI_DELAY: f32 = 0.6;
+pub const REG_MULTI_DELAY: f32 = 0.8;
 
 pub const SINE_SPEED: f32 = 240.0;
 pub const SINE_WAVE_SPEED: f32 = 6.0;

@@ -196,6 +196,7 @@ pub fn try_parry(state: &mut GameState, _cy: f32) -> bool {
     let pl = &mut game(state).plane;
     pl.attack_parry_used = true;
     pl.parry_hit();
+    state.parries_count = state.parries_count.saturating_add(1);
     // AbstractParryEffect.hit_cr: PauseManager.Pause() durante 0.185 s.
     state.hitstop_timer = crate::types::HITSTOP_TIME;
     state.super_meter = (state.super_meter + crate::types::EX_COST).min(crate::types::SUPER_METER_MAX);
@@ -246,7 +247,8 @@ fn combat_hits(state: &mut GameState) {
     {
         let pl = &mut game(state).plane;
         pl.attack_parry_used = true;
-        pl.parry_hit();
+        // AbstractParryEffect.hit_cr(hitEnemy=true): sin stats.OnParry() ni parry power-up SFX.
+        pl.sfx |= crate::plane::sfx::PSFX_PARRY;
         state.hitstop_timer = 0.13875;
     }
     if !game_ref(state).plane.invulnerable() && hits::hits_player(game_ref(state)) {

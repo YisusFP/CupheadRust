@@ -284,14 +284,15 @@ int campaign_step(const InputState& pad,unsigned edge){
     case Tutorial:
         isle_tutorial(&lesson,&pad,mi.confirm,step);
         tutorial_dispatch_audio(a,i.clips,tutorial,lesson,shooting);
-        if(lesson.coin_collected && !(i.slot().map_flags&MAP_FLAG_TUT_COIN)){
-            record_tutorial_coin(i.save(),i.slot());i.store();
+        if(lesson.action==TUT_ACT_EXIT_HOUSE){
+            if(lesson.coin_collected && !(i.slot().map_flags&MAP_FLAG_TUT_COIN)){
+                record_tutorial_coin(i.save(),i.slot());i.store();
+            }
+            i.enter(House,1);
         }
-        if(lesson.action==TUT_ACT_EXIT_HOUSE
 #ifdef CUPHEAD_PSP_DEV
-           || (edge&PSP_CTRL_SELECT)
+        else if(edge&PSP_CTRL_SELECT)i.enter(House,1);
 #endif
-          )i.enter(House,1);
         break;
     case World: case Shop:{
         perf::Timer timer(perf::frame.logic);

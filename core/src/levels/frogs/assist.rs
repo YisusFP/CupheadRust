@@ -79,6 +79,8 @@ pub fn attack_assist() -> Option<bool> {
 #[cfg(test)]
 std::thread_local! {
     pub(crate) static SPEED_ASSIST: core::cell::RefCell<std::vec::Vec<Option<f32>>> = const { core::cell::RefCell::new(std::vec::Vec::new()) };
+    pub(crate) static SPAWN_ASSIST: core::cell::RefCell<std::vec::Vec<Option<f32>>> = const { core::cell::RefCell::new(std::vec::Vec::new()) };
+    pub(crate) static SPAWN_EXHAUSTED: core::cell::Cell<bool> = const { core::cell::Cell::new(false) };
 }
 
 pub fn slot_speed() -> Option<f32> {
@@ -87,6 +89,38 @@ pub fn slot_speed() -> Option<f32> {
         let mut v = v.borrow_mut();
         if v.is_empty() { None } else { v.remove(0) }
     });
+    #[cfg(not(test))]
+    None
+}
+
+/// True solo en Golden Master si `_av.jsonl` ya no tiene mas plataformas antes del K.O.
+/// (evita generar una plataforma fantasma 1 cuadro antes del K.O. por jitter de Update()).
+pub fn slot_spawn_exhausted() -> bool {
+    #[cfg(test)]
+    return SPAWN_EXHAUSTED.with(|c| c.get());
+    #[cfg(not(test))]
+    false
+}
+
+/// Diferencia `frame_actual - spawn_steam` (cuadros) para alinear el jitter de Update() en bison_cr/snake_cr/tiger_cr
+/// (solo si |diff| <= 2.5 cuadros; una deriva real mayor sigue fallando).
+pub fn slot_spawn_offset() -> Option<f32> {
+    #[cfg(test)]
+    {
+        let spawn = SPAWN_ASSIST.with(|v| {
+            let mut v = v.borrow_mut();
+            if v.is_empty() {
+                if TRACE_ASSIST.with(|c| c.get()) && SPAN_ASSIST.with(|c| c.borrow().is_some()) {
+                    SPAWN_EXHAUSTED.with(|e| e.set(true));
+                }
+                return None;
+            }
+            v.remove(0)
+        })?;
+        let frame = SPAN_ASSIST.with(|c| c.borrow().as_ref().map(|a| a.frame))?;
+        let diff = frame as f32 - spawn;
+        (diff.abs() <= 2.5).then_some(diff)
+    }
     #[cfg(not(test))]
     None
 }

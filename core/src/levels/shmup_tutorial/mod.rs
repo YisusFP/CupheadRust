@@ -213,14 +213,22 @@ pub fn update(state: &mut GameState, _dt: f32) {
     let _ = state;
 }
 
-pub fn combat(state: &mut GameState, _dt: f32) {
+pub fn super_paused(state: &GameState) -> bool {
+    game_ref(state).plane.world_paused()
+}
+
+pub fn step_super_paused(state: &mut GameState, dt: f32) {
+    game(state).plane.super_intro_step(dt);
+}
+
+pub fn combat(state: &mut GameState, dt: f32) {
     let mut parried = false;
     {
         let g = game(state);
         if g.exit_triggered {
             return;
         }
-        if g.plane.parry == ParryState::Parrying && g.plane.parry_t > 0.0 {
+        if !g.plane.paused && g.plane.parry == ParryState::Parrying && g.plane.parry_t > 0.0 {
             let (px, py) = (g.plane.motor.x, g.plane.motor.y);
             let r = PARRY_RADIUS + 35.0;
             for i in 0..2 {
@@ -244,6 +252,10 @@ pub fn combat(state: &mut GameState, _dt: f32) {
         state.parries_count = state.parries_count.saturating_add(1);
         state.sfx_flags |=
             SFX_PARRY | if state.super_meter >= SUPER_METER_MAX { SFX_PARRY_FULL } else { SFX_PARRY_POWER };
+    }
+    let super_active = game_ref(state).plane.super_active() || game_ref(state).plane.weapons.in_super;
+    if super_active {
+        game(state).plane.post_step(dt);
     }
 }
 

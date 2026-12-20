@@ -116,7 +116,7 @@ pub(super) fn update_p3_chips_and_hazards(state: &mut GameState, dt: f32) {
                     let sy = if h.vy >= 0.0 { 1.0 } else { -1.0 };
                     h.x = h.origin_x + sinf(h.timer * 2.0 * sx) * 200.0;
                     h.y = h.origin_y + sinf(h.timer * 5.0 * sy) * 100.0;
-                    if h.timer >= 2.20 {
+                    if h.timer > 2.20 {
                         let ex = h.x;
                         let ey = h.y;
                         h.active = false;
@@ -148,7 +148,7 @@ pub(super) fn update_p3_chips_and_hazards(state: &mut GameState, dt: f32) {
                 contact::update_explosion(&mut h);
             }
             HAZ_AXE => {
-                // DevilLevelSkull (Golden Axe): Start (34/60=0.5667s) -> 0.75s hacia pies del jugador @ 315 px/s -> espiral @ 165 deg/s, 198 px/s
+                // DevilLevelSkull (Golden Axe): Start (34/60=0.5667s) -> 0.75s hacia pies del jugador @ 315 px/s -> espiral @ 198 deg/s, 165 px/s
                 if h.sub_state == 0 {
                     if h.anim_time >= 34.0 / 60.0 {
                         let dx = state.x - h.x;
@@ -173,8 +173,8 @@ pub(super) fn update_p3_chips_and_hazards(state: &mut GameState, dt: f32) {
                     }
                 } else {
                     h.timer += dt;
-                    let rot_rad = h.origin_x + h.origin_y * (165.0 * core::f32::consts::PI / 180.0) * h.timer;
-                    let dist = 198.0 * h.timer;
+                    let rot_rad = h.origin_x + h.origin_y * (198.0 * core::f32::consts::PI / 180.0) * h.timer;
+                    let dist = 165.0 * h.timer;
                     h.x = h.vx + cosf(rot_rad) * dist;
                     h.y = h.vy + sinf(rot_rad) * dist;
                     if h.x.abs() > 1350.0 || h.y.abs() > 950.0 {

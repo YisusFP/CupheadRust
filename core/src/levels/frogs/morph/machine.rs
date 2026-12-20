@@ -45,8 +45,19 @@ impl Morphed {
 
     pub(super) fn spawn(&mut self, kind: u8, speed: f32, up: bool) {
         let speed = crate::levels::frogs::assist::slot_speed().unwrap_or(speed);
+        let phase = crate::levels::frogs::assist::slot_spawn_offset();
+        if crate::levels::frogs::assist::slot_spawn_exhausted() {
+            return;
+        }
         if let Some(b) = self.bullets.iter_mut().find(|b| !b.alive) {
-            *b = SlotBullet::spawn(kind, speed, up);
+            let mut sb = SlotBullet::spawn(kind, speed, up);
+            if let Some(d) = phase {
+                // SlotBullet::spawn arranca en t = UNITY_DT (+1 paso respecto al cuadro de spawn de Steam).
+                let d_steps = (d + 1.0).round();
+                sb.x = BULLET_ROOT.0 - speed * d_steps * super::super::sched::UNITY_DT;
+                sb.t = d_steps * super::super::sched::UNITY_DT;
+            }
+            *b = sb;
         }
     }
 

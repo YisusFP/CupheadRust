@@ -197,7 +197,7 @@ fn knockout(state: &mut GameState, dt: f32) {
 }
 
 pub fn apply_damage(state: &mut GameState, dmg: f32) {
-    if state.level_won || state.hp < 0 {
+    if state.level_won || state.hp <= 0 {
         return;
     }
     let (t, i) = {

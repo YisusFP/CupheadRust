@@ -182,11 +182,10 @@ LoopStep step_worldmap(App &app)
                 else if (npc_here == MAP_NPC_CANTEEN)
                 {
                     std::snprintf(app.map_dlg_speaker, sizeof(app.map_dlg_speaker), "CANTEEN HUGHES");
-                    const bool post = sp_ro.shmup_tut_cleared;
                     if (app.active_save >= 0 && app.active_save < 3)
                     {
                         SlotProgress &sp = app.profile_progress.slots[app.active_save];
-                        const bool want_bomb = post && !sp.plane_bomb_unlocked;
+                        const bool want_bomb = !sp.plane_bomb_unlocked;
                         const bool want_flag = (sp.map_flags & MAP_FLAG_CANTEEN_SPOKEN) == 0;
                         if (want_bomb || want_flag)
                         {
@@ -199,15 +198,14 @@ LoopStep step_worldmap(App &app)
                             autosave_progress(app);
                         }
                     }
+                    const bool post = sp_ro.shmup_tut_cleared;
                     app.map_dlg_pages = post ? CANTEEN_W1_POST : CANTEEN_W1_PRE;
                     app.map_dlg_count = post ? 7 : 2;
                 }
                 else if (npc_here == MAP_NPC_MONEYMAN)
                 {
                     std::snprintf(app.map_dlg_speaker, sizeof(app.map_dlg_speaker), "QUINT");
-                    const bool all_coins = (sp_ro.map_flags & MAP_FLAG_HIDDEN_COIN) != 0
-                                           && (sp_ro.forest_coins & 31u) == 31u
-                                           && (sp_ro.tree_coins & 31u) == 31u;
+                    const bool all_coins = (sp_ro.map_flags & MAP_FLAG_HIDDEN_COIN) != 0;
                     app.map_dlg_pages = all_coins ? QUINT_W1_COINS : QUINT_W1_STD;
                     app.map_dlg_count = all_coins ? 3 : 5;
                 }

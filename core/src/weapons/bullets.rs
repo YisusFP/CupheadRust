@@ -42,6 +42,7 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
             && crate::levels::platforming_hits_solid(state, bx, by, PEASHOT_RADIUS)
         {
             state.bullets[i].active = false;
+            super::sfx::emit(state, super::sfx::WSFX_MISS);
             crate::vfx::spawn_vfx(state, VFX_PEASHOT_DIE, 0, bx, by, 0.0, 0.0, 0.0, 0.0, 1);
             super::loadout_step::record_death(state, 4, bx, by);
             continue;
@@ -50,6 +51,7 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
         if can_damage_enemies && enemy_hit_circle(bx, by, PEASHOT_RADIUS, state) && boss_hitbox_active(state) {
             damage_boss(state, BULLET_DAMAGE, true, true);
             state.bullets[i].active = false;
+            super::sfx::emit(state, super::sfx::WSFX_SHOOT_HIT);
             crate::vfx::spawn_vfx(state, VFX_PEASHOT_DIE, 0, bx, by, 0.0, 0.0, 0.0, 0.0, 1);
             super::loadout_step::record_death(state, 4, bx, by);
             continue;
@@ -60,6 +62,7 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
             && crate::levels::devil::check_devil_minion_peashot(state, bx, by)
         {
             state.bullets[i].active = false;
+            super::sfx::emit(state, super::sfx::WSFX_SHOOT_HIT);
             crate::vfx::spawn_vfx(state, VFX_PEASHOT_DIE, 0, bx, by, 0.0, 0.0, 0.0, 0.0, 1);
             super::loadout_step::record_death(state, 4, bx, by);
             continue;
@@ -71,6 +74,7 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
             if (bx - rcx).abs() < (rhw + PEASHOT_RADIUS) && (by - rcy).abs() < (rhh + PEASHOT_RADIUS) {
                 state.bullets[i].active = false;
                 damage_radish(state, BULLET_DAMAGE, true, true);
+                super::sfx::emit(state, super::sfx::WSFX_SHOOT_HIT);
                 crate::vfx::spawn_vfx(state, VFX_PEASHOT_DIE, 0, bx, by, 0.0, 0.0, 0.0, 0.0, 1);
                 super::loadout_step::record_death(state, 4, bx, by);
                 continue;
@@ -85,6 +89,7 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
                     && mini_carrot_hurtbox_hit(bx, by, PEASHOT_RADIUS, &eb, mini_scale(idx))
                 {
                     state.bullets[i].active = false;
+                    super::sfx::emit(state, super::sfx::WSFX_SHOOT_HIT);
                     let dmg = BULLET_DAMAGE * super::loadout::charm_damage_mult(state);
                     state.super_meter = (state.super_meter + 0.0625 * BULLET_DAMAGE).min(SUPER_METER_MAX);
                     // hitBox activo tambien durante dying_cr (absorbe la bala; health ya <= 0)

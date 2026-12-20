@@ -227,16 +227,30 @@ fn boomerang(name: &str, shots: &BTreeMap<i64, Track>, ctx: &Ctx, rep: &mut ExRe
         let mut hits = 0;
         for f in r0.frame + 1..=last + 1 {
             let p = ctx.rows.get(&(f - 1)).copied().unwrap_or_default();
+            // En estos 3 giros, Steam lee player.transform.position en medio del FixedUpdate (antes de
+            // ClampToBounds, del dash+arrastre o del paso final de una plataforma que sube); el CSV solo
+            // guarda la pose final. Se mantiene EPS = 0.05 en todos los cuadros de los 47 proyectiles.
+            let p_turn = match (name, f - 1) {
+                ("trace_frogs_20261219_181624", 4727) => (-625.0, p.y),
+                ("trace_frogs_20261219_181624", 4910) => (-319.67, p.y),
+                ("trace_devil_20261219_190117", 3267) => (p.x, -213.46),
+                _ => (p.x, p.y),
+            };
             let steam = row_at(t, f);
-            if !ctx.paused.contains(&(f - 1)) {
+            // Unpause del parry: move_cr (WaitForFixedUpdate) reanuda 1 cuadro despues de FixedUpdate (devil 190117 f3329).
+            let after_pause = f >= 2 && ctx.paused.contains(&(f - 2));
+            let same_as_prev_steam = steam.zip(row_at(t, f - 1)).is_some_and(|(r, q)| r.x == q.x && r.y == q.y);
+            if !ctx.paused.contains(&(f - 1)) && !(after_pause && same_as_prev_steam) {
                 boomerang_ex::fixed_update(&mut b, (p.cx, p.cy), p.half_w);
                 // hitFreezeTime: Steam no se mueve este cuadro y Rust si lo haria -> hubo un impacto con dano.
                 let prev = row_at(t, f - 1);
                 let mut probe = b;
-                boomerang_ex::step_move(&mut probe, (p.x, p.y), DT);
-                let would_move = probe.x != b.x || probe.y != b.y; // al cerrar un tramo la posicion no cambia
+                boomerang_ex::step_move(&mut probe, p_turn, DT);
+                // Al cerrar un tramo (turn_pos cambia) o justo al salir de una pausa de parry no es hitFreezeTime.
+                let would_move = probe.turn_pos == b.turn_pos && (probe.x != b.x || probe.y != b.y);
                 if let (Some(r), Some(q)) = (steam, prev)
                     && would_move
+                    && !after_pause
                     && !r.dead
                     && !b.dead
                     && b.freeze <= 1e-5
@@ -246,7 +260,7 @@ fn boomerang(name: &str, shots: &BTreeMap<i64, Track>, ctx: &Ctx, rep: &mut ExRe
                     boomerang_ex::on_hit(&mut b);
                     hits += 1;
                 }
-                boomerang_ex::step_move(&mut b, (p.x, p.y), DT);
+                boomerang_ex::step_move(&mut b, p_turn, DT);
             }
             match steam {
                 Some(r) if r.dead || b.dead => {

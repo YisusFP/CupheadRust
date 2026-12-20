@@ -64,7 +64,9 @@ pub fn do_whetstone_parry(state: &mut GameState, cx: f32, cy: f32) {
     state.parry_fx = 0;
     state.parry_ready = true;
     state.grounded = false;
-    state.jump_holding = false;
+    if crate::weapons::loadout::charm(state) == CHARM_PARRY_PLUS {
+        crate::weapons::loadout::ws(state).hard_exit_parry = true;
+    }
     state.y_norm = PARRY_POWER;
     state.hitstop_timer = 0.13875;
     crate::vfx::spawn_vfx(state, VFX_PARRY, 0, cx, cy, 0.0, 0.0, 0.0, 0.0, 1);

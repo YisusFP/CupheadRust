@@ -136,7 +136,7 @@ pub(super) fn platform(b: &SlotBullet) -> (f32, f32) {
 /// Antes de mover al jugador: lo arrastra con la plataforma donde esta parado y fija el suelo
 /// (ground_y) bajo sus pies. Las plataformas son de un solo sentido (se atraviesan desde abajo).
 pub fn platforms_before_player(state: &mut GameState) {
-    let (x, y, grounded) = (state.x, state.y, state.grounded);
+    let (x, y, grounded, won) = (state.x, state.y, state.grounded, state.level_won);
     let g = game(state);
     let bullets = g.sim.morphed.bullets;
     let mut gy = GROUND_Y;
@@ -148,8 +148,9 @@ pub fn platforms_before_player(state: &mut GameState) {
         // Sigue siendo hijo de la plataforma hasta el HandleRaycasts de este cuadro: la arrastra y el Move()
         // lo deja sobre la tapa aunque ya se pase del borde; platforms_after_player lo suelta despues
         // (Steam 232809 f4289: arrastre de -8 y y fija en el cuadro en que deja de estar grounded).
+        // En el cuadro exacto del K.O. (dead_t == 0), la tapa aun no arrastra (Steam 232809 f5658, 181624 f5158).
         if b.alive {
-            carry = b.x - g.ride_x;
+            carry = if won && g.dead_t == 0.0 { 0.0 } else { b.x - g.ride_x };
             // Move() fija y con directionManager.down del HandleRaycasts del cuadro anterior: la tapa de antes
             // del ultimo paso de y_cr (Steam 232809 f5423: la serpiente aun rebota, y = -159.15 y no -158.64).
             gy = g.ride_top;
@@ -168,11 +169,12 @@ pub fn platforms_before_player(state: &mut GameState) {
         }
     }
     state.ground_y = gy;
-    // ClampToBounds corre al final del FixedUpdate, despues de HandleRaycasts: contra la pared el arrastre lo
-    // deja fuera de la arena al lanzar los rayos (Steam 232809: pegado en -615, suelta la tapa en 5705).
+    // ClampToBounds corre al final del FixedUpdate (tras el movimiento del jugador), no antes: si la tapa
+    // lo arrastra mas alla de -615 y pulsa derecha, primero suma +vx y luego recorta a -615
+    // (Steam frogs 180851 f3434, 181624 f4726, 181819 f5300).
     let carried = state.x + carry;
-    state.x = carried.clamp(super::consts::PLAYER_MIN, super::consts::PLAYER_MAX);
-    game(state).wall_overshoot = carried - state.x;
+    state.x = carried;
+    game(state).wall_overshoot = carried - carried.clamp(super::consts::PLAYER_MIN, super::consts::PLAYER_MAX);
     if grounded && game(state).ride >= 0 {
         state.y = gy;
     }
@@ -185,11 +187,18 @@ pub fn platforms_before_player(state: &mut GameState) {
 
 /// Despues de mover al jugador y antes de mover las balas: anota sobre que plataforma aterrizo.
 pub fn platforms_after_player(state: &mut GameState) {
-    let (y, grounded) = (state.y, state.grounded);
+    let raw_x = state.x;
+    state.x = raw_x.clamp(super::consts::PLAYER_MIN, super::consts::PLAYER_MAX);
+    let (y, grounded, won) = (state.y, state.grounded, state.level_won);
     let at_wall = state.x <= super::consts::PLAYER_MIN || state.x >= super::consts::PLAYER_MAX;
-    let x = if at_wall { state.x + game(state).wall_overshoot } else { state.x };
+    let x = if at_wall { raw_x } else { state.x };
     let on_platform = state.ground_y > GROUND_Y + 0.5; // el suelo de este cuadro era una tapa
     let g = game(state);
+    // En el cuadro exacto del K.O. (dead_t == 0) no avanzaron ni el jugador ni las balas:
+    // conservar ride_x/ride_top del cuadro previo (Steam 232809 f5658-f5689, 181624 f5158-f5189).
+    if won && g.dead_t == 0.0 {
+        return;
+    }
     g.ride = -1;
     if !grounded || !on_platform {
         return;

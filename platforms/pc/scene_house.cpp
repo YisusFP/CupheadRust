@@ -103,12 +103,7 @@ LoopStep step_tutorial(App &app)
                 tutorial_update(&app.tutorial_state, &step_in, app.tracker.pending_confirm, (float)app.FIXED_DT);
             app.tracker.pending_confirm = false;
             if (app.tutorial_state.coin_collected && !app.prev_tut_coin)
-            {
                 app.prev_tut_coin = true;
-                if (app.active_save >= 0 && app.active_save < 3
-                    && record_tutorial_coin(app.menu_state.slots[app.active_save], app.profile_progress.slots[app.active_save]))
-                    autosave_progress(app);
-            }
             tutorial_dispatch_audio(app.audio, app.bank, app.tutorial_assets, app.tutorial_state, app.prev_shoot);
             app.accumulator -= app.FIXED_DT;
             app.did_step = true;
@@ -117,6 +112,8 @@ LoopStep step_tutorial(App &app)
                 app.tutorial_state.action = TUT_ACT_NONE;
                 if (app.active_save >= 0 && app.active_save < 3)
                 {
+                    if (app.tutorial_state.coin_collected)
+                        record_tutorial_coin(app.menu_state.slots[app.active_save], app.profile_progress.slots[app.active_save]);
                     const uint8_t next_pct = compute_completion_percent(app.profile_progress.slots[app.active_save]);
                     if (app.menu_state.slots[app.active_save].percent != next_pct)
                     {

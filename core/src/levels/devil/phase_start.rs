@@ -88,12 +88,16 @@ pub fn start_phase4_tears(state: &mut GameState) {
     state.devil._dpad1 = 0;
     state.devil.sfx_p3_flags |= DEVIL_P3_SFX_HURT_TRANS;
 
-    // Hundir plataformas 1 (-372) y 3 (+350) (y 0,4 si seguian vivas): queda SOLO la central (2: x=7)!
-    for pidx in [0usize, 1, 3, 4] {
-        if state.devil.plats[pidx].state_id < 4 {
-            state.devil.plats[pidx].state_id = 4;
-            state.devil.plats[pidx].timer = 0.0;
+    // DevilLevelGiantHead.tears_cr espera a que todas las plataformas vuelvan a State.Idle (raise_cr = 1|2|3) antes de Lower().
+    if !state.devil.plats.iter().any(|pl| matches!(pl.state_id, 1 | 2 | 3)) {
+        // Hundir plataformas 1 (-372) y 3 (+350) (y 0,4 si seguian vivas): queda SOLO la central (2: x=7)!
+        for pidx in [0usize, 1, 3, 4] {
+            if state.devil.plats[pidx].state_id < 4 {
+                state.devil.plats[pidx].state_id = 4;
+                state.devil.plats[pidx].timer = 0.0;
+            }
         }
+        state.devil.sub_phase = 1;
     }
 
     // Matar manos y swoopers activos igual que DevilLevelGiantHead.tears_cr

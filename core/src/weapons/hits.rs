@@ -238,11 +238,11 @@ pub(crate) fn hit_super_beam(state: &mut GameState, bx: f32, by: f32, dir: i8) -
     let cx = bx + (dir as f32) * SUPER_BEAM_BOX_OFF_X;
     let cy = by + SUPER_BEAM_BOX_OFF_Y;
     let mut any_hit = false;
-    // Dos filas de circulos (r=115) cubren la caja exacta de 1532x460 sin salirse fuera de ella.
-    'boss: for row_dy in [-115.0f32, 115.0f32] {
+    // Tres filas de circulos (r=115, paso 130 en X) cubren la caja de 1532x460 sin zona muerta central.
+    'boss: for row_dy in [-115.0f32, 0.0f32, 115.0f32] {
         let sy = cy + row_dy;
-        for k in 0..8 {
-            let sx = bx + (dir as f32) * (161.0 + (k as f32) * 186.0);
+        for k in 0..11 {
+            let sx = bx + (dir as f32) * (161.0 + (k as f32) * 130.2);
             if enemy_hit_circle(sx, sy, 115.0, state) && damage_boss(state, SUPER_BEAM_DAMAGE, false, false) {
                 state.sfx_flags |= SFX_EX_HIT;
                 crate::vfx::spawn_vfx(state, VFX_EX_HIT, 0, sx, sy, 0.0, 0.0, 0.0, 0.0, 1);
@@ -250,6 +250,12 @@ pub(crate) fn hit_super_beam(state: &mut GameState, bx: f32, by: f32, dir: i8) -
                 break 'boss;
             }
         }
+    }
+    if state.level_id == LEVEL_DEVIL
+        && crate::levels::devil::check_devil_minion_beam(state, cx, cy, SUPER_BEAM_BOX_HW, SUPER_BEAM_BOX_HH, SUPER_BEAM_DAMAGE)
+    {
+        state.sfx_flags |= SFX_EX_HIT;
+        any_hit = true;
     }
     if state.veggies.radish.active && !state.veggies.radish.dead {
         let (rcx, rcy, rhw, rhh) = radish_hurtbox(&state.veggies.radish);

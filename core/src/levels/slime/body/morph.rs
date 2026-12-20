@@ -57,11 +57,12 @@ pub(super) fn update_dying(state: &mut GameState, s: &mut SlimeState, dt: f32) {
     }
     s.death_timer += dt;
     if s.anim == A_BIG_DEATH_GROUND && s.death_timer >= DEATH_GROUND_LEN {
+        s.death_timer = 0.0;
         set_anim(s, A_BIG_DEATH_LOOP);
         s.sfx_flags |= SLIME_SFX_BIG_DEATH;
     }
-    // transformToTombstone_cr: espera Death_Loop y luego 3.5s
-    if s.anim == A_BIG_DEATH_LOOP && s.death_timer >= DEATH_GROUND_LEN + TOMB_WAIT_AFTER_DEATH {
+    // transformToTombstone_cr: espera Death_Loop y luego 3.5s (tanto AirDeath como GroundDeath reinician death_timer al entrar)
+    if s.anim == A_BIG_DEATH_LOOP && s.death_timer >= TOMB_WAIT_AFTER_DEATH {
         tombstone::start_intro(state, s);
     }
 }

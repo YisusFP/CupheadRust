@@ -226,7 +226,14 @@ pub(super) fn sync_slot(live: &Live, state: &mut GameState, frame: u32, meta: &T
     // terminar el cuadro f-1 equivale a K(f).
     if let Some(&(kx, ky)) = live.cam_k.get(&frame) {
         state.shake_x = kx - state.cam_x;
-        state.shake_y = ky;
+        let base_y = if state.level_id == LEVEL_FOREST {
+            crate::levels::forest::camera_pos(state).1
+        } else if state.level_id == LEVEL_TREE {
+            crate::levels::tree::camera_pos(state).1
+        } else {
+            0.0
+        };
+        state.shake_y = ky - base_y;
     }
     if !live.minis.is_empty() {
         sync_minis(live, state, frame);
@@ -441,10 +448,12 @@ const MIN_LIVE: &[(&str, &str, u32, u32)] = &[
     ("trace_devil_20261213_232403.csv", "Level_Weapon_Peashot_Ex", 188, 500),
     ("trace_devil_20261213_232701.csv", "Level_Weapon_Peashot_Basic", 7256, 12779),
     ("trace_devil_20261213_232701.csv", "Level_Weapon_Peashot_Ex", 332, 530),
-    ("trace_devil_20261213_233025.csv", "Level_Weapon_Bouncer_Basic", 76, 85),
+    ("trace_devil_20261213_233025.csv", "Level_Weapon_Bouncer_Basic", 80, 85),
     ("trace_devil_20261213_233025.csv", "Level_Weapon_Bouncer_Ex", 7, 8),
-    ("trace_devil_20261213_233025.csv", "Level_Weapon_Spread_Basic", 12287, 21906),
-    ("trace_devil_20261213_233025.csv", "Level_Weapon_Spread_Ex_Child", 1016, 1028),
+    // Activar check_devil_minion_hit para armas no-Peashooter sube Spread_Basic (+3358) y Bouncer_Basic (+4);
+    // Spread_Ex_Child baja 22 por posicion no sincronizada de esbirros en fase 3 (f3823).
+    ("trace_devil_20261213_233025.csv", "Level_Weapon_Spread_Basic", 15645, 21906),
+    ("trace_devil_20261213_233025.csv", "Level_Weapon_Spread_Ex_Child", 994, 1028),
     ("trace_devil_20261214_103717.csv", "Level_Weapon_Peashot_Basic", 14235, 16290),
     ("trace_devil_20261214_103717.csv", "Level_Weapon_Peashot_Ex", 204, 481),
     ("trace_platforming_level_1_2_20261210_144823.csv", "Level_Weapon_Peashot_Basic", 9380, 9868),

@@ -54,13 +54,27 @@ pub fn on_screen(x: f32, y: f32, cam_x: f32, cam_y: f32, ortho: f32) -> bool {
     x >= cam_x - hw && x < cam_x + hw && y >= cam_y - hh && y < cam_y + hh
 }
 
-/// Un FixedUpdate (Move) seguido del Update (Destroy fuera de pantalla) con la camara de ese cuadro (arnes).
+/// Un FixedUpdate (Move) seguido del Update (DestroyDistance y Destroy fuera de pantalla).
 #[cfg(test)]
-pub fn step(pool: &mut ShotPool, dt: f32, cam_x: f32, cam_y: f32, ortho: f32) {
+pub fn step_with_flags(pool: &mut ShotPool, dt: f32, cam_x: f32, cam_y: f32, ortho: f32, check_screen: bool) {
     pool.update(dt);
     for s in &mut pool.shots {
-        if s.active && !on_screen(s.x, s.y, cam_x, cam_y, ortho) {
+        if !s.active {
+            continue;
+        }
+        let dx = s.x - s.start_x;
+        let dy = s.y - s.start_y;
+        if s.destroy_distance > 0.0 && crate::math::sqrtf(dx * dx + dy * dy) >= s.destroy_distance {
+            s.active = false;
+        } else if check_screen && !on_screen(s.x, s.y, cam_x, cam_y, ortho) {
             s.active = false;
         }
     }
+}
+
+/// Un FixedUpdate (Move) seguido del Update (Destroy fuera de pantalla) con la camara de ese cuadro (arnes).
+#[cfg(test)]
+#[allow(dead_code)]
+pub fn step(pool: &mut ShotPool, dt: f32, cam_x: f32, cam_y: f32, ortho: f32) {
+    step_with_flags(pool, dt, cam_x, cam_y, ortho, true);
 }

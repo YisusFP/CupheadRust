@@ -107,7 +107,7 @@ pub fn taurus_update(game: &mut BlimpGame, dt: f32) {
     match l.sub {
         0 => {
             l.timer += dt;
-            if l.timer >= l.wait_loop {
+            if l.timer >= l.wait_loop || !l.looping {
                 l.sub = 1;
                 l.timer = 0.0;
                 l.moving = false;

@@ -197,9 +197,23 @@ fn scoring_stats_and_death_telemetry() {
     for _ in 0..20 {
         game_update(&mut s, &empty_input(), dt);
     }
-    assert_eq!(s.super_used, 1);
+    // MeterScoreTracker.cs: super_used sube al conectar dano, no al disparar el EX.
+    assert_eq!(s.super_used, 0);
     assert!(s.fight_time > 0.25);
     assert!(s.vfx.iter().any(|v| v.active && (v.kind == VFX_EX_CHARGE || v.kind == VFX_EX_DUST)));
+    // Ahora el EX conectado al jefe incrementa super_used en 1.
+    s.enemy.alive = true;
+    s.enemy.phase = 0;
+    s.enemy.anim_id = 0;
+    s.enemy.x = s.x + 120.0;
+    s.enemy.y = GROUND_Y;
+    s.enemy.hp = 360.0;
+    s.super_meter = EX_COST;
+    game_update(&mut s, &inp, dt);
+    for _ in 0..30 {
+        game_update(&mut s, &empty_input(), dt);
+    }
+    assert_eq!(s.super_used, 1);
 
     // Muerte al recibir dano con 1 HP durante fase Cebolla (mitad de HP)
     s.hp = 1;
