@@ -41,7 +41,18 @@ Plantilla:
 
 ## En curso
 
+
 ## Historial
+
+## 2026-12-20 02:50 · Claude · Rediseño del panel de herramientas (`tools/panel`)
+- Qué: el panel pasa a tema oscuro con tres indicadores de estado (mando, monitor USB, datos PSP), pestaña Inicio con estado y tres flujos rápidos, consola de color con botón Cancelar/Esc y barra de progreso, mando PSP visual en PSP Live (usa la duración indicada), páginas con desplazamiento, panel de consola redimensionable, atajos (Ctrl+1…8, F5, Ctrl+L, Ctrl+S, Esc) y recuerdo del tamaño de ventana y pestaña.
+- Por qué: Yisus pidió una interfaz mejor para usar él mismo las herramientas; la anterior tenía consola diminuta, tema claro sobre fondo azul y no permitía cancelar tareas.
+- Archivos: `tools/panel/{panel.py,panel_core.py,panel_ui.py,test_panel_ui.py,GUIA.txt}`, `MAPA.md`, `BITACORA_IA.md`.
+- Decisiones: lógica separada de la interfaz (`panel_core`); las funciones `check_take`, `session` y `psp_live` siguen accesibles desde `panel` para `test_panel.py`, que no se tocó. El estado de ventana se guarda en `ConsolaPSP\panel_estado.json`, fuera de Git. Cancelar mata el árbol de procesos con `taskkill /T /F`.
+- Descartado: cambiar los scripts que el panel ejecuta o la lógica de las pestañas; solo cambió su presentación.
+- Verificado: en Linux con Xvfb (python3.12 + tk), `python3 -m unittest test_panel test_panel_ui` 9/9 OK, capturas de las 8 pestañas a 1020×880 y 880×660, cancelación real de un proceso de 30 s y desplazamiento con la rueda. NO verificado en Windows (DPI, `taskkill`, chip del monitor con `tasklist`, GameSir, `panel_estado.json`).
+- Estado: integrado en `main`.
+- Pendiente: probar el panel en Windows con `python tools\panel\panel.py` y avisar de cualquier detalle visual o de DPI.
 
 ## 2026-12-20 02:08 · Antigravity · Nitidez 1.0× de El Diablo en Fase 4, ataques y cambios de fase (`cry_v1` + `devil_hd_v1`)
 - Qué: se subió `cry_v1` (Fase 4 a 24 Hz desde PNG originales de Unity) de `250×250` (`0.69×`) a proporción exacta `0.31×` (`~365×310`, `1.00×` real en PSP con `cam_zoom = 0.811`, 16 páginas / 4.02 MB); se creó `devil_hd_v1` (82 páginas / 20.58 MB) para los puntos más borrosos medidos por píxel: `P3_HEAD_DEAD` (`0.59× → 0.97×`, 14p), `P3_HEAD_TRANS_A/B` + `P3_HEAD_LINES` (`0.63–0.80× → 1.00×`, 17p), `P3_HAND_LOOP/REL_START/REL_LOOP` (`0.48× → 1.00×`, 13p), `P3_EXPLO_INTRO/LOOP/OUTRO` (`0.72× → 1.00×`, 16p), `P1_DRAGON_ATK` (`0.65× → 0.80–1.00×`, 21p, 2 cuadros/página) y `P3_SWOOP_SPAWN` (`0.56× → 1.00×`, 1p).

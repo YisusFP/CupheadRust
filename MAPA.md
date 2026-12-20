@@ -1391,6 +1391,9 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 
 - `platforms/psp/tree_perf.h` — deuda de simulación del árbol y compactación local de muestras lentas en Live.
 - `platforms/psp/check_tree_perf.cpp` — reproduce la compactación desde filas de intento, nivel y duración en microsegundos. Ver tools/panel/GUIA.txt.
+- `tools/panel/panel_core.py` — lógica del panel sin interfaz: rutas, comandos con cancelación, estado del entorno y guardado de la ventana.
+- `tools/panel/panel_ui.py` — tema oscuro, consola de color, mando PSP, páginas con desplazamiento y utilidades de Tkinter del panel.
+- `tools/panel/test_panel_ui.py` — pruebas de colores de consola, cancelación, estado del entorno y apertura de la ventana.
 - `core/src/weapons/probe.rs` — cronómetro y conteo de proyectiles del árbol, optativos en PSP. Sin modificar GameState.
 - `platforms/psp/live_weapons.h` — reúne hasta 30 pasos de simulación por arma e intento y envía CHW al monitor de PC.
 - `core/src/levels/tree/projectiles.rs` — filtros X/Y para Spread, reutilización de candidatos y rotaciones por paso, prueba contra el recorrido original.

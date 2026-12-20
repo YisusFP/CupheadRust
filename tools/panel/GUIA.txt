@@ -171,6 +171,26 @@ PROYECTO Y COMPILACIONES
   estructuras. No ejecutes generadores a ciegas. Algunos sustituyen archivos.
   Las carpetas con scripts originales sí contienen programas ejecutables.
 
+CÓMO ES EL PANEL (REDISEÑO 2026-12-20)
+• Arriba hay tres indicadores: Mando, Monitor USB y Datos de la PSP. Se
+  actualizan solos cada 3 s; F5 los fuerza.
+• La pestaña Inicio resume el estado (monitor, última sesión, compilación Live,
+  toma activa) y ofrece tres flujos rápidos: Sin consola, Probar un cambio en la
+  PSP y Después de jugar.
+• La consola es de color: azul = inicio de tarea, verde = correcto, ámbar =
+  aviso, rojo = fallo. Cada tarea termina con «Listo · N s».
+• Cancelar (o Esc) detiene la tarea en curso y su árbol de procesos.
+• Si una pestaña no cabe en la ventana, aparece una barra de desplazamiento
+  (también con la rueda del ratón). La barra entre pestañas y consola se arrastra.
+• Atajos: Ctrl+1…8 cambian de pestaña, F5 actualiza, Ctrl+L limpia la consola,
+  Ctrl+S guarda su texto, Esc cancela.
+• Los botones del mando virtual usan la duración (ms) indicada en PSP Live.
+• El tamaño de la ventana y la pestaña abierta se guardan en
+  ConsolaPSP\panel_estado.json (fuera de Git). Bórralo para volver al diseño original.
+• El código se divide en panel.py (ventana), panel_core.py (lógica sin
+  interfaz) y panel_ui.py (tema y widgets). Pruebas: test_panel.py y
+  test_panel_ui.py.
+
 SI EL PANEL NO ABRE
 
 Desde la raíz D:\CupheadProyecto\Unificado\CupheadRustByYisusFP
