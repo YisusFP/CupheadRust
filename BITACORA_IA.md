@@ -44,6 +44,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-20 03:30 · Claude · Panel de herramientas: telemetría, tabla de sesiones y comprobación del PRX (`tools/panel`)
+- Qué: telemetría CH2 en vivo bajo el título (MHz · FPS · nivel · escena · RAM mínima; gris si pasan más de 5 s); tabla ordenable de intentos de combate en Rendimiento con veredicto MATCH/DIVERGED/INTERRUPTED tomado del `.log`; nombre del nivel en `check_take`; SHA-256 corto de `CupheadLive.prx` compilado y de `host` con aviso si difieren; botón «Ajustes PSP (L+R+Start)» en el mando; botones «PSP Casual + Dev» (`build_psp.bat both`), «Resumen perf-diablo» y «Abrir perf-diablo.csv»; arreglos de tooltips en bordes de pantalla, rueda del ratón registrada una sola vez y `PY` con respaldo a `sys.executable`.
+- Por qué: pedido de Yisus (lista de 7 mejoras sobre el rediseño `f6c2fe5`).
+- Archivos: `tools/panel/{panel.py,panel_core.py,panel_ui.py,test_panel_ui.py,GUIA.txt}`, `BITACORA_IA.md`.
+- Decisiones: los nombres de nivel de las tomas (`head[1]`, también el campo de `CHT`) salen de `fights[]` de `platforms/psp/main.cpp`, que tiene 11 entradas (8 = Mausoleo, 9 = Avión, 10 = Dados; el pedido hablaba de 9 y ponía Beppi en 8, pero el código no lo tiene). La prueba `test_fights_cover_main_cpp` compara el recuento con `main.cpp`. El veredicto de cada intento es el último `CHT` tras sus filas CH2 en el `.log`. «Fallos» es la suma de `fallos_cache`; «>50 ms» cuenta ventanas de 0,5 s con pico mayor. `perf-diablo.csv` se busca en `ConsolaPSP` (raíz, registros, host y subcarpetas) y en la raíz del repo, y se usa el más reciente. El reloj de la PSP no se automatiza: su fila del menú cambia entre builds.
+- Descartado: automatizar la secuencia de teclas de 66/333 MHz; no se cambiaron scripts, `core/`, `shared/` ni `platforms/`.
+- Verificado: `python3.12 -m unittest test_panel test_panel_ui` 26/26 OK con Xvfb en el contenedor; capturas de Inicio, PSP Live y Rendimiento; `panel_core` ejecutado contra datos reales del dispositivo (telemetría, tabla con veredictos, toma «Árbol · 4828 ticks», hash igual en compilado y host, `perf-diablo.csv`); `git diff --check` limpio. NO verificado en Windows (DPI, `taskkill /T /F`, `panel_estado.json`, GameSir, tooltips en monitor real). La VM del dispositivo no tiene Tkinter, así que ahí solo se probó `panel_core`.
+- Estado: integrado en `main`.
+- Pendiente: probar en Windows con `python tools\panel\test_panel_ui.py`, `python tools\panel\test_panel.py` y abrir `panel.py`; la telemetría solo se ve verde con la PSP enviando datos.
+
 ## 2026-12-20 02:50 · Claude · Rediseño del panel de herramientas (`tools/panel`)
 - Qué: el panel pasa a tema oscuro con tres indicadores de estado (mando, monitor USB, datos PSP), pestaña Inicio con estado y tres flujos rápidos, consola de color con botón Cancelar/Esc y barra de progreso, mando PSP visual en PSP Live (usa la duración indicada), páginas con desplazamiento, panel de consola redimensionable, atajos (Ctrl+1…8, F5, Ctrl+L, Ctrl+S, Esc) y recuerdo del tamaño de ventana y pestaña.
 - Por qué: Yisus pidió una interfaz mejor para usar él mismo las herramientas; la anterior tenía consola diminuta, tema claro sobre fondo azul y no permitía cancelar tareas.

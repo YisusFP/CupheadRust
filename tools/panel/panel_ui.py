@@ -79,8 +79,21 @@ def setup_style(win):
                 bordercolor=c['console'],lightcolor=c['button'],darkcolor=c['button'],gripcount=0)
     s.map('Vertical.TScrollbar',background=[('pressed',c['accent']),('active',c['hover'])],
           lightcolor=[('pressed',c['accent']),('active',c['hover'])],darkcolor=[('pressed',c['accent']),('active',c['hover'])])
+    s.configure('Treeview',background=c['console'],fieldbackground=c['console'],foreground=c['text'],
+                bordercolor=c['line'],lightcolor=c['console'],darkcolor=c['console'],rowheight=22,font=(FONT,9))
+    s.map('Treeview',background=[('selected',c['hover'])],foreground=[('selected','#ffffff')])
+    s.configure('Treeview.Heading',background=c['bar'],foreground=c['accent'],bordercolor=c['line'],
+                lightcolor=c['bar'],darkcolor=c['bar'],relief='flat',font=(FONT,9,'bold'))
+    s.map('Treeview.Heading',background=[('active',c['button'])])
     s.configure('Horizontal.TProgressbar',background=c['accent'],troughcolor=c['field'],bordercolor=c['bar'],
                 thickness=6)
+
+
+def place_tip(x,y,width,height,screen_w,screen_h,widget_top):
+    """Recorta la posición de un tooltip para que quede entero en pantalla; si no cabe abajo, va sobre el control."""
+    if y+height>screen_h-4:
+        y = widget_top-height-6
+    return max(0,min(x,screen_w-width-4)),max(0,min(y,screen_h-height-4))
 
 
 class Tip:
@@ -99,13 +112,16 @@ class Tip:
         self.job = None
         if self.tip or not self.text:
             return
-        x = self.widget.winfo_rootx()+12
-        y = self.widget.winfo_rooty()+self.widget.winfo_height()+6
         self.tip = tk.Toplevel(self.widget)
         self.tip.wm_overrideredirect(True)
-        self.tip.wm_geometry(f'+{x}+{y}')
+        self.tip.wm_geometry('+0+0')
         tk.Label(self.tip,text=self.text,justify='left',wraplength=340,bg=COLOR['console'],fg=COLOR['text'],
                  font=(FONT,9),padx=10,pady=7,bd=1,relief='solid').pack()
+        self.tip.update_idletasks()
+        x,y = place_tip(self.widget.winfo_rootx()+12,self.widget.winfo_rooty()+self.widget.winfo_height()+6,
+                        self.tip.winfo_reqwidth(),self.tip.winfo_reqheight(),
+                        self.widget.winfo_screenwidth(),self.widget.winfo_screenheight(),self.widget.winfo_rooty())
+        self.tip.wm_geometry(f'+{x}+{y}')
 
     def hide(self,_=None):
         if self.job:
@@ -114,6 +130,9 @@ class Tip:
         if self.tip:
             self.tip.destroy()
             self.tip = None
+
+
+_WHEEL_BOUND = False
 
 
 def _wheel(event):
@@ -137,7 +156,10 @@ class ScrollPage(ttk.Frame):
         self.window = self.canvas.create_window(0,0,anchor='nw',window=self.body)
         self.body.bind('<Configure>',lambda e:self.canvas.configure(scrollregion=self.canvas.bbox('all')))
         self.canvas.bind('<Configure>',lambda e:self.canvas.itemconfigure(self.window,width=e.width))
-        self.bind_all('<MouseWheel>',_wheel)
+        global _WHEEL_BOUND
+        if not _WHEEL_BOUND:
+            _WHEEL_BOUND = True
+            self.bind_all('<MouseWheel>',_wheel)
 
     def _set(self,lo,hi):
         self.bar.set(lo,hi)
@@ -149,6 +171,48 @@ class ScrollPage(ttk.Frame):
     def scroll(self,event):
         if self.bar.winfo_ismapped():
             self.canvas.yview_scroll(int(-event.delta/120) or (-1 if event.delta>0 else 1),'units')
+
+
+class SortTable(tk.Frame):
+    """Tabla ttk.Treeview de tema oscuro; al pulsar un encabezado ordena por esa columna (otra pulsación invierte)."""
+    def __init__(self,parent,columns,key,height=7):
+        super().__init__(parent,bg=COLOR['card'])
+        self.ids = [c for c,_ in columns]
+        self.key = key
+        self.rows = []
+        self.sorted = (None,False)
+        self.tree = ttk.Treeview(self,columns=self.ids,show='headings',height=height,selectmode='browse')
+        bar = ttk.Scrollbar(self,orient='vertical',command=self.tree.yview)
+        self.tree.configure(yscrollcommand=bar.set)
+        self.tree.pack(side='left',fill='both',expand=True)
+        bar.pack(side='right',fill='y')
+        for cid,title in columns:
+            self.tree.heading(cid,text=title,command=lambda c=cid:self.sort(c))
+            self.tree.column(cid,width=max(58,len(title)*9),anchor='w' if cid in ('level','verdict') else 'e',stretch=True)
+        self.titles = dict(columns)
+        self.tree.tag_configure('bad',foreground=COLOR['bad'])
+        self.tree.tag_configure('warn',foreground=COLOR['warn'])
+
+    def load(self,rows):
+        self.rows = list(rows)
+        self.sorted = (None,False)
+        self.draw()
+
+    def sort(self,column):
+        reverse = self.sorted==(column,False)
+        self.sorted = (column,reverse)
+        self.rows.sort(key=lambda r:self.key(r.get(column)),reverse=reverse)
+        self.draw()
+
+    def draw(self):
+        self.tree.delete(*self.tree.get_children())
+        for cid,title in self.titles.items():
+            mark = ' ' + ('▼' if self.sorted[1] else '▲') if self.sorted[0]==cid else ''
+            self.tree.heading(cid,text=title+mark)
+        for r in self.rows:
+            verdict = r.get('verdict','')
+            tag = 'bad' if verdict=='DIVERGED' else 'warn' if verdict=='INTERRUPTED' else ''
+            self.tree.insert('','end',values=[r.get(c,'') for c in self.ids],tags=(tag,) if tag else ())
 
 
 def button(parent,text,command,tip=None,kind=None):
@@ -256,6 +320,7 @@ def build_pad(parent,press):
     key(3,1,'↓','down','Cruz abajo')
     key(2,4,'Select','select','Select',style='Tool.TButton')
     key(2,5,'Start','start','Start',style='Tool.TButton')
+    key(3,4,'Ajustes PSP\n(L+R+Start)','l+r+start','Abre el menú Ajustes PSP del juego (L + R + Start).',span=2,style='Tool.TButton')
     key(1,8,'△','triangle','Triángulo')
     key(2,7,'□','square','Cuadrado')
     key(2,9,'O','circle','Círculo')

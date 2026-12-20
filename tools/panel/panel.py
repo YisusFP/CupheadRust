@@ -15,7 +15,8 @@ from tkinter import ttk, filedialog, messagebox
 import panel_ui as ui
 from panel_core import (HERE,TOOLS,ROOT,BASE,HUB,PC,LOG,HOST,TICKS,TRACE,DEMO,CANCEL,
                         stamp,newest,monitor_open,command,cancel,script,session,check_take,backup,
-                        ago,environment,load_state,save_state,
+                        ago,environment,load_state,save_state,session_table,TABLE,sort_key,prx_status,
+                        telemetry_text,find_perf_diablo,perf_diablo,
                         psp_live,psp_pad,psp_gamepad,psp_latency)
 
 
@@ -53,6 +54,11 @@ def panel():
     chip_monitor.pack(side='right',padx=8)
     chip_pad = ui.Chip(head,'Sin mando')
     chip_pad.pack(side='right')
+    tele = ttk.Frame(win,style='Bar.TFrame')
+    tele.pack(fill='x',padx=18,pady=(0,8))
+    chip_tel = ui.Chip(tele,'Sin telemetría')
+    chip_tel.pack(side='left')
+    ui.Tip(chip_tel.label,'Última medición del monitor: MHz reales, FPS de la última ventana, nivel, escena y RAM libre mínima reciente. Se pone gris si pasan más de 5 s sin datos.')
     ui.Tip(chip_monitor.label,'Indica si la ventana usbhostfs_pc.exe está abierta. Se actualiza cada 3 s.')
     ui.Tip(chip_data.label,'Verde cuando un CSV de registros cambió en los últimos 6 s, o sea, la PSP está enviando datos.')
     ui.Tip(chip_pad.label,'Mando XInput 1 (GameSir). Se activa en PSP Live.')
@@ -225,7 +231,7 @@ def panel():
     btn(row,'Recuperar toma',restore,'Elige una toma guardada y la deja como activa. Valida el archivo y hace respaldo.')
     folder(row,'Historial',LOG/'tomas')
     ui.heading(f,'3 · Control remoto')
-    ui.hint(f,'Cada botón envía un toque corto con la duración indicada. Las órdenes se confirman en la consola.')
+    ui.hint(f,'Cada botón envía un toque corto con la duración indicada. Las órdenes se confirman en la consola. Para cambiar el reloj (66 o 333 MHz): Ajustes PSP → fila «CPU / batería» → ←/→. No se automatiza porque el orden del menú cambia entre builds.')
     ctl = ttk.Frame(f)
     ctl.pack(fill='x',pady=(2,0))
 
@@ -373,6 +379,7 @@ def panel():
         def work(emit):
             for item in session(path):
                 emit(item)
+        load_table(path)
         job('Rendimiento',work)
 
     def analyze(mode):
@@ -389,6 +396,16 @@ def panel():
                 return
             args = script('psp_compare.py',first,second)
         job('Análisis de registros',lambda emit:command(args,emit))
+    table_note = ttk.Label(f,text='Elige una sesión para ver sus intentos aquí.',style='Hint.TLabel')
+    table = ui.SortTable(f,TABLE,sort_key)
+
+    def load_table(path):
+        def work():
+            try:
+                events.put(('table',(path,session_table(path))))
+            except (OSError,ValueError) as e:
+                events.put(('table',(path,str(e))))
+        threading.Thread(target=work,daemon=True).start()
     ui.heading(f,'Sesiones de la PSP')
     row = ui.row(f)
     btn(row,'Última sesión',lambda:report(newest()),'Resume FPS, peor cuadro y memoria de la sesión más reciente.','Accent')
@@ -396,6 +413,10 @@ def panel():
     btn(row,'Auditar memoria',lambda:analyze('audit'),'Busca fugas o bajadas de memoria libre dentro de una sesión.')
     btn(row,'Comparar sesiones',lambda:analyze('compare'),'Compara dos sesiones con los mismos MHz y límite de FPS.')
     ui.hint(f,'Para revisar una posible fuga, repite el mismo recorrido y compara la memoria libre al volver al mismo mapa. Una sola bajada no demuestra una fuga.')
+    ui.heading(f,'Intentos de la sesión')
+    table_note.pack(anchor='w',fill='x')
+    table.pack(fill='x',pady=(2,6))
+    ui.hint(f,'Pulsa un encabezado para ordenar; otra pulsación invierte el orden. Fallos = fallos de caché; >50 ms = ventanas de 0,5 s con un cuadro de más de 50 ms. El veredicto sale del .log hermano.')
     row = ui.row(f)
     folder(row,'Cuadros lentos',LOG/'detalle')
     btn(row,'Demo de rendimiento',lambda:report(DEMO.with_name('20261218-124234-223437.csv')),'Muestra el análisis con una sesión de ejemplo. No necesita consola.')
@@ -410,6 +431,18 @@ def panel():
             rows = [x.decode(errors='replace').strip() for x in file if x.startswith((b'CHT,',b'CHPAD,',b'AUDIT',b'CHTICK,'))]
         printline(p.stem+'\n'+('\n'.join(rows[-15:]) or 'Sin eventos recientes.'))
     btn(row,'Últimos eventos',recent,'Muestra los últimos 15 eventos CHT, CHPAD y AUDIT del registro.')
+
+    def diablo(open_it):
+        path = find_perf_diablo()
+        if open_it:
+            return open_path(path) if path else messagebox.showinfo('perf-diablo.csv','No hay perf-diablo.csv en ConsolaPSP. Cópialo de la memoria de la PSP tras salir con HOME.')
+
+        def work(emit):
+            for item in perf_diablo(path):
+                emit(item)
+        job('perf-diablo.csv',work)
+    btn(row,'Resumen perf-diablo',lambda:diablo(False),'Resume aciertos y fallos de los contadores de El Diablo (devil_hd, devil_props, devil_bghq, cry_24hz…).')
+    btn(row,'Abrir perf-diablo.csv',lambda:diablo(True),'Abre el perf-diablo.csv más reciente que haya en ConsolaPSP.')
     ui.heading(f,'Android')
     ui.hint(f,'Conecta el móvil con depuración USB autorizada o selecciona un archivo guardado.')
     row = ui.row(f)
@@ -479,6 +512,7 @@ def panel():
             job(name,lambda emit:command(args,emit))
     row = ui.row(f)
     btn(row,'PSP normal · EBOOT',lambda:build('PSP',[ROOT/'build_psp.bat']),'Genera el EBOOT de la PSP. Pide confirmación.')
+    btn(row,'PSP Casual + Dev',lambda:build('PSP both',[ROOT/'build_psp.bat','both']),'build_psp.bat both: compila las ediciones casual y dev de una vez. Tarda más. Pide confirmación.')
     btn(row,'Android · APK',lambda:build('Android',['powershell.exe','-NoProfile','-File',ROOT/'platforms/android/build.ps1']),'Genera el APK de Android. Pide confirmación.')
     folder(row,'Instalador',ROOT/'installer')
     ui.heading(f,'Pruebas')
@@ -523,7 +557,7 @@ def panel():
     grid = ttk.Frame(f)
     grid.pack(fill='x',pady=(2,0))
     values = {}
-    for i,(key,name) in enumerate((('monitor','Monitor USB'),('data','Datos de la PSP'),('prx','Última compilación Live'),('take','Toma activa'))):
+    for i,(key,name) in enumerate((('monitor','Monitor USB'),('data','Datos de la PSP'),('prx','Última compilación Live'),('hash','CupheadLive.prx · SHA-256'),('take','Toma activa'))):
         ttk.Label(grid,text=name,style='Hint.TLabel').grid(row=i,column=0,sticky='w',padx=(0,22),pady=2)
         values[key] = tk.Label(grid,text='…',bg=COLOR['card'],fg=COLOR['muted'],font=(ui.FONT,10),anchor='w')
         values[key].grid(row=i,column=1,sticky='w')
@@ -564,6 +598,13 @@ def panel():
         fresh = age is not None and age<6
         chip_monitor.set('ok' if mon else '','Monitor USB abierto' if mon else 'Monitor cerrado' if mon is False else 'Monitor sin comprobar')
         chip_data.set('ok' if fresh else '','Datos de la PSP recientes' if fresh else 'Sin datos recientes')
+        t = info.get('telemetry')
+        if t and t['age']<=5:
+            chip_tel.set('ok',telemetry_text(t))
+        else:
+            chip_tel.set('','Inactivo · '+telemetry_text(t) if t else 'Sin telemetría')
+        text,color = prx_status(info.get('prx_hash'),info.get('host_prx_hash'))
+        show('hash',text,color)
         show('monitor','Abierto' if mon else 'Cerrado · pulsa Abrir monitor' if mon is False else 'No se pudo comprobar','ok' if mon else 'muted')
         show('data',f"{ago(age)} · {info['session']}" if age is not None else 'Todavía no hay sesiones','ok' if fresh else 'text' if age is not None else 'muted')
         if info['prx']:
@@ -582,7 +623,15 @@ def panel():
                 tag,text = events.get_nowait()
             except queue.Empty:
                 break
-            if tag=='end':
+            if tag=='table':
+                path,result = text
+                if isinstance(result,str):
+                    table.load([])
+                    table_note.config(text=result)
+                else:
+                    table.load(result)
+                    table_note.config(text=f'{path.name} · {len(result)} intentos de combate' if result else path.name+' · sin ventanas de combate')
+            elif tag=='end':
                 state['busy'] = False
                 progress.stop()
                 progress.pack_forget()

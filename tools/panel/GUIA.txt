@@ -180,6 +180,19 @@ CÓMO ES EL PANEL (REDISEÑO 2026-12-20)
 • La consola es de color: azul = inicio de tarea, verde = correcto, ámbar =
   aviso, rojo = fallo. Cada tarea termina con «Listo · N s».
 • Cancelar (o Esc) detiene la tarea en curso y su árbol de procesos.
+• Bajo el título hay una línea de telemetría en vivo (MHz reales · FPS · nivel · escena ·
+  RAM libre mínima). Se pone gris con «Inactivo» si el CSV lleva más de 5 s sin cambiar.
+• En Inicio, «CupheadLive.prx · SHA-256» compara el PRX compilado con el de ConsolaPSP\\host.
+  En amarillo si difieren o falta alguno.
+• Rendimiento muestra una tabla con los intentos de combate de la sesión (Última sesión o
+  Elegir sesión). Pulsa un encabezado para ordenar; otra pulsación invierte. Fallos = fallos
+  de caché; >50 ms = ventanas de 0,5 s con un cuadro de más de 50 ms; el veredicto
+  (MATCH/DIVERGED/INTERRUPTED) sale del .log hermano. «Resumen perf-diablo» y «Abrir
+  perf-diablo.csv» usan el más reciente de ConsolaPSP.
+• Compilar y probar tiene «PSP Casual + Dev» (build_psp.bat both).
+• PSP Live: el botón «Ajustes PSP (L+R+Start)» abre el menú de ajustes del juego. El reloj
+  (66/333 MHz) se cambia ahí, en la fila «CPU / batería», con ←/→; el panel no lo automatiza.
+• Las tomas muestran el nivel (por ejemplo «Diablo · 10800 ticks · 180.00 s · 67AD3A0A»).
 • Si una pestaña no cabe en la ventana, aparece una barra de desplazamiento
   (también con la rueda del ratón). La barra entre pestañas y consola se arrastra.
 • Atajos: Ctrl+1…8 cambian de pestaña, F5 actualiza, Ctrl+L limpia la consola,
