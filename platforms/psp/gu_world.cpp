@@ -27,6 +27,7 @@ SDL_Texture *psp_devil_bg_detail(bool bg2, int id, SDL_Rect &src) {
 }
 const Sprite* psp_attack_detail(bool first,int id,int local,DevilSpriteFrame& frame){
     if(!first)if(auto page=actors.demon(id,local,frame))return page;
+    if(auto page=devilExtra.hd(first,id,local,frame))return page;
     if(auto page=scenes.get(first,id,local,frame))return page;
     if(auto page=devilExtra.prop(first,id,local,frame))return page;
     return attacks.get(first,id,local,frame);
@@ -65,6 +66,7 @@ void save_devil_detail(){
     actors.report(f);
     fprintf(f,"cry_24hz,%u,%u\n",cry.hits,cry.misses);
     fprintf(f,"devil_props,%u,%u\n",devilExtra.propHits,devilExtra.propMiss);
+    fprintf(f,"devil_hd,%u,%u\n",devilExtra.hdHits,devilExtra.hdMiss);
     fprintf(f,"devil_bghq,%u,%u\n",devilExtra.bgHits,devilExtra.bgMiss);
     for(int i=0;i<DEVIL_P3_ANIM_COUNT;++i)if(heads.hits[i] || heads.miss[i])
         fprintf(f,"head_v2_%d,%u,%u\n",i,heads.hits[i],heads.miss[i]);
@@ -559,10 +561,12 @@ static void anticipate(const GameState& state) {
         if(devil_stream.next==0 && devil_stream.count){
             devilExtra.predictBg(state.devil.underground,state.devil.hole_open,devil_stream);
             for(int i=0;i<up.n1 && i<4;++i){
+                devilExtra.predictHd(true,up.p1[i],devil_stream);
                 devilExtra.predictProp(true,up.p1[i],devil_stream);
                 attacks.predict(true,up.p1[i],devil_stream);
             }
             for(int i=0;i<up.n3 && i<4;++i){
+                devilExtra.predictHd(false,up.p3[i],devil_stream);
                 devilExtra.predictProp(false,up.p3[i],devil_stream);
                 attacks.predict(false,up.p3[i],devil_stream);
             }

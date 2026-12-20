@@ -29,7 +29,8 @@ def build(u):
                 dw,dh=map(float,re.search(r'width: (.+)\s+height: (.+)',s).groups())
                 px,py=map(float,re.search(r'm_Pivot: {x: (.+), y: (.+)}',s).groups())
                 ox,oy=map(float,re.search(r'textureRectOffset: {x: (.+), y: (.+)}',s).groups())
-                W,H=(250,250) if j==0 else (min(250,round(w*.31)),min(506,round(h*.31)))
+                # True 1.0x PSP sharpness in Phase 4 (zoom 0.811 * 0.375 = 0.304).
+                W,H=(min(440,round(w*.31)),min(440,round(h*.31))) if j==0 else (min(250,round(w*.31)),min(506,round(h*.31)))
                 items[k]=(j,tex,x,y,w,h,W,H,round(ox-dw*px),round(dh*py-oy-h))
     pages=[]; tiles={}; top=512; height=0; left=512
     for k,(j,tex,x,y,w,h,W,H,ox,oy) in sorted(items.items(),key=lambda q:(q[1][0],-q[1][7])):

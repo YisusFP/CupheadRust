@@ -1,20 +1,26 @@
 #pragma once
 #include "devil_props_tiles.inc"
 #include "devil_bg_tiles.inc"
+#include "devil_hd_tiles.inc"
 
 static_assert(sizeof(devilProps1) / sizeof(*devilProps1) == sizeof(DEVIL_P1_FRAMES) / sizeof(*DEVIL_P1_FRAMES));
 static_assert(sizeof(devilProps3) / sizeof(*devilProps3) == sizeof(DEVIL_P3_FRAMES) / sizeof(*DEVIL_P3_FRAMES));
+static_assert(sizeof(devilHd1) / sizeof(*devilHd1) == sizeof(DEVIL_P1_FRAMES) / sizeof(*DEVIL_P1_FRAMES));
+static_assert(sizeof(devilHd3) / sizeof(*devilHd3) == sizeof(DEVIL_P3_FRAMES) / sizeof(*DEVIL_P3_FRAMES));
 static_assert(sizeof(devilBg1Hq) / sizeof(*devilBg1Hq) == DEVIL_BG_SPR_COUNT);
 static_assert(sizeof(devilBg2Hq) / sizeof(*devilBg2Hq) == DEVIL_BG2_SPR_COUNT);
 
 struct DevilExtraDetail {
     Sprite propPages[devilPropsPages]{};
+    Sprite hdPages[devilHdPages]{};
     Sprite bgPages[devilBgHqPages]{};
     bool propWanted[devilPropsPages]{};
+    bool hdWanted[devilHdPages]{};
     bool bgWanted[devilBgHqPages]{};
     bool propsActive = false;
+    bool hdActive = false;
     bool bgActive = false;
-    unsigned propHits = 0, propMiss = 0, bgHits = 0, bgMiss = 0;
+    unsigned propHits = 0, propMiss = 0, hdHits = 0, hdMiss = 0, bgHits = 0, bgMiss = 0;
 
     static void initBank(Sprite *out, SDL_Texture *tex, int n, const char *fmt, bool &active) {
         active = false;
@@ -40,8 +46,10 @@ struct DevilExtraDetail {
     void open() {
         *this = DevilExtraDetail{};
         static SDL_Texture pTex[devilPropsPages];
+        static SDL_Texture hTex[devilHdPages];
         static SDL_Texture bTex[devilBgHqPages];
         initBank(propPages, pTex, devilPropsPages, "assets/devil_props_v1_%d.gu", propsActive);
+        initBank(hdPages, hTex, devilHdPages, "assets/devil_hd_v1_%d.gu", hdActive);
         initBank(bgPages, bTex, devilBgHqPages, "assets/devil_bghq_v1_%d.gu", bgActive);
     }
 
@@ -76,7 +84,25 @@ struct DevilExtraDetail {
         }
     }
 
+    void predictHd(bool p1, int id, DevilStream &stream) {
+        if (!hdActive || unsigned(id) >= unsigned(p1 ? int(DEVIL_P1_ANIM_COUNT) : int(DEVIL_P3_ANIM_COUNT))) return;
+        const auto &anim = p1 ? DEVIL_P1_ANIMS[id] : DEVIL_P3_ANIMS[id];
+        const auto tiles = (p1 ? devilHd1 : devilHd3) + anim.start;
+        for (int i = 0; i < anim.count; ++i) {
+            if (tiles[i].page) {
+                stream.add(hdPages[tiles[i].page - 1]);
+                break;
+            }
+        }
+    }
+
     bool pump() {
+        for (int i = 0; i < devilHdPages; ++i) {
+            if (hdWanted[i]) {
+                hdWanted[i] = false;
+                if (queue_page(hdPages[i], true)) return true;
+            }
+        }
         for (int i = 0; i < devilPropsPages; ++i) {
             if (propWanted[i]) {
                 propWanted[i] = false;
@@ -90,6 +116,31 @@ struct DevilExtraDetail {
             }
         }
         return false;
+    }
+
+    const Sprite *hd(bool p1, int id, int local, DevilSpriteFrame &f) {
+        if (!hdActive) return nullptr;
+        const auto &anim = p1 ? DEVIL_P1_ANIMS[id] : DEVIL_P3_ANIMS[id];
+        if (unsigned(local) >= unsigned(anim.count)) return nullptr;
+        const auto tiles = (p1 ? devilHd1 : devilHd3) + anim.start;
+        const auto &t = tiles[local];
+        for (int j = local + 1; j < anim.count && j <= local + 5; ++j) {
+            if (tiles[j].page && tiles[j].page != t.page) {
+                hdWanted[tiles[j].page - 1] = true;
+                break;
+            }
+        }
+        if (!t.page) return nullptr;
+        const Sprite &s = hdPages[t.page - 1];
+        if (s.tex->slot < 0) {
+            hdWanted[t.page - 1] = true;
+            ++hdMiss;
+            return nullptr;
+        }
+        ++hdHits;
+        f.page = 0;
+        f.x = t.x; f.y = t.y; f.w = t.w; f.h = t.h;
+        return &s;
     }
 
     const Sprite *prop(bool p1, int id, int local, DevilSpriteFrame &f) {

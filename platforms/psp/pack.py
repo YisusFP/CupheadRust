@@ -112,10 +112,13 @@ def main():
                 copied_detail += 1
     from pack_devil_props import build as build_devil_props
     from pack_devil_bg_hq import build as build_devil_bg_hq
+    from pack_devil_hd import build as build_devil_hd
     if not (OUT / "devil_props_v1_0.gu").is_file() or not (HERE / "devil_props_tiles.inc").is_file():
         build_devil_props(OUT)
     if not (OUT / "devil_bghq_v1_0.gu").is_file() or not (HERE / "devil_bg_tiles.inc").is_file():
         build_devil_bg_hq(OUT)
+    if not (OUT / "devil_hd_v1_0.gu").is_file() or not (HERE / "devil_hd_tiles.inc").is_file():
+        build_devil_hd(OUT)
     if copied_detail:
         print(f"PSP Devil detail packs copied: {copied_detail} pages")
     build_banks(SOURCE, OUT)
