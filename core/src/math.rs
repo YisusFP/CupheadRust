@@ -74,6 +74,12 @@ pub fn ceilf(x: f32) -> f32 {
     unsafe { c_ceilf(x) }
 }
 
+/// Equivalente a f32::round() (mitad lejos de cero), disponible tambien sin std.
+#[inline]
+pub fn roundf(x: f32) -> f32 {
+    if x >= 0.0 { floorf(x + 0.5) } else { ceilf(x - 0.5) }
+}
+
 /// Equivalente a f32::rem_euclid(360.0), disponible tambien sin std.
 #[inline]
 pub fn wrap_degrees(angle: f32) -> f32 {

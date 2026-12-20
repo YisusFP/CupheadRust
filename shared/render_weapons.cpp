@@ -47,8 +47,9 @@ static void draw_spark(SDL_Renderer *r,const WeaponShotView& s){
     const auto& a=WEAPONS_ANIMS[clips[s.kind-FX_MUZZLE_SPREAD]];
     int index=int(s.t*(s.kind==FX_MUZZLE_HOMING?24.f:20.f)+0.0001f);
     if(index>=a.count)index=a.count-1;
-    const bool left=(s.sub&2)!=0;
-    draw_frame(r,WEAPONS_FRAMES[a.start+index],to_screen_fx(s.x),to_screen_fy(s.y),left?180.:0.,1.f,left);
+    const float rad = s.rot * 3.14159265f / 180.0f;
+    const bool left = std::cos(rad) < -0.01f;
+    draw_frame(r,WEAPONS_FRAMES[a.start+index],to_screen_fx(s.x),to_screen_fy(s.y),-(double)s.rot,1.f,left);
 }
 static bool muzzle(const WeaponShotView& s){
     return s.kind>=FX_MUZZLE_SPREAD && s.kind<=FX_MUZZLE_BOOMERANG;
@@ -132,16 +133,12 @@ void draw_weapon_shots(SDL_Renderer *r, const GameState &state)
         }
         int anim = -1;
         bool rotates = true;
-#ifdef __PSP__
         // The packed view changes indices when an unrelated projectile dies.
         // Keep a stable clock for loops without their own age.
         float t = s.t;
         if (s.kind == SHOT_CHARGE || s.kind == SHOT_BOUNCER || s.kind == SHOT_BOUNCER_EX ||
             s.kind == SHOT_BOOMERANG || s.kind == SHOT_SPREAD_EX)
             t = state.world_time;
-#else
-        float t = s.t > 0.0f ? s.t : state.world_time + (float)i * 0.0417f; // desfase para que no vayan en paso
-#endif
         switch (s.kind)
         {
 #ifdef __PSP__

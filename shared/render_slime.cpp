@@ -287,7 +287,7 @@ static void draw_slime_fx(SDL_Renderer *r, const Assets &assets, const GameState
     }
     else if (sl.tomb_dust == 3)
     {
-        draw_slime_anim(r, assets, TOMB_DUST_END, sl.fx_dust_t, state.enemy.x, dust_y, false, false);
+        draw_slime_anim(r, assets, TOMB_DUST_END, sl.fx_dust_t, state.enemy.x, dust_y, dirt_flip, false);
     }
 }
 
@@ -295,9 +295,9 @@ static bool tombstone_in_front(const SlimeState &sl)
 {
     if (sl.mode != SLIME_MODE_TOMB || sl.tomb_smash_timer <= 0.0f)
         return false;
-    // Tombstone/Front (slime_tomb_smash_0009..0011) se activa en Effects entre 0.167 y 0.417 s.
+    // Tombstone/Front (slime_tomb_smash_0009..0011) ocupa los indices 9..14 del clip TOMB_SMASH.
     int frame = pick_anim_frame(SLIME_ANIMS[TOMB_SMASH], sl.tomb_smash_timer, false);
-    return frame >= 4 && frame <= 9;
+    return frame >= 9 && frame <= 14;
 }
 
 static void draw_slime_tombstone(SDL_Renderer *r, const Assets &assets, const GameState &state)

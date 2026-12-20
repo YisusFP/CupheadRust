@@ -57,8 +57,8 @@ void draw_f(SDL_Renderer *r, const Sprite *pages, const SpriteFrame &f, float wx
         SDL_SetTextureAlphaMod(tex, alpha);
     const int fl = (flip ? SDL_FLIP_HORIZONTAL : 0) | (flip_y ? SDL_FLIP_VERTICAL : 0);
     SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, (SDL_RendererFlip)fl);
-    if (hit_flash) // HitFlash.flash_cr: color de dano encima del mismo cuadro (sin giro en los objetivos)
-        draw_hit_flash(r, tex, src, dst, 0.0, (SDL_RendererFlip)fl);
+    if (hit_flash) // HitFlash.flash_cr: color de dano encima del mismo cuadro y pivote
+        draw_hit_flash(r, tex, src, dst, angle, (SDL_RendererFlip)fl, &pivot);
     if (alpha != 255)
         SDL_SetTextureAlphaMod(tex, 255);
 }
@@ -399,20 +399,26 @@ void draw_slot_bullets(SDL_Renderer *r, const Assets &a, const FrogsView &v)
         }
         case 2: // bisonte: llama chica a los 0.1 s y grande al acercarse el jugador
         {
-            draw_morph(r, a, SLOT_BISON_IDLE, t, true, o.x, o.y, false);
             const bool big = (o.flag2 & 1) != 0, on = (o.flag2 & 2) != 0;
-            if (on)
-            {
-                const double ang = o.flag ? 0.0 : 180.0;
-                const float fy = o.flag ? o.y + 30.0f : o.y + 30.0f - 115.0f;
-                const float lg = FROGS_MORPH_ANIMS[SLOT_BISON_LARGE].count / FROGS_MORPH_ANIMS[SLOT_BISON_LARGE].fps;
+            const double ang = o.flag ? 0.0 : 180.0;
+            const float fy = o.flag ? o.y + 30.0f : o.y + 30.0f - 115.0f;
+            const float lg = FROGS_MORPH_ANIMS[SLOT_BISON_LARGE].count / FROGS_MORPH_ANIMS[SLOT_BISON_LARGE].fps;
+            auto draw_flame = [&]() {
+                if (!on)
+                    return;
                 if (big && o.extra < lg) // Big: large y luego large_loop
                     draw_morph(r, a, SLOT_BISON_LARGE, o.extra, false, o.x, fy, false, 1.0f, ang);
                 else if (big)
                     draw_morph(r, a, SLOT_BISON_LARGE_LOOP, o.extra - lg, true, o.x, fy, false, 1.0f, ang);
                 else
                     draw_morph(r, a, SLOT_BISON_SMALL, t, true, o.x, fy, false, 1.0f, ang);
-            }
+            };
+            // FrogsLevelBisonBullet.cs: la llama hacia abajo (!o.flag) va detras del cuerpo.
+            if (!o.flag)
+                draw_flame();
+            draw_morph(r, a, SLOT_BISON_IDLE, t, true, o.x, o.y, false);
+            if (o.flag)
+                draw_flame();
             draw_morph(r, a, SLOT_BISON_TOP, t, true, o.x, o.y, false);
             break;
         }

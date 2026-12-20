@@ -82,7 +82,7 @@ void draw_devil_hell_bg(SDL_Renderer *r, const GameState &state, const Assets &a
     if (tv.p2_alpha <= 0.0f)
         return;
     const Uint8 alpha = (Uint8)(tv.p2_alpha * 255.0f + 0.5f);
-    const float cam_x = state.cam_x, cam_y = state.devil.cam_y_off;
+    const float cam_x = state.cam_x + state.shake_x, cam_y = state.devil.cam_y_off + state.shake_y;
     for (const HellLayer &l : HELL_LAYERS)
     {
         const float bx = cam_x * l.pct, by = cam_y * l.pct + l.y;

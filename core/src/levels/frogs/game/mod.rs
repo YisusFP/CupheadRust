@@ -182,6 +182,7 @@ pub fn update(state: &mut GameState, dt: f32) {
         g.sfx |= one;
         g.loops = lp;
     }
+    let step_fx = !won || g.dead_t > 0.0;
     if won {
         // En el cuadro exacto del K.O. (dead_t == 0), el jugador si cae pero las balas aun no avanzan
         // (Steam frogs 232809 f5658, 181624 f5158, 181003 f4870/f4910).
@@ -194,14 +195,16 @@ pub fn update(state: &mut GameState, dt: f32) {
     g.sim.flash.step();
     g.short_anim_t = g.sim.short.anim_t;
     g.tall_anim_t = g.sim.tall.anim_t;
-    g.morph_anim_t += dt;
-    let (sim_ref, fa, ca, ffa, coa, sla) =
-        (g.sim, &mut g.fire_age, &mut g.clap_age, &mut g.firefly_age, &mut g.coin_age, &mut g.slot_age);
-    age(fa, |i| sim_ref.fireballs[i].alive, dt);
-    age(ca, |i| sim_ref.claps[i].alive, dt);
-    age(ffa, |i| sim_ref.fireflies[i].alive, dt);
-    age(coa, |i| sim_ref.morphed.coins[i].alive, dt);
-    age(sla, |i| sim_ref.morphed.bullets[i].alive, dt);
+    if step_fx {
+        g.morph_anim_t += dt;
+        let (sim_ref, fa, ca, ffa, coa, sla) =
+            (g.sim, &mut g.fire_age, &mut g.clap_age, &mut g.firefly_age, &mut g.coin_age, &mut g.slot_age);
+        age(fa, |i| sim_ref.fireballs[i].alive, dt);
+        age(ca, |i| sim_ref.claps[i].alive, dt);
+        age(ffa, |i| sim_ref.fireflies[i].alive, dt);
+        age(coa, |i| sim_ref.morphed.coins[i].alive, dt);
+        age(sla, |i| sim_ref.morphed.bullets[i].alive, dt);
+    }
     let (hp, shake, force) = (g.sim.hp, g.sim.shake, g.sim.fan_force);
     let (once, prev_shake) = (g.sim.shake_once, g.prev_shake);
     g.sim.shake_once = 0.0;

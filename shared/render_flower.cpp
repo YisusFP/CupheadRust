@@ -51,7 +51,7 @@ void draw_f(SDL_Renderer *r, const Sprite *pages, const SpriteFrame &f, float wx
         SDL_SetTextureAlphaMod(tex, alpha);
     SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, SDL_FLIP_NONE);
     if (flash)
-        draw_hit_flash(r, tex, src, dst, angle, SDL_FLIP_NONE);
+        draw_hit_flash(r, tex, src, dst, angle, SDL_FLIP_NONE, &pivot);
     if (alpha != 255)
         SDL_SetTextureAlphaMod(tex, 255);
 }
@@ -248,7 +248,7 @@ void draw_shots(SDL_Renderer *r, const Assets &a, const FlowerView &v)
         if (!o.alive)
             continue;
         const SpriteAnimDef &d = FLOWER_PUFF_ANIMS[FLP_PUFF];
-        const int k = std::min((int)d.count - 1, (int)(o.age * d.fps));
+        const int k = std::max(0, std::min((int)d.count - 1, (int)(o.age * d.fps)));
         const SpriteFrame &f = FLOWER_PUFF_FRAMES[d.start + k];
         SDL_Texture *tex = a.flower_puff[f.page].tex;
         if (!tex)

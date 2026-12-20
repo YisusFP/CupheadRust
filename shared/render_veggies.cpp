@@ -383,10 +383,11 @@ void draw_radish(SDL_Renderer *r, const GameState &state, const Assets &assets)
     float draw_x = flip_x ? (sx - (float)f.ox - (float)f.w) : (sx + (float)f.ox);
     SDL_FRect dst = {draw_x, sy + (float)f.oy, (float)f.w, (float)f.h};
     SDL_RendererFlip flip = flip_x ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE;
+    SDL_FPoint pivot = {sx - draw_x, -((float)f.oy)};
     double rot = (rad.anim_id == 1) ? (double)(-rad.rot * (360.0f / 3.14159265f)) : 0.0;
-    SDL_RenderCopyExF(r, tex, &src, &dst, rot, nullptr, flip);
+    SDL_RenderCopyExF(r, tex, &src, &dst, rot, &pivot, flip);
     if (rad.hit_flash > 0.083f)
-        draw_hit_flash(r, tex, src, dst, rot, flip);
+        draw_hit_flash(r, tex, src, dst, rot, flip, &pivot);
 }
 
 void draw_enemy_bullet(SDL_Renderer *r, const GameState &state, const Assets &assets)
@@ -413,9 +414,7 @@ void draw_enemy_bullet(SDL_Renderer *r, const GameState &state, const Assets &as
         else
         {
             anims = CARROT_ANIMS; frames = CARROT_FRAMES; pages = assets.carrot;
-            aid = (eb.kind == 2) ? CARROT_BOMB
-                : (eb.kind == 4) ? ((i & 1) ? CARROT_BOMB_DEATH_B : CARROT_BOMB_DEATH)
-                                 : CARROT_RING;
+            aid = CARROT_RING;
         }
         if (eb.kind == 2 || eb.kind == 4)
         {
@@ -457,15 +456,7 @@ void draw_enemy_bullet(SDL_Renderer *r, const GameState &state, const Assets &as
         const SpriteFrame &f = frames[anim.start + local_frame];
         const float x = to_screen_fx(eb.x);
         const float y = to_screen_fy(eb.y);
-        if (eb.kind == 2)
-        {
-            double angle = (double)(std::atan2(-eb.vy, eb.vx) * (180.0f / 3.14159265f) - 90.0f);
-            draw_rotated_sprite_frame(r, pages, f, x, y, angle);
-        }
-        else
-        {
-            draw_sprite_frame(r, pages, f, x, y, false, false);
-        }
+        draw_sprite_frame(r, pages, f, x, y, false, false);
     }
 }
 
@@ -580,7 +571,8 @@ void draw_vfx(SDL_Renderer *r, const GameState &state, const Assets &assets, boo
                 continue;
             SDL_Rect src = {f.x, f.y, f.w, f.h};
             SDL_FRect dst = {sx + (float)f.ox, sy + (float)f.oy, (float)f.w, (float)f.h};
-            SDL_RenderCopyExF(r, tex, &src, &dst, (double)v.rot, nullptr, SDL_FLIP_NONE);
+            SDL_FPoint pivot = {(float)-f.ox, (float)-f.oy};
+            SDL_RenderCopyExF(r, tex, &src, &dst, (double)v.rot, &pivot, SDL_FLIP_NONE);
         }
         else if (v.kind == VFX_EX_DUST)
         {

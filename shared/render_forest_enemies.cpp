@@ -192,10 +192,12 @@ void draw_forest_enemy(SDL_Renderer *r, const Assets &a, const ForestEnDraw &d)
     if (d.flash)
     {
         // HitFlash: el material suma damageColor (0.603, 0.957, 1) al sprite mientras dura el destello
+        SDL_BlendMode prev_blend = SDL_BLENDMODE_BLEND;
+        SDL_GetTextureBlendMode(tex, &prev_blend);
         SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_ADD);
         SDL_SetTextureColorMod(tex, 154, 244, 255);
         SDL_RenderCopyExF(r, tex, &src, &dst, -d.rot, &pivot, (SDL_RendererFlip)flip);
         SDL_SetTextureColorMod(tex, 255, 255, 255);
-        SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+        SDL_SetTextureBlendMode(tex, prev_blend);
     }
 }

@@ -220,12 +220,15 @@ static void draw_devil_attacks(SDL_Renderer *r, const GameState &state, const As
     // 1. Brazos de Carnero (Clap)
     if (d.arm_state != 0)
     {
-        float at = (d.arm_anim == DEVIL_P1_ARM_CLAP) ? d.arm_timer : state.world_time;
+        // Evita el salto de 3 cuadros cuando arm_timer pasa de 0.17..0.20 a 0.0 al entrar a sub_phase=3.
+        float at = (d.arm_anim == DEVIL_P1_ARM_CLAP && d.arm_state == 2) ? d.arm_timer : state.world_time;
+        if (d.arm_anim == DEVIL_P1_ARM_CLAP && d.arm_state == 1)
+            at = 0.0f;
         draw_devil_anim(r, assets.devil_p1, d.arm_anim, at, d.arm_left_x, -194.0f, false, false);
         draw_devil_anim(r, assets.devil_p1, d.arm_anim, at, d.arm_right_x, -194.0f, true, false);
     }
 
-    // 2. Cabeza de AraÃƒÂ±a (Spider_Head: comparte HitFlash con Sitting_Devil!)
+    // 2. Cabeza de Araña (Spider_Head: comparte HitFlash con Sitting_Devil!)
     if (d.spider_active)
     {
         draw_devil_anim(r, assets.devil_p1, d.spider_anim, d.spider_timer,

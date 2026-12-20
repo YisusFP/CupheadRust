@@ -105,23 +105,34 @@ void draw_boss(SDL_Renderer *r, const BlimpAtlas &a, const BlimpAtlas &x, const 
         return;
     // HitFlash de BlimpLady (lady_flags & 16): tiñe a la jefa y a SagCloudTop/SagCloudBottom/GeminiTop.
     const bool flash = (v.lady_flags & 16) != 0 || v.lady_state == 8;
-    // Orden de la escena (m_SortingOrder): SagCloudBottom 0, BlimpLady 1, GeminiTop 3, SagArrow 4,
-    // IntroLayer2Clouds 4, SagCloudTop 5. GeminiTop/SagArrow/SagCloudTop son hijos que anima el mismo clip.
+    const bool gem_front = (v.lady_flags & 128) != 0;
+    const bool gem_top_front = (v.lady_flags & 64) != 0;
+    auto draw_gemini = [&]() {
+        if (!v.gemini_on)
+            return;
+        blimp_draw_anim(r, a, BL_BASE_BG + v.gemini_anim, v.gemini_t, v.gemini_x, v.gemini_y, false,
+                        -(double)v.gemini_rot, 255, false);
+        if (v.gemini_anim == 1)
+            blimp_draw_anim(r, a, BL_BASE_BG_L1 + 1, v.gemini_t, v.gemini_x, v.gemini_y, false, -(double)v.gemini_rot,
+                            220);
+    };
+    if (!gem_front)
+        draw_gemini();
+    // Orden de la escena (m_SortingOrder): SagCloudBottom 0, BlimpLady 1, GeminiTop 3 (o detras segun lady_flags & 64),
+    // SagArrow 4, IntroLayer2Clouds 4, SagCloudTop 5.
     blimp_draw_anim(r, a, BL_BASE_BL_L2 + v.l2, v.l2_t, v.lady_x, v.lady_y, false, 0.0, 255, flash);
+    if (!gem_top_front)
+        blimp_draw_anim(r, x, BLX_BASE_C_GEMTOP + v.lady_anim, v.lady_anim_t, v.lady_x, v.lady_y, false, 0.0, 255, flash);
     blimp_draw_anim(r, a, BL_BASE_BL + v.lady_anim, v.lady_anim_t, v.lady_x, v.lady_y, false, 0.0, 255, flash);
     blimp_draw_anim(r, a, BL_BASE_BL_L3 + v.l3, v.l3_t, v.lady_x, v.lady_y, false, 0.0, 255, flash);
-    blimp_draw_anim(r, x, BLX_BASE_C_GEMTOP + v.lady_anim, v.lady_anim_t, v.lady_x, v.lady_y, false, 0.0, 255, flash);
+    if (gem_top_front)
+        blimp_draw_anim(r, x, BLX_BASE_C_GEMTOP + v.lady_anim, v.lady_anim_t, v.lady_x, v.lady_y, false, 0.0, 255, flash);
     // SagArrow: hijo en (164.2, 1.5)
     blimp_draw_anim(r, x, BLX_BASE_C_SAGARROW + v.lady_anim, v.lady_anim_t, v.lady_x + 164.2f, v.lady_y + 1.5f);
     blimp_draw_anim(r, a, BL_BASE_BL_L1 + v.l1, v.l1_t, v.lady_x, v.lady_y);
     blimp_draw_anim(r, x, BLX_BASE_C_SAGTOP + v.l2, v.l2_t, v.lady_x, v.lady_y, false, 0.0, 255, flash);
-    if (v.gemini_on)
-    {
-        blimp_draw_anim(r, a, BL_BASE_BG + v.gemini_anim, v.gemini_t, v.gemini_x, v.gemini_y, false,
-                        -(double)v.gemini_rot, 255, true);
-        blimp_draw_anim(r, a, BL_BASE_BG_L1 + 1, v.gemini_t, v.gemini_x, v.gemini_y, false, -(double)v.gemini_rot,
-                        220);
-    }
+    if (gem_front)
+        draw_gemini();
 }
 
 void draw_moon(SDL_Renderer *r, const BlimpAtlas &a, const BlimpAtlas &x, const BlimpView &v)
@@ -302,6 +313,22 @@ void draw_blimp_world(SDL_Renderer *r, const GameState &state, const Assets &ass
     }
     draw_boss(r, atlas, extra, v);
     draw_moon(r, atlas, extra, v);
+    // Explosiones de K.O. (VFX_BOSS_EXPLO) generadas por knockout()
+    for (int i = 0; i < MAX_VFX; i++)
+    {
+        const Vfx &fx = state.vfx[i];
+        if (!fx.active || fx.kind != VFX_BOSS_EXPLO)
+            continue;
+        const SpriteAnimDef &ea = EXPLO_ANIMS[BOSS_EXPLO];
+        const SpriteFrame &ef = EXPLO_FRAMES[ea.start + pick_anim_frame(ea, fx.anim_time, false)];
+        SDL_Texture *etex = assets.explo[ef.page].tex;
+        if (!etex)
+            continue;
+        const float es = (fx.variant == 1 ? 0.55f : 1.0f) * g_cam_zoom;
+        const SDL_Rect esrc = {ef.x, ef.y, ef.w, ef.h};
+        const SDL_FRect edst = {to_screen_fx(fx.x) + ef.ox * es, to_screen_fy(fx.y) + ef.oy * es, ef.w * es, ef.h * es};
+        SDL_RenderCopyF(r, etex, &esrc, &edst);
+    }
     draw_blimp_objects(r, atlas, extra, v, now);
     draw_plane(r, state, atlas, extra, v, now);
     draw_blimp_foreground(r, assets.blimp, v, now);

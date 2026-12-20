@@ -266,8 +266,8 @@ void draw_tree_world(SDL_Renderer *r, const GameState &state, const Assets &asse
     }
     draw_enemies_before(r, assets, PLAYER_LAYER, 0);
 
-    // LevelPlayerShadow: la sombra cae en el suelo que encontro el raycast del motor.
-    if (!state.grounded && state.hp > 0 && v.down_y > -9000.0f)
+    // LevelPlayerShadow: la sombra cae en el suelo que encontro el raycast del motor (tambien en dash en suelo).
+    if ((!state.grounded || state.dash_timer > 0.0f) && state.hp > 0 && v.down_y > -9000.0f)
     {
         static GameState shadow_state;
 #ifdef CUPHEAD_PSP_OPT

@@ -132,7 +132,7 @@ static const SpriteAnimDef SLIME_ANIMS[SLIME_ANIM_COUNT] = {
     { 684,  20, 24.0f, false }, // TOMB_SLAM_BACK
     { 704,   4, 24.0f, false }, // QMARK_A_START
     { 708,   4, 24.0f, true  }, // QMARK_A_LOOP
-    { 712,   4, 24.0f, true  }, // QMARK_A_END
+    { 712,   4, 24.0f, false }, // QMARK_A_END
     { 716,   4, 24.0f, false }, // QMARK_B_START
     { 720,   4, 24.0f, true  }, // QMARK_B_LOOP
     { 724,   4, 24.0f, false }, // QMARK_B_END

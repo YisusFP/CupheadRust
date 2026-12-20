@@ -209,21 +209,21 @@ static const SpriteAnimDef FLOWER_ANIMS[FLOWER_ANIM_COUNT] = {
     { 353,   8, 24.0f, true  }, // FL_BOOM_L1_0_IDLE
     { 361,   8, 24.0f, true  }, // FL_BUL_0_SPIN
     { 369,   4, 12.0f, true  }, // FL_BUL_1_IDLE
-    { 373,  11, 24.0f, true  }, // FL_BUL_2_FLOWERBULLETPOOF
-    { 384,   6, 24.0f, true  }, // FL_CHOMP_0_SPROUTSTART
-    { 390,   4, 12.0f, true  }, // FL_CHOMP_1_SPROUTEND
+    { 373,  11, 24.0f, false }, // FL_BUL_2_FLOWERBULLETPOOF
+    { 384,   6, 24.0f, false }, // FL_CHOMP_0_SPROUTSTART
+    { 390,   4, 12.0f, false }, // FL_CHOMP_1_SPROUTEND
     { 394,   0, 24.0f, false }, // FL_CHOMP_2_OFF
     { 394,   0, 24.0f, false }, // FL_CHOMP_L1_0_OFF
     { 394,   0, 24.0f, false }, // FL_CHOMP_L1_1_TRIGGERPLANT
     { 394,   9, 24.0f, true  }, // FL_CHOMP_L1_2_IDLE1
     { 403,  10, 24.0f, true  }, // FL_CHOMP_L1_3_IDLE2
     { 413,  11, 24.0f, true  }, // FL_CHOMP_L1_4_IDLE3
-    { 424,   3, 12.0f, true  }, // FL_CHOMP_L1_5_DEATH
+    { 424,   3, 12.0f, false }, // FL_CHOMP_L1_5_DEATH
     { 427,   0, 24.0f, false }, // FL_CLOUD_0_IDLE
     { 427,   0, 24.0f, true  }, // FL_CLOUD_1_EXPLODING
     { 427,   0, 24.0f, false }, // FL_EXPLO_0_OFF
-    { 427,  12, 12.0f, true  }, // FL_EXPLO_1_CHOMPERDEATH
-    { 439,  14, 12.0f, true  }, // FL_EXPLO_2_MINIFLOWERDEATH
+    { 427,  12, 12.0f, false }, // FL_EXPLO_1_CHOMPERDEATH
+    { 439,  14, 12.0f, false }, // FL_EXPLO_2_MINIFLOWERDEATH
     { 453,   0, 24.0f, false }, // FL_EXPLO_3_DEATH
     { 453,   5, 24.0f, true  }, // FL_MINI_0_SPROUT
     { 458,   8, 12.0f, true  }, // FL_MINI_1_FLYLOOPRED
@@ -231,15 +231,15 @@ static const SpriteAnimDef FLOWER_ANIMS[FLOWER_ANIM_COUNT] = {
     { 474,  32, 12.0f, true  }, // FL_MINI_3_SHOOTINGLOOPRED
     { 506,  32, 12.0f, true  }, // FL_MINI_4_SHOOTINGLOOPBLUE
     { 538,  20, 12.0f, true  }, // FL_MINI_5_TRANSITIONREDTOBLUE
-    { 558,   3, 12.0f, true  }, // FL_MINI_6_DEATH
+    { 558,   3, 12.0f, false }, // FL_MINI_6_DEATH
     { 561,   0, 24.0f, false }, // FL_MINI_7_OFF
     { 561,   4, 24.0f, true  }, // FL_MBUL_0_IDLE
-    { 565,   5, 12.0f, true  }, // FL_MBUL_1_DEATH
+    { 565,   5, 12.0f, false }, // FL_MBUL_1_DEATH
     { 570,   8, 24.0f, true  }, // FL_POLLEN_0_IDLE
     { 578,   8, 24.0f, true  }, // FL_POLLEN_1_PINKIDLE
     { 586,   0, 24.0f, false }, // FL_SEED_0_SEEDFALLING
-    { 586,   4, 24.0f, true  }, // FL_SEED_1_GROUNDBURSTEND
-    { 590,   6, 12.0f, true  }, // FL_SEED_2_GROUNDBURSTSTART
+    { 586,   4, 24.0f, false }, // FL_SEED_1_GROUNDBURSTEND
+    { 590,   6, 12.0f, false }, // FL_SEED_2_GROUNDBURSTSTART
     { 596,   0, 24.0f, false }, // FL_SEED_3_OFF
     { 596,  22, 12.0f, true  }, // FL_SEED_4_VENUSFALLINGONE
     { 618,  22, 12.0f, true  }, // FL_SEED_5_VENUSFALLINGTWO
@@ -262,13 +262,13 @@ static const SpriteAnimDef FLOWER_ANIMS[FLOWER_ANIM_COUNT] = {
     { 824,  34, 12.0f, true  }, // FL_SEED_L1_2_VINESPROUTA
     { 858,  34, 12.0f, true  }, // FL_SEED_L1_3_VINESPROUTB
     { 892,  36, 12.0f, true  }, // FL_SEED_L1_4_VINESPROUTC
-    { 928,   4, 12.0f, true  }, // FL_SEED_L1_5_GROUNDBURST
-    { 932,   6, 24.0f, true  }, // FL_VENUS_0_SPAWN
+    { 928,   4, 12.0f, false }, // FL_SEED_L1_5_GROUNDBURST
+    { 932,   6, 24.0f, false }, // FL_VENUS_0_SPAWN
     { 938,   2, 12.0f, true  }, // FL_VENUS_1_PATHASTART
     { 940,   2, 12.0f, true  }, // FL_VENUS_2_PATHBSTART
     { 942,   5, 24.0f, true  }, // FL_VENUS_3_PATHACHOMP1
     { 947,   5, 12.0f, true  }, // FL_VENUS_4_PATHBCHOMP1
-    { 952,  12, 12.0f, true  }, // FL_VENUS_5_DEATH
+    { 952,  12, 12.0f, false }, // FL_VENUS_5_DEATH
     { 964,   0, 24.0f, false }, // FL_VENUS_6_OFF
     { 964,   6, 12.0f, true  }, // FL_VENUS_7_PATHACHOMP2
     { 970,   7, 12.0f, true  }, // FL_VENUS_8_PATHACHOMP3
@@ -311,9 +311,9 @@ static const SpriteAnimDef FLOWER_ANIMS[FLOWER_ANIM_COUNT] = {
     { 1332,  34, 12.0f, true  }, // FL_X_SPROUT_A
     { 1366,  34, 12.0f, true  }, // FL_X_SPROUT_B
     { 1400,  36, 12.0f, true  }, // FL_X_SPROUT_C
-    { 1436,  12, 12.0f, true  }, // FL_X_CHOMP_DEATH_EXPLO
-    { 1448,  14, 12.0f, true  }, // FL_X_MINI_DEATH_EXPLO
-    { 1462,   5, 12.0f, true  }, // FL_X_MBUL_DEATH
+    { 1436,  12, 12.0f, false }, // FL_X_CHOMP_DEATH_EXPLO
+    { 1448,  14, 12.0f, false }, // FL_X_MINI_DEATH_EXPLO
+    { 1462,   5, 12.0f, false }, // FL_X_MBUL_DEATH
     { 1467,   3, 12.0f, true  }, // FL_X_BOOM_SHADOW
     { 1470,  46, 12.0f, true  }, // FL_BG_TWINKLE
     { 1516,   1, 12.0f, false }, // FL_BG_0
