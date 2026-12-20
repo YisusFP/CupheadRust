@@ -51,7 +51,7 @@ Plantilla:
 - Decisiones: lógica separada de la interfaz (`panel_core`); las funciones `check_take`, `session` y `psp_live` siguen accesibles desde `panel` para `test_panel.py`, que no se tocó. El estado de ventana se guarda en `ConsolaPSP\panel_estado.json`, fuera de Git. Cancelar mata el árbol de procesos con `taskkill /T /F`.
 - Descartado: cambiar los scripts que el panel ejecuta o la lógica de las pestañas; solo cambió su presentación.
 - Verificado: en Linux con Xvfb (python3.12 + tk), `python3 -m unittest test_panel test_panel_ui` 9/9 OK, capturas de las 8 pestañas a 1020×880 y 880×660, cancelación real de un proceso de 30 s y desplazamiento con la rueda. NO verificado en Windows (DPI, `taskkill`, chip del monitor con `tasklist`, GameSir, `panel_estado.json`).
-- Estado: integrado en `main`.
+- Estado: integrado en `main` (commit `f6c2fe5`).
 - Pendiente: probar el panel en Windows con `python tools\panel\panel.py` y avisar de cualquier detalle visual o de DPI.
 
 ## 2026-12-20 02:08 · Antigravity · Nitidez 1.0× de El Diablo en Fase 4, ataques y cambios de fase (`cry_v1` + `devil_hd_v1`)
