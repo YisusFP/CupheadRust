@@ -27,6 +27,13 @@ SDL_Texture *psp_devil_bg_detail(bool bg2, int id, SDL_Rect &src) {
 }
 const Sprite* psp_attack_detail(bool first,int id,int local,DevilSpriteFrame& frame){
     if(!first)if(auto page=actors.demon(id,local,frame))return page;
+#ifdef CUPHEAD_LIVE
+    // The 250px override undersamples the dragon relative to atk_v1.
+    if(first && id==DEVIL_P1_DRAGON_ATK && attacks.active){
+        if(auto page=attacks.get(true,id,local,frame))return page;
+        return devilExtra.hd(first,id,local,frame);
+    }
+#endif
     if(auto page=devilExtra.hd(first,id,local,frame))return page;
     if(auto page=scenes.get(first,id,local,frame))return page;
     if(auto page=devilExtra.prop(first,id,local,frame))return page;
@@ -39,6 +46,9 @@ const Sprite* psp_cry_detail(int id,float t,DevilSpriteFrame& frame){
     return cry.get(id,t,frame);
 }
 static HeadDetail heads;
+#ifdef CUPHEAD_LIVE
+#include "devil_live_detail.h"
+#endif
 const Sprite* psp_devil_ear(bool right,int tick,DevilSpriteFrame& frame){
     return heads.foreground(right,tick,frame);
 }
@@ -265,7 +275,21 @@ static void warm_pose(const Sprite* pages,const SpriteFrame& f){
 
 void warm_cards(bool);
 void advance_cards(const GameState&);
+#ifdef CUPHEAD_LIVE
+static Sprite devilCommon[3];
+static unsigned devilRefresh;
+#endif
 static void warm_opening(unsigned id){
+#ifdef CUPHEAD_LIVE
+    if(id==LEVEL_DEVIL){
+        devilCommon[0]=load_sprite(&renderer,"assets/weapons_atlas_1.gu");
+        devilCommon[1]=load_sprite(&renderer,"assets/weapons_atlas_0.gu");
+        devilCommon[2]=load_sprite(&renderer,"assets/super_fx_atlas_5.gu",SDL_BLENDMODE_BLEND,mugman);
+        for(auto page:devilCommon)warm_page(page);
+        for(int k:{15,16})warm_page(art.devil_p1[k]);
+        devilRefresh=0;
+    }
+#endif
     mug_warm(id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_DEVIL,id==LEVEL_FROGS);
     if(id!=LEVEL_DICE_GATE && id!=LEVEL_SHMUP_TUTORIAL)warm_cards(id==LEVEL_TREE || id==LEVEL_FOREST);
     switch(id){
@@ -416,6 +440,10 @@ void gu_level(uint8_t id) {
         devilExtra.warmThroneBg();
         heads.open();
         cry.open(&renderer);
+#ifdef CUPHEAD_LIVE
+        std::printf("DEVDETAIL cry=%d heads=%d attacks=%d hd=%d\n",
+            cry.enabled,heads.enabled,attacks.active,devilExtra.hdActive);
+#endif
         scenes.open();
         art.cuphead[CUPHEAD_ATLAS_PAGES]=load_sprite(&renderer,"assets/player_scared_atlas.gu");
         break;
@@ -465,6 +493,16 @@ bool queue_page(Sprite sprite,bool asyncOpen);
 // Mismos avisos de la simulacion que phase_assets.cpp y devil_assets.cpp.
 // No se descarta una textura por cambiar de fase: las salidas pueden seguir dibujandola.
 static void anticipate(const GameState& state) {
+#ifdef CUPHEAD_LIVE
+    if(state.level_id==LEVEL_DEVIL && (devilRefresh++ & 7u)==0 && !state.level_won && state.hp>0){
+        for(auto page:devilCommon)live_touch(page);
+        if(!state.devil.underground && state.devil.boss_state<6){
+            for(int k:{15,16})live_touch(art.devil_p1[k]);
+        }else if(state.devil.boss_state!=10){
+            for(int k:{6,7})live_touch(art.devil_p3[k]);
+        }
+    }
+#endif
     const bool inRam=stage_in_ram();
     if(!poll_page()) return;
 #ifdef CUPHEAD_LIVE_ME
@@ -526,7 +564,15 @@ static void anticipate(const GameState& state) {
 #endif
     } else if(state.level_id==LEVEL_DEVIL) {
         if(scenes.pump(state))return;
+#ifdef CUPHEAD_LIVE
+        if(devil_live::lead(state))return;
+        if(state.devil.boss_state==10 && cry.enabled && !state.level_won){
+            devilExtra.pump();
+            return;
+        }
+#else
         if(cry.pump(state.devil.boss_state==10 && !state.level_won))return;
+#endif
         if(stage==1){
             const auto& idle=DEVIL_P1_ANIMS[DEVIL_P1_IDLE];
             while(cursor<idle.count){

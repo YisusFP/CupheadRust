@@ -23,6 +23,7 @@ inline Window w{};
 inline unsigned seq, prev, attempt, phase, lastSync, level=999, scene=Selector;
 inline bool started;
 inline void emit() {
+    const unsigned emitStart=perf::now();
     const auto h=mallinfo();
     std::printf("CH2,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u\n",
         ++seq,prev,level,lastSync,w.n,w.dt,w.peak,w.logic,w.ge,w.io,w.misses,w.errors,
@@ -31,6 +32,9 @@ inline void emit() {
         unsigned(h.fordblks),unsigned(h.ordblks),unsigned(sceKernelMaxFreeMemSize()),
         wavBytes,wavCount,live_texture_count(),live_slot_count());
     std::fflush(stdout);
+    const unsigned emitUs=perf::now()-emitStart;
+    if(emitUs>10000)
+        std::printf("DEVUSB window start=%u us=%u\n",emitStart,emitUs);
     w={};
 }
 inline void flush(){ if(w.n)emit(); }

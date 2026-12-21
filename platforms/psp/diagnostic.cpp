@@ -162,7 +162,11 @@ void end(const GameState &s,bool loading,bool retry){
     // Separate display waits from work on result screens.
     if(!r.mode && dt>16666){
 #ifdef CUPHEAD_LIVE
-        sendSlow(r); // Raw PC samples are independent of the local archive.
+        const unsigned sendStart=now();
+        sendSlow(r);
+        const unsigned sendUs=now()-sendStart;
+        if(devil && sendUs>10000)
+            std::printf("DEVUSB slow start=%u us=%u\n",sendStart,sendUs);
         if(slow.used==256)slow.used=treeperf::compact(slow.data);
 #endif
         slow.push(r);

@@ -44,6 +44,13 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-20 17:26 · Codex · Diablo en CupheadLive, precarga y diagnóstico USB
+- Qué: en Live, predecir las dos capas del llanto con ventana móvil, adelantar ambos lados de bomba y priorizar atk_v1 para el dragón. Conserva la precarga de armas/humo usada en la referencia. DEVDETAIL indica bancos disponibles y DEVUSB identifica envíos de más de 10 ms.
+- Por qué: toma 730B555C, semilla 431617035, 8878 ticks. Referencia 20261220-165731 intento 7 FREE 333 MHz, MATCH 9C822D3D, 200.5 FPS de render. Pico 104349 us en CH2 1663 después de CHS 126761 sin muestra equivalente de trabajo ni fallo de caché en esa ventana. Posible espera USB sin confirmar.
+- Archivos: platforms/psp/{gu_world.cpp,devil_live_detail.h,diagnostic.cpp,live.h}. Solo cambios propios, sobre árbol con ajustes ajenos sin confirmar de bancos HD y Live.
+- Verificado: make LIVE=1 CupheadLive.prx, SHA256 8E21AD7A4314EE82. Prueba de índices del llanto en 325 ticks para ambas curvas y capas, máximo 14 páginas. Sin cambios en Rust, ABI, bancos o instalación.
+- Pendiente: reiniciar PSPLink para medir la misma toma en hardware y comparar capturas por separado. Respaldo local ConsolaPSP/devil333-zaar1atr.
+
 ## 2026-12-20 03:30 · Claude · Panel de herramientas: telemetría, tabla de sesiones y comprobación del PRX (`tools/panel`)
 - Qué: telemetría CH2 en vivo bajo el título (MHz · FPS · nivel · escena · RAM mínima; gris si pasan más de 5 s); tabla ordenable de intentos de combate en Rendimiento con veredicto MATCH/DIVERGED/INTERRUPTED tomado del `.log`; nombre del nivel en `check_take`; SHA-256 corto de `CupheadLive.prx` compilado y de `host` con aviso si difieren; botón «Ajustes PSP (L+R+Start)» en el mando; botones «PSP Casual + Dev» (`build_psp.bat both`), «Resumen perf-diablo» y «Abrir perf-diablo.csv»; arreglos de tooltips en bordes de pantalla, rueda del ratón registrada una sola vez y `PY` con respaldo a `sys.executable`.
 - Por qué: pedido de Yisus (lista de 7 mejoras sobre el rediseño `f6c2fe5`).
