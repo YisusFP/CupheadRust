@@ -356,7 +356,22 @@ void gu_boss_retry(unsigned id){
 
 void open_fast_pages(bool,bool,bool);
 bool spend_prediction();
+#ifdef CUPHEAD_LIVE
+// Host-only A/B controls, sampled once per level. Missing file = full quality.
+int liveDevilProfile;
+static int devilProfile(){
+    int fd=sceIoOpen("host0:/devil_ge.txt",PSP_O_RDONLY,0);
+    if(fd<0)return 0;
+    char s[2]{};
+    int n=sceIoRead(fd,s,sizeof s);
+    sceIoClose(fd);
+    return n==1 && s[0]>='0' && s[0]<='4'?s[0]-'0':0;
+}
+#endif
 void gu_level(uint8_t id) {
+#ifdef CUPHEAD_LIVE
+    liveDevilProfile=id==LEVEL_DEVIL?devilProfile():0;
+#endif
     cache_reset();
     open_fast_pages(nativeMug,id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_VEGGIES || id==LEVEL_FROGS
 #ifdef CUPHEAD_PSP_OPT
@@ -448,6 +463,12 @@ void gu_level(uint8_t id) {
         detail.open(&renderer);
         attacks.open();
         devilExtra.open();
+#ifdef CUPHEAD_LIVE
+        if(liveDevilProfile==1 || liveDevilProfile==4)devilExtra.bgActive=false;
+        if(liveDevilProfile==4)devilExtra.hdActive=devilExtra.propsActive=false;
+        std::printf("DEVGE profile=%d bg=%d hd=%d props=%d\n",liveDevilProfile,
+            devilExtra.bgActive,devilExtra.hdActive,devilExtra.propsActive);
+#endif
         devilExtra.warmThroneBg();
         heads.open();
         cry.open(&renderer);

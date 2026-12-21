@@ -431,10 +431,16 @@ int SDL_RenderCopyExF(SDL_Renderer* r,SDL_Texture* t,const SDL_Rect* src,const S
             const float du=(u2-u)/(x2-x);
             if(x<0){u-=x*du;x=0;}
             if(x2>480.f){u2-=(x2-480.f)*du;x2=480.f;}
-            int n=std::max(1,(int)ceilf((x2-x)/64.f));
+            float step=64.f;
+#ifdef CUPHEAD_LIVE
+            extern int liveDevilProfile;
+            if(liveDevilProfile==2)step=32.f;
+            if(liveDevilProfile==3)step=16.f;
+#endif
+            int n=std::max(1,(int)ceilf((x2-x)/step));
             auto p=(Vertex*)sceGuGetMemory(n*2*sizeof(Vertex));
             for(int j=0;j<n;++j){
-                float right=j+1==n?x2:x+64.f, next=j+1==n?u2:u+64.f*du;
+                float right=j+1==n?x2:x+step, next=j+1==n?u2:u+step*du;
                 p[2*j]={u,v,c,x,y,0};p[2*j+1]={next,v2,c,right,y2,0};
                 x=right;u=next;
             }

@@ -44,6 +44,11 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-20 · Codex · Ensayo GE y catálogo de texturas
+- gu_world.cpp y gu_backend.cpp, solo fragmentos propios en Live. tools/psp_devil_ge.py usa el mismo PRX y toma en práctica, configura por intento host0:/devil_ge.txt y exige DEVGE y MATCH. 0 HD normal, 1 fondo base, 4 sin el banco extra de fondos, props y HD, 2/3 HD con franjas de 32/16 px. Ausencia de archivo conserva HD y 64 px. Mantener intactos los ajustes locales de otros autores.
+- gu_assets.cpp: gu.idx del paquete tiene 942 entradas frente a 640 soportadas. Antes se ignoraba completo. Los seis handles de super_fx se resuelven en ensure_super_fx al primer uso (también humo de dash), fuera del contador de lectura de píxeles. Índice de nombres compactos hasta 1024 manteniendo 50 KiB. No hay causalidad demostrada para los picos de 274/281 ms.
+- Verificado PRX Live 4D3D0F81BD026DA6, lector C++ en MSVC contra todas las cabeceras del paquete y pruebas de límites, secuencia simulada del lanzador. Respaldo ConsolaPSP/ge-8expzcuo. Pendiente salir de la sesión del 19 y medir en PSP: python tools/psp_devil_ge.py ../../ConsolaPSP ../../ConsolaPSP/audit-8-l7nn8eb6/5.bin desde primera fila. Verificar GUINDEX, luego verduras y Goopy en frío. Sin cambios en tarjeta.
+
 ## 2026-12-20 · Codex · Comparación física del 19 y 20
 - PSP_RENDIMIENTO.md §9 y PSP_AUDITORIA.csv, 17 pasadas libres a 333 MHz en PSP-1000. Sesiones 192154-796179 (actual 7654AFDF) y 193617-670420 (19, 9AE4647A). Mismas ocho entradas. Cagney y ambos Run & Gun MATCH en ambas. Diablo 237,49 a 200,55 FPS con firma distinta y espera GE por cuadro +0,75 ms. Investigar con misma lógica. Revisar super_fx_atlas_5 en dos picos aislados.
 - tools/psp_practice.py importa check_take desde panel_core para evitar dependencia de la interfaz rota. Verificado con Goopy y segunda tanda completa. Restaurados PRX y toma del host. Sin instalar ni modificar el juego normal.

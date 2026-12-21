@@ -161,7 +161,32 @@ void release_stage_bank(){
 }
 struct CatalogEntry { char name[64]; Header header; };
 static_assert(sizeof(CatalogEntry)==80);
-CatalogEntry catalog[640];
+// GUI1 on disk has padded 64-byte names. Store only actual names so the
+// full index still fits the original 50 KiB, even with the HD atlases.
+struct CatalogIndex { Header header; unsigned name; };
+CatalogIndex catalog[1024];
+char catalogNames[30*1024];
+static_assert(sizeof catalog+sizeof catalogNames<=640*sizeof(CatalogEntry));
+static bool readCatalog(FILE* f,unsigned n){
+    if(n>sizeof catalog/sizeof *catalog)return false;
+    unsigned used=0;
+    CatalogEntry batch[8];
+    for(unsigned i=0;i<n;){
+        unsigned count=n-i>8?8:n-i;
+        if(fread(batch,sizeof(CatalogEntry),count,f)!=count)return false;
+        for(unsigned j=0;j<count;++j,++i){
+            auto& entry=batch[j];
+            if(!memchr(entry.name,0,sizeof entry.name))return false;
+            unsigned bytes=strlen(entry.name)+1;
+            if(bytes>sizeof catalogNames-used ||
+               (i && strcmp(catalogNames+catalog[i-1].name,entry.name)>=0))return false;
+            memcpy(catalogNames+used,entry.name,bytes);
+            catalog[i]={entry.header,used};
+            used+=bytes;
+        }
+    }
+    return true;
+}
 unsigned catalogCount;
 bool catalogTried;
 bool lookup(const char* path,Header& h){
@@ -171,14 +196,17 @@ bool lookup(const char* path,Header& h){
         if(f){
             char tag[4]; uint32_t n;
             if(fread(tag,4,1,f)==1 && !memcmp(tag,"GUI1",4) && fread(&n,4,1,f)==1
-                && n<=640 && fread(catalog,sizeof(CatalogEntry),n,f)==n) catalogCount=n;
+                && readCatalog(f,n)) catalogCount=n;
+#ifdef CUPHEAD_LIVE
+            std::printf("GUINDEX loaded=%u\n",catalogCount);
+#endif
             fclose(f);
         }
     }
     unsigned lo=0,hi=catalogCount;
     while(lo<hi){
         unsigned mid=(lo+hi)/2;
-        int cmp=strncmp(path,catalog[mid].name,sizeof catalog[mid].name);
+        int cmp=strcmp(path,catalogNames+catalog[mid].name);
         if(!cmp){h=catalog[mid].header;return true;}
         if(cmp<0)hi=mid;else lo=mid+1;
     }
