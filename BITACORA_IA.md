@@ -44,6 +44,12 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-20 17:42 · Codex · CupheadLive Diablo, segunda entrada y validación a 333 MHz
+- Qué: reservar el banco de efectos antes de los WAV pequeños y anticipar páginas de la cabeza en reposo, manteniendo la primera pose de cada bomba. Solo Live, en platforms/psp/{main.cpp,devil_live_detail.h,gu_world.cpp}.
+- Evidencia: registros 20261220-172812-915368 y 20261220-173554-268430 en ConsolaPSP/registros. Ambas revisiones dieron MATCH dos veces con toma 730B555C, 8878 ticks, trayectoria 9C822D3D. Primera revisión al reentrar perdió 5139520 B del heap y mostró error de audio. Segunda DEVAUDIO early=1 ready=1 engine=1 en ambas entradas.
+- Verificado: make LIVE=1 CupheadLive.prx EAA07A0148F3D925, PSP-1000 FREE 333 MHz. Combate sin capturas (intento 1) frente al intento 7 de 165731: 200.5 a 195.0 FPS, fallos de caché 305 a 242, CHS >16.67 ms 73 a 63, pico CH2 104.349 a 30.474 ms. Intro aparte 48.252 ms. Fase 4 22 a 4 CHS. Sin DEVUSB >10 ms, origen anterior sin confirmar.
+- Visual: intento 2 separado, 28 capturas. Mejora dragón 2290/2420, bombas 3714/4494, llanto 7975/8138/8300. Pendiente cabeza borrosa en 5510, y fase 2 suma 21 CHS frente a 18 en la referencia. Sin instalación ni cambios en Rust. Plan de capturas del PC restaurado.
+
 ## 2026-12-20 17:26 · Codex · Diablo en CupheadLive, precarga y diagnóstico USB
 - Qué: en Live, predecir las dos capas del llanto con ventana móvil, adelantar ambos lados de bomba y priorizar atk_v1 para el dragón. Conserva la precarga de armas/humo usada en la referencia. DEVDETAIL indica bancos disponibles y DEVUSB identifica envíos de más de 10 ms.
 - Por qué: toma 730B555C, semilla 431617035, 8878 ticks. Referencia 20261220-165731 intento 7 FREE 333 MHz, MATCH 9C822D3D, 200.5 FPS de render. Pico 104349 us en CH2 1663 después de CHS 126761 sin muestra equivalente de trabajo ni fallo de caché en esa ventana. Posible espera USB sin confirmar.

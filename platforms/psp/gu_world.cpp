@@ -565,7 +565,7 @@ static void anticipate(const GameState& state) {
     } else if(state.level_id==LEVEL_DEVIL) {
         if(scenes.pump(state))return;
 #ifdef CUPHEAD_LIVE
-        if(devil_live::lead(state))return;
+        if(devil_live::lead(state,art))return;
         if(state.devil.boss_state==10 && cry.enabled && !state.level_won){
             devilExtra.pump();
             return;

@@ -534,9 +534,20 @@ int main() {
             if(menu) {
                 gu_level(state.level_id);
                 const bool rg=state.level_id==LEVEL_FOREST || state.level_id==LEVEL_TREE;
+#ifdef CUPHEAD_LIVE
+                // Reserve the contiguous 5 MiB Devil bank before the small WAVs
+                // fragment the heap on a second entry from practice.
+                const bool earlyDevil=state.level_id==LEVEL_DEVIL && open_fight_audio(state.level_id);
+#else
+                constexpr bool earlyDevil=false;
+#endif
                 bank=load_sound_bank(state.level_id==LEVEL_VEGGIES,rg ? int(sceKernelGetSystemTimeLow()%4) : -1);
-                audio_ok=open_fight_audio(state.level_id) && bank.sfx_jump.data && bank.sfx_win_voice.data;
+                audio_ok=(earlyDevil || open_fight_audio(state.level_id)) && bank.sfx_jump.data && bank.sfx_win_voice.data;
                 if(!open_weapon_audio(state))audio_ok=false;
+#ifdef CUPHEAD_LIVE
+                if(state.level_id==LEVEL_DEVIL)
+                    std::printf("DEVAUDIO early=%d ready=%d engine=%d\n",earlyDevil,audio_ok,int(engine.running));
+#endif
 #ifdef CUPHEAD_PSP_OPT
                 live_expand_level(state.level_id);
                 if(rg)warm_tree_weapons();

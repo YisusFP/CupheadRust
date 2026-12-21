@@ -9,7 +9,7 @@ inline bool want(Sprite s){
     live_touch(s);
     return false;
 }
-inline bool lead(const GameState& s){
+inline bool lead(const GameState& s,const Assets& assets){
     const auto& d=s.devil;
     if(s.level_won || s.hp<=0)return false;
     if(d.boss_state==10 && cry.enabled){
@@ -32,7 +32,17 @@ inline bool lead(const GameState& s){
         if(id==DEVIL_P3_HEAD_BOMB_L || id==DEVIL_P3_HEAD_BOMB_R){
             if(heads.pump())return true;
         }else if(id==DEVIL_P3_HEAD_IDLE || id==DEVIL_P3_HEAD_INTRO){
-            for(int i:{0,9,1,10})if(want(heads.pages[i]))return true;
+            // Keep both first poses available, but reserve the next read
+            // for the idle loop before it crosses an atlas boundary.
+            if(id==DEVIL_P3_HEAD_IDLE){
+                const auto& a=DEVIL_P3_ANIMS[id];
+                const int k=s.enemy.anim_time>0.f?int(s.enemy.anim_time*a.fps):0;
+                for(int n:{1,3,5}){
+                    const auto page=DEVIL_P3_FRAMES[a.start+(k+n)%a.count].page;
+                    if(want(assets.devil_p3[page]))return true;
+                }
+            }
+            for(int i:{0,9})if(want(heads.pages[i]))return true;
         }
     }
     if(d.boss_state==4 && attacks.active){
