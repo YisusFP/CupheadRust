@@ -365,7 +365,7 @@ static int devilProfile(){
     char s[2]{};
     int n=sceIoRead(fd,s,sizeof s);
     sceIoClose(fd);
-    return n==1 && s[0]>='0' && s[0]<='4'?s[0]-'0':0;
+    return n==1 && s[0]>='0' && s[0]<='7'?s[0]-'0':0;
 }
 #endif
 void gu_level(uint8_t id) {

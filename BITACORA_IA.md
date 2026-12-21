@@ -44,6 +44,10 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-20 · Codex · Resultados GE en PSP-1000 y efectos
+- PSP_RENDIMIENTO.md y PSP_DEVGE.csv, sesiones 203439-342361 y 205535-200363. 10 MATCH Diablo 730B555C, 333 libre. Fondo base 237,29 frente a HD 199,85–205,02 FPS. Franjas 16/32 peores, 128 marginal, 256 sin mejora, 512 cae a 60,59. Conservar HD 64. Modos Live 5–7 en gu_world.cpp, gu_backend.cpp y tools/psp_devil_ge.py, solo cambios propios.
+- GUI1 942 en ambos arranques. Verduras y Goopy no repitieron los picos en cuatro intentos, sin demostrar causa. INTERRUPTED en los mismos ticks de antes. Verificado host sin devil_ge.txt y toma restaurada. Sin instalar.
+
 ## 2026-12-20 · Codex · Ensayo GE y catálogo de texturas
 - gu_world.cpp y gu_backend.cpp, solo fragmentos propios en Live. tools/psp_devil_ge.py usa el mismo PRX y toma en práctica, configura por intento host0:/devil_ge.txt y exige DEVGE y MATCH. 0 HD normal, 1 fondo base, 4 sin el banco extra de fondos, props y HD, 2/3 HD con franjas de 32/16 px. Ausencia de archivo conserva HD y 64 px. Mantener intactos los ajustes locales de otros autores.
 - gu_assets.cpp: gu.idx del paquete tiene 942 entradas frente a 640 soportadas. Antes se ignoraba completo. Los seis handles de super_fx se resuelven en ensure_super_fx al primer uso (también humo de dash), fuera del contador de lectura de píxeles. Índice de nombres compactos hasta 1024 manteniendo 50 KiB. No hay causalidad demostrada para los picos de 274/281 ms.

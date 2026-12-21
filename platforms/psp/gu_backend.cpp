@@ -436,6 +436,9 @@ int SDL_RenderCopyExF(SDL_Renderer* r,SDL_Texture* t,const SDL_Rect* src,const S
             extern int liveDevilProfile;
             if(liveDevilProfile==2)step=32.f;
             if(liveDevilProfile==3)step=16.f;
+            if(liveDevilProfile==5)step=128.f;
+            if(liveDevilProfile==6)step=256.f;
+            if(liveDevilProfile==7)step=512.f;
 #endif
             int n=std::max(1,(int)ceilf((x2-x)/step));
             auto p=(Vertex*)sceGuGetMemory(n*2*sizeof(Vertex));

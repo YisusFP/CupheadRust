@@ -12,8 +12,8 @@ def benchmark(root, take, modes, cursor):
     check_take(data)
     if struct.unpack_from('<I', data, 4)[0] != 5:
         raise ValueError('Se requiere una toma del Diablo')
-    if not modes or set(modes) - set('01234'):
-        raise ValueError('Perfiles válidos: 0, 1, 2, 3, 4')
+    if not modes or set(modes) - set('01234567'):
+        raise ValueError('Perfiles válidos: 0 a 7')
     config = root / 'host' / 'devil_ge.txt'
     session = max((root / 'registros').glob('*.log'), key=lambda p: p.stat().st_mtime)
     for mode in modes:
@@ -42,7 +42,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     parser.add_argument('take', type=Path)
-    parser.add_argument('--modes', default='014230', help='0 HD, 1 fondo base, 4 sin extras, 2/3 HD 32/16 px')
+    parser.add_argument('--modes', default='014230', help='0 HD, 1 fondo base, 4 sin extras, 2/3 HD 32/16 px, 5/6/7 HD 128/256/512 px')
     parser.add_argument('--cursor', type=int, choices=range(8), default=0)
     args = parser.parse_args()
     benchmark(args.root, args.take, args.modes, args.cursor)

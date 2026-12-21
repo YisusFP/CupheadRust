@@ -274,3 +274,31 @@ Solo Cagney, bosque y árbol tienen trayectorias verificadas en ambos. Sus prome
 **Diablo.** La misma entrada da firmas 426DDC42 y 9C822D3D. El promedio de render baja un 15,6 % en dos recorridos de 144,11 y 144,12 s. Al dividir los acumulados CH2 por los cuadros, el tiempo medio pasa de 4,211 a 4,986 ms y la espera del GE de 3,453 a 4,203 ms. El tiempo total de lectura baja de 394 a 203 ms pese a que los fallos pasan de 148 a 182. La espera en la sincronización gráfica es la principal diferencia medida. No es una medición directa del coste de cada sprite. Conviene alternar el detalle gráfico con un único núcleo y verificar la firma en cada pasada antes de reducir calidad.
 
 **Picos aislados.** Goopy actual #9 volvió a terminar en 4.013 con la misma firma y registró 273,46 FPS y 12,96 ms de máximo. Tanto el pico de Goopy #3 como el de verduras #2 del respaldo mencionan `super_fx_atlas_5.gu`, con lectura de textura de 0 µs y unos 280 y 273 ms en prof_world_us. Revisar la inicialización del efecto y las esperas dentro del dibujo. La asociación por sí sola no identifica la causa.
+
+### Coste de las capas HD y del ancho de dibujo
+
+Sesión 20261220-203439-342361, PRX 4D3D0F81BD026DA6, PSP-1000 a 333 MHz libre. Los seis intentos con la toma 730B555C dieron MATCH en 8.878 ticks y la firma 9C822D3D. Se mantuvieron las animaciones de la partida y el mismo núcleo. El control 4 desactiva los tres bancos adicionales de DevilExtra, sin retirar otras mejoras independientes.
+
+| Perfil | Capas y franjas | FPS de render | Espera GE por cuadro (ms) | Pico (ms) |
+|---|---|---:|---:|---:|
+| 0 | HD, 64 px | 205,02 | 4,060 | 32,61 |
+| 1 | Fondo base, resto HD | 237,29 | 3,408 | 29,98 |
+| 4 | Sin bancos extra | 245,60 | 3,321 | 26,83 |
+| 2 | HD, 32 px | 193,79 | 4,272 | 33,97 |
+| 3 | HD, 16 px | 156,77 | 5,359 | 33,45 |
+| 0 | HD, 64 px, repetición | 202,80 | 4,069 | 30,42 |
+
+Con el fondo base se recuperaron entre 32 y 35 FPS. La espera media del GE bajó unos 0,66 ms por cuadro. La prueba incluye cambios en la residencia de las páginas y en el trabajo de dibujo. No mide el coste aislado de un píxel ni justifica perder resolución. Los controles que reducen calidad solo se usan en el laboratorio.
+
+El índice GUI1 de la PSP confirmó 942 entradas. En esa sesión, Goopy y las verduras alcanzaron máximos de 13,28 y 15,52 ms. Ambas tomas terminaron antes de tiempo en los mismos ticks que antes (4.013 y 1.279). El pico de Goopy tampoco aparecía en todas las pasadas previas. Queda por demostrar su causa.
+
+Segunda tanda tras reiniciar, 20261220-205535-200363, PRX 58A4470EC5D2EDD7. GUI1 volvió a cargar 942 entradas. Al invertir el orden, verduras y Goopy alcanzaron 15,28 y 13,54 ms de máximo con los mismos finales anticipados. Los cuatro intentos siguientes del Diablo dieron MATCH con idéntica firma y HD activo.
+
+| Perfil | Ancho | FPS de render | Espera GE por cuadro (ms) | Pico (ms) |
+|---|---:|---:|---:|---:|
+| 5 | 128 px | 205,28 | 4,086 | 32,69 |
+| 6 | 256 px | 199,26 | 4,200 | 32,25 |
+| 7 | 512 px | 60,59 | 15,036 | 46,50 |
+| 0 | 64 px | 199,85 | 4,198 | 33,88 |
+
+Se conserva 64 px. La diferencia de 128 frente al mejor control es de 0,26 FPS, inferior a la dispersión de los controles. Con 512 se procesa todo el ancho visible en una sola franja y sube mucho la espera. Este ensayo aplica a sprites sin rotación de más de 128 px. MATCH verifica trayectoria y vida, no igualdad de píxeles. Para repetir con [el lanzador](tools/psp_devil_ge.py), usar los modos 014230 y 5670. [CSV de las 14 pasadas](PSP_DEVGE.csv).
