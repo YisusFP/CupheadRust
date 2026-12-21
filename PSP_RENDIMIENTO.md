@@ -302,3 +302,24 @@ Segunda tanda tras reiniciar, 20261220-205535-200363, PRX 58A4470EC5D2EDD7. GUI1
 | 0 | 64 px | 199,85 | 4,198 | 33,88 |
 
 Se conserva 64 px. La diferencia de 128 frente al mejor control es de 0,26 FPS, inferior a la dispersión de los controles. Con 512 se procesa todo el ancho visible en una sola franja y sube mucho la espera. Este ensayo aplica a sprites sin rotación de más de 128 px. MATCH verifica trayectoria y vida, no igualdad de píxeles. Para repetir con [el lanzador](tools/psp_devil_ge.py), usar los modos 014230 y 5670. [CSV de las 14 pasadas](PSP_DEVGE.csv).
+
+### Estabilidad sincronizada en la PSP-1000
+
+Sesión 20261220-205535-200363, intentos 7–14, PRX 58A4470EC5D2EDD7, 333 MHz, límite de 60 FPS, filtro bilineal, perfil HD normal de 64 px. Práctica sin guardar, una pasada por nivel en la misma sesión tras el laboratorio. Ventanas de combate 10 y 23. No incluye las pantallas de carga ni los resultados. [Datos y firmas](PSP_60HZ.csv).
+
+| Nivel | FPS | P99 ms | Máximo ms | Cuadros ≥25 ms | Saltos estimados/min | Toma |
+|---|---:|---:|---:|---:|---:|---|
+| Diablo | 59,73 | 17,500 | 34,34 | 30 | 12,49 | MATCH |
+| Verduras | 59,94 | 16,952 | 17,10 | 0 | 0,00 | INTERRUPTED |
+| Goopy | 59,94 | 16,951 | 17,41 | 0 | 0,00 | INTERRUPTED |
+| Ranas | 59,93 | 16,965 | 33,37 | 1 | 0,75 | DIVERGED |
+| Cagney | 59,88 | 16,948 | 33,37 | 3 | 3,62 | MATCH |
+| Hilda | 59,92 | 17,014 | 33,37 | 1 | 1,12 | INTERRUPTED |
+| Bosque | 59,94 | 16,960 | 17,76 | 0 | 0,00 | MATCH |
+| Arbol | 59,86 | 16,950 | 33,37 | 6 | 4,54 | MATCH |
+
+El [lector sincronizado](tools/psp_sync_report.py) toma el número total de cuadros de CH2 y ubica los registros CHS por punto medio. Para cada percentil usa el rango superior más cercano contado desde el final de **todos** los cuadros. Solo publica el valor cuando el rango está dentro de la cola registrada (>16.666 µs) sin pérdidas notificadas. La resolución de CHS permite estimar los percentiles altos en esta tanda, aunque no reconstruye la distribución completa. Para reproducir, ejecutar `python tools/psp_sync_report.py ruta/sesion.log`.
+
+Se estiman refrescos omitidos redondeando la duración de cada cuadro a intervalos de 1/59,94 s y descontando uno. El déficit estimado por duración total y cuadros de CH2 coincide en los ocho intentos. No se midió la salida del LCD con una cámara. Los 41 intervalos largos de 33.025 cuadros coinciden con copias de texturas y solo 13 registran lectura. No hubo cuadros >50 ms ni errores de caché reportados. INTERRUPTED indica un tramo incompleto, DIVERGED una firma distinta al final de las ranas. Los cuatro resultados coinciden con los finales anteriores de esas tomas.
+
+Prioridad para repetir con estos controles: Diablo (30 saltos, 17 en estados 8–10), árbol (seis, tres con páginas de enemigos y tres del jugador, 12,86–17,13 ms de copia) y Cagney (tres con páginas del jugador). No concluir que reducir lecturas bastaría para solucionar las copias.

@@ -44,6 +44,10 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-20 · Codex · Estabilidad a 60 Hz
+- PSP_RENDIMIENTO.md, PSP_60HZ.csv y tools/psp_sync_report.py. Sesión 205535-200363 #7–14, 333 MHz sync 1 HD 64. 33.025 cuadros, 41 saltos estimados, déficit CH2 coincide por nivel, sin pérdidas CHS. 30 Diablo, 6 árbol, 3 Cagney, 1 ranas y 1 Hilda. Cuatro MATCH, tres INTERRUPTED y ranas DIVERGED como antes. Priorizar copias y confirmar con tomas completas.
+- Toma restaurada, selector en 333 MHz y límite de 60. Sin cambios al juego ni instalación.
+
 ## 2026-12-20 · Codex · Resultados GE en PSP-1000 y efectos
 - PSP_RENDIMIENTO.md y PSP_DEVGE.csv, sesiones 203439-342361 y 205535-200363. 10 MATCH Diablo 730B555C, 333 libre. Fondo base 237,29 frente a HD 199,85–205,02 FPS. Franjas 16/32 peores, 128 marginal, 256 sin mejora, 512 cae a 60,59. Conservar HD 64. Modos Live 5–7 en gu_world.cpp, gu_backend.cpp y tools/psp_devil_ge.py, solo cambios propios.
 - GUI1 942 en ambos arranques. Verduras y Goopy no repitieron los picos en cuatro intentos, sin demostrar causa. INTERRUPTED en los mismos ticks de antes. Verificado host sin devil_ge.txt y toma restaurada. Sin instalar.
