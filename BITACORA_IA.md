@@ -44,6 +44,12 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-20 17:46 · Codex · Diablo Live, preparación del trono y la cabeza
+- Qué: gu_world.cpp vuelve a preparar el fondo y las páginas iniciales después de las cartas, y evita renovar a la vez los fondos base y HQ en el gigante. devil_live_detail.h anticipa las poses de la mueca y recuperación de la fase 3.
+- Motivo: la toma 730B555C mostró una pose borrosa en 5510 y máximos de 48.25 ms en intro y 26.28 ms en fase 2. Sin cambios en la simulación ni en los bancos.
+- Verificado: make LIVE=1 CupheadLive.prx 5C29F506BA527C06, límites de las 59 poses de cabeza, respaldo ConsolaPSP/devil100-344des0m. Se conservan cambios sin confirmar de otros autores.
+- Pendiente: medir en PSPLink a 333 y 100 MHz y comparar el tick 5510 sin mezclar capturas con rendimiento.
+
 ## 2026-12-20 17:42 · Codex · CupheadLive Diablo, segunda entrada y validación a 333 MHz
 - Qué: reservar el banco de efectos antes de los WAV pequeños y anticipar páginas de la cabeza en reposo, manteniendo la primera pose de cada bomba. Solo Live, en platforms/psp/{main.cpp,devil_live_detail.h,gu_world.cpp}.
 - Evidencia: registros 20261220-172812-915368 y 20261220-173554-268430 en ConsolaPSP/registros. Ambas revisiones dieron MATCH dos veces con toma 730B555C, 8878 ticks, trayectoria 9C822D3D. Primera revisión al reentrar perdió 5139520 B del heap y mostró error de audio. Segunda DEVAUDIO early=1 ready=1 engine=1 en ambas entradas.

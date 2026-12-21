@@ -293,6 +293,16 @@ static void warm_opening(unsigned id){
     mug_warm(id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_DEVIL,id==LEVEL_FROGS);
     if(id!=LEVEL_DICE_GATE && id!=LEVEL_SHMUP_TUTORIAL)warm_cards(id==LEVEL_TREE || id==LEVEL_FOREST);
     switch(id){
+#ifdef CUPHEAD_LIVE
+    case LEVEL_DEVIL:
+        // Refresh after the title cards, while the loading screen is up.
+        if(devilExtra.bgActive)devilExtra.warmThroneBg();
+        else for(auto page:art.devil_bg)warm_page(page);
+        for(int k:{12,14,15,16})warm_page(art.devil_p1[k]);
+        warm_page(art.cuphead[0]);
+        warm_page(art.hud);
+        break;
+#endif
     case LEVEL_VEGGIES:
         warm_pose(art.potato,POTATO_FRAMES[POTATO_ANIMS[POTATO_INTRO].start]);
         break;
@@ -585,6 +595,14 @@ static void anticipate(const GameState& state) {
         if(state.world_time<1.f) return;
         DevilUpcoming up={};
         if(!devil_upcoming(&state,&up)) return;
+#ifdef CUPHEAD_LIVE
+        // In the giant phase the HQ background replaces the base sheets.
+        // Avoid refreshing both sets on every frame. Keep shared platforms hot.
+        if(state.devil.boss_state==8 && devilExtra.bgActive){
+            for(int k:{0,1,2,3})live_touch(art.devil_p3[k]);
+            live_touch(art.devil_p3[35]);
+        }else
+#endif
         if(retain_devil_transition(art,state.devil.boss_state))return;
         const bool changing=state.devil.boss_state==6 || state.devil.boss_state==7;
         devil_stream.plan(art,up,changing);

@@ -27,6 +27,25 @@ inline bool lead(const GameState& s,const Assets& assets){
         }
         return false;
     }
+    if(d.boss_state==9 && heads.enabled){
+        // head_v2 stores four poses per page. Prime the looping grimace
+        // during the transition and when recovering from a hit.
+        const int id=d.p3_head_anim;
+        const int base=HeadDetail::base(id);
+        if(id==DEVIL_P3_HEAD_TRANS_A || id==DEVIL_P3_HEAD_WHINCE_E){
+            if(want(heads.pages[HeadDetail::base(DEVIL_P3_HEAD_GRIMACE)]))return true;
+        }
+        if(base>=0 && id>=DEVIL_P3_HEAD_GRIMACE && id<=DEVIL_P3_HEAD_WHINCE_E){
+            const auto& a=DEVIL_P3_ANIMS[id];
+            const int k=s.enemy.anim_time>0.f?int(s.enemy.anim_time*a.fps):0;
+            for(int n:{0,4,8}){
+                if(!a.loop && k+n>=a.count)break;
+                const int page=base+((k+n)%a.count)/4;
+                if(page<50 && want(heads.pages[page]))return true;
+            }
+            if(heads.pump())return true;
+        }
+    }
     if(d.boss_state==8 && heads.enabled){
         const int id=d.p3_head_anim;
         if(id==DEVIL_P3_HEAD_BOMB_L || id==DEVIL_P3_HEAD_BOMB_R){
