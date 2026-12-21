@@ -44,6 +44,13 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-20 · Codex · Diablo Live, orden experimental de DLZ1
+- platforms/psp/reorder_devil.py genera banco e índice a partir del DLZ1 original. devil_bank.h en Live lee host0:/devil_order.bin si coincide el directorio y reúne rangos de la tarjeta al cargar. Fallos posteriores siguen leyendo la tarjeta. Quitar el índice del host para recuperar el orden previo. Sin instalación. Respaldo ConsolaPSP/devil-order-q_e56d2a, v2 contiene los archivos finales.
+- Verificado make LIVE=1 CupheadLive.prx 7654AFDFA93EAF2D, igualdad por nombre de 129 cabeceras y blobs, prefijo simulado y rechazo de datos truncados. PSP-1000 sesión 20261220-182950-720470 contra 20261220-181403-764181, FREE, toma 730B555C 8878 ticks MATCH 9C822D3D en los tres intentos. Escena 10 y CHS por punto medio.
+- Intento 1 descartado: sacar cuphead 3/4 elevó lecturas a 501 ms y CHS a 39 a 333. V2 preserva ambas, intercambia ui 1 y p1 19/20 por p1 24/25/29 y p3 20/24. 68 páginas hasta byte 4185042 de 4194304.
+- Intento 2 a 333: FPS 196.9 a 200.7, IO 234 a 181 ms, CHS 26 a 25, >33 ms 0 ambos. Fase 3 CHS 5 a 7. Intro 34.3 a 42.7 ms.
+- Intento 3 a 100 (99/95): FPS 95.7 a 98.1, IO 1193 a 816 ms, CHS 828 a 829, >33.33 ms 79 a 64. Fase 3 máximo 76 a 54 ms, eventos 23 máximo 95 a 45 ms. Peor pico combate 93.6 a 104.7 ms, revisar p3 27 en llanto (73 ms lectura) y p1 33. Una pasada por perfil, mantener experimental. Selector restaurado a 333 libre.
+
 ## 2026-12-20 · Codex · Residencia de texturas del Diablo en CupheadLive
 - Qué: platforms/psp/gu_world.cpp refresca páginas visibles compartidas 0/21/22/23/35 en fase 3 en vez de las de reposo del gigante. Renueva 12/14/15/16 en el trono hasta la transición. Sin aumentar memoria, fijar slots ni cambiar sprites.
 - Motivo: 28 de 37 CHS de fase 3 >33.33 ms en la referencia de 100 MHz coincidían con 0/21/22, ya comprimidas en RAM. Respaldo ConsolaPSP/devil-cache-07s4_otq.

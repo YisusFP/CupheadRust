@@ -20,6 +20,12 @@ class DevilBank {
     Extra hot[3]{};
     int hotId=-1;
     const unsigned char* resident(const Entry& e)const{
+#ifdef CUPHEAD_LIVE
+        if(mapped){
+            unsigned pos=locations[&e-entries];
+            if(pos)return memory+pos;
+        }else
+#endif
         if(memory && e.offset<=memorySize && e.size<=memorySize-e.offset)return memory+e.offset;
         for(const auto& h:hot)if(h.data && e.offset==h.offset && e.size==h.size)return h.data;
         return nullptr;
@@ -27,7 +33,49 @@ class DevilBank {
     int file=-1;
     unsigned count=0;
 #ifdef CUPHEAD_LIVE
-    bool segmented=false;
+    bool segmented=false, devil=false, mapped=false;
+    unsigned locations[136];
+    // Live can emulate a repacked bank using only the PC index. All payloads,
+    // including misses, still come from the original Memory Stick file.
+    unsigned loadOrder(unsigned char* dst,unsigned capacity,unsigned length){
+        int fd=sceIoOpen("host0:/devil_order.bin",PSP_O_RDONLY,0);
+        if(fd<0)return 0;
+        const unsigned base=8+count*sizeof(Entry), total=base+count;
+        int n=sceIoRead(fd,block,total+1);
+        sceIoClose(fd);
+        if(n!=int(total) || memcmp(block,"DLZ1",4) || memcmp(block+4,&count,4)
+           || memcmp(block+8,entries,base-8) || capacity<base)return 0;
+        memset(locations,0,sizeof locations);
+        unsigned used=base,pages=0;
+        for(unsigned j=0;j<count;){
+            unsigned index=block[base+j];
+            if(index>=count)return 0;
+            unsigned start=entries[index].offset,run=0;
+            do{
+                index=block[base+j];
+                if(index>=count)return 0;
+                auto& e=entries[index];
+                if(e.offset!=start+run)break;
+                if(locations[index] || e.size<=1024 || e.size>sizeof block ||
+                   e.offset>length || e.size>length-e.offset)return 0;
+                if(e.size>capacity-used-run)break;
+                locations[index]=used+run;
+                run+=e.size;
+                ++j;
+            }while(j<count);
+            if(!run)break;
+            if(sceIoLseek32(file,start,PSP_SEEK_SET)!=int(start) ||
+               sceIoRead(file,dst+used,run)!=int(run))return 0;
+            used+=run;
+            pages=j;
+        }
+        if(!pages)return 0;
+        mapped=true;
+        memory=dst;
+        memorySize=used;
+        std::printf("DEVORDER pages=%u bytes=%u\n",pages,used);
+        return used;
+    }
     const Entry* findChunk(const SDL_Texture& t)const{
         if(!memory)return nullptr;
         for(unsigned i=0;i<count;++i){
@@ -82,7 +130,7 @@ public:
         file=-1;
         count=0;
 #ifdef CUPHEAD_LIVE
-        segmented=false;
+        segmented=devil=mapped=false;
 #endif
         memory=nullptr;
         memorySize=0;
@@ -122,6 +170,7 @@ public:
         if(sceIoRead(file,tag,8)!=8){close();return;}
         const char* magic="DLZ1";
 #ifdef CUPHEAD_LIVE
+        devil=!strcmp(path,"assets/devil.lz4");
         segmented=!strcmp(path,"host0:/tree_chunks.lz4") || !strcmp(path,"host0:/forest_chunks.lz4");
         if(segmented)magic="DLZ2";
 #endif
@@ -146,6 +195,10 @@ public:
         int length=sceIoLseek32(file,0,PSP_SEEK_END);
         if(length<=0 || !capacity)return 0;
 #ifdef CUPHEAD_LIVE
+        if(devil && capacity==4194304 && unsigned(length)>capacity){
+            unsigned used=loadOrder(dst,capacity,length);
+            if(used)return used;
+        }
         if(segmented && unsigned(length)>capacity)return 0;
 #endif
         const unsigned bytes=unsigned(length)<capacity?unsigned(length):capacity;
