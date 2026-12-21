@@ -44,6 +44,13 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-20 · Codex · Residencia de texturas del Diablo en CupheadLive
+- Qué: platforms/psp/gu_world.cpp refresca páginas visibles compartidas 0/21/22/23/35 en fase 3 en vez de las de reposo del gigante. Renueva 12/14/15/16 en el trono hasta la transición. Sin aumentar memoria, fijar slots ni cambiar sprites.
+- Motivo: 28 de 37 CHS de fase 3 >33.33 ms en la referencia de 100 MHz coincidían con 0/21/22, ya comprimidas en RAM. Respaldo ConsolaPSP/devil-cache-07s4_otq.
+- Verificado: make LIVE=1 CupheadLive.prx C10FFBC41FB71919, PSP-1000, sesión 20261220-181403-764181 contra 20261220-174608-220827, misma toma 730B555C sin capturas ni ME, 8878 ticks MATCH 9C822D3D en ambos perfiles. Referencia anterior a la mejora de humo/lava b877145. Ventanas escena 10, CHS asignado por punto medio, sin eventos 23.
+- 333 MHz: 202.7 a 196.9 FPS, fallos 239 a 170, CHS lentos 46 a 26, >33.33 ms 1 a 0. Fase 3 fallos 80 a 36 y lentos 15 a 5. 100 MHz (99/95): 98.4 a 95.7 FPS, fallos 293 a 221, lentos 871 a 828, >33.33 ms 110 a 79. Fase 3 fallos 104 a 42, >33.33 ms 37 a 12, copia en CHS 4020 a 2399 ms.
+- Pendiente: fase 2 a 100 MHz subió de 18 a 21 CHS >33.33 ms. Revisar 29 del trono y 24 del infierno (95 ms en evento 23), y pico de intro de 158 ms. Se dejó el selector en 333 MHz libre. Sin instalación.
+
 ## 2026-12-20 · Codex · Diablo Live, comparativa PSP-1000 y segunda revisión de la introducción
 - Referencia e8cf876 + cambios locales preexistentes, PRX 5C29F506BA527C06. Sesión 20261220-174608-220827, toma 730B555C, 8878 ticks, 3 MATCH 9C822D3D. Intentos 1/2 FREE sin capturas, 3 con 28 imágenes. Audio cargado en todos.
 - 333 MHz: 202.7 FPS de render en combate, 46 CHS >16.67 ms, 1 >33.33 ms, máximo 36.097 ms, 239 fallos de caché. Fase 2 bajó de 21 a 8 CHS, máx. 26.902 ms. Intro 47.566 ms. Cabeza nítida en 5510, menor definición de la mano en 6820/7430.

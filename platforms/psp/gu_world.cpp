@@ -506,11 +506,20 @@ bool queue_page(Sprite sprite,bool asyncOpen);
 static void anticipate(const GameState& state) {
 #ifdef CUPHEAD_LIVE
     if(state.level_id==LEVEL_DEVIL && (devilRefresh++ & 7u)==0 && !state.level_won && state.hp>0){
-        for(auto page:devilCommon)live_touch(page);
-        if(!state.devil.underground && state.devil.boss_state<6){
-            for(int k:{15,16})live_touch(art.devil_p1[k]);
-        }else if(state.devil.boss_state!=10){
-            for(int k:{6,7})live_touch(art.devil_p3[k]);
+        const int phase=state.devil.boss_state;
+        if(phase==9){
+            // The compressed bank is in RAM, but a miss still costs a full
+            // LZ4 decode. Refresh shared body, hand and demon pages instead
+            // of the giant's idle loop. Never pin a GE slot.
+            for(int k:{0,21,22,23,35})live_touch(art.devil_p3[k]);
+        }else{
+            for(auto page:devilCommon)live_touch(page);
+            if(!state.devil.underground && phase<=6){
+                // Smoke, fire and the throne transition share these sheets.
+                for(int k:{12,14,15,16})live_touch(art.devil_p1[k]);
+            }else if(phase==7 || phase==8){
+                for(int k:{6,7})live_touch(art.devil_p3[k]);
+            }
         }
     }
 #endif
