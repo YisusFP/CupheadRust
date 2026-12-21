@@ -45,7 +45,7 @@ Plantilla:
 ## Historial
 
 ## 2026-12-20 · Codex · Auditoría histórica de ocho niveles
-- PSP_RENDIMIENTO.md §9, PSP_AUDITORIA.csv y tools/psp_audit.py. Revisé 30 sesiones con PLAY, exporté 23 intentos de cinco sesiones sin errores ni CHS perdidos. Escenas 10 y 23, ventana final posterior al MATCH incluida. El Diablo es nivel 1, opción 5. El 17 no había replay (97f9007), el 19 los 239 FPS fueron INTERRUPTED. Con victoria 730B555C solo hay comparación del 20: 200,36 a 200,55 FPS a 333 MHz. Bosque y árbol comparables a 65 MHz entre 19 y 20. No inferir regresión de intentos interrumpidos o firmas distintas.
+- PSP_RENDIMIENTO.md §9, PSP_AUDITORIA.csv y tools/psp_audit_replays.py. Revisé 30 sesiones con PLAY, exporté 23 intentos de cinco sesiones sin errores ni CHS perdidos. Escenas 10 y 23, ventana final posterior al MATCH incluida. El Diablo es nivel 1, opción 5. El 17 no había replay (97f9007), el 19 los 239 FPS fueron INTERRUPTED. Con victoria 730B555C solo hay comparación del 20: 200,36 a 200,55 FPS a 333 MHz. Bosque y árbol comparables a 65 MHz entre 19 y 20. No inferir regresión de intentos interrumpidos o firmas distintas.
 - Pendiente PSP física: ocho entradas verificadas en ConsolaPSP/audit-8-l7nn8eb6, nombres 0.bin a 7.bin según selector. Copias independientes actual.prx y referencia.prx (respaldo antesAuditoria del 19, no equivale al binario del 17). Sin cambiar ejecutable activo ni tarjeta.
 
 ## 2026-12-20 · Codex · Diablo Live, orden experimental de DLZ1
