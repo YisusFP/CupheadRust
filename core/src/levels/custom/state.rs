@@ -2,33 +2,21 @@
 //! del jefe. Es un valor `Copy` que vive en `GameState.level_data` y solo guarda lo que cambia al jugar: el nivel
 //! (solo lectura) se queda fuera, detras de una referencia. Con todos los bytes en cero es un estado valido (sin
 //! nivel) que no hace nada hasta que `init` lo arma.
+use super::super::beam::Beam;
 use super::super::boss::{BossLife, DamageOutcome, MAX_PHASES};
 use super::super::pattern::{DeckMode, PatternDeck};
 use super::super::platform::MovingPlatform;
-use super::super::pool::{Pool, Slot};
+use super::super::pool::Pool;
+use super::super::proj::{Motion, Proj, rotate, unit_to};
 use super::spec::{ArenaSpec, BossSpec, EmitterKind, LevelSpec, TriggerSpec};
-use super::{CULL_MARGIN, MAX_CUSTOM_PLATS, MAX_MOVES, MAX_PROJS, MAX_TRIGGERS, PLAT_SAG_SPEED, PROJ_TTL, RAIN_LANES};
-use crate::math::{cosf, sinf, sqrtf, wrap_degrees};
+use super::{
+    CULL_MARGIN, MAX_BEAMS, MAX_CUSTOM_PLATS, MAX_MOVES, MAX_PROJS, MAX_TRIGGERS, PLAT_SAG_SPEED, PROJ_TTL, RAIN_LANES,
+};
+use crate::math::wrap_degrees;
 use crate::types::*;
 
-/// Proyectil del jefe. `kind`: 0 = casilla libre, 1 = normal, 2 = rosa (se parrea).
-#[repr(C)]
-#[derive(Clone, Copy, Default, Debug)]
-pub struct CustomProj {
-    pub kind: u8,
-    pub x: f32,
-    pub y: f32,
-    pub vx: f32,
-    pub vy: f32,
-    pub r: f32,
-    pub ttl: f32,
-}
-
-impl Slot for CustomProj {
-    fn is_free(&self) -> bool {
-        self.kind == 0
-    }
-}
+/// Proyectil del jefe: `tag` es el disparador que lo lanzo (de ahi sale su `Motion`).
+pub type CustomProj = Proj;
 
 /// Todo lo que el nivel guarda en `GameState.level_data`. El patron de otros niveles: copiar fuera, simular y
 /// escribir de vuelta, porque la simulacion necesita `&mut GameState` a la vez.
@@ -49,6 +37,9 @@ pub struct CustomState {
     pub(super) next_fire: [f32; MAX_TRIGGERS],
     pub(super) next_move: [f32; MAX_MOVES],
     pub(super) spiral: [f32; MAX_TRIGGERS],
+    /// Haz vivo de cada `BeamSpec` y cuando vuelve a empezar.
+    pub beams: [Beam; MAX_BEAMS],
+    pub(super) next_beam: [f32; MAX_BEAMS],
     /// Tiempo local de la fase actual.
     pub phase_t: f32,
     /// Pausa que queda tras un cambio de fase (`invulnerable` dice si en ella recibe dano).
@@ -62,11 +53,13 @@ pub struct CustomState {
     pub ride: i8,
     /// Plataforma que el jugador acaba de atravesar hacia abajo (-1 ninguna).
     pub ignore_plat: i8,
+    /// Suelo de peligro: falta revisar el foso en este cuadro (el motor llama dos veces a `before_player`).
+    pub(super) pit_check: bool,
 }
 
 /// Nivel vacio: lo que se juega antes de `init`.
 static NO_LEVEL: LevelSpec = LevelSpec::new(
-    ArenaSpec { min_x: 0.0, max_x: 0.0, ground_y: 0.0, ceiling_y: 0.0 },
+    ArenaSpec { min_x: 0.0, max_x: 0.0, ground_y: 0.0, ceiling_y: 0.0, hazard_floor: false },
     BossSpec {
         x: 0.0,
         y: 0.0,
@@ -82,20 +75,6 @@ static NO_LEVEL: LevelSpec = LevelSpec::new(
     &[],
     0,
 );
-
-/// Vector unitario de (`ax`, `ay`) a (`bx`, `by`); hacia abajo si coinciden.
-fn unit_to(ax: f32, ay: f32, bx: f32, by: f32) -> (f32, f32) {
-    let (dx, dy) = (bx - ax, by - ay);
-    let len = sqrtf(dx * dx + dy * dy);
-    if len < 1.0 { (0.0, -1.0) } else { (dx / len, dy / len) }
-}
-
-/// Gira (`ux`, `uy`) `deg` grados contra reloj.
-fn rotate(ux: f32, uy: f32, deg: f32) -> (f32, f32) {
-    let rad = deg * (core::f32::consts::PI / 180.0);
-    let (s, c) = (sinf(rad), cosf(rad));
-    (ux * c - uy * s, ux * s + uy * c)
-}
 
 impl CustomState {
     pub fn new(spec: &'static LevelSpec) -> Self {
@@ -116,6 +95,8 @@ impl CustomState {
             next_fire: [f32::INFINITY; MAX_TRIGGERS],
             next_move: [f32::INFINITY; MAX_MOVES],
             spiral: [0.0; MAX_TRIGGERS],
+            beams: [Beam::default(); MAX_BEAMS],
+            next_beam: [f32::INFINITY; MAX_BEAMS],
             phase_t: 0.0,
             transition: 0.0,
             time: 0.0,
@@ -123,6 +104,7 @@ impl CustomState {
             rng: spec.seed.max(1),
             ride: -1,
             ignore_plat: -1,
+            pit_check: true,
         };
         g.arm_phase();
         g
@@ -148,10 +130,11 @@ impl CustomState {
         (self.life.phase as usize).clamp(1, MAX_PHASES - 1) - 1
     }
 
-    /// Reinicia el reloj de la fase y arma los disparadores y movimientos que le tocan (los demas quedan apagados).
+    /// Reinicia el reloj de la fase y arma los disparadores, movimientos y haces que le tocan (los demas quedan apagados).
     fn arm_phase(&mut self) {
         self.phase_t = 0.0;
         self.arm_moves();
+        self.arm_beams();
         let ph = self.life.phase.min(7);
         self.next_fire = [f32::INFINITY; MAX_TRIGGERS];
         for (i, t) in self.spec().active_triggers().iter().enumerate() {
@@ -163,12 +146,27 @@ impl CustomState {
         self.deck.reset();
     }
 
-    fn clear_projectiles(&mut self) {
+    /// Quita todo ataque en curso o pendiente: proyectiles, haces (tambien en aviso), disparadores y movimientos.
+    fn clear_attacks(&mut self) {
         self.projs.clear();
+        self.next_fire = [f32::INFINITY; MAX_TRIGGERS];
+        self.clear_beams();
+        self.disarm_moves();
     }
 
-    fn shoot(&mut self, x: f32, y: f32, vx: f32, vy: f32, t: &TriggerSpec) {
-        let p = CustomProj { kind: if t.parryable { 2 } else { 1 }, x, y, vx, vy, r: t.radius, ttl: PROJ_TTL };
+    fn shoot(&mut self, x: f32, y: f32, vx: f32, vy: f32, i: usize, t: &TriggerSpec) {
+        let p = Proj {
+            kind: if t.parryable { 2 } else { 1 },
+            tag: i as u8,
+            bounces: t.motion.bounces(),
+            x,
+            y,
+            vx,
+            vy,
+            r: t.radius,
+            ttl: PROJ_TTL,
+            t: 0.0,
+        };
         if self.projs.add(p).is_some() {
             self.fired += 1;
         }
@@ -183,7 +181,7 @@ impl CustomState {
             EmitterKind::Aimed => {
                 let (ux, uy) = unit_to(ox, oy, px, py);
                 let (ux, uy) = rotate(ux, uy, t.angle);
-                self.shoot(ox, oy, ux * t.speed, uy * t.speed, t);
+                self.shoot(ox, oy, ux * t.speed, uy * t.speed, i, t);
             }
             EmitterKind::Fan => {
                 let (bx, by) = if t.aim { unit_to(ox, oy, px, py) } else { (1.0, 0.0) };
@@ -192,7 +190,7 @@ impl CustomState {
                 for k in 0..n {
                     let off = if n == 1 { 0.0 } else { -t.spread * 0.5 + t.spread * k as f32 / (n - 1) as f32 };
                     let (ux, uy) = rotate(bx, by, off);
-                    self.shoot(ox, oy, ux * t.speed, uy * t.speed, t);
+                    self.shoot(ox, oy, ux * t.speed, uy * t.speed, i, t);
                 }
             }
             EmitterKind::Spiral => {
@@ -200,7 +198,7 @@ impl CustomState {
                 let base = self.spiral[i];
                 for k in 0..n {
                     let (ux, uy) = rotate(1.0, 0.0, base + 360.0 * k as f32 / n as f32);
-                    self.shoot(ox, oy, ux * t.speed, uy * t.speed, t);
+                    self.shoot(ox, oy, ux * t.speed, uy * t.speed, i, t);
                 }
                 self.spiral[i] = wrap_degrees(base + t.spin);
             }
@@ -209,7 +207,7 @@ impl CustomState {
                 for _ in 0..t.count.clamp(1, RAIN_LANES) {
                     let lane = self.deck.next(&mut self.rng);
                     let x = a.min_x + (lane as f32 + 0.5) * lane_w + t.spawn_dx;
-                    self.shoot(x, a.ceiling_y + t.spawn_dy, 0.0, -t.speed, t);
+                    self.shoot(x, a.ceiling_y + t.spawn_dy, 0.0, -t.speed, i, t);
                 }
             }
         }
@@ -230,12 +228,13 @@ impl CustomState {
         }
     }
 
-    fn move_projectiles(&mut self, dt: f32) {
-        let a = &self.spec().arena;
+    /// (`px`, `py`) es el centro del jugador, para los que lo persiguen.
+    fn move_projectiles(&mut self, dt: f32, px: f32, py: f32) {
+        let spec = self.spec();
+        let a = &spec.arena;
         for p in self.projs.active_mut().iter_mut().filter(|p| p.kind != 0) {
-            p.x += p.vx * dt;
-            p.y += p.vy * dt;
-            p.ttl -= dt;
+            let motion = spec.active_triggers().get(p.tag as usize).map_or(Motion::Linear, |t| t.motion);
+            p.step(&motion, (px, py), a.ground_y, dt);
             let out = p.x < a.min_x - CULL_MARGIN
                 || p.x > a.max_x + CULL_MARGIN
                 || p.y < a.ground_y - CULL_MARGIN
@@ -252,6 +251,7 @@ impl CustomState {
         let (py, _, _) = player_hurtbox(state.y, state.grounded, state.ducking, state.dash_timer > 0.0);
         let px = state.x;
         self.after_player(state);
+        self.pit_check = true;
         self.time += dt;
         // plataformas: patrulla de ida y vuelta, y hundimiento con el jugador encima
         for (i, s) in self.spec().active_plats().iter().enumerate() {
@@ -269,7 +269,8 @@ impl CustomState {
         let (bx, by) = self.boss_pos();
         self.life.sync_enemy(state, bx, by, b.half_w, b.half_h);
         self.life.tick(state, dt, bx, by);
-        self.move_projectiles(dt);
+        self.move_projectiles(dt, px, py);
+        self.step_beams(dt);
         if self.life.dead {
             return;
         }
@@ -284,6 +285,7 @@ impl CustomState {
         self.phase_t += dt;
         self.fire_moves();
         self.fire_due(px, py);
+        self.fire_beams(px, py);
     }
 
     /// El jefe recibe dano (si no esta en una pausa invulnerable). Devuelve lo que paso.
@@ -295,19 +297,15 @@ impl CustomState {
         let out = self.life.hit(state, dmg);
         match out {
             DamageOutcome::PhaseChanged(_) => {
-                self.clear_projectiles();
+                self.clear_attacks();
                 self.transition = self.spec().boss.transition_secs[self.transition_index()];
                 self.phase_t = 0.0;
-                self.next_fire = [f32::INFINITY; MAX_TRIGGERS];
-                self.disarm_moves();
                 if self.transition <= 0.0 {
                     self.arm_phase();
                 }
             }
             DamageOutcome::Knockout => {
-                self.clear_projectiles();
-                self.next_fire = [f32::INFINITY; MAX_TRIGGERS];
-                self.disarm_moves();
+                self.clear_attacks();
                 self.freeze_boss();
             }
             _ => {}

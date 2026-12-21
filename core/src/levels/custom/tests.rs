@@ -7,8 +7,10 @@ use crate::types::*;
 
 const DT: f32 = 1.0 / 60.0;
 
+mod attacks;
 mod boxes;
 mod engine;
+mod hazard;
 mod moves;
 mod phases;
 
@@ -173,7 +175,7 @@ fn parry_takes_the_nearest_pink_shot_only_inside_the_radius() {
     s.parry_timer = 0.1;
     let (px, cy) = (s.x, 40.0);
     let proj =
-        |kind, dx: f32, dy: f32| CustomProj { kind, x: px + dx, y: cy + dy, vx: 0.0, vy: 0.0, r: 18.0, ttl: 5.0 };
+        |kind, dx: f32, dy: f32| CustomProj { kind, x: px + dx, y: cy + dy, r: 18.0, ttl: 5.0, ..Default::default() };
     game(&mut s).projs.add(proj(1, 5.0, 0.0)); // normal: no se parrea
     game(&mut s).projs.add(proj(2, 120.0, 0.0)); // rosa pero fuera de 70 + 18
     assert!(!try_parry(&mut s, cy));

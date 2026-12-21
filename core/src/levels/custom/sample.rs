@@ -12,7 +12,7 @@ use crate::types::GROUND_Y;
 /// Transiciones: 0 -> 1 dura 1.5 s e invulnerable; 1 -> 2 dura 0.75 s y deja al jefe aturdido con el punto debil abierto.
 /// Sirve de plantilla para el editor y para las pruebas de punta a punta.
 pub static SAMPLE_SPEC: LevelSpec = LevelSpec::new(
-    ArenaSpec { min_x: -615.0, max_x: 615.0, ground_y: GROUND_Y, ceiling_y: 360.0 },
+    ArenaSpec { min_x: -615.0, max_x: 615.0, ground_y: GROUND_Y, ceiling_y: 360.0, hazard_floor: false },
     BossSpec {
         x: 330.0,
         y: -60.0,

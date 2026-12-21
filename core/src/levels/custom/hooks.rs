@@ -16,6 +16,20 @@ pub fn init(state: &mut GameState, spec: &'static LevelSpec) {
     g.life.sync_enemy(state, bx, by, b.half_w, b.half_h);
     state.enemy.hit_flash = 0.0;
     *game(state) = g;
+    if spec.arena.hazard_floor {
+        start_on_first_platform(state);
+    }
+}
+
+/// Sobre un foso no hay suelo donde aparecer: el jugador empieza parado en la plataforma 0, si existe.
+fn start_on_first_platform(state: &mut GameState) {
+    let g = game(state);
+    if g.spec().active_plats().is_empty() {
+        return;
+    }
+    g.ride = 0;
+    let (x, top) = (g.plats[0].x, g.plats[0].top_y());
+    (state.x, state.y, state.ground_y, state.y_norm, state.grounded) = (x, top, top, 0.0, true);
 }
 
 /// Un cuadro de pelea (`LevelHooks::update`).
@@ -77,11 +91,11 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
     true
 }
 
-/// El jugador (centro `px`, `py`, semiejes `hw`, `hh`) toca un proyectil, que se consume, o una caja `Hazard` del jefe
-/// (contacto, sigue ahi: lo limita la invulnerabilidad del jugador tras el golpe).
+/// El jugador (centro `px`, `py`, semiejes `hw`, `hh`) toca un proyectil, que se consume, una caja `Hazard` del jefe o un
+/// haz que ya dana (los dos siguen ahi: los limita la invulnerabilidad del jugador tras el golpe).
 pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) -> bool {
     let g = game(state);
-    let mut hit = g.contact_touches(px, py, hw, hh);
+    let mut hit = g.contact_touches(px, py, hw, hh) || g.beam_touches(px, py, hw, hh);
     for p in g.projs.active_mut().iter_mut().filter(|p| p.kind != 0) {
         if circle_box(p.x, p.y, p.r, px, py, hw, hh) {
             p.kind = 0;
@@ -98,7 +112,7 @@ pub fn death_progress(state: &GameState) -> f32 {
 }
 
 /// Antes de mover al jugador: lo lleva con la plataforma donde esta parado y fija el suelo bajo sus pies.
-/// Las plataformas son de un solo sentido (se atraviesan desde abajo).
+/// Las plataformas son de un solo sentido (se atraviesan desde abajo). Con `hazard_floor` tambien revisa el foso.
 pub fn platforms_before_player(state: &mut GameState) {
     let mut g = *game(state);
     g.before_player(state);

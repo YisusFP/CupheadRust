@@ -29,6 +29,12 @@
 //! `with_clip` suman cajas fijas o animadas con el reloj de la fase: las `Hurt` responden a `circle_hits` y las
 //! `Hazard` a `hits_player` (reglas en `boxes.rs`).
 //!
+//! Ataques: cada `TriggerSpec` lanza proyectiles con un `Motion` (recto, gravedad con rebotes, perseguidor u onda) y
+//! cada `BeamSpec` es un laser con aviso. Todos desaparecen al cambiar de fase y en el K.O.
+//!
+//! Suelo de peligro (`ArenaSpec::hazard_floor`): `ground_y` pasa a ser un foso que golpea y lanza al jugador. Va dentro
+//! de `platforms_before_player`; un nivel con suelo normal no entra nunca en ese camino.
+//!
 //! Orden esperado por cuadro, igual que flor/ranas: `platforms_before_player` -> movimiento del jugador -> `step`
 //! (`step` detecta sobre que plataforma quedo el jugador, mueve plataformas y proyectiles y dispara la linea de
 //! tiempo). El reloj de cada fase empieza en 0 al entrar a ella (`at_time` es tiempo local de la fase) y espera
@@ -37,19 +43,21 @@
 //!
 //! Solo `f32` (`crate::math`), sin `Vec`/`alloc`: el estado cabe en `LEVEL_WORDS` y lo verifica un `const assert`.
 //!
-//! Tamanos: `LevelSpec` 3084 B (fuera del buffer) y `CustomState` 2016 B de los 4224 B de `level_data` en 64 bits (en
-//! PSP un poco menos: la referencia mide 4 B). Cuando el nivel iba dentro eran 3156 B, y las cajas no habrian cabido.
+//! Tamanos: `LevelSpec` 3664 B (fuera del buffer) y `CustomState` 2336 B de los 4224 B de `level_data` en 64 bits (en
+//! PSP un poco menos: la referencia mide 4 B). Con el nivel dentro del estado no cabria.
 //!
 //! Archivos: `spec.rs` (tipos `#[repr(C)]` del nivel), `state.rs` (estado, disparadores y proyectiles), `moves.rs`
-//! (movimiento del jefe), `boxes.rs` (sus cajas de golpe), `platforms.rs` (jugador sobre las plataformas y
-//! drop-through), `hooks.rs` (funciones con la forma de `LevelHooks`), `sample.rs` (`SAMPLE_SPEC`) y `tests.rs` +
-//! `tests/` (pruebas de punta a punta, con el motor real del jugador en `tests/engine.rs`).
+//! (movimiento del jefe), `boxes.rs` (sus cajas de golpe), `beams.rs` (laseres), `platforms.rs` (jugador sobre las
+//! plataformas, drop-through y foso), `hooks.rs` (funciones con la forma de `LevelHooks`), `sample.rs` (`SAMPLE_SPEC`),
+//! `sample_hazard.rs` (`HAZARD_SPEC`: foso, rebotes, perseguidores, ondas y laseres) y `tests.rs` + `tests/` (pruebas de punta a punta, con el motor real del jugador en `tests/engine.rs`).
 #![allow(dead_code, unused_imports)] // biblioteca: todavia ningun nivel real la usa (ni sus reexportes)
+mod beams;
 mod boxes;
 mod hooks;
 mod moves;
 mod platforms;
 mod sample;
+mod sample_hazard;
 mod spec;
 mod state;
 #[cfg(test)]
@@ -60,6 +68,7 @@ pub use hooks::{
     platforms_before_player, step, try_parry, vulnerable, x_bounds,
 };
 pub use sample::SAMPLE_SPEC;
+pub use sample_hazard::HAZARD_SPEC;
 pub use spec::{ArenaSpec, BossSpec, EmitterKind, HitSpec, LevelSpec, MoveSpec, PlatSpec, TriggerSpec};
 pub use state::{CustomProj, CustomState};
 
@@ -72,6 +81,8 @@ pub const MAX_TRIGGERS: usize = 16;
 pub const MAX_CUSTOM_PLATS: usize = 6;
 /// Movimientos del jefe maximos de un nivel.
 pub const MAX_MOVES: usize = 8;
+/// Haces maximos de un nivel (uno vivo a la vez por casilla).
+pub const MAX_BEAMS: usize = 8;
 /// Cajas de golpe maximas de un nivel y claves que se reparten.
 pub const MAX_HITBOXES: usize = 12;
 pub const MAX_HIT_KEYS: usize = 64;
@@ -93,7 +104,7 @@ const _: () = assert!(core::mem::size_of::<CustomState>() <= LEVEL_WORDS * 8);
 const _: () = assert!(core::mem::align_of::<CustomState>() <= 8);
 // Tamano exacto en PC; si crece, que sea a proposito.
 #[cfg(target_pointer_width = "64")]
-const _: () = assert!(core::mem::size_of::<CustomState>() == 2016);
+const _: () = assert!(core::mem::size_of::<CustomState>() == 2336);
 
 pub fn game(state: &mut GameState) -> &mut CustomState {
     unsafe { &mut *(state.level_data.as_mut_ptr() as *mut CustomState) }

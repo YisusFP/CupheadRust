@@ -1,11 +1,13 @@
-//! Especificacion declarativa de un nivel: arena, jefe, linea de tiempo de disparadores, movimientos y cajas de golpe
-//! del jefe, y plataformas.
+//! Especificacion declarativa de un nivel: arena, jefe, linea de tiempo de disparadores y haces, movimientos y cajas de
+//! golpe del jefe, y plataformas.
 //! Todo es `#[repr(C)]`, `Copy` y sin punteros, asi que un editor puede guardarlo o leerlo tal cual de un archivo.
 //! El tamano de cada tipo queda fijado con un `const assert`: si cambia, hay que versionar el formato.
+use super::super::beam::BeamSpec;
 use super::super::boss::MAX_PHASES;
 use super::super::hitbox::{HitKey, HitTable, Hitbox};
 use super::super::platform::Ease;
-use super::{MAX_CUSTOM_PLATS, MAX_HIT_KEYS, MAX_HITBOXES, MAX_MOVES, MAX_TRIGGERS, MIN_REPEAT};
+use super::super::proj::Motion;
+use super::{MAX_BEAMS, MAX_CUSTOM_PLATS, MAX_HIT_KEYS, MAX_HITBOXES, MAX_MOVES, MAX_TRIGGERS, MIN_REPEAT};
 
 /// Tabla de cajas de golpe de un nivel.
 pub type HitSpec = HitTable<MAX_HITBOXES, MAX_HIT_KEYS>;
@@ -21,6 +23,9 @@ pub struct ArenaSpec {
     pub ground_y: f32,
     /// Techo: de aqui caen las gotas de `Rain`.
     pub ceiling_y: f32,
+    /// El suelo es un foso: tocar `ground_y` quita un golpe y lanza al jugador hacia arriba (`levels::pit`). Solo se
+    /// puede estar parado en las plataformas y el jugador empieza sobre la 0.
+    pub hazard_floor: bool,
 }
 
 /// Cuerpo y vida del jefe.
@@ -85,6 +90,8 @@ pub struct TriggerSpec {
     /// Desplazamiento del punto de salida (desde el jefe, o desde el carril/techo en `Rain`).
     pub spawn_dx: f32,
     pub spawn_dy: f32,
+    /// Como se mueven los proyectiles una vez lanzados.
+    pub motion: Motion,
     pub kind: EmitterKind,
     /// Tiros por descarga (`Fan`, `Spiral`) o gotas (`Rain`, hasta 8). Minimo 1.
     pub count: u8,
@@ -108,6 +115,7 @@ impl TriggerSpec {
         radius: 0.0,
         spawn_dx: 0.0,
         spawn_dy: 0.0,
+        motion: Motion::Linear,
         kind: EmitterKind::Aimed,
         count: 1,
         phase_mask: 0,
@@ -177,24 +185,27 @@ pub struct LevelSpec {
     pub moves: [MoveSpec; MAX_MOVES],
     /// Cajas de golpe del jefe, relativas a su posicion actual (vacia = solo el cuerpo de `boss`).
     pub hit: HitSpec,
+    /// Laseres con aviso.
+    pub beams: [BeamSpec; MAX_BEAMS],
     /// Semilla del azar del nivel (carriles de lluvia): el mismo nivel siempre se juega igual.
     pub seed: u32,
     pub n_triggers: u8,
     pub n_plats: u8,
     pub n_moves: u8,
+    pub n_beams: u8,
 }
 
 // Formato estable para guardar niveles: si cambia, hay que versionar el archivo del editor.
-const _: () = assert!(core::mem::size_of::<ArenaSpec>() == 16);
+const _: () = assert!(core::mem::size_of::<ArenaSpec>() == 20);
 const _: () = assert!(core::mem::size_of::<BossSpec>() == 48);
-const _: () = assert!(core::mem::size_of::<TriggerSpec>() == 44);
+const _: () = assert!(core::mem::size_of::<TriggerSpec>() == 60);
 const _: () = assert!(core::mem::size_of::<PlatSpec>() == 32);
 const _: () = assert!(core::mem::size_of::<MoveSpec>() == 24);
 // 12 cajas de 32 + 64 claves de 24 + 2 cuentas.
 const _: () = assert!(core::mem::size_of::<HitSpec>() == 1924);
-// 16 + 48 + 16 * 44 + 6 * 32 + 8 * 24 + 1924 + 4 + 3 = 3083, redondeado a 3084 (sin cajas de golpe era 1152).
+// 20 + 48 + 16 * 60 + 6 * 32 + 8 * 24 + 1924 + 8 * 40 + 4 + 4 (antes de `Motion`, `BeamSpec` y el foso era 3084).
 // No ocupa `level_data`: el estado del nivel solo guarda una referencia.
-const _: () = assert!(core::mem::size_of::<LevelSpec>() == 3084);
+const _: () = assert!(core::mem::size_of::<LevelSpec>() == 3664);
 
 impl LevelSpec {
     /// Arma un nivel desde listas (las que sobren de 16 disparadores o 6 plataformas se descartan).
@@ -225,10 +236,12 @@ impl LevelSpec {
             plats: p,
             moves: [MoveSpec::NONE; MAX_MOVES],
             hit: HitSpec::new(),
+            beams: [BeamSpec::NONE; MAX_BEAMS],
             seed,
             n_triggers,
             n_plats: j as u8,
             n_moves: 0,
+            n_beams: 0,
         }
     }
 
@@ -240,6 +253,17 @@ impl LevelSpec {
             i += 1;
         }
         self.n_moves = i as u8;
+        self
+    }
+
+    /// Le suma los haces (los que sobren de 8 se descartan).
+    pub const fn with_beams(mut self, beams: &[BeamSpec]) -> Self {
+        let mut i = 0;
+        while i < beams.len() && i < MAX_BEAMS {
+            self.beams[i] = beams[i];
+            i += 1;
+        }
+        self.n_beams = i as u8;
         self
     }
 
@@ -268,12 +292,18 @@ impl LevelSpec {
         &self.moves[..(self.n_moves as usize).min(MAX_MOVES)]
     }
 
+    pub fn active_beams(&self) -> &[BeamSpec] {
+        &self.beams[..(self.n_beams as usize).min(MAX_BEAMS)]
+    }
+
     /// Deja valores con sentido. El nivel se juega por referencia, asi que quien lo carga de un archivo o lo edita
     /// llama a esto antes de `init`; sin hacerlo la simulacion no se sale de ninguna tabla, pero puede jugarse raro.
     pub fn sanitized(mut self) -> Self {
         self.n_triggers = self.n_triggers.min(MAX_TRIGGERS as u8);
         self.n_plats = self.n_plats.min(MAX_CUSTOM_PLATS as u8);
         self.n_moves = self.n_moves.min(MAX_MOVES as u8);
+        self.n_beams = self.n_beams.min(MAX_BEAMS as u8);
+        self.beams = self.beams.map(BeamSpec::sanitized);
         self.boss.n_phases = self.boss.n_phases.clamp(1, MAX_PHASES as u8);
         self.boss.transition_secs = self.boss.transition_secs.map(|t| t.max(0.0));
         self.hit = self.hit.sanitized();
@@ -282,6 +312,7 @@ impl LevelSpec {
         }
         for t in self.triggers.iter_mut() {
             t.count = t.count.max(1);
+            t.motion = t.motion.sanitized();
             t.at_time = t.at_time.max(0.0);
             t.repeat_every = if t.repeat_every <= 0.0 { 0.0 } else { t.repeat_every.max(MIN_REPEAT) };
         }

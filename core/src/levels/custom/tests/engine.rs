@@ -22,7 +22,7 @@ fn level(plats: &[PlatSpec]) -> std::boxed::Box<GameState> {
     s
 }
 
-fn pad(move_x: i8, move_y: i8, jump_pressed: bool, jump_held: bool) -> InputState {
+pub(super) fn pad(move_x: i8, move_y: i8, jump_pressed: bool, jump_held: bool) -> InputState {
     InputState {
         move_x,
         jump_pressed,
@@ -44,7 +44,7 @@ const IDLE: fn() -> InputState = || pad(0, 0, false, false);
 /// 3. `update_player` real;
 /// 4. si cae, otra vez `platforms_before_player` y aterriza si `y < ground_y + 20` (`update.rs:299-312`);
 /// 5. `step` del nivel (`after_player`, plataformas, jefe).
-fn engine_frame(s: &mut GameState, inp: &InputState) {
+pub(super) fn engine_frame(s: &mut GameState, inp: &InputState) {
     platforms_before_player(s);
     let mut inp = *inp;
     if inp.move_y < 0 && inp.jump_pressed && can_drop_through(s) {
@@ -87,7 +87,7 @@ fn rider_lag(s: &GameState, i: usize) -> (f32, f32) {
 }
 
 /// Pone al jugador parado sobre la plataforma `i` (a `dx` de su centro) y deja que el nivel lo anote.
-fn stand_on(s: &mut GameState, i: usize, dx: f32) {
+pub(super) fn stand_on(s: &mut GameState, i: usize, dx: f32) {
     let p = game_ref(s).plats[i];
     s.x = p.x + dx;
     s.y = p.top_y();
