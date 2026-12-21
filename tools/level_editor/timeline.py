@@ -34,6 +34,8 @@ class Timeline(ttk.Frame):
         self.play.pack(side='left')
         self.clock = ttk.Label(bar, style='Time.TLabel')
         self.clock.pack(side='left', padx=14)
+        self.leave = ttk.Button(bar, text='✕  Volver a la edición', command=lambda: session.watch(None),
+                                takefocus=False)
         self.hint = ttk.Label(bar, style='Bar.TLabel')
         self.hint.pack(side='right')
         self.canvas = tk.Canvas(self, bg=COLOR['canvas'], highlightthickness=0, height=170)
@@ -53,10 +55,15 @@ class Timeline(ttk.Frame):
         self.phase.set(s.ph)
         used = s.level['boss'].get('n_phases', 1)
         for p, b in enumerate(self.phase_buttons):
-            b.state(['!disabled' if p < used or p == s.ph else 'disabled'])
+            b.state(['!disabled' if (p < used and s.reached(p)) or p == s.ph else 'disabled'])
         self.play.configure(text='⏸  Pausa' if s.playing else '▶  Reproducir')
         self.clock.configure(text=f'{s.t:6.2f} s')
-        self.hint.configure(text=f'La fase se muestra {s.length():g} s y vuelve a empezar')
+        if s.trace:
+            self.hint.configure(text=f'Simulación: cuadro {int(s.frame) + 1} de {len(s.trace)}')
+            self.leave.pack(side='right', padx=(10, 0), before=self.hint)
+        else:
+            self.hint.configure(text=f'La fase se muestra {s.length():g} s y vuelve a empezar')
+            self.leave.pack_forget()
         if s.playing and not self._last:
             self._last = time.perf_counter()
             self.after(1000 // FPS, self._tick)
@@ -189,6 +196,10 @@ class Timeline(ttk.Frame):
                 c.create_text(x + 3, RULER / 2 + 2, text=f'{k * step:g}', anchor='w', fill=COLOR['muted'],
                               font=(FONT, 8))
             k += 1
+        trace = self.session.trace
+        for hit in trace.report['hits'] if trace else ():  # los golpes que recibio el jugador
+            if trace.phases[hit] == self.session.ph and (x := self.to_x(trace.times[hit])) >= GUTTER:
+                c.create_line(x, RULER - 7, x, RULER, fill=COLOR['bad'], width=2)
 
     def _event(self, lane, e, y0, y1, w):
         c, color, scale = self.canvas, LANE_COLOR[lane], self._scale()

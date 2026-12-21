@@ -142,6 +142,11 @@ class ArenaView(tk.Canvas):
             self._draw(s, s.ref == sel, fill=False)
         for s in sorted((s for s in self._shapes[1:] if s not in solid), key=lambda s: ('text', 'dot').count(s.kind)):
             self._draw(s, s.ref == sel)
+        if self.session.trace:
+            self.create_rectangle(1, 1, self.winfo_width() - 2, self.winfo_height() - 2, width=2,
+                                  outline=COLOR['accent'])
+            self.create_text(14, 12, text='SIMULACIÓN · motor Rust', anchor='nw', fill=COLOR['accent'],
+                             font=(FONT, 10, 'bold'))
 
     def _draw(self, s, chosen, fill=True, outline=True):
         st = STYLES[s.style]

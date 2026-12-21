@@ -29,7 +29,7 @@ Plat = namedtuple('Plat', 'i x y half_w')
 Hit = namedtuple('Hit', 'i x y hw hh circle role gated on')
 Beam = namedtuple('Beam', 'i x y angle length width on active progress')
 Minion = namedtuple('Minion', 'i x y half_w half_h hp')
-Switch = namedtuple('Switch', 'i x y radius')
+Switch = namedtuple('Switch', 'i x y radius ready', defaults=(True,))
 Pose = namedtuple('Pose', 'boss plats hits beams minions switches')
 
 

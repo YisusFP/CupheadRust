@@ -19,11 +19,15 @@ class Session:
         self.grid, self.snap = 20, True
         self.playing = False
         self._player, self._listeners = None, []
+        self.trace, self.frame = None, 0.0  # simulacion que se esta viendo y su cuadro (con fraccion al reproducir)
 
     def listen(self, fn):
         self._listeners.append(fn)
 
     def tell(self, *what):
+        if 'level' in what and self.trace and self.trace.level != self.level:
+            self.trace = None  # lo que se ve ya no es lo que se simulo
+            what = *what, 'time', 'trace'
         for fn in self._listeners:
             fn(what)
 
@@ -36,8 +40,8 @@ class Session:
     def replace(self, doc):
         """Cambia de documento: todo vuelve al principio."""
         self.doc, self.sel, self.ph, self.t = doc, ('boss',), 0, 0.0
-        self.playing, self._player = False, None
-        self.tell('level', 'select', 'time')
+        self.playing, self._player, self.trace = False, None, None
+        self.tell('level', 'select', 'time', 'trace')
 
     def changed(self):
         """El nivel cambio: suelta la seleccion si ya no existe."""
@@ -73,23 +77,54 @@ class Session:
         self.tell('select')
 
     def set_phase(self, ph):
-        if ph != self.ph:
+        if self.trace:
+            self.set_frame(self.trace.span(ph)[0] if self.reached(ph) else self.frame)
+        elif ph != self.ph:
             self.ph, self.t = ph, 0.0
             self.tell('time', 'phase')
 
     def set_time(self, t):
-        t = min(max(t, 0.0), MAX_T)
-        if t != self.t:
+        t = max(t, 0.0) if self.trace else min(max(t, 0.0), MAX_T)
+        if self.trace:
+            self.set_frame(self.trace.at(self.ph, t))
+        elif t != self.t:
             self.t = t
             self.tell('time')
 
     def length(self):
+        if self.trace:
+            return max(self.trace.times[slice(*self.trace.span(self.ph))])
         return lanes.phase_length(self.level, self.ph)
 
     def advance(self, dt):
-        """Un cuadro de reproduccion; al llegar al final de la fase vuelve a empezar."""
+        """Un cuadro de reproduccion; al final de la fase, o de la simulacion, vuelve a empezar."""
+        if self.trace:
+            k = self.frame + dt * self.trace.fps
+            self.set_frame(k if k < len(self.trace) else 0)
+            return
         t = self.t + dt
         self.set_time(t if t < self.length() else 0.0)
+
+    # ---- simulacion
+
+    def watch(self, trace):
+        """Muestra una simulacion desde su principio, o vuelve a la edicion con None."""
+        self.trace = trace
+        if trace:
+            self.set_frame(0, 'trace')
+        else:
+            self.playing = False
+            self.tell('time', 'trace')
+
+    def reached(self, ph):
+        """La simulacion paso por esa fase (sin simulacion se pueden ver todas)."""
+        return not self.trace or self.trace.at(ph, 0) is not None
+
+    def set_frame(self, k, *also):
+        """Va a un cuadro de la simulacion; la fase y el tiempo son los que tenia."""
+        was, self.frame = self.ph, k
+        self.ph, self.t = self.trace.phases[int(k)], self.trace.times[int(k)]
+        self.tell('time', *also, *(['phase'] if self.ph != was else []))
 
     def toggle_play(self):
         self.playing = not self.playing
@@ -103,6 +138,8 @@ class Session:
         return self._player or default_player(self.level)
 
     def shapes(self):
+        if self.trace:
+            return scene.replay(self.trace, int(self.frame), self.sel)
         return scene.build(self.level, self.ph, self.t, self.player, self.sel)
 
     def grid_step(self):

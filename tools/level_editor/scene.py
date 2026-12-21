@@ -160,7 +160,8 @@ def _minions(level, ph, pose, sel):
 
 def _switches(level, pose):
     for s in pose.switches:
-        yield Shape('circle', (s.x, s.y, s.radius), 'switch', ('switches', s.i), at=(s.x, s.y))
+        style = 'switch' if s.ready else 'switch_off'
+        yield Shape('circle', (s.x, s.y, s.radius), style, ('switches', s.i), at=(s.x, s.y))
         act = level['switches'][s.i]['action']
         what = f'plat {num(act, "plat_idx", 0)}' if act['type'] == 'move_platform' else f'caja {num(act, "box_idx", 0)}'
         yield text(s.x + s.radius + 4, s.y + 8, f'int {s.i} → {what}', 'note')
@@ -179,11 +180,30 @@ def _trigger(level, pose, sel):
 def build(level, ph, t, player=None, sel=()):
     """Las figuras de un instante, de atras hacia adelante. `sel` agrega los puntos de agarre de lo seleccionado."""
     player, sel = player or poses.default_player(level), sel or ()
-    pose = poses.pose(level, ph, t, player)
+    return _level(level, ph, poses.pose(level, ph, t, player), sel) + [box(*player, *PLAYER_HALF, 'player', PLAYER)]
+
+
+def _level(level, ph, pose, sel):
     parts = (_arena(level['arena']), _boss(level, ph, pose, sel), _hits(level, pose, sel), _beams(pose, sel),
              _plats(level, pose, sel), _minions(level, ph, pose, sel), _switches(level, pose), _moves(level, ph),
-             _trigger(level, pose, sel), [box(*player, *PLAYER_HALF, 'player', PLAYER)])
+             _trigger(level, pose, sel))
     return [s for part in parts for s in part]
+
+
+def replay(trace, k, sel=()):
+    """Las figuras del cuadro `k` de una simulacion: lo mismo, mas los proyectiles, el jugador y sus balas. Tocar un
+    proyectil elige el disparador que lo lanzo."""
+    f = trace.frames[k]
+    out = _level(trace.level, f['ph'], trace.pose(k), sel or ())
+    out += [Shape('circle', (x, y, 5), 'bullet') for x, y in f.get('d', ())]
+    x, y, w, h, hit = f['j']
+    lately = any(g['j'][4] for g in trace.frames[max(k - 20, 0):k + 1])
+    out.append(box(x, y, w, h, 'player_hit' if hit or lately else 'player_real'))
+    out += [Shape('circle', (px, py, r), 'proj_pink' if kind == 2 else 'proj', ('triggers', int(i)))
+            for i, px, py, r, kind in f.get('p', ())]
+    if f['b'][5]:
+        out.append(text(f['b'][0] - 40, f['b'][1], 'cambio de fase'))
+    return out
 
 
 # ---- mouse

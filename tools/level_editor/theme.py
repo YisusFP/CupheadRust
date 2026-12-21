@@ -32,6 +32,8 @@ STYLES = {
     'minion': style('#d9a066', 0.45), 'minion_pink': style(PINK, 0.35), 'spawn': style('#d9a066', dash=(4, 4)),
     'switch': style(PINK, 0.45, width=3), 'move': style(YELLOW, 1), 'jump': style(YELLOW, width=2, dash=(3, 4)),
     'start': style('#ffffff', 1), 'shot': style('#ffffff', 0.25), 'size': style('#ffffff', 1),
+    'switch_off': style('#7d4a66', 0.2, dash=(3, 3)), 'proj': style('#ffffff', 0.55), 'proj_pink': style(PINK, 0.75),
+    'bullet': style(CYAN, 0.8, width=1), 'player_real': style(CYAN, 0.18), 'player_hit': style(RED, 0.45, width=3),
     'player': style('#c9d6ea', 0.10, width=1, dash=(2, 2)),
     'label': dict(line='#ffffff'), 'note': dict(line=COLOR['muted'])}
 LANE_COLOR = {'triggers': '#e9eff9', 'groups': '#8fe0c0', 'moves': YELLOW, 'beams': PURPLE, 'minions': '#d9a066',

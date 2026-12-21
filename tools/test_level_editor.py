@@ -17,6 +17,7 @@ from tools.level_editor import lanes, poses, scene, schema  # noqa: E402
 from tools.level_editor.model import Document, to_text  # noqa: E402
 from tools.level_editor.schema import LevelError  # noqa: E402
 from tools.level_editor.session import Session, ref_in  # noqa: E402
+from tools.level_editor.test_simulation import RealEngine, Replay, Runner, Traces  # noqa: E402, F401
 
 EDITOR = ROOT / 'tools/level_editor'
 FIXTURES = ROOT / 'core/src/levels/custom/tests/fixtures'
@@ -94,8 +95,7 @@ class Poses(unittest.TestCase):
                 for t in (0, 0.5, 1.01, 5.5, 12, 60, 120):
                     self.assertTrue(scene.build(lv, ph, t), (name, ph, t))
                 self.assertLessEqual(lanes.phase_length(lv, ph), 60)
-        train = opened('train').level
-        now = poses.pose(train, 1, 3)
+        now = poses.pose(opened('train').level, 1, 3)
         self.assertEqual([(s.x, s.y) for s in now.switches], [(-430, 0), (-210, 0), (300, 0)])
         self.assertEqual([(h.i, h.gated) for h in now.hits], [(1, True)])
         beam = poses.pose(opened('full').level, 2, 6).beams[0]

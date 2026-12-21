@@ -9,6 +9,7 @@ from .canvas import ArenaView
 from .inspector import Inspector
 from .model import Document
 from .session import Session, ref_in
+from .simpanel import SimPanel
 from .timeline import Timeline
 
 JSON, CHLVL = ('Nivel para editar', '*.json'), ('Nivel del juego', '*.chlvl')
@@ -19,7 +20,7 @@ TYPING = {'Entry', 'TEntry', 'TCombobox', 'TSpinbox'}
 
 class App:
     def __init__(self, win, doc=None):
-        self.win, self.session = win, Session(doc)
+        self.win, self.session, self.sim = win, Session(doc), None
         theme.setup(win)
         win.title('Editor de niveles')
         win.geometry(f'{min(1480, win.winfo_screenwidth() - 40)}x{min(900, win.winfo_screenheight() - 90)}')
@@ -58,6 +59,7 @@ class App:
         button('Guardar como…', self.save_as)
         button('Exportar .chlvl…', self.export, 10, 'Accent.TButton')
         button('Validar', self.validate, 8)
+        button('Simular (motor Rust)', self.simulate, 4)
         self.undo_button = button('↶ Deshacer', self.undo, 14)
         self.redo_button = button('↷ Rehacer', self.redo)
         button('Encuadrar', lambda: self.arena.fit(), 14)
@@ -227,6 +229,15 @@ class App:
                 self.session.select(ref)
         tree.bind('<<TreeviewSelect>>', go)
         ttk.Button(top, text='Cerrar', command=top.destroy).pack(anchor='e', pady=(10, 0))
+
+    def simulate(self):
+        """Juega el nivel con el motor real, y muestra el reporte y la partida."""
+        self._settled()
+        if not self.sim:
+            self.sim = SimPanel(self.win, self.session)
+        self.sim.deiconify()
+        self.sim.lift()
+        self.sim.start()
 
     def close(self):
         if self._keep():
