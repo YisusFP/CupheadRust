@@ -1,10 +1,11 @@
 //! Nivel de ejemplo: plantilla para el editor y base de las pruebas de punta a punta.
 use super::super::platform::Ease;
-use super::spec::{ArenaSpec, BossSpec, EmitterKind, LevelSpec, PlatSpec, TriggerSpec};
+use super::spec::{ArenaSpec, BossSpec, EmitterKind, LevelSpec, MoveSpec, PlatSpec, TriggerSpec};
 use crate::types::GROUND_Y;
 
 /// Nivel de ejemplo de tres fases: tiros dirigidos y abanicos; luego espirales y tiros rosas; al final lluvia
-/// y espirales cruzadas. Sirve de plantilla para el editor y para las pruebas de punta a punta.
+/// y espirales cruzadas. El jefe se mueve en cada fase (vaiven vertical, barrido horizontal y zigzag).
+/// Sirve de plantilla para el editor y para las pruebas de punta a punta.
 pub const SAMPLE_SPEC: LevelSpec = LevelSpec::new(
     ArenaSpec { min_x: -615.0, max_x: 615.0, ground_y: GROUND_Y, ceiling_y: 360.0 },
     BossSpec {
@@ -111,4 +112,56 @@ pub const SAMPLE_SPEC: LevelSpec = LevelSpec::new(
         },
     ],
     0x5EED_C0DE,
-);
+)
+.with_moves(&[
+    // fase 0: vaiven vertical de 3 s (dos movimientos escalonados con el mismo periodo)
+    MoveSpec {
+        phase_mask: 0b001,
+        at_time: 0.5,
+        repeat_every: 3.0,
+        x: 330.0,
+        y: -20.0,
+        secs: 1.5,
+        ease: Ease::InOutSine,
+    },
+    MoveSpec {
+        phase_mask: 0b001,
+        at_time: 2.0,
+        repeat_every: 3.0,
+        x: 330.0,
+        y: -100.0,
+        secs: 1.5,
+        ease: Ease::InOutSine,
+    },
+    // fase 1: barrido horizontal de 6 s hacia el centro y de regreso
+    MoveSpec { phase_mask: 0b010, at_time: 0.0, repeat_every: 6.0, x: 130.0, y: -60.0, secs: 2.0, ease: Ease::OutSine },
+    MoveSpec {
+        phase_mask: 0b010,
+        at_time: 3.0,
+        repeat_every: 6.0,
+        x: 330.0,
+        y: -60.0,
+        secs: 2.0,
+        ease: Ease::InOutSine,
+    },
+    // fase 2: vuelve a su sitio de golpe-y-suave y zigzaguea en diagonal
+    MoveSpec { phase_mask: 0b100, at_time: 0.0, x: 330.0, y: -60.0, secs: 0.5, ..MoveSpec::NONE },
+    MoveSpec {
+        phase_mask: 0b100,
+        at_time: 1.0,
+        repeat_every: 2.0,
+        x: 250.0,
+        y: -20.0,
+        secs: 1.0,
+        ease: Ease::InOutSine,
+    },
+    MoveSpec {
+        phase_mask: 0b100,
+        at_time: 2.0,
+        repeat_every: 2.0,
+        x: 330.0,
+        y: -100.0,
+        secs: 1.0,
+        ease: Ease::InOutSine,
+    },
+]);

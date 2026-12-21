@@ -11,7 +11,8 @@ use crate::types::*;
 pub fn init(state: &mut GameState, spec: &LevelSpec) {
     let g = CustomState::new(spec);
     let b = g.spec.boss;
-    g.life.sync_enemy(state, b.x, b.y, b.half_w, b.half_h);
+    let (bx, by) = g.boss_pos();
+    g.life.sync_enemy(state, bx, by, b.half_w, b.half_h);
     state.enemy.hit_flash = 0.0;
     *game(state) = g;
 }
@@ -23,11 +24,17 @@ pub fn step(state: &mut GameState, dt: f32) {
     *game(state) = g;
 }
 
-/// La bala del jugador (circulo) toca el cuerpo del jefe.
+/// La bala del jugador (circulo) toca el cuerpo del jefe, donde esta ahora (no donde empezo).
 pub fn circle_hits(state: &mut GameState, x: f32, y: f32, r: f32) -> bool {
     let g = game_ref(state);
     let b = &g.spec.boss;
-    g.active() && circle_box(x, y, r, b.x, b.y, b.half_w, b.half_h)
+    let (bx, by) = g.boss_pos();
+    g.active() && circle_box(x, y, r, bx, by, b.half_w, b.half_h)
+}
+
+/// Centro actual del jefe.
+pub fn boss_pos(state: &GameState) -> (f32, f32) {
+    game_ref(state).boss_pos()
 }
 
 /// El jefe recibe dano ahora mismo (no durante la transicion de fase ni caido).
@@ -94,38 +101,20 @@ pub fn death_progress(state: &GameState) -> f32 {
 /// Antes de mover al jugador: lo lleva con la plataforma donde esta parado y fija el suelo bajo sus pies.
 /// Las plataformas son de un solo sentido (se atraviesan desde abajo).
 pub fn platforms_before_player(state: &mut GameState) {
-    let (x, y, grounded) = (state.x, state.y, state.grounded);
     let mut g = *game(state);
-    let floor = g.spec.arena.ground_y;
-    let mut gy = floor;
-    let mut fall = false;
-    if grounded && g.ride >= 0 {
-        let p = &g.plats[g.ride as usize];
-        if p.in_reach(x) {
-            gy = p.top_y();
-        } else {
-            g.ride = -1;
-            fall = true;
-        }
-    } else if !grounded {
-        for i in 0..g.spec.n_plats as usize {
-            if let Some(top) = g.plats[i].try_land(x, y) {
-                if top > gy {
-                    gy = top;
-                }
-            }
-        }
-    }
-    state.ground_y = gy;
-    if grounded && g.ride >= 0 && !fall {
-        g.plats[g.ride as usize].carry_player(state);
-    }
-    if fall {
-        crate::player::reset_super_and_ex(state);
-        state.grounded = false;
-        state.y_norm = 0.0;
-        state.ground_y = floor;
-    }
+    g.before_player(state);
+    *game(state) = g;
+}
+
+/// Abajo + salto sobre una plataforma: el jugador esta parado sobre una y puede atravesarla.
+pub fn can_drop_through(state: &GameState) -> bool {
+    game_ref(state).can_drop_through(state)
+}
+
+/// Lo que le toca al nivel cuando el motor baja al jugador de la plataforma (abajo + salto).
+pub fn drop_through(state: &mut GameState) {
+    let mut g = *game(state);
+    g.drop_through(state);
     *game(state) = g;
 }
 

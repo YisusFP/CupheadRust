@@ -7,9 +7,17 @@ use crate::types::*;
 
 const DT: f32 = 1.0 / 60.0;
 
+mod engine;
+mod moves;
+
 fn setup() -> std::boxed::Box<GameState> {
+    setup_with(&SAMPLE_SPEC)
+}
+
+/// Nivel iniciado con `spec` y el jugador quieto en el suelo, a la izquierda.
+fn setup_with(spec: &LevelSpec) -> std::boxed::Box<GameState> {
     let mut s = test_state(11);
-    init(&mut s, &SAMPLE_SPEC);
+    init(&mut s, spec);
     s.x = -500.0;
     s.y = GROUND_Y;
     s.ground_y = GROUND_Y;
@@ -276,6 +284,9 @@ fn digest(s: &GameState) -> u64 {
     for p in g.plats.iter() {
         mix(p.x.to_bits());
         mix(p.top_y().to_bits());
+    }
+    for v in [g.body.x, g.body.y] {
+        mix(v.to_bits());
     }
     h
 }

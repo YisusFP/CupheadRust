@@ -6,7 +6,7 @@ use super::super::pattern::{DeckMode, PatternDeck};
 use super::super::platform::MovingPlatform;
 use super::super::pool::{Pool, Slot};
 use super::spec::{EmitterKind, LevelSpec, TriggerSpec};
-use super::{CULL_MARGIN, MAX_CUSTOM_PLATS, MAX_PROJS, MAX_TRIGGERS, PLAT_SAG_SPEED, PROJ_TTL, RAIN_LANES};
+use super::{CULL_MARGIN, MAX_CUSTOM_PLATS, MAX_MOVES, MAX_PROJS, MAX_TRIGGERS, PLAT_SAG_SPEED, PROJ_TTL, RAIN_LANES};
 use crate::math::{cosf, sinf, sqrtf, wrap_degrees};
 use crate::types::*;
 
@@ -40,7 +40,10 @@ pub struct CustomState {
     pub plats: [MovingPlatform; MAX_CUSTOM_PLATS],
     /// La plataforma `i` va hacia su punto final (si no, hacia el inicial).
     pub(super) to_end: [bool; MAX_CUSTOM_PLATS],
+    /// Cuerpo del jefe: el tween de las plataformas (`move_to`/`step`) lleva su posicion actual (`boss_pos`).
+    pub body: MovingPlatform,
     pub(super) next_fire: [f32; MAX_TRIGGERS],
+    pub(super) next_move: [f32; MAX_MOVES],
     pub(super) spiral: [f32; MAX_TRIGGERS],
     /// Tiempo local de la fase actual.
     pub phase_t: f32,
@@ -53,6 +56,8 @@ pub struct CustomState {
     pub(super) rng: u32,
     /// Plataforma donde esta parado el jugador (-1 ninguna).
     pub ride: i8,
+    /// Plataforma que el jugador acaba de atravesar hacia abajo (-1 ninguna).
+    pub ignore_plat: i8,
 }
 
 /// Vector unitario de (`ax`, `ay`) a (`bx`, `by`); hacia abajo si coinciden.
@@ -84,7 +89,9 @@ impl CustomState {
             projs: Pool::default(),
             plats,
             to_end: [false; MAX_CUSTOM_PLATS],
+            body: MovingPlatform::new(b.x, b.y, 0.0),
             next_fire: [f32::INFINITY; MAX_TRIGGERS],
+            next_move: [f32::INFINITY; MAX_MOVES],
             spiral: [0.0; MAX_TRIGGERS],
             phase_t: 0.0,
             transition: 0.0,
@@ -92,6 +99,7 @@ impl CustomState {
             fired: 0,
             rng: spec.seed.max(1),
             ride: -1,
+            ignore_plat: -1,
         };
         g.arm_phase();
         g
@@ -102,9 +110,10 @@ impl CustomState {
         self.life.max_hp > 0.0 && !self.life.dead
     }
 
-    /// Reinicia el reloj de la fase y arma los disparadores que le tocan (los demas quedan apagados).
+    /// Reinicia el reloj de la fase y arma los disparadores y movimientos que le tocan (los demas quedan apagados).
     fn arm_phase(&mut self) {
         self.phase_t = 0.0;
+        self.arm_moves();
         let ph = self.life.phase.min(7);
         for i in 0..MAX_TRIGGERS {
             let t = &self.spec.triggers[i];
@@ -129,8 +138,9 @@ impl CustomState {
     /// Una descarga del disparador `i`; (`px`, `py`) es el centro del jugador.
     fn emit(&mut self, i: usize, px: f32, py: f32) {
         let t = self.spec.triggers[i];
-        let (a, b) = (self.spec.arena, self.spec.boss);
-        let (ox, oy) = (b.x + t.spawn_dx, b.y + t.spawn_dy);
+        let a = self.spec.arena;
+        let (bx, by) = self.boss_pos();
+        let (ox, oy) = (bx + t.spawn_dx, by + t.spawn_dy);
         match t.kind {
             EmitterKind::Aimed => {
                 let (ux, uy) = unit_to(ox, oy, px, py);
@@ -199,31 +209,6 @@ impl CustomState {
         self.projs.trim();
     }
 
-    /// Despues de mover al jugador: anota sobre que plataforma quedo, o si salio por el borde (HandleRaycasts).
-    fn after_player(&mut self, state: &mut GameState) {
-        let (x, y, ground_y, grounded) = (state.x, state.y, state.ground_y, state.grounded);
-        let floor = self.spec.arena.ground_y;
-        let prev = self.ride;
-        self.ride = -1;
-        if !grounded || y <= floor + 1.0 {
-            return;
-        }
-        if prev >= 0 && !self.plats[prev as usize].in_reach(x) {
-            crate::player::reset_super_and_ex(state);
-            state.grounded = false;
-            state.y_norm = 0.0;
-            state.ground_y = floor;
-            state.jump_timer = -0.0834;
-            return;
-        }
-        for i in 0..self.spec.n_plats as usize {
-            if self.plats[i].in_reach(x) && (ground_y - self.plats[i].top_y()).abs() < 0.1 {
-                self.ride = i as i8;
-                return;
-            }
-        }
-    }
-
     /// Un cuadro de pelea.
     pub(super) fn tick(&mut self, state: &mut GameState, dt: f32) {
         let (py, _, _) = player_hurtbox(state.y, state.grounded, state.ducking, state.dash_timer > 0.0);
@@ -241,10 +226,12 @@ impl CustomState {
             self.plats[i].step(dt);
             self.plats[i].step_sag(dt, self.ride == i as i8 && state.grounded);
         }
-        // jefe: cuerpo para las balas, destello y explosiones del K.O.
+        // jefe: cuerpo para las balas, destello y explosiones del K.O., siempre en su posicion actual
         let b = self.spec.boss;
-        self.life.sync_enemy(state, b.x, b.y, b.half_w, b.half_h);
-        self.life.tick(state, dt, b.x, b.y);
+        self.body.step(dt);
+        let (bx, by) = self.boss_pos();
+        self.life.sync_enemy(state, bx, by, b.half_w, b.half_h);
+        self.life.tick(state, dt, bx, by);
         self.move_projectiles(dt);
         if self.life.dead {
             return;
@@ -258,6 +245,7 @@ impl CustomState {
             return;
         }
         self.phase_t += dt;
+        self.fire_moves();
         self.fire_due(px, py);
     }
 
@@ -273,6 +261,7 @@ impl CustomState {
                 self.transition = self.spec.boss.transition_secs;
                 self.phase_t = 0.0;
                 self.next_fire = [f32::INFINITY; MAX_TRIGGERS];
+                self.disarm_moves();
                 if self.transition <= 0.0 {
                     self.arm_phase();
                 }
@@ -280,6 +269,8 @@ impl CustomState {
             DamageOutcome::Knockout => {
                 self.clear_projectiles();
                 self.next_fire = [f32::INFINITY; MAX_TRIGGERS];
+                self.disarm_moves();
+                self.freeze_boss();
             }
             _ => {}
         }

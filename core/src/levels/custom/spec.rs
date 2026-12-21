@@ -1,9 +1,10 @@
-//! Especificacion declarativa de un nivel: arena, jefe, linea de tiempo de disparadores y plataformas.
+//! Especificacion declarativa de un nivel: arena, jefe, linea de tiempo de disparadores, movimientos del jefe y
+//! plataformas.
 //! Todo es `#[repr(C)]`, `Copy` y sin punteros, asi que un editor puede guardarlo o leerlo tal cual de un archivo.
 //! El tamano de cada tipo queda fijado con un `const assert`: si cambia, hay que versionar el formato.
 use super::super::boss::MAX_PHASES;
 use super::super::platform::Ease;
-use super::{MAX_CUSTOM_PLATS, MAX_TRIGGERS, MIN_REPEAT};
+use super::{MAX_CUSTOM_PLATS, MAX_MOVES, MAX_TRIGGERS, MIN_REPEAT};
 
 /// Limites del jugador y alturas de la arena.
 #[repr(C)]
@@ -124,6 +125,33 @@ impl PlatSpec {
         PlatSpec { x0: 0.0, y0: 0.0, x1: 0.0, y1: 0.0, half_w: 0.0, secs: 0.0, sag_depth: 0.0, ease: Ease::Linear };
 }
 
+/// Un movimiento del jefe (como un Move Trigger de GD): a `at_time` segundos de la fase viaja hasta el punto
+/// absoluto (`x`, `y`) en `secs` con la curva `ease`. Un movimiento nuevo reemplaza al que este en curso y parte
+/// de la posicion actual; con varios debidos en el mismo cuadro gana el de indice mayor. Para un vaiven se
+/// escalonan dos movimientos con el mismo `repeat_every` (ida y vuelta).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MoveSpec {
+    /// Primer inicio, en segundos desde el inicio de la fase.
+    pub at_time: f32,
+    /// Cada cuantos segundos se repite (0 = una sola vez; minimo un cuadro).
+    pub repeat_every: f32,
+    /// Destino absoluto del centro del cuerpo del jefe.
+    pub x: f32,
+    pub y: f32,
+    /// Duracion del trayecto (0 = aparece ahi de golpe, sin barrido).
+    pub secs: f32,
+    pub ease: Ease,
+    /// Bit `i` encendido = activo en la fase `i`.
+    pub phase_mask: u8,
+}
+
+impl MoveSpec {
+    /// Casilla vacia (no se usa si `n_moves` no la cuenta).
+    pub const NONE: MoveSpec =
+        MoveSpec { at_time: 0.0, repeat_every: 0.0, x: 0.0, y: 0.0, secs: 0.0, ease: Ease::Linear, phase_mask: 0 };
+}
+
 /// Un nivel completo.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -132,10 +160,13 @@ pub struct LevelSpec {
     pub boss: BossSpec,
     pub triggers: [TriggerSpec; MAX_TRIGGERS],
     pub plats: [PlatSpec; MAX_CUSTOM_PLATS],
+    /// Movimientos del jefe (la posicion de `boss` es donde empieza).
+    pub moves: [MoveSpec; MAX_MOVES],
     /// Semilla del azar del nivel (carriles de lluvia): el mismo nivel siempre se juega igual.
     pub seed: u32,
     pub n_triggers: u8,
     pub n_plats: u8,
+    pub n_moves: u8,
 }
 
 // Formato estable para guardar niveles: si cambia, hay que versionar el archivo del editor.
@@ -143,7 +174,9 @@ const _: () = assert!(core::mem::size_of::<ArenaSpec>() == 16);
 const _: () = assert!(core::mem::size_of::<BossSpec>() == 40);
 const _: () = assert!(core::mem::size_of::<TriggerSpec>() == 44);
 const _: () = assert!(core::mem::size_of::<PlatSpec>() == 32);
-const _: () = assert!(core::mem::size_of::<LevelSpec>() == 960);
+const _: () = assert!(core::mem::size_of::<MoveSpec>() == 24);
+// 16 + 40 + 16 * 44 + 6 * 32 + 8 * 24 + 4 + 3 = 1151, redondeado a 1152 (antes de `MoveSpec` era 960).
+const _: () = assert!(core::mem::size_of::<LevelSpec>() == 1152);
 
 impl LevelSpec {
     /// Arma un nivel desde listas (las que sobren de 16 disparadores o 6 plataformas se descartan).
@@ -167,13 +200,35 @@ impl LevelSpec {
             p[j] = plats[j];
             j += 1;
         }
-        LevelSpec { arena, boss, triggers: t, plats: p, seed, n_triggers, n_plats: j as u8 }
+        LevelSpec {
+            arena,
+            boss,
+            triggers: t,
+            plats: p,
+            moves: [MoveSpec::NONE; MAX_MOVES],
+            seed,
+            n_triggers,
+            n_plats: j as u8,
+            n_moves: 0,
+        }
+    }
+
+    /// Le suma los movimientos del jefe (los que sobren de 8 se descartan).
+    pub const fn with_moves(mut self, moves: &[MoveSpec]) -> Self {
+        let mut i = 0;
+        while i < moves.len() && i < MAX_MOVES {
+            self.moves[i] = moves[i];
+            i += 1;
+        }
+        self.n_moves = i as u8;
+        self
     }
 
     /// Deja valores seguros (un editor o un archivo danado no debe poder romper la simulacion).
     pub fn sanitized(mut self) -> Self {
         self.n_triggers = self.n_triggers.min(MAX_TRIGGERS as u8);
         self.n_plats = self.n_plats.min(MAX_CUSTOM_PLATS as u8);
+        self.n_moves = self.n_moves.min(MAX_MOVES as u8);
         self.boss.n_phases = self.boss.n_phases.clamp(1, MAX_PHASES as u8);
         self.boss.transition_secs = self.boss.transition_secs.max(0.0);
         if self.arena.max_x < self.arena.min_x {
@@ -183,6 +238,11 @@ impl LevelSpec {
             t.count = t.count.max(1);
             t.at_time = t.at_time.max(0.0);
             t.repeat_every = if t.repeat_every <= 0.0 { 0.0 } else { t.repeat_every.max(MIN_REPEAT) };
+        }
+        for m in self.moves.iter_mut() {
+            m.at_time = m.at_time.max(0.0);
+            m.secs = m.secs.max(0.0);
+            m.repeat_every = if m.repeat_every <= 0.0 { 0.0 } else { m.repeat_every.max(MIN_REPEAT) };
         }
         self
     }
