@@ -298,7 +298,8 @@ static void warm_opening(unsigned id){
         // Refresh after the title cards, while the loading screen is up.
         if(devilExtra.bgActive)devilExtra.warmThroneBg();
         else for(auto page:art.devil_bg)warm_page(page);
-        for(int k:{12,14,15,16})warm_page(art.devil_p1[k]);
+        // Lava at 0 and .72 s, smoke at .20 and .95 s (render_devil.cpp).
+        for(int k:{12,14,15,16,1,0,4})warm_page(art.devil_p1[k]);
         warm_page(art.cuphead[0]);
         warm_page(art.hud);
         break;

@@ -44,6 +44,15 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-20 · Codex · Diablo Live, comparativa PSP-1000 y segunda revisión de la introducción
+- Referencia e8cf876 + cambios locales preexistentes, PRX 5C29F506BA527C06. Sesión 20261220-174608-220827, toma 730B555C, 8878 ticks, 3 MATCH 9C822D3D. Intentos 1/2 FREE sin capturas, 3 con 28 imágenes. Audio cargado en todos.
+- 333 MHz: 202.7 FPS de render en combate, 46 CHS >16.67 ms, 1 >33.33 ms, máximo 36.097 ms, 239 fallos de caché. Fase 2 bajó de 21 a 8 CHS, máx. 26.902 ms. Intro 47.566 ms. Cabeza nítida en 5510, menor definición de la mano en 6820/7430.
+- 100 MHz (99 CPU/95 bus): 98.4 FPS, 871 CHS >16.67 ms y 110 >33.33 ms, máximo 100.019 ms (72.106 lectura y 22.549 copia, devil_p1_atlas_15). Intro 156.065 ms. Fase 3: 71.3 FPS, 359 CHS. Solo ventanas escena 10, sin intro ni eventos 23.
+- Segunda revisión: platforms/psp/{gu_world.cpp,devil_live_detail.h} renueva 1/0/4 tras las tarjetas y prueba una variante de anticipación de manos. Respaldo ConsolaPSP/devil100-344des0m/r1-*. Sin instalación.
+
+- Sesión 20261220-175749-081717 PRX 2323488426893ED3 a 333 MHz: MATCH, máximo de intro 34.013 ms y 2 fallos en primera ventana frente a 5. Capturas en 5510, 6820, 7430. Se descarta el experimento de manos por volver a perder detalle en 5510.
+- Final A7C607D79817D843: compila y publicado en host. Conserva cabeza de e8cf876 y nueva precarga de humo/lava. Falta probar esa combinación exacta en hardware. Plan de capturas restaurado.
+
 ## 2026-12-20 17:46 · Codex · Diablo Live, preparación del trono y la cabeza
 - Qué: gu_world.cpp vuelve a preparar el fondo y las páginas iniciales después de las cartas, y evita renovar a la vez los fondos base y HQ en el gigante. devil_live_detail.h anticipa las poses de la mueca y recuperación de la fase 3.
 - Motivo: la toma 730B555C mostró una pose borrosa en 5510 y máximos de 48.25 ms en intro y 26.28 ms en fase 2. Sin cambios en la simulación ni en los bancos.
