@@ -17,10 +17,20 @@ struct DevilExtraDetail {
     bool propWanted[devilPropsPages]{};
     bool hdWanted[devilHdPages]{};
     bool bgWanted[devilBgHqPages]{};
+    int hdCursor = 0, propCursor = 0, bgCursor = 0, rr = 0;
     bool propsActive = false;
     bool hdActive = false;
     bool bgActive = false;
+    bool lastUnderground = false, lastHoleOpen = false;
     unsigned propHits = 0, propMiss = 0, hdHits = 0, hdMiss = 0, bgHits = 0, bgMiss = 0;
+
+    void clearWanted() {
+        for (auto &f : propWanted) f = false;
+        for (auto &f : hdWanted) f = false;
+        for (auto &f : bgWanted) f = false;
+        hdCursor = propCursor = bgCursor = rr = 0;
+        lastUnderground = lastHoleOpen = false;
+    }
 
     static void initBank(Sprite *out, SDL_Texture *tex, int n, const char *fmt, bool &active) {
         active = false;
@@ -71,48 +81,63 @@ struct DevilExtraDetail {
         }
     }
 
-    void predictBg(bool underground, bool holeOpen, DevilStream &stream) {
+    void requestBg(bool underground, bool holeOpen) {
         if (!bgActive) return;
         if (!underground) {
-            for (int i = 0; i < 3 && i < devilBgHqPages; ++i) stream.add(bgPages[i]);
-            if (holeOpen) {
-                for (int i = 3; i < 5 && i < devilBgHqPages; ++i) stream.add(bgPages[i]);
+            if (!lastUnderground) {
+                for (int i = 0; i < 3 && i < devilBgHqPages; ++i)
+                    if (bgPages[i].tex->slot < 0) bgWanted[i] = true;
             }
-        } else {
-            // Hell BG layers (pages 5..12)
-            for (int i = 5; i < 13 && i < devilBgHqPages; ++i) stream.add(bgPages[i]);
+            if (holeOpen && !lastHoleOpen) {
+                for (int i = 3; i < 5 && i < devilBgHqPages; ++i)
+                    if (bgPages[i].tex->slot < 0) bgWanted[i] = true;
+            }
+        } else if (!lastUnderground) {
+            // Hell BG layers (pages 6..15, 0-based 5..14)
+            for (int i = 5; i < devilBgHqPages; ++i)
+                if (bgPages[i].tex->slot < 0) bgWanted[i] = true;
         }
+        lastUnderground = underground;
+        lastHoleOpen = holeOpen;
     }
 
     void predictHd(bool p1, int id, DevilStream &stream) {
         if (!hdActive || unsigned(id) >= unsigned(p1 ? int(DEVIL_P1_ANIM_COUNT) : int(DEVIL_P3_ANIM_COUNT))) return;
         const auto &anim = p1 ? DEVIL_P1_ANIMS[id] : DEVIL_P3_ANIMS[id];
         const auto tiles = (p1 ? devilHd1 : devilHd3) + anim.start;
-        for (int i = 0; i < anim.count; ++i) {
-            if (tiles[i].page) {
+        int added = 0;
+        unsigned short prev = 0;
+        for (int i = 0; i < anim.count && added < 2; ++i) {
+            if (tiles[i].page && tiles[i].page != prev) {
                 stream.add(hdPages[tiles[i].page - 1]);
-                break;
+                prev = tiles[i].page;
+                ++added;
             }
         }
     }
 
-    bool pump() {
-        for (int i = 0; i < devilHdPages; ++i) {
-            if (hdWanted[i]) {
-                hdWanted[i] = false;
-                if (queue_page(hdPages[i], true)) return true;
+    static bool pumpOne(Sprite *pages, bool *wanted, int n, int &cursor) {
+        for (int step = 0; step < n; ++step) {
+            int i = (cursor + step) % n;
+            if (wanted[i]) {
+                wanted[i] = false;
+                cursor = (i + 1) % n;
+                if (pages[i].tex->slot < 0 && queue_page(pages[i], true)) return true;
             }
         }
-        for (int i = 0; i < devilPropsPages; ++i) {
-            if (propWanted[i]) {
-                propWanted[i] = false;
-                if (queue_page(propPages[i], true)) return true;
-            }
-        }
-        for (int i = 0; i < devilBgHqPages; ++i) {
-            if (bgWanted[i]) {
-                bgWanted[i] = false;
-                if (queue_page(bgPages[i], true)) return true;
+        return false;
+    }
+
+    bool pump(bool allowBg = true) {
+        for (int turn = 0; turn < 3; ++turn) {
+            const int pick = (rr + turn) % 3;
+            bool ok = false;
+            if (pick == 0) ok = pumpOne(propPages, propWanted, devilPropsPages, propCursor);
+            else if (pick == 1) ok = pumpOne(hdPages, hdWanted, devilHdPages, hdCursor);
+            else if (allowBg) ok = pumpOne(bgPages, bgWanted, devilBgHqPages, bgCursor);
+            if (ok) {
+                rr = (pick + 1) % 3;
+                return true;
             }
         }
         return false;
@@ -124,10 +149,13 @@ struct DevilExtraDetail {
         if (unsigned(local) >= unsigned(anim.count)) return nullptr;
         const auto tiles = (p1 ? devilHd1 : devilHd3) + anim.start;
         const auto &t = tiles[local];
-        for (int j = local + 1; j < anim.count && j <= local + 5; ++j) {
-            if (tiles[j].page && tiles[j].page != t.page) {
+        int queued = 0;
+        unsigned short prev = t.page;
+        for (int j = local + 1; j < anim.count && j <= local + 14 && queued < 2; ++j) {
+            if (tiles[j].page && tiles[j].page != prev) {
                 hdWanted[tiles[j].page - 1] = true;
-                break;
+                prev = tiles[j].page;
+                ++queued;
             }
         }
         if (!t.page) return nullptr;
@@ -149,10 +177,13 @@ struct DevilExtraDetail {
         if (unsigned(local) >= unsigned(anim.count)) return nullptr;
         const auto tiles = (p1 ? devilProps1 : devilProps3) + anim.start;
         const auto &t = tiles[local];
-        for (int j = local + 1; j < anim.count && j <= local + 5; ++j) {
-            if (tiles[j].page && tiles[j].page != t.page) {
+        int queued = 0;
+        unsigned short prev = t.page;
+        for (int j = local + 1; j < anim.count && j <= local + 14 && queued < 2; ++j) {
+            if (tiles[j].page && tiles[j].page != prev) {
                 propWanted[tiles[j].page - 1] = true;
-                break;
+                prev = tiles[j].page;
+                ++queued;
             }
         }
         if (!t.page) return nullptr;

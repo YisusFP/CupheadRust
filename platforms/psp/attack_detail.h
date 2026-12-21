@@ -9,6 +9,7 @@ struct AttackDetail {
     struct Counter { unsigned hits,miss; };
     Counter first[DEVIL_P1_ANIM_COUNT]{},hell[DEVIL_P3_ANIM_COUNT]{};
     bool wanted[attackPages]{};
+    int cursor=0;
     bool active=false;
     void open(){
         *this=AttackDetail{};
@@ -35,11 +36,16 @@ struct AttackDetail {
     void request(int page){
         if(page && pages[page-1].tex->slot<0)wanted[page-1]=true;
     }
-    void pump(){
-        for(int i=0;i<attackPages;++i)if(wanted[i]){
-            wanted[i]=false;
-            if(queue_page(pages[i],true))break;
+    bool pump(){
+        for(int step=0;step<attackPages;++step){
+            int i=(cursor+step)%attackPages;
+            if(wanted[i]){
+                wanted[i]=false;
+                cursor=(i+1)%attackPages;
+                if(queue_page(pages[i],true))return true;
+            }
         }
+        return false;
     }
     void predict(bool p1,int id,DevilStream& stream){
         if(!active || unsigned(id)>=unsigned(p1?int(DEVIL_P1_ANIM_COUNT):int(DEVIL_P3_ANIM_COUNT)))return;
@@ -57,8 +63,9 @@ struct AttackDetail {
         const auto tiles=(p1?tiles1:tiles3)+anim.start;
         const auto& t=tiles[local];
         // Only mark demand during drawing. I/O runs between lists after base pages.
-        for(int j=local+1;j<anim.count && j<=local+5;++j)
-            if(tiles[j].page && tiles[j].page!=t.page){request(tiles[j].page);break;}
+        int queued=0;
+        for(int j=local+1;j<anim.count && j<=local+12 && queued<2;++j)
+            if(tiles[j].page && tiles[j].page!=t.page){request(tiles[j].page);++queued;}
         if(!t.page)return nullptr;
         auto& stats=p1?first[id]:hell[id];
         const Sprite& s=pages[t.page-1];

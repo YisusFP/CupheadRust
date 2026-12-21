@@ -12,7 +12,8 @@ BUTTONS=dict(select=1,start=8,up=16,right=32,down=64,left=128,l=256,r=512,
 
 def packet(tag,keys,duration=100):
     mask=0
-    actions=('release','ping','record','play','stop','shot','shots','steam')
+    actions=('release','ping','record','play','stop','shot','shots','steam',
+             'rec','rec_debug','rec_light','rec_stop')
     if keys in actions:
         duration=actions.index(keys)
     else:
@@ -71,7 +72,7 @@ def send(directory,keys,ms=100):
 
 if __name__=='__main__':
     if len(sys.argv) not in (3,4):
-        sys.exit('psp_pad.py DIRECTORIO_CONSOLA ping|release|record|play|stop|steam|shot|right+x [ms]')
+        sys.exit('psp_pad.py DIRECTORIO_CONSOLA ping|release|record|play|stop|steam|shot|rec|rec_debug|rec_light|rec_stop|right+x [ms]')
     try:
         root=Path(sys.argv[1])
         if sys.argv[2]=='shots':

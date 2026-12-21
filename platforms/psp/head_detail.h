@@ -47,6 +47,9 @@ struct HeadDetail {
         stream.add(pages[b+1]);
         if(b==0 || b==9)stream.add(pages[b==0?50:51]);
         if(b==25)stream.add(pages[32]);
+        if(b==32){stream.add(pages[34]);stream.add(pages[35]);stream.add(pages[36]);}
+        if(b==36){stream.add(pages[38]);stream.add(pages[39]);stream.add(pages[40]);}
+        if(b==38){stream.add(pages[40]);}
     }
     bool pump(){
         for(int* pending:{&current,&ear,&next}){
@@ -64,7 +67,7 @@ struct HeadDetail {
         int i=b+local/4;
         if(i>=50)return nullptr;
         current=i;
-        next=(local/4+1)*4<anim.count?i+1:(anim.loop?b:-1);
+        next=(local/4+1)*4<anim.count?i+1:(anim.loop?b:(b==32?36:(b==36?38:-1)));
         if((b==0 || b==9) && local<27)ear=b==0?50:51;
         if(pages[i].tex->slot<0){++miss[id];return nullptr;}
         ++hits[id];

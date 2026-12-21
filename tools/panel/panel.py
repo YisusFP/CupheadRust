@@ -201,6 +201,20 @@ def panel():
     pad(row,'Probar conexión','ping','Envía un ping al juego. No pulsa ningún botón. «OK» confirma la comunicación.')
     pad(row,'Captura PNG','shot','Guarda una captura de la pantalla de la PSP en registros\\capturas.')
     folder(row,'Ver capturas',LOG/'capturas')
+    def open_visor():
+        exe = BASE/'CapturaUSB/VisorGU/pspcap.exe'
+        if not exe.is_file():
+            return messagebox.showerror('Visor no encontrado',str(exe))
+        subprocess.Popen([str(exe)],cwd=exe.parent)
+        printline('Visor YouTube abierto (60 FPS + audio). Captura la ventana en OBS mientras juegas CupheadRustDev o CupheadRustGU.','ok')
+    ui.heading(f,'Video de pantalla (debug en Live / 60 FPS YouTube)')
+    row = ui.row(f)
+    pad(row,'Grabar clip (1/2)','rec','Graba video continuo en CupheadLive (1 de cada 2 cuadros) y lo convierte a MP4 en registros\\videos.','Accent')
+    pad(row,'Grabar debug (1/1)','rec_debug','Graba cada cuadro sin saltar ninguno + CSV de tiempos (ideal para cazar parpadeos o artifacts).')
+    pad(row,'Ligero (1/4)','rec_light','Graba 1 de cada 4 cuadros con menor impacto en gameplay.')
+    pad(row,'Detener clip','rec_stop','Cierra la grabación y lanza la conversión automática a MP4 (960×544 crisp).','Danger')
+    folder(row,'Ver videos',LOG/'videos')
+    btn(row,'Visor YouTube (60 FPS)',open_visor,'Abre pspcap.exe (60 FPS + audio para OBS) — úsalo con CupheadRustDev o CupheadRustGU sin bajar FPS.')
     ui.heading(f,'2 · Grabar y reproducir')
     ui.hint(f,'Desde el mapa o la tarjeta de derrota, prepara el siguiente intento. Grabar sustituye la toma activa al terminar. El monitor conserva el historial.')
     row = ui.row(f)
@@ -496,6 +510,8 @@ def panel():
     btn(row,'Comparar dos carpetas',pixels,'Compara píxel a píxel dos carpetas de capturas numeradas y abre el resultado.')
     folder(row,'Ver intentos',TICKS)
     folder(row,'Capturas sueltas',LOG/'capturas')
+    folder(row,'Videos grabados',LOG/'videos')
+    btn(row,'Visor YouTube (60 FPS)',open_visor,'Abre pspcap.exe (60 FPS + audio para OBS) — úsalo con CupheadRustDev o CupheadRustGU sin bajar FPS.')
 
     # ── Compilar y probar ─────────────────────────────────────────────────
     f = page('Compilar y probar')

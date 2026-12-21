@@ -23,9 +23,10 @@ Z_P1 = 0.375
 Z_P3 = 0.375 * 0.811  # exact P2-P4 camera zoom * PSP screen ratio
 
 TARGETS_P1 = ("P1_DRAGON_ATK",)
+# Note: P3_HEAD_TRANS_A (base 0.95x) and P3_HEAD_LINES (base 0.99x) are already crisp in RAM devil.lz4.
 TARGETS_P3 = (
     "P3_HEAD_DEAD",
-    "P3_HEAD_TRANS_A", "P3_HEAD_TRANS_B", "P3_HEAD_LINES",
+    "P3_HEAD_TRANS_B",
     "P3_HAND_LOOP", "P3_HAND_REL_START", "P3_HAND_REL_LOOP",
     "P3_EXPLO_INTRO", "P3_EXPLO_LOOP", "P3_EXPLO_OUTRO",
     "P3_SWOOP_SPAWN",
@@ -110,9 +111,10 @@ def build(out=OUT):
                     continue
                 tw = max(1, round(dw * zoom))
                 th = max(1, round(dh * zoom))
-                # Cap proportionally so exact aspect ratio is preserved inside 506x506.
-                if tw > 506 or th > 506:
-                    s = min(506.0 / tw, 506.0 / th)
+                # Cap proportionally at 250px (matching head_v2 2x2 packing) to cut ms0:/ I/O ~4x
+                # while keeping every remaining clip sharper than its base atlas.
+                if tw > 250 or th > 250:
+                    s = min(250.0 / tw, 250.0 / th)
                     tw = max(1, round(tw * s))
                     th = max(1, round(th * s))
                 src = load_qoi(phase, p)

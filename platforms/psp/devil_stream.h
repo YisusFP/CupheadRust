@@ -17,7 +17,7 @@ struct DevilStream {
     void animation(const Sprite* atlas,const DevilSpriteFrame* frames,const SpriteAnimDef& anim){
         for(int i=0;i<anim.count;++i)add(atlas[frames[anim.start+i].page]);
     }
-    void plan(const Assets& a,const DevilUpcoming& up,bool changing){
+    void plan(const Assets& a,const DevilUpcoming& up,bool changing,bool skipBg2=false){
         if(valid && transition==changing && last.n1==up.n1 && last.n3==up.n3){
             bool same=true;
             for(int i=0;i<up.n1 && i<4;++i)same&=last.p1[i]==up.p1[i];
@@ -29,7 +29,7 @@ struct DevilStream {
         last=up;
         count=next=0;
         if(changing){
-            for(const auto& page:a.devil_bg2)add(page);
+            if(!skipBg2)for(const auto& page:a.devil_bg2)add(page);
             add(a.cuphead[CUPHEAD_ATLAS_PAGES]);
             animation(a.devil_p3,DEVIL_P3_FRAMES,DEVIL_P3_ANIMS[DEVIL_P3_HEAD_INTRO]);
         }

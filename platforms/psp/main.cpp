@@ -703,6 +703,7 @@ int main() {
     perf::save();
 #endif
 #ifdef CUPHEAD_LIVE
+    live_pad::stop_rec();
     live::flush();
     std::puts("CH_EXIT");
     std::fflush(stdout);

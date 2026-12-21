@@ -326,3 +326,38 @@ fn devil_underground_contact_is_independent_of_vulnerability() {
     state.level_won = true;
     assert!(!check_devil_hazards_hit_player(&state, 0.0, -13.0, 10.0, 10.0));
 }
+
+#[test]
+fn devil_underground_has_no_invisible_floor_for_loadout_shots() {
+    use crate::weapons::{
+        self,
+        loadout::{ws, ws_ref},
+    };
+    const DT: f32 = 1.0 / 60.0;
+    let mut state = fresh_state(83);
+    state.level_id = LEVEL_DEVIL;
+    state.devil.underground = true;
+    state.devil.boss_state = crate::levels::devil::DEVIL_STATE_P2_GIANT;
+    state.devil.cam_zoom = 0.811;
+    state.intro_state = INTRO_STATE_FIGHT;
+    state.weapon_primary = WEAPON_SPREAD;
+    state.x = 0.0;
+    state.y = -320.0;
+    state.facing = 1;
+    state.aim_x = 1;
+    state.aim_y = 0;
+    state.grounded = true;
+    weapons::update_loadout(&mut state, DT);
+    ws(&mut state).fire_ready = true;
+    ws(&mut state).firing_latched = true;
+    let mut input = empty_input();
+    input.shoot_held = true;
+    weapons::try_shoot(&mut state, &input, DT);
+    let initial = ws_ref(&state).pool.shots.iter().filter(|s| s.active).count();
+    assert!(initial > 0, "Spread should spawn active shots");
+    for _ in 0..3 {
+        weapons::update_player_bullets(&mut state, DT);
+    }
+    let alive = ws_ref(&state).pool.shots.iter().filter(|s| s.active).count();
+    assert_eq!(alive, initial, "loadout shots must not die on an invisible GROUND_Y=-250 floor underground");
+}

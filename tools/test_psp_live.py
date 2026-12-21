@@ -121,6 +121,31 @@ class TestLive(unittest.TestCase):
                                  [(255,0,0),(0,255,0),(0,0,255)])
             self.assertFalse(raw.exists())
 
+    def test_rec(self):
+        import struct
+        import psp_rec
+        self.assertEqual(live.psp_pad.packet(1,'rec'),b'PAD1000100000008\n')
+        self.assertEqual(live.psp_pad.packet(2,'rec_debug'),b'PAD1000200000009\n')
+        self.assertEqual(live.psp_pad.packet(3,'rec_light'),b'PAD100030000000A\n')
+        self.assertEqual(live.psp_pad.packet(4,'rec_stop'),b'PAD100040000000B\n')
+        with tempfile.TemporaryDirectory() as root:
+            crec=Path(root)/'rec_0001.crec'
+            mp4=Path(root)/'out'/'clip.mp4'
+            px=struct.pack('<HHH',31,2016,63488)*(480*272//3)
+            with crec.open('wb') as f:
+                f.write(struct.pack('<4s3I',b'CREC',480,272,1))
+                for seq,ts in enumerate((1000,34000,67000)):
+                    f.write(struct.pack('<4I',seq,ts,0,len(px)))
+                    f.write(px)
+            res=psp_rec.convert(crec,mp4,dump_png=True)
+            self.assertEqual(res['frames'],3)
+            self.assertEqual(res['written'],3 if res['ffmpeg'] else 0)
+            self.assertTrue(res['csv'].is_file())
+            self.assertTrue((res['png_dir']/'00002.png').is_file())
+            if res['ffmpeg']:
+                self.assertTrue(res['mp4'].is_file())
+                self.assertFalse(crec.exists())
+
     def test_pixels(self):
         from PIL import Image
         from psp_pixels import compare

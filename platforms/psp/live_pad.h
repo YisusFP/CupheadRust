@@ -25,8 +25,8 @@ struct Parser {
         }
         unsigned mask=words[1],ms=words[2];
         if((mask&~0xf3f9u) || (mask&0x50)==0x50 || (mask&0xa0)==0xa0)return false;
-        // No buttons: zero milliseconds releases, one pings, 2..4 control the tape, 5 requests a screenshot, 6 arms a replay with captures, 7 plays a Steam trace.
-        if(mask?(ms<30 || ms>1000):ms>7)return false;
+        // No buttons: 0 release, 1 ping, 2..4 tape, 5 screenshot, 6 replay+captures, 7 Steam trace, 8..10 record clip (1/2, 1/1 debug, 1/4), 11 stop clip.
+        if(mask?(ms<30 || ms>1000):ms>11)return false;
         out={words[0],mask,ms,0};
         return true;
     }
@@ -47,6 +47,8 @@ struct Pad {
 #ifdef __PSP__
 void request_shot(unsigned id);
 void request_tick(unsigned attempt,unsigned tick,unsigned checksum);
+void request_rec(unsigned id,unsigned every);
+void stop_rec();
 inline std::atomic<bool> pending{false};
 inline Command mailbox{};
 inline Pad pad{};
@@ -82,6 +84,10 @@ inline unsigned poll(bool resumed,unsigned physical){
         now=sceKernelGetSystemTimeLow();
         bool ok=true;
         if(!c.mask && c.ms==5)request_shot(c.id);
+        else if(!c.mask && c.ms==8)request_rec(c.id,2);
+        else if(!c.mask && c.ms==9)request_rec(c.id,1);
+        else if(!c.mask && c.ms==10)request_rec(c.id,4);
+        else if(!c.mask && c.ms==11)stop_rec();
         else if(!c.mask && c.ms>=2)tape::command(c.ms);
         else ok=pad.apply(c,now);
         if(c.id>=0x8000 && (c.mask || !c.ms)){

@@ -60,7 +60,8 @@ fn arena_floor_y(state: &GameState) -> f32 {
         LEVEL_FLOWER => crate::levels::flower::GROUND_Y,
         LEVEL_FROGS => crate::levels::frogs::FROGS_GROUND_Y,
         LEVEL_SLIME => SLIME_GROUND_Y,
-        LEVEL_DEVIL if !state.devil.underground => state.ground_y,
+        LEVEL_DEVIL if state.devil.underground => -10000.0,
+        LEVEL_DEVIL => state.ground_y,
         _ => GROUND_Y,
     }
 }

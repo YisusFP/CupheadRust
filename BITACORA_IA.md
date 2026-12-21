@@ -41,8 +41,19 @@ Plantilla:
 
 ## En curso
 
+- Claude: biblioteca `LevelKit` en `core/src/levels/` (Isla 2 + base de editor estilo GD).
 
 ## Historial
+
+## 2026-12-20 · Antigravity · Diablo (suelo subterráneo y streaming HQ 23p) y grabador CupheadLive
+- Qué: fix de suelo invisible en fases 2–4 subterráneas de El Diablo, mejora de streaming HQ en PSP (`cry_v1` limpio y `devil_hd_v1` compacto de 82 a 23 páginas), grabador de pantalla en `CupheadLive` y acceso al visor 60 FPS desde el panel.
+- Por qué: balas de loadout chocaban contra `GROUND_Y` (`-250.0`) a la altura de la boca en fases 2–4 (en Unity solo los dos ojos son hurtboxes); en PSP `devil_hd` tenía `28.2%` de acierto por páginas enormes/starvation y `pack_cry.py` arrastraba píxeles vecinos y sprites invertidos (`settingsRaw: 64`).
+- Archivos: `core/src/weapons/loadout_step/mod.rs`, `core/src/tests/devil_rules.rs`, `platforms/psp/{attack_detail.h,devil_extra_detail.h,devil_stream.h,gu_world.cpp,head_detail.h,pack_cry.py,cry_tiles.inc,pack_devil_hd.py,devil_hd_tiles.inc,live_pad.h,gu_backend.cpp,main.cpp}`, `tools/{psp_rec.py,psp_pad.py,psp_live.py,test_psp_live.py,panel/panel.py}`.
+- Decisiones: reutilizar `tools/unity_extract.py` (`parse_sprite_asset` + `extract_sprite_clean`) en `pack_cry.py` (limpia 109,383 px intrusos y 15 sprites volteados); bajar tope de `pack_devil_hd.py` de `506` a `250px` y quitar `P3_HEAD_TRANS_A`/`P3_HEAD_LINES` (`0.95x–0.99x` ya en RAM) dejando `23` págs (`5.75 MB`); round-robin entre `attacks.pump()` y `devilExtra.pump(true)` habilitado durante `changing`; en `CupheadLive` reutilizar el buffer de `commands` para `.crec` (0 RAM extra) y codificar a H.264 `960x544` en hilo aparte.
+- Descartado: `slot.bonus = 120..240` en `platforms/psp/gu_assets.cpp` (aumentó tirones y desabasteció `cuphead_`/`devil_p1`/`devil_p3`, revertido completo).
+- Verificado: `cargo test --offline --release --quiet` `384/384`; build `mipsel-sony-psp` `no_std` OK; pruebas de herramientas `39/39` (`test_psp_live.py` 13/13, `test_panel.py` 3/3, `test_panel_ui.py` 23/23); binarios instalados y verificados con SHA-256 en PSP (Casual `BB1E379D94EC6E82`, Dev `802D6FC00133E7C5`, Live `45BB92366B4D6A64`); `perf-diablo.csv` en hardware: `devil_hd` `28.2%→80.1%`, `devil_props` `67.5%→99.5–99.8%`, `devil_bghq` `96.5%→98.8–99.0%`, `WHINCE_E` `70.6%→91.5–99.97%`, `P3_SWOOP_FLY` `0%→99.5–99.8%`. `PLUGINS.TXT` habilitado para `CupheadRust`, `CupheadRustGU` y `CupheadRustDev`.
+- Estado: integrado en `main` (este commit).
+- Pendiente: cambio ajeno en `platforms/psp/gu_assets.cpp` (`LEVEL_FLOWER` `allocate_live_pages(13)`) y `tools/GoldenMasterMod/obj/` dejados sin commitear. Claude toma `LevelKit` en `core/src/levels/` (Isla 2 + base de editor estilo GD).
 
 ## 2026-12-20 · Codex · Estabilidad a 60 Hz
 - PSP_RENDIMIENTO.md, PSP_60HZ.csv y tools/psp_sync_report.py. Sesión 205535-200363 #7–14, 333 MHz sync 1 HD 64. 33.025 cuadros, 41 saltos estimados, déficit CH2 coincide por nivel, sin pérdidas CHS. 30 Diablo, 6 árbol, 3 Cagney, 1 ranas y 1 Hilda. Cuatro MATCH, tres INTERRUPTED y ranas DIVERGED como antes. Priorizar copias y confirmar con tomas completas.

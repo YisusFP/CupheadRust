@@ -4,6 +4,8 @@ from check_devil_detail import decode
 from pathlib import Path
 import sys,re
 from functools import lru_cache
+sys.path.insert(0,str(HERE.parents[1]/'tools'))
+from unity_extract import parse_sprite_asset, extract_sprite_clean
 out=HERE.parents[1]/'builds/psp-cry-test/assets'
 def guid(p):return re.search('guid: (.+)',p.read_text())[1]
 @lru_cache(maxsize=3)
@@ -22,27 +24,28 @@ def build(u):
             clips.append(ids)
             for k in ids:
                 if k in items:continue
-                s=sprites[k].read_text()
-                assert 'settingsRaw: 64' in s
-                tex=sheets[re.search(r'texture: .*?guid: (\w+)',s)[1]]
-                x,y,w,h=map(lambda v:round(float(v)),re.search(r'textureRect:\s+serializedVersion: 2\s+x: (.+)\s+y: (.+)\s+width: (.+)\s+height: (.+)',s).groups())
-                dw,dh=map(float,re.search(r'width: (.+)\s+height: (.+)',s).groups())
-                px,py=map(float,re.search(r'm_Pivot: {x: (.+), y: (.+)}',s).groups())
-                ox,oy=map(float,re.search(r'textureRectOffset: {x: (.+), y: (.+)}',s).groups())
-                # True 1.0x PSP sharpness in Phase 4 (zoom 0.811 * 0.375 = 0.304).
-                W,H=(min(440,round(w*.31)),min(440,round(h*.31))) if j==0 else (min(250,round(w*.31)),min(506,round(h*.31)))
-                items[k]=(j,tex,x,y,w,h,W,H,round(ox-dw*px),round(dh*py-oy-h))
+                info=parse_sprite_asset(sprites[k])
+                tex=sheets[info['guid']]
+                im=texture(tex)
+                # Mesh-mask and unwrap Unity tight-packed flips/rotations (settingsRaw: 64).
+                tile,min_vx,max_vx,min_vy,max_vy=extract_sprite_clean(im,info,scale_mult=.31,use_world_scale=True)
+                assert tile.getchannel('A').getextrema()[1]>100,(k,sprites[k])
+                max_w,max_h=(440,440) if j==0 else (250,506)
+                if tile.width>max_w or tile.height>max_h:
+                    s=min(max_w/tile.width,max_h/tile.height)
+                    tile=tile.resize((max(1,round(tile.width*s)),max(1,round(tile.height*s))),Image.Resampling.LANCZOS)
+                W,H=tile.size
+                dw,dh=round(max_vx-min_vx),round(max_vy-min_vy)
+                ox,oy=round(min_vx),round(-max_vy)
+                items[k]=(j,tile,W,H,dw,dh,ox,oy)
     pages=[]; tiles={}; top=512; height=0; left=512
-    for k,(j,tex,x,y,w,h,W,H,ox,oy) in sorted(items.items(),key=lambda q:(q[1][0],-q[1][7])):
+    for k,(j,tile,W,H,dw,dh,ox,oy) in sorted(items.items(),key=lambda q:(q[1][0],-q[1][3])):
         if left+W+6>512:top+=height;height=left=0
         if top+H+6>512:
             pages.append(Image.new('RGBA',(512,512)))
             top=height=left=0
-        im=texture(tex)
-        tile=im.crop((x,im.height-y-h,x+w,im.height-y)).resize((W,H),Image.Resampling.LANCZOS)
-        assert tile.getchannel('A').getextrema()[1]>100,(k,sprites[k])
         pages[-1].paste(Image.fromarray(np.pad(np.asarray(tile),((3,3),(3,3),(0,0)),mode='edge')),(left,top))
-        tiles[k]=(len(pages)-1,left+3,top+3,W,H,w,h,ox,oy)
+        tiles[k]=(len(pages)-1,left+3,top+3,W,H,dw,dh,ox,oy)
         left+=W+6; height=max(height,H+6)
     for i,im in enumerate(pages):
         path=out/f'cry_v1_{i}.gu'

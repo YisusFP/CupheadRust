@@ -174,10 +174,82 @@ void hud_pause_frame(bool summary){
 #include <cstring>
 namespace live_pad {
 static unsigned shotId,shotAttempt,shotTick,shotChecksum;
+static int recFd=-1;
+static unsigned recId=0,recEvery=2,recCounter=0,recFrames=0,recBytes=0,recStartUs=0,recSkipped=0;
+static constexpr unsigned recMaxFrames=1800;
 void request_tick(unsigned attempt,unsigned tick,unsigned checksum){
     shotId=tick;shotAttempt=attempt;shotTick=tick;shotChecksum=checksum;
 }
 void request_shot(unsigned id){shotId=id;}
+static bool write_all(int fd,const void* data,int len){
+    const auto* p=static_cast<const unsigned char*>(data);
+    int done=0;
+    while(done<len){
+        const int n=sceIoWrite(fd,p+done,len-done);
+        if(n<=0)return false;
+        done+=n;
+    }
+    return true;
+}
+static void finish_rec(bool error){
+    if(recFd<0)return;
+    const int fd=recFd;
+    recFd=-1;
+    const bool closed=sceIoClose(fd)>=0;
+    const unsigned elapsed=perf::now()-recStartUs;
+    std::printf("CHREC,%04X,%s,%u,%u,%u\n",recId,(!error && closed)?"STOP":"ERROR",
+                recFrames,recBytes,elapsed);
+    std::fflush(stdout);
+    recId=recFrames=recBytes=recCounter=recSkipped=0;
+}
+void stop_rec(){finish_rec(false);}
+void request_rec(unsigned id,unsigned every){
+    if(recFd>=0)finish_rec(false);
+    recEvery=every?every:1;
+    recId=id;
+    recCounter=recFrames=recBytes=recSkipped=0;
+    recStartUs=perf::now();
+    char path[64];
+    std::snprintf(path,sizeof path,"host0:/rec_%04X.crec",id);
+    const int fd=sceIoOpen(path,PSP_O_WRONLY|PSP_O_CREAT|PSP_O_TRUNC,0666);
+    if(fd<0){
+        std::printf("CHREC,%04X,ERROR,0,0,0\n",id);
+        std::fflush(stdout);
+        return;
+    }
+    const unsigned hdr[4]={0x43455243u,480u,272u,recEvery}; // "CREC" LE
+    if(!write_all(fd,hdr,sizeof hdr)){
+        sceIoClose(fd);
+        std::printf("CHREC,%04X,ERROR,0,0,0\n",id);
+        std::fflush(stdout);
+        return;
+    }
+    recFd=fd;
+    recBytes=sizeof hdr;
+    std::printf("CHREC,%04X,START,%u,%u\n",id,recEvery,recStartUs);
+    std::fflush(stdout);
+}
+static void rec_frame(){
+    if(recFd<0)return;
+    if((recCounter++%recEvery)!=0){++recSkipped;return;}
+    constexpr int bytes=480*272*2;
+    static_assert(sizeof(commands)>=bytes);
+    if(drawOffset!=0 && drawOffset!=frameBytes){++recSkipped;return;}
+    const unsigned now=perf::now();
+    auto* dst=reinterpret_cast<unsigned char*>(commands);
+    const auto* src=reinterpret_cast<const unsigned char*>(
+        reinterpret_cast<uintptr_t>(sceGeEdramGetAddr())|0x40000000u)+drawOffset;
+    for(int y=0;y<272;++y)std::memcpy(dst+y*960,src+y*1024,960);
+    const unsigned fhdr[4]={recFrames,now,recSkipped,unsigned(bytes)};
+    if(!write_all(recFd,fhdr,sizeof fhdr) || !write_all(recFd,dst,bytes)){
+        finish_rec(true);
+        return;
+    }
+    recBytes+=sizeof fhdr+bytes;
+    ++recFrames;
+    recSkipped=0;
+    if(recFrames>=recMaxFrames)finish_rec(false);
+}
 static void capture(){
     const unsigned start=perf::now();
     const unsigned id=shotId;
@@ -227,6 +299,7 @@ void gu_present(const char* menu, const char* stats, bool sync) {
     }
 #ifdef CUPHEAD_LIVE
     if(live_pad::shotId)live_pad::capture();
+    if(live_pad::recFd>=0)live_pad::rec_frame();
 #endif
     const uint32_t swap_start=sceKernelGetSystemTimeLow();
     guSwapBuffersBehaviour(PSP_DISPLAY_SETBUF_IMMEDIATE);

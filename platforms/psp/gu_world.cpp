@@ -65,6 +65,7 @@ void save_devil_detail(){
     for(int i=0;i<DEVIL_P3_ANIM_COUNT;++i)total+=heads.hits[i]+heads.miss[i];
     for(auto c:scenes.stats)total+=c.hit+c.miss;
     total+=cry.hits+cry.misses;
+    total+=devilExtra.propHits+devilExtra.propMiss+devilExtra.hdHits+devilExtra.hdMiss+devilExtra.bgHits+devilExtra.bgMiss;
     if(!total)return;
     FILE* f=fopen("perf-diablo.csv","w");
     if(!f)return;
@@ -346,6 +347,8 @@ void gu_boss_retry(unsigned id){
     if(id==LEVEL_DEVIL){
         heads.current=heads.next=heads.ear=-1;
         for(auto& flag:attacks.wanted)flag=false;
+        attacks.cursor=0;
+        devilExtra.clearWanted();
         for(auto& flag:cry.wanted)flag=false;
         cry.wasFinal=false;
         gu_devil_retry();
@@ -526,6 +529,21 @@ bool queue_page(Sprite sprite,bool asyncOpen);
 // No se descarta una textura por cambiar de fase: las salidas pueden seguir dibujandola.
 static void anticipate(const GameState& state) {
 #ifdef CUPHEAD_LIVE
+    // Refresh only resident pages. Never force an upload or pin a GE slot.
+    if(!state.level_won && state.hp>0){
+        if(state.level_id==LEVEL_TREE && state.x>=7600 && state.x<11800){
+            live_touch(art.tree_en[3]);
+            if(state.x<10300)live_touch(art.tree_en[15]);
+            if(state.x>=9400 && state.y<3300){
+                live_touch(art.cuphead[0]);
+                live_touch(art.cuphead[2]);
+            }
+        }else if(state.level_id==LEVEL_FLOWER){
+            live_touch(art.cuphead[0]);
+            live_touch(art.cuphead[1]);
+        }else if(state.level_id==LEVEL_FROGS)live_touch(art.frogs[1]);
+        else if(state.level_id==LEVEL_BLIMP)live_touch(art.blimp[22]);
+    }
     if(state.level_id==LEVEL_DEVIL && (devilRefresh++ & 7u)==0 && !state.level_won && state.hp>0){
         const int phase=state.devil.boss_state;
         if(phase==9){
@@ -535,9 +553,14 @@ static void anticipate(const GameState& state) {
             for(int k:{0,21,22,23,35})live_touch(art.devil_p3[k]);
         }else{
             for(auto page:devilCommon)live_touch(page);
+            if(phase==10){
+                for(int k:{0,1,2,32})live_touch(art.devil_p3[k]);
+                live_touch(art.cuphead[3]);
+            }
+            if(phase==8)for(int k:{0,16,21,22})live_touch(art.devil_p3[k]);
             if(!state.devil.underground && phase<=6){
                 // Smoke, fire and the throne transition share these sheets.
-                for(int k:{12,14,15,16})live_touch(art.devil_p1[k]);
+                for(int k:{10,12,14,15,16,28})live_touch(art.devil_p1[k]);
             }else if(phase==7 || phase==8){
                 for(int k:{6,7})live_touch(art.devil_p3[k]);
             }
@@ -636,7 +659,8 @@ static void anticipate(const GameState& state) {
 #endif
         if(retain_devil_transition(art,state.devil.boss_state))return;
         const bool changing=state.devil.boss_state==6 || state.devil.boss_state==7;
-        devil_stream.plan(art,up,changing);
+        devil_stream.plan(art,up,changing,devilExtra.bgActive);
+        devilExtra.requestBg(state.devil.underground,state.devil.hole_open);
         if(scenes.enabled && devil_stream.next==0 && devil_stream.count){
             for(int i=0;i<up.n1 && i<4;++i)
                 if(up.p1[i]==DEVIL_P1_DEATH_START)devil_stream.add(scenes.pages[scene_DEATH_START[0].page]);
@@ -654,23 +678,31 @@ static void anticipate(const GameState& state) {
             }
         }
         if(devil_stream.next==0 && devil_stream.count){
-            devilExtra.predictBg(state.devil.underground,state.devil.hole_open,devil_stream);
             for(int i=0;i<up.n1 && i<4;++i){
-                devilExtra.predictHd(true,up.p1[i],devil_stream);
-                devilExtra.predictProp(true,up.p1[i],devil_stream);
                 attacks.predict(true,up.p1[i],devil_stream);
+                devilExtra.predictProp(true,up.p1[i],devil_stream);
+                devilExtra.predictHd(true,up.p1[i],devil_stream);
             }
             for(int i=0;i<up.n3 && i<4;++i){
-                devilExtra.predictHd(false,up.p3[i],devil_stream);
-                devilExtra.predictProp(false,up.p3[i],devil_stream);
                 attacks.predict(false,up.p3[i],devil_stream);
+                devilExtra.predictProp(false,up.p3[i],devil_stream);
+                devilExtra.predictHd(false,up.p3[i],devil_stream);
             }
         }
         while(devil_stream.next<devil_stream.count){
             const Sprite& page=*devil_stream.pages[devil_stream.next++];
             if(queue_page(page,true))return;
         }
-        if(!changing && !heads.pump() && !devilExtra.pump())attacks.pump();
+        if(!heads.pump()){
+            if(changing){
+                devilExtra.pump(true);
+            }else{
+                static bool preferAtk=false;
+                const bool queued=preferAtk?(attacks.pump() || devilExtra.pump(true))
+                                           :(devilExtra.pump(true) || attacks.pump());
+                if(queued)preferAtk=!preferAtk;
+            }
+        }
     }
 }
 

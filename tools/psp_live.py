@@ -3,6 +3,7 @@ import csv
 import psp_pad
 import psp_gamepad
 import psp_latency
+import psp_rec
 import hashlib
 import datetime
 from pathlib import Path
@@ -334,6 +335,30 @@ def monitor(stack, directory, port=PORT):
                         if detail[1]:
                             print(detail[1],flush=True)
                         last=time.monotonic()
+                        continue
+                    rec=re.fullmatch(r'CHREC,([0-9A-F]{4}),(START|STOP|ERROR),(\d+),(\d+)(?:,(\d+))?',line.strip())
+                    if rec:
+                        tag,ev,a,b,elapsed=rec.groups()
+                        if ev=='START':
+                            print(f'Grabación iniciada {tag} (cada {a} cuadro/s)',flush=True)
+                        else:
+                            frames,total=int(a),int(b)
+                            print(f'Grabación {ev} {tag}: {frames} cuadros, {total/1024/1024:.2f} MB',flush=True)
+                            raw=base.parent.parent/'host'/f'rec_{tag}.crec'
+                            if frames>0 and raw.is_file():
+                                out_dir=base.parent/'videos'
+                                out_mp4=out_dir/f'{base.name}-{tag}{"_parcial" if ev!="STOP" else ""}.mp4'
+                                def encode(src=raw,dst=out_mp4):
+                                    try:
+                                        res=psp_rec.convert(src,dst)
+                                        if res['mp4']:
+                                            tag_mode='debug 1:1' if res['every']==1 else f'clip 1/{res["every"]}'
+                                            print(f"Video listo ({tag_mode}): {res['mp4']} ({res['frames']} cuadros -> {res['written']} frames MP4)",flush=True)
+                                        else:
+                                            print(f"Sin ffmpeg: se conservó {src} y {res['csv']}",flush=True)
+                                    except (OSError,ValueError,RuntimeError) as exc:
+                                        print('Error al convertir video:',exc,flush=True)
+                                threading.Thread(target=encode,daemon=True).start()
                         continue
                     shot=re.fullmatch(r'CHSHOT,([0-9A-F]{4}),OK,(\d+),(\d+)',line.strip())
                     tickshot=re.fullmatch(r'CHTICK,([0-9A-F]{4}),OK,(\d+),(\d+),(\d+),(\d+),([0-9A-F]{8})',line.strip())
