@@ -104,6 +104,7 @@ pub static SAMPLE_SPEC: LevelSpec = LevelSpec::new(
             secs: 2.5,
             sag_depth: 8.0,
             ease: Ease::InOutSine,
+            ..PlatSpec::NONE
         },
         // sube y baja
         PlatSpec {
@@ -113,8 +114,8 @@ pub static SAMPLE_SPEC: LevelSpec = LevelSpec::new(
             y1: 0.0,
             half_w: 60.0,
             secs: 3.0,
-            sag_depth: 0.0,
             ease: Ease::InOutSine,
+            ..PlatSpec::NONE
         },
     ],
     0x5EED_C0DE,

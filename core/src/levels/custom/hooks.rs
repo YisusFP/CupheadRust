@@ -2,6 +2,7 @@
 //! Copian el estado fuera de `level_data`, lo simulan y lo escriben de vuelta, porque la simulacion necesita
 //! `&mut GameState` a la vez que el estado del nivel.
 use super::super::common::{can_parry, circle_box, do_parry};
+use super::minions::TARGET_BOSS;
 use super::spec::LevelSpec;
 use super::state::CustomState;
 use super::{game, game_ref};
@@ -21,14 +22,12 @@ pub fn init(state: &mut GameState, spec: &'static LevelSpec) {
     }
 }
 
-/// Sobre un foso no hay suelo donde aparecer: el jugador empieza parado en la plataforma 0, si existe.
+/// Sobre un foso no hay suelo donde aparecer: el jugador empieza parado en la primera plataforma de la fase 0, si hay.
 fn start_on_first_platform(state: &mut GameState) {
     let g = game(state);
-    if g.spec().active_plats().is_empty() {
-        return;
-    }
-    g.ride = 0;
-    let (x, top) = (g.plats[0].x, g.plats[0].top_y());
+    let Some(i) = (0..g.plats.len()).find(|&i| g.plat_on(i)) else { return };
+    g.ride = i as i8;
+    let (x, top) = (g.plats[i].x, g.plats[i].top_y());
     (state.x, state.y, state.ground_y, state.y_norm, state.grounded) = (x, top, top, 0.0, true);
 }
 
@@ -39,9 +38,10 @@ pub fn step(state: &mut GameState, dt: f32) {
     *game(state) = g;
 }
 
-/// La bala del jugador (circulo) toca una caja `Hurt` del jefe (o su cuerpo simple), donde esta ahora.
+/// La bala del jugador (circulo) toca un esbirro, o una caja `Hurt` del jefe (o su cuerpo simple), donde estan ahora.
+/// Anota a quien toco para el `apply_damage` que sigue.
 pub fn circle_hits(state: &mut GameState, x: f32, y: f32, r: f32) -> bool {
-    game_ref(state).bullet_touches(x, y, r)
+    game(state).aim_bullet(x, y, r)
 }
 
 /// Centro actual del jefe.
@@ -49,53 +49,38 @@ pub fn boss_pos(state: &GameState) -> (f32, f32) {
     game_ref(state).boss_pos()
 }
 
-/// El jefe recibe dano ahora mismo (no caido ni en una transicion marcada como invulnerable).
+/// El objetivo de la ultima bala recibe dano ahora mismo: un esbirro siempre, y el jefe si no ha caido ni esta en una
+/// transicion marcada como invulnerable.
 pub fn vulnerable(state: &GameState) -> bool {
     let g = game_ref(state);
-    g.active() && !g.invulnerable()
+    g.active() && (g.target != TARGET_BOSS || !g.invulnerable())
 }
 
+/// Resta vida a quien toco la ultima bala (`circle_hits`); si no fue un esbirro, al jefe.
 pub fn apply_damage(state: &mut GameState, dmg: f32) {
     let mut g = *game(state);
-    g.damage(state, dmg);
+    g.take_hit(state, dmg);
     *game(state) = g;
 }
 
-/// Parry del proyectil rosa mas cercano dentro del radio (true = el parry se consumio).
+/// Parry del objeto rosa mas cercano dentro del radio: proyectil, esbirro o interruptor (true = el parry se consumio).
 pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
     if !can_parry(state) {
         return false;
     }
-    let (px, py) = (state.x, player_cy);
-    let g = game(state);
-    let mut best: Option<(usize, f32)> = None;
-    for (i, p) in g.projs.active().iter().enumerate() {
-        if p.kind != 2 {
-            continue;
-        }
-        let d2 = (p.x - px) * (p.x - px) + (p.y - py) * (p.y - py);
-        let reach = PARRY_RADIUS + p.r;
-        let closer = match best {
-            None => true,
-            Some((_, bd)) => d2 < bd,
-        };
-        if d2 <= reach * reach && closer {
-            best = Some((i, d2));
-        }
-    }
-    let Some((i, _)) = best else { return false };
-    let (cx, cy) = (g.projs[i].x, g.projs[i].y);
-    g.projs[i].kind = 0;
-    g.projs.trim();
-    do_parry(state, cx, cy);
+    let (mut g, px) = (*game(state), state.x);
+    let Some((x, y)) = g.parry_nearest(state, px, player_cy) else { return false };
+    *game(state) = g;
+    do_parry(state, x, y);
     true
 }
 
-/// El jugador (centro `px`, `py`, semiejes `hw`, `hh`) toca un proyectil, que se consume, una caja `Hazard` del jefe o un
-/// haz que ya dana (los dos siguen ahi: los limita la invulnerabilidad del jugador tras el golpe).
+/// El jugador (centro `px`, `py`, semiejes `hw`, `hh`) toca un proyectil, que se consume, una caja `Hazard` del jefe, un
+/// haz que ya dana o un esbirro (los tres siguen ahi: los limita la invulnerabilidad del jugador tras el golpe).
 pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) -> bool {
     let g = game(state);
-    let mut hit = g.contact_touches(px, py, hw, hh) || g.beam_touches(px, py, hw, hh);
+    let mut hit =
+        g.contact_touches(px, py, hw, hh) || g.beam_touches(px, py, hw, hh) || g.minion_touches(px, py, hw, hh);
     for p in g.projs.active_mut().iter_mut().filter(|p| p.kind != 0) {
         if circle_box(p.x, p.y, p.r, px, py, hw, hh) {
             p.kind = 0;

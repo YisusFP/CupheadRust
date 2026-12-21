@@ -87,7 +87,7 @@ pub static HAZARD_SPEC: LevelSpec = LevelSpec::new(
 
 /// Plataforma a la altura `y` que patrulla de `x0` a `x1`.
 const fn plat(x0: f32, x1: f32, y: f32, secs: f32) -> PlatSpec {
-    PlatSpec { x0, y0: y, x1, y1: y, half_w: 70.0, secs, sag_depth: 0.0, ease: Ease::InOutSine }
+    PlatSpec { x0, y0: y, x1, y1: y, half_w: 70.0, secs, ease: Ease::InOutSine, ..PlatSpec::NONE }
 }
 
 /// Columna que cae del techo al foso.

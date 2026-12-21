@@ -3,14 +3,13 @@
 //!
 //! Todavia no hay `LEVEL_CUSTOM`, asi que `hooks(level_id)` no devuelve nada y el motor no llama a los hooks del nivel.
 //! `engine_frame` intercala las mismas llamadas que hacen `player/update.rs` y `update.rs` con un nivel cableado.
-use super::super::super::platform::Ease;
 use super::*;
 use crate::player::{land_player_pub, update_player};
 use crate::types::GROUND_Y;
 
 /// Plataforma que va de (`x0`, `y`) a (`x1`, `y`) en `secs` (0 = quieta en `x0`), sin hundimiento.
 fn plat(x0: f32, x1: f32, y: f32, half_w: f32, secs: f32) -> PlatSpec {
-    PlatSpec { x0, y0: y, x1, y1: y, half_w, secs, sag_depth: 0.0, ease: Ease::Linear }
+    PlatSpec { x0, y0: y, x1, y1: y, half_w, secs, ..PlatSpec::NONE }
 }
 
 /// Nivel sin disparos ni jefe que estorbe, con esas plataformas.

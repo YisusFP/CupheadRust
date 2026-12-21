@@ -18,6 +18,7 @@ pub mod beam;
 pub mod boss;
 pub mod custom;
 pub mod hitbox;
+pub mod minion;
 pub mod pattern;
 pub mod pit;
 pub mod platform;

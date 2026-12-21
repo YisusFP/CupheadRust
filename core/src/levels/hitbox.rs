@@ -8,6 +8,7 @@
 //!
 //! Reglas del clip:
 //! - `enabled` y el tipo de forma nunca se interpolan: valen lo de la ultima clave alcanzada;
+//! - una caja `gated` solo cuenta mientras el nivel la abre (un interruptor), ademas de lo que diga su clip;
 //! - antes de la primera clave la caja esta como en ella; con dos claves en el mismo `t` gana la segunda;
 //! - `length` es la duracion del clip (0 = el `t` de su ultima clave). Con `looping` vuelve a la primera clave justo
 //!   en `t == length`, sin interpolar entre la ultima y la primera; sin el, se queda en la pose de `length`.
@@ -20,9 +21,11 @@
 //! CAJAS.at(boss_x, boss_y, fase, reloj).circle_hits_hurtbox(bala_x, bala_y, bala_r)
 //! ```
 #![allow(dead_code)] // biblioteca: no todos los jefes usan todas las piezas todavia
-use super::common::{box_box, circle_box};
 use super::platform::Ease;
 use crate::math::floorf;
+
+mod pose;
+pub use pose::{HitPose, PlacedBox};
 
 /// `phase_mask` de una caja activa en todas las fases.
 pub const ALL_PHASES: u8 = 0xFF;
@@ -121,6 +124,8 @@ pub struct Hitbox {
     pub n_keys: u8,
     /// Al terminar, el clip vuelve a empezar (si no, se queda en su ultima pose).
     pub looping: bool,
+    /// Cerrada salvo mientras el nivel la abre (`HitPose::with_open`).
+    pub gated: bool,
 }
 
 // Formato estable: forma parte del archivo de un `LevelSpec`.
@@ -134,7 +139,18 @@ impl Hitbox {
 
     /// Caja fija, activa en todas las fases.
     pub const fn fixed(role: HitRole, ox: f32, oy: f32, shape: Shape) -> Self {
-        Hitbox { ox, oy, shape, length: 0.0, role, phase_mask: ALL_PHASES, first_key: 0, n_keys: 0, looping: false }
+        Hitbox {
+            ox,
+            oy,
+            shape,
+            length: 0.0,
+            role,
+            phase_mask: ALL_PHASES,
+            first_key: 0,
+            n_keys: 0,
+            looping: false,
+            gated: false,
+        }
     }
 
     /// Caja animada, activa en todas las fases; las claves se dan en `HitTable::with_clip`.
@@ -149,6 +165,12 @@ impl Hitbox {
     /// Solo existe en las fases de `mask`.
     pub const fn phases(mut self, mask: u8) -> Self {
         self.phase_mask = mask;
+        self
+    }
+
+    /// Empieza cerrada: solo cuenta mientras el nivel la abre.
+    pub const fn gated(mut self) -> Self {
+        self.gated = true;
         self
     }
 
@@ -203,35 +225,6 @@ fn sample(keys: &[HitKey], t: f32, length: f32, looping: bool) -> HitKey {
     HitKey { ox: mix(a.ox, b.ox), oy: mix(a.oy, b.oy), hw_or_r: mix(a.hw_or_r, b.hw_or_r), hh: mix(a.hh, b.hh), ..a }
 }
 
-/// Caja activa, ya en coordenadas del mundo.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct PlacedBox {
-    pub x: f32,
-    pub y: f32,
-    pub shape: Shape,
-    pub role: HitRole,
-}
-
-impl PlacedBox {
-    pub fn touches_circle(&self, cx: f32, cy: f32, r: f32) -> bool {
-        match self.shape {
-            Shape::Box { hw, hh } => circle_box(cx, cy, r, self.x, self.y, hw, hh),
-            Shape::Circle { r: own } => {
-                let (dx, dy, reach) = (cx - self.x, cy - self.y, r + own);
-                dx * dx + dy * dy <= reach * reach
-            }
-        }
-    }
-
-    /// Contra una caja de centro (`px`, `py`) y semiejes (`phw`, `phh`).
-    pub fn touches_box(&self, px: f32, py: f32, phw: f32, phh: f32) -> bool {
-        match self.shape {
-            Shape::Box { hw, hh } => box_box(self.x, self.y, hw, hh, px, py, phw, phh),
-            Shape::Circle { r } => circle_box(self.x, self.y, r, px, py, phw, phh),
-        }
-    }
-}
-
 /// Cajas de un jefe con sus claves: hasta `B` cajas y `K` claves repartidas entre todas.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -280,7 +273,7 @@ impl<const B: usize, const K: usize> HitTable<B, K> {
     /// Todas las cajas en el tiempo `t` de la fase `phase` (o del clip que este tocando el jefe), con el jefe en
     /// (`x`, `y`).
     pub fn at(&self, x: f32, y: f32, phase: u8, t: f32) -> HitPose<'_> {
-        HitPose { boxes: self.boxes(), keys: &self.keys[..(self.n_keys as usize).min(K)], x, y, phase, t }
+        HitPose { boxes: self.boxes(), keys: &self.keys[..(self.n_keys as usize).min(K)], x, y, phase, t, open: 0 }
     }
 
     /// Deja valores seguros: cuentas dentro de la tabla, medidas y duraciones no negativas y claves que no retroceden.
@@ -303,46 +296,6 @@ impl<const B: usize, const K: usize> HitTable<B, K> {
             }
         }
         self
-    }
-}
-
-/// Las cajas de una tabla en un instante, con el jefe en un punto.
-#[derive(Clone, Copy, Debug)]
-pub struct HitPose<'a> {
-    boxes: &'a [Hitbox],
-    keys: &'a [HitKey],
-    x: f32,
-    y: f32,
-    phase: u8,
-    t: f32,
-}
-
-impl<'a> HitPose<'a> {
-    /// Cajas activas con su indice en la tabla (para la vista de depuracion o el editor).
-    pub fn iter(self) -> impl Iterator<Item = (usize, PlacedBox)> + 'a {
-        let boxes = self.boxes.iter().enumerate();
-        boxes.filter_map(move |(i, b)| Some((i, b.place(self.keys, self.x, self.y, self.phase, self.t)?)))
-    }
-
-    /// Primera caja `Hurt` que toca el circulo: su indice distingue objetivos con vida propia (el Tren, los ojos del
-    /// Diablo).
-    pub fn hurtbox_hit(self, cx: f32, cy: f32, r: f32) -> Option<usize> {
-        self.iter().find(|(_, b)| b.role.is_hurt() && b.touches_circle(cx, cy, r)).map(|(i, _)| i)
-    }
-
-    /// Primera caja `Hazard` que toca al jugador (centro `px`, `py`, semiejes `phw`, `phh`).
-    pub fn hazard_hit(self, px: f32, py: f32, phw: f32, phh: f32) -> Option<usize> {
-        self.iter().find(|(_, b)| b.role.is_hazard() && b.touches_box(px, py, phw, phh)).map(|(i, _)| i)
-    }
-
-    /// Una bala del jugador (circulo) da en alguna caja `Hurt` activa.
-    pub fn circle_hits_hurtbox(self, cx: f32, cy: f32, r: f32) -> bool {
-        self.hurtbox_hit(cx, cy, r).is_some()
-    }
-
-    /// El jugador toca alguna caja `Hazard` activa.
-    pub fn box_hits_hazard(self, px: f32, py: f32, phw: f32, phh: f32) -> bool {
-        self.hazard_hit(px, py, phw, phh).is_some()
     }
 }
 

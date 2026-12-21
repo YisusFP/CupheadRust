@@ -168,7 +168,7 @@ fn the_moving_boss_is_deterministic_and_stays_inside_the_arena() {
 #[test]
 fn move_table_is_clamped_sanitized_and_has_a_stable_size() {
     assert_eq!(core::mem::size_of::<MoveSpec>(), 24);
-    assert_eq!(core::mem::size_of::<LevelSpec>(), 3664);
+    assert_eq!(core::mem::size_of::<LevelSpec>(), 4532);
     let s = SAMPLE_SPEC.with_moves(&[MoveSpec::NONE; 20]);
     assert_eq!(s.n_moves as usize, MAX_MOVES);
     assert_eq!(SAMPLE_SPEC.n_moves, 7, "el ejemplo trae un vaiven, un barrido y un zigzag");

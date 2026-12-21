@@ -11,8 +11,11 @@ mod attacks;
 mod boxes;
 mod engine;
 mod hazard;
+mod minions;
 mod moves;
 mod phases;
+mod switches;
+mod train;
 
 fn setup() -> std::boxed::Box<GameState> {
     setup_with(&SAMPLE_SPEC)

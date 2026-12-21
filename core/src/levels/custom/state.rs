@@ -4,15 +4,18 @@
 //! nivel) que no hace nada hasta que `init` lo arma.
 use super::super::beam::Beam;
 use super::super::boss::{BossLife, DamageOutcome, MAX_PHASES};
+use super::super::minion::Minion;
 use super::super::pattern::{DeckMode, PatternDeck};
 use super::super::platform::MovingPlatform;
 use super::super::pool::Pool;
-use super::super::proj::{Motion, Proj, rotate, unit_to};
-use super::spec::{ArenaSpec, BossSpec, EmitterKind, LevelSpec, TriggerSpec};
+use super::super::proj::Proj;
+use super::minions::TARGET_BOSS;
+use super::spec::{ArenaSpec, BossSpec, LevelSpec};
+use super::timeline::Timeline;
 use super::{
-    CULL_MARGIN, MAX_BEAMS, MAX_CUSTOM_PLATS, MAX_MOVES, MAX_PROJS, MAX_TRIGGERS, PLAT_SAG_SPEED, PROJ_TTL, RAIN_LANES,
+    MAX_BEAMS, MAX_CUES, MAX_CUSTOM_PLATS, MAX_HITBOXES, MAX_MINION_SPECS, MAX_MINIONS, MAX_MOVES, MAX_PROJS,
+    MAX_SWITCHES, MAX_TRIGGERS, PLAT_SAG_SPEED, RAIN_LANES,
 };
-use crate::math::wrap_degrees;
 use crate::types::*;
 
 /// Proyectil del jefe: `tag` es el disparador que lo lanzo (de ahi sale su `Motion`).
@@ -34,12 +37,21 @@ pub struct CustomState {
     pub(super) to_end: [bool; MAX_CUSTOM_PLATS],
     /// Cuerpo del jefe: el tween de las plataformas (`move_to`/`step`) lleva su posicion actual (`boss_pos`).
     pub body: MovingPlatform,
-    pub(super) next_fire: [f32; MAX_TRIGGERS],
-    pub(super) next_move: [f32; MAX_MOVES],
+    pub(super) next_fire: Timeline<MAX_TRIGGERS>,
+    pub(super) next_move: Timeline<MAX_MOVES>,
     pub(super) spiral: [f32; MAX_TRIGGERS],
     /// Haz vivo de cada `BeamSpec` y cuando vuelve a empezar.
     pub beams: [Beam; MAX_BEAMS],
-    pub(super) next_beam: [f32; MAX_BEAMS],
+    pub(super) next_beam: Timeline<MAX_BEAMS>,
+    pub minions: Pool<Minion, MAX_MINIONS>,
+    pub(super) next_minion: Timeline<MAX_MINION_SPECS>,
+    pub(super) next_cue: Timeline<MAX_CUES>,
+    /// Segundos que le faltan a cada interruptor para volver a servir.
+    pub cooldown: [f32; MAX_SWITCHES],
+    /// Segundos que le quedan abierta a cada caja `gated`.
+    pub open: [f32; MAX_HITBOXES],
+    /// Destello del jefe antes de la ultima bala (el de un golpe a un esbirro no es suyo).
+    pub(super) boss_flash: f32,
     /// Tiempo local de la fase actual.
     pub phase_t: f32,
     /// Pausa que queda tras un cambio de fase (`invulnerable` dice si en ella recibe dano).
@@ -55,6 +67,10 @@ pub struct CustomState {
     pub ignore_plat: i8,
     /// Suelo de peligro: falta revisar el foso en este cuadro (el motor llama dos veces a `before_player`).
     pub(super) pit_check: bool,
+    /// Esbirro que toco la ultima bala (`TARGET_BOSS` = ninguno). Vale hasta el siguiente cuadro.
+    pub(super) target: i8,
+    /// Fase que termina durante la pausa de transicion (sus plataformas siguen ahi).
+    pub(super) old_phase: u8,
 }
 
 /// Nivel vacio: lo que se juega antes de `init`.
@@ -92,11 +108,17 @@ impl CustomState {
             plats,
             to_end: [false; MAX_CUSTOM_PLATS],
             body: MovingPlatform::new(b.x, b.y, 0.0),
-            next_fire: [f32::INFINITY; MAX_TRIGGERS],
-            next_move: [f32::INFINITY; MAX_MOVES],
+            next_fire: Timeline::OFF,
+            next_move: Timeline::OFF,
             spiral: [0.0; MAX_TRIGGERS],
             beams: [Beam::default(); MAX_BEAMS],
-            next_beam: [f32::INFINITY; MAX_BEAMS],
+            next_beam: Timeline::OFF,
+            minions: Pool::default(),
+            next_minion: Timeline::OFF,
+            next_cue: Timeline::OFF,
+            cooldown: [0.0; MAX_SWITCHES],
+            open: [0.0; MAX_HITBOXES],
+            boss_flash: 0.0,
             phase_t: 0.0,
             transition: 0.0,
             time: 0.0,
@@ -105,6 +127,8 @@ impl CustomState {
             ride: -1,
             ignore_plat: -1,
             pit_check: true,
+            target: TARGET_BOSS,
+            old_phase: 0,
         };
         g.arm_phase();
         g
@@ -130,120 +154,32 @@ impl CustomState {
         (self.life.phase as usize).clamp(1, MAX_PHASES - 1) - 1
     }
 
-    /// Reinicia el reloj de la fase y arma los disparadores, movimientos y haces que le tocan (los demas quedan apagados).
+    /// Reinicia el reloj de la fase y arma todo lo que le toca (lo de otras fases queda apagado).
     fn arm_phase(&mut self) {
+        let (spec, ph) = (self.spec(), self.life.phase);
         self.phase_t = 0.0;
-        self.arm_moves();
-        self.arm_beams();
-        let ph = self.life.phase.min(7);
-        self.next_fire = [f32::INFINITY; MAX_TRIGGERS];
-        for (i, t) in self.spec().active_triggers().iter().enumerate() {
-            if (t.phase_mask >> ph) & 1 == 1 {
-                self.next_fire[i] = t.at_time;
-            }
-            self.spiral[i] = t.angle;
+        self.next_fire.arm(ph, spec.active_triggers().iter().map(|t| (t.phase_mask, t.at_time)));
+        self.next_move.arm(ph, spec.active_moves().iter().map(|m| (m.phase_mask, m.at_time)));
+        self.next_beam.arm(ph, spec.active_beams().iter().map(|b| (b.phase_mask, b.at_time)));
+        self.next_minion.arm(ph, spec.active_minions().iter().map(|m| (m.phase_mask, m.at_time)));
+        self.next_cue.arm(ph, spec.active_cues().iter().map(|c| (c.phase_mask, c.at_time)));
+        for (s, t) in self.spiral.iter_mut().zip(spec.active_triggers()) {
+            *s = t.angle;
         }
         self.deck.reset();
     }
 
-    /// Quita todo ataque en curso o pendiente: proyectiles, haces (tambien en aviso), disparadores y movimientos.
+    /// Quita todo ataque en curso o pendiente: proyectiles, haces (tambien en aviso), lineas de tiempo y cajas
+    /// abiertas por un interruptor.
     fn clear_attacks(&mut self) {
         self.projs.clear();
-        self.next_fire = [f32::INFINITY; MAX_TRIGGERS];
-        self.clear_beams();
-        self.disarm_moves();
-    }
-
-    fn shoot(&mut self, x: f32, y: f32, vx: f32, vy: f32, i: usize, t: &TriggerSpec) {
-        let p = Proj {
-            kind: if t.parryable { 2 } else { 1 },
-            tag: i as u8,
-            bounces: t.motion.bounces(),
-            x,
-            y,
-            vx,
-            vy,
-            r: t.radius,
-            ttl: PROJ_TTL,
-            t: 0.0,
-        };
-        if self.projs.add(p).is_some() {
-            self.fired += 1;
-        }
-    }
-
-    /// Una descarga del disparador `t` (el `i` de la tabla); (`px`, `py`) es el centro del jugador.
-    fn emit(&mut self, i: usize, t: &TriggerSpec, px: f32, py: f32) {
-        let a = &self.spec().arena;
-        let (bx, by) = self.boss_pos();
-        let (ox, oy) = (bx + t.spawn_dx, by + t.spawn_dy);
-        match t.kind {
-            EmitterKind::Aimed => {
-                let (ux, uy) = unit_to(ox, oy, px, py);
-                let (ux, uy) = rotate(ux, uy, t.angle);
-                self.shoot(ox, oy, ux * t.speed, uy * t.speed, i, t);
-            }
-            EmitterKind::Fan => {
-                let (bx, by) = if t.aim { unit_to(ox, oy, px, py) } else { (1.0, 0.0) };
-                let (bx, by) = rotate(bx, by, t.angle);
-                let n = t.count.max(1) as usize;
-                for k in 0..n {
-                    let off = if n == 1 { 0.0 } else { -t.spread * 0.5 + t.spread * k as f32 / (n - 1) as f32 };
-                    let (ux, uy) = rotate(bx, by, off);
-                    self.shoot(ox, oy, ux * t.speed, uy * t.speed, i, t);
-                }
-            }
-            EmitterKind::Spiral => {
-                let n = t.count.max(1) as usize;
-                let base = self.spiral[i];
-                for k in 0..n {
-                    let (ux, uy) = rotate(1.0, 0.0, base + 360.0 * k as f32 / n as f32);
-                    self.shoot(ox, oy, ux * t.speed, uy * t.speed, i, t);
-                }
-                self.spiral[i] = wrap_degrees(base + t.spin);
-            }
-            EmitterKind::Rain => {
-                let lane_w = (a.max_x - a.min_x) / RAIN_LANES as f32;
-                for _ in 0..t.count.clamp(1, RAIN_LANES) {
-                    let lane = self.deck.next(&mut self.rng);
-                    let x = a.min_x + (lane as f32 + 0.5) * lane_w + t.spawn_dx;
-                    self.shoot(x, a.ceiling_y + t.spawn_dy, 0.0, -t.speed, i, t);
-                }
-            }
-        }
-    }
-
-    /// Dispara todo lo que ya toca en la linea de tiempo de la fase.
-    fn fire_due(&mut self, px: f32, py: f32) {
-        for (i, t) in self.spec().active_triggers().iter().enumerate() {
-            // tope por cuadro: un dt enorme no debe llenar el pool de golpe
-            for _ in 0..4 {
-                if self.phase_t < self.next_fire[i] {
-                    break;
-                }
-                self.emit(i, t, px, py);
-                self.next_fire[i] =
-                    if t.repeat_every > 0.0 { self.next_fire[i] + t.repeat_every } else { f32::INFINITY };
-            }
-        }
-    }
-
-    /// (`px`, `py`) es el centro del jugador, para los que lo persiguen.
-    fn move_projectiles(&mut self, dt: f32, px: f32, py: f32) {
-        let spec = self.spec();
-        let a = &spec.arena;
-        for p in self.projs.active_mut().iter_mut().filter(|p| p.kind != 0) {
-            let motion = spec.active_triggers().get(p.tag as usize).map_or(Motion::Linear, |t| t.motion);
-            p.step(&motion, (px, py), a.ground_y, dt);
-            let out = p.x < a.min_x - CULL_MARGIN
-                || p.x > a.max_x + CULL_MARGIN
-                || p.y < a.ground_y - CULL_MARGIN
-                || p.y > a.ceiling_y + CULL_MARGIN;
-            if p.ttl <= 0.0 || out {
-                p.kind = 0;
-            }
-        }
-        self.projs.trim();
+        self.beams = [Beam::default(); MAX_BEAMS];
+        self.next_fire = Timeline::OFF;
+        self.next_move = Timeline::OFF;
+        self.next_beam = Timeline::OFF;
+        self.next_minion = Timeline::OFF;
+        self.next_cue = Timeline::OFF;
+        self.open = [0.0; MAX_HITBOXES];
     }
 
     /// Un cuadro de pelea.
@@ -255,7 +191,7 @@ impl CustomState {
         self.time += dt;
         // plataformas: patrulla de ida y vuelta, y hundimiento con el jugador encima
         for (i, s) in self.spec().active_plats().iter().enumerate() {
-            if s.secs > 0.0 && !self.plats[i].moving() {
+            if s.secs > 0.0 && !s.manual && !self.plats[i].moving() {
                 let (tx, ty) = if self.to_end[i] { (s.x0, s.y0) } else { (s.x1, s.y1) };
                 self.plats[i].move_to(tx, ty, s.secs, s.ease);
                 self.to_end[i] = !self.to_end[i];
@@ -269,8 +205,11 @@ impl CustomState {
         let (bx, by) = self.boss_pos();
         self.life.sync_enemy(state, bx, by, b.half_w, b.half_h);
         self.life.tick(state, dt, bx, by);
+        (self.boss_flash, self.target) = (state.enemy.hit_flash, TARGET_BOSS);
         self.move_projectiles(dt, px, py);
         self.step_beams(dt);
+        self.step_minions(dt, (px, py));
+        self.step_switches(dt);
         if self.life.dead {
             return;
         }
@@ -286,6 +225,8 @@ impl CustomState {
         self.fire_moves();
         self.fire_due(px, py);
         self.fire_beams(px, py);
+        self.spawn_minions();
+        self.fire_cues(state);
     }
 
     /// El jefe recibe dano (si no esta en una pausa invulnerable). Devuelve lo que paso.
@@ -294,10 +235,14 @@ impl CustomState {
         if self.invulnerable() {
             return DamageOutcome::Ignored;
         }
+        let phase = self.life.phase;
         let out = self.life.hit(state, dmg);
+        self.boss_flash = state.enemy.hit_flash;
         match out {
             DamageOutcome::PhaseChanged(_) => {
                 self.clear_attacks();
+                self.retire_minions(state, out);
+                self.old_phase = phase;
                 self.transition = self.spec().boss.transition_secs[self.transition_index()];
                 self.phase_t = 0.0;
                 if self.transition <= 0.0 {
@@ -306,6 +251,7 @@ impl CustomState {
             }
             DamageOutcome::Knockout => {
                 self.clear_attacks();
+                self.retire_minions(state, out);
                 self.freeze_boss();
             }
             _ => {}

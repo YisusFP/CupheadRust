@@ -12,7 +12,7 @@ impl CustomState {
     /// Las cajas del nivel tal como estan en este cuadro (sin el cuerpo simple).
     pub fn hit_pose(&self) -> HitPose<'static> {
         let (x, y) = self.boss_pos();
-        self.spec().hit.at(x, y, self.life.phase, self.phase_t)
+        self.spec().hit.at(x, y, self.life.phase, self.phase_t).with_open(self.open_mask())
     }
 
     /// El cuerpo de `BossSpec` es el que recibe las balas: ninguna caja de la tabla es `Hurt`.

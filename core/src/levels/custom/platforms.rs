@@ -6,6 +6,7 @@
 use super::super::pit;
 use super::super::platform::LAND_TOLERANCE;
 use super::state::CustomState;
+use super::timeline::in_phase;
 use crate::types::GameState;
 
 /// Si la altura del suelo del jugador coincide con la tapa a menos de esto, esa plataforma lo sostiene.
@@ -27,6 +28,17 @@ impl CustomState {
         (i >= 0 && (i as usize) < self.spec().active_plats().len()).then_some(i as usize)
     }
 
+    /// La plataforma `i` existe ahora: es de la fase actual o, durante la pausa de transicion, de la que termina.
+    pub fn plat_on(&self, i: usize) -> bool {
+        let Some(s) = self.spec().active_plats().get(i) else { return false };
+        in_phase(s.phase_mask, self.life.phase) || (self.transition > 0.0 && in_phase(s.phase_mask, self.old_phase))
+    }
+
+    /// La plataforma `i` existe y alcanza a quien esta en `x`.
+    fn holds(&self, i: usize, x: f32) -> bool {
+        self.plat_on(i) && self.plats[i].in_reach(x)
+    }
+
     /// Plataforma que el jugador acaba de atravesar hacia abajo y que no debe volver a sostenerlo.
     fn ignoring(&self) -> Option<usize> {
         let i = self.ignore_plat;
@@ -35,7 +47,7 @@ impl CustomState {
 
     /// Se puede bajar de una plataforma con abajo + salto: el jugador esta parado sobre una.
     pub fn can_drop_through(&self, state: &GameState) -> bool {
-        state.grounded && self.riding().is_some()
+        state.grounded && self.riding().is_some_and(|i| self.plat_on(i))
     }
 
     /// Abajo + salto: el jugador cae atravesando la plataforma donde esta parado hasta el suelo del nivel.
@@ -79,7 +91,7 @@ impl CustomState {
         if grounded {
             self.ignore_plat = -1;
             if let Some(i) = self.riding() {
-                if self.plats[i].in_reach(x) {
+                if self.holds(i, x) {
                     gy = self.plats[i].top_y();
                 } else {
                     self.ride = -1;
@@ -90,12 +102,12 @@ impl CustomState {
             // la plataforma atravesada se suelta al quedar fuera de alcance o 20 px (estricto) bajo su tapa
             if let Some(j) = self.ignoring() {
                 let p = &self.plats[j];
-                if !p.in_reach(x) || y < p.top_y() - LAND_TOLERANCE {
+                if !self.holds(j, x) || y < p.top_y() - LAND_TOLERANCE {
                     self.ignore_plat = -1;
                 }
             }
             for i in 0..self.spec().active_plats().len() {
-                if i as i8 == self.ignore_plat {
+                if i as i8 == self.ignore_plat || !self.plat_on(i) {
                     continue;
                 }
                 if let Some(top) = self.plats[i].try_land(x, y) {
@@ -123,8 +135,7 @@ impl CustomState {
             return;
         }
         let n = self.spec().active_plats().len();
-        let supports =
-            |g: &Self, i: usize| g.plats[i].in_reach(x) && (ground_y - g.plats[i].top_y()).abs() < SUPPORT_EPS;
+        let supports = |g: &Self, i: usize| g.holds(i, x) && (ground_y - g.plats[i].top_y()).abs() < SUPPORT_EPS;
         // prefiere la que ya lo llevaba; si no, la primera que lo sostenga (p. ej. una vecina a la misma altura)
         match prev.filter(|&i| supports(self, i)).or_else(|| (0..n).find(|&i| supports(self, i))) {
             Some(i) => self.ride = i as i8,
