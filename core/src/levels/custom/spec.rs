@@ -1,0 +1,189 @@
+//! Especificacion declarativa de un nivel: arena, jefe, linea de tiempo de disparadores y plataformas.
+//! Todo es `#[repr(C)]`, `Copy` y sin punteros, asi que un editor puede guardarlo o leerlo tal cual de un archivo.
+//! El tamano de cada tipo queda fijado con un `const assert`: si cambia, hay que versionar el formato.
+use super::super::boss::MAX_PHASES;
+use super::super::platform::Ease;
+use super::{MAX_CUSTOM_PLATS, MAX_TRIGGERS, MIN_REPEAT};
+
+/// Limites del jugador y alturas de la arena.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ArenaSpec {
+    /// Limites horizontales del jugador (los carriles de `Rain` se reparten entre ambos).
+    pub min_x: f32,
+    pub max_x: f32,
+    /// Suelo del jugador (`GROUND_Y` en los niveles de la isla 1).
+    pub ground_y: f32,
+    /// Techo: de aqui caen las gotas de `Rain`.
+    pub ceiling_y: f32,
+}
+
+/// Cuerpo y vida del jefe.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BossSpec {
+    /// Centro del cuerpo y semiejes de su caja de dano.
+    pub x: f32,
+    pub y: f32,
+    pub half_w: f32,
+    pub half_h: f32,
+    pub max_hp: f32,
+    /// Fraccion de vida a la que empiezan las fases 1, 2 y 3 (descendente).
+    pub thresholds: [f32; MAX_PHASES - 1],
+    /// Pausa invulnerable al cambiar de fase (s); los proyectiles desaparecen en cuanto se cruza el umbral.
+    pub transition_secs: f32,
+    /// Numero de fases (1..=4).
+    pub n_phases: u8,
+}
+
+/// Que dispara un `TriggerSpec`.
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EmitterKind {
+    /// Un tiro hacia el jugador (`angle` lo desvia).
+    Aimed = 0,
+    /// `count` tiros repartidos en un arco de `spread` grados (centrado en el jugador si `aim`, o en `angle`).
+    Fan = 1,
+    /// `count` brazos a 360/count grados; el angulo base avanza `spin` grados en cada descarga, empezando en `angle`.
+    Spiral = 2,
+    /// `count` gotas que caen del techo en carriles distintos (mazo en bolsa, sin repetir carril hasta agotarlos).
+    Rain = 3,
+}
+
+/// Un evento de la linea de tiempo.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TriggerSpec {
+    /// Primer disparo, en segundos desde el inicio de la fase.
+    pub at_time: f32,
+    /// Cada cuantos segundos se repite (0 = una sola vez; minimo un cuadro).
+    pub repeat_every: f32,
+    /// Velocidad de los proyectiles (px/s).
+    pub speed: f32,
+    /// Grados: desvio de `Aimed`, direccion de `Fan` (sumada al jugador si `aim`) o angulo inicial de `Spiral`.
+    pub angle: f32,
+    /// Grados de arco total de `Fan`.
+    pub spread: f32,
+    /// Grados que avanza el angulo base de `Spiral` en cada descarga.
+    pub spin: f32,
+    /// Radio del proyectil.
+    pub radius: f32,
+    /// Desplazamiento del punto de salida (desde el jefe, o desde el carril/techo en `Rain`).
+    pub spawn_dx: f32,
+    pub spawn_dy: f32,
+    pub kind: EmitterKind,
+    /// Tiros por descarga (`Fan`, `Spiral`) o gotas (`Rain`, hasta 8). Minimo 1.
+    pub count: u8,
+    /// Bit `i` encendido = activo en la fase `i`.
+    pub phase_mask: u8,
+    /// Los proyectiles rosas se pueden parrear.
+    pub parryable: bool,
+    /// `Fan`: apunta al jugador en vez de a `angle` absoluto.
+    pub aim: bool,
+}
+
+impl TriggerSpec {
+    /// Casilla vacia (no se usa si `n_triggers` no la cuenta).
+    pub const NONE: TriggerSpec = TriggerSpec {
+        at_time: 0.0,
+        repeat_every: 0.0,
+        speed: 0.0,
+        angle: 0.0,
+        spread: 0.0,
+        spin: 0.0,
+        radius: 0.0,
+        spawn_dx: 0.0,
+        spawn_dy: 0.0,
+        kind: EmitterKind::Aimed,
+        count: 1,
+        phase_mask: 0,
+        parryable: false,
+        aim: false,
+    };
+}
+
+/// Plataforma que patrulla entre dos puntos.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PlatSpec {
+    /// Punto de inicio y de fin de la tapa.
+    pub x0: f32,
+    pub y0: f32,
+    pub x1: f32,
+    pub y1: f32,
+    pub half_w: f32,
+    /// Segundos de cada trayecto (0 = quieta en el inicio).
+    pub secs: f32,
+    /// Hundimiento con el jugador encima (0 = firme).
+    pub sag_depth: f32,
+    pub ease: Ease,
+}
+
+impl PlatSpec {
+    pub const NONE: PlatSpec =
+        PlatSpec { x0: 0.0, y0: 0.0, x1: 0.0, y1: 0.0, half_w: 0.0, secs: 0.0, sag_depth: 0.0, ease: Ease::Linear };
+}
+
+/// Un nivel completo.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LevelSpec {
+    pub arena: ArenaSpec,
+    pub boss: BossSpec,
+    pub triggers: [TriggerSpec; MAX_TRIGGERS],
+    pub plats: [PlatSpec; MAX_CUSTOM_PLATS],
+    /// Semilla del azar del nivel (carriles de lluvia): el mismo nivel siempre se juega igual.
+    pub seed: u32,
+    pub n_triggers: u8,
+    pub n_plats: u8,
+}
+
+// Formato estable para guardar niveles: si cambia, hay que versionar el archivo del editor.
+const _: () = assert!(core::mem::size_of::<ArenaSpec>() == 16);
+const _: () = assert!(core::mem::size_of::<BossSpec>() == 40);
+const _: () = assert!(core::mem::size_of::<TriggerSpec>() == 44);
+const _: () = assert!(core::mem::size_of::<PlatSpec>() == 32);
+const _: () = assert!(core::mem::size_of::<LevelSpec>() == 960);
+
+impl LevelSpec {
+    /// Arma un nivel desde listas (las que sobren de 16 disparadores o 6 plataformas se descartan).
+    pub const fn new(
+        arena: ArenaSpec,
+        boss: BossSpec,
+        triggers: &[TriggerSpec],
+        plats: &[PlatSpec],
+        seed: u32,
+    ) -> Self {
+        let mut t = [TriggerSpec::NONE; MAX_TRIGGERS];
+        let mut i = 0;
+        while i < triggers.len() && i < MAX_TRIGGERS {
+            t[i] = triggers[i];
+            i += 1;
+        }
+        let n_triggers = i as u8;
+        let mut p = [PlatSpec::NONE; MAX_CUSTOM_PLATS];
+        let mut j = 0;
+        while j < plats.len() && j < MAX_CUSTOM_PLATS {
+            p[j] = plats[j];
+            j += 1;
+        }
+        LevelSpec { arena, boss, triggers: t, plats: p, seed, n_triggers, n_plats: j as u8 }
+    }
+
+    /// Deja valores seguros (un editor o un archivo danado no debe poder romper la simulacion).
+    pub fn sanitized(mut self) -> Self {
+        self.n_triggers = self.n_triggers.min(MAX_TRIGGERS as u8);
+        self.n_plats = self.n_plats.min(MAX_CUSTOM_PLATS as u8);
+        self.boss.n_phases = self.boss.n_phases.clamp(1, MAX_PHASES as u8);
+        self.boss.transition_secs = self.boss.transition_secs.max(0.0);
+        if self.arena.max_x < self.arena.min_x {
+            core::mem::swap(&mut self.arena.min_x, &mut self.arena.max_x);
+        }
+        for t in self.triggers.iter_mut() {
+            t.count = t.count.max(1);
+            t.at_time = t.at_time.max(0.0);
+            t.repeat_every = if t.repeat_every <= 0.0 { 0.0 } else { t.repeat_every.max(MIN_REPEAT) };
+        }
+        self
+    }
+}

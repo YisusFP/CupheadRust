@@ -1,8 +1,13 @@
 //! Piezas comunes de los niveles de jefe: azar de Unity, formas de colision, parry y temporizadores.
 //! Un nivel nuevo las reutiliza en vez de copiarlas (ranas ya las usa).
+#![allow(unused_imports)] // los reexportes de la biblioteca (`Pool`, `BossLife`...) aun no los usa ningun jefe
 use crate::types::*;
+pub use super::boss::{BossLife, DamageOutcome};
+pub use super::pattern::PatternDeck;
+pub use super::platform::MovingPlatform;
 
 pub use super::rand::*;
+pub use super::pool::{Pool, Slot};
 
 /// Circulo contra caja (centro + semiejes).
 pub fn circle_box(cx: f32, cy: f32, r: f32, bx: f32, by: f32, hw: f32, hh: f32) -> bool {

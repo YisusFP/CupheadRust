@@ -246,6 +246,7 @@ Rust (`core/`): `cargo fmt` con `rustfmt.toml` (las tablas generadas llevan `#[r
 - [levels/forest/motor/after.rs](core/src/levels/forest/motor/after.rs) LevelPlayerMotor despues del jugador; [levels/forest/game/progress.rs](core/src/levels/forest/game/progress.rs) pozo, salida y monedas (el arbol los incluye con `#[path]`).
 - [levels/forest/enemies/step.rs](core/src/levels/forest/enemies/step.rs) paso de los enemigos del bosque.
 - [levels/blimp/hits/player.rs](core/src/levels/blimp/hits/player.rs) golpes contra el avion; [levels/blimp/game/plane.rs](core/src/levels/blimp/game/plane.rs) avion del jugador.
+- LevelKit (piezas comunes para los jefes de la Isla 2 y base del editor de niveles): [levels/pool.rs](core/src/levels/pool.rs) pool de tamano fijo (`Pool`, `Slot`); [levels/seq.rs](core/src/levels/seq.rs) linea de tiempo `Sched`/`uwait` (ranas la reexporta desde [frogs/sched.rs](core/src/levels/frogs/sched.rs)); [levels/boss.rs](core/src/levels/boss.rs) `BossLife` (fases, K.O., destello); [levels/pattern.rs](core/src/levels/pattern.rs) `PatternDeck`; [levels/platform.rs](core/src/levels/platform.rs) `MovingPlatform`; [levels/custom.rs](core/src/levels/custom.rs) nivel de datos `LevelSpec` con [spec.rs](core/src/levels/custom/spec.rs) (tipos `#[repr(C)]`), [state.rs](core/src/levels/custom/state.rs) (simulacion), [hooks.rs](core/src/levels/custom/hooks.rs) (funciones con la forma de `LevelHooks`), [sample.rs](core/src/levels/custom/sample.rs) (`SAMPLE_SPEC`) y [tests.rs](core/src/levels/custom/tests.rs). Aun sin id de nivel ni fila en `levels/hooks.rs`.
 - [worldmap/update.rs](core/src/worldmap/update.rs) un cuadro del mapa; [worldmap/tests.rs](core/src/worldmap/tests.rs).
 - [levels/shmup_tutorial/view.rs](core/src/levels/shmup_tutorial/view.rs) vista para C++; [tests.rs](core/src/levels/shmup_tutorial/tests.rs).
 - [levels/tree/enemies/dragonfly/moves.rs](core/src/levels/tree/enemies/dragonfly/moves.rs) corrutinas de movimiento de la libelula; [levels/tree/enemies/paused.rs](core/src/levels/tree/enemies/paused.rs) cuadros en pausa del parry.
@@ -356,7 +357,14 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/levels/blimp/state.rs](core/src/levels/blimp/state.rs)
 - [core/src/levels/blimp/super_tests.rs](core/src/levels/blimp/super_tests.rs)
 - [core/src/levels/blimp/view.rs](core/src/levels/blimp/view.rs)
+- [core/src/levels/boss.rs](core/src/levels/boss.rs)
 - [core/src/levels/common.rs](core/src/levels/common.rs)
+- [core/src/levels/custom.rs](core/src/levels/custom.rs)
+- [core/src/levels/custom/hooks.rs](core/src/levels/custom/hooks.rs)
+- [core/src/levels/custom/sample.rs](core/src/levels/custom/sample.rs)
+- [core/src/levels/custom/spec.rs](core/src/levels/custom/spec.rs)
+- [core/src/levels/custom/state.rs](core/src/levels/custom/state.rs)
+- [core/src/levels/custom/tests.rs](core/src/levels/custom/tests.rs)
 - [core/src/levels/devil/ai.rs](core/src/levels/devil/ai.rs)
 - [core/src/levels/devil/ai_throne.rs](core/src/levels/devil/ai_throne.rs)
 - [core/src/levels/devil/ai_underground.rs](core/src/levels/devil/ai_underground.rs)
@@ -481,7 +489,11 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/levels/mausoleum/sim/update.rs](core/src/levels/mausoleum/sim/update.rs)
 - [core/src/levels/mausoleum/view.rs](core/src/levels/mausoleum/view.rs)
 - [core/src/levels/mod.rs](core/src/levels/mod.rs)
+- [core/src/levels/pattern.rs](core/src/levels/pattern.rs)
+- [core/src/levels/platform.rs](core/src/levels/platform.rs)
+- [core/src/levels/pool.rs](core/src/levels/pool.rs)
 - [core/src/levels/rand.rs](core/src/levels/rand.rs)
+- [core/src/levels/seq.rs](core/src/levels/seq.rs)
 - [core/src/levels/shmup_tutorial/mod.rs](core/src/levels/shmup_tutorial/mod.rs)
 - [core/src/levels/shmup_tutorial/tests.rs](core/src/levels/shmup_tutorial/tests.rs)
 - [core/src/levels/shmup_tutorial/view.rs](core/src/levels/shmup_tutorial/view.rs)

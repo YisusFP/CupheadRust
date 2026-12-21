@@ -1,4 +1,6 @@
 pub mod common;
+pub mod pool;
+pub mod seq;
 pub mod flower;
 pub mod forest;
 mod hooks;
@@ -12,6 +14,10 @@ pub mod mausoleum;
 pub mod shmup_tutorial;
 pub mod slime;
 pub mod tree;
+pub mod boss;
+pub mod custom;
+pub mod pattern;
+pub mod platform;
 
 use crate::types::*;
 
