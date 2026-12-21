@@ -323,3 +323,20 @@ El [lector sincronizado](tools/psp_sync_report.py) toma el número total de cuad
 Se estiman refrescos omitidos redondeando la duración de cada cuadro a intervalos de 1/59,94 s y descontando uno. El déficit estimado por duración total y cuadros de CH2 coincide en los ocho intentos. No se midió la salida del LCD con una cámara. Los 41 intervalos largos de 33.025 cuadros coinciden con copias de texturas y solo 13 registran lectura. No hubo cuadros >50 ms ni errores de caché reportados. INTERRUPTED indica un tramo incompleto, DIVERGED una firma distinta al final de las ranas. Los cuatro resultados coinciden con los finales anteriores de esas tomas.
 
 Prioridad para repetir con estos controles: Diablo (30 saltos, 17 en estados 8–10), árbol (seis, tres con páginas de enemigos y tres del jugador, 12,86–17,13 ms de copia) y Cagney (tres con páginas del jugador). No concluir que reducir lecturas bastaría para solucionar las copias.
+
+### Revisión de caché a 333 y 222 MHz
+
+Sesión 20261220-224851-238793, PRX Live FB98177D9D328273, intentos 1–8 y 9–16. El [CSV sincronizado](PSP_60HZ.csv) también contiene la referencia anterior. Se renovó la antigüedad de páginas ya cargadas por escena y zona sin fijar espacios ni saltarse la sincronización del GE. Para Cagney se permitió solicitar hasta 13 páginas adicionales en Live conservando la reserva del sistema. Misma calidad HD, primer plano y filtro.
+
+| Nivel | ≥25 ms antes 333 | ≥25 ms nuevo 333 | ≥25 ms nuevo 222 | FPS nuevo 333 / 222 |
+|---|---:|---:|---:|---:|
+| Diablo | 30 | 26 | 498 | 59,75 / 56,46 |
+| Verduras | 0 | 0 | 1 | 59,94 / 59,88 |
+| Goopy | 0 | 0 | 1 | 59,94 / 59,92 |
+| Ranas | 1 | 0 | 16 | 59,94 / 59,73 |
+| Cagney | 3 | 1 | 3 | 59,92 / 59,88 |
+| Hilda | 1 | 1 | 8 | 59,92 / 59,79 |
+| Bosque | 0 | 0 | 13 | 59,94 / 59,74 |
+| Arbol | 6 | 3 | 108 | 59,90 / 58,57 |
+
+Una pasada por condición. Se repiten las firmas y duraciones en ticks, incluidos tres finales prematuros y la divergencia de ranas. No se notificaron pérdidas CHS ni errores de textura. A 333 MHz el total baja de 41 a 31 cuadros largos. Los estados 1–5 del Diablo bajan de 10 a 3, pero el estado 8 pasa de 7 a 9. Hay 26 cuadros largos del Diablo y un déficit agregado de 27 refrescos. Los dos estimadores pueden diferir. A 222 MHz hay 648 cuadros largos, 498 del Diablo y 108 del árbol. Mantener 333 para estabilidad. No se midió duración de batería.

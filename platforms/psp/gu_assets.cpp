@@ -758,7 +758,12 @@ void live_expand_level(unsigned id){
         load_tree_sheet();
 #endif
         break;
-    case LEVEL_FROGS: case LEVEL_FLOWER: allocate_live_pages(8);break;
+    case LEVEL_FROGS: allocate_live_pages(8);break;
+#ifdef CUPHEAD_LIVE
+    case LEVEL_FLOWER: allocate_live_pages(13);break;
+#else
+    case LEVEL_FLOWER: allocate_live_pages(8);break;
+#endif
     case LEVEL_BLIMP: allocate_live_pages(3);break;
     case LEVEL_SLIME: case LEVEL_VEGGIES:
         allocate_live_pages(8);

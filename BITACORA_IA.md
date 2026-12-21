@@ -45,6 +45,10 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-20 · Codex · Prueba de residencia a 333 y 222 MHz
+- PSP_60HZ.csv, PSP_RENDIMIENTO.md, gu_assets.cpp (Cagney hasta 13 páginas Live). Mis cambios de live_touch en gu_world.cpp ya quedaron incluidos por Antigravity en e02a1e4 mientras corrían las pruebas. No reescribir. Respaldo anterior ConsolaPSP/sync60-2hzm9f3m.
+- PRX FB98177D9D328273 compilado con cambios locales antes de ese commit. Sesión 224851-238793, 16 intentos sin errores ni pérdidas. 41 a 31 cuadros ≥25 ms a 333 frente a 648 a 222. Mismas firmas y límites de las tomas. Revisar estado 8 del Diablo y Hilda. Selector restaurado a 333 sincronizado. Sin instalación.
+
 ## 2026-12-20 · Antigravity · Diablo (suelo subterráneo y streaming HQ 23p) y grabador CupheadLive
 - Qué: fix de suelo invisible en fases 2–4 subterráneas de El Diablo, mejora de streaming HQ en PSP (`cry_v1` limpio y `devil_hd_v1` compacto de 82 a 23 páginas), grabador de pantalla en `CupheadLive` y acceso al visor 60 FPS desde el panel.
 - Por qué: balas de loadout chocaban contra `GROUND_Y` (`-250.0`) a la altura de la boca en fases 2–4 (en Unity solo los dos ojos son hurtboxes); en PSP `devil_hd` tenía `28.2%` de acierto por páginas enormes/starvation y `pack_cry.py` arrastraba píxeles vecinos y sprites invertidos (`settingsRaw: 64`).
