@@ -1,50 +1,64 @@
-"""Resumen sin mezclar juego, pausas y operaciones sin cuadros."""
+"""Compare CH2/CHS sessions. Usage: python tools/psp_audit.py A.log B.log"""
 import csv
-from collections import defaultdict
 from pathlib import Path
 import sys
 
-from psp_live import Audit, FIELDS, LEVELS, SCENES, sample
+NAMES = ('Verduras', 'Goopy', 'Ranas', 'Cagney', 'Hilda', 'Diablo', 'Bosque', 'Arbol')
+LEVELS = (0, 2, 3, 4, 5, 1, 6, 7)
 
 
-def report(path):
-    groups = defaultdict(list)
-    audit = Audit()
-    bad = 0
-    releases = []
-    with path.open(encoding='utf8') as stream:
-        reader = csv.reader(stream)
-        header = next(reader, [])
-        if header != FIELDS:
-            raise ValueError('Se necesita CSV CH2 con escenas y heap')
-        for line in reader:
-            reading = sample('CH2,'+','.join(line))
-            if not reading:
-                bad += 1
+def read(path):
+    # Associate PLAY with the next actual combat attempt, not the nth MATCH.
+    active = attempt = None
+    samples, slow, results = {}, {}, {}
+    for line in path.read_text(errors='replace').splitlines():
+        row = line.strip().split(',')
+        if row[0] == 'CHT':
+            event = row[1]
+            if event == 'PLAY':
+                active = tuple(row[2:4])
+                attempt = None
+            elif event in ('MATCH', 'INTERRUPTED', 'DIVERGED') and active:
+                if attempt is None or active != tuple(row[2:4]) or attempt in results:
+                    raise ValueError(line)
+                results[attempt] = (event, *row[2:6])
+                active = None
+        elif row[0] == 'CH2' and row[17] in ('10', '23'):
+            samples.setdefault(row[18], []).append(row)
+            if not active:
                 continue
-            v = reading[0]
-            for msg in audit.observe(v):
-                print(v[0], msg)
-            name = LEVELS[v[2]] if v[2]<len(LEVELS) else 'Menu'
-            scene = SCENES[v[16]]
-            if scene == 'Liberar':
-                releases.append((name,v))
-            groups[name,scene,v[12] if v[4] else 0,v[3] if v[4] else 0].append(v)
-    print('Escena, muestras, promedio ponderado y peor cuadro. Eventos sin cuadros en ms.')
-    for (name,scene,cpu,sync),rows in sorted(groups.items()):
-        n = sum(r[4] for r in rows)
-        dt = sum(r[5] for r in rows)
-        if n:
-            line = (f'{cpu}MHz {"SYNC" if sync else "FREE"} {1e6*n/dt:.2f} FPS '
-                    f'pico {max(r[6] for r in rows)/1000:.2f} ms')
-        else:
-            line = f'media {dt/len(rows)/1000:.2f} ms max {max(r[5] for r in rows)/1000:.2f} ms'
-        print(f'{name:10} {scene:14} {len(rows):4} {line}')
-    print('Tras liberar: nivel intento heap_B WAV_B clips RAM_KiB max_sistema_B volatil_KiB slots texturas')
-    for name,v in releases:
-        print(name,*(v[i] for i in (17,19,23,24,13,22,15,26,25)))
-    print('Filas incompletas o invalidas:',bad)
+            if attempt is None:
+                attempt = row[18]
+            if row[18] != attempt or int(row[3]) != LEVELS[int(active[0])]:
+                raise ValueError(line)
+        elif row[0] == 'CHS':
+            slow.setdefault(row[34], []).append(row)
+    for a, (event, choice, seed, ticks, signature) in results.items():
+        rows = samples[a]
+        profile = {(r[13], r[4]) for r in rows}
+        if len(profile) != 1:
+            continue
+        mhz, sync = profile.pop()
+        windows = [(int(r[2])-int(r[6]), int(r[2])) for r in rows]
+        events = [r for r in slow.get(a, []) if any(
+            lo <= int(r[2])+int(r[5])/2 < hi for lo, hi in windows)]
+        def total(i):
+            return sum(int(r[i]) for r in rows)
+        seconds = total(6)/1e6
+        yield dict(session=path.stem, attempt=a, name=NAMES[int(choice)], status=event,
+                   seed=seed, ticks=ticks, signature=signature, mhz=mhz, sync=sync,
+                   seconds=round(seconds, 2), fps=round(total(5)/seconds, 2),
+                   peak_ms=round(max(int(r[7]) for r in rows)/1000, 2),
+                   over33=sum(int(r[5]) > 33333 for r in events),
+                   over50=sum(int(r[5]) > 50000 for r in events),
+                   lost=sum(int(r[31]) for r in slow.get(a, [])), errors=total(12))
 
 
-if __name__=='__main__':
-    report(Path(sys.argv[1]))
+if __name__ == '__main__':
+    writer = None
+    for arg in sys.argv[1:]:
+        for record in read(Path(arg)):
+            if writer is None:
+                writer = csv.DictWriter(sys.stdout, fieldnames=record, lineterminator='\n')
+                writer.writeheader()
+            writer.writerow(record)

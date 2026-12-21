@@ -44,6 +44,10 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-20 · Codex · Auditoría histórica de ocho niveles
+- PSP_RENDIMIENTO.md §9, PSP_AUDITORIA.csv y tools/psp_audit.py. Revisé 30 sesiones con PLAY, exporté 23 intentos de cinco sesiones sin errores ni CHS perdidos. Escenas 10 y 23, ventana final posterior al MATCH incluida. El Diablo es nivel 1, opción 5. El 17 no había replay (97f9007), el 19 los 239 FPS fueron INTERRUPTED. Con victoria 730B555C solo hay comparación del 20: 200,36 a 200,55 FPS a 333 MHz. Bosque y árbol comparables a 65 MHz entre 19 y 20. No inferir regresión de intentos interrumpidos o firmas distintas.
+- Pendiente PSP física: ocho entradas verificadas en ConsolaPSP/audit-8-l7nn8eb6, nombres 0.bin a 7.bin según selector. Copias independientes actual.prx y referencia.prx (respaldo antesAuditoria del 19, no equivale al binario del 17). Sin cambiar ejecutable activo ni tarjeta.
+
 ## 2026-12-20 · Codex · Diablo Live, orden experimental de DLZ1
 - platforms/psp/reorder_devil.py genera banco e índice a partir del DLZ1 original. devil_bank.h en Live lee host0:/devil_order.bin si coincide el directorio y reúne rangos de la tarjeta al cargar. Fallos posteriores siguen leyendo la tarjeta. Quitar el índice del host para recuperar el orden previo. Sin instalación. Respaldo ConsolaPSP/devil-order-q_e56d2a, v2 contiene los archivos finales.
 - Verificado make LIVE=1 CupheadLive.prx 7654AFDFA93EAF2D, igualdad por nombre de 129 cabeceras y blobs, prefijo simulado y rechazo de datos truncados. PSP-1000 sesión 20261220-182950-720470 contra 20261220-181403-764181, FREE, toma 730B555C 8878 ticks MATCH 9C822D3D en los tres intentos. Escena 10 y CHS por punto medio.

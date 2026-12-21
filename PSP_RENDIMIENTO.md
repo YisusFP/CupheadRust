@@ -212,3 +212,44 @@ Se suman los cuadros y microsegundos de CH2 en escenas 10 y 23. Para contar tiro
 | 19 dic | 130406-140154 · ejecutable BA71B4B1D7A99BBF | Nueve pruebas de jefes a 30, 25 y 20 MHz |
 
 **Conclusión.** En esta PSP, liberar espacio para texturas ya preparadas y evitar cálculos fuera de cámara resultó especialmente útil. El segundo procesador aceleró un ensayo aislado sin mejorar el juego en la misma proporción. Para otro port, empezaría por la misma pregunta que aquí resultó más útil. ¿Qué estaba esperando exactamente el juego durante el peor cuadro?
+
+## 9. Auditoría de regresiones · 20 de diciembre
+
+### El Diablo y la referencia histórica
+
+El 17 de diciembre la última revisión era `97f9007`. La reproducción de entradas llegó el 18 en `4e1242a` y el selector de ocho niveles en `06f624d`. En los tres registros de Live del 17 no encontramos combate de nivel interno 1. El número 5 identifica al Diablo en el **selector** y a Hilda en la columna **nivel**. La pasada del 19 a 333 MHz que dio 239,1 FPS acabó en INTERRUPTED con otra semilla (1783085895). Comparar esos FPS con una victoria completa puede confundir un cambio en la duración de las fases con una regresión.
+
+Para la victoria `730B555C` se conservaron la semilla 431617035, 8.878 ticks y la firma `9C822D3D`. Todas las filas siguientes dieron MATCH, en modo libre, sin capturas durante el combate. Se incluyen escenas 10 y 23. Los recuentos de la bitácora que solo incluyen la escena 10 difieren por ese motivo.
+
+| Sesión del 20 e intento | CPU leída | FPS de render | Pico CH2 (ms) | CHS >33,33 ms | CHS >50 ms |
+|---|---:|---:|---:|---:|---:|
+| 165731-180478 #7 · primera referencia con esta victoria | 333 | 200,36 | 104,35 | 7 | 0 |
+| 181403-764181 #1 · orden anterior | 333 | 196,78 | 30,88 | 0 | 0 |
+| 182950-720470 #2 · orden experimental de 68 páginas | 333 | 200,55 | 30,82 | 0 | 0 |
+| 181403-764181 #2 · orden anterior | 99 | 95,51 | 95,22 | 83 | 25 |
+| 182950-720470 #3 · orden experimental de 68 páginas | 99 | 97,96 | 104,70 | 68 | 15 |
+
+A 333 MHz el promedio de la primera y última pasada apenas cambia. El pico de 104,35 ms del resumen CH2 carece de un evento CHS equivalente. No podemos atribuir ese pico a la tarjeta. A 100 MHz solicitados bajó el recuento de eventos largos, pero empeoró el máximo. En la última fase apareció una lectura de 73 ms de la página 27. Una pasada por condición no basta para establecer causalidad.
+
+### Isla 1 · control de comparabilidad
+
+Sesiones `20261219-002214-166105` y `20261220-002807-607416`, 66 MHz solicitados, 65 leídos, render libre. Son registros históricos previos al último cambio del banco del Diablo. Las dos parejas con MATCH y la misma firma permiten comparar el recorrido del jugador.
+
+| Nivel e intentos | Firma | FPS antes → después | Pico (ms) | CHS >50 ms |
+|---|---|---:|---:|---:|
+| Bosque #15 → #8 | B4BDF181 | 44,38 → 79,19 | 128,98 → 57,77 | 122 → 3 |
+| Árbol #16 → #9 | B0F2B4BF | 91,42 → 95,24 | 89,70 → 101,91 | 30 → 29 |
+
+La mejora del bosque merece confirmación con la compilación actual. En el árbol el promedio oculta un pico peor. Para los demás niveles se excluyeron las siguientes parejas.
+
+| Nivel | Intentos | Motivo |
+|---|---|---|
+| Verduras | 9 → 2 | Interrupción en 1.279 de 1.620 ticks |
+| Goopy | 10 → 3 | Interrupción en 4.013 de 4.104 |
+| Ranas | 11 → 4 | 5.033 ticks completos con firmas 077A8D90 y 07412CC4 |
+| Cagney | 12 → 5 | Dos MATCH con semillas distintas, 457169863 y 375923507 |
+| Hilda | 13 → 6 | Interrupción en 3.448 de 5.917 |
+
+### Cómo revisar las sesiones
+
+El [CSV de la auditoría](PSP_AUDITORIA.csv) conserva 23 intentos, incluidos los descartados. Ejecutar `python tools/psp_audit.py anterior.log actual.log` desde la raíz. El [lector](tools/psp_audit.py) vincula PLAY al intento que se observa en CH2 y conserva el último intervalo aunque se emita después de MATCH. Revisar semilla, archivo de entrada, configuración, frecuencia, sincronización, ticks y firma antes de emparejar filas. MATCH resume posición y vida del jugador. No certifica identidad de imágenes ni de la lógica completa del jefe. CHS solo contiene eventos lentos, por lo que calcular percentiles de todos los cuadros a partir de CHS sesgaría el resultado.
