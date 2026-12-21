@@ -23,13 +23,13 @@ impl CustomState {
     /// Plataforma sobre la que va el jugador (el indice debe existir: un buffer en ceros no lleva a nadie).
     fn riding(&self) -> Option<usize> {
         let i = self.ride;
-        (i >= 0 && (i as usize) < self.spec.n_plats as usize).then_some(i as usize)
+        (i >= 0 && (i as usize) < self.spec().active_plats().len()).then_some(i as usize)
     }
 
     /// Plataforma que el jugador acaba de atravesar hacia abajo y que no debe volver a sostenerlo.
     fn ignoring(&self) -> Option<usize> {
         let i = self.ignore_plat;
-        (i >= 0 && (i as usize) < self.spec.n_plats as usize).then_some(i as usize)
+        (i >= 0 && (i as usize) < self.spec().active_plats().len()).then_some(i as usize)
     }
 
     /// Se puede bajar de una plataforma con abajo + salto: el jugador esta parado sobre una.
@@ -45,14 +45,14 @@ impl CustomState {
         self.ride = -1;
         state.grounded = false;
         state.y_norm = 0.0;
-        state.ground_y = self.spec.arena.ground_y;
+        state.ground_y = self.spec().arena.ground_y;
     }
 
     /// Antes de mover al jugador: lo lleva con la plataforma donde esta parado y fija el suelo bajo sus pies.
     /// En el aire elige la tapa mas alta que lo sostiene, salvo la que acaba de atravesar.
     pub(super) fn before_player(&mut self, state: &mut GameState) {
         let (x, y, grounded) = (state.x, state.y, state.grounded);
-        let floor = self.spec.arena.ground_y;
+        let floor = self.spec().arena.ground_y;
         let mut gy = floor;
         let mut fall = false;
         if grounded {
@@ -73,7 +73,7 @@ impl CustomState {
                     self.ignore_plat = -1;
                 }
             }
-            for i in 0..self.spec.n_plats as usize {
+            for i in 0..self.spec().active_plats().len() {
                 if i as i8 == self.ignore_plat {
                     continue;
                 }
@@ -94,14 +94,14 @@ impl CustomState {
     /// (camino fuera del borde, `HandleRaycasts` -> `LeaveGround(true)`).
     pub(super) fn after_player(&mut self, state: &mut GameState) {
         let (x, ground_y) = (state.x, state.ground_y);
-        let floor = self.spec.arena.ground_y;
+        let floor = self.spec().arena.ground_y;
         let prev = self.riding();
         self.ride = -1;
         // el suelo manda (no `y`: al aterrizar los pies pueden estar hasta 20 px bajo la tapa)
         if !state.grounded || ground_y <= floor + SUPPORT_EPS {
             return;
         }
-        let n = self.spec.n_plats as usize;
+        let n = self.spec().active_plats().len();
         let supports =
             |g: &Self, i: usize| g.plats[i].in_reach(x) && (ground_y - g.plats[i].top_y()).abs() < SUPPORT_EPS;
         // prefiere la que ya lo llevaba; si no, la primera que lo sostenga (p. ej. una vecina a la misma altura)

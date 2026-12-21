@@ -7,10 +7,11 @@ use super::state::CustomState;
 use super::{game, game_ref};
 use crate::types::*;
 
-/// Empieza el nivel `spec` (despues de `game_init`).
-pub fn init(state: &mut GameState, spec: &LevelSpec) {
+/// Empieza el nivel `spec` (despues de `game_init`). El estado solo guarda la referencia, por eso es `'static`: un
+/// nivel del juego es un `static` y un editor reserva cada partida de prueba (`Box::leak(spec.sanitized())`).
+pub fn init(state: &mut GameState, spec: &'static LevelSpec) {
     let g = CustomState::new(spec);
-    let b = g.spec.boss;
+    let b = &spec.boss;
     let (bx, by) = g.boss_pos();
     g.life.sync_enemy(state, bx, by, b.half_w, b.half_h);
     state.enemy.hit_flash = 0.0;
@@ -24,12 +25,9 @@ pub fn step(state: &mut GameState, dt: f32) {
     *game(state) = g;
 }
 
-/// La bala del jugador (circulo) toca el cuerpo del jefe, donde esta ahora (no donde empezo).
+/// La bala del jugador (circulo) toca una caja `Hurt` del jefe (o su cuerpo simple), donde esta ahora.
 pub fn circle_hits(state: &mut GameState, x: f32, y: f32, r: f32) -> bool {
-    let g = game_ref(state);
-    let b = &g.spec.boss;
-    let (bx, by) = g.boss_pos();
-    g.active() && circle_box(x, y, r, bx, by, b.half_w, b.half_h)
+    game_ref(state).bullet_touches(x, y, r)
 }
 
 /// Centro actual del jefe.
@@ -37,10 +35,10 @@ pub fn boss_pos(state: &GameState) -> (f32, f32) {
     game_ref(state).boss_pos()
 }
 
-/// El jefe recibe dano ahora mismo (no durante la transicion de fase ni caido).
+/// El jefe recibe dano ahora mismo (no caido ni en una transicion marcada como invulnerable).
 pub fn vulnerable(state: &GameState) -> bool {
     let g = game_ref(state);
-    g.active() && g.transition <= 0.0
+    g.active() && !g.invulnerable()
 }
 
 pub fn apply_damage(state: &mut GameState, dmg: f32) {
@@ -79,10 +77,11 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
     true
 }
 
-/// El jugador (centro `px`, `py`, semiejes `hw`, `hh`) toca un proyectil; el proyectil se consume.
+/// El jugador (centro `px`, `py`, semiejes `hw`, `hh`) toca un proyectil, que se consume, o una caja `Hazard` del jefe
+/// (contacto, sigue ahi: lo limita la invulnerabilidad del jugador tras el golpe).
 pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) -> bool {
     let g = game(state);
-    let mut hit = false;
+    let mut hit = g.contact_touches(px, py, hw, hh);
     for p in g.projs.active_mut().iter_mut().filter(|p| p.kind != 0) {
         if circle_box(p.x, p.y, p.r, px, py, hw, hh) {
             p.kind = 0;
@@ -120,6 +119,6 @@ pub fn drop_through(state: &mut GameState) {
 
 /// Limites horizontales del jugador de este nivel (para la tabla de hooks).
 pub fn x_bounds(state: &GameState) -> (f32, f32) {
-    let a = &game_ref(state).spec.arena;
+    let a = &game_ref(state).spec().arena;
     (a.min_x, a.max_x)
 }

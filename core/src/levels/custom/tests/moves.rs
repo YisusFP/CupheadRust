@@ -11,8 +11,9 @@ fn spec(triggers: &[TriggerSpec], moves: &[MoveSpec]) -> LevelSpec {
         half_h: 150.0,
         max_hp: 100.0,
         thresholds: [0.5, 0.0, 0.0],
-        transition_secs: 1.0,
+        transition_secs: [1.0, 0.0, 0.0],
         n_phases: 2,
+        transition_invuln_mask: BossSpec::ALL_INVULN,
     };
     LevelSpec::new(SAMPLE_SPEC.arena, boss, triggers, &[], 9).with_moves(moves)
 }
@@ -167,7 +168,7 @@ fn the_moving_boss_is_deterministic_and_stays_inside_the_arena() {
 #[test]
 fn move_table_is_clamped_sanitized_and_has_a_stable_size() {
     assert_eq!(core::mem::size_of::<MoveSpec>(), 24);
-    assert_eq!(core::mem::size_of::<LevelSpec>(), 1152);
+    assert_eq!(core::mem::size_of::<LevelSpec>(), 3084);
     let s = SAMPLE_SPEC.with_moves(&[MoveSpec::NONE; 20]);
     assert_eq!(s.n_moves as usize, MAX_MOVES);
     assert_eq!(SAMPLE_SPEC.n_moves, 7, "el ejemplo trae un vaiven, un barrido y un zigzag");
@@ -176,9 +177,9 @@ fn move_table_is_clamped_sanitized_and_has_a_stable_size() {
     bad.moves[0].at_time = -3.0;
     bad.moves[0].secs = -1.0;
     bad.moves[0].repeat_every = 0.0001;
-    let g = CustomState::new(&bad);
-    assert_eq!(g.spec.n_moves as usize, MAX_MOVES);
-    let m = g.spec.moves[0];
+    let g = CustomState::new(leak(bad.sanitized()));
+    assert_eq!(g.spec().n_moves as usize, MAX_MOVES);
+    let m = g.spec().moves[0];
     assert_eq!((m.at_time, m.secs, m.repeat_every), (0.0, 0.0, MIN_REPEAT));
     // sin movimientos el jefe se queda donde empezo
     let mut s = setup_with(&spec(&[], &[]));

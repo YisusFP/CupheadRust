@@ -16,6 +16,7 @@ pub mod slime;
 pub mod tree;
 pub mod boss;
 pub mod custom;
+pub mod hitbox;
 pub mod pattern;
 pub mod platform;
 

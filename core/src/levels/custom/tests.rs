@@ -7,17 +7,24 @@ use crate::types::*;
 
 const DT: f32 = 1.0 / 60.0;
 
+mod boxes;
 mod engine;
 mod moves;
+mod phases;
 
 fn setup() -> std::boxed::Box<GameState> {
     setup_with(&SAMPLE_SPEC)
 }
 
+/// Lo que hace un editor en cada partida de prueba: el nivel vive tanto como el proceso.
+fn leak(spec: LevelSpec) -> &'static LevelSpec {
+    std::boxed::Box::leak(std::boxed::Box::new(spec))
+}
+
 /// Nivel iniciado con `spec` y el jugador quieto en el suelo, a la izquierda.
 fn setup_with(spec: &LevelSpec) -> std::boxed::Box<GameState> {
     let mut s = test_state(11);
-    init(&mut s, spec);
+    init(&mut s, leak(*spec));
     s.x = -500.0;
     s.y = GROUND_Y;
     s.ground_y = GROUND_Y;
@@ -44,8 +51,10 @@ fn live(s: &GameState) -> usize {
 /// Cruza el siguiente umbral de fase y deja correr la pausa de transicion.
 fn force_phase(s: &mut GameState, dmg: f32) {
     apply_damage(s, dmg);
-    assert!(!vulnerable(s));
-    run(s, 95); // 1.5 s de pausa
+    assert!(game_ref(s).transition > 0.0);
+    while game_ref(s).transition > 0.0 {
+        frame(s);
+    }
     assert!(vulnerable(s));
 }
 
@@ -73,10 +82,10 @@ fn spec_builder_clamps_and_sanitizes() {
     bad.arena.max_x = -10.0;
     bad.triggers[0].repeat_every = 0.0001;
     bad.triggers[0].count = 0;
-    let g = CustomState::new(&bad);
-    assert_eq!(g.spec.n_triggers as usize, MAX_TRIGGERS);
-    assert_eq!((g.spec.arena.min_x, g.spec.arena.max_x, g.life.n_phases), (-10.0, 10.0, 1));
-    assert_eq!((g.spec.triggers[0].repeat_every, g.spec.triggers[0].count), (MIN_REPEAT, 1));
+    let g = CustomState::new(leak(bad.sanitized()));
+    assert_eq!(g.spec().n_triggers as usize, MAX_TRIGGERS);
+    assert_eq!((g.spec().arena.min_x, g.spec().arena.max_x, g.life.n_phases), (-10.0, 10.0, 1));
+    assert_eq!((g.spec().triggers[0].repeat_every, g.spec().triggers[0].count), (MIN_REPEAT, 1));
 }
 
 #[test]
@@ -198,7 +207,7 @@ fn hits_player_consumes_the_shot_and_circle_hits_uses_the_body_box() {
     assert!(circle_hits(&mut s, 330.0 + 110.0 + 9.0, -60.0, 10.0));
     assert!(!circle_hits(&mut s, 330.0 + 110.0 + 11.0, -60.0, 10.0));
     assert!(!circle_hits(&mut s, 0.0, 0.0, 10.0));
-    assert_eq!(game_ref(&s).spec.boss.half_w, s.enemy.half_w);
+    assert_eq!(game_ref(&s).spec().boss.half_w, s.enemy.half_w);
 }
 
 #[test]

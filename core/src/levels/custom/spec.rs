@@ -1,10 +1,14 @@
-//! Especificacion declarativa de un nivel: arena, jefe, linea de tiempo de disparadores, movimientos del jefe y
-//! plataformas.
+//! Especificacion declarativa de un nivel: arena, jefe, linea de tiempo de disparadores, movimientos y cajas de golpe
+//! del jefe, y plataformas.
 //! Todo es `#[repr(C)]`, `Copy` y sin punteros, asi que un editor puede guardarlo o leerlo tal cual de un archivo.
 //! El tamano de cada tipo queda fijado con un `const assert`: si cambia, hay que versionar el formato.
 use super::super::boss::MAX_PHASES;
+use super::super::hitbox::{HitKey, HitTable, Hitbox};
 use super::super::platform::Ease;
-use super::{MAX_CUSTOM_PLATS, MAX_MOVES, MAX_TRIGGERS, MIN_REPEAT};
+use super::{MAX_CUSTOM_PLATS, MAX_HIT_KEYS, MAX_HITBOXES, MAX_MOVES, MAX_TRIGGERS, MIN_REPEAT};
+
+/// Tabla de cajas de golpe de un nivel.
+pub type HitSpec = HitTable<MAX_HITBOXES, MAX_HIT_KEYS>;
 
 /// Limites del jugador y alturas de la arena.
 #[repr(C)]
@@ -23,7 +27,8 @@ pub struct ArenaSpec {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BossSpec {
-    /// Centro del cuerpo y semiejes de su caja de dano.
+    /// Centro del cuerpo y sus semiejes. El cuerpo es la caja que recibe las balas mientras `LevelSpec::hit` no tenga
+    /// ninguna `Hurt`; con cajas `Hurt` propias solo queda como tamano para la vista (`state.enemy`).
     pub x: f32,
     pub y: f32,
     pub half_w: f32,
@@ -31,10 +36,18 @@ pub struct BossSpec {
     pub max_hp: f32,
     /// Fraccion de vida a la que empiezan las fases 1, 2 y 3 (descendente).
     pub thresholds: [f32; MAX_PHASES - 1],
-    /// Pausa invulnerable al cambiar de fase (s); los proyectiles desaparecen en cuanto se cruza el umbral.
-    pub transition_secs: f32,
+    /// Pausa (s) al entrar a las fases 1, 2 y 3: la casilla `i` es el cambio `i -> i + 1` (0 = sin pausa). Si un golpe
+    /// se salta fases cuenta la pausa de la fase a la que llega. Los proyectiles desaparecen al cruzar el umbral.
+    pub transition_secs: [f32; MAX_PHASES - 1],
     /// Numero de fases (1..=4).
     pub n_phases: u8,
+    /// Bit `i` encendido = el jefe es invulnerable durante la pausa `i -> i + 1` (`ALL_INVULN`: todas).
+    pub transition_invuln_mask: u8,
+}
+
+impl BossSpec {
+    /// Las tres transiciones son invulnerables.
+    pub const ALL_INVULN: u8 = 0b111;
 }
 
 /// Que dispara un `TriggerSpec`.
@@ -162,6 +175,8 @@ pub struct LevelSpec {
     pub plats: [PlatSpec; MAX_CUSTOM_PLATS],
     /// Movimientos del jefe (la posicion de `boss` es donde empieza).
     pub moves: [MoveSpec; MAX_MOVES],
+    /// Cajas de golpe del jefe, relativas a su posicion actual (vacia = solo el cuerpo de `boss`).
+    pub hit: HitSpec,
     /// Semilla del azar del nivel (carriles de lluvia): el mismo nivel siempre se juega igual.
     pub seed: u32,
     pub n_triggers: u8,
@@ -171,12 +186,15 @@ pub struct LevelSpec {
 
 // Formato estable para guardar niveles: si cambia, hay que versionar el archivo del editor.
 const _: () = assert!(core::mem::size_of::<ArenaSpec>() == 16);
-const _: () = assert!(core::mem::size_of::<BossSpec>() == 40);
+const _: () = assert!(core::mem::size_of::<BossSpec>() == 48);
 const _: () = assert!(core::mem::size_of::<TriggerSpec>() == 44);
 const _: () = assert!(core::mem::size_of::<PlatSpec>() == 32);
 const _: () = assert!(core::mem::size_of::<MoveSpec>() == 24);
-// 16 + 40 + 16 * 44 + 6 * 32 + 8 * 24 + 4 + 3 = 1151, redondeado a 1152 (antes de `MoveSpec` era 960).
-const _: () = assert!(core::mem::size_of::<LevelSpec>() == 1152);
+// 12 cajas de 32 + 64 claves de 24 + 2 cuentas.
+const _: () = assert!(core::mem::size_of::<HitSpec>() == 1924);
+// 16 + 48 + 16 * 44 + 6 * 32 + 8 * 24 + 1924 + 4 + 3 = 3083, redondeado a 3084 (sin cajas de golpe era 1152).
+// No ocupa `level_data`: el estado del nivel solo guarda una referencia.
+const _: () = assert!(core::mem::size_of::<LevelSpec>() == 3084);
 
 impl LevelSpec {
     /// Arma un nivel desde listas (las que sobren de 16 disparadores o 6 plataformas se descartan).
@@ -206,6 +224,7 @@ impl LevelSpec {
             triggers: t,
             plats: p,
             moves: [MoveSpec::NONE; MAX_MOVES],
+            hit: HitSpec::new(),
             seed,
             n_triggers,
             n_plats: j as u8,
@@ -224,13 +243,40 @@ impl LevelSpec {
         self
     }
 
-    /// Deja valores seguros (un editor o un archivo danado no debe poder romper la simulacion).
+    /// Le suma una caja de golpe fija (si ya hay 12 se descarta).
+    pub const fn with_box(mut self, b: Hitbox) -> Self {
+        self.hit = self.hit.with(b);
+        self
+    }
+
+    /// Le suma una caja de golpe animada con sus claves (si no cabe entera se descarta). Su reloj es el de la fase.
+    pub const fn with_clip(mut self, b: Hitbox, clip: &[HitKey]) -> Self {
+        self.hit = self.hit.with_clip(b, clip);
+        self
+    }
+
+    /// Disparadores en uso (una cuenta danada nunca sale de la tabla).
+    pub fn active_triggers(&self) -> &[TriggerSpec] {
+        &self.triggers[..(self.n_triggers as usize).min(MAX_TRIGGERS)]
+    }
+
+    pub fn active_plats(&self) -> &[PlatSpec] {
+        &self.plats[..(self.n_plats as usize).min(MAX_CUSTOM_PLATS)]
+    }
+
+    pub fn active_moves(&self) -> &[MoveSpec] {
+        &self.moves[..(self.n_moves as usize).min(MAX_MOVES)]
+    }
+
+    /// Deja valores con sentido. El nivel se juega por referencia, asi que quien lo carga de un archivo o lo edita
+    /// llama a esto antes de `init`; sin hacerlo la simulacion no se sale de ninguna tabla, pero puede jugarse raro.
     pub fn sanitized(mut self) -> Self {
         self.n_triggers = self.n_triggers.min(MAX_TRIGGERS as u8);
         self.n_plats = self.n_plats.min(MAX_CUSTOM_PLATS as u8);
         self.n_moves = self.n_moves.min(MAX_MOVES as u8);
         self.boss.n_phases = self.boss.n_phases.clamp(1, MAX_PHASES as u8);
-        self.boss.transition_secs = self.boss.transition_secs.max(0.0);
+        self.boss.transition_secs = self.boss.transition_secs.map(|t| t.max(0.0));
+        self.hit = self.hit.sanitized();
         if self.arena.max_x < self.arena.min_x {
             core::mem::swap(&mut self.arena.min_x, &mut self.arena.max_x);
         }
