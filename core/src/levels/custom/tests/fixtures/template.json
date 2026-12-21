@@ -1,0 +1,95 @@
+{
+  "_ayuda": "Fases desde 0. Posiciones en px, tiempos en s, angulos en grados (0 = derecha). Lo omitido vale 0.",
+  "seed": 1,
+  "arena": {
+    "min_x": -615,
+    "max_x": 615,
+    "ground_y": -250,
+    "ceiling_y": 360
+  },
+  "boss": {
+    "x": 330,
+    "y": -60,
+    "half_w": 110,
+    "half_h": 170,
+    "max_hp": 300,
+    "n_phases": 2,
+    "thresholds": [0.5, 0, 0],
+    "transition_secs": [1.5, 0, 0],
+    "invuln_transitions": [0]
+  },
+  "triggers": [
+    {
+      "kind": "aimed",
+      "phases": [0],
+      "at_time": 1,
+      "repeat_every": 2,
+      "speed": 400,
+      "radius": 16
+    },
+    {
+      "kind": "fan",
+      "phases": [1],
+      "repeat_every": 2.5,
+      "speed": 350,
+      "radius": 14,
+      "count": 5,
+      "spread": 60,
+      "aim": true,
+      "motion": {
+        "type": "wave",
+        "amplitude": 30,
+        "freq": 1
+      }
+    }
+  ],
+  "platforms": [
+    {
+      "x0": -380,
+      "y0": -130,
+      "x1": -180,
+      "y1": -130,
+      "half_w": 70,
+      "secs": 2.5,
+      "ease": "in_out_sine"
+    }
+  ],
+  "moves": [
+    {
+      "phases": [1],
+      "at_time": 0.5,
+      "x": 200,
+      "y": 0,
+      "secs": 1.5,
+      "ease": "out_sine"
+    }
+  ],
+  "minions": [
+    {
+      "phases": [1],
+      "at_time": 2,
+      "repeat_every": 5,
+      "max_alive": 1,
+      "x": 0,
+      "y": 200,
+      "half_w": 25,
+      "half_h": 25,
+      "hp": 12,
+      "parryable": true,
+      "motion": {
+        "type": "chase",
+        "speed": 110,
+        "fly": true
+      }
+    }
+  ],
+  "cues": [
+    {
+      "phases": [1],
+      "at_time": 0.5,
+      "shake": 8,
+      "shake_secs": 0.4,
+      "sfx": ["BOSS_EXPLO"]
+    }
+  ]
+}

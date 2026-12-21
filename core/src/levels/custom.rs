@@ -9,7 +9,8 @@
 //! Dos mitades separadas: el nivel (`&'static LevelSpec`) es de solo lectura y vive fuera del juego (un `static`, o
 //! memoria del editor de PC); `CustomState` es solo lo que cambia al jugar y vive en `GameState.level_data`, con una
 //! referencia al nivel. Asi un nivel puede crecer (mas cajas, claves o disparadores) sin gastar el buffer.
-//! - Un nivel cargado de un archivo o editado pasa por `LevelSpec::sanitized` antes de `init`.
+//! - Se guarda y se carga como `.chlvl` (`encode_level`, `decode_level`), que lo entrega ya saneado. Un nivel editado
+//!   en memoria pasa por `LevelSpec::sanitized` antes de `init`.
 //! - El editor no modifica un nivel mientras se juega: reserva otro y vuelve a llamar a `init`.
 //! - La referencia solo vale en este proceso: se guarda en disco el `LevelSpec`, nunca el `CustomState`.
 //!
@@ -53,16 +54,17 @@
 //! Tamanos: `LevelSpec` 4532 B (fuera del buffer) y `CustomState` 2920 B de los 4224 B de `level_data` en 64 bits (en
 //! PSP un poco menos: la referencia mide 4 B). Con el nivel dentro del estado no cabria.
 //!
-//! Archivos: `spec.rs` (`LevelSpec`) y `spec_parts.rs` (sus piezas `#[repr(C)]`); `state.rs` (estado y un cuadro de
-//! pelea), `timeline.rs` (reloj comun de las tablas), `fire.rs` (disparadores y proyectiles), `beams.rs` (laseres),
-//! `moves.rs` (movimiento del jefe), `boxes.rs` (sus cajas de golpe), `minions.rs` (esbirros y reparto del dano),
-//! `switches.rs` (parry, interruptores y avisos), `platforms.rs` (jugador sobre las plataformas, drop-through y foso) y
-//! `hooks.rs` (funciones con la forma de `LevelHooks`). Ejemplos: `sample.rs` (`SAMPLE_SPEC`), `sample_hazard.rs`
-//! (`HAZARD_SPEC`) y `sample_train.rs` (`TRAIN_SPEC`). Pruebas de punta a punta en `tests.rs` + `tests/`, con el motor
-//! real del jugador en `tests/engine.rs`, `tests/hazard.rs` y `tests/train.rs`.
+//! Archivos: `spec.rs` (`LevelSpec`) y `spec_parts.rs` (sus piezas `#[repr(C)]`); `codec.rs` (archivo `.chlvl`);
+//! `state.rs` (estado y un cuadro de pelea), `timeline.rs` (reloj comun de las tablas), `fire.rs` (disparadores y
+//! proyectiles), `beams.rs` (laseres), `moves.rs` (movimiento del jefe), `boxes.rs` (sus cajas de golpe), `minions.rs`
+//! (esbirros y reparto del dano), `switches.rs` (parry, interruptores y avisos), `platforms.rs` (jugador sobre las
+//! plataformas, drop-through y foso) y `hooks.rs` (funciones con la forma de `LevelHooks`). Ejemplos: `sample.rs`
+//! (`SAMPLE_SPEC`), `sample_hazard.rs` (`HAZARD_SPEC`) y `sample_train.rs` (`TRAIN_SPEC`). Pruebas de punta a punta en
+//! `tests.rs` + `tests/`, con el motor real del jugador en `tests/engine.rs`, `tests/hazard.rs` y `tests/train.rs`.
 #![allow(dead_code, unused_imports)] // biblioteca: todavia ningun nivel real la usa (ni sus reexportes)
 mod beams;
 mod boxes;
+pub mod codec;
 mod fire;
 mod hooks;
 mod minions;
@@ -79,6 +81,7 @@ mod switches;
 mod tests;
 mod timeline;
 
+pub use codec::{CodecError, MAX_LEVEL_BYTES, decode_level, encode_level};
 pub use hooks::{
     apply_damage, boss_pos, can_drop_through, circle_hits, death_progress, drop_through, hits_player, init,
     platforms_before_player, step, try_parry, vulnerable, x_bounds,

@@ -9,6 +9,7 @@ const DT: f32 = 1.0 / 60.0;
 
 mod attacks;
 mod boxes;
+mod codec;
 mod engine;
 mod hazard;
 mod minions;

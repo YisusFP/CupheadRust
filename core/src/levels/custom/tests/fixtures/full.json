@@ -1,0 +1,76 @@
+{
+  "_nota": "Un valor distinto en cada campo: escrito a mano, igual que FULL en tests/codec.rs. Si dos campos se cruzan en uno de los dos lados, los bytes no coinciden.",
+  "arena": {"min_x": -601.5, "max_x": 602.25, "ground_y": -203.125, "ceiling_y": 304.0, "hazard_floor": true},
+  "boss": {
+    "x": 11.0, "y": -12.0, "half_w": 13.0, "half_h": 14.0, "max_hp": 1500.5,
+    "thresholds": [0.8, 0.55, 0.3], "transition_secs": [1.1, 1.2, 1.3],
+    "n_phases": 4, "invuln_transitions": [0, 2]
+  },
+  "seed": 3735928559,
+  "triggers": [
+    {
+      "at_time": 1.01, "repeat_every": 1.02, "speed": 103.0, "angle": -104.0, "spread": 105.0, "spin": 106.0,
+      "radius": 107.0, "spawn_dx": 108.0, "spawn_dy": 109.0,
+      "motion": {"type": "gravity", "gravity": 110.0, "restitution": 0.11, "bounces": 112},
+      "kind": "rain", "count": 113, "phases": [1, 3], "parryable": true
+    },
+    {
+      "speed": 121.0, "kind": "spiral", "aim": true, "phases": [],
+      "motion": {"type": "homing", "turn_deg_s": 122.0, "homing_secs": 123.0}
+    },
+    {"kind": "fan", "motion": {"type": "wave", "amplitude": 131.0, "freq": 132.0}},
+    {"_nota": "todo por defecto: recto, dirigido, count 1 y en todas las fases"}
+  ],
+  "platforms": [
+    {
+      "x0": 201.0, "y0": 202.0, "x1": 203.0, "y1": 204.0, "half_w": 205.0, "secs": 206.0, "sag_depth": 207.0,
+      "ease": "in_out_sine", "phases": [0, 1, 2], "manual": true
+    },
+    {"x0": -211.0, "ease": "out_sine"}
+  ],
+  "moves": [
+    {"at_time": 3.01, "repeat_every": 3.02, "x": 303.0, "y": 304.0, "secs": 305.0, "ease": "out_sine", "phases": [7]}
+  ],
+  "hitboxes": [
+    {
+      "ox": 401.0, "oy": 402.0, "shape": {"type": "box", "hw": 403.0, "hh": 404.0}, "length": 405.0,
+      "role": "both", "phases": [0, 6], "gated": true
+    },
+    {
+      "shape": {"type": "circle"}, "role": "hazard", "length": 9.5, "looping": true,
+      "keys": [
+        {"t": 0.5, "ox": 411.0, "oy": 412.0, "hw_or_r": 413.0, "hh": 414.0, "enabled": true, "interp": "out_sine"},
+        {"t": 1.5, "ox": 421.0, "interp": "in_out_sine"},
+        {"t": 2.5, "oy": 431.0, "interp": "linear"}
+      ]
+    },
+    {"shape": {"type": "circle", "r": 441.0}},
+    {"shape": {"type": "box"}, "keys": [{"t": 3.5, "hh": 451.0}]}
+  ],
+  "beams": [
+    {
+      "at_time": 5.01, "repeat_every": 520.0, "ox": 503.0, "oy": 504.0, "angle": 505.0, "length": 506.0,
+      "width": 507.0, "telegraph_secs": 5.08, "active_secs": 5.09, "phases": [2], "anchor": "arena"
+    },
+    {"aim": true}
+  ],
+  "minions": [
+    {
+      "at_time": 6.01, "repeat_every": 6.02, "x": 603.0, "y": 604.0, "half_w": 605.0, "half_h": 606.0, "hp": 607.0,
+      "ttl": 608.0, "motion": {"type": "patrol", "dx": 609.0, "dy": 610.0, "secs": 611.0},
+      "death_sfx": ["WORM_EXPLODE", "JUMP"], "phases": [1], "max_alive": 12, "from_boss": true, "contact": false
+    },
+    {"motion": {"type": "chase", "speed": 621.0, "fly": true}, "parryable": true},
+    {"motion": {"type": "fall", "gravity": 631.0, "vx": 632.0}, "shares_boss_hp": true}
+  ],
+  "switches": [
+    {
+      "x": 701.0, "y": 702.0, "radius": 703.0, "cooldown": 704.0, "phases": [3],
+      "action": {"type": "move_platform", "plat_idx": 1, "dir": "end"}, "anchor": {"type": "plat", "plat_idx": 5}
+    },
+    {"action": {"type": "open_hurtbox", "box_idx": 9, "secs": 711.0}, "anchor": "boss"}
+  ],
+  "cues": [
+    {"at_time": 8.01, "repeat_every": 8.02, "shake": 803.0, "shake_secs": 8.04, "sfx": ["PLAYER_DEATH"], "phases": [0]}
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "arena": {
+    "min_x": -615.0,
+    "max_x": 615.0,
+    "ground_y": -250.0,
+    "ceiling_y": 360.0,
+    "hazard_floor": true
+  },
+  "boss": {
+    "x": 470.0,
+    "y": 40.0,
+    "half_w": 100.0,
+    "half_h": 160.0,
+    "max_hp": 120.0,
+    "thresholds": [0.5, 0.0, 0.0],
+    "transition_secs": [1.0, 0.0, 0.0],
+    "n_phases": 2,
+    "invuln_transitions": [0, 1, 2]
+  },
+  "seed": 2124480513,
+  "triggers": [
+    {
+      "at_time": 2.0,
+      "repeat_every": 4.0,
+      "speed": 300.0,
+      "radius": 14.0,
+      "kind": "rain",
+      "count": 2,
+      "phases": [1]
+    }
+  ],
+  "platforms": [
+    {
+      "x0": -320.0,
+      "y0": -150.0,
+      "x1": 200.0,
+      "y1": -150.0,
+      "half_w": 130.0,
+      "secs": 2.0,
+      "ease": "in_out_sine",
+      "manual": true
+    },
+    {
+      "x0": -480.0,
+      "y0": 20.0,
+      "half_w": 60.0,
+      "phases": [1]
+    }
+  ],
+  "moves": [],
+  "hitboxes": [
+    {
+      "shape": {
+        "type": "box",
+        "hw": 100.0,
+        "hh": 160.0
+      },
+      "phases": [0]
+    },
+    {
+      "oy": 60.0,
+      "shape": {
+        "type": "circle",
+        "r": 45.0
+      },
+      "phases": [1],
+      "gated": true
+    }
+  ],
+  "beams": [],
+  "minions": [
+    {
+      "at_time": 1.0,
+      "repeat_every": 3.0,
+      "y": 330.0,
+      "half_w": 28.0,
+      "half_h": 28.0,
+      "hp": 12.0,
+      "ttl": 9.0,
+      "motion": {
+        "type": "chase",
+        "speed": 110.0,
+        "fly": true
+      },
+      "death_sfx": ["WORM_EXPLODE"],
+      "phases": [0],
+      "max_alive": 2,
+      "parryable": true
+    },
+    {
+      "at_time": 0.5,
+      "repeat_every": 6.0,
+      "x": -100.0,
+      "y": 210.0,
+      "half_w": 32.0,
+      "half_h": 32.0,
+      "hp": 20.0,
+      "motion": {
+        "type": "patrol",
+        "dx": 300.0,
+        "secs": 2.5
+      },
+      "death_sfx": ["BOSS_EXPLO"],
+      "phases": [1],
+      "max_alive": 1,
+      "shares_boss_hp": true
+    }
+  ],
+  "switches": [
+    {
+      "x": -110.0,
+      "y": 150.0,
+      "radius": 20.0,
+      "cooldown": 0.5,
+      "action": {
+        "type": "move_platform"
+      },
+      "anchor": {
+        "type": "plat"
+      },
+      "phases": [0, 1]
+    },
+    {
+      "x": 110.0,
+      "y": 150.0,
+      "radius": 20.0,
+      "cooldown": 0.5,
+      "action": {
+        "type": "move_platform",
+        "dir": "end"
+      },
+      "anchor": {
+        "type": "plat"
+      },
+      "phases": [0, 1]
+    },
+    {
+      "x": -170.0,
+      "y": -40.0,
+      "radius": 22.0,
+      "cooldown": 5.0,
+      "action": {
+        "type": "open_hurtbox",
+        "box_idx": 1,
+        "secs": 3.0
+      },
+      "anchor": "boss",
+      "phases": [1]
+    }
+  ],
+  "cues": [
+    {
+      "at_time": 1.4,
+      "repeat_every": 4.0,
+      "shake": 8.0,
+      "shake_secs": 0.5,
+      "sfx": ["BOSS_EXPLO"],
+      "phases": [1]
+    }
+  ]
+}
