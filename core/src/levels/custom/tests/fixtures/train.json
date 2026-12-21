@@ -47,7 +47,6 @@
       "phases": [1]
     }
   ],
-  "moves": [],
   "hitboxes": [
     {
       "shape": {
@@ -67,7 +66,6 @@
       "gated": true
     }
   ],
-  "beams": [],
   "minions": [
     {
       "at_time": 1.0,

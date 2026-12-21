@@ -6,6 +6,10 @@
     "thresholds": [0.8, 0.55, 0.3], "transition_secs": [1.1, 1.2, 1.3],
     "n_phases": 4, "invuln_transitions": [0, 2]
   },
+  "difficulty": {
+    "simple": {"hp_scale": 0.75, "speed_scale": 0.875, "max_phase": 2},
+    "expert": {"hp_scale": 1.25, "speed_scale": 1.375, "max_phase": 9}
+  },
   "seed": 3735928559,
   "triggers": [
     {
@@ -16,7 +20,7 @@
     },
     {
       "speed": 121.0, "kind": "spiral", "aim": true, "phases": [],
-      "motion": {"type": "homing", "turn_deg_s": 122.0, "homing_secs": 123.0}
+      "motion": {"type": "homing", "turn_deg_s": 122.0, "homing_secs": 123.0}, "manual": true
     },
     {"kind": "fan", "motion": {"type": "wave", "amplitude": 131.0, "freq": 132.0}},
     {"_nota": "todo por defecto: recto, dirigido, count 1 y en todas las fases"}
@@ -72,5 +76,10 @@
   ],
   "cues": [
     {"at_time": 8.01, "repeat_every": 8.02, "shake": 803.0, "shake_secs": 8.04, "sfx": ["PLAYER_DEATH"], "phases": [0]}
+  ],
+  "groups": [
+    {"at_time": 9.01, "repeat_every": 9.02, "members": [1, 3, 0, 1], "mode": "no_repeat", "phases": [2, 3]},
+    {"members": [2, 1, 0, 3, 2, 1], "mode": "bag"},
+    {"mode": "sequential", "phases": []}
   ]
 }

@@ -18,6 +18,16 @@
     "transition_secs": [1.5, 0, 0],
     "invuln_transitions": [0]
   },
+  "difficulty": {
+    "simple": {
+      "hp_scale": 0.8,
+      "speed_scale": 0.85,
+      "max_phase": 0
+    },
+    "expert": {
+      "speed_scale": 1.2
+    }
+  },
   "triggers": [
     {
       "kind": "aimed",
@@ -30,7 +40,7 @@
     {
       "kind": "fan",
       "phases": [1],
-      "repeat_every": 2.5,
+      "manual": true,
       "speed": 350,
       "radius": 14,
       "count": 5,
@@ -41,6 +51,23 @@
         "amplitude": 30,
         "freq": 1
       }
+    },
+    {
+      "kind": "rain",
+      "phases": [1],
+      "manual": true,
+      "speed": 380,
+      "radius": 16,
+      "count": 3
+    }
+  ],
+  "groups": [
+    {
+      "phases": [1],
+      "at_time": 1,
+      "repeat_every": 2.5,
+      "mode": "no_repeat",
+      "members": [1, 2]
     }
   ],
   "platforms": [

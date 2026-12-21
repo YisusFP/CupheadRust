@@ -13,7 +13,7 @@ import sys
 import zlib
 from pathlib import Path
 
-MAGIC, VERSION, HEADER = b'CHLV', 1, struct.Struct('<4sHHII')
+MAGIC, VERSION, HEADER = b'CHLV', 2, struct.Struct('<4sHHII')
 REQUIRED = object()
 SFX = ('JUMP DASH SHOOT PARRY HIT POTATO_SPIT CARROT_BEAM KNOCKOUT EX_FIRE EX_HIT PARRY_FULL LAND PARRY_POWER '
        'DAMAGE_CRACK POTATO_GROUND POTATO_WORM ONION_RISE ONION_CRY ONION_DROP ONION_DIE ONION_BASHFUL RADISH_START '
@@ -108,40 +108,49 @@ class Bits:
         return [self.names[b] if self.names else b for b in range(self.int.st.size * 8) if m >> b & 1]
 
 
-class Floats3:
+class Seq:
+    """Lista de `most` elementos justos (`fixed`) o de hasta `most`, con su cuenta delante."""
+
+    def __init__(self, kind, most, fixed=False):
+        self.kind, self.most, self.fixed = kind, most, fixed
+
     def pack(self, v, path):
-        if not isinstance(v, list) or len(v) != 3:
-            fail(path, 'debe ser una lista de 3 numeros')
-        return b''.join(F.pack(x, f'{path}[{i}]') for i, x in enumerate(v))
+        if not isinstance(v, list) or len(v) > self.most or self.fixed and len(v) != self.most:
+            fail(path, f'debe ser una lista de {"" if self.fixed else "hasta "}{self.most}')
+        items = b''.join(self.kind.pack(x, f'{path}[{i}]') for i, x in enumerate(v))
+        return items if self.fixed else bytes([len(v)]) + items
 
     def unpack(self, r, path):
-        return [F.unpack(r, f'{path}[{i}]') for i in range(3)]
+        n = self.most if self.fixed else r.take(1, path)[0]
+        if n > self.most:
+            fail(path, f'tiene {n} y caben {self.most}')
+        return [self.kind.unpack(r, f'{path}[{i}]') for i in range(n)]
 
 
 class Struct:
-    """Campos en orden: (nombre, tipo, valor por defecto)."""
+    """Campos en orden: (nombre, tipo, valor por defecto). `extra`: claves del .json que se tratan aparte."""
 
-    def __init__(self, *fields):
-        self.fields = fields
+    def __init__(self, *fields, extra=()):
+        self.fields, self.extra = fields, extra
 
     def pack(self, v, path, extra=()):
         if not isinstance(v, dict):
             fail(path, 'debe ser un objeto { }')
         names = [f[0] for f in self.fields]
         for k in v:
-            if k not in names and k not in extra and not k.startswith('_'):
+            if k not in names and k not in (*extra, *self.extra) and not k.startswith('_'):
                 fail(path, f'campo desconocido "{k}" (validos: {", ".join(names)})')
         out = b''
         for name, kind, default in self.fields:
             if v.get(name, default) is REQUIRED:
                 fail(path, f'falta "{name}"')
-            out += kind.pack(v.get(name, default), f'{path}.{name}')
+            out += kind.pack(v.get(name, default), f'{path}.{name}'.lstrip('.'))
         return out
 
     def unpack(self, r, path):
         out = {}
         for name, kind, default in self.fields:
-            start, v = r.pos, kind.unpack(r, f'{path}.{name}')
+            start, v = r.pos, kind.unpack(r, f'{path}.{name}'.lstrip('.'))
             if default is REQUIRED or r.data[start:r.pos] != kind.pack(default, name):
                 out[name] = v  # lo que vale lo de siempre se omite
         return out
@@ -170,24 +179,23 @@ class Enum:
 
 
 U8, U32, F, B = Int('B'), Int('I'), F32(), Bool()
-PHASES = ('phases', Bits('B'), 'all')
-SOUND = Bits('I', SFX)
-EASE = Enum(linear=0, in_out_sine=1, out_sine=2)
+PHASES, SOUND = ('phases', Bits('B'), 'all'), Bits('I', SFX)
+EASE, FLOATS3 = Enum(linear=0, in_out_sine=1, out_sine=2), Seq(F, 3, fixed=True)
 TIMES = floats('at_time repeat_every')
 ARENA = Struct(*floats('min_x max_x ground_y ceiling_y', REQUIRED), ('hazard_floor', B, False))
-BOSS = Struct(*floats('x y half_w half_h max_hp', REQUIRED), ('thresholds', Floats3(), [0.0] * 3),
-              ('transition_secs', Floats3(), [0.0] * 3), ('n_phases', U8, 1), ('invuln_transitions', Bits('B'), []))
+BOSS = Struct(*floats('x y half_w half_h max_hp', REQUIRED), ('thresholds', FLOATS3, [0.0] * 3),
+              ('transition_secs', FLOATS3, [0.0] * 3), ('n_phases', U8, 1), ('invuln_transitions', Bits('B'), []))
 MOTION = Enum(linear=0, gravity=(1, Struct(*floats('gravity restitution'), ('bounces', U8, 0))),
               homing=(2, Struct(*floats('turn_deg_s homing_secs'))), wave=(3, Struct(*floats('amplitude freq'))))
 TRIGGER = Struct(*TIMES, *floats('speed angle spread spin radius spawn_dx spawn_dy'), ('motion', MOTION, 'linear'),
                  ('kind', Enum(aimed=0, fan=1, spiral=2, rain=3), 'aimed'), ('count', U8, 1), PHASES,
-                 ('parryable', B, False), ('aim', B, False))
+                 ('parryable', B, False), ('aim', B, False), ('manual', B, False))
 PLATFORM = Struct(*floats('x0 y0 x1 y1 half_w secs sag_depth'), ('ease', EASE, 'linear'), PHASES, ('manual', B, False))
 MOVE = Struct(*TIMES, *floats('x y secs'), ('ease', EASE, 'linear'), PHASES)
 SHAPE = Enum(box=(0, Struct(*floats('hw hh'))), circle=(1, Struct(*floats('r'))))
 HITBOX = Struct(*floats('ox oy'), ('shape', SHAPE, REQUIRED), *floats('length'),
                 ('role', Enum(hurt=1, hazard=2, both=3), 'hurt'), PHASES, ('first_key', U8, 0), ('n_keys', U8, 0),
-                ('looping', B, False), ('gated', B, False))
+                ('looping', B, False), ('gated', B, False), extra=('keys',))
 KEY = Struct(*floats('t ox oy hw_or_r hh'), ('enabled', B, False),
              ('interp', Enum(step=0, linear=1, in_out_sine=2, out_sine=3), 'step'))
 BEAM = Struct(*TIMES, *floats('ox oy angle length width telegraph_secs active_secs'), PHASES,
@@ -202,42 +210,31 @@ ACTION = Enum(move_platform=(0, Struct(('plat_idx', U8, 0), ('dir', Enum(start=0
 SWITCH = Struct(*floats('x y radius cooldown'), ('action', ACTION, REQUIRED),
                 ('anchor', Enum(arena=0, boss=1, plat=(2, Struct(('plat_idx', U8, 0)))), 'arena'), PHASES)
 CUE = Struct(*TIMES, *floats('shake shake_secs'), ('sfx', SOUND, []), PHASES)
-# Tablas en el orden del archivo: nombre en el .json, tipo y maximo (los MAX_* de custom.rs).
+GROUP = Struct(*TIMES, ('members', Seq(U8, 6), []), ('mode', Enum(sequential=0, no_repeat=1, bag=2), 'bag'), PHASES)
+MODE = Struct(*floats('hp_scale speed_scale', 1.0), ('max_phase', U8, 3))  # una dificultad
+# Tablas en el orden del archivo, con su maximo (los MAX_* de custom.rs).
 TABLES = (('triggers', TRIGGER, 16), ('platforms', PLATFORM, 6), ('moves', MOVE, 8), ('hitboxes', HITBOX, 12),
-          ('keys', KEY, 64), ('beams', BEAM, 8), ('minions', MINION, 8), ('switches', SWITCH, 6), ('cues', CUE, 8))
-
-
-def split_clips(level):
-    """El .json lleva las claves dentro de cada caja; el archivo, todas en una tabla aparte."""
-    boxes, keys = [], []
-    for i, box in enumerate(level.get('hitboxes', [])):
-        clip = box.get('keys', []) if isinstance(box, dict) else None
-        if not isinstance(clip, list):
-            fail(f'hitboxes[{i}]', 'debe ser un objeto { } y "keys" una lista')
-        boxes.append({**box, 'first_key': len(keys), 'n_keys': len(clip)})
-        keys += clip
-    return {**level, 'hitboxes': boxes, 'keys': keys}
+          ('keys', KEY, 64), ('beams', BEAM, 8), ('minions', MINION, 8), ('switches', SWITCH, 6), ('cues', CUE, 8),
+          ('groups', GROUP, 6))
+LEVEL = Struct(('arena', ARENA, REQUIRED), ('boss', BOSS, REQUIRED),
+               ('difficulty', Struct(('simple', MODE, {}), ('expert', MODE, {})), {}), ('seed', U32, 1),
+               *((name, Seq(kind, most), []) for name, kind, most in TABLES))
 
 
 def pack(level):
     """Nivel (dict del .json) -> bytes del .chlvl."""
-    if not isinstance(level, dict):
-        fail('', 'debe ser un objeto { }')
-    known = ['arena', 'boss', 'seed', *(t[0] for t in TABLES if t[0] != 'keys')]
-    for k, v in level.items():
-        if k not in known and not k.startswith('_'):
-            fail('', f'seccion desconocida "{k}" (validas: {", ".join(known)})')
-        if k in known[3:] and not isinstance(v, list):
-            fail(k, 'debe ser una lista')
-    level = split_clips(level)
-    out = ARENA.pack(level.get('arena', {}), 'arena') + BOSS.pack(level.get('boss', {}), 'boss')
-    out += U32.pack(level.get('seed', 1), 'seed')
-    for name, kind, most in TABLES:
-        items = level.get(name, [])
-        if len(items) > most:
-            fail(name, f'tiene {len(items)} y caben {most}')
-        extra = ('keys',) if name == 'hitboxes' else ()
-        out += bytes([len(items)]) + b''.join(kind.pack(v, f'{name}[{i}]', extra) for i, v in enumerate(items))
+    if isinstance(level, dict) and isinstance(level.get('hitboxes', []), list):
+        if 'keys' in level:
+            fail('keys', 'van dentro de cada caja de "hitboxes"')
+        boxes, keys = [], []  # en el archivo, las claves de todas las cajas van juntas en su propia tabla
+        for i, box in enumerate(level.get('hitboxes', [])):
+            clip = box.get('keys', []) if isinstance(box, dict) else None
+            if not isinstance(clip, list):
+                fail(f'hitboxes[{i}]', 'debe ser un objeto { } y "keys" una lista')
+            boxes.append({**box, 'first_key': len(keys), 'n_keys': len(clip)})
+            keys += clip
+        level = {**level, 'hitboxes': boxes, 'keys': keys}
+    out = LEVEL.pack(level, '')
     return HEADER.pack(MAGIC, VERSION, 0, len(out), zlib.crc32(out)) + out
 
 
@@ -247,23 +244,17 @@ def unpack(data):
     if len(head) < HEADER.size or head[:4] != MAGIC:
         fail('cabecera', 'no es un archivo .chlvl, o esta truncado')
     _, version, flags, size, crc = HEADER.unpack(head)
-    for bad, msg in ((version != VERSION, f'version {version} desconocida (esta herramienta lee la {VERSION})'),
+    for bad, msg in ((version != VERSION, f'version {version}, y esta lee la {VERSION}: empaca de nuevo el .json'),
                      (flags, f'opciones desconocidas {flags:#x}'),
                      (len(body) != size, f'el contenido mide {len(body)} bytes y deberia medir {size}'),
                      (zlib.crc32(body) != crc, 'CRC incorrecto: el archivo esta danado')):
         if bad:
             fail('cabecera', msg)
-    r = Reader(body)
-    level = {'arena': ARENA.unpack(r, 'arena'), 'boss': BOSS.unpack(r, 'boss'), 'seed': U32.unpack(r, 'seed')}
-    for name, kind, most in TABLES:
-        n = r.take(1, name)[0]
-        if n > most:
-            fail(name, f'tiene {n} y caben {most}')
-        level[name] = [kind.unpack(r, f'{name}[{i}]') for i in range(n)]
+    level = LEVEL.unpack(r := Reader(body), '')
+    keys = level.pop('keys', [])
     if r.pos != len(body):
         fail('contenido', 'sobran bytes')
-    keys = level.pop('keys')
-    for i, box in enumerate(level['hitboxes']):
+    for i, box in enumerate(level.get('hitboxes', [])):
         first, n = box.pop('first_key', 0), box.pop('n_keys', 0)
         if n and first + n > len(keys):
             fail(f'hitboxes[{i}]', 'usa claves que no estan en la tabla')
@@ -287,6 +278,12 @@ def lint(level):
             yield f'hitboxes[{i}].keys: deben ir en orden de t'
         if b.get('gated') and i not in opened:
             yield f'hitboxes[{i}]: es "gated" y ningun interruptor la abre'
+    manual = {i for i, t in enumerate(level.get('triggers', [])) if t.get('manual')}
+    grouped = {m for g in level.get('groups', []) for m in g.get('members', [])}
+    for i in sorted(grouped - manual):
+        yield f'groups: el disparador {i} no existe o no es "manual"'
+    for i in sorted(manual - grouped):
+        yield f'triggers[{i}]: es "manual" y ningun grupo lo elige'
 
 
 TEMPLATE = {
@@ -294,9 +291,12 @@ TEMPLATE = {
     'seed': 1, 'arena': {'min_x': -615, 'max_x': 615, 'ground_y': -250, 'ceiling_y': 360},
     'boss': {'x': 330, 'y': -60, 'half_w': 110, 'half_h': 170, 'max_hp': 300, 'n_phases': 2,
              'thresholds': [0.5, 0, 0], 'transition_secs': [1.5, 0, 0], 'invuln_transitions': [0]},
+    'difficulty': {'simple': {'hp_scale': 0.8, 'speed_scale': 0.85, 'max_phase': 0}, 'expert': {'speed_scale': 1.2}},
     'triggers': [{'kind': 'aimed', 'phases': [0], 'at_time': 1, 'repeat_every': 2, 'speed': 400, 'radius': 16},
-                 {'kind': 'fan', 'phases': [1], 'repeat_every': 2.5, 'speed': 350, 'radius': 14, 'count': 5,
-                  'spread': 60, 'aim': True, 'motion': {'type': 'wave', 'amplitude': 30, 'freq': 1}}],
+                 {'kind': 'fan', 'phases': [1], 'manual': True, 'speed': 350, 'radius': 14, 'count': 5,
+                  'spread': 60, 'aim': True, 'motion': {'type': 'wave', 'amplitude': 30, 'freq': 1}},
+                 {'kind': 'rain', 'phases': [1], 'manual': True, 'speed': 380, 'radius': 16, 'count': 3}],
+    'groups': [{'phases': [1], 'at_time': 1, 'repeat_every': 2.5, 'mode': 'no_repeat', 'members': [1, 2]}],
     'platforms': [{'x0': -380, 'y0': -130, 'x1': -180, 'y1': -130, 'half_w': 70, 'secs': 2.5, 'ease': 'in_out_sine'}],
     'moves': [{'phases': [1], 'at_time': 0.5, 'x': 200, 'y': 0, 'secs': 1.5, 'ease': 'out_sine'}],
     'minions': [{'phases': [1], 'at_time': 2, 'repeat_every': 5, 'max_alive': 1, 'x': 0, 'y': 200, 'half_w': 25,

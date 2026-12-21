@@ -9,12 +9,13 @@ use super::super::pattern::{DeckMode, PatternDeck};
 use super::super::platform::MovingPlatform;
 use super::super::pool::Pool;
 use super::super::proj::Proj;
+use super::difficulty::Difficulty;
 use super::minions::TARGET_BOSS;
-use super::spec::{ArenaSpec, BossSpec, LevelSpec};
+use super::spec::{ArenaSpec, BossSpec, LevelSpec, TriggerSpec};
 use super::timeline::Timeline;
 use super::{
-    MAX_BEAMS, MAX_CUES, MAX_CUSTOM_PLATS, MAX_HITBOXES, MAX_MINION_SPECS, MAX_MINIONS, MAX_MOVES, MAX_PROJS,
-    MAX_SWITCHES, MAX_TRIGGERS, PLAT_SAG_SPEED, RAIN_LANES,
+    MAX_BEAMS, MAX_CUES, MAX_CUSTOM_PLATS, MAX_GROUPS, MAX_HITBOXES, MAX_MINION_SPECS, MAX_MINIONS, MAX_MOVES,
+    MAX_PROJS, MAX_SWITCHES, MAX_TRIGGERS, PLAT_SAG_SPEED, RAIN_LANES,
 };
 use crate::types::*;
 
@@ -46,6 +47,11 @@ pub struct CustomState {
     pub minions: Pool<Minion, MAX_MINIONS>,
     pub(super) next_minion: Timeline<MAX_MINION_SPECS>,
     pub(super) next_cue: Timeline<MAX_CUES>,
+    pub(super) next_group: Timeline<MAX_GROUPS>,
+    /// Mazo de cada grupo de ataques.
+    pub(super) group_decks: [PatternDeck; MAX_GROUPS],
+    /// Multiplica la velocidad de los proyectiles (dificultad).
+    pub(super) speed_scale: f32,
     /// Segundos que le faltan a cada interruptor para volver a servir.
     pub cooldown: [f32; MAX_SWITCHES],
     /// Segundos que le quedan abierta a cada caja `gated`.
@@ -67,10 +73,12 @@ pub struct CustomState {
     pub ignore_plat: i8,
     /// Suelo de peligro: falta revisar el foso en este cuadro (el motor llama dos veces a `before_player`).
     pub(super) pit_check: bool,
-    /// Esbirro que toco la ultima bala (`TARGET_BOSS` = ninguno). Vale hasta el siguiente cuadro.
+    /// Esbirro que toco la ultima bala (`TARGET_BOSS` = ninguno). Vale para un
+    /// golpe y, si no lo hay, hasta el siguiente cuadro.
     pub(super) target: i8,
     /// Fase que termina durante la pausa de transicion (sus plataformas siguen ahi).
     pub(super) old_phase: u8,
+    pub difficulty: Difficulty,
 }
 
 /// Nivel vacio: lo que se juega antes de `init`.
@@ -93,16 +101,20 @@ static NO_LEVEL: LevelSpec = LevelSpec::new(
 );
 
 impl CustomState {
+    /// El nivel al empezar, en Regular.
     pub fn new(spec: &'static LevelSpec) -> Self {
-        let b = &spec.boss;
-        let n_phases = b.n_phases.clamp(1, MAX_PHASES as u8) as usize;
+        Self::with_difficulty(spec, Difficulty::Regular)
+    }
+
+    pub fn with_difficulty(spec: &'static LevelSpec, difficulty: Difficulty) -> Self {
+        let (b, tuning) = (&spec.boss, spec.difficulty(difficulty));
         let mut plats = [MovingPlatform::new(0.0, 0.0, 0.0); MAX_CUSTOM_PLATS];
         for (p, s) in plats.iter_mut().zip(spec.active_plats()) {
             *p = MovingPlatform::new(s.x0, s.y0, s.half_w).with_sag(s.sag_depth, PLAT_SAG_SPEED);
         }
         let mut g = CustomState {
             level: Some(spec),
-            life: BossLife::with_thresholds(b.max_hp, &b.thresholds[..n_phases - 1]),
+            life: tuning.boss_life(b),
             deck: PatternDeck::new(RAIN_LANES, DeckMode::Bag),
             projs: Pool::default(),
             plats,
@@ -116,6 +128,9 @@ impl CustomState {
             minions: Pool::default(),
             next_minion: Timeline::OFF,
             next_cue: Timeline::OFF,
+            next_group: Timeline::OFF,
+            group_decks: [PatternDeck::new(1, DeckMode::Sequential); MAX_GROUPS],
+            speed_scale: tuning.speed_scale,
             cooldown: [0.0; MAX_SWITCHES],
             open: [0.0; MAX_HITBOXES],
             boss_flash: 0.0,
@@ -129,6 +144,7 @@ impl CustomState {
             pit_check: true,
             target: TARGET_BOSS,
             old_phase: 0,
+            difficulty,
         };
         g.arm_phase();
         g
@@ -158,7 +174,8 @@ impl CustomState {
     fn arm_phase(&mut self) {
         let (spec, ph) = (self.spec(), self.life.phase);
         self.phase_t = 0.0;
-        self.next_fire.arm(ph, spec.active_triggers().iter().map(|t| (t.phase_mask, t.at_time)));
+        let clock = |t: &TriggerSpec| (if t.manual { 0 } else { t.phase_mask }, t.at_time);
+        self.next_fire.arm(ph, spec.active_triggers().iter().map(clock));
         self.next_move.arm(ph, spec.active_moves().iter().map(|m| (m.phase_mask, m.at_time)));
         self.next_beam.arm(ph, spec.active_beams().iter().map(|b| (b.phase_mask, b.at_time)));
         self.next_minion.arm(ph, spec.active_minions().iter().map(|m| (m.phase_mask, m.at_time)));
@@ -167,6 +184,7 @@ impl CustomState {
             *s = t.angle;
         }
         self.deck.reset();
+        self.arm_groups();
     }
 
     /// Quita todo ataque en curso o pendiente: proyectiles, haces (tambien en aviso), lineas de tiempo y cajas
@@ -179,6 +197,7 @@ impl CustomState {
         self.next_beam = Timeline::OFF;
         self.next_minion = Timeline::OFF;
         self.next_cue = Timeline::OFF;
+        self.next_group = Timeline::OFF;
         self.open = [0.0; MAX_HITBOXES];
     }
 
@@ -224,6 +243,7 @@ impl CustomState {
         self.phase_t += dt;
         self.fire_moves();
         self.fire_due(px, py);
+        self.fire_groups(px, py);
         self.fire_beams(px, py);
         self.spawn_minions();
         self.fire_cues(state);

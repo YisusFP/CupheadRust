@@ -6,13 +6,15 @@ use super::super::beam::BeamSpec;
 use super::super::boss::MAX_PHASES;
 use super::super::hitbox::{HitKey, HitTable, Hitbox};
 use super::super::minion::MinionSpec;
+pub use super::difficulty::DifficultySpec;
+pub use super::groups::GroupSpec;
 pub use super::spec_parts::{
     ArenaSpec, BossSpec, CueSpec, EmitterKind, MoveSpec, PlatDir, PlatSpec, SwitchAction, SwitchAnchor, SwitchSpec,
     TriggerSpec,
 };
 use super::{
-    MAX_BEAMS, MAX_CUES, MAX_CUSTOM_PLATS, MAX_HIT_KEYS, MAX_HITBOXES, MAX_MINION_SPECS, MAX_MOVES, MAX_SWITCHES,
-    MAX_TRIGGERS, MIN_REPEAT,
+    MAX_BEAMS, MAX_CUES, MAX_CUSTOM_PLATS, MAX_GROUPS, MAX_HIT_KEYS, MAX_HITBOXES, MAX_MINION_SPECS, MAX_MOVES,
+    MAX_SWITCHES, MAX_TRIGGERS, MIN_REPEAT,
 };
 
 /// Tabla de cajas de golpe de un nivel.
@@ -24,6 +26,9 @@ pub type HitSpec = HitTable<MAX_HITBOXES, MAX_HIT_KEYS>;
 pub struct LevelSpec {
     pub arena: ArenaSpec,
     pub boss: BossSpec,
+    /// Que cambia en Simple y en Expert (Regular es el nivel tal cual).
+    pub simple: DifficultySpec,
+    pub expert: DifficultySpec,
     pub triggers: [TriggerSpec; MAX_TRIGGERS],
     pub plats: [PlatSpec; MAX_CUSTOM_PLATS],
     /// Movimientos del jefe (la posicion de `boss` es donde empieza).
@@ -38,6 +43,8 @@ pub struct LevelSpec {
     pub switches: [SwitchSpec; MAX_SWITCHES],
     /// Sacudidas y sonidos de aviso.
     pub cues: [CueSpec; MAX_CUES],
+    /// Grupos que eligen entre disparadores `manual`.
+    pub groups: [GroupSpec; MAX_GROUPS],
     /// Semilla del azar del nivel (carriles de lluvia): el mismo nivel siempre se juega igual.
     pub seed: u32,
     pub n_triggers: u8,
@@ -47,18 +54,19 @@ pub struct LevelSpec {
     pub n_minions: u8,
     pub n_switches: u8,
     pub n_cues: u8,
+    pub n_groups: u8,
 }
 
 // Formato estable para guardar niveles: si cambia, hay que versionar el archivo del editor.
 // 12 cajas de 32 + 64 claves de 24 + 2 cuentas.
 const _: () = assert!(core::mem::size_of::<HitSpec>() == 1924);
-// 20 + 48 + 16 * 60 + 6 * 32 + 8 * 24 + 1924 + 8 * 40 + 8 * 60 + 6 * 32 + 8 * 24 + 4 + 7 = 4531, redondeado a 4532
-// (antes de esbirros, interruptores y avisos era 3664).
+// 20 + 48 + 2 * 12 + 16 * 60 + 6 * 32 + 8 * 24 + 1924 + 8 * 40 + 8 * 60 + 6 * 32 + 8 * 24 + 6 * 20 + 4 + 8 (antes de
+// grupos y dificultades era 4532).
 // No ocupa `level_data`: el estado del nivel solo guarda una referencia.
-const _: () = assert!(core::mem::size_of::<LevelSpec>() == 4532);
+const _: () = assert!(core::mem::size_of::<LevelSpec>() == 4676);
 
 /// Copia `src` al principio de `dst` (lo que no cabe se descarta) y devuelve cuantos entraron.
-const fn fill<T: Copy, const N: usize>(mut dst: [T; N], src: &[T]) -> ([T; N], u8) {
+pub(super) const fn fill<T: Copy, const N: usize>(mut dst: [T; N], src: &[T]) -> ([T; N], u8) {
     let mut i = 0;
     while i < src.len() && i < N {
         dst[i] = src[i];
@@ -81,6 +89,8 @@ impl LevelSpec {
         LevelSpec {
             arena,
             boss,
+            simple: DifficultySpec::SAME,
+            expert: DifficultySpec::SAME,
             triggers,
             plats,
             moves: [MoveSpec::NONE; MAX_MOVES],
@@ -89,6 +99,7 @@ impl LevelSpec {
             minions: [MinionSpec::NONE; MAX_MINION_SPECS],
             switches: [SwitchSpec::NONE; MAX_SWITCHES],
             cues: [CueSpec::NONE; MAX_CUES],
+            groups: [GroupSpec::NONE; MAX_GROUPS],
             seed,
             n_triggers,
             n_plats,
@@ -97,6 +108,7 @@ impl LevelSpec {
             n_minions: 0,
             n_switches: 0,
             n_cues: 0,
+            n_groups: 0,
         }
     }
 
@@ -127,6 +139,18 @@ impl LevelSpec {
     /// Le suma los avisos (los que sobren de 8 se descartan).
     pub const fn with_cues(mut self, cues: &[CueSpec]) -> Self {
         (self.cues, self.n_cues) = fill([CueSpec::NONE; MAX_CUES], cues);
+        self
+    }
+
+    /// Le suma los grupos de ataques (los que sobren de 6 se descartan).
+    pub const fn with_groups(mut self, groups: &[GroupSpec]) -> Self {
+        (self.groups, self.n_groups) = fill([GroupSpec::NONE; MAX_GROUPS], groups);
+        self
+    }
+
+    /// Le pone sus ajustes de Simple y de Expert.
+    pub const fn with_difficulty(mut self, simple: DifficultySpec, expert: DifficultySpec) -> Self {
+        (self.simple, self.expert) = (simple, expert);
         self
     }
 
@@ -171,6 +195,10 @@ impl LevelSpec {
         &self.cues[..(self.n_cues as usize).min(MAX_CUES)]
     }
 
+    pub fn active_groups(&self) -> &[GroupSpec] {
+        &self.groups[..(self.n_groups as usize).min(MAX_GROUPS)]
+    }
+
     /// Deja valores con sentido. El nivel se juega por referencia, asi que quien lo carga de un archivo o lo edita
     /// llama a esto antes de `init`; sin hacerlo la simulacion no se sale de ninguna tabla, pero puede jugarse raro.
     pub fn sanitized(mut self) -> Self {
@@ -181,6 +209,9 @@ impl LevelSpec {
         self.n_minions = self.n_minions.min(MAX_MINION_SPECS as u8);
         self.n_switches = self.n_switches.min(MAX_SWITCHES as u8);
         self.n_cues = self.n_cues.min(MAX_CUES as u8);
+        self.n_groups = self.n_groups.min(MAX_GROUPS as u8);
+        self.groups = self.groups.map(GroupSpec::sanitized);
+        (self.simple, self.expert) = (self.simple.sanitized(), self.expert.sanitized());
         self.beams = self.beams.map(BeamSpec::sanitized);
         self.minions = self.minions.map(MinionSpec::sanitized);
         self.boss.n_phases = self.boss.n_phases.clamp(1, MAX_PHASES as u8);

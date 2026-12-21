@@ -10,13 +10,17 @@ const DT: f32 = 1.0 / 60.0;
 mod attacks;
 mod boxes;
 mod codec;
+mod codec_full;
+mod difficulty;
 mod engine;
+mod groups;
 mod hazard;
 mod minions;
 mod moves;
 mod phases;
 mod switches;
 mod train;
+mod view;
 
 fn setup() -> std::boxed::Box<GameState> {
     setup_with(&SAMPLE_SPEC)

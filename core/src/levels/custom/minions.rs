@@ -56,9 +56,11 @@ impl CustomState {
         hit.is_some() || self.bullet_touches(x, y, r)
     }
 
-    /// Reparte el dano de la ultima bala: al esbirro que toco o al jefe.
+    /// Reparte el dano de la ultima bala: al esbirro que toco o al jefe. El objetivo se gasta con el golpe: un
+    /// `apply_damage` directo, sin `circle_hits` antes, siempre es para el jefe.
     pub(super) fn take_hit(&mut self, state: &mut GameState, dmg: f32) {
-        if self.target == TARGET_BOSS {
+        let target = core::mem::replace(&mut self.target, TARGET_BOSS);
+        if target == TARGET_BOSS {
             self.damage(state, dmg);
             return;
         }
@@ -67,7 +69,7 @@ impl CustomState {
         }
         // `damage_boss` ya encendio el destello del jefe, pero el golpe no fue suyo
         state.enemy.hit_flash = self.boss_flash;
-        let i = self.target as usize;
+        let i = target as usize;
         let Some((mut m, s)) = self.minion(i) else { return };
         let took = m.damage(dmg);
         self.minions[i] = m;

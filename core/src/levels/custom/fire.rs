@@ -13,8 +13,8 @@ impl CustomState {
             bounces: t.motion.bounces(),
             x,
             y,
-            vx,
-            vy,
+            vx: vx * self.speed_scale,
+            vy: vy * self.speed_scale,
             r: t.radius,
             ttl: PROJ_TTL,
             t: 0.0,
@@ -25,7 +25,7 @@ impl CustomState {
     }
 
     /// Una descarga del disparador `t` (el `i` de la tabla); (`px`, `py`) es el centro del jugador.
-    fn emit(&mut self, i: usize, t: &TriggerSpec, px: f32, py: f32) {
+    pub(super) fn emit(&mut self, i: usize, t: &TriggerSpec, px: f32, py: f32) {
         let a = &self.spec().arena;
         let (bx, by) = self.boss_pos();
         let (ox, oy) = (bx + t.spawn_dx, by + t.spawn_dy);

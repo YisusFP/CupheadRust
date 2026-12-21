@@ -177,3 +177,28 @@ fn they_leave_quietly_when_time_runs_out_or_the_pit_swallows_them() {
         }
     }
 }
+
+#[test]
+fn damage_without_a_bullet_first_always_goes_to_the_boss() {
+    let mut s = with(&[MinionSpec { hp: 40.0, ..STILL }]);
+    assert!(bullet(&mut s, 0.0, 100.0, 4.0));
+    // un golpe directo despues (Super Art) no hereda el objetivo de la ultima bala
+    apply_damage(&mut s, 10.0);
+    assert_eq!((boss_hp(&s), game_ref(&s).minions[0].hp), (90.0, 36.0));
+    // tampoco si el golpe al esbirro no llego a contar: jugador muerto, o el esbirro ya no estaba
+    assert!(circle_hits(&mut s, 0.0, 100.0, 5.0));
+    s.hp = 0;
+    apply_damage(&mut s, 4.0);
+    s.hp = 3;
+    apply_damage(&mut s, 10.0);
+    assert_eq!((boss_hp(&s), game_ref(&s).minions[0].hp), (80.0, 36.0));
+    assert!(circle_hits(&mut s, 0.0, 100.0, 5.0));
+    game(&mut s).minions[0].alive = false;
+    apply_damage(&mut s, 4.0);
+    apply_damage(&mut s, 10.0);
+    assert_eq!(boss_hp(&s), 70.0);
+    // cada bala vuelve a apuntar: dos seguidas al mismo esbirro son dos golpes suyos
+    let mut s = with(&[MinionSpec { hp: 40.0, ..STILL }]);
+    assert!(bullet(&mut s, 0.0, 100.0, 4.0) && bullet(&mut s, 0.0, 100.0, 4.0));
+    assert_eq!((boss_hp(&s), game_ref(&s).minions[0].hp), (100.0, 32.0));
+}

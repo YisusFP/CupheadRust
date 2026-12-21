@@ -14,6 +14,7 @@ pub const MAX_PATTERNS: usize = 16;
 
 const NONE: u8 = u8::MAX;
 
+#[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DeckMode {
     Sequential,

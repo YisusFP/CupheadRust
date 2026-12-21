@@ -103,6 +103,8 @@ pub struct TriggerSpec {
     pub parryable: bool,
     /// `Fan`: apunta al jugador en vez de a `angle` absoluto.
     pub aim: bool,
+    /// No dispara a su hora: solo cuando lo elige un `GroupSpec`.
+    pub manual: bool,
 }
 
 impl TriggerSpec {
@@ -123,6 +125,7 @@ impl TriggerSpec {
         phase_mask: 0,
         parryable: false,
         aim: false,
+        manual: false,
     };
 }
 

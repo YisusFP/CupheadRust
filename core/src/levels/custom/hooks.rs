@@ -2,6 +2,7 @@
 //! Copian el estado fuera de `level_data`, lo simulan y lo escriben de vuelta, porque la simulacion necesita
 //! `&mut GameState` a la vez que el estado del nivel.
 use super::super::common::{can_parry, circle_box, do_parry};
+use super::difficulty::Difficulty;
 use super::minions::TARGET_BOSS;
 use super::spec::LevelSpec;
 use super::state::CustomState;
@@ -10,8 +11,14 @@ use crate::types::*;
 
 /// Empieza el nivel `spec` (despues de `game_init`). El estado solo guarda la referencia, por eso es `'static`: un
 /// nivel del juego es un `static` y un editor reserva cada partida de prueba (`Box::leak(spec.sanitized())`).
+/// Se juega en Regular: el nivel tal como esta escrito.
 pub fn init(state: &mut GameState, spec: &'static LevelSpec) {
-    let g = CustomState::new(spec);
+    init_with_difficulty(state, spec, Difficulty::Regular);
+}
+
+/// Igual que `init`, con los ajustes de esa dificultad (`Difficulty::from_index(state.difficulty)` da la elegida).
+pub fn init_with_difficulty(state: &mut GameState, spec: &'static LevelSpec, difficulty: Difficulty) {
+    let g = CustomState::with_difficulty(spec, difficulty);
     let b = &spec.boss;
     let (bx, by) = g.boss_pos();
     g.life.sync_enemy(state, bx, by, b.half_w, b.half_h);

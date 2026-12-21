@@ -33,6 +33,14 @@
 //! Ataques: cada `TriggerSpec` lanza proyectiles con un `Motion` (recto, gravedad con rebotes, perseguidor u onda) y
 //! cada `BeamSpec` es un laser con aviso. Todos desaparecen al cambiar de fase y en el K.O.
 //!
+//! Un `GroupSpec` elige cada vez uno de sus disparadores `manual` con un `PatternDeck` (en orden, sin repetir o en
+//! bolsa), para que el jefe alterne ataques.
+//!
+//! Dificultad: `init` juega el nivel como esta escrito (Regular). `init_with_difficulty` aplica los `DifficultySpec` de
+//! Simple o Expert: vida, velocidad de los proyectiles y ultima fase.
+//!
+//! Dibujar: `CustomView::of(state)` da todo lo de un cuadro en listas de tamano fijo, sin exponer la simulacion.
+//!
 //! Esbirros (`MinionSpec`): aparecen en la linea de tiempo con vida propia. `circle_hits` anota a quien toco la bala y
 //! `apply_damage` le resta la vida a ese; el jefe solo pierde si el esbirro tiene `shares_boss_hp`. Al cambiar de fase
 //! explotan los que no son de la fase nueva.
@@ -51,21 +59,24 @@
 //!
 //! Solo `f32` (`crate::math`), sin `Vec`/`alloc`: el estado cabe en `LEVEL_WORDS` y lo verifica un `const assert`.
 //!
-//! Tamanos: `LevelSpec` 4532 B (fuera del buffer) y `CustomState` 2920 B de los 4224 B de `level_data` en 64 bits (en
+//! Tamanos: `LevelSpec` 4676 B (fuera del buffer) y `CustomState` 3064 B de los 4224 B de `level_data` en 64 bits (en
 //! PSP un poco menos: la referencia mide 4 B). Con el nivel dentro del estado no cabria.
 //!
 //! Archivos: `spec.rs` (`LevelSpec`) y `spec_parts.rs` (sus piezas `#[repr(C)]`); `codec.rs` (archivo `.chlvl`);
 //! `state.rs` (estado y un cuadro de pelea), `timeline.rs` (reloj comun de las tablas), `fire.rs` (disparadores y
-//! proyectiles), `beams.rs` (laseres), `moves.rs` (movimiento del jefe), `boxes.rs` (sus cajas de golpe), `minions.rs`
-//! (esbirros y reparto del dano), `switches.rs` (parry, interruptores y avisos), `platforms.rs` (jugador sobre las
-//! plataformas, drop-through y foso) y `hooks.rs` (funciones con la forma de `LevelHooks`). Ejemplos: `sample.rs`
-//! (`SAMPLE_SPEC`), `sample_hazard.rs` (`HAZARD_SPEC`) y `sample_train.rs` (`TRAIN_SPEC`). Pruebas de punta a punta en
-//! `tests.rs` + `tests/`, con el motor real del jugador en `tests/engine.rs`, `tests/hazard.rs` y `tests/train.rs`.
+//! proyectiles), `groups.rs` (grupos de ataques), `difficulty.rs` (Simple y Expert), `view.rs` (lo que se dibuja),
+//! `beams.rs` (laseres), `moves.rs` (movimiento del jefe), `boxes.rs` (sus cajas de golpe), `minions.rs` (esbirros y
+//! reparto del dano), `switches.rs` (parry, interruptores y avisos), `platforms.rs` (jugador sobre las plataformas,
+//! drop-through y foso) y `hooks.rs` (funciones con la forma de `LevelHooks`). Ejemplos: `sample.rs` (`SAMPLE_SPEC`),
+//! `sample_hazard.rs` (`HAZARD_SPEC`) y `sample_train.rs` (`TRAIN_SPEC`). Pruebas de punta a punta en `tests.rs` +
+//! `tests/`, con el motor real del jugador en `tests/engine.rs`, `tests/hazard.rs` y `tests/train.rs`.
 #![allow(dead_code, unused_imports)] // biblioteca: todavia ningun nivel real la usa (ni sus reexportes)
 mod beams;
 mod boxes;
 pub mod codec;
+mod difficulty;
 mod fire;
+mod groups;
 mod hooks;
 mod minions;
 mod moves;
@@ -80,11 +91,14 @@ mod switches;
 #[cfg(test)]
 mod tests;
 mod timeline;
+pub mod view;
 
 pub use codec::{CodecError, MAX_LEVEL_BYTES, decode_level, encode_level};
+pub use difficulty::{Difficulty, DifficultySpec};
+pub use groups::{GroupSpec, MAX_GROUP_MEMBERS};
 pub use hooks::{
     apply_damage, boss_pos, can_drop_through, circle_hits, death_progress, drop_through, hits_player, init,
-    platforms_before_player, step, try_parry, vulnerable, x_bounds,
+    init_with_difficulty, platforms_before_player, step, try_parry, vulnerable, x_bounds,
 };
 pub use sample::SAMPLE_SPEC;
 pub use sample_hazard::HAZARD_SPEC;
@@ -94,6 +108,7 @@ pub use spec::{
     SwitchAnchor, SwitchSpec, TriggerSpec,
 };
 pub use state::{CustomProj, CustomState};
+pub use view::CustomView;
 
 use super::LEVEL_WORDS;
 use crate::types::GameState;
@@ -113,6 +128,8 @@ pub const MAX_MINIONS: usize = 12;
 pub const MAX_SWITCHES: usize = 6;
 /// Avisos (sacudida y sonido) maximos de un nivel.
 pub const MAX_CUES: usize = 8;
+/// Grupos de ataques maximos de un nivel.
+pub const MAX_GROUPS: usize = 6;
 /// Cajas de golpe maximas de un nivel y claves que se reparten.
 pub const MAX_HITBOXES: usize = 12;
 pub const MAX_HIT_KEYS: usize = 64;
@@ -134,7 +151,7 @@ const _: () = assert!(core::mem::size_of::<CustomState>() <= LEVEL_WORDS * 8);
 const _: () = assert!(core::mem::align_of::<CustomState>() <= 8);
 // Tamano exacto en PC; si crece, que sea a proposito.
 #[cfg(target_pointer_width = "64")]
-const _: () = assert!(core::mem::size_of::<CustomState>() == 2920);
+const _: () = assert!(core::mem::size_of::<CustomState>() == 3064);
 
 pub fn game(state: &mut GameState) -> &mut CustomState {
     unsafe { &mut *(state.level_data.as_mut_ptr() as *mut CustomState) }

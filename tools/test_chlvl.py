@@ -26,7 +26,7 @@ def fixture(name):
     return level, (FIXTURES / f'{name}.chlvl').read_bytes()
 
 
-def seal(body, version=1, flags=0):
+def seal(body, version=2, flags=0):
     return struct.pack('<4sHHII', b'CHLV', version, flags, len(body), zlib.crc32(body)) + body
 
 
@@ -55,9 +55,12 @@ class SameBytesAsRust(unittest.TestCase):
     def test_limits_and_sounds_match_the_core(self):
         rust = (ROOT / 'core/src/levels/custom.rs').read_text(encoding='utf-8')
         names = dict(triggers='TRIGGERS', platforms='CUSTOM_PLATS', moves='MOVES', hitboxes='HITBOXES', keys='HIT_KEYS',
-                     beams='BEAMS', minions='MINION_SPECS', switches='SWITCHES', cues='CUES')
+                     beams='BEAMS', minions='MINION_SPECS', switches='SWITCHES', cues='CUES', groups='GROUPS')
         for name, _, most in chlvl.TABLES:
             self.assertIn(f'pub const MAX_{names[name]}: usize = {most};', rust)
+        custom = ROOT / 'core/src/levels/custom'
+        self.assertIn('MAX_GROUP_MEMBERS: usize = 6;', (custom / 'groups.rs').read_text(encoding='utf-8'))
+        self.assertIn(f'VERSION: u16 = {chlvl.VERSION};', (custom / 'codec.rs').read_text(encoding='utf-8'))
         sfx = (ROOT / 'core/src/types/sfx.rs').read_text(encoding='utf-8')
         bits = {int(b): n for n, b in re.findall(r'^pub const SFX_(\w+): u32 = 1 << (\d+);', sfx, re.M)}
         self.assertEqual([bits[i] for i in range(32)], chlvl.SFX)
@@ -73,8 +76,9 @@ class Json(unittest.TestCase):
 
     def test_defaults_and_comments(self):
         level = chlvl.unpack(chlvl.pack({**MINIMAL, '_nota': 'x', 'cues': [{'_nota': 'y'}]}))
-        self.assertEqual((level['seed'], level['cues'], level['boss']['max_hp']), (1, [{}], 10.0))
+        self.assertEqual((level['cues'], level['boss']['max_hp']), ([{}], 10.0))
         self.assertNotIn('n_phases', level['boss'])
+        self.assertEqual(set(level), {'arena', 'boss', 'cues'}, 'lo que vale lo de siempre se omite')
 
     def test_floats_come_back_short(self):
         for v in (0.1, 0.66, 1 / 3, -615.0, 3.4028234e38, 3.4028234663852886e38, 1e-45, 16777216.0):
@@ -91,7 +95,7 @@ class Json(unittest.TestCase):
         self.rejects(lambda v: v['triggers'][1].update(keys=[]), 'triggers[1]: campo desconocido "keys"')
         self.rejects(lambda v: v.update(platfroms=[]), 'platfroms')
         self.rejects(lambda v: v['boss'].pop('max_hp'), 'falta "max_hp"')
-        self.rejects(lambda v: v.pop('arena'), 'falta "min_x"')
+        self.rejects(lambda v: v.pop('arena'), 'falta "arena"')
         self.rejects(lambda v: v['switches'][0].pop('action'), 'falta "action"')
         self.rejects(lambda v: v['triggers'][0].update(kind='laser'), 'triggers[0].kind')
         self.rejects(lambda v: v['minions'][1]['motion'].update(speed='x'), 'minions[1].motion.speed')
@@ -99,6 +103,12 @@ class Json(unittest.TestCase):
         self.rejects(lambda v: v['cues'][0].update(sfx=['BOOM']), 'cues[0].sfx')
         self.rejects(lambda v: v['hitboxes'][1]['keys'][2].update(t=None), 'keys[2].t')
         self.rejects(lambda v: v['boss'].update(thresholds=[1, 2]), 'boss.thresholds')
+        self.rejects(lambda v: v.update(keys=[]), 'keys')
+        self.rejects(lambda v: v['groups'][0].update(mode='azar'), 'groups[0].mode')
+        self.rejects(lambda v: v['groups'][0].update(members=[1] * 7), 'groups[0].members')
+        self.rejects(lambda v: v['groups'][1].update(members=[-1]), 'groups[1].members[0]')
+        self.rejects(lambda v: v['difficulty'].update(hard={}), 'difficulty: campo desconocido "hard"')
+        self.rejects(lambda v: v['difficulty']['simple'].update(hp_scale='x'), 'difficulty.simple.hp_scale')
 
     def test_wrong_types_and_ranges(self):
         for bad in (float('nan'), float('inf'), -float('inf'), 1e39, 10 ** 400, True, '3', None, [1]):
@@ -150,7 +160,8 @@ class Binary(unittest.TestCase):
         data = fixture('full')[1]
         body = data[16:]
         self.rejects(b'PNG!' + data[4:], 'no es un archivo')
-        self.rejects(seal(body, version=2), 'version 2')
+        for version in (0, 1, 3):
+            self.rejects(seal(body, version=version), f'version {version}')
         self.rejects(seal(body, flags=1), 'opciones')
         self.rejects(data + b'\0', 'mide')
         self.rejects(seal(body + b'\0'), 'sobran bytes')
@@ -158,8 +169,8 @@ class Binary(unittest.TestCase):
         for bits in (0x7FC00000, 0x7F800000, 0xFF800000):
             self.rejects(seal(body[:4] + struct.pack('<I', bits) + body[8:]), 'arena.max_x')
         self.rejects(seal(body[:16] + b'\2' + body[17:]), 'hazard_floor')
-        self.rejects(seal(body[:67] + b'\x11' + body[68:]), 'triggers: tiene 17')
-        self.assertEqual(body[67], 4)
+        self.rejects(seal(body[:85] + b'\x11' + body[86:]), 'triggers: tiene 17')
+        self.assertEqual(body[85], 4)
 
 
 class CommandLine(unittest.TestCase):
@@ -204,12 +215,15 @@ class CommandLine(unittest.TestCase):
         heart = {'shape': {'type': 'circle', 'r': 5}, 'gated': True, 'keys': [{'t': 2}, {'t': 1}]}
         level = {**MINIMAL, 'hitboxes': [heart, {'shape': {'type': 'box'}}],
                  'switches': [{'action': {'type': 'move_platform', 'plat_idx': 3}},
-                              {'action': {'type': 'open_hurtbox', 'box_idx': 1}}]}
+                              {'action': {'type': 'open_hurtbox', 'box_idx': 1}}],
+                 'triggers': [{}, {'manual': True}, {'manual': True}], 'groups': [{'members': [0, 2, 9]}]}
         warnings = list(chlvl.lint(chlvl.unpack(chlvl.pack(level))))
-        self.assertEqual(len(warnings), 4, warnings)
-        for text in ('la plataforma 3', 'la caja 1', 'en orden de t', 'ningun interruptor'):
+        self.assertEqual(len(warnings), 7, warnings)
+        for text in ('la plataforma 3', 'la caja 1', 'en orden de t', 'ningun interruptor', 'disparador 0 no',
+                     'disparador 9 no', 'triggers[1]'):
             self.assertTrue(any(text in w for w in warnings), text)
-        self.assertEqual(list(chlvl.lint(chlvl.unpack(fixture('train')[1]))), [])
+        for name in ('train', 'template'):
+            self.assertEqual(list(chlvl.lint(chlvl.unpack(fixture(name)[1]))), [])
 
 
 if __name__ == '__main__':
