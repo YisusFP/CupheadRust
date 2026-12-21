@@ -44,6 +44,10 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-20 · Codex · Comparación física del 19 y 20
+- PSP_RENDIMIENTO.md §9 y PSP_AUDITORIA.csv, 17 pasadas libres a 333 MHz en PSP-1000. Sesiones 192154-796179 (actual 7654AFDF) y 193617-670420 (19, 9AE4647A). Mismas ocho entradas. Cagney y ambos Run & Gun MATCH en ambas. Diablo 237,49 a 200,55 FPS con firma distinta y espera GE por cuadro +0,75 ms. Investigar con misma lógica. Revisar super_fx_atlas_5 en dos picos aislados.
+- tools/psp_practice.py importa check_take desde panel_core para evitar dependencia de la interfaz rota. Verificado con Goopy y segunda tanda completa. Restaurados PRX y toma del host. Sin instalar ni modificar el juego normal.
+
 ## 2026-12-20 · Codex · Auditoría histórica de ocho niveles
 - PSP_RENDIMIENTO.md §9, PSP_AUDITORIA.csv y tools/psp_audit_replays.py. Revisé 30 sesiones con PLAY, exporté 23 intentos de cinco sesiones sin errores ni CHS perdidos. Escenas 10 y 23, ventana final posterior al MATCH incluida. El Diablo es nivel 1, opción 5. El 17 no había replay (97f9007), el 19 los 239 FPS fueron INTERRUPTED. Con victoria 730B555C solo hay comparación del 20: 200,36 a 200,55 FPS a 333 MHz. Bosque y árbol comparables a 65 MHz entre 19 y 20. No inferir regresión de intentos interrumpidos o firmas distintas.
 - Pendiente PSP física: ocho entradas verificadas en ConsolaPSP/audit-8-l7nn8eb6, nombres 0.bin a 7.bin según selector. Copias independientes actual.prx y referencia.prx (respaldo antesAuditoria del 19, no equivale al binario del 17). Sin cambiar ejecutable activo ni tarjeta.

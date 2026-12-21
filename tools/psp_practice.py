@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 import struct
 import time
-from panel.panel import check_take
+from panel.panel_core import check_take
 from psp_pad import send
 
 

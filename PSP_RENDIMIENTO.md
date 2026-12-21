@@ -252,4 +252,25 @@ La mejora del bosque merece confirmación con la compilación actual. En el árb
 
 ### Cómo revisar las sesiones
 
-El [CSV de la auditoría](PSP_AUDITORIA.csv) conserva 23 intentos, incluidos los descartados. Ejecutar `python tools/psp_audit_replays.py anterior.log actual.log` desde la raíz. El [lector](tools/psp_audit_replays.py) vincula PLAY al intento que se observa en CH2 y conserva el último intervalo aunque se emita después de MATCH. Revisar semilla, archivo de entrada, configuración, frecuencia, sincronización, ticks y firma antes de emparejar filas. MATCH resume posición y vida del jugador. No certifica identidad de imágenes ni de la lógica completa del jefe. CHS solo contiene eventos lentos, por lo que calcular percentiles de todos los cuadros a partir de CHS sesgaría el resultado.
+El [CSV de la auditoría](PSP_AUDITORIA.csv) conserva 40 intentos, incluidos los descartados. Ejecutar `python tools/psp_audit_replays.py anterior.log actual.log` desde la raíz. El [lector](tools/psp_audit_replays.py) vincula PLAY al intento que se observa en CH2 y conserva el último intervalo aunque se emita después de MATCH. Revisar semilla, archivo de entrada, configuración, frecuencia, sincronización, ticks y firma antes de emparejar filas. MATCH resume posición y vida del jugador. No certifica identidad de imágenes ni de la lógica completa del jefe. CHS solo contiene eventos lentos, por lo que calcular percentiles de todos los cuadros a partir de CHS sesgaría el resultado.
+
+### Prueba física con los dos ejecutables · 333 MHz
+
+El 20 se probaron primero el PRX actual (SHA-256 abreviado `7654AFDFA93EAF2D`, sesión 192154-796179) y luego el respaldo del 19 (`9AE4647A2D878955`, sesión 193617-670420). Misma PSP-1000, modo práctica libre, mismos ocho archivos y orden de la tabla. Se mantuvieron los recursos disponibles en la consola y PC. Se comparan ejecutables, sin reconstruir la tarjeta del 19. Live actual confirmó DEVORDER de 68 páginas y el respaldo cargó su prefijo de 4 MiB. Una pasada por combinación y una repetición adicional de Goopy actual. Los 17 intentos tienen cero errores de textura y cero registros perdidos reportados.
+
+| Nivel | FPS 19 → actual | Pico en ms 19 → actual | Reproducción 19 → actual |
+|---|---:|---:|---|
+| Diablo | 237,49 → 200,55 | 39,18 → 32,66 | DIVERGED → MATCH, 8.878 ticks |
+| Verduras | 368,87 → 366,85 | 273,95 → 15,60 | MATCH → INTERRUPTED 1.279/1.620 |
+| Goopy | 267,78 → 267,62 | 13,00 → 280,61 | MATCH → INTERRUPTED 4.013/4.104 |
+| Ranas | 349,67 → 354,90 | 16,15 → 16,49 | MATCH → DIVERGED, 5.033 ticks |
+| Cagney | 344,19 → 346,02 | 25,69 → 24,81 | MATCH en ambos |
+| Hilda | 319,84 → 387,68 | 24,90 → 22,73 | MATCH → INTERRUPTED 3.448/5.917 |
+| Bosque | 208,67 → 212,13 | 15,68 → 14,91 | MATCH en ambos |
+| Árbol | 251,48 → 253,93 | 21,57 → 21,67 | MATCH en ambos |
+
+Solo Cagney, bosque y árbol tienen trayectorias verificadas en ambos. Sus promedios varían menos del 2 %. En las otras filas los valores describen el tramo observado. Por ejemplo, la aparente ganancia de Hilda excluye gran parte de la pelea. Verduras, Goopy, ranas e Hilda reprodujeron las mismas firmas finales anómalas que en 002807-607416 a 65 MHz. Localizar el primer tick distinto y contrastar con la referencia original antes de calificar los cambios de jugabilidad como errores.
+
+**Diablo.** La misma entrada da firmas 426DDC42 y 9C822D3D. El promedio de render baja un 15,6 % en dos recorridos de 144,11 y 144,12 s. Al dividir los acumulados CH2 por los cuadros, el tiempo medio pasa de 4,211 a 4,986 ms y la espera del GE de 3,453 a 4,203 ms. El tiempo total de lectura baja de 394 a 203 ms pese a que los fallos pasan de 148 a 182. La espera en la sincronización gráfica es la principal diferencia medida. No es una medición directa del coste de cada sprite. Conviene alternar el detalle gráfico con un único núcleo y verificar la firma en cada pasada antes de reducir calidad.
+
+**Picos aislados.** Goopy actual #9 volvió a terminar en 4.013 con la misma firma y registró 273,46 FPS y 12,96 ms de máximo. Tanto el pico de Goopy #3 como el de verduras #2 del respaldo mencionan `super_fx_atlas_5.gu`, con lectura de textura de 0 µs y unos 280 y 273 ms en prof_world_us. Revisar la inicialización del efecto y las esperas dentro del dibujo. La asociación por sí sola no identifica la causa.
