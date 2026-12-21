@@ -1,0 +1,204 @@
+"""Lo que comparten las vistas: el documento, que esta seleccionado, la fase y el instante, y las ordenes del editor.
+
+Cada vista se apunta con `listen` y recibe que cambio: 'level' (el nivel o el documento), 'select' o 'time'.
+"""
+import re
+
+from . import lanes, scene, schema
+from .model import Document
+from .poses import MAX_T, default_player, in_phase
+from .schema import LevelError, get
+
+TIME_SNAP = 0.05
+
+
+class Session:
+    def __init__(self, doc=None):
+        self.doc = doc or Document()
+        self.sel, self.ph, self.t = ('boss',), 0, 0.0
+        self.grid, self.snap = 20, True
+        self.playing = False
+        self._player, self._listeners = None, []
+
+    def listen(self, fn):
+        self._listeners.append(fn)
+
+    def tell(self, *what):
+        for fn in self._listeners:
+            fn(what)
+
+    # ---- documento
+
+    @property
+    def level(self):
+        return self.doc.level
+
+    def replace(self, doc):
+        """Cambia de documento: todo vuelve al principio."""
+        self.doc, self.sel, self.ph, self.t = doc, ('boss',), 0, 0.0
+        self.playing, self._player = False, None
+        self.tell('level', 'select', 'time')
+
+    def changed(self):
+        """El nivel cambio: suelta la seleccion si ya no existe."""
+        if not self.doc.exists(self.sel):
+            self.sel = ('boss',)
+            self.tell('level', 'select')
+        else:
+            self.tell('level')
+
+    def undo(self):
+        return self._stepped(self.doc.undo())
+
+    def redo(self):
+        return self._stepped(self.doc.redo())
+
+    def _stepped(self, label):
+        if label is not None:
+            self.changed()
+        return label
+
+    # ---- seleccion, fase y tiempo
+
+    def select(self, ref):
+        """Selecciona y, si el elemento no es de esta fase, pasa a la primera en la que existe."""
+        if ref == self.sel or not self.doc.exists(ref):
+            return
+        self.sel = ref
+        if len(ref) > 1:
+            el = get(self.level, ref[:2])
+            home = next((p for p in range(4) if in_phase(el, p)), None)
+            if not in_phase(el, self.ph) and home is not None:
+                self.set_phase(home)
+        self.tell('select')
+
+    def set_phase(self, ph):
+        if ph != self.ph:
+            self.ph, self.t = ph, 0.0
+            self.tell('time', 'phase')
+
+    def set_time(self, t):
+        t = min(max(t, 0.0), MAX_T)
+        if t != self.t:
+            self.t = t
+            self.tell('time')
+
+    def length(self):
+        return lanes.phase_length(self.level, self.ph)
+
+    def advance(self, dt):
+        """Un cuadro de reproduccion; al llegar al final de la fase vuelve a empezar."""
+        t = self.t + dt
+        self.set_time(t if t < self.length() else 0.0)
+
+    def toggle_play(self):
+        self.playing = not self.playing
+        self.tell('time')
+
+    # ---- arena
+
+    @property
+    def player(self):
+        """Centro del jugador de referencia: el que se arrastro o el de inicio del nivel."""
+        return self._player or default_player(self.level)
+
+    def shapes(self):
+        return scene.build(self.level, self.ph, self.t, self.player, self.sel)
+
+    def grid_step(self):
+        return self.grid if self.snap else 0
+
+    def begin_drag(self, shape):
+        """Empieza a arrastrar una figura; mientras dure, `drag_to` la mueve y `end_drag` lo anota."""
+        if shape.ref != scene.PLAYER:
+            ref = shape.moves or shape.ref
+            if ref != self.sel:
+                self.sel = ref
+                self.tell('select')
+            self.doc.begin(f'Mover {schema.title(ref).lower()}')
+
+    def drag_to(self, shape, dx, dy):
+        dx, dy = scene.snapped(shape, dx, dy, self.grid_step() if shape.part != 'size' else 0)
+        if shape.ref == scene.PLAYER:
+            self._player = shape.at[0] + dx, shape.at[1] + dy
+            self.tell('time')
+            return
+        self.doc.rewind()
+        scene.drag(self.level, shape, dx, dy)
+        self.tell('level')
+
+    def drag_time(self, ref, at, grab):
+        """Lleva un evento al instante `at` (medido desde `grab`, donde estaba al empezar). Devuelve su ruta."""
+        self.doc.rewind()
+        t = round(at / TIME_SNAP) * TIME_SNAP if self.snap else at
+        self.sel = self.doc.set_time(ref, t if abs(at - grab) > 1e-9 else grab)
+        self.tell('level', 'select')
+        return self.sel
+
+    def end_drag(self):
+        if self.doc.end():
+            self.changed()
+
+    def cancel_drag(self, ref=None):
+        """Deja todo como antes de arrastrar, con `ref` seleccionado (una clave pudo cambiar de lugar)."""
+        self.doc.cancel()
+        if ref:
+            self.sel = ref
+            self.tell('select')
+        self.changed()
+
+    def nudge(self, dx, dy):
+        """Mueve lo seleccionado unos pixeles con el teclado."""
+        mine = [s for s in self.shapes() if s.ref == self.sel and s.at and s.part == 'pos']
+        if mine:
+            self.begin_drag(mine[0])
+            scene.drag(self.level, mine[0], dx, dy)
+            self.end_drag()
+
+    # ---- ordenes (LevelError si no se pueden)
+
+    def set(self, name, value, ref=None):
+        """Cambia un campo de lo seleccionado (o de `ref`)."""
+        ref = self.sel if ref is None else ref
+        now = self.doc.set(ref, name, value)
+        if now != ref and ref == self.sel:  # una clave cambio de lugar
+            self.sel = now
+            self.tell('level', 'select')
+        else:
+            self.tell('level')
+
+    def add(self, table):
+        box = None
+        if table == 'keys':
+            if self.sel[:1] != ('hitboxes',):
+                raise LevelError('Elige primero la caja que quieres animar')
+            box = self.sel[1]
+        return self._show(self.doc.add(table, self.ph, self.t, box))
+
+    def can_copy(self):
+        return len(self.sel) > 1
+
+    def duplicate(self):
+        if self.can_copy():
+            return self._show(self.doc.duplicate(self.sel))
+
+    def _show(self, ref):
+        self.sel = ref
+        self.tell('level', 'select')
+        return ref
+
+    def delete(self):
+        if self.can_copy():
+            ref, was = self.sel, self.sel
+            self.doc.delete(ref)
+            self.sel = ref[:2] if len(was) == 4 else ('boss',)
+            self.tell('level', 'select')
+
+
+def ref_in(message):
+    """De que elemento habla un mensaje de chlvl.py ("switches[2].action: ..."), o None."""
+    m = re.match(r'(\w+)(?:\[(\d+)\])?(?:\.keys\[(\d+)\])?', message)
+    name, i, key = m.groups() if m else (None,) * 3
+    if name in schema.TABLES and i is not None:
+        return (name, int(i), 'keys', int(key)) if key and name == 'hitboxes' else (name, int(i))
+    return (name,) if name in ('arena', 'boss') else () if name in ('seed', 'difficulty') else None

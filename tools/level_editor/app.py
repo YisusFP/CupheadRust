@@ -1,0 +1,254 @@
+"""La ventana del editor: barra de archivo, arena, linea de tiempo e inspector."""
+import sys
+import tkinter as tk
+from pathlib import Path
+from tkinter import filedialog, messagebox, ttk
+
+from . import theme
+from .canvas import ArenaView
+from .inspector import Inspector
+from .model import Document
+from .session import Session, ref_in
+from .timeline import Timeline
+
+JSON, CHLVL = ('Nivel para editar', '*.json'), ('Nivel del juego', '*.chlvl')
+HELP = ('Arrastra para mover  ·  rueda: zoom  ·  botón derecho: desplazar  ·  Alt+clic: lo de abajo  ·  '
+        'espacio: reproducir')
+TYPING = {'Entry', 'TEntry', 'TCombobox', 'TSpinbox'}
+
+
+class App:
+    def __init__(self, win, doc=None):
+        self.win, self.session = win, Session(doc)
+        theme.setup(win)
+        win.title('Editor de niveles')
+        win.geometry(f'{min(1480, win.winfo_screenwidth() - 40)}x{min(900, win.winfo_screenheight() - 90)}')
+        win.minsize(1110, 640)
+        self._toolbar()
+        self._status()
+        main = ttk.Frame(win)
+        main.pack(fill='both', expand=True)
+        self.inspector = Inspector(main, self.session, self.say)
+        self.inspector.pack(side='right', fill='y')
+        split = ttk.PanedWindow(main, orient='vertical')
+        split.pack(side='left', fill='both', expand=True)
+        self.arena = ArenaView(split, self.session, lambda text: self.where.configure(text=text))
+        self.timeline = Timeline(split, self.session)
+        split.add(self.arena, weight=4)
+        split.add(self.timeline, weight=1)
+        self._keys()
+        self.session.listen(self._told)
+        win.protocol('WM_DELETE_WINDOW', self.close)
+        self._told(('level',))
+        self.say('')
+
+    # ---- barras
+
+    def _toolbar(self):
+        bar = ttk.Frame(self.win, style='Bar.TFrame', padding=(8, 6))
+        bar.pack(fill='x')
+
+        def button(text, command, gap=0, style='Bar.TButton'):
+            b = ttk.Button(bar, text=text, command=command, style=style, takefocus=False)
+            b.pack(side='left', padx=(gap, 2))
+            return b
+        button('Nuevo', self.new)
+        button('Abrir…', self.open)
+        button('Guardar', self.save)
+        button('Guardar como…', self.save_as)
+        button('Exportar .chlvl…', self.export, 10, 'Accent.TButton')
+        button('Validar', self.validate, 8)
+        self.undo_button = button('↶ Deshacer', self.undo, 14)
+        self.redo_button = button('↷ Rehacer', self.redo)
+        button('Encuadrar', lambda: self.arena.fit(), 14)
+        self.snap = tk.BooleanVar(value=self.session.snap)
+        ttk.Checkbutton(bar, text='Cuadrícula', variable=self.snap, command=self._grid, style='Bar.TCheckbutton',
+                        takefocus=False).pack(side='left', padx=(10, 6))
+        self.grid_size = tk.StringVar(value=str(self.session.grid))
+        spin = ttk.Spinbox(bar, values=(5, 10, 20, 25, 50, 100), width=4, textvariable=self.grid_size, state='readonly',
+                           command=self._grid, takefocus=False)
+        spin.pack(side='left')
+
+    def _status(self):
+        bar = ttk.Frame(self.win, style='Bar.TFrame', padding=(10, 4))
+        bar.pack(side='bottom', fill='x')
+        self.where = ttk.Label(bar, style='Bar.TLabel', width=20)
+        self.where.pack(side='left')
+        self.health = ttk.Label(bar, style='Bar.TLabel', cursor='hand2')
+        self.health.pack(side='right')
+        self.note = ttk.Label(bar, style='Bar.TLabel')
+        self.note.pack(side='left', padx=10)
+        self.health.bind('<Button-1>', lambda e: self.validate())
+
+    def _keys(self):
+        actions = {'n': self.new, 'o': self.open, 's': self.save, 'e': self.export, 'z': self.undo, 'y': self.redo,
+                   'd': lambda: self.inspector.run(self.session.duplicate)}
+        shifted = {'s': self.save_as, 'z': self.redo}
+
+        def control(e):  # la letra sin mayusculas: Bloq Mayus no debe convertir deshacer en rehacer
+            action = (shifted if e.state & 1 else actions).get(e.keysym.lower())
+            if action and not e.state & 0x20000:  # AltGr llega como Ctrl+Alt
+                action()
+        self.win.bind('<Control-Key>', control)
+        self.win.bind('<Delete>', self._unless_typing(lambda: self.inspector.run(self.session.delete)))
+        self.win.bind('<space>', self._unless_typing(self.session.toggle_play))
+        self.win.bind('<Home>', self._unless_typing(lambda: self.session.set_time(0)))
+
+    def _unless_typing(self, action):
+        def run(e):
+            if e.widget.winfo_class() not in TYPING | {'TButton', 'TCheckbutton', 'TMenubutton', 'TRadiobutton'}:
+                action()
+        return run
+
+    def say(self, text, bad=False):
+        self.note.configure(text=text or HELP, foreground=theme.COLOR['bad' if bad else 'muted'])
+
+    def _grid(self):
+        self.session.snap, self.session.grid = self.snap.get(), int(self.grid_size.get())
+        self.arena.redraw()
+
+    def _told(self, what):
+        if 'level' not in what:
+            return
+        doc = self.session.doc
+        name = doc.path.name if doc.path else 'sin guardar'
+        self.win.title(f'{"● " if doc.dirty else ""}{name} — Editor de niveles')
+        self.undo_button.state(['!disabled' if doc.can_undo else 'disabled'])
+        self.redo_button.state(['!disabled' if doc.can_redo else 'disabled'])
+        errors, warnings, size = doc.check()
+        if errors:
+            text, color = 'No se puede exportar', 'bad'
+        elif warnings:
+            text, color = f'{len(warnings)} aviso{"s" * (len(warnings) > 1)}  ·  {size} bytes', 'warn'
+        else:
+            text, color = f'Nivel correcto  ·  {size} bytes', 'ok'
+        self.health.configure(text=text, foreground=theme.COLOR[color])
+
+    # ---- archivo
+
+    def _settled(self):
+        """Lo que se este escribiendo cuenta antes de guardar o de cambiar de nivel."""
+        self.arena.focus_set()
+        self.win.update()
+
+    def _keep(self):
+        """Pregunta por los cambios sin guardar. False = no seguir."""
+        self._settled()
+        if not self.session.doc.dirty:
+            return True
+        answer = messagebox.askyesnocancel('Cambios sin guardar', '¿Guardar los cambios de este nivel?',
+                                           parent=self.win)
+        return answer is False or bool(answer and self.save())
+
+    def _try(self, what, action):
+        """Una operacion de archivo: si falla, dice por que y devuelve None."""
+        try:
+            return action()
+        except (OSError, ValueError) as e:
+            messagebox.showerror(what, str(e), parent=self.win)
+
+    def new(self):
+        if self._keep():
+            self._show(Document())
+
+    def _show(self, doc):
+        self.session.replace(doc)
+        self.arena.fit()
+        self.say('')
+
+    def open(self, path=None):
+        if not self._keep():
+            return
+        path = path or filedialog.askopenfilename(parent=self.win, filetypes=[('Niveles', '*.json *.chlvl')])
+        doc = path and self._try('No se pudo abrir', lambda: Document.open(path))
+        if doc:
+            self._show(doc)
+            if doc.path is None:
+                self.say('Importado de un .chlvl: al guardar se crea su .json')
+
+    def save(self):
+        self._settled()
+        return self._save(self.session.doc.path) if self.session.doc.path else self.save_as()
+
+    def save_as(self):
+        self._settled()
+        path = filedialog.asksaveasfilename(parent=self.win, defaultextension='.json', filetypes=[JSON])
+        return bool(path) and self._save(path)
+
+    def _save(self, path):
+        done = self._try('No se pudo guardar', lambda: self.session.doc.save(path) or True)
+        if done:
+            self._told(('level',))
+            self.say(f'Guardado en {path}')
+        return bool(done)
+
+    def export(self):
+        self._settled()
+        doc = self.session.doc
+        path = filedialog.asksaveasfilename(parent=self.win, defaultextension='.chlvl', filetypes=[CHLVL],
+                                            initialfile=doc.path.stem if doc.path else 'nivel')
+        size = path and self._try('No se pudo exportar', lambda: doc.export(path))
+        if size:
+            self.say(f'Exportado: {path} ({size} bytes)')
+
+    # ---- editar
+
+    def undo(self):
+        label = self.session.undo()
+        self.say(f'Deshecho: {label}' if label else 'No hay nada que deshacer')
+
+    def redo(self):
+        label = self.session.redo()
+        self.say(f'Rehecho: {label}' if label else 'No hay nada que rehacer')
+
+    def validate(self):
+        """Lo que dice chlvl.py del nivel; elegir un aviso selecciona su elemento."""
+        self._settled()
+        errors, warnings, size = self.session.doc.check()
+        if not errors and not warnings:
+            messagebox.showinfo('Validar', f'El nivel es correcto y ocupa {size} bytes.', parent=self.win)
+            return
+        top = tk.Toplevel(self.win, bg=theme.COLOR['card'], padx=14, pady=12)
+        top.title('Validar')
+        top.transient(self.win)
+        found = [('Error', m) for m in errors] + [('Aviso', m) for m in warnings]
+        ttk.Label(top, text='No se puede exportar' if errors else 'Se puede exportar, pero revisa esto',
+                  style='Head.TLabel').pack(anchor='w')
+        ttk.Label(top, text='Elige una línea para ir a ese elemento.', style='Hint.TLabel').pack(anchor='w')
+        tree = ttk.Treeview(top, show='tree', height=min(max(len(found), 4), 16))
+        tree.column('#0', width=640)
+        for i, (kind, message) in enumerate(found):
+            tree.insert('', 'end', str(i), text=f'{kind}: {message}')
+        tree.pack(fill='both', expand=True, pady=(6, 0))
+
+        def go(_):
+            ref = ref_in(found[int(tree.selection()[0])][1])
+            if ref is not None:
+                self.session.select(ref)
+        tree.bind('<<TreeviewSelect>>', go)
+        ttk.Button(top, text='Cerrar', command=top.destroy).pack(anchor='e', pady=(10, 0))
+
+    def close(self):
+        if self._keep():
+            self.win.destroy()
+
+
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else argv
+    if len(args) > 1 or args[:1] in (['-h'], ['--help']):
+        print('Uso: python -m tools.level_editor [nivel.json|nivel.chlvl]')
+        return 2 if len(args) > 1 else 0
+    try:
+        doc = Document.open(Path(args[0])) if args else None
+    except (OSError, ValueError) as e:
+        print('error:', e, file=sys.stderr)
+        return 1
+    try:
+        import ctypes
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)  # Windows: que no se vea borroso
+    except (AttributeError, OSError, ImportError):
+        pass
+    win = tk.Tk()
+    App(win, doc)
+    win.mainloop()
+    return 0
