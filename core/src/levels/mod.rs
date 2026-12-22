@@ -18,6 +18,7 @@ pub mod slime;
 pub mod tree;
 pub mod anim;
 pub mod baroness;
+pub mod bee;
 pub mod beam;
 pub mod boss;
 pub mod chain;
