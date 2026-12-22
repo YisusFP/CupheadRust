@@ -3,7 +3,8 @@
 //! `CustomView::of` copia todo a listas de tamano fijo en coordenadas del mundo: quien dibuja (PC, PSP o el editor) no
 //! necesita conocer `LevelSpec` ni `CustomState`. Es `#[repr(C)]` y sin punteros, listo para cruzar el FFI algun dia.
 //! Los `index` son la casilla de la tabla del nivel, para elegir el sprite.
-use super::super::hitbox::Shape;
+use super::super::hitbox::{Shape, ShapeKind};
+use super::super::minion::MinionSpec;
 use super::difficulty::Difficulty;
 use super::{MAX_BEAMS, MAX_CUSTOM_PLATS, MAX_HITBOXES, MAX_MINIONS, MAX_PROJS, MAX_SWITCHES, game_ref};
 use crate::types::GameState;
@@ -135,6 +136,8 @@ pub struct MinionView {
     pub index: u8,
     /// Rosa: un parry lo destruye.
     pub parryable: bool,
+    /// Es redondo: los dos semiejes son su radio.
+    pub circle: bool,
 }
 
 #[repr(C)]
@@ -187,7 +190,7 @@ impl CustomView {
         };
         let plats = (0..MAX_CUSTOM_PLATS).filter(|&i| g.plat_on(i)).map(|i| {
             let p = &g.plats[i];
-            PlatView { x: p.x, top_y: p.top_y(), half_w: p.half_w, index: i as u8, ridden: g.ride == i as i8 }
+            PlatView { x: p.x, top_y: p.top_y(), half_w: p.half_w, index: i as u8, ridden: g.rider.ride == i as i8 }
         });
         let body = BoxView { x, y, half_w, half_h, index: BODY_BOX, hurt: true, open: true, ..Default::default() };
         let body = (g.active() && g.uses_simple_body()).then_some(body);
@@ -227,17 +230,19 @@ impl CustomView {
             let (x, y, angle, length, width, active) = (b.x, b.y, b.angle, b.length, b.width, b.active);
             BeamView { x, y, angle, length, width, progress, index: i as u8, active }
         });
+        let circle = |s: &MinionSpec| s.shape == ShapeKind::Circle;
         let minions = g.live_minions().map(|(_, m, s)| MinionView {
             x: m.x,
             y: m.y,
             half_w: s.half_w,
-            half_h: s.half_h,
+            half_h: if circle(s) { s.half_w } else { s.half_h },
             hp: m.hp,
             max_hp: s.hp,
             hit_flash: m.flash,
             t: m.t,
             index: m.tag,
             parryable: s.parryable,
+            circle: circle(s),
         });
         let switches = g.switch_poses().map(|(i, x, y, ready)| {
             let (r, cooldown) = (spec.switches[i].radius, g.cooldown[i]);

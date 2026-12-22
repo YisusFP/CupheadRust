@@ -186,6 +186,7 @@ fn a_player_rides_an_empty_car() {
     }
     play(&mut s, 1, &idle);
     assert!(close(s.y, -175.3, 0.01), "sobre el segundo vagon: {}", s.y);
+    assert!(!can_drop_through(&s), "de un vagon no se baja con abajo + salto");
     let x = s.x;
     play(&mut s, 30, &idle);
     assert!(close(s.x - x, -425.0 * 0.5, 7.2) && s.grounded && s.hp == 3, "viaja con el tren: {}", s.x - x);

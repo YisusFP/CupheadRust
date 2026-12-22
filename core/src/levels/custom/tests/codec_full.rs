@@ -122,6 +122,7 @@ pub(super) fn full() -> LevelSpec {
         contact: false,
         parryable: false,
         shares_boss_hp: false,
+        shape: ShapeKind::Box,
     };
     let any = MinionSpec { phase_mask: 0xFF, ..MinionSpec::NONE };
     let chaser = MinionSpec { motion: MinionMove::Chase { speed: 621.0, fly: true }, parryable: true, ..any };

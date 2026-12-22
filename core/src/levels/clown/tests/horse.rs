@@ -194,19 +194,3 @@ fn a_pink_shoe_is_parried_and_a_green_one_is_not() {
     game(&mut s).shots[0].kind = 2;
     assert!(parry_at(&mut s, p.x, p.y) && game(&mut s).shots[0].is_free());
 }
-
-#[test]
-fn lists_start_anywhere_and_volleys_at_their_first_shoe() {
-    let list = ["0,1,2,3,4,5,6,7"];
-    let (mut any, mut pairs) = (BTreeSet::new(), BTreeSet::new());
-    for mut rng in 1..200u32 {
-        any.insert(Cue::start(&list, &mut rng).next_num(&list) as i32);
-        let mut cue = Cue::start_every(&list, 2, &mut rng);
-        let first = cue.next_num(&list);
-        pairs.insert(first as i32);
-        for i in 1..20 {
-            assert_eq!(cue.next_num(&list), (first + i as f32) % 8.0, "sigue en orden y da la vuelta");
-        }
-    }
-    assert!(any.len() == 8 && pairs.into_iter().eq([0, 2, 4, 6]));
-}

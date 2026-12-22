@@ -1,13 +1,19 @@
 //! Esbirros: enemigos secundarios con vida propia que patrullan, persiguen al jugador o caen al suelo.
 //!
 //! `MinionSpec` es la ficha (solo lectura) y `Minion` el que esta vivo (`Copy`, `Slot` de un `Pool`), que recuerda en
-//! `tag` de que ficha salio. El nivel lo mueve con `step`, le resta vida con `damage` y decide que pasa al morir.
+//! `tag` de que ficha salio. El nivel lo mueve, le resta vida con `damage` y decide que pasa al morir.
+//!
+//! Hay tres maneras de moverlo, y las tres llevan su reloj y su destello:
+//! - `step`: el movimiento de su ficha (`MinionMove`);
+//! - `follow`: una trayectoria (`Path`), para uno que salta, rueda o vuela por un camino conocido;
+//! - `fly`: el vuelo de un `Proj`, para un proyectil que se puede destruir (los perros globo de Beppi).
 #![allow(dead_code)] // biblioteca: no todos los jefes usan todas las piezas todavia
 use super::boss::HIT_FLASH_TIME;
-use super::common::{box_box, circle_box};
+use super::hitbox::{HitRole, PlacedBox, Shape, ShapeKind};
+use super::path::Path;
 use super::platform::Ease;
 use super::pool::Slot;
-use super::proj::unit_to;
+use super::proj::{Motion, Proj, unit_to};
 use crate::math::floorf;
 
 /// Como se mueve un esbirro.
@@ -34,6 +40,7 @@ pub struct MinionSpec {
     /// Donde aparece su centro (en la arena, o desde el jefe con `from_boss`).
     pub x: f32,
     pub y: f32,
+    /// Semiejes; un circulo usa `half_w` como radio e ignora `half_h`.
     pub half_w: f32,
     pub half_h: f32,
     pub hp: f32,
@@ -53,6 +60,8 @@ pub struct MinionSpec {
     pub parryable: bool,
     /// La vida que pierde por las balas tambien se le resta al jefe.
     pub shares_boss_hp: bool,
+    /// Caja o circulo. El formato `.chlvl` todavia solo guarda cajas.
+    pub shape: ShapeKind,
 }
 
 // Formato estable: forma parte del archivo de un `LevelSpec`.
@@ -78,7 +87,26 @@ impl MinionSpec {
         contact: true,
         parryable: false,
         shares_boss_hp: false,
+        shape: ShapeKind::Box,
     };
+
+    /// Ficha de un esbirro redondo de radio `r`.
+    pub const fn circle(r: f32) -> Self {
+        MinionSpec { half_w: r, half_h: r, shape: ShapeKind::Circle, ..MinionSpec::NONE }
+    }
+
+    /// Su forma, para las cajas de golpe y la vista.
+    pub fn form(&self) -> Shape {
+        match self.shape {
+            ShapeKind::Box => Shape::Box { hw: self.half_w, hh: self.half_h },
+            ShapeKind::Circle => Shape::Circle { r: self.half_w },
+        }
+    }
+
+    /// De su centro a sus pies.
+    fn foot(&self) -> f32 {
+        if self.shape == ShapeKind::Circle { self.half_w } else { self.half_h }
+    }
 
     /// Deja valores seguros.
     pub fn sanitized(mut self) -> Self {
@@ -125,10 +153,30 @@ impl Minion {
         Minion { alive: true, tag, x, y, x0: x, y0: y, vy: 0.0, hp: spec.hp, t: 0.0, flash: 0.0 }
     }
 
-    /// Un cuadro. `target` es el centro del jugador y `floor` la altura del suelo.
-    pub fn step(&mut self, spec: &MinionSpec, target: (f32, f32), floor: f32, dt: f32) {
+    /// Solo su reloj y su destello: un cuadro sin moverse.
+    pub fn tick(&mut self, dt: f32) {
         self.t += dt;
         self.flash = (self.flash - dt).max(0.0);
+    }
+
+    /// Un cuadro por la trayectoria `path`, que empezo cuando aparecio. True = ya llego a su final.
+    pub fn follow(&mut self, path: &impl Path, dt: f32) -> bool {
+        self.tick(dt);
+        (self.x, self.y) = path.at(self.t);
+        path.done(self.t)
+    }
+
+    /// Un cuadro volando como el proyectil `body`: el pone el movimiento y el esbirro, la vida. `target` y `floor` son los
+    /// de `Proj::step`.
+    pub fn fly(&mut self, body: &mut Proj, motion: &Motion, target: (f32, f32), floor: f32, dt: f32) {
+        self.tick(dt);
+        body.step(motion, target, floor, dt);
+        (self.x, self.y) = (body.x, body.y);
+    }
+
+    /// Un cuadro del movimiento de su ficha. `target` es el centro del jugador y `floor` la altura del suelo.
+    pub fn step(&mut self, spec: &MinionSpec, target: (f32, f32), floor: f32, dt: f32) {
+        self.tick(dt);
         match spec.motion {
             MinionMove::Patrol { dx, dy, secs } => {
                 if secs > 0.0 {
@@ -155,7 +203,7 @@ impl Minion {
                 self.x += vx * dt;
                 self.y += self.vy * dt - 0.5 * gravity * dt * dt;
                 self.vy -= gravity * dt;
-                let rest = floor + spec.half_h;
+                let rest = floor + spec.foot();
                 if self.y <= rest {
                     (self.y, self.vy) = (rest, 0.0);
                 }
@@ -178,13 +226,19 @@ impl Minion {
         took
     }
 
+    /// Su caja de golpe en el mundo: recibe balas y, segun su ficha, lastima.
+    pub fn body(&self, spec: &MinionSpec) -> PlacedBox {
+        let role = if spec.contact { HitRole::Both } else { HitRole::Hurt };
+        PlacedBox { x: self.x, y: self.y, shape: spec.form(), role }
+    }
+
     pub fn touches_circle(&self, spec: &MinionSpec, cx: f32, cy: f32, r: f32) -> bool {
-        self.alive && circle_box(cx, cy, r, self.x, self.y, spec.half_w, spec.half_h)
+        self.alive && self.body(spec).touches_circle(cx, cy, r)
     }
 
     /// Contra una caja de centro (`px`, `py`) y semiejes (`hw`, `hh`).
     pub fn touches_box(&self, spec: &MinionSpec, px: f32, py: f32, hw: f32, hh: f32) -> bool {
-        self.alive && box_box(self.x, self.y, spec.half_w, spec.half_h, px, py, hw, hh)
+        self.alive && self.body(spec).touches_box(px, py, hw, hh)
     }
 }
 

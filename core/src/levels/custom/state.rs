@@ -9,6 +9,7 @@ use super::super::pattern::{DeckMode, PatternDeck};
 use super::super::platform::MovingPlatform;
 use super::super::pool::Pool;
 use super::super::proj::Proj;
+use super::super::rider::Rider;
 use super::difficulty::Difficulty;
 use super::minions::TARGET_BOSS;
 use super::spec::{ArenaSpec, BossSpec, LevelSpec, TriggerSpec};
@@ -67,10 +68,8 @@ pub struct CustomState {
     /// Proyectiles disparados en total (para pruebas y depuracion).
     pub fired: u32,
     pub(super) rng: u32,
-    /// Plataforma donde esta parado el jugador (-1 ninguna).
-    pub ride: i8,
-    /// Plataforma que el jugador acaba de atravesar hacia abajo (-1 ninguna).
-    pub ignore_plat: i8,
+    /// Plataforma donde esta parado el jugador, y la que acaba de atravesar hacia abajo.
+    pub rider: Rider,
     /// Suelo de peligro: falta revisar el foso en este cuadro (el motor llama dos veces a `before_player`).
     pub(super) pit_check: bool,
     /// Esbirro que toco la ultima bala (`TARGET_BOSS` = ninguno). Vale para un
@@ -139,8 +138,7 @@ impl CustomState {
             time: 0.0,
             fired: 0,
             rng: spec.seed.max(1),
-            ride: -1,
-            ignore_plat: -1,
+            rider: Rider::NONE,
             pit_check: true,
             target: TARGET_BOSS,
             old_phase: 0,
@@ -216,7 +214,7 @@ impl CustomState {
                 self.to_end[i] = !self.to_end[i];
             }
             self.plats[i].step(dt);
-            self.plats[i].step_sag(dt, self.ride == i as i8 && state.grounded);
+            self.plats[i].step_sag(dt, self.rider.ride == i as i8 && state.grounded);
         }
         // jefe: cuerpo para las balas, destello y explosiones del K.O., siempre en su posicion actual
         let b = &self.spec().boss;

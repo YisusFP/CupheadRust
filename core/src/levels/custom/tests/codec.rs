@@ -184,3 +184,12 @@ fn random_contents_with_a_valid_seal_never_panic() {
     }
     assert!(loaded > 1000, "muchos cambios dan otro nivel valido: {loaded}");
 }
+
+#[test]
+fn a_round_minion_does_not_fit_in_this_version() {
+    use super::super::super::minion::MinionSpec;
+    let mut spec = full();
+    spec.minions[0] = MinionSpec::circle(30.0);
+    let mut buf = [0u8; MAX_LEVEL_BYTES];
+    assert_eq!(encode_level(&spec, &mut buf), Err(CodecError::BadValue(1)), "antes que guardarlo como caja");
+}

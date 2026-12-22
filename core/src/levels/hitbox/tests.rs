@@ -157,6 +157,26 @@ fn clip_end_clamps_or_loops_exactly_at_its_length() {
 }
 
 #[test]
+fn flipping_mirrors_every_box_around_the_boss() {
+    let keys = [key(0.0, true, 40.0, 5.0, LINEAR), key(1.0, true, 80.0, 5.0, LINEAR)];
+    let t: HitTable<2, 2> = HitTable::new()
+        .with(Hitbox::fixed(HitRole::Hazard, -30.0, 10.0, Shape::Circle { r: 8.0 }))
+        .with_clip(Hitbox::animated(HitRole::Hurt, ShapeKind::Box), &keys);
+    let at = |flip| t.at(100.0, 0.0, 0, 0.5).flipped(flip);
+    let xs = |flip| at(flip).iter().map(|(i, b)| (i, b.x, b.y, b.shape)).collect::<std::vec::Vec<_>>();
+    let (a, b) = (xs(false), xs(true));
+    assert_eq!((a[0].1, a[1].1, b[0].1, b[1].1), (70.0, 160.0, 130.0, 40.0));
+    assert!(a.iter().zip(&b).all(|(a, b)| (a.0, a.2, a.3) == (b.0, b.2, b.3)), "solo cambia de lado");
+    // las preguntas de golpe usan la pose reflejada
+    assert!(at(true).circle_hits_hurtbox(40.0, 30.0, 1.0) && !at(true).circle_hits_hurtbox(160.0, 30.0, 1.0));
+    assert!(at(true).box_hits_hazard(130.0, 10.0, 1.0, 1.0) && !at(true).box_hits_hazard(70.0, 10.0, 1.0, 1.0));
+    assert_eq!(
+        xs(false),
+        t.at(100.0, 0.0, 0, 0.5).iter().map(|(i, b)| (i, b.x, b.y, b.shape)).collect::<std::vec::Vec<_>>()
+    );
+}
+
+#[test]
 fn table_never_keeps_half_a_clip_and_survives_corrupt_data() {
     let k = [key(0.0, true, 0.0, 5.0, Interp::Step); 3];
     let anim = Hitbox::animated(HitRole::Hurt, ShapeKind::Box);

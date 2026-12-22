@@ -38,7 +38,7 @@ const AIM_Y: f32 = -85.0;
 
 const EV_PENGUIN: u8 = 1; // a = `targetPosition`
 
-const PENGUIN_SPEC: MinionSpec = MinionSpec { half_w: PENGUIN_R, half_h: PENGUIN_R, ..MinionSpec::NONE };
+pub(super) const PENGUIN_SPEC: MinionSpec = MinionSpec::circle(PENGUIN_R);
 
 impl ClownState {
     pub(super) fn enter_swing(&mut self) {
@@ -74,7 +74,7 @@ impl ClownState {
     pub(super) fn spawn_penguin(&mut self, goal: f32) {
         let (p, x, y) = (&self.props().swing, PENGUIN_X, REST.1);
         let foe = Minion::spawn(&MinionSpec { x, y, hp: p.enemy_hp, ..PENGUIN_SPEC }, PENGUIN, (0.0, 0.0));
-        let body = Proj { kind: 1, tag: PENGUIN, x, y, r: PENGUIN_R, ..Proj::default() };
+        let body = Proj { kind: 1, tag: PENGUIN, ..Proj::default() }; // no vuela: sigue `penguin_path`
         self.mobs.add(Mob { body, foe, goal: goal - 640.0 + PENGUIN_X, fuse: p.first_attack + CLAP });
     }
 
@@ -92,19 +92,19 @@ impl ClownState {
 
     pub(super) fn step_penguin(&mut self, m: &mut Mob, player: (f32, f32), rng: &mut u32, dt: f32) {
         let path = self.penguin_path(m);
-        (m.body.x, m.body.y) = path.at(m.foe.t);
-        if self.train.engine_touches(m.body.x, m.body.y, PENGUIN_R, PENGUIN_R) {
+        let arrived = m.foe.follow(&path, dt);
+        if self.train.engine_touches(m.foe.x, m.foe.y, PENGUIN_R, PENGUIN_R) {
             m.foe.alive = false; // el tren lo atropella
             return;
         }
-        if !path.done(m.foe.t) {
+        if !arrived {
             return;
         }
         m.fuse -= dt;
         if m.fuse <= 0.0 {
             let (min, max) = self.props().swing.attack;
             m.fuse += rand_range(rng, min, max);
-            let x = m.body.x;
+            let x = m.foe.x;
             let (ux, uy) = super::super::proj::unit_to(x - PENGUIN_X, AIM_Y, player.0, player.1);
             let (vx, vy) = (ux * props::BALL_SPEED, uy * props::BALL_SPEED);
             self.shots.add(Proj {

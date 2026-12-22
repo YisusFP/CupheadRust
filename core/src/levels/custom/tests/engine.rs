@@ -67,7 +67,7 @@ pub(super) fn engine_frame(s: &mut GameState, inp: &InputState) {
     // invariante: parado sobre una tapa (no sobre el suelo) siempre hay plataforma anotada
     let g = game_ref(s);
     if s.grounded && s.ground_y > GROUND_Y + 0.1 {
-        assert!(g.ride >= 0, "parado en el aire: y={} ground_y={} x={}", s.y, s.ground_y, s.x);
+        assert!(g.rider.ride >= 0, "parado en el aire: y={} ground_y={} x={}", s.y, s.ground_y, s.x);
     }
 }
 
@@ -93,7 +93,7 @@ pub(super) fn stand_on(s: &mut GameState, i: usize, dx: f32) {
     s.ground_y = p.top_y();
     s.grounded = true;
     step(s, DT); // `after_player` anota la plataforma (como al aterrizar)
-    assert_eq!(game_ref(s).ride, i as i8);
+    assert_eq!(game_ref(s).rider.ride, i as i8);
 }
 
 /// Cuadros hasta que el jugador queda parado (maximo `max`); devuelve cuantos pasaron.
@@ -116,13 +116,13 @@ fn down_plus_jump_drops_through_the_moving_platform_to_the_floor() {
     {
         // va montado: hereda el movimiento y sigue sobre la tapa
         let (dx, top) = rider_lag(&s, 0);
-        assert_eq!(game_ref(&s).ride, 0);
+        assert_eq!(game_ref(&s).rider.ride, 0);
         assert!((dx - 20.0).abs() < 0.05 && (s.y, s.ground_y) == (top, top), "dx={dx} y={} top={top}", s.y);
     }
     assert!(can_drop_through(&s));
     // abajo + salto: cae atravesando la plataforma; no es un salto
     engine_frame(&mut s, &pad(0, -1, true, true));
-    assert!(!s.grounded && game_ref(&s).ignore_plat == 0 && game_ref(&s).ride == -1);
+    assert!(!s.grounded && game_ref(&s).rider.ignore == 0 && game_ref(&s).rider.ride == -1);
     assert!(s.y_norm > 0.0 && s.ground_y == GROUND_Y, "{} {}", s.y_norm, s.ground_y);
     let mut prev_y = s.y;
     let mut fell = 1;
@@ -133,9 +133,9 @@ fn down_plus_jump_drops_through_the_moving_platform_to_the_floor() {
         fell += 1;
         assert!(fell < 45, "se quedo pegado a la plataforma: y={} ground_y={}", s.y, s.ground_y);
     }
-    assert_eq!((s.ground_y, game_ref(&s).ride), (GROUND_Y, -1), "aterrizo en el suelo del nivel");
+    assert_eq!((s.ground_y, game_ref(&s).rider.ride), (GROUND_Y, -1), "aterrizo en el suelo del nivel");
     engine_frame(&mut s, &IDLE());
-    assert_eq!((s.y, game_ref(&s).ignore_plat), (GROUND_Y, -1), "ya en el suelo se olvida la plataforma");
+    assert_eq!((s.y, game_ref(&s).rider.ignore), (GROUND_Y, -1), "ya en el suelo se olvida la plataforma");
     // en el suelo, abajo + salto es un salto normal: sube
     assert!(!can_drop_through(&s));
     frames(&mut s, 3, pad(0, -1, true, true));
@@ -147,12 +147,12 @@ fn the_dropped_platform_is_forgotten_once_the_player_leaves_its_reach() {
     let mut s = level(&[plat(0.0, 0.0, -150.0, 60.0, 0.0)]);
     stand_on(&mut s, 0, 80.0); // casi en el borde derecho (alcance 85.01)
     engine_frame(&mut s, &pad(0, -1, true, true));
-    assert_eq!(game_ref(&s).ignore_plat, 0);
+    assert_eq!(game_ref(&s).rider.ignore, 0);
     // sigue hacia la derecha mientras cae: sale del alcance y deja de ignorarla antes de tocar el suelo
     let mut forgot_in_air = false;
     for _ in 0..40 {
         engine_frame(&mut s, &pad(1, 0, false, false));
-        forgot_in_air |= !s.grounded && game_ref(&s).ignore_plat == -1;
+        forgot_in_air |= !s.grounded && game_ref(&s).rider.ignore == -1;
         if s.grounded {
             break;
         }
@@ -165,7 +165,7 @@ fn jump_across(b: PlatSpec) {
     let mut s = level(&[plat(-150.0, -150.0, -150.0, 60.0, 0.0), b]);
     stand_on(&mut s, 0, 50.0);
     engine_frame(&mut s, &pad(1, 0, true, true));
-    assert_eq!(game_ref(&s).ride, -1, "en el aire no va montado en nadie");
+    assert_eq!(game_ref(&s).rider.ride, -1, "en el aire no va montado en nadie");
     let mut f = 0;
     let n = loop {
         f += 1;
@@ -176,7 +176,7 @@ fn jump_across(b: PlatSpec) {
         assert!(f < 80, "no aterrizo: x={} y={}", s.x, s.y);
     };
     let g = game_ref(&s);
-    assert_eq!(g.ride, 1, "aterrizo en la otra plataforma tras {n} cuadros (x={})", s.x);
+    assert_eq!(g.rider.ride, 1, "aterrizo en la otra plataforma tras {n} cuadros (x={})", s.x);
     assert_eq!(s.ground_y, rider_lag(&s, 1).1, "la tapa donde aterrizo");
     // hereda lo que se mueve la nueva plataforma, sobre su tapa y sin soltarla
     let (off0, _) = rider_lag(&s, 1);
@@ -184,7 +184,7 @@ fn jump_across(b: PlatSpec) {
     for _ in 0..40 {
         engine_frame(&mut s, &IDLE());
         let (off, top) = rider_lag(&s, 1);
-        assert_eq!(game_ref(&s).ride, 1);
+        assert_eq!(game_ref(&s).rider.ride, 1);
         assert!((off - off0).abs() < 0.05 || s.y > top, "se desfaso de la plataforma: {off} vs {off0}");
         assert_eq!((s.y, s.ground_y), (top, top));
     }
@@ -214,15 +214,15 @@ fn walking_off_the_edge_falls_and_the_one_way_platform_can_be_climbed_from_below
         }
     }
     assert!(left && s.x > 85.01 && s.x < 85.01 + 9.0, "x={}", s.x);
-    assert_eq!((game_ref(&s).ride, s.ground_y), (-1, GROUND_Y));
+    assert_eq!((game_ref(&s).rider.ride, s.ground_y), (-1, GROUND_Y));
     assert!(s.jump_timer < 0.0, "ventana de coyote abierta");
     // cae hasta el suelo sin quedarse en el aire ni volver a la plataforma
     until_grounded(&mut s, 45, pad(1, 0, false, false));
-    assert_eq!((s.ground_y, game_ref(&s).ride), (GROUND_Y, -1));
+    assert_eq!((s.ground_y, game_ref(&s).rider.ride), (GROUND_Y, -1));
     // vuelve por debajo de ella caminando en el suelo (grounded: no se apoya en la tapa de arriba)
     for _ in 0..30 {
         engine_frame(&mut s, &pad(-1, 0, false, false));
-        assert!(s.grounded && s.ground_y == GROUND_Y && game_ref(&s).ride == -1);
+        assert!(s.grounded && s.ground_y == GROUND_Y && game_ref(&s).rider.ride == -1);
         if s.x < 40.0 {
             break;
         }
@@ -240,7 +240,7 @@ fn walking_off_the_edge_falls_and_the_one_way_platform_can_be_climbed_from_below
         assert!(f < 80);
     }
     assert!(apex > -150.0 + 20.0, "paso por encima de la tapa: apex={apex}");
-    assert_eq!((game_ref(&s).ride, s.ground_y), (0, -150.0));
+    assert_eq!((game_ref(&s).rider.ride, s.ground_y), (0, -150.0));
 }
 
 #[test]
@@ -251,7 +251,7 @@ fn walking_between_adjacent_platforms_at_the_same_height_never_drops_the_player(
     for _ in 0..25 {
         engine_frame(&mut s, &pad(1, 0, false, false));
         assert!(s.grounded && s.ground_y == -150.0, "x={}", s.x);
-        rides.push(game_ref(&s).ride);
+        rides.push(game_ref(&s).rider.ride);
     }
     // pasa de la 0 a la 1 una sola vez, sin soltar la tapa
     assert_eq!(rides.first(), Some(&0));
@@ -296,7 +296,7 @@ fn level_custom_ffi_loads_bytes_supports_difficulty_and_drops_through_in_game_up
     s.intro_state = INTRO_STATE_FIGHT;
     assert!(can_drop_through(&s));
     crate::game_update(&mut *s, &pad(0, -1, true, true), DT);
-    assert!(!s.grounded && game_ref(&s).ignore_plat == 0);
+    assert!(!s.grounded && game_ref(&s).rider.ignore == 0);
     assert_eq!(s.ground_y, SAMPLE_SPEC.arena.ground_y);
 
     // Decode from real `.chlvl` bytes (`TRAIN_SPEC`) and reject invalid bytes.

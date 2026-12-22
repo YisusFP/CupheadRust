@@ -1,6 +1,6 @@
 //! Como se escribe y se lee cada pieza de un `.chlvl`: el orden de los campos y el numero de cada variante.
 use super::super::super::beam::{BeamAnchor, BeamSpec};
-use super::super::super::hitbox::{HitKey, HitRole, Hitbox, Interp, Shape};
+use super::super::super::hitbox::{HitKey, HitRole, Hitbox, Interp, Shape, ShapeKind};
 use super::super::super::minion::{MinionMove, MinionSpec};
 use super::super::super::pattern::DeckMode;
 use super::super::super::platform::Ease;
@@ -201,6 +201,17 @@ impl Wire for SwitchAnchor {
     }
 }
 
+/// La forma de un esbirro no viaja en la version 2 del formato, que solo conoce cajas: no ocupa bytes, y un circulo no se
+/// puede guardar (perderlo en silencio cambiaria el nivel).
+impl Wire for ShapeKind {
+    fn put(&self, _: &mut Writer) -> Res<()> {
+        if *self == ShapeKind::Box { Ok(()) } else { Err(CodecError::BadValue(*self as u8)) }
+    }
+    fn get(_: &mut Reader) -> Res<Self> {
+        Ok(ShapeKind::Box)
+    }
+}
+
 /// Los miembros van como una tabla: su cuenta y solo los que hay.
 impl Wire for GroupSpec {
     fn put(&self, w: &mut Writer) -> Res<()> {
@@ -237,7 +248,7 @@ wire_struct! {
     }
     MinionSpec {
         at_time, repeat_every, x, y, half_w, half_h, hp, ttl, motion, death_sfx, phase_mask, max_alive, from_boss,
-        contact, parryable, shares_boss_hp,
+        contact, parryable, shares_boss_hp, shape,
     }
     SwitchSpec { x, y, radius, cooldown, action, anchor, phase_mask }
     CueSpec { at_time, repeat_every, shake, shake_secs, sfx, phase_mask }

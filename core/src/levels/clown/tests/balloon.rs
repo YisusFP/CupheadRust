@@ -134,9 +134,9 @@ fn dogs_come_out_of_the_pipes_aimed_at_the_player() {
             most = most.max(new.len());
             for m in new {
                 assert!(m.foe.hp == p.dog_hp && m.foe.contact_free());
-                let (dx, dy) = (s.x - m.body.x, s.y - m.body.y);
+                let (dx, dy) = (s.x - m.foe.x, s.y - m.foe.y);
                 assert!((dx * m.body.vy - dy * m.body.vx).abs() < 1.0, "apunta a los pies del jugador");
-                (left, right) = (left || m.body.x < 0.0, right || m.body.x > 0.0);
+                (left, right) = (left || m.foe.x < 0.0, right || m.foe.x > 0.0);
                 pink |= m.body.kind == 2;
             }
         }
@@ -160,7 +160,7 @@ fn a_dog_covers_the_boss_dies_and_can_be_parried() {
     game(&mut s).spawn_dog(1, true, (0.0, FLOOR));
     let (hx, hy) = head(&mut s);
     let m = &mut game(&mut s).mobs[0];
-    (m.body.x, m.body.y) = (hx, hy);
+    (m.foe.x, m.foe.y) = (hx, hy);
     assert!(hurts_at(&mut s, hx, hy), "el perro si lastima");
     assert!(circle_hits(&mut s, hx, hy, 2.0));
     apply_damage(&mut s, 5.0);

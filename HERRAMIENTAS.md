@@ -59,7 +59,7 @@ Para compilar Casual y Dev de una sola vez: `build_psp.bat both` (o `build.bat p
 
 Un nivel custom es un jefe descrito con datos. Se trabaja en un `.json` (editable a mano o con el editor) y se convierte a `.chlvl`, el binario que lee el motor. Todo usa solo la biblioteca estándar de Python 3.10 o superior; el simulador necesita además Rust estable. Los comandos se corren desde la raíz del repo, salvo los de `cargo`, que van dentro de `core`.
 
-Flujo normal: abrir el editor → armar el nivel → **Simular** para ver el balance → **Exportar .chlvl**.
+Flujo normal: abrir el editor → armar el nivel → **Simular** para ver el balance → **Jugar** para probarlo tú → **Exportar .chlvl**.
 
 ### Editor visual (`tools/level_editor/`)
 
@@ -79,6 +79,7 @@ python -m tools.level_editor mi_nivel.json      # tambien abre un .chlvl
 | Ver el nivel en movimiento | Espacio, o arrastrar el cursor de la regla. Los botones Fase 0 a 3 cambian de fase |
 | Animar una caja de golpe | Elegirla, poner el cursor en un instante y usar Añadir → Clave |
 | Deshacer y rehacer | `Ctrl+Z` y `Ctrl+Y` |
+| Jugar el nivel como está ahora | Botón ▶ Jugar o `F5`, con la dificultad de al lado |
 | Guardar, exportar, revisar | `Ctrl+S` (`.json`), `Ctrl+E` (`.chlvl`) y Validar |
 
 **Colores:** cajas que reciben balas en verde, que dañan en rojo, las dos cosas en naranja, y con borde amarillo punteado las que abre un interruptor. Plataformas en azul, haces en morado, movimientos del jefe en amarillo e interruptores de parry en rosa.
@@ -86,6 +87,8 @@ python -m tools.level_editor mi_nivel.json      # tambien abre un .chlvl
 **Alcance de salto:** la casilla dibuja, desde el jugador de referencia (el recuadro punteado, que se puede arrastrar y no se guarda), hasta dónde llega con salto (verde), salto + dash (azul) y salto + parry (rosa). Junto a cada plataforma dice si se llega desde donde él está parado. Usa las mismas cuentas que `core/src/player`; las plataformas cuentan donde están en ese instante, y no revisa si otra estorba en el camino.
 
 **Simular (motor Rust):** juega el nivel con el motor real, muestra el reporte (proyectiles a la vez contra el tope de 48, parrys posibles, fases, K.O. y golpes) y reproduce esa partida en la arena. Una línea con → lleva a ese momento. Si el simulador falta o quedó viejo, ofrece compilarlo. Editar el nivel quita la simulación.
+
+**Jugar:** abre `builds/pc/cuphead_demake.exe` con el nivel tal como está, guardado o no (lo pasa en un `.chlvl` temporal que se borra al terminar). El editor sigue disponible mientras juegas; al volver a pulsarlo pregunta si cierras la partida anterior. El juego se compila aparte, con `build_pc.bat`: si falta, lo dice, y si el código cambió desde entonces, lo recuerda abajo. Si el juego no entiende el nivel abre el de muestra, y el editor te avisa.
 
 ### Conversor (`tools/chlvl.py`)
 

@@ -44,7 +44,7 @@ pub fn apply_difficulty(state: &mut GameState) {
 fn start_on_first_platform(state: &mut GameState) {
     let g = game(state);
     let Some(i) = (0..g.plats.len()).find(|&i| g.plat_on(i)) else { return };
-    g.ride = i as i8;
+    g.rider.ride = i as i8;
     let (x, top) = (g.plats[i].x, g.plats[i].top_y());
     (state.x, state.y, state.ground_y, state.y_norm, state.grounded) = (x, top, top, 0.0, true);
 }

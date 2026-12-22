@@ -1,7 +1,7 @@
 //! Beppi the Clown (Isla 2), el primer jefe oficial armado con las piezas de LevelKit.
 //!
 //! Que hace cada archivo:
-//! - `props.rs`: los valores de Unity por dificultad; `script.rs` lee sus listas;
+//! - `props.rs`: los valores de Unity por dificultad;
 //! - `boxes.rs`: las cajas de golpe; `hits.rs`: balas, dano, parry y contacto;
 //! - `car.rs` (fase 1), `balloon.rs` (2), `horse.rs` (3) y `carousel.rs` (4): los ataques de cada fase;
 //! - `exit.rs`: como se va cada uno y llega el siguiente;
@@ -21,6 +21,7 @@ use super::boss::HIT_FLASH_TIME;
 use super::common::*;
 use super::pattern::DeckMode;
 use super::platform::Ease;
+use super::script;
 use super::seq::Sched;
 use crate::types::*;
 
@@ -34,7 +35,6 @@ mod hits;
 mod horse;
 mod props;
 mod rides;
-mod script;
 #[cfg(test)]
 mod tests;
 mod view;
@@ -44,7 +44,6 @@ pub use hits::{apply_damage, circle_hits, hits_player, target_damageable, try_pa
 use horse::{GoldShoe, Horse};
 use props::{PROPS, Props};
 pub use rides::{can_drop_through, drop_through, platforms_before_player};
-use script::Cue;
 pub use view::ClownView;
 
 /// Suelo de `scene_level_clown.unity`.
@@ -79,7 +78,7 @@ enum Target {
     Wall,
 }
 
-/// Un perro globo o un pinguino: `body` lleva el movimiento y `foe` la vida.
+/// Un perro globo o un pinguino: `foe` es quien esta ahi (vida, lugar y caja) y `body`, el vuelo del perro y su tipo.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
 struct Mob {
@@ -114,10 +113,8 @@ pub struct ClownState {
     /// La locomotora toco al jugador: sale disparado en el proximo cuadro.
     knock: bool,
     target: Target,
-    /// Plataforma sobre la que va el jugador (`rides.rs`), -1 = ninguna.
-    ride: i8,
-    /// Columpio atravesado con abajo + salto (-1 = ninguno).
-    ignore_ride: i8,
+    /// Columpio o vagon sobre el que va el jugador (`rides.rs`).
+    rider: Rider,
     x: f32,
     y: f32,
     /// `localScale.x`: 1 mira a la izquierda, -1 a la derecha.
@@ -181,8 +178,7 @@ impl ClownState {
             leaving: false,
             knock: false,
             target: Target::Boss,
-            ride: -1,
-            ignore_ride: -1,
+            rider: Rider::NONE,
             x: 0.0,
             y: 0.0,
             scale: 1.0,

@@ -27,6 +27,8 @@ pub mod pattern;
 pub mod pit;
 pub mod platform;
 pub mod proj;
+pub mod rider;
+pub mod script;
 
 use crate::types::*;
 

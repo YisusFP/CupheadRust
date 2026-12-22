@@ -9,11 +9,13 @@ import os
 import re
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from . import poses, scene, simulate
+from .. import chlvl
+from . import play, poses, scene, simulate
 from .model import Document
 from .schema import LevelError
 from .session import Session
@@ -181,6 +183,124 @@ class Runner(unittest.TestCase):
             with mock.patch('shutil.which', return_value=None):
                 with self.assertRaisesRegex(LevelError, 'cargo build --example'):
                     simulate.build(core)
+
+
+
+GAME = """import json, pathlib, sys, time
+a = sys.argv[2:]
+here = pathlib.Path(sys.argv[0]).parent
+(here / "visto.json").write_text(json.dumps([a, pathlib.Path(a[1]).read_bytes().hex(), str(pathlib.Path.cwd())]))
+if sys.argv[1] == "sigue":
+    time.sleep(60)
+if sys.argv[1] == "raro":
+    sys.exit("Archivo custom invalido (rc=-2); usando SAMPLE_SPEC.")
+if sys.argv[1] == "falla":
+    print("primero")
+    sys.exit("SDL_Init fallo: sin video")
+"""
+
+
+class Launcher(unittest.TestCase):
+    """El boton Jugar, con un programa falso en lugar del juego."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        play.program(self.root).parent.mkdir(parents=True)
+        (self.root / 'juego.py').write_text(GAME, encoding='utf-8')
+
+    def start(self, mode, level=None, **kw):
+        game = play.Game(level or train().level, command=[sys.executable, str(self.root / 'juego.py'), mode],
+                         root=self.root, **kw)
+        self.addCleanup(game.stop)
+        return game
+
+    def seen(self):
+        file, end = self.root / 'visto.json', time.monotonic() + 20
+        while time.monotonic() < end:
+            try:
+                return json.loads(file.read_text())
+            except (OSError, ValueError):
+                time.sleep(0.02)
+        self.fail('el programa no arranco')
+
+    def finish(self, game):
+        game.process.wait(20)
+        return game.problem()
+
+    def test_opens_the_level_being_edited_without_waiting(self):
+        s = Session(train())
+        s.select(('platforms', 0))
+        s.set('half_w', 77)  # sin guardar
+        began = time.monotonic()
+        game = self.start('sigue', s.level, difficulty='expert', name='Mi nivel ñ')
+        self.assertLess(time.monotonic() - began, 10, 'el editor no se queda esperando')
+        args, data, cwd = self.seen()
+        self.assertEqual((args[0], args[2:]), ('--custom', ['--difficulty', 'expert']))
+        self.assertEqual(Path(args[1]).name, 'Mi nivel _.chlvl', 'el titulo de la ventana lleva su nombre')
+        self.assertTrue(Path(args[1]).is_absolute())
+        self.assertEqual(bytes.fromhex(data), chlvl.pack(s.level))
+        self.assertEqual(chlvl.unpack(bytes.fromhex(data))['platforms'][0]['half_w'], 77)
+        self.assertEqual(Path(cwd).resolve(), play.program(self.root).parent.resolve(), 'ahi estan assets/')
+        self.assertTrue(game.running() and game.problem() is None and game.folder.exists())
+        game.stop()
+        self.assertFalse(game.running() or game.folder.exists())
+        game.stop()  # otra vez no hace nada
+
+    def test_says_what_went_wrong_and_cleans_up(self):
+        for mode, why in (('bien', None), ('raro', 'abrió el de muestra.*build_pc.bat'),
+                          ('falla', r'código 1\): SDL_Init fallo: sin video')):
+            game = self.start(mode)
+            problem = self.finish(game)
+            if why:
+                self.assertRegex(problem, why)
+            else:
+                self.assertIsNone(problem)
+            self.assertFalse(game.folder.exists(), 'no deja archivos temporales')
+
+    def test_refuses_what_cannot_be_played(self):
+        before = set(Path(tempfile.gettempdir()).glob('jugar_*'))
+        with self.assertRaisesRegex(LevelError, 'todavía no está compilado(.|\n)*build_pc.bat'):
+            play.Game(train().level, root=self.root)
+        with self.assertRaises(LevelError):
+            self.start('bien', {'arena': {}})
+        with self.assertRaisesRegex(LevelError, 'imposible'):
+            self.start('bien', difficulty='imposible')
+        with self.assertRaisesRegex(LevelError, 'No se pudo abrir'):
+            play.Game(train().level, command=[str(self.root / 'no_existe')], root=self.root)
+        self.assertEqual(set(Path(tempfile.gettempdir()).glob('jugar_*')), before)
+
+    def test_odd_temp_folders_are_avoided(self):
+        odd = self.root / 'Ñandú'
+        odd.mkdir()
+        with mock.patch('tempfile.tempdir', str(odd)):
+            game = self.start('bien')
+            self.assertEqual(game.folder.parent, play.program(self.root).parent)
+            self.finish(game)
+
+    def test_knows_when_the_game_is_missing_or_old(self):
+        exe, source = play.program(self.root), self.root / 'shared/render.cpp'
+        self.assertEqual(play.state(self.root), 'falta')
+        exe.write_text('')
+        self.assertEqual(play.state(self.root), 'listo')
+        for path, state in ((source, 'viejo'), (self.root / 'core/src/a.rs', 'viejo'),
+                            (self.root / 'core/src/tests/a.rs', 'listo'), (self.root / 'shared/nota.md', 'listo')):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('')
+            os.utime(path, (4e9, 4e9))
+            self.assertEqual(play.state(self.root), state, path.name)
+            path.unlink()
+
+    def test_the_game_still_speaks_the_same(self):
+        """Las opciones y el aviso que se buscan siguen en el codigo del juego."""
+        folder = play.ROOT / 'platforms/pc'
+        if not folder.exists():
+            self.skipTest('sin platforms/pc')
+        args = (folder / 'app_args.cpp').read_text(encoding='utf-8')
+        for text in ('"--custom"', '"--difficulty"', 'SAMPLE_SPEC', *(f'"{d}"' for d in simulate.DIFFICULTIES)):
+            self.assertIn(text, args)
+        self.assertIn('SAMPLE_SPEC', (folder / 'app_enter.cpp').read_text(encoding='utf-8'))
 
 
 @unittest.skipUnless(simulate.state() == 'listo', 'sim_chlvl no esta compilado o quedo viejo')

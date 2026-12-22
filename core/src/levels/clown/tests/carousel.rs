@@ -94,7 +94,7 @@ fn seats_are_one_way_for_the_real_player() {
     }
     assert!(crossed, "la atraviesa subiendo y aterriza al bajar");
     calm(&mut s, 1, &idle);
-    assert!(game(&mut s).ride >= 0 && close(s.y, 19.5, 0.01), "{}", s.y);
+    assert!(game(&mut s).rider.ride >= 0 && close(s.y, 19.5, 0.01), "{}", s.y);
     // lo lleva a 300 px/s
     let x = s.x;
     calm(&mut s, 30, &idle);
@@ -115,7 +115,7 @@ fn seats_are_one_way_for_the_real_player() {
         frames += 1;
         assert!(frames < 200);
     }
-    assert!(s.grounded && game(&mut s).ride == -1 && s.ground_y == FLOOR);
+    assert!(s.grounded && game(&mut s).rider.ride == -1 && s.ground_y == FLOOR);
 }
 
 #[test]
@@ -134,7 +134,7 @@ fn penguins_follow_every_train() {
             }
             was_front = g.train.in_front();
             assert!(g.live_mobs().count() <= 4);
-            assert!(g.live_mobs().all(|(_, m)| m.foe.hp == p.enemy_hp && close(m.body.y, -156.1, 158.1)));
+            assert!(g.live_mobs().all(|(_, m)| m.foe.hp == p.enemy_hp && close(m.foe.y, -156.1, 158.1)));
             balls = balls.max(pieces(&s, PieceKind::Baseball).len());
         }
         assert!(waves >= 4 && balls > 0, "{waves} tandas, {balls} pelotas");
@@ -151,9 +151,9 @@ fn a_rolling_penguin_cannot_be_damaged() {
         g.step_mobs(&mut s, (0.0, FLOOR), DT);
         *game(&mut s) = g;
         let m = game(&mut s).mobs[0];
-        assert!(circle_hits(&mut s, m.body.x, m.body.y, 2.0) && hurts_at(&mut s, m.body.x, m.body.y));
+        assert!(circle_hits(&mut s, m.foe.x, m.foe.y, 2.0) && hurts_at(&mut s, m.foe.x, m.foe.y));
         if target_damageable(&s) {
-            break m.body.x;
+            break m.foe.x;
         }
         apply_damage(&mut s, 5.0);
         assert_eq!(game(&mut s).mobs[0].foe.hp, 13.0);
@@ -189,7 +189,8 @@ fn a_ball_waits_and_then_flies_straight_at_the_player() {
             _ => {}
         }
     }
-    assert!(first.is_some());
+    // cae y rueda 0.84 s, y la palmada tarda 2.3: rodando no dispara
+    assert!((185..=193).contains(&first.unwrap().0), "{first:?}");
 }
 
 #[test]
@@ -203,7 +204,7 @@ fn down_plus_jump_drops_through_a_swing_seat_to_the_floor() {
     s.y = seat.top_y();
     s.ground_y = seat.top_y();
     s.grounded = true;
-    game(&mut s).ride = seat_idx as i8;
+    game(&mut s).rider.ride = seat_idx as i8;
     assert!(can_drop_through(&s));
     let drop = InputState {
         move_x: 0,
@@ -217,7 +218,7 @@ fn down_plus_jump_drops_through_a_swing_seat_to_the_floor() {
         dash_held: false,
     };
     crate::game_update(&mut *s, &drop, DT);
-    assert!(!s.grounded && game_ref(&s).ignore_ride == seat_idx as i8);
+    assert!(!s.grounded && game_ref(&s).rider.ignore == seat_idx as i8);
     let down = InputState { jump_pressed: false, jump_held: false, ..drop };
     for _ in 0..80 {
         crate::game_update(&mut *s, &down, DT);

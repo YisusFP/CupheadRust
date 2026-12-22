@@ -54,7 +54,7 @@ fn move_platform_sends_the_cart_to_each_end_and_carries_the_rider() {
     assert!(parry(&mut s, 300.0, 200.0 - PARRY_RADIUS - 9.0));
     assert!(!s.grounded && s.parries_count == 1);
     (s.grounded, s.y_norm) = (grounded, 0.0); // el parry fue de lejos: el jugador sigue en el carrito
-    game(&mut s).ride = 0;
+    game(&mut s).rider.ride = 0;
     for f in 1..=119 {
         engine_frame(&mut s, &still);
         let p = game_ref(&s).plats[0];
@@ -177,7 +177,7 @@ fn phase_platforms_overlap_in_the_pause_and_drop_the_rider_when_they_vanish() {
     for _ in 0..60 {
         engine_frame(&mut s, &still);
     }
-    assert_eq!((s.y, game_ref(&s).ride), (GROUND_Y, -1));
+    assert_eq!((s.y, game_ref(&s).rider.ride), (GROUND_Y, -1));
     stand_on(&mut s, 1, 0.0);
 }
 
@@ -188,7 +188,7 @@ fn over_a_pit_the_player_starts_on_a_platform_that_exists() {
     spec.arena.hazard_floor = true;
     let mut s = test_state(4);
     init(&mut s, leak(spec));
-    assert_eq!((s.x, s.y, game_ref(&s).ride), (100.0, 0.0, 1));
+    assert_eq!((s.x, s.y, game_ref(&s).rider.ride), (100.0, 0.0, 1));
 }
 
 #[test]

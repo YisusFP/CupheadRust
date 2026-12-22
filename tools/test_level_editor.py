@@ -18,7 +18,7 @@ from tools.level_editor.model import Document, to_text  # noqa: E402
 from tools.level_editor.schema import LevelError  # noqa: E402
 from tools.level_editor.session import Session, ref_in  # noqa: E402
 from tools.level_editor.test_reach import Guide, Reach  # noqa: E402, F401
-from tools.level_editor.test_simulation import RealEngine, Replay, Runner, Traces  # noqa: E402, F401
+from tools.level_editor.test_simulation import Launcher, RealEngine, Replay, Runner, Traces  # noqa: E402, F401
 
 EDITOR = ROOT / 'tools/level_editor'
 FIXTURES = ROOT / 'core/src/levels/custom/tests/fixtures'
@@ -340,7 +340,7 @@ class Schema(unittest.TestCase):
         self.assertEqual((ref_in('boss.x: falta'), ref_in('groups: algo')), (('boss',), None))
 
     def test_only_the_window_needs_tkinter(self):
-        code = 'import sys, tools.level_editor.session; sys.exit("tkinter" in sys.modules)'
+        code = 'import sys, tools.level_editor.session, tools.level_editor.play; sys.exit("tkinter" in sys.modules)'
         self.assertEqual(subprocess.run([sys.executable, '-c', code], cwd=ROOT).returncode, 0)
         for path in EDITOR.glob('*.py'):
             ast.parse(path.read_text(encoding='utf-8'), str(path))

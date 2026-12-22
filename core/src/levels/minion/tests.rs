@@ -78,3 +78,58 @@ fn boxes_ttl_and_spawn_point() {
     let bad = MinionSpec { hp: -4.0, half_w: f32::NAN, ttl: -1.0, ..s }.sanitized();
     assert_eq!((bad.hp, bad.half_w, bad.ttl), (1.0, 0.0, 0.0));
 }
+
+#[test]
+fn a_round_minion_has_no_corners() {
+    let round = MinionSpec { hp: 10.0, ..MinionSpec::circle(30.0) };
+    let square = MinionSpec { shape: ShapeKind::Box, ..round };
+    let (a, b) = (Minion::spawn(&round, 0, (0.0, 0.0)), Minion::spawn(&square, 0, (0.0, 0.0)));
+    // de frente alcanzan lo mismo; en la esquina (25, 25) solo hay caja
+    assert!(a.touches_circle(&round, 34.0, 0.0, 5.0) && b.touches_circle(&square, 34.0, 0.0, 5.0));
+    assert!(!a.touches_circle(&round, 25.0, 25.0, 5.0) && b.touches_circle(&square, 25.0, 25.0, 5.0));
+    assert!(!a.touches_box(&round, 26.0, 26.0, 2.0, 2.0) && b.touches_box(&square, 26.0, 26.0, 2.0, 2.0));
+    assert!(a.touches_box(&round, 0.0, -31.0, 2.0, 2.0));
+    assert_eq!((a.body(&round).shape, a.body(&round).role), (Shape::Circle { r: 30.0 }, HitRole::Both));
+    let harmless = MinionSpec { contact: false, ..round };
+    assert_eq!(a.body(&harmless).role, HitRole::Hurt);
+    // al caer se apoya en su radio, no en `half_h`
+    let motion = MinionMove::Fall { gravity: 800.0, vx: 0.0 };
+    let ball = MinionSpec { half_h: 99.0, motion, ..round };
+    let mut m = Minion::spawn(&ball, 0, (0.0, 0.0));
+    run(&mut m, &ball, (0.0, 0.0), 120);
+    assert_eq!(m.y, -170.0);
+}
+
+#[test]
+fn it_follows_a_path_from_the_moment_it_appears() {
+    use crate::levels::path::Arc;
+    let s = MinionSpec { hp: 10.0, ..MinionSpec::circle(20.0) };
+    let mut m = Minion::spawn(&s, 0, (0.0, 0.0));
+    m.damage(1.0);
+    let path = Arc::new((0.0, 100.0), (200.0, -100.0), 50.0, 1.0);
+    let mut frames = 0;
+    while !m.follow(&path, DT) {
+        frames += 1;
+        assert_eq!((m.x, m.y), path.at(m.t));
+        assert!(frames < 70);
+    }
+    assert!((59..=60).contains(&frames) && (m.x, m.y) == (200.0, -100.0) && m.flash == 0.0);
+    assert!(m.follow(&path, DT), "ya en su lugar, se queda");
+}
+
+#[test]
+fn it_flies_like_a_projectile_but_can_be_shot_down() {
+    let s = MinionSpec { x: 10.0, y: 20.0, hp: 5.0, ..MinionSpec::circle(12.0) };
+    let mut m = Minion::spawn(&s, 0, (0.0, 0.0));
+    let mut body = Proj { kind: 1, x: m.x, y: m.y, vx: 120.0, vy: -30.0, r: 12.0, ..Proj::default() };
+    let (mut alone, motion) = (body, Motion::Wave { amplitude: 15.0, freq: 2.0 });
+    for _ in 0..45 {
+        m.fly(&mut body, &motion, (0.0, 0.0), -200.0, DT);
+        alone.step(&motion, (0.0, 0.0), -200.0, DT);
+        assert_eq!((m.x, m.y), (alone.x, alone.y));
+    }
+    assert!((m.t - 0.75).abs() < 1e-3 && m.touches_circle(&s, m.x + 13.0, m.y, 2.0));
+    assert_eq!((m.damage(9.0), m.hp), (5.0, 0.0));
+    m.tick(DT);
+    assert_eq!((m.x, m.y), (body.x, body.y), "`tick` no lo mueve");
+}

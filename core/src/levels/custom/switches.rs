@@ -1,6 +1,5 @@
 //! Lo que activa un parry: proyectiles y esbirros rosas, e interruptores con su accion declarativa. Aqui tambien los
 //! avisos (`CueSpec`) de la linea de tiempo.
-use super::super::common::circle_box;
 use super::spec::{PlatDir, SwitchAction, SwitchAnchor, SwitchSpec};
 use super::state::CustomState;
 use super::timeline::in_phase;
@@ -48,9 +47,7 @@ impl CustomState {
         let near = |x: f32, y: f32, r: f32| dist(px, py, x, y) <= PARRY_RADIUS + r;
         let shots = self.projs.active().iter().enumerate();
         let shots = shots.filter(|(_, p)| p.kind == 2 && near(p.x, p.y, p.r)).map(|(i, p)| (Pink::Shot(i), p.x, p.y));
-        let minions = self
-            .live_minions()
-            .filter(|(_, m, s)| s.parryable && circle_box(px, py, PARRY_RADIUS, m.x, m.y, s.half_w, s.half_h));
+        let minions = self.live_minions().filter(|(_, m, s)| s.parryable && m.touches_circle(s, px, py, PARRY_RADIUS));
         let minions = minions.map(|(i, m, _)| (Pink::Minion(i), m.x, m.y));
         let switches = self.switch_poses();
         let switches = switches.filter(|&(i, x, y, ready)| ready && near(x, y, self.spec().switches[i].radius));

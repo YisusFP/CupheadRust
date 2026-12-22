@@ -21,7 +21,7 @@ fn go(x: i8) -> InputState {
 #[test]
 fn the_player_starts_on_the_first_platform_and_is_safe_there() {
     let mut s = calm(true);
-    assert_eq!((s.x, s.y, s.grounded, game_ref(&s).ride), (-400.0, -110.0, true, 0));
+    assert_eq!((s.x, s.y, s.grounded, game_ref(&s).rider.ride), (-400.0, -110.0, true, 0));
     for _ in 0..120 {
         engine_frame(&mut s, &go(0));
         assert!(s.grounded && s.y == -110.0 && s.hp == 3);
@@ -49,7 +49,7 @@ fn falling_in_costs_one_hit_and_the_launch_reaches_the_platforms_again() {
             break;
         }
     }
-    assert!(s.grounded && game_ref(&s).ride == 0 && s.hp == 2, "x={} y={}", s.x, s.y);
+    assert!(s.grounded && game_ref(&s).rider.ride == 0 && s.hp == 2, "x={} y={}", s.x, s.y);
     assert!(apex > 100.0, "sube de sobra para volver: {apex}");
 }
 

@@ -20,8 +20,7 @@ pub(super) const DOG_R: f32 = 55.0;
 const DOG_WAVE: f32 = 12.0;
 const DOG_FREQ: f32 = 10.0 / TAU;
 
-pub(super) const DOG_SPEC: MinionSpec =
-    MinionSpec { half_w: DOG_R, half_h: DOG_R, death_sfx: SFX_WORM_EXPLODE, ..MinionSpec::NONE };
+pub(super) const DOG_SPEC: MinionSpec = MinionSpec { death_sfx: SFX_WORM_EXPLODE, ..MinionSpec::circle(DOG_R) };
 
 /// `CalculateSin` elige el lado que apunta a la derecha, vaya el perro hacia arriba o hacia abajo.
 pub(super) fn dog_motion(p: &Proj) -> Motion {
@@ -79,19 +78,19 @@ impl ClownState {
             if m.is_free() {
                 continue;
             }
-            m.foe.step(&MinionSpec::NONE, player, FLOOR, dt); // solo su reloj y su destello
             if m.body.tag == PENGUIN {
                 self.step_penguin(&mut m, player, &mut state.rng, dt);
-            } else if m.foe.t >= DOG_INTRO {
+            } else if m.foe.t + dt < DOG_INTRO {
+                m.foe.tick(dt); // todavia se esta inflando
+            } else {
                 let motion = dog_motion(&m.body);
-                m.body.step(&motion, player, FLOOR, dt);
-                if m.body.y <= FLOOR + DOG_R {
+                m.foe.fly(&mut m.body, &motion, player, FLOOR, dt);
+                if m.foe.y <= FLOOR + DOG_R {
                     self.kill_mob(&mut m, state); // `dogDieOnGround`
-                } else if m.body.x.abs() > 900.0 || m.body.y > 560.0 {
+                } else if m.foe.x.abs() > 900.0 || m.foe.y > 560.0 {
                     m.foe.alive = false;
                 }
             }
-            (m.foe.x, m.foe.y) = (m.body.x, m.body.y);
             self.mobs[i] = m;
         }
         self.mobs.trim();
@@ -100,6 +99,6 @@ impl ClownState {
     pub(super) fn kill_mob(&self, m: &mut Mob, state: &mut GameState) {
         m.foe.alive = false;
         state.sfx_flags |= DOG_SPEC.death_sfx;
-        boom(state, m.body.x, m.body.y);
+        boom(state, m.foe.x, m.foe.y);
     }
 }

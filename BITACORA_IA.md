@@ -41,9 +41,22 @@ Plantilla:
 
 ## En curso
 
-- Claude: piezas faltantes de `LevelKit` (`HitPose::flipped`, `rider`, `script`, `Minion`) + botón "Jugar" en editor / `.chlvl` v3.
-
 ## Historial
+
+## 2026-12-21 · Claude · `LevelKit`: espejo de cajas, `Rider`, `Cue` y esbirros redondos con trayectoria; botón "Jugar" en el editor
+- Qué: (1) `HitPose::flipped` refleja todas las cajas alrededor del jefe. (2) `levels/rider.rs`: `Rider` (`before_player`, `after_player`, `can_drop_through`, `drop_through`) y `leave_ground`, para subirse a plataformas; lo usan `custom/platforms.rs` y `clown/rides.rs`. (3) `levels/script.rs`: `Cue`, `num` y `nums`, movido desde `clown/`. (4) `Minion` puede ser círculo (`MinionSpec::circle`, `shape`) y moverse por un `Path` (`follow`) o con el vuelo de un `Proj` (`fly`); Beppi usa los tres. (5) Botón "▶ Jugar" (F5) en el editor: abre `cuphead_demake.exe` con el nivel como está, guardado o no, en la dificultad elegida.
+- Por qué: pedido de Yisus: que el próximo jefe de la Isla 2 no repita lo que Beppi tuvo que hacer aparte, y probar un nivel sin salir del editor.
+- Archivos: `core/src/levels/{rider,rider/tests}.rs` y `tools/level_editor/play.py` (nuevos); `core/src/levels/script.rs` (antes `clown/script.rs`); `core/src/levels/{mod,common,hitbox,hitbox/pose,hitbox/tests,minion,minion/tests}.rs`; en `custom/`, `{platforms,state,hooks,switches,view,codec/wire}.rs` y pruebas; en `clown/`, `{mod,rides,hits,balloon,carousel}.rs` y pruebas; `tools/level_editor/{__init__,app,test_simulation}.py`, `tools/test_level_editor.py`, `HERRAMIENTAS.md`, `MAPA.md`, `BITACORA_IA.md`. No se tocó `platforms/`, `shared/`, `core/src/player/`, Isla 1 ni El Diablo.
+- Decisiones:
+  - `CustomState.ride` e `ignore_plat` ahora son `rider.ride` y `rider.ignore`; igual en `ClownState`.
+  - `custom/` y Beppi no trataban igual el último borde de una plataforma que se mueve: `custom/` suelta al jugador un cuadro antes. Se conservó cada uno como estaba.
+  - Un esbirro redondo todavía no cabe en `.chlvl` v2: `encode_level` da error en vez de guardarlo como caja. Queda listo para la versión 3.
+  - `MinionView` tiene un campo `circle` nuevo, en un byte que era relleno: mide lo mismo (36) y `shared/ffi_core.h` sigue siendo válido. Cuando el render lo use, es el byte después de `parryable`.
+  - "Jugar" quedó en la barra de la arena y no en la de archivo, que ya no cabía en el ancho mínimo. El editor no se congela, pregunta antes de cerrar una partida abierta y borra sus archivos temporales. Si el juego no entiende el nivel abriría el de muestra sin decir nada: el editor lo detecta y avisa.
+- Descartado: nada medido.
+- Verificado: `cargo test --offline --release` 601/601 (588 + 13); `sim_chlvl` 6/6; `python -m unittest tools/test_chlvl.py tools/test_level_editor.py` 61/61 (55 + 6). Mismo comportamiento: 300,000 cuadros de `game_update` con entradas al azar en los tres niveles de muestra y en Beppi, comparados antes y después: estado, plataformas, esbirros, proyectiles y azar idénticos bit a bit (con 10,956 cuadros montado y 1,309 atravesando). `no_std` en host limpio, `rustfmt --check`, 0 warnings y nada nuevo de clippy. 35 mutaciones en Rust y 11 en Python: las que sobreviven son equivalentes o reglas que ya estaban en `custom/`. La ventana se probó en Linux con Tk 8.6 y un juego falso. NO se probó en Windows con el `.exe` real ni se compiló con `mipsel-sony-psp`.
+- Estado: integrado en `main` (este commit).
+- Pendiente: probar "Jugar" en Windows. `.chlvl` v3 (esbirros redondos incluidos) no está empezado.
 
 ## 2026-12-21 · Antigravity · Conectar Beppi (`LEVEL_CLOWN = 12`) en PC, bajar de columpios y suelo `-210`
 - Qué: conectado `LEVEL_CLOWN = 12` de punta a punta en PC (`--clown [--difficulty simple|regular|expert]`): espejo C++ de `ClownPiece`/`ClownView` en `shared/ffi_core.h`, render de cajas/formas de feria en `shared/render_clown.cpp` (columpios, tren con vagones/locomotora/nariz rosa, semáforo, patos, focos, perros, pingüinos, herraduras, pelotas y barra de HP por fase), lifecycle (retry, pausa, tarjeta de muerte de Beppi) y los 2 ajustes pendientes en `core/`: bajar de columpios con abajo + salto (`ignore_ride`, `can_drop_through`, `drop_through` en `clown/rides.rs` + `player/update.rs`) y `LEVEL_CLOWN => crate::levels::clown::FLOOR` (`-210.0`) en `weapons/loadout_step/mod.rs`.

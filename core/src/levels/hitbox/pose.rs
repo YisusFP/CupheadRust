@@ -41,6 +41,7 @@ pub struct HitPose<'a> {
     pub(super) phase: u8,
     pub(super) t: f32,
     pub(super) open: u32,
+    pub(super) flip: bool,
 }
 
 impl<'a> HitPose<'a> {
@@ -50,11 +51,24 @@ impl<'a> HitPose<'a> {
         self
     }
 
+    /// Refleja las cajas alrededor de la `x` del jefe. Las tablas se escriben mirando hacia un lado y el jefe dice cuando
+    /// mira al otro: `flipped(self.scale < 0.0)`, o `flipped(self.facing != lado_de_la_tabla)`.
+    pub fn flipped(mut self, flip: bool) -> Self {
+        self.flip = flip;
+        self
+    }
+
     /// Cajas activas con su indice en la tabla (para la vista de depuracion o el editor).
     pub fn iter(self) -> impl Iterator<Item = (usize, PlacedBox)> + 'a {
         let open = move |i: usize| i < 32 && (self.open >> i) & 1 == 1;
         let boxes = self.boxes.iter().enumerate().filter(move |(i, b)| !b.gated || open(*i));
-        boxes.filter_map(move |(i, b)| Some((i, b.place(self.keys, self.x, self.y, self.phase, self.t)?)))
+        boxes.filter_map(move |(i, b)| {
+            let mut b = b.place(self.keys, self.x, self.y, self.phase, self.t)?;
+            if self.flip {
+                b.x = self.x - (b.x - self.x);
+            }
+            Some((i, b))
+        })
     }
 
     /// Primera caja `Hurt` que toca el circulo: su indice distingue objetivos con vida propia (el Tren, los ojos del

@@ -10,6 +10,7 @@
 //! - `enabled` y el tipo de forma nunca se interpolan: valen lo de la ultima clave alcanzada;
 //! - una caja `gated` solo cuenta mientras el nivel la abre (un interruptor), ademas de lo que diga su clip;
 //! - antes de la primera clave la caja esta como en ella; con dos claves en el mismo `t` gana la segunda;
+//! - `HitPose::flipped` refleja todas las cajas alrededor del jefe, para uno que se voltea;
 //! - `length` es la duracion del clip (0 = el `t` de su ultima clave). Con `looping` vuelve a la primera clave justo
 //!   en `t == length`, sin interpolar entre la ultima y la primera; sin el, se queda en la pose de `length`.
 //!
@@ -273,7 +274,16 @@ impl<const B: usize, const K: usize> HitTable<B, K> {
     /// Todas las cajas en el tiempo `t` de la fase `phase` (o del clip que este tocando el jefe), con el jefe en
     /// (`x`, `y`).
     pub fn at(&self, x: f32, y: f32, phase: u8, t: f32) -> HitPose<'_> {
-        HitPose { boxes: self.boxes(), keys: &self.keys[..(self.n_keys as usize).min(K)], x, y, phase, t, open: 0 }
+        HitPose {
+            boxes: self.boxes(),
+            keys: &self.keys[..(self.n_keys as usize).min(K)],
+            x,
+            y,
+            phase,
+            t,
+            open: 0,
+            flip: false,
+        }
     }
 
     /// Deja valores seguros: cuentas dentro de la tabla, medidas y duraciones no negativas y claves que no retroceden.

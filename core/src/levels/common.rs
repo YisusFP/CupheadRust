@@ -12,6 +12,8 @@ pub use super::path::{Arc, Figure8, Orbit, Path, PathMode, Waypoints};
 pub use super::pattern::PatternDeck;
 pub use super::platform::MovingPlatform;
 pub use super::proj::{Motion, Proj};
+pub use super::rider::{Rider, leave_ground};
+pub use super::script::Cue;
 
 pub use super::rand::*;
 pub use super::pool::{Pool, Slot};

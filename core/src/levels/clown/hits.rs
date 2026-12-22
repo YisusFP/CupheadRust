@@ -7,15 +7,14 @@ fn ball(x: f32, y: f32, r: f32) -> PlacedBox {
 }
 
 impl ClownState {
-    /// Cajas del jefe en el mundo. Las tablas son para `scale` = 1: con -1 se reflejan alrededor de el.
+    /// Cajas del jefe en el mundo. Las tablas son para `scale` = 1, y con -1 se reflejan.
     pub(super) fn boss_boxes(&self) -> impl Iterator<Item = PlacedBox> + use<> {
         let pose = match self.stage {
             CAR => boxes::CAR.at(self.x, self.y, self.car.clip, self.car.anim.t),
             stage => boxes::BOSS.at(self.x, self.y, stage, self.t),
         };
-        let (x, scale) = (self.x, self.scale);
         let on = self.fighting();
-        pose.iter().filter(move |_| on).map(move |(_, b)| PlacedBox { x: x + (b.x - x) * scale, ..b })
+        pose.flipped(self.scale < 0.0).iter().filter(move |_| on).map(|(_, b)| b)
     }
 
     /// Lo que toca la bala, de adelante hacia atras. Un objeto cubre al jefe.
@@ -98,7 +97,7 @@ impl ClownState {
         let shots = shots.filter(|(_, p)| p.kind == 2 && near(&ball(p.x, p.y, p.r)));
         let nose = self.train.nose().filter(near);
         ducks
-            .chain(mobs.map(|(i, m)| (Pink::Mob, i, m.body.x, m.body.y)))
+            .chain(mobs.map(|(i, m)| (Pink::Mob, i, m.foe.x, m.foe.y)))
             .chain(shots.map(|(i, p)| (Pink::Shot, i, p.x, p.y)))
             .chain(nose.map(|b| (Pink::Nose, 0, b.x, b.y)))
             .min_by(|a, b| {
@@ -130,7 +129,7 @@ enum Pink {
 
 impl Mob {
     pub(super) fn box_now(&self) -> PlacedBox {
-        ball(self.body.x, self.body.y, self.body.r)
+        self.foe.body(if self.body.tag == PENGUIN { &carousel::PENGUIN_SPEC } else { &balloon::DOG_SPEC })
     }
 }
 

@@ -4,12 +4,13 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from . import theme
+from . import play, theme
 from .canvas import ArenaView
 from .inspector import Inspector
 from .model import Document
 from .session import Session, ref_in
 from .simpanel import SimPanel
+from .simulate import DIFFICULTIES
 from .timeline import Timeline
 
 JSON, CHLVL = ('Nivel para editar', '*.json'), ('Nivel del juego', '*.chlvl')
@@ -20,7 +21,7 @@ TYPING = {'Entry', 'TEntry', 'TCombobox', 'TSpinbox'}
 
 class App:
     def __init__(self, win, doc=None):
-        self.win, self.session, self.sim = win, Session(doc), None
+        self.win, self.session, self.sim, self.game = win, Session(doc), None, None
         theme.setup(win)
         win.title('Editor de niveles')
         win.geometry(f'{min(1480, win.winfo_screenwidth() - 40)}x{min(900, win.winfo_screenheight() - 90)}')
@@ -67,7 +68,7 @@ class App:
         self.redo_button = button('↷ Rehacer', self.redo)
 
     def _view_bar(self, parent):
-        """Lo que cambia como se ve la arena, no el nivel."""
+        """Lo que cambia como se ve la arena, no el nivel, y el boton para jugarlo."""
         bar = ttk.Frame(parent, style='Bar.TFrame', padding=(8, 0, 8, 5))
         bar.pack(fill='x')
         ttk.Button(bar, text='Encuadrar', command=lambda: self.arena.fit(), style='Bar.TButton',
@@ -82,6 +83,13 @@ class App:
         ttk.Spinbox(bar, values=(5, 10, 20, 25, 50, 100), width=4, textvariable=self.grid_size, state='readonly',
                     command=self._view, takefocus=False).pack(side='left')
         check('Alcance de salto', self.reach)
+        ttk.Button(bar, text='▶ Jugar', command=self.play, style='Accent.TButton',
+                   takefocus=False).pack(side='right')
+        self.difficulty = ttk.Combobox(bar, state='readonly', values=list(DIFFICULTIES.values()), width=8,
+                                       takefocus=False)
+        self.difficulty.current(list(DIFFICULTIES).index('regular'))
+        self.difficulty.bind('<<ComboboxSelected>>', lambda e: self.arena.focus_set())
+        self.difficulty.pack(side='right', padx=(0, 6))
 
     def _status(self):
         bar = ttk.Frame(self.win, style='Bar.TFrame', padding=(10, 4))
@@ -104,6 +112,7 @@ class App:
             if action and not e.state & 0x20000:  # AltGr llega como Ctrl+Alt
                 action()
         self.win.bind('<Control-Key>', control)
+        self.win.bind('<F5>', lambda e: self.play())
         self.win.bind('<Delete>', self._unless_typing(lambda: self.inspector.run(self.session.delete)))
         self.win.bind('<space>', self._unless_typing(self.session.toggle_play))
         self.win.bind('<Home>', self._unless_typing(lambda: self.session.set_time(0)))
@@ -254,6 +263,40 @@ class App:
         self.sim.deiconify()
         self.sim.lift()
         self.sim.start()
+
+    def play(self):
+        """Abre el juego de PC con el nivel como esta ahora, guardado o no."""
+        self._settled()
+        doc = self.session.doc
+        if doc.check()[0]:
+            self.validate()
+            return
+        if self.game and self.game.running():
+            if not messagebox.askyesno('Jugar', 'Ya hay una partida abierta. ¿Cerrarla y abrir el nivel como está '
+                                       'ahora?', parent=self.win):
+                return
+            self.game.stop()
+        how = list(DIFFICULTIES)[self.difficulty.current()]
+        name = doc.path.stem if doc.path else 'sin guardar'
+        old = play.state() == 'viejo'
+        self.game = self._try('No se pudo jugar', lambda: play.Game(self.session.level, how, name))
+        if self.game:
+            self.say(f'Jugando en {DIFFICULTIES[how]}: el editor sigue disponible' + (
+                f'  ·  el juego es anterior a los últimos cambios del código; si algo falla, corre {play.BUILD}'
+                if old else ''))
+            self.win.after(500, self._watch, self.game)
+
+    def _watch(self, game, said=None):
+        """Pregunta por la partida sin esperarla, hasta que termina o falla."""
+        if game is not self.game:
+            return
+        going, problem = game.running(), game.problem()
+        if problem and problem != said:
+            self.say(problem, True)
+        elif not going and self.note.cget('text').startswith('Jugando'):
+            self.say('')
+        if going:
+            self.win.after(500, self._watch, game, problem)
 
     def close(self):
         if self._keep():

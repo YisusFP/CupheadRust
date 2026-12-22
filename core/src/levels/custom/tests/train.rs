@@ -63,7 +63,7 @@ fn pilot(s: &GameState, goal: Option<(f32, f32)>) -> InputState {
 fn a_valve_drives_the_cart_with_the_player_on_it() {
     let mut s = start();
     let mut log = Log::default();
-    assert_eq!((s.x, game_ref(&s).ride), (-320.0, 0));
+    assert_eq!((s.x, game_ref(&s).rider.ride), (-320.0, 0));
     // parry a la valvula derecha
     let mut f = 0;
     loop {
@@ -82,7 +82,7 @@ fn a_valve_drives_the_cart_with_the_player_on_it() {
         play(&mut s, &inp, &mut log);
     }
     let g = game_ref(&s);
-    assert_eq!((g.plats[0].x, g.ride, s.grounded, log.pit), (200.0, 0, true, 0));
+    assert_eq!((g.plats[0].x, g.rider.ride, s.grounded, log.pit), (200.0, 0, true, 0));
     assert!((s.x - 200.0).abs() < 20.0);
 }
 

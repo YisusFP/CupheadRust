@@ -239,7 +239,7 @@ fn platforms_land_one_way_carry_the_rider_sag_and_drop_him_at_the_edge() {
     s.y = s.ground_y;
     s.grounded = true;
     step(&mut s, DT);
-    assert_eq!(game_ref(&s).ride, 0);
+    assert_eq!(game_ref(&s).rider.ride, 0);
     let off = s.x - game_ref(&s).plats[0].x;
     for _ in 0..75 {
         platforms_before_player(&mut s);
@@ -256,7 +256,7 @@ fn platforms_land_one_way_carry_the_rider_sag_and_drop_him_at_the_edge() {
     s.x = p.x + p.half_w + LAND_REACH + 40.0;
     frame(&mut s);
     assert!(!s.grounded && s.ground_y == GROUND_Y);
-    assert_eq!(game_ref(&s).ride, -1);
+    assert_eq!(game_ref(&s).rider.ride, -1);
 }
 
 #[test]
