@@ -245,6 +245,27 @@ Capa base (logica en Rust, sin render todavia). Sin Golden Master aun: la refere
 - `main.cpp`: `MODE_TREE` (`--tree` y entrada `MAP_ENTRY_TREE` del mapa), retry, sin KNOCKOUT, `play_tree_sfx` y bucles (`g_tree_loops`); al ganar guarda la victoria y las monedas. `debug_draw.cpp`: F1 del arbol.
 - Pendiente: capa PSP; carga por tramos de los atlas.
 
+## Funhouse Frazzle (core/src/levels/funhouse/) — tercer run and gun
+
+- [funhouse/mod.rs](core/src/levels/funhouse/mod.rs) declara el nivel (`LEVEL_FUNHOUSE = 25`, `game_init_funhouse` en init/level_init.rs, fila `FUNHOUSE` en `levels/hooks.rs`); reutiliza con `#[path]` `forest/{camera,geom}.rs`.
+- [funhouse/scene_gen.rs](core/src/levels/funhouse/scene_gen.rs) GENERADO por [../tools/gen_funhouse_scene.py](tools/gen_funhouse_scene.py) desde `scene_level_platforming_2_2F` (colliders con transform completo, suelos moviles, switches de gravedad, monedas, salida).
+- [funhouse/game.rs](core/src/levels/funhouse/game.rs) estado del nivel (`Funhouse`/`Terrain`), camara Path con autoScroll, monedas, salida, pacifista y switches.
+- [funhouse/motor.rs](core/src/levels/funhouse/motor.rs) LevelPlayerMotor con `before_player`/`after_player`: gravedad invertida en marco reflejado, MovingFloor y bloqueos de las bocas.
+- [funhouse/gravity.rs](core/src/levels/funhouse/gravity.rs) PlatformingLevelReverseGravitySwitch: salto de 114 px y reflejo de balas y VFX nuevos.
+- [funhouse/projectiles.rs](core/src/levels/funhouse/projectiles.rs) los proyectiles enemigos comunes del bosque.
+- [funhouse/view.rs](core/src/levels/funhouse/view.rs) vista `repr(C)` para el render (`funhouse_view`, `funhouse_enemy_view`, `funhouse_debug_shapes`, `funhouse_set_saved_coins`).
+- [funhouse/tests.rs](core/src/levels/funhouse/tests.rs) pruebas y medidas copiadas de las trazas de Steam (sin archivos externos).
+- [funhouse/enemies/mod.rs](core/src/levels/funhouse/enemies/mod.rs) `Enemies` del nivel y su paso por cuadro.
+- [funhouse/enemies/ducks.rs](core/src/levels/funhouse/enemies/ducks.rs) patos (grande y pequeno) y autos de la cinta.
+- [funhouse/enemies/rocket.rs](core/src/levels/funhouse/enemies/rocket.rs) cohetes (RocketSpawner).
+- [funhouse/enemies/jack.rs](core/src/levels/funhouse/enemies/jack.rs) cajas sorpresa pequenas (Jack).
+- [funhouse/enemies/jackbox.rs](core/src/levels/funhouse/enemies/jackbox.rs) cajas sorpresa grandes (Jackinbox) y sus proyectiles.
+- [funhouse/enemies/cannon.rs](core/src/levels/funhouse/enemies/cannon.rs) canones de estrellas (StarCannon).
+- [funhouse/enemies/tuba.rs](core/src/levels/funhouse/enemies/tuba.rs) tubas y sus notas.
+- [funhouse/enemies/wall.rs](core/src/levels/funhouse/enemies/wall.rs) paredes con bocas, bocina, labios, lengua y autos.
+- [funhouse/enemies/hits.rs](core/src/levels/funhouse/enemies/hits.rs) balas del jugador, dano, parry y contacto.
+- [../tools/gen_funhouse_scene.py](tools/gen_funhouse_scene.py) generador de `funhouse/scene_gen.rs` (usa `tools/uscene.py`).
+
 ## Organizacion del codigo (limpieza 2026-12-13)
 
 Herramientas: los scripts de `CupheadRustByYisusFP/tools/` se movieron a la carpeta [tools/](../tools/) de la raiz (donde ya estaban los demas). `GEMINI.md` y `PLAN_AVION.md` estan en `../docs/`. Las trazas Golden Master (`core/src/tests/traces/`) estan en `.gitignore`: viven solo en disco y en el respaldo.
