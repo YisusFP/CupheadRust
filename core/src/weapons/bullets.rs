@@ -15,6 +15,14 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
         crate::levels::wally::update_bullets(state, dt);
         return;
     }
+    if state.level_id == LEVEL_ROBOT {
+        crate::levels::robot::update_bullets(state, dt);
+        return;
+    }
+    if state.level_id == LEVEL_MERMAID {
+        crate::levels::mermaid::update_bullets(state, dt);
+        return;
+    }
     if state.level_id == LEVEL_SHMUP_TUTORIAL {
         crate::levels::shmup_tutorial::update_bullets(state, dt);
         return;

@@ -60,7 +60,14 @@ enum AppMode
     MODE_BARONESS,
     MODE_DJIMMI,
     MODE_WALLY,
-    MODE_GRIM
+    MODE_GRIM,
+    MODE_BEE,
+    MODE_PIRATE,
+    MODE_MOUSE,
+    MODE_ROBOT,
+    MODE_SALLY,
+    MODE_MERMAID,
+    MODE_TRAIN
 };
 
 // Transicion entre escenas (fundido, iris o pantalla de carga con reloj de arena).

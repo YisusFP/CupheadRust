@@ -8,7 +8,7 @@
 void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
 {
     app.mode = next;
-    if (app.mode != MODE_LEVEL && app.mode != MODE_DEVIL && app.mode != MODE_SLIME && app.mode != MODE_FROGS && app.mode != MODE_FLOWER && app.mode != MODE_BLIMP && app.mode != MODE_FOREST && app.mode != MODE_TREE && app.mode != MODE_MAUSOLEUM && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DICE_GATE && app.mode != MODE_CUSTOM && app.mode != MODE_CLOWN && app.mode != MODE_BARONESS && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_GRIM)
+    if (app.mode != MODE_LEVEL && app.mode != MODE_DEVIL && app.mode != MODE_SLIME && app.mode != MODE_FROGS && app.mode != MODE_FLOWER && app.mode != MODE_BLIMP && app.mode != MODE_FOREST && app.mode != MODE_TREE && app.mode != MODE_MAUSOLEUM && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DICE_GATE && app.mode != MODE_CUSTOM && app.mode != MODE_CLOWN && app.mode != MODE_BARONESS && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_GRIM && app.mode != MODE_BEE && app.mode != MODE_PIRATE && app.mode != MODE_MOUSE && app.mode != MODE_ROBOT && app.mode != MODE_SALLY && app.mode != MODE_MERMAID && app.mode != MODE_TRAIN)
     {
         app.level_from_map = false;
         app.level_difficulty = 1;
@@ -34,7 +34,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
     app.tracker.pending_confirm = false;
     app.tracker.menu = {};
     free_inactive_assets(app, app.mode);
-    if (app.mode == MODE_LEVEL || app.mode == MODE_DEVIL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_FLOWER || app.mode == MODE_BLIMP || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || app.mode == MODE_CUSTOM || app.mode == MODE_CLOWN || app.mode == MODE_BARONESS || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_GRIM || app.mode == MODE_SANDBOX_MAP)
+    if (app.mode == MODE_LEVEL || app.mode == MODE_DEVIL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_FLOWER || app.mode == MODE_BLIMP || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || app.mode == MODE_CUSTOM || app.mode == MODE_CLOWN || app.mode == MODE_BARONESS || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_GRIM || app.mode == MODE_BEE || app.mode == MODE_PIRATE || app.mode == MODE_MOUSE || app.mode == MODE_ROBOT || app.mode == MODE_SALLY || app.mode == MODE_MERMAID || app.mode == MODE_TRAIN || app.mode == MODE_SANDBOX_MAP)
         free_sprite(app.shared_grain);
     else if (!app.shared_grain.tex)
         app.shared_grain = load_sprite(app.renderer, "assets/film_grain_atlas.png", SDL_BLENDMODE_MOD);
@@ -134,7 +134,8 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
     {
         ensure_bank(app);
         const uint8_t island = isle2_kind(app.mode);
-        uint8_t want_kind = island ? island : (app.mode == MODE_DEVIL) ? 2 : (app.mode == MODE_SLIME) ? 3 : (app.mode == MODE_FROGS) ? 4 : (app.mode == MODE_FLOWER) ? 5 : (app.mode == MODE_BLIMP || app.mode == MODE_SHMUP_TUTORIAL) ? 6 : (app.mode == MODE_FOREST) ? 7 : (app.mode == MODE_TREE) ? 8 : 1;
+        const bool is_isle3_plane = (app.mode == MODE_ROBOT || app.mode == MODE_MERMAID);
+        uint8_t want_kind = island ? island : (app.mode == MODE_DEVIL) ? 2 : (app.mode == MODE_SLIME) ? 3 : (app.mode == MODE_FROGS) ? 4 : (app.mode == MODE_FLOWER) ? 5 : (app.mode == MODE_BLIMP || app.mode == MODE_SHMUP_TUTORIAL || is_isle3_plane) ? 6 : (app.mode == MODE_FOREST) ? 7 : (app.mode == MODE_TREE) ? 8 : 1;
         if (app.level_assets_loaded && (app.level_is_mugman != is_mugman || app.loaded_level_kind != want_kind))
         {
             free_level_assets(app.assets);
@@ -149,7 +150,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
                 : (app.mode == MODE_SLIME) ? load_slime_assets(app.renderer, is_mugman)
                 : (app.mode == MODE_FROGS) ? load_frogs_assets(app.renderer, is_mugman)
                 : (app.mode == MODE_FLOWER) ? load_flower_assets(app.renderer, is_mugman)
-                : (app.mode == MODE_BLIMP || app.mode == MODE_SHMUP_TUTORIAL) ? load_blimp_assets(app.renderer, is_mugman)
+                : (app.mode == MODE_BLIMP || app.mode == MODE_SHMUP_TUTORIAL || is_isle3_plane) ? load_blimp_assets(app.renderer, is_mugman)
                 : (app.mode == MODE_FOREST) ? load_forest_assets(app.renderer, is_mugman)
                 : (app.mode == MODE_TREE) ? load_tree_assets(app.renderer, is_mugman)
                                        : load_level_assets(app.renderer, is_mugman);
@@ -221,6 +222,41 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
             game_init_grim(&app.state, s_seed);
             SDL_SetWindowTitle(app.window, "Grim Matchstick (Isla 2)");
         }
+        else if (app.mode == MODE_BEE)
+        {
+            game_init_bee(&app.state, s_seed);
+            SDL_SetWindowTitle(app.window, "Rumor Honeybottoms (Isla 3 - cajas)");
+        }
+        else if (app.mode == MODE_PIRATE)
+        {
+            game_init_pirate(&app.state, s_seed);
+            SDL_SetWindowTitle(app.window, "Captain Brineybeard (Isla 3 - cajas)");
+        }
+        else if (app.mode == MODE_MOUSE)
+        {
+            game_init_mouse(&app.state, s_seed);
+            SDL_SetWindowTitle(app.window, "Werner Werman (Isla 3 - cajas)");
+        }
+        else if (app.mode == MODE_ROBOT)
+        {
+            game_init_robot(&app.state, s_seed);
+            SDL_SetWindowTitle(app.window, "Dr. Kahl's Robot (Isla 3 - cajas)");
+        }
+        else if (app.mode == MODE_SALLY)
+        {
+            game_init_sally(&app.state, s_seed);
+            SDL_SetWindowTitle(app.window, "Sally Stageplay (Isla 3 - cajas)");
+        }
+        else if (app.mode == MODE_MERMAID)
+        {
+            game_init_mermaid(&app.state, s_seed);
+            SDL_SetWindowTitle(app.window, "Cala Maria (Isla 3 - cajas)");
+        }
+        else if (app.mode == MODE_TRAIN)
+        {
+            game_init_train(&app.state, s_seed);
+            SDL_SetWindowTitle(app.window, "Phantom Express (Isla 3 - cajas)");
+        }
         else if (app.mode == MODE_CUSTOM)
         {
             int rc = game_init_custom_bytes(&app.state, app.custom_bytes.empty() ? nullptr : app.custom_bytes.data(), app.custom_bytes.size(), s_seed);
@@ -260,11 +296,11 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         // PlayerLoadout del perfil (armas, super, charm y mini-bombas de avion)
         {
             const SlotProgress &lp = current_progress(app);
-            if (app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY)
+            if (app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_ROBOT && app.mode != MODE_MERMAID)
                 game_set_weapon(&app.state, lp.shot_a, slot_shot_b(lp));
             game_set_charm(&app.state, lp.equipped_charm);
             game_set_super(&app.state, lp.equipped_super);
-            const bool unlock_bomb = lp.plane_bomb_unlocked || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY;
+            const bool unlock_bomb = lp.plane_bomb_unlocked || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_ROBOT || app.mode == MODE_MERMAID;
             game_set_plane_bomb(&app.state, unlock_bomb ? 1 : 0);
             g_equipped_charm = lp.equipped_charm;
         }

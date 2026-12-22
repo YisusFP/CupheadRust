@@ -25,12 +25,22 @@ pub const LEVEL_BARONESS: u8 = 13;
 pub const LEVEL_DJIMMI: u8 = 14;
 /// Wally Warbles (FlyingBirdLevel, Isla 2, avion).
 pub const LEVEL_WALLY: u8 = 15;
-/// Cala Maria (Isla 3, avion).
-pub const LEVEL_MERMAID: u8 = 22;
 /// Grim Matchstick (Isla 2), en `levels/grim/`.
 pub const LEVEL_GRIM: u8 = 16;
 /// Rumor Honeybottoms (Isla 3).
 pub const LEVEL_BEE: u8 = 17;
+/// Captain Brineybeard (Isla 3).
+pub const LEVEL_PIRATE: u8 = 18;
+/// Werner Werman (Isla 3).
+pub const LEVEL_MOUSE: u8 = 19;
+/// Dr. Kahl's Robot (Isla 3, avion).
+pub const LEVEL_ROBOT: u8 = 20;
+/// Sally Stageplay (Isla 3).
+pub const LEVEL_SALLY: u8 = 21;
+/// Cala Maria (Isla 3, avion).
+pub const LEVEL_MERMAID: u8 = 22;
+/// Phantom Express (Isla 3).
+pub const LEVEL_TRAIN: u8 = 23;
 
 // Amuletos (PlayerData.Loadout.charm; solo los que cambian la simulacion, el resto queda en CHARM_NONE)
 pub const CHARM_NONE: u8 = 0;

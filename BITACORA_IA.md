@@ -43,6 +43,25 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 · Antigravity · Integrar los 7 jefes de Isla 3 en `main` y conectar PC (`--bee`..`--train`) + commit Isla 2 Codex
+- Qué:
+  - Commit previo de la entrega audiovisual de Isla 2 de Codex (`1075c56`, 38 archivos, sin tocar `core/` ni `shared/ffi_core.h`).
+  - Fusionadas con `--no-ff` las 7 ramas calibradas contra Steam de Isla 3: `feat/bee` (`71d9232`), `feat/pirate` (`91eb436`), `feat/mouse` (`1b603e7`), `feat/robot` (`8cdae13`), `feat/sally` (`0c97d1a`), `feat/mermaid` (`911f8cc`) y `feat/train` (`b859ffe`).
+  - Conectados todos los enganches del core (`LEVEL_BEE = 17`..`LEVEL_TRAIN = 23`, hooks de avión para `robot` y `mermaid`, `drop_through` para `bee`/`mouse`/`sally`, `arena_floor_y` para los 5 de tierra, `game_set_difficulty`/`game_set_charm`/`game_switch_weapon`, e `isle3_wire_tests` en `levels/hooks.rs`).
+  - Espejadas las 7 vistas `#[repr(C)]` en `shared/ffi_core.h` con `static_assert(sizeof(...))` exactos (`BeeView` 2884 B, `PirateView` 708 B, `MouseView` 2356 B, `RobotView` 3260 B, `SallyView` 1648 B, `MermaidView` 3100 B, `TrainView` 2252 B) y las 14 funciones `extern "C"`.
+  - Agregados los 7 renderers provisionales de cajas de colores en PC (`shared/render_isle3_box.h`, `shared/render_{bee,pirate,mouse,robot,sally,mermaid,train}.cpp`), tarjetas de muerte en `shared/render_end.cpp` y argumentos CLI `--bee`, `--pirate`, `--mouse`, `--robot`, `--sally`, `--mermaid`, `--train` (manteniendo intacto `platforms/pc/isle2_mode.h`).
+- Decisiones:
+  - No se refactorizó `LevelKit` ni `plane/fight.rs` durante esta integración.
+  - En los 2 jefes de avión (`--robot`, `--mermaid`), PC reutiliza `want_kind = 6` (`load_blimp_assets`), salta `game_set_weapon` y desbloquea mini-bombas; los 5 de tierra usan `want_kind = 1`.
+  - `audio_dispatch.cpp` incluye `LEVEL_ROBOT` y `LEVEL_MERMAID` en `is_plane_lvl`.
+- Verificado:
+  - `cargo test --offline --release`: **844/844 OK** (0 fallos, 0 avisos).
+  - `cargo test --offline --release --example sim_chlvl`: **854/854 OK**.
+  - Build real `no_std` `mipsel-sony-psp`: **exit 0** (0 errores y 0 avisos de código; solo los 3 avisos previos de `-Ctarget-feature`).
+  - `.\build_pc.bat`: **exit 0** (`builds\pc\cuphead_demake.exe`, todos los `static_assert` OK).
+- Estado: integrado en `main` (este commit).
+- Pendiente: sprites, fondos y audio oficiales de Isla 3 (listos para Codex); pulir tolerancias menores contra Steam ya anotadas por Sonnet 5.6 en `bee` (bomba 25 px, óvalo turbina 12 px), `robot` (gema 17 px, shotbots 9 px) y `train` (ojos/cabeza esqueleto ±12–16 px, rayos ±16 px X); prueba con control en PC.
+
 ## 2026-12-22 01:54 · Codex · Segunda revisión audiovisual de Isla 2 en PC
 
 - Contrasté capturas de SDL de partidas simuladas con el export de Unity. Beppi usa los pivotes y las capas de la feria, el tren y la plataforma de helio, con separación de caballo y jinete según ClownLevelClownHorse.Separate. Agregué cinco SFX.

@@ -96,6 +96,20 @@ void parse_args(App &app, int argc, char **argv)
                 app.initial_mode = MODE_WALLY;
             else if (std::strcmp(arg, "--grim") == 0)
                 app.initial_mode = MODE_GRIM;
+            else if (std::strcmp(arg, "--bee") == 0)
+                app.initial_mode = MODE_BEE;
+            else if (std::strcmp(arg, "--pirate") == 0)
+                app.initial_mode = MODE_PIRATE;
+            else if (std::strcmp(arg, "--mouse") == 0)
+                app.initial_mode = MODE_MOUSE;
+            else if (std::strcmp(arg, "--robot") == 0)
+                app.initial_mode = MODE_ROBOT;
+            else if (std::strcmp(arg, "--sally") == 0)
+                app.initial_mode = MODE_SALLY;
+            else if (std::strcmp(arg, "--mermaid") == 0)
+                app.initial_mode = MODE_MERMAID;
+            else if (std::strcmp(arg, "--train") == 0)
+                app.initial_mode = MODE_TRAIN;
             else if (std::strcmp(arg, "--shop") == 0)
                 app.initial_mode = MODE_SHOP;
             else if (std::strcmp(arg, "--blimp-taurus") == 0)

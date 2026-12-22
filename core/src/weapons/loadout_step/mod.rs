@@ -62,6 +62,11 @@ fn arena_floor_y(state: &GameState) -> f32 {
         LEVEL_CLOWN => crate::levels::clown::FLOOR,
         LEVEL_BARONESS => crate::levels::baroness::FLOOR,
         LEVEL_GRIM => crate::levels::grim::floor_y(),
+        LEVEL_BEE => crate::levels::bee::floor_y(),
+        LEVEL_PIRATE => crate::levels::pirate::FLOOR,
+        LEVEL_MOUSE => crate::levels::mouse::FLOOR,
+        LEVEL_SALLY => crate::levels::sally::FLOOR,
+        LEVEL_TRAIN => crate::levels::train::floor_y(),
         LEVEL_SLIME => SLIME_GROUND_Y,
         LEVEL_DEVIL if state.devil.underground => -10000.0,
         LEVEL_DEVIL => state.ground_y,
@@ -186,7 +191,10 @@ fn hit_all_targets_ex(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32) -
 }
 
 pub fn update(state: &mut GameState, dt: f32) {
-    if matches!(state.level_id, LEVEL_BLIMP | LEVEL_SHMUP_TUTORIAL | LEVEL_DJIMMI | LEVEL_WALLY) {
+    if matches!(
+        state.level_id,
+        LEVEL_BLIMP | LEVEL_SHMUP_TUTORIAL | LEVEL_DJIMMI | LEVEL_WALLY | LEVEL_ROBOT | LEVEL_MERMAID
+    ) {
         return;
     }
     let (sx_cam, sy_cam) = (state.cam_x + state.shake_x, state.shake_y);

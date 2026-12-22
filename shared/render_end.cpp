@@ -744,6 +744,62 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
         if (state.difficulty != 0) { breaks[1] = 0.66f; break_count = 2; }
         else                       { break_count = 1; }
     }
+    else if (state.level_id == LEVEL_BEE)
+    {
+        q1 = "\"You'll get no sympathy\"";
+        q2 = "\"from this queen bee!\"";
+        breaks[0] = 0.33f;
+        if (state.difficulty != 0) { breaks[1] = 0.66f; break_count = 2; }
+        else                       { break_count = 1; }
+    }
+    else if (state.level_id == LEVEL_PIRATE)
+    {
+        q1 = "\"Yargh! Ye be shark bait\"";
+        q2 = "\"on the seven seas!\"";
+        breaks[0] = 0.35f;
+        if (state.difficulty != 0) { breaks[1] = 0.70f; break_count = 2; }
+        else                       { break_count = 1; }
+    }
+    else if (state.level_id == LEVEL_MOUSE)
+    {
+        q1 = "\"Ach! You are no match\"";
+        q2 = "\"for German engineering!\"";
+        breaks[0] = 0.35f;
+        if (state.difficulty != 0) { breaks[1] = 0.70f; break_count = 2; }
+        else                       { break_count = 1; }
+    }
+    else if (state.level_id == LEVEL_ROBOT)
+    {
+        q1 = "\"My calculations show\"";
+        q2 = "\"a 100% chance of defeat!\"";
+        breaks[0] = 0.40f;
+        if (state.difficulty != 0) { breaks[1] = 0.72f; break_count = 2; }
+        else                       { break_count = 1; }
+    }
+    else if (state.level_id == LEVEL_SALLY)
+    {
+        q1 = "\"What a tragic ending\"";
+        q2 = "\"for a little teacup!\"";
+        breaks[0] = 0.25f; breaks[1] = 0.55f;
+        if (state.difficulty != 0) { breaks[2] = 0.80f; break_count = 3; }
+        else                       { break_count = 2; }
+    }
+    else if (state.level_id == LEVEL_MERMAID)
+    {
+        q1 = "\"Looks like you're washed up\"";
+        q2 = "\"and turned to stone!\"";
+        breaks[0] = 0.35f;
+        if (state.difficulty != 0) { breaks[1] = 0.70f; break_count = 2; }
+        else                       { break_count = 1; }
+    }
+    else if (state.level_id == LEVEL_TRAIN)
+    {
+        q1 = "\"Next stop: the afterlife!\"";
+        q2 = "\"All aboard the Phantom Express!\"";
+        breaks[0] = 0.25f; breaks[1] = 0.50f;
+        if (state.difficulty != 0) { breaks[2] = 0.75f; break_count = 3; }
+        else                       { break_count = 2; }
+    }
     else
     {
         int mug = (state.enemy.phase == 0) ? DC_MUG_POTATO

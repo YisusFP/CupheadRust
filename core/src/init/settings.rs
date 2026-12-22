@@ -47,6 +47,21 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_PIRATE {
         levels::pirate::apply_difficulty(s); // LevelProperties.Pirate.GetMode: 1000 (sin barco) | 1200 | 1400
     }
+    if s.level_id == LEVEL_MOUSE {
+        levels::mouse::apply_difficulty(s); // LevelProperties.Mouse.GetMode: 1500 (2 fases) | 2000 | 2100
+    }
+    if s.level_id == LEVEL_ROBOT {
+        levels::robot::apply_difficulty(s); // LevelProperties.Robot: Simple 500 | Normal 1400 | Hard 1800
+    }
+    if s.level_id == LEVEL_SALLY {
+        levels::sally::apply_difficulty(s); // LevelProperties.SallyStagePlay: 1100 (2 fases) | 1400 | 1700
+    }
+    if s.level_id == LEVEL_MERMAID {
+        levels::mermaid::apply_difficulty(s); // LevelProperties.FlyingMermaid.GetMode
+    }
+    if s.level_id == LEVEL_TRAIN {
+        levels::train::apply_difficulty(s); // LevelProperties.Train.GetMode
+    }
     if s.level_id == LEVEL_VEGGIES && s.enemy.phase == 0 {
         // LevelProperties.Veggies.Potato.hp: Easy 450 | Normal 360 | Hard 400
         let hp = levels::veggies::potato::props(s.difficulty).hp;
@@ -93,6 +108,10 @@ pub extern "C" fn game_set_charm(state: *mut GameState, charm: u8) {
             levels::djimmi::set_plane_health(s, hp);
         } else if s.level_id == LEVEL_WALLY {
             levels::wally::set_plane_health(s, hp);
+        } else if s.level_id == LEVEL_ROBOT {
+            levels::robot::set_plane_health(s, hp);
+        } else if s.level_id == LEVEL_MERMAID {
+            levels::mermaid::set_plane_health(s, hp);
         } else if s.level_id == LEVEL_SHMUP_TUTORIAL {
             levels::shmup_tutorial::game(s).plane.status.health = hp;
         }
@@ -164,7 +183,10 @@ pub extern "C" fn game_switch_weapon(state: *mut GameState) {
         return;
     }
     let s = unsafe { &mut *state };
-    if matches!(s.level_id, LEVEL_BLIMP | LEVEL_SHMUP_TUTORIAL | LEVEL_DJIMMI | LEVEL_WALLY) {
+    if matches!(
+        s.level_id,
+        LEVEL_BLIMP | LEVEL_SHMUP_TUTORIAL | LEVEL_DJIMMI | LEVEL_WALLY | LEVEL_ROBOT | LEVEL_MERMAID
+    ) {
         crate::weapons::loadout::ws(s).plane_switch_pending = true;
         return;
     }

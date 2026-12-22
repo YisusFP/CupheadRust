@@ -498,3 +498,55 @@ pub extern "C" fn robot_view(state: *const GameState, out: *mut levels::robot::R
     unsafe { out.write(levels::robot::view(s)) };
     1
 }
+
+/// Sally Stageplay (Isla 3). La dificultad se cambia despues con `game_set_difficulty`.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_init_sally(state: *mut GameState, seed: u32) {
+    if state.is_null() {
+        return;
+    }
+    game_init(state, seed);
+    levels::sally::init(unsafe { &mut *state });
+}
+
+/// Copia la vista de dibujo del cuadro actual de `LEVEL_SALLY`. Devuelve `1` si aplica, `0` si no.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn sally_view(state: *const GameState, out: *mut levels::sally::SallyView) -> i32 {
+    if state.is_null() || out.is_null() {
+        return 0;
+    }
+    let s = unsafe { &*state };
+    if s.level_id != LEVEL_SALLY {
+        return 0;
+    }
+    unsafe { out.write(levels::sally::SallyView::of(s)) };
+    1
+}
+
+/// Phantom Express (`LEVEL_TRAIN`).
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_init_train(state: *mut GameState, seed: u32) {
+    if state.is_null() {
+        return;
+    }
+    game_init(state, seed);
+    levels::train::init(unsafe { &mut *state });
+}
+
+/// Copia la vista de dibujo del cuadro actual de `LEVEL_TRAIN`. Devuelve `1` si aplica, `0` si no.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn train_view(state: *const GameState, out: *mut levels::train::TrainView) -> i32 {
+    if state.is_null() || out.is_null() {
+        return 0;
+    }
+    let s = unsafe { &*state };
+    if s.level_id != LEVEL_TRAIN {
+        return 0;
+    }
+    unsafe { out.write(levels::train::TrainView::of(s)) };
+    1
+}

@@ -26,11 +26,16 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
         return;
     }
     let state = unsafe { &mut *state };
-    let plane_boss = matches!(state.level_id, LEVEL_BLIMP | LEVEL_DJIMMI | LEVEL_WALLY);
+    let plane_boss = matches!(
+        state.level_id,
+        LEVEL_BLIMP | LEVEL_DJIMMI | LEVEL_WALLY | LEVEL_ROBOT | LEVEL_MERMAID
+    );
     match state.level_id {
         LEVEL_BLIMP => levels::blimp::begin_frame(state),
         LEVEL_DJIMMI => levels::djimmi::begin_frame(state),
         LEVEL_WALLY => levels::wally::begin_frame(state),
+        LEVEL_ROBOT => levels::robot::begin_frame(state),
+        LEVEL_MERMAID => levels::mermaid::begin_frame(state),
         _ => {}
     }
     let before = (state.x, state.y);
@@ -43,6 +48,8 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
         LEVEL_BLIMP => levels::blimp::end_frame(state, dt_c),
         LEVEL_DJIMMI => levels::djimmi::end_frame(state, dt_c),
         LEVEL_WALLY => levels::wally::end_frame(state, dt_c),
+        LEVEL_ROBOT => levels::robot::end_frame(state, dt_c),
+        LEVEL_MERMAID => levels::mermaid::end_frame(state, dt_c),
         _ => {}
     }
 }
@@ -177,6 +184,14 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         levels::wally::step_super_paused(state, dt);
         return;
     }
+    if state.level_id == LEVEL_ROBOT && levels::robot::super_paused(state) {
+        levels::robot::step_super_paused(state, dt);
+        return;
+    }
+    if state.level_id == LEVEL_MERMAID && levels::mermaid::super_paused(state) {
+        levels::mermaid::step_super_paused(state, dt);
+        return;
+    }
     if state.level_id == LEVEL_SHMUP_TUTORIAL && levels::shmup_tutorial::super_paused(state) {
         levels::shmup_tutorial::step_super_paused(state, dt);
         return;
@@ -209,6 +224,12 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         } else if state.level_id == LEVEL_WALLY {
             let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
             levels::wally::sync_shrink_prev(state, held);
+        } else if state.level_id == LEVEL_ROBOT {
+            let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
+            levels::robot::sync_shrink_prev(state, held);
+        } else if state.level_id == LEVEL_MERMAID {
+            let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
+            levels::mermaid::sync_shrink_prev(state, held);
         }
         if state.level_id == LEVEL_TREE {
             // En la pausa del parry los enemigos no tienen Update (dt 0) y solo avanzan las corrutinas; el arnes da el
@@ -271,6 +292,14 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
     }
     if state.level_id == LEVEL_WALLY && levels::wally::super_paused(state) {
         levels::wally::step_super_paused(state, dt);
+        return;
+    }
+    if state.level_id == LEVEL_ROBOT && levels::robot::super_paused(state) {
+        levels::robot::step_super_paused(state, dt);
+        return;
+    }
+    if state.level_id == LEVEL_MERMAID && levels::mermaid::super_paused(state) {
+        levels::mermaid::step_super_paused(state, dt);
         return;
     }
     if state.level_id == LEVEL_SHMUP_TUTORIAL && levels::shmup_tutorial::super_paused(state) {

@@ -40,6 +40,14 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
         crate::levels::wally::combat(state, dt);
         return;
     }
+    if state.level_id == LEVEL_ROBOT {
+        crate::levels::robot::combat(state, dt);
+        return;
+    }
+    if state.level_id == LEVEL_MERMAID {
+        crate::levels::mermaid::combat(state, dt);
+        return;
+    }
     if state.level_id == LEVEL_SHMUP_TUTORIAL {
         crate::levels::shmup_tutorial::combat(state, dt);
         return;

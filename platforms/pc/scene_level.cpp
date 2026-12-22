@@ -78,6 +78,20 @@ void step_retry(App &app)
             game_init_wally(&app.state, retry_seed);
         else if (app.mode == MODE_GRIM)
             game_init_grim(&app.state, retry_seed);
+        else if (app.mode == MODE_BEE)
+            game_init_bee(&app.state, retry_seed);
+        else if (app.mode == MODE_PIRATE)
+            game_init_pirate(&app.state, retry_seed);
+        else if (app.mode == MODE_MOUSE)
+            game_init_mouse(&app.state, retry_seed);
+        else if (app.mode == MODE_ROBOT)
+            game_init_robot(&app.state, retry_seed);
+        else if (app.mode == MODE_SALLY)
+            game_init_sally(&app.state, retry_seed);
+        else if (app.mode == MODE_MERMAID)
+            game_init_mermaid(&app.state, retry_seed);
+        else if (app.mode == MODE_TRAIN)
+            game_init_train(&app.state, retry_seed);
         else if (app.mode == MODE_CUSTOM)
         {
             int rc = game_init_custom_bytes(&app.state, app.custom_bytes.empty() ? nullptr : app.custom_bytes.data(), app.custom_bytes.size(), retry_seed);
@@ -90,11 +104,11 @@ void step_retry(App &app)
         // PlayerLoadout del perfil (armas, super, charm y mini-bombas de avion)
         {
             const SlotProgress &lp = current_progress(app);
-            if (app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY)
+            if (app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_ROBOT && app.mode != MODE_MERMAID)
                 game_set_weapon(&app.state, lp.shot_a, slot_shot_b(lp));
             game_set_charm(&app.state, lp.equipped_charm);
             game_set_super(&app.state, lp.equipped_super);
-            const bool unlock_bomb = lp.plane_bomb_unlocked || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY;
+            const bool unlock_bomb = lp.plane_bomb_unlocked || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_ROBOT || app.mode == MODE_MERMAID;
             game_set_plane_bomb(&app.state, unlock_bomb ? 1 : 0);
             g_equipped_charm = lp.equipped_charm;
         }

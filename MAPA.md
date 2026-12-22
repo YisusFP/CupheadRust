@@ -29,6 +29,13 @@
 | --djimmi | Djimmi the Great (Isla 2, avion, formas de colores) |
 | --wally | Wally Warbles (Isla 2, avion, formas de colores) |
 | --grim | Grim Matchstick (Isla 2, formas de colores) |
+| --bee | Rumor Honeybottoms (Isla 3, cajas de colores) |
+| --pirate | Captain Brineybeard (Isla 3, cajas de colores) |
+| --mouse | Werner Werman (Isla 3, cajas de colores) |
+| --robot | Dr. Kahl's Robot (Isla 3, avion, cajas de colores) |
+| --sally | Sally Stageplay (Isla 3, cajas de colores) |
+| --mermaid | Cala Maria (Isla 3, avion, cajas de colores) |
+| --train | Phantom Express (Isla 3, cajas de colores) |
 
 En Inkwell Isle One se camina con las flechas o WASD. Acércate al huerto (The Root Pack) o al árbol de Goopy (Ruse of an Ooze) y presiona Z o Enter para jugar. Al salir de un nivel vuelves a la posición de regreso del original y queda guardada en la ranura. En cualquier momento puedes presionar `F2` para saltar directo a The Devil (Normal), o usar `--devil` al ejecutar. En la casa y el tutorial, Z o Enter también confirma cuando aparece un aviso. M o Tab recorre las escenas de prueba fuera de una partida guardada.
 

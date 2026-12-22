@@ -262,6 +262,41 @@ static void draw_world(SDL_Renderer *r, const GameState &state, const Assets &as
         draw_grim_world(r, state, assets);
         return;
     }
+    if (state.level_id == LEVEL_BEE)
+    {
+        draw_bee_world(r, state, assets);
+        return;
+    }
+    if (state.level_id == LEVEL_PIRATE)
+    {
+        draw_pirate_world(r, state, assets);
+        return;
+    }
+    if (state.level_id == LEVEL_MOUSE)
+    {
+        draw_mouse_world(r, state, assets);
+        return;
+    }
+    if (state.level_id == LEVEL_ROBOT)
+    {
+        draw_robot_world(r, state, assets);
+        return;
+    }
+    if (state.level_id == LEVEL_SALLY)
+    {
+        draw_sally_world(r, state, assets);
+        return;
+    }
+    if (state.level_id == LEVEL_MERMAID)
+    {
+        draw_mermaid_world(r, state, assets);
+        return;
+    }
+    if (state.level_id == LEVEL_TRAIN)
+    {
+        draw_train_world(r, state, assets);
+        return;
+    }
     // CupheadLevelCamera UpdateModeRelative (Lerp dt*5f en core) + ParallaxLayer exacto de scene_level_veggies
     g_cam_x = state.cam_x + state.shake_x;
     g_cam_y = state.shake_y;

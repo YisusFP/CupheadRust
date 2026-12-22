@@ -19,6 +19,13 @@ const uint8_t LEVEL_BARONESS = 13;  // Baroness von Bon Bon (Isla 2)
 const uint8_t LEVEL_DJIMMI = 14;    // Djimmi the Great (Isla 2, avion)
 const uint8_t LEVEL_WALLY = 15;     // Wally Warbles (Isla 2, avion)
 const uint8_t LEVEL_GRIM = 16;      // Grim Matchstick (Isla 2)
+const uint8_t LEVEL_BEE = 17;       // Rumor Honeybottoms (Isla 3)
+const uint8_t LEVEL_PIRATE = 18;    // Captain Brineybeard (Isla 3)
+const uint8_t LEVEL_MOUSE = 19;     // Werner Werman (Isla 3)
+const uint8_t LEVEL_ROBOT = 20;     // Dr. Kahl's Robot (Isla 3, avion)
+const uint8_t LEVEL_SALLY = 21;     // Sally Stageplay (Isla 3)
+const uint8_t LEVEL_MERMAID = 22;   // Cala Maria (Isla 3, avion)
+const uint8_t LEVEL_TRAIN = 23;     // Phantom Express (Isla 3)
 
 const float SUPER_BEAM_INTRO_TIME = 1.5416666f;
 const float SUPER_BEAM_TIME = 1.25f;
@@ -1612,6 +1619,377 @@ struct GrimView
 };
 static_assert(sizeof(GrimView) == 2788, "FFI GrimView size mismatch");
 
+// --- Rumor Honeybottoms (core/src/levels/bee/view.rs) ---
+constexpr size_t BEE_MAX_PLATFORMS = 48;
+constexpr size_t BEE_MAX_PIECES = 80;
+struct BeePiece
+{
+    float x;
+    float y;
+    float r;
+    float h;
+    float angle;
+    uint16_t t;
+    uint8_t kind;
+    uint8_t pink;
+    uint8_t facing;
+    uint8_t flash;
+    uint8_t _pad[2];
+};
+static_assert(sizeof(BeePiece) == 28, "FFI BeePiece size mismatch");
+
+struct BeePlatform
+{
+    float x;
+    float y;
+    float half_w;
+};
+static_assert(sizeof(BeePlatform) == 12, "FFI BeePlatform size mismatch");
+
+struct BeeView
+{
+    uint8_t phase;
+    uint8_t n_platforms;
+    uint8_t n_pieces;
+    uint8_t dead;
+    float cam_x;
+    float scroll_speed;
+    float guard_x;
+    float guard_y;
+    float guard_side;
+    uint16_t guard_t;
+    uint8_t guard_step;
+    uint8_t queen_act;
+    float queen_x;
+    float queen_y;
+    float queen_side;
+    uint16_t queen_t;
+    uint8_t queen_attack;
+    uint8_t body_on;
+    float body_y;
+    uint8_t head_on;
+    uint8_t plane_flight;
+    uint8_t plane_right;
+    uint8_t plane_pylon_right;
+    float plane_x;
+    float plane_y;
+    float head_y;
+    uint16_t plane_t;
+    uint8_t _pad[2];
+    BeePlatform platforms[BEE_MAX_PLATFORMS];
+    BeePiece pieces[BEE_MAX_PIECES];
+};
+static_assert(sizeof(BeeView) == 68 + 12 * BEE_MAX_PLATFORMS + 28 * BEE_MAX_PIECES, "FFI BeeView size mismatch");
+
+// --- Captain Brineybeard (core/src/levels/pirate/view.rs) ---
+constexpr size_t PIRATE_N_DOGS = 6;
+constexpr size_t PIRATE_N_BULLETS = 8;
+constexpr size_t PIRATE_N_BALLS = 4;
+constexpr size_t PIRATE_N_SHOTS = 6;
+constexpr size_t PIRATE_N_BLOBS = 24;
+struct PirateShot
+{
+    float x;
+    float y;
+    uint32_t kind;
+};
+static_assert(sizeof(PirateShot) == 12, "FFI PirateShot size mismatch");
+
+struct PirateDog
+{
+    float x;
+    float y;
+    uint32_t stage;
+    uint32_t t;
+};
+static_assert(sizeof(PirateDog) == 16, "FFI PirateDog size mismatch");
+
+struct PirateView
+{
+    float bob;
+    float pirate_lift;
+    uint32_t pirate_present;
+    uint32_t pirate_clip;
+    uint32_t pirate_clip_t;
+    uint32_t boat_stage;
+    uint32_t boat_t;
+    uint32_t cannon_t;
+    uint32_t uvula_on;
+    float uvula_x;
+    float uvula_y;
+    float beam_half;
+    float barrel_x;
+    float barrel_y;
+    uint32_t barrel_stage;
+    uint32_t barrel_t;
+    uint32_t shark_stage;
+    uint32_t shark_t;
+    float shark_fin_x;
+    float shark_x;
+    uint32_t squid_stage;
+    uint32_t squid_t;
+    float squid_x;
+    float squid_y;
+    float ink;
+    uint32_t scope;
+    uint32_t ko;
+    PirateDog dogs[PIRATE_N_DOGS];
+    PirateShot bullets[PIRATE_N_BULLETS];
+    PirateShot balls[PIRATE_N_BALLS];
+    PirateShot shots[PIRATE_N_SHOTS];
+    PirateShot blobs[PIRATE_N_BLOBS];
+};
+static_assert(sizeof(PirateView) == 708, "FFI PirateView size mismatch");
+
+// --- Werner Werman (core/src/levels/mouse/view.rs) ---
+constexpr size_t MOUSE_MAX_PIECES = 82;
+struct MousePiece
+{
+    float x;
+    float y;
+    float half_w;
+    float half_h;
+    float t;
+    uint8_t kind;
+    uint8_t variant;
+    uint8_t circle;
+    uint8_t pink;
+    uint8_t id;
+    uint8_t roles;
+    uint8_t _pad[2];
+};
+static_assert(sizeof(MousePiece) == 28, "FFI MousePiece size mismatch");
+
+struct MouseView
+{
+    float hp;
+    float max_hp;
+    float hit_flash;
+    float can_x;
+    float can_y;
+    float can_scale;
+    float can_t;
+    float broken_x;
+    float broken_mouse_y;
+    float broken_t;
+    float cat_t;
+    float head_x;
+    float head_y;
+    uint8_t difficulty;
+    uint8_t stage;
+    uint8_t can_action;
+    uint8_t phase;
+    uint8_t tijera_up;
+    uint8_t shelf;
+    uint8_t dead;
+    uint8_t n_pieces;
+    MousePiece pieces[MOUSE_MAX_PIECES];
+};
+static_assert(sizeof(MouseView) == 60 + 28 * MOUSE_MAX_PIECES, "FFI MouseView size mismatch");
+
+// --- Dr. Kahl's Robot (core/src/levels/robot/view.rs) ---
+constexpr size_t ROBOT_MAX_PIECES = 200;
+struct RobotPiece
+{
+    uint8_t kind;
+    uint8_t pink;
+    uint8_t variant;
+    uint8_t _pad;
+    float x;
+    float y;
+    float deg;
+};
+static_assert(sizeof(RobotPiece) == 16, "FFI RobotPiece size mismatch");
+
+struct RobotView
+{
+    uint8_t stage;
+    uint8_t head_alive;
+    uint8_t chest_alive;
+    uint8_t hatch_alive;
+    uint8_t heart_out;
+    uint8_t arms;
+    uint8_t laser_warn;
+    uint8_t laser_on;
+    uint8_t heli_on;
+    uint8_t inventor_step;
+    uint8_t gem_color;
+    uint8_t n_pieces;
+    uint32_t t;
+    float root_x;
+    float head_x;
+    float head_y;
+    float heart_x;
+    float heart_y;
+    float laser_deg;
+    float arms_x;
+    float arms_y;
+    float heli_x;
+    float heli_y;
+    float heli_dir;
+    RobotPiece pieces[ROBOT_MAX_PIECES];
+};
+static_assert(sizeof(RobotView) == 60 + 16 * ROBOT_MAX_PIECES, "FFI RobotView size mismatch");
+
+// --- Sally Stageplay (core/src/levels/sally/view.rs) ---
+constexpr size_t SALLY_MAX_PIECES = 49;
+struct SallyPiece
+{
+    float x;
+    float y;
+    float half_w;
+    float half_h;
+    float vx;
+    float vy;
+    float t;
+    uint8_t kind;
+    uint8_t state;
+    uint8_t pink;
+    uint8_t warning;
+};
+static_assert(sizeof(SallyPiece) == 32, "FFI SallyPiece size mismatch");
+
+struct SallyView
+{
+    float x;
+    float y;
+    float face;
+    float clip_t;
+    float hp;
+    float max_hp;
+    float hit_flash;
+    float angel_x;
+    float angel_y;
+    float angel_t;
+    float husband_x;
+    float husband_y;
+    float groom_x;
+    float cupid_y[2];
+    float chandelier_t;
+    float curtain;
+    uint8_t difficulty;
+    uint8_t stage;
+    uint8_t secret;
+    uint8_t vulnerable;
+    uint8_t dead;
+    uint8_t sally_visible;
+    uint8_t clip;
+    uint8_t angel_phase;
+    uint8_t angel_attack;
+    uint8_t husband_on;
+    uint16_t n_pieces;
+    SallyPiece pieces[SALLY_MAX_PIECES];
+};
+static_assert(sizeof(SallyView) == 80 + 32 * SALLY_MAX_PIECES, "FFI SallyView size mismatch");
+
+// --- Cala Maria (core/src/levels/mermaid/view.rs) ---
+constexpr size_t MERMAID_MAX_PIECES = 93;
+struct MermaidPiece
+{
+    float x;
+    float y;
+    float half_w;
+    float half_h;
+    float vx;
+    float vy;
+    float t;
+    uint8_t kind;
+    uint8_t pink;
+    uint8_t flash;
+    uint8_t variant;
+};
+static_assert(sizeof(MermaidPiece) == 32, "FFI MermaidPiece size mismatch");
+
+struct MermaidView
+{
+    float x;
+    float y;
+    float act_t;
+    float merdusa_x;
+    float merdusa_y;
+    float merdusa_t;
+    float head_x;
+    float head_y;
+    float head_t;
+    float body_x;
+    float body_y;
+    float seahorse_x;
+    float seahorse_y;
+    float seahorse_t;
+    float turtle_x;
+    float turtle_y;
+    float turtle_t;
+    float coral_scroll;
+    float plane_x;
+    float plane_y;
+    float plane_rot;
+    float stone;
+    float hp;
+    float max_hp;
+    float hit_flash;
+    uint32_t psfx;
+    uint8_t difficulty;
+    uint8_t stage;
+    uint8_t queen_act;
+    uint8_t fish;
+    uint8_t merdusa_act;
+    uint8_t head_act;
+    uint8_t head_attack;
+    uint8_t body_on;
+    uint8_t seahorse_st;
+    uint8_t spray_on;
+    uint8_t turtle_st;
+    uint8_t turtle_shooting;
+    uint8_t zapping;
+    uint8_t plane_hidden;
+    uint8_t plane_shrunk;
+    uint8_t plane_anim;
+    uint8_t dead;
+    uint8_t n_pieces;
+    uint8_t _pad[2];
+    MermaidPiece pieces[MERMAID_MAX_PIECES];
+};
+static_assert(sizeof(MermaidView) == 124 + 32 * MERMAID_MAX_PIECES, "FFI MermaidView size mismatch");
+
+// --- Phantom Express (core/src/levels/train/view.rs) ---
+constexpr size_t TRAIN_MAX_PIECES = 79;
+struct TrainPiece
+{
+    float x;
+    float y;
+    float half_w;
+    float half_h;
+    float vx;
+    float t;
+    uint8_t kind;
+    uint8_t state;
+    uint8_t pink;
+    uint8_t warning;
+};
+static_assert(sizeof(TrainPiece) == 28, "FFI TrainPiece size mismatch");
+
+struct TrainView
+{
+    float cart_x;
+    float cart_y;
+    float engine_x;
+    float hp;
+    float max_hp;
+    float hit_flash;
+    float clock;
+    float between_t;
+    uint8_t stage;
+    uint8_t difficulty;
+    uint8_t between;
+    uint8_t valves_on;
+    uint8_t engine_on;
+    uint8_t dead;
+    uint8_t n_pieces;
+    uint8_t _pad;
+    TrainPiece pieces[TRAIN_MAX_PIECES];
+};
+static_assert(sizeof(TrainView) == 40 + 28 * TRAIN_MAX_PIECES, "FFI TrainView size mismatch");
+
 extern "C"
 {
     void game_init(GameState *state, uint32_t seed);
@@ -1704,4 +2082,20 @@ extern "C"
     int32_t wally_view(const GameState *state, WallyView *out);
     void game_init_grim(GameState *state, uint32_t seed);
     int32_t grim_view(const GameState *state, GrimView *out);
+
+    // Isla 3 (Bee, Pirate, Mouse, Robot, Sally, Mermaid, Train)
+    void game_init_bee(GameState *state, uint32_t seed);
+    int32_t bee_view(const GameState *state, BeeView *out);
+    void game_init_pirate(GameState *state, uint32_t seed);
+    int32_t pirate_view(const GameState *state, PirateView *out);
+    void game_init_mouse(GameState *state, uint32_t seed);
+    int32_t mouse_view(const GameState *state, MouseView *out);
+    void game_init_robot(GameState *state, uint32_t seed);
+    int32_t robot_view(const GameState *state, RobotView *out);
+    void game_init_sally(GameState *state, uint32_t seed);
+    int32_t sally_view(const GameState *state, SallyView *out);
+    void game_init_mermaid(GameState *state, uint32_t seed);
+    int32_t mermaid_view(const GameState *state, MermaidView *out);
+    void game_init_train(GameState *state, uint32_t seed);
+    int32_t train_view(const GameState *state, TrainView *out);
 }

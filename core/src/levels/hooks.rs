@@ -283,9 +283,83 @@ static PIRATE: LevelHooks = LevelHooks {
     camera_x: Some(super::pirate::camera_target),
 };
 
+static MOUSE: LevelHooks = LevelHooks {
+    update: super::mouse::update,
+    update_intro: super::mouse::update_intro,
+    circle_hits: super::mouse::circle_hits,
+    vulnerable: super::mouse::vulnerable,
+    target_damageable: always_damageable,
+    apply_damage: super::mouse::apply_damage,
+    try_parry: super::mouse::try_parry,
+    hits_player: super::mouse::hits_player,
+    death_progress: super::mouse::death_progress,
+    platforms_before_player: super::mouse::platforms_before_player,
+    x_bounds: super::mouse::X_BOUNDS,
+    camera_x: None,
+};
+
+static ROBOT: LevelHooks = LevelHooks {
+    update: super::robot::update,
+    update_intro: super::robot::update_intro,
+    circle_hits: super::robot::circle_hits,
+    vulnerable: super::robot::vulnerable,
+    target_damageable: super::robot::target_damageable,
+    apply_damage: super::robot::apply_damage,
+    try_parry: super::robot::try_parry,
+    hits_player: super::robot::hits_player,
+    death_progress: super::robot::death_progress,
+    platforms_before_player: super::robot::platforms_before_player,
+    x_bounds: super::robot::X_BOUNDS,
+    camera_x: Some(super::robot::camera_target),
+};
+
+static SALLY: LevelHooks = LevelHooks {
+    update: super::sally::update,
+    update_intro: super::sally::update_intro,
+    circle_hits: super::sally::circle_hits,
+    vulnerable: super::sally::vulnerable,
+    target_damageable: always_damageable,
+    apply_damage: super::sally::apply_damage,
+    try_parry: super::sally::try_parry,
+    hits_player: super::sally::hits_player,
+    death_progress: super::sally::death_progress,
+    platforms_before_player: super::sally::platforms_before_player,
+    x_bounds: super::sally::X_BOUNDS,
+    camera_x: Some(super::sally::camera_target),
+};
+
+static MERMAID: LevelHooks = LevelHooks {
+    update: super::mermaid::update,
+    update_intro: super::mermaid::update_intro,
+    circle_hits: super::mermaid::circle_hits,
+    vulnerable: super::mermaid::vulnerable,
+    target_damageable: super::mermaid::target_damageable,
+    apply_damage: super::mermaid::apply_damage,
+    try_parry: super::mermaid::try_parry,
+    hits_player: super::mermaid::hits_player,
+    death_progress: super::mermaid::death_progress,
+    platforms_before_player: super::mermaid::platforms_before_player,
+    x_bounds: super::mermaid::X_BOUNDS,
+    camera_x: Some(super::mermaid::camera_target),
+};
+
+static TRAIN: LevelHooks = LevelHooks {
+    update: super::train::update,
+    update_intro: super::train::update_intro,
+    circle_hits: super::train::circle_hits,
+    vulnerable: super::train::vulnerable,
+    target_damageable: always_damageable,
+    apply_damage: super::train::apply_damage,
+    try_parry: super::train::try_parry,
+    hits_player: super::train::hits_player,
+    death_progress: super::train::death_progress,
+    platforms_before_player: super::train::platforms_before_player,
+    x_bounds: super::train::X_BOUNDS,
+    camera_x: Some(super::train::camera_target),
+};
+
 pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
     match level_id {
-        LEVEL_PIRATE => Some(&PIRATE),
         LEVEL_FROGS => Some(&FROGS),
         LEVEL_FLOWER => Some(&FLOWER),
         LEVEL_BLIMP => Some(&BLIMP),
@@ -301,6 +375,12 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_WALLY => Some(&WALLY),
         LEVEL_GRIM => Some(&GRIM),
         LEVEL_BEE => Some(&BEE),
+        LEVEL_PIRATE => Some(&PIRATE),
+        LEVEL_MOUSE => Some(&MOUSE),
+        LEVEL_ROBOT => Some(&ROBOT),
+        LEVEL_SALLY => Some(&SALLY),
+        LEVEL_MERMAID => Some(&MERMAID),
+        LEVEL_TRAIN => Some(&TRAIN),
         _ => None,
     }
 }
@@ -381,6 +461,68 @@ mod isle2_wire_tests {
             let drop = InputState { move_y: -1, jump_pressed: true, jump_held: true, ..zero_input() };
             game_update(&mut g, &drop, 1.0 / 60.0);
             assert!(!g.grounded, "player should drop through Grim cloud");
+        }
+    }
+}
+
+#[cfg(test)]
+mod isle3_wire_tests {
+    use super::*;
+    use crate::{
+        game_init_bee, game_init_mermaid, game_init_mouse, game_init_pirate, game_init_robot, game_init_sally,
+        game_init_train, game_update,
+    };
+
+    fn zero_state() -> GameState {
+        // SAFETY: `GameState` is plain data and initialized by `game_init_*` immediately after.
+        unsafe { core::mem::zeroed() }
+    }
+
+    fn zero_input() -> InputState {
+        unsafe { core::mem::zeroed() }
+    }
+
+    #[test]
+    fn robot_and_mermaid_run_through_game_update() {
+        let inp = InputState { move_y: 1, shoot_held: true, ..zero_input() };
+
+        let mut r = zero_state();
+        game_init_robot(&mut r, 42);
+        for _ in 0..240 {
+            game_update(&mut r, &inp, 1.0 / 60.0);
+        }
+        assert_eq!(r.level_id, LEVEL_ROBOT);
+        assert!(r.fight_time > 0.5);
+        assert!(r.y > 0.0, "Robot plane should fly up via game_update");
+
+        let mut m = zero_state();
+        game_init_mermaid(&mut m, 42);
+        for _ in 0..240 {
+            game_update(&mut m, &inp, 1.0 / 60.0);
+        }
+        assert_eq!(m.level_id, LEVEL_MERMAID);
+        assert!(m.fight_time > 0.5);
+        assert!(m.y > 0.0, "Mermaid plane should fly up via game_update");
+    }
+
+    #[test]
+    fn ground_isle3_bosses_run_through_game_update() {
+        let idle = zero_input();
+        let inits: &[(u8, extern "C" fn(*mut GameState, u32))] = &[
+            (LEVEL_BEE, game_init_bee),
+            (LEVEL_PIRATE, game_init_pirate),
+            (LEVEL_MOUSE, game_init_mouse),
+            (LEVEL_SALLY, game_init_sally),
+            (LEVEL_TRAIN, game_init_train),
+        ];
+        for &(id, init_fn) in inits {
+            let mut s = zero_state();
+            init_fn(&mut s, 42);
+            for _ in 0..200 {
+                game_update(&mut s, &idle, 1.0 / 60.0);
+            }
+            assert_eq!(s.level_id, id);
+            assert!(s.fight_time > 0.0, "level {id} should advance fight_time");
         }
     }
 }
