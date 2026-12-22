@@ -1,0 +1,170 @@
+//! Pelea completa en las tres dificultades y reglas de cada fase.
+use super::*;
+use crate::levels::robot::hits::{CHEST, HATCH, HEAD, HEART, HELI_BODY, ID_END, INV_CORE};
+use crate::levels::robot::inventor::{ATTACK, BLUE, RED};
+
+fn hit(s: &mut GameState, id: u8, dmg: f32) {
+    game(s).target = id;
+    apply_damage(s, dmg);
+}
+
+fn start(difficulty: u8) -> Box<GameState> {
+    let mut s = new_fight(difficulty, 7);
+    run_until(&mut s, 2.0, "intro", |g| g.frame > INTRO_FRAMES);
+    s
+}
+
+fn break_parts(s: &mut GameState) {
+    for id in [HEAD, CHEST, HATCH] {
+        hit(s, id, 9999.0);
+    }
+    run_until(s, 3.0, "corazon", |g| g.target_box(HEART).is_some());
+}
+
+#[test]
+fn nothing_is_vulnerable_during_the_intro_and_parts_take_their_own_damage() {
+    let mut s = new_fight(DIFF_NORMAL, 1);
+    assert!(!vulnerable(&s));
+    hit(&mut s, HEAD, 50.0);
+    assert_eq!(game_ref(&s).life.hp, 1935.0);
+    run_until(&mut s, 2.0, "intro", |g| g.frame > INTRO_FRAMES);
+    assert!(vulnerable(&s) && game_ref(&s).target_box(HEART).is_none());
+    hit(&mut s, HEAD, 100.0);
+    hit(&mut s, HEAD, 100.0);
+    // el exceso sobre la vida de la antena no se descuenta del jefe
+    assert_eq!(game_ref(&s).life.hp, 1935.0 - 150.0);
+    assert!(game_ref(&s).target_box(HEAD).is_none());
+}
+
+#[test]
+fn full_fight_reaches_knockout_on_every_difficulty() {
+    for (diff, total) in [(DIFF_EASY, 1250.0), (DIFF_NORMAL, 1935.0), (DIFF_HARD, 2460.0)] {
+        let mut s = start(diff);
+        assert_eq!(game_ref(&s).life.max_hp, total);
+        for _ in 0..1500 {
+            safe_frame(&mut s);
+        }
+        break_parts(&mut s);
+        hit(&mut s, HEART, 9999.0);
+        if diff == DIFF_EASY {
+            assert!(s.level_won && game_ref(&s).life.dead);
+        } else {
+            assert_eq!(game_ref(&s).stage, FALLING);
+            assert!((game_ref(&s).life.hp - 0.9 * PROPS[diff as usize].total).abs() < 0.01);
+            run_until(&mut s, 5.0, "cabeza voladora", |g| g.stage == HELI);
+            for _ in 0..600 {
+                safe_frame(&mut s);
+            }
+            let need = 0.1 * PROPS[diff as usize].total;
+            let mut done = 0.0;
+            while done < need {
+                run_until(&mut s, 5.0, "cabeza en pantalla", |g| g.target_box(HELI_BODY).is_some() || g.stage != HELI);
+                hit(&mut s, HELI_BODY, 40.0);
+                done += 40.0;
+            }
+            assert_eq!(game_ref(&s).stage, INVENTOR);
+            let mut seen = [false; 2];
+            run_until(&mut s, 60.0, "gemas azules y rojas", |g| {
+                if g.inv.step == ATTACK {
+                    seen[g.inv.color as usize] = true;
+                }
+                seen[BLUE as usize] && seen[RED as usize] && g.inv.blocks.iter().any(|b| b.age != 0)
+            });
+            while !s.level_won {
+                run_until(&mut s, 5.0, "doctor", |g| g.target_box(INV_CORE).is_some());
+                hit(&mut s, INV_CORE, 100.0);
+            }
+        }
+        assert!(s.level_won && death_progress(&s) == 1.0);
+        for _ in 0..240 {
+            safe_frame(&mut s);
+        }
+        let g = game_ref(&s);
+        assert!(g.life.ko_finished() && g.shots.used() == 0 && g.inv.waves.iter().all(|w| w.age == 0));
+        assert!((0..ID_END).all(|id| g.target_box(id).is_none() || diff == DIFF_EASY));
+    }
+}
+
+#[test]
+fn long_fight_in_each_phase_stays_in_bounds() {
+    let mut s = start(DIFF_HARD);
+    for _ in 0..3600 {
+        safe_frame(&mut s);
+    }
+    break_parts(&mut s);
+    for _ in 0..1800 {
+        safe_frame(&mut s);
+    }
+    hit(&mut s, HEART, 9999.0);
+    run_until(&mut s, 5.0, "cabeza", |g| g.stage == HELI);
+    game(&mut s).start_inventor();
+    for _ in 0..3600 {
+        safe_frame(&mut s);
+        let v = view(&s);
+        assert!((v.n_pieces as usize) < view::MAX_PIECES && v.heli_y.abs() < 800.0);
+    }
+}
+
+#[test]
+fn idle_plane_gets_hurt_and_the_death_card_shows_progress() {
+    let mut s = start(DIFF_NORMAL);
+    hit(&mut s, HEAD, 75.0);
+    for _ in 0..7200 {
+        frame(&mut s, &idle_input());
+        if s.hp == 0 {
+            break;
+        }
+    }
+    assert_eq!(s.hp, 0);
+    assert!(s.death_progress > 0.03 && s.death_progress < 0.5);
+}
+
+#[test]
+fn pink_orb_can_be_parried_and_loses_its_lasers() {
+    let mut s = start(DIFF_NORMAL);
+    run_until(&mut s, 12.0, "orbe", |g| g.orbs[0].age > 200);
+    let p = &PROPS[1];
+    let o = game_ref(&s).orbs[0];
+    assert!(o.pink() && o.lasers(p).is_some());
+    assert!(game(&mut s).take_parry((o.x, o.y, 10.0)).is_some());
+    assert!(!game_ref(&s).orbs[0].pink() && game_ref(&s).orbs[0].lasers(p).is_none());
+}
+
+#[test]
+fn shooting_from_in_front_damages_the_chest_hatch() {
+    let mut s = start(DIFF_NORMAL);
+    let mut input = idle_input();
+    input.shoot_held = true;
+    for _ in 0..600 {
+        let g = game(&mut s);
+        g.rig.plane.status.health = 3;
+        let m = &mut g.rig.plane.motor;
+        (m.x, m.y, m.target_x, m.target_y) = (-150.0, -238.0, -150.0, -238.0);
+        frame(&mut s, &input);
+    }
+    let g = game_ref(&s);
+    assert!(g.giant.hatch_hp < 150.0, "{}", g.giant.hatch_hp);
+}
+
+#[test]
+fn magnet_drags_the_plane() {
+    let mut s = start(DIFF_NORMAL);
+    hit(&mut s, CHEST, 9999.0);
+    run_until(&mut s, 40.0, "iman", |g| g.arms.pulling());
+    let before = (s.x, s.y);
+    safe_frame(&mut s);
+    assert!((s.x - before.0).abs() + (s.y - before.1).abs() > 4.0);
+}
+
+#[test]
+fn ffi_entry_points_init_the_level_and_fill_the_view() {
+    let mut s = crate::levels::boss::test_state(1);
+    let mut v = view(&new_fight(DIFF_NORMAL, 1));
+    assert_eq!(crate::robot_view(&*s, &mut v), 0);
+    crate::game_init_robot(&mut *s, 5);
+    assert_eq!((s.level_id, s.hp, s.enemy.max_hp), (LEVEL_ROBOT, 3, 1935.0));
+    crate::game_set_difficulty(&mut *s, DIFF_HARD);
+    assert_eq!(s.enemy.max_hp, 2460.0);
+    assert_eq!(crate::robot_view(&*s, &mut v), 1);
+    assert_eq!((v.stage, v.head_alive, v.chest_alive, v.hatch_alive), (GIANT, 1, 1, 1));
+}

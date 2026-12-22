@@ -1,0 +1,195 @@
+//! Valores medidos en Steam (Regular). Cada prueba cita traza y cuadro; no lee archivos.
+use super::*;
+use crate::levels::robot::hits::{HATCH, HEAD};
+use crate::levels::robot::inventor::{Block, Wave};
+
+fn near(a: (f32, f32), b: (f32, f32), tol: f32, what: &str) {
+    assert!((a.0 - b.0).abs() <= tol && (a.1 - b.1).abs() <= tol, "{what}: {a:?} != {b:?}");
+}
+
+/// Simula hasta el cuadro `f` de la pelea (la traza cuenta desde el mismo instante).
+fn at(f: u32) -> Box<GameState> {
+    let mut s = new_fight(DIFF_NORMAL, 3);
+    for _ in 0..f {
+        safe_frame(&mut s);
+    }
+    s
+}
+
+#[test]
+fn head_and_hatch_boxes_match_the_first_frames() {
+    // trace_robot_20261221_232817, cuadro 45: cabeza en (-124.44+265, 301.17) del primer collider activo
+    let s = at(45);
+    let g = game_ref(&s);
+    let h = g.target_box(HEAD).unwrap();
+    near((h.0, h.1), (197.5, 316.6), 0.1, "cabeza c45");
+    assert_eq!((h.2, h.3), (28.86, 32.08));
+    let c = g.target_box(HATCH).unwrap();
+    near((c.0, c.1), (263.1, -238.2), 0.1, "abdomen");
+}
+
+#[test]
+fn first_orb_path_matches() {
+    // trace_robot_20261221_232817_boss.csv: orbe en (175.3,-82.3) a los 45 cuadros de salir y -32.6 despues
+    let mut s = at(60);
+    run_until(&mut s, 10.0, "orbe", |g| g.orbs[0].age == 46);
+    let o = game_ref(&s).orbs[0];
+    near((o.x, o.y), (175.3, -82.3), 2.5, "orbe");
+    run_until(&mut s, 10.0, "orbe arriba", |g| g.orbs[0].age == 155);
+    let o = game_ref(&s).orbs[0];
+    near((o.x, o.y), (-51.9, -32.6), 2.5, "orbe c400");
+}
+
+#[test]
+fn laser_triangle_matches_the_polygon_bounds() {
+    // trace_robot_20261221_232817_av.jsonl, cuadro 552: medias (345.16, 721.11) con la cabeza en (175,308)
+    let mut s = at(45);
+    let g = game(&mut s);
+    g.giant.laser_deg = 66.41;
+    let t = g.giant.laser_triangle(45);
+    let xs = t.map(|p| p.0);
+    let ys = t.map(|p| p.1);
+    let span = |v: [f32; 3]| (v[0].max(v[1]).max(v[2]), v[0].min(v[1]).min(v[2]));
+    let ((x1, x0), (y1, y0)) = (span(xs), span(ys));
+    near(((x1 - x0) / 2.0, (y1 - y0) / 2.0), (345.16, 721.11), 1.0, "medias del haz");
+    let (hx, hy, ..) = g.giant.head_box(45);
+    near(((x1 + x0) / 2.0 - hx, (y1 + y0) / 2.0 - hy), (-160.0 - 175.2, -259.0 - 308.2), 2.0, "centro del haz");
+}
+
+#[test]
+fn cannon_spread_follows_the_shoot_string_angles() {
+    // trace_robot_20261221_232817_shots.csv, cuadro 1879: desde (173,145) a 300 px/s; "S300,N5,139-259"
+    let mut s = at(45);
+    let g = game(&mut s);
+    g.giant.head_hp = 0.0;
+    let (n, min, max) = PROPS[1].spreads[4];
+    assert_eq!((n, min, max), (5, 139.0, 259.0));
+    g.head_broke();
+    let mut st = *g;
+    for _ in 0..126 {
+        safe_frame(&mut s);
+        st = *game_ref(&s);
+        if st.shots.used() > 0 {
+            break;
+        }
+    }
+    let shot = st.shots.active()[0];
+    near((shot.x, shot.y), (173.0, 145.0), 6.0, "boca");
+    let speed = crate::math::sqrtf(shot.vx * shot.vx + shot.vy * shot.vy);
+    assert!((speed - 300.0).abs() < 0.1);
+}
+
+#[test]
+fn shotbot_snakes_like_in_steam() {
+    // trace_robot_20261221_232817, segundo Shotbot: nace en (258.6,-240.6) en el cuadro 270
+    let bot = |age: u16| Shotbot { age, dx: 0.0, hp: 1.0 }.pos().unwrap();
+    near(bot(1), (258.6, -240.6), 1.0, "c270");
+    near(bot(17), (180.9, -280.3), 1.5, "c286");
+    // entre los cuadros 310 y 334 la traza se detiene 11 cuadros (hitstop del peashot)
+    near(bot(113 - 11), (-357.6, -280.3), 7.0, "c382");
+    near(bot(145 - 11), (-527.3, -231.7), 7.0, "c414");
+    near(bot(177 - 11), (-421.7, -121.1), 9.0, "c446");
+}
+
+#[test]
+fn heli_crosses_and_drops_bombs_like_steam() {
+    // trace_robot_20261221_232817: a la derecha con caja y = -104 (altura 450) y a la izquierda con y = 312
+    let mut s = at(45);
+    {
+        let g = game(&mut s);
+        g.fall();
+    }
+    run_until(&mut s, 5.0, "cabeza", |g| g.stage == HELI);
+    game(&mut s).heli.height = 4;
+    game(&mut s).heli.y = -321.0 + 450.0;
+    run_until(&mut s, 2.0, "en marcha", |g| g.heli.on() && g.heli.x > -950.0);
+    let a = game_ref(&s).heli.x;
+    safe_frame(&mut s);
+    let h = game_ref(&s).heli.box_();
+    assert!((h.0 - a - 13.333).abs() < 0.01);
+    assert_eq!((h.1, h.2, h.3), (-104.0, 104.25, 72.9));
+    run_until(&mut s, 4.0, "vuelta", |g| g.heli.dir < 0.0);
+    let h = game_ref(&s).heli.box_();
+    near((h.0, h.1), (902.2, 312.0), 0.1, "cuadro 3020");
+    run_until(&mut s, 2.0, "bomba", |g| g.bombs.iter().any(|b| b.age == 2 && b.x > 0.0));
+    let b = game_ref(&s).bombs.iter().find(|b| b.age == 2 && b.x > 0.0).copied().unwrap();
+    // _shots.csv cuadro 3019: (995, 67)
+    near((b.x, b.y), (995.0, 67.0), 4.5, "bomba");
+}
+
+#[test]
+fn kahl_dives_bobs_and_opens_fire_on_time() {
+    // trace_robot_20261221_232817: zambullida en el cuadro 3742, (120, y) desde 3862, primera oleada 4053
+    let mut s = at(45);
+    {
+        let g = game(&mut s);
+        g.fall();
+        g.heli.x = 636.6;
+        g.heli.y = -21.0;
+        g.start_inventor();
+    }
+    for _ in 0..60 {
+        safe_frame(&mut s);
+    }
+    near((game_ref(&s).inv.x, game_ref(&s).inv.y), (320.0, -760.0), 0.1, "fondo");
+    for _ in 0..60 {
+        safe_frame(&mut s);
+    }
+    near((game_ref(&s).inv.x, game_ref(&s).inv.y), (120.0, 30.0), 0.1, "casa");
+    let mut n = 120;
+    while game_ref(&s).inv.waves[0].age == 0 {
+        safe_frame(&mut s);
+        n += 1;
+        assert!(n < 400);
+    }
+    assert!((n as i32 - (4053 - 3742)).abs() <= 6, "primera oleada en {n}");
+}
+
+#[test]
+fn gem_wave_matches_position_and_spin() {
+    // trace_robot_20261221_232817_shots.csv: oleada roja del cuadro 4053 (bala 0 hacia 89 grados)
+    let w = Wave { age: 1, gone: 0, color: 1, deg: 89.0, x: 153.0, y: -84.4, ..Wave::default() };
+    let mut later = w;
+    later.age = 29;
+    let (x, y, deg) = later.bullet(&PROPS[1], 0);
+    assert_eq!(deg, 89.0);
+    // cuadro 4081: (156.3, 105.2), con +-8 % de velocidad al azar
+    near((x, y), (156.3, 105.2), 17.0, "bala");
+    // el giro por cuadro: 28 cuadros despues la bala 0 sale 152 grados mas alla
+    let spin = crate::math::wrap_degrees(28.0 * PROPS[1].red.spin);
+    assert!((spin - 152.0).abs() < 0.01);
+}
+
+#[test]
+fn blockade_segments_cross_like_steam() {
+    // trace_robot_20261221_232817_av.jsonl: cuadro 4068 (462.87,606.28), nacida en 4028
+    let p = &PROPS[1];
+    near(Block { age: 40, dir: 1 }.pos(p), (462.87, 606.28), 1.0, "techo");
+    // cuadro 5100 (537.9,-592.4), nacida en 5078
+    near(Block { age: 22, dir: -1 }.pos(p), (537.9, -592.4), 1.0, "suelo");
+}
+
+#[test]
+fn laser_cycle_and_first_shotbot_keep_steam_timing() {
+    // trace_robot_20261221_232817: haz activo en los cuadros 234 y 552; primer Shotbot en el 210
+    let mut s = at(45);
+    let mut on = [0u32; 2];
+    let (mut n, mut was, mut bot) = (0, false, 0);
+    while n < 2 {
+        safe_frame(&mut s);
+        let g = game_ref(&s);
+        if bot == 0 && g.bots[0].age > 0 {
+            bot = g.frame;
+        }
+        if g.giant.laser_on && !was {
+            on[n] = g.frame;
+            n += 1;
+        }
+        was = g.giant.laser_on;
+        assert!(g.frame < 900);
+    }
+    assert!((229..=236).contains(&on[0]), "primer haz {}", on[0]);
+    assert!((on[1] - on[0]).abs_diff(318) <= 3, "ciclo {}", on[1] - on[0]);
+    // `initialSpawnDelay` es 1..2.5 s al azar mas el evento de la escotilla (19 cuadros)
+    assert!((INTRO_FRAMES + 79..=INTRO_FRAMES + 170).contains(&bot), "shotbot {bot}");
+}
