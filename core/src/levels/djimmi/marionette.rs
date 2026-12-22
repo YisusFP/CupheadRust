@@ -6,6 +6,7 @@ use super::state::*;
 use super::treasure::move_towards;
 use crate::levels::common::{Cue, rand_int};
 use crate::levels::proj::{angle_of, rotate, unit_to};
+use crate::math::ceilf;
 
 pub fn start_morph(g: &mut DjimmiState) {
     (g.bx, g.by) = GENIE;
@@ -32,7 +33,7 @@ pub fn morph(g: &mut DjimmiState, shrunk: bool, dt: f32) {
         (g.bx, g.by) = MORPH_POS;
     }
     if g.skipped {
-        if g.st >= SCAN_TIME + 0.25 {
+        if g.st >= SCAN_TIME + MORPH_LEN + MORPH_PUPPET {
             super::giant::skip_marionette(g);
         }
         return;
@@ -75,8 +76,13 @@ pub fn step(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
     let root = (g.bx + SHOOT_ROOT.0, g.by + SHOOT_ROOT.1);
     let m = &mut g.marionette;
     m.wait -= dt;
+    m.idle_t += dt;
     match m.stage {
-        0 if m.wait <= 0.0 => (m.stage, m.shooting, m.wait) = (1, true, ATTACK_START),
+        0 if m.wait <= 0.0 => {
+            // vuelve a la derecha desde ya, pero el clip de ataque espera al final de la vuelta de reposo
+            let left = ceilf(m.idle_t / MARIONETTE_LOOP - 0.001) * MARIONETTE_LOOP - m.idle_t;
+            (m.stage, m.shooting, m.wait) = (1, true, left + ATTACK_START);
+        }
         1 if m.wait <= 0.0 => {
             (m.stage, m.wait, m.sub_wait) = (2, 0.0, SPREAD_EVERY);
             // `bursts_left` cuenta las entradas de la lista; `left_in_burst`, las balas de la entrada
@@ -91,7 +97,7 @@ pub fn step(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
                 let ang: f32 = if m.sub_up { 100.0 } else { -100.0 };
                 m.sub_up = !m.sub_up;
                 let (vx, vy) = rotate(p.shot_speed, 0.0, ang);
-                shots::add(g, T_SPREAD, false, root, (vx, vy), SPREAD_R);
+                shots::add(g, T_SPREAD, false, root, (vx, vy), SPREAD_HALF.0);
             }
             if g.marionette.wait <= 0.0 {
                 volley(g, root, player);
@@ -112,7 +118,7 @@ fn volley(g: &mut DjimmiState, root: (f32, f32), player: (f32, f32)) {
         ux = ux.min(0.0);
         let a = angle_of(ux, uy);
         let (vx, vy) = rotate(p.shot_speed, 0.0, a);
-        shots::add(g, T_PUPPET, pink, root, (vx, vy), PUPPET_R);
+        shots::add(g, T_PUPPET, pink, root, (vx, vy), SHOT_R);
         g.marionette.left_in_burst -= 1;
         g.marionette.wait = p.shot_delay;
         if g.marionette.left_in_burst == 0 {
@@ -130,6 +136,7 @@ fn volley(g: &mut DjimmiState, root: (f32, f32), player: (f32, f32)) {
         g.marionette.stage = 0;
         g.marionette.shooting = false;
         g.marionette.wait = p.marionette_hesitate;
+        g.marionette.idle_t = 0.0;
     } else {
         g.marionette.left_in_burst = count(g).0;
         g.marionette.wait = 0.0;

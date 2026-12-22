@@ -97,8 +97,8 @@ fn shrinking_during_hypnosis_skips_the_marionette() {
         frame(&mut st, &small);
     }
     assert!(g(&mut st).skipped);
-    assert_eq!(g(&mut st).life.phase, 3);
     until(&mut st, Stage::GiantIntro, 20.0);
+    assert_eq!(g(&mut st).life.phase, 3);
     see(&mut st, &[PieceKind::Tiny, PieceKind::TinyShot], 16.0);
 }
 

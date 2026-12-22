@@ -5,7 +5,7 @@ use super::shots::{self, *};
 use super::state::*;
 use crate::levels::common::{Cue, rand_int, rand_range};
 use crate::levels::script::nums;
-use crate::math::{atan2f, cosf, sinf, sqrtf};
+use crate::math::{atan2f, cosf, floorf, sinf, sqrtf};
 
 /// `StartTreasure`: elige ataque y deja sus relojes al final de Chest_Intro.
 pub fn start(g: &mut DjimmiState, attack: u8) {
@@ -128,7 +128,14 @@ fn gems(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
 fn gem(g: &mut DjimmiState, player: (f32, f32), offset: f32, speed: f32, pink: bool, tag: u8) {
     let (x, y) = TREASURE_ROOT;
     let (ux, uy) = crate::levels::proj::unit_to(x, y + offset, player.0, player.1);
-    shots::add(g, tag, pink, (x, y), (ux * speed, uy * speed), GEM_R);
+    let variant = match (tag, pink) {
+        (T_GEM_BIG, _) => 4 + rand_int(&mut g.rng, 0, 3) as u8,
+        (_, true) => 3,
+        _ => GEM_SMALL_PICK[rand_int(&mut g.rng, 0, 7) as usize % 7],
+    };
+    if let Some(k) = shots::add(g, tag, pink, (x, y), (ux * speed, uy * speed), GEM_SHAPES[variant as usize].0) {
+        g.shots[k].bounces = variant;
+    }
 }
 
 fn sphinxes(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
@@ -147,6 +154,13 @@ fn sphinxes(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
     g.treasure.item = (g.treasure.item + p.minis_per_sphinx as u8) % n.max(1);
     g.treasure.left = g.treasure.left.saturating_sub(1);
     g.treasure.wait = p.sphinx_delay + if g.treasure.left == 0 { p.sphinx_repeat } else { 0.0 };
+}
+
+/// Momento (desde que sale) en que se parte la esfinge que llego a los `arrive` segundos: pasado
+/// `SPLIT_DELAY` espera a la siguiente vuelta del clip (si cae justo en el borde, una mas).
+pub fn split_time(arrive: f32) -> f32 {
+    let loops = floorf((arrive + SPLIT_DELAY) / SPHINX_LOOP + 0.001) + 1.0;
+    loops * SPHINX_LOOP + SPLIT_EVENT
 }
 
 /// Vector.MoveTowards; true al llegar.
@@ -209,6 +223,7 @@ pub fn update_objects(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
             continue;
         }
         s.t += dt;
+        s.age += dt;
         match s.stage {
             0 => {
                 s.y += SWORD_RISE_SPEED * dt;
@@ -219,10 +234,11 @@ pub fn update_objects(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
             1 => {
                 if move_towards(&mut s.x, &mut s.y, s.tx, s.ty, p.sphinx_speed * dt) {
                     (s.stage, s.t) = (2, 0.0);
+                    s.split_at = split_time(s.age);
                 }
             }
             _ => {
-                if s.t >= SPLIT_DELAY + SPLIT_EVENT {
+                if s.age >= s.split_at - 0.001 {
                     let n = p.scarab_pink[0].split(',').count() as u8;
                     for (k, dir) in [(0u8, -1.0f32), (1, 1.0)] {
                         g.halves.add(Half {

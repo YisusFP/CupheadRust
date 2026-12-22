@@ -2,7 +2,8 @@
 use super::consts::*;
 use super::state::DjimmiState;
 use crate::levels::common::{Motion, Proj};
-use crate::math::sinf;
+use crate::levels::proj::{angle_of, rotate};
+use crate::math::{sinf, sqrtf, wrap_degrees};
 
 pub const T_GEM: u8 = 1;
 pub const T_GEM_BIG: u8 = 2;
@@ -28,6 +29,15 @@ pub fn offscreen(x: f32, y: f32) -> bool {
     x.abs() > 640.0 + OFFSCREEN || y.abs() > 360.0 + OFFSCREEN
 }
 
+/// Gira la velocidad una fraccion `MINI_TURN_RATE * dt` del angulo que la separa del jugador.
+fn home(s: &mut Proj, player: (f32, f32), dt: f32) {
+    let speed = sqrtf(s.vx * s.vx + s.vy * s.vy);
+    let now = angle_of(s.vx, s.vy);
+    let want = angle_of(player.0 - s.x, player.1 - s.y);
+    let diff = wrap_degrees(want - now + 180.0) - 180.0;
+    (s.vx, s.vy) = rotate(speed, 0.0, now + diff * (MINI_TURN_RATE * dt).min(1.0));
+}
+
 pub fn update(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
     let p = g.props;
     for s in g.shots.active_mut().iter_mut().filter(|s| s.kind != 0) {
@@ -38,8 +48,17 @@ pub fn update(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
                 s.y += GEM_RISE_SPEED * dt;
             }
             T_MINI => {
-                let m = Motion::Homing { turn_deg_s: MINI_TURN, homing_secs: s.bounces as f32 * 0.1 };
-                s.step(&m, player, -1000.0, dt);
+                if s.t < s.bounces as f32 * 0.1 {
+                    home(s, player, dt);
+                }
+                s.step(&Motion::Linear, player, -1000.0, dt);
+            }
+            T_SPREAD => {
+                s.step(&Motion::Linear, player, -1000.0, dt);
+                let life = if s.vy > 0.0 { SPREAD_LIFE_UP } else { SPREAD_LIFE_DOWN };
+                if s.t > life + 0.001 {
+                    s.kind = 0;
+                }
             }
             T_HEART => {
                 s.t += dt;

@@ -43,6 +43,23 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-21 23:30 · Claude · Djimmi: calibracion contra Steam (Normal)
+- Qué: `core/src/levels/djimmi/` ajustado a 8 trazas `trace_flyinggenie_20261221_*`.
+  - Entrada: cofre en f109; primera columna 222 cuadros tras cerrarlo; giro completo del titere en la ruta secreta.
+  - Cofre: 7 radios de joya (16.9–41.3) con desfase girado; gatito gira una fraccion del angulo (2.4/s); la esfinge se parte al cerrar su clip.
+  - Columnas: rebotador entre y = 278 y -233, pared derecha a -141 de la columna, sale en -396; columnas cada ~179 cuadros.
+  - Sarcofago: suelo -42.4; el corazon empieza bajando y espera `goop_intro`; primera momia 86 cuadros despues.
+  - Momias: ninguna rosa (`MUMMY_PINK_EVERY = 0`); caja desplazada (13, -2); la onda de la clasica depende de la altura a la que nace.
+  - Marioneta: bala grande r 24; balas laterales de vida corta (17/14 cuadros) con caja; el ataque espera a cerrar el clip de reposo; boca del sombrero 32.
+  - Titere pequeño: 8 direcciones en circulo (no abanico), un tiro cada ~63.5 cuadros.
+  - Gigante: entra desde x = 818; una piedra del anillo cada 13.8 cuadros. Piramides, rayos, sierras de techo/suelo y espadas ya coincidian o no se tocaron.
+- Por qué: pedido de Yisus: fidelidad 1:1 con el original.
+- Archivos: `core/src/levels/djimmi/` (13 modificados; nuevos `tests/steam.rs`, `tests/steam_data.rs`), `MAPA.md`, `BITACORA_IA.md`. Sin cambios en LevelKit, `plane/` ni codigo compartido.
+- Verificado: `cargo test --offline --release` 627/627, `sim_chlvl` 633/633, `cargo check --lib` con `target_os="psp"` en host, `rustfmt --check` de `djimmi/`, clippy sin avisos en `djimmi/`, `DjimmiState` dentro de 4224 B (assert). NO probado: `mipsel-sony-psp`, dibujo, ni repeticion completa cuadro a cuadro.
+- Limites: las pruebas cubren una parte de los ajustes; la onda de la momia queda a <= 2.5 px; el gatito a <= 1.5 px durante 96 cuadros (mas alla se separa unos 4 px). Solo Normal.
+- Estado: en `feat/djimmi` (este commit).
+- Pendiente: enganches de la entrada anterior y render.
+
 ## 2026-12-21 20:56 · Claude · Djimmi the Great (Isla 2, avion, `LEVEL_DJIMMI = 14`)
 - Qué: jefe nuevo en `core/src/levels/djimmi/` sobre el motor de avion de Hilda (`plane/`): cofre (espadas, joyas, esfinges, calaveras), columnas, sarcofago con momias, marioneta de Cuphead con sombrero, ruta secreta (titere pequeño) y Djimmi gigante con piramides, rayos y anillos. `DjimmiView` + `djimmi_view`, `game_init_djimmi` y 3 dificultades (2200/2600/3000; Simple termina en la marioneta).
 - Por qué: `LevelProperties.FlyingGenie` y `FlyingGenieLevel*.cs`, mas las cajas y clips de los prefabs y la escena.

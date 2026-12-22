@@ -34,6 +34,9 @@ pub struct Sphinx {
     pub tx: f32,
     pub ty: f32,
     pub t: f32,
+    /// Segundos desde que salio y momento en que se parte.
+    pub age: f32,
+    pub split_at: f32,
 }
 
 impl Slot for Sphinx {
@@ -144,6 +147,8 @@ pub struct Marionette {
     pub pink_at: u8,
     pub sub_wait: f32,
     pub sub_up: bool,
+    /// Reloj del clip de reposo.
+    pub idle_t: f32,
 }
 
 /// Titere pequeno de la ruta secreta (FlyingGenieLevelTinyMarionette).
@@ -157,9 +162,8 @@ pub struct Tiny {
     pub sy: f32,
     pub hp: f32,
     pub t: f32,
-    /// Indice del angulo de tiro (0..5) y sentido del vaiven.
+    /// Direccion del proximo tiro (0..8, de 45 en 45 grados).
     pub aim: u8,
-    pub down: bool,
     pub cue: Cue,
 }
 

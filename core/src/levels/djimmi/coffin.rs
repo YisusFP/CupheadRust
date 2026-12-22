@@ -4,6 +4,7 @@ use super::shots::{self, T_HEART};
 use super::state::*;
 use crate::levels::common::{Cue, Minion, Motion, Proj};
 use crate::levels::proj::rotate;
+use crate::math::{sinf, sqrtf};
 
 pub fn start(g: &mut DjimmiState) {
     let p = g.props;
@@ -11,9 +12,12 @@ pub fn start(g: &mut DjimmiState) {
         x: COFFIN_START.0,
         y: COFFIN_START.1,
         goop_y: GOOP_START_Y,
-        goop_up: true,
+        goop_up: false,
         attack_t: -1.0,
-        heart_wait: crate::levels::common::rand_range(&mut g.rng, p.heart_delay.0, p.heart_delay.1),
+        heart_wait: crate::levels::common::rand_range(&mut g.rng, p.heart_delay.0, p.heart_delay.1)
+            + GOOP_INTRO
+            + HEART_LAG,
+        mummy_wait: MUMMY_FIRST,
         ..Default::default()
     };
     g.cue_mummy_y = Cue::start(p.mummy_y, &mut g.rng);
@@ -47,7 +51,13 @@ pub fn step(g: &mut DjimmiState, dt: f32) {
         g.coffin.open = g.st >= 1.0 + COFFIN_OPEN;
         return;
     }
-    heart(g, dt);
+    // durante goop_intro el corazon ni se mueve ni cuenta para atacar
+    let intro = g.st - 1.0 - COFFIN_OPEN < GOOP_INTRO;
+    if !intro {
+        heart(g, dt);
+    } else {
+        g.coffin.heart_wait -= dt;
+    }
     let p = g.props;
     g.coffin.mummy_wait -= dt;
     if g.coffin.mummy_wait <= 0.0 {
@@ -84,7 +94,8 @@ fn heart(g: &mut DjimmiState, dt: f32) {
     }
     if g.coffin.attack_t >= HEART_ANIM {
         g.coffin.attack_t = -1.0;
-        g.coffin.heart_wait = crate::levels::common::rand_range(&mut g.rng, p.heart_delay.0, p.heart_delay.1);
+        let wait = crate::levels::common::rand_range(&mut g.rng, p.heart_delay.0, p.heart_delay.1);
+        g.coffin.heart_wait = wait + HEART_LAG;
     }
 }
 
@@ -102,19 +113,40 @@ fn mummy(g: &mut DjimmiState) {
     let (vx, vy) = rotate(-p.mummy_speed[kind as usize], 0.0, -angle);
     g.coffin.spawned += 1;
     let pink = MUMMY_PINK_EVERY != 0 && g.coffin.spawned.is_multiple_of(MUMMY_PINK_EVERY);
-    let body = Proj { kind: 1, x, y, vx, vy, r: MUMMY_BOX.1, ttl: 30.0, ..Default::default() };
+    let body = Proj { kind: 1, x, y, vx, vy, r: MUMMY_BOX.3, ttl: 30.0, ..Default::default() };
     let m = Minion { alive: true, x, y, x0: x, y0: y, hp: p.mummy_hp, ..Default::default() };
     g.mummies.add(Mummy { m, body, kind, pink });
 }
 
 pub fn update_objects(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
-    let wave = Motion::Wave { amplitude: MUMMY_WAVE.0, freq: MUMMY_WAVE.1 };
     for mu in g.mummies.active_mut().iter_mut().filter(|m| m.m.alive) {
-        let motion = if mu.kind == 0 { wave } else { Motion::Linear };
-        mu.m.fly(&mut mu.body, &motion, player, -1000.0, dt);
+        mu.m.fly(&mut mu.body, &Motion::Linear, player, -1000.0, dt);
+        if mu.kind == 0 {
+            let (nx, ny) = sine_normal(mu);
+            let step = sinf(MUMMY_WAVE.1 * mu.body.t) * MUMMY_WAVE.0 * dt * 60.0;
+            mu.body.x += nx * step;
+            mu.body.y += ny * step;
+            (mu.m.x, mu.m.y) = (mu.body.x, mu.body.y);
+        }
         mu.m.alive = !shots::offscreen(mu.m.x, mu.m.y);
     }
     g.mummies.trim();
+}
+
+/// CalculateSin del original: perpendicular a la recta que va del punto de salida al vector direccion
+/// (no a la direccion), asi que sube o baja primero segun la altura a la que nace la momia.
+pub fn sine_normal(mu: &Mummy) -> (f32, f32) {
+    let speed = sqrtf(mu.body.vx * mu.body.vx + mu.body.vy * mu.body.vy);
+    if speed <= 0.0 {
+        return (0.0, 0.0);
+    }
+    let (dx, dy) = (-mu.body.vx / speed - mu.m.x0, -mu.body.vy / speed - mu.m.y0);
+    if dy.abs() < 0.001 {
+        return (0.0, 1.0);
+    }
+    let slope = -dx / dy;
+    let len = sqrtf(1.0 + slope * slope);
+    (1.0 / len, slope / len)
 }
 
 /// Muere el corazon, se cierra la tapa y el sarcofago se va por la derecha.
@@ -131,7 +163,7 @@ pub fn leave(g: &mut DjimmiState, dt: f32) {
         return;
     }
     // 1 s de espera + el genio reaparece (0.3 s)
-    if g.st >= 101.3 {
+    if g.st >= 101.0 {
         g.enter(Stage::ToPuppet);
     }
 }

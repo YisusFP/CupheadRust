@@ -20,7 +20,7 @@ pub fn step(g: &mut DjimmiState, dt: f32) {
         g.column_wait -= dt;
         if g.column_wait <= 0.0 && spawn(g) {
             g.column_count += 1;
-            g.column_wait = p.obelisk_delay;
+            g.column_wait = p.obelisk_delay + COLUMN_LAG;
         }
     } else if g.columns.active().iter().all(|c| !c.on || c.x <= -640.0) {
         g.enter(Stage::Coffin);
@@ -40,7 +40,7 @@ fn spawn(g: &mut DjimmiState) -> bool {
         let (vx, vy) = rotate(0.0, 1.0, a * 0.5 - 90.0);
         c.ball = true;
         c.gap = p.obelisk_speed * p.obelisk_delay;
-        c.bx = -c.gap * 0.5;
+        c.bx = BALL_START_X;
         c.by = rand_range(&mut g.rng, -210.0, 210.0);
         (c.bvx, c.bvy) = (vx * p.bouncer_speed, vy * p.bouncer_speed);
     }
@@ -63,15 +63,17 @@ pub fn update_objects(g: &mut DjimmiState, dt: f32) {
         c.x -= speed * dt;
         if c.ball {
             // rebota entre su columna y la anterior (paredes relativas) y entre techo y suelo
-            let (lo, hi) = (-c.gap + BLOCK_HALF.0 + BALL_R, -BLOCK_HALF.0 - BALL_R);
+            let (lo, hi) = (-c.gap + BLOCK_HALF.0 + BALL_R, BALL_RIGHT);
             c.bx += c.bvx * dt;
             c.by += c.bvy * dt;
             if (c.bx < lo && c.bvx < 0.0) || (c.bx > hi && c.bvx > 0.0) {
                 c.bvx = -c.bvx;
             }
+            c.bx = c.bx.min(hi);
             if (c.by < BALL_GROUND && c.bvy < 0.0) || (c.by > BALL_CEILING && c.bvy > 0.0) {
                 c.bvy = -c.bvy;
             }
+            c.by = c.by.clamp(BALL_GROUND, BALL_CEILING);
         }
         c.on = c.x > COLUMN_END_X;
     }

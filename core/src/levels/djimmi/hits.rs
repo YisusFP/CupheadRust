@@ -1,6 +1,6 @@
 //! Colisiones: objetivo del jefe segun la etapa, peligros contra la caja del avion, parry y muerte por contacto.
 use super::consts::*;
-use super::shots::T_SKULL;
+use super::shots::{T_GEM, T_GEM_BIG, T_SKULL, T_SPREAD};
 use super::state::*;
 use super::{coffin, giant, pillars};
 use crate::levels::common::{box_box, circle_box, obb_box};
@@ -32,7 +32,7 @@ pub fn boss_box(g: &DjimmiState) -> Option<Rect> {
 }
 
 pub fn mummy_box(m: &Mummy) -> Rect {
-    (m.m.x, m.m.y, MUMMY_BOX.0, MUMMY_BOX.1)
+    at(m.m.x, m.m.y, MUMMY_BOX)
 }
 
 /// El titere pequeño recibe balas cuando termina su entrada.
@@ -57,7 +57,22 @@ fn shot_touches(s: &crate::levels::common::Proj, b: Rect) -> bool {
     if s.kind == 0 {
         return false;
     }
-    if s.tag == T_SKULL { overlaps(at(s.x, s.y, SKULL_BOX), b) } else { circle(s.x, s.y, s.r, b) }
+    match s.tag {
+        T_SKULL => overlaps(at(s.x, s.y, SKULL_BOX), b),
+        T_SPREAD => overlaps((s.x, s.y, SPREAD_HALF.0, SPREAD_HALF.1), b),
+        T_GEM | T_GEM_BIG => {
+            let (x, y) = gem_center(s);
+            circle(x, y, s.r, b)
+        }
+        _ => circle(s.x, s.y, s.r, b),
+    }
+}
+
+/// Centro del collider de una joya (el desfase gira con su velocidad).
+pub fn gem_center(s: &crate::levels::common::Proj) -> (f32, f32) {
+    let (_, ox, oy) = GEM_SHAPES[s.bounces as usize % GEM_SHAPES.len()];
+    let (dx, dy) = crate::levels::proj::rotate(ox, oy, crate::levels::proj::angle_of(s.vx, s.vy));
+    (s.x + dx, s.y + dy)
 }
 
 fn sword_touches(s: &Sword, b: Rect) -> bool {
@@ -137,7 +152,7 @@ pub fn try_parry(g: &mut DjimmiState) -> bool {
         s.on = false;
         return true;
     }
-    let mummy = g.mummies.active_mut().iter_mut().find(|m| m.m.alive && m.pink && near(m.m.x, m.m.y, MUMMY_BOX.1));
+    let mummy = g.mummies.active_mut().iter_mut().find(|m| m.m.alive && m.pink && near(m.m.x, m.m.y, MUMMY_BOX.3));
     if let Some(m) = mummy {
         m.m.alive = false;
         return true;

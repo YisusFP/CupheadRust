@@ -43,8 +43,9 @@ pub fn puppet_leave(g: &mut DjimmiState) {
     if t >= PUPPET_RISE {
         let (x, y) = (g.bx + TINY_OFFSET.0, PUPPET_TOP + TINY_OFFSET.1);
         let cue = super::marionette::tiny_cue(g);
-        let down = rand_bool(&mut g.rng);
-        g.tiny = Tiny { on: true, x, y, sx: x, sy: y, hp: g.props.mini_hp, down, cue, ..Default::default() };
+        // empieza apuntando abajo (270 grados) o arriba (90)
+        let aim = if rand_bool(&mut g.rng) { 6 } else { 2 };
+        g.tiny = Tiny { on: true, x, y, sx: x, sy: y, hp: g.props.mini_hp, aim, cue, ..Default::default() };
         g.enter(Stage::GiantIntro);
     }
 }
@@ -207,7 +208,7 @@ fn tiny(g: &mut DjimmiState, dt: f32) {
         return;
     }
     m.t += dt;
-    let end = (PYRAMID_PIVOT.0, PYRAMID_PIVOT.1 + 145.0);
+    let end = (PYRAMID_PIVOT.0 + TINY_STOP.0, PYRAMID_PIVOT.1 + TINY_STOP.1);
     match m.stage {
         // Puppet_Intro
         0 if m.t >= TINY_INTRO + 0.5 => (m.stage, m.t) = (1, 0.0),
@@ -219,29 +220,14 @@ fn tiny(g: &mut DjimmiState, dt: f32) {
                 (m.stage, m.t) = (2, -TINY_WARNING);
             }
         }
-        2 if m.t >= p.mini_shoot_delay => (m.stage, m.t) = (3, 0.0),
+        2 if m.t >= p.mini_shoot_delay + TINY_LAG => (m.stage, m.t) = (3, 0.0),
         3 => {
             if m.t - dt < TINY_EVENT && m.t >= TINY_EVENT {
-                // abanico de cinco angulos que va y vuelve
-                let ang = 180.0 - 60.0 + 30.0 * m.aim as f32;
-                let (ux, uy) = rotate(1.0, 0.0, ang);
-                let pink = m.cue.next(super::marionette::TINY_STRING) == "P";
-                let v = (ux * p.mini_bullet_speed, uy * p.mini_bullet_speed);
-                let at = (m.x, m.y + TINY_BOX.1);
-                if m.down {
-                    m.aim = m.aim.saturating_sub(1)
-                } else {
-                    m.aim = (m.aim + 1).min(4)
-                }
-                if m.aim == 0 {
-                    m.down = false;
-                } else if m.aim == 4 {
-                    m.down = true;
-                }
-                shots::add(g, T_TINY, pink, at, v, PUPPET_R);
+                tiny_shot(g, &mut m);
             }
-            if m.t >= TINY_SHOOT {
-                (m.stage, m.t) = (2, 0.0);
+            // el siguiente disparo cuenta desde este disparador, no desde el final del clip
+            if m.t >= p.mini_shoot_delay + TINY_LAG - 0.001 {
+                m.t = 0.0;
             }
         }
         // muerto: sube y desaparece
@@ -252,4 +238,15 @@ fn tiny(g: &mut DjimmiState, dt: f32) {
         _ => {}
     }
     g.tiny = m;
+}
+
+/// Gira en circulo completo: 45 grados por tiro, antihorario si las piramides van en sentido horario.
+fn tiny_shot(g: &mut DjimmiState, m: &mut Tiny) {
+    let k = (m.aim % 8) as usize;
+    let (ux, uy) = rotate(1.0, 0.0, 45.0 * k as f32);
+    let pink = m.cue.next(super::marionette::TINY_STRING) == "P";
+    let v = (ux * g.props.mini_bullet_speed, uy * g.props.mini_bullet_speed);
+    let at = (m.x + TINY_MUZZLE[k].0, m.y + TINY_MUZZLE[k].1);
+    m.aim = if g.clockwise { (m.aim + 1) % 8 } else { (m.aim + 7) % 8 };
+    shots::add(g, T_TINY, pink, at, v, PUPPET_R);
 }

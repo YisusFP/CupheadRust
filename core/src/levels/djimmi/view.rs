@@ -179,6 +179,8 @@ impl DjimmiView {
             };
             let p = self.push(kind, (s.x, s.y, s.r, s.r));
             (p.t, p.pink, p.angle) = (s.t, s.kind == 2, crate::math::atan2f(s.vy, s.vx));
+            // en las joyas, la variante elige el tamaño (indice de GEM_SHAPES)
+            p.variant = s.bounces;
         }
         for s in g.swords.active().iter().filter(|s| s.on) {
             let p = self.push(PieceKind::Sword, (s.x, s.y, SWORD_BOX.2, SWORD_BOX.3));

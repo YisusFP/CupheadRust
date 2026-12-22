@@ -10,7 +10,7 @@ pub fn step(g: &mut DjimmiState, player: (f32, f32), shrunk: bool, dt: f32) {
     let phase = g.life.phase;
     match g.stage {
         Stage::Intro => {
-            if g.st >= INTRO_LEN + g.props.intro_hesitate + INTRO_END_LEN {
+            if g.st >= INTRO_LEN + g.props.intro_hesitate {
                 let attack = g.treasure_deck.next(&mut g.rng);
                 g.enter(Stage::Treasure);
                 treasure::start(g, attack);
