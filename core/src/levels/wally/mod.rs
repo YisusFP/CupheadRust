@@ -5,18 +5,18 @@
 //! - `props.rs`: los valores de Unity por dificultad; `flow.rs`: el estado segun la vida y la lista de patrones;
 //! - `house.rs`: el cuco en su casa (huevos, laseres, silbato y plumas); `flock.rs`: los pajaritos;
 //! - `son.rs`: el hijo y su orbita de huevos; `stretcher.rs`: camilla, enfermeras y basura; `heart.rs`: el corazon;
-//! - `shots.rs`: todos los proyectiles enemigos; `boxes.rs`: cajas de golpe;
+//! - `shots.rs`: todos los proyectiles enemigos; `boxes.rs`: cajas de golpe; `poses.rs`: colliders por clip;
 //! - `hits.rs`: dano, parry y contacto; `pweapons.rs`: armas del avion; `plane.rs`: el enganche del avion;
 //! - `view.rs`: lo que hace falta para dibujar un cuadro.
 //!
-//! Fuentes: `FlyingBirdLevel*.cs`, `LevelProperties.FlyingBird`, prefabs, escena y eventos de los `.anim`.
-//! Sin trazas de Steam: nada esta verificado contra el juego corriendo.
+//! Fuentes: `FlyingBirdLevel*.cs`, `LevelProperties.FlyingBird`, prefabs, escena y eventos de los `.anim`; cajas,
+//! trayectorias y tiempos calibrados contra las trazas de Steam `trace_flyingbird_20261221_*` (Regular).
 //!
 //! Aproximado o distinto de Unity:
 //! - las plumas no salen en ninguna lista de patrones del C#; aqui son el ataque de la casilla `Default` (silbato);
 //! - los pajaritos no disparan (`Shoot()` esta vacio en el C#); el ultimo de cada tanda es rosa;
-//! - cajas de laser y pluma, zona que recibe balas en la casa y en la camilla, caida de la casa (200 px/s);
-//! - las animaciones solo cuentan como duraciones; las torretas (`active = false` siempre) no se portan.
+//! - Simple y Expert no tienen traza: usan los mismos clips y sus valores del C#;
+//! - las torretas (`active = false` siempre) no se portan.
 use super::common::*;
 use super::platform::Ease;
 use super::seq::uwait;
@@ -30,6 +30,7 @@ mod heart;
 mod hits;
 mod house;
 mod plane;
+mod poses;
 mod props;
 mod pweapons;
 mod shots;
@@ -64,7 +65,7 @@ const N_FLOCK: usize = 10;
 
 /// Donde esta el jefe grande (`WallyState::form`).
 const HOUSE: u8 = 0;
-/// La casa se derrumba (`BirdFall`).
+/// La casa muere donde esta (`BirdFall`: en Steam no llega a caer).
 const FALLING: u8 = 1;
 /// Fuera de escena: pelea el hijo.
 const GONE: u8 = 2;

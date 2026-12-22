@@ -53,9 +53,14 @@ impl Kind {
     }
 }
 
-/// Caja del `HandBullet` (laser de la casa) y de la pluma: semiejes.
+/// Caja del `HandBullet` (laser de la casa) y de la pluma, giradas con su rumbo: semiejes y cuanto queda el
+/// centro a la derecha del rumbo.
 pub const LASER_HALF: (f32, f32) = (50.0, 30.0);
-pub const FEATHER_HALF: (f32, f32) = (50.0, 7.5);
+pub const FEATHER_HALF: (f32, f32) = (50.0, 8.0);
+const LASER_SIDE: f32 = 7.0;
+const FEATHER_SIDE: f32 = 5.0;
+/// El collider de la pildora queda 2 px arriba de su `transform`.
+const PILL_UP: f32 = 2.0;
 /// El huevo se rompe al llegar a `Level.Left`; los cascarones salen 42 px a la derecha.
 const EGG_BREAK_X: f32 = -640.0;
 const SHELL_DX: f32 = 42.0;
@@ -147,7 +152,19 @@ impl WallyState {
     }
 }
 
-/// Angulo (radianes) de una pluma, para su caja girada.
+/// Centro del collider.
+pub fn center(s: &Proj) -> (f32, f32) {
+    let side = match Kind::from_tag(s.tag) {
+        Kind::Laser => LASER_SIDE,
+        Kind::Feather => FEATHER_SIDE,
+        Kind::Pill | Kind::PinkPill => return (s.x, s.y + PILL_UP),
+        _ => return (s.x, s.y),
+    };
+    let h = heading(s);
+    (s.x - sinf(h) * side, s.y + cosf(h) * side)
+}
+
+/// Angulo (radianes) del rumbo, para las cajas giradas.
 pub fn heading(s: &Proj) -> f32 {
     angle_of(s.vx, s.vy) * PI / 180.0
 }

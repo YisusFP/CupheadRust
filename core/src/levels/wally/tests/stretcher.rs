@@ -67,8 +67,7 @@ fn garbage_and_heart_alternate_and_the_heart_is_the_only_target_while_out() {
             heart |= game_ref(s).heart.on;
             garbage && heart
         });
-        run_until(&mut s, 40.0, "corazon", |s| game_ref(s).heart.on && game_ref(s).heart.scale >= 1.0);
-        assert!(shots(&s, Kind::Heart) >= 3);
+        run_until(&mut s, 40.0, "abanico del corazon", |s| game_ref(s).heart.on && shots(s, Kind::Heart) >= 3);
         let g = game_ref(&s);
         let body = (g.x + 60.0, g.y - 50.0);
         let (hx, hy, _) = g.heart_circle();

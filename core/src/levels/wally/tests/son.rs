@@ -8,7 +8,7 @@ pub fn to_son(s: &mut GameState) {
 }
 
 #[test]
-fn the_house_falls_without_taking_damage_and_releases_the_son() {
+fn the_house_dies_in_place_without_taking_damage_and_releases_the_son() {
     let mut s = new_fight(DIFF_NORMAL, 11);
     set_life(&mut s, 0.519);
     frame(&mut s, &idle_input());
@@ -36,7 +36,7 @@ fn son_spins_spiked_eggs_and_shoots_a_pink_laser() {
     for (diff, eggs) in [(DIFF_EASY, 4), (DIFF_NORMAL, 5), (DIFF_HARD, 6)] {
         let mut s = new_fight(diff, 13);
         to_son(&mut s);
-        run_until(&mut s, 2.0, "huevos", |s| game_ref(s).son.eggs_t > 0.5);
+        run_until(&mut s, 3.0, "huevos", |s| game_ref(s).son.t > 1.8);
         assert_eq!(game_ref(&s).son_eggs().iter().flatten().count(), eggs);
         run_until(&mut s, 12.0, "laser", |s| shots(s, Kind::SonLaser) == 1);
         let p = *game_ref(&s).shots.active().iter().find(|p| p.tag == Kind::SonLaser as u8).unwrap();

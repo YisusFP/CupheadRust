@@ -13,10 +13,15 @@ const BED_LEFT: f32 = -240.0;
 pub const NURSE_ROOTS: [(f32, f32); 2] = [(-408.0, 201.0), (362.0, 198.0)];
 /// `ShootLeft/ShootRight` del clip de ataque.
 const NURSE_EVENT: f32 = 0.5417;
-/// `garbage_start` y `stretcher_garbage`.
-const GARBAGE_IN: f32 = 0.3333;
-const GARBAGE_SHOT: f32 = 0.3333;
-const GARBAGE_ROOT: (f32, f32) = (225.0, 23.0);
+/// `garbage_start`, `stretcher_garbage` (dispara al acabar), lo que sigue tras el ultimo tiro y `garbage_end`.
+const GARBAGE_IN: f32 = 20.0 / 60.0;
+const GARBAGE_SHOT: f32 = 20.0 / 60.0;
+const GARBAGE_TAIL: f32 = 30.0 / 60.0;
+/// Entre tiros pasan 40 cuadros en Regular (`garbageShotDelay` 0.5): 20 del clip y esto menos 10.
+const GARBAGE_TRIM: f32 = 10.0 / 60.0;
+const GARBAGE_ROOT: (f32, f32) = (225.0, 40.0);
+/// Cuadros desde que la camilla llega hasta la primera tanda de enfermeras.
+const NURSE_FIRST: f32 = 21.0 / 60.0;
 /// `Stretcher::act`.
 pub const REST: u8 = 0;
 pub const DUMPING: u8 = 1;
@@ -28,6 +33,10 @@ pub struct Stretcher {
     pub step: u8,
     pub t: f32,
     pub wait: f32,
+    /// Reloj del clip en curso, cuando salio el ultimo tiro y si el reposo viene de `garbage_end`.
+    pub clip_t: f32,
+    pub shot_at: f32,
+    pub after_dump: bool,
     /// Camilla: reloj, origen y si va a la derecha.
     move_t: f32,
     from: f32,
@@ -58,6 +67,7 @@ impl WallyState {
         self.form = STRETCHER;
         self.idle = 1.0;
         let b = &mut self.bed;
+        b.nurse_wait = NURSE_FIRST;
         b.right = rand_bool(rng);
         (b.from, b.move_t) = (self.x, 0.0);
         b.group = rand_int(rng, 0, p.nurses.counts.len() as i32) as u8;
@@ -68,6 +78,7 @@ impl WallyState {
 
     pub(super) fn step_stretcher(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
         self.bed.t += dt;
+        self.bed.clip_t += dt;
         if self.form == REVIVING {
             let time = self.props().floating[REVIVAL].time;
             let k = Ease::InOutSine.apply((self.bed.t / time).min(1.0));
@@ -78,7 +89,8 @@ impl WallyState {
             }
             return;
         }
-        if self.bed.act != SPITTING_HEART {
+        // solo se detiene con el corazon fuera y mientras cierra la boca
+        if self.bed.act != SPITTING_HEART || !matches!(self.bed.step, 1 | 2) {
             self.step_bed(dt);
         }
         self.step_nurses(dt);
@@ -112,6 +124,7 @@ impl WallyState {
                 let (lo, hi) = g.shots;
                 let b = &mut self.bed;
                 (b.act, b.step, b.wait) = (DUMPING, 0, uwait(GARBAGE_IN));
+                (b.clip_t, b.after_dump) = (0.0, false);
                 b.left = if rand_bool(rng) { hi } else { lo };
                 b.speed_x = g.speed_x;
             }
@@ -153,14 +166,17 @@ impl WallyState {
                 self.bed.speed_x += g.speed_x_inc;
                 self.bed.left = self.bed.left.saturating_sub(1);
                 if self.bed.left == 0 {
-                    self.bed.step = 2;
-                    self.bed.wait = rand_range(&mut state.rng, g.hesitate.0, g.hesitate.1);
+                    (self.bed.step, self.bed.wait) = (2, uwait(GARBAGE_TAIL));
+                    self.bed.shot_at = self.bed.clip_t;
                 } else {
                     self.bed.step = 0;
-                    self.bed.wait = uwait(g.shot_delay);
+                    self.bed.wait = uwait((g.shot_delay - GARBAGE_TRIM).max(0.0));
                 }
             }
-            _ => (self.bed.act, self.idle) = (REST, 0.0),
+            _ => {
+                (self.bed.act, self.bed.clip_t, self.bed.after_dump) = (REST, 0.0, true);
+                self.idle = rand_range(&mut state.rng, g.hesitate.0, g.hesitate.1);
+            }
         }
     }
 

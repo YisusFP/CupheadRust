@@ -11,14 +11,14 @@ const INTRO_LEN: f32 = 1.333;
 const SPIT_EVENT: f32 = 0.2083;
 const SPIT_LEN: f32 = 0.7083;
 const LASER_EVENT: f32 = 1.0417;
-const LASER_LEN: f32 = 2.0833;
-const WHISTLE_LEN: f32 = 2.125;
-const FEATHERS_IN: f32 = 0.4167;
-const FEATHERS_OUT: f32 = 0.125;
-const FEATHERS_REST: f32 = 0.6667;
+const LASER_LEN: f32 = 127.0 / 60.0;
+const WHISTLE_LEN: f32 = 137.0 / 60.0;
+const FEATHERS_IN: f32 = 26.0 / 60.0;
+const FEATHERS_OUT: f32 = 8.0 / 60.0;
+const FEATHERS_REST: f32 = 41.0 / 60.0;
 /// `EggRoot` y `LasersRoot` (con su giro) respecto al pajaro.
 const EGG_ROOT: (f32, f32) = (-285.0, -125.0);
-const LASER_ROOTS: [(f32, f32, f32); 3] = [(-285.0, 22.0, 10.0), (-285.0, -95.0, 0.0), (-285.0, -200.0, -10.0)];
+const LASER_ROOTS: [(f32, f32, f32); 3] = [(-285.0, 22.0, -10.0), (-285.0, -95.0, 0.0), (-285.0, -200.0, 10.0)];
 
 /// `House::act`.
 pub const INTRO: u8 = 0;
@@ -28,6 +28,16 @@ pub const LASER: u8 = 3;
 pub const WHISTLING: u8 = 4;
 pub const FEATHERING: u8 = 5;
 
+/// `House::clip`: el clip con collider propio que corre ahora (0 = el circulo de siempre).
+pub const C_NONE: u8 = 0;
+pub const C_SPIT: u8 = 1;
+pub const C_LASERS: u8 = 2;
+pub const C_WHISTLE: u8 = 3;
+pub const C_F_IN: u8 = 4;
+pub const C_F_LOOP: u8 = 5;
+pub const C_F_END: u8 = 6;
+pub const C_F_WAIT: u8 = 7;
+
 #[derive(Clone, Copy, Default)]
 pub struct House {
     pub act: u8,
@@ -35,6 +45,9 @@ pub struct House {
     step: u8,
     /// Reloj del ataque (para animarlo) y espera en curso.
     pub t: f32,
+    /// Clip en curso y su reloj.
+    pub clip: u8,
+    pub clip_t: f32,
     wait: f32,
     /// Lista elegida, entrada por la que va y disparos que le quedan.
     line: u8,
@@ -55,8 +68,13 @@ impl House {
         matches!(self.act, IDLE | SPITTING) || (self.act == FEATHERING && self.step >= 2)
     }
 
+    pub(super) fn play(&mut self, clip: u8) {
+        (self.clip, self.clip_t) = (clip, 0.0);
+    }
+
     fn begin(&mut self, act: u8, wait: f32) {
         (self.act, self.step, self.t, self.wait) = (act, 0, 0.0, wait);
+        self.play(C_NONE);
         (self.token, self.left) = (0, 0);
     }
 }
@@ -73,6 +91,7 @@ impl WallyState {
         if self.form == HOUSE {
             self.house.spit = 0.0;
             self.house.begin(WHISTLING, uwait(WHISTLE_LEN));
+            self.house.play(C_WHISTLE);
         }
     }
 
@@ -92,6 +111,7 @@ impl WallyState {
             self.step_float(dt);
         }
         self.house.t += dt;
+        self.house.clip_t += dt;
         if self.house.spit > 0.0 && expired(&mut self.house.spit, dt) {
             self.house.spit = 0.0;
             let speed = self.props().feathers.speed;
@@ -112,7 +132,8 @@ impl WallyState {
             LASER => self.step_laser(dt),
             WHISTLING => {
                 if expired(&mut self.house.wait, dt) {
-                    (self.idle, self.house.act) = (1.0, IDLE);
+                    (self.idle, self.house.act) = (0.0, IDLE);
+                    self.house.play(C_NONE);
                 }
             }
             _ => self.step_feathers(dt),
@@ -127,9 +148,13 @@ impl WallyState {
                 self.house.begin(SPITTING, 0.0);
                 self.house.line = rand_int(rng, 0, n as i32) as u8;
             }
-            Some(LASERS) => self.house.begin(LASER, LASER_EVENT),
+            Some(LASERS) => {
+                self.house.begin(LASER, LASER_EVENT);
+                self.house.play(C_LASERS);
+            }
             Some(DEFAULT) => {
                 self.house.begin(FEATHERING, uwait(FEATHERS_IN));
+                self.house.play(C_F_IN);
                 self.house.line = rand_int(rng, 0, p.feathers.lines.len() as i32) as u8;
             }
             _ => self.idle = 1.0,
@@ -166,6 +191,7 @@ impl WallyState {
             },
             1 => {
                 self.house.spit = SPIT_EVENT;
+                self.house.play(C_SPIT);
                 self.house.left = self.house.left.saturating_sub(1);
                 if self.house.left == 0 {
                     self.house.step = 0;
@@ -215,7 +241,7 @@ impl WallyState {
         match self.house.step {
             0 => match Self::entry(f.lines, self.house.line, self.house.token) {
                 Some((b'P', n)) => {
-                    (self.house.left, self.house.offset, self.house.step) = (n as u8, f.offset, 1);
+                    (self.house.left, self.house.offset, self.house.step) = (n as u8, 0.0, 1);
                 }
                 Some((_, secs)) => {
                     self.house.token += 1;
@@ -223,10 +249,14 @@ impl WallyState {
                 }
                 None => {
                     self.house.step = 2;
-                    self.house.wait = uwait(FEATHERS_OUT) + uwait(f.hesitate);
+                    self.house.wait = uwait(FEATHERS_OUT);
+                    self.house.play(C_F_END);
                 }
             },
             1 => {
+                if self.house.clip != C_F_LOOP {
+                    self.house.play(C_F_LOOP);
+                }
                 self.fire_feathers();
                 let first = !core::mem::replace(&mut self.house.feathered, true);
                 self.house.wait = uwait(if first { f.first_delay } else { f.shot_delay });
@@ -236,16 +266,21 @@ impl WallyState {
                     self.house.token += 1;
                 }
             }
-            2 => (self.house.step, self.house.wait) = (3, uwait(FEATHERS_REST)),
+            2 => {
+                (self.house.step, self.house.wait) = (3, uwait(f.hesitate));
+                self.house.play(C_F_WAIT);
+            }
+            3 => {
+                (self.house.step, self.house.wait) = (4, uwait(FEATHERS_REST));
+                self.house.play(C_NONE);
+            }
             _ => (self.idle, self.house.act) = (0.0, IDLE),
         }
     }
 }
 
-/// `BirdFall` + `die_cr`: baja hasta 0..100, corre la muerte y suelta al hijo.
-const FALL_SPEED: f32 = 200.0;
-const FALL_Y: f32 = 50.0;
-const DEATH_EXPLODED: f32 = 1.875;
+/// `bird_death`: muere donde esta y a los 150 cuadros sale el hijo desde ahi (`OnDeathExploded`).
+const DEATH_EXPLODED: f32 = 150.0 / 60.0;
 
 impl WallyState {
     pub(super) fn start_fall(&mut self, state: &mut GameState) {
@@ -258,14 +293,8 @@ impl WallyState {
     }
 
     pub(super) fn step_fall(&mut self, state: &mut GameState, dt: f32) {
-        let dy = FALL_Y - self.y;
-        if dy.abs() > FALL_SPEED * dt {
-            self.y += FALL_SPEED * dt * if dy > 0.0 { 1.0 } else { -1.0 };
-            return;
-        }
-        self.y = FALL_Y;
         self.house.t += dt;
-        if self.house.t >= DEATH_EXPLODED {
+        if self.house.t >= DEATH_EXPLODED - 1e-4 {
             self.form = GONE;
             boom(state, self.x, self.y);
             self.spawn_son(&mut state.rng);

@@ -1,7 +1,7 @@
 //! Lo que hace falta para dibujar un cuadro de Wally, sin tocar la simulacion.
 //!
 //! `WallyView` es `#[repr(C)]`, `Copy` y sin punteros (igual en PC y PSP). Las piezas van de atras hacia adelante.
-use super::shots::{FEATHER_HALF, Kind, LASER_HALF};
+use super::shots::{FEATHER_HALF, Kind, LASER_HALF, center};
 use super::*;
 use crate::plane::projectiles::{MAX_BEX, MAX_BOMBS, MAX_BOOMS, MAX_EX};
 
@@ -144,7 +144,8 @@ impl WallyView {
             ..WallyPiece::default()
         };
         for b in g.birds.active().iter().filter(|b| b.alive) {
-            let mut p = piece(P_BIRD, b.x + flock::OFF_X, b.y, flock::R, flock::R);
+            let (cx, cy) = flock::center(b);
+            let mut p = piece(P_BIRD, cx, cy, flock::R, flock::R);
             (p.t, p.pink, p.flash) = (b.t, b.tag == flock::PINK, b.flash > 0.0);
             self.push(p);
         }
@@ -157,7 +158,8 @@ impl WallyView {
                 Kind::Feather => FEATHER_HALF,
                 _ => (s.r, s.r),
             };
-            let mut p = piece(s.tag, s.x, s.y, hw, hh);
+            let (x, y) = center(s);
+            let mut p = piece(s.tag, x, y, hw, hh);
             (p.vx, p.vy, p.t, p.pink) = (s.vx, s.vy, s.t, s.kind == 2);
             self.push(p);
         }

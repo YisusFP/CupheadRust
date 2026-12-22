@@ -5,6 +5,7 @@ use super::shots::Kind;
 use super::*;
 use std::boxed::Box;
 
+mod calib;
 mod fight;
 mod house;
 mod plane;

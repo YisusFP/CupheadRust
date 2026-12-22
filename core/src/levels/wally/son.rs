@@ -16,8 +16,14 @@ pub const LEAVING: u8 = 3;
 /// `ShootProjectile` y duracion del clip `small_bird_shoot`.
 const SHOOT_EVENT: f32 = 0.5;
 const SHOOT_LEN: f32 = 0.8333;
-/// Muerte + `yield return WaitForSeconds(1)` antes de irse.
-const DEATH_WAIT: f32 = 1.333;
+/// Muerte antes de irse: con `leave` da los 184 cuadros medidos hasta que asoma la camilla.
+const DEATH_WAIT: f32 = 64.0 / 60.0;
+/// Empieza a moverse, salen los huevos y sus colliders (cuadros desde que aparece).
+const START: f32 = 95.0 / 60.0;
+const EGGS_AT: f32 = 34.0 / 60.0;
+const EGGS_LIVE: f32 = 102.0 / 60.0;
+/// Espera del giro `bird_turn` en cada extremo, izquierdo y derecho.
+const TURN: (f32, f32) = (17.0 / 60.0, 14.0 / 60.0);
 const RIGHT_X: f32 = 520.0;
 const TOP_Y: f32 = 260.0;
 const BOTTOM_Y: f32 = -230.0;
@@ -58,7 +64,7 @@ impl SonBird {
 
 fn leg(l: &mut (f32, f32, f32, f32), dt: f32) -> (f32, bool) {
     l.2 += dt;
-    let p = (l.2 / l.3.max(dt)).min(1.0);
+    let p = (l.2.max(0.0) / l.3.max(dt)).min(1.0);
     (l.0 + (l.1 - l.0) * Ease::InOutSine.apply(p), p >= 1.0)
 }
 
@@ -95,7 +101,7 @@ impl WallyState {
     pub(super) fn son_eggs(&self) -> [Option<(f32, f32)>; 6] {
         let mut out = [None; 6];
         let s = &self.son;
-        if s.st != ALIVE || s.eggs_t < 0.0 {
+        if s.st != ALIVE || s.eggs_t < 0.0 || s.t < EGGS_LIVE - 1e-4 {
             return out;
         }
         let p = self.props().son;
@@ -145,21 +151,21 @@ impl WallyState {
 
     fn step_son_fight(&mut self, player: (f32, f32), dt: f32) {
         let p = self.props().son;
-        let before = self.son.t;
         self.son.t += dt;
         if self.son.eggs_t >= 0.0 {
             self.son.eggs_t += dt;
-        } else if before >= 1.0 {
+        } else if self.son.t >= EGGS_AT {
             self.son.eggs_t = 0.0;
         }
-        if self.son.t < 2.0 {
+        if self.son.t <= START + 1e-4 {
             return;
         }
         let (x, done) = leg(&mut self.son.x_leg, dt);
         self.son.x = x;
         if done {
             let to = if self.son.x_leg.1 == p.min_x { RIGHT_X } else { p.min_x };
-            self.son.x_leg = (x, to, 0.0, p.time_x);
+            let turn = if to > x { TURN.0 } else { TURN.1 };
+            self.son.x_leg = (x, to, -turn, p.time_x);
             self.son.dir = if to > x { -1.0 } else { 1.0 };
         }
         let (y, done) = leg(&mut self.son.y_leg, dt);
@@ -177,7 +183,8 @@ impl WallyState {
                 self.spawn_shot(Kind::SonLaser, from.0, from.1, ux * p.shot_speed, uy * p.shot_speed);
             }
             if self.son.shoot_t >= SHOOT_LEN {
-                (self.son.shoot_t, self.son.wait) = (-1.0, uwait(p.shot_delay));
+                // la pausa corre desde el disparo: entre lasers pasan ~450 cuadros
+                (self.son.shoot_t, self.son.wait) = (-1.0, uwait(p.shot_delay - (SHOOT_LEN - SHOOT_EVENT)));
             }
         } else if expired(&mut self.son.wait, dt) {
             // gira si el jugador quedo a su espalda

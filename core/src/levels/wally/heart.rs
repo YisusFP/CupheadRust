@@ -8,8 +8,8 @@ use crate::math::{atan2f, cosf, sinf};
 use core::f32::consts::PI;
 
 /// `stretcher_regurgitate_start` (evento `OpenHeart` al final) y `regurgitate_end`.
-const OPEN: f32 = 0.75;
-const CLOSE: f32 = 0.375;
+const OPEN: f32 = 45.0 / 60.0;
+const CLOSE: f32 = 23.0 / 60.0;
 /// `Bird/Heart`, su circulo (a escala 1) y la escala con la que sale.
 const ROOT: (f32, f32) = (180.0, -51.0);
 pub const OFF: (f32, f32) = (15.0, 5.0);
@@ -28,7 +28,7 @@ pub struct HeartPart {
     pub scale: f32,
     falling: bool,
     pub face_right: bool,
-    /// Disparo: paso, abanico dentro de la tanda y espera.
+    /// Disparo: paso, abanicos que ya salieron y espera.
     step: u8,
     shot: u8,
     wait: f32,
@@ -41,6 +41,7 @@ pub struct HeartPart {
 impl WallyState {
     pub(super) fn start_heart_attack(&mut self) {
         (self.bed.act, self.bed.step, self.bed.wait) = (SPITTING_HEART, 0, uwait(OPEN));
+        (self.bed.clip_t, self.bed.after_dump) = (0.0, false);
     }
 
     pub(super) fn step_regurgitate(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
@@ -49,13 +50,18 @@ impl WallyState {
             0 => {
                 if expired(&mut self.bed.wait, dt) {
                     self.open_heart(&mut state.rng, player);
-                    self.bed.step = 1;
+                    (self.bed.step, self.bed.clip_t) = (1, 0.0);
                 }
             }
             1 => {
                 if !self.heart.on {
-                    self.bed.step = 2;
-                    self.bed.wait = uwait(CLOSE) + rand_range(&mut state.rng, p.hesitate.0, p.hesitate.1);
+                    (self.bed.step, self.bed.wait, self.bed.clip_t) = (2, uwait(CLOSE), 0.0);
+                }
+            }
+            2 => {
+                if expired(&mut self.bed.wait, dt) {
+                    let wait = rand_range(&mut state.rng, p.hesitate.0, p.hesitate.1);
+                    (self.bed.step, self.bed.wait, self.bed.clip_t) = (3, wait, 0.0);
                 }
             }
             _ => {
@@ -86,8 +92,6 @@ impl WallyState {
             col,
             fans: 0,
         };
-        // `FireSpreadshot` inmediato al salir
-        self.fire_spread(player);
     }
 
     pub(super) fn step_heart(&mut self, player: (f32, f32), dt: f32) {
@@ -110,24 +114,17 @@ impl WallyState {
                 return;
             }
         }
-        if !expired(&mut h.wait, dt) {
+        if h.shot >= p.shots || !expired(&mut h.wait, dt) {
             return;
         }
-        match h.step {
-            0 => {
-                let row = p.delays[h.row as usize % p.delays.len()];
-                h.wait = uwait(num(row.split(',').nth(h.col as usize).unwrap_or("1")));
-                h.step = 1;
-            }
-            1 => (h.step, h.wait) = (2, uwait(SHOT_PAUSE)),
-            _ => {
-                h.step = 0;
-                h.shot += 1;
-                if h.shot >= p.shots {
-                    h.shot = 0;
-                }
-                self.fire_spread(player);
-            }
+        // `spreadShot_cr`: espera de `shootString`, 0.125 s y dispara; `shotCount` veces
+        if h.step == 0 {
+            let row = p.delays[h.row as usize % p.delays.len()];
+            let secs = num(row.split(',').nth(h.col as usize).unwrap_or("1"));
+            (h.step, h.wait) = (1, secs + SHOT_PAUSE - dt);
+        } else {
+            (h.step, h.shot) = (0, h.shot + 1);
+            self.fire_spread(player);
         }
     }
 
@@ -138,16 +135,17 @@ impl WallyState {
         let n = p.counts[h.fans as usize % p.counts.len()];
         let aim = atan2f(player.1 - h.y, player.0 - h.x) * 180.0 / PI;
         let from_x = h.x + if h.face_right { MUZZLE_X } else { -MUZZLE_X };
+        // primero se recorta la punteria al lado al que mira y despues se abre el abanico
+        let mut base = crate::math::wrap_degrees(aim);
+        if h.face_right && base.abs() > 90.0 {
+            base = 180.0 - base;
+        }
+        if !h.face_right && base > -90.0 && base < 90.0 {
+            base = -180.0 - base;
+        }
         for i in 0..n {
             let t = if n > 1 { i as f32 / (n - 1) as f32 } else { 0.5 };
-            let mut a = aim + p.spread.0 + (p.spread.1 - p.spread.0) * t - p.spread.1 * 0.5;
-            a = crate::math::wrap_degrees(a);
-            if h.face_right && a.abs() > 90.0 {
-                a = 180.0 - a;
-            }
-            if !h.face_right && a > -90.0 && a < 90.0 {
-                a = -180.0 - a;
-            }
+            let a = base + p.spread.0 + (p.spread.1 - p.spread.0) * t - p.spread.1 * 0.5;
             let rad = a * PI / 180.0;
             self.spawn_shot(Kind::Heart, from_x, h.y, cosf(rad) * p.shot_speed, sinf(rad) * p.shot_speed);
         }

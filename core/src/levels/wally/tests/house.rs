@@ -59,7 +59,7 @@ fn lasers_are_a_three_way_fan_and_the_bird_stops_floating() {
     let v: std::vec::Vec<(f32, f32)> =
         game_ref(&s).shots.active().iter().filter(|p| p.tag == Kind::Laser as u8).map(|p| (p.vx, p.vy)).collect();
     assert!(v.iter().all(|v| v.0 < 0.0));
-    assert!(v[0].1 < 0.0 && v[1].1 == 0.0 && v[2].1 > 0.0, "{v:?}");
+    assert!(v[0].1 > 0.0 && v[1].1 == 0.0 && v[2].1 < 0.0, "{v:?}");
     run_until(&mut s, 4.0, "vuelve", |s| game_ref(s).house.act == IDLE || game_ref(s).house.act == SPITTING);
 }
 
@@ -104,7 +104,7 @@ fn a_bird_dies_after_two_peashots_without_touching_boss_life() {
     let hp = game_ref(&s).life.hp;
     let b = *game_ref(&s).birds.active().iter().find(|b| b.alive).unwrap();
     for _ in 0..2 {
-        assert!(circle_hits(&mut s, b.x + flock::OFF_X, b.y, 1.0));
+        assert!(circle_hits(&mut s, flock::center(&b).0, flock::center(&b).1, 1.0));
         assert!(game_ref(&s).target > 0 && target_damageable(&s));
         apply_damage(&mut s, 4.0);
     }

@@ -1,5 +1,5 @@
 //! Balas del jugador contra el jefe y los pajaritos, y peligros contra la caja del avion.
-use super::shots::{FEATHER_HALF, Kind, LASER_HALF, heading};
+use super::shots::{FEATHER_HALF, Kind, LASER_HALF, center, heading};
 use super::*;
 use crate::plane::PARRY_RADIUS;
 
@@ -48,7 +48,8 @@ impl WallyState {
             });
         }
         let b = self.birds.all()[id as usize - 1];
-        b.alive && p.hits_circle(b.x + flock::OFF_X, b.y, flock::R)
+        let (x, y) = flock::center(&b);
+        b.alive && p.hits_circle(x, y, flock::R)
     }
 
     /// Centro del blanco `id`, si recibe balas.
@@ -57,7 +58,7 @@ impl WallyState {
             return self.boss_boxes().into_iter().flatten().next().map(|b| (b.x, b.y));
         }
         let b = self.birds.all()[id as usize - 1];
-        b.alive.then_some((b.x + flock::OFF_X, b.y))
+        b.alive.then_some(flock::center(&b))
     }
 
     pub(super) fn first_hit(&self, p: Probe) -> Option<u8> {
@@ -67,10 +68,11 @@ impl WallyState {
 
     /// El collider de un proyectil enemigo contra la caja del avion.
     fn shot_touches(s: &Proj, bx: f32, by: f32, hw: f32, hh: f32) -> bool {
+        let (x, y) = center(s);
         match Kind::from_tag(s.tag) {
-            Kind::Laser => box_box(s.x, s.y, LASER_HALF.0, LASER_HALF.1, bx, by, hw, hh),
-            Kind::Feather => obb_box(s.x, s.y, FEATHER_HALF.0, FEATHER_HALF.1, heading(s), bx, by, hw, hh),
-            _ => circle_box(s.x, s.y, s.r, bx, by, hw, hh),
+            Kind::Laser => obb_box(x, y, LASER_HALF.0, LASER_HALF.1, heading(s), bx, by, hw, hh),
+            Kind::Feather => obb_box(x, y, FEATHER_HALF.0, FEATHER_HALF.1, heading(s), bx, by, hw, hh),
+            _ => circle_box(x, y, s.r, bx, by, hw, hh),
         }
     }
 
@@ -88,12 +90,13 @@ impl WallyState {
         if self.life.dead {
             return hit;
         }
-        hit |=
-            self.birds.active().iter().any(|b| b.alive && circle_box(b.x + flock::OFF_X, b.y, flock::R, x, y, hw, hh));
+        hit |= self.birds.active().iter().any(|b| {
+            let (bx, by) = flock::center(b);
+            b.alive && circle_box(bx, by, flock::R, x, y, hw, hh)
+        });
         hit |= self.son_eggs().iter().flatten().any(|&(ex, ey)| circle_box(ex, ey, son::EGG_R, x, y, hw, hh));
         hit |= self.son.fighting() && self.son_pose().box_hits_hazard(x, y, hw, hh);
-        hit |= self.form == HOUSE && self.bird_pose().box_hits_hazard(x, y, hw, hh);
-        hit |= self.form == STRETCHER && boxes::NURSES.at(self.x, self.y, 0, 0.0).box_hits_hazard(x, y, hw, hh);
+        hit |= self.body_touches(x, y, hw, hh);
         hit
     }
 
@@ -104,13 +107,15 @@ impl WallyState {
             (cx - x) * (cx - x) + (cy - y) * (cy - y) <= (r + PARRY_RADIUS) * (r + PARRY_RADIUS)
         };
         for s in self.shots.active_mut().iter_mut().filter(|s| s.kind == 2) {
-            if near(s.x, s.y, s.r) {
+            let (sx, sy) = center(s);
+            if near(sx, sy, s.r) {
                 s.kind = 0;
-                return Some((s.x, s.y));
+                return Some((sx, sy));
             }
         }
         for b in self.birds.active_mut().iter_mut().filter(|b| b.alive && b.tag == flock::PINK) {
-            if near(b.x + flock::OFF_X, b.y, flock::R) {
+            let (bx, by) = flock::center(b);
+            if near(bx, by, flock::R) {
                 b.alive = false;
                 return Some((b.x, b.y));
             }

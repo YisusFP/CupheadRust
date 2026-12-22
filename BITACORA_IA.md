@@ -43,6 +43,26 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-21 22:40 · Claude · Wally calibrado contra trazas de Steam
+- Qué (sustituye lo "aproximado" y "no se comparó" de la entrada anterior):
+  - Colliders por clip en `poses.rs`: en la casa el círculo de `Bird` se mueve y crece (hasta r131 con los láseres); en camilla reciben daño `Bird` (r147), `Head` (r83), `Top` y `Feet`. La "House Collider" solo lastima: las balas la atraviesan.
+  - La casa no cae: muere donde está 150 cuadros y de ahí sale el hijo.
+  - Láseres con los ángulos invertidos (arriba sube, abajo baja); cajas de láser y pluma giradas y descentradas 7 y 5 px.
+  - Silbato 137 cuadros sin espera extra; las plumas empiezan en 0 grados (no 23); entrada, cierre y pausa con sus duraciones.
+  - Pajaritos: salen en x=737, la primera tanda abajo, y el collider sube y baja 45 px cada 40 cuadros.
+  - Hijo: arranca a los 95 cuadros, espera el giro en cada extremo, huevos desde el cuadro 34 (lastiman desde el 102), ~450 cuadros entre láseres y 184 hasta que asoma la camilla.
+  - Camilla: sigue moviéndose al abrir la boca; basura cada 40 cuadros desde y=-70; el corazón dispara un solo abanico por salida (dos en Expert), tarde, y la puntería se recorta antes de abrirlo.
+- Por qué: trazas `trace_flyingbird_20261221_{214924,215258,215431,215448}` (Regular) y C# (`FlyingBirdLevelHeart`, `Bird`, `Nurses`).
+- Archivos: `core/src/levels/wally/` (nuevos `poses.rs`, `tests/calib.rs`), `MAPA.md`, `BITACORA_IA.md`.
+- Decisiones:
+  - Simple y Expert no tienen traza: usan las mismas poses y sus valores del C#. En basura, la pausa entre tiros es `shot_delay` menos 10 cuadros (cuadra en Regular; en Expert queda sin verificar).
+  - Píldoras: se dejan `repeat_delay` 3.0 y `main_delay` 4.0 del C#; en Steam los intervalos varían (160-211 y 226-266 cuadros), al parecer por la animación de las enfermeras.
+  - Que `Head`, `Top` y `Feet` también lastimen por contacto no está comprobado.
+- Descartado: reproducir los pequeños desfases de 1-3 cuadros por tramo de Unity en la ruta del hijo (error de hasta 6 px).
+- Verificado: `cargo test --offline --release wally` 32/32; suite completa 627 pasan y 7 fallan (devil, frogs y slime_gate, iguales que antes: faltan trazas en el worktree); `sim_chlvl` 6/6; `no_std` host; `rustfmt --check`; clippy sin avisos en `wally/`; 0 warnings. No se probó jugando en consola.
+- Estado: en `feat/wally`.
+- Pendiente: conectar `player/`, `weapons/`, `combat.rs` y `update.rs` al fusionar; dibujo en `platforms/`; trazas de Simple y Expert.
+
 ## 2026-12-21 20:55 · Claude · Wally Warbles (Isla 2, avion) en `levels/wally/`
 - Qué: jefe `LEVEL_WALLY = 15` con casa (huevos, láser, silbido, plumas en abanico), caída, hijo con órbita de huevos con púas y láser rosa, `BirdRevival` y camilla (corazón, píldoras, basura). Tres dificultades (`Simple` termina al morir el hijo). `WallyState` 3560 de 4224 B; `WallyView` 3128 B (`WallyPiece` 32 B, máximo 95 piezas).
 - Por qué: C# `LevelProperties.FlyingBird` y `FlyingBirdLevel*.cs` (solo lectura).
