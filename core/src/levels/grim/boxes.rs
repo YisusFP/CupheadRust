@@ -156,19 +156,7 @@ const METEOR_ATTACK_END: &[Key] = &[
     [20.0, 129.0, 209.8, 13.4, 110.0, 54.1, 248.9, 67.9, 46.2, 200.0, 25.0, 199.1, -138.0, 135.0],
 ];
 
-pub const C_INTRO: u8 = 0;
-pub const C_IDLE: u8 = 1;
-pub const C_PEASHOT_IN: u8 = 2;
-pub const C_PEASHOT_IDLE: u8 = 3;
-pub const C_PEASHOT_OUT: u8 = 4;
-pub const C_METEOR_START: u8 = 5;
-pub const C_METEOR_ANTICIPATION_LOOP: u8 = 6;
-pub const C_METEOR_ANTICIPATION_END: u8 = 7;
-pub const C_METEOR_ATTACK: u8 = 8;
-pub const C_METEOR_ATTACK_BACK: u8 = 9;
-pub const C_METEOR_ATTACK_END: u8 = 10;
-
-/// Claves y largo en cuadros de cada clip.
+/// Claves y largo en cuadros de cada clip, en el orden de `anim::Clip`.
 pub const CLIPS: [(&[Key], f32); 11] = [
     (INTRO, 125.0),
     (IDLE, 40.0),

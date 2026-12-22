@@ -36,6 +36,12 @@ const START: [(f32, f32); 8] = [
 #[derive(Clone, Copy, Default)]
 pub struct Cloud {
     pub alive: bool,
+    /// Cual de los tres dibujos es (0..2); solo se ve.
+    pub look: u8,
+    /// Hay alguien encima.
+    pub held: bool,
+    /// Segundos desde que se subio o se bajo (o desde que nacio).
+    pub t: f32,
     pub x: f32,
     pub y: f32,
     pub dx: f32,
@@ -48,6 +54,12 @@ impl Slot for Cloud {
 }
 
 impl Cloud {
+    /// `Random.Range(0, 3)` del Animator: no gasta numeros al azar de la pelea.
+    fn born(x: f32, y: f32, seed: u32) -> Self {
+        let look = (seed.wrapping_mul(0x9E37_79B1) >> 16) % 3;
+        Cloud { alive: true, x, y, look: look as u8, t: 1.0, ..Cloud::default() }
+    }
+
     /// Tapa y centro del collider.
     pub fn top(&self) -> f32 {
         self.y + CLOUD_TOP
@@ -88,7 +100,7 @@ impl Stream {
         let at = rand_int(rng, 0, c.lines[line as usize].split(',').count() as i32) as u8;
         let mut pool = Pool::default();
         for (x, y) in START {
-            pool.add(Cloud { alive: true, x, y, dx: 0.0 });
+            pool.add(Cloud::born(x, y, *rng ^ (x + y) as i32 as u32));
         }
         Stream { pool, left: 0x7F, line, at, wait: 0.0, hold: c.speed / 200.0, age: 0.0 }
     }
@@ -98,12 +110,21 @@ impl Stream {
         self.hold = c.speed / 200.0;
     }
 
-    pub fn step(&mut self, c: &Clouds, rng: &mut u32, dt: f32) {
+    /// Cuanto ha avanzado el nivel: la integral de `DragonLevel.SPEED`, que mueve el fondo y la torre.
+    pub fn scroll(&self) -> f32 {
+        if self.age < RAMP_SECS { self.age * self.age / (2.0 * RAMP_SECS) } else { self.age - RAMP_SECS * 0.5 }
+    }
+
+    /// `ride`: la nube que lleva al jugador, o -1.
+    pub fn step(&mut self, c: &Clouds, rng: &mut u32, ride: i8, dt: f32) {
         self.age += dt;
         let sign = if c.moving_right { 1.0 } else { -1.0 };
         let dx = sign * c.speed * (self.age / RAMP_SECS).min(1.0) * dt;
         let edge = 640.0 + SPRITE_HALF_W;
-        for cl in self.pool.active_mut().iter_mut().filter(|cl| cl.alive) {
+        for (i, cl) in self.pool.active_mut().iter_mut().enumerate().filter(|(_, cl)| cl.alive) {
+            let held = i as i8 == ride;
+            cl.t = if cl.held == held { cl.t + dt } else { 0.0 };
+            cl.held = held;
             cl.x += dx;
             cl.dx = dx;
             if cl.x * sign >= edge {
@@ -124,7 +145,7 @@ impl Stream {
             self.wait += d;
         } else {
             let y = 360.0 - script::num(token);
-            self.pool.add(Cloud { alive: true, x: -sign * edge, y, dx: 0.0 });
+            self.pool.add(Cloud::born(-sign * edge, y, *rng));
             self.wait += c.delay;
         }
         if (self.at as usize) + 1 < line.split(',').count() {

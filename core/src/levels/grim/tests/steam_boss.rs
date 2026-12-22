@@ -1,11 +1,12 @@
 //! Colliders del jefe contra Steam (Normal). Cada constante cita traza y cuadro de `trace_dragon_20261221_*`.
+use super::super::anim::Clip;
 use super::super::dragon::{TailState, tail_dx};
+use super::super::pose;
 use super::super::props::Tail;
-use super::super::{boxes, pose};
 
 /// Semiejes envolventes y centro de Head, Neck y Body en el cuadro `frame` de un clip.
-fn dragon(clip: u8, frame: u32) -> [(f32, f32, f32, f32); 3] {
-    pose::dragon_parts(clip, frame as f32 / 60.0, (276.0, -25.0)).map(|p| {
+fn dragon(clip: Clip, frame: u32) -> [(f32, f32, f32, f32); 3] {
+    pose::dragon_parts(clip as u8, frame as f32 / 60.0, (276.0, -25.0)).map(|p| {
         let (w, h) = p.extents();
         (p.x, p.y, w, h)
     })
@@ -19,20 +20,20 @@ fn near(got: (f32, f32, f32, f32), want: (f32, f32, f32, f32), tol: f32, what: &
 #[test]
 fn head_neck_and_body_follow_each_animation_like_in_steam() {
     // 215844 f8, f24 (dragon_idle cuadros 0 y 16)
-    let [head, neck, body] = dragon(boxes::C_IDLE, 0);
+    let [head, neck, body] = dragon(Clip::Idle, 0);
     near(head, (402.4, 184.4, 119.0, 76.2), 1.0, "idle head");
     near(neck, (517.2, 49.9, 146.9, 169.9), 1.0, "idle neck");
     near(body, (476.3, -160.0, 135.0, 135.0), 1.0, "idle body");
-    let [head, neck, _] = dragon(boxes::C_IDLE, 16);
+    let [head, neck, _] = dragon(Clip::Idle, 16);
     near(head, (403.1, 194.9, 119.0, 76.2), 1.8, "idle head f16");
     near(neck, (508.2, 55.4, 146.9, 169.9), 1.5, "idle neck f16");
     // 215844 f621: meteor_anticipation_loop, la cabeza atras y el cuello ancho
-    let [head, neck, body] = dragon(boxes::C_METEOR_ANTICIPATION_LOOP, 0);
+    let [head, neck, body] = dragon(Clip::MeteorLoop, 0);
     near(head, (581.5, 228.1, 114.9, 65.0), 1.0, "antic head");
     near(neck, (620.8, 69.0, 200.0, 100.0), 1.0, "antic neck");
     near(body, (605.4, -83.5, 180.0, 180.0), 1.0, "antic body");
     // 215844 f0: intro
-    near(dragon(boxes::C_INTRO, 0)[0], (518.3, 267.4, 114.9, 65.0), 1.0, "intro head");
+    near(dragon(Clip::Intro, 0)[0], (518.3, 267.4, 114.9, 65.0), 1.0, "intro head");
 }
 
 #[test]

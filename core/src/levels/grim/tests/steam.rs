@@ -83,17 +83,18 @@ fn a_fire_marcher_jump_follows_the_steam_arc() {
 fn the_heads_only_attack_on_their_steam_marks() {
     let mut s = start(DIFF_NORMAL, 6);
     reach(&mut s, HEADS_STAGE);
-    // en Steam cada disparo cae en una de tres marcas de una vuelta de 90 cuadros
+    // 215844: las cabezas arrancan en f3899 y atacan en f3942 (43) y f4060 (71 de la segunda vuelta): eventos en los
+    // cuadros 17 y 28 del clip de 24 Hz
     let (mut clock, mut was, mut shots) = (0.0, 0.0, Vec::new());
-    for _ in 0..900 {
+    for _ in 0..2400 {
         idle_frames(&mut s, 1);
         let g = game_ref(&s);
         clock = g.t;
         if g.heads.windup > 0.0 && was <= 0.0 {
-            shots.push((clock * 60.0 + 29.0 + 0.5) as u32 % 90);
+            shots.push((clock * 60.0 + 0.5) as u32 % 90);
         }
         was = g.heads.windup;
     }
     assert!(clock > 14.0 && shots.len() >= 5, "{shots:?}");
-    assert!(shots.iter().all(|&m| [12, 13, 42, 43, 72, 73].contains(&m)), "{shots:?}");
+    assert!(shots.iter().all(|&m| [13, 43, 70, 71].contains(&m)), "{shots:?}");
 }

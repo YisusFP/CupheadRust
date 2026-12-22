@@ -1,3 +1,4 @@
+use super::super::heads::TorchStep;
 use super::super::marchers::{BREATH_FIRE, BREATH_WARN, CROUCH, JUMP};
 use super::*;
 
@@ -12,14 +13,17 @@ fn phase_one_spits_meteors_and_rings_and_the_tail_warns_first() {
         meteors += pieces(&s, PieceKind::Meteor).len();
         rings += pieces(&s, PieceKind::Ring).len();
         pinks += pieces(&s, PieceKind::Ring).iter().filter(|p| p.pink).count();
-        if let Some(t) = pieces(&s, PieceKind::Tail).first() {
-            if t.warning {
+        let tail = game_ref(&s).tail;
+        assert_eq!(tail.on, !pieces(&s, PieceKind::Tail).is_empty());
+        if tail.on {
+            let (x, y, _, half_h) = hits::tail_box(&tail);
+            if tail.warning() {
                 warned += 1;
-                assert!(t.y + t.half_h < -255.0, "avisando solo asoma: {}", t.y + t.half_h);
-            } else if t.y + t.half_h > 250.0 {
+                assert!(y + half_h < -255.0, "avisando solo asoma: {}", y + half_h);
+            } else if y + half_h > 250.0 {
                 struck = true;
                 assert!(warned > 60, "aviso de {warned} cuadros");
-                assert!(hits_player(&mut s, t.x, 0.0, 10.0, 10.0));
+                assert!(hits_player(&mut s, x, 0.0, 10.0, 10.0));
             }
         }
     }
@@ -130,7 +134,10 @@ fn shooting_a_fireball_splits_it_into_four() {
     let mut dirs: Vec<(i32, i32)> = spits.iter().map(|p| (p.vx as i32, p.vy as i32)).collect();
     dirs.sort_unstable();
     assert_eq!(dirs, [(-580, 0), (0, -580), (0, 580), (580, 0)]);
-    assert!(pieces(&s, PieceKind::Fireball).is_empty());
+    // la bola revienta donde estaba, ya sin chocar
+    let pop = pieces(&s, PieceKind::Fireball)[0];
+    assert_eq!((pop.state, pop.x, pop.y), (1, 150.0, 0.0));
+    assert!(!hits_player(&mut s, 150.0, 60.0, 5.0, 5.0));
 }
 
 #[test]
@@ -142,21 +149,23 @@ fn the_central_flamethrower_warns_before_both_bursts() {
         for _ in 0..1500 {
             float_at(&mut s, -200.0, 200.0);
             play(&mut s, &pad(0, 0, false, false));
-            let Some(t) = pieces(&s, PieceKind::Torch).first().copied() else {
-                was_on = false;
-                continue;
-            };
-            if t.warning {
-                (warn, was_on) = (warn + 1, false);
-                assert!(!hits_player(&mut s, 400.0, t.y, 5.0, 5.0), "el aviso no dana");
-            } else {
-                if !was_on {
-                    bursts.push(warn);
-                    warn = 0;
+            let g = game_ref(&s);
+            let (step, flame) = (g.heads.torch, g.flame());
+            let burning = matches!(g.torch_clock(), Some((true, _)));
+            match flame {
+                Some((x, y, ..)) if burning => {
+                    if !was_on {
+                        bursts.push(core::mem::take(&mut warn));
+                    }
+                    assert!(hits_player(&mut s, x, y, 5.0, 5.0));
                 }
-                was_on = true;
-                assert!(hits_player(&mut s, t.x, t.y, 5.0, 5.0));
+                None if step != TorchStep::Wait => {
+                    warn += 1;
+                    assert!(!hits_player(&mut s, 400.0, 19.0, 5.0, 5.0), "el aviso no dana");
+                }
+                _ => {}
             }
+            was_on = burning;
         }
         assert!(bursts.len() >= 2 && bursts.iter().all(|&w| w > 60), "{bursts:?}");
     }

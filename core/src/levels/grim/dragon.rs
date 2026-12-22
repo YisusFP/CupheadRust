@@ -1,6 +1,8 @@
 //! Fase 1: Grim a la derecha. Meteoros (`DragonLevelMeteor`), anillos de los ojos (`peashot_cr`) y la cola.
 //!
-//! Las duraciones de animacion salen de los `.anim` del proyecto de Unity.
+//! Las duraciones salen de los `.anim`; un clip que repite solo suelta al acabar la vuelta (`anim::whole_laps`), y por eso
+//! los ataques caen en multiplos de la vuelta de `Idle`.
+use super::anim::{Clip, whole_laps};
 use super::props::{Sub, Tail};
 use super::*;
 use crate::math::sinf;
@@ -29,11 +31,11 @@ const METEOR_FIRE: f32 = frames(16.0);
 const METEOR_ATTACK: f32 = frames(22.5);
 const METEOR_BACK: f32 = frames(17.5);
 const METEOR_END: f32 = frames(20.0);
-/// Tras los meteoros: `hesitate` y una vuelta de `idle` antes del siguiente ataque.
-const METEOR_REST: f32 = frames(40.0);
 const PEA_IN: f32 = frames(40.0);
-const PEA_OUT: f32 = frames(52.0);
-const INTRO_END: f32 = frames(8.0);
+/// `peashot_idle`, `peashot_out` y `dragon_idle` duran lo mismo.
+const LAP: f32 = frames(40.0);
+/// Cuadros que las corrutinas tardan en pedir el siguiente ataque.
+const ASK: f32 = frames(2.0);
 
 const EV_METEOR: u8 = 1;
 const EV_AIM: u8 = 2;
@@ -42,6 +44,8 @@ const EV_RING: u8 = 3;
 const EV_DONE: u8 = 4;
 /// `a` = clip que empieza.
 const EV_CLIP: u8 = 5;
+/// `a` = 1 si los ojos empiezan a girar (`Peashot_Zinger`), 0 si paran.
+const EV_EYES: u8 = 6;
 
 /// Un meteoro: `body` lleva posicion y velocidad en x; la altura va y viene entre +-300.
 #[repr(C)]
@@ -76,6 +80,7 @@ impl Meteor {
     pub(super) fn step(&mut self, dt: f32) {
         self.body.x += self.body.vx * dt;
         self.body.t += dt;
+        let before = self.body.y;
         if self.dur > 0.0 {
             self.t += dt;
             if self.t >= self.dur - 1e-4 {
@@ -87,6 +92,7 @@ impl Meteor {
             let p = (self.t / self.dur).max(0.0);
             let k = if self.first { Ease::OutSine.apply(p) } else { Ease::InOutSine.apply(p) };
             self.body.y = self.from + (self.to - self.from) * k;
+            self.body.vy = (self.body.y - before) / dt;
         }
         if self.body.x <= -840.0 {
             self.body.kind = 0;
@@ -108,8 +114,8 @@ pub struct TailState {
     in_t: f32,
     hold: f32,
     out_t: f32,
-    /// Reloj del vaiven del collider, que no para aunque la cola este escondida.
-    sway: f32,
+    /// Reloj de `tail_idle`, que no para aunque la cola este escondida: mueve el collider y el dibujo.
+    pub sway: f32,
 }
 
 /// Offset X del collider cada 1/24 s (traza 215844/215715, ciclo de 0.5 s).
@@ -143,8 +149,15 @@ impl TailState {
     }
 
     /// Todavia avisa: asoma y no ha empezado a subir.
+    #[cfg(test)]
     pub fn warning(&self) -> bool {
         self.on && self.t < TAIL_PEEK + self.warn + TAIL_GAP_RISE
+    }
+
+    /// Llego arriba en este cuadro.
+    fn slammed(&self, dt: f32) -> bool {
+        let top = TAIL_PEEK + self.warn + TAIL_GAP_RISE + self.in_t;
+        self.t >= top && self.t - dt < top
     }
 
     /// `go_cr`. True = acaba de terminar.
@@ -177,12 +190,15 @@ impl GrimState {
         &self.props().sub[self.sub as usize]
     }
 
-    fn set_clip(&mut self, clip: u8, t: f32) {
-        (self.clip, self.clip_t) = (clip, t);
+    fn push_clip(&mut self, t: f32, clip: Clip) {
+        self.script.push(t, EV_CLIP, f32::from(clip as u8), 0.0);
     }
 
-    fn push_clip(&mut self, t: f32, clip: u8) {
-        self.script.push(t, EV_CLIP, f32::from(clip), 0.0);
+    /// `Idle` empieza en `idle_at` y la corrutina queda libre en `ready`: pide otro ataque y espera el fin de la vuelta.
+    fn push_done(&mut self, idle_at: f32, ready: f32) {
+        self.push_clip(idle_at, Clip::Idle);
+        let next = idle_at + whole_laps(ready + ASK - idle_at, LAP);
+        self.script.push(ready, EV_DONE, next - ready, 0.0);
     }
 
     /// Escribe el ataque que sigue en `script`.
@@ -195,13 +211,13 @@ impl GrimState {
         if kind == b'M' {
             let p = &sub.meteor;
             let line = p.patterns[rand_int(rng, 0, p.patterns.len() as i32) as usize];
-            let wait = METEOR_LOOP * crate::math::floorf(p.shot_delay / METEOR_LOOP + 0.999);
-            self.push_clip(0.0, boxes::C_METEOR_START);
+            let wait = whole_laps(p.shot_delay, METEOR_LOOP);
+            self.push_clip(0.0, Clip::MeteorStart);
             let mut t = METEOR_START;
             for (i, c) in line.bytes().enumerate() {
-                self.push_clip(t, boxes::C_METEOR_ANTICIPATION_LOOP);
+                self.push_clip(t, Clip::MeteorLoop);
                 t += wait;
-                self.push_clip(t, boxes::C_METEOR_ANTICIPATION_END);
+                self.push_clip(t, Clip::MeteorEnd);
                 t += METEOR_ANTIC;
                 let dir = match c {
                     b'D' => -1.0,
@@ -209,23 +225,23 @@ impl GrimState {
                     b'F' => 0.0,
                     _ => 1.0,
                 };
-                self.push_clip(t, boxes::C_METEOR_ATTACK);
+                self.push_clip(t, Clip::MeteorAttack);
                 self.script.push(t + METEOR_FIRE, EV_METEOR, dir, 0.0);
                 t += METEOR_ATTACK;
                 if i + 1 < line.len() {
-                    self.push_clip(t, boxes::C_METEOR_ATTACK_BACK);
+                    self.push_clip(t, Clip::MeteorBack);
                     t += METEOR_BACK;
                 }
             }
-            self.push_clip(t, boxes::C_METEOR_ATTACK_END);
+            self.push_clip(t, Clip::MeteorOut);
             t += METEOR_END;
-            self.push_clip(t, boxes::C_IDLE);
-            self.script.push(t + uwait(p.hesitate), EV_DONE, METEOR_REST, 0.0);
+            self.push_done(t, t + uwait(p.hesitate));
         } else {
             let p = &sub.peashot;
             let line = p.patterns[rand_int(rng, 0, p.patterns.len() as i32) as usize];
-            self.push_clip(0.0, boxes::C_PEASHOT_IN);
-            self.push_clip(PEA_IN, boxes::C_PEASHOT_IDLE);
+            self.push_clip(0.0, Clip::PeashotIn);
+            self.push_clip(PEA_IN, Clip::PeashotIdle);
+            self.script.push(PEA_IN, EV_EYES, 1.0, 0.0);
             let mut t = PEA_IN;
             for token in line.split(',') {
                 if token == "P" {
@@ -238,17 +254,19 @@ impl GrimState {
                     t += uwait(script::num(token));
                 }
             }
-            self.push_clip(t, boxes::C_PEASHOT_OUT);
-            t += PEA_OUT;
-            self.push_clip(t, boxes::C_IDLE);
-            self.script.push(t + uwait(p.hesitate), EV_DONE, 0.0, 0.0);
+            self.script.push(t, EV_EYES, 0.0, 0.0);
+            t = PEA_IN + whole_laps(t - PEA_IN, LAP);
+            self.push_clip(t, Clip::PeashotOut);
+            self.push_done(t + LAP, t + uwait(p.hesitate).max(LAP));
         }
     }
 
     pub(super) fn step_dragon(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
-        self.clip_t += dt;
-        if self.clip == boxes::C_INTRO && self.clip_t >= INTRO_END - 1e-4 {
-            self.set_clip(boxes::C_IDLE, 0.0);
+        if self.clip == Clip::Intro as u8 && self.clip_t >= anim::INTRO_SECS - 1e-4 {
+            self.play(Clip::Idle);
+        }
+        if self.eyes_t >= 0.0 {
+            self.eyes_t += dt;
         }
         if !self.script.running() {
             self.idle -= dt;
@@ -267,7 +285,8 @@ impl GrimState {
                         self.meteors.add(Meteor::new(p.speed_x, p.time_y, dir));
                     }
                 }
-                EV_CLIP => self.set_clip(ev.a as u8, self.script.t - ev.t),
+                EV_CLIP => (self.clip, self.clip_t) = (ev.a as u8, self.script.t - ev.t),
+                EV_EYES => self.eyes_t = if ev.a > 0.0 { self.script.t - ev.t } else { -1.0 },
                 EV_DONE => self.idle = ev.a,
                 EV_AIM => self.aim = angle_of(player.0 - EYES.0, player.1 - EYES.1),
                 EV_RING => {
@@ -286,7 +305,11 @@ impl GrimState {
         let p = &self.sub().tail;
         self.tail.sway = (self.tail.sway + dt) % TAIL_SWAY_SECS;
         if self.tail.on {
-            if self.tail.step(dt) {
+            let done = self.tail.step(dt);
+            if self.tail.slammed(dt) {
+                crate::vfx::trigger_shake(state, 20.0, 0.4);
+            }
+            if done {
                 self.tail.wait = uwait(rand_range(&mut state.rng, p.delay.0, p.delay.1));
             }
             return;

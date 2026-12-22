@@ -73,11 +73,12 @@ impl GrimState {
         match self.life.hit(state, self.capped(dmg)) {
             DamageOutcome::PhaseChanged(_) => {
                 state.sfx_flags |= SFX_BOSS_EXPLO;
-                self.start_exit(state);
+                self.start_exit();
             }
             DamageOutcome::Knockout => {
                 state.sfx_flags |= SFX_BOSS_EXPLO;
-                self.clear_shots();
+                self.stop_attacks();
+                self.play(if self.stage == HEADS_STAGE { anim::Clip::HeadsBurn } else { anim::Clip::SideBurn });
             }
             _ => {}
         }
@@ -85,6 +86,9 @@ impl GrimState {
     }
 
     fn touches_player(&self, px: f32, py: f32, hw: f32, hh: f32) -> bool {
+        if self.life.dead {
+            return false;
+        }
         let hit = |b: PlacedBox| b.touches_box(px, py, hw, hh);
         let rect = |(x, y, w, h): (f32, f32, f32, f32)| box_box(x, y, w, h, px, py, hw, hh);
         let shot = |p: &Proj| p.kind != 0 && hit(round(p.x, p.y, p.r));
@@ -131,7 +135,7 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
             let i = i as usize;
             g.balls[i].foe.damage(dmg);
             if g.balls[i].foe.alive && g.balls[i].foe.hp <= 0.0 {
-                g.split_ball(state, i);
+                g.split_ball(i);
             }
         }
     }

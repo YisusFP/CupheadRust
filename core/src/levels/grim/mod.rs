@@ -3,16 +3,13 @@
 //! - `props.rs`: valores de `LevelProperties.Dragon` por dificultad;
 //! - `clouds.rs`: nubes que pasan, subirse, bajarse y el foso;
 //! - `dragon.rs` (fase 1), `marchers.rs` (2) y `heads.rs` (3): los ataques;
-//! - `exit.rs`: cambios de fase; `hits.rs`: cajas, dano, parry y contacto;
+//! - `exit.rs`: cambios de fase; `hits.rs`: cajas, dano, parry y contacto; `anim.rs`: que clip corre en cada `Animator`;
 //! - `view.rs`: `GrimView`, lo que hace falta para dibujar un cuadro.
 //!
 //! Fuentes: `DragonLevel*.cs`, `scene_level_dragon.unity`, prefabs y `.anim`. Calibrado contra
 //! `trace_dragon_20261221_{215715,215844}` (Normal); `pose.rs` lleva los colliders que siguen a la animacion.
 //!
 //! Sin medir en Steam: Simple y Experto (salen del C#). Simple termina en la fase 2.
-//!
-//! Falta al integrar: `player/update.rs` debe llamar a `can_drop_through`/`drop_through` (abajo + salto) y
-//! `weapons/loadout_step` usar `floor_y()` como suelo de `LEVEL_GRIM`.
 use super::common::*;
 use super::platform::Ease;
 use super::proj::{angle_of, rotate};
@@ -20,6 +17,7 @@ use super::script;
 use super::seq::{Sched, uwait};
 use crate::types::*;
 
+mod anim;
 mod boxes;
 mod clouds;
 mod dragon;
@@ -82,9 +80,13 @@ pub struct GrimState {
     t: f32,
     exit_t: f32,
     away_t: f32,
-    /// Animacion de Grim en la fase 1 (`boxes::C_*`) y segundos dentro de ella.
+    /// `anim::Clip` en curso y segundos dentro de el.
     clip: u8,
     clip_t: f32,
+    /// Reloj de los rayos de los ojos (negativo = apagados).
+    eyes_t: f32,
+    /// Segundos para la proxima explosion del cambio de fase.
+    burst: f32,
     /// Ataque en curso de la fase 1.
     script: Sched,
     idle: f32,
@@ -137,8 +139,10 @@ impl GrimState {
             t: 0.0,
             exit_t: 0.0,
             away_t: 0.0,
-            clip: boxes::C_INTRO,
-            clip_t: 0.0,
+            clip: anim::Clip::Intro as u8,
+            clip_t: anim::INTRO_AT,
+            eyes_t: -1.0,
+            burst: 0.0,
             script: Sched::new(),
             idle: FIRST_ATTACK,
             aim: 180.0,
@@ -174,17 +178,13 @@ impl GrimState {
         }
     }
 
-    fn clear_shots(&mut self) {
-        self.meteors.clear();
-        self.rings.clear();
-        self.marchers.clear();
-        self.balls.clear();
-        self.spits.clear();
+    /// K.O.: nadie ataca mas; lo que ya volaba sigue, sin lastimar.
+    fn stop_attacks(&mut self) {
         self.script.clear();
         self.tail.on = false;
         self.breath = marchers::Breath::default();
-        self.heads.torch = heads::TorchStep::Wait;
-        self.heads.windup = 0.0;
+        self.heads = heads::HeadsState::default();
+        self.eyes_t = -1.0;
     }
 
     /// Centro y semiejes del cuerpo para `state.enemy` (a donde van las armas que persiguen).
@@ -196,6 +196,7 @@ impl GrimState {
 
     fn step(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
         self.t += dt;
+        self.clip_t += dt;
         if self.stage == DRAGON_STAGE {
             self.step_dragon(state, player, dt);
         }
@@ -210,6 +211,10 @@ impl GrimState {
             self.step_heads(player, dt);
         }
         self.step_tail(state, dt);
+        self.step_shots(player, dt);
+    }
+
+    fn step_shots(&mut self, player: (f32, f32), dt: f32) {
         self.step_dragon_shots(player, dt);
         self.step_marchers(player, dt);
         self.step_balls(player, dt);
@@ -234,14 +239,10 @@ pub fn apply_difficulty(state: &mut GameState) {
     init(state);
 }
 
-/// Antes de `WALLOP!` nada se mueve; el jugador ya esta sobre su nube.
-pub fn update_intro(state: &mut GameState, _dt: f32) {
+/// Durante las tarjetas nada se mueve (el jugador ya esta sobre su nube); `OnLevelStart` llega con `WALLOP!`.
+pub fn update_intro(state: &mut GameState, dt: f32) {
     if state.intro_state == INTRO_STATE_SPAWN {
-        let g = game(state);
-        g.pit_check = true;
-        let mut copy = *g;
-        copy.after_player(state);
-        *game(state) = copy;
+        update(state, dt);
     }
 }
 
@@ -252,7 +253,10 @@ pub fn update(state: &mut GameState, dt: f32) {
     let mut g = *game(state);
     g.after_player(state);
     if g.life.dead {
-        let (x, y) = (state.enemy.x, state.enemy.y);
+        g.t += dt;
+        g.clip_t += dt;
+        g.step_shots((state.x, state.y), dt);
+        let (x, y) = exit::BURST_AT;
         g.life.tick(state, dt, x, y);
     } else {
         state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);
@@ -260,7 +264,8 @@ pub fn update(state: &mut GameState, dt: f32) {
         g.step(state, player, dt);
     }
     let c = g.clouds_props();
-    g.clouds.step(c, &mut state.rng, dt);
+    let ride = if state.grounded { g.rider.ride } else { -1 };
+    g.clouds.step(c, &mut state.rng, ride, dt);
     g.pit_check = true;
     g.sync_enemy(state);
     *game(state) = g;

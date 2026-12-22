@@ -1658,41 +1658,72 @@ struct WallyView
 static_assert(sizeof(WallyView) == 80 + sizeof(PlaneView) + 24 * WALLY_MAX_PIECES, "FFI WallyView size mismatch");
 
 // --- Grim Matchstick (core/src/levels/grim/view.rs) ---
-constexpr size_t GRIM_MAX_PIECES = 86;
+constexpr size_t GRIM_MAX_PIECES = 83;
+
+// anim::Clip
+enum GrimClip : uint8_t
+{
+    GRIM_INTRO, GRIM_IDLE, GRIM_PEASHOT_IN, GRIM_PEASHOT_IDLE, GRIM_PEASHOT_OUT, GRIM_METEOR_START, GRIM_METEOR_LOOP,
+    GRIM_METEOR_END, GRIM_METEOR_ATTACK, GRIM_METEOR_BACK, GRIM_METEOR_OUT, GRIM_SIDE_FLY, GRIM_SIDE_LAND,
+    GRIM_SIDE_MAIN, GRIM_SIDE_BURN, GRIM_HEADS, GRIM_HEADS_BURN, GRIM_GROW
+};
+enum GrimTongue : uint8_t { GRIM_TONGUE_HIDDEN, GRIM_TONGUE_OUT, GRIM_TONGUE_HELD, GRIM_TONGUE_BACK };
+// marchers::BREATH_* y SMOKE_*
+enum GrimBreath : uint8_t
+{
+    GRIM_BREATH_IDLE, GRIM_BREATH_START, GRIM_BREATH_FIRE, GRIM_BREATH_FADE, GRIM_BREATH_END,
+    GRIM_SMOKE_START, GRIM_SMOKE_LOOP, GRIM_SMOKE_FADE, GRIM_SMOKE_END
+};
+enum GrimShot : uint8_t { GRIM_NO_SHOT, GRIM_LOW_SHOT_UP, GRIM_LOW_SHOT_DOWN, GRIM_TOP_SHOT_UP, GRIM_TOP_SHOT_DOWN };
+enum GrimFlame : uint8_t { GRIM_FLAME_OFF, GRIM_FLAME_ON, GRIM_FLAME_OUT };
+enum GrimPieceKind : uint8_t
+{
+    GRIM_CLOUD = 1, GRIM_METEOR, GRIM_RING, GRIM_TAIL, GRIM_MARCHER, GRIM_FIREBALL, GRIM_SPARK
+};
+
 struct GrimPiece
 {
-    float x;
-    float y;
-    float half_w;
-    float half_h;
-    float vx;
-    float vy;
-    float t;
+    float x, y; // transform del prefab
+    float vx, vy;
+    float t;     // segundos dentro de su clip
+    float scale; // en x; negativa = volteado
     uint8_t kind;
-    uint8_t state;
+    uint8_t state; // nube: dibujo * 4 + (arriba, se hunde, abajo, vuelve); fuego: su clip; bola: 1 = revienta
     uint8_t pink;
-    uint8_t warning;
+    uint8_t _pad;
 };
-static_assert(sizeof(GrimPiece) == 32, "FFI GrimPiece size mismatch");
+static_assert(sizeof(GrimPiece) == 28, "FFI GrimPiece size mismatch");
 
 struct GrimView
 {
-    float x;
-    float y;
-    float hp;
-    float max_hp;
+    float x, y;
+    float hp, max_hp;
     float hit_flash;
-    float phase_t;
-    float transition;
+    float clip_t;               // negativo: aun no aparece
+    float eyes_t;               // rayos de los ojos; negativo = apagados
+    float dash_x, dash_y, dash_t; // silueta que cruza al fondo; dash_t negativo = no esta
+    float tongue_t;
+    float breath_t;
+    float heads_t;
+    float shot_t;
+    float torch_t;
+    float flame_t;
+    float spit_x, spit_y, spit_t; // saliva; spit_t negativo = no hay
+    float storm;                // segundos de tormenta; negativo = de dia
+    float scroll;               // integral de DragonLevel.SPEED
     uint8_t difficulty;
-    uint8_t stage;
-    uint8_t vulnerable;
+    uint8_t stage; // 0 derecha, 1 desfile, 2 tres cabezas
     uint8_t dead;
-    uint8_t head_windup;
-    uint16_t n_pieces;
+    uint8_t clip;
+    uint8_t tongue;
+    uint8_t breath;
+    uint8_t shot;
+    uint8_t torch; // heads::TorchStep: 0 espera, 1..9 los clips de la cabeza de en medio
+    uint8_t flame;
+    uint8_t n_pieces;
     GrimPiece pieces[GRIM_MAX_PIECES];
 };
-static_assert(sizeof(GrimView) == 2788, "FFI GrimView size mismatch");
+static_assert(sizeof(GrimView) == 2420, "FFI GrimView size mismatch");
 
 // --- Rumor Honeybottoms (core/src/levels/bee/view.rs) ---
 constexpr size_t BEE_MAX_PLATFORMS = 48;

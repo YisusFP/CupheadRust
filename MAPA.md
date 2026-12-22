@@ -28,7 +28,7 @@
 | --baroness | Baroness von Bon Bon (Isla 2, sprites y audio) |
 | --djimmi | Djimmi the Great (Isla 2, avion, formas de colores) |
 | --wally | Wally Warbles (Isla 2, avion, formas de colores) |
-| --grim | Grim Matchstick (Isla 2, formas de colores) |
+| --grim | Grim Matchstick (Isla 2) |
 | --bee | Rumor Honeybottoms (Isla 3, cajas de colores) |
 | --pirate | Captain Brineybeard (Isla 3, cajas de colores) |
 | --mouse | Werner Werman (Isla 3, cajas de colores) |
@@ -330,7 +330,7 @@ Rust (`core/`): `cargo fmt` con `rustfmt.toml` (las tablas generadas llevan `#[r
 - [levels/mermaid/tests/mod.rs](core/src/levels/mermaid/tests/mod.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): arnes de pruebas con el orden de un cuadro.
 - [levels/mermaid/tests/calib.rs](core/src/levels/mermaid/tests/calib.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): calibracion contra trazas de Steam.
 - [levels/mermaid/tests/fight.rs](core/src/levels/mermaid/tests/fight.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): peleas completas en las 3 dificultades.
-- Grim Matchstick (`LEVEL_GRIM = 16`, Isla 2), hecho con LevelKit: [levels/grim/mod.rs](core/src/levels/grim/mod.rs) estado, fases y enganches; [props.rs](core/src/levels/grim/props.rs) valores de Unity por dificultad; [clouds.rs](core/src/levels/grim/clouds.rs) nubes, subirse, bajarse y foso; [dragon.rs](core/src/levels/grim/dragon.rs) meteoros, anillos y cola; [marchers.rs](core/src/levels/grim/marchers.rs) aliento y desfile de fuegos; [heads.rs](core/src/levels/grim/heads.rs) tres cabezas y lanzallamas; [exit.rs](core/src/levels/grim/exit.rs) cambios de fase; [hits.rs](core/src/levels/grim/hits.rs) cajas, dano, parry y contacto; [view.rs](core/src/levels/grim/view.rs) `GrimView` para dibujar; [boxes.rs](core/src/levels/grim/boxes.rs) y [pose.rs](core/src/levels/grim/pose.rs) colliders por animacion, calibrados contra Steam. Todavia sin dibujo en C++.
+- Grim Matchstick (`LEVEL_GRIM = 16`, Isla 2), hecho con LevelKit: [levels/grim/mod.rs](core/src/levels/grim/mod.rs) estado, fases y enganches; [props.rs](core/src/levels/grim/props.rs) valores de Unity por dificultad; [clouds.rs](core/src/levels/grim/clouds.rs) nubes, subirse, bajarse y foso; [dragon.rs](core/src/levels/grim/dragon.rs) meteoros, anillos y cola; [marchers.rs](core/src/levels/grim/marchers.rs) aliento y desfile de fuegos; [heads.rs](core/src/levels/grim/heads.rs) tres cabezas y lanzallamas; [exit.rs](core/src/levels/grim/exit.rs) cambios de fase; [hits.rs](core/src/levels/grim/hits.rs) cajas, dano, parry y contacto; [view.rs](core/src/levels/grim/view.rs) `GrimView` para dibujar; [boxes.rs](core/src/levels/grim/boxes.rs) y [pose.rs](core/src/levels/grim/pose.rs) colliders por animacion, calibrados contra Steam; [anim.rs](core/src/levels/grim/anim.rs) que clip corre en cada Animator. Dibujo: `shared/render_grim*`.
 - Rumor Honeybottoms (`LEVEL_BEE = 17`, Isla 3), hecho con LevelKit: [levels/bee/mod.rs](core/src/levels/bee/mod.rs) estado, fases y enganches; [props.rs](core/src/levels/bee/props.rs) valores de Unity por dificultad; [platforms.rs](core/src/levels/bee/platforms.rs) plataformas, subirse, bajarse y miel; [guard.rs](core/src/levels/bee/guard.rs) policia, bombas y obreras; [queen.rs](core/src/levels/bee/queen.rs) hechizos de la reina; [chain.rs](core/src/levels/bee/chain.rs) cadena y balas en zigzag; [airplane.rs](core/src/levels/bee/airplane.rs) transformacion, avion y turbinas; [saws.rs](core/src/levels/bee/saws.rs) domo y sierras animadas; [hits.rs](core/src/levels/bee/hits.rs) dano, parry y contacto; [view.rs](core/src/levels/bee/view.rs) `BeeView` para dibujar. Calibrado contra Steam (Normal). Todavia sin dibujo en C++.
 - Editor visual de niveles custom (PC, `python -m tools.level_editor [nivel.json|nivel.chlvl]`): sin ventana, [poses.py](tools/level_editor/poses.py) (donde esta cada cosa en un instante, con el reloj del motor), [lanes.py](tools/level_editor/lanes.py) (eventos de la linea de tiempo), [schema.py](tools/level_editor/schema.py) (campos sacados de `chlvl.py` y sus nombres en pantalla), [model.py](tools/level_editor/model.py) (documento, archivos, deshacer y rehacer), [scene.py](tools/level_editor/scene.py) (figuras, seleccion y arrastre), [reach.py](tools/level_editor/reach.py) (hasta donde llega un salto), [simulate.py](tools/level_editor/simulate.py) (corre el motor real), [trace.py](tools/level_editor/trace.py) (la partida simulada y su reporte) y [session.py](tools/level_editor/session.py) (seleccion, fase, tiempo y ordenes); con `tkinter`, [app.py](tools/level_editor/app.py) (ventana y barra de archivo), [canvas.py](tools/level_editor/canvas.py) (arena), [timeline.py](tools/level_editor/timeline.py) (linea de tiempo), [inspector.py](tools/level_editor/inspector.py) (lista y campos), [forms.py](tools/level_editor/forms.py) (controles por tipo), [simpanel.py](tools/level_editor/simpanel.py) (opciones y reporte de la simulacion) y [theme.py](tools/level_editor/theme.py) (colores). [fixtures/engine.json](tools/level_editor/fixtures/engine.json) guarda poses del motor para [test_level_editor.py](tools/test_level_editor.py). [play.py](tools/level_editor/play.py) (sin ventana) abre el juego de PC con el nivel del editor.
 - Simulador de niveles custom (PC, `cargo run --release --example sim_chlvl -- nivel.chlvl`): [sim_chlvl.rs](core/examples/sim_chlvl.rs) compila los archivos de `core/src` con una fila `LEVEL_CUSTOM` en `levels::hooks`; [bot.rs](core/examples/sim_chlvl/bot.rs) (jugador), [sim.rs](core/examples/sim_chlvl/sim.rs) (la partida y sus cuentas), [trace.rs](core/examples/sim_chlvl/trace.rs) (formato de la traza) y [tests.rs](core/examples/sim_chlvl/tests.rs).
@@ -752,6 +752,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/levels/slime/sync.rs](core/src/levels/slime/sync.rs)
 - [core/src/levels/flower/sync.rs](core/src/levels/flower/sync.rs)
 - [core/src/levels/devil/sync.rs](core/src/levels/devil/sync.rs)
+- [core/src/levels/grim/anim.rs](core/src/levels/grim/anim.rs)
 - [core/src/levels/grim/boxes.rs](core/src/levels/grim/boxes.rs)
 - [core/src/levels/grim/clouds.rs](core/src/levels/grim/clouds.rs)
 - [core/src/levels/grim/dragon.rs](core/src/levels/grim/dragon.rs)
@@ -767,6 +768,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/levels/grim/tests/fight.rs](core/src/levels/grim/tests/fight.rs)
 - [core/src/levels/grim/tests/phases.rs](core/src/levels/grim/tests/phases.rs)
 - [core/src/levels/grim/tests/steam.rs](core/src/levels/grim/tests/steam.rs)
+- [core/src/levels/grim/tests/steam_anim.rs](core/src/levels/grim/tests/steam_anim.rs)
 - [core/src/levels/grim/tests/steam_boss.rs](core/src/levels/grim/tests/steam_boss.rs)
 - [core/src/levels/grim/view.rs](core/src/levels/grim/view.rs)
 - [core/src/levels/slime/tombstone.rs](core/src/levels/slime/tombstone.rs)
@@ -1875,6 +1877,9 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 
 ### grim
 
+- `shared/render_grim.cpp` — fondo, torre, tormenta y orden de dibujo de `scene_level_dragon.unity`.
+- `shared/render_grim_boss.h` — Grim en sus tres formas, lengua, aliento, lanzallamas y rayos de los ojos.
+- `shared/render_grim_props.h` — nubes, meteoros, anillos, fuegos, bolas, humo y relámpagos.
 - `tools/pack_grim_atlas.py` — sprites y fondo.
 - `tools/pack_grim_audio.py` — música y ocho efectos.
 - `shared/grim_atlas.h` — clips y fotogramas de personajes y proyectiles.
@@ -1896,6 +1901,9 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `assets/grim_atlas_23.png` — página de personajes y proyectiles.
 - `assets/grim_atlas_24.png` — página de personajes y proyectiles.
 - `assets/grim_atlas_25.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_26.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_27.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_28.png` — página de personajes y proyectiles.
 - `assets/grim_atlas_2.png` — página de personajes y proyectiles.
 - `assets/grim_atlas_3.png` — página de personajes y proyectiles.
 - `assets/grim_atlas_4.png` — página de personajes y proyectiles.
@@ -1915,6 +1923,18 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `assets/grim_bg_atlas_7.png` — página de escenario.
 - `assets/grim_bg_atlas_8.png` — página de escenario.
 - `assets/grim_bg_atlas_9.png` — página de escenario.
+- `assets/grim_bg_atlas_10.png` — página de escenario.
+- `assets/grim_bg_atlas_11.png` — página de escenario.
+- `assets/grim_bg_atlas_12.png` — página de escenario.
+- `assets/grim_bg_atlas_13.png` — página de escenario.
+- `assets/grim_bg_atlas_14.png` — página de escenario.
+- `assets/grim_bg_atlas_15.png` — página de escenario.
+- `assets/grim_bg_atlas_16.png` — página de escenario.
+- `assets/grim_bg_atlas_17.png` — página de escenario.
+- `assets/grim_bg_atlas_18.png` — página de escenario.
+- `assets/grim_bg_atlas_19.png` — página de escenario.
+- `assets/grim_bg_atlas_20.png` — página de escenario.
+- `assets/grim_bg_atlas_21.png` — página de escenario.
 - `assets/audio/bgm_grim.wav` — música del combate.
 - `assets/audio/sfx_grim_0.wav` — efecto 0 de grim.
 - `assets/audio/sfx_grim_1.wav` — efecto 1 de grim.

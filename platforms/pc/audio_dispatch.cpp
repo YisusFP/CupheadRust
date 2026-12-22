@@ -43,16 +43,21 @@ Cues isle2_cues(const GameState &state, const SoundBank &bank)
         c.bank = bank.sfx_grim;
         c.stage = v.stage;
         c.pieces(v);
-        for (int j=0; j<v.n_pieces && j<GRIM_MAX_PIECES; ++j)
-            if (v.pieces[j].kind==6 && v.pieces[j].state==3) ++c.count[11];
-        c.cue(0,spawn(3));
-        c.cue(1,spawn(4));
-        c.cue(2,spawn(5));
+        // Lo que no es una pieza: se cuenta en indices libres.
+        enum { Jump = 32, Shot, Grow, Burst };
+        for (int j=0; j<v.n_pieces && j<int(GRIM_MAX_PIECES); ++j)
+            if (v.pieces[j].kind==GRIM_MARCHER && v.pieces[j].state>=7) ++c.count[Jump];
+        c.count[Shot] = v.shot!=GRIM_NO_SHOT;
+        c.count[Grow] = v.storm>=0;
+        c.count[Burst] = v.flame==GRIM_FLAME_ON;
+        c.cue(0,spawn(GRIM_METEOR));
+        c.cue(1,spawn(GRIM_RING));
+        c.cue(2,spawn(GRIM_TAIL));
         c.cue(3,v.stage==1 && last.stage!=1);
-        c.cue(4,spawn(11));
-        c.cue(5,v.stage==2 && last.stage!=2);
-        c.cue(6,spawn(8));
-        c.cue(7,spawn(10));
+        c.cue(4,spawn(Jump));
+        c.cue(5,spawn(Grow));
+        c.cue(6,spawn(Shot));
+        c.cue(7,spawn(Burst));
         break;
     }
     case LEVEL_DJIMMI:

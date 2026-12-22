@@ -41,8 +41,8 @@ fn the_whole_fight_ends_in_a_knockout_on_every_difficulty() {
         assert_eq!((r.state.enemy.max_hp, r.state.enemy.hp, r.state.enemy.alive), (hp, 0.0, false));
         assert!(death_progress(&r.state) == 1.0 && r.frames > 600);
         assert!(view(&r.state).dead);
-        // K.O.: nada queda volando y las nubes siguen
-        for _ in 0..300 {
+        // K.O.: lo que volaba se va sin que salga nada mas, y las nubes siguen
+        for _ in 0..600 {
             float_at(&mut r.state, 0.0, 100.0);
             play(&mut r.state, &pad(0, 0, false, false));
         }

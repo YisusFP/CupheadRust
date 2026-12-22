@@ -43,6 +43,31 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 16:45 · Claude · Pulido visual y de código de Grim en PC
+- Qué: Grim se dibuja con las capas, animaciones y efectos de la escena de Unity, y el core da el estado de cada Animator en vez de que C++ lo adivine.
+- Por qué: Yisus no estaba conforme con la base visual de `1075c56`. Referencias: `scene_level_dragon.unity`, sus prefabs, controladores y clips, `DragonLevel*.cs`, y los sprites grabados en `trace_dragon_20261221_{215715,215844}`.
+- Corrige mi calibración anterior (`9adf1bb`):
+  - Conté las pausas de los parries como tiempo de animación: `peashot_out` dura 40 cuadros, no 52. Los ataques de la fase 1 empiezan al terminar una vuelta de `Idle` (40 cuadros), como en Steam.
+  - Tenía cruzada la cabeza con su marca: la vuelta de 90 cuadros empieza en 0 (no en 29) y la `A` de las listas mueve la cabeza de los clips `c`.
+  - El lanzallamas espera el fin de la vuelta de las cabezas, y su retraso cuenta desde que salen las cabezas nuevas. Cada etapa dura lo que marcan sus contadores, así que Experto deja de usar el valor fijo de 1 s.
+  - El aliento termina la vuelta de su clip antes de recogerse. Los fuegos B nacen en un punto al azar de su ciclo.
+  - El nivel arranca con WALLOP!, como en Beppi y Baroness; antes Grim y las nubes esperaban 1 s de más.
+- Corregido en el dibujo:
+  - Fondo: 6 capas de cielo y 3 de nubes cercanas con su velocidad y sentido; antes era una imagen fija. La torre gira con sus 180 cuadros (antes 30) y al ritmo del nivel.
+  - Tormenta: el cielo se funde a noche en 6 s y la torre y la lluvia en 3 s; tres cortinas de lluvia, diez relámpagos y el parpadeo que oscurece a dragón, jugador y nubes.
+  - Fase 1: entran las poses que faltaban (carga, disparo y regreso del meteoro; entrada y salida de los anillos), los rayos de los ojos y el humo de los meteoros. El dragón se ve desde su primer cuadro de entrada.
+  - Fase 2: líder con su propio sprite y los tres fuegos distintos, que se agachan, se voltean y ruedan; lengua que se desenrolla y se guarda; humo además de fuego; explosiones al quemarse.
+  - Fase 3: cada cabeza con sus disparos, saliva, bolas que nacen y revientan, y las 4 chispas con su sprite real (antes usaban la saliva). El lanzallamas va con sus avisos y su llama completa.
+  - Las nubes se hunden al pisarlas y su borde pasa delante de los pies. El jugador va detrás del dragón, como en la escena.
+- Agregado: sacudida al golpear la cola; tras el K.O. los proyectiles siguen volando sin dañar; interpolación entre cuadros, como en Wally.
+- Tarjeta de muerte: las marcas van donde cambia cada fase según la dificultad (antes 33 % y 66 % fijos).
+- Archivos: `core/src/levels/grim/` (`anim.rs` y `tests/steam_anim.rs` nuevos), `shared/{ffi_core,grim_atlas,grim_bg_atlas,render_grim_boss,render_grim_props}.h`, `shared/{render_grim,render_end}.cpp` (en `render_end` solo Grim), `platforms/pc/audio_dispatch.cpp` (solo Grim), `tools/pack_grim_atlas.py`, `MAPA.md`.
+- Decisiones: el atlas pasa de 36 a 51 páginas de 2048 (el PNG total, de 73 a 150 MB) porque faltaban clips completos y 150 cuadros de cada torre. Para contenerlo se recorta lo que nunca entra en pantalla, la torre va en franjas, y la lluvia y los relámpagos a media resolución.
+- Descartado: sacar la torre de noche tiñendo la de día; el contraste es distinto (error medio de 14 niveles).
+- Verificado: 28/28 pruebas de Grim y `sim_chlvl` 6/6. Suite completa 931/935: las 4 que fallan (`slime_gate`, `slime_gate_tomb`) leen `traces/legacy/`, que no tenía en mi entorno. `no_std` en host, rustfmt y clippy limpios en `levels/grim/`. Dibujo sin avisos en g++ y clang++; peleas completas en las tres dificultades con SDL por software, AddressSanitizer y UBSan, y capturas de cada fase y del K.O.
+- Estado: integrado en `main` (este commit).
+- Pendiente: `build_pc.bat` y una partida en Windows (aquí no hay MSVC): el `.exe` anterior no sirve con los atlas nuevos. El audio sigue con los 8 efectos de Codex. Las frases de la tarjeta de muerte no las cotejé con el juego. Simple y Experto siguen sin traza de Steam.
+
 ## 2026-12-22 15:30 · Claude · Pulido visual y de código de Wally en PC
 - Qué: Wally se dibuja con las capas, animaciones y efectos de la escena de Unity, y el core da el estado de cada Animator en vez de que C++ lo adivine.
 - Por qué: Yisus no estaba conforme con la base visual de `1075c56`. Referencias: `scene_level_flying_bird.unity`, prefabs y clips del nivel, y los sprites grabados en las trazas de Wally.

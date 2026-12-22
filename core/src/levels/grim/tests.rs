@@ -8,6 +8,7 @@ mod clouds;
 mod fight;
 mod phases;
 mod steam;
+mod steam_anim;
 mod steam_boss;
 
 const DT: f32 = 1.0 / 60.0;

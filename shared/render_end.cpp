@@ -740,9 +740,11 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
     {
         q1 = "\"D-d-don't feel b-b-bad...\"";
         q2 = "\"Watch your step on the clouds!\"";
-        breaks[0] = 0.33f;
-        if (state.difficulty != 0) { breaks[1] = 0.66f; break_count = 2; }
-        else                       { break_count = 1; }
+        // dano hecho al empezar el desfile y al salir las tres cabezas (props.rs)
+        static const float DAMAGE[3][2] = {{0.55f, 0}, {0.37f, 0.67f}, {0.36f, 0.65f}};
+        const int mode = std::min<int>(state.difficulty, 2);
+        breaks[0] = DAMAGE[mode][0]; breaks[1] = DAMAGE[mode][1];
+        break_count = mode ? 2 : 1;
     }
     else if (state.level_id == LEVEL_BEE)
     {
