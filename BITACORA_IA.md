@@ -43,6 +43,34 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 12:20 · Claude · Perilous Piers (`LEVEL_HARBOUR = 27`) en Rust
+- Qué: run and gun completo en `core/src/levels/harbour/`: terreno, cámara con autoscroll, percebes, erizos, cangrejos, peces, krill, estrellas, langosta, almejas, pulpo, icebergs, tentáculos, boyas, 5 monedas, salida y pacifista. Expone `game_init_harbour`, `harbour_view`, `harbour_enemy_view` y `harbour_debug_shapes`.
+- Por qué: `HarbourPlatformingLevel*.cs`, escena `scene_level_platforming_3_1F` y trazas `trace_platforming_level_3_1_20261221_{234421,234501,234637,234727}`.
+- Archivos: `core/src/levels/harbour/**`, `tools/gen_harbour_{scene,enemies}.py`; líneas aditivas en `types/consts.rs`, `levels/{mod,hooks}.rs`, `init/{level_init,mod,settings}.rs` y `update.rs`.
+- Decisiones:
+  - El encargo citaba escena y trazas 3_2, pero 3_2 es Rugged Ridge. Yisus confirmó usar 3_1. **Revisar `feat/mountain`: pudo recibir las referencias 3_1 por el mismo cruce.**
+  - Motor del bosque por `#[path]`; la cámara es propia porque el autoscroll y su multiplicador no existen en el bosque.
+  - Las corrutinas corren después de la cámara, como en Unity; las plataformas que llevan los enemigos son movers.
+- Descartado: usar la cámara del bosque sin copia (no admite autoscroll).
+- Medido contra Steam (4 trazas, entradas y estado del jugador reproducidos desde la traza en un arnés fuera del repo):
+  - Terreno exacto. Jugador: máx. 0.08 px en 234637, 4.9 px en 234727 y 15.4 px en 234501 (f5540, junto al final, sobre la plataforma 7, cabeza del pulpo). En 234727 y 234501 hay diferencias pequeñas en muchos cuadros sobre plataformas móviles.
+  - Cámara: máx. 10 a 29 px; los picos de 234501 y 234727 caen en el cuadro de un parry de boya o gema.
+  - Cangrejos: 21 px en un solo giro por traza (un cuadro de desfase). Los 20 parries de boyas y gemas de 234501 y 234727 salen en el mismo cuadro que Steam.
+  - Percebes: animación ±1 a 5 cuadros. Disparos de langosta y almeja ~1 cuadro antes. La posición de la almeja llega a desviarse 102 px (234501) y 253 px (234727) en cuadros aislados, y la de la langosta difiere mientras espera fuera de pantalla: no están afinadas ahí.
+  - 5 monedas y salida en f5651 (Steam f5652). Los enemigos con azar no se comparan cuadro a cuadro.
+- Verificado:
+  - `cargo test --offline --release harbour`: 19/19. Suite completa 856 bien y 7 fallos (devil_gm, 2 frogs_gm, 3 slime_gate, slime_gate_tomb), los mismos 7 que antes del cambio: leen trazas que no están en este worktree.
+  - `sim_chlvl`: 866 bien y los mismos 7 fallos.
+  - `no_std`: comprobado en host x86_64 forzando `#![no_std]` en una copia, **no** con el target de PSP. Clippy sin avisos en los archivos de `harbour/`; quedan 3 en los de `forest/` incluidos con `#[path]`. rustfmt aplicado.
+  - Estado `ForestGame` <= 4224 B y align <= 8 por `assert` en compilación. Los dos extractores regeneran `scene_gen.rs` y `data.rs` idénticos.
+- Estado: commit en `feat/harbour`, sin integrar en `main`.
+- Pendiente (fuera de los archivos permitidos):
+  - `shared/ffi_core.h`: `HarbourView` (96 B), `HarbourEnemyView` y las funciones `extern "C"`; render, audio y CLI `--harbour` en PC y PSP. Burbujas, humos y piezas de muerte quedan para el render.
+  - `core/src/levels/tree/view.rs` `platforming_set_saved_coins`: falta la rama `LEVEL_HARBOUR => crate::levels::harbour::set_saved_coins(s, bits)`. Sin ella no se restauran las monedas guardadas.
+  - `core/src/weapons/ex.rs`: `ex_root_y` solo aplica `parent_scale` en `LEVEL_TREE`; extenderlo a `LEVEL_HARBOUR`.
+  - `tests/golden_parse.rs` y `golden_master`: registrar `platforming_level_3_1`.
+  - Build real `mipsel-sony-psp`; parry con Whetstone; HitPause de los erizos sin modelar; las varias `ranged_cr` de la almeja se redujeron a una.
+
 ## 2026-12-22 · Antigravity · Integrar los 7 jefes de Isla 3 en `main` y conectar PC (`--bee`..`--train`) + commit Isla 2 Codex
 - Qué:
   - Commit previo de la entrega audiovisual de Isla 2 de Codex (`1075c56`, 38 archivos, sin tocar `core/` ni `shared/ffi_core.h`).

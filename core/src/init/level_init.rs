@@ -146,6 +146,19 @@ pub extern "C" fn game_init_tree(state: *mut GameState, seed: u32) {
     levels::tree::init(s);
 }
 
+/// Perilous Piers (`LEVEL_HARBOUR`).
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_init_harbour(state: *mut GameState, seed: u32) {
+    if state.is_null() {
+        return;
+    }
+    game_init(state, seed);
+    let s = unsafe { &mut *state };
+    s.level_id = LEVEL_HARBOUR;
+    levels::harbour::init(s);
+}
+
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
 pub extern "C" fn game_init_mausoleum(state: *mut GameState, seed: u32) {

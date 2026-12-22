@@ -13,6 +13,7 @@ pub mod dice_gate;
 pub mod djimmi;
 pub mod frogs;
 pub mod grim;
+pub mod harbour;
 pub mod sally;
 pub mod mausoleum;
 pub mod shmup_tutorial;
@@ -43,13 +44,15 @@ use crate::types::*;
 
 /// Niveles de plataformas (run and gun): motor de LevelPlayerMotor con raycasts y camara Path.
 pub fn is_platforming(level_id: u8) -> bool {
-    level_id == LEVEL_FOREST || level_id == LEVEL_TREE
+    level_id == LEVEL_FOREST || level_id == LEVEL_TREE || level_id == LEVEL_HARBOUR
 }
 
 /// AbstractCupheadCamera.CalculateContainsBounds(pad).Contains(p) en un nivel de plataformas.
 pub fn platforming_on_screen(state: &GameState, x: f32, y: f32, pad: (f32, f32, f32)) -> bool {
     if state.level_id == LEVEL_TREE {
         tree::projectile_on_screen(state, x, y, pad)
+    } else if state.level_id == LEVEL_HARBOUR {
+        harbour::projectile_on_screen(state, x, y, pad)
     } else {
         forest::projectile_on_screen(state, x, y, pad)
     }
@@ -59,6 +62,8 @@ pub fn platforming_on_screen(state: &GameState, x: f32, y: f32, pad: (f32, f32, 
 pub fn platforming_hits_solid(state: &GameState, x: f32, y: f32, r: f32) -> bool {
     if state.level_id == LEVEL_TREE {
         tree::projectile_hits_solid(state, x, y, r)
+    } else if state.level_id == LEVEL_HARBOUR {
+        harbour::projectile_hits_solid(state, x, y, r)
     } else {
         forest::projectile_hits_solid(state, x, y, r)
     }
@@ -69,12 +74,16 @@ pub fn platforming_parent_scale(state: &GameState) -> (f32, f32) {
     match state.level_id {
         LEVEL_TREE => tree::parent_scale(state),
         LEVEL_FOREST => forest::parent_scale(state),
+        LEVEL_HARBOUR => harbour::parent_scale(state),
         _ => (1.0, 1.0),
     }
 }
 
 /// Posicion de la camara de un nivel de plataformas.
 pub fn platforming_camera(state: &GameState) -> (f32, f32) {
+    if state.level_id == LEVEL_HARBOUR {
+        return harbour::camera_pos(state);
+    }
     if state.level_id == LEVEL_TREE { tree::camera_pos(state) } else { forest::camera_pos(state) }
 }
 pub mod robot;

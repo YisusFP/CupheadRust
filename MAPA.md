@@ -245,6 +245,18 @@ Capa base (logica en Rust, sin render todavia). Sin Golden Master aun: la refere
 - `main.cpp`: `MODE_TREE` (`--tree` y entrada `MAP_ENTRY_TREE` del mapa), retry, sin KNOCKOUT, `play_tree_sfx` y bucles (`g_tree_loops`); al ganar guarda la victoria y las monedas. `debug_draw.cpp`: F1 del arbol.
 - Pendiente: capa PSP; carga por tramos de los atlas.
 
+## Perilous Piers (core/src/levels/harbour/) — run and gun del muelle
+
+- [harbour/mod.rs](core/src/levels/harbour/mod.rs) declara el nivel (`LEVEL_HARBOUR = 27`, `game_init_harbour`, fila `HARBOUR` en `levels/hooks.rs`) y reutiliza con `#[path]` `forest/{game,geom,motor,movers}.rs`, `forest/enemies/util.rs` y `tree/projectiles.rs`. Orden del cuadro: `before_player` -> jugador -> `after_player` -> `update` (FixedUpdate, camara y despues corrutinas).
+- [harbour/camera.rs](core/src/levels/harbour/camera.rs) camara propia: Path, autoscroll del pulpo, `auto_mult` (speedupMultiplier) y offset.
+- [harbour/scene_gen.rs](core/src/levels/harbour/scene_gen.rs) GENERADO por [../tools/gen_harbour_scene.py](tools/gen_harbour_scene.py) desde `scene_level_platforming_3_1F`: 86 colliders, 8 movers, 5 monedas.
+- [harbour/view.rs](core/src/levels/harbour/view.rs) `harbour_view()` (`HarbourView`, 96 B), `harbour_enemy_view()` (`HarbourEnemyView`, 8 + 40 x 80 B, tipos `HK_*` y bits `SFX_*`) y `harbour_debug_shapes()`.
+- [harbour/enemies/mod.rs](core/src/levels/harbour/enemies/mod.rs) `Enemies`, pasos de cada cuadro y movers que llevan los enemigos (4 tentaculos, 3 cangrejos, cabeza del pulpo); [types.rs](core/src/levels/harbour/enemies/types.rs), [cr.rs](core/src/levels/harbour/enemies/cr.rs) esperas de corrutina, [curves.rs](core/src/levels/harbour/enemies/curves.rs) curvas de clips, [hits.rs](core/src/levels/harbour/enemies/hits.rs) balas, parry y contacto.
+  - [barnacle.rs](core/src/levels/harbour/enemies/barnacle.rs) percebes; [walker.rs](core/src/levels/harbour/enemies/walker.rs) erizos y cangrejos; [swimmers.rs](core/src/levels/harbour/enemies/swimmers.rs) peces, krill, estrellas y sus spawners; [lobster.rs](core/src/levels/harbour/enemies/lobster.rs) langosta; [clam.rs](core/src/levels/harbour/enemies/clam.rs) almeja; [rides.rs](core/src/levels/harbour/enemies/rides.rs) pulpo, icebergs, tentaculos y boyas; [shots.rs](core/src/levels/harbour/enemies/shots.rs) sus proyectiles.
+  - [data.rs](core/src/levels/harbour/enemies/data.rs) GENERADO por [../tools/gen_harbour_enemies.py](tools/gen_harbour_enemies.py); `{barnacle,clam,crab,lobster,octopus,urchin}_anim.rs` GENERADOS por `../tools/gen_animator.py`.
+- [harbour/tests.rs](core/src/levels/harbour/tests.rs) pruebas unitarias y de calibracion con valores de Steam escritos en el codigo (sin archivos externos).
+- Pendiente: FFI C++, render, audio y CLI (ver `BITACORA_IA.md`, 2026-12-22, Perilous Piers).
+
 ## Organizacion del codigo (limpieza 2026-12-13)
 
 Herramientas: los scripts de `CupheadRustByYisusFP/tools/` se movieron a la carpeta [tools/](../tools/) de la raiz (donde ya estaban los demas). `GEMINI.md` y `PLAN_AVION.md` estan en `../docs/`. Las trazas Golden Master (`core/src/tests/traces/`) estan en `.gitignore`: viven solo en disco y en el respaldo.
@@ -637,6 +649,30 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/levels/frogs/sim_tests.rs](core/src/levels/frogs/sim_tests.rs)
 - [core/src/levels/frogs/tall.rs](core/src/levels/frogs/tall.rs)
 - [core/src/levels/frogs/view.rs](core/src/levels/frogs/view.rs)
+- [core/src/levels/harbour/camera.rs](core/src/levels/harbour/camera.rs)
+- [core/src/levels/harbour/enemies/barnacle.rs](core/src/levels/harbour/enemies/barnacle.rs)
+- [core/src/levels/harbour/enemies/barnacle_anim.rs](core/src/levels/harbour/enemies/barnacle_anim.rs)
+- [core/src/levels/harbour/enemies/clam.rs](core/src/levels/harbour/enemies/clam.rs)
+- [core/src/levels/harbour/enemies/clam_anim.rs](core/src/levels/harbour/enemies/clam_anim.rs)
+- [core/src/levels/harbour/enemies/cr.rs](core/src/levels/harbour/enemies/cr.rs)
+- [core/src/levels/harbour/enemies/crab_anim.rs](core/src/levels/harbour/enemies/crab_anim.rs)
+- [core/src/levels/harbour/enemies/curves.rs](core/src/levels/harbour/enemies/curves.rs)
+- [core/src/levels/harbour/enemies/data.rs](core/src/levels/harbour/enemies/data.rs)
+- [core/src/levels/harbour/enemies/hits.rs](core/src/levels/harbour/enemies/hits.rs)
+- [core/src/levels/harbour/enemies/lobster.rs](core/src/levels/harbour/enemies/lobster.rs)
+- [core/src/levels/harbour/enemies/lobster_anim.rs](core/src/levels/harbour/enemies/lobster_anim.rs)
+- [core/src/levels/harbour/enemies/mod.rs](core/src/levels/harbour/enemies/mod.rs)
+- [core/src/levels/harbour/enemies/octopus_anim.rs](core/src/levels/harbour/enemies/octopus_anim.rs)
+- [core/src/levels/harbour/enemies/rides.rs](core/src/levels/harbour/enemies/rides.rs)
+- [core/src/levels/harbour/enemies/shots.rs](core/src/levels/harbour/enemies/shots.rs)
+- [core/src/levels/harbour/enemies/swimmers.rs](core/src/levels/harbour/enemies/swimmers.rs)
+- [core/src/levels/harbour/enemies/types.rs](core/src/levels/harbour/enemies/types.rs)
+- [core/src/levels/harbour/enemies/urchin_anim.rs](core/src/levels/harbour/enemies/urchin_anim.rs)
+- [core/src/levels/harbour/enemies/walker.rs](core/src/levels/harbour/enemies/walker.rs)
+- [core/src/levels/harbour/mod.rs](core/src/levels/harbour/mod.rs)
+- [core/src/levels/harbour/scene_gen.rs](core/src/levels/harbour/scene_gen.rs)
+- [core/src/levels/harbour/tests.rs](core/src/levels/harbour/tests.rs)
+- [core/src/levels/harbour/view.rs](core/src/levels/harbour/view.rs)
 - [core/src/levels/hitbox.rs](core/src/levels/hitbox.rs)
 - [core/src/levels/hitbox/pose.rs](core/src/levels/hitbox/pose.rs)
 - [core/src/levels/hitbox/tests.rs](core/src/levels/hitbox/tests.rs)
