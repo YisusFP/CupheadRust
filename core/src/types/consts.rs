@@ -25,6 +25,8 @@ pub const LEVEL_BARONESS: u8 = 13;
 pub const LEVEL_DJIMMI: u8 = 14;
 /// Wally Warbles (FlyingBirdLevel, Isla 2, avion).
 pub const LEVEL_WALLY: u8 = 15;
+/// Cala Maria (Isla 3, avion).
+pub const LEVEL_MERMAID: u8 = 22;
 /// Grim Matchstick (Isla 2), en `levels/grim/`.
 pub const LEVEL_GRIM: u8 = 16;
 

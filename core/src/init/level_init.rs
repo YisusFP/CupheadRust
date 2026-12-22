@@ -344,6 +344,32 @@ pub extern "C" fn wally_view(state: *const GameState, out: *mut levels::wally::W
     1
 }
 
+/// Cala Maria (Isla 3, avion). La dificultad se cambia despues con `game_set_difficulty`.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_init_mermaid(state: *mut GameState, seed: u32) {
+    if state.is_null() {
+        return;
+    }
+    game_init(state, seed);
+    levels::mermaid::init(unsafe { &mut *state });
+}
+
+/// Copia la vista de dibujo del cuadro actual de `LEVEL_MERMAID`. Devuelve `1` si aplica, `0` si no.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn mermaid_view(state: *const GameState, out: *mut levels::mermaid::MermaidView) -> i32 {
+    if state.is_null() || out.is_null() {
+        return 0;
+    }
+    let s = unsafe { &*state };
+    if s.level_id != LEVEL_MERMAID {
+        return 0;
+    }
+    unsafe { *out = levels::mermaid::MermaidView::of(s) };
+    1
+}
+
 /// Grim Matchstick (Isla 2). La dificultad se cambia despues con `game_set_difficulty`.
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]

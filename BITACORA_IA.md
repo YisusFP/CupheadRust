@@ -43,6 +43,24 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 · Claude · Cala Maria (Isla 3, avion) en `feat/mermaid`
+- Qué: jefe nuevo `LEVEL_MERMAID = 22` sobre `plane::fight` (`PlaneBoss`/`PlaneRig`/`Probe`), con las 3 dificultades, `MermaidView`, `game_init_mermaid`, `mermaid_view` y `LevelHooks`.
+- Por qué: `LevelProperties.FlyingMermaid`, `FlyingMermaidLevel*.cs`, prefabs, `.anim` y `scene_level_flying_mermaid`; trazas Steam `trace_flyingmermaid_20261221_*` (Normal).
+- Archivos: `core/src/levels/mermaid/` (nuevo), `types/consts.rs`, `levels/{mod,hooks}.rs`, `init/{level_init,mod,settings}.rs`, `MAPA.md`.
+- Decisiones:
+  - Contra la tarea y según el C#: Simple no tiene fase de cabeza (muere como Medusacabeza, `DieEasyMode`); no hay ataque de fantasmas ni de olas (los fantasmas son el proyectil del grito y las salpicaduras son dibujo); las "estalactitas" de la fase 3 son los pilares de coral (`yellowDot`).
+  - El collider de la jefa se mueve con la animación (hasta 80 px): tablas en `anim.rs` sacadas de collider − transform en `223940`.
+  - Piedra: no se gasta sola; cada cuadro con un botón nuevo resta `dt + 0.1` (`PlayerStatsManager.UpdateStone`; 20 pulsaciones = 2.3 s en la traza).
+- Calibrado contra `223940` (pruebas en `tests/calib.rs`): entrada, grito, collider animado, tortuga, caballito, ráfaga de anguila, piedra, cadencia del abanico, recorridos de bala de anguila/pez/cañón y cabeza en la cueva (< 2 px), velocidades de espiral/rayo/coral.
+- Sin verificar contra traza: Simple y Expert (solo C#); cajas de peces globo, teledirigido y grito (salen del prefab); trayectoria del grito y del teledirigido; cajas de bloqueo (no siguen la animación); el pez que salta usa una caja 170×90 en vez de su polígono; el rayo de la Medusacabeza está simplificado a dos cotas por tramo; vaiven del caballito ±5 px ajustado a ojo sobre la traza.
+- Pendiente para integrar (archivos que no se podían tocar; basta añadir `LEVEL_MERMAID` a los `match`):
+  - `update.rs`: `plane_boss`, `begin_frame`, `end_frame`, `super_paused`/`step_super_paused` (2 sitios) y `sync_shrink_prev`.
+  - `combat.rs` (`combat`), `player/update.rs` (`step_plane`), `weapons/bullets.rs` (`update_bullets`).
+  - Los frontends (`shared/`, `platforms/`) aún no dibujan `MermaidView`.
+- Sugerido para `plane::fight`: (1) estado de piedra/aturdido y (2) fuerzas externas sobre el avión (chorro del caballito, `PlanePlayerMotor.AddForce`). Hoy `mermaid/plane.rs` los resuelve guardando y restaurando el motor y sumando a `target_y`. Para `LevelKit`: un `Part`/`PlacedBox` con colisión OBB directa contra `Probe`.
+- Verificado (contenedor Linux): `cargo test --offline --release mermaid` 21/21; `--example sim_chlvl` con las mismas 7 fallas que la base `3dcddaf` (faltan trazas en esa copia); `cargo check --lib` con `--cfg target_os="psp"` en el host; rustfmt y clippy limpios en `mermaid/`; `git diff --check`. No se compiló en Windows ni para `mipsel-sony-psp`.
+- Estado: commit en `feat/mermaid`, sin integrar.
+
 ## 2026-12-21 · Antigravity · Subir mejoras de Isla 2 a `plane/fight.rs` y `LevelKit`
 - Qué: promovidas a `core/src/plane/` y `core/src/levels/` las piezas repetidas/útiles de los 4 jefes de Isla 2 (sin tocar `blimp/` ni `.chlvl` v2), migrando `baroness`, `djimmi`, `wally`, `grim` y `clown`:
   - `core/src/plane/fight.rs`: arnés compartido `PlaneBoss` + `PlaneRig` + `Probe` (`Circle`/`Box`/`Obb`) + `step_plane`, `combat_step`, `update_bullets` (con `gone()`, `VFX_PEASHOT_DIE` y `blocks_bullet` para bloques sólidos), `try_whetstone`, `super_hits`. `djimmi/` y `wally/` ahora delegan `player.rs`/`plane.rs` y `pweapons.rs` ahí.

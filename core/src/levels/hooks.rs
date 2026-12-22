@@ -238,6 +238,21 @@ static WALLY: LevelHooks = LevelHooks {
     camera_x: Some(super::wally::camera_target),
 };
 
+static MERMAID: LevelHooks = LevelHooks {
+    update: super::mermaid::update,
+    update_intro: super::mermaid::update_intro,
+    circle_hits: super::mermaid::circle_hits,
+    vulnerable: super::mermaid::vulnerable,
+    target_damageable: super::mermaid::target_damageable,
+    apply_damage: super::mermaid::apply_damage,
+    try_parry: super::mermaid::try_parry,
+    hits_player: super::mermaid::hits_player,
+    death_progress: super::mermaid::death_progress,
+    platforms_before_player: super::mermaid::platforms_before_player,
+    x_bounds: super::mermaid::X_BOUNDS,
+    camera_x: Some(super::mermaid::camera_target),
+};
+
 static GRIM: LevelHooks = LevelHooks {
     update: super::grim::update,
     update_intro: super::grim::update_intro,
@@ -269,6 +284,7 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_BARONESS => Some(&BARONESS),
         LEVEL_WALLY => Some(&WALLY),
         LEVEL_GRIM => Some(&GRIM),
+        LEVEL_MERMAID => Some(&MERMAID),
         _ => None,
     }
 }
