@@ -1,4 +1,5 @@
 pub mod common;
+pub mod mermaid;
 pub mod pool;
 pub mod seq;
 pub mod flower;
