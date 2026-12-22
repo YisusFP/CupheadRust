@@ -26,6 +26,7 @@ pub mod clown;
 pub mod custom;
 pub mod hitbox;
 pub mod minion;
+pub mod mouse;
 pub mod path;
 pub mod pattern;
 pub mod pirate;

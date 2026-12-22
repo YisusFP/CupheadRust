@@ -318,6 +318,32 @@ pub extern "C" fn baroness_view(state: *const GameState, out: *mut levels::baron
     1
 }
 
+/// Werner Werman (Isla 3). La dificultad se cambia despues con `game_set_difficulty`.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_init_mouse(state: *mut GameState, seed: u32) {
+    if state.is_null() {
+        return;
+    }
+    game_init(state, seed);
+    levels::mouse::init(unsafe { &mut *state });
+}
+
+/// Copia la vista de dibujo del cuadro actual de `LEVEL_MOUSE`. Devuelve `1` si aplica, `0` si no.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn mouse_view(state: *const GameState, out: *mut levels::mouse::MouseView) -> i32 {
+    if state.is_null() || out.is_null() {
+        return 0;
+    }
+    let s = unsafe { &*state };
+    if s.level_id != LEVEL_MOUSE {
+        return 0;
+    }
+    unsafe { *out = levels::mouse::MouseView::of(s) };
+    1
+}
+
 /// Djimmi the Great (Isla 2, avion). La dificultad se cambia despues con `game_set_difficulty`.
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
