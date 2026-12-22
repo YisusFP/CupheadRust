@@ -281,6 +281,22 @@ Rust (`core/`): `cargo fmt` con `rustfmt.toml` (las tablas generadas llevan `#[r
 - [levels/djimmi/tests/fight.rs](core/src/levels/djimmi/tests/fight.rs) pelea completa determinista.
 - Wally Warbles (`LEVEL_WALLY = 15`, Isla 2, avion): [levels/wally/mod.rs](core/src/levels/wally/mod.rs) `WallyState`, init, dificultad y ciclo del nivel (`LevelHooks`); [levels/wally/props.rs](core/src/levels/wally/props.rs) valores de `LevelProperties.FlyingBird` por dificultad; [levels/wally/flow.rs](core/src/levels/wally/flow.rs) cambio de estado segun la vida y reparto de patrones; [levels/wally/house.rs](core/src/levels/wally/house.rs) cuco en la casa: flotar, huevos, laser, silbido, plumas y muerte en el sitio; [levels/wally/flock.rs](core/src/levels/wally/flock.rs) tandas de pajaritos que cruzan la pantalla; [levels/wally/son.rs](core/src/levels/wally/son.rs) hijo de Wally con orbita de huevos con puas y pistola laser; [levels/wally/stretcher.rs](core/src/levels/wally/stretcher.rs) fase de camilla: pajaros enfermeros, pildoras y basura; [levels/wally/heart.rs](core/src/levels/wally/heart.rs) corazon que sale de la boca; [levels/wally/shots.rs](core/src/levels/wally/shots.rs) proyectiles enemigos (tipos, movimiento y roturas); [levels/wally/boxes.rs](core/src/levels/wally/boxes.rs) cajas de golpe; [levels/wally/poses.rs](core/src/levels/wally/poses.rs) colliders del cuco por cuadro de cada clip (medidos en Steam); [levels/wally/hits.rs](core/src/levels/wally/hits.rs) dano, parry y contacto; [levels/wally/plane.rs](core/src/levels/wally/plane.rs) enganche del avion (paso, pausa del super, sonidos, combate); [levels/wally/pweapons.rs](core/src/levels/wally/pweapons.rs) armas del avion contra Wally (copia privada de `blimp/pweapons.rs`); [levels/wally/view.rs](core/src/levels/wally/view.rs) `WallyView`/`WallyPiece` (`#[repr(C)]`) para dibujar; [levels/wally/tests/mod.rs](core/src/levels/wally/tests/mod.rs) ayudas de las pruebas; [levels/wally/tests/calib.rs](core/src/levels/wally/tests/calib.rs) calibracion contra trazas de Steam; [levels/wally/tests/house.rs](core/src/levels/wally/tests/house.rs) pruebas de la casa; [levels/wally/tests/son.rs](core/src/levels/wally/tests/son.rs) pruebas del hijo; [levels/wally/tests/stretcher.rs](core/src/levels/wally/tests/stretcher.rs) pruebas de la camilla y el corazon; [levels/wally/tests/plane.rs](core/src/levels/wally/tests/plane.rs) pruebas del avion, parry y K.O; [levels/wally/tests/fight.rs](core/src/levels/wally/tests/fight.rs) pelea completa determinista en las tres dificultades. Aun sin conectar a `player/`, `weapons/`, `combat.rs` ni `update.rs`.
 - Grim Matchstick (`LEVEL_GRIM = 16`, Isla 2), hecho con LevelKit: [levels/grim/mod.rs](core/src/levels/grim/mod.rs) estado, fases y enganches; [props.rs](core/src/levels/grim/props.rs) valores de Unity por dificultad; [clouds.rs](core/src/levels/grim/clouds.rs) nubes, subirse, bajarse y foso; [dragon.rs](core/src/levels/grim/dragon.rs) meteoros, anillos y cola; [marchers.rs](core/src/levels/grim/marchers.rs) aliento y desfile de fuegos; [heads.rs](core/src/levels/grim/heads.rs) tres cabezas y lanzallamas; [exit.rs](core/src/levels/grim/exit.rs) cambios de fase; [hits.rs](core/src/levels/grim/hits.rs) cajas, dano, parry y contacto; [view.rs](core/src/levels/grim/view.rs) `GrimView` para dibujar; [boxes.rs](core/src/levels/grim/boxes.rs) y [pose.rs](core/src/levels/grim/pose.rs) colliders por animacion, calibrados contra Steam. Todavia sin dibujo en C++.
+- Sally Stageplay (`LEVEL_SALLY = 21`, Isla 3), hecha con LevelKit, sin dibujo en C++:
+  - [levels/sally/mod.rs](core/src/levels/sally/mod.rs) estado, fases y enganches.
+  - [levels/sally/props.rs](core/src/levels/sally/props.rs) valores de Unity por dificultad.
+  - [levels/sally/diva.rs](core/src/levels/sally/diva.rs) datos, animaciones y colliders de Sally.
+  - [levels/sally/acts.rs](core/src/levels/sally/acts.rs) maquina de estados de Sally (actos 1 y 2).
+  - [levels/sally/house.rs](core/src/levels/sally/house.rs) ventanas con bebes o monjas.
+  - [levels/sally/stage.rs](core/src/levels/sally/stage.rs) querubines, novio, candelabro y telon.
+  - [levels/sally/angel.rs](core/src/levels/sally/angel.rs) diosa, novio titere y angel final.
+  - [levels/sally/shots.rs](core/src/levels/sally/shots.rs) proyectiles.
+  - [levels/sally/hits.rs](core/src/levels/sally/hits.rs) cajas, dano, parry y contacto.
+  - [levels/sally/view.rs](core/src/levels/sally/view.rs) `SallyView` para dibujar.
+  - [levels/sally/anim.rs](core/src/levels/sally/anim.rs) curvas Hermite de collider.
+  - [levels/sally/clips.rs](core/src/levels/sally/clips.rs) claves generadas desde los `.anim`.
+  - [levels/sally/tests.rs](core/src/levels/sally/tests.rs) utilidades de prueba.
+  - [levels/sally/tests/fight.rs](core/src/levels/sally/tests/fight.rs) peleas completas (normal, secreta, Simple, Experto).
+  - [levels/sally/tests/steam.rs](core/src/levels/sally/tests/steam.rs) calibracion contra trazas de Steam.
 - Editor visual de niveles custom (PC, `python -m tools.level_editor [nivel.json|nivel.chlvl]`): sin ventana, [poses.py](tools/level_editor/poses.py) (donde esta cada cosa en un instante, con el reloj del motor), [lanes.py](tools/level_editor/lanes.py) (eventos de la linea de tiempo), [schema.py](tools/level_editor/schema.py) (campos sacados de `chlvl.py` y sus nombres en pantalla), [model.py](tools/level_editor/model.py) (documento, archivos, deshacer y rehacer), [scene.py](tools/level_editor/scene.py) (figuras, seleccion y arrastre), [reach.py](tools/level_editor/reach.py) (hasta donde llega un salto), [simulate.py](tools/level_editor/simulate.py) (corre el motor real), [trace.py](tools/level_editor/trace.py) (la partida simulada y su reporte) y [session.py](tools/level_editor/session.py) (seleccion, fase, tiempo y ordenes); con `tkinter`, [app.py](tools/level_editor/app.py) (ventana y barra de archivo), [canvas.py](tools/level_editor/canvas.py) (arena), [timeline.py](tools/level_editor/timeline.py) (linea de tiempo), [inspector.py](tools/level_editor/inspector.py) (lista y campos), [forms.py](tools/level_editor/forms.py) (controles por tipo), [simpanel.py](tools/level_editor/simpanel.py) (opciones y reporte de la simulacion) y [theme.py](tools/level_editor/theme.py) (colores). [fixtures/engine.json](tools/level_editor/fixtures/engine.json) guarda poses del motor para [test_level_editor.py](tools/test_level_editor.py). [play.py](tools/level_editor/play.py) (sin ventana) abre el juego de PC con el nivel del editor.
 - Simulador de niveles custom (PC, `cargo run --release --example sim_chlvl -- nivel.chlvl`): [sim_chlvl.rs](core/examples/sim_chlvl.rs) compila los archivos de `core/src` con una fila `LEVEL_CUSTOM` en `levels::hooks`; [bot.rs](core/examples/sim_chlvl/bot.rs) (jugador), [sim.rs](core/examples/sim_chlvl/sim.rs) (la partida y sus cuentas), [trace.rs](core/examples/sim_chlvl/trace.rs) (formato de la traza) y [tests.rs](core/examples/sim_chlvl/tests.rs).
 - [worldmap/update.rs](core/src/worldmap/update.rs) un cuadro del mapa; [worldmap/tests.rs](core/src/worldmap/tests.rs).
@@ -622,6 +638,21 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/levels/rand.rs](core/src/levels/rand.rs)
 - [core/src/levels/rider.rs](core/src/levels/rider.rs)
 - [core/src/levels/rider/tests.rs](core/src/levels/rider/tests.rs)
+- [core/src/levels/sally/acts.rs](core/src/levels/sally/acts.rs)
+- [core/src/levels/sally/angel.rs](core/src/levels/sally/angel.rs)
+- [core/src/levels/sally/anim.rs](core/src/levels/sally/anim.rs)
+- [core/src/levels/sally/clips.rs](core/src/levels/sally/clips.rs)
+- [core/src/levels/sally/diva.rs](core/src/levels/sally/diva.rs)
+- [core/src/levels/sally/hits.rs](core/src/levels/sally/hits.rs)
+- [core/src/levels/sally/house.rs](core/src/levels/sally/house.rs)
+- [core/src/levels/sally/mod.rs](core/src/levels/sally/mod.rs)
+- [core/src/levels/sally/props.rs](core/src/levels/sally/props.rs)
+- [core/src/levels/sally/shots.rs](core/src/levels/sally/shots.rs)
+- [core/src/levels/sally/stage.rs](core/src/levels/sally/stage.rs)
+- [core/src/levels/sally/tests.rs](core/src/levels/sally/tests.rs)
+- [core/src/levels/sally/tests/fight.rs](core/src/levels/sally/tests/fight.rs)
+- [core/src/levels/sally/tests/steam.rs](core/src/levels/sally/tests/steam.rs)
+- [core/src/levels/sally/view.rs](core/src/levels/sally/view.rs)
 - [core/src/levels/script.rs](core/src/levels/script.rs)
 - [core/src/levels/seq.rs](core/src/levels/seq.rs)
 - [core/src/levels/shmup_tutorial/mod.rs](core/src/levels/shmup_tutorial/mod.rs)

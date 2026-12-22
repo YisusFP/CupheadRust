@@ -43,6 +43,18 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 · Claude · Sally Stageplay (`LEVEL_SALLY = 21`, Isla 3) en `feat/sally`
+- Qué: jefe completo con LevelKit (`Rider`, `BossLife`, `Part`, `Pool<Proj>`): 4 actos en Simple/Regular/Experto, ruta normal y ruta secreta (querubines -> candelabro -> monjas y novio titere), `SallyView` (1648 B) y `game_init_sally`/`sally_view`.
+- Por qué: `SallyStagePlayLevel*.cs`, `LevelProperties.SallyStagePlay`, prefabs, `.anim` y escena; trazas `trace_sallystageplay_20261221_{224711,232012,232116,232312}`.
+- Archivos: `core/src/levels/sally/` (nuevo), `types/consts.rs`, `levels/{mod,hooks}.rs`, `init/{level_init,mod,settings}.rs`, `MAPA.md`.
+- Decisiones: los ataques arrancan en limites de la animacion de reposo (30 cuadros Sally, 80 la diosa), como se ve en las trazas. Los rayos siempre apuntan al jugador: en el C# `lightningMax` arranca en 0 y los 8 rayos de 224711 salen apuntados. La salida del salto llega a 0.9 de la altura sorteada (10 cuadros de 0.1665 s). Colliders del cuerpo = curvas Hermite de los `.anim` (`clips.rs`).
+- Descartado: lista de angulos de los rayos (nunca se usa); medias cajas de la columna `sz` de la traza leidas como tamano completo (son semiejes).
+- Verificado (contenedor Linux, copia del codigo): `cargo test --offline --release sally` 17/17; suite completa 7 fallos ajenos (`devil_gm`, `frogs_gm` x2, `slime_gate` x4, faltan trazas en la copia); `sim_chlvl` los mismos 7; `no_std` en host (`--cfg target_os="psp"`); `rustfmt --check` y clippy sin avisos en `sally/`; 0 warnings. `SallyState` cabe en 4224 B (`const assert`). NO se compilo con `mipsel-sony-psp`, no se probo en Windows ni jugando.
+- Calibrado contra Steam: primer despegue, patada (posicion y collider), teletransporte, rodada y caida, rayo (rebote), aparicion de ratones, disparo de la regla, entrada y primer meteoro de la diosa, cruce del angel final, telon de ambas rutas, caja de reposo.
+- Sin verificar: Simple y Experto (no hay traza); rosas, querubin/rueda, ola, meteoro y estrella, corazon y biberon no tienen prueba cuadro a cuadro; el novio de la iglesia no hace la pausa "OhNo"; la diosa repite ataques en limites de 80 cuadros sin medir cada tipo.
+- Estado: en `feat/sally`, sin integrar.
+- Pendiente (enganches en archivos fuera del encargo): `player/update.rs` debe llamar `levels::sally::can_drop_through`/`drop_through`; `weapons/loadout_step` usar `levels::sally::FLOOR`; dibujo en C++ y opcion `--sally` en PC. Candidatos a LevelKit: evaluador Hermite de curvas de collider (`sally/anim.rs`) y "esperar al limite del reposo".
+
 ## 2026-12-21 · Antigravity · Subir mejoras de Isla 2 a `plane/fight.rs` y `LevelKit`
 - Qué: promovidas a `core/src/plane/` y `core/src/levels/` las piezas repetidas/útiles de los 4 jefes de Isla 2 (sin tocar `blimp/` ni `.chlvl` v2), migrando `baroness`, `djimmi`, `wally`, `grim` y `clown`:
   - `core/src/plane/fight.rs`: arnés compartido `PlaneBoss` + `PlaneRig` + `Probe` (`Circle`/`Box`/`Obb`) + `step_plane`, `combat_step`, `update_bullets` (con `gone()`, `VFX_PEASHOT_DIE` y `blocks_bullet` para bloques sólidos), `try_whetstone`, `super_hits`. `djimmi/` y `wally/` ahora delegan `player.rs`/`plane.rs` y `pweapons.rs` ahí.

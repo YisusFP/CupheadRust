@@ -1,0 +1,185 @@
+//! `SallyView`: lo que la plataforma necesita para dibujar un cuadro (sin punteros).
+use super::house::{CLOSED, WINDOWS};
+use super::shots;
+use super::*;
+
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PieceKind {
+    #[default]
+    None,
+    Fan,
+    Heart,
+    Mouse,
+    Bottle,
+    Ruler,
+    Bolt,
+    Rose,
+    Meteor,
+    Star,
+    Wave,
+    Cherub,
+    FireWheel,
+    Umbrella,
+    /// Ventana abierta: `state` = 1 bebe, 2 bebe nina, 3 monja, 4 monja con regla rosa; `warning` = muriendo.
+    Window,
+}
+
+const KINDS: [PieceKind; 14] = [
+    PieceKind::None,
+    PieceKind::Fan,
+    PieceKind::Heart,
+    PieceKind::Mouse,
+    PieceKind::Bottle,
+    PieceKind::Ruler,
+    PieceKind::Bolt,
+    PieceKind::Rose,
+    PieceKind::Meteor,
+    PieceKind::Star,
+    PieceKind::Wave,
+    PieceKind::Cherub,
+    PieceKind::FireWheel,
+    PieceKind::Umbrella,
+];
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SallyPiece {
+    /// Posicion del objeto (no del collider) y medio tamano de su caja (0 = sin collider ahora).
+    pub x: f32,
+    pub y: f32,
+    pub half_w: f32,
+    pub half_h: f32,
+    pub vx: f32,
+    pub vy: f32,
+    /// Segundos desde que salio (o en el paso actual).
+    pub t: f32,
+    pub kind: PieceKind,
+    pub state: u8,
+    pub pink: bool,
+    pub warning: bool,
+}
+
+const _: () = assert!(core::mem::size_of::<SallyPiece>() == 32);
+const MAX: usize = shots::N_SHOTS + 9;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SallyView {
+    /// Sally (actos 1 y 2), mirando a `face` (+1 derecha).
+    pub x: f32,
+    pub y: f32,
+    pub face: f32,
+    pub clip_t: f32,
+    pub hp: f32,
+    pub max_hp: f32,
+    pub hit_flash: f32,
+    pub angel_x: f32,
+    pub angel_y: f32,
+    pub angel_t: f32,
+    /// Novio titere (ruta secreta, acto 3).
+    pub husband_x: f32,
+    pub husband_y: f32,
+    /// Novio en la iglesia, querubines, candelabro (-1 = colgado) y telon (segundos que faltan).
+    pub groom_x: f32,
+    pub cupid_y: [f32; 2],
+    pub chandelier_t: f32,
+    pub curtain: f32,
+    pub difficulty: u8,
+    /// 0 iglesia, 1 casa, 2 diosa, 3 angel final.
+    pub stage: u8,
+    pub secret: bool,
+    pub vulnerable: bool,
+    pub dead: bool,
+    pub sally_visible: bool,
+    /// Indice de animacion de Sally (`sally::anim::CLIPS`).
+    pub clip: u8,
+    /// 0 sin angel, 1 entrando, 2 peleando, 3 acto final.
+    pub angel_phase: u8,
+    /// `L`, `M`, `T` o 0.
+    pub angel_attack: u8,
+    pub husband_on: bool,
+    pub n_pieces: u16,
+    pub pieces: [SallyPiece; MAX],
+}
+
+const _: () = assert!(core::mem::size_of::<SallyView>() == 80 + 32 * MAX);
+
+impl SallyView {
+    pub fn pieces(&self) -> &[SallyPiece] {
+        &self.pieces[..self.n_pieces as usize]
+    }
+
+    fn put(&mut self, piece: SallyPiece) {
+        if (self.n_pieces as usize) < MAX {
+            self.pieces[self.n_pieces as usize] = piece;
+            self.n_pieces += 1;
+        }
+    }
+
+    pub fn of(state: &GameState) -> Self {
+        let g = game_ref(state);
+        let (clip, clip_t) = g.sally.clip();
+        let mut v = SallyView {
+            x: g.sally.x,
+            y: g.sally.y,
+            face: g.sally.face,
+            clip_t,
+            hp: g.life.hp,
+            max_hp: g.life.max_hp,
+            hit_flash: state.enemy.hit_flash,
+            angel_x: g.angel.x,
+            angel_y: g.angel.y,
+            angel_t: g.angel.t,
+            husband_x: g.angel.husband_x,
+            husband_y: super::angel::HUSBAND.1,
+            groom_x: g.church.groom_x,
+            cupid_y: g.church.cupid_y,
+            chandelier_t: g.church.chandelier_t,
+            curtain: g.church.curtain,
+            difficulty: g.difficulty,
+            stage: g.stage,
+            secret: g.secret,
+            vulnerable: !g.life.dead && (g.angel.present() || !g.sally.invincible),
+            dead: g.life.dead,
+            sally_visible: g.sally.visible(),
+            clip,
+            angel_phase: g.angel.phase,
+            angel_attack: g.angel.attack,
+            husband_on: g.angel.husband,
+            n_pieces: 0,
+            pieces: [SallyPiece::default(); MAX],
+        };
+        for o in g.shots.active().iter().filter(|o| o.kind != 0) {
+            let (half_w, half_h) = shots::part(o).map_or((0.0, 0.0), |b| (b.hw, b.hh));
+            v.put(SallyPiece {
+                x: o.x,
+                y: o.y,
+                half_w,
+                half_h,
+                vx: o.vx,
+                vy: o.vy,
+                t: o.t,
+                kind: KINDS[o.tag as usize],
+                state: o.bounces,
+                pink: o.kind == 2,
+                warning: false,
+            });
+        }
+        for (w, at) in g.house.windows.iter().zip(WINDOWS).filter(|(w, _)| w.kind != CLOSED) {
+            v.put(SallyPiece {
+                x: at.0,
+                y: at.1,
+                half_w: if w.open() { 42.95 } else { 0.0 },
+                half_h: if w.open() { 37.65 } else { 0.0 },
+                t: w.t,
+                kind: PieceKind::Window,
+                state: w.kind,
+                pink: w.kind == super::house::NUN_PINK_RULER,
+                warning: w.dead,
+                ..SallyPiece::default()
+            });
+        }
+        v
+    }
+}

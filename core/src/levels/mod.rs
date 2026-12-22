@@ -12,6 +12,7 @@ pub mod dice_gate;
 pub mod djimmi;
 pub mod frogs;
 pub mod grim;
+pub mod sally;
 pub mod mausoleum;
 pub mod shmup_tutorial;
 pub mod slime;
