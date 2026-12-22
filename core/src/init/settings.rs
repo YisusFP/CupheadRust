@@ -23,6 +23,9 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_BLIMP {
         levels::blimp::apply_difficulty(s); // LevelProperties.FlyingBlimp.GetMode: Simple 2200 | Normal 2600 | Hard 3000
     }
+    if s.level_id == LEVEL_DJIMMI {
+        levels::djimmi::apply_difficulty(s); // LevelProperties.FlyingGenie.GetMode: 2200 | 2600 | 3000
+    }
     if s.level_id == LEVEL_CUSTOM {
         levels::custom::apply_difficulty(s);
     }
