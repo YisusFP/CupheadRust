@@ -550,3 +550,16 @@ pub extern "C" fn train_view(state: *const GameState, out: *mut levels::train::T
     unsafe { out.write(levels::train::TrainView::of(s)) };
     1
 }
+
+/// Funfair Fever (run and gun de la Isla 2).
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_init_circus(state: *mut GameState, seed: u32) {
+    if state.is_null() {
+        return;
+    }
+    game_init(state, seed);
+    let s = unsafe { &mut *state };
+    s.level_id = LEVEL_CIRCUS;
+    levels::circus::init(s);
+}

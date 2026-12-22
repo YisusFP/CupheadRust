@@ -43,6 +43,30 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 · Claude · Funfair Fever (`LEVEL_CIRCUS = 24`) en Rust, rama `feat/circus`
+- Qué: run and gun completo de la Isla 2 (Platforming_Level_2_1): terreno, cámara, trampolín, 13 plataformas, 12 tablas del pozo, campanas, corredores y su bola, globos, magos, cañón, 2 mástiles, 4 pretzels, máquina recreativa, puesto de hot dogs, monedas, salida y rango pacifista. Solo core; falta conectar PC/PSP.
+- Por qué: `scene_level_platforming_2_1F.unity`, `CircusPlatformingLevel*.cs` y las trazas 220552, 220752 y 220901.
+- Archivos: `core/src/levels/circus/**`, `tools/gen_circus_scene.py`; líneas sueltas en `types/consts.rs`, `levels/{mod,hooks}.rs`, `init/{level_init,mod,settings}.rs` y `update.rs`.
+- Decisiones:
+  - Motor del bosque por `#[path]` con su propia escena. `projectiles.rs` es local: las balas de Steam atraviesan las paredes de la cámara (220752 f1652 mata a 934 px del centro), así que la malla del árbol, que sí las cuenta, no sirve.
+  - Las plataformas repiten 4 filas en cada extremo (el bosque da 5): se salta `MV_END`. En la pausa del parry un tween a medias se congela, pero los cuadros quietos de los extremos se siguen gastando.
+  - Campana (36 y 37 cuadros alternos) y cañón (161) llevan un ajuste mínimo de velocidad o espera: sus tiempos caen justo en el borde de un cuadro y Steam redondea hacia los dos lados.
+  - El cañón muerto no quita el pacifista y el parry de una campana no da carta ni cuenta.
+- Descartado: otras aceleraciones del trampolín (solo encaja 650 px/s² hasta 850 px/s); detener las balas en el borde de la cámara; mover los tween durante la pausa del parry (adelantaba a los corredores 2 o 3 cuadros).
+- Verificado:
+  - Repetición de las trazas con un arnés temporal que las leía en su sitio (no se incluye): 220552, 6976 filas y 0 malas; 220752, 3829 y 0; 220901, 7777 y 2 malas (un cuadro en el giro de una plataforma, unos 3 px); 5/5 monedas y salida en 220901. **No es una repetición libre**: el arnés tomaba de Steam los golpes, el parry, el EX y las tablas; corregía el arranque de las plataformas 0 a 2 cuadros; movía el trampolín +6 px (220552 f900) y −4 px (220901 f600), más menos de 2 px contra su pared en 220901; y quitaba un dash (220752 f1374, ver Pendiente).
+  - Los proyectiles soltados donde nacen en Steam desaparecen con ±1 fila de diferencia (descontando los que Steam corta por parry o fin de traza). Los globos solo encajan aproximadamente: 12 a 29 px de media con la mejor secuencia de azar.
+  - `cargo test --offline --release circus` 29/29, sin abrir archivos. Suite completa: 866 pasan y 7 fallan sin trazas (`devil_gm`, `frogs_gm` x2, `slime_gate` x3 y `slime_gate_tomb`, que las necesitan); leyendo las trazas en su sitio, 872 de 873 pasan, y `ex_de_armas_contra_shots_de_steam` no llegó a terminar por lectura lenta del disco (3 de sus 4 armas, 0 errores). `sim_chlvl` 876 pasan y los mismos 7 fallan (sin trazas). Build `no_std` `mipsel-sony-psp` sin errores. `rustfmt` y clippy sin avisos en `circus/`; el motor compartido del bosque da tres avisos de clippy que se silencian al incluirlo. `ForestGame` cabe en 4224 B (assert). NO probado: `build_pc.bat`, dibujo ni consola.
+- Estado: en `feat/circus`, sin integrar.
+- Pendiente (fuera de los archivos permitidos):
+  - `platforming_set_saved_coins` (`tree/view.rs`) no conoce este nivel: usar `circus_set_saved_coins`.
+  - `weapons/ex.rs` solo aplica `parent_scale` en `LEVEL_TREE`; la malla de Spread (`loadout_step/shots.rs`) y `probe.rs` solo cubren bosque y árbol. Aquí funciona por el camino general, más lento.
+  - `combat.rs` (`try_whetstone`) y `golden_parse`/`golden_master` no conocen `platforming_level_2_1`: las tres trazas aún no corren en la suite.
+  - `shared/ffi_core.h`: `CircusView` (244 B), `CircusEnemyView`, sus funciones y `game_init_circus`; render, audio y `--circus` en PC.
+  - `player/dash.rs`: Steam ignora el dash pulsado en el primer cuadro en el suelo tras un dash aéreo (220752 f1374, `LevelPlayerMotor.HandleDash`) y Rust lo hace.
+  - `forest/movers.rs` deja las plataformas quietas un cuadro de más, y bosque y árbol paran las balas en las paredes de la cámara; revisar con sus trazas.
+  - El trampolín es caótico con el deltaTime real y las trazas son todas en Regular: Simple y Experto sin comprobar.
+
 ## 2026-12-22 · Antigravity · Integrar los 7 jefes de Isla 3 en `main` y conectar PC (`--bee`..`--train`) + commit Isla 2 Codex
 - Qué:
   - Commit previo de la entrega audiovisual de Isla 2 de Codex (`1075c56`, 38 archivos, sin tocar `core/` ni `shared/ffi_core.h`).
