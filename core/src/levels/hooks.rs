@@ -176,6 +176,21 @@ static DICE_GATE: LevelHooks = LevelHooks {
     camera_x: None,
 };
 
+static BEE: LevelHooks = LevelHooks {
+    update: super::bee::update,
+    update_intro: super::bee::update_intro,
+    circle_hits: super::bee::circle_hits,
+    vulnerable: super::bee::vulnerable,
+    target_damageable: always_damageable,
+    apply_damage: super::bee::apply_damage,
+    try_parry: super::bee::try_parry,
+    hits_player: super::bee::hits_player,
+    death_progress: super::bee::death_progress,
+    platforms_before_player: super::bee::platforms_before_player,
+    x_bounds: super::bee::X_BOUNDS,
+    camera_x: Some(super::bee::camera_target),
+};
+
 fn none_intro(_: &mut GameState, _: f32) {}
 
 static CUSTOM: LevelHooks = LevelHooks {
@@ -269,6 +284,7 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_BARONESS => Some(&BARONESS),
         LEVEL_WALLY => Some(&WALLY),
         LEVEL_GRIM => Some(&GRIM),
+        LEVEL_BEE => Some(&BEE),
         _ => None,
     }
 }

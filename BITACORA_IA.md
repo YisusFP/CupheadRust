@@ -43,6 +43,17 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 · Claude · Jefe Rumor Honeybottoms (`LEVEL_BEE = 17`, rama `feat/bee`)
+- Qué: jefe completo en `core/src/levels/bee/` con LevelKit (`Rider` + `Pit`, `BossLife`, `Pool`, `Proj`): plataformas sobre miel, policía con bombas y obreras, reina (triángulos, seguidores, cadena), transformación y avión (sierras y turbinas) hasta el K.O. Simple (sin avión), Normal y Experto. FFI: `game_init_bee`, `bee_view` (`BeeView`, con asserts de tamaño); enganches en `hooks.rs` y dificultad en `settings.rs`.
+- Calibrado contra `trace_bee_20261221_{221933,222117,222556}` (Normal): plataformas, primer paso del policía, obrera, bomba, tiempos de hechizos, ráfagas del triángulo, cadena, entrada del avión, sierras y óvalo de la turbina. Las pruebas de `tests/steam.rs` copian los valores: no abren archivos.
+- Verificado: `cargo test --offline --release` 725 pasan y 7 fallan (devil, frogs y slime_gate: faltan trazas en la copia usada); `bee` 16/16; `sim_chlvl` 733 pasan, las mismas 7 fallan; `check` con `--cfg target_os="psp"` en host; `rustfmt --check`; clippy sin avisos en `bee/`; 0 warnings. NO probado: `mipsel-sony-psp`, dibujo en C++ ni partida jugada.
+- Falta enganchar (archivos fuera de mi área):
+  - `player/update.rs`: abajo + salto → `bee::can_drop_through` / `bee::drop_through`;
+  - `weapons/` (`loadout_step`): usar `bee::floor_y()` como suelo de `LEVEL_BEE`;
+  - `platforms/`: dibujar `BeeView` y el menú; `shared/`: declarar `game_init_bee`/`bee_view`.
+- Aproximado o sin medir: el domo del avión y el triángulo son formas simplificadas; las sierras interpolan lineal entre claves del `.anim`; el rumbo de los seguidores no está comparado cuadro a cuadro (su salida es al azar); la subida de la reina en la transformación es por tramos; no hay goteo de miel (decorativo) ni SFX propios; Simple y Experto salen del C#.
+- Sugerencias para LevelKit: el par `before_player`/`drop_through` con `Rider` + `Pit` (ya van dos copias: Grim y Rumor); `PlatformStream` con movimiento vertical; `obb`/triángulo contra caja como `Shape` de `PlacedBox`; claves de collider interpoladas (`BoxKey`/sierras) sobre `HitTable`; un `Minion` con dirección.
+
 ## 2026-12-21 · Antigravity · Subir mejoras de Isla 2 a `plane/fight.rs` y `LevelKit`
 - Qué: promovidas a `core/src/plane/` y `core/src/levels/` las piezas repetidas/útiles de los 4 jefes de Isla 2 (sin tocar `blimp/` ni `.chlvl` v2), migrando `baroness`, `djimmi`, `wally`, `grim` y `clown`:
   - `core/src/plane/fight.rs`: arnés compartido `PlaneBoss` + `PlaneRig` + `Probe` (`Circle`/`Box`/`Obb`) + `step_plane`, `combat_step`, `update_bullets` (con `gone()`, `VFX_PEASHOT_DIE` y `blocks_bullet` para bloques sólidos), `try_whetstone`, `super_hits`. `djimmi/` y `wally/` ahora delegan `player.rs`/`plane.rs` y `pweapons.rs` ahí.

@@ -1,6 +1,32 @@
 //! game_init_<nivel>: arranque de cada jefe y nivel sobre game_init (vida, escena, camara).
 use super::*;
 
+/// Rumor Honeybottoms (Isla 3): plataformas sobre miel, policia, reina y avion.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_init_bee(state: *mut GameState, seed: u32) {
+    if state.is_null() {
+        return;
+    }
+    game_init(state, seed);
+    levels::bee::init(unsafe { &mut *state });
+}
+
+/// Lo que hay que dibujar de Rumor; devuelve 0 si el nivel no es este.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn bee_view(state: *const GameState, out: *mut levels::bee::BeeView) -> i32 {
+    if state.is_null() || out.is_null() {
+        return 0;
+    }
+    let s = unsafe { &*state };
+    if s.level_id != LEVEL_BEE {
+        return 0;
+    }
+    unsafe { out.write(levels::bee::BeeView::of(s)) };
+    1
+}
+
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
 pub extern "C" fn game_init_devil(state: *mut GameState, seed: u32) {
