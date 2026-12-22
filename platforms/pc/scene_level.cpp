@@ -63,6 +63,12 @@ void step_retry(App &app)
             game_init_tree(&app.state, retry_seed);
             tree_enemies_reset();
         }
+        else if (app.mode == MODE_CUSTOM)
+        {
+            int rc = game_init_custom_bytes(&app.state, app.custom_bytes.empty() ? nullptr : app.custom_bytes.data(), app.custom_bytes.size(), retry_seed);
+            if (rc != 0)
+                game_init_custom_bytes(&app.state, nullptr, 0, retry_seed);
+        }
         else
             game_init(&app.state, retry_seed);
         game_set_difficulty(&app.state, app.level_difficulty);

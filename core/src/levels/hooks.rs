@@ -161,6 +161,23 @@ static DICE_GATE: LevelHooks = LevelHooks {
     camera_x: None,
 };
 
+fn none_intro(_: &mut GameState, _: f32) {}
+
+static CUSTOM: LevelHooks = LevelHooks {
+    update: super::custom::step,
+    update_intro: none_intro,
+    circle_hits: super::custom::circle_hits,
+    vulnerable: super::custom::vulnerable,
+    target_damageable: always_damageable,
+    apply_damage: super::custom::apply_damage,
+    try_parry: super::custom::try_parry,
+    hits_player: super::custom::hits_player,
+    death_progress: super::custom::death_progress,
+    platforms_before_player: super::custom::platforms_before_player,
+    x_bounds: (-615.0, 615.0),
+    camera_x: None,
+};
+
 pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
     match level_id {
         LEVEL_FROGS => Some(&FROGS),
@@ -171,6 +188,7 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_MAUSOLEUM => Some(&MAUSOLEUM),
         LEVEL_SHMUP_TUTORIAL => Some(&SHMUP_TUTORIAL),
         LEVEL_DICE_GATE => Some(&DICE_GATE),
+        LEVEL_CUSTOM => Some(&CUSTOM),
         _ => None,
     }
 }

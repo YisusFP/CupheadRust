@@ -678,6 +678,12 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
         breaks[0] = 1.0f / 3.0f; breaks[1] = 2.0f / 3.0f;
         break_count = 2;
     }
+    else if (state.level_id == LEVEL_CUSTOM)
+    {
+        q1 = "\"Custom boss fight!\"";
+        q2 = "\"Adjust your .chlvl and try again!\"";
+        break_count = 0;
+    }
     else
     {
         int mug = (state.enemy.phase == 0) ? DC_MUG_POTATO

@@ -97,8 +97,8 @@ pub use codec::{CodecError, MAX_LEVEL_BYTES, decode_level, encode_level};
 pub use difficulty::{Difficulty, DifficultySpec};
 pub use groups::{GroupSpec, MAX_GROUP_MEMBERS};
 pub use hooks::{
-    apply_damage, boss_pos, can_drop_through, circle_hits, death_progress, drop_through, hits_player, init,
-    init_with_difficulty, platforms_before_player, step, try_parry, vulnerable, x_bounds,
+    apply_damage, apply_difficulty, boss_pos, can_drop_through, circle_hits, death_progress, drop_through, hits_player,
+    init, init_with_difficulty, platforms_before_player, step, try_parry, vulnerable, x_bounds,
 };
 pub use sample::SAMPLE_SPEC;
 pub use sample_hazard::HAZARD_SPEC;

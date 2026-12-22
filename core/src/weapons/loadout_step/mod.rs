@@ -62,6 +62,10 @@ fn arena_floor_y(state: &GameState) -> f32 {
         LEVEL_SLIME => SLIME_GROUND_Y,
         LEVEL_DEVIL if state.devil.underground => -10000.0,
         LEVEL_DEVIL => state.ground_y,
+        LEVEL_CUSTOM => {
+            let a = &crate::levels::custom::game_ref(state).spec().arena;
+            if a.hazard_floor { -10000.0 } else { a.ground_y }
+        }
         _ => GROUND_Y,
     }
 }

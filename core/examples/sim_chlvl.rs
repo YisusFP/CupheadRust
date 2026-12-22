@@ -47,8 +47,8 @@ mod motor {
         mod hooks; // levels/hooks.rs
         use std::cell::Cell;
 
-        /// Id del nivel custom: solo existe en este ejemplo, el juego todavia no reserva ninguno.
-        pub const LEVEL_CUSTOM: u8 = 200;
+        /// Id del nivel custom real del core.
+        pub use super::LEVEL_CUSTOM;
         thread_local! {
             static FILA: Cell<Option<&'static hooks::LevelHooks>> = const { Cell::new(None) };
         }

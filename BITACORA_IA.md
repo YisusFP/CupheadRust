@@ -41,7 +41,19 @@ Plantilla:
 
 ## En curso
 
+- Claude: Beppi the Clown (jefe oficial de Isla 2 en `core/src/levels/clown/` usando `LevelKit`).
+
 ## Historial
+
+## 2026-12-21 · Antigravity · Conectar `LEVEL_CUSTOM`, FFI `no_std`, drop-through y render en PC
+- Qué: conectado `LEVEL_CUSTOM = 11` de punta a punta en `core/`, `shared/` y `platforms/pc/`: fila en `levels/hooks.rs`, límites `x_bounds` y drop-through real (abajo + salto) en `player/update.rs`, `arena_floor_y` con `hazard_floor` en `weapons/loadout_step/mod.rs`, `apply_difficulty` en `levels/custom/hooks.rs` / `init/settings.rs`, exports FFI `no_std` (`game_init_custom_bytes` con `CUSTOM_SLOT` estático sin `alloc`, `custom_view`, `custom_arena`), espejo C++ en `shared/ffi_core.h` con `static_assert`, render de cajas de colores en `shared/render_custom.cpp` y CLI `--custom [archivo.chlvl] [--difficulty simple|regular|expert]` en PC (retry, pausa y tarjeta de muerte propia).
+- Por qué: poder jugar niveles custom `.chlvl` (y `SAMPLE_SPEC`/`TRAIN_SPEC`) directo en PC con mando mientras se avanza hacia los jefes de la Isla 2 y el editor visual.
+- Archivos: `core/src/{types/consts,levels/hooks,levels/custom,levels/custom/hooks,levels/custom/tests/engine,player/update,weapons/loadout_step/mod,init/mod,init/level_init,init/settings}.rs`, `core/examples/sim_chlvl.rs`, `shared/{app.h,ffi_core.h,render.h,render_custom.cpp,render_end.cpp}`, `platforms/pc/{app_args,app_enter,app_profile,render,scene_level,scene_pause}.cpp`, `BITACORA_IA.md`.
+- Decisiones: almacenamiento estático `CustomSlot` (`UnsafeCell<LevelSpec>`) en `core/src/init/level_init.rs` para mantener `no_std` sin `Box::leak` ni `alloc`; `sim_chlvl.rs` ahora reutiliza el mismo `LEVEL_CUSTOM = 11` del core; `app_args.cpp` lee el `.chlvl` antes de que `main.cpp` cambie el directorio de trabajo a `builds/pc/`.
+- Descartado: nada.
+- Verificado: `cargo test --offline --release` `538/538`; `sim_chlvl` `6/6`; build real `no_std` `mipsel-sony-psp` OK (`0 errores, 0 warnings`); `build_pc.bat` OK con todos los `static_assert` de `ffi_core.h` (`CustomView == 2596`, `CustomArenaView == 20`) verificados por MSVC; `python -m unittest tools/test_chlvl.py tools/test_level_editor.py` `55/55` en Windows (tras `f9527e2` de Claude). Limpiados 16 candados vacíos `.git/stale-*-lock-claude*`.
+- Estado: integrado en `main` (este commit).
+- Pendiente: botón "Jugar" en `tools/level_editor/` lanzando `cuphead_demake.exe --custom`; `tools/GoldenMasterMod/obj/` dejado sin commitear. Claude toma `core/src/levels/clown/` (Beppi oficial sobre `LevelKit`).
 
 ## 2026-12-21 · Claude · Editor de niveles: alcance del salto, y guía de las herramientas de niveles custom
 - Qué: (1) `tools/level_editor/reach.py` (sin ventana): arcos de salto, salto + dash y salto + parry, y `reachable(origen, destino)`, que dice si a una plataforma se llega con salto, con salto + dash o no se llega. (2) Casilla "Alcance de salto": dibuja los arcos punteados desde el jugador de referencia, se actualiza al arrastrarlo y anota junto a cada plataforma cómo se llega desde donde él está parado. (3) `HERRAMIENTAS.md`, sección 7: `chlvl.py`, el editor y `sim_chlvl`.

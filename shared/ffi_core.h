@@ -13,6 +13,7 @@ const uint8_t LEVEL_TREE = 7;   // Treetop Trouble (segundo run and gun)
 const uint8_t LEVEL_MAUSOLEUM = 8; // Mausoleo I (Super Art I: Energy Beam)
 const uint8_t LEVEL_SHMUP_TUTORIAL = 9; // Tutorial de avion (ShmupTutorialLevel)
 const uint8_t LEVEL_DICE_GATE = 10; // Die House Interior (DiceGateLevel)
+const uint8_t LEVEL_CUSTOM = 11;    // Nivel custom (.chlvl o SAMPLE_SPEC)
 
 const float SUPER_BEAM_INTRO_TIME = 1.5416666f;
 const float SUPER_BEAM_TIME = 1.25f;
@@ -1229,6 +1230,147 @@ struct ShopState
 };
 static_assert(sizeof(ShopState) == 88, "FFI ShopState size mismatch");
 
+// Espejo C++ de core/src/levels/custom/{spec_parts.rs,view.rs}
+const int CUSTOM_MAX_PLATS = 6;
+const int CUSTOM_MAX_BOXES = 13; // MAX_HITBOXES (12) + cuerpo simple
+const int CUSTOM_MAX_PROJS = 48;
+const int CUSTOM_MAX_BEAMS = 8;
+const int CUSTOM_MAX_MINIONS = 12;
+const int CUSTOM_MAX_SWITCHES = 6;
+const uint8_t CUSTOM_BODY_BOX = 255;
+
+struct CustomArenaView
+{
+    float min_x;
+    float max_x;
+    float ground_y;
+    float ceiling_y;
+    uint8_t hazard_floor;
+    uint8_t _pad[3];
+};
+static_assert(sizeof(CustomArenaView) == 20, "FFI CustomArenaView size mismatch");
+
+struct CustomBossView
+{
+    float x;
+    float y;
+    float half_w;
+    float half_h;
+    float hp;
+    float max_hp;
+    float hit_flash;
+    float transition;
+    float phase_t;
+    uint8_t phase;
+    uint8_t vulnerable;
+    uint8_t dead;
+    uint8_t _pad;
+};
+static_assert(sizeof(CustomBossView) == 40, "FFI CustomBossView size mismatch");
+
+struct CustomPlatView
+{
+    float x;
+    float top_y;
+    float half_w;
+    uint8_t index;
+    uint8_t ridden;
+    uint8_t _pad[2];
+};
+static_assert(sizeof(CustomPlatView) == 16, "FFI CustomPlatView size mismatch");
+
+struct CustomBoxView
+{
+    float x;
+    float y;
+    float half_w;
+    float half_h;
+    uint8_t index;
+    uint8_t circle;
+    uint8_t hurt;
+    uint8_t hazard;
+    uint8_t open;
+    uint8_t _pad[3];
+};
+static_assert(sizeof(CustomBoxView) == 24, "FFI CustomBoxView size mismatch");
+
+struct CustomProjView
+{
+    float x;
+    float y;
+    float vx;
+    float vy;
+    float r;
+    float t;
+    uint8_t kind;
+    uint8_t index;
+    uint8_t _pad[2];
+};
+static_assert(sizeof(CustomProjView) == 28, "FFI CustomProjView size mismatch");
+
+struct CustomBeamView
+{
+    float x;
+    float y;
+    float angle;
+    float length;
+    float width;
+    float progress;
+    uint8_t index;
+    uint8_t active;
+    uint8_t _pad[2];
+};
+static_assert(sizeof(CustomBeamView) == 28, "FFI CustomBeamView size mismatch");
+
+struct CustomMinionView
+{
+    float x;
+    float y;
+    float half_w;
+    float half_h;
+    float hp;
+    float max_hp;
+    float hit_flash;
+    float t;
+    uint8_t index;
+    uint8_t parryable;
+    uint8_t _pad[2];
+};
+static_assert(sizeof(CustomMinionView) == 36, "FFI CustomMinionView size mismatch");
+
+struct CustomSwitchView
+{
+    float x;
+    float y;
+    float r;
+    float cooldown;
+    uint8_t index;
+    uint8_t ready;
+    uint8_t _pad[2];
+};
+static_assert(sizeof(CustomSwitchView) == 20, "FFI CustomSwitchView size mismatch");
+
+template <typename T, int N>
+struct CustomViewList
+{
+    T items[N];
+    uint32_t n;
+};
+
+struct CustomView
+{
+    CustomBossView boss;
+    uint8_t difficulty;
+    uint8_t _pad[3];
+    CustomViewList<CustomPlatView, CUSTOM_MAX_PLATS> plats;
+    CustomViewList<CustomBoxView, CUSTOM_MAX_BOXES> boxes;
+    CustomViewList<CustomProjView, CUSTOM_MAX_PROJS> projs;
+    CustomViewList<CustomBeamView, CUSTOM_MAX_BEAMS> beams;
+    CustomViewList<CustomMinionView, CUSTOM_MAX_MINIONS> minions;
+    CustomViewList<CustomSwitchView, CUSTOM_MAX_SWITCHES> switches;
+};
+static_assert(sizeof(CustomView) == 2596, "FFI CustomView size mismatch");
+
 extern "C"
 {
     void game_init(GameState *state, uint32_t seed);
@@ -1302,4 +1444,9 @@ extern "C"
     void shop_move(ShopState *st, int8_t dir);
     uint8_t shop_buy(ShopState *st);
     void shop_exit(ShopState *st);
+
+    // Nivel custom (.chlvl o SAMPLE_SPEC)
+    int32_t game_init_custom_bytes(GameState *state, const uint8_t *bytes, size_t len, uint32_t seed);
+    int32_t custom_view(const GameState *state, CustomView *out);
+    int32_t custom_arena(const GameState *state, CustomArenaView *out);
 }

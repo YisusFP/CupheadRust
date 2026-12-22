@@ -7,7 +7,7 @@
 void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
 {
     app.mode = next;
-    if (app.mode != MODE_LEVEL && app.mode != MODE_DEVIL && app.mode != MODE_SLIME && app.mode != MODE_FROGS && app.mode != MODE_FLOWER && app.mode != MODE_BLIMP && app.mode != MODE_FOREST && app.mode != MODE_TREE && app.mode != MODE_MAUSOLEUM && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DICE_GATE)
+    if (app.mode != MODE_LEVEL && app.mode != MODE_DEVIL && app.mode != MODE_SLIME && app.mode != MODE_FROGS && app.mode != MODE_FLOWER && app.mode != MODE_BLIMP && app.mode != MODE_FOREST && app.mode != MODE_TREE && app.mode != MODE_MAUSOLEUM && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DICE_GATE && app.mode != MODE_CUSTOM)
     {
         app.level_from_map = false;
         app.level_difficulty = 1;
@@ -33,7 +33,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
     app.tracker.pending_confirm = false;
     app.tracker.menu = {};
     free_inactive_assets(app, app.mode);
-    if (app.mode == MODE_LEVEL || app.mode == MODE_DEVIL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_FLOWER || app.mode == MODE_BLIMP || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || app.mode == MODE_SANDBOX_MAP)
+    if (app.mode == MODE_LEVEL || app.mode == MODE_DEVIL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_FLOWER || app.mode == MODE_BLIMP || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || app.mode == MODE_CUSTOM || app.mode == MODE_SANDBOX_MAP)
         free_sprite(app.shared_grain);
     else if (!app.shared_grain.tex)
         app.shared_grain = load_sprite(app.renderer, "assets/film_grain_atlas.png", SDL_BLENDMODE_MOD);
@@ -192,6 +192,26 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         {
             game_init_tree(&app.state, s_seed);
             tree_enemies_reset();
+        }
+        else if (app.mode == MODE_CUSTOM)
+        {
+            int rc = game_init_custom_bytes(&app.state, app.custom_bytes.empty() ? nullptr : app.custom_bytes.data(), app.custom_bytes.size(), s_seed);
+            if (rc != 0)
+            {
+                std::fprintf(stderr, "Archivo custom invalido (rc=%d); usando SAMPLE_SPEC.\n", rc);
+                game_init_custom_bytes(&app.state, nullptr, 0, s_seed);
+            }
+            if (!app.custom_path.empty() && rc == 0)
+            {
+                size_t slash = app.custom_path.find_last_of("\\/");
+                std::string name = (slash == std::string::npos) ? app.custom_path : app.custom_path.substr(slash + 1);
+                std::string title = "Cuphead Custom - " + name;
+                SDL_SetWindowTitle(app.window, title.c_str());
+            }
+            else
+            {
+                SDL_SetWindowTitle(app.window, "Cuphead Custom (SAMPLE_SPEC)");
+            }
         }
         else
             game_init(&app.state, s_seed);

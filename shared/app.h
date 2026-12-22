@@ -4,6 +4,7 @@
 #include <SDL.h>
 #include <cstdint>
 #include <functional>
+#include <string>
 #include <vector>
 #include "frame_pacer.h"
 #include "assets.h"
@@ -53,7 +54,8 @@ enum AppMode
     MODE_MAUSOLEUM,
     MODE_SHMUP_TUTORIAL,
     MODE_DICE_GATE,
-    MODE_SHOP
+    MODE_SHOP,
+    MODE_CUSTOM
 };
 
 // Transicion entre escenas (fundido, iris o pantalla de carga con reloj de arena).
@@ -89,6 +91,8 @@ struct App
     bool sandbox_map;
     AppMode initial_mode;
     float blimp_debug_hp = 0.0f;
+    std::string custom_path;
+    std::vector<uint8_t> custom_bytes;
     // Ventana, audio, menu y partida guardada
     SDL_Window *window;
     SDL_Renderer *renderer;

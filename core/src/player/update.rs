@@ -18,7 +18,9 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
     // caja 25x17.5 un cuadro y luego de pie).
     let ducking_live = state.ducking || (state.grounded && !state.locked && state.aim_y < 0);
     state.p_collider = player_collider_state(state.grounded, ducking_live, state.dash_timer > 0.0);
-    let (mut min_x, mut max_x) = if state.level_id == LEVEL_DEVIL && state.devil.underground {
+    let (mut min_x, mut max_x) = if state.level_id == LEVEL_CUSTOM {
+        crate::levels::custom::x_bounds(state)
+    } else if state.level_id == LEVEL_DEVIL && state.devil.underground {
         (-907.0, 907.0)
     } else if state.level_id == LEVEL_DEVIL {
         (-675.0, 675.0)
@@ -192,6 +194,10 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
     // salto + parry + input buffer
     let jump_trigger = input.jump_pressed || has_buffered(state, 1);
     let drop_plat = state.grounded && input.move_y < 0 && state.level_id == LEVEL_FLOWER && state.ground_y > -199.5;
+    let drop_custom = state.grounded
+        && input.move_y < 0
+        && state.level_id == LEVEL_CUSTOM
+        && crate::levels::custom::can_drop_through(state);
     // jumpManager sigue en Ready tras caer de una plataforma sin saltar mientras timeInAir <= 0.0834
     // (jump_timer < 0 lo marca; Steam frogs 232809: deja la tapa del tigre en 4289 y salta en 4290).
     let coyote = !state.grounded && !state.jump_holding && state.jump_timer < 0.0;
@@ -205,6 +211,12 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         state.parry_ready = true;
         state.ground_y = crate::levels::flower::GROUND_Y;
         crate::levels::flower::ignore_current_platform(state);
+    } else if drop_custom && jump_trigger {
+        clear_buffer(state);
+        state.jump_holding = false;
+        state.jump_timer = 0.0;
+        state.parry_ready = true;
+        crate::levels::custom::drop_through(state);
     } else if (state.grounded || coyote) && jump_trigger {
         clear_buffer(state);
         state.sfx_flags |= SFX_JUMP; // sonido de salto

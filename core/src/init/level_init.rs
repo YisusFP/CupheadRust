@@ -173,3 +173,69 @@ pub extern "C" fn forest_camera(state: *const GameState, out_x: *mut f32, out_y:
         *out_y = y;
     }
 }
+
+/// Almacenamiento estatico (`no_std`, sin `alloc`) del `LevelSpec` activo cargado desde `.chlvl`.
+struct CustomSlot(core::cell::UnsafeCell<levels::custom::LevelSpec>);
+unsafe impl Sync for CustomSlot {}
+static CUSTOM_SLOT: CustomSlot = CustomSlot(core::cell::UnsafeCell::new(levels::custom::SAMPLE_SPEC));
+
+/// Inicia un nivel custom (`LEVEL_CUSTOM`). Si `bytes` es null o `len == 0`, usa `SAMPLE_SPEC`.
+/// Devuelve `0` en exito, `-1` si `state` es null o `-2` si el `.chlvl` es invalido.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_init_custom_bytes(state: *mut GameState, bytes: *const u8, len: usize, seed: u32) -> i32 {
+    if state.is_null() {
+        return -1;
+    }
+    let spec: &'static levels::custom::LevelSpec = if bytes.is_null() || len == 0 {
+        &levels::custom::SAMPLE_SPEC
+    } else {
+        let slice = unsafe { core::slice::from_raw_parts(bytes, len) };
+        match levels::custom::decode_level(slice) {
+            Ok(decoded) => {
+                unsafe { *CUSTOM_SLOT.0.get() = decoded };
+                unsafe { &*CUSTOM_SLOT.0.get() }
+            }
+            Err(_) => return -2,
+        }
+    };
+    game_init(state, seed);
+    let s = unsafe { &mut *state };
+    s.level_id = LEVEL_CUSTOM;
+    s.ground_y = spec.arena.ground_y;
+    s.x = (spec.arena.min_x + 120.0).min(spec.arena.max_x);
+    s.y = spec.arena.ground_y;
+    s.cam_x = 0.0;
+    levels::custom::init_with_difficulty(s, spec, levels::custom::Difficulty::from_index(s.difficulty));
+    0
+}
+
+/// Copia la vista de dibujo del cuadro actual de `LEVEL_CUSTOM`. Devuelve `1` si aplica, `0` si no.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn custom_view(state: *const GameState, out: *mut levels::custom::CustomView) -> i32 {
+    if state.is_null() || out.is_null() {
+        return 0;
+    }
+    let s = unsafe { &*state };
+    if s.level_id != LEVEL_CUSTOM {
+        return 0;
+    }
+    unsafe { *out = levels::custom::CustomView::of(s) };
+    1
+}
+
+/// Copia los limites y tipo de suelo de la arena de `LEVEL_CUSTOM`. Devuelve `1` si aplica, `0` si no.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn custom_arena(state: *const GameState, out: *mut levels::custom::ArenaSpec) -> i32 {
+    if state.is_null() || out.is_null() {
+        return 0;
+    }
+    let s = unsafe { &*state };
+    if s.level_id != LEVEL_CUSTOM {
+        return 0;
+    }
+    unsafe { *out = levels::custom::game_ref(s).spec().arena };
+    1
+}

@@ -1,6 +1,32 @@
-// Argumentos de la linea de comandos: escena inicial (--tree, --devil, --map...) y modos de prueba.
+// Argumentos de la linea de comandos: escena inicial (--tree, --devil, --map, --custom...) y modos de prueba.
 #include "app.h"
+#include <cstdio>
 #include <cstring>
+
+static bool read_binary_file(const char *path, std::vector<uint8_t> &out)
+{
+    out.clear();
+    std::FILE *f = std::fopen(path, "rb");
+    if (!f)
+        return false;
+    std::fseek(f, 0, SEEK_END);
+    long sz = std::ftell(f);
+    if (sz < 0)
+    {
+        std::fclose(f);
+        return false;
+    }
+    std::fseek(f, 0, SEEK_SET);
+    out.resize((size_t)sz);
+    size_t got = sz > 0 ? std::fread(out.data(), 1, (size_t)sz, f) : 0;
+    std::fclose(f);
+    if (got != (size_t)sz)
+    {
+        out.clear();
+        return false;
+    }
+    return true;
+}
 
 void parse_args(App &app, int argc, char **argv)
 {
@@ -8,47 +34,76 @@ void parse_args(App &app, int argc, char **argv)
     app.greybox = app.devil_greybox;
     app.sandbox_map = argc > 1 && std::strcmp(argv[1], "--sandbox-map") == 0;
     app.initial_mode = app.sandbox_map ? MODE_SANDBOX_MAP : MODE_TITLE;
-    if (argc > 1)
+    app.custom_path.clear();
+    app.custom_bytes.clear();
+    for (int i = 1; i < argc; ++i)
     {
-        if (std::strcmp(argv[1], "--level") == 0)
-            app.initial_mode = MODE_LEVEL;
-        else if (std::strcmp(argv[1], "--devil") == 0)
-            app.initial_mode = MODE_DEVIL;
-        else if (std::strcmp(argv[1], "--slime") == 0)
-            app.initial_mode = MODE_SLIME;
-        else if (std::strcmp(argv[1], "--frogs") == 0)
-            app.initial_mode = MODE_FROGS;
-        else if (std::strcmp(argv[1], "--flower") == 0)
-            app.initial_mode = MODE_FLOWER;
-        else if (std::strcmp(argv[1], "--blimp") == 0)
-            app.initial_mode = MODE_BLIMP;
-        else if (std::strcmp(argv[1], "--forest") == 0)
-            app.initial_mode = MODE_FOREST;
-        else if (std::strcmp(argv[1], "--tree") == 0)
-            app.initial_mode = MODE_TREE;
-        else if (std::strcmp(argv[1], "--mausoleum") == 0)
-            app.initial_mode = MODE_MAUSOLEUM;
-        else if (std::strcmp(argv[1], "--shmup-tutorial") == 0)
-            app.initial_mode = MODE_SHMUP_TUTORIAL;
-        else if (std::strcmp(argv[1], "--dice-gate") == 0)
-            app.initial_mode = MODE_DICE_GATE;
-        else if (std::strcmp(argv[1], "--shop") == 0)
-            app.initial_mode = MODE_SHOP;
-        else if (std::strcmp(argv[1], "--blimp-taurus") == 0)
+        const char *arg = argv[i];
+        if (std::strcmp(arg, "--custom") == 0)
         {
-            app.initial_mode = MODE_BLIMP;
-            app.blimp_debug_hp = 0.90f;
+            app.initial_mode = MODE_CUSTOM;
+            if (i + 1 < argc && std::strncmp(argv[i + 1], "--", 2) != 0)
+            {
+                app.custom_path = argv[++i];
+                if (!read_binary_file(app.custom_path.c_str(), app.custom_bytes) || app.custom_bytes.empty())
+                {
+                    std::fprintf(stderr, "No se pudo leer '%s'; se usara SAMPLE_SPEC.\n", app.custom_path.c_str());
+                    app.custom_bytes.clear();
+                }
+            }
         }
-        else if (std::strcmp(argv[1], "--blimp-moon") == 0)
+        else if (std::strcmp(arg, "--difficulty") == 0 && i + 1 < argc)
         {
-            app.initial_mode = MODE_BLIMP;
-            app.blimp_debug_hp = 0.30f;
+            const char *d = argv[++i];
+            if (std::strcmp(d, "simple") == 0)
+                app.level_difficulty = 0;
+            else if (std::strcmp(d, "regular") == 0)
+                app.level_difficulty = 1;
+            else if (std::strcmp(d, "expert") == 0)
+                app.level_difficulty = 2;
         }
-        else if (std::strcmp(argv[1], "--map") == 0 || std::strcmp(argv[1], "--worldmap") == 0)
-            app.initial_mode = MODE_WORLDMAP;
-        else if (std::strcmp(argv[1], "--tutorial") == 0)
-            app.initial_mode = MODE_TUTORIAL;
-        else if (std::strcmp(argv[1], "--house") == 0)
-            app.initial_mode = MODE_HOUSE;
+        else if (i == 1)
+        {
+            if (std::strcmp(arg, "--level") == 0)
+                app.initial_mode = MODE_LEVEL;
+            else if (std::strcmp(arg, "--devil") == 0)
+                app.initial_mode = MODE_DEVIL;
+            else if (std::strcmp(arg, "--slime") == 0)
+                app.initial_mode = MODE_SLIME;
+            else if (std::strcmp(arg, "--frogs") == 0)
+                app.initial_mode = MODE_FROGS;
+            else if (std::strcmp(arg, "--flower") == 0)
+                app.initial_mode = MODE_FLOWER;
+            else if (std::strcmp(arg, "--blimp") == 0)
+                app.initial_mode = MODE_BLIMP;
+            else if (std::strcmp(arg, "--forest") == 0)
+                app.initial_mode = MODE_FOREST;
+            else if (std::strcmp(arg, "--tree") == 0)
+                app.initial_mode = MODE_TREE;
+            else if (std::strcmp(arg, "--mausoleum") == 0)
+                app.initial_mode = MODE_MAUSOLEUM;
+            else if (std::strcmp(arg, "--shmup-tutorial") == 0)
+                app.initial_mode = MODE_SHMUP_TUTORIAL;
+            else if (std::strcmp(arg, "--dice-gate") == 0)
+                app.initial_mode = MODE_DICE_GATE;
+            else if (std::strcmp(arg, "--shop") == 0)
+                app.initial_mode = MODE_SHOP;
+            else if (std::strcmp(arg, "--blimp-taurus") == 0)
+            {
+                app.initial_mode = MODE_BLIMP;
+                app.blimp_debug_hp = 0.90f;
+            }
+            else if (std::strcmp(arg, "--blimp-moon") == 0)
+            {
+                app.initial_mode = MODE_BLIMP;
+                app.blimp_debug_hp = 0.30f;
+            }
+            else if (std::strcmp(arg, "--map") == 0 || std::strcmp(arg, "--worldmap") == 0)
+                app.initial_mode = MODE_WORLDMAP;
+            else if (std::strcmp(arg, "--tutorial") == 0)
+                app.initial_mode = MODE_TUTORIAL;
+            else if (std::strcmp(arg, "--house") == 0)
+                app.initial_mode = MODE_HOUSE;
+        }
     }
 }

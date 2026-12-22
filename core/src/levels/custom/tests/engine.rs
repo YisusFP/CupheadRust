@@ -269,3 +269,41 @@ fn leaving_an_edge_keeps_the_coyote_jump() {
     engine_frame(&mut s, &pad(0, 0, true, true));
     assert!(s.y_norm < 0.0 && s.jump_holding, "salta en el aire dentro de la ventana de coyote");
 }
+
+#[test]
+fn level_custom_ffi_loads_bytes_supports_difficulty_and_drops_through_in_game_update() {
+    let mut s = std::boxed::Box::new(core::mem::MaybeUninit::<GameState>::zeroed());
+    let s_ptr = s.as_mut_ptr();
+    assert_eq!(crate::game_init_custom_bytes(s_ptr, core::ptr::null(), 0, 77), 0);
+    let mut s = unsafe { s.assume_init() };
+    assert_eq!(s.level_id, LEVEL_CUSTOM);
+
+    let mut arena = ArenaSpec { min_x: 0.0, max_x: 0.0, ground_y: 0.0, ceiling_y: 0.0, hazard_floor: false };
+    assert_eq!(crate::custom_arena(&*s, &mut arena), 1);
+    assert_eq!(arena, SAMPLE_SPEC.arena);
+
+    let mut v = core::mem::MaybeUninit::<CustomView>::zeroed();
+    assert_eq!(crate::custom_view(&*s, v.as_mut_ptr()), 1);
+    let v = unsafe { v.assume_init() };
+    assert_eq!(v.difficulty, Difficulty::Regular);
+    assert_eq!(v.boss.max_hp, SAMPLE_SPEC.boss.max_hp);
+
+    crate::game_set_difficulty(&mut *s, DIFF_HARD);
+    assert_eq!(game_ref(&s).difficulty, Difficulty::Expert);
+
+    // Drop-through real via `player::update_player` without manual helper calls.
+    stand_on(&mut s, 0, 0.0);
+    s.intro_state = INTRO_STATE_FIGHT;
+    assert!(can_drop_through(&s));
+    crate::game_update(&mut *s, &pad(0, -1, true, true), DT);
+    assert!(!s.grounded && game_ref(&s).ignore_plat == 0);
+    assert_eq!(s.ground_y, SAMPLE_SPEC.arena.ground_y);
+
+    // Decode from real `.chlvl` bytes (`TRAIN_SPEC`) and reject invalid bytes.
+    let mut buf = [0u8; MAX_LEVEL_BYTES];
+    let n = encode_level(&TRAIN_SPEC, &mut buf).expect("encode TRAIN_SPEC");
+    assert_eq!(crate::game_init_custom_bytes(&mut *s, buf.as_ptr(), n, 99), 0);
+    assert_eq!(crate::custom_arena(&*s, &mut arena), 1);
+    assert!(arena.hazard_floor);
+    assert_eq!(crate::game_init_custom_bytes(&mut *s, b"BAD!".as_ptr(), 4, 99), -2);
+}

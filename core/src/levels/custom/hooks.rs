@@ -29,6 +29,17 @@ pub fn init_with_difficulty(state: &mut GameState, spec: &'static LevelSpec, dif
     }
 }
 
+/// Aplica `state.difficulty` al nivel custom activo (lo llama `game_set_difficulty`).
+pub fn apply_difficulty(state: &mut GameState) {
+    let g = game_ref(state);
+    if g.life.max_hp <= 0.0 {
+        return;
+    }
+    let spec = g.spec();
+    let difficulty = Difficulty::from_index(state.difficulty);
+    init_with_difficulty(state, spec, difficulty);
+}
+
 /// Sobre un foso no hay suelo donde aparecer: el jugador empieza parado en la primera plataforma de la fase 0, si hay.
 fn start_on_first_platform(state: &mut GameState) {
     let g = game(state);

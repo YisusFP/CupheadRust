@@ -23,6 +23,9 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_BLIMP {
         levels::blimp::apply_difficulty(s); // LevelProperties.FlyingBlimp.GetMode: Simple 2200 | Normal 2600 | Hard 3000
     }
+    if s.level_id == LEVEL_CUSTOM {
+        levels::custom::apply_difficulty(s);
+    }
     if s.level_id == LEVEL_VEGGIES && s.enemy.phase == 0 {
         // LevelProperties.Veggies.Potato.hp: Easy 450 | Normal 360 | Hard 400
         let hp = levels::veggies::potato::props(s.difficulty).hp;
