@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-21 · Antigravity · Verificar `9271f17`, fix pingüinos de Beppi (`y=-75.89`) y abrir 4 worktrees de Isla 2
+- Qué: verificado `9271f17` de Claude en Windows y PSP real (`601/601` Rust, `6/6` `sim_chlvl`, `61/61` Python sin saltos, `mipsel-sony-psp` 0 warnings), y corregido el spawn de los pingüinos de Beppi en Fase 4 (`PENGUIN_SPAWN_Y = -75.89` en `core/src/levels/clown/carousel.rs`) para que no golpeen al jugador que pasa por encima en el columpio central.
+- Por qué: en la grabación de Steam (`trace_clown_20261204_001142_av.jsonl` f4110) el pingüino nace en `y = -75.89` (tope máximo `-43.79`, muy debajo del columpio en `+19.5`), mientras que `carousel.rs` usaba `REST.1` (`+1.88`, tope `+47.48`, encima del columpio).
+- Archivos: `core/src/levels/clown/{carousel,tests/carousel}.rs`, `BITACORA_IA.md`.
+- Decisiones: prueba de regresión `spawning_penguins_never_hit_player_on_center_swing` comprobando toda la caída bajo `swing_y = 19.5`. Creados 4 worktrees en paralelo (`feat/baroness`, `feat/djimmi`, `feat/wally`, `feat/grim`) desde este commit.
+- Descartado: nada.
+- Verificado: `cargo test --offline --release` `602/602`; `sim_chlvl` `6/6`; `python -m unittest tools/test_chlvl.py tools/test_level_editor.py` `61/61` (0 skipped); build real `no_std` `mipsel-sony-psp` OK (`0 errores, 0 warnings`); `build_pc.bat` OK. Limpiado 1 candado vacío `.git/stale-HEAD-lock-claude1`.
+- Estado: integrado en `main` (este commit).
+- Pendiente: los 4 jefes restantes de Isla 2 se desarrollan en worktrees aislados (`LEVEL_BARONESS = 13`, `LEVEL_DJIMMI = 14`, `LEVEL_WALLY = 15`, `LEVEL_GRIM = 16`) sin tocar `LevelKit` compartido.
+
 ## 2026-12-21 · Claude · `LevelKit`: espejo de cajas, `Rider`, `Cue` y esbirros redondos con trayectoria; botón "Jugar" en el editor
 - Qué: (1) `HitPose::flipped` refleja todas las cajas alrededor del jefe. (2) `levels/rider.rs`: `Rider` (`before_player`, `after_player`, `can_drop_through`, `drop_through`) y `leave_ground`, para subirse a plataformas; lo usan `custom/platforms.rs` y `clown/rides.rs`. (3) `levels/script.rs`: `Cue`, `num` y `nums`, movido desde `clown/`. (4) `Minion` puede ser círculo (`MinionSpec::circle`, `shape`) y moverse por un `Path` (`follow`) o con el vuelo de un `Proj` (`fly`); Beppi usa los tres. (5) Botón "▶ Jugar" (F5) en el editor: abre `cuphead_demake.exe` con el nivel como está, guardado o no, en la dificultad elegida.
 - Por qué: pedido de Yisus: que el próximo jefe de la Isla 2 no repita lo que Beppi tuvo que hacer aparte, y probar un nivel sin salir del editor.

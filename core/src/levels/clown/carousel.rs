@@ -26,6 +26,9 @@ const SEAT_CENTER: (f32, f32) = (-675.0, 450.0);
 const FACE_INTRO: f32 = 1.47;
 const LEAP: f32 = 0.65;
 const PENGUIN_X: f32 = 42.2;
+/// Altura exacta en que nace el pinguino en Steam (`trace_clown_20261204_001142_av.jsonl` f4110): su borde
+/// superior queda bien debajo del columpio en `SEAT_TOP` (19.5), asi no golpea a quien pasa arriba.
+const PENGUIN_SPAWN_Y: f32 = -75.89;
 const PENGUIN_Y: f32 = -156.1;
 pub(super) const PENGUIN_R: f32 = 45.6;
 /// Lo que tarda la palmada desde que decide atacar hasta que aparece la pelota.
@@ -72,7 +75,7 @@ impl ClownState {
     }
 
     pub(super) fn spawn_penguin(&mut self, goal: f32) {
-        let (p, x, y) = (&self.props().swing, PENGUIN_X, REST.1);
+        let (p, x, y) = (&self.props().swing, PENGUIN_X, PENGUIN_SPAWN_Y);
         let foe = Minion::spawn(&MinionSpec { x, y, hp: p.enemy_hp, ..PENGUIN_SPEC }, PENGUIN, (0.0, 0.0));
         let body = Proj { kind: 1, tag: PENGUIN, ..Proj::default() }; // no vuela: sigue `penguin_path`
         self.mobs.add(Mob { body, foe, goal: goal - 640.0 + PENGUIN_X, fuse: p.first_attack + CLAP });
@@ -81,7 +84,7 @@ impl ClownState {
     /// Salta del carrusel y rueda hasta su lugar.
     pub(super) fn penguin_path(&self, m: &Mob) -> Waypoints<3> {
         let roll = (m.goal - PENGUIN_X).abs() / self.props().swing.enemy_speed;
-        let points = [(PENGUIN_X, REST.1), (PENGUIN_X, PENGUIN_Y), (m.goal, PENGUIN_Y)];
+        let points = [(PENGUIN_X, PENGUIN_SPAWN_Y), (PENGUIN_X, PENGUIN_Y), (m.goal, PENGUIN_Y)];
         Waypoints::timed(&points, &[LEAP, roll], PathMode::Clamp)
     }
 

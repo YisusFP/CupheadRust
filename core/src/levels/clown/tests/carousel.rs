@@ -229,3 +229,21 @@ fn down_plus_jump_drops_through_a_swing_seat_to_the_floor() {
     crate::game_update(&mut *s, &down, DT);
     assert!(s.grounded && close(s.y, FLOOR, 0.5) && close(s.ground_y, FLOOR, 0.1), "y={} ground_y={}", s.y, s.ground_y);
 }
+
+#[test]
+fn spawning_penguins_never_hit_player_on_center_swing() {
+    let mut s = open();
+    game(&mut s).spawn_penguin(1150.0);
+    // Columpio central en SEAT_TOP = 19.5, justo sobre PENGUIN_X = 42.2.
+    let (swing_x, swing_y) = (42.2, 19.5);
+    let (py, hw, hh) = player_hurtbox(swing_y, true, false, false);
+    for _ in 0..90 {
+        assert!(
+            !hits_player(&mut s, swing_x, py, hw, hh),
+            "un pinguino recien salido no debe tocar al jugador sobre el columpio central"
+        );
+        let mut g = *game(&mut s);
+        g.step_mobs(&mut s, (swing_x, swing_y), DT);
+        *game(&mut s) = g;
+    }
+}
