@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-21 · Claude · Editor de niveles: alcance del salto, y guía de las herramientas de niveles custom
+- Qué: (1) `tools/level_editor/reach.py` (sin ventana): arcos de salto, salto + dash y salto + parry, y `reachable(origen, destino)`, que dice si a una plataforma se llega con salto, con salto + dash o no se llega. (2) Casilla "Alcance de salto": dibuja los arcos punteados desde el jugador de referencia, se actualiza al arrastrarlo y anota junto a cada plataforma cómo se llega desde donde él está parado. (3) `HERRAMIENTAS.md`, sección 7: `chlvl.py`, el editor y `sim_chlvl`.
+- Por qué: pedido de Yisus: que quien arma un nivel sepa si sus plataformas se alcanzan, y tener documentadas las herramientas.
+- Archivos: `tools/level_editor/{reach,test_reach}.py` (nuevos); `tools/level_editor/{__init__,app,scene,session,theme}.py`, `tools/test_level_editor.py`, `HERRAMIENTAS.md`, `MAPA.md`, `BITACORA_IA.md`. No se tocó `core/`, `shared/`, `platforms/` ni `tools/chlvl.py` (Antigravity trabaja ahí en paralelo).
+- Decisiones: `reach.py` sigue el motor cuadro a cuadro en vez de usar una parábola: el salto empuja 10 cuadros, el dash congela la altura y su primer cuadro no avanza. Medidas con el jugador normal: salto 283 px de alto y 321 de largo; con dash en el punto alto, 623 de largo; con parry en el punto alto, 489 de alto. Una tapa se alcanza hasta 302 px arriba con salto (el margen de 20 px del aterrizaje solo cuenta al caer) y se gana 25 px por orilla. Las constantes son copias y una prueba las compara con `core/src`: si cambian allá, falla aquí. La barra del editor se dividió en archivo y vista porque ya no cabía en 1366 px.
+- Descartado: nada medido.
+- Verificado: `python -m unittest tools/test_chlvl.py tools/test_level_editor.py` 55/55 (47 + 8) en Python 3.11, 3.12 y 3.13. Contra el motor real, con una prueba temporal fuera del repo: seis recorridos idénticos (menos de 0.001 px) y 4000 plataformas al azar jugadas con el mejor intento, todas con la misma respuesta; las 24 más cercanas al límite quedaron en la prueba. 18 mutaciones, todas hacen fallar alguna prueba. La ventana se probó en Linux con Tk 8.6. NO se probó en Windows.
+- Estado: integrado en `main` (este commit).
+- Pendiente: el alcance no cuenta EX, Super ni charms, ni si otra plataforma estorba en el camino, y no se dibuja al ver una simulación. Si el jugador llega a ser editable por nivel, `reach.py` tendrá que leer esos valores.
+
 ## 2026-12-21 · Claude · LevelKit: trayectorias, cuerpos articulados y clips por cuadros
 - Qué: tres módulos `no_std`, `f32` y `Copy`, reexportados en `levels/common.rs`. (1) `levels/path.rs`: rasgo `Path` (`at(t)`, `duration`, `done`) con `Orbit`, `Figure8` (Lissajous), `Arc` (parábola con `peak`) y `Waypoints<N>` (`constant` o `timed`; `Loop`, `PingPong` o `Clamp`). (2) `levels/chain.rs`: `Chain<N>`, segmentos que pasan por donde pasó la cabeza a `spacing` px de camino. (3) `levels/anim.rs`: `AnimClip` (8 B) y `AnimState` (12 B), con `step(dt)` y `crossed_frame(prev_t, frame)`.
 - Por qué: pedido de Yisus: ahorrar código repetido en los jefes de la Isla 2 y 3 (Wally, Djimmi, Grim, Baronessa) y reemplazar los `anim_timer` y comparaciones a mano de la Isla 1.

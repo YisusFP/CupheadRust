@@ -54,3 +54,76 @@ Para compilar Casual y Dev de una sola vez: `build_psp.bat both` (o `build.bat p
 - **WSL `Ubuntu-24.04` + PSPSDK** (`/opt/pspdev`) con `liblz4`.
 - **Python 3** con `Pillow`, `NumPy` (y `lz4` para herramientas `DLZ2`/`psp_me`), y **FFmpeg**.
 - **Visual Studio 2022 Build Tools** (solo para `build.bat pc` / pruebas C++ en Windows).
+
+## 7. Niveles custom: editor, conversor y simulador (PC)
+
+Un nivel custom es un jefe descrito con datos. Se trabaja en un `.json` (editable a mano o con el editor) y se convierte a `.chlvl`, el binario que lee el motor. Todo usa solo la biblioteca estándar de Python 3.10 o superior; el simulador necesita además Rust estable. Los comandos se corren desde la raíz del repo, salvo los de `cargo`, que van dentro de `core`.
+
+Flujo normal: abrir el editor → armar el nivel → **Simular** para ver el balance → **Exportar .chlvl**.
+
+### Editor visual (`tools/level_editor/`)
+
+```
+python -m tools.level_editor                    # empieza con la plantilla
+python -m tools.level_editor mi_nivel.json      # tambien abre un .chlvl
+```
+
+| Quiero... | Cómo |
+|---|---|
+| Mover algo | Arrastrarlo en la arena, o con las flechas (Shift + flecha avanza un cuadro de la cuadrícula). `Esc` cancela el arrastre |
+| Cambiar un tamaño | Arrastrar el cuadrito blanco de lo seleccionado |
+| Elegir lo que está tapado | `Alt` + clic, o la lista de la derecha |
+| Acercar, desplazar, encuadrar | Rueda, botón derecho, botón Encuadrar o tecla `F` |
+| Añadir, duplicar, borrar | Botones de la derecha; `Ctrl+D` y `Supr` |
+| Cambiar cuándo pasa algo | Arrastrar su bloque en la línea de tiempo. Doble clic lleva el cursor a ese instante |
+| Ver el nivel en movimiento | Espacio, o arrastrar el cursor de la regla. Los botones Fase 0 a 3 cambian de fase |
+| Animar una caja de golpe | Elegirla, poner el cursor en un instante y usar Añadir → Clave |
+| Deshacer y rehacer | `Ctrl+Z` y `Ctrl+Y` |
+| Guardar, exportar, revisar | `Ctrl+S` (`.json`), `Ctrl+E` (`.chlvl`) y Validar |
+
+**Colores:** cajas que reciben balas en verde, que dañan en rojo, las dos cosas en naranja, y con borde amarillo punteado las que abre un interruptor. Plataformas en azul, haces en morado, movimientos del jefe en amarillo e interruptores de parry en rosa.
+
+**Alcance de salto:** la casilla dibuja, desde el jugador de referencia (el recuadro punteado, que se puede arrastrar y no se guarda), hasta dónde llega con salto (verde), salto + dash (azul) y salto + parry (rosa). Junto a cada plataforma dice si se llega desde donde él está parado. Usa las mismas cuentas que `core/src/player`; las plataformas cuentan donde están en ese instante, y no revisa si otra estorba en el camino.
+
+**Simular (motor Rust):** juega el nivel con el motor real, muestra el reporte (proyectiles a la vez contra el tope de 48, parrys posibles, fases, K.O. y golpes) y reproduce esa partida en la arena. Una línea con → lleva a ese momento. Si el simulador falta o quedó viejo, ofrece compilarlo. Editar el nivel quita la simulación.
+
+### Conversor (`tools/chlvl.py`)
+
+```
+python tools/chlvl.py init-template mi_nivel.json   # crea una plantilla para empezar
+python tools/chlvl.py validate mi_nivel.json        # errores y avisos; tambien acepta un .chlvl
+python tools/chlvl.py pack mi_nivel.json            # escribe mi_nivel.chlvl
+python tools/chlvl.py unpack mi_nivel.chlvl         # escribe mi_nivel.json
+```
+
+- `-o destino` cambia el archivo de salida de `pack` y `unpack`. Un `.json` que ya existe no se reemplaza sin `--force`.
+- En el `.json` se omite lo que vale lo de siempre, las claves que empiezan con `_` son comentarios (`unpack` no los recupera) y las fases van como lista (`[0, 2]`) o `"all"`.
+- Conserva siempre el `.json`: si cambia la versión del formato, los `.chlvl` viejos ya no se leen y hay que volver a empacarlos.
+
+### Simulador por consola (`core/examples/sim_chlvl.rs`)
+
+```
+cd core
+cargo build --example sim_chlvl --offline --release
+target\release\examples\sim_chlvl.exe ..\mi_nivel.chlvl --difficulty expert --bot basico --frames 3600 --out trace.json
+```
+
+| Opción | Valores | Si se omite |
+|---|---|---|
+| `--difficulty` | `simple`, `regular`, `expert` | `regular` |
+| `--bot` | `basico` (esquiva, dispara y hace parry), `dispara` (sin moverse), `quieto` | `basico` |
+| `--frames` | 1 a 36000 (60 por segundo) | 3600 |
+| `--seed` | número | 1 |
+| `--out` | archivo de la traza cuadro a cuadro | no la escribe |
+
+El jugador recupera la vida tras cada golpe, para recorrer el nivel completo; el reporte dice cuándo habría caído con 3. Sirve para comparar niveles y encontrar saturación, no para medir la dificultad para una persona.
+
+### Pruebas
+
+```
+python -m unittest tools/test_chlvl.py tools/test_level_editor.py
+cd core
+cargo test --offline --release --example sim_chlvl -- chlvl_tests
+```
+
+Las de Python no abren ninguna ventana; dos usan el simulador real y se saltan si no está compilado o quedó viejo.

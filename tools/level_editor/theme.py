@@ -35,7 +35,9 @@ STYLES = {
     'switch_off': style('#7d4a66', 0.2, dash=(3, 3)), 'proj': style('#ffffff', 0.55), 'proj_pink': style(PINK, 0.75),
     'bullet': style(CYAN, 0.8, width=1), 'player_real': style(CYAN, 0.18), 'player_hit': style(RED, 0.45, width=3),
     'player': style('#c9d6ea', 0.10, width=1, dash=(2, 2)),
-    'label': dict(line='#ffffff'), 'note': dict(line=COLOR['muted'])}
+    'reach_jump': style('#7fe0a8', width=2, dash=(4, 4)), 'reach_dash': style('#7cc4ff', width=2, dash=(4, 4)),
+    'reach_parry': style(PINK, width=2, dash=(2, 4)), 'reach_limit': style('#7fe0a8', width=1, dash=(1, 3)),
+    'reach_none': dict(line='#ff9f8a'), 'label': dict(line='#ffffff'), 'note': dict(line=COLOR['muted'])}
 LANE_COLOR = {'triggers': '#e9eff9', 'groups': '#8fe0c0', 'moves': YELLOW, 'beams': PURPLE, 'minions': '#d9a066',
               'cues': '#ff9f8a', 'keys': CYAN}
 

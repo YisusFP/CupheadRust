@@ -2,7 +2,7 @@
 import math
 from dataclasses import dataclass, replace
 
-from . import poses
+from . import poses, reach
 from .poses import angle_of, in_phase, num, polar, variant
 from .schema import get, tidy
 
@@ -203,6 +203,36 @@ def replay(trace, k, sel=()):
             for i, px, py, r, kind in f.get('p', ())]
     if f['b'][5]:
         out.append(text(f['b'][0] - 40, f['b'][1], 'cambio de fase'))
+    return out
+
+
+def reach_guide(level, ph, t, player):
+    """Hasta donde llega el jugador de referencia: los tres arcos a cada lado y, junto a cada plataforma, como se sube a
+    ella caminando y saltando desde donde el esta parado."""
+    a, (x, y) = level['arena'], player
+    feet, out = y - reach.FEET, []
+    room = 1 if x < (a['min_x'] + a['max_x']) / 2 else -1  # las medidas van en el arco que tiene mas lugar
+    for name, steps in reach.arcs().items():
+        for side in (-1, 1):
+            # la subida es la del salto normal: los otros se dibujan desde el punto alto
+            pts = [(x + side * dx, feet + dy) for dx, dy in reach.until(steps, a['ground_y'] - feet)]
+            pts = [(min(max(px, a['min_x']), a['max_x']), py) for px, py in pts[0 if name == 'jump' else reach.peak():]]
+            if len(pts) > 1:
+                out.append(Shape('line', tuple(c for p in pts for c in p), f'reach_{name}'))
+    tall, high, far = reach.height('jump'), reach.height('parry'), reach.width('dash')
+    side_x = x + room * reach.arcs()['jump'][reach.peak()][0]
+    limit = feet + reach.highest()
+    out += [Shape('line', (side_x - 70, limit, side_x + 70, limit), 'reach_limit'),
+            text(side_x - 40, limit + 20, f'salto: {tall:.0f} px de alto', 'reach_jump'),
+            text(side_x + room * 100 - 40, feet + high + 20, f'salto + parry: {high:.0f} px de alto', 'reach_parry'),
+            text(x + room * far - (room > 0) * 150, feet + 40, f'salto + dash: {far:.0f} px de largo', 'reach_dash')]
+    plats = poses.pose(level, ph, t, player).plats
+    here, source = reach.standing(a, plats, x, feet)
+    for p in plats:
+        if source and p.i != here:
+            how = reach.reachable(source, reach.spot_of(a, p.x, p.y, p.half_w))
+            words = {'jump': 'llega con salto', 'dash': 'llega con salto + dash', None: 'no llega'}[how]
+            out.append(text(p.x - p.half_w + 4, p.y - 15, words, f'reach_{how or "none"}'))
     return out
 
 

@@ -17,6 +17,7 @@ class Session:
         self.doc = doc or Document()
         self.sel, self.ph, self.t = ('boss',), 0, 0.0
         self.grid, self.snap = 20, True
+        self.reach = False  # dibujar el alcance del salto
         self.playing = False
         self._player, self._listeners = None, []
         self.trace, self.frame = None, 0.0  # simulacion que se esta viendo y su cuadro (con fraccion al reproducir)
@@ -140,7 +141,8 @@ class Session:
     def shapes(self):
         if self.trace:
             return scene.replay(self.trace, int(self.frame), self.sel)
-        return scene.build(self.level, self.ph, self.t, self.player, self.sel)
+        out = scene.build(self.level, self.ph, self.t, self.player, self.sel)
+        return out + scene.reach_guide(self.level, self.ph, self.t, self.player) if self.reach else out
 
     def grid_step(self):
         return self.grid if self.snap else 0

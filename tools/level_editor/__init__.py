@@ -2,7 +2,8 @@
 
 Sin ventana (los usan las pruebas): `poses` (donde esta cada cosa en un instante), `lanes` (carriles de la linea de
 tiempo), `schema` (campos y tablas, sacados de chlvl.py), `model` (documento, archivos y deshacer), `scene` (que se
-dibuja, que se toca y como se arrastra), `simulate` (corre core/examples/sim_chlvl.rs, el motor real), `trace` (la
-partida que devuelve) y `session` (seleccion, fase, tiempo, simulacion y ordenes).
+dibuja, que se toca y como se arrastra), `reach` (hasta donde llega un salto), `simulate` (corre el motor real,
+core/examples/sim_chlvl.rs), `trace` (la partida que devuelve) y `session` (seleccion, fase, tiempo, simulacion y
+ordenes).
 Con ventana (tkinter): `theme`, `canvas`, `timeline`, `forms`, `inspector`, `simpanel` y `app`.
 """

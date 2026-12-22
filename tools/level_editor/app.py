@@ -24,15 +24,18 @@ class App:
         theme.setup(win)
         win.title('Editor de niveles')
         win.geometry(f'{min(1480, win.winfo_screenwidth() - 40)}x{min(900, win.winfo_screenheight() - 90)}')
-        win.minsize(1110, 640)
+        win.minsize(1050, 640)
         self._toolbar()
         self._status()
         main = ttk.Frame(win)
         main.pack(fill='both', expand=True)
         self.inspector = Inspector(main, self.session, self.say)
         self.inspector.pack(side='right', fill='y')
-        split = ttk.PanedWindow(main, orient='vertical')
-        split.pack(side='left', fill='both', expand=True)
+        left = ttk.Frame(main)
+        left.pack(side='left', fill='both', expand=True)
+        self._view_bar(left)
+        split = ttk.PanedWindow(left, orient='vertical')
+        split.pack(fill='both', expand=True)
         self.arena = ArenaView(split, self.session, lambda text: self.where.configure(text=text))
         self.timeline = Timeline(split, self.session)
         split.add(self.arena, weight=4)
@@ -62,14 +65,23 @@ class App:
         button('Simular (motor Rust)', self.simulate, 4)
         self.undo_button = button('↶ Deshacer', self.undo, 14)
         self.redo_button = button('↷ Rehacer', self.redo)
-        button('Encuadrar', lambda: self.arena.fit(), 14)
-        self.snap = tk.BooleanVar(value=self.session.snap)
-        ttk.Checkbutton(bar, text='Cuadrícula', variable=self.snap, command=self._grid, style='Bar.TCheckbutton',
-                        takefocus=False).pack(side='left', padx=(10, 6))
+
+    def _view_bar(self, parent):
+        """Lo que cambia como se ve la arena, no el nivel."""
+        bar = ttk.Frame(parent, style='Bar.TFrame', padding=(8, 0, 8, 5))
+        bar.pack(fill='x')
+        ttk.Button(bar, text='Encuadrar', command=lambda: self.arena.fit(), style='Bar.TButton',
+                   takefocus=False).pack(side='left')
+        self.snap, self.reach = tk.BooleanVar(value=self.session.snap), tk.BooleanVar(value=self.session.reach)
+
+        def check(text, var):
+            ttk.Checkbutton(bar, text=text, variable=var, command=self._view, style='Bar.TCheckbutton',
+                            takefocus=False).pack(side='left', padx=(12, 6))
+        check('Cuadrícula', self.snap)
         self.grid_size = tk.StringVar(value=str(self.session.grid))
-        spin = ttk.Spinbox(bar, values=(5, 10, 20, 25, 50, 100), width=4, textvariable=self.grid_size, state='readonly',
-                           command=self._grid, takefocus=False)
-        spin.pack(side='left')
+        ttk.Spinbox(bar, values=(5, 10, 20, 25, 50, 100), width=4, textvariable=self.grid_size, state='readonly',
+                    command=self._view, takefocus=False).pack(side='left')
+        check('Alcance de salto', self.reach)
 
     def _status(self):
         bar = ttk.Frame(self.win, style='Bar.TFrame', padding=(10, 4))
@@ -105,9 +117,13 @@ class App:
     def say(self, text, bad=False):
         self.note.configure(text=text or HELP, foreground=theme.COLOR['bad' if bad else 'muted'])
 
-    def _grid(self):
-        self.session.snap, self.session.grid = self.snap.get(), int(self.grid_size.get())
+    def _view(self):
+        s = self.session
+        s.snap, s.grid, s.reach = self.snap.get(), int(self.grid_size.get()), self.reach.get()
         self.arena.redraw()
+        if s.reach:
+            self.say('El alcance no se dibuja al ver una simulación' if s.trace else
+                     'Arrastra al jugador (recuadro punteado) para ver a dónde llega desde ahí')
 
     def _told(self, what):
         if 'level' not in what:
