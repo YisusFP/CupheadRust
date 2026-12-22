@@ -1,4 +1,5 @@
 //! Balas del jugador contra el jefe y los pajaritos, y peligros contra la caja del avion.
+use super::fx::FxKind;
 use super::shots::{FEATHER_HALF, Kind, LASER_HALF, center, heading};
 use super::*;
 use crate::plane::PARRY_RADIUS;
@@ -45,6 +46,9 @@ impl WallyState {
 
     /// Algo lastima al avion. Los proyectiles que lo tocan mueren, este o no invulnerable.
     pub(super) fn touch_player(&mut self) -> bool {
+        if self.life.dead {
+            return false;
+        }
         let (x, y, hw, hh) = self.rig.plane.hurtbox();
         let mut hit = false;
         for s in self.shots.active_mut().iter_mut().filter(|s| s.kind != 0) {
@@ -54,19 +58,22 @@ impl WallyState {
             }
         }
         self.shots.trim();
-        if self.life.dead {
-            return hit;
-        }
         hit |= self.birds.active().iter().any(|b| {
             let (bx, by) = flock::center(b);
             b.alive && circle_box(bx, by, flock::R, x, y, hw, hh)
         });
-        hit |= self.son_eggs().iter().flatten().any(|&(ex, ey)| circle_box(ex, ey, son::EGG_R, x, y, hw, hh));
-        hit |= self.son.fighting() && self.son_pose().box_hits_hazard(x, y, hw, hh);
+        hit |= self.son.fighting()
+            && self.son_eggs().iter().flatten().any(|&(ex, ey)| circle_box(ex, ey, son::EGG_R, x, y, hw, hh));
         hit |= self.body_touches(x, y, hw, hh);
         hit
     }
 
+    /// Un pajarito destruido deja su caida, sin explosion de jefe.
+    fn bird_falls(&mut self, b: &Minion) {
+        self.fx.add(if b.tag == flock::PINK { FxKind::PinkPop } else { FxKind::BirdPop }, b.x, b.y);
+    }
+
+    /// Consume un objeto rosa al alcance del parry; devuelve donde estaba.
     pub(super) fn take_parry(&mut self) -> Option<(f32, f32)> {
         let (x, y, ..) = self.rig.plane.hurtbox();
         let near = |cx: f32, cy: f32, r: f32| {
@@ -83,7 +90,9 @@ impl WallyState {
             let (bx, by) = flock::center(b);
             if near(bx, by, flock::R) {
                 b.alive = false;
-                return Some((b.x, b.y));
+                let b = *b;
+                self.bird_falls(&b);
+                return Some((bx, by));
             }
         }
         None
@@ -95,7 +104,9 @@ pub fn try_parry(state: &mut GameState, _cy: f32) -> bool {
     if !game_ref(state).rig.plane.parrying() {
         return false;
     }
-    let Some((x, y)) = game(state).take_parry() else { return false };
+    let Some((x, y)) = game(state).take_parry() else {
+        return false;
+    };
     let pl = &mut game(state).rig.plane;
     pl.attack_parry_used = true;
     pl.parry_hit();
@@ -108,7 +119,9 @@ pub fn try_parry(state: &mut GameState, _cy: f32) -> bool {
 
 pub fn circle_hits(state: &mut GameState, cx: f32, cy: f32, r: f32) -> bool {
     let g = game(state);
-    let Some(id) = g.first_hit(Probe::Circle(cx, cy, r)) else { return false };
+    let Some(id) = g.first_hit(Probe::Circle(cx, cy, r)) else {
+        return false;
+    };
     g.target = id;
     true
 }
@@ -130,12 +143,14 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
     let g = game(state);
     if g.target > 0 {
         let i = g.target as usize - 1;
-        let Some(b) = g.birds.active_mut().get_mut(i).filter(|b| b.alive) else { return };
+        let Some(b) = g.birds.active_mut().get_mut(i).filter(|b| b.alive) else {
+            return;
+        };
         b.damage(dmg);
         if b.hp <= 0.0 {
             b.alive = false;
-            let (x, y) = (b.x, b.y);
-            boom(state, x, y);
+            let b = *b;
+            g.bird_falls(&b);
         }
         return;
     }
@@ -144,7 +159,7 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
     }
     let mut g = *g;
     if g.life.hit(state, dmg) == DamageOutcome::Knockout && g.son.fighting() {
-        g.kill_son(state);
+        g.kill_son();
     }
     state.enemy.phase = g.stage;
     state.enemy.alive = !g.life.dead;

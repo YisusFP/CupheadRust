@@ -1,24 +1,25 @@
 //! Fase de la casa (`FlyingBirdLevelBird`): el cuco flota arriba y abajo, escupe huevos, dispara tres laseres,
-//! toca el silbato y suelta abanicos de plumas. Las duraciones son las de sus clips.
+//! toca el silbato y suelta abanicos de plumas. Los tiempos los marcan los clips de `anim.rs`.
+use super::anim::{ASK_CONTINUE, ASK_LASERS, Clip};
+use super::fx::FxKind;
 use super::props::*;
 use super::shots::Kind;
 use super::*;
 use crate::math::{cosf, sinf};
 use core::f32::consts::PI;
 
-/// Clips de `anim_level_flying_bird_bird_*` y sus eventos.
-const INTRO_LEN: f32 = 1.333;
-const SPIT_EVENT: f32 = 0.2083;
-const SPIT_LEN: f32 = 0.7083;
-const LASER_EVENT: f32 = 1.0417;
-const LASER_LEN: f32 = 127.0 / 60.0;
-const WHISTLE_LEN: f32 = 137.0 / 60.0;
-const FEATHERS_IN: f32 = 26.0 / 60.0;
-const FEATHERS_OUT: f32 = 8.0 / 60.0;
-const FEATHERS_REST: f32 = 41.0 / 60.0;
+/// Eventos de los clips: `OnIntroAnimComplete`, `FireEgg`, `FireLasers`, `LasersAnimEnded` y `OnDeathExploded`.
+const INTRO_DONE: f32 = 1.3333;
+const FIRE_EGG: f32 = 0.2083;
+const FIRE_LASERS: f32 = 1.0417;
+const LASERS_DONE: f32 = 2.0833;
+const EXPLODED: f32 = 1.875;
 /// `EggRoot` y `LasersRoot` (con su giro) respecto al pajaro.
 const EGG_ROOT: (f32, f32) = (-285.0, -125.0);
 const LASER_ROOTS: [(f32, f32, f32); 3] = [(-285.0, 22.0, -10.0), (-285.0, -95.0, 0.0), (-285.0, -200.0, 10.0)];
+
+/// `DeathEffectsRoot`.
+const SMOKE_ROOT: (f32, f32) = (-143.0, -54.0);
 
 /// `House::act`.
 pub const INTRO: u8 = 0;
@@ -28,53 +29,28 @@ pub const LASER: u8 = 3;
 pub const WHISTLING: u8 = 4;
 pub const FEATHERING: u8 = 5;
 
-/// `House::clip`: el clip con collider propio que corre ahora (0 = el circulo de siempre).
-pub const C_NONE: u8 = 0;
-pub const C_SPIT: u8 = 1;
-pub const C_LASERS: u8 = 2;
-pub const C_WHISTLE: u8 = 3;
-pub const C_F_IN: u8 = 4;
-pub const C_F_LOOP: u8 = 5;
-pub const C_F_END: u8 = 6;
-pub const C_F_WAIT: u8 = 7;
-
 #[derive(Clone, Copy, Default)]
 pub struct House {
     pub act: u8,
-    /// Paso dentro del ataque.
+    /// Paso dentro del ataque y espera en curso.
     step: u8,
-    /// Reloj del ataque (para animarlo) y espera en curso.
-    pub t: f32,
-    /// Clip en curso y su reloj.
-    pub clip: u8,
-    pub clip_t: f32,
     wait: f32,
     /// Lista elegida, entrada por la que va y disparos que le quedan.
     line: u8,
     token: u8,
     left: u8,
-    /// Segundos para que salga el huevo ya pedido (0 = ninguno).
-    pub spit: f32,
     offset: f32,
     feathered: bool,
-    /// Flote vertical: reloj, de donde salio y si sube.
+    /// Flote vertical: encendido, reloj, de donde salio y si sube.
+    floating: bool,
     float_t: f32,
     float_from: f32,
     up: bool,
 }
 
 impl House {
-    fn floating(&self) -> bool {
-        matches!(self.act, IDLE | SPITTING) || (self.act == FEATHERING && self.step >= 2)
-    }
-
-    pub(super) fn play(&mut self, clip: u8) {
-        (self.clip, self.clip_t) = (clip, 0.0);
-    }
-
     fn begin(&mut self, act: u8, wait: f32) {
-        (self.act, self.step, self.t, self.wait) = (act, 0, 0.0, wait);
-        self.play(C_NONE);
+        (self.act, self.step, self.wait) = (act, 0, wait);
         (self.token, self.left) = (0, 0);
     }
 }
@@ -82,16 +58,17 @@ impl House {
 impl WallyState {
     pub(super) fn start_house(&mut self, rng: &mut u32) {
         let (lo, hi) = self.props().floating[MAIN].delay;
-        self.house.begin(INTRO, uwait(INTRO_LEN) + rand_range(rng, lo, hi));
+        self.house.begin(INTRO, rand_range(rng, lo, hi));
         self.house.float_from = self.y;
         self.house.up = rand_bool(rng);
+        self.anim.ask(ASK_CONTINUE, true);
     }
 
     pub(super) fn start_whistle(&mut self) {
         if self.form == HOUSE {
-            self.house.spit = 0.0;
-            self.house.begin(WHISTLING, uwait(WHISTLE_LEN));
-            self.house.play(C_WHISTLE);
+            self.house.begin(WHISTLING, 0.0);
+            self.house.floating = false;
+            self.anim.play(Clip::Whistle);
         }
     }
 
@@ -107,19 +84,15 @@ impl WallyState {
     }
 
     pub(super) fn step_house(&mut self, state: &mut GameState, dt: f32) {
-        if self.house.floating() {
+        if self.house.floating {
             self.step_float(dt);
-        }
-        self.house.t += dt;
-        self.house.clip_t += dt;
-        if self.house.spit > 0.0 && expired(&mut self.house.spit, dt) {
-            self.house.spit = 0.0;
-            let speed = self.props().feathers.speed;
-            self.spawn_shot(Kind::Egg, self.x + EGG_ROOT.0, self.y + EGG_ROOT.1, -speed, 0.0);
         }
         match self.house.act {
             INTRO => {
-                if expired(&mut self.house.wait, dt) {
+                if self.anim.event(Clip::Intro, INTRO_DONE) {
+                    self.house.floating = true;
+                }
+                if self.house.floating && expired(&mut self.house.wait, dt) {
                     self.house.begin(IDLE, 0.0);
                 }
             }
@@ -129,15 +102,28 @@ impl WallyState {
                 }
             }
             SPITTING => self.step_eggs(dt),
-            LASER => self.step_laser(dt),
+            LASER => self.step_lasers(dt),
             WHISTLING => {
-                if expired(&mut self.house.wait, dt) {
-                    (self.idle, self.house.act) = (0.0, IDLE);
-                    self.house.play(C_NONE);
+                if self.anim.ended == Some(Clip::Whistle) {
+                    self.house.floating = true;
+                    self.rest();
                 }
             }
             _ => self.step_feathers(dt),
         }
+        self.anim.step(&mut state.rng, dt);
+        if self.anim.event(Clip::Spit, FIRE_EGG) {
+            let speed = self.props().feathers.speed;
+            self.spawn_shot(Kind::Egg, self.x + EGG_ROOT.0, self.y + EGG_ROOT.1, -speed, 0.0);
+        }
+        if self.anim.event(Clip::Lasers, FIRE_LASERS) {
+            self.fire_lasers();
+        }
+    }
+
+    /// Acabo el ataque: pide el siguiente.
+    fn rest(&mut self) {
+        (self.idle, self.house.act) = (0.0, IDLE);
     }
 
     fn begin_pattern(&mut self, rng: &mut u32) {
@@ -149,13 +135,15 @@ impl WallyState {
                 self.house.line = rand_int(rng, 0, n as i32) as u8;
             }
             Some(LASERS) => {
-                self.house.begin(LASER, LASER_EVENT);
-                self.house.play(C_LASERS);
+                self.house.begin(LASER, uwait(p.laser_hesitate));
+                self.house.floating = false;
+                self.anim.ask(ASK_LASERS, true);
             }
             Some(DEFAULT) => {
-                self.house.begin(FEATHERING, uwait(FEATHERS_IN));
-                self.house.play(C_F_IN);
+                self.house.begin(FEATHERING, 0.0);
+                self.house.floating = false;
                 self.house.line = rand_int(rng, 0, p.feathers.lines.len() as i32) as u8;
+                self.anim.play(Clip::FeathersIn);
             }
             _ => self.idle = 1.0,
         }
@@ -176,22 +164,17 @@ impl WallyState {
         match self.house.step {
             0 => match Self::entry(eggs.lines, self.house.line, self.house.token) {
                 Some((b'P', n)) => {
-                    self.house.left = n as u8;
-                    self.house.step = 1;
+                    (self.house.left, self.house.step) = (n as u8, 1);
                     self.house.wait = uwait(eggs.shot_delay);
                 }
                 Some((_, secs)) => {
                     self.house.token += 1;
                     self.house.wait = uwait(secs);
                 }
-                None => {
-                    self.house.step = 2;
-                    self.house.wait = uwait(SPIT_LEN - SPIT_EVENT) + uwait(eggs.hesitate);
-                }
+                None => self.house.step = 2,
             },
             1 => {
-                self.house.spit = SPIT_EVENT;
-                self.house.play(C_SPIT);
+                self.anim.play(Clip::Spit);
                 self.house.left = self.house.left.saturating_sub(1);
                 if self.house.left == 0 {
                     self.house.step = 0;
@@ -200,27 +183,30 @@ impl WallyState {
                     self.house.wait = uwait(eggs.shot_delay);
                 }
             }
-            _ => (self.idle, self.house.act) = (0.0, IDLE),
+            2 => {
+                if self.anim.clip != Clip::Spit {
+                    (self.house.step, self.house.wait) = (3, uwait(eggs.hesitate));
+                }
+            }
+            _ => self.rest(),
         }
     }
 
-    fn step_laser(&mut self, dt: f32) {
-        if !expired(&mut self.house.wait, dt) {
-            return;
+    /// El cuco no flota desde que lo pide hasta `LasersAnimEnded`; despues espera `laser_hesitate`.
+    fn step_lasers(&mut self, dt: f32) {
+        self.house.floating |= self.anim.event(Clip::Lasers, LASERS_DONE);
+        if self.house.floating && expired(&mut self.house.wait, dt) {
+            self.rest();
         }
-        let p = self.props();
-        match self.house.step {
-            0 => {
-                for (ox, oy, deg) in LASER_ROOTS {
-                    let a = deg * PI / 180.0;
-                    let v = (-cosf(a) * p.laser_speed, -sinf(a) * p.laser_speed);
-                    self.spawn_shot(Kind::Laser, self.x + ox, self.y + oy, v.0, v.1);
-                }
-                self.house.step = 1;
-                self.house.wait = uwait(LASER_LEN - LASER_EVENT) + uwait(p.laser_hesitate);
-            }
-            _ => (self.idle, self.house.act) = (0.0, IDLE),
+    }
+
+    fn fire_lasers(&mut self) {
+        let speed = self.props().laser_speed;
+        for (ox, oy, deg) in LASER_ROOTS {
+            let a = deg * PI / 180.0;
+            self.spawn_shot(Kind::Laser, self.x + ox, self.y + oy, -cosf(a) * speed, -sinf(a) * speed);
         }
+        self.fx.add(FxKind::Cannon, self.x + LASER_ROOTS[1].0, self.y + LASER_ROOTS[1].1);
     }
 
     /// `FireFeathers`: `count` plumas en abanico completo, giradas `offset` grados.
@@ -234,7 +220,7 @@ impl WallyState {
     }
 
     fn step_feathers(&mut self, dt: f32) {
-        if !expired(&mut self.house.wait, dt) {
+        if self.anim.clip == Clip::FeathersIn || !expired(&mut self.house.wait, dt) {
             return;
         }
         let f = self.props().feathers;
@@ -248,15 +234,12 @@ impl WallyState {
                     self.house.wait = uwait(secs);
                 }
                 None => {
-                    self.house.step = 2;
-                    self.house.wait = uwait(FEATHERS_OUT);
-                    self.house.play(C_F_END);
+                    self.house.floating = true;
+                    self.anim.play(Clip::FeathersOut);
+                    (self.house.step, self.house.wait) = (2, uwait(f.hesitate));
                 }
             },
             1 => {
-                if self.house.clip != C_F_LOOP {
-                    self.house.play(C_F_LOOP);
-                }
                 self.fire_feathers();
                 let first = !core::mem::replace(&mut self.house.feathered, true);
                 self.house.wait = uwait(if first { f.first_delay } else { f.shot_delay });
@@ -267,37 +250,40 @@ impl WallyState {
                 }
             }
             2 => {
-                (self.house.step, self.house.wait) = (3, uwait(f.hesitate));
-                self.house.play(C_F_WAIT);
+                self.anim.play(Clip::PantOut);
+                self.house.step = 3;
             }
-            3 => {
-                (self.house.step, self.house.wait) = (4, uwait(FEATHERS_REST));
-                self.house.play(C_NONE);
+            _ => {
+                if self.anim.clip != Clip::PantOut {
+                    self.rest();
+                }
             }
-            _ => (self.idle, self.house.act) = (0.0, IDLE),
         }
     }
-}
 
-/// `bird_death`: muere donde esta y a los 150 cuadros sale el hijo desde ahi (`OnDeathExploded`).
-const DEATH_EXPLODED: f32 = 150.0 / 60.0;
-
-impl WallyState {
-    pub(super) fn start_fall(&mut self, state: &mut GameState) {
+    /// `BirdFall`: muere donde esta, entre explosiones, y el hijo sale de ahi (`OnDeathExploded`). El clip sigue solo.
+    pub(super) fn start_fall(&mut self) {
         if self.form == HOUSE {
             self.form = FALLING;
-            self.house.spit = 0.0;
-            self.house.begin(INTRO, 0.0);
-            boom(state, self.x, self.y);
+            self.anim.play(Clip::Death);
+            // die_cr espera a estar entre 0 y 100, pero ya no se mueve: el humo solo sale si murio ahi
+            if (0.0..=100.0).contains(&self.y) {
+                for smoke in [FxKind::SmokeBack, FxKind::SmokeFront] {
+                    self.fx.add(smoke, self.x + SMOKE_ROOT.0, self.y + SMOKE_ROOT.1);
+                }
+            }
+            self.bursts.start();
         }
     }
 
     pub(super) fn step_fall(&mut self, state: &mut GameState, dt: f32) {
-        self.house.t += dt;
-        if self.house.t >= DEATH_EXPLODED - 1e-4 {
-            self.form = GONE;
-            boom(state, self.x, self.y);
+        self.anim.step(&mut state.rng, dt);
+        self.bursts.step(state, (self.x, self.y + BIRD_BURST.0), BIRD_BURST.1, dt);
+        if self.anim.event(Clip::Death, EXPLODED) {
             self.spawn_son(&mut state.rng);
+        }
+        if self.anim.ended.is_some() {
+            self.form = GONE;
         }
     }
 }

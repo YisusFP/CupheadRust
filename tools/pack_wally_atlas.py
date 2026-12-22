@@ -1,65 +1,77 @@
-"""Clip tracks and scene layers for wally."""
+"""Wally Warbles: una pista por cada SpriteRenderer de scene_level_flying_bird, y sus prefabs.
+
+Los clips del cuco se llaman como `anim::Clip` del core mas la capa (`IdleHead`, `IdleHouse`...), para que
+render_wally_boss.h los encuentre por el numero que da la vista.
+"""
 from pack_isle2 import Atlas
 
-a = Atlas('wally', r'bird|egg|flappy|stretcher|garbage|pink_|ch_schmup|shmup_bomb|ch_shmup_ex')
-a.clips('anim_level_flying_bird_', [
-    ('Clock','bird_intro_loop'), ('Pendulum','bird_intro_loop',2),
-    ('Intro','bird_intro'), ('IntroFeet','bird_intro',2),
-    ('Back','bird_death',5), ('Bottom','bird_death',6), ('Front','bird_death',7),
-    ('Left','bird_death',8), ('Right','bird_death',9), ('Roof','bird_death',10),
-    ('JunkTop','stretcher_garbage',1), ('VomitTop','stretcher_regurgitate_loop',1),
-    ('StartJunk','stretcher_garbage_start'), ('StartVomit','stretcher_regurgitate_start'),
-    ('Flap','bird_feathers_start',1), ('Pant','bird_feathers_hesitate'),
-    ('Head', 'bird_idle'),
-    ('House', 'bird_idle', 1),
-    ('Feet', 'bird_idle', 2),
-    ('Spit', 'bird_spit'),
-    ('Barf', 'bird_spit', 1),
-    ('Gun', 'bird_lasers_in'),
-    ('Mad', 'bird_feathers_loop', 2),
-    ('Steam', 'bird_steamwhistle'),
-    ('Crash', 'bird_death', 4),
-    ('Egg', 'egg_a'),
-    ('Shell', 'egg_child_a'),
-    ('ShellB', 'egg_child_b'),
-    ('ShellC', 'egg_child_c'),
-    ('Feather', 'feather_a'),
-    ('Rose', 'feather_a_parry'),
-    ('Son', 'small_bird_idle'),
-    ('Shoot', 'small_bird_shoot'),
-    ('Orbit', 'small_bird_egg_a'),
-    ('Laser', 'small_bird_projectile_a'),
-    ('Bird', 'small_enemy_idle'),
-    ('Pink', 'small_enemy_idle_pink'),
-    ('Bed', 'stretcher_idle'),
-    ('Junk', 'stretcher_garbage'),
-    ('Vomit', 'stretcher_regurgitate_loop'),
-    ('Dead', 'stretcher_death'),
-    ('Salt', 'stretcher_death', 4),
-    ('Pepper', 'stretcher_death', 3),
-    ('NurseA', 'stretcher_nurse_a_idle_1'),
-    ('NurseB', 'stretcher_nurse_b_idle_1'),
-    ('ThrowA', 'stretcher_nurse_a_attack'),
-    ('ThrowB', 'stretcher_nurse_b_attack'),
-    ('Heart', 'heart_idle'),
-    ('Mouth', 'heart_mouth_idle'),
-    ('Pill', 'pill_whole_idle'),
-    ('PinkPill', 'pill_whole_idle', 1),
-    ('Half', 'pill_half_idle'),
-    ('PinkHalf', 'pill_half_idle', 2),
-    ('Apple', 'garbage_apple'),
-    ('Boot', 'garbage_boot'),
-    ('Fish', 'garbage_fish'),
-    ('PinkBoot', 'garbage_pink_boot'),
+a = Atlas('wally', r'bird|egg|flappy|stretcher|garbage|pink_|ch_schmup|shmup_|schmup_puff|blimp_enemy_bullet|'
+          r'player_schmup|plane_hit|cuphead')
+a.blanks = True
+
+HOUSE = [('IntroLoop', 'intro_loop'), ('Intro', 'intro'), ('Idle', 'idle'), ('Blink', 'idle_blink'), ('Spit', 'spit'),
+         ('Lasers', 'lasers_in'), ('Whistle', 'steamwhistle'), ('Pant', 'feathers_hesitate'),
+         ('PantOut', 'feathers_hesitate_end')]
+for key, clip in HOUSE:
+    for layer in ('Feet', 'House', 'Head'):
+        a.clip(key + layer, 'anim_level_flying_bird_bird_' + clip, layer)
+a.clips('anim_level_flying_bird_bird_', [
+    ('IntroLoopTop', 'intro_loop', 'Top'), ('SpitTop', 'spit', 'Top'),
+    ('FeathersInHead', 'feathers_start', 'Head'), ('FeathersHead', 'feathers_loop', 'Head'),
+    ('FeathersOutHead', 'feathers_end', 'Head'), ('Death', 'death', 'Death'),
+    *[('Death' + part, 'death', 'Death/' + part) for part in ('Left', 'Bottom', 'Back', 'Top', 'Front', 'Right')],
 ])
-a.clip('Bomb','anim_weapon_bomb_cuphead')
-a.clip('Boom','anim_weapon_bomb_explosion')
-a.clip('Magnet','anim_player_plane_weapon_bomb_ex_a')
-a.add('BulletArt',[f'bird_bullet_{i:04}' for i in range(1,9)])
+a.clips('anim_level_flying_bird_stretcher_', [
+    ('BedIdleHead', 'idle', 'Head'), ('BedNineHead', 'idle_nine', 'Head'), ('BedMiddleHead', 'idle_middle', 'Head'),
+    ('BedEndHead', 'idle_end', 'Head'), ('DumpInHead', 'garbage_start', 'Head'), ('DumpHead', 'garbage', 'Head'),
+    ('DumpTop', 'garbage', 'Top'), ('DumpPostHead', 'garbage_postshoot', 'Head'),
+    ('DumpPostTop', 'garbage_postshoot', 'Top'), ('DumpOutHead', 'garbage_end', 'Head'),
+    ('HeartInHead', 'regurgitate_start', 'Head'), ('HeartLoopHead', 'regurgitate_loop', 'Head'),
+    ('HeartLoopTop', 'regurgitate_loop', 'Top'), ('HeartOutHead', 'regurgitate_end', 'Head'),
+    ('BedDeathHead', 'death', 'Head'), ('Salt', 'death', 'Salt'), ('Pepper', 'death', 'Pepper'),
+    ('NurseLThrow', 'nurse_a_attack'), ('NurseRThrow', 'nurse_b_attack'),
+])
+# Idle_1, Idle_2 e Idle_3 corren uno tras otro.
+for key, letter in (('NurseL', 'a'), ('NurseR', 'b')):
+    a.add(key, [f'bird_{letter}_idle_{i:04}' for i in range(1, 17)], 24)
+
+a.clips('anim_level_flying_bird_', [
+    ('NurseSpit', 'pill_spit_fx'), ('HeartSpit', 'spit_fx'),
+    ('Heart', 'heart_idle'), ('Mouth', 'heart_mouth_idle'), ('MouthAttack', 'heart_mouth_attack'),
+    ('Son', 'small_bird_idle'), ('SonTurn', 'small_bird_turn'), ('SonShoot', 'small_bird_shoot'),
+    ('SonDie', 'small_bird_death'), ('SonDead', 'small_bird_death_loop'),
+    ('OrbitEgg', 'small_bird_egg_a'), ('OrbitPop', 'small_bird_egg_death'), ('SonLaser', 'small_bird_projectile_a'),
+    ('EggA', 'egg_a'), ('EggB', 'egg_b'), ('EggC', 'egg_c'), ('EggBreak', 'egg_death_a'),
+    ('ShellA', 'egg_child_a'), ('ShellB', 'egg_child_b'), ('ShellC', 'egg_child_c'),
+    ('CannonDust', 'laser_effect_a'), ('Feather', 'feather_a'),
+    ('Bird', 'small_enemy_idle'), ('PinkBird', 'small_enemy_idle_pink'),
+    ('BirdPop', 'small_enemy_die'), ('PinkPop', 'small_enemy_die_pink'),
+    ('Pill', 'pill_whole_idle', 'NormalPill'), ('PinkPill', 'pill_whole_idle', 'ParryPill'),
+    ('YellowHalf', 'pill_half_idle', 'YellowHalf'), ('BlueHalf', 'pill_half_idle', 'BlueHalf'),
+    ('LightHalf', 'pill_half_idle', 'LightPinkHalf'), ('DarkHalf', 'pill_half_idle', 'DarkPinkHalf'),
+    ('Apple', 'garbage_apple'), ('Boot', 'garbage_boot'), ('Fish', 'garbage_fish'), ('PinkBoot', 'garbage_pink_boot'),
+])
+a.clip('SmokeBack', 'animator_level_flying_bird_death_effect_back_a')
+a.clip('SmokeFront', 'animator_level_flying_bird_death_effect_front_a')
+a.clip('Cannon', 'anim_level_flyingbird_laser_a')
+a.clips('anim_level_flying_blimp_enemy_', [
+    ('HeartShot', 'bullet_1'), ('HeartSmoke', 'bullet_smoke_a'), ('HeartPuff', 'effect_1')])
+
+# El avion: lo que no traen los atlas de Hilda (shared/render_plane.h).
+a.clips('anim_player_plane_', [
+    ('PuffA', 'puff_a'), ('PuffB', 'puff_b'), ('PuffC', 'puff_c'), ('ShrinkFx', 'shrink_effect_a'),
+    ('Magnet', 'weapon_bomb_ex_a', 'Cuphead'), ('MagnetZap', 'weapon_bomb_ex_a', 'Zap'),
+    ('MagnetPop', 'weapon_bomb_ex_die_a', 'Cuphead'),
+    *[('MagnetTrail' + x.upper(), 'weapon_bomb_ex_trail_' + x) for x in 'abcdef'],
+])
+a.clips('anim_weapon_bomb_', [('Bomb', 'cuphead'), ('Blast', 'explosion', ''), ('BlastDust', 'explosion', 'Bottom')])
+a.add('GrowFx', [f'player_schmup_morph_fx_grow_{i:04}' for i in range(1, 5)], 24)
+a.add('HitDust', [f'plane_hit_fx_{i:04}' for i in range(1, 12)], 24)
+a.add('HitSpark', [f'plane_hit_fx_b_{i:04}' for i in range(1, 10)], 24)
+a.add('ParrySpark', [f'cuphead_slap_spark_{i:04}' for i in range(1, 10)], 24)
 a.emit()
-for i in range(8,0,-1):
-    name = f'birdhouse_bg_{i:04}'
-    item = a.sprite(name)
-    print(name,item['w'],item['h'])
-    a.split(f'L{i}',name)
+
+# Fondo y primer plano: 8 capas de ScrollingSprite, partidas en dos porque pasan de 2048 px.
+for i in range(8, 0, -1):
+    a.split(f'L{i}', f'birdhouse_bg_{i:04}')
 a.emit(True)

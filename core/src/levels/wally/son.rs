@@ -4,7 +4,7 @@ use super::props::REVIVAL;
 use super::shots::Kind;
 use super::*;
 use crate::levels::path::Path;
-use crate::math::cosf;
+use crate::math::{cosf, sinf};
 use core::f32::consts::PI;
 
 /// `SmallBird::st`.
@@ -13,17 +13,23 @@ pub const ALIVE: u8 = 1;
 pub const DYING: u8 = 2;
 pub const LEAVING: u8 = 3;
 
-/// `ShootProjectile` y duracion del clip `small_bird_shoot`.
-const SHOOT_EVENT: f32 = 0.5;
-const SHOOT_LEN: f32 = 0.8333;
-/// Muerte antes de irse: con `leave` da los 184 cuadros medidos hasta que asoma la camilla.
-const DEATH_WAIT: f32 = 64.0 / 60.0;
-/// Empieza a moverse, salen los huevos y sus colliders (cuadros desde que aparece).
-const START: f32 = 95.0 / 60.0;
-const EGGS_AT: f32 = 34.0 / 60.0;
-const EGGS_LIVE: f32 = 102.0 / 60.0;
-/// Espera del giro `bird_turn` en cada extremo, izquierdo y derecho.
-const TURN: (f32, f32) = (17.0 / 60.0, 14.0 / 60.0);
+/// `SmallBird::clip`, en el orden de `WallySonClip` en `ffi_core.h`.
+pub const FLY: u8 = 0;
+pub const TURN: u8 = 1;
+pub const SHOOT: u8 = 2;
+pub const DIE: u8 = 3;
+const TURN_SECS: f32 = 0.25;
+const SHOOT_SECS: f32 = 0.8333;
+/// `ShootProjectile`.
+const FIRE: f32 = 0.5;
+
+/// `start_cr`: al segundo salen los huevos (en Steam, 58 cuadros) y al siguiente empieza a moverse. `leave_cr` espera
+/// otro.
+const EGGS_AT: f32 = 58.0 / 60.0;
+const START: f32 = 2.0;
+const DEATH_WAIT: f32 = 1.0;
+/// Borde de la pantalla mas media anchura de su sprite.
+const EXIT_X: f32 = 640.0 + 193.0;
 const RIGHT_X: f32 = 520.0;
 const TOP_Y: f32 = 260.0;
 const BOTTOM_Y: f32 = -230.0;
@@ -33,6 +39,37 @@ const MUZZLE: (f32, f32) = (-140.0, -17.0);
 const EGGS_Y: f32 = -65.0;
 pub const EGG_R: f32 = 34.0;
 
+/// Tramo de ida o vuelta: origen, destino, reloj y duracion.
+#[derive(Clone, Copy, Default)]
+struct Leg {
+    from: f32,
+    to: f32,
+    t: f32,
+    secs: f32,
+}
+
+impl Leg {
+    fn new(from: f32, to: f32, secs: f32) -> Self {
+        Leg { from, to, t: 0.0, secs }
+    }
+
+    /// Avanza; devuelve donde va y si llego.
+    fn step(&mut self, dt: f32) -> (f32, bool) {
+        self.t += dt;
+        let p = (self.t / self.secs.max(dt)).min(1.0);
+        (self.from + (self.to - self.from) * Ease::InOutSine.apply(p), p >= 1.0)
+    }
+}
+
+/// El vuelo de lado a lado: cruzando, recien llegado al extremo, o esperando a terminar de girar.
+#[derive(Clone, Copy, Default, PartialEq)]
+enum Edge {
+    #[default]
+    Away,
+    Reached,
+    Turning,
+}
+
 #[derive(Clone, Copy, Default)]
 pub struct SonBird {
     pub st: u8,
@@ -41,14 +78,16 @@ pub struct SonBird {
     pub t: f32,
     /// 1 mira a la izquierda, -1 a la derecha.
     pub dir: f32,
-    /// Tramo horizontal y vertical: origen, destino, reloj y duracion.
-    x_leg: (f32, f32, f32, f32),
-    y_leg: (f32, f32, f32, f32),
-    /// Segundos para el proximo disparo y, si hay uno en curso, reloj de su clip (< 0 = no).
+    pub clip: u8,
+    pub clip_t: f32,
+    x_leg: Leg,
+    y_leg: Leg,
+    edge: Edge,
+    /// Segundos para el proximo disparo; ya pedido, sale en cuanto acabe de girar.
     wait: f32,
-    pub shoot_t: f32,
+    shoot_asked: bool,
     /// Reloj de la orbita (< 0 = sin huevos).
-    pub eggs_t: f32,
+    eggs_t: f32,
 }
 
 impl SonBird {
@@ -56,16 +95,38 @@ impl SonBird {
         self.st == ALIVE
     }
 
-    /// Balanceo del sprite (`transform` hijo), que se lleva la caja.
+    /// Balanceo del sprite (`transform` hijo), que se lleva la caja. Al morir vuelve a su sitio.
     pub fn bob(&self) -> f32 {
-        if self.t < 1.0 { 10.0 * Ease::InOutSine.apply(self.t) } else { 10.0 * cosf(PI * (self.t - 1.0)) }
+        match self.st {
+            ALIVE if self.t < 1.0 => 10.0 * sinf(PI * 0.5 * self.t),
+            ALIVE => 10.0 * cosf(PI * (self.t - 1.0)),
+            _ => 0.0,
+        }
     }
-}
 
-fn leg(l: &mut (f32, f32, f32, f32), dt: f32) -> (f32, bool) {
-    l.2 += dt;
-    let p = (l.2.max(0.0) / l.3.max(dt)).min(1.0);
-    (l.0 + (l.1 - l.0) * Ease::InOutSine.apply(p), p >= 1.0)
+    fn play(&mut self, clip: u8) {
+        (self.clip, self.clip_t) = (clip, 0.0);
+    }
+
+    /// `turn_cr`: se da la vuelta al instante y corre el clip. No hace nada si ya mira para alla.
+    fn turn_to(&mut self, dir: f32) {
+        if self.dir != dir {
+            self.dir = dir;
+            self.play(TURN);
+        }
+    }
+
+    pub fn step_clip(&mut self, dt: f32) {
+        self.clip_t += dt;
+        let over = match self.clip {
+            TURN => self.clip_t >= TURN_SECS,
+            SHOOT => self.clip_t >= SHOOT_SECS,
+            _ => false,
+        };
+        if over {
+            self.play(FLY);
+        }
+    }
 }
 
 impl WallyState {
@@ -73,35 +134,33 @@ impl WallyState {
     pub(super) fn spawn_son(&mut self, rng: &mut u32) {
         let p = self.props().son;
         let (x, y) = (self.x, self.y);
-        let y_to = if rand_bool(rng) { TOP_Y } else { BOTTOM_Y };
-        let y_secs = if y_to == TOP_Y { p.time_y } else { p.time_y - (BOTTOM_Y - y) / (TOP_Y - BOTTOM_Y) };
+        let (y_to, y_secs) =
+            if rand_bool(rng) { (TOP_Y, p.time_y) } else { (BOTTOM_Y, p.time_y - (BOTTOM_Y - y) / (TOP_Y - BOTTOM_Y)) };
         self.son = SonBird {
             st: ALIVE,
             x,
             y,
-            t: 0.0,
             dir: 1.0,
-            x_leg: (x, p.min_x, 0.0, p.time_x),
-            y_leg: (y, y_to, 0.0, y_secs),
-            wait: 2.0 + uwait(p.shot_delay),
-            shoot_t: -1.0,
+            x_leg: Leg::new(x, p.min_x, p.time_x),
+            y_leg: Leg::new(y, y_to, y_secs),
+            wait: uwait(p.shot_delay),
             eggs_t: -1.0,
+            ..SonBird::default()
         };
     }
 
-    /// Cambio a `BirdRevival` (o K.O. en Simple): explota la orbita y el hijo se va.
-    pub(super) fn kill_son(&mut self, state: &mut GameState) {
-        for (x, y) in self.son_eggs().into_iter().flatten() {
-            boom(state, x, y);
-        }
-        (self.son.st, self.son.t, self.son.eggs_t, self.son.shoot_t) = (DYING, 0.0, -1.0, -1.0);
+    /// Cambio a `BirdRevival` (o K.O. en Simple): se rompe la orbita y, si no es el final, se va entre explosiones.
+    pub(super) fn kill_son(&mut self) {
+        (self.son.st, self.son.t, self.son.dir) = (DYING, 0.0, 1.0);
+        self.son.play(DIE);
+        self.bursts.start();
     }
 
-    /// Centros de los huevos en orbita.
+    /// Centros de los huevos en orbita; tras la muerte se quedan donde estaban mientras se rompen.
     pub(super) fn son_eggs(&self) -> [Option<(f32, f32)>; 6] {
         let mut out = [None; 6];
         let s = &self.son;
-        if s.st != ALIVE || s.eggs_t < 0.0 || s.t < EGGS_LIVE - 1e-4 {
+        if s.st == OFF || s.eggs_t < 0.0 {
             return out;
         }
         let p = self.props().son;
@@ -124,72 +183,83 @@ impl WallyState {
     }
 
     pub(super) fn step_son(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
-        match self.son.st {
-            ALIVE => self.step_son_fight(player, dt),
-            DYING => {
-                self.son.t += dt;
-                if self.son.t >= DEATH_WAIT {
-                    let edge = if self.son.dir > 0.0 { -700.0 } else { 700.0 };
-                    self.son.x_leg = (self.son.x, edge, 0.0, self.props().son.leave);
-                    self.son.st = LEAVING;
-                    boom(state, self.son.x, self.son.y);
+        if self.son.st == OFF {
+            return;
+        }
+        self.son.t += dt;
+        if self.son.st == ALIVE {
+            return self.step_son_fight(player, dt);
+        }
+        self.son.step_clip(dt);
+        self.bursts.step(state, (self.son.x, self.son.y + SON_BURST.0), SON_BURST.1, dt);
+        if self.son.st == DYING && self.son.t >= DEATH_WAIT {
+            let edge = if self.son.x > 0.0 { EXIT_X } else { -EXIT_X };
+            self.son.x_leg = Leg::new(self.son.x, edge, self.props().son.leave);
+            (self.son.st, self.son.eggs_t) = (LEAVING, -1.0);
+        } else if self.son.st == LEAVING {
+            let (x, done) = self.son.x_leg.step(dt);
+            self.son.x = x;
+            if done {
+                self.son.st = OFF;
+                if self.state_id() == REVIVAL {
+                    self.start_revival();
                 }
             }
-            LEAVING => {
-                let (x, done) = leg(&mut self.son.x_leg, dt);
-                self.son.x = x;
-                if done {
-                    self.son.st = OFF;
-                    if self.state_id() == REVIVAL {
-                        self.start_revival();
-                    }
-                }
-            }
-            _ => {}
         }
     }
 
     fn step_son_fight(&mut self, player: (f32, f32), dt: f32) {
         let p = self.props().son;
-        self.son.t += dt;
-        if self.son.eggs_t >= 0.0 {
-            self.son.eggs_t += dt;
-        } else if self.son.t >= EGGS_AT {
-            self.son.eggs_t = 0.0;
+        let s = &mut self.son;
+        if s.eggs_t >= 0.0 {
+            s.eggs_t += dt;
+        } else if s.t >= EGGS_AT {
+            s.eggs_t = 0.0;
         }
-        if self.son.t <= START + 1e-4 {
-            return;
+        if s.t < START {
+            return s.step_clip(dt);
         }
-        let (x, done) = leg(&mut self.son.x_leg, dt);
-        self.son.x = x;
-        if done {
-            let to = if self.son.x_leg.1 == p.min_x { RIGHT_X } else { p.min_x };
-            let turn = if to > x { TURN.0 } else { TURN.1 };
-            self.son.x_leg = (x, to, -turn, p.time_x);
-            self.son.dir = if to > x { -1.0 } else { 1.0 };
-        }
-        let (y, done) = leg(&mut self.son.y_leg, dt);
-        self.son.y = y;
-        if done {
-            let to = if self.son.y_leg.1 == TOP_Y { BOTTOM_Y } else { TOP_Y };
-            self.son.y_leg = (y, to, 0.0, p.time_y);
-        }
-        if self.son.shoot_t >= 0.0 {
-            let prev = self.son.shoot_t;
-            self.son.shoot_t += dt;
-            if prev < SHOOT_EVENT && self.son.shoot_t >= SHOOT_EVENT {
-                let from = (self.son.x + MUZZLE.0 * self.son.dir, self.son.y + MUZZLE.1 + self.son.bob());
-                let (ux, uy) = crate::levels::proj::unit_to(from.0, from.1, player.0, player.1);
-                self.spawn_shot(Kind::SonLaser, from.0, from.1, ux * p.shot_speed, uy * p.shot_speed);
+        // moveX_cr: al cuadro siguiente de llegar gira, y no arranca hasta terminar el giro
+        match s.edge {
+            Edge::Away => {
+                let (x, done) = s.x_leg.step(dt);
+                s.x = x;
+                if done {
+                    s.edge = Edge::Reached;
+                }
             }
-            if self.son.shoot_t >= SHOOT_LEN {
-                // la pausa corre desde el disparo: entre lasers pasan ~450 cuadros
-                (self.son.shoot_t, self.son.wait) = (-1.0, uwait(p.shot_delay - (SHOOT_LEN - SHOOT_EVENT)));
+            Edge::Reached => {
+                s.turn_to(if s.x_leg.to == p.min_x { -1.0 } else { 1.0 });
+                s.edge = Edge::Turning;
             }
-        } else if expired(&mut self.son.wait, dt) {
-            // gira si el jugador quedo a su espalda
-            self.son.dir = if player.0 > self.son.x { -1.0 } else { 1.0 };
-            self.son.shoot_t = 0.0;
+            Edge::Turning if s.clip != TURN => {
+                let to = if s.x_leg.to == p.min_x { RIGHT_X } else { p.min_x };
+                (s.x_leg, s.edge) = (Leg::new(s.x, to, p.time_x), Edge::Away);
+            }
+            Edge::Turning => {}
+        }
+        let (y, done) = s.y_leg.step(dt);
+        s.y = y;
+        if done {
+            let to = if s.y_leg.to == TOP_Y { BOTTOM_Y } else { TOP_Y };
+            s.y_leg = Leg::new(y, to, p.time_y);
+        }
+        // shooting_cr: cada shotDelay se vuelve hacia el jugador y dispara
+        if !s.shoot_asked && expired(&mut s.wait, dt) {
+            s.turn_to(if player.0 > s.x { -1.0 } else { 1.0 });
+            s.shoot_asked = true;
+        }
+        if s.shoot_asked && s.clip == FLY {
+            (s.shoot_asked, s.wait) = (false, uwait(p.shot_delay));
+            s.play(SHOOT);
+        }
+        let before = s.clip_t;
+        let shooting = s.clip == SHOOT;
+        s.step_clip(dt);
+        if shooting && s.clip == SHOOT && before < FIRE && s.clip_t >= FIRE {
+            let from = (s.x + MUZZLE.0 * s.dir, s.y + MUZZLE.1 + s.bob());
+            let (ux, uy) = crate::levels::proj::unit_to(from.0, from.1, player.0, player.1);
+            self.spawn_shot(Kind::SonLaser, from.0, from.1, ux * p.shot_speed, uy * p.shot_speed);
         }
     }
 }

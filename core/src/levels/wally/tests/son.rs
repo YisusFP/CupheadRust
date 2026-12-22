@@ -19,7 +19,7 @@ fn the_house_dies_in_place_without_taking_damage_and_releases_the_son() {
     apply_damage(&mut s, 100.0);
     assert_eq!(game_ref(&s).life.hp, hp);
     to_son(&mut s);
-    assert_eq!(game_ref(&s).form, GONE);
+    run_until(&mut s, 1.0, "restos de la casa", |s| game_ref(s).form == GONE);
     assert!(target_damageable_at_son(&mut s));
     assert!(game_ref(&s).life.hp < hp);
 }

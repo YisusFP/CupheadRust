@@ -10,6 +10,7 @@ from unity_extract import UNITY_ASSETS, build_guid_map, load_sprite
 from pack_slime_atlas import parse_pptr_curves, eval_pptr
 
 ROOT = Path(__file__).resolve().parents[1]
+BLANK = '(vacio)'
 UNITY = Path(UNITY_ASSETS)
 
 
@@ -37,6 +38,7 @@ class Atlas:
         # The index is optional. Limit uncached scans to sprite families of this scene.
         self.prefixes = prefixes
         self.scanned = False
+        self.blanks = False  # True: un cuadro sin sprite se queda vacio en vez de repetir el anterior
         self.textures = build_guid_map()
 
     def resolve(self, guid):
@@ -50,6 +52,8 @@ class Atlas:
         return self.names[guid]
 
     def sprite(self, name):
+        if name == BLANK:
+            return dict(name=BLANK, img=Image.new('RGBA', (1, 1)), w=1, h=1, ox=0, oy=0)
         if name not in self.images:
             if len(self.sheets) > 12:
                 self.sheets.clear()
@@ -75,13 +79,13 @@ class Atlas:
         fps = float(re.search(r'm_SampleRate: ([\d.]+)', src)[1])
         stop = float(re.search(r'm_StopTime: ([\d.]+)', src)[1])
         loop = 'm_LoopTime: 1' in src
-        first = next(g for _, fid, g in curve if fid)
+        first = next((g for _, fid, g in curve if fid), None)
         names = []
         for i in range(max(1, round(stop * fps))):
             fid, guid = eval_pptr(curve, i / fps)
             if fid:
                 first = guid
-            names.append(self.resolve(first))
+            names.append(self.resolve(first) if fid or not self.blanks else BLANK)
         self.add(key, names[::stride], fps/stride, loop)
 
     def clips(self, prefix, entries):

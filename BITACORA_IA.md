@@ -43,6 +43,25 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 15:30 · Claude · Pulido visual y de código de Wally en PC
+- Qué: Wally se dibuja con las capas, animaciones y efectos de la escena de Unity, y el core da el estado de cada Animator en vez de que C++ lo adivine.
+- Por qué: Yisus no estaba conforme con la base visual de `1075c56`. Referencias: `scene_level_flying_bird.unity`, prefabs y clips del nivel, y los sprites grabados en las trazas de Wally.
+- Corrige mi calibración anterior (`320336f`): conté los cuadros de pausa de parries y golpes como tiempo de animación. El silbido dura 128 cuadros (no 137); al caer la casa el hijo sale a los 1.875 s, unos 114 cuadros (no 150), y arranca a los 2.0 s con los huevos ya peligrosos; la cola de la última basura son 20 cuadros. Las píldoras de las enfermeras no eran irregulares: salen exactas al seguir el Animator de cada una (8 píldoras, error de 3 cuadros o menos).
+- Corregido en el dibujo:
+  - Fondo: 8 capas a su velocidad real (100 a 1600 px/s); antes iban de 6 a 11 veces más lento. Sin raya donde se unen las mitades de cada capa.
+  - Casa, patas, cabeza y pico van cada uno en su orden: el huevo, el corazón y la basura salen por detrás del pico. Se agregan el parpadeo y las entradas y salidas de cada ataque.
+  - Al caer la casa, el hijo ya sale entre las piezas; las seis piezas de Codex se conservan, en el orden de la escena.
+  - Camilla: cada enfermera con su reloj y su subida (antes compartían uno), el corazón abre la boca al disparar, y las balas del corazón, las mitades de píldora y las tres variantes de huevo usan su propio sprite.
+  - Tamaños y pivotes de los prefabs: antes varios proyectiles y pajaritos se dibujaban estirados al ancho de su caja.
+  - Destello de golpe azulado e intermitente, como en Beppi y la isla 1.
+- Agregado: rotura de huevos, polvo del cañón, humo de las balas del corazón, plumas y pajaritos que estallan, saliva, humo de la casa y explosiones seguidas de la muerte. En el avión: humo, inclinación, encogerse, golpe, parry, rastro y chispas de los imanes. Tras el K.O. los proyectiles siguen volando sin dañar. Se interpola entre cuadros, como en Hilda.
+- Archivos: `core/src/levels/wally/` (`anim.rs` y `fx.rs` nuevos), `core/src/plane/{mod,view}.rs`, `shared/{ffi_core,render_plane,render_wally_boss,render_wally_props,wally_atlas}.h`, `shared/render_wally.cpp`, `platforms/pc/audio_dispatch.cpp` (solo el caso de Wally), `tools/{pack_isle2,pack_wally_atlas}.py` y `MAPA.md`.
+- Decisiones: `PlaneView` y `render_plane.h` quedan comunes para los demás jefes de avión; Djimmi sigue con `render_isle2_plane.h`. El atlas crece de 15 a 23 páginas (el PNG total, de 46 a 64 MB) porque faltaban clips completos; el fondo sigue en 3.
+- Descartado: deducir en C++ la animación a partir del ataque y su reloj; cada enfermera y el cuco llevan relojes distintos.
+- Verificado: 35/35 pruebas de Wally y `sim_chlvl` 6/6. Suite completa 924/931: las 7 que fallan (`devil_gm`, `frogs_gm`, `slime_gate`, `slime_gate_tomb`) leen trazas que no tenía en mi entorno. rustfmt y clippy limpios en `levels/wally/` y `plane/view.rs`. Dibujo sin avisos en g++ y clang++; peleas completas en las tres dificultades con SDL por software, AddressSanitizer y UBSan, y capturas de cada fase, bombas, EX, súper, parry y K.O.
+- Estado: integrado en `main` (este commit).
+- Pendiente: `build_pc.bat` y una partida en Windows (aquí no hay MSVC): el `.exe` anterior no sirve con los atlas nuevos. El audio sigue con los 8 efectos de Codex; faltan, entre otros, silbido, corazón y caída de la casa. Las frases de la tarjeta de muerte de Wally en `render_end.cpp` no las cotejé con el juego.
+
 ## 2026-12-22 · Claude · Pulido visual y de código de Beppi en PC
 - Qué: el dibujo de Beppi ahora sigue las capas, posiciones y paralaje de la escena de Unity, con los efectos que faltaban, y el código quedó separado por responsabilidad.
 - Por qué: Yisus no estaba conforme con la base visual de `c214997`. Se reconstruyeron cuadros de Steam con los sprites que grabó `trace_clown_20261204_001142_av.jsonl` y se compararon con los nuestros.

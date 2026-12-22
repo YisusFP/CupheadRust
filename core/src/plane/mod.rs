@@ -15,6 +15,7 @@ pub mod peashot;
 pub mod projectiles;
 pub mod sfx;
 pub mod super_bomb;
+pub mod view;
 #[cfg(test)]
 mod super_tests;
 pub mod weapons;

@@ -1,4 +1,6 @@
 //! Todo lo que vuela contra el avion, como `Proj` de LevelKit (`tag` = [`Kind`], `kind` 2 = rosa).
+//! `Proj::bounces` es la variante del dibujo, salvo en las pildoras (1 = ya cae).
+use super::fx::FxKind;
 use super::*;
 use crate::levels::proj::{angle_of, unit_to};
 use crate::math::{cosf, sinf};
@@ -75,7 +77,15 @@ impl WallyState {
     pub(super) fn spawn_shot(&mut self, k: Kind, x: f32, y: f32, vx: f32, vy: f32) {
         let pink = matches!(k, Kind::SonLaser | Kind::PinkBoot);
         let kind = if pink { 2 } else { 1 };
-        self.shots.add(Proj { kind, tag: k as u8, bounces: 0, x, y, vx, vy, r: k.radius(), ttl: 30.0, t: 0.0 });
+        let pill = matches!(k, Kind::Pill | Kind::PinkPill);
+        let bounces = if pill { 0 } else { self.next_look() };
+        self.shots.add(Proj { kind, tag: k as u8, bounces, x, y, vx, vy, r: k.radius(), ttl: 30.0, t: 0.0 });
+    }
+
+    /// `Variant` y giro al azar de Unity: solo se ve, asi que no gasta el azar de la pelea.
+    fn next_look(&mut self) -> u8 {
+        self.look = self.look.wrapping_mul(13).wrapping_add(59);
+        self.look >> 4
     }
 
     /// Cascarones al romperse: 2 en Simple, 3 en Regular, 5 en Expert.
@@ -85,6 +95,7 @@ impl WallyState {
             DIFF_NORMAL => &[0.0, -45.0, 45.0],
             _ => &[0.0, -45.0, 45.0, 90.0, -90.0],
         };
+        self.fx.add(FxKind::EggBreak, x, y);
         for &a in angles {
             let rad = a * PI / 180.0;
             self.spawn_shot(Kind::Shell, x + SHELL_DX, y, cosf(rad) * speed, sinf(rad) * speed);
@@ -116,10 +127,7 @@ impl WallyState {
                 s.t += dt;
                 s.x += s.vx * h;
                 s.y += s.vy * h;
-                if s.y >= p.garbage.max_y {
-                    s.bounces = 1;
-                }
-                if s.bounces == 1 {
+                if s.y >= p.garbage.max_y || s.vy < p.garbage.speed_y {
                     s.vy = (s.vy - 4.0 * p.garbage.speed_y * h).max(-p.garbage.speed_y);
                 }
             } else if matches!(k, Kind::Pill | Kind::PinkPill) && s.bounces == 0 {

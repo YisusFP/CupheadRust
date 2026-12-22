@@ -29,8 +29,8 @@ impl WallyState {
         self.enter_stage(&mut state.rng);
         match self.state_id() {
             WHISTLE => self.start_whistle(),
-            HOUSE_DEATH => self.start_fall(state),
-            REVIVAL => self.kill_son(state),
+            HOUSE_DEATH => self.start_fall(),
+            REVIVAL => self.kill_son(),
             _ => {}
         }
     }

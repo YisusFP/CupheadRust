@@ -1,5 +1,7 @@
 //! `FlyingBirdLevelHeart`: sale de la boca, sube disparando abanicos y vuelve. Mientras esta fuera es lo unico
 //! que recibe dano (comparte la vida del jefe).
+use super::anim::{ASK_HEART, Clip};
+use super::fx::FxKind;
 use super::shots::Kind;
 use super::stretcher::{REST, SPITTING_HEART};
 use super::*;
@@ -7,9 +9,6 @@ use crate::levels::script::num;
 use crate::math::{atan2f, cosf, sinf};
 use core::f32::consts::PI;
 
-/// `stretcher_regurgitate_start` (evento `OpenHeart` al final) y `regurgitate_end`.
-const OPEN: f32 = 45.0 / 60.0;
-const CLOSE: f32 = 23.0 / 60.0;
 /// `Bird/Heart`, su circulo (a escala 1) y la escala con la que sale.
 const ROOT: (f32, f32) = (180.0, -51.0);
 pub const OFF: (f32, f32) = (15.0, 5.0);
@@ -22,6 +21,9 @@ const SHOT_PAUSE: f32 = 0.125;
 #[derive(Clone, Copy, Default)]
 pub struct HeartPart {
     pub on: bool,
+    /// Segundos fuera y, si disparo, desde el ultimo aviso `Attack` (< 0 = no).
+    pub t: f32,
+    pub mouth_t: f32,
     pub x: f32,
     pub y: f32,
     start_y: f32,
@@ -39,29 +41,37 @@ pub struct HeartPart {
 }
 
 impl WallyState {
+    /// `InitHeart`: las filas se sortean una vez y luego avanzan de corazon en corazon.
+    pub(super) fn init_heart(&mut self, rng: &mut u32) {
+        let p = self.props().heart;
+        self.heart.row = rand_int(rng, 0, p.delays.len() as i32) as u8;
+        self.heart.fans = rand_int(rng, 0, p.counts.len() as i32) as u8;
+    }
+
     pub(super) fn start_heart_attack(&mut self) {
-        (self.bed.act, self.bed.step, self.bed.wait) = (SPITTING_HEART, 0, uwait(OPEN));
-        (self.bed.clip_t, self.bed.after_dump) = (0.0, false);
+        (self.bed.act, self.bed.step) = (SPITTING_HEART, 0);
+        self.anim.ask(ASK_HEART, true);
     }
 
     pub(super) fn step_regurgitate(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
         let p = self.props().heart;
         match self.bed.step {
             0 => {
-                if expired(&mut self.bed.wait, dt) {
+                if self.anim.ended == Some(Clip::HeartIn) {
                     self.open_heart(&mut state.rng, player);
-                    (self.bed.step, self.bed.clip_t) = (1, 0.0);
+                    self.bed.step = 1;
                 }
             }
             1 => {
                 if !self.heart.on {
-                    (self.bed.step, self.bed.wait, self.bed.clip_t) = (2, uwait(CLOSE), 0.0);
+                    self.anim.ask(ASK_HEART, false);
+                    self.bed.step = 2;
                 }
             }
             2 => {
-                if expired(&mut self.bed.wait, dt) {
-                    let wait = rand_range(&mut state.rng, p.hesitate.0, p.hesitate.1);
-                    (self.bed.step, self.bed.wait, self.bed.clip_t) = (3, wait, 0.0);
+                if self.anim.ended == Some(Clip::HeartOut) {
+                    self.bed.step = 3;
+                    self.bed.wait = rand_range(&mut state.rng, p.hesitate.0, p.hesitate.1);
                 }
             }
             _ => {
@@ -75,10 +85,12 @@ impl WallyState {
     fn open_heart(&mut self, rng: &mut u32, player: (f32, f32)) {
         let p = self.props().heart;
         let (x, y) = (self.x + ROOT.0, self.y + ROOT.1);
-        let row = rand_int(rng, 0, p.delays.len() as i32) as usize;
-        let col = rand_int(rng, 0, p.delays[row].split(',').count() as i32) as u8;
+        let (row, fans) = (self.heart.row, self.heart.fans);
+        let col = rand_int(rng, 0, p.delays[row as usize].split(',').count() as i32) as u8;
         self.heart = HeartPart {
             on: true,
+            t: 0.0,
+            mouth_t: -1.0,
             x,
             y,
             start_y: y,
@@ -88,9 +100,9 @@ impl WallyState {
             step: 0,
             shot: 0,
             wait: 0.0,
-            row: row as u8,
+            row,
             col,
-            fans: 0,
+            fans,
         };
     }
 
@@ -100,6 +112,10 @@ impl WallyState {
         }
         let p = self.props().heart;
         let h = &mut self.heart;
+        h.t += dt;
+        if h.mouth_t >= 0.0 {
+            h.mouth_t += dt;
+        }
         if !h.falling {
             h.y += p.speed * dt;
             h.scale = (h.scale + GROW * dt).min(1.0);
@@ -117,14 +133,17 @@ impl WallyState {
         if h.shot >= p.shots || !expired(&mut h.wait, dt) {
             return;
         }
-        // `spreadShot_cr`: espera de `shootString`, 0.125 s y dispara; `shotCount` veces
-        if h.step == 0 {
-            let row = p.delays[h.row as usize % p.delays.len()];
-            let secs = num(row.split(',').nth(h.col as usize).unwrap_or("1"));
-            (h.step, h.wait) = (1, secs + SHOT_PAUSE - dt);
-        } else {
-            (h.step, h.shot) = (0, h.shot + 1);
-            self.fire_spread(player);
+        // `spreadShot_cr`: espera de `shootString`, abre la boca y dispara; `shotCount` veces
+        match h.step {
+            0 => {
+                let row = p.delays[h.row as usize % p.delays.len()];
+                (h.step, h.wait) = (1, num(row.split(',').nth(h.col as usize).unwrap_or("1")) - dt);
+            }
+            1 => (h.step, h.wait, h.mouth_t) = (2, SHOT_PAUSE, 0.0),
+            _ => {
+                (h.step, h.shot) = (0, h.shot + 1);
+                self.fire_spread(player);
+            }
         }
     }
 
@@ -134,6 +153,7 @@ impl WallyState {
         let h = self.heart;
         let n = p.counts[h.fans as usize % p.counts.len()];
         let aim = atan2f(player.1 - h.y, player.0 - h.x) * 180.0 / PI;
+        self.fx.add(FxKind::HeartPuff, h.x, h.y);
         let from_x = h.x + if h.face_right { MUZZLE_X } else { -MUZZLE_X };
         // primero se recorta la punteria al lado al que mira y despues se abre el abanico
         let mut base = crate::math::wrap_degrees(aim);
@@ -152,9 +172,11 @@ impl WallyState {
         let row = p.delays[h.row as usize % p.delays.len()];
         let h = &mut self.heart;
         h.fans = ((h.fans as usize + 1) % p.counts.len()) as u8;
-        h.col += 1;
-        if h.col as usize >= row.split(',').count() {
-            h.col = 0;
+        // el C# avanza la columna una vez por proyectil y otra al acabar
+        let len = row.split(',').count();
+        let col = (h.col as usize + n as usize) % len + 1;
+        h.col = (col % len) as u8;
+        if col == len {
             h.row = ((h.row as usize + 1) % p.delays.len()) as u8;
         }
     }

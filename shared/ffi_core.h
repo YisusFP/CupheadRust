@@ -1534,62 +1534,128 @@ struct DjimmiView
 };
 static_assert(sizeof(DjimmiView) == 4532, "FFI DjimmiView size mismatch");
 
-// --- Wally Warbles (core/src/levels/wally/view.rs) ---
-constexpr size_t WALLY_MAX_PIECES = 95;
-struct WallyPiece
+// --- El avion en los niveles sobre plane::fight (core/src/plane/view.rs). Se dibuja con render_plane.h ---
+constexpr size_t PLANE_MAX_SHOTS = 23;
+enum PlaneShotKind : uint8_t { PLANE_SHOT_NONE, PLANE_SHOT_EX, PLANE_SHOT_BOMB, PLANE_SHOT_BOOM, PLANE_SHOT_BOMB_EX };
+enum PlaneFlag : uint8_t
+{
+    PLANE_SHRUNK = 1,
+    PLANE_INVULNERABLE = 2,
+    PLANE_DEAD = 4,
+    PLANE_FIRING = 8,
+    PLANE_HIDDEN = 16,
+};
+
+struct PlaneShot
 {
     float x;
     float y;
-    float half_w;
-    float half_h;
+    float t;
+    float rot; // grados, contra reloj
+    uint8_t kind;
+    uint8_t _pad[3];
+};
+static_assert(sizeof(PlaneShot) == 20, "FFI PlaneShot size mismatch");
+
+struct PlaneView
+{
+    float x;
+    float y;
+    float rot;
+    float scale;
+    float anim_t;
+    float dead_t;
+    float super_x;
+    float super_y;
+    float super_t;
+    float super_boom;
+    uint32_t pea_shrunk; // bit i: bullets[i] es el peashot encogido
+    uint32_t pea_var_lo; // variante de cada peashot: 0 A, 1 B, 2 C
+    uint32_t pea_var_hi;
+    uint32_t psfx;
+    uint8_t anim;
+    uint8_t flags;
+    uint8_t super_phase; // 0 sin super, 1 entrada, 2 cuenta atras, 3 explosion
+    int8_t dir_x;
+    int8_t dir_y;
+    uint8_t _pad[3];
+    PlaneShot shots[PLANE_MAX_SHOTS];
+};
+static_assert(sizeof(PlaneView) == 64 + 20 * PLANE_MAX_SHOTS, "FFI PlaneView size mismatch");
+
+// --- Wally Warbles (core/src/levels/wally/view.rs) ---
+constexpr size_t WALLY_MAX_PIECES = 80;
+
+// anim::Clip
+enum WallyClip : uint8_t
+{
+    WALLY_INTRO_LOOP, WALLY_INTRO, WALLY_IDLE, WALLY_BLINK, WALLY_SPIT, WALLY_LASERS, WALLY_WHISTLE, WALLY_FEATHERS_IN,
+    WALLY_FEATHERS, WALLY_FEATHERS_OUT, WALLY_PANT, WALLY_PANT_OUT, WALLY_DEATH, WALLY_BED_IDLE, WALLY_BED_NINE,
+    WALLY_BED_MIDDLE, WALLY_BED_END, WALLY_DUMP_IN, WALLY_DUMP, WALLY_DUMP_POST, WALLY_DUMP_OUT, WALLY_HEART_IN,
+    WALLY_HEART_LOOP, WALLY_HEART_OUT, WALLY_BED_DEATH, WALLY_CLIPS
+};
+enum WallyForm : uint8_t { WALLY_HOUSE, WALLY_FALLING, WALLY_GONE, WALLY_REVIVING, WALLY_STRETCHER };
+enum WallySon : uint8_t { WALLY_SON_OFF, WALLY_SON_ALIVE, WALLY_SON_DYING, WALLY_SON_LEAVING };
+enum WallySonClip : uint8_t { WALLY_SON_FLY, WALLY_SON_TURN, WALLY_SON_SHOOT, WALLY_SON_DIE };
+
+// shots::Kind, los de view.rs y fx::FxKind
+enum WallyPieceKind : uint8_t
+{
+    WALLY_EGG = 1, WALLY_SHELL, WALLY_FEATHER, WALLY_LASER, WALLY_SON_LASER, WALLY_PILL, WALLY_PINK_PILL, WALLY_HALF_A,
+    WALLY_HALF_B, WALLY_APPLE, WALLY_BOOT, WALLY_FISH, WALLY_PINK_BOOT, WALLY_HEART_SHOT,
+    WALLY_BIRD = 32, WALLY_ORBIT_EGG, WALLY_ORBIT_POP,
+    WALLY_EGG_BREAK = 40, WALLY_CANNON, WALLY_HEART_PUFF, WALLY_BIRD_POP, WALLY_PINK_POP,
+    WALLY_SMOKE_BACK, WALLY_SMOKE_FRONT
+};
+
+struct WallyPiece
+{
+    float x; // transform: el pivote del sprite
+    float y;
     float vx;
     float vy;
     float t;
     uint8_t kind;
+    uint8_t look; // numero fijo de la pieza, para elegir dibujo o giro
     uint8_t pink;
     uint8_t flash;
-    uint8_t _pad;
 };
-static_assert(sizeof(WallyPiece) == 32, "FFI WallyPiece size mismatch");
+static_assert(sizeof(WallyPiece) == 24, "FFI WallyPiece size mismatch");
 
 struct WallyView
 {
     float x;
     float y;
+    float clip_t;
+    float nurse_t[2];
+    float nurse_lift;
     float son_x;
     float son_y;
-    float son_t;
-    float son_shoot_t;
+    float son_clip_t;
     float heart_x;
     float heart_y;
     float heart_scale;
-    float plane_x;
-    float plane_y;
-    float plane_rot;
+    float heart_t;
+    float mouth_t; // segundos desde que el corazon abrio la boca; < 0 = cerrada
     float hp;
     float max_hp;
     float hit_flash;
-    float act_t;
-    float nurse_t;
-    uint32_t psfx;
     uint8_t difficulty;
     uint8_t stage;
     uint8_t form;
-    uint8_t act;
+    uint8_t clip;
+    uint8_t nurse_throws; // bit 0 la izquierda, bit 1 la derecha
     uint8_t son;
+    uint8_t son_clip;
     uint8_t son_faces_right;
     uint8_t heart_on;
     uint8_t heart_faces_right;
-    uint8_t nurse_right;
-    uint8_t plane_hidden;
-    uint8_t plane_shrunk;
-    uint8_t plane_anim;
     uint8_t dead;
     uint8_t n_pieces;
-    uint8_t _pad[2];
+    PlaneView plane;
     WallyPiece pieces[WALLY_MAX_PIECES];
 };
-static_assert(sizeof(WallyView) == 3128, "FFI WallyView size mismatch");
+static_assert(sizeof(WallyView) == 80 + sizeof(PlaneView) + 24 * WALLY_MAX_PIECES, "FFI WallyView size mismatch");
 
 // --- Grim Matchstick (core/src/levels/grim/view.rs) ---
 constexpr size_t GRIM_MAX_PIECES = 86;

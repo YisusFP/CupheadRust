@@ -33,7 +33,9 @@ impl PlaneBoss for WallyBoss {
         death_progress(state)
     }
     fn try_parry(state: &mut GameState) -> bool {
-        let Some((x, y)) = game(state).take_parry() else { return false };
+        let Some((x, y)) = game(state).take_parry() else {
+            return false;
+        };
         crate::vfx::spawn_vfx(state, VFX_PARRY, 0, x, y, 0.0, 0.0, 0.0, 0.0, 1);
         true
     }

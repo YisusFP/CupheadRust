@@ -153,6 +153,7 @@ Cada archivo guarda una parte de `DevilState`; la logica es la misma que tenia e
 - [plane/player_tests.rs](core/src/plane/player_tests.rs) pruebas de `PlanePlayer` (movidas desde player.rs).
 - [plane/projectiles.rs](core/src/plane/projectiles.rs) EX del peashot, temporizadores por receptor (DamageDealer) y `Arsenal` (proyectiles vivos que guarda el nivel).
 - [plane/bomb.rs](core/src/plane/bomb.rs) bomba (`PlaneWeaponBombProjectile`), explosion y bomba EX teledirigida.
+- [plane/view.rs](core/src/plane/view.rs) `PlaneView`/`PlaneShot` (`#[repr(C)]`): avion, super y proyectiles para dibujar, comun a los jefes sobre `plane::fight` (hoy lo usa Wally).
 - [blimp/pweapons.rs](core/src/levels/blimp/pweapons.rs) proyectiles del avion contra jefa, TaurusCollider, canoneros, flechas y OVNIs; los ids de estrellas quedan reservados sin collider (reemplaza update_player_bullets en este nivel) y explosion del super (`super_hits`).
 - [blimp/bug_tests.rs](core/src/levels/blimp/bug_tests.rs) pruebas de la auditoria de jugabilidad (8 bugs): rosas por contacto, spreadshot del canonero B, oleadas dobles y listas largas, peashot que atraviesa estrellas, orbe de Geminis inofensivo, flecha que muere al tocar, punteria/director y cola visible del rayo del OVNI.
 - [blimp/super_tests.rs](core/src/levels/blimp/super_tests.rs) el super dentro del nivel: la jefa se congela en la intro y la explosion le da 4 golpes de 38 sin barra. `game.rs` (`super_paused`, `step_super_paused`, fase Update del super tras las colisiones) y `update.rs` (cuadros con PauseManager en pausa) lo conectan.
@@ -312,7 +313,7 @@ Rust (`core/`): `cargo fmt` con `rustfmt.toml` (las tablas generadas llevan `#[r
 - [levels/djimmi/tests/steam.rs](core/src/levels/djimmi/tests/steam.rs) calibracion contra las trazas de Steam.
 - [levels/djimmi/tests/steam_data.rs](core/src/levels/djimmi/tests/steam_data.rs) posiciones del avion copiadas de una traza.
 - [levels/djimmi/tests/fight.rs](core/src/levels/djimmi/tests/fight.rs) pelea completa determinista.
-- Wally Warbles (`LEVEL_WALLY = 15`, Isla 2, avion): [levels/wally/mod.rs](core/src/levels/wally/mod.rs) `WallyState`, init, dificultad y ciclo del nivel (`LevelHooks`); [levels/wally/props.rs](core/src/levels/wally/props.rs) valores de `LevelProperties.FlyingBird` por dificultad; [levels/wally/flow.rs](core/src/levels/wally/flow.rs) cambio de estado segun la vida y reparto de patrones; [levels/wally/house.rs](core/src/levels/wally/house.rs) cuco en la casa: flotar, huevos, laser, silbido, plumas y muerte en el sitio; [levels/wally/flock.rs](core/src/levels/wally/flock.rs) tandas de pajaritos que cruzan la pantalla; [levels/wally/son.rs](core/src/levels/wally/son.rs) hijo de Wally con orbita de huevos con puas y pistola laser; [levels/wally/stretcher.rs](core/src/levels/wally/stretcher.rs) fase de camilla: pajaros enfermeros, pildoras y basura; [levels/wally/heart.rs](core/src/levels/wally/heart.rs) corazon que sale de la boca; [levels/wally/shots.rs](core/src/levels/wally/shots.rs) proyectiles enemigos (tipos, movimiento y roturas); [levels/wally/boxes.rs](core/src/levels/wally/boxes.rs) cajas de golpe; [levels/wally/poses.rs](core/src/levels/wally/poses.rs) colliders del cuco por cuadro de cada clip (medidos en Steam); [levels/wally/hits.rs](core/src/levels/wally/hits.rs) dano, parry y contacto; [levels/wally/plane.rs](core/src/levels/wally/plane.rs) enganche del avion (paso, pausa del super, sonidos, combate); [levels/wally/pweapons.rs](core/src/levels/wally/pweapons.rs) armas del avion contra Wally (copia privada de `blimp/pweapons.rs`); [levels/wally/view.rs](core/src/levels/wally/view.rs) `WallyView`/`WallyPiece` (`#[repr(C)]`) para dibujar; [levels/wally/tests/mod.rs](core/src/levels/wally/tests/mod.rs) ayudas de las pruebas; [levels/wally/tests/calib.rs](core/src/levels/wally/tests/calib.rs) calibracion contra trazas de Steam; [levels/wally/tests/house.rs](core/src/levels/wally/tests/house.rs) pruebas de la casa; [levels/wally/tests/son.rs](core/src/levels/wally/tests/son.rs) pruebas del hijo; [levels/wally/tests/stretcher.rs](core/src/levels/wally/tests/stretcher.rs) pruebas de la camilla y el corazon; [levels/wally/tests/plane.rs](core/src/levels/wally/tests/plane.rs) pruebas del avion, parry y K.O; [levels/wally/tests/fight.rs](core/src/levels/wally/tests/fight.rs) pelea completa determinista en las tres dificultades. Aun sin conectar a `player/`, `weapons/`, `combat.rs` ni `update.rs`.
+- Wally Warbles (`LEVEL_WALLY = 15`, Isla 2, avion): [levels/wally/mod.rs](core/src/levels/wally/mod.rs) `WallyState`, init, dificultad y ciclo del nivel (`LevelHooks`); [levels/wally/props.rs](core/src/levels/wally/props.rs) valores de `LevelProperties.FlyingBird` por dificultad; [levels/wally/flow.rs](core/src/levels/wally/flow.rs) cambio de estado segun la vida y reparto de patrones; [levels/wally/house.rs](core/src/levels/wally/house.rs) cuco en la casa: flotar, huevos, laser, silbido, plumas y muerte en el sitio; [levels/wally/flock.rs](core/src/levels/wally/flock.rs) tandas de pajaritos que cruzan la pantalla; [levels/wally/son.rs](core/src/levels/wally/son.rs) hijo de Wally con orbita de huevos con puas y pistola laser; [levels/wally/stretcher.rs](core/src/levels/wally/stretcher.rs) fase de camilla: pajaros enfermeros, pildoras y basura; [levels/wally/heart.rs](core/src/levels/wally/heart.rs) corazon que sale de la boca; [levels/wally/shots.rs](core/src/levels/wally/shots.rs) proyectiles enemigos (tipos, movimiento y roturas); [levels/wally/boxes.rs](core/src/levels/wally/boxes.rs) cajas de golpe; [levels/wally/poses.rs](core/src/levels/wally/poses.rs) colliders del cuco por cuadro de cada clip (medidos en Steam); [levels/wally/hits.rs](core/src/levels/wally/hits.rs) dano, parry y contacto; [levels/wally/plane.rs](core/src/levels/wally/plane.rs) enganche del avion (paso, pausa del super, sonidos, combate); [levels/wally/pweapons.rs](core/src/levels/wally/pweapons.rs) armas del avion contra Wally (copia privada de `blimp/pweapons.rs`); [levels/wally/view.rs](core/src/levels/wally/view.rs) `WallyView`/`WallyPiece` (`#[repr(C)]`) para dibujar; [levels/wally/anim.rs](core/src/levels/wally/anim.rs) los Animator del cuco y de cada enfermera (`Clip`, `BirdAnim`, `NurseAnim`): de ahi salen los tiempos de los ataques; [levels/wally/fx.rs](core/src/levels/wally/fx.rs) efectos sin golpe (roturas, humo, polvo) y explosiones de la muerte; [levels/wally/tests/mod.rs](core/src/levels/wally/tests/mod.rs) ayudas de las pruebas; [levels/wally/tests/calib.rs](core/src/levels/wally/tests/calib.rs) calibracion contra trazas de Steam; [levels/wally/tests/house.rs](core/src/levels/wally/tests/house.rs) pruebas de la casa; [levels/wally/tests/son.rs](core/src/levels/wally/tests/son.rs) pruebas del hijo; [levels/wally/tests/stretcher.rs](core/src/levels/wally/tests/stretcher.rs) pruebas de la camilla y el corazon; [levels/wally/tests/plane.rs](core/src/levels/wally/tests/plane.rs) pruebas del avion, parry y K.O; [levels/wally/tests/fight.rs](core/src/levels/wally/tests/fight.rs) pelea completa determinista en las tres dificultades.
 - [levels/mermaid/mod.rs](core/src/levels/mermaid/mod.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): `MermaidState` (assert <= `LEVEL_WORDS*8`), init, secuenciador de patrones, umbrales y enganches de `LevelHooks`.
 - [levels/mermaid/props.rs](core/src/levels/mermaid/props.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): `LevelProperties.FlyingMermaid` por dificultad.
 - [levels/mermaid/queen.rs](core/src/levels/mermaid/queen.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): sirena: entrada, grito, invocaciones y transformacion.
@@ -813,9 +814,11 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/levels/veggies/mod.rs](core/src/levels/veggies/mod.rs)
 - [core/src/levels/veggies/onion.rs](core/src/levels/veggies/onion.rs)
 - [core/src/levels/veggies/potato.rs](core/src/levels/veggies/potato.rs)
+- [core/src/levels/wally/anim.rs](core/src/levels/wally/anim.rs)
 - [core/src/levels/wally/boxes.rs](core/src/levels/wally/boxes.rs)
 - [core/src/levels/wally/flock.rs](core/src/levels/wally/flock.rs)
 - [core/src/levels/wally/flow.rs](core/src/levels/wally/flow.rs)
+- [core/src/levels/wally/fx.rs](core/src/levels/wally/fx.rs)
 - [core/src/levels/wally/heart.rs](core/src/levels/wally/heart.rs)
 - [core/src/levels/wally/hits.rs](core/src/levels/wally/hits.rs)
 - [core/src/levels/wally/house.rs](core/src/levels/wally/house.rs)
@@ -861,6 +864,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/plane/status.rs](core/src/plane/status.rs)
 - [core/src/plane/super_bomb.rs](core/src/plane/super_bomb.rs)
 - [core/src/plane/super_tests.rs](core/src/plane/super_tests.rs)
+- [core/src/plane/view.rs](core/src/plane/view.rs)
 - [core/src/plane/weapons.rs](core/src/plane/weapons.rs)
 - [core/src/plane/weapons_tests.rs](core/src/plane/weapons_tests.rs)
 - [core/src/player/anim.rs](core/src/player/anim.rs)
@@ -1718,6 +1722,7 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `platforms/pc/isle2_mode.h` — selección del banco por nivel para entrada y liberación.
 - `shared/render_isle2.h` — fotogramas, pivotes, reflejo, destello y jugador en tierra.
 - `shared/render_isle2_plane.h` — avión, disparos y bombas con los atlas de vuelo.
+- `shared/render_plane.h` — avión desde `PlaneView` con las capas y efectos de Unity: humo, inclinación, encogerse, golpes, parry, EX, bombas, imanes y súper.
 
 ### clown
 
@@ -1968,6 +1973,9 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 
 - `tools/pack_wally_atlas.py` — sprites y fondo.
 - `tools/pack_wally_audio.py` — música y ocho efectos.
+- `shared/render_wally.cpp` — fondo con su desplazamiento y orden de dibujo de `scene_level_flying_bird.unity`.
+- `shared/render_wally_boss.h` — cuco, hijo, corazón, enfermeras y la casa al romperse.
+- `shared/render_wally_props.h` — pajaritos, huevos, plumas, píldoras, basura y sus efectos.
 - `shared/wally_atlas.h` — clips y fotogramas de personajes y proyectiles.
 - `assets/wally_atlas_0.png` — página de personajes y proyectiles.
 - `assets/wally_atlas_1.png` — página de personajes y proyectiles.
@@ -1976,7 +1984,15 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `assets/wally_atlas_12.png` — página de personajes y proyectiles.
 - `assets/wally_atlas_13.png` — página de personajes y proyectiles.
 - `assets/wally_atlas_14.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_15.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_16.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_17.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_18.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_19.png` — página de personajes y proyectiles.
 - `assets/wally_atlas_2.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_20.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_21.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_22.png` — página de personajes y proyectiles.
 - `assets/wally_atlas_3.png` — página de personajes y proyectiles.
 - `assets/wally_atlas_4.png` — página de personajes y proyectiles.
 - `assets/wally_atlas_5.png` — página de personajes y proyectiles.

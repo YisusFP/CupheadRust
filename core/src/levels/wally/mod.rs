@@ -3,6 +3,7 @@
 //!
 //! Que hace cada archivo:
 //! - `props.rs`: los valores de Unity por dificultad; `flow.rs`: el estado segun la vida y la lista de patrones;
+//! - `anim.rs`: los `Animator` del cuco y sus enfermeras, que marcan los tiempos; `fx.rs`: efectos y explosiones;
 //! - `house.rs`: el cuco en su casa (huevos, laseres, silbato y plumas); `flock.rs`: los pajaritos;
 //! - `son.rs`: el hijo y su orbita de huevos; `stretcher.rs`: camilla, enfermeras y basura; `heart.rs`: el corazon;
 //! - `shots.rs`: todos los proyectiles enemigos; `boxes.rs`: cajas de golpe; `poses.rs`: colliders por clip;
@@ -23,9 +24,11 @@ use super::seq::uwait;
 use crate::plane::fight::{PlaneRig, Probe};
 use crate::types::*;
 
+mod anim;
 mod boxes;
 mod flock;
 mod flow;
+mod fx;
 mod heart;
 mod hits;
 mod house;
@@ -39,6 +42,8 @@ mod stretcher;
 #[cfg(test)]
 mod tests;
 mod view;
+use anim::BirdAnim;
+use fx::{Bursts, FxRing};
 use heart::HeartPart;
 pub use hits::{apply_damage, circle_hits, hits_player, target_damageable, try_parry, vulnerable};
 use house::House;
@@ -47,9 +52,9 @@ use props::{PROPS, Props};
 pub use pweapons::update as update_bullets;
 use son::SonBird;
 use stretcher::Stretcher;
-pub use view::WallyView;
 #[allow(unused_imports)]
 pub use view::WallyPiece;
+pub use view::WallyView;
 
 /// `spawns.playerOne` de la escena.
 pub const PLANE_START: (f32, f32) = (-300.0, 0.0);
@@ -70,6 +75,9 @@ const GONE: u8 = 2;
 /// Vuelve en camilla.
 const REVIVING: u8 = 3;
 const STRETCHER: u8 = 4;
+/// `LevelBossDeathExploder` de `Bird` (corrimiento en y, radio) y de `SmallBird/Sprite`.
+const BIRD_BURST: (f32, f32) = (-66.76, 177.12);
+const SON_BURST: (f32, f32) = (-16.21, 100.0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -87,6 +95,7 @@ pub struct WallyState {
     idle: f32,
     x: f32,
     y: f32,
+    anim: BirdAnim,
     house: House,
     flock: flock::FlockCtl,
     son: SonBird,
@@ -94,6 +103,10 @@ pub struct WallyState {
     heart: HeartPart,
     birds: Pool<Minion, N_FLOCK>,
     shots: Pool<Proj, N_SHOTS>,
+    /// Estado de `next_look`.
+    look: u8,
+    fx: FxRing,
+    bursts: Bursts,
     pub(crate) rig: PlaneRig,
 }
 
@@ -135,6 +148,7 @@ impl WallyState {
             idle: 1.0,
             x: BIRD_START.0,
             y: BIRD_START.1,
+            anim: BirdAnim::default(),
             house: House::default(),
             flock: flock::FlockCtl::default(),
             son: SonBird::default(),
@@ -142,6 +156,9 @@ impl WallyState {
             heart: HeartPart::default(),
             birds: Pool::default(),
             shots: Pool::default(),
+            look: 0,
+            fx: FxRing::default(),
+            bursts: Bursts::default(),
             rig,
         };
         g.enter_stage(rng);
@@ -171,14 +188,17 @@ impl WallyState {
         self.step_heart(pos, dt);
         self.step_flock(pos, dt);
         self.step_shots(center, dt);
+        self.fx.step(dt);
     }
 
-    /// K.O.: el jefe cae y todo lo que lastima se apaga.
-    fn clear_hazards(&mut self) {
-        self.shots.clear();
-        self.birds.clear();
+    /// Tras el K.O.: el jefe termina de caer y lo que iba volando sigue su camino, pero ya nada lastima.
+    fn step_aftermath(&mut self, state: &mut GameState, center: (f32, f32), dt: f32) {
         self.heart.on = false;
-        self.son.eggs_t = -1.0;
+        self.step_defeated(state, dt);
+        self.son.t += dt;
+        self.son.step_clip(dt);
+        self.step_shots(center, dt);
+        self.fx.step(dt);
     }
 }
 
@@ -209,9 +229,10 @@ fn sync_enemy(state: &mut GameState, g: &WallyState) {
     state.enemy.phase = g.stage;
 }
 
-/// Tarjetas READY?/WALLOP!: solo entra el avion; el cuco empieza con el combate.
+/// Tarjetas READY?/WALLOP!: entra el avion y el cuco se asoma por la puerta (`Intro_Loop`).
 pub fn update_intro(state: &mut GameState, dt: f32) {
     plane::step_intro(state, dt);
+    game(state).anim.idle_in_place(dt);
 }
 
 pub fn update(state: &mut GameState, dt: f32) {
@@ -220,8 +241,9 @@ pub fn update(state: &mut GameState, dt: f32) {
     }
     let mut g = *game(state);
     if g.life.dead {
-        g.clear_hazards();
-        let (x, y, ..) = g.target_box();
+        let (cx, cy, ..) = g.rig.plane.hurtbox();
+        g.step_aftermath(state, (cx, cy), dt);
+        let (x, y) = g.wreck_center();
         g.life.tick(state, dt, x, y);
     } else {
         state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);
