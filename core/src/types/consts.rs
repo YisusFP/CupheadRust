@@ -20,6 +20,7 @@ pub const LEVEL_DICE_GATE: u8 = 10;
 pub const LEVEL_CUSTOM: u8 = 11;
 /// Beppi the Clown (ClownLevel, Isla 2).
 pub const LEVEL_CLOWN: u8 = 12;
+pub const LEVEL_BARONESS: u8 = 13;
 
 // Amuletos (PlayerData.Loadout.charm; solo los que cambian la simulacion, el resto queda en CHARM_NONE)
 pub const CHARM_NONE: u8 = 0;
