@@ -43,6 +43,34 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-21 22:36 · Claude · Baroness calibrada contra Steam
+
+**Qué:** comparé `levels/baroness/` con las seis trazas `trace_baroness_20261221_*` (Regular) y corregí:
+- Castillo: primer minijefe en el cuadro 65 (antes 271); la puerta espera a que desaparezca el vencido (rompemuelas 5.45 s, waffle 2.55 s) y tarda 226 cuadros en sacar al siguiente; el castillo recibe daño mientras se transforma (antes no).
+- Gumball: boca en x -19.8 (antes +20.2), un chicle cada 15 cuadros, `y` antes que `vy`, mueren en el suelo, 140 cuadros por cruce; vencido sigue hasta el 80 % yendo a la izquierda y luego sale.
+- Cupcake: sale agachado desde `LaunchOffset`, cajas cuadro a cuadro (`cupcake_boxes.rs`), 7/20/40/13/15 cuadros por pose, `hold` incluye el aplastado, salpicaduras centradas bien y con la caja espejada.
+- Waffle: cuerpo y piezas se espejan 23 cuadros tras cruzar la altura del pivote; 1.1 s hasta que salen las piezas y 39 cuadros quieto al juntarse.
+- Rompemuelas: las bolas azules van `miniSpace` + 135 px de estela atrás (86 cuadros).
+- Plataforma: empieza en x -18 (antes -312), se hunde a -34 con rebote (0.4 s) y queda en -26 al bajarse (0.6 s).
+- Cámara: -59 + (x_jugador + 700) · 60 / 1132. Radio de la cabeza perseguidora 23.23.
+
+**Ya coincidían:** tamaños de las demás cajas, vidas, candy corn y sus maíces, gomitas, racimo de la Baronesa, menta, ritmo de las cabezas, trayectoria grande del rompemuelas. Las bolas azules no bloquean balas y los minijefes no son invulnerables al salir.
+
+**Por qué:** pedido de Yisus de calibrar estilo Beppi.
+
+**Archivos:** `core/src/levels/baroness/` (nuevos `cupcake_boxes.rs` y `tests/steam.rs`), `MAPA.md`.
+
+**Decisiones:** la plataforma usa su propio tween `easeOutBounce` (`rides::Sag`) en vez de `with_sag`. Si el rebote sirve a otro nivel, podría subir a `platform::Ease`.
+
+**Verificado:** `cargo test --release baroness` 28/28; suite completa 623 pasan y 7 fallan (los mismos 7 de antes, ajenos a Baroness); `sim_chlvl` 6/6 sin `motor::`; `no_std` en host, `rustfmt --check`, clippy sin avisos en `baroness/`.
+
+**Tolerancias y pendiente:**
+- Simple y Expert no tienen traza: heredan las fórmulas; el +135 de las bolas azules es el más dudoso en Expert.
+- El espejo del waffle puede ir hasta ~20 cuadros adelantado cuando Unity espera al siguiente aleteo.
+- El gumball y el waffle se comprueban por sus reglas (topes, cadencia, tiempos), no cuadro a cuadro: su azar no está grabado.
+- `view.rs` todavía no dibuja el castillo que persigue durante la transformación (ya es golpeable).
+- Falta probarlo jugando.
+
 ## 2026-12-21 20:50 · Claude · Baroness von Bon Bon (`LEVEL_BARONESS = 13`) en el core
 - Qué: jefe completo en `core/src/levels/baroness/` en las tres dificultades: castillo, plataforma móvil (`Rider`), 3 de 5 minijefes (`PatternDeck` en modo bolsa), gomitas, Baronesa asomada, persecución con menta y cabezas, `BaronessView` + `baroness_view` y `game_init_baroness`. Solo core: falta el render y conectarlo en PC/PSP.
 - Por qué: `BaronessLevel*.cs`, `LevelProperties.Baroness.GetMode`, prefabs, clips `anim_level_baroness_*` y `scene_level_baroness.unity` (export de Unity, solo lectura).

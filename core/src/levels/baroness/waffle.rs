@@ -7,12 +7,16 @@ const LOOP: f32 = 200.0;
 /// `movementSpeed`: radianes por segundo al girar (y por 300 al entrar).
 const SPIN: f32 = 1.8;
 /// `anticipation` mas el evento `switchAnimation` de `waffle_explode`.
-const WINDUP: f32 = 1.042;
+const WINDUP: f32 = 1.1;
 /// `explodeSpeed` 3 y `explodeReturnSpeed` 4: `t` avanza una vez por trozo, o sea 4 veces por cuadro.
 const EXPLODE_SECS: f32 = 3.0;
 const RETURN_SECS: f32 = 4.0;
 const OUT_SECS: f32 = EXPLODE_SECS / 4.0;
 const BACK_SECS: f32 = RETURN_SECS / 2.0 / 4.0;
+/// Tras juntarse se queda quieto (`waffle_return`; 212724 y 213038: 39 cuadros).
+const RECOVER: f32 = 39.0 / 60.0;
+/// Clip `waffle_turn`: el espejo llega 23 cuadros despues de cruzar la altura del pivote (213136 f212 -> f235).
+const FLIP_DELAY: f32 = 23.0 / 60.0;
 
 /// Direccion de cada trozo (4 en diagonal y 4 rectos) y su caja: (desplazamiento, tamano).
 const DIRS: [(f32, f32); 8] =
@@ -49,6 +53,12 @@ pub struct Waffle {
     pivot_left: bool,
     wait: f32,
     diag_first: bool,
+    /// 1 como sale; -1 espejado. `flip` es lo que falta para espejarse (0 = nada).
+    pub face: f32,
+    flip: f32,
+    below: bool,
+    /// La ruta que sale por abajo ignora su primer cruce.
+    skip_turn: bool,
     /// Posicion local de cada trozo y cuales estan activos (un bit por tanda).
     pub local: [(f32, f32); 8],
     pub active: u8,
@@ -69,6 +79,10 @@ impl Waffle {
             pivot_left: false,
             wait: 0.0,
             diag_first: false,
+            face: 1.0,
+            flip: 0.0,
+            below: !path_a,
+            skip_turn: !path_a,
             local: [(0.0, 0.0); 8],
             active: 0,
         }
@@ -86,6 +100,12 @@ impl Waffle {
 
     pub fn step(&mut self, p: &props::Waffle, rng: &mut u32, dt: f32) {
         self.t += dt;
+        if self.flip > 0.0 {
+            self.flip -= dt;
+            if self.flip <= 0.001 {
+                (self.face, self.flip) = (-self.face, 0.0);
+            }
+        }
         match self.mode {
             Mode::Enter => {
                 let (tx, ty) = self.orbit();
@@ -111,6 +131,7 @@ impl Waffle {
                 }
                 self.angle += self.spin * dt;
                 (self.x, self.y) = self.orbit();
+                self.check_turn();
                 if self.t >= self.wait {
                     self.mode = Mode::Attack;
                     self.t = 0.0;
@@ -119,6 +140,23 @@ impl Waffle {
             }
             Mode::Attack => self.step_attack(p, rng, dt),
         }
+    }
+
+    fn check_turn(&mut self) {
+        let below = match self.y - PIVOT.1 {
+            d if d < -1.0 => true,
+            d if d > 1.0 => false,
+            _ => self.below,
+        };
+        if below != self.below && !core::mem::take(&mut self.skip_turn) {
+            self.flip = FLIP_DELAY;
+        }
+        self.below = below;
+    }
+
+    /// Los trozos ya volvieron y el cuerpo vuelve a tener caja.
+    fn whole(&self, p: &props::Waffle) -> bool {
+        self.mode != Mode::Attack || self.t >= WINDUP + p.explode_two + OUT_SECS + BACK_SECS
     }
 
     fn step_attack(&mut self, p: &props::Waffle, rng: &mut u32, dt: f32) {
@@ -147,7 +185,7 @@ impl Waffle {
                 }
             }
         }
-        if self.t >= WINDUP + p.explode_two + OUT_SECS + BACK_SECS {
+        if self.t >= WINDUP + p.explode_two + OUT_SECS + BACK_SECS + RECOVER {
             self.rest(p, rng);
         }
     }
@@ -162,13 +200,13 @@ impl Waffle {
         (0..8).filter(|i| self.active & (1 << (i / 4)) != 0).map(|i| {
             let (ox, oy, w, h) = PIECES[i];
             let (lx, ly) = self.local[i];
-            (i, rect(self.x + lx + ox, self.y + ly + oy, w, h, HitRole::Both))
+            (i, rect(self.x + (lx + ox) * self.face, self.y + ly + oy, w, h, HitRole::Both))
         })
     }
 
-    pub fn boxes(&self, out: &mut BoxList) {
-        if self.mode != Mode::Attack {
-            out.push(rect(self.x - 10.3, self.y - 23.56, 157.9, 186.6, HitRole::Both));
+    pub fn boxes(&self, p: &props::Waffle, out: &mut BoxList) {
+        if self.whole(p) {
+            out.push(rect(self.x - 10.3 * self.face, self.y - 23.56, 157.9, 186.6, HitRole::Both));
         }
         out.push(rect(self.x, self.y - 29.0, 97.0, 80.4, HitRole::Hurt));
         for (_, b) in self.pieces() {

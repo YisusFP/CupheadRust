@@ -2,10 +2,10 @@
 use super::shots::{self, Shots};
 use super::*;
 
-/// Clips `baroness_pop_up`, `baroness_leave` y la rabieta (`mad_start` + 4 vueltas + `mad_end`).
+/// Clips `baroness_pop_up`, `baroness_leave` y la rabieta (Steam 212544 f1302 -> f1443).
 const POP_SECS: f32 = 0.75;
 const LEAVE_SECS: f32 = 0.417;
-pub const MAD_SECS: f32 = 0.542 + 4.0 * 0.333 + 0.27;
+pub const MAD_SECS: f32 = 141.0 / 60.0;
 /// `BaronessShootPoint` del castillo y el transform desde el que apunta.
 const SHOOT_AT: (f32, f32) = (286.0, 161.0);
 const AIM_FROM: (f32, f32) = (186.0, 20.0);

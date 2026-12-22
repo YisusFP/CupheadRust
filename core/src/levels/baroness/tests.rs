@@ -11,6 +11,7 @@ use std::vec::Vec;
 mod fight;
 mod minis;
 mod phases;
+mod steam;
 
 const DT: f32 = 1.0 / 60.0;
 

@@ -3,8 +3,41 @@ use super::boxes::{BoxList, ball, rect};
 use super::shots::{self, Shots};
 use super::*;
 
-/// `ProjectileRoot` del prefab.
-const ROOT: (f32, f32) = (20.2, 151.9);
+/// `ProjectileRoot` del prefab (Steam 212544 f2983: el chicle nace 19.8 a la izquierda).
+const ROOT: (f32, f32) = (-19.8, 151.9);
+/// El C# gasta dos cuadros de mas en cada extremo: 140 cuadros por cruce con 2.3 s (212544).
+const HOLD: f32 = 1.5 / 60.0;
+
+/// `move_cr`: cruces con `easeInOutSine` de un tope al otro.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Roll {
+    from: f32,
+    to: f32,
+    cross: f32,
+}
+
+impl Roll {
+    fn new(p: &props::Gumball) -> Self {
+        Roll { from: EMERGE.0, to: -640.0 + p.offset_x.0, cross: 0.0 }
+    }
+
+    pub fn step(&mut self, p: &props::Gumball, dt: f32) -> f32 {
+        self.cross += dt;
+        let k = Ease::InOutSine.apply((self.cross / p.move_secs).min(1.0));
+        let x = self.from + (self.to - self.from) * k;
+        if self.cross >= p.move_secs + HOLD {
+            let next = if self.to < self.from { 640.0 - p.offset_x.1 } else { -640.0 + p.offset_x.0 };
+            *self = Roll { from: self.to, to: next, cross: 0.0 };
+        }
+        x
+    }
+
+    /// Vencido, sigue su cruce hasta pasar el 80 % yendo a la izquierda.
+    pub fn may_leave(&self, p: &props::Gumball) -> bool {
+        self.to < self.from && self.cross > 0.8 * p.move_secs
+    }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
@@ -12,11 +45,7 @@ pub struct Gumball {
     pub x: f32,
     pub y: f32,
     pub t: f32,
-    /// Cruce en curso: de `from` a `to` con `easeInOutSine`.
-    from: f32,
-    to: f32,
-    cross: f32,
-    right: bool,
+    pub roll: Roll,
     pub open: bool,
     phase: f32,
     fire: f32,
@@ -25,26 +54,13 @@ pub struct Gumball {
 impl Gumball {
     pub fn new(p: &props::Gumball, rng: &mut u32) -> Self {
         let (x, y) = (EMERGE.0, EMERGE.1 + 100.0);
-        let mut g =
-            Gumball { x, y, t: 0.0, from: x, to: x, cross: 0.0, right: false, open: false, phase: 0.0, fire: 0.0 };
-        g.to = g.end(p);
-        g.phase = rand_range(rng, p.off.0, p.off.1);
-        g
-    }
-
-    fn end(&self, p: &props::Gumball) -> f32 {
-        if self.right { 640.0 - p.offset_x.1 } else { -640.0 + p.offset_x.0 }
+        let phase = rand_range(rng, p.off.0, p.off.1);
+        Gumball { x, y, t: 0.0, roll: Roll::new(p), open: false, phase, fire: 0.0 }
     }
 
     pub fn step(&mut self, p: &props::Gumball, shots: &mut Shots, rng: &mut u32, dt: f32) {
         self.t += dt;
-        self.cross += dt;
-        let k = Ease::InOutSine.apply((self.cross / p.move_secs).min(1.0));
-        self.x = self.from + (self.to - self.from) * k;
-        if self.cross >= p.move_secs {
-            self.right = !self.right;
-            (self.from, self.to, self.cross) = (self.x, self.end(p), 0.0);
-        }
+        self.x = self.roll.step(p, dt);
         self.phase -= dt;
         if !self.open {
             if self.phase <= 0.0 {
@@ -54,13 +70,15 @@ impl Gumball {
             }
             return;
         }
-        self.fire -= dt;
-        if self.fire <= 0.0 {
-            self.fire += p.rate;
+        // `if (t > rate) dispara; else t += dt`: con 0.23 s sale uno cada 15 cuadros
+        if self.fire > p.rate {
+            self.fire = 0.0;
             let vy = rand_range(rng, p.vel_y.0, p.vel_y.1);
             // `movingLeft` nunca cambia en el C#: el empuje es siempre hacia la izquierda
             let vx = rand_range(rng, p.vel_x.0, p.vel_x.1) - 200.0;
             shots::gumball(shots, self.x + ROOT.0, self.y + ROOT.1, vx, vy);
+        } else {
+            self.fire += dt;
         }
         if self.phase <= 0.0 {
             self.open = false;

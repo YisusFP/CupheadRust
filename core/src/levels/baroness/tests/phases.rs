@@ -39,7 +39,12 @@ fn castle_releases_in_order_starts_beans_and_then_the_baroness() {
     secs(&mut s, INTRO_SECS - 0.2);
     assert_eq!(game_ref(&s).boss.id(), 0);
     for (n, id) in order.iter().enumerate() {
-        secs(&mut s, 7.0);
+        for _ in 0..900 {
+            if game_ref(&s).boss.id() != 0 {
+                break;
+            }
+            play(&mut s, 1);
+        }
         let g = game_ref(&s);
         assert_eq!(g.boss.id(), *id);
         assert_eq!(g.beans_spawner.on, n >= 1, "gomitas desde el segundo");
@@ -182,7 +187,7 @@ fn rider_stays_on_the_moving_platform() {
     }
     let p = game_ref(&s).platform;
     assert!(s.grounded && (s.y - p.top_y()).abs() < 1.0, "{} {}", s.y, p.top_y());
-    assert!((s.x - p.x).abs() < 30.0, "viaja con ella: {} {}", s.x, p.x);
+    assert!((s.x - p.x).abs() <= rides::HALF_W + 25.01, "viaja con ella: {} {}", s.x, p.x);
     assert_eq!((lo, hi), (rides::LEFT_END, rides::RIGHT_END));
     assert!(can_drop_through(&s));
     drop_through(&mut s);

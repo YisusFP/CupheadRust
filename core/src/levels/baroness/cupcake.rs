@@ -1,5 +1,6 @@
 //! `BaronessLevelCupcake`: salta, se enrosca arriba, cae de plano y (en Regular y Expert) levanta salpicaduras.
 use super::boxes::{BoxList, rect};
+use super::cupcake_boxes::{self, CURL_FRAMES, FALL_FRAMES, FLAT_FRAMES, START_FRAMES, UP_FRAMES};
 use super::shots::{self, Shots};
 use super::*;
 
@@ -9,16 +10,13 @@ const DOWN: f32 = 2500.0;
 const TOP_Y: f32 = 110.0;
 const LAND_Y: f32 = FLOOR + 120.0;
 const WALL: f32 = 540.0;
-/// Clips `cupcake_slam_*`.
-const CURL: f32 = 0.667;
-const FLAT: f32 = 0.25;
-const START: f32 = 0.125;
-/// Evento `FireBullets` de `slam_flat`.
-const SPLASH_AT: f32 = 0.083;
+/// Evento `FireBullets` de `slam_flat` (cuadro del clip).
+const SPLASH_FRAME: u32 = 5;
 /// `LaunchOffset` del prefab: a donde salta el transform antes de despegar.
 const LAUNCH: (f32, f32) = (-190.0, -111.0);
-/// `DeathRoot`.
+/// `DeathRoot`: el del clip de muerte y el que usan las salpicaduras (212544 f1590).
 pub const DEATH_ROOT: (f32, f32) = (-169.0, 248.0);
+const SPLASH_ROOT: f32 = -155.0;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -46,8 +44,9 @@ pub struct Cupcake {
 
 impl Cupcake {
     pub fn new(p: &props::Cupcake) -> Self {
-        let mut c =
-            Cupcake { x: EMERGE.0 + 200.0, y: EMERGE.1, mode: Mode::Up, t: 0.0, right: false, speed: 0.0, index: 0 };
+        // Steam: sale agachado, ya desplazado por `LaunchOffset` (212544 f1530)
+        let (x, y) = (EMERGE.0 + 200.0 + LAUNCH.0, EMERGE.1 + LAUNCH.1);
+        let mut c = Cupcake { x, y, mode: Mode::Start, t: 0.0, right: false, speed: 0.0, index: 0 };
         c.next_speed(p);
         c
     }
@@ -65,14 +64,19 @@ impl Cupcake {
         if self.right { -1.0 } else { 1.0 }
     }
 
+    /// Cuadro (60 por segundo) dentro de la pose.
+    fn frame(&self) -> u32 {
+        (self.t * 60.0 + 0.5) as u32
+    }
+
     fn set(&mut self, mode: Mode) {
         self.mode = mode;
         self.t = 0.0;
     }
 
     pub fn step(&mut self, p: &props::Cupcake, shots: &mut Shots, dt: f32) {
-        let t0 = self.t;
         self.t += dt;
+        let n = self.frame();
         match self.mode {
             Mode::Up => {
                 if self.y < TOP_Y {
@@ -81,46 +85,50 @@ impl Cupcake {
                     if (self.x < -WALL && !self.right) || (self.x > WALL && self.right) {
                         self.right = !self.right;
                     }
-                } else {
+                } else if n >= UP_FRAMES {
                     self.set(Mode::Curl);
                 }
             }
-            Mode::Curl if self.t >= CURL => self.set(Mode::Down),
+            Mode::Curl if n >= CURL_FRAMES => self.set(Mode::Down),
             Mode::Down => {
-                self.y -= DOWN * dt;
-                if self.y <= LAND_Y {
-                    self.y = LAND_Y;
+                self.y = (self.y - DOWN * dt).max(LAND_Y);
+                if n >= FALL_FRAMES && self.y <= LAND_Y {
                     self.set(Mode::Flat);
                 }
             }
             Mode::Flat => {
-                if p.splashes && t0 < SPLASH_AT && self.t >= SPLASH_AT {
-                    shots::splashes(shots, self.x + DEATH_ROOT.0 * self.scale());
+                if p.splashes && n == SPLASH_FRAME {
+                    shots::splashes(shots, self.x + SPLASH_ROOT * self.scale());
                 }
-                if self.t >= FLAT {
+                if n >= FLAT_FRAMES {
                     self.next_speed(p);
                     self.set(Mode::Hold);
                 }
             }
-            Mode::Hold if self.t >= p.hold => self.set(Mode::Start),
-            Mode::Start if self.t >= START => {
-                self.x += LAUNCH.0 * self.scale();
-                self.y += LAUNCH.1;
+            // `hold` cuenta desde que cae: incluye el aplastado
+            Mode::Hold if n + FLAT_FRAMES >= (p.hold * 60.0 + 0.5) as u32 => self.set(Mode::Start),
+            Mode::Start if n >= START_FRAMES => {
                 self.set(Mode::Up);
             }
             _ => {}
         }
+        if self.mode == Mode::Start && self.t == 0.0 {
+            self.x += LAUNCH.0 * self.scale();
+            self.y += LAUNCH.1;
+        }
     }
 
-    /// El `BoxCollider` hijo cambia con cada clip (curvas `m_Size`/`m_Offset`).
+    /// El `BoxCollider` hijo cambia cuadro a cuadro en cada clip (curvas `m_Size`/`m_Offset`, medidas en Steam).
     pub fn boxes(&self, out: &mut BoxList) {
+        let n = self.frame() as usize;
+        let at = |t: &[(f32, f32, f32, f32)]| t[n.min(t.len() - 1)];
         let (ox, oy, w, h) = match self.mode {
-            Mode::Up if self.t < 0.2 => (0.0, 0.0, 89.0, 351.2),
-            Mode::Up => (0.0, 83.3, 89.0, 167.4),
-            Mode::Curl => (-13.2, -24.2, 133.1, 109.4),
-            Mode::Down => (4.2, -59.5, 70.8, 178.3),
-            Mode::Flat | Mode::Hold => (-153.6, -70.0, 250.0, 110.0),
-            Mode::Start => (0.0, 0.0, 78.7, 314.0),
+            Mode::Start => at(&cupcake_boxes::START),
+            Mode::Up => at(&cupcake_boxes::UP),
+            Mode::Curl => at(&cupcake_boxes::CURL),
+            Mode::Down => at(&cupcake_boxes::FALL),
+            Mode::Flat => at(&cupcake_boxes::FLAT),
+            Mode::Hold => cupcake_boxes::HOLD,
         };
         out.push(rect(self.x + ox * self.scale(), self.y + oy, w, h, HitRole::Both));
     }

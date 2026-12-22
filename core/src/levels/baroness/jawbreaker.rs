@@ -4,9 +4,11 @@ use super::*;
 
 const RADIUS: f32 = 84.44;
 pub const MINI_RADIUS: f32 = 24.21;
-/// Un punto de estela cada 10 px: 56 cubren las dos bolas de Expert (2 x 245 px).
+/// Steam: cada bola va `miniSpace` + 135 px de estela atras (380 px en Regular: 86 cuadros, 212544).
+const LAG_EXTRA: f32 = 135.0;
+/// Un punto de estela cada 10 px: 80 cubren las dos bolas de Expert.
 const STEP: f32 = 10.0;
-const TRAIL: usize = 56;
+const TRAIL: usize = 80;
 pub const MAX_MINIS: usize = 2;
 /// `killminis_cr`.
 pub const MINI_DEATH_GAP: f32 = 0.8;
@@ -69,7 +71,7 @@ impl Jaw {
     pub fn minis(&self, p: &props::Jawbreaker) -> impl Iterator<Item = (f32, f32)> + '_ {
         let gap = p.mini_space;
         let out = (floorf(self.t / (gap / p.speed)) as usize).min(p.minis as usize);
-        (0..out).map(move |i| self.behind(gap * (i + 1) as f32))
+        (0..out).map(move |i| self.behind((gap + LAG_EXTRA) * (i + 1) as f32))
     }
 
     pub fn boxes(&self, out: &mut BoxList) {

@@ -38,7 +38,9 @@ pub fn splashes(shots: &mut Shots, x: f32) {
     for (side, order) in [(1.0, [0u8, 1, 2]), (-1.0, [2, 0, 1])] {
         for (i, k) in order.iter().enumerate() {
             let at = x + side * (200.0 + 75.0 * *k as f32);
-            shots.add(Proj { kind: 1, tag: SPLASH, x: at, y: FLOOR, t: -0.4 * i as f32, ..Proj::default() });
+            // `vx` guarda el lado: la caja va espejada
+            let p = Proj { kind: 1, tag: SPLASH, x: at, y: FLOOR, vx: side, ..Proj::default() };
+            shots.add(Proj { t: -0.4 * i as f32, ..p });
         }
     }
 }
@@ -49,7 +51,8 @@ pub fn shape(p: &Proj) -> Option<PlacedBox> {
         _ if p.kind == 0 => None,
         GUMBALL => Some(ball(p.x, p.y, p.r, HitRole::Hazard)),
         SPLASH => {
-            (0.0..SPLASH_HURTS).contains(&p.t).then(|| rect(p.x + 13.0, p.y + 15.8, 89.2, 28.57, HitRole::Hazard))
+            let x = p.x - 13.0 * p.vx;
+            (0.0..SPLASH_HURTS).contains(&p.t).then(|| rect(x, p.y + 15.8, 89.2, 28.57, HitRole::Hazard))
         }
         tag => {
             let s = (p.t / GROW).clamp(0.0, 1.0);
@@ -70,9 +73,9 @@ pub fn step(shots: &mut Shots, gravity: f32, dt: f32) {
         let gone = match p.tag {
             GUMBALL => {
                 p.x += p.vx * dt;
-                p.y += p.vy * dt - 0.5 * gravity * dt * dt;
+                p.y += p.vy * dt;
                 p.vy -= gravity * dt;
-                p.y <= -360.0
+                p.y <= FLOOR
             }
             SPLASH => p.t >= SPLASH_END,
             _ => {
@@ -113,8 +116,8 @@ impl Slot for Head {
 
 /// `BaronessTossPoint`.
 const TOSS_FROM: (f32, f32) = (163.0, 118.0);
-/// Radio 35 a escala 0.66.
-const HEAD_R: f32 = 23.1;
+/// Radio medido en Steam.
+const HEAD_R: f32 = 23.23;
 
 impl Head {
     pub fn toss(player: (f32, f32)) -> Self {

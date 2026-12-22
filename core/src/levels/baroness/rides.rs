@@ -10,12 +10,55 @@ const SPEED: f32 = 200.0;
 /// `-640 + LeftBoundaryOffset` y `Level.Right - RightBoundaryOffset`.
 pub const LEFT_END: f32 = -640.0 + 180.0;
 pub const RIGHT_END: f32 = RIGHT - 400.0;
-const SAG: f32 = 8.0;
-/// Rapidez del hundimiento (aproximada: el prefab no la expone).
-const SAG_SPEED: f32 = 40.0;
+/// Steam: en el primer cuadro esta en -18.1 yendo a la izquierda.
+const START_X: f32 = -14.8;
+/// `PlatformingLevelPlatformSag`: tapa con el jugador encima y al bajarse (ya no vuelve arriba), y sus duraciones
+/// (212544 f84 -> f108 y f115 -> f156).
+pub const TOP_RIDDEN: f32 = -34.0 + 22.0;
+pub const TOP_LEFT: f32 = -26.0 + 22.0;
+const DOWN_SECS: f32 = 0.4;
+const UP_SECS: f32 = 0.6;
+
+/// Tween de la altura; `secs` 0 = aun no la han pisado.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Sag {
+    ridden: bool,
+    from: f32,
+    t: f32,
+    secs: f32,
+}
+
+fn out_bounce(k: f32) -> f32 {
+    let (k, base) = if k < 1.0 / 2.75 {
+        (k, 0.0)
+    } else if k < 2.0 / 2.75 {
+        (k - 1.5 / 2.75, 0.75)
+    } else if k < 2.5 / 2.75 {
+        (k - 2.25 / 2.75, 0.9375)
+    } else {
+        (k - 2.625 / 2.75, 0.984375)
+    };
+    7.5625 * k * k + base
+}
+
+impl Sag {
+    pub(super) fn step(&mut self, ridden: bool, y: f32, dt: f32) -> f32 {
+        if ridden != self.ridden {
+            let secs = if ridden { DOWN_SECS } else { UP_SECS };
+            *self = Sag { ridden, from: y, t: 0.0, secs };
+        }
+        if self.secs <= 0.0 {
+            return y;
+        }
+        self.t += dt;
+        let goal = if self.ridden { TOP_RIDDEN } else { TOP_LEFT };
+        self.from + (goal - self.from) * out_bounce((self.t / self.secs).min(1.0))
+    }
+}
 
 pub fn platform() -> MovingPlatform {
-    MovingPlatform::new(-312.0, TOP, HALF_W).with_sag(SAG, SAG_SPEED)
+    MovingPlatform::new(START_X, TOP, HALF_W)
 }
 
 impl BaronessState {
@@ -29,7 +72,7 @@ impl BaronessState {
         // `step` sin tween guarda la posicion anterior para `delta`
         p.step(dt);
         p.x = x;
-        p.step_sag(dt, self.rider.ride >= 0);
+        p.y = self.sag.step(self.rider.ride >= 0, p.y, dt);
     }
 
     fn surface(&self, i: usize) -> Option<MovingPlatform> {

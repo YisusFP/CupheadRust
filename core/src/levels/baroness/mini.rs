@@ -2,7 +2,7 @@
 use super::boxes::BoxList;
 use super::candy_corn::Candy;
 use super::cupcake::{Cupcake, DEATH_ROOT};
-use super::gumball::Gumball;
+use super::gumball::{Gumball, Roll};
 use super::jawbreaker::{Jaw, MAX_MINIS, MINI_DEATH_GAP};
 use super::shots::Shots;
 use super::waffle::{Mode, Waffle};
@@ -36,6 +36,9 @@ pub struct Husk {
     pub x: f32,
     pub y: f32,
     pub t: f32,
+    /// El gumball vencido sigue rodando antes de irse.
+    roll: Roll,
+    leaving: bool,
 }
 
 impl Husk {
@@ -46,7 +49,12 @@ impl Husk {
         self.t += dt;
         let gone = match self.id {
             GUMBALL => {
-                self.x -= p.gumball.death_speed * dt;
+                if self.leaving {
+                    self.x -= p.gumball.death_speed * dt;
+                } else {
+                    self.x = self.roll.step(&p.gumball, dt);
+                    self.leaving = self.roll.may_leave(&p.gumball);
+                }
                 self.x < -940.0
             }
             CANDY => {
@@ -56,12 +64,12 @@ impl Husk {
                 }
                 self.y > 560.0
             }
-            WAFFLE => self.t > 3.1,
+            WAFFLE => self.t > 2.55,
             CUPCAKE => self.t > 1.875,
             _ => {
-                // el fantasma del rompemuelas sube 2.3 px por cuadro
+                // el fantasma sube 2.3 px por cuadro; la puerta abre 327 cuadros despues (212544 f948 -> f1275)
                 self.y += 138.0 * dt;
-                self.y > 500.0
+                self.t > 5.45
             }
         };
         if gone {
@@ -124,11 +132,11 @@ impl Mini {
         }
     }
 
-    pub fn boxes(&self, out: &mut BoxList) {
+    pub fn boxes(&self, p: &Props, out: &mut BoxList) {
         match self {
             Mini::None => {}
             Mini::Gumball(m) => m.boxes(out),
-            Mini::Waffle(m) => m.boxes(out),
+            Mini::Waffle(m) => m.boxes(&p.waffle, out),
             Mini::Candy(m) => m.boxes(out),
             Mini::Cupcake(m) => m.boxes(out),
             Mini::Jaw(m) => m.boxes(out),
@@ -176,6 +184,10 @@ impl Mini {
                 *s = Stopped { x: sx, y: sy, left: MINI_DEATH_GAP * (n - 1 - i) as f32 };
             }
         }
-        Husk { id: self.id(), x, y, t: 0.0 }
+        let roll = match self {
+            Mini::Gumball(g) => g.roll,
+            _ => Roll::default(),
+        };
+        Husk { id: self.id(), x, y, t: 0.0, roll, leaving: false }
     }
 }

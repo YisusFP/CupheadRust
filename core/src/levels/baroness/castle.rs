@@ -1,12 +1,12 @@
 //! `BaronessLevelCastle`: la puerta, el turno de los minijefes y las gomitas.
-use super::head::MAD_SECS;
 use super::*;
 
-/// `start_intro_cr`: 0.6 s, la presentacion, 2 s, abrir (0.417 s) y 1.5 s.
-pub const INTRO_SECS: f32 = 0.6 + 2.0 + 0.417 + 1.5;
+/// Steam: el primer minijefe sale en el cuadro 65 (212544 f66, 212818 f67, puerta cerrada en 212724 f125).
+/// Dos cuadros los gastan los cambios `Intro` -> `Shut` -> `Opening`.
+pub const INTRO_SECS: f32 = 62.5 / 60.0;
 pub const OPEN_SECS: f32 = 0.417;
-/// Espera con la Baronesa enojada antes de sacar al siguiente.
-const PAUSE_SECS: f32 = 1.5;
+/// Puerta abierta -> sale el siguiente (abrir, rabieta y 1.5 s). Steam: 226 cuadros (212724 f747 -> f973).
+pub const NEXT_SECS: f32 = 225.5 / 60.0;
 /// Minijefes por pelea (`miniBossAmount`).
 pub const N_MINIS: usize = 3;
 
@@ -59,7 +59,8 @@ impl BaronessState {
         self.castle.t += dt;
         match self.castle.gate {
             Gate::Intro if self.castle.t >= INTRO_SECS => self.castle.set(Gate::Shut),
-            Gate::Shut if matches!(self.boss, Mini::None) => {
+            // la puerta espera a que desaparezca el vencido (en Simple la fase final empieza ya)
+            Gate::Shut if matches!(self.boss, Mini::None) && self.husk_gone() => {
                 if (self.castle.released as usize) < N_MINIS {
                     if self.baroness.popped() {
                         self.baroness.leave(); // `open_cr` espera a que se esconda
@@ -78,7 +79,7 @@ impl BaronessState {
                 }
             }
             Gate::Opening => {
-                let need = if self.castle.released > 0 { MAD_SECS + OPEN_SECS + PAUSE_SECS } else { 0.0 };
+                let need = if self.castle.released > 0 { NEXT_SECS } else { 0.0 };
                 if self.castle.t >= need {
                     self.release(&mut state.rng);
                 }
@@ -87,6 +88,10 @@ impl BaronessState {
             Gate::Closing if self.castle.t >= OPEN_SECS => self.castle.set(Gate::Shut),
             _ => {}
         }
+    }
+
+    fn husk_gone(&self) -> bool {
+        self.husk.id == 0 || ((self.castle.released as usize) >= N_MINIS && !self.props().chase)
     }
 
     fn release(&mut self, rng: &mut u32) {

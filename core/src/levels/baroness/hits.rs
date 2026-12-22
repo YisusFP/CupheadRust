@@ -27,7 +27,7 @@ enum Pink {
 impl BaronessState {
     pub(super) fn boss_boxes(&self) -> BoxList {
         let mut out = BoxList::new();
-        self.boss.boxes(&mut out);
+        self.boss.boxes(self.props(), &mut out);
         out
     }
 
@@ -36,8 +36,8 @@ impl BaronessState {
         match self.stage {
             Stage::Castle => self.boss_boxes().as_slice().iter().find(|b| b.role.is_hurt()).copied(),
             Stage::LastStand => self.baroness.hittable().then(head_box),
-            Stage::ChaseIntro => None,
-            Stage::Chase => Some(chase_hurt_box()),
+            // Steam: el castillo recibe dano desde que empieza a transformarse (212544 f3541)
+            Stage::ChaseIntro | Stage::Chase => Some(chase_hurt_box()),
         }
     }
 
@@ -63,8 +63,7 @@ impl BaronessState {
     fn hurt_main(&mut self, state: &mut GameState, dmg: f32) {
         match self.stage {
             Stage::Castle => self.hurt_mini(state, dmg),
-            Stage::ChaseIntro => {}
-            Stage::LastStand | Stage::Chase => {
+            Stage::LastStand | Stage::ChaseIntro | Stage::Chase => {
                 if self.stage == Stage::LastStand && !self.baroness.hittable() {
                     return;
                 }

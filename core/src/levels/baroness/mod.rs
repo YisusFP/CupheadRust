@@ -10,8 +10,8 @@
 //! - `hits.rs`: balas, dano, parry y contacto; `view.rs`: lo que hace falta para dibujar un cuadro.
 //!
 //! Fuentes: `BaronessLevel*.cs`, `LevelProperties.Baroness`, los prefabs, los clips y `scene_level_baroness.unity`.
-//! Aproximado (sin traza de Steam): la transformacion del castillo, la rapidez con que se hunde la plataforma, la
-//! camara y el suavizado de las muertes. Falta: el arranque de los minijefes no es invulnerable.
+//! Tiempos y cajas calibrados con seis trazas de Steam en Regular (`tests/steam.rs`). Simple y Expert usan las
+//! mismas formulas con sus valores, sin traza propia. Los minijefes no son invulnerables al salir (Steam tampoco).
 use super::boss::{BossLife, DamageOutcome, HIT_FLASH_TIME};
 use super::common::*;
 use super::hitbox::{HitRole, PlacedBox, Shape};
@@ -31,6 +31,7 @@ mod candy_corn;
 mod castle;
 mod chase;
 mod cupcake;
+mod cupcake_boxes;
 mod gumball;
 mod head;
 mod hits;
@@ -97,6 +98,7 @@ pub struct BaronessState {
     rider: Rider,
     platform: MovingPlatform,
     platform_right: bool,
+    sag: rides::Sag,
     castle: Castle,
     baroness: Baroness,
     boss: Mini,
@@ -144,6 +146,7 @@ impl BaronessState {
             rider: Rider::NONE,
             platform: rides::platform(),
             platform_right: false,
+            sag: rides::Sag::default(),
             castle,
             baroness: Baroness::new(&p.head, rng),
             boss: Mini::None,
@@ -206,7 +209,7 @@ pub fn init(state: &mut GameState) {
     state.level_id = LEVEL_BARONESS;
     state.ground_y = FLOOR;
     (state.x, state.y) = (PLAYER_START_X, FLOOR);
-    state.cam_x = 0.0;
+    state.cam_x = camera_target(state);
     let g = BaronessState::new(state.difficulty, &mut state.rng);
     *unsafe { &mut *state.level_data.as_mut_ptr().cast::<core::mem::MaybeUninit<BaronessState>>() } =
         core::mem::MaybeUninit::new(g);
@@ -263,7 +266,7 @@ pub fn death_progress(state: &GameState) -> f32 {
     ((g.mini_dealt + g.life.max_hp - g.life.hp) / total).clamp(0.0, 1.0)
 }
 
-/// Lo que da el recorrido de `LevelCamera` en esta arena (aproximado).
+/// `LevelCamera`: recorre 60 px mientras el jugador cruza la arena (Steam: -43.6 con el jugador en -410).
 pub fn camera_target(state: &GameState) -> f32 {
-    state.x.clamp(-59.0, 1.0)
+    -59.0 + (state.x.clamp(LEFT, RIGHT) - LEFT) * 60.0 / (RIGHT - LEFT)
 }

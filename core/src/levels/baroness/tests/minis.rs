@@ -136,7 +136,7 @@ fn jawbreaker_hunts_with_a_tail_that_dies_one_by_one() {
         let p = &PROPS[difficulty as usize].jaw;
         for (i, (x, y)) in j.minis(p).enumerate() {
             let d = sqrtf((x - j.x) * (x - j.x) + (y - j.y) * (y - j.y));
-            assert!(d <= p.mini_space * (i + 1) as f32 + 1.0 && d > 40.0, "bola {i} a {d}");
+            assert!(d <= (p.mini_space + 135.0) * (i + 1) as f32 + 1.0 && d > 40.0, "bola {i} a {d}");
         }
         let mut nearest = f32::MAX;
         for _ in 0..600 {
