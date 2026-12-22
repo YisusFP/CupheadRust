@@ -27,6 +27,8 @@ pub const LEVEL_DJIMMI: u8 = 14;
 pub const LEVEL_WALLY: u8 = 15;
 /// Grim Matchstick (Isla 2), en `levels/grim/`.
 pub const LEVEL_GRIM: u8 = 16;
+/// Dr. Kahl's Robot (`scene_level_robot`, Isla 3, nivel de avion).
+pub const LEVEL_ROBOT: u8 = 20;
 
 // Amuletos (PlayerData.Loadout.charm; solo los que cambian la simulacion, el resto queda en CHARM_NONE)
 pub const CHARM_NONE: u8 = 0;

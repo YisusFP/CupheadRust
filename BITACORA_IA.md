@@ -43,6 +43,23 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 · Claude · Dr. Kahl's Robot (`LEVEL_ROBOT = 20`, Isla 3) en `feat/robot`
+- Qué: jefe de avión completo en 3 dificultades sobre `plane::fight` (robot gigante con 3 partes + corazón y brazos; cabeza voladora; Dr. Kahl con gemas azul/roja y paredes), `RobotView`, `game_init_robot` y `robot_view`.
+- Por qué: `RobotLevel*.cs`, `LevelProperties.Robot`, prefabs, `.anim` y escena; calibrado contra `trace_robot_20261221_{232745,232817,233027}` (Regular).
+- Archivos: `core/src/levels/robot/` (nuevo), `types/consts.rs`, `levels/{mod,hooks}.rs`, `init/{level_init,mod,settings}.rs`, `MAPA.md`.
+- Decisiones: cajas y recorridos que Unity mueve con animación (cabeza, resorte del corazón, serpentina del Shotbot) van como tablas medidas; gemas y paredes se calculan desde su edad (en Expert hay ~190 gemas vivas); el láser usa el triángulo real del prefab (coincide a <1 px con la traza).
+- Descartado: caja girada para el láser (error medio ~17 px; el collider es un triángulo).
+- Verificado: en Linux, `cargo test --offline --release robot` 18/18; suite 727 pasan y 7 fallan (devil_gm, frogs_gm x2, slime_gate x3, slime_gate_tomb: ya fallaban antes, faltan trazas en el worktree); `sim_chlvl` con las mismas 7; `no_std` en host (`--cfg target_os="psp"`) limpio; 0 warnings; `rustfmt --check` y clippy sin avisos en `robot/`; `git diff --check`. NO probado: `mipsel-sony-psp`, Windows, dibujo ni partida jugada.
+- Estado: en `feat/robot`, sin integrar a `main`.
+- Pendiente (enganches de avión, archivos fuera de mi alcance; copiar lo que hace `LEVEL_WALLY`):
+  - `update.rs`: añadir `LEVEL_ROBOT` a `plane_boss`; `begin_frame` / `end_frame`; `super_paused` / `step_super_paused` (dos sitios); `sync_shrink_prev`.
+  - `player/update.rs`: `levels::robot::step_plane`. `combat.rs`: `levels::robot::combat`. `weapons/bullets.rs`: `levels::robot::update_bullets`.
+  - `weapons/loadout_step/mod.rs`: añadir `LEVEL_ROBOT` al `matches!`.
+  - `shared/ffi_core.h` (espejo de `RobotView`: 60 + 16·200 B), render y `--robot` en PC.
+  - Al integrar, quitar los `#[allow]` de `robot/plane.rs` y de los `pub use` de `robot/mod.rs`.
+  - Fidelidad: tiempos de brazos, orbes y aparición del corazón son aproximados (±1 s en algunos casos, sin prueba cuadro a cuadro); Simple y Expert sin traza; las bombas no dañan al robot (`bombBossDamage`); los Shotbots no disparan (el C# nunca arranca `fire_cr`); Expert usa `bombBot`/gemas tal cual del C#.
+- Sugerencias para `plane::fight`: un gancho `after_move` (fuerzas externas como el imán; hoy lo hago envolviendo `step_plane` y moviendo `motor.x` y `motor.target_x`). Para `LevelKit`: una prueba triángulo-caja (`hits::triangle_box`) y un `Probe` contra polígono.
+
 ## 2026-12-21 · Antigravity · Subir mejoras de Isla 2 a `plane/fight.rs` y `LevelKit`
 - Qué: promovidas a `core/src/plane/` y `core/src/levels/` las piezas repetidas/útiles de los 4 jefes de Isla 2 (sin tocar `blimp/` ni `.chlvl` v2), migrando `baroness`, `djimmi`, `wally`, `grim` y `clown`:
   - `core/src/plane/fight.rs`: arnés compartido `PlaneBoss` + `PlaneRig` + `Probe` (`Circle`/`Box`/`Obb`) + `step_plane`, `combat_step`, `update_bullets` (con `gone()`, `VFX_PEASHOT_DIE` y `blocks_bullet` para bloques sólidos), `try_whetstone`, `super_hits`. `djimmi/` y `wally/` ahora delegan `player.rs`/`plane.rs` y `pweapons.rs` ahí.

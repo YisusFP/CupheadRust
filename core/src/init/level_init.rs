@@ -369,3 +369,29 @@ pub extern "C" fn grim_view(state: *const GameState, out: *mut levels::grim::Gri
     unsafe { out.write(levels::grim::GrimView::of(s)) };
     1
 }
+
+/// Dr. Kahl's Robot (Isla 3). La dificultad se cambia despues con `game_set_difficulty`.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_init_robot(state: *mut GameState, seed: u32) {
+    if state.is_null() {
+        return;
+    }
+    game_init(state, seed);
+    levels::robot::init(unsafe { &mut *state });
+}
+
+/// Copia la vista de dibujo del cuadro actual de `LEVEL_ROBOT`. Devuelve `1` si aplica, `0` si no.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn robot_view(state: *const GameState, out: *mut levels::robot::RobotView) -> i32 {
+    if state.is_null() || out.is_null() {
+        return 0;
+    }
+    let s = unsafe { &*state };
+    if s.level_id != LEVEL_ROBOT {
+        return 0;
+    }
+    unsafe { out.write(levels::robot::view(s)) };
+    1
+}

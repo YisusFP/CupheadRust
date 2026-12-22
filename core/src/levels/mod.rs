@@ -71,5 +71,6 @@ pub fn platforming_parent_scale(state: &GameState) -> (f32, f32) {
 pub fn platforming_camera(state: &GameState) -> (f32, f32) {
     if state.level_id == LEVEL_TREE { tree::camera_pos(state) } else { forest::camera_pos(state) }
 }
+pub mod robot;
 pub mod veggies;
 pub mod wally;
