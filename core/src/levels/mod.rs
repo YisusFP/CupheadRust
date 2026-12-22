@@ -28,6 +28,7 @@ pub mod hitbox;
 pub mod minion;
 pub mod path;
 pub mod pattern;
+pub mod pirate;
 pub mod pit;
 pub mod platform;
 pub mod proj;

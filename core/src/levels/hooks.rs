@@ -268,8 +268,24 @@ static GRIM: LevelHooks = LevelHooks {
     camera_x: Some(super::grim::camera_target),
 };
 
+static PIRATE: LevelHooks = LevelHooks {
+    update: super::pirate::update,
+    update_intro: super::pirate::update_intro,
+    circle_hits: super::pirate::circle_hits,
+    vulnerable: super::pirate::vulnerable,
+    target_damageable: always_damageable,
+    apply_damage: super::pirate::apply_damage,
+    try_parry: super::pirate::try_parry,
+    hits_player: super::pirate::hits_player,
+    death_progress: super::pirate::death_progress,
+    platforms_before_player: none_platforms,
+    x_bounds: super::pirate::X_BOUNDS,
+    camera_x: Some(super::pirate::camera_target),
+};
+
 pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
     match level_id {
+        LEVEL_PIRATE => Some(&PIRATE),
         LEVEL_FROGS => Some(&FROGS),
         LEVEL_FLOWER => Some(&FLOWER),
         LEVEL_BLIMP => Some(&BLIMP),
