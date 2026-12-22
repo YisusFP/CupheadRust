@@ -54,19 +54,18 @@ impl ClownState {
             return;
         }
         state.enemy.hit_flash = HIT_FLASH_TIME;
-        let (x, y, ..) = self.target_box();
         match self.life.hit(state, self.capped(dmg)) {
             DamageOutcome::PhaseChanged(next) => {
-                state.sfx_flags |= SFX_BOSS_EXPLO;
-                boom(state, x, y);
                 self.train.call(next);
                 if self.stage == CAR {
                     self.leaving = true; // termina su embestida antes de irse
                 } else {
+                    state.sfx_flags |= SFX_BOSS_EXPLO;
                     self.start_exit();
                 }
             }
             DamageOutcome::Knockout => {
+                let (x, y, ..) = self.target_box();
                 state.sfx_flags |= SFX_BOSS_EXPLO;
                 boom(state, x, y);
                 self.mobs.clear();

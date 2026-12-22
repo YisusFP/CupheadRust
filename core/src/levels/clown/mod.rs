@@ -4,7 +4,8 @@
 //! - `props.rs`: los valores de Unity por dificultad;
 //! - `boxes.rs`: las cajas de golpe; `hits.rs`: balas, dano, parry y contacto;
 //! - `car.rs` (fase 1), `balloon.rs` (2), `horse.rs` (3) y `carousel.rs` (4): los ataques de cada fase;
-//! - `exit.rs`: como se va cada uno y llega el siguiente;
+//! - `attack.rs`: el reloj del ataque en curso, para la vista;
+//! - `exit.rs`: como se va cada uno (y sus explosiones) y llega el siguiente;
 //! - `coaster.rs`: la montana rusa; `rides.rs`: subirse a sus vagones y a los columpios;
 //! - `view.rs`: lo que hace falta para dibujar un cuadro.
 //!
@@ -15,7 +16,7 @@
 //! La montana rusa sigue a Unity: arranca al cruzar el umbral de la fase 2, asi que la primera pasa cuando el coche ya
 //! se fue, y en Simple no hay. Simple termina con el caballo.
 //!
-//! Aproximado: la duracion de las animaciones que no estan en el C# (salto y palmada del pinguino, inflado del perro).
+//! Aproximado: la duracion de las animaciones que no estan en el C# (palmada del pinguino, inflado del perro).
 //! Falta: el foco que ya cae detiene balas, pero darle no hace girar a su pato; los pinguinos no brincan al disparar.
 use super::boss::HIT_FLASH_TIME;
 use super::common::*;
@@ -25,6 +26,7 @@ use super::script;
 use super::seq::Sched;
 use crate::types::*;
 
+mod attack;
 mod balloon;
 mod boxes;
 mod car;
@@ -38,6 +40,7 @@ mod rides;
 #[cfg(test)]
 mod tests;
 mod view;
+use attack::Attack;
 use car::{Car, Duck};
 use coaster::Coaster;
 pub use hits::{apply_damage, circle_hits, hits_player, target_damageable, try_parry, vulnerable};
@@ -84,9 +87,10 @@ enum Target {
 struct Mob {
     body: Proj,
     foe: Minion,
-    /// Pinguino: adonde rueda, y segundos para su proxima pelota.
+    /// Pinguino: adonde rueda, segundos para su proxima pelota y reloj de su palmada (0 = quieto).
     goal: f32,
     fuse: f32,
+    clap: f32,
 }
 
 impl Slot for Mob {
@@ -124,6 +128,9 @@ pub struct ClownState {
     exit: f32,
     /// Donde estaba al empezar la salida.
     from: (f32, f32),
+    /// Segundos para la proxima explosion de la salida.
+    burst: f32,
+    attack: Attack,
     /// Lo que le falta al ataque en curso (caballo, tanda de pinguinos).
     script: Sched,
     /// Segundos para el proximo pato o perro, y sus listas.
@@ -140,6 +147,8 @@ pub struct ClownState {
     shots: Pool<Proj, N_SHOTS>,
     gold: Pool<GoldShoe, N_GOLD>,
     seats: [MovingPlatform; N_SEATS],
+    /// La fila de atras (x, y): solo decorado.
+    back_seats: [(f32, f32); N_SEATS],
 }
 
 const _: () = assert!(core::mem::size_of::<ClownState>() <= super::LEVEL_WORDS * 8);
@@ -164,6 +173,7 @@ fn deck_from_random(n: usize, rng: &mut u32) -> PatternDeck {
     deck
 }
 
+/// Explosion de jefe. Focos, perros y pinguinos no la usan: tienen su propia animacion.
 fn boom(state: &mut GameState, x: f32, y: f32) {
     crate::vfx::spawn_vfx(state, VFX_BOSS_EXPLO, 0, x, y, 0.0, 0.0, 0.0, 0.0, 1);
 }
@@ -185,6 +195,8 @@ impl ClownState {
             t: 0.0,
             exit: 0.0,
             from: (0.0, 0.0),
+            burst: 0.0,
+            attack: Attack::IDLE,
             script: Sched::new(),
             spawn_in: 0.0,
             order: Cue::default(),
@@ -199,6 +211,7 @@ impl ClownState {
             shots: Pool::default(),
             gold: Pool::default(),
             seats: [MovingPlatform::new(0.0, 0.0, 0.0); N_SEATS],
+            back_seats: [(0.0, 0.0); N_SEATS],
         };
         g.enter(CAR, rng);
         g
@@ -224,6 +237,7 @@ impl ClownState {
         self.exit = 0.0;
         self.t = 0.0;
         self.script.clear();
+        self.attack = Attack::IDLE;
         match stage {
             CAR => self.enter_car(rng),
             BALLOON => self.enter_balloon(rng),
@@ -244,8 +258,10 @@ impl ClownState {
     /// `player` son sus pies: `transform.position`, a donde apunta todo en este nivel.
     fn step(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
         self.t += dt;
+        self.attack.step(dt);
         if self.exit > 0.0 {
             self.step_exit(dt, &mut state.rng);
+            self.step_bursts(state, dt);
         } else {
             match self.stage {
                 CAR => self.step_car(state, dt),

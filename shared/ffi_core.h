@@ -1388,7 +1388,7 @@ struct CustomView
 static_assert(sizeof(CustomView) == 2596, "FFI CustomView size mismatch");
 
 // Espejo C++ de core/src/levels/clown/view.rs (Beppi the Clown, Isla 2)
-const int CLOWN_MAX_PIECES = 92;
+const int CLOWN_MAX_PIECES = 98;
 
 enum ClownPieceKind : uint8_t
 {
@@ -1407,6 +1407,7 @@ enum ClownPieceKind : uint8_t
     CLOWN_PIECE_GREEN_SHOE = 12,
     CLOWN_PIECE_GOLD_SHOE = 13,
     CLOWN_PIECE_BASEBALL = 14,
+    CLOWN_PIECE_BACK_SEAT = 15,
 };
 
 struct ClownPiece
@@ -1417,13 +1418,14 @@ struct ClownPiece
     float half_h;
     float vx;
     float vy;
-    float t;
+    float t; // reloj; pato: lo que le queda girando; columpio: grados de la varilla; locomotora: semaforo
     uint8_t kind;
     uint8_t circle;
     uint8_t pink;
     uint8_t flash;
+    uint8_t act; // pinguino: 0 salta, 1 rueda, 2 parado, 3 aplaude; dorada: 0 se va, 1 vuelve, 2 espera, 3 cae
 };
-static_assert(sizeof(ClownPiece) == 32, "FFI ClownPiece size mismatch");
+static_assert(sizeof(ClownPiece) == 36, "FFI ClownPiece size mismatch");
 
 struct ClownView
 {
@@ -1436,6 +1438,8 @@ struct ClownView
     float phase_t;
     float anim_t;
     float transition;
+    float attack_t;  // caballo o cara: segundos atacando; negativo, desde que acabo
+    float far_train; // avance por la via del fondo; -1 = no esta
     uint8_t difficulty;
     uint8_t stage;
     uint8_t action;
@@ -1443,9 +1447,10 @@ struct ClownView
     uint8_t dead;
     uint8_t train_lights;
     uint16_t n_pieces;
+    uint16_t full_cars; // bit i: el vagon i lleva pasajeros
     ClownPiece pieces[CLOWN_MAX_PIECES];
 };
-static_assert(sizeof(ClownView) == 2988, "FFI ClownView size mismatch");
+static_assert(sizeof(ClownView) == 56 + 36 * CLOWN_MAX_PIECES, "FFI ClownView size mismatch");
 
 // --- Baroness von Bon Bon (core/src/levels/baroness/view.rs) ---
 constexpr size_t BARONESS_MAX_PIECES = 72;

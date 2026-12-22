@@ -513,6 +513,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/levels/circus/tests/shots.rs](core/src/levels/circus/tests/shots.rs) cadencias y trayectorias.
 - [core/src/levels/circus/tests/terrain.rs](core/src/levels/circus/tests/terrain.rs) escena, trampolin, plataformas, monedas, salida e interfaz C.
 - [core/src/levels/circus/view.rs](core/src/levels/circus/view.rs) `circus_view`, `circus_enemy_view`, `circus_debug_shapes` y `circus_set_saved_coins`.
+- [core/src/levels/clown/attack.rs](core/src/levels/clown/attack.rs)
 - [core/src/levels/clown/balloon.rs](core/src/levels/clown/balloon.rs)
 - [core/src/levels/clown/boxes.rs](core/src/levels/clown/boxes.rs)
 - [core/src/levels/clown/car.rs](core/src/levels/clown/car.rs)
@@ -1722,9 +1723,13 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 
 - `tools/pack_clown_atlas.py` — sprites y fondo.
 - `tools/pack_clown_audio.py` — música y treinta efectos.
-- `shared/render_clown_fair.h` — feria, rueda, madera de la vía y riel delantero.
-- `shared/render_clown_parts.h` — efectos, enemigos y tren de fondo de Beppi.
-- `shared/clown_timing.h` — tiempos de señales de animación y audio de Beppi.
+- `shared/render_clown.cpp` — solo el orden de dibujo de Beppi: Background, Default, Player, Projectiles, Effects y Foreground, como en `scene_level_clown.unity`.
+- `shared/render_clown_boss.h` — los cuatro Beppis (coche, globo, caballo, carrusel) y cómo se va cada uno.
+- `shared/render_clown_props.h` — patos, focos, herraduras, perros, pingüinos, pelotas y columpios.
+- `shared/render_clown_train.h` — la montaña rusa: partes detrás y delante del jugador, y la vuelta por el fondo.
+- `shared/render_clown_fx.h` — memoria del dibujo entre cuadros (`Playback`): efectos sueltos, chispas, humo de helio, vidrios y luces de la feria.
+- `shared/render_clown_fair.h` — la feria con su paralaje, nubes, rueda, semáforo, madera de la vía y letreros.
+- `shared/clown_timing.h` — tiempos y estados que comparten el dibujo y el sonido de Beppi.
 - `platforms/pc/clown_audio.h` — eventos de sonido y bucles del tren de Beppi.
 - `shared/clown_atlas.h` — clips y fotogramas de personajes y proyectiles.
 - `assets/clown_atlas_0.png` — página de personajes y proyectiles.
@@ -1753,8 +1758,6 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `shared/clown_bg_atlas.h` — clips y fotogramas de escenario.
 - `assets/clown_bg_atlas_0.png` — página de escenario.
 - `assets/clown_bg_atlas_1.png` — página de escenario.
-- `assets/clown_bg_atlas_2.png` — página de escenario.
-- `assets/clown_bg_atlas_3.png` — página de escenario.
 - `assets/audio/bgm_clown.wav` — música del combate.
 - `assets/audio/sfx_clown_0.wav` — efecto 0 de clown.
 - `assets/audio/sfx_clown_1.wav` — efecto 1 de clown.

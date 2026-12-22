@@ -1,5 +1,6 @@
 #pragma once
 #include "render.h"
+#include "render_anim.h"
 #include <algorithm>
 #include <cmath>
 
@@ -21,6 +22,7 @@ struct Art
     const SpriteAnimDef *clips;
     const SpriteFrame *frames;
     float clock;
+    bool hit_tint=false; // el destello azulado de HitFlash (draw_hit_flash) en vez del aditivo
 
     const SpriteFrame &frame(int id, float time, bool repeat) const
     {
@@ -39,7 +41,9 @@ struct Art
         SDL_FPoint pivot{cx*g_cam_zoom, cy*g_cam_zoom};
         auto mode = flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE;
         SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, mode);
-        if (flash)
+        if (flash && hit_tint)
+            draw_hit_flash(r, tex, src, dst, angle, mode, &pivot);
+        else if (flash)
         {
             // Frequent hits should leave the sprite's ink and colours readable.
             Uint8 alpha=255;
@@ -70,6 +74,17 @@ struct Art
         SDL_SetTextureAlphaMod(tex,Uint8(255.f*std::max(0.f,std::min(1.f,alpha))));
         at(id,x,y,1,-1,false,angle);
         SDL_SetTextureAlphaMod(tex,255);
+    }
+
+    // SpriteRenderer.color gris: 1 = normal.
+    void tinted(int id, float x, float y, float level, float sx=1, float angle=0) const
+    {
+        auto tex=pages[frame(id,clock,true).page].tex;
+        if (!tex) return;
+        const Uint8 c=Uint8(255.f*std::max(0.f,std::min(1.f,level)));
+        SDL_SetTextureColorMod(tex,c,c,c);
+        at(id,x,y,sx,-1,false,angle);
+        SDL_SetTextureColorMod(tex,255,255,255);
     }
 
     // Pieces without a transform in the FFI are anchored to their collision centre.

@@ -43,6 +43,25 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 · Claude · Pulido visual y de código de Beppi en PC
+- Qué: el dibujo de Beppi ahora sigue las capas, posiciones y paralaje de la escena de Unity, con los efectos que faltaban, y el código quedó separado por responsabilidad.
+- Por qué: Yisus no estaba conforme con la base visual de `c214997`. Se reconstruyeron cuadros de Steam con los sprites que grabó `trace_clown_20261204_001142_av.jsonl` y se compararon con los nuestros.
+- Corregido:
+  - Fase 4: todo el carrusel estaba 76 px más arriba y 12 px a la izquierda (la vista da el centro de su caja, no su pivote); la sombrilla casi no se veía.
+  - El jugador va dentro de los vagones: las tapas del tren lo tapan (`FrontCoasterSetup`, orden 79 contra 1).
+  - Paralaje de 12 capas y nubes que avanzan (`ParallaxLayer`, `ScrollingSprite`); 14 luces con ritmo propio (`ClownLevelBackgroundLights`); canastas de la rueda que se oscurecen atrás.
+  - Fila de atrás de los columpios con su separación real (352 px, no el reflejo de la de adelante), y asientos que ya no desaparecen antes de salir de la pantalla.
+  - Los pingüinos nacen dentro de la boca; la cara, la boca del caballo y la palmada usan el reloj real y no una estimación.
+  - Destello de golpe azulado e intermitente como en la isla 1; las herraduras ya no se voltean; sin sombra del jugador (en este nivel queda detrás de la madera).
+- Agregado: chispas de las herraduras y su polvo, humo de tubos y tanques, vidrios del foco, explosiones seguidas al irse la cabeza y el caballo.
+- Core (`levels/clown/`): `ClownView` da `attack_t`, `far_train`, `full_cars`, `ClownPiece.act` y la fila `BackSeat` (98 piezas de 36 B). Perros, focos y pingüinos ya no sueltan explosión de jefe. Dos ajustes contra Steam que se sienten al jugar: el pingüino aparece 0.2 s después (empieza a rodar igual que antes) y tras el K.O. los columpios giran al doble. Las explosiones usan `vfx_rng`: no cambian la pelea.
+- Archivos: `core/src/levels/clown/{attack,balloon,carousel,coaster,exit,hits,horse,mod,view}.rs` y `tests/{carousel,fight}.rs`, `shared/{ffi_core,clown_timing,clown_atlas,clown_bg_atlas,render_isle2,render_clown_boss,render_clown_fair,render_clown_fx,render_clown_props,render_clown_train}.h`, `shared/render_clown.cpp`, `platforms/pc/clown_audio.h`, `tools/pack_clown_atlas.py`, `MAPA.md`. `render_clown_parts.h` se repartió entre los nuevos.
+- Decisiones: `isle2::Art` ganó `hit_tint` y `tinted`; los demás jefes no cambian. El fondo ya no se aplana en capas de 1440 px: son 2 páginas en vez de 4 (`clown_bg_atlas_2.png` y `_3.png` ya no se cargan).
+- Descartado: rehacer los tiempos del tren y de la boca en C++ a partir de las piezas; el core ya los sabe.
+- Verificado: 929/929 pruebas, `sim_chlvl` 6/6, `no_std` con `cargo check`, rustfmt limpio. `render_clown.cpp` y `clown_audio.h` sin avisos en g++ y clang++; capturas de las cuatro fases y del K.O. con SDL por software, y conteo de los 30 sonidos en las tres dificultades.
+- Estado: integrado en `main` (este commit).
+- Pendiente: `build_pc.bat` y una partida en Windows (aquí no hay MSVC): el `.exe` anterior no sirve con los atlas nuevos. Escuchar la mezcla de audio.
+
 ## 2026-12-22 · Antigravity · Integrar los 4 Run & Gun de Isla 2 y 3 en `main` (`--circus`, `--funhouse`, `--mountain`, `--harbour`) + commit pulido Codex
 - Qué:
   - Commit previo del pulido audiovisual de Beppi y Baroness de Codex (`c214997`).

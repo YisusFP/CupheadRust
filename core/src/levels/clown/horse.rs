@@ -17,6 +17,9 @@ pub(super) const SHOE_R: f32 = 37.85;
 /// `wave_cr`: 900 px/s de vaiven con el angulo adelantado 30 radianes.
 const WAVE_PUSH: f32 = 900.0;
 const WAVE_LEAD: f32 = 30.0;
+/// `WaveBulletDelay`, y lo que la boca sigue abierta entre una dorada y la siguiente.
+const GREEN_EVERY: f32 = 0.3;
+const MOUTH_OPEN: f32 = 0.25;
 /// Las doradas dan la vuelta fuera de la pantalla y regresan a esta altura.
 const EDGE_X: f32 = 740.0;
 const DROP_Y: f32 = 260.0;
@@ -83,6 +86,15 @@ impl Slot for GoldShoe {
 }
 
 impl GoldShoe {
+    /// `ClownPiece::act`: se va, vuelve por arriba, espera sobre su columna o cae.
+    pub(super) fn act(&self) -> u8 {
+        match () {
+            _ if self.y == self.from.1 => 0,
+            _ if self.y < DROP_Y => 3,
+            _ => 1 + (self.x == self.col) as u8,
+        }
+    }
+
     /// `move_to_drop_point_cr`: sale por el lado contrario, espera, vuelve por arriba hasta su columna y cae.
     pub(super) fn path(&self, p: &props::HorseProps) -> Waypoints<7> {
         let edge = if self.from.0 > 0.0 { -EDGE_X } else { EDGE_X };
@@ -138,8 +150,14 @@ impl ClownState {
                 self.script.advance(dt);
                 while let Some(e) = self.script.pop_due() {
                     match e.kind {
-                        EV_GREEN => self.spit_green(e.a, e.b > 0.0),
-                        EV_GOLD => self.spit_gold(e.a, e.b),
+                        EV_GREEN => {
+                            self.attack.hold(uwait(GREEN_EVERY));
+                            self.spit_green(e.a, e.b > 0.0);
+                        }
+                        EV_GOLD => {
+                            self.attack.hold(MOUTH_OPEN);
+                            self.spit_gold(e.a, e.b);
+                        }
                         _ => self.horse.act = Move::Up,
                     }
                 }
@@ -161,7 +179,7 @@ impl ClownState {
             for _ in 0..p.wave_count {
                 let pink = self.horse.pink.next(p.wave_pink) == "P";
                 self.script.push(t, EV_GREEN, side, pink as u8 as f32);
-                t += uwait(0.3);
+                t += uwait(GREEN_EVERY);
             }
             t += uwait(p.wave_delay);
         }
@@ -244,7 +262,6 @@ impl ClownState {
             if p.tag == BULB && p.y <= FLOOR {
                 p.kind = 0;
                 state.sfx_flags |= SFX_WORM_EXPLODE;
-                boom(state, p.x, p.y);
             } else if p.x.abs() > if p.tag == GREEN { 690.0 } else { 900.0 } || p.y < -400.0 || p.y > 600.0 {
                 p.kind = 0;
             }

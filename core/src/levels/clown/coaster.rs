@@ -66,6 +66,11 @@ impl Coaster {
         self.in_front() && self.x < LIGHTS_X
     }
 
+    /// Segundos desde que se prendio (negativo si falta).
+    pub fn lit_for(&self, speed: f32) -> f32 {
+        (LIGHTS_X - self.x) / speed
+    }
+
     fn placed(&self, b: PlacedBox) -> Option<PlacedBox> {
         self.in_front().then_some(PlacedBox { x: b.x + self.x, ..b })
     }
@@ -112,6 +117,17 @@ impl ClownState {
     /// Valores de la vuelta que lleva el tren.
     pub(super) fn train_props(&self) -> Option<&'static props::CoasterProps> {
         self.props().coaster.get((self.train.stage as usize).checked_sub(1)?)?.as_ref()
+    }
+
+    /// Lo que lleva avanzado por la via del fondo, o -1 si no anda por ahi.
+    pub(super) fn far_train(&self) -> f32 {
+        match self.train_props() {
+            Some(p) if self.train.leg == Leg::Away => {
+                let run = BACK_DISTANCE - (self.train.wait - uwait(p.gap)) * p.speed;
+                if (0.0..BACK_DISTANCE).contains(&run) { run } else { -1.0 }
+            }
+            _ => -1.0,
+        }
     }
 
     /// Programa la proxima vuelta: espera `delay`, pasa por el fondo y cambia de via.

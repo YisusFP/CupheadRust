@@ -58,7 +58,7 @@ fn the_seats_drop_and_glide_like_in_steam() {
     let seats = pieces(&s, PieceKind::Seat);
     for x in [429.9, 48.9, -332.1, -713.1] {
         let seat = seats.iter().find(|p| close(p.x, x, 8.0)).unwrap_or_else(|| panic!("falta el de {x}: {seats:?}"));
-        assert!(close(seat.y, 226.9, 3.0) && seat.half_w == 73.5, "{seat:?}");
+        assert!(close(seat.y + 19.5, 226.9, 3.0) && close(seat.t, 38.2, 0.5), "{seat:?}");
     }
     // ya estable: alto a los lados, bajo en el centro, y siempre hay tres o cuatro
     for _ in 0..60 * 20 {
@@ -70,8 +70,8 @@ fn the_seats_drop_and_glide_like_in_steam() {
         let shown = seats.iter().filter(|p| p.x.abs() < 640.0 + 73.5).count();
         assert!((3..=4).contains(&shown), "{shown}");
         for p in seats {
-            assert!((19.5..=119.5).contains(&p.y) && p.x <= 685.0 + 5.1);
-            assert!(!(-60.0..=440.0).contains(&p.x) || p.y == 19.5, "{p:?}");
+            assert!((0.0..=100.0).contains(&p.y) && (10.0..=40.0).contains(&p.t));
+            assert!(!(-60.0..=440.0).contains(&p.x) || p.y == 0.0, "{p:?}");
         }
     }
 }
@@ -82,7 +82,7 @@ fn seats_are_one_way_for_the_real_player() {
     s.invuln_timer = 1e6;
     let idle = pad(0, 0, false);
     // delante de un asiento que ya va bajo, para que le pase por debajo mientras sube
-    let seat = *pieces(&s, PieceKind::Seat).iter().find(|p| p.y == 19.5 && p.x < 200.0).unwrap();
+    let seat = *pieces(&s, PieceKind::Seat).iter().find(|p| p.y == 0.0 && p.x < 200.0).unwrap();
     (s.x, s.y, s.grounded, s.y_norm) = (seat.x + 190.0, -100.0, false, -1.5);
     let mut crossed = false;
     let mut frames = 0;
@@ -189,8 +189,8 @@ fn a_ball_waits_and_then_flies_straight_at_the_player() {
             _ => {}
         }
     }
-    // cae y rueda 0.84 s, y la palmada tarda 2.3: rodando no dispara
-    assert!((185..=193).contains(&first.unwrap().0), "{first:?}");
+    // cae y rueda 0.65 s, y la palmada tarda 2.3: rodando no dispara
+    assert!((173..=181).contains(&first.unwrap().0), "{first:?}");
 }
 
 #[test]
@@ -246,4 +246,50 @@ fn spawning_penguins_never_hit_player_on_center_swing() {
         g.step_mobs(&mut s, (swing_x, swing_y), DT);
         *game(&mut s) = g;
     }
+}
+
+#[test]
+fn the_back_row_and_its_rods_match_steam() {
+    let mut s = at_stage(DIFF_NORMAL, SWING, 1);
+    while !game(&mut s).swing_open() {
+        update(&mut s, DT);
+    }
+    // (3570): el centro del sprite queda 225.2 arriba de su punto; (3600) y (3900)
+    let mut frame = 3528;
+    for (f, x, y) in [(3570, -983.5, 252.2), (3570, 72.5, 252.2), (3600, -429.0, 177.5), (3900, -513.4, 10.0)] {
+        while frame < f {
+            update(&mut s, DT);
+            frame += 1;
+        }
+        let row = pieces(&s, PieceKind::BackSeat);
+        let seat = row.iter().find(|p| close(p.x, x, 12.0)).unwrap_or_else(|| panic!("({f}) falta el de {x}: {row:?}"));
+        assert!(close(seat.y, y, 6.0), "({f}) {seat:?}");
+        assert!(frame < 3900 || seat.t == 10.0, "ya se enderezo: {seat:?}");
+    }
+}
+
+#[test]
+fn a_penguin_shows_up_in_the_mouth_and_claps_before_the_ball() {
+    let mut s = open();
+    let mut g = *game(&mut s);
+    g.send_penguins(&mut s.rng);
+    *game(&mut s) = g;
+    let (mut mouth, mut clap, mut acts) = (0, 0, 0u8);
+    for _ in 0..60 * 6 {
+        update(&mut s, DT);
+        let hidden = game(&mut s).live_mobs().count() == 0;
+        for p in pieces(&s, PieceKind::Penguin) {
+            assert!(p.t.is_finite() && p.t >= -1e-3);
+            acts |= 1 << p.act;
+            mouth += (hidden && p.act == 0) as i32;
+        }
+        clap += pieces(&s, PieceKind::Penguin).iter().any(|p| p.act == 3) as i32;
+        if !pieces(&s, PieceKind::Baseball).is_empty() {
+            break;
+        }
+        assert!(view(&s).attack_t >= 0.0 || clap > 0 || acts & 4 != 0, "la cara sigue abierta mientras salen");
+    }
+    // 11 cuadros de 24 dentro de la boca, y 9 de palmada hasta la pelota
+    assert!((26..=29).contains(&mouth) && acts == 0b1111, "{mouth} {acts:b}");
+    assert!((21..=25).contains(&clap), "{clap}");
 }

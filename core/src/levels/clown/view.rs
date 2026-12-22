@@ -2,11 +2,12 @@
 //!
 //! `ClownView::of` copia todo en coordenadas del mundo. Es `#[repr(C)]`, `Copy` y sin punteros: en C++ es un `struct` con
 //! una lista de tamano fijo, igual en PC y en PSP. Las piezas van de atras hacia adelante.
+use super::carousel::{ACT_LEAP, IN_MOUTH, PENGUIN_AT};
 use super::coaster::N_CARS;
 use super::*;
 
 /// 1 (coche: 2 cajas) + patos con cabeza y foco + esbirros + proyectiles + doradas + tren + columpios.
-pub const MAX_PIECES: usize = 2 + 3 * N_DUCKS + N_MOBS + N_SHOTS + N_GOLD + (N_CARS + 2 + 2 * 5) + N_SEATS;
+pub const MAX_PIECES: usize = 2 + 3 * N_DUCKS + N_MOBS + N_SHOTS + N_GOLD + (N_CARS + 2 + 2 * 5) + 2 * N_SEATS;
 
 /// Que es cada pieza (`ClownPiece::kind`).
 #[repr(u8)]
@@ -20,7 +21,7 @@ pub enum PieceKind {
     TrainRider = 3,
     TrainEngine = 4,
     TrainNose = 5,
-    /// Asiento: `y` es el centro de su tapa.
+    /// Columpio: (`x`, `y`) es su punto, no su tapa, y `t` los grados de su varilla.
     Seat = 6,
     Duck = 7,
     DuckHead = 8,
@@ -31,6 +32,8 @@ pub enum PieceKind {
     GreenShoe = 12,
     GoldShoe = 13,
     Baseball = 14,
+    /// Columpio de la fila de atras, que no se pisa.
+    BackSeat = 15,
 }
 
 #[repr(C)]
@@ -44,7 +47,8 @@ pub struct ClownPiece {
     /// Velocidad, para girar el sprite.
     pub vx: f32,
     pub vy: f32,
-    /// Reloj de la pieza (en un pato, lo que le queda girando).
+    /// Reloj de la pieza. En un pato, lo que le queda girando; en un columpio, los grados de su varilla; en la
+    /// locomotora, lo que lleva prendido el semaforo; en un pinguino, el reloj de lo que hace (`act`).
     pub t: f32,
     pub kind: PieceKind,
     pub circle: bool,
@@ -52,6 +56,9 @@ pub struct ClownPiece {
     pub pink: bool,
     /// Destello de golpe.
     pub flash: bool,
+    /// Pinguino: 0 salta, 1 rueda, 2 parado, 3 aplaude. Herradura dorada: 0 se va, 1 vuelve por arriba, 2 espera sobre
+    /// su columna, 3 cae.
+    pub act: u8,
 }
 
 #[repr(C)]
@@ -70,6 +77,10 @@ pub struct ClownView {
     /// Segundos que le quedan al cambio de fase (0 = se esta peleando). Mientras tanto no hay piezas `Boss`: (`x`, `y`) es
     /// el que se va y, en la salida del coche, cuando quedan menos de 5.33 s, el globo que sube.
     pub transition: f32,
+    /// Ataque del caballo o de la cara del carrusel: segundos desde que empezo; negativo, desde que acabo.
+    pub attack_t: f32,
+    /// Lo que lleva avanzado el tren por la via del fondo (-1 = no esta ahi).
+    pub far_train: f32,
     pub difficulty: u8,
     /// Fase en pantalla: 0 coche, 1 globo, 2 caballo, 3 carrusel.
     pub stage: u8,
@@ -80,10 +91,13 @@ pub struct ClownView {
     /// Semaforo de la montana rusa encendido.
     pub train_lights: bool,
     pub n_pieces: u16,
+    /// Vagones con pasajeros en esta vuelta: el bit `i` es el vagon `i` (el 0 es el enganche).
+    pub full_cars: u16,
     pub pieces: [ClownPiece; MAX_PIECES],
 }
 
-const _: () = assert!(core::mem::size_of::<ClownPiece>() == 32);
+const _: () = assert!(core::mem::size_of::<ClownPiece>() == 36);
+const _: () = assert!(core::mem::size_of::<ClownView>() == 56 + 36 * MAX_PIECES);
 
 impl ClownView {
     pub fn pieces(&self) -> &[ClownPiece] {
@@ -110,6 +124,8 @@ impl ClownView {
             phase_t: g.t,
             anim_t: g.car.anim.t,
             transition: g.exit,
+            attack_t: g.attack.t,
+            far_train: g.far_train(),
             difficulty: g.difficulty,
             stage: g.stage,
             action: match g.stage {
@@ -121,11 +137,17 @@ impl ClownView {
             dead: g.life.dead,
             train_lights: g.train.lights(),
             n_pieces: 0,
+            full_cars: g.train_props().map_or(0, |p| full_cars(p.cars)),
             pieces: [ClownPiece::default(); MAX_PIECES],
         };
         g.draw(&mut v, state.enemy.hit_flash > 0.0);
         v
     }
+}
+
+/// Los vagones `F` de "E,E,F..."; el primero de la lista es el 1.
+fn full_cars(cars: &str) -> u16 {
+    cars.split(',').enumerate().filter(|(_, c)| *c == "F").fold(0, |bits, (i, _)| bits | 2 << i)
 }
 
 /// Una pieza a partir de su caja de golpe.
@@ -146,8 +168,9 @@ impl ClownState {
         for b in self.boss_boxes() {
             v.put(ClownPiece { flash, ..piece(PieceKind::Boss, b) });
         }
-        for seat in (0..N_SEATS).filter_map(|i| self.seat(i)) {
-            v.put(surface(PieceKind::Seat, seat));
+        for (x, y, rod, back) in self.all_seats() {
+            let kind = if back { PieceKind::BackSeat } else { PieceKind::Seat };
+            v.put(ClownPiece { kind, x, y, t: rod, ..ClownPiece::default() });
         }
         for car in (0..N_CARS).filter_map(|i| self.train.car(i)) {
             v.put(surface(PieceKind::TrainCar, car));
@@ -155,8 +178,8 @@ impl ClownState {
         for b in self.train_props().into_iter().flat_map(|p| self.train.riders(p.cars)) {
             v.put(piece(PieceKind::TrainRider, b));
         }
-        if let Some(b) = self.train.engine() {
-            v.put(piece(PieceKind::TrainEngine, b));
+        if let (Some(b), Some(p)) = (self.train.engine(), self.train_props()) {
+            v.put(ClownPiece { t: self.train.lit_for(p.speed), ..piece(PieceKind::TrainEngine, b) });
         }
         if let Some(b) = self.train.nose() {
             v.put(ClownPiece { pink: true, ..piece(PieceKind::TrainNose, b) });
@@ -173,7 +196,12 @@ impl ClownState {
         for (_, m) in self.live_mobs() {
             let kind = if m.body.tag == PENGUIN { PieceKind::Penguin } else { PieceKind::Dog };
             let (vx, vy, pink, flash) = (m.body.vx, m.body.vy, m.body.kind == 2, m.foe.flash > 0.0);
-            v.put(ClownPiece { t: m.foe.t, vx, vy, pink, flash, ..piece(kind, m.box_now()) });
+            let (act, t) = if kind == PieceKind::Penguin { self.penguin_act(m) } else { (0, m.foe.t) };
+            v.put(ClownPiece { t, act, vx, vy, pink, flash, ..piece(kind, m.box_now()) });
+        }
+        for t in self.in_mouth() {
+            let ((x, y), kind) = (PENGUIN_AT, PieceKind::Penguin);
+            v.put(ClownPiece { kind, x, y, t: t.min(IN_MOUTH), act: ACT_LEAP, ..ClownPiece::default() });
         }
         for p in self.live_shots() {
             let kind = match p.tag {
@@ -183,11 +211,12 @@ impl ClownState {
             };
             let (x, y, half_w, half_h, circle) = (p.x, p.y, p.r, p.r, true);
             let (vx, vy, t, pink) = (p.vx, p.vy, p.t, p.kind == 2);
-            v.put(ClownPiece { kind, x, y, half_w, half_h, circle, vx, vy, t, pink, flash: false });
+            v.put(ClownPiece { kind, x, y, half_w, half_h, circle, vx, vy, t, pink, ..ClownPiece::default() });
         }
         for s in self.gold.active().iter().filter(|s| !s.is_free()) {
             let (kind, r) = (PieceKind::GoldShoe, horse::SHOE_R);
-            v.put(ClownPiece { kind, x: s.x, y: s.y, half_w: r, half_h: r, circle: true, ..ClownPiece::default() });
+            let (x, y, act) = (s.x, s.y, s.act());
+            v.put(ClownPiece { kind, x, y, act, half_w: r, half_h: r, circle: true, ..ClownPiece::default() });
         }
     }
 }

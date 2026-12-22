@@ -99,6 +99,5 @@ impl ClownState {
     pub(super) fn kill_mob(&self, m: &mut Mob, state: &mut GameState) {
         m.foe.alive = false;
         state.sfx_flags |= DOG_SPEC.death_sfx;
-        boom(state, m.foe.x, m.foe.y);
     }
 }

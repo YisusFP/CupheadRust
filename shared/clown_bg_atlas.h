@@ -2,85 +2,116 @@
 #include "atlas_types.h"
 // tools/pack_clown_atlas.py
 namespace clown_bg {
-constexpr int pages = 4;
-enum Clip { Fair, Rails, Close, Deck, TrackLip, Moon, CloudA, CloudB, CloudC, Gazebo, Roof, Balloon, BalloonLight, BaseBack, BaseFront, LightBack, LightFront, LightRim, RailTop, MistA, MistB, Shade, Signs, Wheel, Rim, Red, Blue, Yellow, Stop, Go, Off, Lights, Bulbs, SignLights, WheelLight };
+constexpr int pages = 2;
+enum Clip { Sky, HighClouds, LowClouds, Fair, BackCoaster, Slide, MidCoaster, BulbRow, Close, Deck, TrackLip, Moon, CloudA, CloudB, CloudC, Gazebo, Roof, Balloon, BalloonLight, BaseBack, BaseFront, LightBack, LightFront, LightRim, RailTop, MistA, MistB, Shade, LeftSign, RightSign, Arrow, Flag, ArrowLight, SignLight, Wheel, Rim, Red, Blue, Yellow, Stop, Go, Off, HouseLight, FenceLight, BoothLight, TentLight, GazeeboLight, PondLight, Bulbs, WheelLight };
 static constexpr SpriteAnimDef clips[] = {
-    {0, 1, 12.00000f, true}, // Fair
-    {1, 1, 12.00000f, true}, // Rails
-    {2, 1, 12.00000f, true}, // Close
-    {3, 1, 12.00000f, true}, // Deck
-    {4, 1, 12.00000f, true}, // TrackLip
-    {5, 1, 12.00000f, true}, // Moon
-    {6, 1, 12.00000f, true}, // CloudA
-    {7, 1, 12.00000f, true}, // CloudB
-    {8, 1, 12.00000f, true}, // CloudC
-    {9, 1, 12.00000f, true}, // Gazebo
-    {10, 1, 12.00000f, true}, // Roof
-    {11, 1, 12.00000f, true}, // Balloon
-    {12, 1, 12.00000f, true}, // BalloonLight
-    {13, 1, 12.00000f, true}, // BaseBack
-    {14, 1, 12.00000f, true}, // BaseFront
-    {15, 1, 12.00000f, true}, // LightBack
-    {16, 1, 12.00000f, true}, // LightFront
-    {17, 1, 12.00000f, true}, // LightRim
-    {18, 1, 12.00000f, true}, // RailTop
-    {19, 1, 12.00000f, true}, // MistA
-    {20, 1, 12.00000f, true}, // MistB
-    {21, 1, 12.00000f, true}, // Shade
-    {22, 1, 12.00000f, true}, // Signs
-    {23, 1, 12.00000f, true}, // Wheel
-    {24, 1, 12.00000f, true}, // Rim
-    {25, 1, 12.00000f, true}, // Red
-    {26, 1, 12.00000f, true}, // Blue
-    {27, 1, 12.00000f, true}, // Yellow
-    {28, 1, 12.00000f, true}, // Stop
-    {29, 1, 12.00000f, true}, // Go
-    {30, 1, 12.00000f, true}, // Off
-    {31, 1, 12.00000f, true}, // Lights
-    {32, 1, 12.00000f, true}, // Bulbs
-    {33, 1, 12.00000f, true}, // SignLights
-    {34, 1, 12.00000f, true}, // WheelLight
+    {0, 1, 12.00000f, true}, // Sky
+    {1, 1, 12.00000f, true}, // HighClouds
+    {2, 1, 12.00000f, true}, // LowClouds
+    {3, 1, 12.00000f, true}, // Fair
+    {4, 1, 12.00000f, true}, // BackCoaster
+    {5, 1, 12.00000f, true}, // Slide
+    {6, 1, 12.00000f, true}, // MidCoaster
+    {7, 1, 12.00000f, true}, // BulbRow
+    {8, 1, 12.00000f, true}, // Close
+    {9, 1, 12.00000f, true}, // Deck
+    {10, 1, 12.00000f, true}, // TrackLip
+    {11, 1, 12.00000f, true}, // Moon
+    {12, 1, 12.00000f, true}, // CloudA
+    {13, 1, 12.00000f, true}, // CloudB
+    {14, 1, 12.00000f, true}, // CloudC
+    {15, 1, 12.00000f, true}, // Gazebo
+    {16, 1, 12.00000f, true}, // Roof
+    {17, 1, 12.00000f, true}, // Balloon
+    {18, 1, 12.00000f, true}, // BalloonLight
+    {19, 1, 12.00000f, true}, // BaseBack
+    {20, 1, 12.00000f, true}, // BaseFront
+    {21, 1, 12.00000f, true}, // LightBack
+    {22, 1, 12.00000f, true}, // LightFront
+    {23, 1, 12.00000f, true}, // LightRim
+    {24, 1, 12.00000f, true}, // RailTop
+    {25, 1, 12.00000f, true}, // MistA
+    {26, 1, 12.00000f, true}, // MistB
+    {27, 1, 12.00000f, true}, // Shade
+    {28, 1, 12.00000f, true}, // LeftSign
+    {29, 1, 12.00000f, true}, // RightSign
+    {30, 1, 12.00000f, true}, // Arrow
+    {31, 1, 12.00000f, true}, // Flag
+    {32, 1, 12.00000f, true}, // ArrowLight
+    {33, 1, 12.00000f, true}, // SignLight
+    {34, 1, 12.00000f, true}, // Wheel
+    {35, 1, 12.00000f, true}, // Rim
+    {36, 1, 12.00000f, true}, // Red
+    {37, 1, 12.00000f, true}, // Blue
+    {38, 1, 12.00000f, true}, // Yellow
+    {39, 1, 12.00000f, true}, // Stop
+    {40, 1, 12.00000f, true}, // Go
+    {41, 1, 12.00000f, true}, // Off
+    {42, 1, 12.00000f, true}, // HouseLight
+    {43, 1, 12.00000f, true}, // FenceLight
+    {44, 1, 12.00000f, true}, // BoothLight
+    {45, 1, 12.00000f, true}, // TentLight
+    {46, 1, 12.00000f, true}, // GazeeboLight
+    {47, 1, 12.00000f, true}, // PondLight
+    {48, 1, 12.00000f, true}, // Bulbs
+    {49, 1, 12.00000f, true}, // WheelLight
 };
 static constexpr SpriteFrame frames[] = {
-    { 1, 2, 2, 1440, 820, -720, -410 }, // Fair
-    { 1, 2, 824, 1440, 820, -720, -410 }, // Rails
-    { 0, 955, 1424, 208, 367, -104, -194 }, // clown_bg_close_coaster
-    { 0, 2, 620, 1482, 300, -755, 114 }, // clown_bg_track 1
-    { 0, 2, 922, 1482, 40, -755, 228 }, // clown_bg_track_top
-    { 0, 1806, 841, 180, 179, -90, -89 }, // clown_bg_moon
-    { 0, 2, 1740, 386, 160, -193, -80 }, // clown_bg_cloud_0003
-    { 0, 2, 1902, 266, 139, -133, -70 }, // clown_bg_cloud_0002
-    { 0, 1873, 239, 148, 75, -74, -38 }, // clown_bg_cloud_0001
-    { 0, 1988, 841, 58, 82, -527, -138 }, // clown_bg_main_gazeebo_head
-    { 0, 1472, 1017, 132, 75, -568, -78 }, // clown_bg_main_gazeebo_top
-    { 0, 1514, 2, 357, 363, -176, -193 }, // clown_bg_balloon
-    { 0, 1988, 925, 57, 26, -40, 63 }, // clown_bg_balloon_light
-    { 0, 1834, 604, 200, 235, -118, -45 }, // clown_bg_ferris_0003
-    { 0, 1834, 367, 208, 235, -117, -41 }, // clown_bg_ferris_0001
-    { 0, 675, 1793, 199, 235, -117, -45 }, // clown_bg_ferris_light_0003
-    { 0, 876, 1793, 206, 234, -115, -40 }, // clown_bg_ferris_light_0001
-    { 0, 270, 1902, 97, 98, -51, -45 }, // clown_bg_ferris_light_0004
-    { 0, 2, 1424, 951, 314, -218, -117 }, // clown_bg_mid_coaster_top
-    { 0, 2, 1187, 1467, 235, -734, 146 }, // clown_fg_back_mist_0001
-    { 0, 2, 964, 1468, 221, -734, 193 }, // clown_fg_back_mist_0002
+    { 0, 2, 620, 1510, 245, -755, -414 }, // clown_bg_sky
+    { 1, 2, 2, 1474, 182, -752, -414 }, // clown_bg_top_clouds
+    { 0, 2, 1908, 1355, 121, -726, -308 }, // clown_bg_low_cloud
+    { 0, 2, 867, 1493, 695, -755, -305 }, // clown_bg_main
+    { 0, 1497, 1257, 318, 257, -159, -129 }, // clown_bg_back_coaster
+    { 0, 1486, 1564, 247, 382, -124, -190 }, // clown_bg_left_slide
+    { 1, 2, 646, 986, 405, -246, -172 }, // clown_bg_mid_coaster
+    { 0, 1735, 1714, 269, 164, -167, -51 }, // clown_bg_bulb_row
+    { 0, 1735, 888, 208, 367, -104, -194 }, // clown_bg_close_coaster
+    { 0, 2, 1564, 1482, 300, -755, 114 }, // clown_bg_track 1
+    { 0, 2, 1866, 1482, 40, -755, 228 }, // clown_bg_track_top
+    { 1, 322, 1240, 180, 179, -90, -89 }, // clown_bg_moon
+    { 0, 1514, 726, 386, 160, -193, -80 }, // clown_bg_cloud_0003
+    { 0, 1735, 1880, 266, 139, -133, -70 }, // clown_bg_cloud_0002
+    { 1, 2, 1939, 148, 75, -74, -38 }, // clown_bg_cloud_0001
+    { 0, 1986, 2, 58, 82, -527, -138 }, // clown_bg_main_gazeebo_head
+    { 0, 1902, 726, 132, 75, -568, -78 }, // clown_bg_main_gazeebo_top
+    { 1, 1472, 186, 357, 363, -176, -193 }, // clown_bg_balloon
+    { 0, 1986, 86, 57, 26, -40, 63 }, // clown_bg_balloon_light
+    { 1, 1831, 2, 200, 235, -118, -45 }, // clown_bg_ferris_0003
+    { 0, 1817, 1257, 208, 235, -117, -41 }, // clown_bg_ferris_0001
+    { 1, 1831, 239, 199, 235, -117, -45 }, // clown_bg_ferris_light_0003
+    { 1, 2, 1703, 206, 234, -115, -40 }, // clown_bg_ferris_light_0001
+    { 0, 1945, 803, 97, 98, -51, -45 }, // clown_bg_ferris_light_0004
+    { 1, 990, 646, 951, 314, -218, -117 }, // clown_bg_mid_coaster_top
+    { 1, 2, 409, 1467, 235, -734, 146 }, // clown_fg_back_mist_0001
+    { 1, 2, 186, 1468, 221, -734, 193 }, // clown_fg_back_mist_0002
     { 0, 2, 2, 1510, 616, -755, -202 }, // clown_fg_back_shadow
-    { 2, 2, 2, 1440, 820, -720, -410 }, // Signs
-    { 0, 1486, 693, 318, 322, -164, -161 }, // clown_bg_ferris_0004
-    { 0, 1514, 367, 318, 324, -161, -162 }, // clown_bg_ferris_0002
-    { 0, 477, 1991, 51, 54, -26, 2 }, // clown_bg_cart_red
-    { 0, 369, 1991, 52, 55, -26, 1 }, // clown_bg_cart_blue
-    { 0, 423, 1991, 52, 55, -26, 1 }, // clown_bg_cart_yellow
-    { 0, 1873, 2, 169, 76, -81, -32 }, // clown_bg_light_red
-    { 0, 1873, 158, 166, 79, -81, -32 }, // clown_bg_light_green
-    { 0, 1873, 80, 169, 76, -84, -32 }, // clown_bg_light_off
-    { 2, 2, 824, 1440, 820, -720, -410 }, // Lights
-    { 0, 390, 1793, 283, 196, -166, -83 }, // clown_bg_bulb_row_light
-    { 3, 2, 2, 1440, 820, -720, -410 }, // SignLights
-    { 0, 1084, 1793, 95, 209, -48, -46 }, // clown_bg_ferris_light_0002
+    { 0, 1514, 2, 470, 206, -235, -77 }, // clown_fg_left_sign
+    { 0, 1514, 481, 435, 243, -194, -68 }, // clown_fg_right_sign
+    { 1, 210, 1703, 183, 186, -41, -67 }, // clown_fg_left_arrow
+    { 0, 1497, 888, 209, 350, -107, -167 }, // clown_fg_right_flag
+    { 1, 322, 1053, 180, 185, -41, -67 }, // clown_fg_left_arrow_light
+    { 0, 1514, 210, 466, 269, -207, -79 }, // clown_fg_right_sign_light
+    { 1, 2, 1379, 318, 322, -164, -161 }, // clown_bg_ferris_0004
+    { 1, 2, 1053, 318, 324, -161, -162 }, // clown_bg_ferris_0002
+    { 0, 1982, 228, 51, 54, -26, 2 }, // clown_bg_cart_red
+    { 0, 1986, 114, 52, 55, -26, 1 }, // clown_bg_cart_blue
+    { 0, 1986, 171, 52, 55, -26, 1 }, // clown_bg_cart_yellow
+    { 0, 1359, 1948, 169, 76, -81, -32 }, // clown_bg_light_red
+    { 1, 1641, 551, 166, 79, -81, -32 }, // clown_bg_light_green
+    { 0, 1530, 1948, 169, 76, -84, -32 }, // clown_bg_light_off
+    { 1, 152, 1939, 113, 92, -233, -182 }, // clown_bg_main_house_light
+    { 0, 1359, 1908, 71, 36, 51, -22 }, // clown_bg_main_fence_light
+    { 0, 1945, 903, 80, 67, -460, -21 }, // clown_bg_main_booth_light
+    { 1, 1478, 2, 263, 154, -527, -209 }, // clown_bg_main_tent_light
+    { 1, 1471, 551, 168, 69, -598, -36 }, // clown_bg_main_gazeebo_light
+    { 1, 1831, 476, 198, 157, -302, -99 }, // clown_bg_main_pond_light
+    { 0, 1735, 1516, 283, 196, -166, -83 }, // clown_bg_bulb_row_light
+    { 0, 1951, 481, 95, 209, -48, -46 }, // clown_bg_ferris_light_0002
 };
 }
 namespace clown_bg {
 struct PosKey { float t, x, y, ix, iy, ox, oy; };
+struct TintKey { float t, v, in, out; };
 constexpr PosKey Blue_1[] = {
     {0.0000000f, 162.3000000f, -30.5000000f, 0.0000000f, 0.0000000f, -0.0000076f, 0.0000076f},
     {2.0000000f, 162.2999900f, -30.4999850f, 0.8250313f, -0.8249836f, 0.8250313f, -0.8249836f},
@@ -182,5 +213,85 @@ constexpr PosKey cloud_3[] = {
     {25.0416660f, -74.0000000f, 137.0000000f, -2.6000004f, -0.0000001f, -2.6000000f, 0.0000000f},
     {30.0000000f, -86.0000000f, 145.0000000f, 0.0000004f, 1.2912313f, 0.0000000f, 1.2912306f},
     {34.9583320f, -80.3792200f, 149.8047000f, 0.0000003f, 0.0000001f, 0.0000000f, 0.0000000f},
+};
+constexpr TintKey Red_2_tint[] = {
+    {0.0000000f, 0.7411765f, 0.0000000f, 0.0000000f},
+    {1.2500000f, 0.7411765f, -0.0062745f, -0.0062745f},
+    {2.5000000f, 0.7254902f, 0.1035294f, 0.1035294f},
+    {3.7500000f, 1.0000000f, 0.1098039f, 0.1098039f},
+    {4.0000000f, 1.0000000f, 0.0000000f, 0.0000000f},
+    {8.0000000f, 1.0000000f, 0.0000000f, 0.0000000f},
+    {8.7500000f, 1.0000000f, -0.1035294f, -0.1035294f},
+    {10.0000000f, 0.7411765f, -0.2070588f, 0.0000000f},
+};
+constexpr TintKey Yellow_3_tint[] = {
+    {0.0000000f, 0.7411765f, 0.0000000f, 0.0000000f},
+    {1.2500000f, 0.7411765f, 0.1035294f, 0.1035294f},
+    {2.5000000f, 1.0000000f, 0.1035294f, 0.1035294f},
+    {3.7500000f, 1.0000000f, 0.0000000f, 0.0000000f},
+    {4.0000000f, 1.0000000f, 0.0000000f, 0.0000000f},
+    {6.2500000f, 1.0000000f, 0.0000000f, 0.0000000f},
+    {7.5000000f, 1.0000000f, -0.2205882f, -0.2205882f},
+    {8.0000000f, 0.7794118f, -0.2565360f, -0.2565359f},
+    {8.7500000f, 0.7254902f, -0.0718954f, 0.0000000f},
+};
+constexpr TintKey Blue_4_tint[] = {
+    {0.0000000f, 0.7411765f, 0.0000000f, 0.2070588f},
+    {1.2500000f, 1.0000000f, 0.1035294f, 0.1035294f},
+    {2.5000000f, 1.0000000f, 0.0000000f, 0.0000000f},
+    {6.0000000f, 1.0000000f, 0.0000000f, 0.0000000f},
+    {6.2500000f, 1.0000000f, -0.1098039f, -0.1098039f},
+    {7.5000000f, 0.7254902f, -0.0941176f, -0.0941176f},
+    {8.0000000f, 0.7411765f, 0.0052288f, 0.0052288f},
+    {8.7500000f, 0.7254902f, -0.0209150f, 0.0000000f},
+};
+constexpr TintKey Blue_1_tint[] = {
+    {0.0000000f, 1.0000000f, 0.0000000f, -0.2070588f},
+    {1.2500000f, 0.7411765f, -0.1066667f, -0.1066667f},
+    {3.7500000f, 0.7254902f, 0.0578649f, 0.0578649f},
+    {6.0000000f, 1.0000000f, 0.0610021f, 0.0610022f},
+    {6.2500000f, 1.0000000f, 0.0000000f, 0.0000000f},
+    {8.7500000f, 1.0000000f, 0.0000000f, 0.0000000f},
+    {10.0000000f, 1.0000000f, 0.0000000f, 0.0000000f},
+};
+constexpr TintKey Yellow_8_tint[] = {
+    {0.0000000f, 1.0000000f, 0.0000000f, 0.0000000f},
+    {1.2500000f, 1.0000000f, -0.1098039f, -0.1098039f},
+    {2.5000000f, 0.7254902f, -0.1045751f, -0.1045752f},
+    {4.0000000f, 0.7411765f, -0.0026144f, -0.0026144f},
+    {5.0000000f, 0.7254902f, 0.1019608f, 0.1019608f},
+    {6.2500000f, 1.0000000f, 0.1098039f, 0.1098039f},
+    {8.0000000f, 1.0000000f, 0.0000000f, 0.0000000f},
+    {10.0000000f, 1.0000000f, 0.0000000f, 0.0000000f},
+};
+constexpr TintKey Yellow_6_tint[] = {
+    {0.0000000f, 1.0000000f, 0.0000000f, 0.0000000f},
+    {2.5000000f, 1.0000000f, 0.0000000f, 0.0000000f},
+    {3.7500000f, 1.0000000f, -0.1911764f, -0.1911764f},
+    {4.0000000f, 0.9044118f, -0.2806372f, -0.2806372f},
+    {5.0000000f, 0.7254902f, -0.0894608f, -0.0894608f},
+    {6.2500000f, 0.7254902f, 0.0000000f, 0.0000000f},
+    {7.5000000f, 0.7254902f, 0.1098039f, 0.1098039f},
+    {8.7500000f, 1.0000000f, 0.1098039f, 0.1098039f},
+    {10.0000000f, 1.0000000f, 0.0000000f, 0.0000000f},
+};
+constexpr TintKey Blue_7_tint[] = {
+    {0.0000000f, 1.0000000f, 0.0000000f, 0.0000000f},
+    {2.5000000f, 1.0000000f, -0.0862745f, -0.0862745f},
+    {4.0000000f, 0.7411765f, -0.0941176f, -0.0941176f},
+    {5.0000000f, 0.7254902f, -0.0078431f, -0.0078431f},
+    {6.2500000f, 0.7254902f, 0.1098039f, 0.1098039f},
+    {7.5000000f, 1.0000000f, 0.1098039f, 0.1098039f},
+    {8.0000000f, 1.0000000f, 0.0000000f, 0.0000000f},
+    {8.7500000f, 1.0000000f, 0.0000000f, 0.0000000f},
+};
+constexpr TintKey Red_5_tint[] = {
+    {0.0000000f, 1.0000000f, 0.0000000f, 0.0000000f},
+    {3.7500000f, 1.0000000f, 0.0000000f, 0.0000000f},
+    {4.0000000f, 1.0000000f, -0.0610022f, -0.0610022f},
+    {6.2500000f, 0.7254902f, -0.0610022f, -0.0610022f},
+    {7.5000000f, 0.7254902f, -0.0000000f, 0.0000000f},
+    {8.7500000f, 0.7254902f, 0.1098039f, 0.1098039f},
+    {10.0000000f, 1.0000000f, 0.2196078f, 0.0000000f},
 };
 }

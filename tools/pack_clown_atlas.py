@@ -2,7 +2,8 @@
 import re
 from pack_isle2 import Atlas, ROOT, UNITY
 
-a = Atlas('clown', r'([gy]_)?clown|umbrella|swing|lightbulb|coaster|balloon|duck|pink_|p_duck|penguin|horseshoe')
+a = Atlas('clown', r'([gy]_|green_)?clown|umbrella|swing|([a-f]_)?lightbulb|coaster|balloon|duck|'
+          r'pink_|p_duck|penguin|horseshoe|helium')
 a.clips('anim_level_clown_', [
     ('Hold','clown_dash_hold'), ('FinalHold','clown_dash_hold_final'),
     ('DogIntro','dog_balloon_regular_intro'), ('PinkIntro','dog_balloon_pink_intro'),
@@ -36,9 +37,14 @@ a.clips('anim_level_clown_', [
     ('Nose', 'coaster_main_nose'), ('Cart', 'coaster_red'), ('Blue', 'coaster_blue'),
     ('Wheels', 'coaster_red', 1), ('Dummy', 'coaster_riders_dummies_front', 1),
     ('Chair', 'coaster_riders_seats'),
+    ('PuffA','helium_fx_1'), ('PuffB','helium_fx_2'), ('PuffC','helium_fx_3'), ('TankPuff','tank_puff_left'),
+    *[(f'{key}Spark{x.upper()}', f'horseshoe_sparkle_{color}_{x}')
+      for key, color in [('Green','green'), ('Pink','pink'), ('Gold','yellow')] for x in 'abcd'],
+    ('ShoePuff','horseshoe_puff'),
 ])
 a.clips('anim_clown_level_', [
-    ('FlashDuck','duck_spark'), ('BulbBurst','bulb_explosion'), ('Smoke','bulb_death'),
+    ('FlashDuck','duck_spark'), ('BulbBurst','bulb_explosion'),
+    *[('Shard' + x.upper(), 'bulb_piece_' + x) for x in 'abcdef'],
     ('RollStart','penguin_roll_start'), ('RollGround','penguin_roll_ground'),
     ('RollEnd','penguin_roll_end'), ('PenguinPop','penguin_death'),
     ('BallShoot','penguin_baseball_shoot'), ('BallFx','penguin_baseball_FX'),
@@ -65,13 +71,12 @@ a.add('TankBase',['clown_helium_platform_bot_0001'])
 a.add('TankTop',['clown_helium_platform_top_0001'])
 a.emit()
 
-def bg(entries):
-    return [('clown_bg_' + name, x, y) for name, x, y in entries]
-
-a.layer('Fair', bg([('sky',-5,-31), ('top_clouds',-1,-64), ('low_cloud',14,-21), ('main',-2,-39)]))
-a.layer('Rails', bg([('back_coaster',600,82), ('left_slide',-635,-1), ('mid_coaster',-11,-44),
-                     ('bulb_row',-620,-116)]))
-a.add('Close',['clown_bg_close_coaster'])
+# One sprite per layer: ParallaxLayer, ScrollingSprite and ClownLevelBackgroundLights move or fade each on its own.
+# Their positions live in shared/render_clown_fair.h.
+for key, name in [('Sky','sky'), ('HighClouds','top_clouds'), ('LowClouds','low_cloud'), ('Fair','main'),
+                  ('BackCoaster','back_coaster'), ('Slide','left_slide'), ('MidCoaster','mid_coaster'),
+                  ('BulbRow','bulb_row'), ('Close','close_coaster')]:
+    a.add(key,['clown_bg_'+name])
 # The wooden deck and its front edge straddle the foreground train.
 a.add('Deck',['clown_bg_track 1'])
 a.add('TrackLip',['clown_bg_track_top'])
@@ -83,17 +88,16 @@ for key, name in [('Moon','moon'), ('CloudA','cloud_0003'), ('CloudB','cloud_000
     a.add(key,['clown_bg_'+name])
 for key, name in [('MistA','mist_0001'), ('MistB','mist_0002'), ('Shade','shadow')]:
     a.add(key,['clown_fg_back_'+name])
-a.layer('Signs', [('clown_fg_right_sign',494,-244),
-                  ('clown_fg_left_sign',-538,-277), ('clown_fg_left_arrow',-531,-292),
-                  ('clown_fg_right_flag',497,-235)])
+for key, name in [('LeftSign','left_sign'), ('RightSign','right_sign'), ('Arrow','left_arrow'), ('Flag','right_flag'),
+                  ('ArrowLight','left_arrow_light'), ('SignLight','right_sign_light')]:
+    a.add(key,['clown_fg_'+name])
 for key, name in [('Wheel','ferris_0004'), ('Rim','ferris_0002'), ('Red','cart_red'),
                   ('Blue','cart_blue'), ('Yellow','cart_yellow'), ('Stop','light_red'),
                   ('Go','light_green'), ('Off','light_off')]:
     a.add(key, ['clown_bg_' + name])
-a.layer('Lights', bg([('main_'+part+'_light',-2,-39)
-                      for part in ('house','fence','booth','tent','gazeebo','pond')]))
+for part in ('house','fence','booth','tent','gazeebo','pond'):
+    a.add(part.capitalize()+'Light',['clown_bg_main_'+part+'_light'])
 a.add('Bulbs',['clown_bg_bulb_row_light'])
-a.layer('SignLights',[('clown_fg_left_arrow_light',-531,-292),('clown_fg_right_sign_light',494,-244)])
 a.add('WheelLight',['clown_bg_ferris_light_0002'])
 a.emit(True)
 
@@ -117,8 +121,23 @@ def positions(clip, out):
         out.write('};\n')
 
 
+# The carts also darken while they pass behind the wheel (m_Color, the same in r, g and b).
+def tints(clip, out):
+    text = (UNITY / 'AnimationClip' / ('anim_clown_level_background_' + clip + '.anim')).read_text(encoding='utf8')
+    for curve in text.split('  m_FloatCurves:')[1].split('  m_EditorCurves:')[0].split('  - curve:')[1:]:
+        if 'attribute: m_Color.r' not in curve:
+            continue
+        out.write('constexpr TintKey ' + re.search(r'path: Carts/(\w+)', curve)[1] + '_tint[] = {\n')
+        for item in curve.split('      - serializedVersion:')[1:]:
+            values = [float(re.search(attr + r': (.*)', item)[1]) for attr in ('time', 'value', 'inSlope', 'outSlope')]
+            out.write('    {' + ', '.join(f'{v:.7f}f' for v in values) + '},\n')
+        out.write('};\n')
+
+
 with (ROOT / 'shared/clown_bg_atlas.h').open('a', encoding='utf8') as out:
     out.write('namespace clown_bg {\nstruct PosKey { float t, x, y, ix, iy, ox, oy; };\n')
+    out.write('struct TintKey { float t, v, in, out; };\n')
     for clip in ('carts_1', 'head', 'moon', 'cloud_1', 'cloud_2', 'cloud_3'):
         positions(clip, out)
+    tints('carts_1', out)
     out.write('}\n')

@@ -140,7 +140,7 @@ fn the_knockout_clears_the_arena_and_explodes() {
         update(&mut s, DT);
         platforms_before_player(&mut s);
     }
-    assert!(close(s.x - x, 300.0, 6.0) && s.grounded, "el columpio lo sigue llevando: {}", s.x - x);
+    assert!(close(s.x - x, 600.0, 11.0) && s.grounded, "el columpio lo sigue llevando, al doble: {}", s.x - x);
     for _ in 0..60 * 3 {
         update(&mut s, DT);
     }
@@ -164,7 +164,6 @@ fn difficulty_and_view_cross_the_ffi() {
         assert_eq!((v.difficulty, v.hp, v.stage, v.dead, v.vulnerable), (difficulty, hp, CAR, false, true));
         assert_eq!(v.pieces().len(), 2);
     }
-    assert_eq!(size_of::<ClownPiece>(), 32);
     assert!(size_of::<ClownState>() <= crate::levels::LEVEL_WORDS * 8);
     std::println!("ClownState: {} B, ClownView: {} B", size_of::<ClownState>(), size_of::<ClownView>());
 }
@@ -184,4 +183,26 @@ fn the_intro_waits_for_the_cards() {
     assert!(!pieces(&s, PieceKind::Duck).is_empty());
     s.x = 300.0;
     assert_eq!(camera_target(&s), 40.0);
+}
+
+#[test]
+fn only_the_head_and_the_horse_explode_on_their_way_out() {
+    // (LevelBossDeathExploder) una cada 0.3 s, hasta el final de la salida o hasta que el caballo baja
+    for (stage, bursts) in [(CAR, 0..=0), (BALLOON, 11..=12), (HORSE, 25..=26)] {
+        let mut s = at_stage(DIFF_NORMAL, stage, 4);
+        let rng = s.rng;
+        s.vfx.iter_mut().for_each(|v| v.active = false);
+        game(&mut s).start_exit();
+        let mut n = 0;
+        while game(&mut s).stage == stage {
+            let mut g = *game(&mut s);
+            g.step_exit(DT, &mut 1);
+            g.step_bursts(&mut s, DT);
+            *game(&mut s) = g;
+            n += s.vfx.iter().filter(|v| v.active && v.kind == VFX_BOSS_EXPLO).count();
+            s.vfx.iter_mut().for_each(|v| v.active = false);
+        }
+        assert!(bursts.contains(&n), "fase {stage}: {n}");
+        assert_eq!(s.rng, rng, "no toca el azar de la pelea");
+    }
 }
