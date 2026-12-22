@@ -55,7 +55,8 @@ enum AppMode
     MODE_SHMUP_TUTORIAL,
     MODE_DICE_GATE,
     MODE_SHOP,
-    MODE_CUSTOM
+    MODE_CUSTOM,
+    MODE_CLOWN
 };
 
 // Transicion entre escenas (fundido, iris o pantalla de carga con reloj de arena).

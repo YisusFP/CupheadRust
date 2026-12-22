@@ -41,7 +41,19 @@ Plantilla:
 
 ## En curso
 
+- Claude: piezas faltantes de `LevelKit` (`HitPose::flipped`, `rider`, `script`, `Minion`) + botón "Jugar" en editor / `.chlvl` v3.
+
 ## Historial
+
+## 2026-12-21 · Antigravity · Conectar Beppi (`LEVEL_CLOWN = 12`) en PC, bajar de columpios y suelo `-210`
+- Qué: conectado `LEVEL_CLOWN = 12` de punta a punta en PC (`--clown [--difficulty simple|regular|expert]`): espejo C++ de `ClownPiece`/`ClownView` en `shared/ffi_core.h`, render de cajas/formas de feria en `shared/render_clown.cpp` (columpios, tren con vagones/locomotora/nariz rosa, semáforo, patos, focos, perros, pingüinos, herraduras, pelotas y barra de HP por fase), lifecycle (retry, pausa, tarjeta de muerte de Beppi) y los 2 ajustes pendientes en `core/`: bajar de columpios con abajo + salto (`ignore_ride`, `can_drop_through`, `drop_through` en `clown/rides.rs` + `player/update.rs`) y `LEVEL_CLOWN => crate::levels::clown::FLOOR` (`-210.0`) en `weapons/loadout_step/mod.rs`.
+- Por qué: poder jugar y probar las 4 fases de Beppi en PC inmediatamente tras `cb81106` de Claude, y dejar resueltos los dos ajustes de motor que dejó anotados.
+- Archivos: `core/src/levels/clown/{mod,rides,tests/carousel}.rs`, `core/src/player/update.rs`, `core/src/weapons/loadout_step/mod.rs`, `shared/{app.h,ffi_core.h,render.h,render_clown.cpp,render_end.cpp}`, `platforms/pc/{app_args,app_enter,app_profile,render,scene_level,scene_pause}.cpp`, `BITACORA_IA.md`.
+- Decisiones: los vagones del tren no permiten drop-through (solo los columpios `0..N_SEATS`, como en Unity). `ignore_ride` se limpia al salir del alcance, bajar más de `LAND_TOLERANCE` o aterrizar.
+- Descartado: nada.
+- Verificado: `cargo test --offline --release` `588/588` (587 + prueba de drop-through en columpio con `game_update` real); `sim_chlvl` `6/6`; build real `no_std` `mipsel-sony-psp` OK (`0 errores, 0 warnings`); `build_pc.bat` OK (`ClownPiece == 32`, `ClownView == 2988` verificados por MSVC). Limpiados 2 candados vacíos `.git/stale-*-claude*`.
+- Estado: integrado en `main` (este commit).
+- Pendiente: sprites y audio propios de Beppi en PC/PSP; `tools/GoldenMasterMod/obj/` dejado sin commitear. Claude toma las piezas faltantes de `LevelKit` + botón "Jugar" y luego `.chlvl` v3.
 
 ## 2026-12-21 · Claude · Beppi the Clown (`LEVEL_CLOWN = 12`), primer jefe oficial de la Isla 2 sobre `LevelKit`
 - Qué: `core/src/levels/clown/` completo: coche chocón con patos (rosas y con foco), globo con perros, caballo con herraduras verdes y doradas, carrusel con columpios y pingüinos, y la montaña rusa. Tres dificultades (`Simple` 1200 de vida y termina con el caballo; `Regular` 1550; `Expert` 1850), `game_init_clown`, `clown_view` y `ClownView` (`#[repr(C)]`, `Copy`, sin punteros).

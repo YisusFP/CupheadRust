@@ -14,6 +14,7 @@ const uint8_t LEVEL_MAUSOLEUM = 8; // Mausoleo I (Super Art I: Energy Beam)
 const uint8_t LEVEL_SHMUP_TUTORIAL = 9; // Tutorial de avion (ShmupTutorialLevel)
 const uint8_t LEVEL_DICE_GATE = 10; // Die House Interior (DiceGateLevel)
 const uint8_t LEVEL_CUSTOM = 11;    // Nivel custom (.chlvl o SAMPLE_SPEC)
+const uint8_t LEVEL_CLOWN = 12;     // Beppi the Clown (Isla 2)
 
 const float SUPER_BEAM_INTRO_TIME = 1.5416666f;
 const float SUPER_BEAM_TIME = 1.25f;
@@ -1371,6 +1372,66 @@ struct CustomView
 };
 static_assert(sizeof(CustomView) == 2596, "FFI CustomView size mismatch");
 
+// Espejo C++ de core/src/levels/clown/view.rs (Beppi the Clown, Isla 2)
+const int CLOWN_MAX_PIECES = 92;
+
+enum ClownPieceKind : uint8_t
+{
+    CLOWN_PIECE_NONE = 0,
+    CLOWN_PIECE_BOSS = 1,
+    CLOWN_PIECE_TRAIN_CAR = 2,
+    CLOWN_PIECE_TRAIN_RIDER = 3,
+    CLOWN_PIECE_TRAIN_ENGINE = 4,
+    CLOWN_PIECE_TRAIN_NOSE = 5,
+    CLOWN_PIECE_SEAT = 6,
+    CLOWN_PIECE_DUCK = 7,
+    CLOWN_PIECE_DUCK_HEAD = 8,
+    CLOWN_PIECE_BULB = 9,
+    CLOWN_PIECE_DOG = 10,
+    CLOWN_PIECE_PENGUIN = 11,
+    CLOWN_PIECE_GREEN_SHOE = 12,
+    CLOWN_PIECE_GOLD_SHOE = 13,
+    CLOWN_PIECE_BASEBALL = 14,
+};
+
+struct ClownPiece
+{
+    float x;
+    float y;
+    float half_w;
+    float half_h;
+    float vx;
+    float vy;
+    float t;
+    uint8_t kind;
+    uint8_t circle;
+    uint8_t pink;
+    uint8_t flash;
+};
+static_assert(sizeof(ClownPiece) == 32, "FFI ClownPiece size mismatch");
+
+struct ClownView
+{
+    float x;
+    float y;
+    float scale;
+    float hp;
+    float max_hp;
+    float hit_flash;
+    float phase_t;
+    float anim_t;
+    float transition;
+    uint8_t difficulty;
+    uint8_t stage;
+    uint8_t action;
+    uint8_t vulnerable;
+    uint8_t dead;
+    uint8_t train_lights;
+    uint16_t n_pieces;
+    ClownPiece pieces[CLOWN_MAX_PIECES];
+};
+static_assert(sizeof(ClownView) == 2988, "FFI ClownView size mismatch");
+
 extern "C"
 {
     void game_init(GameState *state, uint32_t seed);
@@ -1449,4 +1510,8 @@ extern "C"
     int32_t game_init_custom_bytes(GameState *state, const uint8_t *bytes, size_t len, uint32_t seed);
     int32_t custom_view(const GameState *state, CustomView *out);
     int32_t custom_arena(const GameState *state, CustomArenaView *out);
+
+    // Beppi the Clown (Isla 2)
+    void game_init_clown(GameState *state, uint32_t seed);
+    int32_t clown_view(const GameState *state, ClownView *out);
 }

@@ -191,3 +191,40 @@ fn a_ball_waits_and_then_flies_straight_at_the_player() {
     }
     assert!(first.is_some());
 }
+
+#[test]
+fn down_plus_jump_drops_through_a_swing_seat_to_the_floor() {
+    let mut s = open();
+    // Avanzar para asegurar que al menos un columpio este arriba y estable
+    let seat_idx = (0..N_SEATS).find(|&i| game_ref(&s).seat(i).is_some_and(|p| p.top_y() > FLOOR + 40.0)).unwrap();
+    let seat = game_ref(&s).seat(seat_idx).unwrap();
+    s.intro_state = INTRO_STATE_FIGHT;
+    s.x = seat.x;
+    s.y = seat.top_y();
+    s.ground_y = seat.top_y();
+    s.grounded = true;
+    game(&mut s).ride = seat_idx as i8;
+    assert!(can_drop_through(&s));
+    let drop = InputState {
+        move_x: 0,
+        jump_pressed: true,
+        jump_held: true,
+        dash_pressed: false,
+        move_y: -1,
+        lock_held: false,
+        shoot_held: false,
+        ex_pressed: false,
+        dash_held: false,
+    };
+    crate::game_update(&mut *s, &drop, DT);
+    assert!(!s.grounded && game_ref(&s).ignore_ride == seat_idx as i8);
+    let down = InputState { jump_pressed: false, jump_held: false, ..drop };
+    for _ in 0..80 {
+        crate::game_update(&mut *s, &down, DT);
+        if s.grounded {
+            break;
+        }
+    }
+    crate::game_update(&mut *s, &down, DT);
+    assert!(s.grounded && close(s.y, FLOOR, 0.5) && close(s.ground_y, FLOOR, 0.1), "y={} ground_y={}", s.y, s.ground_y);
+}

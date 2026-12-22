@@ -43,7 +43,7 @@ use coaster::Coaster;
 pub use hits::{apply_damage, circle_hits, hits_player, target_damageable, try_parry, vulnerable};
 use horse::{GoldShoe, Horse};
 use props::{PROPS, Props};
-pub use rides::platforms_before_player;
+pub use rides::{can_drop_through, drop_through, platforms_before_player};
 use script::Cue;
 pub use view::ClownView;
 
@@ -116,6 +116,8 @@ pub struct ClownState {
     target: Target,
     /// Plataforma sobre la que va el jugador (`rides.rs`), -1 = ninguna.
     ride: i8,
+    /// Columpio atravesado con abajo + salto (-1 = ninguno).
+    ignore_ride: i8,
     x: f32,
     y: f32,
     /// `localScale.x`: 1 mira a la izquierda, -1 a la derecha.
@@ -180,6 +182,7 @@ impl ClownState {
             knock: false,
             target: Target::Boss,
             ride: -1,
+            ignore_ride: -1,
             x: 0.0,
             y: 0.0,
             scale: 1.0,

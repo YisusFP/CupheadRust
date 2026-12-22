@@ -684,6 +684,34 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
         q2 = "\"Adjust your .chlvl and try again!\"";
         break_count = 0;
     }
+    else if (state.level_id == LEVEL_CLOWN)
+    {
+        ClownView cv = {};
+        uint8_t st = clown_view(&state, &cv) ? cv.stage : 0;
+        if (st == 0)
+        {
+            q1 = "\"Why did the clown cross the road?\"";
+            q2 = "\"To bump ya out of the park!\"";
+        }
+        else if (st == 1)
+        {
+            q1 = "\"How do ya make a balloon cry?\"";
+            q2 = "\"Pop it full of helium lies!\"";
+        }
+        else if (st == 2)
+        {
+            q1 = "\"Giddy up and watch the shoes!\"";
+            q2 = "\"This carousel ain't no cruise!\"";
+        }
+        else
+        {
+            q1 = "\"Round and round the midway goes!\"";
+            q2 = "\"Penguins always steal the show!\"";
+        }
+        breaks[0] = 0.25f; breaks[1] = 0.50f;
+        if (state.difficulty != 0) { breaks[2] = 0.75f; break_count = 3; }
+        else                       { break_count = 2; }
+    }
     else
     {
         int mug = (state.enemy.phase == 0) ? DC_MUG_POTATO

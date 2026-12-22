@@ -35,8 +35,10 @@ impl ClownState {
             pit::knock_up(state, TRACK_Y);
             state.y_norm *= KNOCK_SCALE;
             self.ride = -1;
+            self.ignore_ride = -1;
         }
         if state.grounded {
+            self.ignore_ride = -1;
             match self.riding() {
                 Some(p) => {
                     p.carry_player(state);
@@ -50,8 +52,16 @@ impl ClownState {
             }
             return;
         }
-        // en el aire, la tapa mas alta que lo sostiene
-        let tops = (0..N_RIDES).filter_map(|i| self.ride(i)?.try_land(state.x, state.y));
+        if let Ok(j) = usize::try_from(self.ignore_ride) {
+            match self.ride(j) {
+                Some(p) if p.in_reach(state.x) && state.y >= p.top_y() - super::super::platform::LAND_TOLERANCE => {}
+                _ => self.ignore_ride = -1,
+            }
+        }
+        // en el aire, la tapa mas alta que lo sostiene (excepto la que acaba de atravesar)
+        let tops = (0..N_RIDES)
+            .filter(|&i| i as i8 != self.ignore_ride)
+            .filter_map(|i| self.ride(i)?.try_land(state.x, state.y));
         state.ground_y = tops.fold(FLOOR, f32::max);
     }
 
@@ -70,6 +80,25 @@ impl ClownState {
             None => leave_ground(state),
         }
     }
+}
+
+/// El jugador esta parado sobre un columpio (los vagones no se atraviesan hacia abajo).
+pub fn can_drop_through(state: &GameState) -> bool {
+    let g = game_ref(state);
+    state.grounded && usize::try_from(g.ride).ok().filter(|&i| i < N_SEATS).is_some_and(|i| g.seat(i).is_some())
+}
+
+/// Abajo + salto sobre un columpio: cae hacia el suelo sin volver a aterrizar en el mismo asiento.
+pub fn drop_through(state: &mut GameState) {
+    let g = game(state);
+    if !usize::try_from(g.ride).ok().filter(|&i| i < N_SEATS).is_some_and(|i| g.seat(i).is_some()) {
+        return;
+    }
+    g.ignore_ride = g.ride;
+    g.ride = -1;
+    state.grounded = false;
+    state.y_norm = 0.0;
+    state.ground_y = FLOOR;
 }
 
 pub fn platforms_before_player(state: &mut GameState) {

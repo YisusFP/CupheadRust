@@ -53,8 +53,8 @@ void free_inactive_assets(App &app, AppMode keep)
         app.equip = {};
         app.map_contract = {};
     }
-    bool keep_level = (keep == MODE_LEVEL || keep == MODE_DEVIL || keep == MODE_SLIME || keep == MODE_FROGS || keep == MODE_FLOWER || keep == MODE_BLIMP || keep == MODE_FOREST || keep == MODE_TREE || keep == MODE_MAUSOLEUM || keep == MODE_SHMUP_TUTORIAL || keep == MODE_DICE_GATE || keep == MODE_CUSTOM);
-    uint8_t want_kind = (keep == MODE_DEVIL) ? 2 : (keep == MODE_SLIME) ? 3 : (keep == MODE_FROGS) ? 4 : (keep == MODE_FLOWER) ? 5 : (keep == MODE_BLIMP || keep == MODE_SHMUP_TUTORIAL) ? 6 : (keep == MODE_FOREST) ? 7 : (keep == MODE_TREE) ? 8 : (keep == MODE_LEVEL || keep == MODE_MAUSOLEUM || keep == MODE_DICE_GATE || keep == MODE_CUSTOM) ? 1 : 0;
+    bool keep_level = (keep == MODE_LEVEL || keep == MODE_DEVIL || keep == MODE_SLIME || keep == MODE_FROGS || keep == MODE_FLOWER || keep == MODE_BLIMP || keep == MODE_FOREST || keep == MODE_TREE || keep == MODE_MAUSOLEUM || keep == MODE_SHMUP_TUTORIAL || keep == MODE_DICE_GATE || keep == MODE_CUSTOM || keep == MODE_CLOWN);
+    uint8_t want_kind = (keep == MODE_DEVIL) ? 2 : (keep == MODE_SLIME) ? 3 : (keep == MODE_FROGS) ? 4 : (keep == MODE_FLOWER) ? 5 : (keep == MODE_BLIMP || keep == MODE_SHMUP_TUTORIAL) ? 6 : (keep == MODE_FOREST) ? 7 : (keep == MODE_TREE) ? 8 : (keep == MODE_LEVEL || keep == MODE_MAUSOLEUM || keep == MODE_DICE_GATE || keep == MODE_CUSTOM || keep == MODE_CLOWN) ? 1 : 0;
     if (app.level_assets_loaded && (!keep_level || app.loaded_level_kind != want_kind))
     {
         free_level_assets(app.assets);

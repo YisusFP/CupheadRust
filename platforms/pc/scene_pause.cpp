@@ -8,7 +8,7 @@
 LoopStep step_pause(App &app)
 {
     app.just_paused = false;
-    app.in_boss_level = (app.mode == MODE_LEVEL || app.mode == MODE_DEVIL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_FLOWER || app.mode == MODE_BLIMP || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || app.mode == MODE_CUSTOM);
+    app.in_boss_level = (app.mode == MODE_LEVEL || app.mode == MODE_DEVIL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_FLOWER || app.mode == MODE_BLIMP || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || app.mode == MODE_CUSTOM || app.mode == MODE_CLOWN);
     if (!app.paused && app.trans.phase == SceneTrans::NONE && app.mode != MODE_TITLE && app.mode != MODE_INTRO_CUTSCENE && app.pause_now && !app.map_card && !app.map_dlg_open && !app.equip.open && app.map_obs_anim.active_gate < 0 && !app.map_contract.active && app.mode != MODE_SHOP && !(app.in_boss_level && app.end.mode != END_NONE))
     {
         app.paused = true;

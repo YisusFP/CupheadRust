@@ -86,6 +86,8 @@ void parse_args(App &app, int argc, char **argv)
                 app.initial_mode = MODE_SHMUP_TUTORIAL;
             else if (std::strcmp(arg, "--dice-gate") == 0)
                 app.initial_mode = MODE_DICE_GATE;
+            else if (std::strcmp(arg, "--clown") == 0)
+                app.initial_mode = MODE_CLOWN;
             else if (std::strcmp(arg, "--shop") == 0)
                 app.initial_mode = MODE_SHOP;
             else if (std::strcmp(arg, "--blimp-taurus") == 0)

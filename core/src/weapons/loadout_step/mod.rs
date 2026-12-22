@@ -59,6 +59,7 @@ fn arena_floor_y(state: &GameState) -> f32 {
     match state.level_id {
         LEVEL_FLOWER => crate::levels::flower::GROUND_Y,
         LEVEL_FROGS => crate::levels::frogs::FROGS_GROUND_Y,
+        LEVEL_CLOWN => crate::levels::clown::FLOOR,
         LEVEL_SLIME => SLIME_GROUND_Y,
         LEVEL_DEVIL if state.devil.underground => -10000.0,
         LEVEL_DEVIL => state.ground_y,
