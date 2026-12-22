@@ -43,6 +43,57 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-21 22:36 · Claude · Baroness calibrada contra Steam
+
+**Qué:** comparé `levels/baroness/` con las seis trazas `trace_baroness_20261221_*` (Regular) y corregí:
+- Castillo: primer minijefe en el cuadro 65 (antes 271); la puerta espera a que desaparezca el vencido (rompemuelas 5.45 s, waffle 2.55 s) y tarda 226 cuadros en sacar al siguiente; el castillo recibe daño mientras se transforma (antes no).
+- Gumball: boca en x -19.8 (antes +20.2), un chicle cada 15 cuadros, `y` antes que `vy`, mueren en el suelo, 140 cuadros por cruce; vencido sigue hasta el 80 % yendo a la izquierda y luego sale.
+- Cupcake: sale agachado desde `LaunchOffset`, cajas cuadro a cuadro (`cupcake_boxes.rs`), 7/20/40/13/15 cuadros por pose, `hold` incluye el aplastado, salpicaduras centradas bien y con la caja espejada.
+- Waffle: cuerpo y piezas se espejan 23 cuadros tras cruzar la altura del pivote; 1.1 s hasta que salen las piezas y 39 cuadros quieto al juntarse.
+- Rompemuelas: las bolas azules van `miniSpace` + 135 px de estela atrás (86 cuadros).
+- Plataforma: empieza en x -18 (antes -312), se hunde a -34 con rebote (0.4 s) y queda en -26 al bajarse (0.6 s).
+- Cámara: -59 + (x_jugador + 700) · 60 / 1132. Radio de la cabeza perseguidora 23.23.
+
+**Ya coincidían:** tamaños de las demás cajas, vidas, candy corn y sus maíces, gomitas, racimo de la Baronesa, menta, ritmo de las cabezas, trayectoria grande del rompemuelas. Las bolas azules no bloquean balas y los minijefes no son invulnerables al salir.
+
+**Por qué:** pedido de Yisus de calibrar estilo Beppi.
+
+**Archivos:** `core/src/levels/baroness/` (nuevos `cupcake_boxes.rs` y `tests/steam.rs`), `MAPA.md`.
+
+**Decisiones:** la plataforma usa su propio tween `easeOutBounce` (`rides::Sag`) en vez de `with_sag`. Si el rebote sirve a otro nivel, podría subir a `platform::Ease`.
+
+**Verificado:** `cargo test --release baroness` 28/28; suite completa 623 pasan y 7 fallan (los mismos 7 de antes, ajenos a Baroness); `sim_chlvl` 6/6 sin `motor::`; `no_std` en host, `rustfmt --check`, clippy sin avisos en `baroness/`.
+
+**Tolerancias y pendiente:**
+- Simple y Expert no tienen traza: heredan las fórmulas; el +135 de las bolas azules es el más dudoso en Expert.
+- El espejo del waffle puede ir hasta ~20 cuadros adelantado cuando Unity espera al siguiente aleteo.
+- El gumball y el waffle se comprueban por sus reglas (topes, cadencia, tiempos), no cuadro a cuadro: su azar no está grabado.
+- `view.rs` todavía no dibuja el castillo que persigue durante la transformación (ya es golpeable).
+- Falta probarlo jugando.
+
+## 2026-12-21 20:50 · Claude · Baroness von Bon Bon (`LEVEL_BARONESS = 13`) en el core
+- Qué: jefe completo en `core/src/levels/baroness/` en las tres dificultades: castillo, plataforma móvil (`Rider`), 3 de 5 minijefes (`PatternDeck` en modo bolsa), gomitas, Baronesa asomada, persecución con menta y cabezas, `BaronessView` + `baroness_view` y `game_init_baroness`. Solo core: falta el render y conectarlo en PC/PSP.
+- Por qué: `BaronessLevel*.cs`, `LevelProperties.Baroness.GetMode`, prefabs, clips `anim_level_baroness_*` y `scene_level_baroness.unity` (export de Unity, solo lectura).
+- Archivos: `core/src/levels/baroness/` (nuevo), `levels/{mod,hooks}.rs`, `types/consts.rs`, `init/{level_init,mod,settings}.rs`, `MAPA.md`, `BITACORA_IA.md`.
+- Decisiones:
+  - Simple, como en Unity: tres minijefes y sin persecución; se vence a la Baronesa asomada (400 de vida).
+  - Las gomitas no saltan: `StartJump` existe en el C#, pero ni los clips de gomita revisados ni otro script lo llaman.
+  - El proyectil se ve como `Proj`; la vida de cada bola del racimo (3) va en `Proj::bounces`.
+  - `state.enemy.hp` y la barra de progreso suman la vida de los 3 minijefes elegidos y la del castillo.
+  - La vista lleva cajas de golpe, no cuadros de animación.
+- Descartado: nada.
+- Verificado: `cargo test --offline --release` 612 pasan y 7 fallan; las mismas 7 fallaban antes de tocar nada (595/7) porque faltan trazas en `core/src/tests/traces/` en este worktree (`devil_gm`, `frogs_gm` x2, `slime_gate` x3, `slime_gate_tomb`). 17 pruebas nuevas, con peleas completas por `game_update` en las tres dificultades y repetibles con la misma semilla (las balas se sustituyen por impactos sobre la caja). `sim_chlvl` 6/6; `no_std` en host limpio; sin avisos de `rustfmt` ni de clippy en los archivos nuevos. `BaronessState` 2356 de 4224 B; `BaronessView` 1776 B. NO se compiló con `mipsel-sony-psp`, no se probó en Windows y no hay traza de Steam para comparar.
+- Estado: integrado en `feat/baroness` (este commit).
+- Pendiente:
+  - `player/update.rs` no llama a `baroness::{can_drop_through, drop_through}`: abajo + salto no baja de la plataforma (caminar fuera del borde sí).
+  - Aproximado: duración de la transformación del castillo (5.5 s), rapidez del hundimiento de la plataforma, recorrido de cámara, caída de los restos de minijefes; los minijefes no tienen invulnerabilidad al salir; las bolas chicas del rompemuelas dejan pasar las balas.
+  - Piezas para evaluar subir a LevelKit:
+    - `boxes.rs` `BoxList`: lista fija de `PlacedBox` para jefes cuyas cajas cambian en número (waffle).
+    - `jawbreaker.rs`: estela por distancia para cuerpos que siguen al líder (`Chain` no se revisó para este uso).
+    - `shots.rs` `Head`: proyectil que persigue por tramos, se detiene y vuelve a apuntar.
+    - `hits.rs`: parry de un cuarto de carta (ya repetido en Beppi) podría ir en `common.rs`.
+    - `candy_corn.rs`/`castle.rs`: elegir N sin repetir de una lista de texto (`Cue` + `PatternDeck`).
+
 ## 2026-12-21 · Antigravity · Verificar `9271f17`, fix pingüinos de Beppi (`y=-75.89`) y abrir 4 worktrees de Isla 2
 - Qué: verificado `9271f17` de Claude en Windows y PSP real (`601/601` Rust, `6/6` `sim_chlvl`, `61/61` Python sin saltos, `mipsel-sony-psp` 0 warnings), y corregido el spawn de los pingüinos de Beppi en Fase 4 (`PENGUIN_SPAWN_Y = -75.89` en `core/src/levels/clown/carousel.rs`) para que no golpeen al jugador que pasa por encima en el columpio central.
 - Por qué: en la grabación de Steam (`trace_clown_20261204_001142_av.jsonl` f4110) el pingüino nace en `y = -75.89` (tope máximo `-43.79`, muy debajo del columpio en `+19.5`), mientras que `carousel.rs` usaba `REST.1` (`+1.88`, tope `+47.48`, encima del columpio).

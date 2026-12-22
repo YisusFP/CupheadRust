@@ -193,6 +193,21 @@ static CLOWN: LevelHooks = LevelHooks {
     camera_x: Some(super::clown::camera_target),
 };
 
+static BARONESS: LevelHooks = LevelHooks {
+    update: super::baroness::update,
+    update_intro: super::baroness::update_intro,
+    circle_hits: super::baroness::circle_hits,
+    vulnerable: super::baroness::vulnerable,
+    target_damageable: always_damageable,
+    apply_damage: super::baroness::apply_damage,
+    try_parry: super::baroness::try_parry,
+    hits_player: super::baroness::hits_player,
+    death_progress: super::baroness::death_progress,
+    platforms_before_player: super::baroness::platforms_before_player,
+    x_bounds: super::baroness::X_BOUNDS,
+    camera_x: Some(super::baroness::camera_target),
+};
+
 pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
     match level_id {
         LEVEL_FROGS => Some(&FROGS),
@@ -205,6 +220,7 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_DICE_GATE => Some(&DICE_GATE),
         LEVEL_CUSTOM => Some(&CUSTOM),
         LEVEL_CLOWN => Some(&CLOWN),
+        LEVEL_BARONESS => Some(&BARONESS),
         _ => None,
     }
 }
