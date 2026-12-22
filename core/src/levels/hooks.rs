@@ -221,6 +221,19 @@ static BARONESS: LevelHooks = LevelHooks {
     platforms_before_player: super::baroness::platforms_before_player,
     x_bounds: super::baroness::X_BOUNDS,
     camera_x: Some(super::baroness::camera_target),
+static WALLY: LevelHooks = LevelHooks {
+    update: super::wally::update,
+    update_intro: super::wally::update_intro,
+    circle_hits: super::wally::circle_hits,
+    vulnerable: super::wally::vulnerable,
+    target_damageable: super::wally::target_damageable,
+    apply_damage: super::wally::apply_damage,
+    try_parry: super::wally::try_parry,
+    hits_player: super::wally::hits_player,
+    death_progress: super::wally::death_progress,
+    platforms_before_player: super::wally::platforms_before_player,
+    x_bounds: super::wally::X_BOUNDS,
+    camera_x: Some(super::wally::camera_target),
 };
 
 pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
@@ -237,6 +250,7 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_CUSTOM => Some(&CUSTOM),
         LEVEL_CLOWN => Some(&CLOWN),
         LEVEL_BARONESS => Some(&BARONESS),
+        LEVEL_WALLY => Some(&WALLY),
         _ => None,
     }
 }

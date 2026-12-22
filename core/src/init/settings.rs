@@ -35,6 +35,9 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_CLOWN {
         levels::clown::apply_difficulty(s); // LevelProperties.Clown.GetMode: Simple 1200 (3 fases) | Normal 1550 | Hard 1850
     }
+    if s.level_id == LEVEL_WALLY {
+        levels::wally::apply_difficulty(s); // LevelProperties.FlyingBird.GetMode: Simple 2000 | Normal 2400 | Hard 2800
+    }
     if s.level_id == LEVEL_VEGGIES && s.enemy.phase == 0 {
         // LevelProperties.Veggies.Potato.hp: Easy 450 | Normal 360 | Hard 400
         let hp = levels::veggies::potato::props(s.difficulty).hp;

@@ -262,9 +262,7 @@ pub extern "C" fn clown_view(state: *const GameState, out: *mut levels::clown::C
     if s.level_id != LEVEL_CLOWN {
         return 0;
     }
-    unsafe { *out = levels::clown::ClownView::of(s) };
-    1
-}
+    unsafe { *out = levels::clown::ClownView::of(s) }
 
 /// Baroness von Bon Bon (Isla 2). La dificultad se cambia despues con `game_set_difficulty`.
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
@@ -315,5 +313,31 @@ pub extern "C" fn djimmi_view(state: *const GameState, out: *mut levels::djimmi:
         return 0;
     }
     unsafe { *out = levels::djimmi::DjimmiView::of(s) };
+    1
+}
+
+/// Wally Warbles (Isla 2, avion). La dificultad se cambia despues con `game_set_difficulty`.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_init_wally(state: *mut GameState, seed: u32) {
+    if state.is_null() {
+        return;
+    }
+    game_init(state, seed);
+    levels::wally::init(unsafe { &mut *state });
+}
+
+/// Copia la vista de dibujo del cuadro actual de `LEVEL_WALLY`. Devuelve `1` si aplica, `0` si no.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn wally_view(state: *const GameState, out: *mut levels::wally::WallyView) -> i32 {
+    if state.is_null() || out.is_null() {
+        return 0;
+    }
+    let s = unsafe { &*state };
+    if s.level_id != LEVEL_WALLY {
+        return 0;
+    }
+    unsafe { *out = levels::wally::WallyView::of(s) };
     1
 }

@@ -139,6 +139,53 @@ Plantilla:
 - Verificado: `cargo test --offline --release` 615/615 (13 de Djimmi: fases, parry, K.O. y pelea completa determinista en las 3 dificultades con las armas reales); `sim_chlvl` 621/621 (615 + 6 propias); `cargo check --lib` con `--cfg target_os="psp"` en host; `rustfmt --check` de `djimmi/`; sin avisos de compilacion ni de clippy en los archivos nuevos. NO probado: build `mipsel-sony-psp`, dibujo (no hay render) ni comparacion con trazas de Steam.
 - Estado: en `feat/djimmi` (este commit).
 - Pendiente: enganches de arriba, render PC/PSP desde `DjimmiView` y capturas de Steam.
+## 2026-12-21 22:40 · Claude · Wally calibrado contra trazas de Steam
+- Qué (sustituye lo "aproximado" y "no se comparó" de la entrada anterior):
+  - Colliders por clip en `poses.rs`: en la casa el círculo de `Bird` se mueve y crece (hasta r131 con los láseres); en camilla reciben daño `Bird` (r147), `Head` (r83), `Top` y `Feet`. La "House Collider" solo lastima: las balas la atraviesan.
+  - La casa no cae: muere donde está 150 cuadros y de ahí sale el hijo.
+  - Láseres con los ángulos invertidos (arriba sube, abajo baja); cajas de láser y pluma giradas y descentradas 7 y 5 px.
+  - Silbato 137 cuadros sin espera extra; las plumas empiezan en 0 grados (no 23); entrada, cierre y pausa con sus duraciones.
+  - Pajaritos: salen en x=737, la primera tanda abajo, y el collider sube y baja 45 px cada 40 cuadros.
+  - Hijo: arranca a los 95 cuadros, espera el giro en cada extremo, huevos desde el cuadro 34 (lastiman desde el 102), ~450 cuadros entre láseres y 184 hasta que asoma la camilla.
+  - Camilla: sigue moviéndose al abrir la boca; basura cada 40 cuadros desde y=-70; el corazón dispara un solo abanico por salida (dos en Expert), tarde, y la puntería se recorta antes de abrirlo.
+- Por qué: trazas `trace_flyingbird_20261221_{214924,215258,215431,215448}` (Regular) y C# (`FlyingBirdLevelHeart`, `Bird`, `Nurses`).
+- Archivos: `core/src/levels/wally/` (nuevos `poses.rs`, `tests/calib.rs`), `MAPA.md`, `BITACORA_IA.md`.
+- Decisiones:
+  - Simple y Expert no tienen traza: usan las mismas poses y sus valores del C#. En basura, la pausa entre tiros es `shot_delay` menos 10 cuadros (cuadra en Regular; en Expert queda sin verificar).
+  - Píldoras: se dejan `repeat_delay` 3.0 y `main_delay` 4.0 del C#; en Steam los intervalos varían (160-211 y 226-266 cuadros), al parecer por la animación de las enfermeras.
+  - Que `Head`, `Top` y `Feet` también lastimen por contacto no está comprobado.
+- Descartado: reproducir los pequeños desfases de 1-3 cuadros por tramo de Unity en la ruta del hijo (error de hasta 6 px).
+- Verificado: `cargo test --offline --release wally` 32/32; suite completa 627 pasan y 7 fallan (devil, frogs y slime_gate, iguales que antes: faltan trazas en el worktree); `sim_chlvl` 6/6; `no_std` host; `rustfmt --check`; clippy sin avisos en `wally/`; 0 warnings. No se probó jugando en consola.
+- Estado: en `feat/wally`.
+- Pendiente: conectar `player/`, `weapons/`, `combat.rs` y `update.rs` al fusionar; dibujo en `platforms/`; trazas de Simple y Expert.
+
+## 2026-12-21 20:55 · Claude · Wally Warbles (Isla 2, avion) en `levels/wally/`
+- Qué: jefe `LEVEL_WALLY = 15` con casa (huevos, láser, silbido, plumas en abanico), caída, hijo con órbita de huevos con púas y láser rosa, `BirdRevival` y camilla (corazón, píldoras, basura). Tres dificultades (`Simple` termina al morir el hijo). `WallyState` 3560 de 4224 B; `WallyView` 3128 B (`WallyPiece` 32 B, máximo 95 piezas).
+- Por qué: C# `LevelProperties.FlyingBird` y `FlyingBirdLevel*.cs` (solo lectura).
+- Archivos: `core/src/levels/wally/` (nuevo), `core/src/{levels/mod,levels/hooks,types/consts,init/level_init,init/mod,init/settings}.rs`, `MAPA.md`, `BITACORA_IA.md`.
+- Decisiones: la vida usa `BossLife` con una tabla de estados privada (no se salta la caída de la casa y `BirdRevival` espera a que el hijo pelee). `Sched` no cabe bien en el estado (780 B), así que no se usa; tampoco `PatternDeck`, `Figure8`, `AnimClip` ni `Motion::Wave`.
+- Diferencias y valores aproximados:
+  - Las plumas no salen en ninguna lista de patrones del C#: se usan como ataque del hueco por defecto del silbido. Son un abanico de vuelta completa, no `Motion::Wave`.
+  - Los pájaros pequeños no disparan (`Shoot()` está vacío en C#); el último del grupo es rosa. Lo rosa que dispara es el láser del hijo, y además hay bota rosa y media píldora rosa.
+  - Aproximadas: cajas de láser y plumas, zona que recibe daño en la casa y en la camilla, velocidad de la caída. Las animaciones son solo duraciones.
+  - El corazón no daña por contacto y es el único blanco mientras está fuera.
+  - No se portaron las torretas (`active=false`). No se comparó contra trazas de Steam.
+- Piezas para evaluar subir a LevelKit (hoy privadas en `levels/wally/`):
+  - Armas de avión contra jefe y esbirros (`pweapons.rs` + formas `Probe` en `hits.rs`), copia de `blimp/`.
+  - Paso, sonidos, intro y combate del avión (`plane.rs`), mejor en `core/src/plane/`.
+  - Inicio al azar de una lista de patrones, lectura de tablas con claves y cuenta atrás con `expired()`.
+- Enganches pendientes (al fusionar Djimmi y Wally; no se tocaron):
+  - `update.rs` ~29-39: `begin_frame` antes y `end_frame` después de `update_frame`; en ~35 no crear las chispas de `weapons::fx` en niveles de avión.
+  - `update.rs` ~161 y ~242: `super_paused` / `step_super_paused`.
+  - `update.rs` ~188-190 (hitstop): `levels::wally::sync_shrink_prev(state, held)`.
+  - `player/update.rs` ~6: `step_plane`. `combat.rs` ~31: `combat`. `weapons/bullets.rs` ~6: `update_bullets`.
+  - `weapons/loadout_step/mod.rs` ~187 (cambio de arma del avión) e `init/settings.rs` ~75 (vida con charm) y ~148 (cambio de arma pendiente): incluir `LEVEL_WALLY`.
+  - `shared/ffi_core.h`: `WallyView`, `WallyPiece`, `game_init_wally` y `wally_view` (falta también el dibujo en PC y PSP).
+  - Al conectar, quitar los `#[allow(dead_code)]` y `#[allow(unused_imports)]` de `plane.rs`, `pweapons.rs` y `mod.rs`.
+- Descartado: nada medido.
+- Verificado: `cargo test --offline --release wally` 23/23; batería completa 618 pasan y 7 fallan (`devil_gm`, `frogs_gm` x2, `slime_gate` x3, `slime_gate_tomb`): ya fallaban antes del cambio porque `core/src/tests/traces/` no está en este worktree. `sim_chlvl` (`chlvl_tests`) 6/6, 0 warnings, clippy sin avisos en `wally/`, `rustfmt --check` limpio en `wally/` (las diferencias de `levels/mod.rs` ya estaban en la base), `no_std` en host, `git diff --check`. Se probó en un contenedor Linux con copia del código; NO se compiló en Windows ni con `mipsel-sony-psp`.
+- Estado: entregado sin integrar (rama `feat/wally`).
+- Pendiente: los enganches de arriba, arte y audio, prueba en PC y PSP.
 
 ## 2026-12-21 · Antigravity · Verificar `9271f17`, fix pingüinos de Beppi (`y=-75.89`) y abrir 4 worktrees de Isla 2
 - Qué: verificado `9271f17` de Claude en Windows y PSP real (`601/601` Rust, `6/6` `sim_chlvl`, `61/61` Python sin saltos, `mipsel-sony-psp` 0 warnings), y corregido el spawn de los pingüinos de Beppi en Fase 4 (`PENGUIN_SPAWN_Y = -75.89` en `core/src/levels/clown/carousel.rs`) para que no golpeen al jugador que pasa por encima en el columpio central.
