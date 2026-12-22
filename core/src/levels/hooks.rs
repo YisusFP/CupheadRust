@@ -234,6 +234,19 @@ static WALLY: LevelHooks = LevelHooks {
     platforms_before_player: super::wally::platforms_before_player,
     x_bounds: super::wally::X_BOUNDS,
     camera_x: Some(super::wally::camera_target),
+static GRIM: LevelHooks = LevelHooks {
+    update: super::grim::update,
+    update_intro: super::grim::update_intro,
+    circle_hits: super::grim::circle_hits,
+    vulnerable: super::grim::vulnerable,
+    target_damageable: always_damageable,
+    apply_damage: super::grim::apply_damage,
+    try_parry: super::grim::try_parry,
+    hits_player: super::grim::hits_player,
+    death_progress: super::grim::death_progress,
+    platforms_before_player: super::grim::platforms_before_player,
+    x_bounds: super::grim::X_BOUNDS,
+    camera_x: Some(super::grim::camera_target),
 };
 
 pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
@@ -251,6 +264,7 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_CLOWN => Some(&CLOWN),
         LEVEL_BARONESS => Some(&BARONESS),
         LEVEL_WALLY => Some(&WALLY),
+        LEVEL_GRIM => Some(&GRIM),
         _ => None,
     }
 }

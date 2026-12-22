@@ -186,6 +186,49 @@ Plantilla:
 - Verificado: `cargo test --offline --release wally` 23/23; batería completa 618 pasan y 7 fallan (`devil_gm`, `frogs_gm` x2, `slime_gate` x3, `slime_gate_tomb`): ya fallaban antes del cambio porque `core/src/tests/traces/` no está en este worktree. `sim_chlvl` (`chlvl_tests`) 6/6, 0 warnings, clippy sin avisos en `wally/`, `rustfmt --check` limpio en `wally/` (las diferencias de `levels/mod.rs` ya estaban en la base), `no_std` en host, `git diff --check`. Se probó en un contenedor Linux con copia del código; NO se compiló en Windows ni con `mipsel-sony-psp`.
 - Estado: entregado sin integrar (rama `feat/wally`).
 - Pendiente: los enganches de arriba, arte y audio, prueba en PC y PSP.
+## 2026-12-21 · Claude · Grim Matchstick calibrado contra Steam (Normal)
+- Qué: `core/src/levels/grim/` ajustado contra `trace_dragon_20261221_215715` y `_215844` (GoldenMasterMod, Normal, leídas sin copiarlas al worktree).
+- Por qué: pedido de Yisus; la entrada anterior no tenía trazas.
+- Medido y corregido:
+  - Fase 1: `Damage/Head`, `Neck` y `Body` siguen las curvas de cada `.anim` (tablas en `boxes.rs`, cabeza y cuello rotados). Mediana del error contra Steam 0-1 px; más en los cuadros rápidos.
+  - Tiempos de fase 1 en cuadros (entrada, meteoros, anillos, descanso) con los huecos de las corrutinas.
+  - Cola: la subida, espera y bajada de Unity coincidían; faltaban los cuadros perdidos (2 antes de subir, 1 antes de bajar) y el vaivén en X del collider (-60 a -21, ciclo 0.5 s).
+  - Fase 2: cajas de `LeftSideDragon` al entrar, desfilar y plegarse; salto, caja del líder, aviso y descanso del desfile.
+  - Fase 3: las cabezas atacan en las marcas de un bucle de 90 cuadros; lanzallamas con crecimiento, caja completa y recogida; colisionador de la bola de fuego según su animación y dirección.
+  - Nubes: medio ancho del sprite 144.5. No se hunden al pisarlas.
+  - Ya coincidían: vida 1700 y umbrales, velocidades (meteoro 400, anillo 650, nube 210, bola 400, chispas 580, desfile 350), gravedad del salto 2100 y las 4 chispas nacidas en el centro de la bola.
+- Archivos: `grim/{boxes,pose}.rs` y `grim/tests/{steam,steam_boss}.rs` (nuevos); `grim/{mod,clouds,dragon,exit,heads,hits,marchers,view,tests}.rs`, `grim/tests/phases.rs`; `MAPA.md`, `BITACORA_IA.md`.
+- Decisiones: las capas `Top/Mid/BottomLayer` y `Tail/Hitbox1` son `Untagged` en la traza y no hacen daño aquí. Las cajas rotadas se prueban con `common::obb_box`.
+- Descartado: radio fijo 135 para el cuerpo (Steam usa 180 en parte de los clips).
+- Verificado: en Linux, `cargo test --offline --release` 625/625 (con las trazas copiadas solo para las pruebas de otros módulos), `sim_chlvl` 6/6, compilación `no_std` en host, `rustfmt --check`, `clippy` sin avisos en `grim/`, `git diff --check`. No probado: `mipsel-sony-psp` real ni Windows.
+- Estado: commit en `feat/grim`, sin integrar ni dibujar.
+- Pendiente: Simple y Experto sin medir en Steam (valores del C#); jugarlo cuando haya dibujo.
+- Piezas para evaluar subir a LevelKit: caja rotada (`pose::Part`, ya que `hitbox::Shape` no la tiene) y la interpolación de cajas por cuadro clave.
+
+## 2026-12-21 · Claude · Grim Matchstick (`LEVEL_GRIM = 16`) en `core/src/levels/grim/`
+- Qué: jefe completo en la simulación. Nubes continuas sobre foso (`Pit` + `Rider`), fase 1 (meteoros, anillos de los ojos con rosas parreables, cola con aviso), fase 2 (aliento y desfile de fuegos que se agachan antes de saltar), fase 3 (bolas que se parten en 4 y lanzallamas central con aviso), 3 dificultades, `GrimView` + `grim_view`, `game_init_grim`.
+- Por qué: pedido de Yisus; uno de los 4 jefes de Isla 2 en worktrees paralelos.
+- Archivos: `core/src/levels/grim/` (nuevo); `core/src/levels/{mod,hooks}.rs`, `core/src/types/consts.rs`, `core/src/init/{level_init,mod,settings}.rs`, `MAPA.md`, `BITACORA_IA.md`.
+- Decisiones:
+  - Valores de `LevelProperties.Dragon`, posiciones de `scene_level_dragon.unity` y duraciones de los `.anim`. Simple termina en la fase 2 (1200 de vida), Regular 1700 y Expert 1900.
+  - Las nubes usan las listas de alturas de Unity tal cual. Caen en tres franjas (alta, media, baja), no en tres carriles exactos.
+  - En las cadenas de meteoros de Expert la coma cuenta como un tiro hacia arriba, igual que en el C#.
+  - La partida en cuatro de las bolas es la de Regular y Expert. Las tres cabezas usan cajas propias (`HitTable`), no `Chain`: en Unity tienen un solo collider.
+  - El daño se detiene antes de saltar una fase y Grim no recibe daño mientras entra por la izquierda.
+  - Aproximado: radio de las bolas de fuego (el collider del prefab mide 1), medio ancho del sprite de las nubes, espera a la marca de ataque de las cabezas y el momento en que cada `Animator` sale de sus bucles.
+  - No hay traza de Steam de este jefe: nada está comparado con Golden Master.
+- Piezas para evaluar subir a LevelKit (escritas privadas en `grim/`):
+  - `clouds.rs`: flujo continuo de plataformas desde listas de texto (`Stream` sobre `Pool`), superficie `MovingPlatform` con su delta para `Rider`, y `can_drop_through`/`drop_through` por nivel.
+  - `clouds.rs`: revisar el foso una sola vez por cuadro aunque `platforms_before_player` se llame varias (bandera `pit_check`).
+  - `dragon.rs`: recorrer un guion de texto (`P`, `0.5`, `D0.3`) hacia `Sched`.
+- Al integrar (fuera de los archivos permitidos aquí):
+  - `core/src/player/update.rs`: abajo + salto en `LEVEL_GRIM` debe usar `levels::grim::{can_drop_through, drop_through}`.
+  - `core/src/weapons/loadout_step/mod.rs`: el suelo de `LEVEL_GRIM` debe ser `levels::grim::floor_y()`; si no, usa `GROUND_Y`.
+  - `shared/ffi_core.h` y el dibujo en C++ no existen todavía.
+- Descartado: nada medido.
+- Verificado: en Linux, `cargo test --offline --release` 614/614 (602 + 12 de Grim), con las trazas copiadas del checkout principal (el worktree no las tiene); `sim_chlvl` 6/6; compilación `no_std` en host (`--cfg target_os="psp"`, `panic=abort`); `rustfmt --check` de los archivos nuevos y tocados; `clippy` sin avisos en `grim/` (el crate ya traía un error de clippy en `tree/../forest/game/mod.rs`); `git diff --check`. No probado: `mipsel-sony-psp` real ni Windows.
+- Estado: commit en `feat/grim`, sin integrar.
+- Pendiente: integrar, dibujar y probar jugando.
 
 ## 2026-12-21 · Antigravity · Verificar `9271f17`, fix pingüinos de Beppi (`y=-75.89`) y abrir 4 worktrees de Isla 2
 - Qué: verificado `9271f17` de Claude en Windows y PSP real (`601/601` Rust, `6/6` `sim_chlvl`, `61/61` Python sin saltos, `mipsel-sony-psp` 0 warnings), y corregido el spawn de los pingüinos de Beppi en Fase 4 (`PENGUIN_SPAWN_Y = -75.89` en `core/src/levels/clown/carousel.rs`) para que no golpeen al jugador que pasa por encima en el columpio central.

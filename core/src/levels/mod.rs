@@ -11,6 +11,7 @@ pub mod devil;
 pub mod dice_gate;
 pub mod djimmi;
 pub mod frogs;
+pub mod grim;
 pub mod mausoleum;
 pub mod shmup_tutorial;
 pub mod slime;
