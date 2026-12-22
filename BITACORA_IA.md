@@ -43,6 +43,17 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 01:25 · Claude · Captain Brineybeard (`LEVEL_PIRATE = 18`) calibrado contra Steam
+- Qué: jefe nuevo en `core/src/levels/pirate/` (pirata, silbato, cañón, barril, tiburón, pulpo con tinta, perros marinos, transformación del barco, campanilla y láser hasta el K.O.), `PirateView` (708 B), `game_init_pirate`, `pirate_view` y enganches en `LevelHooks`.
+- Por qué: `LevelProperties.Pirate`, `PirateLevel*.cs`, `scene_level_pirate.unity`, prefabs y `.anim`; calibrado contra `trace_pirate_20261221_{223119,223312}` (Regular), leídas en sitio sin copiarlas.
+- Archivos: `core/src/levels/pirate/` (nuevo), `core/src/types/consts.rs`, `core/src/levels/{mod,hooks}.rs`, `core/src/init/{level_init,mod,settings}.rs`, `MAPA.md`, `BITACORA_IA.md`.
+- Decisiones: corrutinas como contadores de cuadros (los tiempos de Steam salen exactos así); estado de vida propio porque Simple tiene 7 estados y `BossLife` admite 4; la caja del salto de los perros y la x de la campanilla al disparar van como tablas medidas en Steam. `Simple` no tiene fase de barco: `LevelProperties.Pirate` Easy no define el estado `Boat`, se gana al vaciar al pirata. Las tablas de `props.rs` se generaron desde el C#.
+- Descartado: perro secreto (`SpecialHitBox` inactiva en el prefab y ausente en Steam).
+- Verificado: `cargo test --offline --release pirate` 21/21; suite completa 730 OK y 7 fallos, `--example sim_chlvl` 738 OK y 7 fallos: son los mismos 7 (devil/frogs golden master y slime_gate) que ya fallaban en esta copia antes de los cambios, por trazas que no están en ella. Compilado como `no_std` en el host (`--cfg target_os="psp"`) sin warnings; **no** se hizo el build real `mipsel-sony-psp`. `rustfmt --check` y `clippy` sin avisos en `pirate/`. Pruebas y build en una copia Linux (Rust 1.97), no en la PC.
+- Estado: entregado sin integrar (rama `feat/pirate`).
+- Pendiente al integrar (archivos fuera de mi permiso): `weapons/loadout_step` `arena_floor_y` debe devolver `pirate::FLOOR` (-241) para `LEVEL_PIRATE` (hoy usa -250); vista en `shared/ffi_core.h`, renderer, audio y argumento `--pirate` en PC. Sin medir en Steam: Simple y Experto (salen del C#), tinta en pantalla y tiempos de parry.
+- Candidatos a `LevelKit`: proyectil que orbita un punto que avanza (`boat::Orbiter`), balanceo `PingPong` + `InOutSine`, estados por vida con listas de patrones al azar (`AbstractLevelState`, más de 4), mancha de pantalla (`squid::Ink`).
+
 ## 2026-12-21 · Antigravity · Subir mejoras de Isla 2 a `plane/fight.rs` y `LevelKit`
 - Qué: promovidas a `core/src/plane/` y `core/src/levels/` las piezas repetidas/útiles de los 4 jefes de Isla 2 (sin tocar `blimp/` ni `.chlvl` v2), migrando `baroness`, `djimmi`, `wally`, `grim` y `clown`:
   - `core/src/plane/fight.rs`: arnés compartido `PlaneBoss` + `PlaneRig` + `Probe` (`Circle`/`Box`/`Obb`) + `step_plane`, `combat_step`, `update_bullets` (con `gone()`, `VFX_PEASHOT_DIE` y `blocks_bullet` para bloques sólidos), `try_whetstone`, `super_hits`. `djimmi/` y `wally/` ahora delegan `player.rs`/`plane.rs` y `pweapons.rs` ahí.
