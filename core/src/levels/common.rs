@@ -2,10 +2,13 @@
 //! Un nivel nuevo las reutiliza en vez de copiarlas (ranas ya las usa).
 #![allow(unused_imports)] // los reexportes de la biblioteca (`Pool`, `BossLife`...) aun no los usa ningun jefe
 use crate::types::*;
+pub use super::anim::{AnimClip, AnimState};
 pub use super::beam::{Beam, BeamAnchor, BeamPose, BeamSpec};
 pub use super::boss::{BossLife, DamageOutcome};
+pub use super::chain::Chain;
 pub use super::hitbox::{HitKey, HitPose, HitRole, HitTable, Hitbox, Interp, PlacedBox, Shape, ShapeKind};
 pub use super::minion::{Minion, MinionMove, MinionSpec};
+pub use super::path::{Arc, Figure8, Orbit, Path, PathMode, Waypoints};
 pub use super::pattern::PatternDeck;
 pub use super::platform::MovingPlatform;
 pub use super::proj::{Motion, Proj};
