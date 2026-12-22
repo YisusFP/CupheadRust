@@ -43,6 +43,21 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 01:54 · Codex · Segunda revisión audiovisual de Isla 2 en PC
+
+- Contrasté capturas de SDL de partidas simuladas con el export de Unity. Beppi usa los pivotes y las capas de la feria, el tren y la plataforma de helio, con separación de caballo y jinete según ClownLevelClownHorse.Separate. Agregué cinco SFX.
+- Baroness dibuja un solo minijefe por grupo de colisiones y ocho fragmentos más el centro del waffle. Revisé las poses del cupcake y la secuencia de animator_level_baroness_candycorn. Grim usa el paso del fondo de DragonLevelDragon.leave_cr, la lengua y la transformación.
+- Djimmi retira las manos según FlyingGenieLevelGenieTransform.intro_hands_cr y abre los ojos de las pirámides con los rayos. Wally usa las seis curvas de posición de bird_death para los restos de la casa y las capas superiores de camilla.
+- build_pc.bat terminó con código 0 por jefe y al cierre. Revisé 132 páginas PNG y 50 WAV estéreo a 22050 Hz. SDL con audio dummy verificó carga, eventos básicos, reintento y liberación de los cinco niveles. Siguen faltando sfx_bravo_05 y sfx_bravo_06 del banco común.
+- Pendientes de comparación con el ejecutable original en vivo, eventos de audio y tiempos de clips por actor. Las capturas usan entradas de prueba con ajustes de vida y posición para recorrer las fases. Sin cambios en fuentes Rust ni en la FFI. Sin commit.
+
+## 2026-12-22 01:24 · Codex · Isla 2 audiovisual en PC
+- Se integraron los cinco renders y sus empaquetadores con las escenas de Unity scene_level_clown, baroness, dragon, flying_genie y flying_bird. Inventario en MAPA.md.
+- Cada jefe tiene su propio identificador de carga. Los vuelos usan load_blimp_assets y blimp_draw_anim. Los atlas del combate se conservan en Retry y se liberan al salir. Los efectos básicos se deducen de las vistas y se cargan con SoundBank.
+- El giro de la torre usa un cuadro de cada seis. El desierto usa un cuadro de cada cuatro a media resolución. Se mantiene la duración original. La torre completa superaba el banco de 32 páginas.
+- build_pc.bat terminó con código 0 por jefe y en la validación final. Una ejecución intermedia encontró el binario en uso. Se conservó la partida abierta y se repitió el enlace. Se verificaron capturas SDL con entradas simuladas, 92 páginas, 45 WAV, carga, reintento, descarga y eventos básicos en SDL dummy. Faltan sfx_bravo_05 y 06 del banco común.
+- Pendientes de fidelidad. Exponer clips, tiempos y eventos de audio por jefe, transformaciones secundarias, variantes por proyectil, bucles y estados completos del avión. Sin cambios en fuentes Rust ni FFI. Entregado sin commit.
+
 ## 2026-12-21 · Antigravity · Subir mejoras de Isla 2 a `plane/fight.rs` y `LevelKit`
 - Qué: promovidas a `core/src/plane/` y `core/src/levels/` las piezas repetidas/útiles de los 4 jefes de Isla 2 (sin tocar `blimp/` ni `.chlvl` v2), migrando `baroness`, `djimmi`, `wally`, `grim` y `clown`:
   - `core/src/plane/fight.rs`: arnés compartido `PlaneBoss` + `PlaneRig` + `Probe` (`Circle`/`Box`/`Obb`) + `step_plane`, `combat_step`, `update_bullets` (con `gone()`, `VFX_PEASHOT_DIE` y `blocks_bullet` para bloques sólidos), `try_whetstone`, `super_hits`. `djimmi/` y `wally/` ahora delegan `player.rs`/`plane.rs` y `pweapons.rs` ahí.

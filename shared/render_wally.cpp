@@ -1,264 +1,146 @@
-// Render de Wally Warbles (LEVEL_WALLY, avion) en PC con formas de colores desde WallyView.
-#include "render.h"
-#include <algorithm>
-#include <cmath>
-
-namespace
+#include "render_isle2.h"
+#include "wally_atlas.h"
+#include "wally_bg_atlas.h"
+#include "render_isle2_plane.h"
+void draw_wally_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
 {
-constexpr float PI_F = 3.14159265f;
-
-void set_color(SDL_Renderer *r, uint8_t cr, uint8_t cg, uint8_t cb, uint8_t ca = 255)
-{
-    SDL_SetRenderDrawBlendMode(r, ca < 255 ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
-    SDL_SetRenderDrawColor(r, cr, cg, cb, ca);
-}
-
-void fill_rect_world(SDL_Renderer *r, float x, float y, float hw, float hh,
-                     uint8_t cr, uint8_t cg, uint8_t cb, uint8_t ca = 255)
-{
-    set_color(r, cr, cg, cb, ca);
-    SDL_FRect dst{to_screen_fx(x - hw), to_screen_fy(y + hh), hw * 2.0f * g_cam_zoom, hh * 2.0f * g_cam_zoom};
-    SDL_RenderFillRectF(r, &dst);
-}
-
-void outline_rect_world(SDL_Renderer *r, float x, float y, float hw, float hh,
-                        uint8_t cr, uint8_t cg, uint8_t cb, uint8_t ca = 255)
-{
-    set_color(r, cr, cg, cb, ca);
-    SDL_FRect dst{to_screen_fx(x - hw), to_screen_fy(y + hh), hw * 2.0f * g_cam_zoom, hh * 2.0f * g_cam_zoom};
-    SDL_RenderDrawRectF(r, &dst);
-}
-
-void fill_rot_rect(SDL_Renderer *r, float wx, float wy, float hw, float hh, float ang_rad,
-                   uint8_t cr, uint8_t cg, uint8_t cb, uint8_t ca = 255)
-{
-    const float c = std::cos(ang_rad);
-    const float s = std::sin(ang_rad);
-    const float lx[4] = {-hw, hw, hw, -hw};
-    const float ly[4] = {-hh, -hh, hh, hh};
-    SDL_Vertex v[4];
-    SDL_Color col{cr, cg, cb, ca};
-    for (int i = 0; i < 4; ++i)
-    {
-        float rx = wx + lx[i] * c - ly[i] * s;
-        float ry = wy + lx[i] * s + ly[i] * c;
-        v[i].position = {to_screen_fx(rx), to_screen_fy(ry)};
-        v[i].color = col;
-        v[i].tex_coord = {0, 0};
-    }
-    int idx[6] = {0, 1, 2, 0, 2, 3};
-    SDL_SetRenderDrawBlendMode(r, ca < 255 ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
-    SDL_RenderGeometry(r, nullptr, v, 4, idx, 6);
-}
-
-void fill_circle(SDL_Renderer *r, float wx, float wy, float rad,
-                 uint8_t cr, uint8_t cg, uint8_t cb, uint8_t ca = 255)
-{
-    const float cx = to_screen_fx(wx);
-    const float cy = to_screen_fy(wy);
-    const float sr = std::max(1.0f, rad * g_cam_zoom);
-    constexpr int SEGS = 18;
-    SDL_Vertex verts[SEGS + 1];
-    SDL_Color col{cr, cg, cb, ca};
-    verts[0].position = {cx, cy};
-    verts[0].color = col;
-    verts[0].tex_coord = {0, 0};
-    for (int i = 0; i < SEGS; ++i)
-    {
-        float ang = (2.0f * PI_F * i) / SEGS;
-        verts[i + 1].position = {cx + std::cos(ang) * sr, cy + std::sin(ang) * sr};
-        verts[i + 1].color = col;
-        verts[i + 1].tex_coord = {0, 0};
-    }
-    int indices[SEGS * 3];
-    for (int i = 0; i < SEGS; ++i)
-    {
-        indices[i * 3 + 0] = 0;
-        indices[i * 3 + 1] = i + 1;
-        indices[i * 3 + 2] = (i + 1 < SEGS) ? (i + 2) : 1;
-    }
-    SDL_SetRenderDrawBlendMode(r, ca < 255 ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
-    SDL_RenderGeometry(r, nullptr, verts, SEGS + 1, indices, SEGS * 3);
-}
-
-void outline_circle(SDL_Renderer *r, float wx, float wy, float rad,
-                    uint8_t cr, uint8_t cg, uint8_t cb, uint8_t ca = 255)
-{
-    const float cx = to_screen_fx(wx);
-    const float cy = to_screen_fy(wy);
-    const float sr = std::max(1.0f, rad * g_cam_zoom);
-    constexpr int SEGS = 18;
-    SDL_FPoint pts[SEGS + 1];
-    for (int i = 0; i <= SEGS; ++i)
-    {
-        float ang = (2.0f * PI_F * i) / SEGS;
-        pts[i] = {cx + std::cos(ang) * sr, cy + std::sin(ang) * sr};
-    }
-    set_color(r, cr, cg, cb, ca);
-    SDL_RenderDrawLinesF(r, pts, SEGS + 1);
-}
-
-void draw_sky_bg(SDL_Renderer *r, float t)
-{
-    set_color(r, 128, 198, 238);
-    SDL_RenderClear(r);
-    fill_rect_world(r, 0.0f, -240.0f, 800.0f, 150.0f, 168, 218, 246);
-    float scroll = std::fmod(t * 95.0f, 760.0f);
-    for (int i = -1; i < 3; ++i)
-    {
-        float cx = i * 760.0f - scroll;
-        fill_circle(r, cx, -190.0f, 90.0f, 248, 250, 255, 210);
-        fill_circle(r, cx + 110.0f, -210.0f, 75.0f, 242, 246, 255, 200);
-        fill_circle(r, cx + 380.0f, 170.0f, 65.0f, 248, 252, 255, 160);
-    }
-}
-
-void draw_plane_player(SDL_Renderer *r, const WallyView &v, const GameState &state)
-{
-    if (!v.plane_hidden)
-    {
-        const float sc = v.plane_shrunk ? 0.55f : 1.0f;
-        fill_rot_rect(r, v.plane_x, v.plane_y, 34.0f * sc, 15.0f * sc, -v.plane_rot, 224, 52, 48);
-        fill_rot_rect(r, v.plane_x - 6.0f * sc, v.plane_y + 12.0f * sc, 14.0f * sc, 10.0f * sc, -v.plane_rot, 244, 240, 232);
-        fill_circle(r, v.plane_x + 36.0f * sc, v.plane_y, 7.0f * sc, 255, 220, 96);
-    }
-    for (int i = 0; i < MAX_BULLETS; ++i)
-    {
-        const Bullet &b = state.bullets[i];
-        if (!b.active)
-            continue;
-        fill_rect_world(r, b.x, b.y, 16.0f, 5.0f, 110, 236, 255);
-    }
-}
-
-void draw_piece(SDL_Renderer *r, const WallyPiece &p)
-{
-    const float ang = (p.vx != 0.0f || p.vy != 0.0f) ? std::atan2(p.vy, p.vx) : 0.0f;
-    uint8_t cr = 250, cg = 220, cb = 140, ca = 255;
-    bool is_rot = false;
-    bool is_circle = true;
-    switch (p.kind)
-    {
-    case 32: // P_BIRD
-        cr = p.pink ? 255 : 238; cg = p.pink ? 74 : 212; cb = p.pink ? 204 : 68;
-        is_circle = false;
-        break;
-    case 33: // P_ORBIT_EGG
-        cr = 252; cg = 246; cb = 226;
-        break;
-    case 34: cr = 110; cg = 255; cb = 240; break; // P_EX
-    case 35: cr = 248; cg = 188; cb = 64; break;  // P_BOMB
-    case 36: cr = 255; cg = 128; cb = 40; ca = 180; break; // P_BOOM
-    case 37: cr = 255; cg = 244; cb = 96; break;  // P_BOMB_EX
-    default: // Enemy shots 1..14
-        if (p.pink) { cr = 255; cg = 74; cb = 204; }
-        else if (p.kind <= 3) { cr = 246; cg = 238; cb = 212; } // eggs / shell
-        else if (p.kind <= 5) { cr = 255; cg = 216; cb = 84; is_rot = true; is_circle = false; } // laser / feather
-        else if (p.kind == 6) { cr = 255; cg = 92; cb = 196; is_rot = true; is_circle = false; } // son laser
-        else { cr = 214; cg = 92; cb = 92; } // pills / heart shots / garbage
-        break;
-    }
-    if (p.flash)
-    {
-        cr = 255; cg = 255; cb = 255;
-    }
-    if (is_rot)
-    {
-        fill_rot_rect(r, p.x, p.y, std::max(4.0f, p.half_w), std::max(4.0f, p.half_h), ang, cr, cg, cb, ca);
-    }
-    else if (is_circle)
-    {
-        float rad = std::max(4.0f, p.half_w);
-        fill_circle(r, p.x, p.y, rad, cr, cg, cb, ca);
-        outline_circle(r, p.x, p.y, rad, p.pink ? 255 : 32, p.pink ? 200 : 28, p.pink ? 245 : 24, 220);
-    }
-    else
-    {
-        fill_rect_world(r, p.x, p.y, std::max(4.0f, p.half_w), std::max(4.0f, p.half_h), cr, cg, cb, ca);
-        outline_rect_world(r, p.x, p.y, std::max(4.0f, p.half_w), std::max(4.0f, p.half_h), p.pink ? 255 : 40, p.pink ? 200 : 32, p.pink ? 245 : 20, 220);
-    }
-}
-
-void draw_wally_bar(SDL_Renderer *r, const WallyView &v)
-{
-    if (v.max_hp <= 0.0f)
-        return;
-    const float frac = std::max(0.0f, std::min(1.0f, v.hp / v.max_hp));
-    const float w = 440.0f;
-    const float h = 14.0f;
-    const float x = (1280.0f - w) * 0.5f;
-    const float y = 20.0f;
-    set_color(r, 14, 24, 34, 225);
-    SDL_FRect bg{x - 2.0f, y - 2.0f, w + 4.0f, h + 4.0f};
-    SDL_RenderFillRectF(r, &bg);
-    if (v.hit_flash > 0.0f)
-        set_color(r, 255, 255, 255);
-    else if (v.form <= 1)
-        set_color(r, 196, 128, 68);
-    else if (v.form == 2)
-        set_color(r, 246, 212, 72);
-    else
-        set_color(r, 232, 72, 92);
-    SDL_FRect fg{x, y, w * frac, h};
-    SDL_RenderFillRectF(r, &fg);
-    set_color(r, 226, 238, 250);
-    SDL_RenderDrawRectF(r, &bg);
-}
-} // namespace
-
-void draw_wally_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
-{
-    g_cam_x = state.shake_x;
-    g_cam_y = state.shake_y;
-    g_cam_zoom = 1.0f;
-
+    using namespace wally_art;
+    namespace bg = wally_bg;
+    isle2::begin(r, s);
     WallyView v = {};
-    if (!wally_view(&state, &v))
+    if (!wally_view(&s, &v)) return;
+    const float t = s.fight_time;
+    isle2::Art a{r, assets.isle2, clips, frames, t};
+    isle2::Art b{r, assets.isle2_bg, bg::clips, bg::frames, t};
+    g_cam_x=s.shake_x;
+    auto layer = [&](int id, float speed)
     {
-        draw_sky_bg(r, state.world_time);
-        return;
+        const auto &left=b.frame(id,0,false);
+        float w=left.w+b.frame(id+1,0,false).w-2.f;
+        float x=-std::fmod(t*speed,w);
+        for (int k=-1;k<=2;++k)
+        {
+            float u=std::round(x+k*w);
+            if (u+left.ox>700 || u+left.ox+w<-700) continue;
+            b.at(id,u,0);
+            b.at(id+1,u,0);
+        }
+    };
+    layer(bg::L8A,9);
+    layer(bg::L7A,24);
+    layer(bg::L6A,46);
+    layer(bg::L5A,80);
+    layer(bg::L4A,112);
+    float x=v.x, y=v.y;
+    bool flash=v.hit_flash>0;
+    float egg=1;
+    bool feathers=false, garbage=false;
+    for (int j=0;j<v.n_pieces && j<WALLY_MAX_PIECES;++j)
+    {
+        const auto &p=v.pieces[j];
+        if (p.kind==1) egg=std::min(egg,p.t);
+        feathers |= p.kind==3;
+        garbage |= p.kind>=10 && p.kind<=13;
+    }
+    if (v.form==0)
+    {
+        if (!v.act && t<1.4166f)
+        {
+            float tm=t>0 ? t : s.world_time;
+            a.at(t>0 ? IntroFeet : Pendulum,x,y,1,tm);
+            a.at(House,x,y,1,tm);
+            a.at(t>0 ? Intro : Clock,x,y,1,tm);
+        }
+        else if (v.act==5 && (v.act_t<.6f || feathers))
+            a.at(v.act_t<.416f ? Flap : Mad,x,y,1,v.act_t,flash);
+        else
+        {
+            // FireEgg is an animation event on frame 5. act_t covers
+            // the whole volley, including the waits between eggs.
+            bool spit=v.act==2 && egg<.5f;
+            int head=spit ? Spit : v.act==3 && v.act_t<2.125f ? Gun :
+                     v.act==4 && v.act_t<2.125f ? Steam : v.act==5 ? Pant : Head;
+            float tm=spit ? egg+5.f/24 : v.act_t;
+            a.at(spit ? Barf : Feet,x,y,1,tm);
+            a.at(House,x,y,1,v.act_t,flash);
+            a.at(head,x,y,1,tm,flash);
+        }
+    }
+    else if (v.form==1)
+    {
+        float tm=std::min(v.act_t,2.37f);
+        a.at(Crash,x,y-228,1,tm,flash);
+        // bird_death enables these tracks on frame 46. Each part
+        // has its own position keys relative to the Death transform.
+        if (tm>=46.f/24)
+        {
+            auto debris=[&](int id,float dx,float dy,int frame)
+            {
+                float u=std::min(1.f,(tm*24-46)/(frame-46));
+                u=u+u*u*(1-u);
+                a.at(id,x+dx*u,y-133+(dy-95)*u,1,tm);
+            };
+            debris(Back,912,0,52);
+            debris(Bottom,12,-794,54);
+            debris(Left,-798,745,57);
+            debris(Right,773,-690,56);
+            debris(Roof,0,814,55);
+            debris(Front,-1414,0,57);
+        }
+    }
+    else if (v.form==2)
+    {
+        float d=v.son_faces_right ? -1.f : 1.f;
+        bool shooting=v.son_shoot_t>0 && v.son_shoot_t<.85f;
+        a.at(shooting ? Shoot : Son,v.son_x,v.son_y,d,shooting ? v.son_shoot_t : v.son_t,flash);
+    }
+    else
+    {
+        bool attack=v.nurse_t>=0 && v.nurse_t<.92f;
+        a.at(attack && !v.nurse_right ? ThrowA : NurseA,x,y,1,v.nurse_t);
+        a.at(attack && v.nurse_right ? ThrowB : NurseB,x,y,1,v.nurse_t);
+        int bed=Bed;
+        if (v.dead) bed=Dead;
+        else if (v.act==1) bed=garbage ? Junk : StartJunk;
+        else if (v.act==2) bed=v.heart_on ? Vomit : StartVomit;
+        a.at(bed,x,y,1,-1,flash);
+        if (v.dead)
+        {
+            a.at(Salt,x-166,y-8);
+            a.at(Pepper,x+137,y+5);
+        }
+        if (v.heart_on)
+        {
+            float d=(v.heart_faces_right ? -1.f : 1.f)*std::max(.1f,std::abs(v.heart_scale));
+            a.at(Heart,v.heart_x,v.heart_y,d,-1,flash);
+            a.at(Mouth,v.heart_x,v.heart_y,d);
+        }
+        if (bed==Vomit || bed==Junk) a.at(bed==Vomit ? VomitTop : JunkTop,x,y,1,-1,flash);
     }
 
-    draw_sky_bg(r, state.world_time);
-
-    const bool flash = v.hit_flash > 0.0f;
-    // Wally: casa (form <= 1) o camilla (form >= 3)
-    if (v.form <= 1)
+    for (int j=0;j<v.n_pieces && j<WALLY_MAX_PIECES;++j)
     {
-        uint8_t cr = flash ? 255 : 186, cg = flash ? 255 : 112, cb = flash ? 255 : 64;
-        fill_rect_world(r, v.x, v.y, 120.0f, 150.0f, cr, cg, cb, v.dead ? 140 : 255);
-        fill_circle(r, v.x - 45.0f, v.y + 10.0f, 82.0f, flash ? 255 : 214, flash ? 255 : 68, flash ? 255 : 58, v.dead ? 140 : 255);
-        outline_rect_world(r, v.x, v.y, 120.0f, 150.0f, 64, 34, 18);
+        const auto &p=v.pieces[j];
+        float px=p.x,py=p.y, angle=std::atan2(p.vy,-p.vx)*57.29578f;
+        switch (p.kind)
+        {
+        case 1: a.center(Egg,px,py); break;
+        case 2: a.center(p.vy>50 ? Shell : p.vy<-50 ? ShellC : ShellB,px,py); break;
+        case 3: a.center(p.pink ? Rose : Feather,px,py,141,0,false,false,angle); break;
+        case 4: a.center(BulletArt,px,py,155,0,false,false,angle); break;
+        case 5: a.center(Laser,px,py,115,0,false,false,angle); break;
+        case 6: case 7: a.center(p.pink ? PinkPill : Pill,px,py); break;
+        case 8: case 9: a.center(p.pink ? PinkHalf : Half,px,py); break;
+        case 10: case 11: case 12: case 13:
+            a.center(p.pink ? PinkBoot : Apple+(p.kind-10)%3,px,py,0,0,false,false,p.t*240);
+            break;
+        case 14: a.center(BulletArt,px,py,79,0,false,false,angle); break;
+        case 32: a.center(p.pink ? Pink : Bird,px,py,117,0,p.vx>0,p.flash); break;
+        case 33: a.center(Orbit,px,py,90); break;
+        }
     }
-    else if (v.form >= 3)
-    {
-        uint8_t cr = flash ? 255 : 228, cg = flash ? 255 : 232, cb = flash ? 255 : 238;
-        fill_rect_world(r, v.x, v.y, 210.0f, 70.0f, cr, cg, cb, v.dead ? 140 : 255);
-        fill_circle(r, v.x - 140.0f, v.y + 40.0f, 65.0f, flash ? 255 : 214, flash ? 255 : 68, flash ? 255 : 58);
-        outline_rect_world(r, v.x, v.y, 210.0f, 70.0f, 64, 72, 86);
-    }
-
-    // Hijo de Wally
-    if (v.son > 0)
-    {
-        fill_circle(r, v.son_x, v.son_y, 44.0f, flash ? 255 : 246, flash ? 255 : 216, flash ? 255 : 88);
-        outline_circle(r, v.son_x, v.son_y, 44.0f, 68, 48, 12);
-    }
-
-    // Corazon en fase camilla
-    if (v.heart_on)
-    {
-        float rad = std::max(18.0f, 38.0f * v.heart_scale);
-        fill_circle(r, v.heart_x, v.heart_y, rad, flash ? 255 : 255, flash ? 255 : 58, flash ? 255 : 92);
-        outline_circle(r, v.heart_x, v.heart_y, rad, 255, 224, 232);
-    }
-
-    for (uint8_t i = 0; i < v.n_pieces && i < WALLY_MAX_PIECES; ++i)
-        draw_piece(r, v.pieces[i]);
-
-    draw_plane_player(r, v, state);
-    draw_vfx(r, state, assets, false);
-
-    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
-    draw_wally_bar(r, v);
+    isle2::plane(a,assets,s,v,t,s.invuln_timer>0,34,Bomb,Boom,Magnet);
+    layer(bg::L3A,166);
+    layer(bg::L2A,210);
+    layer(bg::L1A,260);
 }

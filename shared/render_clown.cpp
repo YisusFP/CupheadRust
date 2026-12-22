@@ -1,285 +1,235 @@
-// Render de Beppi the Clown (LEVEL_CLOWN) en PC con formas de colores desde ClownView.
-#include "render.h"
-#include <algorithm>
-#include <cmath>
+#include "render_isle2.h"
+#include "clown_atlas.h"
+#include "clown_bg_atlas.h"
 
-namespace
+void draw_clown_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
 {
-constexpr float PI_F = 3.14159265f;
-constexpr float CLOWN_FLOOR_Y = -210.0f;
-constexpr float CLOWN_TRACK_Y = -156.0f;
-
-void set_color(SDL_Renderer *r, uint8_t cr, uint8_t cg, uint8_t cb, uint8_t ca = 255)
-{
-    SDL_SetRenderDrawBlendMode(r, ca < 255 ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
-    SDL_SetRenderDrawColor(r, cr, cg, cb, ca);
-}
-
-void fill_rect_world(SDL_Renderer *r, float x, float y, float hw, float hh,
-                     uint8_t cr, uint8_t cg, uint8_t cb, uint8_t ca = 255)
-{
-    set_color(r, cr, cg, cb, ca);
-    SDL_FRect dst{to_screen_fx(x - hw), to_screen_fy(y + hh), hw * 2.0f * g_cam_zoom, hh * 2.0f * g_cam_zoom};
-    SDL_RenderFillRectF(r, &dst);
-}
-
-void outline_rect_world(SDL_Renderer *r, float x, float y, float hw, float hh,
-                        uint8_t cr, uint8_t cg, uint8_t cb, uint8_t ca = 255)
-{
-    set_color(r, cr, cg, cb, ca);
-    SDL_FRect dst{to_screen_fx(x - hw), to_screen_fy(y + hh), hw * 2.0f * g_cam_zoom, hh * 2.0f * g_cam_zoom};
-    SDL_RenderDrawRectF(r, &dst);
-}
-
-void fill_circle(SDL_Renderer *r, float wx, float wy, float rad,
-                 uint8_t cr, uint8_t cg, uint8_t cb, uint8_t ca = 255)
-{
-    const float cx = to_screen_fx(wx);
-    const float cy = to_screen_fy(wy);
-    const float sr = std::max(1.0f, rad * g_cam_zoom);
-    constexpr int SEGS = 20;
-    SDL_Vertex verts[SEGS + 1];
-    int idx[SEGS * 3];
-    SDL_Color col{cr, cg, cb, ca};
-    verts[0] = {{cx, cy}, col, {0.0f, 0.0f}};
-    for (int i = 0; i < SEGS; ++i)
+    using namespace clown_art;
+    namespace bg = clown_bg;
+    isle2::begin(r, s);
+    ClownView v = {};
+    if (!clown_view(&s, &v)) return;
+    const float t = s.world_time;
+    isle2::Art a{r, assets.isle2, clips, frames, t};
+    isle2::Art b{r, assets.isle2_bg, bg::clips, bg::frames, t};
+    b.at(bg::Fair, 0, 0);
+    b.glow(bg::Lights,0,0,.55f+.45f*std::cos(t*2));
+    b.at(bg::Wheel, 316, 160, 1, -1, false, 9*t);
+    for (int j=0; j<8; ++j)
     {
-        const float a = (float)i * (2.0f * PI_F / (float)SEGS);
-        verts[i + 1] = {{cx + std::cos(a) * sr, cy + std::sin(a) * sr}, col, {0.0f, 0.0f}};
-        idx[i * 3 + 0] = 0;
-        idx[i * 3 + 1] = i + 1;
-        idx[i * 3 + 2] = (i + 1 < SEGS) ? (i + 2) : 1;
+        float angle = (j*45 - 9*t)*0.017453293f;
+        b.at(bg::Red+j%3, 316+151*std::cos(angle), 160+151*std::sin(angle));
     }
-    SDL_SetRenderDrawBlendMode(r, ca < 255 ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
-    SDL_RenderGeometry(r, nullptr, verts, SEGS + 1, idx, SEGS * 3);
-}
-
-void outline_circle(SDL_Renderer *r, float wx, float wy, float rad,
-                    uint8_t cr, uint8_t cg, uint8_t cb, uint8_t ca = 255)
-{
-    const float cx = to_screen_fx(wx);
-    const float cy = to_screen_fy(wy);
-    const float sr = std::max(1.0f, rad * g_cam_zoom);
-    constexpr int SEGS = 24;
-    SDL_FPoint pts[SEGS + 1];
-    for (int i = 0; i <= SEGS; ++i)
-    {
-        const float a = (float)i * (2.0f * PI_F / (float)SEGS);
-        pts[i] = {cx + std::cos(a) * sr, cy + std::sin(a) * sr};
-    }
-    set_color(r, cr, cg, cb, ca);
-    SDL_RenderDrawLinesF(r, pts, SEGS + 1);
-}
-
-void draw_fairground_bg(SDL_Renderer *r, const ClownView &v)
-{
-    set_color(r, 24, 21, 40);
-    SDL_RenderClear(r);
-
-    // Franjas de carpa suaves
-    for (int i = -6; i <= 6; ++i)
-    {
-        if (i % 2 == 0)
-            continue;
-        fill_rect_world(r, (float)i * 120.0f, 80.0f, 60.0f, 340.0f, 34, 28, 56, 170);
-    }
-
-    // Riel de la montana rusa (fondo de referencia)
-    set_color(r, 70, 62, 92, 160);
-    const float track_sy = to_screen_fy(CLOWN_TRACK_Y);
-    SDL_RenderDrawLineF(r, 0.0f, track_sy, 1280.0f, track_sy);
-    SDL_RenderDrawLineF(r, 0.0f, track_sy + 6.0f, 1280.0f, track_sy + 6.0f);
-
-    // Suelo de scene_level_clown (-210)
-    const float floor_sy = to_screen_fy(CLOWN_FLOOR_Y);
-    set_color(r, 56, 46, 68);
-    SDL_FRect fl{0.0f, floor_sy, 1280.0f, 720.0f - floor_sy + 4.0f};
-    SDL_RenderFillRectF(r, &fl);
-    set_color(r, 175, 148, 200);
-    SDL_RenderDrawLineF(r, 0.0f, floor_sy, 1280.0f, floor_sy);
-
-    // Semaforo de aviso del tren
-    const bool blink = ((int)(v.phase_t * 8.0f) & 1) == 0;
-    fill_rect_world(r, 580.0f, 255.0f, 18.0f, 36.0f, 36, 36, 44, 230);
-    outline_rect_world(r, 580.0f, 255.0f, 18.0f, 36.0f, 150, 150, 175, 220);
+    b.at(bg::Rim, 316, 160, 1, -1, false, 9*t);
+    b.glow(bg::WheelLight,316,160,.55f+.45f*std::sin(t*4),9*t);
+    b.at(bg::Rails, 0, 0);
+    b.glow(bg::Bulbs,0,0,.5f+.5f*std::sin(t*3));
+    b.at(bg::Off,296,-132);
     if (v.train_lights)
     {
-        fill_circle(r, 580.0f, 272.0f, 10.0f, 255, blink ? 70 : 190, 48, 245);
-        fill_circle(r, 580.0f, 238.0f, 10.0f, 255, blink ? 225 : 90, 64, 245);
+        float red=.5f+.5f*std::cos(t*18.9f);
+        b.glow(bg::Stop,296,-132,red);
+        b.glow(bg::Go,296,-132,1-red);
     }
-    else
-    {
-        fill_circle(r, 580.0f, 272.0f, 9.0f, 70, 34, 34, 200);
-        fill_circle(r, 580.0f, 238.0f, 9.0f, 70, 64, 34, 200);
-    }
-}
 
-void draw_boss_piece(SDL_Renderer *r, const ClownPiece &p, uint8_t stage)
-{
-    uint8_t cr = 224, cg = 68, cb = 74;    // Fase 0: coche chocon
-    if (stage == 1) { cr = 72; cg = 188; cb = 226; }      // Fase 1: globo
-    else if (stage == 2) { cr = 182; cg = 104; cb = 228; } // Fase 2: caballo
-    else if (stage == 3) { cr = 236; cg = 182; cb = 64; }  // Fase 3: carrusel
-    if (p.flash) { cr = 255; cg = 255; cb = 255; }
-    const uint8_t alpha = (stage == 1) ? 165 : 210;
-    if (p.circle)
+    const float x=v.x, y=v.y, dir=v.scale<0 ? -1.f : 1.f;
+    bool flash=v.hit_flash>0, spit=false, attack=false;
+    int n=std::min<int>(v.n_pieces,CLOWN_MAX_PIECES);
+    for (int j=0; j<n; ++j)
     {
-        fill_circle(r, p.x, p.y, p.half_w, cr, cg, cb, p.flash ? 230 : alpha);
-        outline_circle(r, p.x, p.y, p.half_w, 255, 245, 235, 235);
+        int k=v.pieces[j].kind;
+        spit |= k==CLOWN_PIECE_GREEN_SHOE || k==CLOWN_PIECE_GOLD_SHOE;
+        attack |= k==CLOWN_PIECE_PENGUIN && v.pieces[j].t<.4f;
     }
-    else
+    // During the last part of stage 0 the view already tracks the rising
+    // helium platform. On stage 1 it tracks the moving head instead.
+    const bool rising=v.stage==0 && v.transition>0 && v.transition<=5.34f;
+    if (v.stage==0 && !rising)
     {
-        fill_rect_world(r, p.x, p.y, p.half_w, p.half_h, cr, cg, cb, p.flash ? 230 : alpha);
-        outline_rect_world(r, p.x, p.y, p.half_w, p.half_h, 255, 245, 235, 235);
-    }
-}
-
-void draw_piece(SDL_Renderer *r, const ClownPiece &p, uint8_t stage)
-{
-    switch (p.kind)
-    {
-    case CLOWN_PIECE_BOSS:
-        draw_boss_piece(r, p, stage);
-        break;
-    case CLOWN_PIECE_SEAT:
-        fill_rect_world(r, p.x, p.y - 10.0f, p.half_w, 10.0f, 154, 112, 58, 240);
-        fill_rect_world(r, p.x, p.y - 2.0f, p.half_w, 3.0f, 250, 214, 96);
-        break;
-    case CLOWN_PIECE_TRAIN_CAR:
-        fill_rect_world(r, p.x, p.y - 16.0f, p.half_w, 16.0f, 68, 86, 128, 235);
-        fill_rect_world(r, p.x, p.y - 2.0f, p.half_w, 3.0f, 155, 215, 250);
-        break;
-    case CLOWN_PIECE_TRAIN_ENGINE:
-        fill_rect_world(r, p.x, p.y, p.half_w, p.half_h, 190, 52, 60, 225);
-        outline_rect_world(r, p.x, p.y, p.half_w, p.half_h, 255, 210, 120, 240);
-        break;
-    case CLOWN_PIECE_TRAIN_RIDER:
-        fill_rect_world(r, p.x, p.y, p.half_w, p.half_h, 236, 132, 54, 215);
-        outline_rect_world(r, p.x, p.y, p.half_w, p.half_h, 255, 230, 180, 235);
-        break;
-    case CLOWN_PIECE_TRAIN_NOSE:
-        fill_rect_world(r, p.x, p.y, p.half_w, p.half_h, 255, 92, 196, 245);
-        outline_rect_world(r, p.x, p.y, p.half_w, p.half_h, 255, 240, 250, 255);
-        break;
-    case CLOWN_PIECE_DUCK:
-    case CLOWN_PIECE_DUCK_HEAD:
-    {
-        const uint8_t alpha = (p.t > 0.0f) ? 95 : 230;
-        const uint8_t cr = p.pink ? 255 : 244;
-        const uint8_t cg = p.pink ? 96 : 212;
-        const uint8_t cb = p.pink ? 196 : 64;
-        if (p.circle)
+        if (v.transition>0)
         {
-            fill_circle(r, p.x, p.y, p.half_w, cr, cg, cb, alpha);
-            outline_circle(r, p.x, p.y, p.half_w, 255, 250, 230, alpha);
+            float elapsed=std::max(0.f,7.43f-v.transition);
+            a.at(elapsed<.75f ? Crash : Wreck,x,y,dir,elapsed);
+        }
+        else if (v.phase_t<0)
+        {
+            float intro=t-1.42f;
+            if (intro<0) a.at(Intro,x,y);
+            else if (intro<1.625f)
+            {
+                a.at(Smile,x,y,1,intro);
+                if (intro>1 && intro<1.58f) a.at(Sheen,x,y,1,intro);
+            }
+            else a.at(Ready,x,y);
         }
         else
         {
-            fill_rect_world(r, p.x, p.y, p.half_w, p.half_h, cr, cg, cb, alpha);
-            outline_rect_world(r, p.x, p.y, p.half_w, p.half_h, 255, 250, 230, alpha);
+            const int move[]={Drive,Reverse,Wind,Rush,Brake};
+            int clip=move[std::min<int>(4,v.action)];
+            float tm=v.anim_t;
+            if (v.action==3)
+            {
+                if (tm<.125f) clip=Launch;
+                else tm-=.125f;
+            }
+            if (v.action==4 && tm<.5f) a.at(Dust,x-88*dir,y+54,dir,tm);
+            a.at(clip,x,y,dir,tm,flash);
         }
-        break;
     }
-    case CLOWN_PIECE_BULB:
-        fill_circle(r, p.x, p.y, std::max(8.0f, p.half_w), 255, 240, 120, 245);
-        fill_circle(r, p.x, p.y, std::max(4.0f, p.half_w * 0.45f), 255, 255, 245, 255);
-        break;
-    case CLOWN_PIECE_DOG:
+    else if (rising || v.stage==1)
     {
-        uint8_t cr = p.pink ? 255 : 74;
-        uint8_t cg = p.pink ? 96 : 216;
-        uint8_t cb = p.pink ? 196 : 168;
-        if (p.flash) { cr = 255; cg = 255; cb = 255; }
-        fill_circle(r, p.x, p.y, p.half_w, cr, cg, cb, 230);
-        outline_circle(r, p.x, p.y, p.half_w, 240, 255, 248, 240);
-        break;
+        const float age=rising ? 1.29f-v.transition : 1.29f+v.phase_t;
+        float baseY=rising ? y : 163.f;
+        if (!rising && v.transition>0)
+        {
+            float drop=std::max(0.f,3.55f-v.transition);
+            baseY-=drop*(200+180*drop);
+        }
+        a.at(TankBase,-15,baseY-429);
+        a.at(TankL,-188,baseY-214);
+        a.at(TankR,173,baseY-231);
+        if (age>0)
+        {
+            int pipe=age<1.04f ? Extend : Pipes;
+            a.at(pipe,-484,baseY-40,-1,age);
+            a.at(pipe,460,baseY-45,1,age);
+        }
+        if (age<0) a.at(Deflated,-3,baseY-68);
+        else if (age<.875f) a.at(Inflate,-3,baseY-68,1,age);
+        else a.at(Body,-3,baseY-68);
+        a.at(TankTop,-15,baseY-429);
+        if (age>=.875f)
+        {
+            if (!rising && v.transition>0) a.at(Pop,x,y,1,3.56f-v.transition);
+            else if (age<1.29f) a.at(Rise,x,y,1,std::max(0.f,age-.875f),flash);
+            else a.at(Head,x,y,1,v.phase_t,flash);
+            a.at(Bottom,-4,baseY-68);
+        }
     }
-    case CLOWN_PIECE_PENGUIN:
+    else if (v.stage==2)
     {
-        uint8_t cr = p.flash ? 255 : 138;
-        uint8_t cg = p.flash ? 255 : 112;
-        uint8_t cb = p.flash ? 255 : 220;
-        fill_rect_world(r, p.x, p.y, p.half_w, p.half_h, cr, cg, cb, 235);
-        outline_rect_world(r, p.x, p.y, p.half_w, p.half_h, 240, 235, 255, 240);
-        break;
+        bool green=v.action==1;
+        if (v.transition>0)
+        {
+            // ClownLevelClownHorse.Separate detaches the horse just
+            // before the view starts following the falling rider.
+            float tm=4.68f-v.transition;
+            bool detach=tm>=.66667f;
+            float rise=std::max(0.f,tm-.75f);
+            float hy=detach ? 860-610*std::exp(-10*rise*rise) : y;
+            float hx=detach ? 0 : x;
+            if (tm<0)
+            {
+                a.at(Lower,x,y,dir);
+                a.at(green ? LoseGreen : LoseHorse,x,y,dir);
+                a.at(Fall,x,y,dir);
+                a.at(Tears,x,y,dir);
+            }
+            else
+            {
+                a.at(green ? DropGreen : DropHorse,hx,hy,dir,tm);
+                if (y>-660)
+                {
+                    a.at(DropLower,x,y,dir,std::min(tm,.78f));
+                    a.at(Drop,x,y,dir,std::min(tm,.78f));
+                }
+            }
+        }
+        else
+        {
+            a.at(Leg,x,y,dir);
+            a.at(green ? Green : Horse,x,y,dir);
+            a.at(green ? (spit ? GreenSpit : GreenMuzzle) : (spit ? Spit : Muzzle),x,y,dir);
+            a.at(Rider,x,y,dir,-1,flash);
+        }
     }
-    case CLOWN_PIECE_GREEN_SHOE:
-        fill_circle(r, p.x, p.y, p.half_w, 72, 232, 112, 240);
-        outline_circle(r, p.x, p.y, p.half_w, 225, 255, 230, 250);
-        break;
-    case CLOWN_PIECE_GOLD_SHOE:
-        fill_circle(r, p.x, p.y, p.half_w, 255, 206, 64, 245);
-        outline_circle(r, p.x, p.y, p.half_w, 255, 250, 220, 255);
-        break;
-    case CLOWN_PIECE_BASEBALL:
-        fill_circle(r, p.x, p.y, p.half_w, 248, 248, 248, 250);
-        outline_circle(r, p.x, p.y, p.half_w, 228, 68, 68, 255);
-        break;
-    default:
-        break;
-    }
-}
-
-void draw_clown_bar(SDL_Renderer *r, const ClownView &v)
-{
-    if (v.max_hp <= 0.0f)
-        return;
-    const float frac = std::max(0.0f, std::min(1.0f, v.hp / v.max_hp));
-    const float w = 440.0f;
-    const float h = 14.0f;
-    const float x = (1280.0f - w) * 0.5f;
-    const float y = 20.0f;
-    set_color(r, 18, 16, 28, 225);
-    SDL_FRect bg{x - 2.0f, y - 2.0f, w + 4.0f, h + 4.0f};
-    SDL_RenderFillRectF(r, &bg);
-    if (v.hit_flash > 0.0f)
-        set_color(r, 255, 255, 255);
-    else if (v.stage == 0)
-        set_color(r, 224, 68, 74);
-    else if (v.stage == 1)
-        set_color(r, 72, 188, 226);
-    else if (v.stage == 2)
-        set_color(r, 182, 104, 228);
     else
-        set_color(r, 236, 182, 64);
-    SDL_FRect fg{x, y, w * frac, h};
-    SDL_RenderFillRectF(r, &fg);
-    set_color(r, 220, 220, 238);
-    SDL_RenderDrawRectF(r, &bg);
-}
-} // namespace
-
-void draw_clown_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
-{
-    g_cam_x = state.cam_x + state.shake_x;
-    g_cam_y = state.shake_y;
-    g_cam_zoom = 1.0f;
-
-    ClownView v = {};
-    if (!clown_view(&state, &v))
     {
-        draw_fairground_bg(r, v);
-        return;
+        if (v.phase_t>=5.58f) a.at(Back,x,y+24);
+        else if (v.phase_t>=5) a.at(OpenBack,x,y+24,1,v.phase_t-5);
+        a.at(Base,x,y);
+        a.at(v.dead ? Death : attack ? Attack : Face,x,y,1,-1,flash);
+        if (!v.dead) a.at(attack ? AttackBrow : Brow,x,y);
+        if (attack) a.at(Tongue,x,y);
+        a.at(Top,x,y);
+        if (v.phase_t<5) a.at(Rising,x,y);
+        else if (v.phase_t<5.58f)
+        {
+            float tm=v.phase_t-5;
+            float dip=tm<.5f ? 15*(1-std::cos(6.2831853f*tm)) : 0;
+            a.at(Open,x,y-dip,1,tm);
+        }
+        else a.at(Canopy,x,y);
     }
-
-    draw_fairground_bg(r, v);
-
-    // Silueta tenue durante la transicion cuando no hay piezas Boss
-    if (v.transition > 0.0f && !v.dead)
+    float engine=1e5f;
+    for (int j=0;j<n;++j)
     {
-        fill_circle(r, v.x, v.y, 70.0f, 200, 190, 225, 90);
-        outline_circle(r, v.x, v.y, 70.0f, 240, 235, 255, 160);
+        const auto &p=v.pieces[j];
+        if (p.kind==CLOWN_PIECE_TRAIN_ENGINE) engine=p.x;
     }
-
-    for (uint16_t i = 0; i < v.n_pieces && i < CLOWN_MAX_PIECES; ++i)
-        draw_piece(r, v.pieces[i], v.stage);
-
-    draw_player_shadow(r, state, assets.cuphead);
-    draw_vfx(r, state, assets, true);
-    draw_player(r, state, assets.cuphead);
-    draw_bullets(r, state, assets.cuphead);
-    draw_vfx(r, state, assets, false);
-
-    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
-    draw_clown_bar(r, v);
+    // All wheels and seat backs belong behind the passengers.
+    for (int j=0;j<n;++j)
+    {
+        const auto &p=v.pieces[j];
+        if (p.kind!=CLOWN_PIECE_TRAIN_CAR) continue;
+        bool first=std::abs(p.x-engine-285)<8;
+        a.at(first ? FrontWheel : Wheels,p.x-17.7f+(first ? -2 : 1),p.y-3.1f);
+    }
+    for (int j=0;j<n;++j)
+    {
+        const auto &p=v.pieces[j];
+        if (p.kind==CLOWN_PIECE_TRAIN_RIDER)
+        {
+            a.at(ChairBack,p.x+4.7f,p.y+16.5f);
+            a.at(BackDummy,p.x+5.3f,p.y+14.8f);
+            a.at(Chair,p.x+4.7f,p.y+16.5f);
+            a.at(Dummy,p.x,p.y+15);
+        }
+    }
+    int cart=0;
+    for (int j=0; j<n; ++j)
+    {
+        const auto &p=v.pieces[j];
+        const float px=p.x, py=p.y;
+        switch (p.kind)
+        {
+        // Invert the offsets in Clown_Coaster_Main / Red. The nose
+        // animation shares the locomotive pivot, including its chomp.
+        case CLOWN_PIECE_TRAIN_ENGINE: a.at(Engine,px-62.27f,py+22.2f); break;
+        case CLOWN_PIECE_TRAIN_NOSE: a.at(Nose,px+11.6f,py-102); break;
+        case CLOWN_PIECE_TRAIN_CAR:
+        {
+            bool first=std::abs(px-engine-285)<8;
+            float cx=px-17.7f,cy=py-19.1f;
+            a.at(first ? FrontCar : cart%2 ? Blue : Cart,cx,cy);
+            ++cart;
+            break;
+        }
+        case CLOWN_PIECE_SEAT:
+            a.at(Rod,px+5.2f,py-34.5f);
+            a.at(Seat,px-2.8f,py-19.5f);
+            break;
+        case CLOWN_PIECE_DUCK:
+            a.at(p.t>0 ? (p.pink ? PinkSpin : Spin) : (p.pink ? PinkDuck : Duck),px+1.9f,py+150.26f);
+            break;
+        case CLOWN_PIECE_DUCK_HEAD:
+            if (p.t<=0) a.at(p.pink ? PinkBill : Bill,px+33.6f,py+112.48f);
+            break;
+        case CLOWN_PIECE_BULB: a.center(Bulb,px,py); break;
+        case CLOWN_PIECE_DOG:
+        {
+            float d=p.vx<0 ? -1.f : 1.f;
+            a.at(p.pink ? PinkDog : Dog,px-54.2f*d,py+12.4f,d,std::max(0.f,p.t),p.flash);
+            break;
+        }
+        case CLOWN_PIECE_PENGUIN: a.center(py>-150 ? Roll : Penguin,px,py,0,112,px<0,p.flash); break;
+        case CLOWN_PIECE_GREEN_SHOE: case CLOWN_PIECE_GOLD_SHOE:
+            a.center(p.pink ? Pink : p.kind==CLOWN_PIECE_GREEN_SHOE ? Emerald : Gold,px,py);
+            break;
+        case CLOWN_PIECE_BASEBALL: a.center(Ball,px,py,68); break;
+        }
+    }
+    isle2::ground(r,s,assets);
+    b.at(bg::Signs,0,0);
+    b.glow(bg::SignLights,0,0,.5f+.5f*std::sin(t*4));
 }

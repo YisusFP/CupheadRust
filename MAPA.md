@@ -1604,3 +1604,227 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `core/src/weapons/probe.rs` — cronómetro y conteo de proyectiles del árbol, optativos en PSP. Sin modificar GameState.
 - `platforms/psp/live_weapons.h` — reúne hasta 30 pasos de simulación por arma e intento y envía CHW al monitor de PC.
 - `core/src/levels/tree/projectiles.rs` — filtros X/Y para Spread, reutilización de candidatos y rotaciones por paso, prueba contra el recorrido original.
+
+## Isla 2 en PC
+
+- `tools/pack_isle2.py` — lectura de clips, capas de escena, atlas PNG y conversión de audio a 22050 Hz.
+- `platforms/pc/isle2_mode.h` — selección del banco por nivel para entrada y liberación.
+- `shared/render_isle2.h` — fotogramas, pivotes, reflejo, destello y jugador en tierra.
+- `shared/render_isle2_plane.h` — avión, disparos y bombas con los atlas de vuelo.
+
+### clown
+
+- `tools/pack_clown_atlas.py` — sprites y fondo.
+- `tools/pack_clown_audio.py` — música y ocho efectos.
+- `shared/clown_atlas.h` — clips y fotogramas de personajes y proyectiles.
+- `assets/clown_atlas_0.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_1.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_2.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_3.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_4.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_5.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_6.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_7.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_8.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_9.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_10.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_11.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_12.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_13.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_14.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_15.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_16.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_17.png` — página de personajes y proyectiles.
+- `shared/clown_bg_atlas.h` — clips y fotogramas de escenario.
+- `assets/clown_bg_atlas_0.png` — página de escenario.
+- `assets/clown_bg_atlas_1.png` — página de escenario.
+- `assets/clown_bg_atlas_2.png` — página de escenario.
+- `assets/audio/bgm_clown.wav` — música del combate.
+- `assets/audio/sfx_clown_0.wav` — efecto 0 de clown.
+- `assets/audio/sfx_clown_1.wav` — efecto 1 de clown.
+- `assets/audio/sfx_clown_2.wav` — efecto 2 de clown.
+- `assets/audio/sfx_clown_3.wav` — efecto 3 de clown.
+- `assets/audio/sfx_clown_4.wav` — efecto 4 de clown.
+- `assets/audio/sfx_clown_5.wav` — efecto 5 de clown.
+- `assets/audio/sfx_clown_6.wav` — efecto 6 de clown.
+- `assets/audio/sfx_clown_7.wav` — efecto 7 de clown.
+- `assets/audio/sfx_clown_8.wav` — efecto 8 de clown.
+- `assets/audio/sfx_clown_9.wav` — efecto 9 de clown.
+- `assets/audio/sfx_clown_10.wav` — efecto 10 de clown.
+- `assets/audio/sfx_clown_11.wav` — efecto 11 de clown.
+- `assets/audio/sfx_clown_12.wav` — efecto 12 de clown.
+
+### baroness
+
+- `tools/pack_baroness_atlas.py` — sprites y fondo.
+- `tools/pack_baroness_audio.py` — música y ocho efectos.
+- `shared/baroness_atlas.h` — clips y fotogramas de personajes y proyectiles.
+- `assets/baroness_atlas_0.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_1.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_10.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_11.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_12.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_13.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_14.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_15.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_16.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_17.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_18.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_19.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_20.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_21.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_22.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_23.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_24.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_25.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_2.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_3.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_4.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_5.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_6.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_7.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_8.png` — página de personajes y proyectiles.
+- `assets/baroness_atlas_9.png` — página de personajes y proyectiles.
+- `shared/baroness_bg_atlas.h` — clips y fotogramas de escenario.
+- `assets/baroness_bg_atlas_0.png` — página de escenario.
+- `assets/baroness_bg_atlas_1.png` — página de escenario.
+- `assets/baroness_bg_atlas_2.png` — página de escenario.
+- `assets/audio/bgm_baroness.wav` — música del combate.
+- `assets/audio/sfx_baroness_0.wav` — efecto 0 de baroness.
+- `assets/audio/sfx_baroness_1.wav` — efecto 1 de baroness.
+- `assets/audio/sfx_baroness_2.wav` — efecto 2 de baroness.
+- `assets/audio/sfx_baroness_3.wav` — efecto 3 de baroness.
+- `assets/audio/sfx_baroness_4.wav` — efecto 4 de baroness.
+- `assets/audio/sfx_baroness_5.wav` — efecto 5 de baroness.
+- `assets/audio/sfx_baroness_6.wav` — efecto 6 de baroness.
+- `assets/audio/sfx_baroness_7.wav` — efecto 7 de baroness.
+
+### grim
+
+- `tools/pack_grim_atlas.py` — sprites y fondo.
+- `tools/pack_grim_audio.py` — música y ocho efectos.
+- `shared/grim_atlas.h` — clips y fotogramas de personajes y proyectiles.
+- `assets/grim_atlas_0.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_1.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_10.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_11.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_12.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_13.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_14.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_15.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_16.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_17.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_18.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_19.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_20.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_21.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_22.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_23.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_24.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_25.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_2.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_3.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_4.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_5.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_6.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_7.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_8.png` — página de personajes y proyectiles.
+- `assets/grim_atlas_9.png` — página de personajes y proyectiles.
+- `shared/grim_bg_atlas.h` — clips y fotogramas de escenario.
+- `assets/grim_bg_atlas_0.png` — página de escenario.
+- `assets/grim_bg_atlas_1.png` — página de escenario.
+- `assets/grim_bg_atlas_2.png` — página de escenario.
+- `assets/grim_bg_atlas_3.png` — página de escenario.
+- `assets/grim_bg_atlas_4.png` — página de escenario.
+- `assets/grim_bg_atlas_5.png` — página de escenario.
+- `assets/grim_bg_atlas_6.png` — página de escenario.
+- `assets/grim_bg_atlas_7.png` — página de escenario.
+- `assets/grim_bg_atlas_8.png` — página de escenario.
+- `assets/grim_bg_atlas_9.png` — página de escenario.
+- `assets/audio/bgm_grim.wav` — música del combate.
+- `assets/audio/sfx_grim_0.wav` — efecto 0 de grim.
+- `assets/audio/sfx_grim_1.wav` — efecto 1 de grim.
+- `assets/audio/sfx_grim_2.wav` — efecto 2 de grim.
+- `assets/audio/sfx_grim_3.wav` — efecto 3 de grim.
+- `assets/audio/sfx_grim_4.wav` — efecto 4 de grim.
+- `assets/audio/sfx_grim_5.wav` — efecto 5 de grim.
+- `assets/audio/sfx_grim_6.wav` — efecto 6 de grim.
+- `assets/audio/sfx_grim_7.wav` — efecto 7 de grim.
+
+### djimmi
+
+- `tools/pack_djimmi_atlas.py` — sprites y fondo.
+- `tools/pack_djimmi_audio.py` — música y ocho efectos.
+- `shared/djimmi_atlas.h` — clips y fotogramas de personajes y proyectiles.
+- `assets/djimmi_atlas_0.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_1.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_10.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_11.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_12.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_13.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_14.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_15.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_16.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_17.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_18.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_19.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_20.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_21.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_22.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_2.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_3.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_4.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_5.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_6.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_7.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_8.png` — página de personajes y proyectiles.
+- `assets/djimmi_atlas_9.png` — página de personajes y proyectiles.
+- `shared/djimmi_bg_atlas.h` — clips y fotogramas de escenario.
+- `assets/djimmi_bg_atlas_0.png` — página de escenario.
+- `assets/djimmi_bg_atlas_1.png` — página de escenario.
+- `assets/djimmi_bg_atlas_2.png` — página de escenario.
+- `assets/djimmi_bg_atlas_3.png` — página de escenario.
+- `assets/djimmi_bg_atlas_4.png` — página de escenario.
+- `assets/audio/bgm_djimmi.wav` — música del combate.
+- `assets/audio/sfx_djimmi_0.wav` — efecto 0 de djimmi.
+- `assets/audio/sfx_djimmi_1.wav` — efecto 1 de djimmi.
+- `assets/audio/sfx_djimmi_2.wav` — efecto 2 de djimmi.
+- `assets/audio/sfx_djimmi_3.wav` — efecto 3 de djimmi.
+- `assets/audio/sfx_djimmi_4.wav` — efecto 4 de djimmi.
+- `assets/audio/sfx_djimmi_5.wav` — efecto 5 de djimmi.
+- `assets/audio/sfx_djimmi_6.wav` — efecto 6 de djimmi.
+- `assets/audio/sfx_djimmi_7.wav` — efecto 7 de djimmi.
+
+### wally
+
+- `tools/pack_wally_atlas.py` — sprites y fondo.
+- `tools/pack_wally_audio.py` — música y ocho efectos.
+- `shared/wally_atlas.h` — clips y fotogramas de personajes y proyectiles.
+- `assets/wally_atlas_0.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_1.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_10.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_11.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_12.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_13.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_14.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_2.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_3.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_4.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_5.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_6.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_7.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_8.png` — página de personajes y proyectiles.
+- `assets/wally_atlas_9.png` — página de personajes y proyectiles.
+- `shared/wally_bg_atlas.h` — clips y fotogramas de escenario.
+- `assets/wally_bg_atlas_0.png` — página de escenario.
+- `assets/wally_bg_atlas_1.png` — página de escenario.
+- `assets/wally_bg_atlas_2.png` — página de escenario.
+- `assets/audio/bgm_wally.wav` — música del combate.
+- `assets/audio/sfx_wally_0.wav` — efecto 0 de wally.
+- `assets/audio/sfx_wally_1.wav` — efecto 1 de wally.
+- `assets/audio/sfx_wally_2.wav` — efecto 2 de wally.
+- `assets/audio/sfx_wally_3.wav` — efecto 3 de wally.
+- `assets/audio/sfx_wally_4.wav` — efecto 4 de wally.
+- `assets/audio/sfx_wally_5.wav` — efecto 5 de wally.
+- `assets/audio/sfx_wally_6.wav` — efecto 6 de wally.
+- `assets/audio/sfx_wally_7.wav` — efecto 7 de wally.

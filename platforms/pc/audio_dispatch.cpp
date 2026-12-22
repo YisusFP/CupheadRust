@@ -1,5 +1,155 @@
 // dispatch_tick_audio: reparte los bits de sonido de un tick fijo a cada nivel (antes en main.cpp).
 #include "audio_internal.h"
+#include <algorithm>
+#include <cmath>
+
+namespace
+{
+struct Cues
+{
+    const SoundClip *bank = nullptr;
+    unsigned mask = 0, psfx = 0;
+    bool plane = false, shrunk = false;
+    int stage = 0, action = 0;
+    bool intro = false, crash = false, inflate = false;
+    unsigned spinning = 0;
+    unsigned count[64] = {};
+    void cue(int index, bool trigger) { if (trigger) mask |= 1u << index; }
+
+    template<class View> void pieces(const View &v)
+    {
+        for (size_t j=0; j<std::min<size_t>(v.n_pieces, sizeof(v.pieces)/sizeof(v.pieces[0])); ++j)
+            if (v.pieces[j].kind < 64) ++count[v.pieces[j].kind];
+    }
+};
+
+Cues isle2_cues(const GameState &state, const SoundBank &bank)
+{
+    static Cues last;
+    static int previous_level = -1;
+    static float previous_time = 0;
+    if (previous_level != state.level_id || state.world_time < previous_time)
+        last = {};
+    previous_time = state.world_time;
+    previous_level = state.level_id;
+    Cues c;
+    auto spawn = [&](int k) { return c.count[k] > last.count[k]; };
+    switch (state.level_id)
+    {
+    case LEVEL_CLOWN:
+    {
+        ClownView v = {};
+        if (!clown_view(&state, &v)) break;
+        c.bank = bank.sfx_clown;
+        c.stage = v.stage;
+        c.pieces(v);
+        c.action = v.action;
+        c.cue(0, !v.stage && c.action == 2 && last.action != 2);
+        c.cue(1, spawn(CLOWN_PIECE_TRAIN_ENGINE));
+        c.cue(2, spawn(CLOWN_PIECE_DOG));
+        c.cue(3, spawn(CLOWN_PIECE_GREEN_SHOE) || spawn(CLOWN_PIECE_GOLD_SHOE));
+        c.cue(4, spawn(CLOWN_PIECE_PENGUIN));
+        c.cue(5, c.stage == 3 && last.stage != 3);
+        c.intro = state.world_time >= 1.42f;
+        c.crash = !v.stage && v.transition > 0;
+        c.inflate = c.crash && v.transition <= 1.29f;
+        for (size_t j=0; j<std::min<size_t>(v.n_pieces,CLOWN_MAX_PIECES); ++j)
+            if (v.pieces[j].kind==CLOWN_PIECE_DUCK && v.pieces[j].t>0) ++c.spinning;
+        c.cue(6, c.inflate && !last.inflate);
+        c.cue(8, c.intro && !last.intro && !v.stage);
+        c.cue(9, !v.stage && c.action==4 && last.action!=4);
+        c.cue(10, c.crash && !last.crash);
+        c.cue(11, c.spinning > last.spinning);
+        c.cue(12, spawn(CLOWN_PIECE_BASEBALL));
+        c.cue(7, v.dead && last.action != -1);
+        if (v.dead) c.action = -1;
+        break;
+    }
+    case LEVEL_BARONESS:
+    {
+        BaronessView v = {};
+        if (!baroness_view(&state, &v)) break;
+        c.bank = bank.sfx_baroness;
+        c.stage = v.stage;
+        c.pieces(v);
+        c.action = v.gate;
+        c.cue(0, v.gate==2 && last.action!=2);
+        c.cue(1, v.gate==4 && last.action!=4);
+        c.cue(2, v.stage==2 && last.stage!=2);
+        c.cue(3, spawn(10));
+        c.cue(4, spawn(14));
+        c.cue(5, spawn(9));
+        c.cue(6, spawn(12));
+        c.cue(7, spawn(13));
+        break;
+    }
+    case LEVEL_GRIM:
+    {
+        GrimView v = {};
+        if (!grim_view(&state, &v)) break;
+        c.bank = bank.sfx_grim;
+        c.stage = v.stage;
+        c.pieces(v);
+        for (int j=0; j<v.n_pieces && j<GRIM_MAX_PIECES; ++j)
+            if (v.pieces[j].kind==6 && v.pieces[j].state==3) ++c.count[11];
+        c.cue(0,spawn(3));
+        c.cue(1,spawn(4));
+        c.cue(2,spawn(5));
+        c.cue(3,v.stage==1 && last.stage!=1);
+        c.cue(4,spawn(11));
+        c.cue(5,v.stage==2 && last.stage!=2);
+        c.cue(6,spawn(8));
+        c.cue(7,spawn(10));
+        break;
+    }
+    case LEVEL_DJIMMI:
+    {
+        DjimmiView v = {};
+        if (!djimmi_view(&state, &v)) break;
+        c.bank = bank.sfx_djimmi;
+        c.stage = v.stage;
+        c.pieces(v);
+        c.plane = true;
+        c.shrunk = v.plane_shrunk!=0;
+        c.psfx = v.psfx;
+        c.cue(0,v.stage==1 && last.stage!=1);
+        c.cue(1,spawn(12));
+        c.cue(2,spawn(6));
+        c.cue(3,spawn(2));
+        c.cue(4,spawn(16));
+        c.cue(5,spawn(4));
+        c.cue(6,spawn(19) || spawn(23));
+        c.cue(7,spawn(25));
+        break;
+    }
+    case LEVEL_WALLY:
+    {
+        WallyView v = {};
+        if (!wally_view(&state, &v)) break;
+        c.bank = bank.sfx_wally;
+        c.stage = v.stage;
+        c.pieces(v);
+        c.plane = true;
+        c.shrunk = v.plane_shrunk!=0;
+        c.psfx = v.psfx;
+        c.action = v.act;
+        c.cue(0,spawn(1));
+        c.cue(1,spawn(2));
+        c.cue(2,v.form==0 && v.act==5 && last.action!=5);
+        c.cue(3,spawn(4));
+        c.cue(4,spawn(5));
+        c.cue(5,spawn(6) || spawn(7));
+        c.cue(6,v.form>=3 && v.act==1 && last.action!=1);
+        c.cue(7,v.dead && last.action!=-1);
+        if (v.dead) c.action=-1;
+        break;
+    }
+    default: break;
+    }
+    last = c;
+    return c;
+}
+}
 
 void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameState &state,
                                 bool &prev_shoot, bool &prev_cry, KoAudio &ko, IntroAudio &intro,
@@ -49,6 +199,15 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
             bploops = bv.ploops;
         }
     }
+    const Cues cues = isle2_cues(state, bank);
+    if (cues.plane)
+    {
+        blimp_engine = true;
+        blimp_shrunk = cues.shrunk;
+        bpsfx = cues.psfx;
+        for (const auto &shot : state.bullets)
+            if (shot.active && std::abs(shot.x - state.x) < 220.f) bploops |= 1;
+    }
     static uint32_t s_blimp_loops = 0;
     static const SoundClip *s_blimp_loop_clip[32] = {};
     static bool s_blimp_shrunk = false;
@@ -64,7 +223,7 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
             c = nullptr;
         s_blimp_engine = false;
         s_blimp_tick = false;
-        if (state.level_id == LEVEL_BLIMP)
+        if (state.level_id == LEVEL_BLIMP || cues.plane)
             prev_shoot = false; // el bucle de disparo tambien se corto
     }
     const bool blimp_tick = (blimp_super == 2); // PlaneSuperBomb: PlayLoop en EndIntroAnimation, Stop en Fire
@@ -77,7 +236,7 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
     const SoundClip *wloop = is_plane_lvl ? nullptr : weapon_sfx_loop(state, wsfx, &bank.sfx_shoot_loop, &wloop_vol);
     if (!prev_shoot)
         s_wloop = nullptr; // la voz 0 se corto (reinicio, cambio de nivel)
-    bool is_shooting = (state.level_id == LEVEL_BLIMP) ? (bploops & 1) != 0 : wloop != nullptr;
+    bool is_shooting = is_plane_lvl ? (bploops & 1) != 0 : wloop != nullptr;
     bool shoot_changed = (is_shooting != prev_shoot) || (!is_plane_lvl && wloop != s_wloop);
 
     // VeggiesLevelOnion.StopCrying(): el llanto se corta al entrar en Sad_Cry_Break
@@ -97,16 +256,18 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
     bool blimp_changed = (bflags != 0) || (bpsfx != 0) || (bloops != s_blimp_loops) || (blimp_shrunk != s_blimp_shrunk) ||
                          (blimp_engine != s_blimp_engine) || (blimp_super != s_blimp_super) || (blimp_tick != s_blimp_tick);
 
-    bool lock = (flags != 0) || (dflags != 0) || (p3flags != 0) || (sflags != 0) || (wflags != 0) || (fflags != 0) || blimp_changed || shoot_changed;
+    bool lock = cues.mask || (flags != 0) || (dflags != 0) || (p3flags != 0) || (sflags != 0) || (wflags != 0) || (fflags != 0) || blimp_changed || shoot_changed;
     if (lock && audio.dev)
         SDL_LockAudioDevice(audio.dev);
 
+    for (int k=0; k<13; ++k)
+        if (cues.mask & (1u << k)) play_clip(audio, cues.bank[k], 0.65f);
     play_ground_sfx(audio, bank, state, flags);
     play_devil_sfx(audio, bank, state, dflags, p3flags);
     play_frogs_sfx(audio, bank, fflags, floops);
     play_flower_sfx(audio, bank, state, wflags);
     play_slime_sfx(audio, bank, state, sflags);
-    if (state.level_id == LEVEL_BLIMP || s_blimp_loops != 0 || s_blimp_engine || s_blimp_tick)
+    if (is_plane_lvl || s_blimp_loops != 0 || s_blimp_engine || s_blimp_tick)
     {
         // Hilda Berg: bits 0..26 corresponden a BLIMP_SFX[0..26]; los loops activos van en bloops.
         for (int k = 0; k < 27; ++k)
@@ -128,7 +289,7 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
             }
         }
         s_blimp_loops = bloops;
-        if (state.level_id == LEVEL_BLIMP && blimp_shrunk != s_blimp_shrunk)
+        if (is_plane_lvl && blimp_shrunk != s_blimp_shrunk)
         {
             const int idx = blimp_shrunk ? 28 : 30; // plane_shrink / plane_expand
             play_variant(audio, bank.sfx_blimp[idx], BLIMP_SFX[idx].count, BLIMP_SFX[idx].vol * 0.62f);
@@ -163,7 +324,7 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
     }
     if (shoot_changed)
     {
-        if (state.level_id == LEVEL_BLIMP)
+        if (state.level_id == LEVEL_BLIMP || cues.plane)
         {
             audio_set_shoot_loop_unlocked(&audio, &bank.sfx_blimp_plane[BLIMP_PLANE_FIRE_LOOP][0], is_shooting,
                                           BLIMP_PLANE_SFX[BLIMP_PLANE_FIRE_LOOP].vol);

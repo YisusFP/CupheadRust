@@ -1,5 +1,6 @@
 // enter_mode: carga y prepara cada escena (assets, estado del core, musica y dificultad).
 #include "app.h"
+#include "isle2_mode.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -132,7 +133,8 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
     else
     {
         ensure_bank(app);
-        uint8_t want_kind = (app.mode == MODE_DEVIL) ? 2 : (app.mode == MODE_SLIME) ? 3 : (app.mode == MODE_FROGS) ? 4 : (app.mode == MODE_FLOWER) ? 5 : (app.mode == MODE_BLIMP || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY) ? 6 : (app.mode == MODE_FOREST) ? 7 : (app.mode == MODE_TREE) ? 8 : 1;
+        const uint8_t island = isle2_kind(app.mode);
+        uint8_t want_kind = island ? island : (app.mode == MODE_DEVIL) ? 2 : (app.mode == MODE_SLIME) ? 3 : (app.mode == MODE_FROGS) ? 4 : (app.mode == MODE_FLOWER) ? 5 : (app.mode == MODE_BLIMP || app.mode == MODE_SHMUP_TUTORIAL) ? 6 : (app.mode == MODE_FOREST) ? 7 : (app.mode == MODE_TREE) ? 8 : 1;
         if (app.level_assets_loaded && (app.level_is_mugman != is_mugman || app.loaded_level_kind != want_kind))
         {
             free_level_assets(app.assets);
@@ -143,10 +145,11 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         {
             app.assets = (app.mode == MODE_DEVIL)
                 ? load_devil_assets(app.renderer, is_mugman)
+                : island ? load_isle2_assets(app.renderer, island, is_mugman)
                 : (app.mode == MODE_SLIME) ? load_slime_assets(app.renderer, is_mugman)
                 : (app.mode == MODE_FROGS) ? load_frogs_assets(app.renderer, is_mugman)
                 : (app.mode == MODE_FLOWER) ? load_flower_assets(app.renderer, is_mugman)
-                : (app.mode == MODE_BLIMP || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY) ? load_blimp_assets(app.renderer, is_mugman)
+                : (app.mode == MODE_BLIMP || app.mode == MODE_SHMUP_TUTORIAL) ? load_blimp_assets(app.renderer, is_mugman)
                 : (app.mode == MODE_FOREST) ? load_forest_assets(app.renderer, is_mugman)
                 : (app.mode == MODE_TREE) ? load_tree_assets(app.renderer, is_mugman)
                                        : load_level_assets(app.renderer, is_mugman);
@@ -280,6 +283,11 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
             : (app.mode == MODE_SLIME) ? "assets/audio/bgm_slime.wav"
             : (app.mode == MODE_FROGS) ? "assets/audio/bgm_frogs.wav"
             : (app.mode == MODE_FLOWER) ? "assets/audio/bgm_flower.wav"
+            : (app.mode == MODE_CLOWN) ? "assets/audio/bgm_clown.wav"
+            : (app.mode == MODE_BARONESS) ? "assets/audio/bgm_baroness.wav"
+            : (app.mode == MODE_GRIM) ? "assets/audio/bgm_grim.wav"
+            : (app.mode == MODE_DJIMMI) ? "assets/audio/bgm_djimmi.wav"
+            : (app.mode == MODE_WALLY) ? "assets/audio/bgm_wally.wav"
             : (app.mode == MODE_BLIMP) ? "assets/audio/bgm_flying_blimp.wav"
             : (app.mode == MODE_SHMUP_TUTORIAL) ? "assets/audio/bgm_tutorial.wav"
             : (app.mode == MODE_FOREST) ? "assets/audio/bgm_forest.wav"

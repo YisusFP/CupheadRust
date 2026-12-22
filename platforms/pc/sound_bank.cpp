@@ -216,11 +216,21 @@ SoundBank load_sound_bank()
     bank.sfx_super_beam_end = load_wav("assets/audio/sfx_super_beam_end.wav");
     bank.sfx_super_beam_hit = load_wav("assets/audio/sfx_super_beam_hit.wav");
     load_variant_set(bank.sfx_bravo, 4, "assets/audio/sfx_bravo_01.wav", "assets/audio/sfx_bravo_%02d.wav", 4);
+    load_variant_set(bank.sfx_clown, 13, "assets/audio/sfx_clown_0.wav", "assets/audio/sfx_clown_%d.wav", 1);
+    load_variant_set(bank.sfx_baroness, 8, "assets/audio/sfx_baroness_0.wav", "assets/audio/sfx_baroness_%d.wav", 1);
+    load_variant_set(bank.sfx_grim, 8, "assets/audio/sfx_grim_0.wav", "assets/audio/sfx_grim_%d.wav", 1);
+    load_variant_set(bank.sfx_djimmi, 8, "assets/audio/sfx_djimmi_0.wav", "assets/audio/sfx_djimmi_%d.wav", 1);
+    load_variant_set(bank.sfx_wally, 8, "assets/audio/sfx_wally_0.wav", "assets/audio/sfx_wally_%d.wav", 1);
     return bank;
 }
 
 void free_sound_bank(SoundBank &bank)
 {
+    free_variant_set(bank.sfx_clown);
+    free_variant_set(bank.sfx_baroness);
+    free_variant_set(bank.sfx_grim);
+    free_variant_set(bank.sfx_djimmi);
+    free_variant_set(bank.sfx_wally);
     free_variant_set(bank.sfx_jump);
     free_variant_set(bank.sfx_dash);
     free_wav(&bank.sfx_shoot);

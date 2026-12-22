@@ -1,4 +1,14 @@
 #include "assets.h"
+#include "wally_atlas.h"
+#include "wally_bg_atlas.h"
+#include "djimmi_atlas.h"
+#include "djimmi_bg_atlas.h"
+#include "grim_atlas.h"
+#include "grim_bg_atlas.h"
+#include "baroness_atlas.h"
+#include "baroness_bg_atlas.h"
+#include "clown_atlas.h"
+#include "clown_bg_atlas.h"
 #include "slime_rays.h"
 #include <algorithm>
 #include <atomic>
@@ -685,6 +695,7 @@ void reload_retry_assets(SDL_Renderer *r, Assets &assets)
         blimp_assets_initial(r, assets);
         return;
     }
+    if (g_loaded_level >= LEVEL_CLOWN && g_loaded_level <= LEVEL_GRIM) return;
     if (g_loaded_level == LEVEL_SLIME)
         return;
     free_atlas_staggered(assets.onion, ONION_ATLAS_PAGES, ONION_ATLAS_PAGES);
@@ -698,6 +709,48 @@ void reload_retry_assets(SDL_Renderer *r, Assets &assets)
     g_phase_loaded[2] = false;
     g_dirt_loaded = true;
     g_radish_loaded = false;
+}
+
+Assets load_isle2_assets(SDL_Renderer *r, uint8_t level, bool mugman)
+{
+    Assets a = {};
+    if (level == LEVEL_DJIMMI || level == LEVEL_WALLY)
+        a = load_blimp_assets(r, mugman);
+    else
+    {
+        load_atlas_pages(r, a.cuphead, CUPHEAD_ATLAS_PAGES, CUPHEAD_ATLAS, mugman);
+        a.hud = load_sprite(r, "assets/hud_atlas.png");
+        load_atlas_pages(r, a.explo, EXPLO_ATLAS_PAGES, EXPLO_ATLAS);
+        load_atlas_pages(r, a.ui, UI_ATLAS_PAGES, UI_ATLAS);
+        a.film_grain = load_film_grain(r);
+    }
+    switch (level)
+    {
+    case LEVEL_CLOWN:
+        load_atlas_pages(r, a.isle2, clown_art::pages, atlas_spec("assets/clown_atlas_%d.png", clown_art::frames));
+        load_atlas_pages(r, a.isle2_bg, clown_bg::pages, atlas_spec("assets/clown_bg_atlas_%d.png", clown_bg::frames));
+        break;
+    case LEVEL_BARONESS:
+        load_atlas_pages(r, a.isle2, baroness_art::pages, atlas_spec("assets/baroness_atlas_%d.png", baroness_art::frames));
+        load_atlas_pages(r, a.isle2_bg, baroness_bg::pages, atlas_spec("assets/baroness_bg_atlas_%d.png", baroness_bg::frames));
+        break;
+    case LEVEL_GRIM:
+        load_atlas_pages(r, a.isle2, grim_art::pages, atlas_spec("assets/grim_atlas_%d.png", grim_art::frames));
+        load_atlas_pages(r, a.isle2_bg, grim_bg::pages, atlas_spec("assets/grim_bg_atlas_%d.png", grim_bg::frames));
+        break;
+    case LEVEL_DJIMMI:
+        load_atlas_pages(r, a.isle2, djimmi_art::pages, atlas_spec("assets/djimmi_atlas_%d.png", djimmi_art::frames));
+        load_atlas_pages(r, a.isle2_bg, djimmi_bg::pages, atlas_spec("assets/djimmi_bg_atlas_%d.png", djimmi_bg::frames));
+        break;
+    case LEVEL_WALLY:
+        load_atlas_pages(r, a.isle2, wally_art::pages, atlas_spec("assets/wally_atlas_%d.png", wally_art::frames));
+        load_atlas_pages(r, a.isle2_bg, wally_bg::pages, atlas_spec("assets/wally_bg_atlas_%d.png", wally_bg::frames));
+        break;
+    default: break;
+    }
+    g_loaded_level = level;
+    g_end_loaded = false;
+    return a;
 }
 
 Assets load_blimp_assets(SDL_Renderer *r, bool mugman_palette)
@@ -781,6 +834,8 @@ Assets load_tree_assets(SDL_Renderer *r, bool mugman_palette)
 void free_level_assets(Assets &assets)
 {
     stop_preloader();
+    free_atlas_staggered(assets.isle2, 32, 32);
+    free_atlas_staggered(assets.isle2_bg, 32, 32);
     free_atlas_staggered(assets.cuphead, CUPHEAD_ATLAS_PAGES + 1, CUPHEAD_ATLAS_PAGES + 1);
     free_sprite(assets.hud);
     free_sprite(assets.veggies_bg);

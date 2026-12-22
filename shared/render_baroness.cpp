@@ -1,249 +1,187 @@
-// Render de Baroness von Bon Bon (LEVEL_BARONESS) en PC con formas de colores desde BaronessView.
-#include "render.h"
-#include <algorithm>
-#include <cmath>
+#include "render_isle2.h"
+#include "baroness_atlas.h"
+#include "baroness_bg_atlas.h"
 
-namespace
+void draw_baroness_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
 {
-constexpr float PI_F = 3.14159265f;
-constexpr float BARONESS_FLOOR_Y = -250.0f;
-
-void set_color(SDL_Renderer *r, uint8_t cr, uint8_t cg, uint8_t cb, uint8_t ca = 255)
-{
-    SDL_SetRenderDrawBlendMode(r, ca < 255 ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
-    SDL_SetRenderDrawColor(r, cr, cg, cb, ca);
-}
-
-void fill_rect_world(SDL_Renderer *r, float x, float y, float hw, float hh,
-                     uint8_t cr, uint8_t cg, uint8_t cb, uint8_t ca = 255)
-{
-    set_color(r, cr, cg, cb, ca);
-    SDL_FRect dst{to_screen_fx(x - hw), to_screen_fy(y + hh), hw * 2.0f * g_cam_zoom, hh * 2.0f * g_cam_zoom};
-    SDL_RenderFillRectF(r, &dst);
-}
-
-void outline_rect_world(SDL_Renderer *r, float x, float y, float hw, float hh,
-                        uint8_t cr, uint8_t cg, uint8_t cb, uint8_t ca = 255)
-{
-    set_color(r, cr, cg, cb, ca);
-    SDL_FRect dst{to_screen_fx(x - hw), to_screen_fy(y + hh), hw * 2.0f * g_cam_zoom, hh * 2.0f * g_cam_zoom};
-    SDL_RenderDrawRectF(r, &dst);
-}
-
-void fill_circle(SDL_Renderer *r, float wx, float wy, float rad,
-                 uint8_t cr, uint8_t cg, uint8_t cb, uint8_t ca = 255)
-{
-    const float cx = to_screen_fx(wx);
-    const float cy = to_screen_fy(wy);
-    const float sr = std::max(1.0f, rad * g_cam_zoom);
-    constexpr int SEGS = 20;
-    SDL_Vertex verts[SEGS + 1];
-    SDL_Color col{cr, cg, cb, ca};
-    verts[0].position = {cx, cy};
-    verts[0].color = col;
-    verts[0].tex_coord = {0, 0};
-    for (int i = 0; i < SEGS; ++i)
-    {
-        float ang = (2.0f * PI_F * i) / SEGS;
-        verts[i + 1].position = {cx + std::cos(ang) * sr, cy + std::sin(ang) * sr};
-        verts[i + 1].color = col;
-        verts[i + 1].tex_coord = {0, 0};
-    }
-    int indices[SEGS * 3];
-    for (int i = 0; i < SEGS; ++i)
-    {
-        indices[i * 3 + 0] = 0;
-        indices[i * 3 + 1] = i + 1;
-        indices[i * 3 + 2] = (i + 1 < SEGS) ? (i + 2) : 1;
-    }
-    SDL_SetRenderDrawBlendMode(r, ca < 255 ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
-    SDL_RenderGeometry(r, nullptr, verts, SEGS + 1, indices, SEGS * 3);
-}
-
-void outline_circle(SDL_Renderer *r, float wx, float wy, float rad,
-                    uint8_t cr, uint8_t cg, uint8_t cb, uint8_t ca = 255)
-{
-    const float cx = to_screen_fx(wx);
-    const float cy = to_screen_fy(wy);
-    const float sr = std::max(1.0f, rad * g_cam_zoom);
-    constexpr int SEGS = 20;
-    SDL_FPoint pts[SEGS + 1];
-    for (int i = 0; i <= SEGS; ++i)
-    {
-        float ang = (2.0f * PI_F * i) / SEGS;
-        pts[i] = {cx + std::cos(ang) * sr, cy + std::sin(ang) * sr};
-    }
-    set_color(r, cr, cg, cb, ca);
-    SDL_RenderDrawLinesF(r, pts, SEGS + 1);
-}
-
-void draw_sugarland_bg(SDL_Renderer *r, const BaronessView &v)
-{
-    // Cielo pastel de Sugarland
-    set_color(r, 245, 204, 218);
-    SDL_RenderClear(r);
-    fill_rect_world(r, g_cam_x, 210.0f, 900.0f, 180.0f, 250, 224, 232);
-
-    // Colinas de dulce al fondo
-    fill_circle(r, -520.0f, -190.0f, 260.0f, 212, 166, 198);
-    fill_circle(r, 0.0f, -210.0f, 240.0f, 226, 178, 206);
-    fill_circle(r, 520.0f, -190.0f, 260.0f, 212, 166, 198);
-
-    // Silueta del castillo cuando no esta en persecucion
-    if (v.stage < 2)
-    {
-        fill_rect_world(r, 510.0f, 40.0f, 150.0f, 290.0f, 198, 134, 156);
-        fill_rect_world(r, 480.0f, -135.0f, 70.0f, 115.0f, (v.gate == 3) ? 48 : 148, (v.gate == 3) ? 24 : 92, (v.gate == 3) ? 42 : 114);
-        outline_rect_world(r, 510.0f, 40.0f, 150.0f, 290.0f, 128, 72, 92);
-    }
-
-    // Suelo de Sugarland (-250)
-    fill_rect_world(r, 0.0f, BARONESS_FLOOR_Y - 120.0f, 1200.0f, 120.0f, 168, 98, 118);
-    fill_rect_world(r, 0.0f, BARONESS_FLOOR_Y - 4.0f, 1200.0f, 4.0f, 246, 218, 228);
-
-    // Limites de la arena (-700 .. 432)
-    outline_rect_world(r, -134.0f, 40.0f, 566.0f, 290.0f, 160, 108, 128, 90);
-}
-
-void draw_shape(SDL_Renderer *r, const BaronessPiece &p, uint8_t cr, uint8_t cg, uint8_t cb, uint8_t ca = 255)
-{
-    if (p.circle)
-    {
-        fill_circle(r, p.x, p.y, p.half_w, cr, cg, cb, ca);
-        outline_circle(r, p.x, p.y, p.half_w, p.pink ? 255 : 28, p.pink ? 190 : 18, p.pink ? 245 : 32, 230);
-    }
-    else
-    {
-        fill_rect_world(r, p.x, p.y, p.half_w, p.half_h, cr, cg, cb, ca);
-        outline_rect_world(r, p.x, p.y, p.half_w, p.half_h, p.pink ? 255 : 28, p.pink ? 190 : 18, p.pink ? 245 : 32, 230);
-    }
-}
-
-void draw_piece(SDL_Renderer *r, const BaronessPiece &p, bool flash)
-{
-    if (p.kind == 1) // Platform
-    {
-        fill_rect_world(r, p.x, p.y, p.half_w, p.half_h, 248, 232, 200);
-        fill_rect_world(r, p.x, p.y + p.half_h - 6.0f, p.half_w, 6.0f, 228, 86, 124);
-        outline_rect_world(r, p.x, p.y, p.half_w, p.half_h, 118, 64, 78);
-        return;
-    }
-    if (p.kind == 5) // Husk
-    {
-        fill_circle(r, p.x, p.y, 44.0f, 160, 148, 158, 150);
-        outline_circle(r, p.x, p.y, 44.0f, 235, 225, 235, 190);
-        return;
-    }
-
-    uint8_t cr = 220, cg = 80, cb = 140, ca = 255;
-    switch (p.kind)
-    {
-    case 2: // Baroness asomada
-        cr = 232; cg = 72; cb = 118;
-        break;
-    case 3: // ChaseBaroness
-        cr = 236; cg = 58; cb = 108;
-        break;
-    case 4: // CastleWall
-        cr = 186; cg = 112; cb = 136; ca = 210;
-        break;
-    case 6: // Mini (1..5)
-        switch (p.variant)
-        {
-        case 1: cr = 228; cg = 92; cb = 168; break;  // Gumball
-        case 2: cr = 228; cg = 178; cb = 92; break;  // Waffle
-        case 3: cr = 250; cg = 174; cb = 46; break;  // Candy Corn
-        case 4: cr = 236; cg = 118; cb = 172; break; // Cupcake
-        case 5: cr = 68; cg = 158; cb = 226; break;  // Jawbreaker
-        default: cr = 210; cg = 90; cb = 130; break;
-        }
-        break;
-    case 7: // MiniJawbreaker
-        cr = 92; cg = 186; cb = 248;
-        break;
-    case 8: // MiniCandyCorn
-        cr = 255; cg = 216; cb = 74;
-        break;
-    case 9: // Jellybean
-        cr = p.pink ? 255 : 94; cg = p.pink ? 86 : 212; cb = p.pink ? 204 : 112;
-        break;
-    case 10: // Bunch
-        cr = p.pink ? 255 : 244; cg = p.pink ? 74 : 122; cb = p.pink ? 196 : 158;
-        break;
-    case 11: // Gumball shot
-        cr = p.pink ? 255 : 196; cg = p.pink ? 84 : 74; cb = p.pink ? 204 : 218;
-        break;
-    case 12: // Splash
-        cr = 252; cg = 148; cb = 188;
-        break;
-    case 13: // TossedHead
-        cr = 238; cg = 62; cb = 96;
-        break;
-    case 14: // Peppermint (parryable)
-        cr = 255; cg = 72; cb = 186;
-        break;
-    default:
-        break;
-    }
-    if (flash && (p.kind == 2 || p.kind == 3 || p.kind == 6))
-    {
-        cr = 255; cg = 255; cb = 255;
-    }
-    draw_shape(r, p, cr, cg, cb, ca);
-}
-
-void draw_baroness_bar(SDL_Renderer *r, const BaronessView &v)
-{
-    if (v.max_hp <= 0.0f)
-        return;
-    const float frac = std::max(0.0f, std::min(1.0f, v.hp / v.max_hp));
-    const float w = 440.0f;
-    const float h = 14.0f;
-    const float x = (1280.0f - w) * 0.5f;
-    const float y = 20.0f;
-    set_color(r, 24, 14, 24, 225);
-    SDL_FRect bg{x - 2.0f, y - 2.0f, w + 4.0f, h + 4.0f};
-    SDL_RenderFillRectF(r, &bg);
-    if (v.hit_flash > 0.0f)
-        set_color(r, 255, 255, 255);
-    else if (v.stage == 0)
-        set_color(r, 238, 108, 152);
-    else if (v.stage == 1)
-        set_color(r, 244, 174, 86);
-    else
-        set_color(r, 214, 58, 92);
-    SDL_FRect fg{x, y, w * frac, h};
-    SDL_RenderFillRectF(r, &fg);
-    set_color(r, 245, 224, 236);
-    SDL_RenderDrawRectF(r, &bg);
-}
-} // namespace
-
-void draw_baroness_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
-{
-    g_cam_x = state.cam_x + state.shake_x;
-    g_cam_y = state.shake_y;
-    g_cam_zoom = 1.0f;
-
+    using namespace baroness_art;
+    namespace bg = baroness_bg;
+    isle2::begin(r, s);
     BaronessView v = {};
-    if (!baroness_view(&state, &v))
+    if (!baroness_view(&s, &v)) return;
+    const float t = s.fight_time;
+    isle2::Art a{r, assets.isle2, clips, frames, t};
+    isle2::Art b{r, assets.isle2_bg, bg::clips, bg::frames, t};
+    const float scroll = v.stage>=2 ? v.chase_t*180 : 0;
+    auto tile = [&](int id,float x,float y,float speed)
     {
-        draw_sugarland_bg(r, v);
-        return;
+        float w=b.frame(id,0,false).w-2.f;
+        x=std::fmod(x+speed*scroll,w);
+        for (int j=-2;j<=2;++j) b.at(id,x+j*w,y);
+    };
+    tile(bg::Sky,-85,123,0.05f);
+    b.at(bg::Clouds,0,0);
+    tile(bg::Far,-771,59,0.12f);
+    tile(bg::Near,-473,79,0.23f);
+    for (int j=-1;j<=1;++j)
+    {
+        float hx=std::fmod(scroll*0.4f,2279.f)-736+2279*j;
+        b.at(bg::HillsA,hx,89);
+        b.at(bg::HillsB,hx,89);
     }
-
-    draw_sugarland_bg(r, v);
-
-    const bool flash = v.hit_flash > 0.0f;
-    for (uint16_t i = 0; i < v.n_pieces && i < BARONESS_MAX_PIECES; ++i)
-        draw_piece(r, v.pieces[i], flash);
-
-    draw_player_shadow(r, state, assets.cuphead);
-    draw_vfx(r, state, assets, true);
-    draw_player(r, state, assets.cuphead);
-    draw_bullets(r, state, assets.cuphead);
-    draw_vfx(r, state, assets, false);
-
-    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
-    draw_baroness_bar(r, v);
+    tile(bg::Fence,-661,-142,0.8f);
+    int n=std::min<int>(v.n_pieces,BARONESS_MAX_PIECES);
+    bool flash=v.hit_flash>0;
+    float x=186,y=11;
+    int miniCount=0;
+    for (int j=0;j<n;++j)
+    {
+        if (v.pieces[j].kind==4) x=v.pieces[j].x-358;
+        if (v.pieces[j].kind==6) ++miniCount;
+    }
+    bool drawn=false;
+    if (v.stage>=2) tile(bg::Floor,-1617,-269,1);
+    if (v.stage>=2)
+    {
+        a.at(Arms,x,y);
+        a.at(Mouth,x,y);
+        a.at(ChaseBottom,x,y);
+        a.at(Chase,x,y);
+        a.at(Teeth,x,y);
+        a.at(ChaseTop,x,y);
+        if (!v.dead)
+        {
+            a.at(Lady,x,y,1,-1,flash);
+            a.at(Hat,x,y,1,-1,flash);
+        }
+        else a.center(Dead,x+250,168);
+        a.at(Front,x,y);
+    }
+    else
+    {
+        bool open=v.gate==3;
+        // The long preparation includes the queen's tantrum. Only the
+        // final ten frames belong to the opening gate.
+        float opening=v.gate==2 ? v.gate_t-3.4f : s.world_time-3.48f;
+        bool openingNow=(v.gate==2 || !v.gate) && opening>=0;
+        a.at(Wall,x,y);
+        if (openingNow || v.gate==4)
+        {
+            float tm=std::min(.405f,openingNow ? opening : v.gate_t);
+            a.at(openingNow ? OpeningBlack : CloseBlack,x,y,1,tm);
+            a.at(openingNow ? Opening : Close,x,y,1,tm);
+        }
+        else
+        {
+            a.at(open ? Door : Black,x,y);
+            if (open) a.at(Gate,x,y);
+            a.at(open ? Open : Castle,x,y);
+        }
+        a.at(open ? Roof : Top,x,y);
+        if (!v.gate)
+        {
+            float tm=s.world_time-.97f;
+            a.at(tm<0 ? Start : Intro,x,20,1,std::max(0.f,tm));
+        }
+        if (v.action==4)
+        {
+            float tm=v.baroness_t;
+            a.at(tm<.54f ? Angry : tm<1.87f ? AngryLoop : Calm,403,-117,1,
+                 tm<1.87f ? tm : tm-1.87f);
+        }
+        tile(bg::Floor,-1617,-269,1);
+    }
+    for (int j=0;j<n;++j)
+    {
+        const auto &p=v.pieces[j];
+        const float px=p.x,py=p.y;
+        switch (p.kind)
+        {
+        case 1:
+            a.at(Platform,px,py-10);
+            a.at(Wing,px,py-10);
+            a.at(Right,px,py-10);
+            break;
+        case 2:
+            a.at(v.action==1 ? PopUp : v.action==2 && v.baroness_t<.416f ? Shoot : v.action==3 ? Leave : Queen,
+                 px,py,1,v.baroness_t,flash);
+            break;
+        case 5:
+        {
+            const int husk[]={HuskGum,HuskGum,WaffleCore,HuskCorn,HuskCake,HuskJaw};
+            a.center(husk[std::min<int>(p.variant,5)],px,py,0,0,false,false,0,p.t);
+            break;
+        }
+        case 6:
+        {
+            const float d=v.boss_scale<0 ? -1.f : 1.f;
+            // Multiple colliders on one minion share a single sprite.
+            // Only an exploded waffle has independently moving parts.
+            int type=v.boss_id ? v.boss_id : p.variant;
+            if (type==2 && miniCount>2)
+            {
+                float dx=px-v.boss_x,dy=py-v.boss_y+29;
+                int id=WaffleCore;
+                if (p.half_w<44)
+                {
+                    if (std::abs(dx)<.35f*std::abs(dy)) id=dy>0 ? PartUp : PartDown;
+                    else if (std::abs(dy)<.35f*std::abs(dx)) id=dx<0 ? PartLeft : PartRight;
+                    else if (dy>0) id=dx<0 ? EyeL : EyeR;
+                    else id=dx<0 ? PartL : PartR;
+                }
+                a.center(id,px,py,0,0,false,flash);
+                break;
+            }
+            if (drawn) break;
+            drawn=true;
+            if (type==1)
+            {
+                a.at(Legs,v.boss_x,v.boss_y,d);
+                a.at(Gum,v.boss_x,v.boss_y,d,-1,flash);
+                a.at(Lid,v.boss_x,v.boss_y,d);
+            }
+            else if (type==2) a.at(Waffle,v.boss_x,v.boss_y,d,-1,flash);
+            else if (type==3)
+            {
+                // animator_level_baroness_candycorn.controller cycles all
+                // four clips independently of the movement direction.
+                float age=v.gate_t+(v.gate==4 ? 1.f : v.gate==1 ? 1.42f : 0.f);
+                float frame=std::fmod(age*24,50.f);
+                int id=frame<32 ? Corn : frame<39 ? Between : frame<43 ? TurnB : TurnEnd;
+                float start=id==Corn ? 0.f : id==Between ? 32.f : id==TurnB ? 39.f : 43.f;
+                a.at(id,v.boss_x,v.boss_y,d,(frame-start)/24,flash);
+            }
+            else if (type==4)
+            {
+                // Match the animated BoxCollider offset in cupcake_slam_*.
+                float dx=(v.boss_x-px)*d,dy=py-v.boss_y;
+                int id=Curl;
+                float f=0;
+                if (dy<0 && p.half_w>=120) { id=Hold; f=t*24; }
+                else if (dy<90) { id=Flat; f=dy<0 ? 3 : 1; }
+                else if (p.half_w>105)
+                {
+                    id=dx<75 ? Spring : Cake;
+                    f=dx<75 ? 1 : dx<84 ? 3 : dx<90 ? 1 : 7;
+                }
+                else if (dy<190) { id=Drop; f=dy<145 ? 4 : 2; }
+                else f=p.half_w>80 ? 0 : p.half_h>60 ? 2 :
+                        dx>169 ? 5 : dx>158 ? 8 : dy>225 ? 12 : 15;
+                a.at(id,v.boss_x,v.boss_y,d,f/24,flash);
+            }
+            else a.center(Jaw,px,py,0,0,d<0,flash);
+            break;
+        }
+        case 7: a.center(p.variant%2 ? RedMini : Mini,px,py); break;
+        case 8: a.center(Tiny,px,py); break;
+        case 9: a.center(p.pink ? Pink : Bean,px,py); break;
+        case 10: a.center(p.pink ? PinkPop : p.variant%2 ? BluePop : Pop,px,py); break;
+        case 11: a.center(p.pink ? PinkPop : BallA+p.variant%7,px,py,34); break;
+        case 12: a.center(Splash,px,py); break;
+        case 13: a.center(Head,px,py); break;
+        case 14: a.center(Mint,px,py,231,0,false,false,p.t*140); break;
+        }
+    }
+    isle2::ground(r,s,assets);
+    b.at(bg::Front,0,0);
 }

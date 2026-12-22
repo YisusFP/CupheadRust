@@ -1,5 +1,6 @@
 // Partida guardada, banco de sonido, liberacion de assets entre escenas y opciones del menu.
 #include "app.h"
+#include "isle2_mode.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -54,7 +55,8 @@ void free_inactive_assets(App &app, AppMode keep)
         app.map_contract = {};
     }
     bool keep_level = (keep == MODE_LEVEL || keep == MODE_DEVIL || keep == MODE_SLIME || keep == MODE_FROGS || keep == MODE_FLOWER || keep == MODE_BLIMP || keep == MODE_FOREST || keep == MODE_TREE || keep == MODE_MAUSOLEUM || keep == MODE_SHMUP_TUTORIAL || keep == MODE_DICE_GATE || keep == MODE_CUSTOM || keep == MODE_CLOWN || keep == MODE_BARONESS || keep == MODE_DJIMMI || keep == MODE_WALLY || keep == MODE_GRIM);
-    uint8_t want_kind = (keep == MODE_DEVIL) ? 2 : (keep == MODE_SLIME) ? 3 : (keep == MODE_FROGS) ? 4 : (keep == MODE_FLOWER) ? 5 : (keep == MODE_BLIMP || keep == MODE_SHMUP_TUTORIAL || keep == MODE_DJIMMI || keep == MODE_WALLY) ? 6 : (keep == MODE_FOREST) ? 7 : (keep == MODE_TREE) ? 8 : (keep == MODE_LEVEL || keep == MODE_MAUSOLEUM || keep == MODE_DICE_GATE || keep == MODE_CUSTOM || keep == MODE_CLOWN || keep == MODE_BARONESS || keep == MODE_GRIM) ? 1 : 0;
+    const uint8_t island = isle2_kind(keep);
+    uint8_t want_kind = island ? island : (keep == MODE_DEVIL) ? 2 : (keep == MODE_SLIME) ? 3 : (keep == MODE_FROGS) ? 4 : (keep == MODE_FLOWER) ? 5 : (keep == MODE_BLIMP || keep == MODE_SHMUP_TUTORIAL) ? 6 : (keep == MODE_FOREST) ? 7 : (keep == MODE_TREE) ? 8 : (keep == MODE_LEVEL || keep == MODE_MAUSOLEUM || keep == MODE_DICE_GATE || keep == MODE_CUSTOM) ? 1 : 0;
     if (app.level_assets_loaded && (!keep_level || app.loaded_level_kind != want_kind))
     {
         free_level_assets(app.assets);

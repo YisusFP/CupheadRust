@@ -43,6 +43,7 @@ struct Sprite
 
 struct Assets
 {
+    Sprite isle2[32], isle2_bg[32]; // banco compartido, solo el nivel activo
     Sprite cuphead[CUPHEAD_ATLAS_PAGES + 1]; // +1: Intro_Scared (player_scared_atlas.h, solo The Devil)
     Sprite hud;
     Sprite veggies_bg; // atlas unico 2048x2048 con las 12 capas de paralaje, 7 nubes y columpio
@@ -84,6 +85,11 @@ struct Assets
 
 struct SoundBank
 {
+    SoundClip sfx_wally[8];
+    SoundClip sfx_djimmi[8];
+    SoundClip sfx_grim[8];
+    SoundClip sfx_baroness[8];
+    SoundClip sfx_clown[13];
     SoundClip sfx_jump[3];             // player_jump_01..03
     SoundClip sfx_dash[3];             // player_dash_01..03
     SoundClip sfx_shoot;
@@ -227,6 +233,7 @@ Assets load_devil_assets(SDL_Renderer *r, bool mugman_palette = false);
 Assets load_slime_assets(SDL_Renderer *r, bool mugman_palette = false);
 Assets load_frogs_assets(SDL_Renderer *r, bool mugman_palette = false);
 Assets load_flower_assets(SDL_Renderer *r, bool mugman_palette = false);
+Assets load_isle2_assets(SDL_Renderer *r, uint8_t level, bool mugman);
 Assets load_blimp_assets(SDL_Renderer *r, bool mugman_palette = false);
 Assets load_forest_assets(SDL_Renderer *r, bool mugman_palette = false);
 Assets load_tree_assets(SDL_Renderer *r, bool mugman_palette = false);

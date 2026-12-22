@@ -1,0 +1,130 @@
+"""Unity export -> PC PNG pages, SpriteAnimDef and stereo PC audio for Isle II."""
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+from PIL import Image
+from atlas_packer import pack_items_multipage
+from unity_extract import UNITY_ASSETS, build_guid_map, load_sprite
+from pack_slime_atlas import parse_pptr_curves, eval_pptr
+
+ROOT = Path(__file__).resolve().parents[1]
+UNITY = Path(UNITY_ASSETS)
+
+
+def audio(boss, music, effects):
+    out = ROOT / 'assets/audio'
+    out.mkdir(exist_ok=True)
+    jobs = [(UNITY / '_CUPHEAD/audio/music' / (music + '.ogg'), 'bgm_' + boss)]
+    for i, name in enumerate(effects):
+        jobs.append((UNITY / 'AudioClip' / (name + '.ogg'), f'sfx_{boss}_{i}'))
+    for source, name in jobs:
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(source), '-ar', '22050',
+                        '-ac', '2', '-c:a', 'pcm_s16le', str(out / (name + '.wav'))], check=True)
+    print(boss, len(jobs), 'WAV')
+
+
+class Atlas:
+    def __init__(self, boss, prefixes):
+        self.boss = boss
+        self.items, self.anims = [], []
+        self.sheets, self.images = {}, {}
+        self.names = {}
+        cache = os.environ.get('ISLE2_GUID_INDEX')
+        if cache:
+            self.names.update(json.loads(Path(cache).read_text()))
+        # The index is optional. Limit uncached scans to sprite families of this scene.
+        self.prefixes = prefixes
+        self.scanned = False
+        self.textures = build_guid_map()
+
+    def resolve(self, guid):
+        if guid not in self.names and not self.scanned:
+            for f in os.listdir(UNITY / 'Sprite'):
+                if f.endswith('.asset.meta') and re.match(self.prefixes, f, re.I):
+                    with (UNITY / 'Sprite' / f).open('rb') as stream:
+                        key = re.search(rb'guid: (\w+)', stream.read(256))[1].decode()
+                    self.names[key] = f[:-11]
+            self.scanned = True
+        return self.names[guid]
+
+    def sprite(self, name):
+        if name not in self.images:
+            if len(self.sheets) > 12:
+                self.sheets.clear()
+            scale = 0.5 if re.fullmatch(r'genie_bg_\d+', name) else 1.0
+            img, x, _, _, top = load_sprite(name, self.textures, self.sheets, scale)
+            x, top = x*scale, top*scale
+            self.images[name] = dict(name=name, img=img, w=img.width, h=img.height,
+                                     ox=round(x), oy=-round(top))
+        return self.images[name]
+
+    def add(self, key, names, fps=12, loop=True):
+        frames = [self.sprite(n) for n in names]
+        assert frames, key
+        self.anims.append((key, len(self.items), len(frames), fps, loop))
+        self.items.extend(frames)
+        a = frames[0]
+        print(key, len(frames), a['name'], a['w'], a['h'], a['ox'], a['oy'])
+
+    def clip(self, key, name, track=0, stride=1):
+        src = (UNITY / 'AnimationClip' / (name + '.anim')).read_text(encoding='utf8')
+        curves = parse_pptr_curves(src.split('m_PPtrCurves:')[-1].split('  m_SampleRate')[0])
+        curve = list(curves.values())[track] if isinstance(track, int) else curves[track]
+        fps = float(re.search(r'm_SampleRate: ([\d.]+)', src)[1])
+        stop = float(re.search(r'm_StopTime: ([\d.]+)', src)[1])
+        loop = 'm_LoopTime: 1' in src
+        first = next(g for _, fid, g in curve if fid)
+        names = []
+        for i in range(max(1, round(stop * fps))):
+            fid, guid = eval_pptr(curve, i / fps)
+            if fid:
+                first = guid
+            names.append(self.resolve(first))
+        self.add(key, names[::stride], fps/stride, loop)
+
+    def clips(self, prefix, entries):
+        for key, name, *track in entries:
+            self.clip(key, prefix + name, *track)
+
+    def split(self, key, name):
+        src = self.sprite(name)
+        w, h = src['w'], src['h']
+        for suffix, left, right in [('A', 0, w//2), ('B', w//2, w)]:
+            image = src['img'].crop((left, 0, right, h))
+            self.images[key+suffix] = dict(name=key+suffix, img=image, w=image.width, h=h,
+                                           ox=left + src['ox'], oy=src['oy'])
+            self.add(key+suffix, [key+suffix])
+
+    def layer(self, key, sprites, w=1440, h=820):
+        image = Image.new('RGBA', (w, h))
+        for name, x, y in sprites:
+            a = self.sprite(name)
+            image.alpha_composite(a['img'], (w//2 + x + a['ox'], h//2 - y + a['oy']))
+        self.images[key] = dict(name=key, img=image, w=w, h=h, ox=-w//2, oy=-h//2)
+        self.add(key, [key])
+
+    def emit(self, bg=False):
+        stem = self.boss + ('_bg' if bg else '') + '_atlas'
+        pages = pack_items_multipage(self.items, 2048)
+        assert len(pages) <= 32 and len(self.items) < 65536
+        for i, page in enumerate(pages):
+            page.save(ROOT / 'assets' / f'{stem}_{i}.png', compress_level=2)
+        ns = self.boss + ('_bg' if bg else '_art')
+        lines = ['#pragma once', '#include "atlas_types.h"', f'// tools/pack_{self.boss}_atlas.py',
+                 'namespace ' + ns + ' {', f'constexpr int pages = {len(pages)};',
+                 'enum Clip { ' + ', '.join(a[0] for a in self.anims) + ' };',
+                 'static constexpr SpriteAnimDef clips[] = {']
+        for key, start, count, fps, loop in self.anims:
+            lines.append(f'    {{{start}, {count}, {fps:.5f}f, {str(loop).lower()}}}, // {key}')
+        lines += ['};', 'static constexpr SpriteFrame frames[] = {']
+        for a in self.items:
+            lines.append('    {{ {page}, {ax}, {ay}, {w}, {h}, {ox}, {oy} }}, // {name}'.format(**a))
+        lines += ['};', '}', '']
+        (ROOT / 'shared' / (stem + '.h')).write_text('\n'.join(lines), encoding='utf8')
+        print(stem, len(pages), 'pages')
+        self.items.clear()
+        self.anims.clear()
+        self.images.clear()
+        self.sheets.clear()
