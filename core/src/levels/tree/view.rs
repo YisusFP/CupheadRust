@@ -323,6 +323,10 @@ pub extern "C" fn platforming_set_saved_coins(state: *mut GameState, bits: u8) {
     match s.level_id {
         LEVEL_FOREST => crate::levels::forest::set_saved_coins(s, bits),
         LEVEL_TREE => super::set_saved_coins(s, bits),
+        LEVEL_CIRCUS => crate::levels::circus::set_saved_coins(s, bits),
+        LEVEL_FUNHOUSE => crate::levels::funhouse::view::funhouse_set_saved_coins(s, bits),
+        LEVEL_MOUNTAIN => crate::levels::mountain::set_saved_coins(s, bits),
+        LEVEL_HARBOUR => crate::levels::harbour::set_saved_coins(s, bits),
         _ => {}
     }
 }

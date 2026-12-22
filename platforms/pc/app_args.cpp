@@ -110,6 +110,14 @@ void parse_args(App &app, int argc, char **argv)
                 app.initial_mode = MODE_MERMAID;
             else if (std::strcmp(arg, "--train") == 0)
                 app.initial_mode = MODE_TRAIN;
+            else if (std::strcmp(arg, "--circus") == 0)
+                app.initial_mode = MODE_CIRCUS;
+            else if (std::strcmp(arg, "--funhouse") == 0)
+                app.initial_mode = MODE_FUNHOUSE;
+            else if (std::strcmp(arg, "--mountain") == 0)
+                app.initial_mode = MODE_MOUNTAIN;
+            else if (std::strcmp(arg, "--harbour") == 0)
+                app.initial_mode = MODE_HARBOUR;
             else if (std::strcmp(arg, "--shop") == 0)
                 app.initial_mode = MODE_SHOP;
             else if (std::strcmp(arg, "--blimp-taurus") == 0)

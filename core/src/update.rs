@@ -64,7 +64,10 @@ const RG_EPS: f32 = 0.00001; // redondeo al sumar pasos de 1/60
 #[unsafe(no_mangle)]
 pub extern "C" fn platforming_intro_frame(state: *const GameState) -> i32 {
     let Some(s) = (unsafe { state.as_ref() }) else { return -1 };
-    if !matches!(s.level_id, LEVEL_FOREST | LEVEL_TREE | LEVEL_CIRCUS) {
+    if !matches!(
+        s.level_id,
+        LEVEL_FOREST | LEVEL_TREE | LEVEL_CIRCUS | LEVEL_FUNHOUSE | LEVEL_MOUNTAIN | LEVEL_HARBOUR
+    ) {
         return -1;
     }
     let t = if s.intro_state == INTRO_STATE_BATTLE {
@@ -94,6 +97,15 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
     if state.level_id == LEVEL_CIRCUS {
         levels::circus::clear_sfx(state);
     }
+    if state.level_id == LEVEL_FUNHOUSE {
+        levels::funhouse::clear_sfx(state);
+    }
+    if state.level_id == LEVEL_MOUNTAIN {
+        levels::mountain::clear_sfx(state);
+    }
+    if state.level_id == LEVEL_HARBOUR {
+        levels::harbour::clear_sfx(state);
+    }
 
     // Secuencia de inicio de pelea (Level.startBattle_cr):
     // En t=0..0.65s Cuphead espera en Idle; a t=0.4s habla el locutor y tiembla la tierra de la Papa;
@@ -105,7 +117,10 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         if state.world_time >= 3600.0 {
             state.world_time -= 3600.0;
         }
-        if matches!(state.level_id, LEVEL_FOREST | LEVEL_TREE | LEVEL_CIRCUS) {
+        if matches!(
+            state.level_id,
+            LEVEL_FOREST | LEVEL_TREE | LEVEL_CIRCUS | LEVEL_FUNHOUSE | LEVEL_MOUNTAIN | LEVEL_HARBOUR
+        ) {
             // OnPlatformingLevelAwake omite PlayIntro y no hay espera de spawn de jefe.
             state.anim_id = 0;
             state.anim_time = state.intro_timer;
@@ -288,6 +303,18 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         let inp = levels::circus::before_player(state, &sanitized_input, dt);
         player::update_player(state, &inp, dt);
         levels::circus::after_player(state);
+    } else if state.level_id == LEVEL_FUNHOUSE {
+        let inp = levels::funhouse::before_player(state, &sanitized_input, dt);
+        player::update_player(state, &inp, dt);
+        levels::funhouse::after_player(state);
+    } else if state.level_id == LEVEL_MOUNTAIN {
+        let inp = levels::mountain::before_player(state, &sanitized_input, dt);
+        player::update_player(state, &inp, dt);
+        levels::mountain::after_player(state);
+    } else if state.level_id == LEVEL_HARBOUR {
+        let inp = levels::harbour::before_player(state, &sanitized_input, dt);
+        player::update_player(state, &inp, dt);
+        levels::harbour::after_player(state);
     } else {
         player::update_player(state, &sanitized_input, dt);
     }

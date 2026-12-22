@@ -146,6 +146,51 @@ static CIRCUS: LevelHooks = LevelHooks {
     camera_x: Some(super::circus::camera_target),
 };
 
+static FUNHOUSE: LevelHooks = LevelHooks {
+    update: super::funhouse::update,
+    update_intro: super::funhouse::update,
+    circle_hits: super::funhouse::enemies::hits::circle_hits,
+    vulnerable: super::funhouse::always_vulnerable,
+    target_damageable: super::funhouse::enemies::hits::target_damageable,
+    apply_damage: super::funhouse::enemies::hits::apply_damage,
+    try_parry: super::funhouse::enemies::hits::try_parry,
+    hits_player: super::funhouse::enemies::hits::hits_player,
+    death_progress: super::funhouse::death_progress,
+    platforms_before_player: none_platforms,
+    x_bounds: super::funhouse::X_BOUNDS,
+    camera_x: Some(super::funhouse::camera_target),
+};
+
+static MOUNTAIN: LevelHooks = LevelHooks {
+    update: super::mountain::update,
+    update_intro: super::mountain::update,
+    circle_hits: super::mountain::enemies::circle_hits,
+    vulnerable: super::mountain::always_vulnerable,
+    target_damageable: super::mountain::enemies::target_damageable,
+    apply_damage: super::mountain::enemies::apply_damage,
+    try_parry: super::mountain::enemies::try_parry,
+    hits_player: super::mountain::enemies::hits_player,
+    death_progress: super::mountain::death_progress,
+    platforms_before_player: none_platforms,
+    x_bounds: super::mountain::X_BOUNDS,
+    camera_x: Some(super::mountain::camera_target),
+};
+
+static HARBOUR: LevelHooks = LevelHooks {
+    update: super::harbour::update,
+    update_intro: super::harbour::update,
+    circle_hits: super::harbour::enemies::circle_hits,
+    vulnerable: super::harbour::always_vulnerable,
+    target_damageable: super::harbour::enemies::target_damageable,
+    apply_damage: super::harbour::enemies::apply_damage,
+    try_parry: super::harbour::enemies::try_parry,
+    hits_player: super::harbour::enemies::hits_player,
+    death_progress: super::harbour::death_progress,
+    platforms_before_player: none_platforms,
+    x_bounds: super::harbour::X_BOUNDS,
+    camera_x: Some(super::harbour::camera_target),
+};
+
 static MAUSOLEUM: LevelHooks = LevelHooks {
     update: super::mausoleum::update,
     update_intro: super::mausoleum::update_intro,
@@ -382,6 +427,9 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_FOREST => Some(&FOREST),
         LEVEL_TREE => Some(&TREE),
         LEVEL_CIRCUS => Some(&CIRCUS),
+        LEVEL_FUNHOUSE => Some(&FUNHOUSE),
+        LEVEL_MOUNTAIN => Some(&MOUNTAIN),
+        LEVEL_HARBOUR => Some(&HARBOUR),
         LEVEL_MAUSOLEUM => Some(&MAUSOLEUM),
         LEVEL_SHMUP_TUTORIAL => Some(&SHMUP_TUTORIAL),
         LEVEL_DICE_GATE => Some(&DICE_GATE),

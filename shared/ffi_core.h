@@ -26,6 +26,10 @@ const uint8_t LEVEL_ROBOT = 20;     // Dr. Kahl's Robot (Isla 3, avion)
 const uint8_t LEVEL_SALLY = 21;     // Sally Stageplay (Isla 3)
 const uint8_t LEVEL_MERMAID = 22;   // Cala Maria (Isla 3, avion)
 const uint8_t LEVEL_TRAIN = 23;     // Phantom Express (Isla 3)
+const uint8_t LEVEL_CIRCUS = 24;    // Funfair Fever (run and gun 2_1)
+const uint8_t LEVEL_FUNHOUSE = 25;  // Funhouse Frazzle (run and gun 2_2)
+const uint8_t LEVEL_MOUNTAIN = 26;  // Rugged Ridge (run and gun 3_2)
+const uint8_t LEVEL_HARBOUR = 27;   // Perilous Piers (run and gun 3_1)
 
 const float SUPER_BEAM_INTRO_TIME = 1.5416666f;
 const float SUPER_BEAM_TIME = 1.25f;
@@ -1990,6 +1994,93 @@ struct TrainView
 };
 static_assert(sizeof(TrainView) == 40 + 28 * TRAIN_MAX_PIECES, "FFI TrainView size mismatch");
 
+// --- Funfair Fever (core/src/levels/circus/view.rs) ---
+constexpr size_t CIRCUS_MOVERS = 14;
+constexpr size_t CIRCUS_DUNKS = 12;
+constexpr size_t CIRCUS_EN_MAX = 100;
+struct CircusView
+{
+    float cam_x, cam_y;
+    float mover_x[CIRCUS_MOVERS];
+    float mover_y[CIRCUS_MOVERS];
+    float dunk_t[CIRCUS_DUNKS];
+    float dunk_spin[CIRCUS_DUNKS];
+    uint8_t dunk_state[CIRCUS_DUNKS];
+    float tramp_bounce;
+    float down_y;
+    uint8_t tramp_sleep, coins, coin_events, exit_state, coin_count;
+    uint8_t _pad[3];
+};
+static_assert(sizeof(CircusView) == 244, "FFI CircusView size mismatch");
+struct CircusEnemyView
+{
+    uint32_t count, sfx;
+    ForestEnemySprite items[CIRCUS_EN_MAX];
+};
+static_assert(sizeof(CircusEnemyView) == 8 + 40 * CIRCUS_EN_MAX, "FFI CircusEnemyView size mismatch");
+
+// --- Funhouse Frazzle (core/src/levels/funhouse/view.rs) ---
+constexpr size_t FUNHOUSE_EN_MAX = 96;
+struct FunhouseView
+{
+    float cam_x, cam_y, down_y;
+    uint8_t gravity_reversed, wall_groups, coins, coin_events, exit_state, coin_count;
+};
+static_assert(sizeof(FunhouseView) == 20, "FFI FunhouseView size mismatch");
+struct FunhouseEnemyView
+{
+    uint32_t count, sfx;
+    ForestEnemySprite items[FUNHOUSE_EN_MAX];
+};
+static_assert(sizeof(FunhouseEnemyView) == 8 + 40 * FUNHOUSE_EN_MAX, "FFI FunhouseEnemyView size mismatch");
+
+// --- Rugged Ridge (core/src/levels/mountain/view.rs) ---
+constexpr size_t MOUNTAIN_MOVERS = 10;
+constexpr size_t MOUNTAIN_COINS = 5;
+constexpr size_t MOUNTAIN_SCALES = 3;
+constexpr size_t MOUNTAIN_EN_MAX = 80;
+struct MountainView
+{
+    float cam_x, cam_y;
+    float mover_x[MOUNTAIN_MOVERS];
+    float mover_y[MOUNTAIN_MOVERS];
+    float scroll_x, scroll_y, lift_speed, down_y;
+    float coin_x[MOUNTAIN_COINS];
+    float coin_y[MOUNTAIN_COINS];
+    uint32_t giant_gone[2];
+    uint32_t giant_events[2];
+    uint8_t scale_state[MOUNTAIN_SCALES];
+    uint8_t lift_phase, coins, coin_events, exit_state, coin_count;
+};
+static_assert(sizeof(MountainView) == 168, "FFI MountainView size mismatch");
+struct MountainEnemyView
+{
+    uint32_t count, sfx;
+    ForestEnemySprite items[MOUNTAIN_EN_MAX];
+};
+static_assert(sizeof(MountainEnemyView) == 8 + 40 * MOUNTAIN_EN_MAX, "FFI MountainEnemyView size mismatch");
+
+// --- Perilous Piers (core/src/levels/harbour/view.rs) ---
+constexpr size_t HARBOUR_MOVERS = 8;
+constexpr size_t HARBOUR_SAG = 4;
+constexpr size_t HARBOUR_EN_MAX = 80;
+struct HarbourView
+{
+    float cam_x, cam_y;
+    float mover_x[HARBOUR_MOVERS];
+    float mover_y[HARBOUR_MOVERS];
+    float sag[HARBOUR_SAG];
+    float down_y;
+    uint8_t coins, coin_events, exit_state, coin_count;
+};
+static_assert(sizeof(HarbourView) == 96, "FFI HarbourView size mismatch");
+struct HarbourEnemyView
+{
+    uint32_t count, sfx;
+    ForestEnemySprite items[HARBOUR_EN_MAX];
+};
+static_assert(sizeof(HarbourEnemyView) == 8 + 40 * HARBOUR_EN_MAX, "FFI HarbourEnemyView size mismatch");
+
 extern "C"
 {
     void game_init(GameState *state, uint32_t seed);
@@ -2098,4 +2189,27 @@ extern "C"
     int32_t mermaid_view(const GameState *state, MermaidView *out);
     void game_init_train(GameState *state, uint32_t seed);
     int32_t train_view(const GameState *state, TrainView *out);
+
+    // Run & Gun Isla 2 y Isla 3 (Circus, Funhouse, Mountain, Harbour)
+    void game_init_circus(GameState *state, uint32_t seed);
+    int32_t circus_view(const GameState *state, CircusView *out);
+    int32_t circus_enemy_view(const GameState *state, CircusEnemyView *out);
+    uint32_t circus_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap);
+    void circus_set_saved_coins(GameState *state, uint8_t bits);
+
+    void game_init_funhouse(GameState *state, uint32_t seed);
+    int32_t funhouse_view(const GameState *state, FunhouseView *out);
+    int32_t funhouse_enemy_view(const GameState *state, FunhouseEnemyView *out);
+    uint32_t funhouse_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap);
+    void funhouse_set_saved_coins(GameState *state, uint8_t bits);
+
+    void game_init_mountain(GameState *state, uint32_t seed);
+    int32_t mountain_view(const GameState *state, MountainView *out);
+    int32_t mountain_enemy_view(const GameState *state, MountainEnemyView *out);
+    uint32_t mountain_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap);
+
+    void game_init_harbour(GameState *state, uint32_t seed);
+    int32_t harbour_view(const GameState *state, HarbourView *out);
+    int32_t harbour_enemy_view(const GameState *state, HarbourEnemyView *out);
+    uint32_t harbour_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap);
 }

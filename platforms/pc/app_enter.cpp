@@ -8,7 +8,7 @@
 void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
 {
     app.mode = next;
-    if (app.mode != MODE_LEVEL && app.mode != MODE_DEVIL && app.mode != MODE_SLIME && app.mode != MODE_FROGS && app.mode != MODE_FLOWER && app.mode != MODE_BLIMP && app.mode != MODE_FOREST && app.mode != MODE_TREE && app.mode != MODE_MAUSOLEUM && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DICE_GATE && app.mode != MODE_CUSTOM && app.mode != MODE_CLOWN && app.mode != MODE_BARONESS && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_GRIM && app.mode != MODE_BEE && app.mode != MODE_PIRATE && app.mode != MODE_MOUSE && app.mode != MODE_ROBOT && app.mode != MODE_SALLY && app.mode != MODE_MERMAID && app.mode != MODE_TRAIN)
+    if (app.mode != MODE_LEVEL && app.mode != MODE_DEVIL && app.mode != MODE_SLIME && app.mode != MODE_FROGS && app.mode != MODE_FLOWER && app.mode != MODE_BLIMP && app.mode != MODE_FOREST && app.mode != MODE_TREE && app.mode != MODE_MAUSOLEUM && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DICE_GATE && app.mode != MODE_CUSTOM && app.mode != MODE_CLOWN && app.mode != MODE_BARONESS && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_GRIM && app.mode != MODE_BEE && app.mode != MODE_PIRATE && app.mode != MODE_MOUSE && app.mode != MODE_ROBOT && app.mode != MODE_SALLY && app.mode != MODE_MERMAID && app.mode != MODE_TRAIN && app.mode != MODE_CIRCUS && app.mode != MODE_FUNHOUSE && app.mode != MODE_MOUNTAIN && app.mode != MODE_HARBOUR)
     {
         app.level_from_map = false;
         app.level_difficulty = 1;
@@ -34,7 +34,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
     app.tracker.pending_confirm = false;
     app.tracker.menu = {};
     free_inactive_assets(app, app.mode);
-    if (app.mode == MODE_LEVEL || app.mode == MODE_DEVIL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_FLOWER || app.mode == MODE_BLIMP || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || app.mode == MODE_CUSTOM || app.mode == MODE_CLOWN || app.mode == MODE_BARONESS || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_GRIM || app.mode == MODE_BEE || app.mode == MODE_PIRATE || app.mode == MODE_MOUSE || app.mode == MODE_ROBOT || app.mode == MODE_SALLY || app.mode == MODE_MERMAID || app.mode == MODE_TRAIN || app.mode == MODE_SANDBOX_MAP)
+    if (app.mode == MODE_LEVEL || app.mode == MODE_DEVIL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_FLOWER || app.mode == MODE_BLIMP || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || app.mode == MODE_CUSTOM || app.mode == MODE_CLOWN || app.mode == MODE_BARONESS || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_GRIM || app.mode == MODE_BEE || app.mode == MODE_PIRATE || app.mode == MODE_MOUSE || app.mode == MODE_ROBOT || app.mode == MODE_SALLY || app.mode == MODE_MERMAID || app.mode == MODE_TRAIN || app.mode == MODE_CIRCUS || app.mode == MODE_FUNHOUSE || app.mode == MODE_MOUNTAIN || app.mode == MODE_HARBOUR || app.mode == MODE_SANDBOX_MAP)
         free_sprite(app.shared_grain);
     else if (!app.shared_grain.tex)
         app.shared_grain = load_sprite(app.renderer, "assets/film_grain_atlas.png", SDL_BLENDMODE_MOD);
@@ -256,6 +256,26 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         {
             game_init_train(&app.state, s_seed);
             SDL_SetWindowTitle(app.window, "Phantom Express (Isla 3 - cajas)");
+        }
+        else if (app.mode == MODE_CIRCUS)
+        {
+            game_init_circus(&app.state, s_seed);
+            SDL_SetWindowTitle(app.window, "Funfair Fever (2_1 - cajas)");
+        }
+        else if (app.mode == MODE_FUNHOUSE)
+        {
+            game_init_funhouse(&app.state, s_seed);
+            SDL_SetWindowTitle(app.window, "Funhouse Frazzle (2_2 - cajas)");
+        }
+        else if (app.mode == MODE_MOUNTAIN)
+        {
+            game_init_mountain(&app.state, s_seed);
+            SDL_SetWindowTitle(app.window, "Rugged Ridge (3_2 - cajas)");
+        }
+        else if (app.mode == MODE_HARBOUR)
+        {
+            game_init_harbour(&app.state, s_seed);
+            SDL_SetWindowTitle(app.window, "Perilous Piers (3_1 - cajas)");
         }
         else if (app.mode == MODE_CUSTOM)
         {

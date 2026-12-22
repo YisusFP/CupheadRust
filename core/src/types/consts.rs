@@ -43,6 +43,12 @@ pub const LEVEL_MERMAID: u8 = 22;
 pub const LEVEL_TRAIN: u8 = 23;
 /// Funfair Fever (run and gun de la Isla 2, platforming_level_2_1).
 pub const LEVEL_CIRCUS: u8 = 24;
+/// Funhouse Frazzle (run and gun de la Isla 2, platforming_level_2_2).
+pub const LEVEL_FUNHOUSE: u8 = 25;
+/// Rugged Ridge (run and gun de la Isla 3, platforming_level_3_2).
+pub const LEVEL_MOUNTAIN: u8 = 26;
+/// Perilous Piers (run and gun de la Isla 3, platforming_level_3_1).
+pub const LEVEL_HARBOUR: u8 = 27;
 
 // Amuletos (PlayerData.Loadout.charm; solo los que cambian la simulacion, el resto queda en CHARM_NONE)
 pub const CHARM_NONE: u8 = 0;

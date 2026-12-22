@@ -131,7 +131,7 @@ const char *level_grade_name(uint8_t grade)
 
 static int level_grade_index(const GameState &state, const EndScreenState &end)
 {
-    const bool is_rg = (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE);
+    const bool is_rg = (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE || state.level_id == LEVEL_CIRCUS || state.level_id == LEVEL_FUNHOUSE || state.level_id == LEVEL_MOUNTAIN || state.level_id == LEVEL_HARBOUR);
     if (is_rg && end.rg_pacifist)
         return 13; // P
     // LevelScoringData.cs + scoring_data.prefab (goalTime=120s Veggies / 180s Devil, weights 0.25 cada uno)
@@ -227,7 +227,7 @@ static void update_win_tickers(EndScreenState &end, AudioEngine &audio, const So
             end.star_anim_t[i] += dt;
     }
 
-    const bool is_rg = (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE);
+    const bool is_rg = (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE || state.level_id == LEVEL_CIRCUS || state.level_id == LEVEL_FUNHOUSE || state.level_id == LEVEL_MOUNTAIN || state.level_id == LEVEL_HARBOUR);
     const bool skip = in.game.jump_pressed || in.menu_confirm;
 
     if (end.win_step == 0)
@@ -952,7 +952,7 @@ static void draw_winscreen(SDL_Renderer *r, const EndScreenState &end,
     // Pizarron de resultados (scene_win.unity 1Player-Cuphead/Board -> screen (775, 421))
     draw_win_spr(r, wa, WIN_SPR_WINSCREEN_BOARD, 775.0f, 421.0f, 1.0f);
 
-    const bool is_rg = (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE);
+    const bool is_rg = (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE || state.level_id == LEVEL_CIRCUS || state.level_id == LEVEL_FUNHOUSE || state.level_id == LEVEL_MOUNTAIN || state.level_id == LEVEL_HARBOUR);
     const float bx = 574.0f;
     const float vx = 978.0f;
     const float rows_y[5] = {254.0f, 299.0f, 344.0f, 389.0f, 434.0f};

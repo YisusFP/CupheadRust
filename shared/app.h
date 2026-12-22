@@ -67,7 +67,11 @@ enum AppMode
     MODE_ROBOT,
     MODE_SALLY,
     MODE_MERMAID,
-    MODE_TRAIN
+    MODE_TRAIN,
+    MODE_CIRCUS,
+    MODE_FUNHOUSE,
+    MODE_MOUNTAIN,
+    MODE_HARBOUR
 };
 
 // Transicion entre escenas (fundido, iris o pantalla de carga con reloj de arena).

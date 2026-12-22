@@ -69,6 +69,10 @@ void draw_robot_world(SDL_Renderer *r, const GameState &state, const Assets &ass
 void draw_sally_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_mermaid_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_train_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
+void draw_circus_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
+void draw_funhouse_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
+void draw_mountain_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
+void draw_harbour_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void dice_gate_tick_audio(AudioEngine &audio, const GameState &state, float sfx_vol);
 void draw_forest_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 // Enemigos, monedas y helices de Forest Follies (render_forest_enemies.cpp): un sprite listo para dibujar, con su

@@ -13,8 +13,8 @@ pub fn fire_peashot_ex(state: &mut GameState) {
     }
     // Player.prefab ExRoot localPosition=(0,70), escalado por la plataforma padre en Run & Gun (Steam Tree 150445/150719: sy=0.94 -> 65.8).
     let ex_root_y = 70.0
-        * if state.level_id == LEVEL_TREE {
-            crate::levels::tree::parent_scale(state).1
+        * if crate::levels::is_platforming(state.level_id) {
+            crate::levels::platforming_parent_scale(state).1
         } else {
             1.0
         };

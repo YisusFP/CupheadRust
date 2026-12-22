@@ -43,6 +43,18 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 · Antigravity · Integrar los 4 Run & Gun de Isla 2 y 3 en `main` (`--circus`, `--funhouse`, `--mountain`, `--harbour`) + commit pulido Codex
+- Qué:
+  - Commit previo del pulido audiovisual de Beppi y Baroness de Codex (`c214997`).
+  - Fusionadas con `--no-ff` las 4 ramas calibradas contra Steam: `feat/circus` (`698ba46`), `feat/funhouse` (`8d4c844`), `feat/mountain` (`887f974`) y `feat/harbour` (`7441075`).
+  - Conectados los 4 niveles (`LEVEL_CIRCUS = 24` .. `LEVEL_HARBOUR = 27`) en `types/consts.rs`, `levels/{mod,hooks}.rs`, `init/{mod,level_init,settings}.rs`, `update.rs`, `levels/tree/view.rs` (`platforming_set_saved_coins`) y `weapons/ex.rs` (`platforming_parent_scale`).
+  - Espejadas las 4 vistas en `shared/ffi_core.h` con `static_assert` (`CircusView` 244 B, `FunhouseView` 20 B, `MountainView` 168 B, `HarbourView` 96 B) y sus funciones `extern "C"`.
+  - Agregado renderer provisional basado en `*_debug_shapes` reales (`shared/render_rg_box.cpp`), soporte en `shared/render_end.cpp` y argumentos CLI `--circus`, `--funhouse`, `--mountain`, `--harbour`.
+- Nota: `funhouse` resuelve la gravedad invertida en `before_player`/`after_player` sin modificar `player/`.
+- Verificado: `cargo test --offline --release`, `sim_chlvl`, build real `no_std` `mipsel-sony-psp` y `.\build_pc.bat`.
+- Estado: integrado en `main` (este commit).
+- Pendiente: arte y audio oficiales de los 4 Run & Gun; flip vertical del sprite del jugador en `funhouse` cuando `gravity_reversed == 1`; registrar las 4 trazas en `golden_parse.rs` / `golden_master`.
+
 ## 2026-12-22 11:20 · Codex · Baronesa en PC
 - Qué: añadí la transformación del castillo, animaciones de derrota, dientes, lanzamiento, fondos por capas y mejoras de los cinco súbditos. Amplié el banco de 8 a 26 efectos.
 - Por qué: scene_level_baroness, BaronessLevelCastle.open_cr y chase_intro_cr, eventos de castle_phase_2_arms, BaronessLevelCupcake.splash_cr, BaronessLevelPlatform.move_cr y escala del prefab Baroness_Follow_Projectile.
