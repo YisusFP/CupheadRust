@@ -41,6 +41,8 @@ pub const LEVEL_SALLY: u8 = 21;
 pub const LEVEL_MERMAID: u8 = 22;
 /// Phantom Express (Isla 3).
 pub const LEVEL_TRAIN: u8 = 23;
+/// Rugged Ridge (run and gun de la Isla 3, platforming_level_3_2).
+pub const LEVEL_MOUNTAIN: u8 = 26;
 
 // Amuletos (PlayerData.Loadout.charm; solo los que cambian la simulacion, el resto queda en CHARM_NONE)
 pub const CHARM_NONE: u8 = 0;

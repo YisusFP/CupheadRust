@@ -14,6 +14,7 @@ pub use self::level_init::{
     game_init_slime, game_init_train, game_init_tree, game_init_wally, grim_view, mermaid_view, mouse_view,
     pirate_view, robot_view, sally_view, train_view, wally_view,
 };
+pub use self::level_init::game_init_mountain;
 
 // Los punteros vienen de C++ y se validan contra null; clippy no puede saberlo.
 #[allow(clippy::not_unsafe_ptr_arg_deref)]

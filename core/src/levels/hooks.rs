@@ -131,6 +131,21 @@ static TREE: LevelHooks = LevelHooks {
     camera_x: Some(super::tree::camera_target),
 };
 
+static MOUNTAIN: LevelHooks = LevelHooks {
+    update: super::mountain::update,
+    update_intro: super::mountain::update,
+    circle_hits: super::mountain::enemies::circle_hits,
+    vulnerable: super::mountain::always_vulnerable,
+    target_damageable: super::mountain::enemies::target_damageable,
+    apply_damage: super::mountain::enemies::apply_damage,
+    try_parry: super::mountain::enemies::try_parry,
+    hits_player: super::mountain::enemies::hits_player,
+    death_progress: super::mountain::death_progress,
+    platforms_before_player: none_platforms,
+    x_bounds: super::mountain::X_BOUNDS,
+    camera_x: Some(super::mountain::camera_target),
+};
+
 static MAUSOLEUM: LevelHooks = LevelHooks {
     update: super::mausoleum::update,
     update_intro: super::mausoleum::update_intro,
@@ -381,6 +396,7 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_SALLY => Some(&SALLY),
         LEVEL_MERMAID => Some(&MERMAID),
         LEVEL_TRAIN => Some(&TRAIN),
+        LEVEL_MOUNTAIN => Some(&MOUNTAIN),
         _ => None,
     }
 }

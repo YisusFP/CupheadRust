@@ -245,6 +245,31 @@ Capa base (logica en Rust, sin render todavia). Sin Golden Master aun: la refere
 - `main.cpp`: `MODE_TREE` (`--tree` y entrada `MAP_ENTRY_TREE` del mapa), retry, sin KNOCKOUT, `play_tree_sfx` y bucles (`g_tree_loops`); al ganar guarda la victoria y las monedas. `debug_draw.cpp`: F1 del arbol.
 - Pendiente: capa PSP; carga por tramos de los atlas.
 
+## Rugged Ridge (core/src/levels/mountain/) — run and gun de la Isla 3
+
+- [../tools/gen_mountain_scene.py](tools/gen_mountain_scene.py) lee `scene_level_platforming_3_2F.unity` y escribe `scene_gen.rs` y `enemies/data.rs` (usa los ayudantes de `gen_forest_scene.py` y `uscene.py`).
+- [levels/mountain/mod.rs](core/src/levels/mountain/mod.rs) declara el nivel (`LEVEL_MOUNTAIN = 26`, `game_init_mountain`, fila `MOUNTAIN` en `levels/hooks.rs`); reutiliza con `#[path]` `forest/{geom,motor,movers}` y `tree/projectiles`; suma el viento de los leones antes del motor.
+- [levels/mountain/game/mod.rs](core/src/levels/mountain/game/mod.rs) `ForestGame` propio (3328 B): terreno, plataformas del ciclope, monedas (una viaja con el elevador), pozo, salida y rango P.
+- [levels/mountain/camera.rs](core/src/levels/mountain/camera.rs) camara Path con LockCamera, desvio del elevador y autoscroll del ciclope.
+- [levels/mountain/machines.rs](core/src/levels/mountain/machines.rs) balanzas (MountainPlatformingLevelScale) y elevador (MountainPlatformingLevelElevatorHandler).
+- [levels/mountain/scene_gen.rs](core/src/levels/mountain/scene_gen.rs) GENERADO: 155 colliders, 10 movers, 50 plataformas gigantes, 5 monedas, camara, pozo y salida.
+- [levels/mountain/view.rs](core/src/levels/mountain/view.rs) `mountain_view()` (`MountainView`, 168 B), `mountain_enemy_view()` (hasta 80 `ForestEnemySprite`, tipos `MK_*`) y `mountain_debug_shapes()`.
+- [levels/mountain/tests.rs](core/src/levels/mountain/tests.rs) pruebas y calibracion con constantes tomadas de las 2 trazas de Steam 3_2; no abre archivos.
+- [levels/mountain/enemies/mod.rs](core/src/levels/mountain/enemies/mod.rs) `Enemies`: orden del tick, bits `SFX_*` y banderas de la camara.
+- [levels/mountain/enemies/types.rs](core/src/levels/mountain/enemies/types.rs) `Delay` (WaitForSeconds), `Anim` y tipos de `data.rs`.
+- [levels/mountain/enemies/data.rs](core/src/levels/mountain/enemies/data.rs) GENERADO: posiciones y campos de escena de cada enemigo.
+- [levels/mountain/enemies/ground.rs](core/src/levels/mountain/enemies/ground.rs) PlatformingLevelGroundMovementEnemy de satiros y hombres de barro.
+- [levels/mountain/enemies/miner.rs](core/src/levels/mountain/enemies/miner.rs) minero que baja por la cuerda, su pico de ida y vuelta y su spawner.
+- [levels/mountain/enemies/satyr.rs](core/src/levels/mountain/enemies/satyr.rs) satiro que salta desde el fondo y su spawner.
+- [levels/mountain/enemies/mudman.rs](core/src/levels/mountain/enemies/mudman.rs) hombres de barro chico y grande del elevador.
+- [levels/mountain/enemies/dragon.rs](core/src/levels/mountain/enemies/dragon.rs) dragon del elevador y sus bolas de fuego.
+- [levels/mountain/enemies/flamer.rs](core/src/levels/mountain/enemies/flamer.rs) llamas que giran.
+- [levels/mountain/enemies/fan.rs](core/src/levels/mountain/enemies/fan.rs) leon ventilador: rugido, viento (-350 px/s) y muerte.
+- [levels/mountain/enemies/wall.rs](core/src/levels/mountain/enemies/wall.rs) pared con cara (ParrySwitch) y sus gotas de aceite.
+- [levels/mountain/enemies/cyclops.rs](core/src/levels/mountain/enemies/cyclops.rs) ciclope que persigue, rompe plataformas y lanza al jugador.
+- [levels/mountain/enemies/hits.rs](core/src/levels/mountain/enemies/hits.rs) dano, blancos, parry y contacto.
+- [levels/mountain/enemies/debug.rs](core/src/levels/mountain/enemies/debug.rs) formas de F1.
+
 ## Organizacion del codigo (limpieza 2026-12-13)
 
 Herramientas: los scripts de `CupheadRustByYisusFP/tools/` se movieron a la carpeta [tools/](../tools/) de la raiz (donde ya estaban los demas). `GEMINI.md` y `PLAN_AVION.md` estan en `../docs/`. Las trazas Golden Master (`core/src/tests/traces/`) estan en `.gitignore`: viven solo en disco y en el respaldo.

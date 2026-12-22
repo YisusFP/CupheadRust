@@ -43,6 +43,32 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 12:55 · Claude · Rugged Ridge (run and gun de Isla 3) en el core
+- Qué: nivel completo en `core/src/levels/mountain/` con `LEVEL_MOUNTAIN = 26`: terreno, cámara, balanzas, elevador, leones ventilador, cíclope, minero, sátiro, hombres de barro, dragón, llamas, pared con aceite, 5 monedas, salida y rango P. FFI nueva: `game_init_mountain`, `mountain_view`, `mountain_enemy_view`, `mountain_debug_shapes`. Falta todo el lado C++ (ver Pendiente).
+- Por qué: escena `scene_level_platforming_3_2F` y clases `MountainPlatformingLevel*.cs`; calibrado con las 2 trazas `trace_platforming_level_3_2_20261221_233234` y `_233333`. La escena 3_1F es Perilous Piers, no Rugged Ridge.
+- Archivos: `core/src/levels/mountain/**`, `tools/gen_mountain_scene.py` y líneas propias en `types/consts.rs`, `levels/{mod,hooks}.rs`, `init/{level_init,mod,settings}.rs`, `update.rs`, `MAPA.md`.
+- Decisiones:
+  - Motor, geometría, movers y proyectiles se reutilizan con `#[path]`, como en `tree/`. Cámara y `game` son propios (bloqueo, desvío, autoscroll, elevador, plataformas que se rompen).
+  - `Delay` se sondea en el mismo cuadro en que arranca: así el elevador da su primer paso donde lo da Steam (disparo f1916, 0.9 s, f1970).
+  - El viento no se aplica en golpe ni durante el EX (`LevelPlayerMotor.Move`; Steam 233333 f4539-f4571).
+  - Un solo extractor escribe la escena y los datos de enemigos; no hizo falta `gen_mountain_enemies.py`.
+  - Las rocas de CyclopsBG no se portaron: el objeto está inactivo en la escena.
+- Descartado: `Wait` con un cuadro extra en el elevador (arrancaba 1 cuadro tarde); viento durante el EX (el retroceso se separaba de Steam); sátiro desde la y del punto de aparición (siempre sale de y = 0); romper plataformas sin el retraso del cíclope (3 cuadros antes que Steam).
+- Verificado:
+  - Repetición de las trazas con un arnés temporal que no se subió: cámara puesta desde Steam, sin daño de peligros y realineando al jugador tras cada diferencia. 233333: 4 cuadros distintos de 7931; 233234: 2 de 3322. Monedas iguales; 233333 termina en victoria.
+  - Con cámara libre: el autoscroll va 10-15 px detrás de Steam (depende del temblor al azar) y el elevador suelta la cámara 1 cuadro antes. Dos plataformas gigantes se rompen con 1 cuadro de diferencia. El corrimiento final del elevador difiere ~0.33 px.
+  - `cargo test --offline --release mountain` 19/19. Con las trazas de la PC (binario de pruebas para Linux, leídas en su sitio): suite 862 de 863 y `sim_chlvl` 871 de 873, sin fallos. Sin terminar por el límite de 3 min por comando: `ex_de_armas_contra_shots_de_steam` en ambos y `spread_ex_contra_shots_de_steam` solo en `sim_chlvl` (en la suite pasa). **Falta correr esas en la PC.**
+  - `rustfmt --check` y `clippy` sin avisos en `mountain/`. Clippy sí da un error previo en `forest/game/mod.rs:153` visto desde `tree/` (`n < MAX_SAG` con `MAX_SAG = 0`), no tocado. `git diff --check` limpio.
+  - `no_std`: el core compila con la rama `psp` forzada en x86_64 y en `thumbv7em-none-eabihf`. **`mipsel-sony-psp` no se pudo compilar aquí** (sin nightly ni cargo-psp).
+  - Estado del nivel 3328 B, align 8 (límite 4224 y 8).
+- Estado: commit en `feat/mountain`, sin integrar en `main`.
+- Pendiente (fuera de los archivos permitidos):
+  - `weapons/loadout_step/shots.rs` (Batch) y `weapons/ex.rs` (parent_scale) solo miran bosque y árbol: agregar `LEVEL_MOUNTAIN`.
+  - `platforming_set_saved_coins` (`forest`/`tree` `view.rs`) no llega a `mountain::set_saved_coins`: sin eso las monedas ya guardadas reaparecen.
+  - `tests/golden_parse.rs` no conoce el nivel 3_2, y `combat.rs` (`PARRY_FROM_TRACE`) tampoco: hacen falta para un Golden Master permanente.
+  - `shared/ffi_core.h`: espejo de `MountainView` (168 B) y `MountainEnemyView`, constantes `MK_*` y `SFX_*`, y las 4 funciones. `platforms/` y `shared/`: argumento, render, atlas y audio.
+  - Prueba con control en PC y en PSP.
+
 ## 2026-12-22 · Antigravity · Integrar los 7 jefes de Isla 3 en `main` y conectar PC (`--bee`..`--train`) + commit Isla 2 Codex
 - Qué:
   - Commit previo de la entrega audiovisual de Isla 2 de Codex (`1075c56`, 38 archivos, sin tocar `core/` ni `shared/ffi_core.h`).
