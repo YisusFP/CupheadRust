@@ -18,6 +18,7 @@ pub mod anim;
 pub mod beam;
 pub mod boss;
 pub mod chain;
+pub mod clown;
 pub mod custom;
 pub mod hitbox;
 pub mod minion;

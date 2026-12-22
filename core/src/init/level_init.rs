@@ -239,3 +239,29 @@ pub extern "C" fn custom_arena(state: *const GameState, out: *mut levels::custom
     unsafe { *out = levels::custom::game_ref(s).spec().arena };
     1
 }
+
+/// Beppi the Clown (Isla 2). La dificultad se cambia despues con `game_set_difficulty`.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_init_clown(state: *mut GameState, seed: u32) {
+    if state.is_null() {
+        return;
+    }
+    game_init(state, seed);
+    levels::clown::init(unsafe { &mut *state });
+}
+
+/// Copia la vista de dibujo del cuadro actual de `LEVEL_CLOWN`. Devuelve `1` si aplica, `0` si no.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn clown_view(state: *const GameState, out: *mut levels::clown::ClownView) -> i32 {
+    if state.is_null() || out.is_null() {
+        return 0;
+    }
+    let s = unsafe { &*state };
+    if s.level_id != LEVEL_CLOWN {
+        return 0;
+    }
+    unsafe { *out = levels::clown::ClownView::of(s) };
+    1
+}

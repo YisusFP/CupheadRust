@@ -41,9 +41,25 @@ Plantilla:
 
 ## En curso
 
-- Claude: Beppi the Clown (jefe oficial de Isla 2 en `core/src/levels/clown/` usando `LevelKit`).
-
 ## Historial
+
+## 2026-12-21 · Claude · Beppi the Clown (`LEVEL_CLOWN = 12`), primer jefe oficial de la Isla 2 sobre `LevelKit`
+- Qué: `core/src/levels/clown/` completo: coche chocón con patos (rosas y con foco), globo con perros, caballo con herraduras verdes y doradas, carrusel con columpios y pingüinos, y la montaña rusa. Tres dificultades (`Simple` 1200 de vida y termina con el caballo; `Regular` 1550; `Expert` 1850), `game_init_clown`, `clown_view` y `ClownView` (`#[repr(C)]`, `Copy`, sin punteros).
+- Por qué: pedido de Yisus: primer jefe oficial armado con LevelKit, para medir cuánto ahorra.
+- Archivos: `core/src/levels/clown/` (nuevo: 14 archivos y 6 de pruebas); `core/src/{levels/mod,levels/hooks,types/consts,init/level_init,init/mod,init/settings}.rs` (solo líneas nuevas y el reexporte), `MAPA.md`, `BITACORA_IA.md`. No se tocó `platforms/`, `shared/`, `levels/custom/`, Isla 1 ni `D:\CupheadProyecto\clown`.
+- Decisiones:
+  - Fuentes: `LevelProperties.Clown` y `ClownLevel*.cs` del proyecto Unity (solo lectura), así que `Simple` y `Expert` llevan valores reales, y los colliders grabados en Steam en `trace_clown_20261204_001142_av.jsonl`.
+  - Error conocido corregido: la cabeza inflada es solo `Hurt`. Tres pruebas lo cubren, una con el jugador real metido tres segundos en ella.
+  - Los colliders de Steam corrigieron la referencia de `feat/clown`: el tren tiene 10 superficies y no 9, la vuelta por el fondo mide 2376 px y no 2020, la nariz está 11 px más abajo, los tubos de los perros no están en ±535 y las pelotas salen 147 px por encima del pingüino.
+  - La montaña rusa sigue a Unity, no al encargo: no pasa durante la fase 1 (arranca al cruzar el umbral de la fase 2) y en `Simple` no existe (`coasterOn` en falso).
+  - Los columpios son seis en rueda y se ven tres o cuatro a la vez, como el original.
+  - El coche sigue recibiendo daño después del umbral hasta terminar su embestida (así pasa en Steam; el C# de esa carpeta dice otra cosa y parece modificado). Un golpe enorme no puede saltarse una fase.
+- Cómo resultó con LevelKit: 1,840 líneas de código sin pruebas, con las tablas de tres dificultades y la vista incluidas; Flor tiene 3,800 y Ranas 3,990 (no son peleas iguales, es solo una idea). Compiló casi a la primera y no hubo que depurar vida, fases, K.O., cajas animadas ni listas de objetos. `Motion::Wave` reprodujo a los perros y a las herraduras verdes sin cambios, y `HitTable` redujo los 7 clips del coche de 201 líneas a 61 claves. Lo que más tiempo llevó fue medir contra Steam, no programar.
+- Piezas que faltan en LevelKit: (1) reflejar una `HitTable` según hacia dónde mira el jefe (`HitPose::flipped`); aquí se hace en `clown/hits.rs`. (2) Subirse a plataformas fuera de `custom/`: `clown/rides.rs` repite las reglas de `custom/platforms.rs`. (3) Leer listas de Unity con inicio al azar: `clown/script.rs`, útil para cualquier jefe oficial. (4) Un esbirro con el movimiento de `Proj` o de un `Path`: aquí `Mob` junta `Proj` y `Minion`. (5) `Minion` solo tiene caja, no círculo.
+- Descartado: copiar las tablas de poses a 60 Hz de la referencia.
+- Verificado: `cargo test --offline --release` 587/587 (538 + 49 nuevas); `sim_chlvl` 6/6; `no_std` en host (`--cfg target_os="psp"`, `-C panic=abort`) limpio; `rustfmt --check`, 0 warnings y nada de clippy en los archivos nuevos. Contra Steam: el perro a menos de 1.2 px, la herradura verde a menos de 1.5, los vagones a menos de 0.15. Pelea completa con `game_update` en las tres dificultades, repetible con la misma semilla. 57 mutaciones: solo sobrevive una, equivalente al original. `ClownState` ocupa 3420 de 4224 B y `ClownView`, 2988 B. NO se compiló con `mipsel-sony-psp` (no hay toolchain aquí) ni se probó en Windows.
+- Estado: integrado en `main` (este commit).
+- Pendiente: (1) todavía no se ve ni se puede elegir: faltan `ffi_core.h`, el render y el menú en PC y PSP. (2) Bajar de un columpio con abajo + salto necesita una línea en `player/update.rs`, y el suelo de Lobber y compañía sigue en −250 en vez de −210 hasta agregar `LEVEL_CLOWN` en `weapons/loadout_step/mod.rs`; ninguno de los dos estaba en la lista permitida. (3) Aproximado: el salto y la palmada del pingüino, el inflado del perro y los tubos 3, 5 y 6. (4) Darle al foco que ya cae no hace girar a su pato, y los pingüinos no brincan al disparar. (5) Los sonidos propios de Beppi; por ahora usa los comunes.
 
 ## 2026-12-21 · Antigravity · Conectar `LEVEL_CUSTOM`, FFI `no_std`, drop-through y render en PC
 - Qué: conectado `LEVEL_CUSTOM = 11` de punta a punta en `core/`, `shared/` y `platforms/pc/`: fila en `levels/hooks.rs`, límites `x_bounds` y drop-through real (abajo + salto) en `player/update.rs`, `arena_floor_y` con `hazard_floor` en `weapons/loadout_step/mod.rs`, `apply_difficulty` en `levels/custom/hooks.rs` / `init/settings.rs`, exports FFI `no_std` (`game_init_custom_bytes` con `CUSTOM_SLOT` estático sin `alloc`, `custom_view`, `custom_arena`), espejo C++ en `shared/ffi_core.h` con `static_assert`, render de cajas de colores en `shared/render_custom.cpp` y CLI `--custom [archivo.chlvl] [--difficulty simple|regular|expert]` en PC (retry, pausa y tarjeta de muerte propia).

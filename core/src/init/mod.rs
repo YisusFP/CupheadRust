@@ -7,8 +7,8 @@ pub use self::settings::{
 };
 mod level_init;
 pub use self::level_init::{
-    custom_arena, custom_view, forest_camera, game_init_blimp, game_init_custom_bytes, game_init_devil,
-    game_init_dice_gate, game_init_flower, game_init_forest, game_init_frogs, game_init_mausoleum,
+    clown_view, custom_arena, custom_view, forest_camera, game_init_blimp, game_init_clown, game_init_custom_bytes,
+    game_init_devil, game_init_dice_gate, game_init_flower, game_init_forest, game_init_frogs, game_init_mausoleum,
     game_init_shmup_tutorial, game_init_slime, game_init_tree,
 };
 

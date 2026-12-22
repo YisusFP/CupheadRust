@@ -178,6 +178,21 @@ static CUSTOM: LevelHooks = LevelHooks {
     camera_x: None,
 };
 
+static CLOWN: LevelHooks = LevelHooks {
+    update: super::clown::update,
+    update_intro: super::clown::update_intro,
+    circle_hits: super::clown::circle_hits,
+    vulnerable: super::clown::vulnerable,
+    target_damageable: super::clown::target_damageable,
+    apply_damage: super::clown::apply_damage,
+    try_parry: super::clown::try_parry,
+    hits_player: super::clown::hits_player,
+    death_progress: super::clown::death_progress,
+    platforms_before_player: super::clown::platforms_before_player,
+    x_bounds: super::clown::X_BOUNDS,
+    camera_x: Some(super::clown::camera_target),
+};
+
 pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
     match level_id {
         LEVEL_FROGS => Some(&FROGS),
@@ -189,6 +204,7 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_SHMUP_TUTORIAL => Some(&SHMUP_TUTORIAL),
         LEVEL_DICE_GATE => Some(&DICE_GATE),
         LEVEL_CUSTOM => Some(&CUSTOM),
+        LEVEL_CLOWN => Some(&CLOWN),
         _ => None,
     }
 }
