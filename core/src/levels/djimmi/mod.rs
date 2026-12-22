@@ -45,7 +45,7 @@ fn game_ref(state: &GameState) -> &DjimmiState {
 pub fn init(state: &mut GameState) {
     let rng = if state.rng != 0 { state.rng } else { 0x1234_5678 };
     let mut g = DjimmiState::new(state.difficulty, rng);
-    g.plane.spawn(consts::PLANE_START.0, consts::PLANE_START.1);
+    g.rig.plane.bomb_unlocked = crate::weapons::loadout::ws_ref(state).plane_bomb_unlocked;
     // SAFETY: `level_data` es [u64; LEVEL_WORDS] y los asserts de arriba cubren tamaño y alineacion.
     unsafe { core::ptr::write(state.level_data.as_mut_ptr().cast::<DjimmiState>(), g) };
     state.level_id = LEVEL_DJIMMI;
@@ -83,10 +83,10 @@ pub fn update_intro(state: &mut GameState, dt: f32) {
 pub fn update(state: &mut GameState, dt: f32) {
     let g = game(state);
     let (cx, cy, _, _) = player::hurtbox(g);
-    let shrunk = g.plane.shrunk();
+    let shrunk = g.rig.plane.shrunk();
     director::step(g, (cx, cy), shrunk, dt);
-    let dead = g.plane.dead();
-    state.hp = g.plane.status.health.max(0);
+    let dead = g.rig.plane.dead();
+    state.hp = g.rig.plane.status.health.max(0);
     if dead {
         if state.death_timer == 0.0 {
             state.sfx_flags |= SFX_PLAYER_DEATH;
@@ -145,9 +145,9 @@ pub fn camera_target(_state: &GameState) -> f32 {
 pub fn platforms_before_player(_state: &mut GameState) {}
 
 pub fn sync_shrink_prev(state: &mut GameState, shrink_held: bool) {
-    game(state).plane.sync_shrink_prev(shrink_held);
+    game(state).rig.sync_shrink_prev(shrink_held);
 }
 
 pub fn set_plane_health(state: &mut GameState, hp: i32) {
-    game(state).plane.status.health = hp;
+    game(state).rig.set_health(hp);
 }

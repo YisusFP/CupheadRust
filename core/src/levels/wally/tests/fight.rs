@@ -7,7 +7,7 @@ fn play(diff: u8, seed: u32) -> (std::vec::Vec<usize>, u32, std::vec::Vec<WallyV
     let mut s = new_fight(diff, seed);
     let (mut seen, mut views) = (std::vec![MAIN], std::vec::Vec::new());
     for f in 0..60 * 600u32 {
-        game(&mut s).plane.status.health = 3;
+        game(&mut s).rig.plane.status.health = 3;
         let move_y = if (f / 45) % 2 == 0 { 1 } else { -1 };
         let input = InputState { move_y, shoot_held: true, jump_pressed: f % 37 == 0, ..idle_input() };
         frame(&mut s, &input);

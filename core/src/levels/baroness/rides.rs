@@ -29,19 +29,6 @@ pub struct Sag {
     secs: f32,
 }
 
-fn out_bounce(k: f32) -> f32 {
-    let (k, base) = if k < 1.0 / 2.75 {
-        (k, 0.0)
-    } else if k < 2.0 / 2.75 {
-        (k - 1.5 / 2.75, 0.75)
-    } else if k < 2.5 / 2.75 {
-        (k - 2.25 / 2.75, 0.9375)
-    } else {
-        (k - 2.625 / 2.75, 0.984375)
-    };
-    7.5625 * k * k + base
-}
-
 impl Sag {
     pub(super) fn step(&mut self, ridden: bool, y: f32, dt: f32) -> f32 {
         if ridden != self.ridden {
@@ -53,7 +40,7 @@ impl Sag {
         }
         self.t += dt;
         let goal = if self.ridden { TOP_RIDDEN } else { TOP_LEFT };
-        self.from + (goal - self.from) * out_bounce((self.t / self.secs).min(1.0))
+        self.from + (goal - self.from) * Ease::OutBounce.apply((self.t / self.secs).min(1.0))
     }
 }
 

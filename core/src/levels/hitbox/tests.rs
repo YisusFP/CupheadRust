@@ -199,3 +199,25 @@ fn table_never_keeps_half_a_clip_and_survives_corrupt_data() {
     }
     assert_eq!(un.sanitized().keys.map(|k| k.t), [0.0, 2.0, 2.0]);
 }
+
+#[test]
+fn part_tilted_sample_keys_and_box_list_work() {
+    let p = Part::tilted(0.0, 0.0, 90.0, 20.0, 5.0);
+    let (ew, eh) = p.extents();
+    assert!((ew - 5.0).abs() < 1e-4 && (eh - 20.0).abs() < 1e-4);
+    assert!(p.touches_circle(0.0, 19.0, 2.0));
+    assert!(!p.touches_circle(19.0, 0.0, 2.0));
+    assert!(p.touches_box(0.0, 19.0, 3.0, 3.0));
+    let keys = [[0.0f32, 10.0], [10.0, 30.0]];
+    assert_eq!(sample_keys(&keys, -5.0), [0.0, 10.0]);
+    assert_eq!(sample_keys(&keys, 5.0), [5.0, 20.0]);
+    assert_eq!(sample_keys(&keys, 20.0), [10.0, 30.0]);
+    let mut list: BoxList<2> = BoxList::new();
+    let b = PlacedBox { x: 1.0, y: 2.0, shape: Shape::Circle { r: 3.0 }, role: HitRole::Hurt };
+    list.push(b);
+    list.push(b);
+    list.push(b); // overflow se ignora
+    assert_eq!(list.len(), 2);
+    assert!(!list.is_empty());
+    assert_eq!(list.as_slice()[0].x, 1.0);
+}

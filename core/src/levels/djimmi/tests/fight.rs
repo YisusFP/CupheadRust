@@ -3,7 +3,7 @@ use super::*;
 
 /// Piloto: se alinea con el primer receptor y dispara sin parar; el avion no puede morir.
 fn pilot(state: &mut GameState) -> InputState {
-    let (px, py) = (g(state).plane.motor.x, g(state).plane.motor.y);
+    let (px, py) = (g(state).rig.plane.motor.x, g(state).rig.plane.motor.y);
     let target =
         (0..crate::levels::djimmi::targets::ID_END).find_map(|id| crate::levels::djimmi::targets::target(g(state), id));
     let (tx, ty) = target.map_or((-350.0, 0.0), |t| ((t.0 - 420.0).clamp(-560.0, 300.0), t.1.clamp(-330.0, 330.0)));
@@ -31,7 +31,7 @@ fn fight(difficulty: u8) -> (u32, u16, u64) {
         if st.level_won {
             let d = g(&mut st);
             let mut h = u64::from(d.rng);
-            for v in [d.plane.motor.x, d.plane.motor.y, d.bx, d.by, d.life.hp, st.super_meter] {
+            for v in [d.rig.plane.motor.x, d.rig.plane.motor.y, d.bx, d.by, d.life.hp, st.super_meter] {
                 h = h.wrapping_mul(1_099_511_628_211) ^ u64::from(v.to_bits());
             }
             return (n, stages, h);

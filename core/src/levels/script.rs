@@ -57,6 +57,31 @@ pub fn nums(s: &'static str) -> impl Iterator<Item = f32> {
     s.split([',', '-']).map(num)
 }
 
+/// Si el token es una espera de Unity con prefijo `'D'` (p. ej. `"D0.5"`), devuelve sus segundos.
+pub fn parse_wait_token(token: &str) -> Option<f32> {
+    token.trim().strip_prefix('D').map(num)
+}
+
+/// Elige `K` indices distintos en `0..n` sin asignar memoria (mezcla parcial Fisher-Yates).
+pub fn pick_distinct_indices<const K: usize>(n: usize, rng: &mut u32) -> [usize; K] {
+    let mut out = [0usize; K];
+    if n == 0 {
+        return out;
+    }
+    let mut pool = [0usize; 32];
+    let len = n.min(pool.len());
+    for (i, slot) in pool.iter_mut().take(len).enumerate() {
+        *slot = i;
+    }
+    let take = K.min(len);
+    for i in 0..take {
+        let j = i + rand_int(rng, 0, (len - i) as i32) as usize;
+        pool.swap(i, j);
+        out[i] = pool[i];
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -101,5 +126,10 @@ mod tests {
         assert_eq!(empty.next_num(&[""]), 0.0);
         assert_eq!((num(" 1.5 "), num("x"), num("")), (1.5, 0.0, 0.0));
         assert_eq!(nums("1-2,3.5").collect::<Vec<_>>(), [1.0, 2.0, 3.5]);
+        assert_eq!(parse_wait_token("D0.3"), Some(0.3));
+        assert_eq!(parse_wait_token("120"), None);
+        let picked = pick_distinct_indices::<3>(5, &mut rng);
+        assert!(picked[0] != picked[1] && picked[1] != picked[2] && picked[0] != picked[2]);
+        assert!(picked.iter().all(|&i| i < 5));
     }
 }

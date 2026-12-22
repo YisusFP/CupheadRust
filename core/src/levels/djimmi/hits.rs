@@ -142,7 +142,7 @@ pub fn contact_deaths(g: &mut DjimmiState, b: Rect) {
 
 /// Destruye el primer objeto rosa que toque el circulo del parry centrado en el avion.
 pub fn try_parry(g: &mut DjimmiState) -> bool {
-    let (x, y, r) = (g.plane.motor.x, g.plane.motor.y, PARRY_RADIUS);
+    let (x, y, r) = (g.rig.plane.motor.x, g.rig.plane.motor.y, PARRY_RADIUS);
     let near = |ox: f32, oy: f32, or: f32| (ox - x) * (ox - x) + (oy - y) * (oy - y) <= (r + or) * (r + or);
     if let Some(s) = g.shots.active_mut().iter_mut().find(|s| s.kind == 2 && near(s.x, s.y, s.r)) {
         s.kind = 0;

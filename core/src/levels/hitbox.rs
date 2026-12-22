@@ -26,7 +26,7 @@ use super::platform::Ease;
 use crate::math::floorf;
 
 mod pose;
-pub use pose::{HitPose, PlacedBox};
+pub use pose::{BoxList, HitPose, Part, PlacedBox, sample_keys};
 
 /// `phase_mask` de una caja activa en todas las fases.
 pub const ALL_PHASES: u8 = 0xFF;

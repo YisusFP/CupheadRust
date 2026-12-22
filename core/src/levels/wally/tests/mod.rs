@@ -54,7 +54,7 @@ pub fn frame(s: &mut GameState, input: &InputState) {
 /// Cuadros con el avion a salvo hasta que `done`; falla si pasan mas de `secs` segundos.
 pub fn run_until(s: &mut GameState, secs: f32, what: &str, mut done: impl FnMut(&GameState) -> bool) {
     for _ in 0..(secs / DT) as usize {
-        game(s).plane.status.health = 3;
+        game(s).rig.plane.status.health = 3;
         frame(s, &idle_input());
         if done(s) {
             return;

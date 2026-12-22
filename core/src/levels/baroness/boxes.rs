@@ -2,29 +2,7 @@
 use super::super::hitbox::{HitRole, PlacedBox, Shape};
 
 /// Cajas de lo que hay en pantalla en un cuadro (el waffle abierto es lo que mas ocupa: centro, boca y 8 trozos).
-#[derive(Clone, Copy)]
-pub struct BoxList {
-    b: [PlacedBox; 10],
-    n: usize,
-}
-
-impl BoxList {
-    pub fn new() -> Self {
-        let none = PlacedBox { x: 0.0, y: 0.0, shape: Shape::Circle { r: 0.0 }, role: HitRole::Hurt };
-        BoxList { b: [none; 10], n: 0 }
-    }
-
-    pub fn push(&mut self, b: PlacedBox) {
-        if self.n < self.b.len() {
-            self.b[self.n] = b;
-            self.n += 1;
-        }
-    }
-
-    pub fn as_slice(&self) -> &[PlacedBox] {
-        &self.b[..self.n]
-    }
-}
+pub type BoxList = super::super::hitbox::BoxList<10>;
 
 pub fn rect(x: f32, y: f32, w: f32, h: f32, role: HitRole) -> PlacedBox {
     PlacedBox { x, y, shape: Shape::Box { hw: w * 0.5, hh: h * 0.5 }, role }

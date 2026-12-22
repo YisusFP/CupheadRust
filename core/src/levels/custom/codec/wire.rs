@@ -144,7 +144,6 @@ macro_rules! wire_enum {
 }
 
 wire_enum! {
-    Ease { 0 = Linear, 1 = InOutSine, 2 = OutSine }
     EmitterKind { 0 = Aimed, 1 = Fan, 2 = Spiral, 3 = Rain }
     HitRole { 1 = Hurt, 2 = Hazard, 3 = Both }
     BeamAnchor { 0 = Boss, 1 = Arena }
@@ -161,6 +160,27 @@ wire_enum! {
     SwitchAction { 0 = MovePlatform { plat_idx, dir }, 1 = OpenHurtbox { box_idx, secs } }
 }
 
+/// `.chlvl` v2 solo admite `Linear`, `InOutSine` y `OutSine`.
+impl Wire for Ease {
+    fn put(&self, w: &mut Writer) -> Res<()> {
+        let n: u8 = match self {
+            Ease::Linear => 0,
+            Ease::InOutSine => 1,
+            Ease::OutSine => 2,
+            other => return Err(CodecError::BadValue(*other as u8)),
+        };
+        n.put(w)
+    }
+    fn get(r: &mut Reader) -> Res<Self> {
+        Ok(match u8::get(r)? {
+            0 => Ease::Linear,
+            1 => Ease::InOutSine,
+            2 => Ease::OutSine,
+            b => return Err(CodecError::BadValue(b)),
+        })
+    }
+}
+
 /// 0 = `Step`; las curvas van corridas una casilla.
 impl Wire for Interp {
     fn put(&self, w: &mut Writer) -> Res<()> {
@@ -169,6 +189,7 @@ impl Wire for Interp {
             Interp::Ease(Ease::Linear) => 1,
             Interp::Ease(Ease::InOutSine) => 2,
             Interp::Ease(Ease::OutSine) => 3,
+            Interp::Ease(other) => return Err(CodecError::BadValue(*other as u8)),
         };
         n.put(w)
     }

@@ -24,9 +24,9 @@ pub fn skip_marionette(g: &mut DjimmiState) {
     g.enter(Stage::PuppetLeave);
 }
 
-/// `EaseUtils.easeInSine` (no esta en `platform::Ease`).
+/// `EaseUtils.easeInSine` (`platform::Ease::InSine`).
 fn in_sine(k: f32) -> f32 {
-    1.0 - crate::math::cosf(k.clamp(0.0, 1.0) * core::f32::consts::FRAC_PI_2)
+    Ease::InSine.apply(k.clamp(0.0, 1.0))
 }
 
 /// move_up_puppet_cr: sube (0.8 s), baja (0.5 s), sube del todo (0.4 s) y suelta al pequeño.

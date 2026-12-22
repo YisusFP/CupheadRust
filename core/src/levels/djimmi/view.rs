@@ -107,7 +107,7 @@ impl DjimmiView {
 
     pub fn of(state: &GameState) -> Self {
         let g = super::game_ref(state);
-        let m = &g.plane.motor;
+        let m = &g.rig.plane.motor;
         let mut v = DjimmiView {
             boss_x: g.bx,
             boss_y: g.by,
@@ -116,16 +116,16 @@ impl DjimmiView {
             stage_t: g.st,
             plane_x: m.x,
             plane_y: m.y,
-            plane_rotation: g.plane.rotation,
-            plane_anim_t: g.plane.anim.t,
-            psfx: g.psfx,
+            plane_rotation: g.rig.plane.rotation,
+            plane_anim_t: g.rig.plane.anim.t,
+            psfx: g.rig.psfx,
             stage: g.stage as u8,
             phase: g.life.phase,
-            plane_anim: g.plane.anim.state,
-            plane_health: g.plane.status.health.clamp(0, 255) as u8,
-            plane_shrunk: g.plane.shrunk(),
-            plane_invulnerable: g.plane.invulnerable(),
-            plane_hidden: state.intro_state == INTRO_STATE_BATTLE && !g.intro_played,
+            plane_anim: g.rig.plane.anim.state,
+            plane_health: g.rig.plane.status.health.clamp(0, 255) as u8,
+            plane_shrunk: g.rig.plane.shrunk(),
+            plane_invulnerable: g.rig.plane.invulnerable(),
+            plane_hidden: state.intro_state == INTRO_STATE_BATTLE && !g.rig.intro_played,
             pyramids_clockwise: g.clockwise,
             n_pieces: 0,
             pieces: [ViewPiece::default(); MAX_PIECES],
@@ -233,7 +233,7 @@ impl DjimmiView {
     }
 
     fn player(&mut self, g: &DjimmiState) {
-        let a = &g.arsenal;
+        let a = &g.rig.arsenal;
         for e in a.ex.iter().filter(|e| e.active) {
             let (ox, oy, hw, hh) = e.collider();
             self.push(PieceKind::PlayerEx, (e.x + ox, e.y + oy, hw, hh)).t = e.life;

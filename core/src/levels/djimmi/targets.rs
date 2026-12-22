@@ -62,7 +62,7 @@ pub fn damage_boss(state: &mut GameState, dmg: f32) {
     g.life = life;
     if out == DamageOutcome::Knockout {
         director::die(g);
-        g.psfx |= crate::plane::sfx::PSFX_BOSS_DEATH;
+        g.rig.psfx |= crate::plane::sfx::PSFX_BOSS_DEATH;
     }
 }
 

@@ -86,6 +86,16 @@ pub fn do_whetstone_parry(state: &mut GameState, cx: f32, cy: f32) {
     crate::vfx::spawn_vfx(state, VFX_PARRY, 0, cx, cy, 0.0, 0.0, 0.0, 0.0, 1);
 }
 
+/// `ParryOneQuarter`: igual que `do_parry`, pero solo otorga un cuarto de carta y ajusta el sonido de barra llena.
+pub fn do_quarter_parry(state: &mut GameState, cx: f32, cy: f32) {
+    let before = state.super_meter;
+    do_parry(state, cx, cy);
+    state.super_meter = (before + EX_COST * 0.25).min(SUPER_METER_MAX);
+    if state.super_meter < SUPER_METER_MAX {
+        state.sfx_flags = state.sfx_flags & !SFX_PARRY_FULL | SFX_PARRY_POWER;
+    }
+}
+
 /// El jugador puede intentar un parry ahora.
 pub fn can_parry(state: &GameState) -> bool {
     !(state.hp <= 0 || state.level_won || state.hit_stun_timer > 0.0 || state.parry_timer <= 0.0)

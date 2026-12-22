@@ -59,12 +59,7 @@ impl Cloud {
 
     /// La superficie que entiende `Rider`, con el movimiento del ultimo cuadro.
     fn surface(&self) -> MovingPlatform {
-        let mut p = MovingPlatform::new(self.center_x() - self.dx, self.top(), CLOUD_HALF_W);
-        if self.dx != 0.0 {
-            p.move_to(self.center_x(), self.top(), 1.0, Ease::Linear);
-            p.step(1.0);
-        }
-        p
+        MovingPlatform::with_delta(self.center_x(), self.top(), CLOUD_HALF_W, self.dx, 0.0)
     }
 }
 
@@ -125,8 +120,8 @@ impl Stream {
         }
         let line = c.lines[self.line as usize];
         let token = line.split(',').nth(self.at as usize).unwrap_or("");
-        if let Some(d) = token.strip_prefix('D') {
-            self.wait += script::num(d);
+        if let Some(d) = script::parse_wait_token(token) {
+            self.wait += d;
         } else {
             let y = 360.0 - script::num(token);
             self.pool.add(Cloud { alive: true, x: -sign * edge, y, dx: 0.0 });

@@ -43,6 +43,18 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-21 · Antigravity · Subir mejoras de Isla 2 a `plane/fight.rs` y `LevelKit`
+- Qué: promovidas a `core/src/plane/` y `core/src/levels/` las piezas repetidas/útiles de los 4 jefes de Isla 2 (sin tocar `blimp/` ni `.chlvl` v2), migrando `baroness`, `djimmi`, `wally`, `grim` y `clown`:
+  - `core/src/plane/fight.rs`: arnés compartido `PlaneBoss` + `PlaneRig` + `Probe` (`Circle`/`Box`/`Obb`) + `step_plane`, `combat_step`, `update_bullets` (con `gone()`, `VFX_PEASHOT_DIE` y `blocks_bullet` para bloques sólidos), `try_whetstone`, `super_hits`. `djimmi/` y `wally/` ahora delegan `player.rs`/`plane.rs` y `pweapons.rs` ahí.
+  - `core/src/levels/hitbox/{pose.rs}`: `Part` (cajas giradas OBB + círculos), `sample_keys` (interpolación lineal por cuadro clave) y `BoxList<N>`; migrados `grim/pose.rs` y `baroness/boxes.rs`.
+  - `core/src/levels/platform.rs`: `Ease::InSine`, `Ease::OutBounce`, `MovingPlatform::with_delta` y `PlatformStream<N>`; `.chlvl` v2 rechaza explícitamente las curvas nuevas sin pánico (`custom/codec/wire.rs`); migrados `djimmi/giant.rs`, `grim/dragon.rs`, `baroness/rides.rs` y `grim/clouds.rs`.
+  - `core/src/levels/common.rs`: `do_quarter_parry` (`ParryOneQuarter`); migrados `clown/hits.rs` y `baroness/hits.rs`.
+  - `core/src/levels/script.rs`: `parse_wait_token` (`"D0.3"`) y `pick_distinct_indices<K>`; migrado `grim/clouds.rs`.
+- Por qué: evitar duplicación antes de abrir los worktrees de Isla 3 (Dr. Kahl, Cala Maria, Rumor, etc.).
+- Verificado: `cargo test --offline --release` **716/716 OK**; `sim_chlvl` **724/724 OK** y build OK; `python -m unittest tools/test_chlvl.py tools/test_level_editor.py` **61/61 OK** (0 saltos); build real `no_std` `mipsel-sony-psp` **exit 0** (0 errores ni warnings de código); `.\build_pc.bat` **exit 0**.
+- Estado: integrado en `main` (este commit).
+- Pendiente: nada bloqueante; listo para Isla 3.
+
 ## 2026-12-21 · Antigravity · Integrar los 4 jefes de Isla 2 a `main` y conectar PC (`--baroness`, `--djimmi`, `--wally`, `--grim`)
 - Qué: fusionadas en `main` las ramas calibradas contra Steam `feat/baroness` (`9df3afb`), `feat/djimmi` (`2796565`), `feat/wally` (`51c5293`) y `feat/grim` (`ac8c70a`); conectados todos sus enganches en `core/`, espejadas sus vistas en `shared/ffi_core.h`, agregados sus 4 renderers de formas de colores en PC y sus argumentos CLI (`--baroness`, `--djimmi`, `--wally`, `--grim`).
 - Archivos: `core/src/{update,combat}.rs`, `core/src/player/update.rs`, `core/src/weapons/{bullets,loadout_step/mod}.rs`, `core/src/init/{level_init,settings}.rs`, `core/src/levels/hooks.rs` (incl. `isle2_wire_tests`), `core/src/levels/{baroness,djimmi,wally,grim}/{mod,view}.rs`, `baroness/rides.rs`, `grim/clouds.rs`, `shared/{app.h,ffi_core.h,render.h,render_end.cpp,render_baroness.cpp,render_djimmi.cpp,render_wally.cpp,render_grim.cpp}`, `platforms/pc/{app_args,app_enter,app_profile,audio_dispatch,render,scene_level,scene_pause}.cpp`, `MAPA.md`, `BITACORA_IA.md`.

@@ -45,7 +45,7 @@ pub fn run(state: &mut GameState, secs: f32) {
 
 pub fn heal(state: &mut GameState) {
     state.hp = 3;
-    super::game(state).plane.status.health = 3;
+    super::game(state).rig.plane.status.health = 3;
 }
 
 pub fn g(state: &mut GameState) -> &mut DjimmiState {

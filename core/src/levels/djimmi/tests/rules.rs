@@ -25,7 +25,7 @@ fn difficulty_sets_health() {
 }
 
 fn pink_shot_on_plane(st: &mut GameState) {
-    let at = (g(st).plane.motor.x, g(st).plane.motor.y);
+    let at = (g(st).rig.plane.motor.x, g(st).rig.plane.motor.y);
     shots::add(g(st), shots::T_PUPPET, true, at, (0.0, 0.0), 17.0);
 }
 

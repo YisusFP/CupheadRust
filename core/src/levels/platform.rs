@@ -24,6 +24,8 @@ pub enum Ease {
     Linear,
     InOutSine,
     OutSine,
+    InSine,
+    OutBounce,
 }
 
 impl Ease {
@@ -32,7 +34,20 @@ impl Ease {
         match self {
             Ease::Linear => p,
             Ease::InOutSine => -(cosf(core::f32::consts::PI * p) - 1.0) * 0.5,
-            Ease::OutSine => sinf(p * (core::f32::consts::PI * 0.5)),
+            Ease::OutSine => sinf(p * core::f32::consts::FRAC_PI_2),
+            Ease::InSine => 1.0 - cosf(p * core::f32::consts::FRAC_PI_2),
+            Ease::OutBounce => {
+                let (k, base) = if p < 1.0 / 2.75 {
+                    (p, 0.0)
+                } else if p < 2.0 / 2.75 {
+                    (p - 1.5 / 2.75, 0.75)
+                } else if p < 2.5 / 2.75 {
+                    (p - 2.25 / 2.75, 0.9375)
+                } else {
+                    (p - 2.625 / 2.75, 0.984375)
+                };
+                7.5625 * k * k + base
+            }
         }
     }
 }
@@ -68,6 +83,25 @@ impl MovingPlatform {
             sag_speed: 0.0,
             prev_x: x,
             prev_y: y,
+            from: (x, y),
+            to: (x, y),
+            t: 0.0,
+            dur: 0.0,
+            ease: Ease::Linear,
+        }
+    }
+
+    /// Construye una plataforma ya desplazada en `(dx, dy)` respecto del cuadro anterior (para `Rider`).
+    pub const fn with_delta(x: f32, y: f32, half_w: f32, dx: f32, dy: f32) -> Self {
+        MovingPlatform {
+            x,
+            y,
+            half_w,
+            sag: 0.0,
+            sag_depth: 0.0,
+            sag_speed: 0.0,
+            prev_x: x - dx,
+            prev_y: y - dy,
             from: (x, y),
             to: (x, y),
             t: 0.0,
@@ -163,6 +197,66 @@ impl MovingPlatform {
     }
 }
 
+/// Entrada en un [`PlatformStream`].
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct StreamPlatform {
+    pub alive: bool,
+    pub x: f32,
+    pub y: f32,
+    pub half_w: f32,
+    pub dx: f32,
+    pub dy: f32,
+}
+
+impl super::pool::Slot for StreamPlatform {
+    fn is_free(&self) -> bool {
+        !self.alive
+    }
+}
+
+/// Flujo continuo de plataformas de un solo sentido que se desplazan a velocidad constante y mueren al salir.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PlatformStream<const N: usize> {
+    pub pool: super::pool::Pool<StreamPlatform, N>,
+}
+
+impl<const N: usize> Default for PlatformStream<N> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<const N: usize> PlatformStream<N> {
+    pub fn new() -> Self {
+        PlatformStream { pool: super::pool::Pool::default() }
+    }
+
+    pub fn spawn(&mut self, x: f32, y: f32, half_w: f32) -> Option<usize> {
+        self.pool.add(StreamPlatform { alive: true, x, y, half_w, dx: 0.0, dy: 0.0 })
+    }
+
+    /// Mueve todas las plataformas vivas en `x` (`speed * dt`) y borra las que pasen `|x| >= despawn_abs_x`.
+    pub fn step(&mut self, speed: f32, dt: f32, despawn_abs_x: f32) {
+        let dx = speed * dt;
+        let sign = if dx >= 0.0 { 1.0 } else { -1.0 };
+        for p in self.pool.active_mut().iter_mut().filter(|p| p.alive) {
+            p.x += dx;
+            p.dx = dx;
+            p.dy = 0.0;
+            if p.x * sign >= despawn_abs_x {
+                p.alive = false;
+            }
+        }
+    }
+
+    pub fn surface(&self, i: usize) -> Option<MovingPlatform> {
+        let p = self.pool.all().get(i)?;
+        p.alive.then(|| MovingPlatform::with_delta(p.x, p.y, p.half_w, p.dx, p.dy))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -192,11 +286,24 @@ mod tests {
 
     #[test]
     fn easings_hit_their_endpoints_and_midpoint() {
-        for e in [Ease::Linear, Ease::InOutSine, Ease::OutSine] {
-            assert!(e.apply(0.0).abs() < 1e-6 && (e.apply(1.0) - 1.0).abs() < 1e-6);
+        for e in [Ease::Linear, Ease::InOutSine, Ease::OutSine, Ease::InSine, Ease::OutBounce] {
+            assert!(e.apply(0.0).abs() < 1e-6 && (e.apply(1.0) - 1.0).abs() < 1e-5, "{e:?}");
         }
         assert!((Ease::InOutSine.apply(0.5) - 0.5).abs() < 1e-6);
         assert!(Ease::OutSine.apply(0.5) > 0.7);
+        assert!(Ease::InSine.apply(0.5) < 0.3);
+        assert!(Ease::OutBounce.apply(0.5) > 0.75);
+    }
+
+    #[test]
+    fn platform_stream_scrolls_and_despawns() {
+        let mut st: PlatformStream<4> = PlatformStream::new();
+        st.spawn(0.0, -100.0, 80.0);
+        st.step(200.0, 1.0, 500.0);
+        let p = st.surface(0).expect("sigue viva");
+        assert_eq!((p.x, p.delta()), (200.0, (200.0, 0.0)));
+        st.step(400.0, 1.0, 500.0);
+        assert!(st.surface(0).is_none());
     }
 
     #[test]

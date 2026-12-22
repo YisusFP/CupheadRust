@@ -3,39 +3,6 @@ use super::shots::{FEATHER_HALF, Kind, LASER_HALF, center, heading};
 use super::*;
 use crate::plane::PARRY_RADIUS;
 
-/// Forma de un proyectil del avion o de un blanco.
-#[derive(Clone, Copy, Debug)]
-pub enum Probe {
-    Circle(f32, f32, f32),
-    Box(f32, f32, f32, f32),
-    /// centro, semiejes y angulo (radianes).
-    Obb(f32, f32, f32, f32, f32),
-}
-
-impl Probe {
-    /// ¿Toca el circulo?
-    pub fn hits_circle(self, x: f32, y: f32, r: f32) -> bool {
-        match self {
-            Probe::Circle(a, b, q) => (x - a) * (x - a) + (y - b) * (y - b) <= (r + q) * (r + q),
-            Probe::Box(a, b, w, h) => circle_box(x, y, r, a, b, w, h),
-            Probe::Obb(a, b, w, h, ang) => {
-                let (s, c) = (crate::math::sinf(ang), crate::math::cosf(ang));
-                let (dx, dy) = (x - a, y - b);
-                circle_box(dx * c + dy * s, -dx * s + dy * c, r, 0.0, 0.0, w, h)
-            }
-        }
-    }
-
-    /// ¿Toca la caja (centro + semiejes)?
-    pub fn hits_box(self, x: f32, y: f32, hw: f32, hh: f32) -> bool {
-        match self {
-            Probe::Circle(a, b, r) => circle_box(a, b, r, x, y, hw, hh),
-            Probe::Box(a, b, w, h) => box_box(a, b, w, h, x, y, hw, hh),
-            Probe::Obb(a, b, w, h, ang) => obb_box(a, b, w, h, ang, x, y, hw, hh),
-        }
-    }
-}
-
 /// Ids de blanco: 0 el jefe (cuco, hijo o corazon) y 1 + i los pajaritos.
 pub const ID_END: u8 = 1 + N_FLOCK as u8;
 
@@ -78,7 +45,7 @@ impl WallyState {
 
     /// Algo lastima al avion. Los proyectiles que lo tocan mueren, este o no invulnerable.
     pub(super) fn touch_player(&mut self) -> bool {
-        let (x, y, hw, hh) = self.plane.hurtbox();
+        let (x, y, hw, hh) = self.rig.plane.hurtbox();
         let mut hit = false;
         for s in self.shots.active_mut().iter_mut().filter(|s| s.kind != 0) {
             if Self::shot_touches(s, x, y, hw, hh) {
@@ -100,9 +67,8 @@ impl WallyState {
         hit
     }
 
-    /// Consume un objeto rosa al alcance del parry; devuelve donde estaba.
-    fn take_parry(&mut self) -> Option<(f32, f32)> {
-        let (x, y, ..) = self.plane.hurtbox();
+    pub(super) fn take_parry(&mut self) -> Option<(f32, f32)> {
+        let (x, y, ..) = self.rig.plane.hurtbox();
         let near = |cx: f32, cy: f32, r: f32| {
             (cx - x) * (cx - x) + (cy - y) * (cy - y) <= (r + PARRY_RADIUS) * (r + PARRY_RADIUS)
         };
@@ -126,11 +92,11 @@ impl WallyState {
 
 /// `LevelHooks::try_parry`: con la ventana de parry del avion abierta, parrea lo rosa al alcance.
 pub fn try_parry(state: &mut GameState, _cy: f32) -> bool {
-    if !game_ref(state).plane.parrying() {
+    if !game_ref(state).rig.plane.parrying() {
         return false;
     }
     let Some((x, y)) = game(state).take_parry() else { return false };
-    let pl = &mut game(state).plane;
+    let pl = &mut game(state).rig.plane;
     pl.attack_parry_used = true;
     pl.parry_hit();
     state.parries_count = state.parries_count.saturating_add(1);

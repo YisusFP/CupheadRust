@@ -1,81 +1,9 @@
 //! Colliders que se mueven con la animacion: cabeza, cuello y cuerpo de la fase 1 (`boxes.rs`), el `DamageBox` de
 //! la izquierda, la llamarada y las bolas de fuego. Medidos en `trace_dragon_20261221_{215715,215844}`.
-//!
-//! Candidato a subir a LevelKit: caja girada (`Part::tilted`), que `hitbox::Shape` no tiene.
-use super::super::common::{box_box, obb_box};
+pub use super::super::hitbox::{Part, sample_keys as sample};
 use super::boxes::{CLIPS, Key};
 use super::*;
-use crate::math::{cosf, floorf, sinf};
-
-/// Un collider del jefe: circulo (`round`, radio en `hw`) o caja girada `ang` radianes.
-#[derive(Clone, Copy, Debug)]
-pub struct Part {
-    pub x: f32,
-    pub y: f32,
-    pub hw: f32,
-    pub hh: f32,
-    pub ang: f32,
-    pub round: bool,
-    pub role: HitRole,
-}
-
-impl Part {
-    pub const fn boxed(role: HitRole, x: f32, y: f32, hw: f32, hh: f32) -> Self {
-        Part { x, y, hw, hh, ang: 0.0, round: false, role }
-    }
-
-    fn tilted(x: f32, y: f32, degrees: f32, hw: f32, hh: f32) -> Self {
-        Part { ang: degrees * (core::f32::consts::PI / 180.0), ..Part::boxed(HitRole::Both, x, y, hw, hh) }
-    }
-
-    fn circle(x: f32, y: f32, r: f32) -> Self {
-        Part { round: true, ..Part::boxed(HitRole::Both, x, y, r, r) }
-    }
-
-    /// Semiejes de la caja alineada que la envuelve (lo que reporta `Collider2D.bounds`).
-    pub fn extents(&self) -> (f32, f32) {
-        if self.round {
-            return (self.hw, self.hw);
-        }
-        let (s, c) = (sinf(self.ang).abs(), cosf(self.ang).abs());
-        (self.hw * c + self.hh * s, self.hw * s + self.hh * c)
-    }
-
-    pub fn touches_circle(&self, x: f32, y: f32, r: f32) -> bool {
-        let (dx, dy) = (x - self.x, y - self.y);
-        if self.round {
-            let reach = r + self.hw;
-            return dx * dx + dy * dy < reach * reach;
-        }
-        let (s, c) = (sinf(self.ang), cosf(self.ang));
-        let (u, v) = (dx * c + dy * s, dy * c - dx * s);
-        let (du, dv) = ((u.abs() - self.hw).max(0.0), (v.abs() - self.hh).max(0.0));
-        du * du + dv * dv < r * r
-    }
-
-    pub fn touches_box(&self, px: f32, py: f32, phw: f32, phh: f32) -> bool {
-        if self.round {
-            let (dx, dy) = (((self.x - px).abs() - phw).max(0.0), ((self.y - py).abs() - phh).max(0.0));
-            dx * dx + dy * dy < self.hw * self.hw
-        } else if self.ang == 0.0 {
-            box_box(self.x, self.y, self.hw, self.hh, px, py, phw, phh)
-        } else {
-            obb_box(self.x, self.y, self.hw, self.hh, self.ang, px, py, phw, phh)
-        }
-    }
-}
-
-/// Interpola entre claves `[cuadro, valores...]`; fuera de rango se queda en la punta.
-fn sample<const N: usize>(keys: &[[f32; N]], frame: f32) -> [f32; N] {
-    let next = keys.iter().position(|k| k[0] >= frame).unwrap_or(keys.len() - 1);
-    let (a, b) = (keys[next.saturating_sub(1)], keys[next]);
-    let p = if b[0] > a[0] { ((frame - a[0]) / (b[0] - a[0])).clamp(0.0, 1.0) } else { 1.0 };
-    let mut out = a;
-    for (o, to) in out.iter_mut().zip(b) {
-        *o += (to - *o) * p;
-    }
-    out
-}
+use crate::math::floorf;
 
 /// Head, Neck y Body de la fase 1 en el cuadro que toca del clip (todos repiten).
 pub fn dragon_parts(clip: u8, t: f32, base: (f32, f32)) -> [Part; 3] {

@@ -3,7 +3,7 @@
 //! Las duraciones de animacion salen de los `.anim` del proyecto de Unity.
 use super::props::{Sub, Tail};
 use super::*;
-use crate::math::{cosf, sinf};
+use crate::math::sinf;
 
 /// `Dragon` en la escena.
 pub const DRAGON: (f32, f32) = (276.0, -25.0);
@@ -150,7 +150,7 @@ impl TailState {
     /// `go_cr`. True = acaba de terminar.
     pub(super) fn step(&mut self, dt: f32) -> bool {
         self.t += dt;
-        let in_sine = |p: f32| 1.0 - cosf(p * core::f32::consts::FRAC_PI_2);
+        let in_sine = |p: f32| Ease::InSine.apply(p);
         let t = self.t;
         let rise = TAIL_PEEK + self.warn + TAIL_GAP_RISE;
         let down = rise + self.in_t + self.hold + TAIL_GAP_DOWN;

@@ -20,7 +20,7 @@
 use super::common::*;
 use super::platform::Ease;
 use super::seq::uwait;
-use crate::plane::{PlanePlayer, projectiles::Arsenal};
+use crate::plane::fight::{PlaneRig, Probe};
 use crate::types::*;
 
 mod boxes;
@@ -94,13 +94,7 @@ pub struct WallyState {
     heart: HeartPart,
     birds: Pool<Minion, N_FLOCK>,
     shots: Pool<Proj, N_SHOTS>,
-    pub(crate) plane: PlanePlayer,
-    pub(crate) arsenal: Arsenal,
-    /// Sonidos del jugador de este cuadro (bits `plane::sfx::PSFX_*`).
-    psfx: u32,
-    incr_playing: f32,
-    meter_cards: u8,
-    plane_intro: bool,
+    pub(crate) rig: PlaneRig,
 }
 
 const _: () = assert!(core::mem::size_of::<WallyState>() <= super::LEVEL_WORDS * 8);
@@ -130,8 +124,7 @@ impl WallyState {
     fn new(difficulty: u8, rng: &mut u32) -> Self {
         let difficulty = difficulty.min(DIFF_HARD);
         let props = &PROPS[difficulty as usize];
-        let mut plane = PlanePlayer::new();
-        plane.spawn(PLANE_START.0, PLANE_START.1);
+        let rig = PlaneRig::new(PLANE_START.0, PLANE_START.1);
         let mut g = WallyState {
             life: BossLife::with_thresholds(props.hp, &[]),
             difficulty,
@@ -149,12 +142,7 @@ impl WallyState {
             heart: HeartPart::default(),
             birds: Pool::default(),
             shots: Pool::default(),
-            plane,
-            arsenal: Arsenal::new(),
-            psfx: 0,
-            incr_playing: 0.0,
-            meter_cards: 0,
-            plane_intro: false,
+            rig,
         };
         g.enter_stage(rng);
         g.start_house(rng);
@@ -203,7 +191,7 @@ pub fn init(state: &mut GameState) {
     state.grounded = false;
     state.cam_x = 0.0;
     let mut g = WallyState::new(state.difficulty, &mut state.rng);
-    g.plane.bomb_unlocked = crate::weapons::loadout::ws_ref(state).plane_bomb_unlocked;
+    g.rig.plane.bomb_unlocked = crate::weapons::loadout::ws_ref(state).plane_bomb_unlocked;
     *unsafe { &mut *state.level_data.as_mut_ptr().cast::<core::mem::MaybeUninit<WallyState>>() } =
         core::mem::MaybeUninit::new(g);
     state.enemy.hit_flash = 0.0;
@@ -237,12 +225,12 @@ pub fn update(state: &mut GameState, dt: f32) {
         g.life.tick(state, dt, x, y);
     } else {
         state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);
-        let pos = (g.plane.motor.x, g.plane.motor.y);
-        let (cx, cy, ..) = g.plane.hurtbox();
+        let pos = (g.rig.plane.motor.x, g.rig.plane.motor.y);
+        let (cx, cy, ..) = g.rig.plane.hurtbox();
         g.step(state, pos, (cx, cy), dt);
     }
-    state.hp = g.plane.status.health;
-    if g.plane.dead() {
+    state.hp = g.rig.plane.status.health;
+    if g.rig.plane.dead() {
         state.hp = 0;
         state.death_progress = g.life.death_progress();
     }
@@ -261,5 +249,5 @@ pub fn camera_target(_: &GameState) -> f32 {
 pub fn platforms_before_player(_: &mut GameState) {}
 
 pub fn set_plane_health(state: &mut GameState, hp: i32) {
-    game(state).plane.status.health = hp;
+    game(state).rig.set_health(hp);
 }

@@ -197,14 +197,10 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
         Pink::Nose => g.train.nose = false,
     }
     *game(state) = g;
-    let before = state.super_meter;
-    do_parry(state, x, y);
     if what == Pink::Nose {
-        // `ParryOneQuarter`: la nariz solo da un cuarto de carta
-        state.super_meter = (before + EX_COST * 0.25).min(SUPER_METER_MAX);
-        if state.super_meter < SUPER_METER_MAX {
-            state.sfx_flags = state.sfx_flags & !SFX_PARRY_FULL | SFX_PARRY_POWER;
-        }
+        do_quarter_parry(state, x, y);
+    } else {
+        do_parry(state, x, y);
     }
     true
 }

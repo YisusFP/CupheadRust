@@ -3,8 +3,7 @@ pub use super::objects::*;
 use super::props::{self, Props};
 use crate::levels::common::{BossLife, Cue, PatternDeck, Pool, Proj};
 use crate::levels::pattern::DeckMode;
-use crate::plane::PlanePlayer;
-use crate::plane::projectiles::Arsenal;
+use crate::plane::fight::PlaneRig;
 
 pub const MAX_SHOTS: usize = 40;
 pub const MAX_SWORDS: usize = 8;
@@ -44,8 +43,7 @@ pub enum Stage {
 
 #[derive(Clone, Copy)]
 pub struct DjimmiState {
-    pub plane: PlanePlayer,
-    pub arsenal: Arsenal,
+    pub rig: PlaneRig,
     pub props: &'static Props,
     pub life: BossLife,
     pub stage: Stage,
@@ -91,18 +89,13 @@ pub struct DjimmiState {
     pub ring_t: f32,
     /// Ultimo objetivo tocado por `circle_hits` (para `apply_damage` de la tabla de enganches).
     pub last_target: u8,
-    pub intro_played: bool,
-    pub psfx: u32,
-    pub meter_cards: u8,
-    pub incr_playing: f32,
 }
 
 impl DjimmiState {
     pub fn new(difficulty: u8, rng: u32) -> Self {
         let props = props::for_difficulty(difficulty);
         DjimmiState {
-            plane: PlanePlayer::new(),
-            arsenal: Arsenal::new(),
+            rig: PlaneRig::new(super::consts::PLANE_START.0, super::consts::PLANE_START.1),
             props,
             life: BossLife::with_thresholds(props.hp, props.thresholds),
             stage: Stage::Intro,
@@ -142,10 +135,6 @@ impl DjimmiState {
             ring_wait: 0.0,
             ring_t: -1.0,
             last_target: u8::MAX,
-            intro_played: false,
-            psfx: 0,
-            meter_cards: 0,
-            incr_playing: 0.0,
         }
     }
 

@@ -100,15 +100,15 @@ impl WallyView {
             heart_x: g.heart.x,
             heart_y: g.heart.y,
             heart_scale: g.heart.scale,
-            plane_x: g.plane.motor.x,
-            plane_y: g.plane.motor.y,
-            plane_rot: g.plane.rotation,
+            plane_x: g.rig.plane.motor.x,
+            plane_y: g.rig.plane.motor.y,
+            plane_rot: g.rig.plane.rotation,
             hp: g.life.hp,
             max_hp: g.life.max_hp,
             hit_flash: state.enemy.hit_flash,
             act_t: if house { g.house.t } else { g.bed.t },
             nurse_t: g.bed.nurse_t,
-            psfx: g.psfx,
+            psfx: g.rig.psfx,
             difficulty: g.difficulty,
             stage: g.stage,
             form: g.form,
@@ -119,9 +119,9 @@ impl WallyView {
             heart_faces_right: g.heart.face_right,
             // la enfermera que lanza es la contraria a la siguiente
             nurse_right: !g.bed.right_next,
-            plane_hidden: state.intro_state == INTRO_STATE_BATTLE && !g.plane_intro,
-            plane_shrunk: g.plane.shrunk(),
-            plane_anim: g.plane.anim.state,
+            plane_hidden: state.intro_state == INTRO_STATE_BATTLE && !g.rig.intro_played,
+            plane_shrunk: g.rig.plane.shrunk(),
+            plane_anim: g.rig.plane.anim.state,
             dead: g.life.dead,
             n_pieces: 0,
             _pad: [0; 2],
@@ -167,7 +167,7 @@ impl WallyView {
             (p.vx, p.vy, p.t, p.pink) = (s.vx, s.vy, s.t, s.kind == 2);
             self.push(p);
         }
-        let a = &g.arsenal;
+        let a = &g.rig.arsenal;
         for e in a.ex.iter().filter(|e| e.active) {
             let (ox, oy, hw, hh) = e.collider();
             let mut p = piece(P_EX, e.x + ox, e.y + oy, hw, hh);

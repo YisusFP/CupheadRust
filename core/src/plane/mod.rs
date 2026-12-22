@@ -9,6 +9,7 @@ pub(crate) mod anim_plane_death_gen;
 #[rustfmt::skip]
 pub(crate) mod anim_plane_gen;
 pub mod bomb;
+pub mod fight;
 mod motor;
 pub mod peashot;
 pub mod projectiles;
