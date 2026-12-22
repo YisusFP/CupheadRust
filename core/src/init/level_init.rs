@@ -146,6 +146,17 @@ pub extern "C" fn game_init_tree(state: *mut GameState, seed: u32) {
     levels::tree::init(s);
 }
 
+/// Rugged Ridge (run and gun de la Isla 3).
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_init_mountain(state: *mut GameState, seed: u32) {
+    if state.is_null() {
+        return;
+    }
+    game_init(state, seed);
+    levels::mountain::init(unsafe { &mut *state });
+}
+
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
 pub extern "C" fn game_init_funhouse(state: *mut GameState, seed: u32) {
