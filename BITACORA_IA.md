@@ -43,6 +43,19 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 01:30 · Claude · Phantom Express (`LEVEL_TRAIN = 23`, Isla 3)
+- Qué: jefe nuevo en `core/src/levels/train/` con las 4 fases y las 3 dificultades, `TrainView`, `game_init_train` y `train_view`. `TrainState` = 2608 B (límite 4224).
+- Por qué: `TrainLevel*.cs`, `LevelProperties.Train`, prefabs, `.anim` y escena; trazas `trace_train_20261221_{234937,235144,235353,235541}` (Normal, leídas sin copiarlas al repo).
+- Archivos: `core/src/levels/train/`, `core/src/types/consts.rs`, `core/src/levels/{mod,hooks}.rs`, `core/src/init/{level_init,mod,settings}.rs`, `MAPA.md`, `BITACORA_IA.md`.
+- Decisiones: `Rider` para el vagón (`MovingPlatform::with_delta`); la curva easeOutCubic va en `cart.rs` porque `Ease` no la tiene. Cada parte del jefe lleva su vida y `BossLife` la barra total (1350 en Normal, como `boss_hp` f0). En Simple la pelea acaba en los ghouls (sin locomotora). No se usan `Minion`, `Beam` ni `HitTable`/`BoxList`: hay estructuras propias en `train/` (`Area`, `pose.rs`). No se expone `drop_through` (el vagón tiene `canFallThrough=0`).
+- Descartado: interpolar en línea recta las claves de `skeleton_head_idle.anim` (quedaba a ~30-45 px de Steam); se usa la tabla medida en 235541 (`pose.rs`).
+- Verificado: `cargo test --offline --release --lib train::` 19/19 (incluye pelea completa en las 3 dificultades con bot de daño directo). Suite completa y `--example sim_chlvl`: fallan 7 pruebas que también fallan en la base `3dcddaf` por trazas `tests/traces/legacy/` ausentes. Clippy sin avisos en `train/`; `rustfmt --check` OK en `train/`. `no_std`: no está el target `mipsel-sony-psp`; se compiló el rlib con `no_std` forzado y `math.rs` sustituido en una copia temporal. Falta el build PSP real.
+- Estado: commit en `feat/train`, sin integrar.
+- Pendiente:
+  - Enganches fuera de mis archivos: `weapons/loadout_step` usar `levels::train::floor_y()` como suelo de `LEVEL_TRAIN`; `shared/ffi_core.h`, renderer C++ y argumento `--train` en PC.
+  - No calibrado: Simple y Experto (salen del C#); puerta del corazón (45/30 cuadros), primera bomba y fuego de la locomotora, y la homing de los fantasmas contra la trayectoria de Steam. Los tiempos entre fases son los de 235541. En Normal, varias pruebas de calibración toleran más de los 2 px pedidos (ojos y cabeza del esqueleto ±12-16 px, rayos ±16 px en x, tiempos de estado ± varios cuadros).
+  - Candidatos a `LevelKit`: `Ease::OutCubic`; esperar al final de la vuelta de un clip (ghouls, esqueleto, locomotora); caja girada contra círculo (fantasmas); claves `[cuadro, x, y]` interpoladas (`pose.rs`).
+
 ## 2026-12-21 · Antigravity · Subir mejoras de Isla 2 a `plane/fight.rs` y `LevelKit`
 - Qué: promovidas a `core/src/plane/` y `core/src/levels/` las piezas repetidas/útiles de los 4 jefes de Isla 2 (sin tocar `blimp/` ni `.chlvl` v2), migrando `baroness`, `djimmi`, `wally`, `grim` y `clown`:
   - `core/src/plane/fight.rs`: arnés compartido `PlaneBoss` + `PlaneRig` + `Probe` (`Circle`/`Box`/`Obb`) + `step_plane`, `combat_step`, `update_bullets` (con `gone()`, `VFX_PEASHOT_DIE` y `blocks_bullet` para bloques sólidos), `try_whetstone`, `super_hits`. `djimmi/` y `wally/` ahora delegan `player.rs`/`plane.rs` y `pweapons.rs` ahí.

@@ -253,6 +253,21 @@ static GRIM: LevelHooks = LevelHooks {
     camera_x: Some(super::grim::camera_target),
 };
 
+static TRAIN: LevelHooks = LevelHooks {
+    update: super::train::update,
+    update_intro: super::train::update_intro,
+    circle_hits: super::train::circle_hits,
+    vulnerable: super::train::vulnerable,
+    target_damageable: always_damageable,
+    apply_damage: super::train::apply_damage,
+    try_parry: super::train::try_parry,
+    hits_player: super::train::hits_player,
+    death_progress: super::train::death_progress,
+    platforms_before_player: super::train::platforms_before_player,
+    x_bounds: super::train::X_BOUNDS,
+    camera_x: Some(super::train::camera_target),
+};
+
 pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
     match level_id {
         LEVEL_FROGS => Some(&FROGS),
@@ -269,6 +284,7 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_BARONESS => Some(&BARONESS),
         LEVEL_WALLY => Some(&WALLY),
         LEVEL_GRIM => Some(&GRIM),
+        LEVEL_TRAIN => Some(&TRAIN),
         _ => None,
     }
 }

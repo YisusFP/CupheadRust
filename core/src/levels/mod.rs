@@ -15,6 +15,7 @@ pub mod grim;
 pub mod mausoleum;
 pub mod shmup_tutorial;
 pub mod slime;
+pub mod train;
 pub mod tree;
 pub mod anim;
 pub mod baroness;

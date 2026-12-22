@@ -38,6 +38,9 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_WALLY {
         levels::wally::apply_difficulty(s); // LevelProperties.FlyingBird.GetMode: Simple 2000 | Normal 2400 | Hard 2800
     }
+    if s.level_id == LEVEL_TRAIN {
+        levels::train::apply_difficulty(s); // LevelProperties.Train.GetMode
+    }
     if s.level_id == LEVEL_GRIM {
         levels::grim::apply_difficulty(s); // LevelProperties.Dragon.GetMode: 1200 (2 fases) | 1700 | 1900
     }

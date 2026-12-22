@@ -27,6 +27,8 @@ pub const LEVEL_DJIMMI: u8 = 14;
 pub const LEVEL_WALLY: u8 = 15;
 /// Grim Matchstick (Isla 2), en `levels/grim/`.
 pub const LEVEL_GRIM: u8 = 16;
+/// Phantom Express (Isla 3).
+pub const LEVEL_TRAIN: u8 = 23;
 
 // Amuletos (PlayerData.Loadout.charm; solo los que cambian la simulacion, el resto queda en CHARM_NONE)
 pub const CHARM_NONE: u8 = 0;
