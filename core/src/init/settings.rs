@@ -207,6 +207,7 @@ pub extern "C" fn platforming_is_pacifist(state: *const GameState) -> i32 {
     let pacifist = match s.level_id {
         LEVEL_FOREST => levels::forest::is_pacifist(s),
         LEVEL_TREE => levels::tree::is_pacifist(s),
+        LEVEL_FUNHOUSE => levels::funhouse::is_pacifist(s),
         _ => false,
     };
     if pacifist { 1 } else { 0 }
@@ -223,6 +224,7 @@ pub extern "C" fn platforming_exit_time(state: *const GameState) -> f32 {
     match s.level_id {
         LEVEL_FOREST => levels::forest::exit_elapsed(s),
         LEVEL_TREE => levels::tree::exit_elapsed(s),
+        LEVEL_FUNHOUSE => levels::funhouse::exit_elapsed(s),
         _ => -1.0,
     }
 }

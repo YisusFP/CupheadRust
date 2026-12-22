@@ -43,6 +43,23 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 12:30 · Claude · Run and gun Funhouse Frazzle (`LEVEL_FUNHOUSE = 25`) en `feat/funhouse`
+- Qué: nivel completo en `core/src/levels/funhouse/` (terreno, camara con autoScroll, gravedad invertida, suelos moviles, patos/autos, cohetes, jacks, cajas sorpresa, canones de estrellas, tubas, paredes con bocas, monedas, salida, pacifista, vistas para el render).
+- Por qué: escena `scene_level_platforming_2_2F` y `FunhousePlatformingLevel*.cs` / `PlatformingLevel*.cs`; trazas Steam 2026-12-21 (220056, 220229, 220305, 220413), solo lectura.
+- Archivos: `core/src/levels/funhouse/**`, `tools/gen_funhouse_scene.py`; lineas aditivas en `types/consts.rs`, `levels/{mod,hooks}.rs`, `init/{level_init,mod,settings}.rs`, `update.rs`, `MAPA.md`, esta bitacora.
+- Decisiones: la gravedad invertida se resuelve sin tocar `player/`: `before_player` refleja y (y' = -y) y la escena, `after_player` devuelve el jugador, balas y VFX a mundo. **No hace falta ningun gancho en `player/update.rs`.** La escena tiene plataformas giradas 180° en X: `uscene.py` solo compone el giro en Z, asi que el generador compone la matriz completa.
+- Descartado: oscilacion senoidal del canon (la traza muestra vaiven lineal).
+- Calibracion (arnes temporal de reproduccion, NO va en el commit; enemigos quitados y reposicionando tras cada divergencia): filas de posicion del jugador divergentes 220229 0/1919, 220305 22/3859, 220413 116/4171, 220056 128/5353 (casi todas de 1 cuadro, ±1.66 px al entrar a un suelo movil). 220413 llega a la salida y gana. Camara dentro de ~1-5 px (hasta ~10 al volver atras; el temblor es azar). Alturas de autos, patos y cohetes exactas; desfase autos->patos 114-115 cuadros en tres trazas (145 en 220056, sin explicar).
+- Verificado: `cargo test --offline --release funhouse` 15/15; suite completa 852 OK y 7 FAIL (`slime_gate*`, `devil_gm`, `frogs_gm`), los mismos 7 que la base `acd9080` en el mismo entorno; `sim_chlvl` 862 OK y los mismos 7 FAIL; build `no_std` `mipsel-sony-psp` (`-Zbuild-std=core`) sin errores ni avisos; clippy sin avisos en `funhouse/`; `git diff --check` limpio. Estado del nivel 2232 B.
+- Estado: en pruebas (en `feat/funhouse`, sin integrar a `main`). Entorno Linux: no se corrio `build_pc.bat` ni se probo en PSP/PC.
+- Pendiente al integrar (fuera de los archivos permitidos):
+  - `shared/ffi_core.h`: `LEVEL_FUNHOUSE = 25`, `FunhouseView` (20 B), `FunhouseEnemyView` (3848 B) y las funciones `game_init_funhouse`, `funhouse_view`, `funhouse_enemy_view`, `funhouse_debug_shapes`, `funhouse_set_saved_coins`, con sus `static_assert`.
+  - No hay renderer ni argumento de arranque. El renderer debe voltear al jugador (y su sombra) cuando `FunhouseView.gravity_reversed = 1`.
+  - `shared/render_end.cpp` (`is_rg`, lineas 134, 230 y 955, y la rama de `LEVEL_TREE` ~666) y `shared/render_ui.cpp` (~57): incluir `LEVEL_FUNHOUSE`.
+  - `core/src/levels/tree/view.rs` `platforming_set_saved_coins` (linea ~318) no conoce el nivel: agregar `LEVEL_FUNHOUSE => crate::levels::funhouse::view::funhouse_set_saved_coins(state, bits)` o llamar directo a esa funcion.
+  - El arnes Golden Master de `core/src/tests` no conoce `platforming_level_2_2`.
+- Sin calibrar o supuesto: azar (retraso inicial 0-0.3 s de los generadores, patrones de cohetes y jacks, orden de bocas y lengua: sus posiciones en x no coinciden cuadro a cuadro); anchos de auto (531.1) y pato (200) deducidos de la traza; alternancia recto/diagonal del canon y radios de varios proyectiles; monedas y su radio (las trazas no registran monedas); vida y dano de enemigos; tubas, bocas y cajas sorpresa solo cotejadas en unas pocas duraciones; una parada de 1 cuadro contra pared cerca de x 21430 (220413 f2934) sin explicar.
+
 ## 2026-12-22 · Antigravity · Integrar los 7 jefes de Isla 3 en `main` y conectar PC (`--bee`..`--train`) + commit Isla 2 Codex
 - Qué:
   - Commit previo de la entrega audiovisual de Isla 2 de Codex (`1075c56`, 38 archivos, sin tocar `core/` ni `shared/ffi_core.h`).
