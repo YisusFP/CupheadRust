@@ -37,6 +37,7 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     }
     if s.level_id == LEVEL_WALLY {
         levels::wally::apply_difficulty(s); // LevelProperties.FlyingBird.GetMode: Simple 2000 | Normal 2400 | Hard 2800
+    }
     if s.level_id == LEVEL_GRIM {
         levels::grim::apply_difficulty(s); // LevelProperties.Dragon.GetMode: 1200 (2 fases) | 1700 | 1900
     }
@@ -82,6 +83,10 @@ pub extern "C" fn game_set_charm(state: *mut GameState, charm: u8) {
         s.hp = hp;
         if s.level_id == LEVEL_BLIMP {
             levels::blimp::game(s).plane.status.health = hp;
+        } else if s.level_id == LEVEL_DJIMMI {
+            levels::djimmi::set_plane_health(s, hp);
+        } else if s.level_id == LEVEL_WALLY {
+            levels::wally::set_plane_health(s, hp);
         } else if s.level_id == LEVEL_SHMUP_TUTORIAL {
             levels::shmup_tutorial::game(s).plane.status.health = hp;
         }
@@ -153,7 +158,7 @@ pub extern "C" fn game_switch_weapon(state: *mut GameState) {
         return;
     }
     let s = unsafe { &mut *state };
-    if s.level_id == LEVEL_BLIMP || s.level_id == LEVEL_SHMUP_TUTORIAL {
+    if matches!(s.level_id, LEVEL_BLIMP | LEVEL_SHMUP_TUTORIAL | LEVEL_DJIMMI | LEVEL_WALLY) {
         crate::weapons::loadout::ws(s).plane_switch_pending = true;
         return;
     }

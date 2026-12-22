@@ -185,14 +185,12 @@ pub fn floor_y() -> f32 {
 }
 
 /// El jugador esta parado sobre una nube.
-#[allow(dead_code)] // lo llamara `player/update.rs`
 pub fn can_drop_through(state: &GameState) -> bool {
     let g = game_ref(state);
     g.rider.can_drop_through(state, N_CLOUDS, |i| g.clouds.surface(i))
 }
 
 /// Abajo + salto: atraviesa la nube hacia abajo.
-#[allow(dead_code)]
 pub fn drop_through(state: &mut GameState) {
     let mut rider = game_ref(state).rider;
     rider.drop_through(state, N_CLOUDS, floor_y());

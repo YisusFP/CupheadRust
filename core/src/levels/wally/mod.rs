@@ -42,16 +42,14 @@ mod view;
 use heart::HeartPart;
 pub use hits::{apply_damage, circle_hits, hits_player, target_damageable, try_parry, vulnerable};
 use house::House;
-// `update.rs`, `player/`, `weapons/` y `combat.rs` los llamaran al fusionar los jefes de avion (BITACORA_IA.md)
-#[allow(unused_imports)]
 pub use plane::{begin_frame, combat, end_frame, step_plane, step_super_paused, super_paused, sync_shrink_prev};
 use props::{PROPS, Props};
-#[allow(unused_imports)]
 pub use pweapons::update as update_bullets;
 use son::SonBird;
 use stretcher::Stretcher;
+pub use view::WallyView;
 #[allow(unused_imports)]
-pub use view::{WallyPiece, WallyView};
+pub use view::WallyPiece;
 
 /// `spawns.playerOne` de la escena.
 pub const PLANE_START: (f32, f32) = (-300.0, 0.0);
@@ -261,3 +259,7 @@ pub fn camera_target(_: &GameState) -> f32 {
 }
 
 pub fn platforms_before_player(_: &mut GameState) {}
+
+pub fn set_plane_health(state: &mut GameState, hp: i32) {
+    game(state).plane.status.health = hp;
+}

@@ -26,17 +26,24 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
         return;
     }
     let state = unsafe { &mut *state };
-    let blimp = state.level_id == LEVEL_BLIMP;
-    if blimp {
-        levels::blimp::begin_frame(state);
+    let plane_boss = matches!(state.level_id, LEVEL_BLIMP | LEVEL_DJIMMI | LEVEL_WALLY);
+    match state.level_id {
+        LEVEL_BLIMP => levels::blimp::begin_frame(state),
+        LEVEL_DJIMMI => levels::djimmi::begin_frame(state),
+        LEVEL_WALLY => levels::wally::begin_frame(state),
+        _ => {}
     }
     let before = (state.x, state.y);
     update_frame(state, unsafe { &*input }, dt.min(0.1));
-    if !blimp && state.level_id != LEVEL_SHMUP_TUTORIAL {
+    if !plane_boss && state.level_id != LEVEL_SHMUP_TUTORIAL {
         weapons::fx::follow_sparks(state, before);
     }
-    if blimp {
-        levels::blimp::end_frame(state, dt.min(0.1));
+    let dt_c = dt.min(0.1);
+    match state.level_id {
+        LEVEL_BLIMP => levels::blimp::end_frame(state, dt_c),
+        LEVEL_DJIMMI => levels::djimmi::end_frame(state, dt_c),
+        LEVEL_WALLY => levels::wally::end_frame(state, dt_c),
+        _ => {}
     }
 }
 
@@ -162,6 +169,14 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         levels::blimp::step_super_paused(state, dt);
         return;
     }
+    if state.level_id == LEVEL_DJIMMI && levels::djimmi::super_paused(state) {
+        levels::djimmi::step_super_paused(state, dt);
+        return;
+    }
+    if state.level_id == LEVEL_WALLY && levels::wally::super_paused(state) {
+        levels::wally::step_super_paused(state, dt);
+        return;
+    }
     if state.level_id == LEVEL_SHMUP_TUTORIAL && levels::shmup_tutorial::super_paused(state) {
         levels::shmup_tutorial::step_super_paused(state, dt);
         return;
@@ -188,6 +203,12 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         if state.level_id == LEVEL_BLIMP {
             let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
             levels::blimp::game(state).plane.sync_shrink_prev(held);
+        } else if state.level_id == LEVEL_DJIMMI {
+            let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
+            levels::djimmi::sync_shrink_prev(state, held);
+        } else if state.level_id == LEVEL_WALLY {
+            let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
+            levels::wally::sync_shrink_prev(state, held);
         }
         if state.level_id == LEVEL_TREE {
             // En la pausa del parry los enemigos no tienen Update (dt 0) y solo avanzan las corrutinas; el arnes da el
@@ -242,6 +263,14 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
     if state.level_id == LEVEL_BLIMP && levels::blimp::super_paused(state) {
         // El super empezo en este FixedUpdate: el resto del cuadro ya corre en pausa.
         levels::blimp::step_super_paused(state, dt);
+        return;
+    }
+    if state.level_id == LEVEL_DJIMMI && levels::djimmi::super_paused(state) {
+        levels::djimmi::step_super_paused(state, dt);
+        return;
+    }
+    if state.level_id == LEVEL_WALLY && levels::wally::super_paused(state) {
+        levels::wally::step_super_paused(state, dt);
         return;
     }
     if state.level_id == LEVEL_SHMUP_TUTORIAL && levels::shmup_tutorial::super_paused(state) {

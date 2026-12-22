@@ -72,6 +72,8 @@ pub struct GrimView {
 }
 
 const _: () = assert!(core::mem::size_of::<GrimPiece>() == 32);
+const _: () = assert!(MAX_PIECES == 86);
+const _: () = assert!(core::mem::size_of::<GrimView>() == 2788);
 
 fn round(kind: PieceKind, p: &Proj) -> GrimPiece {
     let pink = p.kind == 2;

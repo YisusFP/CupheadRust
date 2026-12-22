@@ -56,7 +56,11 @@ enum AppMode
     MODE_DICE_GATE,
     MODE_SHOP,
     MODE_CUSTOM,
-    MODE_CLOWN
+    MODE_CLOWN,
+    MODE_BARONESS,
+    MODE_DJIMMI,
+    MODE_WALLY,
+    MODE_GRIM
 };
 
 // Transicion entre escenas (fundido, iris o pantalla de carga con reloj de arena).

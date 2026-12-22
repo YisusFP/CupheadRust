@@ -58,6 +58,10 @@ void draw_shmup_tutorial_world(SDL_Renderer *r, const GameState &state, const As
 void draw_dice_gate_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_custom_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_clown_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
+void draw_baroness_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
+void draw_djimmi_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
+void draw_wally_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
+void draw_grim_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void dice_gate_tick_audio(AudioEngine &audio, const GameState &state, float sfx_vol);
 void draw_forest_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 // Enemigos, monedas y helices de Forest Follies (render_forest_enemies.cpp): un sprite listo para dibujar, con su

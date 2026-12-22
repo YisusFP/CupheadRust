@@ -93,6 +93,10 @@ pub struct DjimmiView {
     pub pieces: [ViewPiece; MAX_PIECES],
 }
 
+const _: () = assert!(core::mem::size_of::<ViewPiece>() == 28);
+const _: () = assert!(MAX_PIECES == 160);
+const _: () = assert!(core::mem::size_of::<DjimmiView>() == 4532);
+
 impl DjimmiView {
     fn push(&mut self, kind: PieceKind, r: (f32, f32, f32, f32)) -> &mut ViewPiece {
         let i = (self.n_pieces as usize).min(MAX_PIECES - 1);

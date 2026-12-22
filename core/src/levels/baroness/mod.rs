@@ -54,8 +54,6 @@ use jellybeans::{Bean, Spawner};
 use mini::{Husk, Mini, Stopped};
 use props::{PROPS, Props};
 pub use rides::platforms_before_player;
-// para `player/update.rs` (abajo + salto) y para el puente de C++
-#[allow(unused_imports)]
 pub use rides::{can_drop_through, drop_through};
 pub use view::BaronessView;
 #[allow(unused_imports)]

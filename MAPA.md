@@ -23,6 +23,12 @@
 | --shmup-tutorial | Aviation Tutorial (tutorial de avion y cambio a Mini-Bombs) |
 | --dice-gate | Die House Interior (`DiceGateLevel`, King Dice y puertas Isla I/II) |
 | --shop | Porkrind's Emporium (tienda de armas y amuletos de Isla 1) |
+| --custom [archivo.chlvl] | Nivel custom (o `SAMPLE_SPEC` sin archivo) |
+| --clown | Beppi the Clown (Isla 2, formas de colores) |
+| --baroness | Baroness von Bon Bon (Isla 2, formas de colores) |
+| --djimmi | Djimmi the Great (Isla 2, avion, formas de colores) |
+| --wally | Wally Warbles (Isla 2, avion, formas de colores) |
+| --grim | Grim Matchstick (Isla 2, formas de colores) |
 
 En Inkwell Isle One se camina con las flechas o WASD. Acércate al huerto (The Root Pack) o al árbol de Goopy (Ruse of an Ooze) y presiona Z o Enter para jugar. Al salir de un nivel vuelves a la posición de regreso del original y queda guardada en la ranura. En cualquier momento puedes presionar `F2` para saltar directo a The Devil (Normal), o usar `--devil` al ejecutar. En la casa y el tutorial, Z o Enter también confirma cuando aparece un aviso. M o Tab recorre las escenas de prueba fuera de una partida guardada.
 

@@ -33,8 +33,6 @@ mod props;
 mod tests;
 mod view;
 pub use clouds::platforms_before_player;
-// para conectar al integrar (`player/update.rs`, `weapons/loadout_step`) y para la capa C++
-#[allow(unused_imports)]
 pub use clouds::{can_drop_through, drop_through, floor_y};
 pub use hits::{apply_damage, circle_hits, hits_player, try_parry, vulnerable};
 use props::{PROPS, Props};

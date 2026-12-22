@@ -60,6 +60,8 @@ fn arena_floor_y(state: &GameState) -> f32 {
         LEVEL_FLOWER => crate::levels::flower::GROUND_Y,
         LEVEL_FROGS => crate::levels::frogs::FROGS_GROUND_Y,
         LEVEL_CLOWN => crate::levels::clown::FLOOR,
+        LEVEL_BARONESS => crate::levels::baroness::FLOOR,
+        LEVEL_GRIM => crate::levels::grim::floor_y(),
         LEVEL_SLIME => SLIME_GROUND_Y,
         LEVEL_DEVIL if state.devil.underground => -10000.0,
         LEVEL_DEVIL => state.ground_y,
@@ -184,7 +186,7 @@ fn hit_all_targets_ex(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32) -
 }
 
 pub fn update(state: &mut GameState, dt: f32) {
-    if state.level_id == LEVEL_BLIMP || state.level_id == LEVEL_SHMUP_TUTORIAL {
+    if matches!(state.level_id, LEVEL_BLIMP | LEVEL_SHMUP_TUTORIAL | LEVEL_DJIMMI | LEVEL_WALLY) {
         return;
     }
     let (sx_cam, sy_cam) = (state.cam_x + state.shake_x, state.shake_y);

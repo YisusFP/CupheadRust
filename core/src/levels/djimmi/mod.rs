@@ -9,10 +9,8 @@ mod hits;
 mod marionette;
 mod objects;
 mod pillars;
-#[cfg_attr(not(test), allow(dead_code))] // hasta conectar update.rs (BITACORA_IA.md)
 mod player;
 mod props;
-#[cfg_attr(not(test), allow(dead_code))] // hasta conectar update.rs (BITACORA_IA.md)
 mod pweapons;
 mod shots;
 mod state;
@@ -23,12 +21,11 @@ mod treasure;
 mod view;
 
 // Superficie que `update.rs` y `combat.rs` conectaran al fusionar los jefes de avion.
-#[allow(unused_imports)]
 pub use player::{begin_frame, combat, end_frame, hits_player, step_plane, step_super_paused, super_paused, try_parry};
-#[allow(unused_imports)]
 pub use pweapons::update as update_bullets;
-#[allow(unused_imports)] // tipos del FFI
-pub use view::{DjimmiView, MAX_PIECES, PieceKind, ViewPiece};
+pub use view::DjimmiView;
+#[allow(unused_imports)]
+pub use view::{MAX_PIECES, PieceKind, ViewPiece};
 
 use crate::types::*;
 use state::DjimmiState;
@@ -146,3 +143,11 @@ pub fn camera_target(_state: &GameState) -> f32 {
 }
 
 pub fn platforms_before_player(_state: &mut GameState) {}
+
+pub fn sync_shrink_prev(state: &mut GameState, shrink_held: bool) {
+    game(state).plane.sync_shrink_prev(shrink_held);
+}
+
+pub fn set_plane_health(state: &mut GameState, hp: i32) {
+    game(state).plane.status.health = hp;
+}

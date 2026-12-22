@@ -65,6 +65,14 @@ void step_retry(App &app)
         }
         else if (app.mode == MODE_CLOWN)
             game_init_clown(&app.state, retry_seed);
+        else if (app.mode == MODE_BARONESS)
+            game_init_baroness(&app.state, retry_seed);
+        else if (app.mode == MODE_DJIMMI)
+            game_init_djimmi(&app.state, retry_seed);
+        else if (app.mode == MODE_WALLY)
+            game_init_wally(&app.state, retry_seed);
+        else if (app.mode == MODE_GRIM)
+            game_init_grim(&app.state, retry_seed);
         else if (app.mode == MODE_CUSTOM)
         {
             int rc = game_init_custom_bytes(&app.state, app.custom_bytes.empty() ? nullptr : app.custom_bytes.data(), app.custom_bytes.size(), retry_seed);
@@ -77,11 +85,12 @@ void step_retry(App &app)
         // PlayerLoadout del perfil (armas, super, charm y mini-bombas de avion)
         {
             const SlotProgress &lp = current_progress(app);
-            if (app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL)
+            if (app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY)
                 game_set_weapon(&app.state, lp.shot_a, slot_shot_b(lp));
             game_set_charm(&app.state, lp.equipped_charm);
             game_set_super(&app.state, lp.equipped_super);
-            game_set_plane_bomb(&app.state, lp.plane_bomb_unlocked ? 1 : 0);
+            const bool unlock_bomb = lp.plane_bomb_unlocked || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY;
+            game_set_plane_bomb(&app.state, unlock_bomb ? 1 : 0);
             g_equipped_charm = lp.equipped_charm;
         }
         // LevelCoin.Awake: las monedas ya guardadas no aparecen

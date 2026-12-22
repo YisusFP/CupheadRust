@@ -7,6 +7,14 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         crate::levels::blimp::step_plane(state, input, dt);
         return;
     }
+    if state.level_id == LEVEL_DJIMMI {
+        crate::levels::djimmi::step_plane(state, input, dt);
+        return;
+    }
+    if state.level_id == LEVEL_WALLY {
+        crate::levels::wally::step_plane(state, input, dt);
+        return;
+    }
     if state.level_id == LEVEL_SHMUP_TUTORIAL {
         crate::levels::shmup_tutorial::step_plane(state, input, dt);
         return;
@@ -202,6 +210,14 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         && input.move_y < 0
         && state.level_id == LEVEL_CLOWN
         && crate::levels::clown::can_drop_through(state);
+    let drop_baroness = state.grounded
+        && input.move_y < 0
+        && state.level_id == LEVEL_BARONESS
+        && crate::levels::baroness::can_drop_through(state);
+    let drop_grim = state.grounded
+        && input.move_y < 0
+        && state.level_id == LEVEL_GRIM
+        && crate::levels::grim::can_drop_through(state);
     // jumpManager sigue en Ready tras caer de una plataforma sin saltar mientras timeInAir <= 0.0834
     // (jump_timer < 0 lo marca; Steam frogs 232809: deja la tapa del tigre en 4289 y salta en 4290).
     let coyote = !state.grounded && !state.jump_holding && state.jump_timer < 0.0;
@@ -227,6 +243,18 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         state.jump_timer = 0.0;
         state.parry_ready = true;
         crate::levels::clown::drop_through(state);
+    } else if drop_baroness && jump_trigger {
+        clear_buffer(state);
+        state.jump_holding = false;
+        state.jump_timer = 0.0;
+        state.parry_ready = true;
+        crate::levels::baroness::drop_through(state);
+    } else if drop_grim && jump_trigger {
+        clear_buffer(state);
+        state.jump_holding = false;
+        state.jump_timer = 0.0;
+        state.parry_ready = true;
+        crate::levels::grim::drop_through(state);
     } else if (state.grounded || coyote) && jump_trigger {
         clear_buffer(state);
         state.sfx_flags |= SFX_JUMP; // sonido de salto

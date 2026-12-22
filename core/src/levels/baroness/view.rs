@@ -89,6 +89,8 @@ pub struct BaronessView {
 }
 
 const _: () = assert!(core::mem::size_of::<BaronessPiece>() == 24);
+const _: () = assert!(MAX_PIECES == 72);
+const _: () = assert!(core::mem::size_of::<BaronessView>() == 1776);
 
 impl BaronessView {
     pub fn pieces(&self) -> &[BaronessPiece] {
@@ -144,7 +146,7 @@ impl BaronessView {
         if g.baroness.popped() {
             self.push(K::Baroness, 0, boxes::head_box(), g.baroness.t, false);
         }
-        if g.stage == Stage::Chase {
+        if matches!(g.stage, Stage::ChaseIntro | Stage::Chase) {
             self.push(K::ChaseBaroness, 0, boxes::chase_hurt_box(), g.chase.t, false);
             self.push(K::CastleWall, 0, boxes::castle_wall_box(), g.chase.t, false);
         }

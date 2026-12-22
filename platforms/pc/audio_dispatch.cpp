@@ -71,13 +71,14 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
     // Hilda Berg: el bucle de disparo lo lleva el core (PlayLoop en fireBasic, Stop en EndBasic, tambien con el EX).
     // Tierra: el bucle de la voz 0 depende del arma activa (Peashooter / Spread / Chaser).
     static const SoundClip *s_wloop = nullptr;
-    const uint32_t wsfx = (state.level_id == LEVEL_BLIMP) ? 0u : game_weapon_sfx(&state);
+    const bool is_plane_lvl = (state.level_id == LEVEL_BLIMP || state.level_id == LEVEL_DJIMMI || state.level_id == LEVEL_WALLY);
+    const uint32_t wsfx = is_plane_lvl ? 0u : game_weapon_sfx(&state);
     float wloop_vol = 0.0f;
-    const SoundClip *wloop = (state.level_id == LEVEL_BLIMP) ? nullptr : weapon_sfx_loop(state, wsfx, &bank.sfx_shoot_loop, &wloop_vol);
+    const SoundClip *wloop = is_plane_lvl ? nullptr : weapon_sfx_loop(state, wsfx, &bank.sfx_shoot_loop, &wloop_vol);
     if (!prev_shoot)
         s_wloop = nullptr; // la voz 0 se corto (reinicio, cambio de nivel)
     bool is_shooting = (state.level_id == LEVEL_BLIMP) ? (bploops & 1) != 0 : wloop != nullptr;
-    bool shoot_changed = (is_shooting != prev_shoot) || (state.level_id != LEVEL_BLIMP && wloop != s_wloop);
+    bool shoot_changed = (is_shooting != prev_shoot) || (!is_plane_lvl && wloop != s_wloop);
 
     // VeggiesLevelOnion.StopCrying(): el llanto se corta al entrar en Sad_Cry_Break
     // (evento StopCrying en t=0), al morir y al pasar a la zanahoria. El clip dura 10s,

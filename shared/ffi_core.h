@@ -15,6 +15,10 @@ const uint8_t LEVEL_SHMUP_TUTORIAL = 9; // Tutorial de avion (ShmupTutorialLevel
 const uint8_t LEVEL_DICE_GATE = 10; // Die House Interior (DiceGateLevel)
 const uint8_t LEVEL_CUSTOM = 11;    // Nivel custom (.chlvl o SAMPLE_SPEC)
 const uint8_t LEVEL_CLOWN = 12;     // Beppi the Clown (Isla 2)
+const uint8_t LEVEL_BARONESS = 13;  // Baroness von Bon Bon (Isla 2)
+const uint8_t LEVEL_DJIMMI = 14;    // Djimmi the Great (Isla 2, avion)
+const uint8_t LEVEL_WALLY = 15;     // Wally Warbles (Isla 2, avion)
+const uint8_t LEVEL_GRIM = 16;      // Grim Matchstick (Isla 2)
 
 const float SUPER_BEAM_INTRO_TIME = 1.5416666f;
 const float SUPER_BEAM_TIME = 1.25f;
@@ -1432,6 +1436,182 @@ struct ClownView
 };
 static_assert(sizeof(ClownView) == 2988, "FFI ClownView size mismatch");
 
+// --- Baroness von Bon Bon (core/src/levels/baroness/view.rs) ---
+constexpr size_t BARONESS_MAX_PIECES = 72;
+struct BaronessPiece
+{
+    float x;
+    float y;
+    float half_w;
+    float half_h;
+    float t;
+    uint8_t kind;
+    uint8_t variant;
+    uint8_t circle;
+    uint8_t pink;
+};
+static_assert(sizeof(BaronessPiece) == 24, "FFI BaronessPiece size mismatch");
+
+struct BaronessView
+{
+    float hp;
+    float max_hp;
+    float hit_flash;
+    float boss_x;
+    float boss_y;
+    float boss_scale;
+    float gate_t;
+    float baroness_t;
+    float chase_t;
+    uint8_t difficulty;
+    uint8_t stage;
+    uint8_t gate;
+    uint8_t action;
+    uint8_t boss_id;
+    uint8_t teeth;
+    uint8_t vulnerable;
+    uint8_t dead;
+    uint16_t n_pieces;
+    BaronessPiece pieces[BARONESS_MAX_PIECES];
+};
+static_assert(sizeof(BaronessView) == 1776, "FFI BaronessView size mismatch");
+
+// --- Djimmi the Great (core/src/levels/djimmi/view.rs) ---
+constexpr size_t DJIMMI_MAX_PIECES = 160;
+struct DjimmiPiece
+{
+    float x;
+    float y;
+    float half_w;
+    float half_h;
+    float angle;
+    float t;
+    uint8_t kind;
+    uint8_t variant;
+    uint8_t pink;
+    uint8_t flash;
+};
+static_assert(sizeof(DjimmiPiece) == 28, "FFI DjimmiPiece size mismatch");
+
+struct DjimmiView
+{
+    float boss_x;
+    float boss_y;
+    float boss_hp;
+    float boss_max_hp;
+    float stage_t;
+    float plane_x;
+    float plane_y;
+    float plane_rotation;
+    float plane_anim_t;
+    uint32_t psfx;
+    uint8_t stage;
+    uint8_t phase;
+    uint8_t plane_anim;
+    uint8_t plane_health;
+    uint8_t plane_shrunk;
+    uint8_t plane_invulnerable;
+    uint8_t plane_hidden;
+    uint8_t pyramids_clockwise;
+    uint16_t n_pieces;
+    DjimmiPiece pieces[DJIMMI_MAX_PIECES];
+};
+static_assert(sizeof(DjimmiView) == 4532, "FFI DjimmiView size mismatch");
+
+// --- Wally Warbles (core/src/levels/wally/view.rs) ---
+constexpr size_t WALLY_MAX_PIECES = 95;
+struct WallyPiece
+{
+    float x;
+    float y;
+    float half_w;
+    float half_h;
+    float vx;
+    float vy;
+    float t;
+    uint8_t kind;
+    uint8_t pink;
+    uint8_t flash;
+    uint8_t _pad;
+};
+static_assert(sizeof(WallyPiece) == 32, "FFI WallyPiece size mismatch");
+
+struct WallyView
+{
+    float x;
+    float y;
+    float son_x;
+    float son_y;
+    float son_t;
+    float son_shoot_t;
+    float heart_x;
+    float heart_y;
+    float heart_scale;
+    float plane_x;
+    float plane_y;
+    float plane_rot;
+    float hp;
+    float max_hp;
+    float hit_flash;
+    float act_t;
+    float nurse_t;
+    uint32_t psfx;
+    uint8_t difficulty;
+    uint8_t stage;
+    uint8_t form;
+    uint8_t act;
+    uint8_t son;
+    uint8_t son_faces_right;
+    uint8_t heart_on;
+    uint8_t heart_faces_right;
+    uint8_t nurse_right;
+    uint8_t plane_hidden;
+    uint8_t plane_shrunk;
+    uint8_t plane_anim;
+    uint8_t dead;
+    uint8_t n_pieces;
+    uint8_t _pad[2];
+    WallyPiece pieces[WALLY_MAX_PIECES];
+};
+static_assert(sizeof(WallyView) == 3128, "FFI WallyView size mismatch");
+
+// --- Grim Matchstick (core/src/levels/grim/view.rs) ---
+constexpr size_t GRIM_MAX_PIECES = 86;
+struct GrimPiece
+{
+    float x;
+    float y;
+    float half_w;
+    float half_h;
+    float vx;
+    float vy;
+    float t;
+    uint8_t kind;
+    uint8_t state;
+    uint8_t pink;
+    uint8_t warning;
+};
+static_assert(sizeof(GrimPiece) == 32, "FFI GrimPiece size mismatch");
+
+struct GrimView
+{
+    float x;
+    float y;
+    float hp;
+    float max_hp;
+    float hit_flash;
+    float phase_t;
+    float transition;
+    uint8_t difficulty;
+    uint8_t stage;
+    uint8_t vulnerable;
+    uint8_t dead;
+    uint8_t head_windup;
+    uint16_t n_pieces;
+    GrimPiece pieces[GRIM_MAX_PIECES];
+};
+static_assert(sizeof(GrimView) == 2788, "FFI GrimView size mismatch");
+
 extern "C"
 {
     void game_init(GameState *state, uint32_t seed);
@@ -1514,4 +1694,14 @@ extern "C"
     // Beppi the Clown (Isla 2)
     void game_init_clown(GameState *state, uint32_t seed);
     int32_t clown_view(const GameState *state, ClownView *out);
+
+    // Isla 2 (Baroness, Djimmi, Wally, Grim)
+    void game_init_baroness(GameState *state, uint32_t seed);
+    int32_t baroness_view(const GameState *state, BaronessView *out);
+    void game_init_djimmi(GameState *state, uint32_t seed);
+    int32_t djimmi_view(const GameState *state, DjimmiView *out);
+    void game_init_wally(GameState *state, uint32_t seed);
+    int32_t wally_view(const GameState *state, WallyView *out);
+    void game_init_grim(GameState *state, uint32_t seed);
+    int32_t grim_view(const GameState *state, GrimView *out);
 }

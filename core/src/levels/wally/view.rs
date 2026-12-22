@@ -82,6 +82,10 @@ pub struct WallyView {
     pub pieces: [WallyPiece; MAX_PIECES],
 }
 
+const _: () = assert!(core::mem::size_of::<WallyPiece>() == 32);
+const _: () = assert!(MAX_PIECES == 95);
+const _: () = assert!(core::mem::size_of::<WallyView>() == 3128);
+
 impl WallyView {
     pub fn of(state: &GameState) -> WallyView {
         let g = game_ref(state);

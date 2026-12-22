@@ -262,7 +262,9 @@ pub extern "C" fn clown_view(state: *const GameState, out: *mut levels::clown::C
     if s.level_id != LEVEL_CLOWN {
         return 0;
     }
-    unsafe { *out = levels::clown::ClownView::of(s) }
+    unsafe { *out = levels::clown::ClownView::of(s) };
+    1
+}
 
 /// Baroness von Bon Bon (Isla 2). La dificultad se cambia despues con `game_set_difficulty`.
 #[allow(clippy::not_unsafe_ptr_arg_deref)]

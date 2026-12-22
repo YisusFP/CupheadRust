@@ -7,7 +7,7 @@
 void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
 {
     app.mode = next;
-    if (app.mode != MODE_LEVEL && app.mode != MODE_DEVIL && app.mode != MODE_SLIME && app.mode != MODE_FROGS && app.mode != MODE_FLOWER && app.mode != MODE_BLIMP && app.mode != MODE_FOREST && app.mode != MODE_TREE && app.mode != MODE_MAUSOLEUM && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DICE_GATE && app.mode != MODE_CUSTOM && app.mode != MODE_CLOWN)
+    if (app.mode != MODE_LEVEL && app.mode != MODE_DEVIL && app.mode != MODE_SLIME && app.mode != MODE_FROGS && app.mode != MODE_FLOWER && app.mode != MODE_BLIMP && app.mode != MODE_FOREST && app.mode != MODE_TREE && app.mode != MODE_MAUSOLEUM && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DICE_GATE && app.mode != MODE_CUSTOM && app.mode != MODE_CLOWN && app.mode != MODE_BARONESS && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_GRIM)
     {
         app.level_from_map = false;
         app.level_difficulty = 1;
@@ -33,7 +33,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
     app.tracker.pending_confirm = false;
     app.tracker.menu = {};
     free_inactive_assets(app, app.mode);
-    if (app.mode == MODE_LEVEL || app.mode == MODE_DEVIL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_FLOWER || app.mode == MODE_BLIMP || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || app.mode == MODE_CUSTOM || app.mode == MODE_CLOWN || app.mode == MODE_SANDBOX_MAP)
+    if (app.mode == MODE_LEVEL || app.mode == MODE_DEVIL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_FLOWER || app.mode == MODE_BLIMP || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || app.mode == MODE_CUSTOM || app.mode == MODE_CLOWN || app.mode == MODE_BARONESS || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_GRIM || app.mode == MODE_SANDBOX_MAP)
         free_sprite(app.shared_grain);
     else if (!app.shared_grain.tex)
         app.shared_grain = load_sprite(app.renderer, "assets/film_grain_atlas.png", SDL_BLENDMODE_MOD);
@@ -132,7 +132,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
     else
     {
         ensure_bank(app);
-        uint8_t want_kind = (app.mode == MODE_DEVIL) ? 2 : (app.mode == MODE_SLIME) ? 3 : (app.mode == MODE_FROGS) ? 4 : (app.mode == MODE_FLOWER) ? 5 : (app.mode == MODE_BLIMP || app.mode == MODE_SHMUP_TUTORIAL) ? 6 : (app.mode == MODE_FOREST) ? 7 : (app.mode == MODE_TREE) ? 8 : 1;
+        uint8_t want_kind = (app.mode == MODE_DEVIL) ? 2 : (app.mode == MODE_SLIME) ? 3 : (app.mode == MODE_FROGS) ? 4 : (app.mode == MODE_FLOWER) ? 5 : (app.mode == MODE_BLIMP || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY) ? 6 : (app.mode == MODE_FOREST) ? 7 : (app.mode == MODE_TREE) ? 8 : 1;
         if (app.level_assets_loaded && (app.level_is_mugman != is_mugman || app.loaded_level_kind != want_kind))
         {
             free_level_assets(app.assets);
@@ -146,7 +146,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
                 : (app.mode == MODE_SLIME) ? load_slime_assets(app.renderer, is_mugman)
                 : (app.mode == MODE_FROGS) ? load_frogs_assets(app.renderer, is_mugman)
                 : (app.mode == MODE_FLOWER) ? load_flower_assets(app.renderer, is_mugman)
-                : (app.mode == MODE_BLIMP || app.mode == MODE_SHMUP_TUTORIAL) ? load_blimp_assets(app.renderer, is_mugman)
+                : (app.mode == MODE_BLIMP || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY) ? load_blimp_assets(app.renderer, is_mugman)
                 : (app.mode == MODE_FOREST) ? load_forest_assets(app.renderer, is_mugman)
                 : (app.mode == MODE_TREE) ? load_tree_assets(app.renderer, is_mugman)
                                        : load_level_assets(app.renderer, is_mugman);
@@ -198,6 +198,26 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
             game_init_clown(&app.state, s_seed);
             SDL_SetWindowTitle(app.window, "Beppi the Clown (Isla 2)");
         }
+        else if (app.mode == MODE_BARONESS)
+        {
+            game_init_baroness(&app.state, s_seed);
+            SDL_SetWindowTitle(app.window, "Baroness von Bon Bon (Isla 2)");
+        }
+        else if (app.mode == MODE_DJIMMI)
+        {
+            game_init_djimmi(&app.state, s_seed);
+            SDL_SetWindowTitle(app.window, "Djimmi the Great (Isla 2)");
+        }
+        else if (app.mode == MODE_WALLY)
+        {
+            game_init_wally(&app.state, s_seed);
+            SDL_SetWindowTitle(app.window, "Wally Warbles (Isla 2)");
+        }
+        else if (app.mode == MODE_GRIM)
+        {
+            game_init_grim(&app.state, s_seed);
+            SDL_SetWindowTitle(app.window, "Grim Matchstick (Isla 2)");
+        }
         else if (app.mode == MODE_CUSTOM)
         {
             int rc = game_init_custom_bytes(&app.state, app.custom_bytes.empty() ? nullptr : app.custom_bytes.data(), app.custom_bytes.size(), s_seed);
@@ -237,11 +257,12 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         // PlayerLoadout del perfil (armas, super, charm y mini-bombas de avion)
         {
             const SlotProgress &lp = current_progress(app);
-            if (app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL)
+            if (app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY)
                 game_set_weapon(&app.state, lp.shot_a, slot_shot_b(lp));
             game_set_charm(&app.state, lp.equipped_charm);
             game_set_super(&app.state, lp.equipped_super);
-            game_set_plane_bomb(&app.state, lp.plane_bomb_unlocked ? 1 : 0);
+            const bool unlock_bomb = lp.plane_bomb_unlocked || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY;
+            game_set_plane_bomb(&app.state, unlock_bomb ? 1 : 0);
             g_equipped_charm = lp.equipped_charm;
         }
         // LevelCoin.Awake: las monedas ya guardadas no aparecen

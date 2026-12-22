@@ -7,6 +7,14 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
         crate::levels::blimp::pweapons::update(state, dt);
         return;
     }
+    if state.level_id == LEVEL_DJIMMI {
+        crate::levels::djimmi::update_bullets(state, dt);
+        return;
+    }
+    if state.level_id == LEVEL_WALLY {
+        crate::levels::wally::update_bullets(state, dt);
+        return;
+    }
     if state.level_id == LEVEL_SHMUP_TUTORIAL {
         crate::levels::shmup_tutorial::update_bullets(state, dt);
         return;

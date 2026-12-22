@@ -86,13 +86,11 @@ impl BaronessState {
     }
 }
 
-#[allow(dead_code)]
 pub fn can_drop_through(state: &GameState) -> bool {
     let g = game_ref(state);
     g.rider.can_drop_through(state, 1, |i| g.surface(i))
 }
 
-#[allow(dead_code)]
 pub fn drop_through(state: &mut GameState) {
     let mut rider = game_ref(state).rider;
     rider.drop_through(state, 1, FLOOR);

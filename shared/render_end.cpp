@@ -712,6 +712,38 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
         if (state.difficulty != 0) { breaks[2] = 0.75f; break_count = 3; }
         else                       { break_count = 2; }
     }
+    else if (state.level_id == LEVEL_BARONESS)
+    {
+        q1 = "\"Off with your head!\"";
+        q2 = "\"No mercy in Sugarland!\"";
+        breaks[0] = 0.25f; breaks[1] = 0.50f;
+        if (state.difficulty != 0) { breaks[2] = 0.75f; break_count = 3; }
+        else                       { break_count = 2; }
+    }
+    else if (state.level_id == LEVEL_DJIMMI)
+    {
+        q1 = "\"Your wish is my command:\"";
+        q2 = "\"A quick defeat!\"";
+        breaks[0] = 0.25f; breaks[1] = 0.50f;
+        if (state.difficulty != 0) { breaks[2] = 0.75f; break_count = 3; }
+        else                       { break_count = 2; }
+    }
+    else if (state.level_id == LEVEL_WALLY)
+    {
+        q1 = "\"Out of the cuckoo clock\"";
+        q2 = "\"and into the fryer!\"";
+        breaks[0] = 0.33f;
+        if (state.difficulty != 0) { breaks[1] = 0.66f; break_count = 2; }
+        else                       { break_count = 1; }
+    }
+    else if (state.level_id == LEVEL_GRIM)
+    {
+        q1 = "\"D-d-don't feel b-b-bad...\"";
+        q2 = "\"Watch your step on the clouds!\"";
+        breaks[0] = 0.33f;
+        if (state.difficulty != 0) { breaks[1] = 0.66f; break_count = 2; }
+        else                       { break_count = 1; }
+    }
     else
     {
         int mug = (state.enemy.phase == 0) ? DC_MUG_POTATO

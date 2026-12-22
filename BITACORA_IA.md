@@ -43,6 +43,19 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-21 · Antigravity · Integrar los 4 jefes de Isla 2 a `main` y conectar PC (`--baroness`, `--djimmi`, `--wally`, `--grim`)
+- Qué: fusionadas en `main` las ramas calibradas contra Steam `feat/baroness` (`9df3afb`), `feat/djimmi` (`2796565`), `feat/wally` (`51c5293`) y `feat/grim` (`ac8c70a`); conectados todos sus enganches en `core/`, espejadas sus vistas en `shared/ffi_core.h`, agregados sus 4 renderers de formas de colores en PC y sus argumentos CLI (`--baroness`, `--djimmi`, `--wally`, `--grim`).
+- Archivos: `core/src/{update,combat}.rs`, `core/src/player/update.rs`, `core/src/weapons/{bullets,loadout_step/mod}.rs`, `core/src/init/{level_init,settings}.rs`, `core/src/levels/hooks.rs` (incl. `isle2_wire_tests`), `core/src/levels/{baroness,djimmi,wally,grim}/{mod,view}.rs`, `baroness/rides.rs`, `grim/clouds.rs`, `shared/{app.h,ffi_core.h,render.h,render_end.cpp,render_baroness.cpp,render_djimmi.cpp,render_wally.cpp,render_grim.cpp}`, `platforms/pc/{app_args,app_enter,app_profile,audio_dispatch,render,scene_level,scene_pause}.cpp`, `MAPA.md`, `BITACORA_IA.md`.
+- Decisiones:
+  - En `djimmi/mod.rs` y `wally/mod.rs` se agregaron `sync_shrink_prev`/`set_plane_health` mínimos para no abrir `game()`.
+  - En `baroness/view.rs` el castillo también se emite durante `Stage::ChaseIntro` (ya recibía daño).
+  - Asserts de tamaño en tiempo de compilación en Rust (`view.rs`) y C++ (`ffi_core.h`): `BaronessView` 1776 B, `DjimmiView` 4532 B, `WallyView` 3128 B, `GrimView` 2788 B.
+  - Mini-bombas habilitadas en `--djimmi` y `--wally` para pruebas directas en PC.
+  - `LevelKit` y `plane/` quedan intactos sin refactorizar por ahora.
+- Verificado: `cargo test --offline --release` **712/712 OK**; `cargo test --offline --release --example sim_chlvl` **720/720 OK**; build real `no_std` `mipsel-sony-psp` **exit 0** (0 errores ni warnings de código); `.\build_pc.bat` **exit 0** (`builds\pc\cuphead_demake.exe`, todos los `static_assert` OK).
+- Estado: integrado en `main` (este commit).
+- Pendiente: prueba con control en PC de los 4 jefes; unificar piezas compartidas (`plane/`, `do_quarter_parry`, `Ease::InSine`, flujo de nubes) cuando toque refactor; arte y audio de Isla 2.
+
 ## 2026-12-21 22:36 · Claude · Baroness calibrada contra Steam
 
 **Qué:** comparé `levels/baroness/` con las seis trazas `trace_baroness_20261221_*` (Regular) y corregí:

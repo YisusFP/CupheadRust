@@ -221,6 +221,8 @@ static BARONESS: LevelHooks = LevelHooks {
     platforms_before_player: super::baroness::platforms_before_player,
     x_bounds: super::baroness::X_BOUNDS,
     camera_x: Some(super::baroness::camera_target),
+};
+
 static WALLY: LevelHooks = LevelHooks {
     update: super::wally::update,
     update_intro: super::wally::update_intro,
@@ -234,6 +236,8 @@ static WALLY: LevelHooks = LevelHooks {
     platforms_before_player: super::wally::platforms_before_player,
     x_bounds: super::wally::X_BOUNDS,
     camera_x: Some(super::wally::camera_target),
+};
+
 static GRIM: LevelHooks = LevelHooks {
     update: super::grim::update,
     update_intro: super::grim::update_intro,
@@ -273,3 +277,78 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
 pub(crate) const NO_PARRY: fn(&mut GameState, f32) -> bool = none_parry;
 #[allow(dead_code)]
 pub(crate) const NO_PLATFORMS: fn(&mut GameState) = none_platforms;
+
+#[cfg(test)]
+mod isle2_wire_tests {
+    use super::*;
+    use crate::{game_init_baroness, game_init_djimmi, game_init_grim, game_init_wally, game_update};
+
+    fn zero_state() -> GameState {
+        // SAFETY: `GameState` is plain data and initialized by `game_init_*` immediately after.
+        unsafe { core::mem::zeroed() }
+    }
+
+    fn zero_input() -> InputState {
+        unsafe { core::mem::zeroed() }
+    }
+
+    #[test]
+    fn djimmi_and_wally_run_through_game_update() {
+        let mut s = zero_state();
+        game_init_djimmi(&mut s, 42);
+        let inp = InputState { move_y: 1, shoot_held: true, ..zero_input() };
+        for _ in 0..240 {
+            game_update(&mut s, &inp, 1.0 / 60.0);
+        }
+        assert_eq!(s.level_id, LEVEL_DJIMMI);
+        assert!(s.fight_time > 0.5);
+        assert!(s.y > 0.0, "Djimmi plane should fly up via game_update");
+
+        let mut w = zero_state();
+        game_init_wally(&mut w, 42);
+        for _ in 0..240 {
+            game_update(&mut w, &inp, 1.0 / 60.0);
+        }
+        assert_eq!(w.level_id, LEVEL_WALLY);
+        assert!(w.fight_time > 0.5);
+        assert!(w.y > 0.0, "Wally plane should fly up via game_update");
+    }
+
+    #[test]
+    fn baroness_and_grim_run_through_game_update_and_drop_through() {
+        let mut b = zero_state();
+        game_init_baroness(&mut b, 42);
+        let idle = zero_input();
+        for _ in 0..200 {
+            game_update(&mut b, &idle, 1.0 / 60.0);
+        }
+        let mut bv = crate::levels::baroness::BaronessView::of(&b);
+        assert!(bv.n_pieces > 0);
+        // Drop onto Baroness platform and press down + jump.
+        let plat_top = bv.pieces()[0].y + bv.pieces()[0].half_h;
+        b.x = bv.pieces()[0].x;
+        b.y = plat_top;
+        b.grounded = true;
+        b.ground_y = plat_top;
+        game_update(&mut b, &idle, 1.0 / 60.0);
+        if crate::levels::baroness::can_drop_through(&b) {
+            let drop = InputState { move_y: -1, jump_pressed: true, jump_held: true, ..zero_input() };
+            game_update(&mut b, &drop, 1.0 / 60.0);
+            assert!(!b.grounded, "player should drop through Baroness platform");
+        }
+        bv = crate::levels::baroness::BaronessView::of(&b);
+        assert!(bv.max_hp > 0.0);
+
+        let mut g = zero_state();
+        game_init_grim(&mut g, 42);
+        for _ in 0..200 {
+            game_update(&mut g, &idle, 1.0 / 60.0);
+        }
+        assert!(g.fight_time > 0.0);
+        if crate::levels::grim::can_drop_through(&g) {
+            let drop = InputState { move_y: -1, jump_pressed: true, jump_held: true, ..zero_input() };
+            game_update(&mut g, &drop, 1.0 / 60.0);
+            assert!(!g.grounded, "player should drop through Grim cloud");
+        }
+    }
+}
