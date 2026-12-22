@@ -43,6 +43,36 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-21 20:56 · Claude · Djimmi the Great (Isla 2, avion, `LEVEL_DJIMMI = 14`)
+- Qué: jefe nuevo en `core/src/levels/djimmi/` sobre el motor de avion de Hilda (`plane/`): cofre (espadas, joyas, esfinges, calaveras), columnas, sarcofago con momias, marioneta de Cuphead con sombrero, ruta secreta (titere pequeño) y Djimmi gigante con piramides, rayos y anillos. `DjimmiView` + `djimmi_view`, `game_init_djimmi` y 3 dificultades (2200/2600/3000; Simple termina en la marioneta).
+- Por qué: `LevelProperties.FlyingGenie` y `FlyingGenieLevel*.cs`, mas las cajas y clips de los prefabs y la escena.
+- Archivos: `core/src/levels/djimmi/` (nuevo), `levels/{mod,hooks}.rs`, `types/consts.rs`, `init/{level_init,mod,settings}.rs`, `MAPA.md`, `BITACORA_IA.md`.
+- Enganches que faltan (al fusionar Djimmi y Wally; hasta entonces el nivel no corre desde `game_update`):
+  - `update.rs` `game_update`: `djimmi::begin_frame` antes de `update_frame`, `djimmi::end_frame` despues, y no llamar `weapons::fx::follow_sparks` (igual que `blimp`).
+  - `update.rs` `update_frame`: `djimmi::super_paused` / `step_super_paused` junto a los de `blimp`; en el bloque de hitstop, `plane.sync_shrink_prev(lock || dash_held || dash_pressed)`.
+  - `player/update.rs`: `djimmi::step_plane(state, input, dt)` en vez del jugador de a pie.
+  - `combat.rs`: `djimmi::combat(state, dt)` (parry, whetstone, contacto, Smoke Dash y explosion del super).
+  - `weapons/bullets.rs`: `djimmi::update_bullets(state, dt)`.
+  - `weapons/loadout_step` (`take_plane_switch`), `init/settings.rs` (`game_set_charm` -> `plane.status.health`; `game_switch_weapon` -> `plane_switch_pending`) y `avcheck`: donde hoy preguntan por `LEVEL_BLIMP`.
+  - Al conectar, quitar los `allow(dead_code)` / `allow(unused_imports)` de `djimmi/mod.rs`.
+  - El orden exacto de un cuadro esta en `djimmi/tests/mod.rs` (`frame`).
+- Piezas para evaluar subir a LevelKit (o a `plane/`):
+  - `djimmi/pweapons.rs`: copia de `blimp/pweapons.rs` con objetivos genericos (id -> caja) y bloques que absorben balas. Es la candidata principal: Wally necesitara lo mismo.
+  - `djimmi/player.rs`: `step_plane`, `begin_frame`, `end_frame`, parry y contacto del avion, casi iguales a `blimp/game/` y `blimp/psfx.rs`.
+  - `djimmi/hits.rs` `sword_touches`: caja girada con desplazamiento; `djimmi/giant.rs` `in_sine`: falta `Ease::InSine`.
+- Decisiones:
+  - Las columnas usan logica propia: cada bloque es caja y receptor con vida aparte; `HitTable`/`Chain` no aportaban. Tampoco se usan `Sched` ni `AnimClip`: las etapas son un `enum` con reloj.
+  - El estado cabe con `MAX_SHOTS = 40` (4416 B con 48, sobre los 4224 B).
+- Desviaciones y valores aproximados (revisar contra Steam):
+  - En el original ninguna momia es parreable; por el pedido sale rosa 1 de cada 4 (`MUMMY_PINK_EVERY`, 0 lo apaga).
+  - Las "sierras" de la fase de columnas son solo techo y suelo mas estrechos, sin daño.
+  - Los bloques macizos se comen las balas.
+  - Aproximados: ondulacion de las momias, abanico del titere pequeño y varios tiempos de clips de entrada y salida.
+- Descartado: nada.
+- Verificado: `cargo test --offline --release` 615/615 (13 de Djimmi: fases, parry, K.O. y pelea completa determinista en las 3 dificultades con las armas reales); `sim_chlvl` 621/621 (615 + 6 propias); `cargo check --lib` con `--cfg target_os="psp"` en host; `rustfmt --check` de `djimmi/`; sin avisos de compilacion ni de clippy en los archivos nuevos. NO probado: build `mipsel-sony-psp`, dibujo (no hay render) ni comparacion con trazas de Steam.
+- Estado: en `feat/djimmi` (este commit).
+- Pendiente: enganches de arriba, render PC/PSP desde `DjimmiView` y capturas de Steam.
+
 ## 2026-12-21 · Antigravity · Verificar `9271f17`, fix pingüinos de Beppi (`y=-75.89`) y abrir 4 worktrees de Isla 2
 - Qué: verificado `9271f17` de Claude en Windows y PSP real (`601/601` Rust, `6/6` `sim_chlvl`, `61/61` Python sin saltos, `mipsel-sony-psp` 0 warnings), y corregido el spawn de los pingüinos de Beppi en Fase 4 (`PENGUIN_SPAWN_Y = -75.89` en `core/src/levels/clown/carousel.rs`) para que no golpeen al jugador que pasa por encima en el columpio central.
 - Por qué: en la grabación de Steam (`trace_clown_20261204_001142_av.jsonl` f4110) el pingüino nace en `y = -75.89` (tope máximo `-43.79`, muy debajo del columpio en `+19.5`), mientras que `carousel.rs` usaba `REST.1` (`+1.88`, tope `+47.48`, encima del columpio).

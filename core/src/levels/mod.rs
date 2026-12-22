@@ -9,6 +9,7 @@ pub use hooks::{LEVEL_WORDS, hooks};
 pub mod blimp;
 pub mod devil;
 pub mod dice_gate;
+pub mod djimmi;
 pub mod frogs;
 pub mod mausoleum;
 pub mod shmup_tutorial;

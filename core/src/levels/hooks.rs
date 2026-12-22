@@ -71,6 +71,21 @@ static FLOWER: LevelHooks = LevelHooks {
     camera_x: Some(super::flower::camera_target),
 };
 
+static DJIMMI: LevelHooks = LevelHooks {
+    update: super::djimmi::update,
+    update_intro: super::djimmi::update_intro,
+    circle_hits: super::djimmi::circle_hits,
+    vulnerable: super::djimmi::vulnerable,
+    target_damageable: always_damageable,
+    apply_damage: super::djimmi::apply_damage,
+    try_parry: super::djimmi::try_parry,
+    hits_player: super::djimmi::hits_player,
+    death_progress: super::djimmi::death_progress,
+    platforms_before_player: super::djimmi::platforms_before_player,
+    x_bounds: super::djimmi::X_BOUNDS,
+    camera_x: Some(super::djimmi::camera_target),
+};
+
 static BLIMP: LevelHooks = LevelHooks {
     update: super::blimp::update,
     update_intro: super::blimp::update_intro,
@@ -198,6 +213,7 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_FROGS => Some(&FROGS),
         LEVEL_FLOWER => Some(&FLOWER),
         LEVEL_BLIMP => Some(&BLIMP),
+        LEVEL_DJIMMI => Some(&DJIMMI),
         LEVEL_FOREST => Some(&FOREST),
         LEVEL_TREE => Some(&TREE),
         LEVEL_MAUSOLEUM => Some(&MAUSOLEUM),
