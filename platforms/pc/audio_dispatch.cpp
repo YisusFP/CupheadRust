@@ -1,5 +1,7 @@
 // dispatch_tick_audio: reparte los bits de sonido de un tick fijo a cada nivel (antes en main.cpp).
 #include "audio_internal.h"
+#include "clown_audio.h"
+#include "baroness_audio.h"
 #include <algorithm>
 #include <cmath>
 
@@ -11,8 +13,6 @@ struct Cues
     unsigned mask = 0, psfx = 0;
     bool plane = false, shrunk = false;
     int stage = 0, action = 0;
-    bool intro = false, crash = false, inflate = false;
-    unsigned spinning = 0;
     unsigned count[64] = {};
     void cue(int index, bool trigger) { if (trigger) mask |= 1u << index; }
 
@@ -36,53 +36,6 @@ Cues isle2_cues(const GameState &state, const SoundBank &bank)
     auto spawn = [&](int k) { return c.count[k] > last.count[k]; };
     switch (state.level_id)
     {
-    case LEVEL_CLOWN:
-    {
-        ClownView v = {};
-        if (!clown_view(&state, &v)) break;
-        c.bank = bank.sfx_clown;
-        c.stage = v.stage;
-        c.pieces(v);
-        c.action = v.action;
-        c.cue(0, !v.stage && c.action == 2 && last.action != 2);
-        c.cue(1, spawn(CLOWN_PIECE_TRAIN_ENGINE));
-        c.cue(2, spawn(CLOWN_PIECE_DOG));
-        c.cue(3, spawn(CLOWN_PIECE_GREEN_SHOE) || spawn(CLOWN_PIECE_GOLD_SHOE));
-        c.cue(4, spawn(CLOWN_PIECE_PENGUIN));
-        c.cue(5, c.stage == 3 && last.stage != 3);
-        c.intro = state.world_time >= 1.42f;
-        c.crash = !v.stage && v.transition > 0;
-        c.inflate = c.crash && v.transition <= 1.29f;
-        for (size_t j=0; j<std::min<size_t>(v.n_pieces,CLOWN_MAX_PIECES); ++j)
-            if (v.pieces[j].kind==CLOWN_PIECE_DUCK && v.pieces[j].t>0) ++c.spinning;
-        c.cue(6, c.inflate && !last.inflate);
-        c.cue(8, c.intro && !last.intro && !v.stage);
-        c.cue(9, !v.stage && c.action==4 && last.action!=4);
-        c.cue(10, c.crash && !last.crash);
-        c.cue(11, c.spinning > last.spinning);
-        c.cue(12, spawn(CLOWN_PIECE_BASEBALL));
-        c.cue(7, v.dead && last.action != -1);
-        if (v.dead) c.action = -1;
-        break;
-    }
-    case LEVEL_BARONESS:
-    {
-        BaronessView v = {};
-        if (!baroness_view(&state, &v)) break;
-        c.bank = bank.sfx_baroness;
-        c.stage = v.stage;
-        c.pieces(v);
-        c.action = v.gate;
-        c.cue(0, v.gate==2 && last.action!=2);
-        c.cue(1, v.gate==4 && last.action!=4);
-        c.cue(2, v.stage==2 && last.stage!=2);
-        c.cue(3, spawn(10));
-        c.cue(4, spawn(14));
-        c.cue(5, spawn(9));
-        c.cue(6, spawn(12));
-        c.cue(7, spawn(13));
-        break;
-    }
     case LEVEL_GRIM:
     {
         GrimView v = {};
@@ -200,6 +153,8 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
         }
     }
     const Cues cues = isle2_cues(state, bank);
+    const auto bon=bonbon::sounds(state);
+    const auto clown=beppi::sounds(state,flags);
     if (cues.plane)
     {
         blimp_engine = true;
@@ -256,11 +211,35 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
     bool blimp_changed = (bflags != 0) || (bpsfx != 0) || (bloops != s_blimp_loops) || (blimp_shrunk != s_blimp_shrunk) ||
                          (blimp_engine != s_blimp_engine) || (blimp_super != s_blimp_super) || (blimp_tick != s_blimp_tick);
 
-    bool lock = cues.mask || (flags != 0) || (dflags != 0) || (p3flags != 0) || (sflags != 0) || (wflags != 0) || (fflags != 0) || blimp_changed || shoot_changed;
+    bool lock = bon.changed() || clown.changed() || cues.mask || (flags != 0) || (dflags != 0) || (p3flags != 0) || (sflags != 0) || (wflags != 0) || (fflags != 0) || blimp_changed || shoot_changed;
     if (lock && audio.dev)
         SDL_LockAudioDevice(audio.dev);
 
-    for (int k=0; k<13; ++k)
+    static_assert(sizeof(bank.sfx_baroness)/sizeof(SoundClip)==bonbon::SoundCount,"Baroness sound bank mismatch");
+    if (bon.changed())
+    {
+        for (int k=0;k<bonbon::SoundCount;++k)
+        {
+            const auto *clip=&bank.sfx_baroness[k];
+            unsigned bit=1u<<k;
+            if (bon.stop & bit) audio_stop_clip(&audio,clip);
+            if (bon.start & bit) audio_play_sfx_loop_unlocked(&audio,clip,.26f);
+            if (bon.play & bit) play_clip(audio,*clip,k==bonbon::Hands ? .32f : .65f);
+        }
+    }
+    static_assert(sizeof(bank.sfx_clown)/sizeof(SoundClip)==beppi::SoundCount, "Clown sound bank mismatch");
+    if (clown.changed())
+    {
+        for (int k=0;k<beppi::SoundCount;++k)
+        {
+            const auto *clip=&bank.sfx_clown[k];
+            unsigned bit=1u<<k;
+            if (clown.stop & bit) audio_stop_clip(&audio,clip);
+            if (clown.start & bit) audio_play_sfx_loop_unlocked(&audio,clip,.28f);
+            if (clown.play & bit) play_clip(audio,*clip,.65f);
+        }
+    }
+    for (int k=0; k<8; ++k)
         if (cues.mask & (1u << k)) play_clip(audio, cues.bank[k], 0.65f);
     play_ground_sfx(audio, bank, state, flags);
     play_devil_sfx(audio, bank, state, dflags, p3flags);

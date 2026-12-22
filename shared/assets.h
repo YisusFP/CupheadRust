@@ -88,8 +88,8 @@ struct SoundBank
     SoundClip sfx_wally[8];
     SoundClip sfx_djimmi[8];
     SoundClip sfx_grim[8];
-    SoundClip sfx_baroness[8];
-    SoundClip sfx_clown[13];
+    SoundClip sfx_baroness[26];
+    SoundClip sfx_clown[30];
     SoundClip sfx_jump[3];             // player_jump_01..03
     SoundClip sfx_dash[3];             // player_dash_01..03
     SoundClip sfx_shoot;

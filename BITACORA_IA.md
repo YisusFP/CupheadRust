@@ -43,6 +43,41 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 11:20 · Codex · Baronesa en PC
+- Qué: añadí la transformación del castillo, animaciones de derrota, dientes, lanzamiento, fondos por capas y mejoras de los cinco súbditos. Amplié el banco de 8 a 26 efectos.
+- Por qué: scene_level_baroness, BaronessLevelCastle.open_cr y chase_intro_cr, eventos de castle_phase_2_arms, BaronessLevelCupcake.splash_cr, BaronessLevelPlatform.move_cr y escala del prefab Baroness_Follow_Projectile.
+- Archivos: tools/pack_baroness_*.py, assets/baroness*.png, assets/audio/*baroness*.wav, shared/baroness*_atlas.h, shared/render_baroness*, shared/baroness_timing.h, shared/assets.h, platforms/pc/baroness_audio.h, platforms/pc/audio_dispatch.cpp, platforms/pc/sound_bank.cpp y MAPA.md.
+- Decisiones: reconstrucción visual por fase, reloj y piezas. Descartado usar el nacimiento de cada salpicadura como aterrizaje porque se producen tres tandas por golpe.
+- Verificado: build_pc.bat terminó en 0 sin errores. 41 páginas, 1888 fotogramas y 27 WAV a 22050 Hz. Prueba temporal SDL con invulnerabilidad hasta KO en las tres dificultades, reintento y liberación. Entre las tres se activaron los 26 sonidos con dispositivo virtual. Normal dio 15 aterrizajes y 45 tandas de salpicaduras.
+- Estado: entregado sin integrar en el árbol de trabajo. Sin cambios de Rust o FFI.
+- Pendiente: contraste fotograma por fotograma con Steam y escucha de mezcla. Los contadores de transición, el aviso previo al lanzamiento de cabeza y la secuencia aleatoria del primer plano no llegan en BaronessView. El banco común sigue avisando de sfx_bravo_05.wav y sfx_bravo_06.wav ausentes.
+
+## 2026-12-22 11:01 · Codex · Impactos de Beppi en PC
+- Qué: separé las explosiones del jefe de los impactos de perros y pingüinos. Alineé los pivotes de sus animaciones de salida y de las herraduras.
+- Por qué: ClownLevelDogBalloon, ClownLevelEnemy.Die, ClownLevelHorseshoe y offsets distintos en los prefabs Clown_Dog_Balloon_Regular y Pink.
+- Archivos: shared/render_clown.cpp, shared/render_clown_parts.h y platforms/pc/clown_audio.h.
+- Decisiones: usar el bit de impacto junto con la fase para seleccionar el sonido. Descartado usar solo el número de piezas porque pueden aparecer y desaparecer al mismo tiempo.
+- Verificado: build_pc.bat 0, capturas SDL de las cuatro fases, KO simulado en tres dificultades. Una voz específica y ninguna genérica en 358 cuadros con señal de impacto (128, 96 y 134).
+- Estado: entregado sin integrar. Pendiente escuchar la mezcla. La identificación de la explosión de la cabeza al salir de fase usa el reloj de transición.
+
+## 2026-12-22 10:58 · Codex · Beppi, foco, hilo y caída
+- Qué: restauré el orden de capas del cuello, limité el giro del foco a la caída, quité el humo y las explosiones genéricas de la primera fase y sincronicé la caída del payaso con su sonido.
+- Por qué: scene_level_clown, ClownLevelDucks.drop_bomb_cr y evento end_bumper_car_cr en el fotograma 17 de anim_level_clown_clown_bumper_death.
+- Archivos: shared/render_clown.cpp, shared/render_clown_parts.h, shared/clown_timing.h, platforms/pc/clown_audio.h y platforms/pc/audio_dispatch.cpp.
+- Decisiones: compensación visual del retraso de ClownView sin cambiar simulación. Descartado forzar cuatro pingüinos porque LevelProperties.Clown.Swing contiene tandas de tres y cuatro.
+- Verificado: build_pc.bat 0, capturas SDL y KO simulado en tres dificultades. Audio virtual detectó una caída a 0.717 s por partida y ningún sonido genérico de explosión en fase 1.
+- Estado: entregado sin integrar. Pendiente escucha de la mezcla.
+
+## 2026-12-22 10:46 · Codex · Beppi en PC, vías y animaciones
+- Qué: separé la plataforma de madera del riel frontal, corregí la superposición de la base de helio y el poste, el cambio de capa del carro y del jinete al caer, el tren y los columpios. Añadí animación de la feria, efectos de ataque y derrota, y amplié el audio a 30 efectos.
+- Por qué: orden de render de scene_level_clown, claves de AnimationClip y referencias ClownLevelClownHorse, ClownLevelClownSwing, ClownLevelAnimationManager y ClownLevelCoaster del export de Unity.
+- Archivos: tools/pack_clown_*.py, assets/clown*.png, assets/audio/*clown*.wav, shared/clown*_atlas.h, shared/render_clown*, shared/clown_timing.h, shared/assets.h, platforms/pc/clown_audio.h, platforms/pc/audio_dispatch.cpp, platforms/pc/sound_bank.cpp y MAPA.md.
+- Decisiones: reconstrucción del tren lejano, fila posterior, eventos de sonido y efectos transitorios desde ClownView. El reloj de victoria mantiene animados los clips tras el KO.
+- Descartado: componer la madera con el fondo dejaba visibles los soportes encima de la vía.
+- Verificado: build_pc.bat terminó en 0 sin errores. 27 páginas, 1357 fotogramas dentro de sus atlas y 31 WAV a 22050 Hz. Prueba temporal SDL con entradas simuladas e invulnerabilidad hasta KO en las tres dificultades, reintento y liberación. Con dispositivo virtual se dispararon los 30 SFX en Normal y Experto.
+- Estado: entregado sin integrar en el árbol de trabajo. Sin ediciones en Rust ni en la interfaz FFI.
+- Pendiente: contraste directo con vídeo de Steam y escucha de mezcla. Faltan señales explícitas de animación, tren de fondo y audio. El banco común avisa de sfx_bravo_05.wav y sfx_bravo_06.wav ausentes.
+
 ## 2026-12-22 · Antigravity · Integrar los 7 jefes de Isla 3 en `main` y conectar PC (`--bee`..`--train`) + commit Isla 2 Codex
 - Qué:
   - Commit previo de la entrega audiovisual de Isla 2 de Codex (`1075c56`, 38 archivos, sin tocar `core/` ni `shared/ffi_core.h`).

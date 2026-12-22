@@ -1,7 +1,7 @@
 """Clip tracks and scene layers for baroness."""
 from pack_isle2 import Atlas
 
-a = Atlas('baroness', r'baroness|top_baroness|castle|cupcake|gumball|waffle|candy|.*(jellybean|jawbreak|peppermint)')
+a = Atlas('baroness', r'death_gumball|baroness|top_baroness|castle|cupcake|gumball|waffle|candy|.*(jellybean|jawbreak|peppermint)')
 a.clips('anim_level_baroness_', [
     ('Intro','baroness_intro'), ('Start','baroness_intro_start'),
     ('Angry','baroness_mad_start'), ('AngryLoop','baroness_mad_loop'), ('Calm','baroness_mad_end'),
@@ -71,8 +71,74 @@ for name, src in [('Sky','sky_loop'), ('Far','far_hills_loop'), ('Near','near_hi
                   ('Fence','fence_loop'), ('Floor','ground_loop')]:
     a.add(name, ['baroness_' + src])
 a.split('Hills','baroness_main_bg_loop')
-a.layer('Clouds', [('baroness_cloud_1',614,297), ('baroness_cloud_4',-272,265),
-                   ('baroness_cloud_5',175,273), ('baroness_low_cloud',-446,79)])
-a.layer('Front', [('baroness_fg_2',395,-388), ('baroness_fg_1',-586,-386),
-                  ('baroness_fg_lantern',-580,-395)])
+# Separate scenery, transformation and chase tracks. Unity can key a
+# SpriteRenderer to null. Keep that intentional blank instead of holding it.
+from pack_isle2 import UNITY, parse_pptr_curves, eval_pptr
+from PIL import Image
+import re
+
+def tracks(clip, *keys):
+    path = UNITY / 'AnimationClip' / ('anim_level_baroness_' + clip + '.anim')
+    src = path.read_text(encoding='utf8')
+    curves = list(parse_pptr_curves(src.split('m_PPtrCurves:')[-1].split('  m_SampleRate')[0]).values())
+    fps = float(re.search(r'm_SampleRate: ([\d.]+)', src)[1])
+    stop = float(re.search(r'm_StopTime: ([\d.]+)', src)[1])
+    for key, curve in zip(keys, curves):
+        if not key:
+            continue
+        names = []
+        for i in range(round(stop*fps)):
+            fid, guid = eval_pptr(curve, i/fps)
+            names.append(a.resolve(guid) if fid else 'Empty')
+        a.add(key, names, fps, 'm_LoopTime: 1' in src)
+
+a.images['Empty'] = dict(name='Empty', img=Image.new('RGBA',(1,1)), w=1,h=1,ox=0,oy=0)
+tracks('castle_idle',None,None,None,None,'Blink')
+tracks('castle_chase',None,None,None,None,'ChaseWall')
+tracks('castle_head_toss',None,'Toss','TossHat')
+tracks('castle_teeth_open','TeethOpen')
+tracks('castle_teeth_close','TeethClose')
+tracks('castle_phase_2_death','Ruins','Defeat','RuinsWall')
+tracks('castle_phase_2_death_arms','DeadFront','DeadBack')
+tracks('castle_death_easy','EasyDead','EasyWall')
+tracks('baroness_to_idle_1','Return')
+tracks('baroness_to_idle_2','Idle')
+tracks('baroness_transition_1','Grab')
+tracks('baroness_transition_2','Pull')
+tracks('baroness_transition_3','Break','Cane')
+for i in range(4,12):
+    keys = ['Tower','Lady','Cover','Wall'] if i==6 else ['Tower','Lady','Wall']
+    if i>=10:
+        keys = ['Tower','Back','Front','Lady','Cover','Wall']
+    tracks('castle_transition_'+str(i), *(key+str(i) for key in keys))
+tracks('cupcake_splash_b','SplashB')
+tracks('cupcake_splash_c','SplashC')
+tracks('gumball_death','BrokenGum')
+tracks('gumball_death_turn','BrokenTurn')
+tracks('peppermint_shadowshine','Shine','MintShadow')
+tracks('waffle_explosion','Split')
+tracks('waffle_explosion_reverse','Reform')
+tracks('large_jawbreaker_turn','JawTurn')
+tracks('gumball_run_body',None,'Closed')
+tracks('gumball_run_open_trans',None,'Lift')
+tracks('gumball_run_close_trans',None,'Lower')
+tracks('gumball_run_legs',None,'Shadow')
+tracks('waffle_death_a','WaffleDead','WaffleMouth')
+tracks('platform_fast','LeftFast','RightFast')
+tracks('platform_sweat','Sweat')
+for color in ('green','pink'):
+    for phase in ('jump','jump_up_loop','jump_land','jump_antic','death_a'):
+        tracks(color+'_jellybean_'+phase, color+'_'+phase)
+for i in range(1,6):
+    a.add('Cloud'+str(i),['baroness_cloud_'+str(i)])
+a.add('Low',['baroness_low_cloud'])
+a.add('Mid',['baroness_mid_cloud'])
+for i in range(1,5):
+    a.add('Candy'+str(i),['baroness_fg_'+str(i)])
+a.add('Lantern',['baroness_fg_lantern'])
+for key, src in [('Ground','main_ground'), ('FloorFix','floor_fix'),
+                 ('FloorEnd','floor_fix_2'), ('Border','fence_border'),
+                 ('FenceEnd','fence_extra'), ('WallFix','chase_missing_wall_fix'),
+                 ('Wing1','gondola_wing_1'), ('Wing2','gondola_wing_2')]:
+    a.add(key,['baroness_'+src])
 a.emit(True)

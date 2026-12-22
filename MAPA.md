@@ -24,8 +24,8 @@
 | --dice-gate | Die House Interior (`DiceGateLevel`, King Dice y puertas Isla I/II) |
 | --shop | Porkrind's Emporium (tienda de armas y amuletos de Isla 1) |
 | --custom [archivo.chlvl] | Nivel custom (o `SAMPLE_SPEC` sin archivo) |
-| --clown | Beppi the Clown (Isla 2, formas de colores) |
-| --baroness | Baroness von Bon Bon (Isla 2, formas de colores) |
+| --clown | Beppi the Clown (Isla 2, sprites y audio) |
+| --baroness | Baroness von Bon Bon (Isla 2, sprites y audio) |
 | --djimmi | Djimmi the Great (Isla 2, avion, formas de colores) |
 | --wally | Wally Warbles (Isla 2, avion, formas de colores) |
 | --grim | Grim Matchstick (Isla 2, formas de colores) |
@@ -1671,7 +1671,11 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 ### clown
 
 - `tools/pack_clown_atlas.py` — sprites y fondo.
-- `tools/pack_clown_audio.py` — música y ocho efectos.
+- `tools/pack_clown_audio.py` — música y treinta efectos.
+- `shared/render_clown_fair.h` — feria, rueda, madera de la vía y riel delantero.
+- `shared/render_clown_parts.h` — efectos, enemigos y tren de fondo de Beppi.
+- `shared/clown_timing.h` — tiempos de señales de animación y audio de Beppi.
+- `platforms/pc/clown_audio.h` — eventos de sonido y bucles del tren de Beppi.
 - `shared/clown_atlas.h` — clips y fotogramas de personajes y proyectiles.
 - `assets/clown_atlas_0.png` — página de personajes y proyectiles.
 - `assets/clown_atlas_1.png` — página de personajes y proyectiles.
@@ -1691,10 +1695,16 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `assets/clown_atlas_15.png` — página de personajes y proyectiles.
 - `assets/clown_atlas_16.png` — página de personajes y proyectiles.
 - `assets/clown_atlas_17.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_18.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_19.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_20.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_21.png` — página de personajes y proyectiles.
+- `assets/clown_atlas_22.png` — página de personajes y proyectiles.
 - `shared/clown_bg_atlas.h` — clips y fotogramas de escenario.
 - `assets/clown_bg_atlas_0.png` — página de escenario.
 - `assets/clown_bg_atlas_1.png` — página de escenario.
 - `assets/clown_bg_atlas_2.png` — página de escenario.
+- `assets/clown_bg_atlas_3.png` — página de escenario.
 - `assets/audio/bgm_clown.wav` — música del combate.
 - `assets/audio/sfx_clown_0.wav` — efecto 0 de clown.
 - `assets/audio/sfx_clown_1.wav` — efecto 1 de clown.
@@ -1709,11 +1719,31 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `assets/audio/sfx_clown_10.wav` — efecto 10 de clown.
 - `assets/audio/sfx_clown_11.wav` — efecto 11 de clown.
 - `assets/audio/sfx_clown_12.wav` — efecto 12 de clown.
+- `assets/audio/sfx_clown_13.wav` — efecto 13 de clown.
+- `assets/audio/sfx_clown_14.wav` — efecto 14 de clown.
+- `assets/audio/sfx_clown_15.wav` — efecto 15 de clown.
+- `assets/audio/sfx_clown_16.wav` — efecto 16 de clown.
+- `assets/audio/sfx_clown_17.wav` — efecto 17 de clown.
+- `assets/audio/sfx_clown_18.wav` — efecto 18 de clown.
+- `assets/audio/sfx_clown_19.wav` — efecto 19 de clown.
+- `assets/audio/sfx_clown_20.wav` — efecto 20 de clown.
+- `assets/audio/sfx_clown_21.wav` — efecto 21 de clown.
+- `assets/audio/sfx_clown_22.wav` — efecto 22 de clown.
+- `assets/audio/sfx_clown_23.wav` — efecto 23 de clown.
+- `assets/audio/sfx_clown_24.wav` — efecto 24 de clown.
+- `assets/audio/sfx_clown_25.wav` — efecto 25 de clown.
+- `assets/audio/sfx_clown_26.wav` — efecto 26 de clown.
+- `assets/audio/sfx_clown_27.wav` — efecto 27 de clown.
+- `assets/audio/sfx_clown_28.wav` — efecto 28 de clown.
+- `assets/audio/sfx_clown_29.wav` — efecto 29 de clown.
 
 ### baroness
 
 - `tools/pack_baroness_atlas.py` — sprites y fondo.
-- `tools/pack_baroness_audio.py` — música y ocho efectos.
+- `tools/pack_baroness_audio.py` — música y 26 efectos.
+- `shared/render_baroness_castle.h` — castillo, transformación, persecución y escenario.
+- `shared/baroness_timing.h` — tiempos de la plataforma, ataques y súbditos.
+- `platforms/pc/baroness_audio.h` — voces, ataques y bucles de sonido de la Baronesa.
 - `shared/baroness_atlas.h` — clips y fotogramas de personajes y proyectiles.
 - `assets/baroness_atlas_0.png` — página de personajes y proyectiles.
 - `assets/baroness_atlas_1.png` — página de personajes y proyectiles.
@@ -1745,6 +1775,18 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `assets/baroness_bg_atlas_0.png` — página de escenario.
 - `assets/baroness_bg_atlas_1.png` — página de escenario.
 - `assets/baroness_bg_atlas_2.png` — página de escenario.
+- `assets/baroness_bg_atlas_3.png` — página de escenario y animaciones de la Baronesa.
+- `assets/baroness_bg_atlas_4.png` — página de escenario y animaciones de la Baronesa.
+- `assets/baroness_bg_atlas_5.png` — página de escenario y animaciones de la Baronesa.
+- `assets/baroness_bg_atlas_6.png` — página de escenario y animaciones de la Baronesa.
+- `assets/baroness_bg_atlas_7.png` — página de escenario y animaciones de la Baronesa.
+- `assets/baroness_bg_atlas_8.png` — página de escenario y animaciones de la Baronesa.
+- `assets/baroness_bg_atlas_9.png` — página de escenario y animaciones de la Baronesa.
+- `assets/baroness_bg_atlas_10.png` — página de escenario y animaciones de la Baronesa.
+- `assets/baroness_bg_atlas_11.png` — página de escenario y animaciones de la Baronesa.
+- `assets/baroness_bg_atlas_12.png` — página de escenario y animaciones de la Baronesa.
+- `assets/baroness_bg_atlas_13.png` — página de escenario y animaciones de la Baronesa.
+- `assets/baroness_bg_atlas_14.png` — página de escenario y animaciones de la Baronesa.
 - `assets/audio/bgm_baroness.wav` — música del combate.
 - `assets/audio/sfx_baroness_0.wav` — efecto 0 de baroness.
 - `assets/audio/sfx_baroness_1.wav` — efecto 1 de baroness.
@@ -1754,6 +1796,24 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `assets/audio/sfx_baroness_5.wav` — efecto 5 de baroness.
 - `assets/audio/sfx_baroness_6.wav` — efecto 6 de baroness.
 - `assets/audio/sfx_baroness_7.wav` — efecto 7 de baroness.
+- `assets/audio/sfx_baroness_8.wav` — efecto 8 de baroness.
+- `assets/audio/sfx_baroness_9.wav` — efecto 9 de baroness.
+- `assets/audio/sfx_baroness_10.wav` — efecto 10 de baroness.
+- `assets/audio/sfx_baroness_11.wav` — efecto 11 de baroness.
+- `assets/audio/sfx_baroness_12.wav` — efecto 12 de baroness.
+- `assets/audio/sfx_baroness_13.wav` — efecto 13 de baroness.
+- `assets/audio/sfx_baroness_14.wav` — efecto 14 de baroness.
+- `assets/audio/sfx_baroness_15.wav` — efecto 15 de baroness.
+- `assets/audio/sfx_baroness_16.wav` — efecto 16 de baroness.
+- `assets/audio/sfx_baroness_17.wav` — efecto 17 de baroness.
+- `assets/audio/sfx_baroness_18.wav` — efecto 18 de baroness.
+- `assets/audio/sfx_baroness_19.wav` — efecto 19 de baroness.
+- `assets/audio/sfx_baroness_20.wav` — efecto 20 de baroness.
+- `assets/audio/sfx_baroness_21.wav` — efecto 21 de baroness.
+- `assets/audio/sfx_baroness_22.wav` — efecto 22 de baroness.
+- `assets/audio/sfx_baroness_23.wav` — efecto 23 de baroness.
+- `assets/audio/sfx_baroness_24.wav` — efecto 24 de baroness.
+- `assets/audio/sfx_baroness_25.wav` — efecto 25 de baroness.
 
 ### grim
 
