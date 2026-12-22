@@ -43,6 +43,24 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 · Claude · Werner Werman (`LEVEL_MOUSE = 19`, Isla 3) calibrado contra Steam
+- Qué: jefe completo en `core/src/levels/mouse/` en las 3 dificultades: lata (embestida, catapulta, bombas cherry, resortes rosas), explosión, lata rota con sierras y lanzallamas, gato (zarpazos, tablas, fantasmas) y K.O. Simple termina en la lata rota (sin gato). Expone `game_init_mouse`, `mouse_view` y `MouseView` (`#[repr(C)]`, sin punteros).
+- Archivos: `core/src/levels/mouse/` (nuevo), `types/consts.rs`, `levels/{mod,hooks}.rs`, `init/{mod,level_init,settings}.rs`, `MAPA.md`, `BITACORA_IA.md`.
+- Trazas (solo lectura, no copiadas al repo): `trace_mouse_20261221_222917` y `222756`, ambas en Regular. Las pruebas llevan los números y citan el cuadro.
+- Decisiones:
+  - Usa `BossLife`, `Pool`, `Proj`, `Ease` y `do_parry`. `Minion` no: los fantasmas tienen ciclo propio. `HitTable`/`BoxList` no: la lista `MousePiece` de `pieces.rs` es la única fuente de colisiones y de vista.
+  - El ciclo de la cabeza del gato (R, RB, L, LB) se modela porque los patrones solo empiezan al terminar su estado.
+  - El parpadeo del gato no se modela.
+- Verificado: `cargo test --offline --release mouse` 16/16; `sim_chlvl` 733 OK y 7 fallos por trazas ausentes en la copia de trabajo (los mismos 7 sin estos cambios); `cargo check` sin `std` en el host con sustitutos de `math.rs` (NO es el build real `mipsel-sony-psp`); `rustfmt --check` limpio en `mouse/`; clippy sin avisos en `mouse/` (queda el error previo de `forest/game/mod.rs:153`).
+- Estado: en la rama `feat/mouse`.
+- Pendiente:
+  - Suelo: el nivel usa -265, pero `weapons/loadout_step` `arena_floor_y()` devuelve -250 para niveles desconocidos.
+  - Bajar de la repisa: `mouse::can_drop_through`/`drop_through` no están enganchadas en `player/update.rs`.
+  - Calibración: Simple y Expert salen solo del C#/prefabs (no hay traza propia); los zarpazos posteriores al primero se desvían hasta ~15 cuadros de la traza.
+  - `sim_chlvl` completo con las trazas y build PSP real.
+  - Candidatos a `LevelKit`: el vaivén con `easeInOutSine` (`can.rs` `Sweep`) y el visitor único de piezas (`pieces.rs`).
+  - Sin dibujo en `shared/` ni `platforms/`.
+
 ## 2026-12-21 · Antigravity · Subir mejoras de Isla 2 a `plane/fight.rs` y `LevelKit`
 - Qué: promovidas a `core/src/plane/` y `core/src/levels/` las piezas repetidas/útiles de los 4 jefes de Isla 2 (sin tocar `blimp/` ni `.chlvl` v2), migrando `baroness`, `djimmi`, `wally`, `grim` y `clown`:
   - `core/src/plane/fight.rs`: arnés compartido `PlaneBoss` + `PlaneRig` + `Probe` (`Circle`/`Box`/`Obb`) + `step_plane`, `combat_step`, `update_bullets` (con `gone()`, `VFX_PEASHOT_DIE` y `blocks_bullet` para bloques sólidos), `try_whetstone`, `super_hits`. `djimmi/` y `wally/` ahora delegan `player.rs`/`plane.rs` y `pweapons.rs` ahí.

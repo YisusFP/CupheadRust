@@ -41,6 +41,9 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_GRIM {
         levels::grim::apply_difficulty(s); // LevelProperties.Dragon.GetMode: 1200 (2 fases) | 1700 | 1900
     }
+    if s.level_id == LEVEL_MOUSE {
+        levels::mouse::apply_difficulty(s); // LevelProperties.Mouse.GetMode: 1500 (2 fases) | 2000 | 2100
+    }
     if s.level_id == LEVEL_VEGGIES && s.enemy.phase == 0 {
         // LevelProperties.Veggies.Potato.hp: Easy 450 | Normal 360 | Hard 400
         let hp = levels::veggies::potato::props(s.difficulty).hp;
