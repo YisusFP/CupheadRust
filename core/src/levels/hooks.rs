@@ -131,6 +131,21 @@ static TREE: LevelHooks = LevelHooks {
     camera_x: Some(super::tree::camera_target),
 };
 
+static CIRCUS: LevelHooks = LevelHooks {
+    update: super::circus::update,
+    update_intro: super::circus::update,
+    circle_hits: super::circus::enemies::circle_hits,
+    vulnerable: super::circus::always_vulnerable,
+    target_damageable: super::circus::enemies::target_damageable,
+    apply_damage: super::circus::enemies::apply_damage,
+    try_parry: super::circus::enemies::try_parry,
+    hits_player: super::circus::enemies::hits_player,
+    death_progress: super::circus::death_progress,
+    platforms_before_player: none_platforms,
+    x_bounds: super::circus::X_BOUNDS,
+    camera_x: Some(super::circus::camera_target),
+};
+
 static MAUSOLEUM: LevelHooks = LevelHooks {
     update: super::mausoleum::update,
     update_intro: super::mausoleum::update_intro,
@@ -366,6 +381,7 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_DJIMMI => Some(&DJIMMI),
         LEVEL_FOREST => Some(&FOREST),
         LEVEL_TREE => Some(&TREE),
+        LEVEL_CIRCUS => Some(&CIRCUS),
         LEVEL_MAUSOLEUM => Some(&MAUSOLEUM),
         LEVEL_SHMUP_TUTORIAL => Some(&SHMUP_TUTORIAL),
         LEVEL_DICE_GATE => Some(&DICE_GATE),

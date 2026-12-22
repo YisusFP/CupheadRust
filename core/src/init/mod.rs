@@ -6,6 +6,7 @@ pub use self::settings::{
     game_super_beam_view, game_switch_weapon, platforming_exit_time, platforming_is_pacifist,
 };
 mod level_init;
+pub use self::level_init::game_init_circus;
 pub use self::level_init::{
     baroness_view, bee_view, clown_view, custom_arena, custom_view, djimmi_view, forest_camera, game_init_baroness,
     game_init_bee, game_init_blimp, game_init_clown, game_init_custom_bytes, game_init_devil, game_init_dice_gate,

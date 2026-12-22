@@ -464,6 +464,30 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/levels/baroness/tests/steam.rs](core/src/levels/baroness/tests/steam.rs)
 - [core/src/levels/baroness/view.rs](core/src/levels/baroness/view.rs)
 - [core/src/levels/baroness/waffle.rs](core/src/levels/baroness/waffle.rs)
+- [core/src/levels/circus/enemies/arcade.rs](core/src/levels/circus/enemies/arcade.rs) maquina recreativa.
+- [core/src/levels/circus/enemies/balloon.rs](core/src/levels/circus/enemies/balloon.rs) globos y su generador.
+- [core/src/levels/circus/enemies/bell.rs](core/src/levels/circus/enemies/bell.rs) campanas de parry y paths PingPong.
+- [core/src/levels/circus/enemies/cannon.rs](core/src/levels/circus/enemies/cannon.rs) canon de tres bocas.
+- [core/src/levels/circus/enemies/data.rs](core/src/levels/circus/enemies/data.rs) posiciones y propiedades de la escena y la base de enemigos.
+- [core/src/levels/circus/enemies/debug.rs](core/src/levels/circus/enemies/debug.rs) formas de F1.
+- [core/src/levels/circus/enemies/dunk.rs](core/src/levels/circus/enemies/dunk.rs) tablas del pozo (DunkPlatform).
+- [core/src/levels/circus/enemies/hits.rs](core/src/levels/circus/enemies/hits.rs) dano, parry y contacto.
+- [core/src/levels/circus/enemies/hotdog.rs](core/src/levels/circus/enemies/hotdog.rs) puesto de hot dogs.
+- [core/src/levels/circus/enemies/magician.rs](core/src/levels/circus/enemies/magician.rs) magos.
+- [core/src/levels/circus/enemies/mod.rs](core/src/levels/circus/enemies/mod.rs) `Enemies`, orden de cada cuadro, pausa del parry, OnLevelEnd y sonidos.
+- [core/src/levels/circus/enemies/pole.rs](core/src/levels/circus/enemies/pole.rs) mastiles con diez munecos.
+- [core/src/levels/circus/enemies/pretzel.rs](core/src/levels/circus/enemies/pretzel.rs) pretzels y su caja animada.
+- [core/src/levels/circus/enemies/runner.rs](core/src/levels/circus/enemies/runner.rs) corredores y su bola.
+- [core/src/levels/circus/enemies/shots.rs](core/src/levels/circus/enemies/shots.rs) pool de proyectiles.
+- [core/src/levels/circus/enemies/trampoline.rs](core/src/levels/circus/enemies/trampoline.rs) CircusPlatformingLevelTrampoline.
+- [core/src/levels/circus/mod.rs](core/src/levels/circus/mod.rs) Funfair Fever (`LEVEL_CIRCUS = 24`): reutiliza con `#[path]` el motor del bosque y expone los ganchos del nivel.
+- [core/src/levels/circus/projectiles.rs](core/src/levels/circus/projectiles.rs) seno y coseno de los colliders girados.
+- [core/src/levels/circus/scene_gen.rs](core/src/levels/circus/scene_gen.rs) GENERADO por `tools/gen_circus_scene.py`: 139 colliders, 14 movers (el ultimo es la trampolin), 12 tablas, 5 monedas, salida.
+- [core/src/levels/circus/tests/enemies.rs](core/src/levels/circus/tests/enemies.rs) vida, cajas y rango pacifista.
+- [core/src/levels/circus/tests/mod.rs](core/src/levels/circus/tests/mod.rs) ayudas de las pruebas.
+- [core/src/levels/circus/tests/shots.rs](core/src/levels/circus/tests/shots.rs) cadencias y trayectorias.
+- [core/src/levels/circus/tests/terrain.rs](core/src/levels/circus/tests/terrain.rs) escena, trampolin, plataformas, monedas, salida e interfaz C.
+- [core/src/levels/circus/view.rs](core/src/levels/circus/view.rs) `circus_view`, `circus_enemy_view`, `circus_debug_shapes` y `circus_set_saved_coins`.
 - [core/src/levels/clown/balloon.rs](core/src/levels/clown/balloon.rs)
 - [core/src/levels/clown/boxes.rs](core/src/levels/clown/boxes.rs)
 - [core/src/levels/clown/car.rs](core/src/levels/clown/car.rs)
@@ -1202,6 +1226,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [tools/gen_devil_dragon_obb.py](tools/gen_devil_dragon_obb.py)
 - [tools/gen_devil_hazards.py](tools/gen_devil_hazards.py)
 - [tools/gen_forest_enemies.py](tools/gen_forest_enemies.py)
+- [tools/gen_circus_scene.py](tools/gen_circus_scene.py) Genera `core/src/levels/circus/scene_gen.rs` desde la escena de Unity.
 - [tools/gen_forest_scene.py](tools/gen_forest_scene.py)
 - [tools/gen_frogs_colliders.py](tools/gen_frogs_colliders.py)
 - [tools/gen_properties.py](tools/gen_properties.py)
