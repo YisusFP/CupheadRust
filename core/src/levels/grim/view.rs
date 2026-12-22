@@ -132,7 +132,8 @@ impl GrimView {
         }
         for m in g.marchers.active().iter().filter(|m| m.kind != 0) {
             let (x, y, r) = m.circle();
-            let mut p = rect(PieceKind::Marcher, (x, y, r, r));
+            let body = if m.kind == marchers::LEADER { m.leader_box() } else { (x, y, r, r) };
+            let mut p = rect(PieceKind::Marcher, body);
             (p.t, p.state, p.warning) = (m.t, m.mode, m.mode == marchers::CROUCH);
             v.put(p);
         }
@@ -142,16 +143,19 @@ impl GrimView {
             v.put(p);
         }
         for b in g.balls.active().iter().filter(|b| b.foe.alive) {
-            v.put(round(PieceKind::Fireball, &b.body));
+            let (x, y, r) = hits::ball_circle(b);
+            v.put(round(PieceKind::Fireball, &Proj { x, y, r, ..b.body }));
         }
         for s in g.spits.active().iter().filter(|s| s.kind != 0) {
             v.put(round(PieceKind::Spit, s));
         }
-        if let Some(b) = g.torch_pose() {
-            let half = b.length * 0.5;
-            let mut p = rect(PieceKind::Torch, (b.x + half, b.y, half, b.width * 0.5));
-            p.warning = !b.active;
-            v.put(p);
+        // el aviso muestra la caja completa; la llama, su collider del cuadro
+        let warn = g.torch_pose().filter(|b| !b.active);
+        let warn = warn.map(|b| (b.x + b.length * 0.5, b.y, b.length * 0.5, b.width * 0.5));
+        if let Some(flame) = g.flame() {
+            v.put(rect(PieceKind::Torch, flame));
+        } else if let Some(full) = warn {
+            v.put(GrimPiece { warning: true, ..rect(PieceKind::Torch, full) });
         }
         v
     }

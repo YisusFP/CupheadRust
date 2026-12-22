@@ -13,8 +13,8 @@ pub const N_CLOUDS: usize = 20;
 pub const CLOUD_HALF_W: f32 = 100.0;
 const CLOUD_DX: f32 = -7.0;
 const CLOUD_TOP: f32 = 10.0;
-/// Medio ancho del sprite (aproximado): nacen y mueren a esta distancia del borde.
-const SPRITE_HALF_W: f32 = 120.0;
+/// Medio ancho del sprite: nacen y mueren a esta distancia del borde (Steam: x de -787.7 a 780.6).
+const SPRITE_HALF_W: f32 = 144.5;
 /// `Pit` de `scene_level_dragon.unity`.
 pub const PIT_Y: f32 = -415.0;
 /// Segundos de `speed_cr`: las nubes arrancan de 0 a su velocidad.

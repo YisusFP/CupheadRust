@@ -6,11 +6,10 @@
 //! - `exit.rs`: cambios de fase; `hits.rs`: cajas, dano, parry y contacto;
 //! - `view.rs`: `GrimView`, lo que hace falta para dibujar un cuadro.
 //!
-//! Fuentes: `DragonLevel*.cs`, `scene_level_dragon.unity`, prefabs y `.anim`. Sin traza de Steam todavia.
+//! Fuentes: `DragonLevel*.cs`, `scene_level_dragon.unity`, prefabs y `.anim`. Calibrado contra
+//! `trace_dragon_20261221_{215715,215844}` (Normal); `pose.rs` lleva los colliders que siguen a la animacion.
 //!
-//! Aproximado (no esta en el C# ni en los prefabs): radio de las bolas de fuego, medio ancho del sprite de las nubes,
-//! la espera a la marca de ataque de las cabezas, y el instante exacto en que cada `Animator` sale de sus bucles.
-//! Simple termina en la fase 2.
+//! Sin medir en Steam: Simple y Experto (salen del C#). Simple termina en la fase 2.
 //!
 //! Falta al integrar: `player/update.rs` debe llamar a `can_drop_through`/`drop_through` (abajo + salto) y
 //! `weapons/loadout_step` usar `floor_y()` como suelo de `LEVEL_GRIM`.
@@ -21,12 +20,14 @@ use super::script;
 use super::seq::{Sched, uwait};
 use crate::types::*;
 
+mod boxes;
 mod clouds;
 mod dragon;
 mod exit;
 mod heads;
 mod hits;
 mod marchers;
+mod pose;
 mod props;
 #[cfg(test)]
 mod tests;
@@ -44,8 +45,8 @@ pub use view::{GrimPiece, GrimView, PieceKind};
 pub const X_BOUNDS: (f32, f32) = (-615.0, 615.0);
 /// Sobre la primera nube (`playerOneSingle`).
 const PLAYER_START: (f32, f32) = (-495.0, -151.0);
-/// Espera de `dragonPattern_cr` antes del primer ataque.
-const FIRST_ATTACK: f32 = 1.0;
+/// Cuadro en que empieza el primer ataque (215715 y 215844: f87).
+const FIRST_ATTACK: f32 = 87.0 / 60.0;
 
 /// Fase que se esta peleando (`GrimState::stage`).
 const DRAGON_STAGE: u8 = 0;
@@ -83,6 +84,9 @@ pub struct GrimState {
     t: f32,
     exit_t: f32,
     away_t: f32,
+    /// Animacion de Grim en la fase 1 (`boxes::C_*`) y segundos dentro de ella.
+    clip: u8,
+    clip_t: f32,
     /// Ataque en curso de la fase 1.
     script: Sched,
     idle: f32,
@@ -94,6 +98,8 @@ pub struct GrimState {
     marchers: Pool<marchers::Marcher, { marchers::N_MARCHERS }>,
     spawn_in: f32,
     jump_in: f32,
+    /// Segundos para que nazca el lider del desfile (0 = ya nacio).
+    leader_in: f32,
     breath: marchers::Breath,
     heads: heads::HeadsState,
     balls: Pool<heads::Ball, { heads::N_BALLS }>,
@@ -133,6 +139,8 @@ impl GrimState {
             t: 0.0,
             exit_t: 0.0,
             away_t: 0.0,
+            clip: boxes::C_INTRO,
+            clip_t: 0.0,
             script: Sched::new(),
             idle: FIRST_ATTACK,
             aim: 180.0,
@@ -143,6 +151,7 @@ impl GrimState {
             marchers: Pool::default(),
             spawn_in: 0.0,
             jump_in: 0.0,
+            leader_in: 0.0,
             breath: marchers::Breath::default(),
             heads: heads::HeadsState::default(),
             balls: Pool::default(),
@@ -182,12 +191,8 @@ impl GrimState {
 
     /// Centro y semiejes del cuerpo para `state.enemy` (a donde van las armas que persiguen).
     fn sync_enemy(&self, state: &mut GameState) {
-        let body = self.boss_boxes().find(|b| b.role.is_hurt());
-        let (x, y, hw, hh) = match body {
-            Some(PlacedBox { x, y, shape: Shape::Box { hw, hh }, .. }) => (x, y, hw, hh),
-            Some(PlacedBox { x, y, shape: Shape::Circle { r }, .. }) => (x, y, r, r),
-            None => (self.x, self.y, 0.0, 0.0),
-        };
+        let body = self.boss_parts().find(|b| b.role.is_hurt()).map(|b| (b.x, b.y, b.extents()));
+        let (x, y, (hw, hh)) = body.unwrap_or((self.x, self.y, (0.0, 0.0)));
         self.life.sync_enemy(state, x, y, hw, hh);
     }
 

@@ -6,29 +6,39 @@ use crate::math::{cosf, sinf};
 /// `HeadTopRoot` y `HeadBottomRoot` con el dragon en x = -350.
 const HEAD_TOP: (f32, f32) = (-67.0, 121.0);
 const HEAD_LOW: (f32, f32) = (-81.0, -186.0);
-/// El collider del prefab (radio 1) no sirve para jugar: radio aproximado del sprite a escala 0.8.
-pub const BALL_R: f32 = 40.0;
 /// `Dragon_Potion_Bullet`: radio 50.85 a `explosionBulletScale` 0.6.
 pub const SPIT_R: f32 = 30.5;
 pub const N_BALLS: usize = 6;
 pub const N_SPITS: usize = 20;
-/// Espera a la marca `PotionAttack` de `heads_idle` (aproximada) y `SpawnPotion` dentro del clip de ataque.
-const AIM_SYNC: f32 = 0.25;
+/// `SpawnPotion` dentro del clip de ataque y lo que le queda al clip.
 const SPAWN_AT: f32 = 0.25;
 const ATTACK_REST: f32 = 0.333;
+/// Vuelta de `heads_idle` en cuadros, donde caen sus marcas `PotionAttack` y en que punto de la vuelta empieza la
+/// fase (215844: `three_dragon_idle` f3899, ataques en f3942, f4060, f4182... ).
+const IDLE_LOOP: f32 = 90.0;
+const IDLE_PHASE: f32 = 29.0;
 
-/// Collider de `Torch` (640x184 a `fireSize` 0.8), de la boca hacia la derecha.
-const TORCH_X: f32 = 3.0;
+/// `T`/`B` + `A`/`C`: el cuadro de la vuelta en que esa cabeza puede atacar.
+fn attack_mark(token: &str) -> u8 {
+    match (token.starts_with('B'), token.ends_with('C')) {
+        (false, true) => 12,
+        (false, false) | (true, true) => 42,
+        (true, false) => 72,
+    }
+}
+
+/// Caja completa de la llamarada a `fireSize` 0.8 (`pose::torch_box`).
+const TORCH_X: f32 = -76.75;
 const TORCH_Y: f32 = 19.0;
-const TORCH_LEN: f32 = 640.0;
-const TORCH_WIDTH: f32 = 147.0;
+const TORCH_LEN: f32 = 877.1;
+const TORCH_WIDTH: f32 = 95.42;
+/// Lo que dana cada llamarada (215844: del estallido al aviso siguiente).
+const FIRE_SECS: f32 = 1.0;
 /// Clips de la antorcha.
 const WARN_ONE_START: f32 = 1.708;
 const WARN_TWO_START: f32 = 0.667;
 const FIRE_ONE_AT: f32 = 0.25;
 const FIRE_TWO_AT: f32 = 0.083;
-const CONTINUE_ONE: f32 = 1.167;
-const CONTINUE_TWO: f32 = 1.0;
 const TORCH_END: f32 = 1.458;
 
 /// Una bola: `foe` es su vida y `body` su vuelo.
@@ -69,6 +79,8 @@ pub struct HeadsState {
     pub wait: f32,
     /// La bola que se prepara sale de la cabeza de abajo.
     pub low: bool,
+    /// Marca que espera la cabeza elegida (0 = todavia no hay cabeza).
+    mark: u8,
     pub torch: TorchStep,
     pub torch_wait: f32,
     pub beam: Beam,
@@ -76,14 +88,11 @@ pub struct HeadsState {
 
 /// Aviso y duracion de cada llamarada (`n` = 1 o 2).
 pub fn torch_spec(p: &props::Heads, n: u8) -> BeamSpec {
-    // `AttackFrames` = 36 - (durOne + durTwo); cada contador tarda un cuadro mas de 24 Hz
-    let frames = 36u8.saturating_sub(p.warn_one + p.warn_two);
-    let (warn, fire) = if n == 1 {
-        let on = CONTINUE_ONE - FIRE_ONE_AT + f32::from(frames / 2 + frames % 2 + 1) / 24.0;
-        (WARN_ONE_START + f32::from(p.warn_one + 1) / 24.0 + FIRE_ONE_AT, on)
+    // cada contador tarda un cuadro mas de 24 Hz
+    let warn = if n == 1 {
+        WARN_ONE_START + f32::from(p.warn_one + 1) / 24.0 + FIRE_ONE_AT
     } else {
-        let on = CONTINUE_TWO - FIRE_TWO_AT + f32::from(frames / 2 + 1) / 24.0;
-        (WARN_TWO_START + f32::from(p.warn_two + 1) / 24.0 + FIRE_TWO_AT, on)
+        WARN_TWO_START + f32::from(p.warn_two + 1) / 24.0 + FIRE_TWO_AT
     };
     BeamSpec {
         ox: TORCH_X,
@@ -91,7 +100,7 @@ pub fn torch_spec(p: &props::Heads, n: u8) -> BeamSpec {
         length: TORCH_LEN,
         width: TORCH_WIDTH,
         telegraph_secs: warn,
-        active_secs: fire,
+        active_secs: FIRE_SECS,
         phase_mask: 1 << HEADS_STAGE,
         anchor: BeamAnchor::Arena,
         ..BeamSpec::NONE
@@ -127,11 +136,18 @@ impl GrimState {
                     h.wait += uwait(p.main_delay);
                 }
             }
-        } else {
+        } else if h.wait > 0.0 {
             h.wait -= dt;
-            if h.wait <= 0.0 && h.torch == TorchStep::Wait {
-                h.low = h.shots.next(p.shots).starts_with('B');
-                h.windup = AIM_SYNC + SPAWN_AT;
+        } else if h.torch == TorchStep::Wait {
+            if h.mark == 0 {
+                let token = h.shots.next(p.shots);
+                (h.low, h.mark) = (token.starts_with('B'), attack_mark(token));
+            }
+            // la marca cayo en este cuadro de la vuelta de `heads_idle`
+            let at = self.t * 60.0 + IDLE_PHASE - f32::from(h.mark);
+            let since = at - crate::math::floorf(at / IDLE_LOOP) * IDLE_LOOP;
+            if since < dt * 60.0 - 1e-3 {
+                (h.windup, h.mark) = (SPAWN_AT, 0);
             }
         }
         self.heads = h;
@@ -182,12 +198,27 @@ impl GrimState {
         self.heads.beam.pose(&torch_spec(&p, n), (self.x, self.y))
     }
 
+    /// El collider de la llamarada ahora mismo: crece al estallar y se retira al apagarse.
+    pub(super) fn flame(&self) -> Option<(f32, f32, f32, f32)> {
+        let p = self.props().heads?;
+        let tail = |t: f32| (t < pose::TORCH_TAIL_SECS).then_some(pose::TORCH_TAIL);
+        match self.heads.torch {
+            TorchStep::One | TorchStep::Two => {
+                let n = if self.heads.torch == TorchStep::One { 1 } else { 2 };
+                let t = self.heads.beam.t - torch_spec(&p, n).telegraph_secs;
+                if t >= 0.0 { Some(pose::torch_box(t)) } else { tail(self.heads.beam.t).filter(|_| n == 2) }
+            }
+            TorchStep::End => tail(TORCH_END - self.heads.torch_wait),
+            TorchStep::Wait => None,
+        }
+    }
+
     /// `SpawnPotion`: apunta al jugador si esta a la derecha del dragon; si no, hacia arriba.
     pub(super) fn spawn_ball(&mut self, p: &props::Heads, from: (f32, f32), player: (f32, f32)) {
         let deg = if player.0 > self.x { angle_of(player.0 - from.0, player.1 - from.1) } else { 90.0 };
         let rad = deg * (core::f32::consts::PI / 180.0);
         let (vx, vy) = (cosf(rad) * p.ball_speed, sinf(rad) * p.ball_speed);
-        let body = Proj { kind: 1, x: from.0, y: from.1, vx, vy, r: BALL_R, ttl: 8.0, ..Proj::default() };
+        let body = Proj { kind: 1, x: from.0, y: from.1, vx, vy, ttl: 8.0, ..Proj::default() };
         let foe = Minion { alive: true, x: from.0, y: from.1, hp: p.ball_hp, ..Minion::default() };
         self.balls.add(Ball { body, foe });
     }

@@ -7,6 +7,8 @@ use std::vec::Vec;
 mod clouds;
 mod fight;
 mod phases;
+mod steam;
+mod steam_boss;
 
 const DT: f32 = 1.0 / 60.0;
 

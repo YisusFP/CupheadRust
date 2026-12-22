@@ -16,6 +16,13 @@ const IDLE_CYCLE: f32 = 0.667;
 /// Frenada (0.25 s) antes de agacharse y clip `jump_start`.
 const SLOW: f32 = 0.25;
 const JUMP_START: f32 = 0.083;
+/// Al saltar el collider se corre 20 px hacia donde va (215844: f2286, f2388, f2514).
+const JUMP_DX: f32 = 20.0;
+/// El lider es una caja: medio ancho, medio alto y altura sobre su `transform`.
+const LEADER_HALF: (f32, f32) = (34.5, 78.38);
+const LEADER_DY: f32 = 23.4;
+/// 215844: el lider nace 22 cuadros despues de `dragon_main` y el primer fuego 31 despues.
+const LEADER_WAIT: f32 = 22.0 / 60.0;
 
 pub const LEADER: u8 = 1;
 pub const PLAIN: u8 = 2;
@@ -59,15 +66,30 @@ impl Marcher {
         self.body.y = MARCH_ROOT.1 + wave(self.local) - sinf(0.977_384_4) * 5.0 + slope;
     }
 
-    /// Escala de `squeezeDistance`.
+    /// Escala de `squeezeDistance` (solo el dibujo y el ancho del lider).
     pub fn scale(&self) -> f32 {
         if self.mode == JUMP { 1.0 } else { (self.local / SQUEEZE).clamp(0.0, 1.0) }
     }
 
+    /// Altura del collider: `m_Offset.y` de los clips de caminar, `jump_start` (20 -> 0) y `jump_loop` (15).
+    fn offset_y(&self) -> f32 {
+        if self.mode != JUMP {
+            MARCH_DY
+        } else if self.t < JUMP_START {
+            (20.0 * (1.0 - self.t * 24.0)).max(0.0)
+        } else {
+            15.0
+        }
+    }
+
     /// Centro y radio de su collider.
     pub fn circle(&self) -> (f32, f32, f32) {
-        let k = self.scale();
-        (self.body.x, self.body.y + MARCH_DY * k, MARCH_R * k)
+        (self.body.x, self.body.y + self.offset_y(), MARCH_R)
+    }
+
+    /// Centro y semiejes del collider del lider.
+    pub fn leader_box(&self) -> (f32, f32, f32, f32) {
+        (self.body.x, self.body.y + LEADER_DY, LEADER_HALF.0 * self.scale(), LEADER_HALF.1)
     }
 }
 
@@ -96,7 +118,7 @@ impl GrimState {
     /// `StartFireMarchers` + `fire_cr`.
     pub(super) fn enter_marchers(&mut self, rng: &mut u32) {
         let p = self.props().marchers;
-        self.spawn_marcher(LEADER);
+        self.leader_in = LEADER_WAIT;
         self.spawn_in = uwait(p.spawn_delay);
         self.jump_in = uwait(rand_range(rng, p.jump_delay.0, p.jump_delay.1));
         self.breath = Breath::default();
@@ -111,6 +133,12 @@ impl GrimState {
     /// Nacen y piden saltar (solo mientras la fase 2 esta en marcha).
     pub(super) fn drive_marchers(&mut self, rng: &mut u32, dt: f32) {
         let p = self.props().marchers;
+        if self.leader_in > 0.0 {
+            self.leader_in -= dt;
+            if self.leader_in <= 0.0 {
+                self.spawn_marcher(LEADER);
+            }
+        }
         self.spawn_in -= dt;
         if self.spawn_in <= 0.0 {
             // tres prefabs al azar: solo el B salta
@@ -161,6 +189,7 @@ impl GrimState {
                     if m.t >= SLOW + uwait(p.crouch) + JUMP_START {
                         (m.mode, m.t) = (JUMP, 0.0);
                         (m.body.vx, m.body.vy) = m.launch;
+                        m.body.x += if m.body.vx < 0.0 { -JUMP_DX } else { JUMP_DX };
                     }
                 }
                 _ => {
@@ -205,9 +234,9 @@ pub const BREATH_IDLE: u8 = 0;
 pub const BREATH_WARN: u8 = 1;
 pub const BREATH_FIRE: u8 = 2;
 pub const BREATH_SMOKE: u8 = 3;
-const BREATH_WARN_SECS: f32 = 0.25;
-/// Clip de salida (0.29 s) + `WaitForSeconds(0.25)`.
-const BREATH_REST: f32 = 0.54;
+const BREATH_WARN_SECS: f32 = 16.0 / 60.0;
+/// De que se apaga al siguiente aviso (215844: 33-48 cuadros, lo comun 41).
+const BREATH_REST: f32 = 41.0 / 60.0;
 /// Collider de `Fire`: centro y semiejes en el mundo.
 pub const BREATH_BOX: (f32, f32, f32, f32) = (-382.0, 107.0, 17.0, 195.0);
 

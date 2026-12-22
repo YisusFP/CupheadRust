@@ -3,30 +3,24 @@ use super::dragon::DRAGON;
 use super::marchers::{BREATH_BOX, BREATH_FIRE};
 use super::*;
 
-const P1: u8 = 1 << DRAGON_STAGE;
-const LEFT: u8 = (1 << MARCH_STAGE) | (1 << HEADS_STAGE);
-
-const fn boxed(role: HitRole, ox: f32, oy: f32, hw: f32, hh: f32, mask: u8) -> Hitbox {
-    Hitbox::fixed(role, ox, oy, Shape::Box { hw, hh }).phases(mask)
-}
-
-/// Relativas a `Dragon` (fase 1) o a `LeftSideDragon` en x = -350 (fases 2 y 3).
-static BOXES: HitTable<5, 0> = HitTable::new()
-    // Head, Neck y Body de `Dragon/Damage`
-    .with(boxed(HitRole::Both, 242.0, 292.0, 110.0, 54.0, P1))
-    .with(boxed(HitRole::Both, 241.0, 75.0, 200.0, 25.0, P1))
-    .with(Hitbox::fixed(HitRole::Both, 210.0, -136.0, Shape::Circle { r: 135.0 }).phases(P1))
-    // DamageBox y su hijo Head
-    .with(boxed(HitRole::Both, -215.0, 7.0, 147.5, 202.0, LEFT))
-    .with(boxed(HitRole::Hazard, 99.0, -83.0, 20.0, 132.5, LEFT));
-
 /// Cola: collider 50x800 desplazado (-60, 380).
 pub fn tail_box(t: &dragon::TailState) -> (f32, f32, f32, f32) {
-    (t.x - 60.0, t.y + 380.0, 25.0, 400.0)
+    (t.x + t.dx(), t.y + 380.0, 25.0, 400.0)
 }
 
 fn round(x: f32, y: f32, r: f32) -> PlacedBox {
     PlacedBox { x, y, shape: Shape::Circle { r }, role: HitRole::Both }
+}
+
+/// Collider de una bola: se mece y crece con su animacion.
+pub fn ball_circle(b: &heads::Ball) -> (f32, f32, f32) {
+    let (dx, dy, r) = pose::orb(b.body.t, b.body.vx, b.body.vy);
+    (b.body.x + dx, b.body.y + dy, r)
+}
+
+fn ball_shape(b: &heads::Ball) -> PlacedBox {
+    let (x, y, r) = ball_circle(b);
+    round(x, y, r)
 }
 
 impl GrimState {
@@ -35,19 +29,30 @@ impl GrimState {
         !self.life.dead && !self.entering && self.away_t < exit::OFFSTAGE
     }
 
-    pub(super) fn boss_boxes(&self) -> impl Iterator<Item = PlacedBox> + use<> {
-        let base = if self.stage == DRAGON_STAGE { (self.x, DRAGON.1) } else { (self.x, self.y) };
+    /// Los colliders del jefe en este cuadro.
+    pub(super) fn boss_parts(&self) -> impl Iterator<Item = pose::Part> + use<> {
+        let parts = if self.stage == DRAGON_STAGE {
+            pose::dragon_parts(self.clip, self.clip_t, (self.x, DRAGON.1)).map(Some)
+        } else {
+            let [body, head] = if self.entering {
+                let landing = self.exit_t - exit::LAND_AT;
+                pose::side_entering(self.x, landing < 0.0, landing)
+            } else if self.stage == HEADS_STAGE {
+                pose::side_heads()
+            } else if self.leaving {
+                pose::side_folding(self.exit_t >= exit::FOLD)
+            } else {
+                pose::side_marching()
+            };
+            [body, head, None]
+        };
         let on = self.boss_present();
-        BOXES.at(base.0, base.1, self.stage, self.t).iter().filter(move |_| on).map(|(_, b)| b)
+        parts.into_iter().flatten().filter(move |_| on)
     }
 
     fn aim_at(&self, x: f32, y: f32, r: f32) -> Option<Target> {
-        let ball = self
-            .balls
-            .active()
-            .iter()
-            .position(|b| b.foe.alive && round(b.body.x, b.body.y, b.body.r).touches_circle(x, y, r));
-        let boss = || self.boss_boxes().any(|b| b.role.is_hurt() && b.touches_circle(x, y, r));
+        let ball = self.balls.active().iter().position(|b| b.foe.alive && ball_shape(b).touches_circle(x, y, r));
+        let boss = || self.boss_parts().any(|b| b.role.is_hurt() && b.touches_circle(x, y, r));
         ball.map(|i| Target::Ball(i as u8)).or_else(|| boss().then_some(Target::Boss))
     }
 
@@ -83,17 +88,20 @@ impl GrimState {
         let hit = |b: PlacedBox| b.touches_box(px, py, hw, hh);
         let rect = |(x, y, w, h): (f32, f32, f32, f32)| box_box(x, y, w, h, px, py, hw, hh);
         let shot = |p: &Proj| p.kind != 0 && hit(round(p.x, p.y, p.r));
-        self.boss_boxes().any(|b| b.role.is_hazard() && hit(b))
+        self.boss_parts().any(|b| b.role.is_hazard() && b.touches_box(px, py, hw, hh))
             || (self.tail.on && rect(tail_box(&self.tail)))
             || (self.breath.stage == BREATH_FIRE && self.stage == MARCH_STAGE && rect(BREATH_BOX))
-            || self.torch_pose().is_some_and(|b| b.hits_box(px, py, hw, hh))
+            || self.flame().is_some_and(rect)
             || self.meteors.active().iter().any(|m| shot(&m.body))
             || self.rings.active().iter().any(shot)
             || self.spits.active().iter().any(shot)
-            || self.balls.active().iter().any(|b| b.foe.alive && hit(round(b.body.x, b.body.y, b.body.r)))
+            || self.balls.active().iter().any(|b| b.foe.alive && hit(ball_shape(b)))
             || self.marchers.active().iter().any(|m| {
+                if m.kind == marchers::LEADER {
+                    return rect(m.leader_box());
+                }
                 let (x, y, r) = m.circle();
-                m.kind != 0 && r > 1.0 && hit(round(x, y, r))
+                m.kind != 0 && hit(round(x, y, r))
             })
     }
 }

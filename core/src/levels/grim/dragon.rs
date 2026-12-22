@@ -8,25 +8,40 @@ use crate::math::{cosf, sinf};
 /// `Dragon` en la escena.
 pub const DRAGON: (f32, f32) = (276.0, -25.0);
 const MOUTH: (f32, f32) = (312.0, 70.0);
-const EYES: (f32, f32) = (427.0, 260.0);
+/// `PeashotRoot` en el cuadro en que dispara.
+const EYES: (f32, f32) = (427.0, 255.4);
 pub const METEOR_R: f32 = 60.0;
 /// `Dragon_Peashot`: radio 45 con escala 0.9.
 pub const RING_R: f32 = 40.5;
 pub const N_METEORS: usize = 8;
 pub const N_RINGS: usize = 16;
 
-const METEOR_START: f32 = 0.333;
-const METEOR_ANTIC: f32 = 0.167;
-const METEOR_FIRE: f32 = 0.292;
-const METEOR_ATTACK: f32 = 0.375;
-const METEOR_END: f32 = 0.333;
-const PEA_IN: f32 = 0.667;
-const PEA_OUT: f32 = 0.25;
+// duraciones en cuadros de 60 Hz (215844)
+const fn frames(n: f32) -> f32 {
+    n / 60.0
+}
+const METEOR_START: f32 = frames(20.0);
+/// `meteor_anticipation_loop`: se sale al terminar una vuelta.
+const METEOR_LOOP: f32 = frames(20.0);
+const METEOR_ANTIC: f32 = frames(10.0);
+/// Marca de disparo dentro de `meteor_attack`.
+const METEOR_FIRE: f32 = frames(16.0);
+const METEOR_ATTACK: f32 = frames(22.5);
+const METEOR_BACK: f32 = frames(17.5);
+const METEOR_END: f32 = frames(20.0);
+/// Tras los meteoros: `hesitate` y una vuelta de `idle` antes del siguiente ataque.
+const METEOR_REST: f32 = frames(40.0);
+const PEA_IN: f32 = frames(40.0);
+const PEA_OUT: f32 = frames(52.0);
+const INTRO_END: f32 = frames(8.0);
 
 const EV_METEOR: u8 = 1;
 const EV_AIM: u8 = 2;
 const EV_RING: u8 = 3;
+/// `a` = segundos quieto antes del siguiente ataque.
 const EV_DONE: u8 = 4;
+/// `a` = clip que empieza.
+const EV_CLIP: u8 = 5;
 
 /// Un meteoro: `body` lleva posicion y velocidad en x; la altura va y viene entre +-300.
 #[repr(C)]
@@ -51,23 +66,25 @@ impl Slot for Meteor {
 
 impl Meteor {
     /// `dir`: 1 arriba, -1 abajo, 0 de frente.
-    fn new(speed: f32, time_y: f32, dir: f32) -> Self {
+    pub(super) fn new(speed: f32, time_y: f32, dir: f32) -> Self {
         let body = Proj { kind: 1, x: MOUTH.0, y: MOUTH.1, vx: -speed, r: METEOR_R, ..Proj::default() };
         let dur = if dir == 0.0 { 0.0 } else { time_y * 0.5 };
-        Meteor { body, from: MOUTH.1, to: 300.0 * dir, t: 0.0, dur, time_y, first: true }
+        // el primer tramo empieza un cuadro tarde
+        Meteor { body, from: MOUTH.1, to: 300.0 * dir, t: -frames(1.0), dur, time_y, first: true }
     }
 
-    fn step(&mut self, dt: f32) {
+    pub(super) fn step(&mut self, dt: f32) {
         self.body.x += self.body.vx * dt;
         self.body.t += dt;
         if self.dur > 0.0 {
             self.t += dt;
-            if self.t >= self.dur {
-                self.t -= self.dur;
+            if self.t >= self.dur - 1e-4 {
+                // entre tramos la corrutina pierde dos cuadros la primera vez y uno despues
+                self.t -= self.dur + frames(if self.first { 2.0 } else { 1.0 });
                 (self.from, self.to) = (self.to, -self.to);
                 (self.dur, self.first) = (self.time_y, false);
             }
-            let p = self.t / self.dur;
+            let p = (self.t / self.dur).max(0.0);
             let k = if self.first { Ease::OutSine.apply(p) } else { Ease::InOutSine.apply(p) };
             self.body.y = self.from + (self.to - self.from) * k;
         }
@@ -91,31 +108,52 @@ pub struct TailState {
     in_t: f32,
     hold: f32,
     out_t: f32,
+    /// Reloj del vaiven del collider, que no para aunque la cola este escondida.
+    sway: f32,
+}
+
+/// Offset X del collider cada 1/24 s (traza 215844/215715, ciclo de 0.5 s).
+const TAIL_SWAY: [f32; 12] = [-55.0, -44.0, -34.0, -25.5, -21.2, -30.2, -44.8, -52.5, -57.6, -59.4, -60.0, -60.0];
+const TAIL_SWAY_SECS: f32 = 0.5;
+
+/// Offset X de la caja `secs` segundos despues de empezar el nivel.
+pub(super) fn tail_dx(secs: f32) -> f32 {
+    let u = (secs % TAIL_SWAY_SECS) * 24.0 + 0.2;
+    let (i, f) = (u as usize, u - (u as usize) as f32);
+    let (a, b) = (TAIL_SWAY[i % 12], TAIL_SWAY[(i + 1) % 12]);
+    a + (b - a) * f
 }
 
 const TAIL_OUT_Y: f32 = -1210.0;
 const TAIL_PEEK_Y: f32 = -1045.0;
 const TAIL_IN_Y: f32 = -465.0;
 const TAIL_PEEK: f32 = 0.3;
+/// Cuadros que las corrutinas pierden tras el aviso y tras la espera arriba.
+const TAIL_GAP_RISE: f32 = 2.0 / 60.0;
+const TAIL_GAP_DOWN: f32 = 1.0 / 60.0;
 
 impl TailState {
-    fn start(&mut self, p: &Tail, x: f32) {
+    pub fn dx(&self) -> f32 {
+        tail_dx(self.sway)
+    }
+
+    pub(super) fn start(&mut self, p: &Tail, x: f32) {
         *self = TailState { on: true, x, y: TAIL_OUT_Y, t: 0.0, wait: 0.0, warn: p.warn, ..*self };
         (self.in_t, self.hold, self.out_t) = (p.in_t, p.hold, p.out_t);
     }
 
     /// Todavia avisa: asoma y no ha empezado a subir.
     pub fn warning(&self) -> bool {
-        self.on && self.t < TAIL_PEEK + self.warn
+        self.on && self.t < TAIL_PEEK + self.warn + TAIL_GAP_RISE
     }
 
     /// `go_cr`. True = acaba de terminar.
-    fn step(&mut self, dt: f32) -> bool {
+    pub(super) fn step(&mut self, dt: f32) -> bool {
         self.t += dt;
         let in_sine = |p: f32| 1.0 - cosf(p * core::f32::consts::FRAC_PI_2);
         let t = self.t;
-        let rise = TAIL_PEEK + self.warn;
-        let down = rise + self.in_t + self.hold;
+        let rise = TAIL_PEEK + self.warn + TAIL_GAP_RISE;
+        let down = rise + self.in_t + self.hold + TAIL_GAP_DOWN;
         self.y = if t < TAIL_PEEK {
             TAIL_OUT_Y + (TAIL_PEEK_Y - TAIL_OUT_Y) * sinf(t / TAIL_PEEK * core::f32::consts::FRAC_PI_2)
         } else if t < rise {
@@ -139,6 +177,14 @@ impl GrimState {
         &self.props().sub[self.sub as usize]
     }
 
+    fn set_clip(&mut self, clip: u8, t: f32) {
+        (self.clip, self.clip_t) = (clip, t);
+    }
+
+    fn push_clip(&mut self, t: f32, clip: u8) {
+        self.script.push(t, EV_CLIP, f32::from(clip), 0.0);
+    }
+
     /// Escribe el ataque que sigue en `script`.
     fn next_attack(&mut self, rng: &mut u32) {
         let sub = self.sub();
@@ -149,22 +195,37 @@ impl GrimState {
         if kind == b'M' {
             let p = &sub.meteor;
             let line = p.patterns[rand_int(rng, 0, p.patterns.len() as i32) as usize];
+            let wait = METEOR_LOOP * crate::math::floorf(p.shot_delay / METEOR_LOOP + 0.999);
+            self.push_clip(0.0, boxes::C_METEOR_START);
             let mut t = METEOR_START;
-            for c in line.bytes() {
-                t += uwait(p.shot_delay) + METEOR_ANTIC;
+            for (i, c) in line.bytes().enumerate() {
+                self.push_clip(t, boxes::C_METEOR_ANTICIPATION_LOOP);
+                t += wait;
+                self.push_clip(t, boxes::C_METEOR_ANTICIPATION_END);
+                t += METEOR_ANTIC;
                 let dir = match c {
                     b'D' => -1.0,
                     b'B' => 2.0,
                     b'F' => 0.0,
                     _ => 1.0,
                 };
+                self.push_clip(t, boxes::C_METEOR_ATTACK);
                 self.script.push(t + METEOR_FIRE, EV_METEOR, dir, 0.0);
                 t += METEOR_ATTACK;
+                if i + 1 < line.len() {
+                    self.push_clip(t, boxes::C_METEOR_ATTACK_BACK);
+                    t += METEOR_BACK;
+                }
             }
-            self.script.push(t + METEOR_END + uwait(p.hesitate), EV_DONE, 0.0, 0.0);
+            self.push_clip(t, boxes::C_METEOR_ATTACK_END);
+            t += METEOR_END;
+            self.push_clip(t, boxes::C_IDLE);
+            self.script.push(t + uwait(p.hesitate), EV_DONE, METEOR_REST, 0.0);
         } else {
             let p = &sub.peashot;
             let line = p.patterns[rand_int(rng, 0, p.patterns.len() as i32) as usize];
+            self.push_clip(0.0, boxes::C_PEASHOT_IN);
+            self.push_clip(PEA_IN, boxes::C_PEASHOT_IDLE);
             let mut t = PEA_IN;
             for token in line.split(',') {
                 if token == "P" {
@@ -177,11 +238,18 @@ impl GrimState {
                     t += uwait(script::num(token));
                 }
             }
-            self.script.push(t + PEA_OUT + uwait(p.hesitate), EV_DONE, 0.0, 0.0);
+            self.push_clip(t, boxes::C_PEASHOT_OUT);
+            t += PEA_OUT;
+            self.push_clip(t, boxes::C_IDLE);
+            self.script.push(t + uwait(p.hesitate), EV_DONE, 0.0, 0.0);
         }
     }
 
     pub(super) fn step_dragon(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
+        self.clip_t += dt;
+        if self.clip == boxes::C_INTRO && self.clip_t >= INTRO_END - 1e-4 {
+            self.set_clip(boxes::C_IDLE, 0.0);
+        }
         if !self.script.running() {
             self.idle -= dt;
             if self.idle > 0.0 || self.leaving {
@@ -199,6 +267,8 @@ impl GrimState {
                         self.meteors.add(Meteor::new(p.speed_x, p.time_y, dir));
                     }
                 }
+                EV_CLIP => self.set_clip(ev.a as u8, self.script.t - ev.t),
+                EV_DONE => self.idle = ev.a,
                 EV_AIM => self.aim = angle_of(player.0 - EYES.0, player.1 - EYES.1),
                 EV_RING => {
                     let (vx, vy) = rotate(self.sub().peashot.speed, 0.0, self.aim);
@@ -214,6 +284,7 @@ impl GrimState {
     /// `tail_cr`: solo en la fase 1; una cola ya fuera termina aunque cambie la fase.
     pub(super) fn step_tail(&mut self, state: &mut GameState, dt: f32) {
         let p = &self.sub().tail;
+        self.tail.sway = (self.tail.sway + dt) % TAIL_SWAY_SECS;
         if self.tail.on {
             if self.tail.step(dt) {
                 self.tail.wait = uwait(rand_range(&mut state.rng, p.delay.0, p.delay.1));

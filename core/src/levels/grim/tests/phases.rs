@@ -148,14 +148,14 @@ fn the_central_flamethrower_warns_before_both_bursts() {
             };
             if t.warning {
                 (warn, was_on) = (warn + 1, false);
-                assert!(!hits_player(&mut s, 400.0, t.y, 5.0, 5.0));
+                assert!(!hits_player(&mut s, 400.0, t.y, 5.0, 5.0), "el aviso no dana");
             } else {
                 if !was_on {
                     bursts.push(warn);
                     warn = 0;
                 }
                 was_on = true;
-                assert!(hits_player(&mut s, 400.0, t.y, 5.0, 5.0));
+                assert!(hits_player(&mut s, t.x, t.y, 5.0, 5.0));
             }
         }
         assert!(bursts.len() >= 2 && bursts.iter().all(|&w| w > 60), "{bursts:?}");

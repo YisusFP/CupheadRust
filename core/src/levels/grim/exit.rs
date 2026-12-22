@@ -12,10 +12,12 @@ const DASH_AT: f32 = 2.5;
 const DASH_SECS: f32 = 1.3;
 const ENTER_AT: f32 = DASH_AT + DASH_SECS + 0.75;
 const ENTER_SECS: f32 = 1.3;
+/// Llego a su sitio y aterriza.
+pub const LAND_AT: f32 = ENTER_AT + ENTER_SECS;
 /// Fin del clip de entrada: empiezan el aliento y el desfile.
-pub const MARCH_AT: f32 = ENTER_AT + ENTER_SECS + 0.625;
-/// Guarda la lengua y `Three_Intro` (2.625 s).
-const FOLD: f32 = 0.917;
+pub const MARCH_AT: f32 = LAND_AT + 0.625;
+/// Guarda la lengua y `Three_Intro` (2.625 s); 215844: del ultimo fuego (f3678) al clip (f3741).
+pub const FOLD: f32 = 1.05;
 pub const HEADS_AT: f32 = FOLD + 2.625;
 
 impl GrimState {
