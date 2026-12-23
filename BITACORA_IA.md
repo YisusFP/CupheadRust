@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 20:45 · Claude · Baronesa: trozo de muro al caer el castillo
+- Qué: `CastleWall (1)` sigue su curva en `castle_phase_2_death`; antes quedaba fijo en la posición de los 0.5 s.
+- Por qué: `anim_level_baroness_castle_phase_2_death.anim`. Yisus jugó el nivel y reportó un detalle al vencer al jefe, aún sin precisar cuál.
+- Archivos: `shared/render_baroness_castle.h`.
+- Decisiones: nada.
+- Descartado: nada.
+- Verificado: secuencia del K.O. con SDL por software, AddressSanitizer y UBSan; g++ y clang++ sin avisos.
+- Estado: integrado en `main` (este commit).
+- Pendiente: saber qué vio Yisus; el trozo de muro casi no se ve y quizá no sea eso.
+
 ## 2026-12-22 20:20 · Claude · Pulido visual y de código de la Baronesa en PC
 - Qué: la Baronesa se dibuja con las capas, animaciones y efectos de la escena de Unity, y el core da el estado de cada Animator en vez de que C++ lo adivine.
 - Por qué: Yisus no estaba conforme con la base visual de `c214997`. Referencias: `scene_level_baroness.unity`, sus prefabs, controladores y clips, `BaronessLevel*.cs`, `LocalizationAsset` y las trazas de Steam de `a250b19`.

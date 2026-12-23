@@ -130,6 +130,26 @@ struct Castle
         else
             part(bg::TEETH, 183, 8);
     }
+    // Curva de posicion de `CastleWall (1)` en `castle_phase_2_death` (1 s en bucle), relativa al castillo.
+    static SDL_FPoint wall_offset(float time)
+    {
+        struct Key { float t, x, y, inX, inY, outX, outY; };
+        static constexpr Key K[] = {{0.f, -25, -55, 0, 0, 0, 0},
+                                    {.5f, 18, -96, 50.823532f, 0, 50.823532f, 0},
+                                    {17.f / 24, 27, -83, 0, 90, 0, 90},
+                                    {20.f / 24, 21, -66, 0, 0, 0, 0}};
+        const float u = std::fmod(std::max(0.f, time), 1.f);
+        for (int i = 0; i < 3; ++i)
+        {
+            const Key &a = K[i], &c = K[i + 1];
+            if (u >= c.t) continue;
+            const float d = c.t - a.t, k = (u - a.t) / d, k2 = k * k, k3 = k2 * k;
+            const float p0 = 2 * k3 - 3 * k2 + 1, m0 = (k3 - 2 * k2 + k) * d;
+            const float p1 = -2 * k3 + 3 * k2, m1 = (k3 - k2) * d;
+            return {p0 * a.x + m0 * a.outX + p1 * c.x + m1 * c.inX, p0 * a.y + m0 * a.outY + p1 * c.y + m1 * c.inY};
+        }
+        return {K[3].x, K[3].y};
+    }
     // `CastleWall (1)`: el trozo de pared volteado que aparece al caer en la persecucion.
     void extra_wall() const
     {
@@ -140,7 +160,9 @@ struct Castle
         if (!tex) return;
         constexpr float SX = .3875f;
         const SDL_Rect src{f.x, f.y, f.w, f.h};
-        const SDL_FRect dst{to_screen_fx(204 + f.ox * SX), to_screen_fy(-85 + f.oy + f.h), f.w * SX, float(f.h)};
+        const SDL_FPoint at = wall_offset(v.ko_t);
+        const SDL_FRect dst{to_screen_fx(186 + at.x + f.ox * SX), to_screen_fy(11 + at.y + f.oy + f.h), f.w * SX,
+                            float(f.h)};
         SDL_RenderCopyExF(b.r, tex, &src, &dst, 0, nullptr, SDL_FLIP_VERTICAL);
     }
 };
