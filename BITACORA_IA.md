@@ -43,6 +43,19 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 19:45 · Claude · Rumor Honeybottoms dibujado en PC y pulido de su código
+- Qué: el nivel de la abeja deja las cajas de colores y se dibuja con las capas, animaciones y efectos de la escena de Unity; el core da qué hace cada personaje y desde cuándo.
+- Por qué: Yisus pidió pulir el código y la parte visual. Referencias: `scene_level_bee.unity`, sus prefabs, clips y sprites extraídos, `BeeLevel*.cs` y los transforms de las trazas de Steam.
+- Archivos: `core/src/levels/bee/` (`scenery.rs` nuevo), `shared/{render_bee.cpp,render_bee_scenery.h,render_bee_boss.h,render_bee_plane.h,bee_atlas.h,bee_bg_atlas.h,ffi_core.h,assets.h}`, `platforms/pc/{assets,phase_assets,app_enter}.cpp`, `platforms/pc/isle2_mode.h`, `tools/pack_bee_atlas.py`, `MAPA.md`; en `assets/`, `bee_atlas_{0..34}.qoi` y `bee_bg_atlas_{0..14}.qoi`.
+- Corrige mi trabajo anterior (`79cf40c`):
+  - Las explosiones del K.O. salían 900 px arriba de la pantalla: al caer el jefe ya no había blanco y el centro se iba a (0, 900). Ahora se quedan sobre él.
+  - La transformación arrancaba a otra altura que en Steam (`morph_y`).
+- Decisiones: atlas QOI por fase, como Djimmi. La miel usa el material `mat_honey` (superposición sobre lo de atrás), que aquí son dos pasadas: multiplicar y pantalla. Lo aleatorio solo visual (goteras) sale de un número fijo por turno y no toca el RNG de la pelea. Sin barra de vida, como en Djimmi y Grim.
+- Descartado: la miel como sprite normal; se veía rosa café y no amarilla.
+- Verificado: 20/20 pruebas de la abeja. Suite completa 942/949: las 7 que fallan (`devil_gm`, `frogs_gm`, `slime_gate*`) leen trazas que no tenía en mi entorno. `sim_chlvl`, `no_std` (cfg psp), rustfmt y clippy en `bee/` limpios. En Linux con SDL2 y OpenGL: peleas completas en las tres dificultades, reintento, AddressSanitizer y UBSan sin errores, y capturas de cada fase.
+- Estado: integrado (este commit).
+- Pendiente: `build_pc.bat` y una partida en Windows (aquí no hay MSVC). Sin música ni efectos de sonido del nivel. El core no tiene techo para el jugador (Unity lo pone en y = 700, fuera de pantalla). Android no carga este nivel y PSP no lo dibuja. Simple y Experto siguen sin traza de Steam.
+
 ## 2026-12-22 17:10 · Claude · Pulido visual y de código de Djimmi en PC
 - Qué: Djimmi se dibuja con las capas, animaciones y efectos de la escena de Unity, y el core da el estado de cada Animator en vez de que C++ lo adivine.
 - Por qué: Yisus no estaba conforme con la base visual de `1075c56`. Referencias: `scene_level_flying_genie.unity`, sus prefabs, controladores y clips, `FlyingGenieLevel*.cs`, y los sprites y transforms grabados en `trace_flyinggenie_20261221_{213639,213900,214216,214623}`.

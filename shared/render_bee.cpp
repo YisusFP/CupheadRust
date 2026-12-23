@@ -1,88 +1,129 @@
-// Render provisional (cajas de colores) de Rumor Honeybottoms (LEVEL_BEE) en PC.
-#include "render_isle3_box.h"
+#include "explo_atlas.h"
+#include "render_bee_plane.h"
+#include "render_bee_scenery.h"
 
-void draw_bee_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
+namespace
 {
-    using namespace isle3_box;
-    g_cam_x = state.cam_x + state.shake_x;
-    g_cam_y = state.shake_y;
-    g_cam_zoom = 1.0f;
+// Tras el K.O. el reloj del nivel ya no avanza, pero al acabar la tarjeta todo sigue moviendose.
+float level_clock(const GameState &s) { return s.world_time + std::max(0.f, s.win_timer - WIN_KO_LEN); }
 
-    set_color(r, 42, 28, 12);
-    SDL_RenderClear(r);
-
-    BeeView v = {};
-    if (!bee_view(&state, &v)) return;
-
-    // Fondo de panal y suelo de miel
-    set_color(r, 64, 44, 18);
-    for (float x = -700.0f; x <= 700.0f; x += 140.0f)
-        SDL_RenderDrawLineF(r, to_screen_fx(x), 0.0f, to_screen_fx(x), 720.0f);
-    fill_rect(r, 0.0f, -340.0f, 800.0f, 65.0f, 232, 168, 36, 235);
-    fill_rect(r, 0.0f, -276.0f, 800.0f, 5.0f, 255, 224, 96);
-
-    // Plataformas de la colmena
-    for (uint8_t i = 0; i < v.n_platforms && i < BEE_MAX_PLATFORMS; ++i)
+// Entre dos cuadros de la simulacion: lo que se mueve se dibuja donde toca a esta altura del cuadro. Devuelve el reloj.
+float smooth(BeeView &v, const GameState &s)
+{
+    const float now = level_clock(s);
+    BeeView was;
+    if (!g_prev_game_state || g_render_alpha >= .999f || g_prev_game_state->level_id != s.level_id ||
+        !bee_view(g_prev_game_state, &was))
+        return now;
+    const float before = level_clock(*g_prev_game_state);
+    if (now <= before || now - before > .05f) return now;
+    const float k = g_render_alpha;
+    // un salto grande es otra cosa (vuelta del fondo, fila que renace): no se mezcla
+    const auto mix = [k](float &value, float old) {
+        if (std::abs(value - old) < 40) value = render_lerp_pos(old, value, k);
+    };
+    mix(v.guard_x, was.guard_x), mix(v.guard_y, was.guard_y);
+    if (v.queen_act == was.queen_act) mix(v.queen_x, was.queen_x), mix(v.queen_y, was.queen_y);
+    mix(v.body_y, was.body_y), mix(v.head_y, was.head_y);
+    mix(v.plane_x, was.plane_x), mix(v.plane_y, was.plane_y);
+    mix(v.travel, was.travel), mix(v.mid_y, was.mid_y);
+    for (int g = 0; g < int(BEE_HIVE_GROUPS); ++g) mix(v.hive_y[g], was.hive_y[g]);
+    for (int i = 0; i < v.n_platforms; ++i)
+        for (int j = 0; j < was.n_platforms; ++j)
+            if (v.platforms[i].x == was.platforms[j].x && std::abs(v.platforms[i].y - was.platforms[j].y) < 20)
+                mix(v.platforms[i].y, was.platforms[j].y);
+    // las piezas no tienen nombre: la de la misma clase que estaba mas cerca es la misma
+    for (int i = 0; i < v.n_pieces; ++i)
     {
-        const BeePlatform &p = v.platforms[i];
-        fill_rect(r, p.x, p.y - 10.0f, p.half_w, 10.0f, 198, 144, 34, 240);
-        fill_rect(r, p.x, p.y - 2.0f, p.half_w, 3.0f, 255, 236, 130);
-    }
-
-    // Policia (fase 1)
-    if (v.phase == 0)
-    {
-        fill_rect(r, v.guard_x, v.guard_y, 58.0f, 82.0f, state.enemy.hit_flash > 0.0f ? 255 : 228, state.enemy.hit_flash > 0.0f ? 255 : 186, state.enemy.hit_flash > 0.0f ? 255 : 44, 220);
-        outline_rect(r, v.guard_x, v.guard_y, 58.0f, 82.0f, 255, 245, 190);
-    }
-
-    // Reina (fases 1-2)
-    if (v.queen_act != 0)
-    {
-        const bool fl = state.enemy.hit_flash > 0.0f;
-        fill_rect(r, v.queen_x, v.queen_y, 70.0f, 92.0f, fl ? 255 : 244, fl ? 255 : 196, fl ? 255 : 32, 210);
-        outline_rect(r, v.queen_x, v.queen_y, 70.0f, 92.0f, 255, 240, 120);
-    }
-    if (v.body_on)
-    {
-        fill_rect(r, 0.0f, v.body_y, 260.0f, 28.0f, 180, 118, 28, 180);
-        outline_rect(r, 0.0f, v.body_y, 260.0f, 28.0f, 255, 220, 100);
-    }
-    if (v.head_on)
-    {
-        fill_circle(r, 0.0f, v.head_y, 72.0f, 245, 190, 48, 200);
-        outline_circle(r, 0.0f, v.head_y, 72.0f, 255, 240, 150);
-    }
-
-    // Avion (fase 3)
-    if (v.phase >= 2 && v.plane_flight != 0)
-    {
-        const bool fl = state.enemy.hit_flash > 0.0f;
-        fill_rect(r, v.plane_x, v.plane_y, 130.0f, 70.0f, fl ? 255 : 230, fl ? 255 : 172, fl ? 255 : 36, 225);
-        outline_rect(r, v.plane_x, v.plane_y, 130.0f, 70.0f, 255, 245, 160);
-    }
-
-    draw_ground_player_and_fx(r, state, assets);
-
-    // Proyectiles y piezas
-    for (uint8_t i = 0; i < v.n_pieces && i < BEE_MAX_PIECES; ++i)
-    {
-        const BeePiece &p = v.pieces[i];
-        const bool pk = p.pink != 0;
-        if (p.kind == 9) // Saw (OBB)
+        BeePiece &p = v.pieces[i];
+        const BeePiece *near = nullptr;
+        float best = 40 * 40;
+        for (int j = 0; j < was.n_pieces; ++j)
         {
-            fill_obb(r, p.x, p.y, p.r, p.h > 0.0f ? p.h : p.r, p.angle, 220, 224, 232, 235);
-            continue;
+            const BeePiece &q = was.pieces[j];
+            const float d = (p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y);
+            if (q.kind == p.kind && d < best) best = d, near = &q;
         }
-        uint8_t cr = pk ? 255 : 244, cg = pk ? 92 : 176, cb = pk ? 196 : 42;
-        if (p.kind == 2 || p.kind == 3) { cr = 225; cg = 190; cb = 70; }
-        else if (p.kind == 4) { cr = 180; cg = 110; cb = 240; }
-        else if (p.kind == 6) { cr = 255; cg = 100; cb = 190; }
-        else if (p.kind == 8) { cr = 255; cg = 130; cb = 60; }
-        if (p.flash) { cr = 255; cg = 255; cb = 255; }
-        fill_circle(r, p.x, p.y, p.r > 0.0f ? p.r : 12.0f, cr, cg, cb, 225);
-        outline_circle(r, p.x, p.y, p.r > 0.0f ? p.r : 12.0f, 255, 250, 220, 220);
+        if (near) mix(p.x, near->x), mix(p.y, near->y);
     }
+    return before + (now - before) * k;
+}
 
-    draw_bar(r, state.enemy.hp, state.enemy.max_hp, v.phase, state.enemy.hit_flash, 244, 192, 42);
+// Las explosiones del K.O. que suelta el core alrededor del jefe (Effects).
+void explosions(SDL_Renderer *r, const GameState &s, const Assets &assets)
+{
+    for (const Vfx &fx : s.vfx)
+    {
+        if (!fx.active || fx.kind != VFX_BOSS_EXPLO) continue;
+        const SpriteAnimDef &anim = EXPLO_ANIMS[BOSS_EXPLO];
+        const SpriteFrame &f = EXPLO_FRAMES[anim.start + pick_anim_frame(anim, fx.anim_time, false)];
+        SDL_Texture *tex = assets.explo[f.page].tex;
+        if (!tex) continue;
+        const float zoom = (fx.variant == 1 ? .55f : 1.f) * g_cam_zoom;
+        const SDL_Rect src{f.x, f.y, f.w, f.h};
+        const SDL_FRect dst{to_screen_fx(fx.x) + f.ox * zoom, to_screen_fy(fx.y) + f.oy * zoom, f.w * zoom, f.h * zoom};
+        SDL_RenderCopyF(r, tex, &src, &dst);
+    }
+}
+}
+
+// Rumor Honeybottoms. Aqui solo se decide el orden, el mismo de Unity: capas Background, Default, Enemies, Player,
+// Projectiles, Effects y Foreground, y dentro de cada una su sortingOrder.
+void draw_bee_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
+{
+    isle2::begin(r, s);
+    BeeView v = {};
+    if (!bee_view(&s, &v)) return;
+    const float now = smooth(v, s);
+    // al transformarse la reina la camara se aleja un 3 %
+    float zoomed = v.plane_flight ? 1.f : 0.f;
+    if (v.queen_act == bee_cast::MORPH) zoomed = std::max(0.f, std::min(1.f, (v.queen_t - 333) / 120.f));
+    g_cam_zoom = 1.f - .03f * zoomed;
+
+    isle2::Art art{r, assets.isle2, bee_art::clips, bee_art::frames, now};
+    art.hit_tint = true;
+    const isle2::Art backdrop{r, assets.isle2_bg, bee_bg::clips, bee_bg::frames, now};
+    const bee_stage::Stage stage{backdrop, v};
+    const bool lit = s.enemy.hit_flash > .083f;
+    const bee_cast::Actors actors{art, s, v, lit};
+    const bee_cast::Airplane airplane{art, v, now, lit};
+
+    // Background
+    stage.behind();
+
+    // Default
+    stage.platforms();
+    actors.low();
+    actors.jets();
+    actors.puffs();
+    actors.hand();
+    draw_player_shadow(r, s, assets.cuphead);
+
+    // Enemies
+    actors.guard();
+    actors.grunts();
+    actors.intro();
+    actors.queen();
+
+    // Player
+    draw_vfx(r, s, assets, true);
+    draw_player(r, s, assets.cuphead);
+    airplane.draw();
+    actors.morph();
+
+    // Projectiles
+    actors.trails();
+    draw_bullets(r, s, assets.cuphead);
+    actors.shots();
+
+    // Effects
+    actors.bursts();
+    draw_vfx(r, s, assets, false);
+    explosions(r, s, assets);
+
+    // Foreground
+    actors.wand();
+    stage.foreground(now);
+
+    g_cam_zoom = 1.f;
 }

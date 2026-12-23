@@ -54,9 +54,13 @@ fn normal_and_hard_go_from_the_guard_to_the_airplane_ko() {
             assert!(seen.bombs && seen.grunts && seen.saws && seen.bolts, "{difficulty}: {seen:?}");
             assert!(seen.triangle && seen.follower && seen.chain_shots, "{difficulty}: {seen:?}");
             assert_eq!(game_ref(&s).plane.flight, Flight::Dead);
+            let mut booms = 0;
             for _ in 0..300 {
                 hover(&mut s, 0.0, 100.0);
+                let seen = |v: &crate::Vfx| v.active && v.kind == VFX_BOSS_EXPLO && v.x.abs() < 640.0 && v.y < 360.0;
+                booms += s.vfx.iter().filter(|v| seen(v)).count();
             }
+            assert!(booms > 0, "las explosiones del K.O. salen en pantalla");
             assert!(game_ref(&s).life.ko_finished() && death_progress(&s) == 1.0);
             assert!(game_ref(&s).saws().iter().all(Option::is_none) && !hits_player(&mut s, 0.0, -200.0, 20.0, 40.0));
         }
@@ -167,4 +171,69 @@ fn view_and_difficulty_reset() {
     assert_eq!(s.enemy.max_hp, 1000.0);
     let other = test_state(1);
     assert_eq!(crate::bee_view(&*other, &mut *v), 0);
+}
+
+#[test]
+fn the_view_shows_blasts_trails_pops_and_the_ko_clock() {
+    let mut s = start(DIFF_NORMAL, 11);
+    let mut seen = [false; 6];
+    let mut hive = BeeView::of(&s).hive;
+    let mut changed = false;
+    for frame in 0..60 * 200 {
+        if s.level_won {
+            break;
+        }
+        apply_damage(&mut s, 14.0 * DT);
+        // de vez en cuando se revienta una obrera
+        let g = game(&mut s);
+        if let Some(i) = g.grunts.active().iter().position(|b| b.alive && b.case_t == 0) {
+            if frame % 30 == 0 {
+                g.target = Target::Grunt(i as u8);
+                apply_damage(&mut s, 100.0);
+            }
+        }
+        hover(&mut s, 0.0, 100.0);
+        let v = BeeView::of(&s);
+        for f in &v.fx[..v.n_fx as usize] {
+            seen[f.kind as usize] = true;
+        }
+        changed |= v.hive != hive;
+        hive = v.hive;
+        assert!(v.hive.iter().all(|&h| h < 9) && v.mid < 4 && v.ko_t == 0);
+        assert!((v.n_platforms as usize) <= super::super::view::MAX_PLATFORMS);
+    }
+    assert!(s.level_won);
+    assert_eq!(seen, [false, true, true, true, true, true], "explosion, reventon, estelas y humo");
+    assert!(changed, "los paneles cambian al dar la vuelta");
+    for _ in 0..90 {
+        hover(&mut s, 0.0, 100.0);
+    }
+    // el motor congela el nivel mientras dura la tarjeta de K.O.
+    assert_eq!(BeeView::of(&s).ko_t, 90 - (WIN_KO_LEN * 60.0) as u16);
+}
+
+/// La cabeza de la cadena sigue los tiempos de `spit_start` y de cada escupitajo (222556: primer disparo f1815).
+#[test]
+fn the_hanging_head_spits_on_the_beat() {
+    use super::super::chain::HeadClip;
+    let mut state = start(1, 1);
+    let g = game(&mut state);
+    g.queen.enter(Act::Chain);
+    let mut shots = 0;
+    for t in 1..900u16 {
+        g.queen.t = t;
+        let (clip, since) = g.head_clip();
+        shots += u16::from(clip == HeadClip::Attack && since == 6);
+        match t {
+            208 => assert_eq!(clip, HeadClip::Closed),
+            209 => assert_eq!((clip, since), (HeadClip::SpitStart, 0)),
+            361 => assert_eq!(clip, HeadClip::Delay),
+            // la bala sale 6 cuadros despues de empezar el clip
+            368 => assert_eq!((clip, since), (HeadClip::Attack, 6)),
+            840 => assert_eq!(clip, HeadClip::End),
+            860 => assert_eq!(clip, HeadClip::EndLoop),
+            _ => {}
+        }
+    }
+    assert_eq!(shots, 6);
 }

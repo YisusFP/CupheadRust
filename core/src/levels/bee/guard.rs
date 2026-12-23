@@ -22,7 +22,7 @@ pub const GUARD_R: f32 = 120.0;
 pub const BOMB_R: f32 = 37.34;
 pub const BIT_R: f32 = 18.0;
 pub const GRUNT_R: f32 = 64.0;
-const BOMB_TWEEN: u16 = 18;
+pub const BOMB_TWEEN: u16 = 18;
 /// Alturas de `gruntRoots`.
 const GRUNT_Y: [f32; 4] = [250.0, 100.0, -50.0, -150.0];
 const GRUNT_PATH: [u8; 6] = [0, 1, 2, 3, 2, 1];
@@ -219,6 +219,7 @@ impl BeeState {
             if b.t >= BOMB_TWEEN + p.idle + p.warning {
                 b.alive = false;
                 let (x, y) = b.pos();
+                self.scenery.add(FxKind::Blast, x, y);
                 for k in 0..p.children {
                     let (ux, uy) = rotate(1.0, 0.0, 360.0 * f32::from(k) / f32::from(p.children));
                     let (vx, vy) = (ux * p.child_speed, uy * p.child_speed);

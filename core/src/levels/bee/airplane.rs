@@ -57,7 +57,6 @@ pub struct Plane {
     pub t: u16,
     /// Cuadros desde que salieron las sierras.
     pub swipe_t: u16,
-    pub pylon_right: bool,
     swipes: u8,
     wing_at: u8,
     line: u8,
@@ -77,7 +76,6 @@ impl Plane {
             moving_right: false,
             t: 0,
             swipe_t: 0,
-            pylon_right: false,
             swipes: 0,
             wing_at: 0,
             line: 0,
@@ -89,6 +87,21 @@ impl Plane {
 
     fn enter(&mut self, flight: Flight) {
         (self.flight, self.t) = (flight, 0);
+    }
+
+    /// Alas que disparan en esta tanda (bit 0 izquierda, bit 1 derecha).
+    pub fn pylons(&self, lines: &[&str]) -> u8 {
+        if self.flight != Flight::Turbine {
+            return 0;
+        }
+        let line = lines[self.line as usize % lines.len()];
+        // solo cuenta la primera letra: `B` dispara por los dos y `D:0.1` solo espera
+        match line.split(',').nth(self.token as usize).and_then(|t| t.bytes().next()) {
+            Some(b'L') => 1,
+            Some(b'R') => 2,
+            Some(b'B') => 3,
+            _ => 0,
+        }
     }
 
     /// Acerca `x` a `±(640 - offset)` del lado `moving_right`; true al llegar.
@@ -111,6 +124,8 @@ pub struct Bolt {
     pub alive: bool,
     pub stage: u8,
     pub side: i8,
+    /// Cuadros de vida, dando la vuelta (para la estela).
+    pub age: u8,
     pub x: f32,
     pub y: f32,
     pub pivot: f32,
@@ -123,16 +138,22 @@ impl Slot for Bolt {
     }
 }
 
-/// Altura del transform de la reina `t` cuadros despues del aviso de transformacion.
+/// Altura del transform de la reina `t` cuadros despues del aviso de transformacion (222556, desde f3392).
 fn morph_y(t: u16) -> f32 {
-    let f = |from: u16, len: u16| (f32::from(t.saturating_sub(from)) / f32::from(len)).min(1.0);
-    match t {
-        0..DESCEND => 960.0,
-        DESCEND..321 => 960.0 + (230.0 - 960.0) * f(DESCEND, 150),
-        // el hechizo la deja en 240 y la miel la empuja 50 px/s durante 3 s
-        321..543 => 240.0 + 150.0 * f(330, 180),
-        543..623 => 390.0 + 560.0 * f(543, 80),
-        _ => 950.0 - 1900.0 * f(623, 40),
+    let t = f32::from(t);
+    let ramp = |from: f32, to: f32| ((t - from) / (to - from)).clamp(0.0, 1.0);
+    if t < 321.0 {
+        // baja en 2.5 s hasta y = 230
+        960.0 - 730.0 * ramp(f32::from(DESCEND), 240.0)
+    } else if t < 576.0 {
+        // el hechizo: la miel la sube 150 px en 3 s
+        230.0 + 150.0 * ramp(330.0, 510.0)
+    } else if t < 623.0 {
+        // sale por arriba: 800 px/s 0.3 s y luego 300 px/s
+        380.0 + 253.0 * ramp(576.0, 595.0) + 5.0 * (t - 595.0).max(0.0)
+    } else {
+        // cae hasta -960 en 0.67 s
+        773.0 - 1733.0 * ramp(623.0, 663.0)
     }
 }
 
@@ -225,22 +246,13 @@ impl BeeState {
             Flight::Turbine => {
                 let line = tu.lines[p.line as usize % tu.lines.len()];
                 let n = line.split(',').count();
-                let token = line.split(',').nth(p.token as usize).unwrap_or("");
-                if p.t == 1 {
-                    p.pylon_right = token.starts_with('R');
-                }
-                // solo cuenta la primera letra: `B` dispara por los dos y `D:0.1` solo espera
-                let pylons = match token.as_bytes().first() {
-                    Some(b'R') => [false, true],
-                    Some(b'L') => [true, false],
-                    _ => [false, false],
-                };
                 if p.t == PYLON_SHOOT {
-                    for (k, fire) in pylons.into_iter().enumerate() {
-                        if fire {
-                            let (x, y) = (p.x + PYLON[k].0, p.y + PYLON[k].1);
+                    let pylons = p.pylons(tu.lines);
+                    for (k, &(ox, oy)) in PYLON.iter().enumerate() {
+                        if pylons & (1 << k) != 0 {
+                            let (x, y) = (p.x + ox, p.y + oy);
                             let side = if k == 0 { -1 } else { 1 };
-                            self.bolts.add(Bolt { alive: true, stage: 0, side, x, y, pivot: 0.0, angle: 0.0 });
+                            self.bolts.add(Bolt { alive: true, stage: 0, side, age: 0, x, y, pivot: 0.0, angle: 0.0 });
                         }
                     }
                 }
@@ -269,6 +281,7 @@ impl BeeState {
         let tu = &self.props().turbine;
         for b in self.bolts.active_mut().iter_mut().filter(|b| b.alive) {
             let side = f32::from(b.side);
+            b.age = b.age.wrapping_add(1);
             match b.stage {
                 0 => {
                     b.y += tu.speed * dt;

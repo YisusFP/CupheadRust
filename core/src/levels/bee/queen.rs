@@ -24,7 +24,7 @@ const ATTACK_START: u16 = 13;
 const ATTACK_STEP: u16 = 10;
 const REPEAT: u16 = 7;
 /// Primera rafaga del triangulo, contada desde que se pone en marcha (222117: f2019, f2103, f2188).
-const FIRST_VOLLEY: u16 = 7;
+pub const FIRST_VOLLEY: u16 = 7;
 pub const ATTACK_END: u16 = 20;
 /// Clave de un collider: cuadro, salida hacia afuera, y, semiejes.
 type BoxKey = (u16, f32, f32, f32, f32);

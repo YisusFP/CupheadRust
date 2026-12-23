@@ -88,7 +88,10 @@ impl BeeState {
             DamageOutcome::Knockout => {
                 state.sfx_flags |= SFX_BOSS_EXPLO;
                 self.clear_shots();
-                self.queen.act = Act::Gone;
+                // en Simple se acaba colgando: la cadena se queda donde estaba
+                if self.queen.act != Act::Chain {
+                    self.queen.act = Act::Gone;
+                }
                 if self.plane.flight != Flight::Away {
                     self.plane.flight = Flight::Dead;
                     self.plane.t = 0;
@@ -154,6 +157,8 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
             grunt.flash = 0.125;
             if grunt.hp <= 0.0 && grunt.case_t == 0 {
                 grunt.case_t = 1;
+                let (x, y) = (grunt.x, grunt.y);
+                g.scenery.add(FxKind::Pop, x, y);
             }
         }
         Target::Shield => {}

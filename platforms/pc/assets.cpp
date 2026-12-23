@@ -587,6 +587,11 @@ void step_level_phase_assets(SDL_Renderer *r, Assets &assets, const GameState &s
         djimmi_assets_step(r, assets, state);
         return;
     }
+    if (state.level_id == LEVEL_BEE)
+    {
+        bee_assets_step(r, assets, state);
+        return;
+    }
     if (state.level_id != LEVEL_VEGGIES)
         return;
     if (state.enemy.phase == 0 && state.enemy.anim_id == 5 && state.difficulty == 0)
@@ -700,7 +705,7 @@ void reload_retry_assets(SDL_Renderer *r, Assets &assets)
         blimp_assets_initial(r, assets);
         return;
     }
-    if (g_loaded_level >= LEVEL_CLOWN && g_loaded_level <= LEVEL_GRIM) return;
+    if ((g_loaded_level >= LEVEL_CLOWN && g_loaded_level <= LEVEL_GRIM) || g_loaded_level == LEVEL_BEE) return;
     if (g_loaded_level == LEVEL_SLIME)
         return;
     free_atlas_staggered(assets.onion, ONION_ATLAS_PAGES, ONION_ATLAS_PAGES);
@@ -750,6 +755,9 @@ Assets load_isle2_assets(SDL_Renderer *r, uint8_t level, bool mugman)
     case LEVEL_WALLY:
         load_atlas_pages(r, a.isle2, wally_art::pages, atlas_spec("assets/wally_atlas_%d.png", wally_art::frames));
         load_atlas_pages(r, a.isle2_bg, wally_bg::pages, atlas_spec("assets/wally_bg_atlas_%d.png", wally_bg::frames));
+        break;
+    case LEVEL_BEE:
+        bee_assets_initial(r, a);
         break;
     default: break;
     }
@@ -840,6 +848,7 @@ void free_level_assets(Assets &assets)
 {
     stop_preloader();
     djimmi_assets_reset(assets);
+    bee_assets_reset(assets);
     jpeg_loop_close(assets.isle2_loop);
     free_atlas_staggered(assets.isle2, 64, 64);
     free_atlas_staggered(assets.isle2_bg, 32, 32);

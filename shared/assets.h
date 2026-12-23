@@ -262,6 +262,10 @@ void flower_assets_reset(Assets &assets);
 void djimmi_assets_initial(SDL_Renderer *r, Assets &assets);
 void djimmi_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void djimmi_assets_reset(Assets &assets);
+// Rumor Honeybottoms: el fondo entero al empezar y los personajes por fase.
+void bee_assets_initial(SDL_Renderer *r, Assets &assets);
+void bee_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
+void bee_assets_reset(Assets &assets);
 
 SoundBank load_sound_bank();
 void free_sound_bank(SoundBank &bank);

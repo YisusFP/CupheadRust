@@ -36,6 +36,8 @@ pub struct Platforms {
     holes: [u8; ROWS],
     /// Columna que se quito la ultima vez (`lastPlatform`).
     last: u8,
+    /// Vueltas dadas por cada grupo (el dibujo cambia el panal con cada una).
+    pub turns: [u8; GROUPS],
     /// Velocidad actual y a la que tiende (px/s; negativa sube).
     pub speed: f32,
     pub target: f32,
@@ -45,7 +47,7 @@ pub struct Platforms {
 
 impl Platforms {
     pub fn new(target: f32) -> Self {
-        Platforms { drop: [0.0; GROUPS], holes: [0; ROWS], last: 0, speed: 0.0, target, dy: 0.0 }
+        Platforms { drop: [0.0; GROUPS], holes: [0; ROWS], last: 0, turns: [0; GROUPS], speed: 0.0, target, dy: 0.0 }
     }
 
     pub fn step(&mut self, missing: u8, rng: &mut u32, dt: f32) {
@@ -67,6 +69,7 @@ impl Platforms {
 
     /// `Randomize`: cada fila del grupo pierde `missing` plataformas, sin juntar huecos en el mismo borde.
     fn randomize(&mut self, group: usize, missing: u8, rng: &mut u32) {
+        self.turns[group] = self.turns[group].wrapping_add(1);
         for row in group * 4..group * 4 + 4 {
             let n = if row % 2 == 0 { 4 } else { 3 };
             let mut mask = 0u8;
@@ -98,6 +101,11 @@ impl Platforms {
         let group = row / 4;
         let y = ROW_Y[row % 4] - GROUP_SPAN * group as f32 - self.drop[group];
         Some((x, y + TOP, hw))
+    }
+
+    /// Cuanto se ha movido el grupo `g` respecto de su altura inicial relativa al primero.
+    pub fn origin(&self, g: usize) -> f32 {
+        -GROUP_SPAN * g as f32 - self.drop[g]
     }
 
     fn surface(&self, i: usize, px: f32) -> Option<MovingPlatform> {

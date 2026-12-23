@@ -1,7 +1,10 @@
-// Carga y descarga por fase en QOI para Hilda Berg (blimp_atlas), Cagney Carnation (flower_atlas) y Djimmi (djimmi_atlas).
+// Carga y descarga por fase en QOI para Hilda Berg (blimp_atlas), Cagney Carnation (flower_atlas), Djimmi (djimmi_atlas)
+// y Rumor Honeybottoms (bee_atlas).
 // Mismo esquema que devil_assets.cpp: grupo necesario sincrono, grupo proximo en hilo secundario (LOOKAHEAD = 2),
 // y liberacion inmediata de grupos que ya no aparecen en pantalla.
 #include "assets.h"
+#include "bee_atlas.h"
+#include "bee_bg_atlas.h"
 #include "djimmi_atlas.h"
 #include "jpeg_loop.h"
 #include "qoi_streamer.h"
@@ -10,7 +13,7 @@
 namespace
 {
 QoiStream g_ps(24, true);
-QoiGroupAtlas g_blimp, g_flower, g_djimmi;
+QoiGroupAtlas g_blimp, g_flower, g_djimmi, g_bee, g_bee_bg;
 
 // Como qoi_step_atlas, y si el hilo esta libre empieza el primer grupo esperado que falte.
 void step_group_atlas(SDL_Renderer *r, QoiGroupAtlas &a, const bool *need, const bool *want)
@@ -262,5 +265,57 @@ void djimmi_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
     if (v.thresholds[2] <= 0) want[Giant] = false; // en Simple no hay gigante
 
     step_group_atlas(r, g_djimmi, need, want);
+    qoi_stream_pump(g_ps, r);
+}
+
+void bee_assets_reset(Assets &as)
+{
+    if (g_ps.atlas == &g_bee)
+        qoi_stream_stop(g_ps);
+    g_bee = {as.isle2, bee_art::pages, bee_art::GROUPS, bee_art::group_first, bee_art::group_count,
+             bee_art::clip_group, int(sizeof(bee_art::clip_group)), "assets/bee_atlas_%d.qoi", {}};
+    g_bee_bg = {as.isle2_bg, bee_bg::pages, bee_bg::GROUPS, bee_bg::group_first, bee_bg::group_count,
+                bee_bg::clip_group, int(sizeof(bee_bg::clip_group)), "assets/bee_bg_atlas_%d.qoi", {}};
+}
+
+void bee_assets_initial(SDL_Renderer *r, Assets &as)
+{
+    bee_assets_reset(as);
+    qoi_load_group_sync(g_ps, r, g_bee_bg, bee_bg::Scenery);
+    qoi_load_group_sync(g_ps, r, g_bee, bee_art::Always);
+    qoi_load_group_sync(g_ps, r, g_bee, bee_art::GuardSet);
+}
+
+void bee_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
+{
+    using namespace bee_art;
+    BeeView v;
+    if (state.level_id != LEVEL_BEE || !bee_view(&state, &v))
+        return;
+    g_bee.pages = as.isle2;
+
+    // `queen::Act`: 1..10 son los hechizos y la cadena, 11 la transformacion
+    const bool casting = v.queen_act >= 1 && v.queen_act <= 10, morph = v.queen_act == 11;
+    bool need[GROUPS] = {}, want[GROUPS] = {};
+    need[Always] = true;
+    need[GuardSet] = v.phase == 0 || v.guard_step < 6 || state.intro_state != INTRO_STATE_FIGHT;
+    need[QueenSet] = casting || morph;
+    need[MorphSet] = morph;
+    need[PlaneSet] = v.plane_flight != 0;
+    for (int i = 0; i < v.n_pieces; ++i)
+    {
+        const uint8_t kind = v.pieces[i].kind;
+        if (kind <= BEE_BRIEFCASE) need[GuardSet] = true;
+        else if (kind <= BEE_SPIT) need[QueenSet] = true;
+        else need[PlaneSet] = true;
+    }
+
+    // lo siguiente se va leyendo en segundo plano; Simple no llega al avion
+    const bool airplane = state.difficulty != 0;
+    want[QueenSet] = !v.plane_flight;
+    want[MorphSet] = airplane && !v.plane_flight && v.phase >= 1;
+    want[PlaneSet] = airplane && morph;
+
+    step_group_atlas(r, g_bee, need, want);
     qoi_stream_pump(g_ps, r);
 }

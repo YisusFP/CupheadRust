@@ -37,6 +37,26 @@ fn quart_out(k: f32) -> f32 {
     1.0 - quart_in(1.0 - k)
 }
 
+/// Cuando la cabeza abre los ojos para escupir y lo que duran sus clips (222556: `spit_start` f1656, recogida ~833).
+const HEAD_SPIT: u16 = 209;
+const HEAD_PRE: u16 = HEAD_SPIT + 48;
+const HEAD_DELAY: u16 = HEAD_PRE + 10;
+const HEAD_ATTACK: u16 = 18;
+const HEAD_END: u16 = 10;
+
+/// Clip de la cabeza colgante (`queen_chain_head_*`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(u8)]
+pub enum HeadClip {
+    Closed,
+    SpitStart,
+    Pre,
+    Delay,
+    Attack,
+    End,
+    EndLoop,
+}
+
 /// Bala escupida: avanza girando entre horizontal y vertical.
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
@@ -108,6 +128,41 @@ impl BeeState {
             return None;
         }
         Some((0.0, self.chain_body()?))
+    }
+
+    /// Que hace la cabeza mientras cuelga y cuadros que lleva en ello (solo se dibuja).
+    pub fn head_clip(&self) -> (HeadClip, u16) {
+        let t = self.queen.t;
+        let p = &self.props().chain;
+        if self.life.dead {
+            return (HeadClip::Closed, self.scenery.ko);
+        }
+        if t < HEAD_SPIT {
+            return (HeadClip::Closed, t);
+        }
+        if t < HEAD_PRE {
+            return (HeadClip::SpitStart, t - HEAD_SPIT);
+        }
+        if t < HEAD_DELAY {
+            return (HeadClip::Pre, t - HEAD_PRE);
+        }
+        let period = p.delay + 1;
+        let last = if p.count == u8::MAX { u16::MAX } else { u16::from(p.count) };
+        // el escupitajo k empieza en `FIRST_WAIT + k·period` y la bala sale `FIRE_AFTER` despues
+        let since_first = t.saturating_sub(FIRST_WAIT);
+        let k = (since_first / period).min(last);
+        let since = since_first - k * period;
+        if k == 0 {
+            (HeadClip::Delay, t - HEAD_DELAY)
+        } else if since < HEAD_ATTACK {
+            (HeadClip::Attack, since)
+        } else if k < last {
+            (HeadClip::Delay, since - HEAD_ATTACK)
+        } else if since < HEAD_ATTACK + HEAD_END {
+            (HeadClip::End, since - HEAD_ATTACK)
+        } else {
+            (HeadClip::EndLoop, since - HEAD_ATTACK - HEAD_END)
+        }
     }
 
     pub(super) fn step_chain(&mut self) {

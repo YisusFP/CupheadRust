@@ -5,6 +5,7 @@
 //! - `guard.rs`: fase 1 (policia, bombas y obreras);
 //! - `queen.rs` (hechizos) y `chain.rs` (cadena): fase 2; `airplane.rs`: fase 3;
 //! - `saws.rs`: collider y sierras del avion; `hits.rs`: dano, parry y contacto;
+//! - `scenery.rs`: fondo, explosiones, estelas y K.O. (solo se ven);
 //! - `view.rs`: `BeeView`, lo que hace falta para dibujar un cuadro.
 //!
 //! Fuentes: `BeeLevel*.cs`, `scene_level_bee.unity`, prefabs y `.anim`. Calibrado contra
@@ -17,6 +18,7 @@ use super::common::*;
 use super::platform::Ease;
 use super::proj::{angle_of, rotate, unit_to};
 use crate::math::{cosf, sinf, sqrtf, wrap_degrees};
+use crate::rng::next_rand;
 use crate::types::*;
 
 mod airplane;
@@ -27,6 +29,7 @@ mod platforms;
 mod props;
 mod queen;
 mod saws;
+mod scenery;
 #[cfg(test)]
 mod tests;
 mod view;
@@ -35,8 +38,9 @@ pub use hits::{apply_damage, circle_hits, hits_player, try_parry, vulnerable};
 pub use platforms::{can_drop_through, drop_through, floor_y, platforms_before_player};
 use props::{PROPS, Props};
 use queen::{Act, WARNING};
+use scenery::{FxKind, Scenery};
 #[allow(unused_imports)]
-pub use view::{BeePiece, BeePlatform, BeeView, PieceKind};
+pub use view::{BeeFx, BeePiece, BeePlatform, BeeView, PieceKind};
 
 /// Paredes del nivel (±680) menos medio cuerpo del jugador.
 pub const X_BOUNDS: (f32, f32) = (-655.0, 655.0);
@@ -79,6 +83,7 @@ pub struct BeeState {
     followers: Pool<queen::Follower, { queen::N_FOLLOWERS }>,
     spits: Pool<chain::Spit, { chain::N_SPITS }>,
     bolts: Pool<airplane::Bolt, { airplane::N_BOLTS }>,
+    scenery: Scenery,
 }
 
 const _: () = assert!(core::mem::size_of::<BeeState>() <= super::LEVEL_WORDS * 8);
@@ -122,6 +127,7 @@ impl BeeState {
             followers: Pool::default(),
             spits: Pool::default(),
             bolts: Pool::default(),
+            scenery: Scenery::new(*rng),
         }
     }
 
@@ -161,9 +167,11 @@ impl BeeState {
         self.start_attack(list[self.order_at as usize], rng);
     }
 
-    /// Centro y semiejes del blanco para `state.enemy` (a donde van las armas que persiguen).
+    /// Centro y semiejes del blanco para `state.enemy` (a donde van las armas que persiguen). Caido el jefe se
+    /// queda el ultimo: alrededor de el salen las explosiones.
     fn sync_enemy(&self, state: &mut GameState) {
-        let (x, y, hw, hh) = self.main_target().unwrap_or((0.0, 900.0, 0.0, 0.0));
+        let none = if self.life.dead { (state.enemy.x, state.enemy.y) } else { (0.0, 900.0) };
+        let (x, y, hw, hh) = self.main_target().unwrap_or((none.0, none.1, 0.0, 0.0));
         self.life.sync_enemy(state, x, y, hw, hh);
     }
 
@@ -224,6 +232,7 @@ pub fn update(state: &mut GameState, dt: f32) {
         g.step(state, player, dt);
     }
     g.platforms.step(g.props().missing, &mut state.rng, dt);
+    g.step_scenery();
     g.cam_x += (state.x * 80.0 / 680.0 - g.cam_x) * 0.15;
     g.pit_check = true;
     g.sync_enemy(state);

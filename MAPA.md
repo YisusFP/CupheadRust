@@ -29,7 +29,7 @@
 | --djimmi | Djimmi the Great (Isla 2, avion) |
 | --wally | Wally Warbles (Isla 2, avion, formas de colores) |
 | --grim | Grim Matchstick (Isla 2) |
-| --bee | Rumor Honeybottoms (Isla 3, cajas de colores) |
+| --bee | Rumor Honeybottoms (Isla 3) |
 | --pirate | Captain Brineybeard (Isla 3, cajas de colores) |
 | --mouse | Werner Werman (Isla 3, cajas de colores) |
 | --robot | Dr. Kahl's Robot (Isla 3, avion, cajas de colores) |
@@ -89,7 +89,7 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 - [slime_atlas.h](shared/slime_atlas.h) / [slime_bg_atlas.h](shared/slime_bg_atlas.h) tablas autogeneradas (66 animaciones, incluido el sprite fijo `TOMB_FALL` del estado `Fall` de la lapida, + fondo del bosque).
 - [slime_rays.cpp](platforms/pc/slime_rays.cpp) reproduce el shader `LightRay` (dos texturas que se deslizan en sentidos opuestos, recortadas por la mascara del rayo, 24 pasos/s); muestreo por columna y tramos de mascara precalculados.
 - [devil_assets.cpp](platforms/pc/devil_assets.cpp) memoria de The Devil: `devil_p1_atlas` y `devil_p3_atlas` estan agrupados por ataque/fase (tools/repack_devil_atlas.py, `DEVIL_P*_GROUP_*`). Cada cuadro carga de golpe lo que se dibuja, carga en segundo plano lo que avisa el core (`devil_upcoming`, [upcoming.rs](core/src/levels/devil/upcoming.rs)) y libera lo demas. Las paginas van en QOI ([qoi_codec.h](shared/qoi_codec.h), tools/png2qoi.cpp), sin perdida y rapido de decodificar. Los fondos tambien entran ahi: `devil_bg` (sala del trono, sin las capas viejas del infierno, tools/repack_devil_bg.py) vive hasta caer al infierno, y `devil_bg2` (tools/extract_devil_bg2.py, sprites originales de Cuphead_Data a resolucion completa) tiene la cueva de la transicion (grupo 1) y el infierno de Fases 2-4 (grupo 0), segun `devil_transition_view`.
-- [phase_assets.cpp](platforms/pc/phase_assets.cpp) carga y descarga por fase en QOI para Hilda Berg (`blimp_atlas`, 6 grupos: common, lady, taurus, gemini, sagittarius, moon) y Cagney Carnation (`flower_atlas`, 3 grupos: common, phase1, phase2), y Djimmi (`djimmi_atlas`, 7 grupos: comun, cofre, columnas, sarcofago, marioneta, titere pequeno y gigante), generados por `tools/repack_level_atlas.py`.
+- [phase_assets.cpp](platforms/pc/phase_assets.cpp) carga y descarga por fase en QOI para Hilda Berg (`blimp_atlas`, 6 grupos: common, lady, taurus, gemini, sagittarius, moon) y Cagney Carnation (`flower_atlas`, 3 grupos: common, phase1, phase2), y Djimmi (`djimmi_atlas`, 7 grupos: comun, cofre, columnas, sarcofago, marioneta, titere pequeno y gigante), generados por `tools/repack_level_atlas.py`. Rumor Honeybottoms (`bee_atlas`, 5 grupos: comun, policia, reina, transformacion y avion; y `bee_bg_atlas` entero) sale de `tools/pack_bee_atlas.py`.
 - [render_devil_bg.cpp](shared/render_devil_bg.cpp) fondo del infierno (Phase2Background: ParallaxLayer Comparative + ScrollingSprite como en level37) y la cueva de Phase1Transition.
 - [player_scared_atlas.h](shared/player_scared_atlas.h) Intro_Scared del jugador (tools/extract_player_scared.py); su pagina va en el hueco extra de `Assets::cuphead` y solo se carga en The Devil.
 - [veggies_kf.h](shared/veggies_kf.h) tablas autogeneradas (desde los AnimationClip de Unity) con el sprite exacto por frame de 24 fps de los clips de Papa/Cebolla/lagrimas/Zanahoria/mini-zanahorias; las usa render_veggies.cpp.
@@ -334,7 +334,7 @@ Rust (`core/`): `cargo fmt` con `rustfmt.toml` (las tablas generadas llevan `#[r
 - [levels/mermaid/tests/calib.rs](core/src/levels/mermaid/tests/calib.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): calibracion contra trazas de Steam.
 - [levels/mermaid/tests/fight.rs](core/src/levels/mermaid/tests/fight.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): peleas completas en las 3 dificultades.
 - Grim Matchstick (`LEVEL_GRIM = 16`, Isla 2), hecho con LevelKit: [levels/grim/mod.rs](core/src/levels/grim/mod.rs) estado, fases y enganches; [props.rs](core/src/levels/grim/props.rs) valores de Unity por dificultad; [clouds.rs](core/src/levels/grim/clouds.rs) nubes, subirse, bajarse y foso; [dragon.rs](core/src/levels/grim/dragon.rs) meteoros, anillos y cola; [marchers.rs](core/src/levels/grim/marchers.rs) aliento y desfile de fuegos; [heads.rs](core/src/levels/grim/heads.rs) tres cabezas y lanzallamas; [exit.rs](core/src/levels/grim/exit.rs) cambios de fase; [hits.rs](core/src/levels/grim/hits.rs) cajas, dano, parry y contacto; [view.rs](core/src/levels/grim/view.rs) `GrimView` para dibujar; [boxes.rs](core/src/levels/grim/boxes.rs) y [pose.rs](core/src/levels/grim/pose.rs) colliders por animacion, calibrados contra Steam; [anim.rs](core/src/levels/grim/anim.rs) que clip corre en cada Animator. Dibujo: `shared/render_grim*`.
-- Rumor Honeybottoms (`LEVEL_BEE = 17`, Isla 3), hecho con LevelKit: [levels/bee/mod.rs](core/src/levels/bee/mod.rs) estado, fases y enganches; [props.rs](core/src/levels/bee/props.rs) valores de Unity por dificultad; [platforms.rs](core/src/levels/bee/platforms.rs) plataformas, subirse, bajarse y miel; [guard.rs](core/src/levels/bee/guard.rs) policia, bombas y obreras; [queen.rs](core/src/levels/bee/queen.rs) hechizos de la reina; [chain.rs](core/src/levels/bee/chain.rs) cadena y balas en zigzag; [airplane.rs](core/src/levels/bee/airplane.rs) transformacion, avion y turbinas; [saws.rs](core/src/levels/bee/saws.rs) domo y sierras animadas; [hits.rs](core/src/levels/bee/hits.rs) dano, parry y contacto; [view.rs](core/src/levels/bee/view.rs) `BeeView` para dibujar. Calibrado contra Steam (Normal). Todavia sin dibujo en C++.
+- Rumor Honeybottoms (`LEVEL_BEE = 17`, Isla 3), hecho con LevelKit: [levels/bee/mod.rs](core/src/levels/bee/mod.rs) estado, fases y enganches; [props.rs](core/src/levels/bee/props.rs) valores de Unity por dificultad; [platforms.rs](core/src/levels/bee/platforms.rs) plataformas, subirse, bajarse y miel; [guard.rs](core/src/levels/bee/guard.rs) policia, bombas y obreras; [queen.rs](core/src/levels/bee/queen.rs) hechizos de la reina; [chain.rs](core/src/levels/bee/chain.rs) cadena y balas en zigzag; [airplane.rs](core/src/levels/bee/airplane.rs) transformacion, avion y turbinas; [saws.rs](core/src/levels/bee/saws.rs) domo y sierras animadas; [hits.rs](core/src/levels/bee/hits.rs) dano, parry y contacto; [scenery.rs](core/src/levels/bee/scenery.rs) lo que solo se ve (fondo que baja, efectos de un uso y reloj del K.O.); [view.rs](core/src/levels/bee/view.rs) `BeeView` para dibujar. Calibrado contra Steam (Normal). Dibujo: `shared/render_bee*`.
 - Editor visual de niveles custom (PC, `python -m tools.level_editor [nivel.json|nivel.chlvl]`): sin ventana, [poses.py](tools/level_editor/poses.py) (donde esta cada cosa en un instante, con el reloj del motor), [lanes.py](tools/level_editor/lanes.py) (eventos de la linea de tiempo), [schema.py](tools/level_editor/schema.py) (campos sacados de `chlvl.py` y sus nombres en pantalla), [model.py](tools/level_editor/model.py) (documento, archivos, deshacer y rehacer), [scene.py](tools/level_editor/scene.py) (figuras, seleccion y arrastre), [reach.py](tools/level_editor/reach.py) (hasta donde llega un salto), [simulate.py](tools/level_editor/simulate.py) (corre el motor real), [trace.py](tools/level_editor/trace.py) (la partida simulada y su reporte) y [session.py](tools/level_editor/session.py) (seleccion, fase, tiempo y ordenes); con `tkinter`, [app.py](tools/level_editor/app.py) (ventana y barra de archivo), [canvas.py](tools/level_editor/canvas.py) (arena), [timeline.py](tools/level_editor/timeline.py) (linea de tiempo), [inspector.py](tools/level_editor/inspector.py) (lista y campos), [forms.py](tools/level_editor/forms.py) (controles por tipo), [simpanel.py](tools/level_editor/simpanel.py) (opciones y reporte de la simulacion) y [theme.py](tools/level_editor/theme.py) (colores). [fixtures/engine.json](tools/level_editor/fixtures/engine.json) guarda poses del motor para [test_level_editor.py](tools/test_level_editor.py). [play.py](tools/level_editor/play.py) (sin ventana) abre el juego de PC con el nivel del editor.
 - Simulador de niveles custom (PC, `cargo run --release --example sim_chlvl -- nivel.chlvl`): [sim_chlvl.rs](core/examples/sim_chlvl.rs) compila los archivos de `core/src` con una fila `LEVEL_CUSTOM` en `levels::hooks`; [bot.rs](core/examples/sim_chlvl/bot.rs) (jugador), [sim.rs](core/examples/sim_chlvl/sim.rs) (la partida y sus cuentas), [trace.rs](core/examples/sim_chlvl/trace.rs) (formato de la traza) y [tests.rs](core/examples/sim_chlvl/tests.rs).
 - [worldmap/update.rs](core/src/worldmap/update.rs) un cuadro del mapa; [worldmap/tests.rs](core/src/worldmap/tests.rs).
@@ -409,6 +409,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/levels/bee/props.rs](core/src/levels/bee/props.rs)
 - [core/src/levels/bee/queen.rs](core/src/levels/bee/queen.rs)
 - [core/src/levels/bee/saws.rs](core/src/levels/bee/saws.rs)
+- [core/src/levels/bee/scenery.rs](core/src/levels/bee/scenery.rs)
 - [core/src/levels/bee/tests.rs](core/src/levels/bee/tests.rs)
 - [core/src/levels/bee/tests/fight.rs](core/src/levels/bee/tests/fight.rs)
 - [core/src/levels/bee/tests/steam.rs](core/src/levels/bee/tests/steam.rs)
@@ -1974,6 +1975,18 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `assets/audio/sfx_djimmi_5.wav` — efecto 5 de djimmi.
 - `assets/audio/sfx_djimmi_6.wav` — efecto 6 de djimmi.
 - `assets/audio/sfx_djimmi_7.wav` — efecto 7 de djimmi.
+
+### bee
+
+- `shared/render_bee.cpp` — orden de dibujo de `scene_level_bee.unity`, interpolación y explosiones del K.O.
+- `shared/render_bee_scenery.h` — panales, columnas, plataformas, miel, cascadas y goteras.
+- `shared/render_bee_boss.h` — policía, reina, cadena, transformación, hechizos, proyectiles y efectos.
+- `shared/render_bee_plane.h` — la reina hecha avión: vuelo, motores, sierras y muerte.
+- `tools/pack_bee_atlas.py` — personajes por fase y fondo (con las dos pasadas de `mat_honey`).
+- `shared/bee_atlas.h` — clips y fotogramas de personajes, grupos por fase.
+- `assets/bee_atlas_{0..34}.qoi` — páginas de personajes y proyectiles, por fase.
+- `shared/bee_bg_atlas.h` — clips y fotogramas de escenario.
+- `assets/bee_bg_atlas_{0..14}.qoi` — páginas de escenario.
 
 ### wally
 

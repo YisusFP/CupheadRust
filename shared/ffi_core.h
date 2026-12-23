@@ -1822,6 +1822,13 @@ static_assert(sizeof(GrimView) == 2420, "FFI GrimView size mismatch");
 // --- Rumor Honeybottoms (core/src/levels/bee/view.rs) ---
 constexpr size_t BEE_MAX_PLATFORMS = 48;
 constexpr size_t BEE_MAX_PIECES = 80;
+constexpr size_t BEE_MAX_FX = 32;
+constexpr size_t BEE_HIVE_GROUPS = 4;
+enum BeePieceKind : uint8_t
+{
+    BEE_BOMB, BEE_BOMB_BIT, BEE_GRUNT, BEE_BRIEFCASE, BEE_TRIANGLE, BEE_SEED, BEE_FOLLOWER, BEE_SPIT, BEE_BOLT,
+    BEE_SAW,
+};
 struct BeePiece
 {
     float x;
@@ -1845,6 +1852,17 @@ struct BeePlatform
     float half_w;
 };
 static_assert(sizeof(BeePlatform) == 12, "FFI BeePlatform size mismatch");
+
+// Explosion, estela o humo (`kind`: 1 bomba, 2 obrera, 3 estela de cadena, 4 de turbina, 5 humo).
+struct BeeFx
+{
+    float x;
+    float y;
+    uint16_t t;
+    uint8_t kind;
+    uint8_t variant;
+};
+static_assert(sizeof(BeeFx) == 12, "FFI BeeFx size mismatch");
 
 struct BeeView
 {
@@ -1870,16 +1888,29 @@ struct BeeView
     uint8_t head_on;
     uint8_t plane_flight;
     uint8_t plane_right;
-    uint8_t plane_pylon_right;
+    uint8_t pylons; // alas que disparan: bit 0 izquierda, bit 1 derecha
     float plane_x;
     float plane_y;
     float head_y;
     uint16_t plane_t;
-    uint8_t _pad[2];
+    uint16_t ko_t;
+    uint16_t head_t;
+    uint8_t head_clip; // chain::HeadClip
+    uint8_t _pad2;
+    float travel;
+    float mid_y;
+    uint8_t mid;
+    uint8_t mid_flip;
+    uint8_t n_fx;
+    uint8_t _pad;
+    float hive_y[BEE_HIVE_GROUPS];
+    uint8_t hive[BEE_HIVE_GROUPS];
     BeePlatform platforms[BEE_MAX_PLATFORMS];
     BeePiece pieces[BEE_MAX_PIECES];
+    BeeFx fx[BEE_MAX_FX];
 };
-static_assert(sizeof(BeeView) == 68 + 12 * BEE_MAX_PLATFORMS + 28 * BEE_MAX_PIECES, "FFI BeeView size mismatch");
+static_assert(sizeof(BeeView) == 104 + 12 * (BEE_MAX_PLATFORMS + BEE_MAX_FX) + 28 * BEE_MAX_PIECES,
+              "FFI BeeView size mismatch");
 
 // --- Captain Brineybeard (core/src/levels/pirate/view.rs) ---
 constexpr size_t PIRATE_N_DOGS = 6;

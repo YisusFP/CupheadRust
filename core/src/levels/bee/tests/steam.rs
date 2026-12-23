@@ -145,6 +145,35 @@ fn airplane_enters_like_t_frames_3392_to_4190() {
 }
 
 #[test]
+fn the_queen_leaves_and_dives_like_t_frames_3972_to_4050() {
+    let mut s = start(DIFF_NORMAL, 6);
+    let g = game(&mut s);
+    (g.guard.step, g.life.phase, g.grunt_line.wait) = (Step::Gone, 2, 0);
+    g.start_morph();
+    let mut f = 3392;
+    // altura de su transform: sube, se frena y cae
+    for (frame, y) in [(3906, 380.0), (3972, 433.3), (3990, 648.1), (4002, 708.1), (4026, 296.9), (4050, -735.1)] {
+        until(&mut s, &mut f, frame);
+        close(game_ref(&s).queen.y, y, 10.0, "reina");
+    }
+}
+
+#[test]
+fn the_final_dive_leaves_five_puffs() {
+    let mut s = start(DIFF_NORMAL, 6);
+    let g = game(&mut s);
+    (g.guard.step, g.life.phase, g.grunt_line.wait) = (Step::Gone, 2, 0);
+    g.start_morph();
+    let mut puffs = 0;
+    for _ in 0..MORPH + 10 {
+        hover(&mut s, 0.0, 100.0);
+        let v = BeeView::of(&s);
+        puffs += v.fx[..v.n_fx as usize].iter().filter(|f| f.kind == FxKind::Puff as u8 && f.t == 0).count();
+    }
+    assert_eq!(puffs, 5);
+}
+
+#[test]
 fn saws_like_t_frame_5082() {
     // T f5082 (28 cuadros tras `saw_continue`, f5054): avion en x = 23
     let mut s = start(DIFF_NORMAL, 6);
