@@ -43,6 +43,31 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-23 12:35 · Claude · Funfair Fever: parte visual, sonido y pulida del código
+- Qué: el nivel se dibuja entero con los sprites de Steam (decorado con parallax, enemigos, efectos, monedas, tarjeta de muerte) y suena con sus efectos y su música. Antes solo se veían cajas. En el núcleo, limpieza y tres correcciones.
+- Por qué: Yisus lo pidió. Referencias: `scene_level_platforming_2_1F.unity`, sus prefabs, controladores y `.anim`; `CircusPlatformingLevel*.cs`, `PlatformingLevelParallax.cs`, `LevelBossDeathExploder.cs`; y los `_av.jsonl` de las trazas 220552, 220752 y 220901, que traen el sprite, la capa y la caja de cada objeto y los sonidos.
+- Corrige mi trabajo anterior (`b5c9d26`):
+  - La cámara tiembla al morir el cañón, la máquina recreativa y el puesto de hot dogs (`enemies/blast.rs`). En las trazas se ve y el núcleo no lo hacía.
+  - Al cruzar la salida, el puesto de hot dogs hace su muerte en vez de desaparecer, y la máquina repite la suya (220901 f7501).
+  - `CircusView` lleva `clock` (248 B) y la vista da el tiempo de cada animación.
+- Archivos: `shared/{render_circus,render_circus_actors,circus_fx}.cpp`, `shared/{render_circus,circus_fx,circus_atlas,circus_sfx_table}.h`, `platforms/pc/circus_audio.cpp`, `tools/pack_circus_{atlas,audio}.py`, `core/src/levels/circus/`; conexiones en `platforms/pc/{app_enter,assets,audio_common,audio_dispatch,debug_draw,phase_assets,scene_level,scene_results,sound_bank}.cpp`, `platforms/pc/isle2_mode.h`, `shared/{assets,audio_internal,ffi_core,render}.h` y `shared/{render_end,render_rg_box,render_ui}.cpp`.
+- Decisiones:
+  - 54 páginas QOI (unos 150 MB en disco, ignoradas por git) por tramo de cámara; en memoria hay como mucho 39 a la vez.
+  - El cielo y las colinas de dentro de la carpa usan una máscara de Unity (`mat_stencil_mask`) y solo se ven por dos ventanas. La máscara es casi un rectángulo y el marco tapa el borde, así que se recortan a su caja.
+  - El export pierde los clips de la salpicadura de los hot dogs (capa sincronizada); se buscan por nombre y las trazas confirman que son esos.
+  - El rebote de la tabla al caer se suma a su posición de reposo: con la curva tal cual quedaba 373 px abajo, y en Steam no.
+  - Los sonidos de reposo y caída de los muñecos y el salto del pretzel no van: ningún clip los llama y no suenan en las trazas. Los ronquidos del trampolín solo suenan cerca, porque en Unity salen del objeto.
+- Descartado: nada.
+- Verificado:
+  - Contra los `_av.jsonl`: la capa coincide en todas las familias de sprites comparadas y la posición en lo que no depende del azar ni de qué bala mató a quién. Lo demás (globos, mago, color y boca del cañón, hot dogs) solo se comparó por capa y clip.
+  - Pruebas de circus 30/30; suite completa 951 pasan y 7 fallan, las de siempre por trazas que no están en el worktree (`devil_gm`, `frogs_gm` x2, `slime_gate*` x4); `sim_chlvl` igual. La repetición de las 3 trazas da lo mismo que antes. `mipsel-sony-psp` compila; rustfmt y clippy limpios en `circus/`.
+  - En Linux con SDL por software: recorrido del nivel, parrys, salida y tarjeta de muerte con AddressSanitizer y UBSan sin errores, y el juego arranca con `--circus`.
+- Estado: commit en `feat/circus`, sin integrar en `main`. Los assets ya están en `assets/` del proyecto principal (archivos nuevos, sin tocar los demás).
+- Pendiente:
+  - `build_pc.bat` y una partida en Windows (aquí no hay MSVC): cambió `CircusView`, así que un .exe viejo no sirve con este núcleo. La mezcla de sonido no se ha escuchado.
+  - El decorado con parallax no sale en las trazas; se revisó a ojo.
+  - El nivel aún no está en el mapa ni guarda victoria o monedas en el perfil. PSP y Android no lo dibujan.
+
 ## 2026-12-22 21:05 · Claude · Baronesa: al vencerla quedaba por fuera del castillo
 - Qué: la Baronesa derrotada en la persecución se dibuja antes que el castillo y asoma por arriba; antes tapaba toda la fachada. Es el detalle que reportó Yisus.
 - Por qué: `scene_level_baroness.unity` y `BaronessLevelCastle`: `BaronessPhase2Dead` está en `Default` 0 y el castillo pasa a `Default` 2 al transformarse.

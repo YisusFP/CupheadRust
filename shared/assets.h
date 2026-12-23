@@ -214,6 +214,8 @@ struct SoundBank
     SoundClip sfx_forest[24][8];
     // Treetop Trouble: fila k = TREE_SFX_* de tree_sfx_table.h (tools/pack_tree_audio.py), hasta 8 tomas
     SoundClip sfx_tree[20][8];
+    // Funfair Fever: fila k = CIRCUS_SFX_* de circus_sfx_table.h (tools/pack_circus_audio.py), hasta 10 tomas
+    SoundClip sfx_circus[31][10];
     // Hilda Berg y avion (blimp_sfx_table.h)
     SoundClip sfx_blimp[32][5];
     SoundClip sfx_blimp_plane[6][4]; // BLIMP_PLANE_SFX de blimp_sfx_table.h (super_beam_start trae 4 tomas)
@@ -266,6 +268,10 @@ void djimmi_assets_reset(Assets &assets);
 void bee_assets_initial(SDL_Renderer *r, Assets &assets);
 void bee_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void bee_assets_reset(Assets &assets);
+// Funfair Fever: por tramos del nivel, segun la camara.
+void circus_assets_initial(SDL_Renderer *r, Assets &assets);
+void circus_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
+void circus_assets_reset(Assets &assets);
 
 SoundBank load_sound_bank();
 void free_sound_bank(SoundBank &bank);

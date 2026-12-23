@@ -181,5 +181,35 @@ fn circus_magician_dies() {
     let c = game_ref(&s).en.magicians[0].circle().expect("sin mago");
     assert!(MAGICIANS[0].points.iter().any(|p| near(p.0 + MAGICIAN_COL.0, c.0, 0.01)));
     hit(&mut s, c.0, c.1, 16.0);
-    assert!(!pacifist(&s) && game_ref(&s).en.magicians[0].circle().is_none());
+    let m = &game_ref(&s).en.magicians[0];
+    assert!(m.circle().is_none() && m.anim == enemies::MAGICIAN_DEAD);
+    assert!(!pacifist(&s));
+}
+
+/// Explosiones (bit de `sfx`) en `frames` cuadros con el jugador quieto en `at`, y si la camara temblo.
+fn blasts(s: &mut GameState, bit: u32, at: (f32, f32), frames: u32) -> (u32, bool) {
+    let (mut n, mut shook) = (0, false);
+    for _ in 0..frames {
+        tick_at(s, at.0, at.1);
+        n += (game_ref(s).en.sfx & bit != 0) as u32;
+        shook |= s.shake_y != 0.0;
+    }
+    (n, shook)
+}
+
+/// LevelBossDeathExploder: una explosion cada 0.3 s con temblor; el canon para al salir (1.9 s) y la maquina a los 2.5 s.
+#[test]
+fn circus_boss_deaths_shake_camera() {
+    let mut s = start(7);
+    camera_to(&mut s, 14600.0, 700.0);
+    let p = game_ref(&s).en.cannon.pos();
+    hit(&mut s, p.0, p.1, 100.0);
+    let (n, shook) = blasts(&mut s, enemies::SFX_BLAST_CANNON, (14600.0, 700.0), 240);
+    assert!((6..=7).contains(&n) && shook, "{n}");
+
+    camera_to(&mut s, 18900.0, 700.0);
+    let b = game_ref(&s).en.arcade.body().unwrap();
+    hit(&mut s, b.0, b.1, 200.0);
+    let (n, shook) = blasts(&mut s, enemies::SFX_BLAST_ARCADE, (18900.0, 700.0), 240);
+    assert!((8..=9).contains(&n) && shook, "{n}");
 }

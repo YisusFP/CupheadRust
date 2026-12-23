@@ -7,6 +7,8 @@ pub const A_APPEARS: u8 = 0;
 pub const A_INTRO: u8 = 1;
 pub const A_MAGIC: u8 = 2;
 pub const A_OUTRO: u8 = 3;
+/// Murio a la vista: el dibujo pone su explosion.
+pub const A_DEAD: u8 = 4;
 const LEN: [f32; 4] = [0.958_333_4, 0.25, 0.625, 1.166_666_6];
 const EV_ATTACK: f32 = 0.208_33;
 const EV_DISAPPEAR: f32 = 1.125;
@@ -57,9 +59,19 @@ pub fn init() -> Magician {
 
 impl Magician {
     pub fn circle(&self) -> Option<(f32, f32, f32)> {
-        self.on.then_some((self.x + MAGICIAN_COL.0, self.y + MAGICIAN_COL.1, MAGICIAN_COL.2))
+        let (x, y) = self.center();
+        self.on.then_some((x, y, MAGICIAN_COL.2))
+    }
+    pub fn center(&self) -> (f32, f32) {
+        (self.x + MAGICIAN_COL.0, self.y + MAGICIAN_COL.1)
+    }
+    pub fn dead(&self) -> bool {
+        self.phase == P_DEAD
     }
     pub fn kill(&mut self) {
+        if self.on {
+            self.anim = A_DEAD;
+        }
         self.on = false;
         self.phase = P_DEAD;
     }

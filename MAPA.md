@@ -36,7 +36,7 @@
 | --sally | Sally Stageplay (Isla 3, cajas de colores) |
 | --mermaid | Cala Maria (Isla 3, avion, cajas de colores) |
 | --train | Phantom Express (Isla 3, cajas de colores) |
-| --circus | Funfair Fever (Run & Gun 2_1, cajas/colliders reales) |
+| --circus | Funfair Fever (Run & Gun 2_1, sprites, efectos y sonido) |
 | --funhouse | Funhouse Frazzle (Run & Gun 2_2, gravedad invertida, cajas/colliders reales) |
 | --mountain | Rugged Ridge (Run & Gun 3_2, cajas/colliders reales) |
 | --harbour | Perilous Piers (Run & Gun 3_1, cajas/colliders reales) |
@@ -503,6 +503,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/levels/circus/enemies/arcade.rs](core/src/levels/circus/enemies/arcade.rs) maquina recreativa.
 - [core/src/levels/circus/enemies/balloon.rs](core/src/levels/circus/enemies/balloon.rs) globos y su generador.
 - [core/src/levels/circus/enemies/bell.rs](core/src/levels/circus/enemies/bell.rs) campanas de parry y paths PingPong.
+- [core/src/levels/circus/enemies/blast.rs](core/src/levels/circus/enemies/blast.rs) explosiones y temblor de camara al morir el canon, la maquina y el puesto.
 - [core/src/levels/circus/enemies/cannon.rs](core/src/levels/circus/enemies/cannon.rs) canon de tres bocas.
 - [core/src/levels/circus/enemies/data.rs](core/src/levels/circus/enemies/data.rs) posiciones y propiedades de la escena y la base de enemigos.
 - [core/src/levels/circus/enemies/debug.rs](core/src/levels/circus/enemies/debug.rs) formas de F1.
@@ -1009,6 +1010,10 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/blimp_sfx_table.h](shared/blimp_sfx_table.h)
 - [shared/carrot_atlas.h](shared/carrot_atlas.h)
 - [shared/checklist_atlas.h](shared/checklist_atlas.h)
+- [shared/circus_atlas.h](shared/circus_atlas.h) GENERADO por `tools/pack_circus_atlas.py`: 1384 sprites, 104 clips y 409 decorados en 54 paginas `assets/circus_atlas_N.qoi`, por tramos del nivel.
+- [shared/circus_fx.cpp](shared/circus_fx.cpp) estado solo visual y sonidos de Funfair Fever, una vez por tick: destellos, explosiones, trampolin y monedas.
+- [shared/circus_fx.h](shared/circus_fx.h) sus estructuras.
+- [shared/circus_sfx_table.h](shared/circus_sfx_table.h) GENERADO por `tools/pack_circus_audio.py`.
 - [shared/contract_atlas.h](shared/contract_atlas.h)
 - [shared/cuphead_atlas.h](shared/cuphead_atlas.h)
 - [shared/death_card_atlas.h](shared/death_card_atlas.h)
@@ -1070,6 +1075,9 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/render_blimp_bg.h](shared/render_blimp_bg.h)
 - [shared/render_blimp_draw.h](shared/render_blimp_draw.h)
 - [shared/render_blimp_objects.cpp](shared/render_blimp_objects.cpp)
+- [shared/render_circus.cpp](shared/render_circus.cpp) decorado de Funfair Fever por capa y orden, letras moviles, ventanas de la carpa y jugador.
+- [shared/render_circus.h](shared/render_circus.h) piezas comunes de los dos render.
+- [shared/render_circus_actors.cpp](shared/render_circus_actors.cpp) enemigos, tablas, mastiles, trampolin y monedas a sprites.
 - [shared/render_devil.cpp](shared/render_devil.cpp)
 - [shared/render_devil_bg.cpp](shared/render_devil_bg.cpp)
 - [shared/render_dice_gate.cpp](shared/render_dice_gate.cpp)
@@ -1139,6 +1147,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/pc/audio_dispatch.cpp](platforms/pc/audio_dispatch.cpp)
 - [platforms/pc/audio_sfx_bosses.cpp](platforms/pc/audio_sfx_bosses.cpp)
 - [platforms/pc/audio_sfx_levels.cpp](platforms/pc/audio_sfx_levels.cpp)
+- [platforms/pc/circus_audio.cpp](platforms/pc/circus_audio.cpp) reproduce los sonidos de Funfair Fever.
 - [platforms/pc/debug_draw.cpp](platforms/pc/debug_draw.cpp)
 - [platforms/pc/devil_assets.cpp](platforms/pc/devil_assets.cpp)
 - [platforms/pc/film_grain.cpp](platforms/pc/film_grain.cpp)
@@ -1303,6 +1312,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [tools/pack_blimp_atlas.py](tools/pack_blimp_atlas.py)
 - [tools/pack_blimp_audio.py](tools/pack_blimp_audio.py)
 - [tools/pack_blimp_extra_atlas.py](tools/pack_blimp_extra_atlas.py)
+- [tools/pack_circus_atlas.py](tools/pack_circus_atlas.py) Atlas de Funfair Fever desde la escena, los prefabs y los `.anim`.
+- [tools/pack_circus_audio.py](tools/pack_circus_audio.py) Sonidos y musica de Funfair Fever.
 - [tools/pack_cuphead_atlas.py](tools/pack_cuphead_atlas.py)
 - [tools/pack_death_cards.py](tools/pack_death_cards.py)
 - [tools/pack_equip_atlas.py](tools/pack_equip_atlas.py)

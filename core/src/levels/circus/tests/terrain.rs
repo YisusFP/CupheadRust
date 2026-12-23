@@ -149,6 +149,7 @@ fn circus_coins_are_collected_once() {
 #[test]
 fn circus_exit_ends_level_as_pacifist() {
     let mut s = start(7);
+    camera_to(&mut s, 19814.0, 900.0); // StartHotdog
     let (x, y) = (EXIT_X - 200.0, 640.0);
     camera_to(&mut s, x, y);
     s.grounded = false;
@@ -162,6 +163,8 @@ fn circus_exit_ends_level_as_pacifist() {
     }
     assert_eq!(super::super::exit_state(&s), super::super::EXIT_DONE, "x={} y={}", s.x, s.y);
     assert!(super::super::is_pacifist(&s) && game_ref(&s).en.level_ended);
+    // el puesto de hot dogs se queda haciendo su muerte y la maquina repite la suya
+    assert!(game_ref(&s).en.hotdog.anim >= 2 && game_ref(&s).en.arcade.anim == 2);
     assert!(game_ref(&s).en.shots.iter().all(|q| !q.active()));
 }
 
@@ -200,6 +203,8 @@ fn circus_views_match_state() {
     let n = |k: u8| e.items[..e.count as usize].iter().filter(|i| i.kind == k).count();
     assert_eq!((n(CK_BELL), n(CK_RUNNER), n(CK_BALL), n(CK_PRETZEL), n(CK_POLE_BOT)), (3, 4, 4, 4, 20));
     assert_eq!((n(CK_CANNON), n(CK_ARCADE), n(CK_HOTDOG)), (1, 1, 1));
+    // Steam: los Animator de la escena llevan 1.2469 s en la fila 0
+    assert!(near(v.clock, 1.2469, 0.03), "{}", v.clock);
     assert!(circus_debug_shapes(&*s, shapes.as_mut_ptr(), 256) > 0);
     assert!(circus_debug_shapes(&*s, shapes.as_mut_ptr(), 2) == 2);
     s.level_id = LEVEL_TREE;

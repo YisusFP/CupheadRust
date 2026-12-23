@@ -44,6 +44,8 @@ extern bool g_blimp_audio_resync;
 extern bool g_frogs_audio_resync;
 // Bucles de Treetop Trouble que estan sonando (bits TREE_SFX_*); stop_all_sfx los corta y se vuelven a pedir.
 extern uint32_t g_tree_loops;
+// Y los de Funfair Fever (bits CIRCUS_SFX_*).
+extern uint32_t g_circus_loops;
 
 const SoundClip *pick_variant(const SoundClip *set, int count);
 void stop_variant_set(AudioEngine &audio, const SoundClip *set, int count);
@@ -53,6 +55,7 @@ void play_variant_pitched(AudioEngine &audio, const SoundClip *set, const float 
 void sync_ambient_loops(AudioEngine &audio, const SoundBank &bank, const GameState &state, IntroAudio &st);
 void play_forest_sfx(AudioEngine &audio, const SoundBank &bank, uint32_t fs);
 void play_tree_sfx(AudioEngine &audio, const SoundBank &bank, uint32_t ts, uint32_t loops);
+void play_circus_sfx(AudioEngine &audio, const SoundBank &bank, const GameState &state);
 void play_ground_sfx(AudioEngine &audio, const SoundBank &bank, const GameState &state, uint32_t flags);
 void play_devil_sfx(AudioEngine &audio, const SoundBank &bank, const GameState &state, uint32_t dflags,
                     uint32_t p3flags);

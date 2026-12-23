@@ -11,7 +11,6 @@ const VY: (f32, f32) = (150.0, 500.0);
 const DEAD_SPIN: f32 = 360.0;
 const IDLE_LEN: f32 = 1.0;
 const FALL_LEN: f32 = 0.333_333_34;
-const DEATH_LEN: f32 = 0.375;
 /// Fall -> Idle con offset 0.34.
 const IDLE_OFFSET: f32 = 0.34;
 
@@ -178,6 +177,3 @@ fn handler(h: &mut PoleHandler, bots: &mut [PoleBot; POLE_BOTS], sfx: &mut u32) 
         i -= 1;
     }
 }
-
-/// Largo del clip de muerte (para la vista).
-pub const DEATH_CLIP: f32 = DEATH_LEN;

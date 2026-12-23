@@ -77,6 +77,10 @@ impl Cannon {
     pub fn dead(&self) -> bool {
         self.phase == P_DEAD
     }
+    /// slide_off_cr termino.
+    pub fn gone(&self) -> bool {
+        self.y >= SLIDE_END
+    }
     pub fn boxes(&self) -> [(f32, f32, f32, f32); 4] {
         BOXES.map(|b| (X + b.0, self.y + b.1, b.2, b.3))
     }
@@ -84,15 +88,18 @@ impl Cannon {
 
 /// OnDamageTaken. slide_off_cr da su primer paso ahi mismo y el segundo en el WaitForFixedUpdate de ese cuadro. Las
 /// balas de Rust pegan al empezar el tick, que es el final del cuadro anterior de Steam: van los dos aqui.
-pub fn damage(c: &mut Cannon, dmg: f32, sfx: &mut u32) {
+/// Devuelve si acaba de morir.
+pub fn damage(c: &mut Cannon, dmg: f32, sfx: &mut u32) -> bool {
     c.hp -= dmg;
-    if c.hp < 0.0 && !c.dead() {
+    let dies = c.hp < 0.0 && !c.dead();
+    if dies {
         c.phase = P_DEAD;
         c.y += 2.0 * SLIDE_SPEED / 60.0;
         c.anim = A_DROOP;
         c.t = 0.0;
         *sfx |= SFX_CANNON_DROOP;
     }
+    dies
 }
 
 pub fn fixed(c: &mut Cannon, dt: f32) {
@@ -120,6 +127,7 @@ pub fn update(c: &mut Cannon, shots: &mut [Shot; shots::MAX], rng: &mut u32, sfx
     }
     // Animator
     if c.anim == A_IDLE {
+        c.t += dt;
         if c.param != 0 {
             c.anim = c.param;
             c.t = 0.0;

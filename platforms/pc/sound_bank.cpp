@@ -2,6 +2,7 @@
 #include "flower_sfx_table.h"
 #include "forest_sfx_table.h"
 #include "tree_sfx_table.h"
+#include "circus_sfx_table.h"
 #include "blimp_sfx_table.h"
 #include <cstdio>
 #include "assets.h"
@@ -189,6 +190,14 @@ SoundBank load_sound_bank()
             std::snprintf(path, sizeof(path), "assets/audio/tst_%s_%02d.wav", TREE_SFX[k].name, i + 1);
             bank.sfx_tree[k][i] = load_wav(path);
         }
+    static_assert(CIRCUS_SFX_ROWS == 31 && CIRCUS_SFX_TAKES == 10, "SoundBank::sfx_circus");
+    for (int k = 0; k < CIRCUS_SFX_ROWS; k++)
+        for (int i = 0; i < CIRCUS_SFX[k].count; i++)
+        {
+            char path[96];
+            std::snprintf(path, sizeof(path), "assets/audio/csf_%s_%02d.wav", CIRCUS_SFX[k].name, i + 1);
+            bank.sfx_circus[k][i] = load_wav(path);
+        }
     for (int k = 0; k < 32; k++)
         for (int i = 0; i < BLIMP_SFX[k].count; i++)
         {
@@ -358,6 +367,9 @@ void free_sound_bank(SoundBank &bank)
     for (int k = 0; k < TREE_SFX_ROWS; k++)
         for (int i = 0; i < TREE_SFX[k].count; i++)
             free_wav(&bank.sfx_tree[k][i]);
+    for (int k = 0; k < CIRCUS_SFX_ROWS; k++)
+        for (int i = 0; i < CIRCUS_SFX[k].count; i++)
+            free_wav(&bank.sfx_circus[k][i]);
     for (int k = 0; k < 32; k++)
         for (int i = 0; i < BLIMP_SFX[k].count; i++)
             free_wav(&bank.sfx_blimp[k][i]);

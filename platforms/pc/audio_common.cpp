@@ -5,6 +5,7 @@ uint32_t g_sfx_variant = 0;
 bool g_blimp_audio_resync = false;
 bool g_frogs_audio_resync = false;
 uint32_t g_tree_loops = 0;
+uint32_t g_circus_loops = 0;
 
 const SoundClip *pick_variant(const SoundClip *set, int count)
 {
@@ -57,6 +58,7 @@ void stop_all_sfx(AudioEngine *audio)
 {
     audio_stop_sfx(audio);
     g_tree_loops = 0;
+    g_circus_loops = 0;
     g_blimp_audio_resync = true;
     g_frogs_audio_resync = true;
 }

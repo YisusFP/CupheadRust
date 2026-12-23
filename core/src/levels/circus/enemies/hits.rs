@@ -113,7 +113,9 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
             k
         }
         T_CANNON => {
-            cannon::damage(&mut en.cannon, dmg, &mut en.sfx);
+            if cannon::damage(&mut en.cannon, dmg, &mut en.sfx) {
+                en.blasts[blast::B_CANNON].start();
+            }
             false
         }
         T_PRETZEL => {
@@ -127,6 +129,7 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
             let k = take(&mut en.arcade.hp);
             if k {
                 arcade::die(&mut en.arcade, &mut en.sfx);
+                en.blasts[blast::B_ARCADE].start();
             }
             k
         }
@@ -134,6 +137,7 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
             let k = take(&mut en.hotdog.hp);
             if k {
                 hotdog::die(&mut en.hotdog, &mut en.sfx);
+                en.blasts[blast::B_HOTDOG].start();
             }
             k
         }

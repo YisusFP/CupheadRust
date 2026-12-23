@@ -1,4 +1,4 @@
-// Render provisional (cajas/colliders reales) de los 4 Run & Gun de Isla 2 y 3 en PC.
+// Render provisional (cajas/colliders reales) de Funhouse Frazzle, Rugged Ridge y Perilous Piers en PC.
 #include "render_isle3_box.h"
 
 namespace
@@ -51,22 +51,6 @@ void draw_rg_hud(SDL_Renderer *r, uint8_t coins, uint8_t total, uint8_t exit_sta
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
 }
 } // namespace
-
-void draw_circus_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
-{
-    CircusView v = {};
-    if (!circus_view(&state, &v)) return;
-    g_cam_x = v.cam_x + state.shake_x;
-    g_cam_y = v.cam_y + state.shake_y;
-    g_cam_zoom = 1.0f;
-    isle3_box::set_color(r, 42, 24, 48);
-    SDL_RenderClear(r);
-    static float shapes[256][6];
-    uint32_t n = circus_debug_shapes(&state, shapes, 256);
-    draw_rg_shapes(r, shapes, n);
-    isle3_box::draw_ground_player_and_fx(r, state, assets);
-    draw_rg_hud(r, v.coins, v.coin_count, v.exit_state);
-}
 
 void draw_funhouse_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
 {

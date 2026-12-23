@@ -48,6 +48,10 @@ impl Balloon {
     pub fn circle(&self) -> (f32, f32, f32) {
         (self.x + COL.0, self.y + COL.1, COL.2)
     }
+    /// Tiempo desde que salio.
+    pub fn age(&self) -> f32 {
+        self.angle / SIN_SPEED
+    }
     pub fn can_parry(&self) -> bool {
         self.active && self.color == C_PINK && self.cooldown <= 0.0
     }
