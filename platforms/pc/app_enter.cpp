@@ -250,7 +250,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         else if (app.mode == MODE_MERMAID)
         {
             game_init_mermaid(&app.state, s_seed);
-            SDL_SetWindowTitle(app.window, "Cala Maria (Isla 3 - cajas)");
+            SDL_SetWindowTitle(app.window, "Cala Maria (Isla 3)");
         }
         else if (app.mode == MODE_TRAIN)
         {

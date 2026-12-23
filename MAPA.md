@@ -34,7 +34,7 @@
 | --mouse | Werner Werman (Isla 3, cajas de colores) |
 | --robot | Dr. Kahl's Robot (Isla 3, avion, cajas de colores) |
 | --sally | Sally Stageplay (Isla 3, cajas de colores) |
-| --mermaid | Cala Maria (Isla 3, avion, cajas de colores) |
+| --mermaid | Cala Maria (Isla 3, avion) |
 | --train | Phantom Express (Isla 3, cajas de colores) |
 | --circus | Funfair Fever (Run & Gun 2_1, cajas/colliders reales) |
 | --funhouse | Funhouse Frazzle (Run & Gun 2_2, gravedad invertida, cajas/colliders reales) |
@@ -2044,3 +2044,13 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `assets/audio/sfx_wally_5.wav` — efecto 5 de wally.
 - `assets/audio/sfx_wally_6.wav` — efecto 6 de wally.
 - `assets/audio/sfx_wally_7.wav` — efecto 7 de wally.
+
+### Cala Maria (dibujo en PC)
+
+- `tools/pack_mermaid_atlas.py` — personajes, invocaciones, proyectiles y bombas (`assets/mermaid_atlas_*.qoi`, grupos Always, Queen, Merdusa y Head); `tools/mermaid_bg.py` — cielo, mar, islas, barcos y cueva (`assets/mermaid_bg_atlas_*.qoi`); `tools/mermaid_scene.py` — lee las piezas de coral de la escena.
+- `shared/mermaid_atlas.h` / `shared/mermaid_bg_atlas.h` — clips y fotogramas generados.
+- `shared/render_mermaid.cpp` — reloj, interpolacion, avion y orden de dibujo por capas de Unity.
+- `shared/render_mermaid_scenery.h` — cielo, mar, soltadores de islas y barcos, agua delantera y cueva de coral.
+- `shared/render_mermaid_cast.h` — la sirena, Medusacabeza, la cabeza, el cuerpo que cae y las anguilas.
+- `shared/render_mermaid_things.h` — caballito, tortuga, peces globo, proyectiles y efectos.
+- `platforms/pc/mermaid_assets.cpp` — carga y descarga de los atlas por fase.

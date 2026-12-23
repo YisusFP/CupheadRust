@@ -2169,6 +2169,9 @@ struct MermaidView
     float turtle_y;
     float turtle_t;
     float coral_scroll;
+    float queen_pt;
+    float turtle_wait;
+    float body_t;
     float plane_x;
     float plane_y;
     float plane_rot;
@@ -2195,10 +2198,11 @@ struct MermaidView
     uint8_t plane_anim;
     uint8_t dead;
     uint8_t n_pieces;
-    uint8_t _pad[2];
+    uint8_t queen_phase;
+    uint8_t _pad[1];
     MermaidPiece pieces[MERMAID_MAX_PIECES];
 };
-static_assert(sizeof(MermaidView) == 124 + 32 * MERMAID_MAX_PIECES, "FFI MermaidView size mismatch");
+static_assert(sizeof(MermaidView) == 136 + MERMAID_MAX_PIECES * sizeof(MermaidPiece), "FFI MermaidView size mismatch");
 
 // --- Phantom Express (core/src/levels/train/view.rs) ---
 constexpr size_t TRAIN_MAX_PIECES = 79;

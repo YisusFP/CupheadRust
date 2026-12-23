@@ -2,8 +2,10 @@
 //!
 //! Que hace cada archivo:
 //! - `props.rs`: los valores de `LevelProperties.FlyingMermaid` por dificultad;
-//! - `queen.rs`: la sirena (entrada, grito, invocaciones, transformacion) y `fish.rs` (peces); `anim.rs`: su collider animado; `critters.rs`: caballito, tortuga
-//!   y peces globo; `merdusa.rs`: la Medusacabeza, su rayo y las anguilas; `head.rs`: la cabeza en la cueva;
+//! - `queen.rs`: la sirena (entrada, grito, invocaciones, transformacion), `fish.rs` (sus peces) y `anim.rs` (su
+//!   collider animado);
+//! - `critters.rs`: caballito, tortuga y peces globo; `merdusa.rs`: la Medusacabeza, su rayo y las anguilas;
+//!   `head.rs`: la cabeza en la cueva;
 //! - `shots.rs`: proyectiles enemigos; `hits.rs`: blancos, daño y contacto; `plane.rs`: avion, piedra y chorro;
 //! - `view.rs`: lo que hace falta para dibujar un cuadro; `util.rs`: tiempos y cadenas.
 //!

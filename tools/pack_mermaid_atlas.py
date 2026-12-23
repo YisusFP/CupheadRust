@@ -1,0 +1,168 @@
+"""Atlas de Cala Maria para PC (assets/mermaid_atlas_*.qoi por fase y assets/mermaid_bg_atlas_*.qoi).
+
+Los clips salen de los .anim (tiempos, pistas hijas y cuadros en blanco tal cual); el fondo, de los prefabs que
+sueltan los `ScrollingSpriteSpawner` y de las piezas del `ScrollingCoral` de la escena. Uso:
+`python tools/pack_mermaid_atlas.py` (CUPHEAD_UNITY cambia la carpeta Assets del export; PNG2QOI el conversor).
+"""
+import re
+
+from PIL import Image
+
+from mermaid_bg import background
+from pack_isle2 import BLANK, Atlas
+from unity_extract import load_sprite
+
+PREFIXES = (r'(mermaid_|merdusa_|turtle_|tall_eel|seahorse_|pufferfish_|mm_back_water|mm_front_water|'
+            r'ch_schmup_bomb|shmup_bomb|ch_shmup_ex_magnet|shmup_ex_magnet)')
+# Sprites que en pantalla miden mas que su textura: se guardan como vienen y `clip_scale` los amplia.
+NATIVE = r'mermaid_bg_clouds_'
+# El rayo petrificante es un resplandor enorme y difuso: a media resolucion.
+HALF = r'merdusa_eyebeam_'
+PAGE_LIMIT = 2040  # ancho que aun cabe en una pagina de 2048 con su margen
+
+
+class MermaidAtlas(Atlas):
+    def sprite(self, name):
+        native = re.match(NATIVE, name)
+        if name == BLANK or name in self.images or not (native or re.match(HALF, name)):
+            return super().sprite(name)
+        if len(self.sheets) > 12:
+            self.sheets.clear()
+        img, x0, x1, _, y1 = load_sprite(name, self.textures, self.sheets, 1.0, not native)
+        if not native or img.width > PAGE_LIMIT:
+            width = min(img.width // (1 if native else 2), PAGE_LIMIT)
+            img = img.resize((width, round(img.height * width / img.width)), Image.Resampling.LANCZOS)
+        ratio = img.width / (x1 - x0)
+        self.images[name] = dict(name=name, img=img, w=img.width, h=img.height, ox=round(x0 * ratio),
+                                 oy=-round(y1 * ratio), scale=1 / ratio)
+        return self.images[name]
+
+    def emit_scaled(self, bg=False):
+        scales = [self.items[start].get('scale', 1.0) for _, start, *_ in self.anims]
+        self.extra.append('static constexpr float clip_scale[] = {' +
+                          ', '.join(f'{s:.5f}f' for s in scales) + '};')
+        self.emit(bg)
+
+
+def actors():
+    a = MermaidAtlas('mermaid', PREFIXES)
+    a.blanks = True
+
+    def clip(key, name, path=''):
+        a.clip(key, 'anim_level_flying_mermaid_' + name, path)
+
+    a.group('Always')
+    for key, name in [('SplashSmallA', 'splash_small_a'), ('SplashSmallB', 'splash_small_b'),
+                      ('SplashMediumA', 'splash_medium_a'), ('SplashMediumB', 'splash_medium_b'),
+                      ('HipSplashL', 'hip_splash_left'), ('HipSplashR', 'hip_splash_right')]:
+        clip(key, name)
+    clip('Wake', 'merdusa_water', 'Mermaid_Water')
+    # las bombas del avion (en este nivel estan disponibles)
+    a.clip('Bomb', 'anim_weapon_bomb_cuphead', '')
+    a.clip('BombBlast', 'anim_weapon_bomb_explosion', '')
+    a.clip('BombMagnet', 'anim_player_plane_weapon_bomb_ex_a', 'Cuphead')
+    a.clip('BombZap', 'anim_player_plane_weapon_bomb_ex_a', 'Zap')
+
+    a.group('Queen')
+    for key, name in [('Intro', 'intro'), ('Idle', 'idle'), ('YellStart', 'yell_start'),
+                      ('AnticipationLoop', 'yell_anticipation_loop'), ('AnticipationEnd', 'yell_anticipation_end'),
+                      ('YellAttack', 'yell_attack'), ('YellBack', 'yell_back'), ('YellEnd', 'yell_end'),
+                      ('SummonStart', 'summon_start'), ('SummonLoop', 'summon_loop'), ('SummonEnd', 'summon_end'),
+                      ('Tuckdown', 'tuckdown_start'), ('TuckdownLoop', 'tuckdown_loop'), ('Transform', 'transform')]:
+        clip(key, 'mermaid_' + name)
+    clip('YellTop', 'mermaid_yell_attack', 'Overlay')
+    for side in ('Left', 'Right'):
+        clip('Transform' + side, 'mermaid_transform', side + '_Eel')
+        clip('Sink' + side, 'mermaid_eel_sink', side + '_Eel')
+    # pez que sostiene: uno delante y, para algunos cuadros, otra capa por encima de las manos
+    for fish, track in [('Spread', 'SpreadshotFish'), ('Homer', 'HomerFish')]:
+        for key, name in [('Idle', 'fish_idle'), ('Start', 'fish_attack_start'), ('Attack', 'fish_attack'),
+                          ('Repeat', 'fish_attack_repeat'), ('LaunchLoop', 'fish_launch_loop'),
+                          ('Launch', 'fish_launch')]:
+            clip(fish + key, 'mermaid_' + name, track)
+        clip(fish + 'LoopTop', 'mermaid_fish_launch_loop', track + 'Overlay')
+        clip(fish + 'LaunchTop', 'mermaid_fish_launch', track + 'Overlay')
+    clip('FishBody', 'mermaid_fish_launch')
+    clip('SpitFx', 'fish_spit_A', 'Sprite')
+
+    clip('YellWave', 'yell_fx', 'Sprite')
+    for letter in 'ABC':
+        a.clip('Ghost' + letter, f'anim_mermaid_ghost_{letter}_attack', '')
+        a.clip('GhostFly' + letter, f'anim_mermaid_ghost_{letter}_idle', '')
+    a.clip('GhostTail', 'anim_mermaid_ghost_tail_idle', 'Tail')
+    for letter in 'AB':
+        clip('Spread' + letter, 'fish_spread_' + letter, 'Sprite')
+        clip('SpreadPink' + letter, 'fish_spread_pink_' + letter, 'Sprite')
+        clip('SpreadFx' + letter, 'fish_spread_fx_' + letter)
+    clip('HomerSlow', 'fish_homer_slow', 'Sprite')
+    clip('HomerTurn', 'fish_homer_transition', 'Sprite')
+    clip('HomerFast', 'fish_homer_fast', 'Sprite')
+    clip('HomerSpark', 'fish_homer_transition', 'Sparks')
+    clip('JumpSpread', 'fish_a')
+    clip('JumpHomer', 'fish_c')
+
+    for key, name in [('SeaIntro', 'seahorse_intro'), ('SeaIntroLoop', 'seahorse_intro_loop'),
+                      ('SeaSpitStart', 'seahorse_spit_start'), ('SeaSpit', 'seahorse_spit'),
+                      ('SeaDeath', 'seahorse_death'), ('SeaDeathFx', 'seahorse_death_fx')]:
+        clip(key, name)
+    clip('SprayStart', 'seahorse_spit_start', 'FlyingMermaid_Seahorse_Spray')
+    clip('Spray', 'seahorse_spit', 'FlyingMermaid_Seahorse_Spray')
+    clip('SprayEnd', 'seahorse_spray_death', 'FlyingMermaid_Seahorse_Spray')
+    for letter in 'abc':
+        clip('SprayHit' + letter.upper(), 'seahorse_spray_fx_' + letter)
+
+    for letter in 'abcd':
+        clip('Puffer' + letter.upper(), 'pufferfish_' + letter)
+    for letter in 'abcd':
+        clip('PufferDie' + letter.upper(), f'pufferfish_{letter}_death')
+    clip('PufferPoof', 'pufferfish_deathFX')
+
+    for key, name in [('TurtleIntro', 'turtle_intro'), ('TurtleIntroLoop', 'turtle_intro_loop'),
+                      ('TurtleIdle', 'turtle_idle'), ('TurtleShootA', 'turtle_shoot_a'),
+                      ('TurtleShootB', 'turtle_shoot_b'), ('TurtleDeath', 'turtle_death'),
+                      ('TurtleDeathLoop', 'turtle_death_loop'), ('Cannonball', 'turtle_canonball'),
+                      ('CannonBoom', 'turtle_explode_fx')]:
+        clip(key, name)
+    clip('ShootFxFront', 'turtle_shoot_fx', 'Front')
+    clip('ShootFxBack', 'turtle_shoot_fx', 'Back')
+    clip('Spiral', 'turtle_spreashot', 'Sprite')
+    clip('SpiralFlame', 'turtle_spreashot_flame', 'Flame')
+
+    a.group('Merdusa')
+    for key, name in [('MerdusaInit', 'merdusa_init'), ('MerdusaIntro', 'merdusa_intro'),
+                      ('MerdusaIdle', 'merdusa_idle'), ('ZapStart', 'merdusa_zap_start'),
+                      ('ZapLoop', 'merdusa_zap_loop'), ('ZapEnd', 'merdusa_zap_end'),
+                      ('Beam', 'merdusa_lightning_start'), ('MerdusaEasyDeath', 'merdusa_death_loop')]:
+        clip(key, name)
+    clip('BeamBottom', 'merdusa_lightning_start', 'Bottom')
+    for key, name in [('EelIntro', 'eel_intro'), ('EelRise', 'eel_intro_loop'), ('EelIdle', 'eel_idle'),
+                      ('EelAttack', 'eel_attack_start'), ('EelRecover', 'eel_attack_end'),
+                      ('EelLeave', 'eel_leave'), ('EelSink', 'eel_leave_loop'),
+                      ('EelSegmentA', 'eel_body_segment_A'), ('EelSegmentB', 'eel_body_segment_B'),
+                      ('EelHead', 'eel_head_segment'), ('EelShot', 'eel_projectile'),
+                      ('EelShotPink', 'eel_projectile_pink')]:
+        clip(key, name)
+    clip('EelSpark', 'eel_projectile', 'Spark')
+    clip('EelSparkPink', 'eel_projectile_pink', 'Spark')
+
+    a.group('Head')
+    for key, name in [('HeadIdle', 'head_idle'), ('HeadSkull', 'head_snake_attack'),
+                      ('HeadBlastAttack', 'head_eyewave_attack'), ('HeadBoth', 'head_snake_eyewave'),
+                      ('HeadDeath', 'head_death'), ('HeadDeathLoop', 'head_death_loop'),
+                      ('Body', 'body'), ('LeftArm', 'left_arm'), ('RightArm', 'right_arm')]:
+        clip(key, 'merdusa_' + name)
+    clip('Skull', 'bubble_skull')
+    for letter in 'abcd':
+        clip('Bubble' + letter.upper(), 'bubble_small_' + letter)
+    clip('BlastStart', 'head_blast_start')
+    clip('Blast', 'head_blast')
+    for key, name in [('PillarTopA', 'top_a'), ('PillarTopB', 'top_b'), ('PillarBottom', 'bottom'),
+                      ('PillarPlain', 'plain'), ('PillarSingle', 'single')]:
+        a.clip(key, 'anim_level_mermaid_pillar_' + name, '')
+
+    a.emit_scaled()
+
+
+if __name__ == '__main__':
+    actors()
+    background(MermaidAtlas('mermaid', PREFIXES))

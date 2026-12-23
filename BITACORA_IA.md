@@ -43,6 +43,13 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-23 · Claude · Cala Maria dibujada con los sprites de Steam (PC) y limpieza del core
+- Que: el nivel ya no son cajas: decorado por capas, las tres formas, anguilas, invocaciones, proyectiles, K.O. y cueva de coral. En el core, `queen_idle` usa `dt` y el hundimiento de caballito y tortuga comparte `sink_dead`; `MermaidView` lleva los relojes que faltaban para dibujar.
+- Por que: `scene_level_flying_mermaid.unity`, `FlyingMermaidLevel*.cs`, prefabs y `.anim`.
+- Archivos: core/src/levels/mermaid/{fish,head,mod,queen,view,critters}.rs, shared/{ffi_core.h,assets.h,render_mermaid*,mermaid_atlas.h,mermaid_bg_atlas.h}, platforms/pc/{mermaid_assets.cpp,assets.cpp,isle2_mode.h,app_enter.cpp}, tools/{pack_mermaid_atlas,mermaid_bg,mermaid_scene,unity_extract}.py, MAPA.md.
+- Ojo: los atlas no van en git; se regeneran con `python tools/pack_mermaid_atlas.py` en el checkout principal. Compilado y revisado con capturas en Linux (SDL por software); falta probar `build_pc.bat` (MSVC) y jugarlo. Las islas, barcos y corales sueltos salen con un azar propio del dibujo (mismos rangos que Unity, no la misma secuencia).
+- Pruebas: 22/22 de `mermaid`; suite completa 950 bien y 7 que ya fallaban en la base.
+
 ## 2026-12-22 21:05 · Claude · Baronesa: al vencerla quedaba por fuera del castillo
 - Qué: la Baronesa derrotada en la persecución se dibuja antes que el castillo y asoma por arriba; antes tapaba toda la fachada. Es el detalle que reportó Yisus.
 - Por qué: `scene_level_baroness.unity` y `BaronessLevelCastle`: `BaronessPhase2Dead` está en `Default` 0 y el castillo pasa a `Default` 2 al transformarse.
