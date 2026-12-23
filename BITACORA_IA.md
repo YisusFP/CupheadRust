@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-23 11:25 · Claude · Cartel BRAVO! corregido en los assets
+- Qué: `assets/rg_ui_atlas_16.png` del proyecto principal reemplazada, con permiso de Yisus. Cambian solo los cuadros `level_bravo_0022`, `0023` y `0024`: sin restos del sprite vecino y el 23 al derecho.
+- Por qué: pendiente de la entrada anterior; sale de la corrección de `tools/pack_isle1_extras.py`.
+- Archivos: `assets/rg_ui_atlas_16.png` (ignorada por git); la anterior quedó en `assets/rg_ui_atlas_16.png.bak`.
+- Decisiones: mismos rectángulos, así que `shared/rg_ui_atlas.h` no cambia y no hay que recompilar en PC.
+- Descartado: nada.
+- Verificado: fuera de esos tres cuadros la página es idéntica pixel a pixel.
+- Estado: aplicado en los assets.
+- Pendiente: PSP usa `rg_ui_atlas_16.gu`, que hay que regenerar para que tome el cambio.
+
 ## 2026-12-23 02:40 · Claude · Perilous Piers: segunda pasada contra los sprites de las trazas
 - Qué: los efectos y capas de Animator se congelan con el parry; las balas del percebe giran en un sentido u otro al azar; la langosta reaparece sin reiniciar su Idle; explosiones, burbujas y trozos se interpolan en pantallas de más de 60 Hz. En `pack_isle1_extras.py`, el cartel BRAVO! ya no arrastra pedazos del sprite vecino ni espejea el cuadro 23.
 - Por qué: los `_av.jsonl` de las trazas 3_1 traen por cuadro el sprite, la capa, el volteo y la caja de cada objeto. `HarbourPlatformingLevelBarnacleShot.cs` (parámetro `Speed`: signo al azar por 0.9-1.1); `Animator.Play` no reinicia el estado que ya suena; `settingsRaw` 69 = guardado volteado en el atlas de Unity.
