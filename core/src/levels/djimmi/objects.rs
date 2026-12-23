@@ -55,6 +55,7 @@ pub struct Half {
     pub x: f32,
     pub y: f32,
     pub wait: f32,
+    pub t: f32,
 }
 
 impl Slot for Half {
@@ -68,6 +69,8 @@ impl Slot for Half {
 pub struct Column {
     pub on: bool,
     pub heads: u8,
+    /// Numero fijo de la columna para el dibujo: sentido de giro y base.
+    pub look: u8,
     pub x: f32,
     pub hp: [f32; 5],
     /// Rebotador que va por el pasillo de la izquierda (posicion relativa a la columna).
@@ -111,6 +114,7 @@ pub struct Coffin {
     pub heart_wait: f32,
     /// Reloj de la animacion de ataque (< 0 = sin atacar).
     pub attack_t: f32,
+    pub idle_t: f32,
     pub mummy_wait: f32,
     pub spawned: u16,
 }
@@ -131,6 +135,9 @@ pub struct Hat {
     pub wait: f32,
     /// Grados de la primera boca; las otras van a -180, +270 y -270.
     pub rot: f32,
+    /// Segundos desde que aparecio y desde el ultimo disparo (< 0 = ninguno).
+    pub t: f32,
+    pub shot_t: f32,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -147,8 +154,10 @@ pub struct Marionette {
     pub pink_at: u8,
     pub sub_wait: f32,
     pub sub_up: bool,
-    /// Reloj del clip de reposo.
+    /// Reloj del clip de reposo; tras una rafaga empieza en negativo, por los clips que la cierran.
     pub idle_t: f32,
+    /// Segundos disparando.
+    pub aim_t: f32,
 }
 
 /// Titere pequeno de la ruta secreta (FlyingGenieLevelTinyMarionette).
@@ -162,6 +171,7 @@ pub struct Tiny {
     pub sy: f32,
     pub hp: f32,
     pub t: f32,
+    pub flash: f32,
     /// Direccion del proximo tiro (0..8, de 45 en 45 grados).
     pub aim: u8,
     pub cue: Cue,
@@ -172,6 +182,8 @@ pub struct Pyramid {
     pub x: f32,
     pub y: f32,
     pub beams: [Beam; 4],
+    /// Segundos desde que se apagaron (el ojo todavia se esta cerrando).
+    pub off_t: f32,
 }
 
 /// Anillo del ojo: el principal avanza invisible y deja un anillo quieto que es el que dana.
@@ -183,6 +195,7 @@ pub struct Ring {
     pub vx: f32,
     pub vy: f32,
     pub angle: f32,
+    /// Segundos desde que salio del ojo.
     pub t: f32,
     pub drop: bool,
     pub dx: f32,
@@ -214,4 +227,6 @@ pub struct Treasure {
     pub skull_wait: f32,
     pub skull_t: f32,
     pub skulls: u8,
+    /// Reloj de `chest_idle`.
+    pub idle_t: f32,
 }

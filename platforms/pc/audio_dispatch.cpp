@@ -68,16 +68,21 @@ Cues isle2_cues(const GameState &state, const SoundBank &bank)
         c.stage = v.stage;
         c.pieces(v);
         c.plane = true;
-        c.shrunk = v.plane_shrunk!=0;
-        c.psfx = v.psfx;
-        c.cue(0,v.stage==1 && last.stage!=1);
-        c.cue(1,spawn(12));
-        c.cue(2,spawn(6));
-        c.cue(3,spawn(2));
-        c.cue(4,spawn(16));
-        c.cue(5,spawn(4));
-        c.cue(6,spawn(19) || spawn(23));
-        c.cue(7,spawn(25));
+        c.shrunk = v.plane.flags & PLANE_SHRUNK;
+        c.psfx = v.plane.psfx;
+        // las piramides que disparan se cuentan donde no hay ninguna pieza
+        constexpr int RAYS = 63;
+        for (const DjimmiPyramid &p : v.pyramids)
+            c.count[RAYS] += p.beam_t >= 0;
+        const auto enters = [&](int stage) { return v.stage==stage && last.stage!=stage; };
+        c.cue(0,enters(DJIMMI_TREASURE));
+        c.cue(1,spawn(DJIMMI_SKULL));
+        c.cue(2,spawn(DJIMMI_SWORD));
+        c.cue(3,enters(DJIMMI_COFFIN));
+        c.cue(4,spawn(DJIMMI_MUMMY));
+        c.cue(5,enters(DJIMMI_MORPH));
+        c.cue(6,spawn(DJIMMI_GHOST) || spawn(DJIMMI_TINY_SHOT));
+        c.cue(7,spawn(RAYS));
         break;
     }
     case LEVEL_WALLY:

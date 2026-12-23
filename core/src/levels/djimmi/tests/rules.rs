@@ -10,7 +10,7 @@ fn state_fits_and_view_is_filled() {
     let st = fresh(DIFF_NORMAL);
     let mut v = core::mem::MaybeUninit::<DjimmiView>::uninit();
     assert_eq!(crate::djimmi_view(&st, v.as_mut_ptr()), 1);
-    assert_eq!(unsafe { v.assume_init() }.boss_max_hp, 2600.0);
+    assert_eq!(unsafe { v.assume_init() }.max_hp, 2600.0);
     assert_eq!(crate::djimmi_view(&st, core::ptr::null_mut()), 0);
     assert!(hooks(LEVEL_DJIMMI).is_some());
 }

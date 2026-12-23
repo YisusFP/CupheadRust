@@ -1,4 +1,5 @@
 //! Arnes: un cuadro en el mismo orden en que `update.rs` llamara al nivel de avion.
+mod clips;
 mod fight;
 mod phases;
 mod rules;

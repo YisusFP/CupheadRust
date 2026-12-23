@@ -1,11 +1,13 @@
 //! Estado vivo de la pelea (vive en `GameState.level_data`). Plano, `Copy` y sin punteros salvo `props`.
+use super::fx::FxRing;
 pub use super::objects::*;
 use super::props::{self, Props};
+use crate::levels::boss::Bursts;
 use crate::levels::common::{BossLife, Cue, PatternDeck, Pool, Proj};
 use crate::levels::pattern::DeckMode;
 use crate::plane::fight::PlaneRig;
 
-pub const MAX_SHOTS: usize = 40;
+pub const MAX_SHOTS: usize = 35;
 pub const MAX_SWORDS: usize = 8;
 pub const MAX_SPHINX: usize = 3;
 pub const MAX_HALVES: usize = 4;
@@ -89,6 +91,10 @@ pub struct DjimmiState {
     pub ring_t: f32,
     /// Ultimo objetivo tocado por `circle_hits` (para `apply_damage` de la tabla de enganches).
     pub last_target: u8,
+    /// Etapa en la que cayo.
+    pub died_in: Stage,
+    pub fx: FxRing,
+    pub bursts: Bursts,
 }
 
 impl DjimmiState {
@@ -135,6 +141,9 @@ impl DjimmiState {
             ring_wait: 0.0,
             ring_t: -1.0,
             last_target: u8::MAX,
+            died_in: Stage::Intro,
+            fx: FxRing::default(),
+            bursts: Bursts::default(),
         }
     }
 

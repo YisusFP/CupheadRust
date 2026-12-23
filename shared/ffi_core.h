@@ -1492,48 +1492,6 @@ struct BaronessView
 };
 static_assert(sizeof(BaronessView) == 1776, "FFI BaronessView size mismatch");
 
-// --- Djimmi the Great (core/src/levels/djimmi/view.rs) ---
-constexpr size_t DJIMMI_MAX_PIECES = 160;
-struct DjimmiPiece
-{
-    float x;
-    float y;
-    float half_w;
-    float half_h;
-    float angle;
-    float t;
-    uint8_t kind;
-    uint8_t variant;
-    uint8_t pink;
-    uint8_t flash;
-};
-static_assert(sizeof(DjimmiPiece) == 28, "FFI DjimmiPiece size mismatch");
-
-struct DjimmiView
-{
-    float boss_x;
-    float boss_y;
-    float boss_hp;
-    float boss_max_hp;
-    float stage_t;
-    float plane_x;
-    float plane_y;
-    float plane_rotation;
-    float plane_anim_t;
-    uint32_t psfx;
-    uint8_t stage;
-    uint8_t phase;
-    uint8_t plane_anim;
-    uint8_t plane_health;
-    uint8_t plane_shrunk;
-    uint8_t plane_invulnerable;
-    uint8_t plane_hidden;
-    uint8_t pyramids_clockwise;
-    uint16_t n_pieces;
-    DjimmiPiece pieces[DJIMMI_MAX_PIECES];
-};
-static_assert(sizeof(DjimmiView) == 4532, "FFI DjimmiView size mismatch");
-
 // --- El avion en los niveles sobre plane::fight (core/src/plane/view.rs). Se dibuja con render_plane.h ---
 constexpr size_t PLANE_MAX_SHOTS = 23;
 enum PlaneShotKind : uint8_t { PLANE_SHOT_NONE, PLANE_SHOT_EX, PLANE_SHOT_BOMB, PLANE_SHOT_BOOM, PLANE_SHOT_BOMB_EX };
@@ -1582,6 +1540,142 @@ struct PlaneView
     PlaneShot shots[PLANE_MAX_SHOTS];
 };
 static_assert(sizeof(PlaneView) == 64 + 20 * PLANE_MAX_SHOTS, "FFI PlaneView size mismatch");
+
+// --- Djimmi the Great (core/src/levels/djimmi/view.rs) ---
+constexpr size_t DJIMMI_MAX_PIECES = 67;
+constexpr int DJIMMI_COLUMNS = 4, DJIMMI_PYRAMIDS = 3;
+enum DjimmiStage : uint8_t
+{
+    DJIMMI_INTRO, DJIMMI_TREASURE, DJIMMI_TREASURE_EXIT, DJIMMI_PILLARS, DJIMMI_COFFIN, DJIMMI_COFFIN_EXIT,
+    DJIMMI_TO_PUPPET, DJIMMI_MORPH, DJIMMI_MARIONETTE, DJIMMI_PUPPET_LEAVE, DJIMMI_GIANT_INTRO, DJIMMI_GIANT, DJIMMI_DEAD
+};
+// anim::Clip y los clips del sarcofago, el goop, el sombrero y el titere pequeno.
+enum DjimmiClip : uint8_t
+{
+    DJIMMI_HIDDEN, DJIMMI_WAIT, DJIMMI_APPEAR, DJIMMI_APPEAR_END, DJIMMI_IDLE, DJIMMI_CHEST_IN, DJIMMI_CHEST_IDLE,
+    DJIMMI_SKULL_SPIT, DJIMMI_CHEST_OUT, DJIMMI_MEDITATE, DJIMMI_HEAD_TURN, DJIMMI_HEAD_ROLL, DJIMMI_MORPHING,
+    DJIMMI_PUPPET_IN, DJIMMI_PUPPET_IDLE, DJIMMI_AIM_IN, DJIMMI_AIM, DJIMMI_AIM_OUT, DJIMMI_PUPPET_DEATH,
+    DJIMMI_HAND_PUPPET, DJIMMI_HAND_PUPPET_LOOP, DJIMMI_GIANT_IN, DJIMMI_GIANT_SETTLE, DJIMMI_GIANT_IDLE,
+    DJIMMI_GIANT_ATTACK, DJIMMI_GIANT_DEATH, DJIMMI_CLIPS
+};
+enum DjimmiTomb : uint8_t
+{
+    DJIMMI_TOMB_OFF, DJIMMI_TOMB_FALLING, DJIMMI_TOMB_LAND, DJIMMI_TOMB_OPEN, DJIMMI_TOMB_LOOP, DJIMMI_TOMB_CLOSE,
+    DJIMMI_TOMB_CRY
+};
+enum DjimmiGoop : uint8_t
+{
+    DJIMMI_GOOP_OFF, DJIMMI_GOOP_IN, DJIMMI_GOOP_IDLE, DJIMMI_GOOP_ATTACK, DJIMMI_GOOP_DEATH
+};
+enum DjimmiHat : uint8_t { DJIMMI_HAT_IDLE, DJIMMI_HAT_IN, DJIMMI_HAT_ATTACK, DJIMMI_HAT_BOIL, DJIMMI_HAT_OUT };
+enum DjimmiTiny : uint8_t
+{
+    DJIMMI_TINY_IN, DJIMMI_TINY_DANCE, DJIMMI_TINY_WARN_UP, DJIMMI_TINY_WARN_DOWN, DJIMMI_TINY_AIM, DJIMMI_TINY_SHOOT,
+    DJIMMI_TINY_TURN_DOWN, DJIMMI_TINY_TURN_UP, DJIMMI_TINY_DEATH, DJIMMI_TINY_DEAD
+};
+// DjimmiPiece::kind
+enum DjimmiKind : uint8_t
+{
+    DJIMMI_GEM = 1, DJIMMI_GEM_BIG, DJIMMI_CAT, DJIMMI_SKULL, DJIMMI_GHOST, DJIMMI_STREAM, DJIMMI_CHILD, DJIMMI_EYE,
+    DJIMMI_TINY_SHOT,
+    DJIMMI_SWORD = 16, DJIMMI_SPHINX, DJIMMI_HALF, DJIMMI_MUMMY, DJIMMI_RING,
+    DJIMMI_HEAD_POP = 40, DJIMMI_MUMMY_POP, DJIMMI_STREAM_TAIL
+};
+
+struct DjimmiPiece
+{
+    float x;
+    float y;
+    float vx;
+    float vy;
+    float angle; // radianes
+    float t;
+    uint8_t kind;
+    uint8_t look;
+    uint8_t pink;
+    uint8_t flash;
+};
+static_assert(sizeof(DjimmiPiece) == 28, "FFI DjimmiPiece size mismatch");
+
+struct DjimmiColumn
+{
+    float x;
+    float saw_x;
+    float saw_y;
+    uint8_t on;
+    uint8_t saw;
+    uint8_t heads; // bit i: el bloque i (0 = arriba) es una cabeza
+    uint8_t alive;
+    uint8_t look;
+    uint8_t _pad[3];
+};
+static_assert(sizeof(DjimmiColumn) == 20, "FFI DjimmiColumn size mismatch");
+
+struct DjimmiPyramid
+{
+    float x;
+    float y;
+    float beam_t; // < 0 = ojo cerrado
+};
+
+struct DjimmiView
+{
+    float x;
+    float y;
+    float clip_t;
+    float alpha;
+    float carpet_x;
+    float carpet_y;
+    float carpet_alpha;
+    float smoke_t;
+    float spiral_t;
+    float spiral_out;
+    float hands_t;
+    float orbit_t;
+    float beam_warning;
+    float beam_time;
+    float hiero_y;
+    float brick_y;
+    float wall_speed;
+    float tomb_x;
+    float tomb_y;
+    float tomb_t;
+    float goop_x;
+    float goop_y;
+    float goop_t;
+    float hat_x;
+    float hat_y;
+    float hat_t;
+    float tiny_x;
+    float tiny_y;
+    float tiny_t;
+    float hp;
+    float max_hp;
+    float hit_flash;
+    float thresholds[3];
+    float stage_t;
+    uint8_t stage;
+    uint8_t clip;
+    uint8_t tomb;
+    uint8_t goop;
+    uint8_t hat_on;
+    uint8_t hat;
+    uint8_t tiny_on;
+    uint8_t tiny;
+    uint8_t tiny_look;
+    uint8_t tiny_flip;
+    uint8_t tiny_flash;
+    uint8_t skipped;
+    uint8_t died_in;
+    uint8_t dead;
+    uint8_t n_pieces;
+    uint8_t _pad;
+    DjimmiPyramid pyramids[DJIMMI_PYRAMIDS];
+    DjimmiColumn columns[DJIMMI_COLUMNS];
+    PlaneView plane;
+    DjimmiPiece pieces[DJIMMI_MAX_PIECES];
+};
+static_assert(sizeof(DjimmiView) == 276 + sizeof(PlaneView) + 28 * DJIMMI_MAX_PIECES, "FFI DjimmiView size mismatch");
 
 // --- Wally Warbles (core/src/levels/wally/view.rs) ---
 constexpr size_t WALLY_MAX_PIECES = 80;

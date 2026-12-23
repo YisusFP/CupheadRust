@@ -58,6 +58,7 @@ pub fn step(g: &mut DjimmiState, dt: f32) {
     } else {
         g.coffin.heart_wait -= dt;
     }
+    g.coffin.idle_t = if intro || g.coffin.attack_t >= 0.0 { 0.0 } else { g.coffin.idle_t + dt };
     let p = g.props;
     g.coffin.mummy_wait -= dt;
     if g.coffin.mummy_wait <= 0.0 {

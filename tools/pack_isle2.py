@@ -39,6 +39,9 @@ class Atlas:
         self.prefixes = prefixes
         self.scanned = False
         self.blanks = False  # True: un cuadro sin sprite se queda vacio en vez de repetir el anterior
+        self.half = r'genie_bg_\d+'  # sprites que se guardan a media resolucion
+        self.groups = []  # (nombre, primer clip): paginas QOI que se cargan y liberan por fase
+        self.extra = []  # lineas sueltas para el header (tablas de curvas y mascaras)
         self.textures = build_guid_map()
 
     def resolve(self, guid):
@@ -57,7 +60,7 @@ class Atlas:
         if name not in self.images:
             if len(self.sheets) > 12:
                 self.sheets.clear()
-            scale = 0.5 if re.fullmatch(r'genie_bg_\d+', name) else 1.0
+            scale = 0.5 if re.fullmatch(self.half, name) else 1.0
             img, x, _, _, top = load_sprite(name, self.textures, self.sheets, scale)
             x, top = x*scale, top*scale
             self.images[name] = dict(name=name, img=img, w=img.width, h=img.height,
@@ -71,6 +74,31 @@ class Atlas:
         self.items.extend(frames)
         a = frames[0]
         print(key, len(frames), a['name'], a['w'], a['h'], a['ox'], a['oy'])
+
+    def group(self, name):
+        self.groups.append((name, len(self.anims)))
+
+    def curve(self, name, path):
+        """Curva de posicion de un hijo: un punto por cuadro del clip."""
+        src = (UNITY / 'AnimationClip' / (name + '.anim')).read_text(encoding='utf8')
+        block = src.split('m_PositionCurves:')[1].split('  m_ScaleCurves')[0]
+        for part in block.split('  - curve:')[1:]:
+            if re.search(r'^    path: ?(.*)$', part, re.M)[1].strip() == path:
+                keys = [tuple(map(float, k)) for k in
+                        re.findall(r'time: (\S+)\s+value: \{x: (\S+), y: (\S+), z', part)]
+                fps = float(re.search(r'm_SampleRate: ([\d.]+)', src)[1])
+                stop = float(re.search(r'm_StopTime: ([\d.]+)', src)[1])
+                return [next(k[1:] for k in reversed(keys) if k[0] <= i / fps + 1e-4 or k is keys[0])
+                        for i in range(round(stop * fps))]
+        raise KeyError(path)
+
+    def moved(self, first, points):
+        """Mete en el pivote de los clips desde `first` la curva de posicion de su objeto."""
+        for _, start, count, *_ in self.anims[first:]:
+            for i in range(count):
+                x, y = points[i % len(points)]
+                a = self.items[start + i]
+                self.items[start + i] = dict(a, ox=a['ox'] + round(x), oy=a['oy'] - round(y))
 
     def clip(self, key, name, track=0, stride=1):
         src = (UNITY / 'AnimationClip' / (name + '.anim')).read_text(encoding='utf8')
@@ -109,12 +137,39 @@ class Atlas:
         self.images[key] = dict(name=key, img=image, w=w, h=h, ox=-w//2, oy=-h//2)
         self.add(key, [key])
 
+    def pack_groups(self):
+        """Paginas por grupo; un sprite que sale en varios grupos va al primero, que siempre esta cargado."""
+        ends = [first for _, first in self.groups[1:]] + [len(self.anims)]
+        home, unique = {}, {}
+        for g, ((_, first), end) in enumerate(zip(self.groups, ends)):
+            for _, start, count, *_ in self.anims[first:end]:
+                for a in self.items[start:start + count]:
+                    home[a['name']] = g if home.get(a['name'], g) == g else 0
+                    unique[a['name']] = a
+        pages, counts = [], []
+        for g in range(len(self.groups)):
+            mine = [a for name, a in unique.items() if home[name] == g]
+            packed = pack_items_multipage(mine, 2048) if mine else []
+            for a in mine:
+                a['page'] += len(pages)
+            pages += packed
+            counts.append(len(packed))
+            print('grupo', self.groups[g][0], len(mine), 'sprites', len(packed), 'paginas')
+        for a in self.items:
+            a.update({k: unique[a['name']][k] for k in ('page', 'ax', 'ay')})
+        return pages, counts
+
     def emit(self, bg=False):
         stem = self.boss + ('_bg' if bg else '') + '_atlas'
-        pages = pack_items_multipage(self.items, 2048)
-        assert len(pages) <= 32 and len(self.items) < 65536
+        pages, counts = self.pack_groups() if self.groups else (pack_items_multipage(self.items, 2048), [])
+        assert (len(pages) <= 64 if counts else len(pages) <= 32) and len(self.items) < 65536
         for i, page in enumerate(pages):
             page.save(ROOT / 'assets' / f'{stem}_{i}.png', compress_level=2)
+        if counts:
+            names = [str(ROOT / 'assets' / f'{stem}_{i}.png') for i in range(len(pages))]
+            subprocess.run([os.environ.get('PNG2QOI', str(ROOT / 'tools/png2qoi.exe')), *names], check=True)
+            for name in names:
+                os.remove(name)
         ns = self.boss + ('_bg' if bg else '_art')
         lines = ['#pragma once', '#include "atlas_types.h"', f'// tools/pack_{self.boss}_atlas.py',
                  'namespace ' + ns + ' {', f'constexpr int pages = {len(pages)};',
@@ -125,10 +180,20 @@ class Atlas:
         lines += ['};', 'static constexpr SpriteFrame frames[] = {']
         for a in self.items:
             lines.append('    {{ {page}, {ax}, {ay}, {w}, {h}, {ox}, {oy} }}, // {name}'.format(**a))
-        lines += ['};', '}', '']
+        lines.append('};')
+        if counts:
+            firsts = [sum(counts[:i]) for i in range(len(counts))]
+            of_clip = [sum(i >= first for _, first in self.groups) - 1 for i in range(len(self.anims))]
+            lines += ['enum Group { ' + ', '.join(g for g, _ in self.groups) + ', GROUPS };',
+                      f'static constexpr int group_first[] = {{{", ".join(map(str, firsts))}}};',
+                      f'static constexpr int group_count[] = {{{", ".join(map(str, counts))}}};',
+                      f'static constexpr uint8_t clip_group[] = {{{", ".join(map(str, of_clip))}}};']
+        lines += [*self.extra, '}', '']
         (ROOT / 'shared' / (stem + '.h')).write_text('\n'.join(lines), encoding='utf8')
         print(stem, len(pages), 'pages')
         self.items.clear()
         self.anims.clear()
+        self.groups.clear()
+        self.extra.clear()
         self.images.clear()
         self.sheets.clear()

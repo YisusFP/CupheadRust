@@ -9,7 +9,7 @@
 //!
 //! Sin `Vec` y `Copy`: cabe en `GameState.level_data`.
 #![allow(dead_code)] // biblioteca: no todos los jefes usan todas las piezas todavia
-use super::rand::rand_range;
+use super::rand::{rand_bool, rand_range};
 use crate::types::*;
 
 /// Fases maximas que reconoce `BossLife` (3 umbrales).
@@ -176,6 +176,38 @@ impl BossLife {
         e.hp = self.hp;
         e.max_hp = self.max_hp;
         e.phase = self.phase;
+    }
+}
+
+/// `LevelBossDeathExploder` fuera del K.O.: una explosion cada 0.3 s, con sacudida, mientras un jefe se va.
+#[derive(Clone, Copy, Default)]
+pub struct Bursts {
+    wait: f32,
+}
+
+impl Bursts {
+    pub fn start(&mut self) {
+        self.wait = 0.0;
+    }
+
+    /// `(x, y)` es el centro y `radius` el del componente. Usa `vfx_rng`: no cambia la pelea. True si estallo una (el
+    /// `HitFlash` del objeto, si tiene, se enciende con ella).
+    pub fn step(&mut self, state: &mut GameState, (x, y): (f32, f32), radius: f32, dt: f32) -> bool {
+        self.wait -= dt;
+        if self.wait > 1e-4 {
+            return false;
+        }
+        self.wait = super::seq::uwait(KO_BURST_PERIOD);
+        // GetRandomPoint: Random.Range(-1, 1) entero solo da -1 y 0
+        let rng = &mut state.vfx_rng;
+        let (dx, dy) = (-(rand_bool(rng) as u8 as f32), -(rand_bool(rng) as u8 as f32));
+        let mut reach = 2.0 * radius * rand_range(rng, 0.0, 1.0);
+        if dx * dy != 0.0 {
+            reach *= core::f32::consts::FRAC_1_SQRT_2;
+        }
+        crate::vfx::spawn_vfx(state, VFX_BOSS_EXPLO, 0, x + dx * reach, y + dy * reach, 0.0, 0.0, 0.0, 0.0, 1);
+        crate::vfx::trigger_shake(state, 10.0, 0.4);
+        true
     }
 }
 

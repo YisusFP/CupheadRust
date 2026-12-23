@@ -278,7 +278,9 @@ impl WallyState {
 
     pub(super) fn step_fall(&mut self, state: &mut GameState, dt: f32) {
         self.anim.step(&mut state.rng, dt);
-        self.bursts.step(state, (self.x, self.y + BIRD_BURST.0), BIRD_BURST.1, dt);
+        if self.bursts.step(state, (self.x, self.y + BIRD_BURST.0), BIRD_BURST.1, dt) {
+            state.enemy.hit_flash = HIT_FLASH_TIME;
+        }
         if self.anim.event(Clip::Death, EXPLODED) {
             self.spawn_son(&mut state.rng);
         }

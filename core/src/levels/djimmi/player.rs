@@ -1,19 +1,17 @@
 //! Adaptador de Djimmi sobre el arnes compartido `crate::plane::fight`.
 use super::consts::*;
 use super::state::*;
-use super::{game, game_ref, hits, targets};
+use super::{anim_props, game, game_ref, hits, targets};
 use crate::plane::fight::{self, PlaneBoss, PlaneRig, Probe};
 use crate::plane::{PlaneBounds, SCREEN_BOUNDS};
 use crate::types::*;
 
-/// Bordes del avion: en las columnas entran el techo y el suelo del escenario.
+/// Bordes del avion: en las columnas lo empujan el techo y el suelo del escenario.
 pub fn bounds(g: &DjimmiState) -> PlaneBounds {
+    let (hiero_y, brick_y) = anim_props::walls(g);
     let mut b = SCREEN_BOUNDS;
-    if g.stage == Stage::Pillars {
-        let k = g.st.min(1.0);
-        b.ground += (PILLAR_FLOOR - b.ground) * k;
-        b.ceiling += (PILLAR_CEILING - b.ceiling) * k;
-    }
+    b.ceiling = b.ceiling.min(hiero_y + HIERO_EDGE);
+    b.ground = b.ground.max(brick_y + BRICK_EDGE);
     b
 }
 
@@ -118,6 +116,6 @@ pub fn end_frame(state: &mut GameState, dt: f32) {
     game(state).rig.end_frame(meter, dt);
 }
 
-pub(super) fn update_bullets(state: &mut GameState, dt: f32) {
+pub fn update_bullets(state: &mut GameState, dt: f32) {
     fight::update_bullets::<DjimmiBoss>(state, dt);
 }

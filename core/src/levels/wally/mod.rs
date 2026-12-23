@@ -18,6 +18,7 @@
 //! - los pajaritos no disparan (`Shoot()` esta vacio en el C#); el ultimo de cada tanda es rosa;
 //! - Simple y Expert no tienen traza: usan los mismos clips y sus valores del C#;
 //! - las torretas (`active = false` siempre) no se portan.
+use super::boss::{Bursts, HIT_FLASH_TIME};
 use super::common::*;
 use super::platform::Ease;
 use super::seq::uwait;
@@ -43,7 +44,7 @@ mod stretcher;
 mod tests;
 mod view;
 use anim::BirdAnim;
-use fx::{Bursts, FxRing};
+use fx::FxRing;
 use heart::HeartPart;
 pub use hits::{apply_damage, circle_hits, hits_player, target_damageable, try_parry, vulnerable};
 use house::House;
@@ -121,10 +122,6 @@ fn game(state: &mut GameState) -> &mut WallyState {
 fn game_ref(state: &GameState) -> &WallyState {
     debug_assert_eq!(state.level_id, LEVEL_WALLY);
     unsafe { &*state.level_data.as_ptr().cast::<WallyState>() }
-}
-
-fn boom(state: &mut GameState, x: f32, y: f32) {
-    crate::vfx::spawn_vfx(state, VFX_BOSS_EXPLO, 0, x, y, 0.0, 0.0, 0.0, 0.0, 1);
 }
 
 /// Cuenta atras de una espera; true en el cuadro en que vence (o si ya vencio).

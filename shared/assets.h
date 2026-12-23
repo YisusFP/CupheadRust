@@ -43,7 +43,8 @@ struct Sprite
 
 struct Assets
 {
-    Sprite isle2[32], isle2_bg[32]; // banco compartido, solo el nivel activo
+    Sprite isle2[64], isle2_bg[32]; // banco compartido, solo el nivel activo
+    Sprite isle2_loop; // cuadro actual de un fondo animado en JPEG (platforms/pc/jpeg_loop.h)
     Sprite cuphead[CUPHEAD_ATLAS_PAGES + 1]; // +1: Intro_Scared (player_scared_atlas.h, solo The Devil)
     Sprite hud;
     Sprite veggies_bg; // atlas unico 2048x2048 con las 12 capas de paralaje, 7 nubes y columpio
@@ -257,6 +258,10 @@ void blimp_assets_reset(Assets &assets);
 void flower_assets_initial(SDL_Renderer *r, Assets &assets);
 void flower_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void flower_assets_reset(Assets &assets);
+// Djimmi: lo mismo, mas su desierto animado (jpeg_loop.cpp).
+void djimmi_assets_initial(SDL_Renderer *r, Assets &assets);
+void djimmi_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
+void djimmi_assets_reset(Assets &assets);
 
 SoundBank load_sound_bank();
 void free_sound_bank(SoundBank &bank);

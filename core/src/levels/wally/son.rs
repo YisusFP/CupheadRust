@@ -191,7 +191,9 @@ impl WallyState {
             return self.step_son_fight(player, dt);
         }
         self.son.step_clip(dt);
-        self.bursts.step(state, (self.son.x, self.son.y + SON_BURST.0), SON_BURST.1, dt);
+        if self.bursts.step(state, (self.son.x, self.son.y + SON_BURST.0), SON_BURST.1, dt) {
+            state.enemy.hit_flash = HIT_FLASH_TIME;
+        }
         if self.son.st == DYING && self.son.t >= DEATH_WAIT {
             let edge = if self.son.x > 0.0 { EXIT_X } else { -EXIT_X };
             self.son.x_leg = Leg::new(self.son.x, edge, self.props().son.leave);

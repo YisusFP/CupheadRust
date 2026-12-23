@@ -1,9 +1,12 @@
 //! Djimmi the Great (FlyingGenieLevel*.cs y LevelProperties.FlyingGenie), nivel de avion de la isla 2.
 //! Fases: cofre (espadas, joyas, esfinges), columnas, sarcofago con momias, marioneta de Cuphead y
-//! Djimmi gigante con piramides y rayos. El enganche con `update.rs` esta pendiente (BITACORA_IA.md).
+//! Djimmi gigante con piramides y rayos.
+mod anim;
+mod anim_props;
 mod coffin;
 mod consts;
 mod director;
+mod fx;
 mod giant;
 mod hits;
 mod marionette;
@@ -11,7 +14,6 @@ mod objects;
 mod pillars;
 mod player;
 mod props;
-mod pweapons;
 mod shots;
 mod state;
 mod targets;
@@ -20,12 +22,10 @@ mod tests;
 mod treasure;
 mod view;
 
-// Superficie que `update.rs` y `combat.rs` conectaran al fusionar los jefes de avion.
-pub use player::{begin_frame, combat, end_frame, hits_player, step_plane, step_super_paused, super_paused, try_parry};
-pub use pweapons::update as update_bullets;
+pub use player::{
+    begin_frame, combat, end_frame, hits_player, step_plane, step_super_paused, super_paused, try_parry, update_bullets,
+};
 pub use view::DjimmiView;
-#[allow(unused_imports)]
-pub use view::{MAX_PIECES, PieceKind, ViewPiece};
 
 use crate::types::*;
 use state::DjimmiState;
@@ -75,8 +75,13 @@ fn sync(state: &mut GameState) {
     state.enemy.hit_flash = flash;
 }
 
+/// Tarjetas del principio. `Level.Started` llega con WALLOP!, asi que la pelea ya corre mientras sale el cartel.
 pub fn update_intro(state: &mut GameState, dt: f32) {
-    player::update_intro(state, dt);
+    if state.intro_state == INTRO_STATE_SPAWN {
+        update(state, dt);
+    } else {
+        player::update_intro(state, dt);
+    }
 }
 
 /// Un cuadro del jefe.
@@ -96,6 +101,7 @@ pub fn update(state: &mut GameState, dt: f32) {
         state.anim_time = state.death_timer;
         state.death_progress = death_progress(state);
     }
+    director::leaving_bursts(state, dt);
     let g = game_ref(state);
     let (mut life, x, y) = (g.life, g.bx, g.by);
     life.tick(state, dt, x, y);

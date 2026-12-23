@@ -43,6 +43,33 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 17:10 · Claude · Pulido visual y de código de Djimmi en PC
+- Qué: Djimmi se dibuja con las capas, animaciones y efectos de la escena de Unity, y el core da el estado de cada Animator en vez de que C++ lo adivine.
+- Por qué: Yisus no estaba conforme con la base visual de `1075c56`. Referencias: `scene_level_flying_genie.unity`, sus prefabs, controladores y clips, `FlyingGenieLevel*.cs`, y los sprites y transforms grabados en `trace_flyinggenie_20261221_{213639,213900,214216,214623}`.
+- Corrige mi calibración anterior (`7b9ef14`):
+  - La marioneta estaba 75 px más arriba que en Steam (`morphRoot` es -100, no -25), con su caja y sus disparos.
+  - La caja durante la hipnosis y la transformación ahora sigue a los clips; antes era una sola.
+  - Las joyas pequeñas salen de `Random.Range(2, 9)`: 2 es una copa grande, y yo repartía anillos y gemas en su lugar. La rosa mide 20.9, no 22.8.
+  - Las momias no morían al quedarse sin vida.
+  - La segunda ráfaga de la marioneta empieza a los 160 cuadros de reposo, y el anillo del gigante espera el fin de la vuelta de `giant_idle`.
+  - La pelea arranca con WALLOP!, como en Beppi, Baroness y Grim. El cofre espera el fin de la calavera antes de cerrarse. El títere pequeño rebota 100 px al soltarse.
+- Corregido en el dibujo:
+  - Fondo: cielo, montañas y bosque se desplazan; el desierto va con sus 288 cuadros a 24 fps y en su sentido (antes 6 fps, media resolución y al revés); ciclo de sol y sombra de 12 s; palmeras en primer plano; techo y suelo que entran y salen en las columnas.
+  - Cofre: humo y alfombra de la entrada; espadas, joyas y esfinges salen entre la caja y la tapa; diez joyas distintas; esfinge que se parte; calavera con llamas.
+  - Columnas: bloques y cabezas en el orden real, girando en sentidos alternos, con su versión en sombra; sierras cortadas por el muro.
+  - Sarcófago: el espacio se ve por el hueco y no en toda la pantalla; el goop y las momias se funden con ese hueco; confeti, estrellas y salida llorando.
+  - Marioneta: espiral de la hipnosis, transformación completa, chispas, sombrero que avisa, dispara y se cierra.
+  - Ruta secreta: la mano con los cuatro títeres, y el pequeño con su aviso, giro de cabeza, chispas y muerte.
+  - Gigante: las dos manos en su sitio (una delante del avión), ojos de las pirámides, rayos llenos de espacio, estela de anillos y muerte en bucle. Tras el K.O. las pirámides siguen girando sin dañar.
+- Agregado: interpolación entre cuadros; explosiones mientras se van el sarcófago, la marioneta y el títere.
+- Tarjeta de muerte: las cinco frases del juego (`LocalizationAsset`) y las marcas en los umbrales de cada dificultad.
+- Archivos: `core/src/levels/djimmi/` (`anim.rs`, `anim_props.rs`, `fx.rs` y `tests/clips.rs` nuevos; `pweapons.rs` eliminado), `core/src/levels/boss.rs` (`Bursts`, que estaba en Wally) y `core/src/levels/wally/{fx,house,mod,son}.rs` por ese cambio, `shared/{assets,ffi_core,djimmi_atlas,djimmi_bg_atlas,render_djimmi_boss,render_djimmi_props,render_djimmi_masks}.h`, `shared/{render_djimmi,render_end}.cpp` (en `render_end` solo Djimmi), `platforms/pc/{assets,phase_assets,jpeg_loop,audio_dispatch}.cpp`, `platforms/pc/jpeg_loop.h`, `tools/{pack_isle2,pack_djimmi_atlas,pack_djimmi_dunes}.py`, `MAPA.md`.
+- Decisiones: son 53 páginas de 2048, así que van en QOI y por fase, como Hilda y Cagney: nunca hay más de 26 en memoria. El desierto sería otras 50, y por eso va en JPEG (36 MB) y un hilo decodifica el cuadro siguiente (unos 10 ms cada uno); si se atrasa, se repite un cuadro. Las manos y la explosión de las cabezas van a media resolución. `pack_isle2.py` solo gana opciones que los otros niveles no usan.
+- Descartado: un par de triángulos seguidos por franja para el espacio; el renderizador por software de SDL los toma por un rectángulo y sale blanco (280 de 600 cuadros). Van intercalados.
+- Verificado: 35/35 pruebas de Djimmi, 34/34 de Wally. Suite completa 938/945: las 7 que fallan (`devil_gm`, `frogs_gm`, `slime_gate*`) leen trazas que no tenía en mi entorno. `no_std` en host y rustfmt limpios. Dibujo sin avisos en g++; peleas completas en las tres dificultades y por la ruta secreta con SDL por software, AddressSanitizer y UBSan, y capturas de cada fase y del K.O.
+- Estado: integrado en `main` (este commit).
+- Pendiente: `build_pc.bat` y una partida en Windows (aquí no hay MSVC): el `.exe` anterior no sirve con los atlas nuevos. El audio sigue con los 8 efectos de Codex. Android usa `shared/render_djimmi.cpp`, pero aún no carga este nivel. Wally no corre durante WALLOP! y quizá le falte ese segundo. Simple y Experto siguen sin traza de Steam. Los `assets/djimmi_atlas_*.png` y `djimmi_bg_atlas_{2,3,4}.png` viejos ya no se usan.
+
 ## 2026-12-22 16:45 · Claude · Pulido visual y de código de Grim en PC
 - Qué: Grim se dibuja con las capas, animaciones y efectos de la escena de Unity, y el core da el estado de cada Animator en vez de que C++ lo adivine.
 - Por qué: Yisus no estaba conforme con la base visual de `1075c56`. Referencias: `scene_level_dragon.unity`, sus prefabs, controladores y clips, `DragonLevel*.cs`, y los sprites grabados en `trace_dragon_20261221_{215715,215844}`.

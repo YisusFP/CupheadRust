@@ -1,5 +1,7 @@
 //! Djimmi gigante (genie_intro_cr, attack_cr, gem_stone_cr, ring_cr), FlyingGenieLevelPyramid y el titere
 //! pequeño de la ruta secreta (FlyingGenieLevelTinyMarionette).
+use super::anim::{GIANT_IDLE_AT, giant_age};
+use super::anim_props::TINY_DEATH;
 use super::consts::*;
 use super::shots::{self, T_TINY};
 use super::state::*;
@@ -8,6 +10,7 @@ use crate::levels::common::{Cue, Orbit, Path, rand_bool};
 use crate::levels::platform::Ease;
 use crate::levels::proj::rotate;
 use crate::levels::script::nums;
+use crate::math::floorf;
 
 /// EndMarionette: la marioneta muere y sube; el sombrero huye.
 pub fn start_intro(g: &mut DjimmiState) {
@@ -80,6 +83,7 @@ fn start(g: &mut DjimmiState) {
     (g.bx, g.by) = GIANT_ROOT;
     g.enter(Stage::Giant);
     g.orbit_t = 0.0;
+    g.pyramids = [Pyramid { off_t: PYRAMID_CLOSE, ..Default::default() }; N_PYRAMIDS];
     g.cue_pyr_delay = Cue::start(p.pyramid_delays, &mut g.rng);
     g.cue_pyr_attack = Cue::start(p.pyramid_attacks, &mut g.rng);
     g.pyr_wait = first_delay(g);
@@ -136,7 +140,10 @@ fn eye(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
     let p = g.props;
     if g.ring_t < 0.0 {
         g.ring_wait -= dt;
-        if g.ring_wait <= 0.0 {
+        // el disparador espera a que cierre la vuelta de `genie_giant_idle`
+        let loops = |t: f32| floorf((t - GIANT_IDLE_AT) / GIANT_LOOP + 1e-3);
+        let age = giant_age(g);
+        if g.ring_wait <= 0.0 && loops(age) > loops(age - dt) {
             g.ring_t = 0.0;
         }
         return;
@@ -164,18 +171,21 @@ pub fn update_objects(g: &mut DjimmiState, dt: f32) {
     for r in g.rings.active_mut().iter_mut().filter(|r| r.on) {
         r.x += r.vx * dt;
         r.y += r.vy * dt;
+        let drops = |t: f32| floorf(t / RING_DROP);
+        let before = drops(r.t);
         r.t += dt;
-        if r.t >= RING_DROP {
-            r.t -= RING_DROP;
+        if drops(r.t) > before {
             (r.drop, r.dx, r.dy) = (true, r.x, r.y);
         }
-        r.on = !shots::offscreen(r.x, r.y);
+        // hasta que la ultima piedra que se vio termina de borrarse
+        r.on = !shots::offscreen(r.x - r.vx * RING_FADE, r.y - r.vy * RING_FADE);
     }
     g.rings.trim();
     if g.orbit_t >= 0.0 {
         g.orbit_t += dt;
         orbit(g);
         for y in g.pyramids.iter_mut() {
+            y.off_t = if y.beams[0].on { 0.0 } else { y.off_t + dt };
             for (arm, b) in y.beams.iter_mut().enumerate() {
                 b.step(&beam_spec(p.pyramid_warning, p.beam_time, arm), dt);
             }
@@ -208,10 +218,16 @@ fn tiny(g: &mut DjimmiState, dt: f32) {
         return;
     }
     m.t += dt;
+    m.flash = (m.flash - dt).max(0.0);
     let end = (PYRAMID_PIVOT.0 + TINY_STOP.0, PYRAMID_PIVOT.1 + TINY_STOP.1);
     match m.stage {
         // Puppet_Intro
-        0 if m.t >= TINY_INTRO + 0.5 => (m.stage, m.t) = (1, 0.0),
+        0 => {
+            m.y = m.sy + TINY_BOUNCE.0 * Ease::OutBounce.apply((m.t / TINY_BOUNCE.1).min(1.0));
+            if m.t >= TINY_INTRO + 0.5 {
+                (m.stage, m.t, m.sy) = (1, 0.0, m.y);
+            }
+        }
         1 => {
             let k = in_sine((m.t / p.mini_move_time).min(1.0));
             m.x = m.sx + (end.0 - m.sx) * k;
@@ -230,14 +246,28 @@ fn tiny(g: &mut DjimmiState, dt: f32) {
                 m.t = 0.0;
             }
         }
-        // muerto: sube y desaparece
+        // muerto: `Death_Start`, se hunde y sale por arriba
         4 => {
-            m.y += PULL_SPEED * dt;
-            m.on = m.y < HAT_START_Y;
+            let legs = (m.t - TINY_DEATH).max(0.0) / TINY_EXIT_LEG;
+            let low = m.sy - TINY_SINK;
+            m.y = if legs < 1.0 {
+                m.sy - TINY_SINK * in_sine(legs)
+            } else {
+                low + (TINY_EXIT_Y - low) * in_sine(legs - 1.0)
+            };
+            m.on = legs < 2.0;
         }
         _ => {}
     }
     g.tiny = m;
+}
+
+/// `Die`: por falta de vida o porque cayo el jefe.
+pub fn tiny_dies(g: &mut DjimmiState) {
+    let m = &mut g.tiny;
+    if m.on && m.stage < 4 {
+        (m.stage, m.t, m.sy) = (4, 0.0, m.y);
+    }
 }
 
 /// Gira en circulo completo: 45 grados por tiro, antihorario si las piramides van en sentido horario.

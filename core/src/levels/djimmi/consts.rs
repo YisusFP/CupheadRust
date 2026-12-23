@@ -6,6 +6,8 @@ pub const TREASURE_ROOT: (f32, f32) = (131.2, -197.0);
 pub const SKULL_ROOT: (f32, f32) = (445.0, 104.0);
 /// Cajas (desplazamiento x, y, semiancho, semialto) segun la curva del clip de cada estado.
 pub const BOX_CHEST: (f32, f32, f32, f32) = (210.0, 50.0, 105.0, 170.0);
+/// 213639 f4138: la cabeza dando vueltas, y f4259: el globo de la transformacion.
+pub const BOX_HEADROLL: (f32, f32, f32, f32) = (200.0, 55.0, 100.0, 200.0);
 pub const BOX_MORPH: (f32, f32, f32, f32) = (0.0, 140.0, 75.0, 225.0);
 pub const BOX_MARIONETTE: (f32, f32, f32, f32) = (51.3, 117.5, 75.0, 175.0);
 pub const BOX_GIANT: (f32, f32, f32, f32) = (190.0, -80.0, 175.0, 300.0);
@@ -14,6 +16,8 @@ pub const BOX_GIANT: (f32, f32, f32, f32) = (190.0, -80.0, 175.0, 300.0);
 pub const INTRO_LEN: f32 = 109.0 / 60.0 - 1.0;
 pub const CHEST_INTRO: f32 = 1.542;
 pub const CHEST_OUTRO: f32 = 1.333;
+/// Vuelta de `genie_chest_idle`.
+pub const CHEST_LOOP: f32 = 0.5;
 pub const SKULL_ANIM: f32 = 2.167;
 pub const SKULL_SPIT: f32 = 0.458;
 pub const SKULL_SPEED: f32 = 575.0;
@@ -28,19 +32,21 @@ pub const SWORD_SPIN: f32 = 750.0;
 pub const SWORD_BOX: (f32, f32, f32, f32) = (-0.6, 9.1, 64.4, 16.8);
 pub const GEM_RISE: f32 = 100.0;
 pub const GEM_RISE_SPEED: f32 = 400.0;
-/// (radio, desfase x, desfase y) del CircleCollider2D de cada joya, medidos en Steam; el desfase gira con
-/// ella. 0..3 pequeñas, 3 la rosa, 4..7 grandes.
-pub const GEM_SHAPES: [(f32, f32, f32); 7] = [
-    (16.9, 1.4, 1.8),
-    (18.9, -2.3, 0.0),
-    (20.9, -1.4, 1.4),
-    (22.8, 10.0, 0.0),
+/// (radio, desfase x, desfase y) del CircleCollider2D que pone el clip de cada `Variation`; el desfase gira con la
+/// joya: jarron, dos copas, tres anillos, gema azul, verde, amarilla y la rosa.
+pub const GEM_SHAPES: [(f32, f32, f32); 10] = [
+    (41.3, 4.5, 2.3),
     (32.3, 0.0, 2.3),
     (33.6, 0.0, 1.8),
-    (41.3, 4.5, 2.3),
+    (18.9, -2.3, 0.0),
+    (22.7, 10.0, 0.0),
+    (16.9, 1.4, 1.8),
+    (20.9, -1.4, 1.4),
+    (20.9, -1.4, 1.4),
+    (20.9, -1.4, 1.4),
+    (20.9, -1.4, 1.4),
 ];
-/// Variante de cada una de las 7 animaciones pequeñas (`Random.Range(2, 9)`).
-pub const GEM_SMALL_PICK: [u8; 7] = [0, 0, 1, 1, 2, 2, 2];
+pub const GEM_PINK: u8 = 9;
 pub const SPHINX_HALF: (f32, f32) = (41.5, 79.7);
 pub const HALF_HALF: (f32, f32) = (22.5, 80.0);
 pub const SPLIT_DELAY: f32 = 1.0;
@@ -105,7 +111,8 @@ pub const MUMMY_PINK_EVERY: u16 = 0;
 /// Transformacion, marioneta y sombrero.
 /// Genie_Meditate_Headroll_Start: 6 cuadros antes del bucle (el escaneo).
 pub const HEADROLL_LEN: f32 = 0.1;
-pub const MORPH_POS: (f32, f32) = (382.0, -25.0);
+/// 213639 f4248: `morphRoot`; desde ahi se miden las cajas y la boca de la marioneta.
+pub const MORPH_POS: (f32, f32) = (382.0, -100.0);
 pub const SCAN_TIME: f32 = 1.0;
 pub const MORPH_SNAP: f32 = 0.792;
 pub const HAT_AT: f32 = 1.0;
@@ -143,6 +150,12 @@ pub const TINY_EVENT: f32 = 0.167;
 pub const TINY_LAG: f32 = 3.5 / 60.0;
 /// Donde se detiene, respecto a PYRAMID_PIVOT.
 pub const TINY_STOP: (f32, f32) = (4.8, 146.5);
+/// `bounce_marionette_cr`: al soltarse rebota 100 px hacia arriba en 0.5 s.
+pub const TINY_BOUNCE: (f32, f32) = (100.0, 0.5);
+/// `dead_move_cr`: se hunde 50 px y sale por arriba, medio segundo cada cosa.
+pub const TINY_SINK: f32 = 50.0;
+pub const TINY_EXIT_Y: f32 = 660.0;
+pub const TINY_EXIT_LEG: f32 = 0.5;
 /// Boca respecto al titere en cada una de las 8 direcciones (0 = derecha, +45 grados).
 pub const TINY_MUZZLE: [(f32, f32); 8] = [
     (72.3, -139.1),
@@ -170,10 +183,16 @@ pub const BEAM_WIDTH: f32 = 18.4;
 pub const PYRAMID_FADE: f32 = 2.5;
 pub const PYRAMID_OPEN: f32 = 0.292;
 pub const PYRAMID_SHOOT_START: f32 = 0.5;
+/// `pyramid_open_end`.
+pub const PYRAMID_CLOSE: f32 = 10.0 / 24.0;
 pub const HANDS_LEN: f32 = 3.8;
 pub const EYE: (f32, f32) = (0.0, 279.0);
+/// Vuelta de `genie_giant_idle`.
+pub const GIANT_LOOP: f32 = 1.0;
 pub const RING_ANIM: f32 = 1.0;
 pub const RING_EVENT: f32 = 0.292;
+/// Cada piedra que deja se borra en 20 pasos de un cuadro de clip.
+pub const RING_FADE: f32 = 20.0 / 24.0;
 /// El ojo deja una piedra quieta cada 13.8 cuadros.
 pub const RING_DROP: f32 = 13.8 / 60.0;
 pub const RING_HALF: (f32, f32) = (30.2, 77.6);
@@ -181,6 +200,6 @@ pub const RING_HALF: (f32, f32) = (30.2, 77.6);
 /// Arranque del avion y margen para descartar proyectiles.
 pub const PLANE_START: (f32, f32) = (-500.0, 0.0);
 pub const OFFSCREEN: f32 = 200.0;
-/// BG_Pillar_Hiero (techo) y BG_Pillar_Brick (suelo) ya dentro: bordes que ve el avion en las columnas.
-pub const PILLAR_CEILING: f32 = 339.0;
-pub const PILLAR_FLOOR: f32 = -289.0;
+/// Borde de los colliders de BG_Pillar_Hiero (techo) y BG_Pillar_Brick (suelo) respecto a su `transform`.
+pub const HIERO_EDGE: f32 = -0.7;
+pub const BRICK_EDGE: f32 = 31.0;

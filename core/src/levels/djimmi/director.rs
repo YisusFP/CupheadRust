@@ -2,7 +2,9 @@
 //! y las corrutinas que esperan a que el genio quede Idle).
 use super::consts::*;
 use super::state::*;
-use super::{coffin, giant, marionette, pillars, shots, treasure};
+use super::{coffin, game, giant, marionette, pillars, shots, treasure};
+use crate::levels::boss::HIT_FLASH_TIME;
+use crate::types::GameState;
 
 /// Un cuadro del jefe. `player` es el centro de la caja del avion y `shrunk` si va encogido.
 pub fn step(g: &mut DjimmiState, player: (f32, f32), shrunk: bool, dt: f32) {
@@ -17,10 +19,10 @@ pub fn step(g: &mut DjimmiState, player: (f32, f32), shrunk: bool, dt: f32) {
             }
         }
         Stage::Treasure => {
-            if phase >= 1 {
-                g.enter(Stage::TreasureExit);
-            } else {
+            if phase == 0 {
                 treasure::attack(g, player, dt);
+            } else if treasure::finish(g, dt) {
+                g.enter(Stage::TreasureExit);
             }
         }
         Stage::TreasureExit => {
@@ -55,17 +57,42 @@ pub fn step(g: &mut DjimmiState, player: (f32, f32), shrunk: bool, dt: f32) {
         pillars::update_objects(g, dt);
         coffin::update_objects(g, player, dt);
         marionette::update_objects(g, player, dt);
-        giant::update_objects(g, dt);
     }
+    // tras el K.O. las piramides siguen girando (ya no lastiman) y el titere pequeño se retira
+    giant::update_objects(g, dt);
     shots::update(g, player, dt);
+    g.fx.step(dt);
 }
 
 /// K.O.: se apaga todo lo que ataca.
 pub fn die(g: &mut DjimmiState) {
+    g.died_in = g.stage;
     g.enter(Stage::Dead);
     g.hat.on = false;
-    g.tiny.on = false;
     g.coffin.open = false;
+    giant::tiny_dies(g);
+}
+
+/// `LevelBossDeathExploder` de cada cuerpo que se retira sin acabar la pelea: (desfase, radio).
+const TOMB_BURST: ((f32, f32), f32) = ((0.0, 0.0), 100.0);
+const PUPPET_BURST: ((f32, f32), f32) = ((100.0, 0.0), 100.0);
+const TINY_BURST: ((f32, f32), f32) = ((0.0, -170.0), 100.0);
+
+/// Explosiones del sarcofago, de la marioneta o del titere pequeño mientras se van.
+pub fn leaving_bursts(state: &mut GameState, dt: f32) {
+    let g = game(state);
+    let (at, (offset, radius)) = match g.stage {
+        _ if g.tiny.on && g.tiny.stage == 4 => ((g.tiny.x, g.tiny.y), TINY_BURST),
+        Stage::CoffinExit if g.coffin.x < COFFIN_LEAVE_X => ((g.coffin.x, g.coffin.y), TOMB_BURST),
+        Stage::GiantIntro if g.st < 100.0 && !g.skipped => ((g.bx, g.by), PUPPET_BURST),
+        _ => return g.bursts.start(),
+    };
+    let mut bursts = g.bursts;
+    if bursts.step(state, (at.0 + offset.0, at.1 + offset.1), radius, dt) {
+        state.enemy.hit_flash = HIT_FLASH_TIME;
+        game(state).tiny.flash = HIT_FLASH_TIME;
+    }
+    game(state).bursts = bursts;
 }
 
 /// `AbstractProjectile.OnLevelEnd`: lo que siga vivo 0.3 s despues del K.O. desaparece.
@@ -77,5 +104,4 @@ pub fn clear_hazards(g: &mut DjimmiState) {
     g.mummies.clear();
     g.rings.clear();
     g.columns.clear();
-    g.orbit_t = -1.0;
 }

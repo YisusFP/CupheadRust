@@ -34,7 +34,9 @@ fn spawn(g: &mut DjimmiState) -> bool {
     for v in nums(g.cue_heads.next(p.obelisk_heads)) {
         heads |= 1u8 << ((v as u8).clamp(1, 5) - 1);
     }
-    let mut c = Column { on: true, heads, x: COLUMN_START_X, hp: [p.head_hp; 5], ..Default::default() };
+    // el sentido de giro se alterna y la base sale al azar; no usa `rng` para no mover la pelea
+    let look = g.column_count | (g.rng >> 16) as u8 & 0x80;
+    let mut c = Column { on: true, heads, look, x: COLUMN_START_X, hp: [p.head_hp; 5], ..Default::default() };
     if p.bouncers && g.column_count >= 1 {
         let a = g.cue_angle.next_num(p.bouncer_angles);
         let (vx, vy) = rotate(0.0, 1.0, a * 0.5 - 90.0);

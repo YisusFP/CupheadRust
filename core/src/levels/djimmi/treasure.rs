@@ -43,8 +43,21 @@ pub fn attack(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
     }
 }
 
+/// El jefe ya pidio otra fase: `OnStateChanged` espera al final del clip que corre. True = ya puede cerrar el cofre.
+pub fn finish(g: &mut DjimmiState, dt: f32) -> bool {
+    let before = floorf(g.treasure.idle_t / CHEST_LOOP);
+    // sin plazo para otra calavera: solo termina la que ya empezo
+    g.treasure.skulls = u8::MAX;
+    let spitting = g.treasure.skull_t >= 0.0;
+    skull(g, dt);
+    g.st >= CHEST_INTRO && !spitting && floorf(g.treasure.idle_t / CHEST_LOOP) > before
+}
+
 fn skull(g: &mut DjimmiState, dt: f32) {
     let p = g.props;
+    if g.st >= CHEST_INTRO {
+        g.treasure.idle_t += dt;
+    }
     let t = &mut g.treasure;
     if t.skull_t >= 0.0 {
         let prev = t.skull_t;
@@ -54,7 +67,8 @@ fn skull(g: &mut DjimmiState, dt: f32) {
         }
         if g.treasure.skull_t >= SKULL_ANIM {
             g.treasure.skull_t = -1.0;
-            g.treasure.skulls += 1;
+            g.treasure.idle_t = 0.0;
+            g.treasure.skulls = g.treasure.skulls.saturating_add(1);
             g.treasure.skull_wait = rand_range(&mut g.rng, p.skull_delay.0, p.skull_delay.1);
         }
     } else if t.skulls < p.skull_count && g.st >= CHEST_INTRO {
@@ -129,9 +143,9 @@ fn gem(g: &mut DjimmiState, player: (f32, f32), offset: f32, speed: f32, pink: b
     let (x, y) = TREASURE_ROOT;
     let (ux, uy) = crate::levels::proj::unit_to(x, y + offset, player.0, player.1);
     let variant = match (tag, pink) {
-        (T_GEM_BIG, _) => 4 + rand_int(&mut g.rng, 0, 3) as u8,
-        (_, true) => 3,
-        _ => GEM_SMALL_PICK[rand_int(&mut g.rng, 0, 7) as usize % 7],
+        (T_GEM_BIG, _) => rand_int(&mut g.rng, 0, 3) as u8,
+        (_, true) => GEM_PINK,
+        _ => rand_int(&mut g.rng, 2, 9) as u8,
     };
     if let Some(k) = shots::add(g, tag, pink, (x, y), (ux * speed, uy * speed), GEM_SHAPES[variant as usize].0) {
         g.shots[k].bounces = variant;
@@ -249,6 +263,7 @@ pub fn update_objects(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
                             x: s.x,
                             y: s.y,
                             wait: MINI_FIRST,
+                            t: 0.0,
                         });
                     }
                     s.on = false;
@@ -268,6 +283,7 @@ fn halves(g: &mut DjimmiState, dt: f32) {
         if !h.on {
             continue;
         }
+        h.t += dt;
         h.x += p.sphinx_split_speed * h.dir * dt;
         h.wait -= dt;
         if h.wait <= 0.0 && h.left > 0 {

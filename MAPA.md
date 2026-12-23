@@ -26,7 +26,7 @@
 | --custom [archivo.chlvl] | Nivel custom (o `SAMPLE_SPEC` sin archivo) |
 | --clown | Beppi the Clown (Isla 2, sprites y audio) |
 | --baroness | Baroness von Bon Bon (Isla 2, sprites y audio) |
-| --djimmi | Djimmi the Great (Isla 2, avion, formas de colores) |
+| --djimmi | Djimmi the Great (Isla 2, avion) |
 | --wally | Wally Warbles (Isla 2, avion, formas de colores) |
 | --grim | Grim Matchstick (Isla 2) |
 | --bee | Rumor Honeybottoms (Isla 3, cajas de colores) |
@@ -89,7 +89,7 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 - [slime_atlas.h](shared/slime_atlas.h) / [slime_bg_atlas.h](shared/slime_bg_atlas.h) tablas autogeneradas (66 animaciones, incluido el sprite fijo `TOMB_FALL` del estado `Fall` de la lapida, + fondo del bosque).
 - [slime_rays.cpp](platforms/pc/slime_rays.cpp) reproduce el shader `LightRay` (dos texturas que se deslizan en sentidos opuestos, recortadas por la mascara del rayo, 24 pasos/s); muestreo por columna y tramos de mascara precalculados.
 - [devil_assets.cpp](platforms/pc/devil_assets.cpp) memoria de The Devil: `devil_p1_atlas` y `devil_p3_atlas` estan agrupados por ataque/fase (tools/repack_devil_atlas.py, `DEVIL_P*_GROUP_*`). Cada cuadro carga de golpe lo que se dibuja, carga en segundo plano lo que avisa el core (`devil_upcoming`, [upcoming.rs](core/src/levels/devil/upcoming.rs)) y libera lo demas. Las paginas van en QOI ([qoi_codec.h](shared/qoi_codec.h), tools/png2qoi.cpp), sin perdida y rapido de decodificar. Los fondos tambien entran ahi: `devil_bg` (sala del trono, sin las capas viejas del infierno, tools/repack_devil_bg.py) vive hasta caer al infierno, y `devil_bg2` (tools/extract_devil_bg2.py, sprites originales de Cuphead_Data a resolucion completa) tiene la cueva de la transicion (grupo 1) y el infierno de Fases 2-4 (grupo 0), segun `devil_transition_view`.
-- [phase_assets.cpp](platforms/pc/phase_assets.cpp) carga y descarga por fase en QOI para Hilda Berg (`blimp_atlas`, 6 grupos: common, lady, taurus, gemini, sagittarius, moon) y Cagney Carnation (`flower_atlas`, 3 grupos: common, phase1, phase2), generados por `tools/repack_level_atlas.py`.
+- [phase_assets.cpp](platforms/pc/phase_assets.cpp) carga y descarga por fase en QOI para Hilda Berg (`blimp_atlas`, 6 grupos: common, lady, taurus, gemini, sagittarius, moon) y Cagney Carnation (`flower_atlas`, 3 grupos: common, phase1, phase2), y Djimmi (`djimmi_atlas`, 7 grupos: comun, cofre, columnas, sarcofago, marioneta, titere pequeno y gigante), generados por `tools/repack_level_atlas.py`.
 - [render_devil_bg.cpp](shared/render_devil_bg.cpp) fondo del infierno (Phase2Background: ParallaxLayer Comparative + ScrollingSprite como en level37) y la cueva de Phase1Transition.
 - [player_scared_atlas.h](shared/player_scared_atlas.h) Intro_Scared del jugador (tools/extract_player_scared.py); su pagina va en el hueco extra de `Assets::cuphead` y solo se carga en The Devil.
 - [veggies_kf.h](shared/veggies_kf.h) tablas autogeneradas (desde los AnimationClip de Unity) con el sprite exacto por frame de 24 fps de los clips de Papa/Cebolla/lagrimas/Zanahoria/mini-zanahorias; las usa render_veggies.cpp.
@@ -304,11 +304,14 @@ Rust (`core/`): `cargo fmt` con `rustfmt.toml` (las tablas generadas llevan `#[r
 - [levels/djimmi/shots.rs](core/src/levels/djimmi/shots.rs) proyectiles simples.
 - [levels/djimmi/hits.rs](core/src/levels/djimmi/hits.rs) cajas del jefe, peligros y parry.
 - [levels/djimmi/targets.rs](core/src/levels/djimmi/targets.rs) receptores de daño.
-- [levels/djimmi/pweapons.rs](core/src/levels/djimmi/pweapons.rs) proyectiles del avion contra esos receptores.
 - [levels/djimmi/player.rs](core/src/levels/djimmi/player.rs) avion en el nivel: paso, combate, super y sonidos.
+- [levels/djimmi/anim.rs](core/src/levels/djimmi/anim.rs) que clip toca Djimmi en cada etapa, su alfombra, el humo de la entrada, la espiral y las manos (funciones puras de los relojes).
+- [levels/djimmi/anim_props.rs](core/src/levels/djimmi/anim_props.rs) lo mismo para sarcofago, goop, sombrero, titere pequeno y las paredes de las columnas.
+- [levels/djimmi/fx.rs](core/src/levels/djimmi/fx.rs) efectos que nacen de la pelea y no lastiman (`FxRing`).
 - [levels/djimmi/view.rs](core/src/levels/djimmi/view.rs) `DjimmiView` para dibujar.
 - [levels/djimmi/tests/mod.rs](core/src/levels/djimmi/tests/mod.rs) arnes con el orden de un cuadro; pruebas en `tests/phases.rs`, `tests/rules.rs` y `tests/fight.rs`.
 - [levels/djimmi/tests/phases.rs](core/src/levels/djimmi/tests/phases.rs) una prueba por fase.
+- [levels/djimmi/tests/clips.rs](core/src/levels/djimmi/tests/clips.rs) ritmo de los clips contra Steam, paredes, titere y efectos.
 - [levels/djimmi/tests/rules.rs](core/src/levels/djimmi/tests/rules.rs) dificultades, parry, K.O. y FFI.
 - [levels/djimmi/tests/steam.rs](core/src/levels/djimmi/tests/steam.rs) calibracion contra las trazas de Steam.
 - [levels/djimmi/tests/steam_data.rs](core/src/levels/djimmi/tests/steam_data.rs) posiciones del avion copiadas de una traza.
@@ -1134,6 +1137,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/pc/film_grain.cpp](platforms/pc/film_grain.cpp)
 - [platforms/pc/greybox.cpp](platforms/pc/greybox.cpp)
 - [platforms/pc/input.cpp](platforms/pc/input.cpp)
+- [platforms/pc/jpeg_loop.cpp](platforms/pc/jpeg_loop.cpp)
+- [platforms/pc/jpeg_loop.h](platforms/pc/jpeg_loop.h)
 - [platforms/pc/main.cpp](platforms/pc/main.cpp)
 - [platforms/pc/overworld.cpp](platforms/pc/overworld.cpp)
 - [platforms/pc/phase_assets.cpp](platforms/pc/phase_assets.cpp)
@@ -1947,38 +1952,19 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 
 ### djimmi
 
-- `tools/pack_djimmi_atlas.py` — sprites y fondo.
+- `shared/render_djimmi.cpp` — cielo, montañas, desierto, sol y sombra, palmeras y orden de dibujo de `scene_level_flying_genie.unity`.
+- `shared/render_djimmi_boss.h` — Djimmi en sus tres cuerpos, alfombra, cofre, manos gigantes y títeres.
+- `shared/render_djimmi_props.h` — columnas, sarcófago, pirámides, rayos, sombrero, proyectiles y sus efectos.
+- `shared/render_djimmi_masks.h` — el espacio que se ve por los huecos y el borde difuminado del sarcófago (las máscaras de Unity).
+- `platforms/pc/jpeg_loop.{h,cpp}` — fondo animado de pantalla completa en JPEG, decodificado en un hilo mientras se juega.
+- `tools/pack_djimmi_atlas.py` — sprites por fase y fondo.
+- `tools/pack_djimmi_dunes.py` — los 288 cuadros del desierto.
 - `tools/pack_djimmi_audio.py` — música y ocho efectos.
-- `shared/djimmi_atlas.h` — clips y fotogramas de personajes y proyectiles.
-- `assets/djimmi_atlas_0.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_1.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_10.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_11.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_12.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_13.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_14.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_15.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_16.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_17.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_18.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_19.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_20.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_21.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_22.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_2.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_3.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_4.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_5.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_6.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_7.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_8.png` — página de personajes y proyectiles.
-- `assets/djimmi_atlas_9.png` — página de personajes y proyectiles.
+- `shared/djimmi_atlas.h` — clips, fotogramas, grupos por fase y huecos.
+- `assets/djimmi_atlas_{0..52}.qoi` — páginas de personajes y proyectiles, por fase.
 - `shared/djimmi_bg_atlas.h` — clips y fotogramas de escenario.
-- `assets/djimmi_bg_atlas_0.png` — página de escenario.
-- `assets/djimmi_bg_atlas_1.png` — página de escenario.
-- `assets/djimmi_bg_atlas_2.png` — página de escenario.
-- `assets/djimmi_bg_atlas_3.png` — página de escenario.
-- `assets/djimmi_bg_atlas_4.png` — página de escenario.
+- `assets/djimmi_bg_atlas_{0,1}.png` — páginas de escenario.
+- `assets/djimmi_dunes.jpgs` — el desierto.
 - `assets/audio/bgm_djimmi.wav` — música del combate.
 - `assets/audio/sfx_djimmi_0.wav` — efecto 0 de djimmi.
 - `assets/audio/sfx_djimmi_1.wav` — efecto 1 de djimmi.

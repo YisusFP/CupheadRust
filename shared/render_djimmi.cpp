@@ -1,114 +1,214 @@
-#include "render_isle2.h"
-#include "djimmi_atlas.h"
+#include "render_plane.h"
+#include "render_djimmi_boss.h"
+#include "render_djimmi_props.h"
 #include "djimmi_bg_atlas.h"
-#include "render_isle2_plane.h"
+
+namespace
+{
+using namespace genie;
+namespace bg = djimmi_bg;
+
+constexpr plane_art::Clips PLANE = {PuffA, ShrinkFx, GrowFx, HitDust, HitSpark, ParrySpark,
+                                    Bomb, Blast, BlastDust, Magnet, MagnetZap, MagnetPop, MagnetTrailA};
+
+// Segundos que lleva despierto el nivel cuando arranca su reloj.
+constexpr float AWAKE = .667f;
+
+struct Scenery
+{
+    const Art &b;
+    const DjimmiView &v;
+    const Sprite &dunes;
+    float shade;
+
+    // ScrollingSprite: `clip` partido en `halves` mitades y, si `dark`, su version en sombra por encima.
+    void scroll(int clip, int halves, bool dark, float x, float y, float speed, float width) const
+    {
+        const float left = x + std::fmod(b.clock * speed, width);
+        for (int copy = -2; copy <= 2; ++copy)
+            for (int part = 0; part < halves * (dark ? 2 : 1); ++part)
+            {
+                const SpriteFrame &f = b.frame(clip + part, 0, false);
+                const float at = left + copy * width + f.ox;
+                if (at > 700 || at + f.w < -700) continue;
+                if (part >= halves) blend(b, clip + part, shade);
+                // dos pixeles de solape: sin ellos el filtrado deja ver una raya donde se unen las copias
+                b.draw(f, at, y - f.oy, f.w + 2.f, f.h, false, 0, false, 0, 0);
+                if (part >= halves) blend(b, clip + part, 1);
+            }
+    }
+
+    // Background, de -10 a 3. La camara rodea el oasis: lo lejano va hacia la derecha.
+    void far() const
+    {
+        scroll(bg::SkyA, 2, false, 616, 186, 325, 3900);
+        scroll(bg::MountA, 2, true, 0, 95, 300, 2775);
+        scroll(bg::Forest, 1, true, 0, 69, 275, 1470);
+        if (dunes.tex)
+        {
+            const SDL_FRect dst{to_screen_fx(-662), to_screen_fy(180), float(dunes.w), float(dunes.h)};
+            SDL_RenderCopyF(b.r, dunes.tex, nullptr, &dst);
+        }
+        // BG_Gradient multiplica: su color y su opacidad bajan juntos
+        const SpriteFrame &f = b.frame(bg::Shade, 0, false);
+        SDL_Texture *tex = b.pages[f.page].tex;
+        if (!tex) return;
+        const Uint8 level = Uint8(255 * (.3f + .52f * shade));
+        SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_MUL);
+        SDL_SetTextureColorMod(tex, level, level, level);
+        SDL_SetTextureAlphaMod(tex, level);
+        b.at(bg::Shade, -5.41f, -130, 1, 0);
+        SDL_SetTextureAlphaMod(tex, 255);
+        SDL_SetTextureColorMod(tex, 255, 255, 255);
+        SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+    }
+
+    void bricks() const { scroll(bg::Bricks, 1, true, -3, v.brick_y, -v.wall_speed, 1304); }
+    void hieroglyphs() const { scroll(bg::Hiero, 1, true, 1, v.hiero_y, -v.wall_speed, 1271); }
+
+    // Foreground: TreeSpawner alterna dos palmeras a 1000 px/s, con 1000 px entre una y otra y algo mas al azar.
+    void trees() const
+    {
+        const float gone = b.clock * 1000;
+        float x = 1280 - 598;
+        for (uint32_t k = 0; x - gone < 1000; ++k)
+        {
+            const SpriteFrame &f = b.frame(bg::Trees, (k % 2 + .5f) / 12, false);
+            x += f.w / 2.f;
+            if (x - gone > -1000)
+            {
+                const float t = (k % 2 + .5f) / 12;
+                b.at(bg::Trees, x - gone, -364, 1, t);
+                faded(b, bg::TreesDark, x - gone, -364, shade, t);
+            }
+            x += f.w / 2.f + 1000 - 400 * std::log(1 - .98f * dice(k, 77));
+        }
+    }
+};
+
+// Tras el K.O. el reloj del nivel ya no avanza, pero al acabar la tarjeta todo sigue moviendose.
+float level_clock(const GameState &s) { return s.world_time + std::max(0.f, s.win_timer - WIN_KO_LEN); }
+
+// Entre dos cuadros de la simulacion: lo que se mueve se dibuja donde toca a esta altura del cuadro. Devuelve el reloj.
+float smooth(DjimmiView &v, const GameState &s)
+{
+    const float now = level_clock(s);
+    DjimmiView was;
+    if (!g_prev_game_state || g_render_alpha >= .999f || g_prev_game_state->level_id != s.level_id ||
+        !djimmi_view(g_prev_game_state, &was))
+        return now;
+    const float before = level_clock(*g_prev_game_state);
+    if (now <= before || now - before > .05f) return now;
+    const float k = g_render_alpha, behind = (1 - k) / 60;
+    const auto mix = [k](float &now, float before) { now = render_lerp_pos(before, now, k); };
+    mix(v.x, was.x), mix(v.y, was.y);
+    mix(v.hiero_y, was.hiero_y), mix(v.brick_y, was.brick_y);
+    if (v.tomb && was.tomb) mix(v.tomb_x, was.tomb_x), mix(v.tomb_y, was.tomb_y);
+    if (v.goop && was.goop) mix(v.goop_x, was.goop_x), mix(v.goop_y, was.goop_y);
+    if (v.hat_on && was.hat_on) mix(v.hat_x, was.hat_x), mix(v.hat_y, was.hat_y);
+    if (v.tiny_on && was.tiny_on) mix(v.tiny_x, was.tiny_x), mix(v.tiny_y, was.tiny_y);
+    if (v.hands_t > 0 && was.hands_t > 0) mix(v.hands_t, was.hands_t);
+    mix(v.plane.x, was.plane.x);
+    mix(v.plane.y, was.plane.y);
+    for (int i = 0; i < DJIMMI_PYRAMIDS; ++i)
+        mix(v.pyramids[i].x, was.pyramids[i].x), mix(v.pyramids[i].y, was.pyramids[i].y);
+    for (int i = 0; i < DJIMMI_COLUMNS; ++i)
+    {
+        DjimmiColumn &c = v.columns[i];
+        const DjimmiColumn &q = was.columns[i];
+        if (!c.on || !q.on) continue;
+        mix(c.x, q.x), mix(c.saw_x, q.saw_x), mix(c.saw_y, q.saw_y);
+    }
+    for (size_t i = 0; i < PLANE_MAX_SHOTS; ++i)
+    {
+        PlaneShot &p = v.plane.shots[i];
+        const PlaneShot &q = was.plane.shots[i];
+        if (p.kind == q.kind && p.t >= q.t) mix(p.x, q.x), mix(p.y, q.y);
+    }
+    // las joyas suben del cofre antes de coger su velocidad, y los ojos ondulan aparte
+    for (int i = 0; i < v.n_pieces; ++i)
+    {
+        DjimmiPiece &p = v.pieces[i];
+        const bool gem = p.kind == DJIMMI_GEM || p.kind == DJIMMI_GEM_BIG;
+        if (gem && p.t < .25f) continue;
+        p.x -= p.vx * behind;
+        if (p.kind != DJIMMI_EYE) p.y -= p.vy * behind;
+    }
+    return before + (now - before) * k;
+}
+}
+
+// Djimmi the Great. Aqui solo se decide el orden, el mismo de Unity: capas Background, Default, Enemies, Player,
+// Projectiles, Effects y Foreground, y dentro de cada una su sortingOrder.
 void draw_djimmi_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
 {
-    using namespace djimmi_art;
-    namespace bg = djimmi_bg;
     isle2::begin(r, s);
     DjimmiView v = {};
     if (!djimmi_view(&s, &v)) return;
-    const float t = s.fight_time;
-    isle2::Art a{r, assets.isle2, clips, frames, t};
-    isle2::Art b{r, assets.isle2_bg, bg::clips, bg::frames, t};
-    g_cam_x=s.shake_x;
-    b.at(bg::Sky,0,0);
-    b.at(bg::Dunes,-6,-60,2);
-    if (v.stage==4 || v.stage==5) b.at(bg::Space,0,0,1.25f);
-    int n=std::min<int>(v.n_pieces,DJIMMI_MAX_PIECES);
-    if (v.stage==12) a.at(Dead,v.boss_x,v.boss_y,1,v.stage_t);
-    for (int j=0;j<n;++j)
-    {
-        auto &p=v.pieces[j];
-        float x=p.x,y=p.y,angle=-p.angle*57.29578f;
-        switch (p.kind)
+    const float now = smooth(v, s);
+    Art art{r, assets.isle2, clips, frames, now};
+    art.hit_tint = true;
+    const Art backdrop{r, assets.isle2_bg, bg::clips, bg::frames, now};
+
+    static plane_art::Trail trail(PLANE);
+    static float last_parry = 1;
+    trail.update(art, v.plane, now);
+    float parry = 1;
+    for (const Vfx &fx : s.vfx)
+        if (fx.active && fx.kind == VFX_PARRY)
         {
-        case 1:
-            if (v.stage==0 && s.world_time<4.f)
-            {
-                float tm=s.world_time-1.3f;
-                if (tm<0) a.at(Start,x,y);
-                else if (tm<1.25f) a.at(Intro,x,y,1,tm);
-                else a.at(Appear,x,y,1,std::min(1.40f,tm-1.25f));
-                break;
-            }
-            a.at(Carpet,x,y);
-            a.at(Genie,x,y,1,-1,p.flash);
-            if (v.stage==1)
-            {
-                a.at(Chest,x,y);
-                a.at(Lid,x,y);
-            }
-            break;
-        case 2:
-            if (v.stage==4 && p.t<1.08f) a.at(Casket,x,y,1,std::max(0.f,p.t));
-            else a.at(Coffin,x,y);
-            break;
-        case 3: a.center(Goop,x,y,327,0,false,p.flash); break;
-        case 4:
-            if (v.stage==7 && p.t<.95f) a.at(Strings,x,y-53,1,std::max(0.f,p.t));
-            else a.at(Puppet,x,y-53,1,-1,p.flash);
-            break;
-        case 5:
-        {
-            // Giant_Intro fires IntroHands at .5s. During the slide the
-            // stage timer is unavailable, so recover it from the linear X.
-            float age=v.stage==10 ? (818.f-x)/488.f : 1+v.stage_t;
-            float hand=age-.5f;
-            bool show=hand>=0 && hand<3.3f;
-            float hy=y-145-400*std::max(0.f,std::max(1.25f-hand,hand-2.05f));
-            if (show) a.at(Hands,x-604,hy,1,hand);
-            float attack=1;
-            for (int i=0;i<n;++i)
-                if (v.pieces[i].kind==26) attack=std::min(attack,.292f+v.pieces[i].t);
-            if (age<1.125f) a.at(Enter,x,y,1,std::max(0.f,age),p.flash);
-            else if (attack<1) a.at(Attack,x,y,1,std::max(0.f,attack),p.flash);
-            else a.at(Giant,x,y,1,-1,p.flash);
-            if (show) a.at(Fingers,x-604,hy,1,hand);
-            break;
+            parry = fx.anim_time;
+            if (parry < last_parry) trail.parried(art, fx.x, fx.y);
         }
-        case 6: a.center(p.pink ? PinkSword : Sword,x,y,0,0,false,false,angle); break;
-        case 7: case 8: a.center(p.pink ? Rose : Gem+p.variant%3,x,y); break;
-        case 9: a.center(Cat,x,y); break;
-        case 10: a.center(Half,x,y,0,0,p.variant!=0); break;
-        case 11: a.center(p.pink ? ScarabPink : Scarab,x,y); break;
-        case 12:
-            a.center(Flames,x+110,y,310);
-            a.center(Skull,x,y,109);
-            break;
-        case 13: case 14:
-            a.center(p.kind==14 ? Face : Block,x,y,2*p.half_w+8,2*p.half_h+30,false,p.flash);
-            break;
-        case 15: a.at(Saw,x,y,1,-1,false,angle); break;
-        case 16: a.center(Mummy,x,y,170,0,false,p.flash,angle); break;
-        case 17: a.center(Eye,x,y,57,0,false,false,angle); break;
-        case 18: a.center(Hat,x,y); break;
-        case 19: case 20: case 21:
-            a.center(p.pink ? PinkGhost : Ghost,x,y,0,0,false,false,angle);
-            break;
-        case 22: a.at(Tiny,x,y); break;
-        case 23: a.center(p.pink ? PinkShot : Shot,x,y); break;
-        case 24:
-        {
-            // The four rays originate just inside their own pyramid.
-            int id=Pyramid;
-            for (int i=0;i<n;++i)
-            {
-                const auto &ray=v.pieces[i];
-                if (ray.kind!=25 || std::abs(ray.x-x)>50 || std::abs(ray.y-y)>50) continue;
-                id=ray.variant ? Firing : Warning;
-                break;
-            }
-            a.at(id,x,y,.8f,-1,false,angle);
-            break;
-        }
-        case 25:
-            a.center(Laser,x+std::cos(p.angle)*p.half_w*.5f,y+std::sin(p.angle)*p.half_w*.5f,
-                     p.half_w,p.variant ? std::max(44.f,p.half_h*2) : 12.f,false,false,angle);
-            break;
-        case 26: a.center(p.pink ? PinkRing : Ring,x,y); break;
-        }
-    }
-    isle2::plane(a,assets,s,v,v.plane_anim_t,v.plane_invulnerable,27,Bomb,Boom,Magnet);
+    last_parry = parry;
+
+    // BackgroundShade: de sol a sombra y vuelta cada 12 s
+    const float shade = (std::sin((now + AWAKE + 9.25f) * 6.2831853f / 12) + 1) / 2;
+    const bool lit = v.hit_flash > .083f;
+    const Scenery scenery{backdrop, v, assets.isle2_loop, shade};
+    const Boss boss{art, v, lit};
+    const Props props{art, v, shade};
+    const plane_art::Plane plane{art, assets, s, v.plane, PLANE, trail};
+
+    // Background
+    scenery.far();
+    scenery.bricks();
+    props.saws();
+    boss.hand(HandBack);
+
+    // Default
+    props.low_shots();
+    props.tomb();
+    props.pyramids();
+    props.columns();
+    scenery.hieroglyphs();
+    plane.small_shots();
+
+    // Enemies
+    boss.tiny();
+    boss.body();
+    props.mummies();
+    props.goop(lit);
+    boss.chest_box();
+    props.rising();
+    boss.chest_lid();
+    boss.smoke();
+    boss.spiral();
+
+    // Player
+    plane.body();
+    boss.hand(HandFront);
+
+    // Projectiles
+    props.shots();
+    props.hat();
+    plane.shots();
+
+    // Effects
+    boss.effects();
+    props.effects();
+    plane.effects();
+
+    // Foreground
+    scenery.trees();
 }

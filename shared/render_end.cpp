@@ -722,11 +722,35 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
     }
     else if (state.level_id == LEVEL_DJIMMI)
     {
-        q1 = "\"Your wish is my command:\"";
-        q2 = "\"A quick defeat!\"";
-        breaks[0] = 0.25f; breaks[1] = 0.50f;
-        if (state.difficulty != 0) { breaks[2] = 0.75f; break_count = 3; }
-        else                       { break_count = 2; }
+        DjimmiView dv = {};
+        const int st = djimmi_view(&state, &dv) ? dv.stage : 0;
+        if (st < DJIMMI_PILLARS)
+        {
+            q1 = "\"You look the fool, falling for the";
+            q2 = "first trick I learnt at genie school.\"";
+        }
+        else if (st == DJIMMI_PILLARS)
+        {
+            q1 = "\"You really didn't stack up.\"";
+            q2 = "";
+        }
+        else if (st < DJIMMI_MORPH)
+        {
+            q1 = "\"Do you need to borrow";
+            q2 = "my sarcophagus?\"";
+        }
+        else if (st < DJIMMI_PUPPET_LEAVE)
+        {
+            q1 = "\"That beating was for free --";
+            q2 = "no strings attached!\"";
+        }
+        else
+        {
+            q1 = "\"I need a new volunteer...";
+            q2 = "this one collapsed in fear!\"";
+        }
+        for (float th : dv.thresholds)
+            if (th > 0) breaks[break_count++] = 1 - th;
     }
     else if (state.level_id == LEVEL_WALLY)
     {

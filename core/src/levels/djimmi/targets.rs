@@ -1,8 +1,10 @@
 //! DamageReceivers de la pelea (ids < 64) y como se les resta vida.
 use super::consts::*;
+use super::fx::FxKind;
 use super::hits::{self, Rect};
 use super::state::*;
 use super::{director, pillars};
+use crate::levels::boss::HIT_FLASH_TIME;
 use crate::levels::common::DamageOutcome;
 use crate::types::GameState;
 
@@ -73,8 +75,9 @@ pub fn damage(state: &mut GameState, id: u8, dmg: f32) {
         ID_BOSS => damage_boss(state, dmg),
         ID_TINY => {
             g.tiny.hp -= dmg;
+            g.tiny.flash = HIT_FLASH_TIME;
             if g.tiny.hp <= 0.0 {
-                g.tiny.stage = 4;
+                super::giant::tiny_dies(g);
                 state.sfx_flags |= crate::types::SFX_BOSS_EXPLO;
             }
         }
@@ -82,10 +85,20 @@ pub fn damage(state: &mut GameState, id: u8, dmg: f32) {
             // GenieHead.OnDamageTaken: la cabeza pierde vida y el jefe recibe el mismo daño
             let (i, l) = head_of(id);
             g.columns[i].hp[l] -= dmg;
+            if g.columns[i].hp[l] <= 0.0 {
+                let (x, y) = pillars::block_at(&g.columns[i], l);
+                g.fx.add(FxKind::HeadPop, (x, y), 0.0, 0.0);
+            }
             damage_boss(state, dmg);
         }
         _ => {
-            g.mummies[(id - ID_MUMMY) as usize].m.damage(dmg);
+            let m = &mut g.mummies[(id - ID_MUMMY) as usize].m;
+            m.damage(dmg);
+            if m.hp <= 0.0 {
+                m.alive = false;
+                let (at, lived) = ((m.x, m.y), m.t);
+                g.fx.add(FxKind::MummyPop, at, 0.0, lived);
+            }
         }
     }
 }

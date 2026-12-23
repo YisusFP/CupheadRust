@@ -85,10 +85,24 @@ fn no_mummy_is_pink() {
 /// 214216/214313/214623: radios y desfases de `FlyingGenie_Gem`; el desfase gira con la joya.
 #[test]
 fn gem_colliders_match_steam() {
-    assert_eq!(GEM_SHAPES[3], (22.8, 10.0, 0.0));
-    assert_eq!(GEM_SHAPES[6], (41.3, 4.5, 2.3));
-    let up = Proj { vy: 100.0, bounces: 3, ..Default::default() };
+    assert_eq!(GEM_SHAPES[4], (22.7, 10.0, 0.0));
+    assert_eq!(GEM_SHAPES[0], (41.3, 4.5, 2.3));
+    let up = Proj { vy: 100.0, bounces: 4, ..Default::default() };
     near(hits::gem_center(&up), (0.0, 10.0), 0.05);
+}
+
+/// 213639 f4138, f4260 y f4490: la caja del jefe durante la hipnosis, la transformacion y ya como marioneta.
+#[test]
+fn boss_box_follows_the_transformation() {
+    let mut st = fresh(DIFF_NORMAL);
+    let s = g(&mut st);
+    let mut check = |stage: Stage, st: f32, at: (f32, f32), want: hits::Rect| {
+        (s.stage, s.st, s.bx, s.by) = (stage, st, at.0, at.1);
+        assert_eq!(hits::boss_box(s), Some(want));
+    };
+    check(Stage::Morph, 0.1, GENIE, (418.0, -27.0, 100.0, 200.0));
+    check(Stage::Morph, 2.1, MORPH_POS, (382.0, 40.0, 75.0, 225.0));
+    check(Stage::Marionette, 0.0, (373.7, MORPH_POS.1), (425.0, 17.5, 75.0, 175.0));
 }
 
 /// 213639: las balas `GeminiProjectile` duran 17 cuadros hacia abajo y 14 hacia arriba.

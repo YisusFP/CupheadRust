@@ -1,5 +1,6 @@
 //! Transformacion y marioneta de Cuphead (FlyingGenieLevelGenieTransform) con su sombrero
 //! (FlyingGenieLevelSpawner).
+use super::anim::{AIM_LOOP, AIM_OUT};
 use super::consts::*;
 use super::shots::{self, *};
 use super::state::*;
@@ -52,7 +53,8 @@ fn spawn_hat(g: &mut DjimmiState) {
     let p = g.props;
     let span = (p.hat_moves.1 - p.hat_moves.0).max(0);
     let max = p.hat_moves.0 + rand_int(&mut g.rng, 0, span + 1);
-    g.hat = Hat { on: true, x: g.bx, y: HAT_START_Y, max_moves: max.min(255) as u8, ..Default::default() };
+    g.hat =
+        Hat { on: true, x: g.bx, y: HAT_START_Y, max_moves: max.min(255) as u8, shot_t: -1.0, ..Default::default() };
 }
 
 fn count(g: &DjimmiState) -> (u8, u8) {
@@ -84,12 +86,13 @@ pub fn step(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
             (m.stage, m.shooting, m.wait) = (1, true, left + ATTACK_START);
         }
         1 if m.wait <= 0.0 => {
-            (m.stage, m.wait, m.sub_wait) = (2, 0.0, SPREAD_EVERY);
+            (m.stage, m.wait, m.sub_wait, m.aim_t) = (2, 0.0, SPREAD_EVERY, 0.0);
             // `bursts_left` cuenta las entradas de la lista; `left_in_burst`, las balas de la entrada
             let (balls, entries) = count(g);
             (g.marionette.bursts_left, g.marionette.left_in_burst) = (entries, balls);
         }
         2 => {
+            m.aim_t += dt;
             // balas decorativas (tambien dañan), una arriba y otra abajo
             m.sub_wait -= dt;
             if m.sub_wait <= 0.0 {
@@ -136,7 +139,9 @@ fn volley(g: &mut DjimmiState, root: (f32, f32), player: (f32, f32)) {
         g.marionette.stage = 0;
         g.marionette.shooting = false;
         g.marionette.wait = p.marionette_hesitate;
-        g.marionette.idle_t = 0.0;
+        // la vuelta de Marionette_Shoot que corre, y luego Genie_Aim_End
+        let loops = g.marionette.aim_t / AIM_LOOP;
+        g.marionette.idle_t = (loops - ceilf(loops)) * AIM_LOOP - AIM_OUT;
     } else {
         g.marionette.left_in_burst = count(g).0;
         g.marionette.wait = 0.0;
@@ -151,6 +156,10 @@ pub fn update_objects(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
         return;
     }
     h.rot = (h.rot + p.hat_rotate * dt) % 360.0;
+    h.t += dt;
+    if h.shot_t >= 0.0 {
+        h.shot_t += dt;
+    }
     if h.leaving {
         h.y += PULL_SPEED * dt;
         h.on = h.y < HAT_START_Y;
@@ -189,6 +198,7 @@ pub fn update_objects(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
                 shots::add(g, T_CHILD, false, at, (ux * p.child_speed, uy * p.child_speed), CHILD_R);
             }
             h.volleys += 1;
+            h.shot_t = 0.0;
             h.wait = p.hat_shot_delay;
             if h.volleys >= p.hat_shots {
                 h.moves = 0;

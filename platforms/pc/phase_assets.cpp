@@ -1,13 +1,16 @@
-// Carga y descarga por fase en QOI para Hilda Berg (blimp_atlas) y Cagney Carnation (flower_atlas).
+// Carga y descarga por fase en QOI para Hilda Berg (blimp_atlas), Cagney Carnation (flower_atlas) y Djimmi (djimmi_atlas).
 // Mismo esquema que devil_assets.cpp: grupo necesario sincrono, grupo proximo en hilo secundario (LOOKAHEAD = 2),
 // y liberacion inmediata de grupos que ya no aparecen en pantalla.
 #include "assets.h"
+#include "djimmi_atlas.h"
+#include "jpeg_loop.h"
 #include "qoi_streamer.h"
+#include <algorithm>
 
 namespace
 {
 QoiStream g_ps(24, true);
-QoiGroupAtlas g_blimp, g_flower;
+QoiGroupAtlas g_blimp, g_flower, g_djimmi;
 
 // Como qoi_step_atlas, y si el hilo esta libre empieza el primer grupo esperado que falte.
 void step_group_atlas(SDL_Renderer *r, QoiGroupAtlas &a, const bool *need, const bool *want)
@@ -173,5 +176,91 @@ void flower_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
         want[2] = true;
 
     step_group_atlas(r, g_flower, need, want);
+    qoi_stream_pump(g_ps, r);
+}
+
+namespace
+{
+// El desierto corre al reves (`speed = -1` en su Animator) y no se para con la pelea. Trae pintadas las sombras del
+// ciclo de 12 s, asi que lleva el mismo reloj que BackgroundShade: 0.667 s mas que el del nivel.
+int dunes_frame(const GameState *s, int ahead)
+{
+    const float now = .667f + (s ? s->world_time + std::max(0.f, s->win_timer - WIN_KO_LEN) : 0);
+    const int n = std::max(1, jpeg_loop_frames());
+    return n - 1 - (int(now * 24) + ahead) % n;
+}
+
+// Grupo del atlas de cada proyectil, para no soltarlo mientras quede alguno en pantalla.
+int djimmi_piece_group(const DjimmiPiece &p)
+{
+    using namespace djimmi_art;
+    switch (p.kind)
+    {
+    case DJIMMI_EYE: case DJIMMI_MUMMY: case DJIMMI_MUMMY_POP: return Coffin;
+    case DJIMMI_GHOST: case DJIMMI_STREAM: case DJIMMI_STREAM_TAIL: case DJIMMI_CHILD: return Puppet;
+    case DJIMMI_TINY_SHOT: return Tiny;
+    case DJIMMI_RING: return Giant;
+    case DJIMMI_HEAD_POP: return Pillars;
+    default: return Chest;
+    }
+}
+}
+
+void djimmi_assets_reset(Assets &as)
+{
+    if (g_ps.atlas == &g_djimmi)
+        qoi_stream_stop(g_ps);
+    g_djimmi = {as.isle2, djimmi_art::pages, djimmi_art::GROUPS, djimmi_art::group_first, djimmi_art::group_count,
+                djimmi_art::clip_group, int(sizeof(djimmi_art::clip_group)), "assets/djimmi_atlas_%d.qoi", {}};
+    for (int i = 0; i < djimmi_art::pages; i++)
+        free_sprite(as.isle2[i]);
+}
+
+void djimmi_assets_initial(SDL_Renderer *r, Assets &as)
+{
+    djimmi_assets_reset(as);
+    qoi_load_group_sync(g_ps, r, g_djimmi, djimmi_art::Common);
+    qoi_load_group_sync(g_ps, r, g_djimmi, djimmi_art::Chest);
+    if (!as.isle2_loop.tex)
+        jpeg_loop_open(r, "assets/djimmi_dunes.jpgs", dunes_frame(nullptr, 0), as.isle2_loop);
+}
+
+void djimmi_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
+{
+    using namespace djimmi_art;
+    DjimmiView v;
+    if (state.level_id != LEVEL_DJIMMI || !djimmi_view(&state, &v))
+        return;
+    g_djimmi.pages = as.isle2;
+    jpeg_loop_step(r, dunes_frame(&state, 0), dunes_frame(&state, 1), as.isle2_loop);
+
+    bool need[GROUPS] = {}, want[GROUPS] = {};
+    need[Common] = true;
+    for (int i = 0; i < v.n_pieces; ++i)
+        need[djimmi_piece_group(v.pieces[i])] = true;
+    for (const DjimmiColumn &c : v.columns)
+        if (c.on) need[Pillars] = true;
+    if (v.tomb) need[Coffin] = true;
+    if (v.hat_on) need[Puppet] = true;
+    if (v.tiny_on) need[Tiny] = true;
+    if (v.orbit_t >= 0) need[Giant] = true;
+    if (v.clip >= DJIMMI_GIANT_IN) need[Giant] = true;
+    else if (v.clip >= DJIMMI_HAND_PUPPET) need[Tiny] = true;
+    else if (v.clip >= DJIMMI_HEAD_TURN) need[Puppet] = true;
+    else if (v.clip) need[Chest] = true;
+
+    // Lo siguiente se empieza a cargar cuando la vida se acerca a su umbral, o en cuanto la fase ya no tiene vuelta.
+    const float left = v.max_hp > 0 ? v.hp / v.max_hp : 1;
+    want[Chest] = v.stage <= DJIMMI_TREASURE_EXIT;
+    want[Pillars] = v.stage <= DJIMMI_PILLARS && left < v.thresholds[0] + .07f;
+    want[Coffin] = v.stage >= DJIMMI_PILLARS && v.stage <= DJIMMI_COFFIN_EXIT;
+    want[Puppet] = v.stage >= DJIMMI_COFFIN && v.stage <= DJIMMI_MARIONETTE;
+    // la ruta secreta se decide al acabar la hipnosis: hasta entonces hay que tener lista su mano
+    want[Tiny] = v.stage == DJIMMI_TO_PUPPET || (v.stage == DJIMMI_MORPH && (v.skipped || v.stage_t < 1.1f));
+    want[Giant] = (v.stage == DJIMMI_MARIONETTE && left < v.thresholds[2] + .12f) || v.stage == DJIMMI_PUPPET_LEAVE ||
+                  v.stage == DJIMMI_GIANT_INTRO || (v.stage == DJIMMI_MORPH && v.skipped);
+    if (v.thresholds[2] <= 0) want[Giant] = false; // en Simple no hay gigante
+
+    step_group_atlas(r, g_djimmi, need, want);
     qoi_stream_pump(g_ps, r);
 }

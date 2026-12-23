@@ -24,10 +24,26 @@ pub fn boss_box(g: &DjimmiState) -> Option<Rect> {
             let (x, y) = coffin::goop_at(&g.coffin);
             Some(at(x, y, GOOP_BOX))
         }
-        Stage::Morph if !g.skipped => Some(at(g.bx, g.by, BOX_MORPH)),
+        Stage::Morph if !g.skipped => Some(at(g.bx, g.by, morph_box(g.st))),
         Stage::Marionette => Some(at(g.bx, g.by, BOX_MARIONETTE)),
         Stage::Giant => Some(at(g.bx, g.by, BOX_GIANT)),
         _ => None,
+    }
+}
+
+/// La caja que mueven los clips de la hipnosis, la transformacion y la entrada de la marioneta.
+fn morph_box(st: f32) -> Rect {
+    match (st - SCAN_TIME) / super::anim::F {
+        f if f < 0.0 => BOX_HEADROLL,
+        f if f < 19.0 => (BOX_HEADROLL.0, BOX_HEADROLL.1, BOX_HEADROLL.2, 170.0),
+        f if f < 24.0 => (0.0, 100.0, 75.0, 200.0),
+        f if f < 74.0 => BOX_MORPH,
+        f if f < 92.0 => {
+            // se encoge hasta convertirse en el bulto del que sale la marioneta
+            let k = ((f - 74.0) / 13.0).min(1.0);
+            (0.0, 140.0 - 40.0 * (2.0 * k).min(1.0), if k < 0.7 { 75.0 } else { 100.0 }, 225.0 - 125.0 * k)
+        }
+        _ => BOX_MARIONETTE,
     }
 }
 

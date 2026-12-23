@@ -1,9 +1,10 @@
 //! Proyectiles sencillos de todas las fases en un solo `Pool<Proj>`; `tag` dice cual es.
 use super::consts::*;
+use super::fx::FxKind;
 use super::state::DjimmiState;
 use crate::levels::common::{Motion, Proj};
 use crate::levels::proj::{angle_of, rotate};
-use crate::math::{sinf, sqrtf, wrap_degrees};
+use crate::math::{atan2f, sinf, sqrtf, wrap_degrees};
 
 pub const T_GEM: u8 = 1;
 pub const T_GEM_BIG: u8 = 2;
@@ -40,6 +41,7 @@ fn home(s: &mut Proj, player: (f32, f32), dt: f32) {
 
 pub fn update(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
     let p = g.props;
+    let fx = &mut g.fx;
     for s in g.shots.active_mut().iter_mut().filter(|s| s.kind != 0) {
         match s.tag {
             // primero sale del cofre hacia arriba y luego vuela en linea recta
@@ -57,6 +59,7 @@ pub fn update(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
                 s.step(&Motion::Linear, player, -1000.0, dt);
                 let life = if s.vy > 0.0 { SPREAD_LIFE_UP } else { SPREAD_LIFE_DOWN };
                 if s.t > life + 0.001 {
+                    fx.add(FxKind::StreamTail, (s.x, s.y), life, atan2f(s.vy, s.vx));
                     s.kind = 0;
                 }
             }

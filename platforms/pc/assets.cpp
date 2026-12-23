@@ -1,8 +1,8 @@
 #include "assets.h"
 #include "wally_atlas.h"
 #include "wally_bg_atlas.h"
-#include "djimmi_atlas.h"
 #include "djimmi_bg_atlas.h"
+#include "jpeg_loop.h"
 #include "grim_atlas.h"
 #include "grim_bg_atlas.h"
 #include "baroness_atlas.h"
@@ -582,6 +582,11 @@ void step_level_phase_assets(SDL_Renderer *r, Assets &assets, const GameState &s
         flower_assets_step(r, assets, state);
         return;
     }
+    if (state.level_id == LEVEL_DJIMMI)
+    {
+        djimmi_assets_step(r, assets, state);
+        return;
+    }
     if (state.level_id != LEVEL_VEGGIES)
         return;
     if (state.enemy.phase == 0 && state.enemy.anim_id == 5 && state.difficulty == 0)
@@ -739,7 +744,7 @@ Assets load_isle2_assets(SDL_Renderer *r, uint8_t level, bool mugman)
         load_atlas_pages(r, a.isle2_bg, grim_bg::pages, atlas_spec("assets/grim_bg_atlas_%d.png", grim_bg::frames));
         break;
     case LEVEL_DJIMMI:
-        load_atlas_pages(r, a.isle2, djimmi_art::pages, atlas_spec("assets/djimmi_atlas_%d.png", djimmi_art::frames));
+        djimmi_assets_initial(r, a);
         load_atlas_pages(r, a.isle2_bg, djimmi_bg::pages, atlas_spec("assets/djimmi_bg_atlas_%d.png", djimmi_bg::frames));
         break;
     case LEVEL_WALLY:
@@ -834,7 +839,9 @@ Assets load_tree_assets(SDL_Renderer *r, bool mugman_palette)
 void free_level_assets(Assets &assets)
 {
     stop_preloader();
-    free_atlas_staggered(assets.isle2, 32, 32);
+    djimmi_assets_reset(assets);
+    jpeg_loop_close(assets.isle2_loop);
+    free_atlas_staggered(assets.isle2, 64, 64);
     free_atlas_staggered(assets.isle2_bg, 32, 32);
     free_atlas_staggered(assets.cuphead, CUPHEAD_ATLAS_PAGES + 1, CUPHEAD_ATLAS_PAGES + 1);
     free_sprite(assets.hud);
