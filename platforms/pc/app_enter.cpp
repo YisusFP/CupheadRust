@@ -245,7 +245,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         else if (app.mode == MODE_SALLY)
         {
             game_init_sally(&app.state, s_seed);
-            SDL_SetWindowTitle(app.window, "Sally Stageplay (Isla 3 - cajas)");
+            SDL_SetWindowTitle(app.window, "Sally Stageplay");
         }
         else if (app.mode == MODE_MERMAID)
         {

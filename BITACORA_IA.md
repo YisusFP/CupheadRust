@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-23 00:10 · Claude · Sally Stageplay: apartado visual en PC
+- Qué: el nivel deja las cajas de colores y se dibuja con los sprites originales: decorados de cada acto (iglesia, casa o convento, purgatorio, final), telón de asbesto, marco y público, Sally y sus animaciones, novio, cura, esposo marioneta, ángel, proyectiles y saludos al final. Además limpieza del core (comentario y `allow` obsoletos).
+- Por qué: pedido de Yisus.
+- Archivos: core/src/levels/sally/{mod,angel,stage,view}.rs, shared/{ffi_core.h,assets.h,render_sally.cpp,render_sally_cast.h,sally_atlas.h,sally_bg_atlas.h}, platforms/pc/{phase_assets.cpp,assets.cpp,isle2_mode.h,app_enter.cpp,app_profile.cpp}, tools/pack_sally_atlas.py, MAPA.md.
+- Decisiones: `SallyView` crece (stage_t, attack_t, husband_wait, groom, moved); atlas QOI por grupos que se cargan según el acto.
+- Descartado: máscaras de luz (`*_mask_for_*`), que sin SpriteMask tapaban el fondo de negro.
+- Verificado: capturas por fase con SDL en Linux; `cargo test sally` 17/17; suite completa 950 bien y 7 fallos por trazas que no están en esa copia; compila para `target_os=psp`; g++ sin avisos.
+- Estado: sin compilar con build_pc.bat (MSVC) ni jugado.
+- Pendiente: rayos de luz y viñeta, animación de entrada, destellos al romperse ratones, biberones y reglas, luces animadas de purgatorio y final, ajustar tiempos del coche y del llanto. Tras fusionar, correr `tools/pack_sally_atlas.py` en el checkout principal.
+
 ## 2026-12-22 21:05 · Claude · Baronesa: al vencerla quedaba por fuera del castillo
 - Qué: la Baronesa derrotada en la persecución se dibuja antes que el castillo y asoma por arriba; antes tapaba toda la fachada. Es el detalle que reportó Yisus.
 - Por qué: `scene_level_baroness.unity` y `BaronessLevelCastle`: `BaronessPhase2Dead` está en `Default` 0 y el castillo pasa a `Default` 2 al transformarse.

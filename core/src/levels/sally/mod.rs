@@ -12,8 +12,7 @@
 //!
 //! Sin medir en Steam: Simple y Experto (salen del C#). Simple termina en el angel y no tiene ruta secreta.
 //!
-//! Falta al integrar: `player/update.rs` debe llamar a `can_drop_through`/`drop_through` (abajo + salto sobre un
-//! querubin) y `weapons/loadout_step` usar `FLOOR` como suelo de `LEVEL_SALLY`.
+//! Dibujo en PC: `shared/render_sally.cpp` (escenario) y `shared/render_sally_cast.h` (actores).
 // sin `is_multiple_of`: el core evita exigir un Rust muy nuevo (igual que con los let-chains)
 #![allow(clippy::manual_is_multiple_of)]
 use super::common::*;
@@ -37,8 +36,7 @@ mod view;
 pub use hits::{apply_damage, circle_hits, hits_player, try_parry, vulnerable};
 use props::{PROPS, Props};
 pub use stage::platforms_before_player;
-// enganche pendiente de `player/update.rs` (abajo + salto sobre un querubin)
-#[allow(unused_imports)]
+// abajo + salto sobre un querubin (lo llama `player/update.rs`)
 pub use stage::{can_drop_through, drop_through};
 #[allow(unused_imports)]
 pub use view::{PieceKind, SallyPiece, SallyView};
@@ -79,6 +77,8 @@ pub struct SallyState {
     last_hp: i32,
     /// Segundos desde que empezo la pelea.
     t: f32,
+    /// Segundos desde que empezo la fase (telones y fondos en PC).
+    stage_t: f32,
     sally: diva::Sally,
     church: stage::Church,
     house: house::House,
@@ -112,6 +112,7 @@ impl SallyState {
             rider: Rider::NONE,
             last_hp: 3,
             t: 0.0,
+            stage_t: 0.0,
             sally: diva::Sally::new(props, rng),
             church: stage::Church::new(),
             house: house::House::default(),
@@ -128,6 +129,7 @@ impl SallyState {
     fn advance_stage(&mut self) {
         while self.stage < self.life.phase && !self.life.dead {
             self.stage += 1;
+            self.stage_t = 0.0;
             match self.stage {
                 HOUSE => {
                     self.sally.leave_church();
@@ -150,6 +152,7 @@ impl SallyState {
 
     fn step(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
         self.t += dt;
+        self.stage_t += dt;
         self.step_church(state, dt);
         self.step_sally(state, player, dt);
         self.step_house(state, player, dt);
@@ -194,6 +197,7 @@ pub fn update(state: &mut GameState, dt: f32) {
     if g.life.dead {
         let (x, y) = (state.enemy.x, state.enemy.y);
         g.life.tick(state, dt, x, y);
+        g.stage_t += dt;
     } else {
         state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);
         g.advance_stage();

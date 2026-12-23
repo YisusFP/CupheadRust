@@ -33,7 +33,7 @@
 | --pirate | Captain Brineybeard (Isla 3, cajas de colores) |
 | --mouse | Werner Werman (Isla 3, cajas de colores) |
 | --robot | Dr. Kahl's Robot (Isla 3, avion, cajas de colores) |
-| --sally | Sally Stageplay (Isla 3, cajas de colores) |
+| --sally | Sally Stageplay (Isla 3, con sprites originales) |
 | --mermaid | Cala Maria (Isla 3, avion, cajas de colores) |
 | --train | Phantom Express (Isla 3, cajas de colores) |
 | --circus | Funfair Fever (Run & Gun 2_1, cajas/colliders reales) |
@@ -56,6 +56,9 @@ En el men√∫, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci√
 - [levels/mausoleum/](core/src/levels/mausoleum/mod.rs) y [render_mausoleum.cpp](shared/render_mausoleum.cpp) Mausoleum I (3 oleadas de fantasmas, urna central, Legendary Chalice).
 - [levels/shmup_tutorial/](core/src/levels/shmup_tutorial/mod.rs) y [render_shmup_tutorial.cpp](shared/render_shmup_tutorial.cpp) Tutorial de avion (`ShmupTutorialLevel` con esferas de parry, letrero EXIT y bombas).
 - [levels/dice_gate/mod.rs](core/src/levels/dice_gate/mod.rs) y [render_dice_gate.cpp](shared/render_dice_gate.cpp) Interior del Die House (`LEVEL_DICE_GATE`, King Dice, contratos tachados y dialogo multi-pagina).
+- [levels/sally/](core/src/levels/sally/mod.rs) Sally Stageplay (Isla 3, `LEVEL_SALLY`): 4 actos, ruta secreta, ventanas, querubines y `SallyView`.
+- [render_sally.cpp](shared/render_sally.cpp) escenario de Sally (decorados por acto, telon, marco, publico); [render_sally_cast.h](shared/render_sally_cast.h) actores, ventanas y proyectiles.
+- [sally_atlas.h](shared/sally_atlas.h) / [sally_bg_atlas.h](shared/sally_bg_atlas.h) tablas autogeneradas por [pack_sally_atlas.py](tools/pack_sally_atlas.py) (las paginas `assets/sally_*.qoi` no van en git).
 - [isle1_dialogue.h](shared/isle1_dialogue.h) dialogos ingleses literales de `LocalizationAsset.asset` para Isla 1 (`CHIP`, `QUINT`, `ANGEL`, `CANTEEN`, `MAC`, `CHALICE`, `KINGDICE`).
 - [pack_isle1_extras.py](../tools/pack_isle1_extras.py) empaqueta atlas PNG y WAV oficiales extra de Isla 1 (`hud_hp_extra`, `super_fx_atlas`, `mausoleum_atlas`, `shmup_tut_atlas`, `shop_atlas`, `dice_gate_atlas`, `checklist_atlas` y audio oficial).
 - [equip_menu.cpp](shared/equip_menu.cpp) y [equip_menu_render.cpp](shared/equip_menu_render.cpp) tarjeta de equipamiento completa (Shot-A, Shot-B, Super Art I, amuletos y Checklist de Isla 1).

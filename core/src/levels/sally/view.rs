@@ -85,6 +85,10 @@ pub struct SallyView {
     pub cupid_y: [f32; 2],
     pub chandelier_t: f32,
     pub curtain: f32,
+    /// Segundos en la fase actual, en el ataque de la diosa y lo que falta al titere (bajo cero = atacando).
+    pub stage_t: f32,
+    pub attack_t: f32,
+    pub husband_wait: f32,
     pub difficulty: u8,
     /// 0 iglesia, 1 casa, 2 diosa, 3 angel final.
     pub stage: u8,
@@ -99,11 +103,15 @@ pub struct SallyView {
     /// `L`, `M`, `T` o 0.
     pub angel_attack: u8,
     pub husband_on: bool,
+    /// Novio de la iglesia: 0 camina a la izquierda, 1 a la derecha, 2 celebra, 3 aplastado.
+    pub groom: u8,
+    /// Sally ya salio de la iglesia (empieza el cambio a la casa o el convento).
+    pub moved: bool,
     pub n_pieces: u16,
     pub pieces: [SallyPiece; MAX],
 }
 
-const _: () = assert!(core::mem::size_of::<SallyView>() == 80 + 32 * MAX);
+const _: () = assert!(core::mem::size_of::<SallyView>() == 96 + 32 * MAX);
 
 impl SallyView {
     pub fn pieces(&self) -> &[SallyPiece] {
@@ -137,6 +145,9 @@ impl SallyView {
             cupid_y: g.church.cupid_y,
             chandelier_t: g.church.chandelier_t,
             curtain: g.church.curtain,
+            stage_t: g.stage_t,
+            attack_t: g.angel.attack_t,
+            husband_wait: g.angel.husband_wait,
             difficulty: g.difficulty,
             stage: g.stage,
             secret: g.secret,
@@ -147,6 +158,12 @@ impl SallyView {
             angel_phase: g.angel.phase,
             angel_attack: g.angel.attack,
             husband_on: g.angel.husband,
+            groom: match () {
+                _ if g.church.chandelier_t >= 0.0 => 3,
+                _ if g.church.cheer > 0.0 => 2,
+                _ => u8::from(g.church.leg_from < 0.0),
+            },
+            moved: g.church.moved,
             n_pieces: 0,
             pieces: [SallyPiece::default(); MAX],
         };
@@ -157,7 +174,8 @@ impl SallyView {
                 y: o.y,
                 half_w,
                 half_h,
-                vx: o.vx,
+                // el raton no usa `vx`: ahi va hacia donde mira
+                vx: if o.tag == shots::MOUSE { o.r } else { o.vx },
                 vy: o.vy,
                 t: o.t,
                 kind: KINDS[o.tag as usize],

@@ -27,9 +27,12 @@ pub struct Angel {
     pub husband: bool,
     pub husband_x: f32,
     pub deity_hp: f32,
-    husband_wait: f32,
+    /// Bajo cero el titere esta atacando.
+    pub husband_wait: f32,
     /// Ataque en curso: 0 reposo, `L`, `M` o `T`.
     pub attack: u8,
+    /// Segundos desde que empezo el ataque.
+    pub attack_t: f32,
     idle_t: f32,
     wait: f32,
     string: u8,
@@ -76,6 +79,7 @@ impl Angel {
             deity_hp: props.deity_hp,
             husband_wait: 0.0,
             attack: 0,
+            attack_t: 0.0,
             idle_t: 0.0,
             wait: 0.0,
             string,
@@ -175,6 +179,7 @@ impl SallyState {
     fn step_attack(&mut self, state: &mut GameState, player: (f32, f32), p: &Props, dt: f32) {
         let a = &mut self.angel;
         a.step -= dt;
+        a.attack_t += dt;
         match a.attack {
             0 => {
                 a.wait -= dt;
@@ -187,6 +192,7 @@ impl SallyState {
                     a.letter = (a.letter + 1) % list.len() as u8;
                     a.attack = list[a.letter as usize];
                     a.step = 0.0;
+                    a.attack_t = 0.0;
                     match a.attack {
                         b'L' => a.bolts = p.bolt_counts[a.count_i as usize] - b'0',
                         b'M' => self.spawn_meteor(p),
