@@ -1,6 +1,7 @@
 // Estado solo visual de Perilous Piers. La logica (y los estados de Animator que importan al juego) vive en
 // core/src/levels/harbour; aqui va lo que en Unity no cambia nada:
 // - HitFlash y las explosiones de AbstractPlatformingLevelEnemy.Explode, con el azar de cada prefab.
+// - El giro de cada bala de percebe (HarbourPlatformingLevelBarnacleShot).
 // - Capas Gems, Tentacles, Splash, Squish y Wince de Octopus.controller y Splash de Lobster.controller.
 // - HarbourPlatformingLevelStarfishBubble, los Rock_Piece (SpriteDeathParts) y Octopus_Effect_Puff.
 #include "harbour_fx.h"
@@ -39,8 +40,8 @@ HarbourFx *spawn(int clip, float x, float y, int variant = -1)
             f.kind = HarbourFx::EFFECT;
             f.clip = (uint16_t)clip;
             f.variant = (int8_t)variant;
-            f.x = x;
-            f.y = y;
+            f.x = f.px = x;
+            f.y = f.py = y;
             f.sx = f.sy = 1.0f;
             return &f;
         }
@@ -102,6 +103,8 @@ bool on_camera(const HarbourView &v, float x, float y, float pad)
 void step_fx(HarbourFx &f)
 {
     f.t += DT;
+    f.px = f.x;
+    f.py = f.y;
     if (f.kind == HarbourFx::DEBRIS)
     {
         // SpriteDeathParts.Step: GRAVITY -100 por cuadro, hasta -360 - bottomOffset (1500)
@@ -164,15 +167,16 @@ void step_tentacles(HarbourOctopusFx &o, bool ending, float dt)
     }
     if (c.t < clip_len(c))
         return;
+    const float rest = c.t - clip_len(c);
     if (ending)
         c.clip = -1;
     else if (c.clip == OctopusTentacles_TentaclesIdle && o.struck)
     {
         o.struck = false;
-        c.play(OctopusTentacles_TentaclesFast);
+        c.play(OctopusTentacles_TentaclesFast, rest);
     }
     else
-        c.play(OctopusTentacles_TentaclesIdle);
+        c.play(OctopusTentacles_TentaclesIdle, rest);
 }
 
 void step_wince(HarbourOctopusFx &o, bool hit, float dt)
@@ -223,7 +227,12 @@ void step_octopus(const ForestEnemySprite &it, const HarbourView &v)
         o.splash.play(OctopusSplash_Splash);
     }
     if (o.splash.clip >= 0 && (o.splash.t += dt) >= clip_len(o.splash))
-        ending ? (void)(o.splash.clip = -1) : o.splash.play(OctopusSplash_Splash);
+    {
+        if (ending)
+            o.splash.clip = -1;
+        else
+            o.splash.t -= clip_len(o.splash);
+    }
 
     HarbourClip &s = o.squish;
     s.t += dt;
@@ -265,6 +274,12 @@ void step_actor(const ForestEnemySprite &it, const HarbourView &v, TreeObjFx &o,
         }
         break;
     case HARBOUR_OCTOPUS: step_octopus(it, v); break;
+    case HARBOUR_SHOT:
+        // Create sortea el parametro Speed de la capa Rotate; la ranura se reusa, asi que vale el reloj de la bala
+        if (fresh || it.t < o.t)
+            g_harbour_fx.spin[slot] = rsign() * frand(0.9f, 1.1f);
+        o.t = it.t;
+        break;
     case HARBOUR_OCTO_SHOT:
         if (fresh)
             spawn(OctopusPuffBase, it.x, it.y);
@@ -316,6 +331,17 @@ void harbour_fx_tick(const GameState &state)
     HarbourView v;
     if (!harbour_view(&state, &v) || !harbour_enemy_view(&state, &en))
         return;
+    // En el congelado del parry (Time.timeScale 0) tampoco corren los Animator
+    if (v.clock == g_harbour_fx.clock)
+    {
+        for (HarbourFx &f : g_harbour_fx.fx)
+        {
+            f.px = f.x;
+            f.py = f.y;
+        }
+        return;
+    }
+    g_harbour_fx.clock = v.clock;
     bool present[HARBOUR_KINDS * HARBOUR_SLOTS] = {};
     for (uint32_t i = 0; i < en.count; ++i)
     {

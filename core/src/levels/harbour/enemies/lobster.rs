@@ -170,7 +170,10 @@ impl Lobster {
             self.st = M_EMERGE;
             return self.emerge(dt) | EV_EMERGE;
         }
-        self.anim.play(S_IDLE);
+        // Animator.Play no reinicia el estado que ya suena (Steam 234501 f2766-2772: sigue la misma vuelta de Idle)
+        if self.anim.state != S_IDLE {
+            self.anim.play(S_IDLE);
+        }
         self.popped = true;
         self.st = M_CROSS;
         self.cross(cam, dt)

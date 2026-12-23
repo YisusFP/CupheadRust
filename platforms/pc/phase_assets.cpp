@@ -1,4 +1,4 @@
-// Carga y descarga por fase en QOI para Hilda Berg (blimp_atlas), Cagney Carnation (flower_atlas), Djimmi (djimmi_atlas)
+// Carga y descarga por fase en QOI para Hilda Berg (blimp_atlas), Cagney Carnation (flower_atlas), Djimmi (djimmi_atlas),
 // Rumor Honeybottoms (bee_atlas) y Perilous Piers (harbour_atlas, por tramos del nivel).
 // Mismo esquema que devil_assets.cpp: grupo necesario sincrono, grupo proximo en hilo secundario (LOOKAHEAD = 2),
 // y liberacion inmediata de grupos que ya no aparecen en pantalla.

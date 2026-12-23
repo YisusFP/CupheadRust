@@ -10,10 +10,10 @@ struct HarbourClip
 {
     int clip = -1;
     float t = 0;
-    void play(int c)
+    void play(int c, float from = 0)
     {
         clip = c;
-        t = 0;
+        t = from;
     }
 };
 
@@ -24,6 +24,7 @@ struct HarbourFx
     uint16_t clip;
     int8_t variant; // -1: todas las pistas del clip; si no, solo la del dibujo A..D
     float x, y, t, rot, sx, sy;
+    float px, py;             // posicion del tick anterior, para interpolar el dibujo
     float vx, vy;             // DEBRIS: velocidad; BUBBLE: vx = amplitud del vaiven
     float fall, life, phase;  // gravedad acumulada; tiempo hasta reventar; fase del vaiven
 };
@@ -46,10 +47,12 @@ struct HarbourFxState
 {
     TreeObjFx actor[HARBOUR_KINDS * HARBOUR_SLOTS]; // destello y ultima posicion, como en Treetop Trouble
     HarbourClip held[HARBOUR_SLOTS];                // ultimo clip con dibujo de cada cangrejo
+    float spin[HARBOUR_SLOTS];                      // giro de cada bala de percebe, en vueltas por segundo
     HarbourClip lobster_splash;
     HarbourOctopusFx octopus;
     HarbourFx fx[HARBOUR_FX_MAX];
     TreeCoinFx coin[HARBOUR_COINS];
+    float clock = -1; // HarbourView.clock del ultimo tick
 };
 extern HarbourFxState g_harbour_fx;
 

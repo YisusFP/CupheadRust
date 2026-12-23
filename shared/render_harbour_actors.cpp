@@ -100,7 +100,7 @@ void shot(List &l, const ForestEnemySprite &it, HarbourDraw d)
     static const int LAUNCH[3] = {BarnacleShotBase, ClamShotBase, LobsterShotBase};
     const int kind = it.anim < 3 ? it.anim : 0;
     if (kind == 0)
-        d.rot += std::fmod(it.t, 1.0f) * 360.0f; // anim_platforming_barnacle_shot_rotate
+        d.rot += std::fmod(it.t * g_harbour_fx.spin[it.id & (HARBOUR_SLOTS - 1)], 1.0f) * 360.0f; // ..._shot_rotate
     const float len = clips[LAUNCH[kind]].len;
     it.t < len ? l.clip(LAUNCH[kind], it.t, d) : l.clip(LAUNCH[kind] + 1, it.t - len, d);
 }
@@ -185,7 +185,10 @@ int harbour_actor_draws(const GameState &state, const HarbourView &v, HarbourDra
     }
     for (const HarbourFx &f : g_harbour_fx.fx)
         if (f.kind != HarbourFx::OFF)
-            l.clip(f.clip, f.t, at(f.x, f.y, f.sx, f.sy, f.rot), f.variant);
+        {
+            const float x = render_lerp_pos(f.px, f.x, g_render_alpha), y = render_lerp_pos(f.py, f.y, g_render_alpha);
+            l.clip(f.clip, f.t, at(x, y, f.sx, f.sy, f.rot), f.variant);
+        }
     std::stable_sort(out, out + l.n, [](const HarbourDraw &a, const HarbourDraw &b) {
         return a.layer != b.layer ? a.layer < b.layer : a.order < b.order;
     });
