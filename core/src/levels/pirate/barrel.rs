@@ -50,6 +50,11 @@ impl BarrelState {
         (self.stage, self.t) = (stage, 0);
     }
 
+    /// Acaba de estrellarse contra la cubierta (polvo y astillas).
+    pub fn smashed(&self) -> bool {
+        self.stage == BARREL_HOLD && self.t == 0
+    }
+
     pub fn step(&mut self, props: &super::defs::Barrel, player_x: f32, dt: f32) {
         if self.stage == BARREL_MOVE && player_x > self.x - RANGE && player_x < self.x + RANGE {
             self.to(BARREL_FALL);

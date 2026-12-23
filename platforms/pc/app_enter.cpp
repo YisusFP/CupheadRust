@@ -230,7 +230,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         else if (app.mode == MODE_PIRATE)
         {
             game_init_pirate(&app.state, s_seed);
-            SDL_SetWindowTitle(app.window, "Captain Brineybeard (Isla 3 - cajas)");
+            SDL_SetWindowTitle(app.window, "Captain Brineybeard");
         }
         else if (app.mode == MODE_MOUSE)
         {
