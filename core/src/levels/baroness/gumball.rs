@@ -1,4 +1,5 @@
 //! `BaronessLevelGumball`: cruza de lado a lado y, con la tapa abierta, escupe chicles en parabola.
+use super::anim::GumAnim;
 use super::boxes::{BoxList, ball, rect};
 use super::shots::{self, Shots};
 use super::*;
@@ -33,6 +34,11 @@ impl Roll {
         x
     }
 
+    /// Pasado el 80 % del cruce pide darse la vuelta.
+    pub fn far(&self, p: &props::Gumball) -> bool {
+        self.cross > 0.8 * p.move_secs
+    }
+
     /// Vencido, sigue su cruce hasta pasar el 80 % yendo a la izquierda.
     pub fn may_leave(&self, p: &props::Gumball) -> bool {
         self.to < self.from && self.cross > 0.8 * p.move_secs
@@ -47,6 +53,7 @@ pub struct Gumball {
     pub t: f32,
     pub roll: Roll,
     pub open: bool,
+    pub anim: GumAnim,
     phase: f32,
     fire: f32,
 }
@@ -55,12 +62,13 @@ impl Gumball {
     pub fn new(p: &props::Gumball, rng: &mut u32) -> Self {
         let (x, y) = (EMERGE.0, EMERGE.1 + 100.0);
         let phase = rand_range(rng, p.off.0, p.off.1);
-        Gumball { x, y, t: 0.0, roll: Roll::new(p), open: false, phase, fire: 0.0 }
+        Gumball { x, y, t: 0.0, roll: Roll::new(p), open: false, anim: GumAnim::default(), phase, fire: 0.0 }
     }
 
     pub fn step(&mut self, p: &props::Gumball, shots: &mut Shots, rng: &mut u32, dt: f32) {
         self.t += dt;
         self.x = self.roll.step(p, dt);
+        self.anim.step(self.open, self.roll.far(p), dt);
         self.phase -= dt;
         if !self.open {
             if self.phase <= 0.0 {

@@ -1,4 +1,5 @@
 //! `BaronessLevelWaffle`: gira alrededor de un pivote que va y viene; cada tanto se parte en dos tandas de cuatro trozos.
+use super::anim::{CLIP_FRAME, WaffleClip};
 use super::boxes::{BoxList, rect};
 use super::*;
 
@@ -17,6 +18,9 @@ const BACK_SECS: f32 = RETURN_SECS / 2.0 / 4.0;
 const RECOVER: f32 = 39.0 / 60.0;
 /// Clip `waffle_turn`: el espejo llega 23 cuadros despues de cruzar la altura del pivote (213136 f212 -> f235).
 const FLIP_DELAY: f32 = 23.0 / 60.0;
+
+/// Clip `waffle_turn`.
+const TURN_LEN: f32 = 10.0 * CLIP_FRAME;
 
 /// Direccion de cada trozo (4 en diagonal y 4 rectos) y su caja: (desplazamiento, tamano).
 const DIRS: [(f32, f32); 8] =
@@ -56,6 +60,10 @@ pub struct Waffle {
     /// 1 como sale; -1 espejado. `flip` es lo que falta para espejarse (0 = nada).
     pub face: f32,
     flip: f32,
+    /// Segundos desde que empezo a darse la vuelta.
+    turn_t: f32,
+    /// Segundos desde que salio.
+    age: f32,
     below: bool,
     /// La ruta que sale por abajo ignora su primer cruce.
     skip_turn: bool,
@@ -81,6 +89,8 @@ impl Waffle {
             diag_first: false,
             face: 1.0,
             flip: 0.0,
+            turn_t: TURN_LEN,
+            age: 0.0,
             below: !path_a,
             skip_turn: !path_a,
             local: [(0.0, 0.0); 8],
@@ -100,6 +110,8 @@ impl Waffle {
 
     pub fn step(&mut self, p: &props::Waffle, rng: &mut u32, dt: f32) {
         self.t += dt;
+        self.age += dt;
+        self.turn_t += dt;
         if self.flip > 0.0 {
             self.flip -= dt;
             if self.flip <= 0.001 {
@@ -150,6 +162,7 @@ impl Waffle {
         };
         if below != self.below && !core::mem::take(&mut self.skip_turn) {
             self.flip = FLIP_DELAY;
+            self.turn_t = 0.0;
         }
         self.below = below;
     }
@@ -193,6 +206,18 @@ impl Waffle {
     #[cfg(test)]
     pub(super) fn pivot_x(&self) -> f32 {
         self.pivot_x
+    }
+
+    /// El clip en curso y sus segundos. Los trozos (`local`) solo se dibujan sueltos en `Apart`.
+    pub fn anim(&self, p: &props::Waffle) -> (WaffleClip, f32) {
+        let apart = WINDUP + p.explode_two + OUT_SECS + BACK_SECS;
+        match self.mode {
+            Mode::Attack if self.t < WINDUP => (WaffleClip::Tuck, self.t),
+            Mode::Attack if self.t < apart => (WaffleClip::Apart, self.t - WINDUP),
+            Mode::Attack => (WaffleClip::Return, self.t - apart),
+            _ if self.turn_t < TURN_LEN => (WaffleClip::Turn, self.turn_t),
+            _ => (WaffleClip::Flap, self.age),
+        }
     }
 
     /// Los trozos que ahora mismo estan fuera: (indice, caja).

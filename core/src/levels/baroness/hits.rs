@@ -1,6 +1,7 @@
 //! Quien recibe las balas, que se puede parrear y que lastima al jugador.
 use super::boxes::{BoxList, castle_wall_box, chase_hurt_box, head_box};
 use super::candy_corn::mini_box;
+use super::fx::{self, FxKind};
 use super::jawbreaker::MINI_RADIUS;
 use super::shots::{self, BUNCH_PINK};
 use super::*;
@@ -58,6 +59,11 @@ impl BaronessState {
             .or_else(|| bean().map(|i| Target::Bean(i as u8)))
             .or_else(|| main().then_some(Target::Main))
             .or_else(|| head().then_some(Target::Head))
+    }
+
+    fn pop_bean(&mut self, b: &Bean) {
+        let kind = if b.pink { FxKind::PinkBean } else { FxKind::Bean };
+        fx::spawn(&mut self.fx, kind, 0, b.x, b.y);
     }
 
     fn hurt_main(&mut self, state: &mut GameState, dmg: f32) {
@@ -143,8 +149,19 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
             let m = &mut g.corn[i as usize];
             m.damage(dmg);
             m.alive = m.hp > 0.0;
+            let (alive, x, y) = (m.alive, m.x, m.y);
+            if !alive {
+                fx::spawn(&mut g.fx, FxKind::Corn, 0, x, y);
+            }
         }
-        Target::Bean(i) => g.beans[i as usize].damage(dmg),
+        Target::Bean(i) => {
+            let b = &mut g.beans[i as usize];
+            b.damage(dmg);
+            let b = *b;
+            if !b.alive {
+                g.pop_bean(&b);
+            }
+        }
         Target::Shot(i) => {
             let p = &mut g.shots[i as usize];
             let left = p.bounces as f32 - dmg;
@@ -165,7 +182,11 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
     let mut g = *game(state);
     let Some((what, x, y)) = g.nearest_pink(state.x, player_cy) else { return false };
     match what {
-        Pink::Bean(i) => g.beans[i].alive = false,
+        Pink::Bean(i) => {
+            g.beans[i].alive = false;
+            let b = g.beans[i];
+            g.pop_bean(&b);
+        }
         Pink::Shot(i) => g.shots[i].kind = 0,
         Pink::Mint => g.parry_mint(),
     }

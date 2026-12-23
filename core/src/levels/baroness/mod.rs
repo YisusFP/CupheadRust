@@ -26,24 +26,28 @@ use super::script::{self, Cue};
 use crate::math::{cosf, floorf, sinf, sqrtf, wrap_degrees};
 use crate::types::*;
 
+mod anim;
 mod boxes;
 mod candy_corn;
 mod castle;
 mod chase;
 mod cupcake;
 mod cupcake_boxes;
+mod fx;
 mod gumball;
 mod head;
 mod hits;
 mod jawbreaker;
 mod jellybeans;
 mod mini;
+mod orbit;
 mod props;
 mod rides;
 mod shots;
 #[cfg(test)]
 mod tests;
 mod view;
+mod view_fill;
 mod waffle;
 use castle::Castle;
 use chase::Chase;
@@ -58,6 +62,8 @@ pub use rides::{can_drop_through, drop_through};
 pub use view::BaronessView;
 #[allow(unused_imports)]
 pub use view::{BaronessPiece, PieceKind};
+#[allow(unused_imports)]
+pub use {anim::Track, fx::FxKind};
 
 const DEG: f32 = core::f32::consts::PI / 180.0;
 /// Suelo, paredes y puntos de `scene_level_baroness.unity`.
@@ -112,6 +118,13 @@ pub struct BaronessState {
     shots: Pool<Proj, N_SHOTS>,
     heads: Pool<shots::Head, N_HEADS>,
     chase: Chase,
+    /// Segundos de pelea (tambien tras el K.O.) y desde el K.O.
+    clock: f32,
+    ko_t: f32,
+    /// Segundos desde que salio el minijefe en turno.
+    boss_age: f32,
+    fx: fx::Effects,
+    bursts: super::boss::Bursts,
 }
 
 const _: () = assert!(core::mem::size_of::<BaronessState>() <= super::LEVEL_WORDS * 8);
@@ -159,6 +172,11 @@ impl BaronessState {
             shots: Pool::default(),
             heads: Pool::default(),
             chase: Chase::new(),
+            clock: 0.0,
+            ko_t: 0.0,
+            boss_age: 0.0,
+            fx: Pool::default(),
+            bursts: Default::default(),
         }
     }
 
@@ -184,6 +202,7 @@ impl BaronessState {
             Stage::ChaseIntro | Stage::Chase => self.step_chase(state, player, dt),
             Stage::LastStand => {}
         }
+        self.boss_age += dt;
         self.boss.step(p, &mut self.shots, &mut self.corn, player, &mut state.rng, dt);
         let shut = self.castle.gate == castle::Gate::Shut;
         self.baroness.step(&p.head, &mut self.shots, shut, player, &mut state.rng, dt);
@@ -191,14 +210,11 @@ impl BaronessState {
         self.beans_spawner.step(&p.beans, &mut self.beans, may, &mut state.rng, dt);
         jellybeans::step_beans(&mut self.beans, p.beans.speed, dt);
         candy_corn::step_minis(&mut self.corn, p.candy.mini_speed, dt);
-        shots::step(&mut self.shots, p.gumball.gravity, dt);
+        shots::step(&mut self.shots, &mut self.fx, p.gumball.gravity, dt);
         for h in self.heads.active_mut().iter_mut().filter(|h| h.alive) {
             h.step(&p.head, player, dt);
         }
         self.heads.trim();
-        for s in &mut self.stopped {
-            s.left = (s.left - dt).max(0.0);
-        }
     }
 }
 
@@ -245,17 +261,45 @@ pub fn update(state: &mut GameState, dt: f32) {
     }
     let mut g = *game(state);
     g.after_player(state);
+    g.clock += dt;
     if g.life.dead {
+        g.ko_t += dt;
         g.life.tick(state, dt, 436.0, 168.0);
     } else {
         state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);
         let player = (state.x, player_combat_box(state).0);
         g.step(state, player, dt);
     }
-    g.husk.step(g.props(), dt);
+    g.step_leftovers(state, dt);
     g.step_platform(dt); // tras el K.O. sigue: el jugador puede ir encima
     sync_enemy(state, &g);
     *game(state) = g;
+}
+
+impl BaronessState {
+    /// Lo que sigue moviendose aunque la pelea haya terminado.
+    fn step_leftovers(&mut self, state: &mut GameState, dt: f32) {
+        let husk = self.husk;
+        self.husk.step(self.props(), dt);
+        if husk.id == mini::JAW && self.husk.id == 0 {
+            fx::spawn(&mut self.fx, FxKind::Ghost, 0, husk.x, husk.y);
+        }
+        self.step_husk_bursts(state, dt);
+        for s in &mut self.stopped {
+            s.step(dt);
+        }
+        fx::step(&mut self.fx, dt);
+    }
+}
+
+/// Fraccion del avance en la que cae cada minijefe, en el orden en que salen (`Timeline` de Unity).
+fn death_marks(g: &BaronessState) -> [f32; castle::N_MINIS] {
+    let total = g.mini_total + g.life.max_hp;
+    let mut sum = 0.0;
+    g.castle.order.map(|id| {
+        sum += Mini::hp_of(id, g.props());
+        sum / total
+    })
 }
 
 pub fn death_progress(state: &GameState) -> f32 {

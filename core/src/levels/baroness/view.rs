@@ -1,15 +1,16 @@
 //! Lo que hace falta para dibujar un cuadro de la Baronesa, sin tocar la simulacion.
 //!
-//! `BaronessView` es `#[repr(C)]`, `Copy` y sin punteros. Las piezas van de atras hacia adelante, en coordenadas del
-//! mundo, y sus medidas son las de la caja de golpe.
-use super::candy_corn::{N_CORN, mini_box};
-use super::jawbreaker::MINI_RADIUS;
-use super::shots::{GUMBALL, SPLASH};
+//! `BaronessView` es `#[repr(C)]`, `Copy` y sin punteros. Los campos `Track` dicen que clip de Unity corre y cuanto
+//! lleva; las piezas van de atras hacia adelante, en coordenadas del mundo (`view_fill.rs`).
+use super::anim::{self, Track};
+use super::candy_corn::N_CORN;
+use super::fx::N_FX;
 use super::*;
 
 /// Plataforma + castillo (3) + resto de un minijefe + jefe (10) + bolas chicas + maices + gomitas + proyectiles +
-/// cabezas + menta.
-pub const MAX_PIECES: usize = 1 + 3 + 1 + 10 + 2 * jawbreaker::MAX_MINIS + N_CORN + N_BEANS + N_SHOTS + N_HEADS + 1;
+/// cabezas + menta + efectos.
+pub const MAX_PIECES: usize =
+    1 + 3 + 1 + 10 + 2 * jawbreaker::MAX_MINIS + N_CORN + N_BEANS + N_SHOTS + N_HEADS + 1 + N_FX;
 
 /// Que es cada pieza (`BaronessPiece::kind`).
 #[repr(u8)]
@@ -18,7 +19,7 @@ pub enum PieceKind {
     #[default]
     None = 0,
     Platform = 1,
-    /// La Baronesa asomada arriba (`action` de la vista dice su pose).
+    /// La Baronesa asomada arriba (`lady` de la vista dice su clip).
     Baroness = 2,
     /// La Baronesa y el frente del castillo al perseguir.
     ChaseBaroness = 3,
@@ -27,15 +28,22 @@ pub enum PieceKind {
     Husk = 5,
     /// Caja de un minijefe: `variant` es su id (1..5).
     Mini = 6,
+    /// Bola chica viva: `variant` = color (bit 0), girando (bit 1), espejada (bit 2); `t` es el reloj de su clip.
     MiniJawbreaker = 7,
     MiniCandyCorn = 8,
     Jellybean = 9,
-    /// Bola del racimo: `variant` 0..2 (la 2 es la rosa).
+    /// Bola del racimo: `variant` 0..2 (la 2 es la rosa). `x`/`y` es el origen del racimo y `half_w` su radio.
     Bunch = 10,
+    /// Chicle: `variant` es cual de las seis bolas.
     Gumball = 11,
+    /// Salpicadura: `variant` = clip (0..2) y lado izquierdo (bit 2). `x`/`y` es su origen.
     Splash = 12,
     TossedHead = 13,
     Peppermint = 14,
+    /// Efecto sin colliders: `variant` es el `FxKind` y `half_w` la bola de chicle.
+    Fx = 15,
+    /// Bola chica muriendo: `variant` = color (bit 0) y espejada (bit 2); `t` < 0 mientras aun esta quieta.
+    DyingMini = 16,
 }
 
 #[repr(C)]
@@ -48,6 +56,9 @@ pub struct BaronessPiece {
     pub half_h: f32,
     /// Reloj de la pieza.
     pub t: f32,
+    /// Velocidad en px/s, para interpolar y para las estelas.
+    pub vx: f32,
+    pub vy: f32,
     pub kind: PieceKind,
     pub variant: u8,
     pub circle: bool,
@@ -65,12 +76,28 @@ pub struct BaronessView {
     /// Transform del minijefe en turno (0, 0 si no hay).
     pub boss_x: f32,
     pub boss_y: f32,
-    /// -1 si el cupcake mira a la derecha; 1 en lo demas.
-    pub boss_scale: f32,
-    /// Reloj de la puerta, de la Baronesa y de la persecucion.
-    pub gate_t: f32,
-    pub baroness_t: f32,
-    pub chase_t: f32,
+    /// 1 como el sprite; -1 espejado.
+    pub boss_face: f32,
+    /// Segundos desde que salio (empieza en negro y detras del castillo).
+    pub boss_age: f32,
+    /// Segundos de pelea (negativo durante las tarjetas), de escenario corrido al perseguir y desde el K.O.
+    pub clock: f32,
+    pub scroll: f32,
+    pub ko_t: f32,
+    /// Segundos del baston que sale volando (-1: no esta).
+    pub cane: f32,
+    /// Del minijefe vencido: 1 / -1 y segundos desde que se dio la vuelta.
+    pub husk_face: f32,
+    pub husk_turn: f32,
+    pub castle: Track,
+    pub lady: Track,
+    pub mouth: Track,
+    /// Clip y reloj del minijefe en turno (el numero depende de cual sea).
+    pub boss: Track,
+    /// Desplazamiento de los ocho trozos del waffle (4 diagonales y 4 rectos).
+    pub waffle: [[f32; 2]; 8],
+    /// Fraccion del avance en la que cae cada minijefe (marcas de la tarjeta de muerte).
+    pub marks: [f32; castle::N_MINIS],
     pub difficulty: u8,
     /// `Stage`: 0 minijefes, 1 Baronesa asomada (Simple), 2 transformacion, 3 persecucion.
     pub stage: u8,
@@ -80,56 +107,60 @@ pub struct BaronessView {
     pub action: u8,
     /// Minijefe en turno (1..5, 0 ninguno).
     pub boss_id: u8,
-    /// Boca del castillo: 0 cerrada, 1 por abrir, 2 abierta, 3 cerrando.
-    pub teeth: u8,
     pub vulnerable: bool,
     pub dead: bool,
     pub n_pieces: u16,
     pub pieces: [BaronessPiece; MAX_PIECES],
 }
 
-const _: () = assert!(core::mem::size_of::<BaronessPiece>() == 24);
-const _: () = assert!(MAX_PIECES == 72);
-const _: () = assert!(core::mem::size_of::<BaronessView>() == 1776);
+const _: () = assert!(core::mem::size_of::<BaronessPiece>() == 32);
+const _: () = assert!(MAX_PIECES == 84);
+const _: () = assert!(core::mem::size_of::<BaronessView>() == 2860);
 
 impl BaronessView {
     pub fn pieces(&self) -> &[BaronessPiece] {
         &self.pieces[..(self.n_pieces as usize).min(MAX_PIECES)]
     }
 
-    fn push(&mut self, kind: PieceKind, variant: u8, b: PlacedBox, t: f32, pink: bool) {
-        let n = self.n_pieces as usize;
-        if n >= MAX_PIECES {
-            return;
-        }
-        let (half_w, half_h, circle) = match b.shape {
-            Shape::Box { hw, hh } => (hw, hh, false),
-            Shape::Circle { r } => (r, r, true),
-        };
-        self.pieces[n] = BaronessPiece { x: b.x, y: b.y, half_w, half_h, t, kind, variant, circle, pink };
-        self.n_pieces += 1;
-    }
-
     /// El cuadro actual de `LEVEL_BARONESS`.
     pub fn of(state: &GameState) -> Self {
         let g = game_ref(state);
         let (boss_x, boss_y) = g.boss.pos();
+        let clock = match state.intro_state {
+            INTRO_STATE_BATTLE => state.intro_timer - INTRO_CARD_START - INTRO_READY_LEN,
+            _ => g.clock,
+        };
+        let chasing = g.stage == Stage::Chase;
+        let mut waffle = [[0.0; 2]; 8];
+        if let Mini::Waffle(w) = &g.boss {
+            waffle = w.local.map(|(x, y)| [x, y]);
+        }
+        let mouth = if chasing { g.chase.mouth } else { anim::MouthClip::None };
         let mut v = BaronessView {
             hp: state.enemy.hp,
             max_hp: state.enemy.max_hp,
             hit_flash: state.enemy.hit_flash,
             boss_x,
             boss_y,
-            boss_scale: if let Mini::Cupcake(c) = &g.boss { c.scale() } else { 1.0 },
-            gate_t: g.castle.t,
-            baroness_t: g.baroness.t,
-            chase_t: g.chase.t,
+            boss_face: g.boss_face(),
+            boss_age: g.boss_age,
+            clock,
+            scroll: if chasing { anim::scroll_secs(g.chase.t) } else { 0.0 },
+            ko_t: g.ko_t,
+            cane: g.cane(),
+            husk_face: g.husk.face,
+            husk_turn: g.husk.turn_t,
+            castle: g.castle_track(clock),
+            lady: g.lady_track(clock),
+            mouth: Track { clip: mouth.into(), t: g.chase.mouth_t },
+            boss: g.boss_track(),
+            waffle,
+            marks: death_marks(g),
             difficulty: g.difficulty,
             stage: g.stage as u8,
             gate: g.castle.gate as u8,
             action: g.baroness.pose as u8,
             boss_id: g.boss.id(),
-            teeth: g.chase.teeth as u8,
             vulnerable: g.main_box().is_some() && !g.life.dead,
             dead: g.life.dead,
             n_pieces: 0,
@@ -137,49 +168,5 @@ impl BaronessView {
         };
         v.fill(g);
         v
-    }
-
-    fn fill(&mut self, g: &BaronessState) {
-        use PieceKind as K;
-        let top = g.platform.top_y();
-        self.push(K::Platform, 0, boxes::rect(g.platform.x, top - 22.0, 184.67, 44.0, HitRole::Hurt), 0.0, false);
-        if g.baroness.popped() {
-            self.push(K::Baroness, 0, boxes::head_box(), g.baroness.t, false);
-        }
-        if matches!(g.stage, Stage::ChaseIntro | Stage::Chase) {
-            self.push(K::ChaseBaroness, 0, boxes::chase_hurt_box(), g.chase.t, false);
-            self.push(K::CastleWall, 0, boxes::castle_wall_box(), g.chase.t, false);
-        }
-        if g.husk.id != 0 {
-            let at = boxes::ball(g.husk.x, g.husk.y, 0.0, HitRole::Hurt);
-            self.push(K::Husk, g.husk.id, at, g.husk.t, false);
-        }
-        for b in g.boss_boxes().as_slice() {
-            self.push(K::Mini, g.boss.id(), *b, 0.0, false);
-        }
-        for (x, y) in g.jaw_minis() {
-            self.push(K::MiniJawbreaker, 0, boxes::ball(x, y, MINI_RADIUS, HitRole::Hazard), 0.0, false);
-        }
-        for m in g.corn.active().iter().filter(|m| m.alive) {
-            self.push(K::MiniCandyCorn, 0, mini_box(m), m.t, false);
-        }
-        for b in g.beans.active().iter().filter(|b| b.alive) {
-            self.push(K::Jellybean, 0, b.shape(), b.t, b.pink);
-        }
-        for p in g.shots.active() {
-            let Some(b) = shots::shape(p) else { continue };
-            let kind = match p.tag {
-                GUMBALL => K::Gumball,
-                SPLASH => K::Splash,
-                _ => K::Bunch,
-            };
-            self.push(kind, p.tag, b, p.t, p.kind == 2);
-        }
-        for h in g.heads.active().iter().filter(|h| h.alive) {
-            self.push(K::TossedHead, 0, h.shape(), 0.0, false);
-        }
-        if let Some(b) = g.chase.mint() {
-            self.push(K::Peppermint, 0, b, g.chase.t, true);
-        }
     }
 }

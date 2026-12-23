@@ -6,6 +6,8 @@ use super::*;
 const POP_SECS: f32 = 0.75;
 const LEAVE_SECS: f32 = 0.417;
 pub const MAD_SECS: f32 = 141.0 / 60.0;
+/// `ToShoot` espera a que acabe una vuelta de `baroness_idle` (Steam: 20 cuadros tras `pop_up`).
+const FIRST_SHOT: f32 = 20.0 / 60.0;
 /// `BaronessShootPoint` del castillo y el transform desde el que apunta.
 const SHOOT_AT: (f32, f32) = (286.0, 161.0);
 const AIM_FROM: (f32, f32) = (186.0, 20.0);
@@ -25,6 +27,8 @@ pub enum Pose {
 pub struct Baroness {
     pub pose: Pose,
     pub t: f32,
+    /// Segundos desde el ultimo racimo (`baroness_shoot`).
+    pub shot_t: f32,
     /// Ya empezo su ciclo (`miniBossStart`), y segundos para asomarse.
     pub active: bool,
     wait: f32,
@@ -42,6 +46,7 @@ impl Baroness {
         Baroness {
             pose: Pose::Hidden,
             t: 0.0,
+            shot_t: f32::MAX,
             active: false,
             wait: 0.0,
             fired: false,
@@ -104,6 +109,7 @@ impl Baroness {
         dt: f32,
     ) {
         self.t += dt;
+        self.shot_t += dt;
         match self.pose {
             Pose::Hidden => {
                 if !self.active {
@@ -116,17 +122,21 @@ impl Baroness {
             }
             Pose::Popping if self.t >= POP_SECS => {
                 self.set(Pose::Ready);
-                (self.fired, self.hit, self.delay) = (false, false, 0.0);
+                (self.fired, self.hit, self.delay) = (false, false, FIRST_SHOT);
+                self.shot_t = f32::MAX;
             }
             Pose::Ready => {
                 self.delay -= dt;
                 if self.delay > 0.0 {
                     return;
                 }
-                if self.last_stand || (!self.fired && !self.hit) {
+                // el primer racimo sale aunque ya la hayan golpeado; la espera cuenta desde que asoma
+                if self.last_stand || !self.fired {
                     shots::bunch(shots, SHOOT_AT, player, AIM_FROM, p.speed);
+                    let ahead = if self.fired { 0.0 } else { FIRST_SHOT };
                     self.fired = true;
-                    self.delay = rand_range(rng, p.attack_delay.0, p.attack_delay.1);
+                    self.shot_t = 0.0;
+                    self.delay = rand_range(rng, p.attack_delay.0, p.attack_delay.1) - ahead;
                 } else {
                     self.set(Pose::Leaving);
                 }

@@ -1,5 +1,7 @@
 //! Lo que vuela: el racimo de la Baronesa, los chicles, las salpicaduras y las cabezas que persiguen.
 use super::boxes::{ball, rect};
+use super::fx::{self, Effects, FxKind};
+use super::orbit;
 use super::*;
 
 pub type Shots = Pool<Proj, N_SHOTS>;
@@ -9,8 +11,8 @@ pub const BUNCH_PINK: u8 = 2;
 pub const GUMBALL: u8 = 3;
 pub const SPLASH: u8 = 4;
 
-/// Desplazamiento y radio de las tres bolas del prefab.
-const BUNCH: [(f32, f32, f32); 3] = [(3.21, 68.57, 39.53), (79.53, -36.7, 36.0), (-69.9, -45.6, 37.19)];
+/// Radio de las tres bolas del prefab; donde va cada una, en [`orbit`].
+const BUNCH_R: [f32; 3] = [39.53, 36.0, 37.19];
 /// El racimo crece durante sus primeros 0.3 s.
 const GROW: f32 = 0.3;
 /// `projectileHP`, guardado en `Proj::bounces`.
@@ -22,15 +24,17 @@ const SPLASH_END: f32 = 0.458;
 
 pub fn bunch(shots: &mut Shots, from: (f32, f32), at: (f32, f32), aim_from: (f32, f32), speed: f32) {
     let (ux, uy) = unit_to(aim_from.0, aim_from.1, at.0, at.1);
-    for (tag, part) in BUNCH.iter().enumerate() {
+    for (tag, r) in BUNCH_R.iter().enumerate() {
         let kind = if tag as u8 == BUNCH_PINK { 2 } else { 1 };
-        let p = Proj { kind, tag: tag as u8, bounces: BUNCH_HP, x: from.0, y: from.1, r: part.2, ..Proj::default() };
+        let p = Proj { kind, tag: tag as u8, bounces: BUNCH_HP, x: from.0, y: from.1, r: *r, ..Proj::default() };
         shots.add(Proj { vx: ux * speed, vy: uy * speed, ..p });
     }
 }
 
 pub fn gumball(shots: &mut Shots, x: f32, y: f32, vx: f32, vy: f32) {
-    shots.add(Proj { kind: 1, tag: GUMBALL, x, y, vx, vy, r: GUM_R, ..Proj::default() });
+    // `bounces`: cual de las seis bolas, sin gastar azar de la pelea
+    let ball = ((vx.to_bits() >> 5) % 6) as u8;
+    shots.add(Proj { kind: 1, tag: GUMBALL, bounces: ball, x, y, vx, vy, r: GUM_R, ..Proj::default() });
 }
 
 /// `StartSplashes`: tres a cada lado de `x`, una cada 0.4 s (`t` negativo = aun no sale).
@@ -39,10 +43,16 @@ pub fn splashes(shots: &mut Shots, x: f32) {
         for (i, k) in order.iter().enumerate() {
             let at = x + side * (200.0 + 75.0 * *k as f32);
             // `vx` guarda el lado: la caja va espejada
-            let p = Proj { kind: 1, tag: SPLASH, x: at, y: FLOOR, vx: side, ..Proj::default() };
+            // `bounces`: cual de los tres clips (a, b, c)
+            let p = Proj { kind: 1, tag: SPLASH, bounces: *k, x: at, y: FLOOR, vx: side, ..Proj::default() };
             shots.add(Proj { t: -0.4 * i as f32, ..p });
         }
     }
+}
+
+/// Cuanto ha crecido el racimo (0..1).
+pub fn growth(p: &Proj) -> f32 {
+    (p.t / GROW).clamp(0.0, 1.0)
 }
 
 /// La caja con la que ahora mismo existe el proyectil.
@@ -55,9 +65,9 @@ pub fn shape(p: &Proj) -> Option<PlacedBox> {
             (0.0..SPLASH_HURTS).contains(&p.t).then(|| rect(x, p.y + 15.8, 89.2, 28.57, HitRole::Hazard))
         }
         tag => {
-            let s = (p.t / GROW).clamp(0.0, 1.0);
-            let part = BUNCH[tag as usize % 3];
-            Some(ball(p.x + part.0 * s, p.y + part.1 * s, p.r * s, HitRole::Both))
+            let s = growth(p);
+            let (dx, dy) = orbit::offset(tag as usize, p.t);
+            Some(ball(p.x + dx * s, p.y + dy * s, p.r * s, HitRole::Both))
         }
     }
 }
@@ -67,7 +77,7 @@ pub fn destructible(p: &Proj) -> bool {
     p.kind != 0 && p.tag <= BUNCH_PINK
 }
 
-pub fn step(shots: &mut Shots, gravity: f32, dt: f32) {
+pub fn step(shots: &mut Shots, fx: &mut Effects, gravity: f32, dt: f32) {
     for p in shots.active_mut().iter_mut().filter(|p| p.kind != 0) {
         p.t += dt;
         let gone = match p.tag {
@@ -75,6 +85,9 @@ pub fn step(shots: &mut Shots, gravity: f32, dt: f32) {
                 p.x += p.vx * dt;
                 p.y += p.vy * dt;
                 p.vy -= gravity * dt;
+                if p.y <= FLOOR {
+                    fx::spawn(fx, FxKind::Gum, p.bounces, p.x, p.y);
+                }
                 p.y <= FLOOR
             }
             SPLASH => p.t >= SPLASH_END,

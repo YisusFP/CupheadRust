@@ -1,11 +1,17 @@
 //! Regular y Expert: el castillo se levanta y persigue. El suelo arrastra, rueda el caramelo de menta y la Baronesa
 //! lanza cabezas (`chase_intro_cr`, `handle_scroll_cr`, `peppermint_cr`, `final_shoot_cr`).
+use super::anim::{CHASE_INTRO_SECS, CLIP_FRAME, MouthClip, TOSS_LEN};
 use super::boxes::ball;
 use super::shots::Head;
 use super::*;
 
-/// Transformacion del castillo. Aproximada: encadena varios clips con contadores.
-pub const INTRO_SECS: f32 = 5.5;
+/// Transformacion del castillo (Steam: 369 cuadros desde `baroness_to_idle_1`).
+pub const INTRO_SECS: f32 = CHASE_INTRO_SECS;
+/// Si la Baronesa estaba asomada, primero se esconde y pasa 1 s.
+const HIDE_SECS: f32 = 1.0;
+/// Evento `CloseTeeth` y lo que dura `castle_teeth_close`.
+const CLOSE_AT: f32 = 16.0 * CLIP_FRAME;
+const CLOSE_LEN: f32 = 5.0 * CLIP_FRAME;
 /// `castle_chase`: bucle, con los eventos `OpenTeeth` y (en el lanzamiento) `FireHead`.
 const LOOP: f32 = 0.875;
 const OPEN_AT: f32 = 0.458;
@@ -45,6 +51,10 @@ pub struct Chase {
     /// Segundos para que salga la cabeza ya pedida (0 = ninguna).
     fire: f32,
     toss: Cue,
+    /// Cuando empieza el ultimo `castle_head_toss` pedido.
+    toss_at: f32,
+    pub mouth: MouthClip,
+    pub mouth_t: f32,
 }
 
 impl Chase {
@@ -59,7 +69,16 @@ impl Chase {
             toss_wait: 0.0,
             fire: 0.0,
             toss: Cue::default(),
+            toss_at: -TOSS_LEN,
+            mouth: MouthClip::None,
+            mouth_t: 0.0,
         }
+    }
+
+    /// Segundos del lanzamiento en curso.
+    pub fn tossing(&self) -> Option<f32> {
+        let u = self.t - self.toss_at;
+        (0.0..TOSS_LEN).contains(&u).then_some(u)
     }
 
     pub fn mint(&self) -> Option<PlacedBox> {
@@ -71,6 +90,9 @@ impl BaronessState {
     pub(super) fn start_chase_intro(&mut self) {
         self.stage = Stage::ChaseIntro;
         self.chase = Chase::new();
+        if self.baroness.popped() {
+            self.chase.t = -HIDE_SECS;
+        }
         self.baroness.active = false;
         self.baroness.leave();
         self.beans_spawner.on = false;
@@ -102,15 +124,26 @@ impl BaronessState {
         let t0 = c.t;
         c.t += dt;
         c.mint_cooldown = (c.mint_cooldown - dt).max(0.0);
+        c.mouth_t += dt;
+        if c.mouth == MouthClip::Close && c.mouth_t >= CLOSE_LEN {
+            c.mouth = MouthClip::None;
+        }
         if c.rolling {
             c.mint_x -= p.peppermint_speed * dt;
             c.rolling = c.mint_x > PEPPERMINT_GONE;
         }
         c.teeth_t -= dt;
         let crossed = |at: f32| floorf((c.t - at) / LOOP) > floorf((t0 - at) / LOOP);
+        // `CloseTeeth` del bucle la cierra cuando ya salio la menta
+        if c.mouth == MouthClip::Open && matches!(c.teeth, Teeth::Waiting | Teeth::Arming) && crossed(CLOSE_AT) {
+            (c.mouth, c.mouth_t) = (MouthClip::Close, 0.0);
+        }
         match c.teeth {
             Teeth::Waiting if c.teeth_t <= 0.0 => c.teeth = Teeth::Arming,
-            Teeth::Arming if crossed(OPEN_AT) => (c.teeth, c.teeth_t) = (Teeth::Open, TEETH_BEFORE),
+            Teeth::Arming if crossed(OPEN_AT) => {
+                (c.teeth, c.teeth_t) = (Teeth::Open, TEETH_BEFORE);
+                (c.mouth, c.mouth_t) = (MouthClip::Open, 0.0);
+            }
             Teeth::Open if c.teeth_t <= 0.0 => {
                 (c.rolling, c.mint_x) = (true, EMERGE.0);
                 (c.teeth, c.teeth_t) = (Teeth::Shutting, TEETH_AFTER);
@@ -135,7 +168,8 @@ impl BaronessState {
                 Some(secs) => script::num(secs),
                 None => {
                     // el lanzamiento empieza al terminar la vuelta del bucle en curso
-                    c.fire = LOOP * (floorf(c.t / LOOP) + 1.0) - c.t + FIRE_AT;
+                    c.toss_at = LOOP * (floorf(c.t / LOOP) + 1.0);
+                    c.fire = c.toss_at - c.t + FIRE_AT;
                     rand_range(&mut state.rng, p.head.final_attack_delay.0, p.head.final_attack_delay.1)
                 }
             };

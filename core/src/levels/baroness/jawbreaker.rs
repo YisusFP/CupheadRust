@@ -1,4 +1,5 @@
 //! `BaronessLevelJawbreaker` (el caramelo rompemuelas): persigue girando despacio; las bolas chicas siguen su estela.
+use super::anim::{CLIP_FRAME, Facing};
 use super::boxes::{BoxList, ball};
 use super::*;
 
@@ -10,6 +11,9 @@ const LAG_EXTRA: f32 = 135.0;
 const STEP: f32 = 10.0;
 const TRAIL: usize = 80;
 pub const MAX_MINIS: usize = 2;
+/// Bucle, giro y evento `Turn` del grande (12 y 10 cuadros) y de las bolas chicas (3 a 12 fps y 5 a 12 fps).
+const BODY_ANIM: (f32, f32, f32) = (12.0 * CLIP_FRAME, 10.0 * CLIP_FRAME, 5.0 * CLIP_FRAME);
+const MINI_ANIM: (f32, f32, f32) = (6.0 * CLIP_FRAME, 10.0 * CLIP_FRAME, 6.0 * CLIP_FRAME);
 /// `killminis_cr`.
 pub const MINI_DEATH_GAP: f32 = 0.8;
 
@@ -21,6 +25,9 @@ pub struct Jaw {
     pub t: f32,
     /// Rumbo en grados; arranca hacia la izquierda.
     pub heading: f32,
+    pub body: Facing,
+    /// Hacia donde mira cada bola chica: a la que va delante.
+    pub facing: [Facing; MAX_MINIS],
     trail: [(f32, f32); TRAIL],
     newest: u8,
     len: u8,
@@ -29,7 +36,17 @@ pub struct Jaw {
 impl Jaw {
     pub fn new() -> Self {
         let start = (EMERGE.0, EMERGE.1 + 10.0);
-        Jaw { x: start.0, y: start.1, t: 0.0, heading: 180.0, trail: [start; TRAIL], newest: 0, len: 1 }
+        Jaw {
+            x: start.0,
+            y: start.1,
+            t: 0.0,
+            heading: 180.0,
+            body: Facing::default(),
+            facing: [Facing::default(); MAX_MINIS],
+            trail: [start; TRAIL],
+            newest: 0,
+            len: 1,
+        }
     }
 
     pub fn step(&mut self, p: &props::Jawbreaker, player: (f32, f32), dt: f32) {
@@ -48,6 +65,18 @@ impl Jaw {
             self.newest = (self.newest + 1) % TRAIL as u8;
             self.trail[self.newest as usize] = (self.x, self.y);
             self.len = (self.len + 1).min(TRAIL as u8);
+        }
+        let look = |from: f32, to: f32| if to < from { 1.0 } else { -1.0 };
+        self.body.step(look(self.x, player.0), BODY_ANIM, dt);
+        let mut ahead = self.x;
+        let mut at = [None; MAX_MINIS];
+        for (slot, (x, _)) in at.iter_mut().zip(self.minis(p)) {
+            *slot = Some(x);
+        }
+        for (f, x) in self.facing.iter_mut().zip(at) {
+            let Some(x) = x else { break };
+            f.step(look(x, ahead), MINI_ANIM, dt);
+            ahead = x;
         }
     }
 

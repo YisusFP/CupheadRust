@@ -1453,7 +1453,14 @@ struct ClownView
 static_assert(sizeof(ClownView) == 56 + 36 * CLOWN_MAX_PIECES, "FFI ClownView size mismatch");
 
 // --- Baroness von Bon Bon (core/src/levels/baroness/view.rs) ---
-constexpr size_t BARONESS_MAX_PIECES = 72;
+constexpr size_t BARONESS_MAX_PIECES = 84;
+// El clip de un `Animator` y sus segundos.
+struct BaronessTrack
+{
+    float t;
+    uint8_t clip;
+};
+static_assert(sizeof(BaronessTrack) == 8, "FFI BaronessTrack size mismatch");
 struct BaronessPiece
 {
     float x;
@@ -1461,12 +1468,14 @@ struct BaronessPiece
     float half_w;
     float half_h;
     float t;
+    float vx;
+    float vy;
     uint8_t kind;
     uint8_t variant;
     uint8_t circle;
     uint8_t pink;
 };
-static_assert(sizeof(BaronessPiece) == 24, "FFI BaronessPiece size mismatch");
+static_assert(sizeof(BaronessPiece) == 32, "FFI BaronessPiece size mismatch");
 
 struct BaronessView
 {
@@ -1475,22 +1484,31 @@ struct BaronessView
     float hit_flash;
     float boss_x;
     float boss_y;
-    float boss_scale;
-    float gate_t;
-    float baroness_t;
-    float chase_t;
+    float boss_face; // 1 como el sprite; -1 espejado
+    float boss_age;  // segundos desde que salio del castillo
+    float clock;     // de pelea (negativo en las tarjetas)
+    float scroll;    // de escenario corrido al perseguir
+    float ko_t;
+    float cane; // -1 = no esta
+    float husk_face;
+    float husk_turn;
+    BaronessTrack castle;
+    BaronessTrack lady;
+    BaronessTrack mouth;
+    BaronessTrack boss;
+    float waffle[8][2];
+    float marks[3]; // fraccion del avance en la que cae cada minijefe
     uint8_t difficulty;
     uint8_t stage;
     uint8_t gate;
     uint8_t action;
     uint8_t boss_id;
-    uint8_t teeth;
     uint8_t vulnerable;
     uint8_t dead;
     uint16_t n_pieces;
     BaronessPiece pieces[BARONESS_MAX_PIECES];
 };
-static_assert(sizeof(BaronessView) == 1776, "FFI BaronessView size mismatch");
+static_assert(sizeof(BaronessView) == 2860, "FFI BaronessView size mismatch");
 
 // --- El avion en los niveles sobre plane::fight (core/src/plane/view.rs). Se dibuja con render_plane.h ---
 constexpr size_t PLANE_MAX_SHOTS = 23;

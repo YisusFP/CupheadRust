@@ -100,6 +100,7 @@ impl BaronessState {
         (self.boss, self.boss_hp) = Mini::spawn(id, p, rng);
         self.castle.hold = if id == mini::JAW { 3.0 + 0.5 * p.jaw.minis as f32 } else { 1.0 };
         self.castle.released += 1;
+        self.boss_age = 0.0;
         if p.beans.start == self.castle.released {
             self.beans_spawner.on = true;
         }
@@ -125,6 +126,7 @@ impl BaronessState {
             boom(state, x, y);
             self.husk = self.boss.husk(p, &mut self.stopped);
             self.boss = Mini::None;
+            self.start_bursts();
         }
     }
 }

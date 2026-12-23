@@ -714,11 +714,20 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
     }
     else if (state.level_id == LEVEL_BARONESS)
     {
-        q1 = "\"Off with your head!\"";
-        q2 = "\"No mercy in Sugarland!\"";
-        breaks[0] = 0.25f; breaks[1] = 0.50f;
-        if (state.difficulty != 0) { breaks[2] = 0.75f; break_count = 3; }
-        else                       { break_count = 2; }
+        BaronessView bv = {};
+        const bool ok = baroness_view(&state, &bv) != 0;
+        switch (ok ? bv.boss_id : 0)
+        {
+        case 1: q1 = "\"I chew 'em up and spit 'em out.\""; q2 = ""; break;
+        case 2: q1 = "\"Straight off the iron"; q2 = "and too hot to handle!\""; break;
+        case 3: q1 = "\"For me, a sweet tooth"; q2 = "is fiendishly uncouth!\""; break;
+        case 4: q1 = "\"Delicious and vicious,"; q2 = "while maliciously nutritious.\""; break;
+        case 5: q1 = "\"How's the jaw, ol' chum?\""; q2 = ""; break;
+        default: q1 = "\"I won't sugarcoat it..."; q2 = "you never stood a chance!\""; break;
+        }
+        if (ok)
+            for (float mark : bv.marks)
+                breaks[break_count++] = mark;
     }
     else if (state.level_id == LEVEL_DJIMMI)
     {

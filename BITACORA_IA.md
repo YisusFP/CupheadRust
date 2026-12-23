@@ -43,6 +43,22 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 20:20 · Claude · Pulido visual y de código de la Baronesa en PC
+- Qué: la Baronesa se dibuja con las capas, animaciones y efectos de la escena de Unity, y el core da el estado de cada Animator en vez de que C++ lo adivine.
+- Por qué: Yisus no estaba conforme con la base visual de `c214997`. Referencias: `scene_level_baroness.unity`, sus prefabs, controladores y clips, `BaronessLevel*.cs`, `LocalizationAsset` y las trazas de Steam de `a250b19`.
+- Corrige mi calibración anterior (`a250b19`):
+  - El racimo de palomitas gira como en Steam (curvas de `anim_level_baroness_popcorn`); sus cajas estaban quietas.
+  - La transformación del castillo dura 369 cuadros (6.15 s), no 5.5 s.
+  - El primer racimo de la Baronesa asomada sale 20 cuadros después de asomar.
+- Dibujo: rehecho por capas (`Background`, `Enemies`, `Player`, `Projectiles`, `Effects`, `Foreground`), con el castillo y sus brazos, los cinco minijefes, la persecución, la muerte e interpolación entre cuadros. El sonido sale de los cambios de clip.
+- Tarjeta de muerte: las frases del juego según el minijefe (las que había no eran las del juego) y una marca donde cae cada minijefe según su vida (antes 25, 50 y 75 %).
+- Archivos: `core/src/levels/baroness/` (`anim.rs`, `fx.rs`, `orbit.rs`, `view_fill.rs`, `tests/anim.rs` y `tests/bunch.rs` nuevos), `shared/{ffi_core,baroness_atlas,baroness_bg_atlas}.h`, `shared/{baroness_ids,render_baroness_scene,render_baroness_castle,render_baroness_boss,render_baroness_pieces}.h`, `shared/{render_baroness,render_end}.cpp` (en `render_end` solo la Baronesa), `shared/baroness_timing.h` (borrado), `platforms/pc/baroness_audio.h`, `tools/pack_baroness_atlas.py` y `MAPA.md`.
+- Decisiones: 43 páginas de 2048 (12 de personajes y 31 de fondo, 125 MB en PNG), cargadas al entrar al nivel; en memoria quedan cerca de lo que ya pedía el atlas anterior (unos 720 MB contra 690).
+- Descartado: nada.
+- Verificado: 37/37 pruebas de la Baronesa. Suite completa 950/957 (con la abeja ya integrada): las 7 que fallan (`devil_gm`, `frogs_gm`, `slime_gate*`) leen trazas que no tenía en mi entorno. `no_std` en host, rustfmt y clippy limpios en `levels/baroness/`. Dibujo y sonido sin avisos en g++ y clang++; recorrido de cada fase con SDL por software, AddressSanitizer y UBSan.
+- Estado: integrado en `main` (este commit).
+- Pendiente: `build_pc.bat` y una partida en Windows (aquí no hay MSVC): el `.exe` anterior no sirve con los atlas nuevos. El dibujo no se ha comparado fotograma por fotograma con Steam, ni la mezcla de sonido de oído. Simple y Experto siguen sin traza de Steam.
+
 ## 2026-12-22 19:45 · Claude · Rumor Honeybottoms dibujado en PC y pulido de su código
 - Qué: el nivel de la abeja deja las cajas de colores y se dibuja con las capas, animaciones y efectos de la escena de Unity; el core da qué hace cada personaje y desde cuándo.
 - Por qué: Yisus pidió pulir el código y la parte visual. Referencias: `scene_level_bee.unity`, sus prefabs, clips y sprites extraídos, `BeeLevel*.cs` y los transforms de las trazas de Steam.

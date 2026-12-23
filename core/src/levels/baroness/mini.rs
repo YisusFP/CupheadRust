@@ -39,6 +39,9 @@ pub struct Husk {
     /// El gumball vencido sigue rodando antes de irse.
     roll: Roll,
     leaving: bool,
+    /// 1 como el sprite, -1 espejado, y segundos desde que se dio la vuelta.
+    pub face: f32,
+    pub turn_t: f32,
 }
 
 impl Husk {
@@ -47,13 +50,19 @@ impl Husk {
             return;
         }
         self.t += dt;
+        self.turn_t += dt;
         let gone = match self.id {
             GUMBALL => {
+                let was = self.x;
                 if self.leaving {
                     self.x -= p.gumball.death_speed * dt;
                 } else {
                     self.x = self.roll.step(&p.gumball, dt);
                     self.leaving = self.roll.may_leave(&p.gumball);
+                }
+                let face = if self.x > was { -1.0 } else { 1.0 };
+                if face != self.face {
+                    (self.face, self.turn_t) = (face, 0.0);
                 }
                 self.x < -940.0
             }
@@ -66,11 +75,8 @@ impl Husk {
             }
             WAFFLE => self.t > 2.55,
             CUPCAKE => self.t > 1.875,
-            _ => {
-                // el fantasma sube 2.3 px por cuadro; la puerta abre 327 cuadros despues (212544 f948 -> f1275)
-                self.y += 138.0 * dt;
-                self.t > 5.45
-            }
+            // `death1` entero (156 cuadros a 1.2) y sale el fantasma; la puerta abre 327 despues (212544 f948 -> f1275)
+            _ => self.t > 5.45,
         };
         if gone {
             self.id = 0;
@@ -86,6 +92,28 @@ pub struct Stopped {
     pub y: f32,
     /// Segundos que todavia lastima.
     pub left: f32,
+    /// Lo que tarda en tocarle y cuanto va desde que cayo el rompemuelas.
+    delay: f32,
+    age: f32,
+    pub face: f32,
+    on: bool,
+}
+
+/// `dying_cr`: 1 s quieta tras `StartDying`, y la muerte dura otros 1.2 s.
+const DIE_AFTER: f32 = 1.0;
+const DIE_LEN: f32 = 1.2;
+
+impl Stopped {
+    pub fn step(&mut self, dt: f32) {
+        self.left = (self.left - dt).max(0.0);
+        self.age += dt;
+    }
+
+    /// Segundos de su muerte (negativo: aun quieta), mientras se vea.
+    pub fn dying(&self) -> Option<f32> {
+        let t = self.age - self.delay - DIE_AFTER;
+        (self.on && self.left <= 0.0 && t < DIE_LEN).then_some(t)
+    }
 }
 
 impl Mini {
@@ -181,13 +209,21 @@ impl Mini {
         if let Mini::Jaw(j) = self {
             let n = j.minis(&p.jaw).count();
             for (i, ((sx, sy), s)) in j.minis(&p.jaw).zip(stopped.iter_mut()).enumerate() {
-                *s = Stopped { x: sx, y: sy, left: MINI_DEATH_GAP * (n - 1 - i) as f32 };
+                let left = MINI_DEATH_GAP * (n - 1 - i) as f32;
+                *s = Stopped { x: sx, y: sy, left, delay: left, age: 0.0, face: j.facing[i].face, on: true };
             }
         }
         let roll = match self {
             Mini::Gumball(g) => g.roll,
             _ => Roll::default(),
         };
-        Husk { id: self.id(), x, y, t: 0.0, roll, leaving: false }
+        let face = match self {
+            Mini::Gumball(g) => g.anim.face,
+            Mini::Waffle(w) => w.face,
+            Mini::Cupcake(c) => c.scale(),
+            Mini::Jaw(j) => j.body.face,
+            _ => 1.0,
+        };
+        Husk { id: self.id(), x, y, t: 0.0, roll, leaving: false, face, turn_t: f32::MAX }
     }
 }

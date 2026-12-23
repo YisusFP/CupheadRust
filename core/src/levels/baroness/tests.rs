@@ -8,6 +8,8 @@ use super::*;
 use std::boxed::Box;
 use std::vec::Vec;
 
+mod anim;
+mod bunch;
 mod fight;
 mod minis;
 mod phases;
@@ -92,4 +94,20 @@ fn view(s: &GameState) -> Box<BaronessView> {
 
 fn count(s: &GameState, kind: PieceKind) -> usize {
     view(s).pieces().iter().filter(|p| p.kind == kind).count()
+}
+
+#[test]
+fn las_marcas_de_la_tarjeta_caen_donde_muere_cada_minijefe() {
+    for difficulty in 0..3 {
+        let s = start(difficulty, 7);
+        let g = game_ref(&s);
+        let v = view::BaronessView::of(&s);
+        let total = g.mini_total + g.life.max_hp;
+        let mut before = 0.0;
+        for (mark, id) in v.marks.iter().zip(g.castle.order) {
+            assert!((mark - before - Mini::hp_of(id, g.props()) / total).abs() < 1e-4);
+            before = *mark;
+        }
+        assert!((before - g.mini_total / total).abs() < 1e-4 && before < 1.0);
+    }
 }

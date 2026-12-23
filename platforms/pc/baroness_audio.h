@@ -1,5 +1,7 @@
+// Los sonidos de la Baronesa: salen de los cambios de clip de la vista, como los eventos de animacion de Unity.
 #pragma once
-#include "baroness_timing.h"
+#include "baroness_ids.h"
+#include <cmath>
 
 namespace bonbon
 {
@@ -10,77 +12,118 @@ enum Sound {
 };
 struct Sounds
 {
-    unsigned play=0,start=0,stop=0;
+    unsigned play = 0, start = 0, stop = 0;
     bool changed() const { return play || start || stop; }
+};
+
+// Lo que se compara de un muestreo al siguiente.
+struct Heard
+{
+    BaronessView v = {};
+    int count[P_DYING_JAW + 1] = {};
+    int bean_deaths = 0;
+    float chase = 0;
+
+    static Heard of(const BaronessView &v)
+    {
+        Heard h;
+        h.v = v;
+        for (int i = 0; i < pieces_of(v); ++i)
+        {
+            const BaronessPiece &p = v.pieces[i];
+            if (p.kind <= P_DYING_JAW) ++h.count[p.kind];
+            if (p.kind == P_FX && (p.variant == FX_BEAN || p.variant == FX_PINK_BEAN)) ++h.bean_deaths;
+            if (p.kind == P_CHASE_BARONESS) h.chase = p.t;
+        }
+        return h;
+    }
+    bool gum(const int first, const int last) const
+    {
+        return v.boss_id == B_GUMBALL && v.boss.clip >= first && v.boss.clip <= last;
+    }
 };
 
 inline Sounds sounds(const GameState &s)
 {
-    static Timing timing;
-    static unsigned loops=0;
-    static BaronessView last={};
-    static int count[15]={};
+    static Heard last;
+    static unsigned loops = 0;
+    static float last_time = 0;
+    static bool primed = false;
     Sounds out;
-    if (s.level_id!=LEVEL_BARONESS || s.world_time<timing.time)
+    if (s.level_id != LEVEL_BARONESS || s.world_time < last_time)
     {
-        out.stop=loops;
-        loops=0;
-        timing={};
-        last={};
-        for (int &k:count) k=0;
+        out.stop = loops;
+        loops = 0;
+        last = {};
+        primed = false;
     }
-    if (s.level_id!=LEVEL_BARONESS || s.world_time==timing.time) return out;
-    BaronessView v={};
-    if (!baroness_view(&s,&v)) return out;
-    int n[15]={};
-    for (int i=0;i<std::min<int>(v.n_pieces,BARONESS_MAX_PIECES);++i)
-        if (v.pieces[i].kind<15) ++n[v.pieces[i].kind];
-    auto cue=[&](int id,bool on) { if (on) out.play|=1u<<id; };
-    auto at=[&](float u){return timing.time<u && s.world_time>=u;};
-    auto transition=[&](float u){return v.stage==2 && last.chase_t<u && v.chase_t>=u;};
-    auto mad=[&](float u){return v.gate==2 && last.gate_t<u && v.gate_t>=u;};
-    auto hand=[&](float u){
-        return v.stage==3 && last.stage==3 && !v.dead &&
-            std::floor((v.chase_t-u)*24/23)>std::floor((last.chase_t-u)*24/23);
+    last_time = s.world_time;
+    BaronessView v = {};
+    if (s.level_id != LEVEL_BARONESS || !baroness_view(&s, &v)) return out;
+    const Heard now = Heard::of(v);
+    if (!primed)
+    {
+        primed = true;
+        last = now;
+        return out;
+    }
+    const auto cue = [&](int id, bool on) { if (on) out.play |= 1u << id; };
+    // El clip `clip` acaba de pasar por el segundo `at`.
+    const auto at = [](const BaronessTrack &t, const BaronessTrack &before, int clip, float when)
+    { return t.clip == clip && t.t >= when && (before.clip != clip || before.t < when); };
+    const auto enters = [](const BaronessTrack &t, const BaronessTrack &before, int clip)
+    { return t.clip == clip && before.clip != clip; };
+    const auto lady = [&](int clip, float when) { return at(v.lady, last.v.lady, clip, when); };
+    const auto boss = [&](int id, int clip)
+    { return v.boss_id == id && last.v.boss_id == id && enters(v.boss, last.v.boss, clip); };
+    const auto chase = [&](float when) { return last.chase < when && now.chase >= when; };
+    // los brazos repiten un bucle de 23 cuadros
+    const auto hand = [&](float when)
+    {
+        return v.stage == 3 && !v.dead &&
+               std::floor((now.chase - when) * 24 / 23) > std::floor((last.chase - when) * 24 / 23);
     };
-    cue(GateOpen,at(3.48f) || (v.gate==2 && last.gate!=2 && s.world_time>4));
-    cue(GateClose,v.gate==4 && last.gate!=4);
-    cue(Roar,transition(roar));
-    cue(Fire,n[10]>count[10]);
-    cue(Roll,n[14]>count[14]);
-    cue(BeanSpawn,n[9]>count[9]);
 
-    cue(Angry,mad(.75f));
-    cue(IntroA,at(.97f+8.f/24));
-    cue(IntroB,at(.97f+21.f/24));
-    cue(Effort,at(.97f+62.f/24) || (v.action==1 && last.action!=1) || transition(1.f/24));
-    cue(Pop,mad(10.f/24) || mad(2.28f));
-    cue(Grab,transition(change));
-    cue(Hands,hand(11.f/24) || hand(19.f/24));
-    cue(Go,transition(point+2.f/24));
-    cue(Yank,transition(change-2.f/24));
-    cue(Cane,transition(change-8.f/24));
-    cue(Split,v.boss_id==2 && n[6]>2 && count[6]<=2);
-    cue(Reform,v.boss_id==2 && n[6]<=2 && count[6]>2);
-    cue(JawDeath,last.boss_id==5 && !v.boss_id);
-    bool open=timing.open, flat=timing.flat;
-    timing.update(v,s.world_time);
-    cue(BeanDeath,timing.burst.t==s.world_time);
-    cue(Land,!flat && timing.flat);
-    cue(Jump,v.boss_id==4 && flat && !timing.flat);
-    cue(LidOpen,!open && timing.open);
-    cue(LidClose,open && !timing.open && v.boss_id==1);
-    unsigned next=0;
-    if (!v.dead && timing.running)
+    cue(GateOpen, enters(v.castle, last.v.castle, C_OPEN));
+    cue(GateClose, enters(v.castle, last.v.castle, C_CLOSE));
+    cue(IntroA, lady(L_INTRO, 8 * FRAME));
+    cue(IntroB, lady(L_INTRO, 21 * FRAME));
+    cue(Angry, lady(L_MAD_START, 8 * FRAME));
+    cue(Pop, lady(L_MAD_START, 0) || lady(L_MAD_END, 0));
+    cue(Effort, lady(L_INTRO, 62 * FRAME) || lady(L_POP_UP, 0) || lady(L_TO_IDLE_1, FRAME));
+    cue(Cane, lady(L_BREAK, 0));
+    cue(Yank, lady(L_BREAK, 6 * FRAME));
+    cue(Grab, enters(v.castle, last.v.castle, C_TR4));
+    // el castillo se levanta a los 187 cuadros de juego
+    cue(Roar, v.stage == 2 && chase(187.f / 60 + 9 * FRAME));
+    cue(Go, v.stage == 2 && chase(187.f / 60 + 25 * FRAME));
+    cue(Hands, hand(11 * FRAME) || hand(19 * FRAME));
+
+    cue(Fire, now.count[P_BUNCH] > last.count[P_BUNCH]);
+    cue(Roll, now.count[P_MINT] > last.count[P_MINT]);
+    cue(BeanSpawn, now.count[P_BEAN] > last.count[P_BEAN]);
+    cue(BeanDeath, now.bean_deaths > last.bean_deaths);
+    cue(LidOpen, now.gum(5, 8) && !last.gum(5, 8) && !last.gum(10, 10));
+    cue(LidClose, now.gum(9, 9) && !last.gum(9, 9));
+    cue(Split, boss(B_WAFFLE, 3));
+    cue(Reform, boss(B_WAFFLE, 4));
+    cue(Land, boss(B_CUPCAKE, 3));
+    cue(Jump, boss(B_CUPCAKE, 5));
+    cue(JawDeath, last.v.boss_id == B_JAW && v.boss_id != B_JAW);
+
+    bool rolling = v.boss_id == B_GUMBALL;
+    for (int i = 0; i < pieces_of(v); ++i)
+        rolling |= v.pieces[i].kind == P_HUSK && v.pieces[i].variant == B_GUMBALL;
+    unsigned next = 0;
+    if (!v.dead && rolling)
     {
-        next|=1u<<Feet;
-        if (timing.open) next|=1u<<Shoot;
+        next |= 1u << Feet;
+        if (now.gum(5, 8) || now.gum(10, 10)) next |= 1u << Shoot;
     }
-    out.start=next&~loops;
-    out.stop|=loops&~next;
-    loops=next;
-    std::copy(n,n+15,count);
-    last=v;
+    out.start = next & ~loops;
+    out.stop |= loops & ~next;
+    loops = next;
+    last = now;
     return out;
 }
 }
