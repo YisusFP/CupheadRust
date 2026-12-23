@@ -22,7 +22,8 @@ struct Castle
     // Tr10 pasa el castillo a la capa `Default` a los 4 cuadros: la Baronesa queda detras de la pared.
     bool switched() const
     {
-        return (row() == C_TR10 && t() >= 4.f / 24) || row() == C_TR11 || row() == C_CHASE || row() == C_TOSS;
+        return (row() == C_TR10 && t() >= 4.f / 24) || row() == C_TR11 || row() == C_CHASE || row() == C_TOSS ||
+               row() == C_DEATH;
     }
     // Las torres abiertas (`CastleEyes`): desde que el clip de apertura las deja ver.
     bool eyes() const { return row() == C_OPEN_LOOP || (row() == C_OPEN && t() >= 9.f / 24); }
@@ -104,10 +105,11 @@ struct Castle
     // Capa `Default`: con la persecucion el cuerpo del castillo pasa aqui.
     void defaults() const
     {
+        // `BaronessPhase2Dead` es `Default` 0 y el castillo `Default` 2: cae dentro, con la pared por delante.
         if (row() == C_DEATH)
         {
-            part(bg::MAIN, 186, 11);
             b.at(bg::Defeat, 426, 99, 1, v.ko_t);
+            part(bg::MAIN, 186, 11);
             return;
         }
         if (switched())

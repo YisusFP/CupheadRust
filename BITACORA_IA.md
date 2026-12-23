@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 21:05 · Claude · Baronesa: al vencerla quedaba por fuera del castillo
+- Qué: la Baronesa derrotada en la persecución se dibuja antes que el castillo y asoma por arriba; antes tapaba toda la fachada. Es el detalle que reportó Yisus.
+- Por qué: `scene_level_baroness.unity` y `BaronessLevelCastle`: `BaronessPhase2Dead` está en `Default` 0 y el castillo pasa a `Default` 2 al transformarse.
+- Archivos: `shared/render_baroness_castle.h`.
+- Decisiones: nada.
+- Descartado: nada.
+- Verificado: secuencia del K.O. con SDL por software, AddressSanitizer y UBSan; g++ y clang++ sin avisos.
+- Estado: integrado en `main` (este commit).
+- Pendiente: que Yisus la vea en Windows.
+
 ## 2026-12-22 20:45 · Claude · Baronesa: trozo de muro al caer el castillo
 - Qué: `CastleWall (1)` sigue su curva en `castle_phase_2_death`; antes quedaba fijo en la posición de los 0.5 s.
 - Por qué: `anim_level_baroness_castle_phase_2_death.anim`. Yisus jugó el nivel y reportó un detalle al vencer al jefe, aún sin precisar cuál.
