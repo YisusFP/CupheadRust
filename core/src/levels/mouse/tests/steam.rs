@@ -1,7 +1,7 @@
 //! Calibracion contra Steam (`trace_mouse_20261221_222917`, Regular). Entre parentesis, el cuadro de la traza.
 use super::super::attacks;
-use super::super::boxes::{self, RISE_UP};
-use super::super::broken::Broken;
+use super::super::boxes::RISE_UP;
+use super::super::broken::{Broken, FlameStep};
 use super::super::can::Can;
 use super::super::claw::{Debris, Paw};
 use super::super::saws::{self, SawStage, Saws};
@@ -11,7 +11,7 @@ use super::*;
 const NORMAL: &props::Props = &PROPS[DIFF_NORMAL as usize];
 
 /// Corre la pelea con la lata empezando en `pattern` y devuelve los cuadros en que nacen piezas de `kind`.
-fn births(index: u8, kind: PieceKind, until: u16) -> Vec<(u16, Vec<MousePiece>)> {
+fn births(index: u8, kind: PieceKind, until: u16) -> Vec<(u16, Vec<Piece>)> {
     let mut s = start(DIFF_NORMAL, 3);
     game(&mut s).index = index;
     let mut out = Vec::new();
@@ -50,7 +50,14 @@ fn can_body_and_sweep_match() {
     can = Can::new();
     can.start_moving(NORMAL, &mut rng);
     for _ in 0..200 {
-        can.step(NORMAL, &mut Pool::default(), &mut Pool::default(), &mut [Spring::default(); 2], &mut rng);
+        can.step(
+            NORMAL,
+            &mut Pool::default(),
+            &mut Pool::default(),
+            &mut [Spring::default(); 2],
+            &mut Effects::default(),
+            &mut rng,
+        );
         assert!(can.x <= 500.0 && can.x >= 500.0 - NORMAL.can_range.1 - 0.01 || can.x >= 407.0 - 325.0);
     }
 }
@@ -59,7 +66,7 @@ fn can_body_and_sweep_match() {
 fn catapult_fires_on_the_traced_frames_with_the_traced_fan() {
     // `Catapult` es el indice 2 de la lista Regular (222917: se elige en el cuadro 61)
     let shots = births(2, PieceKind::CatapultBall, 480);
-    assert_eq!(shots.iter().map(|s| s.0).collect::<Vec<_>>(), [270, 461]);
+    assert_eq!(shots.iter().map(|s| s.0).collect::<Vec<_>>(), [270, 450]); // 461 en la traza, con 11 en pausa
     assert_eq!(shots[0].1.len(), 5);
     let mut s = start(DIFF_NORMAL, 3);
     game(&mut s).index = 2;
@@ -128,9 +135,12 @@ fn a_burst_cherry_leaves_two_children_on_the_floor() {
     shots::step(g, NORMAL);
     let right = g.cherries.active().iter().find(|c| c.kind == shots::CHILD && c.vx > 0.0).unwrap();
     near(right.x, 289.35, 0.05); // (1427)
-    let box_right = pieces(&s, PieceKind::CherryChild).into_iter().find(|p| p.variant == 1).unwrap();
+    let box_right = pieces(&s, PieceKind::CherryChild).into_iter().find(|p| p.x > 230.0 && p.x < 260.0).unwrap();
     near(box_right.x, 289.35 - 50.4, 0.1); // (1458: caja 50.4 px detras)
     near(box_right.y, -257.2, 0.1);
+    // el de la izquierda va girado media vuelta respecto al otro: su caja queda mas alta (1458: -251.43)
+    let box_left = pieces(&s, PieceKind::CherryChild).into_iter().find(|p| p.x > 300.0).unwrap();
+    near(box_left.y, -251.43, 0.1);
     near(box_right.half_w, 53.07, 0.01);
 }
 
@@ -213,15 +223,16 @@ fn saws_enter_and_strike_on_the_traced_lines() {
 
 #[test]
 fn flames_and_scissor_follow_the_cycle() {
-    let mut b = Broken::spawn();
+    let mut b = Broken::new(-1.0);
     let mut rng = 2;
     let mut flames = Vec::new();
     let mut was = false;
     for frame in 2173..=2900u16 {
-        b.step(NORMAL, &mut rng, true);
-        if b.flame != was {
+        b.step(NORMAL, &mut rng);
+        let on = b.flame.step == FlameStep::On;
+        if on != was {
             flames.push(frame);
-            was = b.flame;
+            was = on;
         }
     }
     // sube en 2176 y 2643, baja en 2406; llama en 2347 y 2584
@@ -229,14 +240,49 @@ fn flames_and_scissor_follow_the_cycle() {
         near(*got as f32, steam as f32, 2.0);
     }
     near(-105.0 + RISE_UP[30], 167.0, 0.001); // (2207)
+}
+
+#[test]
+fn the_broken_can_mirrors_with_the_can() {
     let mut s = start(DIFF_NORMAL, 1);
-    let g = game(&mut s);
-    g.stage = Stage::Broken;
-    g.broken.flame = true;
-    g.broken.x = -46.2;
-    let f = pieces(&s, PieceKind::Flame);
-    assert_eq!(f.len(), 4);
-    near(f[0].x, -46.2 + boxes::FLAMES[0].0, 0.01);
+    let mut boxes_for = |scale: f32| {
+        let g = game(&mut s);
+        g.stage = Stage::Broken;
+        g.broken = Broken::new(scale);
+        g.broken.flame.step = FlameStep::On;
+        g.broken.x = -46.2;
+        (pieces(&s, PieceKind::BrokenCan), pieces(&s, PieceKind::Flame))
+    };
+    // (2352) la lata venia de una embestida: mira a la derecha
+    let (body, flames) = boxes_for(-1.0);
+    near(body[0].x, -46.2 - 20.0, 0.01);
+    for want in [(418.0, 36.0), (296.0, -75.0), (-456.0, 32.0), (-334.0, -83.0)] {
+        // las alturas de la traza van desde el centro de la caja grande, 20 px sobre el raton
+        let near_it = |p: &Piece| (p.x + 46.2 - want.0).abs() < 1.0 && (p.y + 105.0 - 20.0 - want.1).abs() < 1.0;
+        assert!(flames.iter().any(near_it), "{want:?} {flames:?}");
+    }
+    let (mirrored, _) = boxes_for(1.0);
+    near(mirrored[0].x, -46.2 + 20.0, 0.01);
+}
+
+#[test]
+fn the_broken_can_goes_home_before_being_eaten() {
+    // (3031) cambia de fase a mitad de un trayecto; (3036) lo acaba en 25.7; (3052-3067) vuelve; (3087) aparece el gato
+    let mut b = Broken::new(-1.0);
+    let mut rng = 4;
+    for _ in 0..400 {
+        b.step(NORMAL, &mut rng);
+    }
+    b.leave();
+    let mut x = Vec::new();
+    while !b.ready_to_be_eaten() {
+        b.step_leave(NORMAL, &mut rng);
+        x.push(b.x);
+        assert!(x.len() < 200);
+    }
+    assert_eq!(b.x, 0.0);
+    assert!(x.len() >= 15 + 15 + 12, "se fue sin esperar: {}", x.len());
+    assert!(x[x.len() - 14..].iter().all(|v| *v == 0.0), "espera 0.25 s parada");
 }
 
 #[test]
@@ -260,10 +306,11 @@ fn cat_appears_then_its_paw_hits_three_marks_and_planks_fall() {
     let mut debris: Pool<Debris, N_DEBRIS> = Pool::default();
     let mut born = Vec::new();
     let mut hits = Vec::new();
+    let (mut rng, mut slams) = (1, 0);
     paw.attack(true);
     for t in 1..=300u16 {
         let before = debris.used();
-        paw.step(&mut debris, 1, NORMAL.debris_gravity);
+        slams += paw.step(NORMAL, &mut debris, 1, &mut rng) as u32;
         if let Some(d) = debris.active().get(before) {
             born.push((t, d.x, d.y));
         }
@@ -275,7 +322,7 @@ fn cat_appears_then_its_paw_hits_three_marks_and_planks_fall() {
         near(hit.0, x, 0.6); // (3588, 3606, 3624)
         near(hit.1, -270.0, 0.01);
     }
-    assert_eq!(born.len(), 7);
+    assert_eq!((born.len(), slams), (7, 3));
     assert_eq!(born[0].0, 15); // (3590 = 3575 + 15)
     near(born[0].2, 549.29, 0.01);
     near((born[6].0 - born[0].0) as f32, 237.0, 1.0); // (3827 - 3590)
@@ -292,12 +339,16 @@ fn pink_ball_and_ghost_boxes_match() {
     g.stage = Stage::Cat;
     g.cat.start();
     g.ghosts.spawn(NORMAL, &mut rng);
+    let heights = g.ghosts.list.map(|g| g.y);
     for _ in 0..90 {
         level_tick(&mut s);
     }
+    // la altura sale al azar y no cambia: 198.9 y 196.1 (3948), 258.5 y 248.4 (4950), 209.2 y 215.8 en 222756
+    let y = game_ref(&s).ghosts.list[0].y;
+    assert!(y == heights[0] && (196.0..=266.0).contains(&y));
     let ghosts = pieces(&s, PieceKind::Ghost);
     let left = ghosts.iter().find(|p| p.x < 0.0).unwrap();
     near(left.x, -315.0, 0.1); // (3948)
-    near(left.y, 213.34, 0.1);
+    near(left.y, y + 14.4, 0.1);
     assert_eq!((left.half_w, left.half_h), (64.0, 125.6));
 }

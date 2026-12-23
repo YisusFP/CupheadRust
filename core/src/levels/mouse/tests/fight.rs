@@ -5,7 +5,6 @@ use super::*;
 #[derive(Default)]
 struct Seen {
     stages: u8,
-    actions: u16,
     kinds: u32,
     claws: [bool; 2],
     ko_frame: u32,
@@ -16,9 +15,9 @@ const DPS: f32 = 10.0;
 
 fn hurt_boss(s: &mut GameState) {
     let kind = |k: PieceKind| matches!(k, PieceKind::Can | PieceKind::BrokenCan | PieceKind::CatHead);
-    let view = MouseView::of(s);
-    let target = view.pieces[..view.n_pieces as usize].iter().find(|p| p.roles & 1 != 0 && kind(p.kind));
-    if let Some(p) = target.copied()
+    let mut target = None;
+    super::super::pieces::visit(game_ref(s), &mut |p| target = target.or(kind(p.kind).then_some(p)));
+    if let Some(p) = target
         && circle_hits(s, p.x, p.y, 1.0)
         && vulnerable(s)
     {
@@ -33,11 +32,10 @@ fn fight(difficulty: u8, seed: u32) -> Seen {
         tick(&mut s);
         let v = MouseView::of(&s);
         seen.stages |= 1 << v.stage;
-        seen.actions |= 1 << v.can_action;
-        for p in &v.pieces[..v.n_pieces as usize] {
+        super::super::pieces::visit(game_ref(&s), &mut |p| {
             seen.kinds |= 1 << p.kind as u32;
             assert!(p.x.is_finite() && p.y.is_finite(), "{p:?} en {frame}");
-        }
+        });
         if let cat::CatAction::Claw { left } = game_ref(&s).cat.action {
             seen.claws[left as usize] = true;
         }
@@ -50,12 +48,15 @@ fn fight(difficulty: u8, seed: u32) -> Seen {
     assert!(s.level_won, "sin K.O. en {difficulty}");
     assert_eq!(s.hp, 3);
     near(death_progress(&s), 1.0, 0.0001);
-    // tras el K.O. no queda nada que lastime y las explosiones terminan
+    // tras el K.O. nada lastima, lo que estaba en el aire se va y las explosiones terminan
+    assert!(!hits_player(&mut s, 0.0, 0.0, 700.0, 500.0));
     for _ in 0..600 {
         tick(&mut s);
     }
     let v = MouseView::of(&s);
-    assert!(v.dead && v.pieces[..v.n_pieces as usize].iter().all(|p| p.roles == 0), "queda peligro tras el K.O.");
+    // (un resorte que la lata no alcanzo a aplastar se queda donde cayo)
+    let left = v.sprites[..v.n_sprites as usize].iter().filter(|p| p.kind != SpriteKind::Spring).count();
+    assert!(v.dead && left == 0);
     assert!(game_ref(&s).life.ko_finished());
     seen
 }
@@ -141,9 +142,10 @@ fn a_dead_ghost_does_not_hurt_the_cat() {
         level_tick(&mut s);
     }
     let ghost = pieces(&s, PieceKind::Ghost)[0];
+    assert_eq!(pieces(&s, PieceKind::Ghost).len(), 2);
     let hp = game_ref(&s).life.hp;
     assert!(circle_hits(&mut s, ghost.x, ghost.y, 2.0));
     apply_damage(&mut s, 100.0);
     assert_eq!(game_ref(&s).life.hp, hp);
-    assert!(pieces(&s, PieceKind::Ghost).iter().any(|p| p.id == ghost.id && p.roles == 0));
+    assert!(pieces(&s, PieceKind::Ghost).iter().all(|p| p.id != ghost.id));
 }

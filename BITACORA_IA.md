@@ -43,6 +43,25 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 21:04 · Claude · Werner Werman dibujado en PC y pulido de su código
+- Qué: el nivel del ratón deja las cajas de colores y se dibuja con las capas, animaciones y efectos de la escena de Unity; el core dice qué clip corre cada Animator y desde cuándo.
+- Por qué: Yisus pidió pulir el código y la parte visual. Referencias: `scene_level_mouse.unity`, sus prefabs, clips y sprites extraídos, `MouseLevel*.cs` y los sprites y transforms de las trazas de Steam.
+- Archivos: `core/src/levels/mouse/` (nuevos `clips.rs`, `sheet.rs`, `fx.rs`, `scenery.rs` y `tests/clips.rs`), `core/src/levels/hooks.rs`, `shared/{render_mouse.cpp,render_mouse_scenery.h,render_mouse_can.h,render_mouse_cat.h,mouse_atlas.h,mouse_bg_atlas.h,render_end.cpp,ffi_core.h,assets.h}`, `platforms/pc/{assets,phase_assets}.cpp`, `platforms/pc/isle2_mode.h`, `tools/pack_mouse_atlas.py`, `MAPA.md`; en `assets/`, `mouse_atlas_{0..45}.qoi` y `mouse_bg_atlas_{0..4}.qoi`.
+- Corrige mi calibración anterior (`3425caf`):
+  - Los fantasmas se iban a una altura fija; en Steam cada uno sale a una distinta (231 ± 35).
+  - En Regular todas las bolas de los fantasmas son rosas; yo ponía azules.
+  - Los tiempos de la catapulta y de la jaula contaban las pausas del parry como parte de la animación.
+  - La lata rota no se espejeaba con su dirección, y el ritmo de las tablas en Experto era el de Regular.
+  - La cámara no seguía al jugador, y la pelea arrancaba tarde: ahora empieza con WALLOP!, como los demás jefes.
+  - Los resortes se borraban al cambiar de fase, sin nada en el C# que lo hiciera.
+  - Tras el K.O. los proyectiles siguen su vuelo sin hacer daño.
+- Corregido en la tarjeta de derrota: las frases eran inventadas; ahora son las del juego, con los tres retratos y las marcas de los umbrales reales.
+- Decisiones: atlas QOI por fase, como la abeja. Los clips de la entrada del gato van partidos en dos mitades para que quepan. Lo aleatorio solo visual (repisa, gato asomado, cola) usa `vfx_rng` y no toca el RNG de la pelea. El golpe no ilumina el carrito, la tijera ni el cuerpo del gato. El resorte `Pump` de la catapulta está detrás de la pared en la escena (orden -1930), pero sus clips lo animan junto con ella; lo dibujo justo detrás de la catapulta. Sin barra de vida, como en los demás de la isla.
+- Descartado: dibujar el cuadro de orden -1990; queda tapado por la pared.
+- Verificado: 28/28 pruebas del ratón. Suite completa 962/969: las 7 que fallan (`devil_gm`, `frogs_gm`, `slime_gate*`) leen trazas que no tenía en mi entorno. `no_std` (cfg psp), rustfmt y clippy en `mouse/` limpios. En Linux con SDL2 por software: las tres fases, K.O., reintento, tarjeta de derrota e interpolación, bajando la vida del jefe a mano para cambiar de fase; AddressSanitizer y UBSan sin errores en las tres dificultades. La carga por fase a ritmo real tarda 12 ms en el peor cuadro.
+- Estado: en `feat/mouse`, sobre `68e99ae`.
+- Pendiente: `build_pc.bat` y una partida en Windows (aquí no hay MSVC). Sin música ni efectos de sonido del nivel. Android y PSP no lo dibujan. Simple y Experto siguen sin traza de Steam.
+
 ## 2026-12-22 21:05 · Claude · Baronesa: al vencerla quedaba por fuera del castillo
 - Qué: la Baronesa derrotada en la persecución se dibuja antes que el castillo y asoma por arriba; antes tapaba toda la fachada. Es el detalle que reportó Yisus.
 - Por qué: `scene_level_baroness.unity` y `BaronessLevelCastle`: `BaronessPhase2Dead` está en `Default` 0 y el castillo pasa a `Default` 2 al transformarse.

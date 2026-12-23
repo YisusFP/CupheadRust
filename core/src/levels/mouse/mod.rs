@@ -4,7 +4,8 @@
 //! - `can.rs` (fase 1) con `attacks.rs` (catapulta, cherry, dash); `shots.rs`: proyectiles y resortes;
 //! - `broken.rs` (lata rota y llamas), `saws.rs` (sierras); `cat.rs`, `claw.rs`, `ghosts.rs` (fase 3);
 //! - `pieces.rs`: la lista unica de colliders; `hits.rs`: balas, dano, parry y contacto;
-//! - `platforms.rs`: carrito y repisa; `view.rs`: lo que hace falta para dibujar un cuadro.
+//! - `platforms.rs`: carrito y repisa; `scenery.rs` y `fx.rs`: lo que solo se ve;
+//! - `view.rs`: que clip corre cada Animator, para dibujar un cuadro.
 //!
 //! Fuentes: `MouseLevel*.cs`, `LevelProperties.Mouse`, prefabs, clips y `scene_level_mouse.unity`. Tiempos y cajas
 //! calibrados con las trazas de Steam en Regular `trace_mouse_20261221_222756` y `_222917`. Simple y Expert usan las
@@ -29,12 +30,16 @@ mod broken;
 mod can;
 mod cat;
 mod claw;
+mod clips;
+mod fx;
 mod ghosts;
 mod hits;
 mod pieces;
 mod platforms;
 mod props;
 mod saws;
+mod scenery;
+mod sheet;
 mod shots;
 #[cfg(test)]
 mod tests;
@@ -43,23 +48,23 @@ mod view;
 use broken::Broken;
 use can::Can;
 use cat::Cat;
+use fx::{Effects, FxKind};
 use ghosts::Ghosts;
 pub use hits::{apply_damage, circle_hits, hits_player, try_parry, vulnerable};
-pub use platforms::platforms_before_player;
-#[allow(unused_imports)] // `player/update.rs` aun no las llama para este nivel
-pub use platforms::{can_drop_through, drop_through};
+pub use platforms::{can_drop_through, drop_through, platforms_before_player};
 use props::{CatPattern, PROPS, Pattern, Props};
 use saws::Saws;
+use scenery::Scenery;
 use shots::{Cherry, Spring};
 pub use view::MouseView;
-#[allow(unused_imports)]
-pub use view::{MousePiece, PieceKind};
 
 /// Suelo y bordes de `scene_level_mouse.unity` (`Level.Ground` = -265, paredes +-650).
 pub const FLOOR: f32 = -265.0;
 /// Paredes menos medio cuerpo del jugador.
 pub const X_BOUNDS: (f32, f32) = (-625.0, 625.0);
 const PLAYER_START_X: f32 = -410.0;
+/// Modo `Relative` de la camara: con el jugador en la pared (650) llega a su tope (670 - 640).
+const CAMERA_FOLLOW: f32 = 30.0 / 650.0;
 const DT: f32 = 1.0 / 60.0;
 /// `MouseLevel.mousePattern_cr`: `initialHesitate` 1 s mas un cuadro (catapulta en el cuadro 61 de 222917).
 const FIRST_PATTERN: u16 = 61;
@@ -94,6 +99,9 @@ pub struct MouseState {
     index: u8,
     /// A quien toco la ultima bala (0 = el jefe; 1 + i = el fantasma i).
     target: u8,
+    /// Cuadros desde `WALLOP!` y desde el K.O.
+    clock: u16,
+    ko_t: u16,
     can: Can,
     broken: Broken,
     saws: Saws,
@@ -104,6 +112,8 @@ pub struct MouseState {
     cherries: Pool<Cherry, N_CHERRIES>,
     shots: Pool<Proj, N_SHOTS>,
     debris: Pool<claw::Debris, N_DEBRIS>,
+    fx: Effects,
+    scenery: Scenery,
 }
 
 const _: () = assert!(core::mem::size_of::<MouseState>() <= super::LEVEL_WORDS * 8);
@@ -145,8 +155,10 @@ impl MouseState {
             wait: FIRST_PATTERN,
             index: rand_int(rng, 0, p.main.len() as i32) as u8,
             target: 0,
+            clock: 0,
+            ko_t: 0,
             can: Can::new(),
-            broken: Broken::new(),
+            broken: Broken::new(1.0),
             saws: Saws::new(p, rng),
             cat: Cat::new(p, rng),
             ghosts: Ghosts::new(),
@@ -155,6 +167,8 @@ impl MouseState {
             cherries: Pool::default(),
             shots: Pool::default(),
             debris: Pool::default(),
+            fx: Effects::default(),
+            scenery: Scenery::new(),
         }
     }
 
@@ -165,14 +179,12 @@ impl MouseState {
     /// `px`: centro del jugador (`player.center`).
     fn step(&mut self, state: &mut GameState, px: f32) {
         let p = self.props();
+        self.clock = self.clock.wrapping_add(1);
         shots::step(self, p);
-        claw::step_debris(&mut self.debris, p.debris_gravity);
-        if self.life.dead {
-            self.cat.t = self.cat.t.saturating_add(1);
-            self.saws.step(p, px, &mut state.rng);
-            return;
-        }
+        claw::step_debris(&mut self.debris, &mut self.fx, p.debris_gravity);
+        self.fx.step();
         match self.stage {
+            _ if self.life.dead => self.step_knocked_out(),
             Stage::Can => self.step_can_stage(state, p),
             Stage::Explode => self.step_explode(state, p),
             Stage::Broken => self.step_broken(state, p),
@@ -191,7 +203,7 @@ impl MouseState {
     }
 
     fn step_can_stage(&mut self, state: &mut GameState, p: &'static Props) {
-        self.can.step(p, &mut self.shots, &mut self.cherries, &mut self.springs, &mut state.rng);
+        self.can.step(p, &mut self.shots, &mut self.cherries, &mut self.springs, &mut self.fx, &mut state.rng);
         if !self.can.idle() {
             return;
         }
@@ -207,27 +219,24 @@ impl MouseState {
     }
 
     fn step_explode(&mut self, state: &mut GameState, p: &'static Props) {
-        self.can.step(p, &mut self.shots, &mut self.cherries, &mut self.springs, &mut state.rng);
+        self.can.step(p, &mut self.shots, &mut self.cherries, &mut self.springs, &mut self.fx, &mut state.rng);
         if self.can.exploded() {
             self.stage = Stage::Broken;
-            self.broken = Broken::spawn();
-            for s in &mut self.springs {
-                s.clear();
-            }
-            boom(state, self.can.x, can::CAN_Y);
+            self.broken = Broken::new(self.can.scale);
         }
     }
 
     fn step_broken(&mut self, state: &mut GameState, p: &'static Props) {
-        self.broken.step(p, &mut state.rng, true);
+        self.broken.step(p, &mut state.rng);
         if self.life.phase >= 2 {
             self.stage = Stage::Transform;
+            self.broken.leave();
             self.saws.leave();
         }
     }
 
     fn step_transform(&mut self, state: &mut GameState, p: &'static Props) {
-        self.broken.step(p, &mut state.rng, false);
+        self.broken.step_leave(p, &mut state.rng);
         if self.broken.ready_to_be_eaten() {
             self.stage = Stage::Cat;
             self.cat.start();
@@ -235,22 +244,27 @@ impl MouseState {
     }
 
     fn step_cat_stage(&mut self, state: &mut GameState, p: &'static Props, px: f32) {
-        self.cat.step(p, &mut self.ghosts, &mut self.debris, &mut state.rng);
+        if self.cat.step(p, &mut self.ghosts, &mut self.debris, &mut state.rng) {
+            crate::vfx::trigger_shake(state, 15.0, 1.0);
+        }
         self.ghosts.step(p, &mut self.shots, px, &mut state.rng);
     }
 
-    /// Caida del jefe: fuera todo lo que lastima.
-    fn knock_out(&mut self) {
-        self.shots.clear();
-        self.cherries.clear();
-        self.debris.clear();
-        for s in &mut self.springs {
-            s.clear();
-        }
-        self.ghosts.clear();
+    /// Caida del jefe. Lo que ya estaba en el aire sigue su camino, pero `pieces::visit` deja de contarlo.
+    fn knock_out(&mut self, rng: &mut u32) {
+        self.ghosts.die(rng);
         self.saws.leave();
-        self.broken.flame = false;
+        self.broken.cut_flames();
         self.cat.stop();
+    }
+
+    fn step_knocked_out(&mut self) {
+        self.ko_t = self.ko_t.saturating_add(1);
+        self.cat.t = self.cat.t.saturating_add(1);
+        self.ghosts.step_dying();
+        if self.stage != Stage::Cat {
+            self.broken.step_crazy();
+        }
     }
 }
 
@@ -265,7 +279,7 @@ pub fn init(state: &mut GameState) {
     state.ground_y = FLOOR;
     state.x = PLAYER_START_X;
     state.y = FLOOR;
-    state.cam_x = 0.0;
+    state.cam_x = PLAYER_START_X * CAMERA_FOLLOW;
     let mut rng = state.rng;
     let g = MouseState::new(state.difficulty, &mut rng);
     state.rng = rng;
@@ -279,11 +293,10 @@ pub fn apply_difficulty(state: &mut GameState) {
     init(state);
 }
 
-/// Durante las tarjetas la lata solo anima su entrada: el primer patron cuenta desde el inicio de la pelea.
-pub fn update_intro(state: &mut GameState, _dt: f32) {
+/// Durante las tarjetas la lata solo anima su entrada; `OnLevelStart` llega con `WALLOP!`.
+pub fn update_intro(state: &mut GameState, dt: f32) {
     if state.intro_state == INTRO_STATE_SPAWN {
-        let g = *game_ref(state);
-        sync_enemy(state, &g);
+        update(state, dt);
     }
 }
 
@@ -293,10 +306,18 @@ pub fn update(state: &mut GameState, dt: f32) {
     let mut g = *game(state);
     platforms::after_player(&mut g, state);
     g.step(state, px);
+    let cat = g.stage == Stage::Cat && !g.life.dead;
+    let shelf = platforms::shelf(&g);
+    g.scenery.step(state, &g.life, shelf, cat);
     let (x, y, _, _) = pieces::main_body(&g);
     g.life.tick(state, dt, x, y);
     sync_enemy(state, &g);
     *game(state) = g;
+}
+
+/// La camara sigue un poco al jugador (-18.92 con el en -410, cuadro 0).
+pub fn camera_target(state: &GameState) -> f32 {
+    state.x * CAMERA_FOLLOW
 }
 
 pub fn death_progress(state: &GameState) -> f32 {

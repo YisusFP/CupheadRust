@@ -355,7 +355,7 @@ static MOUSE: LevelHooks = LevelHooks {
     death_progress: super::mouse::death_progress,
     platforms_before_player: super::mouse::platforms_before_player,
     x_bounds: super::mouse::X_BOUNDS,
-    camera_x: None,
+    camera_x: Some(super::mouse::camera_target),
 };
 
 static ROBOT: LevelHooks = LevelHooks {

@@ -1,6 +1,5 @@
-//! El carrito de la lata rota (no se atraviesa) y la repisa que aparece al reventar la lata (`canFallThrough`).
-//!
-//! `can_drop_through` y `drop_through` quedan listas; `player/update.rs` todavia no las llama para este nivel.
+//! El carrito de la lata rota (no se atraviesa) y la repisa que aparece al reventar la lata (`canFallThrough`: el
+//! jugador baja de ella con abajo + salto, `player/update.rs`).
 use super::attacks::{Action, SHELF_AT};
 use super::*;
 
@@ -64,13 +63,11 @@ pub fn after_player(g: &mut MouseState, state: &mut GameState) {
     push(&copy, state);
 }
 
-#[allow(dead_code)]
 pub fn can_drop_through(state: &GameState) -> bool {
     let g = game_ref(state);
     g.rider.riding(N) == Some(SHELF) && g.rider.can_drop_through(state, N, |i| surface(g, i))
 }
 
-#[allow(dead_code)]
 pub fn drop_through(state: &mut GameState) {
     let mut rider = game_ref(state).rider;
     rider.drop_through(state, N, FLOOR);

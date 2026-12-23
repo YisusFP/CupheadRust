@@ -1,5 +1,5 @@
-// Carga y descarga por fase en QOI para Hilda Berg (blimp_atlas), Cagney Carnation (flower_atlas), Djimmi (djimmi_atlas)
-// y Rumor Honeybottoms (bee_atlas).
+// Carga y descarga por fase en QOI para Hilda Berg (blimp_atlas), Cagney Carnation (flower_atlas), Djimmi (djimmi_atlas),
+// Rumor Honeybottoms (bee_atlas) y Werner Werman (mouse_atlas).
 // Mismo esquema que devil_assets.cpp: grupo necesario sincrono, grupo proximo en hilo secundario (LOOKAHEAD = 2),
 // y liberacion inmediata de grupos que ya no aparecen en pantalla.
 #include "assets.h"
@@ -7,13 +7,15 @@
 #include "bee_bg_atlas.h"
 #include "djimmi_atlas.h"
 #include "jpeg_loop.h"
+#include "mouse_atlas.h"
+#include "mouse_bg_atlas.h"
 #include "qoi_streamer.h"
 #include <algorithm>
 
 namespace
 {
 QoiStream g_ps(24, true);
-QoiGroupAtlas g_blimp, g_flower, g_djimmi, g_bee, g_bee_bg;
+QoiGroupAtlas g_blimp, g_flower, g_djimmi, g_bee, g_bee_bg, g_mouse, g_mouse_bg;
 
 // Como qoi_step_atlas, y si el hilo esta libre empieza el primer grupo esperado que falte.
 void step_group_atlas(SDL_Renderer *r, QoiGroupAtlas &a, const bool *need, const bool *want)
@@ -317,5 +319,60 @@ void bee_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
     want[PlaneSet] = airplane && morph;
 
     step_group_atlas(r, g_bee, need, want);
+    qoi_stream_pump(g_ps, r);
+}
+
+void mouse_assets_reset(Assets &as)
+{
+    if (g_ps.atlas == &g_mouse)
+        qoi_stream_stop(g_ps);
+    g_mouse = {as.isle2, mouse_art::pages, mouse_art::GROUPS, mouse_art::group_first, mouse_art::group_count,
+               mouse_art::clip_group, int(sizeof(mouse_art::clip_group)), "assets/mouse_atlas_%d.qoi", {}};
+    g_mouse_bg = {as.isle2_bg, mouse_bg::pages, mouse_bg::GROUPS, mouse_bg::group_first, mouse_bg::group_count,
+                  mouse_bg::clip_group, int(sizeof(mouse_bg::clip_group)), "assets/mouse_bg_atlas_%d.qoi", {}};
+}
+
+void mouse_assets_initial(SDL_Renderer *r, Assets &as)
+{
+    mouse_assets_reset(as);
+    qoi_load_group_sync(g_ps, r, g_mouse_bg, mouse_bg::Scenery);
+    qoi_load_group_sync(g_ps, r, g_mouse, mouse_art::Always);
+    qoi_load_group_sync(g_ps, r, g_mouse, mouse_art::CanSet);
+}
+
+void mouse_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
+{
+    using namespace mouse_art;
+    MouseView v;
+    if (state.level_id != LEVEL_MOUSE || !mouse_view(&state, &v))
+        return;
+    g_mouse.pages = as.isle2;
+
+    // `Stage`: 0 lata, 1 revienta, 2 lata rota, 3 la van a comer, 4 gato (entra en 300 cuadros)
+    const bool entering = v.stage == 4 && !v.dead && v.cat_t < 302;
+    bool need[GROUPS] = {}, want[GROUPS] = {};
+    need[Always] = true;
+    need[CanSet] = v.stage <= 1;
+    need[BrokenSet] = v.stage == 2 || v.stage == 3 || (entering && v.cat_t < 125);
+    need[EntranceSet] = entering && v.cat_t >= 90;
+    need[CatSet] = v.stage == 4 && v.cat_t >= 112;
+    for (int i = 0; i < v.n_sprites; ++i)
+    {
+        const MouseSprite &s = v.sprites[i];
+        if (s.kind == MOUSE_SAW) need[BrokenSet] = true;
+        else if (s.kind == MOUSE_CHERRY || s.kind == MOUSE_CATAPULT_BALL || (s.kind == MOUSE_FX && s.state == 1))
+            need[CanSet] = true;
+        else if (s.kind == MOUSE_GHOST || s.kind == MOUSE_GHOST_BALL || s.kind == MOUSE_DEBRIS ||
+                 (s.kind == MOUSE_FX && s.state >= 3))
+            need[CatSet] = true;
+    }
+
+    // lo siguiente se va leyendo en segundo plano; en Simple no hay gato
+    const float left = v.max_hp > 0 ? v.hp / v.max_hp : 1;
+    want[BrokenSet] = v.stage <= 2;
+    want[EntranceSet] = v.thresholds[1] > 0 && v.stage >= 2 && (v.stage < 4 || entering) && left < v.thresholds[1] + .15f;
+    want[CatSet] = v.stage >= 3;
+
+    step_group_atlas(r, g_mouse, need, want);
     qoi_stream_pump(g_ps, r);
 }
