@@ -670,6 +670,12 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
         q2 = "Only members are welcome, ya see?\"";
         break_count = 0;
     }
+    else if (state.level_id == LEVEL_FUNHOUSE) // sin retrato: death_card_atlas aun no trae el de 2_2
+    {
+        q1 = "\"We ain't toyin' around with you,";
+        q2 = "now scram!\"";
+        break_count = 0;
+    }
     else if (state.level_id == LEVEL_MAUSOLEUM)
     {
         draw_dc_frame(r, assets.death_card_extra, DC_MUG_MAUSOLEUM, pot_x, pot_y, mug_sc, angle);

@@ -1,6 +1,9 @@
 //! Pruebas y calibracion contra las trazas de Steam platforming_level_2_2 del 2026-12-21 (las cifras estan
 //! copiadas aqui: ninguna prueba abre archivos).
 
+mod shots;
+mod steam_anim;
+
 use super::enemies::{self, cannon, ducks, tuba, wall};
 use super::game::{self, Funhouse, game, game_ref};
 use super::scene_gen::{COINS, EXIT_X, SWITCHES};
@@ -154,7 +157,7 @@ fn duck_car_and_tuba_colliders_match_steam() {
     let small = ducks::circle(&ducks::Duck { kind: ducks::D_SMALL, x: 1685.0, ..d });
     near(small.1, -113.7, 0.05);
     near(small.2, 79.26, 0.01);
-    let car = ducks::Car { on: true, flip: false, idx: 0, x: 0.0, y: 541.0, speed: 400.0 };
+    let car = ducks::Car { on: true, flip: false, idx: 0, x: 0.0, y: 541.0, speed: 400.0, t: 0.0 };
     near(car.body().1, 527.4, 0.01);
     near(car.body().2, 172.68, 0.05);
     near(car.body().3, 56.21, 0.05);
@@ -169,7 +172,7 @@ fn duck_car_and_tuba_colliders_match_steam() {
 #[test]
 fn star_cannon_path_is_linear_and_starts_downwards() {
     // Steam 220056: StarCannon (5) 148 -> 133 en 90 cuadros y sigue hasta 163.
-    let mut c = cannon::Cannon { started: true, st: 0, diag: false, t: 0.0, osc: 0.5 };
+    let mut c = cannon::init(&mut 1).list[0];
     near(cannon::pos(&c, 0).1, 148.0, 0.01);
     c.osc = 1.0;
     near(cannon::pos(&c, 0).1, 133.0, 0.01);
@@ -243,4 +246,27 @@ fn views_and_long_run_do_not_break() {
         assert!(super::view::funhouse_debug_shapes(&s, shapes.as_mut_ptr(), 256) > 0);
         assert!(s.x.is_finite() && s.y.is_finite());
     }
+}
+
+#[test]
+fn falling_up_hits_a_pit_above_the_camera() {
+    let mut s = new_level();
+    place(&mut s, 16500.0, 300.0, true);
+    s.grounded = false;
+    let mut top = 0.0f32;
+    let hp = s.hp;
+    for _ in 0..120 {
+        s.invuln_timer = 0.0;
+        motor::before_player(&mut s, &input(0), 1.0 / 60.0);
+        s.y = -s.y; // before_player lo dejo en el marco reflejado
+        if s.hp < hp {
+            break;
+        }
+        s.y += 15.0;
+        top = top.max(s.y);
+    }
+    assert_eq!(s.hp, hp - 1);
+    // 500 sobre la camara, y el impulso devuelve hacia abajo (y_norm < 0 es "arriba" en el marco reflejado)
+    near(s.y, game_ref(&s).cam.y + 500.0, 0.5);
+    assert!(s.y_norm < 0.0 && game_ref(&s).reversed);
 }

@@ -7,8 +7,8 @@ use crate::levels::funhouse::game::{game, player_center};
 /// transform del DuckCarSpawner (188, 303) + startTrigger / stopTrigger.
 const START: (f32, f32, f32, f32) = (-12.0, 120.3, 50.0, 505.9);
 const STOP: (f32, f32, f32, f32) = (3988.0, 121.0, 50.0, 505.5);
-const TOP_Y: f32 = 541.0;
-const BOTTOM_Y: f32 = -190.0;
+pub const TOP_Y: f32 = 541.0;
+pub const BOTTOM_Y: f32 = -190.0;
 const DUCK_SPEED: f32 = 300.0;
 const CAR_SPEED: f32 = 400.0;
 const CAR_SPACING: f32 = 480.0;
@@ -54,6 +54,7 @@ pub struct Car {
     pub x: f32,
     pub y: f32,
     pub speed: f32,
+    pub t: f32,
 }
 
 impl Car {
@@ -87,7 +88,7 @@ pub fn init(rng: &mut u32) -> DuckCars {
         ducks_out: false,
         cars_out: false,
         ducks: [duck; 6],
-        cars: [Car { on: false, flip: false, idx: 0, x: 0.0, y: 0.0, speed: 0.0 }; N_CARS],
+        cars: [Car { on: false, flip: false, idx: 0, x: 0.0, y: 0.0, speed: 0.0, t: 0.0 }; N_CARS],
     }
 }
 
@@ -106,7 +107,7 @@ pub fn big_body(d: &Duck) -> (f32, f32, f32, f32) {
 
 pub fn spawn_car(cars: &mut [Car; N_CARS], x: f32, y: f32, flip: bool, idx: u8, speed: f32) {
     if let Some(c) = cars.iter_mut().find(|c| !c.on) {
-        *c = Car { on: true, flip, idx, x, y, speed };
+        *c = Car { on: true, flip, idx, x, y, speed, t: 0.0 };
     }
 }
 
@@ -159,6 +160,9 @@ fn step_spawner(state: &mut GameState, v: View, dt: f32) {
             d.ducks_out = false;
             d.cars_out = false;
             en.sfx |= SFX_CAR_HONK;
+            // SpawnHonk en el carril de los autos, 100 px hacia adentro
+            let y = if d.top { BOTTOM_Y + 100.0 } else { TOP_Y - 100.0 };
+            en.fx.honk(v.xmax - v.x, y - v.y, !d.top);
         }
     } else if d.st == 2 {
         d.t += dt;
@@ -187,6 +191,7 @@ pub fn update(state: &mut GameState, dt: f32) {
     let en = &mut game(state).en;
     for c in en.ducks.cars.iter_mut().filter(|c| c.on) {
         c.x -= c.speed * dt;
+        c.t += dt;
         if c.x <= v.xmin - (CAR_HW * 2.0 + 50.0) {
             c.on = false;
         }
@@ -206,18 +211,20 @@ pub fn update(state: &mut GameState, dt: f32) {
         if d.x <= v.xmin - 2.0 * c.2 {
             d.on = false;
         } else if cars.iter().any(|k| k.on && circle_box(c, k.body())) {
-            kill(d, &mut en.sfx);
+            kill(d, &mut en.sfx, &mut en.fx);
         }
     }
 }
 
-/// Die(): el pato grande reproduce su animacion; los chicos desaparecen.
-pub fn kill(d: &mut Duck, sfx: &mut u32) {
+/// Die(): el pato grande reproduce su animacion; los chicos revientan.
+pub fn kill(d: &mut Duck, sfx: &mut u32, fx: &mut fx::Effects) {
     if d.kind == D_BIG {
         *sfx |= SFX_BIG_DUCK_DEATH;
         d.dead_t = 0.0;
     } else {
         *sfx |= SFX_DUCK_DEATH;
         d.on = false;
+        let c = circle(d);
+        fx.explosion(c.0, c.1);
     }
 }

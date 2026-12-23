@@ -21,13 +21,18 @@ LoopStep step_results(App &app)
             else if (app.mode == MODE_FOREST) { app.end.prev_cleared = sp_pre.forest_cleared;    app.end.prev_best_grade = sp_pre.best_forest_grade; }
             else if (app.mode == MODE_TREE)   { app.end.prev_cleared = sp_pre.tree_cleared;      app.end.prev_best_grade = sp_pre.best_tree_grade; }
         }
-        if (app.mode == MODE_FOREST || app.mode == MODE_TREE)
+        if (app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_FUNHOUSE)
         {
             uint8_t cmask = 0;
             if (app.mode == MODE_TREE)
             {
                 TreeView tv;
                 if (tree_view(&app.state, &tv)) cmask = tv.coins;
+            }
+            else if (app.mode == MODE_FUNHOUSE)
+            {
+                FunhouseView hv;
+                if (funhouse_view(&app.state, &hv)) cmask = hv.coins;
             }
             else
             {

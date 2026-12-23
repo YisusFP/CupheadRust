@@ -351,7 +351,7 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
     if (state.level_id == LEVEL_DICE_GATE)
         dice_gate_tick_audio(audio, state, 1.0f);
 
-    const bool is_rg = (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE);
+    const bool is_rg = (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE || state.level_id == LEVEL_FUNHOUSE);
     const bool skip_announcer = (is_rg || state.level_id == LEVEL_MAUSOLEUM || state.level_id == LEVEL_SHMUP_TUTORIAL
                                  || state.level_id == LEVEL_DICE_GATE);
 

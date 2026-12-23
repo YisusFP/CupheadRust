@@ -117,14 +117,21 @@ void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
         return;
     }
 
-    if (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE)
+    if (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE || state.level_id == LEVEL_FUNHOUSE)
     {
         // Geometria del nivel: suelo y plataformas (azul), paredes y techos (gris); cajas giradas.
         float sh[224][6];
-        const uint32_t n = state.level_id == LEVEL_TREE ? tree_debug_shapes(&state, sh, 224) : forest_debug_shapes(&state, sh, 160);
+        const uint32_t n = state.level_id == LEVEL_FUNHOUSE ? funhouse_debug_shapes(&state, sh, 224)
+                         : state.level_id == LEVEL_TREE     ? tree_debug_shapes(&state, sh, 224)
+                                                            : forest_debug_shapes(&state, sh, 160);
         for (uint32_t i = 0; i < n; ++i)
         {
             const bool ground = sh[i][0] == 5.0f;
+            if (sh[i][0] == 12.0f) // enemigo de Funhouse Frazzle
+            {
+                draw_rotated_box(r, sh[i][1], sh[i][2], sh[i][3], sh[i][4], 1.0f, 0.0f, 255, 60, 60);
+                continue;
+            }
             draw_rotated_box(r, sh[i][1], sh[i][2], sh[i][3], sh[i][4], std::cos(sh[i][5]), std::sin(sh[i][5]),
                              ground ? 80 : 160, ground ? 120 : 160, ground ? 255 : 160);
         }
@@ -147,6 +154,9 @@ void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
         pcy = state.y + 62.0f;
         phh = 52.5f;
     }
+    FunhouseView fun;
+    if (state.level_id == LEVEL_FUNHOUSE && funhouse_view(&state, &fun) && fun.gravity_reversed)
+        pcy = 2.0f * state.y - pcy; // colgado del techo
     int pl = to_screen_x(state.x - 25.0f), pt = to_screen_y(pcy + phh);
     int pw = to_screen_x(state.x + 25.0f) - pl, ph = to_screen_y(pcy - phh) - pt;
     draw_box(r, pl, pt, pw, ph, 80, 255, 80);

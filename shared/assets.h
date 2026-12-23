@@ -266,6 +266,10 @@ void djimmi_assets_reset(Assets &assets);
 void bee_assets_initial(SDL_Renderer *r, Assets &assets);
 void bee_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void bee_assets_reset(Assets &assets);
+// Funhouse Frazzle: los dos atlas (personajes y decorado) por tramos de camara.
+void funhouse_assets_initial(SDL_Renderer *r, Assets &assets);
+void funhouse_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
+void funhouse_assets_reset(Assets &assets);
 
 SoundBank load_sound_bank();
 void free_sound_bank(SoundBank &bank);

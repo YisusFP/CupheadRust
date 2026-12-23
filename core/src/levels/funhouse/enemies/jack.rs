@@ -37,6 +37,64 @@ pub struct Jack {
     pub dy: f32,
     pub t: f32,
     pub hp: f32,
+    /// Toco al jugador: muere al cuadro siguiente, con el dano ya hecho.
+    pub touched: bool,
+    pub pose: u8,
+    pub pose_t: f32,
+    /// switch_cr: segundos hasta el siguiente OnSwitch.
+    pub switch: f32,
+}
+
+/// Idle_A, Trans_A_B, Idle_B y Trans_B_A del Animator, con su duracion (en el verde A y B estan cambiados).
+pub const POSES: u8 = 4;
+fn pose_len(pose: u8, pink: bool) -> f32 {
+    match pose {
+        1 => 0.5,
+        3 => 0.5417,
+        p if (p == 0) == pink => 0.3333,
+        _ => 0.625,
+    }
+}
+
+const OFF: Jack = Jack {
+    on: false,
+    pink: false,
+    entered: false,
+    up: false,
+    x: 0.0,
+    y: 0.0,
+    dx: 0.0,
+    dy: 0.0,
+    t: 0.0,
+    hp: 0.0,
+    touched: false,
+    pose: 0,
+    pose_t: 0.0,
+    switch: 0.0,
+};
+
+impl Jack {
+    fn step_pose(&mut self, rng: &mut u32, dt: f32) {
+        self.pose_t += dt;
+        self.switch -= dt;
+        let len = pose_len(self.pose, self.pink);
+        if self.pose_t < len {
+            return;
+        }
+        self.pose_t -= len;
+        if self.pose & 1 == 1 {
+            self.pose = (self.pose + 1) % POSES;
+        } else if self.switch <= 0.0 {
+            self.pose += 1;
+            self.switch = range(rng, 1.5, 3.0);
+        }
+    }
+
+    pub fn die(&mut self, sfx: &mut u32, fx: &mut fx::Effects) {
+        self.on = false;
+        *sfx |= SFX_JACK_DEATH;
+        fx.explosion(self.x, self.y);
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -50,15 +108,15 @@ pub fn init(rng: &mut u32) -> Jacks {
     for (t, s) in timer.iter_mut().zip(SPAWNERS.iter()) {
         *t = range(rng, s.2.0, s.2.1);
     }
-    let j =
-        Jack { on: false, pink: false, entered: false, up: false, x: 0.0, y: 0.0, dx: 0.0, dy: 0.0, t: 0.0, hp: 0.0 };
-    Jacks { timer, list: [j; N] }
+    Jacks { timer, list: [OFF; N] }
 }
 
 pub fn update(state: &mut GameState, dt: f32) {
     let v = view_of(state);
     let c = player_center(state);
     let alive = state.hp > 0;
+    let (_, hw, hh) = player_collider_box(state.y, state.p_collider);
+    let body = (c.0, c.1, hw, hh);
     let en = &mut game(state).en;
     for (t, s) in en.jacks.timer.iter_mut().zip(SPAWNERS.iter()) {
         if *t > 0.0 {
@@ -74,12 +132,18 @@ pub fn update(state: &mut GameState, dt: f32) {
         let up = s.5;
         if let Some(j) = en.jacks.list.iter_mut().find(|j| !j.on) {
             let dy = if up { 1.0 } else { -1.0 };
-            *j = Jack { on: true, pink, entered: false, up, x, y: s.1, dx: 0.0, dy, t: 0.0, hp: HP };
+            let switch = range(&mut en.fx_rng, 1.5, 3.0);
+            *j = Jack { on: true, pink, up, x, y: s.1, dy, hp: HP, switch, ..OFF };
             *t = range(&mut en.rng, s.3.0, s.3.1);
         }
     }
     for j in en.jacks.list.iter_mut().filter(|j| j.on) {
         j.t += dt;
+        j.step_pose(&mut en.fx_rng, dt);
+        if j.touched {
+            j.die(&mut en.sfx, &mut en.fx);
+            continue;
+        }
         if alive {
             let (tx, ty) = (c.0 - j.x, c.1 - j.y);
             let d = sqrtf(tx * tx + ty * ty);
@@ -104,6 +168,7 @@ pub fn update(state: &mut GameState, dt: f32) {
         };
         j.x += vx * dt;
         j.y += vy * dt;
+        j.touched = alive && circle_box((j.x, j.y, RADIUS), body);
         if v.contains(j.x, j.y, 0.0, 0.0) {
             j.entered = true;
         }
@@ -117,9 +182,8 @@ pub fn update(state: &mut GameState, dt: f32) {
             let (p, q) = (en.jacks.list[a], en.jacks.list[b]);
             let (dx, dy) = (p.x - q.x, p.y - q.y);
             if p.on && q.on && dx * dx + dy * dy <= 4.0 * RADIUS * RADIUS {
-                en.jacks.list[a].on = false;
-                en.jacks.list[b].on = false;
-                en.sfx |= SFX_JACK_DEATH;
+                en.jacks.list[a].die(&mut en.sfx, &mut en.fx);
+                en.jacks.list[b].die(&mut en.sfx, &mut en.fx);
             }
         }
     }

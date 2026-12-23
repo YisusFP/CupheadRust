@@ -3,6 +3,8 @@
 
 pub mod cannon;
 pub mod ducks;
+pub mod flash;
+pub mod fx;
 pub mod hits;
 pub mod jack;
 pub mod jackbox;
@@ -43,6 +45,8 @@ pub const T_CANNON: u8 = 7;
 #[derive(Clone, Copy)]
 pub struct Enemies {
     pub rng: u32,
+    /// Solo para lo que se ve (poses al azar): no cambia la pelea.
+    pub fx_rng: u32,
     pub sfx: u32,
     pub last_kind: u8,
     pub last_idx: u8,
@@ -53,6 +57,8 @@ pub struct Enemies {
     pub cannons: cannon::Cannons,
     pub tubas: tuba::Tubas,
     pub walls: wall::Walls,
+    pub fx: fx::Effects,
+    pub flash: flash::Flashes,
 }
 
 /// Rectangulo visible de la camara (CupheadLevelCamera.Bounds).
@@ -106,6 +112,7 @@ pub fn init(seed: u32) -> Enemies {
     }
     Enemies {
         rng,
+        fx_rng: (seed ^ 0x2545_F491).max(1),
         sfx: 0,
         last_kind: T_NONE,
         last_idx: 0,
@@ -113,13 +120,18 @@ pub fn init(seed: u32) -> Enemies {
         rockets: rocket::init(&mut rng),
         jacks: jack::init(&mut rng),
         boxes: jackbox::init(&mut rng),
-        cannons: cannon::init(),
+        cannons: cannon::init(&mut rng),
         tubas: tuba::init(),
         walls: wall::init(&mut rng),
+        fx: fx::Effects::new(seed),
+        flash: flash::Flashes::default(),
     }
 }
 
 pub fn update(state: &mut GameState, dt: f32) {
+    let en = &mut super::game::game(state).en;
+    en.fx.update(dt);
+    en.flash.update(dt);
     ducks::update(state, dt);
     rocket::update(state, dt);
     jack::update(state, dt);

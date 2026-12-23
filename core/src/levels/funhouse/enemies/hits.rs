@@ -51,6 +51,9 @@ pub fn circle_hits(state: &mut GameState, cx: f32, cy: f32, r: f32) -> bool {
     let (kind, idx) = found.unwrap_or((T_NONE, 0));
     en.last_kind = kind;
     en.last_idx = idx as u8;
+    if kind == T_CANNON {
+        en.flash.hit(kind, idx as u8);
+    }
     kind != T_NONE
 }
 
@@ -64,12 +67,13 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
     let en = &mut g.en;
     let i = en.last_idx as usize;
     let mut killed = false;
+    en.flash.hit(en.last_kind, en.last_idx);
     match en.last_kind {
         T_DUCK => {
             let d = &mut en.ducks.ducks[i];
             d.hp -= dmg;
             if d.hp <= 0.0 && d.on && d.dead_t < 0.0 {
-                ducks::kill(d, &mut en.sfx);
+                ducks::kill(d, &mut en.sfx, &mut en.fx);
                 killed = true;
             }
         }
@@ -77,8 +81,7 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
             let r = &mut en.rockets.list[i];
             r.hp -= dmg;
             if r.hp <= 0.0 && r.on {
-                r.on = false;
-                en.sfx |= SFX_ROCKET_EXPLODE;
+                r.explode(&mut en.sfx, &mut en.fx);
                 killed = true;
             }
         }
@@ -86,8 +89,7 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
             let j = &mut en.jacks.list[i];
             j.hp -= dmg;
             if j.hp <= 0.0 && j.on {
-                j.on = false;
-                en.sfx |= SFX_JACK_DEATH;
+                j.die(&mut en.sfx, &mut en.fx);
                 killed = true;
             }
         }
@@ -112,6 +114,7 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
         T_WALL => {
             let w = &mut en.walls.list[i];
             w.hp -= dmg;
+            w.hurt();
             if w.hp <= 0.0 && w.st == wall::W_LOCKED {
                 wall::die(state, i);
                 killed = true;
@@ -144,12 +147,11 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
         en.ducks.ducks.iter_mut().find(|d| d.on && d.kind == ducks::D_PINK && touch(ducks::circle(d)))
     {
         // AbstractPlatformingLevelEnemy.OnParry: Die()
-        ducks::kill(d, &mut en.sfx);
+        ducks::kill(d, &mut en.sfx, &mut en.fx);
         let c = ducks::circle(d);
         (c.0, c.1)
     } else if let Some(j) = en.jacks.list.iter_mut().find(|j| j.on && j.pink && touch((j.x, j.y, jack::RADIUS))) {
-        j.on = false;
-        en.sfx |= SFX_JACK_DEATH;
+        j.die(&mut en.sfx, &mut en.fx);
         (j.x, j.y)
     } else {
         return false;
@@ -194,7 +196,7 @@ pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) ->
         })
         || en.cannons.stars.iter().any(|s| s.on && ball(s.x, s.y, cannon::SHOT_R))
         || en.tubas.list.iter().enumerate().any(|(k, s)| tuba::body(s, k).is_some_and(boxed))
-        || en.tubas.notes.iter().any(|n| n.on && boxed(tuba::note_box(n, &en.tubas.list)))
+        || en.tubas.notes.iter().any(|n| n.on && boxed(tuba::note_box(n)))
         || en.walls.kisses.iter().any(|s| s.on && ball(s.x, s.y, wall::KISS_R))
         || en.walls.list.iter().any(|w| wall::tongue(w).is_some_and(boxed))
 }

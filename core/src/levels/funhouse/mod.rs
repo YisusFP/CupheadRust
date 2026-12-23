@@ -15,6 +15,7 @@ mod game;
 mod geom;
 mod gravity;
 mod motor;
+mod pieces;
 mod projectiles;
 #[rustfmt::skip]
 #[allow(dead_code, clippy::excessive_precision)]
@@ -27,6 +28,7 @@ pub use self::game::{
     camera_pos, camera_target, clear_sfx, death_progress, exit_elapsed, init, is_pacifist, parent_scale,
     projectile_hits_solid, projectile_on_screen, update,
 };
+pub use self::gravity::flush_ex;
 pub use self::motor::{after_player, before_player};
 pub use self::scene_gen::{LEVEL_LEFT, LEVEL_RIGHT};
 use crate::types::*;

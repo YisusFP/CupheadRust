@@ -15,7 +15,11 @@ pub const EXIT_WALKING: u8 = 1;
 /// OnWinCompleteEvent.
 pub const EXIT_DONE: u8 = 2;
 const PIT_KNOCK_UP: f32 = -1.5 * 1.3;
+/// LevelPit.PLATFORMING_LEVEL_CAMERA_OFFSET_Y.
+const PIT_DEPTH: f32 = 500.0;
 const COIN_RANGE: f32 = 100.0;
+/// Reloj de lo que aun no se ha tocado.
+pub const IDLE: f32 = 1.0e6;
 const WIN_SCREEN_T: f32 = 3.425;
 /// CupheadLevelCamera.AUTOSCROLL_SPEED.
 const AUTOSCROLL_SPEED: f32 = 200.0;
@@ -49,8 +53,10 @@ pub struct Terrain {
     pub exit_t: f32,
     pub pit_hits: u16,
     pub pacifist_run: bool,
-    /// ParrySwitch.StartParryCooldown de cada interruptor.
-    pub switch_cd: [f32; SWITCHES.len()],
+    /// Segundos desde el ultimo parry de cada interruptor (IDLE si nunca): enfriamiento y animacion.
+    pub switch_t: [f32; SWITCHES.len()],
+    /// Lo mismo desde que se recogio cada moneda.
+    pub coin_t: [f32; COINS.len()],
 }
 
 #[derive(Clone, Copy)]
@@ -108,7 +114,8 @@ pub fn init(state: &mut GameState) {
         exit_t: 0.0,
         pit_hits: 0,
         pacifist_run: true,
-        switch_cd: [0.0; SWITCHES.len()],
+        switch_t: [IDLE; SWITCHES.len()],
+        coin_t: [IDLE; COINS.len()],
     };
     let g = Funhouse { terrain, en: super::enemies::init(state.rng) };
     // SAFETY: ver `game`.
@@ -140,13 +147,22 @@ pub fn gravity_reversed(state: &GameState) -> bool {
     game_ref(state).reversed
 }
 
-/// LevelPit.FixedUpdate: hijo de la camara (y - 500), revisa la y del cuadro anterior.
+/// LevelPit.FixedUpdate: hijo de la camara (y -+ 500), revisa la y del cuadro anterior.
 pub fn check_pit(state: &mut GameState) {
     if state.hp <= 0 || state.level_won {
         return;
     }
-    let y = camera::pit_y(&game_ref(state).cam) + PIT_EXTRA_OFFSET;
-    if state.y > y {
+    // con la gravedad invertida el foso es el de arriba, a la misma distancia de la camara
+    let g = game_ref(state);
+    let bottom = camera::pit_y(&g.cam);
+    let (y, inside) = if g.reversed {
+        let y = bottom + 2.0 * PIT_DEPTH - PIT_EXTRA_OFFSET;
+        (y, state.y >= y)
+    } else {
+        let y = bottom + PIT_EXTRA_OFFSET;
+        (y, state.y <= y)
+    };
+    if !inside {
         return;
     }
     game(state).pit_hits += 1;
@@ -168,9 +184,7 @@ pub fn check_pit(state: &mut GameState) {
         0.0
     };
     motor::leave_ground(state, false);
-    // el knock-up sube en mundo; en el marco invertido eso es hacia el suelo
-    let up = if game_ref(state).reversed { -1.0 } else { 1.0 };
-    state.y_norm = PIT_KNOCK_UP * PIT_FORCE_MULT * up;
+    state.y_norm = PIT_KNOCK_UP * PIT_FORCE_MULT;
     state.air_dash_used = false;
     state.parry_ready = true;
     game(state).knock_t = 0.0;
@@ -179,7 +193,7 @@ pub fn check_pit(state: &mut GameState) {
 /// Parry de un interruptor de gravedad (ParrySwitch: sin meter ni parries_count).
 pub fn try_switch(state: &mut GameState, cy: f32) -> bool {
     let x = state.x;
-    let Some(i) = gravity::switch_at(&game_ref(state).switch_cd, x, cy, PARRY_RADIUS) else { return false };
+    let Some(i) = gravity::switch_at(&game_ref(state).switch_t, x, cy, PARRY_RADIUS) else { return false };
     let (meter, parries) = (state.super_meter, state.parries_count);
     let whetstone = crate::weapons::loadout::ws(state).whetstone_used;
     let (sx, sy) = (SWITCHES[i].0, SWITCHES[i].1);
@@ -189,7 +203,7 @@ pub fn try_switch(state: &mut GameState, cy: f32) -> bool {
     crate::weapons::loadout::ws(state).whetstone_used = whetstone;
     state.sfx_flags &= !(SFX_PARRY_FULL | SFX_PARRY_POWER);
     let g = game(state);
-    g.switch_cd[i] = SWITCHES[i].4;
+    g.switch_t[i] = 0.0;
     g.flip_pending = true;
     true
 }
@@ -231,6 +245,7 @@ fn update_coins(state: &mut GameState) {
         if g.coins & bit == 0 && sqrtf((x - px) * (x - px) + (y - py) * (y - py)) < COIN_RANGE {
             g.coins |= bit;
             g.coin_events |= bit;
+            g.coin_t[i] = 0.0;
         }
     }
 }
@@ -259,8 +274,9 @@ fn update_camera(state: &mut GameState, dt: f32) {
 
 /// Cuadro del nivel (despues del jugador).
 pub fn update(state: &mut GameState, dt: f32) {
-    for cd in game(state).switch_cd.iter_mut() {
-        *cd = (*cd - dt).max(0.0);
+    let g = game(state);
+    for t in g.terrain.switch_t.iter_mut().chain(g.terrain.coin_t.iter_mut()) {
+        *t = (*t + dt).min(IDLE);
     }
     super::enemies::update(state, dt);
     update_exit(state, dt);

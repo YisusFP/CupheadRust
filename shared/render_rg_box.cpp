@@ -1,4 +1,4 @@
-// Render provisional (cajas/colliders reales) de los 4 Run & Gun de Isla 2 y 3 en PC.
+// Render provisional (cajas/colliders reales) de los 3 Run & Gun de Isla 2 y 3 que aun no tienen arte en PC.
 #include "render_isle3_box.h"
 
 namespace
@@ -65,25 +65,6 @@ void draw_circus_world(SDL_Renderer *r, const GameState &state, const Assets &as
     uint32_t n = circus_debug_shapes(&state, shapes, 256);
     draw_rg_shapes(r, shapes, n);
     isle3_box::draw_ground_player_and_fx(r, state, assets);
-    draw_rg_hud(r, v.coins, v.coin_count, v.exit_state);
-}
-
-void draw_funhouse_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
-{
-    FunhouseView v = {};
-    if (!funhouse_view(&state, &v)) return;
-    g_cam_x = v.cam_x + state.shake_x;
-    g_cam_y = v.cam_y + state.shake_y;
-    g_cam_zoom = 1.0f;
-    isle3_box::set_color(r, 28, 22, 52);
-    SDL_RenderClear(r);
-    static float shapes[256][6];
-    uint32_t n = funhouse_debug_shapes(&state, shapes, 256);
-    draw_rg_shapes(r, shapes, n);
-    // Si gravedad invertida, resalta al jugador con caja indicadora encima del sprite
-    isle3_box::draw_ground_player_and_fx(r, state, assets);
-    if (v.gravity_reversed)
-        isle3_box::outline_rect(r, state.x, state.y - 30.0f, 34.0f, 52.0f, 110, 232, 255);
     draw_rg_hud(r, v.coins, v.coin_count, v.exit_state);
 }
 

@@ -265,7 +265,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         else if (app.mode == MODE_FUNHOUSE)
         {
             game_init_funhouse(&app.state, s_seed);
-            SDL_SetWindowTitle(app.window, "Funhouse Frazzle (2_2 - cajas)");
+            SDL_SetWindowTitle(app.window, "Funhouse Frazzle (Isla 2)");
         }
         else if (app.mode == MODE_MOUNTAIN)
         {
