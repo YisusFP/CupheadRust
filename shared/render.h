@@ -72,7 +72,11 @@ void draw_train_world(SDL_Renderer *r, const GameState &state, const Assets &ass
 void draw_circus_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_funhouse_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_mountain_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
+// Perilous Piers (render_harbour.cpp, render_harbour_actors.cpp); harbour_fx.cpp lleva su estado visual.
 void draw_harbour_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
+void harbour_fx_tick(const GameState &state); // una vez por tick
+void harbour_fx_reset();
+void draw_harbour_mugshot(SDL_Renderer *r, const Assets &assets, float x, float y, float scale, double angle); // en pantalla
 void dice_gate_tick_audio(AudioEngine &audio, const GameState &state, float sfx_vol);
 void draw_forest_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 // Enemigos, monedas y helices de Forest Follies (render_forest_enemies.cpp): un sprite listo para dibujar, con su

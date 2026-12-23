@@ -219,3 +219,22 @@ pub fn debug_shapes(state: &GameState, out: &mut [[f32; 6]; 96]) -> usize {
     }
     n
 }
+
+/// HarbourPlatformingLevelIceberg.OnCollision (bala del pulpo) y HarbourPlatformingLevelOctopus.OnCollision.
+pub fn smash_icebergs(en: &mut Enemies) -> u8 {
+    let mut ev = 0;
+    for (i, ice) in ICEBERGS.iter().enumerate() {
+        if en.icebergs & (1 << i) != 0 {
+            continue;
+        }
+        if en.octo_shot.active && ice.hits_circle((en.octo_shot.x, en.octo_shot.y, shots::OCTO_R)) {
+            en.octo_shot.active = false;
+            en.icebergs |= 1 << i;
+            en.sfx |= SFX_ICEBERG_SMASH;
+        } else if en.octopus.body().is_some_and(|b| ice.hits_box(b)) {
+            en.icebergs |= 1 << i;
+            ev |= en.octopus.hit_iceberg();
+        }
+    }
+    ev
+}

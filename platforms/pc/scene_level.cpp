@@ -99,7 +99,10 @@ void step_retry(App &app)
         else if (app.mode == MODE_MOUNTAIN)
             game_init_mountain(&app.state, retry_seed);
         else if (app.mode == MODE_HARBOUR)
+        {
             game_init_harbour(&app.state, retry_seed);
+            harbour_fx_reset();
+        }
         else if (app.mode == MODE_CUSTOM)
         {
             int rc = game_init_custom_bytes(&app.state, app.custom_bytes.empty() ? nullptr : app.custom_bytes.data(), app.custom_bytes.size(), retry_seed);

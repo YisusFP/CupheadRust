@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-23 02:10 · Claude · Perilous Piers: parte visual y pulida del código
+- Qué: el nivel se dibuja entero con los sprites de Steam (decorado con parallax, agua, enemigos, pulpo, icebergs, monedas, explosiones, carteles de inicio y final, tarjeta de muerte con su retrato). Antes solo se veían cajas. En el núcleo, limpieza de código sin uso y la vista que necesita el dibujo.
+- Por qué: `scene_level_platforming_3_1F.unity`, sus prefabs y `.anim`; `HarbourPlatformingLevel*.cs`, `PlatformingLevelParallax.cs`, `LevelBossDeathExploder.cs` (la langosta explota cada 0.3 s y sacude la cámara).
+- Archivos: `shared/{render_harbour,render_harbour_actors,harbour_fx}.cpp`, `shared/{render_harbour,harbour_fx,harbour_atlas}.h`, `tools/pack_harbour_atlas.py`, `core/src/levels/harbour/`, `platforms/pc/{phase_assets,assets,app_enter,scene_level,debug_draw,audio_dispatch}.cpp`, `shared/{render_end,render_ui,render_rg_box}.cpp`, `shared/ffi_core.h`.
+- Decisiones: 63 páginas QOI (159 MB en disco, ignoradas por git) repartidas por tramo de cámara; en memoria hay de 24 a 49 a la vez. El estado solo visual vive en C++ para no engordar `GameState`. F1 sigue mostrando los colliders.
+- Descartado: tres tramos simétricos: juntaban unas 60 páginas en memoria cerca de cámara x 18016; con tramos propios para la langosta y el pulpo el máximo medido es 49. Los trozos de la almeja al morir no se dibujan: se destruyen antes de entrar en pantalla.
+- Verificado: pruebas de harbour 19/19; suite completa 950 pasan y 7 fallan, las mismas de antes por trazas que no están en este worktree (devil_gm, frogs_gm x2, slime_gate x4); clippy sin avisos propios; las 4 trazas de Steam 3_1 (234421, 234501, 234637, 234727) dan el mismo resultado que antes del cambio; recorrido del nivel con SDL por software, AddressSanitizer y UBSan sin errores.
+- Estado: commit en `feat/harbour`, sin integrar en `main`.
+- Pendiente: compilar con `build_pc.bat` y jugarlo en Windows (cambió `HarbourView`: un .exe viejo no sirve con este núcleo). Sin música ni sonidos: los bits `sfx` ya salen del núcleo. PSP y Android no lo dibujan. No se comparó cuadro a cuadro con video de Steam.
+
 ## 2026-12-22 21:05 · Claude · Baronesa: al vencerla quedaba por fuera del castillo
 - Qué: la Baronesa derrotada en la persecución se dibuja antes que el castillo y asoma por arriba; antes tapaba toda la fachada. Es el detalle que reportó Yisus.
 - Por qué: `scene_level_baroness.unity` y `BaronessLevelCastle`: `BaronessPhase2Dead` está en `Default` 0 y el castillo pasa a `Default` 2 al transformarse.

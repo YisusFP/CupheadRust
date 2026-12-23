@@ -5,7 +5,6 @@ use super::enemies::{barnacle, rides, shots, types::Shape, walker};
 use super::game::{ForestGame, MAX_SAG, game_ref};
 use super::geom::GROUND;
 use super::motor::{self, COL_CAM_LEFT};
-use super::movers::N_MOVERS;
 use super::scene_gen::COINS;
 use crate::levels::forest::enemies::view::ForestEnemySprite;
 use crate::types::*;
@@ -16,38 +15,46 @@ pub struct HarbourView {
     /// Posicion de CupheadLevelCamera.
     pub cam_x: f32,
     pub cam_y: f32,
-    /// LevelPlatform que se mueven: 4 tentaculos, 3 cangrejos y cabeza del pulpo.
-    pub mover_x: [f32; N_MOVERS],
-    pub mover_y: [f32; N_MOVERS],
     /// Hundimiento de cada PlatformingLevelPlatformSag: cajas de x 13406, 14941, 3443 y 10893.
     pub sag: [f32; MAX_SAG],
     /// directionManager.down.pos.y (LevelPlayerShadow).
     pub down_y: f32,
+    /// Tiempo de juego sin pausas: el de los Animator que corren solos (agua, boyas, monedas, icebergs, tentaculos).
+    pub clock: f32,
+    /// animator.speed del pulpo mientras esta en "Idle" (autoScrollSpeedMultiplier).
+    pub ride_speed: f32,
     pub coins: u8,
     pub coin_events: u8,
     pub exit_state: u8,
     pub coin_count: u8,
+    /// Parametros del Animator del pulpo que no son su estado: RIDE_*.
+    pub ride: u8,
+    pub pad: [u8; 3],
 }
+
+/// Bits de `ride`: playerOn (el jugador va en la cabeza) y PlayerShooting (una bala lo toco en este cuadro).
+pub const RIDE_ON: u8 = 1;
+pub const RIDE_STRUCK: u8 = 2;
 
 /// Tipos (ForestEnemySprite.kind). `anim` es el estado del Animator de cada controller; el resto, como se indica.
 pub const HK_BARNACLE: u8 = 0;
 /// `anim` + 16 * Type (B).
 pub const HK_URCHIN: u8 = 1;
 pub const HK_CRAB: u8 = 2;
-/// Color A..D + 16 si Is1.
+/// Letra A..D + 16 si Is1.
 pub const HK_FISH: u8 = 3;
-/// Color A..D + 16 * animacion (0 lenta, 1 rapida).
+/// Letra A..D + 16 * animacion (0 lenta, 1 rapida).
 pub const HK_KRILL: u8 = 4;
-/// Color A..D.
+/// Letra A..D.
 pub const HK_STAR: u8 = 5;
 pub const HK_LOBSTER: u8 = 6;
 pub const HK_CLAM: u8 = 7;
 /// Capa 0 del controller + OCTOPUS_*.
 pub const HK_OCTOPUS: u8 = 8;
-/// 1 = hundiendose.
+/// Tipo 0..2 (A, B, C).
 pub const HK_TENTACLE: u8 = 9;
-/// 1 = en espera (StartParryCooldown).
 pub const HK_BUOY: u8 = 10;
+/// Dibujo 0..2 (Iceberg1..3).
 pub const HK_ICEBERG: u8 = 11;
 /// shots::SHOT_*.
 pub const HK_SHOT: u8 = 12;
@@ -58,6 +65,11 @@ pub const OCTOPUS_GEM: u8 = 16;
 pub const OCTOPUS_HIT: u8 = 32;
 pub const OCTOPUS_RIDE: u8 = 64;
 pub const OCTOPUS_END: u8 = 128;
+
+/// Dibujo de cada iceberg de `ICEBERGS` y transform (x, y) y tipo de cada tentaculo (Tentacle_Platform_A, B, C y A (1)).
+const ICEBERG_ART: [u8; ICEBERGS.len()] = [1, 0, 2, 0];
+const TENTACLES: [(f32, f32, u8); 4] =
+    [(19768.0, -1177.6781, 0), (20421.0, -1236.0, 1), (21558.0, -1258.1128, 2), (22128.0, -1262.0, 0)];
 
 pub const HARBOUR_EN_MAX: usize = 80;
 
@@ -70,7 +82,7 @@ pub struct HarbourEnemyView {
 }
 
 // Tamanos que debe repetir shared/ffi_core.h
-const _: () = assert!(core::mem::size_of::<HarbourView>() == 96);
+const _: () = assert!(core::mem::size_of::<HarbourView>() == 44);
 const _: () = assert!(core::mem::size_of::<HarbourEnemyView>() == 8 + 40 * HARBOUR_EN_MAX);
 
 fn level_state(state: *const GameState) -> Option<&'static GameState> {
@@ -85,14 +97,16 @@ pub extern "C" fn harbour_view(state: *const GameState, out: *mut HarbourView) -
     let v = HarbourView {
         cam_x: g.cam.x,
         cam_y: g.cam.y,
-        mover_x: g.movers.map(|m| m.x),
-        mover_y: g.movers.map(|m| m.y),
         sag: g.sag.map(|s| s.y),
         down_y: g.rays.down.pos,
+        clock: g.en.clock,
+        ride_speed: g.cam.auto_mult,
         coins: g.coins,
         coin_events: g.coin_events,
         exit_state: g.exit_state,
         coin_count: COINS.len() as u8,
+        ride: (super::enemies::rider_on(g) as u8 * RIDE_ON) | (g.en.octopus.struck() as u8 * RIDE_STRUCK),
+        pad: [0; 3],
     };
     unsafe { out.write(v) };
     1
@@ -155,14 +169,16 @@ impl HarbourEnemyView {
 
 fn enemies(g: &ForestGame, v: &mut HarbourEnemyView) {
     let en = &g.en;
+    let clock = en.clock;
     for (i, ice) in ICEBERGS.iter().enumerate().filter(|(i, _)| en.icebergs & (1 << i) == 0) {
-        v.push(HK_ICEBERG, i, Item::at((ice.x, ice.y), 1.0, 0, 0.0));
+        v.push(HK_ICEBERG, i, Item::at((ice.x, ice.y), 1.0, ICEBERG_ART[i], clock));
     }
-    for (i, b) in en.buoys.iter().enumerate() {
-        v.push(HK_BUOY, i, Item::at(BUOYS[i], 0.93, b.off as u8, 0.0));
+    for (i, &p) in BUOYS.iter().enumerate() {
+        v.push(HK_BUOY, i, Item::at(p, 0.93, 0, clock));
     }
     for (i, t) in en.tentacles.iter().enumerate().filter(|(_, t)| !t.gone) {
-        v.push(HK_TENTACLE, i, Item::at((g.movers[i].x, g.movers[i].y), 1.0, t.sinking as u8, 0.0));
+        let (x, y, kind) = TENTACLES[i];
+        v.push(HK_TENTACLE, i, Item::at((x, y + t.dy), 0.92, kind, clock));
     }
     let o = &en.octopus;
     if o.phase != rides::O_GONE {
@@ -210,8 +226,7 @@ fn enemies(g: &ForestGame, v: &mut HarbourEnemyView) {
         v.push(HK_CLAM, 0, item.hp(c.hp).center(c.shape()));
     }
     for (i, s) in en.shots.iter().enumerate().filter(|(_, s)| s.active) {
-        let scale = if s.kind == shots::SHOT_LOBSTER { 1.2 } else { 1.0 };
-        let mut item = Item::at((s.x, s.y), scale, s.kind, s.life);
+        let mut item = Item::at((s.x, s.y), shots::scale(s), s.kind, s.life);
         item.rot = s.rot;
         v.push(HK_SHOT, i, item.center(shots::shape(s)));
     }

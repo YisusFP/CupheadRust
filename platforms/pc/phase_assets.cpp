@@ -1,11 +1,12 @@
 // Carga y descarga por fase en QOI para Hilda Berg (blimp_atlas), Cagney Carnation (flower_atlas), Djimmi (djimmi_atlas)
-// y Rumor Honeybottoms (bee_atlas).
+// Rumor Honeybottoms (bee_atlas) y Perilous Piers (harbour_atlas, por tramos del nivel).
 // Mismo esquema que devil_assets.cpp: grupo necesario sincrono, grupo proximo en hilo secundario (LOOKAHEAD = 2),
 // y liberacion inmediata de grupos que ya no aparecen en pantalla.
 #include "assets.h"
 #include "bee_atlas.h"
 #include "bee_bg_atlas.h"
 #include "djimmi_atlas.h"
+#include "harbour_atlas.h"
 #include "jpeg_loop.h"
 #include "qoi_streamer.h"
 #include <algorithm>
@@ -13,7 +14,7 @@
 namespace
 {
 QoiStream g_ps(24, true);
-QoiGroupAtlas g_blimp, g_flower, g_djimmi, g_bee, g_bee_bg;
+QoiGroupAtlas g_blimp, g_flower, g_djimmi, g_bee, g_bee_bg, g_harbour;
 
 // Como qoi_step_atlas, y si el hilo esta libre empieza el primer grupo esperado que falte.
 void step_group_atlas(SDL_Renderer *r, QoiGroupAtlas &a, const bool *need, const bool *want)
@@ -317,5 +318,47 @@ void bee_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
     want[PlaneSet] = airplane && morph;
 
     step_group_atlas(r, g_bee, need, want);
+    qoi_stream_pump(g_ps, r);
+}
+
+namespace
+{
+// Cada grupo de harbour_atlas sirve para un tramo de la camara. `ahead`: cuanto antes se empieza a leer; atras solo se
+// guarda un margen corto, para no juntar en memoria dos tramos grandes.
+void harbour_groups(float cam_x, float ahead, bool *set)
+{
+    for (int g = 0; g < harbour_art::GROUPS; ++g)
+        set[g] = cam_x > harbour_art::group_cam[g][0] - ahead && cam_x < harbour_art::group_cam[g][1] + ahead * 0.1f;
+}
+}
+
+void harbour_assets_reset(Assets &as)
+{
+    using namespace harbour_art;
+    if (g_ps.atlas == &g_harbour)
+        qoi_stream_stop(g_ps);
+    g_harbour = {as.isle2, pages, GROUPS, group_first, group_count, nullptr, 0, "assets/harbour_atlas_%d.qoi", {}};
+}
+
+void harbour_assets_initial(SDL_Renderer *r, Assets &as)
+{
+    harbour_assets_reset(as);
+    bool need[harbour_art::GROUPS];
+    harbour_groups(0.0f, 0.0f, need);
+    for (int g = 0; g < harbour_art::GROUPS; ++g)
+        if (need[g])
+            qoi_load_group_sync(g_ps, r, g_harbour, g);
+}
+
+void harbour_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
+{
+    HarbourView v;
+    if (state.level_id != LEVEL_HARBOUR || !harbour_view(&state, &v))
+        return;
+    g_harbour.pages = as.isle2;
+    bool need[harbour_art::GROUPS], want[harbour_art::GROUPS];
+    harbour_groups(v.cam_x, 0.0f, need);
+    harbour_groups(v.cam_x, 2500.0f, want); // unos 5 s corriendo
+    step_group_atlas(r, g_harbour, need, want);
     qoi_stream_pump(g_ps, r);
 }

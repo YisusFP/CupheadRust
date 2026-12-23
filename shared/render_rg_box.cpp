@@ -1,4 +1,4 @@
-// Render provisional (cajas/colliders reales) de los 4 Run & Gun de Isla 2 y 3 en PC.
+// Render provisional (cajas/colliders reales) de Funfair Fever, Funhouse Frazzle y Rugged Ridge en PC.
 #include "render_isle3_box.h"
 
 namespace
@@ -98,22 +98,6 @@ void draw_mountain_world(SDL_Renderer *r, const GameState &state, const Assets &
     SDL_RenderClear(r);
     static float shapes[256][6];
     uint32_t n = mountain_debug_shapes(&state, shapes, 256);
-    draw_rg_shapes(r, shapes, n);
-    isle3_box::draw_ground_player_and_fx(r, state, assets);
-    draw_rg_hud(r, v.coins, v.coin_count, v.exit_state);
-}
-
-void draw_harbour_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
-{
-    HarbourView v = {};
-    if (!harbour_view(&state, &v)) return;
-    g_cam_x = v.cam_x + state.shake_x;
-    g_cam_y = v.cam_y + state.shake_y;
-    g_cam_zoom = 1.0f;
-    isle3_box::set_color(r, 18, 44, 68);
-    SDL_RenderClear(r);
-    static float shapes[256][6];
-    uint32_t n = harbour_debug_shapes(&state, shapes, 256);
     draw_rg_shapes(r, shapes, n);
     isle3_box::draw_ground_player_and_fx(r, state, assets);
     draw_rg_hud(r, v.coins, v.coin_count, v.exit_state);

@@ -34,7 +34,6 @@ pub struct Ranged {
     wait: Wait,
 }
 
-const R_OFF: u8 = 0;
 const R_CHECK: u8 = 1;
 const R_IN_RANGE: u8 = 2;
 const R_INITIAL: u8 = 3;

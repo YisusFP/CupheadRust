@@ -344,6 +344,8 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
         const uint32_t ts = tree_enemies_tick(state, &loops);
         play_tree_sfx(audio, bank, ts, loops);
     }
+    if (state.level_id == LEVEL_HARBOUR)
+        harbour_fx_tick(state);
 
     play_super_beam_sfx(audio, bank, state, dt);
     if (state.level_id == LEVEL_MAUSOLEUM)
@@ -351,7 +353,7 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
     if (state.level_id == LEVEL_DICE_GATE)
         dice_gate_tick_audio(audio, state, 1.0f);
 
-    const bool is_rg = (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE);
+    const bool is_rg = (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE || state.level_id == LEVEL_HARBOUR);
     const bool skip_announcer = (is_rg || state.level_id == LEVEL_MAUSOLEUM || state.level_id == LEVEL_SHMUP_TUTORIAL
                                  || state.level_id == LEVEL_DICE_GATE);
 

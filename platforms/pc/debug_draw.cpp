@@ -117,6 +117,19 @@ void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
         return;
     }
 
+    if (state.level_id == LEVEL_HARBOUR)
+    {
+        // Suelo y plataformas (azul), paredes y techos (gris) y todo lo que hace dano (rojo).
+        float sh[256][6];
+        const uint32_t n = harbour_debug_shapes(&state, sh, 256);
+        for (uint32_t i = 0; i < n; ++i)
+        {
+            const bool ground = sh[i][0] == 5.0f, hurt = sh[i][0] == 12.0f;
+            draw_rotated_box(r, sh[i][1], sh[i][2], sh[i][3], sh[i][4], std::cos(sh[i][5]), std::sin(sh[i][5]),
+                             ground ? 80 : hurt ? 255 : 160, ground ? 120 : hurt ? 70 : 160, ground ? 255 : hurt ? 70 : 160);
+        }
+    }
+
     if (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE)
     {
         // Geometria del nivel: suelo y plataformas (azul), paredes y techos (gris); cajas giradas.

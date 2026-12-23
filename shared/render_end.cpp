@@ -670,6 +670,13 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
         q2 = "Only members are welcome, ya see?\"";
         break_count = 0;
     }
+    else if (state.level_id == LEVEL_HARBOUR)
+    {
+        draw_harbour_mugshot(r, assets, pot_x, pot_y, mug_sc, angle);
+        q1 = "\"The Fish Federation and the Crustacean";
+        q2 = "Nation are victorious once again!\"";
+        break_count = 0;
+    }
     else if (state.level_id == LEVEL_MAUSOLEUM)
     {
         draw_dc_frame(r, assets.death_card_extra, DC_MUG_MAUSOLEUM, pot_x, pot_y, mug_sc, angle);

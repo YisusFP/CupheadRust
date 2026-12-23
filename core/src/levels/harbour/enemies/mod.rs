@@ -55,6 +55,7 @@ pub const SFX_OCTOPUS_SHOOT: u32 = 1 << 13; // harbour_octopus_shoot
 pub const SFX_OCTOPUS_SQUISH: u32 = 1 << 14; // harbour_octopus_head_squish
 pub const SFX_ICEBERG_SMASH: u32 = 1 << 15; // harbour_iceberg_smash
 pub const SFX_BUOY_PARRY: u32 = 1 << 16; // harbour_buoy_parry
+pub const SFX_LOBSTER_BLAST: u32 = 1 << 17; // level_explosion_boss_death: cada explosion de LevelBossDeathExploder
 
 /// Orden de MOVERS: tentaculos, cangrejos y cabeza del pulpo.
 pub const N_TENTACLES: usize = 4;
@@ -63,8 +64,8 @@ const M_HEAD: usize = M_CRAB + CRABS.len();
 const _: () = assert!(MOVERS.len() == M_HEAD + 1);
 /// Ancho del BoxCollider2D del cangrejo: a menos distancia, dos cangrejos chocan.
 const CRAB_TOUCH: f32 = 710.24 * 0.79;
-/// CupheadLevelCamera.Shake(10, 0.4) al girar un cangrejo en pantalla.
-const CRAB_SHAKE: (f32, f32) = (10.0, 0.4);
+/// CupheadLevelCamera.Shake(10, 0.4) al girar un cangrejo en pantalla y en cada explosion de la langosta.
+const SHAKE: (f32, f32) = (10.0, 0.4);
 /// Cuadros que corre el nivel antes de los 70 de la cuenta de entrada: la carga de Unity deja 72-74 en las cuatro
 /// trazas (Crab en x 7360-7370 al empezar).
 const PREROLL: usize = 4;
@@ -220,8 +221,13 @@ pub fn update(state: &mut GameState, dt: f32) {
     }
     shots::step(&mut g.en.shots, &g.terrain.cam, dt);
     if shake {
-        crate::vfx::trigger_shake(state, CRAB_SHAKE.0, CRAB_SHAKE.1);
+        crate::vfx::trigger_shake(state, SHAKE.0, SHAKE.1);
     }
+}
+
+/// OctopusHead.AddChild / OnPlayerExit: el jugador es hijo de la cabeza del pulpo.
+pub fn rider_on(g: &ForestGame) -> bool {
+    g.parent >= 0 && COLLIDERS[g.parent as usize].mover == M_HEAD as i8
 }
 
 /// Lo que el ultimo FixedUpdate del cangrejo movio al jugador que lleva encima.
@@ -278,11 +284,11 @@ pub fn coroutines(state: &mut GameState, dt: f32) {
             s.step(d, &mut en.stars, &t.cam, rng, dt);
         }
     }
-    let ev = en.lobster.update(&t.cam, px, pc, &mut en.shots, dt);
-    en.sfx |= lobster_sfx(ev);
+    let lobster_ev = en.lobster.update(&t.cam, px, pc, &mut en.shots, dt);
+    en.sfx |= lobster_sfx(lobster_ev);
     en.buoys.iter_mut().for_each(|b| b.step(dt));
     en.octo_shot.step(&t.cam, dt);
-    let ev = en.octopus.update(&mut t.cam, &mut en.octo_shot, dt) | smash_icebergs(en);
+    let ev = en.octopus.update(&mut t.cam, &mut en.octo_shot, dt) | hits::smash_icebergs(en);
     if ev & rides::EV_SHOOT_SFX != 0 {
         en.sfx |= SFX_OCTOPUS_SHOOT;
     }
@@ -298,6 +304,9 @@ pub fn coroutines(state: &mut GameState, dt: f32) {
     if !g.en.level_ended && (g.exit_state != super::game::EXIT_NONE || (alive && pc.0 > EXIT_X)) {
         level_end(g);
     }
+    if lobster_ev & lobster::EV_BLAST != 0 {
+        crate::vfx::trigger_shake(state, SHAKE.0, SHAKE.1);
+    }
 }
 
 fn lobster_sfx(ev: u8) -> u32 {
@@ -305,29 +314,11 @@ fn lobster_sfx(ev: u8) -> u32 {
         (lobster::EV_EMERGE, SFX_LOBSTER_EMERGE),
         (lobster::EV_SINK, SFX_LOBSTER_SINK),
         (lobster::EV_ATTACK, SFX_LOBSTER_ATTACK),
+        (lobster::EV_BLAST, SFX_LOBSTER_BLAST),
     ]
     .iter()
     .filter(|(b, _)| ev & b != 0)
     .fold(0, |a, (_, s)| a | s)
-}
-
-/// HarbourPlatformingLevelIceberg.OnCollision (bala del pulpo) y HarbourPlatformingLevelOctopus.OnCollision.
-fn smash_icebergs(en: &mut Enemies) -> u8 {
-    let mut ev = 0;
-    for (i, ice) in ICEBERGS.iter().enumerate() {
-        if en.icebergs & (1 << i) != 0 {
-            continue;
-        }
-        if en.octo_shot.active && ice.hits_circle((en.octo_shot.x, en.octo_shot.y, shots::OCTO_R)) {
-            en.octo_shot.active = false;
-            en.icebergs |= 1 << i;
-            en.sfx |= SFX_ICEBERG_SMASH;
-        } else if en.octopus.body().is_some_and(|b| ice.hits_box(b)) {
-            en.icebergs |= 1 << i;
-            ev |= en.octopus.hit_iceberg();
-        }
-    }
-    ev
 }
 
 /// OnLevelEnd: Die() en cada enemigo (Steam 234727 fila 5652: desaparecen todos y la almeja cae).
