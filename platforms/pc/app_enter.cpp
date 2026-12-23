@@ -255,7 +255,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         else if (app.mode == MODE_TRAIN)
         {
             game_init_train(&app.state, s_seed);
-            SDL_SetWindowTitle(app.window, "Phantom Express (Isla 3 - cajas)");
+            SDL_SetWindowTitle(app.window, "Phantom Express");
         }
         else if (app.mode == MODE_CIRCUS)
         {

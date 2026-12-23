@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-23 00:40 · Claude · Pulido visual y de código de Phantom Express en PC
+- Qué: el nivel deja las cajas de colores y usa sprites, animaciones, fondo con paralaje y efectos originales en las cuatro fases, con el tren corriendo entre ellas. Arreglos en el core: tras el K.O. la locomotora se sigue meciendo (`die_cr` nunca se ejecutaba y se quedaba clavada); los fantasmas de los cañones van de cabeza y su collider sigue a la velocidad real (estaba 10 px corrido); explosiones mientras caen el fantasma y el esqueleto.
+- Por qué: petición de Yisus.
+- Archivos: `core/src/levels/train/` (nuevos `falls.rs` y `fx.rs`), `shared/render_train*`, `shared/train*_atlas.h`, `shared/ffi_core.h`, `shared/assets.h`, `platforms/pc/{app_enter,assets,phase_assets}.cpp`, `platforms/pc/isle2_mode.h`, `tools/pack_train_atlas.py`, `tools/unity_extract.py` (acepta la variable `UNITY_ASSETS`), `MAPA.md`.
+- Decisiones: posiciones, capas y tiempos salen de `scene_level_train`, los prefabs y los `.anim`; giro de los fantasmas, efectos y vapor de la locomotora, contrastados con 235541. Páginas QOI por fase: la siguiente se lee en segundo plano. Los pasajeros son `wax_ghost_*` y el polvo de la bomba `pirate_squidFX_*` en el export. Se quitó la barra de vida provisional.
+- Descartado: el grupo `Foreground` de la escena (niebla y postes): está desactivado y no hay código que lo encienda.
+- Verificado: capturas con SDL por software en las tres dificultades; ASan y UBSan sin errores en el render y la carga; `cargo test` 952 pasan y 7 fallan por trazas ausentes (devil, frogs, slime_gate), ajenas a este nivel. No se probó `build_pc.bat` (MSVC), ni PSP, ni se jugó a mano.
+- Estado: commit en `feat/train`, sin integrar en `main`.
+- Pendiente: audio del nivel; revisión de Yisus jugándolo; al integrar con las otras ramas de Isla 3 habrá choques sencillos en `platforms/pc/{assets,phase_assets}.cpp` y `isle2_mode.h` (cada una agrega sus líneas en el mismo sitio).
+
 ## 2026-12-22 21:05 · Claude · Baronesa: al vencerla quedaba por fuera del castillo
 - Qué: la Baronesa derrotada en la persecución se dibuja antes que el castillo y asoma por arriba; antes tapaba toda la fachada. Es el detalle que reportó Yisus.
 - Por qué: `scene_level_baroness.unity` y `BaronessLevelCastle`: `BaronessPhase2Dead` está en `Default` 0 y el castillo pasa a `Default` 2 al transformarse.

@@ -1,5 +1,6 @@
 //! Fase 4, `TrainLevelEngineBoss`: la locomotora va y viene; parrear su cola abre la puerta del corazon.
 use super::cart::Cart;
+use super::fx::{Effects, FxKind};
 use super::props;
 use super::*;
 
@@ -77,7 +78,8 @@ pub struct Engine {
     attack_wait: f32,
     pub attack_t: f32,
     pub door: u8,
-    door_t: f32,
+    /// Segundos en el estado actual de la puerta.
+    pub door_t: f32,
     open_for: f32,
     pub tail_on: bool,
     tail_t: f32,
@@ -195,7 +197,7 @@ impl Engine {
         }
     }
 
-    pub fn step(&mut self, p: &props::Engine, rng: &mut u32, dt: f32) {
+    pub fn step(&mut self, p: &props::Engine, rng: &mut u32, fx: &mut Effects, dt: f32) {
         if !self.on {
             return;
         }
@@ -215,6 +217,7 @@ impl Engine {
                 if self.fire_t <= 0.0 {
                     self.fire_t += p.fire_delay * 60.0;
                     let (x, y) = self.heart();
+                    fx.add(FxKind::FireSpawn, x, y);
                     let vx = rand_range(rng, p.fire_vx.0, p.fire_vx.1);
                     let vy = rand_range(rng, p.fire_vy.0, p.fire_vy.1);
                     self.fires.add(Proj { kind: 1, x, y, vx, vy, r: FIRE_R, ttl: 10.0, ..Proj::default() });
@@ -235,7 +238,7 @@ impl Engine {
     }
 
     /// Fuego y proyectiles que ya salieron. `target` es el centro del jugador.
-    pub fn step_shots(&mut self, p: &props::Engine, target: (f32, f32), cart: &Cart, dt: f32) {
+    pub fn step_shots(&mut self, p: &props::Engine, target: (f32, f32), cart: &Cart, fx: &mut Effects, dt: f32) {
         for f in self.fires.active_mut().iter_mut().filter(|f| f.kind != 0) {
             f.t += dt;
             f.x += f.vx * dt;
@@ -243,6 +246,7 @@ impl Engine {
             f.vy -= p.fire_gravity * dt;
             if f.y < -300.0 || cart.touches(f.x, f.y, f.r) {
                 f.kind = 0;
+                fx.add(FxKind::FireDie, f.x, f.y);
             }
         }
         for d in self.drops.active_mut().iter_mut().filter(|d| d.alive) {
@@ -253,6 +257,7 @@ impl Engine {
                     d.vy -= p.drop_gravity * dt;
                 } else {
                     d.dir = if target.0 > d.x { 1 } else { -1 };
+                    fx.add(FxKind::BombDust, d.x, d.y);
                 }
             } else {
                 d.x += d.dir as f32 * p.drop_speed * dt;

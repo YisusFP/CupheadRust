@@ -7,7 +7,7 @@ pub const HEAD_Y: f32 = 156.0;
 pub const HAND_Y: f32 = -144.0;
 pub const HAND_HALF: (f32, f32) = (125.0, 250.0);
 /// `m_Offset.x` del collider de la palmada (la mano derecha va espejada).
-const HAND_DX: f32 = 25.0;
+pub const HAND_DX: f32 = 25.0;
 /// La raiz del esqueleto ya en su sitio; la primera vez todo sale respecto de ella.
 const ROOT_X: f32 = -14.0;
 const INTRO: f32 = 155.0; // 235541: `idle` norm 0 en f1671
@@ -89,6 +89,11 @@ impl Skeleton {
     /// `slap_at`: cuadros desde `In()` hasta que las manos caen.
     fn slap_at(&self) -> f32 {
         29.0 + self.delay
+    }
+
+    /// Segundos desde que las manos empezaron a caer; negativo mientras esperan.
+    pub fn slap_time(&self) -> f32 {
+        if self.delay < 0.0 { -1.0 } else { self.cycle - self.slap_at() / 60.0 }
     }
 
     /// Las cajas de las manos estan puestas (desde el cuadro 11/24 de la palmada).

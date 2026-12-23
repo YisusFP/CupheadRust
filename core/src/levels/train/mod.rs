@@ -4,6 +4,7 @@
 //! - `cart.rs`: el vagon (plataforma), sus dos valvulas rosas y el bache de las vias;
 //! - `specter.rs`, `pumpkins.rs`: fase 1; `skeleton.rs`: fase 2;
 //! - `ghouls.rs`, `cannons.rs`: fase 3; `engine.rs`: fase 4;
+//! - `falls.rs`: explosiones al caer un jefe y el K.O.; `fx.rs`: efectos de un solo uso;
 //! - `hits.rs`: dano, parry y contacto; `view.rs`: `TrainView`; `pose.rs`: colliders animados.
 //!
 //! Fuentes: `TrainLevel*.cs`, prefabs, `.anim` y la escena. Calibrado contra `trace_train_20261221_{234937,235144,
@@ -20,6 +21,8 @@ use crate::types::*;
 mod cannons;
 mod cart;
 mod engine;
+mod falls;
+mod fx;
 mod ghouls;
 mod hits;
 mod pose;
@@ -30,6 +33,8 @@ mod specter;
 #[cfg(test)]
 mod tests;
 mod view;
+#[allow(unused_imports)]
+pub use fx::{FxKind, TrainFx};
 pub use hits::{apply_damage, circle_hits, hits_player, try_parry, vulnerable};
 use props::{PROPS, Props};
 #[allow(unused_imports)]
@@ -115,6 +120,8 @@ pub struct TrainState {
     ghouls: ghouls::Ghouls,
     cannons: cannons::Cannons,
     engine: engine::Engine,
+    fx: fx::Effects,
+    bursts: [super::boss::Bursts; 3],
 }
 
 const _: () = assert!(core::mem::size_of::<TrainState>() <= super::LEVEL_WORDS * 8);
@@ -152,6 +159,8 @@ impl TrainState {
             ghouls: ghouls::Ghouls::new(p.ghouls.hp, rng),
             cannons: cannons::Cannons::new(rng),
             engine: engine::Engine::new(p.engine.hp),
+            fx: fx::Effects::new(),
+            bursts: Default::default(),
         }
     }
 
@@ -187,17 +196,37 @@ impl TrainState {
         }
     }
 
+    /// `transform.x` de `Train` en la escena: el tren corre entre fases para traer el siguiente jefe.
+    fn train_x(&self) -> f32 {
+        const STOPS: [f32; 4] = [455.0, -960.0, -2358.0, -6016.0];
+        let stop = STOPS[(self.stage as usize).min(3)];
+        if !self.between {
+            return stop;
+        }
+        let f = self.between_t * 60.0;
+        let lerp = |a: f32, b: f32, k: f32| a + (b - a) * k;
+        match self.stage {
+            SPECTER => lerp(stop, STOPS[1], ease_in_out((f - (TO_SKELETON - 210.0)) / 150.0)),
+            SKELETON => lerp(stop, STOPS[2], ease_in_out((f - (TO_GHOULS - 210.0)) / 150.0)),
+            GHOULS if f < TO_ENGINE - 270.0 => lerp(stop, -4816.0, ease_in_sine((f - (TO_ENGINE - 420.0)) / 150.0)),
+            GHOULS => lerp(-4816.0, STOPS[3], ((f - (TO_ENGINE - 270.0)) / 150.0).clamp(0.0, 1.0)),
+            _ => stop,
+        }
+    }
+
     /// Un cuadro de la pelea (el jugador ya se movio).
     fn step(&mut self, state: &mut GameState, dt: f32) {
         self.clock += dt;
+        self.fx.step(dt);
         self.cart.step(self.clock, dt);
         let p = self.props();
         let player = (state.x, state.y + PLAYER_CENTER);
         self.step_stage(state, dt);
+        self.step_falls(state, dt);
         self.specter.step(&p.specter, &mut self.eyes, &mut state.rng, dt);
-        specter::step_eyes(&mut self.eyes, &self.cart, dt);
+        specter::step_eyes(&mut self.eyes, &self.cart, &mut self.fx, dt);
         let phase_on = p.pumpkins.phases & (1 << self.stage) != 0 && !(self.stage == ENGINE && self.life.dead);
-        self.pumpkins.step(&p.pumpkins, phase_on, self.stage == SPECTER, &mut self.cart, dt);
+        self.pumpkins.step(&p.pumpkins, phase_on, self.stage == SPECTER, &mut self.cart, &mut self.fx, dt);
         if self.stage == SKELETON {
             self.skeleton.step(&p.skeleton, state, dt);
         }
@@ -205,11 +234,11 @@ impl TrainState {
             self.ghouls.step(&p.ghouls, dt);
             self.cannons.step(&p.ghouls, !self.ghouls.all_dead(), dt);
         }
-        self.cannons.step_shots(&p.ghouls, player, &mut self.cart, dt);
+        self.cannons.step_shots(&p.ghouls, player, &mut self.cart, &mut self.fx, dt);
         if self.stage == ENGINE {
-            self.engine.step(&p.engine, &mut state.rng, dt);
+            self.engine.step(&p.engine, &mut state.rng, &mut self.fx, dt);
         }
-        self.engine.step_shots(&p.engine, player, &self.cart, dt);
+        self.engine.step_shots(&p.engine, player, &self.cart, &mut self.fx, dt);
     }
 
     fn before_player(&mut self, state: &mut GameState) {
@@ -289,8 +318,7 @@ pub fn update(state: &mut GameState, dt: f32) {
     let mut g = *game(state);
     g.after_player(state);
     if g.life.dead {
-        let (x, y) = (state.enemy.x, state.enemy.y);
-        g.life.tick(state, dt, x, y);
+        g.step_knockout(state, dt);
     } else {
         state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);
         g.step(state, dt);

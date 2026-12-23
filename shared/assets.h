@@ -266,6 +266,9 @@ void djimmi_assets_reset(Assets &assets);
 void bee_assets_initial(SDL_Renderer *r, Assets &assets);
 void bee_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void bee_assets_reset(Assets &assets);
+void train_assets_initial(SDL_Renderer *r, Assets &assets);
+void train_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
+void train_assets_reset(Assets &assets);
 
 SoundBank load_sound_bank();
 void free_sound_bank(SoundBank &bank);

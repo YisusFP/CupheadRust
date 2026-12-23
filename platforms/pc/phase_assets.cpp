@@ -5,6 +5,8 @@
 #include "assets.h"
 #include "bee_atlas.h"
 #include "bee_bg_atlas.h"
+#include "train_atlas.h"
+#include "train_bg_atlas.h"
 #include "djimmi_atlas.h"
 #include "jpeg_loop.h"
 #include "qoi_streamer.h"
@@ -13,7 +15,7 @@
 namespace
 {
 QoiStream g_ps(24, true);
-QoiGroupAtlas g_blimp, g_flower, g_djimmi, g_bee, g_bee_bg;
+QoiGroupAtlas g_blimp, g_flower, g_djimmi, g_bee, g_bee_bg, g_train, g_train_bg;
 
 // Como qoi_step_atlas, y si el hilo esta libre empieza el primer grupo esperado que falte.
 void step_group_atlas(SDL_Renderer *r, QoiGroupAtlas &a, const bool *need, const bool *want)
@@ -317,5 +319,44 @@ void bee_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
     want[PlaneSet] = airplane && morph;
 
     step_group_atlas(r, g_bee, need, want);
+    qoi_stream_pump(g_ps, r);
+}
+
+void train_assets_reset(Assets &as)
+{
+    if (g_ps.atlas == &g_train)
+        qoi_stream_stop(g_ps);
+    g_train = {as.isle2, train_art::pages, train_art::GROUPS, train_art::group_first, train_art::group_count,
+               train_art::clip_group, int(sizeof(train_art::clip_group)), "assets/train_atlas_%d.qoi", {}};
+    g_train_bg = {as.isle2_bg, train_bg::pages, train_bg::GROUPS, train_bg::group_first, train_bg::group_count,
+                  train_bg::clip_group, int(sizeof(train_bg::clip_group)), "assets/train_bg_atlas_%d.qoi", {}};
+}
+
+void train_assets_initial(SDL_Renderer *r, Assets &as)
+{
+    train_assets_reset(as);
+    qoi_load_group_sync(g_ps, r, g_train_bg, train_bg::Scenery);
+    qoi_load_group_sync(g_ps, r, g_train, train_art::Stage);
+    qoi_load_group_sync(g_ps, r, g_train, train_art::Specter);
+}
+
+// Un grupo de sprites por fase; el siguiente se lee en segundo plano y entra al empezar a correr el tren.
+void train_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
+{
+    using namespace train_art;
+    TrainView v;
+    if (state.level_id != LEVEL_TRAIN || !train_view(&state, &v))
+        return;
+    g_train.pages = as.isle2;
+
+    static constexpr Group BOSS[] = {Specter, Skeleton, Ghouls, Engine};
+    const int stage = v.stage < 3 ? v.stage : 3;
+    bool need[GROUPS] = {}, want[GROUPS] = {};
+    need[Stage] = true;
+    need[BOSS[stage]] = true;
+    if (stage < 3)
+        (v.between ? need : want)[BOSS[stage + 1]] = true;
+
+    step_group_atlas(r, g_train, need, want);
     qoi_stream_pump(g_ps, r);
 }

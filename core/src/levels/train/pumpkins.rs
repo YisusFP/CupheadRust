@@ -1,5 +1,6 @@
 //! `TrainLevelPumpkin`: cruza arriba cargando un bloque rosa y lo suelta sobre una valvula.
 use super::cart::{self, Cart};
+use super::fx::{Effects, FxKind};
 use super::props;
 use super::*;
 
@@ -122,7 +123,15 @@ impl Pumpkins {
         });
     }
 
-    pub fn step(&mut self, p: &props::Pumpkins, on: bool, specter_stage: bool, cart: &mut Cart, dt: f32) {
+    pub fn step(
+        &mut self,
+        p: &props::Pumpkins,
+        on: bool,
+        specter_stage: bool,
+        cart: &mut Cart,
+        fx: &mut Effects,
+        dt: f32,
+    ) {
         if self.wait < 0.0 {
             self.wait = p.delay;
         }
@@ -168,6 +177,9 @@ impl Pumpkins {
                 b.alive = false;
             } else if b.y < BRICK_DEATH || box_box(b.x, b.y, hw, hh, cart.x, cart.y - 40.0, cart::HALF_W, 25.0) {
                 b.alive = false;
+            }
+            if !b.alive {
+                fx.add(FxKind::BrickDie, b.x, b.y);
             }
         }
         self.list.trim();
