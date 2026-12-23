@@ -15,6 +15,8 @@ struct Player
     const MouseView &v;
     bool lit; // el destello de golpe esta encendido
 
+    Player(const Art &art, const MouseView &view, bool flash) : a(art), v(view), lit(flash) {}
+
     // Un clip que solo se ve una vez se queda en su ultimo cuadro (en Unity casi todos estan en bucle).
     void once(int clip, float x, float y, float sx, float t, bool flash = false, float angle = 0) const
     {
@@ -33,6 +35,7 @@ enum TopAct { NOTHING, INTRO_START, INTRO, CANNON_START, CANNON_IDLE, CANNON_SHO
 
 struct Can : Player
 {
+    using Player::Player;
     bool on() const { return v.stage <= 1; }
     float t() const { return secs(v.can_t); }
 
@@ -101,6 +104,7 @@ enum Fire { FLAME_OFF, FLAME_CHARGE, FLAME_ON, FLAME_END };
 
 struct Tank : Player
 {
+    using Player::Player;
     // Hasta que el gato se la come, en el 5 de `Intro`.
     bool on() const { return v.stage == 2 || v.stage == 3 || (v.stage == 4 && !v.dead && v.cat_t < 125); }
 

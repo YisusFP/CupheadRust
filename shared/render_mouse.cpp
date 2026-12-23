@@ -76,10 +76,10 @@ void draw_mouse_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
     const isle2::Art backdrop{r, assets.isle2_bg, mouse_bg::clips, mouse_bg::frames, 0};
     const bool lit = v.hit_flash > .083f;
     const mouse_stage::Stage stage{backdrop, art, v};
-    const mouse_cast::Can can{{art, v, lit}};
-    const mouse_cast::Tank tank{{art, v, lit}};
-    const mouse_cast::Cat cat{{art, v, lit}};
-    const mouse_cast::Props props{{art, v, false}};
+    const mouse_cast::Can can{art, v, lit};
+    const mouse_cast::Tank tank{art, v, lit};
+    const mouse_cast::Cat cat{art, v, lit};
+    const mouse_cast::Props props{art, v, false};
 
     // Background
     stage.room();

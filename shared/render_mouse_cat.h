@@ -11,6 +11,7 @@ enum GhostAct { GHOST_INTRO, GHOST_IDLE_A, GHOST_IDLE_B, GHOST_START, GHOST_LOOP
 
 struct Cat : Player
 {
+    using Player::Player;
     bool on() const { return v.stage == 4 && (v.dead || v.cat_t >= 90); }
     float ko() const { return secs(v.ko_t); }
     float now() const { return secs(v.clock); }
@@ -109,6 +110,7 @@ struct Cat : Player
 
 struct Props : Player
 {
+    using Player::Player;
     template <class Fn> void each(int kind, Fn fn) const
     {
         for (int i = 0; i < v.n_sprites; ++i)
