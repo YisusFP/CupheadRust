@@ -13,7 +13,7 @@ from pack_isle2 import BLANK, Atlas
 from unity_extract import load_sprite
 
 PREFIXES = (r'(mermaid_|merdusa_|turtle_|tall_eel|seahorse_|pufferfish_|mm_back_water|mm_front_water|'
-            r'ch_schmup_bomb|shmup_bomb|ch_shmup_ex_magnet|shmup_ex_magnet)')
+            r'ch_schmup_bomb|shmup_|ch_shmup_ex_magnet|schmup_puff|player_|stoned_effects|plane_hit_fx|cuphead_slap)')
 # Sprites que en pantalla miden mas que su textura: se guardan como vienen y `clip_scale` los amplia.
 NATIVE = r'mermaid_bg_clouds_'
 # El rayo petrificante es un resplandor enorme y difuso: a media resolucion.
@@ -38,10 +38,45 @@ class MermaidAtlas(Atlas):
         return self.images[name]
 
     def emit_scaled(self, bg=False):
-        scales = [self.items[start].get('scale', 1.0) for _, start, *_ in self.anims]
+        # el primer cuadro de un clip puede estar en blanco: manda el mas ampliado
+        scales = [max(f.get('scale', 1.0) for f in self.items[start:start + count])
+                  for _, start, count, *_ in self.anims]
         self.extra.append('static constexpr float clip_scale[] = {' +
                           ', '.join(f'{s:.5f}f' for s in scales) + '};')
         self.emit(bg)
+
+
+def megasplash(a):
+    '''Las dos salpicaduras grandes: capas de atras (Default) y de adelante (Effects) en el mismo reloj.'''
+    for size, pieces in [('Large', 3), ('Medium', 2)]:
+        for side in ('Bottom', 'Top'):
+            for n in range(1, pieces + 1):
+                a.clip(f'{size}{side}{n}', f'anim_level_flying_mermaid_megasplash_{size.lower()}', f'Megasplash{side}{n}')
+
+
+def airplane(a):
+    '''Lo que `render_plane.h` pide para el avion (humo, golpes y bombas) y la petrificacion.'''
+    a.clips('anim_player_plane_', [
+        ('PuffA', 'puff_a'), ('PuffB', 'puff_b'), ('PuffC', 'puff_c'), ('ShrinkFx', 'shrink_effect_a'),
+        ('Magnet', 'weapon_bomb_ex_a', 'Cuphead'), ('MagnetZap', 'weapon_bomb_ex_a', 'Zap'),
+        ('MagnetPop', 'weapon_bomb_ex_die_a', 'Cuphead'),
+        *[('MagnetTrail' + x.upper(), 'weapon_bomb_ex_trail_' + x) for x in 'abcdef'],
+    ])
+    a.clips('anim_weapon_bomb_', [('Bomb', 'cuphead'), ('BombBlast', 'explosion', ''),
+                                   ('BombDust', 'explosion', 'Bottom')])
+    a.clip('GrowFx', 'anim_plane_player_grow_effect_a')
+    a.add('HitDust', [f'plane_hit_fx_{i:04}' for i in range(1, 12)], 24)
+    a.add('HitSpark', [f'plane_hit_fx_b_{i:04}' for i in range(1, 10)], 24)
+    a.add('ParrySpark', [f'cuphead_slap_spark_{i:04}' for i in range(1, 10)], 24)
+    for who in ('Cuphead', 'Mugman'):
+        a.clip('Stone' + who, 'anim_player_plane_stone_idle', who)
+        # `Shake` encadena A, B, C, B, B: un cuadro cada uno
+        short = {'Cuphead': 'ch', 'Mugman': 'mm'}[who]
+        a.add('Shake' + who, [f'player_{short}_stone_plane_shake_{i:04}' for i in (1, 2, 3, 2, 2)], 24, False)
+        a.add('Crack' + who, [f'player_{short}_stone_plane_breakout_{i:04}' for i in (1, 2)], 24, False)
+    a.clips('anim_effect_plane_player_', [
+        ('StoneFlash', 'stone_flash'), ('StonePoofA', 'stone_poof_a'), ('StonePoofB', 'stone_poof_b'),
+        ('StonePoofC', 'stone_poof_c'), ('StoneBreak', 'ch_stone_breakout', ''), ('StoneBreakTop', 'ch_stone_breakout', 'Top')])
 
 
 def actors():
@@ -57,11 +92,8 @@ def actors():
                       ('HipSplashL', 'hip_splash_left'), ('HipSplashR', 'hip_splash_right')]:
         clip(key, name)
     clip('Wake', 'merdusa_water', 'Mermaid_Water')
-    # las bombas del avion (en este nivel estan disponibles)
-    a.clip('Bomb', 'anim_weapon_bomb_cuphead', '')
-    a.clip('BombBlast', 'anim_weapon_bomb_explosion', '')
-    a.clip('BombMagnet', 'anim_player_plane_weapon_bomb_ex_a', 'Cuphead')
-    a.clip('BombZap', 'anim_player_plane_weapon_bomb_ex_a', 'Zap')
+    megasplash(a)
+    airplane(a)
 
     a.group('Queen')
     for key, name in [('Intro', 'intro'), ('Idle', 'idle'), ('YellStart', 'yell_start'),
@@ -71,6 +103,7 @@ def actors():
                       ('Tuckdown', 'tuckdown_start'), ('TuckdownLoop', 'tuckdown_loop'), ('Transform', 'transform')]:
         clip(key, 'mermaid_' + name)
     clip('YellTop', 'mermaid_yell_attack', 'Overlay')
+    clip('Blink', 'mermaid_idle', 'BlinkOverlay')
     for side in ('Left', 'Right'):
         clip('Transform' + side, 'mermaid_transform', side + '_Eel')
         clip('Sink' + side, 'mermaid_eel_sink', side + '_Eel')
@@ -89,6 +122,7 @@ def actors():
     for letter in 'ABC':
         a.clip('Ghost' + letter, f'anim_mermaid_ghost_{letter}_attack', '')
         a.clip('GhostFly' + letter, f'anim_mermaid_ghost_{letter}_idle', '')
+        a.clip('GhostTurn' + letter, f'anim_mermaid_ghost_{letter}_trans', '')
     a.clip('GhostTail', 'anim_mermaid_ghost_tail_idle', 'Tail')
     for letter in 'AB':
         clip('Spread' + letter, 'fish_spread_' + letter, 'Sprite')
@@ -134,6 +168,7 @@ def actors():
                       ('ZapLoop', 'merdusa_zap_loop'), ('ZapEnd', 'merdusa_zap_end'),
                       ('Beam', 'merdusa_lightning_start'), ('MerdusaEasyDeath', 'merdusa_death_loop')]:
         clip(key, name)
+    clip('MerdusaBlink', 'merdusa_idle', 'BlinkOverlay')
     clip('BeamBottom', 'merdusa_lightning_start', 'Bottom')
     for key, name in [('EelIntro', 'eel_intro'), ('EelRise', 'eel_intro_loop'), ('EelIdle', 'eel_idle'),
                       ('EelAttack', 'eel_attack_start'), ('EelRecover', 'eel_attack_end'),
@@ -152,6 +187,8 @@ def actors():
                       ('Body', 'body'), ('LeftArm', 'left_arm'), ('RightArm', 'right_arm')]:
         clip(key, 'merdusa_' + name)
     clip('Skull', 'bubble_skull')
+    clip('SkullPop', 'bubble_skull_pop', 'Pop_Effect')
+    clip('SkullDrop', 'bubble_skull_drop')
     for letter in 'abcd':
         clip('Bubble' + letter.upper(), 'bubble_small_' + letter)
     clip('BlastStart', 'head_blast_start')

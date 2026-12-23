@@ -43,6 +43,13 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-23 · Claude · Cala Maria: segunda pasada del dibujo contra las capturas AV de Steam
+- Que: rayo a su tamano real (salia a la mitad), ola de la cintura y salpicaduras de cadera en su sitio y capa, avion con `render_plane.h` (humo, golpes, rastros), avion de piedra con sus sprites, salpicaduras al hundirse y al caer cosas al agua, pedazos de anguila, burbujas, craneo que revienta, impactos y final del chorro, parpadeos y giro de los fantasmas.
+- Por que: posiciones, capas y momentos de las `*_av.jsonl` de `trace_flyingmermaid_20261221_*`; `FlyingMermaidLevelSplashManager.cs`, `EelSegment.cs`, `SkullBubble.cs`, `SeahorseSpray.cs` y `PlanePlayerAnimationController.cs`.
+- Archivos: core/src/levels/mermaid/view.rs, shared/{ffi_core.h,render.h,render_player.cpp,render_mermaid.cpp,render_mermaid_cast.h,render_mermaid_fx.h,render_mermaid_things.h,mermaid_atlas.h}, tools/pack_mermaid_atlas.py, MAPA.md.
+- Decisiones: `MermaidView` lleva `PlaneView` en vez de campos sueltos del avion. Los efectos se deducen comparando cuadros en el dibujo; el core no cambia de comportamiento. `extents` en las AV es la mitad del tamano.
+- Pruebas: 22/22 de `mermaid`; suite completa 950 bien y las mismas 7 que ya fallaban. Capturas en Linux; falta MSVC y jugarlo. Sin sonido propio todavia.
+
 ## 2026-12-23 · Claude · Cala Maria dibujada con los sprites de Steam (PC) y limpieza del core
 - Que: el nivel ya no son cajas: decorado por capas, las tres formas, anguilas, invocaciones, proyectiles, K.O. y cueva de coral. En el core, `queen_idle` usa `dt` y el hundimiento de caballito y tortuga comparte `sink_dead`; `MermaidView` lleva los relojes que faltaban para dibujar.
 - Por que: `scene_level_flying_mermaid.unity`, `FlyingMermaidLevel*.cs`, prefabs y `.anim`.

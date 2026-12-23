@@ -1,11 +1,14 @@
 // Cala Maria (LEVEL_MERMAID) en PC, con los sprites de Steam.
-#include "explo_atlas.h"
-#include "render_isle2_plane.h"
+#include "render_plane.h"
+#include "render_mermaid_fx.h"
 #include "render_mermaid_scenery.h"
-#include "render_mermaid_things.h"
 
 namespace
 {
+using namespace mermaid_art;
+constexpr plane_art::Clips PLANE = {PuffA, ShrinkFx, GrowFx, HitDust, HitSpark, ParrySpark,
+                                    Bomb, BombBlast, BombDust, Magnet, MagnetZap, MagnetPop, MagnetTrailA};
+
 // Tras el K.O. el reloj del nivel ya no avanza, pero al acabar la tarjeta todo sigue moviendose.
 float level_clock(const GameState &s) { return s.world_time + std::max(0.f, s.win_timer - WIN_KO_LEN); }
 
@@ -28,7 +31,13 @@ float smooth(MermaidView &v, const GameState &s)
     mix(v.body_x, was.body_x), mix(v.body_y, was.body_y), mix(v.coral_scroll, was.coral_scroll);
     mix(v.seahorse_x, was.seahorse_x), mix(v.seahorse_y, was.seahorse_y);
     mix(v.turtle_x, was.turtle_x), mix(v.turtle_y, was.turtle_y);
-    mix(v.plane_x, was.plane_x), mix(v.plane_y, was.plane_y);
+    mix(v.plane.x, was.plane.x), mix(v.plane.y, was.plane.y);
+    for (size_t i = 0; i < PLANE_MAX_SHOTS; ++i)
+    {
+        PlaneShot &p = v.plane.shots[i];
+        const PlaneShot &q = was.plane.shots[i];
+        if (p.kind == q.kind && p.t >= q.t) mix(p.x, q.x), mix(p.y, q.y);
+    }
     // las piezas no tienen nombre: la de la misma clase que estaba mas cerca es la misma
     for (int i = 0; i < v.n_pieces; ++i)
     {
@@ -46,36 +55,18 @@ float smooth(MermaidView &v, const GameState &s)
     return before + (now - before) * k;
 }
 
-// Las explosiones del K.O. que suelta el core alrededor del jefe (Effects).
-void explosions(SDL_Renderer *r, const GameState &s, const Assets &assets)
+// El destello del parry nace donde estaba lo que se golpeo.
+void watch_parry(plane_art::Trail &trail, const isle2::Art &art, const GameState &s)
 {
+    static float last = 1;
+    float now = 1;
     for (const Vfx &fx : s.vfx)
     {
-        if (!fx.active || fx.kind != VFX_BOSS_EXPLO) continue;
-        const SpriteAnimDef &anim = EXPLO_ANIMS[BOSS_EXPLO];
-        const SpriteFrame &f = EXPLO_FRAMES[anim.start + pick_anim_frame(anim, fx.anim_time, false)];
-        SDL_Texture *tex = assets.explo[f.page].tex;
-        if (!tex) continue;
-        const float zoom = (fx.variant == 1 ? .55f : 1.f) * g_cam_zoom;
-        const SDL_Rect src{f.x, f.y, f.w, f.h};
-        const SDL_FRect dst{to_screen_fx(fx.x) + f.ox * zoom, to_screen_fy(fx.y) + f.oy * zoom, f.w * zoom, f.h * zoom};
-        SDL_RenderCopyF(r, tex, &src, &dst);
+        if (!fx.active || fx.kind != VFX_PARRY) continue;
+        now = fx.anim_time;
+        if (now < last) trail.parried(art, fx.x, fx.y);
     }
-}
-
-// El avion compartido; petrificado se ve gris piedra.
-void airplane(const isle2::Art &art, const Assets &assets, const GameState &s, const MermaidView &v, float now)
-{
-    const bool stone = v.stone > 0;
-    const auto tint = [&](Uint8 c) {
-        for (int i = 0; i < BLIMP_ATLAS_PAGES; ++i)
-            if (assets.blimp[i].tex) SDL_SetTextureColorMod(assets.blimp[i].tex, c, c, c);
-    };
-    if (stone) tint(135);
-    const bool blink = s.invuln_timer > 0 && v.stone <= 0;
-    isle2::plane(art, assets, s, v, stone ? 0.f : now, blink, 34, mermaid_art::Bomb, mermaid_art::BombBlast,
-                 mermaid_art::BombMagnet);
-    if (stone) tint(255);
+    last = now;
 }
 }
 
@@ -95,9 +86,17 @@ void draw_mermaid_world(SDL_Renderer *r, const GameState &s, const Assets &asset
     const bool lit = s.enemy.hit_flash > .083f && !v.dead;
     const bool cave_on = v.head_act != mermaid_cast::H_OFF;
     const float cave = cave_on ? std::max(0.f, v.body_t - mermaid_cast::PART_WAIT) : -1.f;
+
+    static plane_art::Trail trail(PLANE);
+    static mermaid_fx::Effects fx;
+    trail.update(art, v.plane, now);
+    watch_parry(trail, art, s);
+    fx.update(v, now);
+
     const mermaid_scenery::Scenery scenery{backdrop, now, cave, v.coral_scroll, cave_on ? now - v.body_t : 1e9f};
-    const mermaid_cast::Actors actors{art, v, lit, v.dead ? s.win_timer : -1.f};
+    const mermaid_cast::Actors actors{art, v, lit, fx.beam_x, v.dead ? s.win_timer : -1.f};
     const mermaid_things::Things things{art, v, lit};
+    const plane_art::Plane plane{art, assets, s, v.plane, PLANE, trail};
     static constexpr int BEHIND[] = {0, 2, 1}, OVER[] = {7}, FRONT[] = {3, 4, 5, 6};
 
     // Background
@@ -108,8 +107,11 @@ void draw_mermaid_world(SDL_Renderer *r, const GameState &s, const Assets &asset
     scenery.coral_layer(-1);
 
     // Default
+    fx.draw(art, mermaid_fx::DEFAULT);
+    actors.hip_splashes();
     actors.beam();
     things.pillars();
+    plane.small_shots();
 
     // Enemies
     actors.eels(BEHIND, 3);
@@ -117,31 +119,33 @@ void draw_mermaid_world(SDL_Renderer *r, const GameState &s, const Assets &asset
     actors.head();
     actors.eels(OVER, 1);
     actors.queen();
+    actors.right_arm();
     things.enemy_shots();
     scenery.coral_layer(1);
+    fx.draw(art, mermaid_fx::ENEMIES);
 
     // Player
     things.spray();
-    airplane(art, assets, s, v, now);
-    draw_vfx(r, s, assets, true);
+    fx.draw(art, mermaid_fx::PLAYER);
+    if (!fx.stone_plane(art, v)) plane.body();
+    fx.stone_debris(art, v);
 
     // Map y Projectiles
     scenery.coral_layer(3);
     things.projectiles();
-    draw_vfx(r, s, assets, false);
+    plane.shots();
+    fx.draw(art, mermaid_fx::PROJECTILES);
 
     // Effects
     things.queen_effects();
     things.cannon_blasts();
-    const bool queen_up = v.queen_act != mermaid_cast::Q_GONE && v.queen_act != mermaid_cast::Q_FISH &&
-                          (v.queen_act != mermaid_cast::Q_INTRO || v.act_t > 1.6f);
-    if (queen_up) art.at(mermaid_art::Wake, v.x + 58, -235);
-    if (v.queen_act == mermaid_cast::Q_IDLE) actors.splashes(v.x);
-    if (v.merdusa_act != mermaid_cast::M_OFF) art.at(mermaid_art::Wake, v.merdusa_x + 58, -235);
-    explosions(r, s, assets);
+    plane.effects();
+    fx.draw(art, mermaid_fx::EFFECTS);
+    actors.wakes();
 
     // Foreground
     scenery.water_front_low();
+    fx.draw(art, mermaid_fx::FOREGROUND);
     things.puffers();
     things.seahorse();
     scenery.coral_layer(6);

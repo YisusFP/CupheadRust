@@ -32,6 +32,7 @@ void draw_rect(SDL_Renderer *r, int x, int y, int w, int h, Uint8 red, Uint8 gre
 void draw_box(SDL_Renderer *r, int x, int y, int w, int h, Uint8 red, Uint8 green, Uint8 blue);
 
 void render_player_set_mugman(bool is_mugman);
+bool render_player_is_mugman();
 void draw_player_shadow(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[]);
 void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[]);
 void draw_bullets(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[]);

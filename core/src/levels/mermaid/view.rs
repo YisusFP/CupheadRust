@@ -4,18 +4,14 @@
 use super::merdusa::EEL_BOX;
 use super::shots::{Kind, shape};
 use super::*;
-use crate::plane::projectiles::{MAX_BEX, MAX_BOMBS, MAX_BOOMS, MAX_EX};
+use crate::plane::view::PlaneView;
 
-/// Peces globo + anguilas + proyectiles enemigos + proyectiles especiales del avion.
-pub const MAX_PIECES: usize = N_PUFFS + 8 + N_SHOTS + MAX_EX + MAX_BOMBS + MAX_BOOMS + MAX_BEX;
+/// Peces globo + anguilas + proyectiles enemigos.
+pub const MAX_PIECES: usize = N_PUFFS + 8 + N_SHOTS;
 
 /// `MermaidPiece::kind`: 1..=10 son [`Kind`] (proyectiles enemigos).
 pub const P_PUFF: u8 = 32;
 pub const P_EEL: u8 = 33;
-pub const P_EX: u8 = 34;
-pub const P_BOMB: u8 = 35;
-pub const P_BOOM: u8 = 36;
-pub const P_BOMB_EX: u8 = 37;
 /// Bit de `variant` de un pez globo reventado; su `t` cuenta desde que revento.
 pub const PUFF_DYING: u8 = 8;
 
@@ -71,16 +67,11 @@ pub struct MermaidView {
     pub turtle_wait: f32,
     /// Segundos desde que la Medusacabeza se partio en cuerpo, brazos y cabeza.
     pub body_t: f32,
-    pub plane_x: f32,
-    pub plane_y: f32,
-    pub plane_rot: f32,
     /// Segundos de piedra que faltan (<= 0 = libre).
     pub stone: f32,
     pub hp: f32,
     pub max_hp: f32,
     pub hit_flash: f32,
-    /// Sonidos del jugador de este cuadro (`PSFX_*`).
-    pub psfx: u32,
     pub difficulty: u8,
     /// Indice del estado de `LevelProperties` en esta dificultad.
     pub stage: u8,
@@ -99,20 +90,16 @@ pub struct MermaidView {
     /// Paso del disparo: 0 andando, 1 esperando el reposo, 2 `Shoot_A`, 3 `Shoot_B`.
     pub turtle_shooting: u8,
     pub zapping: bool,
-    pub plane_hidden: bool,
-    pub plane_shrunk: bool,
-    pub plane_anim: u8,
     pub dead: bool,
     pub n_pieces: u8,
     /// Paso dentro del ataque de la sirena (ver `queen_yell`, `queen_summon` y `queen_fish`).
     pub queen_phase: u8,
-    pub _pad: [u8; 1],
+    pub plane: PlaneView,
     pub pieces: [MermaidPiece; MAX_PIECES],
 }
 
 const _: () = assert!(core::mem::size_of::<MermaidPiece>() == 32);
-const _: () = assert!(MAX_PIECES == N_PUFFS + 8 + N_SHOTS + MAX_EX + MAX_BOMBS + MAX_BOOMS + MAX_BEX);
-const _: () = assert!(core::mem::size_of::<MermaidView>() == 136 + MAX_PIECES * 32);
+const _: () = assert!(core::mem::size_of::<MermaidView>() == 640 + MAX_PIECES * 32);
 
 impl MermaidView {
     pub fn of(state: &GameState) -> MermaidView {
@@ -140,14 +127,10 @@ impl MermaidView {
             queen_pt: q.pt,
             turtle_wait: g.turtle.wait,
             body_t: h.body_t,
-            plane_x: g.rig.plane.motor.x,
-            plane_y: g.rig.plane.motor.y,
-            plane_rot: g.rig.plane.rotation,
             stone: g.stone.left,
             hp: g.life.hp,
             max_hp: g.life.max_hp,
             hit_flash: state.enemy.hit_flash,
-            psfx: g.rig.psfx,
             difficulty: g.difficulty,
             stage: g.stage,
             queen_act: q.act,
@@ -161,13 +144,10 @@ impl MermaidView {
             turtle_st: g.turtle.st,
             turtle_shooting: g.turtle.shooting,
             zapping: g.zapping(),
-            plane_hidden: state.intro_state == INTRO_STATE_BATTLE && !g.rig.intro_played,
-            plane_shrunk: g.rig.plane.shrunk(),
-            plane_anim: g.rig.plane.anim.state,
             dead: g.life.dead,
             n_pieces: 0,
             queen_phase: q.phase,
-            _pad: [0; 1],
+            plane: PlaneView::of(&g.rig, state.intro_state == INTRO_STATE_BATTLE && !g.rig.intro_played),
             pieces: [MermaidPiece::default(); MAX_PIECES],
         };
         v.fill(g);
@@ -219,29 +199,6 @@ impl MermaidView {
             if s.tag == Kind::Cannon as u8 {
                 (p.vx, p.vy) = (0.0, s.vy - 2000.0 * s.t);
             }
-            self.push(p);
-        }
-        let a = &g.rig.arsenal;
-        for e in a.ex.iter().filter(|e| e.active) {
-            let (ox, oy, hw, hh) = e.collider();
-            let mut p = piece(P_EX, e.x + ox, e.y + oy, hw, hh);
-            p.t = e.life;
-            self.push(p);
-        }
-        for b in a.bombs.iter().filter(|b| b.active) {
-            let b_box = crate::plane::projectiles::BOMB_BOX;
-            self.push(piece(P_BOMB, b.x, b.y, b_box.0, b_box.1));
-        }
-        for b in a.booms.iter().filter(|b| b.active) {
-            let r = crate::plane::projectiles::BOOM_RADIUS;
-            let mut p = piece(P_BOOM, b.x, b.y, r, r);
-            p.t = b.t;
-            self.push(p);
-        }
-        for b in a.bex.iter().filter(|b| b.active) {
-            let (x, y, hw, hh, ang) = b.obb();
-            let mut p = piece(P_BOMB_EX, x, y, hw, hh);
-            (p.vx, p.vy) = (crate::math::cosf(ang), crate::math::sinf(ang));
             self.push(p);
         }
     }

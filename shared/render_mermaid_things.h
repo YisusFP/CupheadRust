@@ -120,7 +120,9 @@ struct Things
         const float x = p.x + 37.8f * c - 3.15f * s, y = p.y + 37.8f * s + 3.15f * c;
         const int voice = p.variant % 3;
         if (p.t < .41f || aimed) a.at(GhostTail, x, y, 1, p.t, false, -angle * DEG);
-        a.at((aimed ? GhostA : GhostFlyA) + voice * 2, x, y, 1, p.t, false, -angle * DEG);
+        const float turn = p.t - .5125f; // `Continue`: gira hacia el jugador en dos cuadros
+        const int look = !aimed ? GhostFlyA : turn < length(GhostTurnA) ? GhostTurnA : GhostA;
+        a.at(look + voice * 3, x, y, 1, aimed ? turn : p.t, false, -angle * DEG);
     }
 
     // Enemies: fantasmas, abanico, teledirigido y el pez que salta.

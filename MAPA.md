@@ -2047,10 +2047,11 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 
 ### Cala Maria (dibujo en PC)
 
-- `tools/pack_mermaid_atlas.py` — personajes, invocaciones, proyectiles y bombas (`assets/mermaid_atlas_*.qoi`, grupos Always, Queen, Merdusa y Head); `tools/mermaid_bg.py` — cielo, mar, islas, barcos y cueva (`assets/mermaid_bg_atlas_*.qoi`); `tools/mermaid_scene.py` — lee las piezas de coral de la escena.
+- `tools/pack_mermaid_atlas.py` — personajes, invocaciones, proyectiles, salpicaduras y clips del avion (`assets/mermaid_atlas_*.qoi`, grupos Always, Queen, Merdusa y Head); `tools/mermaid_bg.py` — cielo, mar, islas, barcos y cueva (`assets/mermaid_bg_atlas_*.qoi`); `tools/mermaid_scene.py` — lee las piezas de coral de la escena.
 - `shared/mermaid_atlas.h` / `shared/mermaid_bg_atlas.h` — clips y fotogramas generados.
 - `shared/render_mermaid.cpp` — reloj, interpolacion, avion y orden de dibujo por capas de Unity.
 - `shared/render_mermaid_scenery.h` — cielo, mar, soltadores de islas y barcos, agua delantera y cueva de coral.
 - `shared/render_mermaid_cast.h` — la sirena, Medusacabeza, la cabeza, el cuerpo que cae y las anguilas.
 - `shared/render_mermaid_things.h` — caballito, tortuga, peces globo, proyectiles y efectos.
+- `shared/render_mermaid_fx.h` — lo que salta y se apaga: salpicaduras, pedazos de anguila, burbujas, impactos del chorro y avion de piedra.
 - `platforms/pc/mermaid_assets.cpp` — carga y descarga de los atlas por fase.

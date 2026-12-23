@@ -70,6 +70,8 @@ void ensure_super_fx(SDL_Renderer *r)
 }
 } // namespace
 
+bool render_player_is_mugman() { return g_super_fx_mugman; }
+
 void render_player_set_mugman(bool is_mugman)
 {
     if (is_mugman == g_super_fx_mugman)

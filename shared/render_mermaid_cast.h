@@ -29,6 +29,7 @@ struct Actors
     const Art &a;
     const MermaidView &v;
     bool lit;  // el destello de golpe esta encendido
+    float beam_x; // x de la Medusacabeza al soltar el rayo
     float ko;  // segundos desde el K.O. (< 0: sigue viva); el core ya no avanza los relojes de sus actos
 
     void once(int clip, float x, float y, float t, bool flash = false, float sx = 1) const
@@ -42,7 +43,10 @@ struct Actors
         switch (v.queen_act)
         {
         case Q_INTRO: once(Intro, x, y, t, lit); break;
-        case Q_IDLE: a.at(Idle, x, y, 1, t, lit); break;
+        case Q_IDLE:
+            a.at(Idle, x, y, 1, t, lit);
+            blink(Blink, x, y, t, 0b100010100, 9);
+            break;
         case Q_YELL: yell(x, y, pt); break;
         case Q_SUMMON:
             if (v.queen_phase == 0) once(SummonStart, x, y, pt, lit);
@@ -124,9 +128,10 @@ struct Actors
     void beam() const
     {
         if (v.merdusa_act != M_ZAP) return;
-        const float x = v.merdusa_x - 833, y = v.merdusa_y - 30;
-        once(BeamBottom, x, y, v.merdusa_t);
-        once(Beam, x, y, v.merdusa_t);
+        // no la sigue: se queda donde estaba al empezar. En el atlas va a media resolucion.
+        const float x = beam_x - 833, y = v.merdusa_y - 30;
+        a.at(BeamBottom, x, y, clip_scale[BeamBottom], held(BeamBottom, v.merdusa_t));
+        a.at(Beam, x, y, clip_scale[Beam], held(Beam, v.merdusa_t));
     }
 
     void merdusa() const
@@ -140,7 +145,10 @@ struct Actors
         switch (v.merdusa_act)
         {
         case M_INTRO: once(MerdusaIntro, x, y, t, lit); break;
-        case M_IDLE: a.at(MerdusaIdle, x, y, 1, t, lit); break;
+        case M_IDLE:
+            a.at(MerdusaIdle, x, y, 1, t, lit);
+            blink(MerdusaBlink, x, y, t, 0b10100, 5);
+            break;
         case M_ZAP_START: once(ZapStart, x, y, t, lit); break;
         case M_ZAP: a.at(ZapLoop, x, y, 1, t, lit); break;
         case M_ZAP_END: once(ZapEnd, x, y, t, lit); break;
@@ -149,15 +157,21 @@ struct Actors
         }
     }
 
-    // El cuerpo sin cabeza y los dos brazos, que se hunden cada uno por su lado.
+    // El cuerpo sin cabeza y los dos brazos, que se hunden cada uno por su lado: el derecho, por delante de la cabeza.
     void parts() const
     {
         if (!v.body_on) return;
-        const float fall = std::max(0.f, v.body_t - PART_WAIT);
         a.at(Body, v.body_x, v.body_y, 1, v.body_t);
-        const float x0 = v.body_x + 300 * fall, y0 = v.body_y + 100 * fall;
-        a.at(LeftArm, x0 - 4, y0 - 16 - 200 * fall, 1, v.body_t);
-        a.at(RightArm, x0 + 3, y0 - 8 - 250 * fall, 1, v.body_t);
+        arm(LeftArm, -4, -16, 200);
+    }
+    void right_arm() const
+    {
+        if (v.body_on) arm(RightArm, 3, -8, 250);
+    }
+    void arm(int clip, float dx, float dy, float speed) const
+    {
+        const float fall = std::max(0.f, v.body_t - PART_WAIT);
+        a.at(clip, v.body_x + 300 * fall + dx, v.body_y + (100 - speed) * fall + dy, 1, v.body_t);
     }
 
     void head() const
@@ -205,17 +219,37 @@ struct Actors
                 if (v.pieces[i].kind == 33 && (v.pieces[i].variant >> 4) == order[k]) eel(v.pieces[i]);
     }
 
-    // Salpicaduras de los eventos `RightSplash`/`LeftSplash` del clip de reposo, y la estela en el agua.
-    void splashes(float x) const
+    // `BlinkMaybe`: parpadea una de cada pocas vueltas del reposo (2 a 4 la sirena, 2 o 3 la Medusacabeza); `turns`
+    // marca cuales de cada `cycle`. Su evento llega a .0417 s de cada vuelta.
+    void blink(int clip, float x, float y, float t, unsigned turns, int cycle) const
     {
-        constexpr float PERIOD = 4.f / 3.f;
-        static constexpr float AT[] = {0.f, .25f, .625f, .9583f};
-        for (int i = 0; i < 4; ++i)
+        const int turn = int(std::max(0.f, t - .0417f) / length(clip));
+        if (turns >> turn % cycle & 1u) a.at(clip, x, y, 1, t, lit);
+    }
+
+    // Eventos `RightSplash` y `LeftSplash` del reposo de cada forma. Van en Default: por detras de su cuerpo.
+    void hip_splashes() const
+    {
+        static constexpr float QUEEN[] = {0, .25f, .625f, .9583f}, MERDUSA[] = {.7917f, .375f};
+        if (v.queen_act == Q_IDLE) hips(QUEEN, 4, length(Idle), v.act_t, v.x + 58, v.y - 292);
+        if (v.merdusa_act == M_IDLE && ko < 0) hips(MERDUSA, 2, length(MerdusaIdle), v.merdusa_t, v.merdusa_x + 57, v.merdusa_y - 312);
+    }
+
+    void hips(const float *at, int n, float period, float t, float x, float y) const
+    {
+        for (int i = 0; i < n; ++i)
         {
-            const float age = std::fmod(v.act_t - AT[i] + PERIOD, PERIOD);
             const int clip = i & 1 ? HipSplashL : HipSplashR;
-            if (v.act_t >= AT[i] && age < length(clip)) once(clip, x + 58, -172, age);
+            const float age = std::fmod(t - at[i] + period, period);
+            if (t >= at[i] && age < length(clip)) once(clip, x, y, age);
         }
+    }
+
+    // La ola que rompe contra su cintura es hija de cada forma y sube y baja con ella.
+    void wakes() const
+    {
+        if (v.queen_act != Q_GONE) a.at(Wake, v.x + 58, v.y - 312);
+        if (v.merdusa_act != M_OFF) a.at(Wake, v.merdusa_x + 58, v.merdusa_y - 312);
     }
 };
 }
