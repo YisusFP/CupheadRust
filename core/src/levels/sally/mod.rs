@@ -144,7 +144,9 @@ impl SallyState {
                 }
                 _ => {
                     self.start_finale();
-                    self.shots.active_mut().iter_mut().filter(|p| p.tag == shots::METEOR).for_each(shots::meteor_leave);
+                    // `MeteorChangePhase`: suben los meteoros y las estrellas que queden
+                    let sky = |o: &&mut Proj| matches!(o.tag, shots::METEOR | shots::STAR);
+                    self.shots.active_mut().iter_mut().filter(sky).for_each(shots::meteor_leave);
                 }
             }
         }

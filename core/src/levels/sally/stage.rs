@@ -31,7 +31,7 @@ pub struct Church {
     /// Segundos desde que los querubines se retiran (-1 = en su sitio).
     roll_t: f32,
     roll_from: [f32; 2],
-    /// Segundos que faltan para que abra el telon.
+    /// Segundos que faltan para que abra el telon (bajo cero = ya esta subiendo).
     pub curtain: f32,
     /// Ya se pidio el telon: Sally salio de la iglesia.
     pub moved: bool,
@@ -89,7 +89,9 @@ impl SallyState {
         let speed = self.props().cupid_speed;
         let ridden = self.rider.riding(2);
         let c = &mut self.church;
-        c.curtain = (c.curtain - dt).max(0.0);
+        if c.moved {
+            c.curtain = (c.curtain - dt).max(-9.0);
+        }
         if c.chandelier_t >= 0.0 {
             c.chandelier_t += dt;
         }

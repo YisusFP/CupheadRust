@@ -93,26 +93,26 @@ def actors():
                       ('TpIn', 'teleport_in'), ('TpLoop', 'teleport_loop'), ('TpEnd', 'teleport_end'),
                       ('Intro2', 'intro_ph2')]:
         a.play(key, name)
-    a.play('Intro1', 'intro_ph1', 0, loop=False)
     a.play('Die2Start', 'death_ph2_start', 'Top', loop=False)
     a.play('Die2Ropes', 'death_ph2_start', 1, loop=False)
     a.play('Die2', 'death_ph2', 'Top')
     a.play('Die2Hang', 'death_ph2', 1)
-    for key, name in [('Fan', 'fan_spin'), ('FanStick', 'fan_stick'), ('Heart', 'kiss_heart'),
-                      ('HeartIn', 'kiss_heart_intro'), ('ShadowIn', 'jump_shadow_fade_in')]:
+    for key, name in [('Fan', 'fan_spin'), ('FanStick', 'fan_stick'), ('FanTilt', 'fan_tilt'),
+                      ('FanGone', 'fan_disappear'), ('Heart', 'kiss_heart'), ('HeartIn', 'kiss_heart_intro')]:
         a.play(key, name)
 
     a.group('Church')
-    for key, name in [('GroomIntro', 'fiance_intro'), ('GroomMove', 'fiance_move'), ('GroomYay', 'fiance_yay'),
-                      ('GroomOhNo', 'fiance_ohno')]:
+    for key, name in [('GroomMove', 'fiance_move'), ('GroomYay', 'fiance_yay'), ('Tada', 'fiance_tada'),
+                      ('TadaLoop', 'fiance_tada_loop')]:
         a.play(key, name)
     a.play('GroomCrush', 'fiance_death', 0, loop=False)
     a.play('Poof', 'fiance_death_continue', 'Poof', loop=False)
     a.play('Crushed', 'fiance_death_continue', 0, loop=False)
-    a.play('PriestIntro', 'priest_intro', loop=False)
+    a.play('GroomShadow', 'fiance_death_shadow')
     a.play('Priest', 'priest_looking_around_1')
     a.play('Cry', 'sally_cry')
     a.play('Run', 'sally_run')
+    a.play('RunEnd', 'sally_run_end')
     a.play('Wave', 'sally_wave')
     a.play('Drive', 'fiance_drive')
 
@@ -123,7 +123,8 @@ def actors():
                       ('BabyGirlCry', 'window_baby_girl_cry'), ('Bottle', 'window_bottle_fall'),
                       ('Ruler', 'window_ruler'), ('RulerPink', 'window_ruler_pink'),
                       ('NailDiag', 'fiance_nail_bite_diag'), ('NailUp', 'fiance_nail_bite_up'),
-                      ('PriestSide', 'priest_peek_diag'), ('PriestUp', 'priest_peek_up')]:
+                      ('PriestSide', 'priest_peek_diag'), ('PriestUp', 'priest_peek_up'),
+                      ('NailCry', 'fiance_cry'), ('PriestShake', 'priest_head_shake')]:
         a.play(key, name)
     for suffix, path in [('Back', 'Nun_Back'), ('Front', 'Nun_Front')]:
         a.play('Nun' + suffix, 'window_nun_enter', path, loop=False)
@@ -134,29 +135,35 @@ def actors():
     for key, name in [('PuppetIdle', 'puppet_idle'), ('PuppetStart', 'puppet_attack_start'),
                       ('PuppetAttack', 'puppet_attack'), ('PuppetEnd', 'puppet_attack_end')]:
         a.play(key, name, 0)
-    a.play('PuppetDie', 'puppet_death', 0, loop=False)
+    a.play('PuppetDie', 'puppet_death', 0)
     a.play('AngelIdle', 'angel_idle')
     a.play('AngelDie', 'angel_death')
     for key, name in [('HubbyIdle', 'fiance_puppet_idle'), ('HubbyStart', 'fiance_puppet_attack_start'),
                       ('HubbyAttack', 'fiance_puppet_attack'), ('HubbyEnd', 'fiance_puppet_attack_end')]:
         a.play(key, name)
-    a.play('HubbyDie', 'fiance_puppet_death', loop=False)
+    a.play('HubbyDie', 'fiance_puppet_death')
     for key, name in [('BoltA', 'lightning_a'), ('BoltB', 'lightning_b'), ('BoltC', 'lightning_c'),
-                      ('Meteor', 'meteor_idle'), ('MeteorOpen', 'meteor_open_idle'), ('Star', 'star_spin'),
+                      ('Meteor', 'meteor_idle'), ('MeteorSplit', 'meteor_open'), ('MeteorOpen', 'meteor_open_idle'),
+                      ('Star', 'star_boil'), ('StarSpin', 'star_spin'),
                       ('SignBolt', 'sign_lightning'), ('SignMeteor', 'sign_meteor'), ('SignWave', 'sign_wave'),
                       ('Wheel', 'cherub_fire_wheel'), ('Trolley', 'cherub_tolley_boil')]:
         a.play(key, name, -1 if name == 'cherub_tolley_boil' else 0)
     a.play('CherubRun', 'cherub_run', 'Cherub')
     a.play('CherubPush', 'cherub_push', 'Cherub', loop=False)
     a.play('CherubSpin', 'cherub_spin', 'Cherub')
-    for key, name in [('Wave3', 'wave'), ('WaveFeet', 'wave')]:
-        a.play(key, name, 'Feet' if key == 'WaveFeet' else 0)
+    a.play('CherubShadow', 'cherub_run', 'Cherub/Shadow')
+    for key, path in [('Wave3', ''), ('WaveFeet', 'Feet'), ('WaveShadow', 'Shadow')]:
+        a.play(key, 'wave', path)
     a.play('Rose', 'rose_fall', 'Normal')
     a.play('RosePink', 'rose_fall', 'Pink')
     a.play('RoseFloor', 'rose_floor_a', 'Normal', loop=False)
     a.play('RoseFloorPink', 'rose_floor_a', 'Pink', loop=False)
     a.play('Brolly', 'umbrella_fall')
-    a.play('BrollyFloor', 'umbrella_spin', 0)
+    a.play('BrollyFloor', 'umbrella_spin', '')
+    a.play('BrollyShadow', 'umbrella_spin', 'Shadow')
+    a.play('RoseThrow', 'audience_rose_1_a', loop=False)  # el publico tira la rosa hacia arriba
+    a.play('RoseThrown', 'audience_rose_1_b', loop=False)
+    a.add('RoseStill', ['sally_ph1-2-3_crowd_rose_still'])
     for who in ['boy', 'girl', 'fiance', 'priest', 'nun']:
         a.play('Bow' + who.title(), f'sally_{who}_bow_boil')
     a.emit_scaled()
@@ -207,7 +214,7 @@ def layers():
 
 
 # grupo -> (prefijo de ruta, capas que no se dibujan aqui)
-SCENES = [('Frame', ('Backgrounds/Main/Floor/', 'Backgrounds/Main/Main Stage/', 'AudienceApplause/RoseToss/Sally_Rose')),
+SCENES = [('Frame', ('Backgrounds/Main/Floor/', 'Backgrounds/Main/Main Stage/')),
           ('Curtain', ('Backgrounds/Curtain/',)),
           ('Church', ('Backgrounds/Background_Church/',)),
           ('House', ('Backgrounds/Background_House/',)),
@@ -215,7 +222,7 @@ SCENES = [('Frame', ('Backgrounds/Main/Floor/', 'Backgrounds/Main/Main Stage/', 
           ('Purgatory', ('Backgrounds/Background_Purgatory/',)),
           ('Finale', ('Backgrounds/Background_Finale/',))]
 # las mascaras y los rayos de luz usan SpriteMask; las nubes, lamparas y querubines se colocan a mano
-SKIP = re.compile(r'MASK|mask_for|CLEAR|Cupid_|Chandelier$|/Cloud |HUSBAND_|Fiance$|Priest$|Sally$|Rose_still|_shadows_muliply$')
+SKIP = re.compile(r'MASK|mask_for|CLEAR|Cupid_|Chandelier$|Church/Car$|Sally_Rose|/Cloud |HUSBAND_|Fiance$|Priest$|Sally$|_shadows_muliply$')
 
 
 def scenery():
@@ -231,13 +238,14 @@ def scenery():
                 continue
             key = f'{group}{len(rows)}'
             a.add(key, [name])
-            # capa -1 (Background) y 0 (Default) van detras del jugador; 6 (Foreground) delante
-            rows.append(f'    {{{key}, {x:.1f}f, {y:.1f}f, {int(layer > 0)}}}, // {name}')
+            # SortingLayer de Unity: -1 Background, 0 Default (los dos detras del jugador), 6 Foreground (delante)
+            rows.append(f'    {{{key}, {x:.1f}f, {y:.1f}f, {layer}, {order}}}, // {name}')
         tables.append((group, rows))
     a.group('Props')
     a.add('CupidLeft', ['sally_bg_stage_church_cupids_left'])
     a.add('CupidRight', ['sally_bg_stage_church_cupids_right'])
     a.add('Chandelier', ['sally_bg_church_chandelier'])
+    a.add('Car', ['sally_bg_church_car'])
     for i in (1, 2, 3):
         a.add(f'Cloud{i}', [f'sally_bg_church_cloud_{i}'])
         a.add(f'CloudShade{i}', [f'sally_bg_church_cloud_{i}_shadow'])
@@ -249,9 +257,9 @@ def scenery():
     for i, clip in enumerate(crowd):
         who = clip.replace('level_sally_audience_', '')
         a.play(f'Crowd{i}', 'audience_' + who, loop=True)
-        rows.append(f'    {{Crowd{i}, {where[who][0]}.0f, {where[who][1]}.0f, 1}},')
+        rows.append(f'    {{Crowd{i}, {where[who][0]}.0f, {where[who][1]}.0f, 6, {i}}},')
     tables.append(('Crowd', rows))
-    a.extra.append('struct Layer { uint16_t clip; float x, y; uint8_t front; };')
+    a.extra.append('struct Layer { uint16_t clip; float x, y; int8_t layer; uint8_t order; };')
     for group, rows in tables:
         a.extra += [f'static constexpr Layer {group.lower()}_layers[] = {{', *rows, '};']
     a.emit_scaled(bg=True)

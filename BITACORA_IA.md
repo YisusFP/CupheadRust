@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-23 00:55 · Claude · Sally Stageplay: revisión contra el C# y las trazas
+- Qué (núcleo): el corazón espera 21 cuadros antes de moverse (medido en las trazas); el novio títere ya no desaparece al gastar su vida extra, sigue hasta la fase 4; las estrellas del meteoro se van al empezar la fase 4.
+- Qué (dibujo): el orden sigue `m_SortingLayer`/`m_SortingOrder` (antes el suelo tapaba bancas, alfombra y cercas; corazones y rosas iban delante del jugador); el rayo cuelga derecho; animación correcta de ratón, abanico, rosa, estrella y meteoro abierto; letrero del ataque; coche de los novios; Sally llorando; novio y cura se asoman a ratos; el público se levanta con el telón y lanza las rosas; el telón abre a los 2.5 s.
+- Por qué: Yisus pidió una revisada; varias cosas no se notaban en capturas sueltas.
+- Archivos: core/src/levels/sally/{angel,hits,mod,shots,stage,view}.rs, core/src/levels/sally/tests/steam.rs, shared/{ffi_core.h,render_sally.cpp,render_sally_cast.h,sally_atlas.h,sally_bg_atlas.h}, platforms/pc/phase_assets.cpp, tools/pack_sally_atlas.py.
+- Decisiones: `SallyView` lleva `sign` y `sign_drop`; `curtain` sigue bajo cero mientras el telón sube; cada capa del atlas guarda su capa y orden de Unity.
+- Verificado: `cargo test sally` 19/19 (dos pruebas nuevas); suite 952 bien y los mismos 7 fallos por trazas ausentes en la copia; `target_os=psp`; g++ sin avisos; unas 240 capturas por estado.
+- Estado: sin compilar con build_pc.bat (MSVC) ni jugado.
+- Pendiente: rayos de luz y viñeta, animación de entrada, sombra al saltar, restos al romperse ratones, biberones y reglas, pájaros al vencerla, balanceo de lámparas. El asomo de novio y cura va cada 14 s, no al azar entre 8 y 20.
+
 ## 2026-12-23 00:10 · Claude · Sally Stageplay: apartado visual en PC
 - Qué: el nivel deja las cajas de colores y se dibuja con los sprites originales: decorados de cada acto (iglesia, casa o convento, purgatorio, final), telón de asbesto, marco y público, Sally y sus animaciones, novio, cura, esposo marioneta, ángel, proyectiles y saludos al final. Además limpieza del core (comentario y `allow` obsoletos).
 - Por qué: pedido de Yisus.

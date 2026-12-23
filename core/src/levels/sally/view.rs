@@ -89,6 +89,8 @@ pub struct SallyView {
     pub stage_t: f32,
     pub attack_t: f32,
     pub husband_wait: f32,
+    /// Cuanto ha bajado el letrero del ataque (0 = escondido).
+    pub sign_drop: f32,
     pub difficulty: u8,
     /// 0 iglesia, 1 casa, 2 diosa, 3 angel final.
     pub stage: u8,
@@ -107,11 +109,13 @@ pub struct SallyView {
     pub groom: u8,
     /// Sally ya salio de la iglesia (empieza el cambio a la casa o el convento).
     pub moved: bool,
+    /// Letra del letrero: `L`, `M` o `T`.
+    pub sign: u8,
     pub n_pieces: u16,
     pub pieces: [SallyPiece; MAX],
 }
 
-const _: () = assert!(core::mem::size_of::<SallyView>() == 96 + 32 * MAX);
+const _: () = assert!(core::mem::size_of::<SallyView>() == 100 + 32 * MAX);
 
 impl SallyView {
     pub fn pieces(&self) -> &[SallyPiece] {
@@ -148,6 +152,7 @@ impl SallyView {
             stage_t: g.stage_t,
             attack_t: g.angel.attack_t,
             husband_wait: g.angel.husband_wait,
+            sign_drop: g.angel.sign_drop,
             difficulty: g.difficulty,
             stage: g.stage,
             secret: g.secret,
@@ -164,19 +169,26 @@ impl SallyView {
                 _ => u8::from(g.church.leg_from < 0.0),
             },
             moved: g.church.moved,
+            sign: g.angel.sign,
             n_pieces: 0,
             pieces: [SallyPiece::default(); MAX],
         };
         for o in g.shots.active().iter().filter(|o| o.kind != 0) {
             let (half_w, half_h) = shots::part(o).map_or((0.0, 0.0), |b| (b.hw, b.hh));
+            let landed = matches!(o.tag, shots::FAN | shots::ROSE) && o.bounces == 1;
             v.put(SallyPiece {
                 x: o.x,
                 y: o.y,
                 half_w,
                 half_h,
-                // el raton no usa `vx`: ahi va hacia donde mira
-                vx: if o.tag == shots::MOUSE { o.r } else { o.vx },
-                vy: o.vy,
+                // el raton no usa `vx`: ahi va hacia donde salio andando (el dibujo no se voltea al cruzar)
+                vx: match o.tag {
+                    shots::MOUSE if o.bounces >= 3 => -o.r,
+                    shots::MOUSE => o.r,
+                    _ => o.vx,
+                },
+                // en el suelo, abanico y rosa: segundos que les quedan
+                vy: if landed { o.ttl } else { o.vy },
                 t: o.t,
                 kind: KINDS[o.tag as usize],
                 state: o.bounces,

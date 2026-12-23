@@ -20,6 +20,8 @@ pub const CHERUB: u8 = 11;
 pub const WHEEL: u8 = 12;
 pub const BROLLY: u8 = 13;
 
+/// El corazon no se mueve mientras aparece (`Intro`): 21 cuadros en las trazas.
+const HEART_WAIT: f32 = 21.0 / 60.0;
 const PLAIN: u8 = 1;
 const PINK: u8 = 2;
 type Shots = Pool<Proj, N_SHOTS>;
@@ -145,13 +147,13 @@ fn step_one(o: &mut Proj, p: &Props, player: (f32, f32), dt: f32) {
             o.x += o.vx * dt;
             o.y += o.vy * dt;
             if o.y <= FLOOR {
-                (o.bounces, o.ttl) = (1, p.fan_stick.0 + 0.25);
+                (o.bounces, o.t, o.ttl) = (1, 0.0, p.fan_stick.0 + 0.25);
             }
         }
         FAN => o.ttl -= dt,
-        HEART => {
+        HEART if o.t - HEART_WAIT > 0.5 * dt => {
             o.x += o.vx * dt;
-            o.y = sinf(o.t * p.kiss_freq) * p.kiss_amp;
+            o.y = sinf((o.t - HEART_WAIT) * p.kiss_freq) * p.kiss_amp;
             if o.x.abs() > 830.0 {
                 o.kind = 0;
             }
@@ -179,7 +181,7 @@ fn step_one(o: &mut Proj, p: &Props, player: (f32, f32), dt: f32) {
                 o.vy = (o.vy - p.rose_accel).max(-550.0);
                 o.y += o.vy * dt;
                 if o.y <= FLOOR + 10.0 {
-                    (o.y, o.bounces, o.ttl) = (FLOOR + 10.0, 1, p.rose_ground + 2.0);
+                    (o.y, o.bounces, o.t, o.ttl) = (FLOOR + 10.0, 1, 1.4, p.rose_ground + 2.0);
                 }
             }
             _ => o.ttl -= dt,
@@ -266,13 +268,13 @@ fn mouse_step(o: &mut Proj, p: &Props, px: f32, dt: f32) {
         0 => {
             o.y -= s;
             if o.y <= WALK_Y {
-                (o.y, o.bounces) = (WALK_Y, 1);
+                (o.y, o.bounces, o.t) = (WALK_Y, 1, 0.0);
             }
         }
         1 => {
             o.x += s * o.r;
             if o.x.abs() >= 630.0 {
-                o.bounces = 2;
+                (o.bounces, o.t) = (2, 0.0);
             }
         }
         2 => {

@@ -45,12 +45,9 @@ impl SallyState {
         } else if !self.angel.present() {
             return;
         } else if self.angel.husband && self.angel.deity_hp > 0.0 {
-            // la vida extra del novio se gasta antes que la del jefe
+            // la vida extra se gasta antes que la del jefe; el novio sigue en escena hasta `OnPhase4`
             self.angel.deity_hp -= dmg;
             state.enemy.hit_flash = super::super::boss::HIT_FLASH_TIME;
-            if self.angel.deity_hp <= 0.0 {
-                self.angel.husband = false;
-            }
             return;
         }
         if self.life.hit(state, dmg) == DamageOutcome::Knockout {
@@ -67,9 +64,10 @@ impl SallyState {
         };
         o.ttl -= dmg;
         if o.ttl <= 0.0 {
-            // queda la estrella rosa colgada del gancho
+            // queda la estrella rosa colgada del gancho; `vx` guarda de donde sale el meteoro abierto
             (o.tag, o.kind, o.bounces) = (shots::STAR, 2, 0);
-            (o.y, o.vy, o.ttl) = (o.y + 60.7, speed, 30.0);
+            (o.vx, o.y, o.vy) = (o.y, o.y + 60.7, speed);
+            (o.t, o.ttl) = (0.0, 30.0);
         }
     }
 }

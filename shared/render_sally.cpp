@@ -7,43 +7,70 @@ namespace
 {
 enum class Set { Church, House, Nunnery, Purgatory, Finale };
 
-// Cuanto del telon ya no llega: la iglesia se cierra mientras Sally se va (`CURTAIN` del nucleo).
-constexpr float CURTAIN_MOVE = .6f, CURTAIN_HOLD = 2.5f, CHURCH_CLOSE = CURTAIN_HOLD + CURTAIN_MOVE;
+// El telon baja, y a los 2.5 s empieza a subir (`curtainWaitTime`).
+constexpr float HOLD = 2.5f, CURTAIN_UP = 800.f;
 
-// `t`: segundos desde que empieza a bajar. 0 = arriba, 1 = cerrado.
-float closed(float t)
+struct Scene
 {
-    if (t <= 0.f || t >= CHURCH_CLOSE + CURTAIN_MOVE) return 0.f;
-    if (t < CURTAIN_MOVE) return t / CURTAIN_MOVE;
-    return t < CHURCH_CLOSE ? 1.f : 1.f - (t - CHURCH_CLOSE) / CURTAIN_MOVE;
+    Set set;
+    float shut;   // telon: 0 = arriba, 1 = abajo
+    float t;      // segundos desde que empezo a bajar (-1 = no hay cambio de decorado)
+    bool cheering; // el publico ya no se sienta
+};
+
+float ease_linear(float k) { return k; }
+float ease_in(float k) { return 1.f - std::cos(k * 1.5707963f); }
+float ease_in_out(float k) { return .5f - .5f * std::cos(k * 3.1415927f); }
+
+// Lo que falta por recorrer: el C# hace `Lerp(posicion actual, final, ease(t / total))` 24 veces por segundo.
+float left(float t, float total, float (*ease)(float))
+{
+    float rest = 1.f;
+    for (int i = 1; i <= int(std::min(t, total) * 24.f); ++i) rest *= 1.f - ease(std::min(1.f, i / (24.f * total)));
+    return rest;
 }
 
 // Cambios de decorado de `SallyStagePlayLevelBackgroundHandler`.
-Set scenery_of(const SallyView &v, float &curtain)
+Scene scene_of(const SallyView &v)
 {
     const Set home = v.secret ? Set::Nunnery : Set::House;
-    curtain = 0.f;
-    if (v.stage == 0) return Set::Church;
-    if (v.stage == 1)
-    {
-        if (!v.moved) return Set::Church;
-        const float t = CHURCH_CLOSE + CURTAIN_MOVE - v.curtain;
-        curtain = v.curtain > 0.f ? closed(t) : 0.f;
-        return v.curtain > CHURCH_CLOSE ? Set::Church : home;
-    }
-    if (v.stage == 2)
-    {
-        curtain = closed(v.stage_t - 2.f);
-        return v.stage_t < 2.f + CURTAIN_MOVE ? home : Set::Purgatory;
-    }
-    curtain = closed(v.stage_t);
-    return v.stage_t < CURTAIN_MOVE ? Set::Purgatory : Set::Finale;
+    Scene s = {Set::Church, 0.f, -1.f, v.stage == 3};
+    Set from = Set::Church, to = home;
+    if (v.stage == 0) return s;
+    if (v.stage == 1) s.t = v.moved ? HOLD - v.curtain : -1.f;
+    else if (v.stage == 2) { s.t = v.stage_t - 2.f; from = home; to = Set::Purgatory; }
+    else { s.t = v.stage_t; from = Set::Purgatory; to = Set::Finale; }
+    s.set = s.t < HOLD ? from : to;
+    if (s.t > 0.f) s.shut = s.t < HOLD ? 1.f - left(s.t, 1.58f, ease_linear) : left(s.t - HOLD, 1.58f, ease_linear);
+    return s;
 }
 
-template <size_t N> void layers(const sally_cast::Cast &c, const sally_bg::Layer (&list)[N], bool front, float dy = 0)
+void layers(const sally_cast::Cast &c, int layer, float dy = 0.f)
 {
+    for (const sally_bg::Layer &l : sally_bg::frame_layers)
+        if (l.layer == layer) c.still(l.clip, l.x, l.y + dy);
+}
+
+// Capas de un decorado con el suelo y sus actores metidos por `m_SortingOrder`.
+template <size_t N, class F> void paint(const sally_cast::Cast &c, const sally_bg::Layer (&list)[N], F actor)
+{
+    const sally_bg::Layer *ground = sally_bg::frame_layers;
+    size_t floor = 0;
+    int order = 0;
+    const auto upto = [&](int limit) {
+        for (; order < limit; ++order)
+        {
+            for (; ground[floor].layer < 0 && ground[floor].order <= order; ++floor)
+                c.still(ground[floor].clip, ground[floor].x, ground[floor].y);
+            actor(order);
+        }
+    };
     for (const sally_bg::Layer &l : list)
-        if (bool(l.front) == front) c.still(l.clip, l.x, l.y + dy);
+    {
+        upto(l.order);
+        c.still(l.clip, l.x, l.y);
+    }
+    upto(256);
 }
 
 // Las nubes de la iglesia cruzan despacio.
@@ -63,77 +90,108 @@ void clouds(const sally_cast::Cast &c)
     }
 }
 
-// La iglesia: cura, novio, candelabro y, al irse Sally, el coche o el disgusto.
+// El novio: pasea, celebra, lo aplasta el candelabro o se casa.
+void groom(const sally_cast::Cast &c, const SallyView &v, float wed, float x)
+{
+    using namespace sally_art;
+    constexpr float Y = 103.4f, FLOOR_Y = -110.6f;
+    if (v.chandelier_t >= 0.f)
+    {
+        const float crush = c.length(GroomCrush), t = v.chandelier_t - crush;
+        if (t < 0.f) { c.draw(GroomCrush, x, Y, v.chandelier_t); return; }
+        if (t >= c.length(Crushed)) c.loop(GroomShadow, x, FLOOR_Y);
+        c.draw(Crushed, x, Y, t);
+        if (t < c.length(Poof)) c.draw(Poof, x, FLOOR_Y, t);
+        return;
+    }
+    const float tada = c.length(Tada);
+    if (wed < 0.f) c.loop(v.groom == 2 ? int(GroomYay) : int(GroomMove), x, Y, v.groom == 1);
+    else if (wed < tada) c.draw(Tada, x, Y, wed);
+    else if (wed < tada + 1.5f) c.loop(TadaLoop, x, Y);
+    else c.draw(Drive, x, Y, wed - tada - 1.5f);
+}
+
+// La iglesia. Al irse Sally llega el coche (`just_married_cr`) o ella encuentra al novio (`crying_cr`).
 void church(const sally_cast::Cast &c, const SallyView &v)
 {
     using namespace sally_art;
-    // las nubes van entre el cielo (primera capa) y la fachada de la iglesia
-    bool sky = true;
-    for (const sally_bg::Layer &l : sally_bg::church_layers)
+    constexpr float CAR = -1095.3f;
+    const float before = v.moved ? v.curtain - HOLD : 99.f; // segundos hasta que baja el telon
+    const float wed = v.moved && !v.secret ? c.length(Tada) + 4.f - before : -1.f;
+    const float go = wed - c.length(Tada);
+    // aplastado: antes corre al centro en .3 s
+    float car = CAR, gx = v.groom_x * (v.chandelier_t < 0.f ? 1.f : std::max(0.f, 1.f - v.chandelier_t / .3f));
+    if (go > 0.f) car = gx + (CAR - gx) * left(go, 1.5f, ease_in_out);
+    if (go > 2.f)
     {
-        c.still(l.clip, l.x, l.y);
-        if (sky) clouds(c);
-        sky = false;
+        const float away = (1140.f - car) * (1.f - left(go - 2.f, 2.f, ease_in));
+        car += away;
+        gx += away;
     }
-    c.loop(Priest, -9.6f, 80.f);
-
-    // segundos desde que Sally salio
-    const float total = (v.secret ? 315.f : 419.f) / 60.f;
-    const float gone = v.stage == 1 && v.moved ? total - v.curtain : -1.f;
-    const float gx = v.groom_x, gy = 103.4f;
+    const float found = c.length(Run) + c.length(RunEnd) - before;
     float chandelier = 323.f;
-    if (v.chandelier_t >= 0.f)
-    {
-        const float fall = std::max(0.f, std::min(1.f, (v.chandelier_t - .75f) / .4f));
-        chandelier += (-52.f - 323.f) * fall * fall;
-    }
-    if (v.chandelier_t >= 0.f)
-    {
-        const float land = 1.15f, crush = c.length(GroomCrush);
-        if (v.chandelier_t < land) c.draw(GroomOhNo, gx, gy, v.chandelier_t);
-        else if (v.chandelier_t < land + crush) c.draw(GroomCrush, gx, gy, v.chandelier_t - land);
-        else c.draw(Crushed, gx, gy, v.chandelier_t - land - crush);
-    }
-    c.still(sally_bg::Chandelier, 2.7f, chandelier);
-    if (v.chandelier_t >= 1.15f && v.chandelier_t < 1.15f + c.length(Poof))
-        c.draw(Poof, gx, -110.6f, v.chandelier_t - 1.15f);
+    if (v.chandelier_t > .75f) chandelier += (-52.f - 323.f) * std::min(1.f, (v.chandelier_t - .75f) / .3f);
 
-    if (v.secret)
-    {
-        if (gone >= 0.f && gone < 1.5f) c.draw(Cry, 198.7f, 18.2f, gone);
-        else if (gone >= 1.5f) c.draw(Run, 198.7f - (gone - 1.5f) * 260.f, 18.2f, gone - 1.5f);
-        return;
-    }
-    if (gone < .5f)
-    {
-        if (v.groom == 2) c.loop(GroomYay, gx, gy);
-        else c.loop(GroomMove, gx, gy, v.groom == 1);
-        return;
-    }
-    // el coche entra, recoge a los novios y se los lleva
-    const float come = std::min(1.f, (gone - .5f) / 1.5f), leave = std::max(0.f, (gone - 2.5f) / .8f);
-    const float car = -1095.f + (gx + 1095.f) * come + 1500.f * leave * leave;
-    if (gone < 2.5f) c.loop(GroomYay, gx, gy);
-    c.loop(Wave, car + 40.f, 18.f);
-    if (gone >= 2.5f) c.loop(Drive, car, -32.f);
+    paint(c, sally_bg::church_layers, [&](int order) {
+        switch (order)
+        {
+        case 5: clouds(c); break;
+        case 48: c.loop(Priest, -9.6f, 80.f); break;
+        case 55: groom(c, v, wed, gx); break;
+        case 59: c.still(sally_bg::Chandelier, 2.7f, chandelier); break;
+        case 60: if (go > 0.f) c.still(sally_bg::Car, car, -32.f); break;
+        case 61:
+            if (go > 0.f) c.loop(Wave, car - 147.f, 76.f);
+            else if (v.secret && v.moved && found >= 0.f)
+            {
+                const float run = c.length(Run), end = run + c.length(RunEnd);
+                if (found < run) c.draw(Run, 198.7f, 18.2f, found);
+                else if (found < end) c.draw(RunEnd, 198.7f, 18.2f, found - run);
+                else c.loop(Cry, 198.7f, 18.2f);
+            }
+            break;
+        default: break;
+        }
+    });
+}
+
+// El novio o el cura se asoman por un lado cada tanto (`peek_cr`); al caer Sally se quedan llorando.
+struct Peek { int side, up, grief; float x[2], y[2]; bool flip[2]; };
+
+void peek(const sally_cast::Cast &c, const SallyView &v, const Peek &p)
+{
+    if (v.stage == 2) { c.loop(p.grief, p.x[0], p.y[0], p.flip[0]); return; }
+    constexpr float EVERY = 14.f;
+    const int turn = int(c.clock / EVERY), root = turn / 2 % 2, clip = turn % 2 || root ? p.side : p.up;
+    const float t = c.clock - turn * EVERY - (EVERY - 4.f);
+    if (t >= 0.f && t < c.length(clip)) c.draw(clip, p.x[root], p.y[root], t, p.flip[root]);
 }
 
 void backdrop(const sally_cast::Cast &c, const SallyView &v, Set set)
 {
     using namespace sally_art;
+    const Peek husband = {NailDiag, NailUp, NailCry, {484.6f, -410.9f}, {-4.4f, -36.f}, {false, true}};
+    const Peek priest = {PriestSide, PriestUp, PriestShake, {-488.f, 595.f}, {-9.f, -14.f}, {true, false}};
+    const auto windows = [&](bool front) { c.each([&](const SallyPiece &p) { c.window(p, front); }); };
+    const auto none = [](int) {};
     switch (set)
     {
     case Set::Church: church(c, v); break;
     case Set::House:
-        layers(c, sally_bg::house_layers, false);
-        c.loop(std::fmod(c.clock, 6.f) < 3.f ? int(NailDiag) : int(NailUp), 484.6f, -4.4f);
+        paint(c, sally_bg::house_layers, [&](int order) {
+            if (order == 7) windows(false);
+            else if (order == 14) peek(c, v, husband);
+        });
         break;
     case Set::Nunnery:
-        layers(c, sally_bg::nunnery_layers, false);
-        c.loop(std::fmod(c.clock, 7.f) < 3.5f ? int(PriestSide) : int(PriestUp), -488.f, -9.f, true);
+        paint(c, sally_bg::nunnery_layers, [&](int order) {
+            if (order == 7) windows(false);
+            else if (order == 10) windows(true);
+            else if (order == 29) peek(c, v, priest);
+        });
         break;
-    case Set::Purgatory: layers(c, sally_bg::purgatory_layers, false); break;
-    case Set::Finale: layers(c, sally_bg::finale_layers, false); break;
+    case Set::Purgatory: paint(c, sally_bg::purgatory_layers, none); break;
+    case Set::Finale: paint(c, sally_bg::finale_layers, none); break;
     }
 }
 
@@ -152,6 +210,20 @@ void bows(const sally_cast::Cast &c, const SallyView &v, const GameState &s)
     c.loop(BowBoy, -34.f, 22.2f);
     c.loop(BowFiance, 78.f, 15.4f);
     c.loop(BowGirl, 195.f, 21.8f);
+}
+
+// `SlideApplause`: el publico se levanta al bajar el telon y se sienta cuando sube, menos en el final.
+void crowd(const sally_cast::Cast &c, const Scene &scene)
+{
+    constexpr float UP_Y = -321.f;
+    float delay = .3f;
+    for (const sally_bg::Layer &l : sally_bg::crowd_layers)
+    {
+        const auto slid = [&](float t) { return std::max(0.f, std::min(1.f, (t - delay) / .6f)); };
+        const float up = slid(scene.t) - (scene.cheering ? 0.f : slid(scene.t - HOLD));
+        if (up > 0.f) c.bg.at(l.clip, l.x, l.y + (UP_Y - l.y) * up, sally_bg::clip_scale[l.clip], c.clock);
+        delay += .1f;
+    }
 }
 
 void explosions(SDL_Renderer *r, const GameState &s, const Assets &assets)
@@ -183,33 +255,32 @@ void draw_sally_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
     const isle2::Art bg{r, assets.isle2_bg, sally_bg::clips, sally_bg::frames, clock};
     const sally_cast::Cast c{art, bg, v, clock};
 
-    float curtain = 0.f;
-    const Set set = scenery_of(v, curtain);
-    backdrop(c, v, set);
-    c.pieces(true); // bebes y monjas asoman de la fachada
-    // el telon (Default) va detras de todo lo que se mueve
-    if (curtain > 0.f) layers(c, sally_bg::curtain_layers, false, (1.f - curtain) * 720.f);
-    layers(c, sally_bg::frame_layers, false);
+    const Scene scene = scene_of(v);
+    backdrop(c, v, scene.set);
+    // capa Default: telon, saludos, lo que cae detras, cortinas del marco, diosa (10) y novio (15)
+    if (scene.shut > 0.f)
+        for (const sally_bg::Layer &l : sally_bg::curtain_layers)
+            c.still(l.clip, l.x, l.y + (1.f - scene.shut) * CURTAIN_UP);
     bows(c, v, s);
-
-    c.sign();
-    c.husband();
+    c.each([&](const SallyPiece &p) { c.under(p); });
+    layers(c, 0);
     c.goddess();
+    c.husband();
     draw_player_shadow(r, s, assets.cuphead);
     c.sally();
 
     draw_vfx(r, s, assets, true);
     draw_player(r, s, assets.cuphead);
-    c.pieces(false);
+    for (int order = 0; order < sally_cast::ORDERS; ++order)
+        c.each([&](const SallyPiece &p) { c.over(p, order); });
     draw_bullets(r, s, assets.cuphead);
     draw_vfx(r, s, assets, false);
     explosions(r, s, assets);
+    c.sign();
 
-    layers(c, sally_bg::frame_layers, true);
+    layers(c, 6);
     c.still(sally_bg::CupidLeft, -478.3f, v.cupid_y[0]);
     c.still(sally_bg::CupidRight, 488.7f, v.cupid_y[1]);
-    // el publico aplaude al cambiar de acto y al final
-    const bool clap = v.dead || curtain > 0.f;
-    for (const sally_bg::Layer &l : sally_bg::crowd_layers)
-        bg.at(l.clip, l.x, l.y, sally_bg::clip_scale[l.clip], clap ? clock : 0.f);
+    crowd(c, scene);
+    c.each([&](const SallyPiece &p) { c.toss(p); });
 }

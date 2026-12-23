@@ -372,8 +372,8 @@ void sally_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
     else
     {
         need_art[sally_art::Angel] = true;
-        need_art[home_art] = need_bg[home_bg] = v.stage == 2 && v.stage_t < 3.f;
-        need_bg[sally_bg::Purgatory] = v.stage == 2 || v.stage_t < 1.f;
+        need_art[home_art] = need_bg[home_bg] = v.stage == 2 && v.stage_t < 4.6f;
+        need_bg[sally_bg::Purgatory] = v.stage == 2 || v.stage_t < 2.6f;
         need_bg[sally_bg::Finale] = v.stage == 3;
         want_bg[sally_bg::Finale] = v.stage == 2;
     }

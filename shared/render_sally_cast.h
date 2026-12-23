@@ -9,6 +9,7 @@ namespace sally_cast
 {
 // `core/src/levels/sally/anim.rs` (`C_*`), en el mismo orden.
 constexpr int CLIP_TP_LOOP = 16;
+constexpr int ORDERS = 7;
 enum Piece { P_NONE, P_FAN, P_HEART, P_MOUSE, P_BOTTLE, P_RULER, P_BOLT, P_ROSE, P_METEOR, P_STAR, P_WAVE,
              P_CHERUB, P_WHEEL, P_BROLLY, P_WINDOW };
 
@@ -67,50 +68,57 @@ struct Cast
         const bool flash = lit() && v.sally_visible == 0;
         if (v.stage == 2)
         {
-            int clip = PuppetIdle;
-            float t = clock;
-            if (v.angel_attack)
-            {
-                const float start = length(PuppetStart);
-                clip = v.attack_t < start ? int(PuppetStart) : int(PuppetAttack);
-                t = v.attack_t < start ? v.attack_t : v.attack_t - start;
-            }
-            draw(clip, v.angel_x, v.angel_y, t, false, flash);
+            const float start = length(PuppetStart), end = length(PuppetEnd);
+            const bool on = v.angel_attack != 0;
+            const float first = on ? start : end; // lo que dura levantar o bajar los brazos
+            int clip = on ? int(PuppetAttack) : int(PuppetIdle);
+            if (v.attack_t < first) clip = on ? int(PuppetStart) : int(PuppetEnd);
+            if (v.dead) loop(PuppetDie, v.angel_x, v.angel_y);
+            else draw(clip, v.angel_x, v.angel_y, v.attack_t < first ? v.attack_t : v.attack_t - first, false, flash);
         }
-        else if (v.dead)
-            loop(AngelDie, v.angel_x, v.angel_y);
-        else if (v.stage_t < length(PuppetDie))
-            draw(PuppetDie, v.angel_x, v.angel_y, v.stage_t);
-        else
-            draw(AngelIdle, v.angel_x, v.angel_y, clock, false, flash);
+        else if (v.dead) loop(AngelDie, v.angel_x, v.angel_y);
+        else if (v.stage_t < 3.f) loop(PuppetDie, v.angel_x, v.angel_y); // sube colgada antes de volver de angel
+        else draw(AngelIdle, v.angel_x, v.angel_y, clock, false, flash);
     }
 
     void husband() const
     {
         using namespace sally_art;
-        if (v.stage == 3 && v.secret && v.stage_t < length(HubbyDie))
+        if (v.stage == 3 && v.secret)
         {
-            draw(HubbyDie, v.husband_x, v.husband_y, v.stage_t);
+            // `SallyStagePlayLevelFianceDeity.move_cr`: se va por la izquierda en 3 s
+            const float t = v.stage_t - 1.3f, x = v.husband_x + (-1140.f - v.husband_x) * std::max(0.f, t) / 3.f;
+            if (t < 3.f) loop(HubbyDie, x, v.husband_y);
             return;
         }
         if (!v.husband_on) return;
-        if (v.stage != 2 || v.husband_wait > 0.f) { loop(HubbyIdle, v.husband_x, v.husband_y); return; }
-        const float t = -v.husband_wait, start = length(HubbyStart);
-        if (t < start) draw(HubbyStart, v.husband_x, v.husband_y, t);
-        else draw(HubbyAttack, v.husband_x, v.husband_y, t - start);
+        const float t = -v.husband_wait, start = length(HubbyStart), attack = start + length(HubbyAttack);
+        if (v.dead) loop(HubbyDie, v.husband_x, v.husband_y);
+        else if (v.angel_phase != 2 || t < 0.f) loop(HubbyIdle, v.husband_x, v.husband_y);
+        else if (t < start) draw(HubbyStart, v.husband_x, v.husband_y, t);
+        else if (t < attack) draw(HubbyAttack, v.husband_x, v.husband_y, t - start);
+        else draw(HubbyEnd, v.husband_x, v.husband_y, t - attack);
     }
 
     void sign() const
     {
         using namespace sally_art;
-        if (v.stage != 2 || !v.angel_attack) return;
-        const int clip = v.angel_attack == 'L' ? SignBolt : (v.angel_attack == 'M' ? SignMeteor : SignWave);
-        loop(clip, -494.f, 441.f);
+        if (v.sign_drop <= 0.f) return;
+        const int clip = v.sign == 'L' ? SignBolt : (v.sign == 'M' ? SignMeteor : SignWave);
+        loop(clip, -494.f, 441.f - v.sign_drop);
     }
 
-    void window(const SallyPiece &p) const
+    // La monja va en dos partes: la de atras tras la pared y la de delante sobre el marco.
+    void window(const SallyPiece &p, bool front) const
     {
         using namespace sally_art;
+        if (int(p.kind) != P_WINDOW) return;
+        if (front)
+        {
+            if (p.state > 2) draw(p.warning ? int(NunDieFront) : int(NunFront), p.x, p.y, p.t);
+            if (p.pink && !p.warning) draw(NunPink, p.x, p.y, p.t);
+            return;
+        }
         if (p.state <= 2)
         {
             const bool boy = p.state == 1;
@@ -118,72 +126,120 @@ struct Cast
             return;
         }
         draw(p.warning ? int(NunDieBack) : int(NunBack), p.x, p.y, p.t);
-        draw(p.warning ? int(NunDieFront) : int(NunFront), p.x, p.y, p.t);
-        if (p.pink && !p.warning) draw(NunPink, p.x, p.y, p.t);
     }
 
-    void piece(const SallyPiece &p, int index) const
+    // `t` = segundos en el paso actual; `vx` del raton: hacia donde salio andando.
+    void mouse(const SallyPiece &p) const
     {
         using namespace sally_art;
-        switch (int(p.kind))
-        {
-        case P_FAN: draw(p.state == 0 ? int(Fan) : int(FanStick), p.x, p.y, p.t, p.vx > 0); break;
-        case P_HEART:
+        const bool flip = p.vx > 0;
+        const float run = length(MouseTrans), hover = length(MouseLaunch);
+        if (p.state == 1 && p.t < run) draw(MouseTrans, p.x, p.y, p.t, flip);
+        else if (p.state == 1) draw(MouseRun, p.x, p.y, p.t - run, flip);
+        else if (p.state == 2 && p.t < hover) draw(MouseLaunch, p.x, p.y, p.t, flip);
+        else loop(p.state == 4 ? int(MouseSpin) : int(MouseHover), p.x, p.y, flip);
+    }
+
+    // `vy` en el suelo: segundos que le quedan.
+    void fan(const SallyPiece &p) const
+    {
+        using namespace sally_art;
+        const float stick = length(FanStick), gone = length(FanGone);
+        if (p.state == 0) draw(Fan, p.x, p.y, p.t);
+        else if (p.vy < gone) draw(FanGone, p.x, p.y, gone - p.vy);
+        else draw(p.t < stick ? int(FanStick) : int(FanTilt), p.x, p.y, p.t < stick ? p.t : p.t - stick);
+    }
+
+    // Al romperse el meteoro sube 700 en 1 s (`slide_meteor_cr`) y deja la estrella; `vx` = de donde salio.
+    void star(const SallyPiece &p) const
+    {
+        using namespace sally_art;
+        loop(p.pink ? int(Star) : int(StarSpin), p.x, p.y); // gira al hacerle parry
+        if (p.t >= 1.f) return;
+        const float split = length(MeteorSplit), y = p.vx + 700.f * (1.f - std::cos(p.t * 1.5707963f));
+        draw(p.t < split ? int(MeteorSplit) : int(MeteorOpen), p.x, y, p.t < split ? p.t : p.t - split);
+    }
+
+    // Capa Default: pasa por detras de los actores.
+    void under(const SallyPiece &p) const
+    {
+        using namespace sally_art;
+        const bool flip = p.vx > 0;
+        if (int(p.kind) == P_HEART)
         {
             const float start = length(HeartIn);
-            draw(p.t < start ? int(HeartIn) : int(Heart), p.x, p.y, p.t < start ? p.t : p.t - start, p.vx > 0);
-            break;
+            draw(p.t < start ? int(HeartIn) : int(Heart), p.x, p.y, p.t < start ? p.t : p.t - start, flip);
         }
-        case P_MOUSE:
+        else if (int(p.kind) == P_ROSE && p.t >= 1.4f)
         {
-            const bool flip = p.vx > 0;
-            if (p.state == 1) loop(MouseRun, p.x, p.y, flip);
-            else if (p.state == 2) loop(MouseHover, p.x, p.y, flip);
-            else if (p.state == 3) loop(MouseRun, p.x, p.y, !flip, 180.f);
-            else loop(MouseSpin, p.x, p.y, flip);
-            break;
+            const int clip = p.state == 0 ? (p.pink ? int(RosePink) : int(Rose))
+                                          : (p.pink ? int(RoseFloorPink) : int(RoseFloor));
+            // se borra en los 2 s finales
+            SDL_Texture *tex = art.pages[art.frame(clip, p.t - 1.4f, false).page].tex;
+            if (!tex) return;
+            const float alpha = p.state == 0 ? 1.f : std::max(0.f, std::min(1.f, p.vy / 2.f));
+            SDL_SetTextureAlphaMod(tex, Uint8(alpha * 255.f));
+            draw(clip, p.x, p.y, p.t - 1.4f, flip);
+            SDL_SetTextureAlphaMod(tex, 255);
         }
-        case P_BOTTLE: draw(Bottle, p.x, p.y, p.t); break;
-        case P_RULER: draw(p.pink ? int(RulerPink) : int(Ruler), p.x, p.y, p.t); break;
-        case P_BOLT:
+        else if (int(p.kind) == P_BROLLY && p.state != 0)
+            loop(BrollyShadow, p.x - 6.f, p.y - 105.f);
+        else if (int(p.kind) == P_CHERUB && p.state == 0)
+            loop(CherubShadow, p.x + 1.2f, p.y);
+    }
+
+    // Capa Projectiles, por `m_SortingOrder` (0 a 6): tapa al jugador.
+    void over(const SallyPiece &p, int order) const
+    {
+        using namespace sally_art;
+        switch (int(p.kind) * 10 + order)
+        {
+        case P_BOTTLE * 10: draw(Bottle, p.x, p.y, p.t); break;
+        case P_WAVE * 10: loop(WaveShadow, p.x, p.y + 264.f); break;
+        case P_RULER * 10 + 1: draw(p.pink ? int(RulerPink) : int(Ruler), p.x, p.y, p.t); break;
+        case P_BOLT * 10 + 1: // cuelga derecho aunque caiga en diagonal; `vx` no cambia en todo el vuelo
         {
             const int clips[] = {BoltA, BoltB, BoltC};
-            // el dibujo apunta hacia abajo; SDL gira en sentido horario
-            const float deg = -(std::atan2(p.vy, p.vx) * 57.29578f + 90.f);
-            draw(clips[index % 3], p.x, p.y, p.t, false, false, deg);
+            draw(clips[int(std::abs(p.vx)) % 3], p.x, p.y, p.t);
             break;
         }
-        case P_ROSE:
-            if (p.t < 1.4f) break;
-            if (p.state == 0) draw(p.pink ? int(RosePink) : int(Rose), p.x, p.y, p.t, p.vx > 0);
-            else draw(p.pink ? int(RoseFloorPink) : int(RoseFloor), p.x, p.y, p.t - 1.4f, p.vx > 0);
+        case P_STAR * 10 + 1: star(p); break;
+        case P_WAVE * 10 + 1: loop(WaveFeet, p.x, p.y + 66.f); break;
+        case P_WAVE * 10 + 2: loop(Wave3, p.x, p.y); break;
+        case P_METEOR * 10 + 2: loop(Meteor, p.x, p.y); break;
+        case P_MOUSE * 10 + 2: mouse(p); break;
+        case P_BROLLY * 10 + 2:
+        {
+            // cae meciendose 12 grados; en el suelo se inclina 6 hacia donde va
+            const float way = std::max(-1.f, std::min(1.f, p.vx / 150.f));
+            const float lean = p.state == 0 ? 12.f * std::sin(p.t / .2f) : 6.f * way;
+            loop(p.state == 0 ? int(Brolly) : int(BrollyFloor), p.x, p.y, false, -lean);
             break;
-        case P_METEOR: loop(Meteor, p.x, p.y); break;
-        case P_STAR: loop(Star, p.x, p.y); break;
-        case P_WAVE:
-            loop(WaveFeet, p.x, p.y + 66.f);
-            loop(Wave3, p.x, p.y);
-            break;
-        case P_CHERUB:
+        }
+        case P_FAN * 10 + 4: fan(p); break;
+        case P_WHEEL * 10 + 4: loop(Trolley, p.x, p.y); break;
+        case P_WHEEL * 10 + 5: loop(Wheel, p.x, p.y); break;
+        case P_CHERUB * 10 + 6:
             draw(p.state == 0 ? int(CherubRun) : (p.state == 1 ? int(CherubPush) : int(CherubSpin)), p.x, p.y, p.t);
             break;
-        case P_WHEEL:
-            loop(Trolley, p.x, p.y);
-            loop(Wheel, p.x, p.y);
-            break;
-        case P_BROLLY: loop(p.state == 0 ? int(Brolly) : int(BrollyFloor), p.x, p.y); break;
         default: break;
         }
     }
 
-    void pieces(bool windows) const
+    // `throw_rose_cr`: el brazo del publico la lanza, sube a 900 por segundo y luego cae (`Rose`).
+    void toss(const SallyPiece &p) const
     {
-        for (int i = 0; i < v.n_pieces && i < int(SALLY_MAX_PIECES); ++i)
-            if ((int(v.pieces[i].kind) == P_WINDOW) == windows)
-            {
-                if (windows) window(v.pieces[i]);
-                else piece(v.pieces[i], i);
-            }
+        using namespace sally_art;
+        if (int(p.kind) != P_ROSE || p.t >= 1.4f) return;
+        const float arm = length(RoseThrow), y = -355.f;
+        if (p.t < arm) { draw(RoseThrow, p.x, y, p.t); return; }
+        if (p.t < arm + length(RoseThrown)) draw(RoseThrown, p.x, y, p.t - arm);
+        draw(RoseStill, p.x, y + 50.f + (p.t - arm) * 900.f, 0.f);
+    }
+
+    template <class F> void each(F draw_one) const
+    {
+        for (int i = 0; i < v.n_pieces && i < int(SALLY_MAX_PIECES); ++i) draw_one(v.pieces[i]);
     }
 };
 }
