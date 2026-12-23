@@ -49,6 +49,13 @@ pub struct Giant {
     pub heart_t: u32,
     /// Para el dibujo: cuadro en que se rompio el pecho.
     pub chest_dead_at: u32,
+    /// Para el dibujo: cuadros en que se rompieron la antena y la escotilla, y ultima salva del canon.
+    pub head_dead_at: u32,
+    pub hatch_dead_at: u32,
+    pub cannon_at: u32,
+    /// Para el dibujo: cuadro en que la escotilla empezo a abrirse y en que empieza a cerrarse (0: nunca).
+    pub hatch_opened_at: u32,
+    pub hatch_closed_at: u32,
 }
 
 impl Giant {
@@ -92,12 +99,30 @@ impl Giant {
         (ROOT_X + self.dx + if open { 18.64 } else { -1.87 }, -238.2, 33.02, 38.32)
     }
 
+    pub fn wave_left(&self) -> u8 {
+        self.wave_left
+    }
+
     pub fn heart_out(&self) -> bool {
         self.heart_t >= HEART_DELAY && self.heart_hp > 0.0
     }
 
     pub fn parts_broken(&self) -> bool {
         self.head_hp <= 0.0 && self.chest_hp <= 0.0 && self.hatch_hp <= 0.0
+    }
+
+    /// Cuadros desde que empezo el aviso del laser, o desde que se encendio el haz.
+    pub fn laser_age(&self, p: &Props) -> u32 {
+        let warn = frames(p.hose.warning);
+        let aim_at = frames(p.hose.delay.0) + warn;
+        let start = if self.laser_on { aim_at + warn } else { aim_at };
+        // `head_t` ya se adelanto un cuadro al que describen `laser_on` / `laser_warn`
+        self.head_t.saturating_sub(start + 1)
+    }
+
+    /// Cuadros que faltan para el proximo orbe y para el proximo evento de la escotilla.
+    pub fn countdowns(&self) -> (u32, u32) {
+        (self.orb_t, self.hatch_t)
     }
 
     /// Triangulo del haz del laser (`Robot_Hose_Laser.prefab`, `PolygonCollider2D`).
@@ -176,6 +201,7 @@ impl RobotState {
             g.cannon_group = (g.cannon_group + 1) % (p.n_strings - 1).max(1);
             g.head_t = frames_in(&mut state.rng, p.cannon_group_delay);
         }
+        g.cannon_at = self.frame;
         let (x, y) = (ROOT_X + g.dx + CANNON.0, CANNON.1);
         for j in 0..n {
             let deg = min + (max - min) * j as f32 / (n - 1) as f32;
@@ -200,6 +226,10 @@ impl RobotState {
     fn step_hatch(&mut self, state: &mut GameState) {
         let p = self.props();
         self.giant.hatch_t = self.giant.hatch_t.saturating_sub(1);
+        let resting = self.giant.wave_left == 0 || self.giant.wave_left == p.shotbot_count;
+        if self.giant.hatch_hp > 0.0 && resting && self.giant.hatch_t == HATCH_EVENT {
+            self.giant.hatch_opened_at = self.frame;
+        }
         if self.giant.hatch_t != 0 {
             return;
         }
@@ -215,6 +245,10 @@ impl RobotState {
         }
         self.spawn_shotbot(self.giant.dx);
         self.giant.wave_left -= 1;
+        if self.giant.wave_left == 0 {
+            // 0.4 s despues del ultimo Shotbot
+            self.giant.hatch_closed_at = self.frame + 24;
+        }
         self.giant.hatch_t = if self.giant.wave_left > 0 {
             frames(p.shotbot_delay)
         } else {
@@ -226,11 +260,13 @@ impl RobotState {
     /// El abdomen se acaba de romper: la primera bomba sale 91 cuadros despues.
     pub(super) fn hatch_broke(&mut self) {
         self.giant.hatch_t = 91;
+        self.giant.hatch_dead_at = self.frame;
     }
 
     pub(super) fn head_broke(&mut self) {
         self.giant.laser_on = false;
         self.giant.laser_warn = false;
         self.giant.head_t = CANNON_FIRST;
+        self.giant.head_dead_at = self.frame;
     }
 }

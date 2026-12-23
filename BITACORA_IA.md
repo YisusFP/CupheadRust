@@ -43,6 +43,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-22 23:00 · Claude · Dr. Kahl's Robot: dibujo en PC con los sprites de Steam
+- Qué: las cajas de colores del Robot se cambiaron por los sprites, capas, animaciones y efectos originales (3 fases, fondo con parallax y avión completo). Pulido de `levels/robot`: estado de animación en la vista y sin `allow(dead_code)`.
+- Por qué: pedido de Yisus (pulir el código y la parte visual del nivel).
+- Archivos: `core/src/levels/robot/{mod,giant,foes,plane,view}.rs`, `shared/{ffi_core.h,assets.h,render_robot*.{cpp,h},robot_atlas.h,robot_bg_atlas.h}`, `platforms/pc/{isle2_mode.h,assets,phase_assets,app_enter,app_profile}.cpp`, `tools/pack_robot_atlas.py`, `MAPA.md`.
+- Decisiones: posiciones y `sortingOrder` medidos en las trazas `_av`; atlas por fase (Always, Gigante, Cabeza, Dr. Kahl). `RobotView` ahora incluye `PlaneView`. Donde hay dos sprites con el mismo nombre y distinto pivote manda el `.asset` del export.
+- Descartado: `top_hatch_damage`/`low_hatch_damage` (quedaron fuera); no usar el primer sprite por nombre (dejaba el torso fuera de pantalla).
+- Verificado: `cargo test --release` 950 pasan y 7 fallan (devil_gm, frogs_gm y slime_gate*, ajenas a este cambio); 19/19 del Robot; C++ compilado con g++ y capturas en SDL por software de 18 momentos; ASan/UBSan sin avisos en esas capturas. **Sin probar en Windows/MSVC ni jugando.**
+- Estado: en `feat/robot`.
+- Pendiente: probar con `build_pc.bat` y jugar; `platforms/pc/phase_assets.cpp` queda en unas 362 líneas.
+
 ## 2026-12-22 21:05 · Claude · Baronesa: al vencerla quedaba por fuera del castillo
 - Qué: la Baronesa derrotada en la persecución se dibuja antes que el castillo y asoma por arriba; antes tapaba toda la fachada. Es el detalle que reportó Yisus.
 - Por qué: `scene_level_baroness.unity` y `BaronessLevelCastle`: `BaronessPhase2Dead` está en `Default` 0 y el castillo pasa a `Default` 2 al transformarse.

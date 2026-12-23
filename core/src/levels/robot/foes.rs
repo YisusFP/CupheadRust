@@ -68,6 +68,11 @@ pub struct Bomb {
 }
 
 impl Bomb {
+    /// Cuadros desde que estallo (solo con `blast > 0`).
+    pub fn blast_age(&self) -> u16 {
+        BOMB_BLAST_FRAMES - self.blast
+    }
+
     pub fn explode(&mut self) {
         if self.blast == 0 {
             self.blast = BOMB_BLAST_FRAMES;
@@ -97,9 +102,18 @@ impl Orb {
         self.age != 0 && !self.open
     }
 
+    /// Edad del orbe en la que se despliegan los laseres.
+    fn laser_on_at(p: &Props) -> u32 {
+        SLIDE + frames(p.orb_open_delay) + frames(p.orb_laser_delay) - 18
+    }
+
+    pub fn laser_age(&self, p: &Props) -> u32 {
+        (self.age as u32).saturating_sub(Self::laser_on_at(p))
+    }
+
     /// Cajas de los dos laseres una vez desplegados.
     pub fn lasers(&self, p: &Props) -> Option<[(f32, f32, f32, f32); 2]> {
-        let on = SLIDE + frames(p.orb_open_delay) + frames(p.orb_laser_delay) - 18;
+        let on = Self::laser_on_at(p);
         let (hw, hh) = ORB_LASER_HALF;
         (self.pink() && self.age as u32 >= on)
             .then_some([(self.x, self.y + ORB_LASER_UP, hw, hh), (self.x, self.y + ORB_LASER_DOWN, hw, hh)])

@@ -1,9 +1,16 @@
 //! Lo que hace falta para dibujar un cuadro (`robot_view`): sin punteros y de tamano fijo.
+use super::super::proj::angle_of;
 use super::foes::{BOLT, TWISTY_SHOT};
 use super::*;
+use crate::plane::view::PlaneView;
 
 /// En Expert las gemas viven 7 s: unas 190 a la vez como mucho.
 pub const MAX_PIECES: usize = 200;
+
+/// El suceso aun no ha ocurrido.
+pub const NEVER: u32 = u32::MAX;
+/// `Heart.heartDamageChangePercentage`, igual en las tres dificultades.
+const HEART_BROKEN_PCT: f32 = 35.0;
 
 /// `RobotPiece::kind`.
 #[allow(dead_code)]
@@ -25,12 +32,14 @@ pub struct RobotPiece {
     pub kind: u8,
     /// 1 si se puede parrear.
     pub pink: u8,
-    /// Gemas: 0 azul, 1 roja.
+    /// Gemas: 0 azul, 1 roja. Paredes: 0 baja, 1 sube.
     pub variant: u8,
     pub _pad: u8,
     pub x: f32,
     pub y: f32,
     pub deg: f32,
+    /// Cuadros de vida de la pieza, para su animacion (explosion: cuadros desde que estallo).
+    pub age: u32,
 }
 
 #[repr(C)]
@@ -50,8 +59,33 @@ pub struct RobotView {
     pub inventor_step: u8,
     pub gem_color: u8,
     pub n_pieces: u8,
-    /// Cuadros dentro de la etapa.
+    /// Paso de los brazos (`arms.rs`), ultimo blanco tocado (`hits.rs`) y shotbots que faltan.
+    pub arms_step: u8,
+    pub target: u8,
+    pub wave_left: u8,
+    /// El corazon ya esta agrietado (`heartDamageChangePercentage`).
+    pub heart_broken: u8,
+    /// Cuadros dentro de la etapa, desde el inicio y desde la muerte del jefe (0: vivo).
     pub t: u32,
+    pub frame: u32,
+    pub dead_t: u32,
+    /// Cuadros desde que empezo el aviso o el haz del laser.
+    pub laser_t: u32,
+    /// Cuadros desde la ultima salva del canon y desde que se rompio cada parte (`NEVER`: aun no).
+    pub cannon_t: u32,
+    pub head_dead_t: u32,
+    pub chest_dead_t: u32,
+    pub hatch_dead_t: u32,
+    /// Cuadros desde que la escotilla empezo a abrirse y a cerrarse (`NEVER`: no).
+    pub hatch_open_t: u32,
+    pub hatch_close_t: u32,
+    /// Cuadros que faltan para el proximo orbe y el proximo evento de la escotilla.
+    pub orb_in: u32,
+    pub hatch_in: u32,
+    pub heart_t: u32,
+    /// Cuadros dentro del paso actual de los brazos y del Dr. Kahl.
+    pub arms_t: u32,
+    pub inv_t: u32,
     pub root_x: f32,
     pub head_x: f32,
     pub head_y: f32,
@@ -64,28 +98,33 @@ pub struct RobotView {
     pub heli_x: f32,
     pub heli_y: f32,
     pub heli_dir: f32,
+    pub plane: PlaneView,
     pub pieces: [RobotPiece; MAX_PIECES],
 }
 
-const _: () = assert!(core::mem::size_of::<RobotPiece>() == 16);
-const _: () = assert!(core::mem::size_of::<RobotView>() == 60 + 16 * MAX_PIECES);
+const _: () = assert!(core::mem::size_of::<RobotPiece>() == 20);
+const _: () = assert!(core::mem::size_of::<RobotView>() == 120 + core::mem::size_of::<PlaneView>() + 20 * MAX_PIECES);
 
 impl RobotView {
-    fn push(&mut self, kind: u8, pink: bool, variant: u8, (x, y): (f32, f32), deg: f32) {
+    fn push(&mut self, kind: u8, pink: bool, variant: u8, (x, y): (f32, f32), deg: f32, age: u32) {
         let n = self.n_pieces as usize;
         // lo que ya salio de la pantalla no ocupa sitio
         if n < MAX_PIECES && x.abs() < 760.0 && y.abs() < 820.0 {
-            self.pieces[n] = RobotPiece { kind, pink: pink as u8, variant, _pad: 0, x, y, deg };
+            self.pieces[n] = RobotPiece { kind, pink: pink as u8, variant, _pad: 0, x, y, deg, age };
             self.n_pieces += 1;
         }
     }
 }
 
-pub(super) fn build(g: &RobotState) -> RobotView {
+pub(super) fn build(state: &GameState) -> RobotView {
+    let g = game_ref(state);
+    let plane_waits = state.intro_state == INTRO_STATE_BATTLE && !g.rig.intro_played;
     let (gi, p) = (&g.giant, g.props());
     let (head_x, head_y, ..) = gi.head_box(g.frame);
     let (heart_x, heart_y, ..) = gi.heart_box();
     let inventor = g.stage == INVENTOR;
+    let since = |happened: bool, at: u32| if happened { g.frame - at } else { NEVER };
+    let (orb_in, hatch_in) = gi.countdowns();
     let mut v = RobotView {
         stage: g.stage,
         head_alive: (gi.head_hp > 0.0) as u8,
@@ -99,7 +138,25 @@ pub(super) fn build(g: &RobotState) -> RobotView {
         inventor_step: g.inv.step,
         gem_color: g.inv.color,
         n_pieces: 0,
+        arms_step: g.arms.step,
+        target: g.target,
+        wave_left: gi.wave_left(),
+        heart_broken: (gi.heart_hp * 100.0 <= p.heart_hp * HEART_BROKEN_PCT) as u8,
         t: g.t,
+        frame: g.frame,
+        dead_t: g.dead_t,
+        laser_t: gi.laser_age(p),
+        cannon_t: since(gi.cannon_at > 0, gi.cannon_at),
+        head_dead_t: since(gi.head_hp <= 0.0, gi.head_dead_at),
+        chest_dead_t: since(gi.chest_hp <= 0.0, gi.chest_dead_at),
+        hatch_dead_t: since(gi.hatch_hp <= 0.0, gi.hatch_dead_at),
+        hatch_open_t: since(gi.hatch_opened_at > 0, gi.hatch_opened_at),
+        hatch_close_t: since(gi.hatch_closed_at > 0 && gi.hatch_closed_at <= g.frame, gi.hatch_closed_at.min(g.frame)),
+        orb_in,
+        hatch_in,
+        heart_t: gi.heart_t,
+        arms_t: g.arms.t,
+        inv_t: g.inv.t,
         root_x: ROOT_X + gi.dx,
         head_x,
         head_y,
@@ -111,6 +168,7 @@ pub(super) fn build(g: &RobotState) -> RobotView {
         heli_x: if inventor { g.inv.x } else { g.heli.x },
         heli_y: if inventor { g.inv.y } else { g.heli.y },
         heli_dir: g.heli.dir,
+        plane: PlaneView::of(&g.rig, plane_waits),
         pieces: [RobotPiece::default(); MAX_PIECES],
     };
     for s in g.shots.active().iter().filter(|s| s.kind != 0) {
@@ -119,27 +177,31 @@ pub(super) fn build(g: &RobotState) -> RobotView {
             TWISTY_SHOT => PIECE_TWISTY_SHOT,
             _ => PIECE_NUT,
         };
-        v.push(kind, false, 0, (s.x, s.y), super::super::proj::angle_of(s.vx, s.vy));
+        v.push(kind, false, 0, (s.x, s.y), angle_of(s.vx, s.vy), g.frame);
     }
     for b in g.bombs.iter().filter(|b| b.age != 0) {
-        v.push(if b.blast > 0 { PIECE_BLAST } else { PIECE_BOMB }, false, 0, (b.x, b.y), b.deg);
+        let (kind, age) = if b.blast > 0 { (PIECE_BLAST, b.blast_age()) } else { (PIECE_BOMB, b.age) };
+        v.push(kind, false, 0, (b.x, b.y), b.deg, age as u32);
     }
-    for pos in g.bots.iter().filter_map(Shotbot::pos) {
-        v.push(PIECE_SHOTBOT, false, 0, pos, 0.0);
+    for b in g.bots.iter() {
+        if let Some(pos) = b.pos() {
+            v.push(PIECE_SHOTBOT, false, 0, pos, 0.0, b.age as u32);
+        }
     }
     for o in g.orbs.iter().filter(|o| o.age != 0) {
-        v.push(PIECE_ORB, o.pink(), 0, (o.x, o.y), 0.0);
+        v.push(PIECE_ORB, o.pink(), 0, (o.x, o.y), 0.0, o.age as u32);
         for l in o.lasers(p).into_iter().flatten() {
-            v.push(PIECE_ORB_LASER, false, 0, (l.0, l.1), 0.0);
+            let up = (l.1 < o.y) as u8;
+            v.push(PIECE_ORB_LASER, false, up, (l.0, l.1), 0.0, o.laser_age(p));
         }
     }
     for b in g.inv.blocks.iter().filter(|b| b.age != 0) {
-        v.push(PIECE_BLOCK, false, 0, b.pos(p), 0.0);
+        v.push(PIECE_BLOCK, false, (b.dir < 0) as u8, b.pos(p), 0.0, b.age as u32);
     }
     for w in g.inv.waves.iter().filter(|w| w.age != 0) {
         for i in (0..w.count(p)).filter(|i| w.gone & (1 << i) == 0) {
             let (x, y, deg) = w.bullet(p, i);
-            v.push(PIECE_GEM, w.pink(i), w.color, (x, y), deg);
+            v.push(PIECE_GEM, w.pink(i), w.color, (x, y), deg, w.age as u32);
         }
     }
     v

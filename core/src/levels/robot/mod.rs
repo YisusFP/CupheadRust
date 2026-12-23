@@ -41,13 +41,9 @@ use giant::Giant;
 use heli::Heli;
 pub use hits::{apply_damage, circle_hits, hits_player, target_damageable, try_parry, vulnerable};
 use inventor::Inventor;
-#[allow(unused_imports)]
 pub use plane::update as update_bullets;
-#[allow(unused_imports)] // `update.rs` los usara al integrar
 pub use plane::{begin_frame, combat, end_frame, step_plane, step_super_paused, super_paused, sync_shrink_prev};
 use props::{PROPS, Props};
-#[allow(unused_imports)]
-pub use view::RobotPiece;
 pub use view::RobotView;
 
 /// `spawns.playerOne` medido en la traza.
@@ -88,6 +84,8 @@ pub struct RobotState {
     pub(crate) frame: u32,
     /// Cuadros dentro de la etapa actual.
     pub(crate) t: u32,
+    /// Cuadros desde que murio el jefe (0: vivo).
+    pub(crate) dead_t: u32,
     pub(crate) giant: Giant,
     pub(crate) arms: Arms,
     pub(crate) heli: Heli,
@@ -135,6 +133,7 @@ impl RobotState {
             target: 0,
             frame: 0,
             t: 0,
+            dead_t: 0,
             giant: Giant::new(p, rng),
             arms: Arms::default(),
             heli: Heli::default(),
@@ -233,6 +232,7 @@ pub fn update(state: &mut GameState, dt: f32) {
     let mut g = *game(state);
     if g.life.dead {
         g.t += 1;
+        g.dead_t += 1;
         g.clear_hazards();
         let (x, y, ..) = g.main_box();
         g.life.tick(state, dt, x, y);
@@ -266,5 +266,5 @@ pub fn set_plane_health(state: &mut GameState, hp: i32) {
 
 /// Vista para el dibujo (`robot_view`).
 pub fn view(state: &GameState) -> RobotView {
-    view::build(game_ref(state))
+    view::build(state)
 }

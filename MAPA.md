@@ -32,7 +32,7 @@
 | --bee | Rumor Honeybottoms (Isla 3) |
 | --pirate | Captain Brineybeard (Isla 3, cajas de colores) |
 | --mouse | Werner Werman (Isla 3, cajas de colores) |
-| --robot | Dr. Kahl's Robot (Isla 3, avion, cajas de colores) |
+| --robot | Dr. Kahl's Robot (Isla 3, avion) |
 | --sally | Sally Stageplay (Isla 3, cajas de colores) |
 | --mermaid | Cala Maria (Isla 3, avion, cajas de colores) |
 | --train | Phantom Express (Isla 3, cajas de colores) |
@@ -2044,3 +2044,12 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `assets/audio/sfx_wally_5.wav` — efecto 5 de wally.
 - `assets/audio/sfx_wally_6.wav` — efecto 6 de wally.
 - `assets/audio/sfx_wally_7.wav` — efecto 7 de wally.
+
+### Dr. Kahl's Robot: dibujo en PC
+
+- `shared/render_robot.cpp` — orden de capas de `scene_level_robot`, interpolación, avión y primer plano.
+- `shared/render_robot_art.h` — atajos para reproducir los clips del Robot.
+- `shared/render_robot_giant.h` — fase 1: cuerpo por piezas, brazos, ojo de buey, escotilla, corazón, láser y humo.
+- `shared/render_robot_foes.h` — brazos secundarios, enemigos, proyectiles, cabeza voladora y Dr. Kahl.
+- `shared/render_robot_scenery.h` — fondo y primer plano con parallax y generadores de sprites.
+- `tools/pack_robot_atlas.py` — atlas QOI por fase (lee los SpriteAtlas con UnityPy); genera `shared/robot_atlas.h` y `shared/robot_bg_atlas.h`.
