@@ -1,6 +1,10 @@
 #pragma once
 #include "render_isle2.h"
+#ifdef __PSP__
+#include "../platforms/psp/clown_sheets.h" // los mismos clips, a la medida de su pantalla (pack_clown.py)
+#else
 #include "clown_atlas.h"
+#endif
 #include "clown_timing.h"
 
 namespace beppi

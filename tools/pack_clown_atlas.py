@@ -1,6 +1,7 @@
 """scene_level_clown, sorting layers Background, Middle and Foreground."""
 import re
 from pack_isle2 import Atlas, ROOT, UNITY
+from unity_extract import load_sprite
 
 a = Atlas('clown', r'([gy]_|green_)?clown|umbrella|swing|([a-f]_)?lightbulb|coaster|balloon|duck|'
           r'pink_|p_duck|penguin|horseshoe|helium')
@@ -99,6 +100,12 @@ for part in ('house','fence','booth','tent','gazeebo','pond'):
     a.add(part.capitalize()+'Light',['clown_bg_main_'+part+'_light'])
 a.add('Bulbs',['clown_bg_bulb_row_light'])
 a.add('WheelLight',['clown_bg_ferris_light_0002'])
+# Defeat card, one face per phase (ClownLevel.BossPortrait), drawn by shared/render_end.cpp. 100 pixels per unit.
+faces = ['death_card_mugshot_clown' + x for x in ('', '_balloon', '_horse', '_carousel')]
+for name in faces:
+    img, x, _, _, top = load_sprite(name, a.textures, a.sheets, 100)
+    a.images[name] = dict(name=name, img=img, w=img.width, h=img.height, ox=round(x*100), oy=-round(top*100))
+a.add('Portrait', faces)
 a.emit(True)
 
 
