@@ -2,6 +2,8 @@
 
 [Estado del proyecto](PROJECT_STATE.md) · [Estudio de rendimiento en PSP-1000](PSP_RENDIMIENTO.md) · [Mediciones en CSV](PSP_MEDICIONES.csv) · [Herramientas de desarrollo](HERRAMIENTAS.md) · [Bitácora IA](BITACORA_IA.md)
 
+> **Nota sobre documentos y pruebas:** varios reportes, mediciones de rendimiento (`PSP_RENDIMIENTO.md`, `PSP_MEDICIONES.csv`, `tools/psp_live.md`), scripts y experimentos fueron hechos en distintas etapas del port para probar y aplicar mejoras de rendimiento (muchas ya integradas en `CUPHEAD_PSP_OPT`). Algunos documentos, manifiestos (como `R14`) y pruebas pueden no reflejar el estado más reciente del proyecto; para el avance al día, revisa las entradas más recientes de [BITACORA_IA.md](BITACORA_IA.md) y el historial de commits.
+
 Trabaja desde esta carpeta. Las plataformas compilan el mismo crate Rust y comparten las declaraciones FFI. La carpeta superior solo contiene registros de la migración e instrucciones.
 
 | Ruta | Responsabilidad |
