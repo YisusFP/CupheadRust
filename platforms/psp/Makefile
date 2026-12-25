@@ -18,13 +18,19 @@ ASFLAGS = $(CFLAGS)
 LIBS = -llz4 -lpspgu -lpspaudio -lpspctrl -lpspdisplay -lpspge -lpsprtc -lpsppower -lstdc++ -lm
 
 EXTRA_TARGETS = EBOOT.PBP
-PSP_EBOOT_TITLE = CupheadRust
+PSP_EBOOT_TITLE = Cuphead Port
+ifneq ($(wildcard ICON0.PNG),)
+PSP_EBOOT_ICON = ICON0.PNG
+endif
+ifneq ($(wildcard PIC1.PNG),)
+PSP_EBOOT_PIC1 = PIC1.PNG
+endif
 PSP_FW_VERSION = 660
 
 ifeq ($(DEV),1)
 TARGET = CupheadRustDev
 OBJDIR := obj/dev
-PSP_EBOOT_TITLE = CupheadRust Dev
+PSP_EBOOT_TITLE = Cuphead Port
 CXXFLAGS += -DCUPHEAD_PSP_DEV
 endif
 
