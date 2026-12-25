@@ -1,7 +1,7 @@
 #pragma once
 #include "audio_internal.h"
 #include "bee_timing.h"
-#include "bee_bg_atlas.h"
+#include "bee_art.h"
 #include "bee_sfx_table.h"
 
 namespace bee_audio

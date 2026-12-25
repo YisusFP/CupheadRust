@@ -1,6 +1,6 @@
 #pragma once
 #include "bee_timing.h"
-#include "bee_bg_atlas.h"
+#include "bee_art.h"
 #include "render_isle2.h"
 #include <algorithm>
 #include <cmath>

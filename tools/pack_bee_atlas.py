@@ -82,6 +82,12 @@ def actors():
 
     a.group('Always')
     clip('Trail', 'bullet_trail_a')
+    # Tarjeta de derrota: una cara por fase (`BeeLevel.BossPortrait`: guardia, reina y avion). 100 pixeles por unidad.
+    faces = ['death_card_mugshot_' + x for x in ('beecop', 'queenbee', 'beeplane')]
+    for name in faces:
+        img, x, _, _, top = load_sprite(name, a.textures, a.sheets, 100)
+        a.images[name] = dict(name=name, img=img, w=img.width, h=img.height, ox=round(x * 100), oy=-round(top * 100))
+    a.add('Portrait', faces)
 
     a.group('GuardSet')
     clip('GuardMove', 'guard_move')
