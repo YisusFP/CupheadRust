@@ -2,6 +2,17 @@
 
 Actualizado el 19 de diciembre de 2026. Documento corto para retomar una sesión con cualquier asistente.
 
+## Base actual PSP (24 dic 2026 — fuente única)
+
+Para evitar mezclar builds viejos (`CupheadRustGU`, `CupheadRust` del 10 dic o las carpetas históricas `builds/psp-*`), la **única base de trabajo PSP** es:
+
+- **Código (`main`):** `163e766` es el código exacto del `EBOOT.PBP` instalado en `E:\PSP\GAME\CupheadRustDev` (24 dic 17:14, `3,392,476` B, SHA-256 `254f7a4e7bae2880`; Beppi a `65.58` FPS y `0` errores según `perf-resumen.csv`). `5722072` añade encima la exclusión de hojas `.bnd` en `gu.idx`.
+- **Assets unificados (`builds/psp/assets/`):** contiene ya los **77** archivos activos rescatados de la tarjeta PSP (`cards_v1.lz4`, `mm_foot_v1.{lz4,bnd}`, `mm_plane_v1.{lz4,bnd}`, `hud50.rgba`, `hud50_mm.rgba`, `isle_chunks_{0,3}.bin`, `mug/` ×22 y `ui_detail/` ×46), conservando los 7 bancos Isla 1 `.lz4`/`.bnd` más recientes de PC (ya traen `winscreen_*` dentro) y los `.gu` fuente de `clown`, `dragon_v1` y `trans_v1`. Se omitió `hq_head_v1_*.gu` (reemplazado por `head_v2`).
+  - `hud50.rgba` y `hud50_mm.rgba` **solo existían en la tarjeta PSP**; ahora también están respaldados en `builds/psp/assets/`.
+  - `builds/psp/assets/gu.idx` quedó en **`685 / 1024`** entradas (`379` omitidas por vivir en `devil_hd.bnd` o `clown.bnd`).
+- **Regla operativa:** trabajar siempre contra `main` + `builds/psp/assets/` + `builds/psp/EBOOT.PBP` / `builds/psp-dev/EBOOT.PBP`. **No** copiar archivos sueltos desde `builds/psp-*` ni tocar `isla1.dat`/`buttons.dat` al desplegar en `E:\PSP\GAME\CupheadRustDev`.
+- **Pendiente de tarjeta:** `E:\PSP\GAME\CupheadRustDev` no se ha actualizado todavía con `builds/psp-dev/EBOOT.PBP` (`5722072`), el `gu.idx` de `685` entradas ni los 7 bancos `.lz4`/`.bnd` con `winscreen_*`.
+
 ## Punto de partida
 
 La raíz de trabajo se obtiene con `git rev-parse --show-toplevel`. Revisar `git status` antes de editar y conservar el trabajo existente. Antes de tocar código, leer la sección "En curso" y las últimas entradas de [BITACORA_IA.md](BITACORA_IA.md).

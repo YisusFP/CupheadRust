@@ -43,6 +43,19 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-24 18:49 · Antigravity · Fijar base única PSP desde `CupheadRustDev`
+- Qué: comparación completa entre `E:\PSP\GAME\CupheadRustDev` y el repo (`builds/psp/assets/` + `builds/psp-dev/EBOOT.PBP`), copia de los `77` archivos activos que faltaban en PC (`25.39 MiB`), regeneración de `builds/psp/assets/gu.idx` (`685 / 1024`, `379` omitidas por `.bnd`) y registro de la base única en `PROJECT_STATE.md`.
+- Por qué: evitar que futuros asistentes mezclen carpetas viejas (`CupheadRustGU`, `CupheadRust` del 10 dic o las ~28 subcarpetas `builds/psp-*`).
+- Archivos: `PROJECT_STATE.md`, `BITACORA_IA.md` (y `builds/psp/assets/`, fuera de git).
+- Decisiones:
+  - Código: el `EBOOT.PBP` de la PSP (`17:14`, SHA-256 `254f7a4e7bae2880`) ya coincide con `163e766`; no hubo regresión que deshacer y `5722072` solo agrega la limpieza de `gu.idx`.
+  - Assets: se rescataron `cards_v1.lz4`, `mm_foot_v1.{lz4,bnd}`, `mm_plane_v1.{lz4,bnd}`, `isle_chunks_{0,3}.bin`, `mug/` (22), `ui_detail/` (46) y `hud50.rgba`/`hud50_mm.rgba` (que solo existían en la tarjeta). Se omitió `hq_head_v1_*.gu` (legado). Se conservaron en PC los 7 `.lz4`/`.bnd` de Isla 1 que ya incluyen `winscreen_*` y los `.gu` fuente de `clown`, `dragon_v1` y `trans_v1`.
+- Descartado: sobrescribir los 7 `.lz4`/`.bnd` de PC con los del 17 dic de la tarjeta (provocaría el tirón de `1.08 s` de `winscreen_atlas_0.gu` visto en `perf-resumen.csv`).
+- Verificado: `clown.lz4` tiene `0` diferencias de cabecera entre tarjeta y PC; `builds/psp/assets/gu.idx` validado en `685` entradas (`379` omitidas); `E:\` no fue modificado.
+- Estado: integrado en `main` (sin push).
+- Pendiente: actualizar `E:\PSP\GAME\CupheadRustDev` (`EBOOT.PBP` + `gu.idx` + 7 bancos `.lz4`/`.bnd` con `winscreen_*`, respetando `isla1.dat`/`buttons.dat`) cuando Yisus lo indique. Falta revisar también los 7 WAV que pesan +5,766 B en la tarjeta (probable cabecera/metadata de ffmpeg).
+
+
 ## 2026-12-24 18:24 · Antigravity · Excluir hojas en `.bnd` de `gu.idx` (PSP)
 - Qué: `pack.py` ya no mete en `assets/gu.idx` las hojas que ya viven dentro de `devil_hd.bnd` ni las exclusivas de jefe dentro de `clown.bnd`/`.lz4` (`BOSS_PACKED`). `DevilBank::header_of()` y `hdBank.find()` resuelven la cabecera `GU01` en `load_sprite()` antes del fallback `fopen`.
 - Por qué: la tarjeta Dev estaba en `1014/1024` entradas en `gu.idx` (con `catalog[1024]` fijo: si pasa de `1024`, `readCatalog()` devuelve `false` y deja el catálogo en `0`). Beppi aportaba `64` entradas en el índice aunque `0` archivos `clown*.gu` estaban sueltos en la tarjeta.
