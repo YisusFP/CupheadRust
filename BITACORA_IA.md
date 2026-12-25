@@ -43,6 +43,17 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-24 20:03 · Antigravity · Actualización de documentación y avisos en reportes históricos
+- Qué: revisión de toda la documentación del repositorio; actualización de datos verificables al 24 dic (`960/960` pruebas en `core`, `970/970` en `sim_chlvl`, `61` pruebas Python de `chlvl`/editor, Islas 2–3, `LevelKit`, optimizaciones PSP actuales y `Cuphead Port` sincronizado en `E:\PSP\GAME\CupheadRustDev`) y avisos claros al inicio de los cuadernos/reportes históricos cuyas mediciones de hardware no corresponden al build actual.
+- Por qué: evitar confusión en GitHub con pruebas y mediciones tomadas en etapas previas del desarrollo.
+- Archivos: `PROJECT_STATE.md`, `ROADMAP.md`, `HERRAMIENTAS.md`, `PSP_RENDIMIENTO.md`, `OPTIMIZATIONS.md`, `MAPA.md`, `docs/GEMINI.md`, `docs/PLAN_AVION.md`, `installer/README.md`, `platforms/android/README.md`, `tools/psp_live.md`, `tools/psp_me/README.md`, `tools/panel/GUIA.txt`, `BITACORA_IA.md`.
+- Decisiones: no insertar comentarios dentro de los `.csv` (`PSP_MEDICIONES.csv`, `PSP_60HZ.csv`, `PSP_AUDITORIA.csv`, `PSP_DEVGE.csv`, `tools/audit_isle.csv`) ni en `installer/manifests/*.txt` porque las herramientas y `Setup.cs` los parsean línea por línea; su carácter histórico queda documentado en los `.md` que los enlazan.
+- Descartado: inventar cifras de FPS en consola para el paquete del 24 dic; donde falta re-medir en la PSP-1000 se indica explícitamente arriba del documento.
+- Verificado: `cargo test --offline --release --lib` (`960/960`), `cargo test --offline --release --example sim_chlvl` (`970/970`), `python -m unittest tools/test_chlvl.py tools/test_level_editor.py` (`61` pruebas, `59` OK, `2` omitidas) y `git diff --check` limpio.
+- Estado: integrado en `main`.
+- Pendiente: nada.
+
+
 ## 2026-12-24 18:49 · Antigravity · Fijar base única PSP desde `CupheadRustDev`
 - Qué: comparación completa entre `E:\PSP\GAME\CupheadRustDev` y el repo (`builds/psp/assets/` + `builds/psp-dev/EBOOT.PBP`), copia de los `77` archivos activos que faltaban en PC (`25.39 MiB`), regeneración de `builds/psp/assets/gu.idx` (`685 / 1024`, `379` omitidas por `.bnd`) y registro de la base única en `PROJECT_STATE.md`.
 - Por qué: evitar que futuros asistentes mezclen carpetas viejas (`CupheadRustGU`, `CupheadRust` del 10 dic o las ~28 subcarpetas `builds/psp-*`).

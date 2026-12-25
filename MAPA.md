@@ -1656,13 +1656,12 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [docs/GEMINI.md](docs/GEMINI.md)
 - [docs/PLAN_AVION.md](docs/PLAN_AVION.md)
 
-## R13 · Carga de PSP
+## R13 · Carga de PSP (histórico)
 
 - [loading.cpp](platforms/psp/loading.cpp) anima el reloj durante la lectura.
 - [loading.h](platforms/psp/loading.h) limita la animación al periodo entre listas GU.
 - [pack_hourglass.py](platforms/psp/pack_hourglass.py) convierte los 53 cuadros de la fuente común.
-- [isla1-r13-sha256.txt](installer/manifests/isla1-r13-sha256.txt) verifica los archivos del paquete PSP.
-- [isla1-r14-sha256.txt](installer/manifests/isla1-r14-sha256.txt) verifica el paquete con la protección al calcular el progreso de derrota.
+- [isla1-r13-sha256.txt](installer/manifests/isla1-r13-sha256.txt) y [isla1-r14-sha256.txt](installer/manifests/isla1-r14-sha256.txt) son manifiestos históricos de las entregas `R13`/`R14` (previos a `.bnd`, `devil_hd.bnd`, Beppi en PSP y la reducción de `gu.idx`).
 
 ## Android ARM64
 
@@ -1734,6 +1733,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [Control de versiones y evidencia](OPTIMIZATIONS.md#registro-de-versiones) describe cómo registrar una entrega.
 
 ## Auditoría de la Isla 1
+
+> Nota: `tools/audit_isle.csv` conserva los umbrales base medidos el 17 de diciembre de 2026 para Isla 1 (sigue ejecutable cuando están presentes las trazas locales en `core/src/tests/traces/`). En conjunto, la suite `cargo test --offline --release --lib` verifica hoy `960` pruebas en Islas 1–3 (`970` en `--example sim_chlvl`).
 
 - `tools/audit_isle.py` ejecuta el replay asistido y compara los estados lógicos de los jefes con las capturas de Steam. Desde la raíz, ejecuta `python tools/audit_isle.py ../sesiones/AAAA-MM-DD/auditoria-isla` con Python 3.10 o posterior y las trazas locales en `core/src/tests/traces/`. Usar una carpeta distinta para conservar cada medición.
 - `tools/audit_isle.csv` fija los mínimos de coincidencias por captura, el tipo de fuente y los totales esperados. Revisar cualquier cambio de referencia contra Steam antes de actualizar la tabla. Los mínimos de proyectiles están en `MIN_LIVE` dentro de `core/src/tests/golden_shots_live.rs`.

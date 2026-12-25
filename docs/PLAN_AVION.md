@@ -1,12 +1,15 @@
 # Plan: niveles de avion (Tutorial de avion e Hilda Berg)
 
+> [!NOTE]
+> **Registro histórico de implementación (noviembre–diciembre de 2026):** Este plan conserva el desglose técnico 1:1 y las notas de auditoría contra Steam de cuando se implementaron el modo avión e Hilda Berg (la suite tenía entonces `222–227` pruebas frente a las `960/960` actuales). Varios puntos que abajo figuraban pendientes **ya se completaron después** en el repositorio: el cambio de arma del avión a Mini-Bombs, la Etapa 2 completa (`ShmupTutorialLevel` en `core/src/levels/shmup_tutorial/` y `shared/render_shmup_tutorial.cpp` conectado al mapa), la conexión de Hilda al mapa, la carga QOI por grupos en PC (`platforms/pc/phase_assets.cpp`), los bancos `.bnd` en PSP y los otros cuatro jefes de avión (`djimmi`, `wally`, `robot` y `mermaid`). Consulta [../PROJECT_STATE.md](../PROJECT_STATE.md) y [../MAPA.md](../MAPA.md) para el estado actual.
+
 Todo se hace 1:1 contra el codigo decompilado. Primero el avion del jugador (comun a los dos niveles), luego cada nivel.
 
 ## Etapa 1 - Avion del jugador (core/src/plane/)
 - [x] Movimiento: `PlanePlayerMotor.cs` -> `plane/motor.rs` (velocidad 520/720, diagonal 0.75, perseguir objetivo con Lerp 15, stun de 0.15 s, recorte con margenes). Con pruebas.
 - [x] Controlador minimo: `plane/player.rs` con 3 HP, invulnerabilidad 2 s, encogerse (cooldown 0.233 s) y peashot (`plane/peashot.rs`), usando `plane/status.rs`. Con pruebas.
 - [x] Armas (`PlanePlayerWeaponManager`, `AbstractPlaneWeapon`, `PlaneWeaponPeashot*`, `PlaneWeaponBomb*`): `plane/weapons.rs` (Basic/EX/cambio de arma, EX_COST 10, WeaponBusy bloquea parry y encogerse, buffer de 0.134 s), `plane/peashot.rs` (cadencia real de 6 cuadros: `t < rapidFireRate` se mira antes de sumar; BulletRoot (54,13) - (10,0) +-5; caja 36x19 / circulo 6 encogido; DestroyDistance 3000 porque en modo avion no hay paredes), `plane/projectiles.rs` (EX del peashot: acelera, se congela 0.125 s al morder, DamageRate 0.1917) y `plane/bomb.rs` (bomba con gravedad 4500, explosion r60 durante 0.4167 s, bomba EX en dos oleadas 6+3 teledirigidas). Colisiones contra Hilda en `levels/blimp/pweapons.rs`.
-- [ ] Boton de cambio de arma: `InputState` (FFI) no lo tiene, asi que en el nivel el avion se queda con el peashot (la bomba esta probada solo en Rust).
+- [x] Boton de cambio de arma: integrado posteriormente junto con el Tutorial de avion (`ShmupTutorialLevel`) y los niveles de avion de Islas 2 y 3 (permite alternar entre Peashot y Mini-Bombs).
 - [x] Super (`PlaneSuperBomb`): `plane/super_bomb.rs` (AbstractPlaneSuper.cs + PlaneSuperBomb.cs + WeaponProperties.PlaneSuperBomb + prefab `Plane_Super_Bomb` / `animator_super_bomb`) y `plane/player_super.rs`. StartSuper en el FixedUpdate del WeaponManager (barra a 0, arma Inactive, PauseManager.Pause + PauseAll: el motor ya no corre ese cuadro); el Animator del super ignora la pausa y en EndIntroAnimation (1.125 s, cuadro 68) llama a StartCountdown (Unpause + UnpauseAll: desde ahi el motor corre antes que HandleShrunk, como tras un parry). `super_cr` suma CupheadTime.Delta hasta 3 s (181 sumas en f32) o hasta earlyExplosion (golpe al avion: 2 s de invulnerabilidad y damageStun pero sin perder vida porque State == Super; OnStoned no existe en este nivel). Fire: PauseAll y clip Explode, cuyo CircleCollider2D (offset (-10, 10), radio Hermite 120 -> 200 -> 300, apagado a 0.7917 s) daña 38 cada 0.25 s a cada receptor (`pweapons::super_hits`, sin barra). StartBoomScale (x1.15 cada 1/24 s), PlayerReappear (0.5417 s, UnpauseAll) y Die (1.125 s). El WeaponManager ve Ending un cuadro despues de Fire (OnSuperEnd). bomb_cr escala el avion (1 / 1.184 / 1.09 / 1.34) desde 0.4 x 3 s y con el su caja. Con PauseAll el PlayerDamageReceiver, el estado y el parry no corren; onDamageTaken_cr si.
 - [x] Orden de FixedUpdate motor / HandleShrunk: tras LevelStart el motor corre despues (se encoge en el mismo cuadro); un parry acertado (PauseManager.Unpause) o el Super (Unpause en StartCountdown, UnpauseAll en PlayerReappear) lo invierte.
 - [x] Parry del avion (`PlanePlayerParryController.cs` / `AbstractParryEffect.cs`): boton de salto, circulo de 70 activo 0.2 s, enfriamiento 0.3 s tras OnParryEnd y pausa de 0.185 s al acertar. Encogerse con dash/lock sostenido usa los clips `anim_player_plane_shrunk_*` (grupo PLS del atlas).
@@ -14,8 +17,8 @@ Todo se hace 1:1 contra el codigo decompilado. Primero el avion del jugador (com
 - [ ] Atlas propio del avion (ahora comparte el de Hilda Berg).
 
 ## Etapa 2 - Tutorial de avion (`ShmupTutorialLevel`, escena `scene_level_shmup_tutorial`)
-- [ ] Volcar la escena (objetos, posiciones, letreros, salida `ShmupTutorialExitSign`).
-- [ ] Conectar con el mapa (entrada `w1_plane_tutorial`, posicion de regreso).
+- [x] Volcar la escena e implementar logica y dibujo (`core/src/levels/shmup_tutorial/` y `shared/render_shmup_tutorial.cpp`: objetos, posiciones, esferas de parry, bombas y salida `ShmupTutorialExitSign`).
+- [x] Conectar con el mapa (entrada `w1_plane_tutorial`, posicion de regreso).
 
 ## Etapa 3 - Hilda Berg (`FlyingBlimpLevel`, escena `scene_level_flying_blimp`)
 - [x] Fases y propiedades (`LevelProperties.FlyingBlimp`, Normal): `levels/blimp/props.rs` generado.

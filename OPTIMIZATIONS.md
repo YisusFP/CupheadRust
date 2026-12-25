@@ -1,7 +1,7 @@
 # Optimizaciones y evidencia · PSP-1000
 
-> [!NOTE]
-> Documento histórico del 16–17 de diciembre de 2026. Para las mediciones y decisiones más recientes (18–19 dic: Bosque, Árbol, DLZ2, Media Engine, 30/25/20 MHz y estabilidad a 222/333 MHz), consulta [PSP_RENDIMIENTO.md](PSP_RENDIMIENTO.md) y [PSP_MEDICIONES.csv](PSP_MEDICIONES.csv).
+> [!IMPORTANT]
+> **Documento histórico / desactualizado frente al build actual (16–17 de diciembre de 2026):** Este registro conserva las primeras pruebas de caché volátil y calidad gráfica en PSP-1000. Varios detalles técnicos aquí descritos ya fueron superados en el código actual (por ejemplo, `hq_head_v1` de 10 páginas fue reemplazado por `head_v2` y el banco unificado `devil_hd.bnd` de 315 hojas; el render pasó a triple búfer; los bancos `.lz4` usan ahora franjas `.bnd` y recorte por `occlusion.h`; y las pantallas `winscreen_*` ya van dentro de los bancos de nivel). Para mediciones posteriores del 18–20 dic consulta [PSP_RENDIMIENTO.md](PSP_RENDIMIENTO.md) y para el estado vigente consulta [PROJECT_STATE.md](PROJECT_STATE.md) y [BITACORA_IA.md](BITACORA_IA.md).
 
 ## Cómo leer los números
 
