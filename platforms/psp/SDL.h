@@ -48,6 +48,13 @@ inline int SDL_SetRenderDrawBlendMode(SDL_Renderer* r, SDL_BlendMode m) { r->mod
 inline int SDL_SetRenderDrawColor(SDL_Renderer* r, Uint8 a, Uint8 b, Uint8 c, Uint8 d) {
     r->color={a,b,c,d}; return 0;
 }
+// Lo que piden solo los dibujos compartidos con version de PSP (render_djimmi*).
+bool gu_mugman();
+void gu_dunes(float shade);
+void gu_lamp_sprite(SDL_Texture*,const SDL_Rect& src,const SDL_FRect& dst,const Uint8* lamp,float shade);
+// `n` cuadrilateros (cuatro puntos de pantalla cada uno) con la imagen que da el mapa {u=ax+by+c, v=dx+ey+f}.
+void gu_mapped_quads(SDL_Texture*,const SDL_FPoint*,int n,const float* map,bool solid);
+// Triangulos sueltos con o sin textura, o un cuadrilatero liso con indices.
 int SDL_RenderGeometry(SDL_Renderer*,SDL_Texture*,const SDL_Vertex*,int,const int*,int);
 int SDL_RenderClear(SDL_Renderer*);
 int SDL_RenderCopyExF(SDL_Renderer*,SDL_Texture*,const SDL_Rect*,const SDL_FRect*,float,const SDL_FPoint*,SDL_RendererFlip);

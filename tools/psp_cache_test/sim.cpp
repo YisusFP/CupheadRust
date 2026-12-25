@@ -37,7 +37,7 @@ void* sceKernelGetBlockHeadAddr(int i){return blk[i];}int sceKernelFreePartition
 void sceKernelDelayThread(int){}
 static const void* lastTex;static const void* lastClut;
 void sceGuClutLoad(int,const void*p){lastClut=p;}void sceGuTexImage(int,int,int,int,const void*p){lastTex=p;}
-void gu_kick(){}void gu_bind(const SDL_Texture*,const void*image,const uint32_t*palette){sceGuClutLoad(32,palette);sceGuTexImage(0,0,0,0,image);}
+void close_loop_film(){}void gu_kick(){}void gu_bind(const SDL_Texture*,const void*image,const uint32_t*palette){sceGuClutLoad(32,palette);sceGuTexImage(0,0,0,0,image);}
 namespace perf{Times frame;static unsigned fstart;unsigned hud_frame_us(){return sceKernelGetSystemTimeLow()-fstart;}}
 int platforming_intro_frame(const GameState*){return -1;}
 // ---- reference

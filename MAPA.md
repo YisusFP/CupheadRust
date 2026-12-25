@@ -2148,6 +2148,15 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `shared/render_djimmi_props.h` — columnas, sarcófago, pirámides, rayos, sombrero, proyectiles y sus efectos.
 - `shared/render_djimmi_masks.h` — el espacio que se ve por los huecos y el borde difuminado del sarcófago (las máscaras de Unity).
 - `platforms/pc/jpeg_loop.{h,cpp}` — fondo animado de pantalla completa en JPEG, decodificado en un hilo mientras se juega.
+- `shared/render_djimmi_card.h` — tarjeta de derrota de Djimmi: cara, frase y marcas de cada fase.
+- `platforms/psp/pack_djimmi.py` — rehace las hojas de Djimmi para PSP, ordenadas por fase. Escribe `djimmi.bnd`, `djimmi_super.bnd`, `djimmi.tab` y `djimmi_sheets.h`.
+- `platforms/psp/pack_djimmi_dunes.py` — el desierto de Djimmi en DXT (`djimmi_dunes.bin`).
+- `platforms/psp/djimmi_sheets.h` — generado: páginas, escalas y sombras de Djimmi en PSP.
+- `platforms/psp/djimmi_stage.h` — Djimmi en PSP: carga, cambio de fase y qué hojas descomprimir en cada momento.
+- `platforms/psp/djimmi_voices.h` — generado por `pack_sfx.py`: sonidos de Djimmi y del avión en `fight14.bin`.
+- `platforms/psp/dune_film.h` — lee el desierto de la tarjeta en bucle, unos cuadros por delante.
+- `platforms/psp/phase_bank.h` — hojas de un jefe por turnos: lo fijo más dos sitios que se alternan entre fases.
+- `platforms/psp/phase_plan.h` — qué hojas van en cada fase; lo usan `phase_bank.h` y el jefe.
 - `tools/pack_djimmi_atlas.py` — sprites por fase y fondo.
 - `tools/pack_djimmi_dunes.py` — los 288 cuadros del desierto.
 - `tools/pack_djimmi_audio.py` — música y 96 efectos de Djimmi.

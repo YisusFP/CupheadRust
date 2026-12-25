@@ -203,12 +203,14 @@ static const Fight fights[]={
     {"Die House","dicegate_full",game_init_dice_gate},
     {"Beppi the Clown","clown",game_init_clown},
     {"Baroness Von Bon Bon","baroness",game_init_baroness},
+    {"Djimmi the Great","djimmi",game_init_djimmi},
 };
 #include "quick_setup.h"
 // Lo que ofrece la practica. Los demas numeros de `fights` los pide la campana (campaign.cpp).
-constexpr int listed[]={0,1,2,3,4,5,6,7,11,12};
+constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13};
 constexpr int total=sizeof(listed)/sizeof(*listed);
 constexpr bool run_gun(int choice){return choice==6 || choice==7;}
+constexpr bool in_plane(int choice){return choice==4 || choice==13;}
 static GameState state;
 #include "power_lab.h"
 #include "psp_options.h"
@@ -229,7 +231,7 @@ static bool selector_step(int& choice,unsigned edge){
         return false;
     }
     if(edge&(PSP_CTRL_CIRCLE|PSP_CTRL_SELECT)){setupOpen=false;return false;}
-    const bool plane=choice==4, run=run_gun(choice);
+    const bool plane=in_plane(choice), run=run_gun(choice);
     const int count=plane?5:7;
     if(edge&PSP_CTRL_UP)setupRow=(setupRow+count-1)%count;
     if(edge&PSP_CTRL_DOWN)setupRow=(setupRow+1)%count;
@@ -280,13 +282,13 @@ static void menu_frame(int choice) {
         row(setupRow==1,"Personaje",q.mug?"Mugman":"Cuphead");
         if(run_gun(choice))row(setupRow==2,"Monedas recogidas",q.coins?"Todas":"Ninguna");
         else row(setupRow==2,"Dificultad",modes[q.difficulty]);
-        if(choice==4)row(setupRow==3,"Bomba del avion",q.bombs?"Si":"No");
+        if(in_plane(choice))row(setupRow==3,"Bomba del avion",q.bombs?"Si":"No");
         else {
             row(setupRow==3,"Arma A",shots[q.primary]);
             row(setupRow==4,"Arma B",q.secondary==255?"Ninguna":shots[q.secondary]);
         }
-        row(setupRow==(choice==4?4:5),"Amuleto",charms[q.charm]);
-        if(choice!=4)row(setupRow==6,"Super",q.super?"Rayo":"Ninguno");
+        row(setupRow==(in_plane(choice)?4:5),"Amuleto",charms[q.charm]);
+        if(!in_plane(choice))row(setupRow==6,"Super",q.super?"Rayo":"Ninguno");
     }
     const char* status="";
 #ifdef CUPHEAD_LIVE

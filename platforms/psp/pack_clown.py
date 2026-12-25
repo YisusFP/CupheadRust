@@ -164,6 +164,7 @@ def palette_of(pixels):
         # Unused entries go where the error is largest.
         idle = np.flatnonzero(total == 0)
         if len(idle):
+            idle = idle[:len(points)]  # Una hoja con menos colores que huecos.
             error = ((points - centres[near]) ** 2).sum(1) * weight
             centres[idle] = points[np.argsort(-error)[:len(idle)]]
         centres[0] = 0

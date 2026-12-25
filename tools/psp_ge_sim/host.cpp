@@ -36,7 +36,7 @@ static unsigned libre=2707968,tam[9999];static void*blk[9999];static int nb=1,ni
 unsigned sceKernelMaxFreeMemSize(){return libre;}
 int sceKernelAllocPartitionMemory(int,const char*n,int,unsigned b,void*){b=(b+255)&~255u;if(b>libre)return -1;libre-=b;tam[nb]=b;blk[nb]=memalign(64,b);if(getenv("MEMO"))printf("mem %s %u libre %u\n",n,b,libre);return nb++;}
 void*sceKernelGetBlockHeadAddr(int i){return blk[i];}int sceKernelFreePartitionMemory(int i){libre+=tam[i];free(blk[i]);return 0;}
-unsigned usado_heap(){static unsigned extra=0;unsigned v[]={5110712,6608888,5110712,5110712,5110712,6608888,2449016,4889576,6016000};return v[nivelg>=12?8:nivelg]+(extra+=262144)-262144;}
+unsigned usado_heap(){static unsigned extra=0;unsigned v[]={5110712,6608888,5110712,5110712,5110712,6608888,2449016,4889576,6016000,5355268};return v[nivelg==14?9:nivelg>=12?8:nivelg]+(extra+=262144)-262144;}
 void sceKernelDelayThread(int n){clk+=n;}
 static unsigned fstart_,cuadro_;unsigned gu_ticks_total(){return cuadro_;}
 // Pantalla simulada: comprueba que nunca se dibuje en el bufer visible ni en el que espera su refresco.
@@ -51,7 +51,7 @@ void reloj(unsigned n){clk+=n;}
 bool psp_sync=true,psp_full_fonts=true;void anticipate_card(){}void anticipate_results(const GameState&){}
 bool lab_vfpu=false;int lab_margin=0;unsigned lab_tail=0;
 void gu_begin();void gu_draw(const GameState&);void gu_level(uint8_t);void gu_present(const char*,const char*,bool);void gu_character(bool);void gu_init();void cache_expand();void warm_tree_weapons();bool live_expand_level(unsigned);void gu_count_tick(unsigned);
-static void bajar(GameState&,int);extern "C" void clown_debug_hurt(GameState*,float);extern "C" void baroness_debug_hurt(GameState*,float);void gu_upcoming(const GameState*);
+static void bajar(GameState&,int);extern "C" void clown_debug_hurt(GameState*,float);extern "C" void baroness_debug_hurt(GameState*,float);extern "C" void djimmi_debug_step(GameState*,float);void gu_upcoming(const GameState*);
 static void drive(GameState&s,InputState&i,int f,unsigned m){
  if(m==1&&s.intro_state==INTRO_STATE_FIGHT&&s.level_id==1){if(s.enemy.hp>40)s.enemy.hp-=.35f;else if(f%4==0&&s.enemy.hp>1)s.enemy.hp-=.05f; if(s.devil.boss_state>=6&&!s.devil.underground){i.move_x=s.x>0?-1:1;if(fabsf(s.x)<30)i.move_x=0;i.jump_pressed=false;}}
  if(m==1&&s.level_id==5&&f>400){bajar(s,f);}
@@ -59,6 +59,11 @@ static void drive(GameState&s,InputState&i,int f,unsigned m){
   static const float estancia[]={14,14,16,30};ClownView v;if(clown_view(&s,&v)&&!v.dead&&v.transition<=0&&v.phase_t>estancia[v.stage])clown_debug_hurt(&s,50);}
  if(m==1&&s.level_id==LEVEL_BARONESS){ // Baronesa: 12 s por minijefe y 25 de persecucion.
   static float vivo=0;static BaronessView v;if(baroness_view(&s,&v)&&!v.dead){if(v.boss_id||v.stage==1||v.stage==3)vivo+=1/60.f;else vivo=0;if(vivo>(v.stage==3?25:12))baroness_debug_hurt(&s,v.stage==3?2:50);}}
+ if(s.level_id==LEVEL_DJIMMI){ // Djimmi: lo mismo. SALTO=1 busca la ruta del titere pequeno (encogido al salir del cofre).
+  DjimmiView v;if(!djimmi_view(&s,&v))return;static const float estancia[]={99,26,99,16,24,99,99,99,26,99,99,30,99};static bool salto=getenv("SALTO");
+  i.dash_held=salto&&v.stage<=DJIMMI_MORPH;i.move_x=(f/110)%2?1:-1;i.move_y=(f/70)%2?1:-1;i.jump_pressed=f%50==0;if(s.x>0)i.move_x=-1;
+  const float meta=v.stage<DJIMMI_PILLARS?v.thresholds[0]:v.stage<DJIMMI_MORPH?v.thresholds[1]:v.stage<DJIMMI_GIANT?v.thresholds[2]:-1;
+  djimmi_debug_step(&s,m==1&&v.stage_t>estancia[v.stage]&&v.hp>v.max_hp*meta?v.stage==DJIMMI_PILLARS?.001f:8.f:0.f);}
 }
 extern "C" void blimp_debug_set_hp(GameState*,float);
 static void bajar(GameState&s,int f){static float hp=-1;if(hp<0)hp=s.enemy.hp;if(f%30==0&&hp>5){hp=min(hp,s.enemy.hp)-8;blimp_debug_set_hp(&s,hp);}}
@@ -67,20 +72,20 @@ static void shot(const char*n){FILE*f=fopen(n,"wb");fprintf(f,"P6 480 272 255\n"
 int main(int c,char**a){
  if(c<5){puts("sim nivel cuadros cada salida [modo] [fotos]   (ver run.sh)");return 1;}if(chdir(getenv("CARPETA")?getenv("CARPETA"):"/home/claude/gsim/run"))return 1;
  int level=atoi(a[1]),frames=atoi(a[2]),every=atoi(a[3]);const char*out=a[4];nivelg=level;unsigned mode=c>5?atoi(a[5]):0;
- void(*init[])(GameState*,uint32_t)={psp_core_init,game_init_devil,game_init_slime,game_init_frogs,game_init_flower,game_init_blimp,game_init_forest,game_init_tree,0,0,0,0,game_init_clown,game_init_baroness};
+ void(*init[])(GameState*,uint32_t)={psp_core_init,game_init_devil,game_init_slime,game_init_frogs,game_init_flower,game_init_blimp,game_init_forest,game_init_tree,0,0,0,0,game_init_clown,game_init_baroness,game_init_djimmi};
  if(getenv("LIBRE"))libre=atoi(getenv("LIBRE"));
  static GameState s;init[level](&s,getenv("SEMILLA")?atoi(getenv("SEMILLA")):12345);if(s.level_id!=level){printf("nivel %d\n",s.level_id);return 1;}
  if(getenv("DIFICULTAD"))game_set_difficulty(&s,atoi(getenv("DIFICULTAD")));gu_upcoming(&s);
- if(level!=5)game_set_weapon(&s,1,0);if(getenv("SUPER"))game_set_super(&s,1);
+ if(level!=5&&level!=14)game_set_weapon(&s,1,0);if(getenv("SUPER"))game_set_super(&s,1);
  extern void gu_toggle_far();if(getenv("COMPLETOS"))gu_toggle_far();
- extern void gu_toggle_culling();if(getenv("SINRECORTE")&&atoi(getenv("SINRECORTE")))gu_toggle_culling();{extern void register_cache_power_callback();register_cache_power_callback();}gu_init();cache_expand();gu_character(getenv("MUGMAN")!=nullptr);gu_level(level);live_expand_level(level);if(level>=6)warm_tree_weapons();
+ extern void gu_toggle_culling();if(getenv("SINRECORTE")&&atoi(getenv("SINRECORTE")))gu_toggle_culling();{extern void register_cache_power_callback();register_cache_power_callback();}gu_init();cache_expand();gu_character(getenv("MUGMAN")!=nullptr);gu_level(level);live_expand_level(level);if(level==6||level==7)warm_tree_weapons();
  char p[200];snprintf(p,200,"%s.csv",out);FILE*csv=fopen(p,"w");fprintf(csv,"f,x,phase,sub,px,empty,opaque,noblend,texblocks,sprites,calls\n");
  snprintf(p,200,"%s.raw",out);FILE*raw=fopen(p,"wb");float lastx=0;int stuck=0;
  for(int f=0;f<frames;f++){
   InputState i{};bool fight=s.intro_state==INTRO_STATE_FIGHT;
-  if(fight){i.shoot_held=true;if(level>=6&&level!=13){i.move_x=1;if(fabsf(s.x-lastx)<1.f)stuck++;else stuck=0;lastx=s.x;if(stuck>5||f%70<2){i.jump_pressed=f%35==0;i.jump_held=true;}if(f%45==0)i.dash_pressed=true;}
-   else if(level==5){i.move_x=0;i.move_y=(f/60)%2?1:-1;if(f<900)i.move_y=0;}else{i.move_x=(f/90)%2?1:-1;if(f%80==0)i.jump_pressed=true;i.jump_held=f%80<20;}}
-  if(level>=6&&level!=13&&stuck>90){s.x+=120;s.y+=420;s.grounded=false;stuck=0;}
+  if(fight){i.shoot_held=true;if(level>=6&&level<13){i.move_x=1;if(fabsf(s.x-lastx)<1.f)stuck++;else stuck=0;lastx=s.x;if(stuck>5||f%70<2){i.jump_pressed=f%35==0;i.jump_held=true;}if(f%45==0)i.dash_pressed=true;}
+   else if(level==14){}else if(level==5){i.move_x=0;i.move_y=(f/60)%2?1:-1;if(f<900)i.move_y=0;}else{i.move_x=(f/90)%2?1:-1;if(f%80==0)i.jump_pressed=true;i.jump_held=f%80<20;}}
+  if(level>=6&&level<13&&stuck>90){s.x+=120;s.y+=420;s.grounded=false;stuck=0;}
   drive(s,i,f,mode);
   if(getenv("ALTERNA")&&f%atoi(getenv("ALTERNA"))==0)gu_toggle_far();
   if(getenv("SUPER")&&fight){s.super_meter=50;i.ex_pressed=f%200==0;}
@@ -93,7 +98,7 @@ int main(int c,char**a){
      if(f+every>=frames||s.x>24500)printf("RESUMEN n%d cuadros %d: pantallas %.2f -> %.2f  quads %.0f -> %.0f  peor dif %d, px>3: %d\n",level,N,SB/N/130560,SA/N/130560,SR/N,SQ/N,MX,BG);k=c1;}
    if(getenv("HILDA")&&level==5){BlimpView v;blimp_view(&s,&v);static int la=-1,ma=-1,l1=-1;int m=v.moon_started?v.moon_anim:-1;if(v.lady_anim!=la||m!=ma||v.l1!=l1){printf("%d jefa %d luna %d nube %d hp %.0f miss %u copia\n",f,v.lady_anim,m,v.l1,v.hp,perf::frame.misses);la=v.lady_anim;ma=m;l1=v.l1;}}
    {extern unsigned hud_fallos();static FILE*mf=getenv("FALLOS")?fopen(getenv("FALLOS"),"w"):nullptr;if(mf){BlimpView v;blimp_view(&s,&v);fprintf(mf,"%d,%u,%u,%d,%d,%d\n",f,perf::frame.misses,hud_fallos(),v.lady_anim,v.moon_started?v.moon_anim:-1,v.l1);}}
-   ClownView cv={};if(level==12)clown_view(&s,&cv);static BaronessView bv;if(level==13)baroness_view(&s,&bv);int ph=level==1?s.devil.boss_state:level==12?cv.stage:level==13?bv.stage*10+bv.boss_id+(bv.dead?100:0):s.enemy.phase,sb=level==1?s.devil.sub_phase:0;
+   ClownView cv={};if(level==12)clown_view(&s,&cv);static BaronessView bv;if(level==13)baroness_view(&s,&bv);DjimmiView dv={};if(level==14)djimmi_view(&s,&dv);int ph=level==1?s.devil.boss_state:level==12?cv.stage:level==13?bv.stage*10+bv.boss_id+(bv.dead?100:0):level==14?dv.stage:s.enemy.phase,sb=level==1?s.devil.sub_phase:0;
    if(keep)fprintf(csv,"%d,%.0f,%d,%d,%u,%u,%u,%u,%u,%u,%u\n",f,s.x,ph,sb,k.px,k.empty,k.opaque,k.noblend,k.texblocks,k.sprites,k.calls);
    if(f%every==0){for(int y=0;y<272;y++)fwrite(fb[y],4,480,raw);}
    if(getenv("ESTADOS")&&keep){snprintf(p,200,"%s_%05d.bin",out,f);FILE*t=fopen(p,"wb");fwrite(&s,1,sizeof s,t);fclose(t);}

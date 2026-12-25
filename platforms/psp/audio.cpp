@@ -121,6 +121,35 @@ static int16_t soft_limit_s16(int32_t x) {
     return (int16_t)((x < 0) ? -limited : limited);
 }
 
+// IMA ADPCM, con las tablas de pack_sfx.py: una cuarta parte de memoria por unos pocos ciclos por muestra.
+static void ima_decode(Voice &voice, int16_t *out, int count) {
+    static const int16_t steps[89] = {
+        7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107,
+        118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963,
+        1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894,
+        6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794,
+        32767};
+    static const int8_t moves[8] = {-1, -1, -1, -1, 2, 4, 6, 8};
+    int level = voice.level, index = voice.step;
+    for (uint32_t at = voice.pos_samples, end = at + (uint32_t)count; at < end; ++at) {
+        const int code = voice.clip->data[at >> 1] >> ((at & 1) * 4);
+        const int step = steps[index];
+        int move = step >> 3;
+        if (code & 4) move += step;
+        if (code & 2) move += step >> 1;
+        if (code & 1) move += step >> 2;
+        level += code & 8 ? -move : move;
+        if (level > 32767) level = 32767;
+        if (level < -32768) level = -32768;
+        index += moves[code & 7];
+        if (index < 0) index = 0;
+        if (index > 88) index = 88;
+        *out++ = (int16_t)level;
+    }
+    voice.level = (int16_t)level;
+    voice.step = (uint8_t)index;
+}
+
 static void mix_audio_samples(AudioEngine *eng, int16_t *out, int total_out) {
     int32_t accum[PSP_AUDIO_FRAMES * 2];
     if (total_out > PSP_AUDIO_FRAMES * 2) total_out = PSP_AUDIO_FRAMES * 2;
@@ -184,7 +213,7 @@ static void mix_audio_samples(AudioEngine *eng, int16_t *out, int total_out) {
         Voice &voice = eng->voices[v];
         if (!voice.active || !voice.clip || !voice.clip->data) continue;
         const int16_t *src = (const int16_t *)voice.clip->data;
-        uint32_t total_frames = voice.clip->len / 2;
+        uint32_t total_frames = voice.clip->samples();
         if (total_frames == 0) {
             voice.active = false;
             continue;
@@ -195,6 +224,8 @@ static void mix_audio_samples(AudioEngine *eng, int16_t *out, int total_out) {
             if (voice.pos_samples >= total_frames) {
                 if (voice.loop) {
                     voice.pos_samples = 0;
+                    voice.level = 0;
+                    voice.step = 0;
                 } else {
                     voice.active = false;
                     break;
@@ -202,7 +233,14 @@ static void mix_audio_samples(AudioEngine *eng, int16_t *out, int total_out) {
             }
             int avail = (int)(total_frames - voice.pos_samples);
             int chunk_frames = (avail < rem_frames) ? avail : rem_frames;
-            mix_q8_block_mono_to_stereo(accum + out_off, src + voice.pos_samples, chunk_frames * 2, (voice.vol_q8*eng->sfx_gain)>>8);
+            const int16_t *from = src + voice.pos_samples;
+            if (voice.clip->ima) {
+                static int16_t plain[PSP_AUDIO_FRAMES]; // Solo el hilo de mezcla.
+                if (chunk_frames > PSP_AUDIO_FRAMES) chunk_frames = PSP_AUDIO_FRAMES;
+                ima_decode(voice, plain, chunk_frames);
+                from = plain;
+            }
+            mix_q8_block_mono_to_stereo(accum + out_off, from, chunk_frames * 2, (voice.vol_q8*eng->sfx_gain)>>8);
             voice.pos_samples += (uint32_t)chunk_frames;
             out_off += chunk_frames * 2;
             rem_frames -= chunk_frames;
@@ -527,7 +565,7 @@ void audio_play_sfx_unlocked(AudioEngine *eng, const SoundClip *clip, float vol,
             break;
         }
         if (eng->voices[i].loop) continue;
-        uint32_t tot = (eng->voices[i].clip && eng->voices[i].clip->len >= 2) ? (eng->voices[i].clip->len / 2) : 1;
+        uint32_t tot = (eng->voices[i].clip && eng->voices[i].clip->samples()) ? eng->voices[i].clip->samples() : 1;
         if ((uint64_t)eng->voices[i].pos_samples * best_total >= (uint64_t)best_pos * tot) {
             best_pos = eng->voices[i].pos_samples;
             best_total = tot;

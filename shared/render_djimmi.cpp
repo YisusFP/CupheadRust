@@ -1,7 +1,9 @@
 #include "render_plane.h"
 #include "render_djimmi_boss.h"
 #include "render_djimmi_props.h"
+#ifndef __PSP__
 #include "djimmi_bg_atlas.h"
+#endif
 
 namespace
 {
@@ -11,8 +13,12 @@ namespace bg = djimmi_bg;
 constexpr plane_art::Clips PLANE = {PuffA, ShrinkFx, GrowFx, HitDust, HitSpark, ParrySpark,
                                     Bomb, Blast, BlastDust, Magnet, MagnetZap, MagnetPop, MagnetTrailA};
 
-// Segundos que lleva despierto el nivel cuando arranca su reloj.
-constexpr float AWAKE = .667f;
+// Primer clip de cada capa y en cuantos trozos va: las hojas de PSP son mas estrechas.
+#ifdef __PSP__
+constexpr int SKY = bg::SkyA0, SKY_PARTS = 4, MOUNTS = bg::MountA0, MOUNT_PARTS = 4, FOREST = bg::Forest0, FOREST_PARTS = 2;
+#else
+constexpr int SKY = bg::SkyA, SKY_PARTS = 2, MOUNTS = bg::MountA, MOUNT_PARTS = 2, FOREST = bg::Forest, FOREST_PARTS = 1;
+#endif
 
 struct Scenery
 {
@@ -21,29 +27,43 @@ struct Scenery
     const Sprite &dunes;
     float shade;
 
-    // ScrollingSprite: `clip` partido en `halves` mitades y, si `dark`, su version en sombra por encima.
-    void scroll(int clip, int halves, bool dark, float x, float y, float speed, float width) const
+    // ScrollingSprite: `clip` partido en `parts` trozos y, si `dark`, su version en sombra por encima.
+    void scroll(int clip, int parts, bool dark, float x, float y, float speed, float width) const
     {
         const float left = x + std::fmod(b.clock * speed, width);
         for (int copy = -2; copy <= 2; ++copy)
-            for (int part = 0; part < halves * (dark ? 2 : 1); ++part)
+#ifdef __PSP__
+            for (int part = clip; part < clip + parts; ++part)
+            {
+                const SpriteFrame &f = b.frame(part, 0, false);
+                const float at = left + copy * width + f.ox;
+                if (at > 640 || at + f.w < -640) continue;
+                if (dark) lamp_sprite(b, part, bg::lamps[bg::lamp_of(part)], shade, at - f.ox, y, 0);
+                else b.draw(f, at, y - f.oy, f.w + 2.f, f.h, false, 0, false, 0, 0);
+            }
+#else
+            for (int part = 0; part < parts * (dark ? 2 : 1); ++part)
             {
                 const SpriteFrame &f = b.frame(clip + part, 0, false);
                 const float at = left + copy * width + f.ox;
                 if (at > 700 || at + f.w < -700) continue;
-                if (part >= halves) blend(b, clip + part, shade);
+                if (part >= parts) blend(b, clip + part, shade);
                 // dos pixeles de solape: sin ellos el filtrado deja ver una raya donde se unen las copias
                 b.draw(f, at, y - f.oy, f.w + 2.f, f.h, false, 0, false, 0, 0);
-                if (part >= halves) blend(b, clip + part, 1);
+                if (part >= parts) blend(b, clip + part, 1);
             }
+#endif
     }
 
     // Background, de -10 a 3. La camara rodea el oasis: lo lejano va hacia la derecha.
     void far() const
     {
-        scroll(bg::SkyA, 2, false, 616, 186, 325, 3900);
-        scroll(bg::MountA, 2, true, 0, 95, 300, 2775);
-        scroll(bg::Forest, 1, true, 0, 69, 275, 1470);
+        scroll(SKY, SKY_PARTS, false, 616, 186, 325, 3900);
+        scroll(MOUNTS, MOUNT_PARTS, true, 0, 95, 300, 2775);
+        scroll(FOREST, FOREST_PARTS, true, 0, 69, 275, 1470);
+#ifdef __PSP__
+        gu_dunes(.3f + .52f * shade); // dune_film.h: el desierto con el BG_Gradient ya aplicado
+#else
         if (dunes.tex)
         {
             const SDL_FRect dst{to_screen_fx(-662), to_screen_fy(180), float(dunes.w), float(dunes.h)};
@@ -61,6 +81,7 @@ struct Scenery
         SDL_SetTextureAlphaMod(tex, 255);
         SDL_SetTextureColorMod(tex, 255, 255, 255);
         SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+#endif
     }
 
     void bricks() const { scroll(bg::Bricks, 1, true, -3, v.brick_y, -v.wall_speed, 1304); }
@@ -78,8 +99,12 @@ struct Scenery
             if (x - gone > -1000)
             {
                 const float t = (k % 2 + .5f) / 12;
+#ifdef __PSP__
+                lamp_sprite(b, bg::Trees, bg::lamps[bg::lamp_of(bg::Trees)], shade, x - gone, -364, t);
+#else
                 b.at(bg::Trees, x - gone, -364, 1, t);
                 faded(b, bg::TreesDark, x - gone, -364, shade, t);
+#endif
             }
             x += f.w / 2.f + 1000 - 400 * std::log(1 - .98f * dice(k, 77));
         }
@@ -148,7 +173,11 @@ void draw_djimmi_world(SDL_Renderer *r, const GameState &s, const Assets &assets
     const float now = smooth(v, s);
     Art art{r, assets.isle2, clips, frames, now};
     art.hit_tint = true;
+#ifdef __PSP__
+    const Art backdrop{r, assets.isle2, bg::clips, bg::frames, now}; // el fondo va en las mismas hojas
+#else
     const Art backdrop{r, assets.isle2_bg, bg::clips, bg::frames, now};
+#endif
 
     static plane_art::Trail trail(PLANE);
     static float last_parry = 1;
@@ -168,7 +197,12 @@ void draw_djimmi_world(SDL_Renderer *r, const GameState &s, const Assets &assets
     const Scenery scenery{backdrop, v, assets.isle2_loop, shade};
     const Boss boss{art, v, lit};
     const Props props{art, v, shade};
-    const plane_art::Plane plane{art, assets, s, v.plane, PLANE, trail};
+    plane_art::Plane plane{art, assets, s, v.plane, PLANE, trail};
+#ifdef __PSP__
+    plane.main = {assets.isle2, djimmi_plane::main_clips, gu_mugman() ? djimmi_plane::mug_frames : djimmi_plane::main_frames, int(sizeof djimmi_plane::main_clips / sizeof(SpriteAnimDef))};
+    plane.extra = {assets.isle2, djimmi_plane::extra_clips, djimmi_plane::extra_frames, int(sizeof djimmi_plane::extra_clips / sizeof(SpriteAnimDef))};
+    plane.parry = {assets.isle2, djimmi_plane::parry_clips, djimmi_plane::parry_frames, int(sizeof djimmi_plane::parry_clips / sizeof(SpriteAnimDef))};
+#endif
 
     // Background
     scenery.far();

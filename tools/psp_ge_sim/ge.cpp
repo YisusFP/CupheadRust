@@ -26,10 +26,18 @@ void* sceGuSwapBuffers(){return nullptr;}
 // cache de texturas aproximada: 64 lineas de 128 B (bloques de 16x8), LRU.
 static uintptr_t line[64];static unsigned st[64],tk;
 static inline void touch(const void*p){uintptr_t a=(uintptr_t)p>>7;static uintptr_t last,l2;if(a==last)return;if(a==l2){l2=last;last=a;return;}l2=last;last=a;int o=0;for(int i=0;i<64;i++){if(line[i]==a){st[i]=++tk;return;}if(st[i]<st[o])o=i;}line[o]=a;st[o]=++tk;++cost.texblocks;}
+static bool cerca=false;void sceGuTexFilter(int a,int){cerca=a==GU_NEAREST;}
+// DXT con el orden del GE: primero los indices y luego los dos colores (y en DXT5, detras, el alfa igual).
+static uint32_t dxt(const unsigned char*b,int x,int y,bool alfa){
+ unsigned a=b[4]|b[5]<<8,c=b[6]|b[7]<<8;int k=b[y]>>(2*x)&3;auto ex=[](unsigned v,int n){return n==0?(v>>8&0xf8):n==1?(v>>3&0xfc):(v<<3&0xf8);};
+ uint32_t o=0;for(int n=0;n<3;++n){int p=ex(a,n),q=ex(c,n);int v=k==0?p:k==1?q:a>c?(k==2?(2*p+q)/3:(2*q+p)/3):(k==2?(p+q)/2:0);o|=(uint32_t)v<<(8*n);}
+ int A=255;if(!alfa){if(a<=c&&k==3)A=0;}else{uint64_t d=0;memcpy(&d,b+8,6);int i=d>>(3*(4*y+x))&7,h=b[14],l=b[15];A=i==0?h:i==1?l:h>l?((8-i)*h+(i-1)*l)/7:i<6?((6-i)*h+(i-1)*l)/5:i==6?0:255;}
+ return o|(uint32_t)A<<24;}
 static inline uint32_t texel(int x,int y){x=std::clamp(x,0,tw-1);y=std::clamp(y,0,th-1);
+ if(psm==GU_PSM_DXT1||psm==GU_PSM_DXT5){int n=psm==GU_PSM_DXT5?16:8;auto*p=tex+(y/4*(tbw/4)+x/4)*n;touch(p);return dxt(p,x&3,y&3,n==16);}
  if(psm==GU_PSM_8888){auto*p=(const uint32_t*)tex+y*tbw+x;touch(p);return *p;}
  auto*p=tex+(y/8)*tbw*8+(x/16)*128+(y%8)*16+x%16;touch(p);return clut[*p];}
-static uint32_t sample(float u,float v){int U=(int)floorf(u*16-8+.004f),V=(int)floorf(v*16-8+.004f);int x=U>>4,y=V>>4,a=U&15,b=V&15;
+static uint32_t sample(float u,float v){if(cerca)return texel((int)floorf(u),(int)floorf(v));int U=(int)floorf(u*16-8+.004f),V=(int)floorf(v*16-8+.004f);int x=U>>4,y=V>>4,a=U&15,b=V&15;
  uint32_t c[4]={texel(x,y),texel(x+1,y),texel(x,y+1),texel(x+1,y+1)};uint32_t o=0;for(int k=0;k<32;k+=8){int q[4];for(int i=0;i<4;i++)q[i]=(c[i]>>k)&255;
  int t=(q[0]*(16-a)+q[1]*a),w=(q[2]*(16-a)+q[3]*a);o|=(uint32_t)((t*(16-b)+w*b)>>8)<<k;}return o;}
 std::vector<std::vector<unsigned char>> maps;bool wantMaps=false;
@@ -48,7 +56,8 @@ static void tri(const V*p,bool t){float d=(p[1].x-p[0].x)*(p[2].y-p[0].y)-(p[2].
  int X0=std::max(0.f,floorf(std::min({p[0].x,p[1].x,p[2].x}))),X1=std::min(479.f,ceilf(std::max({p[0].x,p[1].x,p[2].x}))),Y0=std::max(0.f,floorf(std::min({p[0].y,p[1].y,p[2].y}))),Y1=std::min(271.f,ceilf(std::max({p[0].y,p[1].y,p[2].y})));
  auto edge=[&](const V&a,const V&b,float x,float y,bool&ok){double e=((double)b.x-a.x)*(y-a.y)-((double)b.y-a.y)*(x-a.x);if(d<0)e=-e;if(e<0)ok=false;if(e==0){float ex=b.x-a.x,ey=b.y-a.y;if(d<0)ex=-ex,ey=-ey;if(!(ey<0||(ey==0&&ex>0)))ok=false;}return e;};
  for(int y=Y0;y<=Y1;y++)for(int x=X0;x<=X1;x++){bool ok=true;double w2=edge(p[0],p[1],x+.5f,y+.5f,ok),w0=edge(p[1],p[2],x+.5f,y+.5f,ok),w1=edge(p[2],p[0],x+.5f,y+.5f,ok);if(!ok)continue;double k=fabs(d);
-  uint32_t c=p[2].c;if(t)c=mod(sample((p[0].u*w0+p[1].u*w1+p[2].u*w2)/k,(p[0].v*w0+p[1].v*w1+p[2].v*w2)/k),c);put(x,y,c);}}
+  uint32_t c=p[2].c;if(p[0].c!=c||p[1].c!=c){c=0;for(int b=0;b<32;b+=8)c|=(uint32_t)((((p[0].c>>b)&255)*w0+((p[1].c>>b)&255)*w1+((p[2].c>>b)&255)*w2)/k+.5)<<b;}
+  if(t)c=mod(sample((p[0].u*w0+p[1].u*w1+p[2].u*w2)/k,(p[0].v*w0+p[1].v*w1+p[2].v*w2)/k),c);put(x,y,c);}}
 std::vector<DrawRec> recs;const char* curTex="";bool keep=false;
 void sceGuDrawArray(int prim,int flags,int n,const void*,const void*data){
  ++cost.calls;if(!keep)return;bySprite={};bool t=flags&GU_TEXTURE_32BITF;static std::vector<V> v;v.resize(n);if(wantMaps)maps.emplace_back(480*272,0);

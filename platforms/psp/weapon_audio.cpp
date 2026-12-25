@@ -89,7 +89,7 @@ bool open_weapon_audio(const GameState& s){
 }
 
 WeaponTick weapon_tick(const GameState& s,const SoundBank& bank){
-    if(s.level_id==LEVEL_BLIMP) return {};
+    if(s.level_id==LEVEL_BLIMP || s.level_id==LEVEL_DJIMMI) return {};
     const auto mask=game_weapon_sfx(&s);
     WeaponTick tick={nullptr,0.f,mask&eventsMask};
     if(s.hp<=0 || s.level_won) return tick;

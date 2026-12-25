@@ -175,7 +175,7 @@ void campaign_level(GameState&s){
     if(i.quick){
         const auto& q=practice::active;
         game_set_difficulty(&s,q.difficulty);
-        if(s.level_id!=LEVEL_BLIMP)game_set_weapon(&s,q.primary,q.secondary);
+        if(s.level_id!=LEVEL_BLIMP && s.level_id!=LEVEL_DJIMMI)game_set_weapon(&s,q.primary,q.secondary);
         game_set_charm(&s,q.charm);
         g_equipped_charm=q.charm;
         game_set_super(&s,q.super);

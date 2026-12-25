@@ -1,5 +1,7 @@
 #pragma once
+#ifndef __PSP__
 #include "audio_internal.h"
+#endif
 #include "djimmi_sfx_table.h"
 #include <cmath>
 #include <cstdint>
@@ -163,6 +165,7 @@ struct Heard
     }
 };
 
+#ifndef __PSP__ // alli reparte fight_audio.cpp
 // Se llama con el dispositivo SDL bloqueado.
 inline void dispatch(AudioEngine &audio, const SoundBank &bank, const Sounds &s)
 {
@@ -192,4 +195,5 @@ inline void dispatch(AudioEngine &audio, const SoundBank &bank, const Sounds &s)
         }
     }
 }
+#endif
 }

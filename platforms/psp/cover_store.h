@@ -28,7 +28,7 @@ struct CoverStore {
         const unsigned n=ok?h[2+2*level]:0,bytes=n*(sizeof(Key)+sizeof(Cover));
         static_assert(sizeof(Cover)==1024);
         // Dejar sitio de sobra: sin estos datos solo se pierde velocidad.
-        if(n && n<=512 && sceKernelMaxFreeMemSize()>=bytes+1024*1024 &&
+        if(n && n<=512 && sceKernelMaxFreeMemSize()>=bytes+(n<=64?512:1024)*1024 &&
            sceIoLseek32(f,h[1+2*level],PSP_SEEK_SET)==int(h[1+2*level])){
             block=sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER,"gu_cover",PSP_SMEM_Low,bytes,nullptr);
             auto* data=block>=0?static_cast<unsigned char*>(sceKernelGetBlockHeadAddr(block)):nullptr;

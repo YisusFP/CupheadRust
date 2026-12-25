@@ -43,7 +43,12 @@ struct Sprite
 
 struct Assets
 {
-    Sprite isle2[64], isle2_bg[64]; // banco compartido, solo el nivel activo
+    // Banco compartido, solo el nivel activo. En PSP las hojas son de 512x512 y Djimmi lleva 175.
+#ifdef __PSP__
+    Sprite isle2[184], isle2_bg[64];
+#else
+    Sprite isle2[64], isle2_bg[64];
+#endif
     Sprite isle2_loop; // cuadro actual de un fondo animado en JPEG (platforms/pc/jpeg_loop.h)
     Sprite cuphead[CUPHEAD_ATLAS_PAGES + 1]; // +1: Intro_Scared (player_scared_atlas.h, solo The Devil)
     Sprite hud;

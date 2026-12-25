@@ -7,7 +7,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         crate::levels::blimp::step_plane(state, input, dt);
         return;
     }
-    if state.level_id == LEVEL_DJIMMI && crate::types::ISLAS_2_3 {
+    if state.level_id == LEVEL_DJIMMI {
         crate::levels::djimmi::step_plane(state, input, dt);
         return;
     }

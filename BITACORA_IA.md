@@ -43,6 +43,28 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-25 04:05 · Claude · Djimmi en PSP y última pulida en PC
+- Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
+- Qué (1), PC y PSP: la tarjeta de derrota muestra la cara de Djimmi en cada fase; la segunda capa de estrellas del sarcófago y de los rayos gira hacia el otro lado y acelera, como en su clip; el destello al pegarle al goop y a las momias ya no sale más fuerte de lo debido.
+- Qué (2), PC: suenan el super del avión, su cuenta atrás y la explosión, y el bucle de disparo sigue al arma y no a las balas cercanas. También en Wally.
+- Qué (3), PSP: Djimmi completo en «Práctica» de la edición Dev: cofre, columnas, sarcófago, marioneta, ruta del títere pequeño, gigante, K.O., resultados, derrota, reintento, sonido y música, con Cuphead y Mugman. Dibuja el mismo `shared/render_djimmi*` de PC sobre hojas propias.
+- Por qué: `FlyingGenieLevel.BossPortrait`, `anim_level_flying_genie_space_bg.anim`, `PlanePlayerAudioController`, `PlaneSuperBomb`. `SDL_RenderGeometry` ignora el color de la textura: el destello va ahora en los vértices.
+- Archivos nuevos: `platforms/psp/{pack_djimmi.py,pack_djimmi_dunes.py,djimmi_sheets.h,djimmi_stage.h,djimmi_voices.h,dune_film.h,phase_bank.h,phase_plan.h}`, `shared/render_djimmi_card.h`. Cambios: `platforms/psp/{gu_backend.cpp,gu_assets.cpp,gu_world.cpp,devil_bank.h,cover_store.h,SDL.h,audio.{h,cpp},fight_audio.cpp,weapon_audio.cpp,main.cpp,island_results.cpp,diagnostic.cpp,Makefile}` y `pack{,_sfx,_clown}.py`; `shared/{assets.h,render_end.cpp,render_plane.h,render_djimmi*,djimmi_bg_atlas.h}`; `platforms/pc/{audio_dispatch.cpp,djimmi_audio.h}`; guardas de `ISLAS_2_3` de Djimmi en `core/src`; `tools/pack_djimmi_atlas.py`, `tools/psp_ge_sim`, `tools/psp_cache_test`. Cambió `assets/djimmi_bg_atlas_1.png`.
+- Decisiones:
+  - Hojas a 3/8 (un texel por píxel), como Beppi. Son 157, 8,7 MB comprimidos: lo de siempre queda fijo y las fases se turnan en dos sitios de la RAM (`phase_bank.h`); la que viene se lee mientras se juega la anterior. No usa `sheet_store.h` de la Baronesa porque se hicieron a la vez y aquí las fases no se mezclan.
+  - El desierto son 288 cuadros: van en DXT (17,7 MB) y se leen de la tarjeta sin parar, 1,4 MB por segundo, seis por delante (`dune_film.h`). El GE los dibuja sin paleta y tapa solo lo que se ve.
+  - El espacio del sarcófago se dibuja directo dentro del hueco, sin máscara. Las sombras de las columnas usan luz por vértice en vez de una segunda copia de cada hoja.
+  - Sonidos en IMA ADPCM: 1,8 MB en vez de 7. Solo los de Djimmi.
+- Descartado: `-Os` en los módulos de menús, que solo quitaba 15 KB.
+- Verificado:
+  - EBOOT real (Dev) en PPSSPP sin ventana: pelea entera, K.O., resultados y vuelta al menú; derrota, tarjeta y reintento; con Mugman y a 100 MHz. Sin errores de textura. Quedan unos 780 KB libres durante la pelea.
+  - `psp_ge_sim` nivel 14, con las esperas de tarjeta de la PSP-1000 y varias semillas, dificultades, Mugman, super y ruta secreta: 0 lecturas en vivo, 0 cuadros del desierto tarde, de 2 a 3,3 pantallas por cuadro (Beppi, 4,9). Con ASan/UBSan, limpio. Si faltara memoria (800 KB menos) sigue jugable, leyendo de la tarjeta.
+  - Los otros diez niveles del simulador (Isla 1, Diablo, bosque, árbol, Beppi y la Baronesa): 2400 cuadros de cada uno, idénticos píxel a píxel antes y después.
+  - `psp_cache_test` con 9 semillas (sin bosque ni árbol: con los bancos actuales `referencia.py` se para en `rg_ui_atlas_16.gu`, que no es igual en todos; pasa igual sin este cambio).
+  - Casual, Dev y Live compilan sin avisos. `cargo test`: 953 bien y las 7 que leen trazas de Steam que no tenía aquí, igual que antes. PC: 82 capturas por software, cuatro peleas completas con ASan, sintaxis con g++ y clang++.
+- Estado: integrado en `main` (este commit). Para probar en consola: `ConsolaPSP/prueba-djimmi-20261225/tarjeta` (EBOOT Dev con `ajustes-dev.patch`; trae también las hojas de la Baronesa) y `respaldo-fuentes-antes.tgz` al lado. No se tocó `E:\`.
+- Pendiente: probarlo en la PSP-1000: el emulador no mide el GE ni la tarjeta, y el desierto depende de que la tarjeta aguante. Oír los niveles de sonido en PC y PSP. `build_pc.bat`. El EBOOT crece unos 220 KB, que se restan a las hojas opcionales de los demás niveles. Casual lleva el código pero no tiene cómo entrar hasta que exista el mapa de la Isla 2. El instalador no conoce estos archivos.
+
 ## 2026-12-25 03:20 · Claude · La Baronesa en PSP y última pulida en PC
 - Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
 - Qué (1), PC y PSP: la tarjeta de derrota muestra la cara de quien te ganó (`BaronessLevel.BossPortrait`); antes salía vacía.

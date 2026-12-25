@@ -120,7 +120,13 @@ struct Plane
     const PlaneView &v;
     const Clips &c;
     const Trail &trail;
+#ifdef __PSP__
+    // Hojas propias de cada jefe (pack_djimmi.py): las de Hilda no caben a la vez.
+    BlimpAtlas main = {}, extra = {}, parry = {};
+#else
     BlimpAtlas main = blimp_main_atlas(assets.blimp), extra = blimp_extra_atlas(assets.blimp_extra);
+    BlimpAtlas parry = {assets.cuphead, CUPHEAD_ANIMS, CUPHEAD_FRAMES, 0}; // el remolino es del jugador a pie
+#endif
 
     bool shrunk() const { return v.flags & PLANE_SHRUNK; }
 
@@ -140,15 +146,15 @@ struct Plane
     void body() const
     {
         trail.draw(a, true);
-        const Vfx *parry = parrying();
-        if (parry) swirl(ANIM_PARRY_FX_B, *parry);
+        const Vfx *hit = parrying();
+        if (hit) swirl(ANIM_PARRY_FX_B, *hit);
         if (v.flags & PLANE_DEAD)
             blimp_draw_chain(a.r, main, BL_BASE_PD + 1, BL_BASE_PD + 2, v.dead_t, v.x, v.y);
         else if (v.super_phase == 1)
             blimp_draw_anim(a.r, extra, BX_SUPER_INTRO, v.super_t, v.super_x, v.super_y);
         else if (!(v.flags & PLANE_HIDDEN))
             alive();
-        if (parry) swirl(ANIM_PARRY_FX, *parry);
+        if (hit) swirl(ANIM_PARRY_FX, *hit);
     }
 
     // Projectiles
@@ -239,9 +245,9 @@ private:
     // Plane_Parry_Effect: el remolino va con el avion.
     void swirl(int clip, const Vfx &fx) const
     {
-        const SpriteAnimDef &d = CUPHEAD_ANIMS[clip];
-        const SpriteFrame &f = CUPHEAD_FRAMES[d.start + pick_anim_frame(d, fx.anim_time, false)];
-        draw_sprite_frame(a.r, assets.cuphead, f, to_screen_fx(v.x), to_screen_fy(v.y), false, false);
+        const SpriteAnimDef &d = parry.anims[clip];
+        const SpriteFrame &f = parry.frames[d.start + pick_anim_frame(d, fx.anim_time, false)];
+        draw_sprite_frame(a.r, parry.pages, f, to_screen_fx(v.x), to_screen_fy(v.y), false, false);
     }
 };
 }

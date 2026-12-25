@@ -32,7 +32,7 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
         crate::levels::blimp::combat(state, dt);
         return;
     }
-    if state.level_id == LEVEL_DJIMMI && crate::types::ISLAS_2_3 {
+    if state.level_id == LEVEL_DJIMMI {
         crate::levels::djimmi::combat(state, dt);
         return;
     }

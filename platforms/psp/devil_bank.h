@@ -8,7 +8,8 @@ class DevilBank {
         unsigned offset, size;
     };
     static_assert(sizeof(Entry)==88);
-    Entry entries[136];
+    static constexpr unsigned most=184;
+    Entry entries[most];
     PageFormat format=PageFormat::Single;
     unsigned residentLimit=0; // DLZ3 leaves the rest of the tail to the HD tiles.
     // All synchronous bank reads run on the rendering thread. Async GU I/O
@@ -39,6 +40,7 @@ class DevilBank {
         if(memory && e.offset<=memorySize && e.size<=memorySize-e.offset)return memory+e.offset;
         if(tail && e.offset>=tailFrom && e.offset-tailFrom<=tailSize && e.size<=tailSize-(e.offset-tailFrom))
             return tail+(e.offset-tailFrom);
+        for(const auto& p:parts)if(p.data && e.offset>=p.from && e.offset-p.from<p.size)return p.data+(e.offset-p.from);
         for(const auto& h:hot)if(h.data && e.offset==h.offset && e.size==h.size)return h.data;
         return nullptr;
     }
@@ -46,7 +48,7 @@ class DevilBank {
     unsigned count=0;
 #ifdef CUPHEAD_LIVE
     bool segmented=false, devil=false, mapped=false;
-    unsigned locations[136];
+    unsigned locations[most];
     // Live can emulate a repacked bank using only the PC index. All payloads,
     // including misses, still come from the original Memory Stick file.
     unsigned loadOrder(unsigned char* dst,unsigned capacity,unsigned length){
@@ -104,6 +106,10 @@ class DevilBank {
         return nullptr;
     }
 public:
+    // Consecutive pages placed anywhere in memory (phase_bank.h).
+    struct Part {unsigned from=0,size=0;const unsigned char* data=nullptr;};
+    static constexpr int partMost=8;
+    Part parts[partMost];
     // Compressed page. blob is null while it only exists on the Memory Stick.
     struct Source {const unsigned char* blob;unsigned size,offset;PageFormat format;};
     // Position of a sheet in the bank, for sheet_store.h. -1 if it is not here.
@@ -133,21 +139,22 @@ public:
         out={resident(*e),e->size,e->offset,format};
         return out.blob || file>=0;
     }
-    // Metadata lookup for sheets omitted from gu.idx because they live in this bank.
-    bool header_of(const char* path,Header& out)const{
+    const Entry* by_path(const char* path)const{
         unsigned lo=0,hi=count;
         while(lo<hi){
             const unsigned mid=(lo+hi)/2;
-            const Entry& e=entries[mid];
-            const int cmp=strncmp(path,e.path,64);
-            if(cmp<0){hi=mid;continue;}
-            if(cmp>0){lo=mid+1;continue;}
-            const auto& h=e.header;
-            if(memcmp(h.magic,"GU01",4) || e.size<=1024 || e.offset>0x7fffffff)return false;
-            out=h;
-            return true;
+            const int cmp=strncmp(path,entries[mid].path,64);
+            if(!cmp)return entries+mid;
+            if(cmp<0)hi=mid;else lo=mid+1;
         }
-        return false;
+        return nullptr;
+    }
+    // Metadata lookup for sheets omitted from gu.idx because they live in this bank.
+    bool header_of(const char* path,Header& out)const{
+        const Entry* e=by_path(path);
+        if(!e || memcmp(e->header.magic,"GU01",4) || e->size<=1024 || e->offset>0x7fffffff)return false;
+        out=e->header;
+        return true;
     }
     // Rendering thread only. A failed read never leaves a page marked ready.
     bool fetch(unsigned offset,void* dst,unsigned bytes){
@@ -218,9 +225,30 @@ public:
         hotId=-1;
         return 0;
     }
+    // Bytes of the file from page `first` up to page `end`, or up to the last one if `end` is not in the bank.
+    bool span(const char* first,const char* end,unsigned& from,unsigned& size)const{
+        const Entry *a=by_path(first),*b=by_path(end);
+        if(!a)return false;
+        unsigned stop=b?b->offset:0;
+        for(unsigned i=0;!b && i<count;++i)if(entries[i].offset+entries[i].size>stop)stop=entries[i].offset+entries[i].size;
+        if(stop<=a->offset)return false;
+        from=a->offset;size=stop-from;
+        return true;
+    }
+    // How many of them, counting whole pages, fit in `room`.
+    unsigned whole_pages(unsigned from,unsigned size,unsigned room)const{
+        if(size<=room)return size;
+        unsigned end=0;
+        for(unsigned i=0;i<count;++i){
+            const unsigned stop=entries[i].offset+entries[i].size;
+            if(entries[i].offset>=from && stop<=from+room && stop-from>end)end=stop-from;
+        }
+        return end;
+    }
     void close(){
         if(streaming)store.close();
         streaming=false;
+        for(auto& p:parts)p={};
         tail=nullptr;tailFrom=tailSize=0;
         for(auto& h:hot)h={};
         if(hotId>=0)sceKernelFreePartitionMemory(hotId);
@@ -271,13 +299,24 @@ public:
         segmented=!strcmp(path,"host0:/tree_chunks.lz4") || !strcmp(path,"host0:/forest_chunks.lz4");
         if(segmented){magic="DLZ2";format=PageFormat::Chain16;}
 #endif
-        if(memcmp(tag,magic,4) || tag[1]>136 ||
+        if(memcmp(tag,magic,4) || tag[1]>most ||
            sceIoRead(file,entries,tag[1]*sizeof(Entry))!=int(tag[1]*sizeof(Entry))){
             close();
             return;
         }
         count=tag[1];
         openBands(path);
+    }
+    // A bank with no .lz4 beside it: it was written in this format from the start (pack_djimmi.py).
+    bool open_only_bands(const char* path){
+        close();
+        file=sceIoOpen(path,PSP_O_RDONLY,0);
+        unsigned h[5];
+        if(file<0 || sceIoRead(file,h,sizeof h)!=int(sizeof h) || memcmp(h,"DLZ3",4) || !h[1] || h[1]>most ||
+           sceIoRead(file,entries,h[1]*sizeof(Entry))!=int(h[1]*sizeof(Entry))){close();return false;}
+        count=h[1];
+        format=PageFormat::Bands;
+        return true;
     }
     // Same pages, split into rows that decode on their own (pack_bands.py).
     // Accept them only if they were made from the bank that is installed.
@@ -308,12 +347,8 @@ public:
     bool banded()const{return format==PageFormat::Bands;}
     // Oversized banks keep their descriptor for pages beyond the cached prefix.
     bool cached(const char* path)const{
-        if(!memory && !streaming)return false;
-        for(unsigned i=0;i<count;++i){
-            const auto& e=entries[i];
-            if(!strncmp(path,e.path,64))return resident(e)!=nullptr;
-        }
-        return false;
+        const Entry* e=by_path(path);
+        return e && resident(*e);
     }
     unsigned preload(unsigned char* dst,unsigned capacity){
         if(file<0 || !count)return 0;

@@ -32,7 +32,7 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
     );
     match state.level_id {
         LEVEL_BLIMP => levels::blimp::begin_frame(state),
-        LEVEL_DJIMMI if crate::types::ISLAS_2_3 => levels::djimmi::begin_frame(state),
+        LEVEL_DJIMMI => levels::djimmi::begin_frame(state),
         LEVEL_WALLY if crate::types::ISLAS_2_3 => levels::wally::begin_frame(state),
         LEVEL_ROBOT if crate::types::ISLAS_2_3 => levels::robot::begin_frame(state),
         LEVEL_MERMAID if crate::types::ISLAS_2_3 => levels::mermaid::begin_frame(state),
@@ -46,7 +46,7 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
     let dt_c = dt.min(0.1);
     match state.level_id {
         LEVEL_BLIMP => levels::blimp::end_frame(state, dt_c),
-        LEVEL_DJIMMI if crate::types::ISLAS_2_3 => levels::djimmi::end_frame(state, dt_c),
+        LEVEL_DJIMMI => levels::djimmi::end_frame(state, dt_c),
         LEVEL_WALLY if crate::types::ISLAS_2_3 => levels::wally::end_frame(state, dt_c),
         LEVEL_ROBOT if crate::types::ISLAS_2_3 => levels::robot::end_frame(state, dt_c),
         LEVEL_MERMAID if crate::types::ISLAS_2_3 => levels::mermaid::end_frame(state, dt_c),
@@ -202,7 +202,7 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         levels::blimp::step_super_paused(state, dt);
         return;
     }
-    if state.level_id == LEVEL_DJIMMI && crate::types::ISLAS_2_3 && levels::djimmi::super_paused(state) {
+    if state.level_id == LEVEL_DJIMMI && levels::djimmi::super_paused(state) {
         levels::djimmi::step_super_paused(state, dt);
         return;
     }
@@ -244,7 +244,7 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         if state.level_id == LEVEL_BLIMP {
             let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
             levels::blimp::game(state).plane.sync_shrink_prev(held);
-        } else if state.level_id == LEVEL_DJIMMI && crate::types::ISLAS_2_3 {
+        } else if state.level_id == LEVEL_DJIMMI {
             let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
             levels::djimmi::sync_shrink_prev(state, held);
         } else if state.level_id == LEVEL_WALLY && crate::types::ISLAS_2_3 {
@@ -331,7 +331,7 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         levels::blimp::step_super_paused(state, dt);
         return;
     }
-    if state.level_id == LEVEL_DJIMMI && crate::types::ISLAS_2_3 && levels::djimmi::super_paused(state) {
+    if state.level_id == LEVEL_DJIMMI && levels::djimmi::super_paused(state) {
         levels::djimmi::step_super_paused(state, dt);
         return;
     }

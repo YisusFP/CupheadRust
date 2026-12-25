@@ -6,6 +6,7 @@
 #endif
 #include "diagnostic.h"
 #include "../../shared/render.h"
+#include "phase_plan.h"
 #include <pspgu.h>
 #include <pspsuspend.h>
 #include <psppower.h>
@@ -155,8 +156,10 @@ int cache_power_event(int,int flags,void*){
 }
 bool stale_bank(){ return volatileHeld && loadedEpoch!=powerEpoch.load(); }
 void drop_unfinished();
+void close_phases();
 void release_stage_bank(){
     drop_unfinished();
+    close_phases();
     close_hd_bank();
 #ifdef CUPHEAD_LIVE_ME
     tree_me::stop();
@@ -256,6 +259,15 @@ unsigned char* pixels(int i) {
 unsigned coverSerial=1;
 unsigned sliced=0,finishedOnDemand=0;
 #include "page_fill.h"
+#include "phase_bank.h"
+void close_phases(){
+    // Las hojas del banco viven en su memoria: nadie puede quedarse apuntando a ellas.
+    if(phaseBank.sheets)for(int i=0;i<slotCount;++i){
+        auto* t=slots[i].owner;
+        if(t && t>=phaseBank.sheets && t<phaseBank.sheets+phasePlan.pages)lose_page(i);
+    }
+    phaseBank.close();
+}
 
 // Claims slot i for a page. While a level runs only the source is prepared
 // here and the rows follow on demand. Otherwise the page is ready on return.
@@ -819,6 +831,85 @@ void gu_fetch_sheets(bool wait){
 bool gu_sheet_ready(const SDL_Texture* t){return t && (t->slot>=0 || (!stale_bank() && devil_bank.cached(t->path)));}
 bool stage_in_ram(){return volatileHeld || packedSlots!=0;}
 
+// Abre el banco y llena todos los sitios: lo fijo y, en los dos turnos, las dos primeras fases.
+const void* phase_open(const PhasePlan& plan,Sprite* pages){
+    phasePlan=plan;
+    auto& b=phaseBank;
+    char path[64],end[64];
+    if(!devil_bank.open_only_bands(plan.bank))return nullptr;
+    unsigned need[PhaseBank::turns]{};
+    const auto size=[&](const short* range){
+        unsigned from=0,bytes=0;
+        phase_path(path,range[0]);phase_path(end,range[1]);
+        devil_bank.span(path,end,from,bytes);
+        return bytes;
+    };
+    for(int k=0;k<2;++k)need[k]=size(plan.fixed[k]);
+    for(int k=0;k<plan.phases;++k){auto& n=need[2+k%2];const unsigned s=size(plan.phase[k]);if(s>n)n=s;}
+    loadedEpoch=powerEpoch.load();
+    int capacity=0;
+    void* ptr=nullptr;
+    if(powerReady.load() && sceKernelVolatileMemTryLock(0,&ptr,&capacity)==0)volatileHeld=true;
+    b.low=static_cast<unsigned char*>(ptr);
+    b.lowSize=volatileHeld && ptr && capacity>0?unsigned(capacity):0;
+    unsigned at=0;
+    for(int k=0;k<PhaseBank::turns;++k){
+        auto& t=b.turn[k];
+        t.at=at;t.room=need[k];
+        // En la frontera se pierde el final de la primera memoria, menos de una hoja.
+        if(at<b.lowSize && at+need[k]>b.lowSize)t.room+=DevilBank::blockBytes;
+        at=(at+t.room+63)&~63u;
+    }
+    const unsigned owners=(plan.pages*sizeof(SDL_Texture)+63)&~63u,sheets=owners+((plan.tableBytes+63)&~63u);
+    unsigned extra=at>b.lowSize?at-b.lowSize:0;
+    const unsigned available=sceKernelMaxFreeMemSize();
+    if(!b.lowSize || extra+sheets+64+plan.keep>available)extra=0;
+    b.block=sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER,"gu_phases",PSP_SMEM_Low,extra+sheets+64,nullptr);
+    auto* base=b.block>=0?static_cast<unsigned char*>(sceKernelGetBlockHeadAddr(b.block)):nullptr;
+    if(!base){release_stage_bank();return nullptr;}
+    base+=(64-(uintptr_t(base)&63))&63;
+    b.sheets=reinterpret_cast<SDL_Texture*>(base);
+    b.high=base+sheets;b.highSize=extra;
+    auto* table=base+owners;
+    const int f=sceIoOpen(plan.table,PSP_O_RDONLY,0);
+    const bool read=f>=0 && sceIoRead(f,table,plan.tableBytes)==int(plan.tableBytes);
+    if(f>=0)sceIoClose(f);
+    if(!read){release_stage_bank();return nullptr;}
+    memset(b.sheets,0,owners);
+    for(int i=0;i<plan.pages;++i){
+        auto& t=b.sheets[i];
+        phase_path(t.path,i);
+        // 512 texeles son 1365,33 unidades a 3/8: el tamano es entero y la escala, exacta.
+        t.tw=t.th=512;t.w=t.h=512*8/plan.scale[i];
+        t.u_scale=t.v_scale=plan.scale[i]/8.f;
+        t.crop={0,0,t.w,t.h};t.color={255,255,255,255};
+        t.mode=SDL_BLENDMODE_BLEND;t.slot=-1;
+        pages[i]={&t,t.w,t.h};
+    }
+    b.file=sceIoOpen(plan.bank,PSP_O_RDONLY,0);
+    hdBank.open(plan.late,halfBytes);
+    bool all=extra || at<=b.lowSize;
+    if(all){
+        for(int k=0;k<2;++k)all=phase_assign(k,0,plan.fixed[k]) && b.finish(k) && all;
+        for(int k=0;k<2 && k<plan.phases;++k)all=phase_assign(2+k,k,plan.phase[k]) && b.finish(2+k) && all;
+    }
+    volatileBytes=b.lowSize;
+    char detail[96];
+    snprintf(detail,sizeof detail,"%s need=%u low=%u high=%u of %u all=%d late=%u",plan.name,at,b.lowSize,extra,available,int(all),hdBank.count);
+    boot_log(detail);
+    return table;
+}
+bool phase_ready(int k,int id){return phaseBank.turn[2+k].id==id && phaseBank.turn[2+k].ready;}
+void phase_want(int k,int id){
+    if(phaseBank.sheets && phaseBank.turn[2+k].id!=id && !stale_bank())phase_assign(2+k,id,phasePlan.phase[id]);
+}
+void phase_need(int k,int id){
+    if(!phaseBank.sheets || stale_bank())return;
+    phase_want(k,id);
+    phaseBank.finish(2+k);
+}
+void phase_pump(){phaseBank.pump();}
+
 // Never reload a retired level on wake. Drop its lock between GU frames.
 bool wait_for_resume(volatile bool& running){
     if(sleeping.load()){
@@ -935,7 +1026,7 @@ void live_expand_level(unsigned id){
     case LEVEL_FLOWER: allocate_live_pages(8);break;
 #endif
     case LEVEL_BLIMP: allocate_live_pages(3);break;
-    case LEVEL_SLIME: case LEVEL_VEGGIES: case LEVEL_CLOWN: case LEVEL_BARONESS:
+    case LEVEL_SLIME: case LEVEL_VEGGIES: case LEVEL_CLOWN: case LEVEL_BARONESS: case LEVEL_DJIMMI:
         allocate_live_pages(8);
         if(liveCount>=7)warm_live_foot_poses();
         break;
@@ -973,6 +1064,8 @@ void live_map_bank(){
 #endif
 void cache_reset() {
     for(auto& s:slots)if(s.inFlight){gu_flush();break;}
+    extern void close_loop_film();
+    close_loop_film();
     release_map_pages();
     coverStore.close();++coverSerial;
     forestCache=false;

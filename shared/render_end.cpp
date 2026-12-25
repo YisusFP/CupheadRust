@@ -1,6 +1,7 @@
 #include "render_end.h"
 #include "render_baroness_card.h"
 #include "render_clown_card.h"
+#include "render_djimmi_card.h"
 #include "lang.h"
 #include "render.h"
 #include "render_anim.h"
@@ -730,37 +731,7 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
     else if (state.level_id == LEVEL_BARONESS)
         break_count = baroness_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_DJIMMI)
-    {
-        DjimmiView dv = {};
-        const int st = djimmi_view(&state, &dv) ? dv.stage : 0;
-        if (st < DJIMMI_PILLARS)
-        {
-            q1 = "\"You look the fool, falling for the";
-            q2 = "first trick I learnt at genie school.\"";
-        }
-        else if (st == DJIMMI_PILLARS)
-        {
-            q1 = "\"You really didn't stack up.\"";
-            q2 = "";
-        }
-        else if (st < DJIMMI_MORPH)
-        {
-            q1 = "\"Do you need to borrow";
-            q2 = "my sarcophagus?\"";
-        }
-        else if (st < DJIMMI_PUPPET_LEAVE)
-        {
-            q1 = "\"That beating was for free --";
-            q2 = "no strings attached!\"";
-        }
-        else
-        {
-            q1 = "\"I need a new volunteer...";
-            q2 = "this one collapsed in fear!\"";
-        }
-        for (float th : dv.thresholds)
-            if (th > 0) breaks[break_count++] = 1 - th;
-    }
+        break_count = djimmi_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_WALLY)
     {
         q1 = "\"Out of the cuckoo clock\"";

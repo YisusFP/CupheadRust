@@ -303,6 +303,9 @@ static void warm_pose(const Sprite* pages,const SpriteFrame& f){
 
 #include "clown_stage.h"
 #include "baroness_stage.h"
+bool queue_page(Sprite sprite,bool asyncOpen);
+#include "djimmi_stage.h"
+void close_loop_film(){dunes.close();}
 void warm_cards(bool);
 void advance_cards(const GameState&);
 #ifdef CUPHEAD_LIVE
@@ -323,7 +326,7 @@ static void warm_opening(unsigned id){
         devilRefresh=0;
     }
 #endif
-    mug_warm(id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_DEVIL,id==LEVEL_FROGS);
+    if(id!=LEVEL_DJIMMI)mug_warm(id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_DEVIL,id==LEVEL_FROGS);
     if(id!=LEVEL_DICE_GATE && id!=LEVEL_SHMUP_TUTORIAL)warm_cards(id==LEVEL_TREE || id==LEVEL_FOREST);
     switch(id){
 #ifdef CUPHEAD_LIVE
@@ -361,6 +364,7 @@ static void warm_opening(unsigned id){
         break;
     case LEVEL_CLOWN:clown_stage.list=-1;ClownStage::opening();break;
     case LEVEL_BARONESS:baroness_stage.opening(upcoming);break;
+    case LEVEL_DJIMMI:djimmi_loader.opening();break;
     }
 }
 
@@ -375,7 +379,7 @@ void gu_boss_retry(unsigned id){
 #endif
         return;
     }
-    if(id>LEVEL_BLIMP && id!=LEVEL_CLOWN && id!=LEVEL_BARONESS)return;
+    if(id>LEVEL_BLIMP && id!=LEVEL_CLOWN && id!=LEVEL_BARONESS && id!=LEVEL_DJIMMI)return;
     finish_pending_page();
     for(auto& flag:actors.wanted)flag=false;
     actors.phase3=false;
@@ -412,9 +416,10 @@ void gu_level(uint8_t id) {
 #endif
     cache_reset();
     gu_bake_close();
-    open_fast_pages(nativeMug,id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_VEGGIES || id==LEVEL_FROGS
+    // Djimmi trae a Mugman en sus propias hojas.
+    open_fast_pages(nativeMug && id!=LEVEL_DJIMMI,id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_VEGGIES || id==LEVEL_FROGS
 #ifdef CUPHEAD_PSP_OPT
-        || id==LEVEL_BLIMP || id==LEVEL_FLOWER || id==LEVEL_TREE || id==LEVEL_FOREST || id==LEVEL_SLIME || id==LEVEL_CLOWN || id==LEVEL_BARONESS
+        || id==LEVEL_BLIMP || id==LEVEL_FLOWER || id==LEVEL_TREE || id==LEVEL_FOREST || id==LEVEL_SLIME || id==LEVEL_CLOWN || id==LEVEL_BARONESS || id==LEVEL_DJIMMI
 #endif
     );
     cache_errors=0;
@@ -471,6 +476,7 @@ void gu_level(uint8_t id) {
         break;
     case LEVEL_CLOWN:ClownStage::load();break;
     case LEVEL_BARONESS:BaronessStage::load();break;
+    case LEVEL_DJIMMI:DjimmiArt::load();break;
     case LEVEL_FOREST:
         open_stage_bank("assets/forest.lz4");
         group(art.forest,"forest");
@@ -529,20 +535,21 @@ void gu_level(uint8_t id) {
         break;
     }
     const bool streamed=id==LEVEL_FROGS || id==LEVEL_BLIMP;
-    if(id!=LEVEL_BLIMP && id!=LEVEL_SHMUP_TUTORIAL) group(art.cuphead,"cuphead",streamed?0:5,CUPHEAD_ATLAS_PAGES);
+    const bool plane=id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL || id==LEVEL_DJIMMI;
+    if(!plane) group(art.cuphead,"cuphead",streamed?0:5,CUPHEAD_ATLAS_PAGES);
     if(id==LEVEL_FOREST||id==LEVEL_TREE) {
         group(art.rg_ui,"rg_ui");
         warm_page(load_sprite(&renderer,"assets/hud_hp_extra.gu"));
         for(int k:{0,15,16,1,2,3,4})warm_page(art.rg_ui[k]);
     }
-    if(id!=LEVEL_BLIMP && id!=LEVEL_SHMUP_TUTORIAL)
+    if(!plane)
         warm_page(load_sprite(&renderer,"assets/psp_blue_flash.gu"));
     group(art.ui,"ui",streamed?0:5);
     group(art.explo,"explo",streamed?0:1);
     art.hud=load_sprite(&renderer,"assets/hud_atlas.gu");
     if(streamed)gu_fight_retry(id==LEVEL_BLIMP);
     else warm_page(art.hud);
-    if(id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL)actors.enabled=false;
+    if(plane)actors.enabled=false;
     else actors.open(mugman,id==LEVEL_DEVIL);
     warm_opening(id);
     if(id==LEVEL_DEVIL)scenes.intro();
@@ -769,6 +776,7 @@ void gu_draw(const GameState& state) {
     extern void live_tree_position(int);
     if(state.level_id==LEVEL_TREE)live_tree_position(int(state.x));
 #endif
+    if(state.level_id==LEVEL_DJIMMI)djimmi_loader.pump(state);
     {PERF_PROF(PROF_PREP);advance_cards(state);anticipate(state);}
     auto* r=&renderer;
     r->mode=SDL_BLENDMODE_BLEND;
@@ -787,13 +795,14 @@ void gu_draw(const GameState& state) {
     case LEVEL_DEVIL: draw_devil_world(r,state,art); break;
     case LEVEL_CLOWN: draw_clown_world(r,state,art); break;
     case LEVEL_BARONESS: draw_baroness_world(r,state,art); break;
+    case LEVEL_DJIMMI: if(djimmi_art::frames)draw_djimmi_world(r,state,art); break;
     default: draw_veggies_world(r,state,art); break;
     }
     gu_world_end();
     }
     g_cam_zoom=1;
     {PERF_PROF(PROF_HUD);
-    if(state.level_id<LEVEL_MAUSOLEUM || state.level_id==LEVEL_CLOWN || state.level_id==LEVEL_BARONESS) draw_hud(r,state,art.hud,state.super_meter);
+    if(state.level_id<LEVEL_MAUSOLEUM || state.level_id==LEVEL_CLOWN || state.level_id==LEVEL_BARONESS || state.level_id==LEVEL_DJIMMI) draw_hud(r,state,art.hud,state.super_meter);
     draw_ui_cards(r,state,art);
     }
 #ifdef CUPHEAD_PSP_OPT
@@ -805,6 +814,8 @@ void gu_draw(const GameState& state) {
             if(blimp_view(&state,&v))fight_stream.blimp(art,state,v);
         }else if(state.level_id==LEVEL_CLOWN){
             if(spend_prediction())clown_stage.anticipate(state);
+        }else if(state.level_id==LEVEL_DJIMMI){
+            if(spend_prediction())djimmi_loader.anticipate(state);
         }else if(state.level_id==LEVEL_FLOWER || state.level_id==LEVEL_SLIME){
             spend_prediction();
         }else if(state.level_id==LEVEL_FOREST && stage==2 && stage_in_ram()){

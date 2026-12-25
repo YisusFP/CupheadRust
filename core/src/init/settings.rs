@@ -23,7 +23,7 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_BLIMP {
         levels::blimp::apply_difficulty(s); // LevelProperties.FlyingBlimp.GetMode: Simple 2200 | Normal 2600 | Hard 3000
     }
-    if s.level_id == LEVEL_DJIMMI && crate::types::ISLAS_2_3 {
+    if s.level_id == LEVEL_DJIMMI {
         levels::djimmi::apply_difficulty(s); // LevelProperties.FlyingGenie.GetMode: 2200 | 2600 | 3000
     }
     if s.level_id == LEVEL_CUSTOM && crate::types::ISLAS_2_3 {
@@ -104,7 +104,7 @@ pub extern "C" fn game_set_charm(state: *mut GameState, charm: u8) {
         s.hp = hp;
         if s.level_id == LEVEL_BLIMP {
             levels::blimp::game(s).plane.status.health = hp;
-        } else if s.level_id == LEVEL_DJIMMI && crate::types::ISLAS_2_3 {
+        } else if s.level_id == LEVEL_DJIMMI {
             levels::djimmi::set_plane_health(s, hp);
         } else if s.level_id == LEVEL_WALLY && crate::types::ISLAS_2_3 {
             levels::wally::set_plane_health(s, hp);

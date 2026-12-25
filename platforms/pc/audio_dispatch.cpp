@@ -15,10 +15,21 @@ namespace
 struct Cues
 {
     unsigned psfx = 0;
-    bool plane = false, shrunk = false;
+    bool plane = false, shrunk = false, fire = false;
+    uint8_t super = 0;
     aviary::Sounds wally;
     djinni::Sounds genie;
     grim_audio::Sounds grim;
+
+    // Avion de la isla 2: el disparo y el super los dicta el core, igual que con Hilda.
+    void fly(const PlaneView &p)
+    {
+        plane = true;
+        shrunk = p.flags & PLANE_SHRUNK;
+        fire = p.flags & PLANE_FIRING;
+        super = p.super_phase;
+        psfx = p.psfx;
+    }
 };
 
 Cues isle2_cues(const GameState &state)
@@ -49,10 +60,7 @@ Cues isle2_cues(const GameState &state)
         DjimmiView v = {};
         const bool valid = djimmi_view(&state, &v) != 0;
         c.genie = genie.tick(valid ? &v : nullptr, reset, state.world_time);
-        if (!valid) break;
-        c.plane = true;
-        c.shrunk = v.plane.flags & PLANE_SHRUNK;
-        c.psfx = v.plane.psfx;
+        if (valid) c.fly(v.plane);
         break;
     }
     case LEVEL_WALLY:
@@ -60,10 +68,7 @@ Cues isle2_cues(const GameState &state)
         WallyView v = {};
         const bool valid = wally_view(&state, &v) != 0;
         c.wally = bird.tick(valid ? &v : nullptr, reset, state.win_timer);
-        if (!valid) break;
-        c.plane = true;
-        c.shrunk = v.plane.flags & PLANE_SHRUNK;
-        c.psfx = v.plane.psfx;
+        if (valid) c.fly(v.plane);
         break;
     }
     default: break;
@@ -128,6 +133,8 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
         cues.plane = true;
         cues.shrunk = island.shrunk;
         cues.psfx = island.psfx;
+        for (const auto &shot : state.bullets)
+            if (shot.active && std::abs(shot.x - state.x) < 220.f) cues.fire = true;
     }
     static bee_audio::Heard hive;
     const auto bee = hive.tick(state);
@@ -138,8 +145,8 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
         blimp_engine = true;
         blimp_shrunk = cues.shrunk;
         bpsfx = cues.psfx;
-        for (const auto &shot : state.bullets)
-            if (shot.active && std::abs(shot.x - state.x) < 220.f) bploops |= 1;
+        blimp_super = cues.super;
+        bploops = cues.fire;
     }
     static uint32_t s_blimp_loops = 0;
     static const SoundClip *s_blimp_loop_clip[32] = {};

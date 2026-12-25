@@ -1,14 +1,18 @@
 #include "fight_audio.h"
+#include "../../shared/blimp_sfx_table.h"
 #include "../pc/baroness_audio.h"
 #include "../pc/clown_audio.h"
+#include "../pc/djimmi_audio.h"
+#include "djimmi_voices.h"
 #include <cstdlib>
 #include <cstdio>
 
 namespace {
 struct Entry { uint32_t bytes; uint16_t gain,volume; };
 static_assert(sizeof(Entry)==8);
-SoundClip samples[64];
-float volume[64];
+constexpr int most=128; // Djimmi lleva unos cien clips en IMA; los demas bancos, 64 como mucho.
+SoundClip samples[most];
+float volume[most];
 uint8_t* data;
 uint64_t loops;
 uint8_t super_phase;
@@ -16,11 +20,65 @@ uint8_t super_phase;
 void play(AudioEngine& a,int i,bool repeat=false) {
     audio_play_sfx_unlocked(&a,&samples[i],volume[i],repeat);
 }
+
+// Djimmi: los avisos de su version de PC y, como en Hilda, los del avion.
+struct Genie {
+    djinni::Heard heard;
+    uint8_t take[sizeof djimmi_voices::list/sizeof *djimmi_voices::list];
+    uint8_t super;
+    bool on,shrunk,firing,ticking;
+
+    void hit(AudioEngine& a,int i,bool repeat=false){
+        const auto& v=djimmi_voices::list[i];
+        if(!v.count)return;
+        audio_play_sfx_unlocked(&a,&samples[v.first+take[i]],v.volume,repeat);
+        if(++take[i]>=v.count)take[i]=0;
+    }
+    void stop(AudioEngine& a,int i){
+        const auto& v=djimmi_voices::list[i];
+        for(int k=0;k<v.count;++k)audio_stop_clip(&a,&samples[v.first+k]);
+    }
+    void loop(AudioEngine& a,int i,bool want,bool& was){
+        if(want!=was)want?hit(a,i,true):stop(a,i);
+        was=want;
+    }
+    void tick(AudioEngine& a,const GameState& s){
+        using namespace djimmi_voices;
+        static DjimmiView v;
+        const bool valid=djimmi_view(&s,&v)!=0;
+        const uint64_t before=heard.loops;
+        const auto out=heard.tick(valid?&v:nullptr,!on,s.world_time);
+        const uint64_t start=out.loops&~(on?before:0);
+        const auto& p=v.plane;
+        const bool small=p.flags&PLANE_SHRUNK,fire=p.flags&PLANE_FIRING,count=p.super_phase==2;
+        audio_lock(&a);
+        for(int i=0;i<genie;++i){
+            const uint64_t bit=1ull<<i;
+            if(out.stop&bit)stop(a,i);
+            if(out.play&bit)hit(a,i);
+            if(start&bit)hit(a,i,true);
+        }
+        if(valid){
+            if(!on)hit(a,Engine,true);
+            else if(small!=shrunk)hit(a,small?Shrink:Expand);
+            if(!fire && firing)hit(a,FireEnd);
+            loop(a,FireLoop,fire,firing);
+            loop(a,TickTock,count,ticking);
+            if(p.super_phase==1 && !super)hit(a,SuperStart);
+            if(p.super_phase==3 && super==2)hit(a,Explosion);
+            super=p.super_phase;shrunk=small;
+            for(int i=0;i<BLIMP_PLAYER_COUNT;++i)if(p.psfx>>i&1)hit(a,Player+i);
+            on=true;
+        }
+        audio_unlock(&a);
+    }
+} genie_audio;
 }
 
 void reset_fight_audio() {
     loops=0;
     super_phase=0;
+    genie_audio={};
 }
 
 // Llamar siempre despues de detener las voces del combate.
@@ -33,16 +91,18 @@ void close_fight_audio() {
 
 bool open_fight_audio(uint8_t level) {
     close_fight_audio();
-    if(level==LEVEL_VEGGIES || (level>=LEVEL_MAUSOLEUM && level!=LEVEL_CLOWN && level!=LEVEL_BARONESS)) return true;
+    if(level==LEVEL_VEGGIES || (level>=LEVEL_MAUSOLEUM && level!=LEVEL_CLOWN && level!=LEVEL_BARONESS && level!=LEVEL_DJIMMI)) return true;
     char path[48];
     snprintf(path,sizeof path,"assets/audio/fight%d.bin",level);
     FILE* f=fopen(path,"rb");
     if(!f) return false;
-    Entry table[64]={};
-    bool ok=fread(table,sizeof table,1,f)==1;
+    const bool ima=level==LEVEL_DJIMMI;
+    const int count=ima?most:64;
+    Entry table[most]={};
+    bool ok=fread(table,sizeof(Entry)*count,1,f)==1;
     uint32_t total=0;
     for(auto e:table) {
-        if(e.bytes%2 || e.bytes>5*1024*1024-total || e.gain>896 || e.volume>1024) {
+        if((e.bytes%2 && !ima) || e.bytes>5*1024*1024-total || e.gain>896 || e.volume>1024) {
             ok=false;
             break;
         }
@@ -53,9 +113,9 @@ bool open_fight_audio(uint8_t level) {
     fclose(f);
     if(!ok) { close_fight_audio(); return false; }
     uint32_t pos=0;
-    for(int i=0;i<64;i++) {
+    for(int i=0;i<count;i++) {
         const auto& e=table[i];
-        if(e.bytes) samples[i]={data+pos,e.bytes,e.gain};
+        if(e.bytes) samples[i]={data+pos,e.bytes,e.gain,ima};
         volume[i]=e.volume/256.f;
         pos+=e.bytes;
     }
@@ -126,6 +186,9 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
         next=(loops|cues.start)&~uint64_t(cues.stop);
         break;
     }
+    case LEVEL_DJIMMI:
+        genie_audio.tick(a,state);
+        return;
     case LEVEL_DEVIL:
         events=state.devil.sfx_flags|(uint64_t(state.devil.sfx_p3_flags)<<32);
         break;

@@ -197,6 +197,7 @@ void gu_init() {
     apply_texture_filter();
     sceGuTexWrap(GU_CLAMP,GU_CLAMP);
     sceGuTexFunc(GU_TFX_MODULATE,GU_TCC_RGBA);
+    sceGuShadeModel(GU_SMOOTH); // Los colores de los vertices se mezclan (las luces de Djimmi). Los sprites no cambian.
     sceGuClearColor(0xff000000);
     sceGuClear(GU_COLOR_BUFFER_BIT);
     finish();
@@ -482,6 +483,41 @@ void gu_film_frame(const unsigned char* data,int alpha){
     apply_texture_filter();
     invalidate_texture_binding();
 }
+// Un cuadro de dune_film.h: 480 de ancho desde la fila `top`, `soft` filas en DXT5 y `solid` en DXT1, un texel por
+// pixel. `lost` (de 255, cada 8 filas) es lo que oscurece el degradado de Unity, y va en los vertices.
+void gu_dune_frame(const unsigned char* data,int top,int soft,int solid,const unsigned char* lost,float shade){
+    submit_pending();
+    if(sceGuCheckList()>int(sizeof(commands))-32768)gu_flush();
+    sceGuTexFilter(GU_NEAREST,GU_NEAREST);
+    const int k=int(shade*256);
+    const auto light=[&](int row){return (0xff000000u)|unsigned(255-lost[row]*k/256)*0x010101u;};
+    constexpr int strips=15,wide=480/strips;
+    for(int part=0;part<2;++part){
+        const int first=part?soft/8:0,rows=(part?solid:soft)/8;
+        blend(part?SDL_BLENDMODE_NONE:SDL_BLENDMODE_BLEND);
+        sceGuTexMode(part?GU_PSM_DXT1:GU_PSM_DXT5,0,0,GU_FALSE);
+        sceGuTexImage(0,512,256,480,part?data+480*soft:data);
+        const int n=strips*(2*(rows+1)+2)-2;
+        auto* v=(Vertex*)sceGuGetMemory(n*sizeof(Vertex));
+        int i=0;
+        for(int s=0;s<strips;++s){
+            const float x=float(s*wide);
+            for(int r=0;r<=rows;++r){
+                const float y=float(top+(first+r)*8);
+                const unsigned c=light(first+r);
+                if(!r && s){v[i]={x,0,c,x,y,0};++i;}
+                v[i++]={x,float(r*8),c,x,y,0};
+                v[i++]={x+wide,float(r*8),c,x+wide,y,0};
+                if(r==rows && s+1<strips){v[i]=v[i-1];++i;}
+            }
+        }
+        ++perf::frame.calls;
+        sceGuDrawArray(GU_TRIANGLE_STRIP,GU_TEXTURE_32BITF|GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,n,nullptr,v);
+    }
+    sceGuTexMode(GU_PSM_T8,0,0,GU_TRUE);
+    apply_texture_filter();
+    invalidate_texture_binding();
+}
 // TouchFuzzy: keep the displayed buffer untouched. Prefetch each strip before
 // rendering its neighbour so the overlap always contains the original colours.
 void gu_pollen_effect(float remaining) {
@@ -576,12 +612,37 @@ static int solid(SDL_Renderer* r,float x,float y,float x2,float y2,int kind) {
     return 0;
 }
 
+// Como en SDL, el color sale de los vertices y no del que tenga puesto la textura.
+static int textured_triangles(SDL_Texture* t,const SDL_Vertex* v,int n){
+    constexpr int most=900; // Por lote: caben en la lista aunque este recien empezada.
+    const float us=t->w*t->u_scale,vs=t->h*t->v_scale;
+    float top=1.f,low=0.f;
+    for(int i=0;i<n;++i){top=std::min(top,v[i].tex_coord.y);low=std::max(low,v[i].tex_coord.y);}
+    for(int at=0;at<n;at+=most){
+        const int part=std::min(most,n-at);
+        if(sceGuCheckList()>int(sizeof(commands)-2048-part*sizeof(Vertex)))gu_flush();
+        if(!cache_bind(t,int(top*vs),int(low*vs)+1))return -1;
+        if(occ::mode==occ::Group)occ::direct(true);
+        blend(t->mode);
+        auto* out=(Vertex*)sceGuGetMemory(part*sizeof(Vertex));
+        for(int i=0;i<part;++i){
+            const auto& a=v[at+i];
+            out[i]={a.tex_coord.x*us,a.tex_coord.y*vs,rgba(a.color),a.position.x*sx,a.position.y*sy,0};
+        }
+        ++perf::frame.calls;
+        sceGuDrawArray(GU_TRIANGLES,GU_TEXTURE_32BITF|GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,part,nullptr,out);
+    }
+    return 0;
+}
+
 int SDL_RenderGeometry(SDL_Renderer*r,SDL_Texture*t,const SDL_Vertex*v,int n,const int*idx,int) {
-    if(t || (n!=3 && n!=4) || (n==4 && !idx)) return -1;
+    const bool quad=n==4 && idx;
+    if(n<3 || (!quad && (idx || n%3))) return -1;
     PERF_PROF(PROF_PRIM);
-    const int count=n==3?3:6;
+    if(t)return quad?-1:textured_triangles(t,v,n);
+    const int count=quad?6:n;
     if(occ::mode==occ::Group)occ::flush();
-    room();
+    if(sceGuCheckList()>int(sizeof(commands)-2048-count*sizeof(Solid)))gu_flush();
     blend(r->mode);
     sceGuDisable(GU_TEXTURE_2D);
     auto out=(Solid*)sceGuGetMemory(count*sizeof(Solid));
@@ -589,6 +650,74 @@ int SDL_RenderGeometry(SDL_Renderer*r,SDL_Texture*t,const SDL_Vertex*v,int n,con
     ++perf::frame.calls; sceGuDrawArray(GU_TRIANGLES,GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,count,nullptr,out);
     sceGuEnable(GU_TEXTURE_2D);
     return 0;
+}
+
+// Cada cuadrilatero va en una tira de cuatro, unidas por triangulos sin area.
+void gu_mapped_quads(SDL_Texture* t,const SDL_FPoint* p,int n,const float* map,bool solid){
+    if(!t || n<=0)return;
+    PERF_PROF(PROF_PRIM);
+    const int count=6*n-2;
+    if(sceGuCheckList()>int(sizeof(commands)-2048-count*sizeof(Vertex)))gu_flush();
+    const float k=t->u_scale,a=map[0]*k,b=map[1]*k,c=map[2]*k,d=map[3]*k,e=map[4]*k,f=map[5]*k;
+    float top=1e9f,low=-1e9f;
+    for(int j=0;j<4*n;++j){const float v=d*p[j].x+e*p[j].y+f;top=std::min(top,v);low=std::max(low,v);}
+    if(!cache_bind(t,std::max(0,int(top)),std::min(512,int(low)+1)))return;
+    if(occ::mode==occ::Group)occ::direct(true);
+    blend(solid?SDL_BLENDMODE_NONE:SDL_BLENDMODE_BLEND);
+    auto* out=(Vertex*)sceGuGetMemory(count*sizeof(Vertex));
+    int i=0;
+    for(int q=0;q<n;++q,p+=4){
+        for(int j:{0,1,3,2}){
+            const float x=p[j].x,y=p[j].y;
+            const Vertex v={a*x+b*y+c,d*x+e*y+f,0xffffffff,x*sx,y*sy,0};
+            out[i++]=v;
+            if((!j && q) || (j==2 && q+1<n))out[i++]=v;
+        }
+    }
+    ++perf::frame.calls;
+    sceGuDrawArray(GU_TRIANGLE_STRIP,GU_TEXTURE_32BITF|GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,count,nullptr,out);
+}
+
+// Un sprite sin girar con una rejilla de luces de 6x4 celdas (pack_djimmi.py): 128 es la luz normal y `shade` dice
+// cuanto se nota. Sustituye a dibujar encima la copia en sombra, que costaba otra hoja y otra pasada.
+void gu_lamp_sprite(SDL_Texture* t,const SDL_Rect& src,const SDL_FRect& dst,const Uint8* lamp,float shade){
+    constexpr int cols=6,rows=4;
+    if(!t || dst.x>=1280 || dst.y>=720 || dst.x+dst.w<=0 || dst.y+dst.h<=0)return;
+    int low=255,high=0;
+    for(int i=0;i<(cols+1)*(rows+1);++i){low=std::min<int>(low,lamp[i]);high=std::max<int>(high,lamp[i]);}
+    const int k=shade<=0?0:shade>=1?256:int(shade*256);
+    const auto level=[&](int v){return std::min(255,255+((v-128)*2*k)/256);};
+    if(high-low<=4 || k<4){ // La misma luz en todo: un rectangulo de siempre, que ademas tapa lo de atras.
+        const Uint8 c=Uint8(level((low+high)/2));
+        const SDL_Color old=t->color;
+        t->color={c,c,c,old.a};
+        SDL_Renderer plain{};
+        SDL_RenderCopyExF(&plain,t,&src,&dst,0,nullptr,SDL_FLIP_NONE);
+        t->color=old;
+        return;
+    }
+    PERF_PROF(PROF_PRIM);
+    room();
+    if(!cache_bind(t,int(src.y*t->v_scale),int((src.y+src.h)*t->v_scale)+1))return;
+    if(occ::mode==occ::Group)occ::direct(true);
+    blend(t->mode);
+    // Una tira por fila, unidas por triangulos sin area.
+    constexpr int n=rows*(2*(cols+1)+2)-2;
+    auto* out=(Vertex*)sceGuGetMemory(n*sizeof(Vertex));
+    const float u0=src.x*t->u_scale,v0=src.y*t->v_scale,du=src.w*t->u_scale/cols,dv=src.h*t->v_scale/rows;
+    const float x0=dst.x*sx,y0=dst.y*sy,dx=dst.w*sx/cols,dy=dst.h*sy/rows;
+    const auto corner=[&](int c,int r)->Vertex{
+        const unsigned l=unsigned(level(lamp[r*(cols+1)+c]));
+        return {u0+c*du,v0+r*dv,(unsigned(t->color.a)<<24)|l*0x010101u,x0+c*dx,y0+r*dy,0};
+    };
+    int i=0;
+    for(int r=0;r<rows;++r){
+        if(r)out[i++]=corner(0,r);
+        for(int c=0;c<=cols;++c){out[i++]=corner(c,r);out[i++]=corner(c,r+1);}
+        if(r+1<rows)out[i++]=corner(cols,r+1);
+    }
+    ++perf::frame.calls;
+    sceGuDrawArray(GU_TRIANGLE_STRIP,GU_TEXTURE_32BITF|GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,n,nullptr,out);
 }
 
 int SDL_RenderFillRectF(SDL_Renderer* r,const SDL_FRect* d) {

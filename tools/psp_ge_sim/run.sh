@@ -2,7 +2,7 @@
 # Uso (Linux o WSL, con g++, cargo y liblz4):
 #   bash tools/psp_ge_sim/run.sh carpeta_psp nivel cuadros cada salida [modo] [fotos]
 # carpeta_psp contiene assets/ como en la Memory Stick. nivel: 0 verduras, 1 Diablo, 2 Goopy, 3 ranas,
-# 4 Cagney, 5 Hilda, 6 bosque, 7 arbol, 12 Beppi, 13 la Baronesa. modo 1 baja la vida del jefe para pasar por todas sus fases.
+# 4 Cagney, 5 Hilda, 6 bosque, 7 arbol, 12 Beppi, 13 la Baronesa, 14 Djimmi. modo 1 baja la vida del jefe para pasar por todas sus fases.
 # salida.csv trae pixeles, bloques de textura y rectangulos de un cuadro de cada `cada`.
 # Variables: COMPARA=1 dibuja cada muestra con y sin recorte y cuenta diferencias; EXACTO=1 quita el
 # redondeo a 1/16 de los vertices (sin el, los bordes varian hasta 25/255); SINRECORTE=1; HILDA=1 lista
@@ -32,6 +32,22 @@ pub extern "C" fn clown_debug_hurt(state: *mut GameState, dmg: f32) {
 #[unsafe(no_mangle)]
 pub extern "C" fn baroness_debug_hurt(state: *mut GameState, dmg: f32) {
     unsafe { levels::baroness::apply_damage(&mut *state, dmg) }
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn djimmi_debug_step(state: *mut GameState, hurt: f32) {
+    levels::djimmi::debug_step(unsafe { &mut *state }, hurt)
+}
+X
+# Djimmi va en avion: aqui no muere, y cada parte de la pelea dura lo que diga el piloto de host.cpp.
+cat >> "$work/core/src/levels/djimmi/mod.rs" <<'X'
+pub fn debug_step(state: &mut GameState, hurt: f32) {
+    game(state).rig.plane.status.health = 3;
+    if hurt > 0.0 {
+        let head = (targets::ID_HEAD..targets::ID_TINY).find(|&i| targets::target(game(state), i).is_some());
+        if let Some(id) = head { targets::damage(state, id, 50.0); }
+        targets::damage(state, targets::ID_TINY, hurt);
+        targets::damage_boss(state, hurt);
+    }
 }
 X
 (cd "$work/core" && cargo build --release --offline --quiet)
@@ -68,7 +84,7 @@ else
 for f in host snd ge gu_backend; do echo "$f.cpp"; done > lista
 fi
 for f in gu_assets gu_world tree_windows; do echo "$f.cpp $PC"; done >> lista
-for f in forest forest_enemies tree_enemies player ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg clown baroness; do echo "../../shared/render_$f.cpp $PC"; done >> lista
+for f in forest forest_enemies tree_enemies player ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg clown baroness djimmi; do echo "../../shared/render_$f.cpp $PC"; done >> lista
 for f in $MODULOS; do echo ".isle/$f.cpp $ISLE"; done >> lista
 xargs -P"$(nproc)" -I{} sh -c "set -- {}; g++ $FLAGS -c \$* -o \$(echo \$1 | tr '/.' '__').o" < lista
 g++ $SAN *.o "$work/core/target/release/libcuphead_core.a" -lpthread -ldl -lm -l:liblz4.so.1 -o "$work/sim"

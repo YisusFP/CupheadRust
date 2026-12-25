@@ -12,6 +12,8 @@ struct SoundClip {
     uint8_t *data;
     uint32_t len;
     int32_t gain_q8;
+    bool ima=false; // 4 bits por muestra (pack_sfx.py), se descomprime al mezclar.
+    uint32_t samples()const{return ima?len*2:len/2;}
 };
 
 struct Voice {
@@ -20,6 +22,8 @@ struct Voice {
     int32_t vol_q8;
     bool loop;
     bool active;
+    int16_t level=0; // Estado del descompresor. Una voz siempre avanza seguido.
+    uint8_t step=0;
 };
 
 struct MusicStream {

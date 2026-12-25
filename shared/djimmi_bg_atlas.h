@@ -3,7 +3,7 @@
 // tools/pack_djimmi_atlas.py
 namespace djimmi_bg {
 constexpr int pages = 2;
-enum Clip { SkyA, SkyB, MountA, MountB, MountDarkA, MountDarkB, Forest, ForestDark, Bricks, BricksDark, Hiero, HieroDark, Trees, TreesDark, Shade };
+enum Clip { SkyA, SkyB, MountA, MountB, MountDarkA, MountDarkB, Forest, ForestDark, Bricks, BricksDark, Hiero, HieroDark, Trees, TreesDark, Shade, Portrait };
 static constexpr SpriteAnimDef clips[] = {
     {0, 1, 12.00000f, true}, // SkyA
     {1, 1, 12.00000f, true}, // SkyB
@@ -20,6 +20,7 @@ static constexpr SpriteAnimDef clips[] = {
     {12, 2, 12.00000f, true}, // Trees
     {14, 2, 12.00000f, true}, // TreesDark
     {16, 1, 12.00000f, true}, // Shade
+    {17, 5, 12.00000f, true}, // Portrait
 };
 static constexpr SpriteFrame frames[] = {
     { 0, 2, 2, 1949, 366, -1950, -183 }, // SkyA
@@ -39,5 +40,10 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1481, 738, 473, 531, -231, -265 }, // genie_bg_tree_shady_0001
     { 1, 1306, 2, 386, 473, -189, -237 }, // genie_bg_tree_shady_0002
     { 0, 2, 738, 1477, 503, -739, -190 }, // sombra
+    { 1, 1694, 222, 235, 216, -127, -109 }, // death_card_mugshot_genie1
+    { 1, 1660, 659, 219, 216, -111, -109 }, // death_card_mugshot_geniepillar
+    { 1, 1660, 877, 219, 216, -111, -110 }, // death_card_mugshot_geniecasket
+    { 1, 1694, 440, 219, 217, -111, -110 }, // death_card_mugshot_marionette
+    { 1, 1694, 2, 237, 218, -111, -110 }, // death_card_mugshot_genie3
 };
 }
