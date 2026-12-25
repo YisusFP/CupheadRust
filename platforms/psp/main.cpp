@@ -205,10 +205,11 @@ static const Fight fights[]={
     {"Baroness Von Bon Bon","baroness",game_init_baroness},
     {"Djimmi the Great","djimmi",game_init_djimmi},
     {"Grim Matchstick","grim",game_init_grim},
+    {"Rumor Honeybottoms","bee",game_init_bee},
 };
 #include "quick_setup.h"
 // Lo que ofrece la practica. Los demas numeros de `fights` los pide la campana (campaign.cpp).
-constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,14};
+constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,14,15};
 constexpr int total=sizeof(listed)/sizeof(*listed);
 constexpr bool run_gun(int choice){return choice==6 || choice==7;}
 constexpr bool in_plane(int choice){return choice==4 || choice==13;}

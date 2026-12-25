@@ -1,8 +1,14 @@
+// Que suena en cada paso de la abeja, en PC y en PSP: sale de los cambios de la vista.
 #pragma once
+#include "ffi_core.h"
+#ifndef __PSP__
 #include "audio_internal.h"
+#endif
 #include "bee_timing.h"
 #include "bee_art.h"
 #include "bee_sfx_table.h"
+#include <algorithm>
+#include <cmath>
 
 namespace bee_audio
 {
@@ -180,6 +186,7 @@ struct Heard
     }
 };
 
+#ifndef __PSP__
 // Bajo el bloqueo de SDL. Tras una pausa se recupera la misma toma del bucle.
 inline void dispatch(AudioEngine &audio, const SoundBank &bank, const Sounds &s)
 {
@@ -212,4 +219,5 @@ inline void dispatch(AudioEngine &audio, const SoundBank &bank, const Sounds &s)
         }
     }
 }
+#endif
 }

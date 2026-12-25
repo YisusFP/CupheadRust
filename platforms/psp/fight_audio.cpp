@@ -5,6 +5,7 @@
 #include "../pc/djimmi_audio.h"
 #include "djimmi_voices.h"
 #include "../pc/grim_audio.h"
+#include "../pc/bee_audio.h"
 #include <cstdlib>
 #include <cstdio>
 
@@ -18,6 +19,7 @@ uint8_t* data;
 uint64_t loops;
 uint8_t super_phase;
 grim_audio::Heard dragon;
+bee_audio::Heard hive;
 
 void play(AudioEngine& a,int i,bool repeat=false) {
     audio_play_sfx_unlocked(&a,&samples[i],volume[i],repeat);
@@ -82,6 +84,7 @@ void reset_fight_audio() {
     super_phase=0;
     genie_audio={};
     dragon={};
+    hive={};
 }
 
 // Llamar siempre despues de detener las voces del combate.
@@ -99,8 +102,8 @@ bool open_fight_audio(uint8_t level) {
     snprintf(path,sizeof path,"assets/audio/fight%d.bin",level);
     FILE* f=fopen(path,"rb");
     if(!f) return false;
-    const bool ima=level==LEVEL_DJIMMI;
-    const int count=ima?most:64;
+    const bool ima=level==LEVEL_DJIMMI || level==LEVEL_BEE;
+    const int count=level==LEVEL_DJIMMI?most:64;
     Entry table[most]={};
     bool ok=fread(table,sizeof(Entry)*count,1,f)==1;
     uint32_t total=0;
@@ -196,6 +199,13 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
         static GrimView v;
         if(!grim_view(&state,&v))return;
         const auto cues=dragon.tick(&v,false,state.world_time);
+        events=cues.play;
+        next=cues.loops;
+        cut=cues.stop;
+        break;
+    }
+    case LEVEL_BEE: {
+        const auto cues=hive.tick(state);
         events=cues.play;
         next=cues.loops;
         cut=cues.stop;

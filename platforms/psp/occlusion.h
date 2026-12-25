@@ -128,7 +128,7 @@ static bool solve_turned(Item& it,uint32_t* covered,int c0,int c1,int r0,int r1,
     const auto& page=it.page;
     const Cover* cover=page.cover;
     const Turn turn(it);
-    const bool solid=(points[it.extra].color>>24)>=252 && it.mode!=SDL_BLENDMODE_ADD;
+    const bool solid=(points[it.extra].color>>24)>=252 && it.mode<SDL_BLENDMODE_ADD;
     constexpr float half=cell*.5f,one=65536.f;
     const float es=half*(fabsf(turn.sx)+fabsf(turn.sy)),et=half*(fabsf(turn.tx)+fabsf(turn.ty));
     const int eu=int((fabsf(turn.du)*es+.6f)*one)+64,ev=int((fabsf(turn.dv)*et+.6f)*one)+64;
@@ -236,7 +236,7 @@ static void solve(){
             continue;
         }
         if(it.kind>=Rotated && !baked)continue; // Ni tapan ni se trocean.
-        const bool solid=(it.color>>24)>=252 && it.mode!=SDL_BLENDMODE_ADD;
+        const bool solid=(it.color>>24)>=252 && it.mode<SDL_BLENDMODE_ADD;
         const Cover* cover=baked?&baked->cover:it.page.cover;
         // Celdas que el rectangulo ocupa enteras.
         const int f0=(int(x0)+cell-1+(x0>float(int(x0))))/cell,f1=int(x1)/cell-1;

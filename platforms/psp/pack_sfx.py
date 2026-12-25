@@ -112,6 +112,29 @@ def build_djimmi(source, out):
     print(f"Fight 14: {len(clips)} clips, {sum(len(c[0]) for c in clips)} bytes")
 
 
+def build_bee(source, out):
+    """Rumor Honeybottoms: the first take of each sound of platforms/pc/bee_audio.h that is heard, in IMA ADPCM."""
+    wav = source / "audio"
+    if not (wav / "sfx_bee_0.wav").is_file():
+        return
+    table = (source.parent / "platforms/pc/bee_sfx_table.h").read_text(encoding="utf8")
+    names = re.search(r"enum Sound \{(.*?)\}", table, re.S)[1].replace(",", " ").split()[:-1]
+    rows = re.findall(r"\{\d+, \{\{(\d+), ([\d.]+)f", table)
+    assert len(rows) == len(names) <= 64
+    loops = ("BombWarning", "Antic", "AttackLoop", "GuardFly", "TriangleLoop", "FollowerLoop", "Shake", "SawLoop",
+             "PlaneIdle")
+    heard = [(i, wav / f"sfx_bee_{clip}.wav", float(vol), names[i] in loops)
+             for i, (clip, vol) in enumerate(rows) if float(vol)]
+    with ProcessPoolExecutor() as pool:
+        clips = list(pool.map(ima_clip, [(path, loop) for _, path, _, loop in heard], chunksize=2))
+    header = bytearray(64*8)
+    for (i, _, vol, _), (data, gain) in zip(heard, clips):
+        struct.pack_into("<IHH", header, i*8, len(data), int(gain*256), int(vol*.65*.62*256))
+    # The mixer reads them one after another, in the order of the table.
+    (out/"audio"/"fight17.bin").write_bytes(header + b"".join(data for data, _ in clips))
+    print(f"Fight 17: {len(clips)} clips, {sum(len(data) for data, _ in clips)} bytes")
+
+
 def build_weapons(source, out):
     """WSP1: one row per game_weapon_sfx bit, 16 variants per row."""
     pc = source.parent / "shared"
@@ -139,6 +162,7 @@ def build_weapons(source, out):
 def build_banks(source, out):
     build_weapons(source, out)
     build_djimmi(source, out)
+    build_bee(source, out)
     pc = source.parent / "shared"
     wav = source / "audio"
     banks = {i: {} for i in range(1, 6)}

@@ -43,7 +43,7 @@ static uint32_t sample(float u,float v){if(cerca)return texel((int)floorf(u),(in
 std::vector<std::vector<unsigned char>> maps;bool wantMaps=false;
 static void put(int x,int y,uint32_t c){if(wantMaps){int a=c>>24;maps.back()[y*480+x]=!blendOn?3:a<=2?1:a>=252&&dstf!=GU_FIX?3:2;}auto&d=fb[y][x];int A=c>>24;++cost.px;++bySprite.px;if(!blendOn){++cost.noblend;d=c|0xff000000;return;}
  if(!A){++cost.empty;++bySprite.empty;}else if(A==255){++cost.opaque;++bySprite.opaque;}
- int db=dstf==GU_FIX?255:255-A;uint32_t o=0xff000000;for(int k=0;k<24;k+=8){int s=(c>>k)&255,t=(d>>k)&255;int r=((s*2+1)*(A*2+1)>>10)+((t*2+1)*(db*2+1)>>10);o|=(uint32_t)std::min(r,255)<<k;}d=o;}
+ int db=dstf==GU_FIX?255:255-A;const bool mul=src==GU_OTHER_COLOR&&dstf==GU_FIX,scr=src==GU_FIX&&dstf==GU_ONE_MINUS_OTHER_COLOR;uint32_t o=0xff000000;for(int k=0;k<24;k+=8){int s=(c>>k)&255,t=(d>>k)&255;int r=mul?(s*2+1)*(t*2+1)>>10:scr?((s*2+1)*511>>10)+((t*2+1)*((255-s)*2+1)>>10):((s*2+1)*(A*2+1)>>10)+((t*2+1)*(db*2+1)>>10);o|=(uint32_t)std::min(r,255)<<k;}d=o;}
 static uint32_t mod(uint32_t a,uint32_t b){if(b==0xffffffff)return a;uint32_t o=0;for(int k=0;k<32;k+=8)o|=((((a>>k)&255)*(((b>>k)&255)+1))>>8)<<k;return o;}
 struct V{float u,v;uint32_t c;float x,y,z;};struct S{uint32_t c;float x,y,z;};
 static const bool exacto=getenv("EXACTO");

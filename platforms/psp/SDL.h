@@ -10,7 +10,7 @@ struct SDL_FPoint { float x, y; };
 struct SDL_Color { Uint8 r, g, b, a; };
 struct SDL_Vertex {SDL_FPoint position; SDL_Color color; SDL_FPoint tex_coord;};
 enum SDL_RendererFlip { SDL_FLIP_NONE=0, SDL_FLIP_HORIZONTAL=1, SDL_FLIP_VERTICAL=2 };
-enum SDL_BlendMode { SDL_BLENDMODE_NONE, SDL_BLENDMODE_BLEND, SDL_BLENDMODE_ADD };
+enum SDL_BlendMode { SDL_BLENDMODE_NONE, SDL_BLENDMODE_BLEND, SDL_BLENDMODE_ADD, SDL_BLENDMODE_MOD, SDL_BLENDMODE_SCREEN };
 struct SDL_Renderer {
     SDL_Color color;
     SDL_BlendMode mode;

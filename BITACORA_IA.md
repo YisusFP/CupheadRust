@@ -43,6 +43,26 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-25 14:00 · Claude · Rumor Honeybottoms en PSP y última pulida en PC
+- Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
+- Qué (1), PC y PSP: la tarjeta de derrota muestra la cara de la policía, la reina o el avión según la fase, con las frases reales del juego (las que había eran inventadas). En el atlas, `Puff` queda en el grupo de la transformación (el cambio de la herramienta no se había regenerado).
+- Qué (2), PSP: la abeja completa en «Práctica» de la edición Dev: policía, reina, cadena, transformación, avión, K.O., resultados, derrota, reintento, sonido y música, con Cuphead y Mugman. Dibuja el mismo `shared/render_bee*` de PC sobre hojas propias.
+- Por qué: `BeeLevel.BossPortrait` y `QuoteBee*` de `LocalizationAsset.asset`. `mat_honey` multiplica y luego aclara: `SDL.h` de PSP gana los modos `MOD` y `SCREEN` en `gu_backend.cpp`.
+- Archivos nuevos: `platforms/psp/{pack_bee.py,bee_sheets.h,bee_stage.h}`, `shared/{bee_art,render_bee_card}.h`. Cambios: `platforms/psp/{SDL.h,gu_backend.cpp,occlusion.h,gu_assets.cpp,gu_world.cpp,ffi_psp.h,fight_audio.cpp,main.cpp,diagnostic.cpp,Makefile}` y `pack{,_bands,_devil_cache,_sfx}.py`; `shared/{render_bee.cpp,render_bee_boss.h,render_bee_scenery.h,render_end.cpp,bee_atlas.h}`; `platforms/pc/bee_audio.h`; guardas de `ISLAS_2_3` de la abeja en `core/src`; `tools/pack_bee_atlas.py`, `tools/psp_ge_sim` (nivel 17 y las dos mezclas nuevas), `tools/psp_cache_test`. Cambian las hojas `assets/bee_atlas_*.qoi`.
+- Decisiones:
+  - 81 hojas a 3/8 (un texel por píxel); las de la miel del fondo, a la mitad de eso y a 12 cuadros por segundo. El banco, de 7,6 MB con lo común, entra y sale de la RAM con `sheet_store.h`.
+  - `bee_stage.h` pide primero lo que se ve, luego la miel y al final lo que viene. La transformación no cabe entera y va en tres tramos. Las goteras salen de la hora (`bee_timing.h`), así que solo se piden las que van a caer en los próximos 5 s.
+- Descartado:
+  - Tener todas las goteras y la miel a 24 por segundo: 494 lecturas de la tarjeta en plena pelea.
+  - Dejar sitio para que carguen las zonas vacías de `cover_isle3.bin`: con la RAM de ahora no cargan (97 hojas piden 2 KB más de lo libre). Forzándolas, de 4,51 a 4,37 pantallas por cuadro; no compensa.
+- Verificado:
+  - `psp_ge_sim` nivel 17 (tres dificultades, varias semillas, Mugman y super): 0 lecturas en vivo de la tarjeta, de 4,3 a 4,6 pantallas por cuadro de media con Cuphead y 5,4 con Mugman y super (Beppi, 4,9); máximo 6,7. Con 700 KB menos de RAM sigue jugable, con 15 lecturas en una pelea.
+  - Los mismos momentos dibujados con las hojas de PC y las de PSP se ven iguales; la tarjeta de derrota, en las tres caras.
+  - Beppi en el simulador: 5400 cuadros idénticos píxel a píxel antes y después. `psp_cache_test` con la abeja, 0 errores.
+  - Casual, Dev y Live compilan sin avisos. `cargo test --release`: 953 bien y las 7 que leen trazas de Steam que no tenía aquí, igual que antes.
+- Estado: integrado en `main` (este commit). Para probar en consola: `ConsolaPSP/prueba-bee-20261225/tarjeta` (EBOOT Dev con `ajustes-dev.patch`; trae también la Baronesa, Djimmi y Grim) y `respaldo-fuentes-antes.tgz` al lado. No se tocó `E:\`.
+- Pendiente: probarlo en PPSSPP y en la PSP-1000 (aquí no había emulador, y el simulador no mide el GE). Con Mugman y super hay cuadros con hasta 19 franjas descomprimidas en vivo, casi todas de las hojas del super. Oír los sonidos en PSP. `build_pc.bat`. El EBOOT crece unos 140 KB. Casual lleva el código pero no tiene cómo entrar hasta que exista el mapa de la Isla 3. El instalador no conoce estos archivos. Las frases de la tarjeta están en inglés: faltan en `recetas/textos`. Las zonas vacías de Grim tampoco deben de estar cargando (100 hojas), según las cuentas del simulador.
+
 ## 2026-12-25 05:45 · Claude · Grim Matchstick en PSP y última pulida en PC
 - Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
 - Qué (1), PC y PSP: la tarjeta de derrota muestra la cara de Grim en cada fase, con las frases reales del juego (las que había eran inventadas). El relámpago oscurece también todas las balas del jugador y ya no el polvo ni los destellos. El cielo de día y el de noche ya no enseñan una raya donde se juntan sus copias.

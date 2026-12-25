@@ -997,6 +997,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 
 - [shared/app.h](shared/app.h)
 - [shared/assets.h](shared/assets.h)
+- [shared/bee_art.h](shared/bee_art.h) de donde salen las hojas de la abeja: las de PC o las de PSP (`bee_sheets.h`)
+- [shared/render_bee_card.h](shared/render_bee_card.h) tarjeta de derrota: cara y frase de cada fase
 - [shared/atlas_text.cpp](shared/atlas_text.cpp)
 - [shared/atlas_text.h](shared/atlas_text.h)
 - [shared/atlas_types.h](shared/atlas_types.h)
@@ -1173,6 +1175,9 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/psp/audio.cpp](platforms/psp/audio.cpp)
 - [platforms/psp/audio.h](platforms/psp/audio.h)
 - [platforms/psp/boot_log.h](platforms/psp/boot_log.h)
+- [platforms/psp/bee_sheets.h](platforms/psp/bee_sheets.h) GENERADO por pack_bee.py: piezas de cada dibujo en las hojas de la abeja
+- [platforms/psp/bee_stage.h](platforms/psp/bee_stage.h) Rumor Honeybottoms en PSP: que hojas tener en RAM y cuales preparar antes
+- [platforms/psp/pack_bee.py](platforms/psp/pack_bee.py) hojas de PSP de la abeja, a partir de `assets/bee_*`
 - [platforms/psp/campaign.cpp](platforms/psp/campaign.cpp)
 - [platforms/psp/campaign.h](platforms/psp/campaign.h)
 - [platforms/psp/controls.cpp](platforms/psp/controls.cpp)

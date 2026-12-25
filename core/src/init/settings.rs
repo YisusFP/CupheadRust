@@ -38,7 +38,7 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_WALLY && crate::types::ISLAS_2_3 {
         levels::wally::apply_difficulty(s); // LevelProperties.FlyingBird.GetMode: Simple 2000 | Normal 2400 | Hard 2800
     }
-    if s.level_id == LEVEL_BEE && crate::types::ISLAS_2_3 {
+    if s.level_id == LEVEL_BEE {
         levels::bee::apply_difficulty(s); // LevelProperties.Bee.GetMode: Simple 1000 (sin avion) | Normal 1200 | Hard 1400
     }
     if s.level_id == LEVEL_GRIM {

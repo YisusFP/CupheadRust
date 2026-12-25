@@ -42,7 +42,10 @@ void blend(SDL_BlendMode m) {
     if (m == SDL_BLENDMODE_NONE) sceGuDisable(GU_BLEND);
     else {
         sceGuEnable(GU_BLEND);
-        sceGuBlendFunc(GU_ADD,GU_SRC_ALPHA,m == SDL_BLENDMODE_ADD ? GU_FIX : GU_ONE_MINUS_SRC_ALPHA,0,0xffffff);
+        // MOD y SCREEN no miran el alfa (la miel de la abeja). Factor 0 de origen: el color del destino.
+        if (m == SDL_BLENDMODE_MOD) sceGuBlendFunc(GU_ADD,GU_OTHER_COLOR,GU_FIX,0,0);                             // s*d
+        else if (m == SDL_BLENDMODE_SCREEN) sceGuBlendFunc(GU_ADD,GU_FIX,GU_ONE_MINUS_OTHER_COLOR,0xffffff,0); // s+d*(1-s)
+        else sceGuBlendFunc(GU_ADD,GU_SRC_ALPHA,m == SDL_BLENDMODE_ADD ? GU_FIX : GU_ONE_MINUS_SRC_ALPHA,0,0xffffff);
     }
 }
 // sceGuStart vuelve a poner el bufer que cree sceGu. El turno de los tres se lleva aqui.

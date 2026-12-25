@@ -76,22 +76,42 @@ struct Stage
         }
     }
 
+    // Las hojas de un cuadro: en PSP un dibujo viene cortado y puede estar repartido en varias.
+    template <class Fn> void sheets(int clip, float t, bool repeat, Fn fn) const
+    {
+        const SpriteFrame &f = b.frame(clip, t, repeat);
+#ifdef __PSP__
+        for (const SpritePart *p = bg::parts + bg::first[&f - bg::frames];; ++p)
+        {
+            if (p->w && b.pages[p->page].tex) fn(b.pages[p->page].tex);
+            if (!p->more) return;
+        }
+#else
+        if (b.pages[f.page].tex) fn(b.pages[f.page].tex);
+#endif
+    }
+
     // Lo de `mat_honey`: primero multiplica y luego aclara en modo pantalla, como el overlay del shader.
     void honey(int mul, int scr, float x, float y, float flip, float t, float zoom = 1) const
     {
+#ifdef __PSP__
+        const SDL_BlendMode screen = SDL_BLENDMODE_SCREEN; // gu_backend.cpp
+#else
         static const SDL_BlendMode screen = SDL_ComposeCustomBlendMode(
             SDL_BLENDFACTOR_ONE, SDL_BLENDFACTOR_ONE_MINUS_SRC_COLOR, SDL_BLENDOPERATION_ADD,
             SDL_BLENDFACTOR_ZERO, SDL_BLENDFACTOR_ONE, SDL_BLENDOPERATION_ADD);
+#endif
         for (int pass = 0; pass < 2; ++pass)
         {
             const int clip = pass ? scr : mul;
-            SDL_Texture *tex = b.pages[b.frame(clip, t < 0 ? b.clock : t, t < 0).page].tex;
-            if (!tex) continue;
-            // sin mezclas a medida (render por software) la capa clara se suma
-            if (SDL_SetTextureBlendMode(tex, pass ? screen : SDL_BLENDMODE_MOD) != 0)
-                SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_ADD);
+            const float time = t < 0 ? b.clock : t;
+            sheets(clip, time, t < 0, [pass](SDL_Texture *tex) {
+                // sin mezclas a medida (render por software) la capa clara se suma
+                if (SDL_SetTextureBlendMode(tex, pass ? screen : SDL_BLENDMODE_MOD) != 0)
+                    SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_ADD);
+            });
             at(clip, x, y, flip, t, zoom);
-            SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+            sheets(clip, time, t < 0, [](SDL_Texture *tex) { SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND); });
         }
     }
 
@@ -139,10 +159,10 @@ struct Stage
         if (v.queen_act == 11) low = std::max(0.f, std::min(1.f, (v.queen_t - 333) / 150.f));
         const float y = -260 - 300 * low;
         falls();
-        SDL_Texture *under = b.pages[b.frame(bg::HoneyB, b.clock, true).page].tex;
-        if (under) SDL_SetTextureAlphaMod(under, 52); // SpriteRenderer.color.a = .204
+        // SpriteRenderer.color.a = .204
+        sheets(bg::HoneyB, b.clock, true, [](SDL_Texture *tex) { SDL_SetTextureAlphaMod(tex, 52); });
         at(bg::HoneyB, 0, y);
-        if (under) SDL_SetTextureAlphaMod(under, 255);
+        sheets(bg::HoneyB, b.clock, true, [](SDL_Texture *tex) { SDL_SetTextureAlphaMod(tex, 255); });
         falls_over();
         drips(now);
         honey(bg::HoneyAMul, bg::HoneyAScr, 0, y, 1, -1);

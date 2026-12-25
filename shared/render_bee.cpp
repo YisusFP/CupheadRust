@@ -82,7 +82,11 @@ void draw_bee_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
 
     isle2::Art art{r, assets.isle2, bee_art::clips, bee_art::frames, now};
     art.hit_tint = true;
-    const isle2::Art backdrop{r, assets.isle2_bg, bee_bg::clips, bee_bg::frames, now};
+    isle2::Art backdrop{r, assets.isle2_bg, bee_bg::clips, bee_bg::frames, now};
+#ifdef __PSP__
+    art.parts = bee_art::parts, art.first = bee_art::first;
+    backdrop.parts = bee_bg::parts, backdrop.first = bee_bg::first;
+#endif
     const bee_stage::Stage stage{backdrop, v};
     const bool lit = s.enemy.hit_flash > .083f;
     const bee_cast::Actors actors{art, s, v, lit};

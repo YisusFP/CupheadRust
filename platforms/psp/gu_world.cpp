@@ -307,6 +307,7 @@ bool queue_page(Sprite sprite,bool asyncOpen);
 #include "djimmi_stage.h"
 void close_loop_film(){dunes.close();}
 #include "grim_stage.h"
+#include "bee_stage.h"
 void warm_cards(bool);
 void advance_cards(const GameState&);
 #ifdef CUPHEAD_LIVE
@@ -367,6 +368,7 @@ static void warm_opening(unsigned id){
     case LEVEL_BARONESS:baroness_stage.opening(upcoming);break;
     case LEVEL_DJIMMI:djimmi_loader.opening();break;
     case LEVEL_GRIM:grim_stage.opening(upcoming);break;
+    case LEVEL_BEE:bee_stage_psp.opening(upcoming);break;
     }
 }
 
@@ -480,6 +482,7 @@ void gu_level(uint8_t id) {
     case LEVEL_BARONESS:BaronessStage::load();break;
     case LEVEL_DJIMMI:DjimmiArt::load();break;
     case LEVEL_GRIM:GrimStage::load();break;
+    case LEVEL_BEE:BeeStage::load();break;
     case LEVEL_FOREST:
         open_stage_bank("assets/forest.lz4");
         group(art.forest,"forest");
@@ -800,6 +803,7 @@ void gu_draw(const GameState& state) {
     case LEVEL_BARONESS: draw_baroness_world(r,state,art); break;
     case LEVEL_DJIMMI: if(djimmi_art::frames)draw_djimmi_world(r,state,art); break;
     case LEVEL_GRIM: draw_grim_world(r,state,art); break;
+    case LEVEL_BEE: draw_bee_world(r,state,art); break;
     default: draw_veggies_world(r,state,art); break;
     }
     gu_world_end();
@@ -813,6 +817,7 @@ void gu_draw(const GameState& state) {
     {PERF_PROF(PROF_TAIL);
     if(state.level_id==LEVEL_BARONESS)baroness_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_GRIM)grim_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_BEE)bee_stage_psp.anticipate(state,spend_prediction());
     if(state.hp>0 && !state.level_won){
         if(state.level_id==LEVEL_BLIMP && spend_prediction()){
             BlimpView v;
