@@ -369,7 +369,7 @@ def gu_page(path):
 
 
 def plane(packer, out):
-    """Adds the plane to Common, Cuphead and Mugman and returns a function that writes its tables."""
+    """Adds the plane to Common, Cuphead and Mugman and returns a function that gives its tables."""
     main, extra, parry = Table("blimp_atlas"), Table("blimp_extra_atlas"), Table("cuphead_atlas")
     prefix, mug = mug_tiles()
     items = {"Common": {}, "Cuphead": {}, "Mugman": {}}
@@ -396,8 +396,9 @@ def plane(packer, out):
         packer.add(segment, SHARP, cuts)
     packer.add("Super", SOFT, smoke)
 
-    def write():
-        text = ""
+    def tables():
+        """[(name, clips, rows, Mugman's rows)] once the sheets have a number."""
+        found = []
         for (table, ids), name in zip(used, ("main", "extra", "parry")):
             clips, rows, mugs, start = [], [], [], 0
             for i in range(max(ids) + 1):
@@ -411,12 +412,19 @@ def plane(packer, out):
                     key, his = (table.stem, *row[:5]), mug.get(row[:5]) if table is main else None
                     rows.append(packer.row(key, row[5], row[6]))
                     mugs.append(packer.row(("mug", *key), row[5] + his[1][0], row[6] + his[1][1]) if his else rows[-1])
-            text += table_text(f"{name}_frames", f"{name}_clips", clips, rows)
-            if name == "main":
-                text += "// Mugman\ninline constexpr SpriteFrame mug_frames[] = {\n" + "".join(
-                    ",".join(mugs[i:i + 5]) + ",\n" for i in range(0, len(mugs), 5)) + "};\n"
-        return "namespace djimmi_plane {\n" + text + "}\n"
-    return write
+            found.append((name, clips, rows, mugs))
+        return found
+    return tables
+
+
+def plane_text(tables):
+    text = ""
+    for name, clips, rows, mugs in tables:
+        text += table_text(f"{name}_frames", f"{name}_clips", clips, rows)
+        if name == "main":
+            text += "// Mugman\ninline constexpr SpriteFrame mug_frames[] = {\n" + "".join(
+                ",".join(mugs[i:i + 5]) + ",\n" for i in range(0, len(mugs), 5)) + "};\n"
+    return "namespace djimmi_plane {\n" + text + "}\n"
 
 
 # ---- Scenery: the sky in halves, and the lit or the dark drawing, whichever is brighter.
@@ -539,7 +547,7 @@ def build(out):
     shades = shade_rows(boss, names, pairs)
     dark = {d for _, d in pairs}
     write_scenery, bg_shades = scenery(packer)
-    write_plane = plane(packer, out)
+    plane_tables = plane(packer, out)
     # The three layers of space turn around the middle of the screen and show through holes. Each one has a sheet of its
     # own, clear around it (the first one, black), so the holes need no clipping: outside the drawing there is nothing.
     for name in ("Space1", "Space2", "Space3"):
@@ -594,7 +602,7 @@ def build(out):
         start = boss.text.index(f"static constexpr {name}") + len("static ")
         text += "inline " + boss.text[start:boss.text.index(";", start) + 1] + "\n"
     text += "}\n"
-    text += write_scenery() + write_plane()
+    text += write_scenery() + plane_text(plane_tables())
     text += shade_text("djimmi_art", shades, names) + shade_text("djimmi_bg", bg_shades, list(bg_shades))
     target = HERE / "djimmi_sheets.h"
     if not target.is_file() or target.read_text(encoding="utf8") != text:

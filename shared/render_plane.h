@@ -12,6 +12,7 @@ struct Clips
 {
     int puff, shrink_fx, grow_fx, hit_dust, hit_spark, parry_spark;
     int bomb, blast, blast_dust, magnet, magnet_zap, magnet_pop, trail;
+    int ex_spark = -1, small_death = -1; // chispas del EX al morder y muerte del peashot encogido (A y B)
 };
 
 // Lo que el avion va dejando. Solo adorno: nada de aqui vuelve al juego.
@@ -20,7 +21,14 @@ class Trail
 public:
     explicit Trail(const Clips &c) : c_(c) {}
 
-    void update(const isle2::Art &a, const PlaneView &v, float now)
+    // Los fogonazos vivos: cada disparo suelta uno que va con el avion. fn(x, y, segundos).
+    template <typename F> void muzzles(F fn) const
+    {
+        for (const Muzzle &m : muzzle_)
+            if (time_ >= m.start && time_ - m.start < .125f) fn(m.x, m.y, time_ - m.start);
+    }
+
+    void update(const isle2::Art &a, const GameState &s, const PlaneView &v, float now)
     {
         if (now <= time_ && now > time_ - .05f) return; // en pausa, o el reloj interpolado dio un paso atras
         if (now < time_ || now - time_ > .25f)
@@ -28,6 +36,7 @@ public:
             *this = Trail(c_);
             time_ = now;
             last_ = v;
+            for (int i = 0; i < MAX_BULLETS; ++i) shot_x_[i] = s.bullets[i].active ? s.bullets[i].x : OFF;
             return;
         }
         const float dt = now - time_;
@@ -41,7 +50,20 @@ public:
             add(a, c_.hit_spark, v.x, v.y, false, -75);
             add(a, c_.hit_dust, v.x, v.y, false, -300);
         }
-        for (size_t i = 0; i < PLANE_MAX_SHOTS; ++i) magnet(a, v.shots[i], last_.shots[i]);
+        for (size_t i = 0; i < PLANE_MAX_SHOTS; ++i)
+        {
+            magnet(a, v.shots[i], last_.shots[i]);
+            bite(a, v.shots[i], last_.shots[i], i);
+            if (v.shots[i].kind == PLANE_SHOT_BOMB && (last_.shots[i].kind != PLANE_SHOT_BOMB || v.shots[i].t < last_.shots[i].t))
+                muzzle();
+        }
+        for (int i = 0; i < MAX_BULLETS; ++i)
+        {
+            // Una bala que aparece, o que retrocede porque su lugar se reutilizo.
+            const float x = s.bullets[i].active ? s.bullets[i].x : OFF;
+            if (x != OFF && (shot_x_[i] == OFF || x < shot_x_[i] - 1)) muzzle();
+            shot_x_[i] = x;
+        }
         last_ = v;
     }
 
@@ -66,7 +88,12 @@ private:
     };
     Clips c_;
     Fx fx_[48] = {};
-    int next_ = 0;
+    struct Muzzle { float x, y, start = -1; };
+    Muzzle muzzle_[4];
+    int next_ = 0, next_muzzle_ = 0;
+    static constexpr float OFF = -1e6f;
+    float shot_x_[MAX_BULLETS] = {};
+    uint32_t bitten_ = 0; // EX detenidos en este momento
     float time_ = -1, puff_at_ = 0;
     uint32_t seed_ = 0x2545F491u;
     PlaneView last_ = {};
@@ -93,6 +120,22 @@ private:
         if (time_ < puff_at_ || v.flags & (PLANE_HIDDEN | PLANE_DEAD) || v.super_phase == 1) return;
         puff_at_ = time_ + (v.dir_x > 0 || (v.dir_x == 0 && v.dir_y != 0) ? .07f : .17f);
         if (v.dir_x >= 0) add(a, c_.puff + std::min(2, int(random(0, 3))), v.x - 50, v.y, true, -300);
+    }
+
+    // AbstractPlaneWeapon.fireProjectile: uno por disparo, con +-5 px, tambien encogido y con la bomba.
+    void muzzle()
+    {
+        Muzzle &m = muzzle_[next_muzzle_++ % 4];
+        m.x = 62 + random(-5, 5), m.y = 13 + random(-5, 5), m.start = time_;
+    }
+
+    // PlaneWeaponPeashotExProjectile.OnDealDamage: el EX se detiene y suelta chispas en su boca.
+    void bite(const isle2::Art &a, const PlaneShot &s, const PlaneShot &was, size_t i)
+    {
+        const uint32_t bit = 1u << i;
+        const bool still = s.kind == PLANE_SHOT_EX && was.kind == s.kind && s.t > .1f && s.t > was.t && s.x - was.x < .01f;
+        if (still && !(bitten_ & bit) && c_.ex_spark >= 0) add(a, c_.ex_spark, s.x + 73.6f, s.y, false);
+        bitten_ = still ? bitten_ | bit : bitten_ & ~bit;
     }
 
     // trail_cr del iman y su explosion al pegar.
@@ -129,11 +172,17 @@ struct Plane
 #endif
 
     bool shrunk() const { return v.flags & PLANE_SHRUNK; }
+    bool dies_small(const Vfx &fx) const
+    {
+        return fx.active && fx.kind == VFX_PEASHOT_DIE && fx.variant && c.small_death >= 0;
+    }
 
     // Default: lo unico del avion que va detras de los enemigos.
     void small_shots() const
     {
         each_bullet(true);
+        for (const Vfx &fx : s.vfx)
+            if (dies_small(fx)) a.at(c.small_death + (fx.variant - 1), fx.x, fx.y, 1, fx.anim_time);
         for (const PlaneShot &p : v.shots)
         {
             if (p.kind != PLANE_SHOT_BOMB_EX) continue;
@@ -177,15 +226,14 @@ struct Plane
             }
         }
         for (const Vfx &fx : s.vfx)
-            if (fx.active && fx.kind == VFX_PEASHOT_DIE)
+            if (fx.active && fx.kind == VFX_PEASHOT_DIE && !dies_small(fx))
                 blimp_draw_anim(a.r, main, BL_BASE_PW + 3, fx.anim_time, fx.x, fx.y);
     }
 
     // Effects: todo lo que estalla, tambien el jefe.
     void effects() const
     {
-        if (v.flags & PLANE_FIRING && !shrunk() && !v.super_phase)
-            blimp_draw_anim(a.r, main, BSZ_MUZZLE, a.clock, v.x + 54, v.y + 13);
+        trail.muzzles([&](float x, float y, float t) { blimp_draw_anim(a.r, main, BSZ_MUZZLE, t, v.x + x, v.y + y); });
         trail.draw(a, false);
         for (const Vfx &fx : s.vfx)
         {

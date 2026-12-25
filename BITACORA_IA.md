@@ -43,6 +43,27 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-25 15:00 · Claude · Wally Warbles en PSP y última pulida en PC
+- Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
+- Qué (1), PC y PSP: la tarjeta de derrota muestra la cara de la casa, el hijo o la camilla, con las frases reales y las marcas de cada fase. El destello del avión es uno por disparo (también encogido y con bombas), el EX suelta sus chispas al morder y la bala encogida tiene su propia muerte. Desaparecen la raya vertical del cielo y la de las nubes, donde se juntaban las dos mitades de la capa.
+- Qué (2), PSP: Wally completo en «Práctica» de la edición Dev: casa, plumas, caída, hijo con sus huevos, camilla, corazón, K.O., resultados, derrota, reintento, sonido y música, con Cuphead y Mugman. Dibuja el mismo `shared/render_wally*` de PC sobre hojas propias.
+- Por qué: `FlyingBirdLevel.BossPortrait` y `QuoteFlyingBird*` en `LocalizationAsset.asset`; marcas de `CreateTimeline`. Las chispas salían vacías porque el atlas de Hilda no trae ese clip: ahora van en el de Wally. En 2406 cuadros del jefe grabados en Steam, casa, pies y cabeza coinciden en dibujo y posición.
+- Archivos nuevos: `platforms/psp/{pack_wally.py,wally_sheets.h,wally_stage.h,wally_voices.h,plane_voices.h}`, `shared/{wally_art,render_wally_card}.h`. Cambios: `platforms/psp/{gu_assets.cpp,gu_world.cpp,ffi_psp.h,fight_audio.cpp,weapon_audio.cpp,island_results.cpp,djimmi_voices.h,main.cpp,Makefile}` y `pack{,_bands,_devil_cache,_djimmi,_grim,_sfx}.py`; `shared/{render_wally.cpp,render_wally_boss.h,render_plane.h,render_djimmi.cpp,render_end.cpp,wally_atlas.h,wally_bg_atlas.h}`; `platforms/pc/wally_audio.h`; `core/src/plane/fight.rs` y las guardas de `ISLAS_2_3` de Wally; `tools/pack_wally_atlas.py`, `tools/psp_ge_sim` (nivel 15), `tools/psp_cache_test`. Cambian las hojas `assets/wally_atlas_*.png` y `wally_bg_atlas_*.png`.
+- Decisiones:
+  - 60 hojas a 3/8 (un texel por píxel), con el avión de los dos personajes dentro; el humo grande del súper, a 1/4. El banco, de 5,7 MB con lo común, entra y sale de la RAM con `sheet_store.h`. Las del súper se piden cuando la barra pasa de 40 y las de las explosiones y el K.O. cuando al jefe le queda poco.
+  - La tabla de piezas (`wally.tab`, 78 KB) se lee solo en este nivel, para que el EBOOT no la cargue siempre.
+  - El sonido del avión (`PlaneFight` en `fight_audio.cpp`) y el empaquetado de sus clips son los mismos para Djimmi y Wally. `plane_boss()` dice qué niveles traen el avión en sus hojas. `fight14.bin` sale idéntico.
+- Descartado:
+  - Esperar a que el súper o el EX pidan sus hojas al usarse: de 3 a 6 lecturas de la tarjeta en plena pelea la primera vez.
+- Verificado:
+  - PPSSPP (EBOOT Dev con `ajustes-dev.patch`): peleas enteras en Simple, Regular y Experto, con Cuphead y Mugman; victoria con resultados, derrota en casa, hijo y camilla, y volver a jugar. 0 errores de textura y 1,08 MB libres del principio al fin.
+  - `psp_ge_sim` nivel 15 (tres dificultades, bombas, encogido, Mugman y súper): 0 lecturas en vivo de la tarjeta, como mucho 2 hojas tarde en una pelea, 2,5 pantallas por cuadro de media (Beppi, 4,9) y 4,1 de máximo.
+  - Diablo, verduras, Hilda, Baronesa, Grim y la abeja: 200 muestras de cada uno idénticas píxel a píxel antes y después de unir los cambios. Djimmi cambia solo en los destellos y golpes del avión, por lo de un destello por disparo.
+  - La abeja, que faltaba por probar en PPSSPP: arranca, pierde y reintenta con Cuphead y Mugman sin errores (no se jugó entera).
+  - Casual, Dev y Live compilan sin avisos. PC con ASan: tres peleas completas sin errores. `cargo test --release`: 953 bien y las 7 que leen trazas de Steam que no tenía aquí, igual que antes. `psp_cache_test`, sin errores en las semillas que terminó: se corta en las siguientes porque mis bancos no traen todas las hojas de Mugman, igual con el código anterior.
+- Estado: integrado en `main` (este commit). Para probar en consola: `ConsolaPSP/prueba-wally-20261225/tarjeta` (EBOOT Dev con `ajustes-dev.patch`; trae también la Baronesa, Djimmi, Grim y la abeja) y `respaldo-fuentes-antes.tgz` al lado. No se tocó `E:\`.
+- Pendiente: probarlo en la PSP-1000 (el simulador y PPSSPP no miden el GE ni la tarjeta reales) y oír los niveles de sonido. `build_pc.bat`. El EBOOT crece unos 88 KB. Djimmi sigue sin las chispas del EX. En PC el avión de Mugman aún no tiene dibujo propio en este nivel. El instalador no conoce estos archivos. Las frases de la tarjeta están en inglés: faltan en `recetas/textos`.
+
 ## 2026-12-25 14:00 · Claude · Rumor Honeybottoms en PSP y última pulida en PC
 - Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
 - Qué (1), PC y PSP: la tarjeta de derrota muestra la cara de la policía, la reina o el avión según la fase, con las frases reales del juego (las que había eran inventadas). En el atlas, `Puff` queda en el grupo de la transformación (el cambio de la herramienta no se había regenerado).

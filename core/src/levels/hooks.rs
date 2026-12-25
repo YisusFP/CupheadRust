@@ -436,7 +436,7 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_CUSTOM if crate::types::ISLAS_2_3 => Some(&CUSTOM),
         LEVEL_CLOWN => Some(&CLOWN),
         LEVEL_BARONESS => Some(&BARONESS),
-        LEVEL_WALLY if crate::types::ISLAS_2_3 => Some(&WALLY),
+        LEVEL_WALLY => Some(&WALLY),
         LEVEL_GRIM => Some(&GRIM),
         LEVEL_BEE => Some(&BEE),
         LEVEL_PIRATE if crate::types::ISLAS_2_3 => Some(&PIRATE),

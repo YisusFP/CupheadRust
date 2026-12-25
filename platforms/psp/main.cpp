@@ -206,13 +206,14 @@ static const Fight fights[]={
     {"Djimmi the Great","djimmi",game_init_djimmi},
     {"Grim Matchstick","grim",game_init_grim},
     {"Rumor Honeybottoms","bee",game_init_bee},
+    {"Wally Warbles","wally",game_init_wally},
 };
 #include "quick_setup.h"
 // Lo que ofrece la practica. Los demas numeros de `fights` los pide la campana (campaign.cpp).
-constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,14,15};
+constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,16,14,15};
 constexpr int total=sizeof(listed)/sizeof(*listed);
 constexpr bool run_gun(int choice){return choice==6 || choice==7;}
-constexpr bool in_plane(int choice){return choice==4 || choice==13;}
+constexpr bool in_plane(int choice){return choice==4 || choice==13 || choice==16;}
 static GameState state;
 #include "power_lab.h"
 #include "psp_options.h"

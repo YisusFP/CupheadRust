@@ -1117,6 +1117,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/ui_atlas.h](shared/ui_atlas.h)
 - [shared/veggies_bg_atlas.h](shared/veggies_bg_atlas.h)
 - [shared/veggies_kf.h](shared/veggies_kf.h)
+- [shared/wally_art.h](shared/wally_art.h) de donde salen las hojas de Wally: las de PC o las de PSP (`wally_sheets.h`)
+- [shared/render_wally_card.h](shared/render_wally_card.h) tarjeta de derrota: cara, frase y marcas de cada fase
 - [shared/weapon_sfx.cpp](shared/weapon_sfx.cpp)
 - [shared/weapon_sfx.h](shared/weapon_sfx.h)
 - [shared/weapons_atlas.h](shared/weapons_atlas.h)
@@ -1237,6 +1239,11 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/psp/stage_isle.py](platforms/psp/stage_isle.py)
 - [platforms/psp/tree_visibility.h](platforms/psp/tree_visibility.h)
 - [platforms/psp/tree_windows.cpp](platforms/psp/tree_windows.cpp)
+- [platforms/psp/wally_sheets.h](platforms/psp/wally_sheets.h) GENERADO por pack_wally.py: hojas y tamanos de Wally y del avion
+- [platforms/psp/wally_stage.h](platforms/psp/wally_stage.h) Wally en PSP: que hojas tener en RAM y cuales preparar antes
+- [platforms/psp/wally_voices.h](platforms/psp/wally_voices.h) GENERADO por pack_sfx.py: sonidos de Wally y del avion en `fight15.bin`
+- [platforms/psp/plane_voices.h](platforms/psp/plane_voices.h) sonidos del avion comunes a Djimmi y Wally
+- [platforms/psp/pack_wally.py](platforms/psp/pack_wally.py) hojas de PSP de Wally y del avion, a partir de `assets/wally_*`
 - [platforms/psp/weapon_audio.cpp](platforms/psp/weapon_audio.cpp)
 - [platforms/psp/weapon_audio.h](platforms/psp/weapon_audio.h)
 
@@ -2997,6 +3004,12 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `shared/render_wally.cpp` — fondo con su desplazamiento y orden de dibujo de `scene_level_flying_bird.unity`.
 - `shared/render_wally_boss.h` — cuco, hijo, corazón, enfermeras y la casa al romperse.
 - `shared/render_wally_props.h` — pajaritos, huevos, plumas, píldoras, basura y sus efectos.
+- `shared/render_wally_card.h` — tarjeta de derrota de Wally: cara, frase y marcas de cada fase.
+- `shared/wally_art.h` — elige las hojas de Wally: las de PC o las de PSP.
+- `platforms/psp/pack_wally.py` — rehace las hojas de Wally y del avión para PSP, ordenadas por fase. Escribe `wally_*.gu`, `wally.tab` y `wally_sheets.h`.
+- `platforms/psp/wally_stage.h` — Wally en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
+- `platforms/psp/wally_voices.h` — generado por `pack_sfx.py`: sonidos de Wally y del avión en `fight15.bin`.
+- `platforms/psp/plane_voices.h` — orden de los sonidos del avión que comparten Djimmi y Wally.
 - `shared/wally_atlas.h` — clips y fotogramas de personajes y proyectiles.
 - `assets/wally_atlas_0.png` — página de personajes y proyectiles.
 - `assets/wally_atlas_1.png` — página de personajes y proyectiles.

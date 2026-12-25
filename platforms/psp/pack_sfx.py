@@ -66,16 +66,20 @@ def ima_clip(job):
     return ima(mono.tolist()), min(3.5, max(.5, .62*32767/peak))
 
 
-def build_djimmi(source, out):
-    """Djimmi and the plane: about a hundred clips. As plain samples they would be 7 MB of the 8.5 that the whole game has."""
+def build_plane_boss(source, out, level, boss, loops):
+    """A boss that is fought in the plane, and the plane: about a hundred clips. As plain samples they would be 7 MB of
+    the 8.5 that the whole game has."""
     wav = source / "audio"
-    if not (wav / "sfx_djimmi_0.wav").is_file():
+    if not (wav / f"sfx_{boss}_0.wav").is_file():
         return
-    table = (source.parent / "platforms/pc/djimmi_sfx_table.h").read_text(encoding="utf8")
+    table = (source.parent / f"platforms/pc/{boss}_sfx_table.h").read_text(encoding="utf8")
     names = re.search(r"enum Sound \{(.*?)\}", table, re.S)[1].replace(",", " ").split()[:-1]
-    groups = re.findall(r"\{\d+, \{(.*)\}\}, // \w+", table)
+    # Two kinds of table: a volume for each take, or one for the group.
+    groups = [[(int(i), float(v)) for i, v in re.findall(r"\{(\d+), ([\d.]+)f\}", row)]
+              for row in re.findall(r"\{\d+, \{(.*)\}\}, // \w+", table)]
+    groups = groups or [[(int(i), float(v)) for i in row.split(",")]
+                        for v, row in re.findall(r"\{([\d.]+)f, \d+, \{([\d, ]+)\}\}, // \w+", table)]
     assert len(names) == len(groups)
-    loops = ("Magic", "QuietMagic", "PillarHum", "PillarCrack")
     voices, jobs = [], []
 
     def add(files, volume, loop=False):
@@ -86,9 +90,8 @@ def build_djimmi(source, out):
         jobs.extend((wav / f, loop) for f in files)
 
     for name, group in zip(names, groups):
-        takes = [(int(i), float(v)) for i, v in re.findall(r"\{(\d+), ([\d.]+)f\}", group)]
-        takes = [t for t in takes if t[1] > 0][:3]
-        add([f"sfx_djimmi_{i}.wav" for i, _ in takes], (takes[0][1] if takes else 0)*.65*.62, name in loops)
+        takes = [t for t in group if t[1] > 0][:3]
+        add([f"sfx_{boss}_{i}.wav" for i, _ in takes], (takes[0][1] if takes else 0)*.65*.62, name in loops)
     plane = (source.parent / "shared/blimp_sfx_table.h").read_text(encoding="utf8")
     rows = [re.findall(r'\{"(.*?)", (\d+), ([\d.]+)f\}', group)
             for group in re.findall(r"static const \w+ \w+\[\w+\] = \{(.*?)\};", plane, re.S)]
@@ -102,14 +105,13 @@ def build_djimmi(source, out):
     for data, gain in clips:
         header += struct.pack("<IHH", len(data), int(gain*256), 0)
     header = header.ljust(128*8, b"\0")
-    (out/"audio"/"fight14.bin").write_bytes(header + b"".join(c[0] for c in clips))
-    text = "#pragma once\n// platforms/psp/pack_sfx.py: que clips de fight14.bin toca cada sonido de Djimmi y del avion.\n"
-    text += "namespace djimmi_voices {\nstruct Voice { uint8_t first,count; float volume; };\n"
-    text += f"constexpr int genie = {len(names)}; // Sonidos de platforms/pc/djimmi_sfx_table.h. Detras, los del avion:\n"
-    text += "enum { Engine=genie, FireLoop, FireEnd, SuperStart, TickTock, Explosion, Shrink, Expand, Player };\n"
-    text += "constexpr Voice list[] = {\n" + "".join(f"    {{{a},{b},{v:.3f}f}},\n" for a, b, v in voices) + "};\n}\n"
-    (Path(__file__).with_name("djimmi_voices.h")).write_text(text, encoding="utf8", newline="\n")
-    print(f"Fight 14: {len(clips)} clips, {sum(len(c[0]) for c in clips)} bytes")
+    (out/"audio"/f"fight{level}.bin").write_bytes(header + b"".join(c[0] for c in clips))
+    text = f"#pragma once\n#include \"plane_voices.h\"\n// platforms/psp/pack_sfx.py: que clips de fight{level}.bin toca cada sonido.\n"
+    text += f"namespace {boss}_voices {{\n"
+    text += f"constexpr int boss = {len(names)}; // Los de platforms/pc/{boss}_sfx_table.h. Detras, los del avion (PlaneVoice).\n"
+    text += "constexpr VoiceTakes list[] = {\n" + "".join(f"    {{{a},{b},{v:.3f}f}},\n" for a, b, v in voices) + "};\n}\n"
+    (Path(__file__).with_name(f"{boss}_voices.h")).write_text(text, encoding="utf8", newline="\n")
+    print(f"Fight {level}: {len(clips)} clips, {sum(len(c[0]) for c in clips)} bytes")
 
 
 def build_bee(source, out):
@@ -161,7 +163,8 @@ def build_weapons(source, out):
 
 def build_banks(source, out):
     build_weapons(source, out)
-    build_djimmi(source, out)
+    build_plane_boss(source, out, 14, "djimmi", ("Magic", "QuietMagic", "PillarHum", "PillarCrack"))
+    build_plane_boss(source, out, 15, "wally", ("Death", "Feathers", "Orbit"))
     build_bee(source, out)
     pc = source.parent / "shared"
     wav = source / "audio"

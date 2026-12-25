@@ -1,10 +1,9 @@
 #pragma once
-// platforms/psp/pack_sfx.py: que clips de fight14.bin toca cada sonido de Djimmi y del avion.
+#include "plane_voices.h"
+// platforms/psp/pack_sfx.py: que clips de fight14.bin toca cada sonido.
 namespace djimmi_voices {
-struct Voice { uint8_t first,count; float volume; };
-constexpr int genie = 46; // Sonidos de platforms/pc/djimmi_sfx_table.h. Detras, los del avion:
-enum { Engine=genie, FireLoop, FireEnd, SuperStart, TickTock, Explosion, Shrink, Expand, Player };
-constexpr Voice list[] = {
+constexpr int boss = 46; // Los de platforms/pc/djimmi_sfx_table.h. Detras, los del avion (PlaneVoice).
+constexpr VoiceTakes list[] = {
     {0,1,0.403f},
     {1,1,0.403f},
     {2,3,0.089f},

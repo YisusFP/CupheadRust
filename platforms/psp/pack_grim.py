@@ -85,26 +85,34 @@ def rects_of(atlas, line):
                     yield atlas.frames[start + n][:5], item
 
 
-def loops(atlas):
-    """{rectangle: (pieces, width)} of the layers of render_grim.cpp that repeat (ScrollingSprite)."""
-    source = (ROOT / "shared/render_grim.cpp").read_text(encoding="utf8")
+def loops(atlas, renderer="render_grim.cpp", stretch=0):
+    """{rectangle: (pieces, width)} of the layers of a renderer that repeat (ScrollingSprite).
+
+    `stretch`: rounding may leave the last half this many pixels short of the next copy; its border fills them."""
+    source = (ROOT / "shared" / renderer).read_text(encoding="utf8")
     found = {}
     for name, width in re.findall(r"\{bg::(\w+)A, [^,]+, [^,]+, (\d+)\}", source):
         width = int(width)
         halves = [atlas.frames[atlas.clips[atlas.names.index(name + half)][0]] for half in "AB"]
         halves = [row for row in halves if row[3] > 1]
         start, top = halves[0][5], min(row[6] for row in halves)
+        last = halves[-1]
+        lap = width - (last[5] - start + last[3])
+        lap = lap if 0 < lap <= stretch else 0
         tall = max(row[6] + row[4] for row in halves) - top
         # What the PC draws: copies on top of each other, in this order.
         strip = Image.new("RGBA", (width + 2 * MARGIN, tall))
         for copy in (-1, 0, 1):
             for page, x, y, w, h, ox, oy in halves:
                 layer = Image.new("RGBA", strip.size)
-                layer.paste(atlas.page(page).crop((x, y, x + w, y + h)), (MARGIN + ox - start + copy * width, oy - top))
+                half, at = atlas.page(page).crop((x, y, x + w, y + h)), MARGIN + ox - start + copy * width
+                if lap and ox == last[5]:
+                    layer.paste(half, (at + lap, oy - top))
+                layer.paste(half, (at, oy - top))
                 strip.alpha_composite(layer)
         for i, row in enumerate(halves):
             left = row[5] - start
-            wide = (halves[i + 1][5] - start if i + 1 < len(halves) else min(width, left + row[3])) - left
+            wide = (halves[i + 1][5] - start if i + 1 < len(halves) else min(width, left + row[3] + lap)) - left
             box = MARGIN + left - UNIT, row[6] - top, MARGIN + left + up(wide) + UNIT, row[6] - top + row[4]
             found[row[:5]] = cut_loop(np.asarray(strip.crop(box)), wide), wide
     return found

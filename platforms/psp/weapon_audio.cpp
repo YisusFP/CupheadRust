@@ -77,7 +77,7 @@ void close_weapon_audio(){
 
 bool open_weapon_audio(const GameState& s){
     close_weapon_audio();
-    if(s.level_id==LEVEL_BLIMP || s.level_id==LEVEL_DJIMMI || (s.level_id>=LEVEL_MAUSOLEUM && !isle2_boss(s.level_id))) return true;
+    if(s.level_id==LEVEL_BLIMP || plane_boss(s.level_id) || (s.level_id>=LEVEL_MAUSOLEUM && !isle2_boss(s.level_id))) return true;
     uint32_t mask=needed(s.weapon_primary)|needed(s.weapon_secondary);
     if(!mask) return true;
     FILE* f=fopen("assets/audio/weapons.bin","rb");
@@ -89,7 +89,7 @@ bool open_weapon_audio(const GameState& s){
 }
 
 WeaponTick weapon_tick(const GameState& s,const SoundBank& bank){
-    if(s.level_id==LEVEL_BLIMP || s.level_id==LEVEL_DJIMMI) return {};
+    if(s.level_id==LEVEL_BLIMP || plane_boss(s.level_id)) return {};
     const auto mask=game_weapon_sfx(&s);
     WeaponTick tick={nullptr,0.f,mask&eventsMask};
     if(s.hp<=0 || s.level_won) return tick;

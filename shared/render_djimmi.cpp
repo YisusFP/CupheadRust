@@ -181,7 +181,7 @@ void draw_djimmi_world(SDL_Renderer *r, const GameState &s, const Assets &assets
 
     static plane_art::Trail trail(PLANE);
     static float last_parry = 1;
-    trail.update(art, v.plane, now);
+    trail.update(art, s, v.plane, now);
     float parry = 1;
     for (const Vfx &fx : s.vfx)
         if (fx.active && fx.kind == VFX_PARRY)

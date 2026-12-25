@@ -36,7 +36,7 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
         crate::levels::djimmi::combat(state, dt);
         return;
     }
-    if state.level_id == LEVEL_WALLY && crate::types::ISLAS_2_3 {
+    if state.level_id == LEVEL_WALLY {
         crate::levels::wally::combat(state, dt);
         return;
     }

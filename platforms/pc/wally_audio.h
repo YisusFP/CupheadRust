@@ -1,5 +1,7 @@
 #pragma once
+#ifndef __PSP__
 #include "audio_internal.h"
+#endif
 #include "wally_sfx_table.h"
 
 namespace aviary
@@ -87,6 +89,7 @@ struct Heard
     }
 };
 
+#ifndef __PSP__ // alli reparte fight_audio.cpp
 // Bajo el bloqueo SDL de dispatch_tick_audio.
 inline void dispatch(AudioEngine &audio, const SoundBank &bank, const Sounds &s)
 {
@@ -108,4 +111,5 @@ inline void dispatch(AudioEngine &audio, const SoundBank &bank, const Sounds &s)
         if (voice.active && voice.loop && voice.clip == fx + s.loop) return;
     audio_play_sfx_loop_unlocked(&audio, fx + s.loop, .65f * groups[s.loop].volume);
 }
+#endif
 }

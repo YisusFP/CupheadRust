@@ -2,6 +2,7 @@
 #include "render_baroness_card.h"
 #include "render_bee_card.h"
 #include "render_grim_card.h"
+#include "render_wally_card.h"
 #include "render_clown_card.h"
 #include "render_djimmi_card.h"
 #include "lang.h"
@@ -735,13 +736,7 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
     else if (state.level_id == LEVEL_DJIMMI)
         break_count = djimmi_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_WALLY)
-    {
-        q1 = "\"Out of the cuckoo clock\"";
-        q2 = "\"and into the fryer!\"";
-        breaks[0] = 0.33f;
-        if (state.difficulty != 0) { breaks[1] = 0.66f; break_count = 2; }
-        else                       { break_count = 1; }
-    }
+        break_count = wally_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_GRIM)
         break_count = grim_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_BEE)

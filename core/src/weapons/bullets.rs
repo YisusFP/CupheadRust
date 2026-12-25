@@ -11,7 +11,7 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
         crate::levels::djimmi::update_bullets(state, dt);
         return;
     }
-    if state.level_id == LEVEL_WALLY && crate::types::ISLAS_2_3 {
+    if state.level_id == LEVEL_WALLY {
         crate::levels::wally::update_bullets(state, dt);
         return;
     }

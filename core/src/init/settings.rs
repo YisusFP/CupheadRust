@@ -35,7 +35,7 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_CLOWN {
         levels::clown::apply_difficulty(s); // LevelProperties.Clown.GetMode: Simple 1200 (3 fases) | Normal 1550 | Hard 1850
     }
-    if s.level_id == LEVEL_WALLY && crate::types::ISLAS_2_3 {
+    if s.level_id == LEVEL_WALLY {
         levels::wally::apply_difficulty(s); // LevelProperties.FlyingBird.GetMode: Simple 2000 | Normal 2400 | Hard 2800
     }
     if s.level_id == LEVEL_BEE {
@@ -106,7 +106,7 @@ pub extern "C" fn game_set_charm(state: *mut GameState, charm: u8) {
             levels::blimp::game(s).plane.status.health = hp;
         } else if s.level_id == LEVEL_DJIMMI {
             levels::djimmi::set_plane_health(s, hp);
-        } else if s.level_id == LEVEL_WALLY && crate::types::ISLAS_2_3 {
+        } else if s.level_id == LEVEL_WALLY {
             levels::wally::set_plane_health(s, hp);
         } else if s.level_id == LEVEL_ROBOT && crate::types::ISLAS_2_3 {
             levels::robot::set_plane_health(s, hp);

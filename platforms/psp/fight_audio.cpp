@@ -5,6 +5,8 @@
 #include "../pc/djimmi_audio.h"
 #include "djimmi_voices.h"
 #include "../pc/grim_audio.h"
+#include "../pc/wally_audio.h"
+#include "wally_voices.h"
 #include "../pc/bee_audio.h"
 #include <cstdlib>
 #include <cstdio>
@@ -12,7 +14,7 @@
 namespace {
 struct Entry { uint32_t bytes; uint16_t gain,volume; };
 static_assert(sizeof(Entry)==8);
-constexpr int most=128; // Djimmi lleva unos cien clips en IMA; los demas bancos, 64 como mucho.
+constexpr int most=128; // Los de avion llevan unos cien clips en IMA; los demas bancos, 64 como mucho.
 SoundClip samples[most];
 float volume[most];
 uint8_t* data;
@@ -25,64 +27,87 @@ void play(AudioEngine& a,int i,bool repeat=false) {
     audio_play_sfx_unlocked(&a,&samples[i],volume[i],repeat);
 }
 
-// Djimmi: los avisos de su version de PC y, como en Hilda, los del avion.
-struct Genie {
-    djinni::Heard heard;
-    uint8_t take[sizeof djimmi_voices::list/sizeof *djimmi_voices::list];
+// Los jefes que se pelean en avion: los avisos de su version de PC y, como en Hilda, los del avion.
+struct PlaneFight {
+    const VoiceTakes* list;
+    int boss;       // sonidos del jefe; detras van los del avion
+    uint8_t take[80];
     uint8_t super;
     bool on,shrunk,firing,ticking;
 
     void hit(AudioEngine& a,int i,bool repeat=false){
-        const auto& v=djimmi_voices::list[i];
+        const auto& v=list[i];
         if(!v.count)return;
         audio_play_sfx_unlocked(&a,&samples[v.first+take[i]],v.volume,repeat);
         if(++take[i]>=v.count)take[i]=0;
     }
     void stop(AudioEngine& a,int i){
-        const auto& v=djimmi_voices::list[i];
+        const auto& v=list[i];
         for(int k=0;k<v.count;++k)audio_stop_clip(&a,&samples[v.first+k]);
     }
     void loop(AudioEngine& a,int i,bool want,bool& was){
         if(want!=was)want?hit(a,i,true):stop(a,i);
         was=want;
     }
-    void tick(AudioEngine& a,const GameState& s){
-        using namespace djimmi_voices;
-        static DjimmiView v;
-        const bool valid=djimmi_view(&s,&v)!=0;
-        const uint64_t before=heard.loops;
-        const auto out=heard.tick(valid?&v:nullptr,!on,s.world_time);
-        const uint64_t start=out.loops&~(on?before:0);
-        const auto& p=v.plane;
-        const bool small=p.flags&PLANE_SHRUNK,fire=p.flags&PLANE_FIRING,count=p.super_phase==2;
+    // Un cuadro. Mascaras del jefe: lo que suena una vez, lo que se calla y los bucles que empiezan.
+    void tick(AudioEngine& a,uint64_t play,uint64_t cut,uint64_t start,const PlaneView* p){
         audio_lock(&a);
-        for(int i=0;i<genie;++i){
+        for(int i=0;i<boss;++i){
             const uint64_t bit=1ull<<i;
-            if(out.stop&bit)stop(a,i);
-            if(out.play&bit)hit(a,i);
+            if(cut&bit)stop(a,i);
+            if(play&bit)hit(a,i);
             if(start&bit)hit(a,i,true);
         }
-        if(valid){
-            if(!on)hit(a,Engine,true);
-            else if(small!=shrunk)hit(a,small?Shrink:Expand);
-            if(!fire && firing)hit(a,FireEnd);
-            loop(a,FireLoop,fire,firing);
-            loop(a,TickTock,count,ticking);
-            if(p.super_phase==1 && !super)hit(a,SuperStart);
-            if(p.super_phase==3 && super==2)hit(a,Explosion);
-            super=p.super_phase;shrunk=small;
-            for(int i=0;i<BLIMP_PLAYER_COUNT;++i)if(p.psfx>>i&1)hit(a,Player+i);
+        if(p){
+            const bool small=p->flags&PLANE_SHRUNK,fire=p->flags&PLANE_FIRING;
+            if(!on)hit(a,boss+Engine,true);
+            else if(small!=shrunk)hit(a,boss+(small?Shrink:Expand));
+            if(!fire && firing)hit(a,boss+FireEnd);
+            loop(a,boss+FireLoop,fire,firing);
+            loop(a,boss+TickTock,p->super_phase==2,ticking);
+            if(p->super_phase==1 && !super)hit(a,boss+SuperStart);
+            if(p->super_phase==3 && super==2)hit(a,boss+Explosion);
+            super=p->super_phase;shrunk=small;
+            for(int i=0;i<BLIMP_PLAYER_COUNT;++i)if(p->psfx>>i&1)hit(a,boss+Player+i);
             on=true;
         }
         audio_unlock(&a);
     }
-} genie_audio;
+} plane_fight;
+static_assert(sizeof djimmi_voices::list/sizeof(VoiceTakes)<=sizeof plane_fight.take);
+static_assert(sizeof wally_voices::list/sizeof(VoiceTakes)<=sizeof plane_fight.take);
+djinni::Heard genie;
+aviary::Heard aviary_heard;
+
+void djimmi_tick(AudioEngine& a,const GameState& s){
+    static DjimmiView v;
+    const bool valid=djimmi_view(&s,&v)!=0,was=plane_fight.on;
+    if(!was)plane_fight.list=djimmi_voices::list,plane_fight.boss=djimmi_voices::boss;
+    const uint64_t before=was?genie.loops:0;
+    const auto out=genie.tick(valid?&v:nullptr,!was,s.world_time);
+    plane_fight.tick(a,out.play,out.stop,out.loops&~before,valid?&v.plane:nullptr);
+}
+
+void wally_tick(AudioEngine& a,const GameState& s){
+    static WallyView v;
+    const bool valid=wally_view(&s,&v)!=0,was=plane_fight.on;
+    if(!was)plane_fight.list=wally_voices::list,plane_fight.boss=wally_voices::boss;
+    const auto before=was?aviary_heard.loop:aviary::SoundCount;
+    const auto out=aviary_heard.tick(valid?&v:nullptr,!was,s.win_timer);
+    uint64_t cut=0,start=0;
+    if(out.stop!=aviary::SoundCount)cut|=1ull<<out.stop;
+    if(out.stopPant)cut|=1ull<<aviary::Pant;
+    if(out.loop!=aviary::SoundCount && out.loop!=before)start|=1ull<<out.loop;
+    plane_fight.tick(a,out.play,cut,start,valid?&v.plane:nullptr);
+}
 }
 
 void reset_fight_audio() {
     loops=0;
     super_phase=0;
-    genie_audio={};
+    plane_fight={};
+    genie={};
+    aviary_heard={};
     dragon={};
     hive={};
 }
@@ -102,8 +127,8 @@ bool open_fight_audio(uint8_t level) {
     snprintf(path,sizeof path,"assets/audio/fight%d.bin",level);
     FILE* f=fopen(path,"rb");
     if(!f) return false;
-    const bool ima=level==LEVEL_DJIMMI || level==LEVEL_BEE;
-    const int count=level==LEVEL_DJIMMI?most:64;
+    const bool ima=plane_boss(level) || level==LEVEL_BEE;
+    const int count=plane_boss(level)?most:64;
     Entry table[most]={};
     bool ok=fread(table,sizeof(Entry)*count,1,f)==1;
     uint32_t total=0;
@@ -193,7 +218,10 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
         break;
     }
     case LEVEL_DJIMMI:
-        genie_audio.tick(a,state);
+        djimmi_tick(a,state);
+        return;
+    case LEVEL_WALLY:
+        wally_tick(a,state);
         return;
     case LEVEL_GRIM: {
         static GrimView v;

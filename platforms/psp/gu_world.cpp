@@ -305,9 +305,11 @@ static void warm_pose(const Sprite* pages,const SpriteFrame& f){
 #include "baroness_stage.h"
 bool queue_page(Sprite sprite,bool asyncOpen);
 #include "djimmi_stage.h"
-void close_loop_film(){dunes.close();}
 #include "grim_stage.h"
 #include "bee_stage.h"
+#include "wally_stage.h"
+// Lo que un nivel deja abierto o en memoria de particion (cache_reset).
+void close_loop_film(){dunes.close();wally_stage.close();}
 void warm_cards(bool);
 void advance_cards(const GameState&);
 #ifdef CUPHEAD_LIVE
@@ -328,7 +330,7 @@ static void warm_opening(unsigned id){
         devilRefresh=0;
     }
 #endif
-    if(id!=LEVEL_DJIMMI)mug_warm(id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_DEVIL,id==LEVEL_FROGS);
+    if(!plane_boss(id))mug_warm(id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_DEVIL,id==LEVEL_FROGS);
     if(id!=LEVEL_DICE_GATE && id!=LEVEL_SHMUP_TUTORIAL)warm_cards(id==LEVEL_TREE || id==LEVEL_FOREST);
     switch(id){
 #ifdef CUPHEAD_LIVE
@@ -368,6 +370,7 @@ static void warm_opening(unsigned id){
     case LEVEL_BARONESS:baroness_stage.opening(upcoming);break;
     case LEVEL_DJIMMI:djimmi_loader.opening();break;
     case LEVEL_GRIM:grim_stage.opening(upcoming);break;
+    case LEVEL_WALLY:wally_stage.opening(upcoming);break;
     case LEVEL_BEE:bee_stage_psp.opening(upcoming);break;
     }
 }
@@ -420,8 +423,8 @@ void gu_level(uint8_t id) {
 #endif
     cache_reset();
     gu_bake_close();
-    // Djimmi trae a Mugman en sus propias hojas.
-    open_fast_pages(nativeMug && id!=LEVEL_DJIMMI,id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_VEGGIES || id==LEVEL_FROGS
+    // Djimmi y Wally traen a Mugman en sus propias hojas.
+    open_fast_pages(nativeMug && !plane_boss(id),id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_VEGGIES || id==LEVEL_FROGS
 #ifdef CUPHEAD_PSP_OPT
         || id==LEVEL_BLIMP || id==LEVEL_FLOWER || id==LEVEL_TREE || id==LEVEL_FOREST || id==LEVEL_SLIME || isle2_boss(id)
 #endif
@@ -482,6 +485,7 @@ void gu_level(uint8_t id) {
     case LEVEL_BARONESS:BaronessStage::load();break;
     case LEVEL_DJIMMI:DjimmiArt::load();break;
     case LEVEL_GRIM:GrimStage::load();break;
+    case LEVEL_WALLY:wally_stage.load();break;
     case LEVEL_BEE:BeeStage::load();break;
     case LEVEL_FOREST:
         open_stage_bank("assets/forest.lz4");
@@ -541,7 +545,7 @@ void gu_level(uint8_t id) {
         break;
     }
     const bool streamed=id==LEVEL_FROGS || id==LEVEL_BLIMP;
-    const bool plane=id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL || id==LEVEL_DJIMMI;
+    const bool plane=id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL || plane_boss(id);
     if(!plane) group(art.cuphead,"cuphead",streamed?0:5,CUPHEAD_ATLAS_PAGES);
     if(id==LEVEL_FOREST||id==LEVEL_TREE) {
         group(art.rg_ui,"rg_ui");
@@ -803,6 +807,7 @@ void gu_draw(const GameState& state) {
     case LEVEL_BARONESS: draw_baroness_world(r,state,art); break;
     case LEVEL_DJIMMI: if(djimmi_art::frames)draw_djimmi_world(r,state,art); break;
     case LEVEL_GRIM: draw_grim_world(r,state,art); break;
+    case LEVEL_WALLY: if(wally_art::frames)draw_wally_world(r,state,art); break;
     case LEVEL_BEE: draw_bee_world(r,state,art); break;
     default: draw_veggies_world(r,state,art); break;
     }
@@ -817,6 +822,7 @@ void gu_draw(const GameState& state) {
     {PERF_PROF(PROF_TAIL);
     if(state.level_id==LEVEL_BARONESS)baroness_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_GRIM)grim_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_WALLY)wally_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_BEE)bee_stage_psp.anticipate(state,spend_prediction());
     if(state.hp>0 && !state.level_won){
         if(state.level_id==LEVEL_BLIMP && spend_prediction()){
