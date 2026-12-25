@@ -1,6 +1,5 @@
 #pragma once
-// platforms/psp/pack_clown.py
-#include "../../shared/atlas_types.h"
+// platforms/psp/pack_clown.py. Include atlas_types.h first.
 namespace clown_art {
 constexpr int pages = 60;
 enum Clip { Hold, FinalHold, DogIntro, PinkIntro, DogPop, PinkPop, SpitLoop, GreenLoop, SprayA, SprayB, DummyRear, BackRear, Intro, Smile, Sheen, Ready, Launch, Dust, Wreck, Deflated, Inflate, Rise, TankL, TankR, Pipes, Extend, LoseHorse, LoseGreen, FrontCar, FrontWheel, RearCar, RearWheel, BackDummy, ChairBack, Drive, Reverse, Wind, Rush, Brake, Crash, Body, Bottom, Head, Pop, Horse, Green, Muzzle, GreenMuzzle, Spit, GreenSpit, Rider, Leg, Lower, Tears, Drop, DropLower, DropHorse, DropGreen, Fall, Dog, PinkDog, Engine, Nose, Cart, Blue, Wheels, Dummy, Chair, PuffA, PuffB, PuffC, TankPuff, GreenSparkA, GreenSparkB, GreenSparkC, GreenSparkD, PinkSparkA, PinkSparkB, PinkSparkC, PinkSparkD, GoldSparkA, GoldSparkB, GoldSparkC, GoldSparkD, ShoePuff, FlashDuck, BulbBurst, ShardA, ShardB, ShardC, ShardD, ShardE, ShardF, RollStart, RollGround, RollEnd, PenguinPop, BallShoot, BallFx, FaceStart, BrowStart, FaceEnd, BrowEnd, RearSeat, RearRod, CanopyDead, BackDead, Clap, Spark, Open, Rising, OpenBack, AttackBrow, Duck, Bill, Spin, PinkDuck, PinkBill, PinkSpin, Bulb, Penguin, Roll, Ball, Seat, Rod, Face, Brow, Attack, Tongue, Top, Base, Canopy, Back, Death, GoldTop, GoldDown, GoldBurst, Emerald, Gold, Pink, TankBase, TankTop };

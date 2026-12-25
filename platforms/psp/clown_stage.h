@@ -1,6 +1,7 @@
 #pragma once
 // Beppi en PSP: carga de sus hojas (pack_clown.py) y lo que conviene tener listo en cada fase. Solo lo incluye
 // gu_world.cpp. El dibujo es el mismo de PC, shared/render_clown*.
+#include "../../shared/atlas_types.h"
 #include "clown_sheets.h"
 #include "../../shared/clown_timing.h"
 

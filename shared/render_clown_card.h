@@ -1,5 +1,6 @@
 #pragma once
 #include "assets.h"
+#include "atlas_types.h"
 #include "ffi_core.h"
 #ifdef __PSP__
 #include "../platforms/psp/clown_sheets.h"

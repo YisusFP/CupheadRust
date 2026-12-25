@@ -244,7 +244,8 @@ def pack(atlas, groups, space, out):
 
 def build(out):
     out.mkdir(parents=True, exist_ok=True)
-    text = "#pragma once\n// platforms/psp/pack_clown.py\n#include \"../../shared/atlas_types.h\"\n"
+    # No include: .isle/ has its own copy of atlas_types.h and two paths to it would define the structs twice.
+    text = "#pragma once\n// platforms/psp/pack_clown.py. Include atlas_types.h first.\n"
     text += pack(Atlas("clown_atlas"), GROUPS, "clown_art", out)
     text += pack(Atlas("clown_bg_atlas"), BG_GROUPS, "clown_bg", out)
     target = HERE / "clown_sheets.h"

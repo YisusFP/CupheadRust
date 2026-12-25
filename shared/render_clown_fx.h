@@ -1,5 +1,6 @@
 #pragma once
 #include "render_isle2.h"
+#include "atlas_types.h"
 #ifdef __PSP__
 #include "../platforms/psp/clown_sheets.h" // los mismos clips, a la medida de su pantalla (pack_clown.py)
 #else
