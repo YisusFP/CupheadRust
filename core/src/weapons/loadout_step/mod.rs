@@ -61,7 +61,7 @@ fn arena_floor_y(state: &GameState) -> f32 {
         LEVEL_FROGS => crate::levels::frogs::FROGS_GROUND_Y,
         LEVEL_CLOWN => crate::levels::clown::FLOOR,
         LEVEL_BARONESS => crate::levels::baroness::FLOOR,
-        LEVEL_GRIM if crate::types::ISLAS_2_3 => crate::levels::grim::floor_y(),
+        LEVEL_GRIM => crate::levels::grim::floor_y(),
         LEVEL_BEE if crate::types::ISLAS_2_3 => crate::levels::bee::floor_y(),
         LEVEL_PIRATE if crate::types::ISLAS_2_3 => crate::levels::pirate::FLOOR,
         LEVEL_MOUSE if crate::types::ISLAS_2_3 => crate::levels::mouse::FLOOR,

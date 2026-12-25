@@ -185,6 +185,11 @@ def build_banks(source, out):
     if (wav / "sfx_baroness_0.wav").is_file():
         groups = re.findall(r"\{([\d.]+)f, \d+, \{(\d+)", table.read_text(encoding="utf8"))
         banks[13] = {i: (wav / f"sfx_baroness_{clip}.wav", float(vol)*.62) for i, (vol, clip) in enumerate(groups)}
+    # Grim: the first audible take of each group in platforms/pc/grim_sfx_table.h.
+    table = source.parent / "platforms/pc/grim_sfx_table.h"
+    if (wav / "sfx_grim_0.wav").is_file():
+        groups = re.findall(r"\{\d+, \{\{(\d+), ([\d.]+)f", table.read_text(encoding="utf8"))
+        banks[16] = {i: (wav / f"sfx_grim_{clip}.wav", float(vol)*.65*.62) for i, (clip, vol) in enumerate(groups) if float(vol)}
     for level, table in banks.items():
         header = bytearray(64*8)
         data = bytearray()

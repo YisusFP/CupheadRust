@@ -28,6 +28,8 @@ struct SDL_Texture {
     float u_scale,v_scale;
     const Cover* cover;  // Valido si coverLevel coincide con la carga actual.
     unsigned coverLevel;
+    const struct PaletteTone* tone; // Paleta repintada (palette_tone.h), o nulo.
+    float tone_level;
 };
 inline int SDL_SetTextureAlphaMod(SDL_Texture* t, Uint8 a) { t->color.a=a; return 0; }
 inline int SDL_GetTextureAlphaMod(SDL_Texture* t, Uint8* a) { *a=t->color.a; return 0; }

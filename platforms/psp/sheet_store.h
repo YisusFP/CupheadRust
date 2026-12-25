@@ -5,7 +5,7 @@
 // de las que ya nadie pide. Si una hace falta antes de llegar, se lee en el acto como siempre (Fill::Card).
 struct SheetStore {
     static constexpr int most=136;
-    struct Sheet {unsigned offset,size;unsigned char* data;bool wanted;};
+    struct Sheet {unsigned offset,size;unsigned char* data;bool wanted;uint8_t rank;}; // rank: 0 es la mas urgente
     struct Region {unsigned char* base;unsigned bytes;};
     Sheet sheets[most];
     Region regions[2];
@@ -23,7 +23,7 @@ struct SheetStore {
         regions[0]={a,na};
         regions[1]={b,nb};
     }
-    void add(unsigned offset,unsigned size){if(count<most)sheets[count++]={offset,size,nullptr,false};}
+    void add(unsigned offset,unsigned size){if(count<most)sheets[count++]={offset,size,nullptr,false,0};}
     void close(){
         if(coming>=0){SceInt64 n;sceIoWaitAsync(file,&n);}
         if(file>=0)sceIoClose(file);
@@ -48,14 +48,17 @@ struct SheetStore {
             if(used+s.size>limit)break;
             used+=s.size;
             s.wanted=true;
+            s.rank=uint8_t(k<255?k:255);
             if(!s.data)queue[queued++]=order[k];
         }
     }
     // El hueco de `bytes` que menos hojas sobrantes desaloja. `busy`: una franja se esta descomprimiendo de ahi.
-    template<typename Busy> unsigned char* find_room(unsigned bytes,Busy busy){
+    // Tambien puede quitar las pedidas menos urgentes que `rank`: con la RAM casi llena quedan huecos sueltos donde
+    // no cabe ninguna.
+    template<typename Busy> unsigned char* find_room(unsigned bytes,Busy busy,int rank=255){
         unsigned char* best=nullptr;
         unsigned price=~0u;
-        auto stays=[&](int i){return sheets[i].wanted || busy(sheets[i].data);};
+        auto stays=[&](int i){return (sheets[i].wanted && sheets[i].rank<=rank) || busy(sheets[i].data);};
         auto consider=[&](unsigned char* from,const Region& r){
             if(from<r.base || from+bytes>r.base+r.bytes)return;
             unsigned cost=0;
@@ -77,6 +80,14 @@ struct SheetStore {
         }
         return best;
     }
+    // Desalojada por otra mas urgente: vuelve a la cola. Nunca quita a una mas urgente que ella, asi que esto termina.
+    void again(int k){
+        if(queued==most){
+            memmove(queue,queue+next,queued-next);
+            queued-=next;next=0;
+        }
+        if(queued<most)queue[queued++]=uint8_t(k);
+    }
     // Un paso: recoge la lectura terminada y pide la siguiente. `wait` es para las pantallas de carga.
     // Falso cuando ya no queda nada por traer.
     template<typename Busy> bool step(bool wait,Busy busy){
@@ -94,14 +105,17 @@ struct SheetStore {
         const int i=queue[next];
         Sheet& s=sheets[i];
         landing=find_room(s.size,busy);
+        if(!landing)landing=find_room(s.size,busy,s.rank);
         if(!landing){
             // Si solo estorba una que se esta usando, se espera. Si los huecos no dan, se leera cuando haga falta.
-            if(!find_room(s.size,[](const unsigned char*){return false;})){s.wanted=false;++next;}
+            if(!find_room(s.size,[](const unsigned char*){return false;},s.rank)){s.wanted=false;++next;}
             return true;
         }
         for(int k=0;k<count;++k){
             Sheet& old=sheets[k];
-            if(old.data && old.data<landing+s.size && old.data+old.size>landing)old.data=nullptr;
+            if(!old.data || old.data>=landing+s.size || old.data+old.size<=landing)continue;
+            old.data=nullptr;
+            if(old.wanted)again(k);
         }
         ++next;
         if(sceIoLseek32(file,int(s.offset),PSP_SEEK_SET)!=int(s.offset) || sceIoReadAsync(file,landing,s.size)<0){

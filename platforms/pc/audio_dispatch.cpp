@@ -4,7 +4,7 @@
 #include "baroness_audio.h"
 #include "wally_audio.h"
 #include "djimmi_audio.h"
-#include "grim_audio.h"
+#include "grim_voices.h"
 #include "bee_audio.h"
 #include "isle3_boss_audio.h"
 #include <algorithm>

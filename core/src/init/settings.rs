@@ -41,7 +41,7 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_BEE && crate::types::ISLAS_2_3 {
         levels::bee::apply_difficulty(s); // LevelProperties.Bee.GetMode: Simple 1000 (sin avion) | Normal 1200 | Hard 1400
     }
-    if s.level_id == LEVEL_GRIM && crate::types::ISLAS_2_3 {
+    if s.level_id == LEVEL_GRIM {
         levels::grim::apply_difficulty(s); // LevelProperties.Dragon.GetMode: 1200 (2 fases) | 1700 | 1900
     }
     if s.level_id == LEVEL_PIRATE && crate::types::ISLAS_2_3 {

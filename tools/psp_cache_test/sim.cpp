@@ -59,7 +59,7 @@ setvbuf(stdout,0,_IONBF,0);
  if(argc<3){puts("simrun semillas cuadros");return 1;}
  int seeds=atoi(argv[1]),frames=atoi(argv[2]);
  struct L{const char*bank;int id,det;};
- L lv[]={{"assets/veggies.lz4",LEVEL_VEGGIES,0},{"assets/slime.lz4",LEVEL_SLIME,2},{"assets/frogs.lz4",LEVEL_FROGS,3},{"assets/flower.lz4",LEVEL_FLOWER,4},{"assets/blimp.lz4",LEVEL_BLIMP,5},{"assets/devil.lz4",LEVEL_DEVIL,-1},{"assets/baroness.lz4",LEVEL_BARONESS,-1},{"assets/forest.lz4",LEVEL_FOREST,-1},{"assets/tree.lz4",LEVEL_TREE,-1},{"assets/clown.lz4",LEVEL_CLOWN,0}};
+ L lv[]={{"assets/veggies.lz4",LEVEL_VEGGIES,0},{"assets/slime.lz4",LEVEL_SLIME,2},{"assets/frogs.lz4",LEVEL_FROGS,3},{"assets/flower.lz4",LEVEL_FLOWER,4},{"assets/blimp.lz4",LEVEL_BLIMP,5},{"assets/devil.lz4",LEVEL_DEVIL,-1},{"assets/baroness.lz4",LEVEL_BARONESS,-1},{"assets/grim.lz4",LEVEL_GRIM,-1},{"assets/forest.lz4",LEVEL_FOREST,-1},{"assets/tree.lz4",LEVEL_TREE,-1},{"assets/clown.lz4",LEVEL_CLOWN,0}};
  register_cache_power_callback();cache_expand();
  const char* groups[]={"potato","onion","carrot","slime","frogs","frogs_morph","blimp","flower","blimp_extra","forest","tree"};
  for(int seed=1;seed<=seeds;++seed)for(auto&l:lv){
@@ -97,6 +97,20 @@ setvbuf(stdout,0,_IONBF,0);
       auto*t=bind_isle_sprite(s.tex,r);if(!t){if(!isleDetail.sheets[q.page].data)continue;puts("hd fallo");abort();}drew(t,r.y,r.y+r.h);continue;}
     auto*t=sp[(base+R()%14)%sp.size()].tex;int a=R()%t->th,b=min(t->th,a+1+(int)(R()%(t->th/2)));unsigned c0=perf::frame.misses;
     if(!cache_bind(t,a,b)){printf("fallo %s\n",t->path);abort();}drew(t,a,b);miss+=perf::frame.misses-c0;
+    // La misma hoja con la paleta repintada (palette_tone.h): sus indices no cambian y al soltarla vuelve la suya.
+    if(R()%6==0){
+     static const PaletteTone tones[3]={{{{.4f,.2f,.2f,-70},{.2f,.4f,.2f,-70},{.2f,.2f,.4f,-70}}},{{{.7f,0,0,40},{0,.7f,0,40},{0,0,.8f,60}}},{{{1,0,0,0},{0,1,0,0},{0,0,1,0}}}};
+     const PaletteTone* tone=tones+R()%3;const float level=(R()%33)/32.f;
+     gu_repaint(t,tone,level);
+     if(!cache_bind(t,a,b)){puts("repintada fallo");abort();}
+     auto*own=slots[t->slot].palette;auto*got=(const uint32_t*)lastClut;
+     for(int i=0;i<256;++i){if((own[i]^got[i])>>24){puts("alfa repintado");abort();}
+      for(int c=0;c<3;++c){float v=0;for(int k2=0;k2<3;++k2)v+=tone->m[c][k2]*(own[i]>>(8*k2)&255);v+=tone->m[c][3];v=v*level+(own[i]>>(8*c)&255)*(1-level);v=v<0?0:v>255?255:v;
+       if(fabsf(v-float(got[i]>>(8*c)&255))>1.01f){printf("color repintado %f %u\n",v,got[i]>>(8*c)&255);abort();}}}
+     gu_repaint(t,nullptr,0);
+     if(!cache_bind(t,a,b))abort();
+     drew(t,a,b);
+    }
    }
    if(R()%3==0)spend_prediction();if(R()%3==0)live_warm_cached(sp[(base+R()%20)%sp.size()]);if(R()%20==0)live_touch(sp[R()%sp.size()]);
    clk+=R()%9000;cache_idle(R()%4!=0);

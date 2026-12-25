@@ -43,6 +43,27 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-25 05:45 · Claude · Grim Matchstick en PSP y última pulida en PC
+- Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
+- Qué (1), PC y PSP: la tarjeta de derrota muestra la cara de Grim en cada fase, con las frases reales del juego (las que había eran inventadas). El relámpago oscurece también todas las balas del jugador y ya no el polvo ni los destellos. El cielo de día y el de noche ya no enseñan una raya donde se juntan sus copias.
+- Qué (2), PSP: Grim completo en «Práctica» de la edición Dev: tres fases, fuegos que marchan, paso a la noche, tormenta, tres cabezas, K.O., resultados, derrota, reintento, sonido y música, con Cuphead y Mugman. Dibuja el mismo `shared/render_grim*` de PC sobre hojas propias.
+- Por qué: `DragonLevel.BossPortrait`, `QuoteDragonMain/FireMarchers/ThreeHeads` en `LocalizationAsset.asset`, `scene_level_dragon.unity`. Posiciones, escalas y capas de Grim, aliento, humo, lengua, antorcha, ojos, cola, fuegos, nubes y bolas comparadas con las dos trazas de Steam: coinciden.
+- Archivos nuevos: `platforms/psp/{pack_grim.py,grim_sheets.h,grim_stage.h,stage_sheets.h,palette_tone.h}`, `shared/{grim_art,render_grim_card}.h`, `platforms/pc/grim_voices.h`. Cambios: `platforms/psp/{sheet_store.h,gu_assets.cpp,gu_world.cpp,SDL.h,cover_store.h,ffi_psp.h,fight_audio.cpp,weapon_audio.cpp,main.cpp,diagnostic.cpp,Makefile}` y `pack{,_bands,_cover,_devil_cache,_sfx}.py`; `shared/{render_grim*,render_isle2.h,render_weapons.*,render_end.cpp,atlas_types.h,grim_bg_atlas.h}`; `platforms/pc/{audio_dispatch.cpp,grim_audio.h}`; guardas de `ISLAS_2_3` de Grim en `core/src`; `tools/pack_grim_atlas.py`, `tools/psp_ge_sim`, `tools/psp_cache_test`. Cambian `assets/grim_bg_atlas_1.png` a `_21.png`.
+- Decisiones:
+  - 84 hojas a 3/8 (un texel por píxel) en un banco de 9,4 MB que entra y sale de la RAM con `sheet_store.h`, el de la Baronesa. Ahora una hoja urgente puede quitarle el sitio a otra que también hace falta pero más tarde.
+  - La torre de noche y las nubes iluminadas por el rayo son los mismos dibujos con otro color: se repinta la paleta (256 colores, `palette_tone.h`) en vez de llevar más hojas. Frente al original se desvía 4,3 de 255 en la torre y menos de 2 en las nubes.
+  - `render_isle2.h` calcula el borde de una pieza y el de su vecina con la misma cuenta, para que no quede raya entre ellas.
+  - Un sonido por grupo en PSP (30), para no gastar más RAM.
+- Descartado: dibujar la torre en su altura exacta en PSP: sus franjas caían justo en el borde de un píxel y salía una raya; va 0,05 unidades más abajo.
+- Verificado:
+  - EBOOT real (Dev) en PPSSPP sin ventana, también a 100 MHz: peleas enteras seguidas en Simple y Normal, resultados, reintento y derrota en las tres fases. 0 errores de textura y 1,1 MB libres, estable. La CPU tarda menos por cuadro que en Beppi en el mismo emulador.
+  - `psp_ge_sim` nivel 16 (tres dificultades, varias semillas, Mugman, super y poca memoria): 0 lecturas en vivo de la tarjeta. De media, 3 a 3,8 pantallas por cuadro en las dos primeras fases y 5,1 en la tercera (Beppi, 4,9); el máximo es 6,7, en los 6 segundos en que anochece.
+  - Beppi, la Baronesa y Djimmi en el simulador: todas las capturas idénticas píxel a píxel antes y después. `psp_cache_test` con 25 semillas.
+  - Los mismos momentos dibujados con las hojas de PC y las de PSP: sin piezas de más ni de menos.
+  - Casual, Dev y Live compilan sin avisos. `cargo test`: 953 bien y las 7 que leen trazas de Steam que no tenía aquí, igual que antes. PC: peleas completas en las tres dificultades con ASan/UBSan, capturas por software y sintaxis con g++ y clang++.
+- Estado: integrado en `main` (este commit). Para probar en consola: `ConsolaPSP/prueba-grim-20261225/tarjeta` (EBOOT Dev con `ajustes-dev.patch`; trae también la Baronesa y Djimmi) y `respaldo-fuentes-antes.tgz` al lado. No se tocó `E:\`.
+- Pendiente: probarlo en la PSP-1000: el emulador no mide el GE ni la tarjeta. Lo más pesado es el anochecer y la tercera fase. Con la cámara temblando, en PPSSPP puede verse suelta una raya de un píxel durante un cuadro. Oír los niveles de sonido en PSP. `build_pc.bat`. El EBOOT crece unos 140 KB, que se restan a las hojas opcionales de los demás niveles. Casual lleva el código pero no tiene cómo entrar hasta que exista el mapa de la Isla 2. El instalador no conoce estos archivos. Las frases nuevas de la tarjeta están en inglés: faltan sus traducciones en `recetas/textos`.
+
 ## 2026-12-25 04:05 · Claude · Djimmi en PSP y última pulida en PC
 - Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
 - Qué (1), PC y PSP: la tarjeta de derrota muestra la cara de Djimmi en cada fase; la segunda capa de estrellas del sarcófago y de los rayos gira hacia el otro lado y acelera, como en su clip; el destello al pegarle al goop y a las momias ya no sale más fuerte de lo debido.

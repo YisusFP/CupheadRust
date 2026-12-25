@@ -256,6 +256,7 @@ unsigned char* pixels(int i) {
 }
 
 #include "cover_store.h"
+#include "palette_tone.h"
 unsigned coverSerial=1;
 unsigned sliced=0,finishedOnDemand=0;
 #include "page_fill.h"
@@ -700,6 +701,16 @@ void close_hd_bank(){
     if(bankPage)finish_pending_page();
     hdBank.close();
 }
+// Banks that do not fit: their sheets come and go (sheet_store.h). `streamed`: "assets/grim", as its sheets begin.
+static char streamed[40];
+static bool streamed_bank(const char* path){
+    streamed[0]=0;
+    for(const char* name:{"assets/baroness","assets/grim"}){
+        const size_t n=strlen(name);
+        if(!strncmp(path,name,n) && !strcmp(path+n,".lz4")){strcpy(streamed,name);return true;}
+    }
+    return false;
+}
 // Only the compressed copy lives here. GE reads normal RAM/VRAM exclusively.
 void open_stage_bank(const char* path){
 
@@ -729,11 +740,13 @@ void open_stage_bank(const char* path){
     unsigned bytes=0;
     if(rc==0){
         volatileHeld=true;
-        // The Baroness' bank does not fit: her sheets come and go (sheet_store.h, baroness_stage.h).
-        if(ptr && capacity>0)
-            bytes=!strcmp(path,"assets/baroness.lz4")
-                ?devil_bank.open_store("assets/baroness.bnd",static_cast<unsigned char*>(ptr),capacity,1120*1024)
-                :devil_bank.preload(static_cast<unsigned char*>(ptr),capacity);
+        if(ptr && capacity>0){
+            if(streamed_bank(path)){
+                char bands[48];
+                snprintf(bands,sizeof bands,"%s.bnd",streamed);
+                bytes=devil_bank.open_store(bands,static_cast<unsigned char*>(ptr),capacity,1120*1024);
+            }else bytes=devil_bank.preload(static_cast<unsigned char*>(ptr),capacity);
+        }
 #ifdef CUPHEAD_LIVE
 #ifdef CUPHEAD_LIVE_ME
         if(tryChunks && bytes && devil_bank.chunked() && !stale_bank()){
@@ -807,7 +820,7 @@ void gu_want_sheets(SDL_Texture* const* list,int n,bool results){
     uint8_t order[SheetStore::most*2];
     int total=0;
     for(int i=0;i<devil_bank.size();++i)
-        if(strncmp(devil_bank.name(i),"assets/baroness",15) && strncmp(devil_bank.name(i),"assets/winscreen",16))
+        if(strncmp(devil_bank.name(i),streamed,strlen(streamed)) && strncmp(devil_bank.name(i),"assets/winscreen",16))
             order[total++]=i;
     for(int k=0;k<n && total<int(sizeof order);++k){
         const int i=devil_bank.index_of(*list[k]);
@@ -829,6 +842,8 @@ void gu_fetch_sheets(bool wait){
     while(!stale_bank() && store->step(wait,busy) && wait){}
 }
 bool gu_sheet_ready(const SDL_Texture* t){return t && (t->slot>=0 || (!stale_bank() && devil_bank.cached(t->path)));}
+// Pocas hojas a la vez: Mugman trae las suyas (playerSlots), o quedo poca memoria al arrancar.
+bool gu_tight_cache(){return activeSlots-playerSlots+liveCount<37;}
 bool stage_in_ram(){return volatileHeld || packedSlots!=0;}
 
 // Abre el banco y llena todos los sitios: lo fijo y, en los dos turnos, las dos primeras fases.
@@ -949,6 +964,7 @@ bool protect_map_page(Sprite sprite){
 }
 void cache_ge_finished(){
     for(auto& s:slots)s.inFlight=false;
+    toned.ge_finished();
     bound=nullptr;
 }
 
@@ -1026,7 +1042,7 @@ void live_expand_level(unsigned id){
     case LEVEL_FLOWER: allocate_live_pages(8);break;
 #endif
     case LEVEL_BLIMP: allocate_live_pages(3);break;
-    case LEVEL_SLIME: case LEVEL_VEGGIES: case LEVEL_CLOWN: case LEVEL_BARONESS: case LEVEL_DJIMMI:
+    case LEVEL_SLIME: case LEVEL_VEGGIES: case LEVEL_CLOWN: case LEVEL_BARONESS: case LEVEL_DJIMMI: case LEVEL_GRIM:
         allocate_live_pages(8);
         if(liveCount>=7)warm_live_foot_poses();
         break;
@@ -1067,6 +1083,7 @@ void cache_reset() {
     extern void close_loop_film();
     close_loop_film();
     release_map_pages();
+    toned.clear();
     coverStore.close();++coverSerial;
     forestCache=false;
     packedSlots=0;
@@ -1150,6 +1167,14 @@ void report_fast_pages(){
     fclose(f);
 }
 void invalidate_texture_binding(){bound=nullptr;}
+// Desde ahora y hasta otra llamada, `t` se dibuja con la paleta de `tone`; `level` de 0 a 1. Nulo: la suya.
+void gu_repaint(SDL_Texture* t,const PaletteTone* tone,float level){
+    level=level<0?0:level>1?1:level;
+    if(!t || (t->tone==tone && (!tone || t->tone_level==level)))return;
+    t->tone=tone;
+    t->tone_level=level;
+    bound=nullptr;
+}
 void cache_frame() {
     forecast=nullptr;urgency=0;
     bound=nullptr;
@@ -1189,7 +1214,13 @@ bool cache_bind(SDL_Texture* t,int y0,int y1) {
             t->coverLevel=coverSerial;
             t->cover=coverStore.find(t->path,slot.palette);
         }
-        gu_bind(t,pixels(t->slot),slot.palette);
+        const uint32_t* palette=slot.palette;
+        if(t->tone && !(palette=toned.of(t,slot.palette))){
+            gu_flush();
+            slot.inFlight=true;
+            palette=toned.of(t,slot.palette);
+        }
+        gu_bind(t,pixels(t->slot),palette);
         bound=&slot;
     }
     return true;
@@ -1237,6 +1268,7 @@ Sprite load_sprite(SDL_Renderer*, const char* path, SDL_BlendMode mode, bool mug
     t.crop={0,0,h.w,h.h};
     t.color={255,255,255,255};
     t.mode=mode;
+    t.tone=nullptr;
     t.mugman=mug;
     extern unsigned char menu_group(const char*);
     uiKeys[count-1]=menu_group(name);

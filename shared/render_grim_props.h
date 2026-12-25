@@ -29,6 +29,7 @@ public:
     void eye_smoke(const Art &a) const { draw(a, false); }
 
     Flash flash() const { return flash_; }
+    int next_bolt() const { return next_bolt_; } // la PSP tiene un segundo para preparar su hoja
 
     // Background, 91, 93 o 95: entre las nubes de noche. `slot` = 0, 1 o 2.
     void bolt(const Art &b, int slot) const
@@ -44,7 +45,7 @@ private:
     int next_ = 0;
     float time_ = -1, smoke_at_ = 0, last_eyes_ = -1, bolt_at_ = 0, storm_at_ = -1;
     uint8_t stage_ = 0;
-    int bolt_ = -1, bolt_slot_ = 0, step_ = 0;
+    int bolt_ = -1, next_bolt_ = bg::BoltA, bolt_slot_ = 0, step_ = 0;
     uint8_t script_[4] = {};
     Flash flash_ = DARK;
     uint32_t seed_ = 0x6D2B79F5u;
@@ -129,6 +130,7 @@ private:
     void wait_for_bolt()
     {
         step_ = 0;
+        next_bolt_ = bg::BoltA + pick(10);
         storm_at_ = time_ + 1 - 2 * std::log(random(.001f, 1));
         const float dice = random(0, 1);
         const uint8_t one[4] = {FIRST, END}, two[4] = {SECOND, END}, both[4] = {FIRST, DARK, SECOND, END};
@@ -137,7 +139,7 @@ private:
     void strike()
     {
         ++lightning_serial();
-        bolt_ = bg::BoltA + pick(10);
+        bolt_ = next_bolt_;
         bolt_slot_ = pick(3);
         bolt_at_ = time_;
     }

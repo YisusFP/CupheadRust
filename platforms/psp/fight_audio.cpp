@@ -4,6 +4,7 @@
 #include "../pc/clown_audio.h"
 #include "../pc/djimmi_audio.h"
 #include "djimmi_voices.h"
+#include "../pc/grim_audio.h"
 #include <cstdlib>
 #include <cstdio>
 
@@ -16,6 +17,7 @@ float volume[most];
 uint8_t* data;
 uint64_t loops;
 uint8_t super_phase;
+grim_audio::Heard dragon;
 
 void play(AudioEngine& a,int i,bool repeat=false) {
     audio_play_sfx_unlocked(&a,&samples[i],volume[i],repeat);
@@ -79,6 +81,7 @@ void reset_fight_audio() {
     loops=0;
     super_phase=0;
     genie_audio={};
+    dragon={};
 }
 
 // Llamar siempre despues de detener las voces del combate.
@@ -91,7 +94,7 @@ void close_fight_audio() {
 
 bool open_fight_audio(uint8_t level) {
     close_fight_audio();
-    if(level==LEVEL_VEGGIES || (level>=LEVEL_MAUSOLEUM && level!=LEVEL_CLOWN && level!=LEVEL_BARONESS && level!=LEVEL_DJIMMI)) return true;
+    if(level==LEVEL_VEGGIES || (level>=LEVEL_MAUSOLEUM && !isle2_boss(level))) return true;
     char path[48];
     snprintf(path,sizeof path,"assets/audio/fight%d.bin",level);
     FILE* f=fopen(path,"rb");
@@ -125,7 +128,7 @@ bool open_fight_audio(uint8_t level) {
 uint32_t forest_enemies_tick(const GameState&);
 uint32_t tree_enemies_tick(const GameState&,uint32_t*);
 void tick_fight_audio(AudioEngine& a,const GameState& state) {
-    uint64_t events=0, next=0;
+    uint64_t events=0, next=0, cut=0; // cut: tomas sueltas que se callan antes de acabar
     switch(state.level_id) {
     case LEVEL_FOREST:
         events=forest_enemies_tick(state);
@@ -189,18 +192,27 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
     case LEVEL_DJIMMI:
         genie_audio.tick(a,state);
         return;
+    case LEVEL_GRIM: {
+        static GrimView v;
+        if(!grim_view(&state,&v))return;
+        const auto cues=dragon.tick(&v,false,state.world_time);
+        events=cues.play;
+        next=cues.loops;
+        cut=cues.stop;
+        break;
+    }
     case LEVEL_DEVIL:
         events=state.devil.sfx_flags|(uint64_t(state.devil.sfx_p3_flags)<<32);
         break;
     default: return;
     }
-    uint64_t changed=events|(loops^next);
+    uint64_t changed=events|cut|(loops^next);
     if(!changed) return;
     audio_lock(&a);
     for(int i=0;changed;i++,changed>>=1) {
         if(!(changed&1)) continue;
         uint64_t bit=1ull<<i;
-        if((loops&bit) && !(next&bit)) audio_stop_clip(&a,&samples[i]);
+        if(((loops|cut)&bit) && !(next&bit)) audio_stop_clip(&a,&samples[i]);
         if((next&bit) && !(loops&bit)) play(a,i,true);
         if(events&bit) play(a,i);
     }

@@ -17,7 +17,7 @@ GROUPS = ("cuphead ui potato onion carrot dirt explo radish slime slime_bg frogs
           "frogs_morph flower flower_puff blimp blimp_extra devil_bg devil_bg2 devil_p1 "
           "devil_p3 weapons super_fx").split()
 SINGLE = "hud_atlas hud_mm_cards veggies_bg_atlas frogs_slot frogs_slot_flash player_scared_atlas hud_hp_extra".split()
-MUSIC = "veggies slime frogs flower flying_blimp devil_p1 devil_p3 clown baroness djimmi".split()
+MUSIC = "veggies slime frogs flower flying_blimp devil_p1 devil_p3 clown baroness djimmi grim".split()
 
 
 def convert(path):
@@ -50,6 +50,7 @@ def encode_gu(source, target):
 BOSS_PACKED = {
     "clown": ("clown_atlas_", "clown_bg_atlas_"),
     "baroness": ("baroness_atlas_", "baroness_bg_atlas_"),
+    "grim": ("grim_atlas_", "grim_bg_atlas_"),
 }
 
 
@@ -148,6 +149,9 @@ def main():
         from pack_djimmi_dunes import build as build_dunes
         build_djimmi(OUT)
         build_dunes(OUT)
+    if (SOURCE / "grim_atlas_0.png").is_file():
+        from pack_grim import build as build_grim
+        build_grim(OUT)
     from pack_devil_cache import build as build_devil_cache
     build_devil_cache(OUT)
     # Independent row bands of the same pages, so a miss decodes only what is drawn.
@@ -208,6 +212,7 @@ def main():
     from pack_cover import build as build_cover
     (OUT / "cover.bin").write_bytes(build_cover(OUT))
     (OUT / "cover_isle2.bin").write_bytes(build_cover(OUT, 1))
+    (OUT / "cover_isle3.bin").write_bytes(build_cover(OUT, 2))
     audio = {f"bgm_{track}.wav" for track in MUSIC}
     bank = (HERE / "sound_bank.cpp").read_text(encoding="utf8")
     for name in re.findall(r'"assets/audio/([^"]+\.wav)"', bank):

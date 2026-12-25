@@ -1,5 +1,6 @@
 #include "render_end.h"
 #include "render_baroness_card.h"
+#include "render_grim_card.h"
 #include "render_clown_card.h"
 #include "render_djimmi_card.h"
 #include "lang.h"
@@ -741,15 +742,7 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
         else                       { break_count = 1; }
     }
     else if (state.level_id == LEVEL_GRIM)
-    {
-        q1 = "\"D-d-don't feel b-b-bad...\"";
-        q2 = "\"Watch your step on the clouds!\"";
-        // dano hecho al empezar el desfile y al salir las tres cabezas (props.rs)
-        static const float DAMAGE[3][2] = {{0.55f, 0}, {0.37f, 0.67f}, {0.36f, 0.65f}};
-        const int mode = std::min<int>(state.difficulty, 2);
-        breaks[0] = DAMAGE[mode][0]; breaks[1] = DAMAGE[mode][1];
-        break_count = mode ? 2 : 1;
-    }
+        break_count = grim_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_BEE)
     {
         q1 = "\"You'll get no sympathy\"";

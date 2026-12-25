@@ -2000,6 +2000,14 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `tools/pack_grim_audio.py` — música y 85 efectos de Grim.
 - `platforms/pc/grim_audio.h` — eventos, voces y bucles de Grim.
 - `platforms/pc/grim_sfx_table.h` — grupos, variantes y volúmenes de Grim.
+- `platforms/pc/grim_voices.h` — reproduce en PC los sonidos que pide `grim_audio.h`; PSP tiene los suyos en `fight_audio.cpp`.
+- `shared/render_grim_card.h` — tarjeta de derrota de Grim: cara, frase y marcas de cada fase.
+- `shared/grim_art.h` — elige las hojas de Grim: las de PC o las de PSP.
+- `platforms/psp/pack_grim.py` — rehace las hojas de Grim para PSP a un texel por píxel, cortadas en piezas. Escribe `grim_sheets.h`.
+- `platforms/psp/grim_sheets.h` — generado: los clips de PC y dónde está cada pieza de cada cuadro.
+- `platforms/psp/grim_stage.h` — Grim en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
+- `platforms/psp/stage_sheets.h` — lista de hojas que un jefe pide a `sheet_store.h`, sin repetidas.
+- `platforms/psp/palette_tone.h` — repinta la paleta de una hoja (noche, relámpago) sin llevar otra copia del dibujo.
 - `shared/grim_lightning.h` — contador de relámpagos para sincronizar los truenos.
 - `shared/grim_atlas.h` — clips y fotogramas de personajes y proyectiles.
 - `assets/grim_atlas_0.png` — página de personajes y proyectiles.

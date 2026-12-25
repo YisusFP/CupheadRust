@@ -17,6 +17,13 @@ struct SpritePart
     int16_t dx, dy;
 };
 
+// El mismo dibujo con otros colores: cada canal nuevo es una suma de los tres y una constante (0 a 255). La PSP repinta
+// asi la paleta en vez de guardar dos hojas (platforms/psp/palette_tone.h).
+struct PaletteTone
+{
+    float m[3][4];
+};
+
 struct SpriteAnimDef
 {
     uint16_t start;

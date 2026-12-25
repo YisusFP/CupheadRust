@@ -56,10 +56,13 @@ struct Art
         {
             if (p->w)
             {
-                const float dx=(mode & SDL_FLIP_HORIZONTAL ? f.w-p->dx-p->w : p->dx)*sx;
-                const float dy=(mode & SDL_FLIP_VERTICAL ? f.h-p->dy-p->h : p->dy)*sy;
-                piece(pages[p->page].tex, {p->x, p->y, p->w, p->h}, {dst.x+dx, dst.y+dy, p->w*sx, p->h*sy},
-                      mode, angle, flash, {pivot.x-dx, pivot.y-dy});
+                const int left=mode & SDL_FLIP_HORIZONTAL ? f.w-p->dx-p->w : p->dx;
+                const int top=mode & SDL_FLIP_VERTICAL ? f.h-p->dy-p->h : p->dy;
+                // El borde de un trozo y el del vecino salen de la misma cuenta: ni raya vacia ni fila repetida.
+                const float x=dst.x+left*sx, y=dst.y+top*sy;
+                piece(pages[p->page].tex, {p->x, p->y, p->w, p->h},
+                      {x, y, dst.x+(left+p->w)*sx-x, dst.y+(top+p->h)*sy-y},
+                      mode, angle, flash, {pivot.x-left*sx, pivot.y-top*sy});
             }
             if (!p->more) return;
         }

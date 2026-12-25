@@ -74,7 +74,7 @@ def sheets(folder, name):
 
 
 def build(folder, group=0):
-    """`group` 0: levels 0 to 7. 1: levels 8 to 15 (Isle 2), in cover_isle2.bin."""
+    """`group` 0: levels 0 to 7. 1 and 2: levels 8 to 15 and 16 to 23 (Isles 2 and 3), in cover_isle2 and cover_isle3."""
     folder = Path(folder)
     index, body = [(0, 0)] * 8, b""
     for name, level in LEVEL.items():
@@ -93,7 +93,7 @@ if __name__ == "__main__":
     builds = Path(__file__).resolve().parents[2] / "builds"
     review = "--revisar" in sys.argv
     for item in [a for a in sys.argv[1:] if a != "--revisar"] or [builds / "psp/assets"]:
-        for group, name in enumerate(("cover.bin", "cover_isle2.bin")):
+        for group, name in enumerate(("cover.bin", "cover_isle2.bin", "cover_isle3.bin")):
             data, out = build(item, group), Path(item) / name
             if review:
                 print(out, "igual" if out.is_file() and out.read_bytes() == data else "DISTINTO")

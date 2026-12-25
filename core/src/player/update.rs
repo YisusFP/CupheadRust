@@ -231,7 +231,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         && crate::levels::baroness::can_drop_through(state);
     let drop_grim = state.grounded
         && input.move_y < 0
-        && state.level_id == LEVEL_GRIM && crate::types::ISLAS_2_3
+        && state.level_id == LEVEL_GRIM
         && crate::levels::grim::can_drop_through(state);
     let drop_bee = state.grounded
         && input.move_y < 0
