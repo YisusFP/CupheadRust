@@ -51,6 +51,8 @@ const uint32_t MAUS_SFX_QUEEN_APPEAR = 1u << 3;
 const uint32_t MAUS_SFX_POWER_UP = 1u << 4;
 const uint32_t MAUS_SFX_JAR_BURST = 1u << 5;
 const uint32_t MAUS_SFX_VICTORY = 1u << 6;
+const uint32_t MAUS_SFX_GHOST_DEATH = 1u << 7; // En el original suena con volumen 0.
+const uint32_t MAUS_SFX_SPEECH = 1u << 8;
 
 const uint8_t DICE_PROMPT_NONE = 0;
 const uint8_t DICE_PROMPT_PREV = 1;
@@ -1135,10 +1137,11 @@ struct MausoleumGhostView
     uint8_t kind;
     uint8_t flip_y;
     uint8_t active;
-    uint8_t _pad;
+    uint8_t variant;
     float anim_t;
+    float angle; // Radianes, hacia la urna.
 };
-static_assert(sizeof(MausoleumGhostView) == 16, "FFI MausoleumGhostView size mismatch");
+static_assert(sizeof(MausoleumGhostView) == 20, "FFI MausoleumGhostView size mismatch");
 
 struct MausoleumView
 {
@@ -1152,16 +1155,19 @@ struct MausoleumView
     uint8_t no_chalice;
     uint8_t urn_shake_kind;
     uint8_t help_sign_out;
-    uint8_t _pad[2];
+    uint8_t talking;
+    uint8_t _pad;
     uint32_t sfx_flags;
     float chalice_t;
     float chalice_x;
     float chalice_y;
     float urn_x;
     float urn_y;
+    float urn_shake_t; // Desde el ultimo temblor de la urna.
+    float power_t;     // Power_Up del jugador (< 0: no corre).
     MausoleumGhostView ghosts[24];
 };
-static_assert(sizeof(MausoleumView) == 420, "FFI MausoleumView size mismatch");
+static_assert(sizeof(MausoleumView) == 524, "FFI MausoleumView size mismatch");
 
 struct ShmupTutShotView
 {

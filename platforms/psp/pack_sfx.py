@@ -82,6 +82,9 @@ def build_banks(source, out):
     for i, key in enumerate(["big_jump", "big_land", "big_punch"]):
         banks[2][32+i] = choose("slime_"+key)
     banks[2][12] = choose("boss_explo")
+    # Beppi: one clip per event of platforms/pc/clown_audio.h. The last three but one are the loops of the train.
+    if (wav / "sfx_clown_0.wav").is_file():
+        banks[12] = {i: (wav / f"sfx_clown_{i}.wav", (.28 if 26 <= i <= 28 else .65)*.62) for i in range(30)}
     for level, table in banks.items():
         header = bytearray(64*8)
         data = bytearray()

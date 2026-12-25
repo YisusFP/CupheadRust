@@ -57,10 +57,10 @@ pub fn is_platforming(level_id: u8) -> bool {
 pub fn platforming_on_screen(state: &GameState, x: f32, y: f32, pad: (f32, f32, f32)) -> bool {
     match state.level_id {
         LEVEL_TREE => tree::projectile_on_screen(state, x, y, pad),
-        LEVEL_CIRCUS => circus::projectile_on_screen(state, x, y, pad),
-        LEVEL_FUNHOUSE => funhouse::projectile_on_screen(state, x, y, pad),
-        LEVEL_MOUNTAIN => mountain::projectile_on_screen(state, x, y, pad),
-        LEVEL_HARBOUR => harbour::projectile_on_screen(state, x, y, pad),
+        LEVEL_CIRCUS if crate::types::ISLAS_2_3 => circus::projectile_on_screen(state, x, y, pad),
+        LEVEL_FUNHOUSE if crate::types::ISLAS_2_3 => funhouse::projectile_on_screen(state, x, y, pad),
+        LEVEL_MOUNTAIN if crate::types::ISLAS_2_3 => mountain::projectile_on_screen(state, x, y, pad),
+        LEVEL_HARBOUR if crate::types::ISLAS_2_3 => harbour::projectile_on_screen(state, x, y, pad),
         _ => forest::projectile_on_screen(state, x, y, pad),
     }
 }
@@ -69,10 +69,10 @@ pub fn platforming_on_screen(state: &GameState, x: f32, y: f32, pad: (f32, f32, 
 pub fn platforming_hits_solid(state: &GameState, x: f32, y: f32, r: f32) -> bool {
     match state.level_id {
         LEVEL_TREE => tree::projectile_hits_solid(state, x, y, r),
-        LEVEL_CIRCUS => circus::projectile_hits_solid(state, x, y, r),
-        LEVEL_FUNHOUSE => funhouse::projectile_hits_solid(state, x, y, r),
-        LEVEL_MOUNTAIN => mountain::projectile_hits_solid(state, x, y, r),
-        LEVEL_HARBOUR => harbour::projectile_hits_solid(state, x, y, r),
+        LEVEL_CIRCUS if crate::types::ISLAS_2_3 => circus::projectile_hits_solid(state, x, y, r),
+        LEVEL_FUNHOUSE if crate::types::ISLAS_2_3 => funhouse::projectile_hits_solid(state, x, y, r),
+        LEVEL_MOUNTAIN if crate::types::ISLAS_2_3 => mountain::projectile_hits_solid(state, x, y, r),
+        LEVEL_HARBOUR if crate::types::ISLAS_2_3 => harbour::projectile_hits_solid(state, x, y, r),
         _ => forest::projectile_hits_solid(state, x, y, r),
     }
 }
@@ -82,10 +82,10 @@ pub fn platforming_parent_scale(state: &GameState) -> (f32, f32) {
     match state.level_id {
         LEVEL_TREE => tree::parent_scale(state),
         LEVEL_FOREST => forest::parent_scale(state),
-        LEVEL_CIRCUS => circus::parent_scale(state),
-        LEVEL_FUNHOUSE => funhouse::parent_scale(state),
-        LEVEL_MOUNTAIN => mountain::parent_scale(state),
-        LEVEL_HARBOUR => harbour::parent_scale(state),
+        LEVEL_CIRCUS if crate::types::ISLAS_2_3 => circus::parent_scale(state),
+        LEVEL_FUNHOUSE if crate::types::ISLAS_2_3 => funhouse::parent_scale(state),
+        LEVEL_MOUNTAIN if crate::types::ISLAS_2_3 => mountain::parent_scale(state),
+        LEVEL_HARBOUR if crate::types::ISLAS_2_3 => harbour::parent_scale(state),
         _ => (1.0, 1.0),
     }
 }
@@ -94,10 +94,10 @@ pub fn platforming_parent_scale(state: &GameState) -> (f32, f32) {
 pub fn platforming_camera(state: &GameState) -> (f32, f32) {
     match state.level_id {
         LEVEL_TREE => tree::camera_pos(state),
-        LEVEL_CIRCUS => circus::camera_pos(state),
-        LEVEL_FUNHOUSE => funhouse::camera_pos(state),
-        LEVEL_MOUNTAIN => mountain::camera_pos(state),
-        LEVEL_HARBOUR => harbour::camera_pos(state),
+        LEVEL_CIRCUS if crate::types::ISLAS_2_3 => circus::camera_pos(state),
+        LEVEL_FUNHOUSE if crate::types::ISLAS_2_3 => funhouse::camera_pos(state),
+        LEVEL_MOUNTAIN if crate::types::ISLAS_2_3 => mountain::camera_pos(state),
+        LEVEL_HARBOUR if crate::types::ISLAS_2_3 => harbour::camera_pos(state),
         _ => forest::camera_pos(state),
     }
 }

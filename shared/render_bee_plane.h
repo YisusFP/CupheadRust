@@ -4,10 +4,6 @@
 // La reina hecha avion (capa Player, ordenes 95 a 102): va por delante del jugador.
 namespace bee_cast
 {
-// `airplane::Flight` del core.
-enum Flight { AWAY, INTRO, HOVER, SAW_START, SAW_MOVE, SAW_WARN, SWIPE, SWIPE_HOLD, SAW_END, HESITATE, TURBINE,
-              TURBINE_REST, DEAD };
-
 struct Airplane
 {
     const Art &a;

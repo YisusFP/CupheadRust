@@ -4,6 +4,7 @@
 #include <pspgu.h>
 #include <pspkernel.h>
 #include <cstdio>
+#include <cstring>
 #include <pspge.h>
 #include <pspdisplay.h>
 #include <pspdebug.h>
@@ -23,8 +24,13 @@ namespace { namespace panel { void init(); } }
 namespace {
 alignas(64) unsigned commands[65536];
 constexpr int frameBytes = 512 * 272 * 2;
+constexpr int thirdFrame = 1605632; // gu_assets.cpp comprueba que no pise ninguna hoja.
 constexpr float sx = 480.f / 1280.f, sy = 272.f / 720.f;
-int drawOffset, lastBlend;
+int drawOffset, shownOffset = frameBytes, queuedOffset = frameBytes, lastBlend;
+#include "frame_pacer.h"
+pacer::Policy pace;
+bool paced=true; // Falso: dos buferes, como antes.
+bool levelFrame=false; // El cuadro actual dibujo un nivel. Menus y mapa siguen con dos buferes.
 uint32_t drawing_started;
 struct Vertex { float u,v; uint32_t color; float x,y,z; };
 struct Solid { uint32_t color; float x,y,z; };
@@ -39,7 +45,17 @@ void blend(SDL_BlendMode m) {
         sceGuBlendFunc(GU_ADD,GU_SRC_ALPHA,m == SDL_BLENDMODE_ADD ? GU_FIX : GU_ONE_MINUS_SRC_ALPHA,0,0xffffff);
     }
 }
+// sceGuStart vuelve a poner el bufer que cree sceGu. El turno de los tres se lleva aqui.
+void start_list(){
+    sceGuStart(GU_DIRECT,commands);
+    sceGuDrawBufferList(GU_PSM_5650,(void*)(intptr_t)drawOffset,512);
+}
+void flip(int offset,int when){
+    sceDisplaySetFrameBuf(static_cast<unsigned char*>(sceGeEdramGetAddr())+offset,512,PSP_DISPLAY_PIXEL_FORMAT_565,when);
+}
+void submit_pending();
 void finish() {
+    submit_pending();
     sceGuFinish();
     perf::Timer wait(perf::frame.gpu);
     if(sceGuSync(GU_SYNC_FINISH,GU_SYNC_WHAT_DONE)==0)cache_ge_finished();
@@ -49,13 +65,105 @@ void room() {
 }
 }
 
+#include "occlusion.h"
+namespace {void submit_pending(){if(occ::mode==occ::Group && !occ::emitting)occ::flush();}}
+bool gu_culling(){return occ::enabled;}
+void gu_toggle_culling(){occ::enabled=!occ::enabled;}
+void gu_world_begin(bool layered){
+    occ::itemCount=occ::pointCount=0;
+    occ::mode=occ::enabled && !layered?occ::Group:occ::Off;
+}
+void gu_world_end(){
+    levelFrame=true;
+    if(occ::mode!=occ::Group)return;
+    occ::flush();
+    occ::mode=occ::Off;
+    invalidate_texture_binding(); // La ultima hoja pedida pudo no llegar al GE.
+}
+void gu_kick(){submit_pending();}
+void gu_bind(const SDL_Texture* t,const void* image,const uint32_t* palette){
+    if(occ::mode==occ::Group){
+        static unsigned serial=0;
+        occ::current={image,palette,t->cover,t->tw,t->th,++serial};
+        return;
+    }
+    sceGuClutLoad(32,palette);
+    sceGuTexImage(0,t->tw,t->th,t->tw,image);
+}
+// Decorado por capas: gu_layers_begin, gu_layers_mark(pieza) antes de cada dibujo, gu_layers_solve y,
+// en su turno, gu_layers_draw(pieza). Si no cabe, solve devuelve false y se dibuja como siempre.
+bool gu_layers_begin(){
+    if(!occ::enabled)return false;
+    occ::mode=occ::Record;
+    occ::itemCount=occ::pointCount=occ::cursor=0;
+    occ::full=false;
+    return true;
+}
+void gu_layers_mark(int id){occ::layerId=id;}
+// Al cargar: gu_bake_open, y por cada pieza girada gu_bake_begin, dibujarla suelta y gu_bake_end.
+void gu_bake_close(){occ::drop_baked();}
+bool gu_bake_open(int count){
+    using namespace occ;
+    drop_baked();
+    if(count<=0 || !coverSerial_ready())return false;
+    const unsigned bytes=count*sizeof(Baked);
+    if(sceKernelMaxFreeMemSize()<bytes+1024*1024)return false; // Sin esto solo se pierde velocidad.
+    bakedBlock=sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER,"gu_turned",PSP_SMEM_Low,bytes,nullptr);
+    if(bakedBlock<0)return false;
+    bakedRows=static_cast<Baked*>(sceKernelGetBlockHeadAddr(bakedBlock));
+    bakedRoom=bakedRows?count:0;
+    return bakedRoom>0;
+}
+void gu_bake_begin(int id){
+    occ::mode=occ::Record;
+    occ::itemCount=occ::pointCount=0;
+    occ::layerId=id;
+    occ::full=false;
+}
+void gu_bake_end(){
+    using namespace occ;
+    mode=Off;
+    if(itemCount==1 && items[0].kind==Rotated)bake(items[0],cover_load(items[0].tex));
+    itemCount=pointCount=0;
+}
+bool gu_layers_solve(){
+    occ::mode=occ::Off;
+    if(occ::full)return false;
+    occ::solve();
+    return true;
+}
+void gu_layers_draw(int id){
+    using namespace occ;
+    for(;cursor<itemCount && items[cursor].id<=id;++cursor){
+        const auto& it=items[cursor];
+        if(it.id!=id || it.vis==-2)continue;
+        room();
+        if(cache_bind(it.tex,it.top,it.bottom))emit(it);
+    }
+}
+
 // During loading gu_present has completed sceGuSync and the next gu_begin
 // waits for the presenter. Reuse list storage instead of reserving more RAM.
 unsigned char* loading_storage() {
     static_assert(sizeof(commands)>=249772);
     return reinterpret_cast<unsigned char*>(commands);
 }
-int& loading_draw_offset() { return drawOffset; }
+// La pantalla de carga alterna los dos primeros buferes. Empieza en uno que no se este viendo.
+int& loading_draw_offset() {
+    if(pace.ahead){
+        sceDisplayWaitVblankStart();
+        shownOffset=queuedOffset;
+        pace.ahead=false;
+    }
+    drawOffset=shownOffset==0?frameBytes:0;
+    return drawOffset;
+}
+void loading_flip() {
+    sceDisplayWaitVblankStart();
+    flip(drawOffset,PSP_DISPLAY_SETBUF_IMMEDIATE);
+    shownOffset=queuedOffset=drawOffset;
+    drawOffset=drawOffset==0?frameBytes:0;
+}
 
 namespace {
 bool nearest_filter = false;
@@ -98,14 +206,14 @@ void gu_init() {
 
 void gu_begin() {
     drawing_started=sceKernelGetSystemTimeLow();
-    sceGuStart(GU_DIRECT,commands);
+    start_list();
     apply_texture_filter();
     lastBlend = -1;
     cache_frame();
 }
 void gu_flush() {
     finish();
-    sceGuStart(GU_DIRECT,commands);
+    start_list();
 }
 namespace {
 #include "performance_panel.h"
@@ -234,8 +342,7 @@ static void rec_frame(){
     if((recCounter++%recEvery)!=0){++recSkipped;return;}
     constexpr int bytes=480*272*2;
     static_assert(sizeof(commands)>=bytes);
-    if(drawOffset!=0 && drawOffset!=frameBytes){++recSkipped;return;}
-    const unsigned now=perf::now();
+        const unsigned now=perf::now();
     auto* dst=reinterpret_cast<unsigned char*>(commands);
     const auto* src=reinterpret_cast<const unsigned char*>(
         reinterpret_cast<uintptr_t>(sceGeEdramGetAddr())|0x40000000u)+drawOffset;
@@ -258,7 +365,7 @@ static void capture(){
     constexpr int bytes=480*272*2;
     static_assert(sizeof(commands)>=bytes);
     bool ok=false;
-    if(drawOffset==0 || drawOffset==frameBytes){
+    {
         auto* dst=reinterpret_cast<unsigned char*>(commands);
         const auto* src=reinterpret_cast<const unsigned char*>(
             reinterpret_cast<uintptr_t>(sceGeEdramGetAddr())|0x40000000u)+drawOffset;
@@ -285,6 +392,48 @@ static void capture(){
 }
 }
 #endif
+// Deja el cuadro en pantalla (o en cola) y elige donde dibujar el siguiente.
+static void present_frame(bool sync,bool playing){
+    const unsigned entered=sceDisplayGetVcount();
+    if(pace.ahead && (!sync || !playing || !paced)){
+        // Vaciar la cola antes de volver a dos buferes.
+        if(entered<pace.queued)sceDisplayWaitVblankStart();
+        shownOffset=queuedOffset;
+        pace.ahead=false;
+    }
+    if(!pace.ahead && sync && playing && paced && pace.late(entered) && entered-pace.queued<4){
+        pace.ahead=true;
+        pace.easy=0;
+    }
+    if(!pace.ahead){
+        if(sync)sceDisplayWaitVblankStart();
+        flip(drawOffset,PSP_DISPLAY_SETBUF_IMMEDIATE);
+        pace.show(sceDisplayGetVcount());
+        const int hidden=shownOffset;
+        shownOffset=queuedOffset=drawOffset;
+        drawOffset=hidden==thirdFrame?(shownOffset==0?frameBytes:0):hidden;
+        return;
+    }
+    // Si el cuadro anterior aun espera su refresco, el bufer visible y el de la cola siguen ocupados.
+    const unsigned start=sceKernelGetSystemTimeLow();
+    if(entered<pace.queued)sceDisplayWaitVblankStart();
+    const unsigned waited=entered<pace.queued?sceKernelGetSystemTimeLow()-start:0;
+    shownOffset=queuedOffset;
+    flip(drawOffset,PSP_DISPLAY_SETBUF_NEXTFRAME);
+    queuedOffset=drawOffset;
+    pace.show(sceDisplayGetVcount()+1);
+    // Libre: el que no se ve ni espera.
+    drawOffset=0+frameBytes+thirdFrame-shownOffset-queuedOffset;
+    pace.waited(waited);
+    if(!pace.ahead){
+        sceDisplayWaitVblankStart();
+        shownOffset=queuedOffset;
+        if(drawOffset==thirdFrame)drawOffset=shownOffset==0?frameBytes:0;
+    }
+}
+unsigned gu_paced_elapsed(unsigned measured){return paced?pace.elapsed(measured):measured;}
+bool gu_pacing(){return paced;}
+void gu_toggle_pacing(){paced=!paced;}
 void gu_present(const char* menu, const char* stats, bool sync) {
     if(!menu){PERF_PROF(PROF_PANEL);panel::render();}
     finish();
@@ -302,18 +451,41 @@ void gu_present(const char* menu, const char* stats, bool sync) {
     if(live_pad::recFd>=0)live_pad::rec_frame();
 #endif
     const uint32_t swap_start=sceKernelGetSystemTimeLow();
-    guSwapBuffersBehaviour(PSP_DISPLAY_SETBUF_IMMEDIATE);
-    if (sync) sceDisplayWaitVblankStart();
-    drawOffset = (int)sceGuSwapBuffers();
+    present_frame(sync,levelFrame && !menu);
+    levelFrame=false;
 
     perf::frame.draw=draw_us;
     perf::frame.swap=perf::now()-swap_start;
     if(panel::mode && !panel::paused && !menu)sample_metrics(sync,draw_us,swap_start);
     if(!menu)panel::sample(sync);
 }
+// Cuadro completo de film.h: 1024 bytes de paleta y 480x272 en swizzle. Va 1:1, sin filtro, y en franjas
+// de 32 para que cada una quepa en la cache de texturas del GE.
+void gu_film_frame(const unsigned char* data,int alpha){
+    if(alpha<=0)return;
+    submit_pending();
+    room();
+    blend(alpha<255?SDL_BLENDMODE_BLEND:SDL_BLENDMODE_NONE);
+    sceGuClutLoad(32,data);
+    sceGuTexImage(0,512,512,480,data+1024);
+    sceGuTexFilter(GU_NEAREST,GU_NEAREST);
+    constexpr int strips=15;
+    auto* v=(Vertex*)sceGuGetMemory(2*strips*sizeof(Vertex));
+    const uint32_t color=0x00ffffffu|(uint32_t(alpha>255?255:alpha)<<24);
+    for(int i=0;i<strips;++i){
+        const float x=i*32.f;
+        v[2*i]={x,0,color,x,0,0};
+        v[2*i+1]={x+32,272,color,x+32,272,0};
+    }
+    ++perf::frame.calls; sceGuDrawArray(GU_SPRITES,GU_TEXTURE_32BITF|GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,
+                   2*strips,nullptr,v);
+    apply_texture_filter();
+    invalidate_texture_binding();
+}
 // TouchFuzzy: keep the displayed buffer untouched. Prefetch each strip before
 // rendering its neighbour so the overlap always contains the original colours.
 void gu_pollen_effect(float remaining) {
+    submit_pending();
     const float t=std::max(0.f,2.2f-remaining);
     const float amp=std::min(1.f,std::max(0.f,(1.7f-t)*2.f));
     const float phase=std::sin(t*8.f)*15.f*sy*amp;
@@ -373,6 +545,11 @@ void gu_pollen_effect(float remaining) {
 void gu_stop() { sceGuTerm(); save_samples(); }
 
 int SDL_RenderClear(SDL_Renderer* r) {
+    if(occ::mode==occ::Group){
+        occ::flush();
+        occ::add(occ::Clear,0,0,480,272,rgba(r->color),SDL_BLENDMODE_NONE,{});
+        return 0;
+    }
     sceGuClearColor(rgba(r->color));
     sceGuClear(GU_COLOR_BUFFER_BIT);
     return 0;
@@ -380,6 +557,14 @@ int SDL_RenderClear(SDL_Renderer* r) {
 
 static int solid(SDL_Renderer* r,float x,float y,float x2,float y2,int kind) {
     PERF_PROF(PROF_PRIM);
+    if(occ::mode==occ::Group){
+        const bool wait=kind==GU_SPRITES && occ::wide(x*sx,y*sy,x2*sx,y2*sy);
+        if(!wait || !occ::room_for(0))occ::flush();
+        if(wait){
+            occ::add(occ::Flat,x*sx,y*sy,x2*sx,y2*sy,rgba(r->color),r->mode,{});
+            return 0;
+        }
+    }
     room();
     blend(r->mode);
     sceGuDisable(GU_TEXTURE_2D);
@@ -395,6 +580,7 @@ int SDL_RenderGeometry(SDL_Renderer*r,SDL_Texture*t,const SDL_Vertex*v,int n,con
     if(t || (n!=3 && n!=4) || (n==4 && !idx)) return -1;
     PERF_PROF(PROF_PRIM);
     const int count=n==3?3:6;
+    if(occ::mode==occ::Group)occ::flush();
     room();
     blend(r->mode);
     sceGuDisable(GU_TEXTURE_2D);
@@ -418,7 +604,26 @@ void gu_draw_strips(SDL_Texture* t,const GuStrip* strips,int n){
     if(!n || n>64)return;
     PERF_PROF(PROF_PRIM);
     if(sceGuCheckList()>(int)sizeof(commands)-8192)gu_flush();
-    if(!cache_bind(t))return;
+    float top=strips[0].v0,bottom=strips[0].v1;
+    for(int i=0;i<n;++i){
+        top=std::min(top,std::min(strips[i].v0,strips[i].v1));
+        bottom=std::max(bottom,std::max(strips[i].v0,strips[i].v1));
+    }
+    const int from=int(top*t->v_scale),to=int(bottom*t->v_scale)+1;
+    if(occ::mode==occ::Record){
+        if(!occ::room_for(2*n)){occ::full=true;return;}
+        for(int i=0;i<n;++i){
+            const auto&s=strips[i];
+            auto* p=occ::points+occ::pointCount+2*i;
+            p[0]={s.x0*sx,s.y0*sy,s.u0*t->u_scale,s.v0*t->v_scale,0xffffffff};
+            p[1]={s.x1*sx,s.y1*sy,s.u1*t->u_scale,s.v1*t->v_scale,0xffffffff};
+        }
+        auto& it=occ::add_points(occ::Strips,2*n,SDL_BLENDMODE_BLEND,{});
+        it.tex=t;it.top=int16_t(from);it.bottom=int16_t(to);
+        return;
+    }
+    if(!cache_bind(t,from,to))return;
+    if(occ::mode==occ::Group)occ::direct(true);
     blend(SDL_BLENDMODE_BLEND);
     auto* out=(Vertex*)sceGuGetMemory(2*n*sizeof(Vertex));
     for(int i=0;i<n;++i){
@@ -483,18 +688,67 @@ int SDL_RenderCopyExF(SDL_Renderer* r,SDL_Texture* t,const SDL_Rect* src,const S
     extern SDL_Texture* bind_isle_sprite(SDL_Texture*,SDL_Rect&);
     extern SDL_Texture* bind_mug(SDL_Texture*,SDL_Rect&,const MugPose*&);
     const MugPose* pose=nullptr;
-    auto* detail=src?bind_mug(t,s,pose):nullptr;
+    const bool recording=occ::mode==occ::Record; // Decorado: sin variantes HD ni enlace todavia.
+    int from=0,to=0;
+    auto* detail=src && !recording?bind_mug(t,s,pose):nullptr;
     if(pose)apply_mug_pose(*pose,*src,d,flip,angle!=0,ca,sa,rx,ry);
-    if(src && !detail)detail=bind_isle_sprite(t,s);
+    if(src && !detail && !recording)detail=bind_isle_sprite(t,s);
+    extern SDL_Texture* far_sprite(SDL_Texture*,SDL_Rect&);
+    if(src && recording && (detail=far_sprite(t,s))){from=s.y;to=s.y+s.h;}
     extern SDL_Texture* bind_menu_detail(SDL_Texture*,SDL_Rect&,SDL_FRect&);
-    if (!detail && src && !angle && !flip) detail=bind_menu_detail(t,s,d);
-    if (!detail && !cache_bind(t->source ? t->source : t)) return -1;
-    blend(t->mode);
+    if (!detail && src && !angle && !flip && !recording) detail=bind_menu_detail(t,s,d);
+    if (!detail) {
+        float top=s.y*t->v_scale,bottom=(s.y+s.h)*t->v_scale;
+        if(!angle){
+            // Scenery taller than the screen only needs its visible rows.
+            float a=d.y<0?-d.y/d.h:0.f, b=d.y+d.h>720.f?(720.f-d.y)/d.h:1.f;
+            if(flip & SDL_FLIP_VERTICAL){const float swap=1.f-a;a=1.f-b;b=swap;}
+            const float rows=bottom-top;
+            bottom=top+b*rows;
+            top+=a*rows;
+        }
+        from=int(top);to=int(bottom)+1;
+        if (!recording && !cache_bind(t->source ? t->source : t,from,to)) return -1;
+    }
     const float su=detail?1.f:t->u_scale,sv=detail?1.f:t->v_scale;
     float u = s.x*su, v = s.y*sv, u2=(s.x+s.w)*su, v2=(s.y+s.h)*sv;
     if (flip & SDL_FLIP_HORIZONTAL) std::swap(u,u2);
     if (flip & SDL_FLIP_VERTICAL) std::swap(v,v2);
     const auto c = rgba(t->color);
+    if(occ::mode!=occ::Off){
+        using namespace occ;
+        auto* sheet=detail && recording?detail:t->source?t->source:t;
+        if(recording && !room_for(4)){full=true;return 0;}
+        const Page page=recording?Page{nullptr,nullptr,cover_known(sheet),sheet->tw,sheet->th,0}:current;
+        const float x0=d.x*sx,y0=d.y*sy,x1=(d.x+d.w)*sx,y1=(d.y+d.h)*sy;
+        Item* it=nullptr;
+        if(!angle){
+            // Unos pocos pequenos entre dos grandes no parten el grupo (el borde de un fondo, un accesorio).
+            const bool big=recording || wide(x0,y0,x1,y1),wait=big || (itemCount && smalls<4);
+            if(!wait || !room_for(0))flush();
+            smalls=big?0:smalls+1;
+            if(wait){
+                it=&add(Sprite,x0,y0,x1,y1,c,t->mode,page);
+                it->u0=u;it->v0=v;it->u1=u2;it->v1=v2;
+            }
+        }else{
+            const float a=std::min(std::min(rx[0],rx[1]),std::min(rx[2],rx[3]))*sx,b=std::max(std::max(rx[0],rx[1]),std::max(rx[2],rx[3]))*sx;
+            const float e=std::min(std::min(ry[0],ry[1]),std::min(ry[2],ry[3]))*sy,f=std::max(std::max(ry[0],ry[1]),std::max(ry[2],ry[3]))*sy;
+            const bool wait=recording || wide(a,e,b,f);
+            if(!wait || !room_for(4))flush();
+            if(wait){
+                for(int i=0;i<4;++i)points[pointCount+i]={rx[i]*sx,ry[i]*sy,(i&1)?u2:u,(i&2)?v2:v,c};
+                it=&add_points(Rotated,4,t->mode,page);
+            }
+        }
+        if(it){
+            it->tex=sheet;it->top=int16_t(from);it->bottom=int16_t(to);
+            if(recording && angle)it->baked=baked_for(*it);
+            return 0;
+        }
+        send_page(current);
+    }
+    blend(t->mode);
     constexpr int flags = GU_TEXTURE_32BITF|GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D;
     if (!angle) {
         float x=d.x*sx,y=d.y*sy,x2=(d.x+d.w)*sx,y2=(d.y+d.h)*sy;

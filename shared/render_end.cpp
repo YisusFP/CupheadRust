@@ -1,4 +1,6 @@
 #include "render_end.h"
+#include "render_clown_card.h"
+#include "lang.h"
 #include "render.h"
 #include "render_anim.h"
 #include "atlas_text.h"
@@ -24,7 +26,7 @@ SoundClip g_vo_new_record = {};
 SoundClip g_vo_perfect = {};
 bool g_win_vox_loaded = false;
 
-void ensure_win_ui_assets(SDL_Renderer *r)
+void ensure_win_ui_assets(SDL_Renderer *r, bool vox = true)
 {
     if (!g_win_fonts_loaded)
     {
@@ -32,12 +34,50 @@ void ensure_win_ui_assets(SDL_Renderer *r)
         bmf_load(r, g_win_fonts, BMF_MEMPHIS_MEDIUM);
         g_win_fonts_loaded = true;
     }
-    if (!g_win_vox_loaded)
+    if (vox && !g_win_vox_loaded)
     {
         g_vo_new_record = load_wav("assets/audio/vo_results_new_record.wav");
         g_vo_perfect = load_wav("assets/audio/vo_results_perfect_score.wav");
         g_win_vox_loaded = true;
     }
+}
+
+// Titulo amarillo con contorno, para los idiomas que no usan el dibujo en ingles.
+void draw_results_title(SDL_Renderer *r, const char *text, float cx, float cy)
+{
+    const float size = bmf_fit(BMF_VOGUE_EXTRABOLD, text, 96.0f, 760.0f);
+    const SDL_Color ink = {22, 20, 24, 255};
+    static const float RING[8][2] = {{-5, 0}, {5, 0}, {0, -5}, {0, 7}, {-4, -4}, {4, -4}, {-4, 6}, {4, 6}};
+    for (const auto &o : RING)
+        bmf_draw_text(r, g_win_fonts, BMF_VOGUE_EXTRABOLD, text, cx + o[0], cy + o[1], size, ink, true);
+    bmf_draw_text(r, g_win_fonts, BMF_VOGUE_EXTRABOLD, text, cx, cy, size, SDL_Color{252, 201, 61, 255}, true);
+}
+
+// Liston blanco que se abre desde el centro (open 0..1) con el texto cuando ya cabe.
+void draw_ribbon(SDL_Renderer *r, const char *text, float cx, float cy, float size, float open, Uint8 alpha = 255)
+{
+    const float scale = size / (float)BMF_DEFS[BMF_VOGUE_EXTRABOLD].size;
+    const float full = bmf_measure_line(BMF_VOGUE_EXTRABOLD, text, text + std::strlen(text), scale) * 0.5f + size * 1.1f;
+    const float w = full * open, h = size * 0.92f, tail = size * 1.1f * open;
+    static const int QUAD[6] = {0, 1, 2, 0, 2, 3};
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        const float e = pass ? 0.0f : 3.0f; // Primero el contorno.
+        const SDL_Color c = pass ? SDL_Color{248, 246, 238, alpha} : SDL_Color{22, 20, 24, alpha};
+        const SDL_Color d = pass ? SDL_Color{206, 202, 190, alpha} : c;
+        const SDL_Vertex v[12] = {
+            {{cx - w - tail - e, cy - h + 12.0f - e}, d, {}}, {{cx - w + 10.0f + e, cy - h + 12.0f - e}, d, {}},
+            {{cx - w + 10.0f + e, cy + h + 12.0f + e}, d, {}}, {{cx - w - tail * 0.6f - e, cy + h + 12.0f + e}, d, {}},
+            {{cx + w - 10.0f - e, cy - h + 12.0f - e}, d, {}}, {{cx + w + tail + e, cy - h + 12.0f - e}, d, {}},
+            {{cx + w + tail * 0.6f + e, cy + h + 12.0f + e}, d, {}}, {{cx + w - 10.0f - e, cy + h + 12.0f + e}, d, {}},
+            {{cx - w - e, cy - h - e}, c, {}}, {{cx + w + e, cy - h - e}, c, {}},
+            {{cx + w + e, cy + h + e}, c, {}}, {{cx - w - e, cy + h + e}, c, {}}};
+        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+        for (int part = 0; part < 12; part += 4) // Dos puntas y el centro.
+            SDL_RenderGeometry(r, nullptr, v + part, 4, QUAD, 6);
+    }
+    if (open > 0.95f)
+        bmf_draw_text(r, g_win_fonts, BMF_VOGUE_EXTRABOLD, text, cx, cy, size, SDL_Color{22, 20, 24, alpha}, true);
 }
 
 void draw_win_spr(SDL_Renderer *r, const Sprite *pages, int frame_idx, float cx, float cy,
@@ -451,7 +491,7 @@ void end_screen_update(EndScreenState &end, SDL_Renderer *r, Assets &assets,
         else if (state.hp <= 0)
         {
             ensure_end_assets(r, assets);
-            ensure_win_ui_assets(r);
+            ensure_win_ui_assets(r, false); // Las voces solo suenan en resultados.
             end.mode = END_YOUDIED;
             end.timer = 0.0f;
         }
@@ -685,33 +725,7 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
         break_count = 0;
     }
     else if (state.level_id == LEVEL_CLOWN)
-    {
-        ClownView cv = {};
-        uint8_t st = clown_view(&state, &cv) ? cv.stage : 0;
-        if (st == 0)
-        {
-            q1 = "\"Why did the clown cross the road?\"";
-            q2 = "\"To bump ya out of the park!\"";
-        }
-        else if (st == 1)
-        {
-            q1 = "\"How do ya make a balloon cry?\"";
-            q2 = "\"Pop it full of helium lies!\"";
-        }
-        else if (st == 2)
-        {
-            q1 = "\"Giddy up and watch the shoes!\"";
-            q2 = "\"This carousel ain't no cruise!\"";
-        }
-        else
-        {
-            q1 = "\"Round and round the midway goes!\"";
-            q2 = "\"Penguins always steal the show!\"";
-        }
-        breaks[0] = 0.25f; breaks[1] = 0.50f;
-        if (state.difficulty != 0) { breaks[2] = 0.75f; break_count = 3; }
-        else                       { break_count = 2; }
-    }
+        break_count = clown_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_BARONESS)
     {
         BaronessView bv = {};
@@ -868,8 +882,17 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
     {
         const BitmapFontId qfont = g_win_fonts.tex[BMF_MEMPHIS_MEDIUM].tex ? BMF_MEMPHIS_MEDIUM : BMF_VOGUE_BOLD;
         const SDL_Color ink = {44, 34, 28, 255};
-        bmf_draw_text(r, g_win_fonts, qfont, q1, 640.0f, 348.0f, 24.0f, ink, true);
-        bmf_draw_text(r, g_win_fonts, qfont, q2, 640.0f, 376.0f, 24.0f, ink, true);
+        const char *quote = tr(q1); // La traduccion de la primera linea trae la frase completa.
+        if (quote != q1)
+        {
+            bmf_draw_text(r, g_win_fonts, qfont, quote, 640.0f, 362.0f, bmf_fit(qfont, quote, 24.0f, 440.0f), ink, true,
+                          0.85f);
+        }
+        else
+        {
+            bmf_draw_text(r, g_win_fonts, qfont, q1, 640.0f, 348.0f, 24.0f, ink, true);
+            bmf_draw_text(r, g_win_fonts, qfont, q2, 640.0f, 376.0f, 24.0f, ink, true);
+        }
 
         if (!state.death_secret)
         {
@@ -906,22 +929,22 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
         const SDL_Color idle = {58, 48, 40, 255};
         if (end.return_to_map)
         {
-            bmf_draw_text(r, g_win_fonts, mfont, "RETRY", 640.0f, 502.0f, 34.0f,
+            bmf_draw_text(r, g_win_fonts, mfont, tr("RETRY"), 640.0f, 502.0f, 34.0f,
                           end.menu_idx == 0 ? active : idle, true);
-            bmf_draw_text(r, g_win_fonts, mfont, "EXIT TO MAP", 640.0f, 540.0f, 34.0f,
+            bmf_draw_text(r, g_win_fonts, mfont, tr("EXIT TO MAP"), 640.0f, 540.0f, 34.0f,
                           end.menu_idx == 1 ? active : idle, true);
-            bmf_draw_text(r, g_win_fonts, mfont, "QUIT GAME", 640.0f, 578.0f, 34.0f,
+            bmf_draw_text(r, g_win_fonts, mfont, tr("QUIT GAME"), 640.0f, 578.0f, 34.0f,
                           end.menu_idx == 2 ? active : idle, true);
             const SDL_Color sh = {18, 14, 12, 200};
             const SDL_Color eq = {235, 224, 198, 230};
-            bmf_draw_text_right(r, g_win_fonts, BMF_MEMPHIS_MEDIUM, "SHIFT : EQUIP", 1247.0f, 687.0f, 22.0f, sh);
-            bmf_draw_text_right(r, g_win_fonts, BMF_MEMPHIS_MEDIUM, "SHIFT : EQUIP", 1246.0f, 686.0f, 22.0f, eq);
+            bmf_draw_text_right(r, g_win_fonts, BMF_MEMPHIS_MEDIUM, tr("SHIFT : EQUIP"), 1247.0f, 687.0f, 22.0f, sh);
+            bmf_draw_text_right(r, g_win_fonts, BMF_MEMPHIS_MEDIUM, tr("SHIFT : EQUIP"), 1246.0f, 686.0f, 22.0f, eq);
         }
         else
         {
-            bmf_draw_text(r, g_win_fonts, mfont, "RETRY", 640.0f, 518.0f, 34.0f,
+            bmf_draw_text(r, g_win_fonts, mfont, tr("RETRY"), 640.0f, 518.0f, 34.0f,
                           end.menu_idx == 0 ? active : idle, true);
-            bmf_draw_text(r, g_win_fonts, mfont, "QUIT GAME", 640.0f, 562.0f, 34.0f,
+            bmf_draw_text(r, g_win_fonts, mfont, tr("QUIT GAME"), 640.0f, 562.0f, 34.0f,
                           end.menu_idx == 1 ? active : idle, true);
         }
     }
@@ -946,7 +969,12 @@ static void draw_winscreen(SDL_Renderer *r, const EndScreenState &end,
     // "THE RESULTS!" + "Starring CUPHEAD & MUGMAN" centrados arriba de la pantalla sin tocar el pizarron
     {
         const int tf = ((int)(end.timer * 12.0f)) % 3;
-        draw_win_spr(r, wa, WIN_SPR_WINSCREEN_RESULTS_TITLE_A_0001 + tf, 626.0f, 80.0f, 1.0f);
+        const char *english = "THE RESULTS!";
+        const char *title = tr(english);
+        if (title != english)
+            draw_results_title(r, title, 640.0f, 84.0f);
+        else
+            draw_win_spr(r, wa, WIN_SPR_WINSCREEN_RESULTS_TITLE_A_0001 + tf, 626.0f, 80.0f, 1.0f);
         draw_win_spr(r, wa, WIN_SPR_WINSCREEN_MDHR_TITLE, 638.0f, 158.0f, 1.0f);
     }
 
@@ -992,7 +1020,7 @@ static void draw_winscreen(SDL_Renderer *r, const EndScreenState &end,
     const float vx = 978.0f;
     const float rows_y[5] = {254.0f, 299.0f, 344.0f, 389.0f, 434.0f};
     const char *labels[5] = {
-        "TIME", "HP BONUS", "PARRY", is_rg ? "COINS" : "SUPER METER", "SKILL LEVEL"
+        tr("TIME"), tr("HP BONUS"), tr("PARRY"), tr(is_rg ? "COINS" : "SUPER METER"), tr("SKILL LEVEL")
     };
     const float label_sz = 34.0f;
     const float label_sc = label_sz / (float)BMF_DEFS[BMF_MEMPHIS_MEDIUM].size;
@@ -1097,8 +1125,9 @@ static void draw_winscreen(SDL_Renderer *r, const EndScreenState &end,
         const float gx = 610.0f;
         const float g_sz = 44.0f;
         const float g_sc = g_sz / (float)BMF_DEFS[BMF_MEMPHIS_MEDIUM].size;
-        const float gw = bmf_measure_line(BMF_MEMPHIS_MEDIUM, "GRADE", "GRADE" + 5, g_sc);
-        bmf_draw_text(r, g_win_fonts, BMF_MEMPHIS_MEDIUM, "GRADE", gx, gy, g_sz, gold, false);
+        const char *grade = tr("GRADE");
+        const float gw = bmf_measure_line(BMF_MEMPHIS_MEDIUM, grade, grade + std::strlen(grade), g_sc);
+        bmf_draw_text(r, g_win_fonts, BMF_MEMPHIS_MEDIUM, grade, gx, gy, g_sz, gold, false);
         draw_leader_dots(r, gx + gw, 864.0f, gy + 2.0f, SDL_Color{252, 201, 61, 230});
 
         const SDL_Color grade_cream = {245, 240, 224, 255};
@@ -1131,7 +1160,7 @@ static void draw_winscreen(SDL_Renderer *r, const EndScreenState &end,
     if (end.prev_cleared && end.prev_best_grade >= 1 && end.prev_best_grade <= 14 && sub_alpha > 4)
     {
         char tbuf[32];
-        std::snprintf(tbuf, sizeof(tbuf), "TOP-GRADE: %s", level_grade_name(end.prev_best_grade));
+        std::snprintf(tbuf, sizeof(tbuf), tr("TOP-GRADE: %s"), level_grade_name(end.prev_best_grade));
         SDL_Color tc = {239, 227, 194, sub_alpha};
         bmf_draw_text(r, g_win_fonts, BMF_MEMPHIS_MEDIUM, tbuf, 775.0f, 570.0f, 21.0f, tc, true);
     }
@@ -1139,6 +1168,12 @@ static void draw_winscreen(SDL_Renderer *r, const EndScreenState &end,
     {
         const float tr_x = 775.0f;
         const float tr_y = 608.0f;
+        const char *hint = "TRY REGULAR MODE";
+        const char *shown = tr(hint);
+        if (shown != hint)
+            draw_ribbon(r, shown, tr_x, tr_y, 19.0f, 1.0f, sub_alpha);
+        else
+        { // Dibujo en ingles
         draw_win_spr(r, wa, WIN_SPR_RESULTS_TRY_REGULAR_BG, tr_x, tr_y, 0.86f, false, sub_alpha);
         const int rf = ((int)(end.timer * 12.0f)) % 3;
         draw_win_spr(r, wa, WIN_SPR_RESULTS_TRY_REGULAR_0001 + rf, tr_x, tr_y, 0.86f, false, sub_alpha);
@@ -1147,6 +1182,7 @@ static void draw_winscreen(SDL_Renderer *r, const EndScreenState &end,
         {
             const int sf = std::min(8, (int)(sheen_mod * 24.0f));
             draw_win_spr(r, wa, WIN_SPR_RESULTS_TRY_REGULAR_SHEEN_0001 + sf, tr_x, tr_y, 0.86f, false, sub_alpha);
+        }
         }
     }
 
@@ -1159,8 +1195,15 @@ static void draw_winscreen(SDL_Renderer *r, const EndScreenState &end,
         const float by_ban = 592.0f;
         const int base_spr = (end.banner_kind == 2) ? WIN_SPR_RESULTS_BANNER_GOLLY_0001
                                                     : WIN_SPR_RESULTS_BANNER_NEW_RECORD_0001;
-        draw_win_spr(r, wa, base_spr + bf, bx_ban, by_ban, 1.0f);
-        if (bt >= 0.40f && bt < 1.05f && (((int)(bt * 12.0f)) & 1) == 0)
+        const char *phrase = (end.banner_kind == 2) ? "GOLLY! A PERFECT SCORE!" : "A BRAND NEW RECORD!";
+        const char *shown = tr(phrase);
+        if (shown != phrase)
+        {
+            draw_ribbon(r, shown, bx_ban, by_ban, bmf_fit(BMF_VOGUE_EXTRABOLD, shown, 34.0f, 430.0f), std::min(1.0f, bt / 0.45f));
+        }
+        else
+            draw_win_spr(r, wa, base_spr + bf, bx_ban, by_ban, 1.0f);
+        if (shown == phrase && bt >= 0.40f && bt < 1.05f && (((int)(bt * 12.0f)) & 1) == 0)
         {
             const int flash_spr = (end.banner_kind == 2) ? WIN_SPR_RESULTS_GOLLY_RED_FLASH
                                                          : WIN_SPR_RESULTS_NEW_RECORD_RED_FLASH;
@@ -1185,14 +1228,14 @@ static void draw_winscreen(SDL_Renderer *r, const EndScreenState &end,
         {
             const float pulse = 0.70f + 0.30f * std::sin(end.step_t * 4.0f);
             const SDL_Color pcol = {cream.r, cream.g, cream.b, (Uint8)(pulse * 255.0f)};
-            bmf_draw_text_right(r, g_win_fonts, BMF_MEMPHIS_MEDIUM, "PRESS Z TO CONTINUE",
+            bmf_draw_text_right(r, g_win_fonts, BMF_MEMPHIS_MEDIUM, tr("PRESS Z TO CONTINUE"),
                                 1242.0f, 688.0f, 20.0f, pcol);
         }
         else
         {
-            bmf_draw_text(r, g_win_fonts, BMF_MEMPHIS_MEDIUM, "RETRY", 700.0f, 688.0f, 24.0f,
+            bmf_draw_text(r, g_win_fonts, BMF_MEMPHIS_MEDIUM, tr("RETRY"), 700.0f, 688.0f, 24.0f,
                           end.menu_idx == 0 ? gold : cream, true);
-            bmf_draw_text(r, g_win_fonts, BMF_MEMPHIS_MEDIUM, "QUIT", 880.0f, 688.0f, 24.0f,
+            bmf_draw_text(r, g_win_fonts, BMF_MEMPHIS_MEDIUM, tr("QUIT"), 880.0f, 688.0f, 24.0f,
                           end.menu_idx == 1 ? gold : cream, true);
         }
     }

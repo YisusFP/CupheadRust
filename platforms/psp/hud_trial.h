@@ -4,13 +4,22 @@ namespace hud_trial {
 alignas(64) static unsigned pixels[128][256];
 static bool ready;
 static bool large=true;
+static bool mugman;
 static void init(){
-    FILE* f=fopen("assets/hud50.rgba","rb");
+    ready=false;
+    FILE* f=fopen(mugman?"assets/hud50_mm.rgba":"assets/hud50.rgba","rb");
+    if(!f && mugman)f=fopen("assets/hud50.rgba","rb");
     if(!f)return;
     ready=fread(pixels,1,sizeof pixels,f)==sizeof pixels && fgetc(f)==EOF;
     fclose(f);
     if(ready)sceKernelDcacheWritebackRange(pixels,sizeof pixels);
 }
+}
+// Mugman lleva picas en las cartas. Se llama en pantallas de carga.
+void hud_trial_character(bool mug){
+    if(mug==hud_trial::mugman)return;
+    hud_trial::mugman=mug;
+    hud_trial::init();
 }
 void hud_trial_toggle(){hud_trial::large=!hud_trial::large;}
 bool hud_large(){return hud_trial::ready && hud_trial::large;}

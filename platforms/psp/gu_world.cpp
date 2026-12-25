@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstring>
 #include <pspiofilemgr.h>
+#include "pose_hold.h"
 #include "devil_detail.h"
 #include "attack_detail.h"
 void warm_page(Sprite);
@@ -22,33 +23,47 @@ static ActorDetail actors;
 static SceneDetail scenes;
 static AttackDetail attacks;
 static DevilExtraDetail devilExtra;
+// Decorado lejano con menos detalle (pack_far.py). El plano de juego, los jefes y lo cercano no cambian.
+bool far_scenery=true;
+void gu_toggle_far(){
+    extern void set_far_scenery(bool);
+    far_scenery=!far_scenery;
+    set_far_scenery(far_scenery);
+}
 SDL_Texture *psp_devil_bg_detail(bool bg2, int id, SDL_Rect &src) {
     return devilExtra.bg(bg2, id, src);
 }
 const Sprite* psp_attack_detail(bool first,int id,int local,DevilSpriteFrame& frame){
+    if(first)poses.late=false;
     if(!first)if(auto page=actors.demon(id,local,frame))return page;
-#ifdef CUPHEAD_LIVE
-    // The 250px override undersamples the dragon relative to atk_v1.
-    if(first && id==DEVIL_P1_DRAGON_ATK && attacks.active){
-        if(auto page=attacks.get(true,id,local,frame))return page;
-        return devilExtra.hd(first,id,local,frame);
-    }
-#endif
+    // De cada clip, primero la hoja con mas texeles por pixel. Si le toca una que viene en camino no se pide
+    // ademas la siguiente: PoseHold cubre esos cuadros.
+    if(devilExtra.sharpTiles(first,id))return devilExtra.hd(first,id,local,frame);
+    if(!first && id>=DEVIL_P3_EXPLO_INTRO && id<=DEVIL_P3_EXPLO_OUTRO)
+        if(auto page=attacks.get(false,id,local,frame))return page;
+    if(!first && id==DEVIL_P3_HEAD_DEAD)
+        if(auto page=scenes.get(false,id,local,frame))return page;
+    if(poses.late)return nullptr;
     if(auto page=devilExtra.hd(first,id,local,frame))return page;
+    if(poses.late)return nullptr;
     if(auto page=scenes.get(first,id,local,frame))return page;
+    if(poses.late)return nullptr;
     if(auto page=devilExtra.prop(first,id,local,frame))return page;
+    if(poses.late)return nullptr;
     return attacks.get(first,id,local,frame);
 }
 #include "head_detail.h"
 #include "cry_detail.h"
 static CryDetail cry;
 const Sprite* psp_cry_detail(int id,float t,DevilSpriteFrame& frame){
+    poses.late=false;
     return cry.get(id,t,frame);
 }
 static HeadDetail heads;
-#ifdef CUPHEAD_LIVE
 #include "devil_live_detail.h"
-#endif
+const Sprite* psp_devil_pose(bool first,int id,const Sprite* page,DevilSpriteFrame& frame){
+    return poses.pose(first,id,page,frame);
+}
 const Sprite* psp_devil_ear(bool right,int tick,DevilSpriteFrame& frame){
     return heads.foreground(right,tick,frame);
 }
@@ -78,6 +93,7 @@ void save_devil_detail(){
     fprintf(f,"cry_24hz,%u,%u\n",cry.hits,cry.misses);
     fprintf(f,"devil_props,%u,%u\n",devilExtra.propHits,devilExtra.propMiss);
     fprintf(f,"devil_hd,%u,%u\n",devilExtra.hdHits,devilExtra.hdMiss);
+    fprintf(f,"pose_retenida,%u,%u\n",poses.held,poses.normal);
     fprintf(f,"devil_bghq,%u,%u\n",devilExtra.bgHits,devilExtra.bgMiss);
     for(int i=0;i<DEVIL_P3_ANIM_COUNT;++i)if(heads.hits[i] || heads.miss[i])
         fprintf(f,"head_v2_%d,%u,%u\n",i,heads.hits[i],heads.miss[i]);
@@ -203,8 +219,19 @@ void gu_fight_retry(bool plane){fight_stream.reset(art,plane);}
 void open_stage_bank(const char* path);
 bool stage_in_ram();
 static SDL_Texture rays[5];
+extern bool psp_full_fonts;
 static bool mugman;
-void gu_character(bool mug){mugman=mug;nativeMug=mug_select(mug);render_player_set_mugman(mug);}
+void hud_trial_character(bool);
+void gu_character(bool mug){
+    mugman=mug;
+    nativeMug=mug_select(mug);
+    render_player_set_mugman(mug);
+    hud_trial_character(mug);
+    if(mug){
+        load_sprite(&renderer,"assets/hud_mm_cards.gu");
+        load_sprite(&renderer,"assets/mug/super_fx_mm.gu");
+    }
+}
 
 template<int N>
 static void group(Sprite (&pages)[N],const char* name,int warm=0,int count=N) {
@@ -274,6 +301,7 @@ static void warm_pose(const Sprite* pages,const SpriteFrame& f){
     warm_isle_pose(pages[f.page].tex,{f.x,f.y,f.w,f.h});
 }
 
+#include "clown_stage.h"
 void warm_cards(bool);
 void advance_cards(const GameState&);
 #ifdef CUPHEAD_LIVE
@@ -285,7 +313,7 @@ static void warm_opening(unsigned id){
     if(id==LEVEL_DEVIL){
         devilCommon[0]=load_sprite(&renderer,"assets/weapons_atlas_1.gu");
         devilCommon[1]=load_sprite(&renderer,"assets/weapons_atlas_0.gu");
-        devilCommon[2]=load_sprite(&renderer,"assets/super_fx_atlas_5.gu",SDL_BLENDMODE_BLEND,mugman);
+        devilCommon[2]=load_sprite(&renderer,"assets/super_fx_atlas_5.gu");
         for(auto page:devilCommon)warm_page(page);
         for(int k:{15,16})warm_page(art.devil_p1[k]);
         devilRefresh=0;
@@ -327,11 +355,13 @@ static void warm_opening(unsigned id){
     case LEVEL_BLIMP:
         warm_pose(art.blimp,BLIMP_FRAMES[BLIMP_ANIMS[BL_0_INTROSTART].start]);
         break;
+    case LEVEL_CLOWN:clown_stage.list=-1;ClownStage::opening();break;
     }
 }
 
 void finish_pending_page();
 void gu_boss_retry(unsigned id){
+    cache_lazy(false);
     if(id==LEVEL_FOREST || id==LEVEL_TREE){
         finish_pending_page();
         warm_cards(true);
@@ -340,7 +370,7 @@ void gu_boss_retry(unsigned id){
 #endif
         return;
     }
-    if(id>LEVEL_BLIMP)return;
+    if(id>LEVEL_BLIMP && id!=LEVEL_CLOWN)return;
     finish_pending_page();
     for(auto& flag:actors.wanted)flag=false;
     actors.phase3=false;
@@ -376,9 +406,10 @@ void gu_level(uint8_t id) {
     liveDevilProfile=id==LEVEL_DEVIL?devilProfile():0;
 #endif
     cache_reset();
+    gu_bake_close();
     open_fast_pages(nativeMug,id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_VEGGIES || id==LEVEL_FROGS
 #ifdef CUPHEAD_PSP_OPT
-        || id==LEVEL_BLIMP || id==LEVEL_FLOWER || id==LEVEL_TREE || id==LEVEL_FOREST || id==LEVEL_SLIME
+        || id==LEVEL_BLIMP || id==LEVEL_FLOWER || id==LEVEL_TREE || id==LEVEL_FOREST || id==LEVEL_SLIME || id==LEVEL_CLOWN
 #endif
     );
     cache_errors=0;
@@ -417,7 +448,11 @@ void gu_level(uint8_t id) {
         group(art.flower_puff,"flower_puff",1);
         break;
     case LEVEL_DICE_GATE:warm_scene("dice_gate",DICE_SPR_ATLAS_PAGES);break;
-    case LEVEL_MAUSOLEUM:warm_scene("mausoleum",MAUS_ATLAS_PAGES);break;
+    case LEVEL_MAUSOLEUM:{
+        Sprite pages[16];
+        for(int k=mausoleum_pages(&renderer,false,pages);k--;)warm_page(pages[k]);
+        mausoleum_load_audio();
+        break;}
     case LEVEL_SHMUP_TUTORIAL:
         warm_scene("shmup_tut",STUT_ATLAS_PAGES);
         // The pilot and bullet animations are in group 0, before Hilda.
@@ -429,12 +464,14 @@ void gu_level(uint8_t id) {
         group(art.blimp,"blimp");
         group(art.blimp_extra,"blimp_extra");
         break;
+    case LEVEL_CLOWN:ClownStage::load();break;
     case LEVEL_FOREST:
         open_stage_bank("assets/forest.lz4");
         group(art.forest,"forest");
         group(art.forest_en,"forest_en");
         for(int k:{15,16,17}) warm_page(art.forest[k]);
         for(auto s:art.forest)warm_page(s);
+        warm_far_scenery();
 #ifdef CUPHEAD_PSP_OPT
         // First wave can already need these five sheets at x=615..811.
         for(int k:{13,12,5,6,11,3,7,9,8,4})warm_page(art.forest_en[k]);
@@ -446,6 +483,7 @@ void gu_level(uint8_t id) {
         group(art.tree_en,"tree_en");
         for(int k:{9,13,15,12}) warm_page(art.tree[k]);
         for(auto s:art.tree)warm_page(s);
+        warm_far_scenery();
         tree_window_load(art.tree);
 #ifdef CUPHEAD_PSP_OPT
         {
@@ -465,6 +503,7 @@ void gu_level(uint8_t id) {
         group(art.devil_p3,"devil_p3");
         detail.open(&renderer);
         attacks.open();
+        poses.reset();poses.held=poses.normal=0;
         devilExtra.open();
 #ifdef CUPHEAD_LIVE
         if(liveDevilProfile==1 || liveDevilProfile==4)devilExtra.bgActive=false;
@@ -501,6 +540,8 @@ void gu_level(uint8_t id) {
     else actors.open(mugman,id==LEVEL_DEVIL);
     warm_opening(id);
     if(id==LEVEL_DEVIL)scenes.intro();
+    cover_open(id);
+    if(id==LEVEL_FOREST)bake_forest_decor(&renderer,art);
 }
 
 // Reutiliza las mascaras del bosque. El GE modula el alfa sin recrear texturas por cuadro.
@@ -579,7 +620,22 @@ static void anticipate(const GameState& state) {
         anticipate_results(state);
         return;
     }
-    if(actors.pump(state.level_id==LEVEL_DEVIL && state.devil.boss_state==9))return;
+    if(state.hp<=0 && !state.level_won){
+        extern void anticipate_card();
+        anticipate_card();
+    }
+    if(actors.pump(state.level_id==LEVEL_DEVIL && state.devil.boss_state>=9))return;
+    if(state.level_id==LEVEL_MAUSOLEUM){
+        // La escena final se lee durante los destellos de la urna: junto con la pelea no cabe en la cache.
+        MausoleumView v;
+        if(!mausoleum_view(&state,&v) || !v.won)return;
+        const Sprite text=load_sprite(&renderer,psp_full_fonts?"assets/fonts/full_felix_regular.gu":"assets/fonts/bitmap_felix_regular.gu");
+        Sprite pages[17];
+        int n=mausoleum_pages(&renderer,true,pages);
+        pages[n++]=text;
+        for(int k=0;k<n;++k)if(queue_page(pages[k],true))return;
+        return;
+    }
     if(state.level_id==LEVEL_VEGGIES){
         // Predictions run after visible draws so misses take priority.
         return;
@@ -628,15 +684,9 @@ static void anticipate(const GameState& state) {
 #endif
     } else if(state.level_id==LEVEL_DEVIL) {
         if(scenes.pump(state))return;
-#ifdef CUPHEAD_LIVE
+        // Hasta aqui estaba solo en la version de PSPLink: la normal pedia las poses cuando ya hacian falta.
         if(devil_live::lead(state,art))return;
-        if(state.devil.boss_state==10 && cry.enabled && !state.level_won){
-            devilExtra.pump();
-            return;
-        }
-#else
         if(cry.pump(state.devil.boss_state==10 && !state.level_won))return;
-#endif
         if(stage==1){
             const auto& idle=DEVIL_P1_ANIMS[DEVIL_P1_IDLE];
             while(cursor<idle.count){
@@ -657,10 +707,10 @@ static void anticipate(const GameState& state) {
             live_touch(art.devil_p3[35]);
         }else
 #endif
-        if(retain_devil_transition(art,state.devil.boss_state))return;
+        if(retain_devil_transition(art,state.devil.boss_state,devilExtra.far()))return;
         const bool changing=state.devil.boss_state==6 || state.devil.boss_state==7;
         devil_stream.plan(art,up,changing,devilExtra.bgActive);
-        devilExtra.requestBg(state.devil.underground,state.devil.hole_open);
+        devilExtra.requestBg(state.devil.underground || (changing && devilExtra.far()),state.devil.hole_open);
         if(scenes.enabled && devil_stream.next==0 && devil_stream.count){
             for(int i=0;i<up.n1 && i<4;++i)
                 if(up.p1[i]==DEVIL_P1_DEATH_START)devil_stream.add(scenes.pages[scene_DEATH_START[0].page]);
@@ -679,7 +729,7 @@ static void anticipate(const GameState& state) {
         }
         if(devil_stream.next==0 && devil_stream.count){
             for(int i=0;i<up.n1 && i<4;++i){
-                attacks.predict(true,up.p1[i],devil_stream);
+                if(!devilExtra.sharpTiles(true,up.p1[i]))attacks.predict(true,up.p1[i],devil_stream);
                 devilExtra.predictProp(true,up.p1[i],devil_stream);
                 devilExtra.predictHd(true,up.p1[i],devil_stream);
             }
@@ -706,7 +756,9 @@ static void anticipate(const GameState& state) {
     }
 }
 
+extern bool psp_sync;
 void gu_draw(const GameState& state) {
+    cache_lazy(true);
 #ifdef CUPHEAD_PSP_OPT
     extern void live_tree_position(int);
     if(state.level_id==LEVEL_TREE)live_tree_position(int(state.x));
@@ -715,6 +767,7 @@ void gu_draw(const GameState& state) {
     auto* r=&renderer;
     r->mode=SDL_BLENDMODE_BLEND;
     {PERF_PROF(PROF_WORLD);
+    gu_world_begin(state.level_id==LEVEL_FOREST || state.level_id==LEVEL_TREE);
     switch(state.level_id) {
     case LEVEL_SLIME: draw_slime_world(r,state,art); break;
     case LEVEL_FROGS: draw_frogs_world(r,state,art); break;
@@ -726,12 +779,14 @@ void gu_draw(const GameState& state) {
     case LEVEL_DICE_GATE: draw_dice_gate_world(r,state,art); break;
     case LEVEL_SHMUP_TUTORIAL: draw_shmup_tutorial_world(r,state,art); break;
     case LEVEL_DEVIL: draw_devil_world(r,state,art); break;
+    case LEVEL_CLOWN: draw_clown_world(r,state,art); break;
     default: draw_veggies_world(r,state,art); break;
     }
+    gu_world_end();
     }
     g_cam_zoom=1;
     {PERF_PROF(PROF_HUD);
-    if(state.level_id<LEVEL_MAUSOLEUM) draw_hud(r,state,art.hud,state.super_meter);
+    if(state.level_id<LEVEL_MAUSOLEUM || state.level_id==LEVEL_CLOWN) draw_hud(r,state,art.hud,state.super_meter);
     draw_ui_cards(r,state,art);
     }
 #ifdef CUPHEAD_PSP_OPT
@@ -740,6 +795,8 @@ void gu_draw(const GameState& state) {
         if(state.level_id==LEVEL_BLIMP && spend_prediction()){
             BlimpView v;
             if(blimp_view(&state,&v))fight_stream.blimp(art,state,v);
+        }else if(state.level_id==LEVEL_CLOWN){
+            if(spend_prediction())clown_stage.anticipate(state);
         }else if(state.level_id==LEVEL_FLOWER || state.level_id==LEVEL_SLIME){
             spend_prediction();
         }else if(state.level_id==LEVEL_FOREST && stage==2 && stage_in_ram()){
@@ -858,6 +915,7 @@ void gu_draw(const GameState& state) {
             if(frogs_view(&state,&v))fight_stream.frogs(art,state,v);
         }
     }
+    cache_idle(psp_sync);
     if(state.level_id==LEVEL_FLOWER && !state.level_won && state.hp>0){
         const auto* fx=flower_pollen_fx(&state);
         if(fx && fx->remaining>0.f)gu_pollen_effect(fx->remaining);

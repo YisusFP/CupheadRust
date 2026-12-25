@@ -26,6 +26,17 @@ Para compilar Casual y Dev de una sola vez: `build_psp.bat both` (o `build.bat p
 
 ## 3. Medición, rendimiento y laboratorio Media Engine
 
+- **`platforms/psp/pack_bands.py`:** crea los `.bnd` (franjas de textura) junto a los bancos de una carpeta `assets`, también la de la tarjeta. `--revisar` compara cada página con el original. `pack.py` lo ejecuta solo.
+- **`platforms/psp/pack_devil_dragon.py`:** hojas nítidas del ataque del dragón (`dragon_v1_*.gu`) y de los cambios de fase (`trans_v1_*.gu`). Después, `pack_hd_bank.py` y `pack_cover.py`.
+- **`platforms/psp/pack_hd_bank.py`:** une las 328 hojas HD sueltas del Diablo en `devil_hd.bnd`, sin pérdida. Repetirlo si cambia alguna; `--revisar` las compara. `pack.py` lo ejecuta solo.
+- **`platforms/psp/pack_far.py`:** crea las hojas ligeras de los fondos lejanos (`isle_detail_6/7.bin`, `devil_far_v1_*.gu`). Después hay que repetir `pack_cover.py`. `pack.py` lo ejecuta solo.
+- **`platforms/psp/pack_clown.py`:** hojas de Beppi para PSP desde `assets/clown_*.png`, y `clown_sheets.h`. Si cambia el atlas de PC hay que repetirlo y recompilar el EBOOT. `pack.py` lo ejecuta solo. Sirve de modelo para portar otro jefe de la Isla 2.
+- **`platforms/psp/pack_cover.py`:** crea `cover.bin` (niveles 0 a 7) y `cover_isle2.bin` (8 a 15) para `occlusion.h`. Repetirlo si cambia una hoja; si no coincide, esa hoja se dibuja entera. `pack.py` lo ejecuta solo.
+- **`platforms/psp/pack_film.py`:** rollos a pantalla completa. `pack_film.py builds/psp/assets [Assets de Unity]`; necesita `pip install imagequant`. `pack.py` hace solo el logo si falta.
+- **`tools/pack_mugman.py`:** dibujos de Mugman para Super Art I, Whetstone y las cartas. Después, `pack.py`, `platforms/psp/pack_fast_pages.py` y `pack_bands.py`. El resto de poses las hace `platforms/psp/pack_mug.py`.
+- **`tools/pack_house_scene.py`, `tools/pack_house_voices.py`:** dibujos y voces de la casa y del cáliz desde el proyecto de Unity (`Assets` y `Assets/AudioClip`). Después, `pack.py`.
+- **`tools/psp_ge_sim/run.sh`:** juega un nivel en PC (WSL) con el dibujo real de PSP y un GE por software. Cuenta pixeles, saca fotos y con `COMPARA=1` compara la imagen con y sin recorte. No mide tiempos del GE. Con `FRENTE=1` corre la campaña (título, libro, casa, mausoleo).
+- **`tools/psp_cache_test/run.sh`:** ejecuta `gu_assets.cpp` en PC (WSL) contra una consola simulada y compara cada fila dibujada.
 - **`tools/psp_export_replays.py`:** exporta sesiones Live a CSV reproducible (`PSP_MEDICIONES.csv`).
 - **`tools/psp_compare.py`, `tools/psp_draw_report.py`, `tools/psp_latency.py`, `tools/psp_pixels.py`, `tools/psp_audit.py`:** comparación de trazas, informes de dibujo, latencia y auditoría de píxeles.
 - **`tools/psp_tree_chunks.py`, `tools/psp_lz4_tune.py`, `tools/test_psp_lz4_tune.py`:** generación y ajuste de bancos experimentales `DLZ2` (`forest_chunks.lz4`, `tree_chunks.lz4`).

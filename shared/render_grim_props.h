@@ -1,5 +1,6 @@
 #pragma once
 #include "render_grim_boss.h"
+#include "grim_lightning.h"
 
 // Lo que vuela en el nivel de Grim, sus nubes, y los efectos que el core no guarda.
 namespace matchstick
@@ -135,6 +136,7 @@ private:
     }
     void strike()
     {
+        ++lightning_serial();
         bolt_ = bg::BoltA + pick(10);
         bolt_slot_ = pick(3);
         bolt_at_ = time_;

@@ -25,6 +25,34 @@ fn knockout_pauses_then_restores_flight_without_weapons() {
     assert!(!st.is_shooting);
 }
 
+#[test]
+fn boss_sounds_last_one_update_even_while_paused() {
+    let input: crate::types::InputState = unsafe { core::mem::zeroed() };
+    let mut st = fresh();
+    for _ in 0..400 {
+        crate::game_update(&mut st, &input, DT);
+    }
+    game(&mut st).hp = 0.0;
+    let mut heard = [0u32; 32];
+    for _ in 0..90 {
+        crate::game_update(&mut st, &input, DT);
+        let sfx = game_ref(&st).sfx;
+        for (b, n) in heard.iter_mut().enumerate() {
+            *n += (sfx >> b) & 1;
+        }
+    }
+    assert!(st.level_won);
+    assert_eq!(heard[SFX_KNOCKOUT.trailing_zeros() as usize], 1);
+    assert!(heard.iter().all(|&n| n <= 2), "{heard:?}");
+    // Pausa del parry: el aviso del cuadro anterior no se repite.
+    let mut st = fresh();
+    crate::game_update(&mut st, &input, DT);
+    game(&mut st).sfx = 1;
+    st.hitstop_timer = 0.1;
+    crate::game_update(&mut st, &input, DT);
+    assert_eq!(game_ref(&st).sfx, 0);
+}
+
 fn fresh() -> GameState {
     let mut state = core::mem::MaybeUninit::<GameState>::uninit();
     crate::game_init_blimp(state.as_mut_ptr(), 0x1234_5678);

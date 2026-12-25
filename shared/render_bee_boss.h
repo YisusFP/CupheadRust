@@ -1,4 +1,5 @@
 #pragma once
+#include "bee_timing.h"
 #include "bee_atlas.h"
 #include "render_isle2.h"
 #include <algorithm>
@@ -10,11 +11,6 @@ namespace bee_cast
 {
 using isle2::Art;
 using namespace bee_art;
-
-// `queen::Act` y `guard::Step` del core.
-enum Act { IDLE, WARNING, SPELL_START, CHARGE, CHARGE_END, ATTACK_START, ATTACK_LOOP, REPEAT, ATTACK_END, REST, CHAIN,
-           MORPH, GONE };
-enum Step { WAIT, MOVE, TURN, ATTACK, LEAVE, FLY, GUARD_GONE };
 
 // Cuadro `t` segundos despues de empezar un clip que solo se ve una vez (en Unity casi todos estan en bucle).
 inline float held(int clip, float t) { return std::max(0.f, std::min(t, (clips[clip].count - .5f) / clips[clip].fps)); }
@@ -111,14 +107,14 @@ struct Actors
     // Transformacion: libro, hechizo y caida. Pasa a la capa Player, por delante del jugador.
     void morph() const
     {
-        if (v.queen_act != MORPH || v.queen_t < 90) return;
+        if (v.queen_act != MORPH || v.queen_t < ANTIC_AT) return;
         const float x = v.queen_x, y = v.queen_y, side = v.queen_side;
         const int f = v.queen_t;
         const auto from = [f](int start) { return (f - start) / 60.f; };
-        if (f < 255) a.at(Antic, x, y, side, from(90));
-        else if (f < 321) once(Toss, x, y, side, from(255));
-        else if (f < 514) once(bee_art::Cast, x, y, side, from(321));
-        else if (f < 543) once(Morph, x, y, side, from(514));
+        if (f < TOSS_AT) a.at(Antic, x, y, side, from(ANTIC_AT));
+        else if (f < CAST_AT) once(Toss, x, y, side, from(TOSS_AT));
+        else if (f < MORPH_AT) once(bee_art::Cast, x, y, side, from(CAST_AT));
+        else if (f < 543) once(Morph, x, y, side, from(MORPH_AT));
         else a.at(FlyDown, x, y, side, from(543));
     }
 

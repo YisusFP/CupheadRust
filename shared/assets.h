@@ -86,10 +86,13 @@ struct Assets
 
 struct SoundBank
 {
-    SoundClip sfx_wally[8];
-    SoundClip sfx_djimmi[8];
-    SoundClip sfx_grim[8];
-    SoundClip sfx_baroness[26];
+    SoundClip sfx_wally[41];
+    SoundClip sfx_djimmi[96];
+    SoundClip sfx_grim[85];
+    SoundClip sfx_bee[163];
+    SoundClip isle3_boss[219];
+    int isle3_sound_level;
+    SoundClip sfx_baroness[89];
     SoundClip sfx_clown[30];
     SoundClip sfx_jump[3];             // player_jump_01..03
     SoundClip sfx_dash[3];             // player_dash_01..03
@@ -268,4 +271,5 @@ void bee_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void bee_assets_reset(Assets &assets);
 
 SoundBank load_sound_bank();
+void load_isle3_boss_audio(SoundBank &bank, int level);
 void free_sound_bank(SoundBank &bank);

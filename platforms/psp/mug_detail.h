@@ -6,7 +6,7 @@ struct MugTile { unsigned short path,x,y,w,h,page,u,v,a,b; };
 #include "mug_poses.inc"
 static_assert(sizeof mugPoses/sizeof *mugPoses==sizeof mugTiles/sizeof *mugTiles);
 SDL_Texture mugSheets[sizeof mugGroup];
-unsigned char mugKeys[704];
+unsigned char mugKeys[maxTextures];
 bool mugActive=false;
 bool mug_ready(){
     static int status=0;
@@ -29,6 +29,7 @@ void mug_tag(int idx,const char* path){
     for(unsigned i=0;i<sizeof(mugPaths)/sizeof(*mugPaths);++i)
         if(!strcmp(path,mugPaths[i])){mugKeys[idx]=i+1;break;}
 }
+bool mug_native(){return mug_ready();}
 bool mug_select(bool active){
     mugActive=active && mug_ready();
     return mugActive;
@@ -63,7 +64,7 @@ SDL_Texture* bind_mug(SDL_Texture* base,SDL_Rect& s, const MugPose*& pose){
         else if(cmp>0)lo=mid+1;
         else {
             auto* sheet=&mugSheets[t.page];
-            if(!cache_bind(sheet))return nullptr;
+            if(!cache_bind(sheet,t.v,t.v+t.b))return nullptr;
             pose=&mugPoses[mid];
             s={t.u,t.v,t.a,t.b};
             return sheet;

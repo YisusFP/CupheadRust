@@ -37,7 +37,7 @@ struct SlotProgress
     bool shmup_tut_cleared;
     bool plane_bomb_unlocked;
     bool die_house_cleared;
-    uint8_t map_flags; // bit0=tut_coin, bit1=mac_coin, bit2=hidden_coin, bit3=canteen, bit4=dice_visited, bit5=king_dice_gone
+    uint8_t map_flags; // bit0=tut_coin, bit1=mac_coin, bit2=hidden_coin, bit3=canteen, bit4=dice_visited, bit5=king_dice_gone, bit6=tut_done, bit7=kettle_intro
     // v8: Checklist 1:1 (mejores tiempos en segundos, grados Run & Gun, niveles jugados y dificultad Experto)
     uint16_t best_time_s[7]; // Orden World1: Veggies, Slime, Blimp, Flower, Frogs, Forest, Tree (0 = sin registrar)
     uint8_t best_forest_grade;
@@ -65,6 +65,8 @@ static const uint8_t MAP_FLAG_HIDDEN_COIN = 1u << 2;
 static const uint8_t MAP_FLAG_CANTEEN_SPOKEN = 1u << 3;
 static const uint8_t MAP_FLAG_DIE_HOUSE_VISITED = 1u << 4;
 static const uint8_t MAP_FLAG_KING_DICE_GONE = 1u << 5;
+static const uint8_t MAP_FLAG_TUT_DONE = 1u << 6;
+static const uint8_t MAP_FLAG_KETTLE_INTRO = 1u << 7;
 
 inline uint8_t slot_owned_weapons(const SlotProgress &p) { return (uint8_t)(p.owned_weapons | 1u); }
 inline uint8_t slot_shot_b(const SlotProgress &p) { return p.shot_b_plus1 == 0 ? 0xFF : (uint8_t)(p.shot_b_plus1 - 1); }
@@ -87,6 +89,14 @@ inline uint8_t profile_isle1_contracts_mask(const SlotProgress &p)
                      | ((p.contracts_mask & (1u << CHK_LVL_FROGS)) ? 4u : 0u)
                      | ((p.contracts_mask & (1u << CHK_LVL_BLIMP)) ? 8u : 0u)
                      | ((p.contracts_mask & (1u << CHK_LVL_FLOWER)) ? 16u : 0u));
+}
+// HouseLevel.Start: ElderKettle_State segun el avance, para house_set_talk (HOUSE_TALK_*).
+inline uint8_t profile_kettle_talk(const SlotProgress &p)
+{
+    int bosses = 0;
+    for (unsigned m = profile_isle1_contracts_mask(p); m; m &= m - 1)
+        ++bosses;
+    return bosses >= 5 ? 4 : bosses > 1 ? 3 : (p.map_flags & MAP_FLAG_TUT_DONE) ? 2 : 1;
 }
 inline uint8_t profile_isle1_unlocked_gates(const SlotProgress &p)
 {

@@ -69,7 +69,7 @@ struct AttackDetail {
         if(!t.page)return nullptr;
         auto& stats=p1?first[id]:hell[id];
         const Sprite& s=pages[t.page-1];
-        if(s.tex->slot<0){request(t.page);++stats.miss;return nullptr;}
+        if(s.tex->slot<0){request(t.page);++stats.miss;poses.late=true;return nullptr;}
         ++stats.hits;
         f.page=0; f.x=t.x; f.y=t.y; f.w=t.w; f.h=t.h;
         return &s;

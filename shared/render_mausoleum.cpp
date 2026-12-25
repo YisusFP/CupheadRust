@@ -3,6 +3,7 @@
 #include "mausoleum_atlas.h"
 #include "isle1_dialogue.h"
 #include "bitmap_font.h"
+#include "house_tutorial.h"
 #include "ffi_core.h"
 #include <algorithm>
 #include <cmath>
@@ -15,6 +16,12 @@ bool g_mausoleum_fonts_loaded = false;
 
 Sprite g_maus_atlas[MAUS_ATLAS_PAGES] = {};
 bool g_maus_atlas_tried = false;
+Sprite g_maus_beam[CHALICE_BEAM_PAGES] = {};
+Sprite g_maus_burst;
+Sprite g_maus_power[POWER_UP_PAGES] = {};
+bool g_maus_power_mugman = false;
+Sprite g_maus_box, g_maus_tail, g_maus_arrow; // SpeechBubble
+float g_maus_talk_since = 0.0f;               // Chalice_orb_transition arranca al llegar el caliz.
 
 struct MausAudioBank
 {
@@ -25,11 +32,12 @@ struct MausAudioBank
     SoundClip queen_appear;
     SoundClip jar_burst;
     SoundClip power_up;
-    SoundClip ghost_death;
+    SoundClip lid_pop;
+    SoundClip speech;
 };
 MausAudioBank g_maus_audio = {};
 uint32_t g_prev_maus_sfx = 0;
-uint8_t g_prev_ghosts_left = 255;
+SoundClip g_maus_speech[6] = {}; // Tramos de g_maus_audio.speech.
 bool g_maus_win_bgm_started = false;
 
 void ensure_maus_assets(SDL_Renderer *r)
@@ -37,8 +45,8 @@ void ensure_maus_assets(SDL_Renderer *r)
     if (!g_mausoleum_fonts_loaded)
     {
         g_mausoleum_fonts_loaded = true;
-        bmf_load(r, g_mausoleum_fonts, BMF_MEMPHIS_MEDIUM);
-        bmf_load(r, g_mausoleum_fonts, BMF_VOGUE_EXTRABOLD);
+        bmf_load(r, g_mausoleum_fonts, BMF_FELIX_REGULAR);
+        bmf_load(r, g_mausoleum_fonts, BMF_VOGUE_BOLD);
     }
     if (!g_maus_atlas_tried)
     {
@@ -48,6 +56,27 @@ void ensure_maus_assets(SDL_Renderer *r)
         {
             std::snprintf(path, sizeof(path), "assets/mausoleum_atlas_%d.png", i);
             g_maus_atlas[i] = load_sprite(r, path);
+        }
+        for (int i = 0; i < CHALICE_BEAM_PAGES; ++i)
+        {
+            std::snprintf(path, sizeof(path), "assets/mausoleum_beam_%d.png", i);
+            g_maus_beam[i] = load_sprite(r, path);
+        }
+        g_maus_burst = load_sprite(r, "assets/mausoleum_burst.png");
+        g_maus_box = load_sprite(r, "assets/map_ui/speech_bubble_box.png");
+        g_maus_tail = load_sprite(r, "assets/map_ui/speech_bubble_tail.png");
+        g_maus_arrow = load_sprite(r, "assets/map_ui/speech_bubble_arrow.png");
+    }
+    const bool mugman = render_player_is_mugman();
+    if (!g_maus_power[0].tex || g_maus_power_mugman != mugman)
+    {
+        g_maus_power_mugman = mugman;
+        for (int i = 0; i < POWER_UP_PAGES; ++i)
+        {
+            char path[64];
+            std::snprintf(path, sizeof(path), "assets/house_power_%s_%d.png", mugman ? "mm" : "ch", i);
+            free_sprite(g_maus_power[i]);
+            g_maus_power[i] = load_sprite(r, path);
         }
     }
 }
@@ -63,51 +92,151 @@ void ensure_maus_audio()
     g_maus_audio.queen_appear = load_wav("assets/audio/sfx_maus_queen_appear.wav");
     g_maus_audio.jar_burst = load_wav("assets/audio/sfx_maus_jar_burst.wav");
     g_maus_audio.power_up = load_wav("assets/audio/sfx_maus_power_up.wav");
-    g_maus_audio.ghost_death = load_wav("assets/audio/sfx_maus_ghost_death.wav");
+    g_maus_audio.lid_pop = load_wav("assets/audio/sfx_maus_lid_pop.wav");
+    g_maus_audio.speech = load_wav("assets/audio/sfx_maus_speech.wav");
+    split_wav(g_maus_audio.speech, CHALICE_SPEECH_SPAN, 6, g_maus_speech);
 }
 
-void draw_dialogue_box(SDL_Renderer *r, const char *text, int page, int total)
+int ghost_base_id(const MausoleumGhostView &gh, int &count)
 {
-    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-    // Burbuja crema vintage estilo Cuphead SpeechBubble
-    SDL_SetRenderDrawColor(r, 52, 38, 28, 185);
-    SDL_FRect shadow = {196.0f, 514.0f, 900.0f, 152.0f};
-    SDL_RenderFillRectF(r, &shadow);
-    SDL_SetRenderDrawColor(r, 242, 229, 200, 248);
-    SDL_FRect box = {190.0f, 508.0f, 900.0f, 152.0f};
-    SDL_RenderFillRectF(r, &box);
-    SDL_SetRenderDrawColor(r, 64, 46, 34, 255);
-    SDL_RenderDrawRectF(r, &box);
-    SDL_FRect inner = {196.0f, 514.0f, 888.0f, 140.0f};
-    SDL_RenderDrawRectF(r, &inner);
-
-    bmf_draw_text(r, g_mausoleum_fonts, BMF_VOGUE_EXTRABOLD, "LEGENDARY CHALICE",
-                  220.0f, 536.0f, 22.0f, SDL_Color{156, 48, 34, 255}, false);
-    bmf_draw_text_wrapped(r, g_mausoleum_fonts, BMF_MEMPHIS_MEDIUM, text,
-                          640.0f, 588.0f, 23.0f, 820.0f, SDL_Color{36, 30, 26, 255}, true, 1.08f);
-
-    char hint[48];
-    std::snprintf(hint, sizeof(hint), "Z (%d/%d)", page + 1, total);
-    bmf_draw_text_right(r, g_mausoleum_fonts, BMF_VOGUE_EXTRABOLD, hint,
-                        1068.0f, 638.0f, 18.0f, SDL_Color{110, 82, 60, 240});
-    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
-}
-
-int ghost_base_id(uint8_t kind, int &count)
-{
-    // Mapeo exacto desde Mausoleum_*_Ghost.prefab:
-    // 0 Regular -> ghost_c (20f), 1 Sine -> ghost_e (22f), 2 Big -> ghost_a (25f),
-    // 3 Circle -> ghost_b (24f), 4 Dash/Delay -> ghost_d (24f)
-    switch (kind)
+    // Mausoleum_Regular_Ghost.prefab alterna dos dibujos; Mausoleum_Sine_Ghost.prefab usa ghost_e.
+    if (gh.kind == 1)
     {
-    case 1: count = 22; return MAUS_MAUSOLEUM_GHOST_E_0001;
-    case 2: count = 25; return MAUS_MAUSOLEUM_GHOST_A_0001;
-    case 3: count = 24; return MAUS_MAUSOLEUM_GHOST_B_0001;
-    case 4: count = 24; return MAUS_MAUSOLEUM_GHOST_D_0001;
-    default: count = 20; return MAUS_MAUSOLEUM_GHOST_C_0001;
+        count = 22;
+        return MAUS_MAUSOLEUM_GHOST_E_0001;
+    }
+    count = gh.variant ? 24 : 20;
+    return gh.variant ? MAUS_MAUSOLEUM_GHOST_D_0001 : MAUS_MAUSOLEUM_GHOST_C_0001;
+}
+
+void draw_maus(SDL_Renderer *r, int frame, float wx, float wy, bool flash = false)
+{
+    draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[frame], to_screen_fx(wx), to_screen_fy(wy), false, flash);
+}
+
+/// Chalice_Character. Los clips van a 24 cuadros por segundo; la rafaga magica cuelga de Magic_Burst_Offset.
+void draw_chalice(SDL_Renderer *r, const MausoleumView &mv, float world_time)
+{
+    const float x = mv.chalice_x, y = mv.chalice_y;
+    const int f = (int)(mv.chalice_t * 24.0f);
+    int magic = -1;
+    switch (mv.chalice_state)
+    {
+    case CHALICE_STATE_LID_POP:
+    case CHALICE_STATE_ARC:
+        draw_maus(r, MAUS_CHALICE_APPEAR_0001 + (int)(world_time * 24.0f) % 3, x, y);
+        return;
+    case CHALICE_STATE_MAGIC_BURST:
+        magic = f; // Chalice_Magic_Burst (10) y _mid (17)
+        break;
+    default:
+        if (mv.power_t >= 0.0f && mv.power_t < 28.0f / 24.0f)
+            magic = 27 + (int)(mv.power_t * 24.0f); // Chalice_Magic_Burst_End
+        break;
+    }
+    if (magic == 0)
+    {
+        draw_maus(r, MAUS_LEGENDARY_GHOST_IDLE_0001, x, y);
+        return;
+    }
+    if (magic > 0)
+    {
+        // Las hojas 0011 y 0015 no existen: el clip repite la 0010 y sostiene la 0014.
+        static const uint8_t MID[17] = {8, 9, 10, 11, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23};
+        const int id = magic < 10 ? magic - 1 : magic < 27 ? MID[magic - 10] : std::min(51, magic - 27 + 24);
+        draw_maus(r, MAUS_LEGENDARY_GHOST_MAGIC_0002 + id, x + 11.0f, y + 244.0f);
+        return;
+    }
+    int t = (int)((world_time - g_maus_talk_since) * 24.0f);
+    if (mv.power_t >= 28.0f / 24.0f)
+        t = (int)(mv.power_t * 24.0f) + 1; // Termina _End con un Chalice_Idle entero.
+    if (t < 7)
+    {
+        if (t >= 5)
+            draw_maus(r, MAUS_LEGENDARY_GHOST_IDLE_0001 + t - 5, x, y);
+        draw_maus(r, MAUS_CHALICE_APPEAR_0004 + std::max(0, t), x, y);
+    }
+    else if (t < 53) // Chalice_orb_transition y una vuelta de Chalice_Idle
+        draw_maus(r, MAUS_LEGENDARY_GHOST_IDLE_0001 + (t < 29 ? t - 5 : t - 29), x, y);
+    else
+    {
+        const int k = (t - 53) % 48; // Chalice_Talk y Chalice_IdleTransition
+        draw_maus(r, k < 40 ? MAUS_LEGENDARY_GHOST_TALK_0001 + k : MAUS_LEGENDARY_GHOST_IDLE_0001 + 16 + k - 40, x, y);
     }
 }
+
+/// URN_WORLD1. Las tres vibraciones van a 12 cuadros por segundo y ya traen la tapa.
+void draw_urn(SDL_Renderer *r, const MausoleumView &mv, bool front)
+{
+    const float x = 0.0f, y = -20.0f;
+    const bool flash = mv.urn_state == 2;
+    const bool popped = mv.won && mv.chalice_state >= CHALICE_STATE_LID_POP && mv.chalice_state != CHALICE_STATE_NO_CHALICE;
+    static const int CLIPS[4][2] = {{0, 0},
+                                    {MAUS_MAUSOLEUM_MG_W1_URN_SHAKE0001, 21},
+                                    {MAUS_MAUSOLEUM_MG_W1_URN_VIBRATESMALL0001, 12},
+                                    {MAUS_MAUSOLEUM_MG_W1_URN_VIBRATEBIG0001, 23}};
+    const int *clip = CLIPS[mv.urn_shake_kind & 3];
+    const int sf = (int)(mv.urn_shake_t * 12.0f);
+    const bool shaking = !mv.won && sf >= 0 && sf < clip[1];
+    if (!front)
+    {
+        if (shaking)
+            draw_maus(r, clip[0] + sf, x, y, flash);
+        else
+            draw_maus(r, popped ? MAUS_MAUSOLEUM_MG_W1_URN_BACK_NO_GLOW : MAUS_MAUSOLEUM_MG_W1_URN_BACK, x, y, flash);
+        return;
+    }
+    if (shaking)
+        return;
+    if (mv.won && mv.chalice_state == CHALICE_STATE_SPARKLE)
+        draw_maus(r, MAUS_CHALICE_URN_SPARKLES_0001 + (int)(mv.chalice_t * 24.0f) % 17, 5.7f, 25.9f);
+    if (mv.won && mv.chalice_state == CHALICE_STATE_LID_POP && mv.chalice_t < 14.0f / 24.0f)
+        draw_maus(r, MAUS_CHALICE_SPARK_0001 + (int)(mv.chalice_t * 24.0f), 5.7f, 25.9f);
+    if (!popped)
+        draw_maus(r, MAUS_MAUSOLEUM_MG_W1_URN_LID, 5.4f, 48.4f, flash);
+    else if (mv.chalice_state == CHALICE_STATE_LID_POP && mv.chalice_t < 0.9166667f)
+        draw_maus(r, MAUS_MAUSOLEUM_MG_W1_URN_LID_NO_GLOW, 5.4f, 48.4f + mv.chalice_t * 478.0f / 0.9166667f);
+    draw_maus(r, popped ? MAUS_MAUSOLEUM_MG_W1_URN_NO_GLOW : MAUS_MAUSOLEUM_MG_W1_URN, x, y, flash);
+}
 } // namespace
+
+/// Los sonidos abren ocho archivos: que sea en la pantalla de carga y no al empezar a jugar.
+void mausoleum_load_audio()
+{
+    ensure_maus_audio();
+}
+
+int mausoleum_pages(SDL_Renderer *r, bool finale, Sprite *out)
+{
+    ensure_maus_assets(r);
+    static const int FIGHT[][2] = {{MAUS_MAUSOLEUM_BG_W1, 1}, {MAUS_MAUSOLEUM_FG_W1, 1}, {MAUS_MAUSOLEUM_MG_W1_URN, 64},
+                                   {MAUS_CHALICE_HELP_0001, 6}, {MAUS_MAUSOLEUM_GHOST_C_0001, 20},
+                                   {MAUS_MAUSOLEUM_GHOST_D_0001, 24}, {MAUS_MAUSOLEUM_GHOST_E_0001, 22}};
+    static const int FINALE[][2] = {{MAUS_CHALICE_URN_SPARKLES_0001, 17}, {MAUS_CHALICE_SPARK_0001, 14}, {MAUS_CHALICE_APPEAR_0001, 10},
+                                    {MAUS_LEGENDARY_GHOST_IDLE_0001, 24}, {MAUS_LEGENDARY_GHOST_TALK_0001, 40},
+                                    {MAUS_LEGENDARY_GHOST_MAGIC_0002, 52}};
+    bool used[MAUS_ATLAS_PAGES] = {};
+    int n = 0;
+    const auto add = [&](const int (*runs)[2], int count) {
+        for (int k = 0; k < count; ++k)
+            for (int f = runs[k][0]; f < runs[k][0] + runs[k][1]; ++f)
+            {
+                const int page = MAUS_FRAMES[f].page;
+                if (!used[page])
+                    out[n++] = g_maus_atlas[page];
+                used[page] = true;
+            }
+    };
+    if (!finale)
+    {
+        add(FIGHT, sizeof(FIGHT) / sizeof(*FIGHT));
+        return n;
+    }
+    add(FINALE, sizeof(FINALE) / sizeof(*FINALE));
+    for (const Sprite &s : {g_maus_box, g_maus_tail, g_maus_arrow, g_maus_power[0], g_maus_beam[0], g_maus_burst})
+        out[n++] = s;
+    return n;
+}
 
 void mausoleum_tick_audio(AudioEngine &audio, const GameState &state, float sfx_vol)
 {
@@ -119,33 +248,41 @@ void mausoleum_tick_audio(AudioEngine &audio, const GameState &state, float sfx_
     if (state.world_time < 0.08f)
     {
         g_prev_maus_sfx = 0;
-        g_prev_ghosts_left = mv.ghosts_left;
         g_maus_win_bgm_started = false;
     }
-
-    if (mv.ghosts_left < g_prev_ghosts_left && mv.won == 0)
-        audio_play_sfx_unlocked(&audio, &g_maus_audio.ghost_death, 0.72f * sfx_vol);
-    g_prev_ghosts_left = mv.ghosts_left;
 
     const uint32_t rising = mv.sfx_flags & ~g_prev_maus_sfx;
     g_prev_maus_sfx = mv.sfx_flags;
 
+#ifdef CUPHEAD_PSP_OPT
+    const float vol = 1.77f * sfx_vol; // Cada clip llega normalizado a 0.62 de pico.
+#else
+    const float vol = sfx_vol;
+#endif
+    // Volumenes de AudioManager. La muerte de los fantasmas no aparece: en el juego su volumen es 0.
     if (rising & MAUS_SFX_VICTORY)
         audio_play_sfx_unlocked(&audio, &g_maus_audio.victory, 0.80f * sfx_vol);
     if (rising & MAUS_SFX_JAR_SHAKE)
-        audio_play_sfx_unlocked(&audio, &g_maus_audio.jar_shake, 0.75f * sfx_vol);
+        audio_play_sfx_unlocked(&audio, &g_maus_audio.jar_shake, 0.15f * vol);
     if (rising & MAUS_SFX_LID_POP)
-        audio_play_sfx_unlocked(&audio, &g_maus_audio.jar_burst, 0.78f * sfx_vol);
+        audio_play_sfx_unlocked(&audio, &g_maus_audio.lid_pop, 0.45f * vol);
     if (rising & MAUS_SFX_JAR_TRAVEL)
-        audio_play_sfx_unlocked(&audio, &g_maus_audio.jar_travel, 0.75f * sfx_vol);
+        audio_play_sfx_unlocked(&audio, &g_maus_audio.jar_travel, 0.35f * vol);
     if (rising & MAUS_SFX_QUEEN_APPEAR)
-        audio_play_sfx_unlocked(&audio, &g_maus_audio.queen_appear, 0.80f * sfx_vol);
+        audio_play_sfx_unlocked(&audio, &g_maus_audio.queen_appear, 0.35f * vol);
     if (rising & MAUS_SFX_POWER_UP)
-        audio_play_sfx_unlocked(&audio, &g_maus_audio.power_up, 0.85f * sfx_vol);
+        audio_play_sfx_unlocked(&audio, &g_maus_audio.power_up, std::min(1.2f * sfx_vol, vol));
     if (rising & MAUS_SFX_JAR_BURST)
-        audio_play_sfx_unlocked(&audio, &g_maus_audio.jar_burst, 0.82f * sfx_vol);
+        audio_play_sfx_unlocked(&audio, &g_maus_audio.jar_burst, 0.35f * vol);
+    if (rising & MAUS_SFX_SPEECH)
+    {
+        for (const auto &clip : g_maus_speech)
+            audio_stop_clip(&audio, &clip);
+        audio_play_sfx_unlocked(&audio, &g_maus_speech[mv.chalice_page % 6], 0.20f * vol);
+    }
 
-    if (mv.won && !g_maus_win_bgm_started && mv.chalice_state >= CHALICE_STATE_DIALOGUE)
+    // legendarychaliceappear_cr: la musica cambia en cuanto cae el ultimo fantasma.
+    if (mv.won && !g_maus_win_bgm_started && mv.chalice_state != CHALICE_STATE_NO_CHALICE)
     {
         g_maus_win_bgm_started = true;
         music_open_stream(&audio, "assets/audio/bgm_mausoleum_win.wav", 0.42f);
@@ -155,9 +292,9 @@ void mausoleum_tick_audio(AudioEngine &audio, const GameState &state, float sfx_
 void draw_mausoleum_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
 {
     ensure_maus_assets(r);
-    // scene_level_mausoleum.unity: LevelCamera zoom=0.9, seguimiento horizontal suave
+    // scene_level_mausoleum.unity: LevelCamera zoom=0.9 y seguimiento Relative (levels/hooks.rs).
     g_cam_zoom = 0.9f;
-    g_cam_x = std::max(-140.0f, std::min(140.0f, state.x * 0.25f)) + state.shake_x;
+    g_cam_x = state.cam_x + state.shake_x;
     g_cam_y = state.shake_y;
 
     SDL_SetRenderDrawColor(r, 20, 14, 30, 255);
@@ -171,132 +308,75 @@ void draw_mausoleum_world(SDL_Renderer *r, const GameState &state, const Assets 
     MausoleumView mv;
     if (mausoleum_view(&state, &mv))
     {
-        const float ux = to_screen_fx(mv.urn_x);
-        const float uy = to_screen_fy(mv.urn_y);
+        if (mv.chalice_state < CHALICE_STATE_DIALOGUE)
+            g_maus_talk_since = state.world_time;
 
-        // Cartel HelpSign en (5.7, 122.2)
+        // Capa Background: fondo de la urna, cartel, caliz y frente de la urna.
+        draw_urn(r, mv, false);
         if (mv.help_sign_out)
+            draw_maus(r, MAUS_CHALICE_HELP_0001 + ((int)(state.world_time * 16.0f)) % 6, 5.7f, 122.2f);
+        const bool magic = mv.chalice_state == CHALICE_STATE_MAGIC_BURST || mv.power_t >= 0.0f;
+        const bool chalice = mv.won && mv.chalice_state >= CHALICE_STATE_LID_POP && mv.chalice_state != CHALICE_STATE_NO_CHALICE;
+        if (chalice && !magic)
+            draw_chalice(r, mv, state.world_time);
+        draw_urn(r, mv, true);
+
+        // OnBurst, a 0.375 s de Power_Up: el aro de chispas rodea al jugador durante 14 cuadros.
+        const int ring = mv.power_t >= 0.375f ? (int)((mv.power_t - 0.375f) * 24.0f) : 14;
+        const auto draw_ring = [&](int frame) {
+            if (g_maus_burst.tex)
+                draw_sprite_frame(r, &g_maus_burst, CHALICE_BURST[frame], to_screen_fx(state.x), to_screen_fy(state.y + 53.0f),
+                                  false, false);
+        };
+        if (ring >= 2 && ring < 14)
+            draw_ring(14 + ring - 2);
+
+        // Cuphead + VFX
+        if (!draw_power_up(r, g_maus_power, g_maus_power_mugman, true, mv.power_t, to_screen_fx(state.x), to_screen_fy(state.y),
+                           state.facing < 0))
         {
-            const int hf = ((int)(state.world_time * 16.0f)) % 6;
-            draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[MAUS_CHALICE_HELP_0001 + hf],
-                              to_screen_fx(5.7f), to_screen_fy(122.2f), false, false);
+            draw_player_shadow(r, state, assets.cuphead);
+            draw_vfx(r, state, assets, true);
+            draw_player(r, state, assets.cuphead);
         }
+        draw_vfx(r, state, assets, false);
 
-        // Urna central: VIBRATE* y SHAKE ya traen tapa incluida (evita doble tapa y omite SHAKE0022 2x3)
-        const bool hit_flash = (mv.urn_state == 2);
-        const bool static_urn = (!mv.won && mv.urn_shake_kind == 0) || (mv.won && mv.chalice_state != CHALICE_STATE_SPARKLE);
-        if (g_maus_atlas[MAUS_FRAMES[MAUS_MAUSOLEUM_MG_W1_URN].page].tex)
-        {
-            draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[MAUS_MAUSOLEUM_MG_W1_URN_BACK], ux, uy, false, hit_flash);
-            if (!mv.won && mv.urn_shake_kind == 1)
-            {
-                const int sf = ((int)(state.world_time * 24.0f)) % 12;
-                draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[MAUS_MAUSOLEUM_MG_W1_URN_VIBRATESMALL0001 + sf],
-                                  ux, uy, false, hit_flash);
-            }
-            else if (!mv.won && mv.urn_shake_kind == 2)
-            {
-                const int bf = ((int)(state.world_time * 24.0f)) % 23;
-                draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[MAUS_MAUSOLEUM_MG_W1_URN_VIBRATEBIG0001 + bf],
-                                  ux, uy, false, hit_flash);
-            }
-            else if (mv.won && mv.chalice_state == CHALICE_STATE_SPARKLE)
-            {
-                const int kf = ((int)(mv.chalice_t * 24.0f)) % 21;
-                draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[MAUS_MAUSOLEUM_MG_W1_URN_SHAKE0001 + kf],
-                                  ux, uy, false, false);
-                const int sp = ((int)(mv.chalice_t * 18.0f)) % 17;
-                draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[MAUS_CHALICE_URN_SPARKLES_0001 + sp],
-                                  ux, uy - 25.0f * g_cam_zoom, false, false);
-            }
-            else
-            {
-                draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[MAUS_MAUSOLEUM_MG_W1_URN], ux, uy, false, hit_flash);
-            }
-
-            // Tapa en (5.4, 48.4) solo en estado estatico o saltando durante LID_POP
-            if (static_urn && !mv.won)
-            {
-                draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[MAUS_MAUSOLEUM_MG_W1_URN_LID],
-                                  to_screen_fx(5.4f), to_screen_fy(48.4f), false, hit_flash);
-            }
-            else if (mv.won && mv.chalice_state == CHALICE_STATE_LID_POP)
-            {
-                const float pop_y = mv.chalice_t * 220.0f;
-                draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[MAUS_MAUSOLEUM_MG_W1_URN_LID],
-                                  to_screen_fx(5.4f), to_screen_fy(48.4f + pop_y), false, false);
-            }
-        }
-
-        // Fantasmas rosas oficiales con sprite correcto por tipo
+        // Capa Projectiles: los fantasmas pasan por delante, girados hacia la urna.
         for (int i = 0; i < mv.ghost_count; ++i)
         {
             const MausoleumGhostView &gh = mv.ghosts[i];
             if (!gh.active)
                 continue;
             int cnt = 20;
-            const int base = ghost_base_id(gh.kind, cnt);
-            const int fid = base + (((int)(gh.anim_t * 24.0f)) % cnt);
-            const float gx = to_screen_fx(gh.x);
-            const float gy_scr = to_screen_fy(gh.y);
-            draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[fid], gx, gy_scr, gh.x > mv.urn_x, false);
+            const int fid = ghost_base_id(gh, cnt) + (int)(gh.anim_t * 24.0f) % cnt;
+            draw_rotated_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[fid], to_screen_fx(gh.x), to_screen_fy(gh.y),
+                                      -gh.angle * 57.29578, gh.flip_y != 0);
         }
 
-        // Cuphead + VFX
-        draw_player_shadow(r, state, assets.cuphead);
-        draw_vfx(r, state, assets, true);
-        draw_player(r, state, assets.cuphead);
-        draw_vfx(r, state, assets, false);
-
-        // Legendary Chalice durante secuencia post-victoria
-        if (mv.won)
-        {
-            const float cx = to_screen_fx(mv.chalice_x);
-            const float cy = to_screen_fy(mv.chalice_y);
-            if (mv.chalice_state == CHALICE_STATE_ARC)
-            {
-                const int af = std::min(9, (int)(mv.chalice_t * 20.0f) % 10);
-                draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[MAUS_CHALICE_APPEAR_0001 + af], cx, cy, false, false);
-            }
-            else if (mv.chalice_state == CHALICE_STATE_DIALOGUE)
-            {
-                const int tf = ((int)(state.world_time * 24.0f)) % 40;
-                draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[MAUS_LEGENDARY_GHOST_TALK_0001 + tf], cx, cy, false, false);
-            }
-            else if (mv.chalice_state == CHALICE_STATE_MAGIC_BURST)
-            {
-                const int mf = std::min(51, (int)(mv.chalice_t * 36.0f));
-                draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[MAUS_LEGENDARY_GHOST_MAGIC_0002 + mf], cx, cy, false, false);
-                const int sf = ((int)(mv.chalice_t * 24.0f)) % 14;
-                draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[MAUS_CHALICE_SPARK_0001 + sf],
-                                  cx - 60.0f * g_cam_zoom, cy - 20.0f * g_cam_zoom, false, false);
-            }
-            else if (mv.chalice_state >= CHALICE_STATE_DONE)
-            {
-                const int idf = ((int)(state.world_time * 24.0f)) % 24;
-                draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[MAUS_LEGENDARY_GHOST_IDLE_0001 + idf], cx, cy, false, false);
-            }
-        }
+        // Capa Effects: la magia del caliz y el rayo que cae sobre el jugador (PlaySuperPowerup).
+        if (chalice && magic)
+            draw_chalice(r, mv, state.world_time);
+        if (ring < 14)
+            draw_ring(ring);
+        const int bf = (int)(mv.power_t * 24.0f);
+        if (mv.power_t >= 0.0f && bf < 36 && g_maus_beam[0].tex)
+            draw_rotated_sprite_frame(r, g_maus_beam, CHALICE_BEAM[bf], to_screen_fx(state.x - 10.0f),
+                                      to_screen_fy(state.y < -195.0f ? 146.0f : 368.0f), 0.0, false, 1.0f / CHALICE_BEAM_SCALE);
 
         // Foreground columnas Mausoleum W1 en su coordenada exacta (2.1, 7.3)
         if (g_maus_atlas[MAUS_FRAMES[MAUS_MAUSOLEUM_FG_W1].page].tex)
             draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[MAUS_MAUSOLEUM_FG_W1],
                               to_screen_fx(2.1f), to_screen_fy(7.3f), false, false);
 
-        // Dialogo multi-pagina verbatim (sin marco HUD/wave artificial)
+        // DialogueInteraction (405.7, 45.9) + speechBubblePosition (0, 200)
+        const float bx = to_screen_fx(405.7f), by = to_screen_fy(245.9f);
         const float saved_zoom = g_cam_zoom;
         g_cam_zoom = 1.0f;
-        if (mv.won && mv.chalice_state == CHALICE_STATE_DIALOGUE)
+        if (mv.talking)
         {
-            if (mv.no_chalice)
-            {
-                draw_dialogue_box(r, CHALICE_R1_SECOND[0], 0, 1);
-            }
-            else
-            {
-                const int page = std::min(5, (int)mv.chalice_page);
-                draw_dialogue_box(r, CHALICE_R1_FIRST[page], page, 6);
-            }
+            const SpeechArt art = {&g_maus_box, &g_maus_tail, &g_maus_arrow, &g_mausoleum_fonts};
+            const char *text = mv.no_chalice ? CHALICE_R1_SECOND[0] : CHALICE_R1_FIRST[std::min(5, (int)mv.chalice_page)];
+            draw_speech_bubble(r, art, text, bx, by, !magic, state.world_time);
         }
         g_cam_zoom = saved_zoom;
     }

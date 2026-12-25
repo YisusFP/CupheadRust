@@ -4,6 +4,21 @@
 void gu_init();
 void gu_begin();
 void gu_flush();
+// Recorte de lo tapado y lo vacio (occlusion.h).
+void gu_world_begin(bool layered);
+void gu_world_end();
+unsigned gu_paced_elapsed(unsigned measured); // Tiempo de pantalla del ultimo cuadro.
+bool gu_pacing();
+void gu_toggle_pacing();
+void gu_kick(); // El GE arranca con lo que ya tiene. Antes de cualquier trabajo largo de CPU.
+bool gu_culling();
+void gu_toggle_culling();
+void gu_bind(const SDL_Texture* t,const void* image,const uint32_t* palette);
+void cover_open(unsigned level);
+bool coverSerial_ready();
+const Cover* cover_load(SDL_Texture*);
+void gu_bake_close();
+const Cover* cover_known(const SDL_Texture*); // Nulo hasta que la hoja se enlaza por primera vez.
 void gu_pollen_effect(float remaining);
 void gu_toggle_stats();
 void gu_count_tick(unsigned level);
@@ -16,7 +31,10 @@ void gu_release();
 void cache_reset();
 void cache_frame();
 void invalidate_texture_binding();
-bool cache_bind(SDL_Texture* tex);
+bool cache_bind(SDL_Texture* tex,int y0=0,int y1=512); // Texel rows that will be sampled.
+void cache_lazy(bool);
+void warm_far_scenery();
+void cache_idle(bool capped);
 // Texture coordinates are in logical atlas pixels, destinations in scene pixels.
 struct GuStrip { float x0,y0,x1,y1,u0,v0,u1,v1; };
 void gu_draw_strips(SDL_Texture*,const GuStrip*,int);

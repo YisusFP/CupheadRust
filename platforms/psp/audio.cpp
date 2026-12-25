@@ -273,7 +273,7 @@ static int32_t compute_gain_q8(const uint8_t *data, uint32_t len) {
 }
 
 #include "live.h"
-SoundClip load_wav(const char *path) {
+static SoundClip read_wav(const char *path) {
     SoundClip c = {nullptr, 0, 256};
     FILE *f = std::fopen(path, "rb");
     if (!f) return c;
@@ -357,7 +357,7 @@ void free_wav(SoundClip *clip) {
     if (clip) clip->gain_q8 = 256;
 }
 
-static bool prime_music(MusicStream &m, const char *path, float vol) {
+static bool prime_music(MusicStream &m, const char *path, float vol, bool background=false) {
     FILE *f = std::fopen(path, "rb");
     if (!f) return false;
 
@@ -404,9 +404,9 @@ static bool prime_music(MusicStream &m, const char *path, float vol) {
     m.cur_pos = 0;
     m.cur_buf.store(0, std::memory_order_relaxed);
     m.vol_q8 = (int32_t)(vol * 256.0f);
-    m.buf_samples[0] = fill_music_half(m, 0);
+    m.buf_samples[0] = fill_music_half(m, 0, background);
     m.buf_ready[0].store(m.buf_samples[0] > 0, std::memory_order_relaxed);
-    m.buf_samples[1] = fill_music_half(m, 1);
+    m.buf_samples[1] = fill_music_half(m, 1, background);
     m.buf_ready[1].store(m.buf_samples[1] > 0, std::memory_order_relaxed);
     if (m.buf_samples[0]) return true;
     std::fclose(f);
@@ -419,6 +419,7 @@ static bool prime_music(MusicStream &m, const char *path, float vol) {
 static MusicStream standby{};
 static FILE *retired = nullptr;
 void music_release_devil() {
+    audio_preload_drop(); // Tambien usa standby.
     if (standby.fp) std::fclose(standby.fp);
     if (retired) std::fclose(retired);
     standby.fp = retired = nullptr;
@@ -428,12 +429,12 @@ void music_prepare_devil(AudioEngine *eng) {
     music_release_devil();
     prime_music(standby, "assets/audio/bgm_devil_p3.wav", .34f);
 }
-bool music_start_devil(AudioEngine *eng) {
+static bool adopt_standby(AudioEngine *eng) {
     if (!eng->running || !standby.fp) return false;
     StreamGuard guard;
     MusicStream &m = eng->music;
     audio_lock(eng);
-    retired = m.fp;
+    if (m.fp) retired = m.fp;
     m.fp = standby.fp;
     standby.fp = nullptr;
     m.data_offset = standby.data_offset;
@@ -451,9 +452,17 @@ bool music_start_devil(AudioEngine *eng) {
     audio_unlock(eng);
     return true;
 }
+bool music_start_devil(AudioEngine *eng) { return adopt_standby(eng); }
+
+#include "audio_preload.h"
+SoundClip load_wav(const char *path) {
+    SoundClip ready;
+    return preload_take(path,ready) ? ready : read_wav(path);
+}
 
 void music_open_stream(AudioEngine *eng, const char *path, float vol) {
     music_close(eng);
+    if (preload_take_music(path) && adopt_standby(eng)) return;
     StreamGuard guard;
     MusicStream &m = eng->music;
     if (!eng->running || !prime_music(m,path,vol)) return;

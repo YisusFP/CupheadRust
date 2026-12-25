@@ -16,6 +16,7 @@ struct SDL_Renderer {
     SDL_BlendMode mode;
     float ox=0,oy=0;
 };
+struct Cover { uint32_t some[64][2],full[64][2]; }; // occlusion.h
 struct SDL_Texture {
     char path[64];
     int w, h, tw, th, slot;
@@ -25,6 +26,8 @@ struct SDL_Texture {
     SDL_Texture* source;
     bool mugman;
     float u_scale,v_scale;
+    const Cover* cover;  // Valido si coverLevel coincide con la carga actual.
+    unsigned coverLevel;
 };
 inline int SDL_SetTextureAlphaMod(SDL_Texture* t, Uint8 a) { t->color.a=a; return 0; }
 inline int SDL_GetTextureAlphaMod(SDL_Texture* t, Uint8* a) { *a=t->color.a; return 0; }

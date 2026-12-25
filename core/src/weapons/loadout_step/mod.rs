@@ -60,17 +60,17 @@ fn arena_floor_y(state: &GameState) -> f32 {
         LEVEL_FLOWER => crate::levels::flower::GROUND_Y,
         LEVEL_FROGS => crate::levels::frogs::FROGS_GROUND_Y,
         LEVEL_CLOWN => crate::levels::clown::FLOOR,
-        LEVEL_BARONESS => crate::levels::baroness::FLOOR,
-        LEVEL_GRIM => crate::levels::grim::floor_y(),
-        LEVEL_BEE => crate::levels::bee::floor_y(),
-        LEVEL_PIRATE => crate::levels::pirate::FLOOR,
-        LEVEL_MOUSE => crate::levels::mouse::FLOOR,
-        LEVEL_SALLY => crate::levels::sally::FLOOR,
-        LEVEL_TRAIN => crate::levels::train::floor_y(),
+        LEVEL_BARONESS if crate::types::ISLAS_2_3 => crate::levels::baroness::FLOOR,
+        LEVEL_GRIM if crate::types::ISLAS_2_3 => crate::levels::grim::floor_y(),
+        LEVEL_BEE if crate::types::ISLAS_2_3 => crate::levels::bee::floor_y(),
+        LEVEL_PIRATE if crate::types::ISLAS_2_3 => crate::levels::pirate::FLOOR,
+        LEVEL_MOUSE if crate::types::ISLAS_2_3 => crate::levels::mouse::FLOOR,
+        LEVEL_SALLY if crate::types::ISLAS_2_3 => crate::levels::sally::FLOOR,
+        LEVEL_TRAIN if crate::types::ISLAS_2_3 => crate::levels::train::floor_y(),
         LEVEL_SLIME => SLIME_GROUND_Y,
         LEVEL_DEVIL if state.devil.underground => -10000.0,
         LEVEL_DEVIL => state.ground_y,
-        LEVEL_CUSTOM => {
+        LEVEL_CUSTOM if crate::types::ISLAS_2_3 => {
             let a = &crate::levels::custom::game_ref(state).spec().arena;
             if a.hazard_floor { -10000.0 } else { a.ground_y }
         }

@@ -6,6 +6,8 @@ edition = "2024"
 [features]
 # Verificador A/V (tools/avcheck): reproduce trazas de Steam por FFI. Nunca en el juego.
 avcheck = []
+# Incluye en PSP el codigo de los niveles de las islas 2 y 3 (ver `types::ISLAS_2_3`).
+psp_islas_2_3 = []
 
 [dependencies]
 [lib]

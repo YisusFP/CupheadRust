@@ -21,7 +21,7 @@ const float STAR_FADE = 0.8f;   // FlyingBlimpLevelSparkle.fadeTime
 const float K2048 = 2048.0f / 2043.0f;
 
 void draw_bbg(SDL_Renderer *r, const Sprite *pages, int anim, float wx, float wy, float alpha, float tint = 1.0f,
-              float k = 1.0f)
+              float k = 1.0f, bool seam = false)
 {
     if (alpha <= 0.0f || anim < 0 || anim >= BLIMP_ANIM_COUNT || BLIMP_ANIMS[anim].count == 0)
         return;
@@ -34,7 +34,15 @@ void draw_bbg(SDL_Renderer *r, const Sprite *pages, int anim, float wx, float wy
     const float w = f.w * z, h = f.h * z;
     if (sx > 1280.0f || sy > 720.0f || sx + w < 0.0f || sy + h < 0.0f)
         return;
+#ifdef CUPHEAD_PSP_OPT
+    // Hojas a 1/4: la primera y la ultima columna de texeles mezclan el borde transparente y dejaban una
+    // raya vertical en el cielo donde se juntan dos copias.
+    const int edge = seam ? 4 : 0;
+    const SDL_Rect src = {f.x + edge, f.y, f.w - 2 * edge, f.h};
+#else
+    (void)seam;
     const SDL_Rect src = {f.x, f.y, f.w, f.h};
+#endif
     const SDL_FRect dst = {sx, sy, w, h};
     const Uint8 c = (Uint8)(tint * 255.0f), a = (Uint8)((alpha > 1.0f ? 1.0f : alpha) * 255.0f);
     SDL_SetTextureColorMod(tex, c, c, c);
@@ -165,7 +173,7 @@ void draw_blimp_background(SDL_Renderer *r, const Sprite *pages, const BlimpView
             continue;
         // El original y sus dos copias (count = 1): a -size, 0 y +size.
         for (int c = -1; c <= 1; c++)
-            draw_bbg(r, pages, s.anim, x + c * s.size, s.y, a, 1.0f, s.k);
+            draw_bbg(r, pages, s.anim, x + c * s.size, s.y, a, 1.0f, s.k, true);
     }
 }
 

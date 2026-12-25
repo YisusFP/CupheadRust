@@ -52,6 +52,9 @@ void audio_lock(AudioEngine *eng);
 void audio_unlock(AudioEngine *eng);
 SoundClip load_wav(const char *path);
 void free_wav(SoundClip *clip);
+// Lee clips y una pista en un hilo de fondo. load_wav y music_open_stream los recogen por su ruta.
+void audio_preload(const char* const* paths,int count,const char* music,float volume);
+void audio_preload_drop();
 void music_open_stream(AudioEngine *eng, const char *path, float vol);
 void music_prepare_devil(AudioEngine *eng);
 bool music_start_devil(AudioEngine *eng);

@@ -44,9 +44,15 @@ struct CryDetail {
         }
         const unsigned tick=unsigned(time*60.f+.5f);
         unsigned pose=layer<2 ? (tick>=163?64:tick*2/5) : (tick%325)*2%325/5;
+        // The next poses, about a sixth of a second ahead. They loop over sixteen sheets.
+        for(unsigned j=1;j<=4;++j){
+            const unsigned next=layer<2?(pose+j>64?64:pose+j):(pose+j)%65;
+            const unsigned page=cryTiles[cryFrames[layer][next]].page;
+            if(pages[page].tex->slot<0)wanted[page]=true;
+        }
         const auto& tile=cryTiles[cryFrames[layer][pose]];
         auto& page=pages[tile.page];
-        if(page.tex->slot<0){wanted[tile.page]=true;++misses;return nullptr;}
+        if(page.tex->slot<0){wanted[tile.page]=true;++misses;poses.late=true;return nullptr;}
         f=tile;f.page=0;++hits;
         return &page;
     }

@@ -1,4 +1,5 @@
 #pragma once
+#include "bee_timing.h"
 #include "bee_bg_atlas.h"
 #include "render_isle2.h"
 #include <algorithm>
@@ -9,14 +10,6 @@ namespace bee_stage
 {
 using isle2::Art;
 namespace bg = bee_bg;
-
-// Numero fijo entre 0 y 1: lo que en Unity sale de Random y no toca la pelea.
-inline float dice(uint32_t a, uint32_t b)
-{
-    uint32_t h = a * 374761393u + b * 668265263u + 1274126177u;
-    h = (h ^ (h >> 13)) * 1274126177u;
-    return float((h ^ (h >> 16)) & 0xFFFF) / 65536.f;
-}
 
 struct Light { uint8_t b; float x, y; };
 struct Lights { uint8_t n; Light at[4]; };
@@ -120,11 +113,11 @@ struct Stage
         const int last = int(now / 2);
         for (int i = std::max(0, last - 2); i <= last; ++i)
         {
-            float t = now - (i * 2 + dice(i, 1));
+            float t = now - drip_start(i);
             if (t < 0) continue;
-            int kind = int(dice(i, 2) * 6) % 6;
+            int kind = drip_kind(i);
             const float x = dice(i, 3) * 1080 - 540;
-            for (int link = 0; link < (dice(i, 4) < .5f ? 2 : 1); ++link, kind = (kind + 1) % 6)
+            for (int link = 0; link < (drip_pair(i) ? 2 : 1); ++link, kind = (kind + 1) % 6)
             {
                 const int clip = bg::Drip1AMul + kind * 3; // Mul, Scr y la capa normal de encima
                 const float length = bg::clips[clip].count / 24.f;

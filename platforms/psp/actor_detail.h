@@ -51,7 +51,7 @@ struct ActorDetail {
         if(!enabled || !t.page)return nullptr;
         auto* tex=pages[t.page-1].tex;
         if(!tex)return nullptr;
-        if(tex->slot<0){++misses[group];request(t);return nullptr;}
+        if(tex->slot<0){++misses[group];request(t);poses.late=true;return nullptr;}
         ++hits[group];
         return tex;
     }
@@ -64,6 +64,11 @@ struct ActorDetail {
         if(start<0 || start+anim.count>(release?17:42))return nullptr;
         auto tiles=(release?releaseTiles:fatTiles)+start;
         for(int i=1;i<=4 && local+i<anim.count;++i)request(tiles[local+i]);
+        // El ataque y la muerte empiezan sin aviso.
+        if(id==DEVIL_P3_FAT_IDLE)for(int next:{int(DEVIL_P3_FAT_ATK),int(DEVIL_P3_FAT_DEATH)}){
+            const int at=DEVIL_P3_ANIMS[next].start-542;
+            if(at>=0 && at<42)request(fatTiles[at]);
+        }
         auto& tile=tiles[local];
         if(!lookup(tile,release?4:id==DEVIL_P3_FAT_IDLE?1:id==DEVIL_P3_FAT_ATK?2:3))return nullptr;
         f.page=0; f.x=tile.x; f.y=tile.y; f.w=tile.w; f.h=tile.h;
