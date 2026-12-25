@@ -1921,7 +1921,7 @@ struct BeeView
     uint16_t ko_t;
     uint16_t head_t;
     uint8_t head_clip; // chain::HeadClip
-    uint8_t _pad2;
+    uint8_t spits_left; // veces que aun va a escupir (255 = sin fin)
     float travel;
     float mid_y;
     uint8_t mid;

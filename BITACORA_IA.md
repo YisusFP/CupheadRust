@@ -43,6 +43,37 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-25 15:35 · Claude · Rumor Honeybottoms: segunda pasada, contra las trazas y en PPSSPP
+- Pedido de Yisus: «dale otra pasadita».
+- Qué se corrige en PC y PSP:
+  - Una raya oscura de un píxel cruzaba la pantalla de lado a lado (121 de 127 capturas en PC): los cantos de las capas que multiplican la miel se mezclaban con lo negro de alrededor en la hoja. En PSP no se veía.
+  - El disparo del triángulo sonaba en cada cuadro mientras hubiera semillas volando (576 veces en una pelea): llenaba el audio de ruido. Ahora suena una vez por ráfaga.
+  - La edad de los puños de la turbina era de 8 bits: a los 256 cuadros volvían a sonar y su animación saltaba.
+  - Sonaba una explosión al pasar de la reina al avión; en Steam solo estalla el policía.
+- Qué faltaba y ya está:
+  - El policía derrotado estalla durante 2 s, con destello y temblor (`leave_cr`, `LevelBossDeathExploder`: `offset` (-45, 30), `radius` 140).
+  - La cámara tiembla cuando la cabeza de la cadena llega abajo y cuando vuelve.
+  - Las goteras: una cada 1 o 2 s y hasta cinco encadenadas, cada una en otro sitio y de otra clase (`drip_cr`, `BeeLevelHoneyDrip`). Había la mitad.
+  - El avión parpadea cada 3 a 6 vueltas y con un ojo u otro, no en cada vuelta.
+  - La cámara se aleja cuando la miel ya bajó (f3876 en la traza) y con la curva de `change_zoom_cr`; antes empezaba 2,5 s antes.
+  - La cabeza del avión suena en cada giro del K.O.; el motor calla mientras pasan las sierras; el aviso de cada escupitajo va a su tiempo; el murmullo del hechizo, solo con el triángulo.
+  - En monitores de más de 60 Hz se suaviza también la caída de la reina.
+- Por qué: `BeeLevel*.cs`, los eventos de los `.anim` y los sonidos (`_av.jsonl`) y la cámara (`_boss.csv`) de las siete trazas `trace_bee_20261221_*`.
+- Archivos: `core/src/levels/bee/{airplane,chain,guard,hits,mod,scenery,view}.rs` y sus pruebas; `shared/{bee_timing.h,bee_bg_atlas.h,ffi_core.h,render_bee.cpp,render_bee_plane.h,render_bee_scenery.h}`; `platforms/pc/bee_audio.h`; `platforms/psp/{bee_stage.h,bee_sheets.h}`; `tools/{pack_bee_atlas,pack_isle2}.py`. No cambian las imágenes de `assets/`.
+- Decisiones:
+  - Las explosiones usan `boss::Bursts` y `vfx_rng`: la pelea sigue siendo la misma cuadro a cuadro.
+  - Las goteras y el parpadeo salen de la hora (`bee_timing.h`), igual para el dibujo, el sonido y la carga de hojas en PSP.
+  - En PSP se preparan las goteras de los próximos 3 s (antes 5), porque ahora caen el doble.
+- Descartado: mover las explosiones del K.O. a donde las pone Steam (`offset` del avión (0, -312,77)): casi todas quedan bajo la pantalla.
+- Verificado:
+  - `cargo test --release`: 963/963, esta vez con las trazas de Devil, ranas y Goopy; `sim_chlvl`, 973/973. Tres pruebas nuevas: explosiones (f1024 a f1159), temblores (f1614 y f2329) y que cada disparo se anuncie una sola vez.
+  - EBOOT real (Dev) en PPSSPP 1.20.3 sin ventana, con la memoria de la PSP-1000: peleas enteras en Normal y en Experto con Mugman y super, resultados, derrota en dos fases y reintento. 0 errores de textura y 1,3 MB libres. También con la CPU emulada a 100 MHz. 6293 cuadros seguidos revisados uno a uno: no falta ningún dibujo mientras se cargan las hojas.
+  - El sonido grabado de una pelea entera en PSP: sin cortes ni saturación. El volumen se duplicaba con el triángulo (RMS de 3300 a 6500) y ya no.
+  - `psp_ge_sim` nivel 17: 0 lecturas en vivo, de 4,3 a 4,7 pantallas por cuadro con Cuphead y 5,4 con Mugman y super; máximo de franjas en vivo por cuadro con Mugman, 14 (antes 19).
+  - Casual, Dev y Live compilan. En PC, peleas completas dibujadas con SDL2 en Linux.
+- Estado: integrado en `main` (este commit). `ConsolaPSP/prueba-bee-20261225/tarjeta` se rehízo con este EBOOT; trae también la Baronesa, Djimmi, Wally y Grim. `respaldo-fuentes-antes-2.tgz` al lado. No se tocó `E:\`.
+- Pendiente: probarlo en la PSP-1000 (el emulador no mide el GE ni la tarjeta) y oír los niveles. `build_pc.bat`. Lo demás, como en la entrada de las 14:00.
+
 ## 2026-12-25 15:00 · Claude · Wally Warbles en PSP y última pulida en PC
 - Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
 - Qué (1), PC y PSP: la tarjeta de derrota muestra la cara de la casa, el hijo o la camilla, con las frases reales y las marcas de cada fase. El destello del avión es uno por disparo (también encogido y con bombas), el EX suelta sus chispas al morder y la bala encogida tiene su propia muerte. Desaparecen la raya vertical del cielo y la de las nubes, donde se juntaban las dos mitades de la capa.

@@ -237,3 +237,33 @@ fn the_hanging_head_spits_on_the_beat() {
     }
     assert_eq!(shots, 6);
 }
+
+/// `platforms/pc/bee_audio.h` toca el disparo cuando la pieza dice que acaba de salir: una vez por bala o rafaga.
+#[test]
+fn every_shot_announces_itself_once() {
+    let mut s = start(DIFF_HARD, 7);
+    let (mut bolts, mut volleys, mut triangles) = (0, 0, 0);
+    for frame in 0..60 * 400 {
+        if s.level_won {
+            break;
+        }
+        apply_damage(&mut s, 5.0 * DT);
+        hover(&mut s, if (frame / 500) % 2 == 0 { -300.0 } else { 300.0 }, 100.0);
+        for p in BeeView::of(&s).pieces() {
+            match p.kind {
+                PieceKind::Bolt if p.t == 1 => {
+                    assert!(p.angle == 90.0 && p.y < 0.0, "{frame}: una bala que ya iba de vuelta dice que sale");
+                    bolts += 1;
+                }
+                PieceKind::Triangle => {
+                    triangles += u32::from(p.t == 1);
+                    volleys += u32::from(p.h == 0.0);
+                }
+                _ => {}
+            }
+        }
+    }
+    let each = u32::from(game_ref(&s).props().triangle.volleys);
+    assert!(s.level_won && bolts > 0 && triangles > 0);
+    assert!(volleys > 0 && volleys <= triangles * each, "{volleys} rafagas de {triangles} triangulos");
+}

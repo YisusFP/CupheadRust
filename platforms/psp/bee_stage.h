@@ -87,17 +87,10 @@ struct BeeStage {
     static bool morphing(const BeeView& v){return v.queen_act==bee_cast::MORPH;}
     // La transformacion no cabe entera: antes del hechizo, hasta que se vuelve avion y despues.
     static int morph_part(const BeeView& v){return !morphing(v)?0:v.queen_t<bee_cast::CAST_AT?0:v.queen_t<bee_cast::MORPH_AT?1:2;}
-    // Las goteras salen de la hora (bee_timing.h): un bit por variante que cae ahora o en los proximos 5 s.
+    // Las goteras salen de la hora (bee_timing.h): un bit por variante que cae ahora o en los proximos 3 s.
     static unsigned drips_near(const GameState& state){
-        const int last=int(state.world_time/2);
         unsigned kinds=0;
-        for(int i=std::max(0,last-1);i<=last+2;++i){
-            const float wait=bee_stage::drip_start(i)-state.world_time;
-            if(wait<-2.5f || wait>5.f)continue;
-            const int kind=bee_stage::drip_kind(i);
-            kinds|=1u<<kind;
-            if(bee_stage::drip_pair(i))kinds|=1u<<(kind+1)%6;
-        }
+        bee_stage::drips(state.world_time,1.2f,3.f,1e9f,[&](const bee_stage::Drip& d){kinds|=1u<<d.kind;});
         return kinds;
     }
     // Que hojas tener comprimidas en RAM: lo de ahora, lo que sigue y, mientras quepa, lo de despues.
@@ -185,13 +178,10 @@ struct BeeStage {
         using namespace bee_sets;
         honey(state);
         if(!v.plane_flight){ // la gotera que esta por caer
-            for(int i=std::max(0,int(state.world_time/2)-1);i<=int(state.world_time/2)+1;++i){
-                const float wait=bee_stage::drip_start(i)-state.world_time;
-                if(wait<-.5f || wait>1.f)continue;
-                const int clip=bee_bg::Drip1AMul+bee_stage::drip_kind(i)*3;
-                const int at=wait<0?int(-wait*24):0;
-                for(int layer=0;layer<3;++layer)soon.frames(scenery(),clip+layer,at,10);
-            }
+            bee_stage::drips(state.world_time,1.2f,.7f,1e9f,[&](const bee_stage::Drip& d){
+                const int clip=bee_bg::Drip1AMul+d.kind*3;
+                for(int layer=0;layer<3;++layer)soon.frames(scenery(),clip+layer,d.t<0?0:int(d.t*24),10);
+            });
         }
         if(v.dead){soon+=defeat;return;}
         if(state.intro_state!=INTRO_STATE_FIGHT){soon+=intro;soon+=guard;return;}

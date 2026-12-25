@@ -56,11 +56,11 @@ class BeeAtlas(Atlas):
         img = Image.merge('RGB', [ImageChops.multiply(c.point(curve), alpha) for c in (r, g, b)])
         x0, y0, x1, y1 = img.getbbox() or (0, 0, 1, 1)
         img = img.crop((x0, y0, x1, y1))
-        if not screen:  # multiplica: el borde blanco evita que el filtrado oscurezca los cantos
+        if not screen:  # multiplica: el filtrado mezcla el canto con lo de fuera, que ha de ser blanco (`margin`)
             img = ImageOps.expand(ImageOps.invert(img), 1, (255, 255, 255))
             x0, y0 = x0 - 1, y0 - 1
         return dict(a, name=a['name'] + ('#scr' if screen else '#mul'), img=img.convert('RGBA'), w=img.width,
-                    h=img.height, ox=a['ox'] + x0, oy=a['oy'] + y0)
+                    h=img.height, ox=a['ox'] + x0, oy=a['oy'] + y0, margin=0 if screen else 1)
 
     def emit_scaled(self, bg=False):
         scales = [self.items[start].get('scale', 1.0) for _, start, *_ in self.anims]

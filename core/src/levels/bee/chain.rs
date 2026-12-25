@@ -130,6 +130,22 @@ impl BeeState {
         Some((0.0, self.chain_body()?))
     }
 
+    /// La cabeza llega abajo o vuelve al cuerpo: `Shake(20, 0.7)`.
+    pub(super) fn head_lands(&self) -> bool {
+        let t = self.queen.t;
+        self.queen.act == Act::Chain && (t == HEAD_IN + TWEEN || t == self.head_back().saturating_add(TWEEN))
+    }
+
+    /// Veces que le falta escupir, contando la que espera (255 = sin fin).
+    pub fn spits_left(&self) -> u8 {
+        let p = &self.props().chain;
+        if p.count == u8::MAX {
+            return u8::MAX;
+        }
+        let done = self.queen.t.saturating_sub(FIRST_WAIT) / (p.delay + 1);
+        u16::from(p.count).saturating_sub(done) as u8
+    }
+
     /// Que hace la cabeza mientras cuelga y cuadros que lleva en ello (solo se dibuja).
     pub fn head_clip(&self) -> (HeadClip, u16) {
         let t = self.queen.t;

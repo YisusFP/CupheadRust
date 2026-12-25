@@ -2295,7 +2295,7 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `tools/pack_bee_audio.py` — música y 163 efectos de Rumor Honeybottoms.
 - `platforms/pc/bee_audio.h` — eventos, voces y bucles de la abeja.
 - `platforms/pc/bee_sfx_table.h` — grupos, variantes y volúmenes de la abeja.
-- `shared/bee_timing.h` — tiempos y estados comunes del dibujo y el sonido de la abeja.
+- `shared/bee_timing.h` — tiempos y estados comunes del dibujo y el sonido de la abeja; cuándo cae cada gotera y cuándo parpadea el avión.
 - `assets/audio/bgm_bee.wav` — Honeycomb Herald.
 - `assets/audio/sfx_bee_0.wav` — Abeja, GruntDeath.
 - `assets/audio/sfx_bee_1.wav` — Abeja, GuardAttack.

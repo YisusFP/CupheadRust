@@ -34,7 +34,10 @@ struct Airplane
             }
             else part(side ? PylonR : PylonL, now, 1, lit);
         }
-        part(Blink, now);
+        const float turn = length(Plane);
+        const int eye = bee_stage::blink(int(now / turn));
+        const float t = std::fmod(now, turn);
+        if (eye && (t >= 18 / 24.f) == (eye == 2)) part(Blink, t);
     }
 
     // El brazo de la sierra: todo va en el mismo dibujo, en espejo si las sierras salen por la izquierda.

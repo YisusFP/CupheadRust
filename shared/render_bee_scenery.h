@@ -126,37 +126,22 @@ struct Stage
         for (float side : {1.f, -1.f}) at(bg::FallB, side * 765, 0, side, -1, 1.07f);
     }
 
-    // Una gota cada 1 a 3 s desde arriba; la mitad de las veces le sigue la variante siguiente.
     void drips(float now) const
     {
         if (v.plane_flight) return;
-        const int last = int(now / 2);
-        for (int i = std::max(0, last - 2); i <= last; ++i)
-        {
-            float t = now - drip_start(i);
-            if (t < 0) continue;
-            int kind = drip_kind(i);
-            const float x = dice(i, 3) * 1080 - 540;
-            for (int link = 0; link < (drip_pair(i) ? 2 : 1); ++link, kind = (kind + 1) % 6)
-            {
-                const int clip = bg::Drip1AMul + kind * 3; // Mul, Scr y la capa normal de encima
-                const float length = bg::clips[clip].count / 24.f;
-                if (t < length)
-                {
-                    honey(clip, clip + 1, x, 415, 1, t);
-                    at(clip + 2, x, 415, 1, t);
-                    break;
-                }
-                t -= length;
-            }
-        }
+        bee_stage::drips(now, 1.2f, 0, drips_end(v.queen_act, v.queen_t, now), [this](const Drip &d) {
+            if (d.t >= DRIP_LENGTH[d.kind]) return;
+            const int clip = bg::Drip1AMul + d.kind * 3; // Mul, Scr y la capa normal de encima
+            honey(clip, clip + 1, d.x, 415, 1, d.t);
+            at(clip + 2, d.x, 415, 1, d.t);
+        });
     }
 
     // Honey/Bottom, en Foreground: tapa al jugador. Al transformarse la reina baja 300 px y no vuelve.
     void foreground(float now) const
     {
         float low = v.plane_flight ? 1.f : 0.f;
-        if (v.queen_act == 11) low = std::max(0.f, std::min(1.f, (v.queen_t - 333) / 150.f));
+        if (v.queen_act == bee_cast::MORPH) low = std::max(0.f, std::min(1.f, (v.queen_t - bee_cast::HONEY_AT) / 150.f));
         const float y = -260 - 300 * low;
         falls();
         // SpriteRenderer.color.a = .204

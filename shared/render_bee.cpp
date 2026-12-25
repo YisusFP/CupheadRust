@@ -19,11 +19,11 @@ float smooth(BeeView &v, const GameState &s)
     if (now <= before || now - before > .05f) return now;
     const float k = g_render_alpha;
     // un salto grande es otra cosa (vuelta del fondo, fila que renace): no se mezcla
-    const auto mix = [k](float &value, float old) {
-        if (std::abs(value - old) < 40) value = render_lerp_pos(old, value, k);
+    const auto mix = [k](float &value, float old, float limit = 40) {
+        if (std::abs(value - old) < limit) value = render_lerp_pos(old, value, k);
     };
     mix(v.guard_x, was.guard_x), mix(v.guard_y, was.guard_y);
-    if (v.queen_act == was.queen_act) mix(v.queen_x, was.queen_x), mix(v.queen_y, was.queen_y);
+    if (v.queen_act == was.queen_act) mix(v.queen_x, was.queen_x), mix(v.queen_y, was.queen_y, 60); // cae a 43 por cuadro
     mix(v.body_y, was.body_y), mix(v.head_y, was.head_y);
     mix(v.plane_x, was.plane_x), mix(v.plane_y, was.plane_y);
     mix(v.travel, was.travel), mix(v.mid_y, was.mid_y);
@@ -75,9 +75,14 @@ void draw_bee_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
     BeeView v = {};
     if (!bee_view(&s, &v)) return;
     const float now = smooth(v, s);
-    // al transformarse la reina la camara se aleja un 3 %
+    // al transformarse la reina, con la miel ya abajo, la camara se aleja un 3 %: `change_zoom_cr` acerca el zoom a su
+    // destino una parte cada vez mayor en cada cuadro
     float zoomed = v.plane_flight ? 1.f : 0.f;
-    if (v.queen_act == bee_cast::MORPH) zoomed = std::max(0.f, std::min(1.f, (v.queen_t - 333) / 120.f));
+    if (v.queen_act == bee_cast::MORPH && v.queen_t > bee_cast::ZOOM_AT)
+    {
+        const float t = float(v.queen_t - bee_cast::ZOOM_AT);
+        zoomed = 1.f - std::exp(-t * t / 240.f);
+    }
     g_cam_zoom = 1.f - .03f * zoomed;
 
     isle2::Art art{r, assets.isle2, bee_art::clips, bee_art::frames, now};

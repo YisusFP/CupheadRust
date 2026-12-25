@@ -31,20 +31,13 @@ struct Heard
     uint16_t turns[BEE_MAX_PIECES] = {};
     int turnCount = 0;
 
-    // Mismos instantes que Scenery::drips, sin consumir el RNG del juego.
-    bool honey(float now) const
+    // Cada gota suena al empezar (bee_timing.h).
+    bool honey(float now, const BeeView &v) const
     {
-        using namespace bee_stage;
-        const int last = int(now / 2);
-        for (int i = std::max(0, last - 1); i <= last; ++i)
-        {
-            float start = drip_start(i);
-            if (time < start && start <= now) return true;
-            if (!drip_pair(i)) continue;
-            start += bee_bg::clips[bee_bg::Drip1AMul + drip_kind(i) * 3].count / 24.f;
-            if (time < start && start <= now) return true;
-        }
-        return false;
+        bool starts = false;
+        bee_stage::drips(now, now - time, 0, bee_stage::drips_end(v.queen_act, v.queen_t, now),
+                         [&](const bee_stage::Drip &) { starts = true; });
+        return starts;
     }
 
     void projectiles(Sounds &out, const BeeView &v)
@@ -61,9 +54,9 @@ struct Heard
                 break;
             case BEE_TRIANGLE:
                 out.cue(TriangleSpawn, p.t == 1);
+                out.cue(TriangleShoot, p.h == 0); // cuadros desde la rafaga: las semillas no llevan edad
                 out.loops |= bit(TriangleLoop);
                 break;
-            case BEE_SEED: out.cue(TriangleShoot, p.t == 0); break;
             case BEE_FOLLOWER: out.loops |= bit(FollowerLoop); break;
             case BEE_SPIT:
             {
@@ -108,7 +101,9 @@ struct Heard
             loops = 0;
             // En Simple se gana sin que la reina se convierta en avion.
             out.cue(PlaneDeath, !dead && v.plane_flight == DEAD);
-            out.cue(DeathHead, v.plane_flight == DEAD && ko < 40 && v.ko_t >= 40);
+            // la cabeza da vueltas: suena al empezar cada una (17 cuadros)
+            const auto spins = [](int t) { return t < 40 ? 0 : 1 + int((t - 40) / 42.5f); };
+            out.cue(DeathHead, v.plane_flight == DEAD && spins(v.ko_t) > spins(ko));
             ko = v.ko_t;
             dead = true;
             time = s.world_time;
@@ -129,7 +124,7 @@ struct Heard
             out.cue(Snap, intro < snap && t >= snap);
             intro = t;
         }
-        out.cue(Honey, !v.plane_flight && honey(s.world_time));
+        out.cue(Honey, !v.plane_flight && time >= 0 && honey(s.world_time, v));
         if (v.guard_step >= MOVE && v.guard_step <= ATTACK) out.loops |= bit(GuardFly);
         if (guard != v.guard_step)
         {
@@ -143,7 +138,7 @@ struct Heard
         const int act = v.queen_act;
         const auto at = [&](int tick) { return (queen != act || queenTime < tick) && v.queen_t >= tick; };
         out.cue(Warning, queen != act && (act == WARNING || act == CHAIN));
-        if (act >= CHARGE && act <= ATTACK_END) out.loops |= bit(Shake);
+        if (v.queen_attack == QUEEN_TRIANGLE && act >= CHARGE && act <= ATTACK_END) out.loops |= bit(Shake);
         out.cue(AttackStart, queen != act && act == ATTACK_START);
         if (act >= ATTACK_START && act <= REPEAT) out.loops |= bit(AttackLoop);
         out.cue(AttackEnd, queen != act && act == ATTACK_END);
@@ -153,9 +148,10 @@ struct Heard
             out.cue(AscendVoice, head < 0);
             out.cue(Ascend, head < 0);
             out.cue(SpitStart, currentHead == 1 || currentHead == 4);
-            out.cue(SpitDelay, currentHead == 3);
+            out.cue(SpitDelay, currentHead == 4 && v.spits_left > 0);
             out.cue(Descend, currentHead == 6);
         }
+        out.cue(SpitDelay, act == CHAIN && at(SPIT_WAIT_AT));
         if (act == MORPH)
         {
             if (v.queen_t >= ANTIC_AT && v.queen_t < TOSS_AT) out.loops |= bit(Antic);
@@ -165,7 +161,7 @@ struct Heard
         }
 
         const int flight = v.plane_flight;
-        if (flight >= HOVER && flight < DEAD && flight != SAW_WARN && flight != SWIPE_HOLD)
+        if (flight >= HOVER && flight < DEAD && (flight < SAW_WARN || flight > SWIPE_HOLD))
             out.loops |= bit(PlaneIdle);
         out.cue(SawContinue, flight == SAW_START && plane != flight);
         // SawLoopSFX a los 11 cuadros de la animacion Saw_Continue (27.5 ticks).
