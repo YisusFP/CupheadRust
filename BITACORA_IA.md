@@ -43,6 +43,17 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-24 18:24 · Antigravity · Excluir hojas en `.bnd` de `gu.idx` (PSP)
+- Qué: `pack.py` ya no mete en `assets/gu.idx` las hojas que ya viven dentro de `devil_hd.bnd` ni las exclusivas de jefe dentro de `clown.bnd`/`.lz4` (`BOSS_PACKED`). `DevilBank::header_of()` y `hdBank.find()` resuelven la cabecera `GU01` en `load_sprite()` antes del fallback `fopen`.
+- Por qué: la tarjeta Dev estaba en `1014/1024` entradas en `gu.idx` (con `catalog[1024]` fijo: si pasa de `1024`, `readCatalog()` devuelve `false` y deja el catálogo en `0`). Beppi aportaba `64` entradas en el índice aunque `0` archivos `clown*.gu` estaban sueltos en la tarjeta.
+- Archivos: `platforms/psp/devil_bank.h`, `platforms/psp/gu_assets.cpp`, `platforms/psp/pack.py`.
+- Decisiones: en vez de solo agrandar `catalog[1024]`, excluir hojas ya empaquetadas en `.bnd` y reutilizar la tabla de cabeceras del banco abierto. `write_index()` corre ahora después de generar `devil_hd.bnd`. Solo se excluyen prefijos exclusivos de jefe (`clown_atlas_`, `clown_bg_atlas_`), no hojas compartidas con mapa/casa/tutorial.
+- Descartado: excluir bancos de Isla 1 (p. ej. `blimp_atlas_*`, que se usa en `LEVEL_SHMUP_TUTORIAL` sin abrir `blimp.lz4`).
+- Verificado: `builds/psp/assets/gu.idx` bajó de `932` a `617` (`315` omitidas por `devil_hd.bnd`, orden y formato `GUI1` verificados). Simulación de solo lectura sobre la tarjeta `E:\PSP\GAME\CupheadRustDev\assets`: `1014` → `677` (`337` omitidas: `273` de `devil_hd.bnd` + `64` de `clown.bnd`). `.\build_psp.bat both` exitoso (exit 0, 0 avisos C++ en Casual y Dev).
+- Estado: integrado en `main` (sin push).
+- Pendiente: copiar el nuevo `builds/psp-dev/EBOOT.PBP` y regenerar/filtrar `gu.idx` en la tarjeta PSP cuando Yisus lo indique (`E:\` no se modificó). Falta correr `tools/psp_cache_test/run.sh` en Linux/WSL y probar en PSP real.
+
+
 ## 2026-12-24 16:35 · Claude · Beppi en PSP y última pulida en PC
 - Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
 - Qué (1), PC y PSP: el primer avance del coche usa `First_Forward`; la bruma ya no deja una raya vertical entre sus dos copias; la tarjeta de derrota muestra la cara de cada fase y las frases de Steam (las anteriores eran inventadas), con las marcas en 17/37/55 % (30/65 % en Simple).

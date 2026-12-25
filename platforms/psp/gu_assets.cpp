@@ -1095,9 +1095,9 @@ Sprite load_sprite(SDL_Renderer*, const char* path, SDL_BlendMode mode, bool mug
     }
     if(count>=maxTextures) { ++cache_errors; return {}; }
     Header h={};
-    if(!lookup(name,h)){
-        FILE* file=fopen(name,"rb");
-        if(file) { if(fread(&h,sizeof h,1,file)!=1) h={}; fclose(file); }
+    if(!lookup(name,h) && !devil_bank.header_of(name,h) && !playerBank.header_of(name,h) && !cardBank.header_of(name,h)){
+        if(hdBank.find(name)) h={{'G','U','0','1'},512,512,512,512,0};
+        else if(FILE* file=fopen(name,"rb")) { if(fread(&h,sizeof h,1,file)!=1) h={}; fclose(file); }
     }
     if(memcmp(h.magic,"GU01",4) || !h.w || !h.h || h.tw>512 || h.th>512 ||
        h.tw<16 || h.th<8 || (h.tw&(h.tw-1)) || (h.th&(h.th-1))) {

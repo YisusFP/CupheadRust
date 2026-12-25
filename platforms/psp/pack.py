@@ -46,19 +46,66 @@ def encode_gu(source, target):
     tmp.replace(target)
 
 
-def write_index():
+# Boss-exclusive sheets stored in <boss>.bnd/.lz4 (never loaded outside their stage).
+BOSS_PACKED = {
+    "clown": ("clown_atlas_", "clown_bg_atlas_"),
+}
+
+
+def packed_in_banks(out=OUT):
+    from pack_bands import fnv
+    excluded = set()
+    hd = out / "devil_hd.bnd"
+    if hd.is_file():
+        data = hd.read_bytes()
+        if data[:4] == b"HDB1":
+            count = struct.unpack_from("<I", data, 4)[0]
+            hashes = {h for h, _, _ in struct.iter_unpack("<3I", data[8:8 + 12 * count])}
+            for file in out.glob("*.gu"):
+                rel = f"assets/{file.name}"
+                if fnv(rel.encode()) in hashes:
+                    excluded.add(rel)
+    for boss, prefixes in BOSS_PACKED.items():
+        bank = next((out / f"{boss}.{ext}" for ext in ("bnd", "lz4") if (out / f"{boss}.{ext}").is_file()), None)
+        if not bank:
+            continue
+        data = bank.read_bytes()
+        if data[:4] == b"DLZ3":
+            count, start = struct.unpack_from("<I", data, 4)[0], 20
+        elif data[:4] == b"DLZ1":
+            count, start = struct.unpack_from("<I", data, 4)[0], 8
+        else:
+            continue
+        wanted = tuple("assets/" + p for p in prefixes)
+        for i in range(count):
+            name = data[start + i * 88:start + i * 88 + 64].split(b"\0", 1)[0].decode()
+            if name.startswith(wanted):
+                excluded.add(name)
+    return excluded
+
+
+def write_index(excluded=None, out=OUT):
+    if excluded is None:
+        excluded = packed_in_banks(out)
     entries = []
-    for file in sorted(OUT.rglob("*.gu"), key=lambda f:f.relative_to(OUT).as_posix()):
-        path = ("assets/" + file.relative_to(OUT).as_posix()).encode()
+    skipped = 0
+    for file in sorted(out.rglob("*.gu"), key=lambda f: f.relative_to(out).as_posix()):
+        rel = "assets/" + file.relative_to(out).as_posix()
+        if rel in excluded:
+            skipped += 1
+            continue
+        path = rel.encode()
         with file.open("rb") as src:
             header = src.read(16)
         if len(path) >= 64 or len(header) != 16 or header[:4] != b"GU01":
             raise ValueError(file)
         entries.append(path.ljust(64, b"\0") + header)
-    idx = OUT / "gu.idx"
+    idx = out / "gu.idx"
     tmp = idx.with_suffix(".part")
-    tmp.write_bytes(struct.pack("<4sI",b"GUI1",len(entries)) + b"".join(entries))
+    tmp.write_bytes(struct.pack("<4sI", b"GUI1", len(entries)) + b"".join(entries))
     tmp.replace(idx)
+    print(f"gu.idx: {len(entries)} entradas ({skipped} omitidas por estar en .bnd)")
+    return len(entries), skipped
 
 
 def main():
@@ -92,7 +139,6 @@ def main():
     if (SOURCE / "clown_atlas_0.png").is_file():
         from pack_clown import build as build_clown
         build_clown(OUT)
-    write_index()
     from pack_devil_cache import build as build_devil_cache
     build_devil_cache(OUT)
     # Independent row bands of the same pages, so a miss decodes only what is drawn.
@@ -148,6 +194,7 @@ def main():
     hd_bank = build_hd_bank(OUT)
     if hd_bank:
         (OUT / "devil_hd.bnd").write_bytes(hd_bank)
+    write_index()
     # Which parts of those sheets are empty or opaque (occlusion.h). After the loose detail packs.
     from pack_cover import build as build_cover
     (OUT / "cover.bin").write_bytes(build_cover(OUT))

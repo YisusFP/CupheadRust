@@ -107,6 +107,22 @@ public:
         out={resident(*e),e->size,e->offset,format};
         return out.blob || file>=0;
     }
+    // Metadata lookup for sheets omitted from gu.idx because they live in this bank.
+    bool header_of(const char* path,Header& out)const{
+        unsigned lo=0,hi=count;
+        while(lo<hi){
+            const unsigned mid=(lo+hi)/2;
+            const Entry& e=entries[mid];
+            const int cmp=strncmp(path,e.path,64);
+            if(cmp<0){hi=mid;continue;}
+            if(cmp>0){lo=mid+1;continue;}
+            const auto& h=e.header;
+            if(memcmp(h.magic,"GU01",4) || e.size<=1024 || e.offset>0x7fffffff)return false;
+            out=h;
+            return true;
+        }
+        return false;
+    }
     // Rendering thread only. A failed read never leaves a page marked ready.
     bool fetch(unsigned offset,void* dst,unsigned bytes){
         return file>=0 && sceIoLseek32(file,int(offset),PSP_SEEK_SET)==int(offset) &&
