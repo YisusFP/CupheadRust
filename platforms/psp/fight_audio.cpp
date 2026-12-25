@@ -1,4 +1,5 @@
 #include "fight_audio.h"
+#include "../pc/baroness_audio.h"
 #include "../pc/clown_audio.h"
 #include <cstdlib>
 #include <cstdio>
@@ -32,7 +33,7 @@ void close_fight_audio() {
 
 bool open_fight_audio(uint8_t level) {
     close_fight_audio();
-    if(level==LEVEL_VEGGIES || (level>=LEVEL_MAUSOLEUM && level!=LEVEL_CLOWN)) return true;
+    if(level==LEVEL_VEGGIES || (level>=LEVEL_MAUSOLEUM && level!=LEVEL_CLOWN && level!=LEVEL_BARONESS)) return true;
     char path[48];
     snprintf(path,sizeof path,"assets/audio/fight%d.bin",level);
     FILE* f=fopen(path,"rb");
@@ -115,6 +116,12 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
     case LEVEL_CLOWN: {
         uint32_t flags=state.sfx_flags;
         const auto cues=beppi::sounds(state,flags);
+        events=cues.play;
+        next=(loops|cues.start)&~uint64_t(cues.stop);
+        break;
+    }
+    case LEVEL_BARONESS: {
+        const auto cues=bonbon::sounds(state);
         events=cues.play;
         next=(loops|cues.start)&~uint64_t(cues.stop);
         break;

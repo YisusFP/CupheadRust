@@ -1846,7 +1846,13 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `shared/render_baroness_castle.h` — castillo, transformación y persecución.
 - `shared/render_baroness_boss.h` — los cinco minijefes y sus restos.
 - `shared/render_baroness_pieces.h` — plataforma, súbditos, proyectiles y efectos.
+- `shared/render_baroness_card.h` — tarjeta de derrota de la Baronesa: cara, frase y marcas de cada minijefe.
 - `shared/baroness_ids.h` — números de piezas y clips que entrega el core.
+- `shared/baroness_art.h` — elige las hojas de la Baronesa: las de PC o las de PSP.
+- `platforms/psp/pack_baroness.py` — rehace las hojas de la Baronesa para PSP: a un texel por píxel, sin lo que tapa otra capa y cortadas en piezas. Escribe `baroness_sheets.h`.
+- `platforms/psp/baroness_sheets.h` — generado: los clips de PC y dónde está cada pieza de cada cuadro.
+- `platforms/psp/baroness_stage.h` — la Baronesa en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
+- `platforms/psp/sheet_store.h` — hojas comprimidas que entran y salen de la RAM durante la pelea, para jefes cuyo banco no cabe entero.
 - `platforms/pc/baroness_audio.h` — voces, ataques y bucles de sonido de la Baronesa.
 - `platforms/pc/baroness_sfx_table.h` — grupos, variantes y volúmenes de la Baronesa.
 - `shared/baroness_atlas.h` — clips y fotogramas de personajes y proyectiles.

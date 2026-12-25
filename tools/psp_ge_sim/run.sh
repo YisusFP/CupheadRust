@@ -2,11 +2,13 @@
 # Uso (Linux o WSL, con g++, cargo y liblz4):
 #   bash tools/psp_ge_sim/run.sh carpeta_psp nivel cuadros cada salida [modo] [fotos]
 # carpeta_psp contiene assets/ como en la Memory Stick. nivel: 0 verduras, 1 Diablo, 2 Goopy, 3 ranas,
-# 4 Cagney, 5 Hilda, 6 bosque, 7 arbol, 12 Beppi. modo 1 baja la vida del jefe para pasar por todas sus fases.
+# 4 Cagney, 5 Hilda, 6 bosque, 7 arbol, 12 Beppi, 13 la Baronesa. modo 1 baja la vida del jefe para pasar por todas sus fases.
 # salida.csv trae pixeles, bloques de textura y rectangulos de un cuadro de cada `cada`.
 # Variables: COMPARA=1 dibuja cada muestra con y sin recorte y cuenta diferencias; EXACTO=1 quita el
 # redondeo a 1/16 de los vertices (sin el, los bordes varian hasta 25/255); SINRECORTE=1; HILDA=1 lista
 # los clips de la jefa; SUPER=1 lanza la Super Art I; MUGMAN=1; FALLOS=archivo guarda hojas y franjas descomprimidas en vivo por cuadro.
+# TARDE=1 lista cada hoja que se descomprime en vivo, con su cuadro.
+# LIBRE=bytes: memoria libre al cargar. ESTADOS=1 guarda el GameState de cada muestra. SEMILLA, DIFICULTAD (0 a 2).
 # FRENTE=1 compila la campana (titulo, libro, casa...) en vez de una pelea. Argumentos: carpeta_psp cuadros cada
 # salida [cuadros en los que se pulsa X...]. INICIO=casa, casa1..casa4, tutorial, mapa o mausoleo entra directo; CAMINA=1 mueve al jugador. MUGMAN=1. Lista
 # los cuadros de mas de 34 ms y la hoja que faltaba.
@@ -27,6 +29,10 @@ cat >> "$work/core/src/lib.rs" <<'X'
 pub extern "C" fn clown_debug_hurt(state: *mut GameState, dmg: f32) {
     unsafe { levels::clown::apply_damage(&mut *state, dmg) }
 }
+#[unsafe(no_mangle)]
+pub extern "C" fn baroness_debug_hurt(state: *mut GameState, dmg: f32) {
+    unsafe { levels::baroness::apply_damage(&mut *state, dmg) }
+}
 X
 (cd "$work/core" && cargo build --release --offline --quiet)
 [ -d .isle ] || python3 stage_isle.py
@@ -44,8 +50,9 @@ def edit(p,f):
 edit('gu_backend.cpp',lambda t:re.sub(r'asm volatile\("mtv.*?\);','ca=1;sa=0;(void)quarterTurns;',t,flags=re.S).replace(
   'void gu_bind(const SDL_Texture* t,const void* image,const uint32_t* palette){',
   'void ge_name(const void*,const char*,bool);\nvoid gu_bind(const SDL_Texture* t,const void* image,const uint32_t* palette){ge_name(image,t->path,t->cover!=nullptr);'))
-edit('page_fill.h',lambda t:t.replace('if(!page_lz::decode_block(','reloj(850);if(!page_lz::decode_block('))
-edit('gu_assets.cpp',lambda t:'void reloj(unsigned);\nunsigned usado_heap();\n'+t.replace('mallinfo().uordblks','usado_heap()')+
+edit('page_fill.h',lambda t:t.replace('if(!page_lz::decode_block(','reloj(850);if(!page_lz::decode_block(').replace(
+  'gu_kick(); // Descomprimir','if(getenv("TARDE"))printf("tarde %u %s franjas %x\\n",gu_ticks_total(),slots[i].owner->path,mask&~f.have);\n    gu_kick(); // Descomprimir'))
+edit('gu_assets.cpp',lambda t:'void reloj(unsigned);\nunsigned gu_ticks_total();\n#include <cstdlib>\nunsigned usado_heap();\n'+t.replace('mallinfo().uordblks','usado_heap()')+
   '\nunsigned hud_fallos(){return bandsNeeded;}unsigned hud_tarjeta(){return cardBands;}\n')
 Y
 FLAGS="-fpermissive -D__psp__ -D__PSP__ -std=gnu++17 -O2 -fno-exceptions -w -I$here/stub -I. -I../../shared -I../../third_party/stb -DCUPHEAD_PSP_OPT $SAN"
@@ -61,7 +68,7 @@ else
 for f in host snd ge gu_backend; do echo "$f.cpp"; done > lista
 fi
 for f in gu_assets gu_world tree_windows; do echo "$f.cpp $PC"; done >> lista
-for f in forest forest_enemies tree_enemies player ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg clown; do echo "../../shared/render_$f.cpp $PC"; done >> lista
+for f in forest forest_enemies tree_enemies player ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg clown baroness; do echo "../../shared/render_$f.cpp $PC"; done >> lista
 for f in $MODULOS; do echo ".isle/$f.cpp $ISLE"; done >> lista
 xargs -P"$(nproc)" -I{} sh -c "set -- {}; g++ $FLAGS -c \$* -o \$(echo \$1 | tr '/.' '__').o" < lista
 g++ $SAN *.o "$work/core/target/release/libcuphead_core.a" -lpthread -ldl -lm -l:liblz4.so.1 -o "$work/sim"

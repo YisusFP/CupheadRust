@@ -85,6 +85,11 @@ def build_banks(source, out):
     # Beppi: one clip per event of platforms/pc/clown_audio.h. The last three but one are the loops of the train.
     if (wav / "sfx_clown_0.wav").is_file():
         banks[12] = {i: (wav / f"sfx_clown_{i}.wav", (.28 if 26 <= i <= 28 else .65)*.62) for i in range(30)}
+    # The Baroness: the first clip of each group in platforms/pc/baroness_sfx_table.h, at the volume it has there.
+    table = source.parent / "platforms/pc/baroness_sfx_table.h"
+    if (wav / "sfx_baroness_0.wav").is_file():
+        groups = re.findall(r"\{([\d.]+)f, \d+, \{(\d+)", table.read_text(encoding="utf8"))
+        banks[13] = {i: (wav / f"sfx_baroness_{clip}.wav", float(vol)*.62) for i, (vol, clip) in enumerate(groups)}
     for level, table in banks.items():
         header = bytearray(64*8)
         data = bytearray()

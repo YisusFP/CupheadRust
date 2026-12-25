@@ -113,6 +113,7 @@ static_assert(sizeof(Header)==16);
 #include "tree_unpack.h"
 #include "tree_me.h"
 #endif
+#include "sheet_store.h"
 #include "devil_bank.h"
 DevilBank devil_bank,playerBank,cardBank;
 #include "hd_bank.h"
@@ -716,8 +717,11 @@ void open_stage_bank(const char* path){
     unsigned bytes=0;
     if(rc==0){
         volatileHeld=true;
+        // The Baroness' bank does not fit: her sheets come and go (sheet_store.h, baroness_stage.h).
         if(ptr && capacity>0)
-            bytes=devil_bank.preload(static_cast<unsigned char*>(ptr),capacity);
+            bytes=!strcmp(path,"assets/baroness.lz4")
+                ?devil_bank.open_store("assets/baroness.bnd",static_cast<unsigned char*>(ptr),capacity,1120*1024)
+                :devil_bank.preload(static_cast<unsigned char*>(ptr),capacity);
 #ifdef CUPHEAD_LIVE
 #ifdef CUPHEAD_LIVE_ME
         if(tryChunks && bytes && devil_bank.chunked() && !stale_bank()){
@@ -756,8 +760,8 @@ void open_stage_bank(const char* path){
         snprintf(detail,sizeof detail,"clown extra RAM=%u",devil_bank.load_tail(1120*1024));
         boot_log(detail);
     }
-    volatileBytes=bytes;
-    if(bytes && !stale_bank()){
+    volatileBytes=bytes<unsigned(capacity)?bytes:unsigned(capacity);
+    if(bytes && !devil_bank.sheets() && !stale_bank()){
         const char* paths[]={"assets/veggies.lz4","","assets/slime.lz4","assets/frogs.lz4","assets/flower.lz4","assets/blimp.lz4",
                              "assets/forest.lz4","assets/tree.lz4"};
         const unsigned startOffset=(bytes+63u)&~63u;
@@ -784,6 +788,35 @@ void open_stage_bank(const char* path){
     snprintf(msg,sizeof msg,"%.23s volatile=%u capacity=%d rc=%d",path,bytes,capacity,rc);
     boot_log(msg);
 }
+// Sheets of the open bank that this moment of the fight needs, most urgent first. What every fight uses comes before.
+void gu_want_sheets(SDL_Texture* const* list,int n,bool results){
+    auto* store=devil_bank.sheets();
+    if(!store || stale_bank())return;
+    uint8_t order[SheetStore::most*2];
+    int total=0;
+    for(int i=0;i<devil_bank.size();++i)
+        if(strncmp(devil_bank.name(i),"assets/baroness",15) && strncmp(devil_bank.name(i),"assets/winscreen",16))
+            order[total++]=i;
+    for(int k=0;k<n && total<int(sizeof order);++k){
+        const int i=devil_bank.index_of(*list[k]);
+        if(i>=0)order[total++]=i;
+    }
+    if(results)for(int i=0;i<devil_bank.size() && total<int(sizeof order);++i)
+        if(!strncmp(devil_bank.name(i),"assets/winscreen",16))order[total++]=i;
+    store->plan(order,total);
+}
+// One step of the reading, between frames. `wait` brings everything: only behind a loading screen.
+void gu_fetch_sheets(bool wait){
+    auto* store=devil_bank.sheets();
+    if(!store)return;
+    auto busy=[](const unsigned char* data){
+        for(const auto& f:fills)if(f.kind==Fill::Bands && f.blob==data)return true;
+        return false;
+    };
+    if(wait)for(int i=0;i<slotCount;++i)if(fills[i].kind==Fill::Bands && !finish_page(i))lose_page(i);
+    while(!stale_bank() && store->step(wait,busy) && wait){}
+}
+bool gu_sheet_ready(const SDL_Texture* t){return t && (t->slot>=0 || (!stale_bank() && devil_bank.cached(t->path)));}
 bool stage_in_ram(){return volatileHeld || packedSlots!=0;}
 
 // Never reload a retired level on wake. Drop its lock between GU frames.
@@ -902,7 +935,7 @@ void live_expand_level(unsigned id){
     case LEVEL_FLOWER: allocate_live_pages(8);break;
 #endif
     case LEVEL_BLIMP: allocate_live_pages(3);break;
-    case LEVEL_SLIME: case LEVEL_VEGGIES: case LEVEL_CLOWN:
+    case LEVEL_SLIME: case LEVEL_VEGGIES: case LEVEL_CLOWN: case LEVEL_BARONESS:
         allocate_live_pages(8);
         if(liveCount>=7)warm_live_foot_poses();
         break;

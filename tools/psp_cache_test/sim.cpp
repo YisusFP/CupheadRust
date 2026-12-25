@@ -6,6 +6,7 @@
 #include <vector>
 #include <string>
 #include <random>
+#include <algorithm>
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -20,11 +21,11 @@ int sceIoClose(int f){return close(f);}
 int sceIoRead(int f,void*d,unsigned n){ioReads++;ioBytes+=n;clk+=1000+n/10;return read(f,d,n);}
 int sceIoLseek32(int f,int o,int w){return lseek(f,o,w);}
 int sceIoGetstat(const char*p,SceIoStat*s){struct stat t;if(stat(p,&t))return -1;s->st_size=t.st_size;return 0;}
-struct As{int f;void*d;unsigned n;int wait;bool rd;};static As as{-1};static mt19937 R(1);
-int sceIoOpenAsync(const char*p,int,int){int f=open(p,O_RDONLY);as={f,nullptr,0,(int)(R()%2),false};return f;}
-int sceIoReadAsync(int f,void*d,unsigned n){as={f,d,n,(int)(R()%4),true};memset(d,0xEE,n);return 0;}
-int sceIoPollAsync(int f,SceInt64*b){if(as.wait-->0)return 1;*b=as.rd?read(f,as.d,as.n):f;return 0;}
-int sceIoWaitAsync(int f,SceInt64*b){as.wait=0;return sceIoPollAsync(f,b);}
+struct As{int f;void*d;unsigned n;int wait;bool rd;};static map<int,As> lecturas;static mt19937 R(1);
+int sceIoOpenAsync(const char*p,int,int){int f=open(p,O_RDONLY);lecturas[f]={f,nullptr,0,(int)(R()%2),false};return f;}
+int sceIoReadAsync(int f,void*d,unsigned n){if(lecturas.count(f)&&lecturas[f].rd){puts("dos lecturas en un archivo");abort();}lecturas[f]={f,d,n,(int)(R()%4),true};memset(d,0xEE,n);return 0;}
+int sceIoPollAsync(int f,SceInt64*b){auto&as=lecturas[f];if(as.wait-->0)return 1;const As q=as;lecturas.erase(f);*b=q.rd?read(f,q.d,q.n):f;return 0;}
+int sceIoWaitAsync(int f,SceInt64*b){lecturas[f].wait=0;return sceIoPollAsync(f,b);}
 alignas(64) static unsigned char vol[4<<20];static bool lockd;
 int sceKernelVolatileMemTryLock(int,void**p,int*n){if(lockd)return -1;lockd=true;*p=vol;*n=sizeof vol;return 0;}
 int sceKernelVolatileMemUnlock(int){lockd=false;memset(vol,0xDD,sizeof vol);return 0;}
@@ -58,7 +59,7 @@ setvbuf(stdout,0,_IONBF,0);
  if(argc<3){puts("simrun semillas cuadros");return 1;}
  int seeds=atoi(argv[1]),frames=atoi(argv[2]);
  struct L{const char*bank;int id,det;};
- L lv[]={{"assets/veggies.lz4",LEVEL_VEGGIES,0},{"assets/slime.lz4",LEVEL_SLIME,2},{"assets/frogs.lz4",LEVEL_FROGS,3},{"assets/flower.lz4",LEVEL_FLOWER,4},{"assets/blimp.lz4",LEVEL_BLIMP,5},{"assets/devil.lz4",LEVEL_DEVIL,-1},{"assets/forest.lz4",LEVEL_FOREST,-1},{"assets/tree.lz4",LEVEL_TREE,-1},{"assets/clown.lz4",LEVEL_CLOWN,0}};
+ L lv[]={{"assets/veggies.lz4",LEVEL_VEGGIES,0},{"assets/slime.lz4",LEVEL_SLIME,2},{"assets/frogs.lz4",LEVEL_FROGS,3},{"assets/flower.lz4",LEVEL_FLOWER,4},{"assets/blimp.lz4",LEVEL_BLIMP,5},{"assets/devil.lz4",LEVEL_DEVIL,-1},{"assets/baroness.lz4",LEVEL_BARONESS,-1},{"assets/forest.lz4",LEVEL_FOREST,-1},{"assets/tree.lz4",LEVEL_TREE,-1},{"assets/clown.lz4",LEVEL_CLOWN,0}};
  register_cache_power_callback();cache_expand();
  const char* groups[]={"potato","onion","carrot","slime","frogs","frogs_morph","blimp","flower","blimp_extra","forest","tree"};
  for(int seed=1;seed<=seeds;++seed)for(auto&l:lv){
@@ -72,6 +73,9 @@ setvbuf(stdout,0,_IONBF,0);
   // Hojas HD del Diablo: sueltas o en devil_hd.bnd (hd_bank.h). Solo se dibujan si ya llegaron.
   static SDL_Texture ht[64];vector<Sprite> hd;if(l.id==LEVEL_DEVIL)for(int i=0;i<64;++i){auto&t=ht[i];t={};snprintf(t.path,64,"assets/%s_%d.gu",i<40?"head_v2":"atk_v1",i<40?i:i-40);if(access(t.path,R_OK))continue;t.w=t.h=t.tw=t.th=512;t.slot=-1;t.u_scale=t.v_scale=1;Sprite s{};s.tex=&t;hd.push_back(s);}
   for(int i=0;i<4&&!hd.empty();++i)warm_page(hd[R()%hd.size()]);
+  // La Baronesa: hojas que entran y salen de la RAM. Cada tanto cambia de idea sobre cuales quiere.
+  auto pedir=[&]{vector<SDL_Texture*> q;for(auto&s:sp)if(R()%2)q.push_back(s.tex);shuffle(q.begin(),q.end(),R);gu_want_sheets(q.data(),min<int>(q.size(),R()%90),R()%4==0);};
+  if(devil_bank.sheets()){pedir();gu_fetch_sheets(true);}
   for(int i=0;i<12;++i)warm_page(sp[R()%sp.size()]);
   for(auto&s:sp)if(s.tex->slot>=0 && !fill_complete(s.tex->slot)){puts("carga incompleta");abort();}
   live_expand_level(l.id);
@@ -79,6 +83,7 @@ setvbuf(stdout,0,_IONBF,0);
   unsigned base=R();bool dead=false;unsigned long sumNeed=0,miss=0;
   for(int f=0;f<frames && !dead;++f){
    frame();cache_lazy(true);
+   if(devil_bank.sheets()){if(R()%25==0)pedir();gu_fetch_sheets(R()%200==0);}
    if(poll_page()&&!hd.empty()&&R()%2)queue_page(hd[(base+R()%6)%hd.size()],true);
    else if(poll_page()){int q=R()%4;while(q--)if(queue_page(sp[(base+R()%14)%sp.size()],true))break;}
    if(f%60==0)base=R();

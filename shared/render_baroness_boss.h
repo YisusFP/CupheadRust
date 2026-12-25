@@ -1,6 +1,6 @@
 // Los cinco minijefes, vivos y vencidos, cada uno con su `Animator`.
 #pragma once
-#include "baroness_atlas.h"
+#include "baroness_art.h"
 #include "baroness_ids.h"
 #include "render_isle2.h"
 
@@ -22,8 +22,8 @@ struct Boss
     // Sale del castillo en negro y se aclara mientras avanza.
     void draw() const
     {
-        const float light = std::min(1.f, v.boss_age / .5f);
-        tint(Uint8(255 * light));
+        const bool dark = v.boss_age < .5f;
+        if (dark) tint(Uint8(255 * std::max(0.f, v.boss_age / .5f)));
         switch (v.boss_id)
         {
         case B_GUMBALL: gumball(); break;
@@ -32,7 +32,7 @@ struct Boss
         case B_CUPCAKE: cupcake(); break;
         case B_JAW: jaw(); break;
         }
-        tint(255);
+        if (dark) tint(255);
     }
 
     void tint(Uint8 c) const

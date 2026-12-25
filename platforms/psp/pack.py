@@ -17,7 +17,7 @@ GROUPS = ("cuphead ui potato onion carrot dirt explo radish slime slime_bg frogs
           "frogs_morph flower flower_puff blimp blimp_extra devil_bg devil_bg2 devil_p1 "
           "devil_p3 weapons super_fx").split()
 SINGLE = "hud_atlas hud_mm_cards veggies_bg_atlas frogs_slot frogs_slot_flash player_scared_atlas hud_hp_extra".split()
-MUSIC = "veggies slime frogs flower flying_blimp devil_p1 devil_p3 clown".split()
+MUSIC = "veggies slime frogs flower flying_blimp devil_p1 devil_p3 clown baroness".split()
 
 
 def convert(path):
@@ -49,6 +49,7 @@ def encode_gu(source, target):
 # Boss-exclusive sheets stored in <boss>.bnd/.lz4 (never loaded outside their stage).
 BOSS_PACKED = {
     "clown": ("clown_atlas_", "clown_bg_atlas_"),
+    "baroness": ("baroness_atlas_", "baroness_bg_atlas_"),
 }
 
 
@@ -139,6 +140,9 @@ def main():
     if (SOURCE / "clown_atlas_0.png").is_file():
         from pack_clown import build as build_clown
         build_clown(OUT)
+    if (SOURCE / "baroness_atlas_0.png").is_file():
+        from pack_baroness import build as build_baroness
+        build_baroness(OUT)
     from pack_devil_cache import build as build_devil_cache
     build_devil_cache(OUT)
     # Independent row bands of the same pages, so a miss decodes only what is drawn.

@@ -77,7 +77,7 @@ void close_weapon_audio(){
 
 bool open_weapon_audio(const GameState& s){
     close_weapon_audio();
-    if(s.level_id==LEVEL_BLIMP || (s.level_id>=LEVEL_MAUSOLEUM && s.level_id!=LEVEL_CLOWN)) return true;
+    if(s.level_id==LEVEL_BLIMP || (s.level_id>=LEVEL_MAUSOLEUM && s.level_id!=LEVEL_CLOWN && s.level_id!=LEVEL_BARONESS)) return true;
     uint32_t mask=needed(s.weapon_primary)|needed(s.weapon_secondary);
     if(!mask) return true;
     FILE* f=fopen("assets/audio/weapons.bin","rb");

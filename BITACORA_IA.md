@@ -43,6 +43,25 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-25 03:20 · Claude · La Baronesa en PSP y última pulida en PC
+- Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
+- Qué (1), PC y PSP: la tarjeta de derrota muestra la cara de quien te ganó (`BaronessLevel.BossPortrait`); antes salía vacía.
+- Qué (2), PSP: la Baronesa completa en «Práctica» de la edición Dev: cinco minijefes, transformación, persecución, K.O., resultados, derrota, reintento, sonido y música. Dibuja el mismo `shared/render_baroness*` de PC sobre hojas propias.
+- Archivos nuevos: `platforms/psp/{pack_baroness.py,baroness_sheets.h,baroness_stage.h,sheet_store.h}`, `shared/{baroness_art,render_baroness_card}.h`. Cambios: `platforms/psp/{devil_bank.h,gu_assets.cpp,gu_world.cpp,main.cpp,fight_audio.cpp,weapon_audio.cpp,diagnostic.cpp,Makefile}` y `pack{,_bands,_devil_cache,_sfx}.py`; `shared/{render_isle2.h,atlas_types.h,assets.h,ffi_core.h,render_end.cpp,render_baroness*}`; `platforms/pc/baroness_audio.h`; guardas de `ISLAS_2_3` en `core/src`; `BaronessView.order`; `tools/pack_baroness_atlas.py`, `tools/psp_ge_sim` y `tools/psp_cache_test`. Cambian `assets/baroness_bg_atlas_29.png` y `_30.png`.
+- Decisiones:
+  - Hojas a 3/8 (un texel por píxel), como Beppi. El castillo se dibuja con hasta ocho capas: el empaquetador quita lo que otra capa del mismo cuadro tapa siempre y corta los cuadros grandes en piezas. 84 hojas en vez de 93, y la persecución baja de 19 a 11.
+  - El banco (8,4 MB) no cabe en RAM (5,2). `sheet_store.h` trae cada hoja comprimida de la tarjeta, de una en una y sin parar el juego, y suelta las que ya no van a salir. Sirve para los jefes que vengan.
+  - `pack_bands.py` usa siempre franjas de 1/8 en este banco, porque no tiene que caber entero.
+- Descartado: preparar de una vez las hojas de toda la transformación: se desalojaban entre ellas antes de usarse.
+- Verificado:
+  - EBOOT real (Dev) en PPSSPP sin ventana: varias peleas seguidas con los cinco minijefes, resultados, derrota y reintento, sin errores de textura y con la memoria libre estable. La CPU dibuja cada cuadro en la mitad de tiempo que Beppi en el mismo emulador.
+  - `psp_ge_sim` nivel 13 (cuatro semillas, tres dificultades, Mugman y poca memoria): 0 lecturas en vivo de la tarjeta, de media 4,4 a 5 pantallas por cuadro según la fase (Beppi, 4,9) y como mucho 4 franjas en vivo en un cuadro con Cuphead (12 con Mugman, al caer el castillo).
+  - Mismos estados dibujados con las hojas de PC y las de PSP: sin piezas de más ni de menos. Beppi sale idéntico píxel a píxel antes y después.
+  - `psp_cache_test` con 25 semillas; encontró un cuelgue de la carga cuando los huecos quedaban muy partidos, ya corregido.
+  - Casual, Dev y Live compilan sin avisos. `cargo test`: 953 bien y las 7 que leen trazas de Steam que no tenía aquí, igual que antes del cambio. PC: sintaxis con g++ y clang++.
+- Estado: integrado en `main` (este commit).
+- Pendiente: probar en la PSP-1000 (el emulador no mide el GE ni la tarjeta) y oír los niveles de sonido. `build_pc.bat` y una derrota en PC para ver las caras. El EBOOT crece 141 KB. Casual lleva el código pero no tiene cómo entrar hasta que exista el mapa de la Isla 2. El instalador no conoce estas hojas.
+
 ## 2026-12-24 20:03 · Antigravity · Actualización de documentación y avisos en reportes históricos
 - Qué: revisión de toda la documentación del repositorio; actualización de datos verificables al 24 dic (`960/960` pruebas en `core`, `970/970` en `sim_chlvl`, `61` pruebas Python de `chlvl`/editor, Islas 2–3, `LevelKit`, optimizaciones PSP actuales y `Cuphead Port` sincronizado en `E:\PSP\GAME\CupheadRustDev`) y avisos claros al inicio de los cuadernos/reportes históricos cuyas mediciones de hardware no corresponden al build actual.
 - Por qué: evitar confusión en GitHub con pruebas y mediciones tomadas en etapas previas del desarrollo.

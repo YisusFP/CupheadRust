@@ -26,10 +26,15 @@ struct Sounds
     bool changed() const { return play || start || stop; }
 };
 
-// Lo que se compara de un muestreo al siguiente.
+// Lo que se compara de un muestreo al siguiente. Sin las piezas de la vista: en PSP se copia en cada tick.
 struct Heard
 {
-    BaronessView v = {};
+    struct
+    {
+        BaronessTrack castle, lady, boss;
+        float clock;
+        uint8_t boss_id;
+    } v = {};
     int count[P_DYING_JAW + 1] = {};
     int bean_deaths = 0;
     float chase = 0;
@@ -37,7 +42,7 @@ struct Heard
     static Heard of(const BaronessView &v)
     {
         Heard h;
-        h.v = v;
+        h.v = {v.castle, v.lady, v.boss, v.clock, v.boss_id};
         for (int i = 0; i < pieces_of(v); ++i)
         {
             const BaronessPiece &p = v.pieces[i];
@@ -68,7 +73,7 @@ inline Sounds sounds(const GameState &s)
         primed = false;
     }
     last_time = s.world_time;
-    BaronessView v = {};
+    BaronessView v;
     if (s.level_id != LEVEL_BARONESS || !baroness_view(&s, &v)) return out;
     const Heard now = Heard::of(v);
     if (!primed)

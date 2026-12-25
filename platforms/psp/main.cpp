@@ -29,6 +29,7 @@ void hud_new_attempt();
 bool wait_for_resume(volatile bool&);
 void cancel_pause_after_sleep();
 void gu_boss_retry(unsigned id);
+void gu_upcoming(const GameState*);
 #include "fight_audio.h"
 #include "audio.h"
 #include "ffi_psp.h"
@@ -201,10 +202,11 @@ static const Fight fights[]={
     {"Aeroplane","tutorial",game_init_shmup_tutorial},
     {"Die House","dicegate_full",game_init_dice_gate},
     {"Beppi the Clown","clown",game_init_clown},
+    {"Baroness Von Bon Bon","baroness",game_init_baroness},
 };
 #include "quick_setup.h"
 // Lo que ofrece la practica. Los demas numeros de `fights` los pide la campana (campaign.cpp).
-constexpr int listed[]={0,1,2,3,4,5,6,7,11};
+constexpr int listed[]={0,1,2,3,4,5,6,7,11,12};
 constexpr int total=sizeof(listed)/sizeof(*listed);
 constexpr bool run_gun(int choice){return choice==6 || choice==7;}
 static GameState state;
@@ -538,6 +540,7 @@ int main() {
             tape::configure(live_config(state));
 #endif
             reset_fight_audio();
+            gu_upcoming(&state);
             if(menu) {
                 gu_level(state.level_id);
                 const bool rg=state.level_id==LEVEL_FOREST || state.level_id==LEVEL_TREE;

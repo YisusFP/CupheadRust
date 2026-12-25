@@ -24,7 +24,12 @@ class DevilBank {
     // What follows the prefix, in one piece (load_tail).
     unsigned tailFrom=0,tailSize=0;
     const unsigned char* tail=nullptr;
+    // Or no prefix at all: sheets that come and go during the fight (sheet_store.h).
+    // One for the three banks: only the level's bank streams.
+    inline static SheetStore store;
+    bool streaming=false;
     const unsigned char* resident(const Entry& e)const{
+        if(streaming)return store.at(&e-entries);
 #ifdef CUPHEAD_LIVE
         if(mapped){
             unsigned pos=locations[&e-entries];
@@ -101,6 +106,27 @@ class DevilBank {
 public:
     // Compressed page. blob is null while it only exists on the Memory Stick.
     struct Source {const unsigned char* blob;unsigned size,offset;PageFormat format;};
+    // Position of a sheet in the bank, for sheet_store.h. -1 if it is not here.
+    int index_of(const SDL_Texture& t)const{const Entry* e=lookup(t);return e?int(e-entries):-1;}
+    int size()const{return int(count);}
+    const char* name(int i)const{return entries[i].path;}
+    SheetStore* sheets(){return streaming?&store:nullptr;}
+    // Takes the volatile block and the free memory, minus `reserve`, and leaves both empty.
+    unsigned open_store(const char* path,unsigned char* block,unsigned bytes,unsigned reserve){
+        if(file<0 || !count || !banded() || hotId>=0)return 0;
+        const unsigned available=sceKernelMaxFreeMemSize();
+        unsigned extra=available>reserve?(available-reserve)&~255u:0;
+        unsigned char* more=nullptr;
+        if(extra>=64*1024){
+            hotId=sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER,"gu_sheets",PSP_SMEM_Low,extra,nullptr);
+            if(hotId>=0)more=static_cast<unsigned char*>(sceKernelGetBlockHeadAddr(hotId));
+        }
+        if(!more)extra=0;
+        store.open(path,block,bytes,more,extra);
+        for(unsigned i=0;i<count;++i)store.add(entries[i].offset,entries[i].size);
+        streaming=store.file>=0;
+        return streaming?bytes+extra:0;
+    }
     bool find(const SDL_Texture& t,Source& out)const{
         const Entry* e=lookup(t);
         if(!e)return false;
@@ -193,6 +219,8 @@ public:
         return 0;
     }
     void close(){
+        if(streaming)store.close();
+        streaming=false;
         tail=nullptr;tailFrom=tailSize=0;
         for(auto& h:hot)h={};
         if(hotId>=0)sceKernelFreePartitionMemory(hotId);
@@ -280,7 +308,7 @@ public:
     bool banded()const{return format==PageFormat::Bands;}
     // Oversized banks keep their descriptor for pages beyond the cached prefix.
     bool cached(const char* path)const{
-        if(!memory)return false;
+        if(!memory && !streaming)return false;
         for(unsigned i=0;i<count;++i){
             const auto& e=entries[i];
             if(!strncmp(path,e.path,64))return resident(e)!=nullptr;

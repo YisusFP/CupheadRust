@@ -23,6 +23,9 @@ struct Art
     const SpriteFrame *frames;
     float clock;
     bool hit_tint=false; // el destello azulado de HitFlash (draw_hit_flash) en vez del aditivo
+    // Solo en PSP: los trozos de cada cuadro, si el atlas viene cortado.
+    const SpritePart *parts=nullptr;
+    const uint16_t *first=nullptr;
 
     const SpriteFrame &frame(int id, float time, bool repeat) const
     {
@@ -34,12 +37,38 @@ struct Art
     void draw(const SpriteFrame &f, float x, float y, float w, float h, bool flip,
               float angle, bool flash, float cx, float cy) const
     {
-        SDL_Texture *tex = pages[f.page].tex;
+        copy(f, {to_screen_fx(x), to_screen_fy(y), w*g_cam_zoom, h*g_cam_zoom},
+             flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE, angle, flash, {cx*g_cam_zoom, cy*g_cam_zoom});
+    }
+
+    // El cuadro entero en `dst` (pantalla).
+    void copy(const SpriteFrame &f, SDL_FRect dst, SDL_RendererFlip mode, float angle=0,
+              bool flash=false, SDL_FPoint pivot={0,0}) const
+    {
+        if (!first)
+        {
+            piece(pages[f.page].tex, {f.x, f.y, f.w, f.h}, dst, mode, angle, flash, pivot);
+            return;
+        }
+        if (!angle && (dst.x>=1280 || dst.y>=720 || dst.x+dst.w<=0 || dst.y+dst.h<=0)) return;
+        const float sx=dst.w/f.w, sy=dst.h/f.h;
+        for (const SpritePart *p=parts+first[&f-frames];; ++p)
+        {
+            if (p->w)
+            {
+                const float dx=(mode & SDL_FLIP_HORIZONTAL ? f.w-p->dx-p->w : p->dx)*sx;
+                const float dy=(mode & SDL_FLIP_VERTICAL ? f.h-p->dy-p->h : p->dy)*sy;
+                piece(pages[p->page].tex, {p->x, p->y, p->w, p->h}, {dst.x+dx, dst.y+dy, p->w*sx, p->h*sy},
+                      mode, angle, flash, {pivot.x-dx, pivot.y-dy});
+            }
+            if (!p->more) return;
+        }
+    }
+
+    void piece(SDL_Texture *tex, SDL_Rect src, SDL_FRect dst, SDL_RendererFlip mode, float angle,
+               bool flash, SDL_FPoint pivot) const
+    {
         if (!tex) return;
-        SDL_Rect src{f.x, f.y, f.w, f.h};
-        SDL_FRect dst{to_screen_fx(x), to_screen_fy(y), w*g_cam_zoom, h*g_cam_zoom};
-        SDL_FPoint pivot{cx*g_cam_zoom, cy*g_cam_zoom};
-        auto mode = flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE;
         SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, mode);
         if (flash && hit_tint)
             draw_hit_flash(r, tex, src, dst, angle, mode, &pivot);

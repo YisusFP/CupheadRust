@@ -43,7 +43,7 @@ struct Sprite
 
 struct Assets
 {
-    Sprite isle2[64], isle2_bg[32]; // banco compartido, solo el nivel activo
+    Sprite isle2[64], isle2_bg[64]; // banco compartido, solo el nivel activo
     Sprite isle2_loop; // cuadro actual de un fondo animado en JPEG (platforms/pc/jpeg_loop.h)
     Sprite cuphead[CUPHEAD_ATLAS_PAGES + 1]; // +1: Intro_Scared (player_scared_atlas.h, solo The Devil)
     Sprite hud;

@@ -1,4 +1,5 @@
 #include "render_end.h"
+#include "render_baroness_card.h"
 #include "render_clown_card.h"
 #include "lang.h"
 #include "render.h"
@@ -727,22 +728,7 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
     else if (state.level_id == LEVEL_CLOWN)
         break_count = clown_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_BARONESS)
-    {
-        BaronessView bv = {};
-        const bool ok = baroness_view(&state, &bv) != 0;
-        switch (ok ? bv.boss_id : 0)
-        {
-        case 1: q1 = "\"I chew 'em up and spit 'em out.\""; q2 = ""; break;
-        case 2: q1 = "\"Straight off the iron"; q2 = "and too hot to handle!\""; break;
-        case 3: q1 = "\"For me, a sweet tooth"; q2 = "is fiendishly uncouth!\""; break;
-        case 4: q1 = "\"Delicious and vicious,"; q2 = "while maliciously nutritious.\""; break;
-        case 5: q1 = "\"How's the jaw, ol' chum?\""; q2 = ""; break;
-        default: q1 = "\"I won't sugarcoat it..."; q2 = "you never stood a chance!\""; break;
-        }
-        if (ok)
-            for (float mark : bv.marks)
-                breaks[break_count++] = mark;
-    }
+        break_count = baroness_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_DJIMMI)
     {
         DjimmiView dv = {};

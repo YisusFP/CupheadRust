@@ -1511,6 +1511,7 @@ struct BaronessView
     uint8_t boss_id;
     uint8_t vulnerable;
     uint8_t dead;
+    uint8_t order[3]; // los minijefes de esta pelea, en el orden en que salen
     uint16_t n_pieces;
     BaronessPiece pieces[BARONESS_MAX_PIECES];
 };

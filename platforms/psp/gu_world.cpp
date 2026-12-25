@@ -302,12 +302,16 @@ static void warm_pose(const Sprite* pages,const SpriteFrame& f){
 }
 
 #include "clown_stage.h"
+#include "baroness_stage.h"
 void warm_cards(bool);
 void advance_cards(const GameState&);
 #ifdef CUPHEAD_LIVE
 static Sprite devilCommon[3];
 static unsigned devilRefresh;
 #endif
+// La pelea que esta por empezar, para preparar solo lo que va a salir en ella. La pone main.cpp antes de cargar.
+static const GameState* upcoming=nullptr;
+void gu_upcoming(const GameState* state){upcoming=state;}
 static void warm_opening(unsigned id){
 #ifdef CUPHEAD_LIVE
     if(id==LEVEL_DEVIL){
@@ -356,6 +360,7 @@ static void warm_opening(unsigned id){
         warm_pose(art.blimp,BLIMP_FRAMES[BLIMP_ANIMS[BL_0_INTROSTART].start]);
         break;
     case LEVEL_CLOWN:clown_stage.list=-1;ClownStage::opening();break;
+    case LEVEL_BARONESS:baroness_stage.opening(upcoming);break;
     }
 }
 
@@ -370,7 +375,7 @@ void gu_boss_retry(unsigned id){
 #endif
         return;
     }
-    if(id>LEVEL_BLIMP && id!=LEVEL_CLOWN)return;
+    if(id>LEVEL_BLIMP && id!=LEVEL_CLOWN && id!=LEVEL_BARONESS)return;
     finish_pending_page();
     for(auto& flag:actors.wanted)flag=false;
     actors.phase3=false;
@@ -409,7 +414,7 @@ void gu_level(uint8_t id) {
     gu_bake_close();
     open_fast_pages(nativeMug,id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_VEGGIES || id==LEVEL_FROGS
 #ifdef CUPHEAD_PSP_OPT
-        || id==LEVEL_BLIMP || id==LEVEL_FLOWER || id==LEVEL_TREE || id==LEVEL_FOREST || id==LEVEL_SLIME || id==LEVEL_CLOWN
+        || id==LEVEL_BLIMP || id==LEVEL_FLOWER || id==LEVEL_TREE || id==LEVEL_FOREST || id==LEVEL_SLIME || id==LEVEL_CLOWN || id==LEVEL_BARONESS
 #endif
     );
     cache_errors=0;
@@ -465,6 +470,7 @@ void gu_level(uint8_t id) {
         group(art.blimp_extra,"blimp_extra");
         break;
     case LEVEL_CLOWN:ClownStage::load();break;
+    case LEVEL_BARONESS:BaronessStage::load();break;
     case LEVEL_FOREST:
         open_stage_bank("assets/forest.lz4");
         group(art.forest,"forest");
@@ -780,17 +786,19 @@ void gu_draw(const GameState& state) {
     case LEVEL_SHMUP_TUTORIAL: draw_shmup_tutorial_world(r,state,art); break;
     case LEVEL_DEVIL: draw_devil_world(r,state,art); break;
     case LEVEL_CLOWN: draw_clown_world(r,state,art); break;
+    case LEVEL_BARONESS: draw_baroness_world(r,state,art); break;
     default: draw_veggies_world(r,state,art); break;
     }
     gu_world_end();
     }
     g_cam_zoom=1;
     {PERF_PROF(PROF_HUD);
-    if(state.level_id<LEVEL_MAUSOLEUM || state.level_id==LEVEL_CLOWN) draw_hud(r,state,art.hud,state.super_meter);
+    if(state.level_id<LEVEL_MAUSOLEUM || state.level_id==LEVEL_CLOWN || state.level_id==LEVEL_BARONESS) draw_hud(r,state,art.hud,state.super_meter);
     draw_ui_cards(r,state,art);
     }
 #ifdef CUPHEAD_PSP_OPT
     {PERF_PROF(PROF_TAIL);
+    if(state.level_id==LEVEL_BARONESS)baroness_stage.anticipate(state,spend_prediction());
     if(state.hp>0 && !state.level_won){
         if(state.level_id==LEVEL_BLIMP && spend_prediction()){
             BlimpView v;

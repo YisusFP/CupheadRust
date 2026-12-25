@@ -29,7 +29,7 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_CUSTOM && crate::types::ISLAS_2_3 {
         levels::custom::apply_difficulty(s);
     }
-    if s.level_id == LEVEL_BARONESS && crate::types::ISLAS_2_3 {
+    if s.level_id == LEVEL_BARONESS {
         levels::baroness::apply_difficulty(s);
     }
     if s.level_id == LEVEL_CLOWN {
