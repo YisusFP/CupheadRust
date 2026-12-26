@@ -9,6 +9,8 @@
 #include "wally_voices.h"
 #include "../pc/bee_audio.h"
 #include "../pc/pirate_audio.h"
+#include "../pc/robot_audio.h"
+#include "robot_voices.h"
 #include <cstdlib>
 #include <cstdio>
 
@@ -78,8 +80,10 @@ struct PlaneFight {
 } plane_fight;
 static_assert(sizeof djimmi_voices::list/sizeof(VoiceTakes)<=sizeof plane_fight.take);
 static_assert(sizeof wally_voices::list/sizeof(VoiceTakes)<=sizeof plane_fight.take);
+static_assert(sizeof robot_voices::list/sizeof(VoiceTakes)<=sizeof plane_fight.take);
 djinni::Heard genie;
 aviary::Heard aviary_heard;
+robot_audio::Heard junkyard;
 
 void djimmi_tick(AudioEngine& a,const GameState& s){
     static DjimmiView v;
@@ -102,6 +106,15 @@ void wally_tick(AudioEngine& a,const GameState& s){
     if(out.loop!=aviary::SoundCount && out.loop!=before)start|=1ull<<out.loop;
     plane_fight.tick(a,out.play,cut,start,valid?&v.plane:nullptr);
 }
+
+void robot_tick(AudioEngine& a,const GameState& s){
+    static RobotView v;
+    const bool valid=robot_view(&s,&v)!=0,was=plane_fight.on;
+    if(!was)plane_fight.list=robot_voices::list,plane_fight.boss=robot_voices::boss;
+    const uint64_t before=was?junkyard.loops:0;
+    const auto out=junkyard.tick(valid?&v:nullptr,s);
+    plane_fight.tick(a,out.play,out.stop,out.loops&~before,valid?&v.plane:nullptr);
+}
 }
 
 void reset_fight_audio() {
@@ -110,6 +123,7 @@ void reset_fight_audio() {
     plane_fight={};
     genie={};
     aviary_heard={};
+    junkyard={};
     dragon={};
     hive={};
     captain={};
@@ -225,6 +239,9 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
         return;
     case LEVEL_WALLY:
         wally_tick(a,state);
+        return;
+    case LEVEL_ROBOT:
+        robot_tick(a,state);
         return;
     case LEVEL_GRIM: {
         static GrimView v;

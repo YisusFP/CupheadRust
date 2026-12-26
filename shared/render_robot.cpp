@@ -4,6 +4,12 @@
 #include "render_robot_foes.h"
 #include "render_robot_scenery.h"
 
+#ifdef __PSP__
+void gu_hold_group(bool on); // platforms/psp/occlusion.h
+#else
+static void gu_hold_group(bool) {}
+#endif
+
 namespace
 {
 using namespace robot_draw;
@@ -104,7 +110,8 @@ void draw_robot_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
     plane.parry = atlas(parry_clips, parry_frames);
 #endif
 
-    // Background
+    // Background. En PSP todo espera hasta tener el robot delante: lo que tapa no se pinta.
+    gu_hold_group(true);
     backdrop(scenery);
 
     // Default
@@ -119,6 +126,7 @@ void draw_robot_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
     foes.arms();
     if (v.stage <= ROBOT_FALLING) giant.front();
     foes.head();
+    gu_hold_group(false);
     foes.inventor();
     foes.gems();
 

@@ -50,7 +50,7 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_MOUSE && crate::types::ISLAS_2_3 {
         levels::mouse::apply_difficulty(s); // LevelProperties.Mouse.GetMode: 1500 (2 fases) | 2000 | 2100
     }
-    if s.level_id == LEVEL_ROBOT && crate::types::ISLAS_2_3 {
+    if s.level_id == LEVEL_ROBOT {
         levels::robot::apply_difficulty(s); // LevelProperties.Robot: Simple 500 | Normal 1400 | Hard 1800
     }
     if s.level_id == LEVEL_SALLY && crate::types::ISLAS_2_3 {
@@ -108,7 +108,7 @@ pub extern "C" fn game_set_charm(state: *mut GameState, charm: u8) {
             levels::djimmi::set_plane_health(s, hp);
         } else if s.level_id == LEVEL_WALLY {
             levels::wally::set_plane_health(s, hp);
-        } else if s.level_id == LEVEL_ROBOT && crate::types::ISLAS_2_3 {
+        } else if s.level_id == LEVEL_ROBOT {
             levels::robot::set_plane_health(s, hp);
         } else if s.level_id == LEVEL_MERMAID && crate::types::ISLAS_2_3 {
             levels::mermaid::set_plane_health(s, hp);

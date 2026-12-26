@@ -16,7 +16,8 @@ inline void scroll(const isle2::Art &b, const Scroller &s)
 {
     const SpriteFrame &f = b.frame(s.clip, 0, false);
     const float scale = bg::clip_scale[s.clip], width = f.w * scale;
-    const float period = width - s.offset;
+    // Las hojas de PSP ya vienen a la medida de su vuelta: los pocos pixeles que se montan en PC alli serian una raya.
+    const float period = width - (b.first && s.offset > 0 ? 0 : s.offset);
     const float shift = s.speed > 0 ? std::fmod(b.clock * s.speed, period) : 0.f;
     const int copies = s.speed > 0 ? 3 : 0;
     for (int k = -copies; k <= copies; ++k)

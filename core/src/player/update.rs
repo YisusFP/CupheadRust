@@ -15,7 +15,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         crate::levels::wally::step_plane(state, input, dt);
         return;
     }
-    if state.level_id == LEVEL_ROBOT && crate::types::ISLAS_2_3 {
+    if state.level_id == LEVEL_ROBOT {
         crate::levels::robot::step_plane(state, input, dt);
         return;
     }

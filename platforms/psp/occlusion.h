@@ -10,7 +10,8 @@
 //  - Capas (bosque y arbol): el decorado es una tabla fija. Se anota entero, se resuelve (~1 ms) y luego
 //    cada pieza se dibuja en su turno, entre enemigos y jugador (gu_layers_*).
 //  - Grupos (jefes): los sprites grandes seguidos, casi siempre el fondo, esperan juntos. Se mandan al
-//    llegar uno pequeno o cuando hay que descomprimir una hoja.
+//    llegar uno pequeno o cuando hay que descomprimir una hoja. Con gu_hold_group esperan todos: para un decorado de
+//    muchas piezas en las que las de delante tapan a las de atras.
 //
 // cover (cover.bin, pack_cover.py): por cada celda de 8x8 texeles de la hoja, un bit "tiene algo" y otro
 // "toda opaca". Sin ese dato la hoja se considera llena y translucida: se dibuja y no tapa a nadie.
@@ -44,6 +45,7 @@ static int itemCount,pointCount,cursor,layerId,smalls;
 enum Mode {Off,Record,Group};
 static Mode mode=Off;
 static bool emitting,full;
+static bool held;          // Grupos: los pequenos tambien esperan (gu_hold_group).
 static bool enabled=true;  // Opciones: comparar con y sin recorte.
 static Page current;       // Grupos: ultima hoja que pidio cache_bind.
 static unsigned sentSerial;

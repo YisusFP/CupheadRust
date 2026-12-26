@@ -75,7 +75,9 @@ void gu_toggle_culling(){occ::enabled=!occ::enabled;}
 void gu_world_begin(bool layered){
     occ::itemCount=occ::pointCount=0;
     occ::mode=occ::enabled && !layered?occ::Group:occ::Off;
+    occ::held=false;
 }
+void gu_hold_group(bool on){occ::held=on;}
 void gu_world_end(){
     levelFrame=true;
     if(occ::mode!=occ::Group)return;
@@ -856,7 +858,7 @@ int SDL_RenderCopyExF(SDL_Renderer* r,SDL_Texture* t,const SDL_Rect* src,const S
         Item* it=nullptr;
         if(!angle){
             // Unos pocos pequenos entre dos grandes no parten el grupo (el borde de un fondo, un accesorio).
-            const bool big=recording || wide(x0,y0,x1,y1),wait=big || (itemCount && smalls<4);
+            const bool big=recording || held || wide(x0,y0,x1,y1),wait=big || (itemCount && smalls<4);
             if(!wait || !room_for(0))flush();
             smalls=big?0:smalls+1;
             if(wait){
@@ -866,7 +868,7 @@ int SDL_RenderCopyExF(SDL_Renderer* r,SDL_Texture* t,const SDL_Rect* src,const S
         }else{
             const float a=std::min(std::min(rx[0],rx[1]),std::min(rx[2],rx[3]))*sx,b=std::max(std::max(rx[0],rx[1]),std::max(rx[2],rx[3]))*sx;
             const float e=std::min(std::min(ry[0],ry[1]),std::min(ry[2],ry[3]))*sy,f=std::max(std::max(ry[0],ry[1]),std::max(ry[2],ry[3]))*sy;
-            const bool wait=recording || wide(a,e,b,f);
+            const bool wait=recording || held || wide(a,e,b,f);
             if(!wait || !room_for(4))flush();
             if(wait){
                 for(int i=0;i<4;++i)points[pointCount+i]={rx[i]*sx,ry[i]*sy,(i&1)?u2:u,(i&2)?v2:v,c};
