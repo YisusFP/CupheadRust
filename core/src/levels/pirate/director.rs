@@ -128,7 +128,7 @@ impl PirateState {
             }
             SHARK_WATCH if self.shark.gone() => self.dir.then(PICK, frames(props.shark.end_delay) + 1),
             SCOPE_IN => {
-                self.scope = true;
+                self.scope_t = 1;
                 self.dir.left = props.dog.count;
                 self.dir.then(DOG_SPAWN, frames(props.dog.start_delay) + 1);
             }
@@ -155,15 +155,15 @@ impl PirateState {
                 self.dir.then(GUN_TOKEN, frames(gun.start_delay));
             }
             b'Q' => {
-                self.gunner.whistle();
+                self.gunner.whistle(1);
                 self.dir.then(SQUID_SPAWN, frames(WHISTLE) + frames(props.squid.start_delay));
             }
             b'H' => {
-                self.gunner.whistle();
+                self.gunner.whistle(3);
                 self.dir.then(SHARK_SPAWN, frames(WHISTLE) + frames(props.shark.start_delay));
             }
             b'D' => {
-                self.gunner.whistle();
+                self.gunner.whistle(2);
                 self.dir.then(SCOPE_IN, frames(WHISTLE));
             }
             b'B' => {

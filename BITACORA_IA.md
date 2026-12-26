@@ -449,6 +449,26 @@ Plantilla:
 - Estado: integrado en `main` (este commit).
 - Pendiente: que Yisus la vea en Windows.
 
+## 2026-12-22 21:30 · Claude · Pulido visual y de código de Captain Brineybeard en PC
+- Qué: el nivel deja las cajas de colores y usa sprites, animaciones y efectos originales (pirata, barco, barril, calamar, tiburón, perros, ballena y láser, fondo con nubes y agua). Nuevo `fx.rs` para los efectos. Arreglo: las balas de la pistola ahora desaparecen al tocar al jugador.
+- Por qué: petición de Yisus.
+- Archivos: `core/src/levels/pirate/`, `shared/render_pirate*`, `shared/pirate*_atlas.h`, `shared/ffi_core.h`, `shared/assets.h`, `platforms/pc/`, `tools/pack_pirate_atlas.py`, `MAPA.md`.
+- Decisiones: páginas QOI por grupos; los que hacen falta más tarde se cargan durante la pelea. Se quitó la barra de vida provisional.
+- Descartado: nada.
+- Verificado: capturas con SDL por software en las tres dificultades, ASan y UBSan sin errores; `cargo test` 961 pasan y 7 fallan por trazas ausentes (devil, frogs, slime_gate), ajenas a este nivel. Clippy sin avisos en pirate (tiene un error previo en `forest/game`). No se probó `build_pc.bat` (MSVC) ni se jugó a mano.
+- Estado: commit en `feat/pirate`, sin integrar en `main`.
+- Pendiente: audio del nivel; revisión de Yisus jugándolo.
+
+## 2026-12-22 21:05 · Claude · Baronesa: al vencerla quedaba por fuera del castillo
+- Qué: la Baronesa derrotada en la persecución se dibuja antes que el castillo y asoma por arriba; antes tapaba toda la fachada. Es el detalle que reportó Yisus.
+- Por qué: `scene_level_baroness.unity` y `BaronessLevelCastle`: `BaronessPhase2Dead` está en `Default` 0 y el castillo pasa a `Default` 2 al transformarse.
+- Archivos: `shared/render_baroness_castle.h`.
+- Decisiones: nada.
+- Descartado: nada.
+- Verificado: secuencia del K.O. con SDL por software, AddressSanitizer y UBSan; g++ y clang++ sin avisos.
+- Estado: integrado en `main` (este commit).
+- Pendiente: que Yisus la vea en Windows.
+
 ## 2026-12-22 20:45 · Claude · Baronesa: trozo de muro al caer el castillo
 - Qué: `CastleWall (1)` sigue su curva en `castle_phase_2_death`; antes quedaba fijo en la posición de los 0.5 s.
 - Por qué: `anim_level_baroness_castle_phase_2_death.anim`. Yisus jugó el nivel y reportó un detalle al vencer al jefe, aún sin precisar cuál.

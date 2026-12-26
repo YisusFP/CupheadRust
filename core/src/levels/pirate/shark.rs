@@ -30,6 +30,10 @@ impl Shark {
         Shark { stage: SHARK_FIN, t: 0, root: props.x, hurry: 0 }
     }
 
+    pub fn hurrying(&self) -> bool {
+        self.hurry > 0
+    }
+
     pub fn gone(&self) -> bool {
         self.stage == SHARK_NONE
     }

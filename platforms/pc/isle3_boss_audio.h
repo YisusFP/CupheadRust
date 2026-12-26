@@ -79,7 +79,7 @@ struct Memory
         e.cue(BarrelDropAttack, b.barrel_stage == 1 && a.barrel_stage != 1);
         e.cue(ShipCannonChew, crosses(a.cannon_t,b.cannon_t,18));
         e.cue(ShipCannonFire, crosses(a.cannon_t,b.cannon_t,88));
-        e.cue(PeriscopeWarning, b.scope && !a.scope);
+        e.cue(PeriscopeWarning, b.scope_t && !a.scope_t);
         e.cue(SharkWarning, b.shark_stage == 1 && a.shark_stage != 1);
         e.cue(SharkAttack, b.shark_stage == 2 && a.shark_stage != 2);
         e.loop(SharkExitNormalLoop, b.shark_stage == 3);

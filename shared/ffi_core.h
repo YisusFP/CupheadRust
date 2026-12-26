@@ -1943,6 +1943,20 @@ constexpr size_t PIRATE_N_BULLETS = 8;
 constexpr size_t PIRATE_N_BALLS = 4;
 constexpr size_t PIRATE_N_SHOTS = 6;
 constexpr size_t PIRATE_N_BLOBS = 24;
+constexpr size_t PIRATE_N_FX = 40;
+// PirateFxView::kind
+constexpr uint32_t PIRATE_FX_MUZZLE = 1;
+constexpr uint32_t PIRATE_FX_WHISTLE = 2;
+constexpr uint32_t PIRATE_FX_CANNON_SMOKE = 3;
+constexpr uint32_t PIRATE_FX_BULLET_DIE = 4;
+constexpr uint32_t PIRATE_FX_PINK_DIE = 5;
+constexpr uint32_t PIRATE_FX_BUBBLE_DIE = 6;
+constexpr uint32_t PIRATE_FX_INK_DIE = 7;
+constexpr uint32_t PIRATE_FX_DOG_SPLASH = 8;
+constexpr uint32_t PIRATE_FX_DOG_BOOM = 9;
+constexpr uint32_t PIRATE_FX_BARREL_DUST = 10;
+constexpr uint32_t PIRATE_FX_SPLAT_SMALL = 11;
+constexpr uint32_t PIRATE_FX_SPLAT_LARGE = 12;
 struct PirateShot
 {
     float x;
@@ -1959,6 +1973,16 @@ struct PirateDog
     uint32_t t;
 };
 static_assert(sizeof(PirateDog) == 16, "FFI PirateDog size mismatch");
+
+struct PirateFxView
+{
+    float x;
+    float y;
+    uint32_t kind;
+    uint32_t variant;
+    int32_t t;
+};
+static_assert(sizeof(PirateFxView) == 20, "FFI PirateFxView size mismatch");
 
 struct PirateView
 {
@@ -1987,15 +2011,22 @@ struct PirateView
     float squid_x;
     float squid_y;
     float ink;
-    uint32_t scope;
+    uint32_t scope_t;
     uint32_t ko;
+    uint32_t fly_t;
+    uint32_t uvula_t;
+    uint32_t beam_t;
+    uint32_t beam_end_t;
+    uint32_t shark_hurry;
+    float shark_root;
     PirateDog dogs[PIRATE_N_DOGS];
     PirateShot bullets[PIRATE_N_BULLETS];
     PirateShot balls[PIRATE_N_BALLS];
     PirateShot shots[PIRATE_N_SHOTS];
     PirateShot blobs[PIRATE_N_BLOBS];
+    PirateFxView fx[PIRATE_N_FX];
 };
-static_assert(sizeof(PirateView) == 708, "FFI PirateView size mismatch");
+static_assert(sizeof(PirateView) == 1532, "FFI PirateView size mismatch");
 
 // --- Werner Werman (core/src/levels/mouse/view.rs) ---
 constexpr size_t MOUSE_MAX_PIECES = 82;
