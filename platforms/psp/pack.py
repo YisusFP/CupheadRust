@@ -17,7 +17,7 @@ GROUPS = ("cuphead ui potato onion carrot dirt explo radish slime slime_bg frogs
           "frogs_morph flower flower_puff blimp blimp_extra devil_bg devil_bg2 devil_p1 "
           "devil_p3 weapons super_fx").split()
 SINGLE = "hud_atlas hud_mm_cards veggies_bg_atlas frogs_slot frogs_slot_flash player_scared_atlas hud_hp_extra".split()
-MUSIC = "veggies slime frogs flower flying_blimp devil_p1 devil_p3 clown baroness djimmi grim bee wally".split()
+MUSIC = "veggies slime frogs flower flying_blimp devil_p1 devil_p3 clown baroness djimmi grim bee wally mouse".split()
 
 
 def convert(path):
@@ -53,6 +53,7 @@ BOSS_PACKED = {
     "grim": ("grim_atlas_", "grim_bg_atlas_"),
     "bee": ("bee_atlas_", "bee_bg_atlas_"),
     "wally": ("wally_atlas_", "wally_bg_atlas_"),
+    "mouse": ("mouse_atlas_", "mouse_bg_atlas_"),
 }
 
 
@@ -160,6 +161,9 @@ def main():
     if (SOURCE / "wally_atlas_0.png").is_file():
         from pack_wally import build as build_wally
         build_wally(OUT)
+    if (SOURCE / "mouse_atlas_0.qoi").is_file():
+        from pack_mouse import build as build_mouse
+        build_mouse(OUT)
     from pack_devil_cache import build as build_devil_cache
     build_devil_cache(OUT)
     # Independent row bands of the same pages, so a miss decodes only what is drawn.

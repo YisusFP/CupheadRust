@@ -94,13 +94,18 @@ def up(value, step):
     return -(-value // step) * step
 
 
-def cut(image, neutral, unit):
-    """The pieces of a drawing that is already in scene pixels."""
+def cut(image, neutral, unit, bleed=False):
+    """The pieces of a drawing that is already in scene pixels. `bleed`: what reaches the edge of the image goes on
+    past it, so that a straight cut does not darken where it meets what is behind."""
     w, h = image.size
     wide, tall = up(w, unit), up(h, unit)
     blank = (0, 0, 0, 0) if neutral is None else (neutral, neutral, neutral, 255)
     canvas = Image.new("RGBA", (wide, tall), blank)
     canvas.paste(image, (0, 0))
+    if bleed:
+        filled = np.pad(np.asarray(image), ((unit, tall - h + unit), (unit, wide - w + unit), (0, 0)), mode="edge")
+        size = wide // unit * TEXEL + 2 * TEXEL, tall // unit * TEXEL + 2 * TEXEL
+        around = np.asarray(Image.fromarray(filled).resize(size, Image.Resampling.LANCZOS))
     small = np.asarray(canvas.resize((wide // unit * TEXEL, tall // unit * TEXEL), Image.Resampling.LANCZOS))
     pixels = np.asarray(canvas).astype(np.int16)
     mask = pixels[..., 3] >= INK if neutral is None else (np.abs(pixels[..., :3] - neutral).max(-1) > 4)
@@ -108,16 +113,18 @@ def cut(image, neutral, unit):
     padded = np.empty((small.shape[0] + 2, small.shape[1] + 2, 4), np.uint8)
     padded[:] = blank
     padded[1:-1, 1:-1] = small
+    if bleed:
+        padded = around[TEXEL - 1:1 - TEXEL, TEXEL - 1:1 - TEXEL]
     pack_baroness.UNIT = unit
     return [Piece(padded, cell, (w, h)) for cell in whole_pieces(ink)]
 
 
-def drawings(atlas, name):
+def drawings(atlas, name, skip):
     """The frames of a clip as (key, image, ox, oy), in scene pixels. None for a blank one."""
     clip = atlas.names.index(name)
     start, count = atlas.clips[clip][:2]
     scale = atlas.scale[clip]
-    for row in atlas.frames[start:start + count:2 if name in EVERY_OTHER else 1]:
+    for row in atlas.frames[start:start + count:2 if name in skip else 1]:
         page, x, y, w, h, ox, oy = row
         if not w:
             yield None
@@ -133,8 +140,11 @@ def drawings(atlas, name):
         yield key, image, round(ox * scale), round(oy * scale), round(w * scale), round(h * scale)
 
 
-def pack(atlas, sets, space, out):
-    """`sets`: (lines, unit). Sheets of different units are never shared."""
+def arrange(atlas, sets, out, neutrals, skip=(), bleed=False):
+    """Writes the sheets of an atlas and returns (sheets, first of the half size ones, clips, frames, parts, first).
+
+    `sets`: (lines, unit). Sheets of different units are never shared. `neutrals`: what does nothing in the clips that
+    end in each suffix. `skip`: clips with every other frame. pack_mouse.py uses it too."""
     listed = [line for groups, _ in sets for line in groups.strip().splitlines()]
     named = [n for line in listed for n in re.split(r"[\s+]+", line)]
     assert sorted(named) == sorted(atlas.names), sorted(set(atlas.names) ^ set(named))
@@ -148,7 +158,7 @@ def pack(atlas, sets, space, out):
             steps = []
             for item in line.split():
                 names = item.split("+")
-                lists = [list(drawings(atlas, n)) for n in names]
+                lists = [list(drawings(atlas, n, skip)) for n in names]
                 for n, entries in zip(names, lists):
                     frames_of[n] = entries
                 for i in range(max(map(len, lists))):
@@ -157,8 +167,8 @@ def pack(atlas, sets, space, out):
                             continue
                         key, image = entries[i][:2]
                         if key not in where:
-                            neutral = NEUTRAL.get(n[-3:]) if space == "bee_bg" else None
-                            where[key] = cut(image(), neutral, unit)
+                            neutral = neutrals.get(n[-3:])
+                            where[key] = cut(image(), neutral, unit, bleed)
                             steps.append(where[key])
             area = sum(p.tw * p.th for pieces in steps for p in pieces)
             made = fill(steps, loose, area > 2 * SIDE * SIDE)
@@ -174,16 +184,16 @@ def pack(atlas, sets, space, out):
         encode(sheet.pixels(), (side, side), out / f"{atlas.stem}_{number}.gu")
         for piece, x, y in sheet.items:
             spot[id(piece)] = number, (x + 1) * unit // TEXEL, (y + 1) * unit // TEXEL
-    parts, first, begins = ["{0,0,0,0,0,0,0,0}"], [], {None: 0}
+    parts, first, begins = [(0,) * 8], [], {None: 0}
     frames, clips = [], []
     for name, (start, count, fps, loop) in zip(atlas.names, atlas.clips):
         entries = frames_of[name]
-        if name in EVERY_OTHER:
+        if name in skip:
             fps = f"{float(fps.rstrip('f')) / 2:.5f}f"
         clips.append((len(frames), len(entries), fps, loop))
         for entry in entries:
             if entry is None:
-                frames.append("{0,0,0,1,1,0,0}")  # Empty drawings keep one unit so that nobody divides by zero.
+                frames.append((0, 0, 0, 1, 1, 0, 0))  # Empty drawings keep one unit so that nobody divides by zero.
                 first.append(0)
                 continue
             key, _, ox, oy, w, h = entry
@@ -192,17 +202,26 @@ def pack(atlas, sets, space, out):
                 begins[key] = len(parts) if found else 0
                 for i, p in enumerate(found):
                     number, u, v = spot[id(p)]
-                    parts.append(f"{{{number},{int(i + 1 < len(found))},{u},{v},{p.w},{p.h},{p.dx},{p.dy}}}")
+                    parts.append((number, int(i + 1 < len(found)), u, v, p.w, p.h, p.dx, p.dy))
             first.append(begins[key])
             page = spot[id(found[0])][0] if found else 0
-            frames.append(f"{{{page},0,0,{w},{h},{ox},{oy}}}")
+            frames.append((page, 0, 0, w, h, ox, oy))
     assert len(parts) < 65536 and len(sheets) < 256
+    full = sum(p.tw * p.th for s in sheets for p, _, _ in s.items) / (SIDE * SIDE * len(sheets))
+    print(f"{atlas.stem}: {len(sheets)} hojas, {full:.0%} ocupado, {len(parts)} piezas para {len(where)} dibujos", flush=True)
+    return len(sheets), half_from, clips, frames, parts, first
+
+
+def pack(atlas, sets, space, out):
+    neutrals = NEUTRAL if space == "bee_bg" else {}
+    pages, half_from, clips, frames, parts, first = arrange(atlas, sets, out, neutrals, EVERY_OTHER)
 
     def table(kind, name, rows, each):
+        rows = ["{" + ",".join(map(str, r)) + "}" if isinstance(r, tuple) else str(r) for r in rows]
         return f"inline constexpr {kind} {name}[] = {{\n" + "".join(
-            ",".join(map(str, rows[i:i + each])) + ",\n" for i in range(0, len(rows), each)) + "};\n"
+            ",".join(rows[i:i + each]) + ",\n" for i in range(0, len(rows), each)) + "};\n"
 
-    body = f"namespace {space} {{\nconstexpr int pages = {len(sheets)};\n"
+    body = f"namespace {space} {{\nconstexpr int pages = {pages};\n"
     if half_from is not None:
         body += f"constexpr int half_pages = {half_from}; // Desde esta, a la mitad.\n"
     body += "enum Clip { " + ", ".join(atlas.names) + " };\ninline constexpr SpriteAnimDef clips[] = {\n"
@@ -211,8 +230,6 @@ def pack(atlas, sets, space, out):
     body += table("SpritePart", "parts", parts, 4) + table("uint16_t", "first", first, 24)
     if space == "bee_bg":
         body += table("float", "clip_scale", ["1.f"] * len(atlas.names), 24)
-    full = sum(p.tw * p.th for s in sheets for p, _, _ in s.items) / (SIDE * SIDE * len(sheets))
-    print(f"{atlas.stem}: {len(sheets)} hojas, {full:.0%} ocupado, {len(parts)} piezas para {len(where)} dibujos", flush=True)
     return body
 
 

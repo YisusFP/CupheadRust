@@ -45,7 +45,11 @@ impl Sheet {
         for (side, i) in (0..2).flat_map(|side| (0..PER_SIDE).map(move |i| (side, i))) {
             if let Some((x, y)) = g.saws.place(g.props(), side, i) {
                 let (angle, hot) = g.saws.look(g.props(), side, i);
-                let state = (hot && g.saws.stage != SawStage::Intro) as u8;
+                let state = match g.saws.stage {
+                    SawStage::Intro => 0,
+                    _ if hot => 1,
+                    _ => 2 * g.saws.warning(side, i) as u8,
+                };
                 let variant = (side * PER_SIDE + i) as u8;
                 self.put(MouseSprite { x, y, angle, t: g.clock, kind: SpriteKind::Saw, state, variant, ..NONE });
             }

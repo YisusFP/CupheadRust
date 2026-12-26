@@ -1,6 +1,5 @@
 #pragma once
-#include "mouse_atlas.h"
-#include "mouse_bg_atlas.h"
+#include "mouse_art.h"
 #include "render_isle2.h"
 #include <algorithm>
 #include <cmath>

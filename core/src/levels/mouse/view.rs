@@ -19,7 +19,7 @@ pub const MAX_SPRITES: usize = 12 + ghosts::MAX_GHOSTS + 2 + N_CHERRIES + N_SHOT
 pub enum SpriteKind {
     #[default]
     None,
-    /// `variant` = casilla (0..5 izquierda, 6..11 derecha); `state` 1 atacando.
+    /// `variant` = casilla (0..5 izquierda, 6..11 derecha); `state` 1 atacando, 2 echandose atras.
     Saw,
     /// `state` = `GhostClip`; `variant` 1 en espejo.
     Ghost,

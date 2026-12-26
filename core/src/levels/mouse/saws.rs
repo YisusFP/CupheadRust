@@ -164,6 +164,11 @@ impl Saws {
         (self.spin[side][i], hot(self.single[side][i]) || hot(self.all[side]))
     }
 
+    /// Se echa atras antes de salir (`delayBeforeAttack`): ahi suena.
+    pub fn warning(&self, side: usize, i: usize) -> bool {
+        self.single[side][i] != IDLE || self.all[side] != IDLE
+    }
+
     fn step_pattern(&mut self, p: &Props, player_x: f32, rng: &mut u32) {
         for t in self.single.iter_mut().flatten().chain(self.all.iter_mut()).filter(|t| **t != IDLE) {
             *t = if attack_x(*t, p).is_some() { *t + 1 } else { IDLE };

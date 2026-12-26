@@ -5,12 +5,12 @@
 #include "render_wally_card.h"
 #include "render_clown_card.h"
 #include "render_djimmi_card.h"
+#include "render_mouse_card.h"
 #include "lang.h"
 #include "render.h"
 #include "render_anim.h"
 #include "atlas_text.h"
 #include "bitmap_font.h"
-#include "mouse_atlas.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -223,17 +223,6 @@ static void draw_dc_frame(SDL_Renderer *r, const Sprite &sheet, int frame_idx, f
     SDL_SetTextureAlphaMod(sheet.tex, alpha);
     SDL_RenderCopyExF(r, sheet.tex, &src, &dst, angle, &pivot, SDL_FLIP_NONE);
     SDL_SetTextureAlphaMod(sheet.tex, 255);
-}
-
-// Retrato que viene en el atlas del jefe.
-static void draw_atlas_mug(SDL_Renderer *r, SDL_Texture *tex, const SpriteFrame &f, float cx, float cy, float scale,
-                           double angle)
-{
-    if (!tex) return;
-    const SDL_Rect src = {f.x, f.y, f.w, f.h};
-    const SDL_FRect dst = {cx + f.ox * scale, cy + f.oy * scale, f.w * scale, f.h * scale};
-    const SDL_FPoint pivot = {-f.ox * scale, -f.oy * scale};
-    SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, SDL_FLIP_NONE);
 }
 
 static void handle_menu_nav(EndScreenState &end, AudioEngine &audio, const SoundBank &bank,
@@ -762,20 +751,7 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
         else                       { break_count = 1; }
     }
     else if (state.level_id == LEVEL_MOUSE)
-    {
-        // LocalizationAsset (QuoteMouseMain, QuoteMouseBrokenCan, QuoteMouseCat) y los retratos de `MouseLevel`
-        MouseView mv = {};
-        mouse_view(&state, &mv);
-        const int phase = state.enemy.phase;
-        q1 = phase == 0 ? "\"Zat vas easy as eins, zwei, drei!\""
-           : phase == 1 ? "\"Zis tank is ze ultimate veapon."
-                        : "\"Hiss! Hiss! Me-e-e-e-ow!!\"";
-        q2 = phase == 1 ? "You vill not vin!\"" : "";
-        const SpriteFrame &f = mouse_art::frames[mouse_art::clips[mouse_art::MugMain + std::min(phase, 2)].start];
-        draw_atlas_mug(r, assets.isle2[f.page].tex, f, pot_x, pot_y, mug_sc, angle);
-        for (float th : mv.thresholds)
-            if (th > 0) breaks[break_count++] = 1 - th;
-    }
+        break_count = mouse_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_ROBOT)
     {
         q1 = "\"My calculations show\"";

@@ -212,8 +212,8 @@ fn paw_and_planks_use_the_clips_of_the_trace() {
                 assert_eq!((s.shake_amount, s.shake_duration), (15.0, 1.0)); // (3589)
             }
             22 => assert_eq!(v.paw_clip, PawClip::Slap),
-            57 => assert_eq!(v.paw_clip, PawClip::LeaveStart),
-            70 => assert_eq!(v.paw_clip, PawClip::Leave),
+            52 => assert_eq!(v.paw_clip, PawClip::LeaveStart),
+            65 => assert_eq!(v.paw_clip, PawClip::Leave),
             _ => {}
         }
         if sprites(&s, SpriteKind::Debris).iter().any(|d| d.t == 0) {

@@ -1,4 +1,6 @@
 //! Efectos que solo se ven: humo, polvo y restos. Nada de aqui toca la pelea.
+use super::super::boss::{Bursts, HIT_FLASH_TIME, KO_BURSTS};
+use super::can::CAN_Y;
 use super::*;
 
 pub const N_FX: usize = 16;
@@ -67,5 +69,30 @@ impl Effects {
             }
         }
         self.pool.trim();
+    }
+}
+
+/// Las explosiones del K.O.: los `LevelBossDeathExploder` de `Cat`, `Mouse_BrokenCan` y `Mouse`, cada uno cada 0.3 s
+/// hasta que se cierra el nivel.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct Blasts {
+    bursts: [Bursts; 2],
+}
+
+impl Blasts {
+    pub fn step(&mut self, state: &mut GameState, life: &mut BossLife, stage: Stage, broken: &Broken, dt: f32) {
+        let on_can = [((broken.x, CAN_Y), 100.0), ((broken.x, broken.mouse_y() + 70.0), 140.0)];
+        let sources: &[((f32, f32), f32)] = if stage == Stage::Cat { &[((0.0, 200.0), 200.0)] } else { &on_can };
+        for (bursts, &(center, radius)) in self.bursts.iter_mut().zip(sources) {
+            if !bursts.step(state, center, radius, dt) {
+                continue;
+            }
+            state.enemy.hit_flash = HIT_FLASH_TIME;
+            if life.ko_burst == 0 {
+                state.sfx_flags |= SFX_BOSS_EXPLO;
+            }
+            life.ko_burst = (life.ko_burst + 1).min(KO_BURSTS);
+        }
     }
 }

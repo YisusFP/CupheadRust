@@ -216,7 +216,7 @@ struct Props : Player
                     return;
                 }
                 // las de la derecha llevan ademas `flipX`, que con el espejo del lado se anula
-                loop((s.state ? SawHotA : SawA) + SAW[i], s.x, s.y, 1, t, false, -(TURN[i] + s.angle) * side);
+                loop((s.state == 1 ? SawHotA : SawA) + SAW[i], s.x, s.y, 1, t, false, -(TURN[i] + s.angle) * side);
             });
     }
 };

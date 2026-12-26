@@ -1124,6 +1124,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/veggies_kf.h](shared/veggies_kf.h)
 - [shared/wally_art.h](shared/wally_art.h) de donde salen las hojas de Wally: las de PC o las de PSP (`wally_sheets.h`)
 - [shared/render_wally_card.h](shared/render_wally_card.h) tarjeta de derrota: cara, frase y marcas de cada fase
+- [shared/mouse_art.h](shared/mouse_art.h) de donde salen las hojas de Werner: las de PC o las de PSP (`mouse_sheets.h`)
+- [shared/render_mouse_card.h](shared/render_mouse_card.h) tarjeta de derrota: cara, frase y marcas de cada fase
 - [shared/weapon_sfx.cpp](shared/weapon_sfx.cpp)
 - [shared/weapon_sfx.h](shared/weapon_sfx.h)
 - [shared/weapons_atlas.h](shared/weapons_atlas.h)
@@ -1249,6 +1251,9 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/psp/wally_voices.h](platforms/psp/wally_voices.h) GENERADO por pack_sfx.py: sonidos de Wally y del avion en `fight15.bin`
 - [platforms/psp/plane_voices.h](platforms/psp/plane_voices.h) sonidos del avion comunes a Djimmi y Wally
 - [platforms/psp/pack_wally.py](platforms/psp/pack_wally.py) hojas de PSP de Wally y del avion, a partir de `assets/wally_*`
+- [platforms/psp/mouse_sheets.h](platforms/psp/mouse_sheets.h) GENERADO por pack_mouse.py: hojas y tamanos de Werner
+- [platforms/psp/mouse_stage.h](platforms/psp/mouse_stage.h) Werner Werman en PSP: que hojas tener en RAM y cuales preparar antes
+- [platforms/psp/pack_mouse.py](platforms/psp/pack_mouse.py) hojas de PSP de Werner, a partir de `assets/mouse_*`
 - [platforms/psp/weapon_audio.cpp](platforms/psp/weapon_audio.cpp)
 - [platforms/psp/weapon_audio.h](platforms/psp/weapon_audio.h)
 
@@ -2023,7 +2028,7 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `platforms/psp/pack_grim.py` — rehace las hojas de Grim para PSP a un texel por píxel, cortadas en piezas. Escribe `grim_sheets.h`.
 - `platforms/psp/grim_sheets.h` — generado: los clips de PC y dónde está cada pieza de cada cuadro.
 - `platforms/psp/grim_stage.h` — Grim en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
-- `platforms/psp/stage_sheets.h` — lista de hojas que un jefe pide a `sheet_store.h`, sin repetidas.
+- `platforms/psp/stage_sheets.h` — lista de hojas que un jefe pide a `sheet_store.h`, sin repetidas, y sus tablas de cuadros fuera del EBOOT (`StageTable`).
 - `platforms/psp/palette_tone.h` — repinta la paleta de una hoja (noche, relámpago) sin llevar otra copia del dibujo.
 - `shared/grim_lightning.h` — contador de relámpagos para sincronizar los truenos.
 - `shared/grim_atlas.h` — clips y fotogramas de personajes y proyectiles.
@@ -3006,6 +3011,11 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `shared/render_mouse_scenery.h` — pared, repisa, gato asomado, entrada del gato y primer plano.
 - `shared/render_mouse_can.h` — lata, cañón, catapulta, lata rota, tijera y lanzallamas.
 - `shared/render_mouse_cat.h` — gato y su K.O., zarpas, fantasmas, sierras y demás dibujos sueltos.
+- `shared/render_mouse_card.h` — tarjeta de derrota de Werner: cara, frase y marcas de cada fase.
+- `shared/mouse_art.h` — elige las hojas de Werner: las de PC o las de PSP.
+- `platforms/pc/mouse_audio.h` — cuándo suena cada cosa de la pelea, en PC y PSP, medido en las trazas de Steam.
+- `platforms/psp/pack_mouse.py` — rehace las hojas de Werner para PSP, por momento de la pelea. Escribe `mouse_*.gu`, `mouse.tab` y `mouse_sheets.h`.
+- `platforms/psp/mouse_stage.h` — Werner en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
 - `tools/pack_mouse_atlas.py` — personajes por fase y fondo.
 - `shared/mouse_atlas.h` — clips y fotogramas de personajes, grupos por fase, y los retratos de la derrota.
 - `assets/mouse_atlas_{0..45}.qoi` — páginas de personajes y proyectiles, por fase.

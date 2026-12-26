@@ -43,6 +43,30 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-25 19:45 · Claude · Werner Werman en PSP y última pulida en PC
+- Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
+- Qué (1), PC y PSP, contra las trazas `trace_mouse_20261221_{222756,222917}`:
+  - Corrige mi propia calibración: el segundo y tercer zarpazo pegaban de 3 a 5 cuadros tarde, las tablas del techo caían 2 o 3 antes y la tijera subía 2 tarde.
+  - Las explosiones del K.O. salen donde en Steam: alrededor del gato, o de la lata y el ratón si muere antes.
+  - La tarjeta de derrota muestra la cara y la frase de la lata, la lata rota o el gato.
+  - Los sonidos salen de la animación de cada cosa (`mouse_audio.h`), a tiempo con la traza. Sustituye la parte de Werner que había hecho Codex en `isle3_boss_audio.h`, que leía campos que `MouseView` ya no tiene.
+- Qué (2), PSP: Werner completo en «Práctica» de la edición Dev: lata, lata rota, entrada del gato, zarpazos, fantasmas, K.O., resultados, derrota, reintento, sonido y música, con Cuphead y Mugman. Dibuja el mismo `shared/render_mouse*` de PC sobre hojas propias.
+- Por qué: `MouseLevelCat*`, `MouseLevelBrokenCanMouse`, `LevelBossDeathExploder` de cada prefab y `MouseLevel.BossPortrait`; `QuoteMouse*` de `LocalizationAsset.asset`.
+- Archivos nuevos: `platforms/psp/{pack_mouse.py,mouse_sheets.h,mouse_stage.h}`, `shared/{mouse_art,render_mouse_card}.h`, `platforms/pc/mouse_audio.h`. Cambios: `core/src/levels/mouse/{claw,broken,fx,mod,saws,sheet,view}.rs` y sus pruebas; las guardas de `ISLAS_2_3` de Werner en `core/src`; `platforms/psp/{Makefile,diagnostic.cpp,ffi_psp.h,fight_audio.cpp,gu_assets.cpp,gu_world.cpp,main.cpp,stage_sheets.h,wally_stage.h}` y `pack{,_bands,_bee,_devil_cache,_sfx,_wally}.py`; `shared/{render_end.cpp,render_mouse*}`; `tools/psp_ge_sim` (nivel 19) y `tools/psp_cache_test`.
+- Decisiones:
+  - 84 hojas a 3/8 (un texel por píxel). El banco, de 8,5 MB con lo común, entra y sale de la RAM con `sheet_store.h`; `mouse.tab` (80 KB) solo está en memoria en este nivel.
+  - La entrada del gato ocupa 2 MB y no cabe junto a la lata rota: va en tres tramos. Primero la cara que sube y el cuerpo; el final llega mientras se come la lata, y al desaparecer esta (`CAN_GONE`) su sitio es para el zarpazo.
+  - `arrange()` de `pack_bee.py` y `Tables` de `pack_wally.py` sirven ahora para otros jefes. `bleed` repite el borde de las piezas cortadas a ras: sin eso, el filtro de la PSP dejaba una raya oscura en cada corte.
+- Descartado:
+  - Pedir la entrada del gato entera antes que su cuerpo: con la RAM de una PSP-1000, de 24 a 32 lecturas de la tarjeta en plena pelea. En el simulador no se veía porque supone unos 600 KB más; para igualar la consola hay que pasarle `LIBRE=1527968`.
+- Verificado:
+  - `psp_ge_sim` nivel 19 con `LIBRE=1527968` (tres dificultades, varias semillas, Mugman y súper): 0 lecturas en vivo de la tarjeta y 0 errores, también con 200 KB menos. De 3,1 a 3,2 pantallas por cuadro de media con Cuphead y 4,0 con Mugman y súper (Beppi, 4,9); máximo 6,5, en las explosiones del K.O.
+  - PPSSPP con memoria de PSP-1000 (EBOOT Dev con `ajustes-dev.patch`): peleas enteras en Normal y Experto, con Cuphead y Mugman, súper, K.O., resultados, derrota en la lata y en el gato, reintento y segunda pelea. 0 errores de textura y unos 1,3 MB libres.
+  - Con el mismo EBOOT arrancan y pierden bien Wally, Grim y la abeja. Los empacadores de la abeja y de Wally dan las mismas hojas byte a byte antes y después del cambio.
+  - Casual, Dev y Live compilan sin avisos. PC con ASan y UBSan: dos peleas completas y reintento, sin errores. `cargo test --release`: 968 bien y las 7 que leen trazas de Steam que no tenía aquí, igual que antes.
+- Estado: en `feat/mouse`, con `main` (3c2d44d) ya unido; falta integrarlo en `main`. Para probar en consola: `ConsolaPSP/prueba-mouse-20261225/tarjeta` (EBOOT Dev con `ajustes-dev.patch`; trae también la Baronesa, Djimmi, Grim, la abeja y Wally). No se tocó `E:\`.
+- Pendiente: probarlo en la PSP-1000 (el simulador y PPSSPP no miden el GE ni la tarjeta reales) y oír los niveles de sonido. `build_pc.bat`. Con Mugman y súper se descomprimen unas 150 franjas tarde en una pelea, sobre todo de las hojas del súper. El EBOOT crece unos 70 KB. Casual lleva el código pero no tiene cómo entrar hasta que exista el mapa de la Isla 3. El instalador no conoce estos archivos. Las frases de la tarjeta están en inglés: faltan en `recetas/textos`. `cover_isle3.bin` hay que rehacerlo cuando entre otro jefe de la Isla 3 (`pack_cover.py`).
+
 ## 2026-12-25 15:35 · Claude · Rumor Honeybottoms: segunda pasada, contra las trazas y en PPSSPP
 - Pedido de Yisus: «dale otra pasadita».
 - Qué se corrige en PC y PSP:

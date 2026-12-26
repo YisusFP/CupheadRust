@@ -3,8 +3,8 @@ use super::boxes::{RISE_DOWN, RISE_UP};
 use super::can::CAN_Y;
 use super::*;
 
-/// La primera subida empieza 4 cuadros despues de aparecer (2172 -> 2176).
-const FIRST_DELAY: i16 = -4;
+/// La primera subida empieza a los 159 cuadros de reventar (1700 -> 1859, 2017 -> 2176) y la lata rota sale a los 158.
+const FIRST_DELAY: i16 = -2;
 /// Desde que la tijera llega: `delayBeforeShot` (1 s) y un cuadro hasta la carga; la carga dura `chargeTime` y dos
 /// cuadros (2206 -> 2267 -> 2347), la llama 45 y despues un remate de 14.
 const CHARGE_AFTER: i16 = 61;

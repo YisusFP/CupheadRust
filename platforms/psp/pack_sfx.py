@@ -114,18 +114,10 @@ def build_plane_boss(source, out, level, boss, loops):
     print(f"Fight {level}: {len(clips)} clips, {sum(len(c[0]) for c in clips)} bytes")
 
 
-def build_bee(source, out):
-    """Rumor Honeybottoms: the first take of each sound of platforms/pc/bee_audio.h that is heard, in IMA ADPCM."""
-    wav = source / "audio"
-    if not (wav / "sfx_bee_0.wav").is_file():
-        return
-    table = (source.parent / "platforms/pc/bee_sfx_table.h").read_text(encoding="utf8")
-    names = re.search(r"enum Sound \{(.*?)\}", table, re.S)[1].replace(",", " ").split()[:-1]
-    rows = re.findall(r"\{\d+, \{\{(\d+), ([\d.]+)f", table)
-    assert len(rows) == len(names) <= 64
-    loops = ("BombWarning", "Antic", "AttackLoop", "GuardFly", "TriangleLoop", "FollowerLoop", "Shake", "SawLoop",
-             "PlaneIdle")
-    heard = [(i, wav / f"sfx_bee_{clip}.wav", float(vol), names[i] in loops)
+def build_ima(source, out, level, boss, rows, loops):
+    """The first take of each sound of a boss, in IMA ADPCM. `rows`: (clip, volume) in the order of its table."""
+    assert len(rows) <= 64
+    heard = [(i, source / f"audio/sfx_{boss}_{clip}.wav", float(vol), i in loops)
              for i, (clip, vol) in enumerate(rows) if float(vol)]
     with ProcessPoolExecutor() as pool:
         clips = list(pool.map(ima_clip, [(path, loop) for _, path, _, loop in heard], chunksize=2))
@@ -133,8 +125,36 @@ def build_bee(source, out):
     for (i, _, vol, _), (data, gain) in zip(heard, clips):
         struct.pack_into("<IHH", header, i*8, len(data), int(gain*256), int(vol*.65*.62*256))
     # The mixer reads them one after another, in the order of the table.
-    (out/"audio"/"fight17.bin").write_bytes(header + b"".join(data for data, _ in clips))
-    print(f"Fight 17: {len(clips)} clips, {sum(len(data) for data, _ in clips)} bytes")
+    (out/"audio"/f"fight{level}.bin").write_bytes(header + b"".join(data for data, _ in clips))
+    print(f"Fight {level}: {len(clips)} clips, {sum(len(data) for data, _ in clips)} bytes")
+
+
+def build_bee(source, out):
+    """Rumor Honeybottoms: the sounds of platforms/pc/bee_audio.h that are heard."""
+    if not (source / "audio/sfx_bee_0.wav").is_file():
+        return
+    table = (source.parent / "platforms/pc/bee_sfx_table.h").read_text(encoding="utf8")
+    names = re.search(r"enum Sound \{(.*?)\}", table, re.S)[1].replace(",", " ").split()[:-1]
+    rows = re.findall(r"\{\d+, \{\{(\d+), ([\d.]+)f", table)
+    assert len(rows) == len(names)
+    loops = ("BombWarning", "Antic", "AttackLoop", "GuardFly", "TriangleLoop", "FollowerLoop", "Shake", "SawLoop",
+             "PlaneIdle")
+    build_ima(source, out, 17, "bee", rows, [names.index(n) for n in loops])
+
+
+def build_mouse(source, out):
+    """Werner Werman: the sounds of platforms/pc/mouse_audio.h."""
+    if not (source / "audio/sfx_mouse_0.wav").is_file():
+        return
+    table = (source.parent / "platforms/pc/isle3_boss_sfx.h").read_text(encoding="utf8")
+    table = table.split("namespace mouse {")[1].split("\nnamespace ")[0]
+    names = re.search(r"enum Event \{(.*?)\}", table, re.S)[1].replace(",", " ").split()
+    takes = re.findall(r"\{(\d+), ([\d.]+)f\}", table)
+    groups = [int(first) for first, _ in re.findall(r"\{(\d+), (\d+)\},", table.split("groups[]")[1])]
+    assert len(groups) == len(names)
+    heard = (source.parent / "platforms/pc/mouse_audio.h").read_text(encoding="utf8")
+    rows = [takes[first] if re.search(rf"\b{name}\b", heard) else (0, 0) for name, first in zip(names, groups)]
+    build_ima(source, out, 19, "mouse", rows, [names.index("CanDashLoop")])
 
 
 def build_weapons(source, out):
@@ -166,6 +186,7 @@ def build_banks(source, out):
     build_plane_boss(source, out, 14, "djimmi", ("Magic", "QuietMagic", "PillarHum", "PillarCrack"))
     build_plane_boss(source, out, 15, "wally", ("Death", "Feathers", "Orbit"))
     build_bee(source, out)
+    build_mouse(source, out)
     pc = source.parent / "shared"
     wav = source / "audio"
     banks = {i: {} for i in range(1, 6)}

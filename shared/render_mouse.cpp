@@ -73,7 +73,11 @@ void draw_mouse_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
 
     isle2::Art art{r, assets.isle2, mouse_art::clips, mouse_art::frames, 0};
     art.hit_tint = true;
-    const isle2::Art backdrop{r, assets.isle2_bg, mouse_bg::clips, mouse_bg::frames, 0};
+    isle2::Art backdrop{r, assets.isle2_bg, mouse_bg::clips, mouse_bg::frames, 0};
+#ifdef __PSP__
+    art.parts = mouse_art::parts, art.first = mouse_art::first;
+    backdrop.parts = mouse_bg::parts, backdrop.first = mouse_bg::first;
+#endif
     const bool lit = v.hit_flash > .083f;
     const mouse_stage::Stage stage{backdrop, art, v};
     const mouse_cast::Can can{art, v, lit};

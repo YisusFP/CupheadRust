@@ -32,3 +32,21 @@ struct SheetList {
     }
     void clips(const AtlasSheets& a,int from,int to){for(;from<=to;++from)frames(a,from,0,1<<15);}
 };
+// Las tablas de cuadros de un jefe, fuera del EBOOT: ocupan memoria solo mientras dura su nivel.
+struct StageTable {
+    int block=-1;
+    const unsigned char* open(const char* path,unsigned bytes){
+        const int f=sceIoOpen(path,PSP_O_RDONLY,0);
+        if(f<0)return nullptr;
+        block=sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER,"gu_table",PSP_SMEM_Low,bytes,nullptr);
+        auto* data=block>=0?static_cast<unsigned char*>(sceKernelGetBlockHeadAddr(block)):nullptr;
+        const bool read=data && sceIoRead(f,data,bytes)==int(bytes);
+        sceIoClose(f);
+        if(!read)close();
+        return read?data:nullptr;
+    }
+    void close(){
+        if(block>=0)sceKernelFreePartitionMemory(block);
+        block=-1;
+    }
+};

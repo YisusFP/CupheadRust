@@ -8,10 +8,10 @@ const PAW_HOME: f32 = -1150.0;
 /// `totalMoveTime * moveSpeed` (0.584 x 1500).
 const PAW_REACH: f32 = 876.0;
 /// Tres golpes: (cuadros moviendose, cuadros quieta, fraccion del recorrido al golpear).
-const STEPS: [(u16, u16, f32); 3] = [(15, 5, 0.428), (13, 5, 0.714), (13, 5, 1.0)];
+const STEPS: [(u16, u16, f32); 3] = [(15, 5, 0.428), (10, 6, 0.714), (10, 5, 1.0)];
 /// Cuadros en que la zarpa toca el suelo y sacude la camara (15 px, 1 s).
-const HITS: [u16; 3] = [15, 33, 51];
-const ATTACK_END: u16 = 56;
+const HITS: [u16; 3] = [15, 30, 46];
+const ATTACK_END: u16 = 51;
 /// Regreso a `leaveSpeed` 500 (876 px) con `easeInSine`.
 const LEAVE: u16 = 105;
 /// Caja de la zarpa respecto a su raiz (f3588: centro -835,-270 con la raiz en -775).
@@ -45,7 +45,7 @@ pub struct Paw {
     pub on: bool,
     pub left: bool,
     pub t: u16,
-    dropped: u8,
+    pub(super) dropped: u8,
 }
 
 impl Paw {
@@ -113,9 +113,9 @@ impl Paw {
             return false;
         }
         self.t += 1;
-        // las tablas empiezan con el primer golpe (3575 -> 3590) y siguen cada `objectSpawnDelay` y medio cuadro
+        // las tablas empiezan tras el primer golpe (3588 -> 3590) y siguen cada `objectSpawnDelay` y medio cuadro
         let every = p.debris_delay * 60.0 + 0.5;
-        if self.dropped < PER_LIST && self.t == HITS[0] + (every * self.dropped as f32 + 0.5) as u16 {
+        if self.dropped < PER_LIST && self.t == HITS[0] + 2 + (every * self.dropped as f32 + 0.5) as u16 {
             debris.add(Debris::drop(list, self.dropped, p.debris_gravity, rand_int(rng, 0, 3) as u8));
             self.dropped += 1;
         }

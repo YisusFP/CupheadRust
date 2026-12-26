@@ -113,6 +113,7 @@ pub struct MouseState {
     shots: Pool<Proj, N_SHOTS>,
     debris: Pool<claw::Debris, N_DEBRIS>,
     fx: Effects,
+    blasts: fx::Blasts,
     scenery: Scenery,
 }
 
@@ -168,6 +169,7 @@ impl MouseState {
             shots: Pool::default(),
             debris: Pool::default(),
             fx: Effects::default(),
+            blasts: fx::Blasts::default(),
             scenery: Scenery::new(),
         }
     }
@@ -309,8 +311,12 @@ pub fn update(state: &mut GameState, dt: f32) {
     let cat = g.stage == Stage::Cat && !g.life.dead;
     let shelf = platforms::shelf(&g);
     g.scenery.step(state, &g.life, shelf, cat);
-    let (x, y, _, _) = pieces::main_body(&g);
-    g.life.tick(state, dt, x, y);
+    if g.life.dead {
+        state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);
+        g.blasts.step(state, &mut g.life, g.stage, &g.broken, dt);
+    } else {
+        g.life.tick(state, dt, 0.0, 0.0);
+    }
     sync_enemy(state, &g);
     *game(state) = g;
 }

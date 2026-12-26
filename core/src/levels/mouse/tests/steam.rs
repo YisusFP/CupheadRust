@@ -314,16 +314,23 @@ fn cat_appears_then_its_paw_hits_three_marks_and_planks_fall() {
         if let Some(d) = debris.active().get(before) {
             born.push((t, d.x, d.y));
         }
-        if [16, 34, 52].contains(&t) {
+        if [15, 30, 46].contains(&t) {
             hits.push(paw.hitbox().unwrap());
         }
     }
     for (hit, x) in hits.iter().zip([-835.0, -584.5, -334.0]) {
-        near(hit.0, x, 0.6); // (3588, 3606, 3624)
+        near(hit.0, x, 0.6); // (3588, 3603, 3619)
         near(hit.1, -270.0, 0.01);
     }
     assert_eq!((born.len(), slams), (7, 3));
-    assert_eq!(born[0].0, 15); // (3590 = 3575 + 15)
+    // La raiz en la traza `222917`: 3576, 3594, 3600, 3612, 3618, 3630, 3642 y 3648, con el zarpazo desde 3573
+    let mut paw = Paw { on: true, ..Paw::default() };
+    for (t, x) in [(3, 0.086), (21, 0.457), (27, 0.628), (39, 0.8), (45, 0.972), (57, 0.996), (69, 0.964), (75, 0.936)]
+    {
+        paw.t = t;
+        near((paw.reach() + 1150.0) / 876.0, x, 0.002);
+    }
+    assert_eq!(born[0].0, 17); // (3590 = 3573 + 17)
     near(born[0].2, 549.29, 0.01);
     near((born[6].0 - born[0].0) as f32, 237.0, 1.0); // (3827 - 3590)
     for (b, x) in born.iter().zip([600.0, 400.0, 200.0, 0.0, -200.0, -400.0, -600.0]) {
