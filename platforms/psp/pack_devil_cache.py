@@ -46,6 +46,7 @@ def build(out):
     pack(out, "baroness", common + ("baroness_",))
     pack(out, "grim", common + ("grim_",))
     pack(out, "bee", common + ("bee_",))
+    pack(out, "pirate", common + ("pirate_",))
     pack(out, "wally", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "wally_"))  # The plane is in its sheets.
     pack(out, "devil", common + ("devil_bg_", "devil_bg2_", "devil_p1_", "devil_p3_", "player_scared_atlas."))
     pack(out, "veggies", common + ("veggies_bg.", "veggies_bg_atlas.", "potato_atlas_",
@@ -53,7 +54,7 @@ def build(out):
 
 def pack(out, name, prefixes):
     files = sorted(p for p in out.glob("*.gu") if p.name.startswith(prefixes))
-    if name in ("clown", "baroness", "grim", "bee", "wally") and not any(p.name.startswith(name + "_") for p in files):
+    if name in ("clown", "baroness", "grim", "bee", "wally", "pirate") and not any(p.name.startswith(name + "_") for p in files):
         return  # Sin sus hojas (pack_clown.py, pack_baroness.py, pack_grim.py, pack_bee.py, pack_wally.py).
     assert 0 < len(files) <= 136
     target = out / (name + ".lz4")
@@ -65,7 +66,7 @@ def pack(out, name, prefixes):
     def priority(p):
         if name == "devil":
             return devil_priority(p.name)
-        if name in ("clown", "baroness", "grim", "bee", "wally"):  # Toda la pelea cabe en RAM; los resultados se leen con tiempo de la tarjeta.
+        if name in ("clown", "baroness", "grim", "bee", "wally", "pirate"):  # Toda la pelea cabe en RAM; los resultados se leen con tiempo de la tarjeta.
             return 1 if p.name.startswith("winscreen_") else 0
         if p.name.startswith(("winscreen_", "devil_bg", "devil_p3_atlas_35.", "devil_p1_atlas_51.")):
             return 0

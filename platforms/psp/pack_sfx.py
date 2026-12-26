@@ -137,6 +137,30 @@ def build_bee(source, out):
     print(f"Fight 17: {len(clips)} clips, {sum(len(data) for data, _ in clips)} bytes")
 
 
+def build_pirate(source, out):
+    """Captain Brineybeard: the first take of each sound that platforms/pc/pirate_audio.h plays, in IMA ADPCM."""
+    wav = source / "audio"
+    if not (wav / "sfx_pirate_0.wav").is_file():
+        return
+    pc = source.parent / "platforms/pc"
+    table = (pc / "isle3_boss_sfx.h").read_text(encoding="utf8").split("namespace pirate {")[1].split("\nnamespace ")[0]
+    names = re.search(r"enum Event \{(.*?)\}", table, re.S)[1].replace(",", " ").split()
+    takes = re.findall(r"\{(\d+), ([\d.]+)f\}", table)
+    first = [int(a) for a in re.findall(r"\{(\d+), \d+\}, //", table)]
+    assert len(first) == len(names) <= 64
+    code = (pc / "pirate_audio.h").read_text(encoding="utf8")
+    heard = dict((name, kind == "loop") for kind, name in re.findall(r"s\.(cue|loop)\((\w+),", code))
+    jobs = [(i, f"sfx_pirate_{takes[first[i]][0]}.wav", float(takes[first[i]][1]), heard[name])
+            for i, name in enumerate(names) if name in heard]
+    with ProcessPoolExecutor() as pool:
+        clips = list(pool.map(ima_clip, [(wav / name, loop) for _, name, _, loop in jobs], chunksize=2))
+    header = bytearray(64*8)
+    for (i, _, vol, _), (data, gain) in zip(jobs, clips):
+        struct.pack_into("<IHH", header, i*8, len(data), int(gain*256), int(vol*.65*.62*256))
+    (out/"audio"/"fight18.bin").write_bytes(header + b"".join(data for data, _ in clips))
+    print(f"Fight 18: {len(clips)} clips, {sum(len(data) for data, _ in clips)} bytes")
+
+
 def build_weapons(source, out):
     """WSP1: one row per game_weapon_sfx bit, 16 variants per row."""
     pc = source.parent / "shared"
@@ -166,6 +190,7 @@ def build_banks(source, out):
     build_plane_boss(source, out, 14, "djimmi", ("Magic", "QuietMagic", "PillarHum", "PillarCrack"))
     build_plane_boss(source, out, 15, "wally", ("Death", "Feathers", "Orbit"))
     build_bee(source, out)
+    build_pirate(source, out)
     pc = source.parent / "shared"
     wav = source / "audio"
     banks = {i: {} for i in range(1, 6)}

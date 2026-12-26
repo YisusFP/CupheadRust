@@ -8,6 +8,8 @@ pub struct PirateShot {
     pub x: f32,
     pub y: f32,
     pub kind: u32,
+    /// Cual de los tres dibujos lleva (balas de la pistola).
+    pub skin: u32,
 }
 
 #[repr(C)]
@@ -84,6 +86,8 @@ pub struct PirateView {
     pub shark_hurry: u32,
     /// `transform.position.x` del tiburon (la raiz de la que cuelgan aleta, cuerpo y salpicadura).
     pub shark_root: f32,
+    /// Que viene despues de la pistola, o ya esta aqui: 1 pulpo, 2 tiburon, 3 perros, 4 el barco, 0 nada.
+    pub coming: u32,
     pub dogs: [PirateDog; N_DOGS],
     pub bullets: [PirateShot; N_BULLETS],
     pub balls: [PirateShot; N_BALLS],
@@ -92,10 +96,10 @@ pub struct PirateView {
     pub fx: [PirateFxView; N_FX],
 }
 
-const _: () = assert!(core::mem::size_of::<PirateView>() == 1532);
+const _: () = assert!(core::mem::size_of::<PirateView>() == 1704);
 
 fn shot(p: &Proj) -> PirateShot {
-    PirateShot { x: p.x, y: p.y, kind: p.kind as u32 }
+    PirateShot { x: p.x, y: p.y, kind: p.kind as u32, skin: p.tag as u32 }
 }
 
 // `derive(Default)` no llega a arreglos de mas de 32.
@@ -146,6 +150,13 @@ impl PirateView {
             beam_end_t: u32::from(g.boat.beam_end_t),
             shark_hurry: u32::from(g.shark.hurrying()),
             shark_root: g.shark.root,
+            coming: match g.dir.coming(props) {
+                b'Q' => 1,
+                b'H' => 2,
+                b'D' => 3,
+                b'B' => 4,
+                _ => 0,
+            },
             ..PirateView::default()
         };
         for (out, d) in v.dogs.iter_mut().zip(g.dogs.active()) {
@@ -163,7 +174,7 @@ impl PirateView {
         if let Some(b) = props.boat.as_ref() {
             for (out, s) in v.shots.iter_mut().zip(g.boat.shots.active()) {
                 let (x, y) = s.pos(b.bullet_speed, b.bullet_spin);
-                *out = PirateShot { x, y, kind: u32::from(s.age) };
+                *out = PirateShot { x, y, kind: u32::from(s.age), skin: 0 };
             }
         }
         for (out, f) in v.fx.iter_mut().zip(g.fx.active()) {

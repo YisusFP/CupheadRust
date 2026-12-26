@@ -96,7 +96,8 @@ impl Ink {
 
 impl PirateState {
     /// `player` = caja del jugador (centro y semiejes).
-    pub(super) fn step_squid(&mut self, rng: &mut u32, player: (f32, f32, f32, f32), dt: f32) {
+    /// True si una gota alcanzo al jugador.
+    pub(super) fn step_squid(&mut self, rng: &mut u32, player: (f32, f32, f32, f32), dt: f32) -> bool {
         let props = &self.props().squid;
         let s = &mut self.squid;
         if s.stage != SQUID_NONE {
@@ -147,5 +148,6 @@ impl PirateState {
         if soaked {
             self.add_splats();
         }
+        soaked
     }
 }

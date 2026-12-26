@@ -13,6 +13,7 @@ use super::common::*;
 use super::proj::unit_to;
 use crate::math::cosf;
 use crate::types::*;
+use crate::vfx::trigger_shake;
 
 mod barrel;
 mod boat;
@@ -162,6 +163,28 @@ impl PirateState {
         Some((x, y + self.bob(), hw, hh))
     }
 
+    /// `LaunchPirate` (`Shake(15, 1)`) y el laser: `StartShake(2)` mientras dura y `EndShake(0.4)`.
+    fn step_boat_shake(&self, state: &mut GameState) {
+        if self.life.dead {
+            return;
+        }
+        if self.boat.launches() {
+            trigger_shake(state, 15.0, 1.0);
+        }
+        let firing = self.boat.beam_t > 0;
+        // sin tapar una sacudida mas fuerte (el barril)
+        let calm = state.shake_timer >= state.shake_duration || state.shake_amount <= 2.0;
+        if firing && calm && self.boat.beam_end_t <= 1 {
+            trigger_shake(state, 2.0, 0.4);
+        }
+    }
+
+    /// Centro de `LevelBossDeathExploder`: el del pirata (Simple) o el del barco ya transformado. `Random.Range(-1, 1)`
+    /// solo da -1 o 0: las explosiones caen hacia abajo y a la izquierda de su `offset`.
+    fn blast_center(&self) -> (f32, f32) {
+        if self.boat.raised() { (454.7 - 120.0, 48.2 - 120.0) } else { (503.9 - 75.0, 175.9 - 75.0 + self.bob()) }
+    }
+
     fn sync_enemy(&self, state: &mut GameState) {
         let (x, y, hw, hh) = self.boss_box().unwrap_or((state.enemy.x, state.enemy.y, 0.0, 0.0));
         self.life.sync_enemy(state, x, y, hw, hh);
@@ -186,11 +209,18 @@ impl PirateState {
         if !self.life.dead {
             self.barrel.step(&props.barrel, state.x, dt);
             if self.barrel.smashed() {
+                trigger_shake(state, 8.0, 0.6);
                 self.add_fx(FX_BARREL_DUST, self.barrel.x, self.barrel.y);
             }
         }
         self.shark.step(&props.shark, dt);
-        self.step_squid(&mut state.rng, player, dt);
+        if self.shark.bites() {
+            trigger_shake(state, 12.0, 0.5);
+        }
+        if self.step_squid(&mut state.rng, player, dt) {
+            trigger_shake(state, 4.0, 0.3);
+        }
+        self.step_boat_shake(state);
         self.step_dogs(dt);
     }
 }
@@ -222,7 +252,7 @@ pub fn update(state: &mut GameState, dt: f32) {
     }
     let mut g = *game(state);
     if g.life.dead {
-        let (x, y) = (state.enemy.x, state.enemy.y);
+        let (x, y) = g.blast_center();
         g.life.tick(state, dt, x, y);
     } else {
         state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);

@@ -1,7 +1,7 @@
 #pragma once
 // Captain Brineybeard: que animacion toca cada actor segun lo que dice el nucleo (`PirateView`).
 // Posiciones y capas de `scene_level_pirate` y prefabs; tiempos de los controladores y `PirateLevel*.cs`.
-#include "pirate_atlas.h"
+#include "pirate_art.h"
 #include "render_isle2.h"
 
 namespace pirate_cast
@@ -17,6 +17,46 @@ constexpr uint32_t LAUNCH_AT = 8;
 constexpr float GUN_X = 253.9f, GUN_Y = 22.92f;
 
 inline float secs(float frames) { return frames / 60.f; }
+
+// Azar repetible para lo que solo se ve: el mismo cuadro sale igual en todas las plataformas.
+inline uint32_t dice(uint32_t a, uint32_t b)
+{
+    const uint32_t h = a * 0x9e3779b9u ^ b * 0x85ebca6bu;
+    return h ^ h >> 15;
+}
+
+// `PirateLevelPirate.OnIdleEnd`: unas vueltas quieto (de 3 a 5 entre parpadeos) y luego cierra el ojo, levanta el parche
+// (25%) o las dos cosas (15%). `t` pasa a contar desde el principio de la vuelta.
+inline int idle_clip(float &t, uint32_t seed)
+{
+    using namespace pirate_art;
+    constexpr float LEN = 17.f / 24.f;
+    int left = 1 + dice(seed, 0) % 4;
+    for (uint32_t loop = 1;; ++loop, t -= LEN)
+    {
+        const bool blink = left == 0;
+        if (t < LEN)
+        {
+            const uint32_t chance = dice(seed, loop) % 100;
+            return !blink ? Idle : chance <= 15 ? IdleBP : chance <= 40 ? IdleP : IdleB;
+        }
+        left = blink ? 3 + int(dice(seed, loop + 97) % 3) : left - 1;
+    }
+}
+
+// `PirateLevelBoat.IdleManager`: el barco parpadea tras 21 vueltas de 0.25 s la primera vez y de 21 a 61 las demas.
+// Devuelve los segundos que lleva parpadeando, o -1.
+inline float boat_blink(float clock)
+{
+    constexpr float LEN = 7.f / 24.f;
+    float at = 21 * .25f;
+    for (uint32_t n = 1; clock >= at; ++n)
+    {
+        if (clock < at + LEN) return clock - at;
+        at += LEN + float(21 + dice(n, 5) % 41) * .25f;
+    }
+    return -1;
+}
 
 struct Cast
 {
@@ -36,6 +76,14 @@ struct Cast
         draw(clip, x, y, clock + phase, false, angle);
     }
 
+    // La mandibula y la campanilla destellan en naranja (`HitFlash.damageColor` de `Bottom` y `Ully`).
+    void warm(int clip, float x, float y, float t, bool flash) const
+    {
+        isle2::Art a = art;
+        a.tint = {255, 127, 0, 160};
+        a.at(clip, x, y, pirate_art::clip_scale[clip], std::max(0.f, t), flash);
+    }
+
     bool raised() const { return v.fly_t >= LAUNCH_AT; }
     float boat_y() const { return raised() ? -69.9f : -139.9f + v.bob; }
     // Mastil, vela y baranda salen volando con el pirata.
@@ -51,15 +99,14 @@ struct Cast
             draw(Knockout, 506.9f, 167.9f + v.bob, s.win_timer);
             return;
         }
-        const float t = secs(float(v.pirate_clip_t));
+        float t = secs(float(v.pirate_clip_t));
         switch (v.pirate_clip)
         {
         case P_IDLE: {
-            // `OnIdleEnd`: cada tres vueltas parpadea (ojo, parche o los dos)
-            const float len = 17.f / 24.f;
-            const int n = int(t / len);
-            const int blinks[] = {IdleB, IdleP, IdleB, IdleBP};
-            draw(n % 3 == 2 ? blinks[(n / 3) % 4] : int(Idle), x, y, t - n * len, lit);
+            // el cuadro en que empezo a estar quieto: igual mientras dure
+            const uint32_t since = uint32_t(int(s.world_time * 60.f + .5f) - int(v.pirate_clip_t));
+            const int clip = idle_clip(t, since);
+            draw(clip, x, y, t, lit);
             break;
         }
         case P_LAUGH: draw(Laugh, x, y, t, lit); break;
@@ -68,7 +115,7 @@ struct Cast
         case P_SHOOT: draw(Shoot, x, y, t, lit); break;
         case P_GUN_END: draw(GunEnd, x, y, t, lit); break;
         default: {
-            const float start = 27.f / 24.f, loops = 30.f / 24.f;
+            const float start = 27.f / 24.f, loops = 15.f / 24.f;
             if (t < start) draw(WhistleStart, x, y, t, lit);
             else if (t < start + loops) draw(WhistleLoop, x, y, t - start, lit);
             else draw(WhistleEnd, x, y, t - start - loops, lit);
@@ -105,9 +152,9 @@ struct Cast
         }
         if (v.fly_t == 0)
         {
-            const float blink = std::fmod(clock, 9.f);
+            const float blink = boat_blink(clock);
             if (v.cannon_t) draw(Cannon, x, y, secs(float(v.cannon_t)));
-            else if (blink < 7.f / 24.f) draw(BoatBlink, x, y, blink);
+            else if (blink >= 0) draw(BoatBlink, x, y, blink);
             else loop(BoatIdle, x, y);
             return;
         }
@@ -120,7 +167,7 @@ struct Cast
                           (v.boat_stage == B_REST && v.boat_t >= 3);
         if (idle)
         {
-            draw(Jaw, x, y, clock, hurt);
+            warm(Jaw, x, y, clock, hurt);
             uvula(hurt);
             draw(Whale, x, y, clock, hurt);
             return;
@@ -138,8 +185,8 @@ struct Cast
     void uvula(bool hurt) const
     {
         using namespace pirate_art;
-        if (v.uvula_t) draw(UvulaShoot, 330.f, boat_y(), secs(float(v.uvula_t - 1)), hurt);
-        else draw(Uvula, 330.f, boat_y(), clock, hurt);
+        if (v.uvula_t) warm(UvulaShoot, 330.f, boat_y(), secs(float(v.uvula_t - 1)), hurt);
+        else warm(Uvula, 330.f, boat_y(), clock, hurt);
     }
 
     // Salpicadura de la transformacion (hija del barco, girada 32.6 grados).
@@ -214,7 +261,10 @@ struct Cast
         {
         case SQ_ENTER: draw(SquidEnter, x, y, t); break;
         case SQ_ATTACK:
-            draw(t < 3.f / 24.f ? SquidStart : SquidAttack, x, y, t < 3.f / 24.f ? t : t - 3.f / 24.f);
+            // `OnEnterAnimationComplete` salta 5 cuadros antes de que acabe `squid_enter`
+            if (t < 5.f / 60.f) draw(SquidEnter, x, y, 40.f / 60.f + t);
+            else if (t < 12.5f / 60.f) draw(SquidStart, x, y, t - 5.f / 60.f);
+            else draw(SquidAttack, x, y, t - 12.5f / 60.f);
             break;
         case SQ_EXIT: draw(SquidExit, x, y, t); break;
         default: draw(SquidDie, x, y, t);
@@ -246,7 +296,7 @@ struct Cast
             // el sprite mira a la izquierda (escala -1, -1 sobre el angulo de `Gun_Root`)
             const float aim = std::atan2(b.y - GUN_Y - v.bob, b.x - GUN_X) * 57.29578f;
             const int pea[] = {PeaA, PeaB, PeaC}, pink[] = {PinkA, PinkB, PinkC};
-            draw((b.kind == 2 ? pink : pea)[i % 3], b.x, b.y, clock, false, -(aim + 180.f));
+            draw((b.kind == 2 ? pink : pea)[b.skin % 3], b.x, b.y, clock, false, -(aim + 180.f));
         }
         for (const PirateShot &b : v.balls)
             if (b.kind) loop(Cannonball, b.x, b.y);
@@ -261,19 +311,25 @@ struct Cast
         }
     }
 
-    // Efectos sueltos del nucleo (todos en la capa Effects).
-    void effects() const
+    // Proyectiles que se deshacen: el mismo objeto, asi que siguen en la capa Projectiles.
+    static bool bursting(uint32_t kind)
+    {
+        return kind == PIRATE_FX_BULLET_DIE || kind == PIRATE_FX_PINK_DIE || kind == PIRATE_FX_BUBBLE_DIE ||
+               kind == PIRATE_FX_INK_DIE;
+    }
+
+    // Efectos sueltos del nucleo: `bursts` dibuja solo los proyectiles que mueren y, si no, lo de la capa Effects.
+    void effects(bool bursts) const
     {
         using namespace pirate_art;
         for (const PirateFxView &f : v.fx)
         {
-            if (!f.kind || f.t < 0) continue;
+            if (!f.kind || f.t < 0 || bursting(f.kind) != bursts) continue;
             const float t = secs(float(f.t));
             const uint32_t n = f.variant;
             const auto one = [&](int clip) { draw(clip, f.x, f.y, t); };
             const int whistle[] = {WhistleA, WhistleB, WhistleC};
             const int pea[] = {PeaADie, PeaBDie, PeaCDie}, pink[] = {PinkADie, PinkBDie, PinkCDie};
-            const int ink[] = {BlobDieA, BlobDieB, BlobDieC, BlobDieD};
             const int large[] = {SplatLargeA, SplatLargeB, SplatLargeC};
             switch (f.kind)
             {
@@ -283,7 +339,7 @@ struct Cast
             case PIRATE_FX_BULLET_DIE: one(pea[n % 3]); break;
             case PIRATE_FX_PINK_DIE: one(pink[n % 3]); break;
             case PIRATE_FX_BUBBLE_DIE: one(BubbleDie); break;
-            case PIRATE_FX_INK_DIE: one(ink[n % 4]); break;
+            case PIRATE_FX_INK_DIE: one(BlobDie); break;
             case PIRATE_FX_DOG_SPLASH: one(n & 1 ? DogSplashA : DogSplashB); break;
             case PIRATE_FX_DOG_BOOM: one(DogBoom); break;
             case PIRATE_FX_BARREL_DUST:

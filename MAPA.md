@@ -3087,6 +3087,12 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `core/src/levels/pirate/fx.rs` — efectos visuales (humo, silbato, impactos y manchas).
 - `shared/render_pirate.cpp` — capas de la escena e interpolación entre cuadros.
 - `shared/render_pirate_cast.h` — pirata, barco, criaturas, proyectiles y efectos.
+- `shared/render_pirate_card.h` — tarjeta de derrota: cara, frase y marcas de cada fase.
+- `shared/pirate_art.h` — elige las hojas del pirata: las de PC o las de PSP.
+- `platforms/pc/pirate_audio.h` — eventos, voces y bucles del pirata, comunes a PC y PSP.
+- `platforms/psp/pack_pirate.py` — rehace las hojas del pirata para PSP, ordenadas por fase. Escribe `pirate_*.gu`, `pirate.tab` y `pirate_sheets.h`.
+- `platforms/psp/pirate_sheets.h` — generado por `pack_pirate.py`: clips y dónde está cada tabla en `pirate.tab`.
+- `platforms/psp/pirate_stage.h` — Brineybeard en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
 - `shared/pirate_atlas.h` — clips y fotogramas de personajes y proyectiles.
 - `shared/pirate_bg_atlas.h` — clips y fotogramas de escenario.
 - `assets/pirate_atlas_0.qoi` — página de personajes y proyectiles.

@@ -103,6 +103,13 @@ def actors():
     for letter in 'ab':
         a.play('Dust' + letter.upper(), 'barrel_dust_' + letter, loop=False)
         a.play('Chips' + letter.upper(), 'barrel_particles_' + letter, loop=False)
+    # Tarjeta de derrota (`PirateLevel.BossPortrait`: el capitan y el barco), a 100 pixeles por unidad
+    faces = ['death_card_mugshot_pirate', 'death_card_mugshot_pirateboat']
+    for name in faces:
+        img, x, _, _, top = load_sprite(name, a.textures, a.sheets, 100)
+        a.images[name] = dict(name=name, img=img, w=img.width, h=img.height, x0=x * 100, y1=top * 100, ratio=1.0,
+                              ox=0, oy=0)
+    a.add('Portrait', faces)
     a.group('Creatures')
     # Tiburon
     a.play('Fin', 'shark_fin', 'Fin')
@@ -120,8 +127,7 @@ def actors():
     a.play('SquidSplashA', 'squid_splash_a', loop=False)
     a.play('SquidSplashB', 'squid_splash_b', loop=False)
     a.play('Blob', 'ink_projectile_shoot_a')
-    for letter in 'abcd':
-        a.play('BlobDie' + letter.upper(), 'ink_projectile_die_' + letter, loop=False)
+    a.play('BlobDie', 'ink_projectile_die_a', loop=False)  # nadie cambia su `Variant`: siempre la a
     # Perros
     a.play('DogJump', 'dogfish_jump', loop=False)
     a.play('DogSlide', 'dogfish_slide')

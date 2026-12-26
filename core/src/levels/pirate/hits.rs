@@ -92,7 +92,7 @@ impl PirateState {
             let b = self.gunner.bullets[i];
             if shot(&b) {
                 self.gunner.bullets[i].kind = 0;
-                self.add_fx(if b.kind == 2 { FX_PINK_DIE } else { FX_BULLET_DIE }, b.x, b.y);
+                self.add_fx_as(if b.kind == 2 { FX_PINK_DIE } else { FX_BULLET_DIE }, b.x, b.y, b.tag);
                 return true;
             }
         }

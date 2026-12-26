@@ -43,6 +43,31 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-25 19:20 · Claude · Captain Brineybeard en PSP y última pulida en PC
+- Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
+- Qué (1), PC y PSP: se integra `feat/pirate` (los sprites originales, entrada del 2026-12-22) y se repasa contra Unity y las trazas de Steam:
+  - Tarjeta de derrota con la cara, la frase y las marcas de cada fase (pirata y barco).
+  - Parpadeos del pirata y del barco, destello naranja de la mandíbula y la campanilla, final de la entrada del pulpo, variante de cada bala y proyectiles que mueren en su propia capa.
+  - El silbato dura un bucle entero (150 cuadros) y el último disparo termina antes de guardar la pistola.
+  - La cámara tiembla con el barril, la mordida, la tinta, la salida del barco y el rayo. El K.O. estalla donde toca.
+  - El agua, la tinta y el cielo cubren el borde cuando tiembla la cámara; las nubes ya no enseñan la unión.
+- Qué (2), PSP: el nivel completo en «Práctica» de la edición Dev, con Cuphead y Mugman: pelea, barco, K.O., resultados, derrota, reintento, sonido y música. Dibuja el mismo `shared/render_pirate*` de PC sobre hojas propias.
+- Por qué: `PirateLevel*.cs`, `QuotePirate*` en `LocalizationAsset.asset`, los `.anim` del nivel y las dos trazas `_av.jsonl` de Steam: coinciden las posiciones de los dibujos y los intervalos entre sonidos (pie y silbato, 15 cuadros; silbato y catalejo, 23; masticar y disparar, 70; rayo, 223).
+- Archivos nuevos: `platforms/psp/{pack_pirate.py,pirate_sheets.h,pirate_stage.h}`, `platforms/pc/pirate_audio.h`, `shared/{pirate_art,render_pirate_card}.h`. Cambios: `core/src/levels/pirate/` y las guardas de `ISLAS_2_3` de este nivel; `shared/{render_pirate.cpp,render_pirate_cast.h,render_anim.h,render_isle2.h,render_end.cpp,ffi_core.h,pirate_atlas.h}`; `platforms/pc/{isle3_boss_audio.h,app_enter.cpp,phase_assets.cpp}`; `platforms/psp/{Makefile,diagnostic.cpp,ffi_psp.h,fight_audio.cpp,gu_assets.cpp,gu_world.cpp,main.cpp}` y `pack{,_bands,_bee,_devil_cache,_sfx,_wally}.py`; `tools/{pack_pirate_atlas.py,psp_ge_sim,psp_cache_test}`. Cambian las hojas `assets/pirate_atlas_*.qoi`.
+- Decisiones:
+  - 95 hojas a 3/8 (66 de personajes y 29 de fondo). El banco pesa 6,8 MB y entra y sale de la RAM con `sheet_store.h`. El core avisa qué criatura viene (`coming`), y sus hojas se preparan mientras silba.
+  - Las tablas de piezas (`pirate.tab`, 74 KB) se leen solo en este nivel. `pack_wally.Tables` y `pack_bee.pack` ahora sirven también para esto.
+  - PC y PSP deciden los sonidos con el mismo `pirate_audio.h`.
+- Descartado: nubes con bordes sueltos en PSP: se veía la unión. Van cortadas a una vuelta exacta de texels.
+- Verificado:
+  - EBOOT real (Dev) en PPSSPP con la memoria de la PSP-1000: peleas completas en Normal y Experto, con Cuphead y Mugman con súper; resultados, derrota en las dos fases y reintentos. 0 errores de textura y 1,3 MB libres. También con la CPU emulada a 100 MHz: 59,9 cuadros por segundo de media.
+  - `psp_ge_sim` nivel 18 (tres dificultades): 0 lecturas de la tarjeta en la pelea; 3,9 pantallas por cuadro de media (Beppi, 4,9), 4,9 con Mugman y súper, y 6,9 de máximo.
+  - `psp_cache_test` solo con este banco: 12 semillas sin errores. 147 estados dibujados en PC y en PSP: iguales a la vista.
+  - `pack_bee.py` da las mismas 82 hojas y el mismo `bee_sheets.h` que antes. De `pack_wally.py` solo se comparó la clase `Tables`.
+  - Casual, Dev y Live compilan sin avisos. PC con ASan y UBSan: tres peleas y una derrota sin errores. `cargo test --release`: 960 bien y las 7 que leen trazas de Steam que no tenía aquí, igual que antes; 25/25 del pirata, tres nuevas.
+- Estado: integrado en `main` (este commit). Para probar en consola: `ConsolaPSP/prueba-pirate-20261225/tarjeta` (EBOOT Dev con `ajustes-dev.patch`; trae también la Baronesa, Djimmi, Wally, Grim y la abeja) y `respaldo-fuentes-antes.tgz` al lado. No se tocó `E:\`.
+- Pendiente: probarlo en la PSP-1000 (el simulador y PPSSPP no miden el GE ni la tarjeta reales) y oír los niveles de sonido. Simple solo se probó en el simulador. `build_pc.bat`. El instalador no conoce estos archivos. Las frases de la tarjeta están en inglés: faltan en `recetas/textos`. En `ajustes-dev.patch` ya no entra el trozo del título del EBOOT (`Makefile`); el resto sí.
+
 ## 2026-12-25 15:35 · Claude · Rumor Honeybottoms: segunda pasada, contra las trazas y en PPSSPP
 - Pedido de Yisus: «dale otra pasadita».
 - Qué se corrige en PC y PSP:

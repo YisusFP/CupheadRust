@@ -93,3 +93,20 @@ fn a_gun_bullet_dies_on_the_player_and_leaves_its_burst() {
     assert_eq!((v.bullets[0].kind, v.fx[0].kind), (0, u32::from(fx::FX_BULLET_DIE)));
     assert!(!hits_player(&mut s, 0.0, -100.0, 25.0, 52.5));
 }
+
+/// `CupheadLevelCamera.Shake`: el barril (8), la mordida (12), la tinta (4), el despegue (15) y el laser (2 mientras dura).
+#[test]
+fn the_camera_shakes_with_the_heavy_hits() {
+    let mut s = start(DIFF_NORMAL, 4);
+    let g = game(&mut s);
+    (g.boat.stage, g.boat.fly_t) = (boat::BOAT_LAUNCH, 7);
+    play(&mut s);
+    assert_eq!(s.shake_amount, 15.0);
+    let mut s = start(DIFF_NORMAL, 4);
+    let g = game(&mut s);
+    (g.boat.stage, g.boat.beam_t, g.boat.fly_t) = (boat::BOAT_BEAM, 20, 100);
+    for _ in 0..40 {
+        play(&mut s);
+    }
+    assert!(s.shake_amount == 2.0 && s.shake_timer < 0.05, "{} {}", s.shake_amount, s.shake_timer);
+}

@@ -15,6 +15,7 @@ things of its own:
 Writes bee_atlas_N.gu, bee_bg_atlas_N.gu and bee_sheets.h. Clips are the ones in shared/bee_atlas.h and
 shared/bee_bg_atlas.h; `parts` says where the pieces of each frame are.
 """
+from functools import partial
 from pathlib import Path
 import re
 import sys
@@ -77,6 +78,8 @@ EVERY_OTHER = {"HoneyB", "HoneyAMul", "HoneyAScr"}  # La miel es suave: a 12 por
 
 
 class BeeAtlas(Atlas):
+    thin = EVERY_OTHER
+
     def __init__(self, stem):
         super().__init__(stem)
         found = re.search(r"clip_scale\[\] = \{([^}]+)\}", self.rest)
@@ -88,6 +91,29 @@ class BeeAtlas(Atlas):
             with Image.open(ROOT / "assets" / f"{self.stem}_{number}.qoi") as image:
                 self.cache[number] = image.convert("RGBA")
         return self.cache[number]
+
+    def neutral(self, name):
+        """What the empty part of a blend layer is worth. None: ordinary alpha."""
+        return NEUTRAL.get(name[-3:]) if self.stem == "bee_bg_atlas" else None
+
+    def drawings(self, name):
+        """The frames of a clip as (key, image, ox, oy, w, h), in scene pixels. None for a blank one."""
+        clip = self.names.index(name)
+        start, count = self.clips[clip][:2]
+        scale = self.scale[clip]
+        for row in self.frames[start:start + count:2 if name in self.thin else 1]:
+            page, x, y, w, h, ox, oy = row
+            if not w:
+                yield None
+                continue
+            yield ((page, x, y, w, h, scale), partial(self.image, row, scale), round(ox * scale), round(oy * scale),
+                   round(w * scale), round(h * scale))
+
+    def image(self, row, scale):
+        piece = self.page(row[0]).crop((row[1], row[2], row[1] + row[3], row[2] + row[4]))
+        if scale == 1:
+            return piece
+        return piece.resize((round(row[3] * scale), round(row[4] * scale)), Image.Resampling.LANCZOS)
 
 
 def up(value, step):
@@ -108,33 +134,14 @@ def cut(image, neutral, unit):
     padded = np.empty((small.shape[0] + 2, small.shape[1] + 2, 4), np.uint8)
     padded[:] = blank
     padded[1:-1, 1:-1] = small
+    if image.info.get("wraps"):  # It repeats sideways: past each edge comes the other one.
+        padded[1:-1, 0], padded[1:-1, -1] = small[:, -1], small[:, 0]
     pack_baroness.UNIT = unit
     return [Piece(padded, cell, (w, h)) for cell in whole_pieces(ink)]
 
 
-def drawings(atlas, name):
-    """The frames of a clip as (key, image, ox, oy), in scene pixels. None for a blank one."""
-    clip = atlas.names.index(name)
-    start, count = atlas.clips[clip][:2]
-    scale = atlas.scale[clip]
-    for row in atlas.frames[start:start + count:2 if name in EVERY_OTHER else 1]:
-        page, x, y, w, h, ox, oy = row
-        if not w:
-            yield None
-            continue
-        key = (page, x, y, w, h, scale)
-
-        def image(row=row):
-            piece = atlas.page(row[0]).crop((row[1], row[2], row[1] + row[3], row[2] + row[4]))
-            if scale == 1:
-                return piece
-            return piece.resize((round(row[3] * scale), round(row[4] * scale)), Image.Resampling.LANCZOS)
-
-        yield key, image, round(ox * scale), round(oy * scale), round(w * scale), round(h * scale)
-
-
-def pack(atlas, sets, space, out):
-    """`sets`: (lines, unit). Sheets of different units are never shared."""
+def pack(atlas, sets, space, out, tab=None):
+    """`sets`: (lines, unit). Sheets of different units are never shared. `tab`: pack_wally.Tables for the long ones."""
     listed = [line for groups, _ in sets for line in groups.strip().splitlines()]
     named = [n for line in listed for n in re.split(r"[\s+]+", line)]
     assert sorted(named) == sorted(atlas.names), sorted(set(atlas.names) ^ set(named))
@@ -148,7 +155,7 @@ def pack(atlas, sets, space, out):
             steps = []
             for item in line.split():
                 names = item.split("+")
-                lists = [list(drawings(atlas, n)) for n in names]
+                lists = [list(atlas.drawings(n)) for n in names]
                 for n, entries in zip(names, lists):
                     frames_of[n] = entries
                 for i in range(max(map(len, lists))):
@@ -157,8 +164,7 @@ def pack(atlas, sets, space, out):
                             continue
                         key, image = entries[i][:2]
                         if key not in where:
-                            neutral = NEUTRAL.get(n[-3:]) if space == "bee_bg" else None
-                            where[key] = cut(image(), neutral, unit)
+                            where[key] = cut(image(), atlas.neutral(n), unit)
                             steps.append(where[key])
             area = sum(p.tw * p.th for pieces in steps for p in pieces)
             made = fill(steps, loose, area > 2 * SIDE * SIDE)
@@ -178,7 +184,7 @@ def pack(atlas, sets, space, out):
     frames, clips = [], []
     for name, (start, count, fps, loop) in zip(atlas.names, atlas.clips):
         entries = frames_of[name]
-        if name in EVERY_OTHER:
+        if name in atlas.thin:
             fps = f"{float(fps.rstrip('f')) / 2:.5f}f"
         clips.append((len(frames), len(entries), fps, loop))
         for entry in entries:
@@ -199,6 +205,9 @@ def pack(atlas, sets, space, out):
     assert len(parts) < 65536 and len(sheets) < 256
 
     def table(kind, name, rows, each):
+        if tab and kind != "float":
+            tab.add(space, kind, name, [tuple(map(int, re.findall(r"-?\d+", str(row)))) for row in rows])
+            return ""
         return f"inline constexpr {kind} {name}[] = {{\n" + "".join(
             ",".join(map(str, rows[i:i + each])) + ",\n" for i in range(0, len(rows), each)) + "};\n"
 
@@ -209,7 +218,7 @@ def pack(atlas, sets, space, out):
     body += "".join(f"{{{a},{b},{fps},{loop}}}, // {n}\n" for (a, b, fps, loop), n in zip(clips, atlas.names)) + "};\n"
     body += table("SpriteFrame", "frames", frames, 5)
     body += table("SpritePart", "parts", parts, 4) + table("uint16_t", "first", first, 24)
-    if space == "bee_bg":
+    if space != "bee_art":  # Everything is in scene pixels already.
         body += table("float", "clip_scale", ["1.f"] * len(atlas.names), 24)
     full = sum(p.tw * p.th for s in sheets for p, _, _ in s.items) / (SIDE * SIDE * len(sheets))
     print(f"{atlas.stem}: {len(sheets)} hojas, {full:.0%} ocupado, {len(parts)} piezas para {len(where)} dibujos", flush=True)

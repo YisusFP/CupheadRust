@@ -1,11 +1,19 @@
 // Captain Brineybeard (LEVEL_PIRATE) en PC. Aqui van el escenario y el orden de dibujo, el mismo de Unity: capas
 // Background, Default, Enemies, Player, Projectiles, Effects y Foreground, y dentro de cada una su sortingOrder.
 #include "explo_atlas.h"
-#include "pirate_bg_atlas.h"
 #include "render_pirate_cast.h"
 
 namespace
 {
+constexpr float EDGE = 660.f; // media pantalla mas lo que se mueve la camara
+#ifdef __PSP__
+constexpr float OVERLAP = 0; // las nubes miden una vuelta justa
+constexpr float SPILL = 1.f; // sus hojas ya vienen estiradas (platforms/psp/pack_pirate.py)
+#else
+constexpr float OVERLAP = 1.f;
+constexpr float SPILL = 1.04f;
+#endif
+
 float level_clock(const GameState &s) { return s.world_time + std::max(0.f, s.win_timer - WIN_KO_LEN); }
 
 // Entre dos cuadros de la simulacion: lo que se mueve se dibuja donde toca a esta altura del cuadro.
@@ -46,12 +54,19 @@ struct Stage
     void draw(int clip, float x, float y, float t) const { art.at(clip, x, y, pirate_bg::clip_scale[clip], t); }
     void loop(int clip, float x, float y) const { draw(clip, x, y, clock); }
 
+    // El agua mide casi justo lo que la pantalla: se estira un poco para que no asome el borde cuando tiembla.
+    void water(int clip, float y) const
+    {
+        const float scale = pirate_bg::clip_scale[clip];
+        art.at(clip, 0, y, scale * SPILL, clock, false, 0, scale);
+    }
+
     // `ScrollingSprite`: corre a la izquierda y se repite con su propio ancho.
     void cloud(int clip, float y, float speed) const
     {
         const SpriteFrame &f = art.frames[art.clips[clip].start];
-        const float width = f.w * pirate_bg::clip_scale[clip] - 1.f;
-        for (float x = -640.f - std::fmod(clock * speed, width); x < 640.f; x += width) loop(clip, x, y);
+        const float width = f.w * pirate_bg::clip_scale[clip] - OVERLAP;
+        for (float x = -EDGE - std::fmod(clock * speed, width); x < EDGE; x += width) loop(clip, x, y);
     }
 
     void behind() const
@@ -112,17 +127,28 @@ void draw_pirate_world(SDL_Renderer *r, const GameState &s, const Assets &assets
 
     isle2::Art art{r, assets.isle2, pirate_art::clips, pirate_art::frames, now};
     art.hit_tint = true;
-    const Stage stage{isle2::Art{r, assets.isle2_bg, pirate_bg::clips, pirate_bg::frames, now}, now};
+    isle2::Art back{r, assets.isle2_bg, pirate_bg::clips, pirate_bg::frames, now};
+#ifdef __PSP__
+    art.parts = pirate_art::parts, art.first = pirate_art::first;
+    back.parts = pirate_bg::parts, back.first = pirate_bg::first;
+#endif
+    const Stage stage{back, now};
     const pirate_cast::Cast cast{art, s, v, now, s.enemy.hit_flash > .083f};
     using namespace pirate_bg;
 
-    // Background
+    // Background (el cielo llega justo al borde: si la camara tiembla hacia arriba, sigue su color)
+    if (g_cam_y > 0)
+    {
+        SDL_SetRenderDrawColor(r, 187, 227, 234, 255);
+        const SDL_Rect sky{0, 0, 1280, 16};
+        SDL_RenderFillRect(r, &sky);
+    }
     stage.behind();
     falling_pirate(cast);
-    stage.loop(WaterD, 0, -195.5f);
-    stage.loop(WaterC, 0, -261.7f);
+    stage.water(WaterD, -195.5f);
+    stage.water(WaterC, -261.7f);
     cast.fin();
-    stage.loop(WaterB, 0, -416.5f);
+    stage.water(WaterB, -416.5f);
     cast.squid();
     stage.loop(DockBack, -876.f, -390.f);
 
@@ -152,11 +178,12 @@ void draw_pirate_world(SDL_Renderer *r, const GameState &s, const Assets &assets
     cast.dogs();
     cast.barrel();
     cast.shots();
+    cast.effects(true);
     draw_bullets(r, s, assets.cuphead);
 
     // Effects
     cast.shark_splash();
-    cast.effects();
+    cast.effects(false);
     draw_vfx(r, s, assets, false);
     explosions(r, s, assets);
 
@@ -164,7 +191,7 @@ void draw_pirate_world(SDL_Renderer *r, const GameState &s, const Assets &assets
     stage.loop(DockFront, -876.f, -390.f);
     if (v.scope_t && v.scope_t < 125)
         cast.draw(pirate_art::Scope, 440.f, -347.f, pirate_cast::secs(float(v.scope_t - 1)));
-    stage.loop(WaterA, 0, -395.5f);
+    stage.water(WaterA, -395.5f);
     // la tinta: la pantalla entera manchada, con la opacidad que lleve
     if (v.ink > .01f)
     {
@@ -173,7 +200,7 @@ void draw_pirate_world(SDL_Renderer *r, const GameState &s, const Assets &assets
         if (tex)
         {
             SDL_SetTextureAlphaMod(tex, Uint8(255.f * std::min(1.f, v.ink)));
-            cast.draw(clip, 0, 0, 0);
+            art.at(clip, 0, 0, pirate_art::clip_scale[clip] * SPILL, 0);
             SDL_SetTextureAlphaMod(tex, 255);
         }
     }

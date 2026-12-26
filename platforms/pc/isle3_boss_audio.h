@@ -1,6 +1,7 @@
 #pragma once
 #include "audio_internal.h"
 #include "isle3_boss_sfx.h"
+#include "pirate_audio.h"
 #include <bitset>
 #include <cmath>
 
@@ -63,47 +64,12 @@ struct Memory
 
     void captain(Events &e, const PirateView &a, const PirateView &b)
     {
-        using namespace pirate;
         select(pirate::groups, pirate::takes);
-        auto frame = [&](int c, unsigned tick) {
-            return b.pirate_clip == unsigned(c) && b.pirate_clip_t >= tick &&
-                   (time < 0 || a.pirate_clip != b.pirate_clip || a.pirate_clip_t < tick);
-        };
-        // gunner::P_*, silbido de entrada y dos vueltas.
-        e.cue(Laugh, frame(1,0));
-        e.cue(GunStart, frame(2,40));
-        e.cue(GunShoot, frame(4,15));
-        e.cue(GunEnd, frame(5,0));
-        e.cue(PirateFoot, frame(6,53));
-        e.cue(Whistle, frame(6,68) || frame(6,105));
-        e.cue(BarrelDropAttack, b.barrel_stage == 1 && a.barrel_stage != 1);
-        e.cue(ShipCannonChew, crosses(a.cannon_t,b.cannon_t,18));
-        e.cue(ShipCannonFire, crosses(a.cannon_t,b.cannon_t,88));
-        e.cue(PeriscopeWarning, b.scope_t && !a.scope_t);
-        e.cue(SharkWarning, b.shark_stage == 1 && a.shark_stage != 1);
-        e.cue(SharkAttack, b.shark_stage == 2 && a.shark_stage != 2);
-        e.loop(SharkExitNormalLoop, b.shark_stage == 3);
-        e.cue(SquidEnter, b.squid_stage == 1 && a.squid_stage != 1);
-        e.loop(SquidAttackLoop, b.squid_stage == 2);
-        e.cue(SquidExit, b.squid_stage == 3 && a.squid_stage != 3);
-        e.cue(SquidDeath, b.squid_stage == 4 && a.squid_stage != 4);
-        e.cue(SquidBlackoutScreen, b.ink > 0 && a.ink <= 0);
-        for (size_t i=0; i<PIRATE_N_BLOBS; ++i)
-            e.cue(SquidAttackPop, b.blobs[i].kind && !a.blobs[i].kind);
-        for (size_t i=0; i<PIRATE_N_DOGS; ++i)
-        {
-            const auto &d=b.dogs[i], &old=a.dogs[i];
-            if (old.stage == d.stage) continue;
-            e.cue(DogfishJump, d.stage == 1);
-            e.cue(DogfishSlide, d.stage == 2);
-            e.cue(DogfishDeathPoof, d.stage == 3);
-            e.cue(DogfishDeathFlap, d.stage == 3);
-        }
-        e.cue(FallDeath, a.pirate_present && !b.pirate_present && b.boat_stage);
-        e.cue(BoatTransform, !a.boat_stage && b.boat_stage);
-        for (size_t i=0; i<PIRATE_N_SHOTS; ++i)
-            e.cue(ShipUvulaShoot, b.shots[i].kind && !a.shots[i].kind);
-        e.cue(ShipBeamFire, b.boat_stage == 7 && a.boat_stage != 7);
+        const auto heard = pirate_audio::listen(a, b, time < 0);
+        const auto mask = [](uint64_t bits) { return Mask(static_cast<unsigned long long>(bits)); };
+        e.play |= mask(heard.play);
+        e.loops |= mask(heard.loops);
+        e.stop |= mask(heard.stop);
     }
 
     void werner(Events &e, const MouseView &a, const MouseView &b)

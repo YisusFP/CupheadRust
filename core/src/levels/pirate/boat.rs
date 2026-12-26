@@ -102,6 +102,11 @@ impl BoatState {
         self.fly_t >= LAUNCH_AT
     }
 
+    /// El pirata sale volando en este cuadro.
+    pub fn launches(&self) -> bool {
+        self.fly_t == LAUNCH_AT
+    }
+
     /// Cuanto se ha elevado el pirata al salir volando; `None` cuando ya no esta.
     pub fn pirate_lift(&self) -> Option<f32> {
         let t = self.fly_t.saturating_sub(LAUNCH_AT);

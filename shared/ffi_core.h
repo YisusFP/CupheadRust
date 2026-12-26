@@ -1962,8 +1962,9 @@ struct PirateShot
     float x;
     float y;
     uint32_t kind;
+    uint32_t skin; // cual de los tres dibujos lleva
 };
-static_assert(sizeof(PirateShot) == 12, "FFI PirateShot size mismatch");
+static_assert(sizeof(PirateShot) == 16, "FFI PirateShot size mismatch");
 
 struct PirateDog
 {
@@ -2019,6 +2020,7 @@ struct PirateView
     uint32_t beam_end_t;
     uint32_t shark_hurry;
     float shark_root;
+    uint32_t coming; // 1 pulpo, 2 tiburon, 3 perros, 4 el barco, 0 nada
     PirateDog dogs[PIRATE_N_DOGS];
     PirateShot bullets[PIRATE_N_BULLETS];
     PirateShot balls[PIRATE_N_BALLS];
@@ -2026,7 +2028,7 @@ struct PirateView
     PirateShot blobs[PIRATE_N_BLOBS];
     PirateFxView fx[PIRATE_N_FX];
 };
-static_assert(sizeof(PirateView) == 1532, "FFI PirateView size mismatch");
+static_assert(sizeof(PirateView) == 1704, "FFI PirateView size mismatch");
 
 // --- Werner Werman (core/src/levels/mouse/view.rs) ---
 constexpr size_t MOUSE_MAX_PIECES = 82;

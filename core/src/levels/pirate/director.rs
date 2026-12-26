@@ -68,6 +68,21 @@ impl Director {
         list.get(self.at as usize).copied().unwrap_or(0)
     }
 
+    /// Lo que sigue despues de la pistola, para cargarlo a tiempo: b'Q' pulpo, b'H' tiburon, b'D' perros, b'B' barco,
+    /// 0 si no se sabe. Durante el silbido y la visita es la criatura en curso.
+    pub fn coming(&self, props: &Props) -> u8 {
+        match self.step {
+            SQUID_SPAWN | SQUID_WATCH => return b'Q',
+            SHARK_SPAWN | SHARK_WATCH => return b'H',
+            SCOPE_IN | DOG_SPAWN | DOG_END => return b'D',
+            STOPPED => return 0,
+            _ => {}
+        }
+        let Some(list) = props.states[self.state as usize].lists.get(self.list as usize) else { return 0 };
+        let next = (1..=list.len()).map(|i| list[(self.at as usize + i) % list.len()]);
+        next.into_iter().find(|&p| p != b'P').unwrap_or(0)
+    }
+
     fn then(&mut self, step: u8, wait: u16) {
         (self.step, self.wait) = (step, wait);
     }

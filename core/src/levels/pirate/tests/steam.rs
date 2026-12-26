@@ -258,3 +258,38 @@ fn the_cannon_fires_and_flies_like_in_steam() {
     }
     near((fired.unwrap() - anim.unwrap()) as f32, 88.0, 0.1, "FireCannon");
 }
+
+/// A: el ultimo tiro suena en f518 y la pistola se guarda en f530 (B: f491 y f501); el tiro no corta su animacion.
+#[test]
+fn the_gun_is_put_away_after_the_last_shot_ends() {
+    let mut s = start(DIFF_NORMAL, 1);
+    let g = game(&mut s);
+    g.gunner.fire_gun();
+    g.gunner.end_gun();
+    let mut fired = 0;
+    for f in 1..60 {
+        let g = game(&mut s);
+        g.step_gunner((0.0, -100.0), DT);
+        if fired == 0 && g.gunner.bullets.used() > 0 {
+            fired = f;
+        }
+        if g.gunner.clip == gunner::P_GUN_END {
+            assert!((9..=12).contains(&(f - fired)), "disparo en {fired}, guarda en {f}");
+            return;
+        }
+    }
+    panic!("no guardo la pistola");
+}
+
+/// A: `whistle_start` en f701 y otra vez quieto en f851, en los ocho silbidos.
+#[test]
+fn a_whistle_lasts_150_frames() {
+    let mut s = start(DIFF_NORMAL, 1);
+    game(&mut s).gunner.whistle(3);
+    let n = (1..400).find(|_| {
+        let g = game(&mut s);
+        g.step_gunner((0.0, -100.0), DT);
+        g.gunner.clip == gunner::P_IDLE
+    });
+    assert_eq!(n, Some(150));
+}

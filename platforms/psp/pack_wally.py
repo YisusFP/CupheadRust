@@ -132,11 +132,11 @@ def clip_table(name, clips, notes=None):
 
 
 class Tables:
-    """wally.tab and the pointers to each of its tables."""
+    """`name`.tab, which is only in memory during its level, and the pointers to each of its tables."""
     KINDS = {"SpriteFrame": "<Bx6h", "SpritePart": "<BB6h", "uint16_t": "<H"}
 
-    def __init__(self):
-        self.data, self.lines = b"", []
+    def __init__(self, name="wally"):
+        self.name, self.data, self.lines = name, b"", []
 
     def add(self, space, kind, name, rows):
         rows = [r if isinstance(r, tuple) else (r,) for r in rows]
@@ -147,8 +147,8 @@ class Tables:
         return "".join(f"inline const {kind}* {name};\n" for s, kind, name, _ in self.lines if s == space)
 
     def text(self):
-        body = f"namespace wally_tab {{\nconstexpr unsigned bytes = {len(self.data)};\n"
-        body += "// Reparte la memoria donde se leyo assets/wally.tab.\ninline void use(const unsigned char* at) {\n"
+        body = f"namespace {self.name}_tab {{\nconstexpr unsigned bytes = {len(self.data)};\n"
+        body += f"// Reparte la memoria donde se leyo assets/{self.name}.tab.\ninline void use(const unsigned char* at) {{\n"
         body += "".join(f"    {s}::{name} = reinterpret_cast<const {kind}*>(at + {offset});\n"
                         for s, kind, name, offset in self.lines)
         return body + "}\n}\n"

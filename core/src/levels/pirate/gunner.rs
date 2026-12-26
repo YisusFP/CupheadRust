@@ -37,6 +37,8 @@ pub(super) struct Gunner {
     /// Cuadros para que la pistola dispare (0 = no hay tiro en camino).
     shoot_in: u16,
     shot: u8,
+    /// `OnGunEnd` espera a que acabe el disparo.
+    ending: bool,
     /// Ondas que lanza el silbido en curso.
     whistles: u8,
     pub bullets: Pool<Proj, N_BULLETS>,
@@ -57,12 +59,12 @@ impl Gunner {
     }
 
     pub fn whistle(&mut self, waves: u8) {
-        self.whistles = waves;
+        (self.whistles, self.ending) = (waves, false);
         self.play(P_WHISTLE);
     }
 
     pub fn start_gun(&mut self, shot: u8) {
-        self.shot = shot;
+        (self.shot, self.ending) = (shot, false);
         self.play(P_GUN_START);
     }
 
@@ -72,7 +74,7 @@ impl Gunner {
     }
 
     pub fn end_gun(&mut self) {
-        self.play(P_GUN_END);
+        self.ending = true;
     }
 
     fn step_clip(&mut self) {
@@ -81,12 +83,15 @@ impl Gunner {
             P_LAUGH => (193, P_IDLE),
             P_GUN_START => (70, P_GUN),
             P_SHOOT => (25, P_GUN),
+            // Steam 223312: el ultimo tiro termina su animacion (f502) y la pistola se guarda en f530
+            P_GUN if self.ending => (2, P_GUN_END),
             P_GUN_END => (50, P_IDLE),
-            // whistle_start, dos vueltas de whistle_loop y whistle_end
-            P_WHISTLE => (184, P_IDLE),
+            // whistle_start, una vuelta de whistle_loop y whistle_end (Steam 223312: f701 a f851)
+            P_WHISTLE => (150, P_IDLE),
             _ => return,
         };
         if self.clip_t >= len {
+            self.ending &= next != P_GUN_END;
             self.play(next);
         }
     }
@@ -131,7 +136,9 @@ impl PirateState {
                 let kind = if gun.shots[g.shot as usize % gun.shots.len()] == b'P' { 2 } else { 1 };
                 g.shot = (g.shot + 1) % gun.shots.len() as u8;
                 let (vx, vy) = (ux * gun.speed, uy * gun.speed);
-                g.bullets.add(Proj { kind, x, y, vx, vy, r: BULLET_R, ttl: 8.0, ..Proj::default() });
+                // `Variant` del animador: tres dibujos al azar
+                let tag = (fx::scramble(self.frame, 3) % 3) as u8;
+                g.bullets.add(Proj { kind, tag, x, y, vx, vy, r: BULLET_R, ttl: 8.0, ..Proj::default() });
                 born[1] = Some((fx::FX_MUZZLE, x, y));
             }
         }

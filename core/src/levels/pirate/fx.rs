@@ -57,14 +57,17 @@ impl Slot for Fx {
 }
 
 /// Numero barato y repetible para variantes y retardos (no altera el azar de la pelea).
-fn scramble(a: u32, b: u32) -> u32 {
+pub(super) fn scramble(a: u32, b: u32) -> u32 {
     let h = a.wrapping_mul(0x9e37_79b9) ^ b.wrapping_mul(0x85eb_ca6b);
     h ^ (h >> 15)
 }
 
 impl PirateState {
     pub(super) fn add_fx(&mut self, kind: u8, x: f32, y: f32) {
-        let variant = scramble(self.frame, x as i32 as u32 ^ u32::from(kind)) as u8;
+        self.add_fx_as(kind, x, y, scramble(self.frame, x as i32 as u32 ^ u32::from(kind)) as u8);
+    }
+
+    pub(super) fn add_fx_as(&mut self, kind: u8, x: f32, y: f32, variant: u8) {
         self.fx.add(Fx { x, y, kind, variant, t: 0 });
     }
 

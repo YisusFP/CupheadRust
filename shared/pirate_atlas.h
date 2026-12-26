@@ -3,7 +3,7 @@
 // tools/pack_pirate_atlas.py
 namespace pirate_art {
 constexpr int pages = 39;
-enum Clip { Idle, IdleB, IdleBP, IdleP, Laugh, WhistleStart, WhistleLoop, WhistleEnd, GunStart, GunStartTop, Gun, GunTop, Shoot, ShootTop, GunEnd, GunEndTop, Knockout, Fall, FallSplash, BoatIdle, BoatBlink, Cannon, EasyDeath, Cannonball, SmokeA, SmokeB, PinkA, PinkADie, PeaA, PeaADie, WhistleA, PinkB, PinkBDie, PeaB, PeaBDie, WhistleB, PinkC, PinkCDie, PeaC, PeaCDie, WhistleC, MuzzleA, MuzzleB, Barrel, BarrelFall, BarrelSmash, BarrelDown, BarrelUp, BarrelRise, BarrelSafe, BarrelReady, DustA, ChipsA, DustB, ChipsB, Fin, Bite, BiteEnd, Leave, LeaveHurt, SharkSplash, SquidEnter, SquidStart, SquidAttack, SquidDie, SquidExit, SquidSplashA, SquidSplashB, Blob, BlobDieA, BlobDieB, BlobDieC, BlobDieD, DogJump, DogSlide, DogDead, DogBoom, DogSplashA, DogSplashB, Scope, SplatLargeA, SplatLargeB, SplatLargeC, SplatSmallA, SplatSmallB, InkScreen, WinceStart, Wince, Transform, TransformSplash, Whale, Jaw, Uvula, UvulaShoot, BeamCharge, BeamDelay, BeamOpen, BeamHold, BeamClose, WhaleDeath, BeamGrow, Beam, BeamFade, BubbleGrow, Bubble, BubbleDie };
+enum Clip { Idle, IdleB, IdleBP, IdleP, Laugh, WhistleStart, WhistleLoop, WhistleEnd, GunStart, GunStartTop, Gun, GunTop, Shoot, ShootTop, GunEnd, GunEndTop, Knockout, Fall, FallSplash, BoatIdle, BoatBlink, Cannon, EasyDeath, Cannonball, SmokeA, SmokeB, PinkA, PinkADie, PeaA, PeaADie, WhistleA, PinkB, PinkBDie, PeaB, PeaBDie, WhistleB, PinkC, PinkCDie, PeaC, PeaCDie, WhistleC, MuzzleA, MuzzleB, Barrel, BarrelFall, BarrelSmash, BarrelDown, BarrelUp, BarrelRise, BarrelSafe, BarrelReady, DustA, ChipsA, DustB, ChipsB, Portrait, Fin, Bite, BiteEnd, Leave, LeaveHurt, SharkSplash, SquidEnter, SquidStart, SquidAttack, SquidDie, SquidExit, SquidSplashA, SquidSplashB, Blob, BlobDie, DogJump, DogSlide, DogDead, DogBoom, DogSplashA, DogSplashB, Scope, SplatLargeA, SplatLargeB, SplatLargeC, SplatSmallA, SplatSmallB, InkScreen, WinceStart, Wince, Transform, TransformSplash, Whale, Jaw, Uvula, UvulaShoot, BeamCharge, BeamDelay, BeamOpen, BeamHold, BeamClose, WhaleDeath, BeamGrow, Beam, BeamFade, BubbleGrow, Bubble, BubbleDie };
 static constexpr SpriteAnimDef clips[] = {
     {0, 17, 24.00000f, true}, // Idle
     {17, 17, 24.00000f, true}, // IdleB
@@ -60,57 +60,55 @@ static constexpr SpriteAnimDef clips[] = {
     {674, 12, 24.00000f, false}, // ChipsA
     {686, 23, 24.00000f, false}, // DustB
     {709, 12, 24.00000f, false}, // ChipsB
-    {721, 3, 24.00000f, true}, // Fin
-    {724, 16, 24.00000f, false}, // Bite
-    {740, 3, 24.00000f, false}, // BiteEnd
-    {743, 8, 24.00000f, true}, // Leave
-    {751, 8, 24.00000f, true}, // LeaveHurt
-    {759, 22, 24.00000f, false}, // SharkSplash
-    {781, 18, 24.00000f, false}, // SquidEnter
-    {799, 3, 24.00000f, false}, // SquidStart
-    {802, 16, 24.00000f, true}, // SquidAttack
-    {818, 22, 24.00000f, false}, // SquidDie
-    {840, 29, 24.00000f, false}, // SquidExit
-    {869, 13, 24.00000f, false}, // SquidSplashA
-    {882, 11, 24.00000f, false}, // SquidSplashB
-    {893, 36, 24.00000f, true}, // Blob
-    {929, 7, 24.00000f, false}, // BlobDieA
-    {936, 7, 24.00000f, false}, // BlobDieB
-    {943, 7, 24.00000f, false}, // BlobDieC
-    {950, 7, 24.00000f, false}, // BlobDieD
-    {957, 23, 24.00000f, false}, // DogJump
-    {980, 11, 24.00000f, true}, // DogSlide
-    {991, 8, 24.00000f, true}, // DogDead
-    {999, 10, 24.00000f, false}, // DogBoom
-    {1009, 11, 24.00000f, false}, // DogSplashA
-    {1020, 11, 24.00000f, false}, // DogSplashB
-    {1031, 50, 24.00000f, false}, // Scope
-    {1081, 16, 24.00000f, false}, // SplatLargeA
-    {1097, 20, 24.00000f, false}, // SplatLargeB
-    {1117, 16, 24.00000f, false}, // SplatLargeC
-    {1133, 9, 24.00000f, false}, // SplatSmallA
-    {1142, 10, 24.00000f, false}, // SplatSmallB
-    {1152, 1, 12.00000f, true}, // InkScreen
-    {1153, 1, 24.00000f, true}, // WinceStart
-    {1154, 8, 24.00000f, true}, // Wince
-    {1162, 64, 24.00000f, false}, // Transform
-    {1226, 64, 24.00000f, false}, // TransformSplash
-    {1290, 22, 24.00000f, true}, // Whale
-    {1312, 22, 24.00000f, true}, // Jaw
-    {1334, 21, 24.00000f, true}, // Uvula
-    {1355, 13, 24.00000f, false}, // UvulaShoot
-    {1368, 6, 24.00000f, false}, // BeamCharge
-    {1374, 3, 24.00000f, true}, // BeamDelay
-    {1377, 6, 24.00000f, false}, // BeamOpen
-    {1383, 4, 24.00000f, true}, // BeamHold
-    {1387, 1, 24.00000f, false}, // BeamClose
-    {1388, 22, 24.00000f, true}, // WhaleDeath
-    {1410, 3, 24.00000f, false}, // BeamGrow
-    {1413, 4, 24.00000f, true}, // Beam
-    {1417, 3, 24.00000f, false}, // BeamFade
-    {1420, 3, 24.00000f, false}, // BubbleGrow
-    {1423, 13, 24.00000f, true}, // Bubble
-    {1436, 5, 24.00000f, false}, // BubbleDie
+    {721, 2, 12.00000f, true}, // Portrait
+    {723, 3, 24.00000f, true}, // Fin
+    {726, 16, 24.00000f, false}, // Bite
+    {742, 3, 24.00000f, false}, // BiteEnd
+    {745, 8, 24.00000f, true}, // Leave
+    {753, 8, 24.00000f, true}, // LeaveHurt
+    {761, 22, 24.00000f, false}, // SharkSplash
+    {783, 18, 24.00000f, false}, // SquidEnter
+    {801, 3, 24.00000f, false}, // SquidStart
+    {804, 16, 24.00000f, true}, // SquidAttack
+    {820, 22, 24.00000f, false}, // SquidDie
+    {842, 29, 24.00000f, false}, // SquidExit
+    {871, 13, 24.00000f, false}, // SquidSplashA
+    {884, 11, 24.00000f, false}, // SquidSplashB
+    {895, 36, 24.00000f, true}, // Blob
+    {931, 7, 24.00000f, false}, // BlobDie
+    {938, 23, 24.00000f, false}, // DogJump
+    {961, 11, 24.00000f, true}, // DogSlide
+    {972, 8, 24.00000f, true}, // DogDead
+    {980, 10, 24.00000f, false}, // DogBoom
+    {990, 11, 24.00000f, false}, // DogSplashA
+    {1001, 11, 24.00000f, false}, // DogSplashB
+    {1012, 50, 24.00000f, false}, // Scope
+    {1062, 16, 24.00000f, false}, // SplatLargeA
+    {1078, 20, 24.00000f, false}, // SplatLargeB
+    {1098, 16, 24.00000f, false}, // SplatLargeC
+    {1114, 9, 24.00000f, false}, // SplatSmallA
+    {1123, 10, 24.00000f, false}, // SplatSmallB
+    {1133, 1, 12.00000f, true}, // InkScreen
+    {1134, 1, 24.00000f, true}, // WinceStart
+    {1135, 8, 24.00000f, true}, // Wince
+    {1143, 64, 24.00000f, false}, // Transform
+    {1207, 64, 24.00000f, false}, // TransformSplash
+    {1271, 22, 24.00000f, true}, // Whale
+    {1293, 22, 24.00000f, true}, // Jaw
+    {1315, 21, 24.00000f, true}, // Uvula
+    {1336, 13, 24.00000f, false}, // UvulaShoot
+    {1349, 6, 24.00000f, false}, // BeamCharge
+    {1355, 3, 24.00000f, true}, // BeamDelay
+    {1358, 6, 24.00000f, false}, // BeamOpen
+    {1364, 4, 24.00000f, true}, // BeamHold
+    {1368, 1, 24.00000f, false}, // BeamClose
+    {1369, 22, 24.00000f, true}, // WhaleDeath
+    {1391, 3, 24.00000f, false}, // BeamGrow
+    {1394, 4, 24.00000f, true}, // Beam
+    {1398, 3, 24.00000f, false}, // BeamFade
+    {1401, 3, 24.00000f, false}, // BubbleGrow
+    {1404, 13, 24.00000f, true}, // Bubble
+    {1417, 5, 24.00000f, false}, // BubbleDie
 };
 static constexpr SpriteFrame frames[] = {
     { 12, 1589, 1507, 393, 371, -349, -361 }, // pirate_idle_0001
@@ -472,7 +470,7 @@ static constexpr SpriteFrame frames[] = {
     { 7, 1879, 590, 111, 120, -50, -58 }, // pirate_death_0004
     { 1, 1050, 1781, 124, 64, -61, 18 }, // pirate_death_splash_0001
     { 6, 1880, 1623, 164, 84, -73, 0 }, // pirate_death_splash_0002
-    { 15, 236, 1231, 185, 112, -91, -27 }, // pirate_death_splash_0003
+    { 15, 1639, 996, 185, 112, -91, -27 }, // pirate_death_splash_0003
     { 13, 1194, 1868, 220, 129, -107, -42 }, // pirate_death_splash_0004
     { 13, 944, 1868, 248, 143, -125, -59 }, // pirate_death_splash_0005
     { 9, 1775, 1844, 270, 150, -138, -67 }, // pirate_death_splash_0006
@@ -544,14 +542,14 @@ static constexpr SpriteFrame frames[] = {
     { 5, 944, 2, 510, 516, -125, -233 }, // pirate_boat_wince_0007
     { 4, 1058, 695, 524, 519, -122, -231 }, // pirate_boat_wince_0008
     { 1, 1249, 1114, 514, 658, -121, -371 }, // pirate_boat_wince_0009
-    { 15, 638, 1206, 190, 96, -49, -50 }, // pirate_boatCannonball_0001
+    { 15, 646, 1223, 190, 96, -49, -50 }, // pirate_boatCannonball_0001
     { 8, 1868, 982, 178, 95, -51, -51 }, // pirate_boatCannonball_0002
     { 13, 1620, 1868, 195, 99, -53, -52 }, // pirate_boatCannonball_0003
     { 13, 1817, 1868, 195, 99, -53, -51 }, // pirate_boatCannonball_0004
     { 0, 1969, 1093, 61, 87, -87, -31 }, // pirate_CannonDust_A_0001
     { 7, 1874, 1921, 137, 120, -187, -46 }, // pirate_CannonDust_A_0002
-    { 15, 1421, 974, 192, 136, -249, -66 }, // pirate_CannonDust_A_0003
-    { 15, 236, 1043, 201, 186, -306, -79 }, // pirate_CannonDust_A_0004
+    { 15, 1445, 974, 192, 136, -249, -66 }, // pirate_CannonDust_A_0003
+    { 15, 236, 1242, 201, 186, -306, -79 }, // pirate_CannonDust_A_0004
     { 15, 1739, 752, 232, 242, -348, -105 }, // pirate_CannonDust_A_0005
     { 14, 677, 1108, 247, 264, -416, -115 }, // pirate_CannonDust_A_0006
     { 14, 1805, 1060, 233, 296, -456, -138 }, // pirate_CannonDust_A_0007
@@ -560,12 +558,12 @@ static constexpr SpriteFrame frames[] = {
     { 15, 1794, 507, 201, 243, -501, -122 }, // pirate_CannonDust_A_0010
     { 10, 1675, 1809, 331, 217, -504, -114 }, // pirate_CannonDust_A_0011
     { 6, 1884, 1413, 133, 208, -468, -114 }, // pirate_CannonDust_A_0012
-    { 15, 1246, 974, 173, 193, -467, -111 }, // pirate_CannonDust_A_0013
+    { 15, 1270, 974, 173, 193, -467, -111 }, // pirate_CannonDust_A_0013
     { 1, 1765, 1515, 94, 127, -469, -46 }, // pirate_CannonDust_A_0014
     { 0, 1969, 1182, 59, 87, -87, -28 }, // pirate_CannonDust_B_0001
     { 7, 1886, 107, 136, 116, -188, -48 }, // pirate_CannonDust_B_0002
-    { 15, 895, 1139, 191, 136, -251, -46 }, // pirate_CannonDust_B_0003
-    { 15, 439, 1043, 197, 182, -306, -85 }, // pirate_CannonDust_B_0004
+    { 15, 912, 1159, 191, 136, -251, -46 }, // pirate_CannonDust_B_0003
+    { 15, 2, 1269, 197, 182, -306, -85 }, // pirate_CannonDust_B_0004
     { 15, 2, 1026, 232, 241, -348, -117 }, // pirate_CannonDust_B_0005
     { 14, 1786, 1752, 249, 266, -419, -134 }, // pirate_CannonDust_B_0006
     { 14, 1805, 1358, 235, 295, -458, -146 }, // pirate_CannonDust_B_0007
@@ -597,7 +595,7 @@ static constexpr SpriteFrame frames[] = {
     { 1, 670, 1781, 378, 48, -368, -25 }, // whistleFX_A_0001
     { 3, 1908, 1951, 121, 73, -134, -38 }, // whistleFX_A_0002
     { 3, 887, 1327, 185, 82, -190, -50 }, // whistleFX_A_0003
-    { 15, 2, 1269, 179, 100, -231, -70 }, // whistleFX_A_0004
+    { 15, 1826, 996, 179, 100, -231, -70 }, // whistleFX_A_0004
     { 1, 487, 1477, 180, 108, -277, -73 }, // whistleFX_A_0005
     { 0, 1885, 694, 154, 103, -298, -70 }, // whistleFX_A_0006
     { 7, 1874, 1815, 168, 104, -345, -69 }, // whistleFX_A_0007
@@ -632,9 +630,9 @@ static constexpr SpriteFrame frames[] = {
     { 13, 2, 1922, 201, 88, -203, -65 }, // whistleFX_B_0003
     { 12, 1277, 1904, 242, 103, -293, -79 }, // whistleFX_B_0004
     { 13, 1416, 1868, 202, 131, -296, -108 }, // whistleFX_B_0005
-    { 15, 183, 1345, 177, 138, -317, -112 }, // whistleFX_B_0006
+    { 15, 1826, 1098, 177, 138, -317, -112 }, // whistleFX_B_0006
     { 6, 1880, 1860, 144, 146, -336, -122 }, // whistleFX_B_0007
-    { 15, 439, 1227, 186, 150, -416, -124 }, // whistleFX_B_0008
+    { 15, 439, 1245, 186, 150, -416, -124 }, // whistleFX_B_0008
     { 6, 1880, 1709, 158, 149, -390, -122 }, // whistleFX_B_0009
     { 5, 1898, 1348, 143, 155, -387, -129 }, // whistleFX_B_0010
     { 2, 349, 1947, 256, 87, -390, -61 }, // whistleFX_B_0011
@@ -787,7 +785,7 @@ static constexpr SpriteFrame frames[] = {
     { 4, 1417, 1931, 428, 114, -212, -96 }, // pirate_barrelDust_A_0021
     { 9, 891, 1927, 428, 112, -212, -95 }, // pirate_barrelDust_A_0022
     { 1, 1293, 1937, 400, 99, -214, -86 }, // pirate_barrelDust_A_0023
-    { 15, 691, 1004, 202, 200, -114, -98 }, // pirate_barrelFx_A_0001
+    { 15, 442, 1043, 202, 200, -114, -98 }, // pirate_barrelFx_A_0001
     { 14, 1175, 1785, 254, 236, -141, -138 }, // pirate_barrelFx_A_0002
     { 14, 624, 1785, 292, 259, -156, -141 }, // pirate_barrelFx_A_0003
     { 14, 2, 1749, 325, 296, -173, -158 }, // pirate_barrelFx_A_0004
@@ -822,7 +820,7 @@ static constexpr SpriteFrame frames[] = {
     { 10, 440, 1564, 426, 127, -228, -103 }, // pirate_barrelDust_B_0021
     { 3, 1613, 1822, 431, 127, -231, -104 }, // pirate_barrelDust_B_0022
     { 10, 440, 1693, 395, 114, -196, -94 }, // pirate_barrelDust_B_0023
-    { 15, 1040, 940, 204, 197, -100, -97 }, // pirate_barrelFx_B_0001
+    { 15, 236, 1043, 204, 197, -100, -97 }, // pirate_barrelFx_B_0001
     { 14, 918, 1785, 255, 233, -125, -133 }, // pirate_barrelFx_B_0002
     { 14, 329, 1785, 293, 259, -148, -140 }, // pirate_barrelFx_B_0003
     { 14, 349, 1108, 326, 299, -165, -159 }, // pirate_barrelFx_B_0004
@@ -834,6 +832,8 @@ static constexpr SpriteFrame frames[] = {
     { 3, 526, 607, 566, 358, -282, -188 }, // pirate_barrelFx_B_0010
     { 1, 1293, 1853, 613, 82, -297, -199 }, // pirate_barrelFx_B_0011
     { 1, 1249, 1774, 623, 77, -303, -198 }, // pirate_barrelFx_B_0012
+    { 15, 691, 1004, 219, 217, -111, -110 }, // death_card_mugshot_pirate
+    { 15, 1040, 940, 228, 217, -111, -110 }, // death_card_mugshot_pirateboat
     { 25, 1792, 1225, 179, 157, -90, -72 }, // pirate_shark_fin_0001
     { 25, 1737, 1892, 174, 152, -85, -72 }, // pirate_shark_fin_0002
     { 21, 766, 1887, 175, 150, -87, -71 }, // pirate_shark_fin_0003
@@ -952,7 +952,7 @@ static constexpr SpriteFrame frames[] = {
     { 24, 1230, 2, 370, 207, -167, -205 }, // pirateSquid_death_0019
     { 17, 1542, 1844, 372, 152, -170, -150 }, // pirateSquid_death_0020
     { 19, 1487, 1192, 356, 93, -160, -91 }, // pirateSquid_death_0021
-    { 16, 2021, 1380, 23, 33, -120, -31 }, // pirateSquid_death_0022
+    { 16, 2021, 1293, 23, 33, -120, -31 }, // pirateSquid_death_0022
     { 21, 392, 1096, 549, 485, -268, -483 }, // pirate_squid_0004
     { 21, 1046, 2, 569, 505, -296, -503 }, // pirate_squid_0005
     { 21, 1046, 509, 568, 496, -291, -494 }, // pirate_squid_0006
@@ -981,7 +981,7 @@ static constexpr SpriteFrame frames[] = {
     { 24, 1232, 645, 370, 210, -166, -208 }, // pirate_squid_leave_0019
     { 21, 392, 1887, 372, 152, -170, -150 }, // pirate_squid_leave_0020
     { 19, 2, 1901, 359, 96, -163, -94 }, // pirate_squid_leave_0021
-    { 16, 1995, 1380, 24, 33, -120, -31 }, // pirate_squid_leave_0022
+    { 16, 1995, 1293, 24, 33, -120, -31 }, // pirate_squid_leave_0022
     { 24, 1453, 1913, 211, 128, -98, -132 }, // pirate_squid_splash_a_0001
     { 21, 377, 299, 282, 187, -138, -190 }, // pirate_squid_splash_a_0002
     { 24, 1602, 966, 366, 242, -159, -243 }, // pirate_squid_splash_a_0003
@@ -1006,70 +1006,49 @@ static constexpr SpriteFrame frames[] = {
     { 20, 717, 1635, 684, 358, -342, -375 }, // pirate_squid_splash_b_0009
     { 20, 717, 1303, 702, 330, -351, -355 }, // pirate_squid_splash_b_0010
     { 20, 718, 886, 672, 332, -323, -361 }, // pirate_squid_splash_b_0011
-    { 16, 1995, 1509, 30, 31, -12, -16 }, // pirate_squid_inkblob_0001
-    { 16, 1995, 1624, 29, 29, -12, -15 }, // pirate_squid_inkblob_0002
-    { 16, 1995, 1773, 27, 28, -12, -13 }, // pirate_squid_inkblob_0003
-    { 16, 1995, 1891, 28, 26, -11, -12 }, // pirate_squid_inkblob_0004
-    { 16, 1995, 1742, 24, 29, -9, -16 }, // pirate_squid_inkblob_0005
-    { 16, 1995, 1310, 32, 34, -14, -17 }, // pirate_squid_inkblob_0006
-    { 17, 1117, 2000, 24, 24, -9, -11 }, // pirate_squid_inkblob_0007
-    { 16, 1995, 1415, 27, 32, -11, -16 }, // pirate_squid_inkblob_0008
-    { 16, 1995, 1573, 30, 24, -15, -10 }, // pirate_squid_inkblob_0009
-    { 16, 2021, 1742, 24, 28, -9, -13 }, // pirate_squid_inkblob_0010
-    { 16, 2024, 1861, 22, 28, -8, -14 }, // pirate_squid_inkblob_0011
-    { 16, 1995, 1599, 30, 23, -11, -10 }, // pirate_squid_inkblob_0012
-    { 16, 1995, 1346, 34, 32, -15, -16 }, // pirate_squid_inkblob_0013
-    { 16, 2023, 1449, 23, 25, -9, -13 }, // pirate_squid_inkblob_0014
-    { 17, 1143, 2000, 24, 23, -8, -12 }, // pirate_squid_inkblob_0015
-    { 17, 979, 2000, 27, 27, -11, -13 }, // pirate_squid_inkblob_0016
-    { 16, 1995, 1483, 32, 24, -13, -12 }, // pirate_squid_inkblob_0017
-    { 17, 1037, 2000, 24, 26, -8, -12 }, // pirate_squid_inkblob_0018
-    { 16, 1995, 1655, 29, 29, -12, -14 }, // pirate_squid_inkblob_0019
-    { 16, 1995, 1273, 27, 35, -11, -18 }, // pirate_squid_inkblob_0020
-    { 16, 1995, 1686, 29, 26, -12, -12 }, // pirate_squid_inkblob_0021
-    { 16, 1995, 1803, 28, 27, -11, -13 }, // pirate_squid_inkblob_0022
-    { 16, 1995, 1832, 28, 27, -11, -13 }, // pirate_squid_inkblob_0023
-    { 17, 1063, 2000, 25, 25, -12, -11 }, // pirate_squid_inkblob_0024
-    { 17, 1868, 1998, 28, 26, -11, -13 }, // pirate_squid_inkblob_0025
-    { 17, 919, 2000, 28, 25, -12, -12 }, // pirate_squid_inkblob_0026
-    { 16, 1544, 1548, 35, 24, -16, -12 }, // pirate_squid_inkblob_0027
-    { 16, 1995, 1714, 29, 26, -12, -12 }, // pirate_squid_inkblob_0028
-    { 16, 2025, 1772, 21, 23, -7, -11 }, // pirate_squid_inkblob_0029
-    { 17, 1090, 2000, 25, 23, -9, -11 }, // pirate_squid_inkblob_0030
-    { 17, 889, 2000, 28, 26, -11, -12 }, // pirate_squid_inkblob_0031
-    { 17, 1008, 2000, 27, 24, -12, -10 }, // pirate_squid_inkblob_0032
-    { 17, 949, 2000, 28, 24, -11, -11 }, // pirate_squid_inkblob_0033
-    { 16, 1995, 1542, 30, 29, -12, -15 }, // pirate_squid_inkblob_0034
-    { 16, 1995, 1449, 26, 32, -11, -15 }, // pirate_squid_inkblob_0035
-    { 16, 1995, 1861, 27, 28, -11, -15 }, // pirate_squid_inkblob_0036
-    { 16, 977, 1553, 41, 21, -8, -19 }, // pirate_squid_ink_death_a_0001
-    { 16, 1759, 2028, 80, 18, -30, -33 }, // pirate_squid_ink_death_a_0002
-    { 17, 1897, 600, 125, 23, -56, -38 }, // pirate_squid_ink_death_a_0003
-    { 17, 351, 2006, 162, 30, -76, -39 }, // pirate_squid_ink_death_a_0004
-    { 17, 2, 2006, 176, 27, -89, -36 }, // pirate_squid_ink_death_a_0005
+    { 16, 1995, 1396, 30, 31, -12, -16 }, // pirate_squid_inkblob_0001
+    { 16, 1995, 1511, 29, 29, -12, -15 }, // pirate_squid_inkblob_0002
+    { 16, 1995, 1660, 27, 28, -12, -13 }, // pirate_squid_inkblob_0003
+    { 16, 1995, 1778, 28, 26, -11, -12 }, // pirate_squid_inkblob_0004
+    { 16, 1995, 1629, 24, 29, -9, -16 }, // pirate_squid_inkblob_0005
+    { 16, 1544, 1488, 32, 34, -14, -17 }, // pirate_squid_inkblob_0006
+    { 17, 1917, 600, 24, 24, -9, -11 }, // pirate_squid_inkblob_0007
+    { 16, 1995, 1328, 27, 32, -11, -16 }, // pirate_squid_inkblob_0008
+    { 16, 1995, 1460, 30, 24, -15, -10 }, // pirate_squid_inkblob_0009
+    { 16, 2021, 1629, 24, 28, -9, -13 }, // pirate_squid_inkblob_0010
+    { 16, 2024, 1748, 22, 28, -8, -14 }, // pirate_squid_inkblob_0011
+    { 16, 1995, 1486, 30, 23, -11, -10 }, // pirate_squid_inkblob_0012
+    { 16, 1544, 1524, 34, 32, -15, -16 }, // pirate_squid_inkblob_0013
+    { 16, 2023, 1362, 23, 25, -9, -13 }, // pirate_squid_inkblob_0014
+    { 17, 1943, 600, 24, 23, -8, -12 }, // pirate_squid_inkblob_0015
+    { 17, 166, 2006, 27, 27, -11, -13 }, // pirate_squid_inkblob_0016
+    { 16, 1886, 2021, 32, 24, -13, -12 }, // pirate_squid_inkblob_0017
+    { 17, 1837, 600, 24, 26, -8, -12 }, // pirate_squid_inkblob_0018
+    { 16, 1995, 1542, 29, 29, -12, -14 }, // pirate_squid_inkblob_0019
+    { 16, 2015, 1992, 27, 35, -11, -18 }, // pirate_squid_inkblob_0020
+    { 16, 1995, 1573, 29, 26, -12, -12 }, // pirate_squid_inkblob_0021
+    { 16, 1995, 1690, 28, 27, -11, -13 }, // pirate_squid_inkblob_0022
+    { 16, 1995, 1719, 28, 27, -11, -13 }, // pirate_squid_inkblob_0023
+    { 17, 1863, 600, 25, 25, -12, -11 }, // pirate_squid_inkblob_0024
+    { 16, 1995, 1806, 28, 26, -11, -13 }, // pirate_squid_inkblob_0025
+    { 16, 1995, 1862, 28, 25, -12, -12 }, // pirate_squid_inkblob_0026
+    { 16, 1012, 1553, 35, 24, -16, -12 }, // pirate_squid_inkblob_0027
+    { 16, 1995, 1601, 29, 26, -12, -12 }, // pirate_squid_inkblob_0028
+    { 16, 2025, 1659, 21, 23, -7, -11 }, // pirate_squid_inkblob_0029
+    { 17, 1890, 600, 25, 23, -9, -11 }, // pirate_squid_inkblob_0030
+    { 16, 1995, 1834, 28, 26, -11, -12 }, // pirate_squid_inkblob_0031
+    { 17, 1808, 600, 27, 24, -12, -10 }, // pirate_squid_inkblob_0032
+    { 16, 1995, 1889, 28, 24, -11, -11 }, // pirate_squid_inkblob_0033
+    { 16, 1995, 1429, 30, 29, -12, -15 }, // pirate_squid_inkblob_0034
+    { 16, 1995, 1362, 26, 32, -11, -15 }, // pirate_squid_inkblob_0035
+    { 16, 1995, 1748, 27, 28, -11, -15 }, // pirate_squid_inkblob_0036
+    { 16, 797, 1553, 41, 21, -8, -19 }, // pirate_squid_ink_death_a_0001
+    { 16, 1944, 1273, 80, 18, -30, -33 }, // pirate_squid_ink_death_a_0002
+    { 16, 1759, 2021, 125, 23, -56, -38 }, // pirate_squid_ink_death_a_0003
+    { 17, 2, 2006, 162, 30, -76, -39 }, // pirate_squid_ink_death_a_0004
+    { 16, 1759, 1992, 176, 27, -89, -36 }, // pirate_squid_ink_death_a_0005
     { 16, 797, 1577, 213, 1, -105, -2 }, // pirate_squid_ink_death_a_0006
     { 19, 1487, 1287, 215, 63, -106, -60 }, // pirate_squid_ink_death_a_0007
-    { 16, 1544, 1488, 47, 30, -13, -36 }, // pirate_squid_ink_death_b_0001
-    { 17, 1705, 1998, 83, 48, -32, -54 }, // pirate_squid_ink_death_b_0002
-    { 19, 1911, 1124, 127, 54, -54, -59 }, // pirate_squid_ink_death_b_0003
-    { 17, 1542, 1998, 161, 47, -73, -55 }, // pirate_squid_ink_death_b_0004
-    { 16, 1759, 1992, 176, 34, -84, -48 }, // pirate_squid_ink_death_b_0005
-    { 16, 1583, 1548, 10, 16, -90, -34 }, // pirate_squid_ink_death_b_0006
-    { 16, 1012, 1577, 210, 1, -105, -2 }, // pirate_squid_ink_death_b_0007
-    { 16, 1996, 2021, 48, 25, -8, -27 }, // pirate_squid_ink_death_c_0001
-    { 16, 1937, 1992, 87, 27, -33, -40 }, // pirate_squid_ink_death_c_0002
-    { 17, 515, 2006, 129, 32, -55, -40 }, // pirate_squid_ink_death_c_0003
-    { 17, 180, 2006, 169, 27, -75, -37 }, // pirate_squid_ink_death_c_0004
-    { 16, 202, 2029, 194, 16, -93, -30 }, // pirate_squid_ink_death_c_0005
-    { 16, 1981, 644, 8, 6, 96, -29 }, // pirate_squid_ink_death_c_0006
-    { 19, 976, 1355, 215, 63, -106, -60 }, // pirate_squid_ink_death_c_0007
-    { 16, 1544, 1520, 41, 26, -9, -28 }, // pirate_squid_ink_death_d_0001
-    { 17, 758, 2006, 74, 31, -31, -43 }, // pirate_squid_ink_death_d_0002
-    { 17, 646, 2006, 110, 21, -55, -42 }, // pirate_squid_ink_death_d_0003
-    { 17, 1749, 600, 146, 25, -73, -42 }, // pirate_squid_ink_death_d_0004
-    { 16, 797, 1553, 178, 21, -93, -35 }, // pirate_squid_ink_death_d_0005
-    { 16, 398, 2029, 190, 16, -99, -28 }, // pirate_squid_ink_death_d_0006
-    { 16, 2, 2029, 198, 16, -104, -23 }, // pirate_squid_ink_death_d_0007
     { 25, 1381, 1184, 103, 208, 446, 29 }, // pirate_fish_0001
     { 17, 1916, 1844, 112, 202, 429, -63 }, // pirate_fish_0002
     { 25, 1486, 1161, 111, 200, 407, -162 }, // pirate_fish_0003
@@ -1104,7 +1083,7 @@ static constexpr SpriteFrame frames[] = {
     { 21, 1475, 1949, 211, 95, -122, -47 }, // pirate_fish_0032
     { 24, 1230, 211, 204, 99, -119, -47 }, // pirate_fish_0033
     { 25, 1337, 865, 201, 98, -125, -46 }, // pirate_fish_0034
-    { 19, 1193, 1355, 201, 82, -96, -43 }, // pirate_fish_death_0001
+    { 19, 976, 1355, 201, 82, -96, -43 }, // pirate_fish_death_0001
     { 19, 744, 1355, 230, 79, -115, -45 }, // pirate_fish_death_0002
     { 16, 1052, 1488, 240, 77, -117, -40 }, // pirate_fish_death_0003
     { 16, 797, 1488, 253, 63, -127, -10 }, // pirate_fish_death_0004
@@ -1144,7 +1123,7 @@ static constexpr SpriteFrame frames[] = {
     { 24, 1482, 1563, 322, 348, -339, -363 }, // pirate_fish_splash_b_0009
     { 25, 2, 1041, 322, 330, -350, -353 }, // pirate_fish_splash_b_0010
     { 25, 301, 350, 291, 325, -346, -352 }, // pirate_fish_splash_b_0011
-    { 16, 1937, 2021, 57, 24, -64, -24 }, // dogfish_periscope_0001
+    { 17, 1749, 600, 57, 24, -64, -24 }, // dogfish_periscope_0001
     { 16, 1772, 1240, 60, 52, -66, -52 }, // dogfish_periscope_0002
     { 16, 1981, 564, 62, 78, -68, -79 }, // dogfish_periscope_0003
     { 17, 1977, 1451, 60, 105, -66, -107 }, // dogfish_periscope_0004
@@ -1193,8 +1172,8 @@ static constexpr SpriteFrame frames[] = {
     { 21, 961, 804, 81, 198, -99, -203 }, // dogfish_periscope_0047
     { 16, 1944, 1123, 81, 148, -99, -151 }, // dogfish_periscope_0048
     { 21, 1960, 1566, 81, 98, -99, -100 }, // dogfish_periscope_0049
-    { 17, 1790, 1998, 76, 48, -98, -48 }, // dogfish_periscope_0050
-    { 19, 1457, 1957, 99, 74, -50, -33 }, // pirate_squid_ink_screen_a_0001
+    { 16, 1937, 1992, 76, 48, -98, -48 }, // dogfish_periscope_0050
+    { 19, 1179, 1355, 99, 74, -50, -33 }, // pirate_squid_ink_screen_a_0001
     { 26, 2, 146, 157, 136, -87, -62 }, // pirate_squid_ink_screen_a_0002
     { 25, 1560, 1892, 175, 147, -99, -66 }, // pirate_squid_ink_screen_a_0003
     { 24, 1046, 313, 167, 151, -96, -63 }, // pirate_squid_ink_screen_a_0004
@@ -1210,7 +1189,7 @@ static constexpr SpriteFrame frames[] = {
     { 16, 1835, 652, 107, 641, -36, 71 }, // pirate_squid_ink_screen_a_0014
     { 16, 1772, 1295, 106, 632, -36, 80 }, // pirate_squid_ink_screen_a_0015
     { 16, 1944, 652, 98, 469, -31, 185 }, // pirate_squid_ink_screen_a_0016
-    { 17, 1987, 694, 58, 41, -28, -19 }, // pirate_squid_ink_screen_b_0001
+    { 17, 1987, 669, 58, 41, -28, -19 }, // pirate_squid_ink_screen_b_0001
     { 24, 810, 313, 234, 153, -122, -65 }, // pirate_squid_ink_screen_b_0002
     { 23, 1728, 1850, 252, 161, -132, -70 }, // pirate_squid_ink_screen_b_0003
     { 24, 2, 1843, 250, 165, -131, -68 }, // pirate_squid_ink_screen_b_0004
@@ -1230,7 +1209,7 @@ static constexpr SpriteFrame frames[] = {
     { 22, 1775, 2, 174, 397, -70, 304 }, // pirate_squid_ink_screen_b_0018
     { 22, 1856, 1473, 174, 404, -70, 308 }, // pirate_squid_ink_screen_b_0019
     { 19, 1845, 1711, 174, 328, -71, 360 }, // pirate_squid_ink_screen_b_0020
-    { 17, 1987, 625, 58, 67, -19, -24 }, // pirate_squid_ink_screen_c_0001
+    { 17, 1987, 600, 58, 67, -19, -24 }, // pirate_squid_ink_screen_c_0001
     { 25, 1540, 789, 200, 152, -97, -74 }, // pirate_squid_ink_screen_c_0002
     { 25, 1610, 202, 212, 160, -103, -80 }, // pirate_squid_ink_screen_c_0003
     { 25, 1300, 1426, 208, 163, -101, -79 }, // pirate_squid_ink_screen_c_0004
@@ -1246,7 +1225,7 @@ static constexpr SpriteFrame frames[] = {
     { 17, 1574, 2, 173, 624, -78, 80 }, // pirate_squid_ink_screen_c_0014
     { 24, 1860, 1561, 155, 345, -74, 342 }, // pirate_squid_ink_screen_c_0015
     { 23, 1879, 1490, 154, 348, -72, 350 }, // pirate_squid_ink_screen_c_0016
-    { 16, 1581, 1566, 9, 12, -3, -1 }, // pirate_squid_ink_screen_d_0001
+    { 16, 1995, 1915, 9, 12, -3, -1 }, // pirate_squid_ink_screen_d_0001
     { 26, 2, 284, 105, 104, -43, -52 }, // pirate_squid_ink_screen_d_0002
     { 25, 1154, 1213, 118, 114, -50, -56 }, // pirate_squid_ink_screen_d_0003
     { 25, 1018, 984, 120, 113, -49, -56 }, // pirate_squid_ink_screen_d_0004
@@ -1255,7 +1234,7 @@ static constexpr SpriteFrame frames[] = {
     { 19, 1338, 1901, 117, 141, -43, -38 }, // pirate_squid_ink_screen_d_0007
     { 16, 1835, 514, 28, 112, -11, 0 }, // pirate_squid_ink_screen_d_0008
     { 16, 1527, 1488, 15, 89, -10, 33 }, // pirate_squid_ink_screen_d_0009
-    { 17, 834, 2000, 53, 41, -25, -22 }, // pirate_squid_ink_screen_e_0001
+    { 17, 775, 2000, 53, 41, -25, -22 }, // pirate_squid_ink_screen_e_0001
     { 25, 1510, 630, 202, 157, -92, -82 }, // pirate_squid_ink_screen_e_0002
     { 25, 1165, 1615, 211, 171, -95, -93 }, // pirate_squid_ink_screen_e_0003
     { 24, 495, 1841, 216, 176, -97, -96 }, // pirate_squid_ink_screen_e_0004
@@ -1558,6 +1537,6 @@ static constexpr SpriteFrame frames[] = {
 enum Group { Deck, Creatures, Final, GROUPS };
 static constexpr int group_first[] = {0, 16, 27};
 static constexpr int group_count[] = {16, 11, 12};
-static constexpr uint8_t clip_group[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2};
-static constexpr float clip_scale[] = {1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.00000f, 1.00000f, 1.00000f, 0.95450f, 1.00000f, 0.95450f, 0.97059f, 1.00000f, 0.96074f, 1.00000f, 0.95349f, 1.00000f, 1.00000f, 0.95651f, 1.00000f, 0.95521f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 0.90000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 0.96471f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.00000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 0.94231f, 1.00000f, 1.00000f};
+static constexpr uint8_t clip_group[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2};
+static constexpr float clip_scale[] = {1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.00000f, 1.00000f, 1.00000f, 0.95450f, 1.00000f, 0.95450f, 0.97059f, 1.00000f, 0.96074f, 1.00000f, 0.95349f, 1.00000f, 1.00000f, 0.95651f, 1.00000f, 0.95521f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 0.90000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 0.96471f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.00000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 1.25000f, 0.94231f, 1.00000f, 1.00000f};
 }

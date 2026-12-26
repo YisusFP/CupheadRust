@@ -23,6 +23,7 @@ struct Art
     const SpriteFrame *frames;
     float clock;
     bool hit_tint=false; // el destello azulado de HitFlash (draw_hit_flash) en vez del aditivo
+    SDL_Color tint={125,208,255,160}; // su color (`HitFlash.damageColor`)
     // Solo en PSP: los trozos de cada cuadro, si el atlas viene cortado.
     const SpritePart *parts=nullptr;
     const uint16_t *first=nullptr;
@@ -74,7 +75,7 @@ struct Art
         if (!tex) return;
         SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, mode);
         if (flash && hit_tint)
-            draw_hit_flash(r, tex, src, dst, angle, mode, &pivot);
+            draw_hit_flash(r, tex, src, dst, angle, mode, &pivot, tint);
         else if (flash)
         {
             // Frequent hits should leave the sprite's ink and colours readable.
