@@ -55,6 +55,7 @@ const Sprite* psp_attack_detail(bool first,int id,int local,DevilSpriteFrame& fr
 }
 #include "head_detail.h"
 #include "cry_detail.h"
+#include "gu_hitbox.h"
 static CryDetail cry;
 const Sprite* psp_cry_detail(int id,float t,DevilSpriteFrame& frame){
     poses.late=false;
@@ -838,6 +839,9 @@ void gu_draw(const GameState& state) {
     }
     gu_world_end();
     }
+#ifdef CUPHEAD_PSP_DEV
+    hitbox::draw(r,state);
+#endif
     g_cam_zoom=1;
     {PERF_PROF(PROF_HUD);
     draw_hud(r,state,art.hud,state.super_meter);

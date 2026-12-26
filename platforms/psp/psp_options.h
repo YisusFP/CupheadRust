@@ -18,6 +18,10 @@ bool isle_detail_enabled();
 void toggle_isle_detail();
 extern bool far_scenery;
 void gu_toggle_far();
+#ifdef CUPHEAD_PSP_DEV
+bool gu_hitboxes();
+void gu_toggle_hitboxes();
+#endif
 
 #ifdef CUPHEAD_LIVE_ME
 extern bool treeMeEnabled,treeMeFailed;
@@ -25,9 +29,9 @@ extern bool treeMeEnabled,treeMeFailed;
 struct PspOptions {
     bool open=false;
 #ifdef CUPHEAD_LIVE_ME
-    static constexpr int rows=13;
+    static constexpr int rows=14;
 #else
-    static constexpr int rows=12;
+    static constexpr int rows=13;
 #endif
     int row=0;
     bool handle(unsigned buttons,unsigned edge,bool menu){
@@ -62,8 +66,9 @@ struct PspOptions {
                 case 9:gu_toggle_culling();break;
                 case 10:gu_toggle_pacing();break;
                 case 11:gu_toggle_far();break;
+                case 12:gu_toggle_hitboxes();break;
 #ifdef CUPHEAD_LIVE_ME
-                case 12:if(!treeMeFailed)treeMeEnabled=!treeMeEnabled;break;
+                case 13:if(!treeMeFailed)treeMeEnabled=!treeMeEnabled;break;
 #endif
             }
         }
@@ -72,7 +77,7 @@ struct PspOptions {
     }
     void draw()const{
         const char* panels[]={"Apagado","Solo FPS","Resumen","Detallado"};
-        const char* labels[]={"Rendimiento","Filtro de imagen","Vida y cartas EX","Fuentes","Limite en combate","Jefes Isla 1","CPU / bateria","VFPU rotaciones","VFPU copias","Recorte de lo tapado","Tercer bufer","Fondos lejanos"
+        const char* labels[]={"Rendimiento","Filtro de imagen","Vida y cartas EX","Fuentes","Limite en combate","Jefes Isla 1","CPU / bateria","VFPU rotaciones","VFPU copias","Recorte de lo tapado","Tercer bufer","Fondos lejanos","Hitboxes"
 #ifdef CUPHEAD_LIVE_ME
             ,"Media Engine / niveles"
 #endif
@@ -85,13 +90,18 @@ struct PspOptions {
             vector_failed?"Fallo / normal":vector_copy?"Prueba":"Normal",
             gu_culling()?"Activo":"Apagado",
             gu_pacing()?"Activo":"Apagado",
-            far_scenery?"Ligeros":"Completos"
+            far_scenery?"Ligeros":"Completos",
+#ifdef CUPHEAD_PSP_DEV
+            gu_hitboxes()?"Visibles":"Apagadas"
+#else
+            "Apagadas"
+#endif
 #ifdef CUPHEAD_LIVE_ME
             ,treeMeFailed?"Fallo / CPU":treeMeEnabled?"Proxima carga":"Apagado"
 #endif
         };
-        char buf[1024];
-        int n=snprintf(buf,sizeof buf,"\n     CUPHEAD RUST    /    AJUSTES PSP\n\n     ----------------------------------------------\n\n");
+        char buf[1152];
+        int n=snprintf(buf,sizeof buf,"\n     CUPHEAD RUST    /    AJUSTES PSP\n     ----------------------------------------------\n");
         static_assert(sizeof(labels)/sizeof(*labels)==rows && sizeof(values)/sizeof(*values)==rows);
         for(int i=0;i<rows;++i)
             n+=snprintf(buf+n,sizeof buf-n,"     %c  %-24s  %s\n\n",row==i?'>':' ',labels[i],values[i]);
