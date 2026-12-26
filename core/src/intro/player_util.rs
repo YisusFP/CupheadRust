@@ -61,8 +61,8 @@ pub(super) fn init_player(x: f32, y: f32, seed: u32) -> IntroPlayer {
         parry_ready: true,
         ex_fired: false,
         ex_air_able: true,
-        _p0: 0,
-        _p1: 0,
+        jump_buffer: 0,
+        landing: 0,
         _p2: 0,
         sfx_flags: 0,
         rng: if seed != 0 { seed } else { 0x1357_9BDF },
@@ -227,7 +227,7 @@ pub(super) fn land_on(p: &mut IntroPlayer, vfx: &mut [IntroVfx; MAX_INTRO_VFX], 
         p.sfx_flags |= SFX_LAND;
         spawn_vfx(vfx, VFX_GROUND_DUST, p.x, surface_y, 1);
     }
-    p.y = surface_y;
+    p.landing = 1;
     p.y_norm = 0.0;
     p.grounded = true;
     p.jump_holding = false;

@@ -3,9 +3,11 @@
 Los primeros clips van en el orden de `anim::Clip` del core (GrimClip en ffi_core.h), para que render_grim_boss.h los
 encuentre por el numero que da la vista.
 """
+import numpy as np
 from PIL import Image
-from pack_isle2 import Atlas
+from pack_isle2 import Atlas, load_sprite
 
+SKIES = {'Sky': 1521, 'NightSky': 2944}  # ScrollingSprite: ancho de la vuelta
 SPIRE_BANDS = (-392, -60, 180, 270, 392)  # cortes en y de pantalla (hacia abajo); la torre es angosta y la roca ancha
 
 
@@ -82,7 +84,18 @@ class GrimAtlas(Atlas):
     def wide(self, key, name, half=False):
         """Un fondo que se repite, en dos mitades si no cabe en una pagina."""
         src = self.sprite(name)
-        if half:
+        loop = next((w for sky, w in SKIES.items() if key.startswith(sky)), 0)
+        if loop:
+            # Ni una columna de mas ni de menos, y opaca: si no, queda una raya entre copia y copia.
+            image = np.asarray(src['img'])[:, :loop]
+            image = Image.fromarray(np.pad(image, ((0, src['h'] % 2), (0, loop - image.shape[1]), (0, 0)), mode='edge'))
+            image.putalpha(255)
+            if half:
+                image = image.resize((loop // 2, image.height // 2), Image.Resampling.BOX)
+            src = dict(src, name=name + '|', img=image, w=image.width, h=image.height,
+                       ox=src['ox'] // (1 + half), oy=src['oy'] // (1 + half))
+            self.images[src['name']] = src
+        elif half:
             src = self.piece(name + '/2', src['img'], src['ox'], src['oy'], half=True)
         if src['w'] <= 2000:
             self.push(key + 'A', [src], 12)
@@ -187,4 +200,10 @@ a.rain('RainNear', 'blurs_white')
 for letter, count in zip('ABCDEFGHIJ', (1, 1, 1, 4, 2, 2, 3, 1, 11, 8)):
     stem = 'dragon_ph3_lightning_' + letter.lower()
     a.bolt('Bolt' + letter, [stem] if count == 1 else [f'{stem}_{i:04}' for i in range(1, count + 1)])
+# Tarjeta de derrota: una cara por fase (`DragonLevel.BossPortrait`). 100 pixeles por unidad.
+faces = ['death_card_mugshot_dragon' + x for x in ('1', '2flame', '3Hydra')]
+for name in faces:
+    img, x, _, _, top = load_sprite(name, a.textures, a.sheets, 100)
+    a.images[name] = dict(name=name, img=img, w=img.width, h=img.height, ox=round(x * 100), oy=-round(top * 100))
+a.add('Portrait', faces)
 a.emit(True)

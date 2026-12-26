@@ -14,6 +14,7 @@
 //!
 //! Falta al integrar: `player/update.rs` debe llamar a `can_drop_through`/`drop_through` (abajo + salto) y
 //! `weapons/loadout_step` usar `floor_y()` como suelo de `LEVEL_BEE`.
+use super::boss::{Bursts, HIT_FLASH_TIME};
 use super::common::*;
 use super::platform::Ease;
 use super::proj::{angle_of, rotate, unit_to};
@@ -72,6 +73,8 @@ pub struct BeeState {
     cam_x: f32,
     platforms: platforms::Platforms,
     guard: guard::Guard,
+    /// Explosiones del policia mientras se despide.
+    bursts: Bursts,
     grunt_line: guard::GruntLine,
     queen: queen::Queen,
     plane: airplane::Plane,
@@ -116,6 +119,7 @@ impl BeeState {
             cam_x: PLAYER_START.0 * 80.0 / 680.0,
             platforms: platforms::Platforms::new(props.scroll),
             guard: guard::Guard::new(),
+            bursts: Bursts::default(),
             grunt_line: guard::GruntLine::new(rng),
             queen: queen::Queen::new(),
             plane: airplane::Plane::new(),
@@ -186,6 +190,14 @@ impl BeeState {
         self.step_spells(player, dt);
         self.step_spits(dt);
         self.step_bolts(dt);
+        if let Some(center) = self.guard.blast_center() {
+            if self.bursts.step(state, center, guard::BLAST_R, dt) {
+                state.enemy.hit_flash = HIT_FLASH_TIME;
+            }
+        }
+        if self.head_lands() {
+            crate::vfx::trigger_shake(state, 20.0, 0.7);
+        }
     }
 }
 

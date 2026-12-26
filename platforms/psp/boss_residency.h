@@ -11,13 +11,17 @@ static bool retain_pages(const Sprite (&pages)[N]){
     return false;
 }
 
-static bool retain_devil_transition(const Assets& a,int phase){
+// Con los fondos ligeros solo hacen falta las dos hojas de la cueva (grupo 1): el infierno trae las suyas.
+static bool retain_devil_transition(const Assets& a,int phase,bool light=false){
     if(phase==6){
         if(queue_page(a.devil_p1[51],true))return true;
         if(queue_page(a.devil_bg[2],true))return true;
     }
     if(phase==6 || phase==7 || phase==8){
-        if(retain_pages(a.devil_bg2))return true;
+        if(light){
+            if(phase!=8)for(int i=0;i<DEVIL_BG2_GROUP_COUNT[1];++i)
+                if(queue_page(a.devil_bg2[DEVIL_BG2_GROUP_FIRST[1]+i],true))return true;
+        }else if(retain_pages(a.devil_bg2))return true;
         if(queue_page(a.devil_p3[35],true))return true;
     }
     return false;

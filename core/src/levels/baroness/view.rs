@@ -109,6 +109,8 @@ pub struct BaronessView {
     pub boss_id: u8,
     pub vulnerable: bool,
     pub dead: bool,
+    /// Los tres minijefes en el orden en que salen: quien dibuja prepara los que faltan.
+    pub order: [u8; castle::N_MINIS],
     pub n_pieces: u16,
     pub pieces: [BaronessPiece; MAX_PIECES],
 }
@@ -163,6 +165,7 @@ impl BaronessView {
             boss_id: g.boss.id(),
             vulnerable: g.main_box().is_some() && !g.life.dead,
             dead: g.life.dead,
+            order: g.castle.order,
             n_pieces: 0,
             pieces: [BaronessPiece::default(); MAX_PIECES],
         };

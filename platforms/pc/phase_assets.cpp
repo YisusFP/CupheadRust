@@ -5,6 +5,7 @@
 #include "assets.h"
 #include "bee_atlas.h"
 #include "bee_bg_atlas.h"
+#include "pirate_art.h"
 #include "djimmi_atlas.h"
 #include "jpeg_loop.h"
 #include "qoi_streamer.h"
@@ -13,7 +14,7 @@
 namespace
 {
 QoiStream g_ps(24, true);
-QoiGroupAtlas g_blimp, g_flower, g_djimmi, g_bee, g_bee_bg;
+QoiGroupAtlas g_blimp, g_flower, g_djimmi, g_bee, g_bee_bg, g_pirate, g_pirate_bg;
 
 // Como qoi_step_atlas, y si el hilo esta libre empieza el primer grupo esperado que falte.
 void step_group_atlas(SDL_Renderer *r, QoiGroupAtlas &a, const bool *need, const bool *want)
@@ -317,5 +318,46 @@ void bee_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
     want[PlaneSet] = airplane && morph;
 
     step_group_atlas(r, g_bee, need, want);
+    qoi_stream_pump(g_ps, r);
+}
+
+void pirate_assets_reset(Assets &as)
+{
+    if (g_ps.atlas == &g_pirate)
+        qoi_stream_stop(g_ps);
+    g_pirate = {as.isle2, pirate_art::pages, pirate_art::GROUPS, pirate_art::group_first, pirate_art::group_count,
+                pirate_art::clip_group, int(sizeof(pirate_art::clip_group)), "assets/pirate_atlas_%d.qoi", {}};
+    g_pirate_bg = {as.isle2_bg, pirate_bg::pages, pirate_bg::GROUPS, pirate_bg::group_first, pirate_bg::group_count,
+                   pirate_bg::clip_group, int(sizeof(pirate_bg::clip_group)), "assets/pirate_bg_atlas_%d.qoi", {}};
+}
+
+void pirate_assets_initial(SDL_Renderer *r, Assets &as)
+{
+    pirate_assets_reset(as);
+    qoi_load_group_sync(g_ps, r, g_pirate_bg, pirate_bg::Scenery);
+    qoi_load_group_sync(g_ps, r, g_pirate, pirate_art::Deck);
+    qoi_load_group_sync(g_ps, r, g_pirate, pirate_art::Creatures);
+}
+
+void pirate_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
+{
+    using namespace pirate_art;
+    PirateView v;
+    if (state.level_id != LEVEL_PIRATE || !pirate_view(&state, &v))
+        return;
+    g_pirate.pages = as.isle2;
+
+    // los bichos solo salen antes de la transformacion; lo que quede de ellos se ve hasta que se va
+    bool creatures = v.boat_stage == 0 || v.squid_stage != 0 || v.shark_stage != 0 || v.ink > 0.0f;
+    for (const PirateDog &d : v.dogs)
+        creatures = creatures || d.stage != 0;
+    bool need[GROUPS] = {}, want[GROUPS] = {};
+    need[Deck] = true;
+    need[Creatures] = creatures;
+    need[Final] = v.boat_stage != 0;
+    // la fase final se va leyendo en segundo plano cuando queda poca vida; Simple no la tiene
+    want[Final] = state.difficulty != 0 && state.enemy.hp < state.enemy.max_hp * 0.4f;
+
+    step_group_atlas(r, g_pirate, need, want);
     qoi_stream_pump(g_ps, r);
 }

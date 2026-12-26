@@ -28,6 +28,20 @@ pub(super) fn resolve_horizontal(
     p.x = p.x.clamp(min_x, max_x);
 }
 
+/// LevelPlayerMotor.HandleRaycasts acepta el suelo desde 20 px por encima de el.
+pub(super) const LAND_TOLERANCE: f32 = 20.0;
+
+/// Tras aterrizar, Move() pone los pies sobre la superficie al empezar el cuadro siguiente (Steam house 205615 f716-717).
+pub(super) fn settle_on_surface(p: &mut IntroPlayer, half_w: f32, ground_y: f32, solids: &[SolidBox], plats: &[OneWayPlat]) {
+    let over = |x0: f32, x1: f32| p.x + half_w > x0 && p.x - half_w < x1;
+    let tops = solids.iter().filter(|s| over(s.x0, s.x1)).map(|s| s.y1);
+    let tops = tops.chain(plats.iter().filter(|s| over(s.x0, s.x1)).map(|s| s.y));
+    let near = tops.chain([ground_y]).filter(|top| (p.y - top).abs() <= LAND_TOLERANCE);
+    if let Some(top) = near.reduce(f32::max) {
+        p.y = top;
+    }
+}
+
 pub(super) fn has_support_below(
     x: f32,
     y: f32,
@@ -106,4 +120,14 @@ pub(super) fn step_projectiles(
             ex.active = false;
         }
     }
+}
+
+/// AbstractLevelInteractiveEntity.PlayerWithinDistance: distancia 2D al punto de interaccion.
+pub(super) fn within(x: f32, y: f32, cx: f32, cy: f32, r: f32) -> bool {
+    let (dx, dy) = (x - cx, y - cy);
+    dx * dx + dy * dy <= r * r
+}
+
+pub(super) fn hits_solid(x: f32, y: f32, solids: &[SolidBox]) -> bool {
+    solids.iter().any(|sb| x >= sb.x0 && x <= sb.x1 && y >= sb.y0 && y <= sb.y1)
 }

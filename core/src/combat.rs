@@ -40,11 +40,11 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
         crate::levels::wally::combat(state, dt);
         return;
     }
-    if state.level_id == LEVEL_ROBOT {
+    if state.level_id == LEVEL_ROBOT && crate::types::ISLAS_2_3 {
         crate::levels::robot::combat(state, dt);
         return;
     }
-    if state.level_id == LEVEL_MERMAID {
+    if state.level_id == LEVEL_MERMAID && crate::types::ISLAS_2_3 {
         crate::levels::mermaid::combat(state, dt);
         return;
     }

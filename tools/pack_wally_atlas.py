@@ -3,7 +3,9 @@
 Los clips del cuco se llaman como `anim::Clip` del core mas la capa (`IdleHead`, `IdleHouse`...), para que
 render_wally_boss.h los encuentre por el numero que da la vista.
 """
-from pack_isle2 import Atlas
+import numpy as np
+from PIL import Image
+from pack_isle2 import Atlas, load_sprite
 
 a = Atlas('wally', r'bird|egg|flappy|stretcher|garbage|pink_|ch_schmup|shmup_|schmup_puff|blimp_enemy_bullet|'
           r'player_schmup|plane_hit|cuphead')
@@ -64,6 +66,8 @@ a.clips('anim_player_plane_', [
     ('MagnetPop', 'weapon_bomb_ex_die_a', 'Cuphead'),
     *[('MagnetTrail' + x.upper(), 'weapon_bomb_ex_trail_' + x) for x in 'abcdef'],
 ])
+a.clips('anim_player_plane_weapon_peashot_', [
+    ('ExSpark', 'ex_spark'), ('SmallDeathA', 'shrunk_death_a'), ('SmallDeathB', 'shrunk_death_b')])
 a.clips('anim_weapon_bomb_', [('Bomb', 'cuphead'), ('Blast', 'explosion', ''), ('BlastDust', 'explosion', 'Bottom')])
 a.add('GrowFx', [f'player_schmup_morph_fx_grow_{i:04}' for i in range(1, 5)], 24)
 a.add('HitDust', [f'plane_hit_fx_{i:04}' for i in range(1, 12)], 24)
@@ -74,4 +78,16 @@ a.emit()
 # Fondo y primer plano: 8 capas de ScrollingSprite, partidas en dos porque pasan de 2048 px.
 for i in range(8, 0, -1):
     a.split(f'L{i}', f'birdhouse_bg_{i:04}')
+# El borde del dibujo llega suavizado contra la nada: en las capas que se repiten sin hueco se veria una raya al empalmar.
+for key in ('L8', 'L6', 'L5'):
+    for half, edge, inner in ((key + 'A', slice(0, 2), 2), (key + 'B', slice(-2, None), -3)):
+        pixels = np.array(a.images[half]['img'])
+        pixels[:, edge] = pixels[:, [inner]]
+        a.images[half]['img'] = Image.fromarray(pixels)
+# Tarjeta de derrota: una cara por fase (`FlyingBirdLevel.BossPortrait`). 100 pixeles por unidad.
+faces = ['death_card_mugshot_bird_' + x for x in ('house', 'baby', 'stretcher')]
+for name in faces:
+    img, x, _, _, top = load_sprite(name, a.textures, a.sheets, 100)
+    a.images[name] = dict(name=name, img=img, w=img.width, h=img.height, ox=round(x * 100), oy=-round(top * 100))
+a.add('Portrait', faces)
 a.emit(True)

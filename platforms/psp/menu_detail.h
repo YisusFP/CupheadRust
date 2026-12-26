@@ -54,9 +54,15 @@ unsigned char menu_group(const char* path){
         if(!strcmp(path,ui_paths[i]))return i+1;
     return 0;
 }
-bool menu_prefetch(int& cursor){
+void menu_prepare(){menu_ready();}
+// La hoja base de estos menus nunca se dibuja si estan sus recortes nitidos: pedirla solo quita sitio.
+bool menu_covered(const SDL_Texture* t){
+    return t>=textures && t<textures+count && uiKeys[t-textures] && menu_ready();
+}
+// passes: 1 = hojas del titulo; 2 = tambien las del menu.
+bool menu_prefetch(int& cursor,int passes){
     if(!menu_ready())return false;
-    while(cursor<2*menu_pages){
+    while(cursor<passes*menu_pages){
         int pass=cursor/menu_pages, i=cursor++%menu_pages;
         if(category[i]==pass && queue_page({&menuSheets[i],512,512},true))return true;
     }
@@ -120,7 +126,7 @@ SDL_Texture* bind_menu_detail(SDL_Texture* base,SDL_Rect& s,SDL_FRect& d){
         else {
             auto* sheet=&menuSheets[r.page];
             if(sheet->slot<0 && (category[r.page]==Ready || category[r.page]==RunGun))++cardLate;
-            if(!cache_bind(sheet))return nullptr;
+            if(!cache_bind(sheet,r.y,r.y+r.h))return nullptr;
             d.x+=d.w*r.left/r.sw;
             d.y+=d.h*r.top/r.sh;
             d.w*=float(r.right-r.left)/r.sw;

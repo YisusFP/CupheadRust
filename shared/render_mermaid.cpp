@@ -89,7 +89,7 @@ void draw_mermaid_world(SDL_Renderer *r, const GameState &s, const Assets &asset
 
     static plane_art::Trail trail(PLANE);
     static mermaid_fx::Effects fx;
-    trail.update(art, v.plane, now);
+    trail.update(art, s, v.plane, now);
     watch_parry(trail, art, s);
     fx.update(v, now);
 

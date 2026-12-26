@@ -1,4 +1,5 @@
 """One mono sample per event bit. The runtime holds just the selected fight's bank."""
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import re
 import struct
@@ -16,6 +17,148 @@ def append_clip(header, data, i, path, vol):
     gain = min(3.5, max(.5, .62*32767/peak))
     struct.pack_into("<IHH", header, i*8, len(mono)*2, int(gain*256), int(vol*256))
     data.extend(mono.astype("<i2").tobytes())
+
+
+# ---- IMA ADPCM, 4 bits per sample: audio.cpp decodes it while mixing. Same tables on both sides.
+STEPS = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107,
+         118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963,
+         1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894,
+         6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794,
+         32767]
+MOVES = [-1, -1, -1, -1, 2, 4, 6, 8]
+
+
+def ima(samples):
+    level = index = 0
+    out = bytearray((len(samples) + 1) // 2)
+    for i, value in enumerate(samples):
+        step = STEPS[index]
+        gap = value - level
+        code = 8 if gap < 0 else 0
+        gap = abs(gap)
+        move = step >> 3
+        for bit, part in ((4, step), (2, step >> 1), (1, step >> 2)):
+            if gap >= part:
+                code |= bit
+                gap -= part
+                move += part
+        level = max(-32768, min(32767, level - move if code & 8 else level + move))
+        index = max(0, min(88, index + MOVES[code & 7]))
+        out[i >> 1] |= code << (4 * (i & 1))
+    return bytes(out)
+
+
+def ima_clip(job):
+    """(bytes, gain) of a clip in mono, without the silence at its end."""
+    path, loop = job
+    with wave.open(str(path)) as f:
+        if f.getparams()[:3] != (2, 2, 22050):
+            raise ValueError(path)
+        pcm = np.frombuffer(f.readframes(f.getnframes()), dtype="<i2").reshape(-1, 2)
+    mono = pcm.astype(np.int32).sum(axis=1) >> 1
+    peak = max(1, abs(mono).max())
+    if not loop:
+        loud = np.flatnonzero(np.sqrt(np.convolve(mono.astype(np.float64) ** 2, np.ones(441) / 441, "same")) > peak * .006)
+        end = min(len(mono), int(loud[-1]) + 441) if len(loud) else len(mono)
+        mono = mono[:end].copy()
+        fade = min(end, 441)
+        mono[-fade:] = (mono[-fade:] * np.linspace(1, 0, fade)).astype(np.int32)
+    return ima(mono.tolist()), min(3.5, max(.5, .62*32767/peak))
+
+
+def build_plane_boss(source, out, level, boss, loops):
+    """A boss that is fought in the plane, and the plane: about a hundred clips. As plain samples they would be 7 MB of
+    the 8.5 that the whole game has."""
+    wav = source / "audio"
+    if not (wav / f"sfx_{boss}_0.wav").is_file():
+        return
+    table = (source.parent / f"platforms/pc/{boss}_sfx_table.h").read_text(encoding="utf8")
+    names = re.search(r"enum Sound \{(.*?)\}", table, re.S)[1].replace(",", " ").split()[:-1]
+    # Two kinds of table: a volume for each take, or one for the group.
+    groups = [[(int(i), float(v)) for i, v in re.findall(r"\{(\d+), ([\d.]+)f\}", row)]
+              for row in re.findall(r"\{\d+, \{(.*)\}\}, // \w+", table)]
+    groups = groups or [[(int(i), float(v)) for i in row.split(",")]
+                        for v, row in re.findall(r"\{([\d.]+)f, \d+, \{([\d, ]+)\}\}, // \w+", table)]
+    assert len(names) == len(groups)
+    voices, jobs = [], []
+
+    def add(files, volume, loop=False):
+        # Up to three takes, enough not to notice the repeats, while they stay under four seconds.
+        seconds = np.cumsum([(wav / f).stat().st_size / 88200 for f in files])
+        files = files[:max(1, int((seconds <= 4).sum()))] if files else files
+        voices.append((len(jobs), len(files), volume))
+        jobs.extend((wav / f, loop) for f in files)
+
+    for name, group in zip(names, groups):
+        takes = [t for t in group if t[1] > 0][:3]
+        add([f"sfx_{boss}_{i}.wav" for i, _ in takes], (takes[0][1] if takes else 0)*.65*.62, name in loops)
+    plane = (source.parent / "shared/blimp_sfx_table.h").read_text(encoding="utf8")
+    rows = [re.findall(r'\{"(.*?)", (\d+), ([\d.]+)f\}', group)
+            for group in re.findall(r"static const \w+ \w+\[\w+\] = \{(.*?)\};", plane, re.S)]
+    for name, count, volume in rows[1] + [rows[0][28], rows[0][30]] + rows[2]:
+        add([f"blp_{name}_{i:02}.wav" for i in range(1, min(3, int(count)) + 1)], float(volume)*.62,
+            name in ("plane_engine", "plane_fire_loop", "bomb_ticktock"))
+    assert len(jobs) <= 128
+    with ProcessPoolExecutor() as pool:
+        clips = list(pool.map(ima_clip, jobs, chunksize=4))
+    header = bytearray()
+    for data, gain in clips:
+        header += struct.pack("<IHH", len(data), int(gain*256), 0)
+    header = header.ljust(128*8, b"\0")
+    (out/"audio"/f"fight{level}.bin").write_bytes(header + b"".join(c[0] for c in clips))
+    text = f"#pragma once\n#include \"plane_voices.h\"\n// platforms/psp/pack_sfx.py: que clips de fight{level}.bin toca cada sonido.\n"
+    text += f"namespace {boss}_voices {{\n"
+    text += f"constexpr int boss = {len(names)}; // Los de platforms/pc/{boss}_sfx_table.h. Detras, los del avion (PlaneVoice).\n"
+    text += "constexpr VoiceTakes list[] = {\n" + "".join(f"    {{{a},{b},{v:.3f}f}},\n" for a, b, v in voices) + "};\n}\n"
+    (Path(__file__).with_name(f"{boss}_voices.h")).write_text(text, encoding="utf8", newline="\n")
+    print(f"Fight {level}: {len(clips)} clips, {sum(len(c[0]) for c in clips)} bytes")
+
+
+def build_bee(source, out):
+    """Rumor Honeybottoms: the first take of each sound of platforms/pc/bee_audio.h that is heard, in IMA ADPCM."""
+    wav = source / "audio"
+    if not (wav / "sfx_bee_0.wav").is_file():
+        return
+    table = (source.parent / "platforms/pc/bee_sfx_table.h").read_text(encoding="utf8")
+    names = re.search(r"enum Sound \{(.*?)\}", table, re.S)[1].replace(",", " ").split()[:-1]
+    rows = re.findall(r"\{\d+, \{\{(\d+), ([\d.]+)f", table)
+    assert len(rows) == len(names) <= 64
+    loops = ("BombWarning", "Antic", "AttackLoop", "GuardFly", "TriangleLoop", "FollowerLoop", "Shake", "SawLoop",
+             "PlaneIdle")
+    heard = [(i, wav / f"sfx_bee_{clip}.wav", float(vol), names[i] in loops)
+             for i, (clip, vol) in enumerate(rows) if float(vol)]
+    with ProcessPoolExecutor() as pool:
+        clips = list(pool.map(ima_clip, [(path, loop) for _, path, _, loop in heard], chunksize=2))
+    header = bytearray(64*8)
+    for (i, _, vol, _), (data, gain) in zip(heard, clips):
+        struct.pack_into("<IHH", header, i*8, len(data), int(gain*256), int(vol*.65*.62*256))
+    # The mixer reads them one after another, in the order of the table.
+    (out/"audio"/"fight17.bin").write_bytes(header + b"".join(data for data, _ in clips))
+    print(f"Fight 17: {len(clips)} clips, {sum(len(data) for data, _ in clips)} bytes")
+
+
+def build_pirate(source, out):
+    """Captain Brineybeard: the first take of each sound that platforms/pc/pirate_audio.h plays, in IMA ADPCM."""
+    wav = source / "audio"
+    if not (wav / "sfx_pirate_0.wav").is_file():
+        return
+    pc = source.parent / "platforms/pc"
+    table = (pc / "isle3_boss_sfx.h").read_text(encoding="utf8").split("namespace pirate {")[1].split("\nnamespace ")[0]
+    names = re.search(r"enum Event \{(.*?)\}", table, re.S)[1].replace(",", " ").split()
+    takes = re.findall(r"\{(\d+), ([\d.]+)f\}", table)
+    first = [int(a) for a in re.findall(r"\{(\d+), \d+\}, //", table)]
+    assert len(first) == len(names) <= 64
+    code = (pc / "pirate_audio.h").read_text(encoding="utf8")
+    heard = dict((name, kind == "loop") for kind, name in re.findall(r"s\.(cue|loop)\((\w+),", code))
+    jobs = [(i, f"sfx_pirate_{takes[first[i]][0]}.wav", float(takes[first[i]][1]), heard[name])
+            for i, name in enumerate(names) if name in heard]
+    with ProcessPoolExecutor() as pool:
+        clips = list(pool.map(ima_clip, [(wav / name, loop) for _, name, _, loop in jobs], chunksize=2))
+    header = bytearray(64*8)
+    for (i, _, vol, _), (data, gain) in zip(jobs, clips):
+        struct.pack_into("<IHH", header, i*8, len(data), int(gain*256), int(vol*.65*.62*256))
+    (out/"audio"/"fight18.bin").write_bytes(header + b"".join(data for data, _ in clips))
+    print(f"Fight 18: {len(clips)} clips, {sum(len(data) for data, _ in clips)} bytes")
 
 
 def build_weapons(source, out):
@@ -44,6 +187,10 @@ def build_weapons(source, out):
 
 def build_banks(source, out):
     build_weapons(source, out)
+    build_plane_boss(source, out, 14, "djimmi", ("Magic", "QuietMagic", "PillarHum", "PillarCrack"))
+    build_plane_boss(source, out, 15, "wally", ("Death", "Feathers", "Orbit"))
+    build_bee(source, out)
+    build_pirate(source, out)
     pc = source.parent / "shared"
     wav = source / "audio"
     banks = {i: {} for i in range(1, 6)}
@@ -82,6 +229,19 @@ def build_banks(source, out):
     for i, key in enumerate(["big_jump", "big_land", "big_punch"]):
         banks[2][32+i] = choose("slime_"+key)
     banks[2][12] = choose("boss_explo")
+    # Beppi: one clip per event of platforms/pc/clown_audio.h. The last three but one are the loops of the train.
+    if (wav / "sfx_clown_0.wav").is_file():
+        banks[12] = {i: (wav / f"sfx_clown_{i}.wav", (.28 if 26 <= i <= 28 else .65)*.62) for i in range(30)}
+    # The Baroness: the first clip of each group in platforms/pc/baroness_sfx_table.h, at the volume it has there.
+    table = source.parent / "platforms/pc/baroness_sfx_table.h"
+    if (wav / "sfx_baroness_0.wav").is_file():
+        groups = re.findall(r"\{([\d.]+)f, \d+, \{(\d+)", table.read_text(encoding="utf8"))
+        banks[13] = {i: (wav / f"sfx_baroness_{clip}.wav", float(vol)*.62) for i, (vol, clip) in enumerate(groups)}
+    # Grim: the first audible take of each group in platforms/pc/grim_sfx_table.h.
+    table = source.parent / "platforms/pc/grim_sfx_table.h"
+    if (wav / "sfx_grim_0.wav").is_file():
+        groups = re.findall(r"\{\d+, \{\{(\d+), ([\d.]+)f", table.read_text(encoding="utf8"))
+        banks[16] = {i: (wav / f"sfx_grim_{clip}.wav", float(vol)*.65*.62) for i, (clip, vol) in enumerate(groups) if float(vol)}
     for level, table in banks.items():
         header = bytearray(64*8)
         data = bytearray()

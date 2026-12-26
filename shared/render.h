@@ -33,6 +33,8 @@ void draw_box(SDL_Renderer *r, int x, int y, int w, int h, Uint8 red, Uint8 gree
 
 void render_player_set_mugman(bool is_mugman);
 bool render_player_is_mugman();
+/// Hoja y rectangulo de una carta del medidor (HUD_CARD_*): las caras de Mugman llevan picas.
+const SpriteFrame &hud_card(SDL_Renderer *r, int card, const Sprite &hud, SDL_Texture *&sheet);
 void draw_player_shadow(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[]);
 void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[]);
 void draw_bullets(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[]);
@@ -55,6 +57,9 @@ void draw_flower_world(SDL_Renderer *r, const GameState &state, const Assets &as
 void draw_blimp_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_mausoleum_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void mausoleum_tick_audio(AudioEngine &audio, const GameState &state, float sfx_vol);
+void mausoleum_load_audio();
+/// Hojas que pide la pelea o la escena final del Mausoleo (como mucho 16). Devuelve cuantas.
+int mausoleum_pages(SDL_Renderer *r, bool finale, Sprite *out);
 void draw_shmup_tutorial_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_dice_gate_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_custom_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
@@ -76,6 +81,9 @@ void draw_mountain_world(SDL_Renderer *r, const GameState &state, const Assets &
 void draw_harbour_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void dice_gate_tick_audio(AudioEngine &audio, const GameState &state, float sfx_vol);
 void draw_forest_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
+#ifdef CUPHEAD_PSP_OPT
+void bake_forest_decor(SDL_Renderer *r, const Assets &assets);
+#endif
 // Enemigos, monedas y helices de Forest Follies (render_forest_enemies.cpp): un sprite listo para dibujar, con su
 // capa y orden de la escena para intercalarlo con el decorado. render_forest.cpp agrega los rayos de luz (ray >= 0).
 struct ForestEnDraw

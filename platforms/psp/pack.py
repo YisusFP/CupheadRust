@@ -16,8 +16,8 @@ OUT = HERE.parents[1] / "builds" / "psp" / "assets"
 GROUPS = ("cuphead ui potato onion carrot dirt explo radish slime slime_bg frogs frogs_bg "
           "frogs_morph flower flower_puff blimp blimp_extra devil_bg devil_bg2 devil_p1 "
           "devil_p3 weapons super_fx").split()
-SINGLE = "hud_atlas veggies_bg_atlas frogs_slot frogs_slot_flash player_scared_atlas hud_hp_extra".split()
-MUSIC = "veggies slime frogs flower flying_blimp devil_p1 devil_p3".split()
+SINGLE = "hud_atlas hud_mm_cards veggies_bg_atlas frogs_slot frogs_slot_flash player_scared_atlas hud_hp_extra".split()
+MUSIC = "veggies slime frogs flower flying_blimp devil_p1 devil_p3 clown baroness djimmi grim bee wally pirate".split()
 
 
 def convert(path):
@@ -46,19 +46,71 @@ def encode_gu(source, target):
     tmp.replace(target)
 
 
-def write_index():
+# Boss-exclusive sheets stored in <boss>.bnd/.lz4 (never loaded outside their stage).
+BOSS_PACKED = {
+    "clown": ("clown_atlas_", "clown_bg_atlas_"),
+    "baroness": ("baroness_atlas_", "baroness_bg_atlas_"),
+    "grim": ("grim_atlas_", "grim_bg_atlas_"),
+    "bee": ("bee_atlas_", "bee_bg_atlas_"),
+    "wally": ("wally_atlas_", "wally_bg_atlas_"),
+    "pirate": ("pirate_atlas_", "pirate_bg_atlas_"),
+}
+
+
+def packed_in_banks(out=OUT):
+    from pack_bands import fnv
+    excluded = set()
+    hd = out / "devil_hd.bnd"
+    if hd.is_file():
+        data = hd.read_bytes()
+        if data[:4] == b"HDB1":
+            count = struct.unpack_from("<I", data, 4)[0]
+            hashes = {h for h, _, _ in struct.iter_unpack("<3I", data[8:8 + 12 * count])}
+            for file in out.glob("*.gu"):
+                rel = f"assets/{file.name}"
+                if fnv(rel.encode()) in hashes:
+                    excluded.add(rel)
+    for boss, prefixes in BOSS_PACKED.items():
+        bank = next((out / f"{boss}.{ext}" for ext in ("bnd", "lz4") if (out / f"{boss}.{ext}").is_file()), None)
+        if not bank:
+            continue
+        data = bank.read_bytes()
+        if data[:4] == b"DLZ3":
+            count, start = struct.unpack_from("<I", data, 4)[0], 20
+        elif data[:4] == b"DLZ1":
+            count, start = struct.unpack_from("<I", data, 4)[0], 8
+        else:
+            continue
+        wanted = tuple("assets/" + p for p in prefixes)
+        for i in range(count):
+            name = data[start + i * 88:start + i * 88 + 64].split(b"\0", 1)[0].decode()
+            if name.startswith(wanted):
+                excluded.add(name)
+    return excluded
+
+
+def write_index(excluded=None, out=OUT):
+    if excluded is None:
+        excluded = packed_in_banks(out)
     entries = []
-    for file in sorted(OUT.rglob("*.gu"), key=lambda f:f.relative_to(OUT).as_posix()):
-        path = ("assets/" + file.relative_to(OUT).as_posix()).encode()
+    skipped = 0
+    for file in sorted(out.rglob("*.gu"), key=lambda f: f.relative_to(out).as_posix()):
+        rel = "assets/" + file.relative_to(out).as_posix()
+        if rel in excluded:
+            skipped += 1
+            continue
+        path = rel.encode()
         with file.open("rb") as src:
             header = src.read(16)
         if len(path) >= 64 or len(header) != 16 or header[:4] != b"GU01":
             raise ValueError(file)
         entries.append(path.ljust(64, b"\0") + header)
-    idx = OUT / "gu.idx"
+    idx = out / "gu.idx"
     tmp = idx.with_suffix(".part")
-    tmp.write_bytes(struct.pack("<4sI",b"GUI1",len(entries)) + b"".join(entries))
+    tmp.write_bytes(struct.pack("<4sI", b"GUI1", len(entries)) + b"".join(entries))
     tmp.replace(idx)
+    print(f"gu.idx: {len(entries)} entradas ({skipped} omitidas por estar en .bnd)")
+    return len(entries), skipped
 
 
 def main():
@@ -89,9 +141,34 @@ def main():
         raise SystemExit(str(missing))
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(convert, pages))
-    write_index()
+    if (SOURCE / "clown_atlas_0.png").is_file():
+        from pack_clown import build as build_clown
+        build_clown(OUT)
+    if (SOURCE / "baroness_atlas_0.png").is_file():
+        from pack_baroness import build as build_baroness
+        build_baroness(OUT)
+    if (SOURCE / "djimmi_atlas_0.qoi").is_file():
+        from pack_djimmi import build as build_djimmi
+        from pack_djimmi_dunes import build as build_dunes
+        build_djimmi(OUT)
+        build_dunes(OUT)
+    if (SOURCE / "grim_atlas_0.png").is_file():
+        from pack_grim import build as build_grim
+        build_grim(OUT)
+    if (SOURCE / "bee_atlas_0.qoi").is_file():
+        from pack_bee import build as build_bee
+        build_bee(OUT)
+    if (SOURCE / "wally_atlas_0.png").is_file():
+        from pack_wally import build as build_wally
+        build_wally(OUT)
+    if (SOURCE / "pirate_atlas_0.qoi").is_file():
+        from pack_pirate import build as build_pirate
+        build_pirate(OUT)
     from pack_devil_cache import build as build_devil_cache
     build_devil_cache(OUT)
+    # Independent row bands of the same pages, so a miss decodes only what is drawn.
+    from pack_bands import build as build_bands
+    build_bands(OUT, HERE.parents[1] / "builds" / "psp-fast" / "assets")
     # Bundle active Devil HQ detail packs (skip legacy hq_head_v1 superseded by head_v2).
     devil_detail_sources = (
         ("psp-actors-test", "actor_v1_*.gu"),
@@ -122,6 +199,32 @@ def main():
     if copied_detail:
         print(f"PSP Devil detail packs copied: {copied_detail} pages")
     build_banks(SOURCE, OUT)
+    # Logo del arranque a pantalla completa (film.h). El libro sale de Unity: pack_film.py salida <Assets>.
+    if not (OUT / "film_splash_0.bin").is_file():
+        try:
+            from pack_film import splash, write
+            write(OUT, "splash", list(splash(SOURCE)))
+        except ImportError as error:
+            print(f"Sin film_splash_0.bin ({error}): el logo usa las hojas normales")
+    if not (OUT / "film_book_0.bin").is_file():
+        print("Falta film_book_*.bin: el libro usa las hojas de baja resolucion")
+    # Lighter sheets for the distant scenery. Before cover.bin, which describes them too.
+    from pack_far import build as build_far
+    build_far(OUT)
+    from pack_devil_dragon import build as build_dragon
+    if not (OUT / "trans_v1_0.gu").is_file():
+        build_dragon(OUT)
+    # The Devil's loose sheets in one file: opening each of them took longer than reading it.
+    from pack_hd_bank import build as build_hd_bank
+    hd_bank = build_hd_bank(OUT)
+    if hd_bank:
+        (OUT / "devil_hd.bnd").write_bytes(hd_bank)
+    write_index()
+    # Which parts of those sheets are empty or opaque (occlusion.h). After the loose detail packs.
+    from pack_cover import build as build_cover
+    (OUT / "cover.bin").write_bytes(build_cover(OUT))
+    (OUT / "cover_isle2.bin").write_bytes(build_cover(OUT, 1))
+    (OUT / "cover_isle3.bin").write_bytes(build_cover(OUT, 2))
     audio = {f"bgm_{track}.wav" for track in MUSIC}
     bank = (HERE / "sound_bank.cpp").read_text(encoding="utf8")
     for name in re.findall(r'"assets/audio/([^"]+\.wav)"', bank):
@@ -136,7 +239,8 @@ def main():
         for pattern in re.findall(r'"assets/audio/([^"]+\.wav)"', code):
             matches = list((SOURCE / "audio").glob(re.sub(r"%[0-9]*d", "*", pattern)))
             audio.update(p.name for p in matches)
-    for pattern in ("sfx_win_*", "sfx_vinyl_scratch*", "sfx_maus_*", "sfx_dice_*", "vo_results_*", "bgm_winscreen"):
+    for pattern in ("sfx_win_*", "sfx_vinyl_scratch*", "sfx_maus_*", "sfx_dice_*", "vo_results_*", "bgm_winscreen",
+                    "sfx_jump_0[23]", "sfx_dash_0[23]", "sfx_parry_02", "sfx_land_02"):
         audio.update(w.name for w in (SOURCE/"audio").glob(pattern+".wav"))
     for name in sorted(audio):
         src = SOURCE / "audio" / name

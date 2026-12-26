@@ -1,13 +1,15 @@
 //! `PirateView`: lo que hace falta para dibujar un cuadro (sin punteros).
 use super::*;
 
-/// Un proyectil: `kind` 0 = libre, 1 = normal, 2 = rosa.
+/// Un proyectil: `kind` 0 = libre, 1 = normal, 2 = rosa (en `shots`, los cuadros que lleva volando).
 #[repr(C)]
 #[derive(Clone, Copy, Default, Debug)]
 pub struct PirateShot {
     pub x: f32,
     pub y: f32,
     pub kind: u32,
+    /// Cual de los tres dibujos lleva (balas de la pistola).
+    pub skin: u32,
 }
 
 #[repr(C)]
@@ -21,8 +23,20 @@ pub struct PirateDog {
     pub t: u32,
 }
 
+/// Un efecto suelto: `kind` 0 = libre, `FX_*`.
 #[repr(C)]
 #[derive(Clone, Copy, Default, Debug)]
+pub struct PirateFxView {
+    pub x: f32,
+    pub y: f32,
+    pub kind: u32,
+    pub variant: u32,
+    /// Cuadros desde que nacio (negativo = todavia no sale).
+    pub t: i32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
 pub struct PirateView {
     /// Balanceo del barco (0 una vez transformado).
     pub bob: f32,
@@ -59,19 +73,41 @@ pub struct PirateView {
     pub squid_y: f32,
     /// Oscuridad de la tinta en pantalla (0..1).
     pub ink: f32,
-    pub scope: u32,
+    /// Cuadros desde que entro el periscopio (0 = no ha entrado).
+    pub scope_t: u32,
     pub ko: u32,
+    /// Cuadros desde `transform_start`, desde el disparo de la campanilla, y del laser (naciendo y apagandose);
+    /// en todos 0 = no esta pasando.
+    pub fly_t: u32,
+    pub uvula_t: u32,
+    pub beam_t: u32,
+    pub beam_end_t: u32,
+    /// El tiburon huye apurado por las balas.
+    pub shark_hurry: u32,
+    /// `transform.position.x` del tiburon (la raiz de la que cuelgan aleta, cuerpo y salpicadura).
+    pub shark_root: f32,
+    /// Que viene despues de la pistola, o ya esta aqui: 1 pulpo, 2 tiburon, 3 perros, 4 el barco, 0 nada.
+    pub coming: u32,
     pub dogs: [PirateDog; N_DOGS],
     pub bullets: [PirateShot; N_BULLETS],
     pub balls: [PirateShot; N_BALLS],
     pub shots: [PirateShot; N_SHOTS],
     pub blobs: [PirateShot; N_BLOBS],
+    pub fx: [PirateFxView; N_FX],
 }
 
-const _: () = assert!(core::mem::size_of::<PirateView>() == 708);
+const _: () = assert!(core::mem::size_of::<PirateView>() == 1704);
 
 fn shot(p: &Proj) -> PirateShot {
-    PirateShot { x: p.x, y: p.y, kind: p.kind as u32 }
+    PirateShot { x: p.x, y: p.y, kind: p.kind as u32, skin: p.tag as u32 }
+}
+
+// `derive(Default)` no llega a arreglos de mas de 32.
+impl Default for PirateView {
+    fn default() -> Self {
+        // Todo son numeros: el cero es un estado valido (sin nada que dibujar).
+        unsafe { core::mem::zeroed() }
+    }
 }
 
 impl PirateView {
@@ -106,8 +142,21 @@ impl PirateView {
             squid_x: g.squid.x,
             squid_y: g.squid.y(),
             ink: g.ink.dark,
-            scope: g.scope as u32,
+            scope_t: u32::from(g.scope_t),
             ko: g.life.dead as u32,
+            fly_t: u32::from(g.boat.fly_t),
+            uvula_t: u32::from(g.boat.uvula_t),
+            beam_t: u32::from(g.boat.beam_t),
+            beam_end_t: u32::from(g.boat.beam_end_t),
+            shark_hurry: u32::from(g.shark.hurrying()),
+            shark_root: g.shark.root,
+            coming: match g.dir.coming(props) {
+                b'Q' => 1,
+                b'H' => 2,
+                b'D' => 3,
+                b'B' => 4,
+                _ => 0,
+            },
             ..PirateView::default()
         };
         for (out, d) in v.dogs.iter_mut().zip(g.dogs.active()) {
@@ -125,8 +174,12 @@ impl PirateView {
         if let Some(b) = props.boat.as_ref() {
             for (out, s) in v.shots.iter_mut().zip(g.boat.shots.active()) {
                 let (x, y) = s.pos(b.bullet_speed, b.bullet_spin);
-                *out = PirateShot { x, y, kind: (s.age != 0) as u32 };
+                *out = PirateShot { x, y, kind: u32::from(s.age), skin: 0 };
             }
+        }
+        for (out, f) in v.fx.iter_mut().zip(g.fx.active()) {
+            let (kind, variant, t) = (u32::from(f.kind), u32::from(f.variant), i32::from(f.t));
+            *out = PirateFxView { x: f.x, y: f.y, kind, variant, t };
         }
         v
     }

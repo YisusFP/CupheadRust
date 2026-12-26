@@ -3,7 +3,7 @@
 // Cada parte (`MAIN`, `WALL`, `TOP`...) es un SpriteRenderer; `castle_part[clip][parte]` dice que sprite le pone
 // el clip en curso. Con `Write Defaults`, lo que un clip no anima vuelve al sprite de la escena.
 #pragma once
-#include "baroness_atlas.h"
+#include "baroness_art.h"
 #include "baroness_ids.h"
 #include "render_baroness_scene.h"
 
@@ -158,14 +158,11 @@ struct Castle
         const int id = baroness_bg::castle_part[C_DEATH][bg::WALL];
         if (id < 0) return;
         const SpriteFrame &f = b.frame(id, t(), false);
-        SDL_Texture *tex = b.pages[f.page].tex;
-        if (!tex) return;
         constexpr float SX = .3875f;
-        const SDL_Rect src{f.x, f.y, f.w, f.h};
         const SDL_FPoint at = wall_offset(v.ko_t);
         const SDL_FRect dst{to_screen_fx(186 + at.x + f.ox * SX), to_screen_fy(11 + at.y + f.oy + f.h), f.w * SX,
                             float(f.h)};
-        SDL_RenderCopyExF(b.r, tex, &src, &dst, 0, nullptr, SDL_FLIP_VERTICAL);
+        b.copy(f, dst, SDL_FLIP_VERTICAL);
     }
 };
 }

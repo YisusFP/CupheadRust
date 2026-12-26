@@ -1,4 +1,5 @@
 #include "shop_scene.h"
+#include "lang.h"
 #include "equip_menu_data.h"
 #include "render_anim.h"
 #include "shop_atlas.h"
@@ -347,13 +348,13 @@ void shop_scene_render(SDL_Renderer *r, const ShopSceneState &sc, const EquipMen
             const EquipItemText &txt = (sc.shop.shelf_kind[ci] == SHOP_KIND_WEAPON && sc.shop.shelf_id[ci] < EQUIP_WEAPON_COUNT)
                                            ? EQUIP_WEAPON_TEXT[sc.shop.shelf_id[ci]]
                                            : EQUIP_CHARM_TEXT[std::min<int>(sc.shop.shelf_id[ci], EQUIP_CHARM_COUNT - 1)];
-            bmf_draw_text_wrapped(r, eq_assets.fonts, BMF_VOGUE_EXTRABOLD, txt.name, 332.3f, 526.0f, 32.0f, 420.0f,
+            bmf_draw_text_wrapped(r, eq_assets.fonts, BMF_VOGUE_EXTRABOLD, tr(txt.name), 332.3f, 526.0f, 32.0f, 420.0f,
                                   SDL_Color{245, 240, 228, 255}, true);
-            bmf_draw_text_wrapped(r, eq_assets.fonts, BMF_VOGUE_EXTRABOLD, bought_cur ? "PURCHASED" : txt.subtext,
+            bmf_draw_text_wrapped(r, eq_assets.fonts, BMF_VOGUE_EXTRABOLD, tr(bought_cur ? "PURCHASED" : txt.subtext),
                                   342.3f, 566.0f, 22.0f, 460.0f,
                                   bought_cur ? SDL_Color{150, 235, 165, 255} : SDL_Color{240, 224, 178, 255}, true);
             bmf_draw_text_wrapped(r, eq_assets.fonts, BMF_MEMPHIS_MEDIUM,
-                                  bought_cur ? "Equip it from the world map!" : txt.desc,
+                                  tr(bought_cur ? "Equip it from the world map!" : txt.desc),
                                   342.3f, 620.0f, 19.0f, 460.0f,
                                   SDL_Color{232, 228, 216, 255}, true, 1.05f);
             if (!bought_cur)
@@ -365,7 +366,7 @@ void shop_scene_render(SDL_Renderer *r, const ShopSceneState &sc, const EquipMen
         }
         else if (sc.shop.sold_out || sc.shop.shelf_count == 0)
         {
-            bmf_draw_text(r, eq_assets.fonts, BMF_VOGUE_EXTRABOLD, "SOLD OUT!", 335.0f, 545.0f, 42.0f,
+            bmf_draw_text(r, eq_assets.fonts, BMF_VOGUE_EXTRABOLD, tr("SOLD OUT!"), 335.0f, 545.0f, 42.0f,
                           SDL_Color{255, 224, 128, 255}, true);
         }
 
@@ -468,7 +469,7 @@ void shop_scene_render(SDL_Renderer *r, const ShopSceneState &sc, const EquipMen
     if (sc.shop.state == SHOP_STATE_SELECTING)
     {
         const char *hint = sc.shop.sold_out ? "ESC / X / Z: EXIT" : "LEFT/RIGHT: BROWSE   Z: BUY   ESC / X: EXIT";
-        bmf_draw_text_right(r, eq_assets.fonts, BMF_VOGUE_EXTRABOLD, hint, 1246.0f, 686.0f, 18.0f,
+        bmf_draw_text_right(r, eq_assets.fonts, BMF_VOGUE_EXTRABOLD, tr(hint), 1246.0f, 686.0f, 18.0f,
                             SDL_Color{235, 224, 198, 215});
     }
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);

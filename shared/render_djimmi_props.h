@@ -49,11 +49,8 @@ struct Props
     // muro de ladrillos.
     void saws() const
     {
-        const SDL_Rect above{0, 0, 1280, int(to_screen_fy(-279))};
-        SDL_RenderSetClipRect(a.r, &above);
         for (const DjimmiColumn &c : v.columns)
-            if (c.on && c.saw) shaded(Saw, SawDark, c.saw_x, c.saw_y, a.clock);
-        SDL_RenderSetClipRect(a.r, nullptr);
+            if (c.on && c.saw) sawn(Saw, c, 1), sawn(SawDark, c, shade);
     }
 
     // Default, 0: el sarcofago, con el espacio por el hueco.
@@ -82,7 +79,11 @@ struct Props
         }
         if (!hole) return;
         const int i = std::max(0, std::min(12, hole - 8));
+#ifdef __PSP__
+        Space(a).fill(TombHoleParts, TombHoleFirst[i], TombHoleFirst[i + 1], false, x, y, 0);
+#else
         Space(a).fill(TombHoleSpans, TombHoleFirst[i], TombHoleFirst[i + 1], TombHoleBand, false, x, y, 0);
+#endif
         a.at(TombHole, x, y, 1, (i + .5f) * FRAME);
     }
 
@@ -223,8 +224,26 @@ private:
 
     void shaded(int clip, int dark, float x, float y, float t) const
     {
+#ifdef __PSP__
+        (void)dark; // alli la copia en sombra es la misma con luces en los vertices
+        lamp_sprite(a, clip, lamps[lamp_of(clip)], shade, x, y, t);
+#else
         a.at(clip, x, y, 1, t);
         faded(a, dark, x, y, shade, t);
+#endif
+    }
+
+    void sawn(int clip, const DjimmiColumn &c, float alpha) const
+    {
+        constexpr float MASK = -279;
+        SpriteFrame f = a.frame(clip, a.clock, true);
+        SDL_Texture *tex = a.pages[f.page].tex;
+        const float top = c.saw_y - f.oy;
+        f.h = int16_t(std::min(float(f.h), top - MASK));
+        if (!tex || f.h <= 0 || alpha <= 0) return;
+        blend(a, clip, alpha);
+        a.draw(f, c.saw_x + f.ox, top, f.w, f.h, false, 0, false, 0, 0);
+        blend(a, clip, 1);
     }
 
     // ActivateObelisk: que dibujo (PickBlock 1..5, y el 2 es la cabeza) toca a cada altura.
@@ -310,7 +329,11 @@ private:
         Space space(a);
         for (const auto &arm : ARMS)
         {
+#ifdef __PSP__
+            space.fill(LaserParts, LaserFirst[i], LaserFirst[i + 1], true, p.x + arm.x, p.y + arm.y, arm.angle);
+#else
             space.fill(LaserSpans, LaserFirst[i], LaserFirst[i + 1], LaserBand, true, p.x + arm.x, p.y + arm.y, arm.angle);
+#endif
             a.at(Laser, p.x + arm.x, p.y + arm.y, 1, (i + .5f) * FRAME, false, -arm.angle);
         }
     }

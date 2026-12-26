@@ -1,5 +1,6 @@
 #include "live.h"
 #include "island.h"
+#include ".isle/lang.h"
 
 namespace {
 TitleMenuAssets art;
@@ -69,6 +70,7 @@ int pause_step(const GameState& state,bool menu,bool quick,unsigned edge,unsigne
             !!(edge&PSP_CTRL_CROSS),!!(edge&(PSP_CTRL_CIRCLE|PSP_CTRL_START)),false,edge!=0};
         menu_step_psp(m,input,edge);
         apply_menu_volume();
+        lang_set(m.language);
     }
     last_x=x;last_y=y;
     if(m.sfx_flags&MENU_SFX_MOVE)audio_play_sfx(*i.audio,i.clips.sfx_menu_move,.7f);

@@ -114,6 +114,68 @@ float bmf_measure_line(BitmapFontId id, const char *line_start, const char *line
     return w;
 }
 
+float bmf_fit(BitmapFontId id, const char *text, float target_size, float max_width)
+{
+    if (id < 0 || id >= BMF_COUNT || !text)
+        return target_size;
+    const float scale = target_size / (float)BMF_DEFS[id].size;
+    float widest = 0.0f;
+    for (const char *line = text;;)
+    {
+        const char *end = std::strchr(line, '\n');
+        const char *stop = end ? end : line + std::strlen(line);
+        const float w = bmf_measure_line(id, line, stop, scale);
+        widest = w > widest ? w : widest;
+        if (!end)
+            break;
+        line = end + 1;
+    }
+    return widest > max_width ? target_size * max_width / widest : target_size;
+}
+
+int bmf_wrapped_lines(BitmapFontId id, const char *text, float target_size, float max_width)
+{
+    if (id < 0 || id >= BMF_COUNT || !text)
+        return 0;
+    const float scale = target_size / (float)BMF_DEFS[id].size;
+    int lines = 1;
+    for (const char *line = text, *p = text; *p;)
+    {
+        while (*p == ' ')
+            ++p;
+        if (*p == '\n')
+        {
+            line = ++p;
+            ++lines;
+            continue;
+        }
+        const char *word = p;
+        while (*p && *p != ' ' && *p != '\n')
+            ++p;
+        if (word != line && bmf_measure_line(id, line, p, scale) > max_width)
+        {
+            line = word;
+            ++lines;
+        }
+    }
+    return lines;
+}
+
+float bmf_balanced_width(BitmapFontId id, const char *text, float target_size, float max_width)
+{
+    const int lines = bmf_wrapped_lines(id, text, target_size, max_width);
+    float lo = max_width * 0.4f, hi = max_width;
+    for (int i = 0; i < 6; ++i)
+    {
+        const float mid = (lo + hi) * 0.5f;
+        if (bmf_wrapped_lines(id, text, target_size, mid) > lines)
+            lo = mid;
+        else
+            hi = mid;
+    }
+    return hi;
+}
+
 void bmf_draw_text(SDL_Renderer *r, const BitmapFontBank &bank, BitmapFontId id,
                    const char *text, float x, float y, float target_size,
                    SDL_Color col, bool centered, float line_spacing)
@@ -171,7 +233,11 @@ void bmf_draw_text(SDL_Renderer *r, const BitmapFontBank &bank, BitmapFontId id,
                 };
                 SDL_SetTextureColorMod(tex, cur_col.r, cur_col.g, cur_col.b);
                 SDL_SetTextureAlphaMod(tex, cur_col.a);
-                SDL_RenderCopyF(r, tex, &src, &dst);
+                // CupheadFelix guarda en U+00A1 una admiracion sin invertir (Steam usa otro signo para abrirla).
+                if (id == BMF_FELIX_REGULAR && cp == 0xA1)
+                    SDL_RenderCopyExF(r, tex, &src, &dst, 180.0, nullptr, SDL_FLIP_NONE);
+                else
+                    SDL_RenderCopyF(r, tex, &src, &dst);
             }
             cur_x += g->adv * scale;
         }
@@ -238,4 +304,17 @@ void bmf_draw_text_right(SDL_Renderer *r, const BitmapFontBank &bank, BitmapFont
     const float scale = target_size / (float)BMF_DEFS[id].size;
     const float w = bmf_measure_line(id, text, text + std::strlen(text), scale);
     bmf_draw_text(r, bank, id, text, right_x - w, y, target_size, col, false);
+}
+
+float bmf_cap_scale(BitmapFontId id, float cap)
+{
+    const BitmapGlyph *g = find_glyph(id, 'H');
+    return g && g->h ? cap / (float)g->h : 1.0f;
+}
+
+void bmf_draw_baseline(SDL_Renderer *r, const BitmapFontBank &bank, BitmapFontId id, const char *text,
+                       float x, float baseline, float cap, SDL_Color col)
+{
+    const float k = bmf_cap_scale(id, cap);
+    bmf_draw_text(r, bank, id, text, x, baseline - (float)BMF_DEFS[id].ascent * k * 0.35f, (float)BMF_DEFS[id].size * k, col, false);
 }

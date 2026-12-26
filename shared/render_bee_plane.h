@@ -4,10 +4,6 @@
 // La reina hecha avion (capa Player, ordenes 95 a 102): va por delante del jugador.
 namespace bee_cast
 {
-// `airplane::Flight` del core.
-enum Flight { AWAY, INTRO, HOVER, SAW_START, SAW_MOVE, SAW_WARN, SWIPE, SWIPE_HOLD, SAW_END, HESITATE, TURBINE,
-              TURBINE_REST, DEAD };
-
 struct Airplane
 {
     const Art &a;
@@ -38,7 +34,10 @@ struct Airplane
             }
             else part(side ? PylonR : PylonL, now, 1, lit);
         }
-        part(Blink, now);
+        const float turn = length(Plane);
+        const int eye = bee_stage::blink(int(now / turn));
+        const float t = std::fmod(now, turn);
+        if (eye && (t >= 18 / 24.f) == (eye == 2)) part(Blink, t);
     }
 
     // El brazo de la sierra: todo va en el mismo dibujo, en espejo si las sierras salen por la izquierda.

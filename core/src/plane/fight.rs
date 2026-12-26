@@ -324,6 +324,13 @@ fn find_target<B: PlaneBoss>(state: &GameState, aim: (f32, f32)) -> Option<u8> {
     best.map(|(_, id)| id)
 }
 
+/// `variant`: 0 normal; 1 y 2, el clip A o B del encogido (`shared/render_plane.h`).
+fn pea_dies(state: &mut GameState, i: usize, shrunk: bool) {
+    let look = if shrunk { 1 + (i as u8 & 1) } else { 0 };
+    let (x, y) = (state.bullets[i].x, state.bullets[i].y);
+    crate::vfx::spawn_vfx(state, VFX_PEASHOT_DIE, look, x, y, 0.0, 0.0, 0.0, 0.0, 1);
+}
+
 fn update_peas<B: PlaneBoss>(state: &mut GameState, dt: f32, can: bool) {
     for i in 0..MAX_BULLETS {
         if !state.bullets[i].active {
@@ -348,14 +355,14 @@ fn update_peas<B: PlaneBoss>(state: &mut GameState, dt: f32, can: bool) {
                     hit::<B>(state, id, dmg, true, true);
                     B::rig_mut(state).psfx |= PSFX_SHOOT_HIT;
                 }
-                crate::vfx::spawn_vfx(state, VFX_PEASHOT_DIE, 0, bx, by, 0.0, 0.0, 0.0, 0.0, 1);
+                pea_dies(state, i, meta.shrunk);
                 continue;
             }
         }
         if (bx - meta.start_x).abs() >= meta.destroy_distance as f32 {
             state.bullets[i].active = false;
             if meta.shrunk {
-                crate::vfx::spawn_vfx(state, VFX_PEASHOT_DIE, 0, bx, by, 0.0, 0.0, 0.0, 0.0, 1);
+                pea_dies(state, i, meta.shrunk);
             }
             continue;
         }

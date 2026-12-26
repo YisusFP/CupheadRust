@@ -12,6 +12,7 @@ inline uint8_t isle2_kind(AppMode mode)
     case MODE_WALLY: return LEVEL_WALLY;
     case MODE_GRIM: return LEVEL_GRIM;
     case MODE_BEE: return LEVEL_BEE;
+    case MODE_PIRATE: return LEVEL_PIRATE;
     case MODE_MERMAID: return LEVEL_MERMAID;
     default: return 0;
     }

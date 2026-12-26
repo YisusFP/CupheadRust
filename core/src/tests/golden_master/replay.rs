@@ -36,6 +36,10 @@ pub(super) fn replay_once(
     if meta.level_id == house_gm::LEVEL_HOUSE_TRACE {
         return house_gm::replay(name, &meta, &rows).map_err(|e| (e, None));
     }
+    if meta.level_id == LEVEL_MAUSOLEUM {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tests/traces").join(name);
+        return mausoleum_gm::replay(name, &path, &meta, &rows).map_err(|e| (e, None));
+    }
     let _assist = ev_gm::Reset;
     let _fan_assist = frogs_gm::Reset;
     let _span_assist = frogs_sync_gm::Reset;

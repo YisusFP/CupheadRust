@@ -122,16 +122,24 @@ struct Scene
 };
 }
 
+// La vista del ultimo cuadro dibujado: 2,8 KB que la PSP no tiene que volver a pedir para preparar el siguiente.
+static BaronessView drawn;
+const BaronessView &baroness_drawn() { return drawn; }
+
 void draw_baroness_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
 {
     isle2::begin(r, s);
-    BaronessView v = {};
+    BaronessView &v = drawn;
     if (!baroness_view(&s, &v)) return;
     const float now = smooth(v, s);
     Art a{r, assets.isle2, baroness_art::clips, baroness_art::frames, now};
     a.hit_tint = true;
     Art b{r, assets.isle2_bg, baroness_bg::clips, baroness_bg::frames, now};
     b.hit_tint = true;
+#ifdef __PSP__
+    a.parts = baroness_art::parts, a.first = baroness_art::first;
+    b.parts = baroness_bg::parts, b.first = baroness_bg::first;
+#endif
     const bool hit = v.hit_flash > .083f;
     const bool minion = v.boss_id != B_NONE;
     const Castle castle{b, v, chase_clock(v), hit && !minion};

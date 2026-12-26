@@ -88,7 +88,7 @@ struct Totals {
         }
     }
 };
-constexpr unsigned levels=LEVEL_DICE_GATE+1;
+constexpr unsigned levels=LEVEL_PIRATE+1;
 Totals totals[levels][4];
 const char* modes[]={"combate","resultado","entrada","reintento"};
 void summary(){

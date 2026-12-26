@@ -1,6 +1,8 @@
 #pragma once
 #include "render_clown_fx.h"
+#ifndef __PSP__
 #include "clown_bg_atlas.h"
+#endif
 
 // La feria: todo lo que no es pelea. Posiciones, orden y ParallaxLayer.percentage de scene_level_clown.unity.
 namespace beppi
@@ -126,11 +128,16 @@ private:
     void drift(int id, SDL_FPoint p) const { b.at(id, p.x - 54, p.y - 6); }
 
     // ScrollingSprite: se repite hacia la izquierda cada `period` (el ancho del lienzo, 1512, menos su `offset`).
+    // Las dos copias se tocan justo ahi y sin su orilla, donde el filtro mezcla con el hueco de la hoja: si no, entre
+    // una y otra se veia una raya vertical cruzando la bruma.
     void scroll(int id, float x, float y, float speed, float period) const
     {
-        const float left = x - std::fmod(speed * t, period);
-        b.at(id, left, y);
-        b.at(id, left + period, y);
+        constexpr int EDGE = 3;
+        SpriteFrame f = b.frame(id, 0, false);
+        const float left = x - std::fmod(speed * t, period) + f.ox;
+        f.x += EDGE;
+        f.w -= 2 * EDGE;
+        for (int i = 0; i < 2; ++i) b.draw(f, left + i * period, y - f.oy, period, f.h, false, 0, false, 0, 0);
     }
 
     float wheel_angle() const { return std::fmod(slow(), 10.f) * 36; }

@@ -95,6 +95,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         house_load_assets(app.renderer, app.house_assets, is_mugman);
         app.house_is_mugman = is_mugman;
         house_init(&app.house_state, s_seed, house_spawn_mode);
+        house_set_talk(&app.house_state, profile_kettle_talk(current_progress(app)));
         music_open_stream(&app.audio, "assets/audio/bgm_house.wav", 0.20f);
     }
     else if (app.mode == MODE_TUTORIAL)
@@ -230,31 +231,37 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         else if (app.mode == MODE_PIRATE)
         {
             game_init_pirate(&app.state, s_seed);
-            SDL_SetWindowTitle(app.window, "Captain Brineybeard (Isla 3 - cajas)");
+            load_isle3_boss_audio(app.bank, LEVEL_PIRATE);
+            SDL_SetWindowTitle(app.window, "Captain Brineybeard (Isla 3)");
         }
         else if (app.mode == MODE_MOUSE)
         {
             game_init_mouse(&app.state, s_seed);
+            load_isle3_boss_audio(app.bank, LEVEL_MOUSE);
             SDL_SetWindowTitle(app.window, "Werner Werman (Isla 3 - cajas)");
         }
         else if (app.mode == MODE_ROBOT)
         {
             game_init_robot(&app.state, s_seed);
+            load_isle3_boss_audio(app.bank, LEVEL_ROBOT);
             SDL_SetWindowTitle(app.window, "Dr. Kahl's Robot (Isla 3 - cajas)");
         }
         else if (app.mode == MODE_SALLY)
         {
             game_init_sally(&app.state, s_seed);
+            load_isle3_boss_audio(app.bank, LEVEL_SALLY);
             SDL_SetWindowTitle(app.window, "Sally Stageplay (Isla 3 - cajas)");
         }
         else if (app.mode == MODE_MERMAID)
         {
             game_init_mermaid(&app.state, s_seed);
+            load_isle3_boss_audio(app.bank, LEVEL_MERMAID);
             SDL_SetWindowTitle(app.window, "Cala Maria (Isla 3)");
         }
         else if (app.mode == MODE_TRAIN)
         {
             game_init_train(&app.state, s_seed);
+            load_isle3_boss_audio(app.bank, LEVEL_TRAIN);
             SDL_SetWindowTitle(app.window, "Phantom Express (Isla 3 - cajas)");
         }
         else if (app.mode == MODE_CIRCUS)
@@ -342,6 +349,13 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
             : (app.mode == MODE_CLOWN) ? "assets/audio/bgm_clown.wav"
             : (app.mode == MODE_BARONESS) ? "assets/audio/bgm_baroness.wav"
             : (app.mode == MODE_GRIM) ? "assets/audio/bgm_grim.wav"
+            : (app.mode == MODE_BEE) ? "assets/audio/bgm_bee.wav"
+            : (app.mode == MODE_PIRATE) ? "assets/audio/bgm_pirate.wav"
+            : (app.mode == MODE_MOUSE) ? "assets/audio/bgm_mouse.wav"
+            : (app.mode == MODE_ROBOT) ? "assets/audio/bgm_robot.wav"
+            : (app.mode == MODE_SALLY) ? "assets/audio/bgm_sally.wav"
+            : (app.mode == MODE_MERMAID) ? "assets/audio/bgm_mermaid.wav"
+            : (app.mode == MODE_TRAIN) ? "assets/audio/bgm_train.wav"
             : (app.mode == MODE_DJIMMI) ? "assets/audio/bgm_djimmi.wav"
             : (app.mode == MODE_WALLY) ? "assets/audio/bgm_wally.wav"
             : (app.mode == MODE_BLIMP) ? "assets/audio/bgm_flying_blimp.wav"
