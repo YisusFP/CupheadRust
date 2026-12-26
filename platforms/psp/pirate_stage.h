@@ -46,12 +46,13 @@ struct PirateStage {
     }
     bool open_table(){
         const int f=sceIoOpen("assets/pirate.tab",PSP_O_RDONLY,0);
-        if(f<0)return false;
+        if(f<0){io_report("tabla","assets/pirate.tab",f);return false;}
         table=sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER,"gu_table",PSP_SMEM_Low,pirate_tab::bytes,nullptr);
         auto* data=table>=0?static_cast<unsigned char*>(sceKernelGetBlockHeadAddr(table)):nullptr;
-        const bool read=data && sceIoRead(f,data,pirate_tab::bytes)==int(pirate_tab::bytes);
+        const int got=data?sceIoRead(f,data,pirate_tab::bytes):0;
+        const bool read=data && got==int(pirate_tab::bytes);
         sceIoClose(f);
-        if(read)pirate_tab::use(data);else close();
+        if(read)pirate_tab::use(data);else{io_report("tabla","assets/pirate.tab",table<0?table:(got<0?got:-1));close();}
         return read;
     }
     void load(){

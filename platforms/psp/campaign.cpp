@@ -200,7 +200,9 @@ int isle_commit(const char*temp,const char*path) {
     if(replace){
         if((exists(bak) && remove(bak)) || rename(path,bak)){
             io_report("respaldo",bak,errno);
-            return !recovering_invalid && psp_overwrite_file(temp,path)?0:-1;
+            if(!psp_overwrite_file(temp,path)) return -1;
+            recovering_invalid=false;
+            return 0;
         }
     }
     if(rename(temp,path)==0) {
@@ -209,7 +211,9 @@ int isle_commit(const char*temp,const char*path) {
     }
     io_report("cambiar nombre",path,errno);
     if(replace) rename(bak,path);
-    return !recovering_invalid && psp_overwrite_file(temp,path)?0:-1;
+    if(!psp_overwrite_file(temp,path)) return -1;
+    recovering_invalid=false;
+    return 0;
 }
 bool Island::store(){
     // The shop ABI is u8. Keep pickup flags independent of the wallet.
@@ -269,7 +273,7 @@ void Island::enter(Scene next,int spawn) {
     case Title:
         menu_init(&menu,spawn!=0);
         profile_blocked=!load_island_profile(menu,progress);
-        save_error=profile_blocked;
+        save_error=profile_blocked || (spawn!=0 && save_error);
         title_menu_load_base(&r,title);
         port_title_begin(title,!spawn);
         if(spawn){

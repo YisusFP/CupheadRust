@@ -119,7 +119,7 @@ public:
     SheetStore* sheets(){return streaming?&store:nullptr;}
     // Takes the volatile block and the free memory, minus `reserve`, and leaves both empty.
     unsigned open_store(const char* path,unsigned char* block,unsigned bytes,unsigned reserve){
-        if(file<0 || !count || !banded() || hotId>=0)return 0;
+        if(file<0 || !count || count>SheetStore::most || !banded() || hotId>=0)return 0;
         const unsigned available=sceKernelMaxFreeMemSize();
         unsigned extra=available>reserve?(available-reserve)&~255u:0;
         unsigned char* more=nullptr;

@@ -30,7 +30,7 @@ struct DjimmiArt {
             "assets/djimmi.tab",frame_count*sizeof(SpriteFrame)+tomb_parts*sizeof *TombHoleParts};
         if(mugman){plan.fixed[1][0]=first(SegMugman);plan.fixed[1][1]=first(SegChest);}
         frames=static_cast<const SpriteFrame*>(phase_open(plan,art.isle2));
-        if(!frames){for(auto& page:art.isle2)page={};++cache_errors;return;}
+        if(!frames){io_report("tabla","assets/djimmi.tab",0);for(auto& page:art.isle2)page={};++cache_errors;return;}
         TombHoleParts=reinterpret_cast<const int16_t(*)[6]>(frames+frame_count);
         dunes.open(FREE,film(nullptr));
     }

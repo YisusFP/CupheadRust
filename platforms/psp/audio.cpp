@@ -474,6 +474,7 @@ void music_prepare_devil(AudioEngine *eng) {
 static bool adopt_standby(AudioEngine *eng) {
     if (!eng->running || !standby.fp) return false;
     StreamGuard guard;
+    if (retired) { std::fclose(retired); retired = nullptr; }
     MusicStream &m = eng->music;
     audio_lock(eng);
     if (m.fp) retired = m.fp;
@@ -513,6 +514,7 @@ void music_open_stream(AudioEngine *eng, const char *path, float vol) {
     }
     if (preload_take_music(path) && adopt_standby(eng)) return;
     StreamGuard guard;
+    if (retired) { std::fclose(retired); retired = nullptr; }
     MusicStream &m = eng->music;
     if (!eng->running || !prime_music(m,path,vol)) return;
     audio_lock(eng);
@@ -528,6 +530,7 @@ void music_reopen_after_sleep(AudioEngine *eng) {
     std::memcpy(path, g_music_path, sizeof(path));
     if (!eng->running || !path[0]) return;
     StreamGuard guard;
+    if (retired) { std::fclose(retired); retired = nullptr; }
     MusicStream &m = eng->music;
     audio_lock(eng);
     const bool was_active = m.active;
@@ -594,7 +597,7 @@ void audio_play_sfx_unlocked(AudioEngine *eng, const SoundClip *clip, float vol,
     vol_q8 = (vol_q8 * clip->gain_q8) >> 8;
     if (vol_q8 > 1024) vol_q8 = 1024;
     int slot = -1;
-    int steal_slot = 1;
+    int steal_slot = -1;
     uint32_t best_pos = 0;
     uint32_t best_total = 1;
     for (int i = 1; i < MAX_SFX_VOICES; ++i) {
@@ -610,7 +613,11 @@ void audio_play_sfx_unlocked(AudioEngine *eng, const SoundClip *clip, float vol,
             steal_slot = i;
         }
     }
-    if (slot < 0) slot = steal_slot;
+    if (slot < 0) {
+        if (steal_slot >= 0) slot = steal_slot;
+        else if (loop) slot = 1;
+        else return;
+    }
     eng->voices[slot] = {clip, 0, vol_q8, loop, true};
 }
 

@@ -62,12 +62,13 @@ struct MermaidStage {
     }
     bool open_table(){
         const int f=sceIoOpen("assets/mermaid.tab",PSP_O_RDONLY,0);
-        if(f<0)return false;
+        if(f<0){io_report("tabla","assets/mermaid.tab",f);return false;}
         table=sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER,"gu_table",PSP_SMEM_Low,mermaid_tab::bytes,nullptr);
         auto* data=table>=0?static_cast<unsigned char*>(sceKernelGetBlockHeadAddr(table)):nullptr;
-        const bool read=data && sceIoRead(f,data,mermaid_tab::bytes)==int(mermaid_tab::bytes);
+        const int got=data?sceIoRead(f,data,mermaid_tab::bytes):0;
+        const bool read=data && got==int(mermaid_tab::bytes);
         sceIoClose(f);
-        if(read)mermaid_tab::use(data);else close();
+        if(read)mermaid_tab::use(data);else{io_report("tabla","assets/mermaid.tab",table<0?table:(got<0?got:-1));close();}
         return read;
     }
     void load(){

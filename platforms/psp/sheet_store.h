@@ -32,7 +32,7 @@ struct SheetStore {
         count=queued=next=0;
         reads=failed=0;
     }
-    const unsigned char* at(int i)const{return sheets[i].data;}
+    const unsigned char* at(int i)const{return (i>=0 && i<count)?sheets[i].data:nullptr;}
     unsigned room()const{return regions[0].bytes+regions[1].bytes;}
 
     // Hojas en orden de urgencia. Las que no caben juntas quedan para otra llamada.
@@ -43,6 +43,7 @@ struct SheetStore {
         unsigned used=0;
         queued=next=0;
         for(int k=0;k<n;++k){
+            if(order[k]>=count)continue;
             Sheet& s=sheets[order[k]];
             if(s.wanted)continue;
             if(used+s.size>limit)break;

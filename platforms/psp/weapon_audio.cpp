@@ -1,4 +1,6 @@
 #include "weapon_audio.h"
+#include "boot_log.h"
+#include <cerrno>
 #include <cstdlib>
 #include <cstring>
 
@@ -81,10 +83,11 @@ bool open_weapon_audio(const GameState& s){
     uint32_t mask=needed(s.weapon_primary)|needed(s.weapon_secondary);
     if(!mask) return true;
     FILE* f=fopen("assets/audio/weapons.bin","rb");
-    if(!f) return false;
+    if(!f) { io_report("audio_armas_abrir","assets/audio/weapons.bin",errno); return false; }
     bool ok=read_groups(f,mask|WSFX_SHOOT_HIT|WSFX_MISS|WSFX_EX_IMPACT);
+    const int readErr=ok?0:(ferror(f)?errno:0);
     fclose(f);
-    if(!ok) close_weapon_audio();
+    if(!ok) { io_report("audio_armas_leer","assets/audio/weapons.bin",readErr); close_weapon_audio(); }
     return ok;
 }
 

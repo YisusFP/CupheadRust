@@ -260,25 +260,32 @@ void mausoleum_tick_audio(AudioEngine &audio, const GameState &state, float sfx_
     const float vol = sfx_vol;
 #endif
     // Volumenes de AudioManager. La muerte de los fantasmas no aparece: en el juego su volumen es 0.
-    if (rising & MAUS_SFX_VICTORY)
-        audio_play_sfx_unlocked(&audio, &g_maus_audio.victory, 0.80f * sfx_vol);
-    if (rising & MAUS_SFX_JAR_SHAKE)
-        audio_play_sfx_unlocked(&audio, &g_maus_audio.jar_shake, 0.15f * vol);
-    if (rising & MAUS_SFX_LID_POP)
-        audio_play_sfx_unlocked(&audio, &g_maus_audio.lid_pop, 0.45f * vol);
-    if (rising & MAUS_SFX_JAR_TRAVEL)
-        audio_play_sfx_unlocked(&audio, &g_maus_audio.jar_travel, 0.35f * vol);
-    if (rising & MAUS_SFX_QUEEN_APPEAR)
-        audio_play_sfx_unlocked(&audio, &g_maus_audio.queen_appear, 0.35f * vol);
-    if (rising & MAUS_SFX_POWER_UP)
-        audio_play_sfx_unlocked(&audio, &g_maus_audio.power_up, std::min(1.2f * sfx_vol, vol));
-    if (rising & MAUS_SFX_JAR_BURST)
-        audio_play_sfx_unlocked(&audio, &g_maus_audio.jar_burst, 0.35f * vol);
-    if (rising & MAUS_SFX_SPEECH)
+    if (rising)
     {
-        for (const auto &clip : g_maus_speech)
-            audio_stop_clip(&audio, &clip);
-        audio_play_sfx_unlocked(&audio, &g_maus_speech[mv.chalice_page % 6], 0.20f * vol);
+        if (audio.dev)
+            SDL_LockAudioDevice(audio.dev);
+        if (rising & MAUS_SFX_VICTORY)
+            audio_play_sfx_unlocked(&audio, &g_maus_audio.victory, 0.80f * sfx_vol);
+        if (rising & MAUS_SFX_JAR_SHAKE)
+            audio_play_sfx_unlocked(&audio, &g_maus_audio.jar_shake, 0.15f * vol);
+        if (rising & MAUS_SFX_LID_POP)
+            audio_play_sfx_unlocked(&audio, &g_maus_audio.lid_pop, 0.45f * vol);
+        if (rising & MAUS_SFX_JAR_TRAVEL)
+            audio_play_sfx_unlocked(&audio, &g_maus_audio.jar_travel, 0.35f * vol);
+        if (rising & MAUS_SFX_QUEEN_APPEAR)
+            audio_play_sfx_unlocked(&audio, &g_maus_audio.queen_appear, 0.35f * vol);
+        if (rising & MAUS_SFX_POWER_UP)
+            audio_play_sfx_unlocked(&audio, &g_maus_audio.power_up, std::min(1.2f * sfx_vol, vol));
+        if (rising & MAUS_SFX_JAR_BURST)
+            audio_play_sfx_unlocked(&audio, &g_maus_audio.jar_burst, 0.35f * vol);
+        if (rising & MAUS_SFX_SPEECH)
+        {
+            for (const auto &clip : g_maus_speech)
+                audio_stop_clip(&audio, &clip);
+            audio_play_sfx_unlocked(&audio, &g_maus_speech[mv.chalice_page % 6], 0.20f * vol);
+        }
+        if (audio.dev)
+            SDL_UnlockAudioDevice(audio.dev);
     }
 
     // legendarychaliceappear_cr: la musica cambia en cuanto cae el ultimo fantasma.

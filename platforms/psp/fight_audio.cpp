@@ -1,4 +1,6 @@
 #include "fight_audio.h"
+#include "boot_log.h"
+#include <cerrno>
 #include "../../shared/blimp_sfx_table.h"
 #include "../pc/baroness_audio.h"
 #include "../pc/clown_audio.h"
@@ -159,21 +161,31 @@ bool open_fight_audio(uint8_t level) {
     char path[48];
     snprintf(path,sizeof path,"assets/audio/fight%d.bin",level);
     FILE* f=fopen(path,"rb");
-    if(!f) return false;
+    if(!f) { io_report("audio_jefe_abrir",path,errno); return false; }
     const bool ima=plane_boss(level) || level==LEVEL_BEE || level==LEVEL_PIRATE || level==LEVEL_MOUSE;
     const int count=plane_boss(level)?most:64;
     Entry table[most]={};
     bool ok=fread(table,sizeof(Entry)*count,1,f)==1;
+    int headErr=ok?0:(ferror(f)?errno:0);
     uint32_t total=0;
-    for(auto e:table) {
+    if(ok) for(auto e:table) {
         if((e.bytes%2 && !ima) || e.bytes>5*1024*1024-total || e.gain>896 || e.volume>1024) {
             ok=false;
+            headErr=0;
             break;
         }
         total+=e.bytes;
     }
-    if(ok && total) data=(uint8_t*)malloc(total);
-    ok=data && fread(data,1,total,f)==total;
+    if(!ok) {
+        io_report("audio_jefe_cabecera",path,headErr);
+    } else if(!total) {
+        io_report("audio_jefe_cabecera",path,0);
+        ok=false;
+    } else {
+        data=(uint8_t*)malloc(total);
+        if(!data) { io_report("audio_jefe_mem",path,errno); ok=false; }
+        else if(fread(data,1,total,f)!=total) { io_report("audio_jefe_leer",path,ferror(f)?errno:0); ok=false; }
+    }
     fclose(f);
     if(!ok) { close_fight_audio(); return false; }
     uint32_t pos=0;

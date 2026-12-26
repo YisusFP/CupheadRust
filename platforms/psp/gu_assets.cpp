@@ -16,6 +16,7 @@
 #include <pspiofilemgr.h>
 #include <pspkernel.h>
 #include <cstdio>
+#include <cerrno>
 #include <cstring>
 #include <cmath>
 #include "prediction_policy.h"
@@ -422,6 +423,7 @@ bool open_page(SDL_Texture& t,int i) {
             ok=fread(&h,sizeof h,1,file)==1 && !memcmp(h.magic,"GU01",4)
                 && h.tw==t.tw && h.th==t.th && h.w==t.w && h.h==t.h
                 && fread(slot.palette,1024,1,file)==1 && fread(dst,bytes,1,file)==1;
+            const int readErr=ferror(file)?errno:0;
             fclose(file);
             const unsigned took=perf::now()-before;
             perf::frame.io+=took;
@@ -430,7 +432,7 @@ bool open_page(SDL_Texture& t,int i) {
                 perf::frame.longest_read=took;
                 perf::frame.texture=t.path;
             }
-            if(!ok)return false;
+            if(!ok){io_report("leer_hoja",t.path,readErr);return false;}
             if(inVram)copy_pixels(pixels(i),dst,bytes);
             sceKernelDcacheWritebackRange(pixels(i),bytes);
         }
@@ -827,6 +829,7 @@ void gu_want_sheets(SDL_Texture* const* list,int n,bool results){
         if(strncmp(devil_bank.name(i),streamed,strlen(streamed)) && strncmp(devil_bank.name(i),"assets/winscreen",16))
             order[total++]=i;
     for(int k=0;k<n && total<int(sizeof order);++k){
+        if(!list[k])continue;
         const int i=devil_bank.index_of(*list[k]);
         if(i>=0)order[total++]=i;
     }
@@ -941,16 +944,21 @@ bool wait_for_resume(volatile bool& running){
     for(int n=0;n<25 && running && !resumeComplete.load();++n)sceKernelDelayThread(10000);
     // Probe a real asset before reopening audio and filling the map cache.
     bool ready=false;
-    for(int n=0;n<30 && running;++n){
+    int lastRc=-1;
+    for(int n=0;n<80 && running;++n){
         int probe=sceIoOpen("assets/world1_sprites/w1_water_atlas_0.gu",PSP_O_RDONLY,0);
         if(probe>=0){
             char tag[4];
             ready=sceIoRead(probe,tag,4)==4 && !memcmp(tag,"GU01",4);
             sceIoClose(probe);
             if(ready)break;
+            lastRc=-1;
+        }else{
+            lastRc=probe;
         }
         sceKernelDelayThread(50000);
     }
+    if(!ready)io_report("almacenamiento_reposo","assets/world1_sprites/w1_water_atlas_0.gu",lastRc);
     char msg[80];
     snprintf(msg,sizeof msg,"wake: complete=%d storage=%d wait_us=%u",int(resumeComplete.load()),int(ready),perf::now()-began);
     boot_log(msg);
@@ -1231,6 +1239,7 @@ bool cache_bind(SDL_Texture* t,int y0,int y1) {
             gu_flush();
             slot.inFlight=true;
             palette=toned.of(t,slot.palette);
+            if(!palette)palette=slot.palette;
         }
         gu_bind(t,pixels(t->slot),palette);
         bound=&slot;
@@ -1272,6 +1281,7 @@ Sprite load_sprite(SDL_Renderer*, const char* path, SDL_BlendMode mode, bool mug
     }
     if(memcmp(h.magic,"GU01",4) || !h.w || !h.h || h.tw>512 || h.th>512 ||
        h.tw<16 || h.th<8 || (h.tw&(h.tw-1)) || (h.th&(h.th-1))) {
+        io_report("cabecera_gu",name,0);
         ++cache_errors;
         return {};
     }
