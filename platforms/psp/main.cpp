@@ -29,6 +29,7 @@ void hud_new_attempt();
 bool wait_for_resume(volatile bool&);
 void cancel_pause_after_sleep();
 void gu_boss_retry(unsigned id);
+void gu_upcoming(const GameState*);
 #include "fight_audio.h"
 #include "audio.h"
 #include "ffi_psp.h"
@@ -200,9 +201,20 @@ static const Fight fights[]={
     {"Mausoleum I","mausoleum",game_init_mausoleum},
     {"Aeroplane","tutorial",game_init_shmup_tutorial},
     {"Die House","dicegate_full",game_init_dice_gate},
+    {"Beppi the Clown","clown",game_init_clown},
+    {"Baroness Von Bon Bon","baroness",game_init_baroness},
+    {"Djimmi the Great","djimmi",game_init_djimmi},
+    {"Grim Matchstick","grim",game_init_grim},
+    {"Rumor Honeybottoms","bee",game_init_bee},
+    {"Wally Warbles","wally",game_init_wally},
+    {"Captain Brineybeard","pirate",game_init_pirate},
 };
 #include "quick_setup.h"
-constexpr int total=8;
+// Lo que ofrece la practica. Los demas numeros de `fights` los pide la campana (campaign.cpp).
+constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,16,14,15,17};
+constexpr int total=sizeof(listed)/sizeof(*listed);
+constexpr bool run_gun(int choice){return choice==6 || choice==7;}
+constexpr bool in_plane(int choice){return choice==4 || choice==13 || choice==16;}
 static GameState state;
 #include "power_lab.h"
 #include "psp_options.h"
@@ -214,13 +226,16 @@ static int setupRow=0;
 static bool selector_step(int& choice,unsigned edge){
     using practice::settings;
     if(!setupOpen){
-        if(edge&PSP_CTRL_UP)choice=(choice+total-1)%total;
-        if(edge&PSP_CTRL_DOWN)choice=(choice+1)%total;
+        int row=0;
+        while(row<total-1 && listed[row]!=choice)++row;
+        if(edge&PSP_CTRL_UP)row=(row+total-1)%total;
+        if(edge&PSP_CTRL_DOWN)row=(row+1)%total;
+        choice=listed[row];
         if(edge&PSP_CTRL_CROSS){setupOpen=true;setupRow=0;}
         return false;
     }
     if(edge&(PSP_CTRL_CIRCLE|PSP_CTRL_SELECT)){setupOpen=false;return false;}
-    const bool plane=choice==4, run=choice>=6;
+    const bool plane=in_plane(choice), run=run_gun(choice);
     const int count=plane?5:7;
     if(edge&PSP_CTRL_UP)setupRow=(setupRow+count-1)%count;
     if(edge&PSP_CTRL_DOWN)setupRow=(setupRow+1)%count;
@@ -261,7 +276,7 @@ static void menu_frame(int choice) {
         n+=snprintf(title+n,sizeof title-n,"     %c  %-21s %s\n\n",on?'>':' ',label,value);
     };
     if(!setupOpen){
-        for(int i=0;i<total;i++)row(choice==i,fights[i].name,i>=6?"Run & Gun":"");
+        for(int i:listed)row(choice==i,fights[i].name,run_gun(i)?"Run & Gun":"");
     }else{
         const auto& q=practice::settings;
         const char* shots[]={"Peashooter","Spread","Chaser","Lobber","Charge","Roundabout"};
@@ -269,15 +284,15 @@ static void menu_frame(int choice) {
         const char* modes[]={"Simple","Normal","Experto"};
         row(setupRow==0,"Jugar",fights[choice].name);
         row(setupRow==1,"Personaje",q.mug?"Mugman":"Cuphead");
-        if(choice>=6)row(setupRow==2,"Monedas recogidas",q.coins?"Todas":"Ninguna");
+        if(run_gun(choice))row(setupRow==2,"Monedas recogidas",q.coins?"Todas":"Ninguna");
         else row(setupRow==2,"Dificultad",modes[q.difficulty]);
-        if(choice==4)row(setupRow==3,"Bomba del avion",q.bombs?"Si":"No");
+        if(in_plane(choice))row(setupRow==3,"Bomba del avion",q.bombs?"Si":"No");
         else {
             row(setupRow==3,"Arma A",shots[q.primary]);
             row(setupRow==4,"Arma B",q.secondary==255?"Ninguna":shots[q.secondary]);
         }
-        row(setupRow==(choice==4?4:5),"Amuleto",charms[q.charm]);
-        if(choice!=4)row(setupRow==6,"Super",q.super?"Rayo":"Ninguno");
+        row(setupRow==(in_plane(choice)?4:5),"Amuleto",charms[q.charm]);
+        if(!in_plane(choice))row(setupRow==6,"Super",q.super?"Rayo":"Ninguno");
     }
     const char* status="";
 #ifdef CUPHEAD_LIVE
@@ -531,6 +546,7 @@ int main() {
             tape::configure(live_config(state));
 #endif
             reset_fight_audio();
+            gu_upcoming(&state);
             if(menu) {
                 gu_level(state.level_id);
                 const bool rg=state.level_id==LEVEL_FOREST || state.level_id==LEVEL_TREE;
@@ -575,7 +591,9 @@ int main() {
         if(starting_level){hud_new_attempt();last=sceKernelGetSystemTimeLow();}
         auto frame=poll_frame_input(tracker,pad);
         const uint32_t now=sceKernelGetSystemTimeLow();
-        const uint32_t elapsed=now-last;
+        const bool vsync=psp_sync || state.hp<=0 || state.level_won;
+        // Pasos segun lo que se vio en pantalla: el inicio de cada cuadro varia con el tercer bufer.
+        const uint32_t elapsed=vsync?gu_paced_elapsed(now-last):now-last;
         last=now;
         // Reloj entero en microsegundos. Recupera como maximo seis pasos tras una lectura lenta.
         // campaign_result ya atiende las entradas y el audio de resultados.

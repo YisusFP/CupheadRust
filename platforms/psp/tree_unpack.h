@@ -1,4 +1,5 @@
 #pragma once
+#include <lz4.h>
 static bool unpack_tree(const unsigned char* src,unsigned size,unsigned char* dst,
                    unsigned bytes,unsigned first,unsigned end){
     constexpr unsigned step=16384;

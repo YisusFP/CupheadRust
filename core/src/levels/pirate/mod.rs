@@ -3,6 +3,7 @@
 //! - `defs.rs` / `props.rs`: `LevelProperties.Pirate` por dificultad;
 //! - `director.rs`: el orden de ataques (`piratePattern_cr`);
 //! - `gunner.rs` (pirata y canon), `barrel.rs`, `shark.rs`, `squid.rs`, `dogfish.rs`, `boat.rs`;
+//! - `fx.rs`: efectos sueltos que solo se dibujan;
 //! - `hits.rs`: cajas, dano, parry y contacto; `view.rs`: `PirateView`, lo que hace falta para dibujar.
 //!
 //! Fuentes: `PirateLevel*.cs`, `scene_level_pirate.unity`, prefabs y `.anim`. Calibrado contra
@@ -12,12 +13,14 @@ use super::common::*;
 use super::proj::unit_to;
 use crate::math::cosf;
 use crate::types::*;
+use crate::vfx::trigger_shake;
 
 mod barrel;
 mod boat;
 mod defs;
 mod director;
 mod dogfish;
+mod fx;
 mod gunner;
 mod hits;
 mod props;
@@ -31,13 +34,19 @@ use boat::{BoatState, N_SHOTS};
 use defs::Props;
 use director::Director;
 use dogfish::{DogFish, N_DOGS};
+#[allow(unused_imports)] // los lee el C++ (`ffi_core.h`)
+pub use fx::{
+    FX_BARREL_DUST, FX_BUBBLE_DIE, FX_BULLET_DIE, FX_CANNON_SMOKE, FX_DOG_BOOM, FX_DOG_SPLASH, FX_INK_DIE, FX_MUZZLE,
+    FX_PINK_DIE, FX_SPLAT_LARGE, FX_SPLAT_SMALL, FX_WHISTLE,
+};
+use fx::{Fx, N_FX};
 use gunner::{Gunner, N_BALLS, N_BULLETS};
 pub use hits::{apply_damage, circle_hits, hits_player, try_parry, vulnerable};
 use props::PROPS;
 use shark::Shark;
 use squid::{Ink, N_BLOBS, Squid};
 #[allow(unused_imports)]
-pub use view::{PirateShot, PirateView};
+pub use view::{PirateFxView, PirateShot, PirateView};
 
 /// Muros de la arena (Steam: x del jugador entre -615 y 228).
 pub const X_BOUNDS: (f32, f32) = (-615.0, 228.0);
@@ -84,9 +93,10 @@ pub struct PirateState {
     ink: Ink,
     blobs: Pool<Proj, N_BLOBS>,
     dogs: Pool<DogFish, N_DOGS>,
-    /// El periscopio ya entro.
-    scope: bool,
+    /// Cuadros desde que entro el periscopio (0 = no ha entrado).
+    scope_t: u16,
     boat: BoatState,
+    fx: Pool<Fx, N_FX>,
 }
 
 const _: () = assert!(core::mem::size_of::<PirateState>() <= super::LEVEL_WORDS * 8);
@@ -119,8 +129,9 @@ impl PirateState {
             ink: Ink::default(),
             blobs: Pool::default(),
             dogs: Pool::default(),
-            scope: false,
+            scope_t: 0,
             boat: BoatState::default(),
+            fx: Pool::default(),
         }
     }
 
@@ -152,6 +163,28 @@ impl PirateState {
         Some((x, y + self.bob(), hw, hh))
     }
 
+    /// `LaunchPirate` (`Shake(15, 1)`) y el laser: `StartShake(2)` mientras dura y `EndShake(0.4)`.
+    fn step_boat_shake(&self, state: &mut GameState) {
+        if self.life.dead {
+            return;
+        }
+        if self.boat.launches() {
+            trigger_shake(state, 15.0, 1.0);
+        }
+        let firing = self.boat.beam_t > 0;
+        // sin tapar una sacudida mas fuerte (el barril)
+        let calm = state.shake_timer >= state.shake_duration || state.shake_amount <= 2.0;
+        if firing && calm && self.boat.beam_end_t <= 1 {
+            trigger_shake(state, 2.0, 0.4);
+        }
+    }
+
+    /// Centro de `LevelBossDeathExploder`: el del pirata (Simple) o el del barco ya transformado. `Random.Range(-1, 1)`
+    /// solo da -1 o 0: las explosiones caen hacia abajo y a la izquierda de su `offset`.
+    fn blast_center(&self) -> (f32, f32) {
+        if self.boat.raised() { (454.7 - 120.0, 48.2 - 120.0) } else { (503.9 - 75.0, 175.9 - 75.0 + self.bob()) }
+    }
+
     fn sync_enemy(&self, state: &mut GameState) {
         let (x, y, hw, hh) = self.boss_box().unwrap_or((state.enemy.x, state.enemy.y, 0.0, 0.0));
         self.life.sync_enemy(state, x, y, hw, hh);
@@ -160,6 +193,9 @@ impl PirateState {
 
     fn step(&mut self, state: &mut GameState, dt: f32) {
         self.frame += 1;
+        // primero los efectos: el que nazca en este cuadro se dibuja en su cuadro 0
+        self.step_fx();
+        self.scope_t = self.scope_t.saturating_add(u16::from(self.scope_t > 0));
         let (cy, hw, hh) = player_combat_box(state);
         let player = (state.x, cy, hw, hh);
         if !self.life.dead {
@@ -172,13 +208,20 @@ impl PirateState {
         let props = self.props();
         if !self.life.dead {
             self.barrel.step(&props.barrel, state.x, dt);
+            if self.barrel.smashed() {
+                trigger_shake(state, 8.0, 0.6);
+                self.add_fx(FX_BARREL_DUST, self.barrel.x, self.barrel.y);
+            }
         }
         self.shark.step(&props.shark, dt);
-        self.step_squid(&mut state.rng, player, dt);
-        for d in self.dogs.active_mut() {
-            d.step(&props.dog, self.life.dead, dt);
+        if self.shark.bites() {
+            trigger_shake(state, 12.0, 0.5);
         }
-        self.dogs.trim();
+        if self.step_squid(&mut state.rng, player, dt) {
+            trigger_shake(state, 4.0, 0.3);
+        }
+        self.step_boat_shake(state);
+        self.step_dogs(dt);
     }
 }
 
@@ -209,7 +252,7 @@ pub fn update(state: &mut GameState, dt: f32) {
     }
     let mut g = *game(state);
     if g.life.dead {
-        let (x, y) = (state.enemy.x, state.enemy.y);
+        let (x, y) = g.blast_center();
         g.life.tick(state, dt, x, y);
     } else {
         state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);

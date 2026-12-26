@@ -102,6 +102,11 @@ impl BoatState {
         self.fly_t >= LAUNCH_AT
     }
 
+    /// El pirata sale volando en este cuadro.
+    pub fn launches(&self) -> bool {
+        self.fly_t == LAUNCH_AT
+    }
+
     /// Cuanto se ha elevado el pirata al salir volando; `None` cuando ya no esta.
     pub fn pirate_lift(&self) -> Option<f32> {
         let t = self.fly_t.saturating_sub(LAUNCH_AT);
@@ -220,7 +225,7 @@ impl BoatState {
     /// Los proyectiles se van por la izquierda (`transform.position.x < -1280`).
     pub fn step_shots(&mut self, speed: f32) {
         for s in self.shots.active_mut().iter_mut().filter(|s| s.age != 0) {
-            s.age += 1;
+            s.age = s.age.saturating_add(1);
             if PROJECTILE_ROOT.0 - ORBIT - speed * s.age as f32 / 60.0 < -1280.0 {
                 s.age = 0;
             }

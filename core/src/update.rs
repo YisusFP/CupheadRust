@@ -34,8 +34,8 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
         LEVEL_BLIMP => levels::blimp::begin_frame(state),
         LEVEL_DJIMMI => levels::djimmi::begin_frame(state),
         LEVEL_WALLY => levels::wally::begin_frame(state),
-        LEVEL_ROBOT => levels::robot::begin_frame(state),
-        LEVEL_MERMAID => levels::mermaid::begin_frame(state),
+        LEVEL_ROBOT if crate::types::ISLAS_2_3 => levels::robot::begin_frame(state),
+        LEVEL_MERMAID if crate::types::ISLAS_2_3 => levels::mermaid::begin_frame(state),
         _ => {}
     }
     let before = (state.x, state.y);
@@ -48,8 +48,8 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
         LEVEL_BLIMP => levels::blimp::end_frame(state, dt_c),
         LEVEL_DJIMMI => levels::djimmi::end_frame(state, dt_c),
         LEVEL_WALLY => levels::wally::end_frame(state, dt_c),
-        LEVEL_ROBOT => levels::robot::end_frame(state, dt_c),
-        LEVEL_MERMAID => levels::mermaid::end_frame(state, dt_c),
+        LEVEL_ROBOT if crate::types::ISLAS_2_3 => levels::robot::end_frame(state, dt_c),
+        LEVEL_MERMAID if crate::types::ISLAS_2_3 => levels::mermaid::end_frame(state, dt_c),
         _ => {}
     }
 }
@@ -88,22 +88,30 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
     state.devil.sfx_flags = 0;
     state.devil.sfx_p3_flags = 0;
     state.slime.sfx_flags = 0;
+    // Estos tres solo se limpiaban al avanzar la pelea: en la tarjeta de K.O. y en las pausas del parry y
+    // del super el aviso seguia encendido y el mismo clip se disparaba en cada cuadro.
+    match state.level_id {
+        LEVEL_BLIMP => levels::blimp::clear_sfx(state),
+        LEVEL_FLOWER => levels::flower::clear_sfx(state),
+        LEVEL_FROGS => levels::frogs::clear_sfx(state),
+        _ => {}
+    }
     if state.level_id == LEVEL_FOREST {
         levels::forest::clear_sfx(state);
     }
     if state.level_id == LEVEL_TREE {
         levels::tree::clear_sfx(state);
     }
-    if state.level_id == LEVEL_CIRCUS {
+    if state.level_id == LEVEL_CIRCUS && crate::types::ISLAS_2_3 {
         levels::circus::clear_sfx(state);
     }
-    if state.level_id == LEVEL_FUNHOUSE {
+    if state.level_id == LEVEL_FUNHOUSE && crate::types::ISLAS_2_3 {
         levels::funhouse::clear_sfx(state);
     }
-    if state.level_id == LEVEL_MOUNTAIN {
+    if state.level_id == LEVEL_MOUNTAIN && crate::types::ISLAS_2_3 {
         levels::mountain::clear_sfx(state);
     }
-    if state.level_id == LEVEL_HARBOUR {
+    if state.level_id == LEVEL_HARBOUR && crate::types::ISLAS_2_3 {
         levels::harbour::clear_sfx(state);
     }
 
@@ -202,11 +210,11 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         levels::wally::step_super_paused(state, dt);
         return;
     }
-    if state.level_id == LEVEL_ROBOT && levels::robot::super_paused(state) {
+    if state.level_id == LEVEL_ROBOT && crate::types::ISLAS_2_3 && levels::robot::super_paused(state) {
         levels::robot::step_super_paused(state, dt);
         return;
     }
-    if state.level_id == LEVEL_MERMAID && levels::mermaid::super_paused(state) {
+    if state.level_id == LEVEL_MERMAID && crate::types::ISLAS_2_3 && levels::mermaid::super_paused(state) {
         levels::mermaid::step_super_paused(state, dt);
         return;
     }
@@ -242,10 +250,10 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         } else if state.level_id == LEVEL_WALLY {
             let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
             levels::wally::sync_shrink_prev(state, held);
-        } else if state.level_id == LEVEL_ROBOT {
+        } else if state.level_id == LEVEL_ROBOT && crate::types::ISLAS_2_3 {
             let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
             levels::robot::sync_shrink_prev(state, held);
-        } else if state.level_id == LEVEL_MERMAID {
+        } else if state.level_id == LEVEL_MERMAID && crate::types::ISLAS_2_3 {
             let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
             levels::mermaid::sync_shrink_prev(state, held);
         }
@@ -254,7 +262,7 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
             // deltaTime del Update de Steam cuando la pausa acaba entre el FixedUpdate y el Update de ese cuadro.
             levels::tree::enemies::update(state, 0.0);
         }
-        if state.level_id == LEVEL_CIRCUS {
+        if state.level_id == LEVEL_CIRCUS && crate::types::ISLAS_2_3 {
             levels::circus::enemies::paused(state);
         }
         return;
@@ -299,19 +307,19 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         let inp = levels::tree::before_player(state, &sanitized_input, dt);
         player::update_player(state, &inp, dt);
         levels::tree::after_player(state);
-    } else if state.level_id == LEVEL_CIRCUS {
+    } else if state.level_id == LEVEL_CIRCUS && crate::types::ISLAS_2_3 {
         let inp = levels::circus::before_player(state, &sanitized_input, dt);
         player::update_player(state, &inp, dt);
         levels::circus::after_player(state);
-    } else if state.level_id == LEVEL_FUNHOUSE {
+    } else if state.level_id == LEVEL_FUNHOUSE && crate::types::ISLAS_2_3 {
         let inp = levels::funhouse::before_player(state, &sanitized_input, dt);
         player::update_player(state, &inp, dt);
         levels::funhouse::after_player(state);
-    } else if state.level_id == LEVEL_MOUNTAIN {
+    } else if state.level_id == LEVEL_MOUNTAIN && crate::types::ISLAS_2_3 {
         let inp = levels::mountain::before_player(state, &sanitized_input, dt);
         player::update_player(state, &inp, dt);
         levels::mountain::after_player(state);
-    } else if state.level_id == LEVEL_HARBOUR {
+    } else if state.level_id == LEVEL_HARBOUR && crate::types::ISLAS_2_3 {
         let inp = levels::harbour::before_player(state, &sanitized_input, dt);
         player::update_player(state, &inp, dt);
         levels::harbour::after_player(state);
@@ -331,11 +339,11 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         levels::wally::step_super_paused(state, dt);
         return;
     }
-    if state.level_id == LEVEL_ROBOT && levels::robot::super_paused(state) {
+    if state.level_id == LEVEL_ROBOT && crate::types::ISLAS_2_3 && levels::robot::super_paused(state) {
         levels::robot::step_super_paused(state, dt);
         return;
     }
-    if state.level_id == LEVEL_MERMAID && levels::mermaid::super_paused(state) {
+    if state.level_id == LEVEL_MERMAID && crate::types::ISLAS_2_3 && levels::mermaid::super_paused(state) {
         levels::mermaid::step_super_paused(state, dt);
         return;
     }

@@ -44,6 +44,14 @@ void win(const GameState& s){
     i.remember();
     recorded=true;
 }
+// Lo que piden result_sounds y ensure_win_ui_assets al abrir la pantalla.
+const char* const result_audio[]={
+    "assets/audio/sfx_win_time_loop.wav","assets/audio/sfx_win_time_end.wav",
+    "assets/audio/sfx_win_tick_01.wav","assets/audio/sfx_win_tick_02.wav",
+    "assets/audio/sfx_win_chalk_01.wav","assets/audio/sfx_win_chalk_02.wav",
+    "assets/audio/sfx_win_ping_01.wav","assets/audio/sfx_win_ping_02.wav",
+    "assets/audio/vo_results_new_record.wav","assets/audio/vo_results_perfect_score.wav",
+};
 void result_sounds(){
     auto&b=island.clips;
     b.sfx_win_time_loop=load_wav("assets/audio/sfx_win_time_loop.wav");
@@ -60,6 +68,7 @@ void release_win_vox();
 void release_g_dice_audio();
 void release_g_maus_audio();
 void release_results(){
+    audio_preload_drop();
     release_win_vox();
     release_g_dice_audio();
     release_g_maus_audio();
@@ -68,6 +77,24 @@ void release_results(){
     for(int j=0;j<2;j++){
         free_wav(&b.sfx_win_tick[j]);free_wav(&b.sfx_win_ping[j]);free_wav(&b.sfx_win_chalk[j]);
     }
+}
+static Sprite result_font(int index){
+    const auto id=index==0?BMF_MEMPHIS_MEDIUM:BMF_VOGUE_EXTRABOLD;
+    Sprite page{};
+    if(psp_full_fonts)page=load_sprite(&island.r,native_path[id],SDL_BLENDMODE_BLEND);
+    if(!page.tex){
+        BitmapFontBank fonts{};
+        if(bmf_load(&island.r,fonts,id))page=fonts.tex[id];
+    }
+    return page;
+}
+// "YOU DIED" dura 1.6 s y solo usa end_pages. La tarjeta que sigue pide otra hoja y dos fuentes:
+// abrirlas de golpe congelaba 0.38 s. Se llama entre listas GU, una hoja por vez.
+void anticipate_card(){
+    if(finish.mode!=END_YOUDIED || result_cursor>=3)return;
+    const int index=result_cursor++;
+    const Sprite page=index==0?gu_art().death_card_extra:result_font(index-1);
+    if(page.tex)queue_page(page,true);
 }
 // Called between GU lists, after poll_page. Walk the list just once so a
 // late eviction cannot trigger a cycle of speculative reads during the fade.
@@ -81,14 +108,7 @@ void anticipate_results(const GameState& s){
     Sprite page{};
     if(index<n)page=a.winscreen_atlas[index];
     else if(index==n)page=a.winscreen_bg;
-    else{
-        const auto id=index==n+1?BMF_MEMPHIS_MEDIUM:BMF_VOGUE_EXTRABOLD;
-        if(psp_full_fonts)page=load_sprite(&island.r,native_path[id],SDL_BLENDMODE_BLEND);
-        if(!page.tex){
-            BitmapFontBank fonts{};
-            if(bmf_load(&island.r,fonts,id))page=fonts.tex[id];
-        }
-    }
+    else page=result_font(index-n-1);
     if(page.tex)queue_page(page,true);
 }
 
@@ -155,7 +175,7 @@ void campaign_level(GameState&s){
     if(i.quick){
         const auto& q=practice::active;
         game_set_difficulty(&s,q.difficulty);
-        if(s.level_id!=LEVEL_BLIMP)game_set_weapon(&s,q.primary,q.secondary);
+        if(s.level_id!=LEVEL_BLIMP && !plane_boss(s.level_id))game_set_weapon(&s,q.primary,q.secondary);
         game_set_charm(&s,q.charm);
         g_equipped_charm=q.charm;
         game_set_super(&s,q.super);
@@ -204,6 +224,10 @@ int campaign_result(GameState&s,unsigned edge){
         }
     }
     if(!s.level_won && s.hp>0)return PLAY_ON;
+    if(s.level_won && finish.mode==END_NONE && s.win_timer>0 && s.win_timer<6.1f &&
+       s.level_id!=LEVEL_DICE_GATE && s.level_id!=LEVEL_MAUSOLEUM && s.level_id!=LEVEL_SHMUP_TUTORIAL)
+        audio_preload(result_audio,sizeof(result_audio)/sizeof(*result_audio),
+                      "assets/audio/bgm_winscreen.wav",.28f);
     if(s.level_won && !finish.result_ready && (s.level_id==LEVEL_FOREST || s.level_id==LEVEL_TREE)){
         if(s.level_id==LEVEL_FOREST){ForestView v={};if(forest_view(&s,&v))coins=v.coins;}
         else{TreeView v={};if(tree_view(&s,&v))coins=v.coins;}
@@ -227,7 +251,7 @@ int campaign_result(GameState&s,unsigned edge){
             result_sounds();
         }else{
             preload(assets.end_pages);
-            warm_page(assets.death_card_extra);
+            result_cursor=0;
         }
     }
     if(s.level_won&&finish.result_ready)win(s);

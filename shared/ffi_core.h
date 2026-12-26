@@ -51,6 +51,8 @@ const uint32_t MAUS_SFX_QUEEN_APPEAR = 1u << 3;
 const uint32_t MAUS_SFX_POWER_UP = 1u << 4;
 const uint32_t MAUS_SFX_JAR_BURST = 1u << 5;
 const uint32_t MAUS_SFX_VICTORY = 1u << 6;
+const uint32_t MAUS_SFX_GHOST_DEATH = 1u << 7; // En el original suena con volumen 0.
+const uint32_t MAUS_SFX_SPEECH = 1u << 8;
 
 const uint8_t DICE_PROMPT_NONE = 0;
 const uint8_t DICE_PROMPT_PREV = 1;
@@ -1135,10 +1137,11 @@ struct MausoleumGhostView
     uint8_t kind;
     uint8_t flip_y;
     uint8_t active;
-    uint8_t _pad;
+    uint8_t variant;
     float anim_t;
+    float angle; // Radianes, hacia la urna.
 };
-static_assert(sizeof(MausoleumGhostView) == 16, "FFI MausoleumGhostView size mismatch");
+static_assert(sizeof(MausoleumGhostView) == 20, "FFI MausoleumGhostView size mismatch");
 
 struct MausoleumView
 {
@@ -1152,16 +1155,19 @@ struct MausoleumView
     uint8_t no_chalice;
     uint8_t urn_shake_kind;
     uint8_t help_sign_out;
-    uint8_t _pad[2];
+    uint8_t talking;
+    uint8_t _pad;
     uint32_t sfx_flags;
     float chalice_t;
     float chalice_x;
     float chalice_y;
     float urn_x;
     float urn_y;
+    float urn_shake_t; // Desde el ultimo temblor de la urna.
+    float power_t;     // Power_Up del jugador (< 0: no corre).
     MausoleumGhostView ghosts[24];
 };
-static_assert(sizeof(MausoleumView) == 420, "FFI MausoleumView size mismatch");
+static_assert(sizeof(MausoleumView) == 524, "FFI MausoleumView size mismatch");
 
 struct ShmupTutShotView
 {
@@ -1505,6 +1511,7 @@ struct BaronessView
     uint8_t boss_id;
     uint8_t vulnerable;
     uint8_t dead;
+    uint8_t order[3]; // los minijefes de esta pelea, en el orden en que salen
     uint16_t n_pieces;
     BaronessPiece pieces[BARONESS_MAX_PIECES];
 };
@@ -1914,7 +1921,7 @@ struct BeeView
     uint16_t ko_t;
     uint16_t head_t;
     uint8_t head_clip; // chain::HeadClip
-    uint8_t _pad2;
+    uint8_t spits_left; // veces que aun va a escupir (255 = sin fin)
     float travel;
     float mid_y;
     uint8_t mid;
@@ -1936,13 +1943,28 @@ constexpr size_t PIRATE_N_BULLETS = 8;
 constexpr size_t PIRATE_N_BALLS = 4;
 constexpr size_t PIRATE_N_SHOTS = 6;
 constexpr size_t PIRATE_N_BLOBS = 24;
+constexpr size_t PIRATE_N_FX = 40;
+// PirateFxView::kind
+constexpr uint32_t PIRATE_FX_MUZZLE = 1;
+constexpr uint32_t PIRATE_FX_WHISTLE = 2;
+constexpr uint32_t PIRATE_FX_CANNON_SMOKE = 3;
+constexpr uint32_t PIRATE_FX_BULLET_DIE = 4;
+constexpr uint32_t PIRATE_FX_PINK_DIE = 5;
+constexpr uint32_t PIRATE_FX_BUBBLE_DIE = 6;
+constexpr uint32_t PIRATE_FX_INK_DIE = 7;
+constexpr uint32_t PIRATE_FX_DOG_SPLASH = 8;
+constexpr uint32_t PIRATE_FX_DOG_BOOM = 9;
+constexpr uint32_t PIRATE_FX_BARREL_DUST = 10;
+constexpr uint32_t PIRATE_FX_SPLAT_SMALL = 11;
+constexpr uint32_t PIRATE_FX_SPLAT_LARGE = 12;
 struct PirateShot
 {
     float x;
     float y;
     uint32_t kind;
+    uint32_t skin; // cual de los tres dibujos lleva
 };
-static_assert(sizeof(PirateShot) == 12, "FFI PirateShot size mismatch");
+static_assert(sizeof(PirateShot) == 16, "FFI PirateShot size mismatch");
 
 struct PirateDog
 {
@@ -1952,6 +1974,16 @@ struct PirateDog
     uint32_t t;
 };
 static_assert(sizeof(PirateDog) == 16, "FFI PirateDog size mismatch");
+
+struct PirateFxView
+{
+    float x;
+    float y;
+    uint32_t kind;
+    uint32_t variant;
+    int32_t t;
+};
+static_assert(sizeof(PirateFxView) == 20, "FFI PirateFxView size mismatch");
 
 struct PirateView
 {
@@ -1980,15 +2012,23 @@ struct PirateView
     float squid_x;
     float squid_y;
     float ink;
-    uint32_t scope;
+    uint32_t scope_t;
     uint32_t ko;
+    uint32_t fly_t;
+    uint32_t uvula_t;
+    uint32_t beam_t;
+    uint32_t beam_end_t;
+    uint32_t shark_hurry;
+    float shark_root;
+    uint32_t coming; // 1 pulpo, 2 tiburon, 3 perros, 4 el barco, 0 nada
     PirateDog dogs[PIRATE_N_DOGS];
     PirateShot bullets[PIRATE_N_BULLETS];
     PirateShot balls[PIRATE_N_BALLS];
     PirateShot shots[PIRATE_N_SHOTS];
     PirateShot blobs[PIRATE_N_BLOBS];
+    PirateFxView fx[PIRATE_N_FX];
 };
-static_assert(sizeof(PirateView) == 708, "FFI PirateView size mismatch");
+static_assert(sizeof(PirateView) == 1704, "FFI PirateView size mismatch");
 
 // --- Werner Werman (core/src/levels/mouse/view.rs) ---
 constexpr size_t MOUSE_MAX_PIECES = 82;

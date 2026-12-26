@@ -10,12 +10,13 @@ struct SDL_FPoint { float x, y; };
 struct SDL_Color { Uint8 r, g, b, a; };
 struct SDL_Vertex {SDL_FPoint position; SDL_Color color; SDL_FPoint tex_coord;};
 enum SDL_RendererFlip { SDL_FLIP_NONE=0, SDL_FLIP_HORIZONTAL=1, SDL_FLIP_VERTICAL=2 };
-enum SDL_BlendMode { SDL_BLENDMODE_NONE, SDL_BLENDMODE_BLEND, SDL_BLENDMODE_ADD };
+enum SDL_BlendMode { SDL_BLENDMODE_NONE, SDL_BLENDMODE_BLEND, SDL_BLENDMODE_ADD, SDL_BLENDMODE_MOD, SDL_BLENDMODE_SCREEN };
 struct SDL_Renderer {
     SDL_Color color;
     SDL_BlendMode mode;
     float ox=0,oy=0;
 };
+struct Cover { uint32_t some[64][2],full[64][2]; }; // occlusion.h
 struct SDL_Texture {
     char path[64];
     int w, h, tw, th, slot;
@@ -25,6 +26,10 @@ struct SDL_Texture {
     SDL_Texture* source;
     bool mugman;
     float u_scale,v_scale;
+    const Cover* cover;  // Valido si coverLevel coincide con la carga actual.
+    unsigned coverLevel;
+    const struct PaletteTone* tone; // Paleta repintada (palette_tone.h), o nulo.
+    float tone_level;
 };
 inline int SDL_SetTextureAlphaMod(SDL_Texture* t, Uint8 a) { t->color.a=a; return 0; }
 inline int SDL_GetTextureAlphaMod(SDL_Texture* t, Uint8* a) { *a=t->color.a; return 0; }
@@ -45,6 +50,13 @@ inline int SDL_SetRenderDrawBlendMode(SDL_Renderer* r, SDL_BlendMode m) { r->mod
 inline int SDL_SetRenderDrawColor(SDL_Renderer* r, Uint8 a, Uint8 b, Uint8 c, Uint8 d) {
     r->color={a,b,c,d}; return 0;
 }
+// Lo que piden solo los dibujos compartidos con version de PSP (render_djimmi*).
+bool gu_mugman();
+void gu_dunes(float shade);
+void gu_lamp_sprite(SDL_Texture*,const SDL_Rect& src,const SDL_FRect& dst,const Uint8* lamp,float shade);
+// `n` cuadrilateros (cuatro puntos de pantalla cada uno) con la imagen que da el mapa {u=ax+by+c, v=dx+ey+f}.
+void gu_mapped_quads(SDL_Texture*,const SDL_FPoint*,int n,const float* map,bool solid);
+// Triangulos sueltos con o sin textura, o un cuadrilatero liso con indices.
 int SDL_RenderGeometry(SDL_Renderer*,SDL_Texture*,const SDL_Vertex*,int,const int*,int);
 int SDL_RenderClear(SDL_Renderer*);
 int SDL_RenderCopyExF(SDL_Renderer*,SDL_Texture*,const SDL_Rect*,const SDL_FRect*,float,const SDL_FPoint*,SDL_RendererFlip);

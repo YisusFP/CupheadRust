@@ -1,5 +1,6 @@
 #include "equip_menu.h"
 #include "equip_menu_data.h"
+#include "lang.h"
 #include "checklist_atlas.h"
 #include "render_end.h"
 #include "ffi_core.h"
@@ -50,7 +51,23 @@ void blit(SDL_Renderer *r, const EquipMenuAssets &a, int frame, float lx, float 
 void text(SDL_Renderer *r, const EquipMenuAssets &a, BitmapFontId id, const char *s, float lx, float ly, float size,
           SDL_Color col)
 {
-    bmf_draw_text(r, a.fonts, id, s, HALF_W + lx, HALF_H - ly, size, col, true);
+    const char *shown = tr(s);
+    if (shown != s)
+    {
+        const float max_w = EQUIP_CARD_W - 95.0f;
+        const float fit = bmf_fit(id, shown, size, max_w);
+        if (fit < size * 0.85f)
+        {
+            const float least = size * 0.8f;
+            while (size > least && bmf_wrapped_lines(id, shown, size, max_w) > 2)
+                size *= 0.96f;
+            bmf_draw_text_wrapped(r, a.fonts, id, shown, HALF_W + lx, HALF_H - ly, size,
+                                  bmf_balanced_width(id, shown, size, max_w), col, true);
+            return;
+        }
+        size = fit;
+    }
+    bmf_draw_text(r, a.fonts, id, shown, HALF_W + lx, HALF_H - ly, size, col, true);
 }
 
 // MapEquipUICursor: animacion Locked = sacudida horizontal corta
@@ -261,7 +278,18 @@ void draw_checklist(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuSt
     if (g_chk_atlas.tex)
         draw_chk_spr(r, CHK_EQUIP_CHECKLIST_BG, 0.0f, 0.0f);
     else
+    {
+        // Sin el atlas (PSP) los encabezados se escriben, y asi tambien siguen el idioma.
         blit(r, a, EQ_BACK_CH, 0.0f, 0.0f, EQUIP_CARD_W, EQUIP_CARD_H);
+        blit(r, a, EQ_BACK_NOISE_CH, 0.0f, EQUIP_BACK_NOISE_Y, EQUIP_CARD_W, 162.0f);
+        text(r, a, BMF_MEMPHIS_MEDIUM, "CHECKLIST", 0.0f, EQUIP_BACK_HEADER_Y, 50.0f, SDL_Color{211, 195, 181, 255});
+        const SDL_Color head = {54, 54, 54, 255};
+        text(r, a, BMF_VOGUE_EXTRABOLD, "WORLD 1", 0.0f, 129.0f, 28.0f, head);
+        const char *contracts = tr("SOUL CONTRACTS");
+        bmf_draw_text(r, a.fonts, BMF_VOGUE_EXTRABOLD, contracts, HALF_W - 200.0f, HALF_H - 86.0f, 20.0f, head, false);
+        text(r, a, BMF_VOGUE_EXTRABOLD, "GRADE", 117.5f, 86.0f, 20.0f, head);
+        text(r, a, BMF_VOGUE_EXTRABOLD, "TIME", 198.0f, 86.0f, 20.0f, head);
+    }
 
     // Franja de pestanas de mundos (Map_UI.prefab: Icons ap=(-190, +129), World1..Finale en +0/+130/+250/+364)
     const int sel_f = ((int)(st.anim_t * 12.0f)) % 3;
@@ -325,7 +353,7 @@ void draw_checklist(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuSt
                 draw_chk_spr(r, CHK_EQUIP_CHECKLIST_CHECKMARK_0001 + i, -223.0f + CHK_OX[i], ly + CHK_OY[i]);
         }
 
-        const char *title = (rows[i].played || rows[i].cleared || rows[i].grade > 0 || rows[i].time_s > 0) ? rows[i].name : "?????";
+        const char *title = (rows[i].played || rows[i].cleared || rows[i].grade > 0 || rows[i].time_s > 0) ? tr(rows[i].name) : "?????";
         const float name_sx = HALF_W + name_lx;
         bmf_draw_text(r, a.fonts, BMF_MEMPHIS_MEDIUM, title, name_sx, sy, font_sz, ink, false);
 

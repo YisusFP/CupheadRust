@@ -3,7 +3,7 @@
 // tools/pack_wally_atlas.py
 namespace wally_bg {
 constexpr int pages = 3;
-enum Clip { L8A, L8B, L7A, L7B, L6A, L6B, L5A, L5B, L4A, L4B, L3A, L3B, L2A, L2B, L1A, L1B };
+enum Clip { L8A, L8B, L7A, L7B, L6A, L6B, L5A, L5B, L4A, L4B, L3A, L3B, L2A, L2B, L1A, L1B, Portrait };
 static constexpr SpriteAnimDef clips[] = {
     {0, 1, 12.00000f, true}, // L8A
     {1, 1, 12.00000f, true}, // L8B
@@ -21,6 +21,7 @@ static constexpr SpriteAnimDef clips[] = {
     {13, 1, 12.00000f, true}, // L2B
     {14, 1, 12.00000f, true}, // L1A
     {15, 1, 12.00000f, true}, // L1B
+    {16, 3, 12.00000f, true}, // Portrait
 };
 static constexpr SpriteFrame frames[] = {
     { 1, 2, 833, 1096, 829, -1097, -414 }, // L8A
@@ -39,5 +40,8 @@ static constexpr SpriteFrame frames[] = {
     { 0, 2, 1649, 1147, 169, -43, 245 }, // L2B
     { 0, 2, 293, 1805, 289, -1955, 124 }, // L1A
     { 0, 2, 2, 1806, 289, -150, 124 }, // L1B
+    { 0, 2, 1820, 219, 226, -111, -119 }, // death_card_mugshot_bird_house
+    { 0, 223, 1820, 220, 217, -112, -110 }, // death_card_mugshot_bird_baby
+    { 0, 445, 1820, 219, 217, -111, -110 }, // death_card_mugshot_bird_stretcher
 };
 }

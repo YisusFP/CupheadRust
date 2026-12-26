@@ -79,8 +79,10 @@ pub struct IntroPlayer {
     pub parry_ready: bool,
     pub ex_fired: bool,
     pub ex_air_able: bool,
-    pub _p0: u8,
-    pub _p1: u8,
+    /// Cuadros que le quedan al salto guardado (LevelPlayerMotor.BufferInput).
+    pub jump_buffer: u8,
+    /// Acaba de aterrizar: los pies se asientan en el cuadro siguiente.
+    pub landing: u8,
     pub _p2: u8,
     pub sfx_flags: u32,
     pub rng: u32,
@@ -94,14 +96,40 @@ pub struct HouseState {
     pub vfx: [IntroVfx; MAX_INTRO_VFX],
     pub ek_anim_time: f32,
     pub notes_anim_time: f32,
+    pub exit_timer: f32,
     pub dialogue_active: bool,
     pub dialogue_page: u8,
     pub prompt: u8,
     pub action: u8,
     pub can_shoot: bool,
     pub house_sfx: u8,
+    /// Conversacion que toca (HOUSE_TALK_*).
     pub _h0: u8,
+    /// HOUSE_STAGE_*
     pub _h1: u8,
+    /// CupheadLevelCamera (Relative).
+    pub cam_x: f32,
+    /// Tiempo dentro del clip de la tetera (HOUSE_EK_*).
+    pub ek_t: f32,
+    /// Falta para que el boton pase de pagina.
+    pub page_lock: f32,
+    /// Power_Up del jugador (< 0: no corre).
+    pub power_t: f32,
+    /// Cuenta atras del sonido de la botella (HOUSE_SFX_REVEAL / HOUSE_SFX_POTION en `cue`).
+    pub cue_t: f32,
+    pub cue: u8,
+    pub ek_clip: u8,
+    /// Vueltas de charla antes de cambiar de gesto (nbLoopsAnimator).
+    pub ek_loops: u8,
+    /// Triggers del Animator: bit 0 Continue, bit 1 Bottle, bit 2 IsTalking.
+    pub ek_flags: u8,
+    /// Voz de esta pagina (HOUSE_VOICE_*), valida con HOUSE_SFX_TALK.
+    pub voice: u8,
+    /// playFirstGroup*: que grupos ya sonaron con su primera version.
+    pub voice_alt: u8,
+    /// Sentido de la caminata hacia la tetera.
+    pub walk: i8,
+    pub _h2: u8,
 }
 
 #[repr(C)]
@@ -133,7 +161,7 @@ const _: () = {
     assert!(core::mem::size_of::<IntroExBullet>() == 36);
     assert!(core::mem::size_of::<IntroVfx>() == 16);
     assert!(core::mem::size_of::<IntroPlayer>() == 92);
-    assert!(core::mem::size_of::<HouseState>() == 1116);
+    assert!(core::mem::size_of::<HouseState>() == 1148);
     assert!(core::mem::size_of::<TutorialState>() == 1140);
 };
 

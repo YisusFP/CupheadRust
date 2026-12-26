@@ -1,9 +1,9 @@
 TARGET = CupheadRustPSP
 OBJDIR := obj
 PC = ../../shared
-ISLE = forest_enemy_fx tree_enemy_fx tree_enemy_fx_parts atlas_text render_end render_end_blimp render_tree title_menu bitmap_font menu_profile intro_cutscene worldmap worldmap_entry worldmap_card house_tutorial shop_scene equip_menu equip_menu_render render_mausoleum render_shmup_tutorial render_dice_gate
+ISLE = lang forest_enemy_fx tree_enemy_fx tree_enemy_fx_parts atlas_text render_end render_end_blimp render_tree title_menu bitmap_font menu_profile intro_cutscene worldmap worldmap_entry worldmap_card house_tutorial shop_scene equip_menu equip_menu_render render_mausoleum render_shmup_tutorial render_dice_gate
 ISLE_OBJS = $(addprefix $(OBJDIR)/isle_,$(addsuffix .o,$(ISLE)))
-DRAW = forest forest_enemies tree_enemies player ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg
+DRAW = forest forest_enemies tree_enemies player ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg clown baroness djimmi grim bee wally pirate
 SHARED = $(addprefix $(OBJDIR)/shared_,$(addsuffix .o,$(DRAW)))
 FRONT = $(addprefix $(OBJDIR)/,campaign.o port_credits.o island_map.o island_results.o pause.o controls.o)
 OBJS = $(addprefix $(OBJDIR)/,diagnostic.o loading.o) $(FRONT) $(ISLE_OBJS) $(addprefix $(OBJDIR)/,main.o gu_backend.o gu_assets.o gu_world.o tree_windows.o fight_audio.o weapon_audio.o audio.o sound_bank.o input.o \
@@ -18,13 +18,19 @@ ASFLAGS = $(CFLAGS)
 LIBS = -llz4 -lpspgu -lpspaudio -lpspctrl -lpspdisplay -lpspge -lpsprtc -lpsppower -lstdc++ -lm
 
 EXTRA_TARGETS = EBOOT.PBP
-PSP_EBOOT_TITLE = CupheadRust
+PSP_EBOOT_TITLE = Cuphead Port
+ifneq ($(wildcard ICON0.PNG),)
+PSP_EBOOT_ICON = ICON0.PNG
+endif
+ifneq ($(wildcard PIC1.PNG),)
+PSP_EBOOT_PIC1 = PIC1.PNG
+endif
 PSP_FW_VERSION = 660
 
 ifeq ($(DEV),1)
 TARGET = CupheadRustDev
 OBJDIR := obj/dev
-PSP_EBOOT_TITLE = CupheadRust Dev
+PSP_EBOOT_TITLE = Cuphead Port
 CXXFLAGS += -DCUPHEAD_PSP_DEV
 endif
 
@@ -96,6 +102,9 @@ $(OBJDIR)/shared_player.o: $(PC)/render_player.cpp
 # en 19..22 y el arroyo en 23. Vincular el dibujo PSP a los nombres generados.
 $(OBJDIR)/shared_slime.o: $(PC)/render_slime.cpp
 	sed 's|#include "render_anim.h"|#include "$(PC)/render_anim.h"|;s/^    SG_STREAM,/    SG_STREAM = BG_STREAM,/;s/^    SG_LIGHT_A,.*/    SG_LIGHT_A = LIGHT_RAY_MASK_A,/' $< | $(CXX) $(CXXFLAGS) -x c++ -c - -o $@
+
+# Los jefes de la Isla 2 repiten mucho las mismas llamadas de dibujo: con Beppi, -Os quita 20 KB que harian falta para texturas.
+$(OBJDIR)/shared_clown.o $(OBJDIR)/shared_baroness.o $(OBJDIR)/shared_djimmi.o $(OBJDIR)/shared_grim.o $(OBJDIR)/shared_bee.o $(OBJDIR)/shared_wally.o $(OBJDIR)/shared_pirate.o: CXXFLAGS += -Os
 
 $(OBJDIR)/shared_%.o: $(PC)/render_%.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@

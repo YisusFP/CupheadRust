@@ -211,3 +211,55 @@ fn turbine_bolt_like_221933_frames_5082_to_5364() {
     close(right, 1110.0, 12.0, "vuelta por la derecha");
     close(low, -36.0, 8.0, "punto bajo del ovalo");
 }
+
+#[test]
+fn the_guard_blows_up_for_two_seconds_like_t_frame_1024() {
+    let mut s = start(DIFF_NORMAL, 3);
+    for _ in 0..200 {
+        hover(&mut s, -300.0, 100.0);
+    }
+    apply_damage(&mut s, 265.0);
+    let (at, mut blasts, mut shaking) = ((game_ref(&s).guard.x, game_ref(&s).guard.y), 0, 0);
+    let mut seen = 0;
+    for _ in 0..160 {
+        hover(&mut s, -300.0, 100.0);
+        let fresh = |v: &&crate::Vfx| v.active && v.kind == VFX_BOSS_EXPLO && v.anim_time < 1.5 * DT;
+        for v in s.vfx.iter().filter(fresh) {
+            seen += 1;
+            // T: x 21, y -257 con el policia en (266, -126); solo hacia abajo y a la izquierda, y a 280 px como mucho
+            let (dx, dy) = (v.x - at.0 + 45.0, v.y - at.1 - 30.0);
+            assert!((-281.0..=0.5).contains(&dx) && (-281.0..=0.5).contains(&dy), "{dx} {dy}");
+        }
+        blasts = blasts.max(seen);
+        shaking += u32::from(s.shake_timer < s.shake_duration);
+    }
+    assert!((7..=14).contains(&blasts), "una cada 0.3 s: {blasts}");
+    // T: la camara tiembla de f1024 a f1159
+    assert!((120..=145).contains(&shaking), "{shaking}");
+}
+
+#[test]
+fn the_head_shakes_the_camera_like_t_frames_1614_and_2329() {
+    let mut s = start(DIFF_NORMAL, 6);
+    let g = game(&mut s);
+    (g.guard.step, g.life.phase, g.order_phase, g.grunt_line.wait) = (Step::Gone, 1, 1, 0);
+    let mut rng = 5;
+    g.start_attack(Attack::Chain, &mut rng);
+    let mut shakes = std::vec::Vec::new();
+    let mut left = std::vec::Vec::new();
+    for f in 1448..2470i32 {
+        hover(&mut s, -405.0, 100.0);
+        if s.shake_amount == 20.0 && s.shake_duration > 0.0 && s.shake_timer <= DT {
+            shakes.push(f);
+        }
+        let n = game_ref(&s).spits_left();
+        if left.last().is_none_or(|&(_, last)| last != n) {
+            left.push((f, n));
+        }
+    }
+    assert!(shakes.first().is_some_and(|f| (1611..=1616).contains(f)), "{shakes:?}");
+    assert!(shakes.last().is_some_and(|f| (2326..=2331).contains(f)), "{shakes:?}");
+    // T: `bee_chain_head_spit_delay` suena en f1809, f1899... f2171, y ya no con el ultimo escupitajo (f2262)
+    assert_eq!(left.len(), 7, "{left:?}");
+    assert!((left[1].0 - 1809).abs() <= 4 && (left[6].0 - 2262).abs() <= 4 && left[6].1 == 0, "{left:?}");
+}

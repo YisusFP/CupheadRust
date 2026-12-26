@@ -1,24 +1,118 @@
 #include "fight_audio.h"
+#include "../../shared/blimp_sfx_table.h"
+#include "../pc/baroness_audio.h"
+#include "../pc/clown_audio.h"
+#include "../pc/djimmi_audio.h"
+#include "djimmi_voices.h"
+#include "../pc/grim_audio.h"
+#include "../pc/wally_audio.h"
+#include "wally_voices.h"
+#include "../pc/bee_audio.h"
+#include "../pc/pirate_audio.h"
 #include <cstdlib>
 #include <cstdio>
 
 namespace {
 struct Entry { uint32_t bytes; uint16_t gain,volume; };
 static_assert(sizeof(Entry)==8);
-SoundClip samples[64];
-float volume[64];
+constexpr int most=128; // Los de avion llevan unos cien clips en IMA; los demas bancos, 64 como mucho.
+SoundClip samples[most];
+float volume[most];
 uint8_t* data;
 uint64_t loops;
 uint8_t super_phase;
+grim_audio::Heard dragon;
+bee_audio::Heard hive;
+pirate_audio::Heard captain;
 
 void play(AudioEngine& a,int i,bool repeat=false) {
     audio_play_sfx_unlocked(&a,&samples[i],volume[i],repeat);
+}
+
+// Los jefes que se pelean en avion: los avisos de su version de PC y, como en Hilda, los del avion.
+struct PlaneFight {
+    const VoiceTakes* list;
+    int boss;       // sonidos del jefe; detras van los del avion
+    uint8_t take[80];
+    uint8_t super;
+    bool on,shrunk,firing,ticking;
+
+    void hit(AudioEngine& a,int i,bool repeat=false){
+        const auto& v=list[i];
+        if(!v.count)return;
+        audio_play_sfx_unlocked(&a,&samples[v.first+take[i]],v.volume,repeat);
+        if(++take[i]>=v.count)take[i]=0;
+    }
+    void stop(AudioEngine& a,int i){
+        const auto& v=list[i];
+        for(int k=0;k<v.count;++k)audio_stop_clip(&a,&samples[v.first+k]);
+    }
+    void loop(AudioEngine& a,int i,bool want,bool& was){
+        if(want!=was)want?hit(a,i,true):stop(a,i);
+        was=want;
+    }
+    // Un cuadro. Mascaras del jefe: lo que suena una vez, lo que se calla y los bucles que empiezan.
+    void tick(AudioEngine& a,uint64_t play,uint64_t cut,uint64_t start,const PlaneView* p){
+        audio_lock(&a);
+        for(int i=0;i<boss;++i){
+            const uint64_t bit=1ull<<i;
+            if(cut&bit)stop(a,i);
+            if(play&bit)hit(a,i);
+            if(start&bit)hit(a,i,true);
+        }
+        if(p){
+            const bool small=p->flags&PLANE_SHRUNK,fire=p->flags&PLANE_FIRING;
+            if(!on)hit(a,boss+Engine,true);
+            else if(small!=shrunk)hit(a,boss+(small?Shrink:Expand));
+            if(!fire && firing)hit(a,boss+FireEnd);
+            loop(a,boss+FireLoop,fire,firing);
+            loop(a,boss+TickTock,p->super_phase==2,ticking);
+            if(p->super_phase==1 && !super)hit(a,boss+SuperStart);
+            if(p->super_phase==3 && super==2)hit(a,boss+Explosion);
+            super=p->super_phase;shrunk=small;
+            for(int i=0;i<BLIMP_PLAYER_COUNT;++i)if(p->psfx>>i&1)hit(a,boss+Player+i);
+            on=true;
+        }
+        audio_unlock(&a);
+    }
+} plane_fight;
+static_assert(sizeof djimmi_voices::list/sizeof(VoiceTakes)<=sizeof plane_fight.take);
+static_assert(sizeof wally_voices::list/sizeof(VoiceTakes)<=sizeof plane_fight.take);
+djinni::Heard genie;
+aviary::Heard aviary_heard;
+
+void djimmi_tick(AudioEngine& a,const GameState& s){
+    static DjimmiView v;
+    const bool valid=djimmi_view(&s,&v)!=0,was=plane_fight.on;
+    if(!was)plane_fight.list=djimmi_voices::list,plane_fight.boss=djimmi_voices::boss;
+    const uint64_t before=was?genie.loops:0;
+    const auto out=genie.tick(valid?&v:nullptr,!was,s.world_time);
+    plane_fight.tick(a,out.play,out.stop,out.loops&~before,valid?&v.plane:nullptr);
+}
+
+void wally_tick(AudioEngine& a,const GameState& s){
+    static WallyView v;
+    const bool valid=wally_view(&s,&v)!=0,was=plane_fight.on;
+    if(!was)plane_fight.list=wally_voices::list,plane_fight.boss=wally_voices::boss;
+    const auto before=was?aviary_heard.loop:aviary::SoundCount;
+    const auto out=aviary_heard.tick(valid?&v:nullptr,!was,s.win_timer);
+    uint64_t cut=0,start=0;
+    if(out.stop!=aviary::SoundCount)cut|=1ull<<out.stop;
+    if(out.stopPant)cut|=1ull<<aviary::Pant;
+    if(out.loop!=aviary::SoundCount && out.loop!=before)start|=1ull<<out.loop;
+    plane_fight.tick(a,out.play,cut,start,valid?&v.plane:nullptr);
 }
 }
 
 void reset_fight_audio() {
     loops=0;
     super_phase=0;
+    plane_fight={};
+    genie={};
+    aviary_heard={};
+    dragon={};
+    hive={};
+    captain={};
 }
 
 // Llamar siempre despues de detener las voces del combate.
@@ -31,16 +125,18 @@ void close_fight_audio() {
 
 bool open_fight_audio(uint8_t level) {
     close_fight_audio();
-    if(level==LEVEL_VEGGIES || level>=LEVEL_MAUSOLEUM) return true;
+    if(level==LEVEL_VEGGIES || (level>=LEVEL_MAUSOLEUM && !isle2_boss(level))) return true;
     char path[48];
     snprintf(path,sizeof path,"assets/audio/fight%d.bin",level);
     FILE* f=fopen(path,"rb");
     if(!f) return false;
-    Entry table[64]={};
-    bool ok=fread(table,sizeof table,1,f)==1;
+    const bool ima=plane_boss(level) || level==LEVEL_BEE || level==LEVEL_PIRATE;
+    const int count=plane_boss(level)?most:64;
+    Entry table[most]={};
+    bool ok=fread(table,sizeof(Entry)*count,1,f)==1;
     uint32_t total=0;
     for(auto e:table) {
-        if(e.bytes%2 || e.bytes>5*1024*1024-total || e.gain>896 || e.volume>1024) {
+        if((e.bytes%2 && !ima) || e.bytes>5*1024*1024-total || e.gain>896 || e.volume>1024) {
             ok=false;
             break;
         }
@@ -51,9 +147,9 @@ bool open_fight_audio(uint8_t level) {
     fclose(f);
     if(!ok) { close_fight_audio(); return false; }
     uint32_t pos=0;
-    for(int i=0;i<64;i++) {
+    for(int i=0;i<count;i++) {
         const auto& e=table[i];
-        if(e.bytes) samples[i]={data+pos,e.bytes,e.gain};
+        if(e.bytes) samples[i]={data+pos,e.bytes,e.gain,ima};
         volume[i]=e.volume/256.f;
         pos+=e.bytes;
     }
@@ -63,7 +159,7 @@ bool open_fight_audio(uint8_t level) {
 uint32_t forest_enemies_tick(const GameState&);
 uint32_t tree_enemies_tick(const GameState&,uint32_t*);
 void tick_fight_audio(AudioEngine& a,const GameState& state) {
-    uint64_t events=0, next=0;
+    uint64_t events=0, next=0, cut=0; // cut: tomas sueltas que se callan antes de acabar
     switch(state.level_id) {
     case LEVEL_FOREST:
         events=forest_enemies_tick(state);
@@ -111,18 +207,60 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
         super_phase=v.super_phase;
         break;
     }
+    case LEVEL_CLOWN: {
+        uint32_t flags=state.sfx_flags;
+        const auto cues=beppi::sounds(state,flags);
+        events=cues.play;
+        next=(loops|cues.start)&~uint64_t(cues.stop);
+        break;
+    }
+    case LEVEL_BARONESS: {
+        const auto cues=bonbon::sounds(state);
+        events=cues.play;
+        next=(loops|cues.start)&~uint64_t(cues.stop);
+        break;
+    }
+    case LEVEL_DJIMMI:
+        djimmi_tick(a,state);
+        return;
+    case LEVEL_WALLY:
+        wally_tick(a,state);
+        return;
+    case LEVEL_GRIM: {
+        static GrimView v;
+        if(!grim_view(&state,&v))return;
+        const auto cues=dragon.tick(&v,false,state.world_time);
+        events=cues.play;
+        next=cues.loops;
+        cut=cues.stop;
+        break;
+    }
+    case LEVEL_BEE: {
+        const auto cues=hive.tick(state);
+        events=cues.play;
+        next=cues.loops;
+        cut=cues.stop;
+        break;
+    }
+    case LEVEL_PIRATE: {
+        const auto cues=captain.tick(state);
+        events=cues.play;
+        next=cues.loops;
+        cut=cues.stop;
+        break;
+    }
     case LEVEL_DEVIL:
         events=state.devil.sfx_flags|(uint64_t(state.devil.sfx_p3_flags)<<32);
         break;
     default: return;
     }
-    uint64_t changed=events|(loops^next);
+    uint64_t changed=events|cut|(loops^next);
     if(!changed) return;
     audio_lock(&a);
     for(int i=0;changed;i++,changed>>=1) {
         if(!(changed&1)) continue;
         uint64_t bit=1ull<<i;
-        if((loops&bit) && !(next&bit)) audio_stop_clip(&a,&samples[i]);
+        if(((loops|cut)&bit) && !(next&bit)) audio_stop_clip(&a,&samples[i]);
         if((next&bit) && !(loops&bit)) play(a,i,true);
         if(events&bit) play(a,i);
     }

@@ -15,11 +15,11 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
         crate::levels::wally::update_bullets(state, dt);
         return;
     }
-    if state.level_id == LEVEL_ROBOT {
+    if state.level_id == LEVEL_ROBOT && crate::types::ISLAS_2_3 {
         crate::levels::robot::update_bullets(state, dt);
         return;
     }
-    if state.level_id == LEVEL_MERMAID {
+    if state.level_id == LEVEL_MERMAID && crate::types::ISLAS_2_3 {
         crate::levels::mermaid::update_bullets(state, dt);
         return;
     }

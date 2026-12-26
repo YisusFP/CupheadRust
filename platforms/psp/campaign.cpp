@@ -1,16 +1,20 @@
 #include "live.h"
 #include "island.h"
+#include ".isle/lang.h"
 #include "diagnostic.h"
 #include "map_perf.h"
 #include "loading.h"
 #include "isle_stream.h"
 #include "boot_log.h"
+#include <algorithm>
 #include <cmath>
 
 Island island;
+void mug_warm(bool plane,bool devil,bool frogs);
 namespace {
 TitleMenuAssets title;
 FrontStream stream;
+Film film;
 IntroCutsceneAssets book;
 IntroCutsceneState intro;
 HouseAssets house;
@@ -19,16 +23,73 @@ TutorialAssets tutorial;
 TutorialState lesson;
 bool shooting;
 int old_x,old_y;
+constexpr int irisFrames=40; // 0.667 s, igual que la transicion de PC
+int irisLeft=0;
+uint32_t lastStep=0;
+int stepDebt=0;
+
+// t: 1 abierto, 0 cerrado. Anillo negro alrededor de un circulo centrado.
+void iris_mask(float t){
+    auto*r=&island.r;
+    const SDL_Color black={0,0,0,255};
+    SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
+    if(t<=0){
+        SDL_SetRenderDrawColor(r,0,0,0,255);
+        SDL_RenderFillRectF(r,nullptr);
+        return;
+    }
+    constexpr int parts=24;
+    constexpr float outer=800;
+    const float inner=740*t;
+    static const int order[6]={0,1,2,0,2,3};
+    float c=1,s=0;
+    for(int k=1;k<=parts;++k){
+        const float a=k*(6.2831853f/parts),nc=cosf(a),ns=sinf(a);
+        const SDL_Vertex v[4]={
+            {{640+c*inner,360+s*inner},black,{0,0}},{{640+c*outer,360+s*outer},black,{0,0}},
+            {{640+nc*outer,360+ns*outer},black,{0,0}},{{640+nc*inner,360+ns*inner},black,{0,0}}};
+        SDL_RenderGeometry(r,nullptr,v,4,order,6);
+        c=nc;s=ns;
+    }
+}
+
+// Pasos de 1/60 s que tocan en este cuadro. Siempre al menos uno, para no perder pulsaciones.
+int scene_steps(){
+    const uint32_t now=sceKernelGetSystemTimeLow(),gap=now-lastStep;
+    lastStep=now;
+    if(gap>100000){stepDebt=0;return 1;} // carga, pausa o reposo
+    stepDebt+=int(gap)-16667;
+    int n=1;
+    while(stepDebt>=8333 && n<4){stepDebt-=16667;++n;}
+    stepDebt=std::max(-16667,std::min(16667,stepDebt));
+    return n;
+}
+
+// Variantes que solo se oyen en la casa y el tutorial. Si falta memoria suena la primera.
+void room_sounds(bool load){
+    auto&b=island.clips;
+    struct Extra {SoundClip* clip;const char* path;};
+    const Extra extra[]={
+        {&b.sfx_jump[1],"assets/audio/sfx_jump_02.wav"},{&b.sfx_jump[2],"assets/audio/sfx_jump_03.wav"},
+        {&b.sfx_dash[1],"assets/audio/sfx_dash_02.wav"},{&b.sfx_dash[2],"assets/audio/sfx_dash_03.wav"},
+        {&b.sfx_parry[1],"assets/audio/sfx_parry_02.wav"},{&b.sfx_land[1],"assets/audio/sfx_land_02.wav"}};
+    for(const auto&e:extra){
+        free_wav(e.clip);
+        if(load)*e.clip=load_wav(e.path);
+    }
+}
 
 void release() {
     Island& i=island;
     audio_stop_sfx(i.audio);
     music_close(i.audio);
+    film.rewind_scene();
+    if(i.scene==Title)audio_preload_drop();
     switch(i.scene) {
     case Title: title_menu_free_assets(title); title={}; break;
     case Book: intro_cutscene_free_assets(book); book={}; break;
-    case House: house_free_assets(house); house={}; break;
-    case Tutorial: tutorial_free_assets(tutorial); tutorial={}; break;
+    case House: room_sounds(false); house_free_assets(house); house={}; break;
+    case Tutorial: room_sounds(false); tutorial_free_assets(tutorial); tutorial={}; break;
     case Shop: case World: map_free(); break;
     default: break;
     }
@@ -101,6 +162,27 @@ void Island::remember(){
     store();
 }
 
+// Partidas anteriores no traen el bit 7: cualquier avance indica que la tetera ya dio la pocion.
+bool kettle_intro_done(const SlotProgress& p){
+    return p.map_flags || profile_isle1_unlocked_gates(p);
+}
+
+void iris_close(){
+    auto&i=island;
+    irisLeft=0;
+    audio_lock(i.audio);
+    audio_set_shoot_loop_unlocked(i.audio,&i.clips.sfx_shoot_loop,false,0);
+    audio_unlock(i.audio);
+    shooting=false;
+    for(int f=1;f<=irisFrames;++f){
+        music_refill(i.audio);
+        gu_begin();
+        campaign_draw_scene();
+        iris_mask(1.f-float(f)/irisFrames);
+        gu_present(nullptr,nullptr);
+    }
+}
+
 void Island::enter(Scene next,int spawn) {
     const unsigned enterStart=perf::now();
     const bool same_map=(scene==World && next==Shop)||(scene==Shop && next==World);
@@ -115,6 +197,7 @@ void Island::enter(Scene next,int spawn) {
     stream={};
     const uint32_t seed=sceKernelGetSystemTimeLow()|1;
     const bool mug=save().is_mugman;
+    if(next==House || next==Tutorial || next==World)gu_character(mug); // En las peleas lo elige campaign_enter.
     switch(next){
     case Title:
         menu_init(&menu,spawn!=0);
@@ -127,25 +210,41 @@ void Island::enter(Scene next,int spawn) {
             preload(title.title_pages);
             warm_page(title.fonts.tex[BMF_VOGUE_EXTRABOLD]);
             play("title",.24f);
+        }else{
+            warm_title_font(r,title.fonts.tex[BMF_VOGUE_EXTRABOLD],"vogue_extrabold");
+            warm_title_font(r,title.fonts.tex[BMF_VOGUE_BOLD],"vogue_bold");
+            menu_prepare();
+            // La musica entra con el fundido del logo: abrir su archivo ahi eran ~200 ms parados.
+            audio_preload(nullptr,0,"assets/audio/bgm_title.wav",.24f);
         }
         quick=false;
         pending=0;
         break;
     case Book:
         intro_cutscene_load_assets(&r,book);
-        preload(book.open_sheets);warm_page(book.arrow);
+        warm_page(book.arrow);
+        if(film.open("book"))film.fill();
+        else preload(book.open_sheets);
         intro_cutscene_init(intro,seed);
         play("intro_cutscene",.24f);
         break;
     case House:
         house_load_assets(&r,house,mug);
-        warm_room(house);warm_page(house.sprites);
+        mug_warm(false,false,false);
+        warm_room(house);preload(house.kettle);preload(house.power_up);
+        warm_page(house.speech_box);warm_page(house.speech_tail);warm_page(house.speech_arrow);
+        warm_title_font(r,house.fonts.tex[BMF_FELIX_REGULAR],"felix_regular");
+        warm_title_font(r,house.fonts.tex[BMF_VOGUE_EXTRABOLD],"vogue_extrabold");
+        room_sounds(true);
         house_init(&room,seed,spawn);
+        house_set_talk(&room,profile_kettle_talk(slot()));
         play("house",.20f);
         break;
     case Tutorial:
         tutorial_load_assets(&r,tutorial,mug);
+        mug_warm(false,false,false);
         warm_room(tutorial);preload(tutorial.atlas);warm_page(tutorial.hud);
+        room_sounds(true);
         tutorial_init(&lesson,seed);
         lesson.coin_collected=slot().map_flags&MAP_FLAG_TUT_COIN;
         play("tutorial",.20f);
@@ -156,6 +255,7 @@ void Island::enter(Scene next,int spawn) {
         break;
     case Playing: break;
     }
+    irisLeft=!same_map && (next==House || next==Tutorial || next==World)?irisFrames:0;
     if(next==World)perf::map_enter(enterStart);
 }
 
@@ -194,11 +294,42 @@ void apply_menu_volume(){
     }
 }
 
+// title_menu_render_bg (MENU_SCREEN_SPLASH) con los cuadros del rollo. Mismos tiempos.
+bool film_splash(SDL_Renderer* r,const MenuState& m,TitleMenuAssets& a){
+    if(!film.active())return false;
+    constexpr float wait=1.f,fade=1.f,end=wait+fade+100.f/24.f;
+    if(m.timer>=end){
+        static MenuState stage;
+        stage=m;
+        stage.screen=MENU_SCREEN_TITLE;
+        title_menu_render_bg(r,stage,a,nullptr);
+        film.draw(MDHR_FRAME_COUNT-1,int(255.f*std::max(0.f,1.f-(m.timer-end)/.4f)));
+        return true;
+    }
+    SDL_SetRenderDrawColor(r,0,0,0,255);
+    SDL_RenderClear(r);
+    if(m.timer<wait)return true;
+    film.draw(std::max(0,int((m.timer-wait-fade)*24.f)));
+    if(m.timer<wait+fade){
+        SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(r,0,0,0,Uint8(255.f*(1.f-(m.timer-wait)/fade)));
+        SDL_RenderFillRect(r,nullptr);
+    }
+    return true;
+}
+
 void campaign_draw_scene(){
     auto&i=island;
     switch(i.scene){
     case Title:port_title_draw(title);break;
-    case Book:intro_cutscene_render(&i.r,intro,book,nullptr);break;
+    case Book:
+        if(film.active()){
+            SDL_SetRenderDrawColor(&i.r,8,6,6,255);
+            SDL_RenderClear(&i.r);
+            film.draw(intro_cutscene_key(intro));
+            intro_cutscene_render_overlay(&i.r,intro,book);
+        }else intro_cutscene_render(&i.r,intro,book,nullptr);
+        break;
     case House:house_render(&i.r,room,house,nullptr,false,false);break;
     case Tutorial:tutorial_render(&i.r,lesson,tutorial,nullptr,false,false);break;
     case World:case Shop:map_draw();break;
@@ -249,19 +380,22 @@ static int title_step(const MenuInput& mi,unsigned edge){
         map_init(&i.map,sceKernelGetSystemTimeLow()|1);
         if(i.slot().map_valid) isle_place(&i.map,i.slot().map_x_cm*.01f,i.slot().map_y_cm*.01f);
         i.obs={};i.obs.active_gate=-1;i.obs.seen_gates=profile_isle1_unlocked_gates(i.slot());
-        i.enter(fresh?Book:i.save().world?World:House);
+        // SlotSelectScreen: una partida ya creada siempre continua en su mapa.
+        i.enter(fresh?Book:World);
     }
     return FRONT_WAIT;
 }
 
 int campaign_step(const InputState& pad,unsigned edge){
     auto&i=island;auto& a=*i.audio;
+    lang_set(i.menu.language);
     const int x=pad.move_x,y=pad.move_y;
     MenuInput mi={y>0&&old_y<=0,y<0&&old_y>=0,x<0&&old_x>=0,x>0&&old_x<=0,
         !!(edge&PSP_CTRL_CROSS) || (i.scene==Title && (edge&PSP_CTRL_START)),!!(edge&PSP_CTRL_CIRCLE),
         !!(edge&PSP_CTRL_TRIANGLE),edge!=0};
     old_x=x;old_y=y;
     const bool wasWorld=i.scene==World;
+    InputState held=pad;
     int result=FRONT_WAIT;
     switch(i.scene) {
     case Title:result=title_step(mi,edge);break;
@@ -270,24 +404,36 @@ int campaign_step(const InputState& pad,unsigned edge){
             i.enter(House);
         break;
     case House:
-        isle_house(&room,&pad,mi.confirm,step);
-        house_dispatch_audio(a,i.clips,house,room,shooting);
-        if(room.action==HOUSE_ACT_ENTER_TUTORIAL)i.enter(Tutorial);
+        // Las puertas usan el salto asignado. X fisico solo avanza el dialogo.
+        for(int n=scene_steps(),k=0;k<n && !room.action;++k){
+            isle_house(&room,&held,!k && room.dialogue_active && mi.confirm,step);
+            house_dispatch_audio(a,i.clips,house,room,shooting);
+            held.jump_pressed=held.dash_pressed=held.ex_pressed=false;
+        }
+        if(!room.dialogue_active && room.can_shoot && !(i.slot().map_flags&MAP_FLAG_KETTLE_INTRO)){
+            i.slot().map_flags|=MAP_FLAG_KETTLE_INTRO;
+            i.store();
+        }
+        if(room.action==HOUSE_ACT_ENTER_TUTORIAL){iris_close();i.enter(Tutorial);}
         else if(room.action==HOUSE_ACT_EXIT_WORLDMAP
 #ifdef CUPHEAD_PSP_DEV
                 || (edge&PSP_CTRL_SELECT)
 #endif
                ){
-            i.remember();i.enter(World);
+            i.remember();iris_close();i.enter(World);
         }
         break;
     case Tutorial:
-        isle_tutorial(&lesson,&pad,mi.confirm,step);
-        tutorial_dispatch_audio(a,i.clips,tutorial,lesson,shooting);
+        for(int n=scene_steps(),k=0;k<n && !lesson.action;++k){
+            isle_tutorial(&lesson,&held,false,step);
+            tutorial_dispatch_audio(a,i.clips,tutorial,lesson,shooting);
+            held.jump_pressed=held.dash_pressed=held.ex_pressed=false;
+        }
         if(lesson.action==TUT_ACT_EXIT_HOUSE){
-            if(lesson.coin_collected && !(i.slot().map_flags&MAP_FLAG_TUT_COIN)){
-                record_tutorial_coin(i.save(),i.slot());i.store();
-            }
+            i.slot().map_flags|=MAP_FLAG_TUT_DONE;
+            if(lesson.coin_collected)record_tutorial_coin(i.save(),i.slot());
+            i.store();
+            iris_close();
             i.enter(House,1);
         }
 #ifdef CUPHEAD_PSP_DEV
@@ -296,7 +442,9 @@ int campaign_step(const InputState& pad,unsigned edge){
         break;
     case World: case Shop:{
         perf::Timer timer(perf::frame.logic);
+        const int n=i.scene==World?scene_steps():1;
         result=map_step(mi,pad,edge);
+        for(int k=1;k<n && i.scene==World && result==FRONT_WAIT;++k)result=map_step({},held,0);
         break;
     }
     default:break;
@@ -304,10 +452,11 @@ int campaign_step(const InputState& pad,unsigned edge){
     if(result!=FRONT_WAIT) return result;
     {perf::Timer timer(perf::frame.music);music_refill(&a);}
     if(i.scene==Title) title_menu_sync_stage(&i.r,title,i.menu.screen);
-    stream.next(i.scene,i.r,title,i.menu,book);
+    stream.next(i.scene,i.r,title,i.menu,book,film);
     trace_first("stage loaded");
     gu_begin();
     campaign_draw_scene();
+    if(irisLeft>0)iris_mask(1.f-float(irisLeft--)/irisFrames);
     trace_first("rendered");
     gu_present(nullptr,i.save_error?"No se pudo guardar la partida":cache_errors?"Revisa assets de Isla 1":nullptr);
 #ifdef CUPHEAD_LIVE

@@ -5,7 +5,8 @@
 #include "audio.h"
 #include "bitmap_font.h"
 #include "ffi_core.h"
-#include "house_atlas.h"
+#include "house_scene_atlas.h"
+#include "house_voices.h"
 #include "tutorial_atlas.h"
 
 const int MAX_INTRO_BULLETS = 24;
@@ -23,6 +24,15 @@ const uint8_t HOUSE_ACT_ENTER_TUTORIAL = 2;
 
 const uint8_t HOUSE_SFX_TALK = 1 << 0;
 const uint8_t HOUSE_SFX_POTION = 1 << 1;
+const uint8_t HOUSE_SFX_REVEAL = 1 << 2;
+
+// HouseState._h0: conversacion que toca segun el avance de la partida.
+const uint8_t HOUSE_TALK_INITIAL = 0;
+const uint8_t HOUSE_TALK_POST = 1;
+const uint8_t HOUSE_TALK_TUTORIAL_DONE = 2;
+const uint8_t HOUSE_TALK_SOME_BOSSES = 3;
+const uint8_t HOUSE_TALK_ISLE_DONE = 4;
+const uint8_t HOUSE_STAGE_TALK = 0; // HouseState._h1
 
 const uint8_t TUT_ACT_NONE = 0;
 const uint8_t TUT_ACT_EXIT_HOUSE = 1;
@@ -67,7 +77,7 @@ struct IntroPlayer
     bool grounded, jump_holding, air_dash_used, locked;
     bool ducking, is_shooting, parry_ready, ex_fired;
     bool ex_air_able;
-    uint8_t _p0, _p1, _p2;
+    uint8_t jump_buffer, landing, _p2;
     uint32_t sfx_flags;
     uint32_t rng;
 };
@@ -80,6 +90,7 @@ struct HouseState
     IntroVfx vfx[MAX_INTRO_VFX];
     float ek_anim_time;
     float notes_anim_time;
+    float exit_timer;
     bool dialogue_active;
     uint8_t dialogue_page;
     uint8_t prompt;
@@ -87,6 +98,18 @@ struct HouseState
     bool can_shoot;
     uint8_t house_sfx;
     uint8_t _h0, _h1;
+    float cam_x;
+    float ek_t;      // Tiempo dentro de ek_clip.
+    float page_lock; // Falta para que el boton pase de pagina.
+    float power_t;   // Power_Up del jugador (< 0: no corre).
+    float cue_t;
+    uint8_t cue;
+    uint8_t ek_clip; // Fila de HOUSE_CLIP_*.
+    uint8_t ek_loops, ek_flags;
+    uint8_t voice; // Fila de HOUSE_VOICE_GROUP.
+    uint8_t voice_alt;
+    int8_t walk;
+    uint8_t _h2;
 };
 
 struct TutorialState
@@ -117,13 +140,14 @@ static_assert(sizeof(IntroBullet) == 20, "FFI IntroBullet size mismatch");
 static_assert(sizeof(IntroExBullet) == 36, "FFI IntroExBullet size mismatch");
 static_assert(sizeof(IntroVfx) == 16, "FFI IntroVfx size mismatch");
 static_assert(sizeof(IntroPlayer) == 92, "FFI IntroPlayer size mismatch");
-static_assert(sizeof(HouseState) == 1116, "FFI HouseState size mismatch");
+static_assert(sizeof(HouseState) == 1148, "FFI HouseState size mismatch");
 static_assert(sizeof(TutorialState) == 1140, "FFI TutorialState size mismatch");
 
 extern "C"
 {
     void house_init(HouseState *state, uint32_t seed, uint8_t spawn_mode);
     void house_update(HouseState *state, const InputState *input, bool interact_pressed, float dt);
+    void house_set_talk(HouseState *state, uint8_t talk);
     void tutorial_init(TutorialState *state, uint32_t seed);
     void tutorial_update(TutorialState *state, const InputState *input, bool interact_pressed, float dt);
 }
@@ -131,9 +155,11 @@ extern "C"
 struct HouseAssets
 {
     bool loaded;
+    bool mugman;
     Sprite bg;
     Sprite fg;
-    Sprite sprites;
+    Sprite kettle[HOUSE_KETTLE_PAGES];
+    Sprite power_up[POWER_UP_PAGES];
     Sprite cuphead[CUPHEAD_ATLAS_PAGES];
     Sprite bubble[4];
     Sprite bubble_stem;
@@ -142,8 +168,11 @@ struct HouseAssets
     Sprite glyph_tail;
     Sprite glyph_circle;
     BitmapFontBank fonts;
-    SoundClip sfx_ek_talk[4];
+    SoundClip voices; // Todas juntas; ek_voice son tramos de este.
+    SoundClip ek_voice[HOUSE_VOICE_CLIPS];
     SoundClip sfx_potion_poof;
+    SoundClip sfx_potion_reveal;
+    SoundClip sfx_powerup;
 };
 
 struct TutorialAssets
@@ -166,6 +195,21 @@ struct TutorialAssets
     SoundClip sfx_coin;
     SoundClip sfx_revive;
 };
+
+// SpeechBubble.cs. base: speechBubblePosition del interlocutor, ya en pantalla.
+struct SpeechArt
+{
+    const Sprite *box, *tail, *arrow;
+    const BitmapFontBank *fonts;
+};
+void draw_speech_bubble(SDL_Renderer *r, const SpeechArt &art, const char *raw_txt, float base_sx, float base_sy,
+                        bool show_arrow, float anim_t);
+
+// Recorta un WAV con varias voces en clips que comparten sus muestras. Solo se libera el entero.
+void split_wav(const SoundClip &whole, const uint32_t spans[][2], int count, SoundClip *out);
+
+// anim_player_powerup y su version con el destello del caliz. false: ese cuadro usa el dibujo normal del jugador.
+bool draw_power_up(SDL_Renderer *r, const Sprite *pages, bool mugman, bool super, float t, float sx, float sy, bool flip_x);
 
 void house_load_assets(SDL_Renderer *r, HouseAssets &assets, bool mugman_palette = false);
 void house_free_assets(HouseAssets &assets);

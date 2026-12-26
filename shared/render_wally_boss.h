@@ -1,6 +1,6 @@
 #pragma once
 #include "render_isle2.h"
-#include "wally_atlas.h"
+#include "wally_art.h"
 
 // Wally, su hijo, el corazon y las enfermeras, en el orden (sortingOrder) de scene_level_flying_bird.unity. Que va
 // delante de que lo decide render_wally.cpp.

@@ -1,5 +1,8 @@
 # Android ARM64
 
+> [!NOTE]
+> **Estado actual (en pausa desde el 15 de diciembre de 2026):** Esta plataforma conserva una copia independiente de los `.cpp` de PC tomada al crear el adaptador y no se ha sincronizado todavía con los avances posteriores del proyecto (niveles de Islas 2 y 3, `LevelKit`/`.chlvl`, mejoras de Casa/Mausoleo I, selector de idioma y nuevo audio). Consulta [../../PROJECT_STATE.md](../../PROJECT_STATE.md).
+
 La carpeta src contiene una copia independiente de los 32 archivos C++ de platforms/pc al crear la plataforma. Solo Android usa estos archivos. El crate core, las cabeceras FFI y el dibujo de shared siguen compartidos. Los cambios posteriores en PC no se importan automáticamente.
 
 ## Compilación local

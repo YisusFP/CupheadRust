@@ -1,0 +1,51 @@
+// Campana real (titulo, libro, casa, mausoleo) sobre host.cpp. Uso en run.sh, con FRENTE=1.
+#define main host_main
+#define anticipate_card host_ac
+#define anticipate_results host_ar
+#include "host.cpp"
+#undef anticipate_card
+#undef anticipate_results
+#undef main
+#include "island.h"
+#include "loading.h"
+#include "map_perf.h"
+#include "live.h"
+bool g_running=true;bool nearest=false;
+extern "C"{
+void isle_menu(MenuState*a,const MenuInput*b,float d){menu_update(a,b,d);}void isle_house(HouseState*a,const InputState*b,bool c,float d){house_update(a,b,c,d);}void isle_tutorial(TutorialState*a,const InputState*b,bool c,float d){tutorial_update(a,b,c,d);}
+void isle_shop_tick(void*,float){}void isle_step(MapState*,const MapInput*,float,uint8_t){}void isle_place(MapState*,float,float){}}
+void campaign_boot(AudioEngine&);int campaign_step(const InputState&,unsigned);
+AudioEngine motor;HouseState* casa_estado();
+LoadingScreen::LoadingScreen(bool){}LoadingScreen::~LoadingScreen(){}
+void audio_preload(char const*const*,int,char const*m,float){printf("adelanta %s\n",m);}void audio_preload_drop(){}void music_refill(AudioEngine*){}
+namespace perf{void map_enter(unsigned){}void map_sample(){}void map_wake(bool){}}
+int main(int c,char**a){if(chdir(getenv("CARPETA")))return 1;int n=atoi(a[1]),cada=atoi(a[2]);const char*out=a[3];
+ gu_init();campaign_boot(motor);cache_expand();{unsigned l=libre;printf("libre %u\n",l);}
+ int peor=0;unsigned largo=0;
+ // INICIO=casa|casa1..casa4 entra directo a la casa; INICIO=mausoleo juega el mausoleo con un bot que hace parry.
+ const char* ini=getenv("INICIO");
+ if(ini&&getenv("MUGMAN"))island.menu.slots[island.active].is_mugman=true;
+ if(ini&&!strncmp(ini,"casa",4)){island.enter(House,ini[4]?2:0);if(ini[4]){house_set_talk(casa_estado(),ini[4]-48);casa_estado()->player.x=400;}}
+ if(ini&&!strcmp(ini,"tutorial"))island.enter(Tutorial,0);
+ if(ini&&!strcmp(ini,"mapa"))island.enter(World,0);
+ if(ini&&!strcmp(ini,"mausoleo")){
+  static GameState s;game_init_mausoleum(&s,12345);game_set_weapon(&s,1,0);if(getenv("MUGMAN"))gu_character(true);else gu_character(false);
+  gu_level(LEVEL_MAUSOLEUM);live_expand_level(LEVEL_MAUSOLEUM);extern int campaign_result(GameState&,unsigned);
+  int et=-1,pg=-1;
+  for(int f=0;f<n;++f){InputState in{};MausoleumView v;mausoleum_view(&s,&v);unsigned edge=0;
+   if(!v.won)for(int k=0;k<v.ghost_count;++k){auto&g=v.ghosts[k];if(hypotf(g.x-2,g.y+22)<230){s.x=g.x;s.y=g.y;s.grounded=false;in.jump_pressed=f%2;in.jump_held=true;break;}}
+   if(v.won&&f%60==0){edge=PSP_CTRL_CROSS;in.jump_pressed=v.chalice_state<4;}
+   s.hp=3;game_update(&s,&in,1.f/60);if(edge)mausoleum_confirm(&s);mausoleum_view(&s,&v);
+   if(v.chalice_state!=et||v.chalice_page!=pg){printf("f%d ola %d estado %d pagina %d\n",f,v.wave,v.chalice_state,v.chalice_page);et=v.chalice_state;pg=v.chalice_page;}
+   keep=f%cada==0;cost={};recs.clear();perf::frame={};unsigned t=clk;clk+=3000;gu_begin();gu_draw(s);gu_present(nullptr,nullptr,true);
+   if(perf::frame.misses)printf("f%d fallos %u %s\n",f,perf::frame.misses,perf::frame.texture?perf::frame.texture:"");
+   if(keep){char p[200];snprintf(p,200,"%s_%05d.ppm",out,f);shot(p);}
+   if(s.level_won){printf("fin f%d\n",f);break;}}
+  printf("errores %u\n",cache_errors);return 0;}
+ for(int f=0;f<n;++f){unsigned edge=0;
+  for(int k=4;k<c;++k)if(atoi(a[k])==f)edge=PSP_CTRL_CROSS;
+  InputState in{};in.jump_pressed=edge;if(getenv("CAMINA")){in.move_x=(f/200)%2?-1:1;in.jump_held=f%60<20;in.jump_pressed|=f%60==0;in.shoot_held=f%120>60;if(f%90==45)in.dash_pressed=true;}keep=f%cada==0;cost={};recs.clear();perf::frame={};unsigned t=clk;clk+=3000;unsigned er=perf::frame.misses;
+  campaign_step(in,edge);unsigned d=clk-t+perf::frame.misses*184000;clk+=perf::frame.misses*184000;if(d>17000*2){++largo;printf("f%d escena %d pantalla %d t%.2f: %u us fallos %u %s\n",f,int(island.scene),island.menu.screen,island.menu.timer,d,perf::frame.misses,perf::frame.texture?perf::frame.texture:"");}
+  if(keep){char p[200];snprintf(p,200,"%s_%05d.ppm",out,f);shot(p);}
+ }
+ printf("cuadros largos %u, errores %u\n",largo,cache_errors);}

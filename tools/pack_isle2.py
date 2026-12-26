@@ -179,7 +179,9 @@ class Atlas:
             lines.append(f'    {{{start}, {count}, {fps:.5f}f, {str(loop).lower()}}}, // {key}')
         lines += ['};', 'static constexpr SpriteFrame frames[] = {']
         for a in self.items:
-            lines.append('    {{ {page}, {ax}, {ay}, {w}, {h}, {ox}, {oy} }}, // {name}'.format(**a))
+            m = a.get('margin', 0)  # pixeles de la imagen que rodean al dibujo sin ser parte de el
+            box = (a['page'], a['ax'] + m, a['ay'] + m, a['w'] - 2 * m, a['h'] - 2 * m, a['ox'] + m, a['oy'] + m)
+            lines.append('    {{ {}, {}, {}, {}, {}, {}, {} }}, // {}'.format(*box, a['name']))
         lines.append('};')
         if counts:
             firsts = [sum(counts[:i]) for i in range(len(counts))]

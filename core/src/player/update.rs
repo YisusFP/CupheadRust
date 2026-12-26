@@ -15,11 +15,11 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         crate::levels::wally::step_plane(state, input, dt);
         return;
     }
-    if state.level_id == LEVEL_ROBOT {
+    if state.level_id == LEVEL_ROBOT && crate::types::ISLAS_2_3 {
         crate::levels::robot::step_plane(state, input, dt);
         return;
     }
-    if state.level_id == LEVEL_MERMAID {
+    if state.level_id == LEVEL_MERMAID && crate::types::ISLAS_2_3 {
         crate::levels::mermaid::step_plane(state, input, dt);
         return;
     }
@@ -34,7 +34,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
     // caja 25x17.5 un cuadro y luego de pie).
     let ducking_live = state.ducking || (state.grounded && !state.locked && state.aim_y < 0);
     state.p_collider = player_collider_state(state.grounded, ducking_live, state.dash_timer > 0.0);
-    let (mut min_x, mut max_x) = if state.level_id == LEVEL_CUSTOM {
+    let (mut min_x, mut max_x) = if state.level_id == LEVEL_CUSTOM && crate::types::ISLAS_2_3 {
         crate::levels::custom::x_bounds(state)
     } else if state.level_id == LEVEL_DEVIL && state.devil.underground {
         (-907.0, 907.0)
@@ -122,8 +122,15 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         ex::tick_super_beam_end(state, dt);
     }
 
-    let cutscene_freeze = (state.level_id == LEVEL_DICE_GATE && crate::levels::dice_gate::game_ref(state).dlg_open)
-        || (state.level_id == LEVEL_MAUSOLEUM && crate::levels::mausoleum::game_ref(state).won);
+    // Tras ganar el mausoleo: sin disparo y, cuando habla el caliz, el jugador camina solo hasta su sitio.
+    let filtered;
+    let input = if state.level_id == LEVEL_MAUSOLEUM {
+        filtered = crate::levels::mausoleum::player_input(state, input);
+        &filtered
+    } else {
+        input
+    };
+    let cutscene_freeze = state.level_id == LEVEL_DICE_GATE && crate::levels::dice_gate::game_ref(state).dlg_open;
     if cutscene_freeze {
         let idle = InputState {
             move_x: 0,
@@ -212,7 +219,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
     let drop_plat = state.grounded && input.move_y < 0 && state.level_id == LEVEL_FLOWER && state.ground_y > -199.5;
     let drop_custom = state.grounded
         && input.move_y < 0
-        && state.level_id == LEVEL_CUSTOM
+        && state.level_id == LEVEL_CUSTOM && crate::types::ISLAS_2_3
         && crate::levels::custom::can_drop_through(state);
     let drop_clown = state.grounded
         && input.move_y < 0
@@ -232,16 +239,26 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         && crate::levels::bee::can_drop_through(state);
     let drop_mouse = state.grounded
         && input.move_y < 0
-        && state.level_id == LEVEL_MOUSE
+        && state.level_id == LEVEL_MOUSE && crate::types::ISLAS_2_3
         && crate::levels::mouse::can_drop_through(state);
     let drop_sally = state.grounded
         && input.move_y < 0
-        && state.level_id == LEVEL_SALLY
+        && state.level_id == LEVEL_SALLY && crate::types::ISLAS_2_3
         && crate::levels::sally::can_drop_through(state);
     // jumpManager sigue en Ready tras caer de una plataforma sin saltar mientras timeInAir <= 0.0834
     // (jump_timer < 0 lo marca; Steam frogs 232809: deja la tapa del tigre en 4289 y salta en 4290).
     let coyote = !state.grounded && !state.jump_holding && state.jump_timer < 0.0;
-    if drop_plat && jump_trigger {
+    let drop_mausoleum = state.grounded
+        && input.move_y < 0
+        && state.level_id == LEVEL_MAUSOLEUM
+        && crate::levels::mausoleum::can_drop_through(state);
+    if drop_mausoleum && jump_trigger {
+        clear_buffer(state);
+        state.jump_holding = false;
+        state.jump_timer = 0.0;
+        state.parry_ready = true;
+        crate::levels::mausoleum::drop_through(state);
+    } else if drop_plat && jump_trigger {
         // LevelPlayerMotor.HandleJumping: bajar de plataforma canFallThrough sin sonido ni salto
         clear_buffer(state);
         state.grounded = false;

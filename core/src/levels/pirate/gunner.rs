@@ -1,5 +1,6 @@
 //! El pirata (`PirateLevelPirate`): silbato, pistola y sus balas; y el canon del barco (`cannon_cr`).
 use super::defs::Cannon;
+use super::fx;
 use super::*;
 
 pub(super) const N_BULLETS: usize = 8;
@@ -15,6 +16,9 @@ const BULLET_R: f32 = 15.0;
 const SHOOT_AT: u16 = 17;
 /// `FireCannon`: cuadro 35 de `boat_cannon` (24 fps).
 const CANNON_AT: u16 = 88;
+/// Eventos `Whistle` de `whistle_loop_1` (cuadro del clip de silbar) y `Whistle_Root` sin balanceo.
+const WHISTLE_AT: [u16; 3] = [75, 88, 98];
+const WHISTLE_ROOT: (f32, f32) = (393.9, 227.9);
 
 /// Animaciones del pirata (`PirateView::pirate_clip`).
 pub(super) const P_IDLE: u8 = 0;
@@ -33,6 +37,10 @@ pub(super) struct Gunner {
     /// Cuadros para que la pistola dispare (0 = no hay tiro en camino).
     shoot_in: u16,
     shot: u8,
+    /// `OnGunEnd` espera a que acabe el disparo.
+    ending: bool,
+    /// Ondas que lanza el silbido en curso.
+    whistles: u8,
     pub bullets: Pool<Proj, N_BULLETS>,
     /// Cuadros para el proximo canonazo (0 = canon parado) y su periodo.
     cannon_in: u16,
@@ -50,12 +58,13 @@ impl Gunner {
         (self.clip, self.clip_t) = (clip, 0);
     }
 
-    pub fn whistle(&mut self) {
+    pub fn whistle(&mut self, waves: u8) {
+        (self.whistles, self.ending) = (waves, false);
         self.play(P_WHISTLE);
     }
 
     pub fn start_gun(&mut self, shot: u8) {
-        self.shot = shot;
+        (self.shot, self.ending) = (shot, false);
         self.play(P_GUN_START);
     }
 
@@ -65,7 +74,7 @@ impl Gunner {
     }
 
     pub fn end_gun(&mut self) {
-        self.play(P_GUN_END);
+        self.ending = true;
     }
 
     fn step_clip(&mut self) {
@@ -74,12 +83,15 @@ impl Gunner {
             P_LAUGH => (193, P_IDLE),
             P_GUN_START => (70, P_GUN),
             P_SHOOT => (25, P_GUN),
+            // Steam 223312: el ultimo tiro termina su animacion (f502) y la pistola se guarda en f530
+            P_GUN if self.ending => (2, P_GUN_END),
             P_GUN_END => (50, P_IDLE),
-            // whistle_start, dos vueltas de whistle_loop y whistle_end
-            P_WHISTLE => (184, P_IDLE),
+            // whistle_start, una vuelta de whistle_loop y whistle_end (Steam 223312: f701 a f851)
+            P_WHISTLE => (150, P_IDLE),
             _ => return,
         };
         if self.clip_t >= len {
+            self.ending &= next != P_GUN_END;
             self.play(next);
         }
     }
@@ -105,6 +117,10 @@ impl PirateState {
         let cannon = props.states[self.dir.state as usize].cannon.as_ref();
         let g = &mut self.gunner;
         g.step_clip();
+        let mut born = [None; 3];
+        if g.clip == P_WHISTLE && WHISTLE_AT.iter().take(g.whistles as usize).any(|&at| at == g.clip_t) {
+            born[0] = Some((fx::FX_WHISTLE, WHISTLE_ROOT.0, WHISTLE_ROOT.1 + bob));
+        }
         for b in g.bullets.active_mut().iter_mut().filter(|b| b.kind != 0) {
             b.step(&Motion::Linear, player, 0.0, dt);
             if b.x < -700.0 || b.x > 700.0 || b.y < -420.0 || b.y > 420.0 {
@@ -120,7 +136,10 @@ impl PirateState {
                 let kind = if gun.shots[g.shot as usize % gun.shots.len()] == b'P' { 2 } else { 1 };
                 g.shot = (g.shot + 1) % gun.shots.len() as u8;
                 let (vx, vy) = (ux * gun.speed, uy * gun.speed);
-                g.bullets.add(Proj { kind, x, y, vx, vy, r: BULLET_R, ttl: 8.0, ..Proj::default() });
+                // `Variant` del animador: tres dibujos al azar
+                let tag = (fx::scramble(self.frame, 3) % 3) as u8;
+                g.bullets.add(Proj { kind, tag, x, y, vx, vy, r: BULLET_R, ttl: 8.0, ..Proj::default() });
+                born[1] = Some((fx::FX_MUZZLE, x, y));
             }
         }
         for b in g.balls.active_mut().iter_mut().filter(|b| b.kind != 0) {
@@ -142,10 +161,14 @@ impl PirateState {
             if let Some(c) = cannon.filter(|_| g.cannon_anim == CANNON_AT + 2) {
                 let (x, y) = (CANNON_ROOT.0, CANNON_ROOT.1 + bob + 2.0);
                 g.balls.add(Proj { kind: 1, x, y, vx: -c.speed, r: BALL_R, ttl: 8.0, ..Proj::default() });
+                born[2] = Some((fx::FX_CANNON_SMOKE, x + 50.0, y));
             }
             if g.cannon_anim > 113 {
                 g.cannon_anim = 0;
             }
+        }
+        for (kind, x, y) in born.into_iter().flatten() {
+            self.add_fx(kind, x, y);
         }
     }
 }

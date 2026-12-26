@@ -37,7 +37,7 @@ inline void draw_rotated_sprite_frame(SDL_Renderer *r, const Sprite *pages, cons
 
 inline void draw_hit_flash(SDL_Renderer *r, SDL_Texture *tex, const SDL_Rect &src,
                            const SDL_FRect &dst, double angle, SDL_RendererFlip flip,
-                           const SDL_FPoint *pivot = nullptr)
+                           const SDL_FPoint *pivot = nullptr, SDL_Color tint = {125, 208, 255, 160})
 {
     SDL_BlendMode blend;
     Uint8 alpha;
@@ -47,8 +47,8 @@ inline void draw_hit_flash(SDL_Renderer *r, SDL_Texture *tex, const SDL_Rect &sr
     SDL_GetTextureColorMod(tex, &red, &green, &blue);
     SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_ADD);
     // Keep the warm channels from clipping before the flash is visible.
-    SDL_SetTextureColorMod(tex, (Uint8)(red * 125 / 255), (Uint8)(green * 208 / 255), blue);
-    SDL_SetTextureAlphaMod(tex, (Uint8)(alpha * 160 / 255));
+    SDL_SetTextureColorMod(tex, (Uint8)(red * tint.r / 255), (Uint8)(green * tint.g / 255), (Uint8)(blue * tint.b / 255));
+    SDL_SetTextureAlphaMod(tex, (Uint8)(alpha * tint.a / 255));
     SDL_RenderCopyExF(r, tex, &src, &dst, angle, pivot, flip);
     SDL_SetTextureAlphaMod(tex, alpha);
     SDL_SetTextureColorMod(tex, red, green, blue);

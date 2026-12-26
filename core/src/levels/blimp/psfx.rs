@@ -7,6 +7,11 @@ pub fn begin_frame(state: &mut GameState) {
     game(state).psfx = 0;
 }
 
+/// Los avisos de la jefa duran un solo game_update, tambien si el motor esta en pausa.
+pub fn clear_sfx(state: &mut GameState) {
+    game(state).sfx = 0;
+}
+
 /// Final de game_update (tambien en cuadros de pausa): junta los sonidos pendientes del avion (incluye
 /// golpes y parries aplicados entre cuadros), elige player_parry_power_up / _full con la barra final
 /// (PlayerStatsManager.OnParry: SuperMeter == SuperMeterMax) y LevelHUDPlayerSuper: suena

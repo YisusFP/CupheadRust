@@ -43,7 +43,12 @@ struct Sprite
 
 struct Assets
 {
-    Sprite isle2[64], isle2_bg[32]; // banco compartido, solo el nivel activo
+    // Banco compartido, solo el nivel activo. En PSP las hojas son de 512x512 y Djimmi lleva 175.
+#ifdef __PSP__
+    Sprite isle2[184], isle2_bg[64];
+#else
+    Sprite isle2[64], isle2_bg[64];
+#endif
     Sprite isle2_loop; // cuadro actual de un fondo animado en JPEG (platforms/pc/jpeg_loop.h)
     Sprite cuphead[CUPHEAD_ATLAS_PAGES + 1]; // +1: Intro_Scared (player_scared_atlas.h, solo The Devil)
     Sprite hud;
@@ -86,10 +91,13 @@ struct Assets
 
 struct SoundBank
 {
-    SoundClip sfx_wally[8];
-    SoundClip sfx_djimmi[8];
-    SoundClip sfx_grim[8];
-    SoundClip sfx_baroness[26];
+    SoundClip sfx_wally[41];
+    SoundClip sfx_djimmi[96];
+    SoundClip sfx_grim[85];
+    SoundClip sfx_bee[163];
+    SoundClip isle3_boss[219];
+    int isle3_sound_level;
+    SoundClip sfx_baroness[89];
     SoundClip sfx_clown[30];
     SoundClip sfx_jump[3];             // player_jump_01..03
     SoundClip sfx_dash[3];             // player_dash_01..03
@@ -266,10 +274,14 @@ void djimmi_assets_reset(Assets &assets);
 void bee_assets_initial(SDL_Renderer *r, Assets &assets);
 void bee_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void bee_assets_reset(Assets &assets);
+void pirate_assets_initial(SDL_Renderer *r, Assets &assets);
+void pirate_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
+void pirate_assets_reset(Assets &assets);
 // Dr. Kahl's Robot: fondo entero y los personajes por fase.
 void robot_assets_initial(SDL_Renderer *r, Assets &assets);
 void robot_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void robot_assets_reset(Assets &assets);
 
 SoundBank load_sound_bank();
+void load_isle3_boss_audio(SoundBank &bank, int level);
 void free_sound_bank(SoundBank &bank);

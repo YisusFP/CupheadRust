@@ -45,10 +45,19 @@ pub const LEVEL_TRAIN: u8 = 23;
 pub const LEVEL_CIRCUS: u8 = 24;
 /// Funhouse Frazzle (run and gun de la Isla 2, platforming_level_2_2).
 pub const LEVEL_FUNHOUSE: u8 = 25;
+
 /// Rugged Ridge (run and gun de la Isla 3, platforming_level_3_2).
 pub const LEVEL_MOUNTAIN: u8 = 26;
 /// Perilous Piers (run and gun de la Isla 3, platforming_level_3_1).
 pub const LEVEL_HARBOUR: u8 = 27;
+
+/// Niveles de las islas 2 y 3 (y los custom) conectados al motor. En PSP se dejan fuera porque aun
+/// no tienen graficos ahi y su codigo quita 1.3 MB a la cache de texturas de la PSP-1000. Al portar
+/// uno, compilar el core con `--features psp_islas_2_3` o quitar su guarda, como ya se hizo con Beppi (`LEVEL_CLOWN`), la
+/// Baronesa (`LEVEL_BARONESS`), Djimmi (`LEVEL_DJIMMI`), Wally (`LEVEL_WALLY`), Grim (`LEVEL_GRIM`), la abeja (`LEVEL_BEE`)
+/// y Brineybeard (`LEVEL_PIRATE`).
+/// No cambia PC ni Android.
+pub const ISLAS_2_3: bool = cfg!(any(not(target_os = "psp"), feature = "psp_islas_2_3"));
 
 // Amuletos (PlayerData.Loadout.charm; solo los que cambian la simulacion, el resto queda en CHARM_NONE)
 pub const CHARM_NONE: u8 = 0;

@@ -101,8 +101,28 @@ def stage(name):
             loop = f"for (int i = {start}; i < {end}; ++i)\n    {{"
             if code.count(loop) != 1:
                 raise ValueError("unexpected tree render loop")
-            setup = "static TreeVisibleDecor visible;\n    visible.update(g_cam_x,g_cam_y,g_cam_zoom);\n    " if first=="0" else ""
+            setup = """static TreeVisibleDecor visible;
+    visible.update(g_cam_x,g_cam_y,g_cam_zoom);
+    // Record the scenery first and skip what later pieces cover (occlusion.h).
+    bool layered = gu_layers_begin();
+    if (layered) {
+        for (int j=0; j<visible.count; ++j) {
+            gu_layers_mark(visible.index[j]);
+            draw_decor(r, assets, v, TREE_DECOR[visible.index[j]]);
+        }
+        layered = gu_layers_solve();
+    }
+    """ if first=="0" else ""
             code = code.replace(loop, setup + f"for (int j={first}; j<{last}; ++j)\n    {{\n        const int i=visible.index[j];")
+        draw = "        draw_decor(r, assets, v, TREE_DECOR[i]);\n"
+        if code.count(draw) != 2:
+            raise ValueError("unexpected tree decor draw")
+        code = code.replace(draw, "        if (layered) gu_layers_draw(i);\n        else draw_decor(r, assets, v, TREE_DECOR[i]);\n")
+        code = code.replace('#include "../tree_visibility.h"', """#include "../tree_visibility.h"
+bool gu_layers_begin();
+void gu_layers_mark(int);
+bool gu_layers_solve();
+void gu_layers_draw(int);""")
         # Only the nine unmasked forest tiles alongside the vertical trunk.
         # Leave destination and pivot in original world units.
         src_rect = "    const SDL_Rect src = {s.x, s.y, s.w, s.h};"
@@ -161,6 +181,13 @@ static void draw_bottom_prompts(SDL_Renderer*r,const BitmapFontBank& fonts,uint8
             code=code.replace('"Z"', '"X"')
         if name == "shop_scene.cpp":
             code=code.replace("ESC / X / Z: EXIT","O  EXIT").replace("LEFT/RIGHT: BROWSE   Z: BUY   ESC / X: EXIT","LEFT/RIGHT  BROWSE    X  BUY    O  EXIT")
+        # Avisos de teclado de PC con el boton de PSP. recetas/textos traduce estas mismas frases.
+        for old,new in {"worldmap.cpp":[("Z : CONFIRM","X  CONFIRM")],
+                "render_end.cpp":[("SHIFT : EQUIP",""),("PRESS Z TO CONTINUE","PRESS X TO CONTINUE")],
+                "render_shmup_tutorial.cpp":[("Z: EXIT","X: EXIT"),(" (TAB)","")],
+                "render_dice_gate.cpp":[('"Z: ','"X: '),('"Z (','"X (')]}.get(name,[]):
+            assert old in code,(name,old)
+            code=code.replace(old,new)
         for obj in ("g_shop_audio","g_dice_audio","g_maus_audio"):
             clips=re.findall(obj+r"\.(\w+) = load_wav",code)
             if clips:
