@@ -1,4 +1,4 @@
-// Cala Maria (LEVEL_MERMAID) en PC, con los sprites de Steam.
+// Cala Maria (LEVEL_MERMAID) en PC y PSP, con los sprites de Steam.
 #include "render_plane.h"
 #include "render_mermaid_fx.h"
 #include "render_mermaid_scenery.h"
@@ -7,7 +7,8 @@ namespace
 {
 using namespace mermaid_art;
 constexpr plane_art::Clips PLANE = {PuffA, ShrinkFx, GrowFx, HitDust, HitSpark, ParrySpark,
-                                    Bomb, BombBlast, BombDust, Magnet, MagnetZap, MagnetPop, MagnetTrailA};
+                                    Bomb, BombBlast, BombDust, Magnet, MagnetZap, MagnetPop, MagnetTrailA,
+                                    ExSpark, SmallDeathA};
 
 // Tras el K.O. el reloj del nivel ya no avanza, pero al acabar la tarjeta todo sigue moviendose.
 float level_clock(const GameState &s) { return s.world_time + std::max(0.f, s.win_timer - WIN_KO_LEN); }
@@ -16,7 +17,7 @@ float level_clock(const GameState &s) { return s.world_time + std::max(0.f, s.wi
 float smooth(MermaidView &v, const GameState &s)
 {
     const float now = level_clock(s);
-    MermaidView was;
+    static MermaidView was; // 4 KB: fuera de la pila de la PSP
     if (!g_prev_game_state || g_render_alpha >= .999f || g_prev_game_state->level_id != s.level_id ||
         !mermaid_view(g_prev_game_state, &was))
         return now;
@@ -68,7 +69,12 @@ void watch_parry(plane_art::Trail &trail, const isle2::Art &art, const GameState
     }
     last = now;
 }
+
+MermaidView g_drawn = {};
 }
+
+// La vista del ultimo cuadro dibujado: mermaid_stage.h prepara con ella las hojas que siguen.
+const MermaidView &mermaid_drawn() { return g_drawn; }
 
 // Aqui solo se decide el orden, el mismo de Unity: capas Background, Default, Enemies, Player, Map, Projectiles,
 // Effects y Foreground, y dentro de cada una su sortingOrder.
@@ -76,13 +82,17 @@ void draw_mermaid_world(SDL_Renderer *r, const GameState &s, const Assets &asset
 {
     isle2::begin(r, s);
     g_cam_x = s.shake_x; // la camara del nivel de avion no se mueve
-    MermaidView v = {};
+    MermaidView &v = g_drawn;
     if (!mermaid_view(&s, &v)) return;
     const float now = smooth(v, s);
 
-    const isle2::Art backdrop{r, assets.isle2_bg, mermaid_bg::clips, mermaid_bg::frames, now};
+    isle2::Art backdrop{r, assets.isle2_bg, mermaid_bg::clips, mermaid_bg::frames, now};
     isle2::Art art{r, assets.isle2, mermaid_art::clips, mermaid_art::frames, now};
     art.hit_tint = true;
+#ifdef __PSP__
+    backdrop.parts = mermaid_bg::parts, backdrop.first = mermaid_bg::first;
+    art.parts = mermaid_art::parts, art.first = mermaid_art::first;
+#endif
     const bool lit = s.enemy.hit_flash > .083f && !v.dead;
     const bool cave_on = v.head_act != mermaid_cast::H_OFF;
     const float cave = cave_on ? std::max(0.f, v.body_t - mermaid_cast::PART_WAIT) : -1.f;
@@ -96,8 +106,21 @@ void draw_mermaid_world(SDL_Renderer *r, const GameState &s, const Assets &asset
     const mermaid_scenery::Scenery scenery{backdrop, now, cave, v.coral_scroll, cave_on ? now - v.body_t : 1e9f};
     const mermaid_cast::Actors actors{art, v, lit, fx.beam_x, v.dead ? s.win_timer : -1.f};
     const mermaid_things::Things things{art, v, lit};
-    const plane_art::Plane plane{art, assets, s, v.plane, PLANE, trail};
+    plane_art::Plane plane{art, assets, s, v.plane, PLANE, trail};
+#ifdef __PSP__
+    using namespace mermaid_plane;
+    const auto atlas = [&](const auto &table, const SpriteFrame *cells) {
+        return BlimpAtlas{assets.isle2, table, cells, int(sizeof table / sizeof *table)};
+    };
+    plane.main = atlas(main_clips, gu_mugman() ? mug_frames : main_frames);
+    plane.extra = atlas(extra_clips, extra_frames);
+    plane.parry = atlas(parry_clips, parry_frames);
+#endif
     static constexpr int BEHIND[] = {0, 2, 1}, OVER[] = {7}, FRONT[] = {3, 4, 5, 6};
+
+#ifdef __PSP__
+    gu_group_hold(true); // el decorado va en muchos trozos: juntos, lo que tapan las paredes y los cuerpos no se pinta
+#endif
 
     // Background
     scenery.sky();
@@ -123,6 +146,10 @@ void draw_mermaid_world(SDL_Renderer *r, const GameState &s, const Assets &asset
     things.enemy_shots();
     scenery.coral_layer(1);
     fx.draw(art, mermaid_fx::ENEMIES);
+
+#ifdef __PSP__
+    gu_group_hold(false);
+#endif
 
     // Player
     things.spray();

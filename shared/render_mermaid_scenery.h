@@ -1,5 +1,5 @@
 #pragma once
-#include "mermaid_bg_atlas.h"
+#include "mermaid_art.h"
 #include "render_isle2.h"
 #include <algorithm>
 #include <cmath>
@@ -26,15 +26,12 @@ inline const SpriteFrame &variant(const Art &a, int clip, int n) { return a.fram
 // Un cuadro fijo con su pivote; `flip_y` para las filas de coral del techo.
 inline void piece(const Art &a, const SpriteFrame &f, float x, float y, float sx = 1, float sy = 1, bool flip_y = false)
 {
-    SDL_Texture *tex = a.pages[f.page].tex;
     const float w = f.w * std::abs(sx), h = f.h * std::abs(sy);
     const float left = sx < 0 ? x - f.ox * std::abs(sx) - w : x + f.ox * sx;
     const float top = flip_y ? y + f.oy * sy + h : y - f.oy * sy;
-    if (!tex || left > 660 || left + w < -660) return;
-    const SDL_Rect src{f.x, f.y, f.w, f.h};
-    const SDL_FRect dst{to_screen_fx(left), to_screen_fy(top), w * g_cam_zoom, h * g_cam_zoom};
+    if (left > 660 || left + w < -660) return;
     const auto mode = SDL_RendererFlip((sx < 0 ? SDL_FLIP_HORIZONTAL : 0) | (flip_y ? SDL_FLIP_VERTICAL : 0));
-    SDL_RenderCopyExF(a.r, tex, &src, &dst, 0, nullptr, mode);
+    a.copy(f, {to_screen_fx(left), to_screen_fy(top), w * g_cam_zoom, h * g_cam_zoom}, mode);
 }
 
 struct Stream

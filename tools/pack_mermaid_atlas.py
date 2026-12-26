@@ -13,7 +13,7 @@ from pack_isle2 import BLANK, Atlas
 from unity_extract import load_sprite
 
 PREFIXES = (r'(mermaid_|merdusa_|turtle_|tall_eel|seahorse_|pufferfish_|mm_back_water|mm_front_water|'
-            r'ch_schmup_bomb|shmup_|ch_shmup_ex_magnet|schmup_puff|player_|stoned_effects|plane_hit_fx|cuphead_slap)')
+            r'ch_schmup_bomb|shmup_|weaponPshot|death_card_mugshot_|ch_shmup_ex_magnet|schmup_puff|player_|stoned_effects|plane_hit_fx|cuphead_slap)')
 # Sprites que en pantalla miden mas que su textura: se guardan como vienen y `clip_scale` los amplia.
 NATIVE = r'mermaid_bg_clouds_'
 # El rayo petrificante es un resplandor enorme y difuso: a media resolucion.
@@ -64,6 +64,8 @@ def airplane(a):
     ])
     a.clips('anim_weapon_bomb_', [('Bomb', 'cuphead'), ('BombBlast', 'explosion', ''),
                                    ('BombDust', 'explosion', 'Bottom')])
+    a.clips('anim_player_plane_weapon_peashot_', [
+        ('ExSpark', 'ex_spark'), ('SmallDeathA', 'shrunk_death_a'), ('SmallDeathB', 'shrunk_death_b')])
     a.clip('GrowFx', 'anim_plane_player_grow_effect_a')
     a.add('HitDust', [f'plane_hit_fx_{i:04}' for i in range(1, 12)], 24)
     a.add('HitSpark', [f'plane_hit_fx_b_{i:04}' for i in range(1, 10)], 24)
@@ -77,6 +79,16 @@ def airplane(a):
     a.clips('anim_effect_plane_player_', [
         ('StoneFlash', 'stone_flash'), ('StonePoofA', 'stone_poof_a'), ('StonePoofB', 'stone_poof_b'),
         ('StonePoofC', 'stone_poof_c'), ('StoneBreak', 'ch_stone_breakout', ''), ('StoneBreakTop', 'ch_stone_breakout', 'Top')])
+
+
+def portraits(a):
+    '''Tarjeta de derrota (`FlyingMermaidLevel.BossPortrait`: la sirena y la Medusacabeza), a 100 pixeles por unidad.'''
+    faces = ['death_card_mugshot_mermaid1', 'death_card_mugshot_merdusa2']
+    for name in faces:
+        img, x, _, _, top = load_sprite(name, a.textures, a.sheets, 100)
+        a.images[name] = dict(name=name, img=img, w=img.width, h=img.height, ox=round(x * 100), oy=-round(top * 100),
+                              scale=1.0)
+    a.add('Portrait', faces)
 
 
 def actors():
@@ -94,6 +106,7 @@ def actors():
     clip('Wake', 'merdusa_water', 'Mermaid_Water')
     megasplash(a)
     airplane(a)
+    portraits(a)
 
     a.group('Queen')
     for key, name in [('Intro', 'intro'), ('Idle', 'idle'), ('YellStart', 'yell_start'),

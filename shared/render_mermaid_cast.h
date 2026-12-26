@@ -1,5 +1,5 @@
 #pragma once
-#include "mermaid_atlas.h"
+#include "mermaid_art.h"
 #include "render_isle2.h"
 #include <algorithm>
 #include <cmath>

@@ -9,6 +9,8 @@
 #include "wally_voices.h"
 #include "../pc/bee_audio.h"
 #include "../pc/pirate_audio.h"
+#include "../pc/mermaid_audio.h"
+#include "mermaid_voices.h"
 #include <cstdlib>
 #include <cstdio>
 
@@ -78,7 +80,9 @@ struct PlaneFight {
 } plane_fight;
 static_assert(sizeof djimmi_voices::list/sizeof(VoiceTakes)<=sizeof plane_fight.take);
 static_assert(sizeof wally_voices::list/sizeof(VoiceTakes)<=sizeof plane_fight.take);
+static_assert(sizeof mermaid_voices::list/sizeof(VoiceTakes)<=sizeof plane_fight.take);
 djinni::Heard genie;
+mermaid_audio::Heard siren;
 aviary::Heard aviary_heard;
 
 void djimmi_tick(AudioEngine& a,const GameState& s){
@@ -102,6 +106,14 @@ void wally_tick(AudioEngine& a,const GameState& s){
     if(out.loop!=aviary::SoundCount && out.loop!=before)start|=1ull<<out.loop;
     plane_fight.tick(a,out.play,cut,start,valid?&v.plane:nullptr);
 }
+
+void mermaid_tick(AudioEngine& a,const GameState& s){
+    const bool was=plane_fight.on;
+    if(!was)plane_fight.list=mermaid_voices::list,plane_fight.boss=mermaid_voices::boss;
+    const uint64_t before=was?siren.loops:0;
+    const auto out=siren.tick(s);
+    plane_fight.tick(a,out.play,out.stop,out.loops&~before,&siren.was.plane);
+}
 }
 
 void reset_fight_audio() {
@@ -113,6 +125,7 @@ void reset_fight_audio() {
     dragon={};
     hive={};
     captain={};
+    siren={};
 }
 
 // Llamar siempre despues de detener las voces del combate.
@@ -225,6 +238,9 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
         return;
     case LEVEL_WALLY:
         wally_tick(a,state);
+        return;
+    case LEVEL_MERMAID:
+        mermaid_tick(a,state);
         return;
     case LEVEL_GRIM: {
         static GrimView v;

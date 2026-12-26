@@ -89,7 +89,8 @@ pub struct MermaidView {
     pub turtle_st: u8,
     /// Paso del disparo: 0 andando, 1 esperando el reposo, 2 `Shoot_A`, 3 `Shoot_B`.
     pub turtle_shooting: u8,
-    pub zapping: bool,
+    /// Bit 0: el rayo petrificante esta encendido; bit 1: ya lo pidio y espera a que acabe la vuelta del reposo.
+    pub zapping: u8,
     pub dead: bool,
     pub n_pieces: u8,
     /// Paso dentro del ataque de la sirena (ver `queen_yell`, `queen_summon` y `queen_fish`).
@@ -143,7 +144,7 @@ impl MermaidView {
             spray_on: g.sea.spray != 0,
             turtle_st: g.turtle.st,
             turtle_shooting: g.turtle.shooting,
-            zapping: g.zapping(),
+            zapping: g.zapping() as u8 | (m.want as u8) << 1,
             dead: g.life.dead,
             n_pieces: 0,
             queen_phase: q.phase,
@@ -179,6 +180,8 @@ impl MermaidView {
         for m in g.puffs.active().iter().filter(|m| m.alive && m.t > 0.0) {
             let mut p = piece(P_PUFF, m.x + 2.0, m.y - 5.0, critters::PUFF_R, critters::PUFF_R);
             (p.t, p.pink, p.flash, p.variant) = (m.t, m.tag == critters::PINK, m.flash > 0.0, m.tag);
+            // suben en vertical: `vx` lleva lo que queda del destello, que vuelve a empezar con cada golpe
+            p.vx = m.flash;
             if m.hp < 0.0 {
                 // `y0` acumula 300 por segundo desde que revento
                 (p.t, p.variant) = (m.y0 / 300.0, p.variant | PUFF_DYING);

@@ -56,7 +56,7 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_SALLY && crate::types::ISLAS_2_3 {
         levels::sally::apply_difficulty(s); // LevelProperties.SallyStagePlay: 1100 (2 fases) | 1400 | 1700
     }
-    if s.level_id == LEVEL_MERMAID && crate::types::ISLAS_2_3 {
+    if s.level_id == LEVEL_MERMAID {
         levels::mermaid::apply_difficulty(s); // LevelProperties.FlyingMermaid.GetMode
     }
     if s.level_id == LEVEL_TRAIN && crate::types::ISLAS_2_3 {
@@ -110,7 +110,7 @@ pub extern "C" fn game_set_charm(state: *mut GameState, charm: u8) {
             levels::wally::set_plane_health(s, hp);
         } else if s.level_id == LEVEL_ROBOT && crate::types::ISLAS_2_3 {
             levels::robot::set_plane_health(s, hp);
-        } else if s.level_id == LEVEL_MERMAID && crate::types::ISLAS_2_3 {
+        } else if s.level_id == LEVEL_MERMAID {
             levels::mermaid::set_plane_health(s, hp);
         } else if s.level_id == LEVEL_SHMUP_TUTORIAL {
             levels::shmup_tutorial::game(s).plane.status.health = hp;

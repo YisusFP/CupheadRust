@@ -43,6 +43,32 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-25 22:40 · Claude · Cala Maria en PSP y última pulida en PC
+- Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
+- Qué (1), PC y PSP: `feat/mermaid` se pone al día con `main` (446d17a) y se repasa contra Unity y las trazas de Steam:
+  - Tarjeta de derrota con la cara, la frase y las marcas de cada forma. Antes, sin cara y con una frase inventada.
+  - Sonidos por evento de los `.anim` y de los scripts, en `mermaid_audio.h`: el grito suena en cada vuelta de la boca abierta (4 por grito), el rayo al pedirlo, la carcajada al hundirse, el caballito al acabar de subir, los peces globo en cada golpe y la Medusacabeza al partirse. El disparo, la bomba y el súper del avión ya no se adivinan mirando las balas.
+  - Chispas del EX al morder y muerte del peashot encogido, con sus sprites.
+  - El K.O. estalla abajo y a la izquierda de la cabeza (`LevelBossDeathExploder`: ancla, desplazamiento y radio de la escena).
+  - Una anguila que revienta por debajo de la superficie ya no crea una salpicadura en coordenadas inválidas (raíz de un número negativo).
+- Qué (2), PSP: el nivel completo en «Práctica» de la edición Dev, con Cuphead y Mugman: pelea, tres formas, K.O., resultados, derrota, reintento, sonido y música. Dibuja el mismo `shared/render_mermaid*` de PC sobre hojas propias.
+- La lista de «Práctica» pasa a un renglón por nivel: con 16 a doble espacio, los últimos se escribían encima de los primeros.
+- Por qué: `FlyingMermaidLevel*.cs`, los `.anim` del nivel, `QuoteFlyingMermaid*` en `LocalizationAsset` y las cuatro trazas `trace_flyingmermaid_20261221_*_av.jsonl` (orden e intervalos de los sonidos y posición de las explosiones del K.O.).
+- Archivos nuevos: `platforms/psp/{pack_mermaid.py,mermaid_sheets.h,mermaid_stage.h,mermaid_voices.h}`, `platforms/pc/mermaid_audio.h`, `shared/{mermaid_art,render_mermaid_card}.h`. Cambios: `core/src/levels/mermaid/{mod,view,tests/fight}.rs` y las guardas de `ISLAS_2_3` de este nivel; `shared/{render_mermaid.cpp,render_mermaid_cast.h,render_mermaid_fx.h,render_mermaid_scenery.h,mermaid_atlas.h,render_end.cpp,render_player.cpp}`; `platforms/pc/{isle3_boss_audio.h,audio_dispatch.cpp}`; `platforms/psp/{Makefile,SDL.h,ffi_psp.h,fight_audio.cpp,gu_assets.cpp,gu_backend.cpp,gu_world.cpp,main.cpp,occlusion.h}` y `pack{,_bands,_cover,_devil_cache,_sfx}.py`; `tools/{pack_mermaid_atlas.py,psp_ge_sim,psp_cache_test}`. Cambian las hojas `assets/mermaid_atlas_*.qoi`.
+- Decisiones:
+  - 98 hojas (72 de personajes, 14 del avión y 12 de fondo). Los sprites al tamaño de pantalla sin recortar ocupaban 167. Cada dibujo pierde lo que siempre tapan las olas de delante o queda fuera de la pantalla, según el alcance de cada actor medido en 18 peleas del core. El rayo va a la mitad.
+  - El banco pesa 9,4 MB y entra y sale de la RAM con `sheet_store.h`; las tablas (`mermaid.tab`, 110 KB) se leen solo en este nivel.
+  - `gu_group_hold` (occlusion.h): el fondo va en muchos trozos pequeños y cada uno partía el grupo de recorte; ahora esperan juntos y no se pinta lo que tapan la cueva y los cuerpos. Solo lo usa este nivel.
+  - `pack_cover.py` deja 95 hojas como mucho por nivel con hojas que entran y salen: con 99 no alcanzaba la memoria reservada, no se cargaba ninguna máscara y se pintaba un 20 % más.
+- Descartado: agrupar sin máscaras (4,66 pantallas por cuadro; con las dos cosas, 3,91). Preparar el súper en cuanto la barra está llena: sacaba de la RAM hojas de la pelea; ahora se trae al lanzarlo, que da tiempo.
+- Verificado:
+  - EBOOT real (Dev) en PPSSPP con la memoria de la PSP-1000: peleas completas en Normal (dos seguidas) y Experto con Mugman, bombas y súper; derrotas y reintentos en Simple. 0 errores de textura, 1,0 MB libres de principio a fin, 59,8 cuadros por segundo de media; con la CPU emulada a 100 MHz, 59,2.
+  - `psp_ge_sim` nivel 22: 18 peleas (tres dificultades, seis semillas), 0 lecturas de la tarjeta y 0 errores; 3,9 pantallas por cuadro de media en Normal y Experto y 3,6 en Simple; 6,3 de máximo, en la cueva. Con el súper lanzado sin parar quedan de 0 a 10 lecturas por pelea. Con y sin recorte la imagen es la misma (`EXACTO=1`).
+  - `psp_cache_test` solo con este banco y sin las hojas de Mugman a pie: 12 semillas sin errores.
+  - Casual y Dev compilan sin avisos. PC en Linux con ASan y UBSan: peleas en Simple y Normal sin errores. `cargo test --release`: las 24 del nivel (dos nuevas); en total fallan solo las 7 que leen trazas de Steam que no tenía aquí, igual que antes.
+- Estado: entregado en `feat/mermaid`, sin integrar en `main`: ahí hay trabajo sin commit de otra sesión (gesto de disparo e icono de arma) en varios de los mismos archivos. Para probar en consola: `ConsolaPSP/prueba-mermaid-20261225/tarjeta` (EBOOT Dev con `ajustes-dev.patch`). No se tocó `E:\`.
+- Pendiente: integrar en `main`. Probarlo en la PSP-1000 (el simulador y PPSSPP no miden el GE ni la tarjeta reales) y oír los niveles de sonido. `build_pc.bat`. Las frases de la tarjeta están en inglés: faltan en `recetas/textos`. El instalador no conoce estos archivos.
+
 ## 2026-12-25 19:20 · Claude · Captain Brineybeard en PSP y última pulida en PC
 - Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
 - Qué (1), PC y PSP: se integra `feat/pirate` (los sprites originales, entrada del 2026-12-22) y se repasa contra Unity y las trazas de Steam:

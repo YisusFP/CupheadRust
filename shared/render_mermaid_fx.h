@@ -215,8 +215,9 @@ private:
             // hasta `despawnY` = -500, y su chapuzon al cruzar el agua
             const auto when = [&](float down) { return (f.vy + std::sqrt(f.vy * f.vy + 5000 * (at - down))) / 2500; };
             f.secs = when(-500);
-            const float wet = when(WATER + 40), sx = x + f.vx * wet;
-            if (i % 3) continue;
+            const float surface = WATER + 40;
+            if (i % 3 || at <= surface) continue; // los de abajo ya nacen en el agua
+            const float wet = when(surface), sx = x + f.vx * wet;
             Fx &drop = add(SplashMediumA, sx, WATER + 10, ENEMIES, wet);
             drop.surface = .375f;
         }

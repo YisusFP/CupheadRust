@@ -3,7 +3,7 @@
 // tools/pack_mermaid_atlas.py
 namespace mermaid_art {
 constexpr int pages = 43;
-enum Clip { SplashSmallA, SplashSmallB, SplashMediumA, SplashMediumB, HipSplashL, HipSplashR, Wake, LargeBottom1, LargeBottom2, LargeBottom3, LargeTop1, LargeTop2, LargeTop3, MediumBottom1, MediumBottom2, MediumTop1, MediumTop2, PuffA, PuffB, PuffC, ShrinkFx, Magnet, MagnetZap, MagnetPop, MagnetTrailA, MagnetTrailB, MagnetTrailC, MagnetTrailD, MagnetTrailE, MagnetTrailF, Bomb, BombBlast, BombDust, GrowFx, HitDust, HitSpark, ParrySpark, StoneCuphead, ShakeCuphead, CrackCuphead, StoneMugman, ShakeMugman, CrackMugman, StoneFlash, StonePoofA, StonePoofB, StonePoofC, StoneBreak, StoneBreakTop, Intro, Idle, YellStart, AnticipationLoop, AnticipationEnd, YellAttack, YellBack, YellEnd, SummonStart, SummonLoop, SummonEnd, Tuckdown, TuckdownLoop, Transform, YellTop, Blink, TransformLeft, SinkLeft, TransformRight, SinkRight, SpreadIdle, SpreadStart, SpreadAttack, SpreadRepeat, SpreadLaunchLoop, SpreadLaunch, SpreadLoopTop, SpreadLaunchTop, HomerIdle, HomerStart, HomerAttack, HomerRepeat, HomerLaunchLoop, HomerLaunch, HomerLoopTop, HomerLaunchTop, FishBody, SpitFx, YellWave, GhostA, GhostFlyA, GhostTurnA, GhostB, GhostFlyB, GhostTurnB, GhostC, GhostFlyC, GhostTurnC, GhostTail, SpreadA, SpreadPinkA, SpreadFxA, SpreadB, SpreadPinkB, SpreadFxB, HomerSlow, HomerTurn, HomerFast, HomerSpark, JumpSpread, JumpHomer, SeaIntro, SeaIntroLoop, SeaSpitStart, SeaSpit, SeaDeath, SeaDeathFx, SprayStart, Spray, SprayEnd, SprayHitA, SprayHitB, SprayHitC, PufferA, PufferB, PufferC, PufferD, PufferDieA, PufferDieB, PufferDieC, PufferDieD, PufferPoof, TurtleIntro, TurtleIntroLoop, TurtleIdle, TurtleShootA, TurtleShootB, TurtleDeath, TurtleDeathLoop, Cannonball, CannonBoom, ShootFxFront, ShootFxBack, Spiral, SpiralFlame, MerdusaInit, MerdusaIntro, MerdusaIdle, ZapStart, ZapLoop, ZapEnd, Beam, MerdusaEasyDeath, MerdusaBlink, BeamBottom, EelIntro, EelRise, EelIdle, EelAttack, EelRecover, EelLeave, EelSink, EelSegmentA, EelSegmentB, EelHead, EelShot, EelShotPink, EelSpark, EelSparkPink, HeadIdle, HeadSkull, HeadBlastAttack, HeadBoth, HeadDeath, HeadDeathLoop, Body, LeftArm, RightArm, Skull, SkullPop, SkullDrop, BubbleA, BubbleB, BubbleC, BubbleD, BlastStart, Blast, PillarTopA, PillarTopB, PillarBottom, PillarPlain, PillarSingle };
+enum Clip { SplashSmallA, SplashSmallB, SplashMediumA, SplashMediumB, HipSplashL, HipSplashR, Wake, LargeBottom1, LargeBottom2, LargeBottom3, LargeTop1, LargeTop2, LargeTop3, MediumBottom1, MediumBottom2, MediumTop1, MediumTop2, PuffA, PuffB, PuffC, ShrinkFx, Magnet, MagnetZap, MagnetPop, MagnetTrailA, MagnetTrailB, MagnetTrailC, MagnetTrailD, MagnetTrailE, MagnetTrailF, Bomb, BombBlast, BombDust, ExSpark, SmallDeathA, SmallDeathB, GrowFx, HitDust, HitSpark, ParrySpark, StoneCuphead, ShakeCuphead, CrackCuphead, StoneMugman, ShakeMugman, CrackMugman, StoneFlash, StonePoofA, StonePoofB, StonePoofC, StoneBreak, StoneBreakTop, Portrait, Intro, Idle, YellStart, AnticipationLoop, AnticipationEnd, YellAttack, YellBack, YellEnd, SummonStart, SummonLoop, SummonEnd, Tuckdown, TuckdownLoop, Transform, YellTop, Blink, TransformLeft, SinkLeft, TransformRight, SinkRight, SpreadIdle, SpreadStart, SpreadAttack, SpreadRepeat, SpreadLaunchLoop, SpreadLaunch, SpreadLoopTop, SpreadLaunchTop, HomerIdle, HomerStart, HomerAttack, HomerRepeat, HomerLaunchLoop, HomerLaunch, HomerLoopTop, HomerLaunchTop, FishBody, SpitFx, YellWave, GhostA, GhostFlyA, GhostTurnA, GhostB, GhostFlyB, GhostTurnB, GhostC, GhostFlyC, GhostTurnC, GhostTail, SpreadA, SpreadPinkA, SpreadFxA, SpreadB, SpreadPinkB, SpreadFxB, HomerSlow, HomerTurn, HomerFast, HomerSpark, JumpSpread, JumpHomer, SeaIntro, SeaIntroLoop, SeaSpitStart, SeaSpit, SeaDeath, SeaDeathFx, SprayStart, Spray, SprayEnd, SprayHitA, SprayHitB, SprayHitC, PufferA, PufferB, PufferC, PufferD, PufferDieA, PufferDieB, PufferDieC, PufferDieD, PufferPoof, TurtleIntro, TurtleIntroLoop, TurtleIdle, TurtleShootA, TurtleShootB, TurtleDeath, TurtleDeathLoop, Cannonball, CannonBoom, ShootFxFront, ShootFxBack, Spiral, SpiralFlame, MerdusaInit, MerdusaIntro, MerdusaIdle, ZapStart, ZapLoop, ZapEnd, Beam, MerdusaEasyDeath, MerdusaBlink, BeamBottom, EelIntro, EelRise, EelIdle, EelAttack, EelRecover, EelLeave, EelSink, EelSegmentA, EelSegmentB, EelHead, EelShot, EelShotPink, EelSpark, EelSparkPink, HeadIdle, HeadSkull, HeadBlastAttack, HeadBoth, HeadDeath, HeadDeathLoop, Body, LeftArm, RightArm, Skull, SkullPop, SkullDrop, BubbleA, BubbleB, BubbleC, BubbleD, BlastStart, Blast, PillarTopA, PillarTopB, PillarBottom, PillarPlain, PillarSingle };
 static constexpr SpriteAnimDef clips[] = {
     {0, 22, 24.00000f, false}, // SplashSmallA
     {22, 24, 24.00000f, true}, // SplashSmallB
@@ -38,240 +38,244 @@ static constexpr SpriteAnimDef clips[] = {
     {639, 7, 24.00000f, true}, // Bomb
     {646, 14, 24.00000f, true}, // BombBlast
     {660, 14, 24.00000f, true}, // BombDust
-    {674, 4, 24.00000f, true}, // GrowFx
-    {678, 11, 24.00000f, true}, // HitDust
-    {689, 9, 24.00000f, true}, // HitSpark
-    {698, 9, 24.00000f, true}, // ParrySpark
-    {707, 3, 12.00000f, true}, // StoneCuphead
-    {710, 5, 24.00000f, false}, // ShakeCuphead
-    {715, 2, 24.00000f, false}, // CrackCuphead
-    {717, 3, 12.00000f, true}, // StoneMugman
-    {720, 5, 24.00000f, false}, // ShakeMugman
-    {725, 2, 24.00000f, false}, // CrackMugman
-    {727, 8, 24.00000f, false}, // StoneFlash
-    {735, 13, 24.00000f, true}, // StonePoofA
-    {748, 13, 24.00000f, true}, // StonePoofB
-    {761, 13, 24.00000f, true}, // StonePoofC
-    {774, 24, 24.00000f, false}, // StoneBreak
-    {798, 24, 24.00000f, false}, // StoneBreakTop
-    {822, 64, 24.00000f, false}, // Intro
-    {886, 32, 24.00000f, true}, // Idle
-    {918, 17, 24.00000f, false}, // YellStart
-    {935, 2, 24.00000f, true}, // AnticipationLoop
-    {937, 3, 24.00000f, false}, // AnticipationEnd
-    {940, 4, 24.00000f, true}, // YellAttack
-    {944, 3, 24.00000f, false}, // YellBack
-    {947, 28, 20.00000f, false}, // YellEnd
-    {975, 7, 24.00000f, false}, // SummonStart
-    {982, 4, 24.00000f, true}, // SummonLoop
-    {986, 7, 24.00000f, false}, // SummonEnd
-    {993, 20, 24.00000f, false}, // Tuckdown
-    {1013, 8, 24.00000f, true}, // TuckdownLoop
-    {1021, 137, 24.00000f, false}, // Transform
-    {1158, 4, 24.00000f, true}, // YellTop
-    {1162, 32, 24.00000f, true}, // Blink
-    {1194, 137, 24.00000f, false}, // TransformLeft
-    {1331, 2, 12.00000f, true}, // SinkLeft
-    {1333, 137, 24.00000f, false}, // TransformRight
-    {1470, 2, 12.00000f, true}, // SinkRight
-    {1472, 9, 24.00000f, true}, // SpreadIdle
-    {1481, 4, 24.00000f, false}, // SpreadStart
-    {1485, 3, 24.00000f, false}, // SpreadAttack
-    {1488, 4, 24.00000f, false}, // SpreadRepeat
-    {1492, 3, 24.00000f, true}, // SpreadLaunchLoop
-    {1495, 42, 24.00000f, false}, // SpreadLaunch
-    {1537, 3, 24.00000f, true}, // SpreadLoopTop
-    {1540, 42, 24.00000f, false}, // SpreadLaunchTop
-    {1582, 9, 24.00000f, true}, // HomerIdle
-    {1591, 4, 24.00000f, false}, // HomerStart
-    {1595, 3, 24.00000f, false}, // HomerAttack
-    {1598, 4, 24.00000f, false}, // HomerRepeat
-    {1602, 3, 24.00000f, true}, // HomerLaunchLoop
-    {1605, 42, 24.00000f, false}, // HomerLaunch
-    {1647, 3, 24.00000f, true}, // HomerLoopTop
-    {1650, 42, 24.00000f, false}, // HomerLaunchTop
-    {1692, 42, 24.00000f, false}, // FishBody
-    {1734, 19, 24.00000f, false}, // SpitFx
-    {1753, 12, 24.00000f, false}, // YellWave
-    {1765, 3, 24.00000f, true}, // GhostA
-    {1768, 9, 24.00000f, true}, // GhostFlyA
-    {1777, 2, 24.00000f, false}, // GhostTurnA
-    {1779, 3, 24.00000f, true}, // GhostB
-    {1782, 9, 24.00000f, true}, // GhostFlyB
-    {1791, 2, 24.00000f, false}, // GhostTurnB
-    {1793, 3, 24.00000f, true}, // GhostC
-    {1796, 9, 24.00000f, true}, // GhostFlyC
-    {1805, 2, 24.00000f, false}, // GhostTurnC
-    {1807, 11, 60.00000f, true}, // GhostTail
-    {1818, 8, 24.00000f, true}, // SpreadA
-    {1826, 8, 24.00000f, true}, // SpreadPinkA
-    {1834, 24, 24.00000f, false}, // SpreadFxA
-    {1858, 8, 24.00000f, true}, // SpreadB
-    {1866, 8, 24.00000f, true}, // SpreadPinkB
-    {1874, 21, 24.00000f, false}, // SpreadFxB
-    {1895, 17, 24.00000f, true}, // HomerSlow
-    {1912, 10, 24.00000f, false}, // HomerTurn
-    {1922, 4, 24.00000f, true}, // HomerFast
-    {1926, 10, 24.00000f, false}, // HomerSpark
-    {1936, 4, 24.00000f, true}, // JumpSpread
-    {1940, 4, 24.00000f, true}, // JumpHomer
-    {1944, 55, 24.00000f, false}, // SeaIntro
-    {1999, 2, 24.00000f, true}, // SeaIntroLoop
-    {2001, 8, 24.00000f, false}, // SeaSpitStart
-    {2009, 8, 24.00000f, true}, // SeaSpit
-    {2017, 8, 24.00000f, true}, // SeaDeath
-    {2025, 20, 24.00000f, false}, // SeaDeathFx
-    {2045, 8, 24.00000f, false}, // SprayStart
-    {2053, 8, 24.00000f, true}, // Spray
-    {2061, 10, 24.00000f, false}, // SprayEnd
-    {2071, 16, 24.00000f, false}, // SprayHitA
-    {2087, 16, 24.00000f, false}, // SprayHitB
-    {2103, 17, 24.00000f, false}, // SprayHitC
-    {2120, 12, 24.00000f, true}, // PufferA
-    {2132, 16, 24.00000f, true}, // PufferB
-    {2148, 10, 24.00000f, true}, // PufferC
-    {2158, 12, 24.00000f, true}, // PufferD
-    {2170, 8, 24.00000f, true}, // PufferDieA
-    {2178, 8, 24.00000f, true}, // PufferDieB
-    {2186, 8, 24.00000f, true}, // PufferDieC
-    {2194, 8, 24.00000f, true}, // PufferDieD
-    {2202, 18, 24.00000f, true}, // PufferPoof
-    {2220, 8, 24.00000f, false}, // TurtleIntro
-    {2228, 2, 24.00000f, true}, // TurtleIntroLoop
-    {2230, 8, 24.00000f, true}, // TurtleIdle
-    {2238, 9, 24.00000f, false}, // TurtleShootA
-    {2247, 17, 24.00000f, false}, // TurtleShootB
-    {2264, 4, 24.00000f, false}, // TurtleDeath
-    {2268, 10, 24.00000f, true}, // TurtleDeathLoop
-    {2278, 8, 24.00000f, true}, // Cannonball
-    {2286, 22, 24.00000f, false}, // CannonBoom
-    {2308, 28, 24.00000f, false}, // ShootFxFront
-    {2336, 28, 24.00000f, false}, // ShootFxBack
-    {2364, 8, 24.00000f, true}, // Spiral
-    {2372, 12, 24.00000f, true}, // SpiralFlame
-    {2384, 2, 12.00000f, true}, // MerdusaInit
-    {2386, 18, 24.00000f, false}, // MerdusaIntro
-    {2404, 20, 24.00000f, true}, // MerdusaIdle
-    {2424, 15, 24.00000f, false}, // ZapStart
-    {2439, 4, 24.00000f, true}, // ZapLoop
-    {2443, 22, 24.00000f, false}, // ZapEnd
-    {2465, 20, 24.00000f, false}, // Beam
-    {2485, 4, 24.00000f, true}, // MerdusaEasyDeath
-    {2489, 20, 24.00000f, true}, // MerdusaBlink
-    {2509, 20, 24.00000f, false}, // BeamBottom
-    {2529, 16, 24.00000f, false}, // EelIntro
-    {2545, 8, 24.00000f, true}, // EelRise
-    {2553, 16, 24.00000f, true}, // EelIdle
-    {2569, 11, 24.00000f, false}, // EelAttack
-    {2580, 8, 24.00000f, false}, // EelRecover
-    {2588, 15, 24.00000f, false}, // EelLeave
-    {2603, 8, 24.00000f, true}, // EelSink
-    {2611, 8, 24.00000f, true}, // EelSegmentA
-    {2619, 8, 24.00000f, true}, // EelSegmentB
-    {2627, 16, 24.00000f, true}, // EelHead
-    {2643, 12, 24.00000f, true}, // EelShot
-    {2655, 12, 24.00000f, true}, // EelShotPink
-    {2667, 12, 24.00000f, true}, // EelSpark
-    {2679, 12, 24.00000f, true}, // EelSparkPink
-    {2691, 16, 24.00000f, true}, // HeadIdle
-    {2707, 32, 24.00000f, false}, // HeadSkull
-    {2739, 34, 24.00000f, false}, // HeadBlastAttack
-    {2773, 15, 24.00000f, true}, // HeadBoth
-    {2788, 20, 24.00000f, false}, // HeadDeath
-    {2808, 9, 24.00000f, true}, // HeadDeathLoop
-    {2817, 3, 24.00000f, true}, // Body
-    {2820, 3, 24.00000f, true}, // LeftArm
-    {2823, 3, 24.00000f, true}, // RightArm
-    {2826, 8, 24.00000f, true}, // Skull
-    {2834, 5, 24.00000f, false}, // SkullPop
-    {2839, 3, 24.00000f, true}, // SkullDrop
-    {2842, 8, 24.00000f, false}, // BubbleA
-    {2850, 8, 24.00000f, false}, // BubbleB
-    {2858, 8, 24.00000f, false}, // BubbleC
-    {2866, 8, 24.00000f, false}, // BubbleD
-    {2874, 5, 24.00000f, true}, // BlastStart
-    {2879, 4, 24.00000f, true}, // Blast
-    {2883, 12, 24.00000f, true}, // PillarTopA
-    {2895, 12, 24.00000f, true}, // PillarTopB
-    {2907, 12, 24.00000f, true}, // PillarBottom
-    {2919, 12, 24.00000f, true}, // PillarPlain
-    {2931, 12, 24.00000f, true}, // PillarSingle
+    {674, 15, 24.00000f, false}, // ExSpark
+    {689, 4, 24.00000f, true}, // SmallDeathA
+    {693, 4, 24.00000f, true}, // SmallDeathB
+    {697, 4, 24.00000f, true}, // GrowFx
+    {701, 11, 24.00000f, true}, // HitDust
+    {712, 9, 24.00000f, true}, // HitSpark
+    {721, 9, 24.00000f, true}, // ParrySpark
+    {730, 3, 12.00000f, true}, // StoneCuphead
+    {733, 5, 24.00000f, false}, // ShakeCuphead
+    {738, 2, 24.00000f, false}, // CrackCuphead
+    {740, 3, 12.00000f, true}, // StoneMugman
+    {743, 5, 24.00000f, false}, // ShakeMugman
+    {748, 2, 24.00000f, false}, // CrackMugman
+    {750, 8, 24.00000f, false}, // StoneFlash
+    {758, 13, 24.00000f, true}, // StonePoofA
+    {771, 13, 24.00000f, true}, // StonePoofB
+    {784, 13, 24.00000f, true}, // StonePoofC
+    {797, 24, 24.00000f, false}, // StoneBreak
+    {821, 24, 24.00000f, false}, // StoneBreakTop
+    {845, 2, 12.00000f, true}, // Portrait
+    {847, 64, 24.00000f, false}, // Intro
+    {911, 32, 24.00000f, true}, // Idle
+    {943, 17, 24.00000f, false}, // YellStart
+    {960, 2, 24.00000f, true}, // AnticipationLoop
+    {962, 3, 24.00000f, false}, // AnticipationEnd
+    {965, 4, 24.00000f, true}, // YellAttack
+    {969, 3, 24.00000f, false}, // YellBack
+    {972, 28, 20.00000f, false}, // YellEnd
+    {1000, 7, 24.00000f, false}, // SummonStart
+    {1007, 4, 24.00000f, true}, // SummonLoop
+    {1011, 7, 24.00000f, false}, // SummonEnd
+    {1018, 20, 24.00000f, false}, // Tuckdown
+    {1038, 8, 24.00000f, true}, // TuckdownLoop
+    {1046, 137, 24.00000f, false}, // Transform
+    {1183, 4, 24.00000f, true}, // YellTop
+    {1187, 32, 24.00000f, true}, // Blink
+    {1219, 137, 24.00000f, false}, // TransformLeft
+    {1356, 2, 12.00000f, true}, // SinkLeft
+    {1358, 137, 24.00000f, false}, // TransformRight
+    {1495, 2, 12.00000f, true}, // SinkRight
+    {1497, 9, 24.00000f, true}, // SpreadIdle
+    {1506, 4, 24.00000f, false}, // SpreadStart
+    {1510, 3, 24.00000f, false}, // SpreadAttack
+    {1513, 4, 24.00000f, false}, // SpreadRepeat
+    {1517, 3, 24.00000f, true}, // SpreadLaunchLoop
+    {1520, 42, 24.00000f, false}, // SpreadLaunch
+    {1562, 3, 24.00000f, true}, // SpreadLoopTop
+    {1565, 42, 24.00000f, false}, // SpreadLaunchTop
+    {1607, 9, 24.00000f, true}, // HomerIdle
+    {1616, 4, 24.00000f, false}, // HomerStart
+    {1620, 3, 24.00000f, false}, // HomerAttack
+    {1623, 4, 24.00000f, false}, // HomerRepeat
+    {1627, 3, 24.00000f, true}, // HomerLaunchLoop
+    {1630, 42, 24.00000f, false}, // HomerLaunch
+    {1672, 3, 24.00000f, true}, // HomerLoopTop
+    {1675, 42, 24.00000f, false}, // HomerLaunchTop
+    {1717, 42, 24.00000f, false}, // FishBody
+    {1759, 19, 24.00000f, false}, // SpitFx
+    {1778, 12, 24.00000f, false}, // YellWave
+    {1790, 3, 24.00000f, true}, // GhostA
+    {1793, 9, 24.00000f, true}, // GhostFlyA
+    {1802, 2, 24.00000f, false}, // GhostTurnA
+    {1804, 3, 24.00000f, true}, // GhostB
+    {1807, 9, 24.00000f, true}, // GhostFlyB
+    {1816, 2, 24.00000f, false}, // GhostTurnB
+    {1818, 3, 24.00000f, true}, // GhostC
+    {1821, 9, 24.00000f, true}, // GhostFlyC
+    {1830, 2, 24.00000f, false}, // GhostTurnC
+    {1832, 11, 60.00000f, true}, // GhostTail
+    {1843, 8, 24.00000f, true}, // SpreadA
+    {1851, 8, 24.00000f, true}, // SpreadPinkA
+    {1859, 24, 24.00000f, false}, // SpreadFxA
+    {1883, 8, 24.00000f, true}, // SpreadB
+    {1891, 8, 24.00000f, true}, // SpreadPinkB
+    {1899, 21, 24.00000f, false}, // SpreadFxB
+    {1920, 17, 24.00000f, true}, // HomerSlow
+    {1937, 10, 24.00000f, false}, // HomerTurn
+    {1947, 4, 24.00000f, true}, // HomerFast
+    {1951, 10, 24.00000f, false}, // HomerSpark
+    {1961, 4, 24.00000f, true}, // JumpSpread
+    {1965, 4, 24.00000f, true}, // JumpHomer
+    {1969, 55, 24.00000f, false}, // SeaIntro
+    {2024, 2, 24.00000f, true}, // SeaIntroLoop
+    {2026, 8, 24.00000f, false}, // SeaSpitStart
+    {2034, 8, 24.00000f, true}, // SeaSpit
+    {2042, 8, 24.00000f, true}, // SeaDeath
+    {2050, 20, 24.00000f, false}, // SeaDeathFx
+    {2070, 8, 24.00000f, false}, // SprayStart
+    {2078, 8, 24.00000f, true}, // Spray
+    {2086, 10, 24.00000f, false}, // SprayEnd
+    {2096, 16, 24.00000f, false}, // SprayHitA
+    {2112, 16, 24.00000f, false}, // SprayHitB
+    {2128, 17, 24.00000f, false}, // SprayHitC
+    {2145, 12, 24.00000f, true}, // PufferA
+    {2157, 16, 24.00000f, true}, // PufferB
+    {2173, 10, 24.00000f, true}, // PufferC
+    {2183, 12, 24.00000f, true}, // PufferD
+    {2195, 8, 24.00000f, true}, // PufferDieA
+    {2203, 8, 24.00000f, true}, // PufferDieB
+    {2211, 8, 24.00000f, true}, // PufferDieC
+    {2219, 8, 24.00000f, true}, // PufferDieD
+    {2227, 18, 24.00000f, true}, // PufferPoof
+    {2245, 8, 24.00000f, false}, // TurtleIntro
+    {2253, 2, 24.00000f, true}, // TurtleIntroLoop
+    {2255, 8, 24.00000f, true}, // TurtleIdle
+    {2263, 9, 24.00000f, false}, // TurtleShootA
+    {2272, 17, 24.00000f, false}, // TurtleShootB
+    {2289, 4, 24.00000f, false}, // TurtleDeath
+    {2293, 10, 24.00000f, true}, // TurtleDeathLoop
+    {2303, 8, 24.00000f, true}, // Cannonball
+    {2311, 22, 24.00000f, false}, // CannonBoom
+    {2333, 28, 24.00000f, false}, // ShootFxFront
+    {2361, 28, 24.00000f, false}, // ShootFxBack
+    {2389, 8, 24.00000f, true}, // Spiral
+    {2397, 12, 24.00000f, true}, // SpiralFlame
+    {2409, 2, 12.00000f, true}, // MerdusaInit
+    {2411, 18, 24.00000f, false}, // MerdusaIntro
+    {2429, 20, 24.00000f, true}, // MerdusaIdle
+    {2449, 15, 24.00000f, false}, // ZapStart
+    {2464, 4, 24.00000f, true}, // ZapLoop
+    {2468, 22, 24.00000f, false}, // ZapEnd
+    {2490, 20, 24.00000f, false}, // Beam
+    {2510, 4, 24.00000f, true}, // MerdusaEasyDeath
+    {2514, 20, 24.00000f, true}, // MerdusaBlink
+    {2534, 20, 24.00000f, false}, // BeamBottom
+    {2554, 16, 24.00000f, false}, // EelIntro
+    {2570, 8, 24.00000f, true}, // EelRise
+    {2578, 16, 24.00000f, true}, // EelIdle
+    {2594, 11, 24.00000f, false}, // EelAttack
+    {2605, 8, 24.00000f, false}, // EelRecover
+    {2613, 15, 24.00000f, false}, // EelLeave
+    {2628, 8, 24.00000f, true}, // EelSink
+    {2636, 8, 24.00000f, true}, // EelSegmentA
+    {2644, 8, 24.00000f, true}, // EelSegmentB
+    {2652, 16, 24.00000f, true}, // EelHead
+    {2668, 12, 24.00000f, true}, // EelShot
+    {2680, 12, 24.00000f, true}, // EelShotPink
+    {2692, 12, 24.00000f, true}, // EelSpark
+    {2704, 12, 24.00000f, true}, // EelSparkPink
+    {2716, 16, 24.00000f, true}, // HeadIdle
+    {2732, 32, 24.00000f, false}, // HeadSkull
+    {2764, 34, 24.00000f, false}, // HeadBlastAttack
+    {2798, 15, 24.00000f, true}, // HeadBoth
+    {2813, 20, 24.00000f, false}, // HeadDeath
+    {2833, 9, 24.00000f, true}, // HeadDeathLoop
+    {2842, 3, 24.00000f, true}, // Body
+    {2845, 3, 24.00000f, true}, // LeftArm
+    {2848, 3, 24.00000f, true}, // RightArm
+    {2851, 8, 24.00000f, true}, // Skull
+    {2859, 5, 24.00000f, false}, // SkullPop
+    {2864, 3, 24.00000f, true}, // SkullDrop
+    {2867, 8, 24.00000f, false}, // BubbleA
+    {2875, 8, 24.00000f, false}, // BubbleB
+    {2883, 8, 24.00000f, false}, // BubbleC
+    {2891, 8, 24.00000f, false}, // BubbleD
+    {2899, 5, 24.00000f, true}, // BlastStart
+    {2904, 4, 24.00000f, true}, // Blast
+    {2908, 12, 24.00000f, true}, // PillarTopA
+    {2920, 12, 24.00000f, true}, // PillarTopB
+    {2932, 12, 24.00000f, true}, // PillarBottom
+    {2944, 12, 24.00000f, true}, // PillarPlain
+    {2956, 12, 24.00000f, true}, // PillarSingle
 };
 static constexpr SpriteFrame frames[] = {
     { 0, 1337, 1463, 47, 84, -30, 39 }, // merdusa_splash_small_a_0001
     { 1, 1964, 922, 69, 119, -42, 1 }, // merdusa_splash_small_a_0002
-    { 5, 1915, 544, 109, 173, -60, -50 }, // merdusa_splash_small_a_0003
-    { 6, 2, 1867, 125, 143, -68, -60 }, // merdusa_splash_small_a_0004
-    { 6, 129, 1867, 141, 142, -74, -67 }, // merdusa_splash_small_a_0005
-    { 6, 137, 1012, 159, 136, -84, -71 }, // merdusa_splash_small_a_0006
-    { 6, 2, 876, 165, 134, -88, -77 }, // merdusa_splash_small_a_0007
-    { 5, 1848, 1851, 181, 134, -95, -79 }, // merdusa_splash_small_a_0008
-    { 2, 1845, 519, 196, 126, -103, -80 }, // merdusa_splash_small_a_0009
-    { 5, 1440, 217, 208, 128, -105, -84 }, // merdusa_splash_small_a_0010
-    { 5, 709, 954, 225, 111, -117, -84 }, // merdusa_splash_small_a_0011
-    { 5, 238, 1872, 230, 111, -120, -84 }, // merdusa_splash_small_a_0012
-    { 5, 2, 1631, 239, 118, -124, -87 }, // merdusa_splash_small_a_0013
+    { 6, 528, 2, 109, 173, -60, -50 }, // merdusa_splash_small_a_0003
+    { 6, 503, 705, 125, 143, -68, -60 }, // merdusa_splash_small_a_0004
+    { 6, 317, 1739, 141, 142, -74, -67 }, // merdusa_splash_small_a_0005
+    { 6, 573, 177, 159, 136, -84, -71 }, // merdusa_splash_small_a_0006
+    { 6, 336, 722, 165, 134, -88, -77 }, // merdusa_splash_small_a_0007
+    { 5, 666, 1905, 181, 134, -95, -79 }, // merdusa_splash_small_a_0008
+    { 2, 1845, 531, 196, 126, -103, -80 }, // merdusa_splash_small_a_0009
+    { 5, 191, 1643, 208, 128, -105, -84 }, // merdusa_splash_small_a_0010
+    { 5, 211, 1088, 225, 111, -117, -84 }, // merdusa_splash_small_a_0011
+    { 5, 222, 746, 230, 111, -120, -84 }, // merdusa_splash_small_a_0012
+    { 4, 546, 1920, 239, 118, -124, -87 }, // merdusa_splash_small_a_0013
     { 4, 1801, 875, 242, 122, -122, -86 }, // merdusa_splash_small_a_0014
-    { 6, 557, 390, 99, 107, -58, -88 }, // merdusa_splash_small_a_0015
-    { 6, 477, 275, 98, 113, -56, -91 }, // merdusa_splash_small_a_0016
-    { 6, 384, 1132, 98, 110, -58, -79 }, // merdusa_splash_small_a_0017
+    { 6, 580, 1064, 99, 107, -58, -88 }, // merdusa_splash_small_a_0015
+    { 6, 798, 2, 98, 113, -56, -91 }, // merdusa_splash_small_a_0016
+    { 6, 898, 2, 98, 110, -58, -79 }, // merdusa_splash_small_a_0017
     { 3, 1512, 1574, 99, 82, -57, -71 }, // merdusa_splash_small_a_0018
-    { 5, 1351, 1211, 97, 87, -58, -66 }, // merdusa_splash_small_a_0019
-    { 5, 1554, 1143, 98, 65, -58, -41 }, // merdusa_splash_small_a_0020
+    { 6, 681, 1064, 97, 87, -58, -66 }, // merdusa_splash_small_a_0019
+    { 6, 426, 1671, 98, 65, -58, -41 }, // merdusa_splash_small_a_0020
     { 2, 852, 1860, 83, 32, -58, 4 }, // merdusa_splash_small_a_0021
     { 0, 713, 1023, 7, 15, 20, 31 }, // merdusa_splash_small_a_0022
-    { 5, 1763, 1506, 65, 64, -35, 63 }, // merdusa_splash_small_b_0001
+    { 4, 1978, 1829, 65, 64, -35, 63 }, // merdusa_splash_small_b_0001
     { 1, 1964, 1043, 73, 109, -37, 23 }, // merdusa_splash_small_b_0002
     { 4, 1325, 509, 91, 159, -47, -26 }, // merdusa_splash_small_b_0003
-    { 5, 1896, 1143, 106, 182, -54, -62 }, // merdusa_splash_small_b_0004
-    { 5, 1440, 2, 109, 213, -56, -82 }, // merdusa_splash_small_b_0005
+    { 5, 1342, 683, 106, 182, -54, -62 }, // merdusa_splash_small_b_0004
+    { 5, 134, 1824, 109, 213, -56, -82 }, // merdusa_splash_small_b_0005
     { 1, 1894, 1437, 119, 200, -61, -91 }, // merdusa_splash_small_b_0006
-    { 5, 1074, 1501, 122, 219, -60, -104 }, // merdusa_splash_small_b_0007
-    { 5, 1382, 358, 130, 213, -65, -118 }, // merdusa_splash_small_b_0008
-    { 5, 1289, 141, 149, 215, -70, -128 }, // merdusa_splash_small_b_0009
-    { 5, 888, 1767, 170, 220, -80, -136 }, // merdusa_splash_small_b_0010
-    { 5, 699, 1810, 187, 220, -86, -144 }, // merdusa_splash_small_b_0011
-    { 5, 1138, 1303, 203, 192, -94, -125 }, // merdusa_splash_small_b_0012
-    { 5, 2, 1867, 234, 179, -111, -116 }, // merdusa_splash_small_b_0013
-    { 5, 481, 958, 226, 178, -101, -106 }, // merdusa_splash_small_b_0014
-    { 6, 357, 2, 154, 116, -77, -38 }, // merdusa_splash_small_b_0015
-    { 6, 353, 146, 155, 127, -80, -39 }, // merdusa_splash_small_b_0016
-    { 6, 2, 1333, 153, 137, -77, -41 }, // merdusa_splash_small_b_0017
-    { 6, 171, 865, 155, 139, -78, -40 }, // merdusa_splash_small_b_0018
-    { 6, 175, 534, 156, 148, -80, -35 }, // merdusa_splash_small_b_0019
-    { 6, 320, 311, 155, 146, -76, -32 }, // merdusa_splash_small_b_0020
+    { 5, 634, 257, 122, 219, -60, -104 }, // merdusa_splash_small_b_0007
+    { 5, 2, 1824, 130, 213, -65, -118 }, // merdusa_splash_small_b_0008
+    { 5, 1108, 1292, 149, 215, -70, -128 }, // merdusa_splash_small_b_0009
+    { 5, 1381, 1112, 170, 220, -80, -136 }, // merdusa_splash_small_b_0010
+    { 5, 2, 1422, 187, 220, -86, -144 }, // merdusa_splash_small_b_0011
+    { 5, 1772, 1264, 203, 192, -94, -125 }, // merdusa_splash_small_b_0012
+    { 5, 1695, 684, 234, 179, -111, -116 }, // merdusa_splash_small_b_0013
+    { 5, 705, 914, 226, 178, -101, -106 }, // merdusa_splash_small_b_0014
+    { 6, 159, 1916, 154, 116, -77, -38 }, // merdusa_splash_small_b_0015
+    { 6, 2, 1916, 155, 127, -80, -39 }, // merdusa_splash_small_b_0016
+    { 6, 172, 1433, 153, 137, -77, -41 }, // merdusa_splash_small_b_0017
+    { 6, 171, 1598, 155, 139, -78, -40 }, // merdusa_splash_small_b_0018
+    { 6, 2, 1766, 156, 148, -80, -35 }, // merdusa_splash_small_b_0019
+    { 6, 160, 1766, 155, 146, -76, -32 }, // merdusa_splash_small_b_0020
     { 4, 1592, 687, 153, 96, -78, 6 }, // merdusa_splash_small_b_0021
-    { 6, 2, 1626, 152, 99, -78, 16 }, // merdusa_splash_small_b_0022
+    { 5, 1473, 1935, 152, 99, -78, 16 }, // merdusa_splash_small_b_0022
     { 2, 743, 1860, 107, 28, -67, 87 }, // merdusa_splash_small_b_0023
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
     { 4, 1227, 751, 63, 77, -38, 48 }, // merdusa_splash_med_a_0001
     { 1, 1964, 774, 71, 146, -42, -18 }, // merdusa_splash_med_a_0002
     { 3, 1941, 1377, 87, 191, -51, -64 }, // merdusa_splash_med_a_0003
-    { 5, 1176, 141, 111, 217, -65, -86 }, // merdusa_splash_med_a_0004
-    { 5, 499, 727, 157, 229, -75, -106 }, // merdusa_splash_med_a_0005
+    { 5, 1931, 684, 111, 217, -65, -86 }, // merdusa_splash_med_a_0004
+    { 5, 473, 501, 157, 229, -75, -106 }, // merdusa_splash_med_a_0005
     { 1, 1894, 1202, 152, 233, -83, -112 }, // merdusa_splash_med_a_0006
-    { 2, 1846, 275, 164, 242, -90, -120 }, // merdusa_splash_med_a_0007
-    { 4, 1850, 1686, 164, 242, -88, -120 }, // merdusa_splash_med_a_0008
-    { 6, 183, 146, 168, 163, -91, -125 }, // merdusa_splash_med_a_0009
-    { 5, 2, 2, 203, 253, -90, -130 }, // merdusa_splash_med_a_0010
-    { 5, 936, 932, 177, 119, -95, -129 }, // merdusa_splash_med_a_0011
+    { 5, 760, 255, 164, 242, -90, -120 }, // merdusa_splash_med_a_0007
+    { 5, 468, 257, 164, 242, -88, -120 }, // merdusa_splash_med_a_0008
+    { 6, 2, 1433, 168, 163, -91, -125 }, // merdusa_splash_med_a_0009
+    { 5, 263, 207, 203, 253, -90, -130 }, // merdusa_splash_med_a_0010
+    { 5, 2, 1644, 177, 119, -95, -129 }, // merdusa_splash_med_a_0011
     { 1, 1861, 1641, 177, 252, -95, -130 }, // merdusa_splash_med_a_0012
-    { 6, 180, 2, 175, 142, -96, -129 }, // merdusa_splash_med_a_0013
-    { 5, 1832, 1696, 188, 153, -101, -130 }, // merdusa_splash_med_a_0014
-    { 5, 1763, 1338, 191, 166, -101, -132 }, // merdusa_splash_med_a_0015
-    { 5, 1403, 1493, 196, 180, -104, -132 }, // merdusa_splash_med_a_0016
-    { 5, 1445, 1675, 195, 188, -106, -135 }, // merdusa_splash_med_a_0017
-    { 5, 1478, 1865, 194, 155, -104, -130 }, // merdusa_splash_med_a_0018
-    { 5, 1279, 1875, 197, 164, -106, -131 }, // merdusa_splash_med_a_0019
-    { 4, 1850, 1930, 193, 102, -104, -50 }, // merdusa_splash_med_a_0020
+    { 5, 1159, 965, 175, 142, -96, -129 }, // merdusa_splash_med_a_0013
+    { 6, 2, 934, 188, 153, -101, -130 }, // merdusa_splash_med_a_0014
+    { 6, 199, 199, 191, 166, -101, -132 }, // merdusa_splash_med_a_0015
+    { 5, 1647, 1859, 196, 180, -104, -132 }, // merdusa_splash_med_a_0016
+    { 6, 2, 201, 195, 188, -106, -135 }, // merdusa_splash_med_a_0017
+    { 6, 2, 587, 194, 155, -104, -130 }, // merdusa_splash_med_a_0018
+    { 5, 1274, 1876, 197, 164, -106, -131 }, // merdusa_splash_med_a_0019
+    { 5, 1075, 1690, 193, 102, -104, -50 }, // merdusa_splash_med_a_0020
     { 0, 1303, 1559, 92, 32, -70, 31 }, // merdusa_splash_med_a_0021
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
-    { 6, 284, 1708, 109, 118, -61, -20 }, // merdusa_splash_med_b_0001
-    { 6, 2, 363, 159, 173, -81, -61 }, // merdusa_splash_med_b_0002
-    { 5, 1743, 358, 201, 184, -104, -80 }, // merdusa_splash_med_b_0003
-    { 5, 1154, 2, 221, 137, -114, -91 }, // merdusa_splash_med_b_0004
-    { 5, 2, 1751, 239, 114, -123, -97 }, // merdusa_splash_med_b_0005
-    { 4, 561, 1439, 269, 106, -132, -108 }, // merdusa_splash_med_b_0006
+    { 6, 450, 1424, 109, 118, -61, -20 }, // merdusa_splash_med_b_0001
+    { 5, 1303, 1512, 159, 173, -81, -61 }, // merdusa_splash_med_b_0002
+    { 5, 1274, 1690, 201, 184, -104, -80 }, // merdusa_splash_med_b_0003
+    { 5, 1774, 1125, 221, 137, -114, -91 }, // merdusa_splash_med_b_0004
+    { 4, 787, 1920, 239, 114, -123, -97 }, // merdusa_splash_med_b_0005
+    { 4, 561, 1488, 269, 106, -132, -108 }, // merdusa_splash_med_b_0006
     { 4, 930, 751, 295, 104, -140, -114 }, // merdusa_splash_med_b_0007
     { 2, 1725, 1942, 314, 99, -150, -118 }, // merdusa_splash_med_b_0008
     { 4, 1095, 257, 338, 250, -160, -125 }, // merdusa_splash_med_b_0009
@@ -281,33 +285,33 @@ static constexpr SpriteFrame frames[] = {
     { 3, 1676, 371, 365, 212, -183, -90 }, // merdusa_splash_med_b_0013
     { 3, 1631, 1660, 374, 209, -186, -84 }, // merdusa_splash_med_b_0014
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
-    { 5, 1964, 98, 73, 91, -239, -55 }, // merdusa_water_splash_left_0001
-    { 6, 286, 1150, 96, 128, -262, -83 }, // merdusa_water_splash_left_0002
-    { 5, 1650, 203, 105, 131, -271, -92 }, // merdusa_water_splash_left_0003
-    { 6, 333, 459, 106, 118, -281, -104 }, // merdusa_water_splash_left_0004
-    { 6, 400, 1761, 108, 101, -289, -112 }, // merdusa_water_splash_left_0005
-    { 6, 510, 120, 112, 106, -297, -121 }, // merdusa_water_splash_left_0006
-    { 6, 426, 974, 109, 97, -304, -123 }, // merdusa_water_splash_left_0007
-    { 6, 577, 228, 107, 97, -316, -129 }, // merdusa_water_splash_left_0008
-    { 5, 1964, 2, 81, 94, -326, -133 }, // merdusa_water_splash_left_0009
-    { 6, 157, 1333, 143, 108, -330, -135 }, // merdusa_water_splash_left_0010
-    { 4, 1655, 1557, 69, 91, -338, -121 }, // merdusa_water_splash_left_0011
-    { 0, 1997, 1675, 45, 52, -341, -76 }, // merdusa_water_splash_left_0012
+    { 5, 1970, 101, 73, 91, -239, -55 }, // merdusa_water_splash_left_0001
+    { 6, 328, 1545, 96, 128, -262, -83 }, // merdusa_water_splash_left_0002
+    { 6, 198, 586, 105, 131, -271, -92 }, // merdusa_water_splash_left_0003
+    { 6, 630, 521, 106, 118, -281, -104 }, // merdusa_water_splash_left_0004
+    { 6, 955, 114, 108, 101, -289, -112 }, // merdusa_water_splash_left_0005
+    { 6, 630, 641, 112, 106, -297, -121 }, // merdusa_water_splash_left_0006
+    { 6, 630, 749, 109, 97, -304, -123 }, // merdusa_water_splash_left_0007
+    { 6, 741, 749, 107, 97, -316, -129 }, // merdusa_water_splash_left_0008
+    { 5, 1964, 455, 81, 94, -326, -133 }, // merdusa_water_splash_left_0009
+    { 6, 315, 1914, 143, 108, -330, -135 }, // merdusa_water_splash_left_0010
+    { 5, 1977, 1264, 69, 91, -338, -121 }, // merdusa_water_splash_left_0011
+    { 3, 430, 1676, 45, 52, -341, -76 }, // merdusa_water_splash_left_0012
     { 0, 1386, 1480, 12, 14, -344, -68 }, // merdusa_water_splash_left_0013
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
-    { 6, 163, 363, 155, 169, 100, -94 }, // merdusa_water_splash_right_0001
-    { 5, 1674, 1851, 172, 183, 107, -108 }, // merdusa_water_splash_right_0002
-    { 5, 1743, 1143, 151, 193, 142, -117 }, // merdusa_water_splash_right_0003
-    { 5, 1886, 745, 158, 195, 140, -120 }, // merdusa_water_splash_right_0004
-    { 5, 1704, 745, 180, 197, 140, -125 }, // merdusa_water_splash_right_0005
-    { 5, 1538, 525, 200, 198, 139, -124 }, // merdusa_water_splash_right_0006
-    { 5, 1351, 1015, 201, 194, 141, -122 }, // merdusa_water_splash_right_0007
-    { 5, 1138, 1103, 211, 198, 144, -124 }, // merdusa_water_splash_right_0008
-    { 5, 1642, 1777, 117, 72, 244, -122 }, // merdusa_water_splash_right_0009
-    { 5, 1162, 435, 218, 189, 140, -117 }, // merdusa_water_splash_right_0010
-    { 5, 1323, 626, 213, 184, 140, -111 }, // merdusa_water_splash_right_0011
-    { 5, 852, 1587, 220, 178, 141, -105 }, // merdusa_water_splash_right_0012
-    { 5, 470, 1872, 227, 171, 139, -96 }, // merdusa_water_splash_right_0013
+    { 6, 144, 1089, 155, 169, 100, -94 }, // merdusa_water_splash_right_0001
+    { 6, 162, 744, 172, 183, 107, -108 }, // merdusa_water_splash_right_0002
+    { 6, 164, 391, 151, 193, 142, -117 }, // merdusa_water_splash_right_0003
+    { 6, 178, 2, 158, 195, 140, -120 }, // merdusa_water_splash_right_0004
+    { 5, 1818, 1660, 180, 197, 140, -125 }, // merdusa_water_splash_right_0005
+    { 5, 1669, 1458, 200, 198, 139, -124 }, // merdusa_water_splash_right_0006
+    { 5, 1071, 1805, 201, 194, 141, -122 }, // merdusa_water_splash_right_0007
+    { 5, 245, 1824, 211, 198, 144, -124 }, // merdusa_water_splash_right_0008
+    { 4, 1914, 1967, 117, 72, 244, -122 }, // merdusa_water_splash_right_0009
+    { 5, 407, 1447, 218, 189, 140, -117 }, // merdusa_water_splash_right_0010
+    { 5, 407, 1638, 213, 184, 140, -111 }, // merdusa_water_splash_right_0011
+    { 5, 1159, 1112, 220, 178, 141, -105 }, // merdusa_water_splash_right_0012
+    { 5, 705, 741, 227, 171, 139, -96 }, // merdusa_water_splash_right_0013
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
     { 1, 2, 532, 666, 196, -356, -85 }, // merdusa_water_fx_wake_0001
     { 1, 670, 617, 655, 197, -351, -88 }, // merdusa_water_fx_wake_0002
@@ -364,18 +368,18 @@ static constexpr SpriteFrame frames[] = {
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
-    { 4, 1204, 1971, 204, 49, -101, -179 }, // merdusa_megasplash_lrg_d_0001
+    { 5, 2, 1773, 204, 49, -101, -179 }, // merdusa_megasplash_lrg_d_0001
     { 4, 1801, 261, 245, 48, -120, -202 }, // merdusa_megasplash_lrg_d_0002
     { 1, 628, 1649, 265, 41, -127, -217 }, // merdusa_megasplash_lrg_d_0003
-    { 4, 553, 1906, 246, 44, -119, -231 }, // merdusa_megasplash_lrg_d_0004
-    { 4, 827, 1892, 247, 48, -126, -233 }, // merdusa_megasplash_lrg_d_0005
-    { 4, 278, 1971, 234, 46, -111, -236 }, // merdusa_megasplash_lrg_d_0006
+    { 4, 807, 1874, 246, 44, -119, -231 }, // merdusa_megasplash_lrg_d_0004
+    { 4, 1665, 1967, 247, 48, -126, -233 }, // merdusa_megasplash_lrg_d_0005
+    { 5, 1695, 865, 234, 46, -111, -236 }, // merdusa_megasplash_lrg_d_0006
     { 1, 977, 1989, 261, 48, -129, -244 }, // merdusa_megasplash_lrg_d_0007
-    { 4, 1088, 1887, 249, 50, -126, -250 }, // merdusa_megasplash_lrg_d_0008
-    { 4, 983, 1971, 219, 46, -119, -254 }, // merdusa_megasplash_lrg_d_0009
-    { 4, 749, 1971, 232, 44, -124, -258 }, // merdusa_megasplash_lrg_d_0010
+    { 4, 556, 1846, 249, 50, -126, -250 }, // merdusa_megasplash_lrg_d_0008
+    { 5, 437, 1399, 219, 46, -119, -254 }, // merdusa_megasplash_lrg_d_0009
+    { 5, 239, 700, 232, 44, -124, -258 }, // merdusa_megasplash_lrg_d_0010
     { 3, 1251, 1613, 259, 43, -137, -262 }, // merdusa_megasplash_lrg_d_0011
-    { 4, 1171, 1346, 271, 47, -137, -263 }, // merdusa_megasplash_lrg_d_0012
+    { 4, 561, 1439, 271, 47, -137, -263 }, // merdusa_megasplash_lrg_d_0012
     { 4, 1592, 802, 289, 71, -136, -264 }, // merdusa_megasplash_lrg_d_0013
     { 4, 925, 857, 286, 56, -140, -264 }, // merdusa_megasplash_lrg_d_0014
     { 4, 356, 512, 323, 78, -159, -263 }, // merdusa_megasplash_lrg_d_0015
@@ -532,14 +536,14 @@ static constexpr SpriteFrame frames[] = {
     { 3, 479, 1541, 466, 53, -237, -91 }, // merdusa_megasplash_med_b_0013
     { 3, 1468, 1377, 471, 52, -236, -91 }, // merdusa_megasplash_med_b_0014
     { 1, 490, 1990, 485, 46, -246, -84 }, // merdusa_megasplash_med_b_0015
-    { 6, 152, 1727, 130, 102, -64, -111 }, // merdusa_megasplash_med_c_0001
-    { 6, 2, 1472, 134, 152, -63, -163 }, // merdusa_megasplash_med_c_0002
-    { 5, 692, 1587, 158, 221, -72, -215 }, // merdusa_megasplash_med_c_0003
+    { 6, 311, 1209, 130, 102, -64, -111 }, // merdusa_megasplash_med_c_0001
+    { 6, 175, 1260, 134, 152, -63, -163 }, // merdusa_megasplash_med_c_0002
+    { 5, 934, 741, 158, 221, -72, -215 }, // merdusa_megasplash_med_c_0003
     { 2, 1846, 2, 192, 271, -90, -238 }, // merdusa_megasplash_med_c_0004
     { 4, 1799, 1014, 215, 261, -103, -241 }, // merdusa_megasplash_med_c_0005
-    { 5, 484, 246, 244, 234, -114, -250 }, // merdusa_megasplash_med_c_0006
-    { 4, 1353, 1766, 254, 203, -123, -248 }, // merdusa_megasplash_med_c_0007
-    { 4, 1729, 1506, 267, 178, -127, -257 }, // merdusa_megasplash_med_c_0008
+    { 5, 1217, 447, 244, 234, -114, -250 }, // merdusa_megasplash_med_c_0006
+    { 5, 263, 2, 254, 203, -123, -248 }, // merdusa_megasplash_med_c_0007
+    { 4, 277, 1848, 267, 178, -127, -257 }, // merdusa_megasplash_med_c_0008
     { 4, 288, 1265, 279, 149, -136, -258 }, // merdusa_megasplash_med_c_0009
     { 4, 1516, 875, 283, 137, -133, -261 }, // merdusa_megasplash_med_c_0010
     { 4, 1754, 345, 291, 135, -141, -262 }, // merdusa_megasplash_med_c_0011
@@ -569,13 +573,13 @@ static constexpr SpriteFrame frames[] = {
     { 1, 1057, 1649, 158, 39, -78, -267 }, // merdusa_megasplash_med_d_0004
     { 1, 1860, 1941, 181, 44, -88, -275 }, // merdusa_megasplash_med_d_0005
     { 1, 1860, 1987, 167, 45, -77, -275 }, // merdusa_megasplash_med_d_0006
-    { 4, 1410, 1971, 164, 45, -80, -278 }, // merdusa_megasplash_med_d_0007
+    { 5, 208, 1773, 164, 45, -80, -278 }, // merdusa_megasplash_med_d_0007
     { 1, 1860, 1895, 183, 44, -87, -283 }, // merdusa_megasplash_med_d_0008
-    { 4, 1655, 1686, 193, 43, -89, -283 }, // merdusa_megasplash_med_d_0009
-    { 4, 514, 1971, 233, 46, -103, -282 }, // merdusa_megasplash_med_d_0010
-    { 4, 561, 1547, 256, 54, -118, -281 }, // merdusa_megasplash_med_d_0011
-    { 4, 278, 1893, 273, 64, -126, -285 }, // merdusa_megasplash_med_d_0012
-    { 4, 827, 1843, 259, 47, -120, -282 }, // merdusa_megasplash_med_d_0013
+    { 5, 1071, 2001, 193, 43, -89, -283 }, // merdusa_megasplash_med_d_0009
+    { 5, 1107, 683, 233, 46, -103, -282 }, // merdusa_megasplash_med_d_0010
+    { 4, 2, 1959, 256, 54, -118, -281 }, // merdusa_megasplash_med_d_0011
+    { 4, 2, 1844, 273, 64, -126, -285 }, // merdusa_megasplash_med_d_0012
+    { 4, 2, 1910, 259, 47, -120, -282 }, // merdusa_megasplash_med_d_0013
     { 0, 1678, 2006, 225, 32, -99, -278 }, // merdusa_megasplash_med_d_0014
     { 4, 2, 699, 304, 63, -145, -267 }, // merdusa_megasplash_med_d_0015
     { 4, 681, 533, 306, 69, -144, -263 }, // merdusa_megasplash_med_d_0016
@@ -607,7 +611,7 @@ static constexpr SpriteFrame frames[] = {
     { 2, 597, 1115, 578, 118, -289, 151 }, // merdusa_megasplash_med_a_0020
     { 3, 2, 1120, 506, 62, -261, 232 }, // merdusa_megasplash_med_a_0021
     { 0, 676, 2007, 502, 36, -256, 253 }, // merdusa_megasplash_med_a_0022
-    { 0, 2044, 1653, 2, 1, -155, 178 }, // merdusa_megasplash_med_a_0023
+    { 0, 2044, 525, 2, 1, -155, 178 }, // merdusa_megasplash_med_a_0023
     { 4, 2, 523, 318, 174, -153, -237 }, // merdusa_megasplash_med_a_0025
     { 4, 2, 523, 318, 174, -153, -237 }, // merdusa_megasplash_med_a_0025
     { 4, 1435, 508, 310, 177, -148, -229 }, // merdusa_megasplash_med_a_0026
@@ -627,14 +631,14 @@ static constexpr SpriteFrame frames[] = {
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
-    { 6, 152, 1727, 130, 102, -64, -111 }, // merdusa_megasplash_med_c_0001
-    { 6, 2, 1472, 134, 152, -63, -163 }, // merdusa_megasplash_med_c_0002
-    { 5, 692, 1587, 158, 221, -72, -215 }, // merdusa_megasplash_med_c_0003
+    { 6, 311, 1209, 130, 102, -64, -111 }, // merdusa_megasplash_med_c_0001
+    { 6, 175, 1260, 134, 152, -63, -163 }, // merdusa_megasplash_med_c_0002
+    { 5, 934, 741, 158, 221, -72, -215 }, // merdusa_megasplash_med_c_0003
     { 2, 1846, 2, 192, 271, -90, -238 }, // merdusa_megasplash_med_c_0004
     { 4, 1799, 1014, 215, 261, -103, -241 }, // merdusa_megasplash_med_c_0005
-    { 5, 484, 246, 244, 234, -114, -250 }, // merdusa_megasplash_med_c_0006
-    { 4, 1353, 1766, 254, 203, -123, -248 }, // merdusa_megasplash_med_c_0007
-    { 4, 1729, 1506, 267, 178, -127, -257 }, // merdusa_megasplash_med_c_0008
+    { 5, 1217, 447, 244, 234, -114, -250 }, // merdusa_megasplash_med_c_0006
+    { 5, 263, 2, 254, 203, -123, -248 }, // merdusa_megasplash_med_c_0007
+    { 4, 277, 1848, 267, 178, -127, -257 }, // merdusa_megasplash_med_c_0008
     { 4, 288, 1265, 279, 149, -136, -258 }, // merdusa_megasplash_med_c_0009
     { 4, 1516, 875, 283, 137, -133, -261 }, // merdusa_megasplash_med_c_0010
     { 4, 1754, 345, 291, 135, -141, -262 }, // merdusa_megasplash_med_c_0011
@@ -654,8 +658,8 @@ static constexpr SpriteFrame frames[] = {
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
     { 2, 2, 2019, 37, 26, -16, -11 }, // schmup_puff_C_0001
-    { 2, 145, 2019, 30, 24, -15, -9 }, // schmup_puff_C_0002
-    { 2, 177, 2019, 29, 23, -13, -9 }, // schmup_puff_C_0003
+    { 2, 179, 2019, 30, 24, -15, -9 }, // schmup_puff_C_0002
+    { 2, 211, 2019, 29, 23, -13, -9 }, // schmup_puff_C_0003
     { 0, 2029, 917, 17, 21, -9, -8 }, // schmup_puff_C_0004
     { 0, 723, 781, 16, 17, -11, -6 }, // schmup_puff_C_0005
     { 0, 1337, 1549, 8, 8, -8, -1 }, // schmup_puff_C_0006
@@ -668,12 +672,12 @@ static constexpr SpriteFrame frames[] = {
     { 0, 2039, 1610, 7, 15, -9, -3 }, // schmup_puff_B_0005
     { 0, 2040, 812, 6, 7, -9, 1 }, // schmup_puff_B_0006
     { 1, 1327, 750, 25, 22, -15, -11 }, // schmup_puff_A_0001
-    { 1, 2018, 741, 20, 20, -13, -10 }, // schmup_puff_A_0002
+    { 2, 1206, 504, 20, 20, -13, -10 }, // schmup_puff_A_0002
     { 0, 2029, 962, 16, 16, -13, -9 }, // schmup_puff_A_0003
     { 0, 1386, 1463, 12, 15, -12, -7 }, // schmup_puff_A_0004
     { 0, 723, 760, 15, 19, -15, -9 }, // schmup_puff_A_0005
     { 0, 1386, 1496, 12, 13, -15, -5 }, // schmup_puff_A_0006
-    { 0, 2039, 1643, 7, 8, -14, -2 }, // schmup_puff_A_0007
+    { 0, 2039, 1627, 7, 8, -14, -2 }, // schmup_puff_A_0007
     { 4, 356, 447, 329, 63, -174, -37 }, // player_schmup_morph_fx_shrink_0001
     { 3, 2, 1978, 346, 49, -182, -32 }, // player_schmup_morph_fx_shrink_0002
     { 3, 1676, 672, 358, 55, -189, -50 }, // player_schmup_morph_fx_shrink_0003
@@ -698,52 +702,52 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1987, 198, 59, 50, -26, -25 }, // ch_shmup_ex_magnet_0008
     { 0, 1987, 250, 59, 50, -29, -26 }, // ch_shmup_ex_magnet_0009
     { 0, 1987, 328, 58, 53, -27, -28 }, // ch_shmup_ex_magnet_0010
-    { 3, 1997, 2015, 36, 30, -43, -18 }, // shmup_ex_magnet_down_zaps_0001
-    { 3, 2007, 1610, 37, 28, -38, -15 }, // shmup_ex_magnet_down_zaps_0002
-    { 2, 2012, 312, 33, 35, -31, -21 }, // shmup_ex_magnet_down_zaps_0003
-    { 3, 1334, 1902, 35, 33, -26, -22 }, // shmup_ex_magnet_down_zaps_0004
-    { 2, 2012, 385, 34, 33, -22, -22 }, // shmup_ex_magnet_down_zaps_0005
+    { 3, 2007, 1770, 36, 30, -43, -18 }, // shmup_ex_magnet_down_zaps_0001
+    { 3, 2007, 1740, 37, 28, -38, -15 }, // shmup_ex_magnet_down_zaps_0002
+    { 3, 493, 2011, 33, 35, -31, -21 }, // shmup_ex_magnet_down_zaps_0003
+    { 3, 1295, 1902, 35, 33, -26, -22 }, // shmup_ex_magnet_down_zaps_0004
+    { 3, 1406, 1902, 34, 33, -22, -22 }, // shmup_ex_magnet_down_zaps_0005
     { 1, 1289, 816, 34, 42, -16, -25 }, // shmup_ex_magnet_down_zaps_0006
     { 1, 1289, 860, 34, 42, -12, -23 }, // shmup_ex_magnet_down_zaps_0007
     { 2, 78, 2019, 32, 27, -5, -13 }, // shmup_ex_magnet_down_zaps_0008
     { 3, 538, 757, 32, 29, -1, -12 }, // shmup_ex_magnet_down_zaps_0009
-    { 3, 1548, 1902, 31, 28, 6, -15 }, // shmup_ex_magnet_down_zaps_0010
+    { 3, 598, 2011, 31, 28, 6, -15 }, // shmup_ex_magnet_down_zaps_0010
     { 1, 2015, 1503, 31, 29, 9, -13 }, // shmup_ex_magnet_down_zaps_0011
     { 3, 1252, 1902, 41, 33, -49, -18 }, // shmup_ex_magnet_down_zaps_0012
-    { 3, 2007, 1570, 37, 38, -39, -23 }, // shmup_ex_magnet_down_zaps_0013
-    { 3, 1995, 112, 45, 42, -43, -25 }, // shmup_ex_magnet_down_zaps_0014
-    { 2, 1160, 1355, 38, 45, -27, -25 }, // shmup_ex_magnet_down_zaps_0015
-    { 3, 1428, 1539, 37, 43, -22, -26 }, // shmup_ex_magnet_down_zaps_0016
-    { 3, 433, 1640, 37, 34, -15, -20 }, // shmup_ex_magnet_down_zaps_0017
+    { 3, 2007, 1700, 37, 38, -39, -23 }, // shmup_ex_magnet_down_zaps_0013
+    { 3, 1995, 157, 45, 42, -43, -25 }, // shmup_ex_magnet_down_zaps_0014
+    { 3, 1428, 1539, 38, 45, -27, -25 }, // shmup_ex_magnet_down_zaps_0015
+    { 3, 2002, 1613, 37, 43, -22, -26 }, // shmup_ex_magnet_down_zaps_0016
+    { 3, 2006, 1933, 37, 34, -15, -20 }, // shmup_ex_magnet_down_zaps_0017
     { 3, 1500, 1282, 41, 30, -9, -22 }, // shmup_ex_magnet_down_zaps_0018
     { 3, 2006, 1871, 40, 29, -1, -22 }, // shmup_ex_magnet_down_zaps_0019
-    { 3, 1480, 1902, 32, 29, 9, -19 }, // shmup_ex_magnet_down_zaps_0020
-    { 5, 1956, 1327, 89, 97, -40, -56 }, // shmup_ex_magnet_explosion_0001
-    { 6, 449, 562, 105, 113, -47, -65 }, // shmup_ex_magnet_explosion_0002
-    { 6, 163, 1150, 121, 129, -55, -73 }, // shmup_ex_magnet_explosion_0003
-    { 6, 156, 1607, 130, 99, -57, -37 }, // shmup_ex_magnet_explosion_0004
-    { 6, 272, 1831, 126, 97, -57, -36 }, // shmup_ex_magnet_explosion_0005
+    { 3, 1582, 1902, 32, 29, 9, -19 }, // shmup_ex_magnet_down_zaps_0020
+    { 5, 1955, 2, 89, 97, -40, -56 }, // shmup_ex_magnet_explosion_0001
+    { 6, 734, 159, 105, 113, -47, -65 }, // shmup_ex_magnet_explosion_0002
+    { 6, 327, 1414, 121, 129, -55, -73 }, // shmup_ex_magnet_explosion_0003
+    { 6, 311, 1313, 130, 99, -57, -37 }, // shmup_ex_magnet_explosion_0004
+    { 6, 452, 1104, 126, 97, -57, -36 }, // shmup_ex_magnet_explosion_0005
     { 0, 1374, 1593, 19, 18, -56, -32 }, // shmup_ex_magnet_explosion_0006
-    { 2, 1153, 1447, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
-    { 2, 1153, 1447, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
-    { 2, 1153, 1447, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
-    { 2, 1153, 1447, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
-    { 2, 1153, 1447, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
-    { 2, 1153, 1447, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
-    { 2, 1153, 1447, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
-    { 2, 1153, 1447, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
-    { 2, 1153, 1447, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
-    { 2, 1153, 1447, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
-    { 2, 1153, 1447, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
+    { 2, 112, 2019, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
+    { 2, 112, 2019, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
+    { 2, 112, 2019, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
+    { 2, 112, 2019, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
+    { 2, 112, 2019, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
+    { 2, 112, 2019, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
+    { 2, 112, 2019, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
+    { 2, 112, 2019, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
+    { 2, 112, 2019, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
+    { 2, 112, 2019, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
+    { 2, 112, 2019, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
     { 1, 1327, 645, 25, 25, -12, -11 }, // shmup_ex_magnet_puff_a_0001
     { 1, 2021, 432, 23, 24, -11, -10 }, // shmup_ex_magnet_puff_a_0002
-    { 1, 2018, 651, 22, 22, -11, -10 }, // shmup_ex_magnet_puff_a_0003
+    { 1, 2018, 683, 22, 22, -11, -10 }, // shmup_ex_magnet_puff_a_0003
     { 1, 2021, 484, 23, 22, -11, -10 }, // shmup_ex_magnet_puff_a_0004
     { 1, 2021, 508, 22, 23, -12, -10 }, // shmup_ex_magnet_puff_a_0005
-    { 1, 2018, 698, 22, 20, -10, -9 }, // shmup_ex_magnet_puff_a_0006
-    { 1, 2018, 720, 21, 19, -11, -8 }, // shmup_ex_magnet_puff_a_0007
-    { 2, 1206, 504, 20, 20, -11, -9 }, // shmup_ex_magnet_puff_a_0008
-    { 2, 1206, 570, 20, 19, -11, -8 }, // shmup_ex_magnet_puff_a_0009
+    { 1, 2018, 730, 22, 20, -10, -9 }, // shmup_ex_magnet_puff_a_0006
+    { 1, 2018, 752, 21, 19, -11, -8 }, // shmup_ex_magnet_puff_a_0007
+    { 2, 1206, 526, 20, 20, -11, -9 }, // shmup_ex_magnet_puff_a_0008
+    { 2, 1206, 592, 20, 19, -11, -8 }, // shmup_ex_magnet_puff_a_0009
     { 0, 713, 1203, 19, 18, -10, -7 }, // shmup_ex_magnet_puff_a_0010
     { 0, 730, 1821, 18, 16, -10, -6 }, // shmup_ex_magnet_puff_a_0011
     { 0, 768, 1821, 15, 14, -7, -5 }, // shmup_ex_magnet_puff_a_0012
@@ -755,7 +759,7 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1386, 1524, 11, 11, -7, -5 }, // shmup_ex_magnet_puff_a_0013
     { 0, 1386, 1524, 11, 11, -7, -5 }, // shmup_ex_magnet_puff_a_0013
     { 0, 676, 1981, 19, 24, -10, -11 }, // shmup_ex_magnet_puff_b_0001
-    { 2, 1206, 526, 20, 20, -10, -8 }, // shmup_ex_magnet_puff_b_0002
+    { 2, 1206, 548, 20, 20, -10, -8 }, // shmup_ex_magnet_puff_b_0002
     { 0, 1330, 1593, 20, 18, -10, -8 }, // shmup_ex_magnet_puff_b_0003
     { 0, 1352, 1593, 20, 18, -10, -7 }, // shmup_ex_magnet_puff_b_0004
     { 0, 2029, 940, 17, 20, -10, -9 }, // shmup_ex_magnet_puff_b_0005
@@ -777,9 +781,9 @@ static constexpr SpriteFrame frames[] = {
     { 1, 1327, 617, 24, 26, -11, -12 }, // shmup_ex_magnet_puff_c_0004
     { 1, 1289, 978, 25, 22, -13, -12 }, // shmup_ex_magnet_puff_c_0005
     { 1, 2021, 533, 22, 23, -9, -10 }, // shmup_ex_magnet_puff_c_0006
-    { 1, 2018, 602, 23, 22, -11, -11 }, // shmup_ex_magnet_puff_c_0007
-    { 1, 2018, 675, 22, 21, -10, -11 }, // shmup_ex_magnet_puff_c_0008
-    { 2, 1206, 591, 20, 19, -10, -9 }, // shmup_ex_magnet_puff_c_0009
+    { 1, 2018, 634, 23, 22, -11, -11 }, // shmup_ex_magnet_puff_c_0007
+    { 1, 2018, 707, 22, 21, -10, -11 }, // shmup_ex_magnet_puff_c_0008
+    { 2, 1206, 613, 20, 19, -10, -9 }, // shmup_ex_magnet_puff_c_0009
     { 1, 634, 937, 18, 19, -8, -10 }, // shmup_ex_magnet_puff_c_0010
     { 0, 723, 800, 15, 15, -9, -7 }, // shmup_ex_magnet_puff_c_0011
     { 0, 750, 1821, 16, 17, -8, -8 }, // shmup_ex_magnet_puff_c_0012
@@ -790,13 +794,13 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1518, 325, 13, 11, -6, -7 }, // shmup_ex_magnet_puff_c_0013
     { 0, 1518, 325, 13, 11, -6, -7 }, // shmup_ex_magnet_puff_c_0013
     { 0, 1518, 325, 13, 11, -6, -7 }, // shmup_ex_magnet_puff_c_0013
-    { 2, 2012, 453, 33, 30, -20, -20 }, // shmup_ex_magnet_spiral_zap_a_0001
-    { 3, 1445, 1902, 33, 29, -13, -19 }, // shmup_ex_magnet_spiral_zap_a_0002
-    { 2, 112, 2019, 31, 24, -11, -11 }, // shmup_ex_magnet_spiral_zap_a_0003
+    { 3, 1477, 1902, 33, 30, -20, -20 }, // shmup_ex_magnet_spiral_zap_a_0001
+    { 3, 1547, 1902, 33, 29, -13, -19 }, // shmup_ex_magnet_spiral_zap_a_0002
+    { 2, 146, 2019, 31, 24, -11, -11 }, // shmup_ex_magnet_spiral_zap_a_0003
     { 0, 2013, 117, 33, 26, -15, -7 }, // shmup_ex_magnet_spiral_zap_a_0004
     { 1, 2015, 1534, 29, 31, -16, -13 }, // shmup_ex_magnet_spiral_zap_a_0005
     { 1, 2015, 1567, 29, 31, -16, -18 }, // shmup_ex_magnet_spiral_zap_a_0006
-    { 1, 2018, 574, 28, 26, -13, -14 }, // shmup_ex_magnet_spiral_zap_a_0007
+    { 1, 2018, 606, 28, 26, -13, -14 }, // shmup_ex_magnet_spiral_zap_a_0007
     { 3, 1009, 1145, 30, 30, -15, -12 }, // shmup_ex_magnet_spiral_zap_a_0008
     { 2, 1172, 1235, 32, 34, -18, -19 }, // shmup_ex_magnet_spiral_zap_a_0009
     { 2, 1172, 1235, 32, 34, -18, -19 }, // shmup_ex_magnet_spiral_zap_a_0009
@@ -809,26 +813,26 @@ static constexpr SpriteFrame frames[] = {
     { 1, 2015, 1471, 31, 30, -11, -10 }, // shmup_ex_magnet_spiral_zap_b_0003
     { 1, 1217, 1649, 26, 33, -7, -17 }, // shmup_ex_magnet_spiral_zap_b_0004
     { 2, 1172, 1271, 32, 31, -12, -20 }, // shmup_ex_magnet_spiral_zap_b_0005
-    { 2, 2012, 485, 33, 30, -16, -22 }, // shmup_ex_magnet_spiral_zap_b_0006
+    { 3, 1512, 1902, 33, 30, -16, -22 }, // shmup_ex_magnet_spiral_zap_b_0006
     { 2, 1172, 1304, 32, 31, -18, -19 }, // shmup_ex_magnet_spiral_zap_b_0007
     { 3, 541, 557, 29, 29, -15, -15 }, // shmup_ex_magnet_spiral_zap_b_0008
-    { 3, 1514, 1902, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
-    { 3, 1514, 1902, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
-    { 3, 1514, 1902, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
-    { 3, 1514, 1902, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
-    { 3, 1514, 1902, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
-    { 3, 1514, 1902, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
-    { 3, 1514, 1902, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
-    { 3, 1514, 1902, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
-    { 3, 1514, 1902, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
+    { 3, 564, 2011, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
+    { 3, 564, 2011, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
+    { 3, 564, 2011, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
+    { 3, 564, 2011, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
+    { 3, 564, 2011, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
+    { 3, 564, 2011, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
+    { 3, 564, 2011, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
+    { 3, 564, 2011, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
+    { 3, 564, 2011, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
     { 2, 41, 2019, 35, 27, -19, -22 }, // shmup_ex_magnet_spiral_zap_c_0001
-    { 2, 2012, 275, 34, 35, -22, -21 }, // shmup_ex_magnet_spiral_zap_c_0002
+    { 3, 457, 2011, 34, 35, -22, -21 }, // shmup_ex_magnet_spiral_zap_c_0002
     { 0, 2013, 74, 31, 41, -23, -19 }, // shmup_ex_magnet_spiral_zap_c_0003
-    { 3, 1371, 1902, 35, 33, -19, -10 }, // shmup_ex_magnet_spiral_zap_c_0004
-    { 3, 1295, 1902, 37, 32, -18, -10 }, // shmup_ex_magnet_spiral_zap_c_0005
+    { 3, 1332, 1902, 35, 33, -19, -10 }, // shmup_ex_magnet_spiral_zap_c_0004
+    { 3, 433, 1642, 37, 32, -18, -10 }, // shmup_ex_magnet_spiral_zap_c_0005
     { 0, 1499, 520, 32, 35, -9, -18 }, // shmup_ex_magnet_spiral_zap_c_0006
     { 1, 1289, 904, 36, 34, -13, -21 }, // shmup_ex_magnet_spiral_zap_c_0007
-    { 2, 2012, 420, 33, 31, -14, -18 }, // shmup_ex_magnet_spiral_zap_c_0008
+    { 3, 1442, 1902, 33, 31, -14, -18 }, // shmup_ex_magnet_spiral_zap_c_0008
     { 1, 2017, 1154, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
     { 1, 2017, 1154, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
     { 1, 2017, 1154, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
@@ -841,16 +845,16 @@ static constexpr SpriteFrame frames[] = {
     { 1, 1964, 1154, 51, 33, -26, -17 }, // ch_schmup_bomb_bullet_0002
     { 2, 989, 1860, 49, 34, -25, -18 }, // ch_schmup_bomb_bullet_0003
     { 2, 1040, 1860, 49, 34, -26, -17 }, // ch_schmup_bomb_bullet_0004
-    { 3, 430, 1728, 47, 34, -26, -19 }, // ch_schmup_bomb_bullet_0005
+    { 3, 430, 1730, 47, 34, -26, -19 }, // ch_schmup_bomb_bullet_0005
     { 2, 937, 1860, 50, 36, -25, -19 }, // ch_schmup_bomb_bullet_0006
     { 2, 1091, 1860, 49, 34, -25, -18 }, // ch_schmup_bomb_bullet_0007
-    { 6, 686, 214, 100, 99, -53, -48 }, // shmup_bomb_bullet_explode_0001
-    { 6, 138, 1472, 149, 133, -74, -61 }, // shmup_bomb_bullet_explode_0002
-    { 5, 1642, 1593, 188, 182, -95, -84 }, // shmup_bomb_bullet_explode_0003
-    { 5, 252, 754, 245, 191, -134, -89 }, // shmup_bomb_bullet_explode_0004
-    { 5, 475, 1372, 230, 213, -114, -99 }, // shmup_bomb_bullet_explode_0005
-    { 5, 683, 2, 244, 227, -121, -108 }, // shmup_bomb_bullet_explode_0006
-    { 4, 827, 1601, 263, 240, -130, -111 }, // shmup_bomb_bullet_explode_0007
+    { 5, 1669, 1357, 100, 99, -53, -48 }, // shmup_bomb_bullet_explode_0001
+    { 6, 301, 1074, 149, 133, -74, -61 }, // shmup_bomb_bullet_explode_0002
+    { 6, 338, 2, 188, 182, -95, -84 }, // shmup_bomb_bullet_explode_0003
+    { 5, 1471, 440, 245, 191, -134, -89 }, // shmup_bomb_bullet_explode_0004
+    { 5, 473, 732, 230, 213, -114, -99 }, // shmup_bomb_bullet_explode_0005
+    { 5, 1718, 455, 244, 227, -121, -108 }, // shmup_bomb_bullet_explode_0006
+    { 4, 832, 1632, 263, 240, -130, -111 }, // shmup_bomb_bullet_explode_0007
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
@@ -858,130 +862,153 @@ static constexpr SpriteFrame frames[] = {
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
-    { 6, 2, 708, 167, 166, -87, -86 }, // shmup_bomb_bullet_dust_0001
-    { 5, 658, 727, 224, 225, -114, -116 }, // shmup_bomb_bullet_dust_0002
-    { 5, 432, 2, 249, 242, -128, -127 }, // shmup_bomb_bullet_dust_0003
-    { 4, 279, 1632, 273, 259, -137, -135 }, // shmup_bomb_bullet_dust_0004
+    { 6, 2, 1598, 167, 166, -87, -86 }, // shmup_bomb_bullet_dust_0001
+    { 5, 443, 947, 224, 225, -114, -116 }, // shmup_bomb_bullet_dust_0002
+    { 5, 1223, 2, 249, 242, -128, -127 }, // shmup_bomb_bullet_dust_0003
+    { 4, 1456, 1293, 273, 259, -137, -135 }, // shmup_bomb_bullet_dust_0004
     { 4, 1516, 1014, 281, 277, -140, -142 }, // shmup_bomb_bullet_dust_0005
     { 4, 1747, 508, 299, 292, -148, -150 }, // shmup_bomb_bullet_dust_0006
     { 4, 1173, 1080, 281, 264, -156, -125 }, // shmup_bomb_bullet_dust_0007
-    { 4, 554, 1632, 271, 272, -144, -128 }, // shmup_bomb_bullet_dust_0008
+    { 4, 1171, 1346, 271, 272, -144, -128 }, // shmup_bomb_bullet_dust_0008
     { 4, 291, 978, 282, 285, -146, -134 }, // shmup_bomb_bullet_dust_0009
     { 4, 602, 913, 284, 285, -153, -135 }, // shmup_bomb_bullet_dust_0010
     { 4, 2, 764, 287, 291, -154, -139 }, // shmup_bomb_bullet_dust_0011
-    { 4, 1456, 1293, 271, 262, -134, -130 }, // shmup_bomb_bullet_dust_0012
+    { 4, 856, 1368, 271, 262, -134, -130 }, // shmup_bomb_bullet_dust_0012
     { 4, 575, 1200, 279, 237, -135, -119 }, // shmup_bomb_bullet_dust_0013
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
-    { 6, 2, 538, 171, 168, -93, -106 }, // player_schmup_morph_fx_grow_0001
-    { 5, 1338, 812, 198, 201, -111, -122 }, // player_schmup_morph_fx_grow_0002
-    { 5, 884, 707, 221, 223, -121, -129 }, // player_schmup_morph_fx_grow_0003
-    { 5, 243, 1638, 227, 232, -126, -132 }, // player_schmup_morph_fx_grow_0004
+    { 6, 192, 929, 166, 143, -84, -81 }, // shmup_ex_bullet_spark_0001
+    { 6, 317, 367, 183, 171, -95, -95 }, // shmup_ex_bullet_spark_0002
+    { 5, 627, 1532, 213, 193, -110, -100 }, // shmup_ex_bullet_spark_0003
+    { 5, 1723, 251, 245, 202, -119, -85 }, // shmup_ex_bullet_spark_0004
+    { 4, 1129, 1620, 269, 225, -125, -103 }, // shmup_ex_bullet_spark_0005
+    { 4, 1731, 1293, 271, 230, -133, -107 }, // shmup_ex_bullet_spark_0006
+    { 4, 2, 1596, 275, 246, -134, -114 }, // shmup_ex_bullet_spark_0007
+    { 2, 1846, 275, 191, 254, -134, -115 }, // shmup_ex_bullet_spark_0008
+    { 2, 1846, 275, 191, 254, -134, -115 }, // shmup_ex_bullet_spark_0008
+    { 2, 1846, 275, 191, 254, -134, -115 }, // shmup_ex_bullet_spark_0008
+    { 2, 1846, 275, 191, 254, -134, -115 }, // shmup_ex_bullet_spark_0008
+    { 2, 1846, 275, 191, 254, -134, -115 }, // shmup_ex_bullet_spark_0008
+    { 2, 1846, 275, 191, 254, -134, -115 }, // shmup_ex_bullet_spark_0008
+    { 2, 1846, 275, 191, 254, -134, -115 }, // shmup_ex_bullet_spark_0008
+    { 2, 1846, 275, 191, 254, -134, -115 }, // shmup_ex_bullet_spark_0008
+    { 0, 754, 1203, 18, 18, -9, -7 }, // weaponPshotADeath_0001
+    { 1, 2018, 574, 28, 30, -13, -13 }, // weaponPshotADeath_0002
+    { 3, 2007, 1658, 37, 40, -20, -18 }, // weaponPshotADeath_0003
+    { 2, 1160, 1355, 44, 49, -24, -23 }, // weaponPshotADeath_0004
+    { 2, 1206, 634, 20, 19, -12, -8 }, // weaponPshotBDeath_0001
+    { 3, 420, 2011, 35, 35, -19, -17 }, // weaponPshotBDeath_0002
+    { 2, 1160, 1406, 39, 46, -21, -22 }, // weaponPshotBDeath_0003
+    { 0, 1997, 1675, 47, 52, -24, -26 }, // weaponPshotBDeath_0004
+    { 6, 2, 1263, 171, 168, -93, -106 }, // player_schmup_morph_fx_grow_0001
+    { 5, 871, 1805, 198, 201, -111, -122 }, // player_schmup_morph_fx_grow_0002
+    { 5, 669, 1094, 221, 223, -121, -129 }, // player_schmup_morph_fx_grow_0003
+    { 5, 1107, 731, 227, 232, -126, -132 }, // player_schmup_morph_fx_grow_0004
     { 0, 1987, 2, 59, 70, -38, -33 }, // plane_hit_fx_0001
-    { 5, 1946, 358, 97, 133, -50, -68 }, // plane_hit_fx_0002
-    { 6, 2, 1012, 133, 163, -70, -84 }, // plane_hit_fx_0003
-    { 5, 1900, 942, 140, 172, -72, -90 }, // plane_hit_fx_0004
-    { 5, 1832, 1506, 158, 188, -85, -98 }, // plane_hit_fx_0005
-    { 5, 1538, 725, 164, 200, -89, -102 }, // plane_hit_fx_0006
-    { 5, 1740, 544, 173, 199, -93, -100 }, // plane_hit_fx_0007
-    { 5, 1554, 944, 174, 197, -92, -100 }, // plane_hit_fx_0008
-    { 5, 1279, 1675, 164, 198, -84, -100 }, // plane_hit_fx_0009
-    { 5, 1730, 944, 168, 197, -86, -98 }, // plane_hit_fx_0010
-    { 5, 1601, 1397, 160, 194, -83, -99 }, // plane_hit_fx_0011
-    { 5, 709, 1067, 65, 69, -31, -32 }, // plane_hit_fx_b_0001
-    { 6, 2, 1177, 159, 154, -83, -72 }, // plane_hit_fx_b_0002
-    { 5, 707, 1365, 208, 220, -103, -107 }, // plane_hit_fx_b_0003
-    { 5, 255, 507, 230, 245, -118, -123 }, // plane_hit_fx_b_0004
-    { 5, 2, 257, 242, 251, -121, -123 }, // plane_hit_fx_b_0005
+    { 5, 1107, 501, 97, 133, -50, -68 }, // plane_hit_fx_0002
+    { 6, 495, 540, 133, 163, -70, -84 }, // plane_hit_fx_0003
+    { 6, 2, 1089, 140, 172, -72, -90 }, // plane_hit_fx_0004
+    { 6, 2, 744, 158, 188, -85, -98 }, // plane_hit_fx_0005
+    { 5, 1871, 1458, 164, 200, -89, -102 }, // plane_hit_fx_0006
+    { 5, 1477, 1535, 173, 199, -93, -100 }, // plane_hit_fx_0007
+    { 6, 2, 2, 174, 197, -92, -100 }, // plane_hit_fx_0008
+    { 5, 1652, 1658, 164, 198, -84, -100 }, // plane_hit_fx_0009
+    { 5, 1477, 1736, 168, 197, -86, -98 }, // plane_hit_fx_0010
+    { 6, 2, 391, 160, 194, -83, -99 }, // plane_hit_fx_0011
+    { 4, 1978, 1758, 65, 69, -31, -32 }, // plane_hit_fx_b_0001
+    { 6, 502, 365, 159, 154, -83, -72 }, // plane_hit_fx_b_0002
+    { 5, 227, 1201, 208, 220, -103, -107 }, // plane_hit_fx_b_0003
+    { 5, 985, 254, 230, 245, -118, -123 }, // plane_hit_fx_b_0004
+    { 5, 2, 237, 242, 251, -121, -123 }, // plane_hit_fx_b_0005
     { 2, 1786, 1205, 244, 262, -120, -124 }, // plane_hit_fx_b_0006
-    { 4, 1609, 1766, 239, 253, -118, -122 }, // plane_hit_fx_b_0007
-    { 5, 243, 1398, 230, 238, -114, -114 }, // plane_hit_fx_b_0008
-    { 5, 719, 482, 224, 223, -110, -116 }, // plane_hit_fx_b_0009
-    { 5, 697, 1138, 207, 225, -101, -119 }, // cuphead_slap_spark_0001
-    { 5, 251, 1149, 207, 236, -105, -129 }, // cuphead_slap_spark_0002
-    { 5, 472, 1638, 218, 230, -110, -119 }, // cuphead_slap_spark_0003
-    { 5, 487, 482, 230, 243, -116, -125 }, // cuphead_slap_spark_0004
-    { 5, 2, 948, 229, 247, -115, -128 }, // cuphead_slap_spark_0005
-    { 5, 246, 255, 236, 250, -121, -134 }, // cuphead_slap_spark_0006
-    { 4, 1128, 1395, 263, 255, -145, -134 }, // cuphead_slap_spark_0007
+    { 5, 519, 2, 239, 253, -118, -122 }, // plane_hit_fx_b_0007
+    { 5, 875, 501, 230, 238, -114, -114 }, // plane_hit_fx_b_0008
+    { 5, 933, 965, 224, 223, -110, -116 }, // plane_hit_fx_b_0009
+    { 5, 2, 945, 207, 225, -101, -119 }, // cuphead_slap_spark_0001
+    { 5, 246, 462, 207, 236, -105, -129 }, // cuphead_slap_spark_0002
+    { 5, 2, 713, 218, 230, -110, -119 }, // cuphead_slap_spark_0003
+    { 5, 1463, 633, 230, 243, -116, -125 }, // cuphead_slap_spark_0004
+    { 5, 1724, 2, 229, 247, -115, -128 }, // cuphead_slap_spark_0005
+    { 5, 985, 2, 236, 250, -121, -134 }, // cuphead_slap_spark_0006
+    { 4, 1400, 1767, 263, 255, -145, -134 }, // cuphead_slap_spark_0007
     { 2, 1788, 940, 248, 263, -127, -138 }, // cuphead_slap_spark_0008
     { 2, 1794, 660, 245, 278, -134, -147 }, // cuphead_slap_spark_0009
-    { 6, 620, 2, 112, 104, -74, -75 }, // player_ch_stone_plane_boil_0001
-    { 6, 289, 1443, 112, 104, -74, -75 }, // player_ch_stone_plane_boil_0002
-    { 6, 333, 579, 114, 103, -75, -74 }, // player_ch_stone_plane_boil_0003
-    { 6, 556, 562, 107, 102, -72, -75 }, // player_ch_stone_plane_shake_0001
-    { 6, 658, 327, 101, 101, -70, -72 }, // player_ch_stone_plane_shake_0002
-    { 6, 456, 790, 108, 101, -73, -72 }, // player_ch_stone_plane_shake_0003
-    { 6, 658, 327, 101, 101, -70, -72 }, // player_ch_stone_plane_shake_0002
-    { 6, 658, 327, 101, 101, -70, -72 }, // player_ch_stone_plane_shake_0002
-    { 6, 272, 1930, 122, 106, -75, -77 }, // player_ch_stone_plane_breakout_0001
-    { 6, 328, 865, 126, 107, -76, -75 }, // player_ch_stone_plane_breakout_0002
-    { 6, 289, 1549, 112, 104, -74, -75 }, // player_mm_stone_plane_boil_0001
-    { 6, 302, 1280, 112, 102, -74, -73 }, // player_mm_stone_plane_boil_0002
-    { 6, 441, 459, 114, 101, -75, -73 }, // player_mm_stone_plane_boil_0003
-    { 6, 458, 677, 107, 104, -72, -77 }, // player_mm_stone_plane_shake_0001
-    { 6, 624, 108, 101, 104, -70, -75 }, // player_mm_stone_plane_shake_0002
-    { 6, 395, 1655, 108, 104, -73, -75 }, // player_mm_stone_plane_shake_0003
-    { 6, 624, 108, 101, 104, -70, -75 }, // player_mm_stone_plane_shake_0002
-    { 6, 624, 108, 101, 104, -70, -75 }, // player_mm_stone_plane_shake_0002
-    { 6, 396, 1930, 122, 104, -75, -75 }, // player_mm_stone_plane_breakout_0001
-    { 6, 330, 684, 126, 104, -76, -75 }, // player_mm_stone_plane_breakout_0002
-    { 6, 513, 2, 105, 112, -50, -48 }, // stoned_effects_0001
-    { 6, 2, 2, 176, 180, -92, -78 }, // stoned_effects_0002
-    { 5, 1122, 899, 214, 202, -111, -89 }, // stoned_effects_0003
-    { 5, 460, 1149, 235, 221, -121, -101 }, // stoned_effects_0004
-    { 5, 730, 231, 221, 223, -105, -117 }, // stoned_effects_0005
-    { 5, 207, 2, 223, 251, -112, -126 }, // stoned_effects_0006
+    { 6, 738, 532, 112, 104, -74, -75 }, // player_ch_stone_plane_boil_0001
+    { 6, 779, 274, 112, 104, -74, -75 }, // player_ch_stone_plane_boil_0002
+    { 6, 571, 1203, 114, 103, -75, -74 }, // player_ch_stone_plane_boil_0003
+    { 6, 634, 848, 107, 102, -72, -75 }, // player_ch_stone_plane_shake_0001
+    { 6, 847, 638, 101, 101, -70, -72 }, // player_ch_stone_plane_shake_0002
+    { 6, 998, 2, 108, 101, -73, -72 }, // player_ch_stone_plane_shake_0003
+    { 6, 847, 638, 101, 101, -70, -72 }, // player_ch_stone_plane_shake_0002
+    { 6, 847, 638, 101, 101, -70, -72 }, // player_ch_stone_plane_shake_0002
+    { 6, 510, 850, 122, 106, -75, -77 }, // player_ch_stone_plane_breakout_0001
+    { 6, 443, 1209, 126, 107, -76, -75 }, // player_ch_stone_plane_breakout_0002
+    { 6, 845, 380, 112, 104, -74, -75 }, // player_mm_stone_plane_boil_0001
+    { 6, 841, 117, 112, 102, -74, -73 }, // player_mm_stone_plane_boil_0002
+    { 6, 663, 315, 114, 101, -75, -73 }, // player_mm_stone_plane_boil_0003
+    { 6, 580, 958, 107, 104, -72, -77 }, // player_mm_stone_plane_shake_0001
+    { 6, 744, 638, 101, 104, -70, -75 }, // player_mm_stone_plane_shake_0002
+    { 6, 893, 221, 108, 104, -73, -75 }, // player_mm_stone_plane_shake_0003
+    { 6, 744, 638, 101, 104, -70, -75 }, // player_mm_stone_plane_shake_0002
+    { 6, 744, 638, 101, 104, -70, -75 }, // player_mm_stone_plane_shake_0002
+    { 6, 450, 1318, 122, 104, -75, -75 }, // player_mm_stone_plane_breakout_0001
+    { 6, 452, 998, 126, 104, -76, -75 }, // player_mm_stone_plane_breakout_0002
+    { 6, 738, 418, 105, 112, -50, -48 }, // stoned_effects_0001
+    { 6, 317, 540, 176, 180, -92, -78 }, // stoned_effects_0002
+    { 5, 882, 1411, 214, 202, -111, -89 }, // stoned_effects_0003
+    { 5, 2, 490, 235, 221, -121, -101 }, // stoned_effects_0004
+    { 5, 438, 1174, 221, 223, -105, -117 }, // stoned_effects_0005
+    { 5, 760, 2, 223, 251, -112, -126 }, // stoned_effects_0006
     { 4, 1812, 2, 229, 257, -112, -131 }, // stoned_effects_0007
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
-    { 5, 1759, 2, 203, 176, -102, -88 }, // player_stone_plane_poof_a_0001
-    { 5, 1759, 180, 203, 176, -102, -88 }, // player_stone_plane_poof_a_0002
-    { 2, 1206, 548, 20, 20, 51, -45 }, // player_stone_plane_poof_a_0003
+    { 5, 1259, 1334, 203, 176, -102, -88 }, // player_stone_plane_poof_a_0001
+    { 5, 1464, 1357, 203, 176, -102, -88 }, // player_stone_plane_poof_a_0002
+    { 2, 1206, 570, 20, 20, 51, -45 }, // player_stone_plane_poof_a_0003
     { 1, 2021, 458, 23, 24, 49, -48 }, // player_stone_plane_poof_a_0004
     { 1, 2015, 1437, 31, 32, 46, -52 }, // player_stone_plane_poof_a_0005
     { 1, 1289, 940, 34, 36, 45, -54 }, // player_stone_plane_poof_a_0006
     { 4, 1883, 802, 143, 67, -62, -78 }, // player_stone_plane_poof_a_0007
-    { 3, 433, 1597, 43, 41, 39, -55 }, // player_stone_plane_poof_a_0008
+    { 3, 2002, 1570, 43, 41, 39, -55 }, // player_stone_plane_poof_a_0008
     { 3, 1995, 61, 50, 49, 37, -61 }, // player_stone_plane_poof_a_0009
-    { 3, 430, 1676, 46, 50, 39, -60 }, // player_stone_plane_poof_a_0010
+    { 3, 1997, 1970, 46, 50, 39, -60 }, // player_stone_plane_poof_a_0010
     { 3, 1995, 2, 50, 57, 37, -65 }, // player_stone_plane_poof_a_0011
     { 0, 1987, 509, 54, 47, 34, -55 }, // player_stone_plane_poof_a_0012
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
-    { 1, 2018, 626, 21, 23, -60, -27 }, // player_stone_plane_poof_b_0001
-    { 2, 2012, 349, 34, 34, -64, -33 }, // player_stone_plane_poof_b_0002
-    { 2, 1160, 1402, 42, 43, -69, -39 }, // player_stone_plane_poof_b_0003
-    { 4, 930, 604, 54, 53, -73, -45 }, // player_stone_plane_poof_b_0004
-    { 5, 1761, 1777, 63, 70, -79, -51 }, // player_stone_plane_poof_b_0005
+    { 1, 2018, 658, 21, 23, -60, -27 }, // player_stone_plane_poof_b_0001
+    { 3, 528, 2011, 34, 34, -64, -33 }, // player_stone_plane_poof_b_0002
+    { 3, 433, 1597, 42, 43, -69, -39 }, // player_stone_plane_poof_b_0003
+    { 4, 1028, 1992, 54, 53, -73, -45 }, // player_stone_plane_poof_b_0004
+    { 4, 1028, 1920, 63, 70, -79, -51 }, // player_stone_plane_poof_b_0005
     { 3, 350, 1978, 68, 66, -80, -53 }, // player_stone_plane_poof_b_0006
-    { 5, 1176, 360, 71, 71, -82, -52 }, // player_stone_plane_poof_b_0007
-    { 5, 1289, 358, 75, 74, -83, -55 }, // player_stone_plane_poof_b_0008
-    { 5, 1964, 191, 82, 79, -88, -58 }, // player_stone_plane_poof_b_0009
-    { 6, 727, 108, 87, 86, -90, -63 }, // player_stone_plane_poof_b_0010
-    { 5, 1450, 1211, 88, 85, -90, -59 }, // player_stone_plane_poof_b_0011
+    { 5, 1970, 270, 71, 71, -82, -52 }, // player_stone_plane_poof_b_0007
+    { 5, 1970, 194, 75, 74, -83, -55 }, // player_stone_plane_poof_b_0008
+    { 5, 1964, 551, 82, 79, -88, -58 }, // player_stone_plane_poof_b_0009
+    { 6, 743, 848, 87, 86, -90, -63 }, // player_stone_plane_poof_b_0010
+    { 6, 689, 952, 88, 85, -90, -59 }, // player_stone_plane_poof_b_0011
     { 0, 1987, 74, 24, 69, -24, -46 }, // player_stone_plane_poof_b_0012
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
     { 0, 1987, 145, 59, 51, 2, 10 }, // player_stone_plane_poof_c_0001
-    { 5, 1538, 347, 203, 176, -102, -88 }, // player_stone_plane_poof_c_0002
-    { 0, 2044, 1627, 2, 14, 99, 73 }, // player_stone_plane_poof_c_0003
-    { 5, 1198, 1497, 203, 176, -102, -88 }, // player_stone_plane_poof_c_0004
+    { 5, 666, 1727, 203, 176, -102, -88 }, // player_stone_plane_poof_c_0002
+    { 0, 2044, 509, 2, 14, 99, 73 }, // player_stone_plane_poof_c_0003
+    { 5, 1098, 1512, 203, 176, -102, -88 }, // player_stone_plane_poof_c_0004
     { 0, 1303, 1593, 25, 18, 19, 27 }, // player_stone_plane_poof_c_0005
     { 0, 2019, 1010, 27, 28, 18, 24 }, // player_stone_plane_poof_c_0006
-    { 3, 1408, 1902, 35, 33, 12, 22 }, // player_stone_plane_poof_c_0007
+    { 3, 1369, 1902, 35, 33, 12, 22 }, // player_stone_plane_poof_c_0007
     { 3, 1069, 806, 40, 39, 11, 18 }, // player_stone_plane_poof_c_0008
-    { 3, 1997, 1970, 47, 43, 7, 17 }, // player_stone_plane_poof_c_0009
-    { 4, 930, 659, 53, 47, 6, 15 }, // player_stone_plane_poof_c_0010
+    { 3, 1995, 112, 47, 43, 7, 17 }, // player_stone_plane_poof_c_0009
+    { 4, 930, 604, 53, 47, 6, 15 }, // player_stone_plane_poof_c_0010
     { 4, 1014, 457, 53, 50, 7, 13 }, // player_stone_plane_poof_c_0011
     { 1, 1265, 1058, 60, 51, 3, 11 }, // player_stone_plane_poof_c_0012
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
-    { 6, 2, 1727, 148, 138, -79, -86 }, // player_ch_stone_plane_breakout_0003
-    { 6, 2, 184, 179, 177, -91, -108 }, // player_ch_stone_plane_breakout_0004
-    { 5, 1551, 2, 206, 199, -102, -121 }, // player_ch_stone_plane_breakout_0005
-    { 5, 929, 2, 223, 219, -112, -133 }, // player_ch_stone_plane_breakout_0006
-    { 5, 917, 1288, 219, 211, -121, -142 }, // player_ch_stone_plane_breakout_0007
-    { 5, 945, 456, 215, 221, -121, -146 }, // player_ch_stone_plane_breakout_0008
-    { 5, 1060, 1767, 217, 219, -127, -146 }, // player_ch_stone_plane_breakout_0009
-    { 5, 906, 1067, 214, 219, -127, -144 }, // player_ch_stone_plane_breakout_0010
-    { 5, 1107, 679, 214, 218, -130, -145 }, // player_ch_stone_plane_breakout_0011
-    { 5, 1343, 1303, 202, 188, -122, -115 }, // player_ch_stone_plane_breakout_0012
+    { 6, 360, 858, 148, 138, -79, -86 }, // player_ch_stone_plane_breakout_0003
+    { 6, 392, 186, 179, 177, -91, -108 }, // player_ch_stone_plane_breakout_0004
+    { 5, 458, 1824, 206, 199, -102, -121 }, // player_ch_stone_plane_breakout_0005
+    { 5, 2, 1201, 223, 219, -112, -133 }, // player_ch_stone_plane_breakout_0006
+    { 5, 661, 1319, 219, 211, -121, -142 }, // player_ch_stone_plane_breakout_0007
+    { 5, 1557, 913, 215, 221, -121, -146 }, // player_ch_stone_plane_breakout_0008
+    { 5, 1553, 1136, 217, 219, -127, -146 }, // player_ch_stone_plane_breakout_0009
+    { 5, 892, 1190, 214, 219, -127, -144 }, // player_ch_stone_plane_breakout_0010
+    { 5, 191, 1423, 214, 218, -130, -145 }, // player_ch_stone_plane_breakout_0011
+    { 5, 871, 1615, 202, 188, -122, -115 }, // player_ch_stone_plane_breakout_0012
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
@@ -996,14 +1023,14 @@ static constexpr SpriteFrame frames[] = {
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
-    { 6, 298, 1006, 126, 124, -64, -56 }, // player_stone_plane_poof_big_0003
-    { 6, 171, 708, 157, 155, -76, -73 }, // player_stone_plane_poof_big_0004
-    { 5, 1547, 1211, 194, 184, -88, -91 }, // player_stone_plane_poof_big_0005
-    { 5, 953, 223, 221, 210, -104, -105 }, // player_stone_plane_poof_big_0006
-    { 5, 2, 1398, 239, 231, -113, -115 }, // player_stone_plane_poof_big_0007
-    { 5, 2, 711, 248, 235, -117, -114 }, // player_stone_plane_poof_big_0008
-    { 4, 1092, 1652, 259, 233, -128, -115 }, // player_stone_plane_poof_big_0009
-    { 4, 856, 1368, 270, 231, -131, -114 }, // player_stone_plane_poof_big_0010
+    { 6, 426, 1545, 126, 124, -64, -56 }, // player_stone_plane_poof_big_0003
+    { 6, 639, 2, 157, 155, -76, -73 }, // player_stone_plane_poof_big_0004
+    { 5, 1845, 1859, 194, 184, -88, -91 }, // player_stone_plane_poof_big_0005
+    { 5, 1774, 913, 221, 210, -104, -105 }, // player_stone_plane_poof_big_0006
+    { 5, 634, 499, 239, 231, -113, -115 }, // player_stone_plane_poof_big_0007
+    { 5, 1474, 2, 248, 235, -117, -114 }, // player_stone_plane_poof_big_0008
+    { 5, 2, 2, 259, 233, -128, -115 }, // player_stone_plane_poof_big_0009
+    { 4, 1731, 1525, 270, 231, -131, -114 }, // player_stone_plane_poof_big_0010
     { 4, 2, 1287, 278, 227, -140, -113 }, // player_stone_plane_poof_big_0011
     { 4, 888, 915, 283, 230, -140, -113 }, // player_stone_plane_poof_big_0012
     { 4, 2, 1057, 284, 228, -145, -113 }, // player_stone_plane_poof_big_0013
@@ -1011,15 +1038,17 @@ static constexpr SpriteFrame frames[] = {
     { 4, 1227, 856, 287, 222, -152, -109 }, // player_stone_plane_poof_big_0015
     { 4, 888, 1147, 281, 219, -153, -106 }, // player_stone_plane_poof_big_0016
     { 4, 282, 1416, 277, 214, -151, -104 }, // player_stone_plane_poof_big_0017
-    { 4, 2, 1596, 275, 214, -153, -103 }, // player_stone_plane_poof_big_0018
-    { 4, 2, 1812, 274, 212, -156, -103 }, // player_stone_plane_poof_big_0019
-    { 4, 1729, 1293, 270, 211, -155, -101 }, // player_stone_plane_poof_big_0020
-    { 4, 1393, 1557, 260, 207, -159, -101 }, // player_stone_plane_poof_big_0021
-    { 5, 2, 1197, 247, 199, -150, -94 }, // player_stone_plane_poof_big_0022
-    { 5, 2, 510, 251, 199, -157, -94 }, // player_stone_plane_poof_big_0023
-    { 5, 233, 948, 246, 199, -154, -94 }, // player_stone_plane_poof_big_0024
+    { 4, 279, 1632, 275, 214, -153, -103 }, // player_stone_plane_poof_big_0018
+    { 4, 556, 1632, 274, 212, -156, -103 }, // player_stone_plane_poof_big_0019
+    { 4, 1444, 1554, 270, 211, -155, -101 }, // player_stone_plane_poof_big_0020
+    { 4, 1716, 1758, 260, 207, -159, -101 }, // player_stone_plane_poof_big_0021
+    { 5, 1474, 239, 247, 199, -150, -94 }, // player_stone_plane_poof_big_0022
+    { 4, 1097, 1847, 251, 199, -157, -94 }, // player_stone_plane_poof_big_0023
+    { 5, 1223, 246, 246, 199, -154, -94 }, // player_stone_plane_poof_big_0024
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
     { 0, 2045, 2006, 1, 1, 0, 0 }, // (vacio)
+    { 5, 1336, 878, 219, 232, -111, -109 }, // death_card_mugshot_mermaid1
+    { 5, 222, 859, 219, 227, -111, -109 }, // death_card_mugshot_merdusa2
     { 19, 491, 1470, 558, 576, -296, -95 }, // mermaid_intro_0001
     { 16, 1271, 1489, 544, 555, -291, -97 }, // mermaid_intro_0002
     { 15, 2, 1498, 528, 548, -284, -102 }, // mermaid_intro_0003
@@ -3145,6 +3174,6 @@ static constexpr SpriteFrame frames[] = {
 enum Group { Always, Queen, Merdusa, Head, GROUPS };
 static constexpr int group_first[] = {0, 7, 28, 38};
 static constexpr int group_count[] = {7, 21, 10, 5};
-static constexpr uint8_t clip_group[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3};
-static constexpr float clip_scale[] = {1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 2.00633f, 1.00000f, 1.00000f, 2.00167f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f};
+static constexpr uint8_t clip_group[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3};
+static constexpr float clip_scale[] = {1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 2.00633f, 1.00000f, 1.00000f, 2.00167f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f, 1.00000f};
 }

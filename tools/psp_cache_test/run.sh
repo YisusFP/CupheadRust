@@ -14,7 +14,8 @@ mkdir "$work/src/platforms/psp"
 cp "$root"/platforms/psp/*.{h,cpp,inc} "$work/src/platforms/psp/"
 cp "$here/sim.cpp" "$work/src/platforms/psp/"
 python3 "$here/referencia.py" "$assets" "$work/run"
-cp "$assets"/*.lz4 "$assets"/isle_detail_*.bin "$work/run/assets/"
+cp "$assets"/*.lz4 "$work/run/assets/"
+cp "$assets"/isle_detail_*.bin "$work/run/assets/" 2>/dev/null || true
 cp "$assets"/*.bnd "$work/run/assets/" 2>/dev/null || true
 cp "$assets"/head_v2_*.gu "$assets"/atk_v1_*.gu "$work/run/assets/" 2>/dev/null || true
 cd "$work/src/platforms/psp"

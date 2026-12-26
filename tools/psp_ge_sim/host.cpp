@@ -51,7 +51,7 @@ void reloj(unsigned n){clk+=n;}
 bool psp_sync=true,psp_full_fonts=true;void anticipate_card(){}void anticipate_results(const GameState&){}
 bool lab_vfpu=false;int lab_margin=0;unsigned lab_tail=0;
 void gu_begin();void gu_draw(const GameState&);void gu_level(uint8_t);void gu_present(const char*,const char*,bool);void gu_character(bool);void gu_init();void cache_expand();void warm_tree_weapons();bool live_expand_level(unsigned);void gu_count_tick(unsigned);
-static void bajar(GameState&,int);extern "C" void clown_debug_hurt(GameState*,float);extern "C" void baroness_debug_hurt(GameState*,float);extern "C" void grim_debug_hurt(GameState*,float);extern "C" void bee_debug_hurt(GameState*,float);extern "C" void pirate_debug_hurt(GameState*,float);extern "C" void djimmi_debug_step(GameState*,float);extern "C" void wally_debug_step(GameState*,float);void gu_upcoming(const GameState*);
+static void bajar(GameState&,int);extern "C" void clown_debug_hurt(GameState*,float);extern "C" void baroness_debug_hurt(GameState*,float);extern "C" void grim_debug_hurt(GameState*,float);extern "C" void bee_debug_hurt(GameState*,float);extern "C" void pirate_debug_hurt(GameState*,float);extern "C" void mermaid_debug_hurt(GameState*,float);extern "C" void djimmi_debug_step(GameState*,float);extern "C" void wally_debug_step(GameState*,float);void gu_upcoming(const GameState*);
 static void drive(GameState&s,InputState&i,int f,unsigned m){
  if(m==1&&s.intro_state==INTRO_STATE_FIGHT&&s.level_id==1){if(s.enemy.hp>40)s.enemy.hp-=.35f;else if(f%4==0&&s.enemy.hp>1)s.enemy.hp-=.05f; if(s.devil.boss_state>=6&&!s.devil.underground){i.move_x=s.x>0?-1:1;if(fabsf(s.x)<30)i.move_x=0;i.jump_pressed=false;}}
  if(m==1&&s.level_id==5&&f>400){bajar(s,f);}
@@ -75,6 +75,13 @@ static void drive(GameState&s,InputState&i,int f,unsigned m){
   if(s.intro_state==INTRO_STATE_FIGHT){if(!total)total=s.enemy.hp;if(m==1&&!s.level_won)bee_debug_hurt(&s,total/100/60);}}
  if(s.level_id==LEVEL_PIRATE){ // Brineybeard: va y viene sin matar a las criaturas; unos 130 s de pelea, 45 de ellos con el barco.
   static float total=0;i.shoot_held=(f/600)%2;if(s.intro_state==INTRO_STATE_FIGHT){if(!total)total=s.enemy.hp;if(m==1&&!s.level_won)pirate_debug_hurt(&s,total/(s.enemy.hp<total*.22f?200:110)/60);}}
+ if(s.level_id==LEVEL_MERMAID){ // Cala Maria: unos 60 s de sirena, 35 de Medusacabeza y 30 de cabeza. BOMBAS=1 y ENCOGE=1, como con Wally.
+  static MermaidView v;if(!mermaid_view(&s,&v))return;static bool bombas=getenv("BOMBAS"),encoge=getenv("ENCOGE");static float total=0;
+  if(f==300&&bombas){game_set_plane_bomb(&s,1);game_switch_weapon(&s);}
+  i.move_x=v.plane.x>-250?-1:(f/110)%2?1:-1;i.move_y=v.stone>0?(f/8)%2:(f/70)%2?1:-1;i.jump_pressed=f%50==0;i.dash_held=encoge&&f%600>450;i.ex_pressed=f%400==0;i.shoot_held=(f/300)%3!=0;
+  if(!total)total=v.max_hp;const int form=v.head_act?2:v.merdusa_act?1:0;static const float dura[3][3]={{75,35,99},{60,35,30},{60,35,30}};
+  static const float parte[3][3]={{.65f,.35f,1},{.45f,.25f,.3f},{.4f,.3f,.3f}};const int d=s.difficulty<2?s.difficulty:2;
+  if(m==1&&!v.dead&&s.intro_state==INTRO_STATE_FIGHT&&v.queen_act!=5)mermaid_debug_hurt(&s,total*parte[d][form]/dura[d][form]/60);}
  if(m==1&&s.level_id==LEVEL_GRIM){ // Grim: 20 s en cada una de sus tres fases. Se mantiene sobre las nubes.
   static float vivo=0;static int fase=0;static GrimView v;if(grim_view(&s,&v)&&!v.dead){if(v.stage!=fase){fase=v.stage;vivo=0;}if((vivo+=1/60.f)>20&&f%6==0&&v.clip!=GRIM_SIDE_BURN&&v.clip!=GRIM_GROW&&v.dash_t<0)grim_debug_hurt(&s,12);}
   if(s.y<-200||s.x<-560||s.x>200){const GrimPiece*n=nullptr;for(int k=0;k<v.n_pieces;++k){auto&p=v.pieces[k];if(p.kind==GRIM_CLOUD&&p.x>-450&&p.x<100&&p.y<150&&(!n||p.x>n->x))n=&p;}if(n){s.x=n->x;s.y=n->y+90;}}
@@ -87,7 +94,7 @@ static void shot(const char*n){FILE*f=fopen(n,"wb");fprintf(f,"P6 480 272 255\n"
 int main(int c,char**a){
  if(c<5){puts("sim nivel cuadros cada salida [modo] [fotos]   (ver run.sh)");return 1;}if(chdir(getenv("CARPETA")?getenv("CARPETA"):"/home/claude/gsim/run"))return 1;
  int level=atoi(a[1]),frames=atoi(a[2]),every=atoi(a[3]);const char*out=a[4];nivelg=level;unsigned mode=c>5?atoi(a[5]):0;
- void(*init[])(GameState*,uint32_t)={psp_core_init,game_init_devil,game_init_slime,game_init_frogs,game_init_flower,game_init_blimp,game_init_forest,game_init_tree,0,0,0,0,game_init_clown,game_init_baroness,game_init_djimmi,game_init_wally,game_init_grim,game_init_bee,game_init_pirate};
+ void(*init[])(GameState*,uint32_t)={psp_core_init,game_init_devil,game_init_slime,game_init_frogs,game_init_flower,game_init_blimp,game_init_forest,game_init_tree,0,0,0,0,game_init_clown,game_init_baroness,game_init_djimmi,game_init_wally,game_init_grim,game_init_bee,game_init_pirate,0,0,0,game_init_mermaid};
  if(getenv("LIBRE"))libre=atoi(getenv("LIBRE"));
  static GameState s;init[level](&s,getenv("SEMILLA")?atoi(getenv("SEMILLA")):12345);if(s.level_id!=level){printf("nivel %d\n",s.level_id);return 1;}
  if(getenv("DIFICULTAD"))game_set_difficulty(&s,atoi(getenv("DIFICULTAD")));gu_upcoming(&s);
@@ -113,7 +120,7 @@ int main(int c,char**a){
      if(f+every>=frames||s.x>24500)printf("RESUMEN n%d cuadros %d: pantallas %.2f -> %.2f  quads %.0f -> %.0f  peor dif %d, px>3: %d\n",level,N,SB/N/130560,SA/N/130560,SR/N,SQ/N,MX,BG);k=c1;}
    if(getenv("HILDA")&&level==5){BlimpView v;blimp_view(&s,&v);static int la=-1,ma=-1,l1=-1;int m=v.moon_started?v.moon_anim:-1;if(v.lady_anim!=la||m!=ma||v.l1!=l1){printf("%d jefa %d luna %d nube %d hp %.0f miss %u copia\n",f,v.lady_anim,m,v.l1,v.hp,perf::frame.misses);la=v.lady_anim;ma=m;l1=v.l1;}}
    {extern unsigned hud_fallos();static FILE*mf=getenv("FALLOS")?fopen(getenv("FALLOS"),"w"):nullptr;if(mf){BlimpView v;blimp_view(&s,&v);fprintf(mf,"%d,%u,%u,%d,%d,%d\n",f,perf::frame.misses,hud_fallos(),v.lady_anim,v.moon_started?v.moon_anim:-1,v.l1);}}
-   ClownView cv={};if(level==12)clown_view(&s,&cv);static BaronessView bv;if(level==13)baroness_view(&s,&bv);static GrimView gv;if(level==16)grim_view(&s,&gv);DjimmiView dv={};if(level==14)djimmi_view(&s,&dv);static WallyView wv;if(level==15)wally_view(&s,&wv);static BeeView ev;if(level==17)bee_view(&s,&ev);static PirateView iv;if(level==18)pirate_view(&s,&iv);int ph=level==18?iv.boat_stage*1000+(iv.squid_stage?100:iv.shark_stage?200:iv.dogs[0].stage?300:0)+iv.pirate_clip+(iv.ko?10000:0):level==17?ev.phase*100+ev.queen_act+ev.plane_flight*1000:level==1?s.devil.boss_state:level==12?cv.stage:level==13?bv.stage*10+bv.boss_id+(bv.dead?100:0):level==14?dv.stage:level==15?wv.form*100+wv.clip+(wv.dead?1000:0):level==16?gv.stage*100+gv.clip+(gv.dead?1000:0):s.enemy.phase,sb=level==1?s.devil.sub_phase:0;
+   ClownView cv={};if(level==12)clown_view(&s,&cv);static BaronessView bv;if(level==13)baroness_view(&s,&bv);static GrimView gv;if(level==16)grim_view(&s,&gv);DjimmiView dv={};if(level==14)djimmi_view(&s,&dv);static WallyView wv;if(level==15)wally_view(&s,&wv);static BeeView ev;if(level==17)bee_view(&s,&ev);static PirateView iv;if(level==18)pirate_view(&s,&iv);static MermaidView mv;if(level==22)mermaid_view(&s,&mv);int ph=level==22?mv.head_act*10000+mv.merdusa_act*1000+mv.queen_act*100+mv.queen_phase:level==18?iv.boat_stage*1000+(iv.squid_stage?100:iv.shark_stage?200:iv.dogs[0].stage?300:0)+iv.pirate_clip+(iv.ko?10000:0):level==17?ev.phase*100+ev.queen_act+ev.plane_flight*1000:level==1?s.devil.boss_state:level==12?cv.stage:level==13?bv.stage*10+bv.boss_id+(bv.dead?100:0):level==14?dv.stage:level==15?wv.form*100+wv.clip+(wv.dead?1000:0):level==16?gv.stage*100+gv.clip+(gv.dead?1000:0):s.enemy.phase,sb=level==1?s.devil.sub_phase:0;
    if(keep)fprintf(csv,"%d,%.0f,%d,%d,%u,%u,%u,%u,%u,%u,%u\n",f,s.x,ph,sb,k.px,k.empty,k.opaque,k.noblend,k.texblocks,k.sprites,k.calls);
    if(f%every==0){for(int y=0;y<272;y++)fwrite(fb[y],4,480,raw);}
    if(getenv("ESTADOS")&&keep){snprintf(p,200,"%s_%05d.bin",out,f);FILE*t=fopen(p,"wb");fwrite(&s,1,sizeof s,t);fclose(t);}

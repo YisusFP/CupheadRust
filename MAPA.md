@@ -3158,3 +3158,10 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `shared/render_mermaid_things.h` — caballito, tortuga, peces globo, proyectiles y efectos.
 - `shared/render_mermaid_fx.h` — lo que salta y se apaga: salpicaduras, pedazos de anguila, burbujas, impactos del chorro y avion de piedra.
 - `platforms/pc/mermaid_assets.cpp` — carga y descarga de los atlas por fase.
+- `shared/render_mermaid_card.h` — tarjeta de derrota: cara, frase y marcas de cada forma.
+- `shared/mermaid_art.h` — elige las hojas de Cala Maria: las de PC o las de PSP.
+- `platforms/pc/mermaid_audio.h` — eventos y bucles de Cala Maria, comunes a PC y PSP.
+- `platforms/psp/pack_mermaid.py` — rehace las hojas de Cala Maria para PSP, ordenadas por forma y sin lo que tapan el agua o el borde. Escribe `mermaid_*.gu`, `mermaid.tab` y `mermaid_sheets.h`.
+- `platforms/psp/mermaid_sheets.h` — generado por `pack_mermaid.py`: clips, coral y dónde está cada tabla en `mermaid.tab`.
+- `platforms/psp/mermaid_stage.h` — Cala Maria en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
+- `platforms/psp/mermaid_voices.h` — generado por `pack_sfx.py`: qué clips de `fight22.bin` toca cada sonido.

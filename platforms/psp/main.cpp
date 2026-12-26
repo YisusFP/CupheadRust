@@ -208,13 +208,14 @@ static const Fight fights[]={
     {"Rumor Honeybottoms","bee",game_init_bee},
     {"Wally Warbles","wally",game_init_wally},
     {"Captain Brineybeard","pirate",game_init_pirate},
+    {"Cala Maria","mermaid",game_init_mermaid},
 };
 #include "quick_setup.h"
 // Lo que ofrece la practica. Los demas numeros de `fights` los pide la campana (campaign.cpp).
-constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,16,14,15,17};
+constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,16,14,15,17,18};
 constexpr int total=sizeof(listed)/sizeof(*listed);
 constexpr bool run_gun(int choice){return choice==6 || choice==7;}
-constexpr bool in_plane(int choice){return choice==4 || choice==13 || choice==16;}
+constexpr bool in_plane(int choice){return choice==4 || choice==13 || choice==16 || choice==18;}
 static GameState state;
 #include "power_lab.h"
 #include "psp_options.h"
@@ -273,7 +274,8 @@ static void menu_frame(int choice) {
     char title[768];
     int n=snprintf(title,sizeof title,"\n\n     PRACTICA   /   SIN GUARDAR\n\n");
     auto row=[&](bool on,const char* label,const char* value){
-        n+=snprintf(title+n,sizeof title-n,"     %c  %-21s %s\n\n",on?'>':' ',label,value);
+        // La lista de niveles ya no cabe a doble espacio: las lineas de abajo pisaban a las primeras.
+        n+=snprintf(title+n,sizeof title-n,setupOpen?"     %c  %-21s %s\n\n":"     %c  %-21s %s\n",on?'>':' ',label,value);
     };
     if(!setupOpen){
         for(int i:listed)row(choice==i,fights[i].name,run_gun(i)?"Run & Gun":"");
@@ -299,7 +301,7 @@ static void menu_frame(int choice) {
     if(tape::armed==tape::Replay)status="Repeticion: equipo automatico";
     if(tape::armed==tape::Capture)status="Grabacion preparada";
 #endif
-    snprintf(title+n,sizeof title-n,"     %s\n     %s\n     O Volver    L + R + START Ajustes PSP",
+    snprintf(title+n,sizeof title-n,"\n     %s\n     %s\n     O Volver    L + R + START Ajustes PSP",
         status,setupOpen?"Izq/Der Cambiar   X Elegir   Triangulo Reiniciar":"Arriba / Abajo     X Configurar");
     gu_present(title,nullptr);
 }
