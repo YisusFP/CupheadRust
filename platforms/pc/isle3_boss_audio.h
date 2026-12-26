@@ -2,6 +2,7 @@
 #include "audio_internal.h"
 #include "isle3_boss_sfx.h"
 #include "pirate_audio.h"
+#include "robot_audio.h"
 #include <bitset>
 #include <cmath>
 
@@ -49,8 +50,6 @@ struct Memory
     float time = -1;
     Mask loops;
     bool dead = false;
-    float armsAt = 0;
-    bool heartCracked = false;
     bool angelVoicePending = false;
     int cursor[LEVEL_TRAIN - LEVEL_PIRATE + 1][80] = {};
     const Group *groups = nullptr;
@@ -118,51 +117,12 @@ struct Memory
 
     void kahl(Events &e, const RobotView &a, const RobotView &b, const GameState &s)
     {
-        using namespace robot;
         select(robot::groups, robot::takes);
-        Sample<RobotView> p{a,b};
-        e.cue(Intro,time < 0);
-        e.cue(VocalsLaugh,crosses(time,s.world_time,INTRO_CARD_START+.17f) || (b.laser_on && !a.laser_on));
-        e.cue(RaygunCharge,b.laser_warn && !a.laser_warn);
-        e.cue(RaygunShoot,b.laser_on && !a.laser_on);
-        e.cue(HeadAntennaeDestroyed,a.head_alive && !b.head_alive);
-        e.cue(UpperChestPortDestroyed,a.chest_alive && !b.chest_alive);
-        e.cue(LowerChestPortDestroyed,a.hatch_alive && !b.hatch_alive);
-        e.cue(VocalsAngry,a.stage == 0 && (a.head_alive>b.head_alive || a.chest_alive>b.chest_alive || a.hatch_alive>b.hatch_alive));
-        e.cue(HeadShoot,p.added(1) || p.added(2));
-        e.cue(ShotbotShoot,p.added(6));
-        // La trayectoria normal termina por encima del borde superior.
-        e.cue(ShotbotDeath,b.stage==0 && p.lost(6) &&
-              !count(a,6,[](const RobotPiece &x){return x.y>440.f;}));
-        e.cue(BombbotDeath,p.added(5));
-        e.cue(OrbSparkStart,p.added(7));
-        e.loop(OrbSparkLoop,p.number(8)>0);
-        e.cue(OrbDeath,p.lost(7));
-        if (a.arms != b.arms) armsAt=s.world_time;
-        e.cue(ArmsExtendAppear,b.arms == 1 && a.arms != 1);
-        e.cue(ArmsExtendAcross,b.arms == 1 && crosses(time,s.world_time,armsAt+.5f));
-        e.cue(ArmsHandShoot,p.added(3));
-        e.cue(ArmsExtendBack,a.arms == 1 && b.arms != 1);
-        e.cue(MagnetArmsStart,b.arms == 2 && a.arms != 2);
-        e.loop(MagnetArmsLoop,b.arms == 2);
-        e.cue(MagnetArmsEnd,a.arms == 2 && b.arms != 2);
-        e.cue(HeartSpringOut,b.heart_out && !a.heart_out);
-        // LevelProperties.Heart cambia al 35%. La barra incluye las fases siguientes.
-        const float heartHP = s.difficulty==0 ? 500.f : s.difficulty==1 ? 225.f : 300.f;
-        const float partsHP = s.difficulty==0 ? 750.f : s.difficulty==1 ? 450.f : 540.f;
-        if (b.heart_out && !heartCracked && s.enemy.max_hp-s.enemy.hp >= partsHP+.65f*heartHP)
-        {
-            heartCracked = true;
-            e.cue(HeartSpringCracked);
-        }
-        e.cue(HeartSpringDestroyed,a.stage == 0 && b.stage == 1);
-        e.cue(Headspin,b.heli_on && !a.heli_on);
-        e.cue(HeadTransform,b.stage == 3 && a.stage != 3);
-        const bool gem=b.stage == 3 && (b.inventor_step == 3 || b.inventor_step == 4);
-        e.cue(DiamondAttackStart,gem && !loops[DiamondAttackLoop]);
-        e.loop(DiamondAttackLoop,gem);
-        e.cue(DiamondAttackEnd,!gem && loops[DiamondAttackLoop] && !s.level_won);
-        e.cue(VocalsDying,s.level_won && !dead);
+        const auto heard = robot_audio::listen(a, b, time < 0, time, s.world_time);
+        const auto mask = [](uint64_t bits) { return Mask(static_cast<unsigned long long>(bits)); };
+        e.play |= mask(heard.play);
+        e.loops |= mask(heard.loops);
+        e.stop |= mask(heard.stop);
     }
 
     void stageplay(Events &e, const SallyView &a, const SallyView &b)
@@ -336,8 +296,6 @@ struct Memory
             loops.reset();
             shrunk = false;
             psfx = 0;
-            armsAt = 0;
-            heartCracked = false;
             angelVoicePending = false;
         }
         if (level < LEVEL_PIRATE || level > LEVEL_TRAIN || bank.isle3_sound_level != level) return e;
@@ -361,7 +319,7 @@ struct Memory
             sample<MouseView>(s,mouse_view,[&](auto &a,auto &b){werner(e,a,b); won |= b.dead!=0;});
             break;
         case LEVEL_ROBOT:
-            sample<RobotView>(s,robot_view,[&](auto &a,auto &b){kahl(e,a,b,s);});
+            sample<RobotView>(s,robot_view,[&](auto &a,auto &b){kahl(e,a,b,s); won |= b.dead_t!=0;});
             break;
         case LEVEL_SALLY:
             sample<SallyView>(s,sally_view,[&](auto &a,auto &b){stageplay(e,a,b); won |= b.dead!=0;});

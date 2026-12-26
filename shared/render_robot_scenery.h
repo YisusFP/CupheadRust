@@ -26,16 +26,6 @@ inline void scroll(const isle2::Art &b, const Scroller &s)
     }
 }
 
-inline float chance(uint32_t n)
-{
-    n = (n ^ 61u) ^ (n >> 16);
-    n *= 9u;
-    n ^= n >> 4;
-    n *= 0x27d4eb2du;
-    n ^= n >> 15;
-    return float(n >> 8) / 16777216.f;
-}
-
 // La fila es una cinta que se repite cada `N` sprites: la misma para el mismo instante.
 inline void spawn(const isle2::Art &b, const Spawner &s)
 {

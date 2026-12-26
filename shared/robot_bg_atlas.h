@@ -3,7 +3,7 @@
 // tools/pack_robot_atlas.py
 namespace robot_bg {
 constexpr int pages = 1;
-enum Clip { Sky, Clouds4, Clouds3, Clouds2, Clouds1, Hills, Fence, FarFog, CraneFront, MauveFog, MidPiles, FgCrane, FarCity, MidCity, CloseCity, CraneBack, Junk, FgFog, FgMisc };
+enum Clip { Sky, Clouds4, Clouds3, Clouds2, Clouds1, Hills, Fence, FarFog, CraneFront, MauveFog, MidPiles, FgCrane, FarCity, MidCity, CloseCity, CraneBack, Junk, FgFog, FgMisc, Portrait };
 static constexpr SpriteAnimDef clips[] = {
     {0, 1, 12.00000f, true}, // Sky
     {1, 1, 12.00000f, true}, // Clouds4
@@ -24,6 +24,7 @@ static constexpr SpriteAnimDef clips[] = {
     {25, 6, 12.00000f, true}, // Junk
     {31, 2, 12.00000f, true}, // FgFog
     {33, 8, 12.00000f, true}, // FgMisc
+    {41, 3, 12.00000f, true}, // Portrait
 };
 static constexpr SpriteFrame frames[] = {
     { 0, 1488, 1382, 1444, 494, -722, -247 }, // robot_bg_sky_0001
@@ -67,10 +68,13 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1388, 3896, 674, 190, -337, -190 }, // robot_fg_fence_a
     { 0, 3945, 652, 80, 140, -40, -140 }, // robot_fg_plant_a
     { 0, 3945, 501, 84, 149, -42, -149 }, // robot_fg_plant_b
+    { 0, 2639, 1878, 221, 219, -112, -111 }, // death_card_mugshot_robot1
+    { 0, 1536, 3376, 221, 219, -112, -111 }, // death_card_mugshot_robot2
+    { 0, 1563, 3597, 221, 219, -112, -111 }, // death_card_mugshot_robot3scientist
 };
 enum Group { Scenery, GROUPS };
 static constexpr int group_first[] = {0};
 static constexpr int group_count[] = {1};
-static constexpr uint8_t clip_group[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-static constexpr float clip_scale[] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 2.0f, 1.0f, 2.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 2.0f, 1.0f};
+static constexpr uint8_t clip_group[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+static constexpr float clip_scale[] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 2.0f, 1.0f, 2.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 2.0f, 1.0f, 1.0f};
 }

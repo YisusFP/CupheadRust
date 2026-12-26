@@ -2,11 +2,12 @@
 
 Los clips salen de los .anim (tiempos y cuadros en blanco tal cual). Los sprites van en SpriteAtlas
 (`m_RD.texture` vacio en el export), asi que las imagenes se leen con UnityPy de los bundles
-`atlas_robotlevel`, `atlas_robotlevel_hq`, `atlas_explosion_boss_death` y los del avion (`atlas_player*`).
-Uso: CUPHEAD_UNITY_ROOT=<export>/ExportedProject PNG2QOI=<png2qoi> python3 tools/pack_robot_atlas.py
+`atlas_robotlevel*`, `atlas_explosion_boss_death`, `atlas_mugshots` y los del avion (`atlas_player*`).
+Uso: CUPHEAD_UNITY_ROOT=<export>/ExportedProject PNG2QOI=<png2qoi> python3 tools/pack_robot_atlas.py [fondo]
 """
 import os
 import re
+import sys
 from pathlib import Path
 
 import unity_extract
@@ -24,9 +25,9 @@ from PIL import Image  # noqa: E402
 from pack_isle2 import BLANK, Atlas  # noqa: E402
 
 BUNDLES = ('atlas_robotlevel', 'atlas_robotlevel_hq', 'atlas_explosion_boss_death', 'atlas_playerplane',
-           'atlas_playerplanedust', 'atlas_playerfx', 'atlas_player')
-PREFIXES = (r'((top_|back_)?robot_|inventor_|(red|blue|pink)_gem|boss_explosion|junkyard_|'
-            r'ch_schmup|ch_shmup|shmup_|schmup_puff|player_schmup|plane_hit|cuphead|weapon_)')
+           'atlas_playerplanedust', 'atlas_playerfx', 'atlas_player', 'atlas_mugshots')
+PREFIXES = (r'((top_|back_)?robot_|inventor_|(low|top)_hatch|(red|blue|pink)_gem|boss_explosion|junkyard_|'
+            r'ch_schmup|ch_shmup|shmup_|schmup_puff|player_schmup|plane_hit|cuphead|weapon)')
 # Sprites grandes y difusos (haz del laser, nieblas): a media resolucion, `clip_scale` los amplia.
 HALF = r'robot_ph1_raygun_beam_\d+|robot_bg_far_fog|robot_fg_fog_[ab]|robot_fg_mauve_fog'
 
@@ -72,7 +73,8 @@ class RobotAtlas(Atlas):
                 packed = sprite.m_SpriteAtlas.read().m_RenderDataMap
                 data = next(value for key, value in packed if key == sprite.m_RenderDataKey)
             area, offset = data.textureRect, data.textureRectOffset
-            scale = 1.0 / sprite.m_PixelsToUnits
+            # las caras de la tarjeta de derrota se dibujan a su tamano en pixeles
+            scale = 1.0 if name.startswith('death_card_') else 1.0 / sprite.m_PixelsToUnits
             left = (offset.x - pivot.x * rect.width) * scale
             top = (offset.y + area.height - pivot.y * rect.height) * scale
             if re.fullmatch(self.half, name):
@@ -114,6 +116,8 @@ def actors():
         ('MagnetPop', 'weapon_bomb_ex_die_a', 'Cuphead'),
         *[('MagnetTrail' + x.upper(), 'weapon_bomb_ex_trail_' + x) for x in 'abcdef'],
     ])
+    a.clips('anim_player_plane_weapon_peashot_', [
+        ('ExSpark', 'ex_spark'), ('SmallDeathA', 'shrunk_death_a'), ('SmallDeathB', 'shrunk_death_b')])
     a.clips('anim_weapon_bomb_', [('PlaneBomb', 'cuphead'), ('Blast', 'explosion', ''), ('BlastDust', 'explosion', 'Bottom')])
     a.add('GrowFx', [f'player_schmup_morph_fx_grow_{i:04}' for i in range(1, 5)], 24)
     a.add('HitDust', [f'plane_hit_fx_{i:04}' for i in range(1, 12)], 24)
@@ -171,6 +175,9 @@ def actors():
     clip('HeartBreak', 'heartbreak_loop')
     clip('DeathDance', 'death_dance')
     clip('DeathFall', 'death_fall')
+    clip('HeliSmall', 'helihead_spin_small')  # la cabeza sale volando por detras mientras el robot se desploma
+    a.add('HitTop', ['top_hatch_damage'])  # `damageEffect` del pecho y de la escotilla
+    a.add('HitLow', ['low_hatch_damage'])
     clip('Magnet', 'magnet_arms')
     clip('MagnetLines', 'magnet_lines', 'Line_Effect')
     clip('TwistEnter', 'twist_arms_enter')
@@ -188,6 +195,8 @@ def actors():
     clip('OrbTop', 'orb_idle', 'Top')
     clip('OrbPinkBack', 'orb_idle', 'Bottom/BottomPink')
     clip('OrbPinkTop', 'orb_idle', 'Top/TopPink')
+    clip('SparkTopIn', 'orb_sparks_start', 'Top/TopSpark')
+    clip('SparkBtmIn', 'orb_sparks_start', 'Bottom/BottomSpark')
     clip('SparkTop', 'orb_sparks', 'Top/TopSpark')
     clip('SparkBtm', 'orb_sparks', 'Bottom/BottomSpark')
     clip('OrbLaserIn', 'orb_laser_start', 'Lasers/Laser')
@@ -253,9 +262,12 @@ def scenery():
         a.add(key, [name])
     for key, names in SPAWNERS:
         a.add(key, names)
+    # Tarjeta de derrota: una cara por fase (`RobotLevel.BossPortrait`). 100 pixeles por unidad.
+    a.add('Portrait', ['death_card_mugshot_' + n for n in ('robot1', 'robot2', 'robot3scientist')])
     a.emit_scaled(bg=True)
 
 
 if __name__ == '__main__':
-    actors()
+    if 'fondo' not in sys.argv:  # `fondo` como argumento: solo el escenario
+        actors()
     scenery()

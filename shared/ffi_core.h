@@ -2089,7 +2089,7 @@ struct RobotPiece
     uint8_t kind;
     uint8_t pink;
     uint8_t variant;
-    uint8_t _pad;
+    uint8_t extra;
     float x;
     float y;
     float deg;

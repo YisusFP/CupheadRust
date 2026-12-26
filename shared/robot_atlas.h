@@ -3,7 +3,7 @@
 // tools/pack_robot_atlas.py
 namespace robot_art {
 constexpr int pages = 29;
-enum Clip { SmokeA, SmokeB, PuffA, PuffB, PuffC, ShrinkFx, PlaneMagnet, MagnetZap, MagnetPop, MagnetTrailA, MagnetTrailB, MagnetTrailC, MagnetTrailD, MagnetTrailE, MagnetTrailF, PlaneBomb, Blast, BlastDust, GrowFx, HitDust, HitSpark, ParrySpark, Bomb, BombBlast, BoilA, BoilB, Ignition, GumHold, IntroEnd, Gum, ManBrow, ManHide, WalkWaist, WalkTorso, WalkTorsoTop, WalkHose, WalkHead, WalkHeadTop, FrWalk, FrTrans, FrPanic, FrExtend, FrSlow, FrFast, BkWalk, BkTrans, BkPanic, BkExtend, BkSlow, BkFast, PortIdle, PortClose, PortOpen, PortDamTop, PortDam, HatchOpen, HatchClose, HatchA, HatchB, HatchC, HatchDamTop, HatchDam, HeadAngry, HeadTrans, HeadIdle, HeadShoot, HeadDeath, CannonSmoke, CannonSmokeBack, BeamCharge, BeamWarnStart, BeamWarn, BeamStart, Beam, BeamFade, HeartIntro, Heart, HeartBreak, DeathDance, DeathFall, Magnet, MagnetLines, TwistEnter, TwistExit, TwistShootA, TwistShootB, TwistyShot, Bolt, Nut, Bot, BotPoof, BotPieceA, BotPieceB, BotPieceC, OrbBack, OrbTop, OrbPinkBack, OrbPinkTop, SparkTop, SparkBtm, OrbLaserIn, OrbLaser, OrbLaserB, OrbLaserOut, Heli, InvIntro, InvEyeSpin, InvPause, InvIntroEnd, InvIdle, InvAttack, RedStart, RedEnd, RedGem, RedFxIntro, RedFxLoop, RedFxEnd, BlueStart, BlueEnd, BlueGem, BlueFxIntro, BlueFxLoop, BlueFxEnd, ShotRed, ShotBlue, ShotPink, InvDeath, InvDeathGem, InvDeathLoop, Wall, WallFlame, WallZap };
+enum Clip { SmokeA, SmokeB, PuffA, PuffB, PuffC, ShrinkFx, PlaneMagnet, MagnetZap, MagnetPop, MagnetTrailA, MagnetTrailB, MagnetTrailC, MagnetTrailD, MagnetTrailE, MagnetTrailF, ExSpark, SmallDeathA, SmallDeathB, PlaneBomb, Blast, BlastDust, GrowFx, HitDust, HitSpark, ParrySpark, Bomb, BombBlast, BoilA, BoilB, Ignition, GumHold, IntroEnd, Gum, ManBrow, ManHide, WalkWaist, WalkTorso, WalkTorsoTop, WalkHose, WalkHead, WalkHeadTop, FrWalk, FrTrans, FrPanic, FrExtend, FrSlow, FrFast, BkWalk, BkTrans, BkPanic, BkExtend, BkSlow, BkFast, PortIdle, PortClose, PortOpen, PortDamTop, PortDam, HatchOpen, HatchClose, HatchA, HatchB, HatchC, HatchDamTop, HatchDam, HeadAngry, HeadTrans, HeadIdle, HeadShoot, HeadDeath, CannonSmoke, CannonSmokeBack, BeamCharge, BeamWarnStart, BeamWarn, BeamStart, Beam, BeamFade, HeartIntro, Heart, HeartBreak, DeathDance, DeathFall, HeliSmall, HitTop, HitLow, Magnet, MagnetLines, TwistEnter, TwistExit, TwistShootA, TwistShootB, TwistyShot, Bolt, Nut, Bot, BotPoof, BotPieceA, BotPieceB, BotPieceC, OrbBack, OrbTop, OrbPinkBack, OrbPinkTop, SparkTopIn, SparkBtmIn, SparkTop, SparkBtm, OrbLaserIn, OrbLaser, OrbLaserB, OrbLaserOut, Heli, InvIntro, InvEyeSpin, InvPause, InvIntroEnd, InvIdle, InvAttack, RedStart, RedEnd, RedGem, RedFxIntro, RedFxLoop, RedFxEnd, BlueStart, BlueEnd, BlueGem, BlueFxIntro, BlueFxLoop, BlueFxEnd, ShotRed, ShotBlue, ShotPink, InvDeath, InvDeathGem, InvDeathLoop, Wall, WallFlame, WallZap };
 static constexpr SpriteAnimDef clips[] = {
     {0, 21, 24.00000f, true}, // SmokeA
     {21, 18, 24.00000f, true}, // SmokeB
@@ -20,156 +20,164 @@ static constexpr SpriteAnimDef clips[] = {
     {176, 14, 24.00000f, false}, // MagnetTrailD
     {190, 17, 24.00000f, false}, // MagnetTrailE
     {207, 16, 24.00000f, false}, // MagnetTrailF
-    {223, 7, 24.00000f, true}, // PlaneBomb
-    {230, 14, 24.00000f, true}, // Blast
-    {244, 14, 24.00000f, true}, // BlastDust
-    {258, 4, 24.00000f, true}, // GrowFx
-    {262, 11, 24.00000f, true}, // HitDust
-    {273, 9, 24.00000f, true}, // HitSpark
-    {282, 9, 24.00000f, true}, // ParrySpark
-    {291, 4, 24.00000f, true}, // Bomb
-    {295, 15, 24.00000f, false}, // BombBlast
-    {310, 3, 12.00000f, true}, // BoilA
-    {313, 3, 12.00000f, true}, // BoilB
-    {316, 11, 24.00000f, false}, // Ignition
-    {327, 3, 12.00000f, true}, // GumHold
-    {330, 4, 24.00000f, false}, // IntroEnd
-    {334, 16, 24.00000f, true}, // Gum
-    {350, 28, 24.00000f, true}, // ManBrow
-    {378, 5, 24.00000f, true}, // ManHide
-    {383, 3, 12.00000f, true}, // WalkWaist
-    {386, 24, 24.00000f, true}, // WalkTorso
-    {410, 24, 24.00000f, true}, // WalkTorsoTop
-    {434, 24, 24.00000f, true}, // WalkHose
-    {458, 24, 24.00000f, true}, // WalkHead
-    {482, 24, 24.00000f, true}, // WalkHeadTop
-    {506, 24, 24.00000f, true}, // FrWalk
-    {530, 3, 24.00000f, true}, // FrTrans
-    {533, 48, 24.00000f, true}, // FrPanic
-    {581, 8, 24.00000f, true}, // FrExtend
-    {589, 8, 24.00000f, true}, // FrSlow
-    {597, 4, 24.00000f, true}, // FrFast
-    {601, 24, 24.00000f, true}, // BkWalk
-    {625, 3, 24.00000f, true}, // BkTrans
-    {628, 48, 24.00000f, true}, // BkPanic
-    {676, 8, 24.00000f, true}, // BkExtend
-    {684, 8, 24.00000f, true}, // BkSlow
-    {692, 4, 24.00000f, true}, // BkFast
-    {696, 24, 24.00000f, true}, // PortIdle
-    {720, 5, 24.00000f, false}, // PortClose
-    {725, 7, 24.00000f, false}, // PortOpen
-    {732, 24, 24.00000f, true}, // PortDamTop
-    {756, 24, 24.00000f, true}, // PortDam
-    {780, 7, 24.00000f, false}, // HatchOpen
-    {787, 7, 24.00000f, false}, // HatchClose
-    {794, 24, 24.00000f, true}, // HatchA
-    {818, 24, 24.00000f, true}, // HatchB
-    {842, 24, 24.00000f, true}, // HatchC
-    {866, 24, 24.00000f, true}, // HatchDamTop
-    {890, 24, 24.00000f, true}, // HatchDam
-    {914, 35, 24.00000f, true}, // HeadAngry
-    {949, 7, 24.00000f, true}, // HeadTrans
-    {956, 12, 24.00000f, true}, // HeadIdle
-    {968, 10, 24.00000f, true}, // HeadShoot
-    {978, 5, 24.00000f, true}, // HeadDeath
-    {983, 18, 24.00000f, true}, // CannonSmoke
-    {1001, 18, 24.00000f, true}, // CannonSmokeBack
-    {1019, 12, 24.00000f, true}, // BeamCharge
-    {1031, 6, 24.00000f, true}, // BeamWarnStart
-    {1037, 3, 24.00000f, true}, // BeamWarn
-    {1040, 3, 24.00000f, true}, // BeamStart
-    {1043, 24, 24.00000f, true}, // Beam
-    {1067, 24, 24.00000f, true}, // BeamFade
-    {1091, 24, 24.00000f, true}, // HeartIntro
-    {1115, 24, 24.00000f, true}, // Heart
-    {1139, 24, 24.00000f, true}, // HeartBreak
-    {1163, 4, 24.00000f, true}, // DeathDance
-    {1167, 14, 24.00000f, false}, // DeathFall
-    {1181, 17, 24.00000f, true}, // Magnet
-    {1198, 12, 24.00000f, true}, // MagnetLines
-    {1210, 16, 24.00000f, true}, // TwistEnter
-    {1226, 16, 24.00000f, true}, // TwistExit
-    {1242, 6, 24.00000f, true}, // TwistShootA
-    {1248, 6, 24.00000f, true}, // TwistShootB
-    {1254, 6, 24.00000f, true}, // TwistyShot
-    {1260, 16, 24.00000f, true}, // Bolt
-    {1276, 8, 24.00000f, true}, // Nut
-    {1284, 8, 24.00000f, true}, // Bot
-    {1292, 17, 24.00000f, true}, // BotPoof
-    {1309, 8, 24.00000f, true}, // BotPieceA
-    {1317, 8, 24.00000f, true}, // BotPieceB
-    {1325, 8, 24.00000f, true}, // BotPieceC
-    {1333, 16, 24.00000f, true}, // OrbBack
-    {1349, 16, 24.00000f, true}, // OrbTop
-    {1365, 16, 24.00000f, true}, // OrbPinkBack
-    {1381, 16, 24.00000f, true}, // OrbPinkTop
-    {1397, 4, 24.00000f, true}, // SparkTop
-    {1401, 4, 24.00000f, true}, // SparkBtm
-    {1405, 4, 24.00000f, true}, // OrbLaserIn
-    {1409, 8, 24.00000f, true}, // OrbLaser
-    {1417, 8, 24.00000f, true}, // OrbLaserB
-    {1425, 3, 24.00000f, true}, // OrbLaserOut
-    {1428, 16, 24.00000f, true}, // Heli
-    {1444, 6, 24.00000f, true}, // InvIntro
-    {1450, 14, 24.00000f, true}, // InvEyeSpin
-    {1464, 6, 24.00000f, true}, // InvPause
-    {1470, 4, 24.00000f, true}, // InvIntroEnd
-    {1474, 16, 24.00000f, true}, // InvIdle
-    {1490, 16, 24.00000f, true}, // InvAttack
-    {1506, 9, 24.00000f, true}, // RedStart
-    {1515, 9, 24.00000f, true}, // RedEnd
-    {1524, 8, 24.00000f, true}, // RedGem
-    {1532, 3, 24.00000f, false}, // RedFxIntro
-    {1535, 16, 24.00000f, true}, // RedFxLoop
-    {1551, 5, 24.00000f, false}, // RedFxEnd
-    {1556, 9, 24.00000f, true}, // BlueStart
-    {1565, 9, 24.00000f, true}, // BlueEnd
-    {1574, 8, 24.00000f, true}, // BlueGem
-    {1582, 3, 24.00000f, false}, // BlueFxIntro
-    {1585, 16, 24.00000f, true}, // BlueFxLoop
-    {1601, 5, 24.00000f, false}, // BlueFxEnd
-    {1606, 20, 24.00000f, true}, // ShotRed
-    {1626, 20, 24.00000f, true}, // ShotBlue
-    {1646, 20, 24.00000f, true}, // ShotPink
-    {1666, 24, 24.00000f, false}, // InvDeath
-    {1690, 24, 24.00000f, false}, // InvDeathGem
-    {1714, 7, 24.00000f, true}, // InvDeathLoop
-    {1721, 18, 24.00000f, true}, // Wall
-    {1739, 18, 24.00000f, true}, // WallFlame
-    {1757, 18, 24.00000f, true}, // WallZap
+    {223, 15, 24.00000f, false}, // ExSpark
+    {238, 4, 24.00000f, true}, // SmallDeathA
+    {242, 4, 24.00000f, true}, // SmallDeathB
+    {246, 7, 24.00000f, true}, // PlaneBomb
+    {253, 14, 24.00000f, true}, // Blast
+    {267, 14, 24.00000f, true}, // BlastDust
+    {281, 4, 24.00000f, true}, // GrowFx
+    {285, 11, 24.00000f, true}, // HitDust
+    {296, 9, 24.00000f, true}, // HitSpark
+    {305, 9, 24.00000f, true}, // ParrySpark
+    {314, 4, 24.00000f, true}, // Bomb
+    {318, 15, 24.00000f, false}, // BombBlast
+    {333, 3, 12.00000f, true}, // BoilA
+    {336, 3, 12.00000f, true}, // BoilB
+    {339, 11, 24.00000f, false}, // Ignition
+    {350, 3, 12.00000f, true}, // GumHold
+    {353, 4, 24.00000f, false}, // IntroEnd
+    {357, 16, 24.00000f, true}, // Gum
+    {373, 28, 24.00000f, true}, // ManBrow
+    {401, 5, 24.00000f, true}, // ManHide
+    {406, 3, 12.00000f, true}, // WalkWaist
+    {409, 24, 24.00000f, true}, // WalkTorso
+    {433, 24, 24.00000f, true}, // WalkTorsoTop
+    {457, 24, 24.00000f, true}, // WalkHose
+    {481, 24, 24.00000f, true}, // WalkHead
+    {505, 24, 24.00000f, true}, // WalkHeadTop
+    {529, 24, 24.00000f, true}, // FrWalk
+    {553, 3, 24.00000f, true}, // FrTrans
+    {556, 48, 24.00000f, true}, // FrPanic
+    {604, 8, 24.00000f, true}, // FrExtend
+    {612, 8, 24.00000f, true}, // FrSlow
+    {620, 4, 24.00000f, true}, // FrFast
+    {624, 24, 24.00000f, true}, // BkWalk
+    {648, 3, 24.00000f, true}, // BkTrans
+    {651, 48, 24.00000f, true}, // BkPanic
+    {699, 8, 24.00000f, true}, // BkExtend
+    {707, 8, 24.00000f, true}, // BkSlow
+    {715, 4, 24.00000f, true}, // BkFast
+    {719, 24, 24.00000f, true}, // PortIdle
+    {743, 5, 24.00000f, false}, // PortClose
+    {748, 7, 24.00000f, false}, // PortOpen
+    {755, 24, 24.00000f, true}, // PortDamTop
+    {779, 24, 24.00000f, true}, // PortDam
+    {803, 7, 24.00000f, false}, // HatchOpen
+    {810, 7, 24.00000f, false}, // HatchClose
+    {817, 24, 24.00000f, true}, // HatchA
+    {841, 24, 24.00000f, true}, // HatchB
+    {865, 24, 24.00000f, true}, // HatchC
+    {889, 24, 24.00000f, true}, // HatchDamTop
+    {913, 24, 24.00000f, true}, // HatchDam
+    {937, 35, 24.00000f, true}, // HeadAngry
+    {972, 7, 24.00000f, true}, // HeadTrans
+    {979, 12, 24.00000f, true}, // HeadIdle
+    {991, 10, 24.00000f, true}, // HeadShoot
+    {1001, 5, 24.00000f, true}, // HeadDeath
+    {1006, 18, 24.00000f, true}, // CannonSmoke
+    {1024, 18, 24.00000f, true}, // CannonSmokeBack
+    {1042, 12, 24.00000f, true}, // BeamCharge
+    {1054, 6, 24.00000f, true}, // BeamWarnStart
+    {1060, 3, 24.00000f, true}, // BeamWarn
+    {1063, 3, 24.00000f, true}, // BeamStart
+    {1066, 24, 24.00000f, true}, // Beam
+    {1090, 24, 24.00000f, true}, // BeamFade
+    {1114, 24, 24.00000f, true}, // HeartIntro
+    {1138, 24, 24.00000f, true}, // Heart
+    {1162, 24, 24.00000f, true}, // HeartBreak
+    {1186, 4, 24.00000f, true}, // DeathDance
+    {1190, 14, 24.00000f, false}, // DeathFall
+    {1204, 16, 24.00000f, true}, // HeliSmall
+    {1220, 1, 12.00000f, true}, // HitTop
+    {1221, 1, 12.00000f, true}, // HitLow
+    {1222, 17, 24.00000f, true}, // Magnet
+    {1239, 12, 24.00000f, true}, // MagnetLines
+    {1251, 16, 24.00000f, true}, // TwistEnter
+    {1267, 16, 24.00000f, true}, // TwistExit
+    {1283, 6, 24.00000f, true}, // TwistShootA
+    {1289, 6, 24.00000f, true}, // TwistShootB
+    {1295, 6, 24.00000f, true}, // TwistyShot
+    {1301, 16, 24.00000f, true}, // Bolt
+    {1317, 8, 24.00000f, true}, // Nut
+    {1325, 8, 24.00000f, true}, // Bot
+    {1333, 17, 24.00000f, true}, // BotPoof
+    {1350, 8, 24.00000f, true}, // BotPieceA
+    {1358, 8, 24.00000f, true}, // BotPieceB
+    {1366, 8, 24.00000f, true}, // BotPieceC
+    {1374, 16, 24.00000f, true}, // OrbBack
+    {1390, 16, 24.00000f, true}, // OrbTop
+    {1406, 16, 24.00000f, true}, // OrbPinkBack
+    {1422, 16, 24.00000f, true}, // OrbPinkTop
+    {1438, 4, 24.00000f, true}, // SparkTopIn
+    {1442, 4, 24.00000f, true}, // SparkBtmIn
+    {1446, 4, 24.00000f, true}, // SparkTop
+    {1450, 4, 24.00000f, true}, // SparkBtm
+    {1454, 4, 24.00000f, true}, // OrbLaserIn
+    {1458, 8, 24.00000f, true}, // OrbLaser
+    {1466, 8, 24.00000f, true}, // OrbLaserB
+    {1474, 3, 24.00000f, true}, // OrbLaserOut
+    {1477, 16, 24.00000f, true}, // Heli
+    {1493, 6, 24.00000f, true}, // InvIntro
+    {1499, 14, 24.00000f, true}, // InvEyeSpin
+    {1513, 6, 24.00000f, true}, // InvPause
+    {1519, 4, 24.00000f, true}, // InvIntroEnd
+    {1523, 16, 24.00000f, true}, // InvIdle
+    {1539, 16, 24.00000f, true}, // InvAttack
+    {1555, 9, 24.00000f, true}, // RedStart
+    {1564, 9, 24.00000f, true}, // RedEnd
+    {1573, 8, 24.00000f, true}, // RedGem
+    {1581, 3, 24.00000f, false}, // RedFxIntro
+    {1584, 16, 24.00000f, true}, // RedFxLoop
+    {1600, 5, 24.00000f, false}, // RedFxEnd
+    {1605, 9, 24.00000f, true}, // BlueStart
+    {1614, 9, 24.00000f, true}, // BlueEnd
+    {1623, 8, 24.00000f, true}, // BlueGem
+    {1631, 3, 24.00000f, false}, // BlueFxIntro
+    {1634, 16, 24.00000f, true}, // BlueFxLoop
+    {1650, 5, 24.00000f, false}, // BlueFxEnd
+    {1655, 20, 24.00000f, true}, // ShotRed
+    {1675, 20, 24.00000f, true}, // ShotBlue
+    {1695, 20, 24.00000f, true}, // ShotPink
+    {1715, 24, 24.00000f, false}, // InvDeath
+    {1739, 24, 24.00000f, false}, // InvDeathGem
+    {1763, 7, 24.00000f, true}, // InvDeathLoop
+    {1770, 18, 24.00000f, true}, // Wall
+    {1788, 18, 24.00000f, true}, // WallFlame
+    {1806, 18, 24.00000f, true}, // WallZap
 };
 static constexpr SpriteFrame frames[] = {
-    { 0, 325, 1609, 49, 47, -34, 1 }, // robot_ph1_port+hatch_smoke_a_0001
+    { 0, 709, 1573, 49, 47, -34, 1 }, // robot_ph1_port+hatch_smoke_a_0001
     { 0, 1379, 683, 70, 66, -45, -10 }, // robot_ph1_port+hatch_smoke_a_0002
-    { 0, 1923, 1832, 89, 88, -55, -20 }, // robot_ph1_port+hatch_smoke_a_0003
-    { 0, 1914, 998, 107, 103, -63, -29 }, // robot_ph1_port+hatch_smoke_a_0004
-    { 1, 479, 1851, 131, 127, -74, -40 }, // robot_ph1_port+hatch_smoke_a_0005
-    { 1, 179, 1914, 159, 131, -91, -48 }, // robot_ph1_port+hatch_smoke_a_0006
-    { 1, 2, 805, 205, 138, -116, -53 }, // robot_ph1_port+hatch_smoke_a_0007
-    { 0, 1701, 1828, 220, 132, -118, -58 }, // robot_ph1_port+hatch_smoke_a_0008
+    { 0, 949, 1950, 89, 88, -55, -20 }, // robot_ph1_port+hatch_smoke_a_0003
+    { 0, 1917, 852, 107, 103, -63, -29 }, // robot_ph1_port+hatch_smoke_a_0004
+    { 1, 940, 437, 131, 127, -74, -40 }, // robot_ph1_port+hatch_smoke_a_0005
+    { 1, 623, 435, 159, 131, -91, -48 }, // robot_ph1_port+hatch_smoke_a_0006
+    { 1, 1580, 136, 205, 138, -116, -53 }, // robot_ph1_port+hatch_smoke_a_0007
+    { 1, 1580, 2, 220, 132, -118, -58 }, // robot_ph1_port+hatch_smoke_a_0008
     { 0, 1806, 584, 238, 128, -127, -58 }, // robot_ph1_port+hatch_smoke_a_0009
-    { 0, 256, 1919, 245, 126, -127, -62 }, // robot_ph1_port+hatch_smoke_a_0010
-    { 0, 2, 1920, 252, 121, -129, -61 }, // robot_ph1_port+hatch_smoke_a_0011
-    { 0, 270, 1487, 264, 120, -135, -64 }, // robot_ph1_port+hatch_smoke_a_0012
-    { 0, 277, 1369, 267, 116, -136, -62 }, // robot_ph1_port+hatch_smoke_a_0013
-    { 0, 863, 934, 277, 114, -142, -65 }, // robot_ph1_port+hatch_smoke_a_0014
-    { 0, 1633, 998, 279, 108, -141, -67 }, // robot_ph1_port+hatch_smoke_a_0015
-    { 0, 583, 912, 278, 111, -144, -70 }, // robot_ph1_port+hatch_smoke_a_0016
+    { 0, 794, 1822, 245, 126, -127, -62 }, // robot_ph1_port+hatch_smoke_a_0010
+    { 0, 1388, 1481, 252, 121, -129, -61 }, // robot_ph1_port+hatch_smoke_a_0011
+    { 0, 2, 1914, 264, 120, -135, -64 }, // robot_ph1_port+hatch_smoke_a_0012
+    { 0, 2, 1796, 267, 116, -136, -62 }, // robot_ph1_port+hatch_smoke_a_0013
+    { 0, 282, 1234, 277, 114, -142, -65 }, // robot_ph1_port+hatch_smoke_a_0014
+    { 0, 583, 912, 279, 108, -141, -67 }, // robot_ph1_port+hatch_smoke_a_0015
+    { 0, 2, 1141, 278, 111, -144, -70 }, // robot_ph1_port+hatch_smoke_a_0016
     { 0, 594, 801, 285, 109, -147, -71 }, // robot_ph1_port+hatch_smoke_a_0017
     { 0, 2, 656, 294, 107, -150, -72 }, // robot_ph1_port+hatch_smoke_a_0018
     { 0, 2, 765, 294, 104, -146, -72 }, // robot_ph1_port+hatch_smoke_a_0019
     { 0, 2, 451, 299, 74, -149, -68 }, // robot_ph1_port+hatch_smoke_a_0020
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1916, 927, 37, 35, -22, -6 }, // robot_ph1_port+hatch_smoke_b_0001
-    { 0, 303, 451, 67, 65, -37, -21 }, // robot_ph1_port+hatch_smoke_b_0002
-    { 0, 1931, 1521, 107, 100, -57, -42 }, // robot_ph1_port+hatch_smoke_b_0003
-    { 1, 350, 1711, 151, 138, -77, -62 }, // robot_ph1_port+hatch_smoke_b_0004
-    { 1, 173, 1149, 193, 129, -99, -65 }, // robot_ph1_port+hatch_smoke_b_0005
-    { 1, 2, 462, 213, 131, -109, -71 }, // robot_ph1_port+hatch_smoke_b_0006
-    { 0, 507, 1868, 236, 131, -123, -75 }, // robot_ph1_port+hatch_smoke_b_0007
-    { 0, 250, 1790, 255, 127, -132, -75 }, // robot_ph1_port+hatch_smoke_b_0008
-    { 0, 250, 1659, 258, 129, -132, -78 }, // robot_ph1_port+hatch_smoke_b_0009
-    { 0, 881, 804, 278, 128, -141, -80 }, // robot_ph1_port+hatch_smoke_b_0010
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 1284, 937, 37, 35, -22, -6 }, // robot_ph1_port+hatch_smoke_b_0001
+    { 0, 1533, 1979, 67, 65, -37, -21 }, // robot_ph1_port+hatch_smoke_b_0002
+    { 1, 352, 585, 107, 100, -57, -42 }, // robot_ph1_port+hatch_smoke_b_0003
+    { 1, 623, 568, 151, 138, -77, -62 }, // robot_ph1_port+hatch_smoke_b_0004
+    { 1, 214, 454, 193, 129, -99, -65 }, // robot_ph1_port+hatch_smoke_b_0005
+    { 0, 1164, 804, 213, 131, -109, -71 }, // robot_ph1_port+hatch_smoke_b_0006
+    { 0, 1321, 1604, 236, 131, -123, -75 }, // robot_ph1_port+hatch_smoke_b_0007
+    { 0, 528, 1871, 255, 127, -132, -75 }, // robot_ph1_port+hatch_smoke_b_0008
+    { 0, 268, 1914, 258, 129, -132, -78 }, // robot_ph1_port+hatch_smoke_b_0009
+    { 0, 287, 1104, 278, 128, -141, -80 }, // robot_ph1_port+hatch_smoke_b_0010
     { 0, 1516, 330, 290, 129, -146, -85 }, // robot_ph1_port+hatch_smoke_b_0011
     { 0, 2, 527, 296, 127, -148, -84 }, // robot_ph1_port+hatch_smoke_b_0012
     { 0, 1198, 326, 316, 185, -163, -88 }, // robot_ph1_port+hatch_smoke_b_0013
@@ -177,265 +185,288 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1612, 85, 323, 113, -160, -79 }, // robot_ph1_port+hatch_smoke_b_0015
     { 0, 462, 408, 324, 111, -163, -81 }, // robot_ph1_port+hatch_smoke_b_0016
     { 0, 1612, 2, 324, 81, -164, -83 }, // robot_ph1_port+hatch_smoke_b_0017
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1613, 1737, 41, 30, -17, -12 }, // schmup_puff_C_0001
-    { 0, 754, 726, 32, 29, -15, -11 }, // schmup_puff_C_0002
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 1874, 714, 41, 30, -17, -12 }, // schmup_puff_C_0001
+    { 0, 425, 490, 32, 29, -15, -11 }, // schmup_puff_C_0002
     { 0, 1209, 195, 31, 28, -14, -11 }, // schmup_puff_C_0003
-    { 0, 2023, 993, 23, 25, -12, -9 }, // schmup_puff_C_0004
-    { 0, 1613, 1289, 18, 21, -12, -7 }, // schmup_puff_C_0005
-    { 0, 745, 1868, 12, 14, -9, -3 }, // schmup_puff_C_0006
-    { 0, 2024, 184, 13, 14, -11, -2 }, // schmup_puff_C_0007
-    { 0, 585, 1572, 45, 32, -20, -15 }, // schmup_puff_B_0001
-    { 0, 585, 1572, 45, 32, -20, -15 }, // schmup_puff_B_0001
-    { 0, 594, 768, 30, 29, -15, -12 }, // schmup_puff_B_0002
-    { 0, 2014, 1893, 29, 27, -15, -10 }, // schmup_puff_B_0003
-    { 0, 1142, 934, 17, 25, -12, -8 }, // schmup_puff_B_0004
-    { 0, 849, 483, 12, 18, -11, -4 }, // schmup_puff_B_0005
-    { 0, 1451, 737, 12, 13, -11, -1 }, // schmup_puff_B_0006
-    { 0, 1895, 1568, 29, 26, -15, -12 }, // schmup_puff_A_0001
-    { 1, 479, 1980, 24, 24, -14, -11 }, // schmup_puff_A_0002
-    { 0, 439, 474, 21, 20, -14, -10 }, // schmup_puff_A_0003
-    { 0, 1222, 304, 18, 19, -15, -8 }, // schmup_puff_A_0004
-    { 0, 1142, 961, 17, 23, -16, -10 }, // schmup_puff_A_0005
-    { 0, 808, 484, 17, 17, -17, -6 }, // schmup_puff_A_0006
-    { 0, 462, 1645, 11, 12, -15, -3 }, // schmup_puff_A_0007
+    { 0, 845, 408, 23, 25, -12, -9 }, // schmup_puff_C_0004
+    { 0, 1359, 973, 18, 21, -12, -7 }, // schmup_puff_C_0005
+    { 0, 1518, 1991, 12, 14, -9, -3 }, // schmup_puff_C_0006
+    { 0, 821, 1550, 13, 14, -11, -2 }, // schmup_puff_C_0007
+    { 0, 1192, 2007, 45, 32, -20, -15 }, // schmup_puff_B_0001
+    { 0, 1192, 2007, 45, 32, -20, -15 }, // schmup_puff_B_0001
+    { 0, 341, 490, 30, 29, -15, -12 }, // schmup_puff_B_0002
+    { 0, 1388, 1241, 29, 27, -15, -10 }, // schmup_puff_B_0003
+    { 0, 561, 1234, 17, 25, -12, -8 }, // schmup_puff_B_0004
+    { 0, 821, 1530, 12, 18, -11, -4 }, // schmup_puff_B_0005
+    { 0, 1518, 2007, 12, 13, -11, -1 }, // schmup_puff_B_0006
+    { 0, 671, 763, 29, 26, -15, -12 }, // schmup_puff_A_0001
+    { 0, 845, 435, 24, 24, -14, -11 }, // schmup_puff_A_0002
+    { 0, 1692, 1979, 21, 20, -14, -10 }, // schmup_puff_A_0003
+    { 0, 2026, 875, 18, 19, -15, -8 }, // schmup_puff_A_0004
+    { 0, 2029, 1963, 17, 23, -16, -10 }, // schmup_puff_A_0005
+    { 0, 1066, 1736, 17, 17, -17, -6 }, // schmup_puff_A_0006
+    { 0, 1492, 708, 11, 12, -15, -3 }, // schmup_puff_A_0007
     { 0, 871, 155, 336, 70, -177, -39 }, // player_schmup_morph_fx_shrink_0001
     { 0, 871, 97, 353, 56, -185, -34 }, // player_schmup_morph_fx_shrink_0002
     { 0, 871, 33, 364, 62, -191, -52 }, // player_schmup_morph_fx_shrink_0003
     { 0, 871, 2, 369, 29, -192, -19 }, // player_schmup_morph_fx_shrink_0004
-    { 0, 1241, 1705, 65, 61, -30, -31 }, // ch_shmup_ex_magnet_0001
-    { 0, 1319, 1367, 64, 60, -31, -30 }, // ch_shmup_ex_magnet_0002
-    { 0, 1319, 1308, 65, 57, -31, -29 }, // ch_shmup_ex_magnet_0003
-    { 0, 1937, 141, 67, 54, -30, -29 }, // ch_shmup_ex_magnet_0004
-    { 0, 503, 2001, 65, 43, -31, -23 }, // ch_shmup_ex_magnet_0005
-    { 0, 1545, 1737, 66, 30, -30, -16 }, // ch_shmup_ex_magnet_0006
-    { 0, 1252, 2004, 65, 41, -30, -20 }, // ch_shmup_ex_magnet_0007
-    { 0, 1545, 1531, 66, 54, -29, -26 }, // ch_shmup_ex_magnet_0008
-    { 0, 1319, 1429, 64, 57, -30, -28 }, // ch_shmup_ex_magnet_0009
-    { 0, 372, 451, 65, 59, -30, -29 }, // ch_shmup_ex_magnet_0010
-    { 0, 1241, 1705, 65, 61, -30, -31 }, // ch_shmup_ex_magnet_0001
-    { 0, 1319, 1367, 64, 60, -31, -30 }, // ch_shmup_ex_magnet_0002
-    { 0, 1319, 1308, 65, 57, -31, -29 }, // ch_shmup_ex_magnet_0003
-    { 0, 1937, 141, 67, 54, -30, -29 }, // ch_shmup_ex_magnet_0004
-    { 0, 503, 2001, 65, 43, -31, -23 }, // ch_shmup_ex_magnet_0005
-    { 0, 1545, 1737, 66, 30, -30, -16 }, // ch_shmup_ex_magnet_0006
-    { 0, 1252, 2004, 65, 41, -30, -20 }, // ch_shmup_ex_magnet_0007
-    { 0, 1545, 1531, 66, 54, -29, -26 }, // ch_shmup_ex_magnet_0008
-    { 0, 1319, 1429, 64, 57, -30, -28 }, // ch_shmup_ex_magnet_0009
-    { 0, 372, 451, 65, 59, -30, -29 }, // ch_shmup_ex_magnet_0010
-    { 0, 709, 2001, 43, 37, -46, -19 }, // shmup_ex_magnet_down_zaps_0001
-    { 0, 632, 1572, 43, 34, -40, -16 }, // shmup_ex_magnet_down_zaps_0002
-    { 0, 1609, 2000, 40, 40, -33, -21 }, // shmup_ex_magnet_down_zaps_0003
-    { 0, 1198, 227, 42, 37, -29, -22 }, // shmup_ex_magnet_down_zaps_0004
-    { 0, 1529, 2000, 41, 40, -25, -24 }, // shmup_ex_magnet_down_zaps_0005
-    { 0, 376, 1609, 41, 48, -19, -26 }, // shmup_ex_magnet_down_zaps_0006
-    { 0, 419, 1609, 41, 48, -15, -25 }, // shmup_ex_magnet_down_zaps_0007
-    { 0, 673, 767, 38, 32, -8, -13 }, // shmup_ex_magnet_down_zaps_0008
-    { 0, 1916, 852, 38, 35, -4, -13 }, // shmup_ex_magnet_down_zaps_0009
-    { 0, 1991, 928, 37, 33, 3, -16 }, // shmup_ex_magnet_down_zaps_0010
-    { 0, 1955, 889, 37, 34, 6, -15 }, // shmup_ex_magnet_down_zaps_0011
-    { 0, 570, 2001, 47, 38, -52, -20 }, // shmup_ex_magnet_down_zaps_0012
-    { 0, 619, 2001, 43, 44, -42, -24 }, // shmup_ex_magnet_down_zaps_0013
-    { 0, 270, 1609, 53, 48, -46, -27 }, // shmup_ex_magnet_down_zaps_0014
-    { 0, 1451, 683, 45, 52, -30, -27 }, // shmup_ex_magnet_down_zaps_0015
-    { 0, 1849, 1521, 44, 49, -25, -28 }, // shmup_ex_magnet_down_zaps_0016
-    { 0, 664, 2001, 43, 40, -16, -22 }, // shmup_ex_magnet_down_zaps_0017
-    { 0, 1864, 714, 48, 36, -12, -23 }, // shmup_ex_magnet_down_zaps_0018
-    { 0, 536, 1572, 47, 34, -5, -23 }, // shmup_ex_magnet_down_zaps_0019
-    { 0, 1956, 852, 38, 35, 6, -21 }, // shmup_ex_magnet_down_zaps_0020
-    { 0, 1931, 1727, 94, 103, -41, -58 }, // shmup_ex_magnet_explosion_0001
+    { 0, 1321, 1502, 65, 61, -30, -31 }, // ch_shmup_ex_magnet_0001
+    { 0, 1963, 1425, 64, 60, -31, -30 }, // ch_shmup_ex_magnet_0002
+    { 0, 1937, 141, 65, 57, -31, -29 }, // ch_shmup_ex_magnet_0003
+    { 0, 1283, 1991, 67, 54, -30, -29 }, // ch_shmup_ex_magnet_0004
+    { 0, 528, 2000, 65, 43, -31, -23 }, // ch_shmup_ex_magnet_0005
+    { 0, 1806, 714, 66, 30, -30, -16 }, // ch_shmup_ex_magnet_0006
+    { 0, 709, 1530, 65, 41, -30, -20 }, // ch_shmup_ex_magnet_0007
+    { 0, 1352, 1991, 66, 54, -29, -26 }, // ch_shmup_ex_magnet_0008
+    { 0, 1602, 1979, 64, 57, -30, -28 }, // ch_shmup_ex_magnet_0009
+    { 0, 1896, 1425, 65, 59, -30, -29 }, // ch_shmup_ex_magnet_0010
+    { 0, 1321, 1502, 65, 61, -30, -31 }, // ch_shmup_ex_magnet_0001
+    { 0, 1963, 1425, 64, 60, -31, -30 }, // ch_shmup_ex_magnet_0002
+    { 0, 1937, 141, 65, 57, -31, -29 }, // ch_shmup_ex_magnet_0003
+    { 0, 1283, 1991, 67, 54, -30, -29 }, // ch_shmup_ex_magnet_0004
+    { 0, 528, 2000, 65, 43, -31, -23 }, // ch_shmup_ex_magnet_0005
+    { 0, 1806, 714, 66, 30, -30, -16 }, // ch_shmup_ex_magnet_0006
+    { 0, 709, 1530, 65, 41, -30, -20 }, // ch_shmup_ex_magnet_0007
+    { 0, 1352, 1991, 66, 54, -29, -26 }, // ch_shmup_ex_magnet_0008
+    { 0, 1602, 1979, 64, 57, -30, -28 }, // ch_shmup_ex_magnet_0009
+    { 0, 1896, 1425, 65, 59, -30, -29 }, // ch_shmup_ex_magnet_0010
+    { 0, 676, 2000, 43, 37, -46, -19 }, // shmup_ex_magnet_down_zaps_0001
+    { 0, 1985, 1927, 43, 34, -40, -16 }, // shmup_ex_magnet_down_zaps_0002
+    { 0, 1797, 2001, 40, 40, -33, -21 }, // shmup_ex_magnet_down_zaps_0003
+    { 0, 1239, 2007, 42, 37, -29, -22 }, // shmup_ex_magnet_down_zaps_0004
+    { 0, 1712, 2001, 41, 40, -25, -24 }, // shmup_ex_magnet_down_zaps_0005
+    { 0, 2004, 141, 41, 48, -19, -26 }, // shmup_ex_magnet_down_zaps_0006
+    { 0, 1198, 227, 41, 48, -15, -25 }, // shmup_ex_magnet_down_zaps_0007
+    { 0, 385, 487, 38, 32, -8, -13 }, // shmup_ex_magnet_down_zaps_0008
+    { 0, 1164, 937, 38, 35, -4, -13 }, // shmup_ex_magnet_down_zaps_0009
+    { 0, 594, 766, 37, 33, 3, -16 }, // shmup_ex_magnet_down_zaps_0010
+    { 0, 1323, 937, 37, 34, 6, -15 }, // shmup_ex_magnet_down_zaps_0011
+    { 0, 1096, 2007, 47, 38, -52, -20 }, // shmup_ex_magnet_down_zaps_0012
+    { 0, 631, 2000, 43, 44, -42, -24 }, // shmup_ex_magnet_down_zaps_0013
+    { 0, 1085, 1315, 53, 48, -46, -27 }, // shmup_ex_magnet_down_zaps_0014
+    { 0, 1471, 1991, 45, 52, -30, -27 }, // shmup_ex_magnet_down_zaps_0015
+    { 0, 1985, 1827, 44, 49, -25, -28 }, // shmup_ex_magnet_down_zaps_0016
+    { 0, 776, 1530, 43, 40, -16, -22 }, // shmup_ex_magnet_down_zaps_0017
+    { 0, 1935, 1697, 48, 36, -12, -23 }, // shmup_ex_magnet_down_zaps_0018
+    { 0, 1991, 998, 47, 34, -5, -23 }, // shmup_ex_magnet_down_zaps_0019
+    { 0, 1204, 937, 38, 35, 6, -21 }, // shmup_ex_magnet_down_zaps_0020
+    { 1, 461, 619, 94, 103, -41, -58 }, // shmup_ex_magnet_explosion_0001
     { 0, 1931, 200, 110, 120, -49, -68 }, // shmup_ex_magnet_explosion_0002
-    { 0, 1916, 714, 126, 136, -57, -76 }, // shmup_ex_magnet_explosion_0003
-    { 1, 340, 1914, 137, 104, -60, -38 }, // shmup_ex_magnet_explosion_0004
-    { 1, 367, 1534, 133, 102, -60, -37 }, // shmup_ex_magnet_explosion_0005
-    { 0, 439, 496, 21, 20, -57, -33 }, // shmup_ex_magnet_explosion_0006
-    { 0, 1656, 1737, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
-    { 0, 1656, 1737, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
-    { 0, 1656, 1737, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
-    { 0, 1656, 1737, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
-    { 0, 1656, 1737, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
-    { 0, 1656, 1737, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
-    { 0, 1656, 1737, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
-    { 0, 1656, 1737, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
-    { 0, 1656, 1737, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
-    { 0, 1656, 1737, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
-    { 0, 1656, 1737, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
-    { 0, 1947, 964, 29, 27, -15, -12 }, // shmup_ex_magnet_puff_a_0001
-    { 1, 340, 2020, 28, 26, -14, -11 }, // shmup_ex_magnet_puff_a_0002
-    { 1, 370, 2020, 27, 26, -15, -11 }, // shmup_ex_magnet_puff_a_0003
-    { 1, 399, 2020, 27, 26, -14, -11 }, // shmup_ex_magnet_puff_a_0004
-    { 0, 536, 1515, 26, 25, -15, -11 }, // shmup_ex_magnet_puff_a_0005
-    { 1, 456, 2020, 26, 24, -13, -10 }, // shmup_ex_magnet_puff_a_0006
-    { 1, 228, 1711, 25, 24, -14, -10 }, // shmup_ex_magnet_puff_a_0007
-    { 1, 255, 1711, 25, 24, -13, -10 }, // shmup_ex_magnet_puff_a_0008
-    { 1, 180, 1124, 24, 23, -14, -9 }, // shmup_ex_magnet_puff_a_0009
-    { 0, 764, 546, 22, 21, -12, -8 }, // shmup_ex_magnet_puff_a_0010
-    { 0, 764, 592, 21, 19, -13, -7 }, // shmup_ex_magnet_puff_a_0011
-    { 0, 829, 483, 18, 18, -10, -6 }, // shmup_ex_magnet_puff_a_0012
-    { 0, 1142, 986, 17, 15, -10, -6 }, // shmup_ex_magnet_puff_a_0013
-    { 0, 1142, 986, 17, 15, -10, -6 }, // shmup_ex_magnet_puff_a_0013
-    { 0, 1142, 986, 17, 15, -10, -6 }, // shmup_ex_magnet_puff_a_0013
-    { 0, 1142, 986, 17, 15, -10, -6 }, // shmup_ex_magnet_puff_a_0013
-    { 0, 1142, 986, 17, 15, -10, -6 }, // shmup_ex_magnet_puff_a_0013
-    { 0, 1142, 986, 17, 15, -10, -6 }, // shmup_ex_magnet_puff_a_0013
-    { 0, 1142, 986, 17, 15, -10, -6 }, // shmup_ex_magnet_puff_a_0013
-    { 0, 536, 1542, 25, 26, -13, -12 }, // shmup_ex_magnet_puff_b_0001
-    { 1, 282, 1711, 24, 25, -13, -11 }, // shmup_ex_magnet_puff_b_0002
-    { 1, 484, 2006, 24, 24, -13, -11 }, // shmup_ex_magnet_puff_b_0003
-    { 1, 206, 1124, 24, 23, -13, -10 }, // shmup_ex_magnet_puff_b_0004
-    { 0, 1849, 1572, 23, 22, -13, -10 }, // shmup_ex_magnet_puff_b_0005
-    { 0, 2023, 1020, 23, 21, -12, -9 }, // shmup_ex_magnet_puff_b_0006
-    { 0, 764, 569, 22, 21, -12, -9 }, // shmup_ex_magnet_puff_b_0007
-    { 0, 1198, 304, 22, 20, -11, -9 }, // shmup_ex_magnet_puff_b_0008
-    { 0, 754, 2026, 21, 20, -12, -9 }, // shmup_ex_magnet_puff_b_0009
-    { 0, 788, 484, 18, 17, -10, -8 }, // shmup_ex_magnet_puff_b_0010
-    { 0, 2006, 184, 16, 14, -10, -7 }, // shmup_ex_magnet_puff_b_0011
-    { 0, 2006, 184, 16, 14, -10, -7 }, // shmup_ex_magnet_puff_b_0011
-    { 0, 2006, 184, 16, 14, -10, -7 }, // shmup_ex_magnet_puff_b_0011
-    { 0, 2006, 184, 16, 14, -10, -7 }, // shmup_ex_magnet_puff_b_0011
-    { 0, 2006, 184, 16, 14, -10, -7 }, // shmup_ex_magnet_puff_b_0011
-    { 0, 2006, 184, 16, 14, -10, -7 }, // shmup_ex_magnet_puff_b_0011
-    { 0, 2006, 184, 16, 14, -10, -7 }, // shmup_ex_magnet_puff_b_0011
-    { 0, 2014, 1832, 29, 29, -15, -13 }, // shmup_ex_magnet_puff_c_0001
-    { 0, 2014, 1863, 29, 28, -15, -13 }, // shmup_ex_magnet_puff_c_0002
-    { 0, 1916, 964, 29, 28, -16, -13 }, // shmup_ex_magnet_puff_c_0003
-    { 0, 2009, 963, 28, 28, -14, -13 }, // shmup_ex_magnet_puff_c_0004
-    { 0, 1978, 964, 29, 27, -16, -13 }, // shmup_ex_magnet_puff_c_0005
-    { 1, 199, 1711, 27, 28, -13, -13 }, // shmup_ex_magnet_puff_c_0006
-    { 0, 536, 1487, 26, 26, -13, -12 }, // shmup_ex_magnet_puff_c_0007
-    { 1, 428, 2020, 26, 25, -13, -12 }, // shmup_ex_magnet_puff_c_0008
-    { 1, 308, 1711, 24, 25, -13, -12 }, // shmup_ex_magnet_puff_c_0009
-    { 0, 764, 521, 22, 23, -11, -11 }, // shmup_ex_magnet_puff_c_0010
-    { 0, 439, 451, 21, 21, -12, -10 }, // shmup_ex_magnet_puff_c_0011
-    { 0, 1874, 1572, 19, 19, -11, -9 }, // shmup_ex_magnet_puff_c_0012
-    { 0, 863, 912, 16, 16, -9, -9 }, // shmup_ex_magnet_puff_c_0013
-    { 0, 863, 912, 16, 16, -9, -9 }, // shmup_ex_magnet_puff_c_0013
-    { 0, 863, 912, 16, 16, -9, -9 }, // shmup_ex_magnet_puff_c_0013
-    { 0, 863, 912, 16, 16, -9, -9 }, // shmup_ex_magnet_puff_c_0013
-    { 0, 863, 912, 16, 16, -9, -9 }, // shmup_ex_magnet_puff_c_0013
-    { 0, 863, 912, 16, 16, -9, -9 }, // shmup_ex_magnet_puff_c_0013
-    { 0, 863, 912, 16, 16, -9, -9 }, // shmup_ex_magnet_puff_c_0013
-    { 0, 1651, 2000, 40, 36, -23, -23 }, // shmup_ex_magnet_spiral_zap_a_0001
-    { 0, 829, 447, 39, 34, -16, -22 }, // shmup_ex_magnet_spiral_zap_a_0002
-    { 0, 713, 767, 36, 28, -12, -14 }, // shmup_ex_magnet_spiral_zap_a_0003
-    { 0, 631, 762, 40, 32, -18, -10 }, // shmup_ex_magnet_spiral_zap_a_0004
-    { 0, 1994, 889, 34, 37, -18, -16 }, // shmup_ex_magnet_spiral_zap_a_0005
-    { 0, 1955, 925, 34, 37, -18, -21 }, // shmup_ex_magnet_spiral_zap_a_0006
-    { 0, 751, 767, 34, 32, -16, -17 }, // shmup_ex_magnet_spiral_zap_a_0007
-    { 0, 721, 1572, 36, 34, -18, -15 }, // shmup_ex_magnet_spiral_zap_a_0008
-    { 0, 714, 726, 38, 39, -20, -20 }, // shmup_ex_magnet_spiral_zap_a_0009
-    { 0, 714, 726, 38, 39, -20, -20 }, // shmup_ex_magnet_spiral_zap_a_0009
-    { 0, 714, 726, 38, 39, -20, -20 }, // shmup_ex_magnet_spiral_zap_a_0009
-    { 0, 714, 726, 38, 39, -20, -20 }, // shmup_ex_magnet_spiral_zap_a_0009
-    { 0, 714, 726, 38, 39, -20, -20 }, // shmup_ex_magnet_spiral_zap_a_0009
-    { 0, 714, 726, 38, 39, -20, -20 }, // shmup_ex_magnet_spiral_zap_a_0009
-    { 1, 2, 2000, 35, 36, -23, -13 }, // shmup_ex_magnet_spiral_zap_b_0001
-    { 0, 462, 1609, 45, 34, -24, -11 }, // shmup_ex_magnet_spiral_zap_b_0002
-    { 0, 1916, 889, 37, 36, -14, -13 }, // shmup_ex_magnet_spiral_zap_b_0003
+    { 0, 1917, 714, 126, 136, -57, -76 }, // shmup_ex_magnet_explosion_0003
+    { 0, 1896, 1215, 137, 104, -60, -38 }, // shmup_ex_magnet_explosion_0004
+    { 0, 1896, 1321, 133, 102, -60, -37 }, // shmup_ex_magnet_explosion_0005
+    { 0, 1715, 1979, 21, 20, -57, -33 }, // shmup_ex_magnet_explosion_0006
+    { 0, 303, 490, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
+    { 0, 303, 490, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
+    { 0, 303, 490, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
+    { 0, 303, 490, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
+    { 0, 303, 490, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
+    { 0, 303, 490, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
+    { 0, 303, 490, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
+    { 0, 303, 490, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
+    { 0, 303, 490, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
+    { 0, 303, 490, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
+    { 0, 303, 490, 36, 29, -60, -46 }, // shmup_ex_magnet_explosion_0007
+    { 0, 1257, 974, 29, 27, -15, -12 }, // shmup_ex_magnet_puff_a_0001
+    { 0, 732, 757, 28, 26, -14, -11 }, // shmup_ex_magnet_puff_a_0002
+    { 0, 733, 727, 27, 26, -15, -11 }, // shmup_ex_magnet_puff_a_0003
+    { 0, 788, 408, 27, 26, -14, -11 }, // shmup_ex_magnet_puff_a_0004
+    { 0, 788, 436, 26, 25, -15, -11 }, // shmup_ex_magnet_puff_a_0005
+    { 0, 816, 436, 26, 24, -13, -10 }, // shmup_ex_magnet_puff_a_0006
+    { 0, 836, 1261, 25, 24, -14, -10 }, // shmup_ex_magnet_puff_a_0007
+    { 0, 836, 1287, 25, 24, -13, -10 }, // shmup_ex_magnet_puff_a_0008
+    { 0, 535, 1376, 24, 23, -14, -9 }, // shmup_ex_magnet_puff_a_0009
+    { 0, 1799, 1978, 22, 21, -12, -8 }, // shmup_ex_magnet_puff_a_0010
+    { 0, 1140, 1050, 21, 19, -13, -7 }, // shmup_ex_magnet_puff_a_0011
+    { 0, 762, 781, 18, 18, -10, -6 }, // shmup_ex_magnet_puff_a_0012
+    { 0, 766, 2000, 17, 15, -10, -6 }, // shmup_ex_magnet_puff_a_0013
+    { 0, 766, 2000, 17, 15, -10, -6 }, // shmup_ex_magnet_puff_a_0013
+    { 0, 766, 2000, 17, 15, -10, -6 }, // shmup_ex_magnet_puff_a_0013
+    { 0, 766, 2000, 17, 15, -10, -6 }, // shmup_ex_magnet_puff_a_0013
+    { 0, 766, 2000, 17, 15, -10, -6 }, // shmup_ex_magnet_puff_a_0013
+    { 0, 766, 2000, 17, 15, -10, -6 }, // shmup_ex_magnet_puff_a_0013
+    { 0, 766, 2000, 17, 15, -10, -6 }, // shmup_ex_magnet_puff_a_0013
+    { 0, 1489, 722, 25, 26, -13, -12 }, // shmup_ex_magnet_puff_b_0001
+    { 0, 762, 727, 24, 25, -13, -11 }, // shmup_ex_magnet_puff_b_0002
+    { 0, 535, 1350, 24, 24, -13, -11 }, // shmup_ex_magnet_puff_b_0003
+    { 0, 535, 1401, 24, 23, -13, -10 }, // shmup_ex_magnet_puff_b_0004
+    { 0, 535, 1426, 23, 22, -13, -10 }, // shmup_ex_magnet_puff_b_0005
+    { 0, 1749, 1978, 23, 21, -12, -9 }, // shmup_ex_magnet_puff_b_0006
+    { 0, 1823, 1978, 22, 21, -12, -9 }, // shmup_ex_magnet_puff_b_0007
+    { 0, 1668, 1979, 22, 20, -11, -9 }, // shmup_ex_magnet_puff_b_0008
+    { 0, 1847, 1978, 21, 20, -12, -9 }, // shmup_ex_magnet_puff_b_0009
+    { 0, 1046, 1736, 18, 17, -10, -8 }, // shmup_ex_magnet_puff_b_0010
+    { 0, 732, 785, 16, 14, -10, -7 }, // shmup_ex_magnet_puff_b_0011
+    { 0, 732, 785, 16, 14, -10, -7 }, // shmup_ex_magnet_puff_b_0011
+    { 0, 732, 785, 16, 14, -10, -7 }, // shmup_ex_magnet_puff_b_0011
+    { 0, 732, 785, 16, 14, -10, -7 }, // shmup_ex_magnet_puff_b_0011
+    { 0, 732, 785, 16, 14, -10, -7 }, // shmup_ex_magnet_puff_b_0011
+    { 0, 732, 785, 16, 14, -10, -7 }, // shmup_ex_magnet_puff_b_0011
+    { 0, 732, 785, 16, 14, -10, -7 }, // shmup_ex_magnet_puff_b_0011
+    { 0, 1164, 974, 29, 29, -15, -13 }, // shmup_ex_magnet_puff_c_0001
+    { 0, 1195, 974, 29, 28, -15, -13 }, // shmup_ex_magnet_puff_c_0002
+    { 0, 1226, 974, 29, 28, -16, -13 }, // shmup_ex_magnet_puff_c_0003
+    { 0, 702, 763, 28, 28, -14, -13 }, // shmup_ex_magnet_puff_c_0004
+    { 0, 1288, 974, 29, 27, -16, -13 }, // shmup_ex_magnet_puff_c_0005
+    { 0, 704, 727, 27, 28, -13, -13 }, // shmup_ex_magnet_puff_c_0006
+    { 0, 817, 408, 26, 26, -13, -12 }, // shmup_ex_magnet_puff_c_0007
+    { 0, 788, 463, 26, 25, -13, -12 }, // shmup_ex_magnet_puff_c_0008
+    { 0, 762, 754, 24, 25, -13, -12 }, // shmup_ex_magnet_puff_c_0009
+    { 0, 1492, 683, 22, 23, -11, -11 }, // shmup_ex_magnet_puff_c_0010
+    { 0, 1419, 1241, 21, 21, -12, -10 }, // shmup_ex_magnet_puff_c_0011
+    { 0, 1642, 1007, 19, 19, -11, -9 }, // shmup_ex_magnet_puff_c_0012
+    { 0, 863, 1022, 16, 16, -9, -9 }, // shmup_ex_magnet_puff_c_0013
+    { 0, 863, 1022, 16, 16, -9, -9 }, // shmup_ex_magnet_puff_c_0013
+    { 0, 863, 1022, 16, 16, -9, -9 }, // shmup_ex_magnet_puff_c_0013
+    { 0, 863, 1022, 16, 16, -9, -9 }, // shmup_ex_magnet_puff_c_0013
+    { 0, 863, 1022, 16, 16, -9, -9 }, // shmup_ex_magnet_puff_c_0013
+    { 0, 863, 1022, 16, 16, -9, -9 }, // shmup_ex_magnet_puff_c_0013
+    { 0, 863, 1022, 16, 16, -9, -9 }, // shmup_ex_magnet_puff_c_0013
+    { 0, 1839, 2001, 40, 36, -23, -23 }, // shmup_ex_magnet_spiral_zap_a_0001
+    { 0, 385, 451, 39, 34, -16, -22 }, // shmup_ex_magnet_spiral_zap_a_0002
+    { 0, 1451, 722, 36, 28, -12, -14 }, // shmup_ex_magnet_spiral_zap_a_0003
+    { 0, 1923, 2001, 40, 32, -18, -10 }, // shmup_ex_magnet_spiral_zap_a_0004
+    { 0, 426, 451, 34, 37, -18, -16 }, // shmup_ex_magnet_spiral_zap_a_0005
+    { 0, 594, 727, 34, 37, -18, -21 }, // shmup_ex_magnet_spiral_zap_a_0006
+    { 0, 1323, 973, 34, 32, -16, -17 }, // shmup_ex_magnet_spiral_zap_a_0007
+    { 0, 633, 765, 36, 34, -18, -15 }, // shmup_ex_magnet_spiral_zap_a_0008
+    { 0, 2006, 2001, 38, 39, -20, -20 }, // shmup_ex_magnet_spiral_zap_a_0009
+    { 0, 2006, 2001, 38, 39, -20, -20 }, // shmup_ex_magnet_spiral_zap_a_0009
+    { 0, 2006, 2001, 38, 39, -20, -20 }, // shmup_ex_magnet_spiral_zap_a_0009
+    { 0, 2006, 2001, 38, 39, -20, -20 }, // shmup_ex_magnet_spiral_zap_a_0009
+    { 0, 2006, 2001, 38, 39, -20, -20 }, // shmup_ex_magnet_spiral_zap_a_0009
+    { 0, 2006, 2001, 38, 39, -20, -20 }, // shmup_ex_magnet_spiral_zap_a_0009
+    { 0, 630, 727, 35, 36, -23, -13 }, // shmup_ex_magnet_spiral_zap_b_0001
+    { 0, 1145, 2007, 45, 34, -24, -11 }, // shmup_ex_magnet_spiral_zap_b_0002
+    { 0, 1046, 1698, 37, 36, -14, -13 }, // shmup_ex_magnet_spiral_zap_b_0003
     { 0, 1209, 155, 31, 38, -10, -20 }, // shmup_ex_magnet_spiral_zap_b_0004
-    { 0, 788, 408, 39, 37, -15, -23 }, // shmup_ex_magnet_spiral_zap_b_0005
-    { 0, 631, 726, 40, 34, -19, -23 }, // shmup_ex_magnet_spiral_zap_b_0006
-    { 0, 829, 408, 39, 37, -21, -22 }, // shmup_ex_magnet_spiral_zap_b_0007
-    { 1, 39, 2000, 35, 34, -18, -16 }, // shmup_ex_magnet_spiral_zap_b_0008
-    { 0, 1996, 852, 38, 35, -20, -16 }, // shmup_ex_magnet_spiral_zap_b_0009
-    { 0, 1996, 852, 38, 35, -20, -16 }, // shmup_ex_magnet_spiral_zap_b_0009
-    { 0, 1996, 852, 38, 35, -20, -16 }, // shmup_ex_magnet_spiral_zap_b_0009
-    { 0, 1996, 852, 38, 35, -20, -16 }, // shmup_ex_magnet_spiral_zap_b_0009
-    { 0, 1996, 852, 38, 35, -20, -16 }, // shmup_ex_magnet_spiral_zap_b_0009
-    { 0, 1996, 852, 38, 35, -20, -16 }, // shmup_ex_magnet_spiral_zap_b_0009
-    { 0, 1996, 852, 38, 35, -20, -16 }, // shmup_ex_magnet_spiral_zap_b_0009
-    { 0, 1996, 852, 38, 35, -20, -16 }, // shmup_ex_magnet_spiral_zap_b_0009
-    { 0, 1996, 852, 38, 35, -20, -16 }, // shmup_ex_magnet_spiral_zap_b_0009
-    { 0, 677, 1572, 42, 32, -22, -23 }, // shmup_ex_magnet_spiral_zap_c_0001
-    { 0, 2006, 141, 40, 41, -24, -23 }, // shmup_ex_magnet_spiral_zap_c_0002
-    { 0, 1895, 1521, 34, 45, -24, -22 }, // shmup_ex_magnet_spiral_zap_c_0003
-    { 0, 1198, 266, 42, 36, -22, -13 }, // shmup_ex_magnet_spiral_zap_c_0004
-    { 0, 1484, 2000, 43, 36, -20, -13 }, // shmup_ex_magnet_spiral_zap_c_0005
-    { 0, 1572, 2000, 35, 41, -11, -21 }, // shmup_ex_magnet_spiral_zap_c_0006
-    { 0, 673, 726, 39, 39, -15, -23 }, // shmup_ex_magnet_spiral_zap_c_0007
-    { 0, 788, 447, 39, 35, -17, -21 }, // shmup_ex_magnet_spiral_zap_c_0008
-    { 0, 594, 726, 35, 40, -19, -21 }, // shmup_ex_magnet_spiral_zap_c_0009
-    { 0, 594, 726, 35, 40, -19, -21 }, // shmup_ex_magnet_spiral_zap_c_0009
-    { 0, 594, 726, 35, 40, -19, -21 }, // shmup_ex_magnet_spiral_zap_c_0009
-    { 0, 594, 726, 35, 40, -19, -21 }, // shmup_ex_magnet_spiral_zap_c_0009
-    { 0, 594, 726, 35, 40, -19, -21 }, // shmup_ex_magnet_spiral_zap_c_0009
-    { 0, 594, 726, 35, 40, -19, -21 }, // shmup_ex_magnet_spiral_zap_c_0009
-    { 0, 594, 726, 35, 40, -19, -21 }, // shmup_ex_magnet_spiral_zap_c_0009
-    { 0, 594, 726, 35, 40, -19, -21 }, // shmup_ex_magnet_spiral_zap_c_0009
-    { 0, 1806, 714, 56, 36, -29, -19 }, // ch_schmup_bomb_bullet_0001
-    { 0, 1319, 1488, 55, 39, -29, -19 }, // ch_schmup_bomb_bullet_0002
-    { 0, 1319, 2004, 53, 41, -28, -20 }, // ch_schmup_bomb_bullet_0003
-    { 0, 1923, 1922, 55, 38, -29, -19 }, // ch_schmup_bomb_bullet_0004
-    { 0, 1980, 1922, 54, 38, -29, -21 }, // ch_schmup_bomb_bullet_0005
-    { 0, 1374, 2004, 53, 40, -28, -21 }, // ch_schmup_bomb_bullet_0006
-    { 0, 1429, 2004, 53, 38, -28, -20 }, // ch_schmup_bomb_bullet_0007
-    { 0, 1931, 1623, 105, 102, -56, -50 }, // shmup_bomb_bullet_explode_0001
-    { 0, 1545, 1596, 154, 139, -77, -63 }, // shmup_bomb_bullet_explode_0002
-    { 1, 2, 1554, 195, 186, -98, -86 }, // shmup_bomb_bullet_explode_0003
-    { 0, 759, 1827, 252, 197, -137, -89 }, // shmup_bomb_bullet_explode_0004
-    { 0, 1013, 1814, 237, 220, -117, -101 }, // shmup_bomb_bullet_explode_0005
-    { 0, 1069, 1314, 248, 234, -122, -110 }, // shmup_bomb_bullet_explode_0006
-    { 0, 2, 1410, 266, 247, -132, -113 }, // shmup_bomb_bullet_explode_0007
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 1, 179, 1742, 169, 170, -88, -89 }, // shmup_bomb_bullet_dust_0001
-    { 1, 2, 2, 226, 229, -115, -119 }, // shmup_bomb_bullet_dust_0002
-    { 0, 817, 1314, 250, 246, -128, -130 }, // shmup_bomb_bullet_dust_0003
-    { 0, 287, 1104, 275, 263, -138, -138 }, // shmup_bomb_bullet_dust_0004
+    { 0, 1451, 683, 39, 37, -15, -23 }, // shmup_ex_magnet_spiral_zap_b_0005
+    { 0, 1881, 2001, 40, 34, -19, -23 }, // shmup_ex_magnet_spiral_zap_b_0006
+    { 0, 303, 451, 39, 37, -21, -22 }, // shmup_ex_magnet_spiral_zap_b_0007
+    { 0, 667, 727, 35, 34, -18, -16 }, // shmup_ex_magnet_spiral_zap_b_0008
+    { 0, 1244, 937, 38, 35, -20, -16 }, // shmup_ex_magnet_spiral_zap_b_0009
+    { 0, 1244, 937, 38, 35, -20, -16 }, // shmup_ex_magnet_spiral_zap_b_0009
+    { 0, 1244, 937, 38, 35, -20, -16 }, // shmup_ex_magnet_spiral_zap_b_0009
+    { 0, 1244, 937, 38, 35, -20, -16 }, // shmup_ex_magnet_spiral_zap_b_0009
+    { 0, 1244, 937, 38, 35, -20, -16 }, // shmup_ex_magnet_spiral_zap_b_0009
+    { 0, 1244, 937, 38, 35, -20, -16 }, // shmup_ex_magnet_spiral_zap_b_0009
+    { 0, 1244, 937, 38, 35, -20, -16 }, // shmup_ex_magnet_spiral_zap_b_0009
+    { 0, 1244, 937, 38, 35, -20, -16 }, // shmup_ex_magnet_spiral_zap_b_0009
+    { 0, 1244, 937, 38, 35, -20, -16 }, // shmup_ex_magnet_spiral_zap_b_0009
+    { 0, 1668, 2001, 42, 32, -22, -23 }, // shmup_ex_magnet_spiral_zap_c_0001
+    { 0, 1755, 2001, 40, 41, -24, -23 }, // shmup_ex_magnet_spiral_zap_c_0002
+    { 0, 595, 2000, 34, 45, -24, -22 }, // shmup_ex_magnet_spiral_zap_c_0003
+    { 0, 1985, 1963, 42, 36, -22, -13 }, // shmup_ex_magnet_spiral_zap_c_0004
+    { 0, 721, 2000, 43, 36, -20, -13 }, // shmup_ex_magnet_spiral_zap_c_0005
+    { 0, 1046, 1574, 35, 41, -11, -21 }, // shmup_ex_magnet_spiral_zap_c_0006
+    { 0, 1965, 2001, 39, 39, -15, -23 }, // shmup_ex_magnet_spiral_zap_c_0007
+    { 0, 344, 451, 39, 35, -17, -21 }, // shmup_ex_magnet_spiral_zap_c_0008
+    { 0, 1046, 1617, 35, 40, -19, -21 }, // shmup_ex_magnet_spiral_zap_c_0009
+    { 0, 1046, 1617, 35, 40, -19, -21 }, // shmup_ex_magnet_spiral_zap_c_0009
+    { 0, 1046, 1617, 35, 40, -19, -21 }, // shmup_ex_magnet_spiral_zap_c_0009
+    { 0, 1046, 1617, 35, 40, -19, -21 }, // shmup_ex_magnet_spiral_zap_c_0009
+    { 0, 1046, 1617, 35, 40, -19, -21 }, // shmup_ex_magnet_spiral_zap_c_0009
+    { 0, 1046, 1617, 35, 40, -19, -21 }, // shmup_ex_magnet_spiral_zap_c_0009
+    { 0, 1046, 1617, 35, 40, -19, -21 }, // shmup_ex_magnet_spiral_zap_c_0009
+    { 0, 1046, 1617, 35, 40, -19, -21 }, // shmup_ex_magnet_spiral_zap_c_0009
+    { 1, 1528, 276, 173, 150, -87, -83 }, // shmup_ex_bullet_spark_0001
+    { 1, 2, 471, 190, 175, -98, -97 }, // shmup_ex_bullet_spark_0002
+    { 1, 1358, 2, 220, 200, -113, -102 }, // shmup_ex_bullet_spark_0003
+    { 0, 1388, 1270, 252, 209, -122, -87 }, // shmup_ex_bullet_spark_0004
+    { 0, 1164, 1007, 276, 232, -128, -105 }, // shmup_ex_bullet_spark_0005
+    { 0, 583, 1022, 278, 237, -136, -109 }, // shmup_ex_bullet_spark_0006
+    { 0, 1379, 752, 282, 253, -137, -116 }, // shmup_ex_bullet_spark_0007
+    { 0, 1442, 1007, 198, 261, -137, -117 }, // shmup_ex_bullet_spark_0008
+    { 0, 1442, 1007, 198, 261, -137, -117 }, // shmup_ex_bullet_spark_0008
+    { 0, 1442, 1007, 198, 261, -137, -117 }, // shmup_ex_bullet_spark_0008
+    { 0, 1442, 1007, 198, 261, -137, -117 }, // shmup_ex_bullet_spark_0008
+    { 0, 1442, 1007, 198, 261, -137, -117 }, // shmup_ex_bullet_spark_0008
+    { 0, 1442, 1007, 198, 261, -137, -117 }, // shmup_ex_bullet_spark_0008
+    { 0, 1442, 1007, 198, 261, -137, -117 }, // shmup_ex_bullet_spark_0008
+    { 0, 1442, 1007, 198, 261, -137, -117 }, // shmup_ex_bullet_spark_0008
+    { 0, 2026, 852, 20, 21, -9, -10 }, // weaponPshotADeath_0001
+    { 0, 760, 1573, 32, 34, -15, -16 }, // weaponPshotADeath_0002
+    { 0, 1198, 277, 42, 44, -20, -21 }, // weaponPshotADeath_0003
+    { 0, 1985, 1774, 49, 51, -24, -24 }, // weaponPshotADeath_0004
+    { 0, 1774, 1978, 23, 21, -12, -9 }, // weaponPshotBDeath_0001
+    { 0, 1046, 1659, 37, 37, -19, -18 }, // weaponPshotBDeath_0002
+    { 0, 1985, 1878, 44, 47, -21, -23 }, // weaponPshotBDeath_0003
+    { 0, 1420, 1991, 49, 54, -24, -27 }, // weaponPshotBDeath_0004
+    { 0, 1321, 1565, 56, 36, -29, -19 }, // ch_schmup_bomb_bullet_0001
+    { 0, 1991, 957, 55, 39, -29, -19 }, // ch_schmup_bomb_bullet_0002
+    { 0, 1085, 1365, 53, 41, -28, -20 }, // ch_schmup_bomb_bullet_0003
+    { 0, 1878, 1697, 55, 38, -29, -19 }, // ch_schmup_bomb_bullet_0004
+    { 0, 1040, 2007, 54, 38, -29, -21 }, // ch_schmup_bomb_bullet_0005
+    { 0, 1085, 1408, 53, 40, -28, -21 }, // ch_schmup_bomb_bullet_0006
+    { 0, 1085, 1450, 53, 38, -28, -20 }, // ch_schmup_bomb_bullet_0007
+    { 1, 940, 566, 105, 102, -56, -50 }, // shmup_bomb_bullet_explode_0001
+    { 1, 784, 437, 154, 139, -77, -63 }, // shmup_bomb_bullet_explode_0002
+    { 1, 461, 236, 195, 186, -98, -86 }, // shmup_bomb_bullet_explode_0003
+    { 0, 1642, 1291, 252, 197, -137, -89 }, // shmup_bomb_bullet_explode_0004
+    { 1, 228, 2, 237, 220, -117, -101 }, // shmup_bomb_bullet_explode_0005
+    { 0, 1283, 1755, 248, 234, -122, -110 }, // shmup_bomb_bullet_explode_0006
+    { 0, 526, 1622, 266, 247, -132, -113 }, // shmup_bomb_bullet_explode_0007
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 1, 1319, 409, 169, 170, -88, -89 }, // shmup_bomb_bullet_dust_0001
+    { 1, 913, 2, 226, 229, -115, -119 }, // shmup_bomb_bullet_dust_0002
+    { 0, 794, 1574, 250, 246, -128, -130 }, // shmup_bomb_bullet_dust_0003
+    { 0, 863, 1050, 275, 263, -138, -138 }, // shmup_bomb_bullet_dust_0004
     { 0, 298, 821, 283, 281, -141, -145 }, // shmup_bomb_bullet_dust_0005
     { 0, 788, 503, 302, 296, -150, -153 }, // shmup_bomb_bullet_dust_0006
     { 0, 2, 871, 283, 268, -157, -128 }, // shmup_bomb_bullet_dust_0007
-    { 0, 583, 1025, 276, 276, -145, -131 }, // shmup_bomb_bullet_dust_0008
+    { 0, 2, 1254, 276, 276, -145, -131 }, // shmup_bomb_bullet_dust_0008
     { 0, 1092, 513, 285, 289, -148, -137 }, // shmup_bomb_bullet_dust_0009
     { 0, 1516, 461, 288, 289, -154, -138 }, // shmup_bomb_bullet_dust_0010
     { 0, 303, 521, 289, 298, -155, -142 }, // shmup_bomb_bullet_dust_0011
-    { 0, 2, 1141, 273, 267, -135, -133 }, // shmup_bomb_bullet_dust_0012
-    { 0, 1633, 752, 281, 244, -136, -122 }, // shmup_bomb_bullet_dust_0013
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 1, 2, 1742, 175, 173, -96, -108 }, // player_schmup_morph_fx_grow_0001
-    { 1, 2, 595, 205, 208, -114, -124 }, // player_schmup_morph_fx_grow_0002
-    { 0, 1701, 1596, 228, 230, -124, -131 }, // player_schmup_morph_fx_grow_0003
-    { 0, 1613, 1355, 234, 239, -129, -134 }, // player_schmup_morph_fx_grow_0004
-    { 0, 1241, 1628, 61, 75, -38, -33 }, // plane_hit_fx_0001
+    { 0, 561, 1261, 273, 267, -135, -133 }, // shmup_bomb_bullet_dust_0012
+    { 0, 881, 804, 281, 244, -136, -122 }, // shmup_bomb_bullet_dust_0013
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 1, 1787, 212, 175, 173, -96, -108 }, // player_schmup_morph_fx_grow_0001
+    { 1, 1802, 2, 205, 208, -114, -124 }, // player_schmup_morph_fx_grow_0002
+    { 1, 683, 2, 228, 230, -124, -131 }, // player_schmup_morph_fx_grow_0003
+    { 0, 1749, 1737, 234, 239, -129, -134 }, // player_schmup_morph_fx_grow_0004
+    { 0, 1985, 1697, 61, 75, -38, -33 }, // plane_hit_fx_0001
     { 0, 1938, 2, 99, 137, -50, -68 }, // plane_hit_fx_0002
     { 0, 1379, 513, 134, 168, -69, -84 }, // plane_hit_fx_0003
-    { 1, 180, 945, 144, 177, -74, -90 }, // plane_hit_fx_0004
-    { 1, 168, 1353, 160, 193, -85, -98 }, // plane_hit_fx_0005
-    { 0, 1869, 1108, 167, 205, -90, -102 }, // plane_hit_fx_0006
-    { 0, 1869, 1315, 175, 204, -93, -100 }, // plane_hit_fx_0007
-    { 1, 2, 945, 176, 202, -92, -100 }, // plane_hit_fx_0008
-    { 0, 594, 521, 168, 203, -86, -100 }, // plane_hit_fx_0009
-    { 1, 2, 1149, 169, 202, -86, -100 }, // plane_hit_fx_0010
-    { 1, 2, 1353, 164, 199, -85, -99 }, // plane_hit_fx_0011
-    { 0, 1241, 1550, 72, 76, -34, -36 }, // plane_hit_fx_b_0001
-    { 1, 199, 1548, 166, 161, -86, -75 }, // plane_hit_fx_b_0002
-    { 1, 2, 233, 215, 227, -106, -110 }, // plane_hit_fx_b_0003
+    { 0, 1896, 1036, 144, 177, -74, -90 }, // plane_hit_fx_0004
+    { 1, 461, 424, 160, 193, -85, -98 }, // plane_hit_fx_0005
+    { 0, 1878, 1490, 167, 205, -90, -102 }, // plane_hit_fx_0006
+    { 0, 594, 521, 175, 204, -93, -100 }, // plane_hit_fx_0007
+    { 1, 1141, 231, 176, 202, -92, -100 }, // plane_hit_fx_0008
+    { 1, 1358, 204, 168, 203, -86, -100 }, // plane_hit_fx_0009
+    { 1, 913, 233, 169, 202, -86, -100 }, // plane_hit_fx_0010
+    { 1, 683, 234, 164, 199, -85, -99 }, // plane_hit_fx_0011
+    { 0, 1917, 957, 72, 76, -34, -36 }, // plane_hit_fx_b_0001
+    { 1, 1084, 435, 166, 161, -86, -75 }, // plane_hit_fx_b_0002
+    { 1, 1141, 2, 215, 227, -106, -110 }, // plane_hit_fx_b_0003
     { 0, 1808, 330, 237, 252, -121, -126 }, // plane_hit_fx_b_0004
-    { 0, 510, 1609, 247, 257, -122, -126 }, // plane_hit_fx_b_0005
-    { 0, 564, 1303, 251, 267, -123, -127 }, // plane_hit_fx_b_0006
-    { 0, 2, 1659, 246, 259, -121, -125 }, // plane_hit_fx_b_0007
-    { 0, 1633, 1108, 234, 245, -117, -117 }, // plane_hit_fx_b_0008
-    { 0, 1468, 1770, 231, 228, -113, -117 }, // plane_hit_fx_b_0009
-    { 0, 1252, 1770, 214, 232, -104, -121 }, // cuphead_slap_spark_0001
-    { 0, 1397, 1289, 214, 240, -108, -129 }, // cuphead_slap_spark_0002
-    { 0, 1319, 1531, 224, 237, -112, -121 }, // cuphead_slap_spark_0003
-    { 0, 1004, 1562, 235, 250, -119, -127 }, // cuphead_slap_spark_0004
-    { 0, 1397, 1036, 234, 251, -119, -128 }, // cuphead_slap_spark_0005
-    { 0, 759, 1572, 243, 253, -124, -133 }, // cuphead_slap_spark_0006
-    { 0, 861, 1050, 269, 262, -148, -136 }, // cuphead_slap_spark_0007
-    { 0, 1142, 1036, 253, 270, -131, -140 }, // cuphead_slap_spark_0008
-    { 0, 1379, 752, 252, 282, -137, -147 }, // cuphead_slap_spark_0009
-    { 1, 330, 1445, 162, 87, -84, -43 }, // robot_ph1_bombot_0001
-    { 0, 1875, 1962, 161, 80, -83, -41 }, // robot_ph1_bombot_0002
-    { 0, 1701, 1962, 172, 78, -83, -40 }, // robot_ph1_bombot_0003
-    { 1, 2, 1917, 160, 81, -83, -41 }, // robot_ph1_bombot_0004
-    { 1, 330, 1280, 156, 163, -69, -89 }, // robot_ph1_bombot_explode_0001
-    { 0, 1161, 804, 210, 228, -93, -117 }, // robot_ph1_bombot_explode_0002
+    { 0, 836, 1315, 247, 257, -122, -126 }, // plane_hit_fx_b_0005
+    { 0, 273, 1622, 251, 267, -123, -127 }, // plane_hit_fx_b_0006
+    { 0, 1140, 1241, 246, 259, -121, -125 }, // plane_hit_fx_b_0007
+    { 0, 1642, 1490, 234, 245, -117, -117 }, // plane_hit_fx_b_0008
+    { 1, 228, 224, 231, 228, -113, -117 }, // plane_hit_fx_b_0009
+    { 1, 467, 2, 214, 232, -104, -121 }, // cuphead_slap_spark_0001
+    { 0, 1533, 1737, 214, 240, -108, -129 }, // cuphead_slap_spark_0002
+    { 1, 2, 2, 224, 237, -112, -121 }, // cuphead_slap_spark_0003
+    { 0, 1046, 1755, 235, 250, -119, -127 }, // cuphead_slap_spark_0004
+    { 0, 1085, 1502, 234, 251, -119, -128 }, // cuphead_slap_spark_0005
+    { 0, 1642, 1036, 243, 253, -124, -133 }, // cuphead_slap_spark_0006
+    { 0, 2, 1532, 269, 262, -148, -136 }, // cuphead_slap_spark_0007
+    { 0, 280, 1350, 253, 270, -131, -140 }, // cuphead_slap_spark_0008
+    { 0, 1663, 752, 252, 282, -137, -147 }, // cuphead_slap_spark_0009
+    { 0, 785, 1950, 162, 87, -84, -43 }, // robot_ph1_bombot_0001
+    { 1, 2, 648, 161, 80, -83, -41 }, // robot_ph1_bombot_0002
+    { 0, 535, 1530, 172, 78, -83, -40 }, // robot_ph1_bombot_0003
+    { 1, 2, 730, 160, 81, -83, -41 }, // robot_ph1_bombot_0004
+    { 1, 194, 585, 156, 163, -69, -89 }, // robot_ph1_bombot_explode_0001
+    { 1, 2, 241, 210, 228, -93, -117 }, // robot_ph1_bombot_explode_0002
     { 0, 2, 2, 458, 447, -230, -226 }, // robot_ph1_bombot_explode_0006
     { 0, 871, 227, 325, 274, -151, -146 }, // robot_ph1_bombot_explode_0003
     { 0, 462, 2, 407, 404, -204, -207 }, // robot_ph1_bombot_explode_0004
@@ -446,9 +477,9 @@ static constexpr SpriteFrame frames[] = {
     { 0, 2, 2, 458, 447, -230, -226 }, // robot_ph1_bombot_explode_0006
     { 0, 2, 2, 458, 447, -230, -226 }, // robot_ph1_bombot_explode_0006
     { 0, 2, 2, 458, 447, -230, -226 }, // robot_ph1_bombot_explode_0006
-    { 0, 1161, 804, 210, 228, -93, -117 }, // robot_ph1_bombot_explode_0002
-    { 1, 330, 1280, 156, 163, -69, -89 }, // robot_ph1_bombot_explode_0001
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
+    { 1, 2, 241, 210, 228, -93, -117 }, // robot_ph1_bombot_explode_0002
+    { 1, 194, 585, 156, 163, -69, -89 }, // robot_ph1_bombot_explode_0001
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
     { 10, 2, 2, 529, 720, -282, -721 }, // robot_intro_boil_a_0001
     { 9, 402, 884, 534, 722, -285, -724 }, // robot_intro_boil_a_0002
     { 10, 461, 724, 536, 710, -290, -722 }, // robot_intro_boil_a_0003
@@ -480,51 +511,51 @@ static constexpr SpriteFrame frames[] = {
     { 2, 1725, 2, 218, 709, -152, -710 }, // robot_intro_gum_0003
     { 16, 768, 1121, 348, 357, -169, -723 }, // robot_intro_gum_0005
     { 16, 1880, 2, 166, 157, -160, -714 }, // robot_intro_gum_0004
-    { 19, 404, 2, 189, 179, -177, -727 }, // robot_intro_gum_0006
+    { 19, 1800, 197, 189, 179, -177, -727 }, // robot_intro_gum_0006
     { 16, 768, 1121, 348, 357, -169, -723 }, // robot_intro_gum_0005
-    { 14, 1068, 1227, 194, 240, -183, -729 }, // robot_intro_gum_0008
-    { 19, 404, 2, 189, 179, -177, -727 }, // robot_intro_gum_0006
-    { 14, 1068, 1227, 194, 240, -183, -729 }, // robot_intro_gum_0008
+    { 18, 1563, 1727, 194, 240, -183, -729 }, // robot_intro_gum_0008
+    { 19, 1800, 197, 189, 179, -177, -727 }, // robot_intro_gum_0006
+    { 18, 1563, 1727, 194, 240, -183, -729 }, // robot_intro_gum_0008
     { 18, 783, 2, 296, 304, -243, -797 }, // robot_intro_gum_0009
     { 15, 2, 838, 404, 370, -274, -824 }, // robot_intro_gum_0010
     { 10, 533, 2, 421, 705, -307, -843 }, // robot_intro_gum_0011
     { 15, 805, 725, 335, 389, -256, -794 }, // robot_intro_gum_0012
-    { 19, 204, 2, 198, 163, -320, -809 }, // robot_intro_man_0003
-    { 19, 2, 2, 200, 162, -323, -811 }, // robot_intro_man_0001
+    { 19, 2, 622, 198, 163, -320, -809 }, // robot_intro_man_0003
+    { 19, 232, 541, 200, 162, -323, -811 }, // robot_intro_man_0001
     { 5, 2, 802, 442, 773, -322, -809 }, // robot_intro_man_0002
-    { 19, 204, 2, 198, 163, -320, -809 }, // robot_intro_man_0003
-    { 18, 1522, 1852, 200, 165, -321, -808 }, // robot_intro_man_0004
+    { 19, 2, 622, 198, 163, -320, -809 }, // robot_intro_man_0003
+    { 19, 466, 526, 200, 165, -321, -808 }, // robot_intro_man_0004
     { 10, 999, 1361, 584, 660, -323, -808 }, // robot_intro_man_0005
-    { 18, 1522, 1852, 200, 165, -321, -808 }, // robot_intro_man_0004
-    { 19, 204, 2, 198, 163, -320, -809 }, // robot_intro_man_0003
-    { 19, 2, 2, 200, 162, -323, -811 }, // robot_intro_man_0001
+    { 19, 466, 526, 200, 165, -321, -808 }, // robot_intro_man_0004
+    { 19, 2, 622, 198, 163, -320, -809 }, // robot_intro_man_0003
+    { 19, 232, 541, 200, 162, -323, -811 }, // robot_intro_man_0001
     { 5, 2, 802, 442, 773, -322, -809 }, // robot_intro_man_0002
-    { 19, 204, 2, 198, 163, -320, -809 }, // robot_intro_man_0003
-    { 18, 1522, 1852, 200, 165, -321, -808 }, // robot_intro_man_0004
+    { 19, 2, 622, 198, 163, -320, -809 }, // robot_intro_man_0003
+    { 19, 466, 526, 200, 165, -321, -808 }, // robot_intro_man_0004
     { 10, 999, 1361, 584, 660, -323, -808 }, // robot_intro_man_0005
-    { 18, 1522, 1852, 200, 165, -321, -808 }, // robot_intro_man_0004
-    { 19, 204, 2, 198, 163, -320, -809 }, // robot_intro_man_0003
-    { 19, 2, 2, 200, 162, -323, -811 }, // robot_intro_man_0001
+    { 19, 466, 526, 200, 165, -321, -808 }, // robot_intro_man_0004
+    { 19, 2, 622, 198, 163, -320, -809 }, // robot_intro_man_0003
+    { 19, 232, 541, 200, 162, -323, -811 }, // robot_intro_man_0001
     { 5, 2, 802, 442, 773, -322, -809 }, // robot_intro_man_0002
-    { 19, 204, 2, 198, 163, -320, -809 }, // robot_intro_man_0003
-    { 18, 1522, 1852, 200, 165, -321, -808 }, // robot_intro_man_0004
+    { 19, 2, 622, 198, 163, -320, -809 }, // robot_intro_man_0003
+    { 19, 466, 526, 200, 165, -321, -808 }, // robot_intro_man_0004
     { 10, 999, 1361, 584, 660, -323, -808 }, // robot_intro_man_0005
-    { 18, 1522, 1852, 200, 165, -321, -808 }, // robot_intro_man_0004
-    { 19, 204, 2, 198, 163, -320, -809 }, // robot_intro_man_0003
-    { 19, 2, 2, 200, 162, -323, -811 }, // robot_intro_man_0001
+    { 19, 466, 526, 200, 165, -321, -808 }, // robot_intro_man_0004
+    { 19, 2, 622, 198, 163, -320, -809 }, // robot_intro_man_0003
+    { 19, 232, 541, 200, 162, -323, -811 }, // robot_intro_man_0001
     { 5, 2, 802, 442, 773, -322, -809 }, // robot_intro_man_0002
-    { 19, 204, 2, 198, 163, -320, -809 }, // robot_intro_man_0003
-    { 18, 1522, 1852, 200, 165, -321, -808 }, // robot_intro_man_0004
+    { 19, 2, 622, 198, 163, -320, -809 }, // robot_intro_man_0003
+    { 19, 466, 526, 200, 165, -321, -808 }, // robot_intro_man_0004
     { 10, 999, 1361, 584, 660, -323, -808 }, // robot_intro_man_0005
-    { 18, 1522, 1852, 200, 165, -321, -808 }, // robot_intro_man_0004
+    { 19, 466, 526, 200, 165, -321, -808 }, // robot_intro_man_0004
     { 10, 461, 1436, 490, 610, -320, -801 }, // robot_intro_man_0006
     { 11, 372, 1267, 371, 620, -320, -832 }, // robot_intro_man_0007
     { 15, 804, 1126, 378, 285, -310, -769 }, // robot_intro_man_0008
     { 15, 804, 1841, 280, 181, -284, -741 }, // robot_intro_man_0009
     { 3, 1836, 1699, 208, 171, -273, -734 }, // robot_intro_man_0010
-    { 18, 1111, 1503, 246, 195, -40, -263 }, // robot_walk_waist_0001
+    { 18, 1381, 838, 246, 195, -40, -263 }, // robot_walk_waist_0001
     { 11, 1020, 1116, 245, 527, -40, -596 }, // robot_walk_waist_0002
-    { 18, 1110, 1142, 245, 191, -40, -262 }, // robot_walk_waist_0003
+    { 18, 1711, 692, 245, 191, -40, -262 }, // robot_walk_waist_0003
     { 10, 999, 707, 387, 632, -118, -815 }, // robot_walk_torso_0001
     { 16, 2, 2, 384, 384, -117, -567 }, // robot_walk_torso_0002
     { 11, 927, 2, 392, 551, -122, -734 }, // robot_walk_torso_0003
@@ -574,29 +605,29 @@ static constexpr SpriteFrame frames[] = {
     { 12, 1136, 1705, 73, 143, -37, -503 }, // top_robot_walk_torso_0023
     { 12, 1136, 1850, 73, 143, -29, -503 }, // top_robot_walk_torso_0024
     { 3, 1112, 955, 247, 90, -165, -859 }, // robot_walk_hose_0001
-    { 18, 858, 1743, 164, 91, -165, -861 }, // robot_walk_hose_0002
-    { 17, 1870, 1928, 176, 95, -169, -868 }, // robot_walk_hose_0003
-    { 17, 1692, 1940, 176, 96, -167, -870 }, // robot_walk_hose_0004
-    { 17, 1512, 1940, 178, 99, -164, -875 }, // robot_walk_hose_0005
-    { 18, 1304, 725, 163, 105, -163, -878 }, // robot_walk_hose_0006
+    { 16, 589, 1922, 164, 91, -165, -861 }, // robot_walk_hose_0002
+    { 19, 1575, 297, 176, 95, -169, -868 }, // robot_walk_hose_0003
+    { 19, 1621, 199, 176, 96, -167, -870 }, // robot_walk_hose_0004
+    { 18, 1463, 695, 178, 99, -164, -875 }, // robot_walk_hose_0005
+    { 19, 1116, 448, 163, 105, -163, -878 }, // robot_walk_hose_0006
     { 14, 887, 458, 167, 208, -161, -881 }, // robot_walk_hose_0007
-    { 19, 144, 717, 135, 132, -160, -885 }, // robot_walk_hose_0008
-    { 19, 308, 493, 124, 142, -160, -886 }, // robot_walk_hose_0009
-    { 19, 121, 851, 134, 124, -154, -888 }, // robot_walk_hose_0010
-    { 19, 1370, 117, 154, 117, -151, -887 }, // robot_walk_hose_0011
+    { 19, 1343, 1181, 135, 132, -160, -885 }, // robot_walk_hose_0008
+    { 18, 1629, 885, 124, 142, -160, -886 }, // robot_walk_hose_0009
+    { 19, 1204, 1215, 134, 124, -154, -888 }, // robot_walk_hose_0010
+    { 19, 2, 1016, 154, 117, -151, -887 }, // robot_walk_hose_0011
     { 16, 1876, 1745, 169, 105, -147, -882 }, // robot_walk_hose_0012
-    { 16, 391, 1922, 190, 95, -145, -884 }, // robot_walk_hose_0013
-    { 17, 1547, 1199, 187, 87, -140, -878 }, // robot_walk_hose_0014
-    { 17, 1193, 1961, 190, 80, -141, -876 }, // robot_walk_hose_0015
+    { 17, 1512, 1940, 190, 95, -145, -884 }, // robot_walk_hose_0013
+    { 18, 1759, 1950, 187, 87, -140, -878 }, // robot_walk_hose_0014
+    { 17, 1704, 1940, 190, 80, -141, -876 }, // robot_walk_hose_0015
     { 5, 1094, 1975, 188, 70, -137, -869 }, // robot_walk_hose_0016
     { 5, 899, 1975, 193, 71, -141, -869 }, // robot_walk_hose_0017
     { 5, 1284, 1971, 172, 75, -141, -861 }, // robot_walk_hose_0018
-    { 18, 1888, 1922, 157, 84, -142, -858 }, // robot_walk_hose_0019
-    { 19, 735, 163, 154, 102, -141, -854 }, // robot_walk_hose_0020
-    { 19, 1285, 819, 126, 107, -134, -850 }, // robot_walk_hose_0021
-    { 19, 257, 878, 130, 101, -145, -855 }, // robot_walk_hose_0022
+    { 19, 202, 705, 157, 84, -142, -858 }, // robot_walk_hose_0019
+    { 19, 734, 856, 154, 102, -141, -854 }, // robot_walk_hose_0020
+    { 19, 119, 1854, 126, 107, -134, -850 }, // robot_walk_hose_0021
+    { 19, 1045, 1302, 130, 101, -145, -855 }, // robot_walk_hose_0022
     { 14, 1547, 1584, 141, 97, -151, -861 }, // robot_walk_hose_0023
-    { 18, 1599, 1130, 148, 92, -154, -855 }, // robot_walk_hose_0024
+    { 19, 935, 1054, 148, 92, -154, -855 }, // robot_walk_hose_0024
     { 18, 2, 958, 261, 313, -97, -828 }, // robot_walk_head_0001
     { 17, 1512, 1621, 260, 317, -95, -828 }, // robot_walk_head_0002
     { 18, 2, 640, 261, 316, -94, -828 }, // robot_walk_head_0003
@@ -621,20 +652,20 @@ static constexpr SpriteFrame frames[] = {
     { 17, 1352, 316, 268, 322, -107, -833 }, // robot_walk_head_0022
     { 17, 1191, 1316, 261, 322, -95, -836 }, // robot_walk_head_0023
     { 18, 2, 321, 259, 317, -94, -828 }, // robot_walk_head_0024
-    { 15, 408, 1101, 194, 80, -61, -379 }, // top_robot_walk_head_0001
+    { 16, 2, 1924, 194, 80, -61, -379 }, // top_robot_walk_head_0001
     { 14, 2, 1952, 195, 79, -58, -379 }, // top_robot_walk_head_0002
-    { 15, 604, 1101, 194, 80, -56, -379 }, // top_robot_walk_head_0003
-    { 16, 197, 1924, 192, 82, -53, -378 }, // top_robot_walk_head_0004
-    { 15, 805, 638, 194, 83, -51, -378 }, // top_robot_walk_head_0005
+    { 16, 198, 1924, 194, 80, -56, -379 }, // top_robot_walk_head_0003
+    { 17, 1193, 1961, 192, 82, -53, -378 }, // top_robot_walk_head_0004
+    { 15, 607, 1101, 194, 83, -51, -378 }, // top_robot_walk_head_0005
     { 8, 1061, 1917, 200, 80, -67, -379 }, // top_robot_walk_head_0006
     { 13, 1085, 1844, 196, 84, -80, -377 }, // top_robot_walk_head_0007
     { 7, 1177, 1927, 202, 90, -99, -377 }, // top_robot_walk_head_0008
-    { 14, 1068, 1469, 197, 99, -111, -378 }, // top_robot_walk_head_0009
+    { 15, 408, 1101, 197, 99, -111, -378 }, // top_robot_walk_head_0009
     { 13, 628, 882, 197, 84, -93, -381 }, // top_robot_walk_head_0010
     { 8, 1266, 558, 201, 79, -80, -384 }, // top_robot_walk_head_0011
     { 7, 424, 1421, 201, 81, -66, -389 }, // top_robot_walk_head_0012
     { 13, 974, 1954, 197, 82, -49, -389 }, // top_robot_walk_head_0013
-    { 16, 2, 1924, 193, 85, -43, -385 }, // top_robot_walk_head_0014
+    { 16, 394, 1922, 193, 85, -43, -385 }, // top_robot_walk_head_0014
     { 14, 199, 1952, 194, 85, -42, -386 }, // top_robot_walk_head_0015
     { 6, 1851, 1875, 195, 88, -41, -387 }, // top_robot_walk_head_0016
     { 7, 972, 1927, 203, 85, -52, -389 }, // top_robot_walk_head_0017
@@ -741,9 +772,9 @@ static constexpr SpriteFrame frames[] = {
     { 12, 1781, 1008, 142, 497, 86, -49 }, // robot_fast_arms_fr_0003
     { 12, 758, 2, 142, 517, 85, -55 }, // robot_fast_arms_fr_0004
     { 2, 1725, 713, 219, 652, -132, -815 }, // robot_walk_bk_arm_0001
-    { 19, 1959, 683, 79, 94, -130, -559 }, // robot_walk_bk_arm_0002
-    { 18, 537, 920, 261, 266, -133, -734 }, // robot_walk_bk_arm_0003
-    { 18, 870, 1503, 167, 94, -217, -561 }, // robot_walk_bk_arm_0004
+    { 18, 1959, 545, 79, 94, -130, -559 }, // robot_walk_bk_arm_0002
+    { 18, 815, 1777, 261, 266, -133, -734 }, // robot_walk_bk_arm_0003
+    { 19, 1285, 390, 167, 94, -217, -561 }, // robot_walk_bk_arm_0004
     { 14, 1955, 300, 85, 90, -131, -559 }, // robot_walk_bk_arm_0005
     { 3, 1361, 955, 168, 90, -214, -556 }, // robot_walk_bk_arm_0006
     { 2, 1865, 1367, 140, 646, -130, -678 }, // robot_walk_bk_arm_0007
@@ -873,9 +904,9 @@ static constexpr SpriteFrame frames[] = {
     { 8, 2000, 880, 45, 67, -52, -24 }, // robot_iris_opening_0007
     { 16, 1565, 1422, 147, 167, -79, -82 }, // top_robot_porthole_damaged_0001
     { 6, 1728, 530, 102, 165, -43, -71 }, // top_robot_porthole_damaged_0002
-    { 19, 757, 2, 141, 159, -80, -78 }, // top_robot_porthole_damaged_0003
-    { 19, 194, 167, 133, 161, -77, -73 }, // top_robot_porthole_damaged_0004
-    { 19, 329, 183, 141, 158, -83, -68 }, // top_robot_porthole_damaged_0005
+    { 19, 874, 580, 141, 159, -80, -78 }, // top_robot_porthole_damaged_0003
+    { 19, 1618, 394, 133, 161, -77, -73 }, // top_robot_porthole_damaged_0004
+    { 19, 434, 693, 141, 158, -83, -68 }, // top_robot_porthole_damaged_0005
     { 17, 1622, 307, 131, 163, -84, -70 }, // top_robot_porthole_damaged_0006
     { 15, 1917, 900, 127, 160, -82, -62 }, // top_robot_porthole_damaged_0007
     { 5, 303, 626, 135, 167, -88, -62 }, // top_robot_porthole_damaged_0008
@@ -892,119 +923,119 @@ static constexpr SpriteFrame frames[] = {
     { 8, 577, 1130, 121, 164, -77, -68 }, // top_robot_porthole_damaged_0019
     { 4, 1919, 1840, 126, 169, -75, -71 }, // top_robot_porthole_damaged_0020
     { 15, 1922, 1222, 122, 157, -75, -62 }, // top_robot_porthole_damaged_0021
-    { 19, 194, 330, 127, 154, -78, -70 }, // top_robot_porthole_damaged_0022
+    { 19, 1917, 378, 127, 154, -78, -70 }, // top_robot_porthole_damaged_0022
     { 17, 1622, 472, 135, 161, -78, -75 }, // top_robot_porthole_damaged_0023
-    { 19, 595, 117, 138, 159, -76, -69 }, // top_robot_porthole_damaged_0024
-    { 19, 1441, 791, 121, 126, -79, -61 }, // robot_porthole_damaged_0001
-    { 19, 1066, 567, 114, 137, -77, -64 }, // robot_porthole_damaged_0002
-    { 19, 231, 981, 121, 127, -83, -63 }, // robot_porthole_damaged_0003
-    { 19, 819, 919, 112, 123, -77, -57 }, // robot_porthole_damaged_0004
+    { 19, 668, 671, 138, 159, -76, -69 }, // top_robot_porthole_damaged_0024
+    { 19, 232, 1726, 121, 126, -79, -61 }, // robot_porthole_damaged_0001
+    { 19, 1227, 1076, 114, 137, -77, -64 }, // robot_porthole_damaged_0002
+    { 19, 711, 1459, 121, 127, -83, -63 }, // robot_porthole_damaged_0003
+    { 19, 1891, 1189, 112, 123, -77, -57 }, // robot_porthole_damaged_0004
     { 11, 906, 1116, 112, 136, -83, -56 }, // robot_porthole_damaged_0005
-    { 19, 119, 977, 110, 129, -90, -51 }, // robot_porthole_damaged_0006
-    { 19, 978, 835, 110, 124, -86, -45 }, // robot_porthole_damaged_0007
-    { 19, 668, 946, 105, 123, -88, -46 }, // robot_porthole_damaged_0008
+    { 19, 125, 1517, 110, 129, -90, -51 }, // robot_porthole_damaged_0006
+    { 19, 1779, 1180, 110, 124, -86, -45 }, // robot_porthole_damaged_0007
+    { 19, 1747, 1306, 105, 123, -88, -46 }, // robot_porthole_damaged_0008
     { 13, 1173, 1930, 104, 116, -86, -37 }, // robot_porthole_damaged_0009
-    { 18, 1946, 1706, 99, 124, -85, -46 }, // robot_porthole_damaged_0010
+    { 19, 1944, 1063, 99, 124, -85, -46 }, // robot_porthole_damaged_0010
     { 8, 1959, 1908, 87, 121, -77, -53 }, // robot_porthole_damaged_0011
     { 13, 1951, 1014, 88, 122, -69, -60 }, // robot_porthole_damaged_0012
     { 13, 1951, 884, 88, 128, -72, -63 }, // robot_porthole_damaged_0013
     { 13, 1951, 1138, 87, 119, -69, -61 }, // robot_porthole_damaged_0014
     { 16, 1948, 470, 96, 122, -78, -58 }, // robot_porthole_damaged_0015
-    { 19, 1684, 792, 94, 117, -75, -55 }, // robot_porthole_damaged_0016
+    { 19, 1283, 1438, 94, 117, -75, -55 }, // robot_porthole_damaged_0016
     { 12, 681, 1350, 96, 118, -76, -57 }, // robot_porthole_damaged_0017
-    { 19, 1564, 908, 92, 117, -76, -49 }, // robot_porthole_damaged_0018
-    { 19, 354, 1087, 96, 122, -81, -51 }, // robot_porthole_damaged_0019
-    { 19, 2, 1353, 100, 119, -75, -49 }, // robot_porthole_damaged_0020
-    { 19, 2, 1227, 104, 124, -75, -50 }, // robot_porthole_damaged_0021
-    { 19, 108, 1236, 104, 120, -79, -51 }, // robot_porthole_damaged_0022
-    { 19, 389, 957, 110, 128, -78, -61 }, // robot_porthole_damaged_0023
-    { 19, 1321, 690, 118, 127, -76, -60 }, // robot_porthole_damaged_0024
-    { 19, 847, 811, 129, 106, -36, -41 }, // robot_hatch_open_0002
-    { 19, 501, 996, 123, 92, -35, -38 }, // robot_hatch_open_0003
-    { 19, 472, 183, 119, 87, -32, -39 }, // robot_hatch_open_0004
+    { 19, 479, 1764, 92, 117, -76, -49 }, // robot_porthole_damaged_0018
+    { 19, 1480, 1290, 96, 122, -81, -51 }, // robot_porthole_damaged_0019
+    { 19, 1578, 1412, 100, 119, -75, -49 }, // robot_porthole_damaged_0020
+    { 19, 1641, 1286, 104, 124, -75, -50 }, // robot_porthole_damaged_0021
+    { 19, 1177, 1341, 104, 120, -79, -51 }, // robot_porthole_damaged_0022
+    { 19, 864, 1383, 110, 128, -78, -61 }, // robot_porthole_damaged_0023
+    { 19, 548, 1543, 118, 127, -76, -60 }, // robot_porthole_damaged_0024
+    { 19, 417, 1530, 129, 106, -36, -41 }, // robot_hatch_open_0002
+    { 19, 247, 1951, 123, 92, -35, -38 }, // robot_hatch_open_0003
+    { 19, 372, 1951, 119, 87, -32, -39 }, // robot_hatch_open_0004
     { 7, 627, 1421, 117, 78, -35, -39 }, // robot_hatch_open_0005
-    { 19, 925, 459, 113, 92, -33, -38 }, // robot_hatch_open_0006
+    { 19, 493, 1883, 113, 92, -33, -38 }, // robot_hatch_open_0006
     { 12, 1931, 1939, 114, 107, -33, -34 }, // robot_hatch_open_0007
     { 3, 1708, 1848, 87, 42, -24, -30 }, // robot_hatch_open_0008
     { 3, 1740, 2002, 75, 43, -22, -39 }, // robot_hatch_close_0014
     { 4, 1099, 1984, 101, 58, -29, -46 }, // robot_hatch_close_0015
     { 13, 262, 1976, 98, 70, -32, -46 }, // robot_hatch_close_0016
-    { 14, 824, 1968, 97, 73, -34, -39 }, // robot_hatch_close_0017
-    { 19, 1285, 928, 106, 109, -32, -37 }, // robot_hatch_close_0018
-    { 19, 552, 1168, 88, 85, -26, -34 }, // robot_hatch_close_0019
+    { 16, 1876, 1970, 97, 73, -34, -39 }, // robot_hatch_close_0017
+    { 19, 2, 1742, 106, 109, -32, -37 }, // robot_hatch_close_0018
+    { 19, 1513, 626, 88, 85, -26, -34 }, // robot_hatch_close_0019
     { 13, 1936, 294, 107, 96, -37, -38 }, // robot_hatch_close_0020
     { 11, 2, 643, 238, 626, -32, -520 }, // robot_hatch_open_a_0001
     { 18, 261, 1890, 253, 146, -29, -42 }, // robot_hatch_open_a_0002
     { 18, 516, 1855, 253, 145, -30, -41 }, // robot_hatch_open_a_0003
-    { 18, 1051, 996, 246, 144, -29, -42 }, // robot_hatch_open_a_0004
-    { 18, 1542, 151, 238, 142, -27, -39 }, // robot_hatch_open_a_0005
-    { 18, 1542, 827, 230, 144, -25, -42 }, // robot_hatch_open_a_0006
-    { 18, 1304, 578, 233, 145, -24, -37 }, // robot_hatch_open_a_0007
-    { 18, 1782, 313, 234, 144, -25, -38 }, // robot_hatch_open_a_0008
-    { 18, 1599, 1228, 227, 168, -27, -36 }, // robot_hatch_open_a_0009
-    { 18, 1602, 1550, 222, 147, -25, -40 }, // robot_hatch_open_a_0010
-    { 18, 1522, 1699, 219, 151, -26, -46 }, // robot_hatch_open_a_0011
-    { 18, 1782, 615, 230, 153, -28, -50 }, // robot_hatch_open_a_0012
-    { 18, 1366, 1287, 231, 160, -26, -54 }, // robot_hatch_open_a_0013
-    { 18, 1826, 1550, 220, 154, -22, -49 }, // robot_hatch_open_a_0014
-    { 18, 1782, 923, 229, 156, -23, -50 }, // robot_hatch_open_a_0015
-    { 18, 1602, 1398, 227, 150, -22, -44 }, // robot_hatch_open_a_0016
-    { 18, 1542, 443, 233, 149, -31, -42 }, // robot_hatch_open_a_0017
-    { 18, 1542, 2, 238, 147, -28, -41 }, // robot_hatch_open_a_0018
-    { 18, 1782, 1081, 228, 145, -25, -40 }, // robot_hatch_open_a_0019
-    { 18, 1542, 295, 234, 146, -24, -39 }, // robot_hatch_open_a_0020
-    { 18, 1304, 274, 236, 147, -23, -39 }, // robot_hatch_open_a_0021
-    { 18, 1299, 834, 241, 142, -26, -39 }, // robot_hatch_open_a_0022
-    { 18, 1024, 1891, 247, 145, -27, -41 }, // robot_hatch_open_a_0023
-    { 18, 771, 1852, 251, 151, -32, -40 }, // robot_hatch_open_a_0024
+    { 18, 1711, 546, 246, 144, -29, -42 }, // robot_hatch_open_a_0004
+    { 18, 1759, 1657, 238, 142, -27, -39 }, // robot_hatch_open_a_0005
+    { 18, 1816, 399, 230, 144, -25, -42 }, // robot_hatch_open_a_0006
+    { 19, 475, 148, 233, 145, -24, -37 }, // robot_hatch_open_a_0007
+    { 19, 475, 2, 234, 144, -25, -38 }, // robot_hatch_open_a_0008
+    { 19, 1178, 2, 227, 168, -27, -36 }, // robot_hatch_open_a_0009
+    { 19, 671, 306, 222, 147, -25, -40 }, // robot_hatch_open_a_0010
+    { 19, 895, 309, 219, 151, -26, -46 }, // robot_hatch_open_a_0011
+    { 19, 946, 2, 230, 153, -28, -50 }, // robot_hatch_open_a_0012
+    { 19, 2, 157, 231, 160, -26, -54 }, // robot_hatch_open_a_0013
+    { 19, 1171, 172, 220, 154, -22, -49 }, // robot_hatch_open_a_0014
+    { 19, 235, 383, 229, 156, -23, -50 }, // robot_hatch_open_a_0015
+    { 19, 942, 157, 227, 150, -22, -44 }, // robot_hatch_open_a_0016
+    { 19, 711, 2, 233, 149, -31, -42 }, // robot_hatch_open_a_0017
+    { 18, 1759, 1508, 238, 147, -28, -41 }, // robot_hatch_open_a_0018
+    { 19, 2, 475, 228, 145, -25, -40 }, // robot_hatch_open_a_0019
+    { 19, 239, 2, 234, 146, -24, -39 }, // robot_hatch_open_a_0020
+    { 18, 1759, 1801, 236, 147, -23, -39 }, // robot_hatch_open_a_0021
+    { 18, 1078, 1903, 241, 142, -26, -39 }, // robot_hatch_open_a_0022
+    { 18, 1274, 1140, 247, 145, -27, -41 }, // robot_hatch_open_a_0023
+    { 18, 1010, 1433, 251, 151, -32, -40 }, // robot_hatch_open_a_0024
     { 10, 1585, 1361, 246, 626, -40, -520 }, // robot_hatch_open_b_0001
     { 16, 756, 1855, 265, 146, -41, -42 }, // robot_hatch_open_b_0002
     { 5, 748, 1400, 264, 145, -41, -41 }, // robot_hatch_open_b_0003
     { 18, 2, 1890, 257, 145, -40, -42 }, // robot_hatch_open_b_0004
-    { 18, 858, 1599, 251, 142, -40, -39 }, // robot_hatch_open_b_0005
-    { 18, 1121, 1335, 243, 144, -38, -42 }, // robot_hatch_open_b_0006
-    { 18, 1051, 849, 246, 145, -37, -37 }, // robot_hatch_open_b_0007
-    { 18, 1273, 1891, 247, 144, -38, -38 }, // robot_hatch_open_b_0008
-    { 18, 858, 1182, 250, 171, -50, -39 }, // robot_hatch_open_b_0009
-    { 18, 1782, 164, 234, 147, -37, -40 }, // robot_hatch_open_b_0010
-    { 18, 1782, 770, 230, 151, -37, -46 }, // robot_hatch_open_b_0011
-    { 18, 1120, 423, 235, 153, -33, -50 }, // robot_hatch_open_b_0012
-    { 18, 1782, 2, 238, 160, -33, -54 }, // robot_hatch_open_b_0013
-    { 18, 1782, 459, 231, 154, -33, -49 }, // robot_hatch_open_b_0014
-    { 18, 1299, 978, 240, 156, -34, -50 }, // robot_hatch_open_b_0015
-    { 18, 1541, 978, 239, 150, -34, -44 }, // robot_hatch_open_b_0016
-    { 18, 1357, 1136, 240, 149, -38, -42 }, // robot_hatch_open_b_0017
-    { 18, 1024, 1743, 248, 146, -38, -41 }, // robot_hatch_open_b_0018
-    { 18, 1359, 1481, 241, 145, -38, -40 }, // robot_hatch_open_b_0019
-    { 18, 1274, 1700, 246, 146, -36, -39 }, // robot_hatch_open_b_0020
-    { 18, 870, 1355, 249, 146, -36, -39 }, // robot_hatch_open_b_0021
-    { 18, 615, 1455, 253, 142, -38, -39 }, // robot_hatch_open_b_0022
+    { 18, 1010, 1586, 251, 142, -40, -39 }, // robot_hatch_open_b_0005
+    { 18, 1513, 1581, 243, 144, -38, -42 }, // robot_hatch_open_b_0006
+    { 18, 1568, 399, 246, 145, -37, -37 }, // robot_hatch_open_b_0007
+    { 18, 1274, 1287, 247, 144, -38, -38 }, // robot_hatch_open_b_0008
+    { 18, 1078, 1730, 250, 171, -50, -39 }, // robot_hatch_open_b_0009
+    { 18, 1523, 1271, 234, 147, -37, -40 }, // robot_hatch_open_b_0010
+    { 19, 710, 153, 230, 151, -37, -46 }, // robot_hatch_open_b_0011
+    { 19, 2, 2, 235, 153, -33, -50 }, // robot_hatch_open_b_0012
+    { 18, 1759, 1346, 238, 160, -33, -54 }, // robot_hatch_open_b_0013
+    { 19, 2, 319, 231, 154, -33, -49 }, // robot_hatch_open_b_0014
+    { 18, 1759, 885, 240, 156, -34, -50 }, // robot_hatch_open_b_0015
+    { 18, 1759, 1194, 239, 150, -34, -44 }, // robot_hatch_open_b_0016
+    { 18, 1759, 1043, 240, 149, -38, -42 }, // robot_hatch_open_b_0017
+    { 18, 1263, 1581, 248, 146, -38, -41 }, // robot_hatch_open_b_0018
+    { 18, 1514, 1433, 241, 145, -38, -40 }, // robot_hatch_open_b_0019
+    { 18, 1463, 547, 246, 146, -36, -39 }, // robot_hatch_open_b_0020
+    { 18, 1263, 1433, 249, 146, -36, -39 }, // robot_hatch_open_b_0021
+    { 18, 1717, 2, 253, 142, -38, -39 }, // robot_hatch_open_b_0022
     { 16, 1023, 1831, 260, 145, -40, -41 }, // robot_hatch_open_b_0023
     { 16, 1285, 1831, 259, 151, -40, -40 }, // robot_hatch_open_b_0024
-    { 19, 627, 278, 105, 97, -25, -33 }, // robot_hatch_open_c_0001
-    { 19, 1393, 1024, 100, 96, -21, -34 }, // robot_hatch_open_c_0002
-    { 19, 626, 1071, 98, 95, -20, -34 }, // robot_hatch_open_c_0003
-    { 19, 933, 961, 100, 90, -21, -32 }, // robot_hatch_open_c_0004
-    { 19, 452, 1090, 98, 94, -21, -32 }, // robot_hatch_open_c_0005
-    { 19, 1134, 1119, 96, 92, -17, -32 }, // robot_hatch_open_c_0006
-    { 19, 871, 1140, 93, 90, -20, -30 }, // robot_hatch_open_c_0007
-    { 19, 966, 1204, 87, 91, -17, -30 }, // robot_hatch_open_c_0008
+    { 19, 1854, 1419, 105, 97, -25, -33 }, // robot_hatch_open_c_0001
+    { 19, 375, 1852, 100, 96, -21, -34 }, // robot_hatch_open_c_0002
+    { 18, 1948, 1950, 98, 95, -20, -34 }, // robot_hatch_open_c_0003
+    { 19, 473, 853, 100, 90, -21, -32 }, // robot_hatch_open_c_0004
+    { 19, 1475, 1530, 98, 94, -21, -32 }, // robot_hatch_open_c_0005
+    { 19, 1174, 1463, 96, 92, -17, -32 }, // robot_hatch_open_c_0006
+    { 19, 1668, 728, 93, 90, -20, -30 }, // robot_hatch_open_c_0007
+    { 19, 577, 693, 87, 91, -17, -30 }, // robot_hatch_open_c_0008
     { 16, 1948, 594, 96, 99, -21, -32 }, // robot_hatch_open_c_0009
     { 16, 1959, 1052, 84, 96, -15, -30 }, // robot_hatch_open_c_0010
-    { 18, 1964, 1451, 80, 94, -15, -34 }, // robot_hatch_open_c_0011
-    { 19, 726, 1145, 78, 93, -13, -39 }, // robot_hatch_open_c_0012
+    { 18, 1960, 242, 80, 94, -15, -34 }, // robot_hatch_open_c_0011
+    { 18, 1958, 736, 78, 93, -13, -39 }, // robot_hatch_open_c_0012
     { 14, 1955, 2, 77, 99, -17, -42 }, // robot_hatch_open_c_0013
     { 13, 1951, 1259, 78, 101, -15, -42 }, // robot_hatch_open_c_0014
     { 16, 1959, 1150, 84, 96, -17, -38 }, // robot_hatch_open_c_0015
-    { 19, 1959, 779, 81, 93, -15, -36 }, // robot_hatch_open_c_0016
+    { 18, 1959, 641, 81, 93, -15, -36 }, // robot_hatch_open_c_0016
     { 16, 1959, 1248, 81, 96, -19, -36 }, // robot_hatch_open_c_0017
     { 14, 1955, 103, 85, 97, -22, -34 }, // robot_hatch_open_c_0018
-    { 19, 1214, 117, 154, 139, -19, -33 }, // robot_hatch_open_c_0019
-    { 19, 1192, 930, 84, 94, -16, -33 }, // robot_hatch_open_c_0020
+    { 19, 159, 904, 154, 139, -19, -33 }, // robot_hatch_open_c_0019
+    { 18, 1960, 146, 84, 94, -16, -33 }, // robot_hatch_open_c_0020
     { 14, 1955, 202, 88, 96, -17, -31 }, // robot_hatch_open_c_0021
-    { 19, 775, 1044, 94, 99, -21, -34 }, // robot_hatch_open_c_0022
-    { 19, 1035, 1026, 97, 97, -20, -36 }, // robot_hatch_open_c_0023
-    { 19, 1090, 930, 100, 94, -21, -31 }, // robot_hatch_open_c_0024
+    { 19, 1379, 1530, 94, 99, -21, -34 }, // robot_hatch_open_c_0022
+    { 19, 976, 1405, 97, 97, -20, -36 }, // robot_hatch_open_c_0023
+    { 19, 1680, 1431, 100, 94, -21, -31 }, // robot_hatch_open_c_0024
     { 4, 1403, 832, 300, 144, -50, 95 }, // top_robot_hatch_damaged_0001
     { 5, 2, 626, 299, 138, -46, 104 }, // top_robot_hatch_damaged_0002
     { 4, 1101, 832, 300, 149, -48, 102 }, // top_robot_hatch_damaged_0003
@@ -1029,30 +1060,30 @@ static constexpr SpriteFrame frames[] = {
     { 7, 1043, 1780, 289, 145, -46, 103 }, // top_robot_hatch_damaged_0022
     { 5, 446, 1400, 300, 144, -47, 101 }, // top_robot_hatch_damaged_0023
     { 3, 1532, 1699, 302, 147, -49, 104 }, // top_robot_hatch_damaged_0024
-    { 19, 693, 816, 124, 128, -45, 104 }, // robot_hatch_damaged_0001
-    { 19, 281, 748, 134, 128, -51, 103 }, // robot_hatch_damaged_0002
-    { 19, 454, 393, 145, 111, -48, 119 }, // robot_hatch_damaged_0003
-    { 19, 1157, 833, 126, 95, -42, 132 }, // robot_hatch_damaged_0004
-    { 19, 432, 728, 136, 105, -46, 124 }, // robot_hatch_damaged_0005
-    { 19, 1024, 706, 131, 127, -41, 107 }, // robot_hatch_damaged_0006
-    { 19, 1182, 596, 137, 109, -48, 127 }, // robot_hatch_damaged_0007
-    { 19, 417, 835, 130, 120, -47, 112 }, // robot_hatch_damaged_0008
-    { 19, 434, 506, 140, 109, -51, 124 }, // robot_hatch_damaged_0009
-    { 19, 570, 733, 121, 131, -46, 99 }, // robot_hatch_damaged_0010
-    { 19, 1413, 919, 112, 103, -40, 124 }, // robot_hatch_damaged_0011
-    { 19, 230, 1198, 101, 121, -40, 108 }, // robot_hatch_damaged_0012
-    { 19, 2, 1096, 109, 129, -48, 102 }, // robot_hatch_damaged_0013
+    { 19, 237, 1596, 124, 128, -45, 104 }, // robot_hatch_damaged_0001
+    { 19, 307, 1344, 134, 128, -51, 103 }, // robot_hatch_damaged_0002
+    { 18, 1568, 262, 145, 111, -48, 119 }, // robot_hatch_damaged_0003
+    { 19, 247, 1854, 126, 95, -42, 132 }, // robot_hatch_damaged_0004
+    { 19, 1641, 1179, 136, 105, -46, 124 }, // robot_hatch_damaged_0005
+    { 19, 578, 1414, 131, 127, -41, 107 }, // robot_hatch_damaged_0006
+    { 19, 1065, 1191, 137, 109, -48, 127 }, // robot_hatch_damaged_0007
+    { 19, 285, 1474, 130, 120, -47, 112 }, // robot_hatch_damaged_0008
+    { 19, 923, 1148, 140, 109, -51, 124 }, // robot_hatch_damaged_0009
+    { 19, 2, 1478, 121, 131, -46, 99 }, // robot_hatch_damaged_0010
+    { 19, 1854, 1314, 112, 103, -40, 124 }, // robot_hatch_damaged_0011
+    { 19, 1340, 1315, 101, 121, -40, 108 }, // robot_hatch_damaged_0012
+    { 19, 2, 1611, 109, 129, -48, 102 }, // robot_hatch_damaged_0013
     { 7, 1934, 1911, 111, 133, -50, 100 }, // robot_hatch_damaged_0014
-    { 19, 2, 961, 115, 133, -48, 97 }, // robot_hatch_damaged_0015
-    { 19, 2, 824, 117, 135, -46, 95 }, // robot_hatch_damaged_0016
+    { 19, 1918, 671, 115, 133, -48, 97 }, // robot_hatch_damaged_0015
+    { 19, 1918, 534, 117, 135, -46, 95 }, // robot_hatch_damaged_0016
     { 8, 1464, 1917, 119, 129, -51, 106 }, // robot_hatch_damaged_0017
-    { 19, 113, 1108, 115, 126, -44, 103 }, // robot_hatch_damaged_0018
-    { 19, 323, 343, 129, 148, -57, 88 }, // robot_hatch_damaged_0019
-    { 19, 1157, 707, 126, 124, -46, 107 }, // robot_hatch_damaged_0020
-    { 19, 889, 683, 133, 126, -55, 106 }, // robot_hatch_damaged_0021
-    { 19, 1564, 792, 118, 114, -42, 122 }, // robot_hatch_damaged_0022
-    { 19, 576, 609, 136, 122, -47, 108 }, // robot_hatch_damaged_0023
-    { 19, 714, 687, 131, 127, -46, 105 }, // robot_hatch_damaged_0024
+    { 19, 2, 1854, 115, 126, -44, 103 }, // robot_hatch_damaged_0018
+    { 19, 312, 1194, 129, 148, -57, 88 }, // robot_hatch_damaged_0019
+    { 19, 363, 1638, 126, 124, -46, 107 }, // robot_hatch_damaged_0020
+    { 19, 443, 1402, 133, 126, -55, 106 }, // robot_hatch_damaged_0021
+    { 19, 1443, 1414, 118, 114, -42, 122 }, // robot_hatch_damaged_0022
+    { 19, 907, 1259, 136, 122, -47, 108 }, // robot_hatch_damaged_0023
+    { 19, 152, 1388, 131, 127, -46, 105 }, // robot_hatch_damaged_0024
     { 17, 1774, 968, 264, 318, -163, -804 }, // robot_head_angry_0001
     { 17, 1776, 324, 266, 320, -167, -802 }, // robot_head_angry_0002
     { 15, 1184, 1126, 267, 326, -160, -809 }, // robot_head_angry_0003
@@ -1139,12 +1170,12 @@ static constexpr SpriteFrame frames[] = {
     { 6, 1853, 2, 172, 627, -55, -314 }, // robot_ph1_headcannon_fx_0015
     { 4, 1712, 768, 170, 636, -53, -321 }, // robot_ph1_headcannon_fx_0016
     { 4, 1733, 1406, 184, 627, -50, -324 }, // robot_ph1_headcannon_fx_0017
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
     { 2, 1946, 1078, 74, 281, -172, -163 }, // back_robot_ph1_headcannon_fx_0006
     { 2, 1710, 1367, 65, 272, -172, -159 }, // back_robot_ph1_headcannon_fx_0007
     { 12, 1931, 1473, 104, 464, -179, -244 }, // back_robot_ph1_headcannon_fx_0008
@@ -1206,23 +1237,23 @@ static constexpr SpriteFrame frames[] = {
     { 7, 1168, 1264, 742, 256, -669, -118 }, // robot_ph1_raygun_beam_0034
     { 7, 2, 1507, 746, 258, -673, -113 }, // robot_ph1_raygun_beam_0035
     { 9, 2, 296, 732, 292, -675, -126 }, // robot_ph1_raygun_beam_0036
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
     { 9, 736, 296, 732, 292, -675, -126 }, // robot_ph1_raygun_beam_0042
     { 8, 2, 558, 738, 276, -671, -120 }, // robot_ph1_raygun_beam_0043
     { 7, 2, 1767, 746, 258, -673, -113 }, // robot_ph1_raygun_beam_0044
@@ -1230,78 +1261,78 @@ static constexpr SpriteFrame frames[] = {
     { 7, 750, 1522, 742, 256, -669, -118 }, // robot_ph1_raygun_beam_0046
     { 7, 424, 755, 746, 258, -673, -113 }, // robot_ph1_raygun_beam_0047
     { 9, 736, 590, 732, 292, -675, -126 }, // robot_ph1_raygun_beam_0048
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
     { 7, 2003, 480, 37, 57, -28, -21 }, // robot_heart_intro_0001
     { 11, 1411, 1332, 54, 64, -52, -30 }, // robot_heart_intro_0002
     { 13, 362, 1976, 95, 70, -74, -30 }, // robot_heart_intro_0003
     { 11, 1926, 980, 109, 77, -94, -31 }, // robot_heart_intro_0004
-    { 19, 230, 1110, 122, 86, -106, -31 }, // robot_heart_intro_0005
-    { 18, 1831, 1451, 131, 96, -114, -27 }, // robot_heart_intro_0006
-    { 19, 152, 602, 140, 113, -123, -20 }, // robot_heart_0009
-    { 19, 1056, 118, 154, 109, -123, -24 }, // robot_heart_0010
-    { 19, 1808, 683, 149, 112, -120, -29 }, // robot_heart_0011
-    { 19, 1045, 452, 152, 113, -114, -46 }, // robot_heart_0012
-    { 19, 925, 567, 139, 114, -97, -57 }, // robot_heart_0013
-    { 19, 434, 617, 136, 109, -99, -55 }, // robot_heart_0014
-    { 19, 1352, 573, 150, 115, -109, -58 }, // robot_heart_0015
-    { 19, 778, 459, 145, 110, -108, -55 }, // robot_heart_0016
-    { 19, 1528, 2, 155, 111, -112, -53 }, // robot_heart_0017
-    { 19, 891, 231, 153, 114, -122, -47 }, // robot_heart_0018
-    { 19, 1214, 2, 155, 113, -124, -40 }, // robot_heart_0019
+    { 19, 355, 1764, 122, 86, -106, -31 }, // robot_heart_intro_0005
+    { 18, 1381, 1035, 131, 96, -114, -27 }, // robot_heart_intro_0006
+    { 19, 443, 1287, 140, 113, -123, -20 }, // robot_heart_0009
+    { 19, 1174, 719, 154, 109, -123, -24 }, // robot_heart_0010
+    { 19, 625, 1072, 149, 112, -120, -29 }, // robot_heart_0011
+    { 19, 1668, 838, 152, 113, -114, -46 }, // robot_heart_0012
+    { 19, 766, 1232, 139, 114, -97, -57 }, // robot_heart_0013
+    { 19, 726, 1348, 136, 109, -99, -55 }, // robot_heart_0014
+    { 17, 1896, 1928, 150, 115, -109, -58 }, // robot_heart_0015
+    { 19, 776, 1120, 145, 110, -108, -55 }, // robot_heart_0016
+    { 19, 577, 832, 155, 111, -112, -53 }, // robot_heart_0017
+    { 19, 473, 945, 153, 114, -122, -47 }, // robot_heart_0018
+    { 19, 1017, 670, 155, 113, -124, -40 }, // robot_heart_0019
     { 7, 1334, 1780, 157, 115, -128, -32 }, // robot_heart_0020
-    { 19, 900, 2, 155, 114, -129, -23 }, // robot_heart_0021
-    { 18, 1357, 423, 162, 115, -126, -28 }, // robot_heart_0022
+    { 19, 2, 787, 155, 114, -129, -23 }, // robot_heart_0021
+    { 19, 1454, 394, 162, 115, -126, -28 }, // robot_heart_0022
     { 14, 887, 668, 168, 116, -122, -33 }, // robot_heart_0023
-    { 18, 1724, 1922, 162, 116, -112, -51 }, // robot_heart_0024
-    { 19, 158, 486, 148, 114, -91, -57 }, // robot_heart_0001
-    { 19, 1663, 567, 150, 111, -94, -57 }, // robot_heart_0002
-    { 19, 472, 278, 153, 113, -99, -54 }, // robot_heart_0003
-    { 19, 2, 361, 154, 114, -101, -50 }, // robot_heart_0004
-    { 19, 1685, 2, 155, 111, -102, -47 }, // robot_heart_0005
-    { 18, 1354, 119, 160, 113, -110, -44 }, // robot_heart_0006
-    { 16, 583, 1922, 168, 112, -119, -37 }, // robot_heart_0007
-    { 16, 1553, 819, 167, 118, -126, -32 }, // robot_heart_0008
-    { 19, 152, 602, 140, 113, -123, -20 }, // robot_heart_0009
-    { 19, 1056, 118, 154, 109, -123, -24 }, // robot_heart_0010
-    { 19, 1808, 683, 149, 112, -120, -29 }, // robot_heart_0011
-    { 19, 1045, 452, 152, 113, -114, -46 }, // robot_heart_0012
-    { 19, 925, 567, 139, 114, -97, -57 }, // robot_heart_0013
-    { 19, 434, 617, 136, 109, -99, -55 }, // robot_heart_0014
-    { 19, 1352, 573, 150, 115, -109, -58 }, // robot_heart_0015
-    { 19, 778, 459, 145, 110, -108, -55 }, // robot_heart_0016
-    { 19, 1528, 2, 155, 111, -112, -53 }, // robot_heart_0017
-    { 19, 891, 231, 153, 114, -122, -47 }, // robot_heart_0018
-    { 19, 1214, 2, 155, 113, -124, -40 }, // robot_heart_0019
+    { 19, 874, 462, 162, 116, -112, -51 }, // robot_heart_0024
+    { 19, 157, 1272, 148, 114, -91, -57 }, // robot_heart_0001
+    { 19, 1583, 1066, 150, 111, -94, -57 }, // robot_heart_0002
+    { 19, 158, 1045, 153, 113, -99, -54 }, // robot_heart_0003
+    { 19, 1753, 496, 154, 114, -101, -50 }, // robot_heart_0004
+    { 19, 159, 791, 155, 111, -102, -47 }, // robot_heart_0005
+    { 19, 1445, 511, 160, 113, -110, -44 }, // robot_heart_0006
+    { 16, 1553, 705, 168, 112, -119, -37 }, // robot_heart_0007
+    { 16, 1553, 933, 167, 118, -126, -32 }, // robot_heart_0008
+    { 19, 443, 1287, 140, 113, -123, -20 }, // robot_heart_0009
+    { 19, 1174, 719, 154, 109, -123, -24 }, // robot_heart_0010
+    { 19, 625, 1072, 149, 112, -120, -29 }, // robot_heart_0011
+    { 19, 1668, 838, 152, 113, -114, -46 }, // robot_heart_0012
+    { 19, 766, 1232, 139, 114, -97, -57 }, // robot_heart_0013
+    { 19, 726, 1348, 136, 109, -99, -55 }, // robot_heart_0014
+    { 17, 1896, 1928, 150, 115, -109, -58 }, // robot_heart_0015
+    { 19, 776, 1120, 145, 110, -108, -55 }, // robot_heart_0016
+    { 19, 577, 832, 155, 111, -112, -53 }, // robot_heart_0017
+    { 19, 473, 945, 153, 114, -122, -47 }, // robot_heart_0018
+    { 19, 1017, 670, 155, 113, -124, -40 }, // robot_heart_0019
     { 7, 1334, 1780, 157, 115, -128, -32 }, // robot_heart_0020
-    { 19, 900, 2, 155, 114, -129, -23 }, // robot_heart_0021
-    { 18, 1357, 423, 162, 115, -126, -28 }, // robot_heart_0022
+    { 19, 2, 787, 155, 114, -129, -23 }, // robot_heart_0021
+    { 19, 1454, 394, 162, 115, -126, -28 }, // robot_heart_0022
     { 14, 887, 668, 168, 116, -122, -33 }, // robot_heart_0023
-    { 18, 1724, 1922, 162, 116, -112, -51 }, // robot_heart_0024
-    { 19, 2, 593, 148, 114, -91, -57 }, // robot_heartbreak_0001
-    { 19, 1504, 678, 150, 111, -94, -57 }, // robot_heartbreak_0002
-    { 19, 1685, 115, 153, 113, -99, -54 }, // robot_heartbreak_0003
-    { 19, 2, 477, 154, 114, -101, -50 }, // robot_heartbreak_0004
-    { 19, 1842, 2, 155, 111, -102, -47 }, // robot_heartbreak_0005
-    { 19, 595, 2, 160, 113, -110, -44 }, // robot_heartbreak_0006
-    { 16, 1553, 705, 168, 112, -119, -37 }, // robot_heartbreak_0007
-    { 16, 1553, 939, 167, 118, -126, -32 }, // robot_heartbreak_0008
-    { 19, 2, 709, 140, 113, -123, -20 }, // robot_heartbreak_0009
-    { 19, 1056, 229, 154, 109, -123, -24 }, // robot_heartbreak_0010
-    { 19, 627, 383, 149, 112, -120, -29 }, // robot_heartbreak_0011
-    { 19, 1836, 339, 152, 113, -114, -46 }, // robot_heartbreak_0012
-    { 19, 748, 571, 139, 114, -97, -57 }, // robot_heartbreak_0013
-    { 19, 294, 637, 136, 109, -99, -55 }, // robot_heartbreak_0014
-    { 19, 1829, 566, 150, 115, -109, -58 }, // robot_heartbreak_0015
-    { 19, 601, 497, 145, 110, -108, -55 }, // robot_heartbreak_0016
-    { 19, 1528, 115, 155, 111, -112, -53 }, // robot_heartbreak_0017
-    { 19, 735, 267, 153, 114, -122, -47 }, // robot_heartbreak_0018
-    { 19, 1371, 2, 155, 113, -124, -40 }, // robot_heartbreak_0019
+    { 19, 874, 462, 162, 116, -112, -51 }, // robot_heart_0024
+    { 19, 2, 1362, 148, 114, -91, -57 }, // robot_heartbreak_0001
+    { 19, 1351, 1068, 150, 111, -94, -57 }, // robot_heartbreak_0002
+    { 19, 2, 1135, 153, 113, -99, -54 }, // robot_heartbreak_0003
+    { 19, 1607, 612, 154, 114, -101, -50 }, // robot_heartbreak_0004
+    { 19, 2, 903, 155, 111, -102, -47 }, // robot_heartbreak_0005
+    { 19, 1038, 555, 160, 113, -110, -44 }, // robot_heartbreak_0006
+    { 16, 1553, 819, 168, 112, -119, -37 }, // robot_heartbreak_0007
+    { 19, 1116, 328, 167, 118, -126, -32 }, // robot_heartbreak_0008
+    { 19, 1085, 1076, 140, 113, -123, -20 }, // robot_heartbreak_0009
+    { 19, 965, 785, 154, 109, -123, -24 }, // robot_heartbreak_0010
+    { 19, 468, 1173, 149, 112, -120, -29 }, // robot_heartbreak_0011
+    { 19, 1485, 841, 152, 113, -114, -46 }, // robot_heartbreak_0012
+    { 19, 585, 1298, 139, 114, -97, -57 }, // robot_heartbreak_0013
+    { 19, 1503, 1179, 136, 109, -99, -55 }, // robot_heartbreak_0014
+    { 19, 1792, 1063, 150, 115, -109, -58 }, // robot_heartbreak_0015
+    { 19, 619, 1186, 145, 110, -108, -55 }, // robot_heartbreak_0016
+    { 19, 316, 853, 155, 111, -112, -53 }, // robot_heartbreak_0017
+    { 19, 315, 966, 153, 114, -122, -47 }, // robot_heartbreak_0018
+    { 19, 808, 741, 155, 113, -124, -40 }, // robot_heartbreak_0019
     { 16, 1565, 1591, 157, 115, -128, -32 }, // robot_heartbreak_0020
-    { 19, 1057, 2, 155, 114, -129, -23 }, // robot_heartbreak_0021
-    { 18, 1354, 2, 162, 115, -126, -28 }, // robot_heartbreak_0022
+    { 19, 1200, 603, 155, 114, -129, -23 }, // robot_heartbreak_0021
+    { 19, 1281, 486, 162, 115, -126, -28 }, // robot_heartbreak_0022
     { 16, 1876, 1852, 168, 116, -122, -33 }, // robot_heartbreak_0023
-    { 18, 1120, 274, 162, 116, -112, -51 }, // robot_heartbreak_0024
+    { 19, 1753, 378, 162, 116, -112, -51 }, // robot_heartbreak_0024
     { 7, 1029, 2, 422, 744, -210, -815 }, // robot_death_dance_0001
     { 3, 1120, 2, 401, 779, -187, -814 }, // robot_death_dance_0002
     { 6, 1351, 2, 375, 753, -175, -810 }, // robot_death_dance_0003
@@ -1320,6 +1351,24 @@ static constexpr SpriteFrame frames[] = {
     { 12, 2, 531, 520, 470, -22, -422 }, // robot_death_fall_0012
     { 11, 1020, 1645, 495, 383, 8, -335 }, // robot_death_fall_0013
     { 3, 1115, 783, 398, 170, 96, -225 }, // robot_death_fall_0014
+    { 14, 824, 1704, 199, 289, 104, -103 }, // robot_small_helihead_spin_0001
+    { 18, 735, 920, 193, 286, 108, -101 }, // robot_small_helihead_spin_0002
+    { 14, 1068, 1227, 200, 289, 100, -102 }, // robot_small_helihead_spin_0003
+    { 15, 805, 407, 192, 289, 108, -103 }, // robot_small_helihead_spin_0004
+    { 18, 834, 589, 193, 285, 111, -102 }, // robot_small_helihead_spin_0005
+    { 17, 1547, 963, 196, 287, 105, -104 }, // robot_small_helihead_spin_0006
+    { 18, 1081, 2, 197, 286, 107, -99 }, // robot_small_helihead_spin_0007
+    { 18, 537, 920, 196, 286, 108, -102 }, // robot_small_helihead_spin_0008
+    { 18, 615, 1496, 198, 284, 107, -101 }, // robot_small_helihead_spin_0009
+    { 18, 815, 1494, 193, 281, 110, -98 }, // robot_small_helihead_spin_0010
+    { 18, 608, 1208, 196, 286, 110, -99 }, // robot_small_helihead_spin_0011
+    { 18, 930, 876, 199, 283, 108, -98 }, // robot_small_helihead_spin_0012
+    { 18, 1280, 2, 198, 281, 107, -98 }, // robot_small_helihead_spin_0013
+    { 18, 806, 1208, 193, 284, 111, -99 }, // robot_small_helihead_spin_0014
+    { 18, 1029, 589, 195, 282, 112, -99 }, // robot_small_helihead_spin_0015
+    { 18, 1120, 290, 195, 282, 109, -98 }, // robot_small_helihead_spin_0016
+    { 19, 1621, 2, 177, 195, -88, -98 }, // top_hatch_damage
+    { 19, 1393, 225, 180, 163, -90, -82 }, // low_hatch_damage
     { 12, 902, 2, 296, 515, -283, -108 }, // robot_magnet_arms_0001
     { 12, 825, 521, 298, 516, -271, -111 }, // robot_magnet_arms_0002
     { 12, 455, 2, 301, 519, -276, -116 }, // robot_magnet_arms_0003
@@ -1346,9 +1395,9 @@ static constexpr SpriteFrame frames[] = {
     { 16, 762, 385, 323, 368, -138, -300 }, // robot_magnet_lines_0007
     { 17, 908, 1686, 283, 323, -135, -279 }, // robot_magnet_lines_0008
     { 18, 825, 308, 293, 279, -185, -245 }, // robot_magnet_lines_0009
-    { 15, 805, 407, 196, 229, -128, -206 }, // robot_magnet_lines_0010
+    { 19, 473, 295, 196, 229, -128, -206 }, // robot_magnet_lines_0010
     { 11, 858, 1846, 158, 177, -125, -168 }, // robot_magnet_lines_0011
-    { 19, 549, 866, 117, 128, -120, -133 }, // robot_magnet_lines_0012
+    { 19, 113, 1648, 117, 128, -120, -133 }, // robot_magnet_lines_0012
     { 4, 2, 989, 1096, 181, -564, -65 }, // robot_twist_arms_0001
     { 3, 2, 1435, 1102, 172, -572, -68 }, // robot_twist_arms_0002
     { 4, 2, 828, 1097, 159, -566, -58 }, // robot_twist_arms_0003
@@ -1393,61 +1442,61 @@ static constexpr SpriteFrame frames[] = {
     { 3, 2, 747, 1111, 146, -565, -44 }, // robot_twist_arms_shoot_b_0012
     { 2, 2, 1334, 1113, 547, -566, -286 }, // robot_twist_arms_shoot_b_0011
     { 3, 2, 2, 1116, 743, -573, -353 }, // robot_twist_arms_shoot_b_0010
-    { 19, 422, 1276, 79, 79, -40, -40 }, // robot_twisty_arms_bullet_0001
+    { 19, 1782, 1518, 79, 79, -40, -40 }, // robot_twisty_arms_bullet_0001
     { 5, 1972, 1474, 71, 69, -35, -34 }, // robot_twisty_arms_bullet_0002
     { 10, 1758, 1989, 59, 55, -29, -27 }, // robot_twisty_arms_bullet_0003
     { 3, 1817, 2002, 47, 41, -23, -20 }, // robot_twisty_arms_bullet_0004
     { 11, 1411, 1398, 52, 57, -25, -28 }, // robot_twisty_arms_bullet_0005
     { 3, 1984, 1947, 55, 71, -27, -35 }, // robot_twisty_arms_bullet_0006
     { 13, 89, 1977, 84, 68, -36, -34 }, // robot_ph1_bolt_0001
-    { 16, 1962, 1970, 83, 75, -35, -45 }, // robot_ph1_bolt_0002
+    { 19, 590, 1675, 83, 75, -35, -45 }, // robot_ph1_bolt_0002
     { 7, 1086, 1418, 79, 102, -34, -47 }, // robot_ph1_bolt_0003
     { 11, 1627, 1081, 67, 90, -28, -46 }, // robot_ph1_bolt_0004
     { 13, 1970, 392, 70, 90, -36, -45 }, // robot_ph1_bolt_0005
     { 13, 1970, 484, 69, 90, -38, -47 }, // robot_ph1_bolt_0006
-    { 19, 722, 1240, 80, 85, -45, -46 }, // robot_ph1_bolt_0007
-    { 16, 1876, 1970, 84, 73, -46, -41 }, // robot_ph1_bolt_0008
+    { 19, 668, 1588, 80, 85, -45, -46 }, // robot_ph1_bolt_0007
+    { 18, 1660, 1969, 84, 73, -46, -41 }, // robot_ph1_bolt_0008
     { 13, 459, 1975, 87, 71, -47, -36 }, // robot_ph1_bolt_0009
-    { 19, 627, 1257, 82, 75, -43, -32 }, // robot_ph1_bolt_0010
-    { 19, 642, 1168, 78, 87, -40, -37 }, // robot_ph1_bolt_0011
+    { 19, 750, 1588, 82, 75, -43, -32 }, // robot_ph1_bolt_0010
+    { 18, 1629, 796, 78, 87, -40, -37 }, // robot_ph1_bolt_0011
     { 11, 1627, 1173, 67, 89, -37, -40 }, // robot_ph1_bolt_0012
     { 11, 1627, 1264, 67, 89, -32, -43 }, // robot_ph1_bolt_0013
     { 13, 1970, 576, 69, 90, -29, -42 }, // robot_ph1_bolt_0014
-    { 19, 1055, 1204, 77, 86, -32, -38 }, // robot_ph1_bolt_0015
-    { 19, 778, 383, 83, 74, -34, -31 }, // robot_ph1_bolt_0016
-    { 19, 539, 1255, 86, 86, -42, -43 }, // robot_ph1_nut_0001
-    { 19, 806, 1232, 85, 91, -41, -44 }, // robot_ph1_nut_0002
+    { 19, 1351, 964, 77, 86, -32, -38 }, // robot_ph1_bolt_0015
+    { 19, 110, 1778, 83, 74, -34, -31 }, // robot_ph1_bolt_0016
+    { 19, 834, 1513, 86, 86, -42, -43 }, // robot_ph1_nut_0001
+    { 19, 1961, 1419, 85, 91, -41, -44 }, // robot_ph1_nut_0002
     { 14, 378, 386, 92, 80, -45, -41 }, // robot_ph1_nut_0003
     { 5, 2, 1980, 99, 66, -49, -32 }, // robot_ph1_nut_0004
     { 4, 1300, 1984, 95, 48, -46, -25 }, // robot_ph1_nut_0005
     { 2, 1770, 1958, 93, 68, -45, -33 }, // robot_ph1_nut_0006
-    { 19, 333, 1211, 87, 80, -41, -39 }, // robot_ph1_nut_0007
-    { 19, 452, 1186, 85, 88, -42, -43 }, // robot_ph1_nut_0008
-    { 19, 1134, 1026, 97, 91, -49, -42 }, // robot_lightbulb_rocket_0001
-    { 19, 871, 1053, 95, 85, -48, -39 }, // robot_lightbulb_rocket_0002
-    { 18, 1946, 1832, 97, 82, -49, -37 }, // robot_lightbulb_rocket_0003
-    { 14, 923, 1968, 96, 78, -49, -34 }, // robot_lightbulb_rocket_0004
+    { 19, 573, 1755, 87, 80, -41, -39 }, // robot_ph1_nut_0007
+    { 19, 1961, 1512, 85, 88, -42, -43 }, // robot_ph1_nut_0008
+    { 19, 1075, 1405, 97, 91, -49, -42 }, // robot_lightbulb_rocket_0001
+    { 19, 976, 1504, 95, 85, -48, -39 }, // robot_lightbulb_rocket_0002
+    { 19, 119, 1963, 97, 82, -49, -37 }, // robot_lightbulb_rocket_0003
+    { 19, 1075, 1498, 96, 78, -49, -34 }, // robot_lightbulb_rocket_0004
     { 15, 1920, 1961, 98, 79, -50, -35 }, // robot_lightbulb_rocket_0005
-    { 19, 968, 1125, 95, 77, -49, -36 }, // robot_lightbulb_rocket_0006
-    { 19, 1233, 1039, 97, 81, -49, -38 }, // robot_lightbulb_rocket_0007
-    { 17, 1385, 1961, 97, 84, -49, -41 }, // robot_lightbulb_rocket_0008
+    { 18, 1563, 1969, 95, 77, -49, -36 }, // robot_lightbulb_rocket_0006
+    { 19, 491, 1672, 97, 81, -49, -38 }, // robot_lightbulb_rocket_0007
+    { 17, 1387, 1961, 97, 84, -49, -41 }, // robot_lightbulb_rocket_0008
     { 16, 1880, 161, 165, 162, -91, -84 }, // robot_lightbulb_rocket_deathpoof_0001
-    { 19, 2, 166, 190, 193, -103, -101 }, // robot_lightbulb_rocket_deathpoof_0002
-    { 18, 1539, 594, 232, 231, -125, -117 }, // robot_lightbulb_rocket_deathpoof_0003
-    { 18, 1081, 2, 271, 270, -143, -133 }, // robot_lightbulb_rocket_deathpoof_0004
+    { 19, 1800, 2, 190, 193, -103, -101 }, // robot_lightbulb_rocket_deathpoof_0002
+    { 19, 239, 150, 232, 231, -125, -117 }, // robot_lightbulb_rocket_deathpoof_0003
+    { 18, 1001, 1161, 271, 270, -143, -133 }, // robot_lightbulb_rocket_deathpoof_0004
     { 17, 1428, 2, 312, 303, -163, -149 }, // robot_lightbulb_rocket_deathpoof_0005
     { 17, 317, 1370, 327, 330, -173, -155 }, // robot_lightbulb_rocket_deathpoof_0006
-    { 18, 1743, 1706, 201, 214, -105, -104 }, // robot_lightbulb_rocket_deathpoof_0007
-    { 18, 1831, 1228, 212, 221, -110, -107 }, // robot_lightbulb_rocket_deathpoof_0008
-    { 17, 1547, 963, 223, 234, -113, -111 }, // robot_lightbulb_rocket_deathpoof_0009
-    { 18, 1071, 589, 231, 243, -119, -116 }, // robot_lightbulb_rocket_deathpoof_0010
-    { 18, 615, 1599, 241, 251, -123, -121 }, // robot_lightbulb_rocket_deathpoof_0011
-    { 18, 800, 920, 249, 260, -127, -125 }, // robot_lightbulb_rocket_deathpoof_0012
-    { 18, 608, 1188, 248, 265, -127, -129 }, // robot_lightbulb_rocket_deathpoof_0013
-    { 18, 834, 589, 235, 258, -110, -130 }, // robot_lightbulb_rocket_deathpoof_0014
-    { 14, 824, 1704, 235, 262, -112, -132 }, // robot_lightbulb_rocket_deathpoof_0015
+    { 19, 671, 455, 201, 214, -105, -104 }, // robot_lightbulb_rocket_deathpoof_0007
+    { 19, 1407, 2, 212, 221, -110, -107 }, // robot_lightbulb_rocket_deathpoof_0008
+    { 18, 1523, 1035, 223, 234, -113, -111 }, // robot_lightbulb_rocket_deathpoof_0009
+    { 18, 1330, 1729, 231, 243, -119, -116 }, // robot_lightbulb_rocket_deathpoof_0010
+    { 18, 1717, 146, 241, 251, -123, -121 }, // robot_lightbulb_rocket_deathpoof_0011
+    { 18, 1317, 285, 249, 260, -127, -125 }, // robot_lightbulb_rocket_deathpoof_0012
+    { 18, 1131, 873, 248, 265, -127, -129 }, // robot_lightbulb_rocket_deathpoof_0013
+    { 18, 1480, 2, 235, 258, -110, -130 }, // robot_lightbulb_rocket_deathpoof_0014
+    { 18, 1226, 574, 235, 262, -112, -132 }, // robot_lightbulb_rocket_deathpoof_0015
     { 2, 1777, 1367, 82, 262, -19, -132 }, // robot_lightbulb_rocket_deathpoof_0016
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
     { 3, 1866, 2002, 39, 37, -19, -1 }, // robot_rocket_deathpiece_a_0001
     { 7, 2003, 579, 36, 38, -19, -2 }, // robot_rocket_deathpiece_a_0002
     { 7, 2003, 658, 37, 36, -19, 0 }, // robot_rocket_deathpiece_a_0003
@@ -1504,38 +1553,46 @@ static constexpr SpriteFrame frames[] = {
     { 6, 1728, 697, 88, 48, -42, -33 }, // robot_ph1_body_0014
     { 5, 472, 1987, 90, 48, -44, -33 }, // robot_ph1_body_0015
     { 9, 1929, 677, 87, 48, -44, -33 }, // robot_ph1_body_0016
-    { 19, 900, 118, 154, 111, -76, -37 }, // robot_ph1_pink_body_open_0001
-    { 19, 1356, 461, 152, 110, -74, -37 }, // robot_ph1_pink_body_open_0002
-    { 19, 1680, 342, 152, 111, -74, -37 }, // robot_ph1_pink_body_open_0003
-    { 19, 1046, 340, 153, 110, -75, -37 }, // robot_ph1_pink_body_open_0004
-    { 19, 900, 118, 154, 111, -76, -37 }, // robot_ph1_pink_body_open_0001
-    { 19, 1356, 461, 152, 110, -74, -37 }, // robot_ph1_pink_body_open_0002
-    { 19, 1680, 342, 152, 111, -74, -37 }, // robot_ph1_pink_body_open_0003
-    { 19, 1046, 340, 153, 110, -75, -37 }, // robot_ph1_pink_body_open_0004
-    { 19, 900, 118, 154, 111, -76, -37 }, // robot_ph1_pink_body_open_0001
-    { 19, 1356, 461, 152, 110, -74, -37 }, // robot_ph1_pink_body_open_0002
-    { 19, 1680, 342, 152, 111, -74, -37 }, // robot_ph1_pink_body_open_0003
-    { 19, 1046, 340, 153, 110, -75, -37 }, // robot_ph1_pink_body_open_0004
-    { 19, 900, 118, 154, 111, -76, -37 }, // robot_ph1_pink_body_open_0001
-    { 19, 1356, 461, 152, 110, -74, -37 }, // robot_ph1_pink_body_open_0002
-    { 19, 1680, 342, 152, 111, -74, -37 }, // robot_ph1_pink_body_open_0003
-    { 19, 1046, 340, 153, 110, -75, -37 }, // robot_ph1_pink_body_open_0004
-    { 19, 1526, 228, 153, 111, -76, -60 }, // robot_ph1_pink_body_0001
-    { 19, 890, 347, 153, 110, -76, -59 }, // robot_ph1_pink_body_0002
-    { 19, 1840, 115, 153, 110, -76, -59 }, // robot_ph1_pink_body_0003
-    { 19, 1370, 236, 153, 111, -76, -60 }, // robot_ph1_pink_body_0004
-    { 19, 1840, 227, 153, 110, -75, -59 }, // robot_ph1_pink_body_0005
-    { 19, 1834, 454, 151, 110, -74, -59 }, // robot_ph1_pink_body_0006
-    { 19, 1212, 258, 153, 111, -76, -60 }, // robot_ph1_pink_body_0007
-    { 19, 1676, 455, 151, 110, -75, -59 }, // robot_ph1_pink_body_0008
-    { 19, 1656, 680, 150, 110, -74, -59 }, // robot_ph1_pink_body_0009
-    { 19, 1199, 483, 151, 111, -75, -60 }, // robot_ph1_pink_body_0010
-    { 19, 1681, 230, 153, 110, -76, -59 }, // robot_ph1_pink_body_0011
-    { 19, 1510, 566, 151, 110, -76, -59 }, // robot_ph1_pink_body_0012
-    { 19, 1522, 453, 152, 111, -76, -60 }, // robot_ph1_pink_body_0013
-    { 19, 1525, 341, 153, 110, -76, -59 }, // robot_ph1_pink_body_0014
-    { 19, 1367, 349, 153, 110, -76, -59 }, // robot_ph1_pink_body_0015
-    { 19, 1201, 371, 153, 110, -76, -59 }, // robot_ph1_pink_body_0016
+    { 19, 1357, 626, 154, 111, -76, -37 }, // robot_ph1_pink_body_open_0001
+    { 19, 1822, 951, 152, 110, -74, -37 }, // robot_ph1_pink_body_open_0002
+    { 19, 1276, 851, 152, 111, -74, -37 }, // robot_ph1_pink_body_open_0003
+    { 19, 1330, 739, 153, 110, -75, -37 }, // robot_ph1_pink_body_open_0004
+    { 19, 1357, 626, 154, 111, -76, -37 }, // robot_ph1_pink_body_open_0001
+    { 19, 1822, 951, 152, 110, -74, -37 }, // robot_ph1_pink_body_open_0002
+    { 19, 1276, 851, 152, 111, -74, -37 }, // robot_ph1_pink_body_open_0003
+    { 19, 1330, 739, 153, 110, -75, -37 }, // robot_ph1_pink_body_open_0004
+    { 19, 1357, 626, 154, 111, -76, -37 }, // robot_ph1_pink_body_open_0001
+    { 19, 1822, 951, 152, 110, -74, -37 }, // robot_ph1_pink_body_open_0002
+    { 19, 1276, 851, 152, 111, -74, -37 }, // robot_ph1_pink_body_open_0003
+    { 19, 1330, 739, 153, 110, -75, -37 }, // robot_ph1_pink_body_open_0004
+    { 19, 1357, 626, 154, 111, -76, -37 }, // robot_ph1_pink_body_open_0001
+    { 19, 1822, 951, 152, 110, -74, -37 }, // robot_ph1_pink_body_open_0002
+    { 19, 1276, 851, 152, 111, -74, -37 }, // robot_ph1_pink_body_open_0003
+    { 19, 1330, 739, 153, 110, -75, -37 }, // robot_ph1_pink_body_open_0004
+    { 19, 1763, 612, 153, 111, -76, -60 }, // robot_ph1_pink_body_0001
+    { 19, 1121, 830, 153, 110, -76, -59 }, // robot_ph1_pink_body_0002
+    { 19, 890, 896, 153, 110, -76, -59 }, // robot_ph1_pink_body_0003
+    { 19, 1763, 725, 153, 111, -76, -60 }, // robot_ph1_pink_body_0004
+    { 19, 628, 960, 153, 110, -75, -59 }, // robot_ph1_pink_body_0005
+    { 19, 1430, 956, 151, 110, -74, -59 }, // robot_ph1_pink_body_0006
+    { 19, 1513, 728, 153, 111, -76, -60 }, // robot_ph1_pink_body_0007
+    { 19, 1045, 942, 151, 110, -75, -59 }, // robot_ph1_pink_body_0008
+    { 19, 783, 1008, 150, 110, -74, -59 }, // robot_ph1_pink_body_0009
+    { 19, 1639, 953, 151, 111, -75, -60 }, // robot_ph1_pink_body_0010
+    { 19, 470, 1061, 153, 110, -76, -59 }, // robot_ph1_pink_body_0011
+    { 19, 1198, 964, 151, 110, -76, -59 }, // robot_ph1_pink_body_0012
+    { 19, 1822, 838, 152, 111, -76, -60 }, // robot_ph1_pink_body_0013
+    { 19, 313, 1082, 153, 110, -76, -59 }, // robot_ph1_pink_body_0014
+    { 19, 157, 1160, 153, 110, -76, -59 }, // robot_ph1_pink_body_0015
+    { 19, 2, 1250, 153, 110, -76, -59 }, // robot_ph1_pink_body_0016
+    { 5, 601, 1977, 89, 64, -45, -46 }, // robot_ph1_spark_top_0001
+    { 13, 175, 1977, 84, 58, -41, -41 }, // robot_ph1_spark_top_0002
+    { 6, 1770, 1973, 78, 54, -38, -35 }, // robot_ph1_spark_top_0003
+    { 11, 1321, 550, 80, 52, -40, -33 }, // robot_ph1_spark_top_0004
+    { 11, 1013, 555, 78, 45, -38, -14 }, // robot_ph1_spark_btm_0001
+    { 3, 1658, 2002, 80, 44, -40, -15 }, // robot_ph1_spark_btm_0002
+    { 5, 692, 1977, 89, 57, -45, -15 }, // robot_ph1_spark_btm_0003
+    { 10, 1672, 1989, 84, 51, -41, -14 }, // robot_ph1_spark_btm_0004
     { 5, 601, 1977, 89, 64, -45, -46 }, // robot_ph1_spark_top_0001
     { 13, 175, 1977, 84, 58, -41, -41 }, // robot_ph1_spark_top_0002
     { 6, 1770, 1973, 78, 54, -38, -35 }, // robot_ph1_spark_top_0003
@@ -1829,20 +1886,20 @@ static constexpr SpriteFrame frames[] = {
     { 25, 1514, 910, 277, 441, 83, -216 }, // inventor_death_0013
     { 25, 2, 1347, 279, 443, 78, -214 }, // inventor_death_0015
     { 25, 2, 1347, 279, 443, 78, -214 }, // inventor_death_0015
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
-    { 0, 1991, 925, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
+    { 0, 459, 490, 1, 1, 0, 0 }, // (vacio)
     { 22, 669, 1402, 315, 601, 50, -776 }, // inventor_death_explosion_0010
     { 22, 986, 1398, 300, 566, 58, -781 }, // inventor_death_explosion_0011
     { 25, 924, 2, 322, 453, 55, -787 }, // inventor_death_explosion_0012
@@ -1918,6 +1975,6 @@ static constexpr SpriteFrame frames[] = {
 enum Group { Always, GiantSet, HeliSet, InventorSet, GROUPS };
 static constexpr int group_first[] = {0, 2, 20, 21};
 static constexpr int group_count[] = {2, 18, 1, 8};
-static constexpr uint8_t clip_group[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3};
-static constexpr float clip_scale[] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 2.0f, 2.0f, 2.0f, 2.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
+static constexpr uint8_t clip_group[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3};
+static constexpr float clip_scale[] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 2.0f, 2.0f, 2.0f, 2.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
 }

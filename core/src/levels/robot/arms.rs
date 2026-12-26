@@ -47,6 +47,19 @@ impl Arms {
         self.kind == MAGNET && self.step == 3
     }
 
+    /// `ExitCurrentAttacks`: si estaban fuera se retiran; si no, ya no salen.
+    pub fn leave(&mut self) {
+        match (self.kind, self.step) {
+            (TWISTY, 1..=4) => self.goto(5),
+            (MAGNET, 2 | 3) => {
+                (self.x, self.y) = MAG_TO;
+                self.goto(4);
+            }
+            (_, 4 | 5) => {}
+            _ => *self = Arms::default(),
+        }
+    }
+
     fn goto(&mut self, step: u8) {
         self.step = step;
         self.t = 0;
@@ -56,6 +69,9 @@ impl Arms {
 impl RobotState {
     pub(super) fn step_arms(&mut self, state: &mut GameState) {
         if self.giant.chest_hp > 0.0 || self.frame < self.giant.chest_dead_at + APPEAR {
+            return;
+        }
+        if self.stage != GIANT && self.arms.kind == OFF {
             return;
         }
         let p = self.props();
@@ -146,6 +162,10 @@ impl RobotState {
     }
 
     fn next_arms(&mut self, state: &mut GameState) {
+        if self.stage != GIANT {
+            self.arms = Arms::default();
+            return;
+        }
         let p = self.props();
         self.arms.next = if self.difficulty == DIFF_EASY || self.arms.next == TWISTY { MAGNET } else { TWISTY };
         self.arms.kind = self.arms.next;

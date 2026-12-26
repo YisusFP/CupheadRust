@@ -32,9 +32,10 @@ pub struct RobotPiece {
     pub kind: u8,
     /// 1 si se puede parrear.
     pub pink: u8,
-    /// Gemas: 0 azul, 1 roja. Paredes: 0 baja, 1 sube.
+    /// Gemas: 0 azul, 1 roja. Paredes: 0 baja, 1 sube. Orbes: cuadros cerrandose tras el parry.
     pub variant: u8,
-    pub _pad: u8,
+    /// Orbes: cuadros abriendose. Gemas: sorteo propio de cada una, para que no brillen a la vez.
+    pub extra: u8,
     pub x: f32,
     pub y: f32,
     pub deg: f32,
@@ -46,6 +47,7 @@ pub struct RobotPiece {
 #[derive(Clone, Copy)]
 pub struct RobotView {
     pub stage: u8,
+    /// Antena: 1 entera, 2 rota pero aun puesta, 0 fuera.
     pub head_alive: u8,
     pub chest_alive: u8,
     pub hatch_alive: u8,
@@ -106,11 +108,11 @@ const _: () = assert!(core::mem::size_of::<RobotPiece>() == 20);
 const _: () = assert!(core::mem::size_of::<RobotView>() == 120 + core::mem::size_of::<PlaneView>() + 20 * MAX_PIECES);
 
 impl RobotView {
-    fn push(&mut self, kind: u8, pink: bool, variant: u8, (x, y): (f32, f32), deg: f32, age: u32) {
+    fn push(&mut self, kind: u8, pink: bool, variant: u8, extra: u8, (x, y): (f32, f32), deg: f32, age: u32) {
         let n = self.n_pieces as usize;
         // lo que ya salio de la pantalla no ocupa sitio
         if n < MAX_PIECES && x.abs() < 760.0 && y.abs() < 820.0 {
-            self.pieces[n] = RobotPiece { kind, pink: pink as u8, variant, _pad: 0, x, y, deg, age };
+            self.pieces[n] = RobotPiece { kind, pink: pink as u8, variant, extra, x, y, deg, age };
             self.n_pieces += 1;
         }
     }
@@ -127,7 +129,7 @@ pub(super) fn build(state: &GameState) -> RobotView {
     let (orb_in, hatch_in) = gi.countdowns();
     let mut v = RobotView {
         stage: g.stage,
-        head_alive: (gi.head_hp > 0.0) as u8,
+        head_alive: gi.antenna_on(g.frame) as u8 * if gi.head_hp > 0.0 { 1 } else { 2 },
         chest_alive: (gi.chest_hp > 0.0) as u8,
         hatch_alive: (gi.hatch_hp > 0.0) as u8,
         heart_out: gi.heart_out() as u8,
@@ -147,7 +149,7 @@ pub(super) fn build(state: &GameState) -> RobotView {
         dead_t: g.dead_t,
         laser_t: gi.laser_age(p),
         cannon_t: since(gi.cannon_at > 0, gi.cannon_at),
-        head_dead_t: since(gi.head_hp <= 0.0, gi.head_dead_at),
+        head_dead_t: since(!gi.antenna_on(g.frame), gi.head_off_at()),
         chest_dead_t: since(gi.chest_hp <= 0.0, gi.chest_dead_at),
         hatch_dead_t: since(gi.hatch_hp <= 0.0, gi.hatch_dead_at),
         hatch_open_t: since(gi.hatch_opened_at > 0, gi.hatch_opened_at),
@@ -177,31 +179,34 @@ pub(super) fn build(state: &GameState) -> RobotView {
             TWISTY_SHOT => PIECE_TWISTY_SHOT,
             _ => PIECE_NUT,
         };
-        v.push(kind, false, 0, (s.x, s.y), angle_of(s.vx, s.vy), g.frame);
+        v.push(kind, false, 0, 0, (s.x, s.y), angle_of(s.vx, s.vy), g.frame);
     }
     for b in g.bombs.iter().filter(|b| b.age != 0) {
         let (kind, age) = if b.blast > 0 { (PIECE_BLAST, b.blast_age()) } else { (PIECE_BOMB, b.age) };
-        v.push(kind, false, 0, (b.x, b.y), b.deg, age as u32);
+        v.push(kind, false, 0, 0, (b.x, b.y), b.deg, age as u32);
     }
     for b in g.bots.iter() {
         if let Some(pos) = b.pos() {
-            v.push(PIECE_SHOTBOT, false, 0, pos, 0.0, b.age as u32);
+            v.push(PIECE_SHOTBOT, false, 0, 0, pos, b.heading(), b.age as u32);
         }
     }
     for o in g.orbs.iter().filter(|o| o.age != 0) {
-        v.push(PIECE_ORB, o.pink(), 0, (o.x, o.y), 0.0, o.age as u32);
+        let (opening, closing) = o.slide(p);
+        let byte = |n: u32| n.min(255) as u8;
+        v.push(PIECE_ORB, o.pink(), byte(closing), byte(opening), (o.x, o.y), 0.0, o.age as u32);
         for l in o.lasers(p).into_iter().flatten() {
             let up = (l.1 < o.y) as u8;
-            v.push(PIECE_ORB_LASER, false, up, (l.0, l.1), 0.0, o.laser_age(p));
+            v.push(PIECE_ORB_LASER, false, up, 0, (l.0, l.1), 0.0, o.laser_age(p));
         }
     }
     for b in g.inv.blocks.iter().filter(|b| b.age != 0) {
-        v.push(PIECE_BLOCK, false, (b.dir < 0) as u8, b.pos(p), 0.0, b.age as u32);
+        v.push(PIECE_BLOCK, false, (b.dir < 0) as u8, 0, b.pos(p), 0.0, b.age as u32);
     }
     for w in g.inv.waves.iter().filter(|w| w.age != 0) {
         for i in (0..w.count(p)).filter(|i| w.gone & (1 << i) == 0) {
             let (x, y, deg) = w.bullet(p, i);
-            v.push(PIECE_GEM, w.pink(i), w.color, (x, y), deg, w.age as u32);
+            let seed = (w.pink as u32 * 7 + i as u32 * 53 + w.deg as u32) as u8;
+            v.push(PIECE_GEM, w.pink(i), w.color, seed, (x, y), deg, w.age as u32);
         }
     }
     v

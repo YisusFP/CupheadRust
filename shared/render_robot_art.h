@@ -1,8 +1,7 @@
 #pragma once
 // Atajos para dibujar los clips de Dr. Kahl (tools/pack_robot_atlas.py) sobre `isle2::Art`.
 #include "render_isle2.h"
-#include "robot_atlas.h"
-#include "robot_bg_atlas.h"
+#include "robot_art.h"
 
 namespace robot_draw
 {
@@ -29,4 +28,18 @@ inline void once(const isle2::Art &a, int clip, float x, float y, float t, float
 {
     if (t >= 0 && t < length(a, clip)) hold(a, clip, x, y, t, false, angle);
 }
+
+// Un azar fijo de 0 a 1: el mismo numero para la misma entrada, en el dibujo y en la carga de hojas de PSP.
+inline float chance(uint32_t n)
+{
+    n = (n ^ 61u) ^ (n >> 16);
+    n *= 9u;
+    n ^= n >> 4;
+    n *= 0x27d4eb2du;
+    n ^= n >> 15;
+    return float(n >> 8) / 16777216.f;
+}
+
+// `EaseUtils.easeInOutSine` de 0 a 1.
+inline float ease_sine(float k) { return .5f - .5f * std::cos(3.14159265f * std::max(0.f, std::min(1.f, k))); }
 }

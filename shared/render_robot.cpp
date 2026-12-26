@@ -11,7 +11,7 @@ using namespace robot_draw;
 constexpr plane_art::Clips PLANE = {art::PuffA,      art::ShrinkFx,    art::GrowFx,    art::HitDust,
                                     art::HitSpark,   art::ParrySpark,  art::PlaneBomb, art::Blast,
                                     art::BlastDust,  art::PlaneMagnet, art::MagnetZap, art::MagnetPop,
-                                    art::MagnetTrailA};
+                                    art::MagnetTrailA, art::ExSpark,    art::SmallDeathA};
 
 // Tras el K.O. el reloj del nivel ya no avanza, pero al acabar la tarjeta todo sigue moviendose.
 float level_clock(const GameState &s) { return s.world_time + std::max(0.f, s.win_timer - WIN_KO_LEN); }
@@ -57,49 +57,70 @@ float smooth(RobotView &v, const GameState &s)
 }
 }
 
+// La vista del ultimo cuadro dibujado, para que la PSP prepare el siguiente sin volver a pedirla.
+static RobotView drawn;
+const RobotView &robot_drawn() { return drawn; }
+
 void draw_robot_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
 {
     isle2::begin(r, s);
-    RobotView v = {};
+    RobotView &v = drawn;
     if (!robot_view(&s, &v)) return;
     const float now = smooth(v, s);
-    isle2::Art art_{r, assets.isle2, art::clips, art::frames, now};
-    art_.hit_tint = true;
-    const isle2::Art scenery{r, assets.isle2_bg, bg::clips, bg::frames, now};
+    isle2::Art actors{r, assets.isle2, art::clips, art::frames, now};
+    actors.hit_tint = true;
+    actors.tint = {154, 244, 255, 160}; // `HitFlash.damageColor` de este nivel
+    isle2::Art scenery{r, assets.isle2_bg, bg::clips, bg::frames, now};
+#ifdef __PSP__
+    actors.parts = art::parts, actors.first = art::first;
+    scenery.parts = bg::parts, scenery.first = bg::first;
+#endif
 
     static plane_art::Trail trail(PLANE);
     static Wrecks wrecks;
     static float last_parry = 1;
-    trail.update(art_, v.plane, now);
+    trail.update(actors, s, v.plane, now);
     wrecks.update(v);
     float parry = 1;
     for (const Vfx &fx : s.vfx)
         if (fx.active && fx.kind == VFX_PARRY)
         {
             parry = fx.anim_time;
-            if (parry < last_parry) trail.parried(art_, fx.x, fx.y);
+            if (parry < last_parry) trail.parried(actors, fx.x, fx.y);
         }
     last_parry = parry;
 
-    const bool lit = s.enemy.hit_flash > .083f;
-    const Giant giant{art_, v, lit, s.world_time};
-    const Foes foes{art_, v, lit};
-    const plane_art::Plane plane{art_, assets, s, v.plane, PLANE, trail};
+    const float glow = s.enemy.hit_flash;
+    const Giant giant{actors, v, glow, intro_clock(s, v)};
+    const Foes foes{actors, v, glow};
+    plane_art::Plane plane{actors, assets, s, v.plane, PLANE, trail};
+#ifdef __PSP__
+    using namespace robot_plane;
+    const auto atlas = [&](const auto &table, const SpriteFrame *cells) {
+        return BlimpAtlas{assets.isle2, table, cells, int(sizeof table / sizeof *table)};
+    };
+    plane.main = atlas(main_clips, gu_mugman() ? mug_frames : main_frames);
+    plane.extra = atlas(extra_clips, extra_frames);
+    plane.parry = atlas(parry_clips, parry_frames);
+#endif
 
     // Background
     backdrop(scenery);
 
     // Default
-    if (v.stage == ROBOT_GIANT) giant.behind();
+    if (v.stage == ROBOT_GIANT && giant.walking()) giant.behind();
     foes.behind();
+    wrecks.pieces(actors, v.frame);
     plane.small_shots();
 
     // Enemies
-    if (v.stage == ROBOT_GIANT) giant.draw();
+    if (v.stage <= ROBOT_FALLING) giant.back();
+    foes.enemies();
+    foes.arms();
+    if (v.stage <= ROBOT_FALLING) giant.front();
     foes.head();
     foes.inventor();
-    foes.arms();
-    foes.enemies();
+    foes.gems();
 
     // Player
     plane.body();
@@ -109,8 +130,9 @@ void draw_robot_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
     plane.shots();
 
     // Effects
-    wrecks.draw(art_, v.frame);
-    if (v.stage == ROBOT_GIANT) giant.effects();
+    wrecks.smoke(actors, v.frame);
+    if (v.stage <= ROBOT_FALLING) giant.effects();
+    foes.inventor_glow();
     plane.effects();
 
     // Foreground
