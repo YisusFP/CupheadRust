@@ -140,14 +140,6 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
     Cues cues = isle2_cues(state);
     static isle3_audio::Memory island;
     const auto events = island.tick(state, bank);
-    if (state.level_id == LEVEL_ROBOT || state.level_id == LEVEL_MERMAID)
-    {
-        cues.plane = true;
-        cues.shrunk = island.shrunk;
-        cues.psfx = island.psfx;
-        for (const auto &shot : state.bullets)
-            if (shot.active && std::abs(shot.x - state.x) < 220.f) cues.fire = true;
-    }
     static bee_audio::Heard hive;
     const auto bee = hive.tick(state);
     const auto bon=bonbon::sounds(state);
