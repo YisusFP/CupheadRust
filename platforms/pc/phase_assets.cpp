@@ -420,8 +420,8 @@ void sally_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
         need_art[sally_art::Angel] = true;
         need_art[home_art] = need_bg[home_bg] = v.stage == 2 && v.stage_t < 4.6f;
         need_bg[sally_bg::Purgatory] = v.stage == 2 || v.stage_t < 2.6f;
-        need_bg[sally_bg::Finale] = v.stage == 3;
-        want_bg[sally_bg::Finale] = v.stage == 2;
+        need_bg[sally_bg::Finale] = need_art[sally_art::Bows] = v.stage == 3;
+        want_bg[sally_bg::Finale] = want_art[sally_art::Bows] = v.stage == 2;
     }
     step_group_atlas(r, g_sally_bg, need_bg, want_bg);
     step_group_atlas(r, g_sally, need_art, want_art);

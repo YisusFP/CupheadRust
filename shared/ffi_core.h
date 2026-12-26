@@ -2221,6 +2221,9 @@ struct SallyView
     float attack_t;
     float husband_wait;
     float sign_drop;
+    float opening;      // segundos desde que sube el telon del acto 1 (bajo cero = cerrado)
+    float groom_t, warn_t;
+    float thresholds[3];
     uint8_t difficulty;
     uint8_t stage;
     uint8_t secret;
@@ -2237,7 +2240,7 @@ struct SallyView
     uint16_t n_pieces;
     SallyPiece pieces[SALLY_MAX_PIECES];
 };
-static_assert(sizeof(SallyView) == 100 + 32 * SALLY_MAX_PIECES, "FFI SallyView size mismatch");
+static_assert(sizeof(SallyView) == 124 + 32 * SALLY_MAX_PIECES, "FFI SallyView size mismatch");
 
 // --- Cala Maria (core/src/levels/mermaid/view.rs) ---
 constexpr size_t MERMAID_MAX_PIECES = 70;

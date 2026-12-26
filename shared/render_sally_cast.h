@@ -2,16 +2,18 @@
 // Sally Stageplay: que animacion toca cada actor segun lo que dice el nucleo (`SallyView`).
 // Posiciones de `scene_level_sally_stage_play`; tiempos de `SallyStagePlayLevel*.cs` y sus `.anim`.
 #include "render_isle2.h"
-#include "sally_atlas.h"
-#include "sally_bg_atlas.h"
+#include "sally_art.h"
 
 namespace sally_cast
 {
 // `core/src/levels/sally/anim.rs` (`C_*`), en el mismo orden.
-constexpr int CLIP_TP_LOOP = 16;
+constexpr int CLIP_UP = 2, CLIP_LAND = 6, CLIP_LAND_TURN = 7, CLIP_TP_LOOP = 16, CLIP_WAIT = 20, CLIP_INTRO = 21;
 constexpr int ORDERS = 7;
 enum Piece { P_NONE, P_FAN, P_HEART, P_MOUSE, P_BOTTLE, P_RULER, P_BOLT, P_ROSE, P_METEOR, P_STAR, P_WAVE,
-             P_CHERUB, P_WHEEL, P_BROLLY, P_WINDOW };
+             P_CHERUB, P_WHEEL, P_BROLLY, P_WINDOW, P_BURST, P_DEBRIS };
+// Que se rompio (`P_BURST`).
+enum { BROKEN_BOTTLE, BROKEN_RULER, BROKEN_PINK, BROKEN_MOUSE };
+constexpr float FLOOR_Y = -247.f;
 
 struct Cast
 {
@@ -28,7 +30,45 @@ struct Cast
     {
         draw(clip, x, y, clock, flip, false, angle);
     }
-    void still(int clip, float x, float y) const { bg.at(clip, x, y, sally_bg::clip_scale[clip], 0.f); }
+    void still(int clip, float x, float y, float angle = 0) const
+    {
+        bg.at(clip, x, y, sally_bg::clip_scale[clip], 0.f, false, angle);
+    }
+    // `swing_cr`: 3 grados a cada lado, hasta 6.6 cuando el candelabro sacude el teatro. La mitad empieza al reves.
+    float sway(int swing) const
+    {
+        const float t = v.chandelier_t - 1.05f;
+        const float reach = t < 0.f ? 3.f : t < .4f ? 3.f + 9.f * t : std::max(3.f, 6.6f - 3.f * (t - .4f));
+        return std::sin(clock) * (swing % 2 ? reach : -reach);
+    }
+    // Una capa del decorado con lo que la mueve.
+    void layer(const sally_bg::Layer &l) const
+    {
+        const float bob = .5f - .5f * std::cos(clock * 1.5707963f); // luna: sube y baja en 4 s
+        switch (l.move)
+        {
+        case 0: still(l.clip, l.x, l.y); return;
+        case sally_bg::MOON: still(l.clip, l.x, l.y - 25.5f * bob); return;
+        case sally_bg::MOON_SHADE: still(l.clip, l.x - 2.5f * bob, l.y - 14.6f * bob); return;
+        case sally_bg::FLICKER_A: flicker(l, 0.f); return;
+        case sally_bg::FLICKER_B: flicker(l, 7.f); return;
+        default: break;
+        }
+        const sally_bg::Swing &pin = sally_bg::swings[l.move - 1];
+        const float angle = sway(l.move), a = angle * .0174533f, dx = l.x - pin.x, dy = l.y - pin.y;
+        still(l.clip, pin.x + dx * std::cos(a) - dy * std::sin(a), pin.y + dx * std::sin(a) + dy * std::cos(a), -angle);
+    }
+    // `flicker_cr`: dos parpadeos de 0.6 s cada tanto.
+    void flicker(const sally_bg::Layer &l, float late) const
+    {
+        const float t = std::fmod(clock + late, 16.f) - 14.8f;
+        const float k = t < 0.f ? 1.f : std::abs(1.f - std::fmod(t, .6f) / .3f);
+        SDL_Texture *tex = bg.pages[bg.frame(l.clip, 0.f, false).page].tex;
+        if (!tex) return;
+        SDL_SetTextureAlphaMod(tex, Uint8(k * 255.f));
+        still(l.clip, l.x, l.y);
+        SDL_SetTextureAlphaMod(tex, 255);
+    }
     bool lit() const { return v.hit_flash > .083f; }
     float length(int clip) const { return sally_art::clips[clip].count / sally_art::clips[clip].fps; }
 
@@ -48,8 +88,8 @@ struct Cast
         }
         static constexpr int CLIPS[] = {Idle, TakeOff, Up, RollTrans, Roll, Fall, Land, LandTurn, Dive, Kiss,
                                         UmbIntro, UmbStart, UmbSpin, UmbEnd, TpOut, TpIn, TpLoop, TpEnd, TpOut,
-                                        Intro2};
-        int clip = CLIPS[v.clip < 20 ? v.clip : 0];
+                                        Intro2, IntroWait, Intro1};
+        int clip = CLIPS[v.clip <= CLIP_INTRO ? v.clip : 0];
         float t = v.clip_t;
         if (clip == Dive)
         {
@@ -58,6 +98,33 @@ struct Cast
         }
         if (v.clip == CLIP_TP_LOOP) t = clock;
         draw(clip, v.x, v.y, t, flip, lit());
+        if (v.clip == CLIP_INTRO) draw(IntroTop, v.x, v.y, t, flip); // jirones del vestido
+    }
+
+    // `shadow_cr`: al saltar se encoge la sombra que dejo en el piso y al caer aparece.
+    void jump_shadow() const
+    {
+        using namespace sally_art;
+        if (!v.sally_visible || v.stage >= 2) return;
+        const bool up = v.clip == CLIP_UP, down = v.clip == CLIP_LAND || v.clip == CLIP_LAND_TURN;
+        const int clip = up ? ShadowOut : ShadowIn;
+        if ((up || down) && v.clip_t < length(clip)) draw(clip, v.x, FLOOR_Y, v.clip_t);
+    }
+
+    // `birds_death_cr`: los pajaros suben a dar vueltas sobre el angel vencido.
+    void birds(float t) const
+    {
+        using namespace sally_art;
+        static constexpr float AT[][2] = {{0, -2.5f}, {-7.9f, -1.3f}, {-16.5f, -13.3f}, {-7.9f, -18.8f}, {-7.9f, -18.8f}};
+        float left = 1.f; // `Lerp` desde donde va, 60 veces por segundo
+        for (int i = 1; i <= int(std::min(t, 2.f) * 60.f); ++i) left *= .5f + .5f * std::cos(i * 3.1415927f / 120.f);
+        const float y = v.angel_y + 34.f + 364.f * left;
+        for (int i = 0; i < 5; ++i)
+        {
+            const int clip = Bird1 + i;
+            const float scale = .635f * sally_art::clip_scale[clip];
+            art.at(clip, v.angel_x + AT[i][0], y + AT[i][1], scale, clock, false, 0, scale);
+        }
     }
 
     // Fases 3 y 4: la diosa de carton, el novio titere y el angel.
@@ -186,6 +253,13 @@ struct Cast
             loop(BrollyShadow, p.x - 6.f, p.y - 105.f);
         else if (int(p.kind) == P_CHERUB && p.state == 0)
             loop(CherubShadow, p.x + 1.2f, p.y);
+        else if (int(p.kind) == P_DEBRIS)
+            loop(MouseSpring + p.state, p.x, p.y);
+    }
+
+    void once(int clip, const SallyPiece &p) const
+    {
+        if (p.t < length(clip)) draw(clip, p.x, p.y, p.t);
     }
 
     // Capa Projectiles, por `m_SortingOrder` (0 a 6): tapa al jugador.
@@ -195,6 +269,12 @@ struct Cast
         switch (int(p.kind) * 10 + order)
         {
         case P_BOTTLE * 10: draw(Bottle, p.x, p.y, p.t); break;
+        case P_BURST * 10 + 0: if (p.state == BROKEN_BOTTLE) once(BottleSmash, p); break;
+        case P_BURST * 10 + 1:
+            if (p.state == BROKEN_RULER) once(RulerBreak, p);
+            else if (p.state == BROKEN_PINK) once(RulerPinkBreak, p);
+            break;
+        case P_BURST * 10 + 2: if (p.state == BROKEN_MOUSE) once(MouseBreak, p); break;
         case P_WAVE * 10: loop(WaveShadow, p.x, p.y + 264.f); break;
         case P_RULER * 10 + 1: draw(p.pink ? int(RulerPink) : int(Ruler), p.x, p.y, p.t); break;
         case P_BOLT * 10 + 1: // cuelga derecho aunque caiga en diagonal; `vx` no cambia en todo el vuelo

@@ -19,6 +19,10 @@ pub const WAVE: u8 = 10;
 pub const CHERUB: u8 = 11;
 pub const WHEEL: u8 = 12;
 pub const BROLLY: u8 = 13;
+/// Lo que queda al romperse algo; `bounces`: 0 biberon, 1 regla, 2 regla rosa, 3 raton.
+pub const BURST: u8 = 14;
+/// Resorte, manivela y engrane del raton (`SpriteDeathParts`).
+pub const DEBRIS: u8 = 15;
 
 /// El corazon no se mueve mientras aparece (`Intro`): 21 cuadros en las trazas.
 const HEART_WAIT: f32 = 21.0 / 60.0;
@@ -111,6 +115,24 @@ pub fn brolly(shots: &mut Shots, x: f32) {
     shots.add(shot(BROLLY, x, 460.0, 0.0, -200.0));
 }
 
+fn burst(shots: &mut Shots, x: f32, y: f32, what: u8) {
+    let mut o = shot(BURST, x, y, 0.0, 0.0);
+    (o.bounces, o.ttl) = (what, [1.3333, 0.4583, 0.4583, 0.375][what as usize]);
+    shots.add(o);
+}
+
+/// El raton revienta y suelta tres piezas. Solo se ven: su azar sale de donde murio y no gasta el de la pelea.
+pub fn mouse_burst(shots: &mut Shots, dead: &Proj) {
+    burst(shots, dead.x, dead.y, 3);
+    let mut luck = dead.x.to_bits() ^ dead.t.to_bits().rotate_left(13) | 1;
+    for piece in 0..3 {
+        let vx = crate::levels::rand::rand_range(&mut luck, -500.0, 500.0);
+        let mut o = shot(DEBRIS, dead.x, dead.y, vx, crate::levels::rand::rand_range(&mut luck, 500.0, 1000.0));
+        o.bounces = piece;
+        shots.add(o);
+    }
+}
+
 /// Lo que se ve y lastima: `None` mientras no esta (rosa sin caer, rayo apagado, meteoro que se va).
 pub fn part(o: &Proj) -> Option<Part> {
     let boxed = |x, y, hw, hh| Part::boxed(HitRole::Hazard, x, y, hw, hh);
@@ -162,7 +184,11 @@ fn step_one(o: &mut Proj, p: &Props, player: (f32, f32), dt: f32) {
         BOTTLE | RULER => {
             o.x += o.vx * dt;
             o.y += o.vy * dt;
-            if o.y <= FLOOR || o.x.abs() > 800.0 || o.y > 600.0 {
+            if o.y <= FLOOR {
+                let ttl = if o.tag == BOTTLE { 1.3333 } else { 0.4583 };
+                let what = if o.tag == BOTTLE { 0 } else { o.kind };
+                *o = Proj { bounces: what, ttl, ..shot(BURST, o.x, o.y, 0.0, 0.0) };
+            } else if o.x.abs() > 800.0 || o.y > 600.0 {
                 o.kind = 0;
             }
         }
@@ -253,9 +279,18 @@ fn step_one(o: &mut Proj, p: &Props, player: (f32, f32), dt: f32) {
                 o.vx = -o.vx * p.umb_bounce;
             }
         }
+        BURST => o.ttl -= dt,
+        DEBRIS => {
+            o.x += o.vx * dt;
+            o.y += o.vy * dt;
+            o.vy -= 6000.0 * dt; // `GRAVITY` -100 por cuadro
+            if o.y < -460.0 {
+                o.kind = 0;
+            }
+        }
         _ => {}
     }
-    if o.ttl <= 0.0 && matches!(o.tag, FAN | ROSE) {
+    if o.ttl <= 0.0 && matches!(o.tag, FAN | ROSE | BURST) {
         o.kind = 0;
     }
 }
@@ -294,7 +329,7 @@ fn mouse_step(o: &mut Proj, p: &Props, px: f32, dt: f32) {
         _ => {
             o.y -= p.umb_drop * dt;
             if o.y <= WALK_Y {
-                o.kind = 0;
+                o.bounces = 5; // `step_shots` lo rompe
             }
         }
     }
@@ -305,6 +340,12 @@ impl SallyState {
         let p = self.props();
         for o in self.shots.active_mut().iter_mut().filter(|o| o.kind != 0) {
             step_one(o, p, player, dt);
+        }
+        // al caer sobre el escenario el raton revienta
+        if let Some(o) = self.shots.active_mut().iter_mut().find(|o| o.kind != 0 && o.tag == MOUSE && o.bounces > 4) {
+            let was = *o;
+            o.kind = 0;
+            mouse_burst(&mut self.shots, &was);
         }
         // la ola barre meteoros y estrellas
         let wave = self.shots.active().iter().find(|o| o.kind != 0 && o.tag == WAVE).and_then(part);

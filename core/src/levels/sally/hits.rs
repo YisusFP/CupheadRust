@@ -42,6 +42,9 @@ impl SallyState {
             if self.sally.invincible || self.angel.present() {
                 return;
             }
+            if self.stage == MAIN && !self.secret {
+                self.church.react(super::stage::Act::OhNo);
+            }
         } else if !self.angel.present() {
             return;
         } else if self.angel.husband && self.angel.deity_hp > 0.0 {
@@ -122,8 +125,18 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
 }
 
 pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) -> bool {
-    let g = game_ref(state);
+    let g = game(state);
     let touches = |b: Part| b.touches_box(px, py, hw, hh);
+    // el raton revienta y el corazon desaparece al tocar al jugador (`OnCollisionPlayer`)
+    let fragile = |o: &Proj| matches!(o.tag, shots::MOUSE | shots::HEART) && shots::part(o).is_some_and(touches);
+    if let Some(o) = g.shots.active_mut().iter_mut().find(|o| fragile(o)) {
+        let was = *o;
+        o.kind = 0;
+        if was.tag == shots::MOUSE {
+            shots::mouse_burst(&mut g.shots, &was);
+        }
+        return true;
+    }
     g.boss_boxes().into_iter().flatten().any(touches)
         || g.shots.active().iter().filter(|o| o.tag != shots::STAR).filter_map(shots::part).any(touches)
 }

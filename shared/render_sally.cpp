@@ -1,4 +1,4 @@
-// Sally Stageplay (LEVEL_SALLY) en PC: decorados, telones y orden de dibujo (capas y sortingOrder de Unity).
+// Sally Stageplay (LEVEL_SALLY): decorados, telones y orden de dibujo (capas y sortingOrder de Unity).
 #include "explo_atlas.h"
 #include "render.h"
 #include "render_sally_cast.h"
@@ -36,7 +36,13 @@ Scene scene_of(const SallyView &v)
     const Set home = v.secret ? Set::Nunnery : Set::House;
     Scene s = {Set::Church, 0.f, -1.f, v.stage == 3};
     Set from = Set::Church, to = home;
-    if (v.stage == 0) return s;
+    if (v.stage == 0)
+    {
+        // el nivel empieza con el telon abajo y el publico de pie
+        s.t = HOLD + v.opening;
+        s.shut = v.opening < 0.f ? 1.f : left(v.opening, 1.58f, ease_linear);
+        return s;
+    }
     if (v.stage == 1) s.t = v.moved ? HOLD - v.curtain : -1.f;
     else if (v.stage == 2) { s.t = v.stage_t - 2.f; from = home; to = Set::Purgatory; }
     else { s.t = v.stage_t; from = Set::Purgatory; to = Set::Finale; }
@@ -45,10 +51,10 @@ Scene scene_of(const SallyView &v)
     return s;
 }
 
-void layers(const sally_cast::Cast &c, int layer, float dy = 0.f)
+void layers(const sally_cast::Cast &c, int layer)
 {
     for (const sally_bg::Layer &l : sally_bg::frame_layers)
-        if (l.layer == layer) c.still(l.clip, l.x, l.y + dy);
+        if (l.layer == layer) c.layer(l);
 }
 
 // Capas de un decorado con el suelo y sus actores metidos por `m_SortingOrder`.
@@ -61,14 +67,14 @@ template <size_t N, class F> void paint(const sally_cast::Cast &c, const sally_b
         for (; order < limit; ++order)
         {
             for (; ground[floor].layer < 0 && ground[floor].order <= order; ++floor)
-                c.still(ground[floor].clip, ground[floor].x, ground[floor].y);
+                c.layer(ground[floor]);
             actor(order);
         }
     };
     for (const sally_bg::Layer &l : list)
     {
         upto(l.order);
-        c.still(l.clip, l.x, l.y);
+        c.layer(l);
     }
     upto(256);
 }
@@ -105,10 +111,25 @@ void groom(const sally_cast::Cast &c, const SallyView &v, float wed, float x)
         return;
     }
     const float tada = c.length(Tada);
-    if (wed < 0.f) c.loop(v.groom == 2 ? int(GroomYay) : int(GroomMove), x, Y, v.groom == 1);
+    if (wed < 0.f && v.groom == 2) c.draw(GroomYay, x, Y, v.groom_t);
+    else if (wed < 0.f && v.groom == 4) c.draw(GroomOhNo, x, Y, v.groom_t);
+    else if (wed < 0.f) c.loop(GroomMove, x, Y, v.groom == 1);
     else if (wed < tada) c.draw(Tada, x, Y, wed);
     else if (wed < tada + 1.5f) c.loop(TadaLoop, x, Y);
     else c.draw(Drive, x, Y, wed - tada - 1.5f);
+}
+
+// El candelabro tiembla en cuanto se hunde un querubin (0.8 s) y mientras esten los dos abajo.
+void chandelier(const sally_cast::Cast &c, const SallyView &v)
+{
+    constexpr float HANGS = 323.f, LANDS = -52.f, LOW = 400.f;
+    float y = HANGS, x = 2.7f;
+    if (v.chandelier_t > .75f) y += (LANDS - HANGS) * std::min(1.f, (v.chandelier_t - .75f) / .3f);
+    const bool both = v.cupid_y[0] < LOW && v.cupid_y[1] < LOW;
+    const bool shakes = v.chandelier_t < 0.f ? both || (v.warn_t >= 0.f && v.warn_t < .8f) : v.chandelier_t < .75f;
+    if (shakes) { x += int(c.clock * 24.f) % 2 ? 4.f : -4.f; y -= int(c.clock * 24.f) % 3 * 2.f; }
+    else if (v.warn_t >= 0.f && v.chandelier_t < 0.f) y -= 8.f; // queda vencido
+    c.still(sally_bg::Chandelier, x, y);
 }
 
 // La iglesia. Al irse Sally llega el coche (`just_married_cr`) o ella encuentra al novio (`crying_cr`).
@@ -129,16 +150,19 @@ void church(const sally_cast::Cast &c, const SallyView &v)
         gx += away;
     }
     const float found = c.length(Run) + c.length(RunEnd) - before;
-    float chandelier = 323.f;
-    if (v.chandelier_t > .75f) chandelier += (-52.f - 323.f) * std::min(1.f, (v.chandelier_t - .75f) / .3f);
+    // el cura se agacha al ver el coche o al novio aplastado
+    const float gone = v.secret ? found : wed + .5f;
 
     paint(c, sally_bg::church_layers, [&](int order) {
         switch (order)
         {
         case 5: clouds(c); break;
-        case 48: c.loop(Priest, -9.6f, 80.f); break;
+        case 48:
+            if (gone < 0.f) c.loop(Priest, -9.6f, 80.f);
+            else if (gone < c.length(PriestGone)) c.draw(PriestGone, -9.6f, 80.f - 40.f * gone * gone, gone);
+            break;
         case 55: groom(c, v, wed, gx); break;
-        case 59: c.still(sally_bg::Chandelier, 2.7f, chandelier); break;
+        case 59: chandelier(c, v); break;
         case 60: if (go > 0.f) c.still(sally_bg::Car, car, -32.f); break;
         case 61:
             if (go > 0.f) c.loop(Wave, car - 147.f, 76.f);
@@ -195,21 +219,32 @@ void backdrop(const sally_cast::Cast &c, const SallyView &v, Set set)
     }
 }
 
-// El publico saluda al final segun haya sobrevivido el novio.
-void bows(const sally_cast::Cast &c, const SallyView &v, const GameState &s)
+// El elenco entra a saludar en la fase 4, segun haya sobrevivido el novio, y se espanta cuando cae Sally.
+void bows(const sally_cast::Cast &c, const SallyView &v, float since, const GameState &s)
 {
     using namespace sally_art;
-    if (!v.dead || s.win_timer < 1.f) return;
+    if (v.stage != 3 || since < 0.f) return;
+    // `BowingAnimation`: de 12 a 20 vueltas del cura y saludan todos a la vez
+    constexpr float REST = 4.25f, TURN = 1.55f;
+    const auto actor = [&](int enter, float x, float y) {
+        const int boil = enter + 1, bow = enter + 2, shock = enter + 3;
+        const float came = c.length(enter), t = std::fmod(std::max(0.f, since - 5.1f), REST + TURN) - REST;
+        if (v.dead && s.win_timer < c.length(shock)) c.draw(shock, x, y, s.win_timer);
+        else if (v.dead) c.loop(shock + 1, x, y);
+        else if (since < came) c.draw(enter, x, y, since);
+        else if (t >= 0.f && t < c.length(bow)) c.draw(bow, x, y, t);
+        else c.loop(boil, x, y);
+    };
     if (v.secret)
     {
-        c.loop(BowPriest, -91.1f, 24.4f);
-        c.loop(BowNun, 66.9f, 20.1f);
+        actor(PriestEnter, -91.1f, 24.4f);
+        actor(NunEnter, 66.9f, 20.1f);
         return;
     }
-    c.loop(BowPriest, -152.f, 24.7f);
-    c.loop(BowBoy, -34.f, 22.2f);
-    c.loop(BowFiance, 78.f, 15.4f);
-    c.loop(BowGirl, 195.f, 21.8f);
+    actor(PriestEnter, -152.f, 24.7f);
+    actor(BoyEnter, -34.f, 22.2f);
+    actor(FianceEnter, 78.f, 15.4f);
+    actor(GirlEnter, 195.f, 21.8f);
 }
 
 // `SlideApplause`: el publico se levanta al bajar el telon y se sienta cuando sube, menos en el final.
@@ -261,9 +296,11 @@ void draw_sally_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
     if (scene.shut > 0.f)
         for (const sally_bg::Layer &l : sally_bg::curtain_layers)
             c.still(l.clip, l.x, l.y + (1.f - scene.shut) * CURTAIN_UP);
-    bows(c, v, s);
+    bows(c, v, scene.set == Set::Finale ? scene.t - HOLD : -1.f, s);
+    c.jump_shadow();
     c.each([&](const SallyPiece &p) { c.under(p); });
     layers(c, 0);
+    if (v.dead && v.stage == 3) c.birds(s.win_timer);
     c.goddess();
     c.husband();
     draw_player_shadow(r, s, assets.cuphead);
@@ -279,8 +316,11 @@ void draw_sally_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
     c.sign();
 
     layers(c, 6);
-    c.still(sally_bg::CupidLeft, -478.3f, v.cupid_y[0]);
-    c.still(sally_bg::CupidRight, 488.7f, v.cupid_y[1]);
+    c.still(sally_bg::CupidLeft, -478.3f, v.cupid_y[0], -c.sway(7));
+    c.still(sally_bg::CupidRight, 488.7f, v.cupid_y[1], -c.sway(6));
+#ifndef __PSP__ // en la PSP seria una pantalla entera mas de transparencia
+    c.still(sally_bg::Vignette, -10.f, 92.f);
+#endif
     crowd(c, scene);
     c.each([&](const SallyPiece &p) { c.toss(p); });
 }

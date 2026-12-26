@@ -1,7 +1,14 @@
 //! `SallyView`: lo que la plataforma necesita para dibujar un cuadro (sin punteros).
 use super::house::{CLOSED, WINDOWS};
 use super::shots;
+use super::stage::Act;
 use super::*;
+
+/// `Intro_Ph1`: `Idle` lleva 0.335 s cuando empieza la pelea en las trazas; el telon sube 0.2 s despues que el.
+const INTRO_LEN: f32 = 1.1667;
+const INTRO_AT: f32 = INTRO_CARD_START + INTRO_READY_LEN - 0.335 - INTRO_LEN;
+const CLIP_WAIT: u8 = 20;
+const CLIP_INTRO: u8 = 21;
 
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -23,9 +30,13 @@ pub enum PieceKind {
     Umbrella,
     /// Ventana abierta: `state` = 1 bebe, 2 bebe nina, 3 monja, 4 monja con regla rosa; `warning` = muriendo.
     Window,
+    /// Algo que se rompio: `state` = 0 biberon, 1 regla, 2 regla rosa, 3 raton.
+    Burst,
+    /// Pieza del raton: `state` = 0 resorte, 1 manivela, 2 engrane.
+    Debris,
 }
 
-const KINDS: [PieceKind; 14] = [
+const KINDS: [PieceKind; 16] = [
     PieceKind::None,
     PieceKind::Fan,
     PieceKind::Heart,
@@ -40,6 +51,8 @@ const KINDS: [PieceKind; 14] = [
     PieceKind::Cherub,
     PieceKind::FireWheel,
     PieceKind::Umbrella,
+    PieceKind::Burst,
+    PieceKind::Debris,
 ];
 
 #[repr(C)]
@@ -91,6 +104,13 @@ pub struct SallyView {
     pub husband_wait: f32,
     /// Cuanto ha bajado el letrero del ataque (0 = escondido).
     pub sign_drop: f32,
+    /// Segundos desde que sube el telon del acto 1 (bajo cero = cerrado).
+    pub opening: f32,
+    /// Segundos que lleva el novio en lo que hace y desde que tiembla el candelabro (-1 = quieto).
+    pub groom_t: f32,
+    pub warn_t: f32,
+    /// Vida (0 a 1) en que cambia de fase; 0 = no hay.
+    pub thresholds: [f32; 3],
     pub difficulty: u8,
     /// 0 iglesia, 1 casa, 2 diosa, 3 angel final.
     pub stage: u8,
@@ -105,7 +125,7 @@ pub struct SallyView {
     /// `L`, `M`, `T` o 0.
     pub angel_attack: u8,
     pub husband_on: bool,
-    /// Novio de la iglesia: 0 camina a la izquierda, 1 a la derecha, 2 celebra, 3 aplastado.
+    /// Novio de la iglesia: 0 camina a la izquierda, 1 a la derecha, 2 celebra, 3 aplastado, 4 se asusta.
     pub groom: u8,
     /// Sally ya salio de la iglesia (empieza el cambio a la casa o el convento).
     pub moved: bool,
@@ -115,7 +135,7 @@ pub struct SallyView {
     pub pieces: [SallyPiece; MAX],
 }
 
-const _: () = assert!(core::mem::size_of::<SallyView>() == 100 + 32 * MAX);
+const _: () = assert!(core::mem::size_of::<SallyView>() == 124 + 32 * MAX);
 
 impl SallyView {
     pub fn pieces(&self) -> &[SallyPiece] {
@@ -131,7 +151,13 @@ impl SallyView {
 
     pub fn of(state: &GameState) -> Self {
         let g = game_ref(state);
-        let (clip, clip_t) = g.sally.clip();
+        let (mut clip, mut clip_t) = g.sally.clip();
+        // la entrada corre mientras salen las tarjetas; la pelea empieza con `Idle` ya andando
+        let battle = state.intro_state == INTRO_STATE_BATTLE;
+        let scene = if battle { state.intro_timer } else { INTRO_CARD_START + INTRO_READY_LEN + g.t };
+        if battle && scene < INTRO_AT + INTRO_LEN {
+            (clip, clip_t) = if scene < INTRO_AT { (CLIP_WAIT, scene) } else { (CLIP_INTRO, scene - INTRO_AT) };
+        }
         let mut v = SallyView {
             x: g.sally.x,
             y: g.sally.y,
@@ -153,6 +179,10 @@ impl SallyView {
             attack_t: g.angel.attack_t,
             husband_wait: g.angel.husband_wait,
             sign_drop: g.angel.sign_drop,
+            opening: scene - INTRO_AT - 0.2,
+            groom_t: g.church.act_t,
+            warn_t: g.church.warn_t,
+            thresholds: core::array::from_fn(|i| g.props().thresholds.get(i).copied().unwrap_or(0.0)),
             difficulty: g.difficulty,
             stage: g.stage,
             secret: g.secret,
@@ -165,7 +195,8 @@ impl SallyView {
             husband_on: g.angel.husband,
             groom: match () {
                 _ if g.church.chandelier_t >= 0.0 => 3,
-                _ if g.church.cheer > 0.0 => 2,
+                _ if g.church.act == Act::Yay => 2,
+                _ if g.church.act == Act::OhNo => 4,
                 _ => u8::from(g.church.leg_from < 0.0),
             },
             moved: g.church.moved,
