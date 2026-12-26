@@ -381,7 +381,10 @@ int main(int argc,char* argv[]) {
             weapon_pending=false;
             tracker={};
             if(abandon)cancel_pause_after_sleep();
-            else if(!quick)perf::map_wake(false);
+            else{
+                music_reopen_after_sleep(&engine);
+                if(!quick)perf::map_wake(false);
+            }
         }
         powerlab::verify();
         perf::begin();

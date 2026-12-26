@@ -102,13 +102,25 @@ void release() {
 bool profile_blocked;
 bool recovering_invalid;
 
+ProfileRead read_profile_checked(MenuState& menu, ProfileProgress& progress, const char* path) {
+    const auto r=read_profile_file(menu,progress,path);
+    if(r!=ProfileRead::Unreadable) return r;
+    // Some PSP CFWs/SD drivers map a missing file to an errno other than ENOENT.
+    // Only treat it as Missing when sceIoGetstat confirms FILE_NOT_FOUND (0x80010002).
+    SceIoStat st={};
+    const int rc=sceIoGetstat(path,&st);
+    if(rc==int(0x80010002)) return ProfileRead::Missing;
+    io_report("leer_perfil",path,rc<0?rc:errno);
+    return ProfileRead::Unreadable;
+}
+
 bool load_island_profile(MenuState& menu, ProfileProgress& progress) {
     progress={};
     recovering_invalid=false;
-    const auto main=read_profile_file(menu,progress,"isla1.dat");
+    const auto main=read_profile_checked(menu,progress,"isla1.dat");
     if(main==ProfileRead::Complete) return true;
     if(main==ProfileRead::Unreadable) return false;
-    const auto back=read_profile_file(menu,progress,"isla1.bak");
+    const auto back=read_profile_checked(menu,progress,"isla1.bak");
     if(back==ProfileRead::Complete){
         recovering_invalid=main==ProfileRead::Invalid;
         return true;
@@ -121,9 +133,10 @@ bool exists(const char*file){
     fclose(f);
     return true;
 }
+}
 // Si la tarjeta no deja cambiar nombres, copia y verifica por bloques (sin limite de tamano).
 // El temporal solo se borra cuando la verificacion byte a byte cuadra.
-bool overwrite(const char*temp,const char*path){
+bool psp_overwrite_file(const char*temp,const char*path){
     unsigned char a[256],b[256];
     FILE*src=fopen(temp,"rb");
     if(!src){io_report("abrir_temp",temp,errno);return false;}
@@ -169,6 +182,7 @@ bool overwrite(const char*temp,const char*path){
     if(remove(temp)!=0)io_report("borrar_temp",temp,errno);
     return true;
 }
+namespace {
 void play(const char*name,float vol) {
     char path[80];
     snprintf(path,sizeof path,"assets/audio/bgm_%s.wav",name);
@@ -186,7 +200,7 @@ int isle_commit(const char*temp,const char*path) {
     if(replace){
         if((exists(bak) && remove(bak)) || rename(path,bak)){
             io_report("respaldo",bak,errno);
-            return !recovering_invalid && overwrite(temp,path)?0:-1;
+            return !recovering_invalid && psp_overwrite_file(temp,path)?0:-1;
         }
     }
     if(rename(temp,path)==0) {
@@ -195,7 +209,7 @@ int isle_commit(const char*temp,const char*path) {
     }
     io_report("cambiar nombre",path,errno);
     if(replace) rename(bak,path);
-    return !recovering_invalid && overwrite(temp,path)?0:-1;
+    return !recovering_invalid && psp_overwrite_file(temp,path)?0:-1;
 }
 bool Island::store(){
     // The shop ABI is u8. Keep pickup flags independent of the wallet.

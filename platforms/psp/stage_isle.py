@@ -53,13 +53,13 @@ def stage(name):
     if name in ("house_tutorial.cpp","worldmap.cpp","bitmap_font.cpp"):
         code = code.replace("#include <string>", '#include "../isle_wrap.h"')
         if name=="bitmap_font.cpp":
-            code = '#include "native_fonts.h"\nextern bool psp_full_fonts;\n'+code
+            code = '#include "native_fonts.h"\nextern bool psp_full_fonts;\nunsigned game_io_retry_epoch();\n'+code
             code = code.replace("SDL_Texture *tex = bank.tex[id].tex;", """
     SDL_Texture *tex = bank.tex[id].tex;
     static Sprite native[BMF_COUNT]{};
-    static bool tried[BMF_COUNT]{};
-    if(psp_full_fonts && !tried[id]){
-        tried[id]=true;
+    static unsigned triedEpoch[BMF_COUNT]{};
+    if(psp_full_fonts && !native[id].tex && triedEpoch[id]!=game_io_retry_epoch()){
+        triedEpoch[id]=game_io_retry_epoch();
         native[id]=load_sprite(r,native_path[id],SDL_BLENDMODE_BLEND);
     }
     const bool full=psp_full_fonts && native[id].tex;

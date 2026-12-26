@@ -13,6 +13,7 @@ void game_log_scene(int scene, bool mug);
 void game_log_level(int level, bool mug);
 bool game_log_has_error();
 const char* game_log_notice();
+unsigned game_io_retry_epoch();
 void io_report(const char* what, const char* path, int code=0);
 
 inline void game_log_file(const char* name, char (&out)[64]){

@@ -200,19 +200,23 @@ static bool readCatalog(FILE* f,unsigned n){
     return true;
 }
 unsigned catalogCount;
-bool catalogTried;
+unsigned catalogEpoch;
+unsigned retryEpoch=1;
 bool lookup(const char* path,Header& h){
-    if(!catalogTried){
-        catalogTried=true;
+    if(!catalogCount && catalogEpoch!=retryEpoch){
+        catalogEpoch=retryEpoch;
         FILE* f=fopen("assets/gu.idx","rb");
         if(f){
             char tag[4]; uint32_t n;
             if(fread(tag,4,1,f)==1 && !memcmp(tag,"GUI1",4) && fread(&n,4,1,f)==1
                 && readCatalog(f,n)) catalogCount=n;
+            else io_report("indice_invalido","assets/gu.idx",0);
 #ifdef CUPHEAD_LIVE
             std::printf("GUINDEX loaded=%u\n",catalogCount);
 #endif
             fclose(f);
+        }else{
+            io_report("indice","assets/gu.idx",0);
         }
     }
     unsigned lo=0,hi=catalogCount;
@@ -950,6 +954,7 @@ bool wait_for_resume(volatile bool& running){
     char msg[80];
     snprintf(msg,sizeof msg,"wake: complete=%d storage=%d wait_us=%u",int(resumeComplete.load()),int(ready),perf::now()-began);
     boot_log(msg);
+    ++retryEpoch;
     return true;
 }
 
@@ -1120,6 +1125,7 @@ void cache_reset() {
     bound=nullptr;
     tick=0;
     cache_misses=0;
+    ++retryEpoch;
 }
 
 void report_fast_pages(){
@@ -1337,6 +1343,7 @@ const char* game_log_notice(){
     return logHasDir?"00_LOGS/ultimo.log":"ultimo.log";
 }
 bool game_log_has_error(){ return logHasError; }
+unsigned game_io_retry_epoch(){ return retryEpoch; }
 void game_log_start(const char* argv0){
     char cur[64], prev[64], line[256];
     game_log_file("ultimo.log", cur);

@@ -53,3 +53,4 @@ bool film_splash(SDL_Renderer*,const MenuState&,TitleMenuAssets&);
 void menu_step_psp(MenuState&,const MenuInput&,unsigned edge);
 void init_result(GameState&);
 Assets& gu_art();
+bool psp_overwrite_file(const char* temp, const char* path);

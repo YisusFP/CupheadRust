@@ -39,15 +39,15 @@ void ensure_win_ui_assets(SDL_Renderer *r, bool vox = true)
 {
     if (!g_win_fonts_loaded)
     {
-        bmf_load(r, g_win_fonts, BMF_VOGUE_EXTRABOLD);
-        bmf_load(r, g_win_fonts, BMF_MEMPHIS_MEDIUM);
-        g_win_fonts_loaded = true;
+        const bool a = bmf_load(r, g_win_fonts, BMF_VOGUE_EXTRABOLD);
+        const bool b = bmf_load(r, g_win_fonts, BMF_MEMPHIS_MEDIUM);
+        g_win_fonts_loaded = a && b;
     }
     if (vox && !g_win_vox_loaded)
     {
-        g_vo_new_record = load_wav("assets/audio/vo_results_new_record.wav");
-        g_vo_perfect = load_wav("assets/audio/vo_results_perfect_score.wav");
-        g_win_vox_loaded = true;
+        if (!g_vo_new_record.data) g_vo_new_record = load_wav("assets/audio/vo_results_new_record.wav");
+        if (!g_vo_perfect.data) g_vo_perfect = load_wav("assets/audio/vo_results_perfect_score.wav");
+        g_win_vox_loaded = g_vo_new_record.data && g_vo_perfect.data;
     }
 }
 

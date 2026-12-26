@@ -56,10 +56,10 @@ int pause_step(const GameState& state,bool menu,bool quick,unsigned edge,unsigne
         if(!(edge&PSP_CTRL_START) || !can_pause(state,menu,quick))return PLAY_ON;
         audio_stop_sfx(i.audio);
         // Reuse the UI texture and font without loading title music or animations.
-        if(!art.ui_official.tex){
+        if(!art.ui_official.tex)
             art.ui_official=load_sprite(&i.r,"assets/title_menu/menu_ui_official.png",SDL_BLENDMODE_BLEND);
+        if(!art.fonts.tex[BMF_VOGUE_EXTRABOLD].tex)
             bmf_load(&i.r,art.fonts,BMF_VOGUE_EXTRABOLD);
-        }
         menu_open_pause(&m,i.scene==Tutorial || (!menu && state.level_id!=LEVEL_DICE_GATE),
                         !quick && i.scene!=World);
     }else{

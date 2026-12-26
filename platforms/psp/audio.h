@@ -64,6 +64,7 @@ void music_prepare_devil(AudioEngine *eng);
 bool music_start_devil(AudioEngine *eng);
 void music_release_devil();
 void music_refill(AudioEngine *eng);
+void music_reopen_after_sleep(AudioEngine *eng);
 void music_close(AudioEngine *eng);
 void audio_play_sfx_unlocked(AudioEngine *eng, const SoundClip *clip, float vol, bool loop=false);
 void audio_set_shoot_loop_unlocked(AudioEngine *eng, const SoundClip *clip, bool playing, float vol);

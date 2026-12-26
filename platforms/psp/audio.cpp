@@ -395,7 +395,7 @@ void free_wav(SoundClip *clip) {
     if (clip) clip->gain_q8 = 256;
 }
 
-static bool prime_music(MusicStream &m, const char *path, float vol, bool background=false) {
+static bool prime_music(MusicStream &m, const char *path, float vol, bool background=false, uint32_t start_pos=0) {
     FILE *f = std::fopen(path, "rb");
     if (!f) return false;
 
@@ -435,10 +435,14 @@ static bool prime_music(MusicStream &m, const char *path, float vol, bool backgr
         return false;
     }
 
+    start_pos &= ~3u;
+    if (start_pos >= data_bytes) start_pos = 0;
+    if (start_pos && std::fseek(f, (long)(data_off + start_pos), SEEK_SET)) start_pos = 0;
+
     m.fp = f;
     m.data_offset = data_off;
     m.data_bytes = data_bytes;
-    m.file_pos = 0;
+    m.file_pos = start_pos;
     m.cur_pos = 0;
     m.cur_buf.store(0, std::memory_order_relaxed);
     m.vol_q8 = (int32_t)(vol * 256.0f);
@@ -498,12 +502,45 @@ SoundClip load_wav(const char *path) {
     return preload_take(path,ready) ? ready : read_wav(path);
 }
 
+static char g_music_path[96]{};
+static float g_music_vol = 0.f;
+
 void music_open_stream(AudioEngine *eng, const char *path, float vol) {
     music_close(eng);
+    if (path) {
+        std::snprintf(g_music_path, sizeof(g_music_path), "%s", path);
+        g_music_vol = vol;
+    }
     if (preload_take_music(path) && adopt_standby(eng)) return;
     StreamGuard guard;
     MusicStream &m = eng->music;
     if (!eng->running || !prime_music(m,path,vol)) return;
+    audio_lock(eng);
+    m.active = true;
+    audio_unlock(eng);
+}
+
+// Tras suspension en menus/mapa el FILE* de la pista queda invalido: se reabre en la misma posicion.
+void music_reopen_after_sleep(AudioEngine *eng) {
+    audio_preload_drop();
+    char path[sizeof(g_music_path)];
+    float vol = g_music_vol;
+    std::memcpy(path, g_music_path, sizeof(path));
+    if (!eng->running || !path[0]) return;
+    StreamGuard guard;
+    MusicStream &m = eng->music;
+    audio_lock(eng);
+    const bool was_active = m.active;
+    const uint32_t saved_pos = m.file_pos;
+    m.active = false;
+    m.buf_ready[0].store(false, std::memory_order_relaxed);
+    m.buf_ready[1].store(false, std::memory_order_relaxed);
+    FILE *old_fp = m.fp;
+    m.fp = nullptr;
+    audio_unlock(eng);
+    if (old_fp) std::fclose(old_fp);
+    if (!was_active) return;
+    if (!prime_music(m, path, vol, false, saved_pos)) return;
     audio_lock(eng);
     m.active = true;
     audio_unlock(eng);
@@ -548,6 +585,7 @@ void music_close(AudioEngine *eng) {
     eng->music.fp = nullptr;
     audio_unlock(eng);
     if (fp) std::fclose(fp);
+    g_music_path[0] = 0;
 }
 
 void audio_play_sfx_unlocked(AudioEngine *eng, const SoundClip *clip, float vol, bool loop) {

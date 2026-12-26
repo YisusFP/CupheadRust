@@ -1,4 +1,6 @@
 #include "island.h"
+#include "boot_log.h"
+#include <cerrno>
 #include <cstdio>
 #include <cstring>
 
@@ -34,20 +36,27 @@ bool read_layout(const char* path,Layout& out){
 
 bool save_layout(const Layout& data){
     FILE* f=fopen("buttons.tmp","wb");
-    if(!f)return false;
+    if(!f){io_report("abrir_temp","buttons.tmp",errno);return false;}
     bool ok=fwrite(&data,1,sizeof(data),f)==sizeof(data);
-    if(fclose(f)!=0 || !ok)return false;
+    int werr=errno;
+    if(fclose(f)!=0 || !ok){io_report("escribir_temp","buttons.tmp",errno?errno:werr);return false;}
     Layout check;
-    if(!read_layout("buttons.tmp",check) || memcmp(&check,&data,sizeof(data)))return false;
+    if(!read_layout("buttons.tmp",check) || memcmp(&check,&data,sizeof(data))){
+        io_report("verificar_temp","buttons.tmp",errno);
+        return false;
+    }
     if(read_layout("buttons.dat",check)){
-        remove("buttons.bak");
-        if(rename("buttons.dat","buttons.bak"))return false;
+        if((remove("buttons.bak") && read_layout("buttons.bak",check)) || rename("buttons.dat","buttons.bak")){
+            io_report("respaldo_ctrl","buttons.bak",errno);
+            return psp_overwrite_file("buttons.tmp","buttons.dat");
+        }
     }else{
         remove("buttons.dat");
     }
     if(rename("buttons.tmp","buttons.dat")){
+        io_report("renombrar_ctrl","buttons.dat",errno);
         rename("buttons.bak","buttons.dat");
-        return false;
+        return psp_overwrite_file("buttons.tmp","buttons.dat");
     }
     return true;
 }
