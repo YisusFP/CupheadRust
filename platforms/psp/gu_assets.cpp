@@ -706,7 +706,7 @@ void close_hd_bank(){
 static char streamed[40];
 static bool streamed_bank(const char* path){
     streamed[0]=0;
-    for(const char* name:{"assets/baroness","assets/grim","assets/bee","assets/wally","assets/pirate","assets/mouse","assets/mermaid"}){
+    for(const char* name:{"assets/baroness","assets/grim","assets/bee","assets/wally","assets/pirate","assets/mouse","assets/mermaid","assets/robot"}){
         const size_t n=strlen(name);
         if(!strncmp(path,name,n) && !strcmp(path+n,".lz4")){strcpy(streamed,name);return true;}
     }
@@ -1043,7 +1043,7 @@ void live_expand_level(unsigned id){
     case LEVEL_FLOWER: allocate_live_pages(8);break;
 #endif
     case LEVEL_BLIMP: allocate_live_pages(3);break;
-    case LEVEL_SLIME: case LEVEL_VEGGIES: case LEVEL_CLOWN: case LEVEL_BARONESS: case LEVEL_DJIMMI: case LEVEL_GRIM: case LEVEL_BEE: case LEVEL_WALLY: case LEVEL_PIRATE: case LEVEL_MOUSE: case LEVEL_MERMAID:
+    case LEVEL_SLIME: case LEVEL_VEGGIES: case LEVEL_CLOWN: case LEVEL_BARONESS: case LEVEL_DJIMMI: case LEVEL_GRIM: case LEVEL_BEE: case LEVEL_WALLY: case LEVEL_PIRATE: case LEVEL_MOUSE: case LEVEL_MERMAID: case LEVEL_ROBOT:
         allocate_live_pages(8);
         if(liveCount>=7)warm_live_foot_poses();
         break;

@@ -2112,18 +2112,25 @@ struct MouseView
 static_assert(sizeof(MouseView) == 140 + 20 * MOUSE_MAX_SPRITES, "FFI MouseView size mismatch");
 
 // --- Dr. Kahl's Robot (core/src/levels/robot/view.rs) ---
+enum RobotPieceKind : uint8_t
+{
+    ROBOT_PIECE_NONE, ROBOT_BOLT, ROBOT_NUT, ROBOT_TWISTY_SHOT, ROBOT_BOMB, ROBOT_BLAST, ROBOT_SHOTBOT, ROBOT_ORB,
+    ROBOT_ORB_LASER, ROBOT_GEM, ROBOT_BLOCK
+};
+enum RobotStage : uint8_t { ROBOT_GIANT, ROBOT_FALLING, ROBOT_HELI, ROBOT_INVENTOR };
 constexpr size_t ROBOT_MAX_PIECES = 200;
 struct RobotPiece
 {
     uint8_t kind;
     uint8_t pink;
     uint8_t variant;
-    uint8_t _pad;
+    uint8_t extra;
     float x;
     float y;
     float deg;
+    uint32_t age;
 };
-static_assert(sizeof(RobotPiece) == 16, "FFI RobotPiece size mismatch");
+static_assert(sizeof(RobotPiece) == 20, "FFI RobotPiece size mismatch");
 
 struct RobotView
 {
@@ -2139,7 +2146,25 @@ struct RobotView
     uint8_t inventor_step;
     uint8_t gem_color;
     uint8_t n_pieces;
+    uint8_t arms_step;
+    uint8_t target;
+    uint8_t wave_left;
+    uint8_t heart_broken;
     uint32_t t;
+    uint32_t frame;
+    uint32_t dead_t;
+    uint32_t laser_t;
+    uint32_t cannon_t;
+    uint32_t head_dead_t;
+    uint32_t chest_dead_t;
+    uint32_t hatch_dead_t;
+    uint32_t hatch_open_t;
+    uint32_t hatch_close_t;
+    uint32_t orb_in;
+    uint32_t hatch_in;
+    uint32_t heart_t;
+    uint32_t arms_t;
+    uint32_t inv_t;
     float root_x;
     float head_x;
     float head_y;
@@ -2151,9 +2176,10 @@ struct RobotView
     float heli_x;
     float heli_y;
     float heli_dir;
+    PlaneView plane;
     RobotPiece pieces[ROBOT_MAX_PIECES];
 };
-static_assert(sizeof(RobotView) == 60 + 16 * ROBOT_MAX_PIECES, "FFI RobotView size mismatch");
+static_assert(sizeof(RobotView) == 120 + sizeof(PlaneView) + 20 * ROBOT_MAX_PIECES, "FFI RobotView size mismatch");
 
 // --- Sally Stageplay (core/src/levels/sally/view.rs) ---
 constexpr size_t SALLY_MAX_PIECES = 49;

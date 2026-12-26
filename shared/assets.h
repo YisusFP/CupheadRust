@@ -284,6 +284,10 @@ void mouse_assets_reset(Assets &assets);
 void mermaid_assets_initial(SDL_Renderer *r, Assets &assets);
 void mermaid_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void mermaid_assets_reset(Assets &assets);
+// Dr. Kahl's Robot: fondo entero y los personajes por fase.
+void robot_assets_initial(SDL_Renderer *r, Assets &assets);
+void robot_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
+void robot_assets_reset(Assets &assets);
 
 SoundBank load_sound_bank();
 void load_isle3_boss_audio(SoundBank &bank, int level);

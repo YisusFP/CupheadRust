@@ -1,84 +1,148 @@
-// Render provisional (cajas de colores) de Dr. Kahl's Robot (LEVEL_ROBOT) en PC.
-#include "render_isle3_box.h"
+// Dr. Kahl's Robot (`scene_level_robot`). Aqui solo se decide el orden, el mismo de Unity: capas Background,
+// Default, Enemies, Player, Projectiles, Effects y Foreground.
+#include "render_plane.h"
+#include "render_robot_foes.h"
+#include "render_robot_scenery.h"
 
-void draw_robot_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
+#ifdef __PSP__
+void gu_hold_group(bool on); // platforms/psp/occlusion.h
+#else
+static void gu_hold_group(bool) {}
+#endif
+
+namespace
 {
-    using namespace isle3_box;
-    g_cam_x = state.shake_x;
-    g_cam_y = state.shake_y;
-    g_cam_zoom = 1.0f;
+using namespace robot_draw;
 
-    set_color(r, 28, 34, 48);
-    SDL_RenderClear(r);
+constexpr plane_art::Clips PLANE = {art::PuffA,      art::ShrinkFx,    art::GrowFx,    art::HitDust,
+                                    art::HitSpark,   art::ParrySpark,  art::PlaneBomb, art::Blast,
+                                    art::BlastDust,  art::PlaneMagnet, art::MagnetZap, art::MagnetPop,
+                                    art::MagnetTrailA, art::ExSpark,    art::SmallDeathA};
 
-    RobotView v = {};
-    if (!robot_view(&state, &v)) return;
+// Tras el K.O. el reloj del nivel ya no avanza, pero al acabar la tarjeta todo sigue moviendose.
+float level_clock(const GameState &s) { return s.world_time + std::max(0.f, s.win_timer - WIN_KO_LEN); }
 
-    // Fondo industrial
-    set_color(r, 48, 56, 74);
-    for (float x = -700.0f; x <= 700.0f; x += 160.0f)
-        SDL_RenderDrawLineF(r, to_screen_fx(x), 0.0f, to_screen_fx(x), 720.0f);
-
-    const bool fl = state.enemy.hit_flash > 0.0f;
-    // Fase 1: cuerpo gigante + cabeza + pecho + escotilla + corazon + brazos
-    if (v.stage == 0)
+// Entre dos cuadros de la simulacion: lo que se mueve se dibuja donde toca a esta altura del cuadro.
+float smooth(RobotView &v, const GameState &s)
+{
+    const float now = level_clock(s);
+    RobotView was;
+    if (!g_prev_game_state || g_render_alpha >= .999f || g_prev_game_state->level_id != s.level_id ||
+        !robot_view(g_prev_game_state, &was))
+        return now;
+    const float before = level_clock(*g_prev_game_state);
+    if (now <= before || now - before > .05f) return now;
+    const float k = g_render_alpha;
+    const auto mix = [k](float &value, float old) {
+        if (std::abs(value - old) < 40) value = render_lerp_pos(old, value, k);
+    };
+    mix(v.root_x, was.root_x), mix(v.head_x, was.head_x), mix(v.head_y, was.head_y);
+    mix(v.heli_x, was.heli_x), mix(v.heli_y, was.heli_y), mix(v.arms_x, was.arms_x), mix(v.arms_y, was.arms_y);
+    mix(v.plane.x, was.plane.x), mix(v.plane.y, was.plane.y);
+    for (size_t i = 0; i < PLANE_MAX_SHOTS; ++i)
     {
-        fill_rect(r, v.root_x + 40.0f, -20.0f, 150.0f, 240.0f, 92, 106, 124, 210);
-        outline_rect(r, v.root_x + 40.0f, -20.0f, 150.0f, 240.0f, 195, 210, 228);
-        if (v.head_alive)
-            fill_circle(r, v.head_x, v.head_y, 72.0f, fl ? 255 : 228, fl ? 255 : 88, fl ? 255 : 64, 230);
-        if (v.chest_alive)
-            fill_rect(r, v.root_x - 70.0f, 10.0f, 52.0f, 62.0f, fl ? 255 : 230, fl ? 255 : 168, fl ? 255 : 54, 230);
-        if (v.hatch_alive)
-            fill_rect(r, v.root_x - 70.0f, -130.0f, 54.0f, 62.0f, fl ? 255 : 140, fl ? 255 : 196, fl ? 255 : 228, 230);
-        if (v.heart_out)
-            fill_circle(r, v.heart_x, v.heart_y, 46.0f, fl ? 255 : 255, fl ? 255 : 70, fl ? 255 : 110, 240);
-        if (v.arms != 0)
-            fill_rect(r, v.arms_x, v.arms_y, 64.0f, 44.0f, v.arms == 2 ? 236 : 168, v.arms == 2 ? 96 : 176, v.arms == 2 ? 96 : 192, 225);
-        if (v.laser_warn)
-            fill_obb(r, v.head_x - 420.0f, v.head_y, 420.0f, 16.0f, v.laser_deg, 255, 230, 64, 110);
-        if (v.laser_on)
-            fill_obb(r, v.head_x - 420.0f, v.head_y, 420.0f, 34.0f, v.laser_deg, 255, 76, 64, 225);
+        PlaneShot &p = v.plane.shots[i];
+        const PlaneShot &q = was.plane.shots[i];
+        if (p.kind == q.kind && p.t >= q.t) mix(p.x, q.x), mix(p.y, q.y);
     }
-    else
+    // las piezas no tienen nombre: la de la misma clase que estaba mas cerca es la misma
+    for (int i = 0; i < v.n_pieces; ++i)
     {
-        // Fase 2 (cabeza voladora) o Fase 3 (Dr. Kahl)
-        if (v.heli_on || v.stage == 2)
+        RobotPiece &p = v.pieces[i];
+        const RobotPiece *closest = nullptr;
+        float best = 40 * 40;
+        for (int j = 0; j < was.n_pieces; ++j)
         {
-            const uint8_t cr = v.stage == 2 ? 236 : 168;
-            const uint8_t cg = v.stage == 2 ? 96 : 128;
-            const uint8_t cb = v.stage == 2 ? 72 : 210;
-            fill_circle(r, v.heli_x, v.heli_y, 74.0f, fl ? 255 : cr, fl ? 255 : cg, fl ? 255 : cb, 230);
-            outline_circle(r, v.heli_x, v.heli_y, 74.0f, 255, 240, 210);
+            const RobotPiece &q = was.pieces[j];
+            const float d = (p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y);
+            if (q.kind == p.kind && d < best) best = d, closest = &q;
         }
+        if (closest) mix(p.x, closest->x), mix(p.y, closest->y);
     }
+    return before + (now - before) * k;
+}
+}
 
-    draw_plane_player(r, state, assets, state.x, state.y, 0, false, false);
+// La vista del ultimo cuadro dibujado, para que la PSP prepare el siguiente sin volver a pedirla.
+static RobotView drawn;
+const RobotView &robot_drawn() { return drawn; }
 
-    // Piezas
-    for (uint8_t i = 0; i < v.n_pieces && i < ROBOT_MAX_PIECES; ++i)
-    {
-        const RobotPiece &p = v.pieces[i];
-        if (p.pink)
+void draw_robot_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
+{
+    isle2::begin(r, s);
+    RobotView &v = drawn;
+    if (!robot_view(&s, &v)) return;
+    const float now = smooth(v, s);
+    isle2::Art actors{r, assets.isle2, art::clips, art::frames, now};
+    actors.hit_tint = true;
+    actors.tint = {154, 244, 255, 160}; // `HitFlash.damageColor` de este nivel
+    isle2::Art scenery{r, assets.isle2_bg, bg::clips, bg::frames, now};
+#ifdef __PSP__
+    actors.parts = art::parts, actors.first = art::first;
+    scenery.parts = bg::parts, scenery.first = bg::first;
+#endif
+
+    static plane_art::Trail trail(PLANE);
+    static Wrecks wrecks;
+    static float last_parry = 1;
+    trail.update(actors, s, v.plane, now);
+    wrecks.update(v);
+    float parry = 1;
+    for (const Vfx &fx : s.vfx)
+        if (fx.active && fx.kind == VFX_PARRY)
         {
-            fill_circle(r, p.x, p.y, 18.0f, 255, 92, 196, 240);
-            continue;
+            parry = fx.anim_time;
+            if (parry < last_parry) trail.parried(actors, fx.x, fx.y);
         }
-        switch (p.kind)
-        {
-        case 1: case 2: case 3: fill_circle(r, p.x, p.y, 14.0f, 244, 196, 72); break;
-        case 4: fill_circle(r, p.x, p.y, 26.0f, 220, 72, 56); break;
-        case 5: fill_circle(r, p.x, p.y, 72.0f, 255, 168, 48, 170); break;
-        case 6: fill_rect(r, p.x, p.y, 22.0f, 22.0f, 152, 204, 244); break;
-        case 7: fill_circle(r, p.x, p.y, 28.0f, 110, 228, 255); break;
-        case 8: fill_circle(r, p.x, p.y, 10.0f, 255, 240, 120); break;
-        case 9:
-            fill_obb(r, p.x, p.y, 16.0f, 9.0f, p.deg, p.variant ? 245 : 78, p.variant ? 78 : 168, p.variant ? 92 : 255);
-            break;
-        case 10: fill_rect(r, p.x, p.y, 50.0f, 110.0f, 112, 124, 144, 230); break;
-        default: break;
-        }
-    }
+    last_parry = parry;
 
-    draw_bar(r, state.enemy.hp, state.enemy.max_hp, v.stage, state.enemy.hit_flash, 120, 196, 248);
+    const float glow = s.enemy.hit_flash;
+    const Giant giant{actors, v, glow, intro_clock(s, v)};
+    const Foes foes{actors, v, glow};
+    plane_art::Plane plane{actors, assets, s, v.plane, PLANE, trail};
+#ifdef __PSP__
+    using namespace robot_plane;
+    const auto atlas = [&](const auto &table, const SpriteFrame *cells) {
+        return BlimpAtlas{assets.isle2, table, cells, int(sizeof table / sizeof *table)};
+    };
+    plane.main = atlas(main_clips, gu_mugman() ? mug_frames : main_frames);
+    plane.extra = atlas(extra_clips, extra_frames);
+    plane.parry = atlas(parry_clips, parry_frames);
+#endif
+
+    // Background. En PSP todo espera hasta tener el robot delante: lo que tapa no se pinta.
+    gu_hold_group(true);
+    backdrop(scenery);
+
+    // Default
+    if (v.stage == ROBOT_GIANT && giant.walking()) giant.behind();
+    foes.behind();
+    wrecks.pieces(actors, v.frame);
+    plane.small_shots();
+
+    // Enemies
+    if (v.stage <= ROBOT_FALLING) giant.back();
+    foes.enemies();
+    foes.arms();
+    if (v.stage <= ROBOT_FALLING) giant.front();
+    foes.head();
+    gu_hold_group(false);
+    foes.inventor();
+    foes.gems();
+
+    // Player
+    plane.body();
+
+    // Projectiles
+    foes.projectiles();
+    plane.shots();
+
+    // Effects
+    wrecks.smoke(actors, v.frame);
+    if (v.stage <= ROBOT_FALLING) giant.effects();
+    foes.inventor_glow();
+    plane.effects();
+
+    // Foreground
+    foreground(scenery);
 }

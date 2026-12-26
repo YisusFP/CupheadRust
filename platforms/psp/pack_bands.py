@@ -30,9 +30,9 @@ OPTIONS = (8, 4, 1)
 SHARE = {8: .22, 4: .34, 2: .5, 1: .60}
 DETAIL = {"veggies": 0, "slime": 2, "frogs": 3, "flower": 4, "blimp": 5}
 LEVEL = {"veggies": 0, "devil": 1, "slime": 2, "frogs": 3, "flower": 4, "blimp": 5,
-         "forest": 6, "tree": 7, "clown": 12, "baroness": 13, "wally": 15, "grim": 16, "bee": 17, "pirate": 18, "mouse": 19, "mermaid": 22}
+         "forest": 6, "tree": 7, "clown": 12, "baroness": 13, "wally": 15, "grim": 16, "bee": 17, "pirate": 18, "mouse": 19, "robot": 20, "mermaid": 22}
 # Never in RAM as a whole: sheet_store.h brings each sheet when the fight needs it, always with small bands.
-STREAMED = {"baroness", "grim", "bee", "wally", "pirate", "mouse", "mermaid"}
+STREAMED = {"baroness", "grim", "bee", "wally", "pirate", "mouse", "robot", "mermaid"}
 # Result screens are requested well ahead, while the last explosions play. If a
 # level is short of memory these pages are the first to be left on the card.
 LAST = "winscreen_"

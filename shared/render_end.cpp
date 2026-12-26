@@ -3,6 +3,7 @@
 #include "render_bee_card.h"
 #include "render_grim_card.h"
 #include "render_wally_card.h"
+#include "render_robot_card.h"
 #include "render_clown_card.h"
 #include "render_djimmi_card.h"
 #include "render_mermaid_card.h"
@@ -749,13 +750,7 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
     else if (state.level_id == LEVEL_MOUSE)
         break_count = mouse_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_ROBOT)
-    {
-        q1 = "\"My calculations show\"";
-        q2 = "\"a 100% chance of defeat!\"";
-        breaks[0] = 0.40f;
-        if (state.difficulty != 0) { breaks[1] = 0.72f; break_count = 2; }
-        else                       { break_count = 1; }
-    }
+        break_count = robot_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_SALLY)
     {
         q1 = "\"What a tragic ending\"";

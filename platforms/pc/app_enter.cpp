@@ -135,7 +135,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
     {
         ensure_bank(app);
         const uint8_t island = isle2_kind(app.mode);
-        const bool is_isle3_plane = (app.mode == MODE_ROBOT || app.mode == MODE_MERMAID);
+        const bool is_isle3_plane = (app.mode == MODE_MERMAID);
         uint8_t want_kind = island ? island : (app.mode == MODE_DEVIL) ? 2 : (app.mode == MODE_SLIME) ? 3 : (app.mode == MODE_FROGS) ? 4 : (app.mode == MODE_FLOWER) ? 5 : (app.mode == MODE_BLIMP || app.mode == MODE_SHMUP_TUTORIAL || is_isle3_plane) ? 6 : (app.mode == MODE_FOREST) ? 7 : (app.mode == MODE_TREE) ? 8 : 1;
         if (app.level_assets_loaded && (app.level_is_mugman != is_mugman || app.loaded_level_kind != want_kind))
         {
@@ -244,7 +244,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         {
             game_init_robot(&app.state, s_seed);
             load_isle3_boss_audio(app.bank, LEVEL_ROBOT);
-            SDL_SetWindowTitle(app.window, "Dr. Kahl's Robot (Isla 3 - cajas)");
+            SDL_SetWindowTitle(app.window, "Dr. Kahl's Robot (Isla 3)");
         }
         else if (app.mode == MODE_SALLY)
         {

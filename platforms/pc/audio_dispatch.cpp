@@ -77,6 +77,12 @@ Cues isle2_cues(const GameState &state)
         if (valid) c.fly(v.plane);
         break;
     }
+    case LEVEL_ROBOT:
+    {
+        RobotView v = {};
+        if (robot_view(&state, &v)) c.fly(v.plane);
+        break;
+    }
     default: break;
     }
     return c;
@@ -134,7 +140,7 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
     Cues cues = isle2_cues(state);
     static isle3_audio::Memory island;
     const auto events = island.tick(state, bank);
-    if (state.level_id == LEVEL_ROBOT)
+    if (state.level_id == LEVEL_ROBOT || state.level_id == LEVEL_MERMAID)
     {
         cues.plane = true;
         cues.shrunk = island.shrunk;

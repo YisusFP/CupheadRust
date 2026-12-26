@@ -32,7 +32,7 @@
 | --bee | Rumor Honeybottoms (Isla 3) |
 | --pirate | Captain Brineybeard (Isla 3) |
 | --mouse | Werner Werman (Isla 3) |
-| --robot | Dr. Kahl's Robot (Isla 3, avion, cajas de colores) |
+| --robot | Dr. Kahl's Robot (Isla 3, avion) |
 | --sally | Sally Stageplay (Isla 3, cajas de colores) |
 | --mermaid | Cala Maria (Isla 3, avion) |
 | --train | Phantom Express (Isla 3, cajas de colores) |
@@ -3198,3 +3198,19 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `platforms/psp/mermaid_sheets.h` — generado por `pack_mermaid.py`: clips, coral y dónde está cada tabla en `mermaid.tab`.
 - `platforms/psp/mermaid_stage.h` — Cala Maria en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
 - `platforms/psp/mermaid_voices.h` — generado por `pack_sfx.py`: qué clips de `fight22.bin` toca cada sonido.
+
+### Dr. Kahl's Robot: dibujo en PC y PSP
+
+- `shared/render_robot.cpp` — orden de capas de `scene_level_robot`, interpolación, avión y primer plano.
+- `shared/render_robot_art.h` — atajos para reproducir los clips del Robot.
+- `shared/render_robot_giant.h` — fase 1: cuerpo por piezas, brazos, ojo de buey, escotilla, corazón, láser y humo.
+- `shared/render_robot_foes.h` — brazos secundarios, enemigos, proyectiles, cabeza voladora y Dr. Kahl.
+- `shared/render_robot_scenery.h` — fondo y primer plano con parallax y generadores de sprites.
+- `shared/render_robot_card.h` — tarjeta de derrota: cara, frase y marcas de cada fase.
+- `shared/robot_art.h` — elige las hojas del Robot: las de PC o las de PSP.
+- `platforms/pc/robot_audio.h` — eventos y bucles del Dr. Kahl, comunes a PC y PSP.
+- `platforms/psp/pack_robot.py` — rehace las hojas del Robot para PSP, ordenadas por fase, con el avión. Escribe `robot_*.gu`, `robot.tab` y `robot_sheets.h`.
+- `platforms/psp/robot_sheets.h` — generado por `pack_robot.py`: clips y dónde está cada tabla en `robot.tab`.
+- `platforms/psp/robot_stage.h` — Dr. Kahl en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
+- `platforms/psp/robot_voices.h` — generado por `pack_sfx.py`: qué clips de `fight20.bin` toca cada sonido.
+- `tools/pack_robot_atlas.py` — atlas QOI por fase (lee los SpriteAtlas con UnityPy); genera `shared/robot_atlas.h` y `shared/robot_bg_atlas.h`.

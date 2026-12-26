@@ -34,7 +34,7 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
         LEVEL_BLIMP => levels::blimp::begin_frame(state),
         LEVEL_DJIMMI => levels::djimmi::begin_frame(state),
         LEVEL_WALLY => levels::wally::begin_frame(state),
-        LEVEL_ROBOT if crate::types::ISLAS_2_3 => levels::robot::begin_frame(state),
+        LEVEL_ROBOT => levels::robot::begin_frame(state),
         LEVEL_MERMAID => levels::mermaid::begin_frame(state),
         _ => {}
     }
@@ -48,7 +48,7 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
         LEVEL_BLIMP => levels::blimp::end_frame(state, dt_c),
         LEVEL_DJIMMI => levels::djimmi::end_frame(state, dt_c),
         LEVEL_WALLY => levels::wally::end_frame(state, dt_c),
-        LEVEL_ROBOT if crate::types::ISLAS_2_3 => levels::robot::end_frame(state, dt_c),
+        LEVEL_ROBOT => levels::robot::end_frame(state, dt_c),
         LEVEL_MERMAID => levels::mermaid::end_frame(state, dt_c),
         _ => {}
     }
@@ -210,7 +210,7 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         levels::wally::step_super_paused(state, dt);
         return;
     }
-    if state.level_id == LEVEL_ROBOT && crate::types::ISLAS_2_3 && levels::robot::super_paused(state) {
+    if state.level_id == LEVEL_ROBOT && levels::robot::super_paused(state) {
         levels::robot::step_super_paused(state, dt);
         return;
     }
@@ -250,7 +250,7 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         } else if state.level_id == LEVEL_WALLY {
             let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
             levels::wally::sync_shrink_prev(state, held);
-        } else if state.level_id == LEVEL_ROBOT && crate::types::ISLAS_2_3 {
+        } else if state.level_id == LEVEL_ROBOT {
             let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
             levels::robot::sync_shrink_prev(state, held);
         } else if state.level_id == LEVEL_MERMAID {
@@ -339,7 +339,7 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         levels::wally::step_super_paused(state, dt);
         return;
     }
-    if state.level_id == LEVEL_ROBOT && crate::types::ISLAS_2_3 && levels::robot::super_paused(state) {
+    if state.level_id == LEVEL_ROBOT && levels::robot::super_paused(state) {
         levels::robot::step_super_paused(state, dt);
         return;
     }

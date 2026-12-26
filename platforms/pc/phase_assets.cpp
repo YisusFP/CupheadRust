@@ -1,5 +1,5 @@
 // Carga y descarga por fase en QOI para Hilda Berg (blimp_atlas), Cagney Carnation (flower_atlas), Djimmi (djimmi_atlas),
-// Rumor Honeybottoms (bee_atlas) y Werner Werman (mouse_atlas).
+// Rumor Honeybottoms (bee_atlas), Werner Werman (mouse_atlas) y Dr. Kahl's Robot (robot_atlas).
 // Mismo esquema que devil_assets.cpp: grupo necesario sincrono, grupo proximo en hilo secundario (LOOKAHEAD = 2),
 // y liberacion inmediata de grupos que ya no aparecen en pantalla.
 #include "assets.h"
@@ -11,12 +11,14 @@
 #include "mouse_atlas.h"
 #include "mouse_bg_atlas.h"
 #include "qoi_streamer.h"
+#include "robot_atlas.h"
+#include "robot_bg_atlas.h"
 #include <algorithm>
 
 namespace
 {
 QoiStream g_ps(24, true);
-QoiGroupAtlas g_blimp, g_flower, g_djimmi, g_bee, g_bee_bg, g_pirate, g_pirate_bg, g_mouse, g_mouse_bg;
+QoiGroupAtlas g_blimp, g_flower, g_djimmi, g_bee, g_bee_bg, g_pirate, g_pirate_bg, g_mouse, g_mouse_bg, g_robot, g_robot_bg;
 
 // Como qoi_step_atlas, y si el hilo esta libre empieza el primer grupo esperado que falte.
 void step_group_atlas(SDL_Renderer *r, QoiGroupAtlas &a, const bool *need, const bool *want)
@@ -268,6 +270,47 @@ void djimmi_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
     if (v.thresholds[2] <= 0) want[Giant] = false; // en Simple no hay gigante
 
     step_group_atlas(r, g_djimmi, need, want);
+    qoi_stream_pump(g_ps, r);
+}
+
+void robot_assets_reset(Assets &as)
+{
+    if (g_ps.atlas == &g_robot)
+        qoi_stream_stop(g_ps);
+    g_robot = {as.isle2, robot_art::pages, robot_art::GROUPS, robot_art::group_first, robot_art::group_count,
+               robot_art::clip_group, int(sizeof(robot_art::clip_group)), "assets/robot_atlas_%d.qoi", {}};
+    g_robot_bg = {as.isle2_bg, robot_bg::pages, robot_bg::GROUPS, robot_bg::group_first, robot_bg::group_count,
+                  robot_bg::clip_group, int(sizeof(robot_bg::clip_group)), "assets/robot_bg_atlas_%d.qoi", {}};
+}
+
+void robot_assets_initial(SDL_Renderer *r, Assets &as)
+{
+    robot_assets_reset(as);
+    qoi_load_group_sync(g_ps, r, g_robot_bg, robot_bg::Scenery);
+    qoi_load_group_sync(g_ps, r, g_robot, robot_art::Always);
+    qoi_load_group_sync(g_ps, r, g_robot, robot_art::GiantSet);
+}
+
+void robot_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
+{
+    using namespace robot_art;
+    RobotView v;
+    if (state.level_id != LEVEL_ROBOT || !robot_view(&state, &v))
+        return;
+    g_robot.pages = as.isle2;
+
+    bool need[GROUPS] = {}, want[GROUPS] = {};
+    need[Always] = true;
+    // los brazos, los orbes y las balas viven en el grupo del gigante y pueden sobrevivirle
+    need[GiantSet] = v.stage <= ROBOT_FALLING || v.arms;
+    for (int i = 0; i < v.n_pieces; ++i)
+        need[GiantSet] |= v.pieces[i].kind <= ROBOT_TWISTY_SHOT || v.pieces[i].kind == ROBOT_ORB;
+    need[HeliSet] = v.stage == ROBOT_HELI || (v.stage == ROBOT_INVENTOR && v.inventor_step < 2);
+    need[InventorSet] = v.stage == ROBOT_INVENTOR;
+    want[HeliSet] = v.stage == ROBOT_FALLING;
+    want[InventorSet] = v.stage == ROBOT_HELI;
+
+    step_group_atlas(r, g_robot, need, want);
     qoi_stream_pump(g_ps, r);
 }
 

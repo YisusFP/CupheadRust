@@ -210,14 +210,15 @@ static const Fight fights[]={
     {"Captain Brineybeard","pirate",game_init_pirate},
     {"Werner Werman","mouse",game_init_mouse},
     {"Cala Maria","mermaid",game_init_mermaid},
+    {"Dr. Kahl's Robot","robot",game_init_robot},
 };
 #include "quick_setup.h"
 // Lo que ofrece la practica. Los demas numeros de `fights` los pide la campana (campaign.cpp).
-constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,16,14,15,17,18,19};
+constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,16,14,15,17,18,19,20};
 constexpr int total=sizeof(listed)/sizeof(*listed), shown=15; // renglones que caben en la pantalla
 static int row_of(int choice){int row=0;while(row<total-1 && listed[row]!=choice)++row;return row;}
 constexpr bool run_gun(int choice){return choice==6 || choice==7;}
-constexpr bool in_plane(int choice){return choice==4 || choice==13 || choice==16 || choice==19;}
+constexpr bool in_plane(int choice){return choice==4 || choice==13 || choice==16 || choice==19 || choice==20;}
 static GameState state;
 #include "power_lab.h"
 #include "psp_options.h"

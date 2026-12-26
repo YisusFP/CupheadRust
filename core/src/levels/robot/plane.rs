@@ -1,6 +1,4 @@
 //! Adaptador del Dr. Kahl sobre el arnes compartido `crate::plane::fight`.
-// `update.rs` aun no llama al avion del Dr. Kahl (ver BITACORA_IA.md): hasta entonces solo lo usan las pruebas.
-#![allow(dead_code)]
 use super::hits::ID_END;
 use super::*;
 use crate::plane::PARRY_RADIUS;

@@ -131,8 +131,27 @@ class Sheet:
         return sheet[:SIDE, :SIDE]
 
 
-def palette_of(pixels):
-    """256 colours: the octree of Pillow, refined with a few rounds of k-means over premultiplied colour."""
+def palette_of(pixels, stains=()):
+    """256 colours: the octree of Pillow, refined with a few rounds of k-means over premultiplied colour.
+
+    `stains`: clear colours with an entry of their own, for the texels with alpha 1 (pack_bee.stain)."""
+    marked = pixels[..., 3] == 1
+    if len(stains) and marked.any():
+        rest = pixels.copy()
+        rest[marked] = 0
+        palette, indexed = palette_of(rest)
+        used = np.bincount(indexed.reshape(-1), minlength=256)
+        spare = 1 + np.argsort(used[1:], kind="stable")[:len(stains)]
+        full = palette.astype(np.float32)
+        full[:, :3] *= full[:, 3:] / 255
+        others = np.setdiff1d(np.arange(256), spare)
+        for i in spare:  # The colours that were almost unused go to the nearest one.
+            indexed[indexed == i] = others[((full[others] - full[i]) ** 2).sum(1).argmin()]
+        palette = palette.copy()
+        palette[spare] = [(*c, 0) for c in stains]
+        far = ((pixels[marked][:, None, :3].astype(np.float32) - np.float32(stains)) ** 2).sum(-1)
+        indexed[marked] = spare[far.argmin(1)]
+        return palette, indexed
     image = Image.fromarray(pixels)
     start = np.frombuffer(bytes(image.quantize(256, method=Image.Quantize.FASTOCTREE).getpalette("RGBA")).ljust(1024, b"\0"),
                           np.uint8).reshape(256, 4).astype(np.float32)
@@ -175,8 +194,8 @@ def palette_of(pixels):
     return palette, near[inverse.reshape(-1)].astype(np.uint8).reshape(SIDE, SIDE)
 
 
-def encode(pixels, size, target):
-    palette, indexed = palette_of(pixels)
+def encode(pixels, size, target, stains=()):
+    palette, indexed = palette_of(pixels, stains)
     blocks = indexed.reshape(SIDE // 8, 8, SIDE // 16, 16).transpose(0, 2, 1, 3)  # GU_PSM_T8 swizzle, as in pack.py
     raw = struct.pack("<4s4H4x", b"GU01", *size, SIDE, SIDE) + palette.tobytes() + blocks.tobytes()
     if not target.is_file() or target.read_bytes() != raw:

@@ -80,6 +80,7 @@ EVERY_OTHER = {"HoneyB", "HoneyAMul", "HoneyAScr"}  # La miel es suave: a 12 por
 class BeeAtlas(Atlas):
     thin = EVERY_OTHER
     bleed = False
+    stains = ()  # Colours of the clear paper beside the ink, for `stain`.
 
     def __init__(self, stem):
         super().__init__(stem)
@@ -121,6 +122,18 @@ def up(value, step):
     return -(-value // step) * step
 
 
+def stain(texels):
+    """The empty paper around the ink takes its colour, still clear (alpha 1: see pack_clown.palette_of). The console
+    mixes the colour of a texel with its neighbours', and black paper leaves a dark line around what is not outlined."""
+    ink = texels[..., 3] >= 8
+    for move in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+        near = np.roll(ink, move, (0, 1)) & ~ink & (texels[..., 3] != 1)
+        colour = np.roll(texels, move, (0, 1))
+        near &= colour[..., :3].max(-1) > 90  # Outlines are black already.
+        texels[near] = colour[near]
+        texels[near, 3] = 1
+
+
 def cut(image, neutral, unit, bleed=False):
     """The pieces of a drawing that is already in scene pixels. `bleed`: what reaches the edge of the image goes on
     past it, so that a straight cut does not darken where it meets what is behind."""
@@ -129,7 +142,9 @@ def cut(image, neutral, unit, bleed=False):
     blank = (0, 0, 0, 0) if neutral is None else (neutral, neutral, neutral, 255)
     canvas = Image.new("RGBA", (wide, tall), blank)
     canvas.paste(image, (0, 0))
-    small = np.asarray(canvas.resize((wide // unit * TEXEL, tall // unit * TEXEL), Image.Resampling.LANCZOS))
+    # Lanczos brightens the ink a little beside its edge; without an outline that shows.
+    kernel = Image.Resampling.HAMMING if image.info.get("stain") else Image.Resampling.LANCZOS
+    small = np.asarray(canvas.resize((wide // unit * TEXEL, tall // unit * TEXEL), kernel))
     pixels = np.asarray(canvas).astype(np.int16)
     mask = pixels[..., 3] >= INK if neutral is None else (np.abs(pixels[..., :3] - neutral).max(-1) > 4)
     ink = mask.reshape(tall // unit, unit, wide // unit, unit).any((1, 3))
@@ -143,7 +158,12 @@ def cut(image, neutral, unit, bleed=False):
         size = wide // unit * TEXEL + 2 * TEXEL, tall // unit * TEXEL + 2 * TEXEL
         around = np.asarray(Image.fromarray(filled).resize(size, Image.Resampling.LANCZOS))
         padded = around[TEXEL - 1:1 - TEXEL, TEXEL - 1:1 - TEXEL]
+    if image.info.get("stain"):
+        stain(padded)
     pack_baroness.UNIT = unit
+    if image.info.get("whole") and ink.any():  # It turns: a cut would show.
+        rows, cols = np.flatnonzero(ink.any(1)), np.flatnonzero(ink.any(0))
+        return [Piece(padded, (cols[0], rows[0], cols[-1] + 1, rows[-1] + 1), (w, h))]
     return [Piece(padded, cell, (w, h)) for cell in whole_pieces(ink)]
 
 
@@ -184,7 +204,7 @@ def pack(atlas, sets, space, out, tab=None):
     spot = {}
     for number, (sheet, unit) in enumerate(zip(sheets, units)):
         side = SIDE * unit // TEXEL  # Not a whole number of scene pixels: bee_stage.h sets the exact scale.
-        encode(sheet.pixels(), (side, side), out / f"{atlas.stem}_{number}.gu")
+        encode(sheet.pixels(), (side, side), out / f"{atlas.stem}_{number}.gu", atlas.stains)
         for piece, x, y in sheet.items:
             spot[id(piece)] = number, (x + 1) * unit // TEXEL, (y + 1) * unit // TEXEL
     parts, first, begins = ["{0,0,0,0,0,0,0,0}"], [], {None: 0}

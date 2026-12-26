@@ -79,6 +79,7 @@ void gu_world_begin(bool layered){
     occ::mode=occ::enabled && !layered?occ::Group:occ::Off;
     occ::held=false;
 }
+void gu_hold_group(bool on){occ::held=on;}
 void gu_world_end(){
     levelFrame=true;
     if(occ::mode!=occ::Group)return;

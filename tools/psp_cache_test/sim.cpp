@@ -59,7 +59,7 @@ setvbuf(stdout,0,_IONBF,0);
  if(argc<3){puts("simrun semillas cuadros");return 1;}
  int seeds=atoi(argv[1]),frames=atoi(argv[2]);
  struct L{const char*bank;int id,det;};
- L lv[]={{"assets/veggies.lz4",LEVEL_VEGGIES,0},{"assets/slime.lz4",LEVEL_SLIME,2},{"assets/frogs.lz4",LEVEL_FROGS,3},{"assets/flower.lz4",LEVEL_FLOWER,4},{"assets/blimp.lz4",LEVEL_BLIMP,5},{"assets/devil.lz4",LEVEL_DEVIL,-1},{"assets/baroness.lz4",LEVEL_BARONESS,-1},{"assets/grim.lz4",LEVEL_GRIM,-1},{"assets/bee.lz4",LEVEL_BEE,-1},{"assets/pirate.lz4",LEVEL_PIRATE,-1},{"assets/mouse.lz4",LEVEL_MOUSE,-1},{"assets/wally.lz4",LEVEL_WALLY,-1},{"assets/mermaid.lz4",LEVEL_MERMAID,-1},{"assets/forest.lz4",LEVEL_FOREST,-1},{"assets/tree.lz4",LEVEL_TREE,-1},{"assets/clown.lz4",LEVEL_CLOWN,0}};
+ L lv[]={{"assets/veggies.lz4",LEVEL_VEGGIES,0},{"assets/slime.lz4",LEVEL_SLIME,2},{"assets/frogs.lz4",LEVEL_FROGS,3},{"assets/flower.lz4",LEVEL_FLOWER,4},{"assets/blimp.lz4",LEVEL_BLIMP,5},{"assets/devil.lz4",LEVEL_DEVIL,-1},{"assets/baroness.lz4",LEVEL_BARONESS,-1},{"assets/grim.lz4",LEVEL_GRIM,-1},{"assets/bee.lz4",LEVEL_BEE,-1},{"assets/pirate.lz4",LEVEL_PIRATE,-1},{"assets/mouse.lz4",LEVEL_MOUSE,-1},{"assets/wally.lz4",LEVEL_WALLY,-1},{"assets/robot.lz4",LEVEL_ROBOT,-1},{"assets/mermaid.lz4",LEVEL_MERMAID,-1},{"assets/forest.lz4",LEVEL_FOREST,-1},{"assets/tree.lz4",LEVEL_TREE,-1},{"assets/clown.lz4",LEVEL_CLOWN,0}};
  register_cache_power_callback();cache_expand();
  const char* groups[]={"potato","onion","carrot","slime","frogs","frogs_morph","blimp","flower","blimp_extra","forest","tree"};
  for(int seed=1;seed<=seeds;++seed)for(auto&l:lv){

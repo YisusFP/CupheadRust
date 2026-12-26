@@ -441,7 +441,7 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_BEE => Some(&BEE),
         LEVEL_PIRATE => Some(&PIRATE),
         LEVEL_MOUSE => Some(&MOUSE),
-        LEVEL_ROBOT if crate::types::ISLAS_2_3 => Some(&ROBOT),
+        LEVEL_ROBOT => Some(&ROBOT),
         LEVEL_SALLY if crate::types::ISLAS_2_3 => Some(&SALLY),
         LEVEL_MERMAID => Some(&MERMAID),
         LEVEL_TRAIN if crate::types::ISLAS_2_3 => Some(&TRAIN),

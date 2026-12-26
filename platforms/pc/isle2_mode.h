@@ -15,6 +15,7 @@ inline uint8_t isle2_kind(AppMode mode)
     case MODE_PIRATE: return LEVEL_PIRATE;
     case MODE_MOUSE: return LEVEL_MOUSE;
     case MODE_MERMAID: return LEVEL_MERMAID;
+    case MODE_ROBOT: return LEVEL_ROBOT;
     default: return 0;
     }
 }

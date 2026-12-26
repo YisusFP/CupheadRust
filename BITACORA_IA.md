@@ -43,6 +43,33 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-25 22:45 · Claude · Dr. Kahl's Robot en PSP y última pulida en PC
+- Pedido de Yisus: «puedes darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion??».
+- Qué (1), PC y PSP: el nivel se repasa contra Unity y las trazas de Steam:
+  - Entrada completa: el doctor alza las cejas, se mete en la cabeza, el robot enciende, hace la bomba de chicle y echa a andar.
+  - Ojo de buey y escotilla con los tiempos de Steam. La antena rota espera a que acabe el paso para soltarse. Humo cada 2 a 5 s donde hubo una pieza.
+  - Al caer el robot siguen vivos los brazos, las balas y los orbes, y la cabeza pequeña cruza la pantalla por detrás.
+  - Giran las bombas, las tuercas, los Shotbots, las gemas y el imán. El orbe abre sus dos mitades y se cierra tras el parry. Explosión de la bomba entera (37 cuadros, antes 14).
+  - Tarjeta de derrota con la cara, la frase y las marcas de cada fase. El K.O. estalla donde toca.
+- Qué (2), PSP: el nivel completo en «Práctica» de la edición Dev, con Cuphead y Mugman: pelea, K.O., resultados, derrota, reintento, sonido y música. Dibuja el mismo `shared/render_robot*` de PC sobre hojas propias.
+- Por qué: `RobotLevel*.cs`, los `.anim` y la escena del nivel, y las tres trazas `trace_robot_20261221_*`.
+- Archivos nuevos: `platforms/psp/{pack_robot.py,robot_sheets.h,robot_stage.h,robot_voices.h}`, `platforms/pc/robot_audio.h`, `shared/{robot_art,render_robot_card}.h`. Cambios: `core/src/levels/robot/` y las guardas de `ISLAS_2_3` de este nivel; `shared/{render_robot*,render_end.cpp,ffi_core.h,robot_atlas.h,robot_bg_atlas.h}`; `platforms/pc/{isle3_boss_audio.h,audio_dispatch.cpp,phase_assets.cpp}`; `platforms/psp/{Makefile,diagnostic.cpp,ffi_psp.h,fight_audio.cpp,gu_assets.cpp,gu_backend.cpp,gu_world.cpp,main.cpp,occlusion.h}` y `pack{,_bands,_bee,_clown,_devil_cache,_sfx}.py`; `tools/{pack_robot_atlas.py,psp_ge_sim,psp_cache_test}`. Cambian las hojas `assets/robot_*.qoi`.
+- Decisiones:
+  - 68 hojas (47 del jefe, 14 del avión y 7 del fondo). El banco pesa 6,1 MB y entra y sale de la RAM con `sheet_store.h`. Las capas del cuerpo van por paso: caminar toca 8 hojas en total. El láser, el brillo de las gemas y la niebla van a la mitad.
+  - `gu_hold_group` (`occlusion.h`): el fondo entero y el robot esperan juntos, también las piezas pequeñas, y no se pinta lo que otro tapa. Baja de 5,3 a 4,5 pantallas por cuadro. Los demás jefes no lo usan.
+  - `pack_bee.stain`: el papel transparente junto a un dibujo sin contorno toma su color. Sin eso, el filtro de la PSP dejaba un rectángulo oscuro en el pecho del robot.
+  - `run.sh` del simulador prepara `.isle` por su cuenta (antes fallaba en una copia limpia).
+- Descartado: alargar los parches del cuerpo hasta el texel siguiente (la raya seguía) y Lanczos en ellos (dejaba un borde claro; ahora Hamming).
+- Verificado:
+  - EBOOT real (Dev) en PPSSPP: peleas completas en Simple, Normal y Experto, con Cuphead y Mugman; resultados, una derrota en la fase 1 y su reintento. 0 errores de textura y 1,07 MB libres. Con la CPU emulada a 100 MHz, la pelea gasta de 7 a 10 ms por cuadro; el K.O. se acerca a 17 y pierde algún cuadro.
+  - `psp_ge_sim` nivel 20 (tres dificultades, tres semillas, Mugman, súper y bombas): 0 lecturas de la tarjeta en la pelea; 4,6 pantallas por cuadro de media (Beppi, 4,9) y 6 de máximo. Con ASan y UBSan, limpio. Con 1,8 MB menos de memoria sigue, con unas 35 lecturas.
+  - Wally en el simulador: 30 cuadros idénticos byte a byte a los de antes.
+  - `psp_cache_test` solo con este banco: 4 semillas sin errores.
+  - `pack_bee.py` da las mismas 82 hojas y el mismo `bee_sheets.h` con y sin el cambio.
+  - Casual, Dev y Live compilan sin avisos. PC con ASan y UBSan: una pelea completa sin errores. `cargo test --release`: 963 bien y las 7 que leen trazas de Steam que no tenía aquí, igual que antes; 22/22 del Robot.
+- Estado: commit en `feat/robot`, con `main` (446d17a) ya mezclado; sin integrar en `main`. Para probar en consola: `ConsolaPSP/prueba-robot-20261225/tarjeta` (EBOOT Dev con `ajustes-dev.patch`; trae también los demás jefes nuevos). No se tocó `E:\`.
+- Pendiente: probarlo en la PSP-1000 (el simulador y PPSSPP no miden el GE ni la tarjeta reales) y oír los niveles de sonido. `build_pc.bat`. Al integrar con otros jefes, rehacer `cover_isle3.bin` con `pack.py`. El instalador no conoce estos archivos. Las frases de la tarjeta están en inglés.
+
 ## 2026-12-25 22:40 · Claude · Cala Maria en PSP y última pulida en PC
 - Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
 - Qué (1), PC y PSP: `feat/mermaid` se pone al día con `main` (446d17a) y se repasa contra Unity y las trazas de Steam:
@@ -537,6 +564,16 @@ Plantilla:
 - Archivos: core/src/levels/mermaid/{fish,head,mod,queen,view,critters}.rs, shared/{ffi_core.h,assets.h,render_mermaid*,mermaid_atlas.h,mermaid_bg_atlas.h}, platforms/pc/{mermaid_assets.cpp,assets.cpp,isle2_mode.h,app_enter.cpp}, tools/{pack_mermaid_atlas,mermaid_bg,mermaid_scene,unity_extract}.py, MAPA.md.
 - Ojo: los atlas no van en git; se regeneran con `python tools/pack_mermaid_atlas.py` en el checkout principal. Compilado y revisado con capturas en Linux (SDL por software); falta probar `build_pc.bat` (MSVC) y jugarlo. Las islas, barcos y corales sueltos salen con un azar propio del dibujo (mismos rangos que Unity, no la misma secuencia).
 - Pruebas: 22/22 de `mermaid`; suite completa 950 bien y 7 que ya fallaban en la base.
+
+## 2026-12-22 23:00 · Claude · Dr. Kahl's Robot: dibujo en PC con los sprites de Steam
+- Qué: las cajas de colores del Robot se cambiaron por los sprites, capas, animaciones y efectos originales (3 fases, fondo con parallax y avión completo). Pulido de `levels/robot`: estado de animación en la vista y sin `allow(dead_code)`.
+- Por qué: pedido de Yisus (pulir el código y la parte visual del nivel).
+- Archivos: `core/src/levels/robot/{mod,giant,foes,plane,view}.rs`, `shared/{ffi_core.h,assets.h,render_robot*.{cpp,h},robot_atlas.h,robot_bg_atlas.h}`, `platforms/pc/{isle2_mode.h,assets,phase_assets,app_enter,app_profile}.cpp`, `tools/pack_robot_atlas.py`, `MAPA.md`.
+- Decisiones: posiciones y `sortingOrder` medidos en las trazas `_av`; atlas por fase (Always, Gigante, Cabeza, Dr. Kahl). `RobotView` ahora incluye `PlaneView`. Donde hay dos sprites con el mismo nombre y distinto pivote manda el `.asset` del export.
+- Descartado: `top_hatch_damage`/`low_hatch_damage` (quedaron fuera); no usar el primer sprite por nombre (dejaba el torso fuera de pantalla).
+- Verificado: `cargo test --release` 950 pasan y 7 fallan (devil_gm, frogs_gm y slime_gate*, ajenas a este cambio); 19/19 del Robot; C++ compilado con g++ y capturas en SDL por software de 18 momentos; ASan/UBSan sin avisos en esas capturas. **Sin probar en Windows/MSVC ni jugando.**
+- Estado: en `feat/robot`.
+- Pendiente: probar con `build_pc.bat` y jugar; `platforms/pc/phase_assets.cpp` queda en unas 362 líneas.
 
 ## 2026-12-22 22:55 · Codex · Sonidos de Grim Matchstick en PC
 - Qué: de 8 a 85 WAV, con 31 grupos del dragón. Cada rayo del fondo avisa al audio una sola vez.
