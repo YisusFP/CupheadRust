@@ -37,11 +37,24 @@ pub struct Saws {
     /// Cuadros de ataque de cada sierra (`IDLE` = quieta): el suelto y el de todo el lado.
     single: [[u16; PER_SIDE]; 2],
     all: [u16; 2],
-    from: f32,
+    /// Giro de cada tapa (grados); solo se ve.
+    spin: [[f32; PER_SIDE]; 2],
 }
 
 fn out_sine(a: f32, b: f32, k: f32) -> f32 {
     a + (b - a) * Ease::OutSine.apply(k.clamp(0.0, 1.0))
+}
+
+/// `rotateSpeed` (grados por segundo): media mientras avisa, entera al salir y frenando al volver.
+const SPIN: f32 = 2048.0;
+
+fn spin_speed(t: u16, p: &Props) -> f32 {
+    let secs = t as f32 * DT - p.saw_delay;
+    if secs < 0.0 {
+        return SPIN / 2.0;
+    }
+    let u = secs * p.saw_speed / (REACH_X - WIND_X);
+    if u <= 1.0 { SPIN } else { SPIN * Ease::InOutSine.apply((2.0 - u).clamp(0.0, 1.0)) }
 }
 
 /// `attack_cr`: se echa atras `delayBeforeAttack`, cruza hasta `attackMaxX` y vuelve. `None` al terminar.
@@ -71,7 +84,7 @@ impl Saws {
             full: 0,
             single: [[IDLE; PER_SIDE]; 2],
             all: [IDLE; 2],
-            from: IDLE_X,
+            spin: [[0.0; PER_SIDE]; 2],
         }
     }
 
@@ -89,38 +102,83 @@ impl Saws {
         frames((IDLE_X - INIT_X) / p.saw_entry)
     }
 
-    /// `x` local de una sierra y si su collider esta encendido.
+    /// `x` local de una sierra. Fuera de `Off` siempre se ve.
     fn local(&self, p: &Props, side: usize, i: usize) -> Option<f32> {
         match self.stage {
             SawStage::Off => None,
             SawStage::Intro => {
                 let k = self.t as f32 / Self::intro_frames(p) as f32;
-                (k >= 0.75).then_some(INIT_X + (IDLE_X - INIT_X) * k.min(1.0))
+                Some(INIT_X + (IDLE_X - INIT_X) * k.min(1.0))
             }
-            SawStage::Pattern => {
-                let at = |t: u16| if t == IDLE { None } else { attack_x(t, p) };
-                let (one, all) = (at(self.single[side][i]), at(self.all[side]));
-                Some(match (one, all) {
-                    (Some(a), Some(b)) => a.max(b),
-                    (a, b) => a.or(b).unwrap_or(IDLE_X),
-                })
-            }
+            SawStage::Pattern => Some(self.pattern_x(p, side, i)),
+            // cada una se va desde donde estaba (los relojes del patron ya no avanzan)
             SawStage::Leave => {
-                let k = self.t as f32 / LEAVE_FRAMES as f32;
-                (k < 0.25).then_some(self.from + (INIT_X - self.from) * k)
+                let from = self.pattern_x(p, side, i);
+                Some(from + (INIT_X - from) * (self.t as f32 / self.leave_frames(p, side, i)).min(1.0))
             }
+        }
+    }
+
+    /// 2 s, o a la velocidad del ataque si estaba atacando.
+    fn leave_frames(&self, p: &Props, side: usize, i: usize) -> f32 {
+        if self.look(p, side, i).1 {
+            (self.pattern_x(p, side, i) - INIT_X) / p.saw_speed * 60.0
+        } else {
+            LEAVE_FRAMES as f32
+        }
+    }
+
+    fn pattern_x(&self, p: &Props, side: usize, i: usize) -> f32 {
+        let at = |t: u16| if t == IDLE { None } else { attack_x(t, p) };
+        match (at(self.single[side][i]), at(self.all[side])) {
+            (Some(a), Some(b)) => a.max(b),
+            (a, b) => a.or(b).unwrap_or(IDLE_X),
+        }
+    }
+
+    /// El collider se enciende al 75 % de la entrada y se apaga al 25 % de la salida.
+    fn solid(&self, p: &Props, side: usize, i: usize) -> bool {
+        match self.stage {
+            SawStage::Off => false,
+            SawStage::Intro => self.t as f32 >= 0.75 * Self::intro_frames(p) as f32,
+            SawStage::Pattern => true,
+            SawStage::Leave => (self.t as f32) < 0.25 * self.leave_frames(p, side, i),
         }
     }
 
     /// Centro en el mundo de la sierra `i` del lado `side` (0 izquierdo), si lastima.
     pub fn center(&self, p: &Props, side: usize, i: usize) -> Option<(f32, f32)> {
+        let (x, y) = self.place(p, side, i)?;
+        self.solid(p, side, i).then_some((x, y))
+    }
+
+    /// Centro de la tapa, lastime o no.
+    pub fn place(&self, p: &Props, side: usize, i: usize) -> Option<(f32, f32)> {
         let x = self.local(p, side, i)? + TO_WORLD;
         Some((if side == 0 { x } else { -x }, ROWS[i]))
+    }
+
+    /// Giro de la tapa y si corre el clip de ataque (ya paso el aviso).
+    pub fn look(&self, p: &Props, side: usize, i: usize) -> (f32, bool) {
+        let hot = |t: u16| t != IDLE && t as f32 * DT >= p.saw_delay;
+        (self.spin[side][i], hot(self.single[side][i]) || hot(self.all[side]))
+    }
+
+    /// Se echa atras antes de salir (`delayBeforeAttack`): ahi suena.
+    pub fn warning(&self, side: usize, i: usize) -> bool {
+        self.single[side][i] != IDLE || self.all[side] != IDLE
     }
 
     fn step_pattern(&mut self, p: &Props, player_x: f32, rng: &mut u32) {
         for t in self.single.iter_mut().flatten().chain(self.all.iter_mut()).filter(|t| **t != IDLE) {
             *t = if attack_x(*t, p).is_some() { *t + 1 } else { IDLE };
+        }
+        for (side, saws) in self.spin.iter_mut().enumerate() {
+            for (i, a) in saws.iter_mut().enumerate() {
+                for t in [self.single[side][i], self.all[side]].into_iter().filter(|t| *t != IDLE) {
+                    *a = (*a + spin_speed(t, p) * DT) % 360.0;
+                }
+            }
         }
         let Some(list) = p.saw_patterns.get(self.list as usize) else { return };
         if self.next > 0 {

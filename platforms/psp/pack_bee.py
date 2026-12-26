@@ -79,6 +79,7 @@ EVERY_OTHER = {"HoneyB", "HoneyAMul", "HoneyAScr"}  # La miel es suave: a 12 por
 
 class BeeAtlas(Atlas):
     thin = EVERY_OTHER
+    bleed = False
 
     def __init__(self, stem):
         super().__init__(stem)
@@ -120,8 +121,9 @@ def up(value, step):
     return -(-value // step) * step
 
 
-def cut(image, neutral, unit):
-    """The pieces of a drawing that is already in scene pixels."""
+def cut(image, neutral, unit, bleed=False):
+    """The pieces of a drawing that is already in scene pixels. `bleed`: what reaches the edge of the image goes on
+    past it, so that a straight cut does not darken where it meets what is behind."""
     w, h = image.size
     wide, tall = up(w, unit), up(h, unit)
     blank = (0, 0, 0, 0) if neutral is None else (neutral, neutral, neutral, 255)
@@ -136,6 +138,11 @@ def cut(image, neutral, unit):
     padded[1:-1, 1:-1] = small
     if image.info.get("wraps"):  # It repeats sideways: past each edge comes the other one.
         padded[1:-1, 0], padded[1:-1, -1] = small[:, -1], small[:, 0]
+    if bleed:
+        filled = np.pad(np.asarray(image), ((unit, tall - h + unit), (unit, wide - w + unit), (0, 0)), mode="edge")
+        size = wide // unit * TEXEL + 2 * TEXEL, tall // unit * TEXEL + 2 * TEXEL
+        around = np.asarray(Image.fromarray(filled).resize(size, Image.Resampling.LANCZOS))
+        padded = around[TEXEL - 1:1 - TEXEL, TEXEL - 1:1 - TEXEL]
     pack_baroness.UNIT = unit
     return [Piece(padded, cell, (w, h)) for cell in whole_pieces(ink)]
 
@@ -164,7 +171,7 @@ def pack(atlas, sets, space, out, tab=None):
                             continue
                         key, image = entries[i][:2]
                         if key not in where:
-                            where[key] = cut(image(), atlas.neutral(n), unit)
+                            where[key] = cut(image(), atlas.neutral(n), unit, atlas.bleed)
                             steps.append(where[key])
             area = sum(p.tw * p.th for pieces in steps for p in pieces)
             made = fill(steps, loose, area > 2 * SIDE * SIDE)

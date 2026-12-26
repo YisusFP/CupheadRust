@@ -2031,50 +2031,85 @@ struct PirateView
 static_assert(sizeof(PirateView) == 1704, "FFI PirateView size mismatch");
 
 // --- Werner Werman (core/src/levels/mouse/view.rs) ---
-constexpr size_t MOUSE_MAX_PIECES = 82;
-struct MousePiece
+constexpr size_t MOUSE_MAX_SPRITES = 90;
+constexpr uint16_t MOUSE_NEVER = 0xFFFF; // reloj de algo que no pasa
+enum MouseSpriteKind : uint8_t
+{
+    MOUSE_NONE, MOUSE_SAW, MOUSE_GHOST, MOUSE_SPRING, MOUSE_CHERRY, MOUSE_CATAPULT_BALL, MOUSE_GHOST_BALL, MOUSE_DEBRIS,
+    MOUSE_FX,
+};
+struct MouseSprite
 {
     float x;
     float y;
-    float half_w;
-    float half_h;
-    float t;
+    float angle; // grados
+    uint16_t t;  // cuadros en su clip
     uint8_t kind;
+    uint8_t state;
     uint8_t variant;
-    uint8_t circle;
     uint8_t pink;
-    uint8_t id;
-    uint8_t roles;
-    uint8_t _pad[2];
+    uint8_t flash;
+    uint8_t _pad;
 };
-static_assert(sizeof(MousePiece) == 28, "FFI MousePiece size mismatch");
+static_assert(sizeof(MouseSprite) == 20, "FFI MouseSprite size mismatch");
 
 struct MouseView
 {
     float hp;
     float max_hp;
     float hit_flash;
+    float thresholds[2];
     float can_x;
     float can_y;
     float can_scale;
-    float can_t;
+    float catapult_y;
     float broken_x;
-    float broken_mouse_y;
-    float broken_t;
-    float cat_t;
-    float head_x;
+    float broken_scale;
+    float rat_y;
+    float flame_x[2];
+    float flame_y[2];
+    float flame_scale;
+    float head_x; // dentro de HeadRoot, cuyo scale.x es head_flip
     float head_y;
+    float head_angle;
+    float head_flip;
+    float paw_x;
+    float peek_angle;
+    uint16_t can_t;
+    uint16_t top_t;
+    uint16_t scissor_t;
+    uint16_t rat_t;
+    uint16_t flame_t;
+    uint16_t cat_t;
+    uint16_t head_t;
+    uint16_t paw_t;
+    uint16_t tail_t;
+    uint16_t hop_t;
+    uint16_t shelf_t;
+    uint16_t peek_t;
+    uint16_t ko_t;
+    uint16_t clock;
     uint8_t difficulty;
-    uint8_t stage;
-    uint8_t can_action;
-    uint8_t phase;
-    uint8_t tijera_up;
-    uint8_t shelf;
+    uint8_t stage; // 0 lata, 1 revienta, 2 lata rota, 3 la van a comer, 4 gato
     uint8_t dead;
-    uint8_t n_pieces;
-    MousePiece pieces[MOUSE_MAX_PIECES];
+    uint8_t can_clip;
+    uint8_t top_clip;
+    uint8_t wheel;
+    uint8_t scissor_up;
+    uint8_t parked;
+    uint8_t rat_clip;
+    uint8_t flame_step;
+    uint8_t head_clip;
+    uint8_t blinking;
+    uint8_t paw_clip;
+    uint8_t paw_left;
+    uint8_t tail;
+    uint8_t peek_side;
+    uint8_t n_sprites;
+    uint8_t _pad[3];
+    MouseSprite sprites[MOUSE_MAX_SPRITES];
 };
-static_assert(sizeof(MouseView) == 60 + 28 * MOUSE_MAX_PIECES, "FFI MouseView size mismatch");
+static_assert(sizeof(MouseView) == 140 + 20 * MOUSE_MAX_SPRITES, "FFI MouseView size mismatch");
 
 // --- Dr. Kahl's Robot (core/src/levels/robot/view.rs) ---
 constexpr size_t ROBOT_MAX_PIECES = 200;

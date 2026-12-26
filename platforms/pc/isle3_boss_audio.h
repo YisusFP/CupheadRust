@@ -2,6 +2,7 @@
 #include "audio_internal.h"
 #include "isle3_boss_sfx.h"
 #include "pirate_audio.h"
+#include "mouse_audio.h"
 #include <bitset>
 #include <cmath>
 
@@ -50,6 +51,7 @@ struct Memory
     Mask loops;
     bool dead = false;
     float armsAt = 0;
+    mouse_audio::Heard can_rat;
     bool heartCracked = false;
     bool angelVoicePending = false;
     int cursor[LEVEL_TRAIN - LEVEL_PIRATE + 1][80] = {};
@@ -72,48 +74,18 @@ struct Memory
         e.stop |= mask(heard.stop);
     }
 
-    void werner(Events &e, const MouseView &a, const MouseView &b)
+    // Sus sonidos salen de mouse_audio.h, que tambien usa la PSP.
+    void werner(Events &e, const GameState &s)
     {
-        using namespace mouse;
         select(mouse::groups, mouse::takes);
-        Sample<MouseView> p{a,b};
-        const bool action = a.can_action != b.can_action;
-        const bool stage = a.stage != b.stage;
-        e.cue(CanIntro,time < 0);
-        e.cue(CanCatapultGlug,action && b.can_action == 1);
-        e.cue(CanCatapultShoot,p.added(13));
-        e.cue(CanCannonEnd,action && b.can_action == 2);
-        e.cue(CanCannonShoot,p.added(10));
-        e.cue(CannonBombExplode,p.added(11));
-        e.cue(CanSpringboardShoot,p.added(9));
-        e.cue(CanSpringboardLand,p.delta(9,[](const MousePiece &x){return x.pink != 0;})>0);
-        e.cue(ChargeVoice,b.can_action == 5 && crosses(a.can_t,b.can_t,100/60.f));
-        e.cue(CanDashStart,b.can_action == 5 && crosses(a.can_t,b.can_t,147/60.f));
-        e.loop(CanDashLoop,b.can_action == 6);
-        e.cue(CanDashStop,a.can_action == 6 && action);
-        e.cue(CanDashEnd,b.can_action == 7 && action);
-        e.cue(CanExplodePre,action && b.can_action == 10);
-        e.cue(CanExplode,b.can_action == 10 && crosses(a.can_t,b.can_t,2));
-        e.cue(Phase2BackgroundShelfDrop,b.shelf && !a.shelf);
-        e.cue(BrokenCanStartUp,stage && b.stage == 2);
-        e.cue(SnarkyVoice,stage && b.stage == 2);
-        e.cue(BrokenCanScissorGoingUp,b.stage == 2 && b.tijera_up && !a.tijera_up);
-        e.cue(BrokenCanScissorGoingDown,b.stage == 2 && !b.tijera_up && a.tijera_up);
-        e.cue(Flamethrower,p.added(4));
-        e.cue(BuzzsawSmall,p.added(5));
-        e.cue(BuzzsawWall,p.number(5)>=6 && p.added(5));
-        e.cue(ScreamDeathVoice,stage && b.stage == 3);
-        e.cue(CatIntro,stage && b.stage == 4);
-        e.cue(CatPawAttack,p.added(7));
-        e.cue(CatMeowVoice,p.added(7));
-        e.cue(CatClawEnd,p.lost(7));
-        e.cue(DebrisSmash,p.lost(16));
-        e.cue(GhostMouseWail,p.added(8));
-        e.cue(GhostMouseLaugh,p.delta(8,[](const MousePiece &x){return x.variant == 3 && x.pink;})>0);
-        e.cue(GhostAttack,p.added(14));
-        e.cue(GhostDeathStart,p.delta(8,[](const MousePiece &x){return x.variant == 4;})>0);
-        e.cue(GhostDeath,p.lost(8));
-        e.cue(CatJailEnd,b.dead && !a.dead && b.stage == 4);
+        const auto heard = can_rat.tick(s);
+        for (int i = 0; i < size; ++i)
+        {
+            const uint64_t mask = 1ull << i;
+            if (heard.play & mask) e.play.set(i);
+            if (heard.loops & mask) e.loops.set(i);
+            if (heard.stop & mask) e.stop.set(i);
+        }
     }
 
     void kahl(Events &e, const RobotView &a, const RobotView &b, const GameState &s)
@@ -338,6 +310,7 @@ struct Memory
             psfx = 0;
             armsAt = 0;
             heartCracked = false;
+            can_rat = {};
             angelVoicePending = false;
         }
         if (level < LEVEL_PIRATE || level > LEVEL_TRAIN || bank.isle3_sound_level != level) return e;
@@ -345,6 +318,13 @@ struct Memory
         {
             e.cue(sally::P4AngelDeathVox);
             angelVoicePending = false;
+        }
+        if (level == LEVEL_MOUSE) // los fantasmas se oyen morir despues del K.O.
+        {
+            werner(e,s);
+            loops=e.loops;
+            time=s.world_time;
+            return e;
         }
         if (dead || (time == s.world_time && !s.level_won))
         {
@@ -356,9 +336,6 @@ struct Memory
         {
         case LEVEL_PIRATE:
             sample<PirateView>(s,pirate_view,[&](auto &a,auto &b){captain(e,a,b); won |= b.ko!=0;});
-            break;
-        case LEVEL_MOUSE:
-            sample<MouseView>(s,mouse_view,[&](auto &a,auto &b){werner(e,a,b); won |= b.dead!=0;});
             break;
         case LEVEL_ROBOT:
             sample<RobotView>(s,robot_view,[&](auto &a,auto &b){kahl(e,a,b,s);});

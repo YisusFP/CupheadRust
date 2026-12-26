@@ -9,6 +9,7 @@
 #include "wally_voices.h"
 #include "../pc/bee_audio.h"
 #include "../pc/pirate_audio.h"
+#include "../pc/mouse_audio.h"
 #include <cstdlib>
 #include <cstdio>
 
@@ -24,6 +25,7 @@ uint8_t super_phase;
 grim_audio::Heard dragon;
 bee_audio::Heard hive;
 pirate_audio::Heard captain;
+mouse_audio::Heard can_rat;
 
 void play(AudioEngine& a,int i,bool repeat=false) {
     audio_play_sfx_unlocked(&a,&samples[i],volume[i],repeat);
@@ -113,6 +115,7 @@ void reset_fight_audio() {
     dragon={};
     hive={};
     captain={};
+    can_rat={};
 }
 
 // Llamar siempre despues de detener las voces del combate.
@@ -130,7 +133,7 @@ bool open_fight_audio(uint8_t level) {
     snprintf(path,sizeof path,"assets/audio/fight%d.bin",level);
     FILE* f=fopen(path,"rb");
     if(!f) return false;
-    const bool ima=plane_boss(level) || level==LEVEL_BEE || level==LEVEL_PIRATE;
+    const bool ima=plane_boss(level) || level==LEVEL_BEE || level==LEVEL_PIRATE || level==LEVEL_MOUSE;
     const int count=plane_boss(level)?most:64;
     Entry table[most]={};
     bool ok=fread(table,sizeof(Entry)*count,1,f)==1;
@@ -244,6 +247,13 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
     }
     case LEVEL_PIRATE: {
         const auto cues=captain.tick(state);
+        events=cues.play;
+        next=cues.loops;
+        cut=cues.stop;
+        break;
+    }
+    case LEVEL_MOUSE: {
+        const auto cues=can_rat.tick(state);
         events=cues.play;
         next=cues.loops;
         cut=cues.stop;

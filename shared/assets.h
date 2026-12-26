@@ -277,6 +277,9 @@ void bee_assets_reset(Assets &assets);
 void pirate_assets_initial(SDL_Renderer *r, Assets &assets);
 void pirate_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void pirate_assets_reset(Assets &assets);
+void mouse_assets_initial(SDL_Renderer *r, Assets &assets);
+void mouse_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
+void mouse_assets_reset(Assets &assets);
 
 SoundBank load_sound_bank();
 void load_isle3_boss_audio(SoundBank &bank, int level);

@@ -41,13 +41,16 @@ pub struct Props {
     // Claw
     pub claw_delay: f32,
     pub debris_gravity: f32,
+    /// `objectSpawnDelay`.
+    pub debris_delay: f32,
     // GhostMouse
     pub four_mice: bool,
     pub ghost_hp: f32,
     pub ghost_delay: (f32, f32),
     pub ghost_ball: f32,
     pub ghost_split: f32,
-    pub pink_range: (i32, i32),
+    /// Cada cuantos ataques sale una bola rosa (`pinkBallRange`; el maximo de `Random.Range` entero no sale).
+    pub pink_every: u8,
 }
 
 #[repr(u8)]
@@ -105,12 +108,13 @@ pub static PROPS: [Props; DIFF_HARD as usize + 1] = [
         broken_range: (300.0, 400.0),
         claw_delay: 1.0,
         debris_gravity: 740.0,
+        debris_delay: 0.65,
         four_mice: false,
         ghost_hp: 34.0,
         ghost_delay: (2.5, 4.0),
         ghost_ball: 630.0,
         ghost_split: 800.0,
-        pink_range: (1, 2),
+        pink_every: 1,
     },
     // Regular
     Props {
@@ -150,12 +154,13 @@ pub static PROPS: [Props; DIFF_HARD as usize + 1] = [
         broken_range: (20.0, 50.0),
         claw_delay: 1.0,
         debris_gravity: 740.0,
+        debris_delay: 0.65,
         four_mice: false,
         ghost_hp: 34.0,
         ghost_delay: (2.5, 4.0),
         ghost_ball: 630.0,
         ghost_split: 800.0,
-        pink_range: (1, 2),
+        pink_every: 1,
     },
     // Expert
     Props {
@@ -197,11 +202,12 @@ pub static PROPS: [Props; DIFF_HARD as usize + 1] = [
         broken_range: (20.0, 50.0),
         claw_delay: 0.65,
         debris_gravity: 800.0,
+        debris_delay: 0.6,
         four_mice: true,
         ghost_hp: 30.0,
         ghost_delay: (2.0, 3.5),
         ghost_ball: 720.0,
         ghost_split: 1000.0,
-        pink_range: (2, 2),
+        pink_every: 2,
     },
 ];

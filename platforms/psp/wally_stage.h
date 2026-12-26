@@ -48,22 +48,12 @@ struct WallyStage {
 
     // Las tablas de cuadros viven solo durante este nivel.
     void close(){
-        if(table>=0)sceKernelFreePartitionMemory(table);
-        table=-1;
+        table.close();
         wally_art::frames=nullptr;
     }
-    bool open_table(){
-        const int f=sceIoOpen("assets/wally.tab",PSP_O_RDONLY,0);
-        if(f<0)return false;
-        table=sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER,"gu_table",PSP_SMEM_Low,wally_tab::bytes,nullptr);
-        auto* data=table>=0?static_cast<unsigned char*>(sceKernelGetBlockHeadAddr(table)):nullptr;
-        const bool read=data && sceIoRead(f,data,wally_tab::bytes)==int(wally_tab::bytes);
-        sceIoClose(f);
-        if(read)wally_tab::use(data);else close();
-        return read;
-    }
     void load(){
-        if(!open_table()){++cache_errors;return;}
+        if(const auto* data=table.open("assets/wally.tab",wally_tab::bytes))wally_tab::use(data);
+        else{++cache_errors;return;}
         open_stage_bank("assets/wally.lz4");
         static_assert(wally_art::pages<=int(sizeof(art.isle2)/sizeof(*art.isle2)));
         static_assert(wally_bg::pages<=int(sizeof(art.isle2_bg)/sizeof(*art.isle2_bg)));
@@ -191,7 +181,8 @@ struct WallyStage {
         }
         if(nearly(v))soon+=defeat;
     }
-    int key=-1,moment=-1,next=0,table=-1;
+    int key=-1,moment=-1,next=0;
+    StageTable table;
     unsigned frame=0;
     Sheets soon;
 };

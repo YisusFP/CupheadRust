@@ -47,7 +47,7 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_PIRATE {
         levels::pirate::apply_difficulty(s); // LevelProperties.Pirate.GetMode: 1000 (sin barco) | 1200 | 1400
     }
-    if s.level_id == LEVEL_MOUSE && crate::types::ISLAS_2_3 {
+    if s.level_id == LEVEL_MOUSE {
         levels::mouse::apply_difficulty(s); // LevelProperties.Mouse.GetMode: 1500 (2 fases) | 2000 | 2100
     }
     if s.level_id == LEVEL_ROBOT && crate::types::ISLAS_2_3 {

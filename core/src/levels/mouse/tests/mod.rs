@@ -1,11 +1,14 @@
 //! Pruebas de Werner Werman. Los numeros con decimales salen de `trace_mouse_20261221_222917` (Regular); entre
 //! parentesis, el cuadro. No abren archivos.
 use super::super::boss::test_state;
+use super::pieces::{Piece, PieceKind};
 use super::props::PROPS;
+use super::view::{MouseSprite, SpriteKind};
 use super::*;
 use std::boxed::Box;
 use std::vec::Vec;
 
+mod clips;
 mod fight;
 mod steam;
 
@@ -47,9 +50,16 @@ fn near(a: f32, b: f32, tol: f32) {
     assert!((a - b).abs() <= tol, "{a} != {b} (+-{tol})");
 }
 
-fn pieces(s: &GameState, kind: PieceKind) -> Vec<MousePiece> {
-    let view = MouseView::of(s);
-    view.pieces[..view.n_pieces as usize].iter().filter(|p| p.kind == kind).copied().collect()
+fn pieces(s: &GameState, kind: PieceKind) -> Vec<Piece> {
+    let mut out = Vec::new();
+    super::pieces::visit(game_ref(s), &mut |p| out.push(p));
+    out.retain(|p| p.kind == kind);
+    out
+}
+
+fn sprites(s: &GameState, kind: SpriteKind) -> Vec<MouseSprite> {
+    let v = MouseView::of(s);
+    v.sprites[..v.n_sprites as usize].iter().filter(|p| p.kind == kind).copied().collect()
 }
 
 #[test]
@@ -60,6 +70,7 @@ fn state_and_view_fit_and_difficulties_set_their_health() {
         let v = MouseView::of(&s);
         assert_eq!((v.hp, v.max_hp, v.difficulty, v.stage), (hp, hp, d, 0));
         assert_eq!((s.ground_y, s.x, s.level_id), (FLOOR, -410.0, LEVEL_MOUSE));
+        near(s.cam_x, -18.92, 0.01); // (0)
     }
     let mut s = start(DIFF_NORMAL, 1);
     let mut out = MouseView::of(&s);

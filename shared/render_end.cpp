@@ -6,6 +6,7 @@
 #include "render_clown_card.h"
 #include "render_djimmi_card.h"
 #include "render_pirate_card.h"
+#include "render_mouse_card.h"
 #include "lang.h"
 #include "render.h"
 #include "render_anim.h"
@@ -745,13 +746,7 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
     else if (state.level_id == LEVEL_PIRATE)
         break_count = pirate_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_MOUSE)
-    {
-        q1 = "\"Ach! You are no match\"";
-        q2 = "\"for German engineering!\"";
-        breaks[0] = 0.35f;
-        if (state.difficulty != 0) { breaks[1] = 0.70f; break_count = 2; }
-        else                       { break_count = 1; }
-    }
+        break_count = mouse_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_ROBOT)
     {
         q1 = "\"My calculations show\"";

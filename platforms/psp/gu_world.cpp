@@ -311,8 +311,9 @@ bool queue_page(Sprite sprite,bool asyncOpen);
 #include "bee_stage.h"
 #include "pirate_stage.h"
 #include "wally_stage.h"
+#include "mouse_stage.h"
 // Lo que un nivel deja abierto o en memoria de particion (cache_reset).
-void close_loop_film(){dunes.close();wally_stage.close();pirate_stage.close();}
+void close_loop_film(){dunes.close();wally_stage.close();pirate_stage.close();mouse_stage_psp.close();}
 void warm_cards(bool);
 void advance_cards(const GameState&);
 #ifdef CUPHEAD_LIVE
@@ -377,6 +378,7 @@ static void warm_opening(unsigned id){
     case LEVEL_WALLY:wally_stage.opening(upcoming);break;
     case LEVEL_BEE:bee_stage_psp.opening(upcoming);break;
     case LEVEL_PIRATE:pirate_stage.opening(upcoming);break;
+    case LEVEL_MOUSE:mouse_stage_psp.opening(upcoming);break;
     }
 }
 
@@ -496,6 +498,7 @@ void gu_level(uint8_t id) {
     case LEVEL_WALLY:wally_stage.load();break;
     case LEVEL_BEE:BeeStage::load();break;
     case LEVEL_PIRATE:pirate_stage.load();break;
+    case LEVEL_MOUSE:mouse_stage_psp.load();break;
     case LEVEL_FOREST:
         open_stage_bank("assets/forest.lz4");
         group(art.forest,"forest");
@@ -820,6 +823,7 @@ void gu_draw(const GameState& state) {
     case LEVEL_WALLY: if(wally_art::frames)draw_wally_world(r,state,art); break;
     case LEVEL_BEE: draw_bee_world(r,state,art); break;
     case LEVEL_PIRATE: if(pirate_art::frames)draw_pirate_world(r,state,art); break;
+    case LEVEL_MOUSE: if(mouse_art::frames)draw_mouse_world(r,state,art); break;
     default: draw_veggies_world(r,state,art); break;
     }
     gu_world_end();
@@ -836,6 +840,7 @@ void gu_draw(const GameState& state) {
     if(state.level_id==LEVEL_WALLY)wally_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_BEE)bee_stage_psp.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_PIRATE)pirate_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_MOUSE)mouse_stage_psp.anticipate(state,spend_prediction());
     if(state.hp>0 && !state.level_won){
         if(state.level_id==LEVEL_BLIMP && spend_prediction()){
             BlimpView v;

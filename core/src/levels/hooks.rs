@@ -355,7 +355,7 @@ static MOUSE: LevelHooks = LevelHooks {
     death_progress: super::mouse::death_progress,
     platforms_before_player: super::mouse::platforms_before_player,
     x_bounds: super::mouse::X_BOUNDS,
-    camera_x: None,
+    camera_x: Some(super::mouse::camera_target),
 };
 
 static ROBOT: LevelHooks = LevelHooks {
@@ -440,7 +440,7 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_GRIM => Some(&GRIM),
         LEVEL_BEE => Some(&BEE),
         LEVEL_PIRATE => Some(&PIRATE),
-        LEVEL_MOUSE if crate::types::ISLAS_2_3 => Some(&MOUSE),
+        LEVEL_MOUSE => Some(&MOUSE),
         LEVEL_ROBOT if crate::types::ISLAS_2_3 => Some(&ROBOT),
         LEVEL_SALLY if crate::types::ISLAS_2_3 => Some(&SALLY),
         LEVEL_MERMAID if crate::types::ISLAS_2_3 => Some(&MERMAID),

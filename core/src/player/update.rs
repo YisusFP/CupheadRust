@@ -239,7 +239,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         && crate::levels::bee::can_drop_through(state);
     let drop_mouse = state.grounded
         && input.move_y < 0
-        && state.level_id == LEVEL_MOUSE && crate::types::ISLAS_2_3
+        && state.level_id == LEVEL_MOUSE
         && crate::levels::mouse::can_drop_through(state);
     let drop_sally = state.grounded
         && input.move_y < 0

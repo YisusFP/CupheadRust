@@ -55,10 +55,18 @@ pub const RISE_DOWN: [f32; 39] = [
     138.0, 128.0, 118.0, 107.0, 95.0, 82.0, 69.0, 56.0, 42.0, 26.0, 13.0, 4.0, -1.0, -2.0, 3.0, 8.0, 10.0, 12.0, 14.0,
     16.0, 18.0, 18.0, 20.0,
 ];
-/// Cajas del raton de la lata rota respecto al carrito: la grande y la de la cabeza, 165 px arriba.
-pub const MOUSE_DX: f32 = -20.0;
-pub const MOUSE_BIG: (f32, f32) = (90.0, 100.0);
-pub const MOUSE_HEAD: (f32, f32, f32) = (165.0, 35.0, 64.5);
-/// Llamas respecto a (x del carrito, centro de la caja grande), f2352.
-pub const FLAMES: [Rel; 4] =
-    [(418.0, 36.0, 74.0, 71.3), (296.0, -75.0, 190.5, 55.0), (-456.0, 32.0, 74.0, 73.7), (-334.0, -83.0, 190.5, 55.0)];
+/// Cajas del raton de la lata rota respecto a su transform, con `scale.x` = 1: la grande y la de la cabeza.
+pub const MOUSE: [Rel; 2] = [(20.0, 20.0, 90.0, 100.0), (20.0, 185.45, 35.0, 64.55)];
+/// Bocas de los canones (`LeftFlameRoot`, `RightFlameRoot`) y cajas de cada llama hacia su lado. Con `scale.x` = -1 cada
+/// llama usa la boca de la otra (`flippedRoot`).
+pub const FLAME_ROOTS: [(f32, f32); 2] = [(-95.7, -59.3), (132.0, -57.9)];
+pub const FLAMES: [[Rel; 2]; 2] = [
+    [(-324.2, 109.9, 74.0, 73.65), (-202.0, -4.6, 190.45, 55.0)],
+    [(322.1, 115.5, 74.0, 71.3), (200.0, 4.3, 190.45, 55.0)],
+];
+
+/// Donde nace la llama `side` (0 izquierda) respecto al raton.
+pub fn flame_root(side: usize, scale: f32) -> (f32, f32) {
+    let r = FLAME_ROOTS[if scale > 0.0 { side } else { 1 - side }];
+    (r.0 * scale, r.1)
+}
