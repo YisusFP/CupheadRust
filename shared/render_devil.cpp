@@ -78,7 +78,8 @@ static void draw_devil_anim(SDL_Renderer *r, const Sprite *pages, int aid, float
 #ifdef __PSP__
     extern const Sprite* psp_attack_detail(bool,int,int,DevilSpriteFrame&);
     DevilSpriteFrame frame=DEVIL_P1_FRAMES[anim.start+local];
-    if(const auto* page=psp_attack_detail(true,aid,local,frame)){
+    extern const Sprite* psp_devil_pose(bool,int,const Sprite*,DevilSpriteFrame&);
+    if(const auto* page=psp_devil_pose(true,aid,psp_attack_detail(true,aid,local,frame),frame)){
         draw_devil_frame(r,page,frame,to_screen_fx(wx),to_screen_fy(wy),
                          flip_x,hit_flash,scale,cr,cg,cb,alpha,scale_y);
         return;
@@ -106,6 +107,8 @@ static void draw_devil_p3_anim(SDL_Renderer *r, const Sprite *pages, int aid, fl
         const auto* page=psp_cry_detail(aid,t,frame);
         if(!page)page=psp_devil_detail(aid,local,frame);
         if(!page)page=psp_attack_detail(false,aid,local,frame);
+        extern const Sprite* psp_devil_pose(bool,int,const Sprite*,DevilSpriteFrame&);
+        page=psp_devil_pose(false,aid,page,frame);
         if(page){
             draw_devil_frame(r,page,frame,to_screen_fx(wx),to_screen_fy(wy),
                              flip_x,hit_flash,scale,cr,cg,cb,alpha);

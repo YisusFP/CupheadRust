@@ -50,6 +50,7 @@ LoopStep step_house(App &app)
             {
                 hr_st.player.x = render_lerp_pos(app.prev_house_state.player.x, app.house_state.player.x, ra);
                 hr_st.player.y = render_lerp_pos(app.prev_house_state.player.y, app.house_state.player.y, ra);
+                hr_st.cam_x = render_lerp_pos(app.prev_house_state.cam_x, app.house_state.cam_x, ra);
                 if (app.house_state.player.world_time >= app.prev_house_state.player.world_time)
                     hr_st.player.world_time = app.prev_house_state.player.world_time + (app.house_state.player.world_time - app.prev_house_state.player.world_time) * ra;
                 if (app.house_state.ek_anim_time >= app.prev_house_state.ek_anim_time)

@@ -26,7 +26,7 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_DJIMMI {
         levels::djimmi::apply_difficulty(s); // LevelProperties.FlyingGenie.GetMode: 2200 | 2600 | 3000
     }
-    if s.level_id == LEVEL_CUSTOM {
+    if s.level_id == LEVEL_CUSTOM && crate::types::ISLAS_2_3 {
         levels::custom::apply_difficulty(s);
     }
     if s.level_id == LEVEL_BARONESS {
@@ -44,22 +44,22 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_GRIM {
         levels::grim::apply_difficulty(s); // LevelProperties.Dragon.GetMode: 1200 (2 fases) | 1700 | 1900
     }
-    if s.level_id == LEVEL_PIRATE {
+    if s.level_id == LEVEL_PIRATE && crate::types::ISLAS_2_3 {
         levels::pirate::apply_difficulty(s); // LevelProperties.Pirate.GetMode: 1000 (sin barco) | 1200 | 1400
     }
-    if s.level_id == LEVEL_MOUSE {
+    if s.level_id == LEVEL_MOUSE && crate::types::ISLAS_2_3 {
         levels::mouse::apply_difficulty(s); // LevelProperties.Mouse.GetMode: 1500 (2 fases) | 2000 | 2100
     }
-    if s.level_id == LEVEL_ROBOT {
+    if s.level_id == LEVEL_ROBOT && crate::types::ISLAS_2_3 {
         levels::robot::apply_difficulty(s); // LevelProperties.Robot: Simple 500 | Normal 1400 | Hard 1800
     }
-    if s.level_id == LEVEL_SALLY {
+    if s.level_id == LEVEL_SALLY && crate::types::ISLAS_2_3 {
         levels::sally::apply_difficulty(s); // LevelProperties.SallyStagePlay: 1100 (2 fases) | 1400 | 1700
     }
-    if s.level_id == LEVEL_MERMAID {
+    if s.level_id == LEVEL_MERMAID && crate::types::ISLAS_2_3 {
         levels::mermaid::apply_difficulty(s); // LevelProperties.FlyingMermaid.GetMode
     }
-    if s.level_id == LEVEL_TRAIN {
+    if s.level_id == LEVEL_TRAIN && crate::types::ISLAS_2_3 {
         levels::train::apply_difficulty(s); // LevelProperties.Train.GetMode
     }
     if s.level_id == LEVEL_VEGGIES && s.enemy.phase == 0 {
@@ -108,9 +108,9 @@ pub extern "C" fn game_set_charm(state: *mut GameState, charm: u8) {
             levels::djimmi::set_plane_health(s, hp);
         } else if s.level_id == LEVEL_WALLY {
             levels::wally::set_plane_health(s, hp);
-        } else if s.level_id == LEVEL_ROBOT {
+        } else if s.level_id == LEVEL_ROBOT && crate::types::ISLAS_2_3 {
             levels::robot::set_plane_health(s, hp);
-        } else if s.level_id == LEVEL_MERMAID {
+        } else if s.level_id == LEVEL_MERMAID && crate::types::ISLAS_2_3 {
             levels::mermaid::set_plane_health(s, hp);
         } else if s.level_id == LEVEL_SHMUP_TUTORIAL {
             levels::shmup_tutorial::game(s).plane.status.health = hp;
@@ -207,10 +207,10 @@ pub extern "C" fn platforming_is_pacifist(state: *const GameState) -> i32 {
     let pacifist = match s.level_id {
         LEVEL_FOREST => levels::forest::is_pacifist(s),
         LEVEL_TREE => levels::tree::is_pacifist(s),
-        LEVEL_CIRCUS => levels::circus::is_pacifist(s),
-        LEVEL_FUNHOUSE => levels::funhouse::is_pacifist(s),
-        LEVEL_MOUNTAIN => levels::mountain::is_pacifist(s),
-        LEVEL_HARBOUR => levels::harbour::is_pacifist(s),
+        LEVEL_CIRCUS if crate::types::ISLAS_2_3 => levels::circus::is_pacifist(s),
+        LEVEL_FUNHOUSE if crate::types::ISLAS_2_3 => levels::funhouse::is_pacifist(s),
+        LEVEL_MOUNTAIN if crate::types::ISLAS_2_3 => levels::mountain::is_pacifist(s),
+        LEVEL_HARBOUR if crate::types::ISLAS_2_3 => levels::harbour::is_pacifist(s),
         _ => false,
     };
     if pacifist { 1 } else { 0 }
@@ -227,10 +227,10 @@ pub extern "C" fn platforming_exit_time(state: *const GameState) -> f32 {
     match s.level_id {
         LEVEL_FOREST => levels::forest::exit_elapsed(s),
         LEVEL_TREE => levels::tree::exit_elapsed(s),
-        LEVEL_CIRCUS => levels::circus::exit_elapsed(s),
-        LEVEL_FUNHOUSE => levels::funhouse::exit_elapsed(s),
-        LEVEL_MOUNTAIN => levels::mountain::exit_elapsed(s),
-        LEVEL_HARBOUR => levels::harbour::exit_elapsed(s),
+        LEVEL_CIRCUS if crate::types::ISLAS_2_3 => levels::circus::exit_elapsed(s),
+        LEVEL_FUNHOUSE if crate::types::ISLAS_2_3 => levels::funhouse::exit_elapsed(s),
+        LEVEL_MOUNTAIN if crate::types::ISLAS_2_3 => levels::mountain::exit_elapsed(s),
+        LEVEL_HARBOUR if crate::types::ISLAS_2_3 => levels::harbour::exit_elapsed(s),
         _ => -1.0,
     }
 }

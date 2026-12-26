@@ -50,6 +50,11 @@ struct Boss
         float at = t;
         switch (v.action)
         {
+        case FORWARD: // First_Forward: el primer avance sale de la pose con la que termino la intro
+            if (std::abs(v.phase_t - t) > .02f) break;
+            clip = t < 2 * FRAME ? Ready : Drive;
+            at = t < 2 * FRAME ? t : t + 3 * FRAME;
+            break;
         case BACKWARD: clip = Reverse; break;
         case WARN: // agacha la cabeza, aguanta y tiembla justo antes de salir
             clip = t < 10 * FRAME ? Wind : t < .9f ? Hold : FinalHold;

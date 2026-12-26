@@ -2,6 +2,9 @@
 
 **YisusFP · Port no oficial en desarrollo · Cuaderno técnico, diciembre de 2026**
 
+> [!IMPORTANT]
+> **Documento histórico / desactualizado frente al build actual:** Las mediciones en consola de este cuaderno (y de `PSP_MEDICIONES.csv`, `PSP_60HZ.csv`, `PSP_AUDITORIA.csv` y `PSP_DEVGE.csv`) se tomaron entre el **16 y el 20 de diciembre de 2026** — más dos simulaciones del **23 de diciembre** en las secciones 10 y 11 — durante las pruebas para diseñar las mejoras que hoy ya están integradas. **No reflejan el rendimiento actual del juego**, ya que después se añadieron a `CUPHEAD_PSP_OPT` los bancos por franjas `.bnd`, el recorte de oclusión (`occlusion.h` + `cover.bin`), el triple búfer (`frame_pacer.h`), `devil_hd.bnd` (`315` hojas HD con `dragon_v1`/`trans_v1`), precarga asíncrona de audio, Beppi en PSP y la limpieza de `gu.idx` (`685/1024`). Queda pendiente repetir la batería en la PSP-1000 con el ejecutable actual; consulta [PROJECT_STATE.md](PROJECT_STATE.md) y [BITACORA_IA.md](BITACORA_IA.md).
+
 Queríamos saber cuánto trabajo podía hacer una PSP-1000 en cada cuadro. Terminamos encontrando dos problemas muy distintos. En el bosque, el juego podía pasar medio recorrido por debajo de 60 FPS aunque las texturas ya estuvieran en memoria. En las ranas, un solo cuadro tardó 281 ms, con unos 267 ms dedicados a preparar y copiar texturas. Una misma solución difícilmente iba a arreglar ambos casos.
 
 **Alcance.** Todas las pruebas de hardware de esta guía proceden de una sola PSP-1000 física y de un solo proyecto. En este juego 2D, gran parte del trabajo gráfico consiste en mostrar animaciones dibujadas cuadro a cuadro, cambiar de atlas y componer capas transparentes. La simulación también tiene costes importantes, sobre todo con muchos enemigos y proyectiles. Un motor 3D, un juego con geometría dinámica o uno que genere sus gráficos en tiempo real puede tener otros límites. No hemos medido la transferencia de estas mejoras a otros juegos, consolas ni modelos de PSP.
@@ -340,3 +343,44 @@ Sesión 20261220-224851-238793, PRX Live FB98177D9D328273, intentos 1–8 y 9–
 | Arbol | 6 | 3 | 108 | 59,90 / 58,57 |
 
 Una pasada por condición. Se repiten las firmas y duraciones en ticks, incluidos tres finales prematuros y la divergencia de ranas. No se notificaron pérdidas CHS ni errores de textura. A 333 MHz el total baja de 41 a 31 cuadros largos. Los estados 1–5 del Diablo bajan de 10 a 3, pero el estado 8 pasa de 7 a 9. Hay 26 cuadros largos del Diablo y un déficit agregado de 27 refrescos. Los dos estimadores pueden diferir. A 222 MHz hay 648 cuadros largos, 498 del Diablo y 108 del árbol. Mantener 333 para estabilidad. No se midió duración de batería.
+
+## 10. Franjas independientes · 23 de diciembre
+
+**El coste de un fallo.** Reunimos los 123.319 cuadros lentos de todas las sesiones y separamos los que tienen un solo fallo y ninguna lectura. La mediana de copia fue de 20 a 22 ms a 99 MHz, 28 a 65 MHz, 36 a 49 MHz y alrededor de 7 a 333 MHz. Por debajo de unos 130 MHz un único fallo ya no cabe en 16,67 ms, por muy ligera que sea la escena.
+
+**Qué cambió.** Cada página se divide en ocho franjas de 64 filas comprimidas por separado. Al dibujar se descomprimen las que toca el sprite y las demás se completan al final de los cuadros con margen. Los índices y las paletas son los mismos.
+
+| Nivel | Fallo a 99 MHz, antes → ahora (ms) | Peor 10 % ahora | A 333 MHz |
+|---|---:|---:|---:|
+| Verduras | 20,1 → 3,9 | 5,7 | 6,8 → 1,3 |
+| Goopy | 22,0 → 3,6 | 6,0 | 7,4 → 1,2 |
+| Ranas | 20,9 → 5,5 | 9,2 | 7,0 → 1,8 |
+| Cagney | 22,0 → 3,5 | 5,8 | 7,4 → 1,1 |
+| Hilda | 22,9 → 3,5 | 5,4 | 7,8 → 1,2 |
+| Diablo | 22,6 → 3,9 | 6,3 | 7,6 → 1,3 |
+| Bosque | 22,6 → 4,1 | 7,0 | 7,6 → 1,3 |
+| Árbol | 21,8 → 3,9 | 6,4 | 7,3 → 1,3 |
+
+**Cómo leer la tabla.** Es una simulación, todavía no una medición en consola. Se ejecutó el código MIPS compilado con un modelo de la caché de datos ajustado a los tiempos de CHS, sobre una muestra de rectángulos reales de los atlas de cada nivel. No incluye lecturas de la tarjeta ni el resto del cuadro. Falta repetir las ocho tomas en la PSP-1000.
+
+**Tamaño del ejecutable.** El código también compite con las texturas. Los niveles de las islas 2 y 3 sumaban cerca de 0,8 MB al EBOOT de PSP sin poder jugarse ahí. Conviene mirar `psp-size` en cada versión.
+
+## 11. Pintar solo lo que se ve · 23 de diciembre
+
+En el bosque a 99 MHz los tramos a 30 FPS no tenían fallos de textura ni lecturas. Reproducir el nivel en PC con el código real y contar píxeles mostró la causa: esos tramos pintan 7 a 8 pantallas completas por cuadro, a ~1,6 ms cada una, y solo se ven 1,3. El 28 % son píxeles transparentes de los propios sprites. El infierno del Diablo llegaba a 11 pantallas.
+
+`occlusion.h` recorre los sprites del último al primero con una rejilla de 30 x 17 celdas. Omite las celdas sin contenido y las que ya tapa otro sprite opaco. Los sprites girados se tratan igual, con la inversa completa de su giro: 480 x 272 no escala lo mismo en los dos ejes y suponer lados perpendiculares desplaza la textura.
+
+| Nivel | Pantallas antes | Ahora |
+| --- | ---: | ---: |
+| Bosque | 6,8 | 3,6 |
+| Árbol | 6,8 | 2,9 |
+| Diablo, trono | 4,7 | 3,3 |
+| Diablo, infierno | 10,8 | 4,3 |
+| Goopy | 5,9 | 4,2 |
+
+**Qué puede fallar.** El GE pinta mientras la CPU prepara el resto. Retener el cuadro entero para recortarlo mejor le quita ese tiempo en paralelo y anula la ganancia. Conviene resolver antes lo que se conoce (un decorado fijo) o agrupar solo el fondo, y soltar lo pendiente antes de descomprimir.
+
+**Aperturas de archivo.** En la Memory Stick, abrir un archivo recorre su carpeta. Once clips al final de una carpeta de 160 congelaban 2,1 s aunque sumaran 1 MB. Un hilo de baja prioridad los carga durante la animación anterior.
+
+Faltan las mediciones en consola de estos cambios.

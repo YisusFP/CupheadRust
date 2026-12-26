@@ -1,7 +1,7 @@
 // El decorado de `scene_level_baroness`: capas que se repiten, nubes, suelo y primer plano.
 // Las posiciones y velocidades salen de la escena; `scroll` son los segundos que lleva corriendo al perseguir.
 #pragma once
-#include "baroness_bg_atlas.h"
+#include "baroness_art.h"
 #include "render_isle2.h"
 
 namespace bonbon
@@ -15,8 +15,13 @@ inline float wrap(float x, float period) { return x - period * std::floor((x + p
 inline void row(const Art &b, int id, float x, float y, float period)
 {
     x = wrap(x, period);
+    const SpriteFrame &f = b.frame(id, 0, false);
     for (int i = -2; i <= 2; ++i)
-        b.at(id, x + period * float(i), y, 1, 0);
+    {
+        const float left = x + period * float(i);
+        const float on_screen = to_screen_fx(left + f.ox);
+        if (on_screen < 1280 && on_screen + f.w > 0) b.at(id, left, y, 1, 0);
+    }
 }
 
 // Capa `Background`, de -1500 a -20. Las nubes se mueven siempre; lo demas, solo al perseguir.

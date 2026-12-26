@@ -43,6 +43,402 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-25 15:35 · Claude · Rumor Honeybottoms: segunda pasada, contra las trazas y en PPSSPP
+- Pedido de Yisus: «dale otra pasadita».
+- Qué se corrige en PC y PSP:
+  - Una raya oscura de un píxel cruzaba la pantalla de lado a lado (121 de 127 capturas en PC): los cantos de las capas que multiplican la miel se mezclaban con lo negro de alrededor en la hoja. En PSP no se veía.
+  - El disparo del triángulo sonaba en cada cuadro mientras hubiera semillas volando (576 veces en una pelea): llenaba el audio de ruido. Ahora suena una vez por ráfaga.
+  - La edad de los puños de la turbina era de 8 bits: a los 256 cuadros volvían a sonar y su animación saltaba.
+  - Sonaba una explosión al pasar de la reina al avión; en Steam solo estalla el policía.
+- Qué faltaba y ya está:
+  - El policía derrotado estalla durante 2 s, con destello y temblor (`leave_cr`, `LevelBossDeathExploder`: `offset` (-45, 30), `radius` 140).
+  - La cámara tiembla cuando la cabeza de la cadena llega abajo y cuando vuelve.
+  - Las goteras: una cada 1 o 2 s y hasta cinco encadenadas, cada una en otro sitio y de otra clase (`drip_cr`, `BeeLevelHoneyDrip`). Había la mitad.
+  - El avión parpadea cada 3 a 6 vueltas y con un ojo u otro, no en cada vuelta.
+  - La cámara se aleja cuando la miel ya bajó (f3876 en la traza) y con la curva de `change_zoom_cr`; antes empezaba 2,5 s antes.
+  - La cabeza del avión suena en cada giro del K.O.; el motor calla mientras pasan las sierras; el aviso de cada escupitajo va a su tiempo; el murmullo del hechizo, solo con el triángulo.
+  - En monitores de más de 60 Hz se suaviza también la caída de la reina.
+- Por qué: `BeeLevel*.cs`, los eventos de los `.anim` y los sonidos (`_av.jsonl`) y la cámara (`_boss.csv`) de las siete trazas `trace_bee_20261221_*`.
+- Archivos: `core/src/levels/bee/{airplane,chain,guard,hits,mod,scenery,view}.rs` y sus pruebas; `shared/{bee_timing.h,bee_bg_atlas.h,ffi_core.h,render_bee.cpp,render_bee_plane.h,render_bee_scenery.h}`; `platforms/pc/bee_audio.h`; `platforms/psp/{bee_stage.h,bee_sheets.h}`; `tools/{pack_bee_atlas,pack_isle2}.py`. No cambian las imágenes de `assets/`.
+- Decisiones:
+  - Las explosiones usan `boss::Bursts` y `vfx_rng`: la pelea sigue siendo la misma cuadro a cuadro.
+  - Las goteras y el parpadeo salen de la hora (`bee_timing.h`), igual para el dibujo, el sonido y la carga de hojas en PSP.
+  - En PSP se preparan las goteras de los próximos 3 s (antes 5), porque ahora caen el doble.
+- Descartado: mover las explosiones del K.O. a donde las pone Steam (`offset` del avión (0, -312,77)): casi todas quedan bajo la pantalla.
+- Verificado:
+  - `cargo test --release`: 963/963, esta vez con las trazas de Devil, ranas y Goopy; `sim_chlvl`, 973/973. Tres pruebas nuevas: explosiones (f1024 a f1159), temblores (f1614 y f2329) y que cada disparo se anuncie una sola vez.
+  - EBOOT real (Dev) en PPSSPP 1.20.3 sin ventana, con la memoria de la PSP-1000: peleas enteras en Normal y en Experto con Mugman y super, resultados, derrota en dos fases y reintento. 0 errores de textura y 1,3 MB libres. También con la CPU emulada a 100 MHz. 6293 cuadros seguidos revisados uno a uno: no falta ningún dibujo mientras se cargan las hojas.
+  - El sonido grabado de una pelea entera en PSP: sin cortes ni saturación. El volumen se duplicaba con el triángulo (RMS de 3300 a 6500) y ya no.
+  - `psp_ge_sim` nivel 17: 0 lecturas en vivo, de 4,3 a 4,7 pantallas por cuadro con Cuphead y 5,4 con Mugman y super; máximo de franjas en vivo por cuadro con Mugman, 14 (antes 19).
+  - Casual, Dev y Live compilan. En PC, peleas completas dibujadas con SDL2 en Linux.
+- Estado: integrado en `main` (este commit). `ConsolaPSP/prueba-bee-20261225/tarjeta` se rehízo con este EBOOT; trae también la Baronesa, Djimmi, Wally y Grim. `respaldo-fuentes-antes-2.tgz` al lado. No se tocó `E:\`.
+- Pendiente: probarlo en la PSP-1000 (el emulador no mide el GE ni la tarjeta) y oír los niveles. `build_pc.bat`. Lo demás, como en la entrada de las 14:00.
+
+## 2026-12-25 15:00 · Claude · Wally Warbles en PSP y última pulida en PC
+- Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
+- Qué (1), PC y PSP: la tarjeta de derrota muestra la cara de la casa, el hijo o la camilla, con las frases reales y las marcas de cada fase. El destello del avión es uno por disparo (también encogido y con bombas), el EX suelta sus chispas al morder y la bala encogida tiene su propia muerte. Desaparecen la raya vertical del cielo y la de las nubes, donde se juntaban las dos mitades de la capa.
+- Qué (2), PSP: Wally completo en «Práctica» de la edición Dev: casa, plumas, caída, hijo con sus huevos, camilla, corazón, K.O., resultados, derrota, reintento, sonido y música, con Cuphead y Mugman. Dibuja el mismo `shared/render_wally*` de PC sobre hojas propias.
+- Por qué: `FlyingBirdLevel.BossPortrait` y `QuoteFlyingBird*` en `LocalizationAsset.asset`; marcas de `CreateTimeline`. Las chispas salían vacías porque el atlas de Hilda no trae ese clip: ahora van en el de Wally. En 2406 cuadros del jefe grabados en Steam, casa, pies y cabeza coinciden en dibujo y posición.
+- Archivos nuevos: `platforms/psp/{pack_wally.py,wally_sheets.h,wally_stage.h,wally_voices.h,plane_voices.h}`, `shared/{wally_art,render_wally_card}.h`. Cambios: `platforms/psp/{gu_assets.cpp,gu_world.cpp,ffi_psp.h,fight_audio.cpp,weapon_audio.cpp,island_results.cpp,djimmi_voices.h,main.cpp,Makefile}` y `pack{,_bands,_devil_cache,_djimmi,_grim,_sfx}.py`; `shared/{render_wally.cpp,render_wally_boss.h,render_plane.h,render_djimmi.cpp,render_end.cpp,wally_atlas.h,wally_bg_atlas.h}`; `platforms/pc/wally_audio.h`; `core/src/plane/fight.rs` y las guardas de `ISLAS_2_3` de Wally; `tools/pack_wally_atlas.py`, `tools/psp_ge_sim` (nivel 15), `tools/psp_cache_test`. Cambian las hojas `assets/wally_atlas_*.png` y `wally_bg_atlas_*.png`.
+- Decisiones:
+  - 60 hojas a 3/8 (un texel por píxel), con el avión de los dos personajes dentro; el humo grande del súper, a 1/4. El banco, de 5,7 MB con lo común, entra y sale de la RAM con `sheet_store.h`. Las del súper se piden cuando la barra pasa de 40 y las de las explosiones y el K.O. cuando al jefe le queda poco.
+  - La tabla de piezas (`wally.tab`, 78 KB) se lee solo en este nivel, para que el EBOOT no la cargue siempre.
+  - El sonido del avión (`PlaneFight` en `fight_audio.cpp`) y el empaquetado de sus clips son los mismos para Djimmi y Wally. `plane_boss()` dice qué niveles traen el avión en sus hojas. `fight14.bin` sale idéntico.
+- Descartado:
+  - Esperar a que el súper o el EX pidan sus hojas al usarse: de 3 a 6 lecturas de la tarjeta en plena pelea la primera vez.
+- Verificado:
+  - PPSSPP (EBOOT Dev con `ajustes-dev.patch`): peleas enteras en Simple, Regular y Experto, con Cuphead y Mugman; victoria con resultados, derrota en casa, hijo y camilla, y volver a jugar. 0 errores de textura y 1,08 MB libres del principio al fin.
+  - `psp_ge_sim` nivel 15 (tres dificultades, bombas, encogido, Mugman y súper): 0 lecturas en vivo de la tarjeta, como mucho 2 hojas tarde en una pelea, 2,5 pantallas por cuadro de media (Beppi, 4,9) y 4,1 de máximo.
+  - Diablo, verduras, Hilda, Baronesa, Grim y la abeja: 200 muestras de cada uno idénticas píxel a píxel antes y después de unir los cambios. Djimmi cambia solo en los destellos y golpes del avión, por lo de un destello por disparo.
+  - La abeja, que faltaba por probar en PPSSPP: arranca, pierde y reintenta con Cuphead y Mugman sin errores (no se jugó entera).
+  - Casual, Dev y Live compilan sin avisos. PC con ASan: tres peleas completas sin errores. `cargo test --release`: 953 bien y las 7 que leen trazas de Steam que no tenía aquí, igual que antes. `psp_cache_test`, sin errores en las semillas que terminó: se corta en las siguientes porque mis bancos no traen todas las hojas de Mugman, igual con el código anterior.
+- Estado: integrado en `main` (este commit). Para probar en consola: `ConsolaPSP/prueba-wally-20261225/tarjeta` (EBOOT Dev con `ajustes-dev.patch`; trae también la Baronesa, Djimmi, Grim y la abeja) y `respaldo-fuentes-antes.tgz` al lado. No se tocó `E:\`.
+- Pendiente: probarlo en la PSP-1000 (el simulador y PPSSPP no miden el GE ni la tarjeta reales) y oír los niveles de sonido. `build_pc.bat`. El EBOOT crece unos 88 KB. Djimmi sigue sin las chispas del EX. En PC el avión de Mugman aún no tiene dibujo propio en este nivel. El instalador no conoce estos archivos. Las frases de la tarjeta están en inglés: faltan en `recetas/textos`.
+
+## 2026-12-25 14:00 · Claude · Rumor Honeybottoms en PSP y última pulida en PC
+- Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
+- Qué (1), PC y PSP: la tarjeta de derrota muestra la cara de la policía, la reina o el avión según la fase, con las frases reales del juego (las que había eran inventadas). En el atlas, `Puff` queda en el grupo de la transformación (el cambio de la herramienta no se había regenerado).
+- Qué (2), PSP: la abeja completa en «Práctica» de la edición Dev: policía, reina, cadena, transformación, avión, K.O., resultados, derrota, reintento, sonido y música, con Cuphead y Mugman. Dibuja el mismo `shared/render_bee*` de PC sobre hojas propias.
+- Por qué: `BeeLevel.BossPortrait` y `QuoteBee*` de `LocalizationAsset.asset`. `mat_honey` multiplica y luego aclara: `SDL.h` de PSP gana los modos `MOD` y `SCREEN` en `gu_backend.cpp`.
+- Archivos nuevos: `platforms/psp/{pack_bee.py,bee_sheets.h,bee_stage.h}`, `shared/{bee_art,render_bee_card}.h`. Cambios: `platforms/psp/{SDL.h,gu_backend.cpp,occlusion.h,gu_assets.cpp,gu_world.cpp,ffi_psp.h,fight_audio.cpp,main.cpp,diagnostic.cpp,Makefile}` y `pack{,_bands,_devil_cache,_sfx}.py`; `shared/{render_bee.cpp,render_bee_boss.h,render_bee_scenery.h,render_end.cpp,bee_atlas.h}`; `platforms/pc/bee_audio.h`; guardas de `ISLAS_2_3` de la abeja en `core/src`; `tools/pack_bee_atlas.py`, `tools/psp_ge_sim` (nivel 17 y las dos mezclas nuevas), `tools/psp_cache_test`. Cambian las hojas `assets/bee_atlas_*.qoi`.
+- Decisiones:
+  - 81 hojas a 3/8 (un texel por píxel); las de la miel del fondo, a la mitad de eso y a 12 cuadros por segundo. El banco, de 7,6 MB con lo común, entra y sale de la RAM con `sheet_store.h`.
+  - `bee_stage.h` pide primero lo que se ve, luego la miel y al final lo que viene. La transformación no cabe entera y va en tres tramos. Las goteras salen de la hora (`bee_timing.h`), así que solo se piden las que van a caer en los próximos 5 s.
+- Descartado:
+  - Tener todas las goteras y la miel a 24 por segundo: 494 lecturas de la tarjeta en plena pelea.
+  - Dejar sitio para que carguen las zonas vacías de `cover_isle3.bin`: con la RAM de ahora no cargan (97 hojas piden 2 KB más de lo libre). Forzándolas, de 4,51 a 4,37 pantallas por cuadro; no compensa.
+- Verificado:
+  - `psp_ge_sim` nivel 17 (tres dificultades, varias semillas, Mugman y super): 0 lecturas en vivo de la tarjeta, de 4,3 a 4,6 pantallas por cuadro de media con Cuphead y 5,4 con Mugman y super (Beppi, 4,9); máximo 6,7. Con 700 KB menos de RAM sigue jugable, con 15 lecturas en una pelea.
+  - Los mismos momentos dibujados con las hojas de PC y las de PSP se ven iguales; la tarjeta de derrota, en las tres caras.
+  - Beppi en el simulador: 5400 cuadros idénticos píxel a píxel antes y después. `psp_cache_test` con la abeja, 0 errores.
+  - Casual, Dev y Live compilan sin avisos. `cargo test --release`: 953 bien y las 7 que leen trazas de Steam que no tenía aquí, igual que antes.
+- Estado: integrado en `main` (este commit). Para probar en consola: `ConsolaPSP/prueba-bee-20261225/tarjeta` (EBOOT Dev con `ajustes-dev.patch`; trae también la Baronesa, Djimmi y Grim) y `respaldo-fuentes-antes.tgz` al lado. No se tocó `E:\`.
+- Pendiente: probarlo en PPSSPP y en la PSP-1000 (aquí no había emulador, y el simulador no mide el GE). Con Mugman y super hay cuadros con hasta 19 franjas descomprimidas en vivo, casi todas de las hojas del super. Oír los sonidos en PSP. `build_pc.bat`. El EBOOT crece unos 140 KB. Casual lleva el código pero no tiene cómo entrar hasta que exista el mapa de la Isla 3. El instalador no conoce estos archivos. Las frases de la tarjeta están en inglés: faltan en `recetas/textos`. Las zonas vacías de Grim tampoco deben de estar cargando (100 hojas), según las cuentas del simulador.
+
+## 2026-12-25 05:45 · Claude · Grim Matchstick en PSP y última pulida en PC
+- Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
+- Qué (1), PC y PSP: la tarjeta de derrota muestra la cara de Grim en cada fase, con las frases reales del juego (las que había eran inventadas). El relámpago oscurece también todas las balas del jugador y ya no el polvo ni los destellos. El cielo de día y el de noche ya no enseñan una raya donde se juntan sus copias.
+- Qué (2), PSP: Grim completo en «Práctica» de la edición Dev: tres fases, fuegos que marchan, paso a la noche, tormenta, tres cabezas, K.O., resultados, derrota, reintento, sonido y música, con Cuphead y Mugman. Dibuja el mismo `shared/render_grim*` de PC sobre hojas propias.
+- Por qué: `DragonLevel.BossPortrait`, `QuoteDragonMain/FireMarchers/ThreeHeads` en `LocalizationAsset.asset`, `scene_level_dragon.unity`. Posiciones, escalas y capas de Grim, aliento, humo, lengua, antorcha, ojos, cola, fuegos, nubes y bolas comparadas con las dos trazas de Steam: coinciden.
+- Archivos nuevos: `platforms/psp/{pack_grim.py,grim_sheets.h,grim_stage.h,stage_sheets.h,palette_tone.h}`, `shared/{grim_art,render_grim_card}.h`, `platforms/pc/grim_voices.h`. Cambios: `platforms/psp/{sheet_store.h,gu_assets.cpp,gu_world.cpp,SDL.h,cover_store.h,ffi_psp.h,fight_audio.cpp,weapon_audio.cpp,main.cpp,diagnostic.cpp,Makefile}` y `pack{,_bands,_cover,_devil_cache,_sfx}.py`; `shared/{render_grim*,render_isle2.h,render_weapons.*,render_end.cpp,atlas_types.h,grim_bg_atlas.h}`; `platforms/pc/{audio_dispatch.cpp,grim_audio.h}`; guardas de `ISLAS_2_3` de Grim en `core/src`; `tools/pack_grim_atlas.py`, `tools/psp_ge_sim`, `tools/psp_cache_test`. Cambian `assets/grim_bg_atlas_1.png` a `_21.png`.
+- Decisiones:
+  - 84 hojas a 3/8 (un texel por píxel) en un banco de 9,4 MB que entra y sale de la RAM con `sheet_store.h`, el de la Baronesa. Ahora una hoja urgente puede quitarle el sitio a otra que también hace falta pero más tarde.
+  - La torre de noche y las nubes iluminadas por el rayo son los mismos dibujos con otro color: se repinta la paleta (256 colores, `palette_tone.h`) en vez de llevar más hojas. Frente al original se desvía 4,3 de 255 en la torre y menos de 2 en las nubes.
+  - `render_isle2.h` calcula el borde de una pieza y el de su vecina con la misma cuenta, para que no quede raya entre ellas.
+  - Un sonido por grupo en PSP (30), para no gastar más RAM.
+- Descartado: dibujar la torre en su altura exacta en PSP: sus franjas caían justo en el borde de un píxel y salía una raya; va 0,05 unidades más abajo.
+- Verificado:
+  - EBOOT real (Dev) en PPSSPP sin ventana, también a 100 MHz: peleas enteras seguidas en Simple y Normal, resultados, reintento y derrota en las tres fases. 0 errores de textura y 1,1 MB libres, estable. La CPU tarda menos por cuadro que en Beppi en el mismo emulador.
+  - `psp_ge_sim` nivel 16 (tres dificultades, varias semillas, Mugman, super y poca memoria): 0 lecturas en vivo de la tarjeta. De media, 3 a 3,8 pantallas por cuadro en las dos primeras fases y 5,1 en la tercera (Beppi, 4,9); el máximo es 6,7, en los 6 segundos en que anochece.
+  - Beppi, la Baronesa y Djimmi en el simulador: todas las capturas idénticas píxel a píxel antes y después. `psp_cache_test` con 25 semillas.
+  - Los mismos momentos dibujados con las hojas de PC y las de PSP: sin piezas de más ni de menos.
+  - Casual, Dev y Live compilan sin avisos. `cargo test`: 953 bien y las 7 que leen trazas de Steam que no tenía aquí, igual que antes. PC: peleas completas en las tres dificultades con ASan/UBSan, capturas por software y sintaxis con g++ y clang++.
+- Estado: integrado en `main` (este commit). Para probar en consola: `ConsolaPSP/prueba-grim-20261225/tarjeta` (EBOOT Dev con `ajustes-dev.patch`; trae también la Baronesa y Djimmi) y `respaldo-fuentes-antes.tgz` al lado. No se tocó `E:\`.
+- Pendiente: probarlo en la PSP-1000: el emulador no mide el GE ni la tarjeta. Lo más pesado es el anochecer y la tercera fase. Con la cámara temblando, en PPSSPP puede verse suelta una raya de un píxel durante un cuadro. Oír los niveles de sonido en PSP. `build_pc.bat`. El EBOOT crece unos 140 KB, que se restan a las hojas opcionales de los demás niveles. Casual lleva el código pero no tiene cómo entrar hasta que exista el mapa de la Isla 2. El instalador no conoce estos archivos. Las frases nuevas de la tarjeta están en inglés: faltan sus traducciones en `recetas/textos`.
+
+## 2026-12-25 04:05 · Claude · Djimmi en PSP y última pulida en PC
+- Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
+- Qué (1), PC y PSP: la tarjeta de derrota muestra la cara de Djimmi en cada fase; la segunda capa de estrellas del sarcófago y de los rayos gira hacia el otro lado y acelera, como en su clip; el destello al pegarle al goop y a las momias ya no sale más fuerte de lo debido.
+- Qué (2), PC: suenan el super del avión, su cuenta atrás y la explosión, y el bucle de disparo sigue al arma y no a las balas cercanas. También en Wally.
+- Qué (3), PSP: Djimmi completo en «Práctica» de la edición Dev: cofre, columnas, sarcófago, marioneta, ruta del títere pequeño, gigante, K.O., resultados, derrota, reintento, sonido y música, con Cuphead y Mugman. Dibuja el mismo `shared/render_djimmi*` de PC sobre hojas propias.
+- Por qué: `FlyingGenieLevel.BossPortrait`, `anim_level_flying_genie_space_bg.anim`, `PlanePlayerAudioController`, `PlaneSuperBomb`. `SDL_RenderGeometry` ignora el color de la textura: el destello va ahora en los vértices.
+- Archivos nuevos: `platforms/psp/{pack_djimmi.py,pack_djimmi_dunes.py,djimmi_sheets.h,djimmi_stage.h,djimmi_voices.h,dune_film.h,phase_bank.h,phase_plan.h}`, `shared/render_djimmi_card.h`. Cambios: `platforms/psp/{gu_backend.cpp,gu_assets.cpp,gu_world.cpp,devil_bank.h,cover_store.h,SDL.h,audio.{h,cpp},fight_audio.cpp,weapon_audio.cpp,main.cpp,island_results.cpp,diagnostic.cpp,Makefile}` y `pack{,_sfx,_clown}.py`; `shared/{assets.h,render_end.cpp,render_plane.h,render_djimmi*,djimmi_bg_atlas.h}`; `platforms/pc/{audio_dispatch.cpp,djimmi_audio.h}`; guardas de `ISLAS_2_3` de Djimmi en `core/src`; `tools/pack_djimmi_atlas.py`, `tools/psp_ge_sim`, `tools/psp_cache_test`. Cambió `assets/djimmi_bg_atlas_1.png`.
+- Decisiones:
+  - Hojas a 3/8 (un texel por píxel), como Beppi. Son 157, 8,7 MB comprimidos: lo de siempre queda fijo y las fases se turnan en dos sitios de la RAM (`phase_bank.h`); la que viene se lee mientras se juega la anterior. No usa `sheet_store.h` de la Baronesa porque se hicieron a la vez y aquí las fases no se mezclan.
+  - El desierto son 288 cuadros: van en DXT (17,7 MB) y se leen de la tarjeta sin parar, 1,4 MB por segundo, seis por delante (`dune_film.h`). El GE los dibuja sin paleta y tapa solo lo que se ve.
+  - El espacio del sarcófago se dibuja directo dentro del hueco, sin máscara. Las sombras de las columnas usan luz por vértice en vez de una segunda copia de cada hoja.
+  - Sonidos en IMA ADPCM: 1,8 MB en vez de 7. Solo los de Djimmi.
+- Descartado: `-Os` en los módulos de menús, que solo quitaba 15 KB.
+- Verificado:
+  - EBOOT real (Dev) en PPSSPP sin ventana: pelea entera, K.O., resultados y vuelta al menú; derrota, tarjeta y reintento; con Mugman y a 100 MHz. Sin errores de textura. Quedan unos 780 KB libres durante la pelea.
+  - `psp_ge_sim` nivel 14, con las esperas de tarjeta de la PSP-1000 y varias semillas, dificultades, Mugman, super y ruta secreta: 0 lecturas en vivo, 0 cuadros del desierto tarde, de 2 a 3,3 pantallas por cuadro (Beppi, 4,9). Con ASan/UBSan, limpio. Si faltara memoria (800 KB menos) sigue jugable, leyendo de la tarjeta.
+  - Los otros diez niveles del simulador (Isla 1, Diablo, bosque, árbol, Beppi y la Baronesa): 2400 cuadros de cada uno, idénticos píxel a píxel antes y después.
+  - `psp_cache_test` con 9 semillas (sin bosque ni árbol: con los bancos actuales `referencia.py` se para en `rg_ui_atlas_16.gu`, que no es igual en todos; pasa igual sin este cambio).
+  - Casual, Dev y Live compilan sin avisos. `cargo test`: 953 bien y las 7 que leen trazas de Steam que no tenía aquí, igual que antes. PC: 82 capturas por software, cuatro peleas completas con ASan, sintaxis con g++ y clang++.
+- Estado: integrado en `main` (este commit). Para probar en consola: `ConsolaPSP/prueba-djimmi-20261225/tarjeta` (EBOOT Dev con `ajustes-dev.patch`; trae también las hojas de la Baronesa) y `respaldo-fuentes-antes.tgz` al lado. No se tocó `E:\`.
+- Pendiente: probarlo en la PSP-1000: el emulador no mide el GE ni la tarjeta, y el desierto depende de que la tarjeta aguante. Oír los niveles de sonido en PC y PSP. `build_pc.bat`. El EBOOT crece unos 220 KB, que se restan a las hojas opcionales de los demás niveles. Casual lleva el código pero no tiene cómo entrar hasta que exista el mapa de la Isla 2. El instalador no conoce estos archivos.
+
+## 2026-12-25 03:20 · Claude · La Baronesa en PSP y última pulida en PC
+- Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
+- Qué (1), PC y PSP: la tarjeta de derrota muestra la cara de quien te ganó (`BaronessLevel.BossPortrait`); antes salía vacía.
+- Qué (2), PSP: la Baronesa completa en «Práctica» de la edición Dev: cinco minijefes, transformación, persecución, K.O., resultados, derrota, reintento, sonido y música. Dibuja el mismo `shared/render_baroness*` de PC sobre hojas propias.
+- Archivos nuevos: `platforms/psp/{pack_baroness.py,baroness_sheets.h,baroness_stage.h,sheet_store.h}`, `shared/{baroness_art,render_baroness_card}.h`. Cambios: `platforms/psp/{devil_bank.h,gu_assets.cpp,gu_world.cpp,main.cpp,fight_audio.cpp,weapon_audio.cpp,diagnostic.cpp,Makefile}` y `pack{,_bands,_devil_cache,_sfx}.py`; `shared/{render_isle2.h,atlas_types.h,assets.h,ffi_core.h,render_end.cpp,render_baroness*}`; `platforms/pc/baroness_audio.h`; guardas de `ISLAS_2_3` en `core/src`; `BaronessView.order`; `tools/pack_baroness_atlas.py`, `tools/psp_ge_sim` y `tools/psp_cache_test`. Cambian `assets/baroness_bg_atlas_29.png` y `_30.png`.
+- Decisiones:
+  - Hojas a 3/8 (un texel por píxel), como Beppi. El castillo se dibuja con hasta ocho capas: el empaquetador quita lo que otra capa del mismo cuadro tapa siempre y corta los cuadros grandes en piezas. 84 hojas en vez de 93, y la persecución baja de 19 a 11.
+  - El banco (8,4 MB) no cabe en RAM (5,2). `sheet_store.h` trae cada hoja comprimida de la tarjeta, de una en una y sin parar el juego, y suelta las que ya no van a salir. Sirve para los jefes que vengan.
+  - `pack_bands.py` usa siempre franjas de 1/8 en este banco, porque no tiene que caber entero.
+- Descartado: preparar de una vez las hojas de toda la transformación: se desalojaban entre ellas antes de usarse.
+- Verificado:
+  - EBOOT real (Dev) en PPSSPP sin ventana: varias peleas seguidas con los cinco minijefes, resultados, derrota y reintento, sin errores de textura y con la memoria libre estable. La CPU dibuja cada cuadro en la mitad de tiempo que Beppi en el mismo emulador.
+  - `psp_ge_sim` nivel 13 (cuatro semillas, tres dificultades, Mugman y poca memoria): 0 lecturas en vivo de la tarjeta, de media 4,4 a 5 pantallas por cuadro según la fase (Beppi, 4,9) y como mucho 4 franjas en vivo en un cuadro con Cuphead (12 con Mugman, al caer el castillo).
+  - Mismos estados dibujados con las hojas de PC y las de PSP: sin piezas de más ni de menos. Beppi sale idéntico píxel a píxel antes y después.
+  - `psp_cache_test` con 25 semillas; encontró un cuelgue de la carga cuando los huecos quedaban muy partidos, ya corregido.
+  - Casual, Dev y Live compilan sin avisos. `cargo test`: 953 bien y las 7 que leen trazas de Steam que no tenía aquí, igual que antes del cambio. PC: sintaxis con g++ y clang++.
+- Estado: integrado en `main` (este commit).
+- Pendiente: probar en la PSP-1000 (el emulador no mide el GE ni la tarjeta) y oír los niveles de sonido. `build_pc.bat` y una derrota en PC para ver las caras. El EBOOT crece 141 KB. Casual lleva el código pero no tiene cómo entrar hasta que exista el mapa de la Isla 2. El instalador no conoce estas hojas.
+
+## 2026-12-24 20:03 · Antigravity · Actualización de documentación y avisos en reportes históricos
+- Qué: revisión de toda la documentación del repositorio; actualización de datos verificables al 24 dic (`960/960` pruebas en `core`, `970/970` en `sim_chlvl`, `61` pruebas Python de `chlvl`/editor, Islas 2–3, `LevelKit`, optimizaciones PSP actuales y `Cuphead Port` sincronizado en `E:\PSP\GAME\CupheadRustDev`) y avisos claros al inicio de los cuadernos/reportes históricos cuyas mediciones de hardware no corresponden al build actual.
+- Por qué: evitar confusión en GitHub con pruebas y mediciones tomadas en etapas previas del desarrollo.
+- Archivos: `PROJECT_STATE.md`, `ROADMAP.md`, `HERRAMIENTAS.md`, `PSP_RENDIMIENTO.md`, `OPTIMIZATIONS.md`, `MAPA.md`, `docs/GEMINI.md`, `docs/PLAN_AVION.md`, `installer/README.md`, `platforms/android/README.md`, `tools/psp_live.md`, `tools/psp_me/README.md`, `tools/panel/GUIA.txt`, `BITACORA_IA.md`.
+- Decisiones: no insertar comentarios dentro de los `.csv` (`PSP_MEDICIONES.csv`, `PSP_60HZ.csv`, `PSP_AUDITORIA.csv`, `PSP_DEVGE.csv`, `tools/audit_isle.csv`) ni en `installer/manifests/*.txt` porque las herramientas y `Setup.cs` los parsean línea por línea; su carácter histórico queda documentado en los `.md` que los enlazan.
+- Descartado: inventar cifras de FPS en consola para el paquete del 24 dic; donde falta re-medir en la PSP-1000 se indica explícitamente arriba del documento.
+- Verificado: `cargo test --offline --release --lib` (`960/960`), `cargo test --offline --release --example sim_chlvl` (`970/970`), `python -m unittest tools/test_chlvl.py tools/test_level_editor.py` (`61` pruebas, `59` OK, `2` omitidas) y `git diff --check` limpio.
+- Estado: integrado en `main`.
+- Pendiente: nada.
+
+
+## 2026-12-24 18:49 · Antigravity · Fijar base única PSP desde `CupheadRustDev`
+- Qué: comparación completa entre `E:\PSP\GAME\CupheadRustDev` y el repo (`builds/psp/assets/` + `builds/psp-dev/EBOOT.PBP`), copia de los `77` archivos activos que faltaban en PC (`25.39 MiB`), regeneración de `builds/psp/assets/gu.idx` (`685 / 1024`, `379` omitidas por `.bnd`) y registro de la base única en `PROJECT_STATE.md`.
+- Por qué: evitar que futuros asistentes mezclen carpetas viejas (`CupheadRustGU`, `CupheadRust` del 10 dic o las ~28 subcarpetas `builds/psp-*`).
+- Archivos: `PROJECT_STATE.md`, `BITACORA_IA.md` (y `builds/psp/assets/`, fuera de git).
+- Decisiones:
+  - Código: el `EBOOT.PBP` de la PSP (`17:14`, SHA-256 `254f7a4e7bae2880`) ya coincide con `163e766`; no hubo regresión que deshacer y `5722072` solo agrega la limpieza de `gu.idx`.
+  - Assets: se rescataron `cards_v1.lz4`, `mm_foot_v1.{lz4,bnd}`, `mm_plane_v1.{lz4,bnd}`, `isle_chunks_{0,3}.bin`, `mug/` (22), `ui_detail/` (46) y `hud50.rgba`/`hud50_mm.rgba` (que solo existían en la tarjeta). Se omitió `hq_head_v1_*.gu` (legado). Se conservaron en PC los 7 `.lz4`/`.bnd` de Isla 1 que ya incluyen `winscreen_*` y los `.gu` fuente de `clown`, `dragon_v1` y `trans_v1`.
+- Descartado: sobrescribir los 7 `.lz4`/`.bnd` de PC con los del 17 dic de la tarjeta (provocaría el tirón de `1.08 s` de `winscreen_atlas_0.gu` visto en `perf-resumen.csv`).
+- Verificado: `clown.lz4` tiene `0` diferencias de cabecera entre tarjeta y PC; `builds/psp/assets/gu.idx` validado en `685` entradas (`379` omitidas); `E:\` no fue modificado.
+- Estado: integrado en `main` (sin push).
+- Pendiente: actualizar `E:\PSP\GAME\CupheadRustDev` (`EBOOT.PBP` + `gu.idx` + 7 bancos `.lz4`/`.bnd` con `winscreen_*`, respetando `isla1.dat`/`buttons.dat`) cuando Yisus lo indique. Falta revisar también los 7 WAV que pesan +5,766 B en la tarjeta (probable cabecera/metadata de ffmpeg).
+
+
+## 2026-12-24 18:24 · Antigravity · Excluir hojas en `.bnd` de `gu.idx` (PSP)
+- Qué: `pack.py` ya no mete en `assets/gu.idx` las hojas que ya viven dentro de `devil_hd.bnd` ni las exclusivas de jefe dentro de `clown.bnd`/`.lz4` (`BOSS_PACKED`). `DevilBank::header_of()` y `hdBank.find()` resuelven la cabecera `GU01` en `load_sprite()` antes del fallback `fopen`.
+- Por qué: la tarjeta Dev estaba en `1014/1024` entradas en `gu.idx` (con `catalog[1024]` fijo: si pasa de `1024`, `readCatalog()` devuelve `false` y deja el catálogo en `0`). Beppi aportaba `64` entradas en el índice aunque `0` archivos `clown*.gu` estaban sueltos en la tarjeta.
+- Archivos: `platforms/psp/devil_bank.h`, `platforms/psp/gu_assets.cpp`, `platforms/psp/pack.py`.
+- Decisiones: en vez de solo agrandar `catalog[1024]`, excluir hojas ya empaquetadas en `.bnd` y reutilizar la tabla de cabeceras del banco abierto. `write_index()` corre ahora después de generar `devil_hd.bnd`. Solo se excluyen prefijos exclusivos de jefe (`clown_atlas_`, `clown_bg_atlas_`), no hojas compartidas con mapa/casa/tutorial.
+- Descartado: excluir bancos de Isla 1 (p. ej. `blimp_atlas_*`, que se usa en `LEVEL_SHMUP_TUTORIAL` sin abrir `blimp.lz4`).
+- Verificado: `builds/psp/assets/gu.idx` bajó de `932` a `617` (`315` omitidas por `devil_hd.bnd`, orden y formato `GUI1` verificados). Simulación de solo lectura sobre la tarjeta `E:\PSP\GAME\CupheadRustDev\assets`: `1014` → `677` (`337` omitidas: `273` de `devil_hd.bnd` + `64` de `clown.bnd`). `.\build_psp.bat both` exitoso (exit 0, 0 avisos C++ en Casual y Dev).
+- Estado: integrado en `main` (sin push).
+- Pendiente: copiar el nuevo `builds/psp-dev/EBOOT.PBP` y regenerar/filtrar `gu.idx` en la tarjeta PSP cuando Yisus lo indique (`E:\` no se modificó). Falta correr `tools/psp_cache_test/run.sh` en Linux/WSL y probar en PSP real.
+
+
+## 2026-12-24 16:35 · Claude · Beppi en PSP y última pulida en PC
+- Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
+- Qué (1), PC y PSP: el primer avance del coche usa `First_Forward`; la bruma ya no deja una raya vertical entre sus dos copias; la tarjeta de derrota muestra la cara de cada fase y las frases de Steam (las anteriores eran inventadas), con las marcas en 17/37/55 % (30/65 % en Simple).
+- Qué (2), PSP: Beppi completo en «Práctica» de la edición Dev: cuatro fases, sonido, música, K.O., resultados, derrota y reintento. Dibuja el mismo `shared/render_clown*` de PC sobre hojas propias.
+- Por qué: `ClownLevel.BossPortrait/BossQuote`, `anim_level_clown_clown_first_forward.anim`, `ScrollingSprite`, `LocalizationAsset` (`QuoteClown*`).
+- Archivos propios: `platforms/psp/{pack_clown.py,clown_sheets.h,clown_stage.h}`, `shared/render_clown_card.h`, `shared/render_clown_{boss,fair,fx}.h`, `shared/clown_bg_atlas.h`, `tools/pack_clown_atlas.py`; cambió `assets/clown_bg_atlas_1.png`. Enganches en archivos con trabajo ajeno sin commit: `core/src/{types/consts,levels/hooks,init/settings,player/update,weapons/loadout_step/mod}.rs`, `shared/render_end.cpp`, `platforms/psp/{Makefile,gu_world,gu_assets,main,fight_audio,weapon_audio,diagnostic}.cpp`, `{devil_bank,cover_store,isle_detail,mug_detail}.h`, `pack{,_bands,_cover,_devil_cache,_sfx}.py`, `tools/psp_ge_sim/{run.sh,host.cpp}`, `tools/psp_cache_test/sim.cpp`.
+- Decisiones: hojas a 3/8 (un texel por píxel) en vez de reducir las de PC a un cuarto, como en la Isla 1; así no hace falta banco HD. Lo más ancho que una hoja va a 1/3 solo a lo ancho. Paleta afinada con k-means. 64 hojas agrupadas por fase, 3,8 MB en LZ4: 4 MB en la memoria volátil y el resto en memoria libre (`DevilBank::load_tail`), así la pelea no lee la tarjeta. `ISLAS_2_3` sigue apagado: solo se quitó la guarda de Beppi. `render_clown.cpp` se compila con `-Os` y las tablas son `inline`: el texto del EBOOT crece 104 KB en vez de 176.
+- Descartado: preparar hojas solo cuando se piden: 86 franjas descomprimidas a media pelea en 5400 cuadros; con la lista por fase de `clown_stage.h`, 17.
+- Verificado: EBOOT real en PPSSPP 1.20.3 sin ventana: pelea completa, resultados, derrota y reintento, sin errores de textura. `psp_ge_sim` nivel 12: 4,9 pantallas por cuadro (Goopy, 4,3), 0 lecturas de tarjeta; con `EXACTO=1` el recorte no cambia la imagen. `psp_cache_test` con Goopy, ranas, Cagney, Hilda y Beppi. Casual, Dev y Live compilan. `cargo test`: 953 bien; las 7 que fallan fuera de esta PC son las que leen trazas de Steam, igual que antes del cambio. PC: capturas por software y sintaxis con g++ y clang++.
+- Estado: archivos propios en commit; los enganches, integrados en el árbol sin commit. Para probar: `ConsolaPSP/prueba-beppi-20261224/tarjeta` (EBOOT Dev con `ajustes-dev.patch`) y `respaldo-fuentes-antes.tgz` al lado. Copiado a `E:/PSP/GAME/CupheadRustDev` a las 17:20 sin las 64 hojas sueltas (todas van en `clown.bnd`); lo que había, en `respaldo-tarjeta-antes`. Arreglo de esa hora: `clown_sheets.h` ya no incluye `atlas_types.h`, porque `.isle/` tiene su propia copia y según las fechas de los archivos GCC definía las estructuras dos veces.
+- Prueba de Yisus en la PSP-1000 (17:25): «no vi bajones ni nada, todo good».
+- Pendiente: revisar sus mediciones a 100 MHz (el simulador no da tiempos; según PPSSPP dibujar cuesta a la CPU entre 1,3 y 1,8 veces lo de Goopy) y oír los niveles de sonido. Casual lleva el código pero no tiene cómo entrar hasta que exista el mapa de la Isla 2. `gu.idx` queda en 1014 de 1024 entradas: el siguiente jefe necesita subir ese límite en `gu_assets.cpp`. El instalador no conoce las hojas de Beppi, y a `recetas/textos/claves.txt` le faltan sus cuatro `QuoteClown*`.
+
+## 2026-12-24 15:40 · Claude · Textos por idioma y español completo (PSP)
+- Qué: `tr("frase en inglés")` (`shared/lang.h`, `lang.cpp`) devuelve la traducción del idioma elegido. Español de América y de España en casa, tutorial, mapa, tarjetas de nivel, diálogos, tienda, equipo, lista de tareas, derrota, resultados, mausoleo, tutorial de avión y Rey Dado.
+- Por qué: solo el menú, la pausa, los controles y los créditos estaban en español; szappo pidió portugués. Frases oficiales de `LocalizationAsset` (Steam).
+- Archivos: `shared/lang.*`, `bitmap_font.*`, `house_tutorial.cpp`, `shop_scene.cpp`, `equip_menu_render.cpp`, `worldmap*.cpp/.h`, `render_end.cpp`, `render_shmup_tutorial.cpp`, `render_dice_gate.cpp`; en PSP `Makefile` (solo se agregó `lang` a `ISLE`), `campaign.cpp`, `island_map.cpp`, `isle_wrap.h`, `pause.cpp`, `stage_isle.py`; `tools/psp_ge_sim/run.sh`.
+- Decisiones: el inglés es la clave y el respaldo; sin `assets/text_<idioma>.bin` todo sale como antes. Los archivos los escribe el instalador desde la copia de Steam del usuario (`Lanzamiento PSP/InstaladorPSP`, sección Idiomas de `ESTADO.md`). PC y Android compilan la tabla pero no llaman a `lang_set`: siguen en inglés. `stage_isle.py` cambia los avisos de teclado (Z, SHIFT, TAB) por los de PSP.
+- Descartado: usar los listones animados de Steam sin texto en resultados; pedían otra hoja en memoria y se dibujan con geometría.
+- Verificado: 147 fotos con `psp_ge_sim` por idioma; en inglés solo cambian los avisos de botón y los encabezados de la lista de tareas, que en PSP salían vacíos. Sintaxis de `shared` con g++ y SDL2 de PC. EBOOT Dev y Casual compilados.
+- Estado: en el árbol de trabajo, sin commit. Originales en `Lanzamiento PSP/Respaldos/repo-antes-textos_2026-12-24_1540.tgz`.
+- Pendiente: probar en la PSP-1000. Siguen en inglés los textos dibujados (carta de equipo, pergamino, puerta EXIT, WALLOP, libro). Portugués de Brasil: faltan sus letras en las fuentes.
+
+## 2026-12-24 14:05 · Claude · PSP: créditos nuevos e instalador en Rust
+- Pedido de Yisus: que el instalador ponga la Dev que tiene en la consola y que los créditos digan «Hecho por: IA y YisusFP», con algo más de texto.
+- Qué (1): `port_credits.cpp` pasa de 3 a 4 hojas. La primera dice «HECHO POR: YisusFP e IA» (a las 15:05 Yisus pidió ese orden y quitar quién hizo qué); que el código se hizo con IA, Rust, C++ y PSP Graphics Utility van en una hoja nueva, «CÓMO SE HIZO». Español e inglés.
+- Qué (2): instalador independiente en `../../Lanzamiento PSP` (`InstaladorPSP`, `CupheadRust-PSP.exe`): convierte la copia de Steam y copia a la tarjeta. La carpeta sale del título del EBOOT: con «Dev» va a `CupheadRustDev`; si no, a `CupheadRustGU`. Detalles en su `ESTADO.md`.
+- Archivos: `platforms/psp/port_credits.cpp`. En el repositorio, nada más.
+- Decisiones: la Dev del instalador es Fluidez 8 más estos créditos. Sus ajustes (100 MHz, límite de 60 y `bands-gu.csv`) siguen fuera del árbol y están en `InstaladorPSP/recursos/ajustes-dev.patch`; `build_psp.bat dev` no los incluye.
+- Descartado: nada.
+- Verificado: antes de cambiar los créditos, Dev y Casual compiladas desde este árbol salieron idénticas byte por byte a las de `prueba-fluidez-20261223/v8`. Vista previa de las dos hojas nuevas con la fuente y la tarjeta reales. Instalador: 4 pruebas y ventana en Wine.
+- Estado: integrado en el árbol, sin commit.
+- Pendiente: probar el instalador en Windows y los créditos en la PSP-1000.
+
+## 2026-12-24 00:20 · Claude · PSP: Mugman propio en toda la campaña y Mausoleo sin esperas
+- Pedido de Yisus: que Mugman sea Mugman y no Cuphead repintado de azul. Fluidez 7 probada por él: arranque, libro y casa bien; falta el mausoleo.
+- Causa: las hojas propias (`assets/mug`, 21) solo se activaban al empezar una pelea (`gu_character` en `campaign_enter`). En la casa y el tutorial quedaba la paleta cambiada. Al revés, tras pelear con Mugman, Cuphead podía salir como Mugman en la casa.
+- Qué (1): `Island::enter` llama a `gu_character` en casa, tutorial y mapa, y carga sus poses en la pantalla de carga. Si están las hojas propias ya no se cambia la paleta, así que el polvo y los destellos conservan su color.
+- Qué (2): Super Art I y Whetstone tenían solo dibujos de Cuphead. `super_fx_mm` trae los 23 cuadros de Mugman, 8 de Whetstone y 5 destellos; en PSP va dentro de `mm_foot_v1` (12 hojas, 974 KB de 1024). El juego no trae cuadros suyos para el final del rayo en el aire: usa los del bucle.
+- Qué (3): cartas del medidor con picas (`hud_mm_cards`, `hud50_mm.rgba`). Hoja aparte porque `hud_atlas` está dentro de los ocho bancos de nivel.
+- Qué (4), mausoleo: las hojas de la escena final se leen durante los destellos de la urna (`mausoleum_pages`). Junto con la pelea y Mugman no cabían y había seis lecturas de ~130 ms a media partida.
+- Archivos: `shared/{render_player,render_mausoleum,house_tutorial}.cpp`, `shared/{render.h,mugman_atlas.h}`, `platforms/psp/{campaign.cpp,gu_world.cpp,gu_assets.cpp,mug_detail.h,hud_trial.h,pack_fast_pages.py,pack.py}`, `tools/pack_mugman.py`, `tools/psp_ge_sim`.
+- Verificado: `psp_ge_sim` con Mugman en casa, tutorial, mapa, Goopy con Super y mausoleo completo, y con Cuphead en Goopy, casa y mausoleo. Sin lecturas de tarjeta a media escena (quedan las hojas de Mugman que salen de la RAM). Compilan Casual, Dev y Live; PC, solo sintaxis.
+- Estado: integrado en el árbol, sin commit. «Fluidez 8» en `ConsolaPSP/prueba-fluidez-20261223/v8/tarjeta`, copiada a la PSP a las 00:40 (Dev y los recursos de GU; lo anterior en `v8/respaldo-tarjeta-v7.tgz`).
+- Pendiente: medir en la PSP-1000. En PC y Android el cuerpo de Mugman sigue siendo Cuphead con la paleta cambiada (`swap_mugman_palette`), salvo Super Art I, Whetstone, `Power_Up` y las cartas.
+
+## 2026-12-23 23:30 · Claude · PSP: arranque fluido, libro nítido y fidelidad de la casa y el mausoleo
+- Pedido de Yisus tras probar Fluidez 6: el arranque se traba unos segundos, el libro de partida nueva se ve borroso y tarda en pasar página, y hay trazas nuevas de la casa (`trace_house_20261223_205615`) y del mausoleo de la isla 1 (`trace_mausoleum_20261223_210114`).
+- Qué (1), arranque: el logo usaba 34 hojas que no caben en la caché, con 17 paradas de ~200 ms. Ahora es un rollo continuo (`film.h`, `film_splash_0.bin`): 480x272, 8 bits, un archivo abierto y ocho cuadros por delante. Las hojas del título, las fuentes y la música se leen durante el aviso.
+- Qué (2), libro: `film_book_0/1.bin`, a resolución de pantalla desde el arte original (antes 480x270 repartidos en hojas) y a 24 cuadros. La espera de 1,75 s de la flecha corre a la vez que el giro de página; antes se sumaba y cada página tardaba 1 s de más. La portada queda quieta 68 cuadros. Fundido final de 0,75 s.
+- Qué (3), mausoleo (`levels/mausoleum`): tiempos exactos de `main_pattern_cr`, fantasmas girados hacia la urna con su caja de parry, plataforma que se atraviesa con abajo+salto, cámara `Relative` (99 px), y la secuencia del cáliz completa: el jugador camina hasta 101, seis páginas con su espera, magia, rayo, aro de chispas y `Power_Up`. Las vibraciones de la urna van a 12 cuadros por segundo y una sola vez. El cáliz estaba 20 px alto. El sonido de muerte de los fantasmas se quita: en el original tiene volumen 0 y aquí sonaba al aparecer cada uno.
+- Qué (4), casa (`intro/house.rs`): esperas de cada página, voz según la página (`HOUSE_VOICE_*`), botella, poción en la página 9 (salía en la 8), animación de la tetera con sus transiciones, `Power_Up`, cámara de ±40 px con primer plano, y las cinco conversaciones según el avance (`house_set_talk`, `profile_kettle_talk`). La burbuja usa la posición y los márgenes de `SpeechBubble.cs`; el mausoleo usa la misma.
+- FFI: `HouseState` 1120 -> 1148, `MausoleumView` 420 -> 524, `MausoleumGhostView` 16 -> 20.
+- Archivos: `core/src/{intro,levels/mausoleum,levels/hooks.rs,player/update.rs,tests}`; `shared/{house_tutorial,render_mausoleum,intro_cutscene,render_player}.cpp` y sus `.h`, `house_scene_atlas.h`, `house_voices.h`; `platforms/psp/{film.h,pack_film.py,isle_stream.h,menu_detail.h,campaign.cpp,gu_backend.cpp,gu_world.cpp,port_credits.cpp,island.h,pack.py}`; `platforms/{pc,android/src}/{app_enter,scene_house}.cpp`; `tools/{pack_house_scene.py,pack_house_voices.py,pack_intro_cutscene.py,psp_ge_sim}`.
+- Assets: `house_bg/fg.png` más anchos, `house_kettle_*`, `house_power_*`, `mausoleum_beam_0`, `mausoleum_burst`, `sfx_ek_voices.wav` (25 voces en un archivo: abrir cada una cuesta ~110 ms), `sfx_maus_speech.wav`, `sfx_maus_lid_pop.wav`, `sfx_player_powerup.wav`, `sfx_potion_*.wav`. `sfx_ek_talk_*` y `house_sprites.png` ya no se usan.
+- Descartado: sprites del atlas sin máscara (los vecinos comparten rectángulo) y sin mirar la malla (algunos están volteados). Los empaquetadores nuevos hacen las dos cosas.
+- Verificado: `cargo test` 960 bien. Mausoleo: 4068 cuadros, 24 de 24 parries en su cuadro, fantasmas a 0,00 px (0,47 los ondulados). Casa: 872 cuadros y los 13 sonidos en su cuadro. Ranas y verduras de hoy también pasan. `psp_ge_sim` con `FRENTE=1`: del aviso inicial hasta terminar la charla de la casa, sin paradas fuera de las pantallas de carga, con la latencia medida de la tarjeta. Compilan Casual, Dev y Live; PC y Android, solo comprobación de sintaxis de los archivos tocados.
+- Estado: integrado en el árbol, sin commit. Copiado a la PSP como «Fluidez 7» y sus `assets` también a `CupheadRustGU`; `host/CupheadLive.prx` actualizado. El `gu.idx` de la tarjeta es el que ya tenía más las ocho hojas nuevas (no coincide con el de `builds`, que lista otras hojas HD del Diablo). Respaldos: `v7/respaldo-fuentes-antes-v7.tgz`, `v7/respaldo-tarjeta-fluidez6.tgz` y `registros-fluidez6.tgz`.
+- Pendiente: **medir en la PSP-1000**. Probar PC y Android. Los destellos de las manos del cáliz (hijo `Sparkle` de `Chalice_Magic_Burst_End`) no están. Tamaño de letra de la burbuja sin contrastar con Steam.
+
+## 2026-12-23 21:25 · Claude · PSP: destellos borrosos del Diablo en las fases 2 y 3 y salida del dragón
+- Medido en la PSP-1000 a 99 MHz con Fluidez 5 (límite de 60): Diablo a 59,6 FPS. Hojas nítidas en 34-124 ms (152 antes de `devil_hd.bnd`), pero al dragón le faltó la suya en 98 de 928 dibujos, y a la cabeza, manos y demonios de 7 a 18 al empezar cada clip.
+- Qué (1), dragón: `devil_live::lead` preparaba sus hojas solo si `dragon_timer<=0`, y ese contador conserva el valor del ataque anterior. Desde el segundo ataque salía sin nada listo. Ahora depende de `dragon_state` y `sub_phase`, con cuatro hojas listas antes de salir.
+- Qué (2), `pose_hold.h`: si la hoja nítida viene en camino se mantiene la última pose nítida del mismo personaje, como mucho 0,2 s, en vez de la normal, que en el infierno tiene 0,25 texeles por pixel. Los `*_detail.h` marcan `poses.late` para no confundirlo con los dibujos que solo existen en la hoja normal.
+- Qué (3): se cargan antes el principio del clip que viene, las tres cabezas de ataque, manos, demonios y las hojas compartidas de fichas, pájaros y lágrimas. Lo visible va antes que lo futuro. Si un clip tiene hoja HD pendiente ya no se pide además la de `atk_v1`.
+- Qué (4): `trans_v1` (7 hojas, 1,00) para `HEAD_TRANS_A/B`, que estaban a 0,68 entre cabezas de 1,02.
+- Archivos: `platforms/psp/pose_hold.h` nuevo; `platforms/psp/{devil_extra_detail.h,devil_live_detail.h,attack_detail.h,head_detail.h,scene_detail.h,cry_detail.h,actor_detail.h,gu_world.cpp,pack_devil_dragon.py,pack_cover.py,pack.py,devil_dragon_tiles.inc}`; `shared/render_devil.cpp` (dentro de `__PSP__`); `tools/psp_ge_sim/host.cpp` (espera de lectura medida y `SEMILLA=n`).
+- Descartado: anticipar dos hojas por clip en vez de una (219 fallos de caché frente a 177 y más dibujos normales). Subir `GRIMACE` y `WHINCE` a nitidez completa: son 28 dibujos a 24 por segundo, uno por hoja, y no caben en la caché.
+- Verificado en `psp_ge_sim` con cinco peleas distintas: dibujos con hoja normal pendiente, de unos 385-545 (estimado con `perf-diablo.csv`) a 103-123, casi todos fichas y pájaros; mismos fallos de caché. Imagen con y sin recorte igual (≤15 px). ASan/UBSan limpio con el banco nuevo, el anterior y sin banco. Compilan Casual, Dev y Live.
+- Estado: integrado en el árbol, sin commit. Copiado a la PSP como «Fluidez 6» y a `host` y `CupheadRustGU`. Respaldo en `ConsolaPSP/prueba-fluidez-20261223/v6`.
+- Pendiente: medir en la PSP-1000. `perf-diablo.csv` trae la fila `pose_retenida` (retenidas, normales). En la fase 3 la cabeza queda a 0,67 de forma constante.
+
+## 2026-12-23 20:55 · Claude · PSP: ataque del dragón nítido y mejores hojas del Diablo
+- Medido en la PSP-1000 a 99 MHz con Fluidez 4 (límite de 60): bosque a 60 FPS en las 151 ventanas, ninguna por debajo de 55 (dibujo de 14-15 a 10 ms en los tramos pesados). Diablo 59,6 FPS. Los dibujos con hoja normal bajan mucho, pero Yisus sigue viendo borroso el dragón.
+- Qué: `P1_DRAGON_ATK` mide 641 px en pantalla y su hoja «nítida» (`devil_hd_v1`) solo 250: 0,42 texeles por pixel, frente a 0,84 de la transformación y 0,93 del resto. PSPLink usaba `atk_v1` (0,65) por un `#ifdef CUPHEAD_LIVE`. `pack_devil_dragon.py` genera `dragon_v1` desde el arte original a 506 px (0,79). Los 98 pasos solo usan 45 dibujos distintos: 21 hojas.
+- También: `EXPLO_*` usa `atk_v1` (0,72, antes 0,56-0,71) y `HEAD_DEAD` usa `scene_v1` (0,58, antes 0,49). La carga anticipada de `devil_live_detail.h` vale ya para todas las versiones.
+- Archivos: `platforms/psp/{pack_devil_dragon.py,devil_dragon_tiles.inc}` nuevos; `platforms/psp/{devil_extra_detail.h,devil_live_detail.h,gu_world.cpp,gu_assets.cpp,pack_hd_bank.py,pack_cover.py,pack.py}`. Assets: `dragon_v1_0..20.gu`, `devil_hd.bnd` y `cover.bin` rehechos.
+- Decisiones: en la tarjeta `dragon_v1` solo va dentro de `devil_hd.bnd`. Las 36 hojas viejas que solo tenían ese clip salen del banco y de `cover.bin` (este debe dejar 1 MB libre).
+- Descartado: en la fase final, volver sin pedir más hojas como hacía Live: lágrimas y fichas se quedaban siempre en la hoja normal (16,8 % de los dibujos frente a 0,7 %).
+- Verificado en PC: `psp_ge_sim`, dragón nítido en todos los cuadros revisados, 0,7 % de dibujos con hoja normal en toda la pelea y mismos fallos de caché. Imagen con y sin recorte igual (≤15 px). `psp_cache_test` 103 millones de filas. ASan/UBSan limpio con el banco nuevo, el anterior y sin banco. Compilan Casual, Dev y Live.
+- Estado: integrado en el árbol, sin commit. Copiado a la PSP como «Fluidez 5» y a `host` y `CupheadRustGU`. Respaldo en `ConsolaPSP/prueba-fluidez-20261223/v5`.
+- Pendiente: medir en la PSP-1000. Lo menos nítido que queda son cabezas del infierno a 0,58-0,69 (`HEAD_DEAD`, `BOMB`, `WHINCE`, `GRIMACE`, `SPIRAL`).
+
+## 2026-12-23 20:30 · Claude · PSP: hojas nítidas del Diablo en un solo archivo y recorte más barato en el bosque
+- Medido en la PSP-1000 a 99 MHz con Fluidez 3 (límite de 60): bosque, ventanas clavadas a 30 de 59/146 a 0/326 y media de 45,2 (intento con límite) a 58 FPS; quedan tramos de 49 a 58 (x 5800-11600 y 18000-19500). Diablo de 52,8 a 59,3. El tercer búfer y los fondos ligeros quedan confirmados.
+- Qué (1), Diablo borroso a ratos: los clips tienen hoja nítida (`head_v2`, `atk_v1`, `scene_v1`...) y, si no ha llegado, se dibuja la normal. Llegaba tarde: 152 ms por hoja de media (345 hojas, 53 de los 96 s de pelea leyendo), porque abrir uno de los 1200 archivos de `assets` cuesta ~110 ms. `devil_hd.bnd` (`pack_hd_bank.py`, 328 hojas, sin pérdida) queda abierto y cada lectura es de ~50 KB. El búfer de lectura se parte en dos mitades para no terminar una hoja a la fuerza antes de pedir otra. `cry_detail.h` pide las poses siguientes y las manos de la fase final también cargan su muerte nítida.
+- Qué (2), bosque: el límite ya es la CPU (14 ms de dibujo y solo 0,6 de espera al GE) y más de la mitad era el propio cálculo de `occlusion.h`. Las 124 piezas giradas se convierten al cargar en una rejilla recta (`gu_bake_*`, 127 KB de memoria de partición), las filas se resuelven por tramos (`Columns`) y en coma fija, y los rectángulos girados solo se recortan contra los bordes que cruzan.
+- Archivos: `platforms/psp/{hd_bank.h,pack_hd_bank.py}` nuevos; `platforms/psp/{occlusion.h,page_fill.h,cry_detail.h,gu_assets.cpp,gu_backend.cpp,gu_world.cpp,native.h,pack.py}`; `shared/{render_forest.cpp,render.h}` (dentro de `CUPHEAD_PSP_OPT`); `tools/psp_cache_test`, `tools/psp_ge_sim`.
+- Decisiones: si falta `devil_hd.bnd` se leen los `.gu` sueltos como antes. Hay que rehacerlo si cambia alguna de esas hojas (`pack.py` lo hace). Las piezas móviles y el árbol siguen con el cálculo directo.
+- Descartado: resolver el recorte un cuadro sí y otro no (las capas se mueven a distinta velocidad y dejaría huecos).
+- Verificado en PC: `psp_cache_test` ampliado con hojas HD, 271 millones de filas iguales con suspensiones. `psp_ge_sim` con la latencia medida: dibujos del Diablo con hoja normal, de 31,5 % a 0,7 %. Imagen con y sin recorte igual en los ocho niveles (≤23 px por encima de 3/255). Instrucciones de dibujo por cuadro en el bosque, de 378 000 a 228 000 (x86). ASan/UBSan limpio. Compilan Casual, Dev y Live.
+- Estado: integrado en el árbol, sin commit. Copiado a la PSP como «Fluidez 4» y a `host` y `CupheadRustGU` para PSPLink. Respaldo en `ConsolaPSP/prueba-fluidez-20261223/v4`.
+- Pendiente: **medir en la PSP-1000** bosque y Diablo a 100 MHz, y mirar `perf-diablo.csv` (segunda columna, dibujos con la hoja normal).
+
+## 2026-12-23 20:05 · Claude · PSP: registros de la prueba de Yisus e instalación de Fluidez 3
+- Qué: leídos los registros de las 19:15 (tarjeta, «Fluidez» 1) y las 19:32 (PSPLink, PRX del 21). Copiada Fluidez 3 a `CupheadRustDev`. `CupheadRustGU` recibe los mismos recursos (`.bnd`, `cover.bin`, `isle_detail_5/6/7`, `devil_far`, seis WAV) y `CupheadLive.prx` se actualiza en `platforms/psp` y `host`, así que las dos vías corren el mismo código.
+- Medido en consola a 99 MHz, bosque: con límite de 60, 30,0 FPS clavados en 59 de 146 ventanas de medio segundo del último intento. Sin límite y en el mismo sitio (x=8065), de 55 a 67 FPS. PSPLink repite el patrón: 43 a 47 con límite, 124 sin él. Confirma que los 30 vienen de la espera del refresco, no del coste del fondo.
+- Medido, Diablo a 99 MHz: 53-58 FPS en el trono, 50,7 en la fase 8 y 45,8 en la 9, con dibujo de 13 a 14 ms y 150 hojas que faltaban entre las dos. Son las fases que alivian los fondos ligeros.
+- Archivos: solo recursos y binarios. Registros y respaldo en `ConsolaPSP/prueba-fluidez-20261223/{registros-fluidez1,respaldo-psplink}.tgz`; PRX anterior en `v3/otras/CupheadLive-anterior.prx`.
+- Descartado: nada.
+- Verificado: los archivos copiados se releyeron de la tarjeta (muestra) y coinciden.
+- Estado: en pruebas.
+- Pendiente: repetir bosque y Diablo a 100 MHz con `Limite en combate: 60 FPS` en las dos vías.
+
+## 2026-12-23 19:55 · Claude · PSP: fondos lejanos con menos detalle (bosque, árbol y Diablo)
+- Qué: cuanto más atrás está una capa, menos texeles usa. Bosque y árbol: 16 y 3 sprites de decorado pasan a hojas propias según su parallax (0,42 texeles por pixel desde 0,75; 0,50 desde 0,50; 0,60 desde 0,25). Diablo: las diez capas del infierno caben en 2 hojas en vez de 8 y la sala del trono en 2 en vez de 3; en el trono solo pierden detalle los volcanes y, un poco, su lava. Jefes, jugador, enemigos, suelo, columnas, muros de fuego y primer plano no cambian. La cueva de la transición usa las hojas normales, que ya están en RAM.
+- Por qué: Yisus lo pide tras probar (sigue fijo a 30 en el bosque y nota al Diablo pesado). Levanta para los fondos lejanos la regla de no bajar calidad.
+- Archivos: `platforms/psp/{pack_far.py,devil_far_tiles.inc}` nuevos; `platforms/psp/{isle_detail.h,devil_extra_detail.h,boss_residency.h,gu_assets.cpp,gu_backend.cpp,gu_world.cpp,native.h,psp_options.h,pack_cover.py,pack.py}`; `tools/psp_ge_sim/host.cpp` (`COMPLETOS=1`, `ALTERNA=n`). Assets nuevos: `isle_detail_6.bin`, `isle_detail_7.bin`, `devil_far_v1_0..3.gu` y `cover.bin` rehecho.
+- Decisiones: mismo formato IBQ1 que el HD de los jefes, detrás del nivel en la memoria volátil (o 120 KB de la libre si no cabe) y sin gastar huecos de caché. Interruptor en Dev, `Fondos lejanos: Ligeros / Completos`. Sin los archivos nuevos se dibuja como antes.
+- Descartado: usar `devil_bg/devil_bg2` como fondo ligero: gasta 4 hojas en el infierno y devuelve el salto de nitidez de los muros de fuego.
+- Verificado en `psp_ge_sim` (no en consola): bloques de textura del Diablo -23 % en el trono y -50 % en el infierno; hojas que faltan al dibujar en una partida, 431 -> 265. Bosque -10 a -30 % según el tramo; árbol -3 a -15 %. Los pixeles pintados casi no cambian. Con `Completos` o sin los archivos la imagen es idéntica a la anterior. ASan/UBSan en los ocho niveles alternando la opción cada 97 cuadros. Compilan Casual, Dev y Live.
+- Estado: integrado en el árbol, sin commit. Para la tarjeta: `ConsolaPSP/prueba-fluidez-20261223/v3/tarjeta` (EBOOT Dev «Fluidez 3» con el tercer búfer de la entrada anterior).
+- Pendiente: **medir en la PSP-1000**. En el bosque el ahorro estimado es de décimas de ms: lo que debe quitar los 30 fijos es el tercer búfer, aún sin probar en consola.
+
+## 2026-12-23 19:40 · Claude · PSP: tercer búfer de pantalla contra el bloqueo a 30 FPS
+- Qué: al primer cuadro tardío en un nivel, `gu_present` deja de esperar el refresco, pone el cuadro en cola (`SETBUF_NEXTFRAME`) y sigue dibujando en un tercer búfer. Con 30 cuadros seguidos de margen vuelve a dos. Los pasos de lógica se cuentan por refrescos vistos (`gu_paced_elapsed`), no por el inicio del cuadro. Menús, mapa y cargas siguen con dos búferes.
+- Por qué: Yisus prueba la entrada de las 19:08 y el bosque sigue fijo a 30, «como si estuviera limitado». En los registros previos (99 MHz) esos tramos duran 33,3 ms con 13 ms de espera: un cuadro tarde obliga a dos pasos en el siguiente (~20 ms), que también llega tarde. Con un paso el trabajo es de ~16 ms. El árbol iba bien porque su dibujo es más corto.
+- Archivos: `platforms/psp/{frame_pacer.h,check_pacer.cpp}` nuevos; `platforms/psp/{gu_backend.cpp,gu_assets.cpp,occlusion.h,loading.cpp,native.h,main.cpp,psp_options.h}`; `tools/psp_ge_sim/{host.cpp,stub/pspgu.h}`.
+- Decisiones: el tercer búfer ocupa la quinta hoja de VRAM (`vramSlots` de 5 a 4; el HUD se mueve 16 KB). `sceGuSwapBuffers` ya no se usa: el turno se lleva en `gu_backend.cpp` y cada `sceGuStart` pasa por `start_list`. Mientras dura la cola hay un refresco más de retardo de control. Interruptor en Dev, `Tercer bufer`.
+- Descartado: un solo paso por cuadro tras un retraso (el juego se ralentiza: 43 a 52 pasos/s en el modelo). Fondos lejanos a media resolución, por ahora: la regresión con los ocho niveles da ~1 ms por pantalla pintada y ~0,3-0,4 por cada 1000 bloques de textura, así que ahorrarían ~0,7 ms en el bosque.
+- Verificado: `check_pacer.cpp` con los tiempos medidos (paso 3,1 y dibujo 13,1 ms) reproduce los 30,0 FPS y da 59,8 con tres búferes, 60 pasos/s, sin cuadros vacíos. `psp_ge_sim` con pantalla simulada y cargas al azar: nunca dibuja en el búfer visible ni en el de la cola. Coste en caché: 8 % más de hojas en vivo en Diablo, Hilda y Cagney. `psp_cache_test` 83 millones de filas. Compilan Casual, Dev y Live.
+- Estado: integrado en el árbol, sin commit. EBOOT Dev en `ConsolaPSP/prueba-fluidez-20261223/v2` (mismos assets que la entrada anterior).
+- Pendiente: **medir en la PSP-1000**. No se ha leído el registro de la prueba de las 19:15-19:30, la consola no estaba conectada. Comparar PSPLink con la instalada exige el mismo código: `host/CupheadLive.prx` es del 21 y usa `CupheadRustGU`, sin `cover.bin`.
+
+## 2026-12-23 19:08 · Claude · PSP: recorte de lo tapado, sonido del K.O., resultados y transiciones de Hilda
+- Qué (1), GPU: `occlusion.h` omite las celdas de 16 x 16 vacías de cada sprite y las que tapa por completo otro sprite opaco posterior. En bosque y árbol se resuelve primero todo el decorado (`gu_layers_*`). En jefes esperan juntos los sprites grandes seguidos (`gu_world_begin/end`). `cover.bin` (`pack_cover.py`) dice qué celdas de cada hoja están vacías u opacas y se valida con el hash de la paleta.
+- Qué (2), sonido: los avisos de Hilda, ranas y Cagney se limpian en cada `game_update`. En la tarjeta de K.O. y en las pausas del parry y del super el motor vuelve antes de la pelea: `SFX_KNOCKOUT` de Hilda se disparaba 69 veces. `frogs/view.rs` ya tenía un arreglo parcial, que se conserva.
+- Qué (3), resultados: `audio_preload.h` lee en un hilo de fondo, desde el K.O., los 10 clips y la música que antes congelaban 2,12 s en todos los jefes. La tarjeta de muerte ya no abre las dos voces de resultados y anticipa su hoja y las fuentes (eran 0,63 y 0,38 s).
+- Qué (4), Hilda: `isle_detail_5` incluye reaparición, transformación a luna, humo, nube grande y regreso de Géminis, que salían a 0,25 mientras el resto iba a 0,375. Predicción de poses, que solo faltaba en ella, y noche preparada antes de la luna. Se quita una raya vertical en las uniones del cielo.
+- Qué (5), RAM: el banco HD (`isle_detail.h`) y 15 hojas del Diablo (`warm_attacks`) usan la memoria de partición que quedaba sin uso en combate (~2,2 MB). Queda 1 MB libre.
+- Por qué: prueba de Yisus del 23 en PSP-1000 a 99/95 MHz. Bosque 1196 de 6024 cuadros sobre 25 ms y Diablo 1080 de 5640, sin fallos de textura en el bosque: los tramos a 30 FPS son los que pintan 7 a 8 pantallas por cuadro. Abrir cada archivo del final de `assets/audio` cuesta ~190 ms (FAT, 160 entradas).
+- Archivos: nuevos `platforms/psp/{occlusion.h,cover_store.h,audio_preload.h,pack_cover.py}` y `tools/psp_ge_sim/`; `platforms/psp/{SDL.h,audio.cpp,audio.h,devil_bank.h,fight_stream.h,gu_assets.cpp,gu_backend.cpp,gu_world.cpp,island_results.cpp,isle_detail.h,native.h,pack.py,pack_bands.py,pack_isle_detail.py,page_fill.h,psp_options.h,stage_isle.py}`; `shared/{render_blimp,render_blimp_bg,render_end,render_forest}.cpp`; `core/src/{update.rs,levels/blimp/{mod,psfx,bug_tests}.rs,levels/flower/game.rs,levels/frogs/game/mod.rs}`.
+- Decisiones: sin tocar calidad, frecuencia ni lógica. El alfa 1-2 cuenta como vacío y 252 o más como opaco (los empaquetadores guardan la tinta opaca como 254). El GE debe empezar pronto: por eso no se anota el cuadro completo. Interruptor en Dev, L+R+START, `Recorte de lo tapado`.
+- Descartado: anotar todo el mundo y mandarlo al final (recorta igual, pero retrasa el GE ~4 ms y se come la ganancia en el bosque). Pasar la lógica del cuadro siguiente a la espera del GE (añade retardo al control). Culpar a `fread` de 1 KB: la música lee 88 KB/s en 9 ms.
+- Verificado en PC con el juego real y un GE por software. Pantallas pintadas por cuadro: bosque 6,8 a 3,6; árbol 6,8 a 2,9; Diablo trono 4,7 a 3,3 e infierno 10,8 a 4,3; Goopy 5,9 a 4,2; ranas 4,2 a 3,3; Cagney 4,5 a 3,5; Hilda 4,9 a 3,7; verduras 5,6 a 4,6. Imagen igual con y sin recorte (como mucho 62 píxeles por cuadro cambian más de 3/255, máximo 12; con el redondeo a 1/16 de los vértices del GE, hasta 27 en bordes). Franjas descomprimidas en vivo en la luna de Hilda, 316 a 34. Lecturas de tarjeta del Diablo, 565 a 237. ASan y UBSan en los ocho niveles, TSan en el hilo de audio, `psp_cache_test` 206 millones de filas. `cargo test --release` 959/959 con todas las trazas. Compilan Casual, Dev y Live.
+- Estado: integrado en el árbol, sin commit. Prueba en `ConsolaPSP/prueba-fluidez-20261223/tarjeta` (EBOOT Dev con los ajustes de 100 MHz de Codex y los bancos hechos con los de la tarjeta). Respaldo en la misma carpeta.
+- Pendiente: **medir en la PSP-1000**, no se ha ejecutado en hardware. Los tiempos del GE son estimados. Revisar `free` en `arranque.log`, bosque x 5500-12500, infierno del Diablo, entrada a resultados y suspensión durante el K.O. En `builds/psp` van el banco de Hilda y `cover.bin` de esos bancos, distintos de los de la tarjeta.
+
+## 2026-12-23 17:20 · Codex · Prueba directa de franjas en PSP sin PSPLink
+- Instalación en E:/PSP/GAME/CupheadRustDev. Título CupheadRust Dev - Franjas, 100 MHz y límite de 60 FPS de inicio. La Dev normal solo bajaba a 133 MHz y arrancaba en Libre. Compilación independiente sin modificar fuentes del repositorio.
+- D:/CupheadProyecto/ConsolaPSP/prueba-directa-20261223-1717 contiene EBOOT.PBP, ajustes.patch, registros de compilación y antes-Dev. Copia anterior en la tarjeta como EBOOT-pre-franjas.bak. Sin cambios en GU ni Casual.
+- Verificado en tarjeta por SHA-256 y pack_bands.py --revisar. Los 15 .bnd generados con los bancos actuales de Dev contienen 830 páginas idénticas. Los del paquete de 865 páginas corresponden a bancos distintos. EBOOT 2F1545C2CA2EFFDB, sin host0. Partidas, controles y registros previos intactos.
+- Pendiente de prueba física manual en Práctica. SELECT al salir de cada nivel escribe bands-gu.csv, power-gu.csv y los CSV de Dev. Revisar Diablo y entrada a resultados. Sin replay de Live.
+
+## 2026-12-23 17:00 · Claude · Texturas de PSP por franjas y core sin islas 2 y 3
+- Qué: un fallo de caché en combate prepara solo las filas del sprite que se va a dibujar, no la página de 512 x 512. El resto se termina después del dibujo mientras el cuadro lleve menos de 11 ms. `pack_bands.py` crea junto a cada `.lz4` e `isle_detail_N.bin` un `.bnd` con hasta 8 franjas LZ4 independientes. Descompresor propio reanudable (`page_lz.h`) en lugar de liblz4. Las predicciones solo reservan el hueco y ya no descomprimen una página entera de golpe. Las páginas del banco que quedaron en la tarjeta se leen por franja.
+- Por qué: en 123.319 registros CHS, con un solo fallo y sin lectura, la mediana de copia es 20-22 ms a 99 MHz, 28 a 65 y 36 a 49. Es más que un cuadro. Según los `*_atlas.h`, un sprite ocupa de media el 21 % del alto de su página.
+- Archivos: `platforms/psp/{page_lz.h,page_fill.h,pack_bands.py,page_weights.json}` nuevos; `platforms/psp/{gu_assets.cpp,gu_backend.cpp,gu_world.cpp,devil_bank.h,isle_detail.h,tree_me.h,tree_unpack.h,menu_detail.h,mug_detail.h,native.h,prediction_policy.h,check_prediction.cpp,pack.py}`; `tools/psp_cache_test/` nuevo; `core/{Cargo.toml,src/types/consts.rs,src/combat.rs,src/update.rs,src/levels/{hooks,mod}.rs,src/init/settings.rs,src/player/update.rs,src/weapons/{bullets.rs,loadout_step/mod.rs}}`.
+- Decisiones: mismas paletas e índices, sin tocar calidad. El `.bnd` guarda tamaño y hash del directorio de su origen: si no coincide con el banco instalado se ignora y se usa el `.lz4` por prefijo. Los bancos crecen un 6 %; si falta RAM salen primero las páginas `winscreen_` (se piden con antelación) y en el Diablo cuatro hojas con 2 a 5 fallos en las peleas del 19 y 20. El banco HD puede usar 7 huecos (antes 6).
+- Ranas: el `frogs.lz4` de `builds/psp` (20 dic, 4.118.459 B) no deja sitio a `isle_detail_3.bin` y apagaría el HD sin aviso. Con `.bnd` vuelve a caber. La consola parece tener el banco anterior, porque sus registros muestran `#isle3_`.
+- Core: `types::ISLAS_2_3` es falso solo con `target_os = "psp"`. El ELF del 23 había crecido 1,3 MB desde el 20 por los niveles de islas 2 y 3, que en PSP aún no tienen gráficos. El texto baja de 3.955.152 a 3.136.052 B. Para portarlos: `--features psp_islas_2_3`.
+- Descartado: franjas con historial (el prefijo medio es 60 % de la página) y bajar páginas a menos franjas en vez de sacar las de resultados (Diablo, 41 de 68 sin franjas). No se probó `cache 0x18` para evitar la carga de líneas de salida: podría ahorrar cerca de un 15 %, pero hay que validarlo en consola.
+- Verificado: 865 páginas de los `.bnd` idénticas al origen (`pack_bands.py --revisar`). `gu_assets.cpp` real en PC con consola simulada, ASan y suspensiones: 478 millones de filas iguales con `.bnd` y con los bancos viejos. Coste con el código MIPS en un simulador ajustado a los CHS: de 20-23 ms a 3,5-5,5 por fallo a 99 MHz. `cargo test --release` 951 pasan y 7 fallan por trazas que no están en git. Compilan Casual, Dev, Live y los objetos de LIVE_ME (incluye los cambios de C++ de la entrada de las 13:45).
+- Estado: integrado en el árbol, sin commit. Listo para probar en `ConsolaPSP/prueba-franjas-20261223`. Respaldo en `ConsolaPSP/respaldo-texturas-20261223`.
+- Pendiente: **medir en la PSP-1000**, no se ha ejecutado en hardware. Repetir las ocho tomas a 100 MHz con límite de 60 y comparar con 20261220-224851. La línea `BANDS` confirma el formato (`stage=1 detail=1`). Revisar Diablo (lecturas de tarjeta) y la entrada a resultados.
+
+## 2026-12-23 13:45 · Claude · Flujo de PSP, casa de la tetera y tutorial
+- Qué: Continuar va siempre al mapa; tutorial y poción guardados en `map_flags` (bits 6 y 7); SELECT del mapa y la tienda solo en Dev; casa, tutorial y mapa recuperan pasos de 1/60 s si baja el FPS; las puertas usan el salto asignado; cierre y apertura en círculo; botones asignados en los letreros; variantes de salto, dash, parry y aterrizaje. En core: salida corriendo de 1 s, radios de las zonas, medidor 0.0625 por daño, balas contra sólidos, salto tardío y salto guardado. Las balas del tutorial se borraban a 599 de la cámara y se ven hasta 789: ahora salen de pantalla. Alturas de cubos, cilindros y plataforma (+10 a +12), recorrido del fantasma y zonas de interacción según la escena.
+- Por qué: `HouseLevelExit.go_cr`, `AbstractLevelInteractiveEntity`, `SlotSelectScreen`, `PlayerStatsManager`, `LevelPlayerMotor` y los radios de `scene_level_house_elder_kettle.unity`.
+- Archivos: `core/src/intro/{collision,consts,house,player_util,step_player,structs,tutorial}.rs`, `core/src/tests/scenes.rs`, `shared/{house_tutorial.cpp,house_tutorial.h,menu_profile.h}`, `platforms/psp/{campaign.cpp,controls.cpp,island.h,island_map.cpp,pack.py}`.
+- Decisiones: `HouseState` pasa de 1116 a 1120 B (`exit_timer`), así que core y C++ se recompilan juntos. Mientras la pirámide vive las balas solo chocan con su pedestal, porque la caja del motor también tapa el blanco. Los cambios de core y la salida corriendo también llegan a PC y Android.
+- Duda: la escena trae `LeftWall` y `RightWall` a unos 640 de la cámara; no se portan porque no se confirmó en Steam si frenan las balas.
+- Descartado: bloquear las balas con la caja completa de la pirámide (el blanco quedaba inalcanzable en `scenes.rs`).
+- Verificado: `cargo test --release` 939 pasan y 7 fallan por trazas que no están en git (los mismos 7 fallaban antes del cambio). C++ de PSP solo revisado en sintaxis con cabeceras simuladas; sin compilar con pspsdk ni probar en consola.
+- Estado: integrado en el árbol, sin commit.
+- Pendiente: `cargo test` con todas las trazas, `build_psp.bat both` y prueba en PSP-1000. Sin hacer: cambio de arma con L en el tutorial, diálogos por avance, animación de la poción, voces por tono y las 4 notas musicales.
+
+## 2026-12-23 12:23 · Codex · Audio PC de seis jefes de Isla 3
+- Qué: música al entrar y reintentar, efectos de ataques, voces, transiciones y bucles de pirata, ratón, robot, Sally, sirena y tren. Audio del avión en robot y sirena.
+- Por qué: las seis escenas de Unity incluyen grupos y volúmenes que faltaban en PC. Los eventos se basan en los scripts, clips y vistas disponibles.
+- Archivos: tools/pack_isle3_boss_audio.py, tools/isle3_boss_sounds.json, assets/audio/bgm_*.wav y sfx_* para pirate, mouse, robot, sally, mermaid y train, shared/assets.h, platforms/pc/{isle3_boss_audio.h,isle3_boss_sfx.h,sound_bank.cpp,audio_dispatch.cpp,app_enter.cpp,scene_level.cpp}, MAPA.md.
+- Decisiones: cargar solo un banco de estos seis, rotar variantes entre intentos y reponer bucles al reanudar. Umbral del corazón de Kahl calculado con vida total y dificultad. Petrificación de Cala al aparecer la cabeza.
+- Descartado: forzar todos los grupos de Unity sin evento confirmado. No se modificaron los Run and Gun, Rust, la FFI ni el dibujo.
+- Verificado: build_pc.bat 0. Seis músicas y 520 efectos PCM16 estéreo 22050 Hz. SDL virtual, vida y controles asistidos, 54 combates hasta KO en tres dificultades. El mezclador recibió 446 tomas distintas ([31, 60, 71, 157, 57, 70] en el orden anterior). Pruebas de reposición de bucles y dos segundos después del KO.
+- Estado: cambios locales sin commit.
+- Pendiente: escucha real, rutas alternativas y tomas no activadas. Ayudarían eventos explícitos de ataque y muerte de proyectiles, vida del corazón y psfx/plane_shrunk en RobotView. Avisos generales previos por sfx_bravo_05 y 06.
+
+## 2026-12-23 01:16 · Codex · Audio de Rumor Honeybottoms en PC
+- Qué: Honeycomb Herald al entrar y reintentar. Banco de 163 efectos con 137 tomas audibles en 38 grupos de la colmena, guardia, reina y avión.
+- Por qué: scene_level_bee.unity, BeeLevel*.cs y eventos de AnimationClip. La música caía en la alternativa de las verduras.
+- Archivos: tools/pack_bee_audio.py, assets/audio/bgm_bee.wav y sfx_bee_0.wav a 162, shared/{assets,bee_timing,render_bee_boss,render_bee_plane,render_bee_scenery}.h, platforms/pc/{bee_audio.h,bee_sfx_table.h,sound_bank.cpp,audio_dispatch.cpp,app_enter.cpp,scene_level.cpp}, MAPA.md.
+- Decisiones: tiempos compartidos con el dibujo para miel y transformación. Variantes en rotación. Giros del proyectil deducidos por edad, sentido y ángulo. Motor según movimiento y fase de la sierra. En Simple se omite la muerte del avión.
+- Descartado: reproducir 18 tomas sin asignar, 7 silenciadas por la escena y airplane_death_start sin evento.
+- Verificado: build_pc.bat 0, 164 WAV PCM16 estéreo 22050 Hz. 18 combates hasta KO con posición y daño del jugador controlados, seis por dificultad, SDL virtual. Llegaron las 137 tomas audibles. Se comprobaron pausa y reinicio con los ocho bucles.
+- Estado: cambios locales sin commit, sin cambios en Rust ni FFI.
+- Pendiente: escucha en hardware. Los avisos por sfx_bravo_05 y 06 son del banco general. Eventos de giro de bala y motor activo en BeeView evitarían inferirlos.
+
+## 2026-12-22 22:55 · Codex · Sonidos de Grim Matchstick en PC
+- Qué: de 8 a 85 WAV, con 31 grupos del dragón. Cada rayo del fondo avisa al audio una sola vez.
+- Por qué: scene_level_dragon.unity, AnimationClip y DragonLevel*.cs distinguen entrada y ataque de cola, preparación y salto de llamitas, aleteo, aliento y los dos ciclos de lanzallamas.
+- Archivos: tools/pack_grim_audio.py, assets/audio/sfx_grim_8.wav a 84, shared/{assets,grim_lightning,render_grim_props}.h, platforms/pc/{grim_audio.h,grim_sfx_table.h,sound_bank.cpp,audio_dispatch.cpp}, MAPA.md.
+- Decisiones: rotación de tomas por grupo, reloj de clips y altura de cola para inferir el golpe. El contador de rayos se comparte solo entre dibujo y audio en el hilo principal.
+- Descartado: añadir un sonido a meteor_spit, que no tiene clip asignado. meteor_a_loop conserva su volumen cero.
+- Verificado: build_pc.bat 0, 85 WAV PCM16 estéreo 22050 Hz, 84 tomas audibles en SDL virtual, KO en tres dificultades con posición y daño del jugador controlados por la prueba. 38 truenos en 38 rayos, 7 avisos y golpes de cola, 53 preparaciones y saltos. Pausa y reinicio durante alas y lanzallamas.
+- Estado: cambios locales sin commit, Rust y FFI sin modificar.
+- Pendiente: escuchar la mezcla en hardware. Los avisos de sfx_bravo_05 y 06 corresponden al banco general. Una señal de ataque de cola en GrimView evitaría depender de la altura de aviso.
+
+## 2026-12-22 22:46 · Codex · Sonidos de Djimmi en PC
+- Qué: banco de 8 a 96 WAV, 46 grupos y 4 bucles, incluida la ruta de la marioneta pequeña.
+- Por qué: las fuentes de scene_level_flying_genie.unity incluyen 11 tomas compartidas que usan FlyingGenieLevel*.cs y los eventos de AnimationClip.
+- Archivos: tools/pack_djimmi_audio.py, assets/audio/sfx_djimmi_8.wav a 95, shared/assets.h, platforms/pc/{djimmi_audio.h,djimmi_sfx_table.h,sound_bank.cpp,audio_dispatch.cpp}, MAPA.md.
+- Decisiones: conservar niveles de Unity, incluida la inhalación muda. Se infiere la variante del cofre por las piezas al abrir y se rotan tomas sin afectar al RNG de la simulación.
+- Descartado: activar el bucle de pirámides y dos voces lure sin evento en la escena. Se conservan como reserva.
+- Verificado: build_pc.bat 0. 96 WAV estéreo PCM16 22050 Hz válidos, SDL virtual hasta KO en Simple, Normal, Experto y ruta secreta. Prueba adicional de espadas hasta los pilares. Llegaron 92 tomas de 45 grupos audibles, con recuperación de los 4 bucles tras pausa y corte al reiniciar.
+- Estado: cambios locales sin commit. Sin cambios en Rust ni FFI.
+- Pendiente: escucha en hardware. Siguen faltando los archivos generales sfx_bravo_05 y 06. Un identificador de ataque del cofre en DjimmiView permitiría evitar la inferencia.
+
+## 2026-12-22 22:36 · Codex · Audio de Wally Warbles en PC
+- Qué: banco ampliado de 8 a 41 efectos, con 39 tomas en 23 grupos del combate. Incluye las plumas, los huevos, el hijo y la camilla.
+- Por qué: scene_level_flying_bird.unity, AnimationClip y FlyingBirdLevel*.cs indican las capas de audio, sus volúmenes y sus tiempos.
+- Archivos: tools/pack_wally_audio.py, assets/audio/sfx_wally_8.wav a 40, shared/assets.h, platforms/pc/{wally_audio.h,wally_sfx_table.h,sound_bank.cpp,audio_dispatch.cpp}, MAPA.md.
+- Decisiones: rotación de variantes independiente, una señal por ráfaga del corazón y recuperación de bucles tras pausa. Se usan los campos actuales de WallyView.
+- Descartado: superponer intro_full y spit alternativo a las tomas activas. Ambos quedan en reserva.
+- Verificado: build_pc.bat 0, 41 WAV PCM16 estéreo 22050 Hz, SDL virtual hasta KO en las tres dificultades, 39 tomas recibidas por el mezclador, reanudación de los tres bucles, reinicio y corte de camilla a los 6.433 s de victoria.
+- Estado: cambios locales sin commit.
+- Pendiente: escucha de la mezcla con altavoces. Persisten los avisos del banco general por sfx_bravo_05 y 06.
+
+## 2026-12-22 22:18 · Codex · Sonidos de la Baronesa en PC
+- Qué: 89 efectos en 34 grupos, con variantes por evento, bucles y sincronización con los clips de los cinco minijefes y el castillo.
+- Por qué: en AudioClip hay 63 tomas más que en el banco anterior. Referencias de Unity en scene_level_baroness.unity, AnimationClip y BaronessLevel*.cs.
+- Archivos: tools/pack_baroness_audio.py, assets/audio/sfx_baroness_26.wav a 88, shared/assets.h, platforms/pc/baroness_sfx_table.h, baroness_audio.h, audio_dispatch.cpp y MAPA.md.
+- Decisiones: rotación independiente de tomas, incluidas cinco de mandíbula y una de mordisco sin asignar en escena. El mecanismo del bastón se activa al agarrarlo por falta de evento explícito.
+- Descartado: cambiar el core o la FFI. Se conserva la numeración anterior.
+- Verificado: build_pc.bat 0, 89 WAV estéreo PCM16 a 22050 Hz, SDL virtual hasta KO en tres dificultades, 34 grupos detectados entre las partidas y reinicio durante disparos de la máquina.
+- Estado: cambios locales, sin commit.
+- Pendiente: escuchar la mezcla en hardware. El banco general pide sfx_bravo_05 y 06 inexistentes, ajenos a este cambio.
+
 ## 2026-12-22 21:04 · Claude · Werner Werman dibujado en PC y pulido de su código
 - Qué: el nivel del ratón deja las cajas de colores y se dibuja con las capas, animaciones y efectos de la escena de Unity; el core dice qué clip corre cada Animator y desde cuándo.
 - Por qué: Yisus pidió pulir el código y la parte visual. Referencias: `scene_level_mouse.unity`, sus prefabs, clips y sprites extraídos, `MouseLevel*.cs` y los sprites y transforms de las trazas de Steam.

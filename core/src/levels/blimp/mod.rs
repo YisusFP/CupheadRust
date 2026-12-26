@@ -68,7 +68,7 @@ pub(crate) mod view;
 
 pub use self::consts::*;
 pub use self::game::*;
-pub use self::psfx::{begin_frame, end_frame};
+pub use self::psfx::{begin_frame, clear_sfx, end_frame};
 
 #[cfg(test)]
 mod bug_tests;

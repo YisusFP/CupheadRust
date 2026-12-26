@@ -73,6 +73,8 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 - [contact.rs](core/src/levels/devil/contact.rs) define qué formas hacen daño por contacto en el subsuelo de The Devil.
 - [intro/](core/src/intro/mod.rs) simulación de la casa y el tutorial: `consts`, `structs`, `player_util`, `step_player`, `collision`, `house`, `tutorial`.
 - [house_tutorial.cpp](shared/house_tutorial.cpp) dibuja las escenas de introducción y carga sus recursos.
+- [house_scene_atlas.h](shared/house_scene_atlas.h) GENERADO por [pack_house_scene.py](tools/pack_house_scene.py): tetera, botella, notas, `Power_Up` y rayo del cáliz.
+- [house_voices.h](shared/house_voices.h) GENERADO por [pack_house_voices.py](tools/pack_house_voices.py): tramos de `sfx_ek_voices.wav` y `sfx_maus_speech.wav`.
 - [overworld.rs](core/src/overworld.rs) y [overworld.cpp](platforms/pc/overworld.cpp) implementan la escena de prueba del observatorio.
 - [greybox.h](shared/greybox.h) declara la configuración compartida de los modos greybox.
 - [greybox.cpp](platforms/pc/greybox.cpp) actualiza los modos greybox a 60 Hz.
@@ -1000,6 +1002,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 
 - [shared/app.h](shared/app.h)
 - [shared/assets.h](shared/assets.h)
+- [shared/bee_art.h](shared/bee_art.h) de donde salen las hojas de la abeja: las de PC o las de PSP (`bee_sheets.h`)
+- [shared/render_bee_card.h](shared/render_bee_card.h) tarjeta de derrota: cara y frase de cada fase
 - [shared/atlas_text.cpp](shared/atlas_text.cpp)
 - [shared/atlas_text.h](shared/atlas_text.h)
 - [shared/atlas_types.h](shared/atlas_types.h)
@@ -1118,6 +1122,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/ui_atlas.h](shared/ui_atlas.h)
 - [shared/veggies_bg_atlas.h](shared/veggies_bg_atlas.h)
 - [shared/veggies_kf.h](shared/veggies_kf.h)
+- [shared/wally_art.h](shared/wally_art.h) de donde salen las hojas de Wally: las de PC o las de PSP (`wally_sheets.h`)
+- [shared/render_wally_card.h](shared/render_wally_card.h) tarjeta de derrota: cara, frase y marcas de cada fase
 - [shared/weapon_sfx.cpp](shared/weapon_sfx.cpp)
 - [shared/weapon_sfx.h](shared/weapon_sfx.h)
 - [shared/weapons_atlas.h](shared/weapons_atlas.h)
@@ -1176,6 +1182,9 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/psp/audio.cpp](platforms/psp/audio.cpp)
 - [platforms/psp/audio.h](platforms/psp/audio.h)
 - [platforms/psp/boot_log.h](platforms/psp/boot_log.h)
+- [platforms/psp/bee_sheets.h](platforms/psp/bee_sheets.h) GENERADO por pack_bee.py: piezas de cada dibujo en las hojas de la abeja
+- [platforms/psp/bee_stage.h](platforms/psp/bee_stage.h) Rumor Honeybottoms en PSP: que hojas tener en RAM y cuales preparar antes
+- [platforms/psp/pack_bee.py](platforms/psp/pack_bee.py) hojas de PSP de la abeja, a partir de `assets/bee_*`
 - [platforms/psp/campaign.cpp](platforms/psp/campaign.cpp)
 - [platforms/psp/campaign.h](platforms/psp/campaign.h)
 - [platforms/psp/controls.cpp](platforms/psp/controls.cpp)
@@ -1185,6 +1194,27 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/psp/fight_audio.cpp](platforms/psp/fight_audio.cpp)
 - [platforms/psp/fight_audio.h](platforms/psp/fight_audio.h)
 - [platforms/psp/gu_assets.cpp](platforms/psp/gu_assets.cpp)
+- [platforms/psp/frame_pacer.h](platforms/psp/frame_pacer.h) tercer búfer de pantalla y pasos por refresco
+- [platforms/psp/check_pacer.cpp](platforms/psp/check_pacer.cpp) prueba en PC de esa política
+- [platforms/psp/occlusion.h](platforms/psp/occlusion.h) recorte de lo vacío y lo tapado antes de mandar sprites al GE
+- [platforms/psp/cover_store.h](platforms/psp/cover_store.h) lee `cover.bin`, zonas vacías y opacas de cada hoja
+- [platforms/psp/pack_cover.py](platforms/psp/pack_cover.py) genera `cover.bin`
+- [platforms/psp/hd_bank.h](platforms/psp/hd_bank.h) lee las hojas nítidas del Diablo de `devil_hd.bnd`
+- [platforms/psp/pack_hd_bank.py](platforms/psp/pack_hd_bank.py) genera y revisa ese archivo
+- [platforms/psp/pose_hold.h](platforms/psp/pose_hold.h) mantiene la última pose nítida del Diablo mientras llega la siguiente
+- [platforms/psp/pack_devil_dragon.py](platforms/psp/pack_devil_dragon.py) hojas del ataque del dragón y de los cambios de fase, y `devil_dragon_tiles.inc`
+- [platforms/psp/pack_far.py](platforms/psp/pack_far.py) hojas ligeras de los fondos lejanos y `devil_far_tiles.inc`
+- [platforms/psp/audio_preload.h](platforms/psp/audio_preload.h) audio de resultados en un hilo de fondo
+- [shared/mugman_atlas.h](shared/mugman_atlas.h) GENERADO por [tools/pack_mugman.py](tools/pack_mugman.py): Mugman en Super Art I, Whetstone y cartas
+- [platforms/psp/film.h](platforms/psp/film.h) animaciones a pantalla completa en rollo (`film_*.bin`): logo y libro
+- [platforms/psp/pack_film.py](platforms/psp/pack_film.py) genera esos rollos
+- [tools/psp_ge_sim/front.cpp](tools/psp_ge_sim/front.cpp) campaña en PC (título, libro, casa, mausoleo) con `FRENTE=1`
+- [tools/psp_ge_sim/run.sh](tools/psp_ge_sim/run.sh) juego real en PC con un GE por software: píxeles por cuadro e imagen con y sin recorte
+- [platforms/psp/page_fill.h](platforms/psp/page_fill.h) páginas dibujables por franjas y relleno en tiempo libre
+- [platforms/psp/page_lz.h](platforms/psp/page_lz.h) descompresor LZ4 reanudable y formatos de página
+- [platforms/psp/pack_bands.py](platforms/psp/pack_bands.py) convierte los bancos a `.bnd` y los revisa
+- [platforms/psp/page_weights.json](platforms/psp/page_weights.json) fallos por página en las sesiones del 19 y 20 de diciembre
+- [tools/psp_cache_test/run.sh](tools/psp_cache_test/run.sh) prueba en PC la caché real con una consola simulada
 - [platforms/psp/gu_backend.cpp](platforms/psp/gu_backend.cpp)
 - [platforms/psp/gu_world.cpp](platforms/psp/gu_world.cpp)
 - [platforms/psp/input.cpp](platforms/psp/input.cpp)
@@ -1214,6 +1244,11 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/psp/stage_isle.py](platforms/psp/stage_isle.py)
 - [platforms/psp/tree_visibility.h](platforms/psp/tree_visibility.h)
 - [platforms/psp/tree_windows.cpp](platforms/psp/tree_windows.cpp)
+- [platforms/psp/wally_sheets.h](platforms/psp/wally_sheets.h) GENERADO por pack_wally.py: hojas y tamanos de Wally y del avion
+- [platforms/psp/wally_stage.h](platforms/psp/wally_stage.h) Wally en PSP: que hojas tener en RAM y cuales preparar antes
+- [platforms/psp/wally_voices.h](platforms/psp/wally_voices.h) GENERADO por pack_sfx.py: sonidos de Wally y del avion en `fight15.bin`
+- [platforms/psp/plane_voices.h](platforms/psp/plane_voices.h) sonidos del avion comunes a Djimmi y Wally
+- [platforms/psp/pack_wally.py](platforms/psp/pack_wally.py) hojas de PSP de Wally y del avion, a partir de `assets/wally_*`
 - [platforms/psp/weapon_audio.cpp](platforms/psp/weapon_audio.cpp)
 - [platforms/psp/weapon_audio.h](platforms/psp/weapon_audio.h)
 
@@ -1638,13 +1673,12 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [docs/GEMINI.md](docs/GEMINI.md)
 - [docs/PLAN_AVION.md](docs/PLAN_AVION.md)
 
-## R13 · Carga de PSP
+## R13 · Carga de PSP (histórico)
 
 - [loading.cpp](platforms/psp/loading.cpp) anima el reloj durante la lectura.
 - [loading.h](platforms/psp/loading.h) limita la animación al periodo entre listas GU.
 - [pack_hourglass.py](platforms/psp/pack_hourglass.py) convierte los 53 cuadros de la fuente común.
-- [isla1-r13-sha256.txt](installer/manifests/isla1-r13-sha256.txt) verifica los archivos del paquete PSP.
-- [isla1-r14-sha256.txt](installer/manifests/isla1-r14-sha256.txt) verifica el paquete con la protección al calcular el progreso de derrota.
+- [isla1-r13-sha256.txt](installer/manifests/isla1-r13-sha256.txt) y [isla1-r14-sha256.txt](installer/manifests/isla1-r14-sha256.txt) son manifiestos históricos de las entregas `R13`/`R14` (previos a `.bnd`, `devil_hd.bnd`, Beppi en PSP y la reducción de `gu.idx`).
 
 ## Android ARM64
 
@@ -1717,6 +1751,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 
 ## Auditoría de la Isla 1
 
+> Nota: `tools/audit_isle.csv` conserva los umbrales base medidos el 17 de diciembre de 2026 para Isla 1 (sigue ejecutable cuando están presentes las trazas locales en `core/src/tests/traces/`). En conjunto, la suite `cargo test --offline --release --lib` verifica hoy `960` pruebas en Islas 1–3 (`970` en `--example sim_chlvl`).
+
 - `tools/audit_isle.py` ejecuta el replay asistido y compara los estados lógicos de los jefes con las capturas de Steam. Desde la raíz, ejecuta `python tools/audit_isle.py ../sesiones/AAAA-MM-DD/auditoria-isla` con Python 3.10 o posterior y las trazas locales en `core/src/tests/traces/`. Usar una carpeta distinta para conservar cada medición.
 - `tools/audit_isle.csv` fija los mínimos de coincidencias por captura, el tipo de fuente y los totales esperados. Revisar cualquier cambio de referencia contra Steam antes de actualizar la tabla. Los mínimos de proyectiles están en `MIN_LIVE` dentro de `core/src/tests/golden_shots_live.rs`.
 
@@ -1754,6 +1790,10 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `shared/render_clown_fx.h` — memoria del dibujo entre cuadros (`Playback`): efectos sueltos, chispas, humo de helio, vidrios y luces de la feria.
 - `shared/render_clown_fair.h` — la feria con su paralaje, nubes, rueda, semáforo, madera de la vía y letreros.
 - `shared/clown_timing.h` — tiempos y estados que comparten el dibujo y el sonido de Beppi.
+- `shared/render_clown_card.h` — tarjeta de derrota de Beppi: cara, frase y marcas de cada fase.
+- `platforms/psp/pack_clown.py` — rehace las hojas de Beppi para PSP a un texel por píxel, agrupadas por fase, y `clown_sheets.h`.
+- `platforms/psp/clown_sheets.h` — generado: los mismos clips que `clown_atlas.h` y `clown_bg_atlas.h` sobre las hojas de PSP.
+- `platforms/psp/clown_stage.h` — carga de Beppi en PSP y orden en que se preparan sus hojas en cada fase.
 - `platforms/pc/clown_audio.h` — eventos de sonido y bucles del tren de Beppi.
 - `shared/clown_atlas.h` — clips y fotogramas de personajes y proyectiles.
 - `assets/clown_atlas_0.png` — página de personajes y proyectiles.
@@ -1817,14 +1857,21 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 ### baroness
 
 - `tools/pack_baroness_atlas.py` — sprites y fondo.
-- `tools/pack_baroness_audio.py` — música y 26 efectos.
+- `tools/pack_baroness_audio.py` — música y 89 efectos en 34 grupos.
 - `shared/render_baroness.cpp` — capas de la escena e interpolación entre cuadros.
 - `shared/render_baroness_scene.h` — cielo, suelo y primer plano que se desplazan.
 - `shared/render_baroness_castle.h` — castillo, transformación y persecución.
 - `shared/render_baroness_boss.h` — los cinco minijefes y sus restos.
 - `shared/render_baroness_pieces.h` — plataforma, súbditos, proyectiles y efectos.
+- `shared/render_baroness_card.h` — tarjeta de derrota de la Baronesa: cara, frase y marcas de cada minijefe.
 - `shared/baroness_ids.h` — números de piezas y clips que entrega el core.
+- `shared/baroness_art.h` — elige las hojas de la Baronesa: las de PC o las de PSP.
+- `platforms/psp/pack_baroness.py` — rehace las hojas de la Baronesa para PSP: a un texel por píxel, sin lo que tapa otra capa y cortadas en piezas. Escribe `baroness_sheets.h`.
+- `platforms/psp/baroness_sheets.h` — generado: los clips de PC y dónde está cada pieza de cada cuadro.
+- `platforms/psp/baroness_stage.h` — la Baronesa en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
+- `platforms/psp/sheet_store.h` — hojas comprimidas que entran y salen de la RAM durante la pelea, para jefes cuyo banco no cabe entero.
 - `platforms/pc/baroness_audio.h` — voces, ataques y bucles de sonido de la Baronesa.
+- `platforms/pc/baroness_sfx_table.h` — grupos, variantes y volúmenes de la Baronesa.
 - `shared/baroness_atlas.h` — clips y fotogramas de personajes y proyectiles.
 - `assets/baroness_atlas_0.png` — página de personajes y proyectiles.
 - `assets/baroness_atlas_1.png` — página de personajes y proyectiles.
@@ -1897,6 +1944,69 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `assets/audio/sfx_baroness_23.wav` — efecto 23 de baroness.
 - `assets/audio/sfx_baroness_24.wav` — efecto 24 de baroness.
 - `assets/audio/sfx_baroness_25.wav` — efecto 25 de baroness.
+- `assets/audio/sfx_baroness_26.wav` — Baronesa, Clockwork.
+- `assets/audio/sfx_baroness_27.wav` — Baronesa, HeadOpen.
+- `assets/audio/sfx_baroness_28.wav` — Baronesa, HeadClosed.
+- `assets/audio/sfx_baroness_29.wav` — Baronesa, Spin.
+- `assets/audio/sfx_baroness_30.wav` — Baronesa, JawMouth.
+- `assets/audio/sfx_baroness_31.wav` — Baronesa, Flap.
+- `assets/audio/sfx_baroness_32.wav` — Baronesa, Bite.
+- `assets/audio/sfx_baroness_33.wav` — Baronesa, MiniBite.
+- `assets/audio/sfx_baroness_34.wav` — Baronesa, Roll.
+- `assets/audio/sfx_baroness_35.wav` — Baronesa, BeanSpawn.
+- `assets/audio/sfx_baroness_36.wav` — Baronesa, BeanSpawn.
+- `assets/audio/sfx_baroness_37.wav` — Baronesa, BeanSpawn.
+- `assets/audio/sfx_baroness_38.wav` — Baronesa, Land.
+- `assets/audio/sfx_baroness_39.wav` — Baronesa, Land.
+- `assets/audio/sfx_baroness_40.wav` — Baronesa, Land.
+- `assets/audio/sfx_baroness_41.wav` — Baronesa, Angry.
+- `assets/audio/sfx_baroness_42.wav` — Baronesa, Angry.
+- `assets/audio/sfx_baroness_43.wav` — Baronesa, Effort.
+- `assets/audio/sfx_baroness_44.wav` — Baronesa, Effort.
+- `assets/audio/sfx_baroness_45.wav` — Baronesa, Pop.
+- `assets/audio/sfx_baroness_46.wav` — Baronesa, Pop.
+- `assets/audio/sfx_baroness_47.wav` — Baronesa, Pop.
+- `assets/audio/sfx_baroness_48.wav` — Baronesa, Pop.
+- `assets/audio/sfx_baroness_49.wav` — Baronesa, Pop.
+- `assets/audio/sfx_baroness_50.wav` — Baronesa, Pop.
+- `assets/audio/sfx_baroness_51.wav` — Baronesa, Hands.
+- `assets/audio/sfx_baroness_52.wav` — Baronesa, Hands.
+- `assets/audio/sfx_baroness_53.wav` — Baronesa, Hands.
+- `assets/audio/sfx_baroness_54.wav` — Baronesa, LidOpen.
+- `assets/audio/sfx_baroness_55.wav` — Baronesa, LidOpen.
+- `assets/audio/sfx_baroness_56.wav` — Baronesa, LidClose.
+- `assets/audio/sfx_baroness_57.wav` — Baronesa, LidClose.
+- `assets/audio/sfx_baroness_58.wav` — Baronesa, BeanDeath.
+- `assets/audio/sfx_baroness_59.wav` — Baronesa, BeanDeath.
+- `assets/audio/sfx_baroness_60.wav` — Baronesa, BeanDeath.
+- `assets/audio/sfx_baroness_61.wav` — Baronesa, Jump.
+- `assets/audio/sfx_baroness_62.wav` — Baronesa, Jump.
+- `assets/audio/sfx_baroness_63.wav` — Baronesa, Jump.
+- `assets/audio/sfx_baroness_64.wav` — Baronesa, HeadOpen.
+- `assets/audio/sfx_baroness_65.wav` — Baronesa, Spin.
+- `assets/audio/sfx_baroness_66.wav` — Baronesa, Spin.
+- `assets/audio/sfx_baroness_67.wav` — Baronesa, Spin.
+- `assets/audio/sfx_baroness_68.wav` — Baronesa, JawMouth.
+- `assets/audio/sfx_baroness_69.wav` — Baronesa, JawMouth.
+- `assets/audio/sfx_baroness_70.wav` — Baronesa, JawMouth.
+- `assets/audio/sfx_baroness_71.wav` — Baronesa, JawMouth.
+- `assets/audio/sfx_baroness_72.wav` — Baronesa, JawMouth.
+- `assets/audio/sfx_baroness_73.wav` — Baronesa, Flap.
+- `assets/audio/sfx_baroness_74.wav` — Baronesa, Bite.
+- `assets/audio/sfx_baroness_75.wav` — Baronesa, Bite.
+- `assets/audio/sfx_baroness_76.wav` — Baronesa, Bite.
+- `assets/audio/sfx_baroness_77.wav` — Baronesa, Bite.
+- `assets/audio/sfx_baroness_78.wav` — Baronesa, Bite.
+- `assets/audio/sfx_baroness_79.wav` — Baronesa, Bite.
+- `assets/audio/sfx_baroness_80.wav` — Baronesa, Bite.
+- `assets/audio/sfx_baroness_81.wav` — Baronesa, Bite.
+- `assets/audio/sfx_baroness_82.wav` — Baronesa, MiniBite.
+- `assets/audio/sfx_baroness_83.wav` — Baronesa, MiniBite.
+- `assets/audio/sfx_baroness_84.wav` — Baronesa, MiniBite.
+- `assets/audio/sfx_baroness_85.wav` — Baronesa, MiniBite.
+- `assets/audio/sfx_baroness_86.wav` — Baronesa, MiniBite.
+- `assets/audio/sfx_baroness_87.wav` — Baronesa, MiniBite.
+- `assets/audio/sfx_baroness_88.wav` — Baronesa, MiniBite.
 
 ### grim
 
@@ -1904,7 +2014,18 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `shared/render_grim_boss.h` — Grim en sus tres formas, lengua, aliento, lanzallamas y rayos de los ojos.
 - `shared/render_grim_props.h` — nubes, meteoros, anillos, fuegos, bolas, humo y relámpagos.
 - `tools/pack_grim_atlas.py` — sprites y fondo.
-- `tools/pack_grim_audio.py` — música y ocho efectos.
+- `tools/pack_grim_audio.py` — música y 85 efectos de Grim.
+- `platforms/pc/grim_audio.h` — eventos, voces y bucles de Grim.
+- `platforms/pc/grim_sfx_table.h` — grupos, variantes y volúmenes de Grim.
+- `platforms/pc/grim_voices.h` — reproduce en PC los sonidos que pide `grim_audio.h`; PSP tiene los suyos en `fight_audio.cpp`.
+- `shared/render_grim_card.h` — tarjeta de derrota de Grim: cara, frase y marcas de cada fase.
+- `shared/grim_art.h` — elige las hojas de Grim: las de PC o las de PSP.
+- `platforms/psp/pack_grim.py` — rehace las hojas de Grim para PSP a un texel por píxel, cortadas en piezas. Escribe `grim_sheets.h`.
+- `platforms/psp/grim_sheets.h` — generado: los clips de PC y dónde está cada pieza de cada cuadro.
+- `platforms/psp/grim_stage.h` — Grim en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
+- `platforms/psp/stage_sheets.h` — lista de hojas que un jefe pide a `sheet_store.h`, sin repetidas.
+- `platforms/psp/palette_tone.h` — repinta la paleta de una hoja (noche, relámpago) sin llevar otra copia del dibujo.
+- `shared/grim_lightning.h` — contador de relámpagos para sincronizar los truenos.
 - `shared/grim_atlas.h` — clips y fotogramas de personajes y proyectiles.
 - `assets/grim_atlas_0.png` — página de personajes y proyectiles.
 - `assets/grim_atlas_1.png` — página de personajes y proyectiles.
@@ -1967,6 +2088,83 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `assets/audio/sfx_grim_5.wav` — efecto 5 de grim.
 - `assets/audio/sfx_grim_6.wav` — efecto 6 de grim.
 - `assets/audio/sfx_grim_7.wav` — efecto 7 de grim.
+- `assets/audio/sfx_grim_8.wav` — Grim, Dash.
+- `assets/audio/sfx_grim_9.wav` — Grim, Crouch.
+- `assets/audio/sfx_grim_10.wav` — Grim, FireEnd.
+- `assets/audio/sfx_grim_11.wav` — Grim, FireLoop.
+- `assets/audio/sfx_grim_12.wav` — Grim, FireStart.
+- `assets/audio/sfx_grim_13.wav` — Grim, SmokeEnd.
+- `assets/audio/sfx_grim_14.wav` — Grim, SmokeLoop.
+- `assets/audio/sfx_grim_15.wav` — Grim, SmokeStart.
+- `assets/audio/sfx_grim_16.wav` — Grim, Tongue.
+- `assets/audio/sfx_grim_17.wav` — Grim, MeteorFlight.
+- `assets/audio/sfx_grim_18.wav` — Grim, Anticipation.
+- `assets/audio/sfx_grim_19.wav` — Grim, MeteorStart.
+- `assets/audio/sfx_grim_20.wav` — Grim, Wings.
+- `assets/audio/sfx_grim_21.wav` — Grim, EyeIn.
+- `assets/audio/sfx_grim_22.wav` — Grim, EyeOut.
+- `assets/audio/sfx_grim_23.wav` — Grim, TailAttack.
+- `assets/audio/sfx_grim_24.wav` — Grim, Death.
+- `assets/audio/sfx_grim_25.wav` — Grim, Torch.
+- `assets/audio/sfx_grim_26.wav` — Grim, ContinueTorch.
+- `assets/audio/sfx_grim_27.wav` — Grim, TorchEnd.
+- `assets/audio/sfx_grim_28.wav` — Grim, WarningTwo.
+- `assets/audio/sfx_grim_29.wav` — Grim, WarningOne.
+- `assets/audio/sfx_grim_30.wav` — Grim, Thunder.
+- `assets/audio/sfx_grim_31.wav` — Grim, Meteor.
+- `assets/audio/sfx_grim_32.wav` — Grim, Meteor.
+- `assets/audio/sfx_grim_33.wav` — Grim, Meteor.
+- `assets/audio/sfx_grim_34.wav` — Grim, Ring.
+- `assets/audio/sfx_grim_35.wav` — Grim, Ring.
+- `assets/audio/sfx_grim_36.wav` — Grim, Ring.
+- `assets/audio/sfx_grim_37.wav` — Grim, Ring.
+- `assets/audio/sfx_grim_38.wav` — Grim, Ring.
+- `assets/audio/sfx_grim_39.wav` — Grim, Ring.
+- `assets/audio/sfx_grim_40.wav` — Grim, Ring.
+- `assets/audio/sfx_grim_41.wav` — Grim, Ring.
+- `assets/audio/sfx_grim_42.wav` — Grim, Jump.
+- `assets/audio/sfx_grim_43.wav` — Grim, Jump.
+- `assets/audio/sfx_grim_44.wav` — Grim, Jump.
+- `assets/audio/sfx_grim_45.wav` — Grim, Jump.
+- `assets/audio/sfx_grim_46.wav` — Grim, Jump.
+- `assets/audio/sfx_grim_47.wav` — Grim, Jump.
+- `assets/audio/sfx_grim_48.wav` — Grim, Jump.
+- `assets/audio/sfx_grim_49.wav` — Grim, Jump.
+- `assets/audio/sfx_grim_50.wav` — Grim, Jump.
+- `assets/audio/sfx_grim_51.wav` — Grim, Jump.
+- `assets/audio/sfx_grim_52.wav` — Grim, Jump.
+- `assets/audio/sfx_grim_53.wav` — Grim, Head.
+- `assets/audio/sfx_grim_54.wav` — Grim, Head.
+- `assets/audio/sfx_grim_55.wav` — Grim, Burst.
+- `assets/audio/sfx_grim_56.wav` — Grim, Burst.
+- `assets/audio/sfx_grim_57.wav` — Grim, Crouch.
+- `assets/audio/sfx_grim_58.wav` — Grim, Crouch.
+- `assets/audio/sfx_grim_59.wav` — Grim, Crouch.
+- `assets/audio/sfx_grim_60.wav` — Grim, Crouch.
+- `assets/audio/sfx_grim_61.wav` — Grim, Crouch.
+- `assets/audio/sfx_grim_62.wav` — Grim, Crouch.
+- `assets/audio/sfx_grim_63.wav` — Grim, Crouch.
+- `assets/audio/sfx_grim_64.wav` — Grim, Crouch.
+- `assets/audio/sfx_grim_65.wav` — Grim, Crouch.
+- `assets/audio/sfx_grim_66.wav` — Grim, MeteorStart.
+- `assets/audio/sfx_grim_67.wav` — Grim, MeteorStart.
+- `assets/audio/sfx_grim_68.wav` — Grim, MeteorStart.
+- `assets/audio/sfx_grim_69.wav` — Grim, Torch.
+- `assets/audio/sfx_grim_70.wav` — Grim, ContinueTorch.
+- `assets/audio/sfx_grim_71.wav` — Grim, ContinueTorch.
+- `assets/audio/sfx_grim_72.wav` — Grim, TorchEnd.
+- `assets/audio/sfx_grim_73.wav` — Grim, TorchEnd.
+- `assets/audio/sfx_grim_74.wav` — Grim, WarningTwo.
+- `assets/audio/sfx_grim_75.wav` — Grim, WarningTwo.
+- `assets/audio/sfx_grim_76.wav` — Grim, WarningOne.
+- `assets/audio/sfx_grim_77.wav` — Grim, WarningOne.
+- `assets/audio/sfx_grim_78.wav` — Grim, Thunder.
+- `assets/audio/sfx_grim_79.wav` — Grim, Thunder.
+- `assets/audio/sfx_grim_80.wav` — Grim, Thunder.
+- `assets/audio/sfx_grim_81.wav` — Grim, Thunder.
+- `assets/audio/sfx_grim_82.wav` — Grim, Thunder.
+- `assets/audio/sfx_grim_83.wav` — Grim, Thunder.
+- `assets/audio/sfx_grim_84.wav` — Grim, Thunder.
 
 ### djimmi
 
@@ -1975,9 +2173,20 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `shared/render_djimmi_props.h` — columnas, sarcófago, pirámides, rayos, sombrero, proyectiles y sus efectos.
 - `shared/render_djimmi_masks.h` — el espacio que se ve por los huecos y el borde difuminado del sarcófago (las máscaras de Unity).
 - `platforms/pc/jpeg_loop.{h,cpp}` — fondo animado de pantalla completa en JPEG, decodificado en un hilo mientras se juega.
+- `shared/render_djimmi_card.h` — tarjeta de derrota de Djimmi: cara, frase y marcas de cada fase.
+- `platforms/psp/pack_djimmi.py` — rehace las hojas de Djimmi para PSP, ordenadas por fase. Escribe `djimmi.bnd`, `djimmi_super.bnd`, `djimmi.tab` y `djimmi_sheets.h`.
+- `platforms/psp/pack_djimmi_dunes.py` — el desierto de Djimmi en DXT (`djimmi_dunes.bin`).
+- `platforms/psp/djimmi_sheets.h` — generado: páginas, escalas y sombras de Djimmi en PSP.
+- `platforms/psp/djimmi_stage.h` — Djimmi en PSP: carga, cambio de fase y qué hojas descomprimir en cada momento.
+- `platforms/psp/djimmi_voices.h` — generado por `pack_sfx.py`: sonidos de Djimmi y del avión en `fight14.bin`.
+- `platforms/psp/dune_film.h` — lee el desierto de la tarjeta en bucle, unos cuadros por delante.
+- `platforms/psp/phase_bank.h` — hojas de un jefe por turnos: lo fijo más dos sitios que se alternan entre fases.
+- `platforms/psp/phase_plan.h` — qué hojas van en cada fase; lo usan `phase_bank.h` y el jefe.
 - `tools/pack_djimmi_atlas.py` — sprites por fase y fondo.
 - `tools/pack_djimmi_dunes.py` — los 288 cuadros del desierto.
-- `tools/pack_djimmi_audio.py` — música y ocho efectos.
+- `tools/pack_djimmi_audio.py` — música y 96 efectos de Djimmi.
+- `platforms/pc/djimmi_audio.h` — eventos, voces y bucles de Djimmi.
+- `platforms/pc/djimmi_sfx_table.h` — grupos, variantes y volúmenes de Djimmi.
 - `shared/djimmi_atlas.h` — clips, fotogramas, grupos por fase y huecos.
 - `assets/djimmi_atlas_{0..52}.qoi` — páginas de personajes y proyectiles, por fase.
 - `shared/djimmi_bg_atlas.h` — clips y fotogramas de escenario.
@@ -1992,6 +2201,94 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `assets/audio/sfx_djimmi_5.wav` — efecto 5 de djimmi.
 - `assets/audio/sfx_djimmi_6.wav` — efecto 6 de djimmi.
 - `assets/audio/sfx_djimmi_7.wav` — efecto 7 de djimmi.
+- `assets/audio/sfx_djimmi_8.wav` — Djimmi, Entrance.
+- `assets/audio/sfx_djimmi_9.wav` — Djimmi, PillarCrack.
+- `assets/audio/sfx_djimmi_10.wav` — Djimmi, PillarBreak.
+- `assets/audio/sfx_djimmi_11.wav` — Djimmi, PillarHum.
+- `assets/audio/sfx_djimmi_12.wav` — Djimmi, PuppetExit.
+- `assets/audio/sfx_djimmi_13.wav` — Djimmi, Run.
+- `assets/audio/sfx_djimmi_14.wav` — Djimmi, Return.
+- `assets/audio/sfx_djimmi_15.wav` — Djimmi, TombOut.
+- `assets/audio/sfx_djimmi_16.wav` — Djimmi, Eye.
+- `assets/audio/sfx_djimmi_17.wav` — Djimmi, SkullShot.
+- `assets/audio/sfx_djimmi_18.wav` — Djimmi, Intake.
+- `assets/audio/sfx_djimmi_19.wav` — Djimmi, Effort.
+- `assets/audio/sfx_djimmi_20.wav` — Djimmi, Excited.
+- `assets/audio/sfx_djimmi_21.wav` — Djimmi, Laugh.
+- `assets/audio/sfx_djimmi_22.wav` — Djimmi, Meditate.
+- `assets/audio/sfx_djimmi_23.wav` — Djimmi, GiantVoice.
+- `assets/audio/sfx_djimmi_24.wav` — Djimmi, Escape.
+- `assets/audio/sfx_djimmi_25.wav` — Djimmi, Magic.
+- `assets/audio/sfx_djimmi_26.wav` — Djimmi, QuietMagic.
+- `assets/audio/sfx_djimmi_27.wav` — Djimmi, MagicEnd.
+- `assets/audio/sfx_djimmi_28.wav` — Djimmi, QuietEnd.
+- `assets/audio/sfx_djimmi_29.wav` — Djimmi, MummyDeath.
+- `assets/audio/sfx_djimmi_30.wav` — Djimmi, GoopIn.
+- `assets/audio/sfx_djimmi_31.wav` — Djimmi, GoopAttack.
+- `assets/audio/sfx_djimmi_32.wav` — Djimmi, GoopOut.
+- `assets/audio/sfx_djimmi_33.wav` — Djimmi, Mind.
+- `assets/audio/sfx_djimmi_34.wav` — Djimmi, SwordSpawn.
+- `assets/audio/sfx_djimmi_35.wav` — Djimmi, Scarab.
+- `assets/audio/sfx_djimmi_36.wav` — Djimmi, Echo.
+- `assets/audio/sfx_djimmi_37.wav` — Djimmi, GoopPre.
+- `assets/audio/sfx_djimmi_38.wav` — Djimmi, PuppetShot.
+- `assets/audio/sfx_djimmi_39.wav` — Djimmi, Disappear.
+- `assets/audio/sfx_djimmi_40.wav` — Djimmi, TinyDeath.
+- `assets/audio/sfx_djimmi_41.wav` — Djimmi, Mobile.
+- `assets/audio/sfx_djimmi_42.wav` — Djimmi, TinyIn.
+- `assets/audio/sfx_djimmi_43.wav` — Djimmi, Dance.
+- `assets/audio/sfx_djimmi_44.wav` — Djimmi, TinyShot.
+- `assets/audio/sfx_djimmi_45.wav` — Djimmi, Warning.
+- `assets/audio/sfx_djimmi_46.wav` — Djimmi, Sword.
+- `assets/audio/sfx_djimmi_47.wav` — Djimmi, Sword.
+- `assets/audio/sfx_djimmi_48.wav` — Djimmi, Mummy.
+- `assets/audio/sfx_djimmi_49.wav` — Djimmi, Mummy.
+- `assets/audio/sfx_djimmi_50.wav` — Djimmi, Mummy.
+- `assets/audio/sfx_djimmi_51.wav` — Djimmi, Mummy.
+- `assets/audio/sfx_djimmi_52.wav` — Djimmi, Mummy.
+- `assets/audio/sfx_djimmi_53.wav` — Djimmi, Mummy.
+- `assets/audio/sfx_djimmi_54.wav` — Djimmi, Mummy.
+- `assets/audio/sfx_djimmi_55.wav` — Djimmi, Mummy.
+- `assets/audio/sfx_djimmi_56.wav` — Djimmi, Pyramid.
+- `assets/audio/sfx_djimmi_57.wav` — Djimmi, Pyramid.
+- `assets/audio/sfx_djimmi_58.wav` — Djimmi, Run.
+- `assets/audio/sfx_djimmi_59.wav` — Djimmi, Run.
+- `assets/audio/sfx_djimmi_60.wav` — Djimmi, Run.
+- `assets/audio/sfx_djimmi_61.wav` — Djimmi, Run.
+- `assets/audio/sfx_djimmi_62.wav` — Djimmi, SkullShot.
+- `assets/audio/sfx_djimmi_63.wav` — Djimmi, SkullShot.
+- `assets/audio/sfx_djimmi_64.wav` — Djimmi, Effort.
+- `assets/audio/sfx_djimmi_65.wav` — Djimmi, Excited.
+- `assets/audio/sfx_djimmi_66.wav` — Djimmi, Laugh.
+- `assets/audio/sfx_djimmi_67.wav` — Djimmi, Laugh.
+- `assets/audio/sfx_djimmi_68.wav` — Djimmi, Laugh.
+- `assets/audio/sfx_djimmi_69.wav` — Djimmi, Meditate.
+- `assets/audio/sfx_djimmi_70.wav` — Djimmi, MummyDeath.
+- `assets/audio/sfx_djimmi_71.wav` — Djimmi, MummyDeath.
+- `assets/audio/sfx_djimmi_72.wav` — Djimmi, MummyDeath.
+- `assets/audio/sfx_djimmi_73.wav` — Djimmi, MummyDeath.
+- `assets/audio/sfx_djimmi_74.wav` — Djimmi, MummyDeath.
+- `assets/audio/sfx_djimmi_75.wav` — Djimmi, MummyDeath.
+- `assets/audio/sfx_djimmi_76.wav` — Djimmi, MummyDeath.
+- `assets/audio/sfx_djimmi_77.wav` — Djimmi, MummyDeath.
+- `assets/audio/sfx_djimmi_78.wav` — Djimmi, MummyDeath.
+- `assets/audio/sfx_djimmi_79.wav` — Djimmi, GoopAttack.
+- `assets/audio/sfx_djimmi_80.wav` — Djimmi, GoopAttack.
+- `assets/audio/sfx_djimmi_81.wav` — Djimmi, GoopAttack.
+- `assets/audio/sfx_djimmi_82.wav` — Djimmi, Mind.
+- `assets/audio/sfx_djimmi_83.wav` — Djimmi, SwordSpawn.
+- `assets/audio/sfx_djimmi_84.wav` — Djimmi, SwordSpawn.
+- `assets/audio/sfx_djimmi_85.wav` — Djimmi, SwordSpawn.
+- `assets/audio/sfx_djimmi_86.wav` — Djimmi, Echo.
+- `assets/audio/sfx_djimmi_87.wav` — Djimmi, GoopPre.
+- `assets/audio/sfx_djimmi_88.wav` — Djimmi, GoopPre.
+- `assets/audio/sfx_djimmi_89.wav` — Djimmi, GoopPre.
+- `assets/audio/sfx_djimmi_90.wav` — Djimmi, GoopPre.
+- `assets/audio/sfx_djimmi_91.wav` — Djimmi, Dance.
+- `assets/audio/sfx_djimmi_92.wav` — Djimmi, TinyShot.
+- `assets/audio/sfx_djimmi_93.wav` — Djimmi, bucle de pirámide en reserva.
+- `assets/audio/sfx_djimmi_94.wav` — Djimmi, voz de señuelo 1 en reserva.
+- `assets/audio/sfx_djimmi_95.wav` — Djimmi, voz de señuelo 2 en reserva.
 
 ### bee
 
@@ -2000,6 +2297,704 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `shared/render_bee_boss.h` — policía, reina, cadena, transformación, hechizos, proyectiles y efectos.
 - `shared/render_bee_plane.h` — la reina hecha avión: vuelo, motores, sierras y muerte.
 - `tools/pack_bee_atlas.py` — personajes por fase y fondo (con las dos pasadas de `mat_honey`).
+- `tools/pack_bee_audio.py` — música y 163 efectos de Rumor Honeybottoms.
+- `platforms/pc/bee_audio.h` — eventos, voces y bucles de la abeja.
+- `platforms/pc/bee_sfx_table.h` — grupos, variantes y volúmenes de la abeja.
+- `shared/bee_timing.h` — tiempos y estados comunes del dibujo y el sonido de la abeja; cuándo cae cada gotera y cuándo parpadea el avión.
+- `assets/audio/bgm_bee.wav` — Honeycomb Herald.
+- `assets/audio/sfx_bee_0.wav` — Abeja, GruntDeath.
+- `assets/audio/sfx_bee_1.wav` — Abeja, GuardAttack.
+- `assets/audio/sfx_bee_2.wav` — Abeja, BombExplode.
+- `assets/audio/sfx_bee_3.wav` — Abeja, BombWarning.
+- `assets/audio/sfx_bee_4.wav` — Abeja, GuardLeave.
+- `assets/audio/sfx_bee_5.wav` — Abeja, Honey.
+- `assets/audio/sfx_bee_6.wav` — Abeja, Ascend.
+- `assets/audio/sfx_bee_7.wav` — Abeja, Descend.
+- `assets/audio/sfx_bee_8.wav` — Abeja, Spit.
+- `assets/audio/sfx_bee_9.wav` — Abeja, SpitStart.
+- `assets/audio/sfx_bee_10.wav` — Abeja, Cutlery.
+- `assets/audio/sfx_bee_11.wav` — Abeja, Snap.
+- `assets/audio/sfx_bee_12.wav` — Abeja, DeathStart.
+- `assets/audio/sfx_bee_13.wav` — Abeja, PlaneDeath.
+- `assets/audio/sfx_bee_14.wav` — Abeja, DeathHead.
+- `assets/audio/sfx_bee_15.wav` — Abeja, FlyDown.
+- `assets/audio/sfx_bee_16.wav` — Abeja, Pylon.
+- `assets/audio/sfx_bee_17.wav` — Abeja, SawStart.
+- `assets/audio/sfx_bee_18.wav` — Abeja, SawLoop.
+- `assets/audio/sfx_bee_19.wav` — Abeja, SawEnd.
+- `assets/audio/sfx_bee_20.wav` — Abeja, Antic.
+- `assets/audio/sfx_bee_21.wav` — Abeja, Cast.
+- `assets/audio/sfx_bee_22.wav` — Abeja, Toss.
+- `assets/audio/sfx_bee_23.wav` — Abeja, AttackStart.
+- `assets/audio/sfx_bee_24.wav` — Abeja, AttackLoop.
+- `assets/audio/sfx_bee_25.wav` — Abeja, AttackEnd.
+- `assets/audio/sfx_bee_26.wav` — Abeja, GuardFly.
+- `assets/audio/sfx_bee_27.wav` — Abeja, GuardSpawn.
+- `assets/audio/sfx_bee_28.wav` — Abeja, GuardDeath.
+- `assets/audio/sfx_bee_29.wav` — Abeja, IntroVocal.
+- `assets/audio/sfx_bee_30.wav` — Abeja, AscendVoice.
+- `assets/audio/sfx_bee_31.wav` — Abeja, Warning.
+- `assets/audio/sfx_bee_32.wav` — Abeja, SpitDelay.
+- `assets/audio/sfx_bee_33.wav` — Abeja, TriangleLoop.
+- `assets/audio/sfx_bee_34.wav` — Abeja, FollowerLoop.
+- `assets/audio/sfx_bee_35.wav` — Abeja, Shake.
+- `assets/audio/sfx_bee_36.wav` — Abeja, TriangleShoot.
+- `assets/audio/sfx_bee_37.wav` — Abeja, TriangleSpawn.
+- `assets/audio/sfx_bee_38.wav` — Abeja, BulletTurn.
+- `assets/audio/sfx_bee_39.wav` — Abeja, SawContinue.
+- `assets/audio/sfx_bee_40.wav` — Abeja, PlaneIdle.
+- `assets/audio/sfx_bee_41.wav` — Abeja, GruntDeath.
+- `assets/audio/sfx_bee_42.wav` — Abeja, GruntDeath.
+- `assets/audio/sfx_bee_43.wav` — Abeja, GruntDeath.
+- `assets/audio/sfx_bee_44.wav` — Abeja, GuardAttack.
+- `assets/audio/sfx_bee_45.wav` — Abeja, GuardAttack.
+- `assets/audio/sfx_bee_46.wav` — Abeja, GuardAttack.
+- `assets/audio/sfx_bee_47.wav` — Abeja, BombExplode.
+- `assets/audio/sfx_bee_48.wav` — Abeja, BombExplode.
+- `assets/audio/sfx_bee_49.wav` — Abeja, BombExplode.
+- `assets/audio/sfx_bee_50.wav` — Abeja, GuardLeave.
+- `assets/audio/sfx_bee_51.wav` — Abeja, GuardLeave.
+- `assets/audio/sfx_bee_52.wav` — Abeja, GuardLeave.
+- `assets/audio/sfx_bee_53.wav` — Abeja, Honey.
+- `assets/audio/sfx_bee_54.wav` — Abeja, Honey.
+- `assets/audio/sfx_bee_55.wav` — Abeja, Honey.
+- `assets/audio/sfx_bee_56.wav` — Abeja, Honey.
+- `assets/audio/sfx_bee_57.wav` — Abeja, Honey.
+- `assets/audio/sfx_bee_58.wav` — Abeja, Honey.
+- `assets/audio/sfx_bee_59.wav` — Abeja, Honey.
+- `assets/audio/sfx_bee_60.wav` — Abeja, Honey.
+- `assets/audio/sfx_bee_61.wav` — Abeja, Honey.
+- `assets/audio/sfx_bee_62.wav` — Abeja, Honey.
+- `assets/audio/sfx_bee_63.wav` — Abeja, Ascend.
+- `assets/audio/sfx_bee_64.wav` — Abeja, Ascend.
+- `assets/audio/sfx_bee_65.wav` — Abeja, Ascend.
+- `assets/audio/sfx_bee_66.wav` — Abeja, Descend.
+- `assets/audio/sfx_bee_67.wav` — Abeja, Descend.
+- `assets/audio/sfx_bee_68.wav` — Abeja, Descend.
+- `assets/audio/sfx_bee_69.wav` — Abeja, Spit.
+- `assets/audio/sfx_bee_70.wav` — Abeja, Spit.
+- `assets/audio/sfx_bee_71.wav` — Abeja, Spit.
+- `assets/audio/sfx_bee_72.wav` — Abeja, SpitStart.
+- `assets/audio/sfx_bee_73.wav` — Abeja, SpitStart.
+- `assets/audio/sfx_bee_74.wav` — Abeja, SpitStart.
+- `assets/audio/sfx_bee_75.wav` — Abeja, Cutlery.
+- `assets/audio/sfx_bee_76.wav` — Abeja, Cutlery.
+- `assets/audio/sfx_bee_77.wav` — Abeja, Cutlery.
+- `assets/audio/sfx_bee_78.wav` — Abeja, PlaneDeath.
+- `assets/audio/sfx_bee_79.wav` — Abeja, PlaneDeath.
+- `assets/audio/sfx_bee_80.wav` — Abeja, PlaneDeath.
+- `assets/audio/sfx_bee_81.wav` — Abeja, PlaneDeath.
+- `assets/audio/sfx_bee_82.wav` — Abeja, PlaneDeath.
+- `assets/audio/sfx_bee_83.wav` — Abeja, PlaneDeath.
+- `assets/audio/sfx_bee_84.wav` — Abeja, PlaneDeath.
+- `assets/audio/sfx_bee_85.wav` — Abeja, PlaneDeath.
+- `assets/audio/sfx_bee_86.wav` — Abeja, PlaneDeath.
+- `assets/audio/sfx_bee_87.wav` — Abeja, PlaneDeath.
+- `assets/audio/sfx_bee_88.wav` — Abeja, PlaneDeath.
+- `assets/audio/sfx_bee_89.wav` — Abeja, DeathHead.
+- `assets/audio/sfx_bee_90.wav` — Abeja, DeathHead.
+- `assets/audio/sfx_bee_91.wav` — Abeja, DeathHead.
+- `assets/audio/sfx_bee_92.wav` — Abeja, DeathHead.
+- `assets/audio/sfx_bee_93.wav` — Abeja, DeathHead.
+- `assets/audio/sfx_bee_94.wav` — Abeja, DeathHead.
+- `assets/audio/sfx_bee_95.wav` — Abeja, DeathHead.
+- `assets/audio/sfx_bee_96.wav` — Abeja, DeathHead.
+- `assets/audio/sfx_bee_97.wav` — Abeja, DeathHead.
+- `assets/audio/sfx_bee_98.wav` — Abeja, DeathHead.
+- `assets/audio/sfx_bee_99.wav` — Abeja, DeathHead.
+- `assets/audio/sfx_bee_100.wav` — Abeja, Pylon.
+- `assets/audio/sfx_bee_101.wav` — Abeja, Pylon.
+- `assets/audio/sfx_bee_102.wav` — Abeja, Pylon.
+- `assets/audio/sfx_bee_103.wav` — Abeja, Antic.
+- `assets/audio/sfx_bee_104.wav` — Abeja, Antic.
+- `assets/audio/sfx_bee_105.wav` — Abeja, Antic.
+- `assets/audio/sfx_bee_106.wav` — Abeja, Antic.
+- `assets/audio/sfx_bee_107.wav` — Abeja, Antic.
+- `assets/audio/sfx_bee_108.wav` — Abeja, AttackStart.
+- `assets/audio/sfx_bee_109.wav` — Abeja, AttackStart.
+- `assets/audio/sfx_bee_110.wav` — Abeja, AttackStart.
+- `assets/audio/sfx_bee_111.wav` — Abeja, AttackStart.
+- `assets/audio/sfx_bee_112.wav` — Abeja, AttackStart.
+- `assets/audio/sfx_bee_113.wav` — Abeja, AttackLoop.
+- `assets/audio/sfx_bee_114.wav` — Abeja, AttackLoop.
+- `assets/audio/sfx_bee_115.wav` — Abeja, AttackEnd.
+- `assets/audio/sfx_bee_116.wav` — Abeja, AttackEnd.
+- `assets/audio/sfx_bee_117.wav` — Abeja, AttackEnd.
+- `assets/audio/sfx_bee_118.wav` — Abeja, AttackEnd.
+- `assets/audio/sfx_bee_119.wav` — Abeja, AttackEnd.
+- `assets/audio/sfx_bee_120.wav` — Abeja, GuardDeath.
+- `assets/audio/sfx_bee_121.wav` — Abeja, GuardDeath.
+- `assets/audio/sfx_bee_122.wav` — Abeja, GuardDeath.
+- `assets/audio/sfx_bee_123.wav` — Abeja, GuardDeath.
+- `assets/audio/sfx_bee_124.wav` — Abeja, GuardDeath.
+- `assets/audio/sfx_bee_125.wav` — Abeja, AscendVoice.
+- `assets/audio/sfx_bee_126.wav` — Abeja, AscendVoice.
+- `assets/audio/sfx_bee_127.wav` — Abeja, AscendVoice.
+- `assets/audio/sfx_bee_128.wav` — Abeja, Warning.
+- `assets/audio/sfx_bee_129.wav` — Abeja, Warning.
+- `assets/audio/sfx_bee_130.wav` — Abeja, Warning.
+- `assets/audio/sfx_bee_131.wav` — Abeja, SpitDelay.
+- `assets/audio/sfx_bee_132.wav` — Abeja, SpitDelay.
+- `assets/audio/sfx_bee_133.wav` — Abeja, FollowerLoop.
+- `assets/audio/sfx_bee_134.wav` — Abeja, TriangleShoot.
+- `assets/audio/sfx_bee_135.wav` — Abeja, TriangleShoot.
+- `assets/audio/sfx_bee_136.wav` — Abeja, TriangleShoot.
+- `assets/audio/sfx_bee_137.wav` — Abeja, TriangleShoot.
+- `assets/audio/sfx_bee_138.wav` — Abeja, TriangleShoot.
+- `assets/audio/sfx_bee_139.wav` — Abeja, TriangleSpawn.
+- `assets/audio/sfx_bee_140.wav` — Abeja, TriangleSpawn.
+- `assets/audio/sfx_bee_141.wav` — Abeja, TriangleSpawn.
+- `assets/audio/sfx_bee_142.wav` — Abeja, BulletTurn.
+- `assets/audio/sfx_bee_143.wav` — Abeja, BulletTurn.
+- `assets/audio/sfx_bee_144.wav` — Abeja, BulletTurn.
+- `assets/audio/sfx_bee_145.wav` — Abeja, sfx_bee_airplane_death en reserva.
+- `assets/audio/sfx_bee_146.wav` — Abeja, sfx_level_bee_airplane_pylon_01 en reserva.
+- `assets/audio/sfx_bee_147.wav` — Abeja, sfx_level_bee_airplane_pylon_02 en reserva.
+- `assets/audio/sfx_bee_148.wav` — Abeja, sfx_level_bee_airplane_pylon_03 en reserva.
+- `assets/audio/sfx_bee_149.wav` — Abeja, sfx_level_bee_airplane_pylon_04 en reserva.
+- `assets/audio/sfx_bee_150.wav` — Abeja, sfx_level_bee_airplane_pylon_05 en reserva.
+- `assets/audio/sfx_bee_151.wav` — Abeja, sfx_level_bee_airplane_pylon_06 en reserva.
+- `assets/audio/sfx_bee_152.wav` — Abeja, sfx_level_bee_queen_spell_fly_down_01 en reserva.
+- `assets/audio/sfx_bee_153.wav` — Abeja, sfx_level_bee_queen_spell_start_01 en reserva.
+- `assets/audio/sfx_bee_154.wav` — Abeja, sfx_level_bee_queen_spell_start_02 en reserva.
+- `assets/audio/sfx_bee_155.wav` — Abeja, sfx_level_bee_queen_spell_start_03 en reserva.
+- `assets/audio/sfx_bee_156.wav` — Abeja, sfx_level_bee_queen_spell_start_04 en reserva.
+- `assets/audio/sfx_bee_157.wav` — Abeja, sfx_level_bee_queen_spell_start_05 en reserva.
+- `assets/audio/sfx_bee_158.wav` — Abeja, sfx_level_bee_queen_spell_start_06 en reserva.
+- `assets/audio/sfx_bee_159.wav` — Abeja, sfx_level_bee_spell_warning_shake_vocal_01 en reserva.
+- `assets/audio/sfx_bee_160.wav` — Abeja, sfx_level_bee_spell_warning_shake_vocal_02 en reserva.
+- `assets/audio/sfx_bee_161.wav` — Abeja, sfx_level_bee_spell_warning_shake_vocal_03 en reserva.
+- `assets/audio/sfx_bee_162.wav` — Abeja, sfx_level_bee_spell_warning_shake_vocal_04 en reserva.
+- `tools/pack_isle3_boss_audio.py` — empaqueta audio de seis jefes de Isla 3.
+- `tools/isle3_boss_sounds.json` — fuentes y volúmenes de las seis escenas de Unity.
+- `platforms/pc/isle3_boss_sfx.h` — tabla generada de eventos, tomas y niveles de volumen.
+- `platforms/pc/isle3_boss_audio.h` — sincroniza las vistas de seis jefes de Isla 3 con el mezclador.
+- `assets/audio/sfx_pirate_0.wav` — sfx_pirate_laugh 1.
+- `assets/audio/sfx_pirate_1.wav` — sfx_pirate_laugh_alt.
+- `assets/audio/sfx_pirate_2.wav` — sfx_pirate_whistle.
+- `assets/audio/sfx_pirate_3.wav` — sfx_pirate_barrel_drop_attack.
+- `assets/audio/sfx_pirate_4.wav` — sfx_pirate_shark_attack.
+- `assets/audio/sfx_pirate_5.wav` — sfx_pirate_shark_exit_normal_loop.
+- `assets/audio/sfx_pirate_6.wav` — sfx_pirate_squid_attack_loop.
+- `assets/audio/sfx_pirate_7.wav` — sfx_pirate_squid_attack_pop.
+- `assets/audio/sfx_pirate_8.wav` — sfx_pirate_squid_blackout_screen.
+- `assets/audio/sfx_pirate_9.wav` — sfx_pirate_squid_death.
+- `assets/audio/sfx_pirate_10.wav` — sfx_pirate_squid_enter.
+- `assets/audio/sfx_pirate_11.wav` — sfx_pirate_squid_exit.
+- `assets/audio/sfx_pirate_12.wav` — sfx_pirate_boat_uvula_shoot_01.
+- `assets/audio/sfx_pirate_13.wav` — sfx_pirate_boat_uvula_shoot_02.
+- `assets/audio/sfx_pirate_14.wav` — sfx_pirate_boat_uvula_shoot_03.
+- `assets/audio/sfx_pirate_15.wav` — sfx_pirate_boat_uvula_shoot_04.
+- `assets/audio/sfx_pirate_16.wav` — sfx_pirate_boat_beam_fire.
+- `assets/audio/sfx_pirate_17.wav` — sfx_pirate_boat_cannon_chew.
+- `assets/audio/sfx_pirate_18.wav` — sfx_pirate_boat_cannon_fire.
+- `assets/audio/sfx_pirate_19.wav` — sfx_pirate_boat_jaws_snap.
+- `assets/audio/sfx_pirate_20.wav` — sfx_pirate_dogfish_death_flap.
+- `assets/audio/sfx_pirate_21.wav` — sfx_pirate_dogfish_death_poof_01.
+- `assets/audio/sfx_pirate_22.wav` — sfx_pirate_dogfish_death_poof_02.
+- `assets/audio/sfx_pirate_23.wav` — sfx_pirate_dogfish_jump.
+- `assets/audio/sfx_pirate_24.wav` — sfx_pirate_dogfish_slide.
+- `assets/audio/sfx_pirate_25.wav` — sfx_pirate_fall_death.
+- `assets/audio/sfx_pirate_26.wav` — sfx_pirate_gun_end.
+- `assets/audio/sfx_pirate_27.wav` — sfx_pirate_gun_shoot_01.
+- `assets/audio/sfx_pirate_28.wav` — sfx_pirate_gun_shoot_02.
+- `assets/audio/sfx_pirate_29.wav` — sfx_pirate_gun_shoot_03.
+- `assets/audio/sfx_pirate_30.wav` — sfx_pirate_gun_shoot_04.
+- `assets/audio/sfx_pirate_31.wav` — sfx_pirate_gun_start.
+- `assets/audio/sfx_pirate_32.wav` — sfx_pirate_boat_transform.
+- `assets/audio/sfx_pirate_33.wav` — sfx_pirate_periscope_warning.
+- `assets/audio/sfx_pirate_34.wav` — sfx_level_pirate_shark_warning.
+- `assets/audio/sfx_pirate_35.wav` — sfx_pirate_pirate_foot.
+- `assets/audio/bgm_pirate.wav` — música de pirate.
+- `assets/audio/sfx_mouse_0.wav` — sfx_level_mouse_can_intro.
+- `assets/audio/sfx_mouse_1.wav` — sfx_level_mouse_can_cannon_shoot.
+- `assets/audio/sfx_mouse_2.wav` — sfx_level_mouse_can_cannon_end.
+- `assets/audio/sfx_mouse_3.wav` — sfx_level_mouse_can_catapult.
+- `assets/audio/sfx_mouse_4.wav` — sfx_level_mouse_can_catapult_glug_01.
+- `assets/audio/sfx_mouse_5.wav` — sfx_level_mouse_can_catapult_glug_02.
+- `assets/audio/sfx_mouse_6.wav` — sfx_level_mouse_can_dash_start.
+- `assets/audio/sfx_mouse_7.wav` — sfx_level_mouse_can_dash_loop.
+- `assets/audio/sfx_mouse_8.wav` — sfx_level_mouse_can_dash_stop_01.
+- `assets/audio/sfx_mouse_9.wav` — sfx_level_mouse_can_dash_stop_02.
+- `assets/audio/sfx_mouse_10.wav` — sfx_level_mouse_can_dash_end.
+- `assets/audio/sfx_mouse_11.wav` — sfx_level_mouse_can_explode.
+- `assets/audio/sfx_mouse_12.wav` — sfx_level_mouse_can_explode_pre.
+- `assets/audio/sfx_mouse_13.wav` — sfx_level_mouse_can_roman_candle.
+- `assets/audio/sfx_mouse_14.wav` — sfx_level_mouse_can_springboard_land_01.
+- `assets/audio/sfx_mouse_15.wav` — sfx_level_mouse_can_springboard_land_02.
+- `assets/audio/sfx_mouse_16.wav` — sfx_level_mouse_can_springboard_shoot.
+- `assets/audio/sfx_mouse_17.wav` — sfx_level_mouse_cannon_bomb_explode_01.
+- `assets/audio/sfx_mouse_18.wav` — sfx_level_mouse_cannon_bomb_explode_02.
+- `assets/audio/sfx_mouse_19.wav` — sfx_level_mouse_cannon_bomb_explode_03.
+- `assets/audio/sfx_mouse_20.wav` — sfx_level_mouse_charge_voice.
+- `assets/audio/sfx_mouse_21.wav` — sfx_level_mouse_broken_can_fire.
+- `assets/audio/sfx_mouse_22.wav` — sfx_level_mouse_broken_can_scissor_going_up.
+- `assets/audio/sfx_mouse_23.wav` — sfx_level_mouse_broken_can_scissor_going_down.
+- `assets/audio/sfx_mouse_24.wav` — sfx_level_mouse_broken_can_start_up.
+- `assets/audio/sfx_mouse_25.wav` — sfx_level_mouse_flamethrower_01.
+- `assets/audio/sfx_mouse_26.wav` — sfx_level_mouse_flamethrower_02.
+- `assets/audio/sfx_mouse_27.wav` — sfx_level_mouse_cat_intro.
+- `assets/audio/sfx_mouse_28.wav` — sfx_level_mouse_cat_claw_end.
+- `assets/audio/sfx_mouse_29.wav` — sfx_level_mouse_cat_jail_end.
+- `assets/audio/sfx_mouse_30.wav` — sfx_level_mouse_cat_paw_attack_01.
+- `assets/audio/sfx_mouse_31.wav` — sfx_level_mouse_cat_paw_attack_02.
+- `assets/audio/sfx_mouse_32.wav` — sfx_level_mouse_cat_paw_attack_03.
+- `assets/audio/sfx_mouse_33.wav` — sfx_level_mouse_ghost_mouse_laugh.
+- `assets/audio/sfx_mouse_34.wav` — sfx_level_mouse_ghost_mouse_wail_01.
+- `assets/audio/sfx_mouse_35.wav` — sfx_level_mouse_ghost_mouse_wail_02.
+- `assets/audio/sfx_mouse_36.wav` — sfx_level_mouse_phase2_background_shelf_drop.
+- `assets/audio/sfx_mouse_37.wav` — sfx_level_mouse_scream_death_voice.
+- `assets/audio/sfx_mouse_38.wav` — sfx_level_mouse_snarky_voice_01.
+- `assets/audio/sfx_mouse_39.wav` — sfx_level_mouse_snarky_voice_02.
+- `assets/audio/sfx_mouse_40.wav` — sfx_level_mouse_snarky_voice_03.
+- `assets/audio/sfx_mouse_41.wav` — sfx_level_mouse_scream_voice.
+- `assets/audio/sfx_mouse_42.wav` — sfx_level_mouse_cat_vocal_meow_01.
+- `assets/audio/sfx_mouse_43.wav` — sfx_level_mouse_buzzsaw_small_01.
+- `assets/audio/sfx_mouse_44.wav` — sfx_level_mouse_buzzsaw_small_02.
+- `assets/audio/sfx_mouse_45.wav` — sfx_level_mouse_buzzsaw_small_03.
+- `assets/audio/sfx_mouse_46.wav` — sfx_level_mouse_buzzsaw_small_04.
+- `assets/audio/sfx_mouse_47.wav` — sfx_level_mouse_buzzsaw_small_05.
+- `assets/audio/sfx_mouse_48.wav` — sfx_level_mouse_buzzsaw_wall_01.
+- `assets/audio/sfx_mouse_49.wav` — sfx_level_mouse_buzzsaw_wall_03.
+- `assets/audio/sfx_mouse_50.wav` — sfx_level_mouse_wood_smash_1.
+- `assets/audio/sfx_mouse_51.wav` — sfx_level_mouse_wood_smash_2.
+- `assets/audio/sfx_mouse_52.wav` — sfx_level_mouse_wood_smash_3.
+- `assets/audio/sfx_mouse_53.wav` — sfx_level_mouse_wood_smash_4.
+- `assets/audio/sfx_mouse_54.wav` — sfx_level_mouse_wood_smash_5.
+- `assets/audio/sfx_mouse_55.wav` — sfx_level_mouse_wood_smash_6.
+- `assets/audio/sfx_mouse_56.wav` — sfx_level_mouse_ghost_attack_1.
+- `assets/audio/sfx_mouse_57.wav` — sfx_level_mouse_ghost_attack_2.
+- `assets/audio/sfx_mouse_58.wav` — sfx_level_mouse_ghost_attack_3.
+- `assets/audio/sfx_mouse_59.wav` — sfx_level_mouse_ghost_attack_4.
+- `assets/audio/sfx_mouse_60.wav` — sfx_level_mouse_ghost_attack_5.
+- `assets/audio/sfx_mouse_61.wav` — sfx_pirate_dogfish_death_poof_01.
+- `assets/audio/sfx_mouse_62.wav` — sfx_pirate_dogfish_death_poof_02.
+- `assets/audio/bgm_mouse.wav` — música de mouse.
+- `assets/audio/sfx_robot_0.wav` — sfx_robot_arms_extend_across.
+- `assets/audio/sfx_robot_1.wav` — sfx_robot_arms_extend_appear.
+- `assets/audio/sfx_robot_2.wav` — sfx_robot_arms_extend_back.
+- `assets/audio/sfx_robot_3.wav` — sfx_robot_arms_hand_shoot_01.
+- `assets/audio/sfx_robot_4.wav` — sfx_robot_arms_hand_shoot_02.
+- `assets/audio/sfx_robot_5.wav` — sfx_robot_arms_hand_shoot_03.
+- `assets/audio/sfx_robot_6.wav` — sfx_robot_arms_hand_shoot_04.
+- `assets/audio/sfx_robot_7.wav` — sfx_robot_head_antennae_destroyed.
+- `assets/audio/sfx_robot_8.wav` — sfx_robot_head_shoot_01.
+- `assets/audio/sfx_robot_9.wav` — sfx_robot_head_shoot_02.
+- `assets/audio/sfx_robot_10.wav` — sfx_robot_head_shoot_03.
+- `assets/audio/sfx_robot_11.wav` — sfx_robot_head_shoot_04.
+- `assets/audio/sfx_robot_12.wav` — sfx_robot_head_shoot_05.
+- `assets/audio/sfx_robot_13.wav` — sfx_robot_magnet_arms_end.
+- `assets/audio/sfx_robot_14.wav` — sfx_robot_magnet_arms_loop.
+- `assets/audio/sfx_robot_15.wav` — sfx_robot_magnet_arms_start.
+- `assets/audio/sfx_robot_16.wav` — sfx_robot_orb_spark_loop.
+- `assets/audio/sfx_robot_17.wav` — sfx_robot_orb_spark_start.
+- `assets/audio/sfx_robot_18.wav` — sfx_robot_raygun_charge_01.
+- `assets/audio/sfx_robot_19.wav` — sfx_robot_raygun_shoot_01.
+- `assets/audio/sfx_robot_20.wav` — sfx_robot_raygun_shoot_02.
+- `assets/audio/sfx_robot_21.wav` — sfx_robot_shotbot_death_01.
+- `assets/audio/sfx_robot_22.wav` — sfx_robot_shotbot_death_02.
+- `assets/audio/sfx_robot_23.wav` — sfx_robot_shotbot_death_03.
+- `assets/audio/sfx_robot_24.wav` — sfx_robot_shotbot_death_04.
+- `assets/audio/sfx_robot_25.wav` — sfx_robot_shotbot_death_05.
+- `assets/audio/sfx_robot_26.wav` — sfx_robot_upper_chest_port_destroyed.
+- `assets/audio/sfx_robot_27.wav` — sfx_robot_bombbot_death_01.
+- `assets/audio/sfx_robot_28.wav` — sfx_robot_bombbot_death_02.
+- `assets/audio/sfx_robot_29.wav` — sfx_robot_bombbot_death_03.
+- `assets/audio/sfx_robot_30.wav` — sfx_robot_bombbot_death_04.
+- `assets/audio/sfx_robot_31.wav` — sfx_robot_headspin_01.
+- `assets/audio/sfx_robot_32.wav` — sfx_robot_headspin_02.
+- `assets/audio/sfx_robot_33.wav` — sfx_robot_headspin_03.
+- `assets/audio/sfx_robot_34.wav` — sfx_robot_heart_spring_cracked.
+- `assets/audio/sfx_robot_35.wav` — sfx_robot_heart_spring_destroyed.
+- `assets/audio/sfx_robot_36.wav` — sfx_robot_heart_spring_out.
+- `assets/audio/sfx_robot_37.wav` — sfx_robot_intro.
+- `assets/audio/sfx_robot_38.wav` — sfx_robot_lower_chest_port_destroyed.
+- `assets/audio/sfx_robot_39.wav` — sfx_robot_orb_death.
+- `assets/audio/sfx_robot_40.wav` — sfx_robvox_003.
+- `assets/audio/sfx_robot_41.wav` — sfx_robvox_004.
+- `assets/audio/sfx_robot_42.wav` — sfx_robvox_005.
+- `assets/audio/sfx_robot_43.wav` — sfx_robvox_006.
+- `assets/audio/sfx_robot_44.wav` — sfx_robvox_014.
+- `assets/audio/sfx_robot_45.wav` — sfx_robvox_024.
+- `assets/audio/sfx_robot_46.wav` — sfx_robvox_027.
+- `assets/audio/sfx_robot_47.wav` — sfx_robvox_001.
+- `assets/audio/sfx_robot_48.wav` — sfx_robvox_002.
+- `assets/audio/sfx_robot_49.wav` — sfx_robvox_007.
+- `assets/audio/sfx_robot_50.wav` — sfx_robvox_008.
+- `assets/audio/sfx_robot_51.wav` — sfx_robvox_010.
+- `assets/audio/sfx_robot_52.wav` — sfx_robvox_009.
+- `assets/audio/sfx_robot_53.wav` — sfx_robvox_011.
+- `assets/audio/sfx_robot_54.wav` — sfx_robvox_013.
+- `assets/audio/sfx_robot_55.wav` — sfx_robvox_017.
+- `assets/audio/sfx_robot_56.wav` — sfx_robvox_023.
+- `assets/audio/sfx_robot_57.wav` — sfx_robvox_018.
+- `assets/audio/sfx_robot_58.wav` — sfx_robvox_019.
+- `assets/audio/sfx_robot_59.wav` — sfx_robvox_020.
+- `assets/audio/sfx_robot_60.wav` — sfx_robvox_025.
+- `assets/audio/sfx_robot_61.wav` — sfx_robvox_026.
+- `assets/audio/sfx_robot_62.wav` — sfx_robvox_012.
+- `assets/audio/sfx_robot_63.wav` — sfx_robvox_015.
+- `assets/audio/sfx_robot_64.wav` — sfx_robvox_016.
+- `assets/audio/sfx_robot_65.wav` — sfx_robvox_021.
+- `assets/audio/sfx_robot_66.wav` — sfx_robvox_022.
+- `assets/audio/sfx_robot_67.wav` — sfx_robot_head_diamond_attack_start.
+- `assets/audio/sfx_robot_68.wav` — sfx_robot_head_diamond_attack_loop.
+- `assets/audio/sfx_robot_69.wav` — sfx_robot_head_diamond_attack_end.
+- `assets/audio/sfx_robot_70.wav` — sfx_robot_boss_head_transform.
+- `assets/audio/bgm_robot.wav` — música de robot.
+- `assets/audio/sfx_sally_0.wav` — sfx_level_sally_stageplay_background_stage_curtain_raise_01.
+- `assets/audio/sfx_sally_1.wav` — sfx_level_sally_stageplay_background_stage_curtain_raise_02.
+- `assets/audio/sfx_sally_2.wav` — sfx_level_sally_stageplay_background_stage_curtain_raise_03.
+- `assets/audio/sfx_sally_3.wav` — sfx_level_sally_stageplay_background_stage_curtain_lower_01.
+- `assets/audio/sfx_sally_4.wav` — sfx_level_sally_stageplay_background_stage_curtain_lower_02.
+- `assets/audio/sfx_sally_5.wav` — sfx_level_sally_stageplay_background_stage_curtain_lower_03.
+- `assets/audio/sfx_sally_6.wav` — sxf_level_sally_audience_applause_01.
+- `assets/audio/sfx_sally_7.wav` — sxf_level_sally_audience_applause_02.
+- `assets/audio/sfx_sally_8.wav` — sxf_level_sally_audience_applause_03.
+- `assets/audio/sfx_sally_9.wav` — sfx_level_sally_stageplay_sally_teleport_out_01.
+- `assets/audio/sfx_sally_10.wav` — sfx_level_sally_stageplay_sally_teleport_out_02.
+- `assets/audio/sfx_sally_11.wav` — sfx_level_sally_stageplay_sally_teleport_out_03.
+- `assets/audio/sfx_sally_12.wav` — sfx_level_sally_stageplay_sally_teleport_out_04.
+- `assets/audio/sfx_sally_13.wav` — sfx_level_sally_stageplay_sally_teleport_end_04.
+- `assets/audio/sfx_sally_14.wav` — sfx_level_sally_stageplay_background_stage_reset_phase_1.
+- `assets/audio/sfx_sally_15.wav` — sfx_level_sally_stageplay_background_stage_reset_phase_2.
+- `assets/audio/sfx_sally_16.wav` — sfx_level_sally_stageplay_background_stage_reset_phase_3.
+- `assets/audio/sfx_sally_17.wav` — sfx_level_sally_stageplay_sally_land_02.
+- `assets/audio/sfx_sally_18.wav` — sfx_level_sally_stageplay_sally_land_03.
+- `assets/audio/sfx_sally_19.wav` — sfx_level_sally_stageplay_sally_land_04.
+- `assets/audio/sfx_sally_20.wav` — sfx_level_sally_stageplay_sally_intro_ph1_01.
+- `assets/audio/sfx_sally_21.wav` — sfx_level_sally_stageplay_background_church_fiance_intro_01.
+- `assets/audio/sfx_sally_22.wav` — sfx_level_sally_stageplay_background_church_fiance_yay_01.
+- `assets/audio/sfx_sally_23.wav` — sfx_level_sally_stageplay_background_church_fiance_yay_02.
+- `assets/audio/sfx_sally_24.wav` — sfx_level_sally_stageplay_background_church_fiance_yay_03.
+- `assets/audio/sfx_sally_25.wav` — sfx_level_sally_stageplay_background_church_fiance_yay_04.
+- `assets/audio/sfx_sally_26.wav` — sfx_level_sally_stageplay_background_church_fiance_ohno_01.
+- `assets/audio/sfx_sally_27.wav` — sfx_level_sally_stageplay_background_church_fiance_ohno_02.
+- `assets/audio/sfx_sally_28.wav` — sfx_level_sally_stageplay_background_church_fiance_ohno_03.
+- `assets/audio/sfx_sally_29.wav` — sfx_level_sally_stageplay_background_church_fiance_ohno_04.
+- `assets/audio/sfx_sally_30.wav` — sfx_level_sally_stageplay_sally_umbrella_intro_01.
+- `assets/audio/sfx_sally_31.wav` — sfx_level_sally_stageplay_sally_kiss_01.
+- `assets/audio/sfx_sally_32.wav` — sfx_level_sally_stageplay_sally_kiss_02.
+- `assets/audio/sfx_sally_33.wav` — sfx_level_sally_stageplay_sally_kiss_03.
+- `assets/audio/sfx_sally_34.wav` — sfx_level_sally_stageplay_sally_kiss_04.
+- `assets/audio/sfx_sally_35.wav` — sfx_level_sally_stageplay_sally_intro_ph2_01.
+- `assets/audio/sfx_sally_36.wav` — sfx_level_sally_lightning_move_loop_01.
+- `assets/audio/sfx_sally_37.wav` — sfx_level_sally_lightning_move_loop_02.
+- `assets/audio/sfx_sally_38.wav` — sfx_level_sally_lightning_move_loop_03.
+- `assets/audio/sfx_sally_39.wav` — sfx_level_sally_lightning_move_loop_04.
+- `assets/audio/sfx_sally_40.wav` — sfx_level_sally_meteor_idle_01.
+- `assets/audio/sfx_sally_41.wav` — sfx_level_sally_meteor_idle_02.
+- `assets/audio/sfx_sally_42.wav` — sfx_level_sally_meteor_idle_03.
+- `assets/audio/sfx_sally_43.wav` — sfx_level_sally_meteor_idle_04.
+- `assets/audio/sfx_sally_44.wav` — sfx_level_sally_meteor_idle_05.
+- `assets/audio/sfx_sally_45.wav` — sfx_level_sally_meteor_idle_06.
+- `assets/audio/sfx_sally_46.wav` — sfx_level_sally_meteor_idle_07.
+- `assets/audio/sfx_sally_47.wav` — sfx_level_sally_meteor_idle_08.
+- `assets/audio/sfx_sally_48.wav` — sfx_level_sally_meteor_idle_09.
+- `assets/audio/sfx_sally_49.wav` — sfx_level_sally_meteor_idle_10.
+- `assets/audio/sfx_sally_50.wav` — sfx_level_sally_meteor_idle_11.
+- `assets/audio/sfx_sally_51.wav` — sfx_level_sally_meteor_idle_12.
+- `assets/audio/sfx_sally_52.wav` — sfx_level_sally_meteor_open_idle_01.
+- `assets/audio/sfx_sally_53.wav` — sfx_level_sally_meteor_open_idle_02.
+- `assets/audio/sfx_sally_54.wav` — sfx_level_sally_meteor_open_idle_03.
+- `assets/audio/sfx_sally_55.wav` — sfx_level_sally_meteor_open_idle_04.
+- `assets/audio/sfx_sally_56.wav` — sfx_level_sally_meteor_open_idle_05.
+- `assets/audio/sfx_sally_57.wav` — sfx_level_sally_meteor_open_idle_06.
+- `assets/audio/sfx_sally_58.wav` — sfx_level_sally_meteor_open_idle_07.
+- `assets/audio/sfx_sally_59.wav` — sfx_level_sally_meteor_open_idle_08.
+- `assets/audio/sfx_sally_60.wav` — sfx_level_sally_meteor_open_idle_09.
+- `assets/audio/sfx_sally_61.wav` — sfx_level_sally_meteor_open_idle_10.
+- `assets/audio/sfx_sally_62.wav` — sfx_level_sally_meteor_open_idle_11.
+- `assets/audio/sfx_sally_63.wav` — sfx_level_sally_meteor_open_idle_12.
+- `assets/audio/sfx_sally_64.wav` — sfx_level_sally_meteor_open_01.
+- `assets/audio/sfx_sally_65.wav` — sfx_level_sally_meteor_open_02.
+- `assets/audio/sfx_sally_66.wav` — sfx_level_sally_meteor_open_03.
+- `assets/audio/sfx_sally_67.wav` — sfx_level_sally_meteor_open_04.
+- `assets/audio/sfx_sally_68.wav` — sfx_level_sally_meteor_ascend_decend_01.
+- `assets/audio/sfx_sally_69.wav` — sfx_level_sally_meteor_ascend_decend_02.
+- `assets/audio/sfx_sally_70.wav` — sfx_level_sally_meteor_ascend_decend_03.
+- `assets/audio/sfx_sally_71.wav` — sfx_level_sally_meteor_ascend_decend_04.
+- `assets/audio/sfx_sally_72.wav` — sfx_level_sally_umbrella_spin_01.
+- `assets/audio/sfx_sally_73.wav` — sfx_level_sally_umbrella_spin_shoot_01.
+- `assets/audio/sfx_sally_74.wav` — sfx_level_sally_umbrella_spin_shoot_02.
+- `assets/audio/sfx_sally_75.wav` — sfx_level_sally_umbrella_spin_shoot_03.
+- `assets/audio/sfx_sally_76.wav` — sfx_level_sally_umbrella_spin_shoot_04.
+- `assets/audio/sfx_sally_77.wav` — sfx_level_sally_umbrella_spin_end_01.
+- `assets/audio/sfx_sally_78.wav` — sfx_level_sally_umbrella_spin_end_02.
+- `assets/audio/sfx_sally_79.wav` — sfx_level_sally_umbrella_spin_end_03.
+- `assets/audio/sfx_sally_80.wav` — sfx_level_sally_umbrella_spin_end_04.
+- `assets/audio/sfx_sally_81.wav` — sfx_level_sally_divekick_loop_01.
+- `assets/audio/sfx_sally_82.wav` — sfx_level_sally_divekick_loop_02.
+- `assets/audio/sfx_sally_83.wav` — sfx_level_sally_divekick_loop_03.
+- `assets/audio/sfx_sally_84.wav` — sfx_level_sally_sally_wave_01.
+- `assets/audio/sfx_sally_85.wav` — sfx_level_sally_sally_wave_02.
+- `assets/audio/sfx_sally_86.wav` — sfx_level_sally_sally_wave_03.
+- `assets/audio/sfx_sally_87.wav` — sfx_level_sally_sally_wave_04.
+- `assets/audio/sfx_sally_88.wav` — sfx_level_sally_wave_vocal_sweet_01.
+- `assets/audio/sfx_sally_89.wav` — sfx_level_sally_wave_vocal_sweet_02.
+- `assets/audio/sfx_sally_90.wav` — sfx_level_sally_wave_vocal_sweet_03.
+- `assets/audio/sfx_sally_91.wav` — sfx_level_sally_wave_vocal_sweet_04.
+- `assets/audio/sfx_sally_92.wav` — sfx_level_sally_wave_vocal_sweet_05.
+- `assets/audio/sfx_sally_93.wav` — sfx_level_sally_wave_vocal_sweet_06.
+- `assets/audio/sfx_sally_94.wav` — sfx_level_sally_wave_vocal_sweet_07.
+- `assets/audio/sfx_sally_95.wav` — sfx_level_sally_wave_vocal_sweet_08.
+- `assets/audio/sfx_sally_96.wav` — sfx_level_sally_wave_vocal_sweet_09.
+- `assets/audio/sfx_sally_97.wav` — sfx_level_sally_wave_vocal_sweet_10.
+- `assets/audio/sfx_sally_98.wav` — sfx_level_sally_wave_vocal_sweet_11.
+- `assets/audio/sfx_sally_99.wav` — sfx_level_sally_wave_vocal_sweet_12.
+- `assets/audio/sfx_sally_100.wav` — sfx_level_sally_double_jump_roll_01.
+- `assets/audio/sfx_sally_101.wav` — sfx_level_sally_double_jump_roll_02.
+- `assets/audio/sfx_sally_102.wav` — sfx_level_sally_double_jump_roll_03.
+- `assets/audio/sfx_sally_103.wav` — sfx_level_sally_puppet_attack_start_01.
+- `assets/audio/sfx_sally_104.wav` — sfx_level_sally_puppet_attack_start_02.
+- `assets/audio/sfx_sally_105.wav` — sfx_level_sally_puppet_attack_start_03.
+- `assets/audio/sfx_sally_106.wav` — sfx_level_sally_puppet_attack_start_04.
+- `assets/audio/sfx_sally_107.wav` — sfx_level_sally_puppet_attack_loop_01.
+- `assets/audio/sfx_sally_108.wav` — sfx_level_sally_puppet_attack_loop_02.
+- `assets/audio/sfx_sally_109.wav` — sfx_level_sally_puppet_attack_loop_03.
+- `assets/audio/sfx_sally_110.wav` — sfx_level_sally_puppet_attack_end_01.
+- `assets/audio/sfx_sally_111.wav` — sfx_level_sally_puppet_attack_end_02.
+- `assets/audio/sfx_sally_112.wav` — sfx_level_sally_puppet_attack_end_03.
+- `assets/audio/sfx_sally_113.wav` — sfx_level_sally_puppet_attack_end_04.
+- `assets/audio/sfx_sally_114.wav` — sfx_level_sally_puppet_death_loop_01.
+- `assets/audio/sfx_sally_115.wav` — sfx_level_sally_puppet_decend_01.
+- `assets/audio/sfx_sally_116.wav` — sfx_level_sally_puppet_ascend_01.
+- `assets/audio/sfx_sally_117.wav` — sfx_level_sally_window_bottle_smash_02.
+- `assets/audio/sfx_sally_118.wav` — sfx_level_sally_window_bottle_smash_01.
+- `assets/audio/sfx_sally_119.wav` — sfx_level_sally_window_bottle_smash_03.
+- `assets/audio/sfx_sally_120.wav` — sfx_level_sally_window_bottle_smash_04.
+- `assets/audio/sfx_sally_121.wav` — sfx_level_sally_sally_cry_01.
+- `assets/audio/sfx_sally_122.wav` — sfx_level_sally_sally_cry_02.
+- `assets/audio/sfx_sally_123.wav` — sfx_level_sally_sally_cry_03.
+- `assets/audio/sfx_sally_124.wav` — sfx_level_sally_window_baby_boy_01.
+- `assets/audio/sfx_sally_125.wav` — sfx_level_sally_window_baby_boy_02.
+- `assets/audio/sfx_sally_126.wav` — sfx_level_sally_window_baby_boy_03.
+- `assets/audio/sfx_sally_127.wav` — sfx_level_sally_window_baby_boy_04.
+- `assets/audio/sfx_sally_128.wav` — sfx_level_sally_window_baby_girl_01.
+- `assets/audio/sfx_sally_129.wav` — sfx_level_sally_window_baby_girl_02.
+- `assets/audio/sfx_sally_130.wav` — sfx_level_sally_window_baby_girl_03.
+- `assets/audio/sfx_sally_131.wav` — sxf_level_sally_umbrella_fall_01.
+- `assets/audio/sfx_sally_132.wav` — sxf_level_sally_umbrella_change_direction_01.
+- `assets/audio/sfx_sally_133.wav` — sxf_level_sally_umbrella_change_direction_02.
+- `assets/audio/sfx_sally_134.wav` — sxf_level_sally_umbrella_change_direction_03.
+- `assets/audio/sfx_sally_135.wav` — sxf_level_sally_umbrella_change_direction_04.
+- `assets/audio/sfx_sally_136.wav` — sxf_level_sally_umbrella_spin_loop_01.
+- `assets/audio/sfx_sally_137.wav` — sfx_level_sally_angel_idle_01.
+- `assets/audio/sfx_sally_138.wav` — sfx_level_sally_angel_idle_02.
+- `assets/audio/sfx_sally_139.wav` — sfx_level_sally_angel_idle_03.
+- `assets/audio/sfx_sally_140.wav` — sfx_level_sally_angel_idle_04.
+- `assets/audio/sfx_sally_141.wav` — sfx_level_sally_angel_idle_05.
+- `assets/audio/sfx_sally_142.wav` — sfx_level_sally_angel_idle_06.
+- `assets/audio/sfx_sally_143.wav` — sfx_level_sally_angel_idle_07.
+- `assets/audio/sfx_sally_144.wav` — sfx_level_sally_angel_death_01.
+- `assets/audio/sfx_sally_145.wav` — sfx_level_sally_angel_death_02.
+- `assets/audio/sfx_sally_146.wav` — sfx_level_sally_angel_death_03.
+- `assets/audio/sfx_sally_147.wav` — sfx_level_sally_angel_death_04.
+- `assets/audio/sfx_sally_148.wav` — sfx_level_sally_angel_death_vox_01.
+- `assets/audio/sfx_sally_149.wav` — sxf_level_sally_audience_applause_loop_final_01.
+- `assets/audio/sfx_sally_150.wav` — sfx_level_sally_thunder_background_01.
+- `assets/audio/sfx_sally_151.wav` — sfx_level_sally_thunder_background_02.
+- `assets/audio/sfx_sally_152.wav` — sfx_level_sally_thunder_background_03.
+- `assets/audio/sfx_sally_153.wav` — sfx_level_sally_thunder_impact_01.
+- `assets/audio/sfx_sally_154.wav` — sfx_level_sally_thunder_impact_02.
+- `assets/audio/sfx_sally_155.wav` — sfx_level_sally_thunder_impact_03.
+- `assets/audio/sfx_sally_156.wav` — sfx_level_sally_thunder_impact_04.
+- `assets/audio/sfx_sally_157.wav` — sfx_level_sally_thunder_impact_05.
+- `assets/audio/sfx_sally_158.wav` — sfx_level_sally_fan_stick_01.
+- `assets/audio/sfx_sally_159.wav` — sfx_level_sally_fan_stick_02.
+- `assets/audio/sfx_sally_160.wav` — sfx_level_sally_fan_stick_03.
+- `assets/audio/sfx_sally_161.wav` — sfx_level_sally_fan_stick_04.
+- `assets/audio/sfx_sally_162.wav` — sfx_level_sally_fan_shoot_01.
+- `assets/audio/sfx_sally_163.wav` — sfx_level_sally_fan_shoot_02.
+- `assets/audio/sfx_sally_164.wav` — sfx_level_sally_fan_shoot_03.
+- `assets/audio/sfx_sally_165.wav` — sfx_level_sally_fan_dissapear_01.
+- `assets/audio/sfx_sally_166.wav` — sfx_level_sally_fan_dissapear_02.
+- `assets/audio/sfx_sally_167.wav` — sfx_level_sally_fan_dissapear_03.
+- `assets/audio/sfx_sally_168.wav` — sfx_level_sally_fan_dissapear_04.
+- `assets/audio/sfx_sally_169.wav` — sfx_level_sally_fan_spin_loop_01.
+- `assets/audio/sfx_sally_170.wav` — sfx_level_sally_finace_car_enter_01.
+- `assets/audio/sfx_sally_171.wav` — sfx_level_sally_finace_car_loop_01.
+- `assets/audio/sfx_sally_172.wav` — sfx_level_sally_finace_car_exit_01.
+- `assets/audio/sfx_sally_173.wav` — sally_vox_ll_attack_mmm_yoh_01.
+- `assets/audio/sfx_sally_174.wav` — sally_vox_ll_attack_mmm_yoh_02.
+- `assets/audio/sfx_sally_175.wav` — sally_vox_ll_attack_mmm_yoh_03.
+- `assets/audio/sfx_sally_176.wav` — sally_vox_ll_attack_mmm_yoh_04.
+- `assets/audio/sfx_sally_177.wav` — sally_vox_ll_attack_mmm_yoh_05.
+- `assets/audio/sfx_sally_178.wav` — sally_vox_ll_attack_quick_01.
+- `assets/audio/sfx_sally_179.wav` — sally_vox_ll_attack_quick_02.
+- `assets/audio/sfx_sally_180.wav` — sally_vox_ll_attack_quick_03.
+- `assets/audio/sfx_sally_181.wav` — sally_vox_ll_attack_quick_04.
+- `assets/audio/sfx_sally_182.wav` — sally_vox_ll_attack_quick_05.
+- `assets/audio/sfx_sally_183.wav` — sally_vox_ll_attack_quick_06.
+- `assets/audio/sfx_sally_184.wav` — sally_vox_ll_attack_quick_07.
+- `assets/audio/sfx_sally_185.wav` — sally_vox_ll_attack_quick_08.
+- `assets/audio/sfx_sally_186.wav` — sally_vox_ll_attack_quick_09.
+- `assets/audio/sfx_sally_187.wav` — sally_vox_ll_death_cry_01.
+- `assets/audio/sfx_sally_188.wav` — sally_vox_ll_death_cry_02.
+- `assets/audio/sfx_sally_189.wav` — sally_vox_ll_death_cry_03.
+- `assets/audio/sfx_sally_190.wav` — sally_vox_ll_frustrated_01.
+- `assets/audio/sfx_sally_191.wav` — sally_vox_ll_laugh_big_01.
+- `assets/audio/sfx_sally_192.wav` — sally_vox_ll_laugh_big_02.
+- `assets/audio/sfx_sally_193.wav` — sally_vox_ll_laugh_big_03.
+- `assets/audio/sfx_sally_194.wav` — sally_vox_ll_laugh_big_04.
+- `assets/audio/sfx_sally_195.wav` — sally_vox_ll_laugh_big_05.
+- `assets/audio/sfx_sally_196.wav` — sally_vox_ll_laugh_small_01.
+- `assets/audio/sfx_sally_197.wav` — sally_vox_ll_laugh_small_02.
+- `assets/audio/sfx_sally_198.wav` — sally_vox_ll_laugh_small_03.
+- `assets/audio/sfx_sally_199.wav` — sally_vox_ll_laugh_small_04.
+- `assets/audio/sfx_sally_200.wav` — sally_vox_ll_laugh_small_05.
+- `assets/audio/sfx_sally_201.wav` — sally_vox_ll_laugh_small_06.
+- `assets/audio/sfx_sally_202.wav` — sally_vox_ll_laugh_small_07.
+- `assets/audio/sfx_sally_203.wav` — sally_vox_ll_maniacal_01.
+- `assets/audio/sfx_sally_204.wav` — sally_vox_ll_maniacal_02.
+- `assets/audio/sfx_sally_205.wav` — sally_vox_ll_operatic_death_01.
+- `assets/audio/sfx_sally_206.wav` — sally_vox_ll_operatic_death_02.
+- `assets/audio/sfx_sally_207.wav` — sally_vox_ll_pain_growl_01.
+- `assets/audio/sfx_sally_208.wav` — sally_vox_ll_pain_growl_02.
+- `assets/audio/sfx_sally_209.wav` — sfx_level_sally_cherub_vocal_wheelin_01.
+- `assets/audio/sfx_sally_210.wav` — sfx_level_sally_cherub_vocal_wheelin_02.
+- `assets/audio/sfx_sally_211.wav` — sfx_level_sally_cherub_vocal_wheelin_03.
+- `assets/audio/sfx_sally_212.wav` — sfx_level_sally_fiance_enter.
+- `assets/audio/sfx_sally_213.wav` — sfx_level_sally_cherub_vibraphone.
+- `assets/audio/sfx_sally_214.wav` — sfx_level_sally_cherub_vibraphone_enter.
+- `assets/audio/sfx_sally_215.wav` — sfx_level_sally_cherub_fireprop_move.
+- `assets/audio/sfx_sally_216.wav` — sfx_level_sally_platform_cherub_full_travel.
+- `assets/audio/sfx_sally_217.wav` — sfx_level_sally_chandelier_warning.
+- `assets/audio/sfx_sally_218.wav` — sfx_level_sally_chandelier_impact.
+- `assets/audio/bgm_sally.wav` — música de sally.
+- `assets/audio/sfx_mermaid_0.wav` — sfx_mermaid_eel_attack_end_01.
+- `assets/audio/sfx_mermaid_1.wav` — sfx_mermaid_eel_attack_end_02.
+- `assets/audio/sfx_mermaid_2.wav` — sfx_mermaid_eel_attack_end_03.
+- `assets/audio/sfx_mermaid_3.wav` — sfx_mermaid_eel_attack_end_04.
+- `assets/audio/sfx_mermaid_4.wav` — sfx_mermaid_eel_attack_leave_01.
+- `assets/audio/sfx_mermaid_5.wav` — sfx_mermaid_eel_attack_leave_02.
+- `assets/audio/sfx_mermaid_6.wav` — sfx_mermaid_eel_attack_leave_03.
+- `assets/audio/sfx_mermaid_7.wav` — sfx_mermaid_eel_attack_start_01.
+- `assets/audio/sfx_mermaid_8.wav` — sfx_mermaid_eel_attack_start_02.
+- `assets/audio/sfx_mermaid_9.wav` — sfx_mermaid_eel_attack_start_03.
+- `assets/audio/sfx_mermaid_10.wav` — sfx_mermaid_eel_attack_start_04.
+- `assets/audio/sfx_mermaid_11.wav` — sfx_mermaid_eel_intro_01.
+- `assets/audio/sfx_mermaid_12.wav` — sfx_mermaid_eel_intro_02.
+- `assets/audio/sfx_mermaid_13.wav` — sfx_mermaid_eel_intro_03.
+- `assets/audio/sfx_mermaid_14.wav` — sfx_mermaid_eel_intro_04.
+- `assets/audio/sfx_mermaid_15.wav` — sfx_mermaid_eel_intro_05.
+- `assets/audio/sfx_mermaid_16.wav` — sfx_mermaid_fish_attack_01.
+- `assets/audio/sfx_mermaid_17.wav` — sfx_mermaid_fish_attack_02.
+- `assets/audio/sfx_mermaid_18.wav` — sfx_mermaid_fish_attack_03.
+- `assets/audio/sfx_mermaid_19.wav` — sfx_mermaid_fish_attack_04.
+- `assets/audio/sfx_mermaid_20.wav` — sfx_mermaid_fish_attack_05.
+- `assets/audio/sfx_mermaid_21.wav` — sfx_mermaid_fish_attack_06.
+- `assets/audio/sfx_mermaid_22.wav` — sfx_mermaid_fish_launch.
+- `assets/audio/sfx_mermaid_23.wav` — sfx_mermaid_intro.
+- `assets/audio/sfx_mermaid_24.wav` — sfx_mermaid_merdusa_cackle.
+- `assets/audio/sfx_mermaid_25.wav` — sfx_mermaid_merdusa_fallapart_break.
+- `assets/audio/sfx_mermaid_26.wav` — sfx_mermaid_merdusa_fallapart_turnstone.
+- `assets/audio/sfx_mermaid_27.wav` — sfx_mermaid_merdusa_zap_loop.
+- `assets/audio/sfx_mermaid_28.wav` — sfx_mermaid_merdusa_zap_loop_end.
+- `assets/audio/sfx_mermaid_29.wav` — sfx_mermaid_merdusa_zap_loop_start.
+- `assets/audio/sfx_mermaid_30.wav` — sfx_mermaid_puffer_fish_bubble_up.
+- `assets/audio/sfx_mermaid_31.wav` — sfx_mermaid_puffer_fish_hit_01.
+- `assets/audio/sfx_mermaid_32.wav` — sfx_mermaid_puffer_fish_hit_02.
+- `assets/audio/sfx_mermaid_33.wav` — sfx_mermaid_puffer_fish_hit_03.
+- `assets/audio/sfx_mermaid_34.wav` — sfx_mermaid_puffer_fish_hit_04.
+- `assets/audio/sfx_mermaid_35.wav` — sfx_mermaid_puffer_fish_hit_05.
+- `assets/audio/sfx_mermaid_36.wav` — sfx_mermaid_seahorse_death.
+- `assets/audio/sfx_mermaid_37.wav` — sfx_mermaid_seahorse_intro.
+- `assets/audio/sfx_mermaid_38.wav` — sfx_mermaid_seahorse_spit.
+- `assets/audio/sfx_mermaid_39.wav` — sfx_mermaid_summon_loop.
+- `assets/audio/sfx_mermaid_40.wav` — sfx_mermaid_summon_loop_end.
+- `assets/audio/sfx_mermaid_41.wav` — sfx_mermaid_summon_loop_start.
+- `assets/audio/sfx_mermaid_42.wav` — sfx_mermaid_transform.
+- `assets/audio/sfx_mermaid_43.wav` — sfx_mermaid_tuckdown_laugh.
+- `assets/audio/sfx_mermaid_44.wav` — sfx_mermaid_turtle_cannon.
+- `assets/audio/sfx_mermaid_45.wav` — sfx_mermaid_turtle_enter.
+- `assets/audio/sfx_mermaid_46.wav` — sfx_mermaid_turtle_flag.
+- `assets/audio/sfx_mermaid_47.wav` — sfx_mermaid_turtle_post_cannon.
+- `assets/audio/sfx_mermaid_48.wav` — sfx_mermaid_yell_attack.
+- `assets/audio/sfx_mermaid_49.wav` — sfx_mermaid_yell_start.
+- `assets/audio/sfx_mermaid_50.wav` — sfx_mermaid_turtle_shell_pop.
+- `assets/audio/sfx_mermaid_51.wav` — sfx_level_mermaid_phase3_ghostshoot_01.
+- `assets/audio/sfx_mermaid_52.wav` — sfx_level_mermaid_phase3_ghostshoot_02.
+- `assets/audio/sfx_mermaid_53.wav` — sfx_level_mermaid_phase3_ghostshoot_03.
+- `assets/audio/sfx_mermaid_54.wav` — sfx_level_mermaid_phase3_snakeshoot_01.
+- `assets/audio/sfx_mermaid_55.wav` — sfx_level_mermaid_phase3_snakeshoot_02.
+- `assets/audio/sfx_mermaid_56.wav` — sfx_level_mermaid_phase3_snakeshoot_03.
+- `assets/audio/sfx_mermaid_57.wav` — sfx_level_mermaid_phase3_snakeshoot_04.
+- `assets/audio/sfx_mermaid_58.wav` — sfx_level_mermaid_phase3_snakeshoot_05.
+- `assets/audio/bgm_mermaid.wav` — música de mermaid.
+- `assets/audio/sfx_train_0.wav` — sfx_train_blindspecter_intro.
+- `assets/audio/sfx_train_1.wav` — sfx_level_train_top_explode.
+- `assets/audio/sfx_train_2.wav` — sfx_level_train_skeleton_arm_slap.
+- `assets/audio/sfx_train_3.wav` — sfx_level_train_skeleton_up.
+- `assets/audio/sfx_train_4.wav` — sfx_level_train_skeleton_down.
+- `assets/audio/sfx_train_5.wav` — sfx_train_blindspecter_attack_01.
+- `assets/audio/sfx_train_6.wav` — sfx_train_blindspecter_attack_02.
+- `assets/audio/sfx_train_7.wav` — sfx_train_blindspecter_attack_03.
+- `assets/audio/sfx_train_8.wav` — sfx_train_blindspecter_attack_04.
+- `assets/audio/sfx_train_9.wav` — sfx_train_blindspecter_attack_05.
+- `assets/audio/sfx_train_10.wav` — sfx_train_blindspecter_death.
+- `assets/audio/sfx_train_11.wav` — sfx_train_blindspecter_eye_bounce_01.
+- `assets/audio/sfx_train_12.wav` — sfx_train_blindspecter_eye_bounce_02.
+- `assets/audio/sfx_train_13.wav` — sfx_train_blindspecter_eye_bounce_03.
+- `assets/audio/sfx_train_14.wav` — sfx_train_blindspecter_eye_bounce_04.
+- `assets/audio/sfx_train_15.wav` — sfx_train_cannon_shoot_01.
+- `assets/audio/sfx_train_16.wav` — sfx_train_cannon_shoot_02.
+- `assets/audio/sfx_train_17.wav` — sfx_train_cannon_shoot_03.
+- `assets/audio/sfx_train_18.wav` — sfx_train_cannon_shoot_04.
+- `assets/audio/sfx_train_19.wav` — sfx_train_engine_boss_attack_01.
+- `assets/audio/sfx_train_20.wav` — sfx_train_engine_boss_attack_02.
+- `assets/audio/sfx_train_21.wav` — sfx_train_engine_boss_attack_03.
+- `assets/audio/sfx_train_22.wav` — sfx_train_engine_boss_attack_04.
+- `assets/audio/sfx_train_23.wav` — sfx_train_engine_boss_die.
+- `assets/audio/sfx_train_24.wav` — sfx_train_engine_boss_door_01.
+- `assets/audio/sfx_train_25.wav` — sfx_train_engine_boss_door_02.
+- `assets/audio/sfx_train_26.wav` — sfx_train_engine_boss_door_03.
+- `assets/audio/sfx_train_27.wav` — sfx_train_engine_boss_door_04.
+- `assets/audio/sfx_train_28.wav` — sfx_train_engine_boss_door_shut_01.
+- `assets/audio/sfx_train_29.wav` — sfx_train_engine_boss_door_shut_02.
+- `assets/audio/sfx_train_30.wav` — sfx_train_engine_boss_door_shut_03.
+- `assets/audio/sfx_train_31.wav` — sfx_train_engine_boss_door_shut_04.
+- `assets/audio/sfx_train_32.wav` — sfx_train_engine_boss_fire_idle.
+- `assets/audio/sfx_train_33.wav` — sfx_train_engine_boss_run_loop.
+- `assets/audio/sfx_train_34.wav` — sfx_train_engine_boss_run_start.
+- `assets/audio/sfx_train_35.wav` — sfx_train_engine_car_rage_loop.
+- `assets/audio/sfx_train_36.wav` — sfx_train_hand_car_valves_spin_01.
+- `assets/audio/sfx_train_37.wav` — sfx_train_hand_car_valves_spin_02.
+- `assets/audio/sfx_train_38.wav` — sfx_train_hand_car_valves_spin_03.
+- `assets/audio/sfx_train_39.wav` — sfx_train_hand_car_valves_spin_04.
+- `assets/audio/sfx_train_40.wav` — sfx_train_lollipop_cannon_ghost_death_01.
+- `assets/audio/sfx_train_41.wav` — sfx_train_lollipop_cannon_ghost_death_02.
+- `assets/audio/sfx_train_42.wav` — sfx_train_lollipop_cannon_ghost_death_03.
+- `assets/audio/sfx_train_43.wav` — sfx_train_lollipop_cannon_ghost_death_04.
+- `assets/audio/sfx_train_44.wav` — sfx_train_lollypop_ghoul_attack_end.
+- `assets/audio/sfx_train_45.wav` — sfx_train_lollypop_ghoul_attack_loop.
+- `assets/audio/sfx_train_46.wav` — sfx_train_lollypop_ghoul_attack_start_01.
+- `assets/audio/sfx_train_47.wav` — sfx_train_lollypop_ghoul_attack_start_02.
+- `assets/audio/sfx_train_48.wav` — sfx_train_lollypop_ghoul_attack_start_03.
+- `assets/audio/sfx_train_49.wav` — sfx_train_lollypop_ghoul_attack_start_04.
+- `assets/audio/sfx_train_50.wav` — sfx_train_lollypop_ghoul_die_01.
+- `assets/audio/sfx_train_51.wav` — sfx_train_lollypop_ghoul_die_02.
+- `assets/audio/sfx_train_52.wav` — sfx_train_lollypop_ghoul_intro.
+- `assets/audio/sfx_train_53.wav` — sfx_train_passenger_car_explode_01.
+- `assets/audio/sfx_train_54.wav` — sfx_train_passenger_car_explode_02.
+- `assets/audio/sfx_train_55.wav` — sfx_train_pumpkin_die_01.
+- `assets/audio/sfx_train_56.wav` — sfx_train_pumpkin_die_02.
+- `assets/audio/sfx_train_57.wav` — sfx_train_pumpkin_die_03.
+- `assets/audio/sfx_train_58.wav` — sfx_train_pumpkin_die_04.
+- `assets/audio/sfx_train_59.wav` — sfx_train_skeleton_hand_death.
+- `assets/audio/sfx_train_60.wav` — sfx_train_skeleton_hand_out_01.
+- `assets/audio/sfx_train_61.wav` — sfx_train_skeleton_hand_out_02.
+- `assets/audio/sfx_train_62.wav` — sfx_train_skeleton_hand_out_03.
+- `assets/audio/sfx_train_63.wav` — sfx_train_skeleton_hand_out_04.
+- `assets/audio/sfx_train_64.wav` — sfx_train_skeleton_hand_slap_01.
+- `assets/audio/sfx_train_65.wav` — sfx_train_skeleton_hand_slap_02.
+- `assets/audio/sfx_train_66.wav` — sfx_train_skeleton_hand_slap_03.
+- `assets/audio/sfx_train_67.wav` — sfx_train_skeleton_hand_slap_04.
+- `assets/audio/sfx_train_68.wav` — sfx_level_train_engine_boss_run_double_hit_01.
+- `assets/audio/sfx_train_69.wav` — sfx_level_train_engine_boss_run_double_hit_02.
+- `assets/audio/sfx_train_70.wav` — sfx_level_train_engine_boss_run_double_hit_03.
+- `assets/audio/sfx_train_71.wav` — sfx_level_train_engine_boss_run_double_hit_04.
+- `assets/audio/bgm_train.wav` — música de train.
 - `shared/bee_atlas.h` — clips y fotogramas de personajes, grupos por fase.
 - `assets/bee_atlas_{0..34}.qoi` — páginas de personajes y proyectiles, por fase.
 - `shared/bee_bg_atlas.h` — clips y fotogramas de escenario.
@@ -2020,10 +3015,18 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 ### wally
 
 - `tools/pack_wally_atlas.py` — sprites y fondo.
-- `tools/pack_wally_audio.py` — música y ocho efectos.
+- `tools/pack_wally_audio.py` — música y 41 efectos de Wally, 39 usados en el combate.
+- `platforms/pc/wally_audio.h` — eventos, voces y bucles de Wally.
+- `platforms/pc/wally_sfx_table.h` — grupos, variantes y volúmenes de Wally.
 - `shared/render_wally.cpp` — fondo con su desplazamiento y orden de dibujo de `scene_level_flying_bird.unity`.
 - `shared/render_wally_boss.h` — cuco, hijo, corazón, enfermeras y la casa al romperse.
 - `shared/render_wally_props.h` — pajaritos, huevos, plumas, píldoras, basura y sus efectos.
+- `shared/render_wally_card.h` — tarjeta de derrota de Wally: cara, frase y marcas de cada fase.
+- `shared/wally_art.h` — elige las hojas de Wally: las de PC o las de PSP.
+- `platforms/psp/pack_wally.py` — rehace las hojas de Wally y del avión para PSP, ordenadas por fase. Escribe `wally_*.gu`, `wally.tab` y `wally_sheets.h`.
+- `platforms/psp/wally_stage.h` — Wally en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
+- `platforms/psp/wally_voices.h` — generado por `pack_sfx.py`: sonidos de Wally y del avión en `fight15.bin`.
+- `platforms/psp/plane_voices.h` — orden de los sonidos del avión que comparten Djimmi y Wally.
 - `shared/wally_atlas.h` — clips y fotogramas de personajes y proyectiles.
 - `assets/wally_atlas_0.png` — página de personajes y proyectiles.
 - `assets/wally_atlas_1.png` — página de personajes y proyectiles.
@@ -2061,3 +3064,36 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `assets/audio/sfx_wally_5.wav` — efecto 5 de wally.
 - `assets/audio/sfx_wally_6.wav` — efecto 6 de wally.
 - `assets/audio/sfx_wally_7.wav` — efecto 7 de wally.
+- `assets/audio/sfx_wally_8.wav` — Wally, IntroA.
+- `assets/audio/sfx_wally_9.wav` — Wally, IntroB.
+- `assets/audio/sfx_wally_10.wav` — Wally, Throat.
+- `assets/audio/sfx_wally_11.wav` — Wally, Explode.
+- `assets/audio/sfx_wally_12.wav` — Wally, Whistle.
+- `assets/audio/sfx_wally_13.wav` — Wally, LaserWindup.
+- `assets/audio/sfx_wally_14.wav` — Wally, BirdDown.
+- `assets/audio/sfx_wally_15.wav` — Wally, Feathers.
+- `assets/audio/sfx_wally_16.wav` — Wally, Pant.
+- `assets/audio/sfx_wally_17.wav` — Wally, Orbit.
+- `assets/audio/sfx_wally_18.wav` — Wally, SonCry.
+- `assets/audio/sfx_wally_19.wav` — Wally, Dump.
+- `assets/audio/sfx_wally_20.wav` — Wally, HeartStart.
+- `assets/audio/sfx_wally_21.wav` — Wally, HeartShot.
+- `assets/audio/sfx_wally_22.wav` — Wally, HeartEnd.
+- `assets/audio/sfx_wally_23.wav` — Wally, Spit.
+- `assets/audio/sfx_wally_24.wav` — Wally, Spit.
+- `assets/audio/sfx_wally_25.wav` — Wally, Spit.
+- `assets/audio/sfx_wally_26.wav` — Wally, Break.
+- `assets/audio/sfx_wally_27.wav` — Wally, Break.
+- `assets/audio/sfx_wally_28.wav` — Wally, Break.
+- `assets/audio/sfx_wally_29.wav` — Wally, Nurse.
+- `assets/audio/sfx_wally_30.wav` — Wally, Nurse.
+- `assets/audio/sfx_wally_31.wav` — Wally, BirdDown.
+- `assets/audio/sfx_wally_32.wav` — Wally, BirdDown.
+- `assets/audio/sfx_wally_33.wav` — Wally, BirdDown.
+- `assets/audio/sfx_wally_34.wav` — Wally, Dump.
+- `assets/audio/sfx_wally_35.wav` — Wally, Dump.
+- `assets/audio/sfx_wally_36.wav` — Wally, HeartShot.
+- `assets/audio/sfx_wally_37.wav` — Wally, HeartShot.
+- `assets/audio/sfx_wally_38.wav` — Wally, HeartShot.
+- `assets/audio/sfx_wally_39.wav` — Wally, intro completa de reserva.
+- `assets/audio/sfx_wally_40.wav` — Wally, escupitajo de reserva.

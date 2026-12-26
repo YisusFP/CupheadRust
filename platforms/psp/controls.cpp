@@ -71,6 +71,11 @@ unsigned game_buttons(unsigned raw){
     return mapped;
 }
 
+// 0..5: X, cuadrado, circulo, triangulo, L, R.
+int psp_action_button(int action){
+    return action>=0 && action<actions?layout.key[action]:0;
+}
+
 // Menu navigation stays physical. Only the six gameplay actions are remapped.
 void menu_step_psp(MenuState& m,const MenuInput& input,unsigned edge){
     if(m.screen!=MENU_SCREEN_OPT_CONTROLS){

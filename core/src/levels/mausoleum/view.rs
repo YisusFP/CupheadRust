@@ -11,8 +11,9 @@ pub struct MausoleumGhostView {
     pub kind: u8,
     pub flip_y: u8,
     pub active: u8,
-    pub _pad: u8,
+    pub variant: u8,
     pub anim_t: f32,
+    pub angle: f32,
 }
 
 #[repr(C)]
@@ -28,13 +29,18 @@ pub struct MausoleumView {
     pub no_chalice: u8,
     pub urn_shake_kind: u8,
     pub help_sign_out: u8,
-    pub _pad: [u8; 2],
+    pub talking: u8,
+    pub _pad: u8,
     pub sfx_flags: u32,
     pub chalice_t: f32,
     pub chalice_x: f32,
     pub chalice_y: f32,
     pub urn_x: f32,
     pub urn_y: f32,
+    /// Desde el ultimo disparo de la animacion de la urna.
+    pub urn_shake_t: f32,
+    /// Power_Up del jugador (< 0: no corre).
+    pub power_t: f32,
     pub ghosts: [MausoleumGhostView; MAX_GHOSTS],
 }
 
@@ -83,8 +89,9 @@ pub extern "C" fn mausoleum_view(state: *const GameState, out: *mut MausoleumVie
                 kind: gh.kind,
                 flip_y: u8::from(gh.flip_y),
                 active: 1,
-                _pad: 0,
+                variant: gh.variant,
                 anim_t: gh.anim_t,
+                angle: gh.angle,
             };
             n += 1;
         }
@@ -106,13 +113,16 @@ pub extern "C" fn mausoleum_view(state: *const GameState, out: *mut MausoleumVie
         no_chalice: u8::from(g.no_chalice),
         urn_shake_kind: g.urn_shake_kind,
         help_sign_out: u8::from(!g.no_chalice && g.help_sign_t < HELP_SIGN_TIME),
-        _pad: [0; 2],
+        talking: u8::from(g.talking),
+        _pad: 0,
         sfx_flags: g.sfx,
         chalice_t: g.chalice_t,
         chalice_x: g.chalice_x,
         chalice_y: g.chalice_y,
         urn_x: URN_POS.0,
         urn_y: URN_POS.1,
+        urn_shake_t: g.urn_shake_t,
+        power_t: g.power_t,
         ghosts,
     };
     unsafe { *out = view };

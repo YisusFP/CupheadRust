@@ -5,7 +5,9 @@ pub mod view;
 
 pub use self::consts::*;
 #[allow(unused_imports)]
-pub use self::sim::{confirm_dialogue, game, game_ref, init, platforms_before_player, try_parry, update};
+pub use self::sim::{
+    camera_target, can_drop_through, confirm_dialogue, drop_through, game, game_ref, init, platforms_before_player, player_input, try_parry, update,
+};
 #[allow(unused_imports)]
 pub use self::view::{
     MausoleumGhostView, MausoleumView, mausoleum_confirm, mausoleum_set_already_cleared, mausoleum_view,
@@ -104,24 +106,43 @@ mod tests {
             crate::game_update(&mut *s_win, &idle, dt);
         }
         assert_eq!(game_ref(&s_win).chalice_state, CHALICE_STATE_DIALOGUE);
-        assert!((game_ref(&s_win).chalice_x - (URN_POS.0 + 400.0)).abs() < 1e-2);
-        // 6 paginas con magic burst de 1.2s entre la 5a y 6a
-        for _ in 0..5 {
-            mausoleum_confirm(&mut *s_win);
-        }
-        assert_eq!(game_ref(&s_win).chalice_state, CHALICE_STATE_MAGIC_BURST);
-        for _ in 0..80 {
+        assert!((game_ref(&s_win).chalice_x - (CHALICE_POS.0 + 400.0)).abs() < 1e-2);
+        // Camina hasta el caliz y salen 6 paginas; la 5a llega con la magia y el boton no responde en 2 s.
+        for _ in 0..240 {
             crate::game_update(&mut *s_win, &idle, dt);
         }
-        assert_eq!(game_ref(&s_win).chalice_state, CHALICE_STATE_DIALOGUE);
-        mausoleum_confirm(&mut *s_win);
-        assert!(s_win.level_won, "confirming final chalice page must finish mausoleum");
+        for page in 0..5u8 {
+            assert_eq!(game_ref(&s_win).chalice_page, page);
+            mausoleum_confirm(&mut *s_win);
+            mausoleum_confirm(&mut *s_win); // La segunda pulsacion seguida no cuenta.
+            for _ in 0..20 {
+                crate::game_update(&mut *s_win, &idle, dt);
+            }
+        }
+        assert_eq!(game_ref(&s_win).chalice_state, CHALICE_STATE_MAGIC_BURST);
+        assert_eq!(game_ref(&s_win).chalice_page, CHALICE_GIFT_PAGE);
+    }
 
+    #[test]
+    fn already_cleared_wins_in_half_a_second() {
+        let dt = 1.0 / 60.0;
+        let idle = InputState {
+            move_x: 0,
+            jump_pressed: false,
+            jump_held: false,
+            dash_pressed: false,
+            move_y: 0,
+            lock_held: false,
+            shoot_held: false,
+            ex_pressed: false,
+            dash_held: false,
+        };
         // Reintento ya desbloqueado: win_no_chalice en 0.5s
         let mut s_rep = fresh_mausoleum();
         mausoleum_set_already_cleared(&mut *s_rep, 1);
         game(&mut *s_rep).wave = 2;
         game(&mut *s_rep).spawn_counter = GHOST_COUNT;
+        game(&mut *s_rep).next_t = 0.0;
         for _ in 0..45 {
             crate::game_update(&mut *s_rep, &idle, dt);
             if s_rep.level_won {

@@ -3,10 +3,12 @@
 #include "dice_gate_atlas.h"
 #include "isle1_dialogue.h"
 #include "bitmap_font.h"
+#include "lang.h"
 #include "ffi_core.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 
 namespace
 {
@@ -86,9 +88,9 @@ void draw_dice_dialogue(SDL_Renderer *r, uint8_t variant, uint8_t page)
     SDL_FRect inner = {196.0f, 514.0f, 888.0f, 140.0f};
     SDL_RenderDrawRectF(r, &inner);
 
-    bmf_draw_text(r, g_dice_fonts, BMF_VOGUE_EXTRABOLD, "KING DICE",
+    bmf_draw_text(r, g_dice_fonts, BMF_VOGUE_EXTRABOLD, tr("KING DICE"),
                   220.0f, 536.0f, 22.0f, SDL_Color{156, 48, 34, 255}, false);
-    bmf_draw_text_wrapped(r, g_dice_fonts, BMF_MEMPHIS_MEDIUM, lines[p],
+    bmf_draw_text_wrapped(r, g_dice_fonts, BMF_MEMPHIS_MEDIUM, tr(lines[p]),
                           640.0f, 588.0f, 23.0f, 820.0f, SDL_Color{36, 30, 26, 255}, true, 1.08f);
 
     char hint[48];
@@ -101,7 +103,10 @@ void draw_dice_dialogue(SDL_Renderer *r, uint8_t variant, uint8_t page)
 void draw_floating_prompt(SDL_Renderer *r, float sx, float sy, const char *msg)
 {
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-    const float w = 220.0f, h = 36.0f;
+    msg = tr(msg);
+    const float w = std::max(220.0f, bmf_measure_line(BMF_VOGUE_EXTRABOLD, msg, msg + std::strlen(msg),
+                                                      18.0f / (float)BMF_DEFS[BMF_VOGUE_EXTRABOLD].size) + 28.0f);
+    const float h = 36.0f;
     const float x = std::max(24.0f, std::min(1280.0f - w - 24.0f, sx - w * 0.5f));
     const float y = std::max(24.0f, sy - h);
     SDL_SetRenderDrawColor(r, 30, 30, 34, 235);

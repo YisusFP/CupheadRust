@@ -93,6 +93,7 @@ fn parse_level_id(name: &str) -> Result<u8, String> {
         "blimp" | "flying_blimp" => Ok(LEVEL_BLIMP),
         // Casa de Elder Kettle: no es un nivel de GameState (intro::HouseState), ver golden_house.rs
         "house" => Ok(super::house_gm::LEVEL_HOUSE_TRACE),
+        "mausoleum" => Ok(LEVEL_MAUSOLEUM),
         other => Err(format!("nivel desconocido en metadata: '{other}'")),
     }
 }

@@ -39,6 +39,12 @@ void draw_frame(SDL_Renderer *r, const SpriteFrame &f, float x, float y, double 
 }
 } // namespace
 
+void shade_weapon_shots(Uint8 level)
+{
+    for (const Sprite &page : g_pages)
+        if (page.tex) SDL_SetTextureColorMod(page.tex, level, level, level);
+}
+
 #ifdef __PSP__
 // Behind by default, in front only for vertical downward fire.
 // Sprite playback uses the clip's actual key times and holds its final key.

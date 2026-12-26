@@ -31,7 +31,9 @@ def generate():
     sources.clear()
     m=builds/'psp-mug/assets/mug'
     for name,ids in [('foot',range(3,14)),('plane',range(14,20))]:
-        pack('mm_'+name+'_v1.lz4',[m/f'v7a31bd70_{i}.gu' for i in ids],4)
+        files=[m/f'v7a31bd70_{i}.gu' for i in ids]
+        if name=='foot':files.append(m/'super_fx_mm.gu') # tools/pack_mugman.py
+        pack('mm_'+name+'_v1.lz4',files,4)
     ui=builds/'psp-menu-trial/assets/ui_detail'
     p=builds/'psp/assets'
     files=[p/f'ui_atlas_{i}.gu' for i in range(5)]

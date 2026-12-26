@@ -3,6 +3,7 @@
 bool protect_map_page(Sprite);
 void release_map_pages();
 #include "isle_stream.h"
+#include ".isle/lang.h"
 #include ".isle/shop_atlas.h"
 #include "../../shared/isle1_dialogue.h"
 namespace {
@@ -13,6 +14,7 @@ ShopSceneState shop;
 MapContractState note;
 uint8_t card,npc,page,pages;
 float card_t;
+uint8_t map_titles; // idioma con el que se cargaron los titulos
 const char* speaker;
 const char*const* lines;
 void talk(uint8_t id){
@@ -61,10 +63,11 @@ int launch(uint8_t e){
     if(map_entry_return_pos(e,&x,&y)) isle_place(&i.map,x,y);
     if(check[e]>=0)record_level_played(i.slot(),check[e]);
     i.remember();
-    if(e==MAP_ENTRY_HOUSE)i.enter(House,2);
+    if(levels[e]>=0)audio_play_sfx(*i.audio,art.sfx_card_confirm,.75f);
+    iris_close();
+    if(e==MAP_ENTRY_HOUSE)i.enter(House,kettle_intro_done(i.slot())?2:0);
     else if(e==MAP_ENTRY_SHOP)i.enter(Shop);
     else {
-        audio_play_sfx(*i.audio,art.sfx_card_confirm,.75f);
         i.enter(Playing);
         return levels[e];
     }
@@ -76,6 +79,7 @@ void map_load(){
     auto&p=i.slot();
     // World and shop share the cache without a full scene reset.
     release_map_pages();
+    lang_set(i.menu.language);map_titles=lang_current();
     worldmap_load_assets(&i.r,art,i.save().is_mugman);
     equip_menu_load_assets(&i.r,gear);
     equip={};card=npc=0;
@@ -130,7 +134,11 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
             p.owned_charms=shop.shop.owned_charms;
             i.remember();
         }
-        if(shop.exit_requested || (edge&PSP_CTRL_SELECT))i.enter(World);
+        if(shop.exit_requested
+#ifdef CUPHEAD_PSP_DEV
+                || (edge&PSP_CTRL_SELECT)
+#endif
+               )i.enter(World);
         return FRONT_WAIT;
     }
     if(note.active){
@@ -172,7 +180,10 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
         }
         return FRONT_WAIT;
     }
+#ifdef CUPHEAD_PSP_DEV
+    // En Casual se sale desde la pausa.
     if(edge&PSP_CTRL_SELECT){i.remember();if(!i.save_error)i.enter(Title,1);return FRONT_WAIT;}
+#endif
     if(edge&PSP_CTRL_TRIANGLE){
         preload(gear.atlas);
         equip_menu_open(equip,p.shot_a,slot_shot_b(p),p.equipped_super,p.equipped_charm,
@@ -189,6 +200,7 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
         uint8_t e=map_entry_at(&i.map);
         if(!e) talk(map_npc_at(&i.map));
         else {
+            if(map_titles!=lang_current()){map_titles=lang_current();worldmap_load_titles(&i.r,art);}
             warm_card(art,e);
             card=e;i.difficulty=1;card_t=0;
             audio_play_sfx(a,art.sfx_card_move,.72f);

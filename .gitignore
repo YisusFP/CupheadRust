@@ -47,3 +47,5 @@ __pycache__/
 /platforms/android/libs/
 
 /platforms/psp/obj/
+platforms/psp/ICON0.PNG
+platforms/psp/PIC1.PNG

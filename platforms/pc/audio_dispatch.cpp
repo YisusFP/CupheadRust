@@ -2,6 +2,11 @@
 #include "audio_internal.h"
 #include "clown_audio.h"
 #include "baroness_audio.h"
+#include "wally_audio.h"
+#include "djimmi_audio.h"
+#include "grim_voices.h"
+#include "bee_audio.h"
+#include "isle3_boss_audio.h"
 #include <algorithm>
 #include <cmath>
 
@@ -9,106 +14,65 @@ namespace
 {
 struct Cues
 {
-    const SoundClip *bank = nullptr;
-    unsigned mask = 0, psfx = 0;
-    bool plane = false, shrunk = false;
-    int stage = 0, action = 0;
-    unsigned count[64] = {};
-    void cue(int index, bool trigger) { if (trigger) mask |= 1u << index; }
+    unsigned psfx = 0;
+    bool plane = false, shrunk = false, fire = false;
+    uint8_t super = 0;
+    aviary::Sounds wally;
+    djinni::Sounds genie;
+    grim_audio::Sounds grim;
 
-    template<class View> void pieces(const View &v)
+    // Avion de la isla 2: el disparo y el super los dicta el core, igual que con Hilda.
+    void fly(const PlaneView &p)
     {
-        for (size_t j=0; j<std::min<size_t>(v.n_pieces, sizeof(v.pieces)/sizeof(v.pieces[0])); ++j)
-            if (v.pieces[j].kind < 64) ++count[v.pieces[j].kind];
+        plane = true;
+        shrunk = p.flags & PLANE_SHRUNK;
+        fire = p.flags & PLANE_FIRING;
+        super = p.super_phase;
+        psfx = p.psfx;
     }
 };
 
-Cues isle2_cues(const GameState &state, const SoundBank &bank)
+Cues isle2_cues(const GameState &state)
 {
-    static Cues last;
+    static grim_audio::Heard dragon;
     static int previous_level = -1;
     static float previous_time = 0;
-    if (previous_level != state.level_id || state.world_time < previous_time)
-        last = {};
+    static aviary::Heard bird;
+    static djinni::Heard genie;
+    const bool reset = previous_level != state.level_id || state.world_time < previous_time;
     previous_time = state.world_time;
     previous_level = state.level_id;
     Cues c;
-    auto spawn = [&](int k) { return c.count[k] > last.count[k]; };
+    if (state.level_id != LEVEL_DJIMMI) c.genie = genie.tick(nullptr, true, 0);
+    if (state.level_id != LEVEL_WALLY) c.wally = bird.tick(nullptr, true, 0);
+    if (state.level_id != LEVEL_GRIM) c.grim = dragon.tick(nullptr, true, 0);
     switch (state.level_id)
     {
     case LEVEL_GRIM:
     {
         GrimView v = {};
-        if (!grim_view(&state, &v)) break;
-        c.bank = bank.sfx_grim;
-        c.stage = v.stage;
-        c.pieces(v);
-        // Lo que no es una pieza: se cuenta en indices libres.
-        enum { Jump = 32, Shot, Grow, Burst };
-        for (int j=0; j<v.n_pieces && j<int(GRIM_MAX_PIECES); ++j)
-            if (v.pieces[j].kind==GRIM_MARCHER && v.pieces[j].state>=7) ++c.count[Jump];
-        c.count[Shot] = v.shot!=GRIM_NO_SHOT;
-        c.count[Grow] = v.storm>=0;
-        c.count[Burst] = v.flame==GRIM_FLAME_ON;
-        c.cue(0,spawn(GRIM_METEOR));
-        c.cue(1,spawn(GRIM_RING));
-        c.cue(2,spawn(GRIM_TAIL));
-        c.cue(3,v.stage==1 && last.stage!=1);
-        c.cue(4,spawn(Jump));
-        c.cue(5,spawn(Grow));
-        c.cue(6,spawn(Shot));
-        c.cue(7,spawn(Burst));
+        const bool valid = grim_view(&state, &v) != 0;
+        c.grim = dragon.tick(valid ? &v : nullptr, reset, state.world_time);
         break;
     }
     case LEVEL_DJIMMI:
     {
         DjimmiView v = {};
-        if (!djimmi_view(&state, &v)) break;
-        c.bank = bank.sfx_djimmi;
-        c.stage = v.stage;
-        c.pieces(v);
-        c.plane = true;
-        c.shrunk = v.plane.flags & PLANE_SHRUNK;
-        c.psfx = v.plane.psfx;
-        // las piramides que disparan se cuentan donde no hay ninguna pieza
-        constexpr int RAYS = 63;
-        for (const DjimmiPyramid &p : v.pyramids)
-            c.count[RAYS] += p.beam_t >= 0;
-        const auto enters = [&](int stage) { return v.stage==stage && last.stage!=stage; };
-        c.cue(0,enters(DJIMMI_TREASURE));
-        c.cue(1,spawn(DJIMMI_SKULL));
-        c.cue(2,spawn(DJIMMI_SWORD));
-        c.cue(3,enters(DJIMMI_COFFIN));
-        c.cue(4,spawn(DJIMMI_MUMMY));
-        c.cue(5,enters(DJIMMI_MORPH));
-        c.cue(6,spawn(DJIMMI_GHOST) || spawn(DJIMMI_TINY_SHOT));
-        c.cue(7,spawn(RAYS));
+        const bool valid = djimmi_view(&state, &v) != 0;
+        c.genie = genie.tick(valid ? &v : nullptr, reset, state.world_time);
+        if (valid) c.fly(v.plane);
         break;
     }
     case LEVEL_WALLY:
     {
         WallyView v = {};
-        if (!wally_view(&state, &v)) break;
-        c.bank = bank.sfx_wally;
-        c.stage = v.stage;
-        c.pieces(v);
-        c.plane = true;
-        c.shrunk = v.plane.flags & PLANE_SHRUNK;
-        c.psfx = v.plane.psfx;
-        c.action = v.clip;
-        c.cue(0,spawn(WALLY_EGG));
-        c.cue(1,spawn(WALLY_EGG_BREAK));
-        c.cue(2,v.clip==WALLY_FEATHERS_IN && last.action!=WALLY_FEATHERS_IN);
-        c.cue(3,spawn(WALLY_LASER));
-        c.cue(4,spawn(WALLY_SON_LASER));
-        c.cue(5,spawn(WALLY_PILL) || spawn(WALLY_PINK_PILL));
-        c.cue(6,v.clip==WALLY_DUMP_IN && last.action!=WALLY_DUMP_IN);
-        c.cue(7,v.clip==WALLY_BED_DEATH && last.action!=WALLY_BED_DEATH);
+        const bool valid = wally_view(&state, &v) != 0;
+        c.wally = bird.tick(valid ? &v : nullptr, reset, state.win_timer);
+        if (valid) c.fly(v.plane);
         break;
     }
     default: break;
     }
-    last = c;
     return c;
 }
 }
@@ -161,7 +125,19 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
             bploops = bv.ploops;
         }
     }
-    const Cues cues = isle2_cues(state, bank);
+    Cues cues = isle2_cues(state);
+    static isle3_audio::Memory island;
+    const auto events = island.tick(state, bank);
+    if (state.level_id == LEVEL_MERMAID || state.level_id == LEVEL_ROBOT)
+    {
+        cues.plane = true;
+        cues.shrunk = island.shrunk;
+        cues.psfx = island.psfx;
+        for (const auto &shot : state.bullets)
+            if (shot.active && std::abs(shot.x - state.x) < 220.f) cues.fire = true;
+    }
+    static bee_audio::Heard hive;
+    const auto bee = hive.tick(state);
     const auto bon=bonbon::sounds(state);
     const auto clown=beppi::sounds(state,flags);
     if (cues.plane)
@@ -169,8 +145,8 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
         blimp_engine = true;
         blimp_shrunk = cues.shrunk;
         bpsfx = cues.psfx;
-        for (const auto &shot : state.bullets)
-            if (shot.active && std::abs(shot.x - state.x) < 220.f) bploops |= 1;
+        blimp_super = cues.super;
+        bploops = cues.fire;
     }
     static uint32_t s_blimp_loops = 0;
     static const SoundClip *s_blimp_loop_clip[32] = {};
@@ -220,20 +196,29 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
     bool blimp_changed = (bflags != 0) || (bpsfx != 0) || (bloops != s_blimp_loops) || (blimp_shrunk != s_blimp_shrunk) ||
                          (blimp_engine != s_blimp_engine) || (blimp_super != s_blimp_super) || (blimp_tick != s_blimp_tick);
 
-    bool lock = bon.changed() || clown.changed() || cues.mask || (flags != 0) || (dflags != 0) || (p3flags != 0) || (sflags != 0) || (wflags != 0) || (fflags != 0) || blimp_changed || shoot_changed;
+    bool lock = events.changed() || bee.changed() || cues.genie.changed() || cues.wally.changed() || bon.changed() || clown.changed() || cues.grim.changed() || (flags != 0) || (dflags != 0) || (p3flags != 0) || (sflags != 0) || (wflags != 0) || (fflags != 0) || blimp_changed || shoot_changed;
     if (lock && audio.dev)
         SDL_LockAudioDevice(audio.dev);
 
-    static_assert(sizeof(bank.sfx_baroness)/sizeof(SoundClip)==bonbon::SoundCount,"Baroness sound bank mismatch");
+    if (events.changed()) island.dispatch(audio, bank, events);
+    if (bee.changed()) bee_audio::dispatch(audio, bank, bee);
+    if (cues.genie.changed()) djinni::dispatch(audio, bank, cues.genie);
+    if (cues.wally.changed()) aviary::dispatch(audio, bank, cues.wally);
+    static_assert(sizeof(bank.sfx_baroness)/sizeof(SoundClip)==bonbon::ClipCount,"Baroness sound bank mismatch");
     if (bon.changed())
     {
         for (int k=0;k<bonbon::SoundCount;++k)
         {
-            const auto *clip=&bank.sfx_baroness[k];
-            unsigned bit=1u<<k;
-            if (bon.stop & bit) audio_stop_clip(&audio,clip);
-            if (bon.start & bit) audio_play_sfx_loop_unlocked(&audio,clip,.26f);
-            if (bon.play & bit) play_clip(audio,*clip,k==bonbon::Hands ? .32f : .65f);
+            const uint64_t bit=1ull<<k;
+            const auto &group=bonbon::groups[k];
+            if (bon.stop & bit)
+                for (int j=0;j<group.count;++j)
+                    audio_stop_clip(&audio,&bank.sfx_baroness[group.clip[j]]);
+            if (!((bon.play | bon.start) & bit)) continue;
+            const auto *clip=&bank.sfx_baroness[bonbon::pickTake(k)];
+            const float volume=.65f*group.volume;
+            if (bon.start & bit) audio_play_sfx_loop_unlocked(&audio,clip,volume);
+            if (bon.play & bit) play_clip(audio,*clip,volume);
         }
     }
     static_assert(sizeof(bank.sfx_clown)/sizeof(SoundClip)==beppi::SoundCount, "Clown sound bank mismatch");
@@ -248,8 +233,7 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
             if (clown.play & bit) play_clip(audio,*clip,.65f);
         }
     }
-    for (int k=0; k<8; ++k)
-        if (cues.mask & (1u << k)) play_clip(audio, cues.bank[k], 0.65f);
+    if (cues.grim.changed()) grim_audio::dispatch(audio, bank, cues.grim);
     play_ground_sfx(audio, bank, state, flags);
     play_devil_sfx(audio, bank, state, dflags, p3flags);
     play_frogs_sfx(audio, bank, fflags, floops);

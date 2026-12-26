@@ -6,6 +6,7 @@
 #endif
 #include "diagnostic.h"
 #include "../../shared/render.h"
+#include "phase_plan.h"
 #include <pspgu.h>
 #include <pspsuspend.h>
 #include <psppower.h>
@@ -17,10 +18,12 @@
 #include <cstdio>
 #include <cstring>
 #include <cmath>
-#include <lz4.h>
 #include "prediction_policy.h"
 #include "vector_copy.h"
+#include "page_lz.h"
+bool mug_native();
 namespace perf {unsigned hud_frame_us();}
+void close_hd_bank();
 
 #ifdef CUPHEAD_LIVE_ME
 #include <me-mist-easy.h>
@@ -28,9 +31,11 @@ bool treeMeEnabled=false,treeMeFailed=false;
 #endif
 unsigned cache_misses, cache_errors;
 namespace {
-constexpr int pageBytes = 512*512, vramSlots = 5, ramSlots = 36;
+constexpr int pageBytes = 512*512, vramSlots = 4, ramSlots = 36;
 constexpr int start = 2*512*272*2;
-static_assert(start + vramSlots*pageBytes <= 2*1024*1024);
+// Tercer bufer de pantalla (gu_backend.cpp, frame_pacer.h). Cuesta una hoja de VRAM.
+constexpr int thirdFrame = start + vramSlots*pageBytes;
+static_assert(thirdFrame == 1605632);
 struct Slot {
     SDL_Texture* owner;
     unsigned stamp,bonus;
@@ -42,7 +47,7 @@ struct Slot {
 // The sixteen 8 KiB coin frames used to displace sixteen 256 KiB pages.
 constexpr int smallBytes=8192, smallSlots=32, smallBase=vramSlots+ramSlots;
 constexpr int spareSlot=smallBase+smallSlots, hudSlot=spareSlot+1;
-constexpr int hudOffset=start+vramSlots*pageBytes, hudBytes=32*1024;
+constexpr int hudOffset=thirdFrame+512*272*2, hudBytes=32*1024;
 // The two pollen scratch strips occupy the final 128 KiB, outside all cache pages.
 static_assert(hudOffset+hudBytes<=1920*1024);
 #ifdef CUPHEAD_PSP_OPT
@@ -89,8 +94,9 @@ int activeSlots=vramSlots+baseSlots;
 SceUID extraBlock=-1;
 unsigned char* extra=nullptr;
 alignas(64) unsigned char transfer[pageBytes];
-SDL_Texture textures[704];
-unsigned char uiKeys[704];
+constexpr int maxTextures=768;
+SDL_Texture textures[maxTextures];
+unsigned char uiKeys[maxTextures];
 int count;
 Slot* bound;
 unsigned tick, async_started;
@@ -100,17 +106,18 @@ unsigned candidates=0,budgetSkips=0,cardWarm=0,cardLate=0,decodeCount=0,decodeTi
 bool openingActive=false;
 bool early[slotCount]{};
 SDL_Texture* forecast=nullptr;
+int forecastFrom=0,forecastTo=0;
 unsigned urgency=0;
 struct Header { char magic[4]; uint16_t w,h,tw,th; uint32_t reserved; };
 static_assert(sizeof(Header)==16);
-#ifdef CUPHEAD_LIVE
-#include "tree_unpack.h"
-#endif
 #ifdef CUPHEAD_LIVE_ME
+#include "tree_unpack.h"
 #include "tree_me.h"
 #endif
+#include "sheet_store.h"
 #include "devil_bank.h"
 DevilBank devil_bank,playerBank,cardBank;
+#include "hd_bank.h"
 // The stage reserves at most 16 pages at the front. Store the player bank
 // at the opposite end, before any texture has been assigned a slot.
 constexpr int playerLimit=4;
@@ -148,7 +155,12 @@ int cache_power_event(int,int flags,void*){
     return 0;
 }
 bool stale_bank(){ return volatileHeld && loadedEpoch!=powerEpoch.load(); }
+void drop_unfinished();
+void close_phases();
 void release_stage_bank(){
+    drop_unfinished();
+    close_phases();
+    close_hd_bank();
 #ifdef CUPHEAD_LIVE_ME
     tree_me::stop();
 #endif
@@ -222,6 +234,13 @@ SceUID fd=-1;
 bool opening;
 SDL_Texture* requested;
 SDL_Texture* ready;
+// Lectura desde hd_bank.h: fd es entonces el archivo del banco y no se cierra al terminar.
+constexpr unsigned halfBytes=(sizeof(Pending)/2)&~63u;
+const HdBank::Entry* bankPage=nullptr;
+const unsigned char* readyBlob=nullptr;
+unsigned readySize=0;
+int readHalf=0;
+unsigned char* half_buffer(int k){return reinterpret_cast<unsigned char*>(&pending)+k*halfBytes;}
 
 unsigned char* pixels(int i) {
 #ifdef CUPHEAD_PSP_OPT
@@ -236,71 +255,183 @@ unsigned char* pixels(int i) {
     return (unsigned char*)sceGeEdramGetAddr()+start+i*pageBytes;
 }
 
-// While partial, a page has no texture owner and cannot be bound by the GE.
-struct PartialPage {
-    SDL_Texture* texture=nullptr;
-    int slot=-1;
-    unsigned done=0;
-} partial;
+#include "cover_store.h"
+#include "palette_tone.h"
+unsigned coverSerial=1;
 unsigned sliced=0,finishedOnDemand=0;
-bool read_page(SDL_Texture& t, int i,unsigned first=0) {
+#include "page_fill.h"
+#include "phase_bank.h"
+void close_phases(){
+    // Las hojas del banco viven en su memoria: nadie puede quedarse apuntando a ellas.
+    if(phaseBank.sheets)for(int i=0;i<slotCount;++i){
+        auto* t=slots[i].owner;
+        if(t && t>=phaseBank.sheets && t<phaseBank.sheets+phasePlan.pages)lose_page(i);
+    }
+    phaseBank.close();
+}
+
+// Claims slot i for a page. While a level runs only the source is prepared
+// here and the rows follow on demand. Otherwise the page is ready on return.
+bool open_page(SDL_Texture& t,int i) {
     auto& slot=slots[i];
-    const int bytes=t.tw*t.th;
-    unsigned copy_start=perf::now(), stored=bytes+1040, decode=0;
+    auto& f=fills[i];
+    const unsigned bytes=t.tw*t.th;
+    const bool inVram=page_in_vram(i);
+    const unsigned start=perf::now(),io=perf::frame.io;
+    bool packed=true;
+    close_fill(i);
+    f.have=f.want=0;
+    f.order=++fillOrder;
+    f.bands=t.th>int(bandRows)?t.th/bandRows:1;
+    f.bandBytes=bytes/f.bands;
     if(ready==&t) {
         ++perf::frame.prefetched;
-        memcpy(slot.palette,pending.palette,1024);
-        copy_pixels(pixels(i),pending.image,bytes);
-    } else {
-        const bool inVram=i<vramSlots || i==hudSlot
-#ifdef CUPHEAD_PSP_OPT
-            || (i>=frogFirst && i<liveBase)
-#endif
-            ;
-        auto dst=inVram ? transfer : pixels(i);
-        if(stale_bank())return false;
-        bool ok;
-        if(t.path[0]=='#'){
-            stored=0;
-            const unsigned before=perf::now();
-            if(!isleDetail.decode(t,slot.palette,dst,first))return false;
-            decode=perf::now()-before;
-            ok=true;
-        }else if(!strncmp(t.path,"assets/mug/",11)){
-#ifdef CUPHEAD_LIVE
-            if(mapData)ok=cardBank.read(t,slot.palette,dst,stored,decode);
-            else
-#endif
-            ok=playerBank.read(t,slot.palette,dst,stored,decode);
-            if(ok)++playerHits;else ++playerFallback;
+        if(readyBlob){
+            if(!f.table.parse(readyBlob,readySize) || bytes%f.table.count || (t.th/f.table.count)%8)return false;
+            memcpy(slot.palette,readyBlob,1024);
+            f.bands=f.table.count;
+            f.bandBytes=bytes/f.bands;
+            f.kind=Fill::Bands;
+            f.blob=readyBlob;
+            halfSlot[readHalf]=i;
         }else{
-            ok=devil_bank.read(t,slot.palette,dst,stored,decode,first);
-            if(!ok && cardBank.read(t,slot.palette,dst,stored,decode)){
-                ok=true;++cardHits;cardBytes+=stored;
+            memcpy(slot.palette,pending.palette,1024);
+            f.kind=Fill::Raw;
+            f.blob=pending.image;
+            rawSlot=i;
+        }
+    } else {
+        if(stale_bank())return false;
+        const unsigned char* blob=nullptr;
+        unsigned size=0;
+        PageFormat format=PageFormat::Single;
+        DevilBank* bank=nullptr;
+        DevilBank::Source source{};
+        if(t.path[0]=='#'){
+            blob=isleDetail.blob(t,size);
+            if(!blob)return false;
+            format=isleDetail.format;
+            ++isleDetail.stats[isleDetail.level].decodes;
+        }else if(!strncmp(t.path,"assets/mug/",11)){
+            bank=&playerBank;
+#ifdef CUPHEAD_LIVE
+            if(mapData)bank=&cardBank;
+#endif
+            if(!bank->find(t,source))bank=nullptr;
+            if(bank)++playerHits;else ++playerFallback;
+        }else{
+            if(devil_bank.find(t,source))bank=&devil_bank;
+            else if(cardBank.find(t,source)){bank=&cardBank;++cardHits;cardBytes+=source.size;}
+        }
+        if(bank){
+            blob=source.blob;size=source.size;format=source.format;
+            f.offset=source.offset;
+        }
+        bool whole=false; // The Media Engine already produced every row.
+#ifdef CUPHEAD_LIVE_ME
+        if(blob && tree_me::ready(&t)){
+            auto dst=inVram?transfer:pixels(i);
+            whole=tree_me::consume(&t,dst,bytes);
+            if(whole){
+                if(inVram)copy_pixels(pixels(i),dst,bytes);
+                sceKernelDcacheWritebackRange(pixels(i),bytes);
             }
         }
-        // Discard even a successful decode if sleep interrupted it.
-        if(stale_bank())return false;
+#endif
+        if(bank && !blob){
+            // Not in RAM. A banded page reads its palette and table now and
+            // each row later. Older formats need the whole block.
+            if(blockSlot>=0 && !finish_page(blockSlot))lose_page(blockSlot);
+            auto* block=DevilBank::scratch();
+            // A loading screen wants every row, so a single read is faster.
+            const bool banded=format==PageFormat::Bands && lazyRows;
+            unsigned want=banded?1024+2+2*page_lz::BandTable::most:size;
+            if(want>size)want=size;
+            const unsigned before=perf::now();
+            const bool ok=want<=DevilBank::blockBytes && bank->fetch(source.offset,block,want);
+            const unsigned took=perf::now()-before;
+            perf::frame.io+=took;
+            perf::frame.bytes+=want;
+            if(took>perf::frame.longest_read){
+                perf::frame.longest_read=took;
+                perf::frame.texture=t.path;
+            }
+            if(ok){
+                blob=block;
+                if(banded){f.kind=Fill::Card;f.bank=bank;}
+                else blockSlot=i;
+            }
+        }
+        if(!bank && !blob && fd<0)if(const auto* e=hdBank.find(t.path)){
+            // Loading screens. During the fight these sheets arrive through queue_page.
+            if(blockSlot>=0 && !finish_page(blockSlot))lose_page(blockSlot);
+            const unsigned before=perf::now();
+            if(e->size<=DevilBank::blockBytes && hdBank.seek(*e) &&
+               sceIoRead(hdBank.file,DevilBank::scratch(),e->size)==int(e->size)){
+                blob=DevilBank::scratch();size=e->size;format=PageFormat::Bands;
+                blockSlot=i;
+            }
+            perf::frame.io+=perf::now()-before;
+            perf::frame.bytes+=e->size;
+        }
+        // Discard the page if sleep interrupted the copy.
+        if(stale_bank()){close_fill(i);return false;}
+        bool ok=blob!=nullptr;
+        if(ok){
+            memcpy(slot.palette,blob,1024);
+            if(whole){
+            }else if(format==PageFormat::Bands){
+                ok=f.table.parse(blob,size) && bytes%f.table.count==0 &&
+                    (t.th/f.table.count)%8==0;
+                if(ok){
+                    f.bands=f.table.count;
+                    f.bandBytes=bytes/f.bands;
+                    if(f.kind!=Fill::Card)f.kind=Fill::Bands;
+                    f.blob=blob;
+                }
+            }else if(inVram){
+                // Matches read earlier rows, so decode in RAM and copy.
+                const unsigned before=perf::now();
+                ok=page_lz::decode_page(format,blob,size,transfer,bytes) && !stale_bank();
+                if(ok){
+                    copy_pixels(pixels(i),transfer,bytes);
+                    sceKernelDcacheWritebackRange(pixels(i),bytes);
+                    ++decodeCount;decodeTime+=perf::now()-before;
+                    if(!perf::frame.texture)perf::frame.texture=t.path;
+                }
+                if(blockSlot==i)blockSlot=-1;
+            }else{
+                ok=page_lz::open_chain(f.stream,format,blob,size,pixels(i),bytes);
+                if(ok)f.kind=Fill::Stream;
+            }
+        }
         if(!ok){
+            close_fill(i);
+            // Optional HD tiles have no file of their own.
+            if(t.path[0]=='#'){++isleDetail.stats[isleDetail.level].errors;return false;}
+            packed=false;
+            const unsigned before=perf::now();
             FILE* file=fopen(t.path,"rb");
-            if (!file) {perf::frame.io+=perf::now()-copy_start; return false;}
+            if (!file) {perf::frame.io+=perf::now()-before; return false;}
+            auto dst=inVram?transfer:pixels(i);
             Header h;
             ok=fread(&h,sizeof h,1,file)==1 && !memcmp(h.magic,"GU01",4)
                 && h.tw==t.tw && h.th==t.th && h.w==t.w && h.h==t.h
                 && fread(slot.palette,1024,1,file)==1 && fread(dst,bytes,1,file)==1;
             fclose(file);
+            const unsigned took=perf::now()-before;
+            perf::frame.io+=took;
+            perf::frame.bytes+=bytes+1040;
+            if(took>perf::frame.longest_read){
+                perf::frame.longest_read=took;
+                perf::frame.texture=t.path;
+            }
+            if(!ok)return false;
+            if(inVram)copy_pixels(pixels(i),dst,bytes);
+            sceKernelDcacheWritebackRange(pixels(i),bytes);
         }
-        const unsigned read_time=stored ? perf::now()-copy_start-decode : 0;
-        perf::frame.io+=read_time;
-        if(read_time>perf::frame.longest_read){
-            perf::frame.longest_read=read_time;
-            perf::frame.texture=t.path;
-        }
-        copy_start=perf::now();
-        if (!ok) return false;
-        if (inVram) copy_pixels(pixels(i),dst,bytes);
     }
-    if(t.mugman){
+    if(t.mugman && !mug_native()){ // Sin assets/mug, Cuphead repintado.
         // Same remapping as assets.cpp, applied once to each T8 palette.
         for(auto& c:slot.palette){
             int r=c&255,g=(c>>8)&255,b=(c>>16)&255;
@@ -308,18 +439,17 @@ bool read_page(SDL_Texture& t, int i,unsigned first=0) {
                 c=(c&0xff000000u)|(b/2+12)|((g+(r-g)/2)<<8)|((r>245?255:r+10)<<16);
         }
     }
-    sceKernelDcacheWritebackRange(pixels(i),bytes);
     sceKernelDcacheWritebackRange(slot.palette,1024);
-    if(decode){++decodeCount;decodeTime+=decode;}
+    perf::frame.copy+=perf::now()-start-(perf::frame.io-io);
 #ifdef CUPHEAD_LIVE
-    if(treeLive && decode){
-        if(treeMug(t.path)){++treeStats.mugDecoded;treeStats.mugUs+=decode;}
-        if(treeEnemy(t.path)){++treeStats.enemyDecoded;treeStats.enemyUs+=decode;}
+    if(treeLive && packed){
+        treeStats.mugDecoded+=treeMug(t.path);
+        treeStats.enemyDecoded+=treeEnemy(t.path);
     }
+#else
+    (void)packed;
 #endif
-    if(decode && !perf::frame.texture)perf::frame.texture=t.path;
-    perf::frame.copy+=perf::now()-copy_start+decode;
-    perf::frame.bytes+=stored;
+    if(f.kind!=Fill::Done && !f.counted){f.counted=true;++openFills;}
     t.slot=i;
     slot.owner=&t;
     slot.bonus=0;
@@ -355,6 +485,7 @@ bool read_page(SDL_Texture& t, int i,unsigned first=0) {
             slot.bonus=6000;
 #endif
     }
+    if(!lazyRows && !finish_page(i)){lose_page(i);return false;}
     return true;
 }
 
@@ -371,18 +502,15 @@ bool prefer_slot(const Slot& candidate,const Slot& best) {
     return candidate.stamp<best.stamp;
 }
 
-bool resident(SDL_Texture& t,bool drawing,bool slice=false) {
+bool resident(SDL_Texture& t,bool drawing) {
     if(drawing){if(t.slot<0) ++perf::frame.misses; else ++perf::frame.hits;}
     if(t.slot<0) {
         const bool tiny=t.tw*t.th<=smallBytes;
         int i=-1;
-        const bool resume=partial.texture==&t;
         auto consider=[&](int j){
-            if(partial.slot==j || (slice && j<vramSlots))return;
             if(i<0 || prefer_slot(slots[j],slots[i]))i=j;
         };
-        if(resume)i=partial.slot;
-        else if(tiny){
+        if(tiny){
             for(int j=smallBase;j<smallBase+smallSlots;++j)consider(j);
 #ifdef CUPHEAD_PSP_OPT
         }else if(frogPool && t.tw*t.th<=frogBytes && !strcmp(t.path,"assets/frogs_slot.gu")){
@@ -428,42 +556,18 @@ bool resident(SDL_Texture& t,bool drawing,bool slice=false) {
         if(slot.owner) slot.owner->slot=-1;
         slot.owner=nullptr;
         slot.stamp=0;
-        const unsigned first=resume?partial.done:0;
-        if(resume)partial={};
-#ifdef CUPHEAD_LIVE
-        if(slice && (treeLive || forestLive) && devil_bank.chunked()){
-            if(
-#ifdef CUPHEAD_LIVE_ME
-               !tree_me::ready(&t) &&
-#endif
-               first+1<unsigned((t.tw*t.th+16383)/16384)){
-                const unsigned start=perf::now();
-                bool ok=devil_bank.chunk(t,pixels(i),first);
-                const unsigned cost=perf::now()-start;
-                perf::frame.copy+=cost;decodeTime+=cost;
-                if(ok){partial={&t,i,first+1};++sliced;}
-                else ++perf::frame.errors;
-                return false;
-            }
-        }else
-#endif
-        if(slice && first<3){
-            const unsigned start=perf::now();
-            bool ok=isleDetail.chunks(t,pixels(i),first,first+1);
-            const unsigned cost=perf::now()-start;
-            perf::frame.copy+=cost;decodeTime+=cost;
-            if(ok){partial={&t,i,first+1};++sliced;}
-            else ++perf::frame.errors;
-            return false;
-        }
-        if(first && drawing)++finishedOnDemand;
-        if(!read_page(t,i,first)) { ++perf::frame.errors; ++cache_errors; return false; }
+        // Its own buffers may be needed below, so forget the previous page first.
+        close_fill(i);
+        if(!open_page(t,i)) { ++perf::frame.errors; ++cache_errors; return false; }
 #ifdef CUPHEAD_LIVE
         if(drawing && treeLive && treeStats.count<64 &&
            ((liveX>=1480 && liveX<1700) || (liveX>=8400 && liveX<10580) || (liveX>=19900 && liveX<20100)))
             treeStats.misses[treeStats.count++]={liveX,t.path};
 #endif
         if(drawing) ++cache_misses;
+    }else if(!lazyRows && !finish_page(t.slot)){
+        lose_page(t.slot);
+        return false;
     }
     if(drawing && early[t.slot]){early[t.slot]=false;++usedEarly;}
     slots[t.slot].stamp=++tick;
@@ -477,6 +581,19 @@ bool poll_page() {
     SceInt64 bytes=0;
     const int result=sceIoPollAsync(fd,&bytes);
     if(result>0) return false;
+    if(bankPage){
+        const unsigned size=bankPage->size;
+        bankPage=nullptr;
+        fd=-1;
+        perf::frame.async_us+=perf::now()-async_started;
+        if(result==0 && bytes==size && requested->slot<0){
+            ready=requested;readyBlob=half_buffer(readHalf);readySize=size;
+            resident(*requested,false);
+            ready=nullptr;readyBlob=nullptr;
+            readHalf^=1;
+        }
+        return true;
+    }
     if(opening) {
         opening=false;
         // The texture descriptor and its path remain stable until cache_reset.
@@ -505,7 +622,7 @@ bool poll_page() {
 // Scene changes drain it in release_stage_bank before descriptors are recycled.
 static bool boss_submit(SDL_Texture* t){
     if(!stageLive || treeLive || forestLive || !tree_me::active || stale_bank() ||
-       tree_me::owner || tree_me::pending || partial.texture || fd>=0)return false;
+       tree_me::owner || tree_me::pending || fd>=0)return false;
     return t->path[0]=='#' ? isleDetail.predictME(*t) : devil_bank.waitPrediction(*t);
 }
 bool live_finish_boss_page(){
@@ -536,10 +653,25 @@ bool queue_page(Sprite sprite,bool asyncOpen) {
 #ifdef CUPHEAD_LIVE_ME
         if(boss_submit(t))return true;
 #endif
-        // Called between lists. Decode at most one anticipated page per frame.
+        // Claim at most one anticipated page per frame. pump_fills decodes it.
         resident(*t,false);
         return true;
     }
+    // The last asynchronous page still lives in the read buffer.
+    if(rawSlot>=0 && !finish_page(rawSlot))lose_page(rawSlot);
+    if(const auto* e=stale_bank()?nullptr:hdBank.find(t->path)){
+        const int busy=halfSlot[readHalf];
+        if(busy>=0 && !finish_page(busy))lose_page(busy);
+        async_started=perf::now();
+        if(hdBank.seek(*e) && sceIoReadAsync(hdBank.file,half_buffer(readHalf),e->size)>=0){
+            fd=hdBank.file;
+            bankPage=e;
+            requested=t;
+            opening=false;
+            return true;
+        }
+    }
+    for(int busy:halfSlot)if(busy>=0 && !finish_page(busy))lose_page(busy);
     async_started=perf::now();
     fd=asyncOpen?sceIoOpenAsync(t->path,PSP_O_RDONLY,0):sceIoOpen(t->path,PSP_O_RDONLY,0);
     if(!asyncOpen) perf::frame.io+=perf::now()-async_started;
@@ -562,6 +694,23 @@ void register_cache_power_callback(){
     powerReady.store(true);
 }
 
+bool hd_banked(const char* path){return hdBank.find(path)!=nullptr;}
+bool hd_bank_ready(){return hdBank.count!=0;}
+void finish_pending_page();
+void close_hd_bank(){
+    if(bankPage)finish_pending_page();
+    hdBank.close();
+}
+// Banks that do not fit: their sheets come and go (sheet_store.h). `streamed`: "assets/grim", as its sheets begin.
+static char streamed[40];
+static bool streamed_bank(const char* path){
+    streamed[0]=0;
+    for(const char* name:{"assets/baroness","assets/grim","assets/bee","assets/wally"}){
+        const size_t n=strlen(name);
+        if(!strncmp(path,name,n) && !strcmp(path+n,".lz4")){strcpy(streamed,name);return true;}
+    }
+    return false;
+}
 // Only the compressed copy lives here. GE reads normal RAM/VRAM exclusively.
 void open_stage_bank(const char* path){
 
@@ -577,7 +726,10 @@ void open_stage_bank(const char* path){
     // Complete the one-time ME startup before filling volatile RAM.
     tree_me::prepare();
 #endif
-    devil_bank.open(forestLive?"host0:/forest_chunks.lz4":tryChunks?"host0:/tree_chunks.lz4":path);
+    // Prefer the installed row bands. The host bank is the previous experiment.
+    devil_bank.open(path);
+    if(tryChunks && !devil_bank.banded())
+        devil_bank.open(forestLive?"host0:/forest_chunks.lz4":"host0:/tree_chunks.lz4");
 #else
     devil_bank.open(path);
 #endif
@@ -588,8 +740,13 @@ void open_stage_bank(const char* path){
     unsigned bytes=0;
     if(rc==0){
         volatileHeld=true;
-        if(ptr && capacity>0)
-            bytes=devil_bank.preload(static_cast<unsigned char*>(ptr),capacity);
+        if(ptr && capacity>0){
+            if(streamed_bank(path)){
+                char bands[48];
+                snprintf(bands,sizeof bands,"%s.bnd",streamed);
+                bytes=devil_bank.open_store(bands,static_cast<unsigned char*>(ptr),capacity,1120*1024);
+            }else bytes=devil_bank.preload(static_cast<unsigned char*>(ptr),capacity);
+        }
 #ifdef CUPHEAD_LIVE
 #ifdef CUPHEAD_LIVE_ME
         if(tryChunks && bytes && devil_bank.chunked() && !stale_bank()){
@@ -618,15 +775,23 @@ void open_stage_bank(const char* path){
     }
     if(bytes && !strcmp(path,"assets/devil.lz4") && !stale_bank()){
         char detail[64];
-        snprintf(detail,sizeof detail,"devil extra RAM=%u",devil_bank.warm_attacks());
+        hdBank.open("assets/devil_hd.bnd",halfBytes);
+        snprintf(detail,sizeof detail,"devil extra RAM=%u HD=%u",devil_bank.warm_attacks(),hdBank.count);
         boot_log(detail);
     }
-    volatileBytes=bytes;
-    if(bytes && !stale_bank()){
-        const char* paths[]={"assets/veggies.lz4","","assets/slime.lz4","assets/frogs.lz4","assets/flower.lz4","assets/blimp.lz4"};
+    if(bytes && !strcmp(path,"assets/clown.lz4") && !stale_bank()){
+        // cover_isle2.bin needs its own 80 KB after this.
+        char detail[64];
+        snprintf(detail,sizeof detail,"clown extra RAM=%u",devil_bank.load_tail(1120*1024));
+        boot_log(detail);
+    }
+    volatileBytes=bytes<unsigned(capacity)?bytes:unsigned(capacity);
+    if(bytes && !devil_bank.sheets() && !stale_bank()){
+        const char* paths[]={"assets/veggies.lz4","","assets/slime.lz4","assets/frogs.lz4","assets/flower.lz4","assets/blimp.lz4",
+                             "assets/forest.lz4","assets/tree.lz4"};
         const unsigned startOffset=(bytes+63u)&~63u;
         if(startOffset<=unsigned(capacity)){
-            for(unsigned i=0;i<6;++i)if(!strcmp(path,paths[i])){
+            for(unsigned i=0;i<8;++i)if(!strcmp(path,paths[i])){
                 isleDetail.open(i,static_cast<unsigned char*>(ptr)+startOffset,capacity-startOffset);
                 if(isleDetail.size)volatileBytes+=isleDetail.stats[i].moved;
             }
@@ -648,7 +813,117 @@ void open_stage_bank(const char* path){
     snprintf(msg,sizeof msg,"%.23s volatile=%u capacity=%d rc=%d",path,bytes,capacity,rc);
     boot_log(msg);
 }
+// Sheets of the open bank that this moment of the fight needs, most urgent first. What every fight uses comes before.
+void gu_want_sheets(SDL_Texture* const* list,int n,bool results){
+    auto* store=devil_bank.sheets();
+    if(!store || stale_bank())return;
+    uint8_t order[SheetStore::most*2];
+    int total=0;
+    for(int i=0;i<devil_bank.size();++i)
+        if(strncmp(devil_bank.name(i),streamed,strlen(streamed)) && strncmp(devil_bank.name(i),"assets/winscreen",16))
+            order[total++]=i;
+    for(int k=0;k<n && total<int(sizeof order);++k){
+        const int i=devil_bank.index_of(*list[k]);
+        if(i>=0)order[total++]=i;
+    }
+    if(results)for(int i=0;i<devil_bank.size() && total<int(sizeof order);++i)
+        if(!strncmp(devil_bank.name(i),"assets/winscreen",16))order[total++]=i;
+    store->plan(order,total);
+}
+// One step of the reading, between frames. `wait` brings everything: only behind a loading screen.
+void gu_fetch_sheets(bool wait){
+    auto* store=devil_bank.sheets();
+    if(!store)return;
+    auto busy=[](const unsigned char* data){
+        for(const auto& f:fills)if(f.kind==Fill::Bands && f.blob==data)return true;
+        return false;
+    };
+    if(wait)for(int i=0;i<slotCount;++i)if(fills[i].kind==Fill::Bands && !finish_page(i))lose_page(i);
+    while(!stale_bank() && store->step(wait,busy) && wait){}
+}
+bool gu_sheet_ready(const SDL_Texture* t){return t && (t->slot>=0 || (!stale_bank() && devil_bank.cached(t->path)));}
+// Pocas hojas a la vez: Mugman trae las suyas (playerSlots), o quedo poca memoria al arrancar.
+bool gu_tight_cache(){return activeSlots-playerSlots+liveCount<37;}
 bool stage_in_ram(){return volatileHeld || packedSlots!=0;}
+
+// Abre el banco y llena todos los sitios: lo fijo y, en los dos turnos, las dos primeras fases.
+const void* phase_open(const PhasePlan& plan,Sprite* pages){
+    phasePlan=plan;
+    auto& b=phaseBank;
+    char path[64],end[64];
+    if(!devil_bank.open_only_bands(plan.bank))return nullptr;
+    unsigned need[PhaseBank::turns]{};
+    const auto size=[&](const short* range){
+        unsigned from=0,bytes=0;
+        phase_path(path,range[0]);phase_path(end,range[1]);
+        devil_bank.span(path,end,from,bytes);
+        return bytes;
+    };
+    for(int k=0;k<2;++k)need[k]=size(plan.fixed[k]);
+    for(int k=0;k<plan.phases;++k){auto& n=need[2+k%2];const unsigned s=size(plan.phase[k]);if(s>n)n=s;}
+    loadedEpoch=powerEpoch.load();
+    int capacity=0;
+    void* ptr=nullptr;
+    if(powerReady.load() && sceKernelVolatileMemTryLock(0,&ptr,&capacity)==0)volatileHeld=true;
+    b.low=static_cast<unsigned char*>(ptr);
+    b.lowSize=volatileHeld && ptr && capacity>0?unsigned(capacity):0;
+    unsigned at=0;
+    for(int k=0;k<PhaseBank::turns;++k){
+        auto& t=b.turn[k];
+        t.at=at;t.room=need[k];
+        // En la frontera se pierde el final de la primera memoria, menos de una hoja.
+        if(at<b.lowSize && at+need[k]>b.lowSize)t.room+=DevilBank::blockBytes;
+        at=(at+t.room+63)&~63u;
+    }
+    const unsigned owners=(plan.pages*sizeof(SDL_Texture)+63)&~63u,sheets=owners+((plan.tableBytes+63)&~63u);
+    unsigned extra=at>b.lowSize?at-b.lowSize:0;
+    const unsigned available=sceKernelMaxFreeMemSize();
+    if(!b.lowSize || extra+sheets+64+plan.keep>available)extra=0;
+    b.block=sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER,"gu_phases",PSP_SMEM_Low,extra+sheets+64,nullptr);
+    auto* base=b.block>=0?static_cast<unsigned char*>(sceKernelGetBlockHeadAddr(b.block)):nullptr;
+    if(!base){release_stage_bank();return nullptr;}
+    base+=(64-(uintptr_t(base)&63))&63;
+    b.sheets=reinterpret_cast<SDL_Texture*>(base);
+    b.high=base+sheets;b.highSize=extra;
+    auto* table=base+owners;
+    const int f=sceIoOpen(plan.table,PSP_O_RDONLY,0);
+    const bool read=f>=0 && sceIoRead(f,table,plan.tableBytes)==int(plan.tableBytes);
+    if(f>=0)sceIoClose(f);
+    if(!read){release_stage_bank();return nullptr;}
+    memset(b.sheets,0,owners);
+    for(int i=0;i<plan.pages;++i){
+        auto& t=b.sheets[i];
+        phase_path(t.path,i);
+        // 512 texeles son 1365,33 unidades a 3/8: el tamano es entero y la escala, exacta.
+        t.tw=t.th=512;t.w=t.h=512*8/plan.scale[i];
+        t.u_scale=t.v_scale=plan.scale[i]/8.f;
+        t.crop={0,0,t.w,t.h};t.color={255,255,255,255};
+        t.mode=SDL_BLENDMODE_BLEND;t.slot=-1;
+        pages[i]={&t,t.w,t.h};
+    }
+    b.file=sceIoOpen(plan.bank,PSP_O_RDONLY,0);
+    hdBank.open(plan.late,halfBytes);
+    bool all=extra || at<=b.lowSize;
+    if(all){
+        for(int k=0;k<2;++k)all=phase_assign(k,0,plan.fixed[k]) && b.finish(k) && all;
+        for(int k=0;k<2 && k<plan.phases;++k)all=phase_assign(2+k,k,plan.phase[k]) && b.finish(2+k) && all;
+    }
+    volatileBytes=b.lowSize;
+    char detail[96];
+    snprintf(detail,sizeof detail,"%s need=%u low=%u high=%u of %u all=%d late=%u",plan.name,at,b.lowSize,extra,available,int(all),hdBank.count);
+    boot_log(detail);
+    return table;
+}
+bool phase_ready(int k,int id){return phaseBank.turn[2+k].id==id && phaseBank.turn[2+k].ready;}
+void phase_want(int k,int id){
+    if(phaseBank.sheets && phaseBank.turn[2+k].id!=id && !stale_bank())phase_assign(2+k,id,phasePlan.phase[id]);
+}
+void phase_need(int k,int id){
+    if(!phaseBank.sheets || stale_bank())return;
+    phase_want(k,id);
+    phaseBank.finish(2+k);
+}
+void phase_pump(){phaseBank.pump();}
 
 // Never reload a retired level on wake. Drop its lock between GU frames.
 bool wait_for_resume(volatile bool& running){
@@ -689,6 +964,7 @@ bool protect_map_page(Sprite sprite){
 }
 void cache_ge_finished(){
     for(auto& s:slots)s.inFlight=false;
+    toned.ge_finished();
     bound=nullptr;
 }
 
@@ -696,7 +972,8 @@ void finish_pending_page(){
     if(fd>=0) {
         SceInt64 bytes;
         sceIoWaitAsync(fd,&bytes);
-        sceIoClose(fd);
+        if(!bankPage)sceIoClose(fd);
+        bankPage=nullptr;
         fd=-1;
     }
     opening=false;
@@ -741,7 +1018,7 @@ static void load_tree_sheet(){
     auto* t=load_sprite(nullptr,path).tex;
     if(!t || t->tw!=512 || t->th!=256 || t->w!=512 || t->h!=256)return;
     const int i=liveBase+liveCount-1;
-    if(slots[i].owner || slots[i].inFlight || !read_page(*t,i))return;
+    if(slots[i].owner || slots[i].inFlight || !open_page(*t,i))return;
     --liveCount;
     treeSheet=t;
     std::printf("TREE_BG holes=50 sides=75\n");
@@ -765,7 +1042,7 @@ void live_expand_level(unsigned id){
     case LEVEL_FLOWER: allocate_live_pages(8);break;
 #endif
     case LEVEL_BLIMP: allocate_live_pages(3);break;
-    case LEVEL_SLIME: case LEVEL_VEGGIES:
+    case LEVEL_SLIME: case LEVEL_VEGGIES: case LEVEL_CLOWN: case LEVEL_BARONESS: case LEVEL_DJIMMI: case LEVEL_GRIM: case LEVEL_BEE: case LEVEL_WALLY:
         allocate_live_pages(8);
         if(liveCount>=7)warm_live_foot_poses();
         break;
@@ -803,11 +1080,16 @@ void live_map_bank(){
 #endif
 void cache_reset() {
     for(auto& s:slots)if(s.inFlight){gu_flush();break;}
+    extern void close_loop_film();
+    close_loop_film();
     release_map_pages();
+    toned.clear();
+    coverStore.close();++coverSerial;
     forestCache=false;
     packedSlots=0;
     playerBank.close();cardBank.close();
-    partial={};sliced=finishedOnDemand=0;
+    lazyRows=false;
+    sliced=finishedOnDemand=bandsNeeded=bandsIdle=bandsLoad=cardBands=0;
     predictive=false;forecast=nullptr;openingActive=false;
     candidates=budgetSkips=cardWarm=cardLate=decodeCount=decodeTime=0;
     memset(early,0,sizeof early);
@@ -860,6 +1142,11 @@ void report_fast_pages(){
         std::fflush(stdout);
     }
 #endif
+#ifdef CUPHEAD_LIVE
+    std::printf("BANDS stage=%u detail=%u need=%u idle=%u load=%u card=%u cost_us=%u\n",
+        unsigned(devil_bank.banded()),unsigned(isleDetail.size && isleDetail.format==PageFormat::Bands),
+        bandsNeeded,bandsIdle,bandsLoad,cardBands,bandCost);
+#endif
     if(auto* log=fopen("opening-gu.csv","a")){
         if(fseek(log,0,SEEK_END)==0 && ftell(log)==0)
             fprintf(log,"card_warm,card_late,candidates,budget_skips,predictions,used,decode_count,decode_us,slices,finished_on_demand\n");
@@ -880,6 +1167,14 @@ void report_fast_pages(){
     fclose(f);
 }
 void invalidate_texture_binding(){bound=nullptr;}
+// Desde ahora y hasta otra llamada, `t` se dibuja con la paleta de `tone`; `level` de 0 a 1. Nulo: la suya.
+void gu_repaint(SDL_Texture* t,const PaletteTone* tone,float level){
+    level=level<0?0:level>1?1:level;
+    if(!t || (t->tone==tone && (!tone || t->tone_level==level)))return;
+    t->tone=tone;
+    t->tone_level=level;
+    bound=nullptr;
+}
 void cache_frame() {
     forecast=nullptr;urgency=0;
     bound=nullptr;
@@ -890,17 +1185,42 @@ void cache_frame() {
 // 16-byte by 8-row blocks (pack.py). Never perform I/O for a mask sample.
 bool cache_opaque(const SDL_Texture* t,int u,int v){
     if(!t || t->slot<0 || u<0 || v<0 || u>=t->tw || v>=t->th)return false;
+    if(!fill_complete(t->slot) && !finish_page(t->slot))return false;
     const int offset=(v/8)*t->tw*8+(u/16)*128+(v%8)*16+u%16;
     return (slots[t->slot].palette[pixels(t->slot)[offset]]>>24)>=100;
 }
 
-bool cache_bind(SDL_Texture* t) {
-    if(!resident(*t,true)) return false;
+void cover_open(unsigned level){coverStore.open(level);++coverSerial;}
+bool coverSerial_ready(){return coverStore.count!=0;}
+// Al cargar, antes de enlazar la hoja por primera vez.
+const Cover* cover_load(SDL_Texture* t){
+    if(!t || (t->slot<0 && !resident(*t,false)))return nullptr;
+    if(t->coverLevel!=coverSerial){
+        t->coverLevel=coverSerial;
+        t->cover=coverStore.find(t->path,slots[t->slot].palette);
+    }
+    return t->cover;
+}
+const Cover* cover_known(const SDL_Texture* t){return t->coverLevel==coverSerial?t->cover:nullptr;}
+
+// Rows y0..y1 are the only ones the caller will sample.
+bool cache_bind(SDL_Texture* t,int y0,int y1) {
+    if(t->slot<0)gu_kick();
+    if(!resident(*t,true) || !need_rows(t->slot,y0,y1)) return false;
     auto& slot=slots[t->slot];
     slot.inFlight=true;
     if(bound!=&slot) {
-        sceGuClutLoad(32,slot.palette);
-        sceGuTexImage(0,t->tw,t->th,t->tw,pixels(t->slot));
+        if(t->coverLevel!=coverSerial){
+            t->coverLevel=coverSerial;
+            t->cover=coverStore.find(t->path,slot.palette);
+        }
+        const uint32_t* palette=slot.palette;
+        if(t->tone && !(palette=toned.of(t,slot.palette))){
+            gu_flush();
+            slot.inFlight=true;
+            palette=toned.of(t,slot.palette);
+        }
+        gu_bind(t,pixels(t->slot),palette);
         bound=&slot;
     }
     return true;
@@ -916,6 +1236,10 @@ void warm_page(Sprite sprite) {
     if(sprite.tex) resident(*sprite.tex,false);
 }
 
+// Loading screens prepare whole pages. During a fight, rows on demand.
+void cache_lazy(bool on){lazyRows=on;}
+void cache_idle(bool capped){pump_fills(capped);}
+
 Sprite load_sprite(SDL_Renderer*, const char* path, SDL_BlendMode mode, bool mug) {
     char name[64];
     if(snprintf(name,sizeof name,"%s",path)>=(int)sizeof name) return {};
@@ -926,11 +1250,11 @@ Sprite load_sprite(SDL_Renderer*, const char* path, SDL_BlendMode mode, bool mug
         auto& t=textures[i];
         if(mug==t.mugman && !strcmp(name,t.path)) return {&t,t.w,t.h};
     }
-    if(count>=704) { ++cache_errors; return {}; }
+    if(count>=maxTextures) { ++cache_errors; return {}; }
     Header h={};
-    if(!lookup(name,h)){
-        FILE* file=fopen(name,"rb");
-        if(file) { if(fread(&h,sizeof h,1,file)!=1) h={}; fclose(file); }
+    if(!lookup(name,h) && !devil_bank.header_of(name,h) && !playerBank.header_of(name,h) && !cardBank.header_of(name,h)){
+        if(hdBank.find(name)) h={{'G','U','0','1'},512,512,512,512,0};
+        else if(FILE* file=fopen(name,"rb")) { if(fread(&h,sizeof h,1,file)!=1) h={}; fclose(file); }
     }
     if(memcmp(h.magic,"GU01",4) || !h.w || !h.h || h.tw>512 || h.th>512 ||
        h.tw<16 || h.th<8 || (h.tw&(h.tw-1)) || (h.th&(h.th-1))) {
@@ -944,6 +1268,7 @@ Sprite load_sprite(SDL_Renderer*, const char* path, SDL_BlendMode mode, bool mug
     t.crop={0,0,h.w,h.h};
     t.color={255,255,255,255};
     t.mode=mode;
+    t.tone=nullptr;
     t.mugman=mug;
     extern unsigned char menu_group(const char*);
     uiKeys[count-1]=menu_group(name);
@@ -993,12 +1318,27 @@ unsigned hud_vram_kib(){
     return (hudOffset+(forestCache?hudBytes:0))/1024;
 }
 
+// El banco HD de Hilda ya trae la luna y sus transiciones: sus hojas pequenas sobran en la cache.
+bool blimp_detail_complete(){return isleDetail.enabled && isleDetail.level==5 && isleDetail.size>=300;}
 bool isle_detail_enabled(){return isleDetail.enabled;}
 void toggle_isle_detail(){isleDetail.enabled=!isleDetail.enabled;}
+// Fondos lejanos del bosque y del arbol (pack_far.py).
+void set_far_scenery(bool on){isleDetail.farScenery=on;}
+bool far_scenery_ready(){return isleDetail.level>5 && isleDetail.active();}
+void warm_far_scenery(){
+    if(far_scenery_ready())for(auto& p:isleDetail.sheets)if(p.data)resident(p.tex,false);
+}
+// The same sprite on its lighter sheet, for scenery that is noted down now and bound later.
+SDL_Texture* far_sprite(SDL_Texture* base,SDL_Rect& rect){
+    if(!far_scenery_ready() || base->source || stale_bank())return nullptr;
+    const auto addr=reinterpret_cast<uintptr_t>(base);
+    if(addr<reinterpret_cast<uintptr_t>(textures) || addr>=reinterpret_cast<uintptr_t>(textures+count))return nullptr;
+    return isleDetail.find(isleDetail.tags[base-textures],rect);
+}
 void tag_isle_sprite(SDL_Texture* t,const char* name,int page){
     if(!isleDetail.size || !t)return;
-    const char* groups[]={"potato","onion","carrot","slime","frogs","frogs_morph","blimp","flower"};
-    for(unsigned i=0;i<8;++i)if(!strcmp(name,groups[i])){
+    const char* groups[]={"potato","onion","carrot","slime","frogs","frogs_morph","blimp","flower","blimp_extra","forest","tree"};
+    for(unsigned i=0;i<11;++i)if(!strcmp(name,groups[i])){
         isleDetail.tags[t-textures]=(i+1)*256+page;
         return;
     }
@@ -1017,16 +1357,17 @@ void forecast_pose(const Sprite* pages,const SpriteFrame& f,unsigned priority){
     // hit from being picked as the victim of the other frog's prefetch.
     if(frogPool && t->slot>=0 && priority>=2)slots[t->slot].stamp=tick;
 #endif
-    if(t->slot>=0 || (!detail && !devil_bank.cached(t->path)))return;
+    // rect already points into the page that will be drawn.
+    const int y0=detail?rect.y:int(rect.y*t->v_scale);
+    const int y1=detail?rect.y+rect.h:int((rect.y+rect.h)*t->v_scale)+1;
+    if(t->slot>=0){want_rows(t->slot,y0,y1);return;}
+    if(!detail && !devil_bank.cached(t->path))return;
     forecast=t;urgency=priority;++candidates;
+    forecastFrom=y0;forecastTo=y1;
 }
 bool spend_prediction(){
-    if(partial.texture){
-        if(!isleDetail.size || !isleDetail.enabled || stale_bank()){partial={};return false;}
-        forecast=partial.texture;
-    }
     if(!predictive || fd>=0 || stale_bank() ||
-       !allow_prediction(perf::hud_frame_us(),perf::frame.copy,perf::frame.io,perf::frame.misses)){
+       !allow_prediction(perf::hud_frame_us(),perf::frame.io)){
         if(forecast)++budgetSkips;
         return false;
     }
@@ -1034,11 +1375,20 @@ bool spend_prediction(){
 #ifdef CUPHEAD_LIVE_ME
     if(boss_submit(forecast))return false;
 #endif
-    if(resident(*forecast,false,isleDetail.chunked && forecast->path[0]=='#')){
+    if(resident(*forecast,false)){
+        want_rows(forecast->slot,forecastFrom,forecastTo);
         early[forecast->slot]=true;
         ++predicted;
     }
     return false;
+}
+// Deja listas las filas de un sprite que aparecera pronto. Falso si su hoja aun no esta en la cache.
+bool keep_rows(Sprite page,const SpriteFrame& f){
+    auto* t=page.tex;
+    if(!t || t->slot<0)return false;
+    slots[t->slot].stamp=++tick;
+    want_rows(t->slot,int(f.y*t->v_scale),int((f.y+f.h)*t->v_scale)+1);
+    return true;
 }
 #ifdef CUPHEAD_PSP_OPT
 void live_tree_position(int x){liveX=x;}
@@ -1049,33 +1399,18 @@ bool live_warm_cached(Sprite page){
     auto* t=page.tex;
     if(!t)return true;
     if(stale_bank() || fd>=0)return false;
-    if(t->slot>=0){slots[t->slot].stamp=++tick;return true;}
-    if(partial.texture && partial.texture!=t)partial={};
+    if(t->slot>=0){slots[t->slot].stamp=++tick;return fill_complete(t->slot);}
     if(!devil_bank.cached(t->path))return true;
-    if(perf::frame.copy || perf::frame.io || perf::frame.misses)return false;
-    const unsigned elapsed=perf::hud_frame_us();
-    if(elapsed>10500){
+    if(perf::hud_frame_us()>10500)return false;
 #ifdef CUPHEAD_LIVE_ME
-        // Dispatch only. Defer the full upload until a frame with more margin.
-        if((treeLive || forestLive) && tree_me::active && elapsed<13700 && devil_bank.chunked())
-            devil_bank.waitPrediction(*t);
-#endif
-        return false;
+    if((treeLive || forestLive) && tree_me::active){
+        if(devil_bank.waitPrediction(*t))return false;
+        if(stale_bank())return false;
     }
-#ifdef CUPHEAD_LIVE
-    if(devil_bank.chunked()){
-#ifdef CUPHEAD_LIVE_ME
-        if((treeLive || forestLive) && tree_me::active){
-            if(devil_bank.waitPrediction(*t))return false;
-            if(stale_bank())return false;
-        }
 #endif
-        if(!resident(*t,false,true))return false;
-        early[t->slot]=true;++predicted;
-    }else
-#endif
+    // Claims the slot. The caller asks again until pump_fills completes it.
     if(resident(*t,false)){early[t->slot]=true;++predicted;}
-    return true;
+    return t->slot>=0 && fill_complete(t->slot);
 }
 #endif
 void warm_isle_pose(SDL_Texture* base,SDL_Rect rect){
@@ -1100,7 +1435,7 @@ SDL_Texture* bind_isle_sprite(SDL_Texture* base,SDL_Rect& rect){
     if(addr<reinterpret_cast<uintptr_t>(textures) || addr>=reinterpret_cast<uintptr_t>(textures+count))return nullptr;
     SDL_Rect r=rect;
     auto* t=isleDetail.find(isleDetail.tags[base-textures],r);
-    if(!t || !cache_bind(t))return nullptr;
+    if(!t || !cache_bind(t,r.y,r.y+r.h))return nullptr;
     rect=r;
     return t;
 }
@@ -1111,7 +1446,7 @@ void save_isle_detail(){
     auto* f=fopen("perf-jefes.csv","w");
     if(!f)return;
     fprintf(f,"level,bytes,tiles,draws,decodes,errors,load_us,detail_volatile_bytes,detail_ram_slots\n");
-    for(unsigned i=0;i<6;++i){
+    for(unsigned i=0;i<8;++i){
         const auto& a=isleDetail.stats[i];
         if(a.bytes)fprintf(f,"%u,%u,%u,%u,%u,%u,%u,%u,%u\n",i,a.bytes,a.tiles,a.hits,a.decodes,a.errors,a.us,a.moved,a.slots);
     }
