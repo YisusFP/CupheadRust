@@ -81,6 +81,7 @@ pub(super) fn replay_once(
     let audit = std::env::var_os("CUPHEAD_AUDIT").is_some();
     let mut live = live_gm::load(&trace_path);
     let mut sfx_tally = sfx_gm::Tally::default();
+    let mut poses = pose_gm::Tally::load(&trace_path);
     if let Some(l) = &live {
         live_gm::apply_init(l, &mut state);
     }
@@ -387,6 +388,7 @@ pub(super) fn replay_once(
             boss_audit_gm::print(trace_level(name), name, f, &state);
         }
         sfx_tally.record(&state);
+        poses.record(row.frame, &mut state);
         for (k, eb) in state.enemy_bullets.iter_mut().enumerate() {
             if k < 64 && parry_mask & (1 << k) != 0 && eb.active {
                 eb.parryable = true;
@@ -455,6 +457,15 @@ pub(super) fn replay_once(
         let bad = sfx_tally.report(name, &trace_path);
         if !bad.is_empty() {
             return Err((format!("{name}: paridad de audio de armas: {}", bad.join(", ")), None));
+        }
+    }
+    // Postura y clip a la vez, cuadro a cuadro. El margen es de las entradas y salidas de cada postura.
+    if poses.total >= 60 {
+        std::println!("  {name}: gesto de disparo {} de {} cuadros ({} empates)", poses.same, poses.total, poses.ties);
+        // No es 1.0: en unas rafagas el port hace el gesto en los tiros pares y Steam en los nones (mismo ritmo).
+        // Total de las trazas: 91.7%; la peor, 77%. Repetir siempre *_fire, como antes, no pasa de 60%.
+        if (poses.same as f32) < poses.total as f32 * 0.75 {
+            return Err((format!("{name}: gesto de disparo {} de {} cuadros", poses.same, poses.total), None));
         }
     }
     en_audit.report(name);

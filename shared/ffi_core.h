@@ -2407,6 +2407,8 @@ extern "C"
     int32_t game_super_beam_view(const GameState *state, SuperBeamView *out);
     void game_set_plane_bomb(GameState *state, uint8_t unlocked);
     void game_switch_weapon(GameState *state);
+    // Avion: (cambios << 8) | arma elegida (0 peashot, 1 bombas). -1 en los demas niveles.
+    int32_t game_plane_weapon(const GameState *state);
     // Proyectiles activos de las armas no-Peashooter (core/src/weapons/view.rs), solo lectura. Devuelve cuantos escribio.
     int game_weapon_shots(const GameState *state, struct WeaponShotView *out, int max_out);
     // Eventos de sonido de las armas en este cuadro + loops activos (WSFX_*, core/src/weapons/sfx.rs). Solo lectura.

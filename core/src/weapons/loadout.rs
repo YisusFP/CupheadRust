@@ -106,6 +106,8 @@ pub struct WeaponsState {
     /// Avion: bombas desbloqueadas por Canteen Hughes.
     pub plane_bomb_unlocked: bool,
     pub plane_switch_pending: bool,
+    /// Avion: `plane::weapons::WeaponManager::changed`, para el icono de LevelHUDWeapon.
+    pub plane_changed: [u8; 2],
     /// Super Art equipado (SUPER_NONE / SUPER_BEAM).
     pub super_art: u8,
     /// Maquina de estado de Super Art I (0 inactivo, 1 intro, 2 disparo, 3 fin).
@@ -117,6 +119,8 @@ pub struct WeaponsState {
     pub super_hit_cd: f32,
     pub super_x: f32,
     pub super_y: f32,
+    /// Clips *_fire / *_hold del jugador (player/anim.rs). Solo dibujo.
+    pub(crate) gesture: crate::player::ShootGesture,
 }
 
 const _: () = assert!(core::mem::size_of::<WeaponsState>() <= WEAPON_WORDS * 8);
@@ -180,6 +184,8 @@ impl WeaponsState {
             super_hit_cd: 0.0,
             super_x: 0.0,
             super_y: 0.0,
+            gesture: crate::player::ShootGesture::NEW,
+            plane_changed: [0; 2],
         }
     }
 }

@@ -7,10 +7,12 @@
 #include "isle_stream.h"
 #include "boot_log.h"
 #include <algorithm>
+#include <cerrno>
 #include <cmath>
 
 Island island;
 void mug_warm(bool plane,bool devil,bool frogs);
+void io_report(const char* what,const char* path,int code);
 namespace {
 TitleMenuAssets title;
 FrontStream stream;
@@ -120,6 +122,22 @@ bool exists(const char*file){
     fclose(f);
     return true;
 }
+// Si la tarjeta no deja cambiar nombres, se escribe encima y se comprueba. El temporal se queda hasta que cuadre.
+bool overwrite(const char*temp,const char*path){
+    char a[1024],b[1024];
+    FILE*f=fopen(temp,"rb");
+    if(!f)return false;
+    const size_t n=fread(a,1,sizeof a,f);
+    fclose(f);
+    if(!n || n==sizeof a || !(f=fopen(path,"wb")))return false;
+    const bool wrote=fwrite(a,1,n,f)==n;
+    if(fclose(f) || !wrote || !(f=fopen(path,"rb")))return false;
+    const size_t m=fread(b,1,sizeof b,f);
+    fclose(f);
+    if(m!=n || memcmp(a,b,n))return false;
+    remove(temp);
+    return true;
+}
 void play(const char*name,float vol) {
     char path[80];
     snprintf(path,sizeof path,"assets/audio/bgm_%s.wav",name);
@@ -134,22 +152,25 @@ int isle_commit(const char*temp,const char*path) {
     if(profile_blocked) return -1;
     const char*bak=recovering_invalid?"isla1.bad":"isla1.bak";
     bool replace=exists(path);
-    if(recovering_invalid && exists(bak)) return -1;
     if(replace){
-        if(exists(bak) && remove(bak)) return -1;
-        if(rename(path,bak)) return -1;
+        if((exists(bak) && remove(bak)) || rename(path,bak)){
+            io_report("respaldo",bak,errno);
+            return !recovering_invalid && overwrite(temp,path)?0:-1;
+        }
     }
     if(rename(temp,path)==0) {
         recovering_invalid=false;
         return 0;
     }
+    io_report("cambiar nombre",path,errno);
     if(replace) rename(bak,path);
-    return -1;
+    return !recovering_invalid && overwrite(temp,path)?0:-1;
 }
 bool Island::store(){
     // The shop ABI is u8. Keep pickup flags independent of the wallet.
     if(slot().coins>255) slot().coins=255;
     save_error=profile_blocked || !title_menu_save_profile(menu,progress);
+    if(save_error)io_report(profile_blocked?"partida ilegible":"guardar","isla1.dat",errno);
     return !save_error;
 }
 void Island::remember(){
@@ -231,7 +252,7 @@ void Island::enter(Scene next,int spawn) {
     case House:
         house_load_assets(&r,house,mug);
         mug_warm(false,false,false);
-        warm_room(house);preload(house.kettle);preload(house.power_up);
+        warm_room(house);preload(house.kettle);preload(house.power_up);warm_page(house.hud);
         warm_page(house.speech_box);warm_page(house.speech_tail);warm_page(house.speech_arrow);
         warm_title_font(r,house.fonts.tex[BMF_FELIX_REGULAR],"felix_regular");
         warm_title_font(r,house.fonts.tex[BMF_VOGUE_EXTRABOLD],"vogue_extrabold");

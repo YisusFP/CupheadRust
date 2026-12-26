@@ -440,8 +440,7 @@ void render_game(SDL_Renderer *r, const GameState &state, Assets &assets,
     const float world_zoom = g_cam_zoom;
     g_cam_zoom = 1.0f;
 
-    if (state.level_id != LEVEL_DICE_GATE)
-        draw_hud(r, state, assets.hud, displayed_super_meter);
+    draw_hud(r, state, assets.hud, displayed_super_meter);
     draw_ui_cards(r, state, assets);
     if (end && end->mode != END_NONE)
         end_screen_draw(r, *end, assets, state);

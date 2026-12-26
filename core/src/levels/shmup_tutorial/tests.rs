@@ -22,9 +22,11 @@ fn shmup_tutorial_parry_switch_and_exit() {
     crate::game_set_plane_bomb(s, 1);
 
     // Switch weapon to bomb
+    assert_eq!(crate::game_plane_weapon(s), 0);
     crate::game_switch_weapon(s);
     crate::game_update(s, &idle, dt);
     assert_eq!(game_ref(s).plane.weapons.current, 1);
+    assert_eq!(crate::game_plane_weapon(s), 0x101, "un cambio, a bombas");
 
     // Parry ping-pong: starts with target 0 active and swaps 0 <-> 1
     assert!(game_ref(s).targets[0].active && !game_ref(s).targets[1].active);

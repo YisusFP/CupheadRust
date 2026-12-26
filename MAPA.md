@@ -915,6 +915,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/tests/golden_movement.rs](core/src/tests/golden_movement.rs)
 - [core/src/tests/golden_parse.rs](core/src/tests/golden_parse.rs)
 - [core/src/tests/golden_sfx.rs](core/src/tests/golden_sfx.rs)
+- [core/src/tests/golden_pose.rs](core/src/tests/golden_pose.rs) gesto de disparo del jugador (`*_fire` / `*_hold`) contra el `anim_hash` de las trazas de Steam
 - [core/src/tests/golden_shots.rs](core/src/tests/golden_shots.rs)
 - [core/src/tests/golden_shots_ex.rs](core/src/tests/golden_shots_ex.rs)
 - [core/src/tests/golden_shots_ex_homing.rs](core/src/tests/golden_shots_ex_homing.rs)
@@ -938,6 +939,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/tests/player_combat.rs](core/src/tests/player_combat.rs)
 - [core/src/tests/scenes.rs](core/src/tests/scenes.rs)
 - [core/src/tests/scenes_menu.rs](core/src/tests/scenes_menu.rs)
+- [core/src/tests/shoot_gesture.rs](core/src/tests/shoot_gesture.rs) gesto de disparo por arma y destellos que siguen al jugador en la casa y el tutorial
 - [core/src/tests/slime.rs](core/src/tests/slime.rs)
 - [core/src/tests/slime_debug.rs](core/src/tests/slime_debug.rs)
 - [core/src/tests/slime_diff.rs](core/src/tests/slime_diff.rs)
@@ -1062,6 +1064,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/menu_profile.h](shared/menu_profile.h)
 - [shared/onion_atlas.h](shared/onion_atlas.h)
 - [shared/overworld.h](shared/overworld.h)
+- [shared/player_hold_atlas.h](shared/player_hold_atlas.h) poses `*_hold` del jugador entre tiro y tiro (tools/pack_player_hold.py)
 - [shared/player_scared_atlas.h](shared/player_scared_atlas.h)
 - [shared/potato_atlas.h](shared/potato_atlas.h)
 - [shared/qoi_codec.h](shared/qoi_codec.h)
@@ -1197,6 +1200,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/psp/hd_bank.h](platforms/psp/hd_bank.h) lee las hojas nítidas del Diablo de `devil_hd.bnd`
 - [platforms/psp/pack_hd_bank.py](platforms/psp/pack_hd_bank.py) genera y revisa ese archivo
 - [platforms/psp/pose_hold.h](platforms/psp/pose_hold.h) mantiene la última pose nítida del Diablo mientras llega la siguiente
+- [platforms/psp/player_hold.h](platforms/psp/player_hold.h) hoja fija en RAM (74 KB) con las poses de espera del disparo
 - [platforms/psp/pack_devil_dragon.py](platforms/psp/pack_devil_dragon.py) hojas del ataque del dragón y de los cambios de fase, y `devil_dragon_tiles.inc`
 - [platforms/psp/pack_far.py](platforms/psp/pack_far.py) hojas ligeras de los fondos lejanos y `devil_far_tiles.inc`
 - [platforms/psp/audio_preload.h](platforms/psp/audio_preload.h) audio de resultados en un hilo de fondo
@@ -1351,6 +1355,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [tools/pack_frogs_audio.py](tools/pack_frogs_audio.py)
 - [tools/pack_frogs_extra.py](tools/pack_frogs_extra.py)
 - [tools/pack_hud_atlas.py](tools/pack_hud_atlas.py)
+- [tools/pack_hud_weapons.py](tools/pack_hud_weapons.py)
+- [tools/pack_player_hold.py](tools/pack_player_hold.py) poses `*_hold` de Cuphead y Mugman a `assets/player_hold_{ch,mm}.png`
 - [tools/pack_intro_cutscene.py](tools/pack_intro_cutscene.py)
 - [tools/pack_isle1_extras.py](tools/pack_isle1_extras.py)
 - [tools/pack_slime_atlas.py](tools/pack_slime_atlas.py)

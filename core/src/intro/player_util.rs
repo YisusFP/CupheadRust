@@ -23,7 +23,7 @@ pub(super) fn empty_ex() -> IntroExBullet {
 }
 
 pub(super) fn empty_vfx() -> IntroVfx {
-    IntroVfx { x: 0.0, y: 0.0, anim_time: 0.0, kind: 0, active: false, facing: 1, _p0: 0 }
+    IntroVfx { x: 0.0, y: 0.0, anim_time: 0.0, kind: 0, active: false, facing: 1, follow: 0 }
 }
 
 pub(super) fn init_player(x: f32, y: f32, seed: u32) -> IntroPlayer {
@@ -63,20 +63,17 @@ pub(super) fn init_player(x: f32, y: f32, seed: u32) -> IntroPlayer {
         ex_air_able: true,
         jump_buffer: 0,
         landing: 0,
-        _p2: 0,
+        gesture: crate::player::ShootGesture::NEW,
         sfx_flags: 0,
         rng: if seed != 0 { seed } else { 0x1357_9BDF },
     }
 }
 
-pub(super) fn spawn_vfx(vfx: &mut [IntroVfx; MAX_INTRO_VFX], kind: u8, x: f32, y: f32, facing: i8) {
-    for v in vfx.iter_mut() {
-        if !v.active {
-            *v = IntroVfx { x, y, anim_time: 0.0, kind, active: true, facing, _p0: 0 };
-            return;
-        }
-    }
-    vfx[0] = IntroVfx { x, y, anim_time: 0.0, kind, active: true, facing, _p0: 0 };
+/// Devuelve el hueco que ocupa.
+pub(super) fn spawn_vfx(vfx: &mut [IntroVfx; MAX_INTRO_VFX], kind: u8, x: f32, y: f32, facing: i8) -> usize {
+    let i = vfx.iter().position(|v| !v.active).unwrap_or(0);
+    vfx[i] = IntroVfx { x, y, anim_time: 0.0, kind, active: true, facing, follow: 0 };
+    i
 }
 
 pub(super) fn vfx_duration(kind: u8) -> f32 {
@@ -151,13 +148,29 @@ pub(super) fn muzzle_pos(p: &IntroPlayer) -> (f32, f32) {
     }
 }
 
+/// WeaponSparkEffect.SetPlayer: en el suelo, el destello de frente o en diagonal arriba es hijo del jugador. Se suelta
+/// para siempre al despegar o al voltearse (igual que weapons/fx.rs::follow_sparks).
+pub(super) fn follow_sparks(p: &IntroPlayer, vfx: &mut [IntroVfx; MAX_INTRO_VFX], from: (f32, f32)) {
+    for v in vfx.iter_mut().filter(|v| v.active && v.kind == VFX_PEASHOT_MUZZLE && v.follow != 0) {
+        if p.grounded {
+            v.x += p.x - from.0;
+            v.y += p.y - from.1;
+        }
+        if !p.grounded || p.facing != v.facing {
+            v.follow = 0;
+        }
+    }
+}
+
+/// Devuelve si salio un tiro. `running`: Pose.Forward_R / Up_D_R de LevelPlayerWeaponManager.
 pub(super) fn fire_peashot(
     p: &mut IntroPlayer,
     bullets: &mut [IntroBullet; MAX_INTRO_BULLETS],
     vfx: &mut [IntroVfx; MAX_INTRO_VFX],
-) {
+    running: bool,
+) -> bool {
     if p.fire_timer > 0.0 {
-        return;
+        return false;
     }
     let mut dx = p.aim_x as f32;
     let dy = p.aim_y as f32;
@@ -165,20 +178,17 @@ pub(super) fn fire_peashot(
         dx = p.facing as f32;
     }
     let norm = if dx != 0.0 && dy != 0.0 { 0.70710677 } else { 1.0 };
-    let (mut mx, mut my) = muzzle_pos(p);
-    const WAVE: [f32; 4] = [0.0, 14.0, 0.0, -14.0];
-    let w = WAVE[(p.shot_wave_idx as usize) & 3];
+    // Misma boca y misma onda que en las peleas (weapons/shoot.rs).
+    let (mx, my) = crate::weapons::muzzle_for(p.facing, p.aim_x, p.aim_y, p.ducking, p.grounded, running);
+    let (mx, my) = (p.x + mx, p.y + my);
+    const WAVE_Y: [f32; 4] = [0.0, 20.0, 40.0, 20.0];
+    let wy = WAVE_Y[(p.shot_wave_idx as usize) & 3];
     p.shot_wave_idx = p.shot_wave_idx.wrapping_add(1);
-    if dy == 0.0 {
-        my += w;
-    } else if dx == 0.0 {
-        mx += w;
-    }
     for b in bullets.iter_mut() {
         if !b.active {
             *b = IntroBullet {
                 x: mx,
-                y: my,
+                y: my + wy,
                 vx: dx * norm * BULLET_SPEED,
                 vy: dy * norm * BULLET_SPEED,
                 active: true,
@@ -187,10 +197,13 @@ pub(super) fn fire_peashot(
                 _p2: 0,
             };
             p.fire_timer = FIRE_RATE;
-            spawn_vfx(vfx, VFX_PEASHOT_MUZZLE, mx, my, p.facing);
-            return;
+            let follow = p.grounded && (p.aim_y == 0 || (p.aim_y > 0 && p.aim_x != 0));
+            let i = spawn_vfx(vfx, VFX_PEASHOT_MUZZLE, mx, my, p.facing);
+            vfx[i].follow = follow as u8;
+            return true;
         }
     }
+    false
 }
 
 pub(super) fn fire_ex(p: &mut IntroPlayer, ex_bullets: &mut [IntroExBullet; MAX_INTRO_EX]) {

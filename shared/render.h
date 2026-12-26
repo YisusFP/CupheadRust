@@ -32,6 +32,8 @@ void draw_rect(SDL_Renderer *r, int x, int y, int w, int h, Uint8 red, Uint8 gre
 void draw_box(SDL_Renderer *r, int x, int y, int w, int h, Uint8 red, Uint8 green, Uint8 blue);
 
 void render_player_set_mugman(bool is_mugman);
+// Clip *_hold del jugador (ANIM_HOLD_*): cuadro y textura, o nulo si anim_id es otro. tex nula: va en cuphead_pages.
+const SpriteFrame *player_hold_frame(SDL_Renderer *r, int anim_id, float t, SDL_Texture *&tex);
 bool render_player_is_mugman();
 /// Hoja y rectangulo de una carta del medidor (HUD_CARD_*): las caras de Mugman llevan picas.
 const SpriteFrame &hud_card(SDL_Renderer *r, int card, const Sprite &hud, SDL_Texture *&sheet);

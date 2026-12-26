@@ -1,6 +1,7 @@
 #include "render_weapons.h"
 #include "render_anim.h"
 #include "weapons_atlas.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -12,6 +13,10 @@ namespace
 {
 Sprite g_pages[WEAPONS_ATLAS_PAGES];
 bool g_tried = false;
+// LevelHUDWeapon, assets/hud_weapon_N.png: las WEAPON_* y luego las dos del avion.
+const uint8_t ICON_PLANE = WEAPON_BOOMERANG + 1, ICONS = ICON_PLANE + 2;
+Sprite g_icons[ICONS];
+unsigned g_icons_tried = 0;
 
 void ensure_loaded(SDL_Renderer *r)
 {
@@ -220,52 +225,112 @@ void draw_weapon_shots(SDL_Renderer *r, const GameState &state)
     }
 }
 
-// LevelHUDWeapon: al cambiar de arma el icono sube detras de la tarjeta de vida (-80 -> -10 en 0.2 s, easeOutSine),
-// espera 2 s y baja en 0.2 s (easeInSine).
-void draw_weapon_switch_icon(SDL_Renderer *r, const GameState &state, float card_cx, float card_top)
+static Sprite &weapon_icon(SDL_Renderer *r, uint8_t w)
 {
-    static uint8_t last_weapon = 0xFF;
-    static float shown_at = -100.0f;
-    static float last_time = 0.0f;
-    const uint8_t w = state.weapon_slot ? state.weapon_secondary : state.weapon_primary;
-    if (state.world_time < last_time)
+    if (!(g_icons_tried & (1u << w)))
     {
-        last_weapon = w; // reinicio de nivel: sin animacion
-        shown_at = -100.0f;
+        g_icons_tried |= 1u << w;
+        char path[32];
+        std::snprintf(path, sizeof(path), "assets/hud_weapon_%d.png", w);
+        g_icons[w] = load_sprite(r, path, SDL_BLENDMODE_BLEND);
     }
-    last_time = state.world_time;
-    if (w != last_weapon)
+    return g_icons[w];
+}
+
+#ifdef __PSP__
+// En la pantalla de carga: que el primer cambio de arma no lea la tarjeta en plena pelea.
+void warm_weapon_icons(SDL_Renderer *r, const GameState &state)
+{
+    extern void warm_page(Sprite);
+    if (game_plane_weapon(&state) >= 0)
     {
-        if (last_weapon != 0xFF && w <= WEAPON_BOOMERANG)
-            shown_at = state.world_time;
-        last_weapon = w;
-    }
-    const float e = state.world_time - shown_at;
-    if (e < 0.0f || e > 2.4f || w > WEAPON_BOOMERANG)
+        warm_page(weapon_icon(r, ICON_PLANE));
+        warm_page(weapon_icon(r, ICON_PLANE + 1));
         return;
-    ensure_loaded(r);
+    }
+    if (state.weapon_secondary > WEAPON_BOOMERANG || state.weapon_primary > WEAPON_BOOMERANG)
+        return; // sin segunda arma no hay cambio
+    warm_page(weapon_icon(r, state.weapon_primary));
+    warm_page(weapon_icon(r, state.weapon_secondary));
+}
+#endif
+
+namespace
+{
+struct WeaponIcon
+{
+    uint8_t w = 0;
+    float born = -100.0f, out = 1e9f; // out: cuando lo echa el siguiente (LevelHUDWeapon.Out)
+};
+
+// weaponRoot (Level_HUD.prefab) esta 1 px bajo el centro de la tarjeta y su Mask esconde lo que queda por debajo.
+void draw_icon(SDL_Renderer *r, const WeaponIcon &icon, float now, float card_cx, float card_top, float scale)
+{
+    const float e = now - icon.born, fast = now - icon.out;
+    if (e < 0.0f || e > 2.4f || fast > 0.05f)
+        return;
     float y; // localPosition.y de LevelHUDWeapon
-    if (e < 0.2f)
+    if (fast >= 0.0f)
+        y = -10.0f - 70.0f * (1.0f - std::cos(fast / 0.05f * 1.5707963f));
+    else if (e < 0.2f)
         y = -80.0f + 70.0f * std::sin(e / 0.2f * 1.5707963f);
     else if (e < 2.2f)
         y = -10.0f;
     else
         y = -10.0f - 70.0f * (1.0f - std::cos((e - 2.2f) / 0.2f * 1.5707963f));
-    const SpriteAnimDef &a = WEAPONS_ANIMS[WA_HUD_PEASHOT + w];
-    const SpriteFrame &f = WEAPONS_FRAMES[a.start + pick_anim_frame(a, e, false)];
-    SDL_Texture *tex = g_pages[f.page].tex;
+    SDL_Texture *tex = weapon_icon(r, icon.w).tex;
     if (!tex)
         return;
-    // icono 80x80: en reposo (y = -10) su centro queda 20 px arriba del borde superior de la tarjeta
-    const float cx = card_cx, cy = card_top - 20.0f - (y + 10.0f);
-    const SDL_Rect src = {f.x, f.y, f.w, f.h};
-    const SDL_FRect dst = {cx + (float)f.ox, cy + (float)f.oy, (float)f.w, (float)f.h};
+    const float top = card_top - (y + 63.0f) * scale; // 80x80 con el pivote abajo; en reposo asoma 53 px
+    const int shown = std::min(80, (int)((card_top + 17.0f * scale - top) / scale + 0.5f));
+    if (shown <= 0)
+        return;
+    const SDL_Rect src = {80 * ((int)(e * 12.0f) % 3), 0, 80, shown};
+    const SDL_FRect dst = {card_cx - 40.0f * scale, top, 80.0f * scale, (float)shown * scale};
     SDL_RenderCopyF(r, tex, &src, &dst);
+}
+} // namespace
+
+// LevelHUDWeapon: al cambiar de arma el icono sube detras de la tarjeta de vida (-80 -> -10 en 0.2 s, easeOutSine),
+// espera 2 s y baja en 0.2 s (easeInSine). Si llega otro, el anterior baja en 0.05 s. scale: tamano del marcador
+// respecto a 1280x720.
+void draw_weapon_switch_icon(SDL_Renderer *r, const GameState &state, float card_cx, float card_top, float scale)
+{
+    static int last = -1;
+    static WeaponIcon now, before;
+    static float last_time = 0.0f;
+    const int plane = game_plane_weapon(&state); // en avion cuentan los cambios: encogerse cambia de arma sin avisar
+    const uint8_t w = plane >= 0 ? ICON_PLANE + (plane & 1)
+                                 : state.weapon_slot ? state.weapon_secondary : state.weapon_primary;
+    const int key = plane >= 0 ? 256 + plane : w;
+    const float t = state.world_time;
+    if (t < last_time || last < 0)
+    {
+        last = key; // reinicio de nivel: sin animacion
+        now = before = WeaponIcon();
+    }
+    last_time = t;
+    if (key != last)
+    {
+        before = now;
+        if (t - before.born < 2.2f)
+            before.out = t; // el que ya iba de salida sigue a su paso
+        now = WeaponIcon();
+        now.w = w;
+        if (w < ICONS)
+            now.born = t;
+        last = key;
+    }
+    draw_icon(r, before, t, card_cx, card_top, scale);
+    draw_icon(r, now, t, card_cx, card_top, scale);
 }
 
 void render_weapons_free()
 {
     for (Sprite &p : g_pages)
         free_sprite(p);
+    for (Sprite &p : g_icons)
+        free_sprite(p);
+    g_icons_tried = 0;
     g_tried = false;
 }

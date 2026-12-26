@@ -175,6 +175,25 @@ pub extern "C" fn game_set_plane_bomb(state: *mut GameState, unlocked: u8) {
     crate::weapons::loadout::ws(s).plane_bomb_unlocked = unlocked != 0;
 }
 
+fn on_plane(level: u8) -> bool {
+    matches!(level, LEVEL_BLIMP | LEVEL_SHMUP_TUTORIAL | LEVEL_DJIMMI | LEVEL_WALLY | LEVEL_ROBOT | LEVEL_MERMAID)
+}
+
+/// Icono de LevelHUDWeapon en avion: (cambios << 8) | arma elegida (0 peashot, 1 bombas). -1 si no es un nivel de avion.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_plane_weapon(state: *const GameState) -> i32 {
+    if state.is_null() {
+        return -1;
+    }
+    let s = unsafe { &*state };
+    if !on_plane(s.level_id) {
+        return -1;
+    }
+    let [weapon, changes] = crate::weapons::loadout::ws_ref(s).plane_changed;
+    i32::from(changes) << 8 | i32::from(weapon)
+}
+
 /// Cambia entre arma primaria y secundaria (boton de cambio de arma). En avion alterna peashot <-> bombas.
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
@@ -183,10 +202,7 @@ pub extern "C" fn game_switch_weapon(state: *mut GameState) {
         return;
     }
     let s = unsafe { &mut *state };
-    if matches!(
-        s.level_id,
-        LEVEL_BLIMP | LEVEL_SHMUP_TUTORIAL | LEVEL_DJIMMI | LEVEL_WALLY | LEVEL_ROBOT | LEVEL_MERMAID
-    ) {
+    if on_plane(s.level_id) {
         crate::weapons::loadout::ws(s).plane_switch_pending = true;
         return;
     }

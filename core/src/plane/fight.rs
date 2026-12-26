@@ -192,6 +192,8 @@ pub fn step_plane<B: PlaneBoss>(state: &mut GameState, input: &InputState, dt: f
     let ex_before = rig.count_ex();
     let shot = rig.plane.step(&inp, &area, &mut rng, &mut meter, &mut rig.arsenal, dt);
     let new_ex = rig.count_ex() > ex_before;
+    let changed = rig.plane.weapons.changed;
+    crate::weapons::loadout::ws(state).plane_changed = changed;
     state.rng = rng;
     state.super_meter = meter;
     if new_ex {

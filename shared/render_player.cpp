@@ -5,6 +5,7 @@
 #include "hud_hp_extra.h"
 #include "super_fx_atlas.h"
 #include "bitmap_font.h"
+#include "player_hold_atlas.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -20,6 +21,10 @@ Sprite g_hud_mm;
 Sprite g_super_mm; // Cuerpo de Mugman en la Super Art I y en Whetstone.
 bool g_super_fx_tried = false;
 bool g_super_fx_mugman = false;
+#ifndef __PSP__
+Sprite g_hold; // assets/player_hold_ch.png
+bool g_hold_tried = false;
+#endif
 
 struct SmokePuff
 {
@@ -88,11 +93,42 @@ void draw_super_body(SDL_Renderer *r, int body, float x, float y, bool flip)
 }
 } // namespace
 
+const SpriteFrame *player_hold_frame(SDL_Renderer *r, int anim_id, float t, SDL_Texture *&tex)
+{
+    if (anim_id < ANIM_HOLD_FIRST || anim_id > ANIM_HOLD_LAST)
+        return nullptr;
+    const int clip = anim_id - ANIM_HOLD_FIRST;
+#ifdef __PSP__
+    extern SDL_Texture *psp_player_hold();
+    (void)r;
+    tex = psp_player_hold();
+    const int hero = g_super_fx_mugman ? 1 : 0;
+#else
+    if (!g_hold_tried)
+    {
+        g_hold_tried = true;
+        g_hold = load_sprite(r, "assets/player_hold_ch.png", SDL_BLENDMODE_BLEND, g_super_fx_mugman);
+    }
+    tex = g_hold.tex;
+    const int hero = 0; // en PC Mugman es Cuphead repintado
+#endif
+    if (tex)
+        return &PLAYER_HOLD_FRAMES[hero][clip * 3 + (int)(t * 24.0f + 0.001f) % 3];
+    // Sin la hoja: el brazo del ultimo cuadro del disparo.
+    static const int FIRE[6] = {ANIM_SHOOT_STRAIGHT, ANIM_SHOOT_UP, ANIM_SHOOT_DIAG_UP,
+                                ANIM_SHOOT_DOWN, ANIM_SHOOT_DIAG_DOWN, ANIM_DUCK_SHOOT};
+    return &CUPHEAD_FRAMES[CUPHEAD_ANIMS[FIRE[clip]].start + 2];
+}
+
 void render_player_set_mugman(bool is_mugman)
 {
     if (is_mugman == g_super_fx_mugman)
         return;
     g_super_fx_mugman = is_mugman;
+#ifndef __PSP__
+    free_sprite(g_hold);
+    g_hold_tried = false;
+#endif
     for (int i = 0; i < SFX_FX_ATLAS_PAGES; ++i)
         free_sprite(g_super_fx[i]);
     free_sprite(g_super_mm);
@@ -286,8 +322,11 @@ void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_p
         }
         g_whet_prev_parry = state.parry_timer;
     }
-    const SpriteFrame *fp;
-    if (state.anim_id == ANIM_PLAYER_SCARED)
+    SDL_Texture *hold_tex = nullptr;
+    const SpriteFrame *fp = player_hold_frame(r, state.anim_id, state.anim_time, hold_tex);
+    if (fp)
+        ;
+    else if (state.anim_id == ANIM_PLAYER_SCARED)
     {
         // Intro_Scared: cuadros propios + vuelta por cuphead_idle (ver player_scared_atlas.h)
         int k = std::min(44, std::max(0, (int)(state.anim_time * PLAYER_SCARED_FPS)));
@@ -302,7 +341,7 @@ void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_p
         fp = &CUPHEAD_FRAMES[anim.start + local_frame];
     }
     const SpriteFrame &f = *fp;
-    SDL_Texture *tex = cuphead_pages[f.page].tex;
+    SDL_Texture *tex = hold_tex ? hold_tex : cuphead_pages[f.page].tex;
     if (!tex)
     {
         draw_smoke_puffs();
@@ -313,7 +352,7 @@ void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_p
     SDL_Rect src = {f.x, f.y, f.w, f.h};
 #ifdef __PSP__
     // Scared poses live in a different array. Keep the base geometry and pivot.
-    if(f.page!=PLAYER_SCARED_PAGE){
+    if(!hold_tex && f.page!=PLAYER_SCARED_PAGE){
         extern void psp_player_texture(const Sprite*,int,SDL_Texture*&,SDL_Rect&);
         psp_player_texture(cuphead_pages,int(fp-CUPHEAD_FRAMES),tex,src);
     }
@@ -474,7 +513,9 @@ void draw_hud(SDL_Renderer *r, const GameState &state, const Sprite &hud, float 
     extern bool hud_large();
     extern void hud_trial_draw(int,bool,float,bool,float);
     const bool large=hud_large();
-    draw_weapon_switch_icon(r,state,large?73.33f:21.f+hr.w*.5f,large?659.12f:668.f);
+    // Grande: tarjeta a 4/3 del original. El icono cae en pixeles enteros (40x40 desde 8,223).
+    if(large)draw_weapon_switch_icon(r,state,74.6667f,665.3333f,4.f/3.f);
+    else draw_weapon_switch_icon(r,state,21.f+hr.w*.5f,668.f);
     if(large){
         hud_trial_draw(state.hp,idx==HUD_HP_1_FLASH,displayed_super_meter,
                        state.super_meter>=50.f && displayed_super_meter>=50.f,state.world_time);

@@ -54,4 +54,5 @@ mod veggies_carrot;
 mod veggies_carrot_minis;
 mod veggies_diff;
 mod veggies_onion;
+mod shoot_gesture;
 mod shot_origins;

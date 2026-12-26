@@ -40,7 +40,8 @@ pub struct IntroVfx {
     pub kind: u8,
     pub active: bool,
     pub facing: i8,
-    pub _p0: u8,
+    /// Destello del arma que sigue al jugador (follow_sparks).
+    pub follow: u8,
 }
 
 #[repr(C)]
@@ -83,7 +84,8 @@ pub struct IntroPlayer {
     pub jump_buffer: u8,
     /// Acaba de aterrizar: los pies se asientan en el cuadro siguiente.
     pub landing: u8,
-    pub _p2: u8,
+    /// Gesto de disparo (player/anim.rs).
+    pub gesture: crate::player::ShootGesture,
     pub sfx_flags: u32,
     pub rng: u32,
 }
@@ -160,9 +162,9 @@ const _: () = {
     assert!(core::mem::size_of::<IntroBullet>() == 20);
     assert!(core::mem::size_of::<IntroExBullet>() == 36);
     assert!(core::mem::size_of::<IntroVfx>() == 16);
-    assert!(core::mem::size_of::<IntroPlayer>() == 92);
-    assert!(core::mem::size_of::<HouseState>() == 1148);
-    assert!(core::mem::size_of::<TutorialState>() == 1140);
+    assert!(core::mem::size_of::<IntroPlayer>() == 100);
+    assert!(core::mem::size_of::<HouseState>() == 1156);
+    assert!(core::mem::size_of::<TutorialState>() == 1148);
 };
 
 #[derive(Clone, Copy)]

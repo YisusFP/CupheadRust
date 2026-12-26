@@ -14,6 +14,11 @@
 int psp_action_button(int action); // controls.cpp: boton fisico asignado a cada accion
 #endif
 
+#ifdef __PSP__
+bool hud_large(); // hud_trial.h
+void hud_trial_draw(int, bool, float, bool, float);
+#endif
+
 namespace
 {
 static uint32_t g_intro_sfx_var = 0;
@@ -445,6 +450,13 @@ static void draw_intro_player(SDL_Renderer *r, const IntroPlayer &p, const Sprit
         }
     }
 
+    Sprite hold = {};
+    if (const SpriteFrame *hf = player_hold_frame(r, p.anim_id, p.anim_time, hold.tex))
+    {
+        draw_sprite_frame(r, hold.tex ? &hold : cuphead_pages, *hf, wx_to_sx(p.x, cam_x), wy_to_sy(p.y - PLAYER_FOOT_DROP),
+                          p.facing < 0, false);
+        return;
+    }
     int id = (p.anim_id < ANIM_COUNT) ? p.anim_id : 0;
     const SpriteAnimDef &anim = CUPHEAD_ANIMS[id];
     int local = pick_anim_frame(anim, p.anim_time, id == ANIM_IDLE || id == ANIM_DUCK);
@@ -517,8 +529,16 @@ static void draw_intro_vfx(SDL_Renderer *r, const IntroVfx vfx[], const Sprite c
     }
 }
 
+// Level.CreateHUD: la casa y el tutorial tambien son niveles y llevan el marcador, siempre con 3 de vida.
 static void draw_tut_hud(SDL_Renderer *r, const IntroPlayer &p, const Sprite &hud)
 {
+#ifdef __PSP__
+    if (hud_large()) // el mismo tamano que en las peleas
+    {
+        hud_trial_draw(3, false, p.super_meter, p.super_meter >= 50.0f, p.world_time);
+        return;
+    }
+#endif
     if (!hud.tex)
         return;
     const SpriteFrame &hr = HUD_HP_RECTS[HUD_HP_3];
@@ -588,6 +608,7 @@ void house_load_assets(SDL_Renderer *r, HouseAssets &a, bool mugman_palette)
     a.sfx_potion_poof = load_wav("assets/audio/sfx_potion_poof.wav");
     a.sfx_potion_reveal = load_wav("assets/audio/sfx_potion_reveal.wav");
     a.sfx_powerup = load_wav("assets/audio/sfx_player_powerup.wav");
+    a.hud = load_sprite(r, "assets/hud_atlas.png");
     bmf_load(r, a.fonts, BMF_FELIX_REGULAR);
     bmf_load(r, a.fonts, BMF_VOGUE_EXTRABOLD);
     bmf_load(r, a.fonts, BMF_VOGUE_BOLD);
@@ -617,6 +638,7 @@ void house_free_assets(HouseAssets &a)
         free_sprite(page);
     for (auto &page : a.power_up)
         free_sprite(page);
+    free_sprite(a.hud);
     for (int i = 0; i < CUPHEAD_ATLAS_PAGES; i++)
         free_sprite(a.cuphead[i]);
     for (int i = 0; i < 4; i++)
@@ -742,6 +764,7 @@ void house_render(SDL_Renderer *r, const HouseState &hs, const HouseAssets &ha,
                                 wx_to_sx(431.8f, cam), wy_to_sy(-8.2f + bob), "", TAIL_BOTTOM);
     }
 
+    draw_tut_hud(r, hs.player, ha.hud);
     draw_intro_film_grain(r, film_grain, hs.player.world_time);
 
     if (show_debug)

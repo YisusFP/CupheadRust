@@ -88,6 +88,7 @@ pub(super) fn step_platform_player(
             p.ex_timer = 0.0;
         }
         resolve_horizontal(p, prev_x, HALF_W, min_x, max_x, solids);
+        follow_sparks(p, vfx, (prev_x, prev_y));
         update_vfx(vfx, dt, false);
         return;
     }
@@ -164,6 +165,7 @@ pub(super) fn step_platform_player(
             p.grounded = false;
         }
         set_anim(p, 4, dt);
+        follow_sparks(p, vfx, (prev_x, prev_y));
         update_vfx(vfx, dt, false);
         return;
     }
@@ -293,39 +295,39 @@ pub(super) fn step_platform_player(
         p.aim_y = 0;
     }
 
+    follow_sparks(p, vfx, (prev_x, prev_y));
     p.is_shooting = allow_shoot && inp.shoot_held;
-    if p.is_shooting {
-        fire_peashot(p, bullets, vfx);
-    }
+    let running = inp.move_x != 0 && p.grounded && !p.locked && !p.ducking;
+    let fired = p.is_shooting && fire_peashot(p, bullets, vfx, running);
 
-    // 6. Animacion exacta de Cuphead
+    // 6. Animacion de Cuphead: el mismo gesto de disparo que en las peleas (player/anim.rs)
+    let mut gesture = p.gesture;
+    let (shooting, run_shoot) = gesture.tick(p.is_shooting);
+    let clip = if p.parry_timer <= 0.0 && p.grounded && (p.ducking || p.locked || inp.move_x == 0) {
+        gesture.still((p.anim_id, p.anim_time), (p.ducking, p.locked, p.aim_x, p.aim_y), shooting, fired, dt)
+    } else {
+        gesture.leave();
+        None
+    };
+    p.gesture = gesture;
+    if let Some((id, t)) = clip {
+        (p.anim_id, p.anim_time) = (id, t);
+        update_vfx(vfx, dt, false);
+        return;
+    }
     let new_anim: u8 = if p.parry_timer > 0.0 {
         8
     } else if !p.grounded {
         2
     } else if p.ducking {
-        if p.is_shooting {
-            13
-        } else if p.duck_trans_timer > 0.0 {
-            31
-        } else {
-            3
-        }
+        if p.duck_trans_timer > 0.0 { 31 } else { 3 }
     } else if !p.locked && inp.move_x != 0 {
         if p.turn_timer > 0.0 {
-            if p.is_shooting { 33 } else { 32 }
-        } else if p.is_shooting {
+            if run_shoot { 33 } else { 32 }
+        } else if run_shoot {
             if p.aim_y > 0 { 12 } else { 11 }
         } else {
             1
-        }
-    } else if p.is_shooting {
-        match (p.aim_y.signum(), p.aim_x == 0) {
-            (1, true) => 6,
-            (1, false) => 7,
-            (-1, true) => 14,
-            (-1, false) => 15,
-            _ => 5,
         }
     } else {
         0

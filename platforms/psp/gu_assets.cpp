@@ -30,6 +30,7 @@ void close_hd_bank();
 bool treeMeEnabled=false,treeMeFailed=false;
 #endif
 unsigned cache_misses, cache_errors;
+void io_report(const char* what,const char* path,int code=0);
 namespace {
 constexpr int pageBytes = 512*512, vramSlots = 4, ramSlots = 36;
 constexpr int start = 2*512*272*2;
@@ -94,7 +95,7 @@ int activeSlots=vramSlots+baseSlots;
 SceUID extraBlock=-1;
 unsigned char* extra=nullptr;
 alignas(64) unsigned char transfer[pageBytes];
-constexpr int maxTextures=768;
+constexpr int maxTextures=1024;
 SDL_Texture textures[maxTextures];
 unsigned char uiKeys[maxTextures];
 int count;
@@ -412,7 +413,7 @@ bool open_page(SDL_Texture& t,int i) {
             packed=false;
             const unsigned before=perf::now();
             FILE* file=fopen(t.path,"rb");
-            if (!file) {perf::frame.io+=perf::now()-before; return false;}
+            if (!file) {io_report("hoja",t.path);perf::frame.io+=perf::now()-before; return false;}
             auto dst=inVram?transfer:pixels(i);
             Header h;
             ok=fread(&h,sizeof h,1,file)==1 && !memcmp(h.magic,"GU01",4)
@@ -1203,8 +1204,14 @@ const Cover* cover_load(SDL_Texture* t){
 }
 const Cover* cover_known(const SDL_Texture* t){return t->coverLevel==coverSerial?t->cover:nullptr;}
 
+#include "player_hold.h"
 // Rows y0..y1 are the only ones the caller will sample.
 bool cache_bind(SDL_Texture* t,int y0,int y1) {
+    if(t==&player_hold::texture){
+        gu_bind(t,player_hold::pixels,player_hold::palette);
+        bound=nullptr;
+        return true;
+    }
     if(t->slot<0)gu_kick();
     if(!resident(*t,true) || !need_rows(t->slot,y0,y1)) return false;
     auto& slot=slots[t->slot];
@@ -1250,7 +1257,9 @@ Sprite load_sprite(SDL_Renderer*, const char* path, SDL_BlendMode mode, bool mug
         auto& t=textures[i];
         if(mug==t.mugman && !strcmp(name,t.path)) return {&t,t.w,t.h};
     }
-    if(count>=maxTextures) { ++cache_errors; return {}; }
+    int at=count;
+    for(int i=0;i<count;++i)if(!textures[i].path[0]){at=i;break;}
+    if(at>=maxTextures) { io_report("sin sitio",name); ++cache_errors; return {}; }
     Header h={};
     if(!lookup(name,h) && !devil_bank.header_of(name,h) && !playerBank.header_of(name,h) && !cardBank.header_of(name,h)){
         if(hdBank.find(name)) h={{'G','U','0','1'},512,512,512,512,0};
@@ -1261,7 +1270,9 @@ Sprite load_sprite(SDL_Renderer*, const char* path, SDL_BlendMode mode, bool mug
         ++cache_errors;
         return {};
     }
-    auto& t=textures[count++];
+    auto& t=textures[at];
+    if(at==count)++count;
+    t={};
     strcpy(t.path,name);
     t.w=h.w; t.h=h.h; t.tw=h.tw; t.th=h.th; t.slot=-1;
     t.u_scale=float(h.tw)/h.w;t.v_scale=float(h.th)/h.h;
@@ -1271,12 +1282,43 @@ Sprite load_sprite(SDL_Renderer*, const char* path, SDL_BlendMode mode, bool mug
     t.tone=nullptr;
     t.mugman=mug;
     extern unsigned char menu_group(const char*);
-    uiKeys[count-1]=menu_group(name);
+    uiKeys[at]=menu_group(name);
     extern void mug_tag(int,const char*);
-    mug_tag(count-1,name);
+    mug_tag(at,name);
     return {&t,t.w,t.h};
 }
 void free_sprite(Sprite& sprite) { sprite={}; }
+// Las hojas de un jefe de las Islas 2 y 3 solo las guarda `art`: al salir de su nivel dejan su sitio en la lista. Las
+// demas se quedan, porque varios dibujantes las recuerdan toda la sesion. Tras cache_reset, cuando ninguna se usa.
+void forget_sheets(Sprite* pages,int n){
+    for(int i=0;i<n;++i){
+        auto* t=pages[i].tex;
+        if(t>=textures && t<textures+count && t->slot<0)t->path[0]=0;
+        pages[i]={};
+    }
+}
+// errores.log: por que no se pudo leer o guardar algo. Pocas lineas por sesion, para no gastar la tarjeta.
+// code: errno al guardar; 0 lo averigua abriendo el archivo (error del sistema, o 0 si ahora si abre).
+void io_report(const char* what,const char* path,int code){
+    static int lines=0;
+    static char last[64];
+    if(lines>=24 || !strcmp(last,path))return;
+    snprintf(last,sizeof last,"%s",path);
+    if(!code){
+        const int fd=sceIoOpen(path,PSP_O_RDONLY,0);
+        if(fd>=0)sceIoClose(fd);
+        else code=fd;
+    }
+    const int log=sceIoOpen("errores.log",PSP_O_WRONLY|PSP_O_CREAT|(lines?PSP_O_APPEND:PSP_O_TRUNC),0666);
+    if(log<0)return;
+    char line[192];
+    const int size=snprintf(line,sizeof line,"%u s %s %s: %08x hojas=%d monton=%u libre=%u reposos=%u\n",
+        perf::now()/1000000,what,path,unsigned(code),count,unsigned(mallinfo().uordblks),
+        unsigned(sceKernelMaxFreeMemSize()),powerEpoch.load()/2);
+    if(size>0)sceIoWrite(log,line,size<int(sizeof line)?size:int(sizeof line)-1);
+    sceIoClose(log);
+    ++lines;
+}
 void cache_expand() {
     if(extraBlock>=0) return;
     const int reserve=2*1024*1024;

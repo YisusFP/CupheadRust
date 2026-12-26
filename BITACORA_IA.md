@@ -43,6 +43,54 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-25 21:55 · Claude · PSP: la lista de hojas ya no se llena en sesiones largas, y guardado más resistente
+- Pedido de Yisus: un tester con PSP-3001 dice que tras un rato no se ven las hojas del menú de pausa y de resultados, y que no se guarda el progreso. Gemini señaló el tope de 768 de `gu_assets.cpp`.
+- Qué (1): `textures[]` solo se vaciaba al cerrar el juego. Las hojas de los jefes de las Islas 2 y 3 (`art.isle2`, `art.isle2_bg`) dejan ahora su sitio al entrar a otro nivel (`forget_sheets`), y el tope sube a 1024 (unos 37 KB).
+- Qué (2): `isle_commit` escribe encima y comprueba si la tarjeta no deja cambiar nombres. Un `isla1.bad` de una partida dañada anterior ya no impide guardar para siempre.
+- Qué (3): `errores.log`, hasta 24 líneas por sesión: qué hoja o guardado falló, código del sistema, hojas, memoria y reposos.
+- Por qué: medido con `psp_ge_sim`, 17 niveles en una sesión: 768 hojas, 90 errores y la hoja de pausa sin cargar. Ahora, 485 como máximo y 0 errores.
+- Ojo: el tester usa la versión que solo trae a Beppi (Yisus, 22:04) y ahí el tope NO se alcanza. Con el código de 54a4bd1, 19 peleas con pausa, resultados, mapa, título, casa y tutorial: 558 hojas, 0 errores, guardado bien y ningún archivo abierto de más. Tampoco falla tras un reposo en pelea o en pausa. Si la tarjeta deja de abrir archivos a media partida sale lo mismo que contó (pausa vacía y sin guardar, y la pelea sigue porque está en RAM). En Práctica no se guarda a propósito. Causa sin confirmar.
+- Descartado: vaciar `textures[]` en `release()`: la pausa, las fuentes de resultados y el marcador guardan punteros a esa lista toda la sesión y mostrarían otras hojas. Archivos sin cerrar: 14 niveles seguidos, entre 1 y 3 abiertos.
+- Archivos: `platforms/psp/{gu_assets,gu_world,campaign}.cpp`.
+- Verificado: `psp_ge_sim`: Beppi, Baronesa, Wally, Grim, la abeja y el pirata dan la misma imagen solos que tras otros niveles; tutorial, casa y mapa sin errores. `isle_commit` aparte, con fallos simulados de `rename` y `remove`. No se tocó Rust.
+- Estado: aplicado sin commit. Respaldo en `builds/respaldo-hojas-20261225.tgz`.
+- Pendiente: `build_psp.bat both` y sesión larga en consola. Preguntar al tester qué avisos vio en pantalla, si jugaba en Práctica y qué tarjeta o adaptador usa.
+
+## 2026-12-25 21:18 · Claude · Marcador en la sala del Rey Dado e icono de arma en los niveles de avión
+- Pedido de Yisus: seguir con las dos diferencias que quedaron pendientes del marcador.
+- Qué (1), PC y PSP: la sala del Rey Dado muestra la vida y las cartas. Una condición la dejaba fuera.
+- Qué (2), PC y PSP: en avión sale el icono al cambiar entre balas y bombas (`shmup_icon_bullet_*` y `shmup_icon_bomb_*`).
+- Qué (3): si cambias de arma con un icono aún arriba, el anterior baja en 0,05 s en vez de desaparecer. Los seis iconos de suelo estaban 1 px corridos a la derecha y abajo; ya no.
+- Por qué: `Level.Awake` llama a `CreateHUD` en todos los niveles y `DiceGateLevel` no lo cambia; `PlanePlayerWeaponManager.SwitchWeapon` (`OnWeaponChangeEvent`), `LevelHUDWeapon.Out`, `animator_ui_level_weapon_icon.controller` y `anim_ui_plane_weapon_*.anim`.
+- Archivos: `core/src/plane/{weapons,fight,weapons_tests}.rs`, `core/src/weapons/loadout.rs`, `core/src/init/{mod,settings}.rs`, `core/src/levels/{blimp/game/plane.rs,shmup_tutorial/mod.rs,shmup_tutorial/tests.rs}`; `shared/{render_weapons.cpp,ffi_core.h}`; `platforms/pc/render.cpp`; `platforms/psp/{gu_world.cpp,pack.py}`; `tools/pack_hud_weapons.py`; `assets/hud_weapon_0.png` a `_7.png` (6 y 7 nuevas).
+- Decisiones: el dibujo cuenta los cambios (`game_plane_weapon`) y no mira el arma en uso, porque al encogerse el avión pasa a balas sin avisar al marcador. Los ocho iconos salen directo de Unity: `equip_atlas` les añade 1 px de borde.
+- Verificado: `cargo test --lib`, 971 de 971 (por tramos: `golden_shots_ex` lee 2 GB cuatro veces y aquí no cabía en una sola corrida). `psp_ge_sim`: Hilda, tutorial de avión, Djimmi, Wally, Rey Dado y verduras, 0 errores y 0 lecturas de la tarjeta por los iconos. PC: sintaxis con las cabeceras de SDL2.
+- Estado: aplicado sin commit. Respaldo en `builds/respaldo-icono-avion-20261225.tgz`; capturas en `builds/hud-lab/icono-*-20261225.png`.
+- Pendiente: `build_psp.bat both`, `build_pc.bat` y prueba en la PSP-1000. El instalador público se actualiza hasta la versión final (decisión de Yisus). Falta el aviso «cambia de arma» de `LevelHUDPlayer` (`weaponSwitchNotification`), que el port no tiene.
+
+## 2026-12-25 20:29 · Claude · El gesto de disparo sigue a cada arma y los destellos siguen al jugador en la casa y el tutorial
+- Pedido de Yisus: «todas tienen la misma animacion de disparo que la peashoter» y «los destellos del arma de bolitas no van junto con el jugador».
+- Qué (1), PC y PSP, peleas, casa y tutorial: quieto, agachado o con el apuntado fijo, cada tiro hace el gesto (`*_fire`, 3 cuadros a 24) y luego Cuphead espera en la pose `*_hold` hasta el siguiente. Antes `*_fire` giraba sin parar con cualquier arma y las 18 poses `*_hold` no existían en el port.
+- Qué (2): en la casa y el tutorial los destellos del Peashooter se quedaban donde nacían. Ahora siguen al jugador en el suelo y se sueltan al saltar o girar, como ya hacían las peleas.
+- Por qué: `LevelPlayerAnimationController.cs`, `animator_player.controller`, `anim_player_*_{fire,hold}.anim` y `WeaponSparkEffect.cs`; los tiempos salen de `anim_hash` en las trazas `_ev.csv`. El tiro que cae en el cambio de clip no hace gesto: el Peashooter lo hace en uno sí y otro no. En el aire el destello también se queda atrás en Steam.
+- Archivos nuevos: `tools/pack_player_hold.py`, `assets/player_hold_{ch,mm}.png`, `shared/player_hold_atlas.h`, `platforms/psp/player_hold.h`, `core/src/tests/{golden_pose,shoot_gesture}.rs`. Cambios: `core/src/{player/anim.rs,player/mod.rs,weapons/loadout.rs,weapons/shoot.rs,intro/structs.rs,intro/player_util.rs,intro/step_player.rs}`; `core/src/tests/{mod.rs,golden_master/mod.rs,golden_master/replay.rs}`; `shared/{render_player.cpp,render.h,house_tutorial.cpp,house_tutorial.h,cuphead_atlas.h}`; `platforms/psp/{gu_assets.cpp,gu_world.cpp,pack.py}`; `tools/pack_cuphead_atlas.py`; `MAPA.md`.
+- Decisiones: un solo `ShootGesture` para las peleas y la intro. Los anim_id 45 a 50 son las poses de espera. En PSP van en una hoja fija de 74 KB en RAM, para no leer la tarjeta en cada tiro. Cambian los tamaños de `IntroPlayer`, `HouseState` y `TutorialState`: hay que compilar Rust y C++ juntos.
+- Verificado: `cargo test --lib`, 971 de 971. El clip coincide con el de Steam en el 91.7% de 106,289 cuadros (repitiendo `*_fire` siempre, 58%); la peor traza, 77%. Lo que falta es sobre todo ritmo cruzado: el gesto cae en los tiros pares en vez de los nones. `psp_ge_sim`: las 6 armas en verduras, Mugman y el tutorial, sin errores; con Lobber, 0 lecturas de la tarjeta por las poses. PC: sintaxis con las cabeceras de SDL2.
+- Estado: aplicado sin commit. Respaldo en `builds/respaldo-armas-20261225.tgz`.
+- Pendiente: `build_psp.bat both`, `build_pc.bat` y prueba en la PSP-1000. El instalador tampoco conoce `player_hold_{ch,mm}.t8`. Una vez el simulador se cerró con las armas 2 a 5; no se repitió, tampoco con ASan (arma 3), y coincidió con el disco lleno.
+
+## 2026-12-25 19:46 · Claude · Marcador de vida en la casa y el tutorial, e icono al cambiar de arma
+- Pedido de Yisus: dos errores que encontró un amigo en la versión de PSP.
+- Qué (1): la casa de la tetera muestra la vida en PC y PSP (no la dibujaba nadie). En PSP también aparece en el mausoleo y el tutorial de avión, que `gu_world.cpp` dejaba fuera; PC ya la dibujaba. El tutorial de tierra sí la tenía, a 29x12 px; ahora usa el marcador grande de las peleas (39x16).
+- Qué (2): se ve el icono de `LevelHUDWeapon` al cambiar de arma, en PC y PSP. Los 18 cuadros `equip_icon_weapon_*` salían de 1x1 px en `weapons_atlas`: son sprites a 100 píxeles por unidad y ese empaquetador los trata a 1. Además iba 7 px alto y sin la máscara de `weaponRoot`.
+- Por qué: `Level.CreateHUD` (todos los niveles; `HouseLevel` y `TutorialLevel` lo son), `LevelHUDWeapon.cs`, `Level_HUD.prefab` (`weaponRoot` en (40, 15), con Mask) y `anim_ui_level_weapon_icon_*.anim`.
+- Archivos: `tools/pack_hud_weapons.py` y `assets/hud_weapon_0.png` a `_5.png` (nuevos); `shared/{render_weapons.cpp,render_weapons.h,render_player.cpp,house_tutorial.cpp,house_tutorial.h}`; `platforms/psp/{gu_world.cpp,campaign.cpp,pack.py}`; `MAPA.md`.
+- Decisiones: los iconos van en hojas aparte (128x64 en PSP) para no rehacer los bancos de nivel, que llevan `weapons_atlas`. Las dos armas equipadas se cargan en la pantalla de carga. Los cuadros de 1x1 siguen en `weapons_atlas`, sin uso.
+- Descartado: usar `equip_atlas_0` en la pelea: en PSP ocupa una hoja de 256 KB y deja el icono en 20 px.
+- Verificado: `psp_ge_sim` con las fuentes de antes y de ahora. Casa, mausoleo y tutorial de avión solo cambian en el recuadro del marcador; en verduras, 67 cuadros comparados, solo cambia el icono y solo tras cambiar de arma, sin lecturas de la tarjeta. PC: sintaxis con las cabeceras de SDL2. No se tocó Rust.
+- Estado: aplicado sin commit. Respaldo en `builds/respaldo-hud-20261225.tgz`.
+- Pendiente: `build_psp.bat both`, `build_pc.bat` y prueba en la PSP-1000. El instalador (`Lanzamiento PSP/InstaladorPSP`) no conoce las seis hojas nuevas ni trae este EBOOT. El Rey Dado sigue sin marcador en PC y PSP. En avión no hay icono al cambiar de arma.
+
 ## 2026-12-25 19:20 · Claude · Captain Brineybeard en PSP y última pulida en PC
 - Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
 - Qué (1), PC y PSP: se integra `feat/pirate` (los sprites originales, entrada del 2026-12-22) y se repasa contra Unity y las trazas de Steam:

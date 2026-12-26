@@ -62,7 +62,7 @@ struct IntroVfx
     uint8_t kind;
     bool active;
     int8_t facing;
-    uint8_t _p0;
+    uint8_t follow;
 };
 
 struct IntroPlayer
@@ -77,7 +77,8 @@ struct IntroPlayer
     bool grounded, jump_holding, air_dash_used, locked;
     bool ducking, is_shooting, parry_ready, ex_fired;
     bool ex_air_able;
-    uint8_t jump_buffer, landing, _p2;
+    uint8_t jump_buffer, landing;
+    uint8_t gesture[7]; // ShootGesture (core/src/player/anim.rs)
     uint32_t sfx_flags;
     uint32_t rng;
 };
@@ -139,9 +140,9 @@ struct TutorialState
 static_assert(sizeof(IntroBullet) == 20, "FFI IntroBullet size mismatch");
 static_assert(sizeof(IntroExBullet) == 36, "FFI IntroExBullet size mismatch");
 static_assert(sizeof(IntroVfx) == 16, "FFI IntroVfx size mismatch");
-static_assert(sizeof(IntroPlayer) == 92, "FFI IntroPlayer size mismatch");
-static_assert(sizeof(HouseState) == 1148, "FFI HouseState size mismatch");
-static_assert(sizeof(TutorialState) == 1140, "FFI TutorialState size mismatch");
+static_assert(sizeof(IntroPlayer) == 100, "FFI IntroPlayer size mismatch");
+static_assert(sizeof(HouseState) == 1156, "FFI HouseState size mismatch");
+static_assert(sizeof(TutorialState) == 1148, "FFI TutorialState size mismatch");
 
 extern "C"
 {
@@ -161,6 +162,7 @@ struct HouseAssets
     Sprite kettle[HOUSE_KETTLE_PAGES];
     Sprite power_up[POWER_UP_PAGES];
     Sprite cuphead[CUPHEAD_ATLAS_PAGES];
+    Sprite hud;
     Sprite bubble[4];
     Sprite bubble_stem;
     Sprite speech_box, speech_tail, speech_arrow;

@@ -35,6 +35,8 @@ mod mausoleum_gm;
 mod live_gm;
 #[path = "../golden_parse.rs"]
 mod parse;
+#[path = "../golden_pose.rs"]
+mod pose_gm;
 #[path = "../golden_sfx.rs"]
 mod sfx_gm;
 #[path = "../golden_boss_audit.rs"]

@@ -126,6 +126,8 @@ pub fn step_plane(state: &mut GameState, input: &InputState, dt: f32) {
         let g = game(state);
         g.plane.bomb_unlocked = bomb_unlocked;
         let s = g.plane.step(&inp, &BOUNDS, &mut rng, &mut meter, &mut g.arsenal, dt);
+        let changed = g.plane.weapons.changed;
+        crate::weapons::loadout::ws(state).plane_changed = changed;
         state.rng = rng;
         state.super_meter = meter;
         s

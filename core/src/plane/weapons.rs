@@ -52,6 +52,8 @@ pub struct WeaponManager {
     pub fire_loop: bool,
     /// Sonidos pendientes (bits `sfx::PSFX_*`).
     pub sfx: u32,
+    /// OnWeaponChangeEvent: arma elegida y cuantos cambios van. Al encogerse `current` cambia sin evento.
+    pub changed: [u8; 2],
 }
 
 impl WeaponManager {
@@ -72,6 +74,7 @@ impl WeaponManager {
             in_super: false,
             fire_loop: false,
             sfx: 0,
+            changed: [WEAPON_PEASHOT, 0],
         }
     }
 
@@ -114,6 +117,7 @@ impl WeaponManager {
     fn switch_weapon(&mut self, w: u8, shoot: bool, shrunk: bool) {
         self.end_basic();
         self.current = w;
+        self.changed = [w, self.changed[1].wrapping_add(1)];
         if shoot {
             self.start_basic(shrunk);
         }

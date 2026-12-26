@@ -222,11 +222,13 @@ static SDL_Texture rays[5];
 extern bool psp_full_fonts;
 static bool mugman;
 void hud_trial_character(bool);
+void psp_player_hold_load(bool);
 void gu_character(bool mug){
     mugman=mug;
     nativeMug=mug_select(mug);
     render_player_set_mugman(mug);
     hud_trial_character(mug);
+    psp_player_hold_load(mug);
     if(mug){
         load_sprite(&renderer,"assets/hud_mm_cards.gu");
         load_sprite(&renderer,"assets/mug/super_fx_mm.gu");
@@ -320,6 +322,7 @@ static unsigned devilRefresh;
 // La pelea que esta por empezar, para preparar solo lo que va a salir en ella. La pone main.cpp antes de cargar.
 static const GameState* upcoming=nullptr;
 void gu_upcoming(const GameState* state){upcoming=state;}
+void warm_weapon_icons(SDL_Renderer*,const GameState&);
 static void warm_opening(unsigned id){
 #ifdef CUPHEAD_LIVE
     if(id==LEVEL_DEVIL){
@@ -433,6 +436,9 @@ void gu_level(uint8_t id) {
     );
     cache_errors=0;
     reset_veggie_plan();
+    extern void forget_sheets(Sprite*,int);
+    forget_sheets(art.isle2,sizeof(art.isle2)/sizeof(*art.isle2));
+    forget_sheets(art.isle2_bg,sizeof(art.isle2_bg)/sizeof(*art.isle2_bg));
     art={};
     stage=cursor=0;
     devil_stream.valid=false;
@@ -562,6 +568,7 @@ void gu_level(uint8_t id) {
     art.hud=load_sprite(&renderer,"assets/hud_atlas.gu");
     if(streamed)gu_fight_retry(id==LEVEL_BLIMP);
     else warm_page(art.hud);
+    if(upcoming)warm_weapon_icons(&renderer,*upcoming);
     if(plane)actors.enabled=false;
     else actors.open(mugman,id==LEVEL_DEVIL);
     warm_opening(id);
@@ -819,7 +826,7 @@ void gu_draw(const GameState& state) {
     }
     g_cam_zoom=1;
     {PERF_PROF(PROF_HUD);
-    if(state.level_id<LEVEL_MAUSOLEUM || isle2_boss(state.level_id)) draw_hud(r,state,art.hud,state.super_meter);
+    draw_hud(r,state,art.hud,state.super_meter);
     draw_ui_cards(r,state,art);
     }
 #ifdef CUPHEAD_PSP_OPT

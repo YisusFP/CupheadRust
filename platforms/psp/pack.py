@@ -16,7 +16,9 @@ OUT = HERE.parents[1] / "builds" / "psp" / "assets"
 GROUPS = ("cuphead ui potato onion carrot dirt explo radish slime slime_bg frogs frogs_bg "
           "frogs_morph flower flower_puff blimp blimp_extra devil_bg devil_bg2 devil_p1 "
           "devil_p3 weapons super_fx").split()
-SINGLE = "hud_atlas hud_mm_cards veggies_bg_atlas frogs_slot frogs_slot_flash player_scared_atlas hud_hp_extra".split()
+SINGLE = ("hud_atlas hud_mm_cards veggies_bg_atlas frogs_slot frogs_slot_flash player_scared_atlas hud_hp_extra "
+          "hud_weapon_0 hud_weapon_1 hud_weapon_2 hud_weapon_3 hud_weapon_4 hud_weapon_5 "
+          "hud_weapon_6 hud_weapon_7").split()
 MUSIC = "veggies slime frogs flower flying_blimp devil_p1 devil_p3 clown baroness djimmi grim bee wally pirate".split()
 
 
@@ -26,24 +28,41 @@ def convert(path):
     if target.exists() and target.stat().st_mtime > path.stat().st_mtime and target.stat().st_size >= 1040:
         return
     with Image.open(path) as source:
-        encode_gu(source, target)
+        # Iconos de arma: a la mitad (40x40, el tamano en pantalla) caben en un hueco pequeno de la cache.
+        encode_gu(source, target, 2 if path.name.startswith("hud_weapon_") else 1)
 
 
-def encode_gu(source, target):
+def swizzle(indexed):
+    """GU_PSM_T8: bloques de 16 bytes x 8 filas para la cache del GE."""
+    w, h = indexed.size
+    return np.asarray(indexed).reshape(h//8, 8, w//16, 16).transpose(0, 2, 1, 3).tobytes()
+
+
+def encode_gu(source, target, shrink=1):
     w, h = source.size
-    tw = max(16, min(512, 1 << (w-1).bit_length()))
-    th = max(8, min(512, 1 << (h-1).bit_length()))
+    tw = max(16, min(512, 1 << (w-1).bit_length()) // shrink)
+    th = max(8, min(512, 1 << (h-1).bit_length()) // shrink)
     rgba = source.convert("RGBA")
     if (w, h) != (tw, th):
         rgba = rgba.resize((tw, th), Image.Resampling.LANCZOS)
     indexed = rgba.quantize(256, method=Image.Quantize.FASTOCTREE)
     palette = bytes(indexed.getpalette("RGBA")).ljust(1024, b"\0")
     assert len(palette) == 1024
-    # GU_PSM_T8: bloques de 16 bytes x 8 filas para la cache del GE.
-    blocks = np.asarray(indexed).reshape(th//8, 8, tw//16, 16).transpose(0, 2, 1, 3)
     tmp = target.with_suffix(".part")
-    tmp.write_bytes(struct.pack("<4s4H4x", b"GU01", w, h, tw, th) + palette + blocks.tobytes())
+    tmp.write_bytes(struct.pack("<4s4H4x", b"GU01", w, h, tw, th) + palette + swizzle(indexed))
     tmp.replace(target)
+
+
+def pack_player_hold():
+    """Paleta y pixeles de platforms/psp/player_hold.h: solo las filas que usa shared/player_hold_atlas.h."""
+    header = (SOURCE.parent / "shared/player_hold_atlas.h").read_text(encoding="utf8")
+    rows = int(re.search(r"PLAYER_HOLD_ROWS = (\d+)", header)[1])
+    for hero in ("ch", "mm"):
+        with Image.open(SOURCE / f"player_hold_{hero}.png") as source:
+            rgba = source.convert("RGBA").resize((512, 256), Image.Resampling.LANCZOS)
+        indexed = rgba.quantize(256, method=Image.Quantize.FASTOCTREE)
+        palette = bytes(indexed.getpalette("RGBA")).ljust(1024, b"\0")
+        (OUT / f"player_hold_{hero}.t8").write_bytes(palette + swizzle(indexed)[:512 * rows])
 
 
 # Boss-exclusive sheets stored in <boss>.bnd/.lz4 (never loaded outside their stage).
@@ -123,6 +142,7 @@ def main():
     build_isle_detail(OUT)
     from pack_hourglass import pack_hourglass
     pack_hourglass(SOURCE, OUT)
+    pack_player_hold()
     pages = [SOURCE / (name + ".png") for name in SINGLE]
     if (SOURCE / "psp_blue_flash.png").is_file():
         pages.append(SOURCE / "psp_blue_flash.png")
