@@ -12,7 +12,6 @@
 
 Island island;
 void mug_warm(bool plane,bool devil,bool frogs);
-void io_report(const char* what,const char* path,int code);
 namespace {
 TitleMenuAssets title;
 FrontStream stream;
@@ -122,20 +121,52 @@ bool exists(const char*file){
     fclose(f);
     return true;
 }
-// Si la tarjeta no deja cambiar nombres, se escribe encima y se comprueba. El temporal se queda hasta que cuadre.
+// Si la tarjeta no deja cambiar nombres, copia y verifica por bloques (sin limite de tamano).
+// El temporal solo se borra cuando la verificacion byte a byte cuadra.
 bool overwrite(const char*temp,const char*path){
-    char a[1024],b[1024];
-    FILE*f=fopen(temp,"rb");
-    if(!f)return false;
-    const size_t n=fread(a,1,sizeof a,f);
-    fclose(f);
-    if(!n || n==sizeof a || !(f=fopen(path,"wb")))return false;
-    const bool wrote=fwrite(a,1,n,f)==n;
-    if(fclose(f) || !wrote || !(f=fopen(path,"rb")))return false;
-    const size_t m=fread(b,1,sizeof b,f);
-    fclose(f);
-    if(m!=n || memcmp(a,b,n))return false;
-    remove(temp);
+    unsigned char a[256],b[256];
+    FILE*src=fopen(temp,"rb");
+    if(!src){io_report("abrir_temp",temp,errno);return false;}
+    FILE*dst=fopen(path,"wb");
+    if(!dst){const int e=errno;fclose(src);io_report("abrir_destino",path,e);return false;}
+    bool wrote=false;
+    size_t n=0,total=0;
+    while((n=fread(a,1,sizeof a,src))>0){
+        if(fwrite(a,1,n,dst)!=n){const int e=errno;fclose(src);fclose(dst);io_report("escribir_destino",path,e);return false;}
+        total+=n;
+    }
+    const bool readErr=ferror(src)!=0;
+    const int readCode=errno;
+    fclose(src);
+    const int closeErr=fclose(dst);
+    const int closeCode=errno;
+    if(readErr){io_report("leer_temp",temp,readCode);return false;}
+    if(!total || closeErr){io_report("cerrar_destino",path,closeCode);return false;}
+    wrote=true;
+    src=fopen(temp,"rb");
+    dst=fopen(path,"rb");
+    if(!src || !dst){
+        const int e=errno;
+        if(src)fclose(src);
+        if(dst)fclose(dst);
+        io_report("verificar_abrir",path,e);
+        return false;
+    }
+    size_t na=0,nb=0,verified=0;
+    bool ok=wrote;
+    while(ok){
+        na=fread(a,1,sizeof a,src);
+        nb=fread(b,1,sizeof b,dst);
+        if(na!=nb || (na && memcmp(a,b,na))){ok=false;break;}
+        if(!na)break;
+        verified+=na;
+    }
+    if(ferror(src) || ferror(dst) || verified!=total)ok=false;
+    const int ve=errno;
+    fclose(src);
+    fclose(dst);
+    if(!ok){io_report("verificar_datos",path,ve);return false;}
+    if(remove(temp)!=0)io_report("borrar_temp",temp,errno);
     return true;
 }
 void play(const char*name,float vol) {
@@ -218,6 +249,7 @@ void Island::enter(Scene next,int spawn) {
     stream={};
     const uint32_t seed=sceKernelGetSystemTimeLow()|1;
     const bool mug=save().is_mugman;
+    game_log_scene(int(next),mug);
     if(next==House || next==Tutorial || next==World)gu_character(mug); // En las peleas lo elige campaign_enter.
     switch(next){
     case Title:
@@ -479,7 +511,16 @@ int campaign_step(const InputState& pad,unsigned edge){
     campaign_draw_scene();
     if(irisLeft>0)iris_mask(1.f-float(irisLeft--)/irisFrames);
     trace_first("rendered");
-    gu_present(nullptr,i.save_error?"No se pudo guardar la partida":cache_errors?"Revisa assets de Isla 1":nullptr);
+    static char notice[64];
+    const char* msg=nullptr;
+    if(i.save_error){
+        snprintf(notice,sizeof notice,"No se pudo guardar (%s)",game_log_notice());
+        msg=notice;
+    }else if(cache_errors || game_log_has_error()){
+        snprintf(notice,sizeof notice,"Error en %s",game_log_notice());
+        msg=notice;
+    }
+    gu_present(nullptr,msg);
 #ifdef CUPHEAD_LIVE
     live::frame(unsigned(i.scene),999,0,true);
 #endif

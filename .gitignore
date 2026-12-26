@@ -33,6 +33,8 @@ cuphead_original_cs/
 # Trazas Golden Master grabadas de Steam (814 MB): solo en disco y en el respaldo de D:
 core/src/tests/traces/
 /builds/
+/.isle/
+/tools/GoldenMasterMod/obj/
 platforms/psp/.isle/
 platforms/psp/.core_objs/
 platforms/psp/*.d

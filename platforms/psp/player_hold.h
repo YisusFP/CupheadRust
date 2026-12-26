@@ -11,14 +11,16 @@ int hero=-1;
 bool ready=false;
 // Loading screens only.
 void load(bool mug){
-    if(hero==int(mug))return;
-    hero=mug;
+    if(hero==int(mug) && ready)return;
     ready=false;
-    FILE* f=fopen(mug?"assets/player_hold_mm.t8":"assets/player_hold_ch.t8","rb");
-    if(!f)return;
-    ready=fread(palette,1,sizeof palette,f)==sizeof palette && fread(pixels,1,bytes,f)==unsigned(bytes);
+    const char* path=mug?"assets/player_hold_mm.t8":"assets/player_hold_ch.t8";
+    FILE* f=fopen(path,"rb");
+    if(!f){io_report("hoja",path);return;}
+    const bool ok=fread(palette,1,sizeof palette,f)==sizeof palette && fread(pixels,1,bytes,f)==unsigned(bytes);
     fclose(f);
-    if(!ready)return;
+    if(!ok){io_report("hoja_incompleta",path);return;}
+    hero=mug;
+    ready=true;
     sceKernelDcacheWritebackRange(palette,sizeof palette);
     sceKernelDcacheWritebackRange(pixels,bytes);
     auto& t=texture;

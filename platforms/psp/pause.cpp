@@ -1,5 +1,6 @@
 #include "live.h"
 #include "island.h"
+#include "boot_log.h"
 #include ".isle/lang.h"
 
 namespace {
@@ -87,7 +88,16 @@ int pause_step(const GameState& state,bool menu,bool quick,unsigned edge,unsigne
                       640,610,31,SDL_Color{255,241,205,255});
     extern void hud_pause_frame(bool);
     hud_pause_frame(!menu && m.screen==MENU_SCREEN_PAUSE);
-    gu_present(nullptr,i.save_error?"No se pudo guardar la partida":nullptr);
+    static char notice[64];
+    const char* msg=nullptr;
+    if(i.save_error){
+        snprintf(notice,sizeof notice,"No se pudo guardar (%s)",game_log_notice());
+        msg=notice;
+    }else if(game_log_has_error()){
+        snprintf(notice,sizeof notice,"Error en %s",game_log_notice());
+        msg=notice;
+    }
+    gu_present(nullptr,msg);
 #ifdef CUPHEAD_LIVE
     live::frame(live::Pause,live::level,live::phase,true);
 #endif

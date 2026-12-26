@@ -318,7 +318,7 @@ static void music(const char* name) {
     music_open_stream(&engine,path,.34f);
 }
 
-int main() {
+int main(int argc,char* argv[]) {
 #ifdef CUPHEAD_LIVE
     // PSPLink loads host0:/CupheadLive.prx. Both libc and native I/O need ms0.
     const char* root="ms0:/PSP/GAME/CupheadRustGU";
@@ -330,6 +330,7 @@ int main() {
     std::puts("LIVE: host build / map and cache v1");
     std::fflush(stdout);
 #endif
+    game_log_start(argc>0 && argv && argv[0]?argv[0]:"?");
     const bool recovery=interrupted_boot();
     if(!recovery) boot_log(boot_tag,true);
     scePowerSetClockFrequency(333,333,166);

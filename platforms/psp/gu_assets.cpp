@@ -30,7 +30,6 @@ void close_hd_bank();
 bool treeMeEnabled=false,treeMeFailed=false;
 #endif
 unsigned cache_misses, cache_errors;
-void io_report(const char* what,const char* path,int code=0);
 namespace {
 constexpr int pageBytes = 512*512, vramSlots = 4, ramSlots = 36;
 constexpr int start = 2*512*272*2;
@@ -1297,27 +1296,111 @@ void forget_sheets(Sprite* pages,int n){
         pages[i]={};
     }
 }
-// errores.log: por que no se pudo leer o guardar algo. Pocas lineas por sesion, para no gastar la tarjeta.
-// code: errno al guardar; 0 lo averigua abriendo el archivo (error del sistema, o 0 si ahora si abre).
+// 00_LOGS/: logs inside the game folder (visible at top of Explorer, deleted with the game).
+namespace {
+bool logChecked=false, logHasDir=false, logHasError=false;
+int logScene=-1, logLevel=-1;
+bool logMug=false;
+int logLines=0, logSeenCount=0;
+uint32_t logSeen[16]{};
+
+uint32_t log_hash(const char* a, const char* b){
+    uint32_t h=2166136261u;
+    for(const unsigned char* p=(const unsigned char*)a; *p; ++p){ h^=*p; h*=16777619u; }
+    h^=0xffu; h*=16777619u;
+    for(const unsigned char* p=(const unsigned char*)b; *p; ++p){ h^=*p; h*=16777619u; }
+    return h;
+}
+void write_state_file(){
+    char path[64], line[160];
+    game_log_file("estado.txt", path);
+    const int fd=sceIoOpen(path, PSP_O_WRONLY|PSP_O_CREAT|PSP_O_TRUNC, 0666);
+    if(fd<0) return;
+    const int n=snprintf(line, sizeof line,
+        "escena=%d nivel=%d pj=%s hojas=%d/%d err=%u monton=%u libre=%u reposos=%u\n",
+        logScene, logLevel, logMug?"MM":"CH", count, maxTextures, cache_errors,
+        unsigned(mallinfo().uordblks), unsigned(sceKernelMaxFreeMemSize()), powerEpoch.load()/2);
+    if(n>0) sceIoWrite(fd, line, n<int(sizeof line)?n:int(sizeof line)-1);
+    sceIoClose(fd);
+}
+}
+const char* game_log_dir(){
+    if(!logChecked){
+        logChecked=true;
+        sceIoMkdir("00_LOGS", 0777);
+        const int d=sceIoDopen("00_LOGS");
+        if(d>=0){ sceIoDclose(d); logHasDir=true; }
+    }
+    return logHasDir?"00_LOGS/":"";
+}
+const char* game_log_notice(){
+    return logHasDir?"00_LOGS/ultimo.log":"ultimo.log";
+}
+bool game_log_has_error(){ return logHasError; }
+void game_log_start(const char* argv0){
+    char cur[64], prev[64], line[256];
+    game_log_file("ultimo.log", cur);
+    game_log_file("anterior.log", prev);
+    sceIoRemove(prev);
+    sceIoRename(cur, prev);
+    logHasError=false;
+    logLines=0;
+    logSeenCount=0;
+    logScene=-1; logLevel=-1; logMug=false;
+    const int fd=sceIoOpen(cur, PSP_O_WRONLY|PSP_O_CREAT|PSP_O_TRUNC, 0666);
+    if(fd<0) return;
+#ifdef CUPHEAD_PSP_DEV
+    const char* edition="Dev";
+#else
+    const char* edition="Casual";
+#endif
+    const int n=snprintf(line, sizeof line,
+        "CupheadRust PSP (%s) | %s | build %s %s\nfw=0x%08x ruta=%s free=%u largest=%u\n",
+        edition, boot_tag, __DATE__, __TIME__,
+        unsigned(sceKernelDevkitVersion()), argv0?argv0:"?",
+        unsigned(sceKernelTotalFreeMemSize()), unsigned(sceKernelMaxFreeMemSize()));
+    if(n>0) sceIoWrite(fd, line, n<int(sizeof line)?n:int(sizeof line)-1);
+    sceIoClose(fd);
+}
+void game_log_scene(int scene, bool mug){
+    logScene=scene; logMug=mug;
+    if(scene!=4) logLevel=-1; // Outside Playing, clear fight level id.
+    write_state_file();
+}
+void game_log_level(int level, bool mug){
+    logLevel=level; logMug=mug;
+    write_state_file();
+}
+// ultimo.log: por que no se pudo leer o guardar algo. Deduplica (what, path) y acota lineas por sesion.
+// code: errno al guardar; 0 lo averigua abriendo el archivo (error PSP negativo, o 0 si ahora si abre).
 void io_report(const char* what,const char* path,int code){
-    static int lines=0;
-    static char last[64];
-    if(lines>=24 || !strcmp(last,path))return;
-    snprintf(last,sizeof last,"%s",path);
-    if(!code){
+    logHasError=true;
+    if(logLines>=32) return;
+    const uint32_t key=log_hash(what?what:"?", path?path:"?");
+    for(int i=0;i<logSeenCount;++i) if(logSeen[i]==key) return;
+    if(logSeenCount<16) logSeen[logSeenCount++]=key;
+    if(!code && path && path[0]){
         const int fd=sceIoOpen(path,PSP_O_RDONLY,0);
-        if(fd>=0)sceIoClose(fd);
+        if(fd>=0) sceIoClose(fd);
         else code=fd;
     }
-    const int log=sceIoOpen("errores.log",PSP_O_WRONLY|PSP_O_CREAT|(lines?PSP_O_APPEND:PSP_O_TRUNC),0666);
-    if(log<0)return;
-    char line[192];
-    const int size=snprintf(line,sizeof line,"%u s %s %s: %08x hojas=%d monton=%u libre=%u reposos=%u\n",
-        perf::now()/1000000,what,path,unsigned(code),count,unsigned(mallinfo().uordblks),
-        unsigned(sceKernelMaxFreeMemSize()),powerEpoch.load()/2);
-    if(size>0)sceIoWrite(log,line,size<int(sizeof line)?size:int(sizeof line)-1);
+    char logPath[64];
+    game_log_file("ultimo.log", logPath);
+    const int log=sceIoOpen(logPath,PSP_O_WRONLY|PSP_O_CREAT|PSP_O_APPEND,0666);
+    if(log<0) return;
+    char line[256];
+    int size=0;
+    if(code<0)
+        size=snprintf(line,sizeof line,"%u s [esc=%d lvl=%d %s] %s %s: psp=0x%08x hojas=%d/%d err=%u monton=%u libre=%u reposos=%u\n",
+            perf::now()/1000000,logScene,logLevel,logMug?"MM":"CH",what,path,unsigned(code),count,maxTextures,
+            cache_errors,unsigned(mallinfo().uordblks),unsigned(sceKernelMaxFreeMemSize()),powerEpoch.load()/2);
+    else
+        size=snprintf(line,sizeof line,"%u s [esc=%d lvl=%d %s] %s %s: errno=%d hojas=%d/%d err=%u monton=%u libre=%u reposos=%u\n",
+            perf::now()/1000000,logScene,logLevel,logMug?"MM":"CH",what,path,code,count,maxTextures,
+            cache_errors,unsigned(mallinfo().uordblks),unsigned(sceKernelMaxFreeMemSize()),powerEpoch.load()/2);
+    if(size>0) sceIoWrite(log,line,size<int(sizeof line)?size:int(sizeof line)-1);
     sceIoClose(log);
-    ++lines;
+    ++logLines;
 }
 void cache_expand() {
     if(extraBlock>=0) return;

@@ -6,10 +6,25 @@
 
 inline constexpr char boot_tag[]="GU isla1 r14 main";
 
+// Logs live inside <game_dir>/00_LOGS/ (sorts first in Explorer, deleted with the game).
+const char* game_log_dir();
+void game_log_start(const char* argv0);
+void game_log_scene(int scene, bool mug);
+void game_log_level(int level, bool mug);
+bool game_log_has_error();
+const char* game_log_notice();
+void io_report(const char* what, const char* path, int code=0);
+
+inline void game_log_file(const char* name, char (&out)[64]){
+    snprintf(out, sizeof out, "%s%s", game_log_dir(), name);
+}
+
 // If an interrupted boot did not present a frame, preserve its log and
 // start in the quick selector. SELECT from there explicitly retries the title.
 inline bool interrupted_boot(){
-    int fd=sceIoOpen("arranque.log",PSP_O_RDONLY,0);
+    char path[64];
+    game_log_file("arranque.log", path);
+    int fd=sceIoOpen(path,PSP_O_RDONLY,0);
     if(fd<0) return false;
     char log[1536];
     int n=sceIoRead(fd,log,sizeof(log)-1);
@@ -25,7 +40,9 @@ inline void trace_first(const char* stage);
 // Close at each checkpoint so the last completed step survives a reset.
 // No logging after boot. Avoid stdio streams before the heap is ready.
 inline void boot_log(const char* stage,bool start=false){
-    int fd=sceIoOpen("arranque.log", PSP_O_WRONLY|PSP_O_CREAT|
+    char path[64];
+    game_log_file("arranque.log", path);
+    int fd=sceIoOpen(path, PSP_O_WRONLY|PSP_O_CREAT|
                      (start?PSP_O_TRUNC:PSP_O_APPEND),0666);
     if(fd<0) return;
     char line[128];

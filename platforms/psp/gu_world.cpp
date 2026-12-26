@@ -1,4 +1,5 @@
 #include "native.h"
+#include "boot_log.h"
 #include "diagnostic.h"
 #include "devil_stream.h"
 #include "boss_residency.h"
@@ -441,6 +442,7 @@ void gu_level(uint8_t id) {
 #endif
     );
     cache_errors=0;
+    game_log_level(int(id),mugman);
     reset_veggie_plan();
     extern void forget_sheets(Sprite*,int);
     forget_sheets(art.isle2,sizeof(art.isle2)/sizeof(*art.isle2));
