@@ -164,7 +164,7 @@ impl BeeState {
         }
         for i in 0..self.bolts.used() {
             let b: Bolt = self.bolts[i];
-            if b.alive && u16::from(b.age) % TRAIL_EVERY == 1 {
+            if b.alive && b.age % TRAIL_EVERY == 1 {
                 self.scenery.add(FxKind::BoltTrail, b.x, b.y);
             }
         }

@@ -124,8 +124,8 @@ pub struct Bolt {
     pub alive: bool,
     pub stage: u8,
     pub side: i8,
-    /// Cuadros de vida, dando la vuelta (para la estela).
-    pub age: u8,
+    /// Cuadros de vida: una bala que da toda la vuelta pasa de 300.
+    pub age: u16,
     pub x: f32,
     pub y: f32,
     pub pivot: f32,
@@ -281,7 +281,7 @@ impl BeeState {
         let tu = &self.props().turbine;
         for b in self.bolts.active_mut().iter_mut().filter(|b| b.alive) {
             let side = f32::from(b.side);
-            b.age = b.age.wrapping_add(1);
+            b.age = b.age.saturating_add(1);
             match b.stage {
                 0 => {
                     b.y += tu.speed * dt;

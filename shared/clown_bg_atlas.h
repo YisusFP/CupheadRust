@@ -3,7 +3,7 @@
 // tools/pack_clown_atlas.py
 namespace clown_bg {
 constexpr int pages = 2;
-enum Clip { Sky, HighClouds, LowClouds, Fair, BackCoaster, Slide, MidCoaster, BulbRow, Close, Deck, TrackLip, Moon, CloudA, CloudB, CloudC, Gazebo, Roof, Balloon, BalloonLight, BaseBack, BaseFront, LightBack, LightFront, LightRim, RailTop, MistA, MistB, Shade, LeftSign, RightSign, Arrow, Flag, ArrowLight, SignLight, Wheel, Rim, Red, Blue, Yellow, Stop, Go, Off, HouseLight, FenceLight, BoothLight, TentLight, GazeeboLight, PondLight, Bulbs, WheelLight };
+enum Clip { Sky, HighClouds, LowClouds, Fair, BackCoaster, Slide, MidCoaster, BulbRow, Close, Deck, TrackLip, Moon, CloudA, CloudB, CloudC, Gazebo, Roof, Balloon, BalloonLight, BaseBack, BaseFront, LightBack, LightFront, LightRim, RailTop, MistA, MistB, Shade, LeftSign, RightSign, Arrow, Flag, ArrowLight, SignLight, Wheel, Rim, Red, Blue, Yellow, Stop, Go, Off, HouseLight, FenceLight, BoothLight, TentLight, GazeeboLight, PondLight, Bulbs, WheelLight, Portrait };
 static constexpr SpriteAnimDef clips[] = {
     {0, 1, 12.00000f, true}, // Sky
     {1, 1, 12.00000f, true}, // HighClouds
@@ -55,6 +55,7 @@ static constexpr SpriteAnimDef clips[] = {
     {47, 1, 12.00000f, true}, // PondLight
     {48, 1, 12.00000f, true}, // Bulbs
     {49, 1, 12.00000f, true}, // WheelLight
+    {50, 4, 12.00000f, true}, // Portrait
 };
 static constexpr SpriteFrame frames[] = {
     { 0, 2, 620, 1510, 245, -755, -414 }, // clown_bg_sky
@@ -68,7 +69,7 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1735, 888, 208, 367, -104, -194 }, // clown_bg_close_coaster
     { 0, 2, 1564, 1482, 300, -755, 114 }, // clown_bg_track 1
     { 0, 2, 1866, 1482, 40, -755, 228 }, // clown_bg_track_top
-    { 1, 322, 1240, 180, 179, -90, -89 }, // clown_bg_moon
+    { 1, 543, 1053, 180, 179, -90, -89 }, // clown_bg_moon
     { 0, 1514, 726, 386, 160, -193, -80 }, // clown_bg_cloud_0003
     { 0, 1735, 1880, 266, 139, -133, -70 }, // clown_bg_cloud_0002
     { 1, 2, 1939, 148, 75, -74, -38 }, // clown_bg_cloud_0001
@@ -79,7 +80,7 @@ static constexpr SpriteFrame frames[] = {
     { 1, 1831, 2, 200, 235, -118, -45 }, // clown_bg_ferris_0003
     { 0, 1817, 1257, 208, 235, -117, -41 }, // clown_bg_ferris_0001
     { 1, 1831, 239, 199, 235, -117, -45 }, // clown_bg_ferris_light_0003
-    { 1, 2, 1703, 206, 234, -115, -40 }, // clown_bg_ferris_light_0001
+    { 1, 239, 1703, 206, 234, -115, -40 }, // clown_bg_ferris_light_0001
     { 0, 1945, 803, 97, 98, -51, -45 }, // clown_bg_ferris_light_0004
     { 1, 990, 646, 951, 314, -218, -117 }, // clown_bg_mid_coaster_top
     { 1, 2, 409, 1467, 235, -734, 146 }, // clown_fg_back_mist_0001
@@ -87,9 +88,9 @@ static constexpr SpriteFrame frames[] = {
     { 0, 2, 2, 1510, 616, -755, -202 }, // clown_fg_back_shadow
     { 0, 1514, 2, 470, 206, -235, -77 }, // clown_fg_left_sign
     { 0, 1514, 481, 435, 243, -194, -68 }, // clown_fg_right_sign
-    { 1, 210, 1703, 183, 186, -41, -67 }, // clown_fg_left_arrow
+    { 1, 447, 1712, 183, 186, -41, -67 }, // clown_fg_left_arrow
     { 0, 1497, 888, 209, 350, -107, -167 }, // clown_fg_right_flag
-    { 1, 322, 1053, 180, 185, -41, -67 }, // clown_fg_left_arrow_light
+    { 1, 632, 1712, 180, 185, -41, -67 }, // clown_fg_left_arrow_light
     { 0, 1514, 210, 466, 269, -207, -79 }, // clown_fg_right_sign_light
     { 1, 2, 1379, 318, 322, -164, -161 }, // clown_bg_ferris_0004
     { 1, 2, 1053, 318, 324, -161, -162 }, // clown_bg_ferris_0002
@@ -99,7 +100,7 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1359, 1948, 169, 76, -81, -32 }, // clown_bg_light_red
     { 1, 1641, 551, 166, 79, -81, -32 }, // clown_bg_light_green
     { 0, 1530, 1948, 169, 76, -84, -32 }, // clown_bg_light_off
-    { 1, 152, 1939, 113, 92, -233, -182 }, // clown_bg_main_house_light
+    { 1, 322, 1494, 113, 92, -233, -182 }, // clown_bg_main_house_light
     { 0, 1359, 1908, 71, 36, 51, -22 }, // clown_bg_main_fence_light
     { 0, 1945, 903, 80, 67, -460, -21 }, // clown_bg_main_booth_light
     { 1, 1478, 2, 263, 154, -527, -209 }, // clown_bg_main_tent_light
@@ -107,6 +108,10 @@ static constexpr SpriteFrame frames[] = {
     { 1, 1831, 476, 198, 157, -302, -99 }, // clown_bg_main_pond_light
     { 0, 1735, 1516, 283, 196, -166, -83 }, // clown_bg_bulb_row_light
     { 0, 1951, 481, 95, 209, -48, -46 }, // clown_bg_ferris_light_0002
+    { 1, 322, 1276, 219, 216, -111, -110 }, // death_card_mugshot_clown
+    { 1, 322, 1053, 219, 221, -111, -114 }, // death_card_mugshot_clown_balloon
+    { 1, 2, 1703, 235, 217, -111, -110 }, // death_card_mugshot_clown_horse
+    { 1, 447, 1494, 219, 216, -111, -109 }, // death_card_mugshot_clown_carousel
 };
 }
 namespace clown_bg {

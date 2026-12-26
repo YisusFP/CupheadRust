@@ -65,14 +65,13 @@ fn cannon_spread_follows_the_shoot_string_angles() {
     let (n, min, max) = PROPS[1].spreads[4];
     assert_eq!((n, min, max), (5, 139.0, 259.0));
     g.head_broke();
-    let mut st = *g;
-    for _ in 0..126 {
-        safe_frame(&mut s);
-        st = *game_ref(&s);
-        if st.shots.used() > 0 {
-            break;
-        }
-    }
+    // la antena cae al acabar la vuelta de `walk_head` (1762) y 117 cuadros despues sale la primera salva
+    run_until(&mut s, 1.1, "antena fuera", |g| !g.giant.antenna_on(g.frame));
+    let off = game_ref(&s).frame;
+    assert_eq!(off % 60, 0);
+    run_until(&mut s, 2.1, "primera salva", |g| g.shots.used() > 0);
+    let st = *game_ref(&s);
+    assert!((st.frame - off).abs_diff(117) <= 1, "{}", st.frame - off);
     let shot = st.shots.active()[0];
     near((shot.x, shot.y), (173.0, 145.0), 6.0, "boca");
     let speed = crate::math::sqrtf(shot.vx * shot.vx + shot.vy * shot.vy);
@@ -192,4 +191,29 @@ fn laser_cycle_and_first_shotbot_keep_steam_timing() {
     assert!((on[1] - on[0]).abs_diff(318) <= 3, "ciclo {}", on[1] - on[0]);
     // `initialSpawnDelay` es 1..2.5 s al azar mas el evento de la escotilla (19 cuadros)
     assert!((INTRO_FRAMES + 79..=INTRO_FRAMES + 170).contains(&bot), "shotbot {bot}");
+}
+
+#[test]
+fn portholes_and_hatch_keep_the_beat_of_the_walk() {
+    // Los clips del pecho y del abdomen solo arrancan al dar la vuelta el paso (60 cuadros). Descontando las pausas de
+    // los parrys: orbes cada 480 cuadros (trazas 232745, 232817 y 233027) y tandas de Shotbots a 612 y 672.
+    let mut s = at(45);
+    let (mut orbs, mut waves) = (std::vec![], std::vec![]);
+    while waves.len() < 4 || orbs.len() < 4 {
+        let before = *game_ref(&s);
+        safe_frame(&mut s);
+        let g = game_ref(&s);
+        if g.orbs.iter().zip(&before.orbs).any(|(o, was)| o.age != 0 && (was.age == 0 || o.age < was.age)) {
+            orbs.push(g.frame);
+        }
+        if g.giant.hatch_opened_at != before.giant.hatch_opened_at {
+            assert_eq!(g.giant.hatch_opened_at % 60, 0);
+            waves.push(g.frame);
+        }
+        assert!(g.frame < 9000);
+    }
+    assert!(orbs.iter().all(|f| f % 60 == 55), "{orbs:?}");
+    assert!(orbs.windows(2).all(|w| w[1] - w[0] == 480), "{orbs:?}");
+    // 180 entre el primero y el ultimo, 60 + 24 mas, cerrar (60) y `shotbotWaveDelay` de 3 a 5.5 s
+    assert!(waves.windows(2).all(|w| (540..=720).contains(&(w[1] - w[0]))), "{waves:?}");
 }

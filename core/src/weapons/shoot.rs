@@ -1,7 +1,7 @@
 // Extraido de mod.rs (sin cambios de logica).
 use super::*;
 
-pub(super) fn muzzle_for(fx: i8, ax: i8, ay: i8, ducking: bool, grounded: bool, running: bool) -> (f32, f32) {
+pub(crate) fn muzzle_for(fx: i8, ax: i8, ay: i8, ducking: bool, grounded: bool, running: bool) -> (f32, f32) {
     let fxf = fx as f32;
     let axf = ax as f32;
     if ducking {

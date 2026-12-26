@@ -1,6 +1,5 @@
 #include "render_plane.h"
 #include "render_wally_props.h"
-#include "wally_bg_atlas.h"
 
 namespace
 {
@@ -8,7 +7,8 @@ using namespace cuckoo;
 namespace bg = wally_bg;
 
 constexpr plane_art::Clips PLANE = {PuffA, ShrinkFx, GrowFx, HitDust, HitSpark, ParrySpark,
-                                    Bomb, Blast, BlastDust, Magnet, MagnetZap, MagnetPop, MagnetTrailA};
+                                    Bomb, Blast, BlastDust, Magnet, MagnetZap, MagnetPop, MagnetTrailA,
+                                    ExSpark, SmallDeathA};
 
 // ScrollingSprite: velocidad y ancho (sprite.bounds) de cada capa, partida en dos mitades en el atlas.
 struct Scroll { int clip; float x, speed, width; };
@@ -24,9 +24,13 @@ void scroll(const Art &b, const Scroll &l)
         {
             const SpriteFrame &f = b.frame(l.clip + half, 0, false);
             const float left = x + copy * l.width;
-            // dos pixeles de solape: sin ellos el filtrado deja ver una raya donde se unen las mitades
+#ifdef __PSP__
+            constexpr float lap = 0; // las hojas de PSP ya traen el principio de la copia vecina (pack_grim.py)
+#else
+            constexpr float lap = 2; // sin solape el filtrado deja ver una raya donde se unen las mitades
+#endif
             if (left + f.ox < 700 && left + f.ox + f.w > -700)
-                b.draw(f, left + f.ox, -float(f.oy), f.w + 2.f, f.h, false, 0, false, 0, 0);
+                b.draw(f, left + f.ox, -float(f.oy), f.w + lap, f.h, false, 0, false, 0, 0);
         }
 }
 
@@ -65,21 +69,29 @@ float smooth(WallyView &v, const GameState &s)
 }
 }
 
+// La vista del ultimo cuadro dibujado, para que la PSP prepare el siguiente sin volver a pedirla.
+static WallyView drawn;
+const WallyView &wally_drawn() { return drawn; }
+
 // Wally Warbles. Aqui solo se decide el orden, el mismo de Unity: capas Background, Default, Enemies, Player,
 // Projectiles, Effects y Foreground, y dentro de cada una su sortingOrder.
 void draw_wally_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
 {
     isle2::begin(r, s);
-    WallyView v = {};
+    WallyView &v = drawn;
     if (!wally_view(&s, &v)) return;
     const float now = smooth(v, s);
     Art art{r, assets.isle2, clips, frames, now};
     art.hit_tint = true;
-    const Art scenery{r, assets.isle2_bg, bg::clips, bg::frames, now};
+    Art scenery{r, assets.isle2_bg, bg::clips, bg::frames, now};
+#ifdef __PSP__
+    art.parts = parts, art.first = first;
+    scenery.parts = bg::parts, scenery.first = bg::first;
+#endif
 
     static plane_art::Trail trail(PLANE);
     static float last_parry = 1;
-    trail.update(art, v.plane, now);
+    trail.update(art, s, v.plane, now);
     float parry = 1;
     for (const Vfx &fx : s.vfx)
         if (fx.active && fx.kind == VFX_PARRY)
@@ -91,7 +103,16 @@ void draw_wally_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
 
     const Boss boss{art, v, v.hit_flash > .083f};
     const Props props{art, v};
-    const plane_art::Plane plane{art, assets, s, v.plane, PLANE, trail};
+    plane_art::Plane plane{art, assets, s, v.plane, PLANE, trail};
+#ifdef __PSP__
+    using namespace wally_plane;
+    const auto atlas = [&](const auto &table, const SpriteFrame *cells) {
+        return BlimpAtlas{assets.isle2, table, cells, int(sizeof table / sizeof *table)};
+    };
+    plane.main = atlas(main_clips, gu_mugman() ? mug_frames : main_frames);
+    plane.extra = atlas(extra_clips, extra_frames);
+    plane.parry = atlas(parry_clips, parry_frames);
+#endif
 
     // Background
     for (const Scroll &l : SKY) scroll(scenery, l);

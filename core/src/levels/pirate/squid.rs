@@ -77,7 +77,7 @@ pub(super) struct Ink {
 }
 
 impl Ink {
-    fn hit(&mut self, props: &super::defs::Squid) {
+    pub fn hit(&mut self, props: &super::defs::Squid) {
         self.target = (self.dark + props.ink_add).min(1.0);
         self.hold = frames(props.ink_hold);
     }
@@ -96,7 +96,8 @@ impl Ink {
 
 impl PirateState {
     /// `player` = caja del jugador (centro y semiejes).
-    pub(super) fn step_squid(&mut self, rng: &mut u32, player: (f32, f32, f32, f32), dt: f32) {
+    /// True si una gota alcanzo al jugador.
+    pub(super) fn step_squid(&mut self, rng: &mut u32, player: (f32, f32, f32, f32), dt: f32) -> bool {
         let props = &self.props().squid;
         let s = &mut self.squid;
         if s.stage != SQUID_NONE {
@@ -120,21 +121,33 @@ impl PirateState {
             }
         }
         self.ink.step(props);
-        let ink = &mut self.ink;
-        for b in self.blobs.active_mut().iter_mut().filter(|b| b.kind != 0) {
+        let mut soaked = false;
+        for i in 0..self.blobs.used() {
+            let b = &mut self.blobs[i];
+            if b.kind == 0 {
+                continue;
+            }
             // Euler, como `PirateLevelSquidProjectile.Update`
             b.x += b.vx * dt;
             b.y += b.vy * dt;
             b.vy -= props.gravity * dt;
             b.ttl -= dt;
             let (px, py, hw, hh) = player;
-            if circle_box(b.x, b.y, b.r, px, py, hw, hh) {
-                ink.hit(props);
+            let caught = circle_box(b.x, b.y, b.r, px, py, hw, hh);
+            if caught || b.y - b.r <= FLOOR || b.ttl <= 0.0 {
                 b.kind = 0;
-            } else if b.y - b.r <= FLOOR || b.ttl <= 0.0 {
-                b.kind = 0;
+                let (x, y) = (b.x, b.y);
+                self.add_fx(FX_INK_DIE, x, y);
+            }
+            if caught {
+                self.ink.hit(props);
+                soaked = true;
             }
         }
         self.blobs.trim();
+        if soaked {
+            self.add_splats();
+        }
+        soaked
     }
 }

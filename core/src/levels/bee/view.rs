@@ -116,7 +116,8 @@ pub struct BeeView {
     /// Cabeza colgante: `chain::HeadClip` y cuadros en el.
     pub head_t: u16,
     pub head_clip: u8,
-    pub _pad2: u8,
+    /// Veces que la cabeza aun va a escupir (255 = sin fin).
+    pub spits_left: u8,
     /// Cuanto se ha desplazado el escenario (negativo = hacia abajo) y la columna central.
     pub travel: f32,
     pub mid_y: f32,
@@ -172,7 +173,7 @@ impl BeeView {
             ko_t: sc.ko,
             head_t: 0,
             head_clip: 0,
-            _pad2: 0,
+            spits_left: g.spits_left(),
             travel: sc.travel,
             mid_y: sc.mid_y,
             mid: sc.mid,
@@ -266,7 +267,7 @@ impl BeeState {
                 _ => 0.0,
             };
             let facing = (b.side > 0) as u8;
-            v.push(BeePiece { t: u16::from(b.age), angle, facing, ..at(PieceKind::Bolt, b.x, b.y, BOLT_R) });
+            v.push(BeePiece { t: b.age, angle, facing, ..at(PieceKind::Bolt, b.x, b.y, BOLT_R) });
         }
         for s in self.saws().iter().flatten() {
             let angle = s.angle * (180.0 / core::f32::consts::PI);

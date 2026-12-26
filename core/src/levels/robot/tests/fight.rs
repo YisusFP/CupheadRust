@@ -168,3 +168,40 @@ fn ffi_entry_points_init_the_level_and_fill_the_view() {
     assert_eq!(crate::robot_view(&*s, &mut v), 1);
     assert_eq!((v.stage, v.head_alive, v.chest_alive, v.hatch_alive), (GIANT, 1, 1, 1));
 }
+
+#[test]
+fn bomb_blast_outlives_its_collider() {
+    // `bomb_bot_explode` se ve 37 cuadros (traza 232745: 699 a 735) y solo lastima al principio
+    let mut s = start(DIFF_NORMAL);
+    let g = game(&mut s);
+    g.spawn_bomb(0.0, 0.0, 180.0, 60);
+    g.bombs[0].explode();
+    assert!(g.touch_player((0.0, 0.0, 10.0, 10.0)));
+    let mut seen = 0;
+    while game_ref(&s).bombs[0].age != 0 {
+        safe_frame(&mut s);
+        seen += 1;
+        if seen == 20 {
+            assert!(!game(&mut s).touch_player((0.0, 0.0, 10.0, 10.0)));
+        }
+    }
+    assert_eq!(seen, 37);
+}
+
+#[test]
+fn arms_and_shots_survive_the_fall_of_the_robot() {
+    // traza 233027: el corazon cae en 2689 y los brazos aun disparan en 2721, 2762 y 2803 mientras se van
+    let mut s = start(DIFF_NORMAL);
+    break_parts(&mut s);
+    run_until(&mut s, 60.0, "brazos cruzando", |g| g.arms.kind == arms::TWISTY && g.arms.step == 4);
+    hit(&mut s, HEART, 9999.0);
+    assert_eq!((game_ref(&s).stage, game_ref(&s).arms.step), (FALLING, 5));
+    run_until(&mut s, 3.0, "bala durante la caida", |g| g.shots.active().iter().any(|b| b.kind != 0 && b.tag == 2));
+    assert_eq!(game_ref(&s).stage, FALLING);
+    run_until(&mut s, 5.0, "se van y no vuelven", |g| g.arms.kind == arms::OFF);
+    run_until(&mut s, 5.0, "cabeza", |g| g.stage == HELI);
+    for _ in 0..600 {
+        safe_frame(&mut s);
+        assert_eq!(game_ref(&s).arms.kind, arms::OFF);
+    }
+}

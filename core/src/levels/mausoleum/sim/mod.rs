@@ -1,6 +1,6 @@
 //! Simulacion de Mausoleum I (MausoleumLevel.cs + MausoleumLevelGhostBase + MausoleumLevelSineGhost).
 use super::consts::*;
-use crate::levels::common::rand_int;
+use crate::levels::common::{MovingPlatform, Rider, rand_int};
 use crate::math::{atan2f, cosf, sinf, sqrtf};
 use crate::types::*;
 mod update;
@@ -18,17 +18,81 @@ pub struct Ghost {
     pub norm_y: f32,
     pub sine_angle: f32,
     pub anim_t: f32,
+    /// Giro del transform (rad): BasicProjectile apunta el sprite y su collider hacia la urna.
+    pub angle: f32,
     pub kind: u8,
+    /// MausoleumLevelRegularGhost.IsA: dos dibujos distintos para el mismo fantasma.
+    pub variant: u8,
     pub flip_y: bool,
     pub active: bool,
-    #[allow(dead_code)]
-    pub counts: bool,
+}
+
+impl Ghost {
+    pub fn at((x, y): (f32, f32), kind: u8) -> Self {
+        let angle = atan2f(URN_POS.1 - y, URN_POS.0 - x);
+        let (ca, sa) = (cosf(angle), sinf(angle));
+        let speed = if kind == KIND_SINE { SINE_SPEED } else { REG_SPEED };
+        // CalculateSin() de MausoleumLevelSineGhost.cs
+        let (hx, hy) = (ca * 0.5, sa * 0.5);
+        let denom = hy - y;
+        let (norm_x, norm_y) = if denom.abs() > 1e-4 {
+            let slope = -(hx - x) / denom;
+            let len = sqrtf(1.0 + slope * slope);
+            (1.0 / len, slope / len)
+        } else {
+            (-sa, ca)
+        };
+        let mut g = Ghost {
+            x,
+            y,
+            vx: ca * speed,
+            vy: sa * speed,
+            norm_x,
+            norm_y,
+            sine_angle: 0.0,
+            anim_t: 0.0,
+            angle,
+            kind,
+            variant: 0,
+            flip_y: x > 0.0,
+            active: true,
+        };
+        if kind == KIND_SINE {
+            g.fly(1.0 / 60.0); // move_cr da su primer paso en Start.
+        }
+        g
+    }
+
+    pub fn fly(&mut self, dt: f32) {
+        if self.kind == KIND_SINE {
+            self.sine_angle += SINE_WAVE_SPEED * dt;
+            let wave = sinf(self.sine_angle + SINE_WAVE_AMOUNT) * (SINE_WAVE_AMOUNT * 0.5);
+            self.x += self.norm_x * wave;
+            self.y += self.norm_y * wave;
+        }
+        self.x += self.vx * dt;
+        self.y += self.vy * dt;
+    }
+
+    /// Circulo del parry contra el BoxCollider2D, que gira con el sprite.
+    fn touches(&self, px: f32, py: f32, r: f32) -> bool {
+        let (ox, oy, hw, hh) = if self.kind == KIND_SINE {
+            (SINE_PARRY_OFF_X, SINE_PARRY_OFF_Y, SINE_PARRY_HW, SINE_PARRY_HH)
+        } else {
+            (REG_PARRY_OFF_X, REG_PARRY_OFF_Y, REG_PARRY_HW, REG_PARRY_HH)
+        };
+        let (c, s) = (cosf(self.angle), sinf(self.angle));
+        let (dx, dy) = (px - self.x, py - self.y);
+        crate::levels::common::circle_box(dx * c + dy * s, dy * c - dx * s, r, ox, oy, hw, hh)
+    }
 }
 
 #[derive(Clone, Copy)]
 pub struct MausoleumGame {
     pub rng: u32,
     pub sfx: u32,
+    /// Sonidos pedidos fuera de update (parry, dialogo): salen en el cuadro siguiente.
+    pub sfx_next: u32,
     pub wave: u8,
     pub spawn_counter: u8,
     pub delay_main_idx: u8,
@@ -37,11 +101,8 @@ pub struct MausoleumGame {
     pub spawn_idx: u8,
     pub type_main_idx: u8,
     pub type_idx: u8,
-    pub repeat_rem: u8,
-    pub repeat_kind: u8,
-    pub repeat_counts: bool,
-    pub repeat_t: f32,
-    pub delay_t: f32,
+    /// Segundos hasta la proxima aparicion o, con todos fuera, hasta la proxima revision.
+    pub next_t: f32,
     pub won: bool,
     pub urn_hit: bool,
     pub no_chalice: bool,
@@ -50,9 +111,18 @@ pub struct MausoleumGame {
     pub chalice_t: f32,
     pub chalice_x: f32,
     pub chalice_y: f32,
+    /// Sentido en que camina el jugador hacia el caliz (MoveToX_cr); 0 = ya llego.
+    pub walk: i8,
+    /// La burbuja esta en pantalla.
+    pub talking: bool,
+    /// Tiempo durante el que el boton no pasa de pagina.
+    pub page_lock: f32,
+    /// Animacion Power_Up del jugador (< 0: no corre).
+    pub power_t: f32,
     pub urn_shake_t: f32,
     pub urn_shake_kind: u8,
     pub help_sign_t: f32,
+    pub rider: Rider,
     pub ghosts: [Ghost; MAX_GHOSTS],
 }
 
@@ -114,58 +184,20 @@ fn parse_f32_simple(s: &str) -> f32 {
 
 fn spawn_ghost(g: &mut MausoleumGame, kind: u8, counts: bool) {
     let sp_str = spawn_list(g);
-    let mut sp_parts = sp_str.split(',');
-    let pos_num: usize = sp_parts.nth(g.spawn_idx as usize).and_then(|s| s.trim().parse().ok()).unwrap_or(1);
+    let pos_num: usize = sp_str.split(',').nth(g.spawn_idx as usize).and_then(|s| s.trim().parse().ok()).unwrap_or(1);
     let idx = if pos_num < 6 { pos_num.saturating_sub(1) } else { pos_num.saturating_sub(2) }.min(7);
-    let (sx, sy) = SPAWN_POSITIONS[idx];
-
-    let dx = URN_POS.0 - sx;
-    let dy = URN_POS.1 - sy;
-    let angle = atan2f(dy, dx);
-    let (ca, sa) = (cosf(angle), sinf(angle));
-    let speed = if kind == KIND_SINE { SINE_SPEED } else { REG_SPEED };
-
-    // CalculateSin() de MausoleumLevelSineGhost.cs
-    let dir_half_x = ca * 0.5;
-    let dir_half_y = sa * 0.5;
-    let denom = dir_half_y - sy;
-    let (nx, ny) = if denom.abs() > 1e-4 {
-        let slope = -(dir_half_x - sx) / denom;
-        let p2x = dir_half_x + 1.0;
-        let p2y = slope * p2x + (dir_half_y - slope * dir_half_x);
-        let vx = p2x - dir_half_x;
-        let vy = p2y - dir_half_y;
-        let len = sqrtf(vx * vx + vy * vy).max(1e-4);
-        (vx / len, vy / len)
-    } else {
-        (-sa, ca)
-    };
-
+    let mut ghost = Ghost::at(SPAWN_POSITIONS[idx], kind);
+    if kind == KIND_REGULAR {
+        ghost.variant = rand_int(&mut g.rng, 0, 2) as u8;
+    }
     if counts {
         g.spawn_counter = g.spawn_counter.saturating_add(1);
     }
-    for slot in &mut g.ghosts {
-        if !slot.active {
-            *slot = Ghost {
-                x: sx,
-                y: sy,
-                vx: ca * speed,
-                vy: sa * speed,
-                norm_x: nx,
-                norm_y: ny,
-                sine_angle: 0.0,
-                anim_t: 0.0,
-                kind,
-                flip_y: sx > 0.0,
-                active: true,
-                counts,
-            };
-            break;
-        }
+    if let Some(slot) = g.ghosts.iter_mut().find(|s| !s.active) {
+        *slot = ghost;
     }
 
-    let s_len = sp_str.split(',').count();
-    if (g.spawn_idx as usize) + 1 < s_len {
+    if (g.spawn_idx as usize) + 1 < sp_str.split(',').count() {
         g.spawn_idx += 1;
     } else {
         let sn = match g.wave {
@@ -182,6 +214,7 @@ pub fn init(state: &mut GameState) {
     let mut g = MausoleumGame {
         rng: if (state.rng ^ 0x4D41_5553) != 0 { state.rng ^ 0x4D41_5553 } else { 0x4D41_5553 },
         sfx: 0,
+        sfx_next: 0,
         wave: 0,
         spawn_counter: 0,
         delay_main_idx: 0,
@@ -190,22 +223,23 @@ pub fn init(state: &mut GameState) {
         spawn_idx: 0,
         type_main_idx: 0,
         type_idx: 0,
-        repeat_rem: 0,
-        repeat_kind: KIND_REGULAR,
-        repeat_counts: true,
-        repeat_t: 0.0,
-        delay_t: 0.0,
+        next_t: 1.5 / 60.0, // main_pattern_cr: un `yield null` y sale el primero.
         won: false,
         urn_hit: false,
         no_chalice: false,
         chalice_state: CHALICE_STATE_NONE,
         chalice_page: 0,
         chalice_t: 0.0,
-        chalice_x: URN_POS.0,
-        chalice_y: URN_POS.1,
+        chalice_x: CHALICE_POS.0,
+        chalice_y: CHALICE_POS.1,
+        walk: 0,
+        talking: false,
+        page_lock: 0.0,
+        power_t: -1.0,
         urn_shake_t: 0.0,
         urn_shake_kind: 0,
         help_sign_t: 0.0,
+        rider: Rider::NONE,
         ghosts: [Ghost::default(); MAX_GHOSTS],
     };
     pick_wave_indices(&mut g);
@@ -221,22 +255,65 @@ fn ease_in_out_sine(t: f32) -> f32 {
     -0.5 * (cosf(core::f32::consts::PI * t.clamp(0.0, 1.0)) - 1.0)
 }
 
+/// SpeechBubble.Update: el boton pasa de pagina si la burbuja ya termino de salir.
 pub fn confirm_dialogue(state: &mut GameState) {
     let g = game(state);
-    if !g.won || g.chalice_state != CHALICE_STATE_DIALOGUE {
+    if !g.won || !g.talking || g.page_lock > 0.0 {
         return;
     }
-    if g.chalice_page < 4 {
+    if g.chalice_page + 1 < CHALICE_PAGES {
         g.chalice_page += 1;
-    } else if g.chalice_page == 4 {
-        g.chalice_state = CHALICE_STATE_MAGIC_BURST;
-        g.chalice_t = 0.0;
-        g.sfx |= MAUS_SFX_POWER_UP;
+        g.page_lock = PAGE_LOCK;
+        g.sfx_next |= MAUS_SFX_SPEECH;
+        if g.chalice_page == CHALICE_GIFT_PAGE {
+            // PowerUpGiven + Wait 2: el caliz lanza la magia con esta misma pagina en pantalla.
+            g.page_lock = POWER_UP_LOCK;
+            g.chalice_state = CHALICE_STATE_MAGIC_BURST;
+            g.chalice_t = 0.0;
+        }
     } else {
+        g.talking = false;
         g.chalice_state = CHALICE_STATE_DONE;
-        state.level_won = true;
-        state.sfx_flags |= SFX_KNOCKOUT;
+        g.chalice_t = 0.0;
     }
+}
+
+/// Lo que el jugador puede hacer tras ganar: moverse sin disparar hasta que habla el caliz, caminar hacia el y escuchar.
+pub fn player_input(state: &GameState, input: &InputState) -> InputState {
+    let g = game_ref(state);
+    let mut inp = *input;
+    if !g.won {
+        return inp;
+    }
+    inp.shoot_held = false;
+    inp.ex_pressed = false;
+    // El boton que cierra el dialogo no hace saltar (Steam 210114 f3999).
+    if g.chalice_state == CHALICE_STATE_DONE && g.chalice_t == 0.0 {
+        return NO_INPUT;
+    }
+    if !g.no_chalice && g.walk != WALK_NEXT && (g.walk != 0 || g.talking || g.chalice_state == CHALICE_STATE_DIALOGUE) {
+        inp = InputState { move_x: g.walk, ..NO_INPUT };
+    }
+    inp
+}
+
+/// El jugador empieza a caminar en el cuadro siguiente.
+const WALK_NEXT: i8 = 2;
+
+const NO_INPUT: InputState = InputState {
+    move_x: 0,
+    jump_pressed: false,
+    jump_held: false,
+    dash_pressed: false,
+    move_y: 0,
+    lock_held: false,
+    shoot_held: false,
+    ex_pressed: false,
+    dash_held: false,
+};
+
+pub fn camera_target(state: &GameState) -> f32 {
+    (state.x / LEVEL_HALF_W).clamp(-1.0, 1.0) * CAM_SPAN
 }
 
 pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
@@ -248,25 +325,14 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
     if g.won || g.urn_hit {
         return false;
     }
-    let mut hit_pos = None;
-    for gh in &mut g.ghosts {
-        if !gh.active {
-            continue;
-        }
-        let (ox, oy, hw, hh) = if gh.kind == KIND_SINE {
-            (SINE_PARRY_OFF_X, SINE_PARRY_OFF_Y, SINE_PARRY_HW, SINE_PARRY_HH)
-        } else {
-            (REG_PARRY_OFF_X, REG_PARRY_OFF_Y, REG_PARRY_HW, REG_PARRY_HH)
-        };
-        if crate::levels::common::circle_box(px, player_cy, PARRY_RADIUS, gh.x + ox, gh.y + oy, hw, hh) {
-            gh.active = false;
-            hit_pos = Some((gh.x, gh.y));
-            break;
-        }
-    }
-    let Some((cx, cy)) = hit_pos else {
+    let Some(gh) = g.ghosts.iter_mut().find(|gh| gh.active && gh.touches(px, player_cy, PARRY_RADIUS)) else {
         return false;
     };
+    gh.active = false;
+    let (cx, cy) = (gh.x, gh.y);
+    if gh.kind == KIND_REGULAR {
+        g.sfx_next |= MAUS_SFX_GHOST_DEATH;
+    }
     // MausoleumLevelGhostBase: ParryMeterMultiplier = 0 (no suma barra de super ni SFX de poder)
     let saved_meter = state.super_meter;
     crate::levels::common::do_parry(state, cx, cy);
@@ -275,20 +341,29 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
     true
 }
 
+/// MiddlePlatform: un solo sentido y se atraviesa con abajo + salto (LevelPlatform.canFallThrough).
+fn middle(_: usize) -> Option<MovingPlatform> {
+    Some(MovingPlatform::new(MID_PLAT_X, MID_PLAT_Y, MID_PLAT_HW))
+}
+
 pub fn platforms_before_player(state: &mut GameState) {
-    let falling = state.y_norm >= 0.0 && !state.grounded;
-    let on_mid = state.grounded && state.ground_y > MID_PLAT_Y - 1.0;
-    if (falling
-        && (state.x - MID_PLAT_X).abs() <= MID_PLAT_HW
-        && state.y >= MID_PLAT_Y - 20.0
-        && state.y <= MID_PLAT_Y + 28.0)
-        || (on_mid && (state.x - MID_PLAT_X).abs() <= MID_PLAT_HW)
-    {
-        state.ground_y = MID_PLAT_Y;
-    } else {
-        state.ground_y = super::consts::GROUND_Y;
-        if on_mid {
-            state.grounded = false;
-        }
-    }
+    let mut rider = game(state).rider;
+    rider.before_player(state, 1, super::consts::GROUND_Y, middle);
+    game(state).rider = rider;
+}
+
+pub(super) fn platforms_after_player(state: &mut GameState) {
+    let mut rider = game(state).rider;
+    rider.after_player(state, 1, super::consts::GROUND_Y, middle);
+    game(state).rider = rider;
+}
+
+pub fn can_drop_through(state: &GameState) -> bool {
+    game_ref(state).rider.can_drop_through(state, 1, middle)
+}
+
+pub fn drop_through(state: &mut GameState) {
+    let mut rider = game(state).rider;
+    rider.drop_through(state, 1, super::consts::GROUND_Y);
+    game(state).rider = rider;
 }

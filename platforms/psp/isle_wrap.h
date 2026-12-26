@@ -1,6 +1,6 @@
 #pragma once
 #include ".isle/bitmap_font.h"
-#include <cctype>
+#include ".isle/lang.h"
 #include <cstring>
 
 // Word wrap the small dialogue pages without allocating strings per frame.
@@ -34,9 +34,10 @@ struct IsleText {
             const auto len=raw-word;
             if(text+sizeof(text)-end <= len+(end!=start)) break;
             if(end!=start) *end++=' ';
-            while(word!=raw){
-                unsigned char c=*word++;
-                *end++=upper?char(std::toupper(c)):char(c);
+            for(unsigned char prev=0;word!=raw;){
+                const unsigned char c=*word++;
+                *end++=upper?char(upper_byte(prev,c)):char(c);
+                prev=c;
             }
             if(gap!=start && measure()>width){
                 char* tail=end;

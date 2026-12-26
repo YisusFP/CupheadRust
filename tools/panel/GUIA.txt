@@ -1,6 +1,12 @@
 CUPHEADRUST  /  GUÍA DE DESARROLLO SIN IA
 ========================================
 
+NOTA (24 dic 2026): Los flujos del panel siguen vigentes, pero varias cifras de
+ejemplo (como las referencias del 18 de diciembre en Verduras y Árbol) y el nombre
+de carpeta CupheadRustGU provienen de revisiones previas; en la consola de
+desarrollo hoy se usa PSP\GAME\CupheadRustDev con bancos .bnd y gu.idx reducido.
+Consulta PROJECT_STATE.md y BITACORA_IA.md para el estado actual.
+
 Abre D:\CupheadProyecto\Herramientas y haz doble clic en «00 ABRIR PANEL».
 Los accesos apuntan a las herramientas reales. Si modificas el código original,
 el panel utilizará la versión nueva. Mover una carpeta de destino rompe el acceso.

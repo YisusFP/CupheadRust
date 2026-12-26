@@ -169,6 +169,7 @@ fn bomb_switch_rate_and_shrunk_falls_back_to_peashot() {
         pea |= r.step(shrink_fire).is_some();
     }
     assert!(pea && r.p.weapons.current == WEAPON_PEASHOT);
+    assert_eq!(r.p.weapons.changed, [WEAPON_BOMB, 1], "encogerse no avisa al marcador");
     r.step(fire);
     r.step(fire);
     assert_eq!(r.p.weapons.current, WEAPON_BOMB);

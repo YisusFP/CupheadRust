@@ -11,7 +11,9 @@ pub const TWISTY_SHOT: u8 = 2;
 pub const SHOTBOT_HALF: (f32, f32) = (35.5, 37.5);
 pub const BOMB_R: f32 = 34.6;
 pub const BOMB_BLAST_R: f32 = 159.5;
-const BOMB_BLAST_FRAMES: u16 = 14;
+/// `bomb_bot_explode` dura 37 cuadros y solo lastima en los primeros.
+const BOMB_BLAST_FRAMES: u16 = 37;
+pub const BOMB_BLAST_HURTS: u16 = 14;
 /// Vida de la bomba del abdomen (traza: ~1202 cuadros).
 const BOMB_LIFE: u16 = 1200;
 /// Orbe: escala 0.5 -> 1 en 0.9 s; sube hasta `y = -32.6` una vez a la izquierda de `OffsetAfterSpawn`.
@@ -51,6 +53,16 @@ impl Shotbot {
         // el desplazamiento de la raiz solo afecta a la salida
         Some((x + self.dx * (1.0 - n as f32 / 60.0).max(0.0), a.1 as f32 + (b.1 - a.1) as f32 * k))
     }
+
+    /// Hacia donde vuela, en grados (`transform.right`).
+    pub fn heading(&self) -> f32 {
+        let last = 4 * (SHOTBOT_PATH.len() as u16 - 1);
+        let near = |age: u16| Shotbot { age: age.clamp(1, last), ..*self }.pos();
+        match (near(self.age.saturating_sub(2)), near(self.age + 2)) {
+            (Some(a), Some(b)) => super::super::proj::angle_of(b.0 - a.0, b.1 - a.1),
+            _ => 180.0,
+        }
+    }
 }
 
 #[repr(C)]
@@ -68,6 +80,11 @@ pub struct Bomb {
 }
 
 impl Bomb {
+    /// Cuadros desde que estallo (solo con `blast > 0`).
+    pub fn blast_age(&self) -> u16 {
+        BOMB_BLAST_FRAMES - self.blast
+    }
+
     pub fn explode(&mut self) {
         if self.blast == 0 {
             self.blast = BOMB_BLAST_FRAMES;
@@ -82,6 +99,8 @@ pub struct Orb {
     pub age: u16,
     /// Lo parrearon: sin laseres.
     pub open: bool,
+    /// Edad que tenia entonces.
+    pub open_at: u16,
     pub x: f32,
     pub y: f32,
 }
@@ -97,9 +116,30 @@ impl Orb {
         self.age != 0 && !self.open
     }
 
+    /// Edad del orbe en la que empieza a abrirse (`slide_out_cr`).
+    fn slide_at(p: &Props) -> u32 {
+        SLIDE + frames(p.orb_open_delay) - 18
+    }
+
+    /// Edad del orbe en la que se despliegan los laseres.
+    fn laser_on_at(p: &Props) -> u32 {
+        Self::slide_at(p) + frames(p.orb_laser_delay)
+    }
+
+    /// Para el dibujo: cuadros abriendose (0: cerrado) y cerrandose tras el parry.
+    pub fn slide(&self, p: &Props) -> (u32, u32) {
+        let (age, at) = (self.age as u32, Self::slide_at(p));
+        let end = if self.open { self.open_at as u32 } else { age };
+        (end.saturating_sub(at), if self.open { age - end } else { 0 })
+    }
+
+    pub fn laser_age(&self, p: &Props) -> u32 {
+        (self.age as u32).saturating_sub(Self::laser_on_at(p))
+    }
+
     /// Cajas de los dos laseres una vez desplegados.
     pub fn lasers(&self, p: &Props) -> Option<[(f32, f32, f32, f32); 2]> {
-        let on = SLIDE + frames(p.orb_open_delay) + frames(p.orb_laser_delay) - 18;
+        let on = Self::laser_on_at(p);
         let (hw, hh) = ORB_LASER_HALF;
         (self.pink() && self.age as u32 >= on)
             .then_some([(self.x, self.y + ORB_LASER_UP, hw, hh), (self.x, self.y + ORB_LASER_DOWN, hw, hh)])
@@ -130,7 +170,7 @@ impl RobotState {
 
     pub(super) fn spawn_orb(&mut self, x: f32, y: f32) {
         if let Some(o) = self.orbs.iter_mut().find(|o| o.age == 0) {
-            *o = Orb { age: 1, open: false, x, y };
+            *o = Orb { age: 1, x, y, ..Orb::default() };
         }
     }
 

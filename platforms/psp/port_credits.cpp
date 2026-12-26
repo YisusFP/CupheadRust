@@ -2,7 +2,7 @@
 #include <cmath>
 
 namespace {
-constexpr int noticeFrames=720, fadeFrames=24, slideFrames=14, pageCount=3;
+constexpr int noticeFrames=720, fadeFrames=24, slideFrames=14, pageCount=4;
 constexpr SDL_Color cream={255,241,205,255}, gold={251,210,99,255};
 constexpr SDL_Color ink={49,36,29,255}, red={158,35,26,255};
 constexpr auto heavy=BMF_VOGUE_EXTRABOLD;
@@ -95,22 +95,28 @@ void card(SDL_Renderer* r,const TitleMenuAssets& a,const MenuState& m){
     p.width=574;
     switch(view.page){
     case 0:
-        p.line(204,36,ink,"Adaptación para","Adapted for",body);
-        p.line(248,42,ink,"PlayStation Portable");
-        p.line(325,33,red,"DESARROLLO Y PROGRAMACIÓN","DEVELOPMENT AND PROGRAMMING");
-        p.line(380,69,ink,"YisusFP");
-        // The extra-bold atlas maps '+' to an ampersand. Vogue Bold has the plus glyph.
-        p.line(452,37,ink,"Rust y C++","Rust and C++",body);
-        p.line(494,35,ink,"PSP Graphics Utility",nullptr,body);
+        p.line(228,36,ink,"Adaptación para","Adapted for",body);
+        p.line(272,42,ink,"PlayStation Portable");
+        p.line(376,35,red,"HECHO POR:","MADE BY:");
+        p.line(436,66,ink,"YisusFP e IA","YisusFP and AI");
         break;
     case 1:
+        p.line(218,38,red,"CÓMO SE HIZO","HOW IT WAS MADE");
+        p.line(276,35,ink,"El código se hizo con IA,","The code was made with AI,",body);
+        p.line(315,35,ink,"en Rust y C++, con la","in Rust and C++, with the",body);
+        p.line(354,35,ink,"PSP Graphics Utility.",nullptr,body);
+        p.line(414,35,ink,"Comparado cuadro por cuadro","Checked frame by frame",body);
+        p.line(453,35,ink,"con el Cuphead original y","against the original Cuphead",body);
+        p.line(492,35,ink,"probado en una PSP-1000.","and tested on a PSP-1000.",body);
+        break;
+    case 2:
         p.line(225,37,red,"JUEGO ORIGINAL","ORIGINAL GAME");
         p.line(289,60,ink,"Studio MDHR");
         p.line(377,34,red,"ARTE, ANIMACIÓN Y SONIDO","ART, ANIMATION AND SOUND");
         p.line(438,37,ink,"Gráficos, música y efectos de","Artwork, music and effects by",body);
         p.line(483,37,ink,"Studio MDHR y sus artistas","Studio MDHR and its artists",body);
         break;
-    case 2:
+    case 3:
         p.line(218,38,red,"AGRADECIMIENTOS","SPECIAL THANKS");
         p.line(281,36,ink,"A Studio MDHR por crear","To Studio MDHR for creating",body);
         p.line(324,36,ink,"esta maravillosa aventura.","this wonderful adventure.",body);
@@ -206,6 +212,7 @@ void port_title_draw(TitleMenuAssets& a){
     auto* r=&island.r;
     auto& m=island.menu;
     if(view.notice){notice(r,a,m.language!=0);return;}
+    if(m.screen==MENU_SCREEN_SPLASH && film_splash(r,m,a))return;
     if(m.screen!=MENU_SCREEN_MAIN){title_menu_render(r,m,a,nullptr);return;}
     title_menu_render_bg(r,m,a,nullptr);
     if(view.slide)card(r,a,m);

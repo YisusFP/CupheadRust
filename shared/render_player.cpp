@@ -1,9 +1,11 @@
 #include "render_anim.h"
 #include "player_scared_atlas.h"
+#include "mugman_atlas.h"
 #include "render_weapons.h"
 #include "hud_hp_extra.h"
 #include "super_fx_atlas.h"
 #include "bitmap_font.h"
+#include "player_hold_atlas.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -15,8 +17,14 @@ namespace
 Sprite g_hud_hp_extra = {};
 bool g_hud_hp_extra_tried = false;
 Sprite g_super_fx[SFX_FX_ATLAS_PAGES] = {};
+Sprite g_hud_mm;
+Sprite g_super_mm; // Cuerpo de Mugman en la Super Art I y en Whetstone.
 bool g_super_fx_tried = false;
 bool g_super_fx_mugman = false;
+#ifndef __PSP__
+Sprite g_hold; // assets/player_hold_ch.png
+bool g_hold_tried = false;
+#endif
 
 struct SmokePuff
 {
@@ -64,20 +72,82 @@ void ensure_super_fx(SDL_Renderer *r)
         for (int i = 0; i < SFX_FX_ATLAS_PAGES; ++i)
         {
             std::snprintf(path, sizeof(path), "assets/super_fx_atlas_%d.png", i);
-            g_super_fx[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND, g_super_fx_mugman);
+            g_super_fx[i] = load_sprite(r, path);
         }
+        if (g_super_fx_mugman)
+#ifdef __PSP__
+            g_super_mm = load_sprite(r, "assets/mug/super_fx_mm.gu"); // Dentro de mm_foot_v1.
+#else
+            g_super_mm = load_sprite(r, "assets/super_fx_mm.png");
+#endif
     }
 }
+
+/// Un cuadro del jugador en super_fx: el de Mugman si toca. body cuenta desde SFX_FX_SB_BODY_0001.
+void draw_super_body(SDL_Renderer *r, int body, float x, float y, bool flip)
+{
+    if (g_super_fx_mugman && g_super_mm.tex)
+        draw_sprite_frame(r, &g_super_mm, SUPER_FX_MM[MM_BODY + std::min(body, 22)], x, y, flip, false);
+    else
+        draw_sprite_frame(r, g_super_fx, SFX_FX_FRAMES[SFX_FX_SB_BODY_0001 + body], x, y, flip, false);
+}
 } // namespace
+
+const SpriteFrame *player_hold_frame(SDL_Renderer *r, int anim_id, float t, SDL_Texture *&tex)
+{
+    if (anim_id < ANIM_HOLD_FIRST || anim_id > ANIM_HOLD_LAST)
+        return nullptr;
+    const int clip = anim_id - ANIM_HOLD_FIRST;
+#ifdef __PSP__
+    extern SDL_Texture *psp_player_hold();
+    (void)r;
+    tex = psp_player_hold();
+    const int hero = g_super_fx_mugman ? 1 : 0;
+#else
+    if (!g_hold_tried)
+    {
+        g_hold_tried = true;
+        g_hold = load_sprite(r, "assets/player_hold_ch.png", SDL_BLENDMODE_BLEND, g_super_fx_mugman);
+    }
+    tex = g_hold.tex;
+    const int hero = 0; // en PC Mugman es Cuphead repintado
+#endif
+    if (tex)
+        return &PLAYER_HOLD_FRAMES[hero][clip * 3 + (int)(t * 24.0f + 0.001f) % 3];
+    // Sin la hoja: el brazo del ultimo cuadro del disparo.
+    static const int FIRE[6] = {ANIM_SHOOT_STRAIGHT, ANIM_SHOOT_UP, ANIM_SHOOT_DIAG_UP,
+                                ANIM_SHOOT_DOWN, ANIM_SHOOT_DIAG_DOWN, ANIM_DUCK_SHOOT};
+    return &CUPHEAD_FRAMES[CUPHEAD_ANIMS[FIRE[clip]].start + 2];
+}
+
+bool render_player_is_mugman() { return g_super_fx_mugman; }
 
 void render_player_set_mugman(bool is_mugman)
 {
     if (is_mugman == g_super_fx_mugman)
         return;
     g_super_fx_mugman = is_mugman;
+#ifndef __PSP__
+    free_sprite(g_hold);
+    g_hold_tried = false;
+#endif
     for (int i = 0; i < SFX_FX_ATLAS_PAGES; ++i)
         free_sprite(g_super_fx[i]);
+    free_sprite(g_super_mm);
     g_super_fx_tried = false;
+}
+
+const SpriteFrame &hud_card(SDL_Renderer *r, int card, const Sprite &hud, SDL_Texture *&sheet)
+{
+    sheet = hud.tex;
+    if (!g_super_fx_mugman || card < HUD_CARD_4)
+        return HUD_HP_RECTS[card];
+    if (!g_hud_mm.tex)
+        g_hud_mm = load_sprite(r, "assets/hud_mm_cards.png");
+    if (!g_hud_mm.tex)
+        return HUD_HP_RECTS[card];
+    sheet = g_hud_mm.tex;
+    return HUD_MM_FACES[card - HUD_CARD_4];
 }
 
 static double peashot_angle(float vx, float vy)
@@ -228,11 +298,13 @@ void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_p
             const int spr = SFX_FX_WHET_0001 + widx;
             if (g_super_fx[SFX_FX_FRAMES[spr].page].tex)
             {
-                draw_sprite_frame(r, g_super_fx, SFX_FX_FRAMES[spr], sx, sy, state.facing < 0, false);
+                const bool mm = g_super_fx_mugman && g_super_mm.tex;
+                const Sprite *pages = mm ? &g_super_mm : g_super_fx;
+                draw_sprite_frame(r, pages, mm ? SUPER_FX_MM[MM_WHET + widx] : SFX_FX_FRAMES[spr], sx, sy, state.facing < 0, false);
                 if (struck)
                 {
                     const int sp_idx = ((int)(state.world_time * 30.0f)) % 5;
-                    draw_sprite_frame(r, g_super_fx, SFX_FX_FRAMES[SFX_FX_WHET_SPARK_0001 + sp_idx],
+                    draw_sprite_frame(r, pages, mm ? SUPER_FX_MM[MM_WHET_SPARK + sp_idx] : SFX_FX_FRAMES[SFX_FX_WHET_SPARK_0001 + sp_idx],
                                       sx, to_screen_fy(state.y + 52.0f), state.facing < 0, false);
                 }
                 draw_smoke_puffs();
@@ -247,8 +319,11 @@ void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_p
         }
         g_whet_prev_parry = state.parry_timer;
     }
-    const SpriteFrame *fp;
-    if (state.anim_id == ANIM_PLAYER_SCARED)
+    SDL_Texture *hold_tex = nullptr;
+    const SpriteFrame *fp = player_hold_frame(r, state.anim_id, state.anim_time, hold_tex);
+    if (fp)
+        ;
+    else if (state.anim_id == ANIM_PLAYER_SCARED)
     {
         // Intro_Scared: cuadros propios + vuelta por cuphead_idle (ver player_scared_atlas.h)
         int k = std::min(44, std::max(0, (int)(state.anim_time * PLAYER_SCARED_FPS)));
@@ -263,7 +338,7 @@ void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_p
         fp = &CUPHEAD_FRAMES[anim.start + local_frame];
     }
     const SpriteFrame &f = *fp;
-    SDL_Texture *tex = cuphead_pages[f.page].tex;
+    SDL_Texture *tex = hold_tex ? hold_tex : cuphead_pages[f.page].tex;
     if (!tex)
     {
         draw_smoke_puffs();
@@ -274,7 +349,7 @@ void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_p
     SDL_Rect src = {f.x, f.y, f.w, f.h};
 #ifdef __PSP__
     // Scared poses live in a different array. Keep the base geometry and pivot.
-    if(f.page!=PLAYER_SCARED_PAGE){
+    if(!hold_tex && f.page!=PLAYER_SCARED_PAGE){
         extern void psp_player_texture(const Sprite*,int,SDL_Texture*&,SDL_Rect&);
         psp_player_texture(cuphead_pages,int(fp-CUPHEAD_FRAMES),tex,src);
     }
@@ -384,7 +459,7 @@ void draw_bullets(SDL_Renderer *r, const GameState &state, const Sprite cuphead_
                     const int er = std::min(5, std::max(0, (int)((bv.t - (SUPER_BEAM_INTRO_TIME - 0.25f)) * 24.0f)));
                     draw_sprite_frame(r, g_super_fx, SFX_FX_FRAMES[SFX_FX_SB_BEAM_0001 + er], bx, by, flip, false);
                 }
-                draw_sprite_frame(r, g_super_fx, SFX_FX_FRAMES[SFX_FX_SB_BODY_0001 + bidx], px, py, flip, false);
+                draw_super_body(r, bidx, px, py, flip);
             }
             else if (bv.state == 2)
             {
@@ -395,21 +470,23 @@ void draw_bullets(SDL_Renderer *r, const GameState &state, const Sprite cuphead_
                 SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
 
                 // anim_super_beam_loop.anim: Cuphead repite exactamente 0021..0023
-                const int body_idx = SFX_FX_SB_BODY_0021 + (fstep % 3);
+                const int body_idx = 20 + (fstep % 3);
                 const int beam_idx = fstep % 8;
                 const int fx_idx = fstep % 11;
                 draw_sprite_frame(r, g_super_fx, SFX_FX_FRAMES[SFX_FX_SB_FXA_0001 + fx_idx],
                                   to_screen_fx(bv.x + (float)bv.facing * 60.0f), by, flip, false);
                 draw_sprite_frame(r, g_super_fx, SFX_FX_FRAMES[SFX_FX_SB_BEAM_0007 + beam_idx], bx, by, flip, false);
-                draw_sprite_frame(r, g_super_fx, SFX_FX_FRAMES[body_idx], px, py, flip, false);
+                draw_super_body(r, body_idx, px, py, flip);
             }
             else if (bv.state == 3)
             {
                 const int end_idx = std::min(5, std::max(0, fstep));
                 draw_sprite_frame(r, g_super_fx, SFX_FX_FRAMES[SFX_FX_SB_BEAM_0015 + end_idx], bx, by, flip, false);
-                const int body_spr = state.grounded ? (SFX_FX_SB_BODY_0021 + (end_idx % 3))
-                                                    : (SFX_FX_SB_AIR_0001 + end_idx);
-                draw_sprite_frame(r, g_super_fx, SFX_FX_FRAMES[body_spr], px, py, flip, false);
+                // El juego no trae cuadros de Mugman para el final en el aire: sigue con los del bucle.
+                if (state.grounded || g_super_fx_mugman)
+                    draw_super_body(r, 20 + end_idx % 3, px, py, flip);
+                else
+                    draw_sprite_frame(r, g_super_fx, SFX_FX_FRAMES[SFX_FX_SB_AIR_0001 + end_idx], px, py, flip, false);
             }
         }
     }
@@ -433,7 +510,9 @@ void draw_hud(SDL_Renderer *r, const GameState &state, const Sprite &hud, float 
     extern bool hud_large();
     extern void hud_trial_draw(int,bool,float,bool,float);
     const bool large=hud_large();
-    draw_weapon_switch_icon(r,state,large?73.33f:21.f+hr.w*.5f,large?659.12f:668.f);
+    // Grande: tarjeta a 4/3 del original. El icono cae en pixeles enteros (40x40 desde 8,223).
+    if(large)draw_weapon_switch_icon(r,state,74.6667f,665.3333f,4.f/3.f);
+    else draw_weapon_switch_icon(r,state,21.f+hr.w*.5f,668.f);
     if(large){
         hud_trial_draw(state.hp,idx==HUD_HP_1_FLASH,displayed_super_meter,
                        state.super_meter>=50.f && displayed_super_meter>=50.f,state.world_time);
@@ -483,7 +562,8 @@ void draw_hud(SDL_Renderer *r, const GameState &state, const Sprite &hud, float 
         {
             cidx = HUD_CARD_6;
         }
-        const SpriteFrame &cr = HUD_HP_RECTS[cidx];
+        SDL_Texture *sheet;
+        const SpriteFrame &cr = hud_card(r, cidx, hud, sheet);
         int card_x = 108 + i * 18;
         if (fill < 1.0f)
         {
@@ -492,13 +572,13 @@ void draw_hud(SDL_Renderer *r, const GameState &state, const Sprite &hud, float 
                 vis_h = 1;
             SDL_Rect csrc = {cr.x, cr.y, cr.w, vis_h};
             SDL_Rect cdst = {card_x, 701 - vis_h, cr.w, vis_h};
-            SDL_RenderCopy(r, hud.tex, &csrc, &cdst);
+            SDL_RenderCopy(r, sheet, &csrc, &cdst);
         }
         else
         {
             SDL_Rect csrc = {cr.x, cr.y, cr.w, cr.h};
             SDL_Rect cdst = {card_x, 701 - cr.h, cr.w, cr.h};
-            SDL_RenderCopy(r, hud.tex, &csrc, &cdst);
+            SDL_RenderCopy(r, sheet, &csrc, &cdst);
         }
     }
 }

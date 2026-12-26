@@ -118,3 +118,54 @@ fn life_thresholds_change_form() {
     run_until(&mut s, 10.0, "cabeza", |s| game_ref(s).head.act == head::IDLE);
     assert_eq!(game_ref(&s).med.act, merdusa::OFF);
 }
+
+/// El K.O. estalla abajo y a la izquierda del ancla de su forma, y no en el centro de su caja.
+#[test]
+fn the_knockout_bursts_below_and_left_of_each_form() {
+    for difficulty in [0, 1] {
+        let mut s = new_fight(difficulty, 5);
+        for n in 0..60 * 600 {
+            if s.level_won {
+                break;
+            }
+            heal(&mut s);
+            let input = pilot(&s, n);
+            frame(&mut s, &input);
+        }
+        let g = *game_ref(&s);
+        let (x, y) = if difficulty == 0 { (g.med.x, g.med.y) } else { (g.head.x - 30.0, g.head.y - 80.0) };
+        // aqui nadie envejece los efectos: se vacia la lista y al final quedan todas las explosiones
+        s.vfx.iter_mut().for_each(|f| f.active = false);
+        for _ in 0..60 * 3 {
+            frame(&mut s, &idle_input());
+        }
+        let bursts: std::vec::Vec<_> = s.vfx.iter().filter(|f| f.active && f.kind == VFX_BOSS_EXPLO).collect();
+        assert!(bursts.len() >= 5, "{}", bursts.len());
+        for fx in bursts {
+            assert!(fx.x < x + 60.0 && fx.x > x - 330.0, "x {} de {x}", fx.x);
+            assert!(fx.y < y + 60.0 && fx.y > y - 330.0, "y {} de {y}", fx.y);
+        }
+    }
+}
+
+/// La vista avisa del rayo antes de que empiece su animacion: ahi suena `zap_loop_start` (`StartZap`).
+#[test]
+fn the_view_announces_the_ray_before_its_animation() {
+    let mut s = new_fight(1, 5);
+    let (mut asked, mut started) = (0, 0);
+    for n in 0..60 * 200 {
+        heal(&mut s);
+        let input = pilot(&s, n);
+        frame(&mut s, &input);
+        let v = MermaidView::of(&s);
+        if v.zapping & 2 != 0 {
+            asked = n;
+        }
+        if v.zapping & 1 != 0 {
+            started = n;
+            break;
+        }
+    }
+    // `Zap_Start` dura .625 s
+    assert!(asked > 0 && started >= asked + 37, "{asked} {started}");
+}

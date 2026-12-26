@@ -6,14 +6,18 @@ import numpy as np
 import lz4.block
 from PIL import Image
 ROOT=Path(__file__).resolve().parents[2]
-NAMES='potato onion carrot slime frogs frogs_morph blimp flower'.split()
+NAMES='potato onion carrot slime frogs frogs_morph blimp flower blimp_extra'.split()
 # Ordered by recurring poses, then attacks, then shorter transitions.
 SETS={
 0:[('potato',[0,1]),('onion',[0,1,17]),('carrot',[0,1,7,8]),('onion',[10,12,7]),('potato',[4,5,6]),('carrot',[4,5]),('onion',[4,5,6,18,11,19]),('potato',[2,3]),('carrot',[2,3])],
 2:[('slime',range(14)),('slime',range(17,25)),('slime',range(38,44)),('slime',range(25,33)),('slime',[16]),('slime',[44,45,46]),('slime',[14,15]),('slime',[33,34,35,36]),('slime',[37,47]),('slime',range(48,55))],
 3:[('frogs',[5,35]),('frogs_morph',[2,4,7,9]),('frogs',[7,9,12,13,18,37,42,43]),('frogs',[39,40,41,44,45]),('frogs',[11,14]),('frogs_morph',[13,14,18,19]),('frogs_morph',[0,1]),('frogs_morph',[6,8]),('frogs_morph',[3,5]),('frogs',[6,8,10]),('frogs_morph',[10,11])],
 4:[('flower',[1,24]),('flower',range(19,22)),('flower',range(26,30)),('flower',range(13,19)),('flower',range(3,13)),('flower',[0,2]),('flower',[25]),('flower',[22,23])],
-5:[('blimp',[17,14,16,21,46]),('blimp',[1,2,3,4,5,11,12]),('blimp',[48,49,50,51]),('blimp',[6,7]),('blimp',[22,23,24]),('blimp',[9]),('blimp',[10]),('blimp',[8]),('blimp',[15]),('blimp',[25,26]),('blimp',[0,18,19])]
+# Hilda: every clip seen while she changes shape. Without them the boss went soft for the whole transition.
+5:[('blimp',[17,14,16,21,46]),('blimp',[1,2,3,4,5,11,12]),('blimp',[48,49,50,51]),('blimp',[6,7]),('blimp',[22,23,24]),('blimp',[10]),
+   ('blimp',[20]),('blimp',[41,42,43]),('blimp',[44]),('blimp',[45]),('blimp',[53]),('blimp',[29]),('blimp',[27,30]),
+   ('blimp_extra',[36]),('blimp',[26]),('blimp_extra',[46]),('blimp',[25]),('blimp_extra',[45]),('blimp',[32,34,35,36]),
+   ('blimp',[38,39,40]),('blimp',[8,9]),('blimp',[15]),('blimp',[0,18,19])]
 }
 @lru_cache(None)
 def atlas(name):
@@ -67,7 +71,8 @@ def tiles(name,ids,seen):
         pages[j].paste(Image.fromarray(np.pad(np.asarray(im),((2,2),(2,2),(0,0)),mode='edge')),(u-2,v-2))
     return coords,[encode(im) for im in pages]
 # Conservative free space in each stage bank, in KiB. Runtime checks the actual lock.
-TAIL_KIB={0:1300,2:2000,3:315,4:1250,5:0}
+# Level 5 counts the free partition memory that isle_detail.h takes first.
+TAIL_KIB={0:1300,2:2000,3:315,4:1250,5:990}
 def build(out):
     out.mkdir(parents=True,exist_ok=True)
     for level,groups in SETS.items():

@@ -12,6 +12,8 @@ pub const DOG_SLIDE: u8 = 2;
 pub const DOG_DEAD: u8 = 3;
 
 const Y: f32 = -210.0;
+/// `SplashRoot` respecto del punto de salida.
+const SPLASH: (f32, f32) = (570.0, Y - 159.0);
 /// Cuadro desde el que su `DamageReceiver` esta puesto (cuadro 12 de la animacion).
 const HURTABLE: u16 = 30;
 const DEATH_Y: f32 = 360.0;
@@ -128,5 +130,20 @@ impl PirateState {
         let props = self.props();
         let speed = props.states[self.dir.state as usize].dog_speed;
         self.dogs.add(DogFish::spawn(props.dog.hp, speed));
+        self.add_fx(FX_DOG_SPLASH, SPLASH.0, SPLASH.1);
+    }
+
+    pub(super) fn step_dogs(&mut self, dt: f32) {
+        let props = self.props();
+        for i in 0..self.dogs.used() {
+            let d = &mut self.dogs[i];
+            d.step(&props.dog, self.life.dead, dt);
+            // `deathEffect.Create`: en el primer paso de muerto (lo mataron las balas o cayo el jefe)
+            let d = *d;
+            if d.stage == DOG_DEAD && d.t == 1 {
+                self.add_fx(FX_DOG_BOOM, d.x, d.y);
+            }
+        }
+        self.dogs.trim();
     }
 }

@@ -8,8 +8,8 @@ Este inventario separa el **juego** (lo que juega el usuario en la PSP) de las *
 
 | Edición | Compilación | Salida | Qué incluye |
 |---|---|---|---|
-| **Jugador (Casual)** | `build_psp.bat casual` o `build.bat psp` (o `make all` en `platforms/psp`) | `builds/psp/EBOOT.PBP` + `builds/psp/assets/` | Todas las optimizaciones seguras (`CUPHEAD_PSP_OPT`), 60 FPS por defecto, 333 MHz fijos, panel y CSVs desactivados, sin atajo `SELECT` ni `255` monedas. Carga 100% desde `ms0:/`. |
-| **Técnica / Dev ("Cómo se hizo")** | `build_psp.bat dev` o `build.bat psp-dev` (o `make DEV=1 all` en `platforms/psp`) | `builds/psp-dev/EBOOT.PBP` (comparte `builds/psp/assets/`) | Mismas optimizaciones (`CUPHEAD_PSP_OPT`) + `CUPHEAD_PSP_DEV`: selector de práctica (`SELECT`), salto rápido en casa/tutorial, `255` monedas de prueba, menú técnico `L + R + START` (panel de rendimiento, filtros, HUD, fuentes, límite 60/Libre, detalle HQ Isla 1, CPU/batería, pruebas VFPU) y registros CSV locales. Carga 100% desde `ms0:/`, sin PC. |
+| **Jugador (Casual)** | `build_psp.bat casual` o `build.bat psp` (o `make all` en `platforms/psp`) | `builds/psp/EBOOT.PBP` + `builds/psp/assets/` | Título XMB `Cuphead Port` (`ICON0.PNG`/`PIC1.PNG` opcionales), todas las optimizaciones seguras (`CUPHEAD_PSP_OPT`), 60 FPS por defecto, 333 MHz fijos, panel y CSVs desactivados, sin atajo `SELECT` ni `255` monedas. Carga 100% desde `ms0:/`. |
+| **Técnica / Dev ("Cómo se hizo")** | `build_psp.bat dev` o `build.bat psp-dev` (o `make DEV=1 all` en `platforms/psp`) | `builds/psp-dev/EBOOT.PBP` (comparte `builds/psp/assets/`) | Título XMB `Cuphead Port`, mismas optimizaciones (`CUPHEAD_PSP_OPT`) + `CUPHEAD_PSP_DEV`: selector de práctica (`SELECT`), salto rápido en casa/tutorial, `255` monedas de prueba, menú técnico `L + R + START` (panel de rendimiento, filtros, HUD, fuentes, límite 60/Libre, detalle HQ Isla 1, CPU/batería, pruebas VFPU) y registros CSV locales. Carga 100% desde `ms0:/`, sin PC. |
 | **CupheadLive (Laboratorio USB)** | `make LIVE=1 CupheadLive.prx` (o `+ LIVE_ME=1`) desde `platforms/psp` | `platforms/psp/CupheadLive.prx` | Todo lo de Dev + `CUPHEAD_LIVE`: ejecución por PSPLink, `host0:/` (`DLZ2` por bloques, `tree_bg_v1.gu`, `map_live.lz4`), grabación/replay (`live_tape.h`), control remoto (`live_pad.h`), capturas `host0:/shot_*.raw`, perfiles extremos `100..20 MHz`, telemetría `CH2`/`sendSlow` y Media Engine opcional (`LIVE_ME=1`). |
 
 Para compilar Casual y Dev de una sola vez: `build_psp.bat both` (o `build.bat psp-both`).
@@ -26,6 +26,17 @@ Para compilar Casual y Dev de una sola vez: `build_psp.bat both` (o `build.bat p
 
 ## 3. Medición, rendimiento y laboratorio Media Engine
 
+- **`platforms/psp/pack_bands.py`:** crea los `.bnd` (franjas de textura) junto a los bancos de una carpeta `assets`, también la de la tarjeta. `--revisar` compara cada página con el original. `pack.py` lo ejecuta solo.
+- **`platforms/psp/pack_devil_dragon.py`:** hojas nítidas del ataque del dragón (`dragon_v1_*.gu`) y de los cambios de fase (`trans_v1_*.gu`). Después, `pack_hd_bank.py` y `pack_cover.py`.
+- **`platforms/psp/pack_hd_bank.py`:** une las hojas HD sueltas activas del Diablo (`315` hojas actuales, tope `352`) en `devil_hd.bnd`, sin pérdida. Repetirlo si cambia alguna; `--revisar` las compara. `pack.py` lo ejecuta solo.
+- **`platforms/psp/pack_far.py`:** crea las hojas ligeras de los fondos lejanos (`isle_detail_6/7.bin`, `devil_far_v1_*.gu`). Después hay que repetir `pack_cover.py`. `pack.py` lo ejecuta solo.
+- **`platforms/psp/pack_clown.py`:** hojas de Beppi para PSP desde `assets/clown_*.png`, y `clown_sheets.h`. Si cambia el atlas de PC hay que repetirlo y recompilar el EBOOT. `pack.py` lo ejecuta solo. Sirve de modelo para portar otro jefe de la Isla 2.
+- **`platforms/psp/pack_cover.py`:** crea `cover.bin` (niveles 0 a 7) y `cover_isle2.bin` (8 a 15) para `occlusion.h`. Repetirlo si cambia una hoja; si no coincide, esa hoja se dibuja entera. `pack.py` lo ejecuta solo.
+- **`platforms/psp/pack_film.py`:** rollos a pantalla completa. `pack_film.py builds/psp/assets [Assets de Unity]`; necesita `pip install imagequant`. `pack.py` hace solo el logo si falta.
+- **`tools/pack_mugman.py`:** dibujos de Mugman para Super Art I, Whetstone y las cartas. Después, `pack.py`, `platforms/psp/pack_fast_pages.py` y `pack_bands.py`. El resto de poses las hace `platforms/psp/pack_mug.py`.
+- **`tools/pack_house_scene.py`, `tools/pack_house_voices.py`:** dibujos y voces de la casa y del cáliz desde el proyecto de Unity (`Assets` y `Assets/AudioClip`). Después, `pack.py`.
+- **`tools/psp_ge_sim/run.sh`:** juega un nivel en PC (WSL) con el dibujo real de PSP y un GE por software. Cuenta pixeles, saca fotos y con `COMPARA=1` compara la imagen con y sin recorte. No mide tiempos del GE. Con `FRENTE=1` corre la campaña (título, libro, casa, mausoleo).
+- **`tools/psp_cache_test/run.sh`:** ejecuta `gu_assets.cpp` en PC (WSL) contra una consola simulada y compara cada fila dibujada.
 - **`tools/psp_export_replays.py`:** exporta sesiones Live a CSV reproducible (`PSP_MEDICIONES.csv`).
 - **`tools/psp_compare.py`, `tools/psp_draw_report.py`, `tools/psp_latency.py`, `tools/psp_pixels.py`, `tools/psp_audit.py`:** comparación de trazas, informes de dibujo, latencia y auditoría de píxeles.
 - **`tools/psp_tree_chunks.py`, `tools/psp_lz4_tune.py`, `tools/test_psp_lz4_tune.py`:** generación y ajuste de bancos experimentales `DLZ2` (`forest_chunks.lz4`, `tree_chunks.lz4`).
@@ -43,7 +54,7 @@ Para compilar Casual y Dev de una sola vez: `build_psp.bat both` (o `build.bat p
 
 ## 5. Conversión de recursos y empaquetado
 
-- **`platforms/psp/pack.py`, `pack_sfx.py`, `pack_native_fonts.py`, `stage_isle.py`:** empaquetado de atlas `.gu`, audio y adaptación de escenas de `shared/` hacia `.isle/`.
+- **`platforms/psp/pack.py`, `pack_sfx.py`, `pack_native_fonts.py`, `stage_isle.py`:** empaquetado de atlas `.gu`, audio, adaptación de escenas de `shared/` hacia `.isle/` y generación de `assets/gu.idx` (omitiendo automáticamente las hojas que ya viven en `devil_hd.bnd` o en bancos exclusivos de jefe `BOSS_PACKED` como `clown.bnd` para no agotar el catálogo de `1024` entradas).
 - **`platforms/psp/pack_devil_detail.py`, `check_devil_detail.py`, `pack_live_map.py`, `pack_tree_live.py`:** paquetes opcionales de detalle HQ y bancos experimentales de Live.
 - **`tools/pack_*.py`, `tools/repack_*.py`, `tools/gen_*.py`, `tools/dump_*.py`, `tools/png2qoi.cpp/.exe`:** extracción y generación histórica desde assets locales de Unity (`cuphead.unityRoot`).
 - **`installer/` (`build.ps1`, `Setup.cs`, `manifests/`):** empaquetador/instalador Windows para PSP a partir de recursos ya convertidos.

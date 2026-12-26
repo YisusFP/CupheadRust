@@ -51,6 +51,8 @@ const uint32_t MAUS_SFX_QUEEN_APPEAR = 1u << 3;
 const uint32_t MAUS_SFX_POWER_UP = 1u << 4;
 const uint32_t MAUS_SFX_JAR_BURST = 1u << 5;
 const uint32_t MAUS_SFX_VICTORY = 1u << 6;
+const uint32_t MAUS_SFX_GHOST_DEATH = 1u << 7; // En el original suena con volumen 0.
+const uint32_t MAUS_SFX_SPEECH = 1u << 8;
 
 const uint8_t DICE_PROMPT_NONE = 0;
 const uint8_t DICE_PROMPT_PREV = 1;
@@ -1135,10 +1137,11 @@ struct MausoleumGhostView
     uint8_t kind;
     uint8_t flip_y;
     uint8_t active;
-    uint8_t _pad;
+    uint8_t variant;
     float anim_t;
+    float angle; // Radianes, hacia la urna.
 };
-static_assert(sizeof(MausoleumGhostView) == 16, "FFI MausoleumGhostView size mismatch");
+static_assert(sizeof(MausoleumGhostView) == 20, "FFI MausoleumGhostView size mismatch");
 
 struct MausoleumView
 {
@@ -1152,16 +1155,19 @@ struct MausoleumView
     uint8_t no_chalice;
     uint8_t urn_shake_kind;
     uint8_t help_sign_out;
-    uint8_t _pad[2];
+    uint8_t talking;
+    uint8_t _pad;
     uint32_t sfx_flags;
     float chalice_t;
     float chalice_x;
     float chalice_y;
     float urn_x;
     float urn_y;
+    float urn_shake_t; // Desde el ultimo temblor de la urna.
+    float power_t;     // Power_Up del jugador (< 0: no corre).
     MausoleumGhostView ghosts[24];
 };
-static_assert(sizeof(MausoleumView) == 420, "FFI MausoleumView size mismatch");
+static_assert(sizeof(MausoleumView) == 524, "FFI MausoleumView size mismatch");
 
 struct ShmupTutShotView
 {
@@ -1505,6 +1511,7 @@ struct BaronessView
     uint8_t boss_id;
     uint8_t vulnerable;
     uint8_t dead;
+    uint8_t order[3]; // los minijefes de esta pelea, en el orden en que salen
     uint16_t n_pieces;
     BaronessPiece pieces[BARONESS_MAX_PIECES];
 };
@@ -1914,7 +1921,7 @@ struct BeeView
     uint16_t ko_t;
     uint16_t head_t;
     uint8_t head_clip; // chain::HeadClip
-    uint8_t _pad2;
+    uint8_t spits_left; // veces que aun va a escupir (255 = sin fin)
     float travel;
     float mid_y;
     uint8_t mid;
@@ -1936,13 +1943,28 @@ constexpr size_t PIRATE_N_BULLETS = 8;
 constexpr size_t PIRATE_N_BALLS = 4;
 constexpr size_t PIRATE_N_SHOTS = 6;
 constexpr size_t PIRATE_N_BLOBS = 24;
+constexpr size_t PIRATE_N_FX = 40;
+// PirateFxView::kind
+constexpr uint32_t PIRATE_FX_MUZZLE = 1;
+constexpr uint32_t PIRATE_FX_WHISTLE = 2;
+constexpr uint32_t PIRATE_FX_CANNON_SMOKE = 3;
+constexpr uint32_t PIRATE_FX_BULLET_DIE = 4;
+constexpr uint32_t PIRATE_FX_PINK_DIE = 5;
+constexpr uint32_t PIRATE_FX_BUBBLE_DIE = 6;
+constexpr uint32_t PIRATE_FX_INK_DIE = 7;
+constexpr uint32_t PIRATE_FX_DOG_SPLASH = 8;
+constexpr uint32_t PIRATE_FX_DOG_BOOM = 9;
+constexpr uint32_t PIRATE_FX_BARREL_DUST = 10;
+constexpr uint32_t PIRATE_FX_SPLAT_SMALL = 11;
+constexpr uint32_t PIRATE_FX_SPLAT_LARGE = 12;
 struct PirateShot
 {
     float x;
     float y;
     uint32_t kind;
+    uint32_t skin; // cual de los tres dibujos lleva
 };
-static_assert(sizeof(PirateShot) == 12, "FFI PirateShot size mismatch");
+static_assert(sizeof(PirateShot) == 16, "FFI PirateShot size mismatch");
 
 struct PirateDog
 {
@@ -1952,6 +1974,16 @@ struct PirateDog
     uint32_t t;
 };
 static_assert(sizeof(PirateDog) == 16, "FFI PirateDog size mismatch");
+
+struct PirateFxView
+{
+    float x;
+    float y;
+    uint32_t kind;
+    uint32_t variant;
+    int32_t t;
+};
+static_assert(sizeof(PirateFxView) == 20, "FFI PirateFxView size mismatch");
 
 struct PirateView
 {
@@ -1980,75 +2012,125 @@ struct PirateView
     float squid_x;
     float squid_y;
     float ink;
-    uint32_t scope;
+    uint32_t scope_t;
     uint32_t ko;
+    uint32_t fly_t;
+    uint32_t uvula_t;
+    uint32_t beam_t;
+    uint32_t beam_end_t;
+    uint32_t shark_hurry;
+    float shark_root;
+    uint32_t coming; // 1 pulpo, 2 tiburon, 3 perros, 4 el barco, 0 nada
     PirateDog dogs[PIRATE_N_DOGS];
     PirateShot bullets[PIRATE_N_BULLETS];
     PirateShot balls[PIRATE_N_BALLS];
     PirateShot shots[PIRATE_N_SHOTS];
     PirateShot blobs[PIRATE_N_BLOBS];
+    PirateFxView fx[PIRATE_N_FX];
 };
-static_assert(sizeof(PirateView) == 708, "FFI PirateView size mismatch");
+static_assert(sizeof(PirateView) == 1704, "FFI PirateView size mismatch");
 
 // --- Werner Werman (core/src/levels/mouse/view.rs) ---
-constexpr size_t MOUSE_MAX_PIECES = 82;
-struct MousePiece
+constexpr size_t MOUSE_MAX_SPRITES = 90;
+constexpr uint16_t MOUSE_NEVER = 0xFFFF; // reloj de algo que no pasa
+enum MouseSpriteKind : uint8_t
+{
+    MOUSE_NONE, MOUSE_SAW, MOUSE_GHOST, MOUSE_SPRING, MOUSE_CHERRY, MOUSE_CATAPULT_BALL, MOUSE_GHOST_BALL, MOUSE_DEBRIS,
+    MOUSE_FX,
+};
+struct MouseSprite
 {
     float x;
     float y;
-    float half_w;
-    float half_h;
-    float t;
+    float angle; // grados
+    uint16_t t;  // cuadros en su clip
     uint8_t kind;
+    uint8_t state;
     uint8_t variant;
-    uint8_t circle;
     uint8_t pink;
-    uint8_t id;
-    uint8_t roles;
-    uint8_t _pad[2];
+    uint8_t flash;
+    uint8_t _pad;
 };
-static_assert(sizeof(MousePiece) == 28, "FFI MousePiece size mismatch");
+static_assert(sizeof(MouseSprite) == 20, "FFI MouseSprite size mismatch");
 
 struct MouseView
 {
     float hp;
     float max_hp;
     float hit_flash;
+    float thresholds[2];
     float can_x;
     float can_y;
     float can_scale;
-    float can_t;
+    float catapult_y;
     float broken_x;
-    float broken_mouse_y;
-    float broken_t;
-    float cat_t;
-    float head_x;
+    float broken_scale;
+    float rat_y;
+    float flame_x[2];
+    float flame_y[2];
+    float flame_scale;
+    float head_x; // dentro de HeadRoot, cuyo scale.x es head_flip
     float head_y;
+    float head_angle;
+    float head_flip;
+    float paw_x;
+    float peek_angle;
+    uint16_t can_t;
+    uint16_t top_t;
+    uint16_t scissor_t;
+    uint16_t rat_t;
+    uint16_t flame_t;
+    uint16_t cat_t;
+    uint16_t head_t;
+    uint16_t paw_t;
+    uint16_t tail_t;
+    uint16_t hop_t;
+    uint16_t shelf_t;
+    uint16_t peek_t;
+    uint16_t ko_t;
+    uint16_t clock;
     uint8_t difficulty;
-    uint8_t stage;
-    uint8_t can_action;
-    uint8_t phase;
-    uint8_t tijera_up;
-    uint8_t shelf;
+    uint8_t stage; // 0 lata, 1 revienta, 2 lata rota, 3 la van a comer, 4 gato
     uint8_t dead;
-    uint8_t n_pieces;
-    MousePiece pieces[MOUSE_MAX_PIECES];
+    uint8_t can_clip;
+    uint8_t top_clip;
+    uint8_t wheel;
+    uint8_t scissor_up;
+    uint8_t parked;
+    uint8_t rat_clip;
+    uint8_t flame_step;
+    uint8_t head_clip;
+    uint8_t blinking;
+    uint8_t paw_clip;
+    uint8_t paw_left;
+    uint8_t tail;
+    uint8_t peek_side;
+    uint8_t n_sprites;
+    uint8_t _pad[3];
+    MouseSprite sprites[MOUSE_MAX_SPRITES];
 };
-static_assert(sizeof(MouseView) == 60 + 28 * MOUSE_MAX_PIECES, "FFI MouseView size mismatch");
+static_assert(sizeof(MouseView) == 140 + 20 * MOUSE_MAX_SPRITES, "FFI MouseView size mismatch");
 
 // --- Dr. Kahl's Robot (core/src/levels/robot/view.rs) ---
+enum RobotPieceKind : uint8_t
+{
+    ROBOT_PIECE_NONE, ROBOT_BOLT, ROBOT_NUT, ROBOT_TWISTY_SHOT, ROBOT_BOMB, ROBOT_BLAST, ROBOT_SHOTBOT, ROBOT_ORB,
+    ROBOT_ORB_LASER, ROBOT_GEM, ROBOT_BLOCK
+};
+enum RobotStage : uint8_t { ROBOT_GIANT, ROBOT_FALLING, ROBOT_HELI, ROBOT_INVENTOR };
 constexpr size_t ROBOT_MAX_PIECES = 200;
 struct RobotPiece
 {
     uint8_t kind;
     uint8_t pink;
     uint8_t variant;
-    uint8_t _pad;
+    uint8_t extra;
     float x;
     float y;
     float deg;
+    uint32_t age;
 };
-static_assert(sizeof(RobotPiece) == 16, "FFI RobotPiece size mismatch");
+static_assert(sizeof(RobotPiece) == 20, "FFI RobotPiece size mismatch");
 
 struct RobotView
 {
@@ -2064,7 +2146,25 @@ struct RobotView
     uint8_t inventor_step;
     uint8_t gem_color;
     uint8_t n_pieces;
+    uint8_t arms_step;
+    uint8_t target;
+    uint8_t wave_left;
+    uint8_t heart_broken;
     uint32_t t;
+    uint32_t frame;
+    uint32_t dead_t;
+    uint32_t laser_t;
+    uint32_t cannon_t;
+    uint32_t head_dead_t;
+    uint32_t chest_dead_t;
+    uint32_t hatch_dead_t;
+    uint32_t hatch_open_t;
+    uint32_t hatch_close_t;
+    uint32_t orb_in;
+    uint32_t hatch_in;
+    uint32_t heart_t;
+    uint32_t arms_t;
+    uint32_t inv_t;
     float root_x;
     float head_x;
     float head_y;
@@ -2076,9 +2176,10 @@ struct RobotView
     float heli_x;
     float heli_y;
     float heli_dir;
+    PlaneView plane;
     RobotPiece pieces[ROBOT_MAX_PIECES];
 };
-static_assert(sizeof(RobotView) == 60 + 16 * ROBOT_MAX_PIECES, "FFI RobotView size mismatch");
+static_assert(sizeof(RobotView) == 120 + sizeof(PlaneView) + 20 * ROBOT_MAX_PIECES, "FFI RobotView size mismatch");
 
 // --- Sally Stageplay (core/src/levels/sally/view.rs) ---
 constexpr size_t SALLY_MAX_PIECES = 49;
@@ -2139,7 +2240,7 @@ struct SallyView
 static_assert(sizeof(SallyView) == 100 + 32 * SALLY_MAX_PIECES, "FFI SallyView size mismatch");
 
 // --- Cala Maria (core/src/levels/mermaid/view.rs) ---
-constexpr size_t MERMAID_MAX_PIECES = 93;
+constexpr size_t MERMAID_MAX_PIECES = 70;
 struct MermaidPiece
 {
     float x;
@@ -2176,14 +2277,13 @@ struct MermaidView
     float turtle_y;
     float turtle_t;
     float coral_scroll;
-    float plane_x;
-    float plane_y;
-    float plane_rot;
+    float queen_pt;
+    float turtle_wait;
+    float body_t;
     float stone;
     float hp;
     float max_hp;
     float hit_flash;
-    uint32_t psfx;
     uint8_t difficulty;
     uint8_t stage;
     uint8_t queen_act;
@@ -2197,15 +2297,13 @@ struct MermaidView
     uint8_t turtle_st;
     uint8_t turtle_shooting;
     uint8_t zapping;
-    uint8_t plane_hidden;
-    uint8_t plane_shrunk;
-    uint8_t plane_anim;
     uint8_t dead;
     uint8_t n_pieces;
-    uint8_t _pad[2];
+    uint8_t queen_phase;
+    PlaneView plane;
     MermaidPiece pieces[MERMAID_MAX_PIECES];
 };
-static_assert(sizeof(MermaidView) == 124 + 32 * MERMAID_MAX_PIECES, "FFI MermaidView size mismatch");
+static_assert(sizeof(MermaidView) == 640 + MERMAID_MAX_PIECES * sizeof(MermaidPiece), "FFI MermaidView size mismatch");
 
 // --- Phantom Express (core/src/levels/train/view.rs) ---
 constexpr size_t TRAIN_MAX_PIECES = 79;
@@ -2374,6 +2472,8 @@ extern "C"
     int32_t game_super_beam_view(const GameState *state, SuperBeamView *out);
     void game_set_plane_bomb(GameState *state, uint8_t unlocked);
     void game_switch_weapon(GameState *state);
+    // Avion: (cambios << 8) | arma elegida (0 peashot, 1 bombas). -1 en los demas niveles.
+    int32_t game_plane_weapon(const GameState *state);
     // Proyectiles activos de las armas no-Peashooter (core/src/weapons/view.rs), solo lectura. Devuelve cuantos escribio.
     int game_weapon_shots(const GameState *state, struct WeaponShotView *out, int max_out);
     // Eventos de sonido de las armas en este cuadro + loops activos (WSFX_*, core/src/weapons/sfx.rs). Solo lectura.

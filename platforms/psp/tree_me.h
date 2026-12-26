@@ -3,24 +3,10 @@
 // The worker never receives a pointer to volatile memory, a GE slot or a descriptor.
 namespace tree_me {
 struct alignas(64) Scratch {unsigned char input[144*1024],output[256*1024];};
-enum Format : unsigned { RawLz4, RunChunks, DetailChunks };
+typedef PageFormat Format;
 struct alignas(64) Request {unsigned seq,done,size,bytes,ok; Scratch* scratch; Format format;};
 static bool decodePage(Format format,const unsigned char* src,unsigned size,unsigned char* out,unsigned bytes){
-    if(size<=1024 || !bytes || bytes>256*1024)return false;
-    if(format==RunChunks)return unpack_tree(src,size,out,bytes,0,(bytes+16383)/16384);
-    if(format==RawLz4)return LZ4_decompress_safe((const char*)src+1024,(char*)out,size-1024,bytes)==int(bytes);
-    if(size<1040 || bytes!=256*1024)return false;
-    unsigned offset=1040;
-    for(unsigned i=0;i<4;++i){
-        const auto* n=src+1024+4*i;
-        unsigned length=n[0]|(unsigned(n[1])<<8)|(unsigned(n[2])<<16)|(unsigned(n[3])<<24);
-        if(!length || length>size-offset)return false;
-        char* dst=(char*)out+i*65536;
-        if(LZ4_decompress_safe_usingDict((const char*)src+offset,dst,length,65536,
-            i?dst-65536:nullptr,i?65536:0)!=65536)return false;
-        offset+=length;
-    }
-    return offset==size;
+    return size>1024 && bytes && bytes<=256*1024 && page_lz::decode_page(format,src,size,out,bytes);
 }
 static_assert(sizeof(Request)==64);
 static Scratch* pool;

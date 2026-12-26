@@ -1,66 +1,186 @@
-// Render provisional (cajas de colores) de Cala Maria (LEVEL_MERMAID) en PC.
-#include "render_isle3_box.h"
+// Cala Maria (LEVEL_MERMAID) en PC y PSP, con los sprites de Steam.
+#include "render_plane.h"
+#include "render_mermaid_fx.h"
+#include "render_mermaid_scenery.h"
 
-void draw_mermaid_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
+namespace
 {
-    using namespace isle3_box;
-    g_cam_x = state.shake_x;
-    g_cam_y = state.shake_y;
-    g_cam_zoom = 1.0f;
+using namespace mermaid_art;
+constexpr plane_art::Clips PLANE = {PuffA, ShrinkFx, GrowFx, HitDust, HitSpark, ParrySpark,
+                                    Bomb, BombBlast, BombDust, Magnet, MagnetZap, MagnetPop, MagnetTrailA,
+                                    ExSpark, SmallDeathA};
 
-    set_color(r, 16, 62, 86);
-    SDL_RenderClear(r);
+// Tras el K.O. el reloj del nivel ya no avanza, pero al acabar la tarjeta todo sigue moviendose.
+float level_clock(const GameState &s) { return s.world_time + std::max(0.f, s.win_timer - WIN_KO_LEN); }
 
-    MermaidView v = {};
-    if (!mermaid_view(&state, &v)) return;
-
-    // Fondo marino y superficie
-    fill_rect(r, 0.0f, -260.0f, 800.0f, 110.0f, 14, 48, 72);
-    fill_rect(r, 0.0f, -150.0f, 800.0f, 4.0f, 96, 198, 224, 180);
-
-    const bool fl = v.hit_flash > 0.0f;
-    // Sirena (fase 1)
-    if (v.queen_act != 0 && v.merdusa_act == 0 && v.head_act == 0)
+// Entre dos cuadros de la simulacion: lo que se mueve se dibuja donde toca a esta altura del cuadro.
+float smooth(MermaidView &v, const GameState &s)
+{
+    const float now = level_clock(s);
+    static MermaidView was; // 4 KB: fuera de la pila de la PSP
+    if (!g_prev_game_state || g_render_alpha >= .999f || g_prev_game_state->level_id != s.level_id ||
+        !mermaid_view(g_prev_game_state, &was))
+        return now;
+    const float before = level_clock(*g_prev_game_state);
+    if (now <= before || now - before > .05f) return now;
+    const float k = g_render_alpha;
+    const auto mix = [k](float &value, float old) {
+        if (std::abs(value - old) < 60) value = render_lerp_pos(old, value, k);
+    };
+    mix(v.x, was.x), mix(v.y, was.y);
+    mix(v.merdusa_x, was.merdusa_x), mix(v.head_x, was.head_x), mix(v.head_y, was.head_y);
+    mix(v.body_x, was.body_x), mix(v.body_y, was.body_y), mix(v.coral_scroll, was.coral_scroll);
+    mix(v.seahorse_x, was.seahorse_x), mix(v.seahorse_y, was.seahorse_y);
+    mix(v.turtle_x, was.turtle_x), mix(v.turtle_y, was.turtle_y);
+    mix(v.plane.x, was.plane.x), mix(v.plane.y, was.plane.y);
+    for (size_t i = 0; i < PLANE_MAX_SHOTS; ++i)
     {
-        fill_rect(r, v.x, v.y, 118.0f, 190.0f, fl ? 255 : 108, fl ? 255 : 196, fl ? 255 : 228, 220);
-        outline_rect(r, v.x, v.y, 118.0f, 190.0f, 220, 248, 255);
+        PlaneShot &p = v.plane.shots[i];
+        const PlaneShot &q = was.plane.shots[i];
+        if (p.kind == q.kind && p.t >= q.t) mix(p.x, q.x), mix(p.y, q.y);
     }
-    // Merdusa (fase 2)
-    if (v.merdusa_act != 0)
+    // las piezas no tienen nombre: la de la misma clase que estaba mas cerca es la misma
+    for (int i = 0; i < v.n_pieces; ++i)
     {
-        fill_rect(r, v.merdusa_x, v.merdusa_y, 112.0f, 170.0f, fl ? 255 : 96, fl ? 255 : 180, fl ? 255 : 148, 225);
-        outline_rect(r, v.merdusa_x, v.merdusa_y, 112.0f, 170.0f, 210, 255, 220);
+        MermaidPiece &p = v.pieces[i];
+        const MermaidPiece *near = nullptr;
+        float best = 60 * 60;
+        for (int j = 0; j < was.n_pieces; ++j)
+        {
+            const MermaidPiece &q = was.pieces[j];
+            const float d = (p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y);
+            if (q.kind == p.kind && d < best) best = d, near = &q;
+        }
+        if (near) mix(p.x, near->x), mix(p.y, near->y);
     }
-    // Cabeza de cueva (fase 3)
-    if (v.head_act != 0)
+    return before + (now - before) * k;
+}
+
+// El destello del parry nace donde estaba lo que se golpeo.
+void watch_parry(plane_art::Trail &trail, const isle2::Art &art, const GameState &s)
+{
+    static float last = 1;
+    float now = 1;
+    for (const Vfx &fx : s.vfx)
     {
-        fill_circle(r, v.head_x, v.head_y, 108.0f, fl ? 255 : 112, fl ? 255 : 184, fl ? 255 : 162, 230);
-        outline_circle(r, v.head_x, v.head_y, 108.0f, 220, 255, 230);
+        if (!fx.active || fx.kind != VFX_PARRY) continue;
+        now = fx.anim_time;
+        if (now < last) trail.parried(art, fx.x, fx.y);
     }
-    if (v.body_on)
-        fill_rect(r, v.body_x, v.body_y, 90.0f, 110.0f, 84, 152, 168, 175);
-    // Criaturas
-    if (v.seahorse_st != 0)
-        fill_rect(r, v.seahorse_x, v.seahorse_y, 44.0f, 80.0f, 244, 178, 72, 225);
-    if (v.turtle_st != 0)
-        fill_circle(r, v.turtle_x, v.turtle_y, 56.0f, 92, 168, 96, 225);
+    last = now;
+}
 
-    if (v.zapping)
-        fill_rect(r, 0.0f, v.plane_y, 680.0f, 32.0f, 235, 255, 110, 110);
+MermaidView g_drawn = {};
+}
 
-    draw_plane_player(r, state, assets, v.plane_x, v.plane_y, v.plane_anim, v.plane_shrunk != 0, v.plane_hidden != 0);
+// La vista del ultimo cuadro dibujado: mermaid_stage.h prepara con ella las hojas que siguen.
+const MermaidView &mermaid_drawn() { return g_drawn; }
 
-    // Piezas
-    for (uint8_t i = 0; i < v.n_pieces && i < MERMAID_MAX_PIECES; ++i)
-    {
-        const MermaidPiece &p = v.pieces[i];
-        uint8_t cr = p.pink ? 255 : 232, cg = p.pink ? 92 : 172, cb = p.pink ? 196 : 96;
-        if (p.kind == 32) { cr = p.pink ? 255 : 120; cg = p.pink ? 96 : 210; cb = p.pink ? 196 : 196; }
-        else if (p.kind == 33) { cr = 136; cg = 236; cb = 148; }
-        else if (p.kind >= 34) { cr = 112; cg = 228; cb = 255; }
-        if (p.flash) { cr = 255; cg = 255; cb = 255; }
-        fill_rect(r, p.x, p.y, std::max(6.0f, p.half_w), std::max(6.0f, p.half_h), cr, cg, cb, 225);
-    }
+// Aqui solo se decide el orden, el mismo de Unity: capas Background, Default, Enemies, Player, Map, Projectiles,
+// Effects y Foreground, y dentro de cada una su sortingOrder.
+void draw_mermaid_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
+{
+    isle2::begin(r, s);
+    g_cam_x = s.shake_x; // la camara del nivel de avion no se mueve
+    MermaidView &v = g_drawn;
+    if (!mermaid_view(&s, &v)) return;
+    const float now = smooth(v, s);
 
-    draw_bar(r, v.hp, v.max_hp, v.stage, v.hit_flash, 92, 208, 224);
+    isle2::Art backdrop{r, assets.isle2_bg, mermaid_bg::clips, mermaid_bg::frames, now};
+    isle2::Art art{r, assets.isle2, mermaid_art::clips, mermaid_art::frames, now};
+    art.hit_tint = true;
+#ifdef __PSP__
+    backdrop.parts = mermaid_bg::parts, backdrop.first = mermaid_bg::first;
+    art.parts = mermaid_art::parts, art.first = mermaid_art::first;
+#endif
+    const bool lit = s.enemy.hit_flash > .083f && !v.dead;
+    const bool cave_on = v.head_act != mermaid_cast::H_OFF;
+    const float cave = cave_on ? std::max(0.f, v.body_t - mermaid_cast::PART_WAIT) : -1.f;
+
+    static plane_art::Trail trail(PLANE);
+    static mermaid_fx::Effects fx;
+    trail.update(art, s, v.plane, now);
+    watch_parry(trail, art, s);
+    fx.update(v, now);
+
+    const mermaid_scenery::Scenery scenery{backdrop, now, cave, v.coral_scroll, cave_on ? now - v.body_t : 1e9f};
+    const mermaid_cast::Actors actors{art, v, lit, fx.beam_x, v.dead ? s.win_timer : -1.f};
+    const mermaid_things::Things things{art, v, lit};
+    plane_art::Plane plane{art, assets, s, v.plane, PLANE, trail};
+#ifdef __PSP__
+    using namespace mermaid_plane;
+    const auto atlas = [&](const auto &table, const SpriteFrame *cells) {
+        return BlimpAtlas{assets.isle2, table, cells, int(sizeof table / sizeof *table)};
+    };
+    plane.main = atlas(main_clips, gu_mugman() ? mug_frames : main_frames);
+    plane.extra = atlas(extra_clips, extra_frames);
+    plane.parry = atlas(parry_clips, parry_frames);
+#endif
+    static constexpr int BEHIND[] = {0, 2, 1}, OVER[] = {7}, FRONT[] = {3, 4, 5, 6};
+
+#ifdef __PSP__
+    gu_group_hold(true); // el decorado va en muchos trozos: juntos, lo que tapan las paredes y los cuerpos no se pinta
+#endif
+
+    // Background
+    scenery.sky();
+    scenery.sea();
+    actors.parts();
+    scenery.walls();
+    scenery.coral_layer(-1);
+
+    // Default
+    fx.draw(art, mermaid_fx::DEFAULT);
+    actors.hip_splashes();
+    actors.beam();
+    things.pillars();
+    plane.small_shots();
+
+    // Enemies
+    actors.eels(BEHIND, 3);
+    actors.merdusa();
+    actors.head();
+    actors.eels(OVER, 1);
+    actors.queen();
+    actors.right_arm();
+    things.enemy_shots();
+    scenery.coral_layer(1);
+    fx.draw(art, mermaid_fx::ENEMIES);
+
+#ifdef __PSP__
+    gu_group_hold(false);
+#endif
+
+    // Player
+    things.spray();
+    fx.draw(art, mermaid_fx::PLAYER);
+    if (!fx.stone_plane(art, v)) plane.body();
+    fx.stone_debris(art, v);
+
+    // Map y Projectiles
+    scenery.coral_layer(3);
+    things.projectiles();
+    plane.shots();
+    fx.draw(art, mermaid_fx::PROJECTILES);
+
+    // Effects
+    things.queen_effects();
+    things.cannon_blasts();
+    plane.effects();
+    fx.draw(art, mermaid_fx::EFFECTS);
+    actors.wakes();
+
+    // Foreground
+    scenery.water_front_low();
+    fx.draw(art, mermaid_fx::FOREGROUND);
+    things.puffers();
+    things.seahorse();
+    scenery.coral_layer(6);
+    things.cannonballs();
+    actors.eels(FRONT, 4);
+    things.turtle();
+    scenery.water_front_high();
+    things.eel_shots();
+    scenery.foreground();
+    g_cam_zoom = 1.f;
 }

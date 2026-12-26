@@ -1,4 +1,5 @@
 #include "worldmap.h"
+#include "lang.h"
 #include "equip_menu.h"
 #include "equip_atlas.h"
 #include "worldmap_depth.h"
@@ -19,6 +20,21 @@ static inline float map_to_screen_x(const MapState &ms, float wx)
 static inline float map_to_screen_y(const MapState &ms, float wy)
 {
     return 360.0f - (wy - ms.cam_y) * MAP_PX_PER_UNIT;
+}
+
+// Se puede repetir con el mapa abierto: el idioma tambien cambia desde la pausa.
+void worldmap_load_titles(SDL_Renderer *r, WorldMapAssets &assets)
+{
+    // La tabla de textos da el nombre de la imagen en cada idioma.
+    static const char *const TITLES[5] = {"title_botanic", "title_ruse", "title_frogs", "title_blimp", "title_flower"};
+    for (int i = 0; i < 5; ++i)
+    {
+        char path[64];
+        std::snprintf(path, sizeof(path), "assets/map_ui/%s.png", tr(TITLES[i]));
+        free_sprite(assets.card_title[i]);
+        assets.card_title[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND);
+    }
+    assets.card_title_language = tr(TITLES[0]) != TITLES[0] ? lang_current() : 0;
 }
 
 void worldmap_load_assets(SDL_Renderer *r, WorldMapAssets &assets, bool mugman_palette)
@@ -88,11 +104,7 @@ void worldmap_load_assets(SDL_Renderer *r, WorldMapAssets &assets, bool mugman_p
     bmf_load(r, assets.fonts, BMF_MEMPHIS_MEDIUM);
     bmf_load(r, assets.fonts, BMF_VOGUE_EXTRABOLD);
     bmf_load(r, assets.fonts, BMF_FELIX_REGULAR);
-    assets.card_title[0] = load_sprite(r, "assets/map_ui/title_botanic.png", SDL_BLENDMODE_BLEND);
-    assets.card_title[1] = load_sprite(r, "assets/map_ui/title_ruse.png", SDL_BLENDMODE_BLEND);
-    assets.card_title[2] = load_sprite(r, "assets/map_ui/title_frogs.png", SDL_BLENDMODE_BLEND);
-    assets.card_title[3] = load_sprite(r, "assets/map_ui/title_blimp.png", SDL_BLENDMODE_BLEND);
-    assets.card_title[4] = load_sprite(r, "assets/map_ui/title_flower.png", SDL_BLENDMODE_BLEND);
+    worldmap_load_titles(r, assets);
     for (int i = 0; i < 6; i++)
     {
         std::snprintf(path, sizeof(path), "assets/audio/sfx_map_step_%02d.wav", i + 1);
@@ -884,6 +896,7 @@ void worldmap_draw_dialogue(SDL_Renderer *r, const MapState &ms, const WorldMapA
 {
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
 
+    body = tr(body);
     std::string raw;
     if (npc_id == MAP_NPC_NONE && speaker && *speaker)
     {
@@ -892,8 +905,7 @@ void worldmap_draw_dialogue(SDL_Renderer *r, const MapState &ms, const WorldMapA
     }
     if (body)
         raw.append(body);
-    for (char &ch : raw)
-        ch = (char)std::toupper((unsigned char)ch);
+    upper_text(raw);
 
     const BitmapFontId fid = assets.fonts.tex[BMF_FELIX_REGULAR].tex ? BMF_FELIX_REGULAR : BMF_MEMPHIS_MEDIUM;
     const float target_size = 28.0f;
@@ -1207,18 +1219,18 @@ void worldmap_draw_contract(SDL_Renderer *r, const MapContractState &st, const W
         if (title)
         {
             const SDL_Color gold = {252, 210, 82, ca_u8};
-            bmf_draw_text(r, assets.fonts, BMF_VOGUE_EXTRABOLD, title, 640.0f, 452.0f, 34.0f, gold, true);
+            bmf_draw_text(r, assets.fonts, BMF_VOGUE_EXTRABOLD, tr(title), 640.0f, 452.0f, 34.0f, gold, true);
         }
         if (msg)
         {
             const SDL_Color cream = {240, 232, 210, ca_u8};
-            bmf_draw_text(r, assets.fonts, BMF_MEMPHIS_MEDIUM, msg, 640.0f, 676.0f, 25.0f, cream, true);
+            bmf_draw_text(r, assets.fonts, BMF_MEMPHIS_MEDIUM, tr(msg), 640.0f, 676.0f, 25.0f, cream, true);
         }
         if (st.confirm_a > 0.01f)
         {
             const Uint8 ca = (Uint8)(st.confirm_a * content_a * 255.0f);
             const SDL_Color gcol = {245, 224, 150, ca};
-            bmf_draw_text_right(r, assets.fonts, BMF_MEMPHIS_MEDIUM, "Z : CONFIRM", 1244.0f, 676.0f, 19.0f, gcol);
+            bmf_draw_text_right(r, assets.fonts, BMF_MEMPHIS_MEDIUM, tr("Z : CONFIRM"), 1244.0f, 676.0f, 19.0f, gcol);
         }
         SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
         return;
@@ -1300,7 +1312,7 @@ void worldmap_draw_contract(SDL_Renderer *r, const MapContractState &st, const W
     if (name_a > 0.01f)
     {
         const SDL_Color ink = {44, 34, 28, (Uint8)(name_a * 245.0f)};
-        bmf_draw_text(r, assets.fonts, BMF_VOGUE_EXTRABOLD, BOSS_UPPER[bi], cx + 19.0f * sc, cy - 74.0f * sc,
+        bmf_draw_text(r, assets.fonts, BMF_VOGUE_EXTRABOLD, tr(BOSS_UPPER[bi]), cx + 19.0f * sc, cy - 74.0f * sc,
                       27.0f, ink, true);
     }
     if (fx_id >= 0)
@@ -1309,7 +1321,7 @@ void worldmap_draw_contract(SDL_Renderer *r, const MapContractState &st, const W
     if (text_a > 0.01f)
     {
         char msg[128];
-        std::snprintf(msg, sizeof(msg), "You got the %s soul contract!", BOSS_PROPER[bi]);
+        std::snprintf(msg, sizeof(msg), tr("You got the %s soul contract!"), tr(BOSS_PROPER[bi]));
         const SDL_Color cream = {240, 232, 210, (Uint8)(text_a * 255.0f)};
         bmf_draw_text(r, assets.fonts, BMF_MEMPHIS_MEDIUM, msg, 640.0f, 676.0f, 26.0f, cream, true);
     }
@@ -1317,7 +1329,7 @@ void worldmap_draw_contract(SDL_Renderer *r, const MapContractState &st, const W
     {
         const Uint8 ca = (Uint8)(st.confirm_a * 255.0f);
         const SDL_Color gcol = {245, 224, 150, ca};
-        bmf_draw_text_right(r, assets.fonts, BMF_MEMPHIS_MEDIUM, "Z : CONFIRM", 1244.0f, 676.0f, 19.0f, gcol);
+        bmf_draw_text_right(r, assets.fonts, BMF_MEMPHIS_MEDIUM, tr("Z : CONFIRM"), 1244.0f, 676.0f, 19.0f, gcol);
     }
 
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);

@@ -1,7 +1,6 @@
 #pragma once
 #include "render_isle2.h"
-#include "grim_atlas.h"
-#include "grim_bg_atlas.h"
+#include "grim_art.h"
 
 // Grim en sus tres formas, con cada SpriteRenderer de scene_level_dragon.unity en su orden. El core dice que clip corre
 // en cada Animator (GrimView); aqui solo se busca en el atlas.
@@ -20,30 +19,55 @@ static_assert(int(JumpLoop) - int(Leader) == 8, "un clip por cada estado de los 
 // Luz de la escena: el relampago oscurece a los actores un cuadro (phase3ColorTransition).
 struct Light { float boss = 1, player = 1; Uint8 cloud[3] = {255, 255, 255}; };
 
+// Las hojas de un cuadro: una, o las de sus trozos si el atlas viene cortado.
+template<typename F> void each_sheet(const Art &a, const SpriteFrame &f, F use)
+{
+    if (!a.first)
+    {
+        if (SDL_Texture *tex = a.pages[f.page].tex) use(tex);
+        return;
+    }
+    for (const SpritePart *p = a.parts + a.first[&f - a.frames];; ++p)
+    {
+        SDL_Texture *tex = a.pages[p->page].tex;
+        if (p->w && tex) use(tex);
+        if (!p->more) return;
+    }
+}
+
 // Mientras vive, un clip se dibuja con otro color o transparencia.
 class Tone
 {
 public:
     Tone(const Art &a, int id, float t, Uint8 red, Uint8 green, Uint8 blue, float alpha = 1)
-        : tex_(a.pages[a.frame(id, t, false).page].tex)
+        : art_(a), frame_(a.frame(id, t, false))
     {
-        if (!tex_) return;
-        SDL_SetTextureColorMod(tex_, red, green, blue);
-        SDL_SetTextureAlphaMod(tex_, Uint8(255.f * std::max(0.f, std::min(1.f, alpha))));
+        const Uint8 opacity = Uint8(255.f * std::max(0.f, std::min(1.f, alpha)));
+        if (red == 255 && green == 255 && blue == 255 && opacity == 255) return;
+        paint(red, green, blue, opacity);
+        painted_ = true;
     }
     Tone(const Art &a, int id, float t, float level, float alpha = 1)
         : Tone(a, id, t, Uint8(255 * level), Uint8(255 * level), Uint8(255 * level), alpha) {}
     ~Tone()
     {
-        if (!tex_) return;
-        SDL_SetTextureColorMod(tex_, 255, 255, 255);
-        SDL_SetTextureAlphaMod(tex_, 255);
+        if (painted_) paint(255, 255, 255, 255);
     }
     Tone(const Tone &) = delete;
     Tone &operator=(const Tone &) = delete;
 
 private:
-    SDL_Texture *tex_;
+    void paint(Uint8 red, Uint8 green, Uint8 blue, Uint8 alpha) const
+    {
+        each_sheet(art_, frame_, [=](SDL_Texture *tex)
+        {
+            SDL_SetTextureColorMod(tex, red, green, blue);
+            SDL_SetTextureAlphaMod(tex, alpha);
+        });
+    }
+    const Art &art_;
+    const SpriteFrame &frame_;
+    bool painted_ = false;
 };
 
 struct Boss

@@ -3,7 +3,7 @@ import re
 import struct
 from PIL import Image, ImageDraw, ImageChops
 
-UNITY_ASSETS = r"G:\Codex_Projects\2026-10-05\que\work\cuphead-unity-pruebas\Assets"
+UNITY_ASSETS = os.environ.get("CUPHEAD_UNITY", r"G:\Codex_Projects\2026-10-05\que\work\cuphead-unity-pruebas\Assets")
 SPRITE_DIR = os.path.join(UNITY_ASSETS, "Sprite")
 TEX_DIR = os.path.join(UNITY_ASSETS, "Texture2D")
 from pathlib import Path

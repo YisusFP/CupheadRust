@@ -3,7 +3,7 @@
 // tools/pack_wally_atlas.py
 namespace wally_art {
 constexpr int pages = 23;
-enum Clip { IntroLoopFeet, IntroLoopHouse, IntroLoopHead, IntroFeet, IntroHouse, IntroHead, IdleFeet, IdleHouse, IdleHead, BlinkFeet, BlinkHouse, BlinkHead, SpitFeet, SpitHouse, SpitHead, LasersFeet, LasersHouse, LasersHead, WhistleFeet, WhistleHouse, WhistleHead, PantFeet, PantHouse, PantHead, PantOutFeet, PantOutHouse, PantOutHead, IntroLoopTop, SpitTop, FeathersInHead, FeathersHead, FeathersOutHead, Death, DeathLeft, DeathBottom, DeathBack, DeathTop, DeathFront, DeathRight, BedIdleHead, BedNineHead, BedMiddleHead, BedEndHead, DumpInHead, DumpHead, DumpTop, DumpPostHead, DumpPostTop, DumpOutHead, HeartInHead, HeartLoopHead, HeartLoopTop, HeartOutHead, BedDeathHead, Salt, Pepper, NurseLThrow, NurseRThrow, NurseL, NurseR, NurseSpit, HeartSpit, Heart, Mouth, MouthAttack, Son, SonTurn, SonShoot, SonDie, SonDead, OrbitEgg, OrbitPop, SonLaser, EggA, EggB, EggC, EggBreak, ShellA, ShellB, ShellC, CannonDust, Feather, Bird, PinkBird, BirdPop, PinkPop, Pill, PinkPill, YellowHalf, BlueHalf, LightHalf, DarkHalf, Apple, Boot, Fish, PinkBoot, SmokeBack, SmokeFront, Cannon, HeartShot, HeartSmoke, HeartPuff, PuffA, PuffB, PuffC, ShrinkFx, Magnet, MagnetZap, MagnetPop, MagnetTrailA, MagnetTrailB, MagnetTrailC, MagnetTrailD, MagnetTrailE, MagnetTrailF, Bomb, Blast, BlastDust, GrowFx, HitDust, HitSpark, ParrySpark };
+enum Clip { IntroLoopFeet, IntroLoopHouse, IntroLoopHead, IntroFeet, IntroHouse, IntroHead, IdleFeet, IdleHouse, IdleHead, BlinkFeet, BlinkHouse, BlinkHead, SpitFeet, SpitHouse, SpitHead, LasersFeet, LasersHouse, LasersHead, WhistleFeet, WhistleHouse, WhistleHead, PantFeet, PantHouse, PantHead, PantOutFeet, PantOutHouse, PantOutHead, IntroLoopTop, SpitTop, FeathersInHead, FeathersHead, FeathersOutHead, Death, DeathLeft, DeathBottom, DeathBack, DeathTop, DeathFront, DeathRight, BedIdleHead, BedNineHead, BedMiddleHead, BedEndHead, DumpInHead, DumpHead, DumpTop, DumpPostHead, DumpPostTop, DumpOutHead, HeartInHead, HeartLoopHead, HeartLoopTop, HeartOutHead, BedDeathHead, Salt, Pepper, NurseLThrow, NurseRThrow, NurseL, NurseR, NurseSpit, HeartSpit, Heart, Mouth, MouthAttack, Son, SonTurn, SonShoot, SonDie, SonDead, OrbitEgg, OrbitPop, SonLaser, EggA, EggB, EggC, EggBreak, ShellA, ShellB, ShellC, CannonDust, Feather, Bird, PinkBird, BirdPop, PinkPop, Pill, PinkPill, YellowHalf, BlueHalf, LightHalf, DarkHalf, Apple, Boot, Fish, PinkBoot, SmokeBack, SmokeFront, Cannon, HeartShot, HeartSmoke, HeartPuff, PuffA, PuffB, PuffC, ShrinkFx, Magnet, MagnetZap, MagnetPop, MagnetTrailA, MagnetTrailB, MagnetTrailC, MagnetTrailD, MagnetTrailE, MagnetTrailF, ExSpark, SmallDeathA, SmallDeathB, Bomb, Blast, BlastDust, GrowFx, HitDust, HitSpark, ParrySpark };
 static constexpr SpriteAnimDef clips[] = {
     {0, 18, 24.00000f, true}, // IntroLoopFeet
     {18, 18, 24.00000f, true}, // IntroLoopHouse
@@ -120,32 +120,35 @@ static constexpr SpriteAnimDef clips[] = {
     {2034, 14, 24.00000f, false}, // MagnetTrailD
     {2048, 17, 24.00000f, false}, // MagnetTrailE
     {2065, 16, 24.00000f, false}, // MagnetTrailF
-    {2081, 7, 24.00000f, true}, // Bomb
-    {2088, 14, 24.00000f, true}, // Blast
-    {2102, 14, 24.00000f, true}, // BlastDust
-    {2116, 4, 24.00000f, true}, // GrowFx
-    {2120, 11, 24.00000f, true}, // HitDust
-    {2131, 9, 24.00000f, true}, // HitSpark
-    {2140, 9, 24.00000f, true}, // ParrySpark
+    {2081, 15, 24.00000f, false}, // ExSpark
+    {2096, 4, 24.00000f, true}, // SmallDeathA
+    {2100, 4, 24.00000f, true}, // SmallDeathB
+    {2104, 7, 24.00000f, true}, // Bomb
+    {2111, 14, 24.00000f, true}, // Blast
+    {2125, 14, 24.00000f, true}, // BlastDust
+    {2139, 4, 24.00000f, true}, // GrowFx
+    {2143, 11, 24.00000f, true}, // HitDust
+    {2154, 9, 24.00000f, true}, // HitSpark
+    {2163, 9, 24.00000f, true}, // ParrySpark
 };
 static constexpr SpriteFrame frames[] = {
-    { 22, 163, 1362, 152, 131, -112, 164 }, // bird_feet_pendulum_0001
+    { 22, 2, 854, 152, 131, -112, 164 }, // bird_feet_pendulum_0001
     { 12, 1098, 1148, 142, 138, -105, 166 }, // bird_feet_pendulum_0002
-    { 22, 2, 1204, 135, 164, -96, 165 }, // bird_feet_pendulum_0003
-    { 11, 1613, 388, 108, 182, -68, 165 }, // bird_feet_pendulum_0004
+    { 22, 347, 378, 135, 164, -96, 165 }, // bird_feet_pendulum_0003
+    { 11, 1613, 580, 108, 182, -68, 165 }, // bird_feet_pendulum_0004
     { 0, 1952, 1769, 88, 202, -15, 172 }, // bird_feet_pendulum_0005
-    { 21, 1625, 578, 112, 187, 31, 179 }, // bird_feet_pendulum_0006
-    { 22, 2, 358, 143, 175, 30, 169 }, // bird_feet_pendulum_0007
-    { 22, 139, 1202, 154, 158, 34, 170 }, // bird_feet_pendulum_0008
-    { 22, 485, 175, 165, 157, 28, 167 }, // bird_feet_pendulum_0009
-    { 22, 611, 2, 165, 156, 28, 167 }, // bird_feet_pendulum_0010
-    { 22, 485, 175, 165, 157, 28, 167 }, // bird_feet_pendulum_0009
-    { 22, 139, 1202, 154, 158, 34, 170 }, // bird_feet_pendulum_0008
-    { 22, 2, 358, 143, 175, 30, 169 }, // bird_feet_pendulum_0007
-    { 21, 1625, 578, 112, 187, 31, 179 }, // bird_feet_pendulum_0006
+    { 21, 1934, 590, 112, 187, 31, 179 }, // bird_feet_pendulum_0006
+    { 22, 1281, 2, 143, 175, 30, 169 }, // bird_feet_pendulum_0007
+    { 22, 1128, 348, 154, 158, 34, 170 }, // bird_feet_pendulum_0008
+    { 22, 828, 327, 165, 157, 28, 167 }, // bird_feet_pendulum_0009
+    { 22, 660, 335, 165, 156, 28, 167 }, // bird_feet_pendulum_0010
+    { 22, 828, 327, 165, 157, 28, 167 }, // bird_feet_pendulum_0009
+    { 22, 1128, 348, 154, 158, 34, 170 }, // bird_feet_pendulum_0008
+    { 22, 1281, 2, 143, 175, 30, 169 }, // bird_feet_pendulum_0007
+    { 21, 1934, 590, 112, 187, 31, 179 }, // bird_feet_pendulum_0006
     { 0, 1952, 1769, 88, 202, -15, 172 }, // bird_feet_pendulum_0005
-    { 11, 1613, 388, 108, 182, -68, 165 }, // bird_feet_pendulum_0004
-    { 22, 2, 1204, 135, 164, -96, 165 }, // bird_feet_pendulum_0003
+    { 11, 1613, 580, 108, 182, -68, 165 }, // bird_feet_pendulum_0004
+    { 22, 347, 378, 135, 164, -96, 165 }, // bird_feet_pendulum_0003
     { 12, 1098, 1148, 142, 138, -105, 166 }, // bird_feet_pendulum_0002
     { 18, 1003, 1282, 498, 323, -181, -131 }, // bird_idle_house_0001
     { 18, 2, 1457, 499, 339, -180, -150 }, // bird_idle_house_0002
@@ -183,17 +186,17 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
-    { 22, 163, 1362, 152, 131, -112, 164 }, // bird_feet_pendulum_0001
+    { 22, 2, 854, 152, 131, -112, 164 }, // bird_feet_pendulum_0001
     { 12, 1098, 1148, 142, 138, -105, 166 }, // bird_feet_pendulum_0002
-    { 22, 2, 1204, 135, 164, -96, 165 }, // bird_feet_pendulum_0003
-    { 11, 1613, 388, 108, 182, -68, 165 }, // bird_feet_pendulum_0004
+    { 22, 347, 378, 135, 164, -96, 165 }, // bird_feet_pendulum_0003
+    { 11, 1613, 580, 108, 182, -68, 165 }, // bird_feet_pendulum_0004
     { 10, 1916, 1150, 104, 238, 17, 143 }, // bird_feet_morph_0000
     { 4, 1802, 1079, 109, 247, 24, 133 }, // bird_feet_morph_0001
     { 10, 1916, 1150, 104, 238, 17, 143 }, // bird_feet_morph_0000
     { 4, 1802, 1079, 109, 247, 24, 133 }, // bird_feet_morph_0001
     { 10, 1916, 1150, 104, 238, 17, 143 }, // bird_feet_morph_0000
     { 18, 1867, 1716, 158, 239, -38, 137 }, // bird_feet_morph_0002
-    { 20, 822, 1034, 259, 230, -113, 143 }, // bird_feet_morph_0003
+    { 20, 1113, 1003, 259, 230, -113, 143 }, // bird_feet_morph_0003
     { 16, 1560, 1384, 394, 281, -211, 95 }, // bird_feet_morph_0004
     { 17, 1586, 1148, 384, 244, -197, 128 }, // bird_barf_feet_0008
     { 16, 559, 2, 389, 239, -199, 137 }, // bird_barf_feet_0009
@@ -251,16 +254,16 @@ static constexpr SpriteFrame frames[] = {
     { 18, 1003, 1607, 495, 417, -230, -100 }, // bird_idle_house_0015
     { 17, 532, 1076, 510, 395, -232, -102 }, // bird_idle_house_0016
     { 14, 2, 1615, 565, 286, -226, -98 }, // bird_idle_house_0017
-    { 16, 950, 265, 91, 127, -96, 21 }, // bird_head_intro_0001
-    { 20, 936, 1495, 97, 125, -101, 23 }, // bird_head_intro_0002
-    { 22, 1066, 383, 109, 122, -108, 22 }, // bird_head_intro_0003
-    { 20, 936, 1495, 97, 125, -101, 23 }, // bird_head_intro_0002
-    { 22, 920, 702, 116, 125, -117, 24 }, // bird_head_intro_0004
-    { 22, 1066, 383, 109, 122, -108, 22 }, // bird_head_intro_0003
-    { 22, 920, 702, 116, 125, -117, 24 }, // bird_head_intro_0004
-    { 22, 1066, 383, 109, 122, -108, 22 }, // bird_head_intro_0003
-    { 22, 920, 702, 116, 125, -117, 24 }, // bird_head_intro_0004
-    { 8, 1793, 1730, 252, 175, -256, -7 }, // bird_head_intro_0005
+    { 20, 1953, 722, 91, 127, -96, 21 }, // bird_head_intro_0001
+    { 21, 687, 828, 97, 125, -101, 23 }, // bird_head_intro_0002
+    { 22, 1107, 1013, 109, 122, -108, 22 }, // bird_head_intro_0003
+    { 21, 687, 828, 97, 125, -101, 23 }, // bird_head_intro_0002
+    { 22, 1843, 1405, 116, 125, -117, 24 }, // bird_head_intro_0004
+    { 22, 1107, 1013, 109, 122, -108, 22 }, // bird_head_intro_0003
+    { 22, 1843, 1405, 116, 125, -117, 24 }, // bird_head_intro_0004
+    { 22, 1107, 1013, 109, 122, -108, 22 }, // bird_head_intro_0003
+    { 22, 1843, 1405, 116, 125, -117, 24 }, // bird_head_intro_0004
+    { 9, 1792, 437, 252, 175, -256, -7 }, // bird_head_intro_0005
     { 7, 1211, 1769, 393, 201, -395, -17 }, // bird_head_intro_0006
     { 4, 2, 1811, 405, 216, -406, -16 }, // bird_head_intro_0008
     { 15, 2, 1572, 536, 282, -408, -72 }, // bird_head_intro_0009
@@ -279,12 +282,12 @@ static constexpr SpriteFrame frames[] = {
     { 4, 409, 1811, 404, 220, -405, -25 }, // bird_head_intro_0012
     { 15, 1655, 1843, 373, 200, -379, -20 }, // bird_head_intro_0013
     { 19, 362, 2, 358, 201, -363, -18 }, // bird_head_intro_0014
-    { 20, 2, 959, 271, 203, -310, -20 }, // bird_idle_head_0012
+    { 20, 1415, 540, 271, 203, -310, -20 }, // bird_idle_head_0012
     { 18, 742, 1838, 255, 198, -296, -17 }, // bird_idle_head_0013
     { 9, 1792, 238, 254, 197, -288, -17 }, // bird_idle_head_0014
-    { 20, 723, 1660, 241, 200, -278, -16 }, // bird_idle_head_0015
-    { 20, 1680, 1709, 231, 207, -270, -15 }, // bird_idle_head_0016
-    { 21, 2, 918, 227, 207, -260, -11 }, // bird_idle_head_0017
+    { 20, 934, 1724, 241, 200, -278, -16 }, // bird_idle_head_0015
+    { 21, 2, 471, 231, 207, -270, -15 }, // bird_idle_head_0016
+    { 21, 2, 1587, 227, 207, -260, -11 }, // bird_idle_head_0017
     { 6, 278, 1913, 273, 133, -90, 123 }, // bird_idle_feet_0001
     { 1, 419, 1902, 286, 137, -102, 129 }, // bird_idle_feet_0002
     { 13, 2, 1880, 290, 147, -107, 127 }, // bird_idle_feet_0003
@@ -319,23 +322,23 @@ static constexpr SpriteFrame frames[] = {
     { 18, 1003, 1607, 495, 417, -230, -100 }, // bird_idle_house_0015
     { 17, 532, 1076, 510, 395, -232, -102 }, // bird_idle_house_0016
     { 14, 2, 1615, 565, 286, -226, -98 }, // bird_idle_house_0017
-    { 21, 167, 1781, 226, 215, -250, -9 }, // bird_idle_head_0001
-    { 21, 2, 699, 229, 217, -255, -9 }, // bird_idle_head_0002
-    { 20, 1315, 1238, 239, 220, -266, -9 }, // bird_idle_head_0003
+    { 21, 187, 1796, 226, 215, -250, -9 }, // bird_idle_head_0001
+    { 21, 235, 428, 229, 217, -255, -9 }, // bird_idle_head_0002
+    { 20, 1177, 1705, 239, 220, -266, -9 }, // bird_idle_head_0003
     { 9, 1791, 830, 255, 245, -289, -12 }, // bird_idle_head_0004
-    { 20, 540, 1189, 258, 223, -288, -9 }, // bird_idle_head_0005
-    { 20, 556, 970, 264, 217, -296, -11 }, // bird_idle_head_0006
-    { 20, 1415, 552, 270, 213, -303, -12 }, // bird_idle_head_0007
+    { 20, 826, 1184, 258, 223, -288, -9 }, // bird_idle_head_0005
+    { 20, 2, 1223, 264, 217, -296, -11 }, // bird_idle_head_0006
+    { 20, 841, 767, 270, 213, -303, -12 }, // bird_idle_head_0007
     { 20, 866, 2, 283, 208, -314, -14 }, // bird_idle_head_0008
     { 19, 1556, 1472, 291, 206, -320, -17 }, // bird_idle_head_0009
     { 19, 1280, 1765, 291, 253, -323, -22 }, // bird_idle_head_0010
     { 20, 2, 2, 287, 207, -319, -18 }, // bird_idle_head_0011
-    { 20, 2, 959, 271, 203, -310, -20 }, // bird_idle_head_0012
+    { 20, 1415, 540, 271, 203, -310, -20 }, // bird_idle_head_0012
     { 18, 742, 1838, 255, 198, -296, -17 }, // bird_idle_head_0013
     { 9, 1792, 238, 254, 197, -288, -17 }, // bird_idle_head_0014
-    { 20, 723, 1660, 241, 200, -278, -16 }, // bird_idle_head_0015
-    { 20, 1680, 1709, 231, 207, -270, -15 }, // bird_idle_head_0016
-    { 21, 2, 918, 227, 207, -260, -11 }, // bird_idle_head_0017
+    { 20, 934, 1724, 241, 200, -278, -16 }, // bird_idle_head_0015
+    { 21, 2, 471, 231, 207, -270, -15 }, // bird_idle_head_0016
+    { 21, 2, 1587, 227, 207, -260, -11 }, // bird_idle_head_0017
     { 6, 278, 1913, 273, 133, -90, 123 }, // bird_idle_feet_0001
     { 1, 419, 1902, 286, 137, -102, 129 }, // bird_idle_feet_0002
     { 13, 2, 1880, 290, 147, -107, 127 }, // bird_idle_feet_0003
@@ -370,23 +373,23 @@ static constexpr SpriteFrame frames[] = {
     { 18, 1003, 1607, 495, 417, -230, -100 }, // bird_idle_house_0015
     { 17, 532, 1076, 510, 395, -232, -102 }, // bird_idle_house_0016
     { 14, 2, 1615, 565, 286, -226, -98 }, // bird_idle_house_0017
-    { 21, 167, 1781, 226, 215, -250, -9 }, // bird_idle_head_0001
-    { 21, 2, 699, 229, 217, -255, -9 }, // bird_idle_head_0002
-    { 20, 1315, 1238, 239, 220, -266, -9 }, // bird_idle_head_0003
+    { 21, 187, 1796, 226, 215, -250, -9 }, // bird_idle_head_0001
+    { 21, 235, 428, 229, 217, -255, -9 }, // bird_idle_head_0002
+    { 20, 1177, 1705, 239, 220, -266, -9 }, // bird_idle_head_0003
     { 9, 1791, 830, 255, 245, -289, -12 }, // bird_idle_head_0004
-    { 20, 540, 1189, 258, 223, -288, -9 }, // bird_idle_head_0005
-    { 20, 1395, 767, 263, 220, -294, -11 }, // bird_idleB_head_0006
-    { 20, 1141, 216, 274, 216, -304, -12 }, // bird_idleB_head_0007
+    { 20, 826, 1184, 258, 223, -288, -9 }, // bird_idle_head_0005
+    { 20, 1660, 979, 263, 220, -294, -11 }, // bird_idleB_head_0006
+    { 20, 1709, 2, 274, 216, -304, -12 }, // bird_idleB_head_0007
     { 20, 1151, 2, 281, 212, -315, -14 }, // bird_idleB_head_0008
     { 19, 973, 1594, 291, 207, -320, -17 }, // bird_idleB_head_0009
     { 19, 973, 1339, 292, 253, -324, -22 }, // bird_idleB_head_0010
     { 20, 291, 2, 286, 209, -320, -18 }, // bird_idleB_head_0011
-    { 20, 2, 959, 271, 203, -310, -20 }, // bird_idle_head_0012
+    { 20, 1415, 540, 271, 203, -310, -20 }, // bird_idle_head_0012
     { 18, 742, 1838, 255, 198, -296, -17 }, // bird_idle_head_0013
     { 9, 1792, 238, 254, 197, -288, -17 }, // bird_idle_head_0014
-    { 20, 723, 1660, 241, 200, -278, -16 }, // bird_idle_head_0015
-    { 20, 1680, 1709, 231, 207, -270, -15 }, // bird_idle_head_0016
-    { 21, 2, 918, 227, 207, -260, -11 }, // bird_idle_head_0017
+    { 20, 934, 1724, 241, 200, -278, -16 }, // bird_idle_head_0015
+    { 21, 2, 471, 231, 207, -270, -15 }, // bird_idle_head_0016
+    { 21, 2, 1587, 227, 207, -260, -11 }, // bird_idle_head_0017
     { 20, 579, 2, 285, 155, -97, 130 }, // bird_barf_feet_0001
     { 19, 969, 1824, 309, 181, -120, 131 }, // bird_barf_feet_0002
     { 8, 571, 1732, 325, 203, -137, 133 }, // bird_barf_feet_0003
@@ -435,9 +438,9 @@ static constexpr SpriteFrame frames[] = {
     { 19, 2, 2, 358, 242, -398, -7 }, // bird_barf_head_0012
     { 19, 1077, 2, 343, 208, -378, -14 }, // bird_barf_head_0013
     { 19, 2, 1731, 324, 208, -359, -19 }, // bird_barf_head_0014
-    { 20, 723, 1660, 241, 200, -278, -16 }, // bird_idle_head_0015
-    { 20, 1680, 1709, 231, 207, -270, -15 }, // bird_idle_head_0016
-    { 21, 2, 918, 227, 207, -260, -11 }, // bird_idle_head_0017
+    { 20, 934, 1724, 241, 200, -278, -16 }, // bird_idle_head_0015
+    { 21, 2, 471, 231, 207, -270, -15 }, // bird_idle_head_0016
+    { 21, 2, 1587, 227, 207, -260, -11 }, // bird_idle_head_0017
     { 6, 278, 1913, 273, 133, -90, 123 }, // bird_idle_feet_0001
     { 1, 419, 1902, 286, 137, -102, 129 }, // bird_idle_feet_0002
     { 13, 2, 1880, 290, 147, -107, 127 }, // bird_idle_feet_0003
@@ -540,23 +543,23 @@ static constexpr SpriteFrame frames[] = {
     { 18, 1003, 1607, 495, 417, -230, -100 }, // bird_idle_house_0015
     { 17, 532, 1076, 510, 395, -232, -102 }, // bird_idle_house_0016
     { 14, 2, 1615, 565, 286, -226, -98 }, // bird_idle_house_0017
-    { 21, 167, 1781, 226, 215, -250, -9 }, // bird_idle_head_0001
-    { 21, 2, 699, 229, 217, -255, -9 }, // bird_idle_head_0002
-    { 20, 1315, 1238, 239, 220, -266, -9 }, // bird_idle_head_0003
+    { 21, 187, 1796, 226, 215, -250, -9 }, // bird_idle_head_0001
+    { 21, 235, 428, 229, 217, -255, -9 }, // bird_idle_head_0002
+    { 20, 1177, 1705, 239, 220, -266, -9 }, // bird_idle_head_0003
     { 9, 1791, 830, 255, 245, -289, -12 }, // bird_idle_head_0004
-    { 20, 540, 1189, 258, 223, -288, -9 }, // bird_idle_head_0005
-    { 20, 556, 970, 264, 217, -296, -11 }, // bird_idle_head_0006
-    { 20, 1415, 552, 270, 213, -303, -12 }, // bird_idle_head_0007
+    { 20, 826, 1184, 258, 223, -288, -9 }, // bird_idle_head_0005
+    { 20, 2, 1223, 264, 217, -296, -11 }, // bird_idle_head_0006
+    { 20, 841, 767, 270, 213, -303, -12 }, // bird_idle_head_0007
     { 20, 866, 2, 283, 208, -314, -14 }, // bird_idle_head_0008
-    { 20, 1123, 707, 270, 200, -292, -10 }, // bird_handgun_head_0001
-    { 21, 2, 1127, 227, 194, -258, -7 }, // bird_handgun_head_0002
-    { 21, 421, 1343, 205, 176, -234, 14 }, // bird_handgun_head_0003
-    { 20, 2, 1870, 212, 175, -247, 18 }, // bird_handgun_head_0004
-    { 20, 723, 1862, 229, 181, -257, 1 }, // bird_handgun_head_0005
-    { 20, 2, 1406, 250, 225, -262, -21 }, // bird_handgun_head_0006
-    { 20, 966, 1660, 238, 221, -272, -32 }, // bird_handgun_head_0007
+    { 20, 841, 982, 270, 200, -292, -10 }, // bird_handgun_head_0001
+    { 21, 186, 1357, 227, 194, -258, -7 }, // bird_handgun_head_0002
+    { 21, 1250, 1867, 205, 176, -234, 14 }, // bird_handgun_head_0003
+    { 21, 649, 2, 212, 175, -247, 18 }, // bird_handgun_head_0004
+    { 21, 410, 195, 229, 181, -257, 1 }, // bird_handgun_head_0005
+    { 20, 268, 1274, 250, 225, -262, -21 }, // bird_handgun_head_0006
+    { 20, 1402, 1251, 238, 221, -272, -32 }, // bird_handgun_head_0007
     { 9, 1792, 2, 254, 234, -289, -42 }, // bird_handgun_head_0008
-    { 14, 1777, 854, 267, 257, -299, -49 }, // bird_handgun_head_0009
+    { 20, 557, 991, 267, 257, -299, -49 }, // bird_handgun_head_0009
     { 20, 862, 212, 277, 280, -309, -52 }, // bird_handgun_head_0010
     { 20, 862, 212, 277, 280, -309, -52 }, // bird_handgun_head_0010
     { 20, 862, 212, 277, 280, -309, -52 }, // bird_handgun_head_0010
@@ -571,26 +574,26 @@ static constexpr SpriteFrame frames[] = {
     { 3, 1806, 2, 210, 287, -142, -174 }, // bird_handgun_head_0014
     { 1, 1857, 649, 188, 279, -168, -171 }, // bird_handgun_head_0015
     { 6, 1798, 265, 210, 261, -228, -150 }, // bird_handgun_head_0016
-    { 20, 567, 719, 272, 249, -301, -116 }, // bird_handgun_head_0017
+    { 20, 283, 755, 272, 249, -301, -116 }, // bird_handgun_head_0017
     { 20, 1434, 2, 273, 275, -304, -68 }, // bird_handgun_head_0018
     { 20, 862, 212, 277, 280, -309, -52 }, // bird_handgun_head_0010
-    { 14, 1777, 854, 267, 257, -299, -49 }, // bird_handgun_head_0009
+    { 20, 557, 991, 267, 257, -299, -49 }, // bird_handgun_head_0009
     { 9, 1792, 2, 254, 234, -289, -42 }, // bird_handgun_head_0008
-    { 20, 966, 1660, 238, 221, -272, -32 }, // bird_handgun_head_0007
-    { 20, 2, 1406, 250, 225, -262, -21 }, // bird_handgun_head_0006
-    { 20, 723, 1862, 229, 181, -257, 1 }, // bird_handgun_head_0005
-    { 20, 2, 1870, 212, 175, -247, 18 }, // bird_handgun_head_0004
-    { 21, 421, 1343, 205, 176, -234, 14 }, // bird_handgun_head_0003
-    { 21, 2, 1127, 227, 194, -258, -7 }, // bird_handgun_head_0002
+    { 20, 1402, 1251, 238, 221, -272, -32 }, // bird_handgun_head_0007
+    { 20, 268, 1274, 250, 225, -262, -21 }, // bird_handgun_head_0006
+    { 21, 410, 195, 229, 181, -257, 1 }, // bird_handgun_head_0005
+    { 21, 649, 2, 212, 175, -247, 18 }, // bird_handgun_head_0004
+    { 21, 1250, 1867, 205, 176, -234, 14 }, // bird_handgun_head_0003
+    { 21, 186, 1357, 227, 194, -258, -7 }, // bird_handgun_head_0002
     { 19, 1556, 1472, 291, 206, -320, -17 }, // bird_idle_head_0009
     { 19, 1280, 1765, 291, 253, -323, -22 }, // bird_idle_head_0010
     { 20, 2, 2, 287, 207, -319, -18 }, // bird_idle_head_0011
-    { 20, 2, 959, 271, 203, -310, -20 }, // bird_idle_head_0012
+    { 20, 1415, 540, 271, 203, -310, -20 }, // bird_idle_head_0012
     { 18, 742, 1838, 255, 198, -296, -17 }, // bird_idle_head_0013
     { 9, 1792, 238, 254, 197, -288, -17 }, // bird_idle_head_0014
-    { 20, 723, 1660, 241, 200, -278, -16 }, // bird_idle_head_0015
-    { 20, 1680, 1709, 231, 207, -270, -15 }, // bird_idle_head_0016
-    { 21, 2, 918, 227, 207, -260, -11 }, // bird_idle_head_0017
+    { 20, 934, 1724, 241, 200, -278, -16 }, // bird_idle_head_0015
+    { 21, 2, 471, 231, 207, -270, -15 }, // bird_idle_head_0016
+    { 21, 2, 1587, 227, 207, -260, -11 }, // bird_idle_head_0017
     { 6, 278, 1913, 273, 133, -90, 123 }, // bird_idle_feet_0001
     { 1, 419, 1902, 286, 137, -102, 129 }, // bird_idle_feet_0002
     { 13, 2, 1880, 290, 147, -107, 127 }, // bird_idle_feet_0003
@@ -693,11 +696,11 @@ static constexpr SpriteFrame frames[] = {
     { 18, 1003, 1607, 495, 417, -230, -100 }, // bird_idle_house_0015
     { 17, 532, 1076, 510, 395, -232, -102 }, // bird_idle_house_0016
     { 14, 2, 1615, 565, 286, -226, -98 }, // bird_idle_house_0017
-    { 21, 231, 918, 225, 196, -260, -20 }, // bird_steam_head_0001
-    { 21, 993, 221, 208, 184, -247, -22 }, // bird_steam_head_0002
-    { 21, 966, 854, 214, 190, -250, -41 }, // bird_steam_head_0003
-    { 21, 458, 897, 223, 185, -259, -57 }, // bird_steam_head_0004
-    { 21, 773, 2, 217, 221, -251, -114 }, // bird_steam_head_0005
+    { 21, 405, 647, 225, 196, -260, -20 }, // bird_steam_head_0001
+    { 21, 1430, 1657, 208, 184, -247, -22 }, // bird_steam_head_0002
+    { 21, 1020, 1681, 214, 190, -250, -41 }, // bird_steam_head_0003
+    { 21, 424, 2, 223, 185, -259, -57 }, // bird_steam_head_0004
+    { 21, 689, 346, 217, 221, -251, -114 }, // bird_steam_head_0005
     { 3, 1804, 1156, 210, 281, -243, -179 }, // bird_steam_head_0006
     { 4, 1802, 543, 212, 267, -244, -167 }, // bird_steam_head_0007
     { 3, 1805, 580, 209, 286, -239, -188 }, // bird_steam_head_0008
@@ -728,22 +731,22 @@ static constexpr SpriteFrame frames[] = {
     { 3, 1803, 1439, 213, 280, -243, -179 }, // bird_steam_head_0033
     { 3, 1806, 291, 209, 287, -239, -188 }, // bird_steam_head_0034
     { 4, 1802, 2, 210, 269, -245, -169 }, // bird_steam_head_0035
-    { 21, 773, 2, 217, 221, -251, -114 }, // bird_steam_head_0005
-    { 21, 458, 897, 223, 185, -259, -57 }, // bird_steam_head_0004
-    { 21, 966, 854, 214, 190, -250, -41 }, // bird_steam_head_0003
-    { 21, 993, 221, 208, 184, -247, -22 }, // bird_steam_head_0002
-    { 21, 231, 918, 225, 196, -260, -20 }, // bird_steam_head_0001
-    { 20, 1415, 552, 270, 213, -303, -12 }, // bird_idle_head_0007
+    { 21, 689, 346, 217, 221, -251, -114 }, // bird_steam_head_0005
+    { 21, 424, 2, 223, 185, -259, -57 }, // bird_steam_head_0004
+    { 21, 1020, 1681, 214, 190, -250, -41 }, // bird_steam_head_0003
+    { 21, 1430, 1657, 208, 184, -247, -22 }, // bird_steam_head_0002
+    { 21, 405, 647, 225, 196, -260, -20 }, // bird_steam_head_0001
+    { 20, 841, 767, 270, 213, -303, -12 }, // bird_idle_head_0007
     { 20, 866, 2, 283, 208, -314, -14 }, // bird_idle_head_0008
     { 19, 1556, 1472, 291, 206, -320, -17 }, // bird_idle_head_0009
     { 19, 1280, 1765, 291, 253, -323, -22 }, // bird_idle_head_0010
     { 20, 2, 2, 287, 207, -319, -18 }, // bird_idle_head_0011
-    { 20, 2, 959, 271, 203, -310, -20 }, // bird_idle_head_0012
+    { 20, 1415, 540, 271, 203, -310, -20 }, // bird_idle_head_0012
     { 18, 742, 1838, 255, 198, -296, -17 }, // bird_idle_head_0013
     { 9, 1792, 238, 254, 197, -288, -17 }, // bird_idle_head_0014
-    { 20, 723, 1660, 241, 200, -278, -16 }, // bird_idle_head_0015
-    { 20, 1680, 1709, 231, 207, -270, -15 }, // bird_idle_head_0016
-    { 21, 2, 918, 227, 207, -260, -11 }, // bird_idle_head_0017
+    { 20, 934, 1724, 241, 200, -278, -16 }, // bird_idle_head_0015
+    { 21, 2, 471, 231, 207, -270, -15 }, // bird_idle_head_0016
+    { 21, 2, 1587, 227, 207, -260, -11 }, // bird_idle_head_0017
     { 2, 1530, 1882, 299, 163, -115, 135 }, // bird_idle_feet_0005
     { 19, 973, 1162, 297, 175, -117, 127 }, // bird_idle_feet_0006
     { 19, 1313, 1069, 297, 176, -112, 128 }, // bird_idle_feet_0007
@@ -829,25 +832,25 @@ static constexpr SpriteFrame frames[] = {
     { 14, 2, 1615, 565, 286, -226, -98 }, // bird_idle_house_0017
     { 7, 1796, 264, 243, 259, -275, -22 }, // bird_pant_head_0010
     { 13, 984, 1247, 245, 251, -274, -19 }, // bird_pant_head_0011
-    { 20, 2, 1633, 243, 235, -276, -15 }, // bird_pant_head_0012
-    { 20, 540, 1189, 258, 223, -288, -9 }, // bird_idle_head_0005
-    { 20, 556, 970, 264, 217, -296, -11 }, // bird_idle_head_0006
-    { 20, 1415, 552, 270, 213, -303, -12 }, // bird_idle_head_0007
+    { 20, 484, 1502, 243, 235, -276, -15 }, // bird_pant_head_0012
+    { 20, 826, 1184, 258, 223, -288, -9 }, // bird_idle_head_0005
+    { 20, 2, 1223, 264, 217, -296, -11 }, // bird_idle_head_0006
+    { 20, 841, 767, 270, 213, -303, -12 }, // bird_idle_head_0007
     { 20, 866, 2, 283, 208, -314, -14 }, // bird_idle_head_0008
     { 19, 1556, 1472, 291, 206, -320, -17 }, // bird_idle_head_0009
     { 19, 1280, 1765, 291, 253, -323, -22 }, // bird_idle_head_0010
     { 20, 2, 2, 287, 207, -319, -18 }, // bird_idle_head_0011
-    { 20, 2, 959, 271, 203, -310, -20 }, // bird_idle_head_0012
+    { 20, 1415, 540, 271, 203, -310, -20 }, // bird_idle_head_0012
     { 18, 742, 1838, 255, 198, -296, -17 }, // bird_idle_head_0013
     { 9, 1792, 238, 254, 197, -288, -17 }, // bird_idle_head_0014
-    { 20, 723, 1660, 241, 200, -278, -16 }, // bird_idle_head_0015
-    { 20, 1680, 1709, 231, 207, -270, -15 }, // bird_idle_head_0016
-    { 21, 2, 918, 227, 207, -260, -11 }, // bird_idle_head_0017
-    { 11, 1613, 198, 92, 188, -86, -33 }, // bird_cuckoo_loop_0001
-    { 9, 1958, 437, 88, 190, -85, -37 }, // bird_cuckoo_loop_0002
+    { 20, 934, 1724, 241, 200, -278, -16 }, // bird_idle_head_0015
+    { 21, 2, 471, 231, 207, -270, -15 }, // bird_idle_head_0016
+    { 21, 2, 1587, 227, 207, -260, -11 }, // bird_idle_head_0017
+    { 11, 1613, 390, 92, 188, -86, -33 }, // bird_cuckoo_loop_0001
+    { 11, 1613, 198, 88, 190, -85, -37 }, // bird_cuckoo_loop_0002
     { 11, 1613, 2, 90, 194, -86, -41 }, // bird_cuckoo_loop_0003
-    { 21, 1490, 1013, 173, 194, -168, -41 }, // bird_cuckoo_loop_0004
-    { 20, 1785, 1516, 232, 191, -228, -40 }, // bird_cuckoo_loop_0005
+    { 21, 1631, 208, 173, 194, -168, -41 }, // bird_cuckoo_loop_0004
+    { 21, 190, 2, 232, 191, -228, -40 }, // bird_cuckoo_loop_0005
     { 19, 652, 1824, 315, 195, -306, -47 }, // bird_cuckoo_loop_0006
     { 19, 652, 1616, 319, 206, -305, -58 }, // bird_cuckoo_loop_0007
     { 11, 1723, 1304, 321, 204, -308, -58 }, // bird_cuckoo_loop_0008
@@ -857,10 +860,10 @@ static constexpr SpriteFrame frames[] = {
     { 11, 1723, 1304, 321, 204, -308, -58 }, // bird_cuckoo_loop_0008
     { 19, 652, 1616, 319, 206, -305, -58 }, // bird_cuckoo_loop_0007
     { 19, 652, 1824, 315, 195, -306, -47 }, // bird_cuckoo_loop_0006
-    { 20, 1785, 1516, 232, 191, -228, -40 }, // bird_cuckoo_loop_0005
-    { 21, 1490, 1013, 173, 194, -168, -41 }, // bird_cuckoo_loop_0004
+    { 21, 190, 2, 232, 191, -228, -40 }, // bird_cuckoo_loop_0005
+    { 21, 1631, 208, 173, 194, -168, -41 }, // bird_cuckoo_loop_0004
     { 11, 1613, 2, 90, 194, -86, -41 }, // bird_cuckoo_loop_0003
-    { 9, 1958, 437, 88, 190, -85, -37 }, // bird_cuckoo_loop_0002
+    { 11, 1613, 198, 88, 190, -85, -37 }, // bird_cuckoo_loop_0002
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
@@ -947,7 +950,7 @@ static constexpr SpriteFrame frames[] = {
     { 0, 2, 979, 514, 969, -233, -363 }, // bird_large_death_0025
     { 0, 518, 979, 509, 950, -242, -344 }, // bird_large_death_0026
     { 15, 1711, 2, 313, 350, -227, 256 }, // bird_large_death_0027
-    { 21, 598, 428, 176, 222, -211, 384 }, // bird_large_death_0028
+    { 21, 624, 1271, 176, 222, -211, 384 }, // bird_large_death_0028
     { 10, 1909, 689, 135, 97, -191, 509 }, // bird_large_death_0029
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
@@ -1003,10 +1006,10 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
-    { 21, 1167, 1880, 200, 143, -147, -93 }, // bird_house_left_0001
-    { 20, 1391, 1896, 206, 141, -147, -93 }, // bird_house_left_0002
-    { 14, 278, 1903, 210, 139, -150, -93 }, // bird_house_left_0003
-    { 8, 1793, 1907, 225, 135, -157, -94 }, // bird_house_left_0004
+    { 21, 1823, 2, 200, 143, -147, -93 }, // bird_house_left_0001
+    { 21, 1042, 1873, 206, 141, -147, -93 }, // bird_house_left_0002
+    { 21, 830, 1900, 210, 139, -150, -93 }, // bird_house_left_0003
+    { 14, 278, 1903, 225, 135, -157, -94 }, // bird_house_left_0004
     { 6, 1797, 1360, 226, 135, -158, -93 }, // bird_house_left_0005
     { 6, 1797, 1360, 226, 135, -158, -93 }, // bird_house_left_0005
     { 6, 1797, 1360, 226, 135, -158, -93 }, // bird_house_left_0005
@@ -1117,17 +1120,17 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
-    { 21, 406, 217, 185, 224, 54, -183 }, // bird_house_back_0001
-    { 21, 776, 854, 188, 217, 53, -180 }, // bird_house_back_0002
-    { 21, 767, 1529, 196, 219, 48, -181 }, // bird_house_back_0003
-    { 21, 776, 635, 199, 217, 45, -183 }, // bird_house_back_0004
-    { 21, 610, 1084, 205, 221, 41, -182 }, // bird_house_back_0005
-    { 21, 610, 1084, 205, 221, 41, -182 }, // bird_house_back_0005
-    { 21, 610, 1084, 205, 221, 41, -182 }, // bird_house_back_0005
-    { 21, 610, 1084, 205, 221, 41, -182 }, // bird_house_back_0005
-    { 21, 610, 1084, 205, 221, 41, -182 }, // bird_house_back_0005
-    { 21, 610, 1084, 205, 221, 41, -182 }, // bird_house_back_0005
-    { 21, 610, 1084, 205, 221, 41, -182 }, // bird_house_back_0005
+    { 21, 620, 1549, 185, 224, 54, -183 }, // bird_house_back_0001
+    { 21, 830, 1681, 188, 217, 53, -180 }, // bird_house_back_0002
+    { 21, 788, 1050, 196, 219, 48, -181 }, // bird_house_back_0003
+    { 21, 1072, 2, 199, 217, 45, -183 }, // bird_house_back_0004
+    { 21, 865, 2, 205, 221, 41, -182 }, // bird_house_back_0005
+    { 21, 865, 2, 205, 221, 41, -182 }, // bird_house_back_0005
+    { 21, 865, 2, 205, 221, 41, -182 }, // bird_house_back_0005
+    { 21, 865, 2, 205, 221, 41, -182 }, // bird_house_back_0005
+    { 21, 865, 2, 205, 221, 41, -182 }, // bird_house_back_0005
+    { 21, 865, 2, 205, 221, 41, -182 }, // bird_house_back_0005
+    { 21, 865, 2, 205, 221, 41, -182 }, // bird_house_back_0005
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
@@ -1288,17 +1291,17 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
-    { 20, 954, 1883, 222, 155, 27, -80 }, // bird_house_right_0001
-    { 20, 731, 1495, 203, 160, 36, -81 }, // bird_house_right_0002
-    { 21, 1179, 407, 178, 208, 52, -123 }, // bird_house_right_0003
-    { 22, 2, 2, 158, 176, 64, -86 }, // bird_house_right_0004
-    { 22, 2, 180, 143, 176, 70, -83 }, // bird_house_right_0005
-    { 22, 2, 180, 143, 176, 70, -83 }, // bird_house_right_0005
-    { 22, 2, 180, 143, 176, 70, -83 }, // bird_house_right_0005
-    { 22, 2, 180, 143, 176, 70, -83 }, // bird_house_right_0005
-    { 22, 2, 180, 143, 176, 70, -83 }, // bird_house_right_0005
-    { 22, 2, 180, 143, 176, 70, -83 }, // bird_house_right_0005
-    { 22, 2, 180, 143, 176, 70, -83 }, // bird_house_right_0005
+    { 21, 641, 189, 222, 155, 27, -80 }, // bird_house_right_0001
+    { 21, 998, 869, 203, 160, 36, -81 }, // bird_house_right_0002
+    { 21, 998, 659, 178, 208, 52, -123 }, // bird_house_right_0003
+    { 22, 976, 2, 158, 176, 64, -86 }, // bird_house_right_0004
+    { 22, 1136, 2, 143, 176, 70, -83 }, // bird_house_right_0005
+    { 22, 1136, 2, 143, 176, 70, -83 }, // bird_house_right_0005
+    { 22, 1136, 2, 143, 176, 70, -83 }, // bird_house_right_0005
+    { 22, 1136, 2, 143, 176, 70, -83 }, // bird_house_right_0005
+    { 22, 1136, 2, 143, 176, 70, -83 }, // bird_house_right_0005
+    { 22, 1136, 2, 143, 176, 70, -83 }, // bird_house_right_0005
+    { 22, 1136, 2, 143, 176, 70, -83 }, // bird_house_right_0005
     { 2, 905, 763, 901, 327, -473, -80 }, // stretcher_idle_0001
     { 1, 546, 1587, 903, 313, -473, -62 }, // stretcher_idle_0002
     { 1, 930, 2, 926, 313, -496, -59 }, // stretcher_idle_0003
@@ -1338,7 +1341,7 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
-    { 22, 503, 492, 155, 149, 109, -35 }, // stretcher_garbage_top_0015
+    { 22, 947, 637, 155, 149, 109, -35 }, // stretcher_garbage_top_0015
     { 6, 2, 2, 896, 405, -471, -129 }, // stretcher_garbage_0016
     { 6, 2, 1514, 895, 397, -469, -125 }, // stretcher_garbage_0017
     { 2, 2, 1293, 900, 386, -472, -120 }, // stretcher_garbage_0018
@@ -1347,11 +1350,11 @@ static constexpr SpriteFrame frames[] = {
     { 7, 899, 752, 895, 345, -468, -92 }, // stretcher_garbage_0021
     { 0, 532, 482, 927, 313, -498, -67 }, // stretcher_garbage_0022
     { 2, 2, 317, 902, 315, -472, -71 }, // stretcher_garbage_0023
-    { 22, 621, 334, 155, 142, 87, -39 }, // stretcher_garbage_top_0016
+    { 22, 781, 652, 155, 142, 87, -39 }, // stretcher_garbage_top_0016
     { 16, 1723, 1914, 157, 132, 93, -25 }, // stretcher_garbage_top_0017
     { 16, 1560, 1914, 161, 129, 94, -22 }, // stretcher_garbage_top_0018
-    { 22, 173, 525, 169, 145, 90, -37 }, // stretcher_garbage_top_0019
-    { 22, 2, 710, 170, 158, 97, -48 }, // stretcher_garbage_top_0020
+    { 22, 976, 180, 169, 145, 90, -37 }, // stretcher_garbage_top_0019
+    { 22, 1764, 346, 170, 158, 97, -48 }, // stretcher_garbage_top_0020
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
@@ -1388,14 +1391,14 @@ static constexpr SpriteFrame frames[] = {
     { 7, 2, 1439, 895, 329, -470, -63 }, // stretcher_regurgitate_0022
     { 9, 2, 474, 893, 332, -468, -63 }, // stretcher_regurgitate_0021
     { 9, 897, 830, 892, 334, -469, -63 }, // stretcher_regurgitate_0020
-    { 21, 817, 1073, 215, 191, 85, -59 }, // stretcher_regurgitate_top_0019
-    { 21, 773, 225, 218, 189, 84, -60 }, // stretcher_regurgitate_top_0020
-    { 21, 413, 2, 223, 199, 80, -61 }, // stretcher_regurgitate_top_0021
-    { 21, 193, 1323, 226, 196, 80, -61 }, // stretcher_regurgitate_top_0022
-    { 20, 1278, 1460, 234, 196, 74, -64 }, // stretcher_regurgitate_top_0023
-    { 21, 193, 1323, 226, 196, 80, -61 }, // stretcher_regurgitate_top_0022
-    { 21, 413, 2, 223, 199, 80, -61 }, // stretcher_regurgitate_top_0021
-    { 21, 773, 225, 218, 189, 84, -60 }, // stretcher_regurgitate_top_0020
+    { 21, 1022, 1269, 215, 191, 85, -59 }, // stretcher_regurgitate_top_0019
+    { 21, 802, 1271, 218, 189, 84, -60 }, // stretcher_regurgitate_top_0020
+    { 21, 462, 845, 223, 199, 80, -61 }, // stretcher_regurgitate_top_0021
+    { 21, 380, 1124, 226, 196, 80, -61 }, // stretcher_regurgitate_top_0022
+    { 20, 1418, 1712, 234, 196, 74, -64 }, // stretcher_regurgitate_top_0023
+    { 21, 380, 1124, 226, 196, 80, -61 }, // stretcher_regurgitate_top_0022
+    { 21, 462, 845, 223, 199, 80, -61 }, // stretcher_regurgitate_top_0021
+    { 21, 802, 1271, 218, 189, 84, -60 }, // stretcher_regurgitate_top_0020
     { 9, 896, 1166, 891, 333, -467, -69 }, // stretcher_regurgitate_0024
     { 7, 2, 1095, 895, 342, -469, -75 }, // stretcher_regurgitate_0025
     { 9, 897, 472, 893, 356, -470, -87 }, // stretcher_regurgitate_0026
@@ -1425,24 +1428,24 @@ static constexpr SpriteFrame frames[] = {
     { 7, 1976, 1307, 68, 86, -77, -83 }, // stretcher_salt_a_0002
     { 1, 1969, 930, 76, 104, -62, -85 }, // stretcher_salt_a_0003
     { 5, 1959, 985, 87, 117, -58, -82 }, // stretcher_salt_a_0004
-    { 16, 950, 134, 98, 129, -54, -76 }, // stretcher_salt_a_0005
-    { 21, 1946, 1312, 100, 114, -46, -64 }, // stretcher_salt_a_0006
+    { 16, 950, 269, 98, 129, -54, -76 }, // stretcher_salt_a_0005
+    { 21, 1946, 266, 100, 114, -46, -64 }, // stretcher_salt_a_0006
     { 9, 1899, 1406, 106, 91, -48, -53 }, // stretcher_salt_a_0007
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 7, 1982, 1100, 49, 68, -86, -79 }, // stretcher_salt_b_0001
     { 7, 1976, 1480, 66, 81, -75, -77 }, // stretcher_salt_b_0002
     { 5, 1712, 1943, 80, 98, -67, -76 }, // stretcher_salt_b_0003
-    { 22, 893, 1908, 100, 113, -62, -73 }, // stretcher_salt_b_0004
-    { 22, 794, 1056, 115, 127, -55, -68 }, // stretcher_salt_b_0005
-    { 22, 928, 273, 126, 138, -60, -61 }, // stretcher_salt_b_0006
-    { 16, 950, 2, 94, 130, -12, -50 }, // stretcher_salt_b_0007
+    { 22, 1316, 179, 100, 113, -62, -73 }, // stretcher_salt_b_0004
+    { 22, 1606, 1282, 115, 127, -55, -68 }, // stretcher_salt_b_0005
+    { 22, 2, 987, 126, 138, -60, -61 }, // stretcher_salt_b_0006
+    { 16, 950, 137, 94, 130, -12, -50 }, // stretcher_salt_b_0007
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 7, 1982, 1170, 50, 64, -86, -77 }, // stretcher_pepper_b_0001
-    { 11, 1977, 1510, 66, 78, -74, -77 }, // stretcher_pepper_b_0002
+    { 8, 1980, 991, 66, 78, -74, -77 }, // stretcher_pepper_b_0002
     { 16, 567, 1948, 83, 97, -69, -74 }, // stretcher_pepper_b_0003
-    { 22, 866, 1669, 101, 114, -62, -73 }, // stretcher_pepper_b_0004
-    { 22, 815, 871, 118, 126, -57, -66 }, // stretcher_pepper_b_0005
-    { 22, 935, 116, 129, 136, -62, -60 }, // stretcher_pepper_b_0006
+    { 21, 1716, 996, 101, 114, -62, -73 }, // stretcher_pepper_b_0004
+    { 22, 1723, 1378, 118, 126, -57, -66 }, // stretcher_pepper_b_0005
+    { 22, 1403, 774, 129, 136, -62, -60 }, // stretcher_pepper_b_0006
     { 6, 1700, 1905, 92, 131, -11, -52 }, // stretcher_pepper_b_0007
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 5, 1981, 1396, 52, 74, -85, -83 }, // stretcher_pepper_a_0001
@@ -1450,96 +1453,96 @@ static constexpr SpriteFrame frames[] = {
     { 4, 815, 1811, 79, 104, -65, -85 }, // stretcher_pepper_a_0003
     { 5, 1959, 865, 85, 118, -58, -82 }, // stretcher_pepper_a_0004
     { 16, 1953, 1667, 93, 130, -52, -76 }, // stretcher_pepper_a_0005
-    { 22, 755, 1791, 101, 117, -47, -66 }, // stretcher_pepper_a_0006
+    { 21, 1945, 1768, 101, 117, -47, -66 }, // stretcher_pepper_a_0006
     { 9, 1789, 1406, 108, 91, -50, -56 }, // stretcher_pepper_a_0007
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
-    { 21, 1728, 2, 125, 191, -468, -104 }, // bird_a_attack_0001
-    { 21, 1739, 569, 131, 186, -475, -97 }, // bird_a_attack_0002
+    { 21, 1909, 1575, 125, 191, -468, -104 }, // bird_a_attack_0001
+    { 22, 706, 2, 131, 186, -475, -97 }, // bird_a_attack_0002
     { 13, 841, 1871, 136, 173, -476, -85 }, // bird_a_attack_0003
-    { 21, 1916, 759, 118, 168, -473, -78 }, // bird_a_attack_0004
-    { 22, 652, 160, 131, 155, -476, -70 }, // bird_a_attack_0005
-    { 22, 270, 1000, 137, 158, -479, -72 }, // bird_a_attack_0006
-    { 22, 295, 1160, 129, 152, -475, -64 }, // bird_a_attack_0007
-    { 22, 426, 1146, 125, 146, -478, -60 }, // bird_a_attack_0008
-    { 22, 152, 1834, 125, 147, -477, -60 }, // bird_a_attack_0009
-    { 22, 811, 432, 124, 143, -479, -57 }, // bird_a_attack_0010
-    { 22, 2, 1526, 126, 154, -477, -69 }, // bird_a_attack_0011
-    { 22, 2, 870, 132, 165, -482, -81 }, // bird_a_attack_0012
-    { 21, 1428, 816, 136, 195, -483, -107 }, // bird_a_attack_0013
+    { 22, 1908, 2, 118, 168, -473, -78 }, // bird_a_attack_0004
+    { 22, 607, 658, 131, 155, -476, -70 }, // bird_a_attack_0005
+    { 22, 1284, 348, 137, 158, -479, -72 }, // bird_a_attack_0006
+    { 22, 1717, 506, 129, 152, -475, -64 }, // bird_a_attack_0007
+    { 22, 740, 796, 125, 146, -478, -60 }, // bird_a_attack_0008
+    { 22, 1818, 737, 125, 147, -477, -60 }, // bird_a_attack_0009
+    { 22, 156, 859, 124, 143, -479, -57 }, // bird_a_attack_0010
+    { 22, 409, 700, 126, 154, -477, -69 }, // bird_a_attack_0011
+    { 22, 512, 369, 132, 165, -482, -81 }, // bird_a_attack_0012
+    { 21, 1518, 619, 136, 195, -483, -107 }, // bird_a_attack_0013
     { 6, 1906, 1777, 110, 261, -479, -177 }, // bird_a_attack_0014
     { 4, 1802, 812, 109, 265, -480, -179 }, // bird_a_attack_0015
     { 4, 1913, 812, 109, 262, -478, -176 }, // bird_a_attack_0016
     { 1, 1864, 1791, 116, 254, -481, -169 }, // bird_a_attack_0017
     { 7, 1908, 786, 107, 240, -476, -151 }, // bird_a_attack_0018
-    { 12, 1921, 714, 117, 204, -474, -120 }, // bird_a_attack_0019
+    { 12, 1921, 716, 117, 204, -474, -120 }, // bird_a_attack_0019
     { 10, 1916, 1839, 118, 207, -470, -116 }, // bird_a_attack_0020
-    { 12, 1921, 507, 121, 205, -469, -114 }, // bird_a_attack_0021
+    { 12, 1921, 509, 121, 205, -469, -114 }, // bird_a_attack_0021
     { 17, 1921, 1394, 125, 198, -469, -114 }, // bird_a_attack_0022
-    { 21, 1739, 1181, 126, 192, 299, -106 }, // bird_b_attack_0001
-    { 21, 1867, 947, 131, 181, 301, -100 }, // bird_b_attack_0002
-    { 22, 162, 2, 136, 173, 297, -89 }, // bird_b_attack_0003
-    { 12, 1921, 1124, 118, 164, 313, -80 }, // bird_b_attack_0004
-    { 22, 489, 334, 130, 156, 304, -73 }, // bird_b_attack_0005
-    { 22, 382, 835, 136, 157, 299, -75 }, // bird_b_attack_0006
-    { 22, 409, 994, 128, 150, 302, -69 }, // bird_b_attack_0007
-    { 22, 672, 778, 123, 145, 307, -63 }, // bird_b_attack_0008
-    { 22, 756, 594, 125, 144, 309, -63 }, // bird_b_attack_0009
-    { 22, 136, 870, 122, 162, 312, -59 }, // bird_b_attack_0010
-    { 22, 778, 2, 127, 154, 306, -72 }, // bird_b_attack_0011
-    { 22, 2, 1037, 131, 165, 304, -82 }, // bird_b_attack_0012
-    { 21, 1488, 592, 135, 195, 303, -110 }, // bird_b_attack_0013
+    { 21, 1872, 794, 126, 192, 299, -106 }, // bird_b_attack_0001
+    { 22, 2, 384, 131, 181, 301, -100 }, // bird_b_attack_0002
+    { 20, 1889, 1873, 136, 173, 297, -89 }, // bird_b_attack_0003
+    { 22, 827, 486, 118, 164, 313, -80 }, // bird_b_attack_0004
+    { 22, 1106, 508, 130, 156, 304, -73 }, // bird_b_attack_0005
+    { 22, 1423, 350, 136, 157, 299, -75 }, // bird_b_attack_0006
+    { 22, 1561, 508, 128, 150, 302, -69 }, // bird_b_attack_0007
+    { 22, 537, 815, 123, 145, 307, -63 }, // bird_b_attack_0008
+    { 22, 318, 856, 125, 144, 309, -63 }, // bird_b_attack_0009
+    { 12, 1921, 1126, 122, 162, 312, -59 }, // bird_b_attack_0010
+    { 22, 1238, 508, 127, 154, 306, -72 }, // bird_b_attack_0011
+    { 22, 995, 327, 131, 165, 304, -82 }, // bird_b_attack_0012
+    { 21, 1558, 409, 135, 195, 303, -110 }, // bird_b_attack_0013
     { 6, 1798, 528, 110, 261, 324, -176 }, // bird_b_attack_0014
     { 6, 1796, 1777, 108, 262, 326, -180 }, // bird_b_attack_0015
     { 7, 1796, 786, 110, 259, 324, -177 }, // bird_b_attack_0016
     { 4, 1913, 1076, 115, 257, 322, -173 }, // bird_b_attack_0017
     { 10, 1914, 1390, 107, 235, 325, -152 }, // bird_b_attack_0018
     { 10, 1916, 1627, 116, 210, 314, -124 }, // bird_b_attack_0019
-    { 12, 1921, 920, 118, 202, 307, -119 }, // bird_b_attack_0020
+    { 12, 1921, 922, 118, 202, 307, -119 }, // bird_b_attack_0020
     { 17, 1921, 1794, 121, 198, 304, -116 }, // bird_b_attack_0021
     { 17, 1921, 1594, 125, 198, 299, -118 }, // bird_b_attack_0022
     { 18, 1916, 516, 129, 206, -468, -113 }, // bird_a_idle_0001
-    { 21, 638, 2, 130, 199, -470, -110 }, // bird_a_idle_0002
+    { 21, 1499, 208, 130, 199, -470, -110 }, // bird_a_idle_0002
     { 12, 1098, 695, 136, 239, -473, -110 }, // bird_a_idle_0003
-    { 21, 1509, 1853, 132, 193, -467, -108 }, // bird_a_idle_0004
+    { 21, 1582, 1012, 132, 193, -467, -108 }, // bird_a_idle_0004
     { 18, 1921, 2, 122, 195, -453, -106 }, // bird_a_idle_0005
-    { 21, 1665, 985, 133, 194, -463, -105 }, // bird_a_idle_0006
-    { 21, 1805, 1375, 139, 191, -467, -102 }, // bird_a_idle_0007
-    { 21, 1599, 1209, 138, 194, -465, -100 }, // bird_a_idle_0008
-    { 21, 1867, 1130, 135, 180, -459, -96 }, // bird_a_idle_0009
-    { 21, 1868, 1568, 138, 191, -465, -100 }, // bird_a_idle_0010
-    { 21, 1872, 387, 140, 185, -470, -101 }, // bird_a_idle_0011
-    { 21, 1868, 1761, 134, 191, -464, -104 }, // bird_a_idle_0012
-    { 21, 641, 1529, 120, 191, -453, -106 }, // bird_a_idle_0013
+    { 21, 1695, 404, 133, 194, -463, -105 }, // bird_a_idle_0006
+    { 21, 1823, 1189, 139, 191, -467, -102 }, // bird_a_idle_0007
+    { 21, 1656, 606, 138, 194, -465, -100 }, // bird_a_idle_0008
+    { 22, 839, 2, 135, 180, -459, -96 }, // bird_a_idle_0009
+    { 21, 1704, 1382, 138, 191, -465, -100 }, // bird_a_idle_0010
+    { 22, 518, 182, 140, 185, -470, -101 }, // bird_a_idle_0011
+    { 21, 1844, 1382, 134, 191, -464, -104 }, // bird_a_idle_0012
+    { 20, 1925, 979, 120, 191, -453, -106 }, // bird_a_idle_0013
     { 3, 903, 1823, 845, 195, -462, -107 }, // bird_a_idle_0014
-    { 20, 1911, 799, 133, 201, -469, -110 }, // bird_a_idle_0015
-    { 20, 1913, 1709, 133, 202, -472, -113 }, // bird_a_idle_0016
+    { 20, 1889, 1670, 133, 201, -469, -110 }, // bird_a_idle_0015
+    { 20, 1889, 1201, 133, 202, -472, -113 }, // bird_a_idle_0016
     { 18, 1916, 724, 129, 203, 300, -119 }, // bird_b_idle_0001
-    { 21, 1357, 1048, 131, 200, 300, -114 }, // bird_b_idle_0002
-    { 21, 233, 697, 135, 197, 299, -115 }, // bird_b_idle_0003
-    { 21, 1359, 393, 132, 197, 296, -113 }, // bird_b_idle_0004
+    { 21, 1434, 1449, 131, 200, 300, -114 }, // bird_b_idle_0002
+    { 21, 1567, 1443, 135, 197, 299, -115 }, // bird_b_idle_0003
+    { 21, 1640, 1642, 132, 197, 296, -113 }, // bird_b_idle_0004
     { 18, 1921, 199, 122, 193, 292, -111 }, // bird_b_idle_0005
-    { 21, 1867, 2, 133, 191, 291, -109 }, // bird_b_idle_0006
-    { 21, 1493, 387, 139, 189, 289, -107 }, // bird_b_idle_0007
-    { 21, 1369, 1853, 138, 193, 288, -106 }, // bird_b_idle_0008
-    { 21, 1872, 574, 134, 183, 286, -101 }, // bird_b_idle_0009
-    { 21, 1643, 1843, 136, 192, 290, -107 }, // bird_b_idle_0010
-    { 21, 1346, 617, 140, 197, 291, -106 }, // bird_b_idle_0011
-    { 21, 1672, 1405, 131, 192, 294, -109 }, // bird_b_idle_0012
-    { 21, 1550, 2, 120, 191, 294, -111 }, // bird_b_idle_0013
-    { 21, 1228, 1048, 127, 201, 296, -113 }, // bird_b_idle_0014
+    { 21, 1774, 1575, 133, 191, 291, -109 }, // bird_b_idle_0006
+    { 22, 377, 2, 139, 189, 289, -107 }, // bird_b_idle_0007
+    { 21, 1806, 201, 138, 193, 288, -106 }, // bird_b_idle_0008
+    { 22, 376, 193, 134, 183, 286, -101 }, // bird_b_idle_0009
+    { 21, 1796, 600, 136, 192, 290, -107 }, // bird_b_idle_0010
+    { 21, 1671, 2, 140, 197, 291, -106 }, // bird_b_idle_0011
+    { 21, 1830, 396, 131, 192, 294, -109 }, // bird_b_idle_0012
+    { 21, 1823, 1768, 120, 191, 294, -111 }, // bird_b_idle_0013
+    { 21, 1239, 1247, 127, 201, 296, -113 }, // bird_b_idle_0014
     { 19, 1910, 1111, 133, 204, 297, -116 }, // bird_b_idle_0015
     { 12, 1098, 936, 133, 210, 300, -116 }, // bird_b_idle_0016
-    { 11, 187, 1989, 76, 54, -21, 16 }, // birdhouse_ph3_nurse_bird_spit_fx_0001
-    { 11, 2, 1989, 91, 53, -31, 1 }, // birdhouse_ph3_nurse_bird_spit_fx_0002
-    { 9, 925, 1974, 103, 54, -40, -10 }, // birdhouse_ph3_nurse_bird_spit_fx_0003
-    { 9, 1914, 1077, 120, 57, -48, -19 }, // birdhouse_ph3_nurse_bird_spit_fx_0004
-    { 8, 1035, 1956, 134, 58, -60, -26 }, // birdhouse_ph3_nurse_bird_spit_fx_0005
+    { 11, 91, 1989, 76, 54, -21, 16 }, // birdhouse_ph3_nurse_bird_spit_fx_0001
+    { 9, 1601, 1974, 91, 53, -31, 1 }, // birdhouse_ph3_nurse_bird_spit_fx_0002
+    { 8, 1933, 1986, 103, 54, -40, -10 }, // birdhouse_ph3_nurse_bird_spit_fx_0003
+    { 8, 1689, 1986, 120, 57, -48, -19 }, // birdhouse_ph3_nurse_bird_spit_fx_0004
+    { 8, 1035, 1986, 134, 58, -60, -26 }, // birdhouse_ph3_nurse_bird_spit_fx_0005
     { 3, 2, 1983, 152, 60, -68, -34 }, // birdhouse_ph3_nurse_bird_spit_fx_0006
     { 7, 162, 1979, 153, 66, -78, -39 }, // birdhouse_ph3_nurse_bird_spit_fx_0007
     { 7, 1211, 1972, 169, 69, -90, -44 }, // birdhouse_ph3_nurse_bird_spit_fx_0008
     { 0, 1396, 2035, 12, 9, -91, -13 }, // birdhouse_ph3_nurse_bird_spit_fx_0009
-    { 19, 1863, 1884, 183, 138, -16, 17 }, // birdhouse_ph3_heart_spit_fx_0001
-    { 20, 1178, 1896, 211, 150, -35, -6 }, // birdhouse_ph3_heart_spit_fx_0002
+    { 19, 1863, 1889, 183, 138, -16, 17 }, // birdhouse_ph3_heart_spit_fx_0001
+    { 20, 1654, 1896, 211, 150, -35, -6 }, // birdhouse_ph3_heart_spit_fx_0002
     { 6, 1447, 1905, 251, 137, -60, -27 }, // birdhouse_ph3_heart_spit_fx_0003
     { 14, 2, 1903, 274, 142, -77, -46 }, // birdhouse_ph3_heart_spit_fx_0004
     { 2, 1228, 1882, 300, 153, -103, -68 }, // birdhouse_ph3_heart_spit_fx_0005
@@ -1549,97 +1552,97 @@ static constexpr SpriteFrame frames[] = {
     { 13, 487, 1871, 352, 168, -177, -121 }, // birdhouse_ph3_heart_spit_fx_0009
     { 0, 366, 1950, 357, 95, -193, -82 }, // birdhouse_ph3_heart_spit_fx_0010
     { 1, 1266, 1965, 246, 59, -100, -59 }, // birdhouse_ph3_heart_spit_fx_0011
-    { 14, 1773, 1542, 72, 75, 106, -120 }, // birdhouse_ph3_heart_spit_fx_0012
-    { 22, 297, 672, 150, 161, -59, -80 }, // birdhouse_ph3_heart_main_0001
-    { 22, 449, 660, 154, 156, -62, -76 }, // birdhouse_ph3_heart_main_0002
-    { 22, 344, 517, 157, 141, -63, -70 }, // birdhouse_ph3_heart_main_0004
+    { 14, 1850, 1542, 72, 75, 106, -120 }, // birdhouse_ph3_heart_spit_fx_0012
+    { 22, 257, 544, 150, 161, -59, -80 }, // birdhouse_ph3_heart_main_0001
+    { 22, 1561, 350, 154, 156, -62, -76 }, // birdhouse_ph3_heart_main_0002
+    { 22, 947, 494, 157, 141, -63, -70 }, // birdhouse_ph3_heart_main_0004
     { 6, 553, 1913, 170, 132, -72, -67 }, // birdhouse_ph3_heart_main_0006
     { 6, 725, 1913, 169, 130, -73, -68 }, // birdhouse_ph3_heart_main_0007
     { 6, 553, 1913, 170, 132, -72, -67 }, // birdhouse_ph3_heart_main_0006
-    { 9, 1792, 691, 162, 135, -68, -69 }, // birdhouse_ph3_heart_main_0005
-    { 22, 2, 1682, 153, 150, -62, -75 }, // birdhouse_ph3_heart_main_0003
-    { 22, 449, 660, 154, 156, -62, -76 }, // birdhouse_ph3_heart_main_0002
+    { 20, 1418, 1910, 162, 135, -68, -69 }, // birdhouse_ph3_heart_main_0005
+    { 22, 163, 707, 153, 150, -62, -75 }, // birdhouse_ph3_heart_main_0003
+    { 22, 1561, 350, 154, 156, -62, -76 }, // birdhouse_ph3_heart_main_0002
     { 9, 1791, 1077, 121, 76, -66, -34 }, // birdhouse_ph3_heart_mouth_0001
     { 8, 1564, 1956, 123, 70, -66, -32 }, // birdhouse_ph3_heart_mouth_0002
     { 8, 1306, 1956, 129, 63, -69, -27 }, // birdhouse_ph3_heart_mouth_0004
-    { 8, 1171, 1956, 133, 55, -73, -24 }, // birdhouse_ph3_heart_mouth_0006
+    { 8, 1171, 1986, 133, 55, -73, -24 }, // birdhouse_ph3_heart_mouth_0006
     { 3, 754, 1983, 136, 54, -74, -23 }, // birdhouse_ph3_heart_mouth_0007
-    { 8, 1171, 1956, 133, 55, -73, -24 }, // birdhouse_ph3_heart_mouth_0006
-    { 8, 898, 1956, 135, 58, -72, -24 }, // birdhouse_ph3_heart_mouth_0005
+    { 8, 1171, 1986, 133, 55, -73, -24 }, // birdhouse_ph3_heart_mouth_0006
+    { 8, 898, 1986, 135, 58, -72, -24 }, // birdhouse_ph3_heart_mouth_0005
     { 8, 1437, 1956, 125, 68, -66, -29 }, // birdhouse_ph3_heart_mouth_0003
     { 8, 1564, 1956, 123, 70, -66, -32 }, // birdhouse_ph3_heart_mouth_0002
     { 0, 1918, 1973, 126, 51, -72, -22 }, // birdhouse_ph3_heart_mouth_attack_0001
     { 1, 865, 1997, 119, 49, -75, -22 }, // birdhouse_ph3_heart_mouth_attack_0002
-    { 9, 803, 1974, 120, 56, -80, -25 }, // birdhouse_ph3_heart_mouth_attack_0003
-    { 11, 1613, 707, 93, 78, -90, -40 }, // birdhouse_ph3_heart_mouth_attack_0004
-    { 9, 1629, 1974, 93, 72, -95, -33 }, // birdhouse_ph3_heart_mouth_attack_0005
-    { 8, 1689, 1956, 102, 72, -99, -33 }, // birdhouse_ph3_heart_mouth_attack_0006
+    { 8, 1811, 1986, 120, 56, -80, -25 }, // birdhouse_ph3_heart_mouth_attack_0003
+    { 9, 1914, 1077, 93, 78, -90, -40 }, // birdhouse_ph3_heart_mouth_attack_0004
+    { 9, 1506, 1974, 93, 72, -95, -33 }, // birdhouse_ph3_heart_mouth_attack_0005
+    { 9, 803, 1974, 102, 72, -99, -33 }, // birdhouse_ph3_heart_mouth_attack_0006
     { 11, 1710, 1950, 92, 73, -96, -33 }, // birdhouse_ph3_heart_mouth_attack_0007
-    { 9, 1030, 1974, 102, 69, -94, -31 }, // birdhouse_ph3_heart_mouth_attack_0008
+    { 9, 907, 1974, 102, 69, -94, -31 }, // birdhouse_ph3_heart_mouth_attack_0008
     { 12, 1904, 1964, 81, 64, -85, -29 }, // birdhouse_ph3_heart_mouth_attack_0009
     { 1, 1748, 1965, 110, 65, -76, -30 }, // birdhouse_ph3_heart_mouth_attack_0010
-    { 21, 185, 467, 185, 228, -92, -97 }, // egghead_idle_0001
-    { 21, 977, 635, 193, 213, -93, -99 }, // egghead_idle_0002
-    { 21, 595, 672, 179, 223, -95, -98 }, // egghead_idle_0003
-    { 21, 222, 217, 182, 228, -94, -96 }, // egghead_idle_0004
-    { 13, 1852, 1310, 187, 246, -98, -92 }, // egghead_idle_0005
-    { 2, 1831, 1790, 184, 254, -95, -93 }, // egghead_idle_0006
-    { 13, 1852, 1060, 181, 248, -94, -91 }, // egghead_idle_0007
-    { 20, 1839, 1281, 186, 233, -95, -93 }, // egghead_idle_0008
-    { 21, 421, 1116, 187, 225, -93, -94 }, // egghead_idle_0009
-    { 21, 1034, 1046, 192, 208, -96, -93 }, // egghead_idle_0010
-    { 21, 1172, 631, 172, 212, -90, -90 }, // egghead_idle_0011
-    { 21, 593, 203, 178, 223, -89, -92 }, // egghead_idle_0012
+    { 21, 2, 1127, 185, 228, -92, -97 }, // egghead_idle_0001
+    { 21, 1024, 1462, 193, 213, -93, -99 }, // egghead_idle_0002
+    { 21, 632, 603, 179, 223, -95, -98 }, // egghead_idle_0003
+    { 21, 2, 1357, 182, 228, -94, -96 }, // egghead_idle_0004
+    { 19, 1849, 1403, 187, 246, -98, -92 }, // egghead_idle_0005
+    { 8, 1794, 1001, 184, 254, -95, -93 }, // egghead_idle_0006
+    { 13, 1852, 1312, 181, 248, -94, -91 }, // egghead_idle_0007
+    { 21, 2, 2, 186, 233, -95, -93 }, // egghead_idle_0008
+    { 21, 415, 1780, 187, 225, -93, -94 }, // egghead_idle_0009
+    { 21, 1236, 1657, 192, 208, -96, -93 }, // egghead_idle_0010
+    { 21, 1122, 221, 172, 212, -90, -90 }, // egghead_idle_0011
+    { 21, 608, 1046, 178, 223, -89, -92 }, // egghead_idle_0012
     { 13, 1869, 605, 177, 250, -84, -93 }, // egghead_idle_0013
     { 5, 1798, 1396, 181, 263, -88, -96 }, // egghead_idle_0014
     { 7, 1796, 1307, 178, 258, -90, -96 }, // egghead_idle_0015
-    { 19, 1849, 1403, 185, 241, -91, -95 }, // egghead_idle_0016
-    { 21, 395, 1764, 161, 226, -69, -85 }, // egghead_turn_flipped_0001
-    { 21, 2, 1781, 163, 227, -82, -78 }, // egghead_turn_flipped_0002
-    { 21, 965, 1473, 163, 208, -81, -70 }, // egghead_turn_flipped_0003
+    { 20, 973, 1464, 185, 241, -91, -95 }, // egghead_idle_0016
+    { 21, 231, 1553, 161, 226, -69, -85 }, // egghead_turn_flipped_0001
+    { 20, 1881, 1441, 163, 227, -82, -78 }, // egghead_turn_flipped_0002
+    { 21, 1178, 659, 163, 208, -81, -70 }, // egghead_turn_flipped_0003
     { 15, 353, 1856, 182, 190, -98, -72 }, // egghead_turn_flipped_0004
-    { 21, 1514, 1649, 168, 192, -83, -83 }, // egghead_turn_flipped_0005
-    { 21, 1333, 1453, 167, 199, -87, -88 }, // egghead_turn_flipped_0006
+    { 21, 1702, 802, 168, 192, -83, -83 }, // egghead_turn_flipped_0005
+    { 21, 1389, 418, 167, 199, -87, -88 }, // egghead_turn_flipped_0006
     { 18, 1870, 1222, 168, 246, -80, -90 }, // egghead_shoot_0001
-    { 21, 2, 2, 177, 231, -85, -90 }, // egghead_shoot_0002
-    { 21, 767, 1750, 181, 219, -89, -90 }, // egghead_shoot_0003
-    { 21, 851, 1266, 210, 205, -115, -91 }, // egghead_shoot_0004
-    { 21, 187, 1552, 226, 210, -143, -89 }, // egghead_shoot_0005
-    { 20, 1445, 1658, 233, 217, -147, -88 }, // egghead_shoot_0006
-    { 20, 254, 1528, 239, 243, -146, -89 }, // egghead_shoot_0007
-    { 8, 1794, 1256, 237, 252, -148, -87 }, // egghead_shoot_0008
-    { 20, 267, 1276, 235, 250, -147, -88 }, // egghead_shoot_0009
-    { 20, 1597, 1043, 240, 239, -145, -89 }, // egghead_shoot_0010
-    { 20, 479, 1773, 242, 220, -148, -87 }, // egghead_shoot_0011
-    { 6, 1798, 791, 245, 200, -149, -88 }, // egghead_shoot_0012
-    { 8, 1793, 1510, 252, 218, -168, -93 }, // egghead_shoot_0013
-    { 21, 2, 467, 181, 230, -92, -97 }, // egghead_shoot_0014
-    { 12, 1868, 255, 178, 250, -89, -94 }, // egghead_shoot_0015
-    { 9, 1792, 437, 164, 252, -77, -93 }, // egghead_shoot_0016
-    { 12, 1868, 2, 168, 251, -80, -95 }, // egghead_shoot_0017
-    { 19, 1864, 1646, 175, 236, -83, -96 }, // egghead_shoot_0018
-    { 21, 2, 1552, 183, 227, -92, -98 }, // egghead_shoot_0019
-    { 21, 990, 416, 187, 213, -91, -98 }, // egghead_shoot_0020
-    { 21, 1800, 195, 182, 190, -92, -58 }, // egghead_death_0001
-    { 21, 231, 1116, 184, 204, -96, -51 }, // egghead_death_0002
+    { 21, 231, 195, 177, 231, -85, -90 }, // egghead_shoot_0002
+    { 21, 813, 569, 181, 219, -89, -90 }, // egghead_shoot_0003
+    { 21, 1273, 2, 210, 205, -115, -91 }, // egghead_shoot_0004
+    { 21, 234, 912, 226, 210, -143, -89 }, // egghead_shoot_0005
+    { 20, 1654, 1677, 233, 217, -147, -88 }, // egghead_shoot_0006
+    { 20, 461, 1750, 239, 243, -146, -89 }, // egghead_shoot_0007
+    { 8, 1793, 1512, 237, 252, -148, -87 }, // egghead_shoot_0008
+    { 20, 538, 1250, 235, 250, -147, -88 }, // egghead_shoot_0009
+    { 20, 1160, 1464, 240, 239, -145, -89 }, // egghead_shoot_0010
+    { 20, 729, 1502, 242, 220, -148, -87 }, // egghead_shoot_0011
+    { 7, 1796, 1567, 245, 200, -149, -88 }, // egghead_shoot_0012
+    { 8, 1793, 1766, 252, 218, -168, -93 }, // egghead_shoot_0013
+    { 21, 222, 680, 181, 230, -92, -97 }, // egghead_shoot_0014
+    { 13, 1852, 1060, 178, 250, -89, -94 }, // egghead_shoot_0015
+    { 12, 1868, 2, 164, 252, -77, -93 }, // egghead_shoot_0016
+    { 12, 1868, 256, 168, 251, -80, -95 }, // egghead_shoot_0017
+    { 19, 1864, 1651, 175, 236, -83, -96 }, // egghead_shoot_0018
+    { 21, 2, 1796, 183, 227, -92, -98 }, // egghead_shoot_0019
+    { 21, 996, 444, 187, 213, -91, -98 }, // egghead_shoot_0020
+    { 22, 2, 2, 182, 190, -92, -58 }, // egghead_death_0001
+    { 21, 1485, 2, 184, 204, -96, -51 }, // egghead_death_0002
     { 13, 1869, 857, 177, 201, -92, -42 }, // egghead_death_0003
-    { 21, 1684, 1599, 182, 191, -93, -34 }, // egghead_death_0004
-    { 21, 1728, 767, 186, 178, -96, -38 }, // egghead_death_0005
-    { 21, 1406, 203, 189, 173, -100, -44 }, // egghead_death_0006
+    { 21, 1823, 996, 182, 191, -93, -34 }, // egghead_death_0004
+    { 22, 518, 2, 186, 178, -96, -38 }, // egghead_death_0005
+    { 22, 186, 2, 189, 173, -100, -44 }, // egghead_death_0006
     { 13, 294, 1880, 187, 162, -94, -48 }, // egghead_death_0007
-    { 21, 1167, 1674, 169, 204, -85, -83 }, // egghead_death_0008
+    { 21, 1203, 869, 169, 204, -85, -83 }, // egghead_death_0008
     { 7, 1796, 525, 170, 259, -85, -133 }, // egghead_death_0009
     { 1, 1858, 366, 176, 281, -85, -128 }, // egghead_death_0010
     { 4, 1802, 273, 178, 268, -85, -128 }, // egghead_death_0011
-    { 21, 2, 1323, 189, 227, -93, -113 }, // egghead_death_0012
+    { 21, 189, 1127, 189, 227, -93, -113 }, // egghead_death_0012
     { 10, 959, 1944, 112, 100, -59, -50 }, // egghead_rotating_eggs_0002
     { 13, 979, 1943, 105, 101, -56, -49 }, // egghead_rotating_eggs_0003
     { 13, 1287, 1943, 97, 102, -51, -48 }, // egghead_rotating_eggs_0004
     { 13, 1187, 1943, 98, 102, -48, -48 }, // egghead_rotating_eggs_0005
     { 13, 1087, 1500, 100, 99, -48, -50 }, // egghead_rotating_eggs_0006
-    { 22, 969, 1655, 98, 107, -47, -56 }, // egghead_rotating_eggs_0007
-    { 21, 1946, 1428, 98, 114, -51, -60 }, // egghead_rotating_eggs_0008
-    { 22, 961, 1785, 108, 112, -54, -59 }, // egghead_rotating_eggs_0009
+    { 16, 950, 400, 98, 107, -47, -56 }, // egghead_rotating_eggs_0007
+    { 22, 1945, 737, 98, 114, -51, -60 }, // egghead_rotating_eggs_0008
+    { 22, 1107, 1137, 108, 112, -54, -59 }, // egghead_rotating_eggs_0009
     { 19, 2, 1941, 95, 105, -47, -57 }, // egghead_rotating_eggs_0010
     { 15, 1811, 977, 97, 101, -51, -55 }, // egghead_rotating_eggs_0011
     { 11, 1524, 1950, 96, 92, -50, -48 }, // egghead_rotating_eggs_0012
@@ -1647,15 +1650,15 @@ static constexpr SpriteFrame frames[] = {
     { 13, 984, 1500, 101, 99, -49, -50 }, // egghead_rotating_eggs_0014
     { 10, 1414, 1944, 110, 100, -52, -50 }, // egghead_rotating_eggs_0015
     { 10, 1073, 1944, 112, 98, -54, -51 }, // egghead_rotating_eggs_0016
-    { 22, 776, 1910, 115, 107, -55, -51 }, // egghead_rotating_eggs_0017
+    { 22, 798, 1038, 115, 107, -55, -51 }, // egghead_rotating_eggs_0017
     { 10, 1301, 1944, 111, 100, -52, -48 }, // egghead_rotating_eggs_0018
     { 16, 465, 1948, 100, 98, -47, -50 }, // egghead_rotating_eggs_0019
     { 16, 1953, 1799, 92, 97, -44, -51 }, // egghead_rotating_eggs_0020
     { 13, 1386, 1943, 101, 100, -49, -50 }, // egghead_rotating_eggs_0021
     { 13, 1086, 1943, 99, 103, -49, -50 }, // egghead_rotating_eggs_0022
     { 9, 1949, 1934, 96, 111, -48, -54 }, // egghead_rotating_eggs_0023
-    { 16, 950, 394, 98, 117, -47, -56 }, // egghead_rotating_eggs_0024
-    { 22, 858, 1791, 101, 115, -53, -53 }, // egghead_rotating_eggs_0025
+    { 21, 1946, 147, 98, 117, -47, -56 }, // egghead_rotating_eggs_0024
+    { 21, 1945, 1887, 101, 115, -53, -53 }, // egghead_rotating_eggs_0025
     { 19, 99, 1941, 94, 105, -47, -50 }, // egghead_rotating_eggs_0026
     { 18, 1503, 1503, 96, 100, -46, -47 }, // egghead_rotating_eggs_0027
     { 11, 1329, 1950, 95, 96, -44, -45 }, // egghead_rotating_eggs_0028
@@ -1680,44 +1683,44 @@ static constexpr SpriteFrame frames[] = {
     { 3, 1803, 1721, 226, 81, -111, -37 }, // egghead_bullet_0006
     { 5, 900, 1943, 254, 86, -130, -39 }, // egghead_bullet_0007
     { 0, 1365, 1900, 166, 55, -113, -20 }, // egghead_bullet_0008
-    { 22, 883, 577, 128, 123, -63, -63 }, // egg_spin_a_0001
-    { 20, 1911, 1918, 134, 116, -68, -58 }, // egg_spin_a_0002
-    { 22, 442, 1563, 132, 116, -67, -58 }, // egg_spin_a_0003
-    { 22, 1066, 113, 123, 127, -63, -64 }, // egg_spin_a_0004
-    { 22, 279, 1757, 116, 134, -58, -66 }, // egg_spin_a_0005
-    { 22, 552, 1414, 116, 132, -58, -65 }, // egg_spin_a_0006
-    { 22, 670, 1293, 127, 123, -64, -60 }, // egg_spin_a_0007
-    { 22, 306, 1609, 134, 116, -66, -58 }, // egg_spin_a_0008
-    { 22, 397, 1862, 132, 116, -65, -58 }, // egg_spin_a_0009
-    { 22, 670, 1418, 123, 127, -60, -63 }, // egg_spin_a_0010
-    { 22, 279, 1893, 116, 134, -58, -68 }, // egg_spin_a_0011
-    { 22, 508, 1681, 115, 132, -58, -67 }, // egg_spin_a_0012
-    { 22, 744, 1547, 121, 120, -60, -60 }, // egg_spin_b_0001
-    { 20, 495, 1660, 134, 110, -68, -56 }, // egg_spin_b_0002
+    { 22, 1636, 1157, 128, 123, -63, -63 }, // egg_spin_a_0001
+    { 22, 1253, 875, 134, 116, -68, -58 }, // egg_spin_a_0002
+    { 22, 1668, 774, 132, 116, -67, -58 }, // egg_spin_a_0003
+    { 22, 1356, 1045, 123, 127, -63, -64 }, // egg_spin_a_0004
+    { 21, 1704, 1207, 116, 134, -58, -66 }, // egg_spin_a_0005
+    { 22, 2, 1127, 116, 132, -58, -65 }, // egg_spin_a_0006
+    { 22, 1895, 1280, 127, 123, -64, -60 }, // egg_spin_a_0007
+    { 22, 1087, 895, 134, 116, -66, -58 }, // egg_spin_a_0008
+    { 22, 1802, 886, 132, 116, -65, -58 }, // egg_spin_a_0009
+    { 22, 1481, 1159, 123, 127, -60, -63 }, // egg_spin_a_0010
+    { 22, 867, 902, 116, 134, -58, -68 }, // egg_spin_a_0011
+    { 22, 1668, 892, 115, 132, -58, -67 }, // egg_spin_a_0012
+    { 22, 1218, 1107, 121, 120, -60, -60 }, // egg_spin_b_0001
+    { 22, 662, 944, 134, 110, -68, -56 }, // egg_spin_b_0002
     { 10, 317, 1938, 132, 108, -66, -56 }, // egg_spin_b_0003
-    { 22, 795, 1418, 120, 120, -60, -61 }, // egg_spin_b_0004
-    { 22, 531, 1815, 111, 132, -55, -66 }, // egg_spin_b_0005
-    { 22, 644, 1801, 109, 131, -56, -66 }, // egg_spin_b_0006
-    { 22, 1013, 542, 120, 123, -61, -61 }, // egg_spin_b_0007
-    { 22, 1057, 2, 133, 109, -67, -55 }, // egg_spin_b_0008
+    { 22, 1341, 1174, 120, 120, -60, -61 }, // egg_spin_b_0004
+    { 22, 1534, 894, 111, 132, -55, -66 }, // egg_spin_b_0005
+    { 22, 1936, 886, 109, 131, -56, -66 }, // egg_spin_b_0006
+    { 22, 985, 1013, 120, 123, -61, -61 }, // egg_spin_b_0007
+    { 22, 282, 1002, 133, 109, -67, -55 }, // egg_spin_b_0008
     { 10, 451, 1938, 131, 108, -66, -53 }, // egg_spin_b_0009
-    { 22, 744, 1669, 120, 120, -61, -60 }, // egg_spin_b_0010
-    { 20, 1670, 1518, 110, 134, -56, -68 }, // egg_spin_b_0011
-    { 22, 397, 1727, 109, 133, -54, -66 }, // egg_spin_b_0012
-    { 22, 937, 413, 127, 127, -64, -65 }, // egg_spin_c_0001
-    { 22, 434, 1428, 116, 133, -57, -67 }, // egg_spin_c_0002
-    { 22, 553, 1162, 110, 130, -56, -68 }, // egg_spin_c_0003
-    { 22, 665, 1162, 127, 129, -63, -66 }, // egg_spin_c_0004
-    { 22, 576, 1548, 131, 118, -65, -59 }, // egg_spin_c_0005
-    { 22, 553, 1048, 131, 112, -62, -58 }, // egg_spin_c_0006
-    { 22, 1056, 254, 127, 127, -63, -64 }, // egg_spin_c_0007
-    { 22, 625, 1668, 117, 131, -59, -65 }, // egg_spin_c_0008
+    { 22, 1463, 1288, 120, 120, -61, -60 }, // egg_spin_b_0010
+    { 22, 1936, 346, 110, 134, -56, -68 }, // egg_spin_b_0011
+    { 22, 130, 1004, 109, 133, -54, -66 }, // egg_spin_b_0012
+    { 22, 1899, 1151, 127, 127, -64, -65 }, // egg_spin_c_0001
+    { 22, 445, 962, 116, 133, -57, -67 }, // egg_spin_c_0002
+    { 22, 1917, 1019, 110, 130, -56, -68 }, // egg_spin_c_0003
+    { 22, 1647, 1026, 127, 129, -63, -66 }, // egg_spin_c_0004
+    { 22, 2, 567, 131, 118, -65, -59 }, // egg_spin_c_0005
+    { 22, 1223, 993, 131, 112, -62, -58 }, // egg_spin_c_0006
+    { 22, 1766, 1249, 127, 127, -63, -64 }, // egg_spin_c_0007
+    { 22, 1389, 912, 117, 131, -59, -65 }, // egg_spin_c_0008
     { 0, 1374, 797, 111, 134, -55, -64 }, // egg_spin_c_0009
-    { 22, 687, 925, 126, 129, -63, -65 }, // egg_spin_c_0010
-    { 22, 466, 1294, 132, 118, -66, -61 }, // egg_spin_c_0011
-    { 22, 644, 1934, 130, 112, -68, -56 }, // egg_spin_c_0012
+    { 22, 1508, 1028, 126, 129, -63, -65 }, // egg_spin_c_0010
+    { 22, 1534, 774, 132, 118, -66, -61 }, // egg_spin_c_0011
+    { 22, 1785, 1004, 130, 112, -68, -56 }, // egg_spin_c_0012
     { 18, 1920, 394, 124, 113, -69, -61 }, // egg_death_0001
-    { 21, 776, 416, 212, 217, -110, -121 }, // egg_death_0002
+    { 21, 908, 225, 212, 217, -110, -121 }, // egg_death_0002
     { 19, 2, 1402, 309, 327, -159, -180 }, // egg_death_0003
     { 14, 1669, 1640, 363, 392, -180, -208 }, // egg_death_0004
     { 16, 1582, 2, 436, 458, -219, -257 }, // egg_death_0005
@@ -1732,26 +1735,26 @@ static constexpr SpriteFrame frames[] = {
     { 19, 313, 1402, 319, 323, -161, -182 }, // egg_death_0014
     { 19, 335, 795, 329, 319, -168, -191 }, // egg_death_0015
     { 19, 1014, 865, 297, 295, -168, -169 }, // egg_death_0016
-    { 14, 1847, 1542, 73, 65, -42, -32 }, // egg_piece_a_0001
-    { 11, 1977, 1731, 68, 67, -38, -31 }, // egg_piece_a_0002
-    { 11, 1977, 1590, 69, 68, -38, -33 }, // egg_piece_a_0003
+    { 14, 1924, 1542, 73, 65, -42, -32 }, // egg_piece_a_0001
+    { 11, 1977, 1580, 68, 67, -38, -31 }, // egg_piece_a_0002
+    { 11, 1977, 1510, 69, 68, -38, -33 }, // egg_piece_a_0003
     { 11, 1188, 1977, 81, 65, -46, -31 }, // egg_piece_b_0001
     { 8, 1966, 923, 80, 66, -48, -34 }, // egg_piece_b_0002
     { 11, 938, 1977, 82, 67, -48, -33 }, // egg_piece_b_0003
-    { 13, 1489, 1943, 62, 60, -32, -30 }, // egg_piece_c_0001
-    { 15, 537, 1959, 60, 61, -31, -28 }, // egg_piece_c_0002
-    { 15, 599, 1959, 60, 60, -33, -31 }, // egg_piece_c_0003
+    { 11, 1977, 1755, 62, 60, -32, -30 }, // egg_piece_c_0001
+    { 11, 1977, 1817, 60, 61, -31, -28 }, // egg_piece_c_0002
+    { 13, 1489, 1943, 60, 60, -33, -31 }, // egg_piece_c_0003
     { 11, 1426, 1950, 96, 95, -39, -36 }, // birdhouse_cannon_dust_0001
-    { 21, 1209, 2, 164, 202, -81, -127 }, // birdhouse_cannon_dust_0002
-    { 20, 1206, 1660, 237, 234, -109, -129 }, // birdhouse_cannon_dust_0003
-    { 20, 849, 494, 272, 270, -127, -144 }, // birdhouse_cannon_dust_0004
-    { 20, 1691, 533, 270, 264, -126, -145 }, // birdhouse_cannon_dust_0005
+    { 21, 1457, 1843, 164, 202, -81, -127 }, // birdhouse_cannon_dust_0002
+    { 20, 1642, 1441, 237, 234, -109, -129 }, // birdhouse_cannon_dust_0003
+    { 20, 567, 719, 272, 270, -127, -144 }, // birdhouse_cannon_dust_0004
+    { 20, 1123, 737, 270, 264, -126, -145 }, // birdhouse_cannon_dust_0005
     { 20, 286, 479, 279, 274, -131, -148 }, // birdhouse_cannon_dust_0006
-    { 20, 1104, 909, 260, 262, -130, -129 }, // birdhouse_cannon_dust_0007
+    { 20, 1395, 987, 260, 262, -130, -129 }, // birdhouse_cannon_dust_0007
     { 14, 1773, 1118, 272, 278, -143, -136 }, // birdhouse_cannon_dust_0008
     { 20, 569, 438, 278, 279, -145, -140 }, // birdhouse_cannon_dust_0009
-    { 20, 1709, 2, 273, 268, -139, -133 }, // birdhouse_cannon_dust_0010
-    { 20, 841, 766, 261, 266, -129, -133 }, // birdhouse_cannon_dust_0011
+    { 20, 1709, 220, 273, 268, -139, -133 }, // birdhouse_cannon_dust_0010
+    { 20, 275, 1006, 261, 266, -129, -133 }, // birdhouse_cannon_dust_0011
     { 9, 1789, 1166, 257, 238, -127, -130 }, // birdhouse_cannon_dust_0012
     { 2, 156, 2010, 151, 35, -69, -12 }, // bird_mad_flap_feather_0001
     { 3, 460, 1983, 147, 42, -67, -17 }, // bird_mad_flap_feather_0002
@@ -1761,21 +1764,21 @@ static constexpr SpriteFrame frames[] = {
     { 3, 308, 1983, 150, 40, -69, -17 }, // bird_mad_flap_feather_0006
     { 1, 707, 1997, 156, 41, -74, -17 }, // bird_mad_flap_feather_0007
     { 3, 1750, 1996, 154, 37, -70, -13 }, // bird_mad_flap_feather_0008
-    { 20, 1755, 1918, 154, 113, -93, -68 }, // flappy_bird_fly_0001
+    { 20, 2, 1933, 154, 113, -93, -68 }, // flappy_bird_fly_0001
     { 16, 2, 1935, 155, 110, -92, -72 }, // flappy_bird_fly_0002
     { 9, 163, 1925, 158, 110, -95, -77 }, // flappy_bird_fly_0003
     { 9, 323, 1925, 158, 108, -95, -82 }, // flappy_bird_fly_0004
     { 9, 1786, 1934, 161, 105, -97, -87 }, // flappy_bird_fly_0005
     { 8, 1795, 335, 163, 107, -95, -97 }, // flappy_bird_fly_0006
     { 9, 483, 1925, 158, 108, -95, -103 }, // flappy_bird_fly_0007
-    { 20, 1514, 1518, 154, 112, -92, -113 }, // flappy_bird_fly_0008
+    { 20, 1090, 1927, 154, 112, -92, -113 }, // flappy_bird_fly_0008
     { 16, 159, 1935, 153, 109, -92, -108 }, // flappy_bird_fly_0009
     { 17, 1579, 1935, 148, 110, -91, -106 }, // flappy_bird_fly_0010
-    { 22, 907, 2, 148, 112, -88, -101 }, // flappy_bird_fly_0011
-    { 22, 285, 1495, 147, 112, -89, -97 }, // flappy_bird_fly_0012
-    { 22, 157, 1642, 147, 113, -90, -92 }, // flappy_bird_fly_0013
-    { 22, 2, 1834, 148, 112, -89, -86 }, // flappy_bird_fly_0014
-    { 22, 660, 478, 149, 114, -89, -79 }, // flappy_bird_fly_0015
+    { 22, 1518, 660, 148, 112, -88, -101 }, // flappy_bird_fly_0011
+    { 22, 1104, 781, 147, 112, -89, -97 }, // flappy_bird_fly_0012
+    { 22, 1254, 760, 147, 113, -90, -92 }, // flappy_bird_fly_0013
+    { 22, 1668, 660, 148, 112, -89, -86 }, // flappy_bird_fly_0014
+    { 22, 1848, 506, 149, 114, -89, -79 }, // flappy_bird_fly_0015
     { 19, 823, 999, 154, 114, -91, -73 }, // flappy_bird_fly_0016
     { 16, 1882, 1914, 156, 113, -95, -68 }, // flappy_bird_fly_pink_0001
     { 19, 666, 999, 155, 112, -92, -66 }, // flappy_bird_fly_pink_0002
@@ -1784,134 +1787,134 @@ static constexpr SpriteFrame frames[] = {
     { 9, 2, 1925, 159, 105, -95, -62 }, // flappy_bird_fly_pink_0005
     { 8, 737, 1937, 159, 108, -95, -65 }, // flappy_bird_fly_pink_0006
     { 9, 643, 1925, 158, 107, -94, -65 }, // flappy_bird_fly_pink_0007
-    { 22, 130, 1526, 153, 114, -89, -69 }, // flappy_bird_fly_pink_0008
+    { 20, 1246, 1927, 153, 114, -89, -69 }, // flappy_bird_fly_pink_0008
     { 10, 162, 1938, 153, 108, -92, -70 }, // flappy_bird_fly_pink_0009
     { 17, 1729, 1935, 146, 110, -89, -73 }, // flappy_bird_fly_pink_0010
     { 16, 314, 1935, 149, 111, -89, -73 }, // flappy_bird_fly_pink_0011
-    { 22, 539, 934, 146, 112, -88, -75 }, // flappy_bird_fly_pink_0012
-    { 22, 778, 317, 148, 113, -90, -75 }, // flappy_bird_fly_pink_0013
-    { 22, 317, 1314, 147, 112, -89, -75 }, // flappy_bird_fly_pink_0014
-    { 22, 785, 158, 148, 113, -88, -73 }, // flappy_bird_fly_pink_0015
-    { 20, 1599, 1918, 154, 114, -91, -73 }, // flappy_bird_fly_pink_0016
-    { 22, 520, 818, 150, 114, -90, -68 }, // flappy_bird_fly_pink_0017
-    { 22, 174, 672, 121, 162, -57, -103 }, // flappy_bird_death_0001
-    { 22, 147, 180, 167, 173, -82, -83 }, // flappy_bird_death_0002
-    { 21, 992, 2, 215, 217, -112, -111 }, // flappy_bird_death_0003
-    { 20, 1417, 279, 272, 271, -139, -144 }, // flappy_bird_death_0004
+    { 22, 828, 190, 146, 112, -88, -75 }, // flappy_bird_fly_pink_0012
+    { 22, 1848, 622, 148, 113, -90, -75 }, // flappy_bird_fly_pink_0013
+    { 22, 938, 788, 147, 112, -89, -75 }, // flappy_bird_fly_pink_0014
+    { 22, 1104, 666, 148, 113, -88, -73 }, // flappy_bird_fly_pink_0015
+    { 20, 934, 1927, 154, 114, -91, -73 }, // flappy_bird_fly_pink_0016
+    { 22, 1367, 509, 150, 114, -90, -68 }, // flappy_bird_fly_pink_0017
+    { 22, 484, 536, 121, 162, -57, -103 }, // flappy_bird_death_0001
+    { 22, 1597, 2, 167, 173, -82, -83 }, // flappy_bird_death_0002
+    { 21, 986, 1050, 215, 217, -112, -111 }, // flappy_bird_death_0003
+    { 20, 1141, 464, 272, 271, -139, -144 }, // flappy_bird_death_0004
     { 19, 2, 1080, 327, 320, -163, -172 }, // flappy_bird_death_0005
     { 19, 1422, 195, 337, 330, -167, -178 }, // flappy_bird_death_0006
     { 19, 715, 347, 331, 323, -165, -174 }, // flappy_bird_death_0007
     { 19, 350, 471, 331, 322, -163, -172 }, // flappy_bird_death_0008
-    { 21, 1063, 1256, 202, 207, -108, -97 }, // flappy_bird_death_0009
-    { 21, 1203, 221, 201, 170, -108, -95 }, // flappy_bird_death_0010
-    { 22, 316, 176, 167, 171, -90, -93 }, // flappy_bird_death_0011
-    { 22, 260, 836, 120, 162, -56, -103 }, // flappy_bird_death_pink_0001
-    { 22, 2, 535, 169, 173, -84, -83 }, // flappy_bird_death_pink_0002
-    { 21, 950, 1750, 215, 217, -112, -111 }, // flappy_bird_death_pink_0003
-    { 20, 1141, 434, 272, 271, -139, -144 }, // flappy_bird_death_pink_0004
+    { 21, 1185, 435, 202, 207, -108, -97 }, // flappy_bird_death_0009
+    { 21, 1203, 1075, 201, 170, -108, -95 }, // flappy_bird_death_0010
+    { 22, 1426, 177, 167, 171, -90, -93 }, // flappy_bird_death_0011
+    { 22, 135, 534, 120, 162, -56, -103 }, // flappy_bird_death_pink_0001
+    { 22, 1426, 2, 169, 173, -84, -83 }, // flappy_bird_death_pink_0002
+    { 21, 807, 1462, 215, 217, -112, -111 }, // flappy_bird_death_pink_0003
+    { 20, 849, 494, 272, 271, -139, -144 }, // flappy_bird_death_pink_0004
     { 19, 1048, 543, 330, 320, -163, -172 }, // flappy_bird_death_pink_0005
     { 19, 1077, 212, 334, 329, -165, -178 }, // flappy_bird_death_pink_0006
     { 19, 1413, 527, 330, 325, -164, -176 }, // flappy_bird_death_pink_0007
     { 19, 683, 672, 329, 325, -163, -173 }, // flappy_bird_death_pink_0008
-    { 21, 1130, 1465, 201, 207, -107, -97 }, // flappy_bird_death_pink_0009
+    { 21, 1296, 209, 201, 207, -107, -97 }, // flappy_bird_death_pink_0009
     { 18, 802, 1282, 199, 170, -108, -93 }, // flappy_bird_death_pink_0010
-    { 22, 442, 2, 167, 171, -90, -94 }, // flappy_bird_death_pink_0011
+    { 22, 1595, 177, 167, 171, -90, -94 }, // flappy_bird_death_pink_0011
     { 6, 2010, 331, 34, 64, -16, -34 }, // birdhouse_ph3_nurse_bird_pill_whole_0001
     { 7, 2003, 2, 39, 67, -19, -34 }, // birdhouse_ph3_nurse_bird_pill_whole_0002
-    { 7, 1999, 1960, 47, 63, -22, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_0003
-    { 15, 661, 1959, 54, 60, -26, -32 }, // birdhouse_ph3_nurse_bird_pill_whole_0004
-    { 16, 1969, 1214, 57, 57, -28, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_0005
-    { 15, 1005, 1959, 59, 53, -30, -30 }, // birdhouse_ph3_nurse_bird_pill_whole_0006
+    { 7, 1999, 1969, 47, 63, -22, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_0003
+    { 12, 1987, 1964, 54, 60, -26, -32 }, // birdhouse_ph3_nurse_bird_pill_whole_0004
+    { 16, 1969, 1096, 57, 57, -28, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_0005
+    { 15, 843, 1959, 59, 53, -30, -30 }, // birdhouse_ph3_nurse_bird_pill_whole_0006
     { 5, 1794, 1999, 66, 47, -31, -26 }, // birdhouse_ph3_nurse_bird_pill_whole_0007
-    { 6, 1798, 993, 65, 39, -31, -23 }, // birdhouse_ph3_nurse_bird_pill_whole_0008
+    { 6, 1798, 995, 65, 39, -31, -23 }, // birdhouse_ph3_nurse_bird_pill_whole_0008
     { 2, 461, 2010, 65, 36, -33, -20 }, // birdhouse_ph3_nurse_bird_pill_whole_0009
-    { 9, 1956, 790, 61, 37, -33, -21 }, // birdhouse_ph3_nurse_bird_pill_whole_0010
-    { 12, 374, 1994, 59, 41, -30, -22 }, // birdhouse_ph3_nurse_bird_pill_whole_0011
-    { 11, 585, 1989, 61, 51, -31, -28 }, // birdhouse_ph3_nurse_bird_pill_whole_0012
-    { 16, 1969, 1332, 57, 56, -27, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_0013
-    { 15, 888, 1959, 54, 59, -27, -31 }, // birdhouse_ph3_nurse_bird_pill_whole_0014
-    { 11, 1996, 2, 47, 63, -23, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_0015
+    { 11, 613, 1989, 61, 37, -33, -21 }, // birdhouse_ph3_nurse_bird_pill_whole_0010
+    { 12, 248, 1994, 59, 41, -30, -22 }, // birdhouse_ph3_nurse_bird_pill_whole_0011
+    { 11, 424, 1989, 61, 51, -31, -28 }, // birdhouse_ph3_nurse_bird_pill_whole_0012
+    { 16, 1969, 1214, 57, 56, -27, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_0013
+    { 15, 726, 1959, 54, 59, -27, -31 }, // birdhouse_ph3_nurse_bird_pill_whole_0014
+    { 11, 1996, 67, 47, 63, -23, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_0015
     { 9, 2007, 1406, 38, 63, -20, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_0016
-    { 7, 1999, 1894, 33, 64, -16, -34 }, // birdhouse_ph3_nurse_bird_pill_whole_0017
+    { 7, 1999, 1903, 33, 64, -16, -34 }, // birdhouse_ph3_nurse_bird_pill_whole_0017
     { 7, 2003, 140, 40, 65, -20, -34 }, // birdhouse_ph3_nurse_bird_pill_whole_0018
-    { 9, 1724, 1974, 48, 63, -22, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_0019
-    { 12, 1987, 1964, 53, 61, -26, -32 }, // birdhouse_ph3_nurse_bird_pill_whole_0020
-    { 16, 1969, 1041, 58, 57, -28, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_0021
-    { 12, 128, 1994, 60, 52, -30, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_0022
+    { 11, 1996, 2, 48, 63, -22, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_0019
+    { 11, 1977, 1880, 53, 61, -26, -32 }, // birdhouse_ph3_nurse_bird_pill_whole_0020
+    { 15, 958, 1959, 58, 57, -28, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_0021
+    { 12, 2, 1994, 60, 52, -30, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_0022
     { 5, 1862, 1999, 66, 47, -31, -26 }, // birdhouse_ph3_nurse_bird_pill_whole_0023
-    { 6, 1865, 993, 65, 39, -31, -23 }, // birdhouse_ph3_nurse_bird_pill_whole_0024
+    { 6, 1865, 995, 65, 39, -31, -23 }, // birdhouse_ph3_nurse_bird_pill_whole_0024
     { 2, 528, 2010, 65, 36, -33, -20 }, // birdhouse_ph3_nurse_bird_pill_whole_0025
     { 4, 1982, 503, 64, 37, -33, -21 }, // birdhouse_ph3_nurse_bird_pill_whole_0026
-    { 6, 1932, 993, 64, 41, -32, -22 }, // birdhouse_ph3_nurse_bird_pill_whole_0027
-    { 12, 2, 1994, 61, 51, -31, -28 }, // birdhouse_ph3_nurse_bird_pill_whole_0028
-    { 16, 652, 1963, 57, 56, -27, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_0029
-    { 15, 1066, 1959, 52, 59, -27, -31 }, // birdhouse_ph3_nurse_bird_pill_whole_0030
-    { 11, 1996, 67, 47, 63, -23, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_0031
+    { 7, 1982, 1236, 64, 41, -32, -22 }, // birdhouse_ph3_nurse_bird_pill_whole_0027
+    { 11, 487, 1989, 61, 51, -31, -28 }, // birdhouse_ph3_nurse_bird_pill_whole_0028
+    { 16, 1969, 1272, 57, 56, -27, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_0029
+    { 15, 904, 1959, 52, 59, -27, -31 }, // birdhouse_ph3_nurse_bird_pill_whole_0030
+    { 11, 1996, 132, 47, 63, -23, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_0031
     { 11, 1271, 1977, 40, 63, -19, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_0032
     { 6, 2010, 265, 35, 64, -16, -34 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0001
     { 7, 2003, 71, 39, 67, -19, -34 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0002
     { 11, 1996, 392, 47, 61, -22, -31 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0003
-    { 15, 717, 1959, 54, 60, -26, -32 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0004
-    { 16, 1969, 1273, 57, 57, -28, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0005
-    { 11, 330, 1989, 62, 52, -30, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0006
+    { 14, 505, 1903, 54, 60, -26, -32 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0004
+    { 16, 1969, 1155, 57, 57, -28, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0005
+    { 11, 169, 1989, 62, 52, -30, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0006
     { 5, 1930, 1999, 66, 47, -31, -26 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0007
-    { 11, 1977, 1908, 63, 39, -29, -23 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0008
+    { 6, 1932, 995, 63, 39, -29, -23 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0008
     { 2, 595, 2010, 65, 36, -33, -20 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0009
     { 2, 729, 2010, 64, 36, -33, -20 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0010
-    { 11, 1977, 1865, 63, 41, -31, -22 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0011
-    { 12, 65, 1994, 61, 51, -31, -28 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0012
-    { 15, 827, 1959, 59, 56, -29, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0013
-    { 12, 1868, 507, 51, 59, -27, -31 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0014
-    { 11, 1996, 132, 47, 63, -23, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0015
-    { 11, 2000, 327, 37, 63, -19, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0016
+    { 9, 803, 1925, 63, 41, -31, -22 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0011
+    { 11, 550, 1989, 61, 51, -31, -28 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0012
+    { 15, 665, 1959, 59, 56, -29, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0013
+    { 12, 1868, 509, 51, 59, -27, -31 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0014
+    { 11, 1996, 197, 47, 63, -23, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0015
+    { 9, 2009, 1077, 37, 63, -19, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0016
     { 6, 2010, 397, 34, 64, -16, -34 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0017
-    { 7, 1999, 1827, 39, 65, -19, -34 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0018
-    { 11, 1996, 197, 47, 63, -22, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0019
-    { 15, 773, 1959, 52, 60, -25, -32 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0020
-    { 16, 1969, 1100, 58, 57, -28, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0021
-    { 11, 394, 1989, 62, 52, -30, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0022
-    { 9, 803, 1925, 66, 47, -31, -26 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0023
-    { 11, 265, 1989, 63, 39, -31, -23 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0024
+    { 7, 1999, 1836, 39, 65, -19, -34 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0018
+    { 11, 1996, 262, 47, 63, -22, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0019
+    { 15, 611, 1959, 52, 60, -25, -32 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0020
+    { 15, 1018, 1959, 58, 57, -28, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0021
+    { 11, 233, 1989, 62, 52, -30, -29 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0022
+    { 8, 1980, 1142, 66, 47, -31, -26 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0023
+    { 11, 1977, 1714, 63, 39, -31, -23 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0024
     { 2, 662, 2010, 65, 36, -33, -20 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0025
     { 2, 795, 2010, 64, 36, -33, -20 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0026
-    { 7, 1982, 1236, 64, 41, -32, -22 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0027
-    { 11, 458, 1989, 62, 51, -32, -28 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0028
-    { 15, 944, 1959, 59, 54, -29, -27 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0029
-    { 12, 1868, 568, 51, 59, -27, -31 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0030
-    { 7, 1999, 1760, 47, 65, -23, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0031
-    { 11, 2000, 262, 38, 63, -20, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0032
-    { 11, 2000, 529, 34, 45, -17, -22 }, // birdhouse_ph3_nurse_bird_pill_piece_yellow_0001
-    { 11, 2000, 1044, 39, 42, -23, -21 }, // birdhouse_ph3_nurse_bird_pill_piece_yellow_0002
-    { 11, 2000, 623, 44, 34, -24, -16 }, // birdhouse_ph3_nurse_bird_pill_piece_yellow_0003
-    { 13, 1489, 2005, 38, 40, -22, -17 }, // birdhouse_ph3_nurse_bird_pill_piece_yellow_0004
-    { 11, 2000, 1132, 35, 42, -19, -18 }, // birdhouse_ph3_nurse_bird_pill_piece_yellow_0005
-    { 11, 2000, 828, 42, 41, -19, -18 }, // birdhouse_ph3_nurse_bird_pill_piece_yellow_0006
-    { 12, 765, 695, 38, 35, -19, -17 }, // birdhouse_ph3_nurse_bird_pill_piece_yellow_0007
-    { 12, 495, 1994, 39, 40, -17, -21 }, // birdhouse_ph3_nurse_bird_pill_piece_yellow_0008
-    { 11, 2000, 576, 34, 45, -17, -22 }, // birdhouse_ph3_nurse_bird_pill_piece_blue_0001
-    { 11, 2000, 695, 43, 42, -24, -21 }, // birdhouse_ph3_nurse_bird_pill_piece_blue_0002
+    { 8, 1980, 1191, 64, 41, -32, -22 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0027
+    { 11, 297, 1989, 62, 51, -32, -28 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0028
+    { 15, 782, 1959, 59, 54, -29, -27 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0029
+    { 12, 1868, 570, 51, 59, -27, -31 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0030
+    { 7, 1999, 1769, 47, 65, -23, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0031
+    { 11, 2000, 327, 38, 63, -20, -33 }, // birdhouse_ph3_nurse_bird_pill_whole_pink_0032
+    { 11, 2000, 689, 34, 45, -17, -22 }, // birdhouse_ph3_nurse_bird_pill_piece_yellow_0001
+    { 11, 2000, 1204, 39, 42, -23, -21 }, // birdhouse_ph3_nurse_bird_pill_piece_yellow_0002
+    { 11, 2000, 783, 44, 34, -24, -16 }, // birdhouse_ph3_nurse_bird_pill_piece_yellow_0003
+    { 12, 646, 1994, 38, 40, -22, -17 }, // birdhouse_ph3_nurse_bird_pill_piece_yellow_0004
+    { 12, 1868, 631, 35, 42, -19, -18 }, // birdhouse_ph3_nurse_bird_pill_piece_yellow_0005
+    { 11, 2000, 988, 42, 41, -19, -18 }, // birdhouse_ph3_nurse_bird_pill_piece_yellow_0006
+    { 12, 896, 695, 38, 35, -19, -17 }, // birdhouse_ph3_nurse_bird_pill_piece_yellow_0007
+    { 12, 441, 1994, 39, 40, -17, -21 }, // birdhouse_ph3_nurse_bird_pill_piece_yellow_0008
+    { 11, 2000, 736, 34, 45, -17, -22 }, // birdhouse_ph3_nurse_bird_pill_piece_blue_0001
+    { 11, 2000, 855, 43, 42, -24, -21 }, // birdhouse_ph3_nurse_bird_pill_piece_blue_0002
     { 2, 861, 2010, 41, 34, -23, -16 }, // birdhouse_ph3_nurse_bird_pill_piece_blue_0003
-    { 12, 536, 1994, 39, 40, -23, -17 }, // birdhouse_ph3_nurse_bird_pill_piece_blue_0004
-    { 13, 1852, 1558, 35, 40, -19, -18 }, // birdhouse_ph3_nurse_bird_pill_piece_blue_0005
-    { 11, 2000, 871, 42, 41, -19, -18 }, // birdhouse_ph3_nurse_bird_pill_piece_blue_0006
-    { 11, 2000, 1176, 42, 35, -20, -17 }, // birdhouse_ph3_nurse_bird_pill_piece_blue_0007
-    { 12, 644, 695, 40, 39, -18, -20 }, // birdhouse_ph3_nurse_bird_pill_piece_blue_0008
+    { 12, 482, 1994, 39, 40, -23, -17 }, // birdhouse_ph3_nurse_bird_pill_piece_blue_0004
+    { 13, 2000, 2, 35, 40, -19, -18 }, // birdhouse_ph3_nurse_bird_pill_piece_blue_0005
+    { 11, 2000, 1031, 42, 41, -19, -18 }, // birdhouse_ph3_nurse_bird_pill_piece_blue_0006
+    { 12, 644, 695, 42, 35, -20, -17 }, // birdhouse_ph3_nurse_bird_pill_piece_blue_0007
+    { 12, 775, 695, 40, 39, -18, -20 }, // birdhouse_ph3_nurse_bird_pill_piece_blue_0008
     { 6, 2010, 463, 36, 45, -17, -22 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_light_0001
-    { 11, 2000, 1088, 39, 42, -23, -21 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_light_0002
-    { 11, 2000, 1213, 42, 34, -23, -16 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_light_0003
-    { 11, 2000, 914, 41, 42, -23, -17 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_light_0004
-    { 13, 1889, 1558, 35, 40, -19, -18 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_light_0005
-    { 11, 2000, 958, 42, 41, -19, -18 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_light_0006
-    { 12, 686, 695, 38, 37, -19, -17 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_light_0007
-    { 12, 577, 1994, 39, 40, -17, -21 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_light_0008
+    { 11, 2000, 1248, 39, 42, -23, -21 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_light_0002
+    { 12, 688, 695, 42, 34, -23, -16 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_light_0003
+    { 11, 2000, 1074, 41, 42, -23, -17 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_light_0004
+    { 13, 2000, 44, 35, 40, -19, -18 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_light_0005
+    { 11, 2000, 1118, 42, 41, -19, -18 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_light_0006
+    { 12, 817, 695, 38, 37, -19, -17 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_light_0007
+    { 12, 523, 1994, 39, 40, -17, -21 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_light_0008
     { 3, 2011, 1996, 35, 45, -17, -22 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_dark_0001
-    { 11, 2000, 739, 43, 42, -24, -21 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_dark_0002
-    { 11, 2000, 659, 44, 34, -23, -16 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_dark_0003
-    { 12, 618, 1994, 39, 40, -22, -17 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_dark_0004
-    { 13, 1926, 1558, 35, 40, -19, -18 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_dark_0005
-    { 11, 2000, 1001, 42, 41, -19, -18 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_dark_0006
-    { 12, 805, 695, 38, 35, -19, -17 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_dark_0007
-    { 12, 659, 1994, 39, 40, -17, -21 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_dark_0008
+    { 11, 2000, 899, 43, 42, -24, -21 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_dark_0002
+    { 11, 2000, 819, 44, 34, -23, -16 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_dark_0003
+    { 12, 564, 1994, 39, 40, -22, -17 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_dark_0004
+    { 13, 2000, 86, 35, 40, -19, -18 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_dark_0005
+    { 11, 2000, 1161, 42, 41, -19, -18 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_dark_0006
+    { 12, 936, 695, 38, 35, -19, -17 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_dark_0007
+    { 12, 605, 1994, 39, 40, -17, -21 }, // birdhouse_ph3_nurse_bird_pill_piece_pink_dark_0008
     { 4, 1982, 350, 44, 75, -24, -39 }, // garbage_apple_0001
     { 1, 1982, 1794, 45, 78, -22, -40 }, // garbage_apple_0002
     { 7, 1551, 1972, 40, 72, -20, -37 }, // garbage_apple_0003
@@ -1924,26 +1927,26 @@ static constexpr SpriteFrame frames[] = {
     { 1, 1982, 1512, 64, 92, -32, -46 }, // garbage_boot_0002
     { 1, 1982, 1322, 61, 93, -27, -47 }, // garbage_boot_0003
     { 11, 1883, 1950, 73, 85, -37, -44 }, // garbage_boot_0004
-    { 14, 1408, 1640, 77, 71, -39, -35 }, // garbage_boot_0005
+    { 14, 1482, 1640, 77, 71, -39, -35 }, // garbage_boot_0005
     { 14, 1800, 507, 80, 63, -40, -35 }, // garbage_boot_0006
     { 12, 1483, 1964, 83, 75, -41, -39 }, // garbage_boot_0007
     { 14, 1964, 507, 78, 79, -39, -37 }, // garbage_boot_0008
     { 7, 1968, 525, 73, 91, -35, -41 }, // garbage_boot_0009
     { 1, 1982, 1700, 62, 92, -33, -44 }, // garbage_boot_0010
     { 1, 1969, 1227, 66, 93, -34, -49 }, // garbage_boot_0011
-    { 14, 1254, 1640, 72, 83, -33, -44 }, // garbage_boot_0012
-    { 14, 1487, 1640, 76, 76, -35, -43 }, // garbage_boot_0013
+    { 14, 1328, 1640, 72, 83, -33, -44 }, // garbage_boot_0012
+    { 14, 1561, 1640, 76, 76, -35, -43 }, // garbage_boot_0013
     { 11, 1022, 1977, 81, 67, -41, -33 }, // garbage_boot_0014
     { 11, 853, 1977, 83, 68, -41, -29 }, // garbage_boot_0015
     { 12, 1568, 1964, 82, 76, -42, -39 }, // garbage_boot_0016
-    { 9, 1958, 629, 87, 50, -48, -24 }, // garbage_fish_0001
-    { 11, 95, 1989, 90, 51, -48, -25 }, // garbage_fish_0002
-    { 9, 1435, 1974, 96, 51, -53, -24 }, // garbage_fish_0003
-    { 9, 1236, 1974, 99, 51, -53, -24 }, // garbage_fish_0004
+    { 11, 2, 1989, 87, 50, -48, -24 }, // garbage_fish_0001
+    { 9, 1694, 1974, 90, 51, -48, -25 }, // garbage_fish_0002
+    { 9, 1312, 1974, 96, 51, -53, -24 }, // garbage_fish_0003
+    { 9, 1113, 1974, 99, 51, -53, -24 }, // garbage_fish_0004
     { 3, 1906, 1996, 103, 50, -54, -24 }, // garbage_fish_0005
-    { 9, 1134, 1974, 100, 54, -52, -28 }, // garbage_fish_0006
-    { 9, 1337, 1974, 96, 54, -50, -27 }, // garbage_fish_0007
-    { 9, 1533, 1974, 94, 60, -51, -30 }, // garbage_fish_0008
+    { 9, 1011, 1974, 100, 54, -52, -28 }, // garbage_fish_0006
+    { 9, 1214, 1974, 96, 54, -50, -27 }, // garbage_fish_0007
+    { 9, 1410, 1974, 94, 60, -51, -30 }, // garbage_fish_0008
     { 11, 677, 1977, 89, 63, -48, -32 }, // garbage_fish_0009
     { 11, 1804, 1950, 77, 86, -38, -45 }, // pink_garbage_boot_0001
     { 1, 1982, 1606, 64, 92, -32, -46 }, // pink_garbage_boot_0002
@@ -1952,18 +1955,18 @@ static constexpr SpriteFrame frames[] = {
     { 7, 1968, 711, 77, 73, -39, -35 }, // pink_garbage_boot_0005
     { 14, 1882, 507, 80, 63, -40, -35 }, // pink_garbage_boot_0006
     { 12, 1736, 1964, 82, 73, -41, -37 }, // pink_garbage_boot_0007
-    { 14, 1328, 1640, 78, 78, -39, -36 }, // pink_garbage_boot_0008
+    { 14, 1402, 1640, 78, 78, -39, -36 }, // pink_garbage_boot_0008
     { 7, 1968, 618, 72, 91, -35, -41 }, // pink_garbage_boot_0009
     { 1, 1982, 1036, 62, 94, -33, -44 }, // pink_garbage_boot_0010
     { 1, 1969, 1132, 68, 93, -34, -49 }, // pink_garbage_boot_0011
-    { 14, 490, 1903, 72, 84, -33, -44 }, // pink_garbage_boot_0012
-    { 14, 1565, 1640, 75, 76, -35, -43 }, // pink_garbage_boot_0013
+    { 14, 1254, 1640, 72, 84, -33, -44 }, // pink_garbage_boot_0012
+    { 14, 1773, 1542, 75, 76, -35, -43 }, // pink_garbage_boot_0013
     { 11, 1105, 1977, 81, 67, -41, -33 }, // pink_garbage_boot_0014
     { 11, 768, 1977, 83, 69, -41, -29 }, // pink_garbage_boot_0015
     { 12, 1652, 1964, 82, 76, -42, -39 }, // pink_garbage_boot_0016
     { 19, 1422, 2, 342, 191, -66, -135 }, // bird_death_fx_B_0001
     { 19, 1766, 2, 244, 175, -164, -141 }, // bird_death_fx_B_0002
-    { 20, 504, 1414, 225, 244, -162, -181 }, // bird_death_fx_B_0003
+    { 20, 234, 1750, 225, 244, -162, -181 }, // bird_death_fx_B_0003
     { 18, 1870, 1470, 172, 244, -128, -199 }, // bird_death_fx_B_0004
     { 2, 1811, 2, 233, 322, -197, -255 }, // bird_death_fx_B_0005
     { 11, 1723, 925, 275, 377, -250, -289 }, // bird_death_fx_B_0006
@@ -1998,11 +2001,11 @@ static constexpr SpriteFrame frames[] = {
     { 8, 571, 1956, 164, 71, -59, -29 }, // birdhouse_cannon_0006
     { 0, 1635, 2015, 41, 30, -21, -13 }, // blimp_enemy_bullet_a_0001_0
     { 3, 2015, 868, 31, 32, -16, -15 }, // blimp_enemy_bullet_a_0002
-    { 2, 2017, 1829, 27, 36, -12, -20 }, // blimp_enemy_bullet_a_0003
+    { 3, 2018, 2, 27, 36, -12, -20 }, // blimp_enemy_bullet_a_0003
     { 4, 2014, 75, 32, 31, -13, -18 }, // blimp_enemy_bullet_a_0004
     { 0, 1594, 1928, 37, 26, -15, -14 }, // blimp_enemy_bullet_a_0005
     { 4, 2014, 174, 32, 30, -13, -16 }, // blimp_enemy_bullet_a_0006
-    { 2, 2017, 1790, 29, 37, -11, -23 }, // blimp_enemy_bullet_a_0007
+    { 3, 2017, 291, 29, 37, -11, -23 }, // blimp_enemy_bullet_a_0007
     { 4, 2014, 206, 32, 30, -15, -17 }, // blimp_enemy_bullet_a_0008
     { 3, 892, 2020, 32, 25, -50, -11 }, // blimp_enemy_bullet_smoke_a_0001
     { 0, 1029, 1900, 41, 26, -47, -10 }, // blimp_enemy_bullet_smoke_a_0002
@@ -2013,10 +2016,10 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1351, 2035, 14, 9, 14, -4 }, // blimp_enemy_bullet_smoke_a_0007
     { 0, 1436, 2035, 11, 6, 19, -3 }, // blimp_enemy_bullet_smoke_a_0008
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
-    { 16, 770, 1963, 54, 53, -29, -26 }, // blimp_enemy_bullet_fx_a_0001
-    { 11, 522, 1989, 61, 57, -32, -28 }, // blimp_enemy_bullet_fx_a_0002
-    { 11, 1977, 1800, 67, 63, -37, -30 }, // blimp_enemy_bullet_fx_a_0003
-    { 14, 1922, 1542, 72, 69, -41, -35 }, // blimp_enemy_bullet_fx_a_0004
+    { 16, 711, 1963, 54, 53, -29, -26 }, // blimp_enemy_bullet_fx_a_0001
+    { 11, 361, 1989, 61, 57, -32, -28 }, // blimp_enemy_bullet_fx_a_0002
+    { 11, 1977, 1649, 67, 63, -37, -30 }, // blimp_enemy_bullet_fx_a_0003
+    { 15, 537, 1959, 72, 69, -41, -35 }, // blimp_enemy_bullet_fx_a_0004
     { 12, 1820, 1964, 82, 73, -43, -38 }, // blimp_enemy_bullet_fx_a_0005
     { 12, 1397, 1964, 84, 77, -45, -38 }, // blimp_enemy_bullet_fx_a_0006
     { 14, 1170, 1640, 82, 84, -45, -45 }, // blimp_enemy_bullet_fx_a_0007
@@ -2038,7 +2041,7 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1461, 537, 25, 24, -14, -11 }, // schmup_puff_B_0002
     { 0, 1219, 1957, 24, 23, -14, -9 }, // schmup_puff_B_0003
     { 0, 1461, 759, 14, 21, -10, -7 }, // schmup_puff_B_0004
-    { 0, 2039, 77, 7, 15, -9, -3 }, // schmup_puff_B_0005
+    { 0, 2039, 98, 7, 15, -9, -3 }, // schmup_puff_B_0005
     { 0, 1480, 736, 6, 7, -9, 1 }, // schmup_puff_B_0006
     { 0, 1461, 615, 25, 22, -15, -11 }, // schmup_puff_A_0001
     { 0, 1942, 2026, 20, 20, -13, -10 }, // schmup_puff_A_0002
@@ -2051,52 +2054,52 @@ static constexpr SpriteFrame frames[] = {
     { 0, 725, 1931, 346, 49, -182, -32 }, // player_schmup_morph_fx_shrink_0002
     { 0, 2, 1975, 358, 55, -189, -50 }, // player_schmup_morph_fx_shrink_0003
     { 0, 2, 1950, 362, 23, -189, -17 }, // player_schmup_morph_fx_shrink_0004
-    { 14, 490, 1989, 60, 54, -27, -29 }, // ch_shmup_ex_magnet_0001
-    { 16, 711, 1963, 57, 53, -27, -28 }, // ch_shmup_ex_magnet_0002
-    { 12, 435, 1994, 58, 50, -28, -27 }, // ch_shmup_ex_magnet_0003
-    { 12, 190, 1994, 60, 47, -27, -27 }, // ch_shmup_ex_magnet_0004
+    { 14, 505, 1965, 60, 54, -27, -29 }, // ch_shmup_ex_magnet_0001
+    { 16, 652, 1963, 57, 53, -27, -28 }, // ch_shmup_ex_magnet_0002
+    { 12, 309, 1994, 58, 50, -28, -27 }, // ch_shmup_ex_magnet_0003
+    { 12, 64, 1994, 60, 47, -27, -27 }, // ch_shmup_ex_magnet_0004
     { 5, 1981, 1623, 58, 36, -28, -21 }, // ch_shmup_ex_magnet_0005
     { 0, 1533, 1928, 59, 24, -27, -14 }, // ch_shmup_ex_magnet_0006
     { 4, 1801, 1693, 58, 34, -27, -18 }, // ch_shmup_ex_magnet_0007
-    { 12, 252, 1994, 59, 50, -26, -25 }, // ch_shmup_ex_magnet_0008
-    { 12, 313, 1994, 59, 50, -29, -26 }, // ch_shmup_ex_magnet_0009
-    { 16, 1969, 1159, 58, 53, -27, -28 }, // ch_shmup_ex_magnet_0010
-    { 14, 490, 1989, 60, 54, -27, -29 }, // ch_shmup_ex_magnet_0001
-    { 16, 711, 1963, 57, 53, -27, -28 }, // ch_shmup_ex_magnet_0002
-    { 12, 435, 1994, 58, 50, -28, -27 }, // ch_shmup_ex_magnet_0003
-    { 12, 190, 1994, 60, 47, -27, -27 }, // ch_shmup_ex_magnet_0004
+    { 12, 126, 1994, 59, 50, -26, -25 }, // ch_shmup_ex_magnet_0008
+    { 12, 187, 1994, 59, 50, -29, -26 }, // ch_shmup_ex_magnet_0009
+    { 16, 1969, 1041, 58, 53, -27, -28 }, // ch_shmup_ex_magnet_0010
+    { 14, 505, 1965, 60, 54, -27, -29 }, // ch_shmup_ex_magnet_0001
+    { 16, 652, 1963, 57, 53, -27, -28 }, // ch_shmup_ex_magnet_0002
+    { 12, 309, 1994, 58, 50, -28, -27 }, // ch_shmup_ex_magnet_0003
+    { 12, 64, 1994, 60, 47, -27, -27 }, // ch_shmup_ex_magnet_0004
     { 5, 1981, 1623, 58, 36, -28, -21 }, // ch_shmup_ex_magnet_0005
     { 0, 1533, 1928, 59, 24, -27, -14 }, // ch_shmup_ex_magnet_0006
     { 4, 1801, 1693, 58, 34, -27, -18 }, // ch_shmup_ex_magnet_0007
-    { 12, 252, 1994, 59, 50, -26, -25 }, // ch_shmup_ex_magnet_0008
-    { 12, 313, 1994, 59, 50, -29, -26 }, // ch_shmup_ex_magnet_0009
-    { 16, 1969, 1159, 58, 53, -27, -28 }, // ch_shmup_ex_magnet_0010
+    { 12, 126, 1994, 59, 50, -26, -25 }, // ch_shmup_ex_magnet_0008
+    { 12, 187, 1994, 59, 50, -29, -26 }, // ch_shmup_ex_magnet_0009
+    { 16, 1969, 1041, 58, 53, -27, -28 }, // ch_shmup_ex_magnet_0010
     { 5, 1156, 2016, 36, 30, -43, -18 }, // shmup_ex_magnet_down_zaps_0001
     { 0, 1805, 2015, 37, 28, -38, -15 }, // shmup_ex_magnet_down_zaps_0002
     { 10, 857, 478, 33, 35, -31, -21 }, // shmup_ex_magnet_down_zaps_0003
     { 8, 2011, 435, 35, 33, -26, -22 }, // shmup_ex_magnet_down_zaps_0004
-    { 8, 1251, 2013, 34, 33, -22, -22 }, // shmup_ex_magnet_down_zaps_0005
-    { 11, 2000, 1249, 34, 42, -16, -25 }, // shmup_ex_magnet_down_zaps_0006
-    { 12, 1868, 629, 34, 42, -12, -23 }, // shmup_ex_magnet_down_zaps_0007
+    { 13, 1925, 1562, 34, 33, -22, -22 }, // shmup_ex_magnet_down_zaps_0005
+    { 12, 369, 1994, 34, 42, -16, -25 }, // shmup_ex_magnet_down_zaps_0006
+    { 12, 405, 1994, 34, 42, -12, -23 }, // shmup_ex_magnet_down_zaps_0007
     { 1, 491, 1873, 32, 27, -5, -13 }, // shmup_ex_magnet_down_zaps_0008
     { 4, 2014, 238, 32, 29, -1, -12 }, // shmup_ex_magnet_down_zaps_0009
     { 3, 2015, 965, 31, 28, 6, -15 }, // shmup_ex_magnet_down_zaps_0010
     { 3, 2015, 934, 31, 29, 9, -13 }, // shmup_ex_magnet_down_zaps_0011
-    { 8, 1171, 2013, 41, 33, -49, -18 }, // shmup_ex_magnet_down_zaps_0012
-    { 12, 726, 695, 37, 38, -39, -23 }, // shmup_ex_magnet_down_zaps_0013
-    { 6, 1998, 993, 45, 42, -43, -25 }, // shmup_ex_magnet_down_zaps_0014
-    { 7, 2003, 207, 38, 45, -27, -25 }, // shmup_ex_magnet_down_zaps_0015
-    { 11, 2000, 783, 37, 43, -22, -26 }, // shmup_ex_magnet_down_zaps_0016
-    { 12, 845, 695, 37, 34, -15, -20 }, // shmup_ex_magnet_down_zaps_0017
+    { 12, 732, 695, 41, 33, -49, -18 }, // shmup_ex_magnet_down_zaps_0012
+    { 12, 857, 695, 37, 38, -39, -23 }, // shmup_ex_magnet_down_zaps_0013
+    { 11, 2000, 598, 45, 42, -43, -25 }, // shmup_ex_magnet_down_zaps_0014
+    { 11, 2000, 642, 38, 45, -27, -25 }, // shmup_ex_magnet_down_zaps_0015
+    { 11, 2000, 943, 37, 43, -22, -26 }, // shmup_ex_magnet_down_zaps_0016
+    { 12, 976, 695, 37, 34, -15, -20 }, // shmup_ex_magnet_down_zaps_0017
     { 0, 1678, 2015, 41, 30, -9, -22 }, // shmup_ex_magnet_down_zaps_0018
     { 0, 1721, 2015, 40, 29, -1, -22 }, // shmup_ex_magnet_down_zaps_0019
     { 5, 1438, 2017, 32, 29, 9, -19 }, // shmup_ex_magnet_down_zaps_0020
-    { 9, 1956, 691, 89, 97, -40, -56 }, // shmup_ex_magnet_explosion_0001
-    { 22, 867, 1540, 105, 113, -47, -65 }, // shmup_ex_magnet_explosion_0002
-    { 22, 797, 740, 121, 129, -55, -73 }, // shmup_ex_magnet_explosion_0003
+    { 16, 1956, 1384, 89, 97, -40, -56 }, // shmup_ex_magnet_explosion_0001
+    { 22, 1939, 172, 105, 113, -47, -65 }, // shmup_ex_magnet_explosion_0002
+    { 22, 1776, 1118, 121, 129, -55, -73 }, // shmup_ex_magnet_explosion_0003
     { 10, 584, 1944, 130, 99, -57, -37 }, // shmup_ex_magnet_explosion_0004
     { 10, 716, 1944, 126, 97, -57, -36 }, // shmup_ex_magnet_explosion_0005
-    { 0, 2020, 120, 19, 18, -56, -32 }, // shmup_ex_magnet_explosion_0006
+    { 0, 2020, 141, 19, 18, -56, -32 }, // shmup_ex_magnet_explosion_0006
     { 0, 1127, 1957, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
     { 0, 1127, 1957, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
     { 0, 1127, 1957, 32, 23, -60, -43 }, // shmup_ex_magnet_explosion_0007
@@ -2117,7 +2120,7 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1431, 933, 21, 19, -11, -8 }, // shmup_ex_magnet_puff_a_0007
     { 0, 1964, 2026, 20, 20, -11, -9 }, // shmup_ex_magnet_puff_a_0008
     { 0, 1454, 933, 20, 19, -11, -8 }, // shmup_ex_magnet_puff_a_0009
-    { 0, 2020, 140, 19, 18, -10, -7 }, // shmup_ex_magnet_puff_a_0010
+    { 0, 2020, 161, 19, 18, -10, -7 }, // shmup_ex_magnet_puff_a_0010
     { 0, 598, 1931, 18, 16, -10, -6 }, // shmup_ex_magnet_puff_a_0011
     { 0, 45, 2032, 15, 14, -7, -5 }, // shmup_ex_magnet_puff_a_0012
     { 0, 1410, 2035, 11, 11, -7, -5 }, // shmup_ex_magnet_puff_a_0013
@@ -2129,13 +2132,13 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1410, 2035, 11, 11, -7, -5 }, // shmup_ex_magnet_puff_a_0013
     { 0, 1000, 949, 19, 24, -10, -11 }, // shmup_ex_magnet_puff_b_0001
     { 0, 1986, 2026, 20, 20, -10, -8 }, // shmup_ex_magnet_puff_b_0002
-    { 0, 2020, 37, 20, 18, -10, -8 }, // shmup_ex_magnet_puff_b_0003
-    { 0, 2020, 57, 20, 18, -10, -7 }, // shmup_ex_magnet_puff_b_0004
-    { 0, 2020, 77, 17, 20, -10, -9 }, // shmup_ex_magnet_puff_b_0005
-    { 0, 2020, 99, 19, 19, -9, -8 }, // shmup_ex_magnet_puff_b_0006
+    { 0, 2020, 58, 20, 18, -10, -8 }, // shmup_ex_magnet_puff_b_0003
+    { 0, 2020, 78, 20, 18, -10, -7 }, // shmup_ex_magnet_puff_b_0004
+    { 0, 2020, 98, 17, 20, -10, -9 }, // shmup_ex_magnet_puff_b_0005
+    { 0, 2020, 120, 19, 19, -9, -8 }, // shmup_ex_magnet_puff_b_0006
     { 0, 577, 1931, 19, 17, -10, -8 }, // shmup_ex_magnet_puff_b_0007
     { 0, 672, 1931, 16, 16, -8, -8 }, // shmup_ex_magnet_puff_b_0008
-    { 0, 2020, 181, 18, 18, -9, -8 }, // shmup_ex_magnet_puff_b_0009
+    { 0, 2020, 202, 18, 18, -9, -8 }, // shmup_ex_magnet_puff_b_0009
     { 0, 1461, 782, 14, 13, -7, -7 }, // shmup_ex_magnet_puff_b_0010
     { 0, 1382, 2035, 12, 11, -7, -6 }, // shmup_ex_magnet_puff_b_0011
     { 0, 1382, 2035, 12, 11, -7, -6 }, // shmup_ex_magnet_puff_b_0011
@@ -2153,7 +2156,7 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1318, 1957, 23, 22, -11, -11 }, // shmup_ex_magnet_puff_c_0007
     { 0, 1461, 713, 22, 21, -10, -11 }, // shmup_ex_magnet_puff_c_0008
     { 0, 2008, 2026, 20, 19, -10, -9 }, // shmup_ex_magnet_puff_c_0009
-    { 0, 2020, 160, 18, 19, -8, -10 }, // shmup_ex_magnet_puff_c_0010
+    { 0, 2020, 181, 18, 19, -8, -10 }, // shmup_ex_magnet_puff_c_0010
     { 0, 690, 1931, 15, 15, -9, -7 }, // shmup_ex_magnet_puff_c_0011
     { 0, 636, 1931, 16, 17, -8, -8 }, // shmup_ex_magnet_puff_c_0012
     { 0, 1367, 2035, 13, 11, -6, -7 }, // shmup_ex_magnet_puff_c_0013
@@ -2167,9 +2170,9 @@ static constexpr SpriteFrame frames[] = {
     { 5, 1403, 2017, 33, 29, -13, -19 }, // shmup_ex_magnet_spiral_zap_a_0002
     { 3, 2015, 995, 31, 24, -11, -11 }, // shmup_ex_magnet_spiral_zap_a_0003
     { 1, 456, 1873, 33, 26, -15, -7 }, // shmup_ex_magnet_spiral_zap_a_0004
-    { 2, 2017, 1902, 29, 31, -16, -13 }, // shmup_ex_magnet_spiral_zap_a_0005
-    { 2, 2017, 1935, 29, 31, -16, -18 }, // shmup_ex_magnet_spiral_zap_a_0006
-    { 3, 2018, 2, 28, 26, -13, -14 }, // shmup_ex_magnet_spiral_zap_a_0007
+    { 3, 2017, 365, 29, 31, -16, -13 }, // shmup_ex_magnet_spiral_zap_a_0005
+    { 3, 2017, 398, 29, 31, -16, -18 }, // shmup_ex_magnet_spiral_zap_a_0006
+    { 3, 2018, 72, 28, 26, -13, -14 }, // shmup_ex_magnet_spiral_zap_a_0007
     { 3, 2016, 580, 30, 30, -15, -12 }, // shmup_ex_magnet_spiral_zap_a_0008
     { 4, 2014, 39, 32, 34, -18, -19 }, // shmup_ex_magnet_spiral_zap_a_0009
     { 4, 2014, 39, 32, 34, -18, -19 }, // shmup_ex_magnet_spiral_zap_a_0009
@@ -2177,14 +2180,14 @@ static constexpr SpriteFrame frames[] = {
     { 4, 2014, 39, 32, 34, -18, -19 }, // shmup_ex_magnet_spiral_zap_a_0009
     { 4, 2014, 39, 32, 34, -18, -19 }, // shmup_ex_magnet_spiral_zap_a_0009
     { 4, 2014, 39, 32, 34, -18, -19 }, // shmup_ex_magnet_spiral_zap_a_0009
-    { 2, 2017, 1968, 29, 31, -20, -11 }, // shmup_ex_magnet_spiral_zap_b_0001
+    { 3, 2017, 431, 29, 31, -20, -11 }, // shmup_ex_magnet_spiral_zap_b_0001
     { 0, 1763, 2015, 40, 29, -23, -9 }, // shmup_ex_magnet_spiral_zap_b_0002
     { 3, 2015, 902, 31, 30, -11, -10 }, // shmup_ex_magnet_spiral_zap_b_0003
     { 0, 2020, 2, 26, 33, -7, -17 }, // shmup_ex_magnet_spiral_zap_b_0004
     { 4, 2014, 108, 32, 31, -12, -20 }, // shmup_ex_magnet_spiral_zap_b_0005
     { 5, 1229, 2016, 33, 30, -16, -22 }, // shmup_ex_magnet_spiral_zap_b_0006
     { 4, 2014, 141, 32, 31, -18, -19 }, // shmup_ex_magnet_spiral_zap_b_0007
-    { 2, 2017, 2001, 29, 29, -15, -15 }, // shmup_ex_magnet_spiral_zap_b_0008
+    { 3, 2017, 464, 29, 29, -15, -15 }, // shmup_ex_magnet_spiral_zap_b_0008
     { 5, 1472, 2017, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
     { 5, 1472, 2017, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
     { 5, 1472, 2017, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
@@ -2195,35 +2198,58 @@ static constexpr SpriteFrame frames[] = {
     { 5, 1472, 2017, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
     { 5, 1472, 2017, 32, 29, -17, -13 }, // shmup_ex_magnet_spiral_zap_b_0009
     { 1, 419, 1873, 35, 27, -19, -22 }, // shmup_ex_magnet_spiral_zap_c_0001
-    { 12, 922, 695, 34, 35, -22, -21 }, // shmup_ex_magnet_spiral_zap_c_0002
+    { 13, 1852, 1562, 34, 35, -22, -21 }, // shmup_ex_magnet_spiral_zap_c_0002
     { 0, 1918, 1928, 31, 41, -23, -19 }, // shmup_ex_magnet_spiral_zap_c_0003
-    { 8, 1214, 2013, 35, 33, -19, -10 }, // shmup_ex_magnet_spiral_zap_c_0004
+    { 13, 1888, 1562, 35, 33, -19, -10 }, // shmup_ex_magnet_spiral_zap_c_0004
     { 5, 1364, 2014, 37, 32, -18, -10 }, // shmup_ex_magnet_spiral_zap_c_0005
     { 4, 2014, 2, 32, 35, -9, -18 }, // shmup_ex_magnet_spiral_zap_c_0006
-    { 12, 884, 695, 36, 34, -13, -21 }, // shmup_ex_magnet_spiral_zap_c_0007
+    { 12, 1015, 695, 36, 34, -13, -21 }, // shmup_ex_magnet_spiral_zap_c_0007
     { 0, 1883, 2015, 33, 31, -14, -18 }, // shmup_ex_magnet_spiral_zap_c_0008
-    { 2, 2017, 1867, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
-    { 2, 2017, 1867, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
-    { 2, 2017, 1867, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
-    { 2, 2017, 1867, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
-    { 2, 2017, 1867, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
-    { 2, 2017, 1867, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
-    { 2, 2017, 1867, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
-    { 2, 2017, 1867, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
+    { 3, 2017, 330, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
+    { 3, 2017, 330, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
+    { 3, 2017, 330, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
+    { 3, 2017, 330, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
+    { 3, 2017, 330, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
+    { 3, 2017, 330, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
+    { 3, 2017, 330, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
+    { 3, 2017, 330, 29, 33, -16, -18 }, // shmup_ex_magnet_spiral_zap_c_0009
+    { 22, 660, 190, 166, 143, -84, -81 }, // shmup_ex_bullet_spark_0001
+    { 22, 162, 361, 183, 171, -95, -95 }, // shmup_ex_bullet_spark_0002
+    { 21, 1219, 1462, 213, 193, -110, -100 }, // shmup_ex_bullet_spark_0003
+    { 6, 1798, 791, 245, 202, -119, -85 }, // shmup_ex_bullet_spark_0004
+    { 14, 1777, 854, 269, 225, -125, -103 }, // shmup_ex_bullet_spark_0005
+    { 20, 1693, 490, 271, 230, -133, -107 }, // shmup_ex_bullet_spark_0006
+    { 20, 1141, 216, 275, 246, -134, -114 }, // shmup_ex_bullet_spark_0007
+    { 2, 1831, 1790, 191, 254, -134, -115 }, // shmup_ex_bullet_spark_0008
+    { 2, 1831, 1790, 191, 254, -134, -115 }, // shmup_ex_bullet_spark_0008
+    { 2, 1831, 1790, 191, 254, -134, -115 }, // shmup_ex_bullet_spark_0008
+    { 2, 1831, 1790, 191, 254, -134, -115 }, // shmup_ex_bullet_spark_0008
+    { 2, 1831, 1790, 191, 254, -134, -115 }, // shmup_ex_bullet_spark_0008
+    { 2, 1831, 1790, 191, 254, -134, -115 }, // shmup_ex_bullet_spark_0008
+    { 2, 1831, 1790, 191, 254, -134, -115 }, // shmup_ex_bullet_spark_0008
+    { 2, 1831, 1790, 191, 254, -134, -115 }, // shmup_ex_bullet_spark_0008
+    { 0, 2020, 222, 18, 18, -9, -7 }, // weaponPshotADeath_0001
+    { 3, 2018, 40, 28, 30, -13, -13 }, // weaponPshotADeath_0002
+    { 13, 1489, 2005, 37, 40, -20, -18 }, // weaponPshotADeath_0003
+    { 11, 2000, 547, 44, 49, -24, -23 }, // weaponPshotADeath_0004
+    { 0, 2020, 37, 20, 19, -12, -8 }, // weaponPshotBDeath_0001
+    { 12, 1053, 695, 35, 35, -19, -17 }, // weaponPshotBDeath_0002
+    { 7, 2003, 207, 39, 46, -21, -22 }, // weaponPshotBDeath_0003
+    { 11, 1996, 455, 47, 52, -24, -26 }, // weaponPshotBDeath_0004
     { 4, 1861, 1693, 52, 32, -26, -17 }, // ch_schmup_bomb_bullet_0001
     { 4, 1915, 1693, 51, 33, -26, -17 }, // ch_schmup_bomb_bullet_0002
     { 4, 1968, 1693, 49, 34, -25, -18 }, // ch_schmup_bomb_bullet_0003
-    { 8, 1960, 435, 49, 34, -26, -17 }, // ch_schmup_bomb_bullet_0004
+    { 6, 1997, 995, 49, 34, -26, -17 }, // ch_schmup_bomb_bullet_0004
     { 5, 1998, 1999, 47, 34, -26, -19 }, // ch_schmup_bomb_bullet_0005
-    { 11, 1996, 455, 50, 36, -25, -19 }, // ch_schmup_bomb_bullet_0006
-    { 11, 1996, 493, 49, 34, -25, -18 }, // ch_schmup_bomb_bullet_0007
+    { 11, 1996, 509, 50, 36, -25, -19 }, // ch_schmup_bomb_bullet_0006
+    { 8, 1960, 435, 49, 34, -25, -18 }, // ch_schmup_bomb_bullet_0007
     { 15, 1910, 977, 100, 99, -53, -48 }, // shmup_bomb_bullet_explode_0001
-    { 22, 605, 643, 149, 133, -74, -61 }, // shmup_bomb_bullet_explode_0002
-    { 21, 1597, 195, 188, 182, -95, -84 }, // shmup_bomb_bullet_explode_0003
-    { 7, 1796, 1567, 245, 191, -134, -89 }, // shmup_bomb_bullet_explode_0004
-    { 21, 181, 2, 230, 213, -114, -99 }, // shmup_bomb_bullet_explode_0005
-    { 20, 800, 1266, 244, 227, -121, -108 }, // shmup_bomb_bullet_explode_0006
-    { 20, 2, 1164, 263, 240, -130, -111 }, // shmup_bomb_bullet_explode_0007
+    { 22, 1367, 625, 149, 133, -74, -61 }, // shmup_bomb_bullet_explode_0002
+    { 22, 186, 177, 188, 182, -95, -84 }, // shmup_bomb_bullet_explode_0003
+    { 9, 1792, 614, 245, 191, -134, -89 }, // shmup_bomb_bullet_explode_0004
+    { 21, 2, 912, 230, 213, -114, -99 }, // shmup_bomb_bullet_explode_0005
+    { 20, 1086, 1235, 244, 227, -121, -108 }, // shmup_bomb_bullet_explode_0006
+    { 20, 1395, 745, 263, 240, -130, -111 }, // shmup_bomb_bullet_explode_0007
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
@@ -2231,10 +2257,10 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
-    { 22, 320, 349, 167, 166, -87, -86 }, // shmup_bomb_bullet_dust_0001
-    { 21, 415, 1521, 224, 225, -114, -116 }, // shmup_bomb_bullet_dust_0002
-    { 20, 1660, 799, 249, 242, -128, -127 }, // shmup_bomb_bullet_dust_0003
-    { 20, 1709, 272, 273, 259, -137, -135 }, // shmup_bomb_bullet_dust_0004
+    { 22, 1147, 180, 167, 166, -87, -86 }, // shmup_bomb_bullet_dust_0001
+    { 21, 394, 1553, 224, 225, -114, -116 }, // shmup_bomb_bullet_dust_0002
+    { 20, 2, 1442, 249, 242, -128, -127 }, // shmup_bomb_bullet_dust_0003
+    { 20, 1418, 279, 273, 259, -137, -135 }, // shmup_bomb_bullet_dust_0004
     { 20, 579, 159, 281, 277, -140, -142 }, // shmup_bomb_bullet_dust_0005
     { 19, 1745, 527, 299, 292, -148, -150 }, // shmup_bomb_bullet_dust_0006
     { 20, 286, 213, 281, 264, -156, -125 }, // shmup_bomb_bullet_dust_0007
@@ -2242,40 +2268,40 @@ static constexpr SpriteFrame frames[] = {
     { 20, 2, 211, 282, 285, -146, -134 }, // shmup_bomb_bullet_dust_0009
     { 19, 1761, 195, 284, 285, -153, -135 }, // shmup_bomb_bullet_dust_0010
     { 19, 1267, 1472, 287, 291, -154, -139 }, // shmup_bomb_bullet_dust_0011
-    { 20, 283, 755, 271, 262, -134, -130 }, // shmup_bomb_bullet_dust_0012
+    { 20, 2, 959, 271, 262, -134, -130 }, // shmup_bomb_bullet_dust_0012
     { 20, 2, 498, 279, 237, -135, -119 }, // shmup_bomb_bullet_dust_0013
     { 0, 1029, 1928, 1, 1, 0, 0 }, // (vacio)
-    { 22, 147, 355, 171, 168, -93, -106 }, // player_schmup_morph_fx_grow_0001
-    { 21, 1228, 845, 198, 201, -111, -122 }, // player_schmup_morph_fx_grow_0002
-    { 21, 372, 672, 221, 223, -121, -129 }, // player_schmup_morph_fx_grow_0003
-    { 20, 1556, 1284, 227, 232, -126, -132 }, // player_schmup_morph_fx_grow_0004
+    { 22, 1766, 176, 171, 168, -93, -106 }, // player_schmup_morph_fx_grow_0001
+    { 21, 1623, 1843, 198, 201, -111, -122 }, // player_schmup_morph_fx_grow_0002
+    { 21, 466, 378, 221, 223, -121, -129 }, // player_schmup_morph_fx_grow_0003
+    { 21, 2, 237, 227, 232, -126, -132 }, // player_schmup_morph_fx_grow_0004
     { 7, 1982, 1028, 59, 70, -38, -33 }, // plane_hit_fx_0001
-    { 11, 1613, 572, 97, 133, -50, -68 }, // plane_hit_fx_0002
-    { 22, 135, 1037, 133, 163, -70, -84 }, // plane_hit_fx_0003
-    { 22, 300, 2, 140, 172, -72, -90 }, // plane_hit_fx_0004
-    { 21, 1634, 379, 158, 188, -85, -98 }, // plane_hit_fx_0005
-    { 21, 1267, 1251, 164, 200, -89, -102 }, // plane_hit_fx_0006
-    { 21, 1375, 2, 173, 199, -93, -100 }, // plane_hit_fx_0007
-    { 21, 1338, 1654, 174, 197, -92, -100 }, // plane_hit_fx_0008
-    { 21, 1433, 1250, 164, 198, -84, -100 }, // plane_hit_fx_0009
-    { 21, 1502, 1450, 168, 197, -86, -98 }, // plane_hit_fx_0010
-    { 21, 1566, 789, 160, 194, -83, -99 }, // plane_hit_fx_0011
-    { 11, 1977, 1660, 65, 69, -31, -32 }, // plane_hit_fx_b_0001
-    { 22, 2, 1370, 159, 154, -83, -72 }, // plane_hit_fx_b_0002
-    { 21, 641, 1307, 208, 220, -103, -107 }, // plane_hit_fx_b_0003
-    { 20, 1083, 1173, 230, 245, -118, -123 }, // plane_hit_fx_b_0004
+    { 16, 950, 2, 97, 133, -50, -68 }, // plane_hit_fx_0002
+    { 22, 646, 493, 133, 163, -70, -84 }, // plane_hit_fx_0003
+    { 22, 1766, 2, 140, 172, -72, -90 }, // plane_hit_fx_0004
+    { 22, 2, 194, 158, 188, -85, -98 }, // plane_hit_fx_0005
+    { 21, 1368, 1247, 164, 200, -89, -102 }, // plane_hit_fx_0006
+    { 21, 1343, 644, 173, 199, -93, -100 }, // plane_hit_fx_0007
+    { 21, 1406, 1045, 174, 197, -92, -100 }, // plane_hit_fx_0008
+    { 21, 1374, 845, 164, 198, -84, -100 }, // plane_hit_fx_0009
+    { 21, 1534, 1244, 168, 197, -86, -98 }, // plane_hit_fx_0010
+    { 21, 1540, 816, 160, 194, -83, -99 }, // plane_hit_fx_0011
+    { 8, 1980, 1071, 65, 69, -31, -32 }, // plane_hit_fx_b_0001
+    { 22, 2, 698, 159, 154, -83, -72 }, // plane_hit_fx_b_0002
+    { 21, 788, 828, 208, 220, -103, -107 }, // plane_hit_fx_b_0003
+    { 20, 2, 1686, 230, 245, -118, -123 }, // plane_hit_fx_b_0004
     { 14, 1800, 2, 242, 251, -121, -123 }, // plane_hit_fx_b_0005
     { 5, 1798, 1661, 244, 262, -120, -124 }, // plane_hit_fx_b_0006
-    { 8, 1794, 1001, 239, 253, -118, -122 }, // plane_hit_fx_b_0007
-    { 20, 1046, 1420, 230, 238, -114, -114 }, // plane_hit_fx_b_0008
-    { 21, 372, 447, 224, 223, -110, -116 }, // plane_hit_fx_b_0009
-    { 21, 558, 1748, 207, 225, -101, -119 }, // cuphead_slap_spark_0001
-    { 20, 1839, 1043, 207, 236, -105, -129 }, // cuphead_slap_spark_0002
-    { 21, 2, 235, 218, 230, -110, -119 }, // cuphead_slap_spark_0003
-    { 20, 247, 1773, 230, 243, -116, -125 }, // cuphead_slap_spark_0004
-    { 20, 1366, 989, 229, 247, -115, -128 }, // cuphead_slap_spark_0005
+    { 8, 1794, 1257, 239, 253, -118, -122 }, // plane_hit_fx_b_0007
+    { 20, 1657, 1201, 230, 238, -114, -114 }, // plane_hit_fx_b_0008
+    { 21, 604, 1780, 224, 223, -110, -116 }, // plane_hit_fx_b_0009
+    { 21, 415, 1322, 207, 225, -101, -119 }, // cuphead_slap_spark_0001
+    { 20, 1418, 1474, 207, 236, -105, -129 }, // cuphead_slap_spark_0002
+    { 21, 2, 680, 218, 230, -110, -119 }, // cuphead_slap_spark_0003
+    { 20, 702, 1739, 230, 243, -116, -125 }, // cuphead_slap_spark_0004
+    { 20, 253, 1501, 229, 247, -115, -128 }, // cuphead_slap_spark_0005
     { 14, 1800, 255, 236, 250, -121, -134 }, // cuphead_slap_spark_0006
-    { 20, 275, 1019, 263, 255, -145, -134 }, // cuphead_slap_spark_0007
+    { 20, 1688, 722, 263, 255, -145, -134 }, // cuphead_slap_spark_0007
     { 5, 1798, 1131, 248, 263, -127, -138 }, // cuphead_slap_spark_0008
     { 4, 1801, 1335, 245, 278, -134, -147 }, // cuphead_slap_spark_0009
 };

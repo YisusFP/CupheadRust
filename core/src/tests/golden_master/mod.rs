@@ -29,10 +29,14 @@ mod frogs_sync_gm;
 mod golden_tree_logs;
 #[path = "../golden_house.rs"]
 mod house_gm;
+#[path = "../golden_mausoleum.rs"]
+mod mausoleum_gm;
 #[path = "../golden_shots_live.rs"]
 mod live_gm;
 #[path = "../golden_parse.rs"]
 mod parse;
+#[path = "../golden_pose.rs"]
+mod pose_gm;
 #[path = "../golden_sfx.rs"]
 mod sfx_gm;
 #[path = "../golden_boss_audit.rs"]
@@ -65,7 +69,7 @@ fn replay_trace_audit(name: &str, csv: &str, moon: &mut Vec<AuditSample>) -> Res
 /// niveles (en progreso o de la forma anterior) se reproducen igual y solo se reportan, para seguir su avance
 /// sin perder la proteccion de lo que ya esta terminado. Al cerrar un nivel, agregalo aqui.
 const CLOSED_LEVELS: &[&str] =
-    &["blimp", "devil", "flower", "frogs", "slime", "veggies", "platforming_level_1_1", "platforming_level_1_2"];
+    &["blimp", "devil", "flower", "frogs", "house", "mausoleum", "slime", "veggies", "platforming_level_1_1", "platforming_level_1_2"];
 
 /// `trace_<nivel>_<fecha>_<hora>.csv` -> `<nivel>` (el nivel puede llevar '_': platforming_level_1_2).
 fn trace_level(name: &str) -> &str {

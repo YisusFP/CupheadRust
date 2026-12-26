@@ -3,6 +3,7 @@
 #include "render_blimp_draw.h"
 #include "shmup_tut_atlas.h"
 #include "bitmap_font.h"
+#include "lang.h"
 #include "ffi_core.h"
 #include <algorithm>
 #include <cmath>
@@ -104,7 +105,7 @@ void draw_shmup_tutorial_world(SDL_Renderer *r, const GameState &state, const As
     }
     if (sv.in_exit)
     {
-        bmf_draw_text(r, g_shmup_fonts, BMF_VOGUE_EXTRABOLD, "Z: EXIT", ex, ey - 38.0f, 20.0f,
+        bmf_draw_text(r, g_shmup_fonts, BMF_VOGUE_EXTRABOLD, tr("Z: EXIT"), ex, ey - 38.0f, 20.0f,
                       SDL_Color{255, 240, 150, 255}, true);
     }
 
@@ -153,7 +154,7 @@ void draw_shmup_tutorial_world(SDL_Renderer *r, const GameState &state, const As
     if (sv.bomb_unlocked)
     {
         const char *wlabel = (sv.weapon == 1) ? "WEAPON: MINI-BOMB (TAB)" : "WEAPON: PEASHOT (TAB)";
-        bmf_draw_text_right(r, g_shmup_fonts, BMF_MEMPHIS_MEDIUM, wlabel, 1252.0f, 688.0f, 20.0f,
+        bmf_draw_text_right(r, g_shmup_fonts, BMF_MEMPHIS_MEDIUM, tr(wlabel), 1252.0f, 688.0f, 20.0f,
                             SDL_Color{230, 242, 255, 225});
     }
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);

@@ -4,6 +4,9 @@
 #include "render_blimp_draw.h"
 #include "render_blimp_bg.h"
 #include <cmath>
+#ifdef CUPHEAD_PSP_OPT
+void forecast_pose(const Sprite *, const SpriteFrame &, unsigned);
+#endif
 
 namespace
 {
@@ -78,6 +81,25 @@ void blimp_draw_anim(SDL_Renderer *r, const BlimpAtlas &a, int anim, float t, fl
     if (f.w == 0) // sprite null en el clip (p. ej. un hijo que ese cuadro no muestra)
         return;
     draw_frame(r, a.pages, f, to_screen_fx(wx), to_screen_fy(wy), flip, angle, alpha, flash, scale);
+#ifdef CUPHEAD_PSP_OPT
+    // Solo la jefa y sus nubes: sus poses cambian de hoja y se notaba un tiron en cada cambio de fase.
+    if (f.w * f.h < 30000)
+        return;
+    const int now = pick(d, t), next = pick(d, t + 1.0f / d.fps);
+    if (next != now)
+        forecast_pose(a.pages, a.frames[d.start + next], 2);
+    if (a.anims != BLIMP_ANIMS)
+        return;
+    // Clip que sigue en los animadores de la jefa (BL_BASE_BL) y de la luna (BL_BASE_BM).
+    static const uint8_t follow[][2] = {
+        {0, 18},  {18, 19}, {19, 17}, {1, 2},   {2, 4},   {4, 5},   {5, 6},   {6, 29},  {8, 9},   {9, 10},  {10, 17}, {11, 12},
+        {12, 17}, {20, 17}, {16, 25}, {25, 26}, {41, 42}, {42, 43}, {43, 44}, {44, 45}, {45, 46}, {46, 48}, {48, 49}, {49, 50},
+        {50, 51}, {51, 46},
+    };
+    for (const auto &pair : follow)
+        if (pair[0] == anim)
+            forecast_pose(a.pages, a.frames[a.anims[pair[1]].start], 1);
+#endif
 }
 
 float blimp_anim_len(const BlimpAtlas &a, int anim)

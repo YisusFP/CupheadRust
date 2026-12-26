@@ -1,6 +1,6 @@
 //! Blancos del avion, dano (con el reparto de `TotalHealth`), parry y contacto.
 use super::arms::OFF;
-use super::foes::{BOMB_BLAST_R, BOMB_R, SHOTBOT_HALF};
+use super::foes::{BOMB_BLAST_HURTS, BOMB_BLAST_R, BOMB_R, SHOTBOT_HALF};
 use super::inventor::{BLOCK_HALF, GEM_R};
 use super::*;
 
@@ -56,7 +56,7 @@ impl RobotState {
             HEAD => (giant && g.head_hp > 0.0).then(|| g.head_box(self.frame)),
             CHEST => (giant && g.chest_hp > 0.0).then(|| g.chest_box()),
             HEART => (giant && g.heart_out()).then(|| g.heart_box()),
-            HATCH => (giant && g.hatch_hp > 0.0).then(|| g.hatch_box()),
+            HATCH => (giant && g.hatch_hp > 0.0).then(|| g.hatch_box(self.frame)),
             HELI_BODY if self.stage == HELI => self.heli.on().then(|| self.heli.box_()),
             HELI_BODY => None,
             INV_BODY | INV_CORE if self.stage == INVENTOR => self.inv.boxes().map(|b| b[(id - INV_BODY) as usize]),
@@ -162,7 +162,7 @@ impl RobotState {
         for o in self.orbs.iter_mut().filter(|o| o.pink()) {
             let (hw, hh) = o.half();
             if probe.hits_box(o.x, o.y, hw, hh) {
-                o.open = true;
+                (o.open, o.open_at) = (true, o.age);
                 return Some((o.x, o.y));
             }
         }
@@ -196,6 +196,9 @@ impl RobotState {
         }
         for b in self.bombs.iter_mut().filter(|b| b.age != 0) {
             let r = if b.blast > 0 { BOMB_BLAST_R } else { BOMB_R };
+            if b.blast > 0 && b.blast_age() >= BOMB_BLAST_HURTS {
+                continue;
+            }
             if probe.hits_circle(b.x, b.y, r) {
                 b.explode();
                 hit = true;
@@ -215,9 +218,9 @@ impl RobotState {
             let x = ROOT_X + self.giant.dx;
             hit |= BODY.iter().any(|b| inside(probe, (x + b.0, b.1, b.2, b.3)));
             hit |= self.giant.laser_on && triangle_box(&self.giant.laser_triangle(self.frame), area);
-            if self.arms.kind != OFF {
-                hit |= self.arms.hurt_box().is_some_and(|b| inside(probe, b));
-            }
+        }
+        if self.arms.kind != OFF {
+            hit |= self.arms.hurt_box().is_some_and(|b| inside(probe, b));
         }
         if self.stage == HELI && self.heli.on() {
             hit |= inside(probe, self.heli.box_());

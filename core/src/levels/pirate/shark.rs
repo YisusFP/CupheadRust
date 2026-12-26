@@ -13,6 +13,8 @@ pub const SHARK_ATTACK: u8 = 2;
 pub const SHARK_EXIT: u8 = 3;
 
 const EXIT_AT: u16 = 46;
+/// `OnBiteShake` (0.458 s de `shark_attack`).
+const BITE_AT: u16 = 28;
 
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
@@ -28,6 +30,15 @@ pub(super) struct Shark {
 impl Shark {
     pub fn spawn(props: &super::defs::Shark) -> Self {
         Shark { stage: SHARK_FIN, t: 0, root: props.x, hurry: 0 }
+    }
+
+    pub fn hurrying(&self) -> bool {
+        self.hurry > 0
+    }
+
+    /// Cierra las fauces en este cuadro: tiembla la camara.
+    pub fn bites(&self) -> bool {
+        self.stage == SHARK_ATTACK && self.t == BITE_AT
     }
 
     pub fn gone(&self) -> bool {

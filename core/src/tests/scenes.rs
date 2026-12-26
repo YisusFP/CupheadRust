@@ -82,25 +82,39 @@ fn elder_kettle_house_dialogue_potion_prompts_and_transitions() {
         house_update(&mut hs, &empty_input(), false, dt);
     }
     assert_eq!(hs._h1, 0);
-    assert!((hs.player.x - 217.8).abs() < 1e-2);
+    // MoveToX_cr no recorta: se queda donde cruza la marca (Steam 205615: 217.8333).
+    assert!((hs.player.x - 217.8333).abs() < 1e-2);
     assert!(hs.dialogue_active);
     assert_eq!(hs.dialogue_page, 0);
 
-    // Avanzar paginas hasta HOUSE_DLG_POTION_PAGE (pagina 7 = Line8_B) desbloquea disparo con SFX de pocion
-    for p in 1..=HOUSE_DLG_POTION_PAGE {
+    // El boton no cuenta mientras sale la burbuja; con la botella espera 1 s y con la pocion 2 s.
+    let mut poof = 0;
+    for p in 1..HOUSE_DLG_INITIAL_PAGES {
+        house_update(&mut hs, &empty_input(), true, dt);
+        assert_ne!(hs.dialogue_page, p, "la pagina {p} no debe salir tan pronto");
+        let wait = if p == HOUSE_DLG_BOTTLE_PAGE + 1 {
+            62
+        } else if p == HOUSE_DLG_POTION_PAGE + 1 {
+            122
+        } else {
+            17
+        };
+        for _ in 0..wait {
+            house_update(&mut hs, &empty_input(), false, dt);
+            poof += u32::from(hs.house_sfx & HOUSE_SFX_POTION != 0);
+        }
         house_update(&mut hs, &empty_input(), true, dt);
         assert_eq!(hs.dialogue_page, p);
+        assert_eq!(hs.can_shoot, p > HOUSE_DLG_POTION_PAGE);
     }
-    assert!(hs.can_shoot);
-    assert_ne!(hs.house_sfx & HOUSE_SFX_POTION, 0);
-
-    // Resto de las 11 paginas -> cierra dialogo
-    for p in (HOUSE_DLG_POTION_PAGE + 1)..HOUSE_DLG_INITIAL_PAGES {
-        house_update(&mut hs, &empty_input(), true, dt);
-        assert_eq!(hs.dialogue_page, p);
+    assert_eq!(poof, 1);
+    for _ in 0..200 {
+        house_update(&mut hs, &empty_input(), false, dt);
     }
     house_update(&mut hs, &empty_input(), true, dt);
     assert!(!hs.dialogue_active);
+    house_set_talk(&mut hs, HOUSE_TALK_TUTORIAL_DONE);
+    assert_eq!(hs._h0, HOUSE_TALK_TUTORIAL_DONE);
 
     // Mesa del Tutorial (-60): prompt TUTORIAL y entrar con Z/Enter
     hs.player.x = -60.0;
@@ -113,8 +127,105 @@ fn elder_kettle_house_dialogue_potion_prompts_and_transitions() {
     hs.player.x = -580.0;
     house_update(&mut hs, &empty_input(), false, dt);
     assert_eq!(hs.prompt, HOUSE_PROMPT_EXIT);
+    // HouseLevelExit.go_cr: corre 1 s hacia la puerta y despues pide el mapa
     house_update(&mut hs, &empty_input(), true, dt);
+    assert_eq!(hs.action, HOUSE_ACT_NONE);
+    let start = hs.player.x;
+    let mut frames = 0;
+    while hs.action == HOUSE_ACT_NONE && frames < 120 {
+        house_update(&mut hs, &empty_input(), false, dt);
+        frames += 1;
+    }
     assert_eq!(hs.action, HOUSE_ACT_EXIT_WORLDMAP);
+    assert_eq!(frames, 60);
+    assert!((start - hs.player.x - 490.0).abs() < 1.0);
+}
+
+#[test]
+fn tutorial_bullets_meter_buffer_and_coyote() {
+    use crate::intro::*;
+
+    let dt = 1.0 / 60.0;
+    let new_state = || {
+        let mut ts = core::mem::MaybeUninit::<TutorialState>::zeroed();
+        tutorial_init(ts.as_mut_ptr(), 7);
+        unsafe { ts.assume_init() }
+    };
+
+    // El cubo 1 (956..1198, techo -107) detiene las balas
+    let mut ts = new_state();
+    ts.player.x = 800.0;
+    ts.cam_x = 900.0;
+    let mut shoot = empty_input();
+    shoot.shoot_held = true;
+    for _ in 0..60 {
+        tutorial_update(&mut ts, &shoot, false, dt);
+        assert!(ts.bullets.iter().all(|b| !b.active || b.x < 956.0));
+    }
+
+    // En zona despejada las balas salen de la vista (cam +- 640 / 0.811) antes de borrarse
+    for (x, cam, facing) in
+        [(2737.0, 2737.0, 1i8), (2737.0, 2737.0, -1), (-410.0, TUT_CAM_MIN_X, -1), (7400.0, TUT_CAM_MAX_X, 1)]
+    {
+        let mut ts = new_state();
+        ts.player.x = x;
+        ts.player.facing = facing;
+        ts.cam_x = cam;
+        let mut far = 0.0f32;
+        for f in 0..90 {
+            let mut inp = empty_input();
+            inp.shoot_held = f < 2;
+            tutorial_update(&mut ts, &inp, false, dt);
+            for b in ts.bullets.iter().filter(|b| b.active) {
+                far = far.max((b.x - ts.cam_x) * facing as f32);
+            }
+        }
+        assert!(far > 640.0 / 0.811, "la bala se borro dentro de la pantalla: {far}");
+    }
+
+    // Una bala de 4 de dano en el blanco suma 0.25 al medidor (PlayerStatsManager: 0.0625 * dano)
+    let mut ts = new_state();
+    ts.cam_x = TUT_TARGET_X;
+    ts.bullets[0].x = TUT_TARGET_X;
+    ts.bullets[0].y = TUT_TARGET_Y;
+    ts.bullets[0].active = true;
+    tutorial_update(&mut ts, &empty_input(), false, dt);
+    assert!((ts.player.super_meter - 0.25).abs() < 1e-5);
+
+    let mut jump = empty_input();
+    jump.jump_pressed = true;
+    jump.jump_held = true;
+    let mut right = empty_input();
+    right.move_x = 1;
+
+    // Salto tardio: recien salido del cubo 1 salta; pasados 0.0834 s hace parry
+    for (wait, jumps) in [(2, true), (8, false)] {
+        let mut ts = new_state();
+        ts.player.x = 1198.0 + 23.0;
+        ts.player.y = -97.0;
+        tutorial_update(&mut ts, &right, false, dt);
+        assert!(!ts.player.grounded);
+        for _ in 0..wait {
+            tutorial_update(&mut ts, &empty_input(), false, dt);
+        }
+        tutorial_update(&mut ts, &jump, false, dt);
+        assert_eq!(ts.player.jump_holding, jumps);
+        assert_eq!(ts.player.parry_timer > 0.0, !jumps);
+    }
+
+    // Salto guardado: pulsar poco antes de aterrizar (con el parry gastado) salta al tocar el suelo
+    let mut ts = new_state();
+    ts.player.grounded = false;
+    ts.player.parry_ready = false;
+    ts.player.y = TUT_GROUND_Y + 40.0;
+    ts.player.y_norm = 0.5;
+    tutorial_update(&mut ts, &jump, false, dt);
+    let mut jumped = false;
+    for _ in 0..8 {
+        tutorial_update(&mut ts, &empty_input(), false, dt);
+        jumped |= ts.player.sfx_flags & SFX_JUMP != 0;
+    }
+    assert!(jumped);
 }
 
 #[test]
@@ -128,7 +239,7 @@ fn tutorial_platforms_descend_target_parry_spheres_ghost_coin_and_exit() {
 
     // 1. Descender por la plataforma one-way (y = 107.4) con Abajo + Z
     ts.player.x = 2020.0;
-    ts.player.y = 107.4;
+    ts.player.y = 119.4;
     ts.player.grounded = true;
     let mut down_jump = empty_input();
     down_jump.move_y = -1;
@@ -177,6 +288,7 @@ fn tutorial_platforms_descend_target_parry_spheres_ghost_coin_and_exit() {
     for _ in 0..15 {
         tutorial_update(&mut ts, &empty_input(), false, dt);
     }
+    ts.ghost_y = 0.0; // ya por encima del cubo 2
     ts.player.x = TUT_GHOST_X;
     ts.player.y = ts.ghost_y;
     ts.player.grounded = false;

@@ -1,9 +1,14 @@
 #pragma once
 #include "island.h"
+#include "film.h"
 void warm_page(Sprite sprite);
 bool poll_page();
 bool queue_page(Sprite sprite);
-bool menu_prefetch(int&);
+bool queue_page(Sprite sprite,bool asyncOpen);
+bool menu_prefetch(int&,int passes);
+void menu_prepare();
+bool menu_covered(const SDL_Texture*);
+extern bool psp_full_fonts;
 
 template<int N> inline void preload(const Sprite(&pages)[N]){
     for(auto s:pages) warm_page(s);
@@ -35,24 +40,42 @@ template<class Room> inline void warm_room(const Room& room){
     warm_page(room.glyph_box);warm_page(room.glyph_tail);warm_page(room.glyph_circle);
 }
 
+// Con letra nitida se dibuja la hoja full_ (bitmap_font.cpp en stage_isle.py), no la base.
+inline Sprite title_font(SDL_Renderer& r,Sprite base,const char* name){
+    if(!psp_full_fonts)return base;
+    char path[48];
+    snprintf(path,sizeof path,"assets/fonts/full_%s.gu",name);
+    return load_sprite(&r,path,SDL_BLENDMODE_BLEND);
+}
+inline void warm_title_font(SDL_Renderer& r,Sprite base,const char* name){warm_page(title_font(r,base,name));}
+
 // One asynchronous read at a time. Leave normal loading available on a miss.
 struct FrontStream{
     int splash=0,title=0,book=0,buttons=0;
     bool tailMarked=false;
     void next(Scene scene,SDL_Renderer& r,const TitleMenuAssets& a,
-              const MenuState& menu,const IntroCutsceneAssets& b){
+              const MenuState& menu,const IntroCutsceneAssets& b,Film& film){
         const auto screen=menu.screen;
-        if(!poll_page())return;
         if(scene==Title){
-            if(screen==MENU_SCREEN_SPLASH && splash<MDHR_ATLAS_PAGES && menu.timer<5.f){
+            // El rollo del logo se abre con el primer cuadro del aviso: antes de cache_expand le quitaria una hoja.
+            if(screen==MENU_SCREEN_SPLASH)film.open("splash");
+            else if(film.active())film.close();
+        }
+        film.pump();
+        if(!poll_page())return;
+        // El logo manda: las hojas del titulo solo entran cuando el rollo lleva margen.
+        if(!film.relaxed())return;
+        if(scene==Title){
+            const bool roll=film.active();
+            if(!roll && screen==MENU_SCREEN_SPLASH && splash<MDHR_ATLAS_PAGES && menu.timer<5.f){
                 char path[64];
                 snprintf(path,sizeof path,"assets/title_menu/mdhr_splash_atlas_%d.gu",splash++);
                 if(queue_page(load_sprite(&r,path,SDL_BLENDMODE_BLEND)))return;
             }
-            if(screen==MENU_SCREEN_SPLASH && menu.timer<5.15f)return;
+            if(!roll && screen==MENU_SCREEN_SPLASH && menu.timer<5.15f)return;
             // Splash pages are packed by size, not animation order. Protect
             // the remaining frames as title textures enter the same cache.
-            if(screen==MENU_SCREEN_SPLASH && !tailMarked){
+            if(!roll && screen==MENU_SCREEN_SPLASH && !tailMarked){
                 tailMarked=true;
                 const int first=std::min(MDHR_FRAME_COUNT-1,int((menu.timer-2.f)*24.f));
                 for(int k=first;k<MDHR_FRAME_COUNT;++k){
@@ -64,22 +87,32 @@ struct FrontStream{
                 }
             }
             if(screen==MENU_SCREEN_SPLASH || screen==MENU_SCREEN_TITLE){
-                if(menu_prefetch(title))return;
-                if(screen==MENU_SCREEN_TITLE){
+                if(menu_prefetch(title,1))return;
+                // La letra y el circulo negro salen con la primera pulsacion: van antes que el menu.
+                if(roll || screen==MENU_SCREEN_TITLE){
                     while(buttons<5){
                         Sprite s={};
                         switch(buttons++){
-                        case 0:s=a.fonts.tex[BMF_VOGUE_EXTRABOLD];break;
+                        case 0:s=title_font(r,a.fonts.tex[BMF_VOGUE_EXTRABOLD],"vogue_extrabold");break;
                         case 1:s=a.ui_official;break;
                         case 2:s=load_sprite(&r,"assets/title_menu/slot_select_atlas_0.gu",SDL_BLENDMODE_BLEND);break;
                         case 3:s=load_sprite(&r,"assets/ui_atlas_4.gu",SDL_BLENDMODE_BLEND);break;
                         case 4:s=load_sprite(&r,"assets/ui_atlas_3.gu",SDL_BLENDMODE_BLEND);break;
                         }
-                        if(queue_page(s))return;
+                        if(!menu_covered(s.tex) && queue_page(s,true))return;
                     }
                 }
+                // El resto del menu espera al titulo: con el logo en pantalla quitaria hojas del titulo sin usar.
+                if(screen==MENU_SCREEN_TITLE){
+                    for(int k:{4,3}){
+                        char path[32];
+                        snprintf(path,sizeof path,"assets/ui_atlas_%d.gu",k);
+                        if(queue_page(load_sprite(&r,path,SDL_BLENDMODE_BLEND),true))return;
+                    }
+                    if(menu_prefetch(title,2))return;
+                }
             }
-        }else if(scene==Book){
+        }else if(scene==Book && !film.active()){
             while(book<INTRO_CUTSCENE_PAGES*2-1){
                 int k=book++;
                 if(queue_page((k&1)?b.turn_sheets[k/2]:b.pages[k/2]))return;
