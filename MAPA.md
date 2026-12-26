@@ -30,7 +30,7 @@
 | --wally | Wally Warbles (Isla 2, avion, formas de colores) |
 | --grim | Grim Matchstick (Isla 2) |
 | --bee | Rumor Honeybottoms (Isla 3) |
-| --pirate | Captain Brineybeard (Isla 3, cajas de colores) |
+| --pirate | Captain Brineybeard (Isla 3) |
 | --mouse | Werner Werman (Isla 3) |
 | --robot | Dr. Kahl's Robot (Isla 3, avion, cajas de colores) |
 | --sally | Sally Stageplay (Isla 3, cajas de colores) |
@@ -3107,3 +3107,70 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `assets/audio/sfx_wally_38.wav` — Wally, HeartShot.
 - `assets/audio/sfx_wally_39.wav` — Wally, intro completa de reserva.
 - `assets/audio/sfx_wally_40.wav` — Wally, escupitajo de reserva.
+
+### pirate
+
+- `tools/pack_pirate_atlas.py` — sprites, clips y fondo.
+- `core/src/levels/pirate/fx.rs` — efectos visuales (humo, silbato, impactos y manchas).
+- `shared/render_pirate.cpp` — capas de la escena e interpolación entre cuadros.
+- `shared/render_pirate_cast.h` — pirata, barco, criaturas, proyectiles y efectos.
+- `shared/render_pirate_card.h` — tarjeta de derrota: cara, frase y marcas de cada fase.
+- `shared/pirate_art.h` — elige las hojas del pirata: las de PC o las de PSP.
+- `platforms/pc/pirate_audio.h` — eventos, voces y bucles del pirata, comunes a PC y PSP.
+- `platforms/psp/pack_pirate.py` — rehace las hojas del pirata para PSP, ordenadas por fase. Escribe `pirate_*.gu`, `pirate.tab` y `pirate_sheets.h`.
+- `platforms/psp/pirate_sheets.h` — generado por `pack_pirate.py`: clips y dónde está cada tabla en `pirate.tab`.
+- `platforms/psp/pirate_stage.h` — Brineybeard en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
+- `shared/pirate_atlas.h` — clips y fotogramas de personajes y proyectiles.
+- `shared/pirate_bg_atlas.h` — clips y fotogramas de escenario.
+- `assets/pirate_atlas_0.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_1.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_10.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_11.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_12.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_13.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_14.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_15.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_16.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_17.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_18.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_19.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_2.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_20.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_21.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_22.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_23.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_24.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_25.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_26.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_27.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_28.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_29.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_3.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_30.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_31.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_32.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_33.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_34.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_35.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_36.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_37.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_38.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_4.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_5.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_6.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_7.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_8.qoi` — página de personajes y proyectiles.
+- `assets/pirate_atlas_9.qoi` — página de personajes y proyectiles.
+- `assets/pirate_bg_atlas_0.qoi` — página de escenario.
+- `assets/pirate_bg_atlas_1.qoi` — página de escenario.
+- `assets/pirate_bg_atlas_10.qoi` — página de escenario.
+- `assets/pirate_bg_atlas_11.qoi` — página de escenario.
+- `assets/pirate_bg_atlas_12.qoi` — página de escenario.
+- `assets/pirate_bg_atlas_2.qoi` — página de escenario.
+- `assets/pirate_bg_atlas_3.qoi` — página de escenario.
+- `assets/pirate_bg_atlas_4.qoi` — página de escenario.
+- `assets/pirate_bg_atlas_5.qoi` — página de escenario.
+- `assets/pirate_bg_atlas_6.qoi` — página de escenario.
+- `assets/pirate_bg_atlas_7.qoi` — página de escenario.
+- `assets/pirate_bg_atlas_8.qoi` — página de escenario.
+- `assets/pirate_bg_atlas_9.qoi` — página de escenario.

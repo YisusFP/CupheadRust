@@ -5,6 +5,7 @@
 #include "render_wally_card.h"
 #include "render_clown_card.h"
 #include "render_djimmi_card.h"
+#include "render_pirate_card.h"
 #include "render_mouse_card.h"
 #include "lang.h"
 #include "render.h"
@@ -743,13 +744,7 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
     else if (state.level_id == LEVEL_BEE)
         break_count = bee_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_PIRATE)
-    {
-        q1 = "\"Yargh! Ye be shark bait\"";
-        q2 = "\"on the seven seas!\"";
-        breaks[0] = 0.35f;
-        if (state.difficulty != 0) { breaks[1] = 0.70f; break_count = 2; }
-        else                       { break_count = 1; }
-    }
+        break_count = pirate_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_MOUSE)
         break_count = mouse_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_ROBOT)
@@ -825,8 +820,8 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
         }
         else
         {
-            bmf_draw_text(r, g_win_fonts, qfont, q1, 640.0f, 348.0f, 24.0f, ink, true);
-            bmf_draw_text(r, g_win_fonts, qfont, q2, 640.0f, 376.0f, 24.0f, ink, true);
+            bmf_draw_text(r, g_win_fonts, qfont, q1, 640.0f, *q2 ? 348.0f : 362.0f, 24.0f, ink, true);
+            if (*q2) bmf_draw_text(r, g_win_fonts, qfont, q2, 640.0f, 376.0f, 24.0f, ink, true);
         }
 
         if (!state.death_secret)

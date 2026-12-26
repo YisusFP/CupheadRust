@@ -159,6 +159,15 @@ inline constexpr SpriteAnimDef clips[] = {
 {2336,7,24.00000f,true}, // WoodDeathB
 {2343,5,24.00000f,true}, // WoodDeathC
 };
+inline constexpr float clip_scale[] = {
+1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,
+1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,
+1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,
+1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,
+1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,
+1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,
+1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,
+};
 inline const SpriteFrame* frames;
 inline const SpritePart* parts;
 inline const uint16_t* first;
@@ -190,6 +199,9 @@ inline constexpr SpriteAnimDef clips[] = {
 {20,1,12.00000f,true}, // ThimbleB
 {21,1,12.00000f,true}, // RedSpool
 {22,9,12.00000f,true}, // Shelf
+};
+inline constexpr float clip_scale[] = {
+1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,
 };
 inline const SpriteFrame* frames;
 inline const SpritePart* parts;

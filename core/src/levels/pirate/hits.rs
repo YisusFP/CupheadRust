@@ -75,18 +75,28 @@ impl PirateState {
     fn touches_player(&mut self, px: f32, py: f32, hw: f32, hh: f32, ducking: bool) -> bool {
         let rect = |(x, y, w, h): (f32, f32, f32, f32)| box_box(x, y, w, h, px, py, hw, hh);
         let shot = |p: &Proj| p.kind != 0 && circle_box(p.x, p.y, p.r, px, py, hw, hh);
-        // el proyectil del barco muere al tocar al jugador
+        // el proyectil del barco y las balas de la pistola mueren al tocar al jugador (`CollisionDeath.Player`);
+        // las del canon siguen de largo (`CollisionDeath.None`)
         if let Some(props) = self.props().boat.as_ref() {
-            for s in self.boat.shots.active_mut().iter_mut().filter(|s| s.age != 0) {
+            for i in 0..self.boat.shots.used() {
+                let s = self.boat.shots[i];
                 let (x, y) = s.pos(props.bullet_speed, props.bullet_spin);
-                if circle_box(x, y, boat::SHOT_R, px, py, hw, hh) {
-                    s.age = 0;
+                if s.age != 0 && circle_box(x, y, boat::SHOT_R, px, py, hw, hh) {
+                    self.boat.shots[i].age = 0;
+                    self.add_fx(FX_BUBBLE_DIE, x, y);
                     return true;
                 }
             }
         }
-        self.gunner.bullets.active().iter().any(shot)
-            || self.gunner.balls.active().iter().any(shot)
+        for i in 0..self.gunner.bullets.used() {
+            let b = self.gunner.bullets[i];
+            if shot(&b) {
+                self.gunner.bullets[i].kind = 0;
+                self.add_fx_as(if b.kind == 2 { FX_PINK_DIE } else { FX_BULLET_DIE }, b.x, b.y, b.tag);
+                return true;
+            }
+        }
+        self.gunner.balls.active().iter().any(shot)
             || (self.barrel.armed && rect((self.barrel.x, self.barrel.y, barrel::HALF.0, barrel::HALF.1)))
             || self.shark.body_x().is_some_and(|x| rect((x, shark::Y, shark::HALF.0, shark::HALF.1)))
             || self.dogs.active().iter().any(|d| d.body().is_some_and(rect))

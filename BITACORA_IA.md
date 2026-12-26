@@ -43,7 +43,7 @@ Plantilla:
 
 ## Historial
 
-## 2026-12-25 19:45 · Claude · Werner Werman en PSP y última pulida en PC
+## 2026-12-25 20:10 · Claude · Werner Werman en PSP y última pulida en PC
 - Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
 - Qué (1), PC y PSP, contra las trazas `trace_mouse_20261221_{222756,222917}`:
   - Corrige mi propia calibración: el segundo y tercer zarpazo pegaban de 3 a 5 cuadros tarde, las tablas del techo caían 2 o 3 antes y la tijera subía 2 tarde.
@@ -52,20 +52,47 @@ Plantilla:
   - Los sonidos salen de la animación de cada cosa (`mouse_audio.h`), a tiempo con la traza. Sustituye la parte de Werner que había hecho Codex en `isle3_boss_audio.h`, que leía campos que `MouseView` ya no tiene.
 - Qué (2), PSP: Werner completo en «Práctica» de la edición Dev: lata, lata rota, entrada del gato, zarpazos, fantasmas, K.O., resultados, derrota, reintento, sonido y música, con Cuphead y Mugman. Dibuja el mismo `shared/render_mouse*` de PC sobre hojas propias.
 - Por qué: `MouseLevelCat*`, `MouseLevelBrokenCanMouse`, `LevelBossDeathExploder` de cada prefab y `MouseLevel.BossPortrait`; `QuoteMouse*` de `LocalizationAsset.asset`.
-- Archivos nuevos: `platforms/psp/{pack_mouse.py,mouse_sheets.h,mouse_stage.h}`, `shared/{mouse_art,render_mouse_card}.h`, `platforms/pc/mouse_audio.h`. Cambios: `core/src/levels/mouse/{claw,broken,fx,mod,saws,sheet,view}.rs` y sus pruebas; las guardas de `ISLAS_2_3` de Werner en `core/src`; `platforms/psp/{Makefile,diagnostic.cpp,ffi_psp.h,fight_audio.cpp,gu_assets.cpp,gu_world.cpp,main.cpp,stage_sheets.h,wally_stage.h}` y `pack{,_bands,_bee,_devil_cache,_sfx,_wally}.py`; `shared/{render_end.cpp,render_mouse*}`; `tools/psp_ge_sim` (nivel 19) y `tools/psp_cache_test`.
+- Archivos nuevos: `platforms/psp/{pack_mouse.py,mouse_sheets.h,mouse_stage.h}`, `shared/{mouse_art,render_mouse_card}.h`, `platforms/pc/mouse_audio.h`. Cambios: `core/src/levels/mouse/{claw,broken,fx,mod,saws,sheet,view}.rs` y sus pruebas; las guardas de `ISLAS_2_3` de Werner en `core/src`; `platforms/psp/{Makefile,diagnostic.cpp,ffi_psp.h,fight_audio.cpp,gu_assets.cpp,gu_world.cpp,main.cpp,stage_sheets.h,wally_stage.h}` y `pack{,_bands,_bee,_devil_cache,_sfx}.py`; `shared/{render_end.cpp,render_mouse*}`; `tools/psp_ge_sim` (nivel 19) y `tools/psp_cache_test`.
 - Decisiones:
   - 84 hojas a 3/8 (un texel por píxel). El banco, de 8,5 MB con lo común, entra y sale de la RAM con `sheet_store.h`; `mouse.tab` (80 KB) solo está en memoria en este nivel.
   - La entrada del gato ocupa 2 MB y no cabe junto a la lata rota: va en tres tramos. Primero la cara que sube y el cuerpo; el final llega mientras se come la lata, y al desaparecer esta (`CAN_GONE`) su sitio es para el zarpazo.
-  - `arrange()` de `pack_bee.py` y `Tables` de `pack_wally.py` sirven ahora para otros jefes. `bleed` repite el borde de las piezas cortadas a ras: sin eso, el filtro de la PSP dejaba una raya oscura en cada corte.
+  - `StageTable` (`stage_sheets.h`) lee la tabla de cuadros de Werner y la de Wally. `bleed`, en `cut()` de `pack_bee.py`, repite el borde de las piezas cortadas a ras: sin eso, el filtro de la PSP dejaba una raya oscura en cada corte.
 - Descartado:
   - Pedir la entrada del gato entera antes que su cuerpo: con la RAM de una PSP-1000, de 24 a 32 lecturas de la tarjeta en plena pelea. En el simulador no se veía porque supone unos 600 KB más; para igualar la consola hay que pasarle `LIBRE=1527968`.
 - Verificado:
   - `psp_ge_sim` nivel 19 con `LIBRE=1527968` (tres dificultades, varias semillas, Mugman y súper): 0 lecturas en vivo de la tarjeta y 0 errores, también con 200 KB menos. De 3,1 a 3,2 pantallas por cuadro de media con Cuphead y 4,0 con Mugman y súper (Beppi, 4,9); máximo 6,5, en las explosiones del K.O.
   - PPSSPP con memoria de PSP-1000 (EBOOT Dev con `ajustes-dev.patch`): peleas enteras en Normal y Experto, con Cuphead y Mugman, súper, K.O., resultados, derrota en la lata y en el gato, reintento y segunda pelea. 0 errores de textura y unos 1,3 MB libres.
-  - Con el mismo EBOOT arrancan y pierden bien Wally, Grim y la abeja. Los empacadores de la abeja y de Wally dan las mismas hojas byte a byte antes y después del cambio.
-  - Casual, Dev y Live compilan sin avisos. PC con ASan y UBSan: dos peleas completas y reintento, sin errores. `cargo test --release`: 968 bien y las 7 que leen trazas de Steam que no tenía aquí, igual que antes.
-- Estado: en `feat/mouse`, con `main` (3c2d44d) ya unido; falta integrarlo en `main`. Para probar en consola: `ConsolaPSP/prueba-mouse-20261225/tarjeta` (EBOOT Dev con `ajustes-dev.patch`; trae también la Baronesa, Djimmi, Grim, la abeja y Wally). No se tocó `E:\`.
+  - Ya unido con Brineybeard: pelea completa de Werner y de Brineybeard, y la abeja y Grim arrancan. Wally se probó antes de unirlos. 0 errores de textura en todos.
+  - Antes de unir, `pack_bee.py` y `pack_wally.py` daban las mismas hojas byte a byte con mis cambios; en la versión unida solo queda `bleed`, que apagado no cambia nada.
+  - Casual, Dev y Live compilan sin avisos. PC con ASan y UBSan: dos peleas completas y reintento, sin errores (antes de unir). `cargo test --release`: 972 bien y las 7 que leen trazas de Steam que no tenía aquí, igual que antes.
+- En la «Práctica» ya no cabían los 16 jefes: la lista se desplaza (`shown` en `main.cpp`).
+- Estado: en `feat/mouse`, con `main` (446d17a) ya unido; falta integrarlo en `main`. Para probar en consola: `ConsolaPSP/prueba-mouse-20261225/tarjeta` (EBOOT Dev con `ajustes-dev.patch`; trae también la Baronesa, Djimmi, Grim, la abeja, Wally y Brineybeard). No se tocó `E:\`.
 - Pendiente: probarlo en la PSP-1000 (el simulador y PPSSPP no miden el GE ni la tarjeta reales) y oír los niveles de sonido. `build_pc.bat`. Con Mugman y súper se descomprimen unas 150 franjas tarde en una pelea, sobre todo de las hojas del súper. El EBOOT crece unos 70 KB. Casual lleva el código pero no tiene cómo entrar hasta que exista el mapa de la Isla 3. El instalador no conoce estos archivos. Las frases de la tarjeta están en inglés: faltan en `recetas/textos`. `cover_isle3.bin` hay que rehacerlo cuando entre otro jefe de la Isla 3 (`pack_cover.py`).
+
+## 2026-12-25 19:20 · Claude · Captain Brineybeard en PSP y última pulida en PC
+- Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
+- Qué (1), PC y PSP: se integra `feat/pirate` (los sprites originales, entrada del 2026-12-22) y se repasa contra Unity y las trazas de Steam:
+  - Tarjeta de derrota con la cara, la frase y las marcas de cada fase (pirata y barco).
+  - Parpadeos del pirata y del barco, destello naranja de la mandíbula y la campanilla, final de la entrada del pulpo, variante de cada bala y proyectiles que mueren en su propia capa.
+  - El silbato dura un bucle entero (150 cuadros) y el último disparo termina antes de guardar la pistola.
+  - La cámara tiembla con el barril, la mordida, la tinta, la salida del barco y el rayo. El K.O. estalla donde toca.
+  - El agua, la tinta y el cielo cubren el borde cuando tiembla la cámara; las nubes ya no enseñan la unión.
+- Qué (2), PSP: el nivel completo en «Práctica» de la edición Dev, con Cuphead y Mugman: pelea, barco, K.O., resultados, derrota, reintento, sonido y música. Dibuja el mismo `shared/render_pirate*` de PC sobre hojas propias.
+- Por qué: `PirateLevel*.cs`, `QuotePirate*` en `LocalizationAsset.asset`, los `.anim` del nivel y las dos trazas `_av.jsonl` de Steam: coinciden las posiciones de los dibujos y los intervalos entre sonidos (pie y silbato, 15 cuadros; silbato y catalejo, 23; masticar y disparar, 70; rayo, 223).
+- Archivos nuevos: `platforms/psp/{pack_pirate.py,pirate_sheets.h,pirate_stage.h}`, `platforms/pc/pirate_audio.h`, `shared/{pirate_art,render_pirate_card}.h`. Cambios: `core/src/levels/pirate/` y las guardas de `ISLAS_2_3` de este nivel; `shared/{render_pirate.cpp,render_pirate_cast.h,render_anim.h,render_isle2.h,render_end.cpp,ffi_core.h,pirate_atlas.h}`; `platforms/pc/{isle3_boss_audio.h,app_enter.cpp,phase_assets.cpp}`; `platforms/psp/{Makefile,diagnostic.cpp,ffi_psp.h,fight_audio.cpp,gu_assets.cpp,gu_world.cpp,main.cpp}` y `pack{,_bands,_bee,_devil_cache,_sfx,_wally}.py`; `tools/{pack_pirate_atlas.py,psp_ge_sim,psp_cache_test}`. Cambian las hojas `assets/pirate_atlas_*.qoi`.
+- Decisiones:
+  - 95 hojas a 3/8 (66 de personajes y 29 de fondo). El banco pesa 6,8 MB y entra y sale de la RAM con `sheet_store.h`. El core avisa qué criatura viene (`coming`), y sus hojas se preparan mientras silba.
+  - Las tablas de piezas (`pirate.tab`, 74 KB) se leen solo en este nivel. `pack_wally.Tables` y `pack_bee.pack` ahora sirven también para esto.
+  - PC y PSP deciden los sonidos con el mismo `pirate_audio.h`.
+- Descartado: nubes con bordes sueltos en PSP: se veía la unión. Van cortadas a una vuelta exacta de texels.
+- Verificado:
+  - EBOOT real (Dev) en PPSSPP con la memoria de la PSP-1000: peleas completas en Normal y Experto, con Cuphead y Mugman con súper; resultados, derrota en las dos fases y reintentos. 0 errores de textura y 1,3 MB libres. También con la CPU emulada a 100 MHz: 59,9 cuadros por segundo de media.
+  - `psp_ge_sim` nivel 18 (tres dificultades): 0 lecturas de la tarjeta en la pelea; 3,9 pantallas por cuadro de media (Beppi, 4,9), 4,9 con Mugman y súper, y 6,9 de máximo.
+  - `psp_cache_test` solo con este banco: 12 semillas sin errores. 147 estados dibujados en PC y en PSP: iguales a la vista.
+  - `pack_bee.py` da las mismas 82 hojas y el mismo `bee_sheets.h` que antes. De `pack_wally.py` solo se comparó la clase `Tables`.
+  - Casual, Dev y Live compilan sin avisos. PC con ASan y UBSan: tres peleas y una derrota sin errores. `cargo test --release`: 960 bien y las 7 que leen trazas de Steam que no tenía aquí, igual que antes; 25/25 del pirata, tres nuevas.
+- Estado: integrado en `main` (este commit). Para probar en consola: `ConsolaPSP/prueba-pirate-20261225/tarjeta` (EBOOT Dev con `ajustes-dev.patch`; trae también la Baronesa, Djimmi, Wally, Grim y la abeja) y `respaldo-fuentes-antes.tgz` al lado. No se tocó `E:\`.
+- Pendiente: probarlo en la PSP-1000 (el simulador y PPSSPP no miden el GE ni la tarjeta reales) y oír los niveles de sonido. Simple solo se probó en el simulador. `build_pc.bat`. El instalador no conoce estos archivos. Las frases de la tarjeta están en inglés: faltan en `recetas/textos`. En `ajustes-dev.patch` ya no entra el trozo del título del EBOOT (`Makefile`); el resto sí.
 
 ## 2026-12-25 15:35 · Claude · Rumor Honeybottoms: segunda pasada, contra las trazas y en PPSSPP
 - Pedido de Yisus: «dale otra pasadita».
@@ -481,6 +508,26 @@ Plantilla:
 - Verificado: 28/28 pruebas del ratón. Suite completa 962/969: las 7 que fallan (`devil_gm`, `frogs_gm`, `slime_gate*`) leen trazas que no tenía en mi entorno. `no_std` (cfg psp), rustfmt y clippy en `mouse/` limpios. En Linux con SDL2 por software: las tres fases, K.O., reintento, tarjeta de derrota e interpolación, bajando la vida del jefe a mano para cambiar de fase; AddressSanitizer y UBSan sin errores en las tres dificultades. La carga por fase a ritmo real tarda 12 ms en el peor cuadro.
 - Estado: en `feat/mouse`, sobre `68e99ae`.
 - Pendiente: `build_pc.bat` y una partida en Windows (aquí no hay MSVC). Sin música ni efectos de sonido del nivel. Android y PSP no lo dibujan. Simple y Experto siguen sin traza de Steam.
+
+## 2026-12-22 21:05 · Claude · Baronesa: al vencerla quedaba por fuera del castillo
+- Qué: la Baronesa derrotada en la persecución se dibuja antes que el castillo y asoma por arriba; antes tapaba toda la fachada. Es el detalle que reportó Yisus.
+- Por qué: `scene_level_baroness.unity` y `BaronessLevelCastle`: `BaronessPhase2Dead` está en `Default` 0 y el castillo pasa a `Default` 2 al transformarse.
+- Archivos: `shared/render_baroness_castle.h`.
+- Decisiones: nada.
+- Descartado: nada.
+- Verificado: secuencia del K.O. con SDL por software, AddressSanitizer y UBSan; g++ y clang++ sin avisos.
+- Estado: integrado en `main` (este commit).
+- Pendiente: que Yisus la vea en Windows.
+
+## 2026-12-22 21:30 · Claude · Pulido visual y de código de Captain Brineybeard en PC
+- Qué: el nivel deja las cajas de colores y usa sprites, animaciones y efectos originales (pirata, barco, barril, calamar, tiburón, perros, ballena y láser, fondo con nubes y agua). Nuevo `fx.rs` para los efectos. Arreglo: las balas de la pistola ahora desaparecen al tocar al jugador.
+- Por qué: petición de Yisus.
+- Archivos: `core/src/levels/pirate/`, `shared/render_pirate*`, `shared/pirate*_atlas.h`, `shared/ffi_core.h`, `shared/assets.h`, `platforms/pc/`, `tools/pack_pirate_atlas.py`, `MAPA.md`.
+- Decisiones: páginas QOI por grupos; los que hacen falta más tarde se cargan durante la pelea. Se quitó la barra de vida provisional.
+- Descartado: nada.
+- Verificado: capturas con SDL por software en las tres dificultades, ASan y UBSan sin errores; `cargo test` 961 pasan y 7 fallan por trazas ausentes (devil, frogs, slime_gate), ajenas a este nivel. Clippy sin avisos en pirate (tiene un error previo en `forest/game`). No se probó `build_pc.bat` (MSVC) ni se jugó a mano.
+- Estado: commit en `feat/pirate`, sin integrar en `main`.
+- Pendiente: audio del nivel; revisión de Yisus jugándolo.
 
 ## 2026-12-22 21:05 · Claude · Baronesa: al vencerla quedaba por fuera del castillo
 - Qué: la Baronesa derrotada en la persecución se dibuja antes que el castillo y asoma por arriba; antes tapaba toda la fachada. Es el detalle que reportó Yisus.

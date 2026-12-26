@@ -12,8 +12,8 @@ from pathlib import Path
 import re
 import sys
 import pack_baroness
-from pack_bee import HERE, ROOT, SPLIT, UNIT, BeeAtlas, arrange
-from pack_wally import Tables, clip_table
+from pack_bee import HERE, ROOT, SPLIT, UNIT, BeeAtlas, pack
+from pack_wally import Tables
 
 # Each line is drawn at the same time. `+`: clips that advance together, taken frame by frame.
 GROUPS = """
@@ -61,7 +61,11 @@ Shelf
 Wall3A
 Wall3B Broken3A Broken3B1 Broken3B2
 """
-EVERY_OTHER = set()
+
+
+class MouseAtlas(BeeAtlas):
+    thin = ()
+    bleed = True
 
 
 def up_to_date(out):
@@ -84,18 +88,12 @@ def build(out):
     out.mkdir(parents=True, exist_ok=True)
     before = pack_baroness.UNIT, pack_baroness.SPLIT
     pack_baroness.SPLIT = SPLIT
-    tab, bodies = Tables("mouse"), []
+    text = "#pragma once\n// platforms/psp/pack_mouse.py. Include atlas_types.h first.\n"
+    tab = Tables("mouse")
     for stem, space, groups in (("mouse_atlas", "mouse_art", GROUPS), ("mouse_bg_atlas", "mouse_bg", BG_GROUPS)):
-        atlas = BeeAtlas(stem)
-        pages, _, clips, frames, parts, first = arrange(atlas, [(groups, UNIT)], out, {}, EVERY_OTHER, bleed=True)
-        tab.add(space, "SpriteFrame", "frames", frames)
-        tab.add(space, "SpritePart", "parts", parts)
-        tab.add(space, "uint16_t", "first", first)
-        body = f"namespace {space} {{\nconstexpr int pages = {pages};\nenum Clip {{ {', '.join(atlas.names)} }};\n"
-        bodies.append(body + clip_table("clips", clips, atlas.names) + tab.declare(space) + "}\n")
+        text += pack(MouseAtlas(stem), [(groups, UNIT)], space, out, tab) + tab.declare(space) + "}\n"
+    text += tab.text()
     (out / "mouse.tab").write_bytes(tab.data)
-    print(f"mouse.tab: {len(tab.data)} bytes")
-    text = "#pragma once\n// platforms/psp/pack_mouse.py. Include atlas_types.h first.\n" + "".join(bodies) + tab.text()
     pack_baroness.UNIT, pack_baroness.SPLIT = before
     target = HERE / "mouse_sheets.h"
     if not target.is_file() or target.read_text(encoding="utf8") != text:

@@ -207,12 +207,14 @@ static const Fight fights[]={
     {"Grim Matchstick","grim",game_init_grim},
     {"Rumor Honeybottoms","bee",game_init_bee},
     {"Wally Warbles","wally",game_init_wally},
+    {"Captain Brineybeard","pirate",game_init_pirate},
     {"Werner Werman","mouse",game_init_mouse},
 };
 #include "quick_setup.h"
 // Lo que ofrece la practica. Los demas numeros de `fights` los pide la campana (campaign.cpp).
-constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,16,14,15,17};
-constexpr int total=sizeof(listed)/sizeof(*listed);
+constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,16,14,15,17,18};
+constexpr int total=sizeof(listed)/sizeof(*listed), shown=15; // renglones que caben en la pantalla
+static int row_of(int choice){int row=0;while(row<total-1 && listed[row]!=choice)++row;return row;}
 constexpr bool run_gun(int choice){return choice==6 || choice==7;}
 constexpr bool in_plane(int choice){return choice==4 || choice==13 || choice==16;}
 static GameState state;
@@ -226,8 +228,7 @@ static int setupRow=0;
 static bool selector_step(int& choice,unsigned edge){
     using practice::settings;
     if(!setupOpen){
-        int row=0;
-        while(row<total-1 && listed[row]!=choice)++row;
+        int row=row_of(choice);
         if(edge&PSP_CTRL_UP)row=(row+total-1)%total;
         if(edge&PSP_CTRL_DOWN)row=(row+1)%total;
         choice=listed[row];
@@ -276,7 +277,11 @@ static void menu_frame(int choice) {
         n+=snprintf(title+n,sizeof title-n,"     %c  %-21s %s\n\n",on?'>':' ',label,value);
     };
     if(!setupOpen){
-        for(int i:listed)row(choice==i,fights[i].name,run_gun(i)?"Run & Gun":"");
+        const int at=row_of(choice), top=at<shown?0:at-shown+1;
+        for(int k=top;k<top+shown;++k){
+            const int i=listed[k];
+            row(choice==i,fights[i].name,run_gun(i)?"Run & Gun":"");
+        }
     }else{
         const auto& q=practice::settings;
         const char* shots[]={"Peashooter","Spread","Chaser","Lobber","Charge","Roundabout"};

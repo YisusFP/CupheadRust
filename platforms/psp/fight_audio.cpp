@@ -8,6 +8,7 @@
 #include "../pc/wally_audio.h"
 #include "wally_voices.h"
 #include "../pc/bee_audio.h"
+#include "../pc/pirate_audio.h"
 #include "../pc/mouse_audio.h"
 #include <cstdlib>
 #include <cstdio>
@@ -23,6 +24,7 @@ uint64_t loops;
 uint8_t super_phase;
 grim_audio::Heard dragon;
 bee_audio::Heard hive;
+pirate_audio::Heard captain;
 mouse_audio::Heard can_rat;
 
 void play(AudioEngine& a,int i,bool repeat=false) {
@@ -112,6 +114,7 @@ void reset_fight_audio() {
     aviary_heard={};
     dragon={};
     hive={};
+    captain={};
     can_rat={};
 }
 
@@ -130,7 +133,7 @@ bool open_fight_audio(uint8_t level) {
     snprintf(path,sizeof path,"assets/audio/fight%d.bin",level);
     FILE* f=fopen(path,"rb");
     if(!f) return false;
-    const bool ima=plane_boss(level) || level==LEVEL_BEE || level==LEVEL_MOUSE;
+    const bool ima=plane_boss(level) || level==LEVEL_BEE || level==LEVEL_PIRATE || level==LEVEL_MOUSE;
     const int count=plane_boss(level)?most:64;
     Entry table[most]={};
     bool ok=fread(table,sizeof(Entry)*count,1,f)==1;
@@ -237,6 +240,13 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
     }
     case LEVEL_BEE: {
         const auto cues=hive.tick(state);
+        events=cues.play;
+        next=cues.loops;
+        cut=cues.stop;
+        break;
+    }
+    case LEVEL_PIRATE: {
+        const auto cues=captain.tick(state);
         events=cues.play;
         next=cues.loops;
         cut=cues.stop;
