@@ -66,19 +66,37 @@ def ima_clip(job):
     return ima(mono.tolist()), min(3.5, max(.5, .62*32767/peak))
 
 
+def isle3_sounds(pc, boss):
+    """(names, takes, loops) of a boss of isle3_boss_sfx.h. What {boss}_audio.h never plays has no takes."""
+    table = (pc / "isle3_boss_sfx.h").read_text(encoding="utf8").split(f"namespace {boss} {{")[1].split("\nnamespace ")[0]
+    names = re.search(r"enum Event \{(.*?)\}", table, re.S)[1].replace(",", " ").split()
+    takes = [(int(i), float(v)) for i, v in re.findall(r"\{(\d+), ([\d.]+)f\}", table)]
+    spans = [(int(a), int(n)) for a, n in re.findall(r"\{(\d+), (\d+)\}, //", table)]
+    code = (pc / f"{boss}_audio.h").read_text(encoding="utf8")
+    heard = dict((name, kind == "loop") for kind, name in re.findall(r"s\.(cue|loop)\((\w+),", code))
+    groups = [takes[a:a + n] if name in heard else [] for name, (a, n) in zip(names, spans)]
+    assert len(spans) == len(names) and set(heard) <= set(names)
+    return names, groups, [name for name in heard if heard[name]]
+
+
 def build_plane_boss(source, out, level, boss, loops):
     """A boss that is fought in the plane, and the plane: about a hundred clips. As plain samples they would be 7 MB of
     the 8.5 that the whole game has."""
     wav = source / "audio"
     if not (wav / f"sfx_{boss}_0.wav").is_file():
         return
-    table = (source.parent / f"platforms/pc/{boss}_sfx_table.h").read_text(encoding="utf8")
-    names = re.search(r"enum Sound \{(.*?)\}", table, re.S)[1].replace(",", " ").split()[:-1]
-    # Two kinds of table: a volume for each take, or one for the group.
-    groups = [[(int(i), float(v)) for i, v in re.findall(r"\{(\d+), ([\d.]+)f\}", row)]
-              for row in re.findall(r"\{\d+, \{(.*)\}\}, // \w+", table)]
-    groups = groups or [[(int(i), float(v)) for i in row.split(",")]
-                        for v, row in re.findall(r"\{([\d.]+)f, \d+, \{([\d, ]+)\}\}, // \w+", table)]
+    origin = f"platforms/pc/{boss}_sfx_table.h"
+    if (source.parent / origin).is_file():
+        table = (source.parent / origin).read_text(encoding="utf8")
+        names = re.search(r"enum Sound \{(.*?)\}", table, re.S)[1].replace(",", " ").split()[:-1]
+        # Two kinds of table: a volume for each take, or one for the group.
+        groups = [[(int(i), float(v)) for i, v in re.findall(r"\{(\d+), ([\d.]+)f\}", row)]
+                  for row in re.findall(r"\{\d+, \{(.*)\}\}, // \w+", table)]
+        groups = groups or [[(int(i), float(v)) for i in row.split(",")]
+                            for v, row in re.findall(r"\{([\d.]+)f, \d+, \{([\d, ]+)\}\}, // \w+", table)]
+    else:
+        origin = "platforms/pc/isle3_boss_sfx.h"
+        names, groups, loops = isle3_sounds(source.parent / "platforms/pc", boss)
     assert len(names) == len(groups)
     voices, jobs = [], []
 
@@ -108,7 +126,7 @@ def build_plane_boss(source, out, level, boss, loops):
     (out/"audio"/f"fight{level}.bin").write_bytes(header + b"".join(c[0] for c in clips))
     text = f"#pragma once\n#include \"plane_voices.h\"\n// platforms/psp/pack_sfx.py: que clips de fight{level}.bin toca cada sonido.\n"
     text += f"namespace {boss}_voices {{\n"
-    text += f"constexpr int boss = {len(names)}; // Los de platforms/pc/{boss}_sfx_table.h. Detras, los del avion (PlaneVoice).\n"
+    text += f"constexpr int boss = {len(names)}; // Los de {origin}. Detras, los del avion (PlaneVoice).\n"
     text += "constexpr VoiceTakes list[] = {\n" + "".join(f"    {{{a},{b},{v:.3f}f}},\n" for a, b, v in voices) + "};\n}\n"
     (Path(__file__).with_name(f"{boss}_voices.h")).write_text(text, encoding="utf8", newline="\n")
     print(f"Fight {level}: {len(clips)} clips, {sum(len(c[0]) for c in clips)} bytes")
@@ -209,6 +227,7 @@ def build_banks(source, out):
     build_weapons(source, out)
     build_plane_boss(source, out, 14, "djimmi", ("Magic", "QuietMagic", "PillarHum", "PillarCrack"))
     build_plane_boss(source, out, 15, "wally", ("Death", "Feathers", "Orbit"))
+    build_plane_boss(source, out, 22, "mermaid", ())
     build_bee(source, out)
     build_pirate(source, out)
     build_mouse(source, out)

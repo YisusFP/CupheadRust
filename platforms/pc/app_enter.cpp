@@ -256,7 +256,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         {
             game_init_mermaid(&app.state, s_seed);
             load_isle3_boss_audio(app.bank, LEVEL_MERMAID);
-            SDL_SetWindowTitle(app.window, "Cala Maria (Isla 3 - cajas)");
+            SDL_SetWindowTitle(app.window, "Cala Maria (Isla 3)");
         }
         else if (app.mode == MODE_TRAIN)
         {

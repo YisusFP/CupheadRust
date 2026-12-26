@@ -33,7 +33,8 @@ impl MermaidState {
             8 if q.left == 0 && q.t <= 1.833 - 0.333 => {
                 q.left = 1;
                 let at = (q.x + LAUNCH_ROOT.0, q.y + LAUNCH_ROOT.1);
-                self.shoot(Kind::Fish, false, at, (-p.fish_speed, 300.0), 0.0);
+                let fish = f32::from(q.fish);
+                self.shoot(Kind::Fish, false, at, (-p.fish_speed, 300.0), fish);
             }
             _ => {}
         }
@@ -93,7 +94,7 @@ impl MermaidState {
             let (ux, uy) = rotate(1.0, 0.0, deg);
             let pink = token(p.spread_pink, self.queen.pink_i as usize).starts_with('P');
             self.queen.pink_i = ((self.queen.pink_i as usize + 1) % count(p.spread_pink)) as u8;
-            self.shoot(Kind::Spread, pink, at, (ux * speed, uy * speed), 0.0);
+            self.shoot(Kind::Spread, pink, at, (ux * speed, uy * speed), (j % 2) as f32);
         }
     }
 

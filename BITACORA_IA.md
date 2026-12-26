@@ -43,6 +43,32 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-25 22:40 · Claude · Cala Maria en PSP y última pulida en PC
+- Pedido de Yisus: «darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion».
+- Qué (1), PC y PSP: `feat/mermaid` se pone al día con `main` (446d17a) y se repasa contra Unity y las trazas de Steam:
+  - Tarjeta de derrota con la cara, la frase y las marcas de cada forma. Antes, sin cara y con una frase inventada.
+  - Sonidos por evento de los `.anim` y de los scripts, en `mermaid_audio.h`: el grito suena en cada vuelta de la boca abierta (4 por grito), el rayo al pedirlo, la carcajada al hundirse, el caballito al acabar de subir, los peces globo en cada golpe y la Medusacabeza al partirse. El disparo, la bomba y el súper del avión ya no se adivinan mirando las balas.
+  - Chispas del EX al morder y muerte del peashot encogido, con sus sprites.
+  - El K.O. estalla abajo y a la izquierda de la cabeza (`LevelBossDeathExploder`: ancla, desplazamiento y radio de la escena).
+  - Una anguila que revienta por debajo de la superficie ya no crea una salpicadura en coordenadas inválidas (raíz de un número negativo).
+- Qué (2), PSP: el nivel completo en «Práctica» de la edición Dev, con Cuphead y Mugman: pelea, tres formas, K.O., resultados, derrota, reintento, sonido y música. Dibuja el mismo `shared/render_mermaid*` de PC sobre hojas propias.
+- La lista de «Práctica» pasa a un renglón por nivel: con 16 a doble espacio, los últimos se escribían encima de los primeros.
+- Por qué: `FlyingMermaidLevel*.cs`, los `.anim` del nivel, `QuoteFlyingMermaid*` en `LocalizationAsset` y las cuatro trazas `trace_flyingmermaid_20261221_*_av.jsonl` (orden e intervalos de los sonidos y posición de las explosiones del K.O.).
+- Archivos nuevos: `platforms/psp/{pack_mermaid.py,mermaid_sheets.h,mermaid_stage.h,mermaid_voices.h}`, `platforms/pc/mermaid_audio.h`, `shared/{mermaid_art,render_mermaid_card}.h`. Cambios: `core/src/levels/mermaid/{mod,view,tests/fight}.rs` y las guardas de `ISLAS_2_3` de este nivel; `shared/{render_mermaid.cpp,render_mermaid_cast.h,render_mermaid_fx.h,render_mermaid_scenery.h,mermaid_atlas.h,render_end.cpp,render_player.cpp}`; `platforms/pc/{isle3_boss_audio.h,audio_dispatch.cpp}`; `platforms/psp/{Makefile,SDL.h,ffi_psp.h,fight_audio.cpp,gu_assets.cpp,gu_backend.cpp,gu_world.cpp,main.cpp,occlusion.h}` y `pack{,_bands,_cover,_devil_cache,_sfx}.py`; `tools/{pack_mermaid_atlas.py,psp_ge_sim,psp_cache_test}`. Cambian las hojas `assets/mermaid_atlas_*.qoi`.
+- Decisiones:
+  - 98 hojas (72 de personajes, 14 del avión y 12 de fondo). Los sprites al tamaño de pantalla sin recortar ocupaban 167. Cada dibujo pierde lo que siempre tapan las olas de delante o queda fuera de la pantalla, según el alcance de cada actor medido en 18 peleas del core. El rayo va a la mitad.
+  - El banco pesa 9,4 MB y entra y sale de la RAM con `sheet_store.h`; las tablas (`mermaid.tab`, 110 KB) se leen solo en este nivel.
+  - `gu_group_hold` (occlusion.h): el fondo va en muchos trozos pequeños y cada uno partía el grupo de recorte; ahora esperan juntos y no se pinta lo que tapan la cueva y los cuerpos. Solo lo usa este nivel.
+  - `pack_cover.py` deja 95 hojas como mucho por nivel con hojas que entran y salen: con 99 no alcanzaba la memoria reservada, no se cargaba ninguna máscara y se pintaba un 20 % más.
+- Descartado: agrupar sin máscaras (4,66 pantallas por cuadro; con las dos cosas, 3,91). Preparar el súper en cuanto la barra está llena: sacaba de la RAM hojas de la pelea; ahora se trae al lanzarlo, que da tiempo.
+- Verificado:
+  - EBOOT real (Dev) en PPSSPP con la memoria de la PSP-1000: peleas completas en Normal (dos seguidas) y Experto con Mugman, bombas y súper; derrotas y reintentos en Simple. 0 errores de textura, 1,0 MB libres de principio a fin, 59,8 cuadros por segundo de media; con la CPU emulada a 100 MHz, 59,2.
+  - `psp_ge_sim` nivel 22: 18 peleas (tres dificultades, seis semillas), 0 lecturas de la tarjeta y 0 errores; 3,9 pantallas por cuadro de media en Normal y Experto y 3,6 en Simple; 6,3 de máximo, en la cueva. Con el súper lanzado sin parar quedan de 0 a 10 lecturas por pelea. Con y sin recorte la imagen es la misma (`EXACTO=1`).
+  - `psp_cache_test` solo con este banco y sin las hojas de Mugman a pie: 12 semillas sin errores.
+  - Casual y Dev compilan sin avisos. PC en Linux con ASan y UBSan: peleas en Simple y Normal sin errores. `cargo test --release`: las 24 del nivel (dos nuevas); en total fallan solo las 7 que leen trazas de Steam que no tenía aquí, igual que antes.
+- Estado: entregado en `feat/mermaid`, sin integrar en `main`: ahí hay trabajo sin commit de otra sesión (gesto de disparo e icono de arma) en varios de los mismos archivos. Para probar en consola: `ConsolaPSP/prueba-mermaid-20261225/tarjeta` (EBOOT Dev con `ajustes-dev.patch`). No se tocó `E:\`.
+- Pendiente: integrar en `main`. Probarlo en la PSP-1000 (el simulador y PPSSPP no miden el GE ni la tarjeta reales) y oír los niveles de sonido. `build_pc.bat`. Las frases de la tarjeta están en inglés: faltan en `recetas/textos`. El instalador no conoce estos archivos.
+
 ## 2026-12-25 21:55 · Claude · PSP: la lista de hojas ya no se llena en sesiones largas, y guardado más resistente
 - Pedido de Yisus: un tester con PSP-3001 dice que tras un rato no se ven las hojas del menú de pausa y de resultados, y que no se guarda el progreso. Gemini señaló el tope de 768 de `gu_assets.cpp`.
 - Qué (1): `textures[]` solo se vaciaba al cerrar el juego. Las hojas de los jefes de las Islas 2 y 3 (`art.isle2`, `art.isle2_bg`) dejan ahora su sitio al entrar a otro nivel (`forget_sheets`), y el tope sube a 1024 (unos 37 KB).
@@ -497,6 +523,20 @@ Plantilla:
 - Verificado: build_pc.bat 0, 164 WAV PCM16 estéreo 22050 Hz. 18 combates hasta KO con posición y daño del jugador controlados, seis por dificultad, SDL virtual. Llegaron las 137 tomas audibles. Se comprobaron pausa y reinicio con los ocho bucles.
 - Estado: cambios locales sin commit, sin cambios en Rust ni FFI.
 - Pendiente: escucha en hardware. Los avisos por sfx_bravo_05 y 06 son del banco general. Eventos de giro de bala y motor activo en BeeView evitarían inferirlos.
+
+## 2026-12-23 · Claude · Cala Maria: segunda pasada del dibujo contra las capturas AV de Steam
+- Que: rayo a su tamano real (salia a la mitad), ola de la cintura y salpicaduras de cadera en su sitio y capa, avion con `render_plane.h` (humo, golpes, rastros), avion de piedra con sus sprites, salpicaduras al hundirse y al caer cosas al agua, pedazos de anguila, burbujas, craneo que revienta, impactos y final del chorro, parpadeos y giro de los fantasmas.
+- Por que: posiciones, capas y momentos de las `*_av.jsonl` de `trace_flyingmermaid_20261221_*`; `FlyingMermaidLevelSplashManager.cs`, `EelSegment.cs`, `SkullBubble.cs`, `SeahorseSpray.cs` y `PlanePlayerAnimationController.cs`.
+- Archivos: core/src/levels/mermaid/view.rs, shared/{ffi_core.h,render.h,render_player.cpp,render_mermaid.cpp,render_mermaid_cast.h,render_mermaid_fx.h,render_mermaid_things.h,mermaid_atlas.h}, tools/pack_mermaid_atlas.py, MAPA.md.
+- Decisiones: `MermaidView` lleva `PlaneView` en vez de campos sueltos del avion. Los efectos se deducen comparando cuadros en el dibujo; el core no cambia de comportamiento. `extents` en las AV es la mitad del tamano.
+- Pruebas: 22/22 de `mermaid`; suite completa 950 bien y las mismas 7 que ya fallaban. Capturas en Linux; falta MSVC y jugarlo. Sin sonido propio todavia.
+
+## 2026-12-23 · Claude · Cala Maria dibujada con los sprites de Steam (PC) y limpieza del core
+- Que: el nivel ya no son cajas: decorado por capas, las tres formas, anguilas, invocaciones, proyectiles, K.O. y cueva de coral. En el core, `queen_idle` usa `dt` y el hundimiento de caballito y tortuga comparte `sink_dead`; `MermaidView` lleva los relojes que faltaban para dibujar.
+- Por que: `scene_level_flying_mermaid.unity`, `FlyingMermaidLevel*.cs`, prefabs y `.anim`.
+- Archivos: core/src/levels/mermaid/{fish,head,mod,queen,view,critters}.rs, shared/{ffi_core.h,assets.h,render_mermaid*,mermaid_atlas.h,mermaid_bg_atlas.h}, platforms/pc/{mermaid_assets.cpp,assets.cpp,isle2_mode.h,app_enter.cpp}, tools/{pack_mermaid_atlas,mermaid_bg,mermaid_scene,unity_extract}.py, MAPA.md.
+- Ojo: los atlas no van en git; se regeneran con `python tools/pack_mermaid_atlas.py` en el checkout principal. Compilado y revisado con capturas en Linux (SDL por software); falta probar `build_pc.bat` (MSVC) y jugarlo. Las islas, barcos y corales sueltos salen con un azar propio del dibujo (mismos rangos que Unity, no la misma secuencia).
+- Pruebas: 22/22 de `mermaid`; suite completa 950 bien y 7 que ya fallaban en la base.
 
 ## 2026-12-22 22:55 · Codex · Sonidos de Grim Matchstick en PC
 - Qué: de 8 a 85 WAV, con 31 grupos del dragón. Cada rayo del fondo avisa al audio una sola vez.

@@ -2,8 +2,10 @@
 //!
 //! Que hace cada archivo:
 //! - `props.rs`: los valores de `LevelProperties.FlyingMermaid` por dificultad;
-//! - `queen.rs`: la sirena (entrada, grito, invocaciones, transformacion) y `fish.rs` (peces); `anim.rs`: su collider animado; `critters.rs`: caballito, tortuga
-//!   y peces globo; `merdusa.rs`: la Medusacabeza, su rayo y las anguilas; `head.rs`: la cabeza en la cueva;
+//! - `queen.rs`: la sirena (entrada, grito, invocaciones, transformacion), `fish.rs` (sus peces) y `anim.rs` (su
+//!   collider animado);
+//! - `critters.rs`: caballito, tortuga y peces globo; `merdusa.rs`: la Medusacabeza, su rayo y las anguilas;
+//!   `head.rs`: la cabeza en la cueva;
 //! - `shots.rs`: proyectiles enemigos; `hits.rs`: blancos, daño y contacto; `plane.rs`: avion, piedra y chorro;
 //! - `view.rs`: lo que hace falta para dibujar un cuadro; `util.rs`: tiempos y cadenas.
 //!
@@ -155,6 +157,16 @@ impl MermaidState {
         }
     }
 
+    /// Centro de `LevelBossDeathExploder`: el de la Medusacabeza (Simple; radio 250) o el de la cabeza suelta (radio 200).
+    /// `Random.Range(-1, 1)` solo da -1 o 0: caen hacia abajo y a la izquierda (trazas `223940` y `224505`).
+    fn blast_center(&self) -> (f32, f32) {
+        if self.head.act == head::OFF {
+            (self.med.x - 125.0, self.med.y - 125.0)
+        } else {
+            (self.head.x - 30.0 - 100.0, self.head.y - 80.0 - 100.0)
+        }
+    }
+
     fn step_sequencer(&mut self, dt: f32) {
         let idle = match self.stage_id() {
             props::MERDUSA => self.med.act == merdusa::IDLE && !self.med.want,
@@ -239,7 +251,7 @@ pub fn update(state: &mut GameState, dt: f32) {
     let mut g = *game(state);
     if g.life.dead {
         g.clear_hazards();
-        let (x, y) = (state.enemy.x, state.enemy.y);
+        let (x, y) = g.blast_center();
         g.life.tick(state, dt, x, y);
     } else {
         state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);

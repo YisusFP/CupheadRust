@@ -1,6 +1,7 @@
 #pragma once
 #include "audio_internal.h"
 #include "isle3_boss_sfx.h"
+#include "mermaid_audio.h"
 #include "pirate_audio.h"
 #include "mouse_audio.h"
 #include <bitset>
@@ -209,43 +210,12 @@ struct Memory
 
     void cala(Events &e, const MermaidView &a, const MermaidView &b)
     {
-        using namespace mermaid;
-        select(mermaid::groups,mermaid::takes);
-        Sample<MermaidView> p{a,b};
-        const bool act=b.queen_act!=a.queen_act;
-        const auto eel=[&](int st){return p.delta(33,[&](const MermaidPiece &x){return x.variant==st;})>0;};
-        e.cue(Intro,time<0);
-        e.cue(YellStart,b.queen_act==2 && crosses(a.act_t,b.act_t,1.f/3));
-        e.cue(YellAttack,p.added(1));
-        e.cue(SummonLoopStart,act && b.queen_act==3);
-        e.loop(SummonLoop,b.queen_act==3 && b.act_t>=.5f && b.act_t<1.55f);
-        e.cue(SummonLoopEnd,loops[SummonLoop] && !e.loops[SummonLoop]);
-        e.cue(MerdusaPufferFishBubbleUp,p.added(32) && !count(a,32,[](const MermaidPiece &){return true;}));
-        e.cue(MerdusaPufferFishHit,p.delta(32,[](const MermaidPiece &x){return x.flash;})>0);
-        e.cue(SeahorseIntro,!a.seahorse_st && b.seahorse_st);
-        e.cue(SeahorseSpit,b.spray_on && !a.spray_on);
-        e.cue(SeahorseDeath,b.seahorse_st==5 && a.seahorse_st!=5);
-        e.cue(TurtleEnter,!a.turtle_st && b.turtle_st);
-        e.cue(TurtleShellPop,b.turtle_shooting && !a.turtle_shooting);
-        e.cue(TurtleCannon,p.added(5));
-        e.cue(TurtlePostCannon,!b.turtle_shooting && a.turtle_shooting);
-        e.cue(TurtleFlag,b.turtle_st==5 && a.turtle_st!=5);
-        e.cue(TuckdownLaugh,b.queen_act==4 && crosses(a.act_t,b.act_t,.8f));
-        e.cue(FishAttack,act && b.queen_act==4);
-        e.cue(FishLaunch,p.added(4));
-        e.cue(Transform,act && b.queen_act==5);
-        e.cue(MerdusaCackle,b.merdusa_act==1 && a.merdusa_act!=1);
-        e.cue(EelIntro,eel(1));
-        e.cue(EelAttackStart,eel(4));
-        e.cue(EelAttackEnd,eel(5));
-        e.cue(EelAttackLeave,eel(6));
-        e.cue(MerdusaZapLoopStart,b.merdusa_act==3 && a.merdusa_act!=3);
-        e.loop(MerdusaZapLoop,b.merdusa_act==4);
-        e.cue(MerdusaZapLoopEnd,loops[MerdusaZapLoop] && !e.loops[MerdusaZapLoop]);
-        e.cue(MerdusaFallapartTurnstone,a.merdusa_act!=0 && !a.head_act && b.head_act==1);
-        e.cue(MerdusaFallapartBreak,a.body_on && !b.body_on);
-        e.cue(Phase3Ghostshoot,p.added(8));
-        e.cue(Phase3Snakeshoot,p.added(9));
+        select(mermaid::groups, mermaid::takes);
+        const auto heard = mermaid_audio::listen(a, b, time < 0);
+        const auto mask = [](uint64_t bits) { return Mask(static_cast<unsigned long long>(bits)); };
+        e.play |= mask(heard.play);
+        e.loops |= mask(heard.loops);
+        e.stop |= mask(heard.stop);
     }
 
     void express(Events &e, const TrainView &a, const TrainView &b)
@@ -344,9 +314,7 @@ struct Memory
             sample<SallyView>(s,sally_view,[&](auto &a,auto &b){stageplay(e,a,b); won |= b.dead!=0;});
             break;
         case LEVEL_MERMAID:
-            sample<MermaidView>(s,mermaid_view,[&](auto &a,auto &b){
-                cala(e,a,b); won |= b.dead!=0; shrunk=b.plane_shrunk!=0; psfx=b.psfx;
-            });
+            sample<MermaidView>(s,mermaid_view,[&](auto &a,auto &b){cala(e,a,b); won |= b.dead!=0;});
             break;
         case LEVEL_TRAIN:
             sample<TrainView>(s,train_view,[&](auto &a,auto &b){express(e,a,b); won |= b.dead!=0;});

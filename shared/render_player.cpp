@@ -120,6 +120,8 @@ const SpriteFrame *player_hold_frame(SDL_Renderer *r, int anim_id, float t, SDL_
     return &CUPHEAD_FRAMES[CUPHEAD_ANIMS[FIRE[clip]].start + 2];
 }
 
+bool render_player_is_mugman() { return g_super_fx_mugman; }
+
 void render_player_set_mugman(bool is_mugman)
 {
     if (is_mugman == g_super_fx_mugman)
@@ -133,11 +135,6 @@ void render_player_set_mugman(bool is_mugman)
         free_sprite(g_super_fx[i]);
     free_sprite(g_super_mm);
     g_super_fx_tried = false;
-}
-
-bool render_player_is_mugman()
-{
-    return g_super_fx_mugman;
 }
 
 const SpriteFrame &hud_card(SDL_Renderer *r, int card, const Sprite &hud, SDL_Texture *&sheet)

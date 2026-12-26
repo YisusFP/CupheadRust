@@ -5,6 +5,7 @@
 #include "render_wally_card.h"
 #include "render_clown_card.h"
 #include "render_djimmi_card.h"
+#include "render_mermaid_card.h"
 #include "render_pirate_card.h"
 #include "render_mouse_card.h"
 #include "lang.h"
@@ -764,13 +765,7 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
         else                       { break_count = 2; }
     }
     else if (state.level_id == LEVEL_MERMAID)
-    {
-        q1 = "\"Looks like you're washed up\"";
-        q2 = "\"and turned to stone!\"";
-        breaks[0] = 0.35f;
-        if (state.difficulty != 0) { breaks[1] = 0.70f; break_count = 2; }
-        else                       { break_count = 1; }
-    }
+        break_count = mermaid_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_TRAIN)
     {
         q1 = "\"Next stop: the afterlife!\"";

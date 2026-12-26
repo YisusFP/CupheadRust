@@ -18,12 +18,14 @@ import sys
 import lz4.block
 import numpy as np
 from pack_devil_dragon import replaced
-from pack_bands import DETAIL as HD, LEVEL, fnv, read_bank, read_detail
+from pack_bands import DETAIL as HD, LEVEL, STREAMED, fnv, read_bank, read_detail
 
 SKIP = ("winscreen_", "ui_atlas", "ui_detail", "end_atlas", "rg_ui_", "hud_", "death_card")
 # Detail sheets that are read straight from the card.
 LOOSE = {"devil": ("devil_bghq_v1", "devil_far_v1", "devil_hd_v1", "dragon_v1", "trans_v1", "devil_props_v1", "scene_v1", "atk_v1", "head_v2", "cry_v1")}
 DETAIL = {**HD, "forest": 6, "tree": 7}  # pack_far.py
+# The 96 KB that open_stage_bank leaves for this next to a streamed bank. One sheet more and nothing would be loaded.
+MOST = 96 * 1024 // 1032
 EMPTY, OPAQUE = 2, 252  # The packer stores opaque ink as 254 and clear paper as 0 to 2.
 
 
@@ -42,6 +44,12 @@ def cover(palette, raw, width, height):
         bits[:height // 8, :width // 8] = grid
         out.append(np.packbits(bits, axis=1, bitorder="little").tobytes())
     return b"".join(out)
+
+
+def worth(record):
+    """Cells that this sheet saves: the empty ones and the ones that hide what is behind."""
+    cells = np.unpackbits(np.frombuffer(record, np.uint8))
+    return int((1 - cells[:4096].astype(int)).sum() + cells[4096:].sum())
 
 
 def sheets(folder, name):
@@ -82,6 +90,9 @@ def build(folder, group=0):
             continue
         records = sorted((fnv(path.encode()), fnv(palette), cover(palette, raw, w, h))
                          for path, palette, raw, w, h in sheets(folder, name))
+        if name in STREAMED and len(records) > MOST:
+            print(name, "sobran", len(records) - MOST, "hojas: quedan fuera las que menos ahorran")
+            records = sorted(sorted(records, key=lambda r: -worth(r[2]))[:MOST])
         index[level % 8] = 68 + len(body), len(records)
         body += b"".join(struct.pack("<II", a, b) for a, b, _ in records)
         body += b"".join(c for _, _, c in records)

@@ -280,6 +280,10 @@ void pirate_assets_reset(Assets &assets);
 void mouse_assets_initial(SDL_Renderer *r, Assets &assets);
 void mouse_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void mouse_assets_reset(Assets &assets);
+// Cala Maria: igual, con el mar entero al empezar y la cueva al final.
+void mermaid_assets_initial(SDL_Renderer *r, Assets &assets);
+void mermaid_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
+void mermaid_assets_reset(Assets &assets);
 
 SoundBank load_sound_bank();
 void load_isle3_boss_audio(SoundBank &bank, int level);

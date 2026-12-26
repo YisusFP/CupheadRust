@@ -101,7 +101,7 @@ impl MermaidState {
         let before = (self.queen.act, self.queen.phase);
         match self.queen.act {
             INTRO => self.queen_intro(),
-            IDLE => self.queen_idle(state),
+            IDLE => self.queen_idle(state, dt),
             YELL => self.queen_yell(dt),
             SUMMON => self.queen_summon(state, player, dt),
             FISH => self.queen_fish(state, player, dt),
@@ -130,7 +130,7 @@ impl MermaidState {
 
     fn queen_intro(&mut self) {
         let q = &mut self.queen;
-        // 1.75 s bajo el agua... la mitad de `introRiseTime` esperando y la otra subiendo
+        // `introRiseTime` (1.75 s): la primera mitad espera bajo el agua y la segunda sube
         let k = ((q.clock - 0.875) / 0.875).clamp(0.0, 1.0);
         q.y = UNDER_INTRO + (Y - UNDER_INTRO) * k;
         // `OnIntroAnimComplete` (1.667) + 1 s: justo cuando acaba el clip de 2.667 s
@@ -139,15 +139,15 @@ impl MermaidState {
         }
     }
 
-    fn queen_idle(&mut self, state: &mut GameState) {
+    fn queen_idle(&mut self, state: &mut GameState, dt: f32) {
         let p = self.props();
         let q = &mut self.queen;
-        let turn = floorf(q.clock / IDLE_LOOP + 0.01) != floorf((q.clock - 1.0 / 60.0) / IDLE_LOOP + 0.01);
+        let turn = floorf(q.clock / IDLE_LOOP + 0.01) != floorf((q.clock - dt) / IDLE_LOOP + 0.01);
         if self.transforming {
             if q.shift >= 1.7 && turn {
                 (q.act, q.clock) = (TRANSFORM, 0.0);
             } else {
-                self.shift_queen(1.0 / 60.0);
+                self.shift_queen(dt);
             }
             return;
         }
@@ -230,9 +230,9 @@ impl MermaidState {
     fn fire_yell(&mut self) {
         let (x, y) = (self.queen.x + YELL_ROOT.0, self.queen.y + YELL_ROOT.1);
         // `spreadAngle` 140..240 repartido en `numBullets` = 3
-        for deg in [140.0, 190.0, 240.0] {
+        for (voice, deg) in [140.0, 190.0, 240.0].into_iter().enumerate() {
             let (vx, vy) = rotate(1.0, 0.0, deg);
-            self.shoot(Kind::Yell, false, (x, y), (vx, vy), 0.0);
+            self.shoot(Kind::Yell, false, (x, y), (vx, vy), voice as f32);
         }
     }
 

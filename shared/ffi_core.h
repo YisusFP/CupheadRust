@@ -2207,7 +2207,7 @@ struct SallyView
 static_assert(sizeof(SallyView) == 80 + 32 * SALLY_MAX_PIECES, "FFI SallyView size mismatch");
 
 // --- Cala Maria (core/src/levels/mermaid/view.rs) ---
-constexpr size_t MERMAID_MAX_PIECES = 93;
+constexpr size_t MERMAID_MAX_PIECES = 70;
 struct MermaidPiece
 {
     float x;
@@ -2244,14 +2244,13 @@ struct MermaidView
     float turtle_y;
     float turtle_t;
     float coral_scroll;
-    float plane_x;
-    float plane_y;
-    float plane_rot;
+    float queen_pt;
+    float turtle_wait;
+    float body_t;
     float stone;
     float hp;
     float max_hp;
     float hit_flash;
-    uint32_t psfx;
     uint8_t difficulty;
     uint8_t stage;
     uint8_t queen_act;
@@ -2265,15 +2264,13 @@ struct MermaidView
     uint8_t turtle_st;
     uint8_t turtle_shooting;
     uint8_t zapping;
-    uint8_t plane_hidden;
-    uint8_t plane_shrunk;
-    uint8_t plane_anim;
     uint8_t dead;
     uint8_t n_pieces;
-    uint8_t _pad[2];
+    uint8_t queen_phase;
+    PlaneView plane;
     MermaidPiece pieces[MERMAID_MAX_PIECES];
 };
-static_assert(sizeof(MermaidView) == 124 + 32 * MERMAID_MAX_PIECES, "FFI MermaidView size mismatch");
+static_assert(sizeof(MermaidView) == 640 + MERMAID_MAX_PIECES * sizeof(MermaidPiece), "FFI MermaidView size mismatch");
 
 // --- Phantom Express (core/src/levels/train/view.rs) ---
 constexpr size_t TRAIN_MAX_PIECES = 79;

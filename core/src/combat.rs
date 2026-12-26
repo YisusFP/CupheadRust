@@ -44,7 +44,7 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
         crate::levels::robot::combat(state, dt);
         return;
     }
-    if state.level_id == LEVEL_MERMAID && crate::types::ISLAS_2_3 {
+    if state.level_id == LEVEL_MERMAID {
         crate::levels::mermaid::combat(state, dt);
         return;
     }

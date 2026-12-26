@@ -53,6 +53,7 @@ inline int SDL_SetRenderDrawColor(SDL_Renderer* r, Uint8 a, Uint8 b, Uint8 c, Ui
 // Lo que piden solo los dibujos compartidos con version de PSP (render_djimmi*).
 bool gu_mugman();
 void gu_dunes(float shade);
+void gu_group_hold(bool on); // occlusion.h
 void gu_lamp_sprite(SDL_Texture*,const SDL_Rect& src,const SDL_FRect& dst,const Uint8* lamp,float shade);
 // `n` cuadrilateros (cuatro puntos de pantalla cada uno) con la imagen que da el mapa {u=ax+by+c, v=dx+ey+f}.
 void gu_mapped_quads(SDL_Texture*,const SDL_FPoint*,int n,const float* map,bool solid);

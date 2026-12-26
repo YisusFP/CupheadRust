@@ -55,6 +55,12 @@ Cues isle2_cues(const GameState &state)
         c.grim = dragon.tick(valid ? &v : nullptr, reset, state.world_time);
         break;
     }
+    case LEVEL_MERMAID:
+    {
+        MermaidView v = {};
+        if (mermaid_view(&state, &v)) c.fly(v.plane);
+        break;
+    }
     case LEVEL_DJIMMI:
     {
         DjimmiView v = {};
@@ -128,7 +134,7 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
     Cues cues = isle2_cues(state);
     static isle3_audio::Memory island;
     const auto events = island.tick(state, bank);
-    if (state.level_id == LEVEL_MERMAID || state.level_id == LEVEL_ROBOT)
+    if (state.level_id == LEVEL_ROBOT)
     {
         cues.plane = true;
         cues.shrunk = island.shrunk;

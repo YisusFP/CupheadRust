@@ -19,7 +19,7 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
         crate::levels::robot::update_bullets(state, dt);
         return;
     }
-    if state.level_id == LEVEL_MERMAID && crate::types::ISLAS_2_3 {
+    if state.level_id == LEVEL_MERMAID {
         crate::levels::mermaid::update_bullets(state, dt);
         return;
     }

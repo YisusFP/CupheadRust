@@ -14,6 +14,11 @@ pub const ATTACK: u8 = 3;
 pub const REST: u8 = 4;
 pub const DEAD: u8 = 5;
 
+/// Dibujo de cada bloque de una columna: 0 y 1 son las dos puntas de arriba.
+const PILLAR_BOTTOM: u8 = 2;
+const PILLAR_PLAIN: u8 = 3;
+const PILLAR_SINGLE: u8 = 4;
+
 const IDLE_LOOP: f32 = 2.0 / 3.0;
 /// `BodyRoot` - `Merdusa` y `HeadRoot` - `Merdusa`.
 const BODY_ROOT: (f32, f32) = (24.0, -236.0);
@@ -144,9 +149,21 @@ impl MermaidState {
         let list = DOTS[self.head.dot_list as usize % DOTS.len()];
         self.head.dot_list = (self.head.dot_list + 1) % DOTS.len() as u8;
         self.head.dot_wait = rand_range(&mut state.rng, p.dot_wait.0, p.dot_wait.1);
+        let (lo, hi) = list.split(',').map(num).fold((f32::MAX, f32::MIN), |(lo, hi), v| (lo.min(v), hi.max(v)));
         for item in list.split(',') {
-            let y = self.head.y - 20.0 + num(item);
-            self.shoot(Kind::Dot, false, (690.0, y), (-p.coral_speed, 0.0), 0.0);
+            let offset = num(item);
+            // `PillarType` de Unity; la punta de arriba alterna sus dos dibujos para no gastar otro sorteo
+            let kind = if lo == hi {
+                PILLAR_SINGLE
+            } else if offset == lo {
+                PILLAR_BOTTOM
+            } else if offset == hi {
+                self.head.dot_list % 2
+            } else {
+                PILLAR_PLAIN
+            };
+            let y = self.head.y - 20.0 + offset;
+            self.shoot(Kind::Dot, false, (690.0, y), (-p.coral_speed, 0.0), f32::from(kind));
         }
     }
 
