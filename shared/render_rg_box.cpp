@@ -1,4 +1,4 @@
-// Render provisional (cajas/colliders reales) de Funhouse Frazzle, Rugged Ridge y Perilous Piers en PC.
+// Render provisional (cajas/colliders reales) de Funhouse Frazzle y Perilous Piers en PC.
 #include "render_isle3_box.h"
 
 namespace
@@ -10,19 +10,15 @@ void draw_rg_shapes(SDL_Renderer *r, const float (*shapes)[6], uint32_t n)
     {
         const int kind = (int)shapes[i][0];
         const float x = shapes[i][1], y = shapes[i][2];
-        const float a = shapes[i][3], b = shapes[i][4], ang = shapes[i][5];
-        // Convencion forest/tree debug_shapes: 0 suelo, 1 pared, 2 techo, 3 plataforma, 4 enemigo/peligro, 5 rosa/parry, 6 moneda
-        uint8_t cr = 96, cg = 112, cb = 140, ca = 215;
-        if (kind == 0) { cr = 76; cg = 118; cb = 86; ca = 230; }
-        else if (kind == 1) { cr = 110; cg = 88; cb = 74; ca = 225; }
-        else if (kind == 2) { cr = 88; cg = 96; cb = 132; ca = 225; }
-        else if (kind == 3) { cr = 198; cg = 166; cb = 82; ca = 235; }
-        else if (kind == 4) { cr = 236; cg = 86; cb = 72; ca = 220; }
-        else if (kind == 5) { cr = 255; cg = 92; cb = 196; ca = 240; }
-        else if (kind == 6) { cr = 255; cg = 226; cb = 64; ca = 245; }
-        if (ang == -1.0f || (b <= 0.0f && a > 0.0f))
+        const float a = shapes[i][3], b = shapes[i][4], ang = shapes[i][5] * (180.0f / PI_F); // el core da radianes
+        // Convencion de los run and guns (*_debug_shapes): 5 suelo o plataforma, 11 pared o techo, 12 dano, 13 lo demas
+        uint8_t cr = 96, cg = 200, cb = 120, ca = 220;
+        if (kind == 5) { cr = 198; cg = 166; cb = 82; ca = 235; }
+        else if (kind == 11) { cr = 110; cg = 96; cb = 92; ca = 200; }
+        else if (kind == 12) { cr = 236; cg = 86; cb = 72; ca = 220; }
+        if (b <= 0.0f && a > 0.0f && kind != 11)
             fill_circle(r, x, y, std::max(4.0f, a), cr, cg, cb, ca);
-        else if (std::fabs(ang) > 0.01f)
+        else if (std::fabs(ang) > 0.5f)
             fill_obb(r, x, y, std::max(3.0f, a), std::max(3.0f, b), ang, cr, cg, cb, ca);
         else
             fill_rect(r, x, y, std::max(3.0f, a), std::max(3.0f, b), cr, cg, cb, ca);
@@ -58,7 +54,7 @@ void draw_funhouse_world(SDL_Renderer *r, const GameState &state, const Assets &
     if (!funhouse_view(&state, &v)) return;
     g_cam_x = v.cam_x + state.shake_x;
     g_cam_y = v.cam_y + state.shake_y;
-    g_cam_zoom = 1.0f;
+    g_cam_zoom = 0.811f; // AbstractCupheadGameCamera de la escena
     isle3_box::set_color(r, 28, 22, 52);
     SDL_RenderClear(r);
     static float shapes[256][6];
@@ -71,29 +67,13 @@ void draw_funhouse_world(SDL_Renderer *r, const GameState &state, const Assets &
     draw_rg_hud(r, v.coins, v.coin_count, v.exit_state);
 }
 
-void draw_mountain_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
-{
-    MountainView v = {};
-    if (!mountain_view(&state, &v)) return;
-    g_cam_x = v.cam_x + state.shake_x;
-    g_cam_y = v.cam_y + state.shake_y;
-    g_cam_zoom = 1.0f;
-    isle3_box::set_color(r, 46, 36, 30);
-    SDL_RenderClear(r);
-    static float shapes[256][6];
-    uint32_t n = mountain_debug_shapes(&state, shapes, 256);
-    draw_rg_shapes(r, shapes, n);
-    isle3_box::draw_ground_player_and_fx(r, state, assets);
-    draw_rg_hud(r, v.coins, v.coin_count, v.exit_state);
-}
-
 void draw_harbour_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
 {
     HarbourView v = {};
     if (!harbour_view(&state, &v)) return;
     g_cam_x = v.cam_x + state.shake_x;
     g_cam_y = v.cam_y + state.shake_y;
-    g_cam_zoom = 1.0f;
+    g_cam_zoom = 0.811f; // AbstractCupheadGameCamera de la escena
     isle3_box::set_color(r, 18, 44, 68);
     SDL_RenderClear(r);
     static float shapes[256][6];

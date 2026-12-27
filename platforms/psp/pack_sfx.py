@@ -222,22 +222,22 @@ def build_pirate(source, out):
     print(f"Fight 18: {len(clips)} clips, {sum(len(data) for data, _ in clips)} bytes")
 
 
-def build_circus(source, out):
-    """Funfair Fever: the first take of each sound of shared/circus_sfx_table.h, in IMA ADPCM. The last two are loops."""
-    if not (source / "audio/csf_bell_01.wav").is_file():
+def build_run_gun(source, out, level, name, prefix):
+    """Funfair Fever and Rugged Ridge: the first take of each sound of shared/NAME_sfx_table.h, in IMA ADPCM."""
+    if not list((source / "audio").glob(prefix + "_*_01.wav")):
         return
-    table = (source.parent / "shared/circus_sfx_table.h").read_text(encoding="utf8")
-    rows = [(i, name, float(vol), float(pitch)) for i, (name, count, vol, pitch) in
+    table = (source.parent / f"shared/{name}_sfx_table.h").read_text(encoding="utf8")
+    rows = [(i, row, float(vol), float(pitch)) for i, (row, count, vol, pitch) in
             enumerate(re.findall(r'\{"(\w+)", (\d+), ([\d.]+)f, ([\d.]+)f\}', table)) if int(count)]
     with ProcessPoolExecutor() as pool:
-        clips = list(pool.map(ima_clip, [(source / f"audio/csf_{name}_01.wav", name.endswith("_loop"), pitch)
-                                         for _, name, _, pitch in rows],
+        clips = list(pool.map(ima_clip, [(source / f"audio/{prefix}_{row}_01.wav", row.endswith("_loop"), pitch)
+                                         for _, row, _, pitch in rows],
                               chunksize=2))
     header = bytearray(64*8)
     for (i, _, vol, _), (data, gain) in zip(rows, clips):
         struct.pack_into("<IHH", header, i*8, len(data), int(gain*256), int(vol*.62*256))
-    (out/"audio"/"fight24.bin").write_bytes(header + b"".join(data for data, _ in clips))
-    print(f"Fight 24: {len(clips)} clips, {sum(len(data) for data, _ in clips)} bytes")
+    (out/"audio"/f"fight{level}.bin").write_bytes(header + b"".join(data for data, _ in clips))
+    print(f"Fight {level}: {len(clips)} clips, {sum(len(data) for data, _ in clips)} bytes")
 
 
 def build_weapons(source, out):
@@ -273,7 +273,8 @@ def build_banks(source, out):
     build_bee(source, out)
     build_pirate(source, out)
     build_mouse(source, out)
-    build_circus(source, out)
+    build_run_gun(source, out, 24, "circus", "csf")
+    build_run_gun(source, out, 26, "mountain", "mtsf")
     pc = source.parent / "shared"
     wav = source / "audio"
     banks = {i: {} for i in range(1, 6)}

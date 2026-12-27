@@ -228,7 +228,7 @@ pub extern "C" fn platforming_is_pacifist(state: *const GameState) -> i32 {
         LEVEL_TREE => levels::tree::is_pacifist(s),
         LEVEL_CIRCUS => levels::circus::is_pacifist(s),
         LEVEL_FUNHOUSE if crate::types::ISLAS_2_3 => levels::funhouse::is_pacifist(s),
-        LEVEL_MOUNTAIN if crate::types::ISLAS_2_3 => levels::mountain::is_pacifist(s),
+        LEVEL_MOUNTAIN => levels::mountain::is_pacifist(s),
         LEVEL_HARBOUR if crate::types::ISLAS_2_3 => levels::harbour::is_pacifist(s),
         _ => false,
     };
@@ -248,7 +248,7 @@ pub extern "C" fn platforming_exit_time(state: *const GameState) -> f32 {
         LEVEL_TREE => levels::tree::exit_elapsed(s),
         LEVEL_CIRCUS => levels::circus::exit_elapsed(s),
         LEVEL_FUNHOUSE if crate::types::ISLAS_2_3 => levels::funhouse::exit_elapsed(s),
-        LEVEL_MOUNTAIN if crate::types::ISLAS_2_3 => levels::mountain::exit_elapsed(s),
+        LEVEL_MOUNTAIN => levels::mountain::exit_elapsed(s),
         LEVEL_HARBOUR if crate::types::ISLAS_2_3 => levels::harbour::exit_elapsed(s),
         _ => -1.0,
     }

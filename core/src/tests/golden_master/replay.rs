@@ -71,6 +71,7 @@ pub(super) fn replay_once(
     forest_en::preroll(&av_enemies, &meta, &mut state);
     forest_en::sync_lobbers(&trace_path, &meta, &mut state);
     let mut en_audit = forest_en::Audit::default();
+    let mut mountain = mountain_gm::Absorb::default();
     let maker_death = forest_en::maker_death_frame(&trace_path, &meta);
     let mut maker_notes: Vec<String> = Vec::new();
     let av_plats = flower_gm::load_av_plats(&trace_path, &meta);
@@ -340,6 +341,7 @@ pub(super) fn replay_once(
         }
         if let Some(l) = &live {
             live_gm::sync_slot(l, &mut state, row.frame, &meta);
+            mountain_gm::sync_pit(&mut state, row.frame.checked_sub(1).and_then(|f| l.cam_k.get(&f)));
         }
         devil_gm::before_tick(&devil_sync, &mut state, row, i > 0 && boss_reset, i > 0 && hp_reset);
         // ...y en el primer cuadro sin pausa el motor ya corre pero las balas todavia no (Steam 180758: balas
@@ -421,6 +423,7 @@ pub(super) fn replay_once(
         forest_gm::absorb_drag_jitter(&mut state, row, forest_parent);
         forest_gm::absorb_pit_shake(&mut state, row, forest_pits);
         forest_gm::absorb_mover_drift(&av_movers, &mut state, row);
+        mountain.absorb(&meta, &mut state, row);
         en_audit.record(&av_enemies, &state, row.frame);
         forest_en::absorb_spikers(&av_enemies, &mut state, row.frame);
         prev_wind = wind;
@@ -468,6 +471,7 @@ pub(super) fn replay_once(
             return Err((format!("{name}: gesto de disparo {} de {} cuadros", poses.same, poses.total), None));
         }
     }
+    mountain.report(name);
     en_audit.report(name);
     tree_audit.report(name);
     tree_audit.verdict(name).map_err(|e| (e, None))?;

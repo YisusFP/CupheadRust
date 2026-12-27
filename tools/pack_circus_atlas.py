@@ -34,6 +34,7 @@ from uscene import _L, Scene
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = 2048
 GAP = 2
+CACHE = 'circus'  # prefijo de las tablas de META_CACHE
 MAX_GROUPS = 14  # QoiGroupAtlas admite 16
 ZOOM = 0.811
 HALF_W = 640 / ZOOM
@@ -103,7 +104,7 @@ class Art:
 
     def metas(self, folder, ext, prefix=''):
         base, cache = self.assets / folder, os.environ.get('META_CACHE')
-        saved = Path(cache) / f'circus_{folder}.json' if cache else None
+        saved = Path(cache) / f'{CACHE}_{folder}.json' if cache else None
         if saved and saved.exists():
             return {g: str(base / f) for g, f in json.loads(saved.read_text()).items()}
 
@@ -225,7 +226,7 @@ class Actors:
         if source == 'scene':
             hier = Hier(self.scene, self.by_path[where])
         else:
-            s = Scene(str(self.art.assets / 'GameObject' / (where + '.prefab')))
+            s = Scene(str(self.art.assets / 'GameObject' / (where.split('/')[0] + '.prefab')))
             hier = Hier(s, next(g for g, (c, _) in s.objs.items() if c == 'GameObject' and s.path(g) == where))
         ctrl = self.art.controllers[hier.animator(hier.root)['m_Controller']['guid']]
         for li, (layer, states) in enumerate(controller_states(ctrl, self.art.clips)):
@@ -244,6 +245,7 @@ class Actors:
         if sr is None:
             return
         (x, y, _, sx, sy, sx0, sy0), (lx, ly) = hier.track_xf(go)
+        sx, sy = (-sx if int(sr.get('m_FlipX', 0)) else sx), (-sy if int(sr.get('m_FlipY', 0)) else sy)
         first = len(self.keys)
         if pos and pos[0][0] > 0:
             # El rebote de la tabla al caer empieza a medio clip: Steam lo suma a la posicion de reposo (trazas _av)
@@ -407,17 +409,15 @@ def pack(art):
     return pages, groups
 
 
-def save(pages):
-    out = ROOT / 'assets'
+def save(pages, level='circus'):
+    out = Path(os.environ.get('ATLAS_OUT', ROOT / 'assets'))
     out.mkdir(exist_ok=True)
-    for old in out.glob('circus_atlas_*'):
+    for old in out.glob(f'{level}_atlas_*'):
         old.unlink()
-    names = [str(out / f'circus_atlas_{i}.png') for i in range(len(pages))]
-    for page, name in zip(pages, names):
+    for i, page in enumerate(pages):
+        name = str(out / f'{level}_atlas_{i}.png')
         page.save(name, compress_level=1)
-    subprocess.run([os.environ.get('PNG2QOI', str(ROOT / 'tools/png2qoi.exe')), *names], check=True,
-                   stdout=subprocess.DEVNULL)
-    for name in names:
+        subprocess.run([os.environ.get('PNG2QOI', str(ROOT / 'tools/png2qoi.exe')), name], check=True, stdout=subprocess.DEVNULL)
         os.remove(name)
 
 
@@ -425,10 +425,37 @@ def table(kind, name, rows):
     return [f'static constexpr {kind} {name}[] = {{', *('    {' + r for r in rows), '};']
 
 
-def header(art, actors, decor, spots, mugshot, groups, pages):
-    c = ['#pragma once', '#include <cstdint>', '// GENERADO por tools/pack_circus_atlas.py. No editar a mano.',
-         '// Funfair Fever (scene_level_platforming_2_1F): sprites, clips de los Animator y decorado.',
-         'namespace circus_art', '{', f'constexpr int pages = {pages};',
+TITLES = {'circus': 'Funfair Fever (scene_level_platforming_2_1F)', 'mountain': 'Rugged Ridge (scene_level_platforming_3_2F)'}
+
+
+def spot_lines(decor, spots):
+    c = ['/// Transform de lo que no viene en circus_enemy_view, en el orden del core (por x).']
+    c += [f'static constexpr float {name}[][2] = {{' + ', '.join(f'{{{num(x)}, {num(y)}}}' for x, y in at) + '};'
+          for name, at in spots]
+    c += ['/// Ventanas de la carpa: izquierda, arriba, derecha, abajo.', 'static constexpr float windows[][4] = {'
+          + ', '.join('{' + ', '.join(num(e) for e in w) + '}' for w in sorted(decor.windows)) + '};']
+    return c
+
+
+DECOR_DOC = [
+    '/// Posicion = (x, y) + camara * (speed, speed_y), o relativa a CircusView.mover[mover]; se ve con la camara entre lo y hi.',
+    '/// masked: solo a traves de `windows`.',
+    'struct Decor { uint16_t spr; float x, y, speed, speed_y, sx, sy, rot; uint8_t r, g, b, a; int16_t order; uint8_t layer; '
+    'int8_t mover; bool masked; float lo, hi; };']
+
+
+def decor_line(d):
+    def byte(v):
+        return max(0, min(255, round(float(v) * 255)))
+    return (f'{d["spr"]}, {num(d["x"])}, {num(d["y"])}, {num(d["speed"])}, {num(d["speed_y"])}, {num(d["sx"])}, '
+            f'{num(d["sy"])}, {num(d["rot"])}, ' + ', '.join(str(byte(d['col'][k])) for k in 'rgba') +
+            f', {d["order"]}, {d["layer"]}, {d["mover"]}, {str(d["masked"]).lower()}, {num(d["lo"])}, {num(d["hi"])}}}, // {d["name"][-52:]}')
+
+
+def header(art, actors, decor, spots, mugshot, groups, pages, level='circus', decor_doc=DECOR_DOC, line=decor_line):
+    c = ['#pragma once', '#include <cstdint>', f'// GENERADO por tools/pack_{level}_atlas.py. No editar a mano.',
+         f'// {TITLES[level]}: sprites, clips de los Animator y decorado.',
+         f'namespace {level}_art', '{', f'constexpr int pages = {pages};',
          '/// left/top: esquina respecto al pivote (y hacia arriba); unit: unidades de mundo por texel.',
          'struct Image { uint8_t page; int16_t x, y, w, h; float left, top, unit; };',
          '/// x, y: posicion del hijo respecto a la raiz desde t.',
@@ -437,10 +464,7 @@ def header(art, actors, decor, spots, mugshot, groups, pages):
          'struct Track { uint16_t first, count; int16_t order; uint8_t layer; float sx, sy; };',
          '/// end: evento con el que se destruye el efecto, o la duracion.',
          'struct Clip { float len, end; bool loop; uint8_t tracks; uint16_t first; };',
-         '/// Posicion = (x, y) + camara * (speed, speed_y), o relativa a CircusView.mover[mover]; se ve con la camara entre lo y hi.',
-         '/// masked: solo a traves de `windows`.',
-         'struct Decor { uint16_t spr; float x, y, speed, speed_y, sx, sy, rot; uint8_t r, g, b, a; int16_t order; uint8_t layer; '
-         'int8_t mover; bool masked; float lo, hi; };', '',
+         *decor_doc, '',
          'enum ClipId : uint16_t', '{']
     c += [f'    {name} = {i},' for i, (name, *_) in enumerate(actors.clips)]
     c += ['    CLIPS', '};', '/// Primer estado de cada capa de cada Animator (el core cuenta los estados desde ahi).']
@@ -456,19 +480,9 @@ def header(art, actors, decor, spots, mugshot, groups, pages):
         f'{num(art.items[n]["left"])}, {num(art.items[n]["top"])}, {num(art.items[n]["unit"])}}}, // {n}'
         for n in art.order])
 
-    def byte(v):
-        return max(0, min(255, round(float(v) * 255)))
-    c += table('Decor', 'decor', [
-        f'{d["spr"]}, {num(d["x"])}, {num(d["y"])}, {num(d["speed"])}, {num(d["speed_y"])}, {num(d["sx"])}, '
-        f'{num(d["sy"])}, {num(d["rot"])}, '
-        + ', '.join(str(byte(d['col'][k])) for k in 'rgba') +
-        f', {d["order"]}, {d["layer"]}, {d["mover"]}, {str(d["masked"]).lower()}, {num(d["lo"])}, {num(d["hi"])}}}, // {d["name"][-52:]}'
-        for d in decor.rows])
-    c.append('/// Transform de lo que no viene en circus_enemy_view, en el orden del core (por x).')
-    c += [f'static constexpr float {name}[][2] = {{' + ', '.join(f'{{{num(x)}, {num(y)}}}' for x, y in at) + '};'
-          for name, at in spots]
-    c += ['/// Ventanas de la carpa: izquierda, arriba, derecha, abajo.', 'static constexpr float windows[][4] = {'
-          + ', '.join('{' + ', '.join(num(e) for e in w) + '}' for w in sorted(decor.windows)) + '};']
+    c += table('Decor', 'decor', [line(d) for d in decor.rows])
+    if spots:
+        c += spot_lines(decor, spots)
     front = next(i for i, d in enumerate(decor.rows) if d['layer'] > PLAYER_LAYER)
     c += ['/// Primer decorado por delante del jugador.', f'constexpr int decor_front = {front};',
           '/// PlatformingLevel._bossPortrait (tarjeta de derrota).', f'constexpr uint16_t mugshot = {mugshot};',
@@ -478,7 +492,7 @@ def header(art, actors, decor, spots, mugshot, groups, pages):
           '/// x de camara entre las que hace falta cada grupo.',
           'static constexpr float group_cam[][2] = {' +
           ', '.join(f'{{{num(max(g[3], -1e6))}, {num(min(g[4], 1e6))}}}' for g in groups) + '};', '}', '']
-    (ROOT / 'shared/circus_atlas.h').write_text('\n'.join(c), encoding='utf8')
+    (ROOT / f'shared/{level}_atlas.h').write_text('\n'.join(c), encoding='utf8')
 
 
 def script_guids(assets):

@@ -87,10 +87,11 @@ fn place(i: usize, scroll: (f32, f32), p: (f32, f32)) -> (f32, f32) {
     if WALLS[i].scroll { (p.0 + scroll.0, p.1 + scroll.1) } else { p }
 }
 
-/// Collider del cuerpo (encendido desde OnIntro hasta morir).
+/// Collider del cuerpo: su Animator lo enciende al terminar "Wall_Intro", 33 cuadros despues que el de la cara (Steam
+/// 233333: f3612 -> f3645 y f4960 -> f4993), y lo apaga al morir.
 pub fn body(w: &Wall, i: usize, scroll: (f32, f32)) -> Option<(f32, f32, f32, f32)> {
     let (x, y) = place(i, scroll, (WALLS[i].x, WALLS[i].y));
-    (w.on && !w.dead).then_some((x + BODY.0, y + BODY.1, BODY.2, BODY.3))
+    (w.on && !w.dead && w.anim.st != A_INTRO).then_some((x + BODY.0, y + BODY.1, BODY.2, BODY.3))
 }
 
 pub fn head_pos(w: &Wall, i: usize, scroll: (f32, f32)) -> (f32, f32) {

@@ -1,12 +1,13 @@
 // Carga y descarga por fase en QOI para Hilda Berg (blimp_atlas), Cagney Carnation (flower_atlas), Djimmi (djimmi_atlas),
 // Rumor Honeybottoms (bee_atlas), Werner Werman (mouse_atlas), Dr. Kahl's Robot (robot_atlas) y Funfair Fever
-// (circus_atlas, por tramos del nivel).
+// (circus_atlas y mountain_atlas, por tramos del nivel).
 // Mismo esquema que devil_assets.cpp: grupo necesario sincrono, grupo proximo en hilo secundario (LOOKAHEAD = 2),
 // y liberacion inmediata de grupos que ya no aparecen en pantalla.
 #include "assets.h"
 #include "bee_atlas.h"
 #include "bee_bg_atlas.h"
 #include "circus_atlas.h"
+#include "mountain_atlas.h"
 #include "pirate_art.h"
 #include "djimmi_atlas.h"
 #include "jpeg_loop.h"
@@ -20,7 +21,7 @@
 namespace
 {
 QoiStream g_ps(24, true);
-QoiGroupAtlas g_blimp, g_flower, g_djimmi, g_bee, g_bee_bg, g_pirate, g_pirate_bg, g_mouse, g_mouse_bg, g_robot, g_robot_bg, g_circus;
+QoiGroupAtlas g_blimp, g_flower, g_djimmi, g_bee, g_bee_bg, g_pirate, g_pirate_bg, g_mouse, g_mouse_bg, g_robot, g_robot_bg, g_circus, g_mountain;
 
 // Como qoi_step_atlas, y si el hilo esta libre empieza el primer grupo esperado que falte.
 void step_group_atlas(SDL_Renderer *r, QoiGroupAtlas &a, const bool *need, const bool *want)
@@ -473,6 +474,12 @@ void circus_groups(float cam_x, float ahead, bool *set)
     for (int g = 0; g < circus_art::GROUPS; ++g)
         set[g] = cam_x > circus_art::group_cam[g][0] - ahead && cam_x < circus_art::group_cam[g][1] + ahead * 0.1f;
 }
+
+void mountain_groups(float cam_x, float ahead, bool *set)
+{
+    for (int g = 0; g < mountain_art::GROUPS; ++g)
+        set[g] = cam_x > mountain_art::group_cam[g][0] - ahead && cam_x < mountain_art::group_cam[g][1] + ahead * 0.1f;
+}
 }
 
 void circus_assets_reset(Assets &as)
@@ -504,5 +511,37 @@ void circus_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
     circus_groups(v.cam_x, 0.0f, need);
     circus_groups(v.cam_x, 2500.0f, want); // unos 5 s corriendo
     step_group_atlas(r, g_circus, need, want);
+    qoi_stream_pump(g_ps, r);
+}
+
+void mountain_assets_reset(Assets &as)
+{
+    using namespace mountain_art;
+    static_assert(GROUPS <= sizeof(QoiGroupAtlas::loaded) / sizeof(bool), "mountain_atlas: demasiados grupos");
+    if (g_ps.atlas == &g_mountain)
+        qoi_stream_stop(g_ps);
+    g_mountain = {as.isle2, pages, GROUPS, group_first, group_count, nullptr, 0, "assets/mountain_atlas_%d.qoi", {}};
+}
+
+void mountain_assets_initial(SDL_Renderer *r, Assets &as)
+{
+    mountain_assets_reset(as);
+    bool need[mountain_art::GROUPS];
+    mountain_groups(0.0f, 0.0f, need);
+    for (int g = 0; g < mountain_art::GROUPS; ++g)
+        if (need[g])
+            qoi_load_group_sync(g_ps, r, g_mountain, g);
+}
+
+void mountain_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
+{
+    MountainView v;
+    if (state.level_id != LEVEL_MOUNTAIN || !mountain_view(&state, &v))
+        return;
+    g_mountain.pages = as.isle2;
+    bool need[mountain_art::GROUPS], want[mountain_art::GROUPS];
+    mountain_groups(v.cam_x, 0.0f, need);
+    mountain_groups(v.cam_x, 2500.0f, want); // unos 5 s corriendo
+    step_group_atlas(r, g_mountain, need, want);
     qoi_stream_pump(g_ps, r);
 }

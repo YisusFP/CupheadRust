@@ -224,6 +224,8 @@ struct SoundBank
     SoundClip sfx_tree[20][8];
     // Funfair Fever: fila k = CIRCUS_SFX_* de circus_sfx_table.h (tools/pack_circus_audio.py), hasta 10 tomas
     SoundClip sfx_circus[31][10];
+    // Rugged Ridge: fila k = MOUNTAIN_SFX_* de mountain_sfx_table.h (tools/pack_mountain_audio.py)
+    SoundClip sfx_mountain[32][10];
     // Hilda Berg y avion (blimp_sfx_table.h)
     SoundClip sfx_blimp[32][5];
     SoundClip sfx_blimp_plane[6][4]; // BLIMP_PLANE_SFX de blimp_sfx_table.h (super_beam_start trae 4 tomas)
@@ -294,6 +296,9 @@ void robot_assets_reset(Assets &assets);
 void circus_assets_initial(SDL_Renderer *r, Assets &assets);
 void circus_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void circus_assets_reset(Assets &assets);
+void mountain_assets_initial(SDL_Renderer *r, Assets &assets);
+void mountain_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
+void mountain_assets_reset(Assets &assets);
 
 SoundBank load_sound_bank();
 void load_isle3_boss_audio(SoundBank &bank, int level);

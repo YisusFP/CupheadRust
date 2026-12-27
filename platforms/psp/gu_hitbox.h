@@ -187,13 +187,15 @@ inline void draw(SDL_Renderer *r, const GameState &state)
         return;
     }
 
-    if (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE || state.level_id == LEVEL_CIRCUS)
+    if (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE || state.level_id == LEVEL_CIRCUS || state.level_id == LEVEL_MOUNTAIN)
     {
         float sh[224][6];
         const uint32_t n = state.level_id == LEVEL_TREE
             ? tree_debug_shapes(&state, sh, 224)
             : state.level_id == LEVEL_CIRCUS
             ? circus_debug_shapes(&state, sh, 224)
+            : state.level_id == LEVEL_MOUNTAIN
+            ? mountain_debug_shapes(&state, sh, 224)
             : forest_debug_shapes(&state, sh, 160);
         for (uint32_t i = 0; i < n; ++i)
         {

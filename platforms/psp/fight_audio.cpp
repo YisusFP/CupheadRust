@@ -3,6 +3,8 @@
 #include <cerrno>
 #include "../../shared/blimp_sfx_table.h"
 #include "../../shared/circus_sfx_table.h"
+#include "../../shared/mountain_fx.h"
+#include "../../shared/mountain_sfx_table.h"
 #include "../pc/baroness_audio.h"
 #include "../pc/clown_audio.h"
 #include "../pc/djimmi_audio.h"
@@ -163,7 +165,7 @@ bool open_fight_audio(uint8_t level) {
     snprintf(path,sizeof path,"assets/audio/fight%d.bin",level);
     FILE* f=fopen(path,"rb");
     if(!f) { io_report("audio_jefe_abrir",path,errno); return false; }
-    const bool ima=plane_boss(level) || level==LEVEL_BEE || level==LEVEL_PIRATE || level==LEVEL_MOUSE || level==LEVEL_CIRCUS;
+    const bool ima=plane_boss(level) || level==LEVEL_BEE || level==LEVEL_PIRATE || level==LEVEL_MOUSE || level==LEVEL_CIRCUS || level==LEVEL_MOUNTAIN;
     const int count=plane_boss(level)?most:64;
     Entry table[most]={};
     bool ok=fread(table,sizeof(Entry)*count,1,f)==1;
@@ -219,6 +221,13 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
         events=circus_fx_tick(state,active);
         next=active;
         if(events&(1u<<CIRCUS_SFX_HOTDOG_DEATH))cut=1u<<CIRCUS_SFX_HOTDOG_DANCE; // HotDogDeathSFX corta el baile
+        break;
+    }
+    case LEVEL_MOUNTAIN: {
+        uint32_t active=0;
+        events=mountain_fx_tick(state,active);
+        next=active;
+        if(g_mountain_fx.hush)cut=1u<<MOUNTAIN_SFX_SCALE_UP|1u<<MOUNTAIN_SFX_SCALE_DOWN; // la balanza llega y se calla
         break;
     }
     case LEVEL_SLIME:

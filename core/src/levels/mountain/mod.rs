@@ -51,8 +51,9 @@ pub fn init(state: &mut GameState) {
 pub fn after_player(state: &mut GameState) {
     let force = game::game_ref(state).fan_force;
     // Move() solo suma GroundForce/AirForce sin golpe (hitManager) ni EX/super en curso (superManager); el retroceso
-    // del EX contra el leon va sin viento (Steam 233333 f4539-f4571).
-    if force != 0.0 && state.hp > 0 && state.hit_stun_timer <= 0.0 && state.ex_timer <= 0.0 {
+    // del EX contra el leon va sin viento (Steam 233333 f4539-f4571). super_state 1 y 2: SuperManager.State.Super.
+    let in_super = matches!(crate::weapons::loadout::ws_ref(state).super_state, 1 | 2);
+    if force != 0.0 && state.hp > 0 && state.hit_stun_timer <= 0.0 && state.ex_timer <= 0.0 && !in_super {
         state.x += force * enemies::util::DT;
     }
     motor::after_player(state);
@@ -65,6 +66,25 @@ pub fn exit_state(state: &GameState) -> u8 {
 /// LevelCoin.Awake: las monedas ya guardadas (PlayerData.GetCoinCollected) no aparecen. Solo despues del init.
 pub fn set_saved_coins(state: &mut GameState, bits: u8) {
     game::game(state).coins = bits;
+}
+
+/// Golden Master: el jugador donde lo grabo Steam, tambien si es hijo de una plataforma (su localPosition se rehace).
+#[cfg(test)]
+pub fn place_player(state: &mut GameState, x: f32, y: f32) {
+    (state.x, state.y) = (x, y);
+    game::game(state).local_par = -1;
+}
+
+/// Golden Master: en la caja de viento de un leon (FanBlow), pare o sople; y si va sobre una LevelPlatform.
+#[cfg(test)]
+pub fn wind_and_platform(state: &GameState) -> (bool, bool) {
+    let b = enemies::data::FANS.map(|f| f.blow);
+    (b.iter().any(|b| (state.x - b.0).abs() <= b.2 + 40.0), game::game_ref(state).parent >= 0)
+}
+
+#[cfg(test)]
+pub fn pit_hits(state: &GameState) -> u16 {
+    game::game_ref(state).pit_hits
 }
 
 pub fn is_pacifist(state: &GameState) -> bool {

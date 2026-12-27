@@ -34,7 +34,7 @@ pub(super) struct Live {
     /// avanzada por los valores que gastaron jefe y efectos antes del disparo).
     homing_rng: HashMap<u32, [u32; 4]>,
     /// Filas K de `_boss.csv`: posicion de la camara con el temblor de Steam (que sale de UnityEngine.Random).
-    cam_k: HashMap<u32, (f32, f32)>,
+    pub(super) cam_k: HashMap<u32, (f32, f32)>,
     /// Mini zanahorias vivas de Steam por cuadro (x, y, rotacion, localScale): con check_boss=0 la IA de la
     /// Zanahoria de Rust no las pone donde Steam, y son lo unico de estas trazas que recibe dano de las balas.
     minis: HashMap<u32, Vec<(usize, f32, f32, f32, f32)>>, // (espacio fijo, x, y, rotacion, escala)
@@ -230,6 +230,8 @@ pub(super) fn sync_slot(live: &Live, state: &mut GameState, frame: u32, meta: &T
             crate::levels::forest::camera_pos(state).1
         } else if state.level_id == LEVEL_TREE {
             crate::levels::tree::camera_pos(state).1
+        } else if state.level_id == LEVEL_MOUNTAIN {
+            crate::levels::mountain::camera_pos(state).1
         } else {
             0.0
         };

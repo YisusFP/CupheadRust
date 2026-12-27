@@ -43,6 +43,31 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-27 13:30 · Claude · Rugged Ridge: revisión, arte original en PC, parte gráfica de PSP y Golden Master
+- Pedido de Yisus: «revisa el segundo run and gun de la isla 3» y «va va azlo y dale una buena pulida, pasa la parte grafica para la psp y lo del rendimiento».
+- Qué (1), core: el viento del león ya no empuja durante la Super; las balas de Cuphead se borran contra el cíclope y el muro (que tiene cuerpo desde que acaba su intro); la cuerda del minero gira con él y se queda en su sitio cuando salta. Vista nueva `MK_SHADOW` (sombra del sátiro).
+- Qué (2), PC: el nivel deja las cajas de colores. 1441 sprites y 146 clips de la escena, 364 decorados, elevador con sus fondos, agujeros del castillo, 32 filas de sonido, música y tarjeta de derrota.
+- Qué (3), Run & Gun que siguen en cajas (Funhouse y Harbour): colores de los tipos 5, 11 y 12, rampas (llegaban en radianes) y zoom 0.811; los tres muestran RUN 'N GUN! y BRAVO.
+- Qué (4), PSP: el nivel en «Práctica» de la edición Dev, con el mismo `shared/render_mountain*` de PC sobre hojas propias, Cuphead y Mugman, sonido, música y cajas F1.
+- Qué (5), Golden Master: `platforming_level_3_2` entra al arnés y a `CLOSED_LEVELS`.
+- Qué (6), arreglo aparte: `platforms/psp/main.cpp` llamaba a `circus_fx_reset` sin declararla; el EBOOT no habría compilado desde Funfair Fever. La cita larga de una tarjeta de derrota ahora se ajusta al ancho.
+- Por qué: `scene_level_platforming_3_2F.unity`, `MountainPlatformingLevel*.cs`, `ScrollingBackgroundElevator.cs`, `LevelPlayerMotor.cs` (Move) y las trazas `trace_platforming_level_3_2_20261221_{233234,233333}`.
+- Archivos nuevos: `shared/{mountain_art.h,mountain_atlas.h,mountain_fx.h,mountain_fx.cpp,mountain_fx_actors.cpp,mountain_sfx_table.h,render_mountain.h,render_mountain.cpp,render_mountain_actors.cpp}`, `platforms/pc/mountain_audio.cpp`, `platforms/psp/{pack_mountain.py,mountain_sheets.h,mountain_stage.h}`, `tools/{pack_mountain_atlas,pack_mountain_decor,pack_mountain_audio,atlas_sprites,unity_bundle,fsb_vorbis}.py`, `core/src/tests/golden_mountain.rs`. Cambios: los mismos puntos de enganche que Funfair Fever en `core/src`, `platforms/pc`, `platforms/psp` y `tools/psp_ge_sim`.
+- Decisiones:
+  - Los sprites del nivel viven en un SpriteAtlas que el export trae sin textura. Se leen de `StreamingAssets/AssetBundles` con un lector propio (`unity_bundle.py`), sin UnityPy.
+  - Las máscaras del castillo se resuelven sin stencil: el bosque se dibuja dentro de la caja de cada agujero y encima va un parche con el muro.
+  - Las tiras que se repiten dejaban un píxel vacío entre copias; `close_joints` alarga el borde y, en las que dan vueltas, ajusta el ancho a una vuelta.
+  - PSP: 55 hojas a 0.304 texeles por unidad, por tramos de 576. Las nubes de delante pasan a opacas desde el 92 % de alfa: así lo que tapan no se pinta. La carrera del cíclope va al 65 % del detalle y su caída al 45 %: enteras ocupaban 26 de las 84 hojas.
+  - `pack_circus.py` se hizo reutilizable; su salida es idéntica byte por byte a la de antes en la misma máquina.
+- Descartado: `level_platform_propellor_loop`, que el script pide pero el AudioManager de esta escena no tiene (en Steam tampoco suena).
+- Verificado:
+  - `cargo test --release --lib`: 1011/1011. Golden Master: 111/111 trazas, con las dos de este nivel (11 253 filas): posición a 0.05 px, suelo, dirección y vida iguales. Se alinean con Steam 79 cuadros de viento (la espera del rugido es al azar), 9 de una balanza (2 px) y 704 del elevador (0.33 px).
+  - Dibujo contra las capturas `_av` de Steam: mismas capas en todo; el cíclope, el mismo cuadro en el 100 % de las muestras; plataformas 87-100 %, muro 96-97 %. Los enemigos al azar no se pueden comparar cuadro por cuadro.
+  - `psp_ge_sim` nivel 26 con las dos trazas, Cuphead y Mugman: 0 lecturas de la tarjeta en la partida; 2.88 pantallas por cuadro de media (5.91 sin recorte), 4.85 de máximo; de 27 a 127 franjas en vivo por partida, casi todas de hojas de Cuphead, armas y letreros. Con y sin recorte la imagen es la misma (136 píxeles de 35 millones). Con 1.5 MB menos de memoria tampoco lee de la tarjeta.
+  - PC compila en Linux (GCC) y se revisó con capturas de todo el recorrido.
+- Estado: en la carpeta de trabajo, sin commit.
+- Pendiente: `build_pc.bat` y oír los niveles de sonido. Compilar el EBOOT (`build_psp.bat dev`; aquí no hay PSPSDK, así que ni el EBOOT ni la memoria libre real están comprobados) y probarlo en PPSSPP y en la PSP-1000. En la persecución del cíclope la cámara va unos 11 px por detrás de la de Steam desde f5557 y no se encontró la causa. El nivel no está en el mapa. Las tarjetas de derrota de Funhouse y Harbour siguen con el dibujo y la cita del huerto. `builds/mountain-pruebas/` son archivos de trabajo de esta sesión y se puede borrar.
+
 ## 2026-12-26 23:54 · Claude · PSP: temporal de guardado `isla1.tmp` (sin doble punto)
 - Qué: en `platforms/psp/stage_isle.py`, al preparar `menu_profile.cpp` para PSP, el archivo temporal cambia de `isla1.dat.1.tmp` (`%s.%lu.tmp`) a `isla1.tmp` (igual que `buttons.tmp` en `controls.cpp`), con `(void)process_id;` para evitar aviso bajo `-Wall`.
 - Por qué: segundo reporte de usuario en PSP-3000 (`@Ulisescastellanos2003`) que pierde progreso al volver al menú principal (jugando la build vieja de itch.io sin `cc02a10`/`ab5b5ab`/`bb8ac30`); quitar el doble punto y nombre >8.3 evita que algún driver FAT/adaptador MicroSD rechace el temporal incluso en builds nuevas.

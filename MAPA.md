@@ -38,7 +38,7 @@
 | --train | Phantom Express (Isla 3, cajas de colores) |
 | --circus | Funfair Fever (Run & Gun 2_1, sprites, efectos y sonido) |
 | --funhouse | Funhouse Frazzle (Run & Gun 2_2, gravedad invertida, cajas/colliders reales) |
-| --mountain | Rugged Ridge (Run & Gun 3_2, cajas/colliders reales) |
+| --mountain | Rugged Ridge (Run & Gun 3_2, sprites, efectos y sonido) |
 | --harbour | Perilous Piers (Run & Gun 3_1, cajas/colliders reales) |
 
 En Inkwell Isle One se camina con las flechas o WASD. Acércate al huerto (The Root Pack) o al árbol de Goopy (Ruse of an Ooze) y presiona Z o Enter para jugar. Al salir de un nivel vuelves a la posición de regreso del original y queda guardada en la ranura. En cualquier momento puedes presionar `F2` para saltar directo a The Devil (Normal), o usar `--devil` al ejecutar. En la casa y el tutorial, Z o Enter también confirma cuando aparece un aviso. M o Tab recorre las escenas de prueba fuera de una partida guardada.
@@ -239,6 +239,7 @@ Capa base (logica en Rust, sin render todavia). Sin Golden Master aun: la refere
 - `forest/camera.rs` `Cam.locked`: CupheadLevelCamera.LockCamera (la libelula del arbol).
 - `animctl::MiniAnimator`: estado del Animator en 8 bytes (escarabajos y pajaros carpinteros del arbol) para que `ForestGame` quepa en `level_data`.
 - [tree/tests.rs](core/src/levels/tree/tests.rs) aparicion en el suelo.
+- [tests/golden_mountain.rs](core/src/tests/golden_mountain.rs) Rugged Ridge en el Golden Master: camara de Steam para el pozo y margen medido del viento, las balanzas y el elevador.
 - [tests/golden_tree.rs](core/src/tests/golden_tree.rs) arnes Golden Master del arbol: plataformas desde las filas L de `*_boss.csv`, camara desde las filas K (paredes K(f), pozo K(f-1), sin el temblor de Rust), `TREE_CAM=1` y `TREE_DBG=a-b` para diagnostico. Las 5 trazas `trace_platforming_level_1_2_*` pasan.
 - [tests/golden_slime.rs](core/src/tests/golden_slime.rs) replay asistido de Goopy (check_boss=0): vida de Steam al empezar cada cuadro (transiciones Small/Big/Lapida en el cuadro de Steam), saltos y golpes de la lapida leidos del `_av.jsonl` para `levels/slime/sync.rs`, y reinicios sin cambio de vida (frame_count de `_ev.csv` + slime de vuelta en x 369). `SLIME_SYNC=1` vuelca los saltos y ciclos.
 - [tests/golden_flower_sync.rs](core/src/tests/golden_flower_sync.rs) replay asistido de Cagney (check_boss=0): ataques de Steam (sprite de `Level/FlowerMan`), laser arriba/abajo, aperturas y proyectil de las manos y escupitajos de la fase 2 para `levels/flower/sync.rs`. `FLOWER_SYNC=1` los vuelca.
@@ -1041,6 +1042,12 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/circus_fx.cpp](shared/circus_fx.cpp) estado solo visual y sonidos de Funfair Fever, una vez por tick: destellos, explosiones, trampolin y monedas.
 - [shared/circus_fx.h](shared/circus_fx.h) sus estructuras.
 - [shared/circus_sfx_table.h](shared/circus_sfx_table.h) GENERADO por `tools/pack_circus_audio.py`.
+- [shared/mountain_art.h](shared/mountain_art.h) elige los sprites de Rugged Ridge: el atlas de PC o las hojas de PSP.
+- [shared/mountain_atlas.h](shared/mountain_atlas.h) GENERADO por `tools/pack_mountain_atlas.py`: 1441 sprites, 146 clips y 364 decorados en 56 paginas `assets/mountain_atlas_N.qoi`, por tramos del nivel.
+- [shared/mountain_fx.cpp](shared/mountain_fx.cpp) estado solo visual y sonidos de Rugged Ridge, una vez por tick: elevador, balanzas, viento, ciclope que se asoma, monedas.
+- [shared/mountain_fx_actors.cpp](shared/mountain_fx_actors.cpp) la parte de los enemigos: destellos, explosiones, trozos de plataforma, humo y sus sonidos.
+- [shared/mountain_fx.h](shared/mountain_fx.h) sus estructuras.
+- [shared/mountain_sfx_table.h](shared/mountain_sfx_table.h) GENERADO por `tools/pack_mountain_audio.py`.
 - [shared/contract_atlas.h](shared/contract_atlas.h)
 - [shared/cuphead_atlas.h](shared/cuphead_atlas.h)
 - [shared/custom_art.h](shared/custom_art.h)
@@ -1107,6 +1114,9 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/render_circus.cpp](shared/render_circus.cpp) decorado de Funfair Fever por capa y orden, letras moviles, ventanas de la carpa y jugador.
 - [shared/render_circus.h](shared/render_circus.h) piezas comunes de los dos render.
 - [shared/render_circus_actors.cpp](shared/render_circus_actors.cpp) enemigos, tablas, mastiles, trampolin y monedas a sprites.
+- [shared/render_mountain.cpp](shared/render_mountain.cpp) decorado de Rugged Ridge por capa y orden: parallax, fondos del elevador, bosque por los agujeros del castillo y jugador.
+- [shared/render_mountain.h](shared/render_mountain.h) piezas comunes de los dos render.
+- [shared/render_mountain_actors.cpp](shared/render_mountain_actors.cpp) enemigos, balanzas, plataformas, helices y monedas a sprites.
 - [shared/render_devil.cpp](shared/render_devil.cpp)
 - [shared/render_devil_bg.cpp](shared/render_devil_bg.cpp)
 - [shared/render_dice_gate.cpp](shared/render_dice_gate.cpp)
@@ -1182,6 +1192,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/pc/audio_sfx_bosses.cpp](platforms/pc/audio_sfx_bosses.cpp)
 - [platforms/pc/audio_sfx_levels.cpp](platforms/pc/audio_sfx_levels.cpp)
 - [platforms/pc/circus_audio.cpp](platforms/pc/circus_audio.cpp) reproduce los sonidos de Funfair Fever.
+- [platforms/pc/mountain_audio.cpp](platforms/pc/mountain_audio.cpp) reproduce los sonidos de Rugged Ridge.
 - [platforms/pc/debug_draw.cpp](platforms/pc/debug_draw.cpp)
 - [platforms/pc/devil_assets.cpp](platforms/pc/devil_assets.cpp)
 - [platforms/pc/film_grain.cpp](platforms/pc/film_grain.cpp)
@@ -1393,6 +1404,12 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [tools/pack_blimp_extra_atlas.py](tools/pack_blimp_extra_atlas.py)
 - [tools/pack_circus_atlas.py](tools/pack_circus_atlas.py) Atlas de Funfair Fever desde la escena, los prefabs y los `.anim`.
 - [tools/pack_circus_audio.py](tools/pack_circus_audio.py) Sonidos y musica de Funfair Fever.
+- [tools/pack_mountain_atlas.py](tools/pack_mountain_atlas.py) Atlas de Rugged Ridge; usa las clases de `pack_circus_atlas.py`.
+- [tools/pack_mountain_decor.py](tools/pack_mountain_decor.py) su decorado: elevador, mascaras del castillo resueltas sin stencil y tiras que se repiten sin costura.
+- [tools/pack_mountain_audio.py](tools/pack_mountain_audio.py) Sonidos y musica de Rugged Ridge.
+- [tools/atlas_sprites.py](tools/atlas_sprites.py) sprites que viven en un SpriteAtlas y el export trae sin textura.
+- [tools/unity_bundle.py](tools/unity_bundle.py) lector propio de bundles UnityFS (sin UnityPy).
+- [tools/fsb_vorbis.py](tools/fsb_vorbis.py) saca Vorbis de un FSB5 de Unity con las tablas de libvorbis.
 - [tools/pack_cuphead_atlas.py](tools/pack_cuphead_atlas.py)
 - [tools/pack_death_cards.py](tools/pack_death_cards.py)
 - [tools/pack_equip_atlas.py](tools/pack_equip_atlas.py)
@@ -3263,6 +3280,9 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `platforms/psp/pack_circus.py` — rehace las hojas de Funfair Fever para PSP, un texel por píxel y agrupadas por tramo de la cámara. Escribe `circus_atlas_N.gu`, `circus.tab` y `circus_sheets.h`.
 - `platforms/psp/circus_sheets.h` — generado por `pack_circus.py`: clips, tablas de `circus.tab` y en qué tramos se usa cada hoja.
 - `platforms/psp/circus_stage.h` — carga de Funfair Fever en PSP: qué hojas van en RAM y cuáles se preparan según avanza la cámara.
+- `platforms/psp/pack_mountain.py` — hojas de Rugged Ridge para PSP con el código de `pack_circus.py`. Escribe `mountain_atlas_N.gu`, `mountain.tab` y `mountain_sheets.h`.
+- `platforms/psp/mountain_sheets.h` — generado por `pack_mountain.py`: clips, tablas de `mountain.tab` y en qué tramos se usa cada hoja.
+- `platforms/psp/mountain_stage.h` — carga de Rugged Ridge en PSP: qué hojas van en RAM y cuáles se preparan según avanza la cámara.
 - `platforms/psp/robot_stage.h` — Dr. Kahl en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
 - `platforms/psp/robot_voices.h` — generado por `pack_sfx.py`: qué clips de `fight20.bin` toca cada sonido.
 - `tools/pack_robot_atlas.py` — atlas QOI por fase (lee los SpriteAtlas con UnityPy); genera `shared/robot_atlas.h` y `shared/robot_bg_atlas.h`.

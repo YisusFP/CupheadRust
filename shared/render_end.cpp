@@ -180,7 +180,7 @@ const char *level_grade_name(uint8_t grade)
 
 static int level_grade_index(const GameState &state, const EndScreenState &end)
 {
-    const bool is_rg = (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE || state.level_id == LEVEL_CIRCUS || state.level_id == LEVEL_FUNHOUSE || state.level_id == LEVEL_MOUNTAIN || state.level_id == LEVEL_HARBOUR);
+    const bool is_rg = level_is_run_and_gun(state.level_id);
     if (is_rg && end.rg_pacifist)
         return 13; // P
     // LevelScoringData.cs + scoring_data.prefab (goalTime=120s Veggies / 180s Devil, weights 0.25 cada uno)
@@ -276,7 +276,7 @@ static void update_win_tickers(EndScreenState &end, AudioEngine &audio, const So
             end.star_anim_t[i] += dt;
     }
 
-    const bool is_rg = (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE || state.level_id == LEVEL_CIRCUS || state.level_id == LEVEL_FUNHOUSE || state.level_id == LEVEL_MOUNTAIN || state.level_id == LEVEL_HARBOUR);
+    const bool is_rg = level_is_run_and_gun(state.level_id);
     const bool skip = in.game.jump_pressed || in.menu_confirm;
 
     if (end.win_step == 0)
@@ -726,6 +726,13 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
         q2 = "but clown tryouts are next week.\"";
         break_count = 0;
     }
+    else if (state.level_id == LEVEL_MOUNTAIN)
+    {
+        draw_mountain_mugshot(r, assets, pot_x, pot_y, mug_sc, angle);
+        q1 = "\"You'll never best a bluff, persevere a peak,";
+        q2 = "or curb a cliff -- just give up now!\"";
+        break_count = 0;
+    }
     else if (state.level_id == LEVEL_MAUSOLEUM)
     {
         draw_dc_frame(r, assets.death_card_extra, DC_MUG_MAUSOLEUM, pot_x, pot_y, mug_sc, angle);
@@ -817,8 +824,9 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
         }
         else
         {
-            bmf_draw_text(r, g_win_fonts, qfont, q1, 640.0f, *q2 ? 348.0f : 362.0f, 24.0f, ink, true);
-            if (*q2) bmf_draw_text(r, g_win_fonts, qfont, q2, 640.0f, 376.0f, 24.0f, ink, true);
+            const float size = std::min(bmf_fit(qfont, q1, 24.0f, 440.0f), bmf_fit(qfont, q2, 24.0f, 440.0f));
+            bmf_draw_text(r, g_win_fonts, qfont, q1, 640.0f, *q2 ? 348.0f : 362.0f, size, ink, true);
+            if (*q2) bmf_draw_text(r, g_win_fonts, qfont, q2, 640.0f, 376.0f, size, ink, true);
         }
 
         if (!state.death_secret)
@@ -942,7 +950,7 @@ static void draw_winscreen(SDL_Renderer *r, const EndScreenState &end,
     // Pizarron de resultados (scene_win.unity 1Player-Cuphead/Board -> screen (775, 421))
     draw_win_spr(r, wa, WIN_SPR_WINSCREEN_BOARD, 775.0f, 421.0f, 1.0f);
 
-    const bool is_rg = (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE || state.level_id == LEVEL_CIRCUS || state.level_id == LEVEL_FUNHOUSE || state.level_id == LEVEL_MOUNTAIN || state.level_id == LEVEL_HARBOUR);
+    const bool is_rg = level_is_run_and_gun(state.level_id);
     const float bx = 574.0f;
     const float vx = 978.0f;
     const float rows_y[5] = {254.0f, 299.0f, 344.0f, 389.0f, 434.0f};

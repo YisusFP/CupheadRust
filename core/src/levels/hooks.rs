@@ -428,7 +428,7 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_TREE => Some(&TREE),
         LEVEL_CIRCUS => Some(&CIRCUS),
         LEVEL_FUNHOUSE if crate::types::ISLAS_2_3 => Some(&FUNHOUSE),
-        LEVEL_MOUNTAIN if crate::types::ISLAS_2_3 => Some(&MOUNTAIN),
+        LEVEL_MOUNTAIN => Some(&MOUNTAIN),
         LEVEL_HARBOUR if crate::types::ISLAS_2_3 => Some(&HARBOUR),
         LEVEL_MAUSOLEUM => Some(&MAUSOLEUM),
         LEVEL_SHMUP_TUTORIAL => Some(&SHMUP_TUTORIAL),

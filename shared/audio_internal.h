@@ -46,6 +46,7 @@ extern bool g_frogs_audio_resync;
 extern uint32_t g_tree_loops;
 // Y los de Funfair Fever (bits CIRCUS_SFX_*).
 extern uint32_t g_circus_loops;
+extern uint32_t g_mountain_loops;
 
 const SoundClip *pick_variant(const SoundClip *set, int count);
 void stop_variant_set(AudioEngine &audio, const SoundClip *set, int count);
@@ -56,6 +57,7 @@ void sync_ambient_loops(AudioEngine &audio, const SoundBank &bank, const GameSta
 void play_forest_sfx(AudioEngine &audio, const SoundBank &bank, uint32_t fs);
 void play_tree_sfx(AudioEngine &audio, const SoundBank &bank, uint32_t ts, uint32_t loops);
 void play_circus_sfx(AudioEngine &audio, const SoundBank &bank, const GameState &state);
+void play_mountain_sfx(AudioEngine &audio, const SoundBank &bank, const GameState &state);
 void play_ground_sfx(AudioEngine &audio, const SoundBank &bank, const GameState &state, uint32_t flags);
 void play_devil_sfx(AudioEngine &audio, const SoundBank &bank, const GameState &state, uint32_t dflags,
                     uint32_t p3flags);

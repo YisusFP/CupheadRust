@@ -10,6 +10,8 @@ const T_DRAGON: u8 = 4;
 const T_FLAMER: u8 = 5;
 const T_FAN: u8 = 6;
 const T_WALL: u8 = 7;
+/// Tag "Enemy" sin DamageReceiver encendido (cuerpo del muro y ciclope): la bala muere ahi sin hacer dano.
+const T_BLOCK: u8 = 8;
 
 fn circles(a: (f32, f32, f32), b: (f32, f32, f32)) -> bool {
     let (dx, dy) = (a.0 - b.0, a.1 - b.1);
@@ -35,6 +37,10 @@ pub fn circle_hits(state: &mut GameState, cx: f32, cy: f32, r: f32) -> bool {
         .or_else(|| (0..FANS.len()).find(|&i| !en.fans[i].dead && hit(fan::bounds(&en.fans[i], i))).map(|i| (T_FAN, i)))
         .or_else(|| {
             (0..WALLS.len()).find(|&i| wall::head(&en.walls[i], i, scroll).is_some_and(hit)).map(|i| (T_WALL, i))
+        })
+        .or_else(|| {
+            let wall = (0..WALLS.len()).any(|i| wall::body(&en.walls[i], i, scroll).is_some_and(hit));
+            (wall || cyclops::bounds(&en.cyclops).is_some_and(hit)).then_some((T_BLOCK, 0))
         });
     let (kind, idx) = found.unwrap_or((T_NONE, 0));
     en.last_kind = kind;
@@ -42,9 +48,9 @@ pub fn circle_hits(state: &mut GameState, cx: f32, cy: f32, r: f32) -> bool {
     kind != T_NONE
 }
 
-/// Todos los blancos de `circle_hits` tienen su DamageReceiver encendido.
+/// DamageReceiver.enabled del ultimo blanco de `circle_hits`.
 pub fn target_damageable(state: &GameState) -> bool {
-    game_ref(state).en.last_kind != T_NONE
+    !matches!(game_ref(state).en.last_kind, T_NONE | T_BLOCK)
 }
 
 /// OnDamageTaken: Health -= damage; al llegar a 0, pacifistRun = false y Die().

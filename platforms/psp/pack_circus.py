@@ -27,6 +27,8 @@ from pack_clown import SIDE, INK, encode
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+# pack_mountain.py reuses this module with its own values.
+LEVEL, TITLE = "circus", "Funfair Fever"
 ZOOM = .811
 FULL = ZOOM * 3 / 8     # texels per unit
 ZONE, FIRST = 512, -512  # camera_x of the first zone
@@ -64,10 +66,10 @@ ACTORS["BigZap"] = ACTORS["BigStars"] = ACTORS["BigBang"]
 
 
 class Scene:
-    """The tables of shared/circus_atlas.h."""
+    """The tables of shared/<level>_atlas.h."""
 
     def __init__(self):
-        self.text = (ROOT / "shared/circus_atlas.h").read_text(encoding="utf8")
+        self.text = (ROOT / f"shared/{LEVEL}_atlas.h").read_text(encoding="utf8")
         self.sprites = [(*map(int, r[:5]), *map(float, r[5:])) for r in self.rows("sprites")]
         self.names = [m[1] for m in re.finditer(r"// (.*)", self.block("sprites"))]
         self.keys = [(float(t), int(s), float(x), float(y)) for t, s, x, y in self.rows("keys")]
@@ -75,7 +77,7 @@ class Scene:
         self.clips = [(float(a), float(b), c == "true", int(n), int(f)) for a, b, c, n, f in self.rows("clips")]
         self.decor = [tuple(v == "true" if v in ("true", "false") else float(v) for v in r) for r in self.rows("decor")]
         self.clip_names = re.findall(r"^    (\w+) = \d+,$", self.text.split("enum ClipId")[1].split("};")[0], re.M)
-        path = (ROOT / "core/src/levels/circus/scene_gen.rs").read_text(encoding="utf8").split("CAMERA_PATH")[1].split("];")[0]
+        path = (ROOT / f"core/src/levels/{LEVEL}/scene_gen.rs").read_text(encoding="utf8").split("CAMERA_PATH")[1].split("];")[0]
         self.path = [(float(a), float(b)) for a, b in re.findall(r"\(([-\d.]+), ([-\d.]+)\)", path)]
         self.mugshot = int(re.search(r"mugshot = (\d+)", self.text)[1])
         self.pages = {}
@@ -91,7 +93,7 @@ class Scene:
 
     def page(self, number):
         if number not in self.pages:
-            self.pages[number] = read_qoi(ROOT / "assets" / f"circus_atlas_{number}.qoi")
+            self.pages[number] = read_qoi(ROOT / "assets" / f"{LEVEL}_atlas_{number}.qoi")
         return self.pages[number]
 
     def height(self, x):
@@ -210,6 +212,9 @@ def cut(mask, w, h):
     return [(a * CELL, b * CELL, min(c * CELL, w) - a * CELL, min(d * CELL, h) - b * CELL) for a, b, c, d in halves(whole)] if whole else []
 
 
+FIRM = 255  # scenery from this alpha on is opaque, so that what it hides is not painted (occlusion.h)
+
+
 class Drawing:
     """A sprite reduced to the texels of the console, and its pieces."""
 
@@ -239,6 +244,9 @@ class Drawing:
         self.left, self.top = left, top
         self.ux, self.uy = w * unit / tw, h * unit / th
         small = np.array(image.resize((tw, th), Image.Resampling.LANCZOS))  # Pillow premultiplies here
+        if use.scenery:
+            alpha = small[..., 3].astype(int) * 255 // FIRM
+            small[..., 3] = np.minimum(alpha, 255)
         # Scenery that reaches its border goes on with the same colour instead of fading out.
         texels = np.pad(small, ((1, 1), (1, 1), (0, 0)), mode="edge" if use.scenery else "constant")
         cells = np.zeros((-(-th // CELL), -(-tw // CELL)), bool)
@@ -322,22 +330,38 @@ def table(kind, rows, form):
     return kind, b"".join(struct.pack(form, *r) for r in rows)
 
 
-def build(out):
+# How each row of `decor` travels in the .tab, and what the header says of it.
+DECOR = ("struct Decor { uint16_t spr; float x, y, speed, speed_y, sx, sy, rot; uint8_t r, g, b, a; int16_t order; uint8_t layer; "
+         "int8_t mover; bool masked; float lo, hi; };")
+DECOR_FORM, DECOR_BYTES = "<H2x7f4BhBb?3x2f", 52
+
+
+def decor_row(d, begin):
+    return begin, *d[1:8], *map(int, d[8:15]), d[15], *d[16:18]
+
+
+def places(text):
+    """The short tables of the level, which go in the header."""
+    return "".join(re.search(rf"static constexpr float {n}\[\]\[\d\] = .*?;\n", text)[0].replace("static constexpr", "inline constexpr")
+                   for n in ("dunk_at", "rope_at", "coin_at", "windows"))
+
+
+def build(out, uses=uses):
     scene = Scene()
-    movers = (ROOT / "core/src/levels/circus/scene_gen.rs").read_text(encoding="utf8")
+    movers = (ROOT / f"core/src/levels/{LEVEL}/scene_gen.rs").read_text(encoding="utf8")
     MOVERS[:] = [float(x) for x in re.findall(r"Mover \{ ox: ([-\d.]+)", movers)]
     if up_to_date(out):
-        return print("circus: hojas al dia")
+        return print(f"{LEVEL}: hojas al dia")
     out.mkdir(parents=True, exist_ok=True)
     found = uses(scene)
     drawings = {n: Drawing(scene, n, use) for n, use in sorted(found.items())}
     sheets = arrange(scene, found, drawings)
-    for old in out.glob("circus_atlas_*.gu"):
+    for old in out.glob(f"{LEVEL}_atlas_*.gu"):
         if int(old.stem.rsplit("_", 1)[1]) >= len(sheets):
             old.unlink()
     spot = {}
     for number, sheet in enumerate(sheets):
-        encode(sheet.pixels(), (SIDE, SIDE), out / f"circus_atlas_{number}.gu")
+        encode(sheet.pixels(), (SIDE, SIDE), out / f"{LEVEL}_atlas_{number}.gu")
         for piece, x, y in sheet.items:
             spot[id(piece)] = number, x + 1, y + 1
     images, begins = [(0, 0, 0, 0, 0, 0, 0., 0., 1., 1.)], {}  # 0: nothing to draw
@@ -351,23 +375,21 @@ def build(out):
         "sprites": table("Image", images, "<BB4h2x4f"),
         "keys": table("Key", [(t, begins[s] if s >= 0 else -1, x, y) for t, s, x, y in scene.keys], "<fh2x2f"),
         "tracks": table("Track", [(a, n, o, l, x, y) for a, n, o, l, x, y in scene.tracks], "<HHhBx2f"),
-        "decor": table("Decor", [(begins[int(d[0])], *d[1:8], *map(int, d[8:15]), d[15], *d[16:18])
-                                 for d in scene.decor], "<H2x7f4BhBb?3x2f"),
+        "decor": table("Decor", [decor_row(d, begins[int(d[0])]) for d in scene.decor], DECOR_FORM),
     }.items():
         lines.append((kind, name, len(data)))
         data += packed
-    (out / "circus.tab").write_bytes(data)
+    (out / f"{LEVEL}.tab").write_bytes(data)
     text = scene.text
     enum = text[text.index("enum ClipId"):text.index("static constexpr Clip clips[]")].replace("constexpr uint16_t", "constexpr uint16_t")
     clips = "inline constexpr Clip clips[] = {\n" + scene.block("clips") + "\n};\n"
-    places = "".join(re.search(rf"static constexpr float {n}\[\]\[\d\] = .*?;\n", text)[0].replace("static constexpr", "inline constexpr")
-                     for n in ("dunk_at", "rope_at", "coin_at", "windows"))
+    front = re.search(r"decor_front = (\d+)", text)[1]
     body = f"""#pragma once
 #include <cstdint>
-// GENERADO por platforms/psp/pack_circus.py. No editar a mano.
-// Funfair Fever en PSP: lo mismo que shared/circus_atlas.h, con sus hojas a la medida de la pantalla. Las tablas largas
-// se leen de assets/circus.tab.
-namespace circus_art
+// GENERADO por platforms/psp/pack_{LEVEL}.py. No editar a mano.
+// {TITLE} en PSP: lo mismo que shared/{LEVEL}_atlas.h, con sus hojas a la medida de la pantalla. Las tablas largas
+// se leen de assets/{LEVEL}.tab.
+namespace {LEVEL}_art
 {{
 constexpr int pages = {len(sheets)};
 // Un trozo: rectangulo en texeles, esquina respecto al pivote y unidades por texel. `more`: le sigue otro del mismo dibujo.
@@ -375,11 +397,11 @@ struct Image {{ uint8_t page, more; int16_t x, y, w, h; float left, top, ux, uy;
 struct Key {{ float t; int16_t spr; float x, y; }};
 struct Track {{ uint16_t first, count; int16_t order; uint8_t layer; float sx, sy; }};
 struct Clip {{ float len, end; bool loop; uint8_t tracks; uint16_t first; }};
-struct Decor {{ uint16_t spr; float x, y, speed, speed_y, sx, sy, rot; uint8_t r, g, b, a; int16_t order; uint8_t layer; int8_t mover; bool masked; float lo, hi; }};
-static_assert(sizeof(Image) == 28 && sizeof(Key) == 16 && sizeof(Track) == 16 && sizeof(Decor) == 52, "circus.tab");
+{DECOR}
+static_assert(sizeof(Image) == 28 && sizeof(Key) == 16 && sizeof(Track) == 16 && sizeof(Decor) == {DECOR_BYTES}, "{LEVEL}.tab");
 
-{enum}{clips}{places}constexpr int decor_count = {len(scene.decor)};
-constexpr int decor_front = {re.search(r"decor_front = (\d+)", text)[1]};
+{enum}{clips}{places(text)}constexpr int decor_count = {len(scene.decor)};
+constexpr int decor_front = {front};
 constexpr uint16_t mugshot = {begins[scene.mugshot]};
 constexpr int mugshot_page = {images[begins[scene.mugshot]][0]};
 // En que tramos de la camara se usa cada hoja: bit k = de {FIRST} + {ZONE} k en adelante.
@@ -389,27 +411,27 @@ inline constexpr uint64_t sheet_zones[] = {{
     marks = [f"0x{s.zones:x}ull" for s in sheets]
     body += "".join("    " + ", ".join(marks[i:i + 5]) + ",\n" for i in range(0, len(marks), 5)) + "};\n"
     body += "".join(f"inline const {kind} *{name};\n" for kind, name, _ in lines) + "}\n"
-    body += f"namespace circus_tab {{\nconstexpr unsigned bytes = {len(data)};\n// Reparte la memoria donde se leyo assets/circus.tab.\n"
+    body += f"namespace {LEVEL}_tab {{\nconstexpr unsigned bytes = {len(data)};\n// Reparte la memoria donde se leyo assets/{LEVEL}.tab.\n"
     body += "inline void use(const unsigned char *at)\n{\n"
-    body += "".join(f"    circus_art::{name} = reinterpret_cast<const circus_art::{kind} *>(at + {at});\n" for kind, name, at in lines) + "}\n}\n"
-    target = HERE / "circus_sheets.h"
+    body += "".join(f"    {LEVEL}_art::{name} = reinterpret_cast<const {LEVEL}_art::{kind} *>(at + {at});\n" for kind, name, at in lines) + "}\n}\n"
+    target = HERE / f"{LEVEL}_sheets.h"
     if not target.is_file() or target.read_text(encoding="utf8") != body:
         target.write_text(body, encoding="utf8", newline="\n")
-    for sheet in out.glob("circus_atlas_*.gu"):  # encode() leaves the equal ones alone; they are fresh too
+    for sheet in out.glob(f"{LEVEL}_atlas_*.gu"):  # encode() leaves the equal ones alone; they are fresh too
         sheet.touch()
     use = sum(s.used for s in sheets) / (SIDE * SIDE * len(sheets))
     crowd = [sum(s.zones >> k & 1 for s in sheets) for k in range(ZONES)]
-    print(f"circus: {len(sheets)} hojas, {use:.0%} ocupado, {len(images)} trozos; por zona, {max(crowd)} como mucho y {sum(crowd) / ZONES:.0f} de media; circus.tab {len(data)} bytes")
+    print(f"{LEVEL}: {len(sheets)} hojas, {use:.0%} ocupado, {len(images)} trozos; por zona, {max(crowd)} como mucho y {sum(crowd) / ZONES:.0f} de media; {LEVEL}.tab {len(data)} bytes")
     print("  hojas por zona:", *crowd)
 
 
 def up_to_date(out):
-    header = HERE / "circus_sheets.h"
+    header = HERE / f"{LEVEL}_sheets.h"
     if not header.is_file():
         return False
     count = int(re.search(r"constexpr int pages = (\d+);", header.read_text(encoding="utf8"))[1])
-    sheets = [out / f"circus_atlas_{i}.gu" for i in range(count)] + [out / "circus.tab"]
-    sources = [*(ROOT / "assets").glob("circus_atlas_*.qoi"), ROOT / "shared/circus_atlas.h", Path(__file__), HERE / "pack_clown.py"]
+    sheets = [out / f"{LEVEL}_atlas_{i}.gu" for i in range(count)] + [out / f"{LEVEL}.tab"]
+    sources = [*(ROOT / "assets").glob(f"{LEVEL}_atlas_*.qoi"), ROOT / f"shared/{LEVEL}_atlas.h", HERE / f"pack_{LEVEL}.py", Path(__file__), HERE / "pack_clown.py"]
     return all(p.is_file() for p in sheets) and min(p.stat().st_mtime for p in sheets) > max(p.stat().st_mtime for p in sources)
 
 

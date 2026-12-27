@@ -21,7 +21,7 @@ LoopStep step_results(App &app)
             else if (app.mode == MODE_FOREST) { app.end.prev_cleared = sp_pre.forest_cleared;    app.end.prev_best_grade = sp_pre.best_forest_grade; }
             else if (app.mode == MODE_TREE)   { app.end.prev_cleared = sp_pre.tree_cleared;      app.end.prev_best_grade = sp_pre.best_tree_grade; }
         }
-        if (app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_CIRCUS)
+        if (level_is_run_and_gun(app.state.level_id))
         {
             uint8_t cmask = 0;
             if (app.mode == MODE_TREE)
@@ -33,6 +33,21 @@ LoopStep step_results(App &app)
             {
                 CircusView cv;
                 if (circus_view(&app.state, &cv)) cmask = cv.coins;
+            }
+            else if (app.mode == MODE_FUNHOUSE)
+            {
+                FunhouseView uv;
+                if (funhouse_view(&app.state, &uv)) cmask = uv.coins;
+            }
+            else if (app.mode == MODE_MOUNTAIN)
+            {
+                MountainView mv;
+                if (mountain_view(&app.state, &mv)) cmask = mv.coins;
+            }
+            else if (app.mode == MODE_HARBOUR)
+            {
+                HarbourView hv;
+                if (harbour_view(&app.state, &hv)) cmask = hv.coins;
             }
             else
             {

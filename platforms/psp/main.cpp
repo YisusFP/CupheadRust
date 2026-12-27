@@ -44,6 +44,8 @@ PSP_MAIN_THREAD_STACK_SIZE_KB(512);
 
 void forest_enemies_reset();
 void tree_enemies_reset();
+void circus_fx_reset();
+void mountain_fx_reset();
 static volatile bool g_running = true;
 
 static int exit_callback(int, int, void *) {
@@ -212,13 +214,14 @@ static const Fight fights[]={
     {"Cala Maria","mermaid",game_init_mermaid},
     {"Dr. Kahl's Robot","robot",game_init_robot},
     {"Funfair Fever","circus",game_init_circus},
+    {"Rugged Ridge","mountain",game_init_mountain},
 };
 #include "quick_setup.h"
 // Lo que ofrece la practica. Los demas numeros de `fights` los pide la campana (campaign.cpp).
-constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,16,14,21,15,17,18,19,20};
+constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,16,14,21,15,17,18,19,22,20};
 constexpr int total=sizeof(listed)/sizeof(*listed), shown=15; // renglones que caben en la pantalla
 static int row_of(int choice){int row=0;while(row<total-1 && listed[row]!=choice)++row;return row;}
-constexpr bool run_gun(int choice){return choice==6 || choice==7 || choice==21;}
+constexpr bool run_gun(int choice){return choice==6 || choice==7 || choice==21 || choice==22;}
 constexpr bool in_plane(int choice){return choice==4 || choice==13 || choice==16 || choice==19 || choice==20;}
 static GameState state;
 #include "power_lab.h"
@@ -555,6 +558,7 @@ int main(int argc,char* argv[]) {
             if(state.level_id==LEVEL_FOREST)forest_enemies_reset();
             if(state.level_id==LEVEL_TREE)tree_enemies_reset();
             if(state.level_id==LEVEL_CIRCUS)circus_fx_reset();
+            if(state.level_id==LEVEL_MOUNTAIN)mountain_fx_reset();
             campaign_level(state);
 #ifdef CUPHEAD_LIVE
             tape::configure(live_config(state));
@@ -580,7 +584,7 @@ int main(int argc,char* argv[]) {
 #endif
 #ifdef CUPHEAD_PSP_OPT
                 live_expand_level(state.level_id);
-                if(rg && state.level_id!=LEVEL_CIRCUS)warm_tree_weapons();
+                if(rg && state.level_id!=LEVEL_CIRCUS && state.level_id!=LEVEL_MOUNTAIN)warm_tree_weapons();
 #endif
             }
             if(!menu)gu_boss_retry(state.level_id);

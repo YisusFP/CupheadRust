@@ -59,6 +59,7 @@ pub struct Miner {
     /// MinerRope suelta: y y tiempo de PullRope (< 0 = sin cuerda propia).
     pub rope_x: f32,
     pub rope_y: f32,
+    pub rope_sx: f32,
     pub rope_t: f32,
     pub phase: u8,
     /// _direction: 1 derecha, -1 izquierda.
@@ -131,6 +132,7 @@ fn spawn(m: &mut Miner, i: usize, rng: &mut u32) {
         rope_t: m.rope_t,
         rope_x: m.rope_x,
         rope_y: m.rope_y,
+        rope_sx: m.rope_sx,
         ..Default::default()
     };
 }
@@ -153,7 +155,8 @@ pub fn fixed(m: &mut Miner, g: &Terrain) {
 }
 
 fn rope_free(m: &mut Miner, base_y: f32) {
-    m.rope_x = m.x;
+    m.rope_sx = m.sx();
+    m.rope_x = m.x + 14.0 * m.rope_sx;
     m.rope_y = base_y;
     m.rope_t = 0.0;
 }
@@ -197,7 +200,7 @@ pub fn update(m: &mut Miner, i: usize, picks: &mut [Pick; PICKS], c: &mut Ctx, d
         P_DROP => {
             if m.anim.st == A_JUMP_LOOP && !m.floating {
                 m.anim.play(A_JUMP_END);
-                rope_free(m, m.y);
+                rope_free(m, d.y - DESCEND);
                 m.phase = P_LAND;
                 return;
             }
@@ -335,7 +338,7 @@ pub fn pick_fixed(p: &mut Pick, dt: f32) {
 pub fn die(m: &mut Miner, i: usize, picks: &mut [Pick; PICKS], rng: &mut u32) {
     let hung = matches!(m.phase, P_DESCEND | P_HANG | P_DROP);
     if hung {
-        rope_free(m, m.y);
+        rope_free(m, if m.phase == P_DROP { MINERS[i].y - DESCEND } else { m.y });
     }
     for p in picks.iter_mut().filter(|p| p.active && p.owner as usize == i) {
         p.owner = 255;
@@ -344,14 +347,16 @@ pub fn die(m: &mut Miner, i: usize, picks: &mut [Pick; PICKS], rng: &mut u32) {
     m.wait = Delay::new(rnd(rng, MINERS[i].death));
 }
 
-/// pull_up_rope_cr: posicion de la cuerda suelta (hasta startPos.y + 400).
-pub fn rope(m: &Miner, i: usize) -> Option<(f32, f32)> {
+/// MinerRope: colgada va con el minero; al soltarse (salto) se queda a esa altura y pull_up_rope_cr la sube hasta
+/// startPos.y + 400 (Steam 233333: y fija de f24 a f42). Tercer valor: localScale.x.
+pub fn rope(m: &Miner, i: usize) -> Option<(f32, f32, f32)> {
+    let top = MINERS[i].y - DESCEND;
     if m.alive() && matches!(m.phase, P_DESCEND | P_HANG | P_DROP) {
-        return Some((m.x + 14.0, m.y + ROPE_Y));
+        return Some((m.x + 14.0 * m.sx(), if m.phase == P_DROP { top } else { m.y } + ROPE_Y, m.sx()));
     }
     if m.rope_t < 0.0 {
         return None;
     }
     let y0 = m.rope_y + ROPE_Y;
-    Some((m.rope_x + 14.0, lerp(y0, MINERS[i].y + 400.0, m.rope_t / ROPE_TIME)))
+    Some((m.rope_x, lerp(y0, MINERS[i].y + 400.0, m.rope_t / ROPE_TIME), m.rope_sx))
 }

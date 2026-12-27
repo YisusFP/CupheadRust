@@ -231,6 +231,7 @@ int campaign_result(GameState&s,unsigned edge){
                       "assets/audio/bgm_winscreen.wav",.28f);
     if(s.level_won && !finish.result_ready && run_and_gun(s.level_id)){
         if(s.level_id==LEVEL_CIRCUS){CircusView v={};if(circus_view(&s,&v))coins=v.coins;}
+        else if(s.level_id==LEVEL_MOUNTAIN){MountainView v={};if(mountain_view(&s,&v))coins=v.coins;}
         else if(s.level_id==LEVEL_FOREST){ForestView v={};if(forest_view(&s,&v))coins=v.coins;}
         else{TreeView v={};if(tree_view(&s,&v))coins=v.coins;}
         finish.rg_coins=__builtin_popcount((unsigned)coins&31);

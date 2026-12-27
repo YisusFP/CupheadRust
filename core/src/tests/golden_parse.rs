@@ -90,6 +90,7 @@ fn parse_level_id(name: &str) -> Result<u8, String> {
         "flower" => Ok(LEVEL_FLOWER),
         "platforming_level_1_1" | "forest" => Ok(LEVEL_FOREST),
         "platforming_level_1_2" | "tree" => Ok(LEVEL_TREE),
+        "platforming_level_3_2" | "mountain" => Ok(LEVEL_MOUNTAIN),
         "blimp" | "flying_blimp" => Ok(LEVEL_BLIMP),
         // Casa de Elder Kettle: no es un nivel de GameState (intro::HouseState), ver golden_house.rs
         "house" => Ok(super::house_gm::LEVEL_HOUSE_TRACE),
@@ -320,6 +321,7 @@ pub(super) fn init_state_for_trace(meta: &TraceMeta) -> GameState {
         LEVEL_BLIMP => crate::game_init_blimp(state.as_mut_ptr(), meta.seed),
         LEVEL_FOREST => crate::game_init_forest(state.as_mut_ptr(), meta.seed),
         LEVEL_TREE => crate::game_init_tree(state.as_mut_ptr(), meta.seed),
+        LEVEL_MOUNTAIN => crate::game_init_mountain(state.as_mut_ptr(), meta.seed),
         _ => crate::game_init(state.as_mut_ptr(), meta.seed),
     }
     let mut state = unsafe { state.assume_init() };
@@ -346,6 +348,9 @@ pub(super) fn init_state_for_trace(meta: &TraceMeta) -> GameState {
         // Igual que las ranas: la intro de Cagney corre durante las tarjetas; la traza empieza en Level.Started.
         let cards = ((INTRO_CARD_START + INTRO_READY_LEN) * 60.0).round() as u32;
         crate::levels::flower::preroll_intro(&mut state, cards);
+    }
+    if meta.level_id == LEVEL_MOUNTAIN {
+        super::mountain_gm::preroll(&mut state);
     }
     state.intro_state = INTRO_STATE_FIGHT;
     state.intro_timer = 0.0;

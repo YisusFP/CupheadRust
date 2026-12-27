@@ -306,6 +306,68 @@ fn fan_pushes_only_while_roaring() {
     assert_eq!(game_ref(&s).fan_force, 0.0);
 }
 
+/// LevelPlayerMotor.Move(): sin fuerza con superManager.state != Ready.
+#[test]
+fn wind_does_not_push_during_the_super() {
+    let push = |super_state: u8| {
+        let mut s = start(4);
+        teleport(&mut s, 4900.0, 6.75);
+        for _ in 0..10 {
+            tick(&mut s, &IDLE);
+        }
+        let x = s.x;
+        s.grounded = true;
+        game(&mut s).fan_force = -350.0;
+        let w = crate::weapons::loadout::ws(&mut s);
+        (w.super_state, w.super_t, w.super_hit_cd) = (super_state, 0.1, 0.2);
+        tick(&mut s, &IDLE);
+        s.x - x
+    };
+    assert!(near(push(0), -350.0 * DT, 0.002));
+    assert_eq!(push(2), 0.0);
+    // PlayerSuperBeam acabo: el motor vuelve a Ready
+    assert!(near(push(3), -350.0 * DT, 0.002));
+}
+
+/// Tag "Enemy" sin DamageReceiver encendido: la bala muere (CollisionDeath.Enemies) y no da cartas.
+#[test]
+fn cyclops_and_wall_body_stop_bullets_without_damage() {
+    let mut s = start(6);
+    game(&mut s).en.cyclops.phase = cyclops::P_CHASE;
+    let b = cyclops::bounds(&game_ref(&s).en.cyclops).unwrap();
+    assert!(super::enemies::circle_hits(&mut s, b.0, b.1, 10.0) && !super::enemies::target_damageable(&s));
+    let mut s = start(6);
+    game(&mut s).en.walls[1].on = true;
+    // por encima de la cara, a la izquierda de la plataforma solida
+    let (x, y) = (WALLS[1].x + 45.0 - 103.0 - 5.0, WALLS[1].y + 40.0);
+    assert!(super::enemies::circle_hits(&mut s, x, y, 10.0) && !super::enemies::target_damageable(&s));
+    assert!(super::enemies::circle_hits(&mut s, WALLS[1].head.0 - 65.0, WALLS[1].head.1 - 130.0, 10.0));
+    assert!(super::enemies::target_damageable(&s));
+}
+
+/// 233333 f4960 y f4993: la cara recibe balas 33 cuadros antes de que el cuerpo choque.
+#[test]
+fn wall_body_turns_on_after_its_intro() {
+    let mut s = start(6);
+    teleport(&mut s, WALLS[1].trigger_x - 40.0, 200.0);
+    for _ in 0..20 {
+        tick(&mut s, &IDLE);
+    }
+    teleport(&mut s, WALLS[1].trigger_x + 1.0, 200.0);
+    let (mut head, mut body) = (0, 0);
+    for f in 1..=60 {
+        tick(&mut s, &IDLE);
+        let w = &game_ref(&s).en.walls[1];
+        if head == 0 && wall::head(w, 1, (0.0, 0.0)).is_some() {
+            head = f;
+        }
+        if body == 0 && wall::body(w, 1, (0.0, 0.0)).is_some() {
+            body = f;
+        }
+    }
+    assert!(head > 0 && (32..=33).contains(&(body - head)), "{head} {body}");
+}
+
 /// 233333: pasa los 1300 px en f5459, corre desde f5461 a 380 px/s y rompe Small_Platform_C (1) en f5520.
 #[test]
 fn cyclops_chases_breaks_platforms_and_launches_the_player() {

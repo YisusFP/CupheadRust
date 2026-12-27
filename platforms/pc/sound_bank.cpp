@@ -3,6 +3,7 @@
 #include "forest_sfx_table.h"
 #include "tree_sfx_table.h"
 #include "circus_sfx_table.h"
+#include "mountain_sfx_table.h"
 #include "blimp_sfx_table.h"
 #include <cstdio>
 #include "assets.h"
@@ -227,6 +228,14 @@ SoundBank load_sound_bank()
             std::snprintf(path, sizeof(path), "assets/audio/csf_%s_%02d.wav", CIRCUS_SFX[k].name, i + 1);
             bank.sfx_circus[k][i] = load_wav(path);
         }
+    static_assert(MOUNTAIN_SFX_ROWS == 32 && MOUNTAIN_SFX_TAKES == 10, "SoundBank::sfx_mountain");
+    for (int k = 0; k < MOUNTAIN_SFX_ROWS; k++)
+        for (int i = 0; i < MOUNTAIN_SFX[k].count; i++)
+        {
+            char path[96];
+            std::snprintf(path, sizeof(path), "assets/audio/mtsf_%s_%02d.wav", MOUNTAIN_SFX[k].name, i + 1);
+            bank.sfx_mountain[k][i] = load_wav(path);
+        }
     for (int k = 0; k < 32; k++)
         for (int i = 0; i < BLIMP_SFX[k].count; i++)
         {
@@ -402,6 +411,9 @@ void free_sound_bank(SoundBank &bank)
     for (int k = 0; k < CIRCUS_SFX_ROWS; k++)
         for (int i = 0; i < CIRCUS_SFX[k].count; i++)
             free_wav(&bank.sfx_circus[k][i]);
+    for (int k = 0; k < MOUNTAIN_SFX_ROWS; k++)
+        for (int i = 0; i < MOUNTAIN_SFX[k].count; i++)
+            free_wav(&bank.sfx_mountain[k][i]);
     for (int k = 0; k < 32; k++)
         for (int i = 0; i < BLIMP_SFX[k].count; i++)
             free_wav(&bank.sfx_blimp[k][i]);

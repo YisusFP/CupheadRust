@@ -64,6 +64,8 @@ pub const MK_WALL_HEAD: u8 = 10;
 pub const MK_OIL: u8 = 11;
 /// `anim` 0 corre, 1 cae.
 pub const MK_CYCLOPS: u8 = 12;
+/// Sombra del satiro en el aire (UpdateShadow): `t` = altura / maxShadowDistance.
+pub const MK_SHADOW: u8 = 13;
 
 pub const MK_BIT_BIG: u8 = 16;
 pub const MK_BIT_WIND: u8 = 16;
@@ -74,6 +76,8 @@ pub const MK_BIT_DOWN: u8 = 32;
 pub const MK_BIT_BACK: u8 = 16;
 
 pub const MOUNTAIN_EN_MAX: usize = 80;
+/// Satyr.prefab: maxShadowDistance.
+const SATYR_SHADOW: f32 = 150.0;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -163,8 +167,8 @@ fn enemies(g: &ForestGame, player: (f32, f32), o: &mut Out) {
     let en = &g.en;
     let scroll = g.scroll();
     for (i, m) in en.miners.iter().enumerate() {
-        if let Some(p) = miner::rope(m, i) {
-            o.push(Item(MK_ROPE, i, m.anim.st, m.anim.t, p, p, 1.0, 0.0, -1.0));
+        if let Some((x, y, sx)) = miner::rope(m, i) {
+            o.push(Item(MK_ROPE, i, m.anim.st, m.anim.t, (x, y), (x, y), sx, 0.0, -1.0));
         }
         if m.alive() {
             // look_direction_cr: +-30 px respecto a LookAt (183 px sobre los pies)
@@ -184,6 +188,11 @@ fn enemies(g: &ForestGame, player: (f32, f32), o: &mut Out) {
     for (i, e) in en.satyrs.iter().enumerate().filter(|(_, e)| e.active) {
         let b = e.bounds();
         let back = if e.col_on { 0 } else { MK_BIT_BACK };
+        let high = (e.b.y - e.b.down_y) / SATYR_SHADOW;
+        if !e.b.grounded && e.b.down_y != 0.0 && (0.0..1.0).contains(&high) {
+            let p = (e.b.x, e.b.down_y);
+            o.push(Item(MK_SHADOW, i, 0, high, p, p, 1.0, 0.0, -1.0));
+        }
         o.push(Item(MK_SATYR, i, e.anim.st | back, e.anim.t, (e.b.x, e.b.y), (b.0, b.1), e.sx(), 0.0, e.hp));
     }
     for (i, m) in en.muds.iter().enumerate().filter(|(_, m)| m.active) {

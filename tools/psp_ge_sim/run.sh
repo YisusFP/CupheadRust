@@ -2,12 +2,12 @@
 # Uso (Linux o WSL, con g++, cargo y liblz4):
 #   bash tools/psp_ge_sim/run.sh carpeta_psp nivel cuadros cada salida [modo] [fotos]
 # carpeta_psp contiene assets/ como en la Memory Stick. nivel: 0 verduras, 1 Diablo, 2 Goopy, 3 ranas,
-# 4 Cagney, 5 Hilda, 6 bosque, 7 arbol, 12 Beppi, 13 la Baronesa, 14 Djimmi, 15 Wally, 16 Grim, 17 la abeja, 18 Brineybeard, 19 Werner, 20 el Dr. Kahl, 22 Cala Maria, 24 Funfair Fever. modo 1 baja la vida del jefe para pasar por todas sus fases.
+# 4 Cagney, 5 Hilda, 6 bosque, 7 arbol, 12 Beppi, 13 la Baronesa, 14 Djimmi, 15 Wally, 16 Grim, 17 la abeja, 18 Brineybeard, 19 Werner, 20 el Dr. Kahl, 22 Cala Maria, 24 Funfair Fever, 26 Rugged Ridge. modo 1 baja la vida del jefe para pasar por todas sus fases.
 # salida.csv trae pixeles, bloques de textura y rectangulos de un cuadro de cada `cada`.
 # Variables: COMPARA=1 dibuja cada muestra con y sin recorte y cuenta diferencias; EXACTO=1 quita el
 # redondeo a 1/16 de los vertices (sin el, los bordes varian hasta 25/255); SINRECORTE=1; HILDA=1 lista
 # los clips de la jefa; SUPER=1 lanza la Super Art I; MUGMAN=1; FALLOS=archivo guarda hojas y franjas descomprimidas en vivo por cuadro.
-# TRAZA=archivo.csv juega con las entradas y la posicion de una grabacion de Steam (nivel 24), desde Level.Started.
+# TRAZA=archivo.csv juega con las entradas y la posicion de una grabacion de Steam (niveles 24 y 26), desde Level.Started.
 # TARDE=1 lista cada hoja que se descomprime en vivo, con su cuadro.
 # LIBRE=bytes: memoria libre al cargar. ESTADOS=1 guarda el GameState de cada muestra. SEMILLA, DIFICULTAD (0 a 2).
 # FRENTE=1 compila la campana (titulo, libro, casa...) en vez de una pelea. Argumentos: carpeta_psp cuadros cada
@@ -130,8 +130,8 @@ else
 for f in host snd ge gu_backend; do echo "$f.cpp"; done > lista
 fi
 for f in gu_assets gu_world tree_windows; do echo "$f.cpp $PC"; done >> lista
-for f in forest forest_enemies tree_enemies player ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg clown baroness djimmi grim bee wally pirate mouse mermaid robot circus circus_actors; do echo "../../shared/render_$f.cpp $PC"; done >> lista
-echo "../../shared/circus_fx.cpp $PC" >> lista
+for f in forest forest_enemies tree_enemies player ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg clown baroness djimmi grim bee wally pirate mouse mermaid robot circus circus_actors mountain mountain_actors; do echo "../../shared/render_$f.cpp $PC"; done >> lista
+for f in circus_fx mountain_fx mountain_fx_actors; do echo "../../shared/$f.cpp $PC"; done >> lista
 for f in $MODULOS; do echo ".isle/$f.cpp $ISLE"; done >> lista
 xargs -P"$(nproc)" -I{} sh -c "set -- {}; g++ $FLAGS -c \$* -o \$(echo \$1 | tr '/.' '__').o" < lista
 g++ $SAN *.o "$work/core/target/release/libcuphead_core.a" -lpthread -ldl -lm -l:liblz4.so.1 -o "$work/sim"

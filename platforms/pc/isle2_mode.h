@@ -19,6 +19,10 @@ inline uint8_t isle2_kind(AppMode mode, bool flight)
     case MODE_ROBOT: return LEVEL_ROBOT;
     case MODE_CUSTOM: return flight ? LEVEL_CUSTOM : 0;
     case MODE_CIRCUS: return LEVEL_CIRCUS;
+    case MODE_MOUNTAIN: return LEVEL_MOUNTAIN;
+    // En cajas todavia, pero con el cartel RUN 'N GUN! y el BRAVO!
+    case MODE_FUNHOUSE: return LEVEL_FUNHOUSE;
+    case MODE_HARBOUR: return LEVEL_HARBOUR;
     default: return 0;
     }
 }

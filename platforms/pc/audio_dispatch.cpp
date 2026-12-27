@@ -340,6 +340,8 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
     }
     if (state.level_id == LEVEL_CIRCUS)
         play_circus_sfx(audio, bank, state); // avanza tambien circus_fx
+    if (state.level_id == LEVEL_MOUNTAIN)
+        play_mountain_sfx(audio, bank, state); // avanza tambien mountain_fx
 
     play_super_beam_sfx(audio, bank, state, dt);
     if (state.level_id == LEVEL_MAUSOLEUM)
@@ -347,7 +349,7 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
     if (state.level_id == LEVEL_DICE_GATE)
         dice_gate_tick_audio(audio, state, 1.0f);
 
-    const bool is_rg = (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE || state.level_id == LEVEL_CIRCUS);
+    const bool is_rg = level_is_run_and_gun(state.level_id);
     const bool skip_announcer = (is_rg || state.level_id == LEVEL_MAUSOLEUM || state.level_id == LEVEL_SHMUP_TUTORIAL
                                  || state.level_id == LEVEL_DICE_GATE);
 

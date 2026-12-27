@@ -30,6 +30,11 @@ const uint8_t LEVEL_CIRCUS = 24;    // Funfair Fever (run and gun 2_1)
 const uint8_t LEVEL_FUNHOUSE = 25;  // Funhouse Frazzle (run and gun 2_2)
 const uint8_t LEVEL_MOUNTAIN = 26;  // Rugged Ridge (run and gun 3_2)
 const uint8_t LEVEL_HARBOUR = 27;   // Perilous Piers (run and gun 3_1)
+// Run and guns: cartel RUN 'N GUN!, sin "Ready? Wallop!", monedas en vez de super y nota P.
+inline bool level_is_run_and_gun(uint8_t level)
+{
+    return level == LEVEL_FOREST || level == LEVEL_TREE || (level >= LEVEL_CIRCUS && level <= LEVEL_HARBOUR);
+}
 
 const float SUPER_BEAM_INTRO_TIME = 1.5416666f;
 const float SUPER_BEAM_TIME = 1.25f;
@@ -2429,6 +2434,29 @@ constexpr size_t MOUNTAIN_MOVERS = 10;
 constexpr size_t MOUNTAIN_COINS = 5;
 constexpr size_t MOUNTAIN_SCALES = 3;
 constexpr size_t MOUNTAIN_EN_MAX = 80;
+// ForestEnemySprite.kind (MK_*) y lo que lleva `anim` en cada uno; sin nota, el estado del Animator (orden del core).
+enum MountainKind : uint8_t
+{
+    MOUNTAIN_MINER,     // | MOUNTAIN_LOOK_*
+    MOUNTAIN_ROPE,
+    MOUNTAIN_PICKAXE,
+    MOUNTAIN_SATYR,     // | MOUNTAIN_BIT en la capa Background
+    MOUNTAIN_MUDMAN,    // | MOUNTAIN_BIT el grande
+    MOUNTAIN_DRAGON,    // | MOUNTAIN_BIT el del costado
+    MOUNTAIN_FIRE,      // 1 rosa
+    MOUNTAIN_FLAMER,    // 0 Flame_Appear_Loop, 1 Flame_Appear, 2 Flame_Face
+    MOUNTAIN_FAN,       // | MOUNTAIN_BIT con el viento encendido
+    MOUNTAIN_WALL,
+    MOUNTAIN_WALL_HEAD, // 0 nada, 1 Face_Idle, 2 Face_Attack, 3 Face_Death
+    MOUNTAIN_OIL,       // 1 rosa; t = tiempo en Hit (< 0 volando)
+    MOUNTAIN_CYCLOPS,   // 0 corre, 1 cae
+    MOUNTAIN_SHADOW,    // sombra de un satiro: t = altura / 150
+    MOUNTAIN_KINDS
+};
+constexpr uint8_t MOUNTAIN_BIT = 16, MOUNTAIN_LOOK_UP = 16, MOUNTAIN_LOOK_DOWN = 32;
+// MountainView.lift_phase (machines::EL_*)
+enum MountainLift : uint8_t { MOUNTAIN_LIFT_INIT, MOUNTAIN_LIFT_WAIT, MOUNTAIN_LIFT_SHAKE, MOUNTAIN_LIFT_UP, MOUNTAIN_LIFT_LOOP,
+                              MOUNTAIN_LIFT_EASE, MOUNTAIN_LIFT_OFFSET, MOUNTAIN_LIFT_UNLOCK, MOUNTAIN_LIFT_DONE };
 struct MountainView
 {
     float cam_x, cam_y;

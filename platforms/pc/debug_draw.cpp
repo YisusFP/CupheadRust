@@ -121,11 +121,14 @@ void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
     if (state.level_id == LEVEL_CUSTOM && draw_custom_boxes(r, state))
         return; // en avion no hay caja de Cuphead a pie
 
-    if (state.level_id == LEVEL_CIRCUS)
+    if (state.level_id >= LEVEL_CIRCUS && state.level_id <= LEVEL_HARBOUR)
     {
         // Suelo y plataformas (azul), paredes y techos (gris), dano (rojo) y campanas, blancos y trampolin (verde).
         float sh[256][6];
-        const uint32_t n = circus_debug_shapes(&state, sh, 256);
+        const uint32_t n = state.level_id == LEVEL_MOUNTAIN ? mountain_debug_shapes(&state, sh, 256)
+                           : state.level_id == LEVEL_FUNHOUSE ? funhouse_debug_shapes(&state, sh, 256)
+                           : state.level_id == LEVEL_HARBOUR ? harbour_debug_shapes(&state, sh, 256)
+                                                             : circus_debug_shapes(&state, sh, 256);
         for (uint32_t i = 0; i < n; ++i)
         {
             const int kind = (int)sh[i][0];
