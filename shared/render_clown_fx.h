@@ -39,7 +39,8 @@ public:
 
     void update(const ClownView &v, int n, float now)
     {
-        if (now <= time_ && now > time_ - .05f) return; // en pausa, o el reloj interpolado dio un paso atras
+        if (now == time_ || (now < time_ && now > time_ - .05f && v.stage == last_.stage && v.hp <= last_.hp && now > 0))
+            return; // en pausa, o el reloj interpolado dio un paso atras
         if (now < time_ || v.stage < last_.stage || now - time_ > .25f) *this = Playback{};
         const float dt = now - time_;
         const bool first = time_ < 0;

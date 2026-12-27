@@ -22,7 +22,7 @@ struct Sounds
 
 struct AudioState
 {
-    float time=-1, engine=-5000, transition=0, phase=0, attack=-100;
+    float time=-1, engine=-5000, transition=0, phase=0, attack=-100, anim=0, speed=0;
     unsigned loops=0, stage=0, action=0;
     int count[16]={}, acts[4]={}, spinning=0, falling=0;
     bool dead=false, face=false;
@@ -37,6 +37,7 @@ inline AudioState listen(const ClownView &v,float t)
     now.phase=v.phase_t;
     now.transition=v.transition;
     now.attack=v.attack_t;
+    now.anim=v.anim_t;
     now.dead=v.dead!=0;
     now.face=v.stage==SWING && v.attack_t>=FACE_LAG && !v.dead;
     for (int i=0;i<piece_count(v);++i)
@@ -64,11 +65,11 @@ inline Sounds sounds(const GameState &s,uint32_t &flags)
     if (s.level_id!=LEVEL_CLOWN) return events;
     ClownView v={};
     if (!clown_view(&s,&v)) return events;
+    if (t==prev.time) return events;
     // The core marks bulb, dog and penguin impacts with the same bit.
     // Use the dedicated clip even when a new piece replaces the old one.
     bool impact=(flags&SFX_WORM_EXPLODE)!=0;
     flags&=~SFX_WORM_EXPLODE;
-    if (t==prev.time) return events;
     AudioState now=listen(v,t);
     auto cue=[&](Sound id,bool play) { if (play) events.play|=1u<<id; };
     auto loop=[&](Sound id,bool play) { if (play && !v.dead) now.loops|=1u<<id; };
@@ -79,14 +80,21 @@ inline Sounds sounds(const GameState &s,uint32_t &flags)
     loop(Warning,v.train_lights!=0);
     loop(Distant,v.far_train>=0);
     // ChompSound occurs at frame 3 of the 8-frame locomotive cycle.
-    float speed=v.stage==SWING ? (v.difficulty==2 ? 1200.f : 1050.f) :
+    // Lock the coaster's real speed for the whole lap so a mid-lap phase change does not shift chomp timing.
+    float speed=prev.speed>0 ? prev.speed :
+                v.stage==SWING ? (v.difficulty==2 ? 1200.f : 1050.f) :
                 v.stage==HORSE ? (v.difficulty==2 ? 500.f : 475.f) : (v.difficulty==2 ? 450.f : 425.f);
+    if (train && prev.count[CLOWN_PIECE_TRAIN_ENGINE] && prev.engine>now.engine && t>prev.time)
+        now.speed=prev.speed>0 ? prev.speed : (prev.engine-now.engine)/(t-prev.time), speed=now.speed;
+    else if (train && prev.speed>0)
+        now.speed=prev.speed;
     auto chomp=[&](float x){ return int(std::floor(((903.3f-x)/speed-.125f)*3)); };
     cue(Chomp,train && now.engine<795 && now.engine>-770 && chomp(now.engine)!=chomp(prev.engine));
 
     const bool car=v.stage==CAR;
     cue(Smile,car && t>=SMILE_AT && prev.time<SMILE_AT);
-    cue(Move,car && !v.transition && v.action<=BACKWARD && (v.action!=prev.action || (v.phase_t>=0 && prev.phase<0)));
+    cue(Move,car && !v.transition && v.action<=BACKWARD &&
+        (v.action!=prev.action || v.anim_t<prev.anim || (v.phase_t>=0 && prev.phase<0)));
     cue(Dash,car && v.action==WARN && prev.action!=WARN);
     cue(Sound::Brake,car && v.action==CarClip::BRAKE && prev.action!=CarClip::BRAKE);
     cue(Crash,car && v.transition>0 && car_exit_age(v)>=CAR_FALLS &&
@@ -103,7 +111,7 @@ inline Sounds sounds(const GameState &s,uint32_t &flags)
 
     cue(HorseSpit,v.stage==HORSE && v.attack_t>=0 && (prev.attack<0 || v.attack_t<prev.attack));
     cue(Drop,now.falling && !prev.falling);
-    cue(Land,gone(CLOWN_PIECE_GOLD_SHOE));
+    cue(Land,gone(CLOWN_PIECE_GOLD_SHOE) || now.falling<prev.falling);
     cue(HorseDeath,v.stage==HORSE && ((v.transition>0 && !prev.transition) || (now.dead && !prev.dead)));
     cue(Fall,v.stage==HORSE && prev.transition>RIDER_SLIPS && v.transition<=RIDER_SLIPS);
 
