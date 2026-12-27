@@ -1,5 +1,5 @@
 //! Quien juega la simulacion. No busca ganar bien: da una partida pareja y repetible para comparar niveles.
-use crate::levels::custom::{CustomView, SwitchAction, game_ref, view::BODY_BOX};
+use crate::levels::custom::{CustomView, SwitchAction, flying, game_ref, view::BODY_BOX};
 use crate::types::*;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -51,6 +51,9 @@ impl Bot {
         if self == Bot::Quieto || v.boss.dead {
             return IDLE;
         }
+        if flying(s) {
+            return if self == Bot::Dispara { InputState { shoot_held: true, ..IDLE } } else { fly(s, v) };
+        }
         let cy = s.y + if s.grounded { 62.0 } else { 57.0 };
         let (tx, ty) = target(s, v, cy);
         // de las ocho direcciones, la mas cercana (22.5 grados a cada lado)
@@ -76,6 +79,51 @@ impl Bot {
             dir => InputState { move_x: dir, move_y: 0, lock_held: false, ..aim },
         }
     }
+}
+
+/// En avion: de las nueve direcciones, la que menos roza lo que viene; entre las seguras, la que lo pone a la altura de su
+/// objetivo y lejos del jefe.
+fn fly(s: &GameState, v: &CustomView) -> InputState {
+    const REACH: f32 = 34.0; // medio avion y un margen
+    let a = &game_ref(s).spec().arena;
+    let (tx, ty) = target(s, v, s.y);
+    let home = (tx - 620.0).clamp(a.min_x + 90.0, a.max_x - 300.0);
+    let shots = v.projs.as_slice().iter().map(|p| (p.x, p.y, p.vx, p.vy, p.r));
+    let flyers = &game_ref(s).flyers;
+    let minions =
+        game_ref(s).live_minions().map(|(i, m, k)| (m.x, m.y, flyers[i].vx, flyers[i].vy, k.half_w.max(k.half_h)));
+    let threats: Vec<_> = shots.chain(minions).filter(|t| (t.0 - s.x).hypot(t.1 - s.y) < 420.0).collect();
+    let beam = |x: f32, y: f32| {
+        v.beams.as_slice().iter().any(|b| {
+            let (sin, cos) = b.angle.to_radians().sin_cos();
+            let (dx, dy) = (x - b.x, y - b.y);
+            let along = dx * cos + dy * sin;
+            along > -REACH && along < b.length + REACH && (dy * cos - dx * sin).abs() < b.width * 0.5 + REACH
+        })
+    };
+    let cost = |mx: i8, my: i8| {
+        let k = if mx != 0 && my != 0 { 0.75 } else { 1.0 };
+        let mut sum = 0.0;
+        for step in 1..=6 {
+            let t = step as f32 * 0.09;
+            let x = (s.x + mx as f32 * k * 520.0 * t).clamp(a.min_x + 70.0, a.max_x - 30.0);
+            let y = (s.y + my as f32 * k * 520.0 * t).clamp(a.ground_y + 35.0, a.ceiling_y - 65.0);
+            for (px, py, vx, vy, r) in &threats {
+                let gap = (px + vx * t - x).hypot(py + vy * t - y) - r - REACH;
+                sum += if gap < 0.0 { 40.0 / step as f32 } else { (20.0 - gap).max(0.0) * 0.1 };
+            }
+            sum += beam(x, y) as u8 as f32 * 30.0;
+            if step == 3 {
+                sum += (y - ty).abs() * 0.01 + (x - home).abs() * 0.006;
+            }
+        }
+        sum
+    };
+    let moves = (-1..=1).flat_map(|x| (-1..=1).map(move |y| (x, y)));
+    let (mx, my) = moves.min_by(|p, q| cost(p.0, p.1).total_cmp(&cost(q.0, q.1))).unwrap_or((0, 0));
+    let pink = pinks(v).any(|(x, y, r)| (x - s.x).hypot(y - s.y) < r + 85.0);
+    let ex = s.super_meter >= EX_COST && s.super_meter < SUPER_METER_MAX;
+    InputState { move_x: mx, move_y: my, shoot_held: true, jump_pressed: pink, ex_pressed: ex, ..IDLE }
 }
 
 /// A que dispara: el esbirro mas cercano si esta encima, si no una caja abierta del jefe, si no su cuerpo.

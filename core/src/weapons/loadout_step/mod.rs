@@ -96,20 +96,29 @@ fn hit_projectile(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32, ex: b
             return true;
         }
     }
-    if state.level_id == LEVEL_DEVIL
-        && crate::levels::devil::check_devil_minion_hit(state, x, y, r, dmg, !ex, true)
-    {
+    if state.level_id == LEVEL_DEVIL && crate::levels::devil::check_devil_minion_hit(state, x, y, r, dmg, !ex, true) {
         return true;
     }
     hit_targets(state, x, y, r, dmg, ex, if roundabout { Contact::Roundabout } else { Contact::Single })
 }
 
-enum Contact { Single, Area, Roundabout }
+enum Contact {
+    Single,
+    Area,
+    Roundabout,
+}
 
 fn hit_area_secondary(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32) -> bool {
     let mut hit = hit_targets(state, x, y, r, dmg, true, Contact::Area);
     if state.level_id == LEVEL_DEVIL
-        && crate::levels::devil::check_devil_minion_beam(state, x, y, r, r, dmg * super::loadout::charm_damage_mult(state))
+        && crate::levels::devil::check_devil_minion_beam(
+            state,
+            x,
+            y,
+            r,
+            r,
+            dmg * super::loadout::charm_damage_mult(state),
+        )
     {
         hit = true;
     }
@@ -131,7 +140,9 @@ fn hit_targets(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32, ex: bool
         if (x - rcx).abs() < rhw + r && (y - rcy).abs() < rhh + r {
             damage_radish(state, dmg, !ex, true);
             hit = true;
-            if !area { return true; }
+            if !area {
+                return true;
+            }
         }
     }
     for idx in 0..MAX_ENEMY_BULLETS {
@@ -150,7 +161,9 @@ fn hit_targets(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32, ex: bool
                 state.sfx_flags |= SFX_CARROT_BOMB;
             }
             hit = true;
-            if !area { return true; }
+            if !area {
+                return true;
+            }
         }
     }
     hit
@@ -194,7 +207,8 @@ pub fn update(state: &mut GameState, dt: f32) {
     if matches!(
         state.level_id,
         LEVEL_BLIMP | LEVEL_SHMUP_TUTORIAL | LEVEL_DJIMMI | LEVEL_WALLY | LEVEL_ROBOT | LEVEL_MERMAID
-    ) {
+    ) || crate::levels::custom::flying(state)
+    {
         return;
     }
     let (sx_cam, sy_cam) = (state.cam_x + state.shake_x, state.shake_y);

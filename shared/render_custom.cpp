@@ -1,7 +1,11 @@
-// Render de niveles custom (LEVEL_CUSTOM) en PC usando formas de colores desde CustomView.
-#include "render.h"
+// Render de niveles custom (LEVEL_CUSTOM): su arte (.charte) si lo trae, y formas de colores para lo que no tenga dibujo.
+#include "custom_art.h"
+#include "render_plane.h"
+#include "rig_art.h"
+#include "wally_art.h"
 #include <algorithm>
 #include <cmath>
+#include <stb_image.h>
 
 namespace
 {
@@ -162,26 +166,10 @@ void draw_boss_bar(SDL_Renderer *r, const CustomBossView &b)
     set_color(r, 210, 220, 235);
     SDL_RenderDrawRectF(r, &bg);
 }
-} // namespace
 
-void draw_custom_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
+// Todo lo que se queda detras del jugador.
+void draw_shapes(SDL_Renderer *r, const CustomView &v)
 {
-    g_cam_x = state.cam_x + state.shake_x;
-    g_cam_y = state.shake_y;
-    g_cam_zoom = 1.0f;
-
-    CustomArenaView arena = {};
-    CustomView v = {};
-    if (!custom_arena(&state, &arena))
-        arena = {-615.0f, 615.0f, -250.0f, 360.0f, 0, {0, 0, 0}};
-    if (!custom_view(&state, &v))
-    {
-        draw_arena(r, arena);
-        return;
-    }
-
-    draw_arena(r, arena);
-
     // Plataformas activas
     for (uint32_t i = 0; i < v.plats.n && i < CUSTOM_MAX_PLATS; ++i)
     {
@@ -195,7 +183,7 @@ void draw_custom_world(SDL_Renderer *r, const GameState &state, const Assets &as
 
     // Silueta del jefe
     const CustomBossView &b = v.boss;
-    if (b.max_hp > 0.0f)
+    if (b.max_hp > 0.0f && b.half_w > 0.0f)
     {
         if (b.dead)
             fill_rect_world(r, b.x, b.y, b.half_w, b.half_h, 70, 70, 80, 90);
@@ -288,14 +276,10 @@ void draw_custom_world(SDL_Renderer *r, const GameState &state, const Assets &as
             outline_circle(r, sw.x, sw.y, sw.r, 150, 150, 170, 200);
         }
     }
+}
 
-    // Jugador, balas del jugador y VFX
-    draw_player_shadow(r, state, assets.cuphead);
-    draw_vfx(r, state, assets, true);
-    draw_player(r, state, assets.cuphead);
-    draw_bullets(r, state, assets.cuphead);
-    draw_vfx(r, state, assets, false);
-
+void draw_shots(SDL_Renderer *r, const CustomView &v)
+{
     // Proyectiles del jefe
     for (uint32_t i = 0; i < v.projs.n && i < CUSTOM_MAX_PROJS; ++i)
     {
@@ -306,7 +290,152 @@ void draw_custom_world(SDL_Renderer *r, const GameState &state, const Assets &as
             fill_circle(r, p.x, p.y, p.r, 248, 128, 48, 245);
         fill_circle(r, p.x, p.y, p.r * 0.45f, 255, 248, 235, 245);
     }
+}
+
+// El arte cargado. El core lee `file` directamente: no se toca mientras este en uso.
+struct
+{
+    std::vector<uint8_t> file;
+    std::vector<SDL_Texture *> pages;
+    bool background = false;
+} g_art;
+
+// El avion se dibuja como en los jefes de avion; el humo, las bombas y sus chispas salen de las hojas de Wally
+// (load_isle2_assets con LEVEL_CUSTOM).
+using namespace wally_art;
+constexpr plane_art::Clips PLANE = {PuffA, ShrinkFx, GrowFx, HitDust, HitSpark, ParrySpark,
+                                    Bomb, Blast, BlastDust, Magnet, MagnetZap, MagnetPop, MagnetTrailA,
+                                    ExSpark, SmallDeathA};
+
+// El avion entre dos cuadros de la simulacion.
+PlaneView smooth_plane(PlaneView v)
+{
+    PlaneView was;
+    if (!g_prev_game_state || g_render_alpha >= .999f || !custom_plane(g_prev_game_state, &was)) return v;
+    const float k = g_render_alpha;
+    v.x = render_lerp_pos(was.x, v.x, k), v.y = render_lerp_pos(was.y, v.y, k);
+    for (size_t i = 0; i < PLANE_MAX_SHOTS; ++i)
+    {
+        PlaneShot &p = v.shots[i];
+        const PlaneShot &q = was.shots[i];
+        if (p.kind == q.kind && p.t >= q.t) p.x = render_lerp_pos(q.x, p.x, k), p.y = render_lerp_pos(q.y, p.y, k);
+    }
+    return v;
+}
+} // namespace
+
+bool rig_art::upload_pages(SDL_Renderer *r, const std::vector<uint8_t> &file, std::vector<SDL_Texture *> &pages)
+{
+    const uint8_t *png = nullptr;
+    for (uint32_t i = 0; const size_t len = rig_page(file.data(), file.size(), i, &png); ++i)
+    {
+        int w = 0, h = 0;
+        unsigned char *pixels = stbi_load_from_memory(png, int(len), &w, &h, nullptr, 4);
+        SDL_Surface *s = pixels ? SDL_CreateRGBSurfaceWithFormatFrom(pixels, w, h, 32, w * 4, SDL_PIXELFORMAT_RGBA32) : nullptr;
+        SDL_Texture *tex = s ? SDL_CreateTextureFromSurface(r, s) : nullptr;
+        SDL_FreeSurface(s);
+        stbi_image_free(pixels);
+        if (!tex)
+        {
+            std::fprintf(stderr, "Arte: no se pudo cargar la imagen %u: %s\n", i, SDL_GetError());
+            free_pages(pages);
+            return false;
+        }
+        SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+        SDL_SetTextureScaleMode(tex, SDL_ScaleModeLinear); // las piezas giran y se estiran
+        pages.push_back(tex);
+    }
+    return true;
+}
+
+bool custom_art_open(SDL_Renderer *r, std::vector<uint8_t> file)
+{
+    custom_art_close();
+    g_art.file = std::move(file);
+    const int pages = custom_load_art(g_art.file.data(), g_art.file.size());
+    if (pages < 0) std::fprintf(stderr, "Arte custom invalido (rc=%d); se veran formas de colores.\n", pages);
+    g_art.background = custom_art_layers() > 0;
+    if (pages > 0 && rig_art::upload_pages(r, g_art.file, g_art.pages)) return true;
+    custom_art_close();
+    return false;
+}
+
+void custom_art_close()
+{
+    custom_load_art(nullptr, 0);
+    rig_art::free_pages(g_art.pages);
+    g_art.file.clear();
+    g_art.background = false;
+}
+
+bool draw_custom_boxes(SDL_Renderer *r, const GameState &state)
+{
+    static CustomView v;
+    if (!custom_view(&state, &v)) return false;
+    draw_shapes(r, v);
+    draw_shots(r, v);
+    draw_boss_bar(r, v.boss);
+    float box[4];
+    if (!custom_plane_box(&state, box)) return false;
+    outline_rect_world(r, box[0], box[1], box[2], box[3], 80, 255, 80);
+    return true;
+}
+
+void draw_custom_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
+{
+    g_cam_x = state.cam_x + state.shake_x;
+    g_cam_y = state.shake_y;
+    g_cam_zoom = 1.0f;
+
+    CustomArenaView arena = {};
+    if (!custom_arena(&state, &arena))
+        arena = {-615.0f, 615.0f, -250.0f, 360.0f, 0, {0, 0, 0}};
+    if (g_art.background)
+    {
+        set_color(r, 0, 0, 0);
+        SDL_RenderClear(r);
+    }
+    else
+        draw_arena(r, arena);
+    static CustomView v;
+    if (!custom_view_undressed(&state, &v))
+        return;
+
+    // Con arte, el core da los sprites ya colocados; `v` trae solo lo que se quedo sin dibujo.
+    static SpriteDraw sprites[1024];
+    const int n = std::max(0, custom_scene(&state, g_prev_game_state, g_prev_game_state ? g_render_alpha : 1.0f, sprites, 1024));
+    constexpr int PLAYER = 0, FRONT = 1000;
+    rig_art::paint(r, g_art.pages, sprites, n, -32768, PLAYER);
+    draw_shapes(r, v);
+
+    PlaneView p = {};
+    if (custom_plane(&state, &p))
+    {
+        p = smooth_plane(p);
+        const isle2::Art fx{r, assets.isle2, clips, frames, state.world_time};
+        static plane_art::Trail trail(PLANE);
+        trail.update(fx, state, p, state.world_time);
+        const plane_art::Plane plane{fx, assets, state, p, PLANE, trail};
+        plane.small_shots();
+        plane.body();
+        rig_art::paint(r, g_art.pages, sprites, n, PLAYER, FRONT);
+        draw_shots(r, v);
+        plane.shots();
+        plane.effects();
+    }
+    else
+    {
+        draw_player_shadow(r, state, assets.cuphead);
+        draw_vfx(r, state, assets, true);
+        draw_player(r, state, assets.cuphead);
+        draw_bullets(r, state, assets.cuphead);
+        draw_vfx(r, state, assets, false);
+        rig_art::paint(r, g_art.pages, sprites, n, PLAYER, FRONT);
+        draw_shots(r, v);
+    }
+    rig_art::paint(r, g_art.pages, sprites, n, FRONT);
 
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
-    draw_boss_bar(r, b);
+    if (v.boss.half_w > 0.0f) // la barra es para afinar el nivel: con el jefe ya dibujado no sale
+        draw_boss_bar(r, v.boss);
 }

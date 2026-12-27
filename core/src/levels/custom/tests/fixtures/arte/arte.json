@@ -1,0 +1,162 @@
+{
+ "_ayuda": "Arte de las pruebas de scene.rs, rig/tests.rs y tools/test_charte.py.",
+ "sprites": {
+  "brazo": {
+   "pivot": [
+    2,
+    5
+   ]
+  },
+  "mano": {
+   "pivot": "left"
+  }
+ },
+ "rigs": {
+  "jefe": {
+   "parts": [
+    {
+     "name": "mano",
+     "parent": "brazo",
+     "sprite": "mano",
+     "x": 26,
+     "z": 2
+    },
+    {
+     "name": "torso",
+     "sprite": "torso"
+    },
+    {
+     "name": "brazo",
+     "parent": "torso",
+     "sprite": "brazo",
+     "x": 10,
+     "y": 20,
+     "z": 1
+    },
+    {
+     "name": "ojo",
+     "parent": "torso",
+     "sprite": "ojo_1",
+     "y": 22,
+     "z": 3
+    }
+   ],
+   "clips": {
+    "quieto": {
+     "secs": 2,
+     "tracks": {
+      "torso.y": [
+       [
+        0,
+        0,
+        "smooth"
+       ],
+       [
+        1,
+        10,
+        "smooth"
+       ],
+       [
+        2,
+        0
+       ]
+      ],
+      "ojo.frames": {
+       "names": "ojo_*",
+       "fps": 2
+      }
+     }
+    },
+    "golpe": {
+     "secs": 0.5,
+     "loop": false,
+     "tracks": {
+      "brazo.rot": [
+       [
+        0,
+        0
+       ],
+       [
+        0.25,
+        90
+       ],
+       [
+        0.5,
+        0
+       ]
+      ]
+     }
+    },
+    "cae": {
+     "secs": 1,
+     "loop": false,
+     "tracks": {
+      "torso.y": [
+       [
+        0,
+        0,
+        "in"
+       ],
+       [
+        1,
+        -300
+       ]
+      ]
+     }
+    }
+   }
+  },
+  "bala": {
+   "sprite": "bala"
+  }
+ },
+ "boss": {
+  "rig": "jefe",
+  "clip": "quieto"
+ },
+ "attacks": [
+  {
+   "group": 0,
+   "clip": "golpe",
+   "lead": 0.25,
+   "blend": 0
+  }
+ ],
+ "boss_dead": {
+  "clip": "cae"
+ },
+ "minions": {
+  "all": {
+   "rig": "bala",
+   "face": "flip"
+  }
+ },
+ "shots": {
+  "0": {
+   "rig": "bala",
+   "face": "heading",
+   "spin": 90
+  },
+  "all": {
+   "rig": "bala"
+  }
+ },
+ "layers": [
+  {
+   "sprite": "fondo",
+   "repeat": true,
+   "speed_x": -100,
+   "phases": [
+    0
+   ]
+  },
+  {
+   "sprite": "fondo",
+   "y": 100,
+   "phases": [
+    1,
+    2
+   ]
+  }
+ ]
+}

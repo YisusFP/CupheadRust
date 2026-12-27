@@ -5,6 +5,7 @@ import re
 import subprocess
 from pathlib import Path
 from PIL import Image
+import unity_anim
 from atlas_packer import pack_items_multipage
 from unity_extract import UNITY_ASSETS, build_guid_map, load_sprite
 from pack_slime_atlas import parse_pptr_curves, eval_pptr
@@ -79,18 +80,12 @@ class Atlas:
         self.groups.append((name, len(self.anims)))
 
     def curve(self, name, path):
-        """Curva de posicion de un hijo: un punto por cuadro del clip."""
-        src = (UNITY / 'AnimationClip' / (name + '.anim')).read_text(encoding='utf8')
-        block = src.split('m_PositionCurves:')[1].split('  m_ScaleCurves')[0]
-        for part in block.split('  - curve:')[1:]:
-            if re.search(r'^    path: ?(.*)$', part, re.M)[1].strip() == path:
-                keys = [tuple(map(float, k)) for k in
-                        re.findall(r'time: (\S+)\s+value: \{x: (\S+), y: (\S+), z', part)]
-                fps = float(re.search(r'm_SampleRate: ([\d.]+)', src)[1])
-                stop = float(re.search(r'm_StopTime: ([\d.]+)', src)[1])
-                return [next(k[1:] for k in reversed(keys) if k[0] <= i / fps + 1e-4 or k is keys[0])
-                        for i in range(round(stop * fps))]
-        raise KeyError(path)
+        """Curva de posicion de un hijo: un punto por cuadro del clip, con las tangentes de Unity."""
+        clip = unity_anim.Clip(UNITY / 'AnimationClip' / (name + '.anim'))
+        curve = clip.find('position', path)
+        if curve is None:
+            raise KeyError(path)
+        return [unity_anim.value(curve, i / clip.fps)[:2] for i in range(round(clip.stop * clip.fps))]
 
     def moved(self, first, points):
         """Mete en el pivote de los clips desde `first` la curva de posicion de su objeto."""

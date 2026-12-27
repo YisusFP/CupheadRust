@@ -13,11 +13,13 @@ mod codec;
 mod codec_full;
 mod difficulty;
 mod engine;
+mod flight;
 mod groups;
 mod hazard;
 mod minions;
 mod moves;
 mod phases;
+mod scene;
 mod switches;
 mod train;
 mod view;
@@ -71,7 +73,6 @@ fn force_phase(s: &mut GameState, dmg: f32) {
 #[test]
 fn layout_fits_the_level_buffer_and_zeroed_state_is_inert() {
     assert!(core::mem::size_of::<CustomState>() <= LEVEL_WORDS * 8);
-    assert_eq!(LEVEL_WORDS * 8, 4224);
     // sin init el buffer del nivel esta en ceros: simular no rompe ni dispara nada
     let mut s = test_state(1);
     run(&mut s, 120);

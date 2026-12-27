@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .. import chlvl
-from . import poses, schema
+from . import flight, poses, schema
 from .schema import LevelError, get, tidy
 
 MAX_UNDO = 200
@@ -155,11 +155,26 @@ class Document:
         name_shown = schema.label(name, schema.table_of(ref))
         kind.pack(value, name_shown)
         with self.change(f'{name_shown} de {schema.title(ref).lower()}'):
-            el = get(self.level, ref)
+            el = self.level.setdefault('flight', {}) if ref == ('flight',) else get(self.level, ref)
             if value == default and name not in el:
                 return ref
             el[name] = value
             return self._sort_keys(ref)
+
+    def rename(self, ref, name):
+        """Pone o quita el nombre de un elemento. True si cambio."""
+        if name == schema.name_of(self.level, ref):
+            return False
+        if name and name.isdigit() or name == 'all':
+            raise LevelError('Un nombre no puede ser solo un número ni "all"')
+        table, i = ref
+        if name and any(el.get('_nombre') == name for el in self.level[table]):
+            raise LevelError(f'Ya hay {schema.TITLES[table].lower()} con el nombre «{name}»')
+        with self.change(f'Nombre de {schema.title(ref).lower()}') as level:
+            el = level[table][i]
+            el.pop('_nombre', None)
+            level[table][i] = {'_nombre': name, **el} if name else el
+        return True
 
     def set_time(self, ref, t):
         """Mueve un evento o una clave en la linea de tiempo. Devuelve su ruta: una clave puede cambiar de lugar."""
@@ -197,6 +212,9 @@ class Document:
             el['t'] = tidy(el.get('t', 0) + 0.1)
         elif table == 'hitboxes':
             self._room('keys', len(el.get('keys', [])))
+        el.pop('_nombre', None)
+        for p in el.get('points', [])[:1 if flight.closed(el) else None] if table == 'routes' else ():
+            p[1] = tidy(p[1] - 40)
         for name in {'platforms': ('x0', 'x1'), 'switches': 'x', 'minions': 'x', 'hitboxes': ('ox',)}.get(table, ()):
             el[name] = tidy(el.get(name, 0) + 40)  # corrida, para que no tape a la original
         for key in el.get('keys', []) if table == 'hitboxes' else ():
@@ -238,6 +256,13 @@ class Document:
                 d[name] = 255 if n == gone else n - 1  # 255: no existe, y `check` lo avisa
         for g in level.get('groups', []) if table == 'triggers' else ():
             g['members'] = [m - (m > gone) for m in g.get('members', []) if m != gone]
+        for user, name, of, plain in (('waves', 'route', 'routes', chlvl.NO_ROUTE), ('rides', 'route', 'routes', 0),
+                                      ('waves', 'minion', 'minions', 0), ('guns', 'minion', 'minions', 0),
+                                      ('guns', 'trigger', 'triggers', 0)):
+            for el in level.get(user, []) if table == of else ():
+                el.setdefault(name, plain)
+                if el[name] != chlvl.NO_ROUTE:
+                    shift(el, name)
         for s in level.get('switches', []):
             act, anchor = s['action'], s.get('anchor')
             if table == 'hitboxes' and act['type'] == 'open_hurtbox':

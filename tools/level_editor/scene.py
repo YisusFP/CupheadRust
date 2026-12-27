@@ -1,55 +1,32 @@
 """Lo que se ve en la arena, como figuras en coordenadas del mundo, y que pasa al tocarlas y arrastrarlas."""
 import math
-from dataclasses import dataclass, replace
+from dataclasses import replace
 
-from . import poses, reach
+from . import air, poses, reach
 from .poses import angle_of, in_phase, num, polar, variant
 from .schema import get, tidy
+from .shapes import Shape, box, dot, size_dot, text
 
 PLAYER = ('jugador',)  # no es parte del nivel: a el apuntan los haces y lo persiguen los esbirros
-PLAYER_HALF = 25, 52.5
+PLAYER_HALF, PLANE_HALF = (25, 52.5), (37.5, 37.5)
 
 
-@dataclass(frozen=True)
-class Shape:
-    kind: str  # box (x0 y0 x1 y1), circle (x y r), poly, line, arrow, dot (punto de agarre) o text (x y)
-    pts: tuple
-    style: str  # nombre en theme.STYLES
-    ref: tuple = None  # que se selecciona al tocarla (None = adorno)
-    part: str = 'pos'  # que se mueve al arrastrarla: pos, p0, p1, end, tip o size
-    moves: tuple = None  # a quien mueve, si no es a `ref`
-    at: tuple = None  # punto del mundo que se arrastra
-    center: tuple = None  # desde donde se miden `tip` y `size`
-    text: str = ''
-
-
-def box(x, y, hw, hh, style, ref=None, **kw):
-    return Shape('box', (x - hw, y - hh, x + hw, y + hh), style, ref, at=(x, y), **kw)
-
-
-def dot(x, y, style, ref, part='pos', **kw):
-    return Shape('dot', (x, y), style, ref, part, at=(x, y), **kw)
-
-
-def text(x, y, words, style='label'):
-    return Shape('text', (x, y), style, text=words)
-
-
-def size_dot(x, y, hw, hh, ref, moves=None):
-    return dot(x + hw, y + hh, 'size', ref, 'size', center=(x, y), moves=moves)
-
-
-def _arena(a):
+def _arena(a, flying=False):
     x0, x1, y0, y1 = a['min_x'], a['max_x'], a['ground_y'], a['ceiling_y']
     pit = a.get('hazard_floor')
     yield Shape('box', (x0, y0, x1, y1), 'arena')
+    if flying:
+        yield text(x0 + 6, y0 - 6, 'el avión no sale de este marco', 'note')
+        return
     yield Shape('line', (x0, y0, x1, y0), 'pit' if pit else 'ground')
     yield text(x0 + 6, y0 - 6, 'foso: tocarlo quita un golpe' if pit else 'suelo', 'note')
 
 
 def _boss(level, ph, pose, sel):
-    b, (x, y, move) = level['boss'], pose.boss
+    b, (x, y, move, ride) = level['boss'], pose.boss
     drags = ('boss',) if move is None else ('moves', move)
+    if ride is not None and air.flight.find(level, num(level['rides'][ride], 'route', 0)):
+        drags = ('routes', num(level['rides'][ride], 'route', 0))  # va por una ruta: se arrastra la ruta
     style = 'body_hurt' if poses.simple_body(level) else 'body'
     yield replace(box(x, y, b['half_w'], b['half_h'], style, ('boss',)), moves=drags)
     yield text(x - b['half_w'] + 5, y + b['half_h'] - 4, 'jefe')
@@ -139,8 +116,8 @@ def _beams(pose, sel):
 
 def _minions(level, ph, pose, sel):
     for i, m in enumerate(level.get('minions', [])):
-        if not in_phase(m, ph):
-            continue
+        if not in_phase(m, ph) and sel != ('minions', i):
+            continue  # los que solo salen en oleadas se ven en su ruta
         ref, (kind, d) = ('minions', i), variant(m.get('motion', 'patrol'))
         x, y = num(m, 'x'), num(m, 'y')
         if m.get('from_boss'):
@@ -180,11 +157,13 @@ def _trigger(level, pose, sel):
 def build(level, ph, t, player=None, sel=()):
     """Las figuras de un instante, de atras hacia adelante. `sel` agrega los puntos de agarre de lo seleccionado."""
     player, sel = player or poses.default_player(level), sel or ()
-    return _level(level, ph, poses.pose(level, ph, t, player), sel) + [box(*player, *PLAYER_HALF, 'player', PLAYER)]
+    half = PLANE_HALF if poses.flying(level) else PLAYER_HALF
+    return _level(level, ph, poses.pose(level, ph, t, player), sel) + [box(*player, *half, 'player', PLAYER)]
 
 
 def _level(level, ph, pose, sel):
-    parts = (_arena(level['arena']), _boss(level, ph, pose, sel), _hits(level, pose, sel), _beams(pose, sel),
+    parts = (_arena(level['arena'], poses.flying(level)), air.shapes(level, ph, pose, sel),
+             _boss(level, ph, pose, sel), _hits(level, pose, sel), _beams(pose, sel),
              _plats(level, pose, sel), _minions(level, ph, pose, sel), _switches(level, pose), _moves(level, ph),
              _trigger(level, pose, sel))
     return [s for part in parts for s in part]
@@ -200,7 +179,7 @@ def replay(trace, k, sel=()):
     lately = any(g['j'][4] for g in trace.frames[max(k - 20, 0):k + 1])
     out.append(box(x, y, w, h, 'player_hit' if hit or lately else 'player_real'))
     out += [Shape('circle', (px, py, r), 'proj_pink' if kind == 2 else 'proj', ('triggers', int(i)))
-            for i, px, py, r, kind in f.get('p', ())]
+            for i, px, py, r, kind, *_ in f.get('p', ())]
     if f['b'][5]:
         out.append(text(f['b'][0] - 40, f['b'][1], 'cambio de fase'))
     return out
@@ -209,6 +188,8 @@ def replay(trace, k, sel=()):
 def reach_guide(level, ph, t, player):
     """Hasta donde llega el jugador de referencia: los tres arcos a cada lado y, junto a cada plataforma, como se sube a
     ella caminando y saltando desde donde el esta parado."""
+    if poses.flying(level):
+        return []
     a, (x, y) = level['arena'], player
     feet, out = y - reach.FEET, []
     room = 1 if x < (a['min_x'] + a['max_x']) / 2 else -1  # las medidas van en el arco que tiene mas lugar
@@ -298,7 +279,9 @@ def drag(level, shape, dx, dy):
     """Aplica al nivel el arrastre de una figura, medido desde donde empezo."""
     ref = shape.moves or shape.ref
     el, table = get(level, ref), ref[2] if len(ref) == 4 else ref[0]
-    if shape.part == 'size':
+    if table in ('routes', 'flight'):
+        air.drag(el, shape, dx, dy)
+    elif shape.part == 'size':
         w = tidy(max(abs(shape.at[0] + dx - shape.center[0]), 1), 1)
         h = tidy(max(abs(shape.at[1] + dy - shape.center[1]), 1), 1)
         circle = 'hitboxes' in ref and variant(level['hitboxes'][ref[1]]['shape'])[0] == 'circle'

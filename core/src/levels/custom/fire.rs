@@ -24,10 +24,15 @@ impl CustomState {
         }
     }
 
-    /// Una descarga del disparador `t` (el `i` de la tabla); (`px`, `py`) es el centro del jugador.
+    /// Una descarga del jefe con el disparador `t` (el `i` de la tabla); (`px`, `py`) es el centro del jugador.
     pub(super) fn emit(&mut self, i: usize, t: &TriggerSpec, px: f32, py: f32) {
+        self.shot_at[i] = self.phase_t;
+        self.emit_from(i, t, self.boss_pos(), px, py);
+    }
+
+    /// La misma descarga desde (`bx`, `by`): el jefe o un esbirro con arma.
+    pub(super) fn emit_from(&mut self, i: usize, t: &TriggerSpec, (bx, by): (f32, f32), px: f32, py: f32) {
         let a = &self.spec().arena;
-        let (bx, by) = self.boss_pos();
         let (ox, oy) = (bx + t.spawn_dx, by + t.spawn_dy);
         match t.kind {
             EmitterKind::Aimed => {

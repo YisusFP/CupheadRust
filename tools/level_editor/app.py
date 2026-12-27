@@ -4,10 +4,12 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from . import play, theme
+from . import package, play, theme
 from .canvas import ArenaView
 from .inspector import Inspector
 from .model import Document
+from .painter import NEED, Image
+from .puppetwin import PuppetWindow
 from .session import Session, ref_in
 from .simpanel import SimPanel
 from .simulate import DIFFICULTIES
@@ -21,7 +23,7 @@ TYPING = {'Entry', 'TEntry', 'TCombobox', 'TSpinbox'}
 
 class App:
     def __init__(self, win, doc=None):
-        self.win, self.session, self.sim, self.game = win, Session(doc), None, None
+        self.win, self.session, self.sim, self.game, self.puppets = win, Session(doc), None, None, None
         theme.setup(win)
         win.title('Editor de niveles')
         win.geometry(f'{min(1480, win.winfo_screenwidth() - 40)}x{min(900, win.winfo_screenheight() - 90)}')
@@ -46,6 +48,7 @@ class App:
         win.protocol('WM_DELETE_WINDOW', self.close)
         self._told(('level',))
         self.say('')
+        win.after(700, self._watch_art)
 
     # ---- barras
 
@@ -57,12 +60,18 @@ class App:
             b = ttk.Button(bar, text=text, command=command, style=style, takefocus=False)
             b.pack(side='left', padx=(gap, 2))
             return b
-        button('Nuevo', self.new)
+        fresh = ttk.Menubutton(bar, text='Nuevo', takefocus=False)
+        menu = tk.Menu(fresh, tearoff=False)
+        menu.add_command(label='Nivel de tierra', command=self.new)
+        menu.add_command(label='Nivel de avión con sprites… (plantilla)', command=lambda: self.new_from('avion'))
+        fresh.configure(menu=menu)
+        fresh.pack(side='left', padx=(0, 2))
         button('Abrir…', self.open)
         button('Guardar', self.save)
         button('Guardar como…', self.save_as)
         button('Exportar .chlvl…', self.export, 10, 'Accent.TButton')
-        button('Validar', self.validate, 8)
+        button('Títeres…', self.open_puppets, 8)
+        button('Validar', self.validate, 4)
         button('Simular (motor Rust)', self.simulate, 4)
         self.undo_button = button('↶ Deshacer', self.undo, 14)
         self.redo_button = button('↷ Rehacer', self.redo)
@@ -78,6 +87,8 @@ class App:
         def check(text, var):
             ttk.Checkbutton(bar, text=text, variable=var, command=self._view, style='Bar.TCheckbutton',
                             takefocus=False).pack(side='left', padx=(12, 6))
+        self.sprites = tk.BooleanVar(value=self.session.sprites)
+        check('Sprites', self.sprites)
         check('Cuadrícula', self.snap)
         self.grid_size = tk.StringVar(value=str(self.session.grid))
         ttk.Spinbox(bar, values=(5, 10, 20, 25, 50, 100), width=4, textvariable=self.grid_size, state='readonly',
@@ -129,8 +140,13 @@ class App:
     def _view(self):
         s = self.session
         s.snap, s.grid, s.reach = self.snap.get(), int(self.grid_size.get()), self.reach.get()
+        s.sprites = self.sprites.get()
         self.arena.redraw()
-        if s.reach:
+        if s.sprites and not s.file.path:
+            self.say('Este nivel no tiene dibujos: van en un arte.json junto al nivel (docs/NIVELES_CUSTOM.md)')
+        elif s.reach and s.level.get('flight', {}).get('on'):
+            self.say('El alcance de salto es de los niveles de tierra')
+        elif s.reach:
             self.say('El alcance no se dibuja al ver una simulación' if s.trace else
                      'Arrastra al jugador (recuadro punteado) para ver a dónde llega desde ahí')
 
@@ -142,7 +158,7 @@ class App:
         self.win.title(f'{"● " if doc.dirty else ""}{name} — Editor de niveles')
         self.undo_button.state(['!disabled' if doc.can_undo else 'disabled'])
         self.redo_button.state(['!disabled' if doc.can_redo else 'disabled'])
-        errors, warnings, size = doc.check()
+        errors, warnings, size = package.check(doc)
         if errors:
             text, color = 'No se puede exportar', 'bad'
         elif warnings:
@@ -178,10 +194,42 @@ class App:
         if self._keep():
             self._show(Document())
 
+    def new_from(self, template):
+        """Un nivel nuevo con sus dibujos, copiado de una plantilla a la carpeta que se elija."""
+        if not self._keep():
+            return
+        folder = filedialog.askdirectory(parent=self.win, title='Carpeta (vacía) para el nivel nuevo', mustexist=False)
+        path = folder and self._try('No se pudo crear', lambda: package.start(template, folder))
+        doc = path and self._try('No se pudo abrir', lambda: Document.open(path))
+        if doc:
+            self._show(doc)
+            self.say(f'Nivel nuevo en {folder}: cambia lo que quieras; los dibujos están en sprites/')
+
+    def open_puppets(self):
+        """La ventana donde se arman y se animan los titeres del arte.json."""
+        s = self.session
+        if not s.file.path:
+            messagebox.showinfo('Títeres', 'Este nivel no tiene dibujos todavía.\n\nVan en un arte.json junto al nivel '
+                                'guardado. Lo más fácil es empezar con Nuevo → Nivel de avión con sprites.', parent=self.win)
+        elif self.puppets and self.puppets.winfo_exists():
+            self.puppets.lift()
+        else:
+            self.puppets = self._try('No se pudo abrir arte.json', lambda: PuppetWindow(
+                self.win, s.file.path, s.level, lambda: s.tell('level')))
+
+    def _watch_art(self):
+        """Los dibujos y el arte.json se pueden cambiar con otro programa: se vuelven a leer solos."""
+        file = self.session.file
+        if file.refresh(self.session.level):
+            self.say(file.error or 'Dibujos actualizados', bool(file.error))
+            self.arena.redraw()
+        self.win.after(700, self._watch_art)
+
     def _show(self, doc):
         self.session.replace(doc)
         self.arena.fit()
-        self.say('')
+        file = self.session.file
+        self.say(file.error or (NEED if file.path and not Image else ''), bool(file.error))
 
     def open(self, path=None):
         if not self._keep():
@@ -214,9 +262,9 @@ class App:
         doc = self.session.doc
         path = filedialog.asksaveasfilename(parent=self.win, defaultextension='.chlvl', filetypes=[CHLVL],
                                             initialfile=doc.path.stem if doc.path else 'nivel')
-        size = path and self._try('No se pudo exportar', lambda: doc.export(path))
-        if size:
-            self.say(f'Exportado: {path} ({size} bytes)')
+        made = path and self._try('No se pudo exportar', lambda: package.export(doc, path))
+        if made:
+            self.say('Exportado: ' + '  y  '.join(f'{p} ({n} bytes)' for p, n in made))
 
     # ---- editar
 
@@ -231,7 +279,7 @@ class App:
     def validate(self):
         """Lo que dice chlvl.py del nivel; elegir un aviso selecciona su elemento."""
         self._settled()
-        errors, warnings, size = self.session.doc.check()
+        errors, warnings, size = package.check(self.session.doc)
         if not errors and not warnings:
             messagebox.showinfo('Validar', f'El nivel es correcto y ocupa {size} bytes.', parent=self.win)
             return
@@ -268,7 +316,7 @@ class App:
         """Abre el juego de PC con el nivel como esta ahora, guardado o no."""
         self._settled()
         doc = self.session.doc
-        if doc.check()[0]:
+        if package.check(doc)[0]:
             self.validate()
             return
         if self.game and self.game.running():
@@ -279,7 +327,8 @@ class App:
         how = list(DIFFICULTIES)[self.difficulty.current()]
         name = doc.path.stem if doc.path else 'sin guardar'
         old = play.state() == 'viejo'
-        self.game = self._try('No se pudo jugar', lambda: play.Game(self.session.level, how, name))
+        self.game = self._try('No se pudo jugar', lambda: play.Game(
+            self.session.level, how, name, art=package.art_bytes(doc.path, doc.level)))
         if self.game:
             self.say(f'Jugando en {DIFFICULTIES[how]}: el editor sigue disponible' + (
                 f'  ·  el juego es anterior a los últimos cambios del código; si algo falla, corre {play.BUILD}'

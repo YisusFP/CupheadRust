@@ -68,7 +68,9 @@ Para compilar Casual y Dev de una sola vez: `build_psp.bat both` (o `build.bat p
 
 ## 7. Niveles custom: editor, conversor y simulador (PC)
 
-Un nivel custom es un jefe descrito con datos. Se trabaja en un `.json` (editable a mano o con el editor) y se convierte a `.chlvl`, el binario que lee el motor. Todo usa solo la biblioteca estándar de Python 3.10 o superior; el simulador necesita además Rust estable. Los comandos se corren desde la raíz del repo, salvo los de `cargo`, que van dentro de `core`.
+**¿Primera vez? Empieza por [Haz tu propio nivel](docs/NIVELES_CUSTOM.md)**: de cero a un jefe de avión con tus dibujos. Aquí está la referencia de cada herramienta.
+
+Un nivel custom es un jefe, de tierra o de avión, descrito con datos. Se trabaja en un `.json` (editable a mano o con el editor) y se convierte a `.chlvl`, el binario que lee el motor. Todo usa solo la biblioteca estándar de Python 3.10 o superior, y Pillow (opcional) para ver los dibujos en el editor; el simulador necesita además Rust estable. Los comandos se corren desde la raíz del repo, salvo los de `cargo`, que van dentro de `core`.
 
 Flujo normal: abrir el editor → armar el nivel → **Simular** para ver el balance → **Jugar** para probarlo tú → **Exportar .chlvl**.
 
@@ -88,16 +90,19 @@ python -m tools.level_editor mi_nivel.json      # tambien abre un .chlvl
 | Añadir, duplicar, borrar | Botones de la derecha; `Ctrl+D` y `Supr` |
 | Cambiar cuándo pasa algo | Arrastrar su bloque en la línea de tiempo. Doble clic lleva el cursor a ese instante |
 | Ver el nivel en movimiento | Espacio, o arrastrar el cursor de la regla. Los botones Fase 0 a 3 cambian de fase |
+| Empezar un nivel de avión | Nuevo → Nivel de avión con sprites: copia `tools/plantillas/avion` a la carpeta que elijas |
+| Dibujar una ruta de vuelo | Añadir → Ruta. Doble clic pone o quita un punto; los puntos y la línea se arrastran |
+| Armar y animar los dibujos | Títeres…: piezas, pivotes y claves con el mouse. La casilla Sprites los muestra en la arena |
 | Animar una caja de golpe | Elegirla, poner el cursor en un instante y usar Añadir → Clave |
 | Deshacer y rehacer | `Ctrl+Z` y `Ctrl+Y` |
 | Jugar el nivel como está ahora | Botón ▶ Jugar o `F5`, con la dificultad de al lado |
-| Guardar, exportar, revisar | `Ctrl+S` (`.json`), `Ctrl+E` (`.chlvl`) y Validar |
+| Guardar, exportar, revisar | `Ctrl+S` (`.json`), `Ctrl+E` (`.chlvl` y, si hay `arte.json`, su `.charte` al lado) y Validar |
 
 **Colores:** cajas que reciben balas en verde, que dañan en rojo, las dos cosas en naranja, y con borde amarillo punteado las que abre un interruptor. Plataformas en azul, haces en morado, movimientos del jefe en amarillo e interruptores de parry en rosa.
 
 **Alcance de salto:** la casilla dibuja, desde el jugador de referencia (el recuadro punteado, que se puede arrastrar y no se guarda), hasta dónde llega con salto (verde), salto + dash (azul) y salto + parry (rosa). Junto a cada plataforma dice si se llega desde donde él está parado. Usa las mismas cuentas que `core/src/player`; las plataformas cuentan donde están en ese instante, y no revisa si otra estorba en el camino.
 
-**Simular (motor Rust):** juega el nivel con el motor real, muestra el reporte (proyectiles a la vez contra el tope de 48, parrys posibles, fases, K.O. y golpes) y reproduce esa partida en la arena. Una línea con → lleva a ese momento. Si el simulador falta o quedó viejo, ofrece compilarlo. Editar el nivel quita la simulación.
+**Simular (motor Rust):** juega el nivel con el motor real, muestra el reporte (proyectiles a la vez contra el tope de 128, parrys posibles, fases, K.O. y golpes) y reproduce esa partida en la arena. Una línea con → lleva a ese momento. Si el simulador falta o quedó viejo, ofrece compilarlo. Editar el nivel quita la simulación.
 
 **Jugar:** abre `builds/pc/cuphead_demake.exe` con el nivel tal como está, guardado o no (lo pasa en un `.chlvl` temporal que se borra al terminar). El editor sigue disponible mientras juegas; al volver a pulsarlo pregunta si cierras la partida anterior. El juego se compila aparte, con `build_pc.bat`: si falta, lo dice, y si el código cambió desde entonces, lo recuerda abajo. Si el juego no entiende el nivel abre el de muestra, y el editor te avisa.
 
@@ -112,7 +117,26 @@ python tools/chlvl.py unpack mi_nivel.chlvl         # escribe mi_nivel.json
 
 - `-o destino` cambia el archivo de salida de `pack` y `unpack`. Un `.json` que ya existe no se reemplaza sin `--force`.
 - En el `.json` se omite lo que vale lo de siempre, las claves que empiezan con `_` son comentarios (`unpack` no los recupera) y las fases van como lista (`[0, 2]`) o `"all"`.
+- Un nivel que no usa nada de avión se escribe como versión 2, igual que antes; con rutas, oleadas, recorridos, armas o el modo avión, como versión 3. El motor lee las dos.
 - Conserva siempre el `.json`: si cambia la versión del formato, los `.chlvl` viejos ya no se leen y hay que volver a empacarlos.
+
+### Arte (`tools/charte.py`)
+
+```
+python tools/charte.py check mi_nivel               # errores, avisos y cuánto ocupa (carpeta o arte.json)
+python tools/charte.py pack mi_nivel                # escribe mi_nivel/arte.charte
+python tools/charte.py header carpeta               # nombres de títeres y clips para un jefe en C++ (shared/rig_art.h)
+```
+
+El juego busca `nivel.charte` y, si no está, `arte.charte` junto al `.chlvl`.
+
+### Importador de Unity (`tools/unity_rig.py`)
+
+```
+python tools/unity_rig.py GameObject/MiJefe.prefab mi_nivel --name jefe [--root Hijo/Nieto] [--clips a b]
+```
+
+Pasa la jerarquía, los pivotes y las curvas de un prefab o escena a un títere de `arte.json`. La primera vez lee todos los `.meta` del export y puede tardar varios minutos; después usa un índice en la carpeta temporal. Las imágenes que saque son de ese juego: no se suben al repo.
 
 ### Simulador por consola (`core/examples/sim_chlvl.rs`)
 
@@ -125,7 +149,7 @@ target\release\examples\sim_chlvl.exe ..\mi_nivel.chlvl --difficulty expert --bo
 | Opción | Valores | Si se omite |
 |---|---|---|
 | `--difficulty` | `simple`, `regular`, `expert` | `regular` |
-| `--bot` | `basico` (esquiva, dispara y hace parry), `dispara` (sin moverse), `quieto` | `basico` |
+| `--bot` | `basico` (esquiva, dispara y hace parry; en avión también vuela), `dispara` (sin moverse), `quieto` | `basico` |
 | `--frames` | 1 a 36000 (60 por segundo) | 3600 |
 | `--seed` | número | 1 |
 | `--out` | archivo de la traza cuadro a cuadro | no la escribe |
@@ -135,9 +159,9 @@ El jugador recupera la vida tras cada golpe, para recorrer el nivel completo; el
 ### Pruebas
 
 ```
-python -m unittest tools/test_chlvl.py tools/test_level_editor.py
+python -m unittest tools/test_chlvl.py tools/test_charte.py tools/test_unity_rig.py tools/test_level_editor.py
 cd core
 cargo test --offline --release --example sim_chlvl -- chlvl_tests
 ```
 
-Las de Python no abren ninguna ventana; dos usan el simulador real y se saltan si no está compilado o quedó viejo.
+Las de Python no abren ninguna ventana; tres usan el simulador real y se saltan si no está compilado o quedó viejo.

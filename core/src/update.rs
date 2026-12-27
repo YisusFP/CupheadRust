@@ -26,16 +26,15 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
         return;
     }
     let state = unsafe { &mut *state };
-    let plane_boss = matches!(
-        state.level_id,
-        LEVEL_BLIMP | LEVEL_DJIMMI | LEVEL_WALLY | LEVEL_ROBOT | LEVEL_MERMAID
-    );
+    let plane_boss = matches!(state.level_id, LEVEL_BLIMP | LEVEL_DJIMMI | LEVEL_WALLY | LEVEL_ROBOT | LEVEL_MERMAID)
+        || levels::custom::flying(state);
     match state.level_id {
         LEVEL_BLIMP => levels::blimp::begin_frame(state),
         LEVEL_DJIMMI => levels::djimmi::begin_frame(state),
         LEVEL_WALLY => levels::wally::begin_frame(state),
         LEVEL_ROBOT => levels::robot::begin_frame(state),
         LEVEL_MERMAID => levels::mermaid::begin_frame(state),
+        _ if levels::custom::flying(state) => levels::custom::begin_frame(state),
         _ => {}
     }
     let before = (state.x, state.y);
@@ -50,6 +49,7 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
         LEVEL_WALLY => levels::wally::end_frame(state, dt_c),
         LEVEL_ROBOT => levels::robot::end_frame(state, dt_c),
         LEVEL_MERMAID => levels::mermaid::end_frame(state, dt_c),
+        _ if levels::custom::flying(state) => levels::custom::end_frame(state, dt_c),
         _ => {}
     }
 }
@@ -64,17 +64,12 @@ const RG_EPS: f32 = 0.00001; // redondeo al sumar pasos de 1/60
 #[unsafe(no_mangle)]
 pub extern "C" fn platforming_intro_frame(state: *const GameState) -> i32 {
     let Some(s) = (unsafe { state.as_ref() }) else { return -1 };
-    if !matches!(
-        s.level_id,
-        LEVEL_FOREST | LEVEL_TREE | LEVEL_CIRCUS | LEVEL_FUNHOUSE | LEVEL_MOUNTAIN | LEVEL_HARBOUR
-    ) {
+    if !matches!(s.level_id, LEVEL_FOREST | LEVEL_TREE | LEVEL_CIRCUS | LEVEL_FUNHOUSE | LEVEL_MOUNTAIN | LEVEL_HARBOUR)
+    {
         return -1;
     }
-    let t = if s.intro_state == INTRO_STATE_BATTLE {
-        s.intro_timer - RG_CARD_START
-    } else {
-        RG_READY + s.fight_time
-    } + RG_EPS;
+    let t = if s.intro_state == INTRO_STATE_BATTLE { s.intro_timer - RG_CARD_START } else { RG_READY + s.fight_time }
+        + RG_EPS;
     if (0.0..27.0 / 24.0).contains(&t) { (t * 24.0) as i32 } else { -1 }
 }
 
@@ -218,6 +213,10 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         levels::mermaid::step_super_paused(state, dt);
         return;
     }
+    if levels::custom::super_paused(state) {
+        levels::custom::step_super_paused(state, dt);
+        return;
+    }
     if state.level_id == LEVEL_SHMUP_TUTORIAL && levels::shmup_tutorial::super_paused(state) {
         levels::shmup_tutorial::step_super_paused(state, dt);
         return;
@@ -256,6 +255,9 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         } else if state.level_id == LEVEL_MERMAID {
             let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
             levels::mermaid::sync_shrink_prev(state, held);
+        } else if levels::custom::flying(state) {
+            let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
+            levels::custom::sync_shrink_prev(state, held);
         }
         if state.level_id == LEVEL_TREE {
             // En la pausa del parry los enemigos no tienen Update (dt 0) y solo avanzan las corrutinas; el arnes da el
@@ -345,6 +347,10 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
     }
     if state.level_id == LEVEL_MERMAID && levels::mermaid::super_paused(state) {
         levels::mermaid::step_super_paused(state, dt);
+        return;
+    }
+    if levels::custom::super_paused(state) {
+        levels::custom::step_super_paused(state, dt);
         return;
     }
     if state.level_id == LEVEL_SHMUP_TUTORIAL && levels::shmup_tutorial::super_paused(state) {

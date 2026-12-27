@@ -95,7 +95,7 @@ pub fn debug_step(state: &mut GameState, hurt: f32) {
     }
 }
 X
-(cd "$work/core" && cargo build --release --offline --quiet)
+(cd "$work/core" && cargo build --release --offline --quiet --features psp_layout)
 [ -f .isle/lang.cpp ] || python3 stage_isle.py $(sed -n 's/^ISLE = //p' Makefile)
 cat > vector_copy.h <<'X'
 #pragma once

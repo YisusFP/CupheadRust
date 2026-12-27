@@ -7,14 +7,17 @@ use super::super::boss::MAX_PHASES;
 use super::super::hitbox::{HitKey, HitTable, Hitbox};
 use super::super::minion::MinionSpec;
 pub use super::difficulty::DifficultySpec;
+pub use super::flight::FlightSpec;
 pub use super::groups::GroupSpec;
+pub use super::routes::RouteSpec;
 pub use super::spec_parts::{
     ArenaSpec, BossSpec, CueSpec, EmitterKind, MoveSpec, PlatDir, PlatSpec, SwitchAction, SwitchAnchor, SwitchSpec,
     TriggerSpec,
 };
+pub use super::waves::{GunSpec, RideSpec, WaveSpec};
 use super::{
-    MAX_BEAMS, MAX_CUES, MAX_CUSTOM_PLATS, MAX_GROUPS, MAX_HIT_KEYS, MAX_HITBOXES, MAX_MINION_SPECS, MAX_MOVES,
-    MAX_SWITCHES, MAX_TRIGGERS, MIN_REPEAT,
+    MAX_BEAMS, MAX_CUES, MAX_CUSTOM_PLATS, MAX_GROUPS, MAX_GUNS, MAX_HIT_KEYS, MAX_HITBOXES, MAX_MINION_SPECS,
+    MAX_MOVES, MAX_RIDES, MAX_ROUTES, MAX_SWITCHES, MAX_TRIGGERS, MAX_WAVES, MIN_REPEAT,
 };
 
 /// Tabla de cajas de golpe de un nivel.
@@ -45,6 +48,14 @@ pub struct LevelSpec {
     pub cues: [CueSpec; MAX_CUES],
     /// Grupos que eligen entre disparadores `manual`.
     pub groups: [GroupSpec; MAX_GROUPS],
+    /// Nivel de avion.
+    pub flight: FlightSpec,
+    /// Rutas de vuelo, y quien las usa: formaciones de esbirros y el jefe.
+    pub routes: [RouteSpec; MAX_ROUTES],
+    pub waves: [WaveSpec; MAX_WAVES],
+    pub rides: [RideSpec; MAX_RIDES],
+    /// Esbirros que disparan.
+    pub guns: [GunSpec; MAX_GUNS],
     /// Semilla del azar del nivel (carriles de lluvia): el mismo nivel siempre se juega igual.
     pub seed: u32,
     pub n_triggers: u8,
@@ -55,15 +66,15 @@ pub struct LevelSpec {
     pub n_switches: u8,
     pub n_cues: u8,
     pub n_groups: u8,
+    pub n_routes: u8,
+    pub n_waves: u8,
+    pub n_rides: u8,
+    pub n_guns: u8,
 }
 
-// Formato estable para guardar niveles: si cambia, hay que versionar el archivo del editor.
-// 12 cajas de 32 + 64 claves de 24 + 2 cuentas.
-const _: () = assert!(core::mem::size_of::<HitSpec>() == 1924);
-// 20 + 48 + 2 * 12 + 16 * 60 + 6 * 32 + 8 * 24 + 1924 + 8 * 40 + 8 * 60 + 6 * 32 + 8 * 24 + 6 * 20 + 4 + 8 (antes de
-// grupos y dificultades era 4532).
+// Tamano fijado para que, si un tipo crece, sea a proposito: el archivo se escribe campo por campo (`codec.rs`).
 // No ocupa `level_data`: el estado del nivel solo guarda una referencia.
-const _: () = assert!(core::mem::size_of::<LevelSpec>() == 4676);
+const _: () = assert!(core::mem::size_of::<HitSpec>() == 32 * MAX_HITBOXES + 24 * MAX_HIT_KEYS + 4);
 
 /// Copia `src` al principio de `dst` (lo que no cabe se descarta) y devuelve cuantos entraron.
 pub(super) const fn fill<T: Copy, const N: usize>(mut dst: [T; N], src: &[T]) -> ([T; N], u8) {
@@ -76,7 +87,7 @@ pub(super) const fn fill<T: Copy, const N: usize>(mut dst: [T; N], src: &[T]) ->
 }
 
 impl LevelSpec {
-    /// Arma un nivel desde listas (las que sobren de 16 disparadores o 6 plataformas se descartan).
+    /// Arma un nivel desde listas (lo que no cabe en su tabla se descarta).
     pub const fn new(
         arena: ArenaSpec,
         boss: BossSpec,
@@ -100,6 +111,11 @@ impl LevelSpec {
             switches: [SwitchSpec::NONE; MAX_SWITCHES],
             cues: [CueSpec::NONE; MAX_CUES],
             groups: [GroupSpec::NONE; MAX_GROUPS],
+            flight: FlightSpec::GROUND,
+            routes: [RouteSpec::NONE; MAX_ROUTES],
+            waves: [WaveSpec::NONE; MAX_WAVES],
+            rides: [RideSpec::NONE; MAX_RIDES],
+            guns: [GunSpec::NONE; MAX_GUNS],
             seed,
             n_triggers,
             n_plats,
@@ -109,42 +125,76 @@ impl LevelSpec {
             n_switches: 0,
             n_cues: 0,
             n_groups: 0,
+            n_routes: 0,
+            n_waves: 0,
+            n_rides: 0,
+            n_guns: 0,
         }
     }
 
-    /// Le suma los movimientos del jefe (los que sobren de 8 se descartan).
+    /// Le suma los movimientos del jefe (lo que no cabe se descarta).
     pub const fn with_moves(mut self, moves: &[MoveSpec]) -> Self {
         (self.moves, self.n_moves) = fill([MoveSpec::NONE; MAX_MOVES], moves);
         self
     }
 
-    /// Le suma los haces (los que sobren de 8 se descartan).
+    /// Le suma los haces (lo que no cabe se descarta).
     pub const fn with_beams(mut self, beams: &[BeamSpec]) -> Self {
         (self.beams, self.n_beams) = fill([BeamSpec::NONE; MAX_BEAMS], beams);
         self
     }
 
-    /// Le suma las fichas de esbirros (las que sobren de 8 se descartan).
+    /// Le suma las fichas de esbirros (lo que no cabe se descarta).
     pub const fn with_minions(mut self, minions: &[MinionSpec]) -> Self {
         (self.minions, self.n_minions) = fill([MinionSpec::NONE; MAX_MINION_SPECS], minions);
         self
     }
 
-    /// Le suma los interruptores (los que sobren de 6 se descartan).
+    /// Le suma los interruptores (lo que no cabe se descarta).
     pub const fn with_switches(mut self, switches: &[SwitchSpec]) -> Self {
         (self.switches, self.n_switches) = fill([SwitchSpec::NONE; MAX_SWITCHES], switches);
         self
     }
 
-    /// Le suma los avisos (los que sobren de 8 se descartan).
+    /// Le suma los avisos (lo que no cabe se descarta).
     pub const fn with_cues(mut self, cues: &[CueSpec]) -> Self {
         (self.cues, self.n_cues) = fill([CueSpec::NONE; MAX_CUES], cues);
         self
     }
 
-    /// Le suma los grupos de ataques (los que sobren de 6 se descartan).
+    /// Le suma los grupos de ataques (lo que no cabe se descarta).
     pub const fn with_groups(mut self, groups: &[GroupSpec]) -> Self {
         (self.groups, self.n_groups) = fill([GroupSpec::NONE; MAX_GROUPS], groups);
+        self
+    }
+
+    /// Lo vuelve un nivel de avion.
+    pub const fn with_flight(mut self, flight: FlightSpec) -> Self {
+        self.flight = flight;
+        self
+    }
+
+    /// Le suma las rutas (lo que no cabe se descarta).
+    pub const fn with_routes(mut self, routes: &[RouteSpec]) -> Self {
+        (self.routes, self.n_routes) = fill([RouteSpec::NONE; MAX_ROUTES], routes);
+        self
+    }
+
+    /// Le suma las oleadas (lo que no cabe se descarta).
+    pub const fn with_waves(mut self, waves: &[WaveSpec]) -> Self {
+        (self.waves, self.n_waves) = fill([WaveSpec::NONE; MAX_WAVES], waves);
+        self
+    }
+
+    /// Le suma los recorridos del jefe (lo que no cabe se descarta).
+    pub const fn with_rides(mut self, rides: &[RideSpec]) -> Self {
+        (self.rides, self.n_rides) = fill([RideSpec::NONE; MAX_RIDES], rides);
+        self
+    }
+
+    /// Le suma las armas de los esbirros (lo que no cabe se descarta).
+    pub const fn with_guns(mut self, guns: &[GunSpec]) -> Self {
+        (self.guns, self.n_guns) = fill([GunSpec::NONE; MAX_GUNS], guns);
         self
     }
 
@@ -199,6 +249,22 @@ impl LevelSpec {
         &self.groups[..(self.n_groups as usize).min(MAX_GROUPS)]
     }
 
+    pub fn active_routes(&self) -> &[RouteSpec] {
+        &self.routes[..(self.n_routes as usize).min(MAX_ROUTES)]
+    }
+
+    pub fn active_waves(&self) -> &[WaveSpec] {
+        &self.waves[..(self.n_waves as usize).min(MAX_WAVES)]
+    }
+
+    pub fn active_rides(&self) -> &[RideSpec] {
+        &self.rides[..(self.n_rides as usize).min(MAX_RIDES)]
+    }
+
+    pub fn active_guns(&self) -> &[GunSpec] {
+        &self.guns[..(self.n_guns as usize).min(MAX_GUNS)]
+    }
+
     /// Deja valores con sentido. El nivel se juega por referencia, asi que quien lo carga de un archivo o lo edita
     /// llama a esto antes de `init`; sin hacerlo la simulacion no se sale de ninguna tabla, pero puede jugarse raro.
     pub fn sanitized(mut self) -> Self {
@@ -210,6 +276,14 @@ impl LevelSpec {
         self.n_switches = self.n_switches.min(MAX_SWITCHES as u8);
         self.n_cues = self.n_cues.min(MAX_CUES as u8);
         self.n_groups = self.n_groups.min(MAX_GROUPS as u8);
+        self.n_routes = self.n_routes.min(MAX_ROUTES as u8);
+        self.n_waves = self.n_waves.min(MAX_WAVES as u8);
+        self.n_rides = self.n_rides.min(MAX_RIDES as u8);
+        self.n_guns = self.n_guns.min(MAX_GUNS as u8);
+        self.routes = self.routes.map(RouteSpec::sanitized);
+        self.waves = self.waves.map(WaveSpec::sanitized);
+        self.rides = self.rides.map(RideSpec::sanitized);
+        self.guns = self.guns.map(GunSpec::sanitized);
         self.groups = self.groups.map(GroupSpec::sanitized);
         (self.simple, self.expert) = (self.simple.sanitized(), self.expert.sanitized());
         self.beams = self.beams.map(BeamSpec::sanitized);

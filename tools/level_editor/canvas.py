@@ -2,7 +2,9 @@
 import sys
 import tkinter as tk
 
-from . import scene
+from . import scene, schema
+from .painter import NEED, Image, photo
+from .puppets import corners
 from .theme import COLOR, FONT, STYLES
 
 ZOOMS = 0.05, 12.0
@@ -16,9 +18,11 @@ class ArenaView(tk.Canvas):
         self.session, self.status = session, on_status
         self.x, self.y, self.zoom = 0.0, 0.0, 1.0  # punto del mundo en el centro, y pixeles por unidad
         self._shapes, self._drag, self._pan, self._clicked, self._job = [], None, None, None, None
+        self._photo, self._photo_on = None, False
         self._framed = True  # sigue encuadrada hasta que se acerque o se desplace a mano
         for event, fn in (('<Configure>', self._resized), ('<ButtonPress-1>', self._press), ('<B1-Motion>', self._move),
-                          ('<ButtonRelease-1>', self._release), ('<Motion>', self._hover), ('<Escape>', self._escape),
+                          ('<ButtonRelease-1>', self._release), ('<Double-Button-1>', self._double),
+                          ('<Motion>', self._hover), ('<Escape>', self._escape),
                           ('<Button-4>', lambda e: self._wheel(e, 1)), ('<Button-5>', lambda e: self._wheel(e, -1)),
                           ('<MouseWheel>', lambda e: self._wheel(e, e.delta)), ('<Key-f>', lambda e: self.fit())):
             self.bind(event, fn)
@@ -109,6 +113,14 @@ class ArenaView(tk.Canvas):
                 self._clicked = top.ref if top else ('arena',)
                 self.session.select(self._clicked)
 
+    def _double(self, e):
+        """Con una ruta elegida, agrega o quita puntos."""
+        self._drag = None
+        try:
+            self.session.toggle_point(*self.to_world(e.x, e.y), 9 / self.zoom)
+        except schema.LevelError as err:
+            self.status(str(err))
+
     def _escape(self, _):
         if self._drag and self._drag[5]:
             self._drag = None
@@ -133,10 +145,11 @@ class ArenaView(tk.Canvas):
         self.delete('all')
         self._shapes = self.session.shapes()
         sel = self.session.sel
-        self._draw(self._shapes[0], False)
+        dressed = self._photo_on = self._draw_sprites()
+        self._draw(self._shapes[0], False, fill=not dressed)
         self._draw_grid()
         solid = [s for s in self._shapes[1:] if s.kind in ('box', 'circle', 'poly')]
-        for s in solid:  # primero los rellenos y luego los bordes: ninguna caja tapa el contorno de otra
+        for s in () if dressed else solid:  # primero los rellenos y luego los bordes: ninguna tapa el contorno de otra
             self._draw(s, s.ref == sel, outline=False)
         for s in solid:
             self._draw(s, s.ref == sel, fill=False)
@@ -153,6 +166,9 @@ class ArenaView(tk.Canvas):
         pts = [c for i in range(0, len(s.pts) // 2 * 2, 2) for c in self.to_screen(s.pts[i], s.pts[i + 1])]
         line, width = ('#ffffff', st.get('width', 1) + 1) if chosen else (st['line'], st.get('width', 1))
         if s.kind == 'text':
+            if self._photo_on:  # sobre un dibujo claro no se leeria
+                self.create_text(pts[0] + 1, pts[1] + 1, text=s.text, fill=COLOR['canvas'], anchor='nw', font=(FONT, 8))
+                line = '#ffffff'
             self.create_text(*pts, text=s.text, fill=line, anchor='nw', font=(FONT, 8))
         elif s.kind == 'dot':
             x, y = pts
@@ -170,6 +186,25 @@ class ArenaView(tk.Canvas):
             draw(*pts, fill=st['fill'] if fill else '', outline=line if outline else '', width=width if outline else 0,
                  dash=(st['dash'] or ()) if outline else ())
 
+    def _draw_sprites(self):
+        """Los dibujos del arte.json, detras de todas las formas. True si se pudieron pintar."""
+        s, w, h = self.session, self.winfo_width(), self.winfo_height()
+        drawn = s.drawn()
+        if not drawn or w < 2 or h < 2:
+            return False
+        if not s.file.painter:  # sin Pillow: el contorno de cada pieza
+            for d in drawn:
+                pts = [c for p in corners(s.file.art, d) for c in self.to_screen(*p)]
+                self.create_polygon(*pts, fill='', outline=COLOR['line'])
+            self.create_text(14, h - 14, text=NEED, anchor='sw', fill=COLOR['warn'], font=(FONT, 9))
+            return False
+        less = 2 if s.playing else 1  # al reproducir, a la mitad: lo que importa es que se mueva parejo
+        base = Image.new('RGB', (w // less or 1, h // less or 1), COLOR['canvas'])
+        img = s.file.painter.paint(base, drawn, self.x, self.y, self.zoom / less)
+        self._photo = photo(img if less == 1 else img.resize((w, h)))
+        self.create_image(0, 0, image=self._photo, anchor='nw')
+        return True
+
     def _draw_grid(self):
         step = self.session.grid
         while step * self.zoom < 9:
@@ -178,7 +213,7 @@ class ArenaView(tk.Canvas):
         (x0, y1), (x1, y0) = self.to_world(0, 0), self.to_world(w, h)
         x0, x1 = max(x0, a['min_x']), min(x1, a['max_x'])
         y0, y1 = max(y0, a['ground_y']), min(y1, a['ceiling_y'])
-        if not self.session.snap or x0 >= x1 or y0 >= y1:
+        if not self.session.snap or self._photo_on or x0 >= x1 or y0 >= y1:
             return
         for k in range(int(x0 // step) + 1, int(x1 // step) + 1):
             (sx, top), (_, low) = self.to_screen(k * step, y1), self.to_screen(k * step, y0)

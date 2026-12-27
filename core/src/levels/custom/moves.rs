@@ -3,6 +3,7 @@
 //! lee `body`, nunca `boss.x/y` del nivel, que solo es la posicion inicial.
 use super::super::platform::Ease;
 use super::state::CustomState;
+use super::waves::Riding;
 
 impl CustomState {
     /// Posicion actual del centro del jefe.
@@ -18,6 +19,7 @@ impl CustomState {
                 if !self.next_move.take(i, self.phase_t, m.repeat_every) {
                     break;
                 }
+                self.riding = Riding::NONE;
                 self.body.move_to(m.x, m.y, m.secs, m.ease);
             }
         }
@@ -26,6 +28,7 @@ impl CustomState {
     /// Detiene al jefe donde esta (K.O.): las explosiones salen alrededor de su ultima posicion.
     pub(super) fn freeze_boss(&mut self) {
         let (x, y) = self.boss_pos();
+        self.riding = Riding::NONE;
         self.body.move_to(x, y, 0.0, Ease::Linear);
     }
 }

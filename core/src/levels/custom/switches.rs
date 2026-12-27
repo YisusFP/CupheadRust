@@ -43,11 +43,11 @@ impl CustomState {
     }
 
     /// El objeto rosa mas cercano al alcance del parry en (`px`, `py`), y donde esta.
-    fn nearest_pink(&self, px: f32, py: f32) -> Option<(Pink, f32, f32)> {
-        let near = |x: f32, y: f32, r: f32| dist(px, py, x, y) <= PARRY_RADIUS + r;
+    fn nearest_pink(&self, px: f32, py: f32, reach: f32) -> Option<(Pink, f32, f32)> {
+        let near = |x: f32, y: f32, r: f32| dist(px, py, x, y) <= reach + r;
         let shots = self.projs.active().iter().enumerate();
         let shots = shots.filter(|(_, p)| p.kind == 2 && near(p.x, p.y, p.r)).map(|(i, p)| (Pink::Shot(i), p.x, p.y));
-        let minions = self.live_minions().filter(|(_, m, s)| s.parryable && m.touches_circle(s, px, py, PARRY_RADIUS));
+        let minions = self.live_minions().filter(|(_, m, s)| s.parryable && m.touches_circle(s, px, py, reach));
         let minions = minions.map(|(i, m, _)| (Pink::Minion(i), m.x, m.y));
         let switches = self.switch_poses();
         let switches = switches.filter(|&(i, x, y, ready)| ready && near(x, y, self.spec().switches[i].radius));
@@ -64,9 +64,9 @@ impl CustomState {
     }
 
     /// Parry del objeto rosa mas cercano: consume el proyectil, destruye al esbirro o activa el interruptor. Devuelve
-    /// donde fue.
-    pub(super) fn parry_nearest(&mut self, state: &mut GameState, px: f32, py: f32) -> Option<(f32, f32)> {
-        let (what, x, y) = self.nearest_pink(px, py)?;
+    /// donde fue. `reach` es el radio del parry (a pie y en avion no es el mismo).
+    pub(super) fn parry_nearest(&mut self, state: &mut GameState, px: f32, py: f32, reach: f32) -> Option<(f32, f32)> {
+        let (what, x, y) = self.nearest_pink(px, py, reach)?;
         match what {
             Pink::Shot(i) => {
                 self.projs[i].kind = 0;

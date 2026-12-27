@@ -5,6 +5,11 @@ pub use self::settings::{
     SuperBeamView, game_plane_weapon, game_set_charm, game_set_difficulty, game_set_plane_bomb, game_set_super,
     game_set_weapon, game_super_beam_view, game_switch_weapon, platforming_exit_time, platforming_is_pacifist,
 };
+mod custom_art;
+pub use self::custom_art::{
+    custom_art_layers, custom_is_flight, custom_load_art, custom_plane, custom_plane_box, custom_scene,
+    custom_view_undressed, rig_check, rig_draw, rig_page,
+};
 mod level_init;
 pub use self::level_init::{
     baroness_view, bee_view, clown_view, custom_arena, custom_view, djimmi_view, forest_camera, game_init_baroness,

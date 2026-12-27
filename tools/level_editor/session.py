@@ -2,10 +2,12 @@
 
 Cada vista se apunta con `listen` y recibe que cambio: 'level' (el nivel o el documento), 'select' o 'time'.
 """
+import math
 import re
 
-from . import lanes, scene, schema
+from . import air, flight, lanes, scene, schema, wardrobe
 from .model import Document
+from .painter import ArtFile
 from .poses import MAX_T, default_player, in_phase
 from .schema import LevelError, get
 
@@ -18,6 +20,8 @@ class Session:
         self.sel, self.ph, self.t = ('boss',), 0, 0.0
         self.grid, self.snap = 20, True
         self.reach = False  # dibujar el alcance del salto
+        self.sprites, self.file = True, ArtFile(self.doc.path)  # ver los dibujos, y de donde salen
+        self.file.refresh(self.level)
         self.playing = False
         self._player, self._listeners = None, []
         self.trace, self.frame = None, 0.0  # simulacion que se esta viendo y su cuadro (con fraccion al reproducir)
@@ -29,6 +33,8 @@ class Session:
         if 'level' in what and self.trace and self.trace.level != self.level:
             self.trace = None  # lo que se ve ya no es lo que se simulo
             what = *what, 'time', 'trace'
+        if 'level' in what:
+            self.file.refresh(self.level)
         for fn in self._listeners:
             fn(what)
 
@@ -42,6 +48,7 @@ class Session:
         """Cambia de documento: todo vuelve al principio."""
         self.doc, self.sel, self.ph, self.t = doc, ('boss',), 0, 0.0
         self.playing, self._player, self.trace = False, None, None
+        self.file = ArtFile(doc.path)
         self.tell('level', 'select', 'time', 'trace')
 
     def changed(self):
@@ -144,6 +151,17 @@ class Session:
         out = scene.build(self.level, self.ph, self.t, self.player, self.sel)
         return out + scene.reach_guide(self.level, self.ph, self.t, self.player) if self.reach else out
 
+    def drawn(self):
+        """Los sprites del instante que se ve, de atras hacia delante; vacio sin arte.json o si no se quieren ver."""
+        art = self.file.art if self.sprites else None
+        if not art:
+            return []
+        if self.trace:
+            k = int(self.frame)
+            return wardrobe.dress(art, self.trace.level, self.ph, self.t, self.trace.pose(k), self.trace.shots(k))
+        pose = self.doc.pose(self.ph, self.t, self.player)
+        return wardrobe.dress(art, self.level, self.ph, self.t, pose, wardrobe.sample_shot(self.level, self.sel, pose))
+
     def grid_step(self):
         return self.grid if self.snap else 0
 
@@ -206,6 +224,24 @@ class Session:
         else:
             self.tell('level')
 
+    def rename(self, ref, name):
+        if self.doc.rename(ref, name):
+            self.tell('level')
+
+    def toggle_point(self, x, y, near):
+        """Doble clic en la arena con una ruta elegida: agrega un punto ahi o quita el que se toca."""
+        if self.sel[:1] != ('routes',):
+            return False
+        i = self.sel[1]
+        boss = self.doc.pose(self.ph, self.t, self.player).boss[:2]
+        step = self.grid_step()
+        if step and not any(math.dist(p, (x, y)) <= near for p in self.level['routes'][i].get('points', [])):
+            x, y = round(x / step) * step, round(y / step) * step
+        with self.doc.change('Puntos de la ruta') as level:
+            done = air.toggle_point(level['routes'][i], flight.spawn_of(level, i, boss), x, y, near)
+        self.tell('level')
+        return done
+
     def add(self, table):
         box = None
         if table == 'keys':
@@ -240,4 +276,4 @@ def ref_in(message):
     name, i, key = m.groups() if m else (None,) * 3
     if name in schema.TABLES and i is not None:
         return (name, int(i), 'keys', int(key)) if key and name == 'hitboxes' else (name, int(i))
-    return (name,) if name in ('arena', 'boss') else () if name in ('seed', 'difficulty') else None
+    return (name,) if name in ('arena', 'boss', 'flight') else () if name in ('seed', 'difficulty') else None

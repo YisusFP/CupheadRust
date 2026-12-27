@@ -26,6 +26,7 @@ mod motor {
     pub mod overworld;
     pub mod plane;
     pub mod player;
+    pub mod rig;
     pub mod rng;
     pub mod shop;
     #[cfg(test)]
@@ -57,7 +58,7 @@ mod motor {
         pub fn set_custom(update: fn(&mut super::GameState, f32), x_bounds: (f32, f32)) {
             FILA.set(Some(Box::leak(Box::new(hooks::LevelHooks {
                 update,
-                update_intro: |_, _| {},
+                update_intro: custom::update_intro,
                 circle_hits: custom::circle_hits,
                 vulnerable: custom::vulnerable,
                 target_damageable: |_| true,
@@ -72,7 +73,8 @@ mod motor {
         }
 
         pub fn hooks(level_id: u8) -> Option<&'static hooks::LevelHooks> {
-            if level_id == LEVEL_CUSTOM { FILA.get() } else { hooks::hooks(level_id) }
+            let own = if level_id == LEVEL_CUSTOM { FILA.get() } else { None };
+            own.or_else(|| hooks::hooks(level_id)) // sin fila propia (las pruebas del core), la del juego
         }
     }
 }

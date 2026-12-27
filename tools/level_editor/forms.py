@@ -19,8 +19,9 @@ def shape_of(kind, value):
 class Form(ttk.Frame):
     """Campos de un `Struct`. `read()` da el dict actual y `write(nombre, valor)` lo cambia (LevelError si no sirve)."""
 
-    def __init__(self, parent, fields, read, write, on_error, table=''):
+    def __init__(self, parent, fields, read, write, on_error, table='', choices=None):
         super().__init__(parent)
+        self.choices = choices or (lambda name: None)  # [(valor, texto)] de un campo que es el numero de otro elemento
         self.table = table  # de que tabla es, para las etiquetas
         self.read, self.write, self.on_error = read, write, on_error
         self._refresh = []
@@ -56,6 +57,8 @@ class Form(ttk.Frame):
         elif isinstance(kind, chlvl.Struct):
             w = ttk.Frame(self)
             self._inner(w, kind, get, lambda value: self.write(name, value))
+        elif isinstance(kind, chlvl.Int) and self.choices(name) is not None:
+            w = self._pick(name, get, put)
         else:
             w = self._entry(kind, get, put)
         w.grid(row=row, column=1, sticky='ew', pady=2)
@@ -97,6 +100,27 @@ class Form(ttk.Frame):
             entry.bind(key, lambda e, by=by: step(by))
         self._refresh.append(refresh)
         return entry
+
+    def _pick(self, name, get, put):
+        """El numero de otro elemento, elegido de una lista con sus nombres."""
+        combo = ttk.Combobox(self, state='readonly', width=22)
+
+        def refresh():
+            options = self.choices(name)
+            combo.values = [v for v, _ in options]
+            combo.configure(values=[text for _, text in options])
+            now = get()
+            combo.set(next((text for v, text in options if v == now), f'{now} (no existe)'))
+
+        def commit(_):
+            combo.selection_clear()
+            put(combo.values[combo.current()])
+        combo.bind('<<ComboboxSelected>>', commit)
+        for wheel in ('<MouseWheel>', '<Button-4>', '<Button-5>'):
+            combo.bind(wheel, lambda e: 'break')
+        refresh()
+        self._refresh.append(refresh)
+        return combo
 
     def _phases(self, get, put, count):
         """Una casilla por fase. Las que el editor no muestra (de la 4 en adelante) se conservan."""
@@ -172,6 +196,6 @@ class Form(ttk.Frame):
     def _inner(self, frame, kind, get, send):
         """Los campos de un objeto dentro de otro: cambiar uno manda el objeto completo."""
         form = Form(frame, kind.fields, get, lambda name, value: send({**get(), name: value}), self.on_error,
-                    self.table)
+                    self.table, self.choices)
         form.pack(fill='x', pady=(3, 0))
         self._refresh.append(form.refresh)

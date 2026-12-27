@@ -17,12 +17,13 @@ from tools.level_editor import lanes, poses, scene, schema  # noqa: E402
 from tools.level_editor.model import Document, to_text  # noqa: E402
 from tools.level_editor.schema import LevelError  # noqa: E402
 from tools.level_editor.session import Session, ref_in  # noqa: E402
+from tools.level_editor.test_air import AirLevels, Packages, Puppets, Sprites  # noqa: E402, F401
 from tools.level_editor.test_reach import Guide, Reach  # noqa: E402, F401
 from tools.level_editor.test_simulation import Launcher, RealEngine, Replay, Runner, Traces  # noqa: E402, F401
 
 EDITOR = ROOT / 'tools/level_editor'
 FIXTURES = ROOT / 'core/src/levels/custom/tests/fixtures'
-NAMES = ('template', 'train', 'full')
+NAMES = ('template', 'train', 'full', 'flight')
 ARENA = {'min_x': -600, 'max_x': 600, 'ground_y': -250, 'ceiling_y': 350}
 BOSS = {'x': 100, 'y': 0, 'half_w': 50, 'half_h': 80, 'max_hp': 100, 'n_phases': 2}
 
@@ -67,12 +68,12 @@ class Poses(unittest.TestCase):
         lv = level(moves=[{'at_time': 1, 'x': 300, 'y': 40, 'secs': 2}, {'at_time': 2, 'x': 0, 'y': 0, 'secs': 1,
                           'ease': 'out_sine', 'phases': [0]}, {'at_time': 5, 'x': -50, 'y': 9, 'phases': [0]}])
         at = lambda t, ph=0: poses.boss_at(lv, ph, t)  # noqa: E731
-        self.assertEqual(at(0.5), (100, 0, None))
+        self.assertEqual(at(0.5), (100, 0, None, None))
         self.assertAlmostEqual(at(1.5).x, 150, delta=2)
         self.assertAlmostEqual(at(2.0).x, 200, delta=2)  # el segundo lo corta a medio camino y parte de ahi
         self.assertAlmostEqual(at(2.5).x, 200 * (1 - 0.7071), delta=3)
         self.assertEqual(at(4)[:2], (0, 0))
-        self.assertEqual(at(5), (-50, 9, 2), 'sin duracion aparece de golpe')
+        self.assertEqual(at(5), (-50, 9, 2, None), 'sin duracion aparece de golpe')
         self.assertEqual(at(0, ph=1)[:2], (-50, 9), 'la fase 1 empieza donde lo dejo la 0')
 
     def test_step_and_eased_keys(self):

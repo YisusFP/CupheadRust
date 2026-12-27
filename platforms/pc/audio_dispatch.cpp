@@ -77,6 +77,12 @@ Cues isle2_cues(const GameState &state)
         if (valid) c.fly(v.plane);
         break;
     }
+    case LEVEL_CUSTOM:
+    {
+        PlaneView v = {};
+        if (custom_plane(&state, &v)) c.fly(v);
+        break;
+    }
     case LEVEL_ROBOT:
     {
         RobotView v = {};
@@ -174,7 +180,7 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
     // Hilda Berg: el bucle de disparo lo lleva el core (PlayLoop en fireBasic, Stop en EndBasic, tambien con el EX).
     // Tierra: el bucle de la voz 0 depende del arma activa (Peashooter / Spread / Chaser).
     static const SoundClip *s_wloop = nullptr;
-    const bool is_plane_lvl = (state.level_id == LEVEL_BLIMP || state.level_id == LEVEL_DJIMMI || state.level_id == LEVEL_WALLY || state.level_id == LEVEL_ROBOT || state.level_id == LEVEL_MERMAID);
+    const bool is_plane_lvl = (cues.plane || state.level_id == LEVEL_BLIMP || state.level_id == LEVEL_DJIMMI || state.level_id == LEVEL_WALLY || state.level_id == LEVEL_ROBOT || state.level_id == LEVEL_MERMAID);
     const uint32_t wsfx = is_plane_lvl ? 0u : game_weapon_sfx(&state);
     float wloop_vol = 0.0f;
     const SoundClip *wloop = is_plane_lvl ? nullptr : weapon_sfx_loop(state, wsfx, &bank.sfx_shoot_loop, &wloop_vol);

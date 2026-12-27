@@ -218,12 +218,12 @@ fn cues_shake_and_sound_on_the_phase_clock() {
 
 #[test]
 fn new_tables_are_clamped() {
-    let s = duel().with_switches(&[send(0.0, PlatDir::End); 20]).with_cues(&[CueSpec::NONE; 20]);
-    let mut bad = s.with_minions(&[super::super::super::minion::MinionSpec::NONE; 20]);
-    assert_eq!((bad.n_switches as usize, bad.n_cues as usize, bad.n_minions as usize), (6, 8, 8));
+    let s = duel().with_switches(&[send(0.0, PlatDir::End); 40]).with_cues(&[CueSpec::NONE; 40]);
+    let mut bad = s.with_minions(&[super::super::super::minion::MinionSpec::NONE; 40]);
+    assert_eq!((bad.n_switches as usize, bad.n_cues as usize, bad.n_minions as usize), (6, 16, 16));
     (bad.n_switches, bad.n_cues, bad.n_minions) = (255, 255, 255);
     let ok = bad.sanitized();
-    assert_eq!((ok.n_switches, ok.n_cues, ok.n_minions), (6, 8, 8));
+    assert_eq!((ok.n_switches, ok.n_cues, ok.n_minions), (6, 16, 16));
     let mut s = setup_with(&bad); // sin sanear tampoco se sale de sus tablas
     assert!(parry(&mut s, 0.0, 200.0));
     run(&mut s, 200);

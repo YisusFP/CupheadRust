@@ -119,11 +119,11 @@ void step_retry(App &app)
         // PlayerLoadout del perfil (armas, super, charm y mini-bombas de avion)
         {
             const SlotProgress &lp = current_progress(app);
-            if (app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_ROBOT && app.mode != MODE_MERMAID)
+            if (app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_ROBOT && app.mode != MODE_MERMAID && !(app.mode == MODE_CUSTOM && app.custom_flight))
                 game_set_weapon(&app.state, lp.shot_a, slot_shot_b(lp));
             game_set_charm(&app.state, lp.equipped_charm);
             game_set_super(&app.state, lp.equipped_super);
-            const bool unlock_bomb = lp.plane_bomb_unlocked || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_ROBOT || app.mode == MODE_MERMAID;
+            const bool unlock_bomb = lp.plane_bomb_unlocked || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_ROBOT || app.mode == MODE_MERMAID || (app.mode == MODE_CUSTOM && app.custom_flight);
             game_set_plane_bomb(&app.state, unlock_bomb ? 1 : 0);
             g_equipped_charm = lp.equipped_charm;
         }

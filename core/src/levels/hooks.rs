@@ -4,7 +4,9 @@
 use crate::types::*;
 
 /// u64 reservados en `GameState.level_data` (buffer unico compartido por los niveles de turno).
-pub const LEVEL_WORDS: usize = 528; // ForestGame del arbol (Treetop Trouble) ocupa ~3700 bytes sin las mariposas
+/// En PSP mide lo justo (ForestGame del arbol, Treetop Trouble, ocupa ~3700 bytes sin las mariposas); fuera de ella hay
+/// lugar para los niveles custom. `shared/ffi_core.h` repite las dos medidas (`LEVEL_WORDS`).
+pub const LEVEL_WORDS: usize = if cfg!(any(target_os = "psp", feature = "psp_layout")) { 528 } else { 1536 };
 
 #[derive(Clone, Copy)]
 pub struct LevelHooks {
@@ -251,11 +253,9 @@ static BEE: LevelHooks = LevelHooks {
     camera_x: Some(super::bee::camera_target),
 };
 
-fn none_intro(_: &mut GameState, _: f32) {}
-
 static CUSTOM: LevelHooks = LevelHooks {
     update: super::custom::step,
-    update_intro: none_intro,
+    update_intro: super::custom::update_intro,
     circle_hits: super::custom::circle_hits,
     vulnerable: super::custom::vulnerable,
     target_damageable: always_damageable,
@@ -433,7 +433,7 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_MAUSOLEUM => Some(&MAUSOLEUM),
         LEVEL_SHMUP_TUTORIAL => Some(&SHMUP_TUTORIAL),
         LEVEL_DICE_GATE => Some(&DICE_GATE),
-        LEVEL_CUSTOM if crate::types::ISLAS_2_3 => Some(&CUSTOM),
+        LEVEL_CUSTOM if super::custom::FITS => Some(&CUSTOM),
         LEVEL_CLOWN => Some(&CLOWN),
         LEVEL_BARONESS => Some(&BARONESS),
         LEVEL_WALLY => Some(&WALLY),

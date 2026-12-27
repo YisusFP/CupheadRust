@@ -8,6 +8,8 @@ edition = "2024"
 avcheck = []
 # Incluye en PSP el codigo de los niveles de las islas 2 y 3 (ver `types::ISLAS_2_3`).
 psp_islas_2_3 = []
+# `GameState` con la medida de PSP en una compilacion de PC (tools/psp_ge_sim la enlaza con C++ de PSP).
+psp_layout = []
 
 [dependencies]
 [lib]

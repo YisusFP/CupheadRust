@@ -2,7 +2,7 @@
 
 Los eventos salen en el mismo cuadro que en el juego (o uno antes: asi lo que toca en `t` ya se ve en `t`).
 Dos cosas dependen de como se juegue la pelea y aqui se suponen:
-- una fase despues de la 0 empieza con el jefe en el destino del ultimo movimiento de las anteriores;
+- una fase despues de la 0 empieza con el jefe donde lo deja el ultimo movimiento o recorrido de las anteriores;
 - las plataformas empiezan su recorrido al empezar la fase (en el juego no se reinician al cambiar de fase).
 Nadie dispara ni hace parry: los esbirros solo se van por `ttl`, y las cajas `gated` y las plataformas `manual` esperan.
 """
@@ -14,7 +14,7 @@ from functools import lru_cache
 from itertools import accumulate, repeat
 
 FPS, MAX_T = 60, 120
-CULL_MARGIN, MAX_MINIONS = 400, 12  # custom.rs
+CULL_MARGIN, MAX_MINIONS = 400, 32  # custom.rs
 
 
 def f32(v):
@@ -24,11 +24,12 @@ def f32(v):
 # El reloj del juego suma 1/60 en f32: su redondeo decide si un evento sale en un cuadro o en el siguiente.
 CLOCK = list(accumulate(repeat(f32(1 / FPS), MAX_T * FPS + 1), lambda a, b: f32(a + b), initial=0.0))
 
-Boss = namedtuple('Boss', 'x y move')  # move: el movimiento que lo puso ahi (None = sigue donde empezo la fase)
+# move, ride: el movimiento o el recorrido que lo puso ahi (los dos None = sigue donde empezo la fase)
+Boss = namedtuple('Boss', 'x y move ride', defaults=(None,))
 Plat = namedtuple('Plat', 'i x y half_w')
 Hit = namedtuple('Hit', 'i x y hw hh circle role gated on')
 Beam = namedtuple('Beam', 'i x y angle length width on active progress')
-Minion = namedtuple('Minion', 'i x y half_w half_h hp')
+Minion = namedtuple('Minion', 'i x y half_w half_h hp age vx vy', defaults=(0.0, 0.0, 0.0))
 Switch = namedtuple('Switch', 'i x y radius ready', defaults=(True,))
 Pose = namedtuple('Pose', 'boss plats hits beams minions switches')
 
@@ -97,25 +98,36 @@ def starts(el, t):
 
 def boss_start(level, ph):
     """Donde esta el jefe al empezar la fase."""
-    boss, moves = level['boss'], level.get('moves', [])
+    boss = level['boss']
     for before in range(ph - 1, -1, -1):
-        last = [(max(num(m, 'at_time'), 0), i) for i, m in enumerate(moves) if in_phase(m, before)]
+        last = [(max(num(m, 'at_time'), 0), table, i) for table in ('moves', 'rides')
+                for i, m in enumerate(level.get(table, [])) if in_phase(m, before)]
         if last:
-            m = moves[max(last)[1]]
-            return num(m, 'x'), num(m, 'y')
+            _, table, i = max(last)
+            m = level[table][i]
+            if table == 'moves':
+                return num(m, 'x'), num(m, 'y')
+            route = flight.find(level, num(m, 'route', 0))
+            if route:
+                return flight.at(route, flight.secs_of(route) if flight.once(route) else 0, (boss['x'], boss['y']))
     return boss['x'], boss['y']
 
 
 def boss_at(level, ph, t):
     x, y = boss_start(level, ph)
-    moves = level.get('moves', [])
-    events = sorted((s, i) for i, m in enumerate(moves) if in_phase(m, ph) for s in starts(m, t))
-    for n, (start, i) in enumerate(events):
-        m, end = moves[i], events[n + 1][0] if n + 1 < len(events) else t * FPS  # uno nuevo corta al que va en curso
+    events = sorted((s, table, i) for table in ('moves', 'rides') for i, m in enumerate(level.get(table, []))
+                    if in_phase(m, ph) for s in starts(m, t))
+    for n, (start, table, i) in enumerate(events):
+        # uno nuevo corta al que va en curso
+        m, end = level[table][i], events[n + 1][0] if n + 1 < len(events) else t * FPS
+        if table == 'rides':
+            x, y = flight.ride_at(level, m, x, y, (end - start) / FPS) or (x, y)
+            continue
         secs = num(m, 'secs')
         k = ease(m.get('ease'), min((end - start) / FPS / secs, 1)) if secs > 0 else 1
         x, y = mix(x, num(m, 'x'), k), mix(y, num(m, 'y'), k)
-    return Boss(x, y, events[-1][1] if events else None)
+    table, i = events[-1][1:] if events else ('', None)
+    return Boss(x, y, i if table == 'moves' else None, i if table == 'rides' else None)
 
 
 def travels(p):
@@ -195,17 +207,21 @@ def beam_at(level, i, ph, t, player):
     return Beam(i, x, y, angle, num(b, 'length'), num(b, 'width'), on, active, span)
 
 
-def minion_at(level, m, i, born, ph, t, player):
-    """Un esbirro que aparecio en el cuadro `born`, o None si ya se fue."""
+def minion_at(level, m, i, born, ph, t, player, route=None, shift=(0, 0)):
+    """Un esbirro que aparecio en el cuadro `born`, o None si ya se fue. `route` y `shift` son los de su oleada."""
     age, arena, ttl = t - born / FPS, level['arena'], num(m, 'ttl')
     if ttl > 0 and t * FPS - born >= frames(ttl) - 1e-6:
         return None
-    x, y = num(m, 'x'), num(m, 'y')
+    x, y = num(m, 'x') + shift[0], num(m, 'y') + shift[1]
     if m.get('from_boss'):
         boss = boss_at(level, ph, born / FPS)
         x, y = x + boss.x, y + boss.y
     kind, d = variant(m.get('motion', 'patrol'))
-    if kind == 'patrol' and num(d, 'secs') > 0:
+    if route is not None:
+        if flight.done(route, age):
+            return None
+        x, y = flight.at(route, age, (x, y))
+    elif kind == 'patrol' and num(d, 'secs') > 0:
         u = age / d['secs'] % 2
         k = ease('in_out_sine', u if u <= 1 else 2 - u)
         x, y = x + num(d, 'dx') * k, y + num(d, 'dy') * k
@@ -225,15 +241,26 @@ def minion_at(level, m, i, born, ph, t, player):
 
 
 def minions_at(level, ph, t, player):
-    alive, specs = [], level.get('minions', [])  # (ficha, nacimiento) de los que siguen vivos
-    births = sorted((s, i) for i, m in enumerate(specs) if in_phase(m, ph) for s in starts(m, t))
-    for born, i in births:
-        alive = [a for a in alive if minion_at(level, specs[a[0]], a[0], a[1], ph, born / FPS, player)]
-        most = num(specs[i], 'max_alive', 0)
-        if len(alive) < MAX_MINIONS and not (most and sum(a[0] == i for a in alive) >= most):
-            alive.append((i, born))
-    found = (minion_at(level, specs[i], i, born, ph, t, player) for i, born in alive)
-    return [m for m in found if m]
+    alive, specs = [], level.get('minions', [])  # (nacimiento, ficha, ruta, corrimiento) de los que siguen vivos
+    births = [(s, i, None, (0, 0)) for i, m in enumerate(specs) if in_phase(m, ph) for s in starts(m, t)]
+    births += [b for b in flight.births(level, ph, t) if b[1] < len(specs)]
+
+    def at(one, when):
+        born, i, route, shift = one
+        return minion_at(level, specs[i], i, born, ph, when, player, route, shift)
+    for new in sorted(births, key=lambda b: b[0]):
+        most = num(specs[new[1]], 'max_alive', 0)
+        if most or len(alive) >= MAX_MINIONS:  # solo entonces importa cuantos quedan
+            alive = [a for a in alive if at(a, new[0] / FPS)]
+        if len(alive) < MAX_MINIONS and not (most and sum(a[1] == new[1] for a in alive) >= most):
+            alive.append(new)
+    found = []
+    for a in alive:
+        if m := at(a, t):
+            was, age = at(a, t - 1 / FPS), t - a[0] / FPS
+            vx, vy = ((m.x - was.x) * FPS, (m.y - was.y) * FPS) if was and age > 1 / FPS else (0.0, 0.0)
+            found.append(m._replace(age=age, vx=vx, vy=vy))
+    return found
 
 
 def switch_at(level, i, ph, t, boss):
@@ -249,9 +276,16 @@ def switch_at(level, i, ph, t, boss):
     return Switch(i, x + num(s, 'x'), y + num(s, 'y'), num(s, 'radius'))
 
 
+def flying(level):
+    """El jugador va en avion."""
+    return level.get('flight', {}).get('on', False)
+
+
 def default_player(level):
-    """Centro de un jugador parado donde empieza: el suelo o, si es un foso, la primera plataforma."""
+    """Centro de un jugador donde empieza: el avion, el suelo o, si es un foso, la primera plataforma."""
     a, plats = level['arena'], level.get('platforms', [])
+    if flying(level):
+        return num(level['flight'], 'start_x', -300.0) - 10, num(level['flight'], 'start_y') + 20  # centro de su caja
     if a.get('hazard_floor') and plats:
         return num(plats[0], 'x0'), num(plats[0], 'y0') + 62
     return mix(a['min_x'], a['max_x'], 0.2), a['ground_y'] + 62
@@ -268,3 +302,6 @@ def pose(level, ph, t, player=None):
                 [hit_at(i, b, boss.x, boss.y, t) for i, b in here['hitboxes']],
                 [beam_at(level, i, ph, t, player) for i, _ in here['beams']],
                 minions_at(level, ph, t, player), [s for s in switches if s])
+
+
+from . import flight  # noqa: E402  (usa las cuentas de arriba)

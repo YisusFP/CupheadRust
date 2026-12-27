@@ -53,8 +53,20 @@ class Trace:
                          True) for i, hx, hy, w, h, circle, is_open in f.get('c', ())],
                     [Beam(int(i), bx, by, angle, length, width, True, bool(active), done)
                      for i, bx, by, angle, length, width, active, done in f.get('h', ())],
-                    [Minion(int(i), mx, my, w, h, hp) for i, mx, my, w, h, hp in f.get('m', ())],
+                    [self._minion(k, row) for row in f.get('m', ())],
                     [Switch(int(i), sx, sy, r, bool(ready)) for i, sx, sy, r, ready in f.get('s', ())])
+
+    def _minion(self, k, row):
+        """Con su velocidad, que sale de donde estaba el mismo esbirro un cuadro antes."""
+        m = Minion(int(row[0]), *row[1:])
+        was = [w for w in self.frames[k - 1].get('m', ()) if w[0] == m.i and len(w) > 6 and w[6] < m.age] if k else ()
+        near = min(was, key=lambda w: abs(w[1] - m.x) + abs(w[2] - m.y), default=None)
+        return m._replace(vx=(m.x - near[1]) * self.fps, vy=(m.y - near[2]) * self.fps) if near else m
+
+    def shots(self, k):
+        """[(disparador, x, y, r, edad, vx, vy)] de los proyectiles de un cuadro (sin edad en una traza vieja)."""
+        rows = (p if len(p) > 7 else [*p[:5], 0, 0, 0] for p in self.frames[k].get('p', ()))
+        return [(int(i), x, y, r, age, vx, vy) for i, x, y, r, _, vx, vy, age in rows]
 
     def summary(self):
         """[(gravedad, texto, cuadro al que lleva o None)] con gravedad 'ok', 'warn', 'bad' o ''."""

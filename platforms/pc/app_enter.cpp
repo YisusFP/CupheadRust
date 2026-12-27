@@ -1,5 +1,6 @@
 // enter_mode: carga y prepara cada escena (assets, estado del core, musica y dificultad).
 #include "app.h"
+#include "custom_art.h"
 #include "isle2_mode.h"
 #include <algorithm>
 #include <cstdio>
@@ -134,7 +135,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
     else
     {
         ensure_bank(app);
-        const uint8_t island = isle2_kind(app.mode);
+        const uint8_t island = isle2_kind(app.mode, app.custom_flight);
         const bool is_isle3_plane = (app.mode == MODE_MERMAID);
         uint8_t want_kind = island ? island : (app.mode == MODE_DEVIL) ? 2 : (app.mode == MODE_SLIME) ? 3 : (app.mode == MODE_FROGS) ? 4 : (app.mode == MODE_FLOWER) ? 5 : (app.mode == MODE_BLIMP || app.mode == MODE_SHMUP_TUTORIAL || is_isle3_plane) ? 6 : (app.mode == MODE_FOREST) ? 7 : (app.mode == MODE_TREE) ? 8 : 1;
         if (app.level_assets_loaded && (app.level_is_mugman != is_mugman || app.loaded_level_kind != want_kind))
@@ -292,6 +293,9 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
                 std::fprintf(stderr, "Archivo custom invalido (rc=%d); usando SAMPLE_SPEC.\n", rc);
                 game_init_custom_bytes(&app.state, nullptr, 0, s_seed);
             }
+            custom_art_close();
+            if (rc == 0 && !app.custom_art.empty())
+                custom_art_open(app.renderer, app.custom_art);
             if (!app.custom_path.empty() && rc == 0)
             {
                 size_t slash = app.custom_path.find_last_of("\\/");
@@ -323,11 +327,11 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         // PlayerLoadout del perfil (armas, super, charm y mini-bombas de avion)
         {
             const SlotProgress &lp = current_progress(app);
-            if (app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_ROBOT && app.mode != MODE_MERMAID)
+            if (app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_ROBOT && app.mode != MODE_MERMAID && !(app.mode == MODE_CUSTOM && app.custom_flight))
                 game_set_weapon(&app.state, lp.shot_a, slot_shot_b(lp));
             game_set_charm(&app.state, lp.equipped_charm);
             game_set_super(&app.state, lp.equipped_super);
-            const bool unlock_bomb = lp.plane_bomb_unlocked || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_ROBOT || app.mode == MODE_MERMAID;
+            const bool unlock_bomb = lp.plane_bomb_unlocked || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_ROBOT || app.mode == MODE_MERMAID || (app.mode == MODE_CUSTOM && app.custom_flight);
             game_set_plane_bomb(&app.state, unlock_bomb ? 1 : 0);
             g_equipped_charm = lp.equipped_charm;
         }

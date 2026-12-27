@@ -16,12 +16,7 @@
 //!
 //! Las funciones libres (`circle_hits`, `apply_damage`, `try_parry`, `hits_player`, `platforms_before_player`,
 //! `vulnerable`, `death_progress`) tienen la forma de los campos de `LevelHooks`: sumar un `LEVEL_CUSTOM`
-//! es solo llenar la tabla. Todavia NO esta cableado en `hooks` (no hay id de nivel ni cambio de FFI).
-//!
-//! Para cablearlo, ademas de la tabla de `LevelHooks`, `player/update.rs` tiene que hacer con `LEVEL_CUSTOM` lo que
-//! hoy hace solo con `LEVEL_FLOWER`: si `can_drop_through(state)` y el jugador pulsa abajo + salto, llamar a
-//! `drop_through(state)` en lugar de saltar (`drop_plat`, `ignore_current_platform`). `tests/engine.rs` ya corre el
-//! `update_player` real con esa misma secuencia.
+//! es solo llenar la tabla (`levels/hooks.rs`).
 //!
 //! Movimiento del jefe: cada `MoveSpec` viaja a un punto absoluto en `secs` con una `Ease`; `boss_pos` da donde esta
 //! y de ahi salen las cajas de golpe, `state.enemy`, el origen de los tiros y las explosiones del K.O.
@@ -59,15 +54,23 @@
 //!
 //! Solo `f32` (`crate::math`), sin `Vec`/`alloc`: el estado cabe en `LEVEL_WORDS` y lo verifica un `const assert`.
 //!
-//! Tamanos: `LevelSpec` 4676 B (fuera del buffer) y `CustomState` 3064 B de los 4224 B de `level_data` en 64 bits (en
-//! PSP un poco menos: la referencia mide 4 B). Con el nivel dentro del estado no cabria.
+//! Tamanos: `LevelSpec` 10988 B (fuera del buffer) y `CustomState`, con el avion incluido, dentro de los 12288 B que
+//! `level_data` tiene fuera de PSP (`FITS`). Con el nivel dentro del estado no cabria.
+//!
+//! Nivel de avion (`FlightSpec`): el jugador es el de `plane::fight`, el mismo de los jefes de avion; lo demas no cambia.
+//! `RouteSpec` son rutas de vuelo; las siguen formaciones de esbirros (`WaveSpec`) y el jefe (`RideSpec`), y `GunSpec` hace
+//! que los esbirros disparen. Nada de eso depende del avion: sirve igual en tierra.
+//!
+//! Arte: `scene.rs` viste el nivel con titeres de `crate::rig` (archivo `.charte`). Es solo dibujo: el nivel se juega igual
+//! con el, sin el o con otro.
 //!
 //! Archivos: `spec.rs` (`LevelSpec`) y `spec_parts.rs` (sus piezas `#[repr(C)]`); `codec.rs` (archivo `.chlvl`);
 //! `state.rs` (estado y un cuadro de pelea), `timeline.rs` (reloj comun de las tablas), `fire.rs` (disparadores y
 //! proyectiles), `groups.rs` (grupos de ataques), `difficulty.rs` (Simple y Expert), `view.rs` (lo que se dibuja),
 //! `beams.rs` (laseres), `moves.rs` (movimiento del jefe), `boxes.rs` (sus cajas de golpe), `minions.rs` (esbirros y
 //! reparto del dano), `switches.rs` (parry, interruptores y avisos), `platforms.rs` (jugador sobre las plataformas,
-//! drop-through y foso) y `hooks.rs` (funciones con la forma de `LevelHooks`). Ejemplos: `sample.rs` (`SAMPLE_SPEC`),
+//! drop-through y foso), `flight.rs` (el avion), `routes.rs` (rutas), `waves.rs` (oleadas, armas y recorridos),
+//! `scene.rs` (el arte de un cuadro) y `hooks.rs` (funciones con la forma de `LevelHooks`). Ejemplos: `sample.rs` (`SAMPLE_SPEC`),
 //! `sample_hazard.rs` (`HAZARD_SPEC`) y `sample_train.rs` (`TRAIN_SPEC`). Pruebas de punta a punta en `tests.rs` +
 //! `tests/`, con el motor real del jugador en `tests/engine.rs`, `tests/hazard.rs` y `tests/train.rs`.
 #![allow(dead_code, unused_imports)] // biblioteca: todavia ningun nivel real la usa (ni sus reexportes)
@@ -76,14 +79,17 @@ mod boxes;
 pub mod codec;
 mod difficulty;
 mod fire;
+mod flight;
 mod groups;
 mod hooks;
 mod minions;
 mod moves;
 mod platforms;
+mod routes;
 mod sample;
 mod sample_hazard;
 mod sample_train;
+pub mod scene;
 mod spec;
 mod spec_parts;
 mod state;
@@ -92,14 +98,20 @@ mod switches;
 mod tests;
 mod timeline;
 pub mod view;
+mod waves;
 
 pub use codec::{CodecError, MAX_LEVEL_BYTES, decode_level, encode_level};
 pub use difficulty::{Difficulty, DifficultySpec};
+pub use flight::{
+    FlightSpec, begin_frame, combat, end_frame, flying, plane_view, set_plane_health, step_plane, step_super_paused,
+    super_paused, sync_shrink_prev, update_bullets, update_intro,
+};
 pub use groups::{GroupSpec, MAX_GROUP_MEMBERS};
 pub use hooks::{
     apply_damage, apply_difficulty, boss_pos, can_drop_through, circle_hits, death_progress, drop_through, hits_player,
     init, init_with_difficulty, platforms_before_player, step, try_parry, vulnerable, x_bounds,
 };
+pub use routes::{MAX_ROUTE_POINTS, RouteShape, RouteSpec};
 pub use sample::SAMPLE_SPEC;
 pub use sample_hazard::HAZARD_SPEC;
 pub use sample_train::TRAIN_SPEC;
@@ -109,32 +121,38 @@ pub use spec::{
 };
 pub use state::{CustomProj, CustomState};
 pub use view::CustomView;
+pub use waves::{Flyer, GunSpec, NO_ROUTE, RideSpec, WaveSpec};
 
 use super::LEVEL_WORDS;
 use crate::types::GameState;
 
 /// Disparadores maximos de un nivel.
-pub const MAX_TRIGGERS: usize = 16;
+pub const MAX_TRIGGERS: usize = 32;
 /// Plataformas maximas de un nivel.
 pub const MAX_CUSTOM_PLATS: usize = 6;
 /// Movimientos del jefe maximos de un nivel.
-pub const MAX_MOVES: usize = 8;
+pub const MAX_MOVES: usize = 16;
 /// Haces maximos de un nivel (uno vivo a la vez por casilla).
 pub const MAX_BEAMS: usize = 8;
 /// Fichas de esbirros maximas de un nivel y cuantos caben vivos a la vez.
-pub const MAX_MINION_SPECS: usize = 8;
-pub const MAX_MINIONS: usize = 12;
+pub const MAX_MINION_SPECS: usize = 16;
+pub const MAX_MINIONS: usize = 32;
 /// Interruptores maximos de un nivel.
 pub const MAX_SWITCHES: usize = 6;
 /// Avisos (sacudida y sonido) maximos de un nivel.
-pub const MAX_CUES: usize = 8;
+pub const MAX_CUES: usize = 16;
 /// Grupos de ataques maximos de un nivel.
-pub const MAX_GROUPS: usize = 6;
+pub const MAX_GROUPS: usize = 8;
 /// Cajas de golpe maximas de un nivel y claves que se reparten.
-pub const MAX_HITBOXES: usize = 12;
-pub const MAX_HIT_KEYS: usize = 64;
-/// Proyectiles simultaneos del jefe.
-pub const MAX_PROJS: usize = 48;
+pub const MAX_HITBOXES: usize = 16;
+pub const MAX_HIT_KEYS: usize = 160;
+/// Rutas de vuelo, oleadas, recorridos del jefe y armas de esbirros maximos de un nivel.
+pub const MAX_ROUTES: usize = 12;
+pub const MAX_WAVES: usize = 16;
+pub const MAX_RIDES: usize = 8;
+pub const MAX_GUNS: usize = 16;
+/// Proyectiles simultaneos del jefe y sus esbirros.
+pub const MAX_PROJS: usize = 128;
 /// Carriles de la lluvia (`Rain`).
 pub const RAIN_LANES: u8 = 8;
 /// Tiempo de vida maximo de un proyectil (s): ninguno se queda para siempre en el pool.
@@ -146,12 +164,11 @@ pub const MIN_REPEAT: f32 = 1.0 / 60.0;
 /// Velocidad (px/s) con la que una plataforma se hunde y se recupera.
 pub const PLAT_SAG_SPEED: f32 = 60.0;
 
-// El estado debe caber en el buffer del nivel (4224 bytes) y respetar su alineacion.
-const _: () = assert!(core::mem::size_of::<CustomState>() <= LEVEL_WORDS * 8);
+/// El estado cabe en el buffer del nivel. En PSP no: ahi el buffer mide lo justo para los jefes y los niveles custom no
+/// se incluyen (`ISLAS_2_3`).
+pub const FITS: bool = core::mem::size_of::<CustomState>() <= LEVEL_WORDS * 8;
+const _: () = assert!(FITS || cfg!(any(target_os = "psp", feature = "psp_layout")));
 const _: () = assert!(core::mem::align_of::<CustomState>() <= 8);
-// Tamano exacto en PC; si crece, que sea a proposito.
-#[cfg(target_pointer_width = "64")]
-const _: () = assert!(core::mem::size_of::<CustomState>() == 3064);
 
 pub fn game(state: &mut GameState) -> &mut CustomState {
     unsafe { &mut *(state.level_data.as_mut_ptr() as *mut CustomState) }

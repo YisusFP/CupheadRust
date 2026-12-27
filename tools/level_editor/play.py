@@ -31,8 +31,9 @@ def state(root=ROOT):
 class Game:
     """Una partida abierta. Lanzarla no espera: el editor pregunta de vez en cuando con `running` y `problem`."""
 
-    def __init__(self, level, difficulty='regular', name='nivel', command=None, root=ROOT):
-        """Empaca `level`, guardado o no, en un .chlvl temporal y abre el juego. LevelError si no se puede."""
+    def __init__(self, level, difficulty='regular', name='nivel', command=None, root=ROOT, art=None):
+        """Empaca `level`, guardado o no, en un .chlvl temporal y abre el juego. `art`: los bytes de su
+        .charte. LevelError si no se puede."""
         if difficulty not in DIFFICULTIES:
             raise LevelError(f'No existe la dificultad {difficulty}')
         exe = program(root)
@@ -48,6 +49,8 @@ class Game:
         call = [*(command or [str(exe)]), '--custom', str(source), '--difficulty', difficulty]
         try:
             source.write_bytes(data)
+            if art:  # el juego lo busca con el mismo nombre
+                source.with_suffix('.charte').write_bytes(art)
             with open(self.log, 'wb') as out:
                 self.process = subprocess.Popen(call, cwd=here, stdin=subprocess.DEVNULL, stdout=out,
                                                 stderr=subprocess.STDOUT, **HIDE)

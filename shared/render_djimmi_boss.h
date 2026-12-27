@@ -37,6 +37,16 @@ constexpr Layers LAYERS[DJIMMI_CLIPS] = {
     {-1, GiantDeathBody, -1, -1, -1},
 };
 
+// `genie_morph`, hijo Top: los 19 cuadros en que la espiral de la cabeza sigue dando vueltas y se encoge (x, y, escala).
+// Despues el mismo hijo vuelve al centro del genio y es el destello.
+constexpr float MORPH_SPIRAL[][3] = {
+    {113.9f, 267.8f, 1.000f}, {116.9f, 266.6f, 0.965f}, {115.7f, 263.4f, 0.940f}, {119.0f, 263.0f, 0.923f},
+    {121.7f, 256.1f, 0.911f}, {126.0f, 250.2f, 0.902f}, {134.6f, 249.6f, 0.895f}, {144.0f, 247.1f, 0.888f},
+    {155.2f, 251.2f, 0.877f}, {172.0f, 258.0f, 0.862f}, {191.9f, 265.7f, 0.840f}, {206.3f, 272.5f, 0.808f},
+    {211.0f, 284.8f, 0.766f}, {211.4f, 287.4f, 0.710f}, {210.8f, 290.8f, 0.639f}, {212.1f, 288.7f, 0.551f},
+    {209.2f, 291.9f, 0.443f}, {204.7f, 292.5f, 0.313f}, {199.7f, 293.2f, 0.072f},
+};
+
 struct Boss
 {
     const Art &a;
@@ -63,7 +73,11 @@ struct Boss
             part(l.body, v.clip_t, lit && v.stage != DJIMMI_COFFIN);
             blend(a, l.body, 1);
         }
-        part(l.top, v.clip_t);
+        constexpr int MORPH_N = int(sizeof(MORPH_SPIRAL) / sizeof(MORPH_SPIRAL[0]));
+        if (const int f = int(v.clip_t * 24); v.clip == DJIMMI_MORPHING && f >= 0 && f < MORPH_N)
+            a.at(l.top, v.x + MORPH_SPIRAL[f][0], v.y + MORPH_SPIRAL[f][1], MORPH_SPIRAL[f][2], v.clip_t);
+        else
+            part(l.top, v.clip_t);
         // la espiral que le da vueltas en la cabeza
         if (v.clip == DJIMMI_HEAD_ROLL)
         {

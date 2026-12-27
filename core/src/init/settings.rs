@@ -26,7 +26,7 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_DJIMMI {
         levels::djimmi::apply_difficulty(s); // LevelProperties.FlyingGenie.GetMode: 2200 | 2600 | 3000
     }
-    if s.level_id == LEVEL_CUSTOM && crate::types::ISLAS_2_3 {
+    if s.level_id == LEVEL_CUSTOM && levels::custom::FITS {
         levels::custom::apply_difficulty(s);
     }
     if s.level_id == LEVEL_BARONESS {
@@ -112,6 +112,8 @@ pub extern "C" fn game_set_charm(state: *mut GameState, charm: u8) {
             levels::robot::set_plane_health(s, hp);
         } else if s.level_id == LEVEL_MERMAID {
             levels::mermaid::set_plane_health(s, hp);
+        } else if levels::custom::flying(s) {
+            levels::custom::set_plane_health(s, hp);
         } else if s.level_id == LEVEL_SHMUP_TUTORIAL {
             levels::shmup_tutorial::game(s).plane.status.health = hp;
         }
@@ -175,8 +177,9 @@ pub extern "C" fn game_set_plane_bomb(state: *mut GameState, unlocked: u8) {
     crate::weapons::loadout::ws(s).plane_bomb_unlocked = unlocked != 0;
 }
 
-fn on_plane(level: u8) -> bool {
-    matches!(level, LEVEL_BLIMP | LEVEL_SHMUP_TUTORIAL | LEVEL_DJIMMI | LEVEL_WALLY | LEVEL_ROBOT | LEVEL_MERMAID)
+fn on_plane(s: &GameState) -> bool {
+    matches!(s.level_id, LEVEL_BLIMP | LEVEL_SHMUP_TUTORIAL | LEVEL_DJIMMI | LEVEL_WALLY | LEVEL_ROBOT | LEVEL_MERMAID)
+        || levels::custom::flying(s)
 }
 
 /// Icono de LevelHUDWeapon en avion: (cambios << 8) | arma elegida (0 peashot, 1 bombas). -1 si no es un nivel de avion.
@@ -187,7 +190,7 @@ pub extern "C" fn game_plane_weapon(state: *const GameState) -> i32 {
         return -1;
     }
     let s = unsafe { &*state };
-    if !on_plane(s.level_id) {
+    if !on_plane(s) {
         return -1;
     }
     let [weapon, changes] = crate::weapons::loadout::ws_ref(s).plane_changed;
@@ -202,7 +205,7 @@ pub extern "C" fn game_switch_weapon(state: *mut GameState) {
         return;
     }
     let s = unsafe { &mut *state };
-    if on_plane(s.level_id) {
+    if on_plane(s) {
         crate::weapons::loadout::ws(s).plane_switch_pending = true;
         return;
     }

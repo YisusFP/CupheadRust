@@ -14,10 +14,12 @@ use super::difficulty::Difficulty;
 use super::minions::TARGET_BOSS;
 use super::spec::{ArenaSpec, BossSpec, LevelSpec, TriggerSpec};
 use super::timeline::Timeline;
+use super::waves::{Flyer, Outgoing, Riding};
 use super::{
     MAX_BEAMS, MAX_CUES, MAX_CUSTOM_PLATS, MAX_GROUPS, MAX_HITBOXES, MAX_MINION_SPECS, MAX_MINIONS, MAX_MOVES,
-    MAX_PROJS, MAX_SWITCHES, MAX_TRIGGERS, PLAT_SAG_SPEED, RAIN_LANES,
+    MAX_PROJS, MAX_RIDES, MAX_SWITCHES, MAX_TRIGGERS, MAX_WAVES, PLAT_SAG_SPEED, RAIN_LANES,
 };
+use crate::plane::fight::PlaneRig;
 use crate::types::*;
 
 /// Proyectil del jefe: `tag` es el disparador que lo lanzo (de ahi sale su `Motion`).
@@ -78,6 +80,18 @@ pub struct CustomState {
     /// Fase que termina durante la pausa de transicion (sus plataformas siguen ahi).
     pub(super) old_phase: u8,
     pub difficulty: Difficulty,
+    /// `phase_t` de la ultima descarga del jefe con cada disparador (para animar el ataque).
+    pub(super) shot_at: [f32; MAX_TRIGGERS],
+    /// Ruta y velocidad de cada esbirro, en su misma casilla.
+    pub flyers: [Flyer; MAX_MINIONS],
+    pub(super) next_wave: Timeline<MAX_WAVES>,
+    pub(super) waves: [Outgoing; MAX_WAVES],
+    pub(super) next_ride: Timeline<MAX_RIDES>,
+    pub(super) riding: Riding,
+    /// Segundos desde el K.O. (0 = sigue en pie).
+    pub dead_t: f32,
+    /// El avion, sus balas y sus bombas (`FlightSpec::on`).
+    pub rig: PlaneRig,
 }
 
 /// Nivel vacio: lo que se juega antes de `init`.
@@ -143,6 +157,14 @@ impl CustomState {
             target: TARGET_BOSS,
             old_phase: 0,
             difficulty,
+            shot_at: [f32::NEG_INFINITY; MAX_TRIGGERS],
+            flyers: [Flyer::NONE; MAX_MINIONS],
+            next_wave: Timeline::OFF,
+            waves: [Outgoing::default(); MAX_WAVES],
+            next_ride: Timeline::OFF,
+            riding: Riding::NONE,
+            dead_t: 0.0,
+            rig: PlaneRig::new(spec.flight.start_x, spec.flight.start_y),
         };
         g.arm_phase();
         g
@@ -156,6 +178,12 @@ impl CustomState {
     /// El nivel esta iniciado (con el buffer en ceros no hay jefe) y el jefe sigue en pie.
     pub fn active(&self) -> bool {
         self.life.max_hp > 0.0 && !self.life.dead
+    }
+
+    /// Segundos que lleva la pausa de cambio de fase, si esta en una, y de que fase viene.
+    pub fn changing(&self) -> Option<(u8, f32)> {
+        let whole = self.spec().boss.transition_secs[self.transition_index()];
+        (self.transition > 0.0).then(|| (self.old_phase, whole - self.transition))
     }
 
     /// Esta en la pausa de un cambio de fase marcado como invulnerable.
@@ -178,6 +206,9 @@ impl CustomState {
         self.next_beam.arm(ph, spec.active_beams().iter().map(|b| (b.phase_mask, b.at_time)));
         self.next_minion.arm(ph, spec.active_minions().iter().map(|m| (m.phase_mask, m.at_time)));
         self.next_cue.arm(ph, spec.active_cues().iter().map(|c| (c.phase_mask, c.at_time)));
+        self.next_wave.arm(ph, spec.active_waves().iter().map(|w| (w.phase_mask, w.at_time)));
+        self.next_ride.arm(ph, spec.active_rides().iter().map(|r| (r.phase_mask, r.at_time)));
+        self.shot_at = [f32::NEG_INFINITY; MAX_TRIGGERS];
         for (s, t) in self.spiral.iter_mut().zip(spec.active_triggers()) {
             *s = t.angle;
         }
@@ -196,15 +227,24 @@ impl CustomState {
         self.next_minion = Timeline::OFF;
         self.next_cue = Timeline::OFF;
         self.next_group = Timeline::OFF;
+        self.next_wave = Timeline::OFF;
+        self.next_ride = Timeline::OFF;
+        self.stop_waves();
         self.open = [0.0; MAX_HITBOXES];
     }
 
     /// Un cuadro de pelea.
     pub(super) fn tick(&mut self, state: &mut GameState, dt: f32) {
-        let (py, _, _) = player_hurtbox(state.y, state.grounded, state.ducking, state.dash_timer > 0.0);
-        let px = state.x;
-        self.after_player(state);
-        self.pit_check = true;
+        let (px, py) = if self.flying() {
+            let (x, y, ..) = self.rig.plane.hurtbox();
+            (x, y)
+        } else {
+            let (py, _, _) = player_hurtbox(state.y, state.grounded, state.ducking, state.dash_timer > 0.0);
+            let px = state.x;
+            self.after_player(state);
+            self.pit_check = true;
+            (px, py)
+        };
         self.time += dt;
         // plataformas: patrulla de ida y vuelta, y hundimiento con el jugador encima
         for (i, s) in self.spec().active_plats().iter().enumerate() {
@@ -219,6 +259,7 @@ impl CustomState {
         // jefe: cuerpo para las balas, destello y explosiones del K.O., siempre en su posicion actual
         let b = &self.spec().boss;
         self.body.step(dt);
+        self.ride(dt);
         let (bx, by) = self.boss_pos();
         self.life.sync_enemy(state, bx, by, b.half_w, b.half_h);
         self.life.tick(state, dt, bx, by);
@@ -228,8 +269,10 @@ impl CustomState {
         self.step_minions(dt, (px, py));
         self.step_switches(dt);
         if self.life.dead {
+            self.dead_t += dt;
             return;
         }
+        self.fire_guns(dt, px, py);
         if self.transition > 0.0 {
             self.transition -= dt;
             if self.transition <= 0.0 {
@@ -240,10 +283,12 @@ impl CustomState {
         }
         self.phase_t += dt;
         self.fire_moves();
+        self.fire_rides();
         self.fire_due(px, py);
         self.fire_groups(px, py);
         self.fire_beams(px, py);
         self.spawn_minions();
+        self.send_waves();
         self.fire_cues(state);
     }
 

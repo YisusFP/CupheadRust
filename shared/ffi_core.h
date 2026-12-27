@@ -867,6 +867,13 @@ static_assert(sizeof(BlimpView) == 1528, "FFI BlimpView size mismatch");
 // bits de FrogsView.sfx / FrogsView.loops: el orden es el de FROGS_ONESHOTS / FROGS_LOOPS (frogs_sfx_table.h)
 // y el de core/src/levels/frogs/sfx.rs. El bit i del one-shot o del bucle indexa la tabla.
 
+// Palabras de level_data: `levels::LEVEL_WORDS` en core/src/levels/hooks.rs.
+#ifdef __PSP__
+const int LEVEL_WORDS = 528;
+#else
+const int LEVEL_WORDS = 1536;
+#endif
+
 struct GameState
 {
     float x;
@@ -951,7 +958,7 @@ struct GameState
     float ground_y;
     DevilState devil;
     SlimeState slime; // 'Ruse of an Ooze' (agregado al final para no mover offsets)
-    alignas(8) uint64_t level_data[528]; // datos opacos del nivel de turno (FrogsGame, FlowerGame...), se leen con frogs_view() etc.
+    alignas(8) uint64_t level_data[LEVEL_WORDS]; // datos opacos del nivel de turno (FrogsGame, FlowerGame...), se leen con frogs_view() etc.
     uint8_t weapon_primary;   // WEAPON_* (Weapon.cs), se configura con game_set_weapon despues del init
     uint8_t weapon_secondary; // WEAPON_* o WEAPON_NONE
     uint8_t weapon_slot;      // 0 = primaria, 1 = secundaria (game_switch_weapon)
@@ -1084,9 +1091,9 @@ static_assert(sizeof(DevilSwooper) == 32, "FFI DevilSwooper size mismatch");
 static_assert(sizeof(DevilState) == 1472, "FFI DevilState size mismatch");
 static_assert(sizeof(SlimeState) == 284, "FFI SlimeState size mismatch");
 static_assert(sizeof(InputState) == 9, "FFI InputState size mismatch");
-static_assert(sizeof(GameState) == 16712, "FFI GameState size mismatch");
-static_assert(offsetof(GameState, weapon_primary) == 9504, "FFI weapon_primary offset mismatch");
-static_assert(offsetof(GameState, weapons) == 9512, "FFI weapons offset mismatch");
+static_assert(sizeof(GameState) == 12488 + LEVEL_WORDS * 8, "FFI GameState size mismatch");
+static_assert(offsetof(GameState, weapon_primary) == 5280 + LEVEL_WORDS * 8, "FFI weapon_primary offset mismatch");
+static_assert(offsetof(GameState, weapons) == 5288 + LEVEL_WORDS * 8, "FFI weapons offset mismatch");
 static_assert(offsetof(GameState, level_data) == 5280, "FFI level_data offset mismatch");
 static_assert(offsetof(GameState, slime) == 4996, "FFI slime offset mismatch");
 static_assert(offsetof(GameState, vfx_rng) == 3512, "FFI vfx_rng offset mismatch");
@@ -1254,10 +1261,10 @@ static_assert(sizeof(ShopState) == 88, "FFI ShopState size mismatch");
 
 // Espejo C++ de core/src/levels/custom/{spec_parts.rs,view.rs}
 const int CUSTOM_MAX_PLATS = 6;
-const int CUSTOM_MAX_BOXES = 13; // MAX_HITBOXES (12) + cuerpo simple
-const int CUSTOM_MAX_PROJS = 48;
+const int CUSTOM_MAX_BOXES = 17; // MAX_HITBOXES (16) + cuerpo simple
+const int CUSTOM_MAX_PROJS = 128;
 const int CUSTOM_MAX_BEAMS = 8;
-const int CUSTOM_MAX_MINIONS = 12;
+const int CUSTOM_MAX_MINIONS = 32;
 const int CUSTOM_MAX_SWITCHES = 6;
 const uint8_t CUSTOM_BODY_BOX = 255;
 
@@ -1391,7 +1398,7 @@ struct CustomView
     CustomViewList<CustomMinionView, CUSTOM_MAX_MINIONS> minions;
     CustomViewList<CustomSwitchView, CUSTOM_MAX_SWITCHES> switches;
 };
-static_assert(sizeof(CustomView) == 2596, "FFI CustomView size mismatch");
+static_assert(sizeof(CustomView) == 5652, "FFI CustomView size mismatch");
 
 // Espejo C++ de core/src/levels/clown/view.rs (Beppi the Clown, Isla 2)
 const int CLOWN_MAX_PIECES = 98;
@@ -1565,6 +1572,20 @@ struct PlaneView
     PlaneShot shots[PLANE_MAX_SHOTS];
 };
 static_assert(sizeof(PlaneView) == 64 + 20 * PLANE_MAX_SHOTS, "FFI PlaneView size mismatch");
+
+// --- Titeres (core/src/rig/mod.rs) ---
+struct SpriteDraw
+{
+    float quad[8]; // esquinas en el mundo: arriba izquierda, arriba derecha, abajo derecha, abajo izquierda
+    uint16_t src[4];
+    int16_t z; // menor = mas atras; el jugador va en 0
+    uint16_t page;
+    uint8_t alpha;
+    bool flash;
+    bool additive;
+    uint8_t _pad;
+};
+static_assert(sizeof(SpriteDraw) == 48, "FFI SpriteDraw size mismatch");
 
 // --- Djimmi the Great (core/src/levels/djimmi/view.rs) ---
 constexpr size_t DJIMMI_MAX_PIECES = 67;
@@ -2504,6 +2525,20 @@ extern "C"
     int32_t game_init_custom_bytes(GameState *state, const uint8_t *bytes, size_t len, uint32_t seed);
     int32_t custom_view(const GameState *state, CustomView *out);
     int32_t custom_arena(const GameState *state, CustomArenaView *out);
+    int32_t custom_is_flight(const uint8_t *bytes, size_t len);
+    int32_t custom_plane(const GameState *state, PlaneView *out); // 0 = nivel de tierra
+    int32_t custom_plane_box(const GameState *state, float *out); // centro y semiejes de la caja que recibe golpes
+    // Arte (.charte, core/src/rig/). El core lee `bytes` sin copiarlo: tiene que seguir ahi hasta la siguiente llamada.
+    // Devuelve cuantas paginas trae, o un error negativo; sin bytes, quita el arte.
+    int32_t custom_load_art(const uint8_t *bytes, size_t len);
+    int32_t custom_art_layers();
+    int32_t custom_scene(const GameState *state, const GameState *prev, float k, SpriteDraw *out, uint32_t cap);
+    int32_t custom_view_undressed(const GameState *state, CustomView *out); // sin lo que ya sale en custom_scene
+    // Titeres sueltos, para un jefe escrito a mano (shared/rig_art.h).
+    int32_t rig_check(const uint8_t *bytes, size_t len);
+    size_t rig_page(const uint8_t *bytes, size_t len, uint32_t i, const uint8_t **png);
+    int32_t rig_draw(const uint8_t *bytes, size_t len, uint16_t rig, uint16_t clip, float t, float x, float y,
+                     float deg, float sx, float sy, bool flash, SpriteDraw *out, uint32_t cap);
 
     // Beppi the Clown (Isla 2)
     void game_init_clown(GameState *state, uint32_t seed);

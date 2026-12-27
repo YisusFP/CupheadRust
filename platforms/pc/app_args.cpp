@@ -36,6 +36,8 @@ void parse_args(App &app, int argc, char **argv)
     app.initial_mode = app.sandbox_map ? MODE_SANDBOX_MAP : MODE_TITLE;
     app.custom_path.clear();
     app.custom_bytes.clear();
+    app.custom_art.clear();
+    app.custom_flight = false;
     for (int i = 1; i < argc; ++i)
     {
         const char *arg = argv[i];
@@ -50,6 +52,13 @@ void parse_args(App &app, int argc, char **argv)
                     std::fprintf(stderr, "No se pudo leer '%s'; se usara SAMPLE_SPEC.\n", app.custom_path.c_str());
                     app.custom_bytes.clear();
                 }
+                // Su arte: nivel.charte o, si no hay, arte.charte de la misma carpeta.
+                const size_t slash = app.custom_path.find_last_of("\\/") + 1; // 0 si no hay carpeta
+                const size_t dot = app.custom_path.find_last_of('.');
+                const std::string stem = app.custom_path.substr(0, dot == std::string::npos || dot < slash ? std::string::npos : dot);
+                if (!read_binary_file((stem + ".charte").c_str(), app.custom_art))
+                    read_binary_file((app.custom_path.substr(0, slash) + "arte.charte").c_str(), app.custom_art);
+                app.custom_flight = custom_is_flight(app.custom_bytes.data(), app.custom_bytes.size()) != 0;
             }
         }
         else if (std::strcmp(arg, "--difficulty") == 0 && i + 1 < argc)

@@ -24,7 +24,11 @@ pub fn init_with_difficulty(state: &mut GameState, spec: &'static LevelSpec, dif
     g.life.sync_enemy(state, bx, by, b.half_w, b.half_h);
     state.enemy.hit_flash = 0.0;
     *game(state) = g;
-    if spec.arena.hazard_floor {
+    if spec.flight.on {
+        (state.x, state.y, state.grounded) = (spec.flight.start_x, spec.flight.start_y, false);
+        let hp = state.hp;
+        game(state).rig.set_health(hp);
+    } else if spec.arena.hazard_floor {
         start_on_first_platform(state);
     }
 }
@@ -51,6 +55,9 @@ fn start_on_first_platform(state: &mut GameState) {
 
 /// Un cuadro de pelea (`LevelHooks::update`).
 pub fn step(state: &mut GameState, dt: f32) {
+    if dt <= 0.0 {
+        return;
+    }
     let mut g = *game(state);
     g.tick(state, dt);
     *game(state) = g;
@@ -87,7 +94,7 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
         return false;
     }
     let (mut g, px) = (*game(state), state.x);
-    let Some((x, y)) = g.parry_nearest(state, px, player_cy) else { return false };
+    let Some((x, y)) = g.parry_nearest(state, px, player_cy, PARRY_RADIUS) else { return false };
     *game(state) = g;
     do_parry(state, x, y);
     true
@@ -117,6 +124,9 @@ pub fn death_progress(state: &GameState) -> f32 {
 /// Antes de mover al jugador: lo lleva con la plataforma donde esta parado y fija el suelo bajo sus pies.
 /// Las plataformas son de un solo sentido (se atraviesan desde abajo). Con `hazard_floor` tambien revisa el foso.
 pub fn platforms_before_player(state: &mut GameState) {
+    if game_ref(state).flying() {
+        return;
+    }
     let mut g = *game(state);
     g.before_player(state);
     *game(state) = g;

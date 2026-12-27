@@ -2,8 +2,8 @@
 //!
 //! Cada cuadro: `ph` fase, `t` reloj de la fase, `b` jefe [x, y, vida, vulnerable, destello, pausa],
 //! `j` jugador [x, y, semiancho, semialto, golpe]. Y listas de filas que empiezan con el indice en la tabla del nivel:
-//! `p` proyectiles [i, x, y, r, kind (1 normal, 2 rosa)], `h` haces [i, x, y, angulo, largo, ancho, activo, avance],
-//! `f` plataformas [i, x, y, semiancho], `m` esbirros [i, x, y, semiancho, semialto, vida],
+//! `p` proyectiles [i, x, y, r, kind (1 normal, 2 rosa), vx, vy, edad], `h` haces [i, x, y, angulo, largo, ancho, activo, avance],
+//! `f` plataformas [i, x, y, semiancho], `m` esbirros [i, x, y, semiancho, semialto, vida, edad],
 //! `s` interruptores [i, x, y, r, listo], `c` cajas [i, x, y, semiancho, semialto, circulo, abierta] y
 //! `d` balas del jugador [x, y].
 use std::fmt::Write as _;
@@ -30,6 +30,11 @@ fn row(values: &[f32]) -> String {
     format!("[{}]", parts.join(","))
 }
 
+/// Agrega al final de una fila un valor en centesimas (un avance de 0 a 1 o una edad en segundos).
+fn aged(row: String, v: f32) -> String {
+    format!("{},{v:.2}]", &row[..row.len() - 1])
+}
+
 fn frame(o: &mut String, f: &Frame) {
     let (v, b, j) = (&f.view, &f.view.boss, f.player);
     let boss = [
@@ -49,15 +54,16 @@ fn frame(o: &mut String, f: &Frame) {
     };
     let i = |index: u8| index as f32;
     let on = |v: bool| v as u8 as f32;
-    list("p", v.projs.as_slice().iter().map(|p| row(&[i(p.index), p.x, p.y, p.r, i(p.kind)])).collect());
-    // el avance va de 0 a 1: en centesimas
+    let shot =
+        |p: &crate::levels::custom::view::ProjView| aged(row(&[i(p.index), p.x, p.y, p.r, i(p.kind), p.vx, p.vy]), p.t);
+    list("p", v.projs.as_slice().iter().map(shot).collect());
     let beam = |b: &crate::levels::custom::view::BeamView| {
-        let r = row(&[i(b.index), b.x, b.y, b.angle, b.length, b.width, on(b.active)]);
-        format!("{},{:.2}]", &r[..r.len() - 1], b.progress)
+        aged(row(&[i(b.index), b.x, b.y, b.angle, b.length, b.width, on(b.active)]), b.progress)
     };
     list("h", v.beams.as_slice().iter().map(beam).collect());
     list("f", v.plats.as_slice().iter().map(|p| row(&[i(p.index), p.x, p.top_y, p.half_w])).collect());
-    let minion = |m: &crate::levels::custom::view::MinionView| row(&[i(m.index), m.x, m.y, m.half_w, m.half_h, m.hp]);
+    let minion =
+        |m: &crate::levels::custom::view::MinionView| aged(row(&[i(m.index), m.x, m.y, m.half_w, m.half_h, m.hp]), m.t);
     list("m", v.minions.as_slice().iter().map(minion).collect());
     list("s", v.switches.as_slice().iter().map(|s| row(&[i(s.index), s.x, s.y, s.r, on(s.ready)])).collect());
     let boxes = v.boxes.as_slice().iter().filter(|c| c.index != BODY_BOX);

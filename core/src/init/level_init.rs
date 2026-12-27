@@ -246,7 +246,7 @@ static CUSTOM_SLOT: CustomSlot = CustomSlot(core::cell::UnsafeCell::new(levels::
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
 pub extern "C" fn game_init_custom_bytes(state: *mut GameState, bytes: *const u8, len: usize, seed: u32) -> i32 {
-    if state.is_null() {
+    if state.is_null() || !levels::custom::FITS {
         return -1;
     }
     let spec: &'static levels::custom::LevelSpec = if bytes.is_null() || len == 0 {

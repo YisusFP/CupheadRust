@@ -16,7 +16,14 @@ HINTS = {
     'triggers': '«Manual»: no dispara a su hora, solo cuando lo elige un grupo.',
     'groups': 'Cada vez elige uno de sus disparadores, escritos por número: 0, 2, 2. Repetir uno lo hace salir más.',
     'beams': 'Primero avisa sin dañar y luego daña. Si apunta al jugador, el ángulo se suma a esa dirección.',
-    'minions': 'El recuadro punteado es donde aparece.',
+    'minions': 'El recuadro punteado es donde aparece. Sin ninguna fase marcada solo sale en oleadas.',
+    'routes': 'Doble clic en la arena: agrega un punto, o quita el que tocas. Arrastra la línea para mover la ruta entera. '
+              'Una vuelta o un ocho llevan dos puntos: su centro y sus radios.',
+    'waves': 'Suelta varios esbirros de la misma ficha, uno tras otro. Sin ruta, se mueven como dice su ficha.',
+    'rides': 'El jefe recorre una ruta hasta que empiece otro recorrido o un movimiento.',
+    'guns': 'Los esbirros de esa ficha disparan desde donde están. Marca el disparador como «Manual» para que el jefe no '
+            'lo use también.',
+    'flight': 'En avión no cuentan las plataformas ni el foso, y la arena es el marco del que no se sale.',
     'boss': 'Su cuerpo recibe las balas mientras ninguna caja del nivel las reciba.'}
 
 
@@ -101,7 +108,8 @@ class Inspector(ttk.Frame):
     def _rows(self):
         """[(ruta, texto, existe en esta fase)] en el orden de la lista."""
         level, ph = self.session.level, self.session.ph
-        rows = [((), 'Nivel (semilla y dificultades)', True), (('arena',), 'Arena', True), (('boss',), 'Jefe', True)]
+        rows = [((), 'Nivel (semilla y dificultades)', True), (('arena',), 'Arena', True), (('boss',), 'Jefe', True),
+                (('flight',), 'Avión' if level.get('flight', {}).get('on') else 'Avión (nivel de tierra)', True)]
         for table in schema.PLURALS:
             for i, el in enumerate(level.get(table, [])):
                 rows.append(((table, i), self._describe((table, i), el), in_phase(el, ph)))
@@ -111,10 +119,20 @@ class Inspector(ttk.Frame):
 
     @staticmethod
     def _describe(ref, el):
-        kind = el.get('kind') or el.get('role') or (variant(el['motion'])[0] if 'motion' in el else '')
+        if ref[0] in ('routes', 'waves', 'guns', 'rides'):
+            what = {'routes': lambda: f'{len(el.get("points", []))} puntos',
+                    'waves': lambda: f'{el.get("count", 1)} del esbirro {el.get("minion", 0)}',
+                    'rides': lambda: f'ruta {el.get("route", 0)}',
+                    'guns': lambda: f'esbirro {el.get("minion", 0)} lanza el disparador {el.get("trigger", 0)}'}[ref[0]]()
+            kind = ''
+        else:
+            what = el.get('_nombre', '')
+            kind = el.get('kind') or el.get('role') or (variant(el['motion'])[0] if 'motion' in el else '')
         phases = el.get('phases', 'all')
+        what = el.get('_nombre') or what
         where = 'todas las fases' if phases == 'all' else 'fase ' + (', '.join(map(str, phases)) or 'ninguna')
-        return '  ·  '.join(filter(None, (schema.title(ref), schema.WORDS.get(kind, kind), where)))
+        where = '' if ref[0] in ('routes', 'guns') else where
+        return '  ·  '.join(filter(None, (schema.title(ref), what, schema.WORDS.get(kind, kind), where)))
 
     def _list(self):
         rows = self._rows()
@@ -154,15 +172,29 @@ class Inspector(ttk.Frame):
             self.form.refresh()
             return
         self._built, ref = built, s.sel
-        if self.form:
-            self.form.destroy()
+        for w in self.inside.winfo_children():
+            w.destroy()
         self.title.configure(text=schema.title(ref))
         self.hint.configure(text=HINTS.get(schema.table_of(ref), ''))
         self.error.configure(text='')
         self.form = forms.Form(self.inside, schema.fields(ref, el), lambda: get(s.level, ref),
                                lambda n, value: s.set(n, value, ref), lambda text: self.error.configure(text=text),
-                               schema.table_of(ref))
+                               schema.table_of(ref), lambda n: schema.choices(s.level, schema.table_of(ref), n))
+        self._name_row(ref)
         self.form.pack(fill='x')
         self._roll_all(self.inside)
         self._roll_all(self.view)
         self.view.yview_moveto(0)
+
+    def _name_row(self, ref):
+        """El nombre es solo para quien edita (y para arte.json): el juego no lo ve."""
+        if len(ref) != 2:
+            return
+        s, row = self.session, ttk.Frame(self.inside)
+        ttk.Label(row, text='Nombre').pack(side='left', padx=(0, 10))
+        var = tk.StringVar(value=schema.name_of(s.level, ref))
+        entry = ttk.Entry(row, textvariable=var)
+        entry.pack(side='left', fill='x', expand=True)
+        for event in ('<Return>', '<FocusOut>'):
+            entry.bind(event, lambda e: s.doc.exists(ref) and self.run(lambda: s.rename(ref, var.get().strip())))
+        row.pack(fill='x', pady=(2, 6))

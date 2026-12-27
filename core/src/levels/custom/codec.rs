@@ -6,23 +6,28 @@
 //!   CRC-32 de zip y zlib).
 //! - Contenido: arena, jefe, ajustes de Simple y de Expert, semilla y diez tablas, cada una con su cuenta (`u8`) y solo
 //!   sus casillas en uso: disparadores, plataformas, movimientos, cajas, claves, haces, esbirros, interruptores, avisos
-//!   y grupos.
+//!   y grupos. La version 3 agrega al final el avion y cuatro tablas: rutas, oleadas, recorridos del jefe y armas.
+//! - Un nivel que no usa nada de la 3 se sigue escribiendo como 2, byte por byte igual que antes, y las dos se leen.
 //! - Un `bool` es 0 o 1. Un `enum` es un `u8` y, si lleva datos, solo los campos de su variante.
 //!
 //! Cambiar un campo, su orden o el numero de una variante cambia el formato: hay que subir `VERSION`, decidir que hacer
 //! con los archivos viejos y cambiar igual `tools/chlvl.py`. El orden de cada pieza esta en `codec/wire.rs`.
 use super::super::hitbox::Hitbox;
-use super::spec::LevelSpec;
+use super::spec::{FlightSpec, LevelSpec};
 
 mod wire;
 use wire::{Reader, Res, Wire, Writer};
 
 pub const MAGIC: [u8; 4] = *b"CHLV";
 /// 2: grupos de ataques, disparadores `manual` y dificultades. La 1 ya no se lee: se vuelve a empacar desde su `.json`.
-pub const VERSION: u16 = 2;
+pub const OLDEST: u16 = 2;
+/// 3: niveles de avion, rutas, oleadas, recorridos y armas, y tablas mas grandes.
+pub const VERSION: u16 = 3;
+/// Casillas que cabian en cada tabla de la version 2, en el orden del archivo.
+const OLD_ROOM: [usize; 10] = [16, 6, 8, 12, 64, 8, 8, 6, 8, 6];
 pub const HEADER_LEN: usize = 16;
 /// Lo mas que puede ocupar un nivel: un buffer de este tamano siempre alcanza.
-pub const MAX_LEVEL_BYTES: usize = HEADER_LEN + 4193;
+pub const MAX_LEVEL_BYTES: usize = HEADER_LEN + 10029;
 
 /// Por que no se pudo guardar o cargar un nivel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,6 +69,25 @@ pub fn crc32(bytes: &[u8]) -> u32 {
     })
 }
 
+/// Usa algo que la version 2 no conoce.
+fn needs_new(spec: &LevelSpec, keys: usize) -> bool {
+    let used = [
+        spec.active_triggers().len(),
+        spec.active_plats().len(),
+        spec.active_moves().len(),
+        spec.hit.boxes().len(),
+        keys,
+        spec.active_beams().len(),
+        spec.active_minions().len(),
+        spec.active_switches().len(),
+        spec.active_cues().len(),
+        spec.active_groups().len(),
+    ];
+    let extra =
+        spec.active_routes().len() + spec.active_waves().len() + spec.active_rides().len() + spec.active_guns().len();
+    extra > 0 || spec.flight != FlightSpec::GROUND || used.iter().zip(OLD_ROOM).any(|(n, room)| *n > room)
+}
+
 /// Escribe `spec` al principio de `out` y devuelve cuantos bytes ocupa. Lo que quede fuera de las cuentas de cada tabla
 /// no se guarda. Si falla, lo que haya en `out` no sirve.
 pub fn encode_level(spec: &LevelSpec, out: &mut [u8]) -> Result<usize, CodecError> {
@@ -86,11 +110,19 @@ pub fn encode_level(spec: &LevelSpec, out: &mut [u8]) -> Result<usize, CodecErro
     w.table(spec.active_switches())?;
     w.table(spec.active_cues())?;
     w.table(spec.active_groups())?;
+    let version = if needs_new(spec, keys.len()) { VERSION } else { OLDEST };
+    if version > OLDEST {
+        spec.flight.put(&mut w)?;
+        w.table(spec.active_routes())?;
+        w.table(spec.active_waves())?;
+        w.table(spec.active_rides())?;
+        w.table(spec.active_guns())?;
+    }
     let len = w.len;
     let crc = crc32(&payload[..len]);
     let mut h = Writer { out: header, len: 0 };
     h.bytes(&MAGIC)?;
-    h.bytes(&VERSION.to_le_bytes())?;
+    h.bytes(&version.to_le_bytes())?;
     h.bytes(&0u16.to_le_bytes())?;
     (len as u32).put(&mut h)?;
     crc.put(&mut h)?;
@@ -104,7 +136,7 @@ pub fn decode_level(bytes: &[u8]) -> Result<LevelSpec, CodecError> {
         return Err(CodecError::BadMagic);
     }
     let version = u16::from_le_bytes(r.bytes()?);
-    if version != VERSION {
+    if !(OLDEST..=VERSION).contains(&version) {
         return Err(CodecError::BadVersion(version));
     }
     let flags = u16::from_le_bytes(r.bytes()?);
@@ -131,6 +163,13 @@ pub fn decode_level(bytes: &[u8]) -> Result<LevelSpec, CodecError> {
     s.n_switches = r.table(&mut s.switches)?;
     s.n_cues = r.table(&mut s.cues)?;
     s.n_groups = r.table(&mut s.groups)?;
+    if version > OLDEST {
+        s.flight = Wire::get(&mut r)?;
+        s.n_routes = r.table(&mut s.routes)?;
+        s.n_waves = r.table(&mut s.waves)?;
+        s.n_rides = r.table(&mut s.rides)?;
+        s.n_guns = r.table(&mut s.guns)?;
+    }
     if !r.left.is_empty() {
         return Err(CodecError::BadLength);
     }

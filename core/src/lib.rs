@@ -15,6 +15,7 @@ pub mod menu;
 mod overworld;
 mod plane;
 mod player;
+mod rig;
 mod rng;
 pub mod shop;
 mod types;

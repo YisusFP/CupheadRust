@@ -178,7 +178,7 @@ fn a_corrupt_level_never_leaves_its_tables() {
 
 #[test]
 fn boxes_past_the_limit_are_dropped_whole() {
-    let clip = [HitKey { enabled: true, hw_or_r: 5.0, interp: Interp::Step, ..HitKey::NONE }; 30];
+    let clip = [HitKey { enabled: true, hw_or_r: 5.0, interp: Interp::Step, ..HitKey::NONE }; 78];
     let anim = Hitbox::animated(HitRole::Hurt, ShapeKind::Circle);
     let spec = plain().with_clip(anim, &clip).with_clip(anim, &clip).with_clip(anim, &clip).with_clip(anim, &clip[..4]);
     assert_eq!((spec.hit.n_boxes, spec.hit.n_keys as usize), (3, MAX_HIT_KEYS));

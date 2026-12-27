@@ -746,7 +746,7 @@ void reload_retry_assets(SDL_Renderer *r, Assets &assets)
 Assets load_isle2_assets(SDL_Renderer *r, uint8_t level, bool mugman)
 {
     Assets a = {};
-    if (level == LEVEL_DJIMMI || level == LEVEL_WALLY || level == LEVEL_MERMAID || level == LEVEL_ROBOT) // niveles de avion
+    if (level == LEVEL_DJIMMI || level == LEVEL_WALLY || level == LEVEL_MERMAID || level == LEVEL_ROBOT || level == LEVEL_CUSTOM) // niveles de avion
         a = load_blimp_assets(r, mugman);
     else
     {
@@ -777,6 +777,9 @@ Assets load_isle2_assets(SDL_Renderer *r, uint8_t level, bool mugman)
     case LEVEL_WALLY:
         load_atlas_pages(r, a.isle2, wally_art::pages, atlas_spec("assets/wally_atlas_%d.png", wally_art::frames));
         load_atlas_pages(r, a.isle2_bg, wally_bg::pages, atlas_spec("assets/wally_bg_atlas_%d.png", wally_bg::frames));
+        break;
+    case LEVEL_CUSTOM: // un nivel custom de avion: el humo, las bombas y las chispas del avion estan en las hojas de Wally
+        load_atlas_pages(r, a.isle2, wally_art::pages, atlas_spec("assets/wally_atlas_%d.png", wally_art::frames));
         break;
     case LEVEL_BEE:
         bee_assets_initial(r, a);

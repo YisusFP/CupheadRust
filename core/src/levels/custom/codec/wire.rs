@@ -2,9 +2,11 @@
 use super::super::super::beam::{BeamAnchor, BeamSpec};
 use super::super::super::hitbox::{HitKey, HitRole, Hitbox, Interp, Shape, ShapeKind};
 use super::super::super::minion::{MinionMove, MinionSpec};
+use super::super::super::path::PathMode;
 use super::super::super::pattern::DeckMode;
 use super::super::super::platform::Ease;
 use super::super::super::proj::Motion;
+use super::super::routes::RouteShape;
 use super::super::spec::*;
 use super::CodecError;
 
@@ -157,6 +159,8 @@ wire_enum! {
         3 = Wave { amplitude, freq },
     }
     MinionMove { 0 = Patrol { dx, dy, secs }, 1 = Chase { speed, fly }, 2 = Fall { gravity, vx } }
+    RouteShape { 0 = Line, 1 = Curve, 2 = Orbit, 3 = Eight }
+    PathMode { 0 = Clamp, 1 = Loop, 2 = PingPong }
     SwitchAction { 0 = MovePlatform { plat_idx, dir }, 1 = OpenHurtbox { box_idx, secs } }
 }
 
@@ -233,6 +237,34 @@ impl Wire for ShapeKind {
     }
 }
 
+impl Wire for [f32; 2] {
+    fn put(&self, w: &mut Writer) -> Res<()> {
+        self.iter().try_for_each(|v| v.put(w))
+    }
+    fn get(r: &mut Reader) -> Res<Self> {
+        Ok([f32::get(r)?, f32::get(r)?])
+    }
+}
+
+/// Sus puntos van como una tabla: su cuenta y solo los que hay.
+impl Wire for RouteSpec {
+    fn put(&self, w: &mut Writer) -> Res<()> {
+        w.table(self.active_points())?;
+        self.secs.put(w)?;
+        self.start.put(w)?;
+        self.shape.put(w)?;
+        self.mode.put(w)?;
+        self.relative.put(w)
+    }
+    fn get(r: &mut Reader) -> Res<Self> {
+        let mut s = RouteSpec::NONE;
+        s.n_points = r.table(&mut s.points)?;
+        (s.secs, s.start) = (Wire::get(r)?, Wire::get(r)?);
+        (s.shape, s.mode, s.relative) = (Wire::get(r)?, Wire::get(r)?, Wire::get(r)?);
+        Ok(s)
+    }
+}
+
 /// Los miembros van como una tabla: su cuenta y solo los que hay.
 impl Wire for GroupSpec {
     fn put(&self, w: &mut Writer) -> Res<()> {
@@ -273,4 +305,8 @@ wire_struct! {
     }
     SwitchSpec { x, y, radius, cooldown, action, anchor, phase_mask }
     CueSpec { at_time, repeat_every, shake, shake_secs, sfx, phase_mask }
+    FlightSpec { start_x, start_y, on, bombs }
+    WaveSpec { at_time, repeat_every, gap, dx, dy, minion, count, route, phase_mask }
+    RideSpec { at_time, repeat_every, enter_secs, route, phase_mask }
+    GunSpec { at_time, repeat_every, minion, trigger }
 }

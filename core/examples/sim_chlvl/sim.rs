@@ -106,6 +106,7 @@ fn start(spec: &'static LevelSpec, difficulty: Difficulty, seed: u32) -> Box<Gam
     (s.intro_state, s.intro_timer) = (INTRO_STATE_FIGHT, 0.0); // sin tarjetas: el cuadro 1 ya es de pelea
     let a = &spec.arena;
     (s.x, s.y, s.ground_y) = (s.x.clamp(a.min_x, a.max_x), a.ground_y, a.ground_y);
+    crate::game_set_plane_bomb(&mut *s, spec.flight.bombs as u8);
     custom::init_with_difficulty(&mut s, spec, difficulty);
     s
 }
@@ -127,6 +128,9 @@ pub fn play(spec: LevelSpec, difficulty: Difficulty, bot: Bot, frames: usize, se
         let hit = s.hp < PLAYER_HP;
         if hit {
             s.hp = PLAYER_HP;
+            if custom::flying(&s) {
+                custom::set_plane_health(&mut s, PLAYER_HP);
+            }
             hits.push(f);
         }
         let life = &game_ref(&s).life;
@@ -139,9 +143,14 @@ pub fn play(spec: LevelSpec, difficulty: Difficulty, bot: Bot, frames: usize, se
         if life.ko_finished() && end == frames {
             end = f + AFTER_KO;
         }
-        let (cy, hw, hh) = player_hurtbox(s.y, s.grounded, s.ducking, s.dash_timer > 0.0);
+        let player = if custom::flying(&s) {
+            game_ref(&s).rig.plane.hurtbox()
+        } else {
+            let (cy, hw, hh) = player_hurtbox(s.y, s.grounded, s.ducking, s.dash_timer > 0.0);
+            (s.x, cy, hw, hh)
+        };
         let bullets = s.bullets.iter().filter(|b| b.active).map(|b| (b.x, b.y)).collect();
-        out.push(Frame { view: CustomView::of(&s), player: (s.x, cy, hw, hh), hit, bullets });
+        out.push(Frame { view: CustomView::of(&s), player, hit, bullets });
     }
     let life = &game_ref(&s).life;
     let report = Report {

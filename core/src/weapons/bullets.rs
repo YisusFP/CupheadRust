@@ -23,6 +23,10 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
         crate::levels::mermaid::update_bullets(state, dt);
         return;
     }
+    if crate::levels::custom::flying(state) {
+        crate::levels::custom::update_bullets(state, dt);
+        return;
+    }
     if state.level_id == LEVEL_SHMUP_TUTORIAL {
         crate::levels::shmup_tutorial::update_bullets(state, dt);
         return;

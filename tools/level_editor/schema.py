@@ -12,11 +12,14 @@ TABLES = {name: (kind, most) for name, kind, most in chlvl.TABLES}
 LEVEL = chlvl.Struct(*(f for f in chlvl.LEVEL.fields if f[0] in ('seed', 'difficulty')))
 TITLES = {'triggers': 'Disparador', 'platforms': 'Plataforma', 'moves': 'Movimiento', 'hitboxes': 'Caja',
           'beams': 'Haz', 'minions': 'Esbirro', 'switches': 'Interruptor', 'cues': 'Aviso', 'groups': 'Grupo',
-          'keys': 'Clave', 'arena': 'Arena', 'boss': 'Jefe'}
+          'keys': 'Clave', 'routes': 'Ruta', 'waves': 'Oleada', 'rides': 'Recorrido del jefe', 'guns': 'Arma de esbirro',
+          'arena': 'Arena', 'boss': 'Jefe', 'flight': 'Avión'}
 PLURALS = {'platforms': 'Plataformas', 'moves': 'Movimientos', 'hitboxes': 'Cajas de golpe', 'beams': 'Haces',
            'triggers': 'Disparadores', 'groups': 'Grupos', 'minions': 'Esbirros', 'switches': 'Interruptores',
+           'waves': 'Oleadas', 'routes': 'Rutas', 'rides': 'Recorridos del jefe', 'guns': 'Armas de esbirros',
            'cues': 'Avisos'}
 HIDDEN = {'first_key', 'n_keys'}  # los calcula chlvl.py
+POINTS_TO = {'minion': 'minions', 'trigger': 'triggers', 'route': 'routes', 'plat_idx': 'platforms', 'box_idx': 'hitboxes'}
 SHAPE_ONLY = chlvl.Enum(box=0, circle=1)  # una caja con claves toma de ellas sus medidas
 LABELS = {
     'at_time': 'Empieza (s)', 'repeat_every': 'Se repite cada (s)', 'phases': 'Fases', 'speed': 'Velocidad (px/s)',
@@ -42,7 +45,12 @@ LABELS = {
     'seed': 'Semilla', 'difficulty': 'Dificultad', 'simple': 'Simple', 'expert': 'Expert', 'hp_scale': 'Vida ×',
     'speed_scale': 'Velocidad ×', 'max_phase': 'Última fase', 'gravity': 'Gravedad', 'restitution': 'Rebote (0 a 1)',
     'bounces': 'Rebotes', 'turn_deg_s': 'Gira (°/s)', 'homing_secs': 'Persigue (s)', 'amplitude': 'Amplitud',
-    'freq': 'Frecuencia', 'fly': 'Vuela', 'x0': 'Inicio x', 'y0': 'Inicio y', 'x1': 'Fin x', 'y1': 'Fin y'}
+    'points': 'Puntos', 'start': 'Empieza en (°)', 'relative': 'Se mide desde quien la recorre', 'gap': 'Entre uno y otro (s)',
+    'minion': 'Esbirro n.º', 'trigger': 'Disparador n.º', 'route': 'Ruta n.º', 'enter_secs': 'Entra en (s)',
+    ('routes', 'secs'): 'Una pasada (s)', ('routes', 'mode'): 'Al terminar', ('waves', 'dx'): 'Cada uno corrido x',
+    ('waves', 'dy'): 'Cada uno corrido y', ('guns', 'at_time'): 'Primer tiro, desde que sale (s)',
+    'on': 'El jugador va en avión', 'bombs': 'Puede usar mini-bombas', 'start_x': 'Empieza en x',
+    'start_y': 'Empieza en y', 'freq': 'Frecuencia', 'fly': 'Vuela', 'x0': 'Inicio x', 'y0': 'Inicio y', 'x1': 'Fin x', 'y1': 'Fin y'}
 
 WORDS = {  # como se lee cada variante; las que falten salen con su nombre del .json
     'aimed': 'dirigido', 'fan': 'abanico', 'spiral': 'espiral', 'rain': 'lluvia', 'linear': 'lineal',
@@ -52,11 +60,15 @@ WORDS = {  # como se lee cada variante; las que falten salen con su nombre del .
     'arena': 'la arena', 'plat': 'una plataforma',
     'patrol': 'patrulla', 'chase': 'persigue', 'fall': 'cae', 'move_platform': 'mueve una plataforma',
     'open_hurtbox': 'abre una caja', 'start': 'el inicio', 'end': 'el final', 'sequential': 'en orden',
+    'line': 'recta entre puntos', 'curve': 'curva suave', 'orbit': 'vuelta (centro y radios)', 'eight': 'ocho (centro y radios)',
+    'clamp': 'se va, o se queda ahí', 'loop': 'vuelve a empezar', 'ping_pong': 'regresa',
     'no_repeat': 'al azar sin repetir', 'bag': 'al azar por rondas'}
 
 
 def get(level, ref):
     """El elemento de esa ruta; IndexError o KeyError si ya no existe."""
+    if ref == ('flight',):
+        return level.get('flight', {})  # un nivel de tierra no lo trae
     for step in ref:
         level = level[step]
     return level
@@ -81,6 +93,21 @@ def fields(ref, el=None):
     return out
 
 
+def name_of(level, ref):
+    """El nombre que le puso quien hizo el nivel ("_nombre", un comentario para el juego), o ''."""
+    el = get(level, ref)
+    return el.get('_nombre', '') if isinstance(el, dict) else ''
+
+
+def choices(level, table, name):
+    """[(numero, texto)] de lo que puede ir en un campo que es el numero de otro elemento; None si el campo no lo es."""
+    of = POINTS_TO.get(name)
+    if not of:
+        return None
+    out = [(i, f'{i}' + (f' · {el["_nombre"]}' if '_nombre' in el else '')) for i, el in enumerate(level.get(of, []))]
+    return [(chlvl.NO_ROUTE, 'ninguna (se mueve por su ficha)')] + out if (table, name) == ('waves', 'route') else out
+
+
 def label(name, table=''):
     return LABELS.get((table, name)) or LABELS.get(name, name)
 
@@ -102,7 +129,7 @@ def tidy(v, places=2):
 def show(value):
     """Un numero, o una lista de numeros, como texto."""
     if isinstance(value, list):
-        return ', '.join(map(show, value))
+        return ('; ' if value and isinstance(value[0], list) else ', ').join(map(show, value))
     return f'{value:g}' if isinstance(value, float) and abs(value) < 1e6 and round(value, 4) == value else str(value)
 
 
@@ -114,7 +141,9 @@ def parse(kind, text):
             return int(s) if whole or s.lstrip('+-').isdigit() else float(s)
         except ValueError:
             raise chlvl.LevelError(f'"{s}" no es un número' + (' entero' if whole else '')) from None
-    if isinstance(kind, chlvl.Seq):
+    if isinstance(kind, chlvl.Seq) and isinstance(kind.kind, chlvl.Seq):  # puntos: "100, 50; 0, 20"
+        value = [parse(kind.kind, p) for p in text.split(';') if p.strip()]
+    elif isinstance(kind, chlvl.Seq):
         parts = [p for p in text.replace(';', ',').split(',') if p.strip()]
         value = [number(p, isinstance(kind.kind, chlvl.Int)) for p in parts]
     else:
@@ -139,6 +168,10 @@ def new(level, table, ph, t):
                     'motion': {'type': 'patrol', 'dx': 200, 'secs': 2}},
         'switches': {'x': x, 'y': y, 'radius': 22, 'cooldown': 3, 'phases': [ph],
                      'action': {'type': 'move_platform', 'dir': 'end'}},
+        'routes': {'points': [[a['max_x'] + 80, y], [x, y + 120], [a['min_x'] - 80, y - 60]], 'secs': 4},
+        'waves': {**when, 'count': 5, 'gap': 0.4, 'repeat_every': 8, 'route': max(len(level.get('routes', [])) - 1, 0)},
+        'rides': {**when, 'enter_secs': 1, 'route': max(len(level.get('routes', [])) - 1, 0)},
+        'guns': {'at_time': 0.8, 'repeat_every': 1.6},
         'cues': {**when, 'shake': 8, 'shake_secs': 0.4}}[table]
 
 

@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import chlvl  # noqa: E402
 
 FIXTURES = ROOT / 'core/src/levels/custom/tests/fixtures'
-NAMES = ('full', 'train', 'template')
+NAMES = ('full', 'train', 'template', 'flight')
 MINIMAL = {'arena': {'min_x': -1, 'max_x': 1, 'ground_y': 0, 'ceiling_y': 9},
            'boss': {'x': 0, 'y': 0, 'half_w': 1, 'half_h': 1, 'max_hp': 10}}
 
@@ -55,7 +55,8 @@ class SameBytesAsRust(unittest.TestCase):
     def test_limits_and_sounds_match_the_core(self):
         rust = (ROOT / 'core/src/levels/custom.rs').read_text(encoding='utf-8')
         names = dict(triggers='TRIGGERS', platforms='CUSTOM_PLATS', moves='MOVES', hitboxes='HITBOXES', keys='HIT_KEYS',
-                     beams='BEAMS', minions='MINION_SPECS', switches='SWITCHES', cues='CUES', groups='GROUPS')
+                     beams='BEAMS', minions='MINION_SPECS', switches='SWITCHES',
+                     cues='CUES', groups='GROUPS', routes='ROUTES', waves='WAVES', rides='RIDES', guns='GUNS')
         for name, _, most in chlvl.TABLES:
             self.assertIn(f'pub const MAX_{names[name]}: usize = {most};', rust)
         custom = ROOT / 'core/src/levels/custom'
@@ -131,7 +132,7 @@ class Json(unittest.TestCase):
     def test_tables_have_a_limit(self):
         for name, _, most in chlvl.TABLES:
             if name == 'keys':
-                self.rejects(lambda v: v.update(hitboxes=[{'shape': 'box', 'keys': [{}] * 65}]), 'keys')
+                self.rejects(lambda v: v.update(hitboxes=[{'shape': 'box', 'keys': [{}] * 161}]), 'keys')
                 continue
             item = {'hitboxes': {'shape': {'type': 'box'}},
                     'switches': {'action': {'type': 'open_hurtbox'}}}.get(name, {})
@@ -160,7 +161,7 @@ class Binary(unittest.TestCase):
         data = fixture('full')[1]
         body = data[16:]
         self.rejects(b'PNG!' + data[4:], 'no es un archivo')
-        for version in (0, 1, 3):
+        for version in (0, 1, 4):
             self.rejects(seal(body, version=version), f'version {version}')
         self.rejects(seal(body, flags=1), 'opciones')
         self.rejects(data + b'\0', 'mide')
@@ -169,7 +170,7 @@ class Binary(unittest.TestCase):
         for bits in (0x7FC00000, 0x7F800000, 0xFF800000):
             self.rejects(seal(body[:4] + struct.pack('<I', bits) + body[8:]), 'arena.max_x')
         self.rejects(seal(body[:16] + b'\2' + body[17:]), 'hazard_floor')
-        self.rejects(seal(body[:85] + b'\x11' + body[86:]), 'triggers: tiene 17')
+        self.rejects(seal(body[:85] + b'\x21' + body[86:]), 'triggers: tiene 33')
         self.assertEqual(body[85], 4)
 
 
@@ -210,6 +211,23 @@ class CommandLine(unittest.TestCase):
                 self.assertEqual((code, out), (1, ''), name)
                 self.assertTrue(err.startswith('error:'), err)
         self.assertEqual(sorted(p.name for p in self.dir.iterdir()), ['a.json', 'b.json', 'c.json', 'd.chlvl', 'f.json'])
+
+    def test_old_levels_keep_their_version_and_new_parts_ask_for_the_new_one(self):
+        version = lambda level: struct.unpack_from('<H', chlvl.pack(level), 4)[0]
+        self.assertEqual(version(MINIMAL), 2)
+        for extra in ({'flight': {'on': True}}, {'routes': [{}]}, {'triggers': [{}] * 17}):
+            self.assertEqual(version({**MINIMAL, **extra}), 3, extra)
+
+    def test_validate_warns_about_flight(self):
+        level = {**MINIMAL, 'flight': {'on': True}, 'minions': [{'phases': []}], 'triggers': [{}],
+                 'routes': [{'points': [[0, 0]]}, {'points': [[0, 0], [1, 1]]}],
+                 'waves': [{'minion': 4, 'route': 9}, {'route': 0, 'count': 5, 'gap': 1, 'repeat_every': 2}],
+                 'rides': [{'route': 7}], 'guns': [{'minion': 3, 'trigger': 0}, {'trigger': 8}]}
+        warnings = '\n'.join(chlvl.lint(chlvl.unpack(chlvl.pack(level))))
+        for text in ('waves[0].minion', 'waves[0].route', 'waves[1]: se repite', 'rides[0].route', 'guns[0].minion',
+                     'no es "manual"', 'guns[1].trigger', 'routes[0]: necesita', 'routes[1]: nadie'):
+            self.assertIn(text, warnings)
+        self.assertEqual(list(chlvl.lint(chlvl.unpack(fixture('flight')[1]))), [])
 
     def test_validate_warns_about_references(self):
         heart = {'shape': {'type': 'circle', 'r': 5}, 'gated': True, 'keys': [{'t': 2}, {'t': 1}]}

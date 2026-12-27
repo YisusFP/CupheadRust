@@ -2,7 +2,8 @@
 #include "app.h"
 
 // Kind 6 alone would leave the previous boss resident when switching planes.
-inline uint8_t isle2_kind(AppMode mode)
+// `flight`: el nivel custom que se juega es de avion y necesita sus hojas.
+inline uint8_t isle2_kind(AppMode mode, bool flight)
 {
     switch (mode)
     {
@@ -16,6 +17,7 @@ inline uint8_t isle2_kind(AppMode mode)
     case MODE_MOUSE: return LEVEL_MOUSE;
     case MODE_MERMAID: return LEVEL_MERMAID;
     case MODE_ROBOT: return LEVEL_ROBOT;
+    case MODE_CUSTOM: return flight ? LEVEL_CUSTOM : 0;
     default: return 0;
     }
 }

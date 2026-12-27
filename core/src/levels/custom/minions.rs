@@ -7,6 +7,7 @@ use super::super::boss::DamageOutcome;
 use super::super::minion::{Minion, MinionSpec};
 use super::state::CustomState;
 use super::timeline::in_phase;
+use super::waves::NO_ROUTE;
 use crate::types::*;
 
 /// `CustomState::target`: la ultima bala no toco a ningun esbirro.
@@ -24,13 +25,22 @@ impl CustomState {
         (0..self.minions.used()).filter_map(|i| self.minion(i).map(|(m, s)| (i, m, s)))
     }
 
+    /// Cuantos de esa ficha siguen vivos.
+    pub(super) fn count_minions(&self, tag: u8) -> usize {
+        self.minions.active().iter().filter(|m| m.alive && m.tag == tag).count()
+    }
+
     pub(super) fn step_minions(&mut self, dt: f32, target: (f32, f32)) {
         let a = &self.spec().arena;
         let floor = if a.hazard_floor { f32::NEG_INFINITY } else { a.ground_y }; // en un foso no hay donde pararse
         for i in 0..self.minions.used() {
             let Some((mut m, s)) = self.minion(i) else { continue };
-            m.step(s, target, floor, dt);
-            m.alive = !m.expired(s) && !a.is_far_out(m.x, m.y);
+            let from = (m.x, m.y);
+            if !self.follow_route(i, &mut m, dt) {
+                m.step(s, target, floor, dt);
+            }
+            (self.flyers[i].vx, self.flyers[i].vy) = ((m.x - from.0) / dt, (m.y - from.1) / dt);
+            m.alive &= !m.expired(s) && !a.is_far_out(m.x, m.y);
             self.minions[i] = m;
         }
         self.minions.trim();
@@ -42,9 +52,8 @@ impl CustomState {
             if !self.next_minion.take(i, self.phase_t, s.repeat_every) {
                 continue;
             }
-            let alive = self.minions.active().iter().filter(|m| m.alive && m.tag == i as u8).count();
-            if s.max_alive == 0 || alive < s.max_alive as usize {
-                self.minions.add(Minion::spawn(s, i as u8, self.boss_pos()));
+            if s.max_alive == 0 || self.count_minions(i as u8) < s.max_alive as usize {
+                self.launch(Minion::spawn(s, i as u8, self.boss_pos()), NO_ROUTE);
             }
         }
     }

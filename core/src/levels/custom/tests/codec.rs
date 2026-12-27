@@ -10,6 +10,7 @@ use std::vec::Vec;
 const FULL_FILE: &[u8] = include_bytes!("fixtures/full.chlvl");
 const TRAIN_FILE: &[u8] = include_bytes!("fixtures/train.chlvl");
 const TEMPLATE_FILE: &[u8] = include_bytes!("fixtures/template.chlvl");
+pub(super) const FLIGHT_FILE: &[u8] = include_bytes!("fixtures/flight.chlvl");
 
 fn encode(spec: &LevelSpec) -> Vec<u8> {
     let mut out = std::vec![0xAA; MAX_LEVEL_BYTES];
@@ -103,7 +104,7 @@ fn each_kind_of_damage_has_its_own_error() {
     assert_eq!(with(flag, &[2], true), Err(CodecError::BadValue(2)));
     let count = HEADER_LEN + 17 + 46 + 18 + 4; // tras arena, jefe, dificultades y semilla: cuantos disparadores
     assert_eq!(file[count], 4);
-    assert_eq!(with(count, &[17], true), Err(CodecError::TooMany(17)));
+    assert_eq!(with(count, &[33], true), Err(CodecError::TooMany(33)));
     assert_eq!(with(count + 1 + 36, &[4], true), Err(CodecError::BadValue(4)), "un movimiento que no existe");
 }
 
@@ -132,13 +133,18 @@ fn encode_refuses_what_decode_would_reject() {
 fn the_biggest_level_fits_exactly_and_loading_sanitizes() {
     let f = full();
     let clip = [f.hit.keys[0]; MAX_HIT_KEYS];
-    let mut big = LevelSpec::new(f.arena, f.boss, &[f.triggers[0]; 16], &[f.plats[0]; 6], 1)
-        .with_moves(&[f.moves[0]; 8])
+    let mut big = LevelSpec::new(f.arena, f.boss, &[f.triggers[0]; MAX_TRIGGERS], &[f.plats[0]; 6], 1)
+        .with_moves(&[f.moves[0]; MAX_MOVES])
         .with_beams(&[f.beams[0]; 8])
-        .with_minions(&[f.minions[0]; 8])
+        .with_minions(&[f.minions[0]; MAX_MINION_SPECS])
         .with_switches(&[SwitchSpec { anchor: SwitchAnchor::Plat(0), ..f.switches[1] }; 6])
-        .with_cues(&[f.cues[0]; 8])
-        .with_groups(&[f.groups[1]; 6])
+        .with_cues(&[f.cues[0]; MAX_CUES])
+        .with_groups(&[f.groups[1]; MAX_GROUPS])
+        .with_flight(FlightSpec::PLANE)
+        .with_routes(&[RouteSpec::new(RouteShape::Curve, &[[1.0, 2.0]; MAX_ROUTE_POINTS], 3.0); MAX_ROUTES])
+        .with_waves(&[WaveSpec::NONE; MAX_WAVES])
+        .with_rides(&[RideSpec::NONE; MAX_RIDES])
+        .with_guns(&[GunSpec::NONE; MAX_GUNS])
         .with_clip(f.hit.boxes[0], &clip);
     for _ in 1..MAX_HITBOXES {
         big = big.with_box(f.hit.boxes[0]);

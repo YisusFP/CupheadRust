@@ -30,6 +30,18 @@ impl<T: Copy + Default, const N: usize> ViewList<T, N> {
         l
     }
 
+    /// Deja solo los que cumplen `keep`, en su orden.
+    pub fn retain(&mut self, keep: impl Fn(&T) -> bool) {
+        let mut n = 0;
+        for i in 0..self.as_slice().len() {
+            if keep(&self.items[i]) {
+                self.items[n] = self.items[i];
+                n += 1;
+            }
+        }
+        self.n = n as u32;
+    }
+
     pub fn as_slice(&self) -> &[T] {
         &self.items[..(self.n as usize).min(N)]
     }

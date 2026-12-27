@@ -109,6 +109,8 @@ struct App
     float blimp_debug_hp = 0.0f;
     std::string custom_path;
     std::vector<uint8_t> custom_bytes;
+    std::vector<uint8_t> custom_art; // .charte que acompana al nivel (vacio = formas de colores)
+    bool custom_flight = false;
     // Ventana, audio, menu y partida guardada
     SDL_Window *window;
     SDL_Renderer *renderer;

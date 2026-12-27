@@ -1,4 +1,5 @@
 #include "debug_draw.h"
+#include "custom_art.h"
 #include "render.h"
 #include "greybox.h"
 #include <algorithm>
@@ -116,6 +117,9 @@ void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
         }
         return;
     }
+
+    if (state.level_id == LEVEL_CUSTOM && draw_custom_boxes(r, state))
+        return; // en avion no hay caja de Cuphead a pie
 
     if (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE)
     {

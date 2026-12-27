@@ -67,11 +67,11 @@ fn storm(per_shot: u8, every: f32, parryable: bool) -> LevelSpec {
 
 #[test]
 fn shots_that_do_not_fit_in_the_pool_are_counted() {
-    let r = play(storm(20, 0.5, true), Difficulty::Regular, Bot::Quieto, 200, 1).report;
-    // 0.5, 1, 1.5, 2, 2.5 y 3 s: entran 20 + 20 + 8 y ninguno se va antes de los 200 cuadros
-    assert_eq!((r.counts.fired, r.counts.lost, r.counts.peak), (48, 72, MAX_PROJS), "{}", r.text());
+    let r = play(storm(50, 0.5, true), Difficulty::Regular, Bot::Quieto, 200, 1).report;
+    // 0.5, 1, 1.5, 2, 2.5 y 3 s: entran 50 + 50 + 28 y ninguno se va antes de los 200 cuadros
+    assert_eq!((r.counts.fired, r.counts.lost, r.counts.peak), (128, 172, MAX_PROJS), "{}", r.text());
     assert!(r.counts.full_frames > 100 && r.text().contains("ALERTA"));
-    assert_eq!(r.counts.pink_shots, 48);
+    assert_eq!(r.counts.pink_shots, 128);
     let calm = play(storm(8, 1.0, false), Difficulty::Regular, Bot::Quieto, 200, 1).report;
     assert_eq!((calm.counts.fired, calm.counts.lost, calm.counts.pink_shots), (24, 0, 0));
     assert!(!calm.text().contains("ALERTA"));
@@ -83,6 +83,15 @@ fn difficulty_reaches_the_simulation() {
     let (simple, regular, expert) = (hp(Difficulty::Simple), hp(Difficulty::Regular), hp(Difficulty::Expert));
     assert!(simple.boss_max_hp < regular.boss_max_hp && regular.boss_max_hp < expert.boss_max_hp);
     assert_eq!((simple.n_phases, regular.n_phases), (3, 4));
+}
+
+#[test]
+fn the_pilot_wins_the_flight_template_and_dodges_better_than_a_still_one() {
+    let level = include_bytes!("../../src/levels/custom/tests/fixtures/flight.chlvl");
+    let (pilot, still) = (run(level, Bot::Basico, 7200).report, run(level, Bot::Dispara, 7200).report);
+    assert!(pilot.ko.is_some() && pilot.phases.len() == 3, "{}", pilot.text());
+    assert!(pilot.hits.len() * 2 < still.hits.len().max(8), "{}\n{}", pilot.text(), still.text());
+    assert!(pilot.parries > 0 && pilot.counts.peak_minions >= 4 && pilot.counts.lost == 0, "{}", pilot.text());
 }
 
 #[test]

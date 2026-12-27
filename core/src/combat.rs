@@ -48,6 +48,10 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
         crate::levels::mermaid::combat(state, dt);
         return;
     }
+    if crate::levels::custom::flying(state) {
+        crate::levels::custom::combat(state, dt);
+        return;
+    }
     if state.level_id == LEVEL_SHMUP_TUTORIAL {
         crate::levels::shmup_tutorial::combat(state, dt);
         return;
@@ -71,7 +75,8 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
             crate::levels::devil::step_devil_win_explosions(state, dt);
             return;
         }
-        if !super_paused && (crate::levels::devil::check_devil_parry(state, parry_cy) || try_whetstone(state, parry_cy)) {
+        if !super_paused && (crate::levels::devil::check_devil_parry(state, parry_cy) || try_whetstone(state, parry_cy))
+        {
             return;
         }
         let player_can_interact = !super_paused && state.hp > 0 && !state.level_won;

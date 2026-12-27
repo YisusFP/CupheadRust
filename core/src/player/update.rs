@@ -23,6 +23,10 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         crate::levels::mermaid::step_plane(state, input, dt);
         return;
     }
+    if crate::levels::custom::flying(state) {
+        crate::levels::custom::step_plane(state, input, dt);
+        return;
+    }
     if state.level_id == LEVEL_SHMUP_TUTORIAL {
         crate::levels::shmup_tutorial::step_plane(state, input, dt);
         return;
@@ -34,7 +38,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
     // caja 25x17.5 un cuadro y luego de pie).
     let ducking_live = state.ducking || (state.grounded && !state.locked && state.aim_y < 0);
     state.p_collider = player_collider_state(state.grounded, ducking_live, state.dash_timer > 0.0);
-    let (mut min_x, mut max_x) = if state.level_id == LEVEL_CUSTOM && crate::types::ISLAS_2_3 {
+    let (mut min_x, mut max_x) = if state.level_id == LEVEL_CUSTOM && crate::levels::custom::FITS {
         crate::levels::custom::x_bounds(state)
     } else if state.level_id == LEVEL_DEVIL && state.devil.underground {
         (-907.0, 907.0)
@@ -219,7 +223,8 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
     let drop_plat = state.grounded && input.move_y < 0 && state.level_id == LEVEL_FLOWER && state.ground_y > -199.5;
     let drop_custom = state.grounded
         && input.move_y < 0
-        && state.level_id == LEVEL_CUSTOM && crate::types::ISLAS_2_3
+        && state.level_id == LEVEL_CUSTOM
+        && crate::levels::custom::FITS
         && crate::levels::custom::can_drop_through(state);
     let drop_clown = state.grounded
         && input.move_y < 0
@@ -243,7 +248,8 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         && crate::levels::mouse::can_drop_through(state);
     let drop_sally = state.grounded
         && input.move_y < 0
-        && state.level_id == LEVEL_SALLY && crate::types::ISLAS_2_3
+        && state.level_id == LEVEL_SALLY
+        && crate::types::ISLAS_2_3
         && crate::levels::sally::can_drop_through(state);
     // jumpManager sigue en Ready tras caer de una plataforma sin saltar mientras timeInAir <= 0.0834
     // (jump_timer < 0 lo marca; Steam frogs 232809: deja la tapa del tigre en 4289 y salta en 4290).

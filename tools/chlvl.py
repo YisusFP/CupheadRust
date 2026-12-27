@@ -13,7 +13,9 @@ import sys
 import zlib
 from pathlib import Path
 
-MAGIC, VERSION, HEADER = b'CHLV', 2, struct.Struct('<4sHHII')
+MAGIC, HEADER = b'CHLV', struct.Struct('<4sHHII')
+OLDEST, VERSION = 2, 3  # la 3 agrega niveles de avion; un nivel que no usa nada nuevo se sigue escribiendo como 2
+NO_ROUTE = 255
 REQUIRED = object()
 SFX = ('JUMP DASH SHOOT PARRY HIT POTATO_SPIT CARROT_BEAM KNOCKOUT EX_FIRE EX_HIT PARRY_FULL LAND PARRY_POWER '
        'DAMAGE_CRACK POTATO_GROUND POTATO_WORM ONION_RISE ONION_CRY ONION_DROP ONION_DIE ONION_BASHFUL RADISH_START '
@@ -211,14 +213,33 @@ SWITCH = Struct(*floats('x y radius cooldown'), ('action', ACTION, REQUIRED),
                 ('anchor', Enum(arena=0, boss=1, plat=(2, Struct(('plat_idx', U8, 0)))), 'arena'), PHASES)
 CUE = Struct(*TIMES, *floats('shake shake_secs'), ('sfx', SOUND, []), PHASES)
 GROUP = Struct(*TIMES, ('members', Seq(U8, 6), []), ('mode', Enum(sequential=0, no_repeat=1, bag=2), 'bag'), PHASES)
+FLIGHT = Struct(('start_x', F, -300.0), ('start_y', F, 0.0), ('on', B, False), ('bombs', B, True))
+ROUTE = Struct(('points', Seq(Seq(F, 2, fixed=True), 12), []), ('secs', F, 3.0), *floats('start'),
+               ('shape', Enum(line=0, curve=1, orbit=2, eight=3), 'curve'),
+               ('mode', Enum(clamp=0, loop=1, ping_pong=2), 'clamp'), ('relative', B, False))
+WAVE = Struct(*TIMES, *floats('gap dx dy'), ('minion', U8, 0), ('count', U8, 1), ('route', U8, NO_ROUTE), PHASES)
+RIDE = Struct(*TIMES, *floats('enter_secs'), ('route', U8, 0), PHASES)
+GUN = Struct(*TIMES, ('minion', U8, 0), ('trigger', U8, 0))
 MODE = Struct(*floats('hp_scale speed_scale', 1.0), ('max_phase', U8, 3))  # una dificultad
 # Tablas en el orden del archivo, con su maximo (los MAX_* de custom.rs).
-TABLES = (('triggers', TRIGGER, 16), ('platforms', PLATFORM, 6), ('moves', MOVE, 8), ('hitboxes', HITBOX, 12),
-          ('keys', KEY, 64), ('beams', BEAM, 8), ('minions', MINION, 8), ('switches', SWITCH, 6), ('cues', CUE, 8),
-          ('groups', GROUP, 6))
-LEVEL = Struct(('arena', ARENA, REQUIRED), ('boss', BOSS, REQUIRED),
-               ('difficulty', Struct(('simple', MODE, {}), ('expert', MODE, {})), {}), ('seed', U32, 1),
-               *((name, Seq(kind, most), []) for name, kind, most in TABLES))
+TABLES_2 = (('triggers', TRIGGER, 32), ('platforms', PLATFORM, 6), ('moves', MOVE, 16), ('hitboxes', HITBOX, 16),
+            ('keys', KEY, 160), ('beams', BEAM, 8), ('minions', MINION, 16), ('switches', SWITCH, 6), ('cues', CUE, 16),
+            ('groups', GROUP, 8))
+TABLES_3 = (('routes', ROUTE, 12), ('waves', WAVE, 16), ('rides', RIDE, 8), ('guns', GUN, 16))
+TABLES = TABLES_2 + TABLES_3
+ROOM_2 = dict(triggers=16, platforms=6, moves=8, hitboxes=12, keys=64, beams=8, minions=8, switches=6, cues=8, groups=6)
+
+
+def _tables(tables):
+    return ((name, Seq(kind, most), []) for name, kind, most in tables)
+
+
+BODY_2 = Struct(('arena', ARENA, REQUIRED), ('boss', BOSS, REQUIRED),
+                ('difficulty', Struct(('simple', MODE, {}), ('expert', MODE, {})), {}), ('seed', U32, 1),
+                *_tables(TABLES_2))
+BODY_3 = Struct(('flight', FLIGHT, {}), *_tables(TABLES_3))
+LEVEL = Struct(*BODY_2.fields, *BODY_3.fields)
+PLAIN_3 = BODY_3.pack({}, '')  # la parte nueva de un nivel que no usa nada de ella
 
 
 def pack(level):
@@ -234,8 +255,11 @@ def pack(level):
             boxes.append({**box, 'first_key': len(keys), 'n_keys': len(clip)})
             keys += clip
         level = {**level, 'hitboxes': boxes, 'keys': keys}
-    out = LEVEL.pack(level, '')
-    return HEADER.pack(MAGIC, VERSION, 0, len(out), zlib.crc32(out)) + out
+    out, version = LEVEL.pack(level, ''), VERSION
+    extra = {name: level[name] for name, *_ in BODY_3.fields if name in level}
+    if BODY_3.pack(extra, '') == PLAIN_3 and all(len(level.get(name, [])) <= most for name, most in ROOM_2.items()):
+        out, version = out[:-len(PLAIN_3)], OLDEST
+    return HEADER.pack(MAGIC, version, 0, len(out), zlib.crc32(out)) + out
 
 
 def unpack(data):
@@ -244,13 +268,14 @@ def unpack(data):
     if len(head) < HEADER.size or head[:4] != MAGIC:
         fail('cabecera', 'no es un archivo .chlvl, o esta truncado')
     _, version, flags, size, crc = HEADER.unpack(head)
-    for bad, msg in ((version != VERSION, f'version {version}, y esta lee la {VERSION}: empaca de nuevo el .json'),
+    for bad, msg in ((not OLDEST <= version <= VERSION,
+                      f'version {version}, y esta lee de la {OLDEST} a la {VERSION}: empaca de nuevo el .json'),
                      (flags, f'opciones desconocidas {flags:#x}'),
                      (len(body) != size, f'el contenido mide {len(body)} bytes y deberia medir {size}'),
                      (zlib.crc32(body) != crc, 'CRC incorrecto: el archivo esta danado')):
         if bad:
             fail('cabecera', msg)
-    level = LEVEL.unpack(r := Reader(body), '')
+    level = (LEVEL if version > OLDEST else BODY_2).unpack(r := Reader(body), '')
     keys = level.pop('keys', [])
     if r.pos != len(body):
         fail('contenido', 'sobran bytes')
@@ -282,8 +307,51 @@ def lint(level):
     grouped = {m for g in level.get('groups', []) for m in g.get('members', [])}
     for i in sorted(grouped - manual):
         yield f'groups: el disparador {i} no existe o no es "manual"'
-    for i in sorted(manual - grouped):
-        yield f'triggers[{i}]: es "manual" y ningun grupo lo elige'
+    armed = {g.get('trigger', 0) for g in level.get('guns', [])}
+    for i in sorted(manual - grouped - armed):
+        yield f'triggers[{i}]: es "manual" y ni un grupo ni un arma lo usan'
+    yield from lint_flight(level, manual)
+
+
+def lint_flight(level, manual):
+    """Avisos de rutas, oleadas, recorridos, armas y del modo avion."""
+    size = {name: len(level.get(name, [])) for name in ('routes', 'minions', 'triggers')}
+    used, sent = set(), {w.get('minion', 0) for w in level.get('waves', [])}
+    for i, w in enumerate(level.get('waves', [])):
+        route, n = w.get('route', NO_ROUTE), w.get('count', 1)
+        used.add(route)
+        if w.get('minion', 0) >= size['minions']:
+            yield f'waves[{i}].minion: no existe el esbirro {w.get("minion", 0)}'
+        if route != NO_ROUTE and route >= size['routes']:
+            yield f'waves[{i}].route: no existe la ruta {route}'
+        if 0 < w.get('repeat_every', 0) <= w.get('gap', 0) * (n - 1):
+            yield f'waves[{i}]: se repite antes de terminar de salir; el juego la espera'
+    for i, r in enumerate(level.get('rides', [])):
+        used.add(r.get('route', 0))
+        if r.get('route', 0) >= size['routes']:
+            yield f'rides[{i}].route: no existe la ruta {r.get("route", 0)}'
+    for i, g in enumerate(level.get('guns', [])):
+        minion, trigger = g.get('minion', 0), g.get('trigger', 0)
+        if minion >= size['minions']:
+            yield f'guns[{i}].minion: no existe el esbirro {minion}'
+        if trigger >= size['triggers']:
+            yield f'guns[{i}].trigger: no existe el disparador {trigger}'
+        elif trigger not in manual:
+            yield f'guns[{i}].trigger: el disparador {trigger} no es "manual": el jefe tambien lo dispara'
+    for i, m in enumerate(level.get('minions', [])):
+        if m.get('phases', 'all') == [] and i not in sent:
+            yield f'minions[{i}]: no tiene fases ni oleada: nunca aparece'
+    for i, r in enumerate(level.get('routes', [])):
+        if len(r.get('points', [])) < 2:
+            yield f'routes[{i}]: necesita dos puntos o mas'
+        elif i not in used:
+            yield f'routes[{i}]: nadie la usa'
+    if level.get('flight', {}).get('on'):
+        a = level['arena']
+        if level.get('platforms') or a.get('hazard_floor'):
+            yield 'flight: en avion no cuentan las plataformas ni el foso'
+        if a['min_x'] < -640 or a['max_x'] > 640 or a['ground_y'] < -360 or a['ceiling_y'] > 360:
+            yield 'arena: en avion la camara no se mueve; fuera de 1280 x 720 el jugador se sale de la pantalla'
 
 
 TEMPLATE = {
