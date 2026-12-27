@@ -1,6 +1,12 @@
 # Guía de Contexto y Estado del Proyecto — CupheadRust (para Gemini)
 
-> **Propósito de este archivo:** Darle a Gemini (en el navegador o en cualquier sesión nueva) el contexto completo, técnico y actualizado del proyecto **CupheadRust** para que pueda continuar ayudando al desarrollador sin perder el hilo: diagnosticando bugs, revisando reportes de Claude, diseñando pruebas y redactando prompts precisos.
+> [!WARNING]
+> **Documento histórico / desactualizado:** Esta guía se redactó durante el port inicial de Hilda Berg (noviembre–principios de diciembre de 2026), cuando las carpetas aún se llamaban `plataform_pc/` y `plataform_psp/` y la suite tenía ~222 pruebas. **No refleja la estructura ni el estado actual del proyecto**:
+> - Las rutas vigentes son `core/`, `shared/`, `platforms/pc/`, `platforms/psp/`, `platforms/android/` y `tools/` (en `d:\CupheadProyecto\Unificado\CupheadRustByYisusFP`).
+> - La suite en Rust pasa hoy **`960 / 960` pruebas** (`--lib`) y **`970 / 970`** en `sim_chlvl`, cubriendo Isla 1 completa, El Diablo, Tutorial de avión, los 12 jefes de Islas 2 y 3, los 6 Run & Gun y el editor/formato `.chlvl` (`LEVEL_CUSTOM`).
+> - Para las reglas vigentes y el estado actual, consulta [../AGENTS.md](../AGENTS.md), [../PROJECT_STATE.md](../PROJECT_STATE.md), [../MAPA.md](../MAPA.md) y [../BITACORA_IA.md](../BITACORA_IA.md).
+
+> **Propósito original de este archivo:** Darle a Gemini (en el navegador o en cualquier sesión nueva) el contexto completo, técnico y actualizado del proyecto **CupheadRust** para que pueda continuar ayudando al desarrollador sin perder el hilo: diagnosticando bugs, revisando reportes de Claude, diseñando pruebas y redactando prompts precisos.
 
 ---
 

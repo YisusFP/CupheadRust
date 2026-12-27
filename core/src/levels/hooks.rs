@@ -203,7 +203,7 @@ static MAUSOLEUM: LevelHooks = LevelHooks {
     death_progress: super::mausoleum::death_progress,
     platforms_before_player: super::mausoleum::platforms_before_player,
     x_bounds: super::mausoleum::X_BOUNDS,
-    camera_x: None,
+    camera_x: Some(super::mausoleum::camera_target),
 };
 
 static SHMUP_TUTORIAL: LevelHooks = LevelHooks {
@@ -355,7 +355,7 @@ static MOUSE: LevelHooks = LevelHooks {
     death_progress: super::mouse::death_progress,
     platforms_before_player: super::mouse::platforms_before_player,
     x_bounds: super::mouse::X_BOUNDS,
-    camera_x: None,
+    camera_x: Some(super::mouse::camera_target),
 };
 
 static ROBOT: LevelHooks = LevelHooks {
@@ -426,14 +426,14 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_DJIMMI => Some(&DJIMMI),
         LEVEL_FOREST => Some(&FOREST),
         LEVEL_TREE => Some(&TREE),
-        LEVEL_CIRCUS => Some(&CIRCUS),
-        LEVEL_FUNHOUSE => Some(&FUNHOUSE),
-        LEVEL_MOUNTAIN => Some(&MOUNTAIN),
-        LEVEL_HARBOUR => Some(&HARBOUR),
+        LEVEL_CIRCUS if crate::types::ISLAS_2_3 => Some(&CIRCUS),
+        LEVEL_FUNHOUSE if crate::types::ISLAS_2_3 => Some(&FUNHOUSE),
+        LEVEL_MOUNTAIN if crate::types::ISLAS_2_3 => Some(&MOUNTAIN),
+        LEVEL_HARBOUR if crate::types::ISLAS_2_3 => Some(&HARBOUR),
         LEVEL_MAUSOLEUM => Some(&MAUSOLEUM),
         LEVEL_SHMUP_TUTORIAL => Some(&SHMUP_TUTORIAL),
         LEVEL_DICE_GATE => Some(&DICE_GATE),
-        LEVEL_CUSTOM => Some(&CUSTOM),
+        LEVEL_CUSTOM if crate::types::ISLAS_2_3 => Some(&CUSTOM),
         LEVEL_CLOWN => Some(&CLOWN),
         LEVEL_BARONESS => Some(&BARONESS),
         LEVEL_WALLY => Some(&WALLY),
@@ -442,9 +442,9 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_PIRATE => Some(&PIRATE),
         LEVEL_MOUSE => Some(&MOUSE),
         LEVEL_ROBOT => Some(&ROBOT),
-        LEVEL_SALLY => Some(&SALLY),
+        LEVEL_SALLY if crate::types::ISLAS_2_3 => Some(&SALLY),
         LEVEL_MERMAID => Some(&MERMAID),
-        LEVEL_TRAIN => Some(&TRAIN),
+        LEVEL_TRAIN if crate::types::ISLAS_2_3 => Some(&TRAIN),
         _ => None,
     }
 }

@@ -188,10 +188,12 @@ def main():
         f.write(f"static const int INTRO_OPEN_ROWS = {OPEN_ROWS};\n")
         f.write(f"static const int INTRO_OPEN_SHEETS = {open_sheets};\n")
         f.write(f"static const int INTRO_OPEN_FRAMES = {len(open_imgs)};\n")
-        f.write(f"static const float INTRO_OPEN_DUR = {open_dur:.4f}f;\n")
+        f.write("// Cuadros de cada clip original (anim_cutscene_intro_1..11, 24 por segundo; el ultimo es la pagina quieta).\n")
+        f.write("static const float INTRO_FPS = 24.0f;\n")
+        f.write("static const int INTRO_COVER_HOLD = 68; // La portada queda quieta 68 cuadros antes de abrirse.\n")
+        f.write("static const int INTRO_KEYS[11] = {102, 25, 24, 24, 24, 25, 22, 24, 24, 22, 25};\n")
         f.write(f"static const int INTRO_TURN_COLS = {TURN_COLS};\n")
         f.write("static const int INTRO_TURN_FRAMES[10] = {" + ", ".join(str(x) for x in turn_counts) + "};\n")
-        f.write("static const float INTRO_TURN_DURS[10] = {" + ", ".join(f"{x:.4f}f" for x in turn_durs) + "};\n")
     print(f"OK header: {OUT_HDR}")
 
 

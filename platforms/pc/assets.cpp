@@ -597,6 +597,26 @@ void step_level_phase_assets(SDL_Renderer *r, Assets &assets, const GameState &s
         train_assets_step(r, assets, state);
         return;
     }
+    if (state.level_id == LEVEL_PIRATE)
+    {
+        pirate_assets_step(r, assets, state);
+        return;
+    }
+    if (state.level_id == LEVEL_MOUSE)
+    {
+        mouse_assets_step(r, assets, state);
+        return;
+    }
+    if (state.level_id == LEVEL_MERMAID)
+    {
+        mermaid_assets_step(r, assets, state);
+        return;
+    }
+    if (state.level_id == LEVEL_ROBOT)
+    {
+        robot_assets_step(r, assets, state);
+        return;
+    }
     if (state.level_id != LEVEL_VEGGIES)
         return;
     if (state.enemy.phase == 0 && state.enemy.anim_id == 5 && state.difficulty == 0)
@@ -710,7 +730,9 @@ void reload_retry_assets(SDL_Renderer *r, Assets &assets)
         blimp_assets_initial(r, assets);
         return;
     }
-    if ((g_loaded_level >= LEVEL_CLOWN && g_loaded_level <= LEVEL_GRIM) || g_loaded_level == LEVEL_BEE || g_loaded_level == LEVEL_TRAIN) return;
+    if ((g_loaded_level >= LEVEL_CLOWN && g_loaded_level <= LEVEL_GRIM) || g_loaded_level == LEVEL_BEE || g_loaded_level == LEVEL_PIRATE ||
+        g_loaded_level == LEVEL_MOUSE || g_loaded_level == LEVEL_MERMAID || g_loaded_level == LEVEL_TRAIN)
+        return;
     if (g_loaded_level == LEVEL_SLIME)
         return;
     free_atlas_staggered(assets.onion, ONION_ATLAS_PAGES, ONION_ATLAS_PAGES);
@@ -729,7 +751,7 @@ void reload_retry_assets(SDL_Renderer *r, Assets &assets)
 Assets load_isle2_assets(SDL_Renderer *r, uint8_t level, bool mugman)
 {
     Assets a = {};
-    if (level == LEVEL_DJIMMI || level == LEVEL_WALLY)
+    if (level == LEVEL_DJIMMI || level == LEVEL_WALLY || level == LEVEL_MERMAID || level == LEVEL_ROBOT) // niveles de avion
         a = load_blimp_assets(r, mugman);
     else
     {
@@ -766,6 +788,18 @@ Assets load_isle2_assets(SDL_Renderer *r, uint8_t level, bool mugman)
         break;
     case LEVEL_TRAIN:
         train_assets_initial(r, a);
+        break;
+    case LEVEL_PIRATE:
+        pirate_assets_initial(r, a);
+        break;
+    case LEVEL_MOUSE:
+        mouse_assets_initial(r, a);
+        break;
+    case LEVEL_MERMAID:
+        mermaid_assets_initial(r, a);
+        break;
+    case LEVEL_ROBOT:
+        robot_assets_initial(r, a);
         break;
     default: break;
     }
@@ -857,6 +891,10 @@ void free_level_assets(Assets &assets)
     stop_preloader();
     djimmi_assets_reset(assets);
     bee_assets_reset(assets);
+    pirate_assets_reset(assets);
+    mouse_assets_reset(assets);
+    mermaid_assets_reset(assets);
+    robot_assets_reset(assets);
     train_assets_reset(assets);
     jpeg_loop_close(assets.isle2_loop);
     free_atlas_staggered(assets.isle2, 64, 64);

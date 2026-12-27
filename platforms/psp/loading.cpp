@@ -10,6 +10,7 @@
 
 unsigned char* loading_storage();
 int& loading_draw_offset();
+void loading_flip();
 
 namespace {
 constexpr unsigned width=76,height=124,count=53;
@@ -42,8 +43,7 @@ int present(SceSize,void*) {
                 dst[x+1]=palette[pair>>4];
             }
         }
-        sceDisplayWaitVblankStart();
-        offset=int(sceGuSwapBuffers());
+        loading_flip();
         previous=tick;
         ++shown;
     }

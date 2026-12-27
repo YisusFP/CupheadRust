@@ -1,5 +1,7 @@
 #include "live.h"
 #include "island.h"
+#include "boot_log.h"
+#include ".isle/lang.h"
 
 namespace {
 TitleMenuAssets art;
@@ -54,10 +56,10 @@ int pause_step(const GameState& state,bool menu,bool quick,unsigned edge,unsigne
         if(!(edge&PSP_CTRL_START) || !can_pause(state,menu,quick))return PLAY_ON;
         audio_stop_sfx(i.audio);
         // Reuse the UI texture and font without loading title music or animations.
-        if(!art.ui_official.tex){
+        if(!art.ui_official.tex)
             art.ui_official=load_sprite(&i.r,"assets/title_menu/menu_ui_official.png",SDL_BLENDMODE_BLEND);
+        if(!art.fonts.tex[BMF_VOGUE_EXTRABOLD].tex)
             bmf_load(&i.r,art.fonts,BMF_VOGUE_EXTRABOLD);
-        }
         menu_open_pause(&m,i.scene==Tutorial || (!menu && state.level_id!=LEVEL_DICE_GATE),
                         !quick && i.scene!=World);
     }else{
@@ -69,6 +71,7 @@ int pause_step(const GameState& state,bool menu,bool quick,unsigned edge,unsigne
             !!(edge&PSP_CTRL_CROSS),!!(edge&(PSP_CTRL_CIRCLE|PSP_CTRL_START)),false,edge!=0};
         menu_step_psp(m,input,edge);
         apply_menu_volume();
+        lang_set(m.language);
     }
     last_x=x;last_y=y;
     if(m.sfx_flags&MENU_SFX_MOVE)audio_play_sfx(*i.audio,i.clips.sfx_menu_move,.7f);
@@ -85,7 +88,16 @@ int pause_step(const GameState& state,bool menu,bool quick,unsigned edge,unsigne
                       640,610,31,SDL_Color{255,241,205,255});
     extern void hud_pause_frame(bool);
     hud_pause_frame(!menu && m.screen==MENU_SCREEN_PAUSE);
-    gu_present(nullptr,i.save_error?"No se pudo guardar la partida":nullptr);
+    static char notice[64];
+    const char* msg=nullptr;
+    if(i.save_error){
+        snprintf(notice,sizeof notice,"No se pudo guardar (%s)",game_log_notice());
+        msg=notice;
+    }else if(game_log_has_error()){
+        snprintf(notice,sizeof notice,"Error en %s",game_log_notice());
+        msg=notice;
+    }
+    gu_present(nullptr,msg);
 #ifdef CUPHEAD_LIVE
     live::frame(live::Pause,live::level,live::phase,true);
 #endif

@@ -83,6 +83,7 @@ struct WorldMapAssets
     Sprite card_selector[3]; // equip_checklist_selector_0001..0003
     BitmapFontBank fonts;
     SoundClip sfx_card_move, sfx_card_confirm, sfx_card_back;
+    uint8_t card_title_language; // 0: los dibujos en ingles
     Sprite card_title[5];  // [0] Botanic Panic, [1] Ruse of an Ooze, [2] Clip Joint Calamity, [3] Threatenin' Zeppelin, [4] Floral Fury (TitleCards_W1)
     // ConfirmStartGUI (MapConfirmStartUI, run and gun): title_card_background_platforming, ranura vacia (5 cuadros) y
     // moneda (16 cuadros) de UIImageAnimationLoop (frameDelay 0.07)
@@ -142,6 +143,7 @@ void worldmap_begin_unlock_check(MapObstacleAnimState &anim, const MapState &ms,
 bool worldmap_step_unlock_anim(MapObstacleAnimState &anim, MapState &ms, AudioEngine &audio,
                                const WorldMapAssets &assets, float dt, float sfx_scale = 1.0f);
 
+void worldmap_load_titles(SDL_Renderer *r, WorldMapAssets &assets);
 void worldmap_load_assets(SDL_Renderer *r, WorldMapAssets &assets, bool mugman_palette = false);
 void worldmap_free_assets(WorldMapAssets &assets);
 void worldmap_play_step_sfx(AudioEngine &audio, const WorldMapAssets &assets, const MapState &ms, float sfx_scale = 1.0f);

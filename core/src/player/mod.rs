@@ -2,6 +2,7 @@ use crate::types::*;
 use crate::weapons;
 
 mod anim;
+pub use self::anim::ShootGesture;
 mod dash;
 mod ex;
 pub use self::ex::{reset_super_and_ex, step_super_beam_intro};

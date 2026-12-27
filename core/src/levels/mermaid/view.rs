@@ -4,18 +4,16 @@
 use super::merdusa::EEL_BOX;
 use super::shots::{Kind, shape};
 use super::*;
-use crate::plane::projectiles::{MAX_BEX, MAX_BOMBS, MAX_BOOMS, MAX_EX};
+use crate::plane::view::PlaneView;
 
-/// Peces globo + anguilas + proyectiles enemigos + proyectiles especiales del avion.
-pub const MAX_PIECES: usize = N_PUFFS + 8 + N_SHOTS + MAX_EX + MAX_BOMBS + MAX_BOOMS + MAX_BEX;
+/// Peces globo + anguilas + proyectiles enemigos.
+pub const MAX_PIECES: usize = N_PUFFS + 8 + N_SHOTS;
 
 /// `MermaidPiece::kind`: 1..=10 son [`Kind`] (proyectiles enemigos).
 pub const P_PUFF: u8 = 32;
 pub const P_EEL: u8 = 33;
-pub const P_EX: u8 = 34;
-pub const P_BOMB: u8 = 35;
-pub const P_BOOM: u8 = 36;
-pub const P_BOMB_EX: u8 = 37;
+/// Bit de `variant` de un pez globo reventado; su `t` cuenta desde que revento.
+pub const PUFF_DYING: u8 = 8;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -34,7 +32,8 @@ pub struct MermaidPiece {
     pub pink: bool,
     /// Destello de golpe.
     pub flash: bool,
-    /// Variante (pez globo A-D, estado de la anguila).
+    /// Dibujo: pez globo A-D (+[`PUFF_DYING`]), anguila `estado | indice << 4`, voz del grito, mitad del abanico,
+    /// pez que salta o tipo de pilar.
     pub variant: u8,
 }
 
@@ -62,16 +61,17 @@ pub struct MermaidView {
     pub turtle_t: f32,
     /// Distancia recorrida por el coral de la cueva.
     pub coral_scroll: f32,
-    pub plane_x: f32,
-    pub plane_y: f32,
-    pub plane_rot: f32,
+    /// Reloj del paso (`queen_act`, `queen_phase`) en curso.
+    pub queen_pt: f32,
+    /// Cuenta atras del paso de disparo de la tortuga.
+    pub turtle_wait: f32,
+    /// Segundos desde que la Medusacabeza se partio en cuerpo, brazos y cabeza.
+    pub body_t: f32,
     /// Segundos de piedra que faltan (<= 0 = libre).
     pub stone: f32,
     pub hp: f32,
     pub max_hp: f32,
     pub hit_flash: f32,
-    /// Sonidos del jugador de este cuadro (`PSFX_*`).
-    pub psfx: u32,
     pub difficulty: u8,
     /// Indice del estado de `LevelProperties` en esta dificultad.
     pub stage: u8,
@@ -87,20 +87,20 @@ pub struct MermaidView {
     pub seahorse_st: u8,
     pub spray_on: bool,
     pub turtle_st: u8,
-    pub turtle_shooting: bool,
-    pub zapping: bool,
-    pub plane_hidden: bool,
-    pub plane_shrunk: bool,
-    pub plane_anim: u8,
+    /// Paso del disparo: 0 andando, 1 esperando el reposo, 2 `Shoot_A`, 3 `Shoot_B`.
+    pub turtle_shooting: u8,
+    /// Bit 0: el rayo petrificante esta encendido; bit 1: ya lo pidio y espera a que acabe la vuelta del reposo.
+    pub zapping: u8,
     pub dead: bool,
     pub n_pieces: u8,
-    pub _pad: [u8; 2],
+    /// Paso dentro del ataque de la sirena (ver `queen_yell`, `queen_summon` y `queen_fish`).
+    pub queen_phase: u8,
+    pub plane: PlaneView,
     pub pieces: [MermaidPiece; MAX_PIECES],
 }
 
 const _: () = assert!(core::mem::size_of::<MermaidPiece>() == 32);
-const _: () = assert!(MAX_PIECES == N_PUFFS + 8 + N_SHOTS + MAX_EX + MAX_BOMBS + MAX_BOOMS + MAX_BEX);
-const _: () = assert!(core::mem::size_of::<MermaidView>() == 124 + MAX_PIECES * 32);
+const _: () = assert!(core::mem::size_of::<MermaidView>() == 640 + MAX_PIECES * 32);
 
 impl MermaidView {
     pub fn of(state: &GameState) -> MermaidView {
@@ -125,14 +125,13 @@ impl MermaidView {
             turtle_y: g.turtle.y,
             turtle_t: g.turtle.t,
             coral_scroll: h.scroll,
-            plane_x: g.rig.plane.motor.x,
-            plane_y: g.rig.plane.motor.y,
-            plane_rot: g.rig.plane.rotation,
+            queen_pt: q.pt,
+            turtle_wait: g.turtle.wait,
+            body_t: h.body_t,
             stone: g.stone.left,
             hp: g.life.hp,
             max_hp: g.life.max_hp,
             hit_flash: state.enemy.hit_flash,
-            psfx: g.rig.psfx,
             difficulty: g.difficulty,
             stage: g.stage,
             queen_act: q.act,
@@ -144,14 +143,12 @@ impl MermaidView {
             seahorse_st: g.sea.st,
             spray_on: g.sea.spray != 0,
             turtle_st: g.turtle.st,
-            turtle_shooting: g.turtle.shooting != 0,
-            zapping: g.zapping(),
-            plane_hidden: state.intro_state == INTRO_STATE_BATTLE && !g.rig.intro_played,
-            plane_shrunk: g.rig.plane.shrunk(),
-            plane_anim: g.rig.plane.anim.state,
+            turtle_shooting: g.turtle.shooting,
+            zapping: g.zapping() as u8 | (m.want as u8) << 1,
             dead: g.life.dead,
             n_pieces: 0,
-            _pad: [0; 2],
+            queen_phase: q.phase,
+            plane: PlaneView::of(&g.rig, state.intro_state == INTRO_STATE_BATTLE && !g.rig.intro_played),
             pieces: [MermaidPiece::default(); MAX_PIECES],
         };
         v.fill(g);
@@ -177,12 +174,18 @@ impl MermaidView {
         for (i, e) in g.eels.iter().enumerate().filter(|(_, e)| e.up()) {
             let (x, y) = g.eel_at(i);
             let mut p = piece(P_EEL, x + EEL_BOX.0, y + EEL_BOX.1, EEL_BOX.2, EEL_BOX.3);
-            (p.t, p.flash, p.variant) = (e.t, e.flash > 0.0, e.st);
+            (p.t, p.flash, p.variant) = (e.t, e.flash > 0.0, e.st | ((i as u8) << 4));
             self.push(p);
         }
         for m in g.puffs.active().iter().filter(|m| m.alive && m.t > 0.0) {
             let mut p = piece(P_PUFF, m.x + 2.0, m.y - 5.0, critters::PUFF_R, critters::PUFF_R);
             (p.t, p.pink, p.flash, p.variant) = (m.t, m.tag == critters::PINK, m.flash > 0.0, m.tag);
+            // suben en vertical: `vx` lleva lo que queda del destello, que vuelve a empezar con cada golpe
+            p.vx = m.flash;
+            if m.hp < 0.0 {
+                // `y0` acumula 300 por segundo desde que revento
+                (p.t, p.variant) = (m.y0 / 300.0, p.variant | PUFF_DYING);
+            }
             self.push(p);
         }
         for s in g.shots.active().iter().filter(|s| s.kind != 0) {
@@ -192,33 +195,13 @@ impl MermaidView {
             };
             let mut p = piece(s.tag, x, y, hw, hh);
             (p.vx, p.vy, p.t, p.pink) = (s.vx, s.vy, s.t, s.kind == 2);
+            if matches!(Kind::from_tag(s.tag), Kind::Yell | Kind::Spread | Kind::Fish | Kind::Dot) {
+                p.variant = s.r as u8;
+            }
             // la bala de cañon guarda la altura en vx: su velocidad real es vertical
             if s.tag == Kind::Cannon as u8 {
                 (p.vx, p.vy) = (0.0, s.vy - 2000.0 * s.t);
             }
-            self.push(p);
-        }
-        let a = &g.rig.arsenal;
-        for e in a.ex.iter().filter(|e| e.active) {
-            let (ox, oy, hw, hh) = e.collider();
-            let mut p = piece(P_EX, e.x + ox, e.y + oy, hw, hh);
-            p.t = e.life;
-            self.push(p);
-        }
-        for b in a.bombs.iter().filter(|b| b.active) {
-            let b_box = crate::plane::projectiles::BOMB_BOX;
-            self.push(piece(P_BOMB, b.x, b.y, b_box.0, b_box.1));
-        }
-        for b in a.booms.iter().filter(|b| b.active) {
-            let r = crate::plane::projectiles::BOOM_RADIUS;
-            let mut p = piece(P_BOOM, b.x, b.y, r, r);
-            p.t = b.t;
-            self.push(p);
-        }
-        for b in a.bex.iter().filter(|b| b.active) {
-            let (x, y, hw, hh, ang) = b.obb();
-            let mut p = piece(P_BOMB_EX, x, y, hw, hh);
-            (p.vx, p.vy) = (crate::math::cosf(ang), crate::math::sinf(ang));
             self.push(p);
         }
     }

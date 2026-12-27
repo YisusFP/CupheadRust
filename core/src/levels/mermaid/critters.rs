@@ -27,6 +27,10 @@ const TURTLE_RISE: f32 = 110.0;
 const TURTLE_INTRO: f32 = 0.483;
 /// Raiz de la bala de cañon respecto del `transform` (traza: (24.85, -108.2) con la tortuga en (-18.15, -270.4)).
 const CANNON_ROOT: (f32, f32) = (43.0, 162.0);
+/// Un caballito o una tortuga muertos flotan 1.5 s y se hunden durante 1.75 s mas.
+const DEAD_FLOAT: f32 = 1.5;
+const DEAD_SINK_T: f32 = 1.75;
+const DEAD_SINK: f32 = 350.0;
 const PUFF_Y0: f32 = -430.0;
 /// Fuera de la pantalla por arriba (collider de radio 40).
 const PUFF_TOP: f32 = 520.0;
@@ -74,6 +78,15 @@ pub struct School {
     pub until_pink: u8,
     pub t: f32,
     pub wait: f32,
+}
+
+/// Hunde a una invocacion muerta hace `t` segundos; `true` cuando ya desaparecio.
+fn sink_dead(y: &mut f32, t: f32, dt: f32) -> bool {
+    if t <= DEAD_FLOAT {
+        return false;
+    }
+    *y -= DEAD_SINK * dt / DEAD_SINK_T;
+    t > DEAD_FLOAT + DEAD_SINK_T
 }
 
 impl MermaidState {
@@ -225,11 +238,8 @@ impl MermaidState {
             }
             _ => {
                 s.spray = 0;
-                if s.t > 1.5 {
-                    s.y -= 350.0 * dt / 1.75;
-                    if s.t > 3.25 {
-                        s.st = OFF;
-                    }
+                if sink_dead(&mut s.y, s.t, dt) {
+                    s.st = OFF;
                 }
             }
         }
@@ -260,11 +270,8 @@ impl MermaidState {
             }
             ACT => self.turtle_pattern(state, transform, dt),
             _ => {
-                if t.t > 1.5 {
-                    t.y -= 350.0 * dt / 1.75;
-                    if t.t > 3.25 {
-                        t.st = OFF;
-                    }
+                if sink_dead(&mut t.y, t.t, dt) {
+                    t.st = OFF;
                 }
             }
         }

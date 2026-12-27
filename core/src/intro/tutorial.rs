@@ -11,21 +11,22 @@ pub(super) fn tutorial_solids(pyramid_alive: bool) -> [SolidBox; 7] {
         SolidBox { x0: 3599.0, x1: 3815.0, y0: -525.0, y1: 202.0 }
     } else {
         // tutorial_plynth_after_pyramid_is_destroyed
-        SolidBox { x0: 3602.0, x1: 3816.0, y0: -403.0, y1: -37.6 }
+        SolidBox { x0: 3602.0, x1: 3816.0, y0: -403.0, y1: -27.6 }
     };
+    // y1 = borde superior de cada collider "ground": LevelPlayerMotor usa el punto de contacto del BoxCast.
     [
-        SolidBox { x0: 956.0, x1: 1198.0, y0: -370.0, y1: -107.0 }, // tutorial_cube_1
-        SolidBox { x0: 1617.0, x1: 1838.0, y0: -440.0, y1: 107.4 }, // tutorial_cylinder_1
-        SolidBox { x0: 2189.0, x1: 2423.0, y0: 166.4, y1: 486.0 },  // Wall_Collider (techo sobre plataforma)
-        plinth,                                                     // Plinth / Pyramid
-        SolidBox { x0: 4785.0, x1: 5016.0, y0: -430.0, y1: 81.4 },  // tutorial_cylinder_2
-        SolidBox { x0: 5006.0, x1: 5248.0, y0: -370.0, y1: -107.0 }, // tutorial_cube_2
-        SolidBox { x0: 6647.0, x1: 6889.0, y0: -370.0, y1: -107.0 }, // tutorial_cube_3
+        SolidBox { x0: 956.0, x1: 1198.0, y0: -370.0, y1: -97.0 }, // tutorial_cube_1
+        SolidBox { x0: 1617.0, x1: 1838.0, y0: -440.0, y1: 119.4 }, // tutorial_cylinder_1
+        SolidBox { x0: 2189.0, x1: 2423.0, y0: 166.4, y1: 486.0 }, // Wall_Collider (techo sobre plataforma)
+        plinth,                                                    // Plinth / Pyramid
+        SolidBox { x0: 4785.0, x1: 5016.0, y0: -430.0, y1: 93.9 }, // tutorial_cylinder_2
+        SolidBox { x0: 5006.0, x1: 5248.0, y0: -370.0, y1: -97.0 }, // tutorial_cube_2
+        SolidBox { x0: 6647.0, x1: 6889.0, y0: -370.0, y1: -97.0 }, // tutorial_cube_3
     ]
 }
 
 pub(super) const TUTORIAL_PLATS: [OneWayPlat; 1] = [
-    OneWayPlat { x0: 1819.0, x1: 2219.0, y: 107.4 }, // Platform_Collider (descendible con Abajo + Z)
+    OneWayPlat { x0: 1819.0, x1: 2219.0, y: 119.4 }, // Platform_Collider (descendible con Abajo + Z)
 ];
 
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
@@ -97,8 +98,8 @@ pub extern "C" fn tutorial_update(
     s.tut_sfx = 0;
 
     // Puerta de salida al final del tutorial (Plaforms/Door en x = 7502)
-    s.prompt_exit = (s.player.x - TUT_DOOR_X).abs() <= 165.0 && (s.player.y - TUT_GROUND_Y).abs() <= 80.0;
-    if s.prompt_exit && s.player.grounded && (interact_pressed || inp.jump_pressed) {
+    s.prompt_exit = within(s.player.x, s.player.y, TUT_DOOR_X, TUT_DOOR_Y, TUT_DOOR_RADIUS);
+    if s.prompt_exit && s.player.grounded && s.player.dash_timer <= 0.0 && (interact_pressed || inp.jump_pressed) {
         s.action = TUT_ACT_EXIT_HOUSE;
         return;
     }
@@ -141,7 +142,7 @@ pub extern "C" fn tutorial_update(
                 b.active = false;
                 dmg_total += BULLET_DAMAGE;
                 s.target_flash = 0.07;
-                s.player.super_meter = (s.player.super_meter + 0.5).min(SUPER_METER_MAX);
+                s.player.super_meter = (s.player.super_meter + METER_PER_DAMAGE * BULLET_DAMAGE).min(SUPER_METER_MAX);
                 spawn_vfx(&mut s.vfx, VFX_PEASHOT_DIE, b.x, b.y, 1);
             }
         }
@@ -176,10 +177,23 @@ pub extern "C" fn tutorial_update(
         }
     }
 
-    let half_view = 640.0 * TUT_CAM_ZOOM;
-    let proj_min_x = (s.cam_x - half_view).max(TUT_MIN_X);
-    let proj_max_x = (s.cam_x + half_view).min(TUT_MAX_X);
+    // Se borran ya fuera de lo que se ve, tambien en los extremos del nivel.
+    let proj_min_x = s.cam_x - TUT_VIEW_HALF_W;
+    let proj_max_x = s.cam_x + TUT_VIEW_HALF_W;
     step_projectiles(&mut s.bullets, &mut s.ex_bullets, dt, proj_min_x, proj_max_x);
+    // CollisionDeath.PlayerProjectileDefault: las balas mueren en Walls/Ceiling/Ground. La plataforma de un sentido
+    // no cuenta y el EX del Peashot atraviesa.
+    // Mientras la piramide vive solo cuenta su pedestal: la caja del motor tambien tapa el blanco.
+    let solids = tutorial_solids(false);
+    for b in &mut s.bullets {
+        if !b.active {
+            continue;
+        }
+        if b.y <= TUT_GROUND_Y || hits_solid(b.x, b.y, &solids) {
+            b.active = false;
+            spawn_vfx(&mut s.vfx, VFX_PEASHOT_DIE, b.x, b.y, 1);
+        }
+    }
 
     // Parry Slap en las 3 esferas encadenadas (TutorialLevelParryNext.cs)
     let parry_cx = s.player.x;

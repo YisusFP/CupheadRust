@@ -1,10 +1,12 @@
 #pragma once
+bool blimp_detail_complete();
 #include <initializer_list>
 #include "../../shared/assets.h"
 
 void warm_page(Sprite);
 void deprioritize_page(Sprite);
 bool queue_page(Sprite,bool);
+bool keep_rows(Sprite,const SpriteFrame&);
 
 // Rebuild the opening set during loading, including after Retry. Keep
 // active pages more recent than the pages needed later in the fight.
@@ -87,7 +89,17 @@ struct FightStream {
         const bool near=s.difficulty!=0 && v.max_hp>0 && v.hp<=.36f*v.max_hp;
         if(near && !v.moon_started){
             extern void live_touch(Sprite);
-            for(int i:{30,32,29,24})live_touch(a.blimp[i]);
+            if(blimp_detail_complete()){
+                // The twelve night layers enter in the frame where the moon appears.
+                static const uint16_t night[]={BBG_SKY_NIGHT,BBG_STARS_NIGHT_0001,BBG_STARS_NIGHT_0003,
+                    BBG_STARS_NIGHT_0002,BBG_LIGHT_HILLS_NIGHT,BBG_DARK_HILLS_NIGHT,BBG_MIST_NIGHT_0001,
+                    BBG_MIST_NIGHT_0002,BBG_CLOUDS_NIGHT_0003,BBG_CLOUDS_NIGHT_0002,BBG_CLOUDS_NIGHT_0001,
+                    BBG_CLOUDS_NIGHT_0004};
+                for(int id:night){
+                    const auto& f=BLIMP_FRAMES[BLIMP_ANIMS[id].start];
+                    if(!keep_rows(a.blimp[f.page],f) && next>=count){add(a.blimp[f.page]);break;}
+                }
+            }else for(int i:{30,32,29,24})live_touch(a.blimp[i]);
         }
 #else
         const bool near=s.difficulty!=0 && v.max_hp>0 && v.hp<=.48f*v.max_hp;
@@ -110,14 +122,18 @@ struct FightStream {
                 // moon animation can stream once the lady leaves the scene.
 #ifdef CUPHEAD_PSP_OPT
                 // Do not restart the morph queue when Moon becomes visible.
-                if(target==2)for(int i:{30,32,29,24,28,23,26})add(a.blimp[i]);
+                if(blimp_detail_complete()){
+                    // Noche, estrellas y ovnis. La luna sale del banco HD.
+                    if(target==2)for(int i:{24,23,28,26,25,27})add(a.blimp[i]);
+                }else if(target==2)for(int i:{30,32,29,24,28,23,26})add(a.blimp[i]);
                 else for(int i:{31,33,34})add(a.blimp[i]);
 #else
                 for(int i:{30,32,29,24,28,23,26,31,33,34})add(a.blimp[i]);
 #endif
                 if(target==3){
                     for(int i=7;i<15;++i)deprioritize_page(a.blimp[i]);
-                    for(int i:{35,38,39,40,27,37,36,25})add(a.blimp[i]);
+                    if(blimp_detail_complete())for(int i:{29,36,35})add(a.blimp[i]);
+                    else for(int i:{35,38,39,40,27,37,36,25})add(a.blimp[i]);
                 }
             }
         }

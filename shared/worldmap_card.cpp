@@ -1,7 +1,9 @@
 #include "worldmap.h"
 #include "atlas_text.h"
+#include "lang.h"
 #include "end_atlas.h"
 #include <algorithm>
+#include <cstring>
 
 // Tarjeta "Difficulty Selection" del original (title_card_* + TitleCards_W1).
 // Medidas tomadas de la captura del juego original: tarjeta 776x568 centrada.
@@ -18,6 +20,48 @@ static void card_blit(SDL_Renderer *r, const Sprite &s, float cx, float cy, floa
 static float cap_height(int font_start)
 {
     return -(float)END_FRAMES[font_start + ('H' - 32)].oy;
+}
+
+// Etiqueta con la fuente del atlas END, que solo trae ASCII. Traducida usa la misma letra en mapa de bits,
+// con las mayusculas a la misma altura.
+static BitmapFontId label_font(int font_start)
+{
+    return font_start == FONT_FELIX_START ? BMF_FELIX_REGULAR : BMF_VOGUE_EXTRABOLD;
+}
+
+static float label_width(const char *english, int font_start, float scale)
+{
+    const char *s = tr(english);
+    if (s == english)
+        return (float)measure_text(s, font_start) * scale;
+    const BitmapFontId id = label_font(font_start);
+    return bmf_measure_line(id, s, s + std::strlen(s), bmf_cap_scale(id, cap_height(font_start) * scale));
+}
+
+// x, baseline: borde izquierdo y linea base.
+static void draw_label(SDL_Renderer *r, const WorldMapAssets &assets, const char *english, int font_start, float x,
+                       float baseline, float scale, SDL_Color col)
+{
+    const char *s = tr(english);
+    if (s == english)
+    {
+        draw_text(r, assets.entry_font_pages, s, font_start, x, baseline, scale, col);
+        return;
+    }
+    const BitmapFontId id = label_font(font_start);
+    bmf_draw_baseline(r, assets.fonts, id, s, x, baseline, cap_height(font_start) * scale, col);
+}
+
+// "CONFIRM (Z)" abajo a la derecha.
+static void draw_confirm_hint(SDL_Renderer *r, const WorldMapAssets &assets, Uint8 a)
+{
+    const SDL_Color white = {245, 245, 245, a};
+    const float sc = 0.42f;
+    card_blit(r, assets.glyph_circle, 1280.0f - 52.0f, 692.0f, 0.5f, a);
+    draw_text(r, assets.entry_font_pages, "Z", FONT_VOGUE_START, 1280.0f - 52.0f,
+              692.0f + cap_height(FONT_VOGUE_START) * 0.36f * 0.5f, 0.36f, SDL_Color{20, 20, 22, a}, true);
+    draw_label(r, assets, "CONFIRM", FONT_VOGUE_START, 1280.0f - 78.0f - label_width("CONFIRM", FONT_VOGUE_START, sc),
+               692.0f + cap_height(FONT_VOGUE_START) * sc * 0.5f, sc, white);
 }
 
 // equip_checklist_selector_0001..0003 (9-slice, frameDelay 0.07s)
@@ -72,7 +116,8 @@ static void draw_platforming_card(SDL_Renderer *r, const WorldMapAssets &assets,
     card_blit_sized(r, assets.card_bg_platforming, bx, by, 527.5f, 387.2f, a);
     const SDL_Color white = {255, 255, 255, a};
     const char *name = entry == MAP_ENTRY_TREE ? "TREETOP\nTROUBLE" : "FOREST\nFOLLIES";
-    bmf_draw_text(r, assets.fonts, BMF_MEMPHIS_MEDIUM, name, bx - 2.4f, by - 96.0f, 57.7f, white, true, 0.85f);
+    bmf_draw_text(r, assets.fonts, BMF_MEMPHIS_MEDIUM, tr(name), bx - 2.4f, by - 96.0f,
+                  tr(name) == name ? 57.7f : bmf_fit(BMF_MEMPHIS_MEDIUM, tr(name), 57.7f, 440.0f), white, true, 0.85f);
     // Coins (ConfirmStartGUI): x -8.1, escala 0.67; alto ajustado a ojo bajo el titulo de dos lineas
     const float sc = 0.67f;
     const float rx = bx - 8.1f, ry = by + 4.0f;
@@ -95,8 +140,8 @@ static void draw_platforming_card(SDL_Renderer *r, const WorldMapAssets &assets,
     }
     // OrangeBox / Text "RUN & GUN" en (0, -93): cursor = tamano del texto + (30, 20)
     const float enter_sz = 31.0f;
-    const char *label = "RUN & GUN";
-    const float ew = bmf_measure_line(BMF_MEMPHIS_MEDIUM, label, label + 9, enter_sz / (float)BMF_DEFS[BMF_MEMPHIS_MEDIUM].size);
+    const char *label = tr("RUN & GUN");
+    const float ew = bmf_measure_line(BMF_MEMPHIS_MEDIUM, label, label + std::strlen(label), enter_sz / (float)BMF_DEFS[BMF_MEMPHIS_MEDIUM].size);
     const float ey = by + 91.4f;
     const float bw = ew + 30.0f, bh = 56.6f;
     draw_selector_box(r, assets, bx - bw * 0.5f, ey - bh * 0.5f, bw, bh, a);
@@ -116,14 +161,7 @@ void worldmap_draw_difficulty_card(SDL_Renderer *r, const WorldMapAssets &assets
     if (entry == MAP_ENTRY_FOREST || entry == MAP_ENTRY_TREE)
     {
         draw_platforming_card(r, assets, entry, t, coins, a);
-        const SDL_Color white = {245, 245, 245, a};
-        const float sc = 0.42f;
-        card_blit(r, assets.glyph_circle, 1280.0f - 52.0f, 692.0f, 0.5f, a);
-        draw_text(r, assets.entry_font_pages, "Z", FONT_VOGUE_START, 1280.0f - 52.0f,
-                  692.0f + cap_height(FONT_VOGUE_START) * 0.36f * 0.5f, 0.36f, SDL_Color{20, 20, 22, a}, true);
-        draw_text(r, assets.entry_font_pages, "CONFIRM", FONT_VOGUE_START,
-                  1280.0f - 78.0f - (float)measure_text("CONFIRM", FONT_VOGUE_START) * sc,
-                  692.0f + cap_height(FONT_VOGUE_START) * sc * 0.5f, sc, white);
+        draw_confirm_hint(r, assets, a);
         return;
     }
 
@@ -139,24 +177,18 @@ void worldmap_draw_difficulty_card(SDL_Renderer *r, const WorldMapAssets &assets
                           : (entry == MAP_ENTRY_DIE_HOUSE) ? "DIE HOUSE"
                                                            : "THE ELDER\nKETTLE";
         const SDL_Color white_txt = {255, 255, 255, a};
-        bmf_draw_text(r, assets.fonts, BMF_MEMPHIS_MEDIUM, title, cx, cy - 39.4f, 44.0f, white_txt, true, 0.85f);
+        bmf_draw_text(r, assets.fonts, BMF_MEMPHIS_MEDIUM, tr(title), cx, cy - 39.4f, 44.0f, white_txt, true, 0.85f);
 
         const float enter_sz = 31.0f;
-        const float ew = bmf_measure_line(BMF_MEMPHIS_MEDIUM, "ENTER", "ENTER" + 5, enter_sz / (float)BMF_DEFS[BMF_MEMPHIS_MEDIUM].size);
+        const char *enter = tr("ENTER");
+        const float ew = bmf_measure_line(BMF_MEMPHIS_MEDIUM, enter, enter + std::strlen(enter), enter_sz / (float)BMF_DEFS[BMF_MEMPHIS_MEDIUM].size);
         const float ey = cy + 61.2f;
         const float bw = std::max(125.5f, ew + 30.0f);
         const float bh = 56.6f;
         draw_selector_box(r, assets, cx - bw * 0.5f, ey - bh * 0.5f, bw, bh, a);
-        bmf_draw_text(r, assets.fonts, BMF_MEMPHIS_MEDIUM, "ENTER", cx, ey - 1.0f, enter_sz, white_txt, true);
+        bmf_draw_text(r, assets.fonts, BMF_MEMPHIS_MEDIUM, enter, cx, ey - 1.0f, enter_sz, white_txt, true);
 
-        const SDL_Color white = {245, 245, 245, a};
-        const float sc = 0.42f;
-        card_blit(r, assets.glyph_circle, 1280.0f - 52.0f, 692.0f, 0.5f, a);
-        draw_text(r, assets.entry_font_pages, "Z", FONT_VOGUE_START, 1280.0f - 52.0f,
-                  692.0f + cap_height(FONT_VOGUE_START) * 0.36f * 0.5f, 0.36f, SDL_Color{20, 20, 22, a}, true);
-        draw_text(r, assets.entry_font_pages, "CONFIRM", FONT_VOGUE_START,
-                  1280.0f - 78.0f - (float)measure_text("CONFIRM", FONT_VOGUE_START) * sc,
-                  692.0f + cap_height(FONT_VOGUE_START) * sc * 0.5f, sc, white);
+        draw_confirm_hint(r, assets, a);
         return;
     }
 
@@ -167,32 +199,40 @@ void worldmap_draw_difficulty_card(SDL_Renderer *r, const WorldMapAssets &assets
                  : (entry == MAP_ENTRY_FLOWER) ? 4
                                                : 0;
     card_blit(r, assets.card_title[ti], cx, top + 28.0f + assets.card_title[ti].h * 0.5f, 1.0f, a);
-    card_blit(r, assets.card_in, cx, top + 112.0f, 1.0f, a);
+    if (!assets.card_title_language) // Los titulos traducidos ya traen su "en".
+        card_blit(r, assets.card_in, cx, top + 112.0f, 1.0f, a);
     card_blit(r, assets.card_legal, cx, top + 485.0f, 1.0f, a);
 
     const SDL_Color cream = {250, 240, 205, a};
     const float s1 = 216.0f / (float)measure_text("Difficulty Selection", FONT_FELIX_START);
-    draw_text(r, assets.entry_font_pages, "Difficulty Selection", FONT_FELIX_START, cx,
-              top + 372.0f + cap_height(FONT_FELIX_START) * s1 * 0.5f, s1, cream, true);
+    draw_label(r, assets, "Difficulty Selection", FONT_FELIX_START,
+               cx - label_width("Difficulty Selection", FONT_FELIX_START, s1) * 0.5f,
+               top + 372.0f + cap_height(FONT_FELIX_START) * s1 * 0.5f, s1, cream);
 
     static const char *NAMES[3] = {"SIMPLE", "REGULAR", "EXPERT"};
     const int n = expert_unlocked ? 3 : 2;
-    const float s2 = 165.0f / (float)measure_text("REGULAR", FONT_VOGUE_START);
+    float s2 = 165.0f / (float)measure_text("REGULAR", FONT_VOGUE_START);
     const float pad = 12.0f, tilde_slot = 54.0f;
+    const float room = 640.0f - tilde_slot * (float)(n - 1) - pad * 2.0f * (float)n;
+    float words = 0.0f;
+    for (int i = 0; i < n; i++)
+        words += label_width(NAMES[i], FONT_VOGUE_START, s2);
+    if (words > room && tr(NAMES[0]) != NAMES[0])
+        s2 *= room / words;
     float total = tilde_slot * (float)(n - 1);
     for (int i = 0; i < n; i++)
-        total += (float)measure_text(NAMES[i], FONT_VOGUE_START) * s2 + pad * 2.0f;
+        total += label_width(NAMES[i], FONT_VOGUE_START, s2) + pad * 2.0f;
     float x = cx - total * 0.5f;
     const float row_y = top + 413.0f;
     const float cap = cap_height(FONT_VOGUE_START) * s2;
     for (int i = 0; i < n; i++)
     {
-        const float w = (float)measure_text(NAMES[i], FONT_VOGUE_START) * s2;
+        const float w = label_width(NAMES[i], FONT_VOGUE_START, s2);
         const bool sel = (i == difficulty);
         if (sel)
             draw_selector_box(r, assets, x, row_y - cap * 0.5f - 8.0f, w + pad * 2.0f, cap + 16.0f, a);
         const SDL_Color col = sel ? SDL_Color{255, 238, 210, a} : SDL_Color{150, 150, 146, a};
-        draw_text(r, assets.entry_font_pages, NAMES[i], FONT_VOGUE_START, x + pad, row_y + cap * 0.5f, s2, col);
+        draw_label(r, assets, NAMES[i], FONT_VOGUE_START, x + pad, row_y + cap * 0.5f, s2, col);
         x += w + pad * 2.0f;
         if (i + 1 < n)
         {
@@ -201,13 +241,5 @@ void worldmap_draw_difficulty_card(SDL_Renderer *r, const WorldMapAssets &assets
         }
     }
 
-    // "CONFIRM (Z)" abajo a la derecha
-    const SDL_Color white = {245, 245, 245, a};
-    const float sc = 0.42f;
-    card_blit(r, assets.glyph_circle, 1280.0f - 52.0f, 692.0f, 0.5f, a);
-    draw_text(r, assets.entry_font_pages, "Z", FONT_VOGUE_START, 1280.0f - 52.0f,
-              692.0f + cap_height(FONT_VOGUE_START) * 0.36f * 0.5f, 0.36f, SDL_Color{20, 20, 22, a}, true);
-    draw_text(r, assets.entry_font_pages, "CONFIRM", FONT_VOGUE_START,
-              1280.0f - 78.0f - (float)measure_text("CONFIRM", FONT_VOGUE_START) * sc,
-              692.0f + cap_height(FONT_VOGUE_START) * sc * 0.5f, sc, white);
+    draw_confirm_hint(r, assets, a);
 }

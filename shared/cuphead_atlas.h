@@ -58,17 +58,17 @@ static const SpriteAnimDef CUPHEAD_ANIMS[ANIM_COUNT] = {
     {  21,  8, 24.0f, true  }, // JUMP
     {  29,  5, 12.0f, true  }, // DUCK
     {  34,  6, 24.0f, false }, // DASH
-    {  40,  3, 18.0f, true  }, // SHOOT_STRAIGHT
-    {  43,  3, 18.0f, true  }, // SHOOT_UP
-    {  46,  3, 18.0f, true  }, // SHOOT_DIAG_UP
+    {  40,  3, 24.0f, false }, // SHOOT_STRAIGHT
+    {  43,  3, 24.0f, false }, // SHOOT_UP
+    {  46,  3, 24.0f, false }, // SHOOT_DIAG_UP
     {  49,  4, 20.0f, false }, // PARRY
     {  53,  6, 18.0f, false }, // HIT
     {  59,  6, 24.0f, true  }, // PEASHOT
     {  65, 16, 24.0f, true  }, // RUN_SHOOT
     {  81, 16, 24.0f, true  }, // RUN_SHOOT_DIAG_UP
-    {  97,  3, 18.0f, true  }, // DUCK_SHOOT
-    { 100,  3, 18.0f, true  }, // SHOOT_DOWN
-    { 103,  3, 18.0f, true  }, // SHOOT_DIAG_DOWN
+    {  97,  3, 24.0f, false }, // DUCK_SHOOT
+    { 100,  3, 24.0f, false }, // SHOOT_DOWN
+    { 103,  3, 24.0f, false }, // SHOOT_DIAG_DOWN
     { 106,  2, 24.0f, false }, // PARRY_FX
     { 108,  1, 24.0f, false }, // PARRY_FX_B
     { 109, 15, 24.0f, false }, // EX_FORWARD

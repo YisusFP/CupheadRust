@@ -74,6 +74,8 @@ pub fn step_plane(state: &mut GameState, input: &InputState, dt: f32) {
         let before = count_ex(&g.arsenal);
         let shot = g.plane.step(&inp, &bounds, &mut rng, &mut meter, &mut g.arsenal, dt);
         let new_ex = count_ex(&g.arsenal) > before;
+        let changed = g.plane.weapons.changed;
+        crate::weapons::loadout::ws(state).plane_changed = changed;
         state.rng = rng;
         state.super_meter = meter;
         (shot, new_ex)

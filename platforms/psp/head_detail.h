@@ -69,7 +69,7 @@ struct HeadDetail {
         current=i;
         next=(local/4+1)*4<anim.count?i+1:(anim.loop?b:(b==32?36:(b==36?38:-1)));
         if((b==0 || b==9) && local<27)ear=b==0?50:51;
-        if(pages[i].tex->slot<0){++miss[id];return nullptr;}
+        if(pages[i].tex->slot<0){++miss[id];poses.late=true;return nullptr;}
         ++hits[id];
         f.page=0; f.x=3+256*(local%2); f.y=3+256*(local/2%2);
         f.w=f.h=250;

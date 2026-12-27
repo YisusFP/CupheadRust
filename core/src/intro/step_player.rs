@@ -17,6 +17,9 @@ pub(super) fn step_platform_player(
     allow_shoot: bool,
 ) {
     const HALF_W: f32 = 24.0;
+    // Mismas ventanas que el motor de los niveles (player/mod.rs).
+    const COYOTE_TIME: f32 = 0.0834;
+    const JUMP_BUFFER_FRAMES: u8 = 9; // INPUT_BUFFER_TIME = 0.134 s: valido 8 cuadros despues de pulsar;
 
     p.sfx_flags = 0;
     p.world_time += dt;
@@ -48,8 +51,16 @@ pub(super) fn step_platform_player(
     if p.parry_timer > 0.0 {
         p.parry_timer = (p.parry_timer - dt).max(0.0);
     }
+    p.jump_buffer = p.jump_buffer.saturating_sub(1);
     if p.grounded {
         p.ex_air_able = true;
+    }
+
+    if p.landing != 0 {
+        p.landing = 0;
+        if p.grounded {
+            settle_on_surface(p, HALF_W, ground_y, solids, plats);
+        }
     }
 
     let prev_x = p.x;
@@ -77,6 +88,7 @@ pub(super) fn step_platform_player(
             p.ex_timer = 0.0;
         }
         resolve_horizontal(p, prev_x, HALF_W, min_x, max_x, solids);
+        follow_sparks(p, vfx, (prev_x, prev_y));
         update_vfx(vfx, dt, false);
         return;
     }
@@ -153,14 +165,18 @@ pub(super) fn step_platform_player(
             p.grounded = false;
         }
         set_anim(p, 4, dt);
+        follow_sparks(p, vfx, (prev_x, prev_y));
         update_vfx(vfx, dt, false);
         return;
     }
 
     // 3. Lock / Duck / Horizontal run
-    p.locked = inp.lock_held && p.grounded;
+    // HandleJumping corre antes que HandleLocked y HandleWalking: en el cuadro del salto ya camina.
+    let jump_trigger = inp.jump_pressed || p.jump_buffer > 0;
+    let jumps_now = p.grounded && jump_trigger;
+    p.locked = inp.lock_held && p.grounded && !jumps_now;
     let prev_ducking = p.ducking;
-    p.ducking = inp.move_y < 0 && !p.locked && p.grounded;
+    p.ducking = inp.move_y < 0 && !p.locked && p.grounded && !jumps_now;
     if !prev_ducking && p.ducking {
         p.duck_trans_timer = 4.0 / 24.0;
     } else if !p.ducking {
@@ -174,23 +190,32 @@ pub(super) fn step_platform_player(
 
     // 4. Descend through one-way platform (Down + Z) OR Jump / Parry
     let on_one_way = p.grounded && is_on_one_way(p.x, p.y, HALF_W, plats);
-    if on_one_way && inp.move_y < 0 && inp.jump_pressed {
+    let coyote = !p.grounded && !p.jump_holding && p.jump_timer < 0.0;
+    if on_one_way && inp.move_y < 0 && jump_trigger {
+        p.jump_buffer = 0;
+        p.jump_timer = 0.0;
+        p.parry_ready = true;
         p.drop_timer = 0.22;
         p.grounded = false;
         p.ducking = false;
         p.jump_holding = false;
-        p.y -= 4.0;
-        p.y_norm = 0.12;
-    } else if p.grounded && inp.jump_pressed {
+        p.y_norm = 0.0;
+    } else if (p.grounded || coyote) && jump_trigger {
+        p.jump_buffer = 0;
         p.sfx_flags |= SFX_JUMP;
         p.grounded = false;
         p.jump_holding = true;
         p.jump_timer = dt;
         p.y_norm = JUMP_POWER;
-    } else if !p.grounded && p.parry_ready && inp.jump_pressed {
+    } else if !p.grounded && !coyote && p.parry_ready && jump_trigger {
+        p.jump_buffer = 0;
         p.parry_ready = false;
         p.parry_timer = PARRY_DURATION;
-        p.jump_holding = false;
+    } else if !p.grounded && !p.parry_ready && inp.jump_pressed {
+        p.jump_buffer = JUMP_BUFFER_FRAMES;
+    }
+    if coyote && !p.jump_holding {
+        p.jump_timer = (p.jump_timer + dt).min(0.0);
     }
 
     if p.jump_holding {
@@ -205,6 +230,8 @@ pub(super) fn step_platform_player(
     // Si camina fuera de una plataforma/caja, empieza a caer
     if p.grounded && !has_support_below(p.x, p.y, HALF_W, ground_y, solids, plats, p.drop_timer > 0.0) {
         p.grounded = false;
+        p.y_norm = 0.0;
+        p.jump_timer = -COYOTE_TIME;
     }
 
     if !p.grounded {
@@ -227,13 +254,13 @@ pub(super) fn step_platform_player(
         }
 
         // Aterrizaje sobre suelo, cajas solidas o plataformas one-way
-        if p.y_norm >= 0.0 {
+        if p.y_norm > 0.0 {
             let mut best_y: Option<f32> = None;
-            if p.y <= ground_y {
+            if p.y < ground_y + LAND_TOLERANCE {
                 best_y = Some(ground_y);
             }
             for sb in solids {
-                if p.x + HALF_W > sb.x0 && p.x - HALF_W < sb.x1 && prev_y >= sb.y1 - 6.0 && p.y <= sb.y1 {
+                if p.x + HALF_W > sb.x0 && p.x - HALF_W < sb.x1 && prev_y >= sb.y1 - 6.0 && p.y < sb.y1 + LAND_TOLERANCE {
                     best_y = Some(match best_y {
                         Some(by) => by.max(sb.y1),
                         None => sb.y1,
@@ -242,7 +269,7 @@ pub(super) fn step_platform_player(
             }
             if p.drop_timer <= 0.0 {
                 for pl in plats {
-                    if p.x + HALF_W > pl.x0 && p.x - HALF_W < pl.x1 && prev_y >= pl.y - 6.0 && p.y <= pl.y {
+                    if p.x + HALF_W > pl.x0 && p.x - HALF_W < pl.x1 && prev_y >= pl.y - 6.0 && p.y < pl.y + LAND_TOLERANCE {
                         best_y = Some(match best_y {
                             Some(by) => by.max(pl.y),
                             None => pl.y,
@@ -268,39 +295,39 @@ pub(super) fn step_platform_player(
         p.aim_y = 0;
     }
 
+    follow_sparks(p, vfx, (prev_x, prev_y));
     p.is_shooting = allow_shoot && inp.shoot_held;
-    if p.is_shooting {
-        fire_peashot(p, bullets, vfx);
-    }
+    let running = inp.move_x != 0 && p.grounded && !p.locked && !p.ducking;
+    let fired = p.is_shooting && fire_peashot(p, bullets, vfx, running);
 
-    // 6. Animacion exacta de Cuphead
+    // 6. Animacion de Cuphead: el mismo gesto de disparo que en las peleas (player/anim.rs)
+    let mut gesture = p.gesture;
+    let (shooting, run_shoot) = gesture.tick(p.is_shooting);
+    let clip = if p.parry_timer <= 0.0 && p.grounded && (p.ducking || p.locked || inp.move_x == 0) {
+        gesture.still((p.anim_id, p.anim_time), (p.ducking, p.locked, p.aim_x, p.aim_y), shooting, fired, dt)
+    } else {
+        gesture.leave();
+        None
+    };
+    p.gesture = gesture;
+    if let Some((id, t)) = clip {
+        (p.anim_id, p.anim_time) = (id, t);
+        update_vfx(vfx, dt, false);
+        return;
+    }
     let new_anim: u8 = if p.parry_timer > 0.0 {
         8
     } else if !p.grounded {
         2
     } else if p.ducking {
-        if p.is_shooting {
-            13
-        } else if p.duck_trans_timer > 0.0 {
-            31
-        } else {
-            3
-        }
+        if p.duck_trans_timer > 0.0 { 31 } else { 3 }
     } else if !p.locked && inp.move_x != 0 {
         if p.turn_timer > 0.0 {
-            if p.is_shooting { 33 } else { 32 }
-        } else if p.is_shooting {
+            if run_shoot { 33 } else { 32 }
+        } else if run_shoot {
             if p.aim_y > 0 { 12 } else { 11 }
         } else {
             1
-        }
-    } else if p.is_shooting {
-        match (p.aim_y.signum(), p.aim_x == 0) {
-            (1, true) => 6,
-            (1, false) => 7,
-            (-1, true) => 14,
-            (-1, false) => 15,
-            _ => 5,
         }
     } else {
         0

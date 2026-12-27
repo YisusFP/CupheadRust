@@ -1,5 +1,8 @@
 # PageBench para PSP-1000
 
+> [!NOTE]
+> **Experimento histórico (18 de diciembre de 2026):** `PageBench` y las tablas de abajo documentan la evaluación aislada del Media Engine (`MIST`). Aunque aceleró la prueba sintética, no mejoró los FPS reales en partida (ver [../../PSP_RENDIMIENTO.md](../../PSP_RENDIMIENTO.md#5-media-engine--una-prueba-rápida-puede-dar-un-juego-igual-de-lento)), por lo que `LIVE_ME=1` quedó como opción experimental solo en `CupheadLive` mientras las ediciones `Casual` y `Dev` adoptaron bancos por franjas `.bnd` en CPU.
+
 Prueba independiente de LZ4. Usa PSPLink y host0 en el PC. No instala el juego.
 Ejecutar desde la raiz del repositorio. Los comandos asumen D:/CupheadProyecto
 con ConsolaPSP, LabME y Unificado como carpetas hermanas. Se requiere Python

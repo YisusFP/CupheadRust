@@ -4,10 +4,10 @@
 constexpr bool can_reuse_pending(unsigned bytes,int fd,bool ready,bool stale){
     return bytes!=0 && fd<0 && !ready && !stale;
 }
-// No speculative work on a frame that already needed a texture or I/O.
-// Leave headroom for the overlay and the GE at the lowest clock.
-constexpr bool allow_prediction(unsigned elapsed,unsigned copy,unsigned io,unsigned misses){
-    return elapsed<5500 && !copy && !io && !misses;
+// Claiming a page is cheap, its rows are decoded later within a time limit.
+// Never stack a prediction on a frame that is already waiting for the card.
+constexpr bool allow_prediction(unsigned elapsed,unsigned io){
+    return elapsed<9000 && !io;
 }
 constexpr unsigned eviction_age(unsigned now,unsigned stamp,unsigned bonus){
     if(!stamp)return ~0u;

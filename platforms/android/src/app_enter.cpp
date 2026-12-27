@@ -94,6 +94,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         house_load_assets(app.renderer, app.house_assets, is_mugman);
         app.house_is_mugman = is_mugman;
         house_init(&app.house_state, s_seed, house_spawn_mode);
+        house_set_talk(&app.house_state, profile_kettle_talk(current_progress(app)));
         music_open_stream(&app.audio, "assets/audio/bgm_house.wav", 0.20f);
     }
     else if (app.mode == MODE_TUTORIAL)

@@ -15,7 +15,7 @@
 //! - las bombas no danan al robot al estrellarse contra el (`bombBossDamage`);
 //! - la variacion de velocidad de cada gema (0.92..1.08) sale de un hash, no del RNG de Unity;
 //! - en Simple el corazon termina la pelea (no hay cabeza voladora).
-use super::boss::BossLife;
+use super::boss::{BossLife, Bursts};
 use super::pool::Pool;
 use super::proj::Proj;
 use super::rand::{rand_int, rand_range};
@@ -41,13 +41,9 @@ use giant::Giant;
 use heli::Heli;
 pub use hits::{apply_damage, circle_hits, hits_player, target_damageable, try_parry, vulnerable};
 use inventor::Inventor;
-#[allow(unused_imports)]
 pub use plane::update as update_bullets;
-#[allow(unused_imports)] // `update.rs` los usara al integrar
 pub use plane::{begin_frame, combat, end_frame, step_plane, step_super_paused, super_paused, sync_shrink_prev};
 use props::{PROPS, Props};
-#[allow(unused_imports)]
-pub use view::RobotPiece;
 pub use view::RobotView;
 
 /// `spawns.playerOne` medido en la traza.
@@ -88,6 +84,8 @@ pub struct RobotState {
     pub(crate) frame: u32,
     /// Cuadros dentro de la etapa actual.
     pub(crate) t: u32,
+    /// Cuadros desde que murio el jefe (0: vivo).
+    pub(crate) dead_t: u32,
     pub(crate) giant: Giant,
     pub(crate) arms: Arms,
     pub(crate) heli: Heli,
@@ -96,6 +94,8 @@ pub struct RobotState {
     pub(crate) bombs: [Bomb; N_BOMBS],
     pub(crate) bots: [Shotbot; N_SHOTBOTS],
     pub(crate) shots: Pool<Proj, N_SHOTS>,
+    /// Explosiones del robot en el K.O. (las de Kahl las pone `BossLife`).
+    bursts: Bursts,
     pub(crate) rig: PlaneRig,
 }
 
@@ -135,6 +135,7 @@ impl RobotState {
             target: 0,
             frame: 0,
             t: 0,
+            dead_t: 0,
             giant: Giant::new(p, rng),
             arms: Arms::default(),
             heli: Heli::default(),
@@ -143,6 +144,7 @@ impl RobotState {
             bombs: [Bomb::default(); N_BOMBS],
             bots: [Shotbot::default(); N_SHOTBOTS],
             shots: Pool::default(),
+            bursts: Bursts::default(),
             rig: PlaneRig::new(PLANE_START.0, PLANE_START.1),
         }
     }
@@ -161,10 +163,7 @@ impl RobotState {
         self.frame += 1;
         self.t += 1;
         match self.stage {
-            GIANT => {
-                self.step_giant(state, center);
-                self.step_arms(state);
-            }
+            GIANT => self.step_giant(state, center),
             FALLING => {
                 if self.t >= FALL_FRAMES {
                     self.start_heli(state);
@@ -173,6 +172,7 @@ impl RobotState {
             HELI => self.step_heli(),
             _ => self.step_inventor(state),
         }
+        self.step_arms(state);
         self.step_foes(center, dt);
     }
 
@@ -180,8 +180,8 @@ impl RobotState {
     pub(crate) fn fall(&mut self) {
         self.enter(FALLING);
         self.giant.laser_on = false;
-        self.arms = Arms::default();
-        self.clear_hazards();
+        self.giant.laser_warn = false;
+        self.arms.leave();
     }
 
     fn clear_hazards(&mut self) {
@@ -233,9 +233,15 @@ pub fn update(state: &mut GameState, dt: f32) {
     let mut g = *game(state);
     if g.life.dead {
         g.t += 1;
+        g.dead_t += 1;
         g.clear_hazards();
-        let (x, y, ..) = g.main_box();
+        // `LevelBossDeathExploder` de la cabeza y del robot gigante, que sigue en la escena
+        let giant = (ROOT_X + g.giant.dx + 30.3, -76.7);
+        let (x, y) = if g.stage == INVENTOR { (g.inv.x + 148.7, g.inv.y - 109.9) } else { giant };
         g.life.tick(state, dt, x, y);
+        if !g.life.ko_finished() {
+            g.bursts.step(state, giant, 149.7, dt);
+        }
     } else {
         state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);
         let (cx, cy, ..) = g.rig.plane.hurtbox();
@@ -266,5 +272,5 @@ pub fn set_plane_health(state: &mut GameState, hp: i32) {
 
 /// Vista para el dibujo (`robot_view`).
 pub fn view(state: &GameState) -> RobotView {
-    view::build(game_ref(state))
+    view::build(state)
 }

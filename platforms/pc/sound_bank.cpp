@@ -5,6 +5,8 @@
 #include "blimp_sfx_table.h"
 #include <cstdio>
 #include "assets.h"
+#include "ffi_core.h"
+#include "isle3_boss_sfx.h"
 static_assert(BLIMP_PLANE_COUNT <= 6, "SoundBank::sfx_blimp_plane: amplia el arreglo de assets.h");
 static_assert(BLIMP_PLAYER_COUNT <= 17, "SoundBank::sfx_blimp_player: amplia el arreglo de assets.h");
 
@@ -27,6 +29,33 @@ static void free_variant_set(SoundClip (&set)[N])
 {
     for (int i = 0; i < N; i++)
         free_wav(&set[i]);
+}
+
+// app_enter ya paro las voces. Conservamos solo el ultimo banco de estos seis jefes.
+void load_isle3_boss_audio(SoundBank &bank, int level)
+{
+    if (level == bank.isle3_sound_level) return;
+    const char *name = nullptr;
+    int count = 0;
+    switch (level)
+    {
+    case LEVEL_PIRATE: name = "pirate"; count = isle3_audio::pirate::ClipCount; break;
+    case LEVEL_MOUSE: name = "mouse"; count = isle3_audio::mouse::ClipCount; break;
+    case LEVEL_ROBOT: name = "robot"; count = isle3_audio::robot::ClipCount; break;
+    case LEVEL_SALLY: name = "sally"; count = isle3_audio::sally::ClipCount; break;
+    case LEVEL_MERMAID: name = "mermaid"; count = isle3_audio::mermaid::ClipCount; break;
+    case LEVEL_TRAIN: name = "train"; count = isle3_audio::train::ClipCount; break;
+    default: return;
+    }
+    if (count > int(sizeof(bank.isle3_boss) / sizeof(SoundClip))) return;
+    free_variant_set(bank.isle3_boss);
+    for (int i = 0; i < count; ++i)
+    {
+        char path[80];
+        std::snprintf(path, sizeof(path), "assets/audio/sfx_%s_%d.wav", name, i);
+        bank.isle3_boss[i] = load_wav(path);
+    }
+    bank.isle3_sound_level = level;
 }
 
 SoundBank load_sound_bank()
@@ -218,9 +247,10 @@ SoundBank load_sound_bank()
     load_variant_set(bank.sfx_bravo, 4, "assets/audio/sfx_bravo_01.wav", "assets/audio/sfx_bravo_%02d.wav", 4);
     load_variant_set(bank.sfx_clown, int(sizeof(bank.sfx_clown)/sizeof(SoundClip)), "assets/audio/sfx_clown_0.wav", "assets/audio/sfx_clown_%d.wav", 1);
     load_variant_set(bank.sfx_baroness, int(sizeof(bank.sfx_baroness)/sizeof(SoundClip)), "assets/audio/sfx_baroness_0.wav", "assets/audio/sfx_baroness_%d.wav", 1);
-    load_variant_set(bank.sfx_grim, 8, "assets/audio/sfx_grim_0.wav", "assets/audio/sfx_grim_%d.wav", 1);
-    load_variant_set(bank.sfx_djimmi, 8, "assets/audio/sfx_djimmi_0.wav", "assets/audio/sfx_djimmi_%d.wav", 1);
-    load_variant_set(bank.sfx_wally, 8, "assets/audio/sfx_wally_0.wav", "assets/audio/sfx_wally_%d.wav", 1);
+    load_variant_set(bank.sfx_bee, int(sizeof(bank.sfx_bee)/sizeof(SoundClip)), "assets/audio/sfx_bee_0.wav", "assets/audio/sfx_bee_%d.wav", 1);
+    load_variant_set(bank.sfx_grim, int(sizeof(bank.sfx_grim)/sizeof(SoundClip)), "assets/audio/sfx_grim_0.wav", "assets/audio/sfx_grim_%d.wav", 1);
+    load_variant_set(bank.sfx_djimmi, int(sizeof(bank.sfx_djimmi)/sizeof(SoundClip)), "assets/audio/sfx_djimmi_0.wav", "assets/audio/sfx_djimmi_%d.wav", 1);
+    load_variant_set(bank.sfx_wally, int(sizeof(bank.sfx_wally)/sizeof(SoundClip)), "assets/audio/sfx_wally_0.wav", "assets/audio/sfx_wally_%d.wav", 1);
     return bank;
 }
 
@@ -229,6 +259,8 @@ void free_sound_bank(SoundBank &bank)
     free_variant_set(bank.sfx_clown);
     free_variant_set(bank.sfx_baroness);
     free_variant_set(bank.sfx_grim);
+    free_variant_set(bank.sfx_bee);
+    free_variant_set(bank.isle3_boss);
     free_variant_set(bank.sfx_djimmi);
     free_variant_set(bank.sfx_wally);
     free_variant_set(bank.sfx_jump);

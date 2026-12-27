@@ -70,7 +70,7 @@ struct SceneDetail {
             if(clip[j].page!=tile.page){request(clip[j]);break;}
         if(k==4)request(scene_INTRO[0]);
         auto& page=pages[tile.page];
-        if(page.tex->slot<0){request(tile);++stats[k].miss;return nullptr;}
+        if(page.tex->slot<0){request(tile);++stats[k].miss;poses.late=true;return nullptr;}
         ++stats[k].hit;
         f.page=0; f.x=tile.x; f.y=tile.y; f.w=tile.w; f.h=tile.h;
         return &page;

@@ -1,5 +1,8 @@
 # Consola de desarrollo de PSP
 
+> [!NOTE]
+> **Nota de vigencia:** El flujo de `CupheadLive.prx` por PSPLink sigue operativo para pruebas por USB, pero varias referencias de este documento (como la ruta antigua `ms0:/PSP/GAME/CupheadRustGU/` frente a `CupheadRustDev`, el selector de 8 niveles previo a Beppi o las notas anteriores a los bancos `.bnd`, `devil_hd.bnd` y el `gu.idx` reducido) reflejan el entorno de laboratorio del 18–20 de diciembre de 2026. Consulta [../PROJECT_STATE.md](../PROJECT_STATE.md) y [../HERRAMIENTAS.md](../HERRAMIENTAS.md).
+
 En Ubuntu con PSPSDK y el core PSP compilado, ejecutar desde platforms/psp
 
     make -j4 LIVE=1 CupheadLive.prx

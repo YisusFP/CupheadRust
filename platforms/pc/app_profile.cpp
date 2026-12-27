@@ -56,7 +56,7 @@ void free_inactive_assets(App &app, AppMode keep)
     }
     bool keep_level = (keep == MODE_LEVEL || keep == MODE_DEVIL || keep == MODE_SLIME || keep == MODE_FROGS || keep == MODE_FLOWER || keep == MODE_BLIMP || keep == MODE_FOREST || keep == MODE_TREE || keep == MODE_MAUSOLEUM || keep == MODE_SHMUP_TUTORIAL || keep == MODE_DICE_GATE || keep == MODE_CUSTOM || keep == MODE_CLOWN || keep == MODE_BARONESS || keep == MODE_DJIMMI || keep == MODE_WALLY || keep == MODE_GRIM || keep == MODE_BEE || keep == MODE_PIRATE || keep == MODE_MOUSE || keep == MODE_ROBOT || keep == MODE_SALLY || keep == MODE_MERMAID || keep == MODE_TRAIN || keep == MODE_CIRCUS || keep == MODE_FUNHOUSE || keep == MODE_MOUNTAIN || keep == MODE_HARBOUR);
     const uint8_t island = isle2_kind(keep);
-    const bool is_isle3_plane = (keep == MODE_ROBOT || keep == MODE_MERMAID);
+    const bool is_isle3_plane = (keep == MODE_MERMAID);
     const bool is_isle3_ground = (keep == MODE_BEE || keep == MODE_PIRATE || keep == MODE_MOUSE || keep == MODE_SALLY || keep == MODE_TRAIN || keep == MODE_CIRCUS || keep == MODE_FUNHOUSE || keep == MODE_MOUNTAIN || keep == MODE_HARBOUR);
     uint8_t want_kind = island ? island : (keep == MODE_DEVIL) ? 2 : (keep == MODE_SLIME) ? 3 : (keep == MODE_FROGS) ? 4 : (keep == MODE_FLOWER) ? 5 : (keep == MODE_BLIMP || keep == MODE_SHMUP_TUTORIAL || is_isle3_plane) ? 6 : (keep == MODE_FOREST) ? 7 : (keep == MODE_TREE) ? 8 : (keep == MODE_LEVEL || keep == MODE_MAUSOLEUM || keep == MODE_DICE_GATE || keep == MODE_CUSTOM || is_isle3_ground) ? 1 : 0;
     if (app.level_assets_loaded && (!keep_level || app.loaded_level_kind != want_kind))

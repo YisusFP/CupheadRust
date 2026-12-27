@@ -19,6 +19,9 @@ const THROW: u16 = 63;
 const LEAVE: u16 = 120;
 const OUT: f32 = 1280.0;
 pub const GUARD_R: f32 = 120.0;
+/// Su `LevelBossDeathExploder`: `offset` y `radius`.
+const BLAST_OFFSET: (f32, f32) = (-45.0, 30.0);
+pub const BLAST_R: f32 = 140.0;
 pub const BOMB_R: f32 = 37.34;
 pub const BIT_R: f32 = 18.0;
 pub const GRUNT_R: f32 = 64.0;
@@ -66,6 +69,11 @@ impl Guard {
     pub fn circle(&self) -> Option<(f32, f32, f32)> {
         let solid = !matches!(self.step, Step::Leave | Step::Fly | Step::Gone);
         solid.then_some((self.x - 9.0 * self.side, self.y + 30.0, GUARD_R))
+    }
+
+    /// Donde estalla mientras se despide.
+    pub fn blast_center(&self) -> Option<(f32, f32)> {
+        (self.step == Step::Leave).then_some((self.x + BLAST_OFFSET.0, self.y + BLAST_OFFSET.1))
     }
 
     fn enter(&mut self, step: Step) {

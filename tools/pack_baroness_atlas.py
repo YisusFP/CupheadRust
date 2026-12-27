@@ -5,6 +5,7 @@ Baronesa). Las tablas que emite al final dicen que clip va en cada parte del cas
 en el orden de los enums de `core/src/levels/baroness/anim.rs`.
 """
 from pack_isle2 import UNITY, Atlas
+from unity_extract import load_sprite
 
 PREFIX = 'anim_level_baroness_'
 a = Atlas('baroness', r'.*(baroness|castle|cupcake|gumball|waffle|candy|jellybean|jawbreak|peppermint)')
@@ -213,6 +214,14 @@ for i, entry in enumerate(LADY):
         clip(f'Lady{i}', 'baroness_' + entry[0], entry[1],
              entry[0] in ('intro_start', 'idle', 'mad_loop', 'to_idle_2', 'transition_2', 'death'))
 clip('Cane', 'baroness_transition_3_top', 'BaronessTopLayer')
+
+# Tarjeta de derrota: la cara segun quien te gano (`BaronessLevel.BossPortrait`), en el orden de `boss_id`; 0 es la
+# Baronesa. 100 pixeles por unidad.
+faces = ['death_card_mugshot_' + x for x in ('baronesshead', 'gumball', 'waffle', 'candycorn', 'cupcake', 'jawbreaker')]
+for name in faces:
+    img, x, _, _, top = load_sprite(name, a.textures, a.sheets, 100)
+    a.images[name] = dict(name=name, img=img, w=img.width, h=img.height, ox=round(x * 100), oy=-round(top * 100))
+a.add('Portrait', faces)
 
 a.extra.append('enum CastlePart { ' + ', '.join(PARTS) + ', PARTS };')
 table('castle_part', [f'C{i}' for i in range(len(CASTLE))], PARTS)

@@ -1,21 +1,26 @@
-// Carga y descarga por fase en QOI para Hilda Berg (blimp_atlas), Cagney Carnation (flower_atlas), Djimmi (djimmi_atlas)
-// y Rumor Honeybottoms (bee_atlas).
+// Carga y descarga por fase en QOI para Hilda Berg (blimp_atlas), Cagney Carnation (flower_atlas), Djimmi (djimmi_atlas),
+// Rumor Honeybottoms (bee_atlas), Werner Werman (mouse_atlas) y Dr. Kahl's Robot (robot_atlas).
 // Mismo esquema que devil_assets.cpp: grupo necesario sincrono, grupo proximo en hilo secundario (LOOKAHEAD = 2),
 // y liberacion inmediata de grupos que ya no aparecen en pantalla.
 #include "assets.h"
 #include "bee_atlas.h"
 #include "bee_bg_atlas.h"
+#include "pirate_art.h"
 #include "train_atlas.h"
 #include "train_bg_atlas.h"
 #include "djimmi_atlas.h"
 #include "jpeg_loop.h"
+#include "mouse_atlas.h"
+#include "mouse_bg_atlas.h"
 #include "qoi_streamer.h"
+#include "robot_atlas.h"
+#include "robot_bg_atlas.h"
 #include <algorithm>
 
 namespace
 {
 QoiStream g_ps(24, true);
-QoiGroupAtlas g_blimp, g_flower, g_djimmi, g_bee, g_bee_bg, g_train, g_train_bg;
+QoiGroupAtlas g_blimp, g_flower, g_djimmi, g_bee, g_bee_bg, g_pirate, g_pirate_bg, g_mouse, g_mouse_bg, g_robot, g_robot_bg, g_train, g_train_bg;
 
 // Como qoi_step_atlas, y si el hilo esta libre empieza el primer grupo esperado que falte.
 void step_group_atlas(SDL_Renderer *r, QoiGroupAtlas &a, const bool *need, const bool *want)
@@ -270,6 +275,47 @@ void djimmi_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
     qoi_stream_pump(g_ps, r);
 }
 
+void robot_assets_reset(Assets &as)
+{
+    if (g_ps.atlas == &g_robot)
+        qoi_stream_stop(g_ps);
+    g_robot = {as.isle2, robot_art::pages, robot_art::GROUPS, robot_art::group_first, robot_art::group_count,
+               robot_art::clip_group, int(sizeof(robot_art::clip_group)), "assets/robot_atlas_%d.qoi", {}};
+    g_robot_bg = {as.isle2_bg, robot_bg::pages, robot_bg::GROUPS, robot_bg::group_first, robot_bg::group_count,
+                  robot_bg::clip_group, int(sizeof(robot_bg::clip_group)), "assets/robot_bg_atlas_%d.qoi", {}};
+}
+
+void robot_assets_initial(SDL_Renderer *r, Assets &as)
+{
+    robot_assets_reset(as);
+    qoi_load_group_sync(g_ps, r, g_robot_bg, robot_bg::Scenery);
+    qoi_load_group_sync(g_ps, r, g_robot, robot_art::Always);
+    qoi_load_group_sync(g_ps, r, g_robot, robot_art::GiantSet);
+}
+
+void robot_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
+{
+    using namespace robot_art;
+    RobotView v;
+    if (state.level_id != LEVEL_ROBOT || !robot_view(&state, &v))
+        return;
+    g_robot.pages = as.isle2;
+
+    bool need[GROUPS] = {}, want[GROUPS] = {};
+    need[Always] = true;
+    // los brazos, los orbes y las balas viven en el grupo del gigante y pueden sobrevivirle
+    need[GiantSet] = v.stage <= ROBOT_FALLING || v.arms;
+    for (int i = 0; i < v.n_pieces; ++i)
+        need[GiantSet] |= v.pieces[i].kind <= ROBOT_TWISTY_SHOT || v.pieces[i].kind == ROBOT_ORB;
+    need[HeliSet] = v.stage == ROBOT_HELI || (v.stage == ROBOT_INVENTOR && v.inventor_step < 2);
+    need[InventorSet] = v.stage == ROBOT_INVENTOR;
+    want[HeliSet] = v.stage == ROBOT_FALLING;
+    want[InventorSet] = v.stage == ROBOT_HELI;
+
+    step_group_atlas(r, g_robot, need, want);
+    qoi_stream_pump(g_ps, r);
+}
+
 void bee_assets_reset(Assets &as)
 {
     if (g_ps.atlas == &g_bee)
@@ -358,5 +404,101 @@ void train_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
         (v.between ? need : want)[BOSS[stage + 1]] = true;
 
     step_group_atlas(r, g_train, need, want);
+    qoi_stream_pump(g_ps, r);
+}
+
+void pirate_assets_reset(Assets &as)
+{
+    if (g_ps.atlas == &g_pirate)
+        qoi_stream_stop(g_ps);
+    g_pirate = {as.isle2, pirate_art::pages, pirate_art::GROUPS, pirate_art::group_first, pirate_art::group_count,
+                pirate_art::clip_group, int(sizeof(pirate_art::clip_group)), "assets/pirate_atlas_%d.qoi", {}};
+    g_pirate_bg = {as.isle2_bg, pirate_bg::pages, pirate_bg::GROUPS, pirate_bg::group_first, pirate_bg::group_count,
+                   pirate_bg::clip_group, int(sizeof(pirate_bg::clip_group)), "assets/pirate_bg_atlas_%d.qoi", {}};
+}
+
+void pirate_assets_initial(SDL_Renderer *r, Assets &as)
+{
+    pirate_assets_reset(as);
+    qoi_load_group_sync(g_ps, r, g_pirate_bg, pirate_bg::Scenery);
+    qoi_load_group_sync(g_ps, r, g_pirate, pirate_art::Deck);
+    qoi_load_group_sync(g_ps, r, g_pirate, pirate_art::Creatures);
+}
+
+void pirate_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
+{
+    using namespace pirate_art;
+    PirateView v;
+    if (state.level_id != LEVEL_PIRATE || !pirate_view(&state, &v))
+        return;
+    g_pirate.pages = as.isle2;
+
+    // los bichos solo salen antes de la transformacion; lo que quede de ellos se ve hasta que se va
+    bool creatures = v.boat_stage == 0 || v.squid_stage != 0 || v.shark_stage != 0 || v.ink > 0.0f;
+    for (const PirateDog &d : v.dogs)
+        creatures = creatures || d.stage != 0;
+    bool need[GROUPS] = {}, want[GROUPS] = {};
+    need[Deck] = true;
+    need[Creatures] = creatures;
+    need[Final] = v.boat_stage != 0;
+    // la fase final se va leyendo en segundo plano cuando queda poca vida; Simple no la tiene
+    want[Final] = state.difficulty != 0 && state.enemy.hp < state.enemy.max_hp * 0.4f;
+
+    step_group_atlas(r, g_pirate, need, want);
+    qoi_stream_pump(g_ps, r);
+}
+
+void mouse_assets_reset(Assets &as)
+{
+    if (g_ps.atlas == &g_mouse)
+        qoi_stream_stop(g_ps);
+    g_mouse = {as.isle2, mouse_art::pages, mouse_art::GROUPS, mouse_art::group_first, mouse_art::group_count,
+               mouse_art::clip_group, int(sizeof(mouse_art::clip_group)), "assets/mouse_atlas_%d.qoi", {}};
+    g_mouse_bg = {as.isle2_bg, mouse_bg::pages, mouse_bg::GROUPS, mouse_bg::group_first, mouse_bg::group_count,
+                  mouse_bg::clip_group, int(sizeof(mouse_bg::clip_group)), "assets/mouse_bg_atlas_%d.qoi", {}};
+}
+
+void mouse_assets_initial(SDL_Renderer *r, Assets &as)
+{
+    mouse_assets_reset(as);
+    qoi_load_group_sync(g_ps, r, g_mouse_bg, mouse_bg::Scenery);
+    qoi_load_group_sync(g_ps, r, g_mouse, mouse_art::Always);
+    qoi_load_group_sync(g_ps, r, g_mouse, mouse_art::CanSet);
+}
+
+void mouse_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
+{
+    using namespace mouse_art;
+    MouseView v;
+    if (state.level_id != LEVEL_MOUSE || !mouse_view(&state, &v))
+        return;
+    g_mouse.pages = as.isle2;
+
+    // `Stage`: 0 lata, 1 revienta, 2 lata rota, 3 la van a comer, 4 gato (entra en 300 cuadros)
+    const bool entering = v.stage == 4 && !v.dead && v.cat_t < 302;
+    bool need[GROUPS] = {}, want[GROUPS] = {};
+    need[Always] = true;
+    need[CanSet] = v.stage <= 1;
+    need[BrokenSet] = v.stage == 2 || v.stage == 3 || (entering && v.cat_t < 125);
+    need[EntranceSet] = entering && v.cat_t >= 90;
+    need[CatSet] = v.stage == 4 && v.cat_t >= 112;
+    for (int i = 0; i < v.n_sprites; ++i)
+    {
+        const MouseSprite &s = v.sprites[i];
+        if (s.kind == MOUSE_SAW) need[BrokenSet] = true;
+        else if (s.kind == MOUSE_CHERRY || s.kind == MOUSE_CATAPULT_BALL || (s.kind == MOUSE_FX && s.state == 1))
+            need[CanSet] = true;
+        else if (s.kind == MOUSE_GHOST || s.kind == MOUSE_GHOST_BALL || s.kind == MOUSE_DEBRIS ||
+                 (s.kind == MOUSE_FX && s.state >= 3))
+            need[CatSet] = true;
+    }
+
+    // lo siguiente se va leyendo en segundo plano; en Simple no hay gato
+    const float left = v.max_hp > 0 ? v.hp / v.max_hp : 1;
+    want[BrokenSet] = v.stage <= 2;
+    want[EntranceSet] = v.thresholds[1] > 0 && v.stage >= 2 && (v.stage < 4 || entering) && left < v.thresholds[1] + .15f;
+    want[CatSet] = v.stage >= 3;
+
+    step_group_atlas(r, g_mouse, need, want);
     qoi_stream_pump(g_ps, r);
 }

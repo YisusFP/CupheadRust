@@ -9,6 +9,7 @@ hueco del dibujo y se guardan sus franjas, que render_djimmi_masks.h rellena por
 """
 import numpy as np
 from PIL import Image
+from unity_extract import load_sprite
 from pack_isle2 import Atlas
 
 a = Atlas('djimmi', r'genie|.*genie_|orb_bullet|marionette_spark|blimp_enemy_bullet|ch_schmup|shmup_|schmup_puff|'
@@ -211,4 +212,11 @@ rgba = np.array(shade['img'].convert('RGBA'))
 rgba[..., :3] = rgba[..., :3].astype(np.uint16) * rgba[..., 3:] // 255
 a.images['sombra'] = dict(shade, name='sombra', img=Image.fromarray(rgba))
 a.add('Shade', ['sombra'])
+# Tarjeta de derrota: una cara por fase, en el orden de FlyingGenieLevel.BossPortrait (shared/render_djimmi_card.h).
+# Aqui son 100 px por unidad.
+faces = ['death_card_mugshot_' + x for x in ('genie1', 'geniepillar', 'geniecasket', 'marionette', 'genie3')]
+for name in faces:
+    img, x, _, _, top = load_sprite(name, a.textures, a.sheets, 100)
+    a.images[name] = dict(name=name, img=img, w=img.width, h=img.height, ox=round(x * 100), oy=-round(top * 100))
+a.add('Portrait', faces)
 a.emit(True)

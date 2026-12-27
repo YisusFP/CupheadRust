@@ -5,6 +5,16 @@
 #include "forest_atlas.h"
 #include "slime_rays.h"
 #include <cmath>
+#ifdef CUPHEAD_PSP_OPT
+// platforms/psp/occlusion.h: el decorado se anota y se recorta antes de dibujar nada.
+bool gu_layers_begin();
+void gu_layers_mark(int id);
+bool gu_layers_solve();
+void gu_layers_draw(int id);
+bool gu_bake_open(int count);
+void gu_bake_begin(int id);
+void gu_bake_end();
+#endif
 
 namespace
 {
@@ -151,6 +161,36 @@ void draw_decor(SDL_Renderer *r, const Assets &a, const ForestView &v, const For
 
 } // namespace
 
+#ifdef CUPHEAD_PSP_OPT
+// Al cargar el nivel: deja calculado el recorte de las piezas giradas (occlusion.h).
+void bake_forest_decor(SDL_Renderer *r, const Assets &assets)
+{
+    const auto fixed = [](const ForestDecor &d) {
+        return d.rot != 0.0f && d.mover < 0 && std::fabs(1.0f - d.spx) > 0.01f && std::fabs(1.0f - d.spy) > 0.01f;
+    };
+    int count = 0;
+    for (const ForestDecor &d : FOREST_DECOR)
+        count += fixed(d);
+    if (!gu_bake_open(count))
+        return;
+    static const ForestView none = {};
+    g_cam_zoom = FOREST_ZOOM;
+    for (int i = 0; i < FOREST_DECOR_COUNT; ++i)
+    {
+        const ForestDecor &d = FOREST_DECOR[i];
+        if (!fixed(d))
+            continue;
+        g_cam_x = d.x / (1.0f - d.spx); // la pieza queda en el centro de la pantalla
+        g_cam_y = d.y / (1.0f - d.spy);
+        gu_bake_begin(i);
+        draw_decor(r, assets, none, d);
+        gu_bake_end();
+    }
+    g_cam_zoom = 1.0f;
+    g_cam_x = g_cam_y = 0.0f;
+}
+#endif
+
 void draw_forest_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
 {
     ForestView v;
@@ -194,13 +234,31 @@ void draw_forest_world(SDL_Renderer *r, const GameState &state, const Assets &as
         }
     sort_forest_draws(g_en, g_en_n);
     g_en_i = 0;
+#ifdef CUPHEAD_PSP_OPT
+    bool layered = gu_layers_begin();
+    if (layered)
+    {
+        for (int i = 0; i < FOREST_DECOR_COUNT; ++i)
+        {
+            if (g_cam_x < decorRange[i].lo || g_cam_x > decorRange[i].hi) continue;
+            gu_layers_mark(i);
+            draw_decor(r, assets, v, FOREST_DECOR[i]);
+        }
+        layered = gu_layers_solve();
+    }
+#endif
     for (int i = 0; i < FOREST_DECOR_FRONT; ++i)
     {
 #ifdef CUPHEAD_PSP_OPT
         if (g_cam_x < decorRange[i].lo || g_cam_x > decorRange[i].hi) continue;
 #endif
         draw_enemies_before(r, assets, FOREST_DECOR[i].layer, FOREST_DECOR[i].order);
-        draw_decor(r, assets, v, FOREST_DECOR[i]);
+#ifdef CUPHEAD_PSP_OPT
+        if (layered)
+            gu_layers_draw(i);
+        else
+#endif
+            draw_decor(r, assets, v, FOREST_DECOR[i]);
     }
     draw_enemies_before(r, assets, PLAYER_LAYER, 0);
 
@@ -235,7 +293,12 @@ void draw_forest_world(SDL_Renderer *r, const GameState &state, const Assets &as
         if (g_cam_x < decorRange[i].lo || g_cam_x > decorRange[i].hi) continue;
 #endif
         draw_enemies_before(r, assets, FOREST_DECOR[i].layer, FOREST_DECOR[i].order);
-        draw_decor(r, assets, v, FOREST_DECOR[i]);
+#ifdef CUPHEAD_PSP_OPT
+        if (layered)
+            gu_layers_draw(i);
+        else
+#endif
+            draw_decor(r, assets, v, FOREST_DECOR[i]);
     }
     draw_enemies_before(r, assets, 255, 0x7fff);
 }

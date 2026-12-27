@@ -83,8 +83,13 @@ impl BeeState {
         if self.boss_parts().iter().all(Option::is_none) {
             return;
         }
+        // solo el policia estalla al cambiar de fase (la reina no tiene `LevelBossDeathExploder` hasta el K.O.)
+        let guarding = self.life.phase == 0;
         match self.life.hit(state, dmg) {
-            DamageOutcome::PhaseChanged(_) => state.sfx_flags |= SFX_BOSS_EXPLO,
+            DamageOutcome::PhaseChanged(_) if guarding => {
+                state.sfx_flags |= SFX_BOSS_EXPLO;
+                self.bursts.start();
+            }
             DamageOutcome::Knockout => {
                 state.sfx_flags |= SFX_BOSS_EXPLO;
                 self.clear_shots();

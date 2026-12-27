@@ -164,6 +164,11 @@ pub fn preroll_intro(state: &mut GameState, frames: u32) {
     }
 }
 
+/// Los avisos de sonido duran un solo game_update, tambien si el motor esta en pausa.
+pub fn clear_sfx(state: &mut GameState) {
+    game(state).sfx = 0;
+}
+
 pub fn update(state: &mut GameState, dt: f32) {
     let (py, _, _) = player_hurtbox(state.y, state.grounded, state.ducking, state.dash_timer > 0.0);
     let px = state.x;
