@@ -45,19 +45,36 @@ bool save_layout(const Layout& data){
         io_report("verificar_temp","buttons.tmp",errno);
         return false;
     }
-    if(read_layout("buttons.dat",check)){
-        if((remove("buttons.bak") && read_layout("buttons.bak",check)) || rename("buttons.dat","buttons.bak")){
+    const bool has_main=read_layout("buttons.dat",check);
+    bool moved_old=false;
+    if(has_main){
+        if(read_layout("buttons.bak",check)){
+            remove("buttons.old");
+            if(rename("buttons.bak","buttons.old")!=0){
+                io_report("respaldo_previo","buttons.old",errno);
+                return psp_overwrite_file("buttons.tmp","buttons.dat");
+            }
+            moved_old=true;
+        }
+        if(rename("buttons.dat","buttons.bak")!=0){
             io_report("respaldo_ctrl","buttons.bak",errno);
+            if(moved_old && rename("buttons.old","buttons.bak")!=0)
+                io_report("restaurar_bak","buttons.bak",errno);
             return psp_overwrite_file("buttons.tmp","buttons.dat");
         }
     }else{
         remove("buttons.dat");
     }
-    if(rename("buttons.tmp","buttons.dat")){
+    if(rename("buttons.tmp","buttons.dat")!=0){
         io_report("renombrar_ctrl","buttons.dat",errno);
-        rename("buttons.bak","buttons.dat");
+        if(has_main){
+            if(rename("buttons.bak","buttons.dat")!=0) io_report("restaurar_ctrl","buttons.dat",errno);
+            if(moved_old && rename("buttons.old","buttons.bak")!=0)
+                io_report("restaurar_bak","buttons.bak",errno);
+        }
         return psp_overwrite_file("buttons.tmp","buttons.dat");
     }
+    if(moved_old) remove("buttons.old");
     return true;
 }
 

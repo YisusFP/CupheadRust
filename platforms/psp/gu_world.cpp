@@ -220,7 +220,7 @@ static FightStream fight_stream;
 void gu_fight_retry(bool plane){fight_stream.reset(art,plane);}
 void open_stage_bank(const char* path);
 bool stage_in_ram();
-static SDL_Texture rays[5];
+static SDL_Texture rays[6];
 extern bool psp_full_fonts;
 static bool mugman;
 void hud_trial_character(bool);
@@ -518,8 +518,9 @@ void gu_level(uint8_t id) {
         open_stage_bank("assets/forest.lz4");
         group(art.forest,"forest");
         group(art.forest_en,"forest_en");
-        for(int k:{15,16,17}) warm_page(art.forest[k]);
         for(auto s:art.forest)warm_page(s);
+        art.slime_bg[1]=load_sprite(&renderer,"assets/slime_bg_atlas_1.gu");
+        warm_page(art.slime_bg[1]);
         warm_far_scenery();
 #ifdef CUPHEAD_PSP_OPT
         // First wave can already need these five sheets at x=615..811.
@@ -530,8 +531,9 @@ void gu_level(uint8_t id) {
         open_stage_bank("assets/tree.lz4");
         group(art.tree,"tree");
         group(art.tree_en,"tree_en");
-        for(int k:{9,13,15,12}) warm_page(art.tree[k]);
         for(auto s:art.tree)warm_page(s);
+        art.slime_bg[1]=load_sprite(&renderer,"assets/slime_bg_atlas_1.gu");
+        warm_page(art.slime_bg[1]);
         warm_far_scenery();
         tree_window_load(art.tree);
 #ifdef CUPHEAD_PSP_OPT
@@ -597,10 +599,11 @@ void gu_level(uint8_t id) {
 
 // Reutiliza las mascaras del bosque. El GE modula el alfa sin recrear texturas por cuadro.
 SDL_Texture* slime_ray_texture(SDL_Renderer*,int light,float time) {
-    if(light<1 || light>5) return nullptr;
-    static constexpr float opacity[]={.759f,.866f,.478f,.516f,.903f};
+    if(light<1 || light>6) return nullptr;
+    static constexpr float opacity[]={.759f,.866f,.478f,.516f,.903f,1.0f};
     int i=light-1;
-    const auto& f=SLIME_BG_FRAMES[SLIME_BG_ANIMS[LIGHT_RAY_MASK_A+(i==4?3:i)].start];
+    const int anim=(i==5)?LIGHT_RAY_MASK_A:(LIGHT_RAY_MASK_A+(i==4?3:i));
+    const auto& f=SLIME_BG_FRAMES[SLIME_BG_ANIMS[anim].start];
     auto* base=art.slime_bg[f.page].tex;
     if(!base) return nullptr;
     auto& ray=rays[i];

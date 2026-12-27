@@ -351,6 +351,16 @@ static void update_win_tickers(EndScreenState &end, AudioEngine &audio, const So
             return;
         }
         // Ya termino de contar: pausa de talliesDelay (0.50s) antes de pasar a la siguiente fila
+        if (end.win_step == 1 && end.time_loop_active)
+        {
+            if (audio.dev)
+                SDL_LockAudioDevice(audio.dev);
+            audio_stop_clip(&audio, &bank.sfx_win_time_loop);
+            audio_play_sfx_unlocked(&audio, &bank.sfx_win_time_end, 0.65f);
+            if (audio.dev)
+                SDL_UnlockAudioDevice(audio.dev);
+            end.time_loop_active = false;
+        }
         const float row_delay = (tgt == 0) ? 0.18f : 0.50f;
         if (end.step_t >= row_delay || (skip && end.step_t >= 0.05f))
         {
@@ -657,9 +667,18 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
             q1 = "\"I'm very smashing...";
             q2 = "even in grave situations!\"";
         }
-        breaks[0] = 0.24f;
-        if (state.difficulty != 0) { breaks[1] = 0.69f; break_count = 2; }
-        else                       { break_count = 1; }
+        if (state.difficulty == 0)
+        {
+            breaks[0] = 0.20f; breaks[1] = 0.44f; break_count = 2;
+        }
+        else if (state.difficulty == 2)
+        {
+            breaks[0] = 0.24f; breaks[1] = 0.64f; break_count = 2;
+        }
+        else
+        {
+            breaks[0] = 0.24f; breaks[1] = 0.69f; break_count = 2;
+        }
     }
     else if (state.level_id == LEVEL_FROGS)
     {
@@ -682,9 +701,18 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
             q1 = "\"You went for broke and";
             q2 = "now you're croaked!\"";
         }
-        breaks[0] = 0.24f;
-        if (state.difficulty != 0) { breaks[1] = 0.66f; break_count = 2; }
-        else                       { break_count = 1; }
+        if (state.difficulty == 0)
+        {
+            breaks[0] = 0.39f; break_count = 1;
+        }
+        else if (state.difficulty == 2)
+        {
+            breaks[0] = 0.26f; breaks[1] = 0.65f; break_count = 2;
+        }
+        else
+        {
+            breaks[0] = 0.24f; breaks[1] = 0.66f; break_count = 2;
+        }
     }
     else if (state.level_id == LEVEL_FLOWER)
     {
@@ -701,9 +729,18 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
             q1 = "\"Extreme pollination";
             q2 = "and total domination!\"";
         }
-        breaks[0] = 0.11f; breaks[1] = 0.32f;
-        if (state.difficulty != 0) { breaks[2] = 0.54f; break_count = 3; }
-        else                       { break_count = 2; }
+        if (state.difficulty == 0)
+        {
+            breaks[0] = 0.10f; breaks[1] = 0.35f; breaks[2] = 0.60f; break_count = 3;
+        }
+        else if (state.difficulty == 2)
+        {
+            breaks[0] = 0.27f; breaks[1] = 0.54f; break_count = 2;
+        }
+        else
+        {
+            breaks[0] = 0.11f; breaks[1] = 0.32f; breaks[2] = 0.54f; break_count = 3;
+        }
     }
     else if (state.level_id == LEVEL_FOREST)
     {

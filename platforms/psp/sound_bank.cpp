@@ -63,6 +63,8 @@ SoundBank load_sound_bank(bool veggies, int bravo) {
     } else {
         bank.sfx_win_voice = load_wav("assets/audio/sfx_ko_voice.wav");
         bank.sfx_defeat_sting = load_wav("assets/audio/sfx_defeat_sting.wav");
+        load_variant_set(bank.sfx_vinyl_scratch, 2, "assets/audio/sfx_vinyl_scratch_01.wav",
+                         "assets/audio/sfx_vinyl_scratch_%02d.wav", 2);
     }
     return bank;
 }
@@ -102,4 +104,5 @@ void free_sound_bank(SoundBank &bank) {
     free_wav(&bank.sfx_boss_explo);
     free_wav(&bank.sfx_win_voice);
     free_wav(&bank.sfx_defeat_sting);
+    free_variant_set(bank.sfx_vinyl_scratch);
 }

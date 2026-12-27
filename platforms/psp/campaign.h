@@ -12,6 +12,7 @@ void campaign_stop();
 void campaign_overlay(const GameState&);
 bool show_results();
 void release_results();
+const char* campaign_fight_music(int choice, const char* fallback);
 enum { FRONT_WAIT=-1, FRONT_QUIT=-2, FRONT_QUICK=-3 };
 enum { PLAY_ON, RETRY, EXIT_MAP, EXIT_TITLE, PAUSED, RESUMED, QUIT_NOW };
 int pause_step(const GameState&,bool menu,bool quick,unsigned edge,unsigned char lx,unsigned char ly);

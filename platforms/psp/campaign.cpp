@@ -119,10 +119,9 @@ bool load_island_profile(MenuState& menu, ProfileProgress& progress) {
     recovering_invalid=false;
     const auto main=read_profile_checked(menu,progress,"isla1.dat");
     if(main==ProfileRead::Complete) return true;
-    if(main==ProfileRead::Unreadable) return false;
     const auto back=read_profile_checked(menu,progress,"isla1.bak");
     if(back==ProfileRead::Complete){
-        recovering_invalid=main==ProfileRead::Invalid;
+        recovering_invalid=main!=ProfileRead::Missing;
         return true;
     }
     return main==ProfileRead::Missing && back==ProfileRead::Missing;
@@ -196,24 +195,46 @@ int isle_commit(const char*temp,const char*path) {
     // Preserve the known-good backup until a new primary has been committed.
     if(profile_blocked) return -1;
     const char*bak=recovering_invalid?"isla1.bad":"isla1.bak";
-    bool replace=exists(path);
+    const char*old="isla1.old";
+    const bool replace=exists(path);
+    bool moved_old=false;
     if(replace){
-        if((exists(bak) && remove(bak)) || rename(path,bak)){
+        if(exists(bak)){
+            if(exists(old)) remove(old);
+            if(rename(bak,old)!=0){
+                io_report("respaldo_previo",old,errno);
+                if(!psp_overwrite_file(temp,path)) return -1;
+                recovering_invalid=false;
+                return 0;
+            }
+            moved_old=true;
+        }
+        if(rename(path,bak)!=0){
             io_report("respaldo",bak,errno);
+            if(moved_old && rename(old,bak)!=0) io_report("restaurar_bak",bak,errno);
             if(!psp_overwrite_file(temp,path)) return -1;
             recovering_invalid=false;
             return 0;
         }
     }
     if(rename(temp,path)==0) {
+        if(moved_old) remove(old);
         recovering_invalid=false;
         return 0;
     }
     io_report("cambiar nombre",path,errno);
-    if(replace) rename(bak,path);
+    if(replace){
+        if(rename(bak,path)!=0) io_report("restaurar",path,errno);
+        if(moved_old && rename(old,bak)!=0) io_report("restaurar_bak",bak,errno);
+    }
     if(!psp_overwrite_file(temp,path)) return -1;
     recovering_invalid=false;
     return 0;
+}
+const char* campaign_fight_music(int choice, const char* fallback){
+    if(choice==10 && !island.quick && (island.slot().map_flags&MAP_FLAG_KING_DICE_GONE))
+        return "dicegate_empty";
+    return fallback;
 }
 bool Island::store(){
     // The shop ABI is u8. Keep pickup flags independent of the wallet.
@@ -421,6 +442,7 @@ static int title_step(const MenuInput& mi,unsigned edge){
     const int n=m.slot_cursor;
     const auto old=m.slots[n];
     const auto prev=i.progress.slots[n];
+    const uint8_t old_master=m.master_vol, old_music=m.music_vol, old_sfx=m.sfx_vol, old_lang=m.language;
     trace_first("menu input");
     port_title_input(mi,edge);
     trace_first("menu updated");
@@ -433,10 +455,15 @@ static int title_step(const MenuInput& mi,unsigned edge){
         i.progress.slots[n]={};
         if(!i.store()){m.slots[n]=old; i.progress.slots[n]=prev;}
     }
-    if(m.action==MENU_ACT_APPLY_OPTIONS) i.store();
+    if(m.action==MENU_ACT_APPLY_OPTIONS && !i.store()){
+        m.master_vol=old_master; m.music_vol=old_music; m.sfx_vol=old_sfx; m.language=old_lang;
+        apply_menu_volume();
+        lang_set(m.language);
+    }
     if(m.action==MENU_ACT_START_NEW_GAME || m.action==MENU_ACT_CONTINUE_GAME){
+        const uint8_t prev_active=i.active;
         i.active=m.active_slot;
-        if(i.active>=3) {i.active=0;return FRONT_WAIT;}
+        if(i.active>=3) {i.active=prev_active;return FRONT_WAIT;}
         bool fresh=m.action==MENU_ACT_START_NEW_GAME;
         if(fresh) i.slot()={};
 #ifdef CUPHEAD_PSP_DEV
@@ -444,7 +471,7 @@ static int title_step(const MenuInput& mi,unsigned edge){
         i.slot().coins=255;
 #endif
         if(!i.store()){
-            m.slots[n]=old;i.progress.slots[n]=prev;
+            m.slots[n]=old;i.progress.slots[n]=prev;i.active=prev_active;
             m.pselect_phase=PSEL_ACTIVE;m.pselect_timer=0;
             return FRONT_WAIT;
         }

@@ -169,6 +169,22 @@ static void draw_bottom_prompts(SDL_Renderer*r,const BitmapFontBank& fonts,uint8
         code = code.replace('mkdir("build", 0755);', '').replace('getpid()', '1')
         code = code.replace('std::snprintf(temp, sizeof(temp), "%s.%lu.tmp", profile_path, process_id);',
                             'std::snprintf(temp, sizeof(temp), "isla1.tmp"); (void)process_id;')
+        code = code.replace(
+            '    const bool closed = std::fclose(file) == 0;\n    if (written && closed)',
+            '    const bool closed = std::fclose(file) == 0;\n'
+            '    bool verified = false;\n'
+            '    if (written && closed) {\n'
+            '        if (FILE *chk = std::fopen(temp, "rb")) {\n'
+            '            uint8_t check[sizeof(bytes) + 1];\n'
+            '            const size_t got = std::fread(check, 1, sizeof(check), chk);\n'
+            '            const bool ok_read = !std::ferror(chk);\n'
+            '            const bool ok_close = std::fclose(chk) == 0;\n'
+            '            verified = ok_read && ok_close && got == sizeof(bytes) && std::memcmp(check, bytes, sizeof(bytes)) == 0;\n'
+            '        }\n'
+            '    }\n'
+            '    if (verified)'
+        )
+        code = code.replace('#include <cerrno>', '#include <cerrno>\n#include <cstring>')
         code = code.replace("std::rename(temp, profile_path)", "isle_commit(temp, profile_path)")
     if name == "equip_menu_render.cpp":
         # Position the card directly on the GU framebuffer.
@@ -182,11 +198,15 @@ static void draw_bottom_prompts(SDL_Renderer*r,const BitmapFontBank& fonts,uint8
         if name in ("worldmap_entry.cpp","worldmap_card.cpp","house_tutorial.cpp"):
             code=code.replace('"Z"', '"X"')
         if name == "shop_scene.cpp":
-            code=code.replace("ESC / X / Z: EXIT","O  EXIT").replace("LEFT/RIGHT: BROWSE   Z: BUY   ESC / X: EXIT","LEFT/RIGHT  BROWSE    X  BUY    O  EXIT")
+            code=code.replace("ESC / X / Z: EXIT","O / TRIANGLE  EXIT").replace("LEFT/RIGHT: BROWSE   Z: BUY   ESC / X: EXIT","LEFT/RIGHT  BROWSE    X  BUY    O / TRIANGLE  EXIT")
         # Avisos de teclado de PC con el boton de PSP. recetas/textos traduce estas mismas frases.
-        for old,new in {"worldmap.cpp":[("Z : CONFIRM","X  CONFIRM")],
-                "render_end.cpp":[("SHIFT : EQUIP",""),("PRESS Z TO CONTINUE","PRESS X TO CONTINUE")],
-                "render_shmup_tutorial.cpp":[("Z: EXIT","X: EXIT"),(" (TAB)","")],
+        for old,new in {"worldmap.cpp":[("Z : CONFIRM","X  CONFIRM"),("Press TAB in plane levels","Press L in plane levels")],
+                "render_end.cpp":[('            const SDL_Color sh = {18, 14, 12, 200};\n'
+                                   '            const SDL_Color eq = {235, 224, 198, 230};\n'
+                                   '            bmf_draw_text_right(r, g_win_fonts, BMF_MEMPHIS_MEDIUM, tr("SHIFT : EQUIP"), 1247.0f, 687.0f, 22.0f, sh);\n'
+                                   '            bmf_draw_text_right(r, g_win_fonts, BMF_MEMPHIS_MEDIUM, tr("SHIFT : EQUIP"), 1246.0f, 686.0f, 22.0f, eq);\n',""),
+                                  ("PRESS Z TO CONTINUE","PRESS X TO CONTINUE")],
+                "render_shmup_tutorial.cpp":[("Z: EXIT","X: EXIT"),(" (TAB)"," (L)")],
                 "render_dice_gate.cpp":[('"Z: ','"X: '),('"Z (','"X (')]}.get(name,[]):
             assert old in code,(name,old)
             code=code.replace(old,new)

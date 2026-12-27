@@ -157,7 +157,7 @@ void draw_boss(SDL_Renderer *r, const BlimpAtlas &a, const BlimpAtlas &x, const 
         draw_gemini();
 }
 
-void draw_moon(SDL_Renderer *r, const BlimpAtlas &a, const BlimpAtlas &x, const BlimpView &v)
+void draw_moon(SDL_Renderer *r, const BlimpAtlas &a, const BlimpAtlas &x, const BlimpView &v, uint8_t diff)
 {
     if (!v.moon_started)
         return;
@@ -167,7 +167,7 @@ void draw_moon(SDL_Renderer *r, const BlimpAtlas &a, const BlimpAtlas &x, const 
     blimp_draw_anim(r, x, BLX_BASE_C_BOTTOM + v.moon_anim, v.moon_t, v.moon_x, v.moon_y, false, 0.0, 255, flash);
     blimp_draw_anim(r, a, BL_BASE_BM + v.moon_anim, v.moon_t, v.moon_x, v.moon_y, false, 0.0, 255, flash);
     blimp_draw_anim(r, a, BL_BASE_BM_L1 + v.moon_l1, v.moon_l1_t, v.moon_x, v.moon_y);
-    draw_blimp_ufos(r, a, v);
+    draw_blimp_ufos(r, a, v, diff == 2 ? 0.65f : 0.5f);
 }
 
 void draw_plane(SDL_Renderer *r, const GameState &state, const BlimpAtlas &a, const BlimpAtlas &x,
@@ -334,7 +334,7 @@ void draw_blimp_world(SDL_Renderer *r, const GameState &state, const Assets &ass
         SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
     }
     draw_boss(r, atlas, extra, v);
-    draw_moon(r, atlas, extra, v);
+    draw_moon(r, atlas, extra, v, state.difficulty);
     // Explosiones de K.O. (VFX_BOSS_EXPLO) generadas por knockout()
     for (int i = 0; i < MAX_VFX; i++)
     {

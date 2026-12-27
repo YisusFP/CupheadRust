@@ -205,12 +205,15 @@ int campaign_result(GameState&s,unsigned edge){
         if(confirm)dice_gate_confirm(&s);
         DiceGateView v={};
         dice_gate_tick_audio(*i.audio,s,.75f);
-        if(dice_gate_view(&s,&v)&&v.action!=DICE_ACT_NONE){
+        if(dice_gate_view(&s,&v)){
             auto&p=i.slot();
-            if(v.visited)p.map_flags|=MAP_FLAG_DIE_HOUSE_VISITED;
-            if(v.king_dice_gone){p.map_flags|=MAP_FLAG_KING_DICE_GONE;p.die_house_cleared=true;}
-            i.remember();
-            return EXIT_MAP;
+            bool dirty=false;
+            if(v.visited && !(p.map_flags&MAP_FLAG_DIE_HOUSE_VISITED)){p.map_flags|=MAP_FLAG_DIE_HOUSE_VISITED;dirty=true;}
+            if(v.king_dice_gone && (!(p.map_flags&MAP_FLAG_KING_DICE_GONE) || !p.die_house_cleared)){
+                p.map_flags|=MAP_FLAG_KING_DICE_GONE;p.die_house_cleared=true;dirty=true;
+            }
+            if(dirty || v.action!=DICE_ACT_NONE)i.remember();
+            if(v.action!=DICE_ACT_NONE)return EXIT_MAP;
         }
     }else if(s.level_id==LEVEL_SHMUP_TUTORIAL){
         if(confirm)shmup_tutorial_confirm(&s);

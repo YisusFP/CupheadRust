@@ -40,9 +40,12 @@ void talk(uint8_t id){
         speaker="CANTEEN HUGHES";
         lines=p.shmup_tut_cleared?CANTEEN_W1_POST:CANTEEN_W1_PRE;
         pages=p.shmup_tut_cleared?7:2;
-        p.map_flags|=MAP_FLAG_CANTEEN_SPOKEN;
-        p.plane_bomb_unlocked=true;
-        i.remember();
+        if(p.shmup_tut_cleared && !(p.map_flags&MAP_FLAG_CANTEEN_SPOKEN)){
+            const auto prev=p;
+            p.map_flags|=MAP_FLAG_CANTEEN_SPOKEN;
+            i.remember();
+            if(i.save_error) p=prev;
+        }
         break;
     case MAP_NPC_FISHGIRL:
         speaker="ANGEL";lines=p.mausoleum1_cleared?ANGEL_W1_POST:ANGEL_W1_PRE;
@@ -130,9 +133,15 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
     auto&a=*i.audio;
     if(i.scene==Shop){
         if(shop_scene_update(shop,m,step,a,gear,.85f)){
+            const auto prev=p;
+            const auto prev_shop=shop.shop;
             p.coins=shop.shop.coins;p.owned_weapons=shop.shop.owned_weapons;
             p.owned_charms=shop.shop.owned_charms;
             i.remember();
+            if(i.save_error){
+                p=prev;
+                shop.shop=prev_shop;
+            }
         }
         if(shop.exit_requested
 #ifdef CUPHEAD_PSP_DEV
@@ -147,12 +156,16 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
     }
     if(worldmap_step_unlock_anim(i.obs,i.map,a,art,step))return FRONT_WAIT;
     if(equip.open){
-        MenuInput e=m;
-        if(edge&PSP_CTRL_TRIANGLE)e.back=true;
-        if(equip_menu_update(equip,e,step,a,gear,.85f)==EQUIP_ACT_WEAPONS_CHANGED){
+        if(equip_menu_update(equip,m,step,a,gear,.85f)==EQUIP_ACT_WEAPONS_CHANGED){
+            const auto prev=p;
             slot_set_shots(p,equip.shot_a,equip.shot_b);
             p.equipped_super=equip.super_art;p.equipped_charm=equip.charm;
             i.remember();
+            if(i.save_error){
+                p=prev;
+                equip.shot_a=p.shot_a;equip.shot_b=slot_shot_b(p);
+                equip.super_art=p.equipped_super;equip.charm=p.equipped_charm;
+            }
         }
         return FRONT_WAIT;
     }
@@ -160,9 +173,18 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
         if(m.back)npc=0;
         else if(m.confirm && ++page>=pages){
             if(npc==MAP_NPC_APPLE && !(p.map_flags&MAP_FLAG_MAC_COIN)){
+                const auto prev=p;
                 p.map_flags|=MAP_FLAG_MAC_COIN;p.coins+=3;
                 i.remember();
-                worldmap_notif_start(note,MAP_NOTIF_THREE_COINS);
+                if(i.save_error) p=prev;
+                else worldmap_notif_start(note,MAP_NOTIF_THREE_COINS);
+            }else if(npc==MAP_NPC_CANTEEN && p.shmup_tut_cleared && !p.plane_bomb_unlocked){
+                const auto prev=p;
+                p.map_flags|=MAP_FLAG_CANTEEN_SPOKEN;
+                p.plane_bomb_unlocked=true;
+                i.remember();
+                if(i.save_error) p=prev;
+                else worldmap_notif_start(note,MAP_NOTIF_CANTEEN);
             }
             npc=0;
         }
@@ -182,7 +204,7 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
     }
 #ifdef CUPHEAD_PSP_DEV
     // En Casual se sale desde la pausa.
-    if(edge&PSP_CTRL_SELECT){i.remember();if(!i.save_error)i.enter(Title,1);return FRONT_WAIT;}
+    if(edge&PSP_CTRL_SELECT){i.remember();i.enter(Title,1);return FRONT_WAIT;}
 #endif
     if(edge&PSP_CTRL_TRIANGLE){
         preload(gear.atlas);
@@ -194,8 +216,10 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
     isle_step(&i.map,&move,step,profile_isle1_unlocked_gates(p));
     worldmap_play_step_sfx(a,art,i.map);
     if(!(p.map_flags&MAP_FLAG_HIDDEN_COIN)&&map_at_hidden_coin(&i.map)){
+        const auto prev=p;
         p.map_flags|=MAP_FLAG_HIDDEN_COIN;++p.coins;i.remember();
-        worldmap_notif_start(note,MAP_NOTIF_COIN);
+        if(i.save_error) p=prev;
+        else worldmap_notif_start(note,MAP_NOTIF_COIN);
     }else if(m.confirm){
         uint8_t e=map_entry_at(&i.map);
         if(!e) talk(map_npc_at(&i.map));

@@ -60,8 +60,9 @@ int pause_step(const GameState& state,bool menu,bool quick,unsigned edge,unsigne
             art.ui_official=load_sprite(&i.r,"assets/title_menu/menu_ui_official.png",SDL_BLENDMODE_BLEND);
         if(!art.fonts.tex[BMF_VOGUE_EXTRABOLD].tex)
             bmf_load(&i.r,art.fonts,BMF_VOGUE_EXTRABOLD);
-        menu_open_pause(&m,i.scene==Tutorial || (!menu && state.level_id!=LEVEL_DICE_GATE),
-                        !quick && i.scene!=World);
+        const bool allow_map = !quick && i.scene!=World
+            && !((i.scene==House || i.scene==Tutorial) && !kettle_intro_done(i.slot()));
+        menu_open_pause(&m,i.scene==Tutorial || (!menu && state.level_id!=LEVEL_DICE_GATE), allow_map);
     }else{
         MenuInput input={
             !!(edge&PSP_CTRL_UP) || (y<0 && last_y>=0),
@@ -83,9 +84,11 @@ int pause_step(const GameState& state,bool menu,bool quick,unsigned edge,unsigne
     if(menu)campaign_draw_scene();
     else gu_draw(state);
     title_menu_render_overlay(&i.r,m,art,false);
+#ifdef CUPHEAD_PSP_DEV
     if(m.screen==MENU_SCREEN_PAUSE)
         bmf_draw_text(&i.r,art.fonts,BMF_VOGUE_EXTRABOLD,m.language?"L + R + START   AJUSTES PSP":"L + R + START   PSP SETTINGS",
                       640,610,31,SDL_Color{255,241,205,255});
+#endif
     extern void hud_pause_frame(bool);
     hud_pause_frame(!menu && m.screen==MENU_SCREEN_PAUSE);
     static char notice[64];

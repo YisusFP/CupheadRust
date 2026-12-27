@@ -103,6 +103,11 @@ void draw_shmup_tutorial_world(SDL_Renderer *r, const GameState &state, const As
     {
         draw_sprite_frame(r, g_stut_atlas, STUT_FRAMES[STUT_SHMUP_TUTORIAL_EXIT], ex, ey, false, sv.in_exit != 0);
     }
+    else
+    {
+        bmf_draw_text(r, g_shmup_fonts, BMF_VOGUE_EXTRABOLD, tr("EXIT"), ex, ey, 26.0f,
+                      sv.in_exit ? SDL_Color{255, 240, 150, 255} : SDL_Color{230, 242, 255, 225}, true);
+    }
     if (sv.in_exit)
     {
         bmf_draw_text(r, g_shmup_fonts, BMF_VOGUE_EXTRABOLD, tr("Z: EXIT"), ex, ey - 38.0f, 20.0f,

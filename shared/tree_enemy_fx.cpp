@@ -125,7 +125,7 @@ uint32_t tree_enemies_tick(const GameState &state, uint32_t *loops)
                     o.t = 0.0f;
                 }
             }
-            // LevelBossDeathExploder: una explosion cada STEADY_DELAY (0.3 s) en un punto del circulo de radio 100
+            // LevelBossDeathExploder: una explosion cada STEADY_DELAY (0.3 s) en un punto del circulo de radio 200
             if (st == TEN_DRAGONFLY_DEATH - TEN_DRAGONFLY_BASE)
             {
                 o.t -= DT;
@@ -205,12 +205,12 @@ uint32_t tree_enemies_tick(const GameState &state, uint32_t *loops)
         }
         else if (kind == TREE_EK_BEETLE && on_cam)
             explode(false, o.x, o.y); // Die(): explosion.Create(position)
-        else if (kind == TREE_EK_LOG)
+        else if (kind == TREE_EK_LOG && on_cam)
         {
             // KillLog: piezas, Logstacker_Explode_FX en el centro del collider y "level_platform_logface_death"
             sfx |= 1u << TREE_SFX_LOG_DEATH;
             spawn_pieces((o.anim >> 4) & 7, o.x, o.y);
-            if (on_cam && ((o.anim >> 4) & 7) != 4)
+            if (((o.anim >> 4) & 7) != 4)
                 spawn_fx(TEN_LOG_EXPLODE_BASE, o.cx, o.cy, false, false, false);
         }
         o.seen = false;

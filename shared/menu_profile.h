@@ -4,7 +4,7 @@
 struct SlotProgress
 {
     bool root_pack_cleared;
-    uint8_t best_root_pack_grade; // 0 unknown, 1..12 D- through A+
+    uint8_t best_root_pack_grade; // 0 unknown, 1..13 D- through S (14 = P in Run & Gun)
     bool slime_cleared;
     uint8_t best_slime_grade;
     // MapData.playerOnePosition (en centesimas de unidad de mapa); valid=false -> posicion inicial

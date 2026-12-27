@@ -135,14 +135,24 @@ void dice_gate_tick_audio(AudioEngine &audio, const GameState &state, float sfx_
     }
 
     if (dv.dlg_open && (!g_prev_dlg_open || dv.dlg_page != g_prev_dlg_page))
+    {
+        if (audio.dev)
+            SDL_LockAudioDevice(audio.dev);
         audio_play_sfx_unlocked(&audio, &g_dice_audio.talk_sfx, 0.72f * sfx_vol);
+        if (audio.dev)
+            SDL_UnlockAudioDevice(audio.dev);
+    }
     g_prev_dlg_open = dv.dlg_open;
     g_prev_dlg_page = dv.dlg_page;
 
     if (dv.king_dice_exiting && !g_prev_exiting)
     {
+        if (audio.dev)
+            SDL_LockAudioDevice(audio.dev);
         audio_play_sfx_unlocked(&audio, &g_dice_audio.exit_sfx, 0.85f * sfx_vol);
         audio_play_sfx_unlocked(&audio, &g_dice_audio.laugh_sfx, 0.75f * sfx_vol);
+        if (audio.dev)
+            SDL_UnlockAudioDevice(audio.dev);
     }
     g_prev_exiting = dv.king_dice_exiting;
 }
@@ -169,7 +179,7 @@ void draw_dice_gate_world(SDL_Renderer *r, const GameState &state, const Assets 
         draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_DIE_HOUSE_WORLD1_BG], org_x, org_y, false, false);
         const float scroll_b = std::fmod(state.world_time * 9.0f, 1293.0f);
         draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_DIE_HOUSE_CLOUDS_B],
-                          org_x - scroll_b, org_y, false, false);
+                          org_x - scroll_b * g_cam_zoom, org_y, false, false);
         draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_DIE_HOUSE_CLOUDS_B],
                           org_x + 1293.0f * g_cam_zoom - scroll_b * g_cam_zoom, org_y, false, false);
         const float scroll_a = std::fmod(state.world_time * 16.0f, 1280.0f);

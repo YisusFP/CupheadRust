@@ -17,6 +17,8 @@ void worldmap_draw_entry_prompt(SDL_Renderer *r, const MapState &ms, const World
     last_ticks = now;
     if (dt > 0.1f)
         dt = 0.1f;
+    if (ms.world_time < 0.05f)
+        open_t = 0.0f;
 
     const bool in_range = map_entry_at(&ms) != 0 || map_npc_at(&ms) != 0;
     open_t += (in_range ? dt : -dt) / 0.3f;

@@ -106,7 +106,7 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
     if (state.level_id != LEVEL_VEGGIES) flags &= 0x3f9bu;
     const auto shots=weapon_tick(state,bank);
 
-    bool crying = (state.level_id == LEVEL_VEGGIES && state.enemy.alive && state.enemy.phase == 1 && state.enemy.anim_id == 1);
+    bool crying = (state.level_id == LEVEL_VEGGIES && state.hp > 0 && state.enemy.alive && state.enemy.phase == 1 && state.enemy.anim_id == 1);
     if (prev_cry && !crying) {
         audio_lock(&audio);
         audio_stop_clip(&audio, &bank.sfx_onion_crying);
@@ -137,7 +137,7 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
     if (flags & (1 << 14)) play_clip(audio, bank.sfx_potato_ground, 0.70f);
     if (flags & (1 << 15)) play_variant(audio, bank.sfx_potato_worm, 2, 0.80f);
     if (flags & (1 << 16)) play_clip(audio, bank.sfx_onion_rise, 0.80f);
-    if (flags & (1 << 17)) play_clip(audio, bank.sfx_onion_crying, 0.65f);
+    if (flags & (1 << 17)) audio_play_sfx_unlocked(&audio, &bank.sfx_onion_crying, 0.65f, true);
     if (flags & (1 << 18)) play_variant(audio, bank.sfx_onion_teardrop, 6, 0.45f);
     if (flags & (1 << 19)) play_clip(audio, bank.sfx_onion_die, 0.70f);
     if (flags & (1 << 20)) play_clip(audio, bank.sfx_onion_bashful, 0.70f);
@@ -432,6 +432,8 @@ int main(int argc,char* argv[]) {
         if(action==QUIT_NOW)break;
         if(action==PAUSED || action==RESUMED){
             previous_loop=nullptr;
+            prev_cry=false;
+            if(action==RESUMED)silence_fight_loops(engine);
             weapon_pending=false;
             accumulator=0;
             last=sceKernelGetSystemTimeLow();
@@ -545,7 +547,6 @@ int main(int argc,char* argv[]) {
             LoadingScreen loading(menu);
             weapon_pending=false;
             audio_stop_sfx(&engine);
-            const bool restart_music=show_results();
             release_results();
             unsigned seed=sceKernelGetSystemTimeLow()|1u;
 #ifdef CUPHEAD_LIVE
@@ -589,7 +590,7 @@ int main(int argc,char* argv[]) {
             }
             if(!menu)gu_boss_retry(state.level_id);
             if(state.level_id==LEVEL_DEVIL)music_prepare_devil(&engine);
-            if(menu || hell || restart_music) music(fights[choice].music);
+            music(campaign_fight_music(choice,fights[choice].music));
             menu=false;
             hell=false;
             previous_loop=nullptr;

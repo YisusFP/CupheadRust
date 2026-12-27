@@ -534,7 +534,14 @@ void music_reopen_after_sleep(AudioEngine *eng) {
     MusicStream &m = eng->music;
     audio_lock(eng);
     const bool was_active = m.active;
-    const uint32_t saved_pos = m.file_pos;
+    const int cb = m.cur_buf.load(std::memory_order_relaxed);
+    uint32_t unread_samples = 0;
+    if (m.buf_ready[cb].load(std::memory_order_relaxed) && m.buf_samples[cb] > m.cur_pos)
+        unread_samples += m.buf_samples[cb] - m.cur_pos;
+    if (m.buf_ready[cb ^ 1].load(std::memory_order_relaxed))
+        unread_samples += m.buf_samples[cb ^ 1];
+    const uint32_t unread_bytes = unread_samples * sizeof(int16_t);
+    const uint32_t saved_pos = m.data_bytes ? ((m.file_pos + m.data_bytes - (unread_bytes % m.data_bytes)) % m.data_bytes) : 0;
     m.active = false;
     m.buf_ready[0].store(false, std::memory_order_relaxed);
     m.buf_ready[1].store(false, std::memory_order_relaxed);

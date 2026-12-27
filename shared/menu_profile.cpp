@@ -117,6 +117,8 @@ ProfileRead read_profile_file(MenuState &ms, ProfileProgress &progress, const ch
     for (int i = 0; i < 3; ++i)
     {
         const uint8_t *slot = bytes + i * 4;
+        if (strict && (slot[0] > 1 || slot[1] > 1))
+            return ProfileRead::Invalid;
         ms.slots[i] = {slot[0] == 1, slot[1] == 1, slot[2], slot[3]};
         if (!ms.slots[i].used)
             continue;

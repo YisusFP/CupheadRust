@@ -150,6 +150,16 @@ void reset_fight_audio() {
     siren={};
 }
 
+void silence_fight_loops(AudioEngine& a) {
+    if(!loops && !plane_fight.on && !plane_fight.firing && !plane_fight.ticking) return;
+    audio_lock(&a);
+    for(int i=0;i<most;++i)
+        if(samples[i].data) audio_stop_clip(&a,&samples[i]);
+    audio_unlock(&a);
+    loops=0;
+    plane_fight.on=plane_fight.firing=plane_fight.ticking=false;
+}
+
 // Llamar siempre despues de detener las voces del combate.
 void close_fight_audio() {
     free(data);
@@ -205,6 +215,7 @@ uint32_t forest_enemies_tick(const GameState&);
 uint32_t tree_enemies_tick(const GameState&,uint32_t*);
 uint32_t circus_fx_tick(const GameState&,uint32_t&); // shared/circus_fx.cpp: bits de circus_sfx_table.h
 void tick_fight_audio(AudioEngine& a,const GameState& state) {
+    if(state.hp<=0){silence_fight_loops(a);return;}
     uint64_t events=0, next=0, cut=0; // cut: tomas sueltas que se callan antes de acabar
     switch(state.level_id) {
     case LEVEL_FOREST:

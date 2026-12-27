@@ -1382,7 +1382,7 @@ void game_log_start(const char* argv0){
 }
 void game_log_scene(int scene, bool mug){
     logScene=scene; logMug=mug;
-    if(scene!=4) logLevel=-1; // Outside Playing, clear fight level id.
+    if(scene!=6) logLevel=-1; // Outside Playing, clear fight level id.
     write_state_file();
 }
 void game_log_level(int level, bool mug){

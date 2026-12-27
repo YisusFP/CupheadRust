@@ -36,6 +36,7 @@ struct SoundBank {
     SoundClip sfx_boss_explo;
     SoundClip sfx_win_voice;
     SoundClip sfx_defeat_sting;
+    SoundClip sfx_vinyl_scratch[2];
 };
 
 SoundBank load_sound_bank(bool veggies, int bravo);

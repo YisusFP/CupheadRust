@@ -39,4 +39,4 @@ void blimp_draw_chain(SDL_Renderer *r, const BlimpAtlas &a, int intro, int loop,
 // render_blimp_objects.cpp
 void draw_blimp_objects(SDL_Renderer *r, const BlimpAtlas &atlas, const BlimpAtlas &extra, const BlimpView &v,
                         float now);
-void draw_blimp_ufos(SDL_Renderer *r, const BlimpAtlas &atlas, const BlimpView &v);
+void draw_blimp_ufos(SDL_Renderer *r, const BlimpAtlas &atlas, const BlimpView &v, float beam_dur = 0.5f);

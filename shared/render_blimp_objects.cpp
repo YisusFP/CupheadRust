@@ -130,7 +130,7 @@ void draw_blimp_objects(SDL_Renderer *r, const BlimpAtlas &atlas, const BlimpAtl
 // OVNIs (FlyingBlimpLevelUFO): capa Move siempre animada; el hijo Beam esta 360 px por debajo (igual que su
 // collider, UFO_BEAM). ActivateBeam: StartBeam -> Warning (UFOWarningBeamDuration 0.3 s), Continue ->
 // Beam_Start + Beam (beamDuration 0.5 s) y End -> Beam_End (0.333 s).
-void draw_blimp_ufos(SDL_Renderer *r, const BlimpAtlas &atlas, const BlimpView &v)
+void draw_blimp_ufos(SDL_Renderer *r, const BlimpAtlas &atlas, const BlimpView &v, float beam_dur)
 {
     for (int i = 0; i < BLIMP_MAX_UFO; i++)
     {
@@ -148,8 +148,8 @@ void draw_blimp_ufos(SDL_Renderer *r, const BlimpAtlas &atlas, const BlimpView &
         }
         else if (u.age > 0.0f)
         {
-            // age = tiempo que le queda al aviso + rayo (0.3 + 0.5 s)
-            const float elapsed = 0.8f - u.age;
+            // age = tiempo que le queda al aviso + rayo (0.3 + beam_dur)
+            const float elapsed = (0.3f + beam_dur) - u.age;
             const int warn = base + (a ? 1 : 4);
             const int start = base + (a ? 2 : 1);
             const int loop = base + (a ? 3 : 2);
