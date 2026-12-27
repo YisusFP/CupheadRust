@@ -2414,8 +2414,23 @@ struct CircusEnemyView
 };
 static_assert(sizeof(CircusEnemyView) == 8 + 40 * CIRCUS_EN_MAX, "FFI CircusEnemyView size mismatch");
 
-// --- Funhouse Frazzle (core/src/levels/funhouse/view.rs) ---
-constexpr size_t FUNHOUSE_EN_MAX = 96;
+// --- Funhouse Frazzle (core/src/levels/funhouse/view.rs y pieces.rs) ---
+constexpr size_t FUNHOUSE_MAX_PIECES = 128;
+// `act` de cada tipo esta explicado en pieces.rs, y los de FH_FX en enemies/fx.rs.
+enum FunhouseKind : uint8_t
+{
+    FH_SWITCH = 1, FH_COIN, FH_DUCK, FH_CAR, FH_ROCKET, FH_JACK, FH_BOX, FH_BOX_EYE, FH_BOX_HEAD, FH_BOX_HAT, FH_BOX_SHOT,
+    FH_CANNON, FH_CANNON_FACE, FH_STAR, FH_TUBA, FH_TUBA_FX, FH_NOTE, FH_WALL, FH_WALL_EYE, FH_WALL_HORN, FH_WALL_SIGN,
+    FH_TONGUE, FH_KISS, FH_FX
+};
+struct FunhousePiece
+{
+    float x, y, t;     // transform en mundo y segundos en ese estado del Animator
+    float sx, sy, rot; // escala con signo y grados antihorarios
+    uint8_t kind, act, var, lit;
+    uint16_t id, _pad; // `id` no cambia mientras sea el mismo objeto
+};
+static_assert(sizeof(FunhousePiece) == 32, "FFI FunhousePiece size mismatch");
 struct FunhouseView
 {
     float cam_x, cam_y, down_y;
@@ -2425,9 +2440,9 @@ static_assert(sizeof(FunhouseView) == 20, "FFI FunhouseView size mismatch");
 struct FunhouseEnemyView
 {
     uint32_t count, sfx;
-    ForestEnemySprite items[FUNHOUSE_EN_MAX];
+    FunhousePiece items[FUNHOUSE_MAX_PIECES];
 };
-static_assert(sizeof(FunhouseEnemyView) == 8 + 40 * FUNHOUSE_EN_MAX, "FFI FunhouseEnemyView size mismatch");
+static_assert(sizeof(FunhouseEnemyView) == 8 + 32 * FUNHOUSE_MAX_PIECES, "FFI FunhouseEnemyView size mismatch");
 
 // --- Rugged Ridge (core/src/levels/mountain/view.rs) ---
 constexpr size_t MOUNTAIN_MOVERS = 10;

@@ -38,7 +38,7 @@
 | --mermaid | Cala Maria (Isla 3, avion) |
 | --train | Phantom Express (Isla 3, cajas de colores) |
 | --circus | Funfair Fever (Run & Gun 2_1, sprites, efectos y sonido) |
-| --funhouse | Funhouse Frazzle (Run & Gun 2_2, gravedad invertida, cajas/colliders reales) |
+| --funhouse | Funhouse Frazzle (Run & Gun 2_2, gravedad invertida, sprites en PC) |
 | --mountain | Rugged Ridge (Run & Gun 3_2, sprites, efectos y sonido) |
 | --harbour | Perilous Piers (Run & Gun 3_1, cajas/colliders reales) |
 
@@ -260,10 +260,13 @@ Capa base (logica en Rust, sin render todavia). Sin Golden Master aun: la refere
 - [funhouse/scene_gen.rs](core/src/levels/funhouse/scene_gen.rs) GENERADO por [../tools/gen_funhouse_scene.py](tools/gen_funhouse_scene.py) desde `scene_level_platforming_2_2F` (colliders con transform completo, suelos moviles, switches de gravedad, monedas, salida).
 - [funhouse/game.rs](core/src/levels/funhouse/game.rs) estado del nivel (`Funhouse`/`Terrain`), camara Path con autoScroll, monedas, salida, pacifista y switches.
 - [funhouse/motor.rs](core/src/levels/funhouse/motor.rs) LevelPlayerMotor con `before_player`/`after_player`: gravedad invertida en marco reflejado, MovingFloor y bloqueos de las bocas.
-- [funhouse/gravity.rs](core/src/levels/funhouse/gravity.rs) PlatformingLevelReverseGravitySwitch: salto de 114 px y reflejo de balas y VFX nuevos.
+- [funhouse/gravity.rs](core/src/levels/funhouse/gravity.rs) PlatformingLevelReverseGravitySwitch: salto de 114 px y reflejo de balas, EX, Super y VFX nuevos.
 - [funhouse/projectiles.rs](core/src/levels/funhouse/projectiles.rs) los proyectiles enemigos comunes del bosque.
+- [funhouse/pieces.rs](core/src/levels/funhouse/pieces.rs) lista plana `Piece` (32 B, 128 como maximo) de lo que hay que dibujar: tipo, estado del Animator y desde cuando.
 - [funhouse/view.rs](core/src/levels/funhouse/view.rs) vista `repr(C)` para el render (`funhouse_view`, `funhouse_enemy_view`, `funhouse_debug_shapes`, `funhouse_set_saved_coins`).
 - [funhouse/tests.rs](core/src/levels/funhouse/tests.rs) pruebas y medidas copiadas de las trazas de Steam (sin archivos externos).
+- [funhouse/tests/steam_anim.rs](core/src/levels/funhouse/tests/steam_anim.rs) tiempos de los Animator de los enemigos contra Steam.
+- [funhouse/tests/shots.rs](core/src/levels/funhouse/tests/shots.rs) disparos, EX y onda del Peashooter colgado del techo.
 - [funhouse/enemies/mod.rs](core/src/levels/funhouse/enemies/mod.rs) `Enemies` del nivel y su paso por cuadro.
 - [funhouse/enemies/ducks.rs](core/src/levels/funhouse/enemies/ducks.rs) patos (grande y pequeno) y autos de la cinta.
 - [funhouse/enemies/rocket.rs](core/src/levels/funhouse/enemies/rocket.rs) cohetes (RocketSpawner).
@@ -273,7 +276,17 @@ Capa base (logica en Rust, sin render todavia). Sin Golden Master aun: la refere
 - [funhouse/enemies/tuba.rs](core/src/levels/funhouse/enemies/tuba.rs) tubas y sus notas.
 - [funhouse/enemies/wall.rs](core/src/levels/funhouse/enemies/wall.rs) paredes con bocas, bocina, labios, lengua y autos.
 - [funhouse/enemies/hits.rs](core/src/levels/funhouse/enemies/hits.rs) balas del jugador, dano, parry y contacto.
+- [funhouse/enemies/fx.rs](core/src/levels/funhouse/enemies/fx.rs) efectos sin colision: claxon, humo, explosiones y destellos.
+- [funhouse/enemies/flash.rs](core/src/levels/funhouse/enemies/flash.rs) HitFlash de cada enemigo.
 - [../tools/gen_funhouse_scene.py](tools/gen_funhouse_scene.py) generador de `funhouse/scene_gen.rs` (usa `tools/uscene.py`).
+- [render_funhouse.cpp](shared/render_funhouse.cpp) orden de dibujo de la escena, bandas transportadoras, notas y Cuphead de cabeza.
+- [render_funhouse_draw.cpp](shared/render_funhouse_draw.cpp) sprite con espejos y giro, mezclas propias y lienzo auxiliar.
+- [render_funhouse_pieces.cpp](shared/render_funhouse_pieces.cpp) clip, capa y orden de cada `Piece`.
+- [render_funhouse.h](shared/render_funhouse.h) tipos comunes de los tres anteriores.
+- [funhouse_assets.cpp](platforms/pc/funhouse_assets.cpp) carga y descarga de los atlas por tramos de camara.
+- [../tools/pack_funhouse_atlas.py](tools/pack_funhouse_atlas.py) empaqueta personajes, decorado y mascaras de las bandas.
+- [funhouse_atlas.h](shared/funhouse_atlas.h) clips de personajes y sus grupos; paginas `assets/funhouse_atlas_{0..35}.qoi`.
+- [funhouse_bg_atlas.h](shared/funhouse_bg_atlas.h) decorado, bandas y sus grupos; paginas `assets/funhouse_bg_atlas_{0..18}.qoi`.
 
 ## Organizacion del codigo (limpieza 2026-12-13)
 

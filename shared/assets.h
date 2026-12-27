@@ -299,6 +299,10 @@ void circus_assets_reset(Assets &assets);
 void mountain_assets_initial(SDL_Renderer *r, Assets &assets);
 void mountain_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void mountain_assets_reset(Assets &assets);
+// Funhouse Frazzle: los dos atlas (personajes y decorado) por tramos de camara.
+void funhouse_assets_initial(SDL_Renderer *r, Assets &assets);
+void funhouse_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
+void funhouse_assets_reset(Assets &assets);
 
 SoundBank load_sound_bank();
 void load_isle3_boss_audio(SoundBank &bank, int level);

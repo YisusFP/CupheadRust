@@ -294,7 +294,11 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         weapons::update_player_bullets(state, dt);
         weapons::update_ex_bullets(state, dt);
     }
-    weapons::loadout::flush_pending_ex(state);
+    if state.level_id == LEVEL_FUNHOUSE {
+        levels::funhouse::flush_ex(state); // de cabeza, el EX sale del otro lado
+    } else {
+        weapons::loadout::flush_pending_ex(state);
+    }
     #[cfg(target_os = "psp")]
     weapons::probe::finish(weapon_start);
     if state.level_id == LEVEL_DEVIL && state.devil.underground {

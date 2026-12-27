@@ -592,34 +592,14 @@ void step_level_phase_assets(SDL_Renderer *r, Assets &assets, const GameState &s
         bee_assets_step(r, assets, state);
         return;
     }
-    if (state.level_id == LEVEL_PIRATE)
-    {
-        pirate_assets_step(r, assets, state);
-        return;
-    }
-    if (state.level_id == LEVEL_MOUSE)
-    {
-        mouse_assets_step(r, assets, state);
-        return;
-    }
-    if (state.level_id == LEVEL_MERMAID)
-    {
-        mermaid_assets_step(r, assets, state);
-        return;
-    }
-    if (state.level_id == LEVEL_ROBOT)
-    {
-        robot_assets_step(r, assets, state);
-        return;
-    }
-    if (state.level_id == LEVEL_CIRCUS)
-    {
-        circus_assets_step(r, assets, state);
-        return;
-    }
     if (state.level_id == LEVEL_MOUNTAIN)
     {
         mountain_assets_step(r, assets, state);
+        return;
+    }
+    if (state.level_id == LEVEL_FUNHOUSE)
+    {
+        funhouse_assets_step(r, assets, state);
         return;
     }
     if (state.level_id != LEVEL_VEGGIES)
@@ -815,6 +795,9 @@ Assets load_isle2_assets(SDL_Renderer *r, uint8_t level, bool mugman)
         mountain_assets_initial(r, a);
         break;
     case LEVEL_FUNHOUSE:
+        load_atlas_pages(r, a.rg_ui, RG_UI_ATLAS_PAGES, RG_UI_ATLAS);
+        funhouse_assets_initial(r, a);
+        break;
     case LEVEL_HARBOUR:
         load_atlas_pages(r, a.rg_ui, RG_UI_ATLAS_PAGES, RG_UI_ATLAS);
         break;
@@ -914,6 +897,7 @@ void free_level_assets(Assets &assets)
     robot_assets_reset(assets);
     circus_assets_reset(assets);
     mountain_assets_reset(assets);
+    funhouse_assets_reset(assets);
     jpeg_loop_close(assets.isle2_loop);
     free_atlas_staggered(assets.isle2, 64, 64);
     free_atlas_staggered(assets.isle2_bg, 32, 32);

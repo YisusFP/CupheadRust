@@ -34,7 +34,16 @@ pub struct Rocket {
     pub hp: f32,
 }
 
+/// Hijo "Sprite" (0, 80.3): de ahi sale la explosion.
+const SPRITE_Y: f32 = 80.3;
+
 impl Rocket {
+    pub fn explode(&mut self, en_sfx: &mut u32, fx: &mut fx::Effects) {
+        self.on = false;
+        *en_sfx |= SFX_ROCKET_EXPLODE;
+        fx.rocket(self.x, self.y + if self.top { -SPRITE_Y } else { SPRITE_Y });
+    }
+
     /// CircleCollider2D de la raiz (rueda).
     pub fn wheel(&self) -> (f32, f32, f32) {
         let sx = if self.left { 1.0 } else { -1.0 };
@@ -155,8 +164,8 @@ pub fn update(state: &mut GameState, dt: f32) {
                     c.kind != WALL && motor::enabled(g, k) && circle_hits_box(&c, 0.0, 0.0, w.0, tip, 4.0)
                 });
             if hit {
-                r.on = false;
-                game(state).en.sfx |= SFX_ROCKET_EXPLODE;
+                let en = &mut game(state).en;
+                r.explode(&mut en.sfx, &mut en.fx);
             } else if (r.y - v.y).abs() > 1200.0 {
                 r.on = false;
             }

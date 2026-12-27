@@ -2,6 +2,7 @@
 //! abre las bocas (autos la primera, lengua la segunda). Se cruza por una boca abierta o matandola.
 
 use super::*;
+use crate::levels::boss::Bursts;
 use crate::levels::funhouse::game::{game, game_ref, player_center};
 use crate::math::sqrtf;
 
@@ -50,8 +51,15 @@ pub const WALLS: [WallData; 2] = [
 ];
 pub const RADIUS: f32 = 45.01;
 const LOCK_DISTANCE: f32 = 800.0;
-/// horn_attack_*: ShootProjectile* a los 0.5833 s.
+/// horn_attack_*: ShootProjectile* a los 0.5833 s de 1.3333.
 const HORN: f32 = 0.5833;
+const HORN_LEN: f32 = 1.3333;
+/// Eye_Hit.
+const EYE_HIT: f32 = 1.5;
+/// LevelBossDeathExploder: 3 s de explosiones alrededor de (x + 115.3, y).
+const BURSTS: f32 = 3.0;
+const BURST_X: f32 = 115.3;
+const BURST_RADIUS: f32 = 366.16;
 const KISS_SPEED: f32 = 550.0;
 /// Wall_Projectile_0: CircleCollider2D r 49.13.
 pub const KISS_R: f32 = 49.13;
@@ -66,7 +74,7 @@ const TONGUE_TIME: f32 = 1.5 + 0.3333;
 const MOUTH_X: f32 = 6121.0;
 /// topTransform / bottomTransform de la primera pared y de la lengua.
 const MOUTH_Y: (f32, f32) = (536.0, -182.0);
-const TONGUE_POS: (f32, f32, f32) = (22889.8, 460.0, -127.0);
+pub const TONGUE_POS: (f32, f32, f32) = (22889.8, 460.0, -127.0);
 pub const N_KISS: usize = 6;
 
 pub const W_IDLE: u8 = 0;
@@ -77,6 +85,12 @@ pub const M_CLOSED: u8 = 0;
 pub const M_WARN: u8 = 1;
 pub const M_OPENING: u8 = 2;
 pub const M_OPEN: u8 = 3;
+
+/// Lo que muestra la lengua (Intro, Tongue y Outro del Animator WallTongue).
+pub const TONGUE_LOOP: f32 = 0.5417;
+pub const TONGUE_OUT: f32 = 1.5;
+/// *_Close.
+pub const CLOSE: f32 = 0.3333;
 
 #[derive(Clone, Copy)]
 pub struct Wall {
@@ -91,6 +105,26 @@ pub struct Wall {
     pub wait: [f32; 2],
     pub horn: [f32; 2],
     pub dead_t: f32,
+    /// Tiempo en el estado actual de la boca.
+    pub since: f32,
+    /// Ya abrio alguna vez: M_CLOSED empieza con *_Close.
+    pub shutting: bool,
+    /// Eye_Hit (-1 = Eye_Idle) y si el disparador quedo puesto para otra vuelta.
+    pub eye_t: f32,
+    pub eye_again: bool,
+    pub bursts: Bursts,
+}
+
+impl Wall {
+    /// OnDamageTaken: SetTrigger("eyeHit").
+    pub fn hurt(&mut self) {
+        self.eye_again = self.eye_t >= 0.0;
+        self.eye_t = self.eye_t.max(0.0);
+    }
+
+    fn mouth_to(&mut self, mouth: u8, t: f32) {
+        (self.mouth, self.t, self.since) = (mouth, t, 0.0);
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -100,6 +134,7 @@ pub struct Kiss {
     pub y: f32,
     pub vx: f32,
     pub vy: f32,
+    pub t: f32,
 }
 
 #[derive(Clone, Copy)]
@@ -120,6 +155,11 @@ pub fn init(rng: &mut u32) -> Walls {
         wait: [0.0; 2],
         horn: [-1.0; 2],
         dead_t: 0.0,
+        since: 0.0,
+        shutting: false,
+        eye_t: -1.0,
+        eye_again: false,
+        bursts: Bursts::default(),
     }; 2];
     for (w, d) in list.iter_mut().zip(WALLS.iter()) {
         w.hp = d.hp;
@@ -127,7 +167,7 @@ pub fn init(rng: &mut u32) -> Walls {
         w.wait = [range(rng, d.top_delay.0, d.top_delay.1), range(rng, d.bottom_delay.0, d.bottom_delay.1)];
         w.t = range(rng, d.open_delay.0, d.open_delay.1);
     }
-    Walls { list, kisses: [Kiss { on: false, x: 0.0, y: 0.0, vx: 0.0, vy: 0.0 }; N_KISS] }
+    Walls { list, kisses: [Kiss { on: false, x: 0.0, y: 0.0, vx: 0.0, vy: 0.0, t: 0.0 }; N_KISS] }
 }
 
 pub fn circle(k: usize) -> (f32, f32, f32) {
@@ -148,9 +188,9 @@ fn group(k: usize, i: usize) -> u8 {
 
 pub fn die(state: &mut GameState, k: usize) {
     let g = game(state);
-    g.en.walls.list[k].st = W_DEAD;
-    g.en.walls.list[k].mouth = M_CLOSED;
-    g.en.walls.list[k].dead_t = 0.0;
+    let w = &mut g.en.walls.list[k];
+    (w.st, w.mouth, w.dead_t) = (W_DEAD, M_CLOSED, 0.0);
+    w.bursts.start();
     g.en.sfx |= SFX_WALL_DEATH;
     g.groups_on &= !(group(k, 0) | group(k, 1) | group(k, 2));
     g.groups_on |= group(k, 3);
@@ -187,18 +227,29 @@ fn step_mouth(state: &mut GameState, k: usize, dt: f32) {
     let d = &WALLS[k];
     let g = game(state);
     let mut groups = g.groups_on;
+    let xmax = super::super::camera::HALF_W;
+    let cam_y = g.cam.y;
     let en = &mut g.en;
     let w = &mut en.walls.list[k];
     w.t -= if w.mouth == M_OPEN { -dt } else { dt };
+    w.since += dt;
     let slot = group(k, if w.top { 0 } else { 1 });
     match w.mouth {
         M_CLOSED if w.t <= 0.0 => {
-            (w.mouth, w.t) = if d.tongue { (M_WARN, UH_OH) } else { (M_OPENING, OPEN_START) };
-            en.sfx |= if d.tongue { SFX_WALL_OPEN } else { SFX_CAR_HONK };
+            if d.tongue {
+                w.mouth_to(M_WARN, UH_OH);
+                en.sfx |= SFX_WALL_OPEN;
+            } else {
+                w.mouth_to(M_OPENING, OPEN_START);
+                en.sfx |= SFX_CAR_HONK;
+                // SpawnHonk: borde derecho de la camara, a la altura de la boca
+                en.fx.honk(xmax, if w.top { MOUTH_Y.0 } else { MOUTH_Y.1 } - cam_y, false);
+            }
         }
-        M_WARN if w.t <= 0.0 => (w.mouth, w.t) = (M_OPENING, OPEN_START),
+        M_WARN if w.t <= 0.0 => w.mouth_to(M_OPENING, OPEN_START),
         M_OPENING if w.t <= 0.0 => {
-            (w.mouth, w.t, w.cars) = (M_OPEN, 0.0, 0);
+            w.mouth_to(M_OPEN, 0.0);
+            w.cars = 0;
             groups &= !slot;
             en.sfx |= if d.tongue { SFX_TONGUE } else { SFX_WALL_OPEN };
         }
@@ -215,8 +266,9 @@ fn step_mouth(state: &mut GameState, k: usize, dt: f32) {
             if w.t >= open_for {
                 groups |= slot;
                 w.top = !w.top;
-                w.mouth = M_CLOSED;
-                w.t = range(&mut en.rng, d.open_delay.0, d.open_delay.1);
+                let wait = range(&mut en.rng, d.open_delay.0, d.open_delay.1);
+                w.mouth_to(M_CLOSED, wait);
+                w.shutting = true;
                 en.sfx |= SFX_WALL_CLOSE;
             }
         }
@@ -242,17 +294,37 @@ fn step_horns(state: &mut GameState, k: usize, dt: f32) {
             en.sfx |= SFX_WALL_HORN;
         }
         if w.horn[i] >= 0.0 {
+            let was = w.horn[i];
             w.horn[i] += dt;
-            if w.horn[i] >= HORN {
+            if w.horn[i] >= HORN_LEN {
                 w.horn[i] = -1.0;
+            }
+            if was < HORN && w.horn[i] >= HORN {
                 let p = if i == 0 { d.horn_top } else { d.horn_bottom };
                 let (tx, ty) = (feet.0 - p.0, feet.1 - p.1);
                 let n = sqrtf(tx * tx + ty * ty).max(1.0);
                 if let Some(s) = kisses.iter_mut().find(|s| !s.on) {
-                    *s = Kiss { on: true, x: p.0, y: p.1, vx: tx / n * KISS_SPEED, vy: ty / n * KISS_SPEED };
+                    *s = Kiss { on: true, x: p.0, y: p.1, vx: tx / n * KISS_SPEED, vy: ty / n * KISS_SPEED, t: 0.0 };
                 }
+                en.fx.horn(p.0, p.1);
             }
         }
+    }
+}
+
+/// explode_cr, con el HitFlash de la pared en cada explosion.
+fn step_dead(state: &mut GameState, k: usize, dt: f32) {
+    let w = &mut game(state).en.walls.list[k];
+    if w.st != W_DEAD {
+        return;
+    }
+    w.dead_t += dt;
+    if w.dead_t < BURSTS {
+        let mut b = w.bursts;
+        if b.step(state, (WALLS[k].x + BURST_X, WALLS[k].y), BURST_RADIUS, dt) {
+            game(state).en.flash.hit(T_WALL, k as u8);
+        }
+        game(state).en.walls.list[k].bursts = b;
     }
 }
 
@@ -263,9 +335,14 @@ pub fn update(state: &mut GameState, dt: f32) {
             step_horns(state, k, dt);
             step_mouth(state, k, dt);
         } else {
-            let w = &mut game(state).en.walls.list[k];
-            if w.st == W_DEAD {
-                w.dead_t += dt;
+            step_dead(state, k, dt);
+        }
+        let w = &mut game(state).en.walls.list[k];
+        if w.eye_t >= 0.0 {
+            w.eye_t += dt;
+            if w.eye_t >= EYE_HIT {
+                w.eye_t = if w.eye_again { 0.0 } else { -1.0 };
+                w.eye_again = false;
             }
         }
     }
@@ -273,6 +350,7 @@ pub fn update(state: &mut GameState, dt: f32) {
     for s in game(state).en.walls.kisses.iter_mut().filter(|s| s.on) {
         s.x += s.vx * dt;
         s.y += s.vy * dt;
+        s.t += dt;
         if !v.contains(s.x, s.y, 200.0, 200.0) {
             s.on = false;
         }

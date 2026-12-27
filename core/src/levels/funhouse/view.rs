@@ -1,12 +1,11 @@
-//! Vista plana (repr(C)) de Funhouse Frazzle para el render. Mismo sprite de enemigo que Forest/Tree
-//! (`ForestEnemySprite`); el core no sabe de imagenes: (kind, anim, t) elige el clip.
+//! Vistas planas (repr(C)) de Funhouse Frazzle: camara y estado del nivel, piezas que dibujar (`pieces`) y cajas (F1).
 
 use super::enemies::{cannon, ducks, jack, jackbox, rocket, tuba, wall};
 use super::game::{self, Funhouse, game_ref};
 use super::geom::GROUND;
 use super::motor::{self, COL_CAM_LEFT};
+use super::pieces::{self, Piece};
 use super::scene_gen::COINS;
-use crate::levels::forest::enemies::view::ForestEnemySprite;
 use crate::types::*;
 
 #[repr(C)]
@@ -26,149 +25,13 @@ pub struct FunhouseView {
     pub coin_count: u8,
 }
 
-pub const FK_DUCK: u8 = 0;
-pub const FK_CAR: u8 = 1;
-pub const FK_ROCKET: u8 = 2;
-pub const FK_JACK: u8 = 3;
-pub const FK_JACKBOX: u8 = 4;
-pub const FK_JACKBOX_SHOT: u8 = 5;
-pub const FK_CANNON: u8 = 6;
-pub const FK_STAR: u8 = 7;
-pub const FK_TUBA: u8 = 8;
-pub const FK_NOTE: u8 = 9;
-pub const FK_WALL: u8 = 10;
-pub const FK_KISS: u8 = 11;
-pub const FK_TONGUE: u8 = 12;
-
-pub const FUNHOUSE_EN_MAX: usize = 96;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunhouseEnemyView {
     pub count: u32,
     /// Bits `enemies::SFX_*` del cuadro.
     pub sfx: u32,
-    pub items: [ForestEnemySprite; FUNHOUSE_EN_MAX],
-}
-
-struct Out<'a> {
-    v: &'a mut FunhouseEnemyView,
-}
-
-impl Out<'_> {
-    /// Sprite en `pos` sin giro ni espejo; `hp < 0` = no recibe dano.
-    fn push(
-        &mut self,
-        kind: u8,
-        slot: usize,
-        anim: u8,
-        t: f32,
-        pos: (f32, f32),
-        hp: f32,
-    ) -> Option<&mut ForestEnemySprite> {
-        let n = self.v.count as usize;
-        if n >= FUNHOUSE_EN_MAX {
-            return None;
-        }
-        self.v.items[n] = ForestEnemySprite {
-            x: pos.0,
-            y: pos.1,
-            cx: pos.0,
-            cy: pos.1,
-            t,
-            sx: 1.0,
-            sy: 1.0,
-            rot: 0.0,
-            hp,
-            kind,
-            anim,
-            id: ((kind as u16) << 8) | slot as u16,
-        };
-        self.v.count += 1;
-        Some(&mut self.v.items[n])
-    }
-}
-
-fn fill_enemies(g: &Funhouse, o: &mut Out) {
-    let en = &g.en;
-    for (i, d) in en.ducks.ducks.iter().enumerate().filter(|d| d.1.on) {
-        let anim = d.kind | if d.dead_t >= 0.0 { 4 } else { 0 };
-        let c = ducks::circle(d);
-        let root_y = if d.top { 541.0 } else { -190.0 };
-        let t = if d.dead_t >= 0.0 { d.dead_t } else { d.t };
-        if let Some(s) = o.push(FK_DUCK, i, anim, t, (d.x, root_y), d.hp) {
-            (s.cx, s.cy) = (c.0, c.1);
-            s.sx = ducks::DUCK_SCALE;
-            s.sy = if d.top { -ducks::DUCK_SCALE } else { ducks::DUCK_SCALE };
-        }
-    }
-    for (i, c) in en.ducks.cars.iter().enumerate().filter(|c| c.1.on) {
-        if let Some(s) = o.push(FK_CAR, i, c.idx, 0.0, (c.x, c.y), -1.0) {
-            s.sy = if c.flip { -1.0 } else { 1.0 };
-        }
-    }
-    for (i, r) in en.rockets.list.iter().enumerate().filter(|r| r.1.on) {
-        let b = r.body();
-        if let Some(s) = o.push(FK_ROCKET, i, r.launched as u8, r.t, (r.x, r.y), r.hp) {
-            (s.cx, s.cy) = (b.0, b.1);
-            s.sx = if r.left { 1.0 } else { -1.0 };
-            s.sy = if r.top { -1.0 } else { 1.0 };
-        }
-    }
-    for (i, j) in en.jacks.list.iter().enumerate().filter(|j| j.1.on) {
-        if let Some(s) = o.push(FK_JACK, i, j.pink as u8, j.t, (j.x, j.y), j.hp) {
-            s.rot = crate::math::atan2f(j.dy, j.dx).to_degrees();
-        }
-    }
-    for (i, b) in en.boxes.list.iter().enumerate().filter(|b| b.1.started) {
-        // anim: estado en los 2 bits bajos, direccion en los siguientes, bit 4 = golpeado
-        let anim = b.st | (b.dir() << 2) | ((b.hit as u8) << 4);
-        let p = jackbox::POS[i];
-        if let Some(s) = o.push(FK_JACKBOX, i, anim, b.t, p, b.hp)
-            && let Some(h) = jackbox::head(b, i)
-        {
-            (s.cx, s.cy) = (h.0, h.1);
-        }
-    }
-    for (i, p) in en.boxes.shots.iter().enumerate().filter(|p| p.1.on) {
-        o.push(FK_JACKBOX_SHOT, i, p.dir, p.t, (p.x, p.y), -1.0);
-    }
-    for (i, c) in en.cannons.list.iter().enumerate().filter(|c| c.1.started) {
-        o.push(FK_CANNON, i, c.st | ((c.diag as u8) << 2), c.t, cannon::pos(c, i), -1.0);
-    }
-    for (i, p) in en.cannons.stars.iter().enumerate().filter(|p| p.1.on) {
-        if let Some(s) = o.push(FK_STAR, i, 0, p.t, (p.x, p.y), -1.0) {
-            s.rot = crate::math::atan2f(p.vy, p.vx).to_degrees();
-        }
-    }
-    for (i, t) in en.tubas.list.iter().enumerate().filter(|t| t.1.st != tuba::TS_GONE) {
-        let d = tuba::TUBAS[i];
-        if let Some(s) = o.push(FK_TUBA, i, t.st, t.t, (d.0, t.y), t.hp) {
-            s.sy = if d.3 { -1.0 } else { 1.0 };
-            if let Some(b) = tuba::body(t, i) {
-                (s.cx, s.cy) = (b.0, b.1);
-            }
-        }
-    }
-    for (i, n) in en.tubas.notes.iter().enumerate().filter(|n| n.1.on) {
-        let b = tuba::note_box(n, &en.tubas.list);
-        o.push(FK_NOTE, i, n.kind, 0.0, (n.x, b.1), -1.0);
-    }
-    for (i, w) in en.walls.list.iter().enumerate() {
-        let d = &wall::WALLS[i];
-        let anim = w.st | (w.mouth << 2) | ((w.top as u8) << 4);
-        let t = if w.st == wall::W_DEAD { w.dead_t } else { w.t };
-        let c = wall::circle(i);
-        if let Some(s) = o.push(FK_WALL, i, anim, t, (d.x, d.y), w.hp) {
-            (s.cx, s.cy) = (c.0, c.1);
-        }
-        if let Some(b) = wall::tongue(w) {
-            o.push(FK_TONGUE, i, 0, w.t, (b.0, b.1), -1.0);
-        }
-    }
-    for (i, p) in en.walls.kisses.iter().enumerate().filter(|p| p.1.on) {
-        o.push(FK_KISS, i, 0, 0.0, (p.x, p.y), -1.0);
-    }
+    pub items: [Piece; pieces::MAX],
 }
 
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
@@ -210,10 +73,11 @@ pub extern "C" fn funhouse_enemy_view(state: *const GameState, out: *mut Funhous
         return 0;
     }
     let v = unsafe { &mut *out };
-    v.count = 0;
     let g = game_ref(s);
     v.sfx = g.en.sfx;
-    fill_enemies(g, &mut Out { v });
+    let mut list = pieces::List::new(&mut v.items, g.cam.x);
+    pieces::fill(g, s.world_time, &mut list);
+    v.count = list.len as u32;
     1
 }
 
@@ -263,7 +127,7 @@ fn enemy_boxes(g: &Funhouse, mut add: impl FnMut(f32, f32, f32, f32)) {
         tuba::body(t, i).into_iter().for_each(&mut rect);
     }
     for n in en.tubas.notes.iter().filter(|n| n.on) {
-        rect(tuba::note_box(n, &en.tubas.list));
+        rect(tuba::note_box(n));
     }
     en.walls.list.iter().filter_map(wall::tongue).for_each(&mut rect);
 }

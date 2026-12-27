@@ -215,6 +215,7 @@ pub fn before_player(state: &mut GameState, input: &InputState, dt: f32) -> Inpu
     if game_ref(state).reversed {
         inp.move_y = -inp.move_y;
         state.y = -state.y;
+        gravity::mirror_muzzle(state);
     }
     // HandleJumping: abajo + salto sobre una LevelPlatform canFallThrough (solo con gravedad normal).
     let g = game_ref(state);

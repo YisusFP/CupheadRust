@@ -785,6 +785,29 @@ Plantilla:
 - Estado: en `feat/mouse`, sobre `68e99ae`.
 - Pendiente: `build_pc.bat` y una partida en Windows (aquí no hay MSVC). Sin música ni efectos de sonido del nivel. Android y PSP no lo dibujan. Simple y Experto siguen sin traza de Steam.
 
+## 2026-12-23 12:50 · Claude · Funhouse Frazzle dibujado en PC y pulido de su código
+- Qué:
+  - Se fueron las cajas de colores: escena completa con sus capas, parallax, decorado que gira o se anima, bandas transportadoras, enemigos con todos sus estados, efectos, destello de golpe, ¡RUN N' GUN! y ¡BRAVO!
+  - Cuphead se dibuja de cabeza con la gravedad invertida (cuerpo, sombra, polvo y Super).
+  - El core manda una lista plana de piezas (`pieces.rs`): tipo, estado del Animator y desde cuándo. El C++ solo la traduce a clips.
+- Corregido en el juego, no solo en el dibujo:
+  - De cabeza, los disparos salían de una altura equivocada (`frame_start` llegaba sin reflejar) y las demás armas ni se reflejaban. Ahora los desfases del Peashooter coinciden con `_shots.csv` en las 4 trazas: (70, −46/−26/−6) corriendo, (78, −64/−44/−24) quieto o en el aire y (102, −24/−4/16) agachado.
+  - De cabeza, el EX salía por encima del techo y la caja del Super quedaba del lado contrario.
+  - Faltaba el foso de arriba (`LevelPit.CheckPlayer` con `GravityReversed`): si caías hacia el techo por un hueco, no parabas nunca.
+  - Errores míos de la calibración de ayer: contaba las pausas de los parries como tiempo de animación (cañones y cabeza de la caja sorpresa), el primer disparo del cañón es en diagonal, el sombrero de la caja sale por la cara a la que mira, las notas de la tuba nacen en y 135 y las tubas solo empiezan a tocar al cerrar su vuelta de reposo. Los Jack no giran y mueren al tocarte.
+- Por qué: `scene_level_platforming_2_2F.unity`, sus prefabs, AnimatorController y .anim, `Resources/parallax/data.asset`, `ScrollingSprite`, `LevelPit`, `LevelPlayerWeaponManager`, `WeaponPeashot` y las trazas 220056, 220229, 220305 y 220413 (filas A, B y `_shots`).
+- Archivos: `core/src/levels/funhouse/**`, `core/src/update.rs` (el EX pasa por `funhouse::flush_ex`), `tools/pack_funhouse_atlas.py`, `shared/render_funhouse*`, `shared/funhouse*_atlas.h`, `platforms/pc/funhouse_assets.cpp`, `shared/ffi_core.h` y enganches en `assets.cpp`, `isle2_mode.h`, `render_ui.cpp`, `render_end.cpp`, `debug_draw.cpp`, `scene_results.cpp`, `audio_dispatch.cpp`. Los atlas (55 QOI) van en `assets/`, fuera de git.
+- Decisiones:
+  - Las máscaras de las bandas (`mat_alpha_mask` y `mat_alpha_masked`) se calculan al empaquetar: simular el alfa de destino en cada cuadro costaría un lienzo por plataforma.
+  - Dos copias de la banda a cada lado, no una como Unity: con una, a la de `Chevron04` le asomaba el final. No está contrastado con vídeo si en Steam se ve ese hueco.
+  - Cuphead de cabeza se dibuja en un lienzo con la cámara reflejada y se vuelca volteado; así no se tocan `player/` ni `render_player.cpp`.
+  - Atlas por tramos de cámara con dos hilos de carga. El pico son 40 páginas de 2048 (unos 640 MB sin comprimir) al llegar a la segunda pared.
+  - AssetRipper perdió la textura de 15 cuadros de los Jack (nombre con un espacio de ancho cero). Se recuperaron de la hoja por correlación con el mismo dibujo del otro color (> 0.93).
+- Descartado: dibujar con las `ForestEnemySprite` de los otros Run & Gun; obligaba al core a conocer los cuadros de los atlas.
+- Verificado: 26 pruebas de `funhouse`, suite completa (los mismos 7 fallos por trazas ausentes en mi entorno: `slime_gate*`, `devil_gm`, `frogs_gm`), `sim_chlvl`, build `no_std` para PSP, clippy sin avisos en `funhouse/`, g++ y clang++ con `-Wall -Wextra`, recorridos con ASan y UBSan, y capturas en OpenGL de todas las zonas en Linux. El movimiento contra las 4 trazas queda igual que en la entrega de ayer (264 filas con desvío de 15302, corrigiendo la posición en cada una).
+- Estado: en `feat/funhouse`, sin integrar en `main`.
+- Pendiente: compilar y probar en Windows (`build_pc.bat`, no lo pude correr), música y efectos de sonido del nivel (suena la de las verduras), retrato en la tarjeta de derrota, guardar sus monedas en el progreso y comparar con vídeo de Steam. Android y PSP no llevan este render.
+
 ## 2026-12-22 21:05 · Claude · Baronesa: al vencerla quedaba por fuera del castillo
 - Qué: la Baronesa derrotada en la persecución se dibuja antes que el castillo y asoma por arriba; antes tapaba toda la fachada. Es el detalle que reportó Yisus.
 - Por qué: `scene_level_baroness.unity` y `BaronessLevelCastle`: `BaronessPhase2Dead` está en `Default` 0 y el castillo pasa a `Default` 2 al transformarse.
