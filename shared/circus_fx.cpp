@@ -285,6 +285,7 @@ void circus_fx_reset()
     g_circus_fx = {};
     CircusTrampolineFx &o = g_circus_fx.tramp;
     o.body.play(Trampoline_IdleA);
+    o.humming = true;
     o.blinks = 3 + std::rand() % 3;
     for (bool &b : g_circus_fx.blue)
         b = std::rand() % 2;

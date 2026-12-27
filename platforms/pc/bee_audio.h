@@ -65,7 +65,15 @@ struct Heard
                 // El angulo queda fijo varios ticks. La edad identifica la bala.
                 if (std::abs(p.angle - (p.facing ? 180.f : 0.f)) > .01f) break;
                 bool held = false;
-                for (int j = 0; j < turnCount; ++j) held |= turns[j] + 1 == p.t;
+                for (int j = 0; j < turnCount; ++j)
+                {
+                    if (turns[j] + 1 == p.t)
+                    {
+                        held = true;
+                        turns[j] = 0xFFFF;
+                        break;
+                    }
+                }
                 out.cue(BulletTurn, !held);
                 next[count++] = p.t;
                 break;

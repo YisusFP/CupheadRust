@@ -52,9 +52,7 @@ struct Memory
     float time = -1;
     Mask loops;
     bool dead = false;
-    float armsAt = 0;
     mouse_audio::Heard can_rat;
-    bool heartCracked = false;
     bool angelVoicePending = false;
     int cursor[LEVEL_TRAIN - LEVEL_PIRATE + 1][80] = {};
     const Group *groups = nullptr;
@@ -216,16 +214,16 @@ struct Memory
         e.cue(EngineBossDie,b.dead && !a.dead && b.engine_on);
     }
 
-    bool shrunk = false;
-    unsigned psfx = 0;
     template<class V, class Read, class Emit>
-    void sample(const GameState &s, Read read, Emit emit)
+    bool sample(const GameState &s, Read read, Emit emit)
     {
         static V prev{};
         if (time < 0) prev = {};
         V next{};
-        if (read(&s, &next)) emit(prev, next);
+        if (!read(&s, &next)) return false;
+        emit(prev, next);
         prev = next;
+        return true;
     }
 
     Events tick(const GameState &s, const SoundBank &bank)
@@ -238,10 +236,6 @@ struct Memory
             time = -1;
             dead = false;
             loops.reset();
-            shrunk = false;
-            psfx = 0;
-            armsAt = 0;
-            heartCracked = false;
             can_rat = {};
             angelVoicePending = false;
         }
@@ -263,24 +257,29 @@ struct Memory
             e.loops = loops;
             return e;
         }
-        bool won=s.level_won;
+        bool won=s.level_won, ok=false;
         switch (level)
         {
         case LEVEL_PIRATE:
-            sample<PirateView>(s,pirate_view,[&](auto &a,auto &b){captain(e,a,b); won |= b.ko!=0;});
+            ok = sample<PirateView>(s,pirate_view,[&](auto &a,auto &b){captain(e,a,b); won |= b.ko!=0;});
             break;
         case LEVEL_ROBOT:
-            sample<RobotView>(s,robot_view,[&](auto &a,auto &b){kahl(e,a,b,s); won |= b.dead_t!=0;});
+            ok = sample<RobotView>(s,robot_view,[&](auto &a,auto &b){kahl(e,a,b,s); won |= b.dead_t!=0;});
             break;
         case LEVEL_SALLY:
-            sample<SallyView>(s,sally_view,[&](auto &a,auto &b){stageplay(e,a,b); won |= b.dead!=0;});
+            ok = sample<SallyView>(s,sally_view,[&](auto &a,auto &b){stageplay(e,a,b); won |= b.dead!=0;});
             break;
         case LEVEL_MERMAID:
-            sample<MermaidView>(s,mermaid_view,[&](auto &a,auto &b){cala(e,a,b); won |= b.dead!=0;});
+            ok = sample<MermaidView>(s,mermaid_view,[&](auto &a,auto &b){cala(e,a,b); won |= b.dead!=0;});
             break;
         case LEVEL_TRAIN:
-            sample<TrainView>(s,train_view,[&](auto &a,auto &b){express(e,a,b); won |= b.dead!=0;});
+            ok = sample<TrainView>(s,train_view,[&](auto &a,auto &b){express(e,a,b); won |= b.dead!=0;});
             break;
+        }
+        if (!ok)
+        {
+            e.loops = loops;
+            return e;
         }
         if (won || s.hp<=0) e.loops.reset();
         e.stop |= loops & ~e.loops;

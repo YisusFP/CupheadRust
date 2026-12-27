@@ -67,7 +67,7 @@ inline Sounds listen(const PirateView &a, const PirateView &b, bool first)
     s.cue(BoatTransform, enters(a.boat_stage, b.boat_stage, 2));
     s.cue(ShipBeamFire, enters(a.boat_stage, b.boat_stage, 7));
     for (size_t i = 0; i < PIRATE_N_SHOTS; ++i)
-        s.cue(ShipUvulaShoot, b.shots[i].kind && b.shots[i].kind < (a.shots[i].kind ? a.shots[i].kind : ~0u));
+        s.cue(ShipUvulaShoot, b.shots[i].kind == 1 || (b.shots[i].kind && b.shots[i].kind < (a.shots[i].kind ? a.shots[i].kind : ~0u)));
     return s;
 }
 

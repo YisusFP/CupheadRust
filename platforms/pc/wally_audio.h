@@ -20,7 +20,7 @@ static_assert(SoundCount <= 32, "Wally cue mask overflow");
 struct Heard
 {
     int clip = -1, sonClip = -1;
-    float t = 0;
+    float t = 0, sonAge = 0;
     unsigned nurses = 0;
     Sound loop = SoundCount;
 
@@ -75,10 +75,12 @@ struct Heard
             }
         }
 
+        if (v->son == WALLY_SON_ALIVE) sonAge += 1.f / 60.f;
+        else sonAge = 0;
         // El resultado empieza tras el K.O., 2.3 s de espera y 3 s de fundido (render_end).
         if (v->clip == WALLY_BED_DEATH && winTime < WIN_KO_LEN + 5.3f) out.loop = Death;
         else if (!v->dead && v->clip == WALLY_FEATHERS) out.loop = Feathers;
-        else if (!v->dead && v->son == WALLY_SON_ALIVE) out.loop = Orbit;
+        else if (!v->dead && v->son == WALLY_SON_ALIVE && sonAge >= 58.f / 60.f) out.loop = Orbit;
         if (loop != SoundCount && loop != out.loop) out.stop = loop;
         loop = out.loop;
         clip = v->clip;
