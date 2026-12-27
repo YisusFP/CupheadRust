@@ -57,7 +57,9 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 - [levels/shmup_tutorial/](core/src/levels/shmup_tutorial/mod.rs) y [render_shmup_tutorial.cpp](shared/render_shmup_tutorial.cpp) Tutorial de avion (`ShmupTutorialLevel` con esferas de parry, letrero EXIT y bombas).
 - [levels/dice_gate/mod.rs](core/src/levels/dice_gate/mod.rs) y [render_dice_gate.cpp](shared/render_dice_gate.cpp) Interior del Die House (`LEVEL_DICE_GATE`, King Dice, contratos tachados y dialogo multi-pagina).
 - [levels/sally/](core/src/levels/sally/mod.rs) Sally Stageplay (Isla 3, `LEVEL_SALLY`): 4 actos, ruta secreta, ventanas, querubines y `SallyView`.
-- [render_sally.cpp](shared/render_sally.cpp) escenario de Sally (decorados por acto, telon, marco, publico); [render_sally_cast.h](shared/render_sally_cast.h) actores, ventanas y proyectiles.
+- [render_sally.cpp](shared/render_sally.cpp) escenario de Sally (decorados por acto, telon, marco, publico); [render_sally_cast.h](shared/render_sally_cast.h) actores, ventanas y proyectiles; [render_sally_card.h](shared/render_sally_card.h) tarjeta de derrota (cara, frase y marcas de cada acto).
+- [sally_art.h](shared/sally_art.h) elige las hojas de Sally: las de PC o las de PSP.
+- [sally_audio.h](platforms/pc/sally_audio.h) que suena en cada paso de Sally, comun a PC y PSP.
 - [sally_atlas.h](shared/sally_atlas.h) / [sally_bg_atlas.h](shared/sally_bg_atlas.h) tablas autogeneradas por [pack_sally_atlas.py](tools/pack_sally_atlas.py) (las paginas `assets/sally_*.qoi` no van en git).
 - [isle1_dialogue.h](shared/isle1_dialogue.h) dialogos ingleses literales de `LocalizationAsset.asset` para Isla 1 (`CHIP`, `QUINT`, `ANGEL`, `CANTEEN`, `MAC`, `CHALICE`, `KINGDICE`).
 - [pack_isle1_extras.py](../tools/pack_isle1_extras.py) empaqueta atlas PNG y WAV oficiales extra de Isla 1 (`hud_hp_extra`, `super_fx_atlas`, `mausoleum_atlas`, `shmup_tut_atlas`, `shop_atlas`, `dice_gate_atlas`, `checklist_atlas` y audio oficial).
@@ -3216,4 +3218,7 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `platforms/psp/robot_sheets.h` — generado por `pack_robot.py`: clips y dónde está cada tabla en `robot.tab`.
 - `platforms/psp/robot_stage.h` — Dr. Kahl en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
 - `platforms/psp/robot_voices.h` — generado por `pack_sfx.py`: qué clips de `fight20.bin` toca cada sonido.
+- `platforms/psp/pack_sally.py` — rehace las hojas de Sally para PSP: funde las capas quietas de cada decorado y quita lo que otra tapa. Escribe `sally_*.gu`, `sally.tab` y `sally_sheets.h`.
+- `platforms/psp/sally_sheets.h` — generado por `pack_sally.py`: clips, capas de los decorados y dónde está cada tabla en `sally.tab`.
+- `platforms/psp/sally_stage.h` — Sally Stageplay en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
 - `tools/pack_robot_atlas.py` — atlas QOI por fase (lee los SpriteAtlas con UnityPy); genera `shared/robot_atlas.h` y `shared/robot_bg_atlas.h`.

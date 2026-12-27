@@ -5,6 +5,7 @@
 #include "pirate_audio.h"
 #include "mouse_audio.h"
 #include "robot_audio.h"
+#include "sally_audio.h"
 #include <bitset>
 #include <cmath>
 
@@ -54,8 +55,8 @@ struct Memory
     bool dead = false;
     float armsAt = 0;
     mouse_audio::Heard can_rat;
+    sally_audio::Heard actress;
     bool heartCracked = false;
-    bool angelVoicePending = false;
     int cursor[LEVEL_TRAIN - LEVEL_PIRATE + 1][80] = {};
     const Group *groups = nullptr;
     const Take *takes = nullptr;
@@ -100,74 +101,19 @@ struct Memory
         e.stop |= mask(heard.stop);
     }
 
-    void stageplay(Events &e, const SallyView &a, const SallyView &b)
+    // Sus sonidos salen de sally_audio.h, que tambien usa la PSP.
+    void stageplay(Events &e, const GameState &s)
     {
-        using namespace sally;
-        select(sally::groups,sally::takes);
-        Sample<SallyView> p{a,b};
-        const bool scene=b.stage!=a.stage;
-        const auto entered=[&](int c){return b.clip==c && a.clip!=c;};
-        const auto state=[&](int k,int st){return p.delta(k,[&](const SallyPiece &x){return x.state==st;})>0;};
-        e.cue(SallyIntroPhase1,entered(21));
-        e.cue(BgChurchFianceIntro,time<0);
-        e.cue(BgStageCurtainRaise,crosses(a.opening,b.opening,0) || (a.curtain>0 && b.curtain<=0));
-        e.cue(BgStageCurtainLower,a.curtain<=0 && b.curtain>0);
-        e.cue(BgStageResetPhase1,scene && b.stage==1);
-        e.cue(BgStageResetPhase2,scene && b.stage==2);
-        e.cue(BgStageResetPhase3,scene && b.stage==3);
-        e.cue(AudienceApplause,scene && b.stage<3);
-        e.cue(BgChurchFianceYay,b.groom==2 && a.groom!=2);
-        e.cue(BgChurchFianceOhno,b.groom==4 && a.groom!=4);
-        e.cue(ChandelierWarning,(b.warn_t>=0 && a.warn_t<0) || (b.chandelier_t>=0 && a.chandelier_t<0));
-        e.cue(ChandelierImpact,crosses(a.chandelier_t,b.chandelier_t,1.05f));
-        e.cue(PlatformCherubFullTravel,a.cupid_y[0]>b.cupid_y[0] && b.cupid_y[0]<-200 && a.cupid_y[0]>=-200);
-        e.cue(Ph1BgCarEnter,b.curtain>0 && a.curtain<=0 && !b.secret);
-        e.loop(Ph1BgCarLoop,b.curtain>0 && !b.secret);
-        e.cue(Ph1BgCarExit,a.curtain>0 && b.curtain<=0 && !b.secret);
-        e.cue(SallyIntroPhase2,entered(19));
-        e.cue(VoxPainGrowl,entered(19));
-        e.cue(VoxAttackQuick,entered(1));
-        e.loop(DoubleJumpRollLoop,b.clip==4);
-        e.cue(SallyLand,entered(6)||entered(7));
-        e.cue(DivekickLoop,entered(8));
-        e.cue(SallyKiss,entered(9));
-        e.cue(VoxAttackMmmYoh,entered(9));
-        e.cue(SallyUmbrellaIntro,entered(10));
-        e.cue(VoxLaughBig,entered(11));
-        e.cue(UmbrellaSpin,entered(12));
-        e.cue(UmbrellaSpinShoot,p.added(3));
-        e.cue(UmbrellaSpinEnd,entered(13));
-        e.cue(SallyTeleportOut,entered(14));
-        e.cue(SallyTeleportEnd,entered(17));
-        e.cue(VoxLaughSmall,entered(17));
-        e.cue(FanShoot,p.added(1));
-        e.loop(FanShootLoop,count(b,1,[](const SallyPiece &x){return !x.state;})>0);
-        e.cue(FanStick,state(1,1));
-        e.cue(FanDissappear,p.lost(1));
-        e.cue(BabyBoy,state(14,1));
-        e.cue(BabyGirl,state(14,2));
-        e.cue(BottleSmash,p.delta(15,[](const SallyPiece &x){return x.state==0;})>0);
-        e.cue(Cry,p.delta(14,[](const SallyPiece &x){return x.warning;})>0);
-        e.cue(VoxDeathCry,scene && b.stage==2);
-        e.cue(VoxManiacal,b.angel_phase==1 && a.angel_phase!=1);
-        e.cue(FianceEnter,b.husband_on && !a.husband_on);
-        e.cue(AngelIdle,b.angel_phase==2 && a.angel_phase!=2);
-        e.cue(Thunder,p.added(6));
-        e.loop(SallyLightningMoveLoop,p.number(6)>0);
-        e.cue(ThunderImpact,state(6,1));
-        e.cue(ThunderEnd,p.lost(6));
-        e.cue(MeteorAscendDecend,p.added(8) || p.lost(8));
-        e.cue(MeteorOpen,p.added(9));
-        e.cue(Wave,p.added(10));
-        e.cue(WaveSweet,p.delta(10,[](const SallyPiece &x){return x.t>=1.f/3;})>0);
-        e.cue(CherubVocalWheelin,p.added(11));
-        e.cue(CherubFirepropMove,p.added(12));
-        e.loop(AudienceApplausePh4Loop,b.stage==3);
-        e.loop(UmbrellaFall,count(b,13,[](const SallyPiece &x){return x.state==0;})>0);
-        e.loop(UmbrellaSpinLoop,count(b,13,[](const SallyPiece &x){return x.state!=0;})>0);
-        e.cue(UmbrellaChangeDirection,state(13,1));
-        e.cue(AngelDeath,b.dead && !a.dead);
-        angelVoicePending = b.dead && !a.dead && b.stage==3;
+        select(sally::groups, sally::takes);
+        const auto heard = actress.tick(s);
+        for (int i = 0; i < sally_audio::SoundCount; ++i)
+        {
+            const uint64_t mask = 1ull << i;
+            const int event = sally_audio::EVENT[i];
+            if (heard.play & mask) e.play.set(event);
+            if (heard.loops & mask) e.loops.set(event);
+            if (heard.stop & mask) e.stop.set(event);
+        }
     }
 
     void cala(Events &e, const MermaidView &a, const MermaidView &b)
@@ -243,17 +189,12 @@ struct Memory
             armsAt = 0;
             heartCracked = false;
             can_rat = {};
-            angelVoicePending = false;
+            actress = {};
         }
         if (level < LEVEL_PIRATE || level > LEVEL_TRAIN || bank.isle3_sound_level != level) return e;
-        if (angelVoicePending && s.win_timer >= 1.5f)
+        if (level == LEVEL_MOUSE || level == LEVEL_SALLY) // los fantasmas y el angel se oyen morir despues del K.O.
         {
-            e.cue(sally::P4AngelDeathVox);
-            angelVoicePending = false;
-        }
-        if (level == LEVEL_MOUSE) // los fantasmas se oyen morir despues del K.O.
-        {
-            werner(e,s);
+            if (level == LEVEL_MOUSE) werner(e,s); else stageplay(e,s);
             loops=e.loops;
             time=s.world_time;
             return e;
@@ -271,9 +212,6 @@ struct Memory
             break;
         case LEVEL_ROBOT:
             sample<RobotView>(s,robot_view,[&](auto &a,auto &b){kahl(e,a,b,s); won |= b.dead_t!=0;});
-            break;
-        case LEVEL_SALLY:
-            sample<SallyView>(s,sally_view,[&](auto &a,auto &b){stageplay(e,a,b); won |= b.dead!=0;});
             break;
         case LEVEL_MERMAID:
             sample<MermaidView>(s,mermaid_view,[&](auto &a,auto &b){cala(e,a,b); won |= b.dead!=0;});

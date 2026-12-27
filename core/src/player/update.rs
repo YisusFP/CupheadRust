@@ -243,7 +243,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         && crate::levels::mouse::can_drop_through(state);
     let drop_sally = state.grounded
         && input.move_y < 0
-        && state.level_id == LEVEL_SALLY && crate::types::ISLAS_2_3
+        && state.level_id == LEVEL_SALLY
         && crate::levels::sally::can_drop_through(state);
     // jumpManager sigue en Ready tras caer de una plataforma sin saltar mientras timeInAir <= 0.0834
     // (jump_timer < 0 lo marca; Steam frogs 232809: deja la tapa del tigre en 4289 y salta en 4290).

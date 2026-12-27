@@ -53,7 +53,7 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_ROBOT {
         levels::robot::apply_difficulty(s); // LevelProperties.Robot: Simple 500 | Normal 1400 | Hard 1800
     }
-    if s.level_id == LEVEL_SALLY && crate::types::ISLAS_2_3 {
+    if s.level_id == LEVEL_SALLY {
         levels::sally::apply_difficulty(s); // LevelProperties.SallyStagePlay: 1100 (2 fases) | 1400 | 1700
     }
     if s.level_id == LEVEL_MERMAID {

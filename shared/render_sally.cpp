@@ -30,6 +30,40 @@ float left(float t, float total, float (*ease)(float))
     return rest;
 }
 
+// Entre dos cuadros de la simulacion: lo que se mueve se dibuja donde toca a esta altura del cuadro.
+void smooth(SallyView &v, const GameState &s)
+{
+    SallyView was;
+    if (!g_prev_game_state || g_render_alpha >= .999f || g_prev_game_state->level_id != s.level_id ||
+        !sally_view(g_prev_game_state, &was) || was.stage != v.stage)
+        return;
+    const float step = s.world_time - g_prev_game_state->world_time;
+    if (step <= 0 || step > .05f) return;
+    // un salto grande es otra cosa (se teletransporta, un hueco que se reutiliza): no se mezcla
+    const auto mix = [](float &value, float old) {
+        if (std::abs(value - old) < 39) value = render_lerp_pos(old, value, g_render_alpha);
+    };
+    if (v.clip == was.clip) mix(v.x, was.x), mix(v.y, was.y);
+    mix(v.angel_x, was.angel_x), mix(v.angel_y, was.angel_y);
+    mix(v.husband_x, was.husband_x), mix(v.husband_y, was.husband_y);
+    mix(v.groom_x, was.groom_x), mix(v.sign_drop, was.sign_drop);
+    for (int i = 0; i < 2; ++i) mix(v.cupid_y[i], was.cupid_y[i]);
+    // las piezas no tienen nombre: la de la misma clase que estaba mas cerca es la misma
+    for (int i = 0; i < v.n_pieces; ++i)
+    {
+        SallyPiece &p = v.pieces[i];
+        const SallyPiece *near = nullptr;
+        float best = 40 * 40;
+        for (int j = 0; j < was.n_pieces; ++j)
+        {
+            const SallyPiece &q = was.pieces[j];
+            const float d = (p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y);
+            if (q.kind == p.kind && q.state == p.state && d < best) best = d, near = &q;
+        }
+        if (near) mix(p.x, near->x), mix(p.y, near->y);
+    }
+}
+
 // Cambios de decorado de `SallyStagePlayLevelBackgroundHandler`.
 Scene scene_of(const SallyView &v)
 {
@@ -284,10 +318,15 @@ void draw_sally_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
     isle2::begin(r, s);
     SallyView v = {};
     if (!sally_view(&s, &v)) return;
+    smooth(v, s);
     const float clock = s.world_time + s.win_timer;
     isle2::Art art{r, assets.isle2, sally_art::clips, sally_art::frames, clock};
     art.hit_tint = true;
-    const isle2::Art bg{r, assets.isle2_bg, sally_bg::clips, sally_bg::frames, clock};
+    isle2::Art bg{r, assets.isle2_bg, sally_bg::clips, sally_bg::frames, clock};
+#ifdef __PSP__
+    art.parts = sally_art::parts, art.first = sally_art::first;
+    bg.parts = sally_bg::parts, bg.first = sally_bg::first;
+#endif
     const sally_cast::Cast c{art, bg, v, clock};
 
     const Scene scene = scene_of(v);
