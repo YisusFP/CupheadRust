@@ -111,6 +111,9 @@ impl Skeleton {
             }
             return;
         }
+        if self.hp <= 0.0 {
+            return; // muerto y fuera de la vista: `Die` corta su ciclo
+        }
         if self.delay < 0.0 {
             // `Mathf.Lerp(delay.max, delay.min, vida)` sobre un `MinMax(largo, corto)`
             let frac = self.hp / p.hp;

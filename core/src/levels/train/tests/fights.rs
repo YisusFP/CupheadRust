@@ -123,3 +123,23 @@ fn the_engine_keeps_rocking_after_the_knockout() {
     assert!(xs.iter().any(|x| (x + 300.0).abs() < 2.0));
     assert!(xs[329] > -150.0, "{}", xs[329]);
 }
+
+/// `TrainLevelSkeleton.Die` corta su ciclo: una vez hundido no vuelve a asomarse mientras corre el tren.
+#[test]
+fn the_skeleton_stays_down_after_the_knockout() {
+    let mut s = arena(3, DIFF_NORMAL);
+    let g = game(&mut s);
+    g.stage = SKELETON;
+    g.skeleton.start();
+    for _ in 0..300 {
+        update(&mut s, DT);
+    }
+    let g = game(&mut s);
+    g.skeleton.hp = 0.0;
+    g.skeleton.kill();
+    while game(&mut s).stage == SKELETON {
+        let clip = game(&mut s).skeleton.clip;
+        assert!(clip == skeleton::DYING || clip == skeleton::HIDDEN, "{clip}");
+        update(&mut s, DT);
+    }
+}

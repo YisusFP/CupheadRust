@@ -2311,9 +2311,10 @@ struct TrainPiece
     float t;
     uint8_t kind;
     uint8_t state;
-    uint8_t pink;
-    uint8_t warning;
+    uint8_t flags; // TRAIN_PINK..TRAIN_LIT
+    uint8_t _pad;
 };
+enum : uint8_t { TRAIN_PINK = 1, TRAIN_WARNING = 2, TRAIN_MIRROR = 4, TRAIN_LIT = 8 };
 static_assert(sizeof(TrainPiece) == 32, "FFI TrainPiece size mismatch");
 
 constexpr size_t TRAIN_N_FX = 12;
@@ -2340,6 +2341,8 @@ struct TrainView
     float train_x;
     float attack_t;
     float cannon_t;
+    float cart_t;
+    float since_hit;
     uint8_t stage;
     uint8_t difficulty;
     uint8_t between;
@@ -2352,7 +2355,7 @@ struct TrainView
     TrainFx fx[TRAIN_N_FX];
     TrainPiece pieces[TRAIN_MAX_PIECES];
 };
-static_assert(sizeof(TrainView) == 56 + 16 * TRAIN_N_FX + 32 * TRAIN_MAX_PIECES, "FFI TrainView size mismatch");
+static_assert(sizeof(TrainView) == 64 + 16 * TRAIN_N_FX + 32 * TRAIN_MAX_PIECES, "FFI TrainView size mismatch");
 
 // --- Funfair Fever (core/src/levels/circus/view.rs) ---
 constexpr size_t CIRCUS_MOVERS = 14;

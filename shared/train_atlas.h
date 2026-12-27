@@ -3,7 +3,7 @@
 // tools/pack_train_atlas.py
 namespace train_art {
 constexpr int pages = 30;
-enum Clip { Caboose, CabooseWindows, CabooseWheels, CabooseShadow, Car, CarWindows, CarShadow, CarBrokenA, CarBrokenABack, CarBrokenB, CarBrokenBBack, RiderAA, RiderBA, RiderCA, RiderAB, RiderBB, RiderCB, CarCannons, CarCannonsBack, PlateFront, PlateSideA, PlateSideB, SignA, SignB, CartTop, CartBottom, CartWheels, CartShadow, ValveOn, ValveSpin, ValveLines, SparkA, SparkB, SparkC, Pumpkin, PumpkinDie, Brick, BrickFall, BrickDie, ExplodeA, ExplodeB, SpecterIntro, SpecterIdle, SpecterAttackStart, SpecterAttack, SpecterAttackEnd, SpecterDeath, Eye, EyeDie, EyeBounce, HeadIntro, HeadIntroTop, HeadIdle, HeadIdleTop, HeadOut, HeadDeath, HeadDeathLoop, HandIdle, HandIntro, HandSlap, HandSlapTop, HandHold, HandHoldTop, HandOut, HandOutTop, HandDeath, SlapFx, SlapFxBack, GhoulIntro, GhoulIdle, GhoulIdleTop, GhoulStart, GhoulStartTop, GhoulEnd, GhoulEndTop, GhoulCharge, GhoulRelease, GhoulNeck, GhoulHead, GhoulHeadTop, GhoulDieNeck, GhoulDieHead, ZapStart, SineStart, BoltDustStart, ZapLoop, SineLoop, BoltDustLoop, ZapEnd, SineEnd, BoltDustEnd, BoltFlame, BoltSpark, BurstA, BurstB, CannonL, CannonLShoot, CannonM, CannonMShoot, CannonR, CannonRShoot, CannonSmoke, GhostIntro, Ghost, GhostDie, Skull, SkullDie, CarEngine, CarEngineTop, CarEngineWheels, CarEngineBackWheels, CarEngineShadow, RunDustA, RunDustB, RunDustC, CarEngineRage, CarEngineSteam, Run, RunAttack, RunBack, RunBackAttack, RunCover, RunCoverAttack, TailOn, TailOnAttack, TailOff, TailOffAttack, Die, DieBack, DoorOpening, DoorOpen, DoorClosing, DoorClosed, HeartIdle, HeartHit, FireSmallOpen, FireSmall, FireSmallClose, FireLargeOpen, FireLarge, FireLargeClose, FireSpawn, NoseSmoke, Fire, FireDieA, FireTrailA, BombDustA, FireDieB, FireTrailB, BombDustB, Bomb, BombRoll };
+enum Clip { Caboose, CabooseWindows, CabooseWheels, CabooseShadow, Car, CarWindows, CarShadow, CarBrokenA, CarBrokenABack, CarBrokenB, CarBrokenBBack, RiderAA, RiderBA, RiderCA, RiderAB, RiderBB, RiderCB, CarCannons, CarCannonsBack, PlateFront, PlateSideA, PlateSideB, SignA, SignB, CartTop, CartBottom, CartWheels, CartShadow, ValveOn, ValveSpin, ValveLines, SparkA, SparkB, SparkC, Pumpkin, Portrait, PumpkinDie, Brick, BrickFall, BrickDie, ExplodeA, ExplodeB, SpecterIntro, SpecterIdle, SpecterAttackStart, SpecterAttack, SpecterAttackEnd, SpecterDeath, Eye, EyeDie, EyeBounce, HeadIntro, HeadIntroTop, HeadIdle, HeadIdleTop, HeadOut, HeadDeath, HeadDeathLoop, HandIdle, HandIntro, HandSlap, HandSlapTop, HandHold, HandHoldTop, HandOut, HandOutTop, HandDeath, SlapFx, SlapFxBack, GhoulIntro, GhoulIdle, GhoulIdleTop, GhoulStart, GhoulStartTop, GhoulEnd, GhoulEndTop, GhoulCharge, GhoulRelease, GhoulNeck, GhoulHead, GhoulHeadTop, GhoulDieNeck, GhoulDieHead, ZapStart, SineStart, BoltDustStart, ZapLoop, SineLoop, BoltDustLoop, ZapEnd, SineEnd, BoltDustEnd, BoltFlame, BoltSpark, BurstA, BurstB, CannonL, CannonLShoot, CannonM, CannonMShoot, CannonR, CannonRShoot, CannonSmoke, GhostIntro, Ghost, GhostDie, Skull, SkullDie, CarEngine, CarEngineTop, CarEngineWheels, CarEngineBackWheels, CarEngineShadow, RunDustA, RunDustB, RunDustC, CarEngineRage, CarEngineSteam, Run, RunAttack, RunBack, RunBackAttack, RunCover, RunCoverAttack, TailOn, TailOnAttack, TailOff, TailOffAttack, Die, DieBack, DoorOpening, DoorOpen, DoorClosing, DoorClosed, HeartIdle, HeartHit, FireSmallOpen, FireSmall, FireSmallClose, FireLargeOpen, FireLarge, FireLargeClose, FireSpawn, NoseSmoke, Fire, FireDieA, FireTrailA, BombDustA, FireDieB, FireTrailB, BombDustB, Bomb, BombRoll };
 static constexpr SpriteAnimDef clips[] = {
     {0, 3, 12.00000f, true}, // Caboose
     {3, 3, 12.00000f, true}, // CabooseWindows
@@ -40,123 +40,124 @@ static constexpr SpriteAnimDef clips[] = {
     {144, 25, 24.00000f, false}, // SparkB
     {169, 28, 24.00000f, false}, // SparkC
     {197, 11, 24.00000f, true}, // Pumpkin
-    {208, 10, 24.00000f, false}, // PumpkinDie
-    {218, 3, 24.00000f, true}, // Brick
-    {221, 8, 24.00000f, true}, // BrickFall
-    {229, 9, 24.00000f, false}, // BrickDie
-    {238, 14, 24.00000f, false}, // ExplodeA
-    {252, 16, 24.00000f, false}, // ExplodeB
-    {268, 52, 24.00000f, false}, // SpecterIntro
-    {320, 18, 24.00000f, true}, // SpecterIdle
-    {338, 7, 24.00000f, false}, // SpecterAttackStart
-    {345, 24, 24.00000f, true}, // SpecterAttack
-    {369, 7, 24.00000f, false}, // SpecterAttackEnd
-    {376, 49, 24.00000f, true}, // SpecterDeath
-    {425, 13, 24.00000f, true}, // Eye
-    {438, 10, 24.00000f, false}, // EyeDie
-    {448, 8, 24.00000f, false}, // EyeBounce
-    {456, 62, 24.00000f, false}, // HeadIntro
-    {518, 62, 24.00000f, false}, // HeadIntroTop
-    {580, 30, 24.00000f, true}, // HeadIdle
-    {610, 30, 24.00000f, true}, // HeadIdleTop
-    {640, 14, 24.00000f, false}, // HeadOut
-    {654, 75, 24.00000f, false}, // HeadDeath
-    {729, 5, 24.00000f, true}, // HeadDeathLoop
-    {734, 4, 24.00000f, true}, // HandIdle
-    {738, 8, 24.00000f, false}, // HandIntro
-    {746, 16, 24.00000f, false}, // HandSlap
-    {762, 16, 24.00000f, false}, // HandSlapTop
-    {778, 1, 24.00000f, true}, // HandHold
-    {779, 1, 24.00000f, true}, // HandHoldTop
-    {780, 14, 24.00000f, false}, // HandOut
-    {794, 14, 24.00000f, false}, // HandOutTop
-    {808, 75, 24.00000f, false}, // HandDeath
-    {883, 10, 24.00000f, false}, // SlapFx
-    {893, 10, 24.00000f, false}, // SlapFxBack
-    {903, 11, 24.00000f, false}, // GhoulIntro
-    {914, 43, 24.00000f, true}, // GhoulIdle
-    {957, 43, 24.00000f, true}, // GhoulIdleTop
-    {1000, 36, 24.00000f, false}, // GhoulStart
-    {1036, 36, 24.00000f, false}, // GhoulStartTop
-    {1072, 27, 24.00000f, false}, // GhoulEnd
-    {1099, 27, 24.00000f, false}, // GhoulEndTop
-    {1126, 2, 24.00000f, true}, // GhoulCharge
-    {1128, 2, 24.00000f, true}, // GhoulRelease
-    {1130, 3, 24.00000f, true}, // GhoulNeck
-    {1133, 3, 24.00000f, true}, // GhoulHead
-    {1136, 3, 24.00000f, true}, // GhoulHeadTop
-    {1139, 45, 24.00000f, false}, // GhoulDieNeck
-    {1184, 45, 24.00000f, false}, // GhoulDieHead
-    {1229, 3, 24.00000f, false}, // ZapStart
-    {1232, 6, 24.00000f, false}, // SineStart
-    {1238, 5, 24.00000f, false}, // BoltDustStart
-    {1243, 5, 24.00000f, true}, // ZapLoop
-    {1248, 8, 24.00000f, true}, // SineLoop
-    {1256, 8, 24.00000f, true}, // BoltDustLoop
-    {1264, 3, 24.00000f, false}, // ZapEnd
-    {1267, 4, 24.00000f, false}, // SineEnd
-    {1271, 9, 24.00000f, false}, // BoltDustEnd
-    {1280, 18, 24.00000f, true}, // BoltFlame
-    {1298, 14, 24.00000f, true}, // BoltSpark
-    {1312, 28, 24.00000f, true}, // BurstA
-    {1340, 28, 24.00000f, true}, // BurstB
-    {1368, 13, 24.00000f, true}, // CannonL
-    {1381, 13, 24.00000f, false}, // CannonLShoot
-    {1394, 13, 24.00000f, true}, // CannonM
-    {1407, 13, 24.00000f, false}, // CannonMShoot
-    {1420, 13, 24.00000f, true}, // CannonR
-    {1433, 13, 24.00000f, false}, // CannonRShoot
-    {1446, 16, 24.00000f, false}, // CannonSmoke
-    {1462, 3, 12.00000f, true}, // GhostIntro
-    {1465, 12, 24.00000f, true}, // Ghost
-    {1477, 8, 24.00000f, false}, // GhostDie
-    {1485, 16, 24.00000f, true}, // Skull
-    {1501, 9, 24.00000f, false}, // SkullDie
-    {1510, 8, 24.00000f, true}, // CarEngine
-    {1518, 8, 24.00000f, true}, // CarEngineTop
-    {1526, 8, 24.00000f, true}, // CarEngineWheels
-    {1534, 8, 24.00000f, true}, // CarEngineBackWheels
-    {1542, 1, 12.00000f, true}, // CarEngineShadow
-    {1543, 8, 24.00000f, false}, // RunDustA
-    {1551, 9, 24.00000f, false}, // RunDustB
-    {1560, 8, 24.00000f, false}, // RunDustC
-    {1568, 12, 24.00000f, true}, // CarEngineRage
-    {1580, 12, 24.00000f, false}, // CarEngineSteam
-    {1592, 16, 24.00000f, true}, // Run
-    {1608, 16, 24.00000f, false}, // RunAttack
-    {1624, 16, 24.00000f, true}, // RunBack
-    {1640, 16, 24.00000f, false}, // RunBackAttack
-    {1656, 16, 24.00000f, true}, // RunCover
-    {1672, 16, 24.00000f, false}, // RunCoverAttack
-    {1688, 16, 24.00000f, true}, // TailOn
-    {1704, 16, 24.00000f, false}, // TailOnAttack
-    {1720, 16, 24.00000f, true}, // TailOff
-    {1736, 16, 24.00000f, false}, // TailOffAttack
-    {1752, 8, 24.00000f, true}, // Die
-    {1760, 8, 24.00000f, true}, // DieBack
-    {1768, 16, 24.00000f, false}, // DoorOpening
-    {1784, 16, 24.00000f, true}, // DoorOpen
-    {1800, 16, 24.00000f, false}, // DoorClosing
-    {1816, 16, 24.00000f, true}, // DoorClosed
-    {1832, 3, 12.00000f, true}, // HeartIdle
-    {1835, 3, 24.00000f, true}, // HeartHit
-    {1838, 3, 24.00000f, false}, // FireSmallOpen
-    {1841, 16, 24.00000f, true}, // FireSmall
-    {1857, 8, 24.00000f, false}, // FireSmallClose
-    {1865, 3, 24.00000f, false}, // FireLargeOpen
-    {1868, 16, 24.00000f, true}, // FireLarge
-    {1884, 8, 24.00000f, false}, // FireLargeClose
-    {1892, 10, 24.00000f, false}, // FireSpawn
-    {1902, 16, 24.00000f, false}, // NoseSmoke
-    {1918, 20, 30.00000f, true}, // Fire
-    {1938, 18, 24.00000f, false}, // FireDieA
-    {1956, 18, 30.00000f, false}, // FireTrailA
-    {1974, 13, 24.00000f, false}, // BombDustA
-    {1987, 16, 24.00000f, false}, // FireDieB
-    {2003, 16, 30.00000f, false}, // FireTrailB
-    {2019, 13, 24.00000f, false}, // BombDustB
-    {2032, 8, 30.00000f, true}, // Bomb
-    {2040, 4, 24.00000f, true}, // BombRoll
+    {208, 4, 12.00000f, true}, // Portrait
+    {212, 10, 24.00000f, false}, // PumpkinDie
+    {222, 3, 24.00000f, true}, // Brick
+    {225, 8, 24.00000f, true}, // BrickFall
+    {233, 9, 24.00000f, false}, // BrickDie
+    {242, 14, 24.00000f, false}, // ExplodeA
+    {256, 16, 24.00000f, false}, // ExplodeB
+    {272, 52, 24.00000f, false}, // SpecterIntro
+    {324, 18, 24.00000f, true}, // SpecterIdle
+    {342, 7, 24.00000f, false}, // SpecterAttackStart
+    {349, 24, 24.00000f, true}, // SpecterAttack
+    {373, 7, 24.00000f, false}, // SpecterAttackEnd
+    {380, 49, 24.00000f, true}, // SpecterDeath
+    {429, 13, 24.00000f, true}, // Eye
+    {442, 10, 24.00000f, false}, // EyeDie
+    {452, 8, 24.00000f, false}, // EyeBounce
+    {460, 62, 24.00000f, false}, // HeadIntro
+    {522, 62, 24.00000f, false}, // HeadIntroTop
+    {584, 30, 24.00000f, true}, // HeadIdle
+    {614, 30, 24.00000f, true}, // HeadIdleTop
+    {644, 14, 24.00000f, false}, // HeadOut
+    {658, 75, 24.00000f, false}, // HeadDeath
+    {733, 5, 24.00000f, true}, // HeadDeathLoop
+    {738, 4, 24.00000f, true}, // HandIdle
+    {742, 8, 24.00000f, false}, // HandIntro
+    {750, 16, 24.00000f, false}, // HandSlap
+    {766, 16, 24.00000f, false}, // HandSlapTop
+    {782, 1, 24.00000f, true}, // HandHold
+    {783, 1, 24.00000f, true}, // HandHoldTop
+    {784, 14, 24.00000f, false}, // HandOut
+    {798, 14, 24.00000f, false}, // HandOutTop
+    {812, 75, 24.00000f, false}, // HandDeath
+    {887, 10, 24.00000f, false}, // SlapFx
+    {897, 10, 24.00000f, false}, // SlapFxBack
+    {907, 11, 24.00000f, false}, // GhoulIntro
+    {918, 43, 24.00000f, true}, // GhoulIdle
+    {961, 43, 24.00000f, true}, // GhoulIdleTop
+    {1004, 36, 24.00000f, false}, // GhoulStart
+    {1040, 36, 24.00000f, false}, // GhoulStartTop
+    {1076, 27, 24.00000f, false}, // GhoulEnd
+    {1103, 27, 24.00000f, false}, // GhoulEndTop
+    {1130, 2, 24.00000f, true}, // GhoulCharge
+    {1132, 2, 24.00000f, true}, // GhoulRelease
+    {1134, 3, 24.00000f, true}, // GhoulNeck
+    {1137, 3, 24.00000f, true}, // GhoulHead
+    {1140, 3, 24.00000f, true}, // GhoulHeadTop
+    {1143, 45, 24.00000f, false}, // GhoulDieNeck
+    {1188, 45, 24.00000f, false}, // GhoulDieHead
+    {1233, 3, 24.00000f, false}, // ZapStart
+    {1236, 6, 24.00000f, false}, // SineStart
+    {1242, 5, 24.00000f, false}, // BoltDustStart
+    {1247, 5, 24.00000f, true}, // ZapLoop
+    {1252, 8, 24.00000f, true}, // SineLoop
+    {1260, 8, 24.00000f, true}, // BoltDustLoop
+    {1268, 3, 24.00000f, false}, // ZapEnd
+    {1271, 4, 24.00000f, false}, // SineEnd
+    {1275, 9, 24.00000f, false}, // BoltDustEnd
+    {1284, 18, 24.00000f, true}, // BoltFlame
+    {1302, 14, 24.00000f, true}, // BoltSpark
+    {1316, 28, 24.00000f, true}, // BurstA
+    {1344, 28, 24.00000f, true}, // BurstB
+    {1372, 13, 24.00000f, true}, // CannonL
+    {1385, 13, 24.00000f, false}, // CannonLShoot
+    {1398, 13, 24.00000f, true}, // CannonM
+    {1411, 13, 24.00000f, false}, // CannonMShoot
+    {1424, 13, 24.00000f, true}, // CannonR
+    {1437, 13, 24.00000f, false}, // CannonRShoot
+    {1450, 16, 24.00000f, false}, // CannonSmoke
+    {1466, 3, 12.00000f, true}, // GhostIntro
+    {1469, 12, 24.00000f, true}, // Ghost
+    {1481, 8, 24.00000f, false}, // GhostDie
+    {1489, 16, 24.00000f, true}, // Skull
+    {1505, 9, 24.00000f, false}, // SkullDie
+    {1514, 8, 24.00000f, true}, // CarEngine
+    {1522, 8, 24.00000f, true}, // CarEngineTop
+    {1530, 8, 24.00000f, true}, // CarEngineWheels
+    {1538, 8, 24.00000f, true}, // CarEngineBackWheels
+    {1546, 1, 12.00000f, true}, // CarEngineShadow
+    {1547, 8, 24.00000f, false}, // RunDustA
+    {1555, 9, 24.00000f, false}, // RunDustB
+    {1564, 8, 24.00000f, false}, // RunDustC
+    {1572, 12, 24.00000f, true}, // CarEngineRage
+    {1584, 12, 24.00000f, false}, // CarEngineSteam
+    {1596, 16, 24.00000f, true}, // Run
+    {1612, 16, 24.00000f, false}, // RunAttack
+    {1628, 16, 24.00000f, true}, // RunBack
+    {1644, 16, 24.00000f, false}, // RunBackAttack
+    {1660, 16, 24.00000f, true}, // RunCover
+    {1676, 16, 24.00000f, false}, // RunCoverAttack
+    {1692, 16, 24.00000f, true}, // TailOn
+    {1708, 16, 24.00000f, false}, // TailOnAttack
+    {1724, 16, 24.00000f, true}, // TailOff
+    {1740, 16, 24.00000f, false}, // TailOffAttack
+    {1756, 8, 24.00000f, true}, // Die
+    {1764, 8, 24.00000f, true}, // DieBack
+    {1772, 16, 24.00000f, false}, // DoorOpening
+    {1788, 16, 24.00000f, true}, // DoorOpen
+    {1804, 16, 24.00000f, false}, // DoorClosing
+    {1820, 16, 24.00000f, true}, // DoorClosed
+    {1836, 3, 12.00000f, true}, // HeartIdle
+    {1839, 3, 24.00000f, true}, // HeartHit
+    {1842, 3, 24.00000f, false}, // FireSmallOpen
+    {1845, 16, 24.00000f, true}, // FireSmall
+    {1861, 8, 24.00000f, false}, // FireSmallClose
+    {1869, 3, 24.00000f, false}, // FireLargeOpen
+    {1872, 16, 24.00000f, true}, // FireLarge
+    {1888, 8, 24.00000f, false}, // FireLargeClose
+    {1896, 10, 24.00000f, false}, // FireSpawn
+    {1906, 16, 24.00000f, false}, // NoseSmoke
+    {1922, 20, 30.00000f, true}, // Fire
+    {1942, 18, 24.00000f, false}, // FireDieA
+    {1960, 18, 30.00000f, false}, // FireTrailA
+    {1978, 13, 24.00000f, false}, // BombDustA
+    {1991, 16, 24.00000f, false}, // FireDieB
+    {2007, 16, 30.00000f, false}, // FireTrailB
+    {2023, 13, 24.00000f, false}, // BombDustB
+    {2036, 8, 30.00000f, true}, // Bomb
+    {2044, 4, 24.00000f, true}, // BombRoll
 };
 static constexpr SpriteFrame frames[] = {
     { 1, 689, 550, 586, 397, -288, -187 }, // caboose_0001
@@ -257,17 +258,17 @@ static constexpr SpriteFrame frames[] = {
     { 0, 1742, 860, 302, 67, -162, 42 }, // hand_car_wheels_0007
     { 2, 697, 1061, 305, 67, -164, 45 }, // hand_car_wheels_0008
     { 0, 762, 1978, 499, 45, -272, 63 }, // hand_car_shadow_0001
-    { 2, 1936, 1254, 66, 80, -33, -42 }, // hand_car_valve_idle_on_0001
+    { 2, 1345, 338, 66, 80, -33, -42 }, // hand_car_valve_idle_on_0001
     { 1, 1968, 1865, 66, 82, -33, -42 }, // hand_car_valve_idle_on_0002
-    { 2, 1951, 1088, 66, 81, -33, -41 }, // hand_car_valve_idle_on_0003
-    { 2, 1345, 338, 65, 81, -32, -41 }, // hand_car_valve_spin_0001
-    { 2, 1936, 1336, 65, 78, -33, -41 }, // hand_car_valve_spin_0002
+    { 2, 310, 993, 66, 81, -33, -41 }, // hand_car_valve_idle_on_0003
+    { 2, 1951, 969, 65, 81, -32, -41 }, // hand_car_valve_spin_0001
+    { 2, 1413, 338, 65, 78, -33, -41 }, // hand_car_valve_spin_0002
     { 1, 610, 1133, 65, 83, -32, -44 }, // hand_car_valve_spin_0003
     { 2, 698, 841, 66, 82, -33, -43 }, // hand_car_valve_spin_0004
-    { 2, 310, 993, 63, 82, -32, -43 }, // hand_car_valve_spin_0005
-    { 2, 697, 925, 64, 82, -33, -42 }, // hand_car_valve_spin_0006
-    { 2, 1936, 1171, 64, 81, -33, -41 }, // hand_car_valve_spin_0007
-    { 2, 1412, 338, 65, 81, -33, -41 }, // hand_car_valve_spin_0008
+    { 2, 697, 925, 63, 82, -32, -43 }, // hand_car_valve_spin_0005
+    { 2, 503, 1515, 64, 82, -33, -42 }, // hand_car_valve_spin_0006
+    { 2, 1949, 1135, 64, 81, -33, -41 }, // hand_car_valve_spin_0007
+    { 2, 1951, 1052, 65, 81, -33, -41 }, // hand_car_valve_spin_0008
     { 0, 762, 2025, 50, 20, -27, -5 }, // hand_car_fx_lines_0001
     { 1, 410, 2017, 62, 27, -30, -13 }, // hand_car_fx_lines_0002
     { 0, 1963, 817, 73, 29, -36, -23 }, // hand_car_fx_lines_0003
@@ -281,7 +282,7 @@ static constexpr SpriteFrame frames[] = {
     { 0, 2035, 1234, 10, 15, -8, -12 }, // hand_car_fx_spark_a_0002
     { 0, 2026, 1891, 19, 23, -13, -14 }, // hand_car_fx_spark_a_0003
     { 0, 987, 323, 37, 49, -21, -28 }, // hand_car_fx_spark_a_0004
-    { 2, 1904, 2, 71, 74, -38, -36 }, // hand_car_fx_spark_a_0005
+    { 2, 1936, 1218, 71, 74, -38, -36 }, // hand_car_fx_spark_a_0005
     { 1, 1125, 1283, 75, 82, -35, -43 }, // hand_car_fx_spark_a_0006
     { 0, 802, 1188, 78, 88, -40, -45 }, // hand_car_fx_spark_a_0007
     { 0, 814, 2042, 3, 4, -35, 44 }, // hand_car_fx_spark_a_0008
@@ -359,14 +360,18 @@ static constexpr SpriteFrame frames[] = {
     { 1, 517, 1030, 167, 101, -82, -62 }, // pumpkin_idle_0001
     { 2, 326, 486, 174, 99, -86, -59 }, // pumpkin_idle_0002
     { 2, 1526, 789, 199, 93, -94, -51 }, // pumpkin_idle_0003
-    { 2, 1137, 1296, 216, 91, -100, -45 }, // pumpkin_idle_0004
-    { 2, 1137, 1204, 218, 90, -101, -42 }, // pumpkin_idle_0005
-    { 2, 1137, 1204, 218, 90, -101, -42 }, // pumpkin_idle_0005
-    { 2, 1137, 1204, 218, 90, -101, -42 }, // pumpkin_idle_0005
-    { 2, 1137, 1296, 216, 91, -100, -45 }, // pumpkin_idle_0004
+    { 2, 2, 1638, 216, 91, -100, -45 }, // pumpkin_idle_0004
+    { 2, 2, 1546, 218, 90, -101, -42 }, // pumpkin_idle_0005
+    { 2, 2, 1546, 218, 90, -101, -42 }, // pumpkin_idle_0005
+    { 2, 2, 1546, 218, 90, -101, -42 }, // pumpkin_idle_0005
+    { 2, 2, 1638, 216, 91, -100, -45 }, // pumpkin_idle_0004
     { 2, 1526, 789, 199, 93, -94, -51 }, // pumpkin_idle_0003
     { 2, 326, 486, 174, 99, -86, -59 }, // pumpkin_idle_0002
     { 1, 517, 1030, 167, 101, -82, -62 }, // pumpkin_idle_0001
+    { 2, 569, 1325, 219, 216, -111, -109 }, // death_card_mugshot_eyeballghost
+    { 2, 1137, 1204, 219, 217, -111, -110 }, // death_card_mugshot_skeleton
+    { 2, 1358, 1385, 219, 217, -111, -110 }, // death_card_mugshot_lollipopghost
+    { 2, 283, 1515, 218, 217, -112, -110 }, // death_card_mugshot_ghosttrain
     { 1, 1841, 819, 204, 93, -105, -58 }, // pumpkin_death_0001
     { 2, 1102, 644, 222, 87, -115, -54 }, // pumpkin_death_0002
     { 2, 886, 1204, 249, 157, -117, -85 }, // pumpkin_death_0003
@@ -376,15 +381,15 @@ static constexpr SpriteFrame frames[] = {
     { 2, 1675, 1156, 259, 241, -151, -128 }, // pumpkin_death_0007
     { 2, 1413, 1172, 256, 211, -148, -105 }, // pumpkin_death_0008
     { 1, 1031, 1226, 83, 93, -55, -72 }, // pumpkin_death_0009
-    { 2, 1834, 969, 60, 69, -43, -47 }, // pumpkin_death_0010
+    { 2, 220, 1638, 60, 69, -43, -47 }, // pumpkin_death_0010
     { 0, 1742, 1213, 92, 43, -52, 35 }, // brick_boil_0001
     { 1, 1277, 750, 95, 45, -53, 32 }, // brick_boil_0002
     { 1, 517, 1133, 91, 46, -53, 32 }, // brick_boil_0003
     { 1, 1420, 1432, 92, 50, -51, 32 }, // brick_fall_0001
-    { 2, 1951, 969, 87, 58, -46, 26 }, // brick_fall_0002
+    { 2, 1579, 1385, 87, 58, -46, 26 }, // brick_fall_0002
     { 1, 1116, 1226, 85, 55, -46, 28 }, // brick_fall_0003
     { 2, 1004, 1061, 84, 60, -47, 26 }, // brick_fall_0004
-    { 2, 1951, 1029, 87, 57, -48, 28 }, // brick_fall_0005
+    { 2, 790, 1325, 87, 57, -48, 28 }, // brick_fall_0005
     { 2, 2, 704, 89, 44, -47, 35 }, // brick_fall_0006
     { 0, 1930, 1213, 92, 33, -50, 37 }, // brick_fall_0007
     { 0, 1836, 1213, 92, 43, -52, 36 }, // brick_fall_0008
@@ -2207,5 +2212,5 @@ static constexpr SpriteFrame frames[] = {
 enum Group { Stage, Specter, Skeleton, Ghouls, Engine, GROUPS };
 static constexpr int group_first[] = {0, 3, 9, 15, 20};
 static constexpr int group_count[] = {3, 6, 6, 5, 10};
-static constexpr uint8_t clip_group[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4};
+static constexpr uint8_t clip_group[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4};
 }

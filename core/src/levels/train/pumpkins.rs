@@ -32,6 +32,7 @@ pub struct Pumpkin {
     /// Valvula sobre la que suelta.
     side: u8,
     pub t: f32,
+    pub flash: f32,
     rise: f32,
 }
 
@@ -149,6 +150,7 @@ impl Pumpkins {
                 continue;
             }
             b.t += dt;
+            b.flash -= dt;
             if b.dying {
                 b.alive = !reached(b.t, 25.0);
                 continue;

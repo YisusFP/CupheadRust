@@ -59,7 +59,7 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_MERMAID {
         levels::mermaid::apply_difficulty(s); // LevelProperties.FlyingMermaid.GetMode
     }
-    if s.level_id == LEVEL_TRAIN && crate::types::ISLAS_2_3 {
+    if s.level_id == LEVEL_TRAIN {
         levels::train::apply_difficulty(s); // LevelProperties.Train.GetMode
     }
     if s.level_id == LEVEL_VEGGIES && s.enemy.phase == 0 {

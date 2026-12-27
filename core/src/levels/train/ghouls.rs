@@ -31,6 +31,8 @@ pub struct Ghoul {
     pub t: f32,
     /// Segundos que lleva el barrido.
     pub sweep: f32,
+    /// Segundos desde que cayo (< 0 = vivo): espera quieto antes de derretirse.
+    pub fallen: f32,
 }
 
 #[repr(C)]
@@ -44,7 +46,7 @@ pub struct Ghouls {
 
 impl Ghouls {
     pub fn new(hp: f32, rng: &mut u32) -> Self {
-        let g = Ghoul { hp, clip: GONE, t: 0.0, sweep: 0.0 };
+        let g = Ghoul { hp, clip: GONE, t: 0.0, sweep: 0.0, fallen: -1.0 };
         Ghouls { list: [g; 2], next: rand_int(rng, 0, 2) as u8, wait: -1.0 }
     }
 
@@ -61,8 +63,13 @@ impl Ghouls {
     }
 
     pub fn kill(&mut self, i: usize) {
-        self.list[i].hp = 0.0;
-        (self.list[i].clip, self.list[i].t) = (DYING, 0.0);
+        (self.list[i].hp, self.list[i].fallen) = (0.0, 0.0);
+    }
+
+    /// Cuanto se ha separado la cabeza del cuello durante el barrido; ahi mismo se derrite.
+    pub fn slide(&self, i: usize, p: &props::Ghouls) -> f32 {
+        let g = &self.list[i];
+        if g.clip == BEAM || g.clip == DYING { pose::sweep(g.sweep, p.move_time, p.distance) } else { 0.0 }
     }
 
     /// El ghoul `i` (0 izquierda, 1 derecha) esta en escena y se le puede pegar.
@@ -84,9 +91,8 @@ impl Ghouls {
             BEAM => pose::GHOUL_LOOP,
             _ => pose::ghoul_end(g.t),
         };
-        let slide = if g.clip == BEAM { pose::sweep(g.sweep, p.move_time, p.distance) } else { 0.0 };
         let side = if i == 0 { 1.0 } else { -1.0 };
-        Some((side * (-ROOT.0 + slide + ox), ROOT.1 + oy, r))
+        Some((side * (-ROOT.0 + self.slide(i, p) + ox), ROOT.1 + oy, r))
     }
 
     /// Caja del rayo del ghoul `i`: (x, y, semiancho, semialto).
@@ -103,7 +109,7 @@ impl Ghouls {
     }
 
     fn busy(&self) -> bool {
-        self.list.iter().any(|g| (STARTING..=BEAM).contains(&g.clip))
+        self.list.iter().any(|g| g.hp > 0.0 && (STARTING..=BEAM).contains(&g.clip))
     }
 
     /// En `idle`, el ataque arranca al terminar la vuelta de la animacion.
@@ -124,6 +130,17 @@ impl Ghouls {
         for i in 0..2 {
             let g = &mut self.list[i];
             g.t += dt;
+            if g.fallen >= 0.0 && g.clip < DYING {
+                // `die_cr`: 0.3 s con lo que estuviera haciendo, rayo incluido
+                g.fallen += dt;
+                if reached(g.fallen, DIE_WAIT) {
+                    if g.clip != BEAM {
+                        g.sweep = 0.0;
+                    }
+                    (g.clip, g.t) = (DYING, 0.0);
+                }
+                continue;
+            }
             let next = match g.clip {
                 COMING if reached(g.t, INTRO) => IDLE,
                 STARTING if reached(g.t, START) => CHARGING,
@@ -141,7 +158,7 @@ impl Ghouls {
                     ENDING
                 }
                 ENDING if reached(g.t, END) => IDLE,
-                DYING if reached(g.t, DIE_WAIT + DIE) => GONE,
+                DYING if reached(g.t, DIE) => GONE,
                 IDLE => {
                     self.try_attack(i);
                     continue;

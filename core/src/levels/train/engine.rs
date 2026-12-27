@@ -118,10 +118,17 @@ impl Engine {
 
     pub fn kill(&mut self) {
         self.hp = 0.0;
-        self.fires.clear();
-        self.drops.clear();
         (self.tail_on, self.door, self.attack_t) = (false, CLOSED, -1.0);
         (self.leg, self.leg_t, self.from) = (3, 0.0, self.x);
+    }
+
+    /// Segundos del ataque en curso; negativo = los que faltan (cayo o aun no cuenta: muchos).
+    pub fn attack_clock(&self) -> f32 {
+        match self.attack_t {
+            t if t >= 0.0 => t,
+            _ if self.attack_wait <= 0.0 || self.hp <= 0.0 => -9.0,
+            _ => -self.attack_wait / 60.0,
+        }
     }
 
     /// Centro del corazon.

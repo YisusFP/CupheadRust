@@ -121,6 +121,7 @@ pub struct Eye {
     base: f32,
     pub age: f32,
     pub flip: bool,
+    pub flash: f32,
     leg_t: f32,
 }
 
@@ -133,7 +134,7 @@ impl Slot for Eye {
 impl Eye {
     pub fn new(root: (f32, f32), time_x: f32, time_y: f32, top: f32, hp: f32) -> Self {
         let (x, y) = root;
-        Eye { alive: true, leg: 0, hp, x, y, time_x, time_y, top, root, base: y, age: 0.0, flip: false, leg_t: 0.0 }
+        Eye { alive: true, leg: 0, hp, x, y, time_x, time_y, top, root, base: y, age: 0.0, flip: false, flash: 0.0, leg_t: 0.0 }
     }
 
     /// Escala vertical del dibujo: el rebote lo aplasta entre el primer y el segundo cuadro de 24 fps.
@@ -145,6 +146,7 @@ impl Eye {
     pub fn step(&mut self, cart: &Cart, dt: f32) {
         self.age += dt;
         self.leg_t += dt;
+        self.flash -= dt;
         if self.age >= self.time_x {
             self.alive = false;
             return;

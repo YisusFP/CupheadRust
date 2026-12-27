@@ -2,7 +2,7 @@
 // son las de la escena; el mundo es `x + offset`, porque `Train` empieza en x = 455 y corre entre fases.
 #pragma once
 #include "render_isle2.h"
-#include "train_atlas.h"
+#include "train_art.h"
 
 namespace train_draw
 {

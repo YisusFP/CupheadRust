@@ -15,7 +15,9 @@ struct Cast
     const isle2::Art &art;
     const TrainView &v;
     float offset; // train_x - 455
-    bool flash;
+
+    static bool lit(const TrainPiece &p) { return p.flags & TRAIN_LIT; }
+    static float side(const TrainPiece &p) { return p.flags & TRAIN_MIRROR ? -1.f : 1.f; }
 
     template <class F> void each(uint8_t kind, F f) const
     {
@@ -35,7 +37,9 @@ struct Cast
         for (float vx : {x - 233.f, x + 242.f})
         {
             if (v.valves_on) art.at(ValveLines, vx, y + 74);
-            art.at(v.valves_on ? ValveOn : ValveSpin, vx, y + 20);
+            // `animHelper.Speed`: el volante gira a la mitad en la segunda parte del viaje
+            const float spin = v.cart_t < .75f ? v.cart_t : .75f + (v.cart_t - .75f) / 2;
+            art.at(v.valves_on ? ValveOn : ValveSpin, vx, y + 20, 1, v.valves_on ? -1 : spin);
         }
         if (v.valves_on) spark(x, y);
     }
@@ -59,14 +63,14 @@ struct Cast
                                         SpecterAttack, SpecterAttackEnd, SpecterDeath};
         each(SPECTER, [&](const TrainPiece &p) {
             if (p.t < 0) return;
-            art.at(CLIPS[std::min<int>(p.state, 5)], 397 + offset, -36, 1, p.t, flash);
+            art.at(CLIPS[std::min<int>(p.state, 5)], 397 + offset, -36, 1, p.t, lit(p));
         });
     }
 
     void eyes() const
     {
         each(EYE, [&](const TrainPiece &p) {
-            art.at(Eye, p.x, p.y, p.vx, p.t, false, 0, p.vy);
+            art.at(Eye, p.x, p.y, p.vx, p.t, lit(p), 0, p.vy);
         });
     }
 
@@ -74,7 +78,7 @@ struct Cast
     {
         each(PUMPKIN, [&](const TrainPiece &p) {
             const float sx = p.vx > 0 ? -1.f : 1.f; // mira hacia la izquierda
-            art.at(p.state ? PumpkinDie : Pumpkin, p.x, p.y - 7, sx, p.t);
+            art.at(p.state ? PumpkinDie : Pumpkin, p.x, p.y - 7, sx, p.t, lit(p));
         });
         each(BRICK, [&](const TrainPiece &p) { art.center(p.t > 0 ? Brick : BrickFall, p.x, p.y); });
     }
@@ -97,12 +101,11 @@ struct Cast
             default: return;
             }
             const int draw = top ? over : clip;
-            if (draw >= 0) art.at(draw, p.vx, 156, 1, t, flash && !top);
+            if (draw >= 0) art.at(draw, p.vx, 156, 1, t, lit(p));
         });
         each(HAND, [&](const TrainPiece &p) {
-            // la mano derecha va espejada; `p.x` es el centro de la palmada, a 25 px de la raiz
-            const bool left = hand_is_left(p);
-            const float root = left ? p.x - 25 : p.x + 25, sx = left ? 1.f : -1.f, slap = p.vx;
+            // `p.x` es el centro de la palmada, a 25 px de la raiz
+            const float sx = side(p), root = p.x - 25 * sx, slap = p.vx;
             int clip = HandIdle, over = -1;
             float t = -1;
             if (p.state == DYING) clip = HandDeath, t = p.t;
@@ -120,30 +123,22 @@ struct Cast
     {
         each(HAND, [&](const TrainPiece &p) {
             const float t = p.vx - 13.f / 24;
-            const bool left = hand_is_left(p);
             if (p.state == DYING || t < 0 || t >= length(clip)) return;
-            art.at(clip, left ? p.x - 25 : p.x + 25, -329, left ? 1.f : -1.f, t);
+            art.at(clip, p.x - 25 * side(p), -329, side(p), t);
         });
-    }
-
-    bool hand_is_left(const TrainPiece &hand) const
-    {
-        float other = hand.x;
-        each(HAND, [&](const TrainPiece &p) {
-            if (p.x != hand.x) other = p.x;
-        });
-        return hand.x <= other;
     }
 
     // --- Fase 3 ---
     void ghouls(bool top) const
     {
         each(GHOUL, [&](const TrainPiece &p) {
-            const float x = p.vx, y = 149, sx = p.warning ? -1.f : 1.f;
-            const bool fl = flash && !top;
+            // al soltar el rayo la cabeza se va (`p.vx`) y el cuello se queda en su vagon
+            const float y = 149, sx = side(p), root = -365 * sx;
             const auto draw = [&](int body, int over, float t) {
                 const int clip = top ? over : body;
-                if (clip >= 0) art.at(clip, x, y, sx, t, fl);
+                if (clip < 0) return;
+                const bool neck = clip == GhoulNeck || clip == GhoulDieNeck;
+                art.at(clip, neck ? root : p.vx, y, sx, t, lit(p));
             };
             switch (p.state)
             {
@@ -164,8 +159,10 @@ struct Cast
     void bolts(bool front) const
     {
         each(GHOUL, [&](const TrainPiece &p) {
-            const bool ending = p.state == G_ENDING;
-            const float side = p.warning ? -1.f : 1.f, x = p.vx - 42 * side, y = 49;
+            // si muere a medio barrido, el rayo se apaga donde estaba
+            const bool cut = p.state == G_DYING && std::abs(std::abs(p.vx) - 365) > 1;
+            const bool ending = p.state == G_ENDING || cut;
+            const float side = this->side(p), x = p.vx - 42 * side, y = 49;
             const auto part = [&](int start, int loop, int end, float dy) {
                 if (ending)
                 {
@@ -226,7 +223,7 @@ struct Cast
             const bool hunting = p.state >= 2;
             const float tilt = (p.vx + 90) * 3.14159265f / 180;
             const float x = p.x + 5 * std::sin(tilt), y = p.y - 5 * std::cos(tilt);
-            art.at(p.state == 3 ? GhostDie : hunting ? Ghost : GhostIntro, x, y, 1, p.t, false, hunting ? 90 - p.vx : 0);
+            art.at(p.state == 3 ? GhostDie : hunting ? Ghost : GhostIntro, x, y, 1, p.t, lit(p), hunting ? 90 - p.vx : 0);
         });
         each(GHOST_SKULL, [&](const TrainPiece &p) { art.center(Skull, p.x, p.y); });
     }
@@ -248,8 +245,9 @@ struct Cast
         if (v.dead) return art.at(DieBack, x, y);
         const bool attack = v.attack_t >= 0;
         const float t = attack ? v.attack_t : tail->t;
-        art.at(tail->pink ? (attack ? TailOnAttack : TailOn) : (attack ? TailOffAttack : TailOff), x, y, 1, t);
-        art.at(attack ? RunBackAttack : RunBack, x, y, 1, t);
+        const bool on = lit(*first(HEART));
+        art.at(tail->flags & TRAIN_PINK ? (attack ? TailOnAttack : TailOn) : (attack ? TailOffAttack : TailOff), x, y, 1, t, on);
+        art.at(attack ? RunBackAttack : RunBack, x, y, 1, t, on);
     }
 
     void engine() const
@@ -258,7 +256,7 @@ struct Cast
         if (!heart) return;
         const bool attack = v.attack_t >= 0;
         if (v.dead) art.at(Die, v.engine_x, 50);
-        else art.at(attack ? RunAttack : Run, v.engine_x, 50, 1, attack ? v.attack_t : heart->t);
+        else art.at(attack ? RunAttack : Run, v.engine_x, 50, 1, attack ? v.attack_t : heart->t, lit(*heart));
     }
 
     // Delante de las vias: polvo de las pisadas, puerta, corazon con su fuego y la tapa.
@@ -267,28 +265,28 @@ struct Cast
         const TrainPiece *heart = first(HEART);
         if (!heart || v.dead) return;
         const float x = v.engine_x, y = 50, door_t = heart->vx;
-        const bool attack = v.attack_t >= 0;
+        const bool attack = v.attack_t >= 0, on = lit(*heart);
         if (!attack) footsteps(x, y, heart->t);
 
         switch (heart->state)
         {
-        case DOOR_OPENING: art.at(DoorOpening, x, y, 1, door_t); break;
-        case DOOR_OPEN: art.at(DoorOpen, x, y, 1, heart->t); break;
-        case DOOR_CLOSING: art.at(DoorClosing, x, y, 1, door_t); break;
-        default: art.at(DoorClosed, x, y, 1, heart->t); break;
+        case DOOR_OPENING: art.at(DoorOpening, x, y, 1, door_t, on); break;
+        case DOOR_OPEN: art.at(DoorOpen, x, y, 1, heart->t, on); break;
+        case DOOR_CLOSING: art.at(DoorClosing, x, y, 1, door_t, on); break;
+        default: art.at(DoorClosed, x, y, 1, heart->t, on); break;
         }
         if (heart->state != DOOR_CLOSED)
         {
             const auto fire = [&](int opening, int idle, int closing) {
                 const float fx = heart->x - 93, fy = heart->y + 46;
-                if (heart->state == DOOR_OPEN) art.at(idle, fx, fy);
-                else art.at(heart->state == DOOR_OPENING ? opening : closing, fx, fy, 1, door_t);
+                if (heart->state == DOOR_OPEN) art.at(idle, fx, fy, 1, -1, on);
+                else art.at(heart->state == DOOR_OPENING ? opening : closing, fx, fy, 1, door_t, on);
             };
             fire(FireLargeOpen, FireLarge, FireLargeClose);
-            art.at(flash ? HeartHit : HeartIdle, heart->x, heart->y, 1, -1, flash);
+            art.at(v.since_hit < .25f ? HeartHit : HeartIdle, heart->x, heart->y, 1, -1, on); // `StopHitAnim`
             fire(FireSmallOpen, FireSmall, FireSmallClose);
         }
-        art.at(attack ? RunCoverAttack : RunCover, x, y, 1, attack ? v.attack_t : heart->t);
+        art.at(attack ? RunCoverAttack : RunCover, x, y, 1, attack ? v.attack_t : heart->t, on);
     }
 
     // `SpawnDustOnFeet`: cuatro pisadas por vuelta de `run`, cada una en su sitio de `RunDustRoot`.

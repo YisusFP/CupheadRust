@@ -36,6 +36,7 @@ pub struct Ghost {
     pub angle: f32,
     pub heading: f32,
     pub t: f32,
+    pub flash: f32,
     hunt: f32,
 }
 
@@ -183,6 +184,7 @@ impl Cannons {
                 continue;
             }
             g.t += dt;
+            g.flash -= dt;
             match g.clip {
                 RISING => {
                     g.y = g.from + (UP_Y - g.from) * (g.t / UP_TIME).min(1.0);

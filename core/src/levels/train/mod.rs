@@ -60,6 +60,9 @@ const TO_SKELETON: f32 = 427.0; // 235541: f1089 -> f1516
 const TO_GHOULS: f32 = 556.0; // 235541: f2994 -> f3550
 const TO_ENGINE: f32 = 567.0; // 235541: f4933 -> f5500
 
+/// Vida de la locomotora en la linea de progreso de Simple.
+const EASY_ENGINE_HP: f32 = 230.0;
+
 /// `t` ya llego a `frames` cuadros de 60 Hz.
 fn reached(t: f32, frames: f32) -> bool {
     t * 60.0 >= frames - 0.01
@@ -122,6 +125,9 @@ pub struct TrainState {
     engine: engine::Engine,
     fx: fx::Effects,
     bursts: [super::boss::Bursts; 3],
+    /// Ghoul que recibio el ultimo golpe y hace cuanto fue (a cualquier jefe).
+    struck: u8,
+    since_hit: f32,
 }
 
 const _: () = assert!(core::mem::size_of::<TrainState>() <= super::LEVEL_WORDS * 8);
@@ -161,6 +167,8 @@ impl TrainState {
             engine: engine::Engine::new(p.engine.hp),
             fx: fx::Effects::new(),
             bursts: Default::default(),
+            struck: 0,
+            since_hit: 9.0,
         }
     }
 
@@ -217,6 +225,7 @@ impl TrainState {
     /// Un cuadro de la pelea (el jugador ya se movio).
     fn step(&mut self, state: &mut GameState, dt: f32) {
         self.clock += dt;
+        self.since_hit += dt;
         self.fx.step(dt);
         self.cart.step(self.clock, dt);
         let p = self.props();
@@ -329,7 +338,10 @@ pub fn update(state: &mut GameState, dt: f32) {
 }
 
 pub fn death_progress(state: &GameState) -> f32 {
-    game_ref(state).life.death_progress()
+    // `TrainLevel.Start` suma tambien la locomotora, aunque Simple termine antes
+    let g = game_ref(state);
+    let absent = if g.props().engine.hp > 0.0 { 0.0 } else { EASY_ENGINE_HP };
+    g.life.death_progress() * g.life.max_hp / (g.life.max_hp + absent)
 }
 
 /// La camara de `scene_level_train` no se mueve.

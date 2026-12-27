@@ -4,12 +4,21 @@ Los clips salen de los .anim. El fondo trae tiras de hasta 6452 px: se parten en
 `train_bg::Layer` vuelve a juntar al dibujar.
 """
 from pack_isle2 import Atlas
+from unity_extract import load_sprite
 
-PREFIXES = r'(train|traincar|phantom_|hand_car|caboose|brick_|specter_|skele|lollipop_|pumpkin_|ghost_|lightning_|pink_skull|wax_ghost|pirate_squidfx)'
+PREFIXES = r'(train|traincar|phantom_|hand_car|caboose|brick_|specter_|skele|lollipop_|pumpkin_|ghost_|lightning_|pink_skull|wax_ghost|pirate_squidfx|death_card_mugshot_)'
 TILE = 1024
 
 
 class TrainAtlas(Atlas):
+    def sprite(self, name):
+        fresh = name not in self.images
+        a = super().sprite(name)
+        if fresh and name.startswith('death_card_'):  # retratos a 100 pixeles por unidad; el resto va a 1
+            img, x, _, _, top = load_sprite(name, self.textures, self.sheets, 100)
+            a.update(img=img, w=img.width, h=img.height, ox=round(x * 100), oy=-round(top * 100))
+        return a
+
     def play(self, key, name, path=0, fps=None, loop=None, prefix='anim_level_train_'):
         """`clip` sobre los .anim del tren; `loop` corrige los que no repiten en el Animator."""
         self.clip(key, prefix + name, path)
@@ -65,6 +74,7 @@ def actors():
     for letter in 'ABC':
         a.play('Spark' + letter, 'hand_car_valves_spark_' + letter, loop=False)
     a.play('Pumpkin', 'pumpkin_idle')
+    a.add('Portrait', [f'death_card_mugshot_{who}' for who in ('eyeballghost', 'skeleton', 'lollipopghost', 'ghosttrain')])
     a.play('PumpkinDie', 'pumpkin_die', loop=False)
     a.play('Brick', 'pumpkin_brick_idle')
     a.play('BrickFall', 'pumpkin_brick_fall')

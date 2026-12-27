@@ -1,7 +1,12 @@
-// Phantom Express (LEVEL_TRAIN) en PC: el fondo que corre y el orden de dibujo (`sortingOrder` de la escena).
+// Phantom Express (LEVEL_TRAIN) en PC y PSP: el fondo que corre y el orden de dibujo (`sortingOrder` de la escena).
 #include "explo_atlas.h"
-#include "train_bg_atlas.h"
 #include "render_train_cast.h"
+
+#ifdef __PSP__
+void gu_hold_group(bool on); // platforms/psp/occlusion.h
+#else
+static void gu_hold_group(bool) {}
+#endif
 
 namespace
 {
@@ -92,13 +97,20 @@ void draw_train_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
     const float now = smooth(v, s);
     const float offset = v.train_x - 455.f;
 
-    const isle2::Art art{r, assets.isle2, train_art::clips, train_art::frames, now};
-    const isle2::Art bg{r, assets.isle2_bg, train_bg::clips, train_bg::frames, now};
+    isle2::Art art{r, assets.isle2, train_art::clips, train_art::frames, now};
+    art.hit_tint = true;
+    isle2::Art bg{r, assets.isle2_bg, train_bg::clips, train_bg::frames, now};
+#ifdef __PSP__
+    art.parts = train_art::parts, art.first = train_art::first;
+    bg.parts = train_bg::parts, bg.first = train_bg::first;
+#endif
     const train_draw::Cars cars{art, v, offset};
-    const train_draw::Cast cast{art, v, offset, s.enemy.hit_flash > .083f};
+    const train_draw::Cast cast{art, v, offset};
     const bool train = v.stage < 3; // `engineBoss.StartBoss` apaga el tren
 
-    // Background: paisaje, y las vias con lo que va entre ellas
+    // Background: paisaje, y las vias con lo que va entre ellas. En PSP todo espera hasta tener el tren delante: lo que
+    // tapa no se pinta.
+    gu_hold_group(true);
     for (const train_bg::Layer &l : train_bg::layers)
         if (l.order < 0) layer(bg, l);
     if (train) cars.backs();
@@ -118,6 +130,7 @@ void draw_train_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
     }
     cast.engine_front();
     cast.handcar();
+    gu_hold_group(false);
 
     // Default y Enemies
     draw_player_shadow(r, s, assets.cuphead);

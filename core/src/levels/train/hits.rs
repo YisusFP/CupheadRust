@@ -1,4 +1,5 @@
 //! Quien recibe las balas, que se parrea y que lastima.
+use super::super::boss::HIT_FLASH_TIME;
 use super::engine::{HEART_R, TAIL_R};
 use super::fx::FxKind;
 use super::pumpkins::BRICK_HALF;
@@ -106,7 +107,7 @@ impl TrainState {
         // el ultimo golpe de la ultima parte vacia la barra (K.O.) aunque sobre un redondeo
         let total = if fell && last { life.hp } else { dmg.min(life.hp - 0.5).max(0.0) };
         life.hit(state, total);
-        state.enemy.hit_flash = super::super::boss::HIT_FLASH_TIME;
+        state.enemy.hit_flash = HIT_FLASH_TIME;
         if fell {
             state.sfx_flags |= SFX_BOSS_EXPLO;
         }
@@ -117,6 +118,7 @@ impl TrainState {
         if self.life.dead || !self.boss_open() {
             return;
         }
+        self.since_hit = 0.0;
         let easy_end = self.props().engine.hp <= 0.0;
         match self.stage {
             SPECTER => {
@@ -132,6 +134,7 @@ impl TrainState {
             }
             GHOULS => {
                 let Some(i) = ghoul.or_else(|| (0..2).find(|&i| self.ghouls.list[i].hp > 0.0)) else { return };
+                self.struck = i as u8;
                 let last = easy_end && self.ghouls.list[1 - i].hp <= 0.0;
                 if Self::drain(&mut self.life, state, &mut self.ghouls.list[i].hp, dmg, last) {
                     self.ghouls.kill(i);
@@ -143,19 +146,6 @@ impl TrainState {
                 }
             }
         }
-        if self.life.dead {
-            self.clear_shots();
-        }
-    }
-
-    fn clear_shots(&mut self) {
-        self.eyes.clear();
-        self.pumpkins.list.clear();
-        self.pumpkins.bricks.clear();
-        self.cannons.ghosts.clear();
-        self.cannons.skulls.clear();
-        self.engine.fires.clear();
-        self.engine.drops.clear();
     }
 
     /// Todo lo que lastima y no desaparece al tocar.
@@ -282,7 +272,7 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
         Target::Ghoul(i) => g.hurt_boss(state, Some(i as usize), dmg),
         Target::Eye(i) => {
             let e = &mut g.eyes[i as usize];
-            e.hp -= dmg;
+            (e.hp, e.flash) = (e.hp - dmg, HIT_FLASH_TIME);
             e.alive &= e.hp > 0.0;
             if !e.alive {
                 g.fx.add(FxKind::EyeDie, e.x, e.y);
@@ -290,14 +280,14 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
         }
         Target::Pumpkin(i) => {
             let p = &mut g.pumpkins.list[i as usize];
-            p.hp -= dmg;
+            (p.hp, p.flash) = (p.hp - dmg, HIT_FLASH_TIME);
             if p.alive && !p.dying && p.hp <= 0.0 {
                 g.pumpkins.kill(i as usize);
             }
         }
         Target::Ghost(i) => {
             let f = &mut g.cannons.ghosts[i as usize];
-            f.hp -= dmg;
+            (f.hp, f.flash) = (f.hp - dmg, HIT_FLASH_TIME);
             if f.hurtable() && f.hp <= 0.0 {
                 f.die();
             }

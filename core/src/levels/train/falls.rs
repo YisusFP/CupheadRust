@@ -34,10 +34,15 @@ impl TrainState {
     pub(super) fn step_knockout(&mut self, state: &mut GameState, dt: f32) {
         let p = self.props();
         self.clock += dt;
+        self.since_hit += dt;
         self.fx.step(dt);
         self.cart.step(self.clock, dt);
         self.ghouls.step(&p.ghouls, dt);
         self.engine.step(&p.engine, &mut state.rng, &mut self.fx, dt);
+        // lo que ya iba por el aire termina su vuelo (235541: fuego hasta f7128)
+        let player = (state.x, state.y + PLAYER_CENTER);
+        self.cannons.step_shots(&p.ghouls, player, &mut self.cart, &mut self.fx, dt);
+        self.engine.step_shots(&p.engine, player, &self.cart, &mut self.fx, dt);
         let (x, y) =
             if self.engine.on { (self.engine.x + ENGINE_OFFSET.0, ENGINE_OFFSET.1) } else { (0.0, ghouls::ROOT.1) };
         self.life.tick(state, dt, x, y);

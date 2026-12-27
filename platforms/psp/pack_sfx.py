@@ -195,6 +195,14 @@ def build_mouse(source, out):
     build_ima(source, out, 19, "mouse", rows, [names.index("CanDashLoop")])
 
 
+def build_train(source, out):
+    """Phantom Express: the sounds of platforms/pc/train_audio.h."""
+    if not (source / "audio/sfx_train_0.wav").is_file():
+        return
+    names, groups, loops = isle3_sounds(source.parent / "platforms/pc", "train")
+    build_ima(source, out, 23, "train", [group[0] if group else (0, 0) for group in groups], [names.index(n) for n in loops])
+
+
 def build_pirate(source, out):
     """Captain Brineybeard: the first take of each sound that platforms/pc/pirate_audio.h plays, in IMA ADPCM."""
     wav = source / "audio"
@@ -252,6 +260,7 @@ def build_banks(source, out):
     build_bee(source, out)
     build_pirate(source, out)
     build_mouse(source, out)
+    build_train(source, out)
     pc = source.parent / "shared"
     wav = source / "audio"
     banks = {i: {} for i in range(1, 6)}

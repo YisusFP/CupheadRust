@@ -46,6 +46,11 @@ impl Cart {
         MovingPlatform::with_delta(self.x, self.top(), HALF_W, self.dx, self.dy)
     }
 
+    /// Segundos del viaje en curso (0 = quieto).
+    pub fn trip(&self) -> f32 {
+        if self.moving { self.t } else { 0.0 }
+    }
+
     /// Centro de una valvula (`LEFT` / `RIGHT`).
     pub fn valve(&self, side: u8) -> (f32, f32) {
         let off = if side == LEFT { VALVE_LEFT } else { VALVE_RIGHT };

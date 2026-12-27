@@ -3238,6 +3238,12 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `shared/render_train.cpp` — fondo, orden de capas e interpolación entre cuadros.
 - `shared/render_train_cars.h` — vagones, pasajeros, locomotora de paso y techos que revientan.
 - `shared/render_train_cast.h` — vagón de Cuphead, jefes, proyectiles y efectos.
+- `shared/render_train_card.h` — tarjeta de derrota: cara y frase del jefe que te paró, y marcas de cada fase.
+- `shared/train_art.h` — elige las hojas del Phantom Express: las de PC o las de PSP.
+- `platforms/pc/train_audio.h` — cuándo suena cada cosa de la pelea, en PC y PSP, medido en las trazas de Steam.
+- `platforms/psp/pack_train.py` — rehace las hojas del Phantom Express para PSP, por momento de la pelea y sin lo que nunca se ve. Escribe `train_*.gu`, `train.tab` y `train_sheets.h`.
+- `platforms/psp/train_sheets.h` — generado por `pack_train.py`: clips, capas del fondo y dónde está cada tabla en `train.tab`.
+- `platforms/psp/train_stage.h` — Phantom Express en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
 - `shared/train_atlas.h` — clips y fotogramas de personajes y proyectiles.
 - `shared/train_bg_atlas.h` — clips, capas y velocidades del escenario.
 - `assets/train_atlas_0.qoi` — página de personajes y proyectiles.
