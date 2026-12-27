@@ -18,9 +18,9 @@ struct CoverStore {
     }
     void open(unsigned level){
         close();
-        // Ocho niveles por archivo: del 8 al 15 y del 16 al 23 son las Islas 2 y 3.
-        if(level>23)return;
-        static const char* const files[]={"assets/cover.bin","assets/cover_isle2.bin","assets/cover_isle3.bin"};
+        // Ocho niveles por archivo: del 8 al 23, los jefes de las Islas 2 y 3; del 24 en adelante, sus run and gun.
+        if(level>31)return;
+        static const char* const files[]={"assets/cover.bin","assets/cover_isle2.bin","assets/cover_isle3.bin","assets/cover_isle4.bin"};
         const int f=sceIoOpen(files[level/8],PSP_O_RDONLY,0);
         level&=7;
         if(f<0)return;

@@ -19,7 +19,7 @@ GROUPS = ("cuphead ui potato onion carrot dirt explo radish slime slime_bg frogs
 SINGLE = ("hud_atlas hud_mm_cards veggies_bg_atlas frogs_slot frogs_slot_flash player_scared_atlas hud_hp_extra "
           "hud_weapon_0 hud_weapon_1 hud_weapon_2 hud_weapon_3 hud_weapon_4 hud_weapon_5 "
           "hud_weapon_6 hud_weapon_7").split()
-MUSIC = "veggies slime frogs flower flying_blimp devil_p1 devil_p3 clown baroness djimmi grim bee wally pirate mouse mermaid robot".split()
+MUSIC = "veggies slime frogs flower flying_blimp devil_p1 devil_p3 clown baroness djimmi grim bee wally pirate mouse mermaid robot circus".split()
 
 
 def convert(path):
@@ -76,6 +76,7 @@ BOSS_PACKED = {
     "mouse": ("mouse_atlas_", "mouse_bg_atlas_"),
     "mermaid": ("mermaid_atlas_", "mermaid_bg_atlas_"),
     "robot": ("robot_atlas_", "robot_bg_atlas_"),
+    "circus": ("circus_atlas_",),
 }
 
 
@@ -196,6 +197,9 @@ def main():
     if (SOURCE / "robot_atlas_0.qoi").is_file():
         from pack_robot import build as build_robot
         build_robot(OUT)
+    if (SOURCE / "circus_atlas_0.qoi").is_file():
+        from pack_circus import build as build_circus
+        build_circus(OUT)
     from pack_devil_cache import build as build_devil_cache
     build_devil_cache(OUT)
     # Independent row bands of the same pages, so a miss decodes only what is drawn.
@@ -257,6 +261,7 @@ def main():
     (OUT / "cover.bin").write_bytes(build_cover(OUT))
     (OUT / "cover_isle2.bin").write_bytes(build_cover(OUT, 1))
     (OUT / "cover_isle3.bin").write_bytes(build_cover(OUT, 2))
+    (OUT / "cover_isle4.bin").write_bytes(build_cover(OUT, 3))
     audio = {f"bgm_{track}.wav" for track in MUSIC}
     bank = (HERE / "sound_bank.cpp").read_text(encoding="utf8")
     for name in re.findall(r'"assets/audio/([^"]+\.wav)"', bank):

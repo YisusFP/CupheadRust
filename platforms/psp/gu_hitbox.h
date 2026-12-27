@@ -187,15 +187,24 @@ inline void draw(SDL_Renderer *r, const GameState &state)
         return;
     }
 
-    if (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE)
+    if (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE || state.level_id == LEVEL_CIRCUS)
     {
         float sh[224][6];
         const uint32_t n = state.level_id == LEVEL_TREE
             ? tree_debug_shapes(&state, sh, 224)
+            : state.level_id == LEVEL_CIRCUS
+            ? circus_debug_shapes(&state, sh, 224)
             : forest_debug_shapes(&state, sh, 160);
         for (uint32_t i = 0; i < n; ++i)
         {
             const bool ground = sh[i][0] == 5.0f;
+            if (sh[i][0] == 12.0f || sh[i][0] == 13.0f) // Funfair Fever: lo que dana y lo que se golpea
+            {
+                const bool hurt = sh[i][0] == 12.0f;
+                rotated_box(r, sh[i][1], sh[i][2], sh[i][3], sh[i][4], std::cos(sh[i][5]), std::sin(sh[i][5]),
+                            hurt ? 255 : 80, hurt ? 70 : 220, 70);
+                continue;
+            }
             rotated_box(r, sh[i][1], sh[i][2], sh[i][3], sh[i][4],
                         std::cos(sh[i][5]), std::sin(sh[i][5]),
                         ground ? 80 : 160, ground ? 120 : 160, ground ? 255 : 160);

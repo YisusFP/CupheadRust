@@ -46,7 +46,7 @@ struct List
         if (id < 0 || id >= CLIPS)
             return;
         const Clip &c = clips[id];
-        t = c.loop && c.len > 0 ? std::fmod(std::fmax(t, 0.0f), c.len) : std::fmin(t, c.len);
+        t = c.loop && c.len > 0 ? std::fmod(t < 0.0f ? t + c.len : t, c.len) : std::fmin(std::fmax(t, 0.0f), c.len);
         for (int i = 0; i < c.tracks; ++i)
             track(tracks[c.first + i], t, d);
     }
@@ -114,9 +114,25 @@ void hotdog_shot(List &l, const ForestEnemySprite &it, CircusDraw d)
     l.clip(HotdogShotSplashBase + sauce, it.t * clips[HotdogShotSplashBase + sauce].len / clips[HotdogShotBase + sauce].len, d);
 }
 
-void actor(List &l, const ForestEnemySprite &it, CircusDraw d)
+// Cuadros que el dibujo de Steam va por detras del reloj del core. Medido contra las tres trazas (_av.jsonl): con esto
+// los pretzels coinciden en el 100 % de los cuadros (antes 39 %), la maquina en el 88 % (55 %) y los munecos en el 85 %
+// (68 %). Los demas ya coincidian.
+float animator_lag(const ForestEnemySprite &it)
+{
+    switch (it.kind)
+    {
+    case CIRCUS_PRETZEL: return 1.4f / 60.0f;
+    case CIRCUS_ARCADE: return 1.4f / 60.0f;
+    case CIRCUS_POLE_BOT: return 0.75f / 60.0f;
+    case CIRCUS_MAGICIAN: return it.anim == 2 ? 0.75f / 60.0f : 0.0f; // solo mientras ataca
+    default: return 0.0f;
+    }
+}
+
+void actor(List &l, ForestEnemySprite it, CircusDraw d)
 {
     static const uint16_t HOTDOG[3] = {Hotdog_Dance, Hotdog_Dance, Hotdog_Death};
+    it.t -= animator_lag(it);
     switch (it.kind)
     {
     case CIRCUS_BELL: l.clip(BellBase + (it.anim & 1), it.t, d); break;

@@ -118,7 +118,7 @@ unsigned live_config(const GameState& s){
     if(i.quick){
         auto q=practice::active;
         q.difficulty=s.difficulty;q.primary=s.weapon_primary;q.secondary=s.weapon_secondary;
-        return q.signature(s.level_id==LEVEL_TREE || s.level_id==LEVEL_FOREST,practice::oldTape);
+        return q.signature(run_and_gun(s.level_id),practice::oldTape);
     }
     unsigned v=s.difficulty;
     auto add=[&](unsigned n){v=(v^n)*16777619u;};
@@ -146,7 +146,7 @@ void campaign_level(GameState&s){
         if(i.entry>=1 && i.entry<=5)
             finish.prev_has_regular=profile_isle1_contracts_mask(p)&(1u<<(i.entry-1));
     }
-    const bool run=s.level_id==LEVEL_FOREST || s.level_id==LEVEL_TREE;
+    const bool run=run_and_gun(s.level_id);
     if(i.quick){
         practice::active=practice::settings;
         practice::oldTape=false;
@@ -180,7 +180,8 @@ void campaign_level(GameState&s){
         g_equipped_charm=q.charm;
         game_set_super(&s,q.super);
         game_set_plane_bomb(&s,q.bombs);
-        if(run)platforming_set_saved_coins(&s,q.coins);
+        if(s.level_id==LEVEL_CIRCUS)circus_set_saved_coins(&s,q.coins);
+        else if(run)platforming_set_saved_coins(&s,q.coins);
         return;
     }
     game_set_difficulty(&s,i.difficulty);
@@ -228,8 +229,9 @@ int campaign_result(GameState&s,unsigned edge){
        s.level_id!=LEVEL_DICE_GATE && s.level_id!=LEVEL_MAUSOLEUM && s.level_id!=LEVEL_SHMUP_TUTORIAL)
         audio_preload(result_audio,sizeof(result_audio)/sizeof(*result_audio),
                       "assets/audio/bgm_winscreen.wav",.28f);
-    if(s.level_won && !finish.result_ready && (s.level_id==LEVEL_FOREST || s.level_id==LEVEL_TREE)){
-        if(s.level_id==LEVEL_FOREST){ForestView v={};if(forest_view(&s,&v))coins=v.coins;}
+    if(s.level_won && !finish.result_ready && run_and_gun(s.level_id)){
+        if(s.level_id==LEVEL_CIRCUS){CircusView v={};if(circus_view(&s,&v))coins=v.coins;}
+        else if(s.level_id==LEVEL_FOREST){ForestView v={};if(forest_view(&s,&v))coins=v.coins;}
         else{TreeView v={};if(tree_view(&s,&v))coins=v.coins;}
         finish.rg_coins=__builtin_popcount((unsigned)coins&31);
         finish.rg_pacifist=platforming_is_pacifist(&s)!=0;

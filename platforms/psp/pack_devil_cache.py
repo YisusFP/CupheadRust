@@ -48,6 +48,7 @@ def build(out):
     pack(out, "bee", common + ("bee_",))
     pack(out, "pirate", common + ("pirate_",))
     pack(out, "mouse", common + ("mouse_",))
+    pack(out, "circus", common + ("rg_ui_atlas_", "circus_"))
     pack(out, "wally", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "wally_"))  # The plane is in its sheets.
     pack(out, "mermaid", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "mermaid_"))  # Tambien trae el avion.
     pack(out, "robot", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "robot_"))
@@ -57,9 +58,9 @@ def build(out):
 
 def pack(out, name, prefixes):
     files = sorted(p for p in out.glob("*.gu") if p.name.startswith(prefixes))
-    if name in ("clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "mermaid", "robot") and not any(p.name.startswith(name + "_") for p in files):
+    if name in ("clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "mermaid", "robot", "circus") and not any(p.name.startswith(name + "_") for p in files):
         return  # Sin sus hojas (pack_clown.py, pack_baroness.py, pack_grim.py, pack_bee.py, pack_wally.py, pack_pirate.py,
-        # pack_mouse.py, pack_mermaid.py, pack_robot.py).
+        # pack_mouse.py, pack_mermaid.py, pack_robot.py, pack_circus.py).
     assert 0 < len(files) <= 136
     target = out / (name + ".lz4")
     tmp = target.with_suffix(".tmp")
@@ -70,7 +71,7 @@ def pack(out, name, prefixes):
     def priority(p):
         if name == "devil":
             return devil_priority(p.name)
-        if name in ("clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "mermaid", "robot"):  # Toda la pelea cabe en RAM; los resultados se leen con tiempo de la tarjeta.
+        if name in ("clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "mermaid", "robot", "circus"):  # Toda la pelea cabe en RAM; los resultados se leen con tiempo de la tarjeta.
             return 1 if p.name.startswith("winscreen_") else 0
         if p.name.startswith(("winscreen_", "devil_bg", "devil_p3_atlas_35.", "devil_p1_atlas_51.")):
             return 0

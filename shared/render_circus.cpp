@@ -1,8 +1,9 @@
 // Funfair Fever (scene_level_platforming_2_1F): decorado con PlatformingLevelParallax, letras del letrero que se mueven,
 // actores (render_circus_actors.cpp) y jugador, en el orden de capas de la escena. La logica vive en
-// core/src/levels/circus; circus_atlas.h trae la escena (tools/pack_circus_atlas.py).
+// core/src/levels/circus; circus_atlas.h trae la escena (tools/pack_circus_atlas.py) y, en PSP, circus_sheets.h.
 #include "render_circus.h"
 #include "render_anim.h"
+#include <algorithm>
 #include <cmath>
 
 using namespace circus_art;
@@ -14,11 +15,43 @@ const float ZOOM = 0.811f;
 // Indice de la SortingLayer "Player" (SORT_LAYERS de pack_forest_atlas.py).
 const uint8_t PLAYER_LAYER = 3;
 
-void set_tint(SDL_Texture *tex, uint8_t r, uint8_t g, uint8_t b, uint8_t a)
+void set_tint(const Sprite *pages, int spr, uint8_t r, uint8_t g, uint8_t b, uint8_t a)
 {
-    SDL_SetTextureColorMod(tex, r, g, b);
-    SDL_SetTextureAlphaMod(tex, a);
+    for (const Image *s = &sprites[spr];; ++s)
+    {
+        if (SDL_Texture *tex = pages[s->page].tex)
+        {
+            SDL_SetTextureColorMod(tex, r, g, b);
+            SDL_SetTextureAlphaMod(tex, a);
+        }
+        if (!more(*s))
+            return;
+    }
 }
+
+#ifdef __PSP__
+// Sin recorte por hardware: se dibuja la parte de cada trozo que cae en la ventana, por texeles enteros. El marco de la
+// ventana tapa la fraccion que sobra. El cielo y las colinas nunca van girados ni volteados.
+void draw_inside(SDL_Renderer *r, const Sprite *pages, const CircusDraw &d, float left, float top, float right, float bottom)
+{
+    for (const Image *s = &sprites[d.spr];; ++s)
+    {
+        SDL_Texture *tex = pages[s->page].tex;
+        const float ux = unit_x(*s) * d.sx * g_cam_zoom, uy = unit_y(*s) * d.sy * g_cam_zoom;
+        const float x = to_screen_fx(d.x + s->left * d.sx), y = to_screen_fy(d.y + s->top * d.sy);
+        const int a = std::max(0, (int)std::floor((left - x) / ux)), b = std::min((int)s->w, (int)std::ceil((right - x) / ux));
+        const int c = std::max(0, (int)std::floor((top - y) / uy)), e = std::min((int)s->h, (int)std::ceil((bottom - y) / uy));
+        if (tex && a < b && c < e)
+        {
+            const SDL_Rect src = {s->x + a, s->y + c, b - a, e - c};
+            const SDL_FRect dst = {x + a * ux, y + c * uy, (b - a) * ux, (e - c) * uy};
+            SDL_RenderCopyF(r, tex, &src, &dst);
+        }
+        if (!more(*s))
+            return;
+    }
+}
+#endif
 
 // mat_stencil_masked: el cielo y las colinas de dentro de la carpa solo se ven por sus ventanas.
 void draw_through_windows(SDL_Renderer *r, const Sprite *pages, const CircusDraw &s)
@@ -29,11 +62,16 @@ void draw_through_windows(SDL_Renderer *r, const Sprite *pages, const CircusDraw
         const int top = (int)std::floor(to_screen_fy(w[1])), bottom = (int)std::ceil(to_screen_fy(w[3]));
         if (right <= 0 || left >= 1280)
             continue;
+#ifdef __PSP__
+        draw_inside(r, pages, s, (float)std::max(left, 0), (float)std::max(top, 0), (float)std::min(right, 1280),
+                    (float)std::min(bottom, 720));
+#else
         const SDL_Rect hole = {left, top, right - left, bottom - top};
         SDL_RenderSetClipRect(r, &hole);
         circus_draw_sprite(r, pages, s);
+        SDL_RenderSetClipRect(r, nullptr);
+#endif
     }
-    SDL_RenderSetClipRect(r, nullptr);
 }
 
 void draw_decor(SDL_Renderer *r, const Assets &a, const CircusView &v, const Decor &d)
@@ -47,16 +85,15 @@ void draw_decor(SDL_Renderer *r, const Assets &a, const CircusView &v, const Dec
     s.sy = d.sy;
     s.rot = d.rot;
     s.spr = d.spr;
-    SDL_Texture *tex = a.isle2[sprites[d.spr].page].tex;
     const bool tinted = (d.r & d.g & d.b & d.a) != 255;
-    if (tinted && tex)
-        set_tint(tex, d.r, d.g, d.b, d.a);
+    if (tinted)
+        set_tint(a.isle2, d.spr, d.r, d.g, d.b, d.a);
     if (d.masked)
         draw_through_windows(r, a.isle2, s);
     else
         circus_draw_sprite(r, a.isle2, s);
-    if (tinted && tex)
-        set_tint(tex, 255, 255, 255, 255);
+    if (tinted)
+        set_tint(a.isle2, d.spr, 255, 255, 255, 255);
 }
 
 // Sigue por los actores (ya ordenados) hasta el primero que va por delante de (layer, order).
@@ -86,23 +123,23 @@ void draw_player_layer(SDL_Renderer *r, const GameState &state, const Assets &as
 
 void draw_circus_mugshot(SDL_Renderer *r, const Assets &assets, float x, float y, float scale, double angle)
 {
-    const Image &s = sprites[mugshot];
-    const SDL_Rect src = {s.x, s.y, s.w, s.h};
-    const float k = scale / s.unit; // es un sprite de interfaz: un texel por pixel
-    const SDL_FRect dst = {x + s.left * k, y - s.top * k, s.w * scale, s.h * scale};
-    const SDL_FPoint pivot = {x - dst.x, y - dst.y};
-    if (SDL_Texture *tex = assets.isle2[s.page].tex)
-        SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, SDL_FLIP_NONE);
+    const float k = scale / 0.01f; // sprite de interfaz: 100 pixeles por unidad
+    for (const Image *s = &sprites[mugshot];; ++s)
+    {
+        const SDL_Rect src = {s->x, s->y, s->w, s->h};
+        const SDL_FRect dst = {x + s->left * k, y - s->top * k, s->w * unit_x(*s) * k, s->h * unit_y(*s) * k};
+        const SDL_FPoint pivot = {x - dst.x, y - dst.y};
+        if (SDL_Texture *tex = assets.isle2[s->page].tex)
+            SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, SDL_FLIP_NONE);
+        if (!more(*s))
+            return;
+    }
 }
 
-void circus_draw_sprite(SDL_Renderer *r, const Sprite *pages, const CircusDraw &d)
+static void draw_image(SDL_Renderer *r, SDL_Texture *tex, const Image &s, const CircusDraw &d)
 {
-    const Image &s = sprites[d.spr];
-    SDL_Texture *tex = pages[s.page].tex;
-    if (!tex)
-        return;
     const float kx = std::fabs(d.sx) * g_cam_zoom, ky = std::fabs(d.sy) * g_cam_zoom;
-    const float w = s.w * s.unit * kx, h = s.h * s.unit * ky;
+    const float w = s.w * unit_x(s) * kx, h = s.h * unit_y(s) * ky;
     SDL_FPoint pivot = {-s.left * kx, s.top * ky};
     int flip = SDL_FLIP_NONE;
     if (d.sx < 0)
@@ -123,6 +160,18 @@ void circus_draw_sprite(SDL_Renderer *r, const Sprite *pages, const CircusDraw &
     SDL_RenderCopyExF(r, tex, &src, &dst, -d.rot, &pivot, (SDL_RendererFlip)flip);
     if (d.flash)
         draw_hit_flash(r, tex, src, dst, -d.rot, (SDL_RendererFlip)flip, &pivot);
+}
+
+void circus_draw_sprite(SDL_Renderer *r, const Sprite *pages, const CircusDraw &d)
+{
+    for (const Image *s = &sprites[d.spr];; ++s)
+    {
+        if (SDL_Texture *tex = pages[s->page].tex)
+            if (s->w > 0)
+                draw_image(r, tex, *s, d);
+        if (!more(*s))
+            return;
+    }
 }
 
 bool circus_frame_view(const GameState &state, CircusView &v)
@@ -158,8 +207,7 @@ void draw_circus_world(SDL_Renderer *r, const GameState &state, const Assets &as
     static CircusDraw actors[CIRCUS_DRAWS];
     const int n = circus_actor_draws(state, v, actors);
     int next = 0;
-    const int count = int(sizeof(decor) / sizeof(decor[0]));
-    for (int i = 0; i < count; ++i)
+    for (int i = 0; i < decor_count; ++i)
     {
         if (i == decor_front)
         {

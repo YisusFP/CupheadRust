@@ -316,8 +316,9 @@ bool queue_page(Sprite sprite,bool asyncOpen);
 #include "wally_stage.h"
 #include "mouse_stage.h"
 #include "robot_stage.h"
+#include "circus_stage.h"
 // Lo que un nivel deja abierto o en memoria de particion (cache_reset).
-void close_loop_film(){dunes.close();wally_stage.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();}
+void close_loop_film(){dunes.close();wally_stage.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();circus_stage.close();}
 void warm_cards(bool);
 void advance_cards(const GameState&);
 #ifdef CUPHEAD_LIVE
@@ -340,7 +341,7 @@ static void warm_opening(unsigned id){
     }
 #endif
     if(!plane_boss(id))mug_warm(id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_DEVIL,id==LEVEL_FROGS);
-    if(id!=LEVEL_DICE_GATE && id!=LEVEL_SHMUP_TUTORIAL)warm_cards(id==LEVEL_TREE || id==LEVEL_FOREST);
+    if(id!=LEVEL_DICE_GATE && id!=LEVEL_SHMUP_TUTORIAL)warm_cards(run_and_gun(id));
     switch(id){
 #ifdef CUPHEAD_LIVE
     case LEVEL_DEVIL:
@@ -385,6 +386,7 @@ static void warm_opening(unsigned id){
     case LEVEL_MOUSE:mouse_stage_psp.opening(upcoming);break;
     case LEVEL_MERMAID:mermaid_stage.opening(upcoming);break;
     case LEVEL_ROBOT:robot_stage.opening(upcoming);break;
+    case LEVEL_CIRCUS:circus_stage.opening(upcoming);break;
     }
 }
 
@@ -508,6 +510,7 @@ void gu_level(uint8_t id) {
     case LEVEL_MOUSE:mouse_stage_psp.load();break;
     case LEVEL_MERMAID:mermaid_stage.load();break;
     case LEVEL_ROBOT:robot_stage.load();break;
+    case LEVEL_CIRCUS:circus_stage.load();break;
     case LEVEL_FOREST:
         open_stage_bank("assets/forest.lz4");
         group(art.forest,"forest");
@@ -568,7 +571,7 @@ void gu_level(uint8_t id) {
     const bool streamed=id==LEVEL_FROGS || id==LEVEL_BLIMP;
     const bool plane=id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL || plane_boss(id);
     if(!plane) group(art.cuphead,"cuphead",streamed?0:5,CUPHEAD_ATLAS_PAGES);
-    if(id==LEVEL_FOREST||id==LEVEL_TREE) {
+    if(run_and_gun(id)) {
         group(art.rg_ui,"rg_ui");
         warm_page(load_sprite(&renderer,"assets/hud_hp_extra.gu"));
         for(int k:{0,15,16,1,2,3,4})warm_page(art.rg_ui[k]);
@@ -835,6 +838,7 @@ void gu_draw(const GameState& state) {
     case LEVEL_MOUSE: if(mouse_art::frames)draw_mouse_world(r,state,art); break;
     case LEVEL_MERMAID: if(mermaid_art::frames)draw_mermaid_world(r,state,art); break;
     case LEVEL_ROBOT: if(robot_art::frames)draw_robot_world(r,state,art); break;
+    case LEVEL_CIRCUS: if(circus_art::sprites)draw_circus_world(r,state,art); break;
     default: draw_veggies_world(r,state,art); break;
     }
     gu_world_end();
@@ -857,6 +861,7 @@ void gu_draw(const GameState& state) {
     if(state.level_id==LEVEL_MOUSE)mouse_stage_psp.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_MERMAID)mermaid_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_ROBOT)robot_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_CIRCUS)circus_stage.anticipate(state,spend_prediction());
     if(state.hp>0 && !state.level_won){
         if(state.level_id==LEVEL_BLIMP && spend_prediction()){
             BlimpView v;

@@ -1036,6 +1036,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/blimp_sfx_table.h](shared/blimp_sfx_table.h)
 - [shared/carrot_atlas.h](shared/carrot_atlas.h)
 - [shared/checklist_atlas.h](shared/checklist_atlas.h)
+- [shared/circus_art.h](shared/circus_art.h) elige los sprites de Funfair Fever: el atlas de PC o las hojas de PSP (con dibujos en trozos).
 - [shared/circus_atlas.h](shared/circus_atlas.h) GENERADO por `tools/pack_circus_atlas.py`: 1384 sprites, 104 clips y 409 decorados en 54 paginas `assets/circus_atlas_N.qoi`, por tramos del nivel.
 - [shared/circus_fx.cpp](shared/circus_fx.cpp) estado solo visual y sonidos de Funfair Fever, una vez por tick: destellos, explosiones, trampolin y monedas.
 - [shared/circus_fx.h](shared/circus_fx.h) sus estructuras.
@@ -3259,6 +3260,9 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `platforms/pc/robot_audio.h` — eventos y bucles del Dr. Kahl, comunes a PC y PSP.
 - `platforms/psp/pack_robot.py` — rehace las hojas del Robot para PSP, ordenadas por fase, con el avión. Escribe `robot_*.gu`, `robot.tab` y `robot_sheets.h`.
 - `platforms/psp/robot_sheets.h` — generado por `pack_robot.py`: clips y dónde está cada tabla en `robot.tab`.
+- `platforms/psp/pack_circus.py` — rehace las hojas de Funfair Fever para PSP, un texel por píxel y agrupadas por tramo de la cámara. Escribe `circus_atlas_N.gu`, `circus.tab` y `circus_sheets.h`.
+- `platforms/psp/circus_sheets.h` — generado por `pack_circus.py`: clips, tablas de `circus.tab` y en qué tramos se usa cada hoja.
+- `platforms/psp/circus_stage.h` — carga de Funfair Fever en PSP: qué hojas van en RAM y cuáles se preparan según avanza la cámara.
 - `platforms/psp/robot_stage.h` — Dr. Kahl en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
 - `platforms/psp/robot_voices.h` — generado por `pack_sfx.py`: qué clips de `fight20.bin` toca cada sonido.
 - `tools/pack_robot_atlas.py` — atlas QOI por fase (lee los SpriteAtlas con UnityPy); genera `shared/robot_atlas.h` y `shared/robot_bg_atlas.h`.

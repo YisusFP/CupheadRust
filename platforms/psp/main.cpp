@@ -155,7 +155,7 @@ static void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const
         audio_unlock(&audio);
     }
 
-    if (state.level_id == LEVEL_TREE || state.level_id == LEVEL_FOREST) {
+    if (run_and_gun(state.level_id)) {
         // El mismo reloj que usa draw_ui_cards para el primer cuadro de BRAVO.
         if (!ko.active && platforming_exit_time(&state) >= 0.0f) {
             ko.active = ko.sting_played = true;
@@ -211,13 +211,14 @@ static const Fight fights[]={
     {"Werner Werman","mouse",game_init_mouse},
     {"Cala Maria","mermaid",game_init_mermaid},
     {"Dr. Kahl's Robot","robot",game_init_robot},
+    {"Funfair Fever","circus",game_init_circus},
 };
 #include "quick_setup.h"
 // Lo que ofrece la practica. Los demas numeros de `fights` los pide la campana (campaign.cpp).
-constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,16,14,15,17,18,19,20};
+constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,16,14,21,15,17,18,19,20};
 constexpr int total=sizeof(listed)/sizeof(*listed), shown=15; // renglones que caben en la pantalla
 static int row_of(int choice){int row=0;while(row<total-1 && listed[row]!=choice)++row;return row;}
-constexpr bool run_gun(int choice){return choice==6 || choice==7;}
+constexpr bool run_gun(int choice){return choice==6 || choice==7 || choice==21;}
 constexpr bool in_plane(int choice){return choice==4 || choice==13 || choice==16 || choice==19 || choice==20;}
 static GameState state;
 #include "power_lab.h"
@@ -553,6 +554,7 @@ int main(int argc,char* argv[]) {
 #endif
             if(state.level_id==LEVEL_FOREST)forest_enemies_reset();
             if(state.level_id==LEVEL_TREE)tree_enemies_reset();
+            if(state.level_id==LEVEL_CIRCUS)circus_fx_reset();
             campaign_level(state);
 #ifdef CUPHEAD_LIVE
             tape::configure(live_config(state));
@@ -561,7 +563,7 @@ int main(int argc,char* argv[]) {
             gu_upcoming(&state);
             if(menu) {
                 gu_level(state.level_id);
-                const bool rg=state.level_id==LEVEL_FOREST || state.level_id==LEVEL_TREE;
+                const bool rg=run_and_gun(state.level_id);
 #ifdef CUPHEAD_LIVE
                 // Reserve the contiguous 5 MiB Devil bank before the small WAVs
                 // fragment the heap on a second entry from practice.
@@ -578,7 +580,7 @@ int main(int argc,char* argv[]) {
 #endif
 #ifdef CUPHEAD_PSP_OPT
                 live_expand_level(state.level_id);
-                if(rg)warm_tree_weapons();
+                if(rg && state.level_id!=LEVEL_CIRCUS)warm_tree_weapons();
 #endif
             }
             if(!menu)gu_boss_retry(state.level_id);

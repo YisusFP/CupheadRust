@@ -97,7 +97,7 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
     if state.level_id == LEVEL_TREE {
         levels::tree::clear_sfx(state);
     }
-    if state.level_id == LEVEL_CIRCUS && crate::types::ISLAS_2_3 {
+    if state.level_id == LEVEL_CIRCUS {
         levels::circus::clear_sfx(state);
     }
     if state.level_id == LEVEL_FUNHOUSE && crate::types::ISLAS_2_3 {
@@ -264,7 +264,7 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
             // deltaTime del Update de Steam cuando la pausa acaba entre el FixedUpdate y el Update de ese cuadro.
             levels::tree::enemies::update(state, 0.0);
         }
-        if state.level_id == LEVEL_CIRCUS && crate::types::ISLAS_2_3 {
+        if state.level_id == LEVEL_CIRCUS {
             levels::circus::enemies::paused(state);
         }
         return;
@@ -309,7 +309,7 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         let inp = levels::tree::before_player(state, &sanitized_input, dt);
         player::update_player(state, &inp, dt);
         levels::tree::after_player(state);
-    } else if state.level_id == LEVEL_CIRCUS && crate::types::ISLAS_2_3 {
+    } else if state.level_id == LEVEL_CIRCUS {
         let inp = levels::circus::before_player(state, &sanitized_input, dt);
         player::update_player(state, &inp, dt);
         levels::circus::after_player(state);

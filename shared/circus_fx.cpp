@@ -5,7 +5,7 @@
 // - Color de cada bola, volteo del humo de la magia y chispa de los hot dogs.
 // - Los AudioManager.Play que el core no marca: reposos, trampolin, moneda y bucles.
 #include "circus_fx.h"
-#include "circus_atlas.h"
+#include "circus_art.h"
 #include "circus_sfx_table.h"
 #include "tree_enemy_fx_parts.h"
 #include <algorithm>

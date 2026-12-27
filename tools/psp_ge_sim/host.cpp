@@ -104,13 +104,13 @@ static void shot(const char*n){FILE*f=fopen(n,"wb");fprintf(f,"P6 480 272 255\n"
 int main(int c,char**a){
  if(c<5){puts("sim nivel cuadros cada salida [modo] [fotos]   (ver run.sh)");return 1;}if(chdir(getenv("CARPETA")?getenv("CARPETA"):"/home/claude/gsim/run"))return 1;
  int level=atoi(a[1]),frames=atoi(a[2]),every=atoi(a[3]);const char*out=a[4];nivelg=level;unsigned mode=c>5?atoi(a[5]):0;
- void(*init[])(GameState*,uint32_t)={psp_core_init,game_init_devil,game_init_slime,game_init_frogs,game_init_flower,game_init_blimp,game_init_forest,game_init_tree,0,0,0,0,game_init_clown,game_init_baroness,game_init_djimmi,game_init_wally,game_init_grim,game_init_bee,game_init_pirate,game_init_mouse,game_init_robot,0,game_init_mermaid};
+ void(*init[])(GameState*,uint32_t)={psp_core_init,game_init_devil,game_init_slime,game_init_frogs,game_init_flower,game_init_blimp,game_init_forest,game_init_tree,0,0,0,0,game_init_clown,game_init_baroness,game_init_djimmi,game_init_wally,game_init_grim,game_init_bee,game_init_pirate,game_init_mouse,game_init_robot,0,game_init_mermaid,0,game_init_circus};
  if(getenv("LIBRE"))libre=atoi(getenv("LIBRE"));
  static GameState s;init[level](&s,getenv("SEMILLA")?atoi(getenv("SEMILLA")):12345);if(s.level_id!=level){printf("nivel %d\n",s.level_id);return 1;}
  if(getenv("DIFICULTAD"))game_set_difficulty(&s,atoi(getenv("DIFICULTAD")));gu_upcoming(&s);
  if(level!=5&&!plane_boss(level))game_set_weapon(&s,1,0);if(getenv("SUPER"))game_set_super(&s,1);
  extern void gu_toggle_far();if(getenv("COMPLETOS"))gu_toggle_far();
- extern void gu_toggle_culling();if(getenv("SINRECORTE")&&atoi(getenv("SINRECORTE")))gu_toggle_culling();{extern void register_cache_power_callback();register_cache_power_callback();}gu_init();cache_expand();gu_character(getenv("MUGMAN")!=nullptr);gu_level(level);live_expand_level(level);if(level==6||level==7)warm_tree_weapons();
+ extern void gu_toggle_culling();if(getenv("SINRECORTE")&&atoi(getenv("SINRECORTE")))gu_toggle_culling();{extern void register_cache_power_callback();register_cache_power_callback();}gu_init();cache_expand();gu_character(getenv("MUGMAN")!=nullptr);if(level==24){extern void circus_fx_reset();circus_fx_reset();}gu_level(level);live_expand_level(level);if(level==6||level==7)warm_tree_weapons();
  char p[200];snprintf(p,200,"%s.csv",out);FILE*csv=fopen(p,"w");fprintf(csv,"f,x,phase,sub,px,empty,opaque,noblend,texblocks,sprites,calls\n");
  snprintf(p,200,"%s.raw",out);FILE*raw=fopen(p,"wb");float lastx=0;int stuck=0;
  for(int f=0;f<frames;f++){
@@ -119,9 +119,17 @@ int main(int c,char**a){
    else if(plane_boss(level)){}else if(level==5){i.move_x=0;i.move_y=(f/60)%2?1:-1;if(f<900)i.move_y=0;}else{i.move_x=(f/90)%2?1:-1;if(f%80==0)i.jump_pressed=true;i.jump_held=f%80<20;}}
   if(level>=6&&level<13&&stuck>90){s.x+=120;s.y+=420;s.grounded=false;stuck=0;}
   drive(s,i,f,mode);
+  // TRAZA: una fila por cuadro de pelea. Tras el tick, el jugador queda donde lo grabo Steam.
+  static FILE*traza=getenv("TRAZA")?fopen(getenv("TRAZA"),"r"):nullptr;static char fila[1024];float tx=0,ty=0;bool conTraza=false;
+  if(traza&&fight){int n,mx,my,jp,jh,dp,dh,lh,sh,ex,parry=0,pausa=0;float dt;
+   while(fgets(fila,sizeof fila,traza)&&(fila[0]=='#'||fila[0]=='f')){}
+   if(sscanf(fila,"%d,%f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%f,%f,%*[^,],%*[^,],%*[^,],%*[^,],%d,%d",&n,&dt,&mx,&my,&jp,&jh,&dp,&dh,&lh,&sh,&ex,&tx,&ty,&parry,&pausa)==15){
+    conTraza=true;i={};i.move_x=mx;i.move_y=my;i.jump_pressed=jp;i.jump_held=jh;i.dash_pressed=dp;i.dash_held=dh;i.lock_held=lh;i.shoot_held=sh;i.ex_pressed=ex;
+    s.hitstop_timer=pausa?1/60.f:0;s.invuln_timer=1;}
+   fila[0]=0;}
   if(getenv("ALTERNA")&&f%atoi(getenv("ALTERNA"))==0)gu_toggle_far();
   if(getenv("SUPER")&&fight){s.super_meter=50;i.ex_pressed=f%200==0;}
-  s.hp=3;game_update(&s,&i,1.f/60);if(getenv("CARGA"))clk+=rand()%atoi(getenv("CARGA"));gu_count_tick(level);
+  s.hp=3;game_update(&s,&i,1.f/60);if(conTraza){s.x=tx;s.y=ty;}if(level==24){extern uint32_t circus_fx_tick(const GameState&,uint32_t&);uint32_t l;circus_fx_tick(s,l);}if(getenv("CARGA"))clk+=rand()%atoi(getenv("CARGA"));gu_count_tick(level);
   if(level<6||true){cost={};keep=(f%every==0);recs.clear();maps.clear();wantMaps=keep&&getenv("MAPAS");perf::frame={};cuadro_=f;fstart_=clk;clk+=(level>=6?3000:900)+2500;gu_begin();gu_draw(s);wantMaps=false;if(!maps.empty()){static FILE*mf=fopen((string(out)+".maps").c_str(),"wb");int nn[2]={(int)maps.size(),(int)s.x};fwrite(nn,4,2,mf);for(auto&m:maps)fwrite(m.data(),1,m.size(),mf);fflush(mf);}Cost k=cost;gu_present(nullptr,nullptr,true);
    if(keep&&getenv("COMPARA")){for(int z=0;z<3;z++){cost={};recs.clear();gu_begin();gu_draw(s);gu_present(nullptr,nullptr,true);}static uint32_t A[272][512];memcpy(A,fb,sizeof fb);Cost c1=cost;extern bool gu_culling();extern void gu_toggle_culling();cost={};recs.clear();gu_toggle_culling();gu_begin();gu_draw(s);gu_present(nullptr,nullptr,true);gu_toggle_culling();
      int dif=0,mx=0,big=0;for(int y=0;y<272;y++)for(int x=0;x<480;x++){int m=0;for(int b=0;b<24;b+=8)m=max(m,abs(int(A[y][x]>>b&255)-int(fb[y][x]>>b&255)));dif+=m>0;big+=m>3;mx=max(mx,m);}

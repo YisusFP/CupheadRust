@@ -1,8 +1,10 @@
 #pragma once
 #include "../../shared/ffi_core.h"
 
-// Los jefes de las Islas 2 y 3 que ya tienen hojas y sonido de PSP.
-constexpr bool isle2_boss(unsigned level){return level==LEVEL_CLOWN || level==LEVEL_BARONESS || level==LEVEL_DJIMMI || level==LEVEL_WALLY || level==LEVEL_GRIM || level==LEVEL_BEE || level==LEVEL_PIRATE || level==LEVEL_MOUSE || level==LEVEL_MERMAID || level==LEVEL_ROBOT;}
+// Los niveles de las Islas 2 y 3 que ya tienen hojas y sonido de PSP.
+constexpr bool isle2_boss(unsigned level){return level==LEVEL_CLOWN || level==LEVEL_BARONESS || level==LEVEL_DJIMMI || level==LEVEL_WALLY || level==LEVEL_GRIM || level==LEVEL_BEE || level==LEVEL_PIRATE || level==LEVEL_MOUSE || level==LEVEL_MERMAID || level==LEVEL_ROBOT || level==LEVEL_CIRCUS;}
+// Los run and gun: letreros, monedas y salida propios.
+constexpr bool run_and_gun(unsigned level){return level==LEVEL_FOREST || level==LEVEL_TREE || level==LEVEL_CIRCUS;}
 // Los que se pelean en avion: el avion y sus sonidos van en las hojas y el banco del jefe, tambien los de Mugman.
 constexpr bool plane_boss(unsigned level){return level==LEVEL_DJIMMI || level==LEVEL_WALLY || level==LEVEL_MERMAID || level==LEVEL_ROBOT;}
 

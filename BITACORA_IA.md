@@ -43,6 +43,29 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-26 23:35 · Claude · Funfair Fever: fusión en `main`, pulida contra Steam y parte gráfica de PSP
+- Pedido de Yisus: «azlo y dale una buena pulida y pasar la parte grafica para la psp», «usa las grabaciones/trazas del juego para comparar».
+- Qué (1), `main`: commit del kit aéreo que estaba en la carpeta (`bfabb52`) y fusión de `feat/circus` (`2fc4fcd`), sin push. Los choques eran listas donde cada rama agregó su nivel; se quedaron los dos lados.
+- Qué (2), pulida en PC y PSP: el dibujo de pretzels, máquina recreativa, muñecos del mástil y mago al atacar iba de 0.75 a 1.4 cuadros adelantado (`animator_lag` en `render_circus_actors.cpp`).
+- Qué (3), PSP: el nivel en «Práctica» de la edición Dev, con Cuphead y Mugman, sonido, música, tarjeta de derrota y cajas F1. Dibuja el mismo `shared/render_circus*` de PC sobre hojas propias.
+- Por qué: trazas `trace_platforming_level_2_1_20261221_{220552,220752,220901}` (`.csv` y `_av.jsonl`), `scene_level_platforming_2_1F.unity` y `PlatformingLevelMovingPlatform.cs`.
+- Archivos nuevos: `platforms/psp/{pack_circus.py,circus_sheets.h,circus_stage.h}`, `shared/circus_art.h`. Cambios: `shared/{render_circus.cpp,render_circus.h,render_circus_actors.cpp,circus_fx.cpp}`; guardas de `ISLAS_2_3` de este nivel en `core/src`; `platforms/psp/{Makefile,cover_store.h,diagnostic.cpp,ffi_psp.h,fight_audio.cpp,gu_assets.cpp,gu_hitbox.h,gu_world.cpp,island_results.cpp,main.cpp}` y `pack{,_bands,_cover,_devil_cache,_sfx}.py`; `tools/psp_ge_sim`.
+- Decisiones:
+  - 59 hojas a 0.304 texeles por unidad (zoom 0.811 × 3/8), un texel por píxel. El cielo y lo desenfocado, a la mitad y en hojas aparte: mezclados con lo demás, la paleta de 256 dejaba manchas.
+  - El recorrido se parte en tramos de 512 unidades y cada hoja dice en cuáles se usa: 34 como mucho a la vez y 20 de media. El banco pesa 6.2 MB y entra y sale de la RAM con `sheet_store.h`.
+  - El decorado pierde las filas que la cámara nunca alcanza. Los dibujos de más de 512 texeles van en trozos (`more`).
+  - Los letreros (`rg_ui`) solo se piden al entrar y al salir. El tono de los sonidos va horneado en `fight24.bin`.
+  - `cover_isle4.bin` es nuevo (niveles 24 a 31).
+  - `Makefile` y `run.sh` quedan con fines de línea LF: con CRLF, `make` y `stage_isle.py` fallan en WSL.
+- Descartado: el sonido `level_platform_propellor_loop` que aparece en la traza 220901. El script lo pide, pero el AudioManager de la escena no tiene esa clave, así que en Steam no suena (igual que en Forest Follies).
+- Verificado:
+  - Repetición de las tres trazas en el port: el movimiento del jugador es igual al de Steam (< 0.06 px) hasta el primer golpe o parry, que dependen del azar de los enemigos. Con el jugador puesto donde lo grabó Steam, los pretzels muestran el mismo cuadro en el 100 % de las muestras (antes 39 %), la máquina en el 87-88 % (55-56 %) y los muñecos en el 85 % (68 %). Las cuentas de sonidos coinciden salvo lo que depende de qué enemigo murió.
+  - `psp_ge_sim` nivel 24 con las tres trazas (una con Mugman): 0 errores y 0 lecturas de la tarjeta en la partida; de 2.85 a 2.91 pantallas por cuadro de media y 3.7 de máximo; de 27 a 65 franjas en vivo por partida. Con y sin recorte la imagen es la misma (peor diferencia 6/255). Con 1.5 MB menos de memoria sigue, con 8 lecturas.
+  - 30 cuadros de la traza 220901 dibujados con PC y con PSP: solo cambian las chispas al azar.
+  - `cargo test --release --lib`: 1008/1008 (aquí, con las trazas de Funfair Fever, el Diablo, Goopy y parte de las ranas). PC compila en Linux (GCC).
+- Estado: integrado en `main` (este commit), sin push.
+- Pendiente: compilar el EBOOT (`build_psp.bat dev`; aquí no hay PSPSDK, así que ni el EBOOT ni la memoria libre real están comprobados) y probarlo en PPSSPP y en la PSP-1000. `build_pc.bat` y oír los niveles de sonido. El nivel no está en el mapa ni guarda progreso: falta el mapa de la Isla 2. En PC las texturas llegan a unos 684 MiB (cálculo) cerca de la máquina recreativa. `feat/train` y `feat/sally` tocan los mismos archivos de PSP: al fusionarlos habrá choques de listas.
+
 ## 2026-12-26 03:00 · Claude · Kit aéreo: niveles custom de avión, títeres y sus herramientas; espiral de Djimmi
 - Qué (motor): un nivel custom puede ser de avión (`flight`), con rutas, oleadas, esbirros que disparan y recorridos del jefe. `.chlvl` versión 3; un nivel que no usa nada de eso se sigue escribiendo como versión 2, byte por byte.
 - Qué (dibujos): `core/src/rig` dibuja títeres, piezas que cuelgan unas de otras movidas con curvas de Hermite como las de Unity, desde un archivo `.charte`. `custom/scene.rs` viste el nivel completo e interpola entre cuadros. Un jefe escrito a mano los puede usar con `shared/rig_art.h`.

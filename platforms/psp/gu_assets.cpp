@@ -711,7 +711,7 @@ void close_hd_bank(){
 static char streamed[40];
 static bool streamed_bank(const char* path){
     streamed[0]=0;
-    for(const char* name:{"assets/baroness","assets/grim","assets/bee","assets/wally","assets/pirate","assets/mouse","assets/mermaid","assets/robot"}){
+    for(const char* name:{"assets/baroness","assets/grim","assets/bee","assets/wally","assets/pirate","assets/mouse","assets/mermaid","assets/robot","assets/circus"}){
         const size_t n=strlen(name);
         if(!strncmp(path,name,n) && !strcmp(path+n,".lz4")){strcpy(streamed,name);return true;}
     }
@@ -826,7 +826,8 @@ void gu_want_sheets(SDL_Texture* const* list,int n,bool results){
     uint8_t order[SheetStore::most*2];
     int total=0;
     for(int i=0;i<devil_bank.size();++i)
-        if(strncmp(devil_bank.name(i),streamed,strlen(streamed)) && strncmp(devil_bank.name(i),"assets/winscreen",16))
+        if(strncmp(devil_bank.name(i),streamed,strlen(streamed)) && strncmp(devil_bank.name(i),"assets/winscreen",16) &&
+           strncmp(devil_bank.name(i),"assets/rg_ui",12)) // los letreros solo se piden al entrar y al salir
             order[total++]=i;
     for(int k=0;k<n && total<int(sizeof order);++k){
         if(!list[k])continue;
@@ -1055,7 +1056,7 @@ void live_expand_level(unsigned id){
     case LEVEL_FLOWER: allocate_live_pages(8);break;
 #endif
     case LEVEL_BLIMP: allocate_live_pages(3);break;
-    case LEVEL_SLIME: case LEVEL_VEGGIES: case LEVEL_CLOWN: case LEVEL_BARONESS: case LEVEL_DJIMMI: case LEVEL_GRIM: case LEVEL_BEE: case LEVEL_WALLY: case LEVEL_PIRATE: case LEVEL_MOUSE: case LEVEL_MERMAID: case LEVEL_ROBOT:
+    case LEVEL_SLIME: case LEVEL_VEGGIES: case LEVEL_CLOWN: case LEVEL_BARONESS: case LEVEL_DJIMMI: case LEVEL_GRIM: case LEVEL_BEE: case LEVEL_WALLY: case LEVEL_PIRATE: case LEVEL_MOUSE: case LEVEL_MERMAID: case LEVEL_ROBOT: case LEVEL_CIRCUS:
         allocate_live_pages(8);
         if(liveCount>=7)warm_live_foot_poses();
         break;

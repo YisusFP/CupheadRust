@@ -1,6 +1,6 @@
 #pragma once
 // Piezas de Funfair Fever que comparten el decorado (render_circus.cpp) y los actores (render_circus_actors.cpp).
-#include "circus_atlas.h"
+#include "circus_art.h"
 #include "render.h"
 
 // Un sprite listo para dibujar, con su capa y orden de la escena.
