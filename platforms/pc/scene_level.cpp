@@ -138,6 +138,10 @@ void step_retry(App &app)
         // LevelCoin.Awake: las monedas ya guardadas no aparecen
         if (app.mode == MODE_FOREST || app.mode == MODE_TREE)
             platforming_set_saved_coins(&app.state, app.mode == MODE_TREE ? current_progress(app).tree_coins : current_progress(app).forest_coins);
+        else if (app.mode == MODE_CIRCUS)
+            circus_set_saved_coins(&app.state, current_progress(app).isle2.coins[0]);
+        else if (app.mode == MODE_FUNHOUSE)
+            funhouse_set_saved_coins(&app.state, current_progress(app).isle2.coins[1]);
         if (app.mode == MODE_BLIMP && app.blimp_debug_hp > 0.0f)
             blimp_debug_set_hp(&app.state, 2600.0f * app.blimp_debug_hp);
         app.displayed_super_meter = app.state.super_meter;
@@ -272,10 +276,7 @@ LoopStep step_special_levels(App &app)
             }
             if (dv.action == DICE_ACT_NEXT_WORLD)
             {
-                app.map_dlg_pending_toast = true;
-                std::snprintf(app.map_toast_speaker, sizeof(app.map_toast_speaker), "INKWELL ISLE I COMPLETE!");
-                std::snprintf(app.map_toast_body, sizeof(app.map_toast_body),
-                              "All 5 Soul Contracts delivered! Inkwell Isle II awaits in a future update.");
+                app.pending_island = 2;
             }
             start_transition(app, app.level_from_map ? app.return_map : MODE_WORLDMAP, 0,
                              (!app.level_from_map || app.return_map != MODE_SANDBOX_MAP) ? 0.6666667f : 0.35f,

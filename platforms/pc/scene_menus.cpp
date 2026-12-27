@@ -87,7 +87,7 @@ LoopStep step_title(App &app)
                 restore_map_position(app);
                 app.map_obs_anim = {};
                 app.map_obs_anim.active_gate = -1;
-                app.map_obs_anim.seen_gates = profile_isle1_unlocked_gates(current_progress(app));
+                app.map_obs_anim.seen_gates = profile_unlocked_gates(current_progress(app));
                 if (app.menu_state.action == MENU_ACT_START_NEW_GAME)
                     start_transition(app, MODE_INTRO_CUTSCENE, 0, 0.40f, 1);
                 else if (slot.world == 0)

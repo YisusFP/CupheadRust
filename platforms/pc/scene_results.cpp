@@ -20,6 +20,13 @@ LoopStep step_results(App &app)
             else if (app.mode == MODE_FLOWER) { app.end.prev_cleared = sp_pre.flower_cleared;    app.end.prev_best_grade = sp_pre.best_flower_grade;    app.end.prev_has_regular = (sp_pre.contracts_mask & (1u << CHK_LVL_FLOWER)) != 0; }
             else if (app.mode == MODE_FOREST) { app.end.prev_cleared = sp_pre.forest_cleared;    app.end.prev_best_grade = sp_pre.best_forest_grade; }
             else if (app.mode == MODE_TREE)   { app.end.prev_cleared = sp_pre.tree_cleared;      app.end.prev_best_grade = sp_pre.best_tree_grade; }
+            else if (isle2_level_of(app.mode) != ISLE2_NONE)
+            {
+                const uint8_t level = isle2_level_of(app.mode);
+                app.end.prev_cleared = (sp_pre.isle2.cleared >> level & 1) != 0;
+                app.end.prev_best_grade = sp_pre.isle2.grade[level];
+                app.end.prev_has_regular = (sp_pre.isle2.contracts >> level & 1) != 0;
+            }
         }
         if (level_is_run_and_gun(app.state.level_id))
         {
@@ -145,6 +152,24 @@ LoopStep step_results(App &app)
             }
             if (changed)
                 autosave_progress(app);
+        }
+        const uint8_t level2 = isle2_level_of(app.mode);
+        if (level2 != ISLE2_NONE && app.level_from_map && app.active_save >= 0 && app.active_save < 3)
+        {
+            SlotProgress &sp = app.profile_progress.slots[app.active_save];
+            const bool had_contract = (sp.isle2.contracts >> level2 & 1) != 0;
+            uint8_t coins = 0;
+            CircusView cv;
+            FunhouseView uv;
+            if (level2 == ISLE2_CIRCUS && circus_view(&app.state, &cv))
+                coins = cv.coins;
+            else if (level2 == ISLE2_FUNHOUSE && funhouse_view(&app.state, &uv))
+                coins = uv.coins;
+            if (record_isle2_win(app.menu_state.slots[app.active_save], sp, level2, static_cast<uint8_t>(app.end.target_grade + 1),
+                                 clear_time_s, is_expert, award_contract, coins))
+                autosave_progress(app);
+            if (level2 < ISLE2_BOSSES && award_contract && !had_contract)
+                app.pending_contract_boss = 5 + level2;
         }
         if ((app.mode == MODE_LEVEL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_FLOWER) && app.level_from_map && app.active_save >= 0 && app.active_save < 3)
         {

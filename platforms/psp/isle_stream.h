@@ -17,9 +17,9 @@ template<int N> inline void preload(const Sprite(&pages)[N]){
 inline void warm_world(const WorldMapAssets& a){
     // Base and character are sampled every frame. The water cycles over
     // sixteen different pages even when the camera is completely still.
-    preload(a.base_tiles);warm_page(a.cuphead);
+    preload(a.base_tiles);preload(a.w2_base);warm_page(a.cuphead);
     preload(a.top_tiles);preload(a.ent_pages);preload(a.obs_pages);
-    preload(a.wat_pages);preload(a.card_coin);
+    preload(a.wat_pages);preload(a.w2_pages);preload(a.card_coin);
     warm_page(a.glyph_box);warm_page(a.glyph_tail);warm_page(a.glyph_circle);
     warm_page(a.entry_font_pages[0]);
     warm_page(a.fonts.tex[BMF_VOGUE_EXTRABOLD]);
@@ -27,11 +27,12 @@ inline void warm_world(const WorldMapAssets& a){
 }
 inline void warm_card(const WorldMapAssets& a,uint8_t e){
     warm_page(a.card_fader);preload(a.card_selector);
-    if(e==MAP_ENTRY_FOREST || e==MAP_ENTRY_TREE){
+    const bool second=e>=MAP_ENTRY_BARONESS && e<=MAP_ENTRY_WALLY;
+    if(map_entry_is_run_and_gun(e)){
         warm_page(a.card_bg_platforming);
         preload(a.card_empty_slot);
-    }else if(e>=1 && e<=5){
-        warm_page(a.card_bg);warm_page(a.card_title[e-1]);
+    }else if(second || (e>=1 && e<=5)){
+        warm_page(a.card_bg);warm_page(a.card_title[second?e-MAP_ENTRY_BARONESS+5:e-1]);
         warm_page(a.card_in);warm_page(a.card_tilde);warm_page(a.card_legal);
     }else warm_page(a.card_bg_general);
 }

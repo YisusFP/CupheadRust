@@ -274,6 +274,7 @@ const char *chk_grade_str(uint8_t g)
 
 void draw_checklist(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuState &st, const SlotProgress *p)
 {
+    const bool second = p && profile_map_world(*p) == 2; // la lista es la de la isla en la que esta el jugador
     ensure_chk_atlas(r);
     if (g_chk_atlas.tex)
         draw_chk_spr(r, CHK_EQUIP_CHECKLIST_BG, 0.0f, 0.0f);
@@ -284,7 +285,7 @@ void draw_checklist(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuSt
         blit(r, a, EQ_BACK_NOISE_CH, 0.0f, EQUIP_BACK_NOISE_Y, EQUIP_CARD_W, 162.0f);
         text(r, a, BMF_MEMPHIS_MEDIUM, "CHECKLIST", 0.0f, EQUIP_BACK_HEADER_Y, 50.0f, SDL_Color{211, 195, 181, 255});
         const SDL_Color head = {54, 54, 54, 255};
-        text(r, a, BMF_VOGUE_EXTRABOLD, "WORLD 1", 0.0f, 129.0f, 28.0f, head);
+        text(r, a, BMF_VOGUE_EXTRABOLD, second ? "WORLD 2" : "WORLD 1", 0.0f, 129.0f, 28.0f, head);
         const char *contracts = tr("SOUL CONTRACTS");
         bmf_draw_text(r, a.fonts, BMF_VOGUE_EXTRABOLD, contracts, HALF_W - 200.0f, HALF_H - 86.0f, 20.0f, head, false);
         text(r, a, BMF_VOGUE_EXTRABOLD, "GRADE", 117.5f, 86.0f, 20.0f, head);
@@ -293,9 +294,9 @@ void draw_checklist(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuSt
 
     // Franja de pestanas de mundos (Map_UI.prefab: Icons ap=(-190, +129), World1..Finale en +0/+130/+250/+364)
     const int sel_f = ((int)(st.anim_t * 12.0f)) % 3;
-    draw_chk_spr(r, CHK_EQUIP_CHECKLIST_SELECTOR_0001 + sel_f, -190.0f, 129.0f);
-    draw_chk_spr(r, CHK_EQUIP_CHECKLIST_WORLD_1_LIGHT, -190.0f, 129.0f);
-    draw_chk_spr(r, CHK_EQUIP_CHECKLIST_WORLD_2_DARK, -60.0f, 129.0f, 255, 255, 255, 115);
+    draw_chk_spr(r, CHK_EQUIP_CHECKLIST_SELECTOR_0001 + sel_f, second ? -60.0f : -190.0f, 129.0f);
+    draw_chk_spr(r, second ? CHK_EQUIP_CHECKLIST_WORLD_1_DARK : CHK_EQUIP_CHECKLIST_WORLD_1_LIGHT, -190.0f, 129.0f);
+    draw_chk_spr(r, CHK_EQUIP_CHECKLIST_WORLD_2_DARK, -60.0f, 129.0f, 255, 255, 255, second ? 255 : 115);
     draw_chk_spr(r, CHK_EQUIP_CHECKLIST_WORLD_3_DARK, 60.0f, 129.0f, 255, 255, 255, 115);
     draw_chk_spr(r, CHK_EQUIP_CHECKLIST_FINALE_LIGHT, 174.0f, 129.0f, 137, 127, 118, 145);
 
@@ -319,7 +320,7 @@ void draw_checklist(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuSt
     const uint8_t pm = p ? p->played_mask : 0u;
     const uint8_t em = p ? p->expert_mask : 0u;
     const uint8_t cm = p ? p->contracts_mask : 0u;
-    const Row rows[7] = {
+    const Row first_isle[7] = {
         {"The Root Pack",     true,  (pm & (1u << CHK_LVL_VEGGIES)) != 0, (cm & (1u << CHK_LVL_VEGGIES)) != 0, (em & (1u << CHK_LVL_VEGGIES)) != 0, p ? p->best_root_pack_grade : uint8_t(0), p ? p->best_time_s[CHK_LVL_VEGGIES] : uint16_t(0)},
         {"Goopy Le Grande",   true,  (pm & (1u << CHK_LVL_SLIME)) != 0,   (cm & (1u << CHK_LVL_SLIME)) != 0,   (em & (1u << CHK_LVL_SLIME)) != 0,   p ? p->best_slime_grade : uint8_t(0),     p ? p->best_time_s[CHK_LVL_SLIME] : uint16_t(0)},
         {"Hilda Berg",        true,  (pm & (1u << CHK_LVL_BLIMP)) != 0,   (cm & (1u << CHK_LVL_BLIMP)) != 0,   (em & (1u << CHK_LVL_BLIMP)) != 0,   p ? p->best_blimp_grade : uint8_t(0),     p ? p->best_time_s[CHK_LVL_BLIMP] : uint16_t(0)},
@@ -328,6 +329,23 @@ void draw_checklist(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuSt
         {"Forest Follies",    false, (pm & (1u << CHK_LVL_FOREST)) != 0,  p && p->forest_cleared,                false,                               p ? p->best_forest_grade : uint8_t(0),    p ? p->best_time_s[CHK_LVL_FOREST] : uint16_t(0)},
         {"Treetop Trouble",   false, (pm & (1u << CHK_LVL_TREE)) != 0,    p && p->tree_cleared,                  false,                               p ? p->best_tree_grade : uint8_t(0),      p ? p->best_time_s[CHK_LVL_TREE] : uint16_t(0)},
     };
+
+    // Level.world2BossLevels y los dos Run & Gun
+    static const char *const NAMES2[7] = {"Baroness Von Bon Bon", "Beppi the Clown", "Djimmi the Great", "Grim Matchstick",
+                                          "Wally Warbles", "Funfair Fever", "Funhouse Frazzle"};
+    static const uint8_t LEVELS2[7] = {ISLE2_BARONESS, ISLE2_CLOWN, ISLE2_DJIMMI, ISLE2_GRIM, ISLE2_WALLY, ISLE2_CIRCUS, ISLE2_FUNHOUSE};
+    Row rows[7];
+    for (int i = 0; i < 7; ++i)
+    {
+        rows[i] = first_isle[i];
+        if (!second)
+            continue;
+        const Isle2Progress &q = p->isle2;
+        const int level = LEVELS2[i];
+        const bool boss = level < ISLE2_BOSSES;
+        rows[i] = {NAMES2[i], boss, (q.played >> level & 1) != 0, ((boss ? q.contracts : q.cleared) >> level & 1) != 0,
+                   (q.expert >> level & 1) != 0, q.grade[level], q.best_time_s[level]};
+    }
 
     static const float CHK_OX[5] = {4.2f, 2.8f, 2.1f, 3.8f, 3.8f};
     static const float CHK_OY[5] = {3.7f, 3.1f, 2.7f, 3.8f, 3.8f};

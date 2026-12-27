@@ -67,6 +67,21 @@ void free_inactive_assets(App &app, AppMode keep)
     }
 }
 
+uint8_t isle2_level_of(AppMode mode)
+{
+    switch (mode)
+    {
+    case MODE_BARONESS: return ISLE2_BARONESS;
+    case MODE_DJIMMI: return ISLE2_DJIMMI;
+    case MODE_CLOWN: return ISLE2_CLOWN;
+    case MODE_GRIM: return ISLE2_GRIM;
+    case MODE_WALLY: return ISLE2_WALLY;
+    case MODE_CIRCUS: return ISLE2_CIRCUS;
+    case MODE_FUNHOUSE: return ISLE2_FUNHOUSE;
+    default: return ISLE2_NONE;
+    }
+}
+
 float music_scale(App &app)
 {
     return menu_slider_gain(app.menu_state.master_vol) * menu_slider_gain(app.menu_state.music_vol);

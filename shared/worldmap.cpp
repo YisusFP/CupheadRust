@@ -26,30 +26,42 @@ static inline float map_to_screen_y(const MapState &ms, float wy)
 void worldmap_load_titles(SDL_Renderer *r, WorldMapAssets &assets)
 {
     // La tabla de textos da el nombre de la imagen en cada idioma.
-    static const char *const TITLES[5] = {"title_botanic", "title_ruse", "title_frogs", "title_blimp", "title_flower"};
-    for (int i = 0; i < 5; ++i)
+    static const char *const TITLES[MAP_CARD_TITLES] = {
+        "title_botanic", "title_ruse", "title_frogs", "title_blimp", "title_flower",
+        "title_w2_baroness", "title_w2_genie", "title_w2_clown", "title_w2_dragon", "title_w2_bird"};
+    const int first = assets.world == 2 ? 5 : 0;
+    for (int i = 0; i < MAP_CARD_TITLES; ++i)
+        if (i < first || i >= first + 5)
+            free_sprite(assets.card_title[i]);
+    for (int i = first; i < first + 5; ++i)
     {
         char path[64];
         std::snprintf(path, sizeof(path), "assets/map_ui/%s.png", tr(TITLES[i]));
         free_sprite(assets.card_title[i]);
         assets.card_title[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND);
     }
-    assets.card_title_language = tr(TITLES[0]) != TITLES[0] ? lang_current() : 0;
+    assets.card_title_language = tr(TITLES[first]) != TITLES[first] ? lang_current() : 0;
 }
 
-void worldmap_load_assets(SDL_Renderer *r, WorldMapAssets &assets, bool mugman_palette)
+// Terreno, edificios y agua de una isla. Lo demas (tarjetas, letras, contratos) sirve para las dos.
+static void load_world(SDL_Renderer *r, WorldMapAssets &assets, uint8_t world)
 {
-    if (assets.loaded)
+    char path[96];
+    assets.world = world;
+    if (world == 2)
     {
-        if (assets.cuphead_is_mugman != mugman_palette)
+        for (int i = 0; i < MAP2_TILES; ++i)
         {
-            free_sprite(assets.cuphead);
-            assets.cuphead = load_sprite(r, "assets/map_cuphead_atlas.png", SDL_BLENDMODE_BLEND, mugman_palette);
-            assets.cuphead_is_mugman = mugman_palette;
+            std::snprintf(path, sizeof(path), "assets/map_w2_base_%d.png", i);
+            assets.w2_base[i] = load_sprite(r, path, SDL_BLENDMODE_NONE);
+        }
+        for (int i = 0; i < MAP2_ATLAS_PAGES; ++i)
+        {
+            std::snprintf(path, sizeof(path), "assets/map_w2_atlas_%d.png", i);
+            assets.w2_pages[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND);
         }
         return;
     }
-    char path[96];
     for (int i = 0; i < MAP_TILE_COUNT; i++)
     {
         std::snprintf(path, sizeof(path), "assets/map_w1_base_%d.png", i);
@@ -67,6 +79,46 @@ void worldmap_load_assets(SDL_Renderer *r, WorldMapAssets &assets, bool mugman_p
         std::snprintf(path, sizeof(path), "assets/world1_sprites/w1_water_atlas_%d.png", i);
         assets.wat_pages[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND);
     }
+}
+
+static void free_world(WorldMapAssets &assets)
+{
+    for (int i = 0; i < MAP_TILE_COUNT; i++)
+    {
+        free_sprite(assets.base_tiles[i]);
+        free_sprite(assets.top_tiles[i]);
+    }
+    for (int i = 0; i < W1_ENT_PAGES; i++)
+        free_sprite(assets.ent_pages[i]);
+    for (int i = 0; i < W1_WAT_PAGES; i++)
+        free_sprite(assets.wat_pages[i]);
+    for (int i = 0; i < MAP2_TILES; ++i)
+        free_sprite(assets.w2_base[i]);
+    for (int i = 0; i < MAP2_ATLAS_PAGES; ++i)
+        free_sprite(assets.w2_pages[i]);
+}
+
+void worldmap_load_assets(SDL_Renderer *r, WorldMapAssets &assets, bool mugman_palette, uint8_t world)
+{
+    world = world == 2 ? 2 : 1;
+    if (assets.loaded)
+    {
+        if (assets.world != world)
+        {
+            free_world(assets);
+            load_world(r, assets, world);
+            worldmap_load_titles(r, assets);
+        }
+        if (assets.cuphead_is_mugman != mugman_palette)
+        {
+            free_sprite(assets.cuphead);
+            assets.cuphead = load_sprite(r, "assets/map_cuphead_atlas.png", SDL_BLENDMODE_BLEND, mugman_palette);
+            assets.cuphead_is_mugman = mugman_palette;
+        }
+        return;
+    }
+    char path[96];
+    load_world(r, assets, world);
     for (int i = 0; i < W1_OBS_ATLAS_PAGES; i++)
     {
         std::snprintf(path, sizeof(path), "assets/world1_obstacles_atlas_%d.png", i);
@@ -140,15 +192,7 @@ void worldmap_free_assets(WorldMapAssets &assets)
 {
     if (!assets.loaded)
         return;
-    for (int i = 0; i < MAP_TILE_COUNT; i++)
-    {
-        free_sprite(assets.base_tiles[i]);
-        free_sprite(assets.top_tiles[i]);
-    }
-    for (int i = 0; i < W1_ENT_PAGES; i++)
-        free_sprite(assets.ent_pages[i]);
-    for (int i = 0; i < W1_WAT_PAGES; i++)
-        free_sprite(assets.wat_pages[i]);
+    free_world(assets);
     for (int i = 0; i < W1_OBS_ATLAS_PAGES; i++)
         free_sprite(assets.obs_pages[i]);
     free_sprite(assets.cuphead);
@@ -174,7 +218,7 @@ void worldmap_free_assets(WorldMapAssets &assets)
     for (int i = 0; i < 3; i++)
         free_sprite(assets.card_selector[i]);
     bmf_free_all(assets.fonts);
-    for (int i = 0; i < 5; i++)
+    for (int i = 0; i < MAP_CARD_TITLES; i++)
         free_sprite(assets.card_title[i]);
     for (int i = 0; i < 6; i++)
         free_wav(&assets.sfx_step[i]);
@@ -367,6 +411,12 @@ static void draw_map_cuphead(SDL_Renderer *r, const MapState &ms, SDL_Texture *c
     SDL_RenderCopyExF(r, cup_tex, &src, &dst, 0.0, nullptr, flip);
 }
 
+void worldmap_draw_player(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets)
+{
+    draw_map_dust(r, ms, assets.cuphead.tex);
+    draw_map_cuphead(r, ms, assets.cuphead.tex);
+}
+
 static void draw_boss_flag(SDL_Renderer *r, const MapState &ms, const Sprite ent_pages[],
                            float wx, float wy, uint8_t grade, bool has_contract, bool is_expert)
 {
@@ -493,22 +543,28 @@ static void draw_obstacle_backgrounds(SDL_Renderer *r, const MapState &ms, const
     }
 }
 
+void worldmap_draw_poof(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets, float phase_t, float wx, float wy)
+{
+    if (phase_t < 0.0f || phase_t >= (float)W1_OBS_POOF_FRAMES / 24.0f)
+        return;
+    const int frame = std::min(W1_OBS_POOF_FRAMES - 1, (int)(phase_t * 24.0f));
+    // Map_Poof_Effect.prefab: scale 0.01 (empaquetado 0.5x -> draw scale 2.0), Sprite localPos (0, +285, 0) -> y - 2.85 world
+    draw_obs_frame(r, ms, assets.obs_pages, W1_OBS_POOF_START + frame, wx, wy + 2.85f, 2.0f, 0);
+}
+
 static void draw_obstacle_poof(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets,
                                const MapObstacleAnimState *obs_anim)
 {
     if (!obs_anim || obs_anim->active_gate < 0 || obs_anim->active_gate >= W1_OBS_COUNT || obs_anim->phase != 1)
         return;
-    const float dur = (float)W1_OBS_POOF_FRAMES / 24.0f;
-    if (obs_anim->phase_t < 0.0f || obs_anim->phase_t >= dur)
-        return;
-    const int frame = std::min(W1_OBS_POOF_FRAMES - 1, (int)(obs_anim->phase_t * 24.0f));
     const W1ObstacleDef &o = W1_OBSTACLES[obs_anim->active_gate];
-    // Map_Poof_Effect.prefab: scale 0.01 (empaquetado 0.5x -> draw scale 2.0), Sprite localPos (0, +285, 0) -> y - 2.85 world
-    draw_obs_frame(r, ms, assets.obs_pages, W1_OBS_POOF_START + frame, o.poof_wx, o.poof_wy + 2.85f, 2.0f, 0);
+    worldmap_draw_poof(r, ms, assets, obs_anim->phase_t, o.poof_wx, o.poof_wy);
 }
 
 static inline float clampf_val(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
 static inline float smoothstep01(float u) { u = clampf_val(u, 0.0f, 1.0f); return u * u * (3.0f - 2.0f * u); }
+
+static int gate_count(const MapState &ms) { return ms.world == 2 ? worldmap2_gate_count() : W1_OBS_COUNT; }
 
 void worldmap_begin_unlock_check(MapObstacleAnimState &anim, const MapState &ms, uint8_t unlocked_gates)
 {
@@ -519,7 +575,7 @@ void worldmap_begin_unlock_check(MapObstacleAnimState &anim, const MapState &ms,
     anim.sfx_played = false;
     anim.cam_from_x = ms.cam_x;
     anim.cam_from_y = ms.cam_y;
-    for (int i = 0; i < W1_OBS_COUNT; ++i)
+    for (int i = 0; i < gate_count(ms); ++i)
     {
         if (anim.pending_gates & (1u << i))
         {
@@ -532,13 +588,24 @@ void worldmap_begin_unlock_check(MapObstacleAnimState &anim, const MapState &ms,
 bool worldmap_step_unlock_anim(MapObstacleAnimState &anim, MapState &ms, AudioEngine &audio,
                                const WorldMapAssets &assets, float dt, float sfx_scale)
 {
-    if (anim.active_gate < 0 || anim.active_gate >= W1_OBS_COUNT)
+    if (anim.active_gate < 0 || anim.active_gate >= gate_count(ms))
         return false;
-    const W1ObstacleDef &o = W1_OBSTACLES[anim.active_gate];
-    const float tgt_x = clampf_val(o.poof_wx, -21.5f + 6.4f, 19.1f - 6.4f);
-    const float tgt_y = clampf_val(o.poof_wy, -12.2f + 3.6f, 10.3f - 3.6f);
-    const float ret_x = clampf_val(ms.x, -21.5f + 6.4f, 19.1f - 6.4f);
-    const float ret_y = clampf_val(ms.y, -12.2f + 3.6f, 10.3f - 3.6f);
+    // Map.cameraProperties.bounds de cada isla: izquierda, derecha, abajo, arriba
+    static const float BOUNDS[2][4] = {{-21.5f, 19.1f, -12.2f, 10.3f}, {-15.6f, 12.7f, -14.7f, 12.5f}};
+    const float *b = BOUNDS[ms.world == 2 ? 1 : 0];
+    float spot_x, spot_y;
+    if (ms.world == 2)
+        worldmap2_gate_spot(anim.active_gate, spot_x, spot_y);
+    else
+    {
+        spot_x = W1_OBSTACLES[anim.active_gate].poof_wx;
+        spot_y = W1_OBSTACLES[anim.active_gate].poof_wy;
+    }
+    const uint8_t gate_bit = (uint8_t)(1u << anim.active_gate);
+    const float tgt_x = clampf_val(spot_x, b[0] + 6.4f, b[1] - 6.4f);
+    const float tgt_y = clampf_val(spot_y, b[2] + 3.6f, b[3] - 3.6f);
+    const float ret_x = clampf_val(ms.x, b[0] + 6.4f, b[1] - 6.4f);
+    const float ret_y = clampf_val(ms.y, b[2] + 3.6f, b[3] - 3.6f);
 
     anim.phase_t += dt;
     if (anim.phase == 0)
@@ -594,10 +661,10 @@ bool worldmap_step_unlock_anim(MapObstacleAnimState &anim, MapState &ms, AudioEn
         {
             ms.cam_x = ret_x;
             ms.cam_y = ret_y;
-            anim.seen_gates |= o.gate_bit;
-            anim.pending_gates &= (uint8_t)~o.gate_bit;
+            anim.seen_gates |= gate_bit;
+            anim.pending_gates &= (uint8_t)~gate_bit;
             anim.active_gate = -1;
-            for (int i = 0; i < W1_OBS_COUNT; ++i)
+            for (int i = 0; i < gate_count(ms); ++i)
             {
                 if (anim.pending_gates & (1u << i))
                 {
@@ -747,8 +814,7 @@ static void draw_map_depth_layers(SDL_Renderer *r, const MapState &ms, const Wor
                                        flags[item.index].grade);
                 break;
             case Kind::Player:
-                draw_map_dust(r, ms, assets.cuphead.tex);
-                draw_map_cuphead(r, ms, assets.cuphead.tex);
+                worldmap_draw_player(r, ms, assets);
                 break;
         }
     }
@@ -1236,13 +1302,15 @@ void worldmap_draw_contract(SDL_Renderer *r, const MapContractState &st, const W
         return;
     }
 
-    static const char *const BOSS_UPPER[5] = {
-        "THE ROOT PACK", "GOOPY LE GRANDE", "HILDA BERG", "CAGNEY CARNATION", "RIBBY AND CROAKS"
+    static const char *const BOSS_UPPER[10] = {
+        "THE ROOT PACK", "GOOPY LE GRANDE", "HILDA BERG", "CAGNEY CARNATION", "RIBBY AND CROAKS",
+        "BARONESS VON BON BON", "DJIMMI THE GREAT", "BEPPI THE CLOWN", "GRIM MATCHSTICK", "WALLY WARBLES"
     };
-    static const char *const BOSS_PROPER[5] = {
-        "The Root Pack", "Goopy Le Grande", "Hilda Berg", "Cagney Carnation", "Ribby and Croaks"
+    static const char *const BOSS_PROPER[10] = {
+        "The Root Pack", "Goopy Le Grande", "Hilda Berg", "Cagney Carnation", "Ribby and Croaks",
+        "Baroness Von Bon Bon", "Djimmi the Great", "Beppi the Clown", "Grim Matchstick", "Wally Warbles"
     };
-    const int bi = (st.boss_idx < 5) ? st.boss_idx : 0;
+    const int bi = (st.boss_idx < 10) ? st.boss_idx : 0;
 
     float bar_u = 1.0f;
     float text_a = 0.0f;
@@ -1312,8 +1380,9 @@ void worldmap_draw_contract(SDL_Renderer *r, const MapContractState &st, const W
     if (name_a > 0.01f)
     {
         const SDL_Color ink = {44, 34, 28, (Uint8)(name_a * 245.0f)};
-        bmf_draw_text(r, assets.fonts, BMF_VOGUE_EXTRABOLD, tr(BOSS_UPPER[bi]), cx + 19.0f * sc, cy - 74.0f * sc,
-                      27.0f, ink, true);
+        const char *title = tr(BOSS_UPPER[bi]);
+        bmf_draw_text(r, assets.fonts, BMF_VOGUE_EXTRABOLD, title, cx + 19.0f * sc, cy - 74.0f * sc,
+                      bmf_fit(BMF_VOGUE_EXTRABOLD, title, 27.0f, 320.0f * sc), ink, true);
     }
     if (fx_id >= 0)
         draw_contract_frame(r, assets, fx_id, cx, cy, sc);

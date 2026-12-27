@@ -98,24 +98,7 @@ LoopStep step_pause(App &app)
                 else if (app.mode == MODE_TUTORIAL)
                     tutorial_render(app.renderer, app.tutorial_state, app.tutorial_assets, app.shared_grain.tex, app.show_debug, false);
                 else if (app.mode == MODE_WORLDMAP)
-                {
-                    const SlotProgress &sp = current_progress(app);
-                    worldmap_render(app.renderer, app.map_state, app.map_assets, app.shared_grain.tex, app.show_debug, false,
-                                    sp.root_pack_cleared, sp.slime_cleared,
-                                    sp.best_root_pack_grade, sp.best_slime_grade,
-                                    sp.frogs_cleared, sp.best_frogs_grade,
-                                    sp.blimp_cleared, sp.best_blimp_grade,
-                                    sp.flower_cleared, sp.best_flower_grade,
-                                    (sp.map_flags & MAP_FLAG_HIDDEN_COIN) != 0,
-                                    sp.forest_cleared, sp.tree_cleared,
-                                    profile_isle1_unlocked_gates(sp),
-                                    sp.best_forest_grade ? sp.best_forest_grade : ((sp.forest_coins == 31u) ? 10 : 1),
-                                    sp.best_tree_grade ? sp.best_tree_grade : ((sp.tree_coins == 31u) ? 10 : 1),
-                                    &app.map_obs_anim,
-                                    sp.contracts_mask, sp.expert_mask,
-                                    sp.mausoleum1_cleared,
-                                    isle1_contracts_count(sp) >= 5 || sp.die_house_cleared);
-                }
+                    render_island(app, app.map_state);
                 else if (app.mode == MODE_SHOP)
                     shop_scene_render(app.renderer, app.shop_scene, app.equip_assets, app.map_assets);
                 else

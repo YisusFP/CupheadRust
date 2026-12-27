@@ -23,6 +23,16 @@ void restore_map_position(App &app)
     if (app.active_save < 0 || app.active_save >= 3)
         return;
     SlotProgress &p = app.profile_progress.slots[app.active_save];
+    if (profile_map_world(p) == 2)
+    {
+        map_init_world(&app.map_state, app.seed, 2);
+        float px, py;
+        if (profile_map_position(p, px, py))
+            map_place_player(&app.map_state, px, py);
+        return;
+    }
+    if (app.map_state.world != 1)
+        map_init(&app.map_state, app.seed);
     if (p.map_valid)
     {
         float px = (float)p.map_x_cm / 100.0f;
@@ -58,6 +68,27 @@ void restore_map_position(App &app)
         map_spawn_at_root_pack(&app.map_state); // partidas viejas sin posicion guardada
 }
 
+// Cambia de isla y deja al jugador donde llega. Las compuertas de la otra isla no se animan: ya estaban abiertas.
+void travel_to_island(App &app)
+{
+    const uint8_t world = app.pending_island;
+    app.pending_island = 0;
+    if (app.active_save >= 0 && app.active_save < 3)
+    {
+        profile_travel(app.menu_state.slots[app.active_save], app.profile_progress.slots[app.active_save], world);
+        autosave_progress(app);
+        restore_map_position(app);
+    }
+    else
+    {
+        app.no_progress.map_world = world;
+        map_init_world(&app.map_state, app.seed, world);
+    }
+    app.map_obs_anim = {};
+    app.map_obs_anim.active_gate = -1;
+    app.map_obs_anim.seen_gates = profile_unlocked_gates(current_progress(app));
+}
+
 void enter_worldmap(App &app, bool start_iris)
 {
     app.map_card = false;
@@ -66,8 +97,10 @@ void enter_worldmap(App &app, bool start_iris)
     app.map_dlg_page = 0;
     app.map_dlg_count = 0;
     app.map_dlg_npc = MAP_NPC_NONE;
-    if (((app.mode == MODE_LEVEL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_BLIMP || app.mode == MODE_FLOWER || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE) && app.level_from_map) || app.mode == MODE_HOUSE || app.mode == MODE_TUTORIAL || app.mode == MODE_SHOP)
+    if (((app.mode == MODE_LEVEL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_BLIMP || app.mode == MODE_FLOWER || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || isle2_level_of(app.mode) != ISLE2_NONE) && app.level_from_map) || app.mode == MODE_HOUSE || app.mode == MODE_TUTORIAL || app.mode == MODE_SHOP)
         restore_map_position(app);
+    if (app.pending_island != 0)
+        travel_to_island(app);
     if (app.map_dlg_pending_toast)
     {
         app.map_dlg_pending_toast = false;
@@ -78,9 +111,10 @@ void enter_worldmap(App &app, bool start_iris)
     if (app.active_save >= 0 && app.active_save < 3)
     {
         bool changed = false;
-        if (app.menu_state.slots[app.active_save].world == 0)
+        const uint8_t world = profile_map_world(app.profile_progress.slots[app.active_save]);
+        if (app.menu_state.slots[app.active_save].world != world)
         {
-            app.menu_state.slots[app.active_save].world = 1;
+            app.menu_state.slots[app.active_save].world = world;
             changed = true;
         }
         const uint8_t next_pct = compute_completion_percent(app.profile_progress.slots[app.active_save]);
@@ -94,7 +128,7 @@ void enter_worldmap(App &app, bool start_iris)
     }
     enter_mode(app, MODE_WORLDMAP);
     if (app.pending_contract_boss < 0)
-        worldmap_begin_unlock_check(app.map_obs_anim, app.map_state, profile_isle1_unlocked_gates(current_progress(app)));
+        worldmap_begin_unlock_check(app.map_obs_anim, app.map_state, profile_unlocked_gates(current_progress(app)));
     if (start_iris)
     {
         app.trans.phase = SceneTrans::IN_IRIS;

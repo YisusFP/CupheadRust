@@ -20,7 +20,7 @@ void worldmap_draw_entry_prompt(SDL_Renderer *r, const MapState &ms, const World
     if (ms.world_time < 0.05f)
         open_t = 0.0f;
 
-    const bool in_range = map_entry_at(&ms) != 0 || map_npc_at(&ms) != 0;
+    const bool in_range = worldmap_entry_at(ms) != 0 || map_npc_at(&ms) != 0;
     open_t += (in_range ? dt : -dt) / 0.3f;
     open_t = open_t < 0.0f ? 0.0f : (open_t > 1.0f ? 1.0f : open_t);
     if (open_t <= 0.0f || !assets.glyph_box.tex)

@@ -1,7 +1,7 @@
 TARGET = CupheadRustPSP
 OBJDIR := obj
 PC = ../../shared
-ISLE = lang forest_enemy_fx tree_enemy_fx tree_enemy_fx_parts atlas_text render_end render_end_blimp render_tree title_menu bitmap_font menu_profile intro_cutscene worldmap worldmap_entry worldmap_card house_tutorial shop_scene equip_menu equip_menu_render render_mausoleum render_shmup_tutorial render_dice_gate
+ISLE = lang forest_enemy_fx tree_enemy_fx tree_enemy_fx_parts atlas_text render_end render_end_blimp render_tree title_menu bitmap_font menu_profile intro_cutscene worldmap worldmap2 worldmap_entry worldmap_card house_tutorial shop_scene equip_menu equip_menu_render render_mausoleum render_shmup_tutorial render_dice_gate
 ISLE_OBJS = $(addprefix $(OBJDIR)/isle_,$(addsuffix .o,$(ISLE)))
 DRAW = forest forest_enemies tree_enemies player ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg clown baroness djimmi grim bee wally pirate mouse mermaid robot circus circus_actors circus_fx mountain mountain_actors mountain_fx mountain_fx_actors
 SHARED = $(addprefix $(OBJDIR)/shared_,$(addsuffix .o,$(DRAW)))

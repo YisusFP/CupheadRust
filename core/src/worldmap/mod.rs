@@ -1,14 +1,16 @@
 #[rustfmt::skip]
 pub mod world1_colliders;
+#[rustfmt::skip]
+pub mod world2_data;
 
 use crate::math::sqrtf;
 use crate::rng::next_rand;
 use world1_colliders::*;
 
 mod collide;
-use self::collide::resolve_map_collisions;
+use self::collide::{crossed_passage, resolve_map_collisions};
 mod update;
-pub use self::update::{map_init, map_update, map_update_gated};
+pub use self::update::{map_init, map_init_world, map_update, map_update_gated};
 
 pub const MAX_MAP_DUST: usize = 8;
 pub const MAP_MOVE_SPEED: f32 = 2.5; // MapPlayerMotor.cs: SPEED = 2.5f
@@ -33,6 +35,19 @@ pub const ENTRY_MAUSOLEUM: u8 = 10; // Mausoleum I
 pub const ENTRY_SHMUP_TUT: u8 = 11; // Shmup Tutorial (Blueprint)
 pub const ENTRY_DIE_HOUSE: u8 = 12; // Die House (King Dice)
 
+// scene_map_world_2.unity (world2_data.rs)
+pub const ENTRY_BARONESS: u8 = 13; // Baroness Von Bon Bon (Levels.Baroness)
+pub const ENTRY_DJIMMI: u8 = 14; // Djimmi the Great (Levels.FlyingGenie)
+pub const ENTRY_CLOWN: u8 = 15; // Beppi the Clown (Levels.Clown)
+pub const ENTRY_GRIM: u8 = 16; // Grim Matchstick (Levels.Dragon)
+pub const ENTRY_WALLY: u8 = 17; // Wally Warbles (Levels.FlyingBird)
+pub const ENTRY_CIRCUS: u8 = 18; // Funfair Fever (Levels.Platforming_Level_2_1)
+pub const ENTRY_FUNHOUSE: u8 = 19; // Funhouse Frazzle (Levels.Platforming_Level_2_2)
+pub const ENTRY_SHOP_2: u8 = 20; // Porkrind's Emporium
+pub const ENTRY_MAUSOLEUM_2: u8 = 21; // Mausoleum II
+pub const ENTRY_DIE_HOUSE_1: u8 = 22; // MapSceneLoader: vuelve a Inkwell Isle One
+pub const ENTRY_DIE_HOUSE_2: u8 = 23; // MapDiceGateSceneLoader: paso a Inkwell Isle Three
+
 pub const MAP_NPC_NONE: u8 = 0;
 pub const MAP_NPC_APPLE: u8 = 1; // Appletraveller (+3 coins)
 pub const MAP_NPC_MONEYMAN: u8 = 2; // CoinMoneyman
@@ -50,27 +65,75 @@ pub const MAP_GATE_BLIMP: u8 = 1 << 5; // Stairs 5
 pub const MAP_GATE_FLOWER: u8 = 1 << 6; // Stairs 4
 pub const MAP_GATE_SHMUP_TUT: u8 = 1 << 7; // Bridge 4 (Blueprint)
 
-struct MapEntry {
+// Compuertas de la isla 2: el mismo bit abre el paso y levanta la bandera del nivel.
+pub const MAP2_GATE_BARONESS: u8 = 1 << 0; // cortina de la carpa de dulces
+pub const MAP2_GATE_DJIMMI: u8 = 1 << 1; // letrero del camino del genio
+pub const MAP2_GATE_CLOWN: u8 = 1 << 2; // cortina de la carpa de Beppi
+pub const MAP2_GATE_GRIM: u8 = 1 << 3; // arcoiris del dragon
+pub const MAP2_GATE_WALLY: u8 = 1 << 4; // arcoiris de la pajarera
+pub const MAP2_GATE_CIRCUS: u8 = 1 << 5; // puente 2-1
+pub const MAP2_GATE_FUNHOUSE: u8 = 1 << 6; // puente 2-2
+
+pub struct EntryDef {
     id: u8,
     point: (f32, f32),
     distance: f32,
     ret: (f32, f32),
 }
 
-const ENTRIES: [MapEntry; 12] = [
-    MapEntry { id: ENTRY_VEGGIES, point: (-3.28, -4.99), distance: 1.57, ret: (-1.64, -4.70) },
-    MapEntry { id: ENTRY_SLIME, point: (0.57, 3.10), distance: 0.80, ret: (0.30, 2.28) },
-    MapEntry { id: ENTRY_FROGS, point: (0.45, -8.71), distance: 1.28, ret: (0.52, -7.38) },
-    MapEntry { id: ENTRY_BLIMP, point: (12.06, 8.25), distance: 1.64, ret: (11.37, 6.61) },
-    MapEntry { id: ENTRY_FLOWER, point: (14.98, 2.04), distance: 1.00, ret: (14.09, 1.27) },
-    MapEntry { id: ENTRY_HOUSE, point: (-13.75, 3.12), distance: 1.00, ret: (-13.40, 1.92) },
+/// Cuando existe un colisionador respecto a su compuerta.
+#[derive(Clone, Copy, PartialEq)]
+pub enum When {
+    Always,
+    Open,
+    Closed,
+}
+
+impl When {
+    fn holds(self, gate: u8, unlocked: u8) -> bool {
+        match self {
+            When::Always => true,
+            When::Open => unlocked & gate != 0,
+            When::Closed => unlocked & gate == 0,
+        }
+    }
+}
+
+pub struct Wall {
+    gate: u8,
+    when: When,
+    points: &'static [[f32; 2]],
+}
+
+pub struct Circle {
+    gate: u8,
+    when: When,
+    x: f32,
+    y: f32,
+    r: f32,
+}
+
+/// MapLayerChanger: linea que esconde o vuelve a mostrar al jugador en un pasadizo.
+pub struct Passage {
+    hide: bool,
+    a: (f32, f32),
+    b: (f32, f32),
+}
+
+const ENTRIES: [EntryDef; 12] = [
+    EntryDef { id: ENTRY_VEGGIES, point: (-3.28, -4.99), distance: 1.57, ret: (-1.64, -4.70) },
+    EntryDef { id: ENTRY_SLIME, point: (0.57, 3.10), distance: 0.80, ret: (0.30, 2.28) },
+    EntryDef { id: ENTRY_FROGS, point: (0.45, -8.71), distance: 1.28, ret: (0.52, -7.38) },
+    EntryDef { id: ENTRY_BLIMP, point: (12.06, 8.25), distance: 1.64, ret: (11.37, 6.61) },
+    EntryDef { id: ENTRY_FLOWER, point: (14.98, 2.04), distance: 1.00, ret: (14.09, 1.27) },
+    EntryDef { id: ENTRY_HOUSE, point: (-13.75, 3.12), distance: 1.00, ret: (-13.40, 1.92) },
     // Entities/Platforming 1-1 y 1-2 (askDifficulty = 0: MapConfirmStartUI)
-    MapEntry { id: ENTRY_FOREST, point: (-0.85, 1.35), distance: 0.66, ret: (-0.27, 0.88) },
-    MapEntry { id: ENTRY_TREE, point: (6.77, 2.88), distance: 0.70, ret: (7.51, 2.66) },
-    MapEntry { id: ENTRY_SHOP, point: (0.85, -1.26), distance: 1.00, ret: (-0.13, -1.89) },
-    MapEntry { id: ENTRY_MAUSOLEUM, point: (10.72, -6.33), distance: 1.00, ret: (10.267, -7.367) },
-    MapEntry { id: ENTRY_SHMUP_TUT, point: (6.71, 7.91), distance: 1.00, ret: (6.773, 7.017) },
-    MapEntry { id: ENTRY_DIE_HOUSE, point: (17.25, -2.72), distance: 0.99, ret: (16.332, -3.267) },
+    EntryDef { id: ENTRY_FOREST, point: (-0.85, 1.35), distance: 0.66, ret: (-0.27, 0.88) },
+    EntryDef { id: ENTRY_TREE, point: (6.77, 2.88), distance: 0.70, ret: (7.51, 2.66) },
+    EntryDef { id: ENTRY_SHOP, point: (0.85, -1.26), distance: 1.00, ret: (-0.13, -1.89) },
+    EntryDef { id: ENTRY_MAUSOLEUM, point: (10.72, -6.33), distance: 1.00, ret: (10.267, -7.367) },
+    EntryDef { id: ENTRY_SHMUP_TUT, point: (6.71, 7.91), distance: 1.00, ret: (6.773, 7.017) },
+    EntryDef { id: ENTRY_DIE_HOUSE, point: (17.25, -2.72), distance: 0.99, ret: (16.332, -3.267) },
 ];
 
 // Posicion usada solo para partidas viejas que ya habian superado el primer nivel
@@ -113,20 +176,39 @@ pub struct MapState {
     pub step_sfx: u8, // 1 cuando ocurre WalkStepLeft / WalkStepRight en este tick
     pub dust: [MapDust; MAX_MAP_DUST],
     pub rng: u32,
+    pub world: u8,    // 1 o 2: isla que se recorre
+    pub hidden: bool, // detras de la montana (MapLayerChanger)
+    pub _pad: [u8; 2],
 }
 
 const _: () = {
     assert!(core::mem::size_of::<MapInput>() == 2);
     assert!(core::mem::size_of::<MapDust>() == 24);
-    assert!(core::mem::size_of::<MapState>() == 232);
+    assert!(core::mem::size_of::<MapState>() == 236);
 };
 
-fn clamp_cam(tx: f32, ty: f32) -> (f32, f32) {
+/// Limites de la isla: izquierda, derecha, abajo, arriba (Map.cameraProperties.bounds).
+fn bounds(world: u8) -> (f32, f32, f32, f32) {
+    match world {
+        2 => (world2_data::LEFT, world2_data::RIGHT, world2_data::BOTTOM, world2_data::TOP),
+        _ => (MAP_LEFT, MAP_RIGHT, MAP_BOTTOM, MAP_TOP),
+    }
+}
+
+fn entries(world: u8) -> &'static [EntryDef] {
+    if world == 2 { world2_data::ENTRIES } else { &ENTRIES }
+}
+
+fn clamp_cam(world: u8, tx: f32, ty: f32) -> (f32, f32) {
+    let (left, right, bottom, top) = bounds(world);
     (
-        tx.clamp(MAP_LEFT + MAP_CAM_HALF_W, MAP_RIGHT - MAP_CAM_HALF_W),
-        ty.clamp(MAP_BOTTOM + MAP_CAM_HALF_H, MAP_TOP - MAP_CAM_HALF_H),
+        tx.clamp(left + MAP_CAM_HALF_W, right - MAP_CAM_HALF_W),
+        ty.clamp(bottom + MAP_CAM_HALF_H, top - MAP_CAM_HALF_H),
     )
 }
+
+// Entradas de la escena cuyo destino todavia no existe: no ofrecen entrar.
+const NOT_BUILT: [u8; 2] = [ENTRY_MAUSOLEUM_2, ENTRY_DIE_HOUSE_2];
 
 /// Devuelve el nivel cuya zona de interaccion contiene al jugador (AbstractMapInteractiveEntity.PlayerWithinDistance).
 ///
@@ -136,7 +218,7 @@ fn clamp_cam(tx: f32, ty: f32) -> (f32, f32) {
 pub unsafe extern "C" fn map_entry_at(state: *const MapState) -> u8 {
     let Some(state) = (unsafe { state.as_ref() }) else { return ENTRY_NONE };
     let mut best = (ENTRY_NONE, f32::MAX);
-    for e in &ENTRIES {
+    for e in entries(state.world).iter().filter(|e| !NOT_BUILT.contains(&e.id)) {
         let dx = state.x - e.point.0;
         let dy = state.y - e.point.1;
         let d2 = dx * dx + dy * dy;
@@ -153,7 +235,7 @@ pub unsafe extern "C" fn map_entry_at(state: *const MapState) -> u8 {
 /// `x` and `y` must be null or valid for writes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn map_entry_return_pos(id: u8, x: *mut f32, y: *mut f32) -> bool {
-    let Some(e) = ENTRIES.iter().find(|e| e.id == id) else { return false };
+    let Some(e) = ENTRIES.iter().chain(world2_data::ENTRIES).find(|e| e.id == id) else { return false };
     if let Some(x) = unsafe { x.as_mut() } {
         *x = e.ret.0;
     }
@@ -177,12 +259,13 @@ pub unsafe extern "C" fn map_at_root_pack_entry(state: *const MapState) -> bool 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn map_place_player(state: *mut MapState, x: f32, y: f32) {
     let Some(state) = (unsafe { state.as_mut() }) else { return };
-    let seed = state.rng;
-    map_init(state, seed);
-    state.x = x.clamp(MAP_LEFT, MAP_RIGHT);
-    state.y = y.clamp(MAP_BOTTOM, MAP_TOP);
-    resolve_map_collisions(&mut state.x, &mut state.y, 0xFF);
-    (state.cam_x, state.cam_y) = clamp_cam(state.x, state.y);
+    let (seed, world) = (state.rng, state.world);
+    map_init_world(state, seed, world);
+    let (left, right, bottom, top) = bounds(world);
+    state.x = x.clamp(left, right);
+    state.y = y.clamp(bottom, top);
+    resolve_map_collisions(world, &mut state.x, &mut state.y, 0xFF);
+    (state.cam_x, state.cam_y) = clamp_cam(world, state.x, state.y);
 }
 
 /// # Safety
@@ -194,7 +277,7 @@ pub unsafe extern "C" fn map_spawn_at_root_pack(state: *mut MapState) {
     map_init(state, seed);
     state.x = ROOT_PACK_ENTRY.0;
     state.y = ROOT_PACK_ENTRY.1;
-    (state.cam_x, state.cam_y) = clamp_cam(state.x, state.y);
+    (state.cam_x, state.cam_y) = clamp_cam(1, state.x, state.y);
 }
 
 fn rand_range(rng: &mut u32, min: f32, max: f32) -> f32 {
@@ -202,13 +285,16 @@ fn rand_range(rng: &mut u32, min: f32, max: f32) -> f32 {
     min + (max - min) * u
 }
 
-/// NPC cercano al jugador en Isla 1 (MAP_NPC_*).
+/// NPC cercano al jugador en Isla 1 (MAP_NPC_*). Los de la isla 2 todavia no hablan.
 ///
 /// # Safety
 /// A non-null pointer must point to an initialized map state.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn map_npc_at(state: *const MapState) -> u8 {
     let Some(s) = (unsafe { state.as_ref() }) else { return MAP_NPC_NONE };
+    if s.world == 2 {
+        return MAP_NPC_NONE;
+    }
     const NPCS: [(u8, f32, f32, f32); 5] = [
         (MAP_NPC_APPLE, -4.27, 0.94, 1.0),
         (MAP_NPC_MONEYMAN, 1.67, -4.47, 1.0),
@@ -228,16 +314,21 @@ pub unsafe extern "C" fn map_npc_at(state: *const MapState) -> u8 {
     best.0
 }
 
-/// Verdadero si el jugador pisa la moneda escondida de Isla 1 en (10.54, 1.44).
+/// Verdadero si el jugador pisa la moneda escondida de su isla: (10.54, 1.44) en la 1 y MapCoin de la escena en la 2.
 ///
 /// # Safety
 /// A non-null pointer must point to an initialized map state.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn map_at_hidden_coin(state: *const MapState) -> bool {
     let Some(s) = (unsafe { state.as_ref() }) else { return false };
-    let dx = s.x - MAP_HIDDEN_COIN_POS.0;
-    let dy = s.y - MAP_HIDDEN_COIN_POS.1;
-    dx * dx + dy * dy <= 0.75 * 0.75
+    // MapCoin.OnTriggerEnter2D: circulo de la moneda contra el del jugador.
+    let (x, y, reach) = match s.world {
+        2 => (world2_data::COIN.0, world2_data::COIN.1, world2_data::COIN.2 + MAP_PLAYER_RADIUS),
+        _ => (MAP_HIDDEN_COIN_POS.0, MAP_HIDDEN_COIN_POS.1, 0.75),
+    };
+    let dx = s.x - x;
+    let dy = s.y - y;
+    dx * dx + dy * dy <= reach * reach
 }
 
 #[cfg(test)]

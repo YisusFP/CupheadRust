@@ -106,6 +106,8 @@ struct App
     bool greybox;
     bool sandbox_map;
     AppMode initial_mode;
+    uint8_t initial_world = 1; // --map2 abre la isla 2
+    uint8_t pending_island = 0; // isla a la que se viaja; 0: ninguna
     float blimp_debug_hp = 0.0f;
     std::string custom_path;
     std::vector<uint8_t> custom_bytes;
@@ -143,7 +145,7 @@ struct App
     bool map_card = false; // tarjeta de dificultad abierta (MapDifficultySelectStartUI)
     uint8_t map_card_entry = 0;
     uint8_t map_card_diff = 1; // 0 Simple, 1 Regular
-    uint8_t last_card_diff[13] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+    uint8_t last_card_diff[MAP_ENTRY_COUNT]; // Regular al empezar (main.cpp)
     uint8_t level_difficulty = 1; // dificultad del combate en curso (Level.Mode); Regular fuera del mapa
     float map_card_t = 0.0f;
     EquipMenuState equip; // tarjeta de equipamiento (MapEquipUI), solo en el mapa
@@ -151,7 +153,7 @@ struct App
     ShopSceneState shop_scene;
     MapObstacleAnimState map_obs_anim;
     MapContractState map_contract;
-    int pending_contract_boss = -1; // CHK_LVL_VEGGIES..CHK_LVL_FROGS pendiente de mostrar al volver al mapa
+    int pending_contract_boss = -1; // CHK_LVL_VEGGIES..CHK_LVL_FROGS o 5 + Isle2Level, pendiente de mostrar al volver al mapa
     uint8_t pending_map_notif = 0; // MAP_NOTIF_* pendiente al volver al mapa o cerrar dialogo
     bool map_dlg_open = false;
     char map_dlg_speaker[64] = {};
@@ -268,6 +270,12 @@ LoopStep step_tutorial(App &app);
 LoopStep step_worldmap(App &app);
 void start_map_entry(App &app, uint8_t entry);
 void draw_worldmap(App &app);
+// El mapa de la isla actual con el progreso de la partida.
+void render_island(App &app, const MapState &ms);
+// Isle2Level del nivel en curso, o ISLE2_NONE.
+uint8_t isle2_level_of(AppMode mode);
+// Cambia de isla al entrar al mapa: hasta entonces se sigue viendo la de antes.
+void travel_to_island(App &app);
 void step_retry(App &app);
 void step_simulation(App &app);
 LoopStep step_special_levels(App &app);

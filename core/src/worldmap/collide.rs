@@ -64,7 +64,41 @@ const GATE_POLYLINES: [(u8, &[[f32; 2]]); 8] = [
     (super::MAP_GATE_SHMUP_TUT, &[[8.488, 7.85], [8.729, 6.406], [8.385, 6.388], [7.457, 7.231], [8.3, 8.339]]),
 ];
 
-pub(super) fn resolve_map_collisions(px: &mut f32, py: &mut f32, unlocked_gates: u8) {
+/// Isla 2: los EdgeCollider2D y CircleCollider2D de la escena, con lo que cada compuerta pone o quita.
+fn resolve_world2(px: &mut f32, py: &mut f32, unlocked_gates: u8) {
+    let r = MAP_PLAYER_RADIUS;
+    for _ in 0..3 {
+        for wall in world2_data::WALLS.iter().filter(|w| w.when.holds(w.gate, unlocked_gates)) {
+            for w in wall.points.windows(2) {
+                push_circle_from_segment(px, py, r, w[0][0], w[0][1], w[1][0], w[1][1]);
+            }
+        }
+        for c in world2_data::CIRCLES.iter().filter(|c| c.when.holds(c.gate, unlocked_gates)) {
+            push_circle_from_circle(px, py, r, c.x, c.y, c.r);
+        }
+        *px = (*px).clamp(world2_data::LEFT + r, world2_data::RIGHT - r);
+        *py = (*py).clamp(world2_data::BOTTOM + r, world2_data::TOP - r);
+    }
+}
+
+/// MapLayerChanger.OnTriggerStay2D: Some(true) al entrar detras de la montana, Some(false) al salir.
+pub(super) fn crossed_passage(world: u8, x: f32, y: f32) -> Option<bool> {
+    if world != 2 {
+        return None;
+    }
+    let touches = |p: &&Passage| {
+        let (dx, dy) = (p.b.0 - p.a.0, p.b.1 - p.a.1);
+        let t = (((x - p.a.0) * dx + (y - p.a.1) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
+        let (vx, vy) = (x - p.a.0 - t * dx, y - p.a.1 - t * dy);
+        vx * vx + vy * vy <= MAP_PLAYER_RADIUS * MAP_PLAYER_RADIUS
+    };
+    world2_data::PASSAGES.iter().find(touches).map(|p| p.hide)
+}
+
+pub(super) fn resolve_map_collisions(world: u8, px: &mut f32, py: &mut f32, unlocked_gates: u8) {
+    if world == 2 {
+        return resolve_world2(px, py, unlocked_gates);
+    }
     let r = MAP_PLAYER_RADIUS;
     for _ in 0..3 {
         for seg in MAP_SEGMENTS {

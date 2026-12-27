@@ -115,7 +115,10 @@ static void draw_platforming_card(SDL_Renderer *r, const WorldMapAssets &assets,
     const float bx = 640.0f + 10.2f, by = 360.0f - 3.1f;
     card_blit_sized(r, assets.card_bg_platforming, bx, by, 527.5f, 387.2f, a);
     const SDL_Color white = {255, 255, 255, a};
-    const char *name = entry == MAP_ENTRY_TREE ? "TREETOP\nTROUBLE" : "FOREST\nFOLLIES";
+    const char *name = entry == MAP_ENTRY_TREE     ? "TREETOP\nTROUBLE"
+                     : entry == MAP_ENTRY_CIRCUS   ? "FUNFAIR\nFEVER"
+                     : entry == MAP_ENTRY_FUNHOUSE ? "FUNHOUSE\nFRAZZLE"
+                                                   : "FOREST\nFOLLIES";
     bmf_draw_text(r, assets.fonts, BMF_MEMPHIS_MEDIUM, tr(name), bx - 2.4f, by - 96.0f,
                   tr(name) == name ? 57.7f : bmf_fit(BMF_MEMPHIS_MEDIUM, tr(name), 57.7f, 440.0f), white, true, 0.85f);
     // Coins (ConfirmStartGUI): x -8.1, escala 0.67; alto ajustado a ojo bajo el titulo de dos lineas
@@ -158,20 +161,22 @@ void worldmap_draw_difficulty_card(SDL_Renderer *r, const WorldMapAssets &assets
 
     card_blit(r, assets.card_fader, cx, cy, 1.0f, a);
 
-    if (entry == MAP_ENTRY_FOREST || entry == MAP_ENTRY_TREE)
+    if (map_entry_is_run_and_gun(entry))
     {
         draw_platforming_card(r, assets, entry, t, coins, a);
         draw_confirm_hint(r, assets, a);
         return;
     }
 
-    if (entry == MAP_ENTRY_HOUSE || entry == MAP_ENTRY_SHOP || entry == MAP_ENTRY_MAUSOLEUM
-        || entry == MAP_ENTRY_SHMUP_TUT || entry == MAP_ENTRY_DIE_HOUSE)
+    if (!map_entry_has_difficulty(entry))
     {
         // BasicStartGUI (Map_UI.prefab): title_card_background_general_area (540x300) + CupheadMemphis-Medium + equip_checklist_selector
         card_blit(r, assets.card_bg_general, cx, cy, 1.0f, a);
 
-        const char *title = (entry == MAP_ENTRY_SHOP)      ? "PORKRIND'S\nEMPORIUM"
+        const char *title = map_entry_is_shop(entry)       ? "PORKRIND'S\nEMPORIUM"
+                          : (entry == MAP_ENTRY_DIE_HOUSE_1) ? "INKWELL\nISLE ONE"
+                          : (entry == MAP_ENTRY_DIE_HOUSE_2) ? "DIE HOUSE"
+                          : (entry == MAP_ENTRY_MAUSOLEUM_2) ? "MAUSOLEUM II"
                           : (entry == MAP_ENTRY_MAUSOLEUM) ? "MAUSOLEUM I"
                           : (entry == MAP_ENTRY_SHMUP_TUT) ? "AVIATION\nTUTORIAL"
                           : (entry == MAP_ENTRY_DIE_HOUSE) ? "DIE HOUSE"
@@ -193,7 +198,8 @@ void worldmap_draw_difficulty_card(SDL_Renderer *r, const WorldMapAssets &assets
     }
 
     card_blit(r, assets.card_bg, cx, cy, 1.0f, a);
-    const int ti = (entry == MAP_ENTRY_SLIME)  ? 1
+    const int ti = (entry >= MAP_ENTRY_BARONESS) ? 5 + (entry - MAP_ENTRY_BARONESS)
+                 : (entry == MAP_ENTRY_SLIME)  ? 1
                  : (entry == MAP_ENTRY_FROGS)  ? 2
                  : (entry == MAP_ENTRY_BLIMP)  ? 3
                  : (entry == MAP_ENTRY_FLOWER) ? 4

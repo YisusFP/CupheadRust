@@ -11,7 +11,7 @@
 # TARDE=1 lista cada hoja que se descomprime en vivo, con su cuadro.
 # LIBRE=bytes: memoria libre al cargar. ESTADOS=1 guarda el GameState de cada muestra. SEMILLA, DIFICULTAD (0 a 2).
 # FRENTE=1 compila la campana (titulo, libro, casa...) en vez de una pelea. Argumentos: carpeta_psp cuadros cada
-# salida [cuadros en los que se pulsa X...]. INICIO=casa, casa1..casa4, tutorial, mapa o mausoleo entra directo; CAMINA=1 mueve al jugador. MUGMAN=1. Lista
+# salida [cuadros en los que se pulsa X...]. INICIO=casa, casa1..casa4, tutorial, mapa, mapa2 (isla 2; SITIO="x y" y PASO=mascara de niveles superados) o mausoleo entra directo; CAMINA=1 mueve al jugador. MUGMAN=1. Lista
 # los cuadros de mas de 34 ms y la hoja que faltaba.
 # Una franja cuenta 0.85 ms, lo medido en una PSP-1000 a 99 MHz. No mide el tiempo del GE.
 set -e
@@ -125,7 +125,7 @@ if [ -n "$FRENTE" ]; then
 echo 'HouseState* casa_estado(){return &room;}' >> campaign.cpp
 for f in snd ge gu_backend; do echo "$f.cpp"; done > lista
 for f in front campaign port_credits island_map island_results pause controls; do echo "$f.cpp $ISLE"; done >> lista
-MODULOS="$MODULOS render_end render_end_blimp title_menu menu_profile intro_cutscene worldmap worldmap_entry worldmap_card shop_scene equip_menu equip_menu_render"
+MODULOS="$MODULOS render_end render_end_blimp title_menu menu_profile intro_cutscene worldmap worldmap2 worldmap_entry worldmap_card shop_scene equip_menu equip_menu_render"
 else
 for f in host snd ge gu_backend; do echo "$f.cpp"; done > lista
 fi

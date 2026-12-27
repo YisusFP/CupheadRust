@@ -37,7 +37,10 @@ constexpr int v8_per_slot = 18;
 constexpr int profile_bytes_v8 = v8_offset + 3 * v8_per_slot;
 constexpr int v9_offset = profile_bytes_v8; // v9: mascara de contratos (solo Regular/Expert)
 constexpr int v9_per_slot = 1;
-constexpr int profile_bytes = v9_offset + 3 * v9_per_slot;
+constexpr int profile_bytes_v9 = v9_offset + 3 * v9_per_slot;
+constexpr int v10_offset = profile_bytes_v9; // v10: isla actual y progreso de la isla 2
+constexpr int v10_per_slot = 33;
+constexpr int profile_bytes = v10_offset + 3 * v10_per_slot;
 constexpr uint8_t options_version_v1 = 1;
 constexpr uint8_t options_version_v2 = 2;
 constexpr uint8_t profile_version_v3 = 3;
@@ -47,6 +50,8 @@ constexpr uint8_t profile_version_v6 = 6;
 constexpr uint8_t profile_version_v7 = 7;
 constexpr uint8_t profile_version_v8 = 8;
 constexpr uint8_t profile_version_v9 = 9;
+constexpr uint8_t profile_version_v10 = 10;
+constexpr uint8_t profile_version_last = profile_version_v10;
 
 uint8_t popcount5(uint8_t m)
 {
@@ -56,22 +61,62 @@ uint8_t popcount5(uint8_t m)
     return c;
 }
 
-bool at_least_v3(uint8_t v)
+bool from_version(uint8_t v, uint8_t first) { return v >= first && v <= profile_version_last; }
+bool at_least_v3(uint8_t v) { return from_version(v, profile_version_v3); }
+bool at_least_v5(uint8_t v) { return from_version(v, profile_version_v5); }
+bool at_least_v6(uint8_t v) { return from_version(v, profile_version_v6); }
+bool at_least_v7(uint8_t v) { return from_version(v, profile_version_v7); }
+bool at_least_v8(uint8_t v) { return from_version(v, profile_version_v8); }
+
+void put16(uint8_t *out, int v)
 {
-    return v == profile_version_v3 || v == profile_version_v4 || v == profile_version_v5 || v == profile_version_v6
-           || v == profile_version_v7 || v == profile_version_v8 || v == profile_version_v9;
+    out[0] = static_cast<uint8_t>(v & 0xFF);
+    out[1] = static_cast<uint8_t>((v >> 8) & 0xFF);
 }
-bool at_least_v5(uint8_t v)
+uint16_t get16(const uint8_t *in) { return static_cast<uint16_t>(in[0] | (in[1] << 8)); }
+
+// v10, 33 bytes: isla, banderas, posicion, cuatro mascaras, 7 notas, 7 tiempos y monedas de los dos Run & Gun.
+void write_isle2(uint8_t *out, const SlotProgress &p)
 {
-    return v == profile_version_v5 || v == profile_version_v6 || v == profile_version_v7 || v == profile_version_v8
-           || v == profile_version_v9;
+    const Isle2Progress &q = p.isle2;
+    out[0] = profile_map_world(p);
+    out[1] = static_cast<uint8_t>((q.map_valid ? 1 : 0) | (q.hidden_coin ? 2 : 0));
+    put16(out + 2, q.map_x_cm);
+    put16(out + 4, q.map_y_cm);
+    out[6] = q.cleared;
+    out[7] = q.contracts;
+    out[8] = q.expert;
+    out[9] = q.played;
+    for (int i = 0; i < ISLE2_LEVELS; ++i)
+    {
+        out[10 + i] = q.grade[i];
+        put16(out + 17 + i * 2, q.best_time_s[i]);
+    }
+    out[31] = q.coins[0];
+    out[32] = q.coins[1];
 }
-bool at_least_v6(uint8_t v)
+
+void read_isle2(const uint8_t *in, SlotProgress &p)
 {
-    return v == profile_version_v6 || v == profile_version_v7 || v == profile_version_v8 || v == profile_version_v9;
+    constexpr uint8_t levels = (1u << ISLE2_LEVELS) - 1, bosses = (1u << ISLE2_BOSSES) - 1;
+    Isle2Progress &q = p.isle2;
+    p.map_world = in[0] == 2 ? 2 : 1;
+    q.map_valid = (in[1] & 1) != 0;
+    q.hidden_coin = (in[1] & 2) != 0;
+    q.map_x_cm = static_cast<int16_t>(get16(in + 2));
+    q.map_y_cm = static_cast<int16_t>(get16(in + 4));
+    q.cleared = in[6] & levels;
+    q.contracts = in[7] & bosses;
+    q.expert = in[8] & bosses;
+    q.played = in[9] & levels;
+    for (int i = 0; i < ISLE2_LEVELS; ++i)
+    {
+        q.grade[i] = in[10 + i] <= (i < ISLE2_BOSSES ? 13 : 14) ? in[10 + i] : 0;
+        q.best_time_s[i] = get16(in + 17 + i * 2);
+    }
+    q.coins[0] = in[31] & 31;
+    q.coins[1] = in[32] & 31;
 }
-bool at_least_v7(uint8_t v) { return v == profile_version_v7 || v == profile_version_v8 || v == profile_version_v9; }
-bool at_least_v8(uint8_t v) { return v == profile_version_v8 || v == profile_version_v9; }
 
 bool update_best_time(SlotProgress &progress, uint8_t chk_idx, uint16_t clear_time_s, uint8_t grade, uint8_t prev_best_grade)
 {
@@ -108,9 +153,9 @@ ProfileRead read_profile_file(MenuState &ms, ProfileProgress &progress, const ch
     // newer save as an earlier version just because its prefix fits.
     constexpr size_t sizes[] = {0, slot_bytes + options_bytes_v1, progress_offset,
         profile_bytes_v3, profile_bytes_v4, profile_bytes_v5, profile_bytes_v6,
-        profile_bytes_v7, profile_bytes_v8, profile_bytes};
+        profile_bytes_v7, profile_bytes_v8, profile_bytes_v9, profile_bytes};
     if (length < slot_bytes || (strict && length != slot_bytes && (bytes[12] == 0 ||
-        bytes[12] > profile_version_v9 || length != sizes[bytes[12]])))
+        bytes[12] > profile_version_last || length != sizes[bytes[12]])))
         return ProfileRead::Invalid;
     progress = {};
 
@@ -238,7 +283,7 @@ ProfileRead read_profile_file(MenuState &ms, ProfileProgress &progress, const ch
             if (p.tree_cleared)      p.played_mask |= (1u << CHK_LVL_TREE);
         }
     }
-    if (length >= profile_bytes && bytes[12] == profile_version_v9)
+    if (length >= profile_bytes_v9 && from_version(bytes[12], profile_version_v9))
     {
         for (int i = 0; i < 3; ++i)
         {
@@ -261,6 +306,10 @@ ProfileRead read_profile_file(MenuState &ms, ProfileProgress &progress, const ch
                                                     | (p.frogs_cleared ? (1u << CHK_LVL_FROGS) : 0u));
         }
     }
+    if (length >= profile_bytes && bytes[12] == profile_version_v10)
+        for (int i = 0; i < 3; ++i)
+            if (ms.slots[i].used)
+                read_isle2(bytes + v10_offset + i * v10_per_slot, progress.slots[i]);
     if (length >= profile_bytes_v5 && at_least_v5(bytes[12]))
     {
         for (int i = 0; i < 3; ++i)
@@ -303,18 +352,21 @@ ProfileRead read_profile_file(MenuState &ms, ProfileProgress &progress, const ch
 
 uint8_t compute_completion_percent(const SlotProgress &progress)
 {
-    // PlayerData.GetCompletionPercentage (PlayerData.cs:1723-1787) para Isla 1 base
+    // PlayerData.GetCompletionPercentage (PlayerData.cs:1723-1787) para las islas 1 y 2
+    const Isle2Progress &second = progress.isle2;
+    const uint8_t runs2 = static_cast<uint8_t>(second.cleared >> ISLE2_BOSSES);
     const int bosses_cleared = (progress.root_pack_cleared ? 1 : 0) + (progress.slime_cleared ? 1 : 0)
                              + (progress.frogs_cleared ? 1 : 0) + (progress.blimp_cleared ? 1 : 0)
-                             + (progress.flower_cleared ? 1 : 0);
-    const int bosses_normal_plus = popcount5(progress.contracts_mask);
-    const int bosses_expert = popcount5(progress.expert_mask);
-    const int rg_cleared = (progress.forest_cleared ? 1 : 0) + (progress.tree_cleared ? 1 : 0);
+                             + (progress.flower_cleared ? 1 : 0) + popcount5(second.cleared);
+    const int bosses_normal_plus = popcount5(progress.contracts_mask) + popcount5(second.contracts);
+    const int bosses_expert = popcount5(progress.expert_mask) + popcount5(second.expert);
+    const int rg_cleared = (progress.forest_cleared ? 1 : 0) + (progress.tree_cleared ? 1 : 0) + popcount5(runs2);
     const int supers = ((progress.unlocked_supers & 1u) != 0) ? 1 : 0;
     const int coins = ((progress.map_flags & MAP_FLAG_TUT_COIN) ? 1 : 0)
                     + ((progress.map_flags & MAP_FLAG_MAC_COIN) ? 3 : 0)
                     + ((progress.map_flags & MAP_FLAG_HIDDEN_COIN) ? 1 : 0)
-                    + popcount5(progress.forest_coins) + popcount5(progress.tree_coins);
+                    + popcount5(progress.forest_coins) + popcount5(progress.tree_coins)
+                    + popcount5(second.coins[0]) + popcount5(second.coins[1]) + (second.hidden_coin ? 1 : 0);
     const double pct = bosses_cleared * 1.5 + rg_cleared * 1.5 + coins * 0.5 + supers * 1.5
                      + bosses_normal_plus * 2.0 + bosses_expert * 5.0;
     const long rounded = std::lrint(pct);
@@ -499,6 +551,73 @@ bool record_platforming_win(SaveSlot &slot, SlotProgress &progress, bool tree, u
     return true;
 }
 
+bool record_isle2_played(SlotProgress &progress, uint8_t level)
+{
+    if (level >= ISLE2_LEVELS || (progress.isle2.played & (1u << level)) != 0)
+        return false;
+    progress.isle2.played |= static_cast<uint8_t>(1u << level);
+    return true;
+}
+
+bool record_isle2_win(SaveSlot &slot, SlotProgress &progress, uint8_t level, uint8_t grade, uint16_t clear_time_s, bool expert, bool award_contract, uint8_t coins)
+{
+    if (!slot.used || level >= ISLE2_LEVELS)
+        return false;
+    Isle2Progress &q = progress.isle2;
+    const Isle2Progress before = q;
+    const uint8_t bit = static_cast<uint8_t>(1u << level), prev_best = q.grade[level];
+    q.cleared |= bit;
+    q.grade[level] = std::max(grade, prev_best);
+    // Se queda el tiempo de la mejor nota, como update_best_time.
+    uint16_t &best = q.best_time_s[level];
+    if (clear_time_s != 0 && (best == 0 || grade > prev_best || (grade == prev_best && clear_time_s < best)))
+        best = clear_time_s;
+    bool changed = record_isle2_played(progress, level);
+    if (level < ISLE2_BOSSES)
+    {
+        q.expert |= expert ? bit : 0;
+        q.contracts |= award_contract ? bit : 0;
+    }
+    else
+    {
+        uint8_t &saved = q.coins[level - ISLE2_BOSSES];
+        const uint8_t added = static_cast<uint8_t>(coins & ~saved & 31);
+        saved |= added;
+        progress.coins = static_cast<uint16_t>(progress.coins + popcount5(added));
+        changed |= added != 0;
+    }
+    const uint8_t next_pct = compute_completion_percent(progress);
+    changed |= q.cleared != before.cleared || q.grade[level] != prev_best || best != before.best_time_s[level]
+            || q.expert != before.expert || q.contracts != before.contracts || slot.world != 2 || slot.percent != next_pct;
+    slot.world = 2;
+    slot.percent = next_pct;
+    return changed;
+}
+
+void profile_set_map_position(SlotProgress &p, float x, float y)
+{
+    const bool second = profile_map_world(p) == 2;
+    (second ? p.isle2.map_valid : p.map_valid) = true;
+    (second ? p.isle2.map_x_cm : p.map_x_cm) = static_cast<int16_t>(std::lround(x * 100.0f));
+    (second ? p.isle2.map_y_cm : p.map_y_cm) = static_cast<int16_t>(std::lround(y * 100.0f));
+}
+
+bool profile_map_position(const SlotProgress &p, float &x, float &y)
+{
+    const bool second = profile_map_world(p) == 2;
+    x = static_cast<float>(second ? p.isle2.map_x_cm : p.map_x_cm) / 100.0f;
+    y = static_cast<float>(second ? p.isle2.map_y_cm : p.map_y_cm) / 100.0f;
+    return second ? p.isle2.map_valid : p.map_valid;
+}
+
+void profile_travel(SaveSlot &slot, SlotProgress &p, uint8_t world, bool keep_pos)
+{
+    p.map_world = world == 2 ? 2 : 1;
+    slot.world = p.map_world;
+    if (!keep_pos)
+        p.isle2.map_valid = p.isle2.map_valid && world != 2; // la isla 2 empieza junto a la casa del dado
+}
+
 bool record_mausoleum1_win(SaveSlot &slot, SlotProgress &progress)
 {
     if (!slot.used)
@@ -588,9 +707,10 @@ bool title_menu_save_profile(const MenuState &ms, const ProfileProgress &progres
             v8[16] = level.played_mask;
             v8[17] = level.expert_mask;
             bytes[v9_offset + i] = level.contracts_mask & 31u;
+            write_isle2(bytes + v10_offset + i * v10_per_slot, level);
         }
     }
-    bytes[12] = profile_version_v9;
+    bytes[12] = profile_version_last;
     bytes[13] = ms.master_vol;
     bytes[14] = ms.music_vol;
     bytes[15] = ms.sfx_vol;

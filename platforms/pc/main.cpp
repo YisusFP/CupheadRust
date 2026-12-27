@@ -147,7 +147,9 @@ int main(int argc, char **argv)
 
     tutorial_init(&app.tutorial_state, app.seed);
 
-    map_init(&app.map_state, app.seed);
+    map_init_world(&app.map_state, app.seed, app.initial_world);
+    app.no_progress.map_world = app.initial_world;
+    std::fill(app.last_card_diff, app.last_card_diff + MAP_ENTRY_COUNT, uint8_t(1));
 
     if (app.sandbox_map)
         overworld_init(&app.sandbox_state);

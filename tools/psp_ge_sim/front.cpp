@@ -13,7 +13,7 @@
 bool g_running=true;bool nearest=false;
 extern "C"{
 void isle_menu(MenuState*a,const MenuInput*b,float d){menu_update(a,b,d);}void isle_house(HouseState*a,const InputState*b,bool c,float d){house_update(a,b,c,d);}void isle_tutorial(TutorialState*a,const InputState*b,bool c,float d){tutorial_update(a,b,c,d);}
-void isle_shop_tick(void*,float){}void isle_step(MapState*,const MapInput*,float,uint8_t){}void isle_place(MapState*,float,float){}}
+void isle_shop_tick(void*,float){}void isle_step(MapState*a,const MapInput*b,float d,uint8_t g){map_update_gated(a,b,d,g);}void isle_place(MapState*a,float x,float y){map_place_player(a,x,y);}}
 void campaign_boot(AudioEngine&);int campaign_step(const InputState&,unsigned);
 AudioEngine motor;HouseState* casa_estado();
 LoadingScreen::LoadingScreen(bool){}LoadingScreen::~LoadingScreen(){}
@@ -28,6 +28,12 @@ int main(int c,char**a){if(chdir(getenv("CARPETA")))return 1;int n=atoi(a[1]),ca
  if(ini&&!strncmp(ini,"casa",4)){island.enter(House,ini[4]?2:0);if(ini[4]){house_set_talk(casa_estado(),ini[4]-48);casa_estado()->player.x=400;}}
  if(ini&&!strcmp(ini,"tutorial"))island.enter(Tutorial,0);
  if(ini&&!strcmp(ini,"mapa"))island.enter(World,0);
+ if(ini&&!strcmp(ini,"mapa2")){
+  auto& p=island.slot();island.save().used=true;p.root_pack_cleared=p.slime_cleared=p.frogs_cleared=p.blimp_cleared=p.flower_cleared=true;p.contracts_mask=31;
+  if(getenv("PASO")){p.isle2.cleared=atoi(getenv("PASO"));p.isle2.contracts=p.isle2.cleared&31;}
+  island.travel(2);
+  if(getenv("SITIO")){float x,y;sscanf(getenv("SITIO"),"%f %f",&x,&y);isle_place(&island.map,x,y);}
+  island.enter(World,0);}
  if(ini&&!strcmp(ini,"mausoleo")){
   static GameState s;game_init_mausoleum(&s,12345);game_set_weapon(&s,1,0);if(getenv("MUGMAN"))gu_character(true);else gu_character(false);
   gu_level(LEVEL_MAUSOLEUM);live_expand_level(LEVEL_MAUSOLEUM);extern int campaign_result(GameState&,unsigned);

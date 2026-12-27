@@ -4,14 +4,19 @@
 #include <cstdio>
 #include <cstring>
 
-// Mapa de Inkwell Isle One: movimiento, tarjetas de entrada, equipo, dialogos y contratos.
+static bool hidden_coin_taken(const SlotProgress &p)
+{
+    return profile_map_world(p) == 2 ? p.isle2.hidden_coin : (p.map_flags & MAP_FLAG_HIDDEN_COIN) != 0;
+}
+
+// Mapa de la isla actual: movimiento, tarjetas de entrada, equipo, dialogos y contratos.
 LoopStep step_worldmap(App &app)
 {
     if (app.mode == MODE_WORLDMAP)
     {
         if (app.trans.phase == SceneTrans::NONE && !app.map_dlg_open && !app.map_contract.active && app.map_obs_anim.active_gate < 0)
         {
-            worldmap_begin_unlock_check(app.map_obs_anim, app.map_state, profile_isle1_unlocked_gates(current_progress(app)));
+            worldmap_begin_unlock_check(app.map_obs_anim, app.map_state, profile_unlocked_gates(current_progress(app)));
         }
         if (app.trans.phase == SceneTrans::NONE && !app.map_dlg_open && !app.map_contract.active && app.map_obs_anim.active_gate < 0)
         {
@@ -97,7 +102,7 @@ LoopStep step_worldmap(App &app)
                     autosave_progress(app);
                 }
                 const MapInput frozen = {};
-                map_update_gated(&app.map_state, &frozen, (float)app.FIXED_DT, profile_isle1_unlocked_gates(current_progress(app)));
+                map_update_gated(&app.map_state, &frozen, (float)app.FIXED_DT, profile_unlocked_gates(current_progress(app)));
                 app.accumulator -= app.FIXED_DT;
                 app.did_step = true;
                 continue;
@@ -112,12 +117,15 @@ LoopStep step_worldmap(App &app)
             app.tracker.pending_weapon_switch = false;
             const MapInput no_move = {};
             map_update_gated(&app.map_state, (app.map_card || app.map_dlg_open) ? &no_move : &minp, (float)app.FIXED_DT,
-                             profile_isle1_unlocked_gates(current_progress(app)));
+                             profile_unlocked_gates(current_progress(app)));
             worldmap_play_step_sfx(app.audio, app.map_assets, app.map_state);
-            if (can_move && app.active_save >= 0 && app.active_save < 3 && (app.profile_progress.slots[app.active_save].map_flags & MAP_FLAG_HIDDEN_COIN) == 0 && map_at_hidden_coin(&app.map_state))
+            if (can_move && app.active_save >= 0 && app.active_save < 3 && !hidden_coin_taken(app.profile_progress.slots[app.active_save]) && map_at_hidden_coin(&app.map_state))
             {
                 SlotProgress &sp = app.profile_progress.slots[app.active_save];
-                sp.map_flags |= MAP_FLAG_HIDDEN_COIN;
+                if (profile_map_world(sp) == 2)
+                    sp.isle2.hidden_coin = true;
+                else
+                    sp.map_flags |= MAP_FLAG_HIDDEN_COIN;
                 sp.coins = static_cast<uint16_t>(sp.coins + 1);
                 app.menu_state.slots[app.active_save].percent = compute_completion_percent(sp);
                 autosave_progress(app);
@@ -162,7 +170,7 @@ LoopStep step_worldmap(App &app)
                 }
                 continue;
             }
-            const uint8_t entry_here = (can_move && !app.map_card && confirm) ? map_entry_at(&app.map_state) : 0;
+            const uint8_t entry_here = (can_move && !app.map_card && confirm) ? worldmap_entry_at(app.map_state) : 0;
             const uint8_t npc_here = (can_move && !app.map_card && entry_here == 0 && confirm) ? map_npc_at(&app.map_state) : 0;
             uint8_t entry = 0;
             if (npc_here != MAP_NPC_NONE)
@@ -230,7 +238,7 @@ LoopStep step_worldmap(App &app)
                 app.map_card = true;
                 app.map_card_entry = entry_here;
                 const uint8_t max_d = profile_expert_unlocked(current_progress(app)) ? 2 : 1;
-                app.map_card_diff = (entry_here < 13) ? std::min(app.last_card_diff[entry_here], max_d) : 1;
+                app.map_card_diff = std::min(app.last_card_diff[entry_here], max_d);
                 app.map_card_t = 0.0f;
                 play_clip(app.audio, app.map_assets.sfx_card_confirm, 0.85f * sfx_scale(app));
             }
@@ -246,15 +254,13 @@ LoopStep step_worldmap(App &app)
                 else if (map_entry_has_difficulty(app.map_card_entry) && mi.left && app.map_card_diff > 0)
                 {
                     app.map_card_diff--;
-                    if (app.map_card_entry < 13)
-                        app.last_card_diff[app.map_card_entry] = app.map_card_diff;
+                    app.last_card_diff[app.map_card_entry] = app.map_card_diff;
                     play_clip(app.audio, app.map_assets.sfx_card_move, 0.85f * sfx_scale(app));
                 }
                 else if (map_entry_has_difficulty(app.map_card_entry) && mi.right && app.map_card_diff < (expert_ok ? 2 : 1))
                 {
                     app.map_card_diff++;
-                    if (app.map_card_entry < 13)
-                        app.last_card_diff[app.map_card_entry] = app.map_card_diff;
+                    app.last_card_diff[app.map_card_entry] = app.map_card_diff;
                     play_clip(app.audio, app.map_assets.sfx_card_move, 0.85f * sfx_scale(app));
                 }
                 else if (confirm && app.map_card_t > 0.25f)

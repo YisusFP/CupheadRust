@@ -15,6 +15,8 @@ void isle_house(HouseState*,const InputState*,bool,float);
 void isle_tutorial(TutorialState*,const InputState*,bool,float);
 }
 constexpr float step=1.f/60.f;
+// Island::pending: 1 + jefe del contrato (0 a 9), o el aviso del mausoleo.
+constexpr uint8_t MAUSOLEUM_NOTE=20;
 enum Scene { Title, Book, House, Tutorial, World, Shop, Playing };
 struct Island {
     Scene scene;
@@ -31,6 +33,8 @@ struct Island {
     SaveSlot& save(){return menu.slots[active];}
     bool store();
     void remember();
+    bool travel(uint8_t world, bool keep_pos = false); // cambia de isla; despues hay que entrar a World
+    void place(); // MapData.playerOnePosition de la isla actual
     void enter(Scene next,int spawn=0);
 };
 extern Island island;

@@ -1,6 +1,32 @@
 #pragma once
 #include "title_menu.h"
 
+// Niveles de la isla 2. El numero es tambien el bit de su compuerta y de su bandera (MAP2_GATE_* en worldmap/mod.rs).
+enum Isle2Level : uint8_t
+{
+    ISLE2_BARONESS = 0,
+    ISLE2_DJIMMI = 1,
+    ISLE2_CLOWN = 2,
+    ISLE2_GRIM = 3,
+    ISLE2_WALLY = 4,
+    ISLE2_BOSSES = 5,
+    ISLE2_CIRCUS = 5,   // Funfair Fever
+    ISLE2_FUNHOUSE = 6, // Funhouse Frazzle
+    ISLE2_LEVELS = 7,
+    ISLE2_NONE = 0xFF,
+};
+
+struct Isle2Progress
+{
+    bool map_valid; // MapData.playerOnePosition de la isla 2, en centesimas
+    int16_t map_x_cm, map_y_cm;
+    uint8_t cleared, contracts, expert, played; // bit = Isle2Level
+    uint8_t grade[ISLE2_LEVELS];                // como best_*_grade
+    uint16_t best_time_s[ISLE2_LEVELS];
+    uint8_t coins[2]; // Funfair Fever y Funhouse Frazzle, bit i = LevelCoin i
+    bool hidden_coin;
+};
+
 struct SlotProgress
 {
     bool root_pack_cleared;
@@ -46,6 +72,9 @@ struct SlotProgress
     uint8_t expert_mask; // bit 0..4 = jefe derrotado en Experto (estrella dorada)
     // v9: bit 0..4 (orden CHK_LVL_VEGGIES..CHK_LVL_FROGS) = contrato de alma obtenido (solo Regular/Expert)
     uint8_t contracts_mask;
+    // v10: isla en la que esta el jugador (PlayerData.CurrentMap; 0 y 1 = la primera) y progreso de la segunda
+    uint8_t map_world;
+    Isle2Progress isle2;
 };
 
 enum ChecklistWorld1Idx : uint8_t
@@ -104,6 +133,24 @@ inline uint8_t profile_isle1_unlocked_gates(const SlotProgress &p)
                      | (p.tree_cleared ? 8u : 0u) | (p.frogs_cleared ? 16u : 0u) | (p.blimp_cleared ? 32u : 0u)
                      | (p.flower_cleared ? 64u : 0u) | (p.shmup_tut_cleared ? 128u : 0u));
 }
+inline uint8_t profile_map_world(const SlotProgress &p) { return p.map_world == 2 ? 2 : 1; }
+// Compuertas abiertas de la isla en la que esta el jugador.
+inline uint8_t profile_unlocked_gates(const SlotProgress &p)
+{
+    return profile_map_world(p) == 2 ? p.isle2.cleared : profile_isle1_unlocked_gates(p);
+}
+inline uint8_t isle2_contracts_count(const SlotProgress &p)
+{
+    uint8_t c = 0;
+    for (int i = 0; i < ISLE2_BOSSES; ++i)
+        c += (p.isle2.contracts & (1u << i)) ? 1u : 0u;
+    return c;
+}
+// Guarda donde aparece el jugador al volver al mapa de su isla.
+void profile_set_map_position(SlotProgress &p, float x, float y);
+bool profile_map_position(const SlotProgress &p, float &x, float &y);
+// Cambia de isla. Por defecto la isla 2 vuelve junto a la casa del dado.
+void profile_travel(SaveSlot &slot, SlotProgress &p, uint8_t world, bool keep_pos = false);
 inline uint8_t profile_isle1_cleared_mask(const SlotProgress &p)
 {
     return (uint8_t)((p.root_pack_cleared ? 1u : 0u) | (p.slime_cleared ? 2u : 0u) | (p.frogs_cleared ? 4u : 0u)
@@ -131,6 +178,9 @@ bool record_flower_win(SaveSlot &slot, SlotProgress &progress, uint8_t grade, ui
 bool record_root_pack_win(SaveSlot &slot, SlotProgress &progress, uint8_t grade, uint16_t clear_time_s = 0, bool expert = false, bool award_contract = true);
 bool record_blimp_win(SaveSlot &slot, SlotProgress &progress, uint8_t grade, uint16_t clear_time_s = 0, bool expert = false, bool award_contract = true);
 bool record_platforming_win(SaveSlot &slot, SlotProgress &progress, bool tree, uint8_t coins, uint8_t grade = 0, uint16_t clear_time_s = 0);
+// `level`: Isle2Level. `coins`: monedas recogidas en este intento (solo Run & Gun).
+bool record_isle2_win(SaveSlot &slot, SlotProgress &progress, uint8_t level, uint8_t grade, uint16_t clear_time_s, bool expert, bool award_contract, uint8_t coins = 0);
+bool record_isle2_played(SlotProgress &progress, uint8_t level);
 bool record_mausoleum1_win(SaveSlot &slot, SlotProgress &progress);
 bool record_shmup_tut_win(SaveSlot &slot, SlotProgress &progress);
 bool record_tutorial_coin(SaveSlot &slot, SlotProgress &progress);

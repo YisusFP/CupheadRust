@@ -12,10 +12,7 @@ void start_map_entry(App &app, uint8_t entry)
     float rx = 0.0f, ry = 0.0f;
     if (app.active_save >= 0 && app.active_save < 3 && map_entry_return_pos(entry, &rx, &ry))
     {
-        SlotProgress &p = app.profile_progress.slots[app.active_save];
-        p.map_valid = true;
-        p.map_x_cm = (int16_t)std::lround(rx * 100.0f);
-        p.map_y_cm = (int16_t)std::lround(ry * 100.0f);
+        profile_set_map_position(app.profile_progress.slots[app.active_save], rx, ry);
         autosave_progress(app);
     }
     if (entry == MAP_ENTRY_HOUSE)
@@ -23,9 +20,16 @@ void start_map_entry(App &app, uint8_t entry)
         start_transition(app, MODE_HOUSE, 2, 0.6666667f, 2, true);
         return;
     }
-    if (entry == MAP_ENTRY_SHOP)
+    if (map_entry_is_shop(entry))
     {
         start_transition(app, MODE_SHOP, 0, 0.6666667f, 2, true);
+        return;
+    }
+    if (entry == MAP_ENTRY_DIE_HOUSE_1)
+    {
+        // MapSceneLoader: la casa del dado de la isla 2 lleva directo a la isla 1, sin pasar por King Dice.
+        app.pending_island = 1;
+        start_transition(app, MODE_WORLDMAP, 0, 0.6666667f, 2, true);
         return;
     }
     app.level_from_map = true;
@@ -38,9 +42,43 @@ void start_map_entry(App &app, uint8_t entry)
                         : (entry == MAP_ENTRY_MAUSOLEUM) ? MODE_MAUSOLEUM
                         : (entry == MAP_ENTRY_SHMUP_TUT) ? MODE_SHMUP_TUTORIAL
                         : (entry == MAP_ENTRY_DIE_HOUSE) ? MODE_DICE_GATE
+                        : (entry == MAP_ENTRY_BARONESS)  ? MODE_BARONESS
+                        : (entry == MAP_ENTRY_DJIMMI)    ? MODE_DJIMMI
+                        : (entry == MAP_ENTRY_CLOWN)     ? MODE_CLOWN
+                        : (entry == MAP_ENTRY_GRIM)      ? MODE_GRIM
+                        : (entry == MAP_ENTRY_WALLY)     ? MODE_WALLY
+                        : (entry == MAP_ENTRY_CIRCUS)    ? MODE_CIRCUS
+                        : (entry == MAP_ENTRY_FUNHOUSE)  ? MODE_FUNHOUSE
                                                          : MODE_LEVEL;
     start_transition(app, target_mode, 0, 0.6666667f, 2, true);
     return;
+}
+
+void render_island(App &app, const MapState &ms)
+{
+    const SlotProgress &progress = current_progress(app);
+    if (ms.world == 2)
+    {
+        const Isle2Progress &q = progress.isle2;
+        const MapWorld2View view = {q.cleared, q.contracts, q.expert, q.grade, q.hidden_coin, false};
+        worldmap_render_world2(app.renderer, ms, app.map_assets, view, &app.map_obs_anim, app.show_debug, false);
+        return;
+    }
+    worldmap_render(app.renderer, ms, app.map_assets, app.shared_grain.tex, app.show_debug, false,
+                    progress.root_pack_cleared, progress.slime_cleared,
+                    progress.best_root_pack_grade, progress.best_slime_grade,
+                    progress.frogs_cleared, progress.best_frogs_grade,
+                    progress.blimp_cleared, progress.best_blimp_grade,
+                    progress.flower_cleared, progress.best_flower_grade,
+                    (progress.map_flags & MAP_FLAG_HIDDEN_COIN) != 0,
+                    progress.forest_cleared, progress.tree_cleared,
+                    profile_isle1_unlocked_gates(progress),
+                    progress.best_forest_grade ? progress.best_forest_grade : ((progress.forest_coins == 31u) ? 10 : 1),
+                    progress.best_tree_grade ? progress.best_tree_grade : ((progress.tree_coins == 31u) ? 10 : 1),
+                    &app.map_obs_anim,
+                    progress.contracts_mask, progress.expert_mask,
+                    progress.mausoleum1_cleared,
+                    isle1_contracts_count(progress) >= 5 || progress.die_house_cleared);
 }
 
 // Dibujo del mapa (interpolado entre ticks) con la tarjeta, el equipo, los dialogos y los contratos encima.
@@ -81,23 +119,11 @@ void draw_worldmap(App &app)
         }
         const SlotProgress &progress = current_progress(app);
         present_with_fx(app, [&]() {
-            worldmap_render(app.renderer, map_render_st, app.map_assets, app.shared_grain.tex, app.show_debug, false,
-                            progress.root_pack_cleared, progress.slime_cleared,
-                            progress.best_root_pack_grade, progress.best_slime_grade,
-                            progress.frogs_cleared, progress.best_frogs_grade,
-                            progress.blimp_cleared, progress.best_blimp_grade,
-                            progress.flower_cleared, progress.best_flower_grade,
-                            (progress.map_flags & MAP_FLAG_HIDDEN_COIN) != 0,
-                            progress.forest_cleared, progress.tree_cleared,
-                            profile_isle1_unlocked_gates(progress),
-                            progress.best_forest_grade ? progress.best_forest_grade : ((progress.forest_coins == 31u) ? 10 : 1),
-                            progress.best_tree_grade ? progress.best_tree_grade : ((progress.tree_coins == 31u) ? 10 : 1),
-                            &app.map_obs_anim,
-                            progress.contracts_mask, progress.expert_mask,
-                            progress.mausoleum1_cleared,
-                            isle1_contracts_count(progress) >= 5 || progress.die_house_cleared);
+            render_island(app, map_render_st);
         }, [&]() {
-            worldmap_draw_coin_hud(app.renderer, app.map_assets, progress.coins, isle1_contracts_count(progress), map_render_st.world_time);
+            worldmap_draw_coin_hud(app.renderer, app.map_assets, progress.coins,
+                                   map_render_st.world == 2 ? isle2_contracts_count(progress) : isle1_contracts_count(progress),
+                                   map_render_st.world_time);
             if (app.map_dlg_open)
                 worldmap_draw_dialogue(app.renderer, map_render_st, app.map_assets, app.map_dlg_npc, app.map_dlg_speaker, app.map_dlg_body, map_render_st.world_time,
                                        isle1_contracts_count(progress) >= 5 || progress.die_house_cleared);
@@ -106,6 +132,8 @@ void draw_worldmap(App &app)
                 const SlotProgress &cp = current_progress(app);
                 const uint8_t card_coins = app.map_card_entry == MAP_ENTRY_FOREST ? cp.forest_coins
                                          : app.map_card_entry == MAP_ENTRY_TREE   ? cp.tree_coins
+                                         : app.map_card_entry == MAP_ENTRY_CIRCUS ? cp.isle2.coins[0]
+                                         : app.map_card_entry == MAP_ENTRY_FUNHOUSE ? cp.isle2.coins[1]
                                                                               : 0;
                 worldmap_draw_difficulty_card(app.renderer, app.map_assets, app.map_card_entry, app.map_card_diff, profile_expert_unlocked(cp), app.map_card_t, card_coins);
             }

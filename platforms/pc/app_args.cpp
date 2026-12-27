@@ -141,6 +141,11 @@ void parse_args(App &app, int argc, char **argv)
             }
             else if (std::strcmp(arg, "--map") == 0 || std::strcmp(arg, "--worldmap") == 0)
                 app.initial_mode = MODE_WORLDMAP;
+            else if (std::strcmp(arg, "--map2") == 0)
+            {
+                app.initial_mode = MODE_WORLDMAP;
+                app.initial_world = 2;
+            }
             else if (std::strcmp(arg, "--tutorial") == 0)
                 app.initial_mode = MODE_TUTORIAL;
             else if (std::strcmp(arg, "--house") == 0)

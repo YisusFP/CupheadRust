@@ -10,6 +10,7 @@
 | --house | Casa |
 | --tutorial | Tutorial |
 | --map o --worldmap | Inkwell Isle One |
+| --map2 | Inkwell Isle Two |
 | --level | The Root Pack |
 | --devil | The Devil (Normal, cuatro fases) |
 | --slime | Ruse of an Ooze (Goopy Le Grande; dificultad segun `game_set_difficulty`) |
@@ -1016,6 +1017,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/worldmap/tests.rs](core/src/worldmap/tests.rs)
 - [core/src/worldmap/update.rs](core/src/worldmap/update.rs)
 - [core/src/worldmap/world1_colliders.rs](core/src/worldmap/world1_colliders.rs)
+- [core/src/worldmap/world2_data.rs](core/src/worldmap/world2_data.rs)
 
 ### shared
 
@@ -1172,6 +1174,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/world1_obstacles_atlas.h](shared/world1_obstacles_atlas.h)
 - [shared/worldmap.cpp](shared/worldmap.cpp)
 - [shared/worldmap.h](shared/worldmap.h)
+- [shared/worldmap2.cpp](shared/worldmap2.cpp)
+- [shared/world2_map_atlas.h](shared/world2_map_atlas.h)
 - [shared/worldmap_atlas.h](shared/worldmap_atlas.h)
 - [shared/worldmap_card.cpp](shared/worldmap_card.cpp)
 - [shared/worldmap_depth.h](shared/worldmap_depth.h)
@@ -1444,6 +1448,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [tools/pack_weapons_atlas.py](tools/pack_weapons_atlas.py)
 - [tools/pack_winscreen.py](tools/pack_winscreen.py)
 - [tools/pack_world1_extras.py](tools/pack_world1_extras.py)
+- [tools/pack_world2_map.py](tools/pack_world2_map.py)
+- [tools/world_map_scene.py](tools/world_map_scene.py)
 - [tools/plantillas/avion/arte.json](tools/plantillas/avion/arte.json)
 - [tools/plantillas/avion/nivel.json](tools/plantillas/avion/nivel.json)
 - [tools/png2qoi.cpp](tools/png2qoi.cpp)
@@ -1847,6 +1853,14 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `core/src/weapons/probe.rs` — cronómetro y conteo de proyectiles del árbol, optativos en PSP. Sin modificar GameState.
 - `platforms/psp/live_weapons.h` — reúne hasta 30 pasos de simulación por arma e intento y envía CHW al monitor de PC.
 - `core/src/levels/tree/projectiles.rs` — filtros X/Y para Spread, reutilización de candidatos y rotaciones por paso, prueba contra el recorrido original.
+
+## Mapa de Inkwell Isle Two
+
+- `core/src/worldmap/world2_data.rs` — generado: paredes, círculos, pasadizos, entradas, moneda e inicio de la isla 2.
+- `shared/world2_map_atlas.h` — generado: hojas, piezas, animaciones y capas del dibujo de la isla 2.
+- `shared/worldmap2.cpp` — dibujo de la isla 2, sus compuertas y sus capas delante y detrás del jugador. Lo usan PC y PSP.
+- `tools/world_map_scene.py` — lector de escenas de mapa de Unity: jerarquía, sprites, colisiones y clips.
+- `tools/pack_world2_map.py` — genera los dos archivos de arriba, `assets/map_w2_*.png`, los títulos `assets/map_ui/title_w2_*.png` y `assets/audio/bgm_world2.wav`.
 
 ## Isla 2 en PC
 

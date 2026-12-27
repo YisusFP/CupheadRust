@@ -17,6 +17,18 @@ EndScreenState finish;
 bool recorded;
 int result_cursor;
 uint8_t coins;
+uint8_t isle2_level(uint8_t id){
+    switch(id){
+    case LEVEL_BARONESS:return ISLE2_BARONESS;
+    case LEVEL_DJIMMI:return ISLE2_DJIMMI;
+    case LEVEL_CLOWN:return ISLE2_CLOWN;
+    case LEVEL_GRIM:return ISLE2_GRIM;
+    case LEVEL_WALLY:return ISLE2_WALLY;
+    case LEVEL_CIRCUS:return ISLE2_CIRCUS;
+    case LEVEL_FUNHOUSE:return ISLE2_FUNHOUSE;
+    default:return ISLE2_NONE;
+    }
+}
 void win(const GameState& s){
     auto&i=island;
     if(recorded||i.quick)return;
@@ -24,7 +36,7 @@ void win(const GameState& s){
     uint8_t grade=finish.target_grade+1;
     uint16_t time=(uint16_t)std::max(1,(int)s.fight_time);
     const bool hard=s.difficulty==2,contract=s.difficulty!=0;
-    const auto before=p.contracts_mask;
+    const auto before=p.contracts_mask,before2=p.isle2.contracts;
     const bool maus=p.mausoleum1_cleared;
     switch(s.level_id){
     case LEVEL_VEGGIES:record_root_pack_win(sl,p,grade,time,hard,contract);break;
@@ -36,11 +48,14 @@ void win(const GameState& s){
         record_platforming_win(sl,p,s.level_id==LEVEL_TREE,coins,grade,time);break;
     case LEVEL_MAUSOLEUM:record_mausoleum1_win(sl,p);break;
     case LEVEL_SHMUP_TUTORIAL:record_shmup_tut_win(sl,p);break;
-    default:return;
+    default:
+        if(isle2_level(s.level_id)==ISLE2_NONE)return;
+        record_isle2_win(sl,p,isle2_level(s.level_id),grade,time,hard,contract,coins);
     }
-    const unsigned earned=p.contracts_mask & ~before;
+    const unsigned earned=p.contracts_mask & ~before,earned2=p.isle2.contracts & ~before2;
     if(earned)i.pending=1+__builtin_ctz(earned);
-    if(!maus && p.mausoleum1_cleared)i.pending=6;
+    if(earned2)i.pending=6+__builtin_ctz(earned2);
+    if(!maus && p.mausoleum1_cleared)i.pending=MAUSOLEUM_NOTE;
     i.remember();
     recorded=true;
 }
@@ -145,6 +160,12 @@ void campaign_level(GameState&s){
         finish.prev_cleared=finish.prev_best_grade>0;
         if(i.entry>=1 && i.entry<=5)
             finish.prev_has_regular=profile_isle1_contracts_mask(p)&(1u<<(i.entry-1));
+        const uint8_t level=isle2_level(s.level_id);
+        if(level!=ISLE2_NONE){
+            finish.prev_best_grade=p.isle2.grade[level];
+            finish.prev_cleared=p.isle2.cleared>>level&1;
+            finish.prev_has_regular=p.isle2.contracts>>level&1;
+        }
     }
     const bool run=run_and_gun(s.level_id);
     if(i.quick){
@@ -185,12 +206,14 @@ void campaign_level(GameState&s){
         return;
     }
     game_set_difficulty(&s,i.difficulty);
-    if(s.level_id!=LEVEL_BLIMP && s.level_id!=LEVEL_SHMUP_TUTORIAL)
+    if(s.level_id!=LEVEL_BLIMP && s.level_id!=LEVEL_SHMUP_TUTORIAL && !plane_boss(s.level_id))
         game_set_weapon(&s,p.shot_a,slot_shot_b(p));
     game_set_charm(&s,p.equipped_charm);
     g_equipped_charm=p.equipped_charm;
     game_set_super(&s,p.equipped_super);
-    game_set_plane_bomb(&s,p.plane_bomb_unlocked);
+    // Como en PC: en la isla 2 el avion siempre lleva las bombas (alli Canteen Hughes todavia no habla).
+    game_set_plane_bomb(&s,p.plane_bomb_unlocked || plane_boss(s.level_id));
+    if(s.level_id==LEVEL_CIRCUS)circus_set_saved_coins(&s,p.isle2.coins[0]);
     if(s.level_id==LEVEL_FOREST||s.level_id==LEVEL_TREE)
         platforming_set_saved_coins(&s,s.level_id==LEVEL_TREE?p.tree_coins:p.forest_coins);
     if(s.level_id==LEVEL_MAUSOLEUM)mausoleum_set_already_cleared(&s,p.mausoleum1_cleared);
@@ -213,6 +236,7 @@ int campaign_result(GameState&s,unsigned edge){
                 p.map_flags|=MAP_FLAG_KING_DICE_GONE;p.die_house_cleared=true;dirty=true;
             }
             if(dirty || v.action!=DICE_ACT_NONE)i.remember();
+            if(v.action==DICE_ACT_NEXT_WORLD)i.travel(2);
             if(v.action!=DICE_ACT_NONE)return EXIT_MAP;
         }
     }else if(s.level_id==LEVEL_SHMUP_TUTORIAL){

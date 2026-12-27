@@ -43,6 +43,25 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-27 16:20 · Claude · Mapa de Inkwell Isle Two jugable, con sus jefes dentro (PC y PSP)
+- Pedido de Yisus: «puedes ayudarme con la isla 2 del proyecto de cuphead para ya poder poner los jefes ahi y que no esten en el menu oculto del titulo?».
+- Qué (1), mapa: la isla 2 completa con el dibujo, las colisiones, los pasadizos, la moneda escondida y las compuertas de la escena original. Se entra a Baronesa, Djimmi, Beppi, Grim, Wally, Funfair Fever, la tienda y, en PC, Funhouse Frazzle.
+- Qué (2), viaje: la casa del dado de la isla 1 lleva a la 2 al pasar con los 5 contratos, y la casa del dado de la isla 2 regresa a la 1.
+- Qué (3), progreso: bandera, nota, mejor tiempo, contrato y monedas de los 7 niveles; lista WORLD 2 en el menú de equipo; la ranura del título dice en qué isla está. Guardado v10 (256 bytes); el v9 se convierte solo.
+- Qué (4), pruebas: `--map2` en PC; en el EBOOT Dev, Cuadrado en el mapa cambia de isla. «Práctica» sigue solo en la edición Dev.
+- Por qué: `scene_map_world_2.unity`, `MapLevelLoader.cs`, `MapLevelDependentObstacle.cs`, `MapSceneLoader.cs` y `PlayerData.cs`.
+- Archivos nuevos: `core/src/worldmap/world2_data.rs`, `shared/{worldmap2.cpp,world2_map_atlas.h}`, `tools/{world_map_scene.py,pack_world2_map.py}`. Assets nuevos (ignorados por git): `assets/map_w2_base_0..3.png`, `assets/map_w2_atlas_0..7.png`, `assets/map_ui/title_w2_*.png`, `assets/audio/bgm_world2.wav`.
+- Archivos cambiados: `core/src/worldmap/`, `shared/{worldmap*,menu_profile*,equip_menu_render.cpp,app.h}`, `platforms/pc/{app_*,main,scene_*}.cpp`, `platforms/psp/{island*,campaign.cpp,isle_stream.h,pack.py,Makefile}`, `tools/psp_ge_sim/`.
+- Decisiones:
+  - Datos y dibujo salen de la escena con una herramienta, sin copiar números a mano.
+  - PC y PSP comparten `shared/worldmap2.cpp`. En memoria solo está la isla actual.
+  - El cambio de isla se aplica con la pantalla ya cerrada (`pending_island`); antes se veía un cuadro sin texturas.
+  - Mausoleo II y la segunda casa del dado se ven pero no responden (`NOT_BUILT`): sus niveles no existen todavía.
+- Descartado: nada.
+- Verificado: `cargo test --release` 1014 de 1014, con las trazas de Steam. PC compilado en Linux: las 7 entradas abren su nivel y la casa del dado regresa a la isla 1; victoria de Beppi con bandera, compuerta y contrato. Simulador de PSP: las dos islas recorridas sin errores ni hojas faltantes.
+- Estado: entregado en la carpeta de trabajo, sin commit.
+- Pendiente: compilar el EBOOT y medir en consola. Los NPC de la isla 2 no hablan. Textos nuevos solo en inglés. Funhouse Frazzle sigue en cajas en PC y no se ofrece en PSP. Un EBOOT anterior no lee partidas v10.
+
 ## 2026-12-27 13:30 · Claude · Rugged Ridge: revisión, arte original en PC, parte gráfica de PSP y Golden Master
 - Pedido de Yisus: «revisa el segundo run and gun de la isla 3» y «va va azlo y dale una buena pulida, pasa la parte grafica para la psp y lo del rendimiento».
 - Qué (1), core: el viento del león ya no empuja durante la Super; las balas de Cuphead se borran contra el cíclope y el muro (que tiene cuerpo desde que acaba su intro); la cuerda del minero gira con él y se queda en su sitio cuando salta. Vista nueva `MK_SHADOW` (sombra del sátiro).

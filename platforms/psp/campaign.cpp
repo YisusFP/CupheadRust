@@ -245,12 +245,36 @@ bool Island::store(){
 }
 void Island::remember(){
     auto&p=slot();
-    p.map_valid=true;
-    p.map_x_cm=(int16_t)lroundf(map.x*100);
-    p.map_y_cm=(int16_t)lroundf(map.y*100);
-    save().world=1;
+    profile_set_map_position(p,map.x,map.y);
+    save().world=profile_map_world(p);
     save().percent=compute_completion_percent(p);
     store();
+}
+void Island::place(){
+    auto&p=slot();
+    map_init_world(&map,sceKernelGetSystemTimeLow()|1,profile_map_world(p));
+    float x,y;
+    if(profile_map_position(p,x,y))isle_place(&map,x,y);
+    // Lo que ya estaba abierto no se vuelve a animar.
+    obs={};obs.active_gate=-1;obs.seen_gates=profile_unlocked_gates(p);
+}
+bool Island::travel(uint8_t world, bool keep_pos){
+    const SaveSlot prev_save=save();
+    const SlotProgress prev_slot=slot();
+    const MapState prev_map=map;
+    const MapObstacleAnimState prev_obs=obs;
+    if(keep_pos)profile_set_map_position(slot(),map.x,map.y);
+    profile_travel(save(),slot(),world,keep_pos);
+    place();
+    remember();
+    if(save_error){
+        save()=prev_save;
+        slot()=prev_slot;
+        map=prev_map;
+        obs=prev_obs;
+        return false;
+    }
+    return true;
 }
 
 // Partidas anteriores no traen el bit 7: cualquier avance indica que la tetera ya dio la pocion.
@@ -343,7 +367,7 @@ void Island::enter(Scene next,int spawn) {
         break;
     case World: case Shop:
         map_load();
-        play(next==World?"world1":"shop",next==World?.18f:.22f);
+        play(next==Shop?"shop":profile_map_world(slot())==2?"world2":"world1",next==World?.18f:.22f);
         break;
     case Playing: break;
     }
@@ -475,9 +499,7 @@ static int title_step(const MenuInput& mi,unsigned edge){
             m.pselect_phase=PSEL_ACTIVE;m.pselect_timer=0;
             return FRONT_WAIT;
         }
-        map_init(&i.map,sceKernelGetSystemTimeLow()|1);
-        if(i.slot().map_valid) isle_place(&i.map,i.slot().map_x_cm*.01f,i.slot().map_y_cm*.01f);
-        i.obs={};i.obs.active_gate=-1;i.obs.seen_gates=profile_isle1_unlocked_gates(i.slot());
+        i.place();
         // SlotSelectScreen: una partida ya creada siempre continua en su mapa.
         i.enter(fresh?Book:World);
     }

@@ -27,13 +27,22 @@ pub(super) fn spawn_map_dust(state: &mut MapState, left_foot: bool) {
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
 pub extern "C" fn map_init(state: *mut MapState, seed: u32) {
+    map_init_world(state, seed, 1);
+}
+
+/// Deja al jugador en la entrada de la isla (Map.firstNode). `world`: 1 o 2.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn map_init_world(state: *mut MapState, seed: u32, world: u8) {
     if state.is_null() {
         return;
     }
-    let (cx, cy) = clamp_cam(MAP_SPAWN_X, MAP_SPAWN_Y);
+    let world = if world == 2 { 2 } else { 1 };
+    let (x, y) = if world == 2 { world2_data::SPAWN } else { (MAP_SPAWN_X, MAP_SPAWN_Y) };
+    let (cx, cy) = clamp_cam(world, x, y);
     let init = MapState {
-        x: MAP_SPAWN_X,
-        y: MAP_SPAWN_Y,
+        x,
+        y,
         vx: 0.0,
         vy: 0.0,
         cam_x: cx,
@@ -56,6 +65,9 @@ pub extern "C" fn map_init(state: *mut MapState, seed: u32) {
             _pad2: 0,
         }; MAX_MAP_DUST],
         rng: if seed != 0 { seed } else { 0xCAFE_BABE },
+        world,
+        hidden: false,
+        _pad: [0; 2],
     };
     unsafe {
         core::ptr::write(state, init);
@@ -110,7 +122,10 @@ pub extern "C" fn map_update_gated(state: *mut MapState, input: *const MapInput,
     for _ in 0..steps {
         state.x += state.vx * sub_dt;
         state.y += state.vy * sub_dt;
-        resolve_map_collisions(&mut state.x, &mut state.y, unlocked_gates);
+        resolve_map_collisions(state.world, &mut state.x, &mut state.y, unlocked_gates);
+        if let Some(hide) = crossed_passage(state.world, state.x, state.y) {
+            state.hidden = hide;
+        }
     }
     // Si quedo bloqueado contra un muro, reflejar la velocidad real
     if (state.x - prev_x).abs() < 1e-5 && (state.y - prev_y).abs() < 1e-5 && mag < 0.0001 {
@@ -164,8 +179,8 @@ pub extern "C" fn map_update_gated(state: *mut MapState, input: *const MapInput,
         }
     }
 
-    // CupheadMapCamera.Update(): Lerp(..., dt * 6f) dentro de los limites de Inkwell Isle 1
-    let (tx, ty) = clamp_cam(state.x, state.y);
+    // CupheadMapCamera.Update(): Lerp(..., dt * 6f) dentro de los limites de la isla
+    let (tx, ty) = clamp_cam(state.world, state.x, state.y);
     let cam_t = (dt * MAP_CAM_LERP).min(1.0);
     state.cam_x += (tx - state.cam_x) * cam_t;
     state.cam_y += (ty - state.cam_y) * cam_t;
