@@ -167,6 +167,8 @@ static void draw_bottom_prompts(SDL_Renderer*r,const BitmapFontBank& fonts,uint8
     if name == "menu_profile.cpp":
         code = code.replace('"build/saves.dat"', '"isla1.dat"')
         code = code.replace('mkdir("build", 0755);', '').replace('getpid()', '1')
+        code = code.replace('std::snprintf(temp, sizeof(temp), "%s.%lu.tmp", profile_path, process_id);',
+                            'std::snprintf(temp, sizeof(temp), "isla1.tmp"); (void)process_id;')
         code = code.replace("std::rename(temp, profile_path)", "isle_commit(temp, profile_path)")
     if name == "equip_menu_render.cpp":
         # Position the card directly on the GU framebuffer.

@@ -43,6 +43,13 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-26 23:54 · Claude · PSP: temporal de guardado `isla1.tmp` (sin doble punto)
+- Qué: en `platforms/psp/stage_isle.py`, al preparar `menu_profile.cpp` para PSP, el archivo temporal cambia de `isla1.dat.1.tmp` (`%s.%lu.tmp`) a `isla1.tmp` (igual que `buttons.tmp` en `controls.cpp`), con `(void)process_id;` para evitar aviso bajo `-Wall`.
+- Por qué: segundo reporte de usuario en PSP-3000 (`@Ulisescastellanos2003`) que pierde progreso al volver al menú principal (jugando la build vieja de itch.io sin `cc02a10`/`ab5b5ab`/`bb8ac30`); quitar el doble punto y nombre >8.3 evita que algún driver FAT/adaptador MicroSD rechace el temporal incluso en builds nuevas.
+- Archivos: `platforms/psp/stage_isle.py`, `BITACORA_IA.md` (no se tocó `shared/menu_profile.cpp` ni archivos de `cf701e7`).
+- Verificado: `python3 stage_isle.py menu_profile` regeneró `.isle/menu_profile.cpp` (línea 614 -> `isla1.tmp`, línea 628 -> `isle_commit(temp, profile_path)`); `psp-g++ -Wall -fsyntax-only .isle/menu_profile.cpp` -> `SYNTAX_OK` sin avisos.
+- Estado: integrado en `main` y subido a `origin/main`. **No** se recompilaron `builds/psp*/EBOOT.PBP` porque `libcuphead_core_psp.a` actual (25 dic) es anterior a `cf701e7` (Funfair Fever, 26 dic); entrará automáticamente en el siguiente `build_psp.bat both` / `make`.
+
 ## 2026-12-26 23:35 · Claude · Funfair Fever: fusión en `main`, pulida contra Steam y parte gráfica de PSP
 - Pedido de Yisus: «azlo y dale una buena pulida y pasar la parte grafica para la psp», «usa las grabaciones/trazas del juego para comparar».
 - Qué (1), `main`: commit del kit aéreo que estaba en la carpeta (`bfabb52`) y fusión de `feat/circus` (`2fc4fcd`), sin push. Los choques eran listas donde cada rama agregó su nivel; se quedaron los dos lados.
