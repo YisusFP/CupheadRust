@@ -7,8 +7,6 @@ const DROP_EV: f32 = 0.166_67;
 /// platformDown y evento ActivatePlatform del clip Raise (len 0.2917).
 const DOWN: f32 = 1.1;
 const RAISE_EV: f32 = 0.25;
-/// targetSpin.
-const SPIN: f32 = 1.0;
 
 pub const D_IDLE: u8 = 0;
 pub const D_HIT: u8 = 1;
@@ -19,14 +17,8 @@ pub const D_RAISE: u8 = 3;
 pub struct Dunk {
     pub st: u8,
     pub t: f32,
-    /// Tiempo desde el golpe al blanco (< SPIN: gira).
+    /// Tiempo desde el golpe al blanco (targetSpin = 1 s girando).
     pub spin: f32,
-}
-
-impl Dunk {
-    pub fn spinning(&self) -> bool {
-        self.st != D_IDLE && self.spin < SPIN
-    }
 }
 
 /// OnCollision con un CircusPlatformingLevelCannonProjectile: el blanco se apaga hasta ActivatePlatform. La chispa

@@ -612,6 +612,11 @@ void step_level_phase_assets(SDL_Renderer *r, Assets &assets, const GameState &s
         robot_assets_step(r, assets, state);
         return;
     }
+    if (state.level_id == LEVEL_CIRCUS)
+    {
+        circus_assets_step(r, assets, state);
+        return;
+    }
     if (state.level_id != LEVEL_VEGGIES)
         return;
     if (state.enemy.phase == 0 && state.enemy.anim_id == 5 && state.difficulty == 0)
@@ -726,7 +731,7 @@ void reload_retry_assets(SDL_Renderer *r, Assets &assets)
         return;
     }
     if ((g_loaded_level >= LEVEL_CLOWN && g_loaded_level <= LEVEL_GRIM) || g_loaded_level == LEVEL_BEE || g_loaded_level == LEVEL_PIRATE ||
-        g_loaded_level == LEVEL_MOUSE || g_loaded_level == LEVEL_MERMAID)
+        g_loaded_level == LEVEL_MOUSE || g_loaded_level == LEVEL_MERMAID || g_loaded_level == LEVEL_CIRCUS)
         return;
     if (g_loaded_level == LEVEL_SLIME)
         return;
@@ -795,6 +800,10 @@ Assets load_isle2_assets(SDL_Renderer *r, uint8_t level, bool mugman)
         break;
     case LEVEL_ROBOT:
         robot_assets_initial(r, a);
+        break;
+    case LEVEL_CIRCUS:
+        load_atlas_pages(r, a.rg_ui, RG_UI_ATLAS_PAGES, RG_UI_ATLAS);
+        circus_assets_initial(r, a);
         break;
     default: break;
     }
@@ -890,6 +899,7 @@ void free_level_assets(Assets &assets)
     mouse_assets_reset(assets);
     mermaid_assets_reset(assets);
     robot_assets_reset(assets);
+    circus_assets_reset(assets);
     jpeg_loop_close(assets.isle2_loop);
     free_atlas_staggered(assets.isle2, 64, 64);
     free_atlas_staggered(assets.isle2_bg, 32, 32);

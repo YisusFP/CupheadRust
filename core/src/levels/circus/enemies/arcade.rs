@@ -76,8 +76,9 @@ impl Arcade {
     pub fn pos(&self) -> (f32, f32) {
         (X, Y)
     }
-    pub fn intro(&self) -> Option<(f32, f32)> {
-        (self.intro_y >= 0.0).then_some((INTRO.0, self.intro_y))
+    /// Bala de adorno: posicion y tiempo desde que salio.
+    pub fn intro(&self) -> Option<((f32, f32), f32)> {
+        (self.intro_y >= 0.0).then_some(((INTRO.0, self.intro_y), (self.intro_y - INTRO.1) / SPEED))
     }
     pub fn body(&self) -> Option<(f32, f32, f32, f32)> {
         (self.phase != P_DEAD).then_some((X + BOX.0, Y + BOX.1, BOX.2, BOX.3))

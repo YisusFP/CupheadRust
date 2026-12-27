@@ -78,11 +78,6 @@ impl Hotdog {
     }
 }
 
-pub fn gone(h: &mut Hotdog) {
-    h.hp = 0.0;
-    h.anim = H_GONE;
-}
-
 /// Die(): el trigger Death solo sale de Dance; si aun no baila, muere al empezar a bailar.
 pub fn die(h: &mut Hotdog, sfx: &mut u32) {
     if h.anim == H_DANCE {

@@ -54,7 +54,7 @@ void draw_ui_cards(SDL_Renderer *r, const GameState &state, const Assets &assets
     if (state.level_id == LEVEL_DICE_GATE || state.level_id == LEVEL_SHMUP_TUTORIAL)
         return;
 
-    const bool is_rg = (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE);
+    const bool is_rg = (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE || state.level_id == LEVEL_CIRCUS);
 
     if (is_rg)
     {

@@ -268,7 +268,8 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         else if (app.mode == MODE_CIRCUS)
         {
             game_init_circus(&app.state, s_seed);
-            SDL_SetWindowTitle(app.window, "Funfair Fever (2_1 - cajas)");
+            circus_fx_reset();
+            SDL_SetWindowTitle(app.window, "Funfair Fever");
         }
         else if (app.mode == MODE_FUNHOUSE)
         {
@@ -366,6 +367,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
             : (app.mode == MODE_SHMUP_TUTORIAL) ? "assets/audio/bgm_tutorial.wav"
             : (app.mode == MODE_FOREST) ? "assets/audio/bgm_forest.wav"
             : (app.mode == MODE_TREE) ? "assets/audio/bgm_tree.wav"
+            : (app.mode == MODE_CIRCUS) ? "assets/audio/bgm_circus.wav"
             : (app.mode == MODE_MAUSOLEUM) ? "assets/audio/bgm_mausoleum.wav"
             : (app.mode == MODE_DICE_GATE) ? (dice_gone_bgm ? "assets/audio/bgm_dicegate_empty.wav" : "assets/audio/bgm_dicegate_full.wav")
                                    : "assets/audio/bgm_veggies.wav",

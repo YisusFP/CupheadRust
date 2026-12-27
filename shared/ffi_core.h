@@ -2362,20 +2362,46 @@ static_assert(sizeof(TrainView) == 40 + 28 * TRAIN_MAX_PIECES, "FFI TrainView si
 constexpr size_t CIRCUS_MOVERS = 14;
 constexpr size_t CIRCUS_DUNKS = 12;
 constexpr size_t CIRCUS_EN_MAX = 100;
+// ForestEnemySprite.kind (CK_*) y lo que lleva `anim` en cada uno; sin nota, el estado del Animator.
+enum CircusKind : uint8_t
+{
+    CIRCUS_BELL,         // 1 = suena
+    CIRCUS_RUNNER,
+    CIRCUS_BALL,
+    CIRCUS_BALLOON,      // 0 nino, 1 nina, 2 rosa + CIRCUS_BALLOON_DYING
+    CIRCUS_MAGICIAN,     // CIRCUS_MAGICIAN_DEAD: murio a la vista
+    CIRCUS_CANNON,       // 0 quieto, 1..3 boca que dispara, 4 muerto
+    CIRCUS_POLE_BOT,
+    CIRCUS_PRETZEL,
+    CIRCUS_ARCADE,
+    CIRCUS_ARCADE_INTRO, // bala de adorno que sube
+    CIRCUS_HOTDOG,       // 0 esperando, 1 baila, 2 muere
+    CIRCUS_BALLOON_SHOT,
+    CIRCUS_CANNON_SHOT,  // 0 rosa, 1 verde, 2 naranja + 16 si es el dibujo B
+    CIRCUS_MAGIC_SHOT,
+    CIRCUS_ARCADE_SHOT,  // 1 = se rompe
+    CIRCUS_HOTDOG_SHOT,  // 0 ketchup, 1 mostaza, 2 pepinillo + 16 si sale por la derecha
+    CIRCUS_KINDS
+};
+constexpr uint8_t CIRCUS_BALLOON_DYING = 16, CIRCUS_MAGICIAN_DEAD = 4;
+enum CircusDunkState : uint8_t { CIRCUS_DUNK_UP, CIRCUS_DUNK_HIT, CIRCUS_DUNK_DOWN, CIRCUS_DUNK_RAISE };
+constexpr float CIRCUS_DUNK_SPIN = 1.0f;              // CircusPlatformingLevelDunkPlatform.targetSpin
+constexpr uint32_t CIRCUS_SFX_BLAST = 1u << 21;       // CircusEnemyView.sfx: explosion del canon (<< 1 maquina, << 2 puesto)
 struct CircusView
 {
     float cam_x, cam_y;
-    float mover_x[CIRCUS_MOVERS];
+    float mover_x[CIRCUS_MOVERS]; // la ultima es la trampolin
     float mover_y[CIRCUS_MOVERS];
-    float dunk_t[CIRCUS_DUNKS];
-    float dunk_spin[CIRCUS_DUNKS];
+    float dunk_t[CIRCUS_DUNKS];    // tiempo en el estado
+    float dunk_spin[CIRCUS_DUNKS]; // tiempo desde el golpe al blanco
     uint8_t dunk_state[CIRCUS_DUNKS];
-    float tramp_bounce;
-    float down_y;
+    float tramp_bounce;            // tiempo del rebote (< 0: ninguno)
+    float down_y;                  // suelo bajo el jugador (sombra)
+    float clock;                   // tiempo de juego sin pausas desde que cargo la escena
     uint8_t tramp_sleep, coins, coin_events, exit_state, coin_count;
     uint8_t _pad[3];
 };
-static_assert(sizeof(CircusView) == 244, "FFI CircusView size mismatch");
+static_assert(sizeof(CircusView) == 248, "FFI CircusView size mismatch");
 struct CircusEnemyView
 {
     uint32_t count, sfx;

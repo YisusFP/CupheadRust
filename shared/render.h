@@ -77,7 +77,10 @@ void draw_robot_world(SDL_Renderer *r, const GameState &state, const Assets &ass
 void draw_sally_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_mermaid_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_train_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
+// Funfair Fever (render_circus.cpp, render_circus_actors.cpp); circus_fx.cpp lleva su estado visual y sus sonidos.
 void draw_circus_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
+void circus_fx_reset();
+void draw_circus_mugshot(SDL_Renderer *r, const Assets &assets, float x, float y, float scale, double angle); // en pantalla
 void draw_funhouse_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_mountain_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_harbour_world(SDL_Renderer *r, const GameState &state, const Assets &assets);

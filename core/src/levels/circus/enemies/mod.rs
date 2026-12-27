@@ -4,6 +4,7 @@
 mod arcade;
 mod balloon;
 mod bell;
+pub mod blast;
 mod cannon;
 pub mod data;
 mod debug;
@@ -33,12 +34,12 @@ use crate::types::*;
 
 pub use self::arcade::Arcade;
 pub use self::balloon::{Balloon, Spawner};
-pub use self::bell::Bell;
+pub use self::bell::{Bell, RING_LEN};
+use self::blast::Blast;
 pub use self::cannon::Cannon;
 pub use self::dunk::Dunk;
-pub use self::hotdog::H_GONE as HOTDOG_GONE;
-pub use self::hotdog::Hotdog;
-pub use self::magician::Magician;
+pub use self::hotdog::{H_GONE as HOTDOG_GONE, Hotdog};
+pub use self::magician::{A_DEAD as MAGICIAN_DEAD, Magician};
 pub use self::pole::{PoleBot, PoleHandler};
 pub use self::pretzel::{Pretzel, collider as pretzel_box, pos as pretzel_pos};
 pub use self::runner::Runner;
@@ -70,12 +71,18 @@ pub const SFX_HOTDOG_DANCE: u32 = 1 << 17; // circus_hotdog_dance
 pub const SFX_HOTDOG_SHOOT: u32 = 1 << 18; // circus_hotdog_projectile_shoot
 pub const SFX_HOTDOG_DEATH: u32 = 1 << 19; // circus_hotdog_death
 pub const SFX_TRAMPOLINE: u32 = 1 << 20; // circus_trampoline_bounce
+/// Cada explosion de LevelBossDeathExploder; la primera lleva level_explosion_boss_death.
+pub const SFX_BLAST_CANNON: u32 = 1 << 21;
+pub const SFX_BLAST_ARCADE: u32 = 1 << 22;
+pub const SFX_BLAST_HOTDOG: u32 = 1 << 23;
 
 #[derive(Clone, Copy)]
 pub struct Enemies {
     /// Sonidos de este cuadro (bits SFX_*).
     pub sfx: u32,
     pub rng: u32,
+    /// Tiempo de juego sin pausas desde que cargo la escena: el de los Animator que corren solos.
+    pub clock: f32,
     /// Level.OnLevelStartEvent ya llego.
     pub level_started: bool,
     /// Level.OnLevelEnd (el jugador cruzo la salida): Die() en cada enemigo y proyectil.
@@ -99,6 +106,7 @@ pub struct Enemies {
     pub arcade: Arcade,
     pub hotdog: Hotdog,
     pub shots: [Shot; shots::MAX],
+    pub blasts: [Blast; 3],
 }
 
 /// `yield return CupheadTime.WaitForSeconds(this, time)`: la primera vuelta corre en el cuadro en que se pide y el padre
@@ -132,6 +140,7 @@ pub fn init(seed: u32) -> Enemies {
     let mut rng = seed ^ 0xC12C_0501;
     Enemies {
         sfx: 0,
+        clock: 0.0,
         level_started: false,
         level_ended: false,
         last_kind: 0,
@@ -151,6 +160,7 @@ pub fn init(seed: u32) -> Enemies {
         arcade: arcade::init(&mut rng),
         hotdog: hotdog::init(&mut rng),
         shots: [Shot::default(); shots::MAX],
+        blasts: Default::default(),
         rng,
     }
 }
@@ -232,6 +242,7 @@ pub fn update(state: &mut GameState, dt: f32) {
     cannon::fixed(&mut g.en.cannon, dt);
     hotdog::trigger(state);
     updates(state, dt);
+    blast::update(state, dt);
 }
 
 /// Update y corrutinas de cada objeto; cada uno termina con su Animator.
@@ -244,11 +255,13 @@ fn updates(state: &mut GameState, dt: f32) {
     let g = game(state);
     let en = &mut g.en;
     let cam = g.terrain.cam;
+    en.clock += dt;
     en.level_started |= start_now;
     trampoline::update(&mut en.tramp, px, dt);
-    let ended = en.level_ended;
-    if ended {
+    if en.level_ended {
         cannon::update(&mut en.cannon, &mut en.shots, &mut en.rng, &mut en.sfx, px, dt);
+        arcade::update(en, &cam, dt);
+        hotdog::update(en, dt);
         dunk::update(g, dt);
         shots::update(&mut g.en, &cam, dt);
         return;
@@ -281,10 +294,14 @@ fn updates(state: &mut GameState, dt: f32) {
     }
 }
 
-/// AbstractPlatformingLevelEnemy.OnLevelEnd -> Die() y AbstractProjectile.OnLevelEnd. El canon y las tablas siguen.
+/// AbstractPlatformingLevelEnemy.OnLevelEnd -> Die() y AbstractProjectile.OnLevelEnd. El canon y las tablas siguen; la
+/// maquina repite su muerte aunque ya este rota (Steam 220901 f7501).
 fn level_end(en: &mut Enemies) {
     en.level_ended = true;
     for r in en.runners.iter_mut() {
+        if r.hp > 0.0 {
+            en.sfx |= SFX_RUNNER_DEATH;
+        }
         r.col_on = false;
         r.hp = 0.0;
         r.ball_dir = 0;
@@ -292,11 +309,13 @@ fn level_end(en: &mut Enemies) {
     for b in en.balloons.iter_mut() {
         b.active = false;
     }
-    for m in en.magicians.iter_mut() {
+    for m in en.magicians.iter_mut().filter(|m| !m.dead()) {
         m.kill();
+        en.sfx |= SFX_GENERIC_DEATH;
     }
-    for b in en.bots.iter_mut().flatten() {
+    for b in en.bots.iter_mut().flatten().filter(|b| b.visible()) {
         b.kill();
+        en.sfx |= SFX_POLE_DEATH;
     }
     for p in en.pretzels.iter_mut() {
         p.hp = 0.0;
@@ -304,10 +323,13 @@ fn level_end(en: &mut Enemies) {
     for b in en.bells.iter_mut() {
         b.gone = true;
     }
-    if en.arcade.hp > 0.0 {
-        arcade::die(&mut en.arcade, &mut en.sfx);
+    arcade::die(&mut en.arcade, &mut en.sfx);
+    en.blasts[blast::B_ARCADE].start();
+    if en.hotdog.hp > 0.0 {
+        en.hotdog.hp = 0.0;
+        hotdog::die(&mut en.hotdog, &mut en.sfx);
+        en.blasts[blast::B_HOTDOG].start();
     }
-    hotdog::gone(&mut en.hotdog);
     for s in en.shots.iter_mut() {
         s.free();
     }

@@ -16,8 +16,7 @@ pub fn debug_shapes(state: &GameState, out: &mut [[f32; 6]; 128]) -> usize {
     for (b, d) in en.bells.iter().zip(BELLS.iter()).filter(|(b, _)| b.col_on()) {
         push(13.0, (b.m.x, b.m.y, d.r, d.r));
     }
-    for (d, p) in en.dunks.iter().zip(DUNKS.iter()).filter(|(d, _)| d.st == dunk::D_IDLE) {
-        let _ = d;
+    for (_, p) in en.dunks.iter().zip(DUNKS.iter()).filter(|(d, _)| d.st == dunk::D_IDLE) {
         push(13.0, (p.0, p.1, TARGET_HALF.0, TARGET_HALF.1));
     }
     for r in en.runners.iter() {

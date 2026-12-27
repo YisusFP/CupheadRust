@@ -19,6 +19,9 @@ pub(super) fn path_start(d: &PathDef, speed: f32) -> MoverState {
     }
 }
 
+/// Clip Ring, que arranca con el parry.
+pub const RING_LEN: f32 = 0.25;
+
 #[derive(Clone, Copy)]
 pub struct Bell {
     pub m: MoverState,

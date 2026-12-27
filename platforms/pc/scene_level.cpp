@@ -35,6 +35,7 @@ void step_retry(App &app)
                 : (app.mode == MODE_SHMUP_TUTORIAL) ? "assets/audio/bgm_tutorial.wav"
                 : (app.mode == MODE_FOREST) ? "assets/audio/bgm_forest.wav"
                 : (app.mode == MODE_TREE) ? "assets/audio/bgm_tree.wav"
+                : (app.mode == MODE_CIRCUS) ? "assets/audio/bgm_circus.wav"
                 : (app.mode == MODE_MAUSOLEUM) ? "assets/audio/bgm_mausoleum.wav"
                                        : "assets/audio/bgm_veggies.wav",
                 0.22f);
@@ -100,7 +101,10 @@ void step_retry(App &app)
         else if (app.mode == MODE_TRAIN)
             game_init_train(&app.state, retry_seed);
         else if (app.mode == MODE_CIRCUS)
+        {
             game_init_circus(&app.state, retry_seed);
+            circus_fx_reset();
+        }
         else if (app.mode == MODE_FUNHOUSE)
             game_init_funhouse(&app.state, retry_seed);
         else if (app.mode == MODE_MOUNTAIN)

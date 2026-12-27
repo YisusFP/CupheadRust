@@ -1,7 +1,7 @@
 //! Vista plana (repr(C)) de Funfair Fever para el render: camara, plataformas (pingpong_cr y, la ultima, la trampolin),
 //! tablas del pozo, monedas, salida y enemigos. El core no sabe de sprites: el render traduce (tipo, estado) a su clip.
 use super::enemies::data::*;
-use super::enemies::{self, Enemies, shots};
+use super::enemies::{self, shots};
 use super::game::{ForestGame, game_ref};
 use super::geom::GROUND;
 use super::motor::{self, COL_CAM_LEFT};
@@ -31,6 +31,8 @@ pub struct CircusView {
     pub tramp_bounce: f32,
     /// directionManager.down.pos.y (LevelPlayerShadow).
     pub down_y: f32,
+    /// Tiempo de juego sin pausas desde que cargo la escena (Animator que corren solos, monedas).
+    pub clock: f32,
     pub tramp_sleep: u8,
     pub coins: u8,
     pub coin_events: u8,
@@ -40,7 +42,7 @@ pub struct CircusView {
 }
 
 const _: () = assert!(N_MOVERS == 14);
-const _: () = assert!(core::mem::size_of::<CircusView>() == 244);
+const _: () = assert!(core::mem::size_of::<CircusView>() == 248);
 
 /// Tipos (ForestEnemySprite.kind).
 pub const CK_BELL: u8 = 0;
@@ -122,6 +124,7 @@ fn fill(g: &ForestGame, out: &mut CircusView) {
     out.tramp_bounce = g.en.tramp.bounce_t;
     out.tramp_sleep = g.en.tramp.sleep as u8;
     out.down_y = g.rays.down.pos;
+    out.clock = g.en.clock;
     out.coins = g.coins;
     out.coin_events = g.coin_events;
     out.exit_state = g.exit_state;
@@ -132,26 +135,35 @@ fn fill(g: &ForestGame, out: &mut CircusView) {
 fn enemies(g: &ForestGame, o: &mut CircusEnemyView) {
     let en = &g.en;
     for (i, b) in en.bells.iter().enumerate().filter(|(_, b)| !b.gone) {
-        o.push(CK_BELL, i, !b.col_on() as u8, b.off_t.max(0.0), (b.m.x, b.m.y));
+        let ring = (0.0..enemies::RING_LEN).contains(&b.off_t);
+        o.push(CK_BELL, i, ring as u8, if ring { b.off_t } else { en.clock }, (b.m.x, b.m.y));
     }
     for (i, r) in en.runners.iter().enumerate() {
         if r.hp > 0.0 {
             let c = (r.m.x + RUNNER_BOX.0, r.m.y + RUNNER_BOX.1);
-            o.enemy(CK_RUNNER, i, r.m.going_up as u8, 0.0, (r.m.x, r.m.y), c, r.hp);
+            o.enemy(CK_RUNNER, i, 0, en.clock, (r.m.x, r.m.y), c, r.hp);
         }
         if let Some((x, y, _)) = r.ball() {
-            o.push(CK_BALL, i, (r.ball_dir + 1) as u8, 0.0, (x - BALL.0, y - BALL.1));
+            o.push(CK_BALL, i, 0, en.clock, (x - BALL.0, y - BALL.1));
         }
     }
     for (i, b) in en.balloons.iter().enumerate().filter(|(_, b)| b.active) {
         let c = b.circle();
         let dying = b.death_t >= 0.0;
         let anim = b.color | if dying { BALLOON_DYING } else { 0 };
-        o.enemy(CK_BALLOON, i, anim, b.death_t.max(0.0), (b.x, b.y), (c.0, c.1), if dying { 0.0 } else { 1.0 });
+        o.enemy(
+            CK_BALLOON,
+            i,
+            anim,
+            if dying { b.death_t } else { b.age() },
+            (b.x, b.y),
+            (c.0, c.1),
+            if dying { 0.0 } else { 1.0 },
+        );
     }
     for (i, m) in en.magicians.iter().enumerate() {
-        if let Some(c) = m.circle() {
-            o.enemy(CK_MAGICIAN, i, m.anim, m.t, (m.x, m.y), (c.0, c.1), m.hp);
+        if m.on || m.anim == enemies::MAGICIAN_DEAD {
+            o.enemy(CK_MAGICIAN, i, m.anim, m.t, (m.x, m.y), m.center(), m.hp);
         }
     }
     let c = &en.cannon;
@@ -169,8 +181,8 @@ fn enemies(g: &ForestGame, o: &mut CircusEnemyView) {
     }
     let a = &en.arcade;
     o.enemy(CK_ARCADE, 0, a.anim, a.t, a.pos(), a.pos(), a.hp);
-    if let Some(p) = a.intro() {
-        o.push(CK_ARCADE_INTRO, 0, 0, 0.0, p);
+    if let Some((p, t)) = a.intro() {
+        o.push(CK_ARCADE_INTRO, 0, 0, t, p);
     }
     let h = &en.hotdog;
     if h.anim != enemies::HOTDOG_GONE {

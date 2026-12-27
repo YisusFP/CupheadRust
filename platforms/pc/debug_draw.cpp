@@ -121,6 +121,21 @@ void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
     if (state.level_id == LEVEL_CUSTOM && draw_custom_boxes(r, state))
         return; // en avion no hay caja de Cuphead a pie
 
+    if (state.level_id == LEVEL_CIRCUS)
+    {
+        // Suelo y plataformas (azul), paredes y techos (gris), dano (rojo) y campanas, blancos y trampolin (verde).
+        float sh[256][6];
+        const uint32_t n = circus_debug_shapes(&state, sh, 256);
+        for (uint32_t i = 0; i < n; ++i)
+        {
+            const int kind = (int)sh[i][0];
+            const bool ground = kind == 5, hurt = kind == 12, other = kind == 13;
+            draw_rotated_box(r, sh[i][1], sh[i][2], sh[i][3], sh[i][4], std::cos(sh[i][5]), std::sin(sh[i][5]),
+                             ground || other ? 80 : hurt ? 255 : 160, other ? 220 : ground ? 120 : hurt ? 70 : 160,
+                             ground ? 255 : hurt || other ? 70 : 160);
+        }
+    }
+
     if (state.level_id == LEVEL_FOREST || state.level_id == LEVEL_TREE)
     {
         // Geometria del nivel: suelo y plataformas (azul), paredes y techos (gris); cajas giradas.
