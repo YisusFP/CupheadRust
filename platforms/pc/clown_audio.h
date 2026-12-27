@@ -52,11 +52,26 @@ inline AudioState listen(const ClownView &v,float t)
     return now;
 }
 
+inline bool &reset_flag() { static bool f = false; return f; }
+inline bool &resync_flag() { static bool f = false; return f; }
+inline void reset() { reset_flag() = true; resync_flag() = false; }
+inline void reset_loops() { resync_flag() = true; }
+
 inline Sounds sounds(const GameState &s,uint32_t &flags)
 {
     static AudioState prev;
     Sounds events;
     const float t=s.world_time;
+    if (reset_flag())
+    {
+        reset_flag()=false;
+        prev={};
+    }
+    if (resync_flag())
+    {
+        resync_flag()=false;
+        prev.loops=0;
+    }
     if (s.level_id!=LEVEL_CLOWN || t<prev.time)
     {
         events.stop=prev.loops;

@@ -1,5 +1,7 @@
 // Ayudas de sonido compartidas: tomas al azar deterministas, play/stop y corte general.
 #include "audio_internal.h"
+#include "baroness_audio.h"
+#include "clown_audio.h"
 
 uint32_t g_sfx_variant = 0;
 bool g_blimp_audio_resync = false;
@@ -63,4 +65,6 @@ void stop_all_sfx(AudioEngine *audio)
     g_mountain_loops = 0;
     g_blimp_audio_resync = true;
     g_frogs_audio_resync = true;
+    beppi::reset_loops();
+    bonbon::reset_loops();
 }

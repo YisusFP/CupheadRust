@@ -93,7 +93,7 @@ struct Memory
     void kahl(Events &e, const RobotView &a, const RobotView &b, const GameState &s)
     {
         select(robot::groups, robot::takes);
-        const auto heard = robot_audio::listen(a, b, time < 0, time, s.world_time);
+        const auto heard = robot_audio::listen(a, b, time < 0, time, s.world_time, s.difficulty);
         const auto mask = [](uint64_t bits) { return Mask(static_cast<unsigned long long>(bits)); };
         e.play |= mask(heard.play);
         e.loops |= mask(heard.loops);

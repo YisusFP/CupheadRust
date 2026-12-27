@@ -43,7 +43,7 @@ struct Pieces
 };
 
 // `first`: no hay cuadro anterior (`a` esta en cero). `was` y `now`: segundos desde que se abrio el nivel.
-inline Sounds listen(const RobotView &a, const RobotView &b, bool first, float was, float now)
+inline Sounds listen(const RobotView &a, const RobotView &b, bool first, float was, float now, uint8_t difficulty = 1)
 {
     Sounds s;
     const Pieces p(a), q(b);
@@ -81,8 +81,8 @@ inline Sounds listen(const RobotView &a, const RobotView &b, bool first, float w
     s.cue(ArmsExtendAcross, step(1, 3));
     s.cue(ArmsExtendBack, step(1, 5));
     s.cue(ArmsHandShoot, q.twisty > p.twisty);
-    s.cue(MagnetArmsStart, step(2, 1) || (b.arms == 2 && b.arms_step == 1 && a.arms_t < 60 && b.arms_t >= 60));
-    if (step(2, 1)) s.play &= ~(1ull << MagnetArmsStart);
+    const uint32_t magnet_frames = (difficulty == 0) ? 120u : 60u;
+    s.cue(MagnetArmsStart, b.arms == 2 && b.arms_step == 1 && reaches(a.arms_t, b.arms_t, magnet_frames));
     s.loop(MagnetArmsLoop, b.arms == 2 && (b.arms_step == 2 || b.arms_step == 3));
     s.cue(MagnetArmsEnd, step(2, 4));
 
@@ -98,8 +98,7 @@ inline Sounds listen(const RobotView &a, const RobotView &b, bool first, float w
         if (v.stage == ROBOT_INVENTOR) return v.inventor_step < 2;
         return v.stage == ROBOT_HELI && v.heli_x > -640 && v.heli_x < 640;
     };
-    s.cue(Headspin, spins(b) && !spins(a));
-    s.cut(Headspin, spins(a) && !spins(b));
+    s.loop(Headspin, spins(b));
 
     // Dr. Kahl: 2 entra, 3 carga, 4 ataca, 5 descansa
     const auto kahl = [&](int n) { return b.stage == ROBOT_INVENTOR && b.inventor_step == n && a.inventor_step != n; };
@@ -134,7 +133,7 @@ struct Heard
             out.loops = loops;
             return out;
         }
-        out = listen(was, *now, time < 0, time, state.world_time);
+        out = listen(was, *now, time < 0, time, state.world_time, state.difficulty);
         if (now->dead_t || state.hp <= 0) out.loops = 0;
         out.stop |= cut | (loops & ~out.loops);
         loops = out.loops;

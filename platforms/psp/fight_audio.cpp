@@ -96,21 +96,24 @@ mermaid_audio::Heard siren;
 aviary::Heard aviary_heard;
 robot_audio::Heard junkyard;
 
+bool plane_loops_cut = false;
 void djimmi_tick(AudioEngine& a,const GameState& s){
     static DjimmiView v;
-    const bool valid=djimmi_view(&s,&v)!=0,was=plane_fight.on;
-    if(!was)plane_fight.list=djimmi_voices::list,plane_fight.boss=djimmi_voices::boss;
-    const uint64_t before=was?genie.loops:0;
-    const auto out=genie.tick(valid?&v:nullptr,!was,s.world_time);
+    const bool valid=djimmi_view(&s,&v)!=0,first=!plane_fight.list,was=plane_fight.on;
+    if(first)plane_fight.list=djimmi_voices::list,plane_fight.boss=djimmi_voices::boss;
+    const uint64_t before=(was && !plane_loops_cut)?genie.loops:0;
+    plane_loops_cut=false;
+    const auto out=genie.tick(valid?&v:nullptr,first,s.world_time);
     plane_fight.tick(a,out.play,out.stop,out.loops&~before,valid?&v.plane:nullptr);
 }
 
 void wally_tick(AudioEngine& a,const GameState& s){
     static WallyView v;
-    const bool valid=wally_view(&s,&v)!=0,was=plane_fight.on;
-    if(!was)plane_fight.list=wally_voices::list,plane_fight.boss=wally_voices::boss;
-    const auto before=was?aviary_heard.loop:aviary::SoundCount;
-    const auto out=aviary_heard.tick(valid?&v:nullptr,!was,s.win_timer);
+    const bool valid=wally_view(&s,&v)!=0,first=!plane_fight.list,was=plane_fight.on;
+    if(first)plane_fight.list=wally_voices::list,plane_fight.boss=wally_voices::boss;
+    const auto before=(was && !plane_loops_cut)?aviary_heard.loop:aviary::SoundCount;
+    plane_loops_cut=false;
+    const auto out=aviary_heard.tick(valid?&v:nullptr,first,s.win_timer);
     uint64_t cut=0,start=0;
     if(out.stop!=aviary::SoundCount)cut|=1ull<<out.stop;
     if(out.stopPant)cut|=1ull<<aviary::Pant;
@@ -120,17 +123,19 @@ void wally_tick(AudioEngine& a,const GameState& s){
 
 void mermaid_tick(AudioEngine& a,const GameState& s){
     const bool was=plane_fight.on;
-    if(!was)plane_fight.list=mermaid_voices::list,plane_fight.boss=mermaid_voices::boss;
-    const uint64_t before=was?siren.loops:0;
+    if(!plane_fight.list)plane_fight.list=mermaid_voices::list,plane_fight.boss=mermaid_voices::boss;
+    const uint64_t before=(was && !plane_loops_cut)?siren.loops:0;
+    plane_loops_cut=false;
     const auto out=siren.tick(s);
-    plane_fight.tick(a,out.play,out.stop,out.loops&~before,&siren.was.plane);
+    plane_fight.tick(a,out.play,out.stop,out.loops&~before,siren.time>=0?&siren.was.plane:nullptr);
 }
 
 void robot_tick(AudioEngine& a,const GameState& s){
     static RobotView v;
     const bool valid=robot_view(&s,&v)!=0,was=plane_fight.on;
-    if(!was)plane_fight.list=robot_voices::list,plane_fight.boss=robot_voices::boss;
-    const uint64_t before=was?junkyard.loops:0;
+    if(!plane_fight.list)plane_fight.list=robot_voices::list,plane_fight.boss=robot_voices::boss;
+    const uint64_t before=(was && !plane_loops_cut)?junkyard.loops:0;
+    plane_loops_cut=false;
     const auto out=junkyard.tick(valid?&v:nullptr,s);
     plane_fight.tick(a,out.play,out.stop,out.loops&~before,valid?&v.plane:nullptr);
 }
@@ -139,7 +144,10 @@ void robot_tick(AudioEngine& a,const GameState& s){
 void reset_fight_audio() {
     loops=0;
     super_phase=0;
+    plane_loops_cut=false;
     plane_fight={};
+    beppi::reset();
+    bonbon::reset();
     genie={};
     aviary_heard={};
     junkyard={};
@@ -151,6 +159,9 @@ void reset_fight_audio() {
 }
 
 void silence_fight_loops(AudioEngine& a) {
+    beppi::reset_loops();
+    bonbon::reset_loops();
+    plane_loops_cut=true;
     if(!loops && !plane_fight.on && !plane_fight.firing && !plane_fight.ticking) return;
     audio_lock(&a);
     for(int i=0;i<most;++i)
@@ -215,7 +226,24 @@ uint32_t forest_enemies_tick(const GameState&);
 uint32_t tree_enemies_tick(const GameState&,uint32_t*);
 uint32_t circus_fx_tick(const GameState&,uint32_t&); // shared/circus_fx.cpp: bits de circus_sfx_table.h
 void tick_fight_audio(AudioEngine& a,const GameState& state) {
-    if(state.hp<=0){silence_fight_loops(a);return;}
+    if(state.hp<=0){
+        if(plane_fight.on && plane_boss(state.level_id)){
+            const PlaneView* p=nullptr;
+            static DjimmiView dv; static WallyView wv; static MermaidView mv; static RobotView rv;
+            if(state.level_id==LEVEL_DJIMMI && djimmi_view(&state,&dv)) p=&dv.plane;
+            else if(state.level_id==LEVEL_WALLY && wally_view(&state,&wv)) p=&wv.plane;
+            else if(state.level_id==LEVEL_MERMAID && mermaid_view(&state,&mv)) p=&mv.plane;
+            else if(state.level_id==LEVEL_ROBOT && robot_view(&state,&rv)) p=&rv.plane;
+            if(p && p->psfx){
+                audio_lock(&a);
+                for(int i=0;i<BLIMP_PLAYER_COUNT;++i)
+                    if(p->psfx>>i&1) plane_fight.hit(a,plane_fight.boss+Player+i);
+                audio_unlock(&a);
+            }
+        }
+        silence_fight_loops(a);
+        return;
+    }
     uint64_t events=0, next=0, cut=0; // cut: tomas sueltas que se callan antes de acabar
     switch(state.level_id) {
     case LEVEL_FOREST:

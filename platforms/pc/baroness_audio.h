@@ -58,6 +58,11 @@ struct Heard
     }
 };
 
+inline bool &reset_flag() { static bool f = false; return f; }
+inline bool &resync_flag() { static bool f = false; return f; }
+inline void reset() { reset_flag() = true; resync_flag() = false; }
+inline void reset_loops() { resync_flag() = true; }
+
 inline Sounds sounds(const GameState &s)
 {
     static Heard last;
@@ -65,6 +70,19 @@ inline Sounds sounds(const GameState &s)
     static float last_time = 0;
     static bool primed = false;
     Sounds out;
+    if (reset_flag())
+    {
+        reset_flag() = false;
+        loops = 0;
+        last = {};
+        last_time = 0;
+        primed = false;
+    }
+    if (resync_flag())
+    {
+        resync_flag() = false;
+        loops = 0;
+    }
     if (s.level_id != LEVEL_BARONESS || s.world_time < last_time)
     {
         out.stop = loops;

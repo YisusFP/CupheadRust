@@ -109,6 +109,13 @@ struct Heard
             time = s.world_time;
             return out;
         }
+        if (s.hp <= 0)
+        {
+            out.stop |= loops;
+            loops = 0;
+            time = s.world_time;
+            return out;
+        }
         if (s.world_time == time)
         {
             out.loops = loops;

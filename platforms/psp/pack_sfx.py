@@ -268,8 +268,8 @@ def build_banks(source, out):
     build_weapons(source, out)
     build_plane_boss(source, out, 14, "djimmi", ("Magic", "QuietMagic", "PillarHum", "PillarCrack"))
     build_plane_boss(source, out, 15, "wally", ("Death", "Feathers", "Orbit"))
-    build_plane_boss(source, out, 22, "mermaid", ())
-    build_plane_boss(source, out, 20, "robot", ("OrbSparkLoop", "MagnetArmsLoop", "DiamondAttackLoop"), isle3_table)
+    build_plane_boss(source, out, 22, "mermaid", ("SummonLoop", "MerdusaZapLoop"))
+    build_plane_boss(source, out, 20, "robot", ("OrbSparkLoop", "MagnetArmsLoop", "DiamondAttackLoop", "Headspin"), isle3_table)
     build_bee(source, out)
     build_pirate(source, out)
     build_mouse(source, out)
@@ -320,7 +320,7 @@ def build_banks(source, out):
     table = source.parent / "platforms/pc/baroness_sfx_table.h"
     if (wav / "sfx_baroness_0.wav").is_file():
         groups = re.findall(r"\{([\d.]+)f, \d+, \{(\d+)", table.read_text(encoding="utf8"))
-        banks[13] = {i: (wav / f"sfx_baroness_{clip}.wav", float(vol)*.62) for i, (vol, clip) in enumerate(groups)}
+        banks[13] = {i: (wav / f"sfx_baroness_{clip}.wav", float(vol)*.65*.62) for i, (vol, clip) in enumerate(groups)}
     # Grim: the first audible take of each group in platforms/pc/grim_sfx_table.h.
     table = source.parent / "platforms/pc/grim_sfx_table.h"
     if (wav / "sfx_grim_0.wav").is_file():
