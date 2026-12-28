@@ -159,3 +159,4 @@ int main(int c,char**a){
  extern unsigned hud_tarjeta();printf("tarjeta %u, volteos %u, en cola %u\n",hud_tarjeta(),flips,queued);extern unsigned cache_errors;printf("errores %u  x=%.0f\n",cache_errors,s.x);
 }
 int __attribute__((weak)) psp_action_button(int a){return a%4;} // controls.cpp solo va en la campana
+int __attribute__((weak)) campaign_map_world(){return 1;}

@@ -371,6 +371,7 @@ void Island::enter(Scene next,int spawn) {
         break;
     case Tutorial:
         tutorial_load_assets(&r,tutorial,mug);
+        room_tab_preload(0);
         mug_warm(false,false,false);
         warm_room(tutorial);preload(tutorial.atlas);warm_page(tutorial.hud);
         room_sounds(true);

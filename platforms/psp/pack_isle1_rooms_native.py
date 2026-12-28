@@ -62,6 +62,7 @@ def build(out: Path) -> None:
     lines += [
         "struct SpriteFrame;",
         "void room_tab_close_all();",
+        "void room_tab_preload(int room);",
         "int room_tab_count(int room, int fidx);",
         "const SpriteFrame *room_tab_parts(int room, int fidx);",
     ]

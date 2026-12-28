@@ -779,7 +779,9 @@ int SDL_RenderCopyExF(SDL_Renderer* r,SDL_Texture* t,const SDL_Rect* src,const S
     d.x+=r->ox; d.y+=r->oy;
     if (d.w<=0 || d.h<=0) return 0;
     if (!angle && (d.x>=1280 || d.y>=720 || d.x+d.w<=0 || d.y+d.h<=0)) return 0;
-    SDL_Rect s = src ? *src : t->crop;
+    SDL_Rect s = src ? SDL_Rect{t->source ? t->crop.x + src->x : src->x,
+                                t->source ? t->crop.y + src->y : src->y, src->w, src->h}
+                     : t->crop;
     if (s.w<=0 || s.h<=0) return 0;
     // Reject rotated sprites before cache_bind can decode an entire page.
     // Use the same pivot and vertices as the GU, including off-centre pivots.

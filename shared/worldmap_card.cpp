@@ -161,7 +161,14 @@ void worldmap_draw_difficulty_card(SDL_Renderer *r, const WorldMapAssets &assets
     const float cx = 640.0f, cy = 360.0f;
     const float top = cy - 284.0f;
 
+#ifdef __PSP__
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(r, 0, 0, 0, (Uint8)((int)a * 192 / 255));
+    const SDL_FRect fader_rect = {0.0f, 0.0f, 1280.0f, 720.0f};
+    SDL_RenderFillRectF(r, &fader_rect);
+#else
     card_blit(r, assets.card_fader, cx, cy, 1.0f, a);
+#endif
 
     if (map_entry_is_run_and_gun(entry))
     {

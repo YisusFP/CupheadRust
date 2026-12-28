@@ -649,7 +649,7 @@ bool live_finish_boss_page(){
 
 bool queue_page(Sprite sprite,bool asyncOpen) {
     if(forestCache)return false;
-    auto t=sprite.tex;
+    auto t=sprite.tex?(sprite.tex->source?sprite.tex->source:sprite.tex):nullptr;
     if(!t) return false;
     if(t->slot>=0) {
         if(asyncOpen) slots[t->slot].stamp=++tick;
@@ -970,7 +970,7 @@ void release_map_pages(){
     for(auto& slot:slots)slot.mapPinned=false;
 }
 bool protect_map_page(Sprite sprite){
-    auto* t=sprite.tex;
+    auto* t=sprite.tex?(sprite.tex->source?sprite.tex->source:sprite.tex):nullptr;
     if(!t || !resident(*t,false))return false;
     slots[t->slot].mapPinned=true;
     return true;
@@ -1250,13 +1250,16 @@ bool cache_bind(SDL_Texture* t,int y0,int y1) {
 // A completed intro can yield its pages to the next read. Keep them resident
 // until a replacement actually arrives, including for an immediate retry.
 void deprioritize_page(Sprite sprite){
-    if(sprite.tex && sprite.tex->slot>=0) slots[sprite.tex->slot].stamp=0;
+    auto* t=sprite.tex?(sprite.tex->source?sprite.tex->source:sprite.tex):nullptr;
+    if(t && t->slot>=0) slots[t->slot].stamp=0;
 }
 
 void warm_page(Sprite sprite) {
-    if(sprite.tex) resident(*sprite.tex,false);
+    auto* t=sprite.tex?(sprite.tex->source?sprite.tex->source:sprite.tex):nullptr;
+    if(t) resident(*t,false);
 }
 
+#include "map_ui_native_sheets.h"
 // Loading screens prepare whole pages. During a fight, rows on demand.
 void cache_lazy(bool on){lazyRows=on;}
 void cache_idle(bool capped){pump_fills(capped);}
@@ -1270,6 +1273,29 @@ Sprite load_sprite(SDL_Renderer*, const char* path, SDL_BlendMode mode, bool mug
     for (int i=0;i<count;++i) {
         auto& t=textures[i];
         if(mug==t.mugman && !strcmp(name,t.path)) return {&t,t.w,t.h};
+    }
+    if(!strncmp(name,"assets/map_ui/",14)){
+        for(const auto& al:MAP_UI_NAT_ALIASES){
+            if(!strcmp(name,al.path)){
+                Sprite base=load_sprite(nullptr,MAP_UI_NAT_SHEETS[al.sheet],mode,false);
+                if(!base.tex) return {};
+                int at=count;
+                for(int i=0;i<count;++i)if(!textures[i].path[0]){at=i;break;}
+                if(at>=maxTextures) { io_report("sin sitio",name); ++cache_errors; return {}; }
+                auto& t=textures[at];
+                if(at==count)++count;
+                t={};
+                strcpy(t.path,name);
+                t.w=al.w; t.h=al.h; t.tw=base.tex->tw; t.th=base.tex->th; t.slot=-1;
+                t.u_scale=base.tex->u_scale; t.v_scale=base.tex->v_scale;
+                t.crop={al.x,al.y,al.w,al.h};
+                t.color={255,255,255,255};
+                t.mode=mode;
+                t.source=base.tex;
+                t.mugman=mug;
+                return {&t,t.w,t.h};
+            }
+        }
     }
     int at=count;
     for(int i=0;i<count;++i)if(!textures[i].path[0]){at=i;break;}
@@ -1290,8 +1316,8 @@ Sprite load_sprite(SDL_Renderer*, const char* path, SDL_BlendMode mode, bool mug
     t={};
     strcpy(t.path,name);
     t.w=h.w; t.h=h.h; t.tw=h.tw; t.th=h.th; t.slot=-1;
-    t.u_scale=(h.w==1365 && h.tw==512)?0.375f:float(h.tw)/h.w;
-    t.v_scale=(h.h==1365 && h.th==512)?0.375f:float(h.th)/h.h;
+    t.u_scale=(h.w==1365 && h.tw==512)?0.375f:(h.w==1638 && h.tw==512)?0.3125f:float(h.tw)/h.w;
+    t.v_scale=(h.h==1365 && h.th==512)?0.375f:(h.h==1638 && h.th==512)?0.3125f:float(h.th)/h.h;
     t.crop={0,0,h.w,h.h};
     t.color={255,255,255,255};
     t.mode=mode;
@@ -1644,6 +1670,7 @@ struct RoomTabState {
 RoomTabState g_room_tab;
 }
 void room_tab_close_all() { g_room_tab.close(); }
+void room_tab_preload(int room) { g_room_tab.ensure(room); }
 int room_tab_count(int room, int fidx) {
     g_room_tab.ensure(room);
     return (fidx >= 0 && fidx < g_room_tab.n_frames && g_room_tab.counts) ? int(g_room_tab.counts[fidx]) : 0;

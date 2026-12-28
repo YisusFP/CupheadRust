@@ -14,32 +14,6 @@ template<int N> inline void preload(const Sprite(&pages)[N]){
     for(auto s:pages) warm_page(s);
 }
 
-inline void warm_world(const WorldMapAssets& a){
-    // Base and character are sampled every frame. The water cycles over
-    // sixteen different pages even when the camera is completely still.
-    preload(a.base_tiles);preload(a.isle_base);warm_page(a.cuphead);
-    preload(a.top_tiles);preload(a.ent_pages);preload(a.obs_pages);
-    preload(a.wat_pages);preload(a.isle_pages);preload(a.card_coin);
-    warm_page(a.glyph_box);warm_page(a.glyph_tail);warm_page(a.glyph_circle);
-    warm_page(a.entry_font_pages[0]);
-    warm_page(a.fonts.tex[BMF_VOGUE_EXTRABOLD]);
-    warm_page(a.fonts.tex[BMF_MEMPHIS_MEDIUM]);
-}
-inline void warm_card(const WorldMapAssets& a,uint8_t e){
-    warm_page(a.card_fader);preload(a.card_selector);
-    if(map_entry_is_run_and_gun(e)){
-        warm_page(a.card_bg_platforming);
-        preload(a.card_empty_slot);
-    }else if(map_entry_has_difficulty(e)){
-        warm_page(a.card_bg);warm_page(a.card_title[e>=MAP_ENTRY_BARONESS?map_entry_title(e):e-1]);
-        warm_page(a.card_in);warm_page(a.card_tilde);warm_page(a.card_legal);
-    }else warm_page(a.card_bg_general);
-}
-template<class Room> inline void warm_room(const Room& room){
-    warm_page(room.bg);warm_page(room.fg);preload(room.cuphead);
-    warm_page(room.glyph_box);warm_page(room.glyph_tail);warm_page(room.glyph_circle);
-}
-
 // Con letra nitida se dibuja la hoja full_ (bitmap_font.cpp en stage_isle.py), no la base.
 inline Sprite title_font(SDL_Renderer& r,Sprite base,const char* name){
     if(!psp_full_fonts)return base;
@@ -48,6 +22,29 @@ inline Sprite title_font(SDL_Renderer& r,Sprite base,const char* name){
     return load_sprite(&r,path,SDL_BLENDMODE_BLEND);
 }
 inline void warm_title_font(SDL_Renderer& r,Sprite base,const char* name){warm_page(title_font(r,base,name));}
+
+inline void warm_world(SDL_Renderer& r,const WorldMapAssets& a){
+    // Base, personaje, edificios, agua y el atlas comun de tarjetas/monedas/globos (1 sola hoja 3/8)
+    // mas la hoja de titulos de la isla actual y las fuentes full_ reales (sin cargar bitmap_ sin uso).
+    preload(a.base_tiles);preload(a.isle_base);warm_page(a.cuphead);
+    preload(a.top_tiles);preload(a.ent_pages);preload(a.obs_pages);
+    preload(a.wat_pages);preload(a.isle_pages);
+    warm_page(a.card_bg); // calienta map_ui_common_nat.gu (monedas, tarjetas, globos, iconos y dialogos)
+    const int first=a.world==3?10:a.world==2?5:0;
+    if(!a.card_title_language) warm_page(a.card_title[first]); // calienta map_titles_w<N>_nat.gu
+    warm_page(a.entry_font_pages[0]);
+    warm_title_font(r,a.fonts.tex[BMF_VOGUE_EXTRABOLD],"vogue_extrabold");
+    warm_title_font(r,a.fonts.tex[BMF_MEMPHIS_MEDIUM],"memphis_medium");
+}
+inline void warm_card(const WorldMapAssets& a,uint8_t e){
+    warm_page(a.card_bg); // map_ui_common_nat.gu ya trae selectores, fondos, monedas y ranuras
+    if(map_entry_has_difficulty(e))
+        warm_page(a.card_title[e>=MAP_ENTRY_BARONESS?map_entry_title(e):e-1]);
+}
+template<class Room> inline void warm_room(const Room& room){
+    warm_page(room.bg);warm_page(room.fg);preload(room.cuphead);
+    warm_page(room.glyph_box);warm_page(room.glyph_tail);warm_page(room.glyph_circle);
+}
 
 // One asynchronous read at a time. Leave normal loading available on a miss.
 struct FrontStream{

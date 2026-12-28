@@ -474,15 +474,18 @@ void gu_level(uint8_t id) {
         flower_stage.load();
         break;
     case LEVEL_DICE_GATE:
+        room_tab_preload(3);
         warm_scene("dice_gate_nat",DICE_SPR_ATLAS_PAGES);
         {extern int campaign_map_world(); if(campaign_map_world()==2) warm_page(load_sprite(&renderer,"assets/dice_gate_w2.gu"));} // la ventana, solo al pasar de la isla 2 a la 3
         break;
     case LEVEL_MAUSOLEUM:{
+        room_tab_preload(2);
         Sprite pages[32];
         for(int k=mausoleum_pages(&renderer,false,pages);k--;)warm_page(pages[k]);
         mausoleum_load_audio();
         break;}
     case LEVEL_SHMUP_TUTORIAL:
+        room_tab_preload(4);
         warm_scene("shmup_tut_nat",STUT_ATLAS_PAGES);
         blimp_stage.load_tutorial();
         break;

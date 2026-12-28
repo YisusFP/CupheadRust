@@ -1,6 +1,6 @@
 #pragma once
-// Forest Follies y Treetop Trouble en PSP a escala nativa 3/8 con tablas externas y streaming por zonas (SheetStore).
-// Solo lo incluye platforms/psp/gu_world.cpp.
+// Forest Follies y Treetop Trouble en PSP a escala nativa con zoom (5/16 = 0.3125) con tablas externas
+// y streaming por 64 zonas (decorado + enemigos en SheetStore). Solo lo incluye platforms/psp/gu_world.cpp.
 #include "../../shared/forest_atlas.h"
 #include "../../shared/forest_enemy_atlas.h"
 #include "../../shared/tree_atlas.h"
@@ -113,13 +113,16 @@ struct ForestStage {
         return s && forest_view(s, &v) ? v.cam_x : -86.f;
     }
     static int zone(float x) {
-        const int k = int((x - FOREST_ZONE_FIRST) / FOREST_ZONE_SIZE);
-        return k < 0 ? 0 : k >= FOREST_ZONE_COUNT ? FOREST_ZONE_COUNT - 1 : k;
+        const int k = int((x - RG_ZONE_FIRST) / RG_ZONE_SIZE);
+        return k < 0 ? 0 : k >= RG_ZONE_COUNT ? RG_ZONE_COUNT - 1 : k;
     }
     static void of_zone(SheetList &s, int k) {
-        if (k < 0 || k >= FOREST_ZONE_COUNT) return;
+        if (k < 0 || k >= RG_ZONE_COUNT) return;
+        const uint64_t bit = 1ull << k;
         for (int i = 0; i < FOREST_NAT_PAGES; ++i)
-            if ((FOREST_SHEET_ZONES[i] >> k) & 1u) s.add(art.forest[i]);
+            if (FOREST_SHEET_ZONES[i] & bit) s.add(art.forest[i]);
+        for (int i = 0; i < FOREST_EN_NAT_PAGES; ++i)
+            if (FOREST_EN_SHEET_ZONES[i] & bit) s.add(art.forest_en[i]);
     }
     static void warm(SDL_Texture *t) { Sprite s{}; s.tex = t; warm_page(s); }
 
@@ -131,15 +134,14 @@ struct ForestStage {
         of_zone(s, at);
         of_zone(s, at + 1);
         if (cards) for (const auto &page : art.rg_ui) s.add(page);
-        for (int i = 0; i < FOREST_EN_NAT_PAGES; ++i) s.add(art.forest_en[i]);
         of_zone(s, at + 2);
         of_zone(s, at - 1);
-        for (int k = 3; k < 14; ++k) {
+        for (int k = 3; k < 16; ++k) {
             of_zone(s, at + k);
             if (k == 5) of_zone(s, at - 2);
         }
         for (int k = 0; lost && k < 4; ++k) of_zone(s, k);
-        gu_want_sheets(s.list, s.count, at >= FOREST_ZONE_COUNT - 4);
+        gu_want_sheets(s.list, s.count, at >= 46);
         if (wait) gu_fetch_sheets(true);
     }
 
@@ -209,47 +211,51 @@ struct TreeStage {
         prepare_tree_bounds();
 #endif
     }
-    static float camera(const GameState *s) {
-        TreeView v;
-        return s && tree_view(s, &v) ? v.cam_x : -86.f;
+    static float progress(float x, float y) {
+        return x + (y > 1200.f ? y - 1200.f : 0.f);
     }
-    static int zone(float x) {
-        const int k = int((x - TREE_ZONE_FIRST) / TREE_ZONE_SIZE);
-        return k < 0 ? 0 : k >= TREE_ZONE_COUNT ? TREE_ZONE_COUNT - 1 : k;
+    static float camera_prog(const GameState *s) {
+        TreeView v;
+        return s && tree_view(s, &v) ? progress(v.cam_x, v.cam_y) : -86.f;
+    }
+    static int zone(float p) {
+        const int k = int((p - RG_ZONE_FIRST) / RG_ZONE_SIZE);
+        return k < 0 ? 0 : k >= RG_ZONE_COUNT ? RG_ZONE_COUNT - 1 : k;
     }
     static void of_zone(SheetList &s, int k) {
-        if (k < 0 || k >= TREE_ZONE_COUNT) return;
+        if (k < 0 || k >= RG_ZONE_COUNT) return;
+        const uint64_t bit = 1ull << k;
         for (int i = 0; i < TREE_NAT_PAGES; ++i)
-            if ((TREE_SHEET_ZONES[i] >> k) & 1u) s.add(art.tree[i]);
+            if (TREE_SHEET_ZONES[i] & bit) s.add(art.tree[i]);
+        for (int i = 0; i < TREE_EN_NAT_PAGES; ++i)
+            if (TREE_EN_SHEET_ZONES[i] & bit) s.add(art.tree_en[i]);
     }
     static void warm(SDL_Texture *t) { Sprite s{}; s.tex = t; warm_page(s); }
 
-    void store(float x, bool lost, bool cards, bool wait) {
-        const int at = zone(x), now = at | (lost << 8) | (cards << 9);
+    void store(float p, bool lost, bool cards, bool wait) {
+        const int at = zone(p), now = at | (lost << 8) | (cards << 9);
         if (now == moment) return;
         moment = now;
         SheetList s;
         of_zone(s, at);
         of_zone(s, at + 1);
         if (cards) for (const auto &page : art.rg_ui) s.add(page);
-        for (int i = 0; i < TREE_EN_NAT_PAGES; ++i) s.add(art.tree_en[i]);
         of_zone(s, at + 2);
         of_zone(s, at - 1);
-        for (int k = 3; k < 14; ++k) {
+        for (int k = 3; k < 16; ++k) {
             of_zone(s, at + k);
             if (k == 5) of_zone(s, at - 2);
         }
         for (int k = 0; lost && k < 4; ++k) of_zone(s, k);
-        gu_want_sheets(s.list, s.count, at >= TREE_ZONE_COUNT - 4);
+        gu_want_sheets(s.list, s.count, at >= 46);
         if (wait) gu_fetch_sheets(true);
     }
 
     void opening(const GameState *state) {
         if (!g_tree_tab.orig) return;
         moment = key = -1;
-        const float x = camera(state);
+        const float p = camera_prog(state);
         if (!windows_ready) {
-            // Cargar primero las hojas de las mascaras (d.mat == 1) para compilar tree_window_load.
             SheetList masks;
             for (int i = 0; i < TREE_DECOR_COUNT; ++i)
                 if (TREE_DECOR[i].mat == 1) masks.add(art.tree[tree_nat_orig(TREE_DECOR[i].spr).page]);
@@ -259,9 +265,9 @@ struct TreeStage {
             tree_window_load(art.tree);
             windows_ready = true;
         }
-        store(x, false, true, true);
+        store(p, false, true, true);
         SheetList first;
-        of_zone(first, zone(x));
+        of_zone(first, zone(p));
         for (int i = first.count; i--;) warm(first.list[i]);
         warm_page(art.slime_bg[1]);
         for (auto page : art.cuphead) warm_page(page);
@@ -274,11 +280,12 @@ struct TreeStage {
         if (!g_tree_tab.orig) return;
         TreeView v;
         if (!tree_view(&state, &v)) return;
+        const float p = progress(v.cam_x, v.cam_y);
         const bool cards = state.intro_state != INTRO_STATE_FIGHT || state.fight_time < 2.f || v.cam_x > 16000.f;
-        store(v.cam_x, state.hp <= 0, cards, false);
+        store(p, state.hp <= 0, cards, false);
         gu_fetch_sheets(false);
         if (!spare || state.hp <= 0) return;
-        const float ahead = v.cam_x + (state.x < v.cam_x - 260.f ? -700.f : 900.f);
+        const float ahead = p + (state.x < v.cam_x - 260.f ? -700.f : 900.f);
         const int now = zone(ahead);
         if (now != key) {
             key = now; next = 0; soon.count = 0;

@@ -187,7 +187,9 @@ void worldmap_load_assets(SDL_Renderer *r, WorldMapAssets &assets, bool mugman_p
     assets.card_in = load_sprite(r, "assets/map_ui/card_in.png", SDL_BLENDMODE_BLEND);
     assets.card_tilde = load_sprite(r, "assets/map_ui/card_tilde.png", SDL_BLENDMODE_BLEND);
     assets.card_legal = load_sprite(r, "assets/map_ui/card_legal.png", SDL_BLENDMODE_BLEND);
+#ifndef __PSP__
     assets.card_fader = load_sprite(r, "assets/map_ui/card_fader.png", SDL_BLENDMODE_BLEND);
+#endif
     assets.glyph_circle = load_sprite(r, "assets/map_ui/glyph_circle.png", SDL_BLENDMODE_BLEND);
     for (int i = 0; i < 3; i++)
     {

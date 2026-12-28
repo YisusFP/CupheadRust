@@ -124,9 +124,9 @@ int launch(uint8_t e){
     if(e<sizeof(check)/sizeof(check[0]) && check[e]>=0)record_level_played(i.slot(),check[e]);
     record_isle2_played(i.slot(),map_entry_isle2_level(e));
     record_isle3_played(i.slot(),map_entry_isle3_level(e));
-    i.remember();
     if(levels[e]>=0)audio_play_sfx(*i.audio,art.sfx_card_confirm,.75f);
     iris_close();
+    i.remember();
     if(e==MAP_ENTRY_HOUSE)i.enter(House,kettle_intro_done(i.slot())?2:0);
     else if(map_entry_is_shop(e))i.enter(Shop);
     // MapSceneLoader: la casa del dado de la entrada lleva directo a la isla anterior
@@ -163,6 +163,7 @@ void map_load(){
     live_map_bank();
 #endif
     if(i.scene==Shop){
+        room_tab_preload(1);
         for(int j=0;j<SHOP_SPR_ATLAS_PAGES;j++){
             char path[48];
             snprintf(path,sizeof path,"assets/shop_nat_atlas_%d.gu",j);
@@ -170,12 +171,11 @@ void map_load(){
         }
         shop_scene_open(shop,p.coins,slot_owned_weapons(p),p.owned_charms);
     }else{
-        warm_world(art);
+        warm_world(i.r,art);
         // Verify the rotating sets while the loading screen is still active.
-        // 16 large water pages and 16 small coin pages have separate LRU pools.
-        // Las islas 2 y 3 pintan con ocho y nueve hojas; su agua ya va dentro.
-        // Isla 1 nativa 3/8 usa 4 hojas de agua + 5 entidades + 2 obstaculos = 11 hojas fijas (antes eran 16 solo de agua).
+        // Isla 1 nativa 3/8 usa 4 hojas de agua + 5 entidades + 2 obstaculos + 1 map_ui_common_nat (+ 1 titulos) = 13 hojas fijas.
         const int wanted=art.world!=1?worldmap_isle_pages(art.world):(W1_WAT_PAGES+W1_ENT_PAGES+W1_OBS_ATLAS_PAGES);
+        const int first_title=art.world==3?10:art.world==2?5:0;
         int water=0,coins=0,icons=0;
         for(int pass=0;pass<3;++pass){
             water=coins=icons=0;
@@ -187,6 +187,7 @@ void map_load(){
                 for(auto page:art.isle_pages)water+=protect_map_page(page);
             }
             for(auto page:art.card_coin)coins+=protect_map_page(page);
+            if(!art.card_title_language) protect_map_page(art.card_title[first_title]);
             for(auto page:{art.glyph_box,art.glyph_tail,art.glyph_circle})
                 icons+=protect_map_page(page);
             if(water==wanted && coins==16 && icons==3)break;
@@ -314,6 +315,13 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
     MapInput move={pad.move_x,pad.move_y};
     isle_step(&i.map,&move,step,profile_unlocked_gates(p));
     worldmap_play_step_sfx(a,art,i.map);
+    if(poll_page()){
+        const uint8_t near=worldmap_entry_at(i.map);
+        if(near && map_entry_has_difficulty(near)){
+            const int ti=near>=MAP_ENTRY_BARONESS?map_entry_title(near):near-1;
+            if(ti>=0 && ti<MAP_CARD_TITLES) queue_page(art.card_title[ti],true);
+        }
+    }
     if(i.map.world==2 && i.map.hidden && !(p.npc_flags&NPC_FLAG_W2_SHORTCUT)){
         const auto prev=p;
         p.npc_flags|=NPC_FLAG_W2_SHORTCUT;

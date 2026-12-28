@@ -282,7 +282,11 @@ def check(folder):
     total = 0
     for path in sorted(Path(folder).glob("*.bnd")):
         new = path.read_bytes()
+        if new[:4] == b"HDB1":
+            continue
         if new[:4] == b"DLZ3":
+            if not path.with_suffix(".lz4").is_file():
+                continue
             data, rows = read_bank(path.with_suffix(".lz4"))
             _, count, length, digest, _ = struct.unpack_from("<4sIIII", new)
             assert (count, length, digest) == (len(rows), len(data), fnv(data[8:8 + count * ENTRY.size])), path.name

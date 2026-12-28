@@ -163,8 +163,12 @@ def main():
         count = int(re.search(r'ATLAS_PAGES\s*=\s*(\d+)', header.read_text(encoding="utf8"))[1])
         ext = "qoi" if group.startswith("devil_") or group in ("blimp", "flower") else "png"
         pages.extend(SOURCE / f"{group}_atlas_{i}.{ext}" for i in range(count))
+    from pack_map_ui_native import ALL_PACKED_STEMS as MAP_UI_PACKED
     for folder in ("title_menu", "intro_cutscene", "fonts", "map_ui"):
-        pages.extend((SOURCE / folder).glob("*.png"))
+        if folder == "map_ui":
+            pages.extend(p for p in (SOURCE / folder).glob("*.png") if p.stem not in MAP_UI_PACKED)
+        else:
+            pages.extend((SOURCE / folder).glob("*.png"))
     for prefix in ("rg_ui_", "winscreen_", "death_card_", "map_", "end_atlas", "contract_", "equip_", "shop_", "tutorial_",
                    "house_", "mausoleum_", "dice_gate_", "shmup_"):
         pages.extend(p for p in SOURCE.glob(prefix + "*.png") if not p.name.startswith((
@@ -182,6 +186,8 @@ def main():
     build_isle1_bg_native(OUT)
     from pack_world1_native import build as build_world1_native
     build_world1_native(OUT)
+    from pack_map_ui_native import build as build_map_ui_native
+    build_map_ui_native(OUT)
     from pack_isle1_rooms_native import build as build_isle1_rooms_native
     build_isle1_rooms_native(OUT)
     from pack_isle1_rg_native import build as build_isle1_rg_native
