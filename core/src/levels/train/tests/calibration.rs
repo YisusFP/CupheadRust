@@ -226,7 +226,7 @@ fn a_cannon_ghost_drops_in_like_steam() {
     let mut ys = [0.0; 100];
     for f in 0..500 {
         ghost.step(p, true, DT);
-        ghost.step_shots(p, (-300.0, -200.0), &mut cart, DT);
+        ghost.step_shots(p, (-300.0, -200.0), &mut cart, &mut super::super::fx::Effects::new(), DT);
         if let Some(g) = ghost.ghosts.active().iter().find(|g| g.alive) {
             if spawned == 0 {
                 spawned = f;
@@ -254,7 +254,7 @@ fn the_engine_drives_in_like_steam() {
     let mut f = 5500;
     for (at, x) in [(5530, -954.33), (5600, -440.0), (5690, -423.87)] {
         while f < at {
-            e.step(p, &mut rng, DT);
+            e.step(p, &mut rng, &mut super::super::fx::Effects::new(), DT);
             f += 1;
         }
         // las muestras salen cada 30 cuadros con un desfase de hasta uno

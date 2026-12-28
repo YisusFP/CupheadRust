@@ -1,5 +1,6 @@
 //! `TrainLevelGhostCannons`: el cuarto vagon dispara fantasmas que persiguen; al morir dejan una calavera rosa.
 use super::cart::Cart;
+use super::fx::{Effects, FxKind};
 use super::props;
 use super::*;
 use crate::math::{atan2f, wrap_degrees};
@@ -31,9 +32,11 @@ pub struct Ghost {
     pub x: f32,
     pub y: f32,
     from: f32,
-    /// Direccion en grados (-90 = abajo).
+    /// A donde quiere ir y a donde va de verdad, en grados (-90 = abajo); se dibuja hacia `heading`.
     pub angle: f32,
+    pub heading: f32,
     pub t: f32,
+    pub flash: f32,
     hunt: f32,
 }
 
@@ -44,10 +47,10 @@ impl Slot for Ghost {
 }
 
 impl Ghost {
-    /// Caja girada: centro, y angulo en radianes respecto de apuntar hacia abajo.
+    /// Caja girada (el fantasma va de cabeza): centro, y angulo en radianes respecto de apuntar hacia abajo.
     pub fn body(&self) -> (f32, f32, f32) {
-        let tilt = (self.angle + 90.0) * (core::f32::consts::PI / 180.0);
-        (self.x + 5.0 * sinf(tilt), self.y - 5.0 * cosf(tilt), tilt)
+        let tilt = (self.heading + 90.0) * (core::f32::consts::PI / 180.0);
+        (self.x - 5.0 * sinf(tilt), self.y + 5.0 * cosf(tilt), tilt)
     }
 
     pub fn touches_circle(&self, x: f32, y: f32, r: f32) -> bool {
@@ -80,6 +83,7 @@ impl Ghost {
         let vy = -p.ghost_speed * (1.0 - k) + p.ghost_speed * sinf(rad) * k;
         self.x += vx * dt;
         self.y += vy * dt;
+        self.heading = atan2f(vy, vx) * (180.0 / core::f32::consts::PI);
     }
 }
 
@@ -111,7 +115,9 @@ pub struct Cannons {
     wait: f32,
     /// Segundos para que salga el fantasma ya disparado (< 0 = ninguno).
     pub muzzle: f32,
-    shot: u8,
+    /// Ultimo canon que disparo y hace cuantos segundos (< 0 = ninguno).
+    pub shot: u8,
+    pub since: f32,
 }
 
 impl Cannons {
@@ -124,16 +130,29 @@ impl Cannons {
             wait: -1.0,
             muzzle: -1.0,
             shot: 0,
+            since: -1.0,
         }
     }
 
     pub fn step(&mut self, p: &props::Ghouls, on: bool, dt: f32) {
+        if self.since >= 0.0 {
+            self.since += dt;
+        }
         if self.muzzle >= 0.0 {
             self.muzzle += dt;
             if reached(self.muzzle, MUZZLE) {
                 self.muzzle = -1.0;
                 let (x, y) = ROOTS[self.shot as usize];
-                let g = Ghost { alive: true, hp: p.ghost_hp, x, y, from: y, angle: -90.0, ..Ghost::default() };
+                let g = Ghost {
+                    alive: true,
+                    hp: p.ghost_hp,
+                    x,
+                    y,
+                    from: y,
+                    angle: -90.0,
+                    heading: -90.0,
+                    ..Ghost::default()
+                };
                 self.ghosts.add(g);
             }
         }
@@ -146,7 +165,7 @@ impl Cannons {
         self.wait -= dt;
         if self.wait <= 0.0001 {
             self.wait += p.cannon_delay + 1.0;
-            (self.shot, self.muzzle) = (self.cannon, 0.0);
+            (self.shot, self.muzzle, self.since) = (self.cannon, 0.0, 0.0);
             let next = self.cannon as i8 + self.dir;
             let (next, dir) = match next {
                 3.. => (1, -1),
@@ -158,13 +177,14 @@ impl Cannons {
     }
 
     /// Fantasmas y calaveras que siguen en el aire. `target` es el centro del jugador.
-    pub fn step_shots(&mut self, p: &props::Ghouls, target: (f32, f32), cart: &mut Cart, dt: f32) {
+    pub fn step_shots(&mut self, p: &props::Ghouls, target: (f32, f32), cart: &mut Cart, fx: &mut Effects, dt: f32) {
         for i in 0..self.ghosts.used() {
             let g = &mut self.ghosts[i];
             if !g.alive {
                 continue;
             }
             g.t += dt;
+            g.flash -= dt;
             match g.clip {
                 RISING => {
                     g.y = g.from + (UP_Y - g.from) * (g.t / UP_TIME).min(1.0);
@@ -200,6 +220,9 @@ impl Cannons {
                 s.alive = false;
             } else if s.y < -325.0 || cart.touches(s.x, s.y, SKULL_R) {
                 s.alive = false;
+            }
+            if !s.alive {
+                fx.add(FxKind::SkullDie, s.x, s.y);
             }
         }
         self.ghosts.trim();

@@ -36,7 +36,7 @@
 | --robot | Dr. Kahl's Robot (Isla 3, avion) |
 | --sally | Sally Stageplay (Isla 3) |
 | --mermaid | Cala Maria (Isla 3, avion) |
-| --train | Phantom Express (Isla 3, cajas de colores) |
+| --train | Phantom Express (Isla 3, sprites, efectos y sonido) |
 | --circus | Funfair Fever (Run & Gun 2_1, sprites, efectos y sonido) |
 | --funhouse | Funhouse Frazzle (Run & Gun 2_2, gravedad invertida, sprites en PC) |
 | --mountain | Rugged Ridge (Run & Gun 3_2, sprites, efectos y sonido) |
@@ -3331,3 +3331,71 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `platforms/psp/sally_sheets.h` — generado por `pack_sally.py`: clips, capas de los decorados y dónde está cada tabla en `sally.tab`.
 - `platforms/psp/sally_stage.h` — Sally Stageplay en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
 - `tools/pack_robot_atlas.py` — atlas QOI por fase (lee los SpriteAtlas con UnityPy); genera `shared/robot_atlas.h` y `shared/robot_bg_atlas.h`.
+
+### train
+
+- `core/src/levels/train/mod.rs` — estado, fases, recorrido del tren y enganches con el motor.
+- `core/src/levels/train/cart.rs` — vagón de Cuphead, válvulas y bache.
+- `core/src/levels/train/specter.rs` — fase 1, el fantasma y sus ojos.
+- `core/src/levels/train/pumpkins.rs` — calabazas y bloques rosas.
+- `core/src/levels/train/skeleton.rs` — fase 2, cabeza y manos.
+- `core/src/levels/train/ghouls.rs` — fase 3, los dos ghouls y su rayo.
+- `core/src/levels/train/cannons.rs` — cañones, fantasmas y calaveras.
+- `core/src/levels/train/engine.rs` — fase 4, la locomotora.
+- `core/src/levels/train/falls.rs` — explosiones al caer un jefe y K.O..
+- `core/src/levels/train/fx.rs` — efectos visuales de un solo uso.
+- `core/src/levels/train/hits.rs` — daño, parry y contacto.
+- `core/src/levels/train/pose.rs` — colliders que siguen a la animación.
+- `core/src/levels/train/props.rs` — valores por dificultad.
+- `core/src/levels/train/view.rs` — `TrainView`, lo que se dibuja en un cuadro.
+- `core/src/levels/train/tests/mod.rs` — utilidades de las pruebas.
+- `core/src/levels/train/tests/calibration.rs` — calibración contra Steam.
+- `core/src/levels/train/tests/fights.rs` — peleas completas.
+- `tools/pack_train_atlas.py` — sprites, clips y fondo (las tiras largas se parten en trozos).
+- `shared/render_train.cpp` — fondo, orden de capas e interpolación entre cuadros.
+- `shared/render_train_cars.h` — vagones, pasajeros, locomotora de paso y techos que revientan.
+- `shared/render_train_cast.h` — vagón de Cuphead, jefes, proyectiles y efectos.
+- `shared/render_train_card.h` — tarjeta de derrota: cara y frase del jefe que te paró, y marcas de cada fase.
+- `shared/train_art.h` — elige las hojas del Phantom Express: las de PC o las de PSP.
+- `platforms/pc/train_audio.h` — cuándo suena cada cosa de la pelea, en PC y PSP, medido en las trazas de Steam.
+- `platforms/psp/pack_train.py` — rehace las hojas del Phantom Express para PSP, por momento de la pelea y sin lo que nunca se ve. Escribe `train_*.gu`, `train.tab` y `train_sheets.h`.
+- `platforms/psp/train_sheets.h` — generado por `pack_train.py`: clips, capas del fondo y dónde está cada tabla en `train.tab`.
+- `platforms/psp/train_stage.h` — Phantom Express en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
+- `shared/train_atlas.h` — clips y fotogramas de personajes y proyectiles.
+- `shared/train_bg_atlas.h` — clips, capas y velocidades del escenario.
+- `assets/train_atlas_0.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_1.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_2.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_3.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_4.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_5.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_6.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_7.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_8.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_9.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_10.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_11.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_12.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_13.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_14.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_15.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_16.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_17.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_18.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_19.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_20.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_21.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_22.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_23.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_24.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_25.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_26.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_27.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_28.qoi` — página de personajes y proyectiles.
+- `assets/train_atlas_29.qoi` — página de personajes y proyectiles.
+- `assets/train_bg_atlas_0.qoi` — página de escenario.
+- `assets/train_bg_atlas_1.qoi` — página de escenario.
+- `assets/train_bg_atlas_2.qoi` — página de escenario.
+- `assets/train_bg_atlas_3.qoi` — página de escenario.
+- `assets/train_bg_atlas_4.qoi` — página de escenario.
+- `assets/train_bg_atlas_5.qoi` — página de escenario.

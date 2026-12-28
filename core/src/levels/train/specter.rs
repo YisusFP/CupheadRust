@@ -1,5 +1,6 @@
 //! Fase 1, `TrainLevelBlindSpecter` y sus ojos, que rebotan hacia la izquierda.
 use super::cart::Cart;
+use super::fx::{Effects, FxKind};
 use super::props;
 use super::*;
 
@@ -19,6 +20,8 @@ pub const ATTACK_START: u8 = 2;
 pub const ATTACK_LOOP: u8 = 3;
 pub const ATTACK_END: u8 = 4;
 pub const DEATH: u8 = 5;
+/// Segundos de intro que ya van en el primer cuadro de pelea (235541: norm 0.91).
+pub const INTRO_DONE: f32 = 1.96;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -31,7 +34,7 @@ pub struct Specter {
 }
 
 impl Specter {
-    /// En el primer cuadro de pelea ya lleva 1.96 s de intro (235541: norm 0.91, `idle` en f13).
+    /// `idle` empieza en f13 (235541); lo anterior es `INTRO_DONE`.
     pub fn new(hp: f32) -> Self {
         Specter { hp, clip: INTRO, t: 0.0, wait: 0.0, shots: 0 }
     }
@@ -58,7 +61,8 @@ impl Specter {
         let v = rand_range(rng, 0.0, 1.0);
         let lerp = |(a, b): (f32, f32)| a + (b - a) * v;
         let time_x = rand_range(rng, p.time_x.0, p.time_x.1);
-        eyes.add(Eye::new(root, time_x, lerp(p.time_y), lerp(p.height), p.eye_hp));
+        let flip = self.shots % 2 == 1;
+        eyes.add(Eye { flip, ..Eye::new(root, time_x, lerp(p.time_y), lerp(p.height), p.eye_hp) });
         self.shots += 1;
     }
 
@@ -115,7 +119,9 @@ pub struct Eye {
     /// Donde nacio: a esa altura vuelve cuando no toca el vagon.
     root: (f32, f32),
     base: f32,
-    age: f32,
+    pub age: f32,
+    pub flip: bool,
+    pub flash: f32,
     leg_t: f32,
 }
 
@@ -128,12 +134,19 @@ impl Slot for Eye {
 impl Eye {
     pub fn new(root: (f32, f32), time_x: f32, time_y: f32, top: f32, hp: f32) -> Self {
         let (x, y) = root;
-        Eye { alive: true, leg: 0, hp, x, y, time_x, time_y, top, root, base: y, age: 0.0, leg_t: 0.0 }
+        Eye { alive: true, leg: 0, hp, x, y, time_x, time_y, top, root, base: y, age: 0.0, flip: false, flash: 0.0, leg_t: 0.0 }
+    }
+
+    /// Escala vertical del dibujo: el rebote lo aplasta entre el primer y el segundo cuadro de 24 fps.
+    pub fn squash(&self) -> f32 {
+        let flat = self.leg == 2 && reached(self.leg_t, 2.5) && !reached(self.leg_t, 5.0);
+        if flat { 0.5 } else { 1.0 }
     }
 
     pub fn step(&mut self, cart: &Cart, dt: f32) {
         self.age += dt;
         self.leg_t += dt;
+        self.flash -= dt;
         if self.age >= self.time_x {
             self.alive = false;
             return;
@@ -168,9 +181,13 @@ impl Eye {
     }
 }
 
-pub fn step_eyes(eyes: &mut Pool<Eye, N_EYES>, cart: &Cart, dt: f32) {
+pub fn step_eyes(eyes: &mut Pool<Eye, N_EYES>, cart: &Cart, fx: &mut Effects, dt: f32) {
     for e in eyes.active_mut().iter_mut().filter(|e| e.alive) {
+        let falling = e.leg == 1;
         e.step(cart, dt);
+        if falling && e.leg == 2 {
+            fx.add(FxKind::EyeBounce, e.x, e.y);
+        }
     }
     eyes.trim();
 }

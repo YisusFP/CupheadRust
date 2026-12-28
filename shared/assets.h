@@ -295,6 +295,9 @@ void mermaid_assets_reset(Assets &assets);
 void robot_assets_initial(SDL_Renderer *r, Assets &assets);
 void robot_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void robot_assets_reset(Assets &assets);
+void train_assets_initial(SDL_Renderer *r, Assets &assets);
+void train_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
+void train_assets_reset(Assets &assets);
 // Funfair Fever: por tramos del nivel, segun la camara.
 void circus_assets_initial(SDL_Renderer *r, Assets &assets);
 void circus_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);

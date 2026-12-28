@@ -1,57 +1,163 @@
-// Render provisional (cajas de colores) de Phantom Express (LEVEL_TRAIN) en PC.
-#include "render_isle3_box.h"
+// Phantom Express (LEVEL_TRAIN) en PC y PSP: el fondo que corre y el orden de dibujo (`sortingOrder` de la escena).
+#include "explo_atlas.h"
+#include "render_train_cast.h"
 
-void draw_train_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
+#ifdef __PSP__
+void gu_hold_group(bool on); // platforms/psp/occlusion.h
+#else
+static void gu_hold_group(bool) {}
+#endif
+
+namespace
 {
-    using namespace isle3_box;
-    g_cam_x = state.cam_x + state.shake_x;
-    g_cam_y = state.shake_y;
-    g_cam_zoom = 1.0f;
+// Sigue corriendo tras el K.O., cuando el reloj del nivel ya se paro.
+float level_clock(const GameState &s) { return s.world_time + std::max(0.f, s.win_timer - WIN_KO_LEN); }
 
-    set_color(r, 22, 18, 36);
-    SDL_RenderClear(r);
+// Entre dos cuadros de la simulacion: lo que se mueve se dibuja donde toca a esta altura del cuadro.
+float smooth(TrainView &v, const GameState &s)
+{
+    const float now = level_clock(s);
+    TrainView was;
+    if (!g_prev_game_state || g_render_alpha >= .999f || g_prev_game_state->level_id != s.level_id ||
+        !train_view(g_prev_game_state, &was))
+        return now;
+    const float before = level_clock(*g_prev_game_state);
+    if (now <= before || now - before > .05f) return now;
+    const float k = g_render_alpha;
+    // un salto grande es otra cosa (un hueco que se vuelve a usar): no se mezcla
+    const auto mix = [k](float &value, float old) {
+        if (std::abs(value - old) < 60) value = render_lerp_pos(old, value, k);
+    };
+    mix(v.train_x, was.train_x), mix(v.engine_x, was.engine_x);
+    mix(v.cart_x, was.cart_x), mix(v.cart_y, was.cart_y);
+    for (uint8_t i = 0; i < v.n_pieces && i < was.n_pieces; ++i)
+        if (v.pieces[i].kind == was.pieces[i].kind)
+            mix(v.pieces[i].x, was.pieces[i].x), mix(v.pieces[i].y, was.pieces[i].y);
+    return before + (now - before) * k;
+}
 
+// `ScrollingSprite`: cada capa corre a la izquierda y se repite con su ancho.
+void layer(const isle2::Art &bg, const train_bg::Layer &l)
+{
+    const SpriteAnimDef &clip = bg.clips[l.clip];
+    const float width = float(l.width);
+    const float scroll = l.speed > 0 ? -std::fmod(bg.clock * l.speed, width) : 0.f;
+    const int copies = l.speed > 0 ? int(640.f / width) + 2 : 0;
+    for (int copy = -copies; copy <= copies; ++copy)
+    {
+        const float x = scroll + copy * width;
+        for (int i = 0; i < clip.count; ++i)
+        {
+            const SpriteFrame &f = bg.frames[clip.start + i];
+            if (x + f.ox + f.w < -700.f || x + f.ox > 700.f) continue;
+            bg.at(l.clip, x, 0, 1, (i + .5f) / clip.fps);
+        }
+    }
+}
+
+// Las explosiones del K.O. que suelta el nucleo alrededor del jefe.
+void explosions(SDL_Renderer *r, const GameState &s, const Assets &assets)
+{
+    for (const Vfx &fx : s.vfx)
+    {
+        if (!fx.active || fx.kind != VFX_BOSS_EXPLO) continue;
+        const SpriteAnimDef &anim = EXPLO_ANIMS[BOSS_EXPLO];
+        const SpriteFrame &f = EXPLO_FRAMES[anim.start + pick_anim_frame(anim, fx.anim_time, false)];
+        SDL_Texture *tex = assets.explo[f.page].tex;
+        if (!tex) continue;
+        const float zoom = (fx.variant == 1 ? .55f : 1.f) * g_cam_zoom;
+        const SDL_Rect src{f.x, f.y, f.w, f.h};
+        const SDL_FRect dst{to_screen_fx(fx.x) + f.ox * zoom, to_screen_fy(fx.y) + f.oy * zoom, f.w * zoom,
+                            f.h * zoom};
+        SDL_RenderCopyF(r, tex, &src, &dst);
+    }
+}
+
+// Segundos desde que entro el jefe que revienta los techos; negativo si no toca.
+float roof_time(const train_draw::Cast &c)
+{
+    float t = -1;
+    // solo la primera aparicion del esqueleto sale en x = -14
+    c.each(train_draw::SKULL, [&](const TrainPiece &p) {
+        if (p.state == train_draw::COMING && std::abs(p.vx + 14) < 1) t = p.t;
+    });
+    c.each(train_draw::GHOUL, [&](const TrainPiece &p) {
+        if (p.state == train_draw::G_COMING) t = p.t;
+        else if (p.state == train_draw::G_IDLE) t = p.t + 28.f / 60;
+    });
+    return t;
+}
+}
+
+void draw_train_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
+{
+    isle2::begin(r, s);
     TrainView v = {};
-    if (!train_view(&state, &v)) return;
+    if (!train_view(&s, &v)) return;
+    const float now = smooth(v, s);
+    const float offset = v.train_x - 455.f;
 
-    // Vias y vagon plataforma
-    fill_rect(r, 0.0f, -315.0f, 800.0f, 50.0f, 38, 34, 48);
-    fill_rect(r, v.cart_x, v.cart_y - 25.0f, 128.0f, 16.0f, 118, 126, 148, 240);
-    fill_rect(r, v.cart_x, v.cart_y - 12.0f, 128.0f, 4.0f, 200, 210, 232);
-    if (v.valves_on)
+    isle2::Art art{r, assets.isle2, train_art::clips, train_art::frames, now};
+    art.hit_tint = true;
+    isle2::Art bg{r, assets.isle2_bg, train_bg::clips, train_bg::frames, now};
+#ifdef __PSP__
+    art.parts = train_art::parts, art.first = train_art::first;
+    bg.parts = train_bg::parts, bg.first = train_bg::first;
+#endif
+    const train_draw::Cars cars{art, v, offset};
+    const train_draw::Cast cast{art, v, offset};
+    const bool train = v.stage < 3; // `engineBoss.StartBoss` apaga el tren
+
+    // Background: paisaje, y las vias con lo que va entre ellas. En PSP todo espera hasta tener el tren delante: lo que
+    // tapa no se pinta.
+    gu_hold_group(true);
+    for (const train_bg::Layer &l : train_bg::layers)
+        if (l.order < 0) layer(bg, l);
+    if (train) cars.backs();
+    cast.engine_back();
+    layer(bg, train_bg::layers[9]);
+    cast.skeleton(false);
+    cast.ghouls(false);
+    cast.cannons();
+    cast.engine();
+    layer(bg, train_bg::layers[10]);
+    if (train)
     {
-        fill_circle(r, v.cart_x - 102.0f, v.cart_y + 10.0f, 18.0f, 255, 92, 196);
-        fill_circle(r, v.cart_x + 102.0f, v.cart_y + 10.0f, 18.0f, 255, 92, 196);
+        cars.engine();
+        cars.body(false);
+        cars.riders();
+        cars.body(true);
     }
+    cast.engine_front();
+    cast.handcar();
+    gu_hold_group(false);
 
-    // Locomotora (fase 4)
-    if (v.engine_on)
-    {
-        fill_rect(r, v.engine_x, -20.0f, 210.0f, 200.0f, 74, 82, 102, 225);
-        outline_rect(r, v.engine_x, -20.0f, 210.0f, 200.0f, 182, 200, 232);
-    }
+    // Default y Enemies
+    draw_player_shadow(r, s, assets.cuphead);
+    cast.slap_dust(train_art::SlapFxBack);
+    cast.engine_smoke();
+    cast.specter();
+    cast.ghouls(true);
+    cast.bolts(false);
 
-    const bool fl = v.hit_flash > 0.0f;
-    // Piezas
-    for (uint8_t i = 0; i < v.n_pieces && i < TRAIN_MAX_PIECES; ++i)
-    {
-        const TrainPiece &p = v.pieces[i];
-        uint8_t cr = 160, cg = 224, cb = 196, ca = p.warning ? 115 : 225;
-        if (p.pink) { cr = 255; cg = 92; cb = 196; ca = 240; }
-        else if (p.kind == 1) { cr = 112; cg = 232; cb = 192; }
-        else if (p.kind == 2) { cr = 235; cg = 245; cb = 225; }
-        else if (p.kind == 3) { cr = 238; cg = 132; cb = 44; }
-        else if (p.kind == 5 || p.kind == 6) { cr = 220; cg = 226; cb = 236; }
-        else if (p.kind == 7 || p.kind == 8) { cr = 152; cg = 196; cb = 244; }
-        else if (p.kind == 9) { cr = 128; cg = 224; cb = 248; }
-        else if (p.kind == 11) { cr = 255; cg = 72; cb = 104; }
-        else if (p.kind == 13) { cr = 255; cg = 148; cb = 48; }
-        else if (p.kind == 14) { cr = 244; cg = 96; cb = 72; }
-        if (fl && (p.kind == 1 || p.kind == 5 || p.kind == 7 || p.kind == 11)) { cr = 255; cg = 255; cb = 255; }
-        fill_rect(r, p.x, p.y, std::max(6.0f, p.half_w), std::max(6.0f, p.half_h), cr, cg, cb, ca);
-        outline_rect(r, p.x, p.y, std::max(6.0f, p.half_w), std::max(6.0f, p.half_h), 240, 248, 255, 210);
-    }
+    // Player
+    draw_vfx(r, s, assets, true);
+    draw_player(r, s, assets.cuphead);
 
-    draw_ground_player_and_fx(r, state, assets);
-    draw_bar(r, v.hp, v.max_hp, v.stage, v.hit_flash, 112, 232, 192);
+    // Projectiles
+    cast.skeleton(true);
+    cast.eyes();
+    cast.shots();
+    cast.ghosts();
+    cast.pumpkins();
+    draw_bullets(r, s, assets.cuphead);
+
+    // Effects
+    cast.slap_dust(train_art::SlapFx);
+    cast.bolts(true);
+    cast.cannon_smoke();
+    if (train) cars.explosions(roof_time(cast));
+    cast.effects();
+    draw_vfx(r, s, assets, false);
+    explosions(r, s, assets);
 }

@@ -34,6 +34,9 @@ def devil_priority(filename):
         return 3
     return 4
 
+# Cada uno trae sus hojas de su pack_<jefe>.py.
+BOSSES = "clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "mermaid", "robot", "sally", "train", "circus", "mountain"
+
 def build(out):
     common = ("cuphead_atlas_", "ui_atlas_", "explo_atlas_", "hud_atlas.",
               "weapons_atlas_", "super_fx_atlas_", "hud_hp_extra.", "winscreen_")
@@ -54,15 +57,15 @@ def build(out):
     pack(out, "wally", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "wally_"))  # The plane is in its sheets.
     pack(out, "mermaid", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "mermaid_"))  # Tambien trae el avion.
     pack(out, "robot", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "robot_"))
+    pack(out, "train", common + ("train_",))
     pack(out, "devil", common + ("devil_bg_", "devil_bg2_", "devil_p1_", "devil_p3_", "player_scared_atlas."))
     pack(out, "veggies", common + ("veggies_bg.", "veggies_bg_atlas.", "potato_atlas_",
          "dirt_atlas_", "onion_atlas_", "carrot_atlas_", "radish_atlas_", "end_atlas_", "death_card_extra."))
 
 def pack(out, name, prefixes):
     files = sorted(p for p in out.glob("*.gu") if p.name.startswith(prefixes))
-    if name in ("clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "mermaid", "robot", "sally", "circus", "mountain") and not any(p.name.startswith(name + "_") for p in files):
-        return  # Sin sus hojas (pack_clown.py, pack_baroness.py, pack_grim.py, pack_bee.py, pack_wally.py, pack_pirate.py,
-        # pack_mouse.py, pack_mermaid.py, pack_robot.py, pack_sally.py, pack_circus.py, pack_mountain.py).
+    if name in BOSSES and not any(p.name.startswith(name + "_") for p in files):
+        return  # Sin sus hojas.
     assert 0 < len(files) <= 136
     target = out / (name + ".lz4")
     tmp = target.with_suffix(".tmp")
@@ -73,7 +76,7 @@ def pack(out, name, prefixes):
     def priority(p):
         if name == "devil":
             return devil_priority(p.name)
-        if name in ("clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "mermaid", "robot", "sally", "circus", "mountain"):  # Toda la pelea cabe en RAM; los resultados se leen con tiempo de la tarjeta.
+        if name in BOSSES:  # Toda la pelea cabe en RAM; los resultados se leen con tiempo de la tarjeta.
             return 1 if p.name.startswith("winscreen_") else 0
         if p.name.startswith(("winscreen_", "devil_bg", "devil_p3_atlas_35.", "devil_p1_atlas_51.")):
             return 0

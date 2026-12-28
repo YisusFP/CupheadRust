@@ -2,7 +2,7 @@
 # Uso (Linux o WSL, con g++, cargo y liblz4):
 #   bash tools/psp_ge_sim/run.sh carpeta_psp nivel cuadros cada salida [modo] [fotos]
 # carpeta_psp contiene assets/ como en la Memory Stick. nivel: 0 verduras, 1 Diablo, 2 Goopy, 3 ranas,
-# 4 Cagney, 5 Hilda, 6 bosque, 7 arbol, 12 Beppi, 13 la Baronesa, 14 Djimmi, 15 Wally, 16 Grim, 17 la abeja, 18 Brineybeard, 19 Werner, 20 el Dr. Kahl, 21 Sally (CANDELABRO=1 va por el convento), 22 Cala Maria, 24 Funfair Fever, 26 Rugged Ridge. modo 1 baja la vida del jefe para pasar por todas sus fases.
+# 4 Cagney, 5 Hilda, 6 bosque, 7 arbol, 12 Beppi, 13 la Baronesa, 14 Djimmi, 15 Wally, 16 Grim, 17 la abeja, 18 Brineybeard, 19 Werner, 20 el Dr. Kahl, 21 Sally (CANDELABRO=1 va por el convento), 22 Cala Maria, 23 el Phantom Express, 24 Funfair Fever, 26 Rugged Ridge. modo 1 baja la vida del jefe para pasar por todas sus fases.
 # salida.csv trae pixeles, bloques de textura y rectangulos de un cuadro de cada `cada`.
 # Variables: COMPARA=1 dibuja cada muestra con y sin recorte y cuenta diferencias; EXACTO=1 quita el
 # redondeo a 1/16 de los vertices (sin el, los bordes varian hasta 25/255); SINRECORTE=1; HILDA=1 lista
@@ -67,6 +67,10 @@ pub extern "C" fn sally_debug_step(state: *mut GameState, hurt: f32, cupids: i32
     levels::sally::debug_step(unsafe { &mut *state }, hurt, cupids)
 }
 #[unsafe(no_mangle)]
+pub extern "C" fn train_debug_step(state: *mut GameState, hurt: f32, tail: i32) {
+    levels::train::debug_step(unsafe { &mut *state }, hurt, tail != 0)
+}
+#[unsafe(no_mangle)]
 pub extern "C" fn djimmi_debug_step(state: *mut GameState, hurt: f32) {
     levels::djimmi::debug_step(unsafe { &mut *state }, hurt)
 }
@@ -96,6 +100,19 @@ pub fn debug_step(state: &mut GameState, hurt: f32, cupids: i32) {
     }
     if hurt > 0.0 {
         apply_damage(state, hurt);
+    }
+}
+X
+cat >> "$work/core/src/levels/train/mod.rs" <<'X'
+pub fn debug_step(state: &mut GameState, hurt: f32, tail: bool) {
+    if hurt > 0.0 {
+        apply_damage(state, hurt);
+    }
+    if tail {
+        let mut g = *game(state);
+        let p = g.props();
+        g.engine.parry_tail(&p.engine);
+        *game(state) = g;
     }
 }
 X
@@ -144,7 +161,7 @@ else
 for f in host snd ge gu_backend; do echo "$f.cpp"; done > lista
 fi
 for f in gu_assets gu_world tree_windows; do echo "$f.cpp $PC"; done >> lista
-for f in forest forest_enemies tree_enemies player ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg clown baroness djimmi grim bee wally pirate mouse mermaid robot sally circus circus_actors mountain mountain_actors; do echo "../../shared/render_$f.cpp $PC"; done >> lista
+for f in forest forest_enemies tree_enemies player ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg clown baroness djimmi grim bee wally pirate mouse mermaid robot sally train circus circus_actors mountain mountain_actors; do echo "../../shared/render_$f.cpp $PC"; done >> lista
 for f in circus_fx mountain_fx mountain_fx_actors; do echo "../../shared/$f.cpp $PC"; done >> lista
 for f in $MODULOS; do echo ".isle/$f.cpp $ISLE"; done >> lista
 xargs -P"$(nproc)" -I{} sh -c "set -- {}; g++ $FLAGS -c \$* -o \$(echo \$1 | tr '/.' '__').o" < lista

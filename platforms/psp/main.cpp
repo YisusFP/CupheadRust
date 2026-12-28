@@ -216,10 +216,11 @@ static const Fight fights[]={
     {"Funfair Fever","circus",game_init_circus},
     {"Rugged Ridge","mountain",game_init_mountain},
     {"Sally Stageplay","sally",game_init_sally},
+    {"Phantom Express","train",game_init_train},
 };
 #include "quick_setup.h"
 // Lo que ofrece la practica. Los demas numeros de `fights` los pide la campana (campaign.cpp).
-constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,16,14,21,15,17,18,19,22,20,23};
+constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,16,14,21,15,17,18,19,22,20,23,24};
 constexpr int total=sizeof(listed)/sizeof(*listed), shown=15; // renglones que caben en la pantalla
 static int row_of(int choice){int row=0;while(row<total-1 && listed[row]!=choice)++row;return row;}
 constexpr bool run_gun(int choice){return choice==6 || choice==7 || choice==21 || choice==22;}

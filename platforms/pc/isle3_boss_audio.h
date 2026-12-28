@@ -6,6 +6,7 @@
 #include "mouse_audio.h"
 #include "robot_audio.h"
 #include "sally_audio.h"
+#include "train_audio.h"
 #include <bitset>
 #include <cmath>
 
@@ -55,6 +56,7 @@ struct Memory
     bool dead = false;
     mouse_audio::Heard can_rat;
     sally_audio::Heard actress;
+    train_audio::Heard phantom;
     bool heartCracked = false;
     int cursor[LEVEL_TRAIN - LEVEL_PIRATE + 1][80] = {};
     const Group *groups = nullptr;
@@ -125,40 +127,14 @@ struct Memory
         e.stop |= mask(heard.stop);
     }
 
-    void express(Events &e, const TrainView &a, const TrainView &b)
+    void express(Events &e, const GameState &s)
     {
-        using namespace train;
-        select(train::groups,train::takes);
-        Sample<TrainView> p{a,b};
-        const auto step=[&](int kind,int st){return p.delta(kind,[&](const TrainPiece &x){return x.state==st;})>0;};
-        e.cue(BlindspecterIntro,time<0);
-        e.cue(HandCarValvesSpin,a.valves_on && !b.valves_on);
-        e.cue(BlindspectorAttack,p.added(2));
-        e.cue(BlindspectorEyeBounce,p.delta(2,[](const TrainPiece &x){return x.state>0;})>0);
-        e.cue(PumpkinDie,step(3,1));
-        e.cue(BlindspectorDeath,step(1,5));
-        e.cue(TopExplode,b.between && !a.between && (b.stage==0 || b.stage==2));
-        e.cue(PassengerCarExplode,a.stage!=b.stage && b.stage==1);
-        e.cue(SkeletonUp,step(5,1));
-        e.cue(SkeletonHandOut,step(5,3));
-        e.cue(SkeletonHandSlap,p.delta(6,[](const TrainPiece &x){return !x.warning;})>0);
-        e.cue(SkeletonHandDeath,step(5,4));
-        e.cue(LollipopGhoulIntro,p.added(7));
-        e.cue(LollipopGhoulAttackStart,step(7,2));
-        e.loop(LollipopGhoulAttackLoop,count(b,7,[](const TrainPiece &x){return x.state>=3 && x.state<=5;})>0);
-        e.cue(LollipopGhoulAttackEnd,step(7,6));
-        e.cue(LollipopGhoulDie,step(7,7));
-        e.cue(CannonShoot,p.added(9));
-        e.cue(LollipopCannonGhostDeath,step(9,3));
-        e.cue(EngineCarRageLoop,b.stage==3 && a.stage!=3);
-        e.cue(EngineBossRunStart,b.engine_on && !a.engine_on);
-        e.loop(EngineBossRunLoop,b.engine_on);
-        e.loop(EngineBossFireIdle,b.engine_on);
-        e.cue(EngineBossAttack,p.added(14));
-        e.cue(EngineBossDoor,step(11,2));
-        e.cue(EngineBossDoorShut,step(11,3));
-        e.cue(EngineStep,b.engine_on && (beat(a.clock,b.clock,3,40)||beat(a.clock,b.clock,18,40)));
-        e.cue(EngineBossDie,b.dead && !a.dead && b.engine_on);
+        select(train::groups, train::takes);
+        const auto heard = phantom.tick(s);
+        const auto mask = [](uint64_t bits) { return Mask(static_cast<unsigned long long>(bits)); };
+        e.play |= mask(heard.play);
+        e.loops |= mask(heard.loops);
+        e.stop |= mask(heard.stop);
     }
 
     template<class V, class Read, class Emit>
@@ -185,11 +161,19 @@ struct Memory
             loops.reset();
             can_rat = {};
             actress = {};
+            phantom = {};
         }
         if (level < LEVEL_PIRATE || level > LEVEL_TRAIN || bank.isle3_sound_level != level) return e;
         if (level == LEVEL_MOUSE || level == LEVEL_SALLY) // los fantasmas y el angel se oyen morir despues del K.O.
         {
             if (level == LEVEL_MOUSE) werner(e,s); else stageplay(e,s);
+            loops=e.loops;
+            time=s.world_time;
+            return e;
+        }
+        if (level == LEVEL_TRAIN) // la entrada del fantasma suena antes de la pelea
+        {
+            express(e,s);
             loops=e.loops;
             time=s.world_time;
             return e;
@@ -210,9 +194,6 @@ struct Memory
             break;
         case LEVEL_MERMAID:
             ok = sample<MermaidView>(s,mermaid_view,[&](auto &a,auto &b){cala(e,a,b); won |= b.dead!=0;});
-            break;
-        case LEVEL_TRAIN:
-            ok = sample<TrainView>(s,train_view,[&](auto &a,auto &b){express(e,a,b); won |= b.dead!=0;});
             break;
         }
         if (!ok)

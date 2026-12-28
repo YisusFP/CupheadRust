@@ -2343,3 +2343,38 @@ El historial anterior está en `git log` (casi todo a nombre de Yisus o JesusAlo
 - Estado: sin compilar con build_pc.bat (MSVC) ni jugado.
 - Pendiente: rayos de luz y viñeta, animación de entrada, destellos al romperse ratones, biberones y reglas, luces animadas de purgatorio y final, ajustar tiempos del coche y del llanto. Tras fusionar, correr `tools/pack_sally_atlas.py` en el checkout principal.
 
+
+## 2026-12-26 21:27 · Claude · Phantom Express en PSP y última pulida en PC
+- Pedido de Yisus: «puedes darle la mejor pulida al nivel y empezar a hacer lo grafico para psp y la optimizacion??».
+- Qué (1), PC y PSP, contra las trazas `trace_train_20261221_{234937,235144,235353,235541}`:
+  - Corrige un fallo mío: el esqueleto volvía a asomarse, ya muerto, mientras el tren corría hacia los ghouls.
+  - Un ghoul que muere a medio rayo espera 0,3 s y cae donde estaba su cabeza; el cuello se queda en su vagón y el rayo se apaga en su sitio. Los fuegos y las bombas siguen volando tras el K.O.
+  - Cada cosa parpadea solo con sus golpes (antes, los dos ghouls a la vez), también ojos, calabazas y fantasmas. El corazón encoge al recibirlos y el volante baja de velocidad en la segunda mitad del viaje.
+  - La tarjeta de derrota muestra la cara y la frase del jefe que te paró, con las marcas donde van. En Simple la línea cuenta la locomotora, como el original.
+  - 28 sonidos a tiempo con la traza (`train_audio.h`). Sustituye la parte del tren de `isle3_boss_audio.h`.
+- Qué (2), PSP: el nivel completo en «Práctica» de la edición Dev: cuatro jefes, K.O., resultados, derrota, reintento, sonido y música, con Cuphead y Mugman. Dibuja el mismo `shared/render_train*` de PC sobre hojas propias.
+- Por qué: `TrainLevel*.cs`, `TrainLevelLollipopGhoul.die_cr`, `TrainLevelSkeleton.Die`, `TrainLevel.BossPortrait`/`BossQuote`; `QuoteTrain*` de `LocalizationAsset.asset`.
+- Archivos nuevos: `platforms/psp/{pack_train.py,train_sheets.h,train_stage.h}`, `shared/{train_art,render_train_card}.h`, `platforms/pc/train_audio.h`. Cambios: `core/src/levels/train/*` y sus pruebas; las guardas de `ISLAS_2_3` del tren en `core/src`; `platforms/psp/{Makefile,diagnostic.cpp,ffi_psp.h,fight_audio.cpp,gu_assets.cpp,gu_world.cpp,main.cpp}` y `pack{,_bands,_devil_cache,_sfx}.py`; `platforms/pc/{isle3_boss_audio.h,phase_assets.cpp}`; `shared/{ffi_core.h,render_end.cpp,render_train*}`; `tools/pack_train_atlas.py`; `tools/psp_ge_sim` (nivel 23) y `tools/psp_cache_test`.
+- Decisiones:
+  - 58 hojas a 3/8 (un texel por píxel). El banco (6,7 MB con lo común) entra y sale de la RAM con `sheet_store.h`; `train.tab` (65 KB) solo está en memoria en este nivel.
+  - En PC el paisaje viene en trozos de 1024 px. En PSP cada una de sus once capas es un solo dibujo, de ancho entero en texeles para que case con su copia, y pierde las filas que otra más cercana tapa siempre. Las nubes oscuras y las dos nieblas, que son difusas, van a la mitad.
+  - `gu_hold_group` guarda el paisaje hasta tener el tren delante: lo que tapa no se pinta.
+  - `cues` en `train_stage.h` es una tabla (pieza, estado, clip): qué se ve ahora y qué sigue, sin un `switch` por jefe.
+- Descartado:
+  - Parpadeo multiplicando el color: el shader es `SpriteBlendDynamic/Screen` sobre negro, así que aclara. Se queda el destello azulado común.
+- Verificado:
+  - `psp_ge_sim` nivel 23 con `LIBRE=1527968`, tres dificultades y varias semillas: 0 lecturas de la tarjeta en plena pelea y 0 errores, también con 200 KB menos, con Mugman y con súper. 3,7 pantallas por cuadro de media con Cuphead y 4,6 con Mugman y súper; máximos de 5,4 y 7,2, en las explosiones del esqueleto. Con `EXACTO=1` el recorte da la misma imagen. Sin avisos de ASan ni UBSan.
+  - PPSSPP 1.20.3 con memoria de PSP-1000 (EBOOT Dev con un piloto automático): una pelea entera en Normal con Cuphead y otra en Experto con Mugman y súper, de principio a resultados, más dos derrotas con su tarjeta y dos reintentos. 0 errores de textura; el mayor bloque libre se queda en 926 KB (1,1 MB en total) de principio a fin, también tras los reintentos.
+  - Casual, Dev y Live compilan sin avisos. PC: capturas de las cuatro fases y de la tarjeta. `cargo test --release`: 984 bien y las 7 de siempre, que leen trazas que no tenía aquí.
+- Estado: en `feat/train`, con `main` (c3ccd51) ya unido; falta integrarlo en `main`. Para probar en consola: `ConsolaPSP/prueba-train-20261226/tarjeta` (EBOOT Dev con `ajustes-dev.patch`; sus archivos se copian encima de una instalación Dev que ya tenga los demás). No se tocó `E:\`.
+- Pendiente: probarlo en la PSP-1000 (ni el simulador ni PPSSPP miden el GE ni la tarjeta reales) y oír los niveles de sonido. `build_pc.bat` con MSVC. Con Mugman y súper se descomprimen unas 300 franjas tarde en una pelea, casi todas de las hojas del súper y de Mugman. `cover_isle3.bin` hay que rehacerlo al integrar (`pack_cover.py`). El instalador no conoce estos archivos. Las frases de la tarjeta están en inglés: faltan en `recetas/textos`.
+## 2026-12-23 00:40 · Claude · Pulido visual y de código de Phantom Express en PC
+- Qué: el nivel deja las cajas de colores y usa sprites, animaciones, fondo con paralaje y efectos originales en las cuatro fases, con el tren corriendo entre ellas. Arreglos en el core: tras el K.O. la locomotora se sigue meciendo (`die_cr` nunca se ejecutaba y se quedaba clavada); los fantasmas de los cañones van de cabeza y su collider sigue a la velocidad real (estaba 10 px corrido); explosiones mientras caen el fantasma y el esqueleto.
+- Por qué: petición de Yisus.
+- Archivos: `core/src/levels/train/` (nuevos `falls.rs` y `fx.rs`), `shared/render_train*`, `shared/train*_atlas.h`, `shared/ffi_core.h`, `shared/assets.h`, `platforms/pc/{app_enter,assets,phase_assets}.cpp`, `platforms/pc/isle2_mode.h`, `tools/pack_train_atlas.py`, `tools/unity_extract.py` (ruta por variable de entorno), `MAPA.md`.
+- Decisiones: posiciones, capas y tiempos salen de `scene_level_train`, los prefabs y los `.anim`; giro de los fantasmas, efectos y vapor de la locomotora, contrastados con 235541. Páginas QOI por fase: la siguiente se lee en segundo plano. Los pasajeros son `wax_ghost_*` y el polvo de la bomba `pirate_squidFX_*` en el export. Se quitó la barra de vida provisional.
+- Descartado: el grupo `Foreground` de la escena (niebla y postes): está desactivado y no hay código que lo encienda.
+- Verificado: capturas con SDL por software en las tres dificultades; ASan y UBSan sin errores en el render y la carga; `cargo test` 952 pasan y 7 fallan por trazas ausentes (devil, frogs, slime_gate), ajenas a este nivel. No se probó `build_pc.bat` (MSVC), ni PSP, ni se jugó a mano.
+- Estado: commit en `feat/train`, sin integrar en `main`.
+- Pendiente: audio del nivel; revisión de Yisus jugándolo; al integrar con las otras ramas de Isla 3 habrá choques sencillos en `platforms/pc/{assets,phase_assets}.cpp` y `isle2_mode.h` (cada una agrega sus líneas en el mismo sitio).
+

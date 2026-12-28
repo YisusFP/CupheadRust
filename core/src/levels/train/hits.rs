@@ -1,5 +1,7 @@
 //! Quien recibe las balas, que se parrea y que lastima.
+use super::super::boss::HIT_FLASH_TIME;
 use super::engine::{HEART_R, TAIL_R};
+use super::fx::FxKind;
 use super::pumpkins::BRICK_HALF;
 use super::*;
 
@@ -105,7 +107,7 @@ impl TrainState {
         // el ultimo golpe de la ultima parte vacia la barra (K.O.) aunque sobre un redondeo
         let total = if fell && last { life.hp } else { dmg.min(life.hp - 0.5).max(0.0) };
         life.hit(state, total);
-        state.enemy.hit_flash = super::super::boss::HIT_FLASH_TIME;
+        state.enemy.hit_flash = HIT_FLASH_TIME;
         if fell {
             state.sfx_flags |= SFX_BOSS_EXPLO;
         }
@@ -116,62 +118,34 @@ impl TrainState {
         if self.life.dead || !self.boss_open() {
             return;
         }
+        self.since_hit = 0.0;
         let easy_end = self.props().engine.hp <= 0.0;
         match self.stage {
             SPECTER => {
-                let mut hp = self.specter.hp;
-                if Self::drain(&mut self.life, state, &mut hp, dmg, false) {
+                if Self::drain(&mut self.life, state, &mut self.specter.hp, dmg, false) {
                     self.specter.kill();
-                } else {
-                    self.specter.hp = hp;
                 }
             }
             SKELETON => {
-                if self.skeleton.head().is_none() {
-                    return;
-                }
-                let mut hp = self.skeleton.hp;
-                if Self::drain(&mut self.life, state, &mut hp, dmg, false) {
+                let shown = self.skeleton.head().is_some();
+                if shown && Self::drain(&mut self.life, state, &mut self.skeleton.hp, dmg, false) {
                     self.skeleton.kill();
-                } else {
-                    self.skeleton.hp = hp;
                 }
             }
             GHOULS => {
                 let Some(i) = ghoul.or_else(|| (0..2).find(|&i| self.ghouls.list[i].hp > 0.0)) else { return };
+                self.struck = i as u8;
                 let last = easy_end && self.ghouls.list[1 - i].hp <= 0.0;
-                let mut hp = self.ghouls.list[i].hp;
-                if Self::drain(&mut self.life, state, &mut hp, dmg, last) {
+                if Self::drain(&mut self.life, state, &mut self.ghouls.list[i].hp, dmg, last) {
                     self.ghouls.kill(i);
-                } else {
-                    self.ghouls.list[i].hp = hp;
                 }
             }
             _ => {
-                if !self.engine.on {
-                    return;
-                }
-                let mut hp = self.engine.hp;
-                if Self::drain(&mut self.life, state, &mut hp, dmg, true) {
+                if self.engine.on && Self::drain(&mut self.life, state, &mut self.engine.hp, dmg, true) {
                     self.engine.kill();
-                } else {
-                    self.engine.hp = hp;
                 }
             }
         }
-        if self.life.dead {
-            self.clear_shots();
-        }
-    }
-
-    fn clear_shots(&mut self) {
-        self.eyes.clear();
-        self.pumpkins.list.clear();
-        self.pumpkins.bricks.clear();
-        self.cannons.ghosts.clear();
-        self.cannons.skulls.clear();
-        self.engine.fires.clear();
-        self.engine.drops.clear();
     }
 
     /// Todo lo que lastima y no desaparece al tocar.
@@ -242,6 +216,7 @@ impl TrainState {
         let near = |x: f32, y: f32| brick_area(x, y).touches_circle(px, py, PARRY_RADIUS);
         if let Some(b) = self.pumpkins.bricks.active_mut().iter_mut().find(|b| b.alive && near(b.x, b.y)) {
             b.alive = false;
+            self.fx.add(FxKind::BrickDie, b.x, b.y);
             return Some((b.x, b.y));
         }
         for i in 0..self.pumpkins.list.used() {
@@ -249,6 +224,7 @@ impl TrainState {
             let (x, y) = p.held();
             if p.alive && p.holding && near(x, y) {
                 self.pumpkins.release(i, false);
+                self.fx.add(FxKind::BrickDie, x, y);
                 return Some((x, y));
             }
         }
@@ -256,10 +232,14 @@ impl TrainState {
         let touch = |s: &&mut cannons::Skull| {
             s.alive && Area::circle(s.x, s.y, cannons::SKULL_R).touches_circle(px, py, PARRY_RADIUS)
         };
-        skulls.into_iter().find(touch).map(|s| {
+        let parried = skulls.into_iter().find(touch).map(|s| {
             s.alive = false;
             (s.x, s.y)
-        })
+        });
+        if let Some((x, y)) = parried {
+            self.fx.add(FxKind::SkullDie, x, y);
+        }
+        parried
     }
 }
 
@@ -292,19 +272,22 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
         Target::Ghoul(i) => g.hurt_boss(state, Some(i as usize), dmg),
         Target::Eye(i) => {
             let e = &mut g.eyes[i as usize];
-            e.hp -= dmg;
+            (e.hp, e.flash) = (e.hp - dmg, HIT_FLASH_TIME);
             e.alive &= e.hp > 0.0;
+            if !e.alive {
+                g.fx.add(FxKind::EyeDie, e.x, e.y);
+            }
         }
         Target::Pumpkin(i) => {
             let p = &mut g.pumpkins.list[i as usize];
-            p.hp -= dmg;
+            (p.hp, p.flash) = (p.hp - dmg, HIT_FLASH_TIME);
             if p.alive && !p.dying && p.hp <= 0.0 {
                 g.pumpkins.kill(i as usize);
             }
         }
         Target::Ghost(i) => {
             let f = &mut g.cannons.ghosts[i as usize];
-            f.hp -= dmg;
+            (f.hp, f.flash) = (f.hp - dmg, HIT_FLASH_TIME);
             if f.hurtable() && f.hp <= 0.0 {
                 f.die();
             }

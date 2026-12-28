@@ -4,13 +4,14 @@
 #include "render_grim_card.h"
 #include "render_wally_card.h"
 #include "render_robot_card.h"
+#include "render_train_card.h"
 #include "render_clown_card.h"
 #include "render_djimmi_card.h"
 #include "render_mermaid_card.h"
 #include "render_pirate_card.h"
 #include "render_mouse_card.h"
 #include "rg_death_cards.h"
-#include "render_sally_card.h" 
+#include "render_sally_card.h"
 #include "lang.h"
 #include "render.h"
 #include "render_anim.h"
@@ -844,13 +845,7 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
     else if (state.level_id == LEVEL_MERMAID)
         break_count = mermaid_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_TRAIN)
-    {
-        q1 = "\"Next stop: the afterlife!\"";
-        q2 = "\"All aboard the Phantom Express!\"";
-        breaks[0] = 0.25f; breaks[1] = 0.50f;
-        if (state.difficulty != 0) { breaks[2] = 0.75f; break_count = 3; }
-        else                       { break_count = 2; }
-    }
+        break_count = train_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else
     {
         int mug = (state.enemy.phase == 0) ? DC_MUG_POTATO

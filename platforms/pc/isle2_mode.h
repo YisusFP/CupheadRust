@@ -18,6 +18,7 @@ inline uint8_t isle2_kind(AppMode mode, bool flight)
     case MODE_MOUSE: return LEVEL_MOUSE;
     case MODE_MERMAID: return LEVEL_MERMAID;
     case MODE_ROBOT: return LEVEL_ROBOT;
+    case MODE_TRAIN: return LEVEL_TRAIN;
     case MODE_CUSTOM: return flight ? LEVEL_CUSTOM : 0;
     case MODE_CIRCUS: return LEVEL_CIRCUS;
     case MODE_MOUNTAIN: return LEVEL_MOUNTAIN;

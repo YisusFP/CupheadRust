@@ -85,3 +85,61 @@ fn a_parried_brick_disappears_and_a_dropped_one_moves_the_cart() {
     }
     assert!(moved, "un bloque soltado sobre una valvula mueve el vagon");
 }
+
+/// El tren de la escena esta donde lo necesita el dibujo al empezar cada fase.
+#[test]
+fn train_x_follows_the_stage() {
+    let mut g = TrainState::new(1, &mut 7);
+    assert_eq!(g.train_x(), 455.0);
+    g.stage = SKELETON;
+    assert_eq!(g.train_x(), -960.0);
+    g.stage = SPECTER;
+    (g.between, g.between_t) = (true, TO_SKELETON / 60.0);
+    assert!((g.train_x() + 960.0).abs() < 0.5);
+    g.stage = GHOULS;
+    g.between_t = TO_ENGINE / 60.0;
+    assert!((g.train_x() + 6016.0).abs() < 0.5);
+}
+
+/// 235541: tras el K.O. la locomotora sigue hasta -300 y vuelve; antes se quedaba clavada.
+#[test]
+fn the_engine_keeps_rocking_after_the_knockout() {
+    let mut s = crate::levels::boss::test_state(3);
+    init(&mut s);
+    {
+        let g = game(&mut s);
+        g.stage = ENGINE;
+        g.engine.start();
+        g.engine.x = 153.8;
+        g.life.damage(1e9);
+        g.engine.kill();
+    }
+    let mut xs = [0.0f32; 330];
+    for x in xs.iter_mut() {
+        update(&mut s, 1.0 / 60.0);
+        *x = game(&mut s).engine.x;
+    }
+    // medido cada 48 cuadros desde f7024 (x = 170.6)
+    assert!(xs.iter().any(|x| (x + 300.0).abs() < 2.0));
+    assert!(xs[329] > -150.0, "{}", xs[329]);
+}
+
+/// `TrainLevelSkeleton.Die` corta su ciclo: una vez hundido no vuelve a asomarse mientras corre el tren.
+#[test]
+fn the_skeleton_stays_down_after_the_knockout() {
+    let mut s = arena(3, DIFF_NORMAL);
+    let g = game(&mut s);
+    g.stage = SKELETON;
+    g.skeleton.start();
+    for _ in 0..300 {
+        update(&mut s, DT);
+    }
+    let g = game(&mut s);
+    g.skeleton.hp = 0.0;
+    g.skeleton.kill();
+    while game(&mut s).stage == SKELETON {
+        let clip = game(&mut s).skeleton.clip;
+        assert!(clip == skeleton::DYING || clip == skeleton::HIDDEN, "{clip}");
+        update(&mut s, DT);
+    }
+}

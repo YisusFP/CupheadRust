@@ -592,6 +592,11 @@ void step_level_phase_assets(SDL_Renderer *r, Assets &assets, const GameState &s
         bee_assets_step(r, assets, state);
         return;
     }
+    if (state.level_id == LEVEL_TRAIN)
+    {
+        train_assets_step(r, assets, state);
+        return;
+    }
     if (state.level_id == LEVEL_SALLY)
     {
         sally_assets_step(r, assets, state);
@@ -721,7 +726,7 @@ void reload_retry_assets(SDL_Renderer *r, Assets &assets)
         return;
     }
     if ((g_loaded_level >= LEVEL_CLOWN && g_loaded_level <= LEVEL_GRIM) || g_loaded_level == LEVEL_BEE || g_loaded_level == LEVEL_PIRATE ||
-        g_loaded_level == LEVEL_MOUSE || g_loaded_level == LEVEL_MERMAID || g_loaded_level == LEVEL_SALLY || (g_loaded_level >= LEVEL_CIRCUS && g_loaded_level <= LEVEL_HARBOUR))
+        g_loaded_level == LEVEL_MOUSE || g_loaded_level == LEVEL_MERMAID || g_loaded_level == LEVEL_SALLY || g_loaded_level == LEVEL_TRAIN || (g_loaded_level >= LEVEL_CIRCUS && g_loaded_level <= LEVEL_HARBOUR))
         return;
     if (g_loaded_level == LEVEL_SLIME)
         return;
@@ -781,6 +786,9 @@ Assets load_isle2_assets(SDL_Renderer *r, uint8_t level, bool mugman)
         break;
     case LEVEL_SALLY:
         sally_assets_initial(r, a);
+        break;
+    case LEVEL_TRAIN:
+        train_assets_initial(r, a);
         break;
     case LEVEL_PIRATE:
         pirate_assets_initial(r, a);
@@ -904,6 +912,7 @@ void free_level_assets(Assets &assets)
     mouse_assets_reset(assets);
     mermaid_assets_reset(assets);
     robot_assets_reset(assets);
+    train_assets_reset(assets);
     circus_assets_reset(assets);
     mountain_assets_reset(assets);
     funhouse_assets_reset(assets);
