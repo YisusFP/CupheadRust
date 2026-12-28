@@ -26,23 +26,3 @@ static bool retain_devil_transition(const Assets& a,int phase,bool light=false){
     }
     return false;
 }
-
-// Visit the next phase once. Repeatedly touching complete atlases would
-// outrank the player's visible poses, even when the HD page replaces them.
-static int plannedPhase=-1;
-static unsigned planPage=0;
-static void reset_veggie_plan(){plannedPhase=-1;planPage=0;}
-static void anticipate_veggies(const Assets& a,const GameState& s){
-    const int phase=s.enemy.phase;
-    if(plannedPhase!=phase){plannedPhase=phase;planPage=0;}
-    if(s.intro_state!=INTRO_STATE_FIGHT || phase>=2)return;
-    if(s.enemy.anim_id!=5 && s.enemy.anim_id!=7 &&
-       (s.enemy.max_hp<=0 || s.enemy.hp>s.enemy.max_hp*.40f))return;
-    const bool onion=phase==0 && s.difficulty!=0;
-    const Sprite* next=onion?a.onion:a.carrot;
-    const unsigned total=onion?sizeof(a.onion)/sizeof(*a.onion):sizeof(a.carrot)/sizeof(*a.carrot);
-    while(planPage<total){
-        const Sprite& page=next[planPage++];
-        if(page.tex && page.tex->slot<0 && queue_page(page,true))return;
-    }
-}

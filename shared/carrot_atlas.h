@@ -42,6 +42,7 @@ static const SpriteAnimDef CARROT_ANIMS[CARROT_ANIM_COUNT] = {
     { 125, 10, 24.0f, false }, // CARROT_BOMB_DEATH_B
 };
 
+#ifndef __PSP__
 static const SpriteFrame CARROT_FRAMES[135] = {
     { 1,  447,  690, 442, 676, -224, -676 }, // veggie_carrot_idle_0001
     { 0,  511,    2, 455, 723, -225, -728 }, // veggie_carrot_idle_0004
@@ -179,3 +180,4 @@ static const SpriteFrame CARROT_FRAMES[135] = {
     { 6,  380, 1207, 365, 273, -135, -118 }, // veggie_carrot_bomb_death_b_0009
     { 6,    2, 1207, 376, 282, -145,  -89 }, // veggie_carrot_bomb_death_b_0010
 };
+#endif

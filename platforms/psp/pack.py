@@ -13,7 +13,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parents[1] / "assets"
 OUT = HERE.parents[1] / "builds" / "psp" / "assets"
-GROUPS = ("cuphead ui potato onion carrot dirt explo radish slime_bg frogs frogs_bg "
+GROUPS = ("cuphead ui explo slime_bg frogs frogs_bg "
           "frogs_morph flower flower_puff blimp blimp_extra devil_bg devil_bg2 devil_p1 "
           "devil_p3 weapons super_fx").split()
 SINGLE = ("hud_atlas hud_mm_cards veggies_bg_atlas frogs_slot frogs_slot_flash player_scared_atlas hud_hp_extra "
@@ -68,6 +68,7 @@ def pack_player_hold():
 # Boss-exclusive sheets stored in <boss>.bnd/.lz4 (never loaded outside their stage).
 BOSS_PACKED = {
     "slime": ("slime_nat_atlas_",),
+    "veggies": ("potato_nat_atlas_", "onion_nat_atlas_", "carrot_nat_atlas_", "radish_nat_atlas_", "dirt_nat_atlas_"),
     "clown": ("clown_atlas_", "clown_bg_atlas_"),
     "baroness": ("baroness_atlas_", "baroness_bg_atlas_"),
     "grim": ("grim_atlas_", "grim_bg_atlas_"),

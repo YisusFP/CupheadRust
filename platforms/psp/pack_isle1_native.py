@@ -227,8 +227,11 @@ def build_group(name: str, out: Path) -> int:
     return len(pages)
 
 
+DEFAULT_GROUPS = ["slime", "potato", "onion", "carrot", "radish", "dirt"]
+
+
 def build(out: Path, names: list[str] | None = None) -> None:
-    for name in (names or ["slime"]):
+    for name in (names or DEFAULT_GROUPS):
         build_group(name, out)
 
 
@@ -239,4 +242,4 @@ if __name__ == "__main__":
     paths = [a for a in args if any(c in a for c in ("/", "\\", ":"))]
     if paths:
         out = Path(paths[0])
-    build(out, names or ["slime"])
+    build(out, names or DEFAULT_GROUPS)

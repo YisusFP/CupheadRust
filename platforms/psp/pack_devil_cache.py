@@ -60,8 +60,8 @@ def build(out):
     pack(out, "robot", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "robot_"))
     pack(out, "train", common + ("train_",))
     pack(out, "devil", common + ("devil_bg_", "devil_bg2_", "devil_p1_", "devil_p3_", "player_scared_atlas."))
-    pack(out, "veggies", common + ("veggies_bg.", "veggies_bg_atlas.", "potato_atlas_",
-         "dirt_atlas_", "onion_atlas_", "carrot_atlas_", "radish_atlas_", "end_atlas_", "death_card_extra."))
+    pack(out, "veggies", common + ("veggies_bg.", "veggies_bg_atlas.", "potato_nat_atlas_",
+         "dirt_nat_atlas_", "onion_nat_atlas_", "carrot_nat_atlas_", "radish_nat_atlas_", "end_atlas_", "death_card_extra."))
 
 def pack(out, name, prefixes):
     files = sorted(p for p in out.glob("*.gu") if p.name.startswith(prefixes))
@@ -79,6 +79,12 @@ def pack(out, name, prefixes):
             return devil_priority(p.name)
         if name in BOSSES:  # Toda la pelea cabe en RAM; los resultados se leen con tiempo de la tarjeta.
             return 1 if p.name.startswith("winscreen_") else 0
+        if name in ("veggies", "slime"):
+            if p.name.startswith(("winscreen_", "end_atlas_", "death_card_extra.")):
+                return 2
+            if p.name.startswith(("veggies_bg", "slime_bg", "cuphead_", "weapons_", "super_fx_", "hud_", "explo_", "ui_")):
+                return 0
+            return 1
         if p.name.startswith(("winscreen_", "devil_bg", "devil_p3_atlas_35.", "devil_p1_atlas_51.")):
             return 0
         if p.name.startswith(("weapons_", "super_fx_", "cuphead_", "blimp_", "devil_p3_")):

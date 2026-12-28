@@ -9,7 +9,6 @@ ROOT=Path(__file__).resolve().parents[2]
 NAMES='potato onion carrot slime frogs frogs_morph blimp flower blimp_extra'.split()
 # Ordered by recurring poses, then attacks, then shorter transitions.
 SETS={
-0:[('potato',[0,1]),('onion',[0,1,17]),('carrot',[0,1,7,8]),('onion',[10,12,7]),('potato',[4,5,6]),('carrot',[4,5]),('onion',[4,5,6,18,11,19]),('potato',[2,3]),('carrot',[2,3])],
 3:[('frogs',[5,35]),('frogs_morph',[2,4,7,9]),('frogs',[7,9,12,13,18,37,42,43]),('frogs',[39,40,41,44,45]),('frogs',[11,14]),('frogs_morph',[13,14,18,19]),('frogs_morph',[0,1]),('frogs_morph',[6,8]),('frogs_morph',[3,5]),('frogs',[6,8,10]),('frogs_morph',[10,11])],
 4:[('flower',[1,24]),('flower',range(19,22)),('flower',range(26,30)),('flower',range(13,19)),('flower',range(3,13)),('flower',[0,2]),('flower',[25]),('flower',[22,23])],
 # Hilda: every clip seen while she changes shape. Without them the boss went soft for the whole transition.

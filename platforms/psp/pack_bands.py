@@ -28,7 +28,7 @@ DETAIL_FILE = 12 * PAGE     # isle_detail.h reads the bank into twelve pages
 OPTIONS = (8, 4, 1)
 # Mean share of a page that one sprite needs, from the *_atlas.h rectangles.
 SHARE = {8: .22, 4: .34, 2: .5, 1: .60}
-DETAIL = {"veggies": 0, "frogs": 3, "flower": 4, "blimp": 5}
+DETAIL = {"frogs": 3, "flower": 4, "blimp": 5}
 LEVEL = {"veggies": 0, "devil": 1, "slime": 2, "frogs": 3, "flower": 4, "blimp": 5,
          "forest": 6, "tree": 7, "clown": 12, "baroness": 13, "wally": 15, "grim": 16, "bee": 17, "pirate": 18, "mouse": 19, "robot": 20, "sally": 21,
          "mermaid": 22, "train": 23, "circus": 24, "mountain": 26}
@@ -36,7 +36,7 @@ LEVEL = {"veggies": 0, "devil": 1, "slime": 2, "frogs": 3, "flower": 4, "blimp":
 STREAMED = {"baroness", "grim", "bee", "wally", "pirate", "mouse", "robot", "sally", "mermaid", "train", "circus", "mountain"}
 # Result screens are requested well ahead, while the last explosions play. If a
 # level is short of memory these pages are the first to be left on the card.
-LAST = "winscreen_"
+LAST = ("winscreen_", "end_atlas_", "death_card_extra.")
 WEIGHTS = json.loads((Path(__file__).with_name("page_weights.json")).read_text())
 
 

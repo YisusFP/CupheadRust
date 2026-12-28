@@ -1,6 +1,37 @@
 #include "render_anim.h"
 #ifdef __PSP__
 void forecast_pose(const Sprite*,const SpriteFrame&,unsigned);
+extern const SpriteFrame *veggies_nat_potato_frames();
+extern const SpriteFrame *veggies_nat_onion_frames();
+extern const SpriteFrame *veggies_nat_carrot_frames();
+extern const SpriteFrame *veggies_nat_radish_frames();
+extern const SpriteFrame *veggies_nat_dirt_frames();
+extern const Sprite *veggies_nat_potato_pages();
+extern const Sprite *veggies_nat_onion_pages();
+extern const Sprite *veggies_nat_carrot_pages();
+extern const Sprite *veggies_nat_radish_pages();
+extern const Sprite *veggies_nat_dirt_pages();
+static inline const SpriteFrame *veg_potato_frames() { return veggies_nat_potato_frames(); }
+static inline const SpriteFrame *veg_onion_frames()  { return veggies_nat_onion_frames(); }
+static inline const SpriteFrame *veg_carrot_frames() { return veggies_nat_carrot_frames(); }
+static inline const SpriteFrame *veg_radish_frames() { return veggies_nat_radish_frames(); }
+static inline const SpriteFrame *veg_dirt_frames()   { return veggies_nat_dirt_frames(); }
+static inline const Sprite *veg_potato_pages(const Assets &) { return veggies_nat_potato_pages(); }
+static inline const Sprite *veg_onion_pages(const Assets &)  { return veggies_nat_onion_pages(); }
+static inline const Sprite *veg_carrot_pages(const Assets &) { return veggies_nat_carrot_pages(); }
+static inline const Sprite *veg_radish_pages(const Assets &) { return veggies_nat_radish_pages(); }
+static inline const Sprite *veg_dirt_pages(const Assets &)   { return veggies_nat_dirt_pages(); }
+#else
+static inline const SpriteFrame *veg_potato_frames() { return POTATO_FRAMES; }
+static inline const SpriteFrame *veg_onion_frames()  { return ONION_FRAMES; }
+static inline const SpriteFrame *veg_carrot_frames() { return CARROT_FRAMES; }
+static inline const SpriteFrame *veg_radish_frames() { return RADISH_FRAMES; }
+static inline const SpriteFrame *veg_dirt_frames()   { return DIRT_FRAMES; }
+static inline const Sprite *veg_potato_pages(const Assets &a) { return a.potato; }
+static inline const Sprite *veg_onion_pages(const Assets &a)  { return a.onion; }
+static inline const Sprite *veg_carrot_pages(const Assets &a) { return a.carrot; }
+static inline const Sprite *veg_radish_pages(const Assets &a) { return a.radish; }
+static inline const Sprite *veg_dirt_pages(const Assets &a)   { return a.dirt; }
 #endif
 
 #include "veggies_kf.h"
@@ -48,12 +79,15 @@ static void draw_onion_streams(SDL_Renderer *r, const Enemy &e, const Assets &as
     if (aid < 0)
         return;
 
+    const SpriteFrame *oframes = veg_onion_frames();
+    if (!oframes)
+        return;
     const SpriteAnimDef &sa = ONION_ANIMS[aid];
-    const SpriteFrame &f = ONION_FRAMES[sa.start + pick_anim_frame(sa, st, false)];
+    const SpriteFrame &f = oframes[sa.start + pick_anim_frame(sa, st, false)];
     // Veggies_Onion.prefab: raiz (0,-115) + Roots (0,160) + RightRoot (17.1, 17.6)
     // / LeftRoot (-63.9, 21.8) -> ojos exactos en mundo (17.1, 62.6) y (-63.9, 66.8)
-    draw_sprite_frame(r, assets.onion, f, to_screen_fx(17.1f), to_screen_fy(62.6f), false, false);
-    draw_sprite_frame(r, assets.onion, f, to_screen_fx(-63.9f), to_screen_fy(66.8f), true, false);
+    draw_sprite_frame(r, veg_onion_pages(assets), f, to_screen_fx(17.1f), to_screen_fy(62.6f), false, false);
+    draw_sprite_frame(r, veg_onion_pages(assets), f, to_screen_fx(-63.9f), to_screen_fy(66.8f), true, false);
 }
 
 // anim_level_veggies_carrot_in.anim: curvas de sprites 'Dirt_Front' (29 claves) y 'Dirt'
@@ -104,6 +138,12 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
     // La Papa emerge en potatoStart_cr (t=1.0s), junto con Cuphead y el locutor
     if (!e.alive || (state.intro_state == INTRO_STATE_BATTLE && state.intro_timer < INTRO_POTATO_SPAWN))
         return;
+    const SpriteFrame *pframes = veg_potato_frames();
+    const SpriteFrame *oframes = veg_onion_frames();
+    const SpriteFrame *cframes = veg_carrot_frames();
+    const SpriteFrame *dtframes = veg_dirt_frames();
+    if (!pframes || !oframes || !cframes || !dtframes)
+        return;
 
     float base_x = to_screen_fx(e.phase == 0 ? 245.0f : (e.phase == 1 ? 18.67f : 0.0f));
     float base_y = to_screen_fy(e.phase == 0 ? -258.8f : (e.phase == 1 ? -282.0f : -212.3f));
@@ -116,13 +156,13 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
         float dy = to_screen_fy(-181.0f);
         int back = carrot_in_dirt_index(e.anim_time, false);
         if (back >= 0)
-            draw_sprite_frame(r, assets.carrot, CARROT_FRAMES[CARROT_ANIMS[CARROT_DIRT_BACK].start + back], dx, dy, false, false);
+            draw_sprite_frame(r, veg_carrot_pages(assets), cframes[CARROT_ANIMS[CARROT_DIRT_BACK].start + back], dx, dy, false, false);
         // anim_level_veggies_carrot_in: sprite nulo hasta 0.9167s y luego intro_0001..0025 a 24 fps
         const int in_f = veggies_kf_frame(CARROT_KF_IN, e.anim_time);
         if (in_f >= 0)
-            draw_sprite_frame(r, assets.carrot, CARROT_FRAMES[in_f], base_x, base_y, false, e.hit_flash > 0.083f);
+            draw_sprite_frame(r, veg_carrot_pages(assets), cframes[in_f], base_x, base_y, false, e.hit_flash > 0.083f);
         int front = carrot_in_dirt_index(e.anim_time, true);
-        draw_sprite_frame(r, assets.carrot, CARROT_FRAMES[CARROT_ANIMS[CARROT_DIRT_SHAKE].start + front], dx, dy, false, false);
+        draw_sprite_frame(r, veg_carrot_pages(assets), cframes[CARROT_ANIMS[CARROT_DIRT_SHAKE].start + front], dx, dy, false, false);
         return;
     }
 
@@ -130,8 +170,8 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
     float dirt_x = (e.phase == 0) ? to_screen_fx(245.0f) : (e.phase == 1) ? to_screen_fx(-170.0f) : to_screen_fx(0.0f);
     float dirt_y = (e.phase == 0) ? to_screen_fy(-90.0f) : (e.phase == 1) ? to_screen_fy(-103.0f) : to_screen_fy(-181.0f);
     const SpriteAnimDef *danims = (e.phase < 2) ? DIRT_ANIMS : CARROT_ANIMS;
-    const SpriteFrame *dframes = (e.phase < 2) ? DIRT_FRAMES : CARROT_FRAMES;
-    const Sprite *dpages = (e.phase < 2) ? assets.dirt : assets.carrot;
+    const SpriteFrame *dframes = (e.phase < 2) ? dtframes : cframes;
+    const Sprite *dpages = (e.phase < 2) ? veg_dirt_pages(assets) : veg_carrot_pages(assets);
     int id_shake = (e.phase < 2) ? (int)DIRT_SHAKE : (int)CARROT_DIRT_SHAKE;
     int id_front = (e.phase < 2) ? (int)DIRT_FRONT : (int)CARROT_DIRT_FRONT;
     int id_back = (e.phase < 2) ? (int)DIRT_BACK : (int)CARROT_DIRT_BACK;
@@ -218,8 +258,8 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
     const int kf_frame = pose_at(e.anim_time);
     if (kf_frame >= 0)
     {
-        const SpriteFrame *kfr = (e.phase == 0) ? POTATO_FRAMES : (e.phase == 1) ? ONION_FRAMES : CARROT_FRAMES;
-        const Sprite *kpg = (e.phase == 0) ? assets.potato : (e.phase == 1) ? assets.onion : assets.carrot;
+        const SpriteFrame *kfr = (e.phase == 0) ? pframes : (e.phase == 1) ? oframes : cframes;
+        const Sprite *kpg = (e.phase == 0) ? veg_potato_pages(assets) : (e.phase == 1) ? veg_onion_pages(assets) : veg_carrot_pages(assets);
 #ifdef __PSP__
         for (int i=1; i<=2; ++i) {
             const int next=pose_at(e.anim_time+i/24.f);
@@ -238,8 +278,8 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
         if (e.phase == 0)
         {
             anims = POTATO_ANIMS;
-            frames = POTATO_FRAMES;
-            pages = assets.potato;
+            frames = pframes;
+            pages = veg_potato_pages(assets);
             if (e.anim_id == 5 && e.anim_time >= 1.875f)
             {
                 aid = POTATO_LEAVE;
@@ -255,8 +295,8 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
         else if (e.phase == 1)
         {
             anims = ONION_ANIMS;
-            frames = ONION_FRAMES;
-            pages = assets.onion;
+            frames = oframes;
+            pages = veg_onion_pages(assets);
             if (e.anim_id == 1) aid = ONION_CRY;
             else if (e.anim_id == 2) aid = ONION_CRY_BREAK;
             else if (e.anim_id == 4)
@@ -277,8 +317,8 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
         else
         {
             anims = CARROT_ANIMS;
-            frames = CARROT_FRAMES;
-            pages = assets.carrot;
+            frames = cframes;
+            pages = veg_carrot_pages(assets);
             if (e.anim_id == 1) aid = CARROT_SHOOT;
             else if (e.anim_id == 3) aid = CARROT_ATTACK_START;
             else if (e.anim_id == 6) aid = CARROT_ATTACK_END;
@@ -304,7 +344,7 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
     {
         // anim_level_veggies_carrot_hypno_effect_a: 18 sprites a 24 fps, OnEffectComplete @0.7083s
         const int sf = veggies_kf_frame(CARROT_KF_SPARK, CARROT_SPARK_LEN - state.veggies.carrot_spark_timer);
-        draw_sprite_frame(r, assets.carrot, CARROT_FRAMES[sf], to_screen_fx(-9.0f), to_screen_fy(280.3f), false, false);
+        draw_sprite_frame(r, veg_carrot_pages(assets), cframes[sf], to_screen_fx(-9.0f), to_screen_fy(280.3f), false, false);
     }
 
     if (dirt_alpha > 0)
@@ -338,7 +378,7 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
         else if (e.anim_id == 4)
             arm_kf = veggies_kf_frame(ONION_KF_ARMS_IN, e.anim_time);
         if (arm_kf >= 0)
-            draw_sprite_frame(r, assets.onion, ONION_FRAMES[arm_kf], base_x, base_y, false, e.hit_flash > 0.083f);
+            draw_sprite_frame(r, veg_onion_pages(assets), oframes[arm_kf], base_x, base_y, false, e.hit_flash > 0.083f);
     }
 
     // Los chorros van en la capa Map (orden 4) del original, por encima del jefe y de la tierra
@@ -347,10 +387,13 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
 
 void draw_bg_carrots(SDL_Renderer *r, const GameState &state, const Assets &assets)
 {
+    const SpriteFrame *cframes = veg_carrot_frames();
+    if (!cframes)
+        return;
     const SpriteAnimDef &anim = CARROT_ANIMS[CARROT_BG];
     int fidx = anim.start + pick_anim_frame(anim, state.world_time, false);
-    const SpriteFrame &f = CARROT_FRAMES[fidx];
-    SDL_Texture *tex = assets.carrot[f.page].tex;
+    const SpriteFrame &f = cframes[fidx];
+    SDL_Texture *tex = veg_carrot_pages(assets)[f.page].tex;
     if (!tex)
         return;
     SDL_Rect src = {f.x, f.y, f.w, f.h};
@@ -367,13 +410,14 @@ void draw_bg_carrots(SDL_Renderer *r, const GameState &state, const Assets &asse
 void draw_radish(SDL_Renderer *r, const GameState &state, const Assets &assets)
 {
     const Radish &rad = state.veggies.radish;
-    if (!rad.active)
+    const SpriteFrame *rframes = veg_radish_frames();
+    if (!rad.active || !rframes)
         return;
     int aid = (rad.anim_id == 0) ? RADISH_INTRO : (rad.anim_id == 1) ? RADISH_MOVE : RADISH_DEATH;
     const SpriteAnimDef &anim = RADISH_ANIMS[aid];
     int fidx = anim.start + pick_anim_frame(anim, rad.anim_time, false);
-    const SpriteFrame &f = RADISH_FRAMES[fidx];
-    SDL_Texture *tex = assets.radish[f.page].tex;
+    const SpriteFrame &f = rframes[fidx];
+    SDL_Texture *tex = veg_radish_pages(assets)[f.page].tex;
     if (!tex)
         return;
     float sx = to_screen_fx(rad.x);
@@ -392,6 +436,11 @@ void draw_radish(SDL_Renderer *r, const GameState &state, const Assets &assets)
 
 void draw_enemy_bullet(SDL_Renderer *r, const GameState &state, const Assets &assets)
 {
+    const SpriteFrame *pframes = veg_potato_frames();
+    const SpriteFrame *oframes = veg_onion_frames();
+    const SpriteFrame *cframes = veg_carrot_frames();
+    if (!pframes || !oframes || !cframes)
+        return;
     for (int i = 0; i < MAX_ENEMY_BULLETS; i++)
     {
         const EnemyBullet &eb = state.enemy_Bullets[i];
@@ -403,17 +452,17 @@ void draw_enemy_bullet(SDL_Renderer *r, const GameState &state, const Assets &as
         int aid;
         if (eb.kind == 0)
         {
-            anims = POTATO_ANIMS; frames = POTATO_FRAMES; pages = assets.potato;
+            anims = POTATO_ANIMS; frames = pframes; pages = veg_potato_pages(assets);
             aid = eb.parryable ? POTATO_PINK : POTATO_SHOT;
         }
         else if (eb.kind == 1)
         {
-            anims = ONION_ANIMS; frames = ONION_FRAMES; pages = assets.onion;
+            anims = ONION_ANIMS; frames = oframes; pages = veg_onion_pages(assets);
             aid = eb.parryable ? ONION_PINK : ONION_TEAR;
         }
         else
         {
-            anims = CARROT_ANIMS; frames = CARROT_FRAMES; pages = assets.carrot;
+            anims = CARROT_ANIMS; frames = cframes; pages = veg_carrot_pages(assets);
             aid = CARROT_RING;
         }
         if (eb.kind == 2 || eb.kind == 4)
@@ -421,15 +470,15 @@ void draw_enemy_bullet(SDL_Renderer *r, const GameState &state, const Assets &as
             // projectile_in (6 sprites a 24 fps en bucle) y Dead_A / Dead_B: la variante la elige el
             // core al azar (RandomizeVariant) y la guarda en hp (0 = A, 1 = B)
             const VeggiesKf &bk = (eb.kind == 2) ? CARROT_KF_BOMB : (eb.hp >= 0.5f) ? CARROT_KF_BOMB_DEATH_B : CARROT_KF_BOMB_DEATH_A;
-            const SpriteFrame &bf = CARROT_FRAMES[veggies_kf_frame(bk, eb.anim_time)];
+            const SpriteFrame &bf = cframes[veggies_kf_frame(bk, eb.anim_time)];
             const float scale = 1.0f + 0.01f * eb.scale_pct;
             if (eb.kind == 2)
             {
                 double angle = (double)(std::atan2(-eb.vy, eb.vx) * (180.0f / 3.14159265f) - 90.0f);
-                draw_rotated_sprite_frame(r, assets.carrot, bf, to_screen_fx(eb.x), to_screen_fy(eb.y), angle, false, scale);
+                draw_rotated_sprite_frame(r, veg_carrot_pages(assets), bf, to_screen_fx(eb.x), to_screen_fy(eb.y), angle, false, scale);
             }
             else
-                draw_rotated_sprite_frame(r, assets.carrot, bf, to_screen_fx(eb.x), to_screen_fy(eb.y), 0.0, false, scale);
+                draw_rotated_sprite_frame(r, veg_carrot_pages(assets), bf, to_screen_fx(eb.x), to_screen_fy(eb.y), 0.0, false, scale);
             continue;
         }
         if (eb.kind == 1)
@@ -437,7 +486,7 @@ void draw_enemy_bullet(SDL_Renderer *r, const GameState &state, const Assets &as
             // anim_level_veggies_onion_tear_projectile_a (12 fps, loop) / _pink (12 fps, LoopTime=0:
             // se queda en tear_drop_pink_0003, como en las trazas de Steam)
             const int tf = veggies_kf_frame(eb.parryable ? ONION_KF_PINK : ONION_KF_TEAR, eb.anim_time);
-            draw_sprite_frame(r, assets.onion, ONION_FRAMES[tf], to_screen_fx(eb.x), to_screen_fy(eb.y), false, false);
+            draw_sprite_frame(r, veg_onion_pages(assets), oframes[tf], to_screen_fx(eb.x), to_screen_fy(eb.y), false, false);
             continue;
         }
         const SpriteAnimDef &anim = anims[aid];
@@ -509,21 +558,39 @@ void draw_vfx(SDL_Renderer *r, const GameState &state, const Assets &assets, boo
             draw_atlas_vfx(r, assets.cuphead, CUPHEAD_ANIMS, CUPHEAD_FRAMES, aid, v.anim_time * 0.5f, sx, sy);
         }
         else if (v.kind == VFX_POTATO_SPIT)
-            draw_atlas_vfx(r, assets.potato, POTATO_ANIMS, POTATO_FRAMES, POTATO_SPIT_FX, v.anim_time, sx, sy);
+        {
+            if (const SpriteFrame *pf = veg_potato_frames())
+                draw_atlas_vfx(r, veg_potato_pages(assets), POTATO_ANIMS, pf, POTATO_SPIT_FX, v.anim_time, sx, sy);
+        }
         else if (v.kind == VFX_POTATO_SHOT_DIE)
-            draw_atlas_vfx(r, assets.potato, POTATO_ANIMS, POTATO_FRAMES, POTATO_SHOT_DIE, v.anim_time, sx, sy);
+        {
+            if (const SpriteFrame *pf = veg_potato_frames())
+                draw_atlas_vfx(r, veg_potato_pages(assets), POTATO_ANIMS, pf, POTATO_SHOT_DIE, v.anim_time, sx, sy);
+        }
         else if (v.kind == VFX_POTATO_PINK_DIE)
-            draw_atlas_vfx(r, assets.potato, POTATO_ANIMS, POTATO_FRAMES, POTATO_PINK_DIE, v.anim_time, sx, sy);
+        {
+            if (const SpriteFrame *pf = veg_potato_frames())
+                draw_atlas_vfx(r, veg_potato_pages(assets), POTATO_ANIMS, pf, POTATO_PINK_DIE, v.anim_time, sx, sy);
+        }
         else if (v.kind == VFX_ONION_TEAR_DIE)
         {
             // Siempre Death_A (A -> Death_A en el Animator); Die() voltea al azar con scale.x = +-1
-            const int tf = veggies_kf_frame(ONION_KF_TEAR_DIE, v.anim_time);
-            draw_sprite_frame(r, assets.onion, ONION_FRAMES[tf], sx, sy, v.facing < 0, false);
+            if (const SpriteFrame *of = veg_onion_frames())
+            {
+                const int tf = veggies_kf_frame(ONION_KF_TEAR_DIE, v.anim_time);
+                draw_sprite_frame(r, veg_onion_pages(assets), of[tf], sx, sy, v.facing < 0, false);
+            }
         }
         else if (v.kind == VFX_ONION_PINK_DIE)
-            draw_atlas_vfx(r, assets.onion, ONION_ANIMS, ONION_FRAMES, ONION_PINK_DIE, v.anim_time, sx, sy, v.facing < 0);
+        {
+            if (const SpriteFrame *of = veg_onion_frames())
+                draw_atlas_vfx(r, veg_onion_pages(assets), ONION_ANIMS, of, ONION_PINK_DIE, v.anim_time, sx, sy, v.facing < 0);
+        }
         else if (v.kind == VFX_CARROT_RING_DIE)
-            draw_atlas_vfx(r, assets.carrot, CARROT_ANIMS, CARROT_FRAMES, CARROT_RING_DIE, v.anim_time, sx, sy);
+        {
+            if (const SpriteFrame *cf = veg_carrot_frames())
+                draw_atlas_vfx(r, veg_carrot_pages(assets), CARROT_ANIMS, cf, CARROT_RING_DIE, v.anim_time, sx, sy);
+        }
         else if (v.kind == VFX_DEVIL_BOUNCE || v.kind == VFX_DEVIL_BOUNCE_PINK)
         {
             int daid = (v.kind == VFX_DEVIL_BOUNCE_PINK) ? DEVIL_FLAME_BOUNCE_PINK : DEVIL_FLAME_BOUNCE;
@@ -561,12 +628,18 @@ void draw_vfx(SDL_Renderer *r, const GameState &state, const Assets &assets, boo
             }
         }
         else if (v.kind == VFX_RADISH_POOF)
-            draw_atlas_vfx(r, assets.radish, RADISH_ANIMS, RADISH_FRAMES, RADISH_POOF, v.anim_time, sx, sy);
+        {
+            if (const SpriteFrame *rf = veg_radish_frames())
+                draw_atlas_vfx(r, veg_radish_pages(assets), RADISH_ANIMS, rf, RADISH_POOF, v.anim_time, sx, sy);
+        }
         else if (v.kind == VFX_RADISH_BIT)
         {
+            const SpriteFrame *rf = veg_radish_frames();
+            if (!rf)
+                continue;
             const SpriteAnimDef &anim = RADISH_ANIMS[RADISH_BIT_A + (v.variant & 3)];
-            const SpriteFrame &f = RADISH_FRAMES[anim.start + pick_anim_frame(anim, v.anim_time, false)];
-            SDL_Texture *tex = assets.radish[f.page].tex;
+            const SpriteFrame &f = rf[anim.start + pick_anim_frame(anim, v.anim_time, false)];
+            SDL_Texture *tex = veg_radish_pages(assets)[f.page].tex;
             if (!tex)
                 continue;
             SDL_Rect src = {f.x, f.y, f.w, f.h};

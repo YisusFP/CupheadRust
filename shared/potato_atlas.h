@@ -30,6 +30,7 @@ static const SpriteAnimDef POTATO_ANIMS[POTATO_ANIM_COUNT] = {
     {  86,  5, 24.0f, false }, // POTATO_PINK_DIE
 };
 
+#ifndef __PSP__
 static const SpriteFrame POTATO_FRAMES[91] = {
     { 2,    2,    2, 642, 510, -187, -510 }, // veggie_potato_idle_0001
     { 2,    2,  514, 616, 506, -159, -506 }, // veggie_potato_idle_0002
@@ -123,3 +124,4 @@ static const SpriteFrame POTATO_FRAMES[91] = {
     { 4,  881, 1235, 221, 226, -111, -113 }, // veggie_potato_shot_pink_death_0004
     { 4,  630, 1235, 249, 239, -125, -120 }, // veggie_potato_shot_pink_death_0005
 };
+#endif

@@ -50,6 +50,7 @@ static const SpriteAnimDef ONION_ANIMS[ONION_ANIM_COUNT] = {
     { 174,  7, 12.0f, false }, // ONION_ARMS_BASHFUL
 };
 
+#ifndef __PSP__
 static const SpriteFrame ONION_FRAMES[181] = {
     { 0,  948, 1249, 472, 587, -249, -587 }, // veggie_onion_idle_0001
     { 1, 1438, 1158, 475, 565, -249, -565 }, // veggie_onion_idle_0003
@@ -233,3 +234,4 @@ static const SpriteFrame ONION_FRAMES[181] = {
     { 8, 1544,    2, 461, 182, -204, -221 }, // arms_veggie_onion_bashful_0006
     { 8,  911,    2, 449, 204, -183, -264 }, // arms_veggie_onion_bashful_0007
 };
+#endif

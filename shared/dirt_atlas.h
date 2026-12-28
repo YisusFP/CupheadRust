@@ -17,6 +17,7 @@ static const SpriteAnimDef DIRT_ANIMS[DIRT_ANIM_COUNT] = {
     { 18, 11, 24.0f, false }, // DIRT_BACK
 };
 
+#ifndef __PSP__
 static const SpriteFrame DIRT_FRAMES[29] = {
     { 0, 1569,   2, 411, 500,  -24, -282 }, // veggie_potato_ground_burst_front_0001
     { 1, 1067,   2, 530, 182,  -99,   35 }, // veggie_potato_ground_burst_front_0002
@@ -48,3 +49,4 @@ static const SpriteFrame DIRT_FRAMES[29] = {
     { 0,   2, 1756, 559, 163, -115,   30 }, // veggie_potato_ground_burst_back_0017
     { 0, 776, 572, 728, 148, -287,   37 }, // veggie_potato_ground_burst_back_0018
 };
+#endif

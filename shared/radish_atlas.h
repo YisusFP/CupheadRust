@@ -27,6 +27,7 @@ static const SpriteAnimDef RADISH_ANIMS[RADISH_ANIM_COUNT] = {
     { 67,  8, 24.0f, true  }, // RADISH_BIT_D
 };
 
+#ifndef __PSP__
 static const SpriteFrame RADISH_FRAMES[75] = {
     { 0, 392, 521,  58,  54,  226,   54 }, // radish_intro_0001
     { 0, 495, 1750, 135, 239,  170, -146 }, // radish_intro_0004
@@ -104,3 +105,4 @@ static const SpriteFrame RADISH_FRAMES[75] = {
     { 0, 1058, 561,  95,  92,  -48,  -45 }, // d_radish_bits_0007
     { 0, 295, 521,  95,  75,  -47,  -31 }, // d_radish_bits_0008
 };
+#endif

@@ -289,17 +289,6 @@ void gu_devil_retry(){
     warm_page(art.hud);
     scenes.intro();
 }
-void gu_veggies_retry(){
-    reset_veggie_plan();
-    for(auto page:art.carrot)deprioritize_page(page);
-    for(auto page:art.onion)deprioritize_page(page);
-    warm_page(art.veggies_bg);
-    for(auto page:art.potato)warm_page(page);
-    for(auto page:art.dirt)warm_page(page);
-    for(auto page:art.ui)warm_page(page);
-    for(auto page:art.cuphead)warm_page(page);
-    warm_page(art.hud);
-}
 void warm_isle_pose(SDL_Texture*,SDL_Rect);
 static void warm_pose(const Sprite* pages,const SpriteFrame& f){
     warm_isle_pose(pages[f.page].tex,{f.x,f.y,f.w,f.h});
@@ -321,8 +310,10 @@ bool queue_page(Sprite sprite,bool asyncOpen);
 #include "circus_stage.h"
 #include "mountain_stage.h"
 #include "slime_stage.h"
+#include "veggies_stage.h"
+void gu_veggies_retry(){ veggies_stage.retry(); }
 // Lo que un nivel deja abierto o en memoria de particion (cache_reset).
-void close_loop_film(){dunes.close();wally_stage.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();sally_stage.close();train_stage.close();circus_stage.close();mountain_stage.close();slime_stage.close();}
+void close_loop_film(){dunes.close();wally_stage.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();sally_stage.close();train_stage.close();circus_stage.close();mountain_stage.close();slime_stage.close();veggies_stage.close();}
 void warm_cards(bool);
 void advance_cards(const GameState&);
 #ifdef CUPHEAD_LIVE
@@ -359,7 +350,7 @@ static void warm_opening(unsigned id){
         break;
 #endif
     case LEVEL_VEGGIES:
-        warm_pose(art.potato,POTATO_FRAMES[POTATO_ANIMS[POTATO_INTRO].start]);
+        veggies_stage.opening();
         break;
     case LEVEL_SLIME:
         slime_stage.opening();
@@ -453,7 +444,7 @@ void gu_level(uint8_t id) {
     );
     cache_errors=0;
     game_log_level(int(id),mugman);
-    reset_veggie_plan();
+    veggies_stage.reset_plan();
     extern void forget_sheets(Sprite*,int);
     forget_sheets(art.isle2,sizeof(art.isle2)/sizeof(*art.isle2));
     forget_sheets(art.isle2_bg,sizeof(art.isle2_bg)/sizeof(*art.isle2_bg));
@@ -462,15 +453,7 @@ void gu_level(uint8_t id) {
     devil_stream.valid=false;
     switch(id) {
     case LEVEL_VEGGIES:
-        open_stage_bank("assets/veggies.lz4");
-        art.veggies_bg=load_sprite(&renderer,"assets/veggies_bg_atlas.gu");
-        warm_page(art.veggies_bg);
-        group(art.potato,"potato",5);
-        group(art.dirt,"dirt",2);
-        group(art.onion,"onion");
-        group(art.carrot,"carrot");
-        group(art.radish,"radish");
-        warm_scene("weapons",4);
+        veggies_stage.load();
         break;
     case LEVEL_SLIME:
         slime_stage.load();
@@ -1002,7 +985,7 @@ void gu_draw(const GameState& state) {
 #endif
     if((state.level_id==LEVEL_VEGGIES || state.level_id==LEVEL_FROGS) &&
        state.hp>0 && !state.level_won && spend_prediction()){
-        if(state.level_id==LEVEL_VEGGIES)anticipate_veggies(art,state);
+        if(state.level_id==LEVEL_VEGGIES)veggies_stage.anticipate(state);
         else {
             FrogsView v;
             if(frogs_view(&state,&v))fight_stream.frogs(art,state,v);

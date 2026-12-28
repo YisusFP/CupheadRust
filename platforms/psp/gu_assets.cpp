@@ -793,7 +793,7 @@ void open_stage_bank(const char* path){
     }
     volatileBytes=bytes<unsigned(capacity)?bytes:unsigned(capacity);
     if(bytes && !devil_bank.sheets() && !stale_bank()){
-        const char* paths[]={"assets/veggies.lz4","","","assets/frogs.lz4","assets/flower.lz4","assets/blimp.lz4",
+        const char* paths[]={"","","","assets/frogs.lz4","assets/flower.lz4","assets/blimp.lz4",
                              "assets/forest.lz4","assets/tree.lz4"};
         const unsigned startOffset=(bytes+63u)&~63u;
         if(startOffset<=unsigned(capacity)){
