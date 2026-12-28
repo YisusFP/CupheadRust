@@ -56,7 +56,7 @@ def encode_gu(rgba: Image.Image, target: Path, logical: int) -> None:
     tmp.replace(target)
 
 
-def parse_atlas(name: str) -> tuple[list[tuple[int, int, int, int, int, int, int]], list[tuple[int, int]]]:
+def parse_atlas(name: str) -> tuple[list[tuple[int, int, int, int, int, int, int]], list[tuple[int, int]], list[int]]:
     text = (ROOT / "shared" / f"{name}_atlas.h").read_text(encoding="utf-8")
     m_frames = re.search(r"_FRAMES\[[^\]]*\]\s*=\s*\{(.*?)\};", text, re.S)
     assert m_frames, f"No _FRAMES in shared/{name}_atlas.h"
@@ -68,7 +68,48 @@ def parse_atlas(name: str) -> tuple[list[tuple[int, int, int, int, int, int, int
     anims: list[tuple[int, int]] = []
     if m_anims:
         anims = [(int(a), int(b)) for a, b in re.findall(r"\{\s*(\d+),\s*(\d+),", m_anims.group(1))]
-    return frames, anims
+    m_grp = re.search(r"_ANIM_GROUP\[[^\]]*\]\s*=\s*\{(.*?)\};", text, re.S)
+    anim_groups = [int(x) for x in re.findall(r"\d+", m_grp.group(1))] if m_grp else []
+    return frames, anims, anim_groups
+
+
+def custom_anim_groups(name: str, anim_count: int, anim_groups: list[int]) -> list[int]:
+    """Asigna cada animacion a un grupo de fase para aislar hojas entre fases (modelo C / SheetStore)."""
+    if len(anim_groups) == anim_count and anim_count > 0:
+        return anim_groups
+    if name == "frogs":
+        # 0: intro/idle/death, 1: fase 1 (rage/fireballs/spit/fireflies), 2: fase 2 (clap/roll/fan/wind/morph)
+        g = [0] * anim_count
+        for a in list(range(6, 11)) + list(range(21, 30)) + list(range(39, 46)) + list(range(50, 54)):
+            if a < anim_count:
+                g[a] = 1
+        for a in list(range(11, 20)) + list(range(30, 33)) + list(range(36, 39)) + list(range(46, 49)) + list(range(54, 57)):
+            if a < anim_count:
+                g[a] = 2
+        return g
+    if name == "frogs_morph":
+        # 0: slot body/coins/death, 1: bison, 2: tiger, 3: snake
+        g = [0] * anim_count
+        for a in (14, 15, 16, 17, 23):
+            if a < anim_count:
+                g[a] = 1
+        for a in (18, 20, 21, 22):
+            if a < anim_count:
+                g[a] = 2
+        if 19 < anim_count:
+            g[19] = 3
+        return g
+    if name == "blimp_extra":
+        # 0: plane/ex/super/enemies/mug, 1: gemtop (20..47), 2: sagarrow/sagtop (48..77), 3: moon bottom (78..88), 4: rest
+        g = [0] * anim_count
+        for a in range(20, min(48, anim_count)):
+            g[a] = 1
+        for a in range(48, min(78, anim_count)):
+            g[a] = 2
+        for a in range(78, min(89, anim_count)):
+            g[a] = 3
+        return g
+    return [0] * anim_count
 
 
 def up_to_date(name: str, out: Path) -> bool:
@@ -103,13 +144,15 @@ def build_group(name: str, out: Path) -> int:
         print(f"{name}_nat: hojas al dia")
         return 0
     out.mkdir(parents=True, exist_ok=True)
-    frames, anims = parse_atlas(name)
+    frames, anims, raw_groups = parse_atlas(name)
     skip_lo, skip_hi = SKIP_RANGES.get(name, (-1, -1))
+    anim_groups = custom_anim_groups(name, len(anims), raw_groups)
+    multi_group = len(set(anim_groups)) > 1
 
-    # Ordena claves unicas agrupadas por animacion para mejorar localidad en la cache PSP.
-    ordered_keys: list[tuple[int, int, int, int, int]] = []
+    # Ordena claves unicas agrupadas por fase (grupo) y animacion para aislar fases en SheetStore.
+    grouped_keys: dict[int, list[tuple[int, int, int, int, int]]] = {}
     seen: set[tuple[int, int, int, int, int]] = set()
-    def visit(idx: int) -> None:
+    def visit(idx: int, grp: int) -> None:
         if skip_lo <= idx < skip_hi:
             return
         p, x, y, w, h, _, _ = frames[idx]
@@ -118,27 +161,31 @@ def build_group(name: str, out: Path) -> int:
         k = (p, x, y, w, h)
         if k not in seen:
             seen.add(k)
-            ordered_keys.append(k)
+            grouped_keys.setdefault(grp, []).append(k)
 
-    for start, count in anims:
-        for i in range(start, min(start + count, len(frames))):
-            visit(i)
+    # Recorre en orden de grupo (0=comun primero para que sprites compartidos caigan en el grupo comun).
+    for grp in sorted(set(anim_groups) | {0}):
+        for ai, (start, count) in enumerate(anims):
+            if anim_groups[ai] != grp:
+                continue
+            for i in range(start, min(start + count, len(frames))):
+                visit(i, grp)
     for i in range(len(frames)):
-        visit(i)
+        visit(i, 0)
 
-    # Separa cuadros que caben a escala nativa 3/8 (<= 506 px) de fondos ultra-anchos que van a 1/4 (<= 512 px).
-    items38: list[tuple[tuple[int, int, int, int, int], int, int]] = []
-    items14: list[tuple[tuple[int, int, int, int, int], int, int]] = []
-    for k in ordered_keys:
-        _, _, _, w, h = k
-        W38 = max(1, round(w * SCALE))
-        H38 = max(1, round(h * SCALE))
-        if W38 <= PAGE_SIZE - 6 and H38 <= PAGE_SIZE - 6:
-            items38.append((k, W38, H38))
-        else:
-            W14 = min(PAGE_SIZE, max(1, round(w * 0.25)))
-            H14 = min(PAGE_SIZE, max(1, round(h * 0.25)))
-            items14.append((k, W14, H14))
+    def split_scale(keys: list[tuple[int, int, int, int, int]]):
+        i38, i14 = [], []
+        for k in keys:
+            _, _, _, w, h = k
+            W38 = max(1, round(w * SCALE))
+            H38 = max(1, round(h * SCALE))
+            if W38 <= PAGE_SIZE - 6 and H38 <= PAGE_SIZE - 6:
+                i38.append((k, W38, H38))
+            else:
+                W14 = min(PAGE_SIZE, max(1, round(w * 0.25)))
+                H14 = min(PAGE_SIZE, max(1, round(h * 0.25)))
+                i14.append((k, W14, H14))
+        return i38, i14
 
     def pack_bucket(items: list[tuple[tuple[int, int, int, int, int], int, int]], align: int, base_page: int, scale_num: int):
         b_pages: list[Image.Image] = []
@@ -155,7 +202,7 @@ def build_group(name: str, out: Path) -> int:
                 py = PAD if H + 2 * PAD + align <= PAGE_SIZE else (1 if H + 2 <= PAGE_SIZE else 0)
                 need_h = H + 2 * py
                 chosen = None
-                # Busca primero en las ultimas 6 hojas (localidad), luego cualquier hoja previa con hueco.
+                # Busca primero en las ultimas 6 hojas (localidad), luego cualquier hoja previa del mismo grupo.
                 recent = list(range(max(0, len(b_pages) - 6), len(b_pages)))
                 older = list(range(0, max(0, len(b_pages) - 6)))
                 for si in recent + older:
@@ -189,8 +236,21 @@ def build_group(name: str, out: Path) -> int:
                 shelf[2] = al(su + W + 2 * px)
         return b_pages, b_placed
 
-    pages38, placed38 = pack_bucket(items38, 3, 0, 3)
-    pages14, placed14 = pack_bucket(items14, 1, len(pages38), 2)
+    pages38: list[Image.Image] = []
+    placed38: dict[tuple[int, int, int, int, int], tuple[int, int, int, int, int, int]] = {}
+    all_items14: list[tuple[tuple[int, int, int, int, int], int, int]] = []
+    if multi_group:
+        for grp in sorted(grouped_keys):
+            g38, g14 = split_scale(grouped_keys[grp])
+            gp, gpl = pack_bucket(g38, 3, len(pages38), 3)
+            pages38.extend(gp)
+            placed38.update(gpl)
+            all_items14.extend(g14)
+    else:
+        g38, all_items14 = split_scale(grouped_keys.get(0, []))
+        pages38, placed38 = pack_bucket(g38, 3, 0, 3)
+
+    pages14, placed14 = pack_bucket(all_items14, 1, len(pages38), 2)
     pages = pages38 + pages14
     placed = {**placed38, **placed14}
 

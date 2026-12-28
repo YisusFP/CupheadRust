@@ -1,6 +1,6 @@
 #pragma once
-// Ribby & Croaks en PSP: hojas nativas 3/8 puras (ranas + tragamonedas + salon frogs_bg_nat),
-// tablas .tab fuera del EBOOT y streaming por fase con sheet_store.h. Lo incluye gu_world.cpp.
+// Ribby & Croaks en PSP: hojas nativas 3/8 puras agrupadas por fase (Intro/Idle, Fase 1, Fase 2 y Tragamonedas),
+// tablas .tab fuera del EBOOT y streaming + anticipacion completa con sheet_store.h. Lo incluye gu_world.cpp.
 #include "frogs_native_sheets.h"
 #include "frogs_morph_native_sheets.h"
 
@@ -21,15 +21,53 @@ const SpriteFrame *frogs_bg_nat_parts(int fidx) { return g_frogs_bg_tab.parts_of
 const Sprite *frogs_bg_nat_pages() { return art.isle2_bg; }
 
 struct FrogsStage {
+    struct List {
+        SDL_Texture *list[FR_NAT_TOTAL + FROGS_BG_NAT_PAGES + 2];
+        int count = 0;
+        void add(SDL_Texture *t) {
+            if (!t) return;
+            for (int i = 0; i < count; ++i) if (list[i] == t) return;
+            if (count < int(sizeof(list) / sizeof(*list))) list[count++] = t;
+        }
+        void bg() { for (int i = 0; i < FROGS_BG_NAT_PAGES; ++i) add(art.isle2_bg[i].tex); }
+        void main_anim(int a) {
+            if (!g_frogs_f || a < 0 || a >= FROGS_ANIM_COUNT) return;
+            const auto &d = FROGS_ANIMS[a];
+            for (int k = 0; k < d.count; ++k) {
+                const int p = g_frogs_f[d.start + k].page;
+                if (p < FROGS_NAT_PAGES) add(art.isle2[FR_OFF_MAIN + p].tex);
+            }
+        }
+        void main_range(int a0, int a1) { for (int a = a0; a <= a1; ++a) main_anim(a); }
+        void morph_anim(int a) {
+            if (!g_frogs_morph_f || a < 0 || a >= FROGS_MORPH_ANIM_COUNT) return;
+            const auto &d = FROGS_MORPH_ANIMS[a];
+            for (int k = 0; k < d.count; ++k) {
+                const int p = g_frogs_morph_f[d.start + k].page;
+                if (p < FROGS_MORPH_NAT_PAGES) add(art.isle2[FR_OFF_MORPH + p].tex);
+            }
+        }
+        void morph_range(int a0, int a1) { for (int a = a0; a <= a1; ++a) morph_anim(a); }
+        void idle_intro() { main_range(FS_INTRO_INIT, FS_IDLE); main_range(FT_INTRO_START, FT_IDLE); main_anim(FS_DEATH); main_anim(FT_DEATH); }
+        void phase1() { main_range(FS_RAGE_START, FS_RAGE_ATTACK_END); main_range(FX_FIREBALL, FX_SPARK_C); main_range(FT_SPIT_START_BUILDUP, FT_SPIT_DELAY_END); main_range(FIREFLY_IDLE, FIREFLY_DEATH); }
+        void phase2() { main_range(FS_CLAP_START, FS_ROLLING_END); main_range(FX_CLAP_EFFECT, FX_CLAP_BULLET); main_range(FT_FAN_START, FT_FAN_END); main_range(FT_WIND_START, FT_WIND_END); main_range(FT_MORPH_START, FT_MORPH_END); }
+        void morph_body() { add(art.frogs_slot.tex); add(art.frogs_slot_flash.tex); morph_range(FM_OPEN, SLOT_COIN); morph_range(FM_ATTACK_TOP, FM_DUST_BACK); }
+        void morph_all() { morph_body(); morph_range(SLOT_BISON_IDLE, SLOT_BISON_TOP); }
+    };
+
     StageTable tabs[2];
-    int moment = -1;
+    int moment = -1, key = -1, next = 0;
+    unsigned frame = 0;
     bool released = false;
+    List soon;
 
     void close() {
         for (auto &t : tabs) t.close();
         g_frogs_bg_tab.close();
         g_frogs_f = g_frogs_morph_f = nullptr;
-        moment = -1;
+        moment = key = -1;
+        next = 0;
+        soon.count = 0;
         released = false;
     }
 
@@ -44,7 +82,9 @@ struct FrogsStage {
     }
 
     void load() {
-        moment = -1;
+        moment = key = -1;
+        next = 0;
+        soon.count = 0;
         released = false;
         g_frogs_f       = reinterpret_cast<const SpriteFrame *>(tabs[0].open("assets/frogs_nat.tab",       FROGS_NAT_TAB_BYTES));
         g_frogs_morph_f = reinterpret_cast<const SpriteFrame *>(tabs[1].open("assets/frogs_morph_nat.tab", FROGS_MORPH_NAT_TAB_BYTES));
@@ -63,32 +103,37 @@ struct FrogsStage {
         load_slice(art.isle2 + FR_OFF_MORPH, "frogs_morph_nat", FROGS_MORPH_NAT_PAGES);
     }
 
+    // 3 actos: 0=Fase 1 (boxeo+luciernagas), 1=Fase 2 (rodar+ventilador+aplauso+morph), 2=Fase 3 (tragamonedas).
     void store(int act, bool results, bool wait) {
-        const int key = act * 2 + (results ? 1 : 0);
-        if (key == moment) return;
-        moment = key;
-        SDL_Texture *list[FR_NAT_TOTAL + FROGS_BG_NAT_PAGES + 2];
-        int n = 0;
-        auto add = [&](const Sprite &s) { if (s.tex) list[n++] = s.tex; };
-        for (int i = 0; i < FROGS_BG_NAT_PAGES; ++i) add(art.isle2_bg[i]);
+        const int now = act * 2 + (results ? 1 : 0);
+        if (now == moment) return;
+        moment = now;
+        List s;
+        s.bg();
         if (act == 0) {
-            for (int i = 0; i < FROGS_NAT_PAGES; ++i) add(art.isle2[FR_OFF_MAIN + i]);
-            add(art.frogs_slot);
-            add(art.frogs_slot_flash);
-            for (int i = 0; i < FROGS_MORPH_NAT_PAGES; ++i) add(art.isle2[FR_OFF_MORPH + i]);
+            s.idle_intro();
+            s.phase1();
+            s.phase2();
+            s.morph_all();
+        } else if (act == 1) {
+            s.idle_intro();
+            s.phase2();
+            s.morph_all();
+            s.phase1();
         } else {
-            add(art.frogs_slot);
-            add(art.frogs_slot_flash);
-            for (int i = 0; i < FROGS_MORPH_NAT_PAGES; ++i) add(art.isle2[FR_OFF_MORPH + i]);
-            for (int i = 0; i < FROGS_NAT_PAGES; ++i) add(art.isle2[FR_OFF_MAIN + i]);
+            s.morph_all();
+            s.idle_intro();
+            s.phase2();
         }
-        gu_want_sheets(list, n, results);
+        gu_want_sheets(s.list, s.count, results);
         if (wait) gu_fetch_sheets(true);
     }
 
     void opening() {
         if (!g_frogs_f) return;
-        moment = -1;
+        moment = key = -1;
+        next = 0;
+        soon.count = 0;
         released = false;
         store(0, false, true);
         warm_scene("weapons", 3);
@@ -101,7 +146,9 @@ struct FrogsStage {
     }
 
     void retry() {
-        moment = -1;
+        moment = key = -1;
+        next = 0;
+        soon.count = 0;
         released = false;
         for (int i = 0; i < FROGS_MORPH_NAT_PAGES; ++i) deprioritize_page(art.isle2[FR_OFF_MORPH + i]);
         deprioritize_page(art.frogs_slot);
@@ -113,6 +160,28 @@ struct FrogsStage {
         for (auto p : art.ui) warm_page(p);
     }
 
+    void plan(const FrogsView &v, bool simple, bool near_morph) {
+        if (v.morph_active || v.state == 2) {
+            soon.morph_body();
+            // Demonio activo primero (0=bison, 1=tiger, 2=snake), luego el resto de rodillos.
+            if (v.morph_demon == 1) { soon.morph_anim(SLOT_TIGER_IDLE); soon.morph_range(SLOT_TIGER_BULLET, SLOT_TIGER_TOP); }
+            else if (v.morph_demon == 2) { soon.morph_anim(SLOT_SNAKE_IDLE); }
+            else { soon.morph_range(SLOT_BISON_IDLE, SLOT_BISON_LARGE_LOOP); soon.morph_anim(SLOT_BISON_TOP); }
+            soon.morph_range(SLOT_BISON_IDLE, SLOT_BISON_TOP);
+            return;
+        }
+        if (v.state == 0) {
+            soon.idle_intro();
+            soon.phase1();
+            soon.main_range(FS_ROLL_START, FS_ROLLING_END);
+            soon.main_range(FT_FAN_START, FT_FAN_END);
+            return;
+        }
+        // Fase 2 (Roll / Fan / Clap) y aproximacion a Morph.
+        soon.phase2();
+        if (!simple && near_morph) soon.morph_body();
+    }
+
     void anticipate(const GameState &state, bool spare) {
         FrogsView v{};
         if (!g_frogs_f || !frogs_view(&state, &v)) return;
@@ -121,19 +190,31 @@ struct FrogsStage {
             released = true;
         }
         const bool simple = state.difficulty == 0;
-        const bool near = !simple && state.enemy.max_hp > 0 && state.enemy.hp <= state.enemy.max_hp * .48f;
-        const int act = (v.morph_active || v.state == 2 || near) ? 1 : 0;
+        const bool near_morph = !simple && state.enemy.max_hp > 0 && state.enemy.hp <= state.enemy.max_hp * .48f;
+        const int act = (v.morph_active || v.state == 2) ? 2 : (v.state == 1 || near_morph) ? 1 : 0;
         store(act, state.hp <= 0 || v.morph_dead || v.frogs_dead || state.level_won, false);
         gu_fetch_sheets(false);
-        if (!spare || state.hp <= 0 || state.level_won) return;
-        if (act == 1 && !v.morph_active && g_frogs_morph_f) {
-            if (gu_sheet_ready(art.frogs_slot.tex) && queue_page(art.frogs_slot, true)) return;
-            if (gu_sheet_ready(art.frogs_slot_flash.tex) && queue_page(art.frogs_slot_flash, true)) return;
-            const auto &open_a = FROGS_MORPH_ANIMS[FM_OPEN];
-            for (int k = 0; k < open_a.count && k < 5; ++k) {
-                const Sprite &p = art.isle2[FR_OFF_MORPH + g_frogs_morph_f[open_a.start + k].page];
-                if (gu_sheet_ready(p.tex) && queue_page(p, true)) return;
+        if (state.hp <= 0 || state.level_won) return;
+        extern void live_touch(Sprite);
+        if (++frame % 8 == 0) {
+            for (int i = soon.count; i--;) {
+                Sprite page{};
+                page.tex = soon.list[i];
+                live_touch(page);
             }
+        }
+        if (!spare) return;
+        const int now = act * 64 + (v.morph_active ? (v.morph_anim * 4 + (v.morph_demon & 3)) : (v.short_anim * 2 + (near_morph ? 1 : 0)));
+        if (now != key) {
+            key = now;
+            next = 0;
+            soon.count = 0;
+            plan(v, simple, near_morph);
+        }
+        for (; next < soon.count; ++next) {
+            Sprite page{};
+            page.tex = soon.list[next];
+            if (gu_sheet_ready(page.tex) && queue_page(page, true)) { ++next; return; }
         }
     }
 };

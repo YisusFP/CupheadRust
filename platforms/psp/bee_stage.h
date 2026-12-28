@@ -82,15 +82,18 @@ struct BeeStage {
     }
     static void warm(SDL_Texture* t){Sprite s{};s.tex=t;warm_page(s);}
 
-    // La columna y los cuatro panales que hay ahora (render_bee_scenery.h, behind).
+    // La columna y los cuatro panales visibles ahora; las 4 columnas (3 hojas) siempre residentes para evitar lecturas al bajar.
     static void row(Sheets& s,const BeeView& v){
         s.frames(scenery(),bee_bg::HiveBack,0,1);
-        s.frames(scenery(),bee_bg::ColumnA+(v.mid&3),0,1);
+        s.clips(scenery(),bee_bg::ColumnA,bee_bg::ColumnD);
         for(int g=0;g<int(BEE_HIVE_GROUPS);++g){
             const int hive=v.hive[g]%9;
             s.frames(scenery(),bee_bg::Back1A+hive,0,1);
             s.frames(scenery(),bee_bg::Front1A+hive,0,1);
         }
+    }
+    static void all_hives(Sheets& s){
+        s.clips(scenery(),bee_bg::Back1A,bee_bg::Front4B);
     }
 
     static bool morphing(const BeeView& v){return v.queen_act==bee_cast::MORPH;}
@@ -121,8 +124,7 @@ struct BeeStage {
         row(s,v);
         for(int k=0;k<6;++k)
             if(drips>>k&1)s.clips(scenery(),bee_bg::Drip1AMul+k*3,bee_bg::Drip1B+k*3);
-        // Primero lo que se ve ya, luego la miel (siempre en pantalla) y al final lo que viene, que es lo que se
-        // queda fuera cuando no cabe todo (la transformacion).
+        // Primero lo que se ve ya, luego la miel (siempre en pantalla) y al final lo que viene y panales restantes.
         auto honey_pool=[&]{s+=falls;s+=pool;}; // las cascadas se ven tambien desde el avion
         if(v.dead){
             if(flight)s+=defeat;
@@ -130,20 +132,21 @@ struct BeeStage {
         }else switch(act){
         case 0:
             if(v.guard_step<bee_cast::LEAVE)s+=intro;
-            s+=guard;s+=grunts;s+=casting;s+=magic;honey_pool();
+            s+=guard;s+=grunts;honey_pool();s+=casting;s+=magic;all_hives(s);
             break;
         case 1:
             if(guarding)s+=guard;
             s+=grunts;s+=casting;s+=magic;s+=chain;honey_pool();
             if(airplane){s+=reading;s+=dive;}
+            all_hives(s);
             break;
         case 2:
             s+=grunts;
-            if(part==0){s+=casting;honey_pool();s+=reading;s+=dive;}
-            else if(part==1){s+=reading;honey_pool();s+=dive;s+=flying;}
-            else{s+=dive;s+=flying;honey_pool();s+=shooting;}
+            if(part==0){s+=casting;honey_pool();s+=reading;s+=dive;all_hives(s);}
+            else if(part==1){s+=reading;honey_pool();s+=dive;s+=flying;all_hives(s);}
+            else{s+=dive;s+=flying;honey_pool();s+=shooting;all_hives(s);}
             break;
-        case 3:s+=flying;s+=shooting;honey_pool();s+=saws;s+=defeat;break;
+        case 3:s+=flying;s+=shooting;honey_pool();s+=saws;s+=defeat;all_hives(s);break;
         }
         gu_want_sheets(s.list,s.count,v.dead);
         if(wait)gu_fetch_sheets(true);
@@ -165,7 +168,7 @@ struct BeeStage {
             live_touch(page);
         }
         if(!spare)return;
-        const int now=v.queen_act+v.plane_flight*32+v.guard_step*1024+v.head_clip*8192+(int(state.world_time*3)<<16);
+        const int now=v.queen_act+v.plane_flight*32+v.guard_step*1024+v.head_clip*8192+(int(state.world_time)<<16);
         if(now!=key){
             key=now;next=0;soon.count=0;
             plan(v,state);
@@ -186,38 +189,41 @@ struct BeeStage {
     }
     void plan(const BeeView& v,const GameState& state){
         using namespace bee_sets;
-        honey(state);
-        if(!v.plane_flight){ // la gotera que esta por caer
-            bee_stage::drips(state.world_time,1.2f,.7f,1e9f,[&](const bee_stage::Drip& d){
-                const int clip=bee_bg::Drip1AMul+d.kind*3;
-                for(int layer=0;layer<3;++layer)soon.frames(scenery(),clip+layer,d.t<0?0:int(d.t*24),10);
-            });
-        }
-        if(v.dead){soon+=defeat;return;}
-        if(state.intro_state!=INTRO_STATE_FIGHT){soon+=intro;soon+=guard;return;}
+        // Primero el ataque activo del jefe (si no, miel+goteras copan la cola antes de llegar al jefe).
+        if(v.dead){soon+=defeat;honey(state);return;}
+        if(state.intro_state!=INTRO_STATE_FIGHT){soon+=intro;soon+=guard;honey(state);return;}
         const int at=v.queen_t*24/60;
         switch(v.queen_act){
         case bee_cast::MORPH:
             if(v.queen_t<bee_cast::CAST_AT){soon+=casting;soon+=reading;}
             else if(v.queen_t<bee_cast::MORPH_AT){soon.frames(actors(),bee_art::Cast,(v.queen_t-bee_cast::CAST_AT)*24/60,24);soon+=dive;}
             else{soon+=dive;soon+=flying;}
+            honey(state);
             return;
-        case bee_cast::CHAIN:soon+=chain;return;
-        case bee_cast::WARNING:soon+=casting;soon+=magic;return;
-        default:break;
-        }
-        switch(v.plane_flight){
-        case bee_cast::AWAY:
-            if(v.guard_step<bee_cast::GUARD_GONE){
-                soon.frames(actors(),bee_art::GuardMove+(v.guard_step==bee_cast::ATTACK?2:v.guard_step==bee_cast::TURN),at,12);
-                soon+=guard;
+        case bee_cast::CHAIN:soon+=chain;break;
+        case bee_cast::WARNING:soon+=casting;soon+=magic;break;
+        default:
+            switch(v.plane_flight){
+            case bee_cast::AWAY:
+                if(v.guard_step<bee_cast::GUARD_GONE){
+                    soon.frames(actors(),bee_art::GuardMove+(v.guard_step==bee_cast::ATTACK?2:v.guard_step==bee_cast::TURN),at,12);
+                    soon+=guard;
+                }
+                if(v.queen_act){soon+=casting;soon+=magic;}
+                soon+=grunts;
+                break;
+            case bee_cast::SAW_START: case bee_cast::SAW_MOVE: case bee_cast::SAW_WARN: case bee_cast::SWIPE:
+            case bee_cast::SWIPE_HOLD: case bee_cast::SAW_END:soon+=saws;soon+=flying;break;
+            default:soon+=flying;soon+=shooting;break;
             }
-            if(v.queen_act){soon+=casting;soon+=magic;}
-            soon+=grunts;
-            return;
-        case bee_cast::SAW_START: case bee_cast::SAW_MOVE: case bee_cast::SAW_WARN: case bee_cast::SWIPE:
-        case bee_cast::SWIPE_HOLD: case bee_cast::SAW_END:soon+=saws;soon+=flying;return;
-        default:soon+=flying;soon+=shooting;return;
+            break;
+        }
+        honey(state);
+        if(!v.plane_flight){ // la gotera que esta por caer
+            bee_stage::drips(state.world_time,1.2f,.7f,1e9f,[&](const bee_stage::Drip& d){
+                const int clip=bee_bg::Drip1AMul+d.kind*3;
+                for(int layer=0;layer<3;++layer)soon.frames(scenery(),clip+layer,d.t<0?0:int(d.t*24),10);
+            });
         }
     }
     int key=-1,moment=-1,next=0;

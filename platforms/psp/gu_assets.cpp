@@ -711,7 +711,7 @@ void close_hd_bank(){
 static char streamed[40];
 static bool streamed_bank(const char* path){
     streamed[0]=0;
-    for(const char* name:{"assets/veggies","assets/flower","assets/frogs","assets/blimp","assets/forest","assets/tree","assets/baroness","assets/grim","assets/bee","assets/wally","assets/pirate","assets/mouse","assets/mermaid","assets/robot","assets/sally","assets/train","assets/circus","assets/mountain"}){
+    for(const char* name:{"assets/veggies","assets/flower","assets/frogs","assets/blimp","assets/forest","assets/tree","assets/clown","assets/baroness","assets/grim","assets/bee","assets/wally","assets/pirate","assets/mouse","assets/mermaid","assets/robot","assets/sally","assets/train","assets/circus","assets/mountain"}){
         const size_t n=strlen(name);
         if(!strncmp(path,name,n) && !strcmp(path+n,".lz4")){strcpy(streamed,name);return true;}
     }
@@ -783,12 +783,6 @@ void open_stage_bank(const char* path){
         char detail[64];
         hdBank.open("assets/devil_hd.bnd",halfBytes);
         snprintf(detail,sizeof detail,"devil extra RAM=%u HD=%u",devil_bank.warm_attacks(),hdBank.count);
-        boot_log(detail);
-    }
-    if(bytes && !strcmp(path,"assets/clown.lz4") && !stale_bank()){
-        // cover_isle2.bin needs its own 80 KB after this.
-        char detail[64];
-        snprintf(detail,sizeof detail,"clown extra RAM=%u",devil_bank.load_tail(1120*1024));
         boot_log(detail);
     }
     volatileBytes=bytes<unsigned(capacity)?bytes:unsigned(capacity);
@@ -1052,7 +1046,7 @@ void live_expand_level(unsigned id){
 #ifdef CUPHEAD_LIVE
     case LEVEL_FLOWER: allocate_live_pages(13);break;
 #else
-    case LEVEL_FLOWER: allocate_live_pages(8);break;
+    case LEVEL_FLOWER: allocate_live_pages(12);break;
 #endif
     case LEVEL_BLIMP: allocate_live_pages(3);break;
     case LEVEL_SLIME: case LEVEL_VEGGIES: case LEVEL_CLOWN: case LEVEL_BARONESS: case LEVEL_DJIMMI: case LEVEL_GRIM: case LEVEL_BEE: case LEVEL_WALLY: case LEVEL_PIRATE: case LEVEL_MOUSE: case LEVEL_MERMAID: case LEVEL_ROBOT: case LEVEL_SALLY: case LEVEL_TRAIN: case LEVEL_CIRCUS: case LEVEL_MOUNTAIN:

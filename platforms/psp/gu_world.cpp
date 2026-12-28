@@ -377,7 +377,7 @@ static void warm_opening(unsigned id){
     case LEVEL_BLIMP:
         blimp_stage.opening();
         break;
-    case LEVEL_CLOWN:clown_stage.list=-1;clown_stage.opening();break;
+    case LEVEL_CLOWN:clown_stage.opening(upcoming);break;
     case LEVEL_BARONESS:baroness_stage.opening(upcoming);break;
     case LEVEL_DJIMMI:djimmi_loader.opening();break;
     case LEVEL_GRIM:grim_stage.opening(upcoming);break;
@@ -813,6 +813,7 @@ void gu_draw(const GameState& state) {
     }
 #ifdef CUPHEAD_PSP_OPT
     {PERF_PROF(PROF_TAIL);
+    if(state.level_id==LEVEL_CLOWN)clown_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_BARONESS)baroness_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_GRIM)grim_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_WALLY)wally_stage.anticipate(state,spend_prediction());
@@ -828,15 +829,13 @@ void gu_draw(const GameState& state) {
     if(state.level_id==LEVEL_FOREST)forest_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_TREE)tree_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_VEGGIES)veggies_stage.anticipate(state,spend_prediction());
-    if(state.level_id==LEVEL_FLOWER)flower_stage.anticipate(state);
+    if(state.level_id==LEVEL_FLOWER)flower_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_FROGS)frogs_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_BLIMP)blimp_stage.anticipate(state,spend_prediction());
     if(state.hp>0 && !state.level_won){
-        if(state.level_id==LEVEL_CLOWN){
-            if(spend_prediction())clown_stage.anticipate(state);
-        }else if(state.level_id==LEVEL_DJIMMI){
+        if(state.level_id==LEVEL_DJIMMI){
             if(spend_prediction())djimmi_loader.anticipate(state);
-        }else if(state.level_id==LEVEL_FLOWER || state.level_id==LEVEL_SLIME){
+        }else if(state.level_id==LEVEL_SLIME){
             spend_prediction();
         }else if(state.level_id==LEVEL_FOREST && stage==2 && stage_in_ram()){
             extern bool live_warm_cached(Sprite);

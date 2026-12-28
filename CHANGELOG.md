@@ -34,6 +34,12 @@ Ningún parche de lanzamiento (rendimiento, idioma, opciones Dev/Casual) puede v
   - **Deuda #9 (`-179 KB` en EBOOT):** eliminado el enlace con `libstdc++` (demangler, unwinder, tablas de excepciones y guardias con `-fno-threadsafe-statics` + operadores `new`/`delete` mínimos en `platforms/psp/main.cpp`).
   - **Deuda #4 (`-225 KB` en EBOOT):** tablas estáticas de **Grim** (`grim.tab`, 77 KB), **Baronesa** (`baroness.tab`, 68 KB), **Abeja** (`bee.tab`, 66 KB) y **Beppi** (`clown.tab`, 22 KB) migradas fuera del EBOOT con `StageTable`, subiendo la RAM libre estimada en Casual a **~2,489 KB** (superando el umbral de `2,420 KB` de Djimmi sin tocar `PSP_HEAP_SIZE_KB`) y en Dev a **~2,340 KB**.
   - **Deuda #5 (`-5.7 MB` en Memory Stick / ~1.9–2.0 MB menos de pico de montón por jefe):** audio de **Beppi** (`fight12.bin`, `2,446 → 533 KB`), **Baronesa** (`fight13.bin`, `2,623 → 575 KB`) y **Grim** (`fight16.bin`, `2,453 → 573 KB`) convertido de PCM a IMA ADPCM, liberando 7–8 huecos extra de caché de texturas en el montón.
+- **Oleada 2 de optimización PSP-1000 (Deudas #2 y #8):**
+  - **Deuda #2 (Beppi al modelo C / `SheetStore`):** añadido `clown` a `streamed_bank` (`gu_assets.cpp`) y `STREAMED` (`pack_bands.py`), reemplazando `load_tail` por `store()`/`plan()` por fase + `live_touch` en `clown_stage.h`.
+  - **Deuda #8 (aislamiento de hojas por fase + `store`/`plan` completos):**
+    - `pack_isle1_native.py` ahora empaqueta `blimp`, `blimp_extra`, `frogs`, `frogs_morph` y `flower` en grupos de fase aislados (`BLIMP_ANIM_GROUP`, `FLOWER_ANIM_GROUP` y fases de `frogs`), reduciendo el footprint de Hilda de `58/39/55` hojas por grupo a `10` (común/avión), `23` (Lady), `8/8/5` (Tauro/Géminis/Sagitario) y `49` (Luna), de modo que todo el Día (`~3.5 MB`) y toda la Luna (`~3.6 MB`) caben 100% en `SheetStore`.
+    - `blimp_stage.h`, `frogs_stage.h` y `flower_stage.h` actualizados con `store()` por acto/fase, `plan()` + `live_touch` completo y `12` huecos extra en `LEVEL_FLOWER`.
+    - `bee_stage.h` corregido: columnas fijas y panales restantes en `store()`, `honey_pool` priorizado antes de ataques futuros, y en `plan()` los ataques del jefe van antes de miel/goteras con refresco cada 1 s en lugar de 0.33 s.
 
 ### Pendientes para cerrar `v0.2.0`
 - Integrar generación de textos en español (`text_es_*.bin` y carteles traducidos) dentro del flujo oficial de `main` / `pack.py` (hoy solo existen en `InstaladorPSP`).
