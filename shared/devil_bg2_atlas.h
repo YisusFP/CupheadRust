@@ -1,11 +1,12 @@
 #pragma once
+#include "atlas_types.h"
 #include "devil_bg_atlas.h"
 // Auto-generado por tools/extract_devil_bg2.py (sprites originales de Cuphead_Data, resolucion completa)
 // Grupo 0: fondo del infierno (fases 2-4). Grupo 1: cueva de la transicion de fase 1 a 2.
 
 const int DEVIL_BG2_ATLAS_PAGES = 6;
-const int DEVIL_BG2_GROUP_FIRST[2] = {0, 4};
-const int DEVIL_BG2_GROUP_COUNT[2] = {4, 2};
+CH_RODATA int DEVIL_BG2_GROUP_FIRST[2] = {0, 4};
+CH_RODATA int DEVIL_BG2_GROUP_COUNT[2] = {4, 2};
 
 enum DevilBg2SpriteId {
     DEVIL_BG2_P2_FAR_BACK = 0,
@@ -30,9 +31,9 @@ enum DevilBg2SpriteId {
 };
 
 // alto completo del rectangulo del sprite (para los bucles de ScrollingSprite)
-static const float DEVIL_BG2_RECT_H[DEVIL_BG2_SPR_COUNT] = {960.00f, 1580.00f, 1428.75f, 2102.50f, 1235.00f, 1750.00f, 2150.00f, 987.50f, 851.25f, 550.00f, 3192.00f, 759.60f, 964.80f, 468.00f, 480.00f, 658.80f, 1647.96f, 125.00f};
+CH_RODATA float DEVIL_BG2_RECT_H[DEVIL_BG2_SPR_COUNT] = {960.00f, 1580.00f, 1428.75f, 2102.50f, 1235.00f, 1750.00f, 2150.00f, 987.50f, 851.25f, 550.00f, 3192.00f, 759.60f, 964.80f, 468.00f, 480.00f, 658.80f, 1647.96f, 125.00f};
 
-static const DevilBgSprite DEVIL_BG2_SPRITES[DEVIL_BG2_SPR_COUNT] = {
+CH_RODATA DevilBgSprite DEVIL_BG2_SPRITES[DEVIL_BG2_SPR_COUNT] = {
     { 1,    2, 1638, 1460,  768,  1825.00f,   960.00f,  -912.50f,  -480.00f }, // P2_FAR_BACK
     { 3,    2,    2, 1360, 1264,  1700.00f,  1580.00f,  -843.03f,  -790.00f }, // P2_FANCY_GHOST
     { 2,    2,  992, 1403, 1143,  1753.75f,  1428.75f,  -874.90f,  -714.38f }, // P2_SMALL_WHISPS

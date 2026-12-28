@@ -1,4 +1,5 @@
 #pragma once
+#include "atlas_types.h"
 #include <cstdint>
 // Auto-generado por pack_devil_all.py; sin capas del infierno (tools/repack_devil_bg.py, ver devil_bg2_atlas.h)
 
@@ -45,7 +46,7 @@ enum DevilBgSpriteId {
     DEVIL_BG_SPR_COUNT = 30
 };
 
-static const DevilBgSprite DEVIL_BG_SPRITES[DEVIL_BG_SPR_COUNT] = {
+CH_RODATA DevilBgSprite DEVIL_BG_SPRITES[DEVIL_BG_SPR_COUNT] = {
     { 1,    2,  317, 1082,  574,  1442.00f,   766.00f,   -721.00f,   -382.50f }, // devil_bg_volcanos
     { 0,    2,  736, 1154,  681,  1442.00f,   851.01f,   -721.00f,   -425.50f }, // devil_bg_ph_1_pillars
     { 1,    2,    2, 1154,  313,  1443.00f,   391.43f,   -722.00f,   -186.42f }, // devil_bg_ph_1_pillars_top

@@ -11,13 +11,13 @@ enum UiAnim {
     UI_ANIM_COUNT = 3
 };
 
-static const SpriteAnimDef UI_ANIMS[UI_ANIM_COUNT] = {
+CH_RODATA SpriteAnimDef UI_ANIMS[UI_ANIM_COUNT] = {
     {   0, 50, 24.0f, false }, // UI_ANIM_READY
     {  50, 27, 24.0f, false }, // UI_ANIM_KO
     {  77, 17, 24.0f, false }, // UI_ANIM_IRIS
 };
 
-static const SpriteFrame UI_FRAMES[94] = {
+CH_RODATA SpriteFrame UI_FRAMES[94] = {
     { 0,    2,    2, 513, 289, -256, -144 }, // FightText_GetReady_0002
     { 0,  517,    2, 513, 289, -256, -144 }, // FightText_GetReady_0003
     { 0, 1032,    2, 513, 289, -256, -144 }, // FightText_GetReady_0004

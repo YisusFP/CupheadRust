@@ -40,8 +40,13 @@ template<unsigned N> struct Ring {
 };
 // Detail is drained between fights. Totals cover the whole session even
 // when a long fight fills a ring. Avoid writing to storage during a retry.
+#ifdef CUPHEAD_PSP_DEV
 Ring<400> windows;
 Ring<256> slow;
+#else
+Ring<16> windows;
+Ring<16> slow;
+#endif
 #ifdef CUPHEAD_LIVE
 // Emit at most one complete line per frame. Sending half a second of
 // accumulated rows at once delayed simulation by up to 45 ms at 133 MHz.

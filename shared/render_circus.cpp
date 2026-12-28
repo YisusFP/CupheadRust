@@ -108,12 +108,7 @@ void draw_player_layer(SDL_Renderer *r, const GameState &state, const Assets &as
 {
     // LevelPlayerShadow cae en el suelo que encontro el raycast del motor, no en ground_y
     if ((!state.grounded || state.dash_timer > 0.0f) && state.hp > 0 && v.down_y > -9000.0f)
-    {
-        static GameState shadow;
-        shadow = state;
-        shadow.ground_y = v.down_y;
-        draw_player_shadow(r, shadow, assets.cuphead);
-    }
+        draw_player_shadow_at(r, state, assets.cuphead, v.down_y);
     draw_vfx(r, state, assets, true);
     draw_player(r, state, assets.cuphead);
     draw_bullets(r, state, assets.cuphead);

@@ -34,7 +34,7 @@ enum FrogsMorphAnim {
     FROGS_MORPH_ANIM_COUNT = 26
 };
 
-static const SpriteAnimDef FROGS_MORPH_ANIMS[FROGS_MORPH_ANIM_COUNT] = {
+CH_RODATA SpriteAnimDef FROGS_MORPH_ANIMS[FROGS_MORPH_ANIM_COUNT] = {
     {   0,   5, 24.0f, true  }, // FM_OPEN
     {   5,   1, 24.0f, true  }, // FM_START_LOOP
     {   6,   3, 24.0f, true  }, // FM_IDLE
@@ -63,7 +63,7 @@ static const SpriteAnimDef FROGS_MORPH_ANIMS[FROGS_MORPH_ANIM_COUNT] = {
     { 166,  13, 24.0f, true  }, // FM_DUST_BACK
 };
 
-static const SpriteFrame FROGS_MORPH_FRAMES[179] = {
+CH_RODATA SpriteFrame FROGS_MORPH_FRAMES[179] = {
     { 7,  759,    2, 653, 760,  -504,  -723 }, // tallfrog_slotman_initial_open_0001
     { 7, 1352,  764, 653, 760,  -506,  -723 }, // tallfrog_slotman_initial_open_0002
     { 9,  657,    2, 653, 756,  -505,  -719 }, // tallfrog_slotman_initial_open_0003

@@ -264,24 +264,7 @@ void draw_forest_world(SDL_Renderer *r, const GameState &state, const Assets &as
 
     // LevelPlayerShadow: la sombra cae en el suelo que encontro el raycast del motor (tambien en dash en suelo).
     if ((!state.grounded || state.dash_timer > 0.0f) && state.hp > 0 && v.down_y > -9000.0f)
-    {
-        static GameState shadow_state;
-#ifdef CUPHEAD_PSP_OPT
-        // Only fields used by draw_player_shadow for LEVEL_FOREST. Avoid a
-        // 16 KiB copy per airborne frame on the PSP.
-        shadow_state.level_id = state.level_id;
-        shadow_state.x = state.x;
-        shadow_state.y = state.y;
-        shadow_state.hp = state.hp;
-        shadow_state.grounded = state.grounded;
-        shadow_state.dash_timer = state.dash_timer;
-        shadow_state.anim_id = state.anim_id;
-#else
-        shadow_state = state;
-#endif
-        shadow_state.ground_y = v.down_y;
-        draw_player_shadow(r, shadow_state, assets.cuphead);
-    }
+        draw_player_shadow_at(r, state, assets.cuphead, v.down_y);
     draw_vfx(r, state, assets, true);
     draw_player(r, state, assets.cuphead);
     draw_bullets(r, state, assets.cuphead);

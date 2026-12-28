@@ -17,7 +17,7 @@ enum FrogsBgAnim {
     FROGS_BG_ANIM_COUNT = 9
 };
 
-static const SpriteAnimDef FROGS_BG_ANIMS[FROGS_BG_ANIM_COUNT] = {
+CH_RODATA SpriteAnimDef FROGS_BG_ANIMS[FROGS_BG_ANIM_COUNT] = {
     {   0,  24, 12.0f, true  }, // BG_CROWD_A
     {  24,  24, 12.0f, true  }, // BG_CROWD_B
     {  48,  18, 12.0f, true  }, // BG_CROWD_GIRLS
@@ -29,7 +29,7 @@ static const SpriteAnimDef FROGS_BG_ANIMS[FROGS_BG_ANIM_COUNT] = {
     {  78,   1, 12.0f, false }, // BG_BOOTHS
 };
 
-static const SpriteFrame FROGS_BG_FRAMES[79] = {
+CH_RODATA SpriteFrame FROGS_BG_FRAMES[79] = {
     { 1,  848, 1420, 840, 326,  -421,  -159 }, // jazz_crowdA_0001
     { 3,  839,  642, 832, 314,  -418,  -144 }, // jazz_crowdA_0002
     { 2,  843, 1643, 836, 316,  -420,  -145 }, // jazz_crowdA_0003

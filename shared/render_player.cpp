@@ -164,7 +164,7 @@ static double peashot_angle(float vx, float vy)
     return 45.0;
 }
 
-void draw_player_shadow(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[])
+void draw_player_shadow_at(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[], float gy)
 {
     // LevelPlayerShadow.cs: sombra en el suelo solo en el aire o durante dash (maxDistance = 250)
     if ((state.grounded && state.dash_timer <= 0.0f) || state.hp <= 0)
@@ -173,9 +173,8 @@ void draw_player_shadow(SDL_Renderer *r, const GameState &state, const Sprite cu
         return;
     if (state.level_id == LEVEL_DEVIL && (state.devil.plunging_hole || (state.devil.hole_open && state.x > -95.0f && state.x < 95.0f)))
         return;
-    if (state.level_id == LEVEL_DEVIL && state.devil.underground && state.ground_y < -600.0f)
+    if (state.level_id == LEVEL_DEVIL && state.devil.underground && gy < -600.0f)
         return;
-    float gy = state.ground_y;
     float dist = state.y - gy;
     if (dist < 0.0f)
         dist = 0.0f;
@@ -186,6 +185,11 @@ void draw_player_shadow(SDL_Renderer *r, const GameState &state, const Sprite cu
     if (idx < 0) idx = 0;
     if (idx >= anim.count) idx = anim.count - 1;
     draw_sprite_frame(r, cuphead_pages, CUPHEAD_FRAMES[anim.start + idx], to_screen_fx(state.x), to_screen_fy(gy), false, false);
+}
+
+void draw_player_shadow(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[])
+{
+    draw_player_shadow_at(r, state, cuphead_pages, state.ground_y);
 }
 
 void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[])

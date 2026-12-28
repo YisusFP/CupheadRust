@@ -1,6 +1,13 @@
 #pragma once
 #include <cstdint>
 
+// En C++17 (PSP) deduplica tablas constantes incluidas en varios .cpp; en C++14 (MSVC) mantiene static const.
+#if defined(__cplusplus) && __cplusplus >= 201703L
+#define CH_RODATA inline const
+#else
+#define CH_RODATA static const
+#endif
+
 struct SpriteFrame
 {
     uint8_t page;

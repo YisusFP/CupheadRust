@@ -52,7 +52,7 @@ enum CupheadAnim {
     ANIM_COUNT = 44
 };
 
-static const SpriteAnimDef CUPHEAD_ANIMS[ANIM_COUNT] = {
+CH_RODATA SpriteAnimDef CUPHEAD_ANIMS[ANIM_COUNT] = {
     {   0,  5, 12.0f, true  }, // IDLE
     {   5, 16, 24.0f, true  }, // RUN
     {  21,  8, 24.0f, true  }, // JUMP
@@ -99,7 +99,7 @@ static const SpriteAnimDef CUPHEAD_ANIMS[ANIM_COUNT] = {
     { 340, 20, 24.0f, false }, // EX_DUST
 };
 
-static const SpriteFrame CUPHEAD_FRAMES[360] = {
+CH_RODATA SpriteFrame CUPHEAD_FRAMES[360] = {
     { 3, 1287,  522, 104, 167,  -54, -167 }, // cuphead_idle_0001
     { 2, 1294, 1881, 105, 165,  -55, -165 }, // cuphead_idle_0002
     { 3, 1631, 1859, 106, 162,  -55, -161 }, // cuphead_idle_0003

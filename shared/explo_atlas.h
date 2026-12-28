@@ -9,11 +9,11 @@ enum ExploAnim {
     EXPLO_ANIM_COUNT = 1
 };
 
-static const SpriteAnimDef EXPLO_ANIMS[EXPLO_ANIM_COUNT] = {
+CH_RODATA SpriteAnimDef EXPLO_ANIMS[EXPLO_ANIM_COUNT] = {
     {  0, 11, 24.0f, false }, // BOSS_EXPLO
 };
 
-static const SpriteFrame EXPLO_FRAMES[11] = {
+CH_RODATA SpriteFrame EXPLO_FRAMES[11] = {
     { 0, 1323, 1157, 161, 204,  -81, -102 }, // boss_explosion_0001
     { 0, 1700, 1157, 327, 326, -164, -163 }, // boss_explosion_0002
     { 0, 1249, 1447, 449, 462, -225, -231 }, // boss_explosion_0003

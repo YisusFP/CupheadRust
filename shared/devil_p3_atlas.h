@@ -73,11 +73,11 @@ enum DevilP3Anim {
 
 // Grupos de carga (tools/repack_devil_atlas.py): comun, intro, reposo, bomba_izq, bomba_der, espiral, trans_a, manos, trans_b, llanto, bomba_mask, trans_lines, fat_trans, tears_intro, p3_extras
 const int DEVIL_P3_GROUP_COUNT_N = 15;
-const int DEVIL_P3_GROUP_FIRST[15] = {0, 4, 5, 12, 14, 16, 17, 21, 24, 26, 28, 29, 33, 34, 35};
-const int DEVIL_P3_GROUP_COUNT[15] = {4, 1, 7, 2, 2, 1, 4, 3, 2, 2, 1, 4, 1, 1, 1};
-static const uint8_t DEVIL_P3_ANIM_GROUP[DEVIL_P3_ANIM_COUNT] = {0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 7, 7, 7, 8, 9, 9, 9, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 7, 7, 7, 7, 7, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 11, 12, 13, 14, 14, 14, 14, 14, 14, 14, 14};
+CH_RODATA int DEVIL_P3_GROUP_FIRST[15] = {0, 4, 5, 12, 14, 16, 17, 21, 24, 26, 28, 29, 33, 34, 35};
+CH_RODATA int DEVIL_P3_GROUP_COUNT[15] = {4, 1, 7, 2, 2, 1, 4, 3, 2, 2, 1, 4, 1, 1, 1};
+CH_RODATA uint8_t DEVIL_P3_ANIM_GROUP[DEVIL_P3_ANIM_COUNT] = {0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 7, 7, 7, 8, 9, 9, 9, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 7, 7, 7, 7, 7, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 11, 12, 13, 14, 14, 14, 14, 14, 14, 14, 14};
 
-static const SpriteAnimDef DEVIL_P3_ANIMS[DEVIL_P3_ANIM_COUNT] = {
+CH_RODATA SpriteAnimDef DEVIL_P3_ANIMS[DEVIL_P3_ANIM_COUNT] = {
     {    0,   3, 12.0f, true  }, // DEVIL_P3_PLAT_A
     {    3,   3, 12.0f, true  }, // DEVIL_P3_PLAT_B
     {    6,   3, 12.0f, true  }, // DEVIL_P3_PLAT_C
@@ -142,7 +142,7 @@ static const SpriteAnimDef DEVIL_P3_ANIMS[DEVIL_P3_ANIM_COUNT] = {
     {  809,   8, 24.0f, false }, // DEVIL_P3_SWOOP_SPIN_END
 };
 
-static const DevilSpriteFrame DEVIL_P3_FRAMES[817] = {
+CH_RODATA DevilSpriteFrame DEVIL_P3_FRAMES[817] = {
     {  2,  406, 1387,  239,  121,  281,  142,  -132,   -60 }, // ph3_devil_platforms_a_0001
     {  2,    2, 1597,  241,  123,  283,  145,  -134,   -61 }, // ph3_devil_platforms_a_0002
     {  2,  509, 1925,  241,  121,  284,  142,  -134,   -59 }, // ph3_devil_platforms_a_0003

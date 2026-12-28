@@ -53,7 +53,12 @@ struct Sample {
     unsigned time,n,dt,mean,tail,peak,late;
     int level,profile,cpu,bus,charge,voltage,temp,flags;
 };
-Sample rows[600];
+#ifdef CUPHEAD_PSP_DEV
+constexpr unsigned rowCap=600;
+#else
+constexpr unsigned rowCap=16;
+#endif
+Sample rows[rowCap];
 unsigned cursor=0;
 void flush(){
     saveClocks();
@@ -62,8 +67,8 @@ void flush(){
     if(!f)return;
     if(fseek(f,0,SEEK_END)==0 && ftell(f)==0)
         fprintf(f,"time_us,scene,profile,cpu,bus,frames,elapsed_us,work_avg_us,work_p99_us,work_max_us,over_budget,battery_pct,mv,temp_c,flags\n");
-    for(unsigned k=cursor>600?cursor-600:0;k<cursor;k++){
-        auto&r=rows[k%600];
+    for(unsigned k=cursor>rowCap?cursor-rowCap:0;k<cursor;k++){
+        auto&r=rows[k%rowCap];
         fprintf(f,"%u,%d,%d,%d,%d,%u,%u,%u,%u,%u,%u,%d,%d,%d,%d\n",r.time,r.level,r.profile,r.cpu,r.bus,r.n,r.dt,r.mean,r.tail,r.peak,r.late,r.charge,r.voltage,r.temp,r.flags);
     }
     if(fclose(f)==0)cursor=0;
@@ -115,7 +120,7 @@ void sample(int level,bool sync){
     const bool rescue=profile==1 && speed<3 && w.elapsed>=200000 && w.late>=3 && w.late>w.frames/5;
     if(!rescue && w.elapsed<1000000)return;
     lab_tail=w.p99();lab_margin=16667-int(w.sum/w.frames);
-    rows[cursor++%600]={perf::now(),w.frames,w.elapsed,w.sum/w.frames,lab_tail,w.peak,w.late,
+    rows[cursor++%rowCap]={perf::now(),w.frames,w.elapsed,w.sum/w.frames,lab_tail,w.peak,w.late,
         level,profile,scePowerGetCpuClockFrequencyInt(),scePowerGetBusClockFrequencyInt(),
         scePowerGetBatteryLifePercent(),scePowerGetBatteryVolt(),scePowerGetBatteryTemp(),
         int(sync)+2*int(lab_vfpu)+4+8*int(vector_copy)};

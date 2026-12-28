@@ -140,7 +140,7 @@ enum BlimpExtraAnim {
     BLIMP_EXTRA_ANIM_COUNT = 132
 };
 
-static const SpriteAnimDef BLIMP_EXTRA_ANIMS[BLIMP_EXTRA_ANIM_COUNT] = {
+CH_RODATA SpriteAnimDef BLIMP_EXTRA_ANIMS[BLIMP_EXTRA_ANIM_COUNT] = {
     {   0,  12, 24.0f, true  }, // BEB_0_ENEMYIDLE
     {  12,  17, 24.0f, false }, // BEB_1_ENEMYATTACK
     {  29,   8, 24.0f, false }, // BEB_2_ENEMYTURN
@@ -275,7 +275,7 @@ static const SpriteAnimDef BLIMP_EXTRA_ANIMS[BLIMP_EXTRA_ANIM_COUNT] = {
     { 401,   0, 24.0f, false }, // BXC_BOMB_32
 };
 
-static const SpriteFrame BLIMP_EXTRA_FRAMES[401] = {
+CH_RODATA SpriteFrame BLIMP_EXTRA_FRAMES[401] = {
     { 4,  321, 1950, 149,  92,   -81,   -44 }, // a_blimp_enemy_idle_0001
     { 3, 1178, 1953, 161,  93,   -85,   -45 }, // a_blimp_enemy_idle_0002
     { 3,  513, 1953, 166,  91,   -86,   -43 }, // a_blimp_enemy_idle_0003

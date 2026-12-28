@@ -80,11 +80,11 @@ enum DevilP1Anim {
 
 // Grupos de carga (tools/repack_devil_atlas.py): comun, intro, aplauso, arana, dragon, tridente, muerte, retratos
 const int DEVIL_P1_GROUP_COUNT_N = 8;
-const int DEVIL_P1_GROUP_FIRST[8] = {0, 19, 21, 33, 38, 44, 51, 54};
-const int DEVIL_P1_GROUP_COUNT[8] = {19, 2, 12, 5, 6, 7, 3, 1};
-static const uint8_t DEVIL_P1_ANIM_GROUP[DEVIL_P1_ANIM_COUNT] = {1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 7, 1};
+CH_RODATA int DEVIL_P1_GROUP_FIRST[8] = {0, 19, 21, 33, 38, 44, 51, 54};
+CH_RODATA int DEVIL_P1_GROUP_COUNT[8] = {19, 2, 12, 5, 6, 7, 3, 1};
+CH_RODATA uint8_t DEVIL_P1_ANIM_GROUP[DEVIL_P1_ANIM_COUNT] = {1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 7, 1};
 
-static const SpriteAnimDef DEVIL_P1_ANIMS[DEVIL_P1_ANIM_COUNT] = {
+CH_RODATA SpriteAnimDef DEVIL_P1_ANIMS[DEVIL_P1_ANIM_COUNT] = {
     {    0,   3, 12.0f, true  }, // DEVIL_P1_INTRO_WAIT
     {    3,   3, 12.0f, true  }, // DEVIL_P1_INTRO_WAIT_PUP
     {    6,  13, 24.0f, false }, // DEVIL_P1_INTRO
@@ -150,7 +150,7 @@ static const SpriteAnimDef DEVIL_P1_ANIMS[DEVIL_P1_ANIM_COUNT] = {
     { 1079,  58, 24.0f, false }, // DEVIL_P1_INTRO_PUPILS
 };
 
-static const DevilSpriteFrame DEVIL_P1_FRAMES[1137] = {
+CH_RODATA DevilSpriteFrame DEVIL_P1_FRAMES[1137] = {
     { 19,    2, 1407,  688,  479,  955,  665,  -534,  -305 }, // devil_ph1_intro_0001
     { 19,    2,  931,  690,  474,  958,  659,  -533,  -305 }, // devil_ph1_intro_0002
     { 19,  692, 1407,  687,  474,  954,  659,  -533,  -303 }, // devil_ph1_intro_0003

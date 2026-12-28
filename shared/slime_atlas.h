@@ -74,7 +74,7 @@ enum SlimeAnim {
     SLIME_ANIM_COUNT = 66
 };
 
-static const SpriteAnimDef SLIME_ANIMS[SLIME_ANIM_COUNT] = {
+CH_RODATA SpriteAnimDef SLIME_ANIMS[SLIME_ANIM_COUNT] = {
     {   0,   3, 24.0f, false }, // SLIME_SQUISH_START
     {   3,   2, 24.0f, true  }, // SLIME_SQUISH_LOOP
     {   5,   4, 24.0f, false }, // SLIME_SQUISH_END
@@ -143,7 +143,7 @@ static const SpriteAnimDef SLIME_ANIMS[SLIME_ANIM_COUNT] = {
     { 747,   1, 12.0f, false }, // TOMB_FALL
 };
 
-static const SpriteFrame SLIME_FRAMES[748] = {
+CH_RODATA SpriteFrame SLIME_FRAMES[748] = {
     { 10, 1452,  429, 222, 192,  -104,  -167 }, // slime_jump_0001
     { 7, 1798, 1164, 238, 179,  -113,  -156 }, // slime_jump_0002
     { 9,  763, 1858, 250, 186,  -118,  -165 }, // slime_jump_0003

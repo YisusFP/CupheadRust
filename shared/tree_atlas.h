@@ -9,7 +9,7 @@ const int TREE_ATLAS_PAGES = 16;
 
 struct TreeDecor { uint16_t spr; float x, y, spx, spy, sx, sy, rot; uint8_t r, g, b, a; int8_t mover; int16_t order; uint8_t layer, mat; float scroll, wrap; uint8_t copies; };
 
-const SpriteFrame TREE_FRAMES[83] = {
+CH_RODATA SpriteFrame TREE_FRAMES[83] = {
     {7, 0, 0, 1789, 961, 0, 0},
     {8, 0, 1809, 2048, 205, 0, 0},
     {12, 0, 1705, 2044, 200, 0, 0},
@@ -95,7 +95,7 @@ const SpriteFrame TREE_FRAMES[83] = {
     {1, 0, 1893, 133, 152, 0, 0},
 };
 
-const ForestSprite TREE_SPRITES[83] = {
+CH_RODATA ForestSprite TREE_SPRITES[83] = {
     {7, 0, 0, 1789, 961, -894.5, 480.5}, // lv1-2_bg_sky
     {8, 0, 1809, 2048, 205, -1023.7601, 80.5}, // bg_lv1-2_misty_clouds_2
     {12, 0, 1705, 2044, 200, -1021.5311, 100.0}, // bg_lv1-2_misty_clouds_1
@@ -184,7 +184,7 @@ const ForestSprite TREE_SPRITES[83] = {
 const int TREE_DECOR_COUNT = 225;
 /// Primer decorado que va delante del jugador (capa de orden > Player).
 const int TREE_DECOR_FRONT = 144;
-const TreeDecor TREE_DECOR[225] = {
+CH_RODATA TreeDecor TREE_DECOR[225] = {
     {0, 0.0, -6.0, 1.0, 1.0, 0.95, 1.0, 0.0, 255, 255, 255, 255, -1, -1800, 0, 0, 0.0, 0.0, 0}, // Level/LevelCamera/lv1-2_bg_sky
     {1, 3656.1533, 683.1704, 0.85, 0.85, 2.3775, 2.3775, 0.0, 255, 255, 255, 255, -1, -1700, 0, 0, 30.0, 4869.1407, 5}, // Level_Art /BG/Other/Clouds_Pink/bg_mount_misty_clouds_2
     {2, 3656.1533, 1062.1704, 0.85, 0.85, 2.09, 2.09, 0.0, 255, 255, 255, 255, -1, -1700, 0, 0, 25.0, 4271.96, 5}, // Level_Art /BG/Other/Clouds_Blue/bg_mount_misty_clouds_1

@@ -165,11 +165,11 @@ enum FlowerAnim {
 
 // Grupos de carga (tools/repack_level_atlas.py): common, phase1, phase2
 const int FLOWER_GROUP_COUNT_N = 3;
-const int FLOWER_GROUP_FIRST[3] = {0, 7, 17};
-const int FLOWER_GROUP_COUNT[3] = {7, 10, 8};
-static const uint8_t FLOWER_ANIM_GROUP[FLOWER_ANIM_COUNT] = {0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+CH_RODATA int FLOWER_GROUP_FIRST[3] = {0, 7, 17};
+CH_RODATA int FLOWER_GROUP_COUNT[3] = {7, 10, 8};
+CH_RODATA uint8_t FLOWER_ANIM_GROUP[FLOWER_ANIM_COUNT] = {0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-static const SpriteAnimDef FLOWER_ANIMS[FLOWER_ANIM_COUNT] = {
+CH_RODATA SpriteAnimDef FLOWER_ANIMS[FLOWER_ANIM_COUNT] = {
     {   0,   3, 12.0f, true  }, // FL_MAN_0_INTROSTART
     {   3,  24, 24.0f, true  }, // FL_MAN_1_IDLE
     {  27,  35, 24.0f, true  }, // FL_MAN_2_INTRO
@@ -327,7 +327,7 @@ static const SpriteAnimDef FLOWER_ANIMS[FLOWER_ANIM_COUNT] = {
     { 1524,   1, 12.0f, false }, // FL_BG_8
 };
 
-static const SpriteFrame FLOWER_FRAMES[1525] = {
+CH_RODATA SpriteFrame FLOWER_FRAMES[1525] = {
     {  1, 1691,  671,  298,  550,  -136,  -456 }, // flower_intro_0001
     {  1, 1394,  671,  295,  552,  -132,  -458 }, // flower_intro_0002
     {  2, 1477,  619,  296,  550,  -133,  -455 }, // flower_intro_0003

@@ -65,7 +65,7 @@ enum FrogsAnim {
     FROGS_ANIM_COUNT = 57
 };
 
-static const SpriteAnimDef FROGS_ANIMS[FROGS_ANIM_COUNT] = {
+CH_RODATA SpriteAnimDef FROGS_ANIMS[FROGS_ANIM_COUNT] = {
     {   0,   6, 12.0f, true  }, // FS_INTRO_INIT
     {   6,   9, 24.0f, true  }, // FS_INTRO_START
     {  15,  27, 24.0f, true  }, // FS_INTRO_LOOP
@@ -125,7 +125,7 @@ static const SpriteAnimDef FROGS_ANIMS[FROGS_ANIM_COUNT] = {
     { 720,  40, 24.0f, true  }, // FT_WIND_END
 };
 
-static const SpriteFrame FROGS_FRAMES[760] = {
+CH_RODATA SpriteFrame FROGS_FRAMES[760] = {
     { 20, 1241,  386, 394, 400,  -329,  -370 }, // shortFrog_idle_0020
     { 20, 1228, 1188, 389, 397,  -328,  -366 }, // shortFrog_idle_0021
     { 20, 1622, 1072, 393, 393,  -329,  -361 }, // shortFrog_idle_0022

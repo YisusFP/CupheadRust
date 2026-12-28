@@ -54,7 +54,7 @@ enum DeathCardSprite {
     DC_SPR_COUNT = 49
 };
 
-static const SpriteFrame DC_FRAMES[49] = {
+CH_RODATA SpriteFrame DC_FRAMES[49] = {
     { 0,    2,    2, 217, 215, -110, -109 }, // DC_MUG_POTATO
     { 0,  221,    2, 217, 215, -110, -109 }, // DC_MUG_ONION
     { 0,  440,    2, 217, 215, -110, -109 }, // DC_MUG_CARROT

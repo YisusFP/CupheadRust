@@ -108,8 +108,8 @@ $(OBJDIR)/shared_player.o: $(PC)/render_player.cpp
 $(OBJDIR)/shared_slime.o: $(PC)/render_slime.cpp
 	sed 's|#include "render_anim.h"|#include "$(PC)/render_anim.h"|;s/^    SG_STREAM,/    SG_STREAM = BG_STREAM,/;s/^    SG_LIGHT_A,.*/    SG_LIGHT_A = LIGHT_RAY_MASK_A,/' $< | $(CXX) $(CXXFLAGS) -x c++ -c - -o $@
 
-# Los jefes de la Isla 2 repiten mucho las mismas llamadas de dibujo: con Beppi, -Os quita 20 KB que harian falta para texturas.
-$(OBJDIR)/shared_clown.o $(OBJDIR)/shared_baroness.o $(OBJDIR)/shared_djimmi.o $(OBJDIR)/shared_grim.o $(OBJDIR)/shared_bee.o $(OBJDIR)/shared_wally.o $(OBJDIR)/shared_pirate.o $(OBJDIR)/shared_mouse.o $(OBJDIR)/shared_mermaid.o $(OBJDIR)/shared_robot.o $(OBJDIR)/shared_sally.o $(OBJDIR)/shared_train.o $(OBJDIR)/shared_circus.o $(OBJDIR)/shared_circus_actors.o $(OBJDIR)/shared_circus_fx.o $(OBJDIR)/shared_mountain.o $(OBJDIR)/shared_mountain_actors.o $(OBJDIR)/shared_mountain_fx.o $(OBJDIR)/shared_mountain_fx_actors.o: CXXFLAGS += -Os
+# Compilar escenas y dibujadores con -Os ahorra cientos de KB de .text en PSP-1000 sin tocar gu_backend/gu_assets/audio (-O2).
+$(SHARED) $(ISLE_OBJS) $(FRONT) $(OBJDIR)/gu_world.o: CXXFLAGS += -Os
 
 # Los efectos sueltos y los sonidos del nivel: shared/circus_fx.cpp y shared/mountain_fx*.cpp no dibujan.
 $(OBJDIR)/shared_circus_fx.o $(OBJDIR)/shared_mountain_fx.o $(OBJDIR)/shared_mountain_fx_actors.o: $(OBJDIR)/shared_%.o: $(PC)/%.cpp

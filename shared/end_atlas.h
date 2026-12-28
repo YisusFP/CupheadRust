@@ -26,13 +26,13 @@ enum EndSprite {
     END_SPR_LINE = 46,
 };
 
-static const SpriteAnimDef END_ANIMS[END_ANIM_COUNT] = {
+CH_RODATA SpriteAnimDef END_ANIMS[END_ANIM_COUNT] = {
     {   0, 20, 24.0f, true  }, // END_ANIM_YOUDIED
     {  20,  7, 12.0f, true  }, // END_ANIM_CH_WIN
     {  27, 12, 24.0f, false }, // END_ANIM_CIRCLE
 };
 
-static const uint8_t END_FONT_ADV[190] = {
+CH_RODATA uint8_t END_FONT_ADV[190] = {
     8, 7, 7, 12, 13, 12, 15, 7, 7, 7, 12, 12, 7, 8, 7, 12, 14, 14, 14, 14, 14, 14, 14, 14,
     14, 14, 7, 7, 12, 12, 12, 10, 26, 18, 13, 20, 17, 13, 13, 21, 20, 7, 13, 16, 13, 22, 19, 21,
     13, 21, 15, 14, 13, 17, 15, 27, 16, 16, 16, 7, 12, 7, 12, 12, 12, 13, 14, 13, 14, 13, 9, 14,
@@ -43,7 +43,7 @@ static const uint8_t END_FONT_ADV[190] = {
     16, 31, 40, 32, 47, 43, 43, 38, 45, 36, 43, 39, 38, 41, 53, 34, 34, 36, 4, 23, 27, 28,
 };
 
-static const SpriteFrame END_FRAMES[237] = {
+CH_RODATA SpriteFrame END_FRAMES[237] = {
     { 0,    2,  430, 1043, 210, -526, -104 }, // you_died_text_0001
     { 1,    2, 1710, 1041, 210, -524, -104 }, // you_died_text_0002
     { 1,    2,    2, 1041, 212, -524, -104 }, // you_died_text_0003

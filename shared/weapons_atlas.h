@@ -48,7 +48,7 @@ enum WeaponAnim {
     WA_COUNT = 40
 };
 
-static const SpriteFrame WEAPONS_FRAMES[253] = {
+CH_RODATA SpriteFrame WEAPONS_FRAMES[253] = {
     { 1,  779, 2020,  55,  26,  -23,  -11 }, // spread_small_idle_0001
     { 1,  836, 2020,  54,  26,  -23,  -11 }, // spread_small_idle_0002
     { 1,  948, 2020,  54,  25,  -23,  -11 }, // spread_small_idle_0003
@@ -304,7 +304,7 @@ static const SpriteFrame WEAPONS_FRAMES[253] = {
     { 0, 2045,   53,   1,   1,    0,    0 }, // equip_icon_weapon_boomerang_0003
 };
 
-static const SpriteAnimDef WEAPONS_ANIMS[WA_COUNT] = {
+CH_RODATA SpriteAnimDef WEAPONS_ANIMS[WA_COUNT] = {
     { 0, 4, 24.0f, true }, // SPREAD_SMALL
     { 4, 4, 24.0f, true }, // SPREAD_LARGE
     { 8, 4, 24.0f, true }, // SPREAD_EX

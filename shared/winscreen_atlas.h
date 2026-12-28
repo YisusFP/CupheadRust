@@ -167,7 +167,7 @@ enum WinScreenSprite {
     WIN_SPR_COUNT = 159
 };
 
-static const SpriteFrame WINSCREEN_FRAMES[159] = {
+CH_RODATA SpriteFrame WINSCREEN_FRAMES[159] = {
     { 0,    2,    2,  566,  458,  -282,  -229 }, // winscreen_board
     { 3,    2,  199,  362,    4,  -181,    -2 }, // winscreen_line
     { 3, 1353,  137,  397,   12,  -198,    -6 }, // winscreen_mdhr_title

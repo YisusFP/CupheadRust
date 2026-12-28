@@ -37,6 +37,7 @@ const SpriteFrame *player_hold_frame(SDL_Renderer *r, int anim_id, float t, SDL_
 bool render_player_is_mugman();
 /// Hoja y rectangulo de una carta del medidor (HUD_CARD_*): las caras de Mugman llevan picas.
 const SpriteFrame &hud_card(SDL_Renderer *r, int card, const Sprite &hud, SDL_Texture *&sheet);
+void draw_player_shadow_at(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[], float gy);
 void draw_player_shadow(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[]);
 void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[]);
 void draw_bullets(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[]);

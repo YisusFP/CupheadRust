@@ -49,7 +49,7 @@ enum RgUiSpriteId {
     RG_UI_LEVEL_BRAVO_0026 = 40,
 };
 
-static const SpriteFrame RG_UI_FRAMES[RG_UI_FRAME_COUNT] = {
+CH_RODATA SpriteFrame RG_UI_FRAMES[RG_UI_FRAME_COUNT] = {
     {0,    2,    2, 1280,  720,  -640,  -360}, // level_text_rungun_0000
     {15,    2,  724, 1280,  635,  -640,  -327}, // level_text_rungun_0001
     {16,    2,  481, 1280,  476,  -640,  -245}, // level_text_rungun_0002

@@ -14,7 +14,7 @@ exit /b 2
 echo [1/3] Compilando cuphead_core para mipsel-sony-psp...
 pushd core
 set "RUSTFLAGS=-C target-feature=+noabicalls,+single-float,+nooddspreg -C relocation-model=static"
-cargo +nightly build --target mipsel-sony-psp -Z build-std=core,compiler_builtins --release
+cargo +nightly build --target mipsel-sony-psp -Z build-std=core,compiler_builtins --release --config "profile.release.opt-level=\"s\"" --config profile.release.codegen-units=1
 set "EC=%ERRORLEVEL%"
 set "RUSTFLAGS="
 popd

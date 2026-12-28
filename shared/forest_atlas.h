@@ -9,7 +9,7 @@ struct ForestSprite { uint8_t page; int16_t x, y, w, h; float ox, oy; }; // ox/o
 struct ForestDecor { uint16_t spr; float x, y, spx, spy, sx, sy, rot; uint8_t r, g, b, a; int8_t mover; int16_t order; uint8_t layer; };
 
 /// Mismos rectangulos como SpriteFrame (AtlasSpec de assets.cpp recorta cada pagina a lo usado).
-const SpriteFrame FOREST_FRAMES[133] = {
+CH_RODATA SpriteFrame FOREST_FRAMES[133] = {
     {4, 0, 0, 1898, 823, 0, 0},
     {15, 1570, 1913, 130, 132, 0, 0},
     {8, 0, 803, 2048, 477, 0, 0},
@@ -145,7 +145,7 @@ const SpriteFrame FOREST_FRAMES[133] = {
     {15, 762, 1337, 647, 97, 0, 0},
 };
 
-const ForestSprite FOREST_SPRITES[133] = {
+CH_RODATA ForestSprite FOREST_SPRITES[133] = {
     {4, 0, 0, 1898, 823, -949.0, 411.5}, // lv1-1_bg_sky
     {15, 1570, 1913, 130, 132, -65.0, 66.0}, // lv1-1_bg_sun
     {8, 0, 803, 2048, 477, -1024.0, 238.5255}, // lv1-1_bg_vista-clouds-loop
@@ -284,7 +284,7 @@ const ForestSprite FOREST_SPRITES[133] = {
 const int FOREST_DECOR_COUNT = 289;
 /// Primer decorado que va delante del jugador (capa de orden >= Player).
 const int FOREST_DECOR_FRONT = 189;
-const ForestDecor FOREST_DECOR[289] = {
+CH_RODATA ForestDecor FOREST_DECOR[289] = {
     {0, 58.0996, 205.25, 1.0, 1.0, 1.0, 1.0, 0.0, 255, 255, 255, 255, -1, -2005, 0}, // Level/Environment/Background/lv1-1_bg_sky
     {1, 283.1, 378.0, 1.0, 1.0, 1.0, 1.0, 0.0, 255, 255, 255, 255, -1, -2004, 0}, // Level/Environment/Background/lv1-1_bg_sun (1)
     {6, 2288.0, 260.35, 0.85, 0.85, 1.0, 1.0, 0.0, 255, 255, 255, 255, -1, -1705, 0}, // Level/Environment/Background/lv1-1_bg_vista-sky
