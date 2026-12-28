@@ -7,11 +7,15 @@
 #include <pspkernel.h>
 #include <cstdio>
 #include <cstring>
+#include "boot_log.h"
 
 void gu_film_frame(const unsigned char* data,int alpha);
 
 struct Film {
-    static constexpr int head=512, bytes=1024+480*272, most=8, least=4, reserve=1024*1024;
+    static constexpr int head=512, bytes=1024+480*272, most=8, least=4;
+    // Lo que se deja libre para lo demas. Con 1 MB el rollo no cabia si la build crecia un poco, y sin decir nada el logo
+    // y el libro salian con las hojas viejas: borrosas y a tirones. El titulo y el libro no piden nada mas mientras duran.
+    static constexpr int reserve=384*1024;
     struct Cell {int frame;};
     Cell cells[most];
     unsigned char* data=nullptr;
@@ -46,7 +50,7 @@ struct Film {
         if(active() || tried)return active();
         tried=true;
         snprintf(name,sizeof name,"%s",which);
-        if(!part(0) || (total>perFile && (total>2*perFile || !part(1)))){close_files();total=0;return false;}
+        if(!part(0) || (total>perFile && (total>2*perFile || !part(1)))){close_files();total=0;boot_log("film: falta el archivo, hojas viejas");return false;}
         for(int n=most;n>=least;--n){
             if(sceKernelMaxFreeMemSize()<SceSize(n*bytes+reserve))continue;
             block=sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER,"film",PSP_SMEM_Low,n*bytes+64,nullptr);
@@ -56,7 +60,7 @@ struct Film {
             room=n;
             break;
         }
-        if(!room){close_files();total=0;return false;}
+        if(!room){close_files();total=0;boot_log("film: sin memoria, hojas viejas");return false;}
         for(auto& c:cells)c={-1};
         next=0;reading=-1;position=-1;faults=0;playhead=0;shown=-1;
         return true;

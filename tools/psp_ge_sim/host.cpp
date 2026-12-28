@@ -17,14 +17,16 @@ extern "C"{void psp_core_init(GameState*s,uint32_t k){game_init(s,k);}void psp_c
 static unsigned clk=1;unsigned sceKernelGetSystemTimeLow(){return clk+=3;}
 alignas(64) static unsigned char vram[2<<20];void* sceGeEdramGetAddr(){return vram;}
 void sceKernelDcacheWritebackRange(const void*,unsigned){}
-int sceIoOpen(const char*p,int,int){if(!strncmp(p,"host0:",6))return -1;clk+=110000;return open(p,O_RDONLY);}
-int sceIoClose(int f){return close(f);}int sceIoRead(int f,void*d,unsigned n){clk+=1000+n/10;return read(f,d,n);}
+// LENTA=2: tarjeta al doble de lenta, como a 99 MHz.
+unsigned lenta(unsigned us){static const unsigned k=getenv("LENTA")?atoi(getenv("LENTA")):1;return us*k;}
+int sceIoOpen(const char*p,int,int){if(!strncmp(p,"host0:",6))return -1;clk+=lenta(110000);return open(p,O_RDONLY);}
+int sceIoClose(int f){return close(f);}int sceIoRead(int f,void*d,unsigned n){clk+=lenta(1000+n/10);return read(f,d,n);}
 int sceIoLseek32(int f,int o,int w){return lseek(f,o,w);}
 int sceIoGetstat(const char*p,SceIoStat*s){struct stat t;if(stat(p,&t))return -1;s->st_size=t.st_size;return 0;}
 // Tarjeta asincrona con los tiempos medidos en la PSP-1000: abrir en assets ~110 ms, leer ~10 MB/s mas ~30 ms de espera.
 // La tarjeta atiende una operacion a la vez: varias lecturas pendientes hacen cola.
 struct As{void*d;unsigned n;bool rd;unsigned listo;};static std::map<int,As> as;static unsigned tarjeta_libre;
-static unsigned cola(unsigned us){if(int(tarjeta_libre-clk)<0)tarjeta_libre=clk;return tarjeta_libre+=us;}
+static unsigned cola(unsigned us){if(int(tarjeta_libre-clk)<0)tarjeta_libre=clk;return tarjeta_libre+=lenta(us);}
 int sceIoOpenAsync(const char*p,int,int){int f=open(p,O_RDONLY);as[f]={nullptr,0,false,cola(110000)};return f;}
 int sceIoReadAsync(int f,void*d,unsigned n){if(as.count(f)){puts("dos lecturas en un archivo");abort();}as[f]={d,n,true,cola(3000+n/10)};return 0;}
 int sceIoWaitAsync(int f,SceInt64*b){auto it=as.find(f);if(it==as.end()){*b=-1;return -1;}As q=it->second;as.erase(it);if(int(q.listo-clk)>0)clk=q.listo;*b=q.rd?read(f,q.d,q.n):f;return 0;}

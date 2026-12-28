@@ -20,13 +20,16 @@ LoadingScreen::LoadingScreen(bool){}LoadingScreen::~LoadingScreen(){}
 void audio_preload(char const*const*,int,char const*m,float){printf("adelanta %s\n",m);}void audio_preload_drop(){}void music_refill(AudioEngine*){}
 namespace perf{void map_enter(unsigned){}void map_sample(){}void map_wake(bool){}}
 int main(int c,char**a){if(chdir(getenv("CARPETA")))return 1;int n=atoi(a[1]),cada=atoi(a[2]);const char*out=a[3];
+ if(getenv("LIBRE"))libre=atoi(getenv("LIBRE"));
  gu_init();campaign_boot(motor);cache_expand();{unsigned l=libre;printf("libre %u\n",l);}
  int peor=0;unsigned largo=0;
  // INICIO=casa|casa1..casa4 entra directo a la casa; INICIO=mausoleo juega el mausoleo con un bot que hace parry.
  const char* ini=getenv("INICIO");
+ if(getenv("IDIOMA"))island.menu.language=atoi(getenv("IDIOMA"));
  if(ini&&getenv("MUGMAN"))island.menu.slots[island.active].is_mugman=true;
  if(ini&&!strncmp(ini,"casa",4)){island.enter(House,ini[4]?2:0);if(ini[4]){house_set_talk(casa_estado(),ini[4]-48);casa_estado()->player.x=400;}}
  if(ini&&!strcmp(ini,"tutorial"))island.enter(Tutorial,0);
+ if(ini&&!strcmp(ini,"titulo"))island.enter(Title,1); // Como al salir de una partida.
  if(ini&&!strcmp(ini,"mapa"))island.enter(World,0);
  if(ini&&!strcmp(ini,"mapa2")){
   auto& p=island.slot();island.save().used=true;p.root_pack_cleared=p.slime_cleared=p.frogs_cleared=p.blimp_cleared=p.flower_cleared=true;p.contracts_mask=31;
@@ -54,10 +57,21 @@ int main(int c,char**a){if(chdir(getenv("CARPETA")))return 1;int n=atoi(a[1]),ca
    if(keep){char p[200];snprintf(p,200,"%s_%05d.ppm",out,f);shot(p);}
    if(s.level_won){printf("fin f%d\n",f);break;}}
   printf("errores %u\n",cache_errors);return 0;}
+ if(getenv("NPC")){bool ok=false;for(float x=-60;x<60&&!ok;x+=.25f)for(float y=-40;y<40&&!ok;y+=.25f){isle_place(&island.map,x,y);ok=map_npc_at(&island.map)==atoi(getenv("NPC"));}printf("npc %d\n",ok);}
+ if(getenv("CONTRATO")){island.pending=atoi(getenv("CONTRATO"));island.enter(World,0);puts("contrato");}
+ if(getenv("ENTRADA")){float x,y;if(map_entry_return_pos(atoi(getenv("ENTRADA")),&x,&y)){int e=atoi(getenv("ENTRADA"));bool ok=false;
+  for(float d=0;d<3&&!ok;d+=.05f)for(int g=0;g<32&&!ok;++g){float X=x+d*cosf(g*.19635f),Y=y+d*sinf(g*.19635f);isle_place(&island.map,X,Y);ok=worldmap_entry_at(island.map)==e;}
+  printf("colocado %d\n",ok);}}
  for(int f=0;f<n;++f){unsigned edge=0;
+  bool abajo=false;
   for(int k=4;k<c;++k)if(atoi(a[k])==f)edge=PSP_CTRL_CROSS;
-  InputState in{};in.jump_pressed=edge;if(getenv("CAMINA")){in.move_x=(f/200)%2?-1:1;in.jump_held=f%60<20;in.jump_pressed|=f%60==0;in.shoot_held=f%120>60;if(f%90==45)in.dash_pressed=true;}keep=f%cada==0;cost={};recs.clear();perf::frame={};unsigned t=clk;clk+=3000;unsigned er=perf::frame.misses;
-  campaign_step(in,edge);unsigned d=clk-t+perf::frame.misses*184000;clk+=perf::frame.misses*184000;if(d>17000*2){++largo;printf("f%d escena %d pantalla %d t%.2f: %u us fallos %u %s\n",f,int(island.scene),island.menu.screen,island.menu.timer,d,perf::frame.misses,perf::frame.texture?perf::frame.texture:"");}
+  if(getenv("TRI")&&f==atoi(getenv("TRI")))edge=PSP_CTRL_TRIANGLE;
+  if(getenv("CIR")&&f==atoi(getenv("CIR")))edge=PSP_CTRL_CIRCLE;
+  if(getenv("ABAJO")&&f==atoi(getenv("ABAJO")))abajo=true;if(getenv("ABAJO2")&&f==atoi(getenv("ABAJO2")))abajo=true;
+  if(edge)printf("== f%d boton %x\n",f,edge);
+  InputState in{};in.jump_pressed=edge;if(abajo)in.move_y=-1;if(getenv("CAMINA")){in.move_x=(f/200)%2?-1:1;in.jump_held=f%60<20;in.jump_pressed|=f%60==0;in.shoot_held=f%120>60;if(f%90==45)in.dash_pressed=true;}keep=f%cada==0;cost={};recs.clear();perf::frame={};unsigned t=clk;clk+=3000;unsigned er=perf::frame.misses;
+  campaign_step(in,edge);unsigned d=clk-t;if(d>18000){++largo;printf("f%d escena %d pantalla %d t%.2f: %u us fallos %u %s\n",f,int(island.scene),island.menu.screen,island.menu.timer,d,perf::frame.misses,perf::frame.texture?perf::frame.texture:"");}
+  {static int v=-1;int w=int(island.scene)*100+island.menu.screen;if(w!=v){printf("-- f%d escena %d pantalla %d\n",f,int(island.scene),island.menu.screen);v=w;}}
   if(keep){char p[200];snprintf(p,200,"%s_%05d.ppm",out,f);shot(p);}
  }
  printf("cuadros largos %u, errores %u\n",largo,cache_errors);}

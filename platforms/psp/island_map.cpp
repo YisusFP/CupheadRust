@@ -62,6 +62,21 @@ MapContractState note;
 uint8_t card,npc,page,pages;
 float card_t;
 uint8_t map_titles; // idioma con el que se cargaron los titulos
+MapReady ready;
+uint8_t readyWant;  // MapReady::Use que faltan por comprobar.
+uint8_t readySpot;  // Entrada o personaje para el que ya se comprobo.
+void ready_list(){
+    auto& r=island.r;
+    ready={};
+    // De lo que menos urge a lo que mas: si no caben todas, la cache suelta las primeras.
+    ready.add(gear.atlas[0],MapReady::Equip);
+    ready.add(title_font(r,art.fonts.tex[BMF_FELIX_REGULAR],"felix_regular"),MapReady::Talk|MapReady::Card);
+    ready.add(title_font(r,art.fonts.tex[BMF_MEMPHIS_MEDIUM],"memphis_medium"),MapReady::Card);
+    ready.add(art.card_title[art.world==3?10:art.world==2?5:0],MapReady::Card);
+    ready.add(art.card_fader,MapReady::Card);
+    ready.add(art.card_bg,MapReady::Card);
+    readyWant=readySpot=0;
+}
 const char* speaker;
 const char*const* lines;
 void talk(uint8_t id){
@@ -157,6 +172,7 @@ void map_load(){
     lang_set(i.menu.language);map_titles=lang_current();
     worldmap_load_assets(&i.r,art,i.save().is_mugman,profile_map_world(p));
     equip_menu_load_assets(&i.r,gear);
+    ready_list();
     equip={};card=npc=0;
 #ifdef CUPHEAD_LIVE
     extern void live_map_bank();
@@ -169,8 +185,13 @@ void map_load(){
             snprintf(path,sizeof path,"assets/shop_nat_atlas_%d.gu",j);
             warm_page(load_sprite(&i.r,path,SDL_BLENDMODE_BLEND));
         }
+        preload(art.card_coin);
         shop_scene_open(shop,p.coins,slot_owned_weapons(p),p.owned_charms);
     }else{
+        // Antes que el terreno: con Mugman sobra una hoja y se suelta la mas antigua, la del menu de equipo.
+        // Si hay contrato sale nada mas llegar y pide las suyas; lo demas entra despues (map_prefetch).
+        if(i.pending)preload(art.contract_pages);
+        else for(int k=0;k<ready.count;++k)warm_page(ready.list[k]);
         warm_world(i.r,art);
         // Verify the rotating sets while the loading screen is still active.
         // Isla 1 nativa 3/8 usa 4 hojas de agua + 5 entidades + 2 obstaculos + 1 map_ui_common_nat (+ 1 titulos) = 13 hojas fijas.
@@ -235,6 +256,7 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
     }
     if(note.active){
         worldmap_contract_update(note,m.confirm,step,a,art);
+        if(!note.active)readyWant=MapReady::Card;
         return FRONT_WAIT;
     }
     if(worldmap_step_unlock_anim(i.obs,i.map,a,art,step))return FRONT_WAIT;
@@ -315,13 +337,6 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
     MapInput move={pad.move_x,pad.move_y};
     isle_step(&i.map,&move,step,profile_unlocked_gates(p));
     worldmap_play_step_sfx(a,art,i.map);
-    if(poll_page()){
-        const uint8_t near=worldmap_entry_at(i.map);
-        if(near && map_entry_has_difficulty(near)){
-            const int ti=near>=MAP_ENTRY_BARONESS?map_entry_title(near):near-1;
-            if(ti>=0 && ti<MAP_CARD_TITLES) queue_page(art.card_title[ti],true);
-        }
-    }
     if(i.map.world==2 && i.map.hidden && !(p.npc_flags&NPC_FLAG_W2_SHORTCUT)){
         const auto prev=p;
         p.npc_flags|=NPC_FLAG_W2_SHORTCUT;
@@ -337,7 +352,7 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
         uint8_t e=worldmap_entry_at(i.map);
         if(!e) talk(map_npc_at(&i.map));
         else {
-            if(map_titles!=lang_current()){map_titles=lang_current();worldmap_load_titles(&i.r,art);}
+            if(map_titles!=lang_current()){map_titles=lang_current();worldmap_load_titles(&i.r,art);ready_list();}
             warm_card(art,e);
             card=e;i.difficulty=1;card_t=0;
             audio_play_sfx(a,art.sfx_card_move,.72f);
@@ -346,6 +361,22 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
     return FRONT_WAIT;
 }
 
+// Un cuadro del mapa sin otra lectura en marcha (FrontStream): trae de vuelta lo que falte, de una en una. Solo se mira
+// al llegar a una entrada o a un personaje y al cerrar un aviso, para no pelear por la cache con el terreno.
+void map_prefetch(){
+    const uint8_t entry=worldmap_entry_at(island.map),talker=entry?0:map_npc_at(&island.map);
+    const uint8_t spot=entry?entry:talker?talker|0x80:0;
+    if(spot!=readySpot){readySpot=spot;readyWant|=entry?MapReady::Card:talker?MapReady::Talk:0;}
+    if(!readyWant || note.active)return;
+    for(int k=ready.count;k--;)
+        if((ready.use[k]&readyWant) && ready.list[k].tex->slot<0 && queue_page(ready.list[k],true))return;
+    // Un titulo traducido va suelto: el de la entrada que se tiene delante.
+    if(art.card_title_language && entry && map_entry_has_difficulty(entry)){
+        const Sprite title=art.card_title[entry>=MAP_ENTRY_BARONESS?map_entry_title(entry):entry-1];
+        if(title.tex && title.tex->slot<0 && !title.tex->source && queue_page(title,true))return;
+    }
+    readyWant=0;
+}
 bool map_can_pause(){
     return !card && !npc && !note.active && !equip.open && island.obs.active_gate<0;
 }

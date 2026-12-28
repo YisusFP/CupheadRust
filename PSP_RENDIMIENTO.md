@@ -3,6 +3,8 @@
 **YisusFP · Port no oficial en desarrollo · Cuaderno técnico, diciembre de 2026**
 
 > [!IMPORTANT]
+> **Para trabajar hoy, lee [docs/GUIA_OPTIMIZACION_PSP.md](docs/GUIA_OPTIMIZACION_PSP.md).**
+>
 > **Documento histórico / desactualizado frente al build actual:** Las mediciones en consola de este cuaderno (y de `PSP_MEDICIONES.csv`, `PSP_60HZ.csv`, `PSP_AUDITORIA.csv` y `PSP_DEVGE.csv`) se tomaron entre el **16 y el 20 de diciembre de 2026** — más dos simulaciones del **23 de diciembre** en las secciones 10 y 11 — durante las pruebas para diseñar las mejoras que hoy ya están integradas. **No reflejan el rendimiento actual del juego**, ya que después se añadieron a `CUPHEAD_PSP_OPT` los bancos por franjas `.bnd`, el recorte de oclusión (`occlusion.h` + `cover.bin`), el triple búfer (`frame_pacer.h`), `devil_hd.bnd` (`315` hojas HD con `dragon_v1`/`trans_v1`), precarga asíncrona de audio, Beppi en PSP y la limpieza de `gu.idx` (`685/1024`). Queda pendiente repetir la batería en la PSP-1000 con el ejecutable actual; consulta [PROJECT_STATE.md](PROJECT_STATE.md) y [BITACORA_IA.md](BITACORA_IA.md).
 
 Queríamos saber cuánto trabajo podía hacer una PSP-1000 en cada cuadro. Terminamos encontrando dos problemas muy distintos. En el bosque, el juego podía pasar medio recorrido por debajo de 60 FPS aunque las texturas ya estuvieran en memoria. En las ranas, un solo cuadro tardó 281 ms, con unos 267 ms dedicados a preparar y copiar texturas. Una misma solución difícilmente iba a arreglar ambos casos.

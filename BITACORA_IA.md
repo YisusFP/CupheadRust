@@ -6,7 +6,7 @@ No reemplaza a `PROJECT_STATE.md` (estado general) ni a `../sesiones/indice.csv`
 ## Cómo usarla
 
 **Al empezar una tarea:**
-1. Lee la sección "En curso" y las últimas 5 entradas.
+1. Lee la sección "En curso" y las últimas 5 entradas. Si la tarea afecta al rendimiento o la estabilidad en PSP, lee antes `docs/GUIA_OPTIMIZACION_PSP.md`.
 2. Revisa `git log -10` y `git status`.
 3. Anota en "En curso" el área que vas a tocar. Si otro agente ya la tiene, coordina con Yisus antes de editar.
 
@@ -41,7 +41,53 @@ Plantilla:
 
 ## En curso
 
+
 ## Historial
+
+## 2026-12-28 03:05 · Claude · Título sin trabones y libro de partida nueva siempre a resolución nativa
+- Pedido de Yisus: «Puedes optimizar el tutulo? Aparte revisa si cuando le das a una nueva partida el libro sale a resolución nativa, si no cámbiala a resolución nativa y optimízalo para que no valla trabado».
+- Causa: `film.h` pedía 1,5 MB seguidos para los rollos nativos del logo y del libro. Sin ellos usaba, sin avisar, las hojas viejas (libro a 0,71 y la mitad de cuadros). La Dev de la madrugada (~1408 KB) caía ahí.
+- Qué (1): `film.h` reserva 384 KB en vez de 1 MB y anota en `arranque.log` si no puede abrir.
+- Qué (2): `pack_menu_native.py` (nuevo) rehace título, menús y pausa a 1 texel por píxel (31 hojas → 24) y los junta con el círculo negro y dos letras en `menu_ui.bnd`, un solo archivo abierto durante el título. Las 27 hojas caben a la vez en la caché y llegan durante el logo.
+- Qué (3): círculo negro del título a resolución nativa por baldosas (`iris_tiles.h`, `draw_iris_psp`), y recortes de menú en píxel entero.
+- Qué (4): `release_check.py` exige `menu_ui.bnd`, `film_*.bin`, el círculo y las hojas con el prefijo de `menu_tiles.h`. Simulador: `LENTA`, `INICIO=titulo`, `ABAJO` y `ABAJO2`; `LIBRE` vale también con `FRENTE=1`.
+- Archivos: `platforms/psp/{film.h,isle_stream.h,menu_detail.h,menu_tiles.h,iris_tiles.h,campaign.cpp,stage_isle.py,pack.py,pack_menu_native.py,pack_menu_detail.py,check_menu_detail.py}`, `tools/{release_check.py,psp_ge_sim/{host.cpp,front.cpp,run.sh}}`, `docs/GUIA_OPTIMIZACION_PSP.md`, `MAPA.md`. Ya generados en `builds/psp/assets`: `menu_ui.bnd`, `ui_detail/n81e6559e_*.gu` y `ui_detail/iris_nat.gu`.
+- Verificado en `psp_ge_sim`: pulsando X sin parar, con 1408 y 1809 KB, tarjeta normal y al doble de lenta, inglés y español: 0 cuadros largos en el título (antes, 183 en el peor caso). Libro entero sin cuadros tarde. Opciones, créditos, partidas y vuelta al título sin lecturas. Sin `menu_ui.bnd` usa las hojas sueltas. ASan y UBSan sin errores.
+- Los EBOOT de `builds/psp` y `builds/psp-dev` de las 03:14, compilados por Antigravity, ya llevan esto (libre estimado: Casual 2731 KB, Dev 2582).
+- No verificado: no se probó en consola. El menú de pausa dentro de una pelea usa las hojas nuevas y no se miró en imagen.
+- Estado: en commit local, sin push.
+- Pendiente: copiar el EBOOT y también `assets` a la PSP y probar. El círculo de los niveles sigue borroso (guía, sección 22). `ui_detail/m8ca045ad_0..30.gu` ya no se usan; no se borraron.
+
+## 2026-12-28 02:30 · Claude · Mapa de PSP sin trabones, rayos y letra de la tarjeta, y guía obligatoria
+- Pedido de Yisus: «va arreglalo, y pon ese archivo para que todas las IA lo vean y lo consulten antes de hacer algo que implique rendimineto o estabilidad de algun nivel».
+- Coordinación: Antigravity resolvió lo mismo a la vez (`4215964`, `pack_map_ui_native.py`). Se conservó su base y se descartó la mía (`pack_map_cards.py`, nunca integrada); esto va encima.
+- Qué (1), trabones que quedaban: diálogos, menú de equipo, contratos y primeros pasos con Mugman. Las hojas que puede pedir un botón (`MapReady`) entran detrás de la pantalla de carga, y `map_prefetch` repone en segundo plano lo que se desaloje.
+- Qué (2), imagen: vuelven los rayos originales del fondo de la tarjeta (se habían cambiado por negro liso). «SIMPLE / REGULAR / EXPERT», «Difficulty Selection» y «CONFIRM» a resolución nativa con su letra original. Las piezas caen en píxel entero y los títulos ya no muestran recuadros.
+- Qué (3), reglas: sección 0.5 en `AGENTS.md` y `CLAUDE.md`, y `GEMINI.md` en la raíz. La guía es lectura obligatoria antes de tocar rendimiento o estabilidad en PSP.
+- Qué (4), simulador: `run.sh` cobra las lecturas de `warm_page`, que antes no contaban. Variables nuevas: `LECTURAS`, `ENTRADA`, `NPC`, `TRI`, `CIR` y `CONTRATO`.
+- Por qué: `perf-mapa.csv` de la PSP-1000 (tarjeta de jefe: 717 ms a 333 MHz y 1618 ms a 99).
+- Archivos: `platforms/psp/{pack_map_ui_native.py,map_ui_native_sheets.h,isle_stream.h,island_map.cpp,mug_detail.h}`, `shared/{worldmap.cpp,worldmap.h,worldmap_card.cpp}`, `tools/{release_check.py,psp_ge_sim/front.cpp,psp_ge_sim/run.sh}`, `docs/{GUIA_OPTIMIZACION_PSP.md,GEMINI.md}`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`. Hoja nueva: `map_ui_fader_nat.gu`.
+- Descartado: la letra de mapa de bits en los rótulos; es nítida, pero un 27 % más ancha que la original.
+- Verificado en `psp_ge_sim`: 31 entradas de las tres islas con Cuphead y Mugman, diálogo, equipo, contrato y caminata, sin cuadros largos salvo dos de ~100 ms en el contrato con Mugman. ASan y UBSan sin errores. Goopy y Beppi dan las mismas cifras que antes. No se compiló el EBOOT (aquí no hay PSPSDK) ni PC, y no se probó en consola.
+- Estado: en commit local, sin push.
+- Pendiente: compilar, copiar también `assets` a la PSP y revisar `perf-mapa.csv`. Treetop Trouble con Mugman (20345 franjas tarde) y las 67 lecturas de Forest Follies siguen abiertas.
+
+## 2026-12-28 02:05 · Claude · Guía de optimización y estabilidad en PSP
+- Pedido de Yisus: «puedes hacer una guia para que cualquier IA pueda usarla para basarse el como se optimzan los niveles de cuphead en mi port para psp??». Después pidió secciones de run and guns, mapa e interfaces, resolución nativa en todo y la meta de 100 MHz (se busca siempre, no es obligatoria).
+- Qué: `docs/GUIA_OPTIMIZACION_PSP.md`, 23 secciones. Incluye la revisión de Gemini, comprobada punto por punto.
+- Por qué: la información estaba repartida entre el código, esta bitácora y `PSP_RENDIMIENTO.md`.
+- Archivos: `docs/GUIA_OPTIMIZACION_PSP.md` (nuevo) y su línea en `MAPA.md`. No se tocó código.
+- Hallazgos en `3b342bb` (simulador, salvo donde dice consola):
+  - Forest Follies y Treetop Trouble nativos desbordan la caché: 32 y 30 hojas distintas por cuadro de media (Funfair Fever, 12). Con Mugman, 32961 y 47805 franjas tarde. `build_decor` calcula `bucket` pero empaqueta con `pack_items_38` sin agrupar, y usa 3/8 sin el zoom de 0,811.
+  - Abrir la tarjeta de un jefe lee 9 archivos sueltos: 717 ms a 333 MHz y 1618 ms a 99, en consola. A 3/8, las piezas de los tres tipos y los cinco títulos de una isla caben en 2 hojas.
+  - `warm_world` carga dos letras `bitmap_*` que no se dibujan; la que sí se usa se lee en el primer cuadro.
+  - Djimmi necesita 2420 KB libres estimados (hay 2089): 546 lecturas de tarjeta por pelea. Con 2400 no mejora nada.
+  - Con los fondos nativos suben las lecturas de Hilda, Ranas y Cagney.
+  - `psp_ge_sim`: faltan `campaign_map_world` en `host.cpp` y `pspsysmem.h` en `stub/`. No se corrigió aquí.
+- Descartado: que el tirón del bosque viniera de `forestCache` bloqueando `queue_page`; sin el bloqueo salen las mismas franjas.
+- Verificado: 21 niveles, mapa, tarjetas, equipo, contratos, diálogos y título en el simulador, 0 errores de textura. Los datos de consola son registros del 18 y del 23 de diciembre. Nada se probó en la PSP con el código de hoy.
+- Estado: entregado en commit local, sin push.
+- Pendiente: medir en la PSP-1000 a 333 y 100 MHz. La causa del trabón del título a 333 MHz no está confirmada.
 
 ## 2026-12-27 18:00 · Claude · Mapa de Inkwell Isle Three jugable, con sus jefes dentro (PC y PSP)
 - Pedido de Yisus: «ya se hizo el segundo mapa del juego [...] me puedes ir ayudando a hacer la tercera isla del proyecto del port??».

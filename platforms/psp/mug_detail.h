@@ -59,6 +59,11 @@ void mug_warm(bool plane,bool devil,bool frogs){
            (devil && mugGroup[i]==3))
             resident(mugSheets[i],false);
 }
+// Mugman en el mapa: sus hojas entran detras de la pantalla de carga, no en los primeros pasos.
+void mug_warm_map(){
+    if(!mugActive)return;
+    for(unsigned i=0;i<sizeof mugGroup;++i)if(mugGroup[i]==0)resident(mugSheets[i],false);
+}
 SDL_Texture* bind_mug(SDL_Texture* base,SDL_Rect& s, const MugPose*& pose){
     if(uintptr_t(base)<uintptr_t(textures)||uintptr_t(base)>=uintptr_t(textures+count))return nullptr;
     const unsigned key=mugKeys[base-textures];

@@ -3,16 +3,31 @@
 #include "lang.h"
 #include "end_atlas.h"
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 // Tarjeta "Difficulty Selection" del original (title_card_* + TitleCards_W1).
 // Medidas tomadas de la captura del juego original: tarjeta 776x568 centrada.
+#ifdef __PSP__
+// Hojas a 3/8 (pack_map_ui_native.py): el borde cae en un pixel entero de 480x272 y cada texel ocupa un pixel. Mueve la
+// pieza medio pixel como mucho; sin esto el filtro mezcla dos texeles y la letra pequena se ve borrosa.
+static SDL_FRect native_rect(const Sprite &s, float cx, float cy)
+{
+    const float w = s.w * 0.375f, h = s.h * 0.375f, sy = 272.0f / 720.0f;
+    return {std::floor(cx * 0.375f - w * 0.5f + 0.5f) / 0.375f, std::floor(cy * sy - h * 0.5f + 0.5f) / sy, (float)s.w, h / sy};
+}
+#endif
+
 static void card_blit(SDL_Renderer *r, const Sprite &s, float cx, float cy, float scale = 1.0f, Uint8 alpha = 255)
 {
     if (!s.tex)
         return;
     SDL_SetTextureAlphaMod(s.tex, alpha);
-    const SDL_FRect dst = {cx - s.w * scale * 0.5f, cy - s.h * scale * 0.5f, s.w * scale, s.h * scale};
+    SDL_FRect dst = {cx - s.w * scale * 0.5f, cy - s.h * scale * 0.5f, s.w * scale, s.h * scale};
+#ifdef __PSP__
+    if (scale == 1.0f && s.h < 720) // El sombreado cubre la pantalla entera.
+        dst = native_rect(s, cx, cy);
+#endif
     SDL_RenderCopyF(r, s.tex, nullptr, &dst);
     SDL_SetTextureAlphaMod(s.tex, 255);
 }
@@ -27,6 +42,16 @@ static float cap_height(int font_start)
 static BitmapFontId label_font(int font_start)
 {
     return font_start == FONT_FELIX_START ? BMF_FELIX_REGULAR : BMF_VOGUE_EXTRABOLD;
+}
+
+// Las palabras en ingles, ya compuestas a su tamano (pack_map_ui_native.py, en PSP). Sin ellas se escriben con el atlas.
+static const Sprite *label_word(const WorldMapAssets &assets, const char *english)
+{
+    static const char *const WORDS[MAP_CARD_WORDS] = {"Difficulty Selection", "SIMPLE", "REGULAR", "EXPERT", "CONFIRM", "Z"};
+    for (int i = 0; i < MAP_CARD_WORDS; ++i)
+        if (assets.card_words[i].tex && !std::strcmp(english, WORDS[i]))
+            return &assets.card_words[i];
+    return nullptr;
 }
 
 static float label_width(const char *english, int font_start, float scale)
@@ -45,6 +70,12 @@ static void draw_label(SDL_Renderer *r, const WorldMapAssets &assets, const char
     const char *s = tr(english);
     if (s == english)
     {
+        if (const Sprite *word = label_word(assets, english))
+        {
+            SDL_SetTextureColorMod(word->tex, col.r, col.g, col.b);
+            card_blit(r, *word, x + label_width(english, font_start, scale) * 0.5f, baseline - cap_height(font_start) * scale * 0.5f, 1.0f, col.a);
+            return;
+        }
         draw_text(r, assets.entry_font_pages, s, font_start, x, baseline, scale, col);
         return;
     }
@@ -58,8 +89,8 @@ static void draw_confirm_hint(SDL_Renderer *r, const WorldMapAssets &assets, Uin
     const SDL_Color white = {245, 245, 245, a};
     const float sc = 0.42f;
     card_blit(r, assets.glyph_circle, 1280.0f - 52.0f, 692.0f, 0.5f, a);
-    draw_text(r, assets.entry_font_pages, "Z", FONT_VOGUE_START, 1280.0f - 52.0f,
-              692.0f + cap_height(FONT_VOGUE_START) * 0.36f * 0.5f, 0.36f, SDL_Color{20, 20, 22, a}, true);
+    draw_label(r, assets, "Z", FONT_VOGUE_START, 1280.0f - 52.0f - label_width("Z", FONT_VOGUE_START, 0.36f) * 0.5f,
+               692.0f + cap_height(FONT_VOGUE_START) * 0.36f * 0.5f, 0.36f, SDL_Color{20, 20, 22, a});
     draw_label(r, assets, "CONFIRM", FONT_VOGUE_START, 1280.0f - 78.0f - label_width("CONFIRM", FONT_VOGUE_START, sc),
                692.0f + cap_height(FONT_VOGUE_START) * sc * 0.5f, sc, white);
 }
@@ -113,7 +144,11 @@ static void card_blit_sized(SDL_Renderer *r, const Sprite &s, float cx, float cy
 static void draw_platforming_card(SDL_Renderer *r, const WorldMapAssets &assets, uint8_t entry, float t, uint8_t coins, Uint8 a)
 {
     const float bx = 640.0f + 10.2f, by = 360.0f - 3.1f;
+#ifdef __PSP__
+    card_blit(r, assets.card_bg_platforming, bx, by, 1.0f, a); // 525x386: a un texel por pixel
+#else
     card_blit_sized(r, assets.card_bg_platforming, bx, by, 527.5f, 387.2f, a);
+#endif
     const SDL_Color white = {255, 255, 255, a};
     const char *name = entry == MAP_ENTRY_TREE     ? "TREETOP\nTROUBLE"
                      : entry == MAP_ENTRY_CIRCUS   ? "FUNFAIR\nFEVER"
@@ -161,14 +196,7 @@ void worldmap_draw_difficulty_card(SDL_Renderer *r, const WorldMapAssets &assets
     const float cx = 640.0f, cy = 360.0f;
     const float top = cy - 284.0f;
 
-#ifdef __PSP__
-    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(r, 0, 0, 0, (Uint8)((int)a * 192 / 255));
-    const SDL_FRect fader_rect = {0.0f, 0.0f, 1280.0f, 720.0f};
-    SDL_RenderFillRectF(r, &fader_rect);
-#else
     card_blit(r, assets.card_fader, cx, cy, 1.0f, a);
-#endif
 
     if (map_entry_is_run_and_gun(entry))
     {

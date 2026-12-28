@@ -2,11 +2,14 @@
 #include "island.h"
 #include "film.h"
 void warm_page(Sprite sprite);
+void mug_warm_map();
 bool poll_page();
 bool queue_page(Sprite sprite);
 bool queue_page(Sprite sprite,bool asyncOpen);
 bool menu_prefetch(int&,int passes);
 void menu_prepare();
+bool menu_warm();
+bool iris_native();
 bool menu_covered(const SDL_Texture*);
 extern bool psp_full_fonts;
 
@@ -26,17 +29,33 @@ inline void warm_title_font(SDL_Renderer& r,Sprite base,const char* name){warm_p
 inline void warm_world(SDL_Renderer& r,const WorldMapAssets& a){
     // Base, personaje, edificios, agua y el atlas comun de tarjetas/monedas/globos (1 sola hoja 3/8)
     // mas la hoja de titulos de la isla actual y las fuentes full_ reales (sin cargar bitmap_ sin uso).
-    preload(a.base_tiles);preload(a.isle_base);warm_page(a.cuphead);
+    preload(a.base_tiles);preload(a.isle_base);
+    if(gu_mugman())mug_warm_map();
+    warm_page(a.cuphead); // Mugman tambien: algun cuadro no esta en sus hojas.
     preload(a.top_tiles);preload(a.ent_pages);preload(a.obs_pages);
     preload(a.wat_pages);preload(a.isle_pages);
     warm_page(a.card_bg); // calienta map_ui_common_nat.gu (monedas, tarjetas, globos, iconos y dialogos)
     const int first=a.world==3?10:a.world==2?5:0;
     if(!a.card_title_language) warm_page(a.card_title[first]); // calienta map_titles_w<N>_nat.gu
-    warm_page(a.entry_font_pages[0]);
     warm_title_font(r,a.fonts.tex[BMF_VOGUE_EXTRABOLD],"vogue_extrabold");
     warm_title_font(r,a.fonts.tex[BMF_MEMPHIS_MEDIUM],"memphis_medium");
 }
+// Lo que puede salir al pulsar un boton en el mapa: tarjetas, dialogos y menu de equipo. Son pocas hojas y casi siempre
+// caben con el terreno: se leen detras de la pantalla de carga y, si algo las desalojo, en segundo plano (map_prefetch).
+struct MapReady {
+    enum Use : uint8_t { Equip=1, Talk=2, Card=4 };
+    static constexpr int most=8;
+    Sprite list[most];
+    uint8_t use[most];
+    int count=0;
+    void add(Sprite s,uint8_t uses){
+        if(s.tex && s.tex->source)s.tex=s.tex->source; // Una pieza de map_ui: cuenta su hoja.
+        if(!s.tex || count==most)return;
+        list[count]=s;use[count++]=uses;
+    }
+};
 inline void warm_card(const WorldMapAssets& a,uint8_t e){
+    warm_page(a.card_fader); // rayos del fondo y rotulos
     warm_page(a.card_bg); // map_ui_common_nat.gu ya trae selectores, fondos, monedas y ranuras
     if(map_entry_has_difficulty(e))
         warm_page(a.card_title[e>=MAP_ENTRY_BARONESS?map_entry_title(e):e-1]);
@@ -45,6 +64,8 @@ template<class Room> inline void warm_room(const Room& room){
     warm_page(room.bg);warm_page(room.fg);preload(room.cuphead);
     warm_page(room.glyph_box);warm_page(room.glyph_tail);warm_page(room.glyph_circle);
 }
+
+void map_prefetch(); // island_map.cpp
 
 // One asynchronous read at a time. Leave normal loading available on a miss.
 struct FrontStream{
@@ -89,19 +110,21 @@ struct FrontStream{
                 if(roll || screen==MENU_SCREEN_TITLE){
                     while(buttons<5){
                         Sprite s={};
+                        const bool sharp=iris_native();
                         switch(buttons++){
                         case 0:s=title_font(r,a.fonts.tex[BMF_VOGUE_EXTRABOLD],"vogue_extrabold");break;
-                        case 1:s=a.ui_official;break;
-                        case 2:s=load_sprite(&r,"assets/title_menu/slot_select_atlas_0.gu",SDL_BLENDMODE_BLEND);break;
-                        case 3:s=load_sprite(&r,"assets/ui_atlas_4.gu",SDL_BLENDMODE_BLEND);break;
-                        case 4:s=load_sprite(&r,"assets/ui_atlas_3.gu",SDL_BLENDMODE_BLEND);break;
+                        case 1:s=load_sprite(&r,sharp?"assets/ui_detail/iris_nat.gu":"assets/ui_atlas_4.gu",SDL_BLENDMODE_BLEND);break;
+                        case 2:if(!sharp)s=load_sprite(&r,"assets/ui_atlas_3.gu",SDL_BLENDMODE_BLEND);break;
+                        case 3:s=a.ui_official;break;
+                        case 4:s=load_sprite(&r,"assets/title_menu/slot_select_atlas_0.gu",SDL_BLENDMODE_BLEND);break;
                         }
                         if(!menu_covered(s.tex) && queue_page(s,true))return;
                     }
                 }
-                // El resto del menu espera al titulo: con el logo en pantalla quitaria hojas del titulo sin usar.
-                if(screen==MENU_SCREEN_TITLE){
-                    for(int k:{4,3}){
+                // Titulo, letras, circulo y menus son 27 hojas de 32: con el rollo caben todas y llegan durante el logo.
+                // Sin el rollo, el resto del menu espera al titulo: quitaria hojas sin usar.
+                if(roll || screen==MENU_SCREEN_TITLE){
+                    if(!iris_native())for(int k:{4,3}){
                         char path[32];
                         snprintf(path,sizeof path,"assets/ui_atlas_%d.gu",k);
                         if(queue_page(load_sprite(&r,path,SDL_BLENDMODE_BLEND),true))return;
@@ -109,6 +132,8 @@ struct FrontStream{
                     if(menu_prefetch(title,2))return;
                 }
             }
+        }else if(scene==World){
+            map_prefetch();
         }else if(scene==Book && !film.active()){
             while(book<INTRO_CUTSCENE_PAGES*2-1){
                 int k=book++;

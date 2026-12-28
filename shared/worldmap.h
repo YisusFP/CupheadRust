@@ -72,6 +72,7 @@ extern "C"
 // Lo mas que ocupa una isla de las que salen de su escena (map_wN_base_*.png y map_wN_atlas_*.png). En memoria solo hay una.
 const int MAP_ISLE_TILES = 9;
 const int MAP_ISLE_PAGES = 9;
+const int MAP_CARD_WORDS = 6;   // Difficulty Selection, SIMPLE, REGULAR, EXPERT, CONFIRM y la tecla
 const int MAP_CARD_TITLES = 17; // cinco jefes en las islas 1 y 2, y siete en la 3
 
 struct WorldMapAssets
@@ -88,6 +89,7 @@ struct WorldMapAssets
     Sprite obs_pages[W1_OBS_ATLAS_PAGES];
     Sprite cuphead;
     Sprite entry_font_pages[END_ATLAS_PAGES];
+    Sprite card_words[MAP_CARD_WORDS]; // Solo en PSP: los rotulos de la tarjeta en ingles (pack_map_ui_native.py).
     Sprite bubble[4];   // img_map_ui_bubble_001..004 (MapUIInteractionDialogue)
     Sprite bubble_stem;
     Sprite speech_box, speech_tail, speech_arrow; // SpeechBubble.prefab (dialogos NPC)

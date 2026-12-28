@@ -63,6 +63,11 @@ REQUIRED_PSP_ASSETS = [
     "map_titles_w1_nat.gu",
     "map_titles_w2_nat.gu",
     "map_titles_w3_nat.gu",
+    "menu_ui.bnd",
+    "ui_detail/iris_nat.gu",
+    "film_splash_0.bin",
+    "film_book_0.bin",
+    "film_book_1.bin",
     "veggies_bg_nat.tab",
     "slime_bg_nat.tab",
     "frogs_bg_nat.tab",
@@ -181,6 +186,10 @@ def check_lf_files() -> list[str]:
 def check_psp_assets() -> tuple[list[str], list[str]]:
     base = ROOT / "builds/psp/assets"
     missing = [rel for rel in REQUIRED_PSP_ASSETS if not (base / rel).is_file()]
+    # Las hojas del titulo y los menus llevan en el nombre el prefijo de menu_tiles.h: con otras se ven borrosos.
+    tiles = (ROOT / "platforms/psp/menu_tiles.h").read_text(encoding="ascii")
+    prefix, count = re.search(r'menu_prefix\[\]="([^"]+)"', tiles)[1], int(re.search(r"menu_native=(\d+)", tiles)[1])
+    missing += [f"ui_detail/{prefix}{k}.gu" for k in range(count) if not (base / f"ui_detail/{prefix}{k}.gu").is_file()]
     warnings: list[str] = []
     for lang_file in ("text_es_la.bin", "text_es_eu.bin"):
         if not (base / lang_file).is_file():

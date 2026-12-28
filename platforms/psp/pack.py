@@ -188,6 +188,8 @@ def main():
     build_world1_native(OUT)
     from pack_map_ui_native import build as build_map_ui_native
     build_map_ui_native(OUT)
+    from pack_menu_native import build as build_menu_native
+    build_menu_native(OUT)  # Despues de las letras: el banco del titulo lleva dos.
     from pack_isle1_rooms_native import build as build_isle1_rooms_native
     build_isle1_rooms_native(OUT)
     from pack_isle1_rg_native import build as build_isle1_rg_native

@@ -9,10 +9,11 @@
 # los clips de la jefa; SUPER=1 lanza la Super Art I; MUGMAN=1; FALLOS=archivo guarda hojas y franjas descomprimidas en vivo por cuadro.
 # TRAZA=archivo.csv juega con las entradas y la posicion de una grabacion de Steam (niveles 24 y 26), desde Level.Started.
 # TARDE=1 lista cada hoja que se descomprime en vivo, con su cuadro.
-# LIBRE=bytes: memoria libre al cargar. ESTADOS=1 guarda el GameState de cada muestra. SEMILLA, DIFICULTAD (0 a 2).
+# LIBRE=bytes: memoria libre al cargar (libre estimado de release_check - 528 KB). LENTA=2: tarjeta al doble de lenta, como a 99 MHz. ESTADOS=1 guarda el GameState de cada muestra. SEMILLA, DIFICULTAD (0 a 2).
 # FRENTE=1 compila la campana (titulo, libro, casa...) en vez de una pelea. Argumentos: carpeta_psp cuadros cada
-# salida [cuadros en los que se pulsa X...]. INICIO=casa, casa1..casa4, tutorial, mapa, mapa2 y mapa3 (islas 2 y 3; SITIO="x y" y PASO=mascara de niveles superados) o mausoleo entra directo; CAMINA=1 mueve al jugador. MUGMAN=1. Lista
-# los cuadros de mas de 34 ms y la hoja que faltaba.
+# salida [cuadros en los que se pulsa X...]. INICIO=titulo, casa, casa1..casa4, tutorial, mapa, mapa2 y mapa3 (islas 2 y 3; SITIO="x y" y PASO=mascara de niveles superados) o mausoleo entra directo; CAMINA=1 mueve al jugador. MUGMAN=1. Lista
+# los cuadros de mas de 18 ms y la hoja que faltaba. LECTURAS=1 lista cada archivo que se lee de golpe. En el mapa: ENTRADA=n
+# (MAP_ENTRY_*) o NPC=n colocan al jugador ahi, TRI=f y CIR=f pulsan triangulo y circulo, CONTRATO=n muestra el del jefe n. ABAJO=f y ABAJO2=f bajan en un menu.
 # Una franja cuenta 0.85 ms, lo medido en una PSP-1000 a 99 MHz. No mide el tiempo del GE.
 set -e
 here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../.." && pwd)
@@ -145,7 +146,10 @@ edit('gu_backend.cpp',lambda t:re.sub(r'asm volatile\("mtv.*?\);','ca=1;sa=0;(vo
   'void ge_name(const void*,const char*,bool);\nvoid gu_bind(const SDL_Texture* t,const void* image,const uint32_t* palette){ge_name(image,t->path,t->cover!=nullptr);'))
 edit('page_fill.h',lambda t:t.replace('if(!page_lz::decode_block(','reloj(850);if(!page_lz::decode_block(').replace(
   'gu_kick(); // Descomprimir','if(getenv("TARDE"))printf("tarde %u %s franjas %x%s\\n",gu_ticks_total(),slots[i].owner->path,mask&~f.have,f.kind==Fill::Card?" de la tarjeta":"");\n    gu_kick(); // Descomprimir'))
-edit('gu_assets.cpp',lambda t:'void reloj(unsigned);\nunsigned gu_ticks_total();\n#include <cstdlib>\nunsigned usado_heap();\n'+t.replace('mallinfo().uordblks','usado_heap()')+
+# Una hoja suelta: 70 ms por abrirla y 20 por leer 257 KB, lo medido en una PSP-1000 a 333 MHz (perf-mapa.csv).
+FALTA='if(!ok){io_report("leer_hoja",t.path,readErr);return false;}'
+edit('gu_assets.cpp',lambda t:t.replace(FALTA,'{const unsigned c=lenta(70000+unsigned((bytes+1040)*.08f));reloj(c);if(getenv("LECTURAS"))printf("  lee %s %u KB %u ms\\n",t.path,(bytes+1040)/1024,c/1000);}'+FALTA))
+edit('gu_assets.cpp',lambda t:'void reloj(unsigned);unsigned lenta(unsigned);\nunsigned gu_ticks_total();\n#include <cstdlib>\nunsigned usado_heap();\n'+t.replace('mallinfo().uordblks','usado_heap()')+
   '\nunsigned hud_fallos(){return bandsNeeded;}unsigned hud_tarjeta(){return cardBands;}\n')
 Y
 FLAGS="-fpermissive -D__psp__ -D__PSP__ -std=gnu++17 -O2 -fno-exceptions -w -I$here/stub -I. -I../../shared -I../../third_party/stb -DCUPHEAD_PSP_OPT $SAN"

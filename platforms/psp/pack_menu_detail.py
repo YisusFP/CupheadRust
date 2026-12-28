@@ -1,3 +1,7 @@
+"""Recortes de READY y RUN & GUN (hojas m8ca045ad_31..45). OJO: no volver a ejecutar tal cual.
+
+Las de titulo y menus (0..30) las sustituye pack_menu_native.py, que ahora escribe menu_tiles.h y conserva de aqui solo
+READY y RUN & GUN. Este script reescribe menu_tiles.h con el formato viejo y cambia el prefijo que usan los bancos."""
 import re
 from pathlib import Path
 from PIL import Image

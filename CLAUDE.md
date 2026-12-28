@@ -8,6 +8,13 @@
 - **Herramientas (`CupheadRustByYisusFP/tools/`):** Scripts Python de extracción y mod Golden Master (`CupheadRustByYisusFP/tools/GoldenMasterMod/`).
 - **Carpetas ignoradas (no leer, no editar, no reutilizar):** `.orchestrator_rust/`, `_para_borrar/`, `_sobrantes_del_repo/`.
 
+## 0.5 Lectura Obligatoria: Rendimiento y Estabilidad en PSP
+- **Antes de tocar cualquier cosa que afecte al rendimiento o la estabilidad en PSP, lee [docs/GUIA_OPTIMIZACION_PSP.md](docs/GUIA_OPTIMIZACION_PSP.md).** Aplica a todas las IAs y a todo lo que se ve en la consola: jefes, run and guns, mapa, salas, tarjetas, menús y título.
+- Cuenta como tal: empaquetadores (`pack*.py`), hojas y escalas, `*_stage.h`, caché y bancos, `platforms/psp/`, `shared/render_*` y escenas, audio, tablas o código que hagan crecer el EBOOT, lecturas de la tarjeta, y lógica de Rust que corre en cada cuadro.
+- **Como mínimo:** la sección 1 (objetivos y reglas), la sección de tu tema, la ficha del nivel (14, 16, 20 o 21), la 17 (deudas) y la 19 (lo que ya se probó y no funcionó).
+- **Metas del port:** resolución nativa en todo, animaciones incluidas; 60 FPS estables a 333 MHz; y jugable de forma estable a 100 MHz, que no es obligatorio pero se busca siempre.
+- **Al terminar:** mide antes y después (sección 15) y, si cambió un modelo de memoria, un tope, una medición o una deuda, actualiza la guía en el mismo cambio. Si la guía y el código no coinciden, manda el código y se corrige la guía.
+
 ## 1. Orden Obligatorio "De Abajo Hacia Arriba" (Bottom-Up Gate)
 **PROHIBIDO** avanzar a un nivel superior mientras el nivel inferior no esté terminado, compilando y con **todos** sus tests (incluidos los Golden Master correspondientes) en verde:
 
@@ -51,7 +58,7 @@ Si una tarea pide algo de un nivel superior (ej. un jefe) y falta o falla algo d
 ## 6. Flujo de Trabajo y Control de Cambios
 - **Un cambio a la vez:** Al corregir bugs visuales o de lógica, toca solo los archivos relacionados; no refactorices mecánicas que ya funcionan.
 - **Refactors aislados:** Divide archivos grandes en tareas dedicadas exclusivamente a refactorizar, sin mezclar mecánicas nuevas.
-- **Bitácora de IA:** Al empezar una tarea lee "En curso" y las últimas 5 entradas de `BITACORA_IA.md`, anota tu área mientras trabajas y añade una entrada con tu autor al terminar. Para rendimiento PSP revisa `PSP_RENDIMIENTO.md`; para el mapa de herramientas y ediciones PSP (`CUPHEAD_PSP_OPT`, `CUPHEAD_PSP_DEV`, `CUPHEAD_LIVE`) revisa `HERRAMIENTAS.md`.
+- **Bitácora de IA:** Al empezar una tarea lee "En curso" y las últimas 5 entradas de `BITACORA_IA.md`, anota tu área mientras trabajas y añade una entrada con tu autor al terminar. Para rendimiento y estabilidad en PSP lee antes `docs/GUIA_OPTIMIZACION_PSP.md` (sección 0.5); `PSP_RENDIMIENTO.md` es el histórico de mediciones; para el mapa de herramientas y ediciones PSP (`CUPHEAD_PSP_OPT`, `CUPHEAD_PSP_DEV`, `CUPHEAD_LIVE`) revisa `HERRAMIENTAS.md`.
 - **Mapa vivo:** Si creas o mueves archivos en `CupheadRustByYisusFP/`, actualiza `CupheadRustByYisusFP/MAPA.md` con una línea por archivo.
 
 ## 7. Sistema de Versiones y Reglas Anti-Regresión (Base Única)

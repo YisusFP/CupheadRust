@@ -332,17 +332,18 @@ void Island::enter(Scene next,int spawn) {
         profile_blocked=!load_island_profile(menu,progress);
         profile_sync_filters(menu,progress);
         save_error=profile_blocked || (spawn!=0 && save_error);
+        menu_prepare();
         title_menu_load_base(&r,title);
         port_title_begin(title,!spawn);
         if(spawn){
             title_menu_sync_stage(&r,title,menu.screen);
-            preload(title.title_pages);
-            warm_page(title.fonts.tex[BMF_VOGUE_EXTRABOLD]);
+            if(!menu_warm())preload(title.title_pages);
+            if(iris_native())warm_page(load_sprite(&r,"assets/ui_detail/iris_nat.gu",SDL_BLENDMODE_BLEND));
+            warm_title_font(r,title.fonts.tex[BMF_VOGUE_EXTRABOLD],"vogue_extrabold");
             play("title",.24f);
         }else{
             warm_title_font(r,title.fonts.tex[BMF_VOGUE_EXTRABOLD],"vogue_extrabold");
             warm_title_font(r,title.fonts.tex[BMF_VOGUE_BOLD],"vogue_bold");
-            menu_prepare();
             // La musica entra con el fundido del logo: abrir su archivo ahi eran ~200 ms parados.
             audio_preload(nullptr,0,"assets/audio/bgm_title.wav",.24f);
         }

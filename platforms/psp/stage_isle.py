@@ -164,6 +164,11 @@ static void draw_bottom_prompts(SDL_Renderer*r,const BitmapFontBank& fonts,uint8
 }
 """ + code[code.index("static void draw_title_stage_bg"):]
         code = code.replace("draw_bottom_prompts(r, a.ui_official,", "draw_bottom_prompts(r, a.fonts,")
+        # El circulo negro, a la resolucion de la consola (menu_detail.h).
+        if code.count("    draw_iris(r, a.iris_pages, ") != 2:
+            raise ValueError("title iris changed")
+        code = code.replace("    draw_iris(r, a.iris_pages, ", "    draw_iris_psp(r, a.iris_pages, ")
+        code = code.replace("void draw_controls_psp(", "void draw_iris_psp(SDL_Renderer*,const Sprite*,float,bool);\nvoid draw_controls_psp(", 1)
     if name == "menu_profile.cpp":
         code = code.replace('"build/saves.dat"', '"isla1.dat"')
         code = code.replace('mkdir("build", 0755);', '').replace('getpid()', '1')
