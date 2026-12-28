@@ -1871,9 +1871,19 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 
 - `core/src/worldmap/world2_data.rs` — generado: paredes, círculos, pasadizos, entradas, moneda e inicio de la isla 2.
 - `shared/world2_map_atlas.h` — generado: hojas, piezas, animaciones y capas del dibujo de la isla 2.
-- `shared/worldmap2.cpp` — dibujo de la isla 2, sus compuertas y sus capas delante y detrás del jugador. Lo usan PC y PSP.
+- `shared/worldmap2.cpp` — dibujo de las islas 2 y 3, sus compuertas y sus capas delante y detrás del jugador. Lo usan PC y PSP.
 - `tools/world_map_scene.py` — lector de escenas de mapa de Unity: jerarquía, sprites, colisiones y clips.
 - `tools/pack_world2_map.py` — genera los dos archivos de arriba, `assets/map_w2_*.png`, los títulos `assets/map_ui/title_w2_*.png` y `assets/audio/bgm_world2.wav`.
+
+## Mapa de Inkwell Isle Three
+
+- `core/src/worldmap/world3_data.rs` — generado: paredes, círculos, pasadizos, cambios de capa, entradas, moneda e inicio de la isla 3.
+- `shared/world3_map_atlas.h` — generado: hojas, piezas, animaciones y capas del dibujo de la isla 3.
+- `shared/isle_map.h` — tipos comunes de los dos atlas de isla (pasos, animaciones, capas y banderas).
+- `shared/isle2_dialogue.h` — generado: lo que dice King Dice al pasar de la isla 2 a la 3.
+- `tools/world_map_pack.py` — empaquetador común de las islas 2 y 3 (hojas, cabecera, datos de `core` y música). `pack_world2_map.py` y `pack_world3_map.py` solo traen la lista de cada isla.
+- `tools/pack_world3_map.py` — genera los dos primeros archivos, `assets/map_w3_*.png`, los títulos `assets/map_ui/title_w3_*.png` y `assets/audio/bgm_world3.wav`.
+- `tools/pack_dice_gate2.py` — genera `assets/dice_gate_w2.png` (la ventana de la casa del dado) y `shared/isle2_dialogue.h`.
 
 ## Isla 2 en PC
 

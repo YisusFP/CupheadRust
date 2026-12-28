@@ -9,13 +9,13 @@
 
 extern "C" {
 void isle_menu(MenuState*,const MenuInput*,float);
-void isle_step(MapState*,const MapInput*,float,uint8_t);
+void isle_step(MapState*,const MapInput*,float,uint16_t);
 void isle_place(MapState*,float,float);
 void isle_house(HouseState*,const InputState*,bool,float);
 void isle_tutorial(TutorialState*,const InputState*,bool,float);
 }
 constexpr float step=1.f/60.f;
-// Island::pending: 1 + jefe del contrato (0 a 9), o el aviso del mausoleo.
+// Island::pending: 1 + jefe del contrato (0 a 16), o el aviso del mausoleo.
 constexpr uint8_t MAUSOLEUM_NOTE=20;
 enum Scene { Title, Book, House, Tutorial, World, Shop, Playing };
 struct Island {

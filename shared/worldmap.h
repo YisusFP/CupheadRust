@@ -46,9 +46,10 @@ struct MapState
     uint8_t step_sfx;
     MapDust dust[MAX_MAP_DUST];
     uint32_t rng;
-    uint8_t world;  // 1 o 2: isla que se recorre
-    bool hidden;    // en un pasadizo de la isla 2, detras de la montana
-    uint8_t _pad[2];
+    uint8_t world;  // 1 a 3: isla que se recorre
+    bool hidden;    // en un pasadizo, detras de la montana
+    uint8_t over;   // orden de dibujo que le dejo un MapLayerChanger; 0: se ordena por su altura
+    uint8_t _pad;
 };
 
 static_assert(sizeof(MapInput) == 2, "FFI MapInput size mismatch");
@@ -60,7 +61,7 @@ extern "C"
     void map_init(MapState *state, uint32_t seed);
     void map_init_world(MapState *state, uint32_t seed, uint8_t world);
     void map_update(MapState *state, const MapInput *input, float dt);
-    void map_update_gated(MapState *state, const MapInput *input, float dt, uint8_t unlocked_gates);
+    void map_update_gated(MapState *state, const MapInput *input, float dt, uint16_t unlocked_gates);
     bool map_at_root_pack_entry(const MapState *state);
     uint8_t map_entry_at(const MapState *state);
     bool map_entry_return_pos(uint8_t id, float *x, float *y);
@@ -68,16 +69,17 @@ extern "C"
     void map_spawn_at_root_pack(MapState *state);
 }
 
-const int MAP2_TILES = 4;       // map_w2_base_N.png
-const int MAP2_ATLAS_PAGES = 8; // map_w2_atlas_N.png (world2_map_atlas.h)
-const int MAP_CARD_TITLES = 10; // cinco jefes por isla
+// Lo mas que ocupa una isla de las que salen de su escena (map_wN_base_*.png y map_wN_atlas_*.png). En memoria solo hay una.
+const int MAP_ISLE_TILES = 9;
+const int MAP_ISLE_PAGES = 9;
+const int MAP_CARD_TITLES = 17; // cinco jefes en las islas 1 y 2, y siete en la 3
 
 struct WorldMapAssets
 {
     bool loaded;
     uint8_t world; // isla cuyo terreno esta cargado
-    Sprite w2_base[MAP2_TILES];
-    Sprite w2_pages[MAP2_ATLAS_PAGES];
+    Sprite isle_base[MAP_ISLE_TILES]; // islas 2 y 3
+    Sprite isle_pages[MAP_ISLE_PAGES];
     bool cuphead_is_mugman;
     Sprite base_tiles[MAP_TILE_COUNT];
     Sprite top_tiles[MAP_TILE_COUNT];
@@ -96,7 +98,9 @@ struct WorldMapAssets
     SoundClip sfx_card_move, sfx_card_confirm, sfx_card_back;
     uint8_t card_title_language; // 0: los dibujos en ingles
     // TitleCards_W1: Botanic Panic, Ruse of an Ooze, Clip Joint Calamity, Threatenin' Zeppelin, Floral Fury.
-    // TitleCards_W2: la Baronesa, Djimmi, Beppi, Grim y Wally (Isle2Level + 5). Solo se cargan los de la isla actual.
+    // TitleCards_W2: la Baronesa, Djimmi, Beppi, Grim y Wally (Isle2Level + 5).
+    // TitleCards_W3: Rumor, Brineybeard, Sally, Werner, Dr. Kahl, Cala Maria y el tren (Isle3Level + 10).
+    // Solo se cargan los de la isla actual.
     Sprite card_title[MAP_CARD_TITLES];
     // ConfirmStartGUI (MapConfirmStartUI, run and gun): title_card_background_platforming, ranura vacia (5 cuadros) y
     // moneda (16 cuadros) de UIImageAnimationLoop (frameDelay 0.07)
@@ -125,7 +129,7 @@ struct MapContractState
 {
     bool active;
     uint8_t kind;     // MapNotifKind
-    uint8_t boss_idx; // 0=Root Pack, 1=Slime, 2=Blimp, 3=Flower, 4=Frogs, 5 + Isle2Level los de la isla 2
+    uint8_t boss_idx; // 0=Root Pack, 1=Slime, 2=Blimp, 3=Flower, 4=Frogs, 5 + Isle2Level y 10 + Isle3Level
     int phase;        // 0=abriendo (0..1.792s), 1=esperando confirmar, 2=cerrando (0..0.60s)
     float t;
     float confirm_a;
@@ -142,9 +146,9 @@ void worldmap_draw_contract(SDL_Renderer *r, const MapContractState &st, const W
 
 struct MapObstacleAnimState
 {
-    uint8_t seen_gates;
-    uint8_t pending_gates;
-    int active_gate; // -1 = inactivo, 0..7 = bit
+    uint16_t seen_gates;
+    uint16_t pending_gates;
+    int active_gate; // -1 = inactivo, 0..9 = bit
     int phase;       // 0=pan_to, 1=poof_flash, 2=hold, 3=pan_back
     float phase_t;
     float cam_from_x;
@@ -152,7 +156,7 @@ struct MapObstacleAnimState
     bool sfx_played;
 };
 
-void worldmap_begin_unlock_check(MapObstacleAnimState &anim, const MapState &ms, uint8_t unlocked_gates);
+void worldmap_begin_unlock_check(MapObstacleAnimState &anim, const MapState &ms, uint16_t unlocked_gates);
 bool worldmap_step_unlock_anim(MapObstacleAnimState &anim, MapState &ms, AudioEngine &audio,
                                const WorldMapAssets &assets, float dt, float sfx_scale = 1.0f);
 
@@ -175,23 +179,31 @@ void worldmap_render(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &
                      uint8_t contracts_mask = 0, uint8_t expert_mask = 0,
                      bool mausoleum1_cleared = false, bool chip_relocated = false);
 
-// Lo que cambia en el mapa de la isla 2 con la partida. Las mascaras van por Isle2Level.
-struct MapWorld2View
+// Lo que cambia en el mapa de las islas 2 y 3 con la partida. Las mascaras van por Isle2Level o Isle3Level.
+struct MapIsleView
 {
-    uint8_t gates; // niveles superados: abren su paso y levantan su bandera
+    uint16_t gates; // niveles superados: abren su paso y levantan su bandera (profile_unlocked_gates)
     uint8_t contracts, expert;
     const uint8_t *grades; // una por nivel
     bool coin_taken;
     bool mausoleum_cleared;
 };
-void worldmap_render_world2(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets, const MapWorld2View &view,
-                            const MapObstacleAnimState *obs_anim = nullptr, bool show_debug = false, bool present = true);
-// Piezas de worldmap.cpp que usa tambien la isla 2.
+// La vista de la isla en la que esta el jugador (2 o 3) y las monedas que lleva del Run & Gun de una entrada.
+struct SlotProgress;
+MapIsleView profile_isle_view(const SlotProgress &p);
+uint8_t map_entry_coins(const SlotProgress &p, uint8_t entry);
+// Dibuja la isla `ms.world` (2 o 3).
+void worldmap_render_isle(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets, const MapIsleView &view,
+                          const MapObstacleAnimState *obs_anim = nullptr, bool show_debug = false, bool present = true);
+// Piezas de worldmap.cpp que usan tambien las islas 2 y 3.
 void worldmap_draw_player(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets);
 void worldmap_draw_poof(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets, float phase_t, float wx, float wy);
-// Donde sale la nube de una compuerta de la isla 2.
-void worldmap2_gate_spot(int gate, float &wx, float &wy);
-int worldmap2_gate_count();
+// Datos de la isla 2 o 3: hojas, mosaicos, compuertas, donde sale la nube de cada una y limites (izquierda, derecha, abajo, arriba).
+int worldmap_isle_pages(uint8_t world);
+int worldmap_isle_tiles(uint8_t world);
+int worldmap_isle_gates(uint8_t world);
+void worldmap_isle_gate_spot(uint8_t world, int gate, float &wx, float &wy);
+void worldmap_isle_bounds(uint8_t world, float out[4]);
 
 const uint8_t MAP_ENTRY_VEGGIES = 1;
 const uint8_t MAP_ENTRY_SLIME = 2;
@@ -215,25 +227,46 @@ const uint8_t MAP_ENTRY_FUNHOUSE = 19;    // Funhouse Frazzle (Levels.Platformin
 const uint8_t MAP_ENTRY_SHOP_2 = 20;
 const uint8_t MAP_ENTRY_MAUSOLEUM_2 = 21; // sin hacer
 const uint8_t MAP_ENTRY_DIE_HOUSE_1 = 22; // casa del dado que vuelve a la isla 1
-const uint8_t MAP_ENTRY_DIE_HOUSE_2 = 23; // sin hacer: paso a la isla 3
-const uint8_t MAP_ENTRY_COUNT = 24;
+const uint8_t MAP_ENTRY_DIE_HOUSE_2 = 23; // King Dice: paso a la isla 3
+const uint8_t MAP_ENTRY_BEE = 24;
+const uint8_t MAP_ENTRY_PIRATE = 25;
+const uint8_t MAP_ENTRY_SALLY = 26;
+const uint8_t MAP_ENTRY_MOUSE = 27;
+const uint8_t MAP_ENTRY_ROBOT = 28;
+const uint8_t MAP_ENTRY_MERMAID = 29;
+const uint8_t MAP_ENTRY_TRAIN = 30;
+const uint8_t MAP_ENTRY_HARBOUR = 31;     // Perilous Piers (Levels.Platforming_Level_3_1)
+const uint8_t MAP_ENTRY_MOUNTAIN = 32;    // Rugged Ridge (Levels.Platforming_Level_3_2)
+const uint8_t MAP_ENTRY_SHOP_3 = 33;
+const uint8_t MAP_ENTRY_MAUSOLEUM_3 = 34; // sin hacer
+const uint8_t MAP_ENTRY_DIE_HOUSE_3 = 35; // casa del dado que vuelve a la isla 2
+const uint8_t MAP_ENTRY_HELL_GATE = 36;   // sin hacer: paso a Inkwell Hell
+const uint8_t MAP_ENTRY_COUNT = 37;
 
-inline bool map_entry_is_shop(uint8_t e) { return e == MAP_ENTRY_SHOP || e == MAP_ENTRY_SHOP_2; }
+inline bool map_entry_is_shop(uint8_t e) { return e == MAP_ENTRY_SHOP || e == MAP_ENTRY_SHOP_2 || e == MAP_ENTRY_SHOP_3; }
 inline bool map_entry_is_run_and_gun(uint8_t e)
 {
-    return e == MAP_ENTRY_FOREST || e == MAP_ENTRY_TREE || e == MAP_ENTRY_CIRCUS || e == MAP_ENTRY_FUNHOUSE;
+    return e == MAP_ENTRY_FOREST || e == MAP_ENTRY_TREE || e == MAP_ENTRY_CIRCUS || e == MAP_ENTRY_FUNHOUSE
+           || e == MAP_ENTRY_HARBOUR || e == MAP_ENTRY_MOUNTAIN;
 }
 // Isle2Level de una entrada, o 0xFF si no es un nivel de la isla 2.
 inline uint8_t map_entry_isle2_level(uint8_t e)
 {
     return e >= MAP_ENTRY_BARONESS && e <= MAP_ENTRY_FUNHOUSE ? (uint8_t)(e - MAP_ENTRY_BARONESS) : 0xFF;
 }
+// Isle3Level de una entrada, o 0xFF si no es un nivel de la isla 3.
+inline uint8_t map_entry_isle3_level(uint8_t e)
+{
+    return e >= MAP_ENTRY_BEE && e <= MAP_ENTRY_MOUNTAIN ? (uint8_t)(e - MAP_ENTRY_BEE) : 0xFF;
+}
+// Titulo de la tarjeta de un jefe de las islas 2 y 3 (WorldMapAssets::card_title).
+inline int map_entry_title(uint8_t e) { return e >= MAP_ENTRY_BEE ? 10 + (e - MAP_ENTRY_BEE) : 5 + (e - MAP_ENTRY_BARONESS); }
 // Entrada al alcance del jugador, si su nivel existe en esta plataforma.
 inline uint8_t worldmap_entry_at(const MapState &ms)
 {
     const uint8_t e = map_entry_at(&ms);
 #ifdef __PSP__
-    if (e == MAP_ENTRY_FUNHOUSE) // todavia no tiene hojas de PSP
+    if (e == MAP_ENTRY_FUNHOUSE || e == MAP_ENTRY_HARBOUR || e == MAP_ENTRY_SALLY || e == MAP_ENTRY_TRAIN) // todavia sin hojas de PSP
         return 0;
 #endif
     return e;
@@ -242,7 +275,8 @@ inline uint8_t worldmap_entry_at(const MapState &ms)
 inline bool map_entry_has_difficulty(uint8_t e)
 {
     return e == MAP_ENTRY_VEGGIES || e == MAP_ENTRY_SLIME || e == MAP_ENTRY_FROGS || e == MAP_ENTRY_BLIMP
-           || e == MAP_ENTRY_FLOWER || (e >= MAP_ENTRY_BARONESS && e <= MAP_ENTRY_WALLY);
+           || e == MAP_ENTRY_FLOWER || (e >= MAP_ENTRY_BARONESS && e <= MAP_ENTRY_WALLY)
+           || (e >= MAP_ENTRY_BEE && e <= MAP_ENTRY_TRAIN);
 }
 void worldmap_draw_entry_prompt(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets);
 void worldmap_draw_coin_hud(SDL_Renderer *r, const WorldMapAssets &assets, uint16_t coins, uint8_t contracts, float t);

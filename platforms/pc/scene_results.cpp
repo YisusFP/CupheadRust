@@ -27,6 +27,13 @@ LoopStep step_results(App &app)
                 app.end.prev_best_grade = sp_pre.isle2.grade[level];
                 app.end.prev_has_regular = (sp_pre.isle2.contracts >> level & 1) != 0;
             }
+            else if (isle3_level_of(app.mode) != ISLE3_NONE)
+            {
+                const uint8_t level = isle3_level_of(app.mode);
+                app.end.prev_cleared = (sp_pre.isle3.cleared >> level & 1) != 0;
+                app.end.prev_best_grade = sp_pre.isle3.grade[level];
+                app.end.prev_has_regular = (sp_pre.isle3.contracts >> level & 1) != 0;
+            }
         }
         if (level_is_run_and_gun(app.state.level_id))
         {
@@ -170,6 +177,24 @@ LoopStep step_results(App &app)
                 autosave_progress(app);
             if (level2 < ISLE2_BOSSES && award_contract && !had_contract)
                 app.pending_contract_boss = 5 + level2;
+        }
+        const uint8_t level3 = isle3_level_of(app.mode);
+        if (level3 != ISLE3_NONE && app.level_from_map && app.active_save >= 0 && app.active_save < 3)
+        {
+            SlotProgress &sp = app.profile_progress.slots[app.active_save];
+            const bool had_contract = (sp.isle3.contracts >> level3 & 1) != 0;
+            uint8_t coins = 0;
+            HarbourView hv;
+            MountainView mv;
+            if (level3 == ISLE3_HARBOUR && harbour_view(&app.state, &hv))
+                coins = hv.coins;
+            else if (level3 == ISLE3_MOUNTAIN && mountain_view(&app.state, &mv))
+                coins = mv.coins;
+            if (record_isle3_win(app.menu_state.slots[app.active_save], sp, level3, static_cast<uint8_t>(app.end.target_grade + 1),
+                                 clear_time_s, is_expert, award_contract, coins))
+                autosave_progress(app);
+            if (level3 < ISLE3_BOSSES && award_contract && !had_contract)
+                app.pending_contract_boss = 10 + level3;
         }
         if ((app.mode == MODE_LEVEL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_FLOWER) && app.level_from_map && app.active_save >= 0 && app.active_save < 3)
         {

@@ -82,6 +82,38 @@ uint8_t isle2_level_of(AppMode mode)
     }
 }
 
+uint8_t isle3_level_of(AppMode mode)
+{
+    switch (mode)
+    {
+    case MODE_BEE: return ISLE3_BEE;
+    case MODE_PIRATE: return ISLE3_PIRATE;
+    case MODE_SALLY: return ISLE3_SALLY;
+    case MODE_MOUSE: return ISLE3_MOUSE;
+    case MODE_ROBOT: return ISLE3_ROBOT;
+    case MODE_MERMAID: return ISLE3_MERMAID;
+    case MODE_TRAIN: return ISLE3_TRAIN;
+    case MODE_HARBOUR: return ISLE3_HARBOUR;
+    case MODE_MOUNTAIN: return ISLE3_MOUNTAIN;
+    default: return ISLE3_NONE;
+    }
+}
+
+void apply_saved_coins(App &app)
+{
+    const SlotProgress &p = current_progress(app);
+    switch (app.mode)
+    {
+    case MODE_FOREST: platforming_set_saved_coins(&app.state, p.forest_coins); break;
+    case MODE_TREE: platforming_set_saved_coins(&app.state, p.tree_coins); break;
+    case MODE_CIRCUS: platforming_set_saved_coins(&app.state, p.isle2.coins[0]); break;
+    case MODE_FUNHOUSE: platforming_set_saved_coins(&app.state, p.isle2.coins[1]); break;
+    case MODE_HARBOUR: platforming_set_saved_coins(&app.state, p.isle3.coins[0]); break;
+    case MODE_MOUNTAIN: platforming_set_saved_coins(&app.state, p.isle3.coins[1]); break;
+    default: break;
+    }
+}
+
 float music_scale(App &app)
 {
     return menu_slider_gain(app.menu_state.master_vol) * menu_slider_gain(app.menu_state.music_vol);

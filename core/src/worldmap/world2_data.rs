@@ -237,12 +237,12 @@ pub const CIRCLES: &[Circle] = &[
     Circle { gate: 0, when: Always, x: 9.290, y: -8.920, r: 0.400 }, // Quadratus
 ];
 
-// MapLayerChanger: al cruzarlos el jugador queda detras de la montana o vuelve a verse.
+// MapLayerChanger: al cruzarlos el jugador cambia de orden de dibujo (negativo: detras de la montana).
 pub const PASSAGES: &[Passage] = &[
-    Passage { hide: true, a: (6.869, 5.870), b: (6.854, 7.646) }, // Right_Hide
-    Passage { hide: false, a: (7.602, 5.870), b: (7.587, 7.646) }, // Right_Show
-    Passage { hide: true, a: (-10.191, 4.398), b: (-10.206, 6.174) }, // Left_Hide
-    Passage { hide: false, a: (-11.001, 4.398), b: (-11.016, 6.174) }, // Left_Show
+    Passage { order: -2000, gate: 0, when: Always, points: &[[6.869, 5.870], [6.854, 7.646]] }, // Right_Hide
+    Passage { order: 0, gate: 0, when: Always, points: &[[7.602, 5.870], [7.587, 7.646]] }, // Right_Show
+    Passage { order: -2000, gate: 0, when: Always, points: &[[-10.191, 4.398], [-10.206, 6.174]] }, // Left_Hide
+    Passage { order: 0, gate: 0, when: Always, points: &[[-11.001, 4.398], [-11.016, 6.174]] }, // Left_Show
 ];
 
 // MapLevelLoader: posicion + interactionPoint, interactionDistance y returnPositions.singlePlayer

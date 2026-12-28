@@ -4,11 +4,6 @@
 #include <cstdio>
 #include <cstring>
 
-static bool hidden_coin_taken(const SlotProgress &p)
-{
-    return profile_map_world(p) == 2 ? p.isle2.hidden_coin : (p.map_flags & MAP_FLAG_HIDDEN_COIN) != 0;
-}
-
 // Mapa de la isla actual: movimiento, tarjetas de entrada, equipo, dialogos y contratos.
 LoopStep step_worldmap(App &app)
 {
@@ -119,14 +114,10 @@ LoopStep step_worldmap(App &app)
             map_update_gated(&app.map_state, (app.map_card || app.map_dlg_open) ? &no_move : &minp, (float)app.FIXED_DT,
                              profile_unlocked_gates(current_progress(app)));
             worldmap_play_step_sfx(app.audio, app.map_assets, app.map_state);
-            if (can_move && app.active_save >= 0 && app.active_save < 3 && !hidden_coin_taken(app.profile_progress.slots[app.active_save]) && map_at_hidden_coin(&app.map_state))
+            if (can_move && app.active_save >= 0 && app.active_save < 3 && !profile_map_coin_taken(app.profile_progress.slots[app.active_save]) && map_at_hidden_coin(&app.map_state))
             {
                 SlotProgress &sp = app.profile_progress.slots[app.active_save];
-                if (profile_map_world(sp) == 2)
-                    sp.isle2.hidden_coin = true;
-                else
-                    sp.map_flags |= MAP_FLAG_HIDDEN_COIN;
-                sp.coins = static_cast<uint16_t>(sp.coins + 1);
+                profile_take_map_coin(sp);
                 app.menu_state.slots[app.active_save].percent = compute_completion_percent(sp);
                 autosave_progress(app);
                 worldmap_notif_start(app.map_contract, MAP_NOTIF_COIN);

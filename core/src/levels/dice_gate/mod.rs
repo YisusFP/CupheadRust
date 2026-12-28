@@ -30,12 +30,15 @@ pub const ACT_NEXT_WORLD: u8 = 2;
 pub const DLG_FIRST_INCOMPLETE: u8 = 0; // 6 paginas (579..584)
 pub const DLG_RETURN_INCOMPLETE: u8 = 1; // 4 paginas (585..588)
 pub const DLG_WORLD1_COMPLETE: u8 = 2; // 4 paginas (589..592)
+pub const DLG_WORLD2_INCOMPLETE: u8 = 3; // KingDice_W2_S1_Initial, 4 paginas
+pub const DLG_WORLD2_COMPLETE: u8 = 4; // KingDice_W2_S2_World2Done, 4 paginas
 
 pub const KING_DICE_EXIT_TIME: f32 = 32.0 / 24.0;
 
 #[derive(Clone, Copy)]
 pub struct DiceGateGame {
-    pub contracts_mask: u8, // bit 0..4: Veggies, Slime, Frogs, Blimp, Flower
+    pub world: u8,          // PlayerData.CurrentMap: 1 o 2
+    pub contracts_mask: u8, // bit 0..4 = chalkboardCrosses: Veggies, Slime, Frogs, Blimp, Flower; o Baroness, Genie, Clown, Bird, Dragon
     pub visited: bool,
     pub king_dice_gone: bool,
     pub king_dice_exiting: bool,
@@ -60,6 +63,7 @@ pub fn game_ref(state: &GameState) -> &DiceGateGame {
 
 pub fn init(state: &mut GameState) {
     let g = DiceGateGame {
+        world: 1,
         contracts_mask: 0,
         visited: false,
         king_dice_gone: false,
@@ -159,6 +163,19 @@ pub extern "C" fn dice_gate_set_state(state: *mut GameState, contracts_mask: u8,
     g.king_dice_gone = king_dice_gone != 0 && g.contracts_mask == 31;
 }
 
+/// De que isla se viene (1 o 2): cambia el fondo, el pizarron y lo que dice King Dice.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn dice_gate_set_world(state: *mut GameState, world: u8) {
+    if state.is_null() {
+        return;
+    }
+    let s = unsafe { &mut *state };
+    if s.level_id == LEVEL_DICE_GATE {
+        game(s).world = if world == 2 { 2 } else { 1 };
+    }
+}
+
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
 pub extern "C" fn dice_gate_confirm(state: *mut GameState) {
@@ -180,7 +197,7 @@ pub extern "C" fn dice_gate_confirm(state: *mut GameState) {
         } else {
             g.dlg_open = false;
             g.visited = true;
-            if g.dlg_variant == DLG_WORLD1_COMPLETE && !g.king_dice_gone {
+            if matches!(g.dlg_variant, DLG_WORLD1_COMPLETE | DLG_WORLD2_COMPLETE) && !g.king_dice_gone {
                 g.king_dice_exiting = true;
                 g.king_dice_exit_t = 0.0;
             }
@@ -196,12 +213,12 @@ pub extern "C" fn dice_gate_confirm(state: *mut GameState) {
         PROMPT_DICE => {
             g.dlg_open = true;
             g.dlg_page = 0;
-            g.dlg_variant = if (g.contracts_mask & 31) == 31 {
-                DLG_WORLD1_COMPLETE
-            } else if g.visited {
-                DLG_RETURN_INCOMPLETE
-            } else {
-                DLG_FIRST_INCOMPLETE
+            g.dlg_variant = match ((g.contracts_mask & 31) == 31, g.world, g.visited) {
+                (true, 2, _) => DLG_WORLD2_COMPLETE,
+                (false, 2, _) => DLG_WORLD2_INCOMPLETE,
+                (true, ..) => DLG_WORLD1_COMPLETE,
+                (false, _, true) => DLG_RETURN_INCOMPLETE,
+                (false, _, false) => DLG_FIRST_INCOMPLETE,
             };
         }
         _ => {}
@@ -221,7 +238,8 @@ pub struct DiceGateView {
     pub prompt: u8,
     pub action: u8,
     pub way_open: u8,
-    pub _pad: [u8; 2],
+    pub world: u8,
+    pub _pad: u8,
     pub king_dice_exit_t: f32,
 }
 
@@ -247,7 +265,8 @@ pub extern "C" fn dice_gate_view(state: *const GameState, out: *mut DiceGateView
         prompt: g.prompt,
         action: g.action,
         way_open: u8::from((g.contracts_mask & 31) == 31 && g.king_dice_gone),
-        _pad: [0; 2],
+        world: g.world,
+        _pad: 0,
         king_dice_exit_t: g.king_dice_exit_t,
     };
     unsafe { *out = v };
@@ -324,5 +343,44 @@ mod tests {
         assert_eq!(game_ref(s).prompt, PROMPT_NEXT);
         dice_gate_confirm(s);
         assert_eq!(game_ref(s).action, ACT_NEXT_WORLD);
+    }
+
+    #[test]
+    fn second_dice_gate_has_its_own_dialogue_and_opens_isle_three() {
+        let dt = 1.0 / 60.0;
+        let idle: InputState = unsafe { core::mem::zeroed() };
+        let right = InputState { move_x: 1, ..idle };
+        let mut s = Box::new(MaybeUninit::<GameState>::zeroed());
+        crate::game_init_dice_gate(s.as_mut_ptr(), 1);
+        let s = unsafe { s.assume_init_mut() };
+        dice_gate_set_state(s, 0b01111, 0, 0);
+        dice_gate_set_world(s, 2);
+        for _ in 0..240 {
+            crate::game_update(s, &right, dt);
+        }
+        assert!(s.x <= PLAYER_STOP_X + 0.1, "x={}", s.x);
+        // Falta un jefe: King Dice no se quita, y no suelta la bienvenida de la primera isla.
+        dice_gate_confirm(s);
+        assert_eq!(game_ref(s).dlg_variant, DLG_WORLD2_INCOMPLETE);
+        for _ in 0..12 {
+            if game_ref(s).dlg_open {
+                dice_gate_confirm(s);
+            }
+        }
+        assert!(!game_ref(s).king_dice_exiting && !game_ref(s).king_dice_gone);
+
+        dice_gate_set_state(s, 31, 1, 0);
+        dice_gate_confirm(s);
+        assert_eq!(game_ref(s).dlg_variant, DLG_WORLD2_COMPLETE);
+        for _ in 0..12 {
+            if game_ref(s).dlg_open {
+                dice_gate_confirm(s);
+            }
+        }
+        for _ in 0..95 {
+            crate::game_update(s, &idle, dt);
+        }
+        assert!(game_ref(s).king_dice_gone);
+        assert_eq!(game_ref(s).world, 2);
     }
 }

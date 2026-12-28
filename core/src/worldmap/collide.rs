@@ -53,7 +53,7 @@ fn push_circle_from_box(px: &mut f32, py: &mut f32, r: f32, bx: f32, by: f32, hw
 /// Barreras de progresion de Inkwell Isle 1 (EdgeCollider2D de ToDisable en scene_map_world_1.unity).
 /// Bit i de `unlocked_gates`: 0=Veggies(Stairs 3), 1=Slime(Stairs 1), 2=Forest(Bridge 2),
 /// 3=Tree(Stairs 2), 4=Frogs(Bridge 3), 5=Blimp(Stairs 5), 6=Flower(Stairs 4), 7=ShmupTut(Bridge 4).
-const GATE_POLYLINES: [(u8, &[[f32; 2]]); 8] = [
+const GATE_POLYLINES: [(u16, &[[f32; 2]]); 8] = [
     (super::MAP_GATE_VEGGIES, &[[0.594, -4.759], [-0.856, -6.124], [-1.086, -5.925], [0.362, -4.488]]),
     (super::MAP_GATE_SLIME, &[[-2.093, 5.468], [-0.37, 5.351], [-0.375, 4.749], [-2.1, 4.733]]),
     (super::MAP_GATE_FOREST, &[[2.605, 2.237], [2.807, 0.449], [1.399, 0.301], [1.501, 1.985]]),
@@ -64,40 +64,46 @@ const GATE_POLYLINES: [(u8, &[[f32; 2]]); 8] = [
     (super::MAP_GATE_SHMUP_TUT, &[[8.488, 7.85], [8.729, 6.406], [8.385, 6.388], [7.457, 7.231], [8.3, 8.339]]),
 ];
 
-/// Isla 2: los EdgeCollider2D y CircleCollider2D de la escena, con lo que cada compuerta pone o quita.
-fn resolve_world2(px: &mut f32, py: &mut f32, unlocked_gates: u8) {
+/// Islas 2 y 3: los EdgeCollider2D y CircleCollider2D de la escena, con lo que cada compuerta pone o quita.
+fn resolve_isle(isle: &Isle, px: &mut f32, py: &mut f32, unlocked_gates: u16) {
     let r = MAP_PLAYER_RADIUS;
+    let (left, right, bottom, top) = isle.bounds;
     for _ in 0..3 {
-        for wall in world2_data::WALLS.iter().filter(|w| w.when.holds(w.gate, unlocked_gates)) {
+        for wall in isle.walls.iter().filter(|w| w.when.holds(w.gate, unlocked_gates)) {
             for w in wall.points.windows(2) {
                 push_circle_from_segment(px, py, r, w[0][0], w[0][1], w[1][0], w[1][1]);
             }
         }
-        for c in world2_data::CIRCLES.iter().filter(|c| c.when.holds(c.gate, unlocked_gates)) {
+        for c in isle.circles.iter().filter(|c| c.when.holds(c.gate, unlocked_gates)) {
             push_circle_from_circle(px, py, r, c.x, c.y, c.r);
         }
-        *px = (*px).clamp(world2_data::LEFT + r, world2_data::RIGHT - r);
-        *py = (*py).clamp(world2_data::BOTTOM + r, world2_data::TOP - r);
+        *px = (*px).clamp(left + r, right - r);
+        *py = (*py).clamp(bottom + r, top - r);
     }
 }
 
-/// MapLayerChanger.OnTriggerStay2D: Some(true) al entrar detras de la montana, Some(false) al salir.
-pub(super) fn crossed_passage(world: u8, x: f32, y: f32) -> Option<bool> {
-    if world != 2 {
-        return None;
+/// MapLayerChanger.OnTriggerStay2D: el orden de dibujo que le pone al jugador la linea que toca. Si toca dos (van en
+/// parejas, a menos de su radio), manda la mas cercana: al soltarlas queda la ultima, como en Unity.
+pub(super) fn passage_order(world: u8, x: f32, y: f32, unlocked_gates: u16) -> Option<i16> {
+    let mut best = (None, MAP_PLAYER_RADIUS * MAP_PLAYER_RADIUS);
+    for p in isle(world)?.passages.iter().filter(|p| p.when.holds(p.gate, unlocked_gates)) {
+        for w in p.points.windows(2) {
+            let ([ax, ay], [bx, by]) = (w[0], w[1]);
+            let (dx, dy) = (bx - ax, by - ay);
+            let t = (((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
+            let (vx, vy) = (x - ax - t * dx, y - ay - t * dy);
+            let d2 = vx * vx + vy * vy;
+            if d2 <= best.1 {
+                best = (Some(p.order), d2);
+            }
+        }
     }
-    let touches = |p: &&Passage| {
-        let (dx, dy) = (p.b.0 - p.a.0, p.b.1 - p.a.1);
-        let t = (((x - p.a.0) * dx + (y - p.a.1) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
-        let (vx, vy) = (x - p.a.0 - t * dx, y - p.a.1 - t * dy);
-        vx * vx + vy * vy <= MAP_PLAYER_RADIUS * MAP_PLAYER_RADIUS
-    };
-    world2_data::PASSAGES.iter().find(touches).map(|p| p.hide)
+    best.0
 }
 
-pub(super) fn resolve_map_collisions(world: u8, px: &mut f32, py: &mut f32, unlocked_gates: u8) {
-    if world == 2 {
-        return resolve_world2(px, py, unlocked_gates);
+pub(super) fn resolve_map_collisions(world: u8, px: &mut f32, py: &mut f32, unlocked_gates: u16) {
+    if let Some(isle) = isle(world) {
+        return resolve_isle(isle, px, py, unlocked_gates);
     }
     let r = MAP_PLAYER_RADIUS;
     for _ in 0..3 {

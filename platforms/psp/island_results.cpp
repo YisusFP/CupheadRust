@@ -29,6 +29,20 @@ uint8_t isle2_level(uint8_t id){
     default:return ISLE2_NONE;
     }
 }
+uint8_t isle3_level(uint8_t id){
+    switch(id){
+    case LEVEL_BEE:return ISLE3_BEE;
+    case LEVEL_PIRATE:return ISLE3_PIRATE;
+    case LEVEL_SALLY:return ISLE3_SALLY;
+    case LEVEL_MOUSE:return ISLE3_MOUSE;
+    case LEVEL_ROBOT:return ISLE3_ROBOT;
+    case LEVEL_MERMAID:return ISLE3_MERMAID;
+    case LEVEL_TRAIN:return ISLE3_TRAIN;
+    case LEVEL_HARBOUR:return ISLE3_HARBOUR;
+    case LEVEL_MOUNTAIN:return ISLE3_MOUNTAIN;
+    default:return ISLE3_NONE;
+    }
+}
 void win(const GameState& s){
     auto&i=island;
     if(recorded||i.quick)return;
@@ -36,7 +50,7 @@ void win(const GameState& s){
     uint8_t grade=finish.target_grade+1;
     uint16_t time=(uint16_t)std::max(1,(int)s.fight_time);
     const bool hard=s.difficulty==2,contract=s.difficulty!=0;
-    const auto before=p.contracts_mask,before2=p.isle2.contracts;
+    const unsigned before=p.contracts_mask,before2=p.isle2.contracts,before3=p.isle3.contracts;
     const bool maus=p.mausoleum1_cleared;
     switch(s.level_id){
     case LEVEL_VEGGIES:record_root_pack_win(sl,p,grade,time,hard,contract);break;
@@ -49,12 +63,14 @@ void win(const GameState& s){
     case LEVEL_MAUSOLEUM:record_mausoleum1_win(sl,p);break;
     case LEVEL_SHMUP_TUTORIAL:record_shmup_tut_win(sl,p);break;
     default:
-        if(isle2_level(s.level_id)==ISLE2_NONE)return;
-        record_isle2_win(sl,p,isle2_level(s.level_id),grade,time,hard,contract,coins);
+        if(isle2_level(s.level_id)!=ISLE2_NONE)record_isle2_win(sl,p,isle2_level(s.level_id),grade,time,hard,contract,coins);
+        else if(isle3_level(s.level_id)!=ISLE3_NONE)record_isle3_win(sl,p,isle3_level(s.level_id),grade,time,hard,contract,coins);
+        else return;
     }
-    const unsigned earned=p.contracts_mask & ~before,earned2=p.isle2.contracts & ~before2;
+    const unsigned earned=p.contracts_mask & ~before,earned2=p.isle2.contracts & ~before2,earned3=p.isle3.contracts & ~before3;
     if(earned)i.pending=1+__builtin_ctz(earned);
     if(earned2)i.pending=6+__builtin_ctz(earned2);
+    if(earned3)i.pending=11+__builtin_ctz(earned3);
     if(!maus && p.mausoleum1_cleared)i.pending=MAUSOLEUM_NOTE;
     i.remember();
     recorded=true;
@@ -166,6 +182,12 @@ void campaign_level(GameState&s){
             finish.prev_cleared=p.isle2.cleared>>level&1;
             finish.prev_has_regular=p.isle2.contracts>>level&1;
         }
+        const uint8_t third=isle3_level(s.level_id);
+        if(third!=ISLE3_NONE){
+            finish.prev_best_grade=p.isle3.grade[third];
+            finish.prev_cleared=p.isle3.cleared>>third&1;
+            finish.prev_has_regular=p.isle3.contracts>>third&1;
+        }
     }
     const bool run=run_and_gun(s.level_id);
     if(i.quick){
@@ -211,15 +233,19 @@ void campaign_level(GameState&s){
     game_set_charm(&s,p.equipped_charm);
     g_equipped_charm=p.equipped_charm;
     game_set_super(&s,p.equipped_super);
-    // Como en PC: en la isla 2 el avion siempre lleva las bombas (alli Canteen Hughes todavia no habla).
+    // Como en PC: en las islas 2 y 3 el avion siempre lleva las bombas (alli Canteen Hughes todavia no habla).
     game_set_plane_bomb(&s,p.plane_bomb_unlocked || plane_boss(s.level_id));
     if(s.level_id==LEVEL_CIRCUS)circus_set_saved_coins(&s,p.isle2.coins[0]);
+    if(s.level_id==LEVEL_MOUNTAIN)platforming_set_saved_coins(&s,p.isle3.coins[1]);
     if(s.level_id==LEVEL_FOREST||s.level_id==LEVEL_TREE)
         platforming_set_saved_coins(&s,s.level_id==LEVEL_TREE?p.tree_coins:p.forest_coins);
     if(s.level_id==LEVEL_MAUSOLEUM)mausoleum_set_already_cleared(&s,p.mausoleum1_cleared);
-    if(s.level_id==LEVEL_DICE_GATE)
-        dice_gate_set_state(&s,profile_isle1_contracts_mask(p),!!(p.map_flags&MAP_FLAG_DIE_HOUSE_VISITED),
-                            !!(p.map_flags&MAP_FLAG_KING_DICE_GONE));
+    if(s.level_id==LEVEL_DICE_GATE){
+        const bool second=profile_map_world(p)==2;
+        dice_gate_set_state(&s,second?profile_isle2_dice_mask(p):profile_isle1_cleared_mask(p),
+                            profile_dice_visited(p),profile_dice_gone(p)||(!second && p.die_house_cleared));
+        dice_gate_set_world(&s,profile_map_world(p));
+    }
 }
 int campaign_result(GameState&s,unsigned edge){
     auto&i=island;
@@ -230,13 +256,9 @@ int campaign_result(GameState&s,unsigned edge){
         dice_gate_tick_audio(*i.audio,s,.75f);
         if(dice_gate_view(&s,&v)){
             auto&p=i.slot();
-            bool dirty=false;
-            if(v.visited && !(p.map_flags&MAP_FLAG_DIE_HOUSE_VISITED)){p.map_flags|=MAP_FLAG_DIE_HOUSE_VISITED;dirty=true;}
-            if(v.king_dice_gone && (!(p.map_flags&MAP_FLAG_KING_DICE_GONE) || !p.die_house_cleared)){
-                p.map_flags|=MAP_FLAG_KING_DICE_GONE;p.die_house_cleared=true;dirty=true;
-            }
+            const bool dirty=record_dice_gate(p,v.visited,v.king_dice_gone);
             if(dirty || v.action!=DICE_ACT_NONE)i.remember();
-            if(v.action==DICE_ACT_NEXT_WORLD)i.travel(2);
+            if(v.action==DICE_ACT_NEXT_WORLD)i.travel(v.world==2?3:2);
             if(v.action!=DICE_ACT_NONE)return EXIT_MAP;
         }
     }else if(s.level_id==LEVEL_SHMUP_TUTORIAL){

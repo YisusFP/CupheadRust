@@ -30,15 +30,15 @@ pub extern "C" fn map_init(state: *mut MapState, seed: u32) {
     map_init_world(state, seed, 1);
 }
 
-/// Deja al jugador en la entrada de la isla (Map.firstNode). `world`: 1 o 2.
+/// Deja al jugador en la entrada de la isla (Map.firstNode). `world`: 1 a 3.
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
 pub extern "C" fn map_init_world(state: *mut MapState, seed: u32, world: u8) {
     if state.is_null() {
         return;
     }
-    let world = if world == 2 { 2 } else { 1 };
-    let (x, y) = if world == 2 { world2_data::SPAWN } else { (MAP_SPAWN_X, MAP_SPAWN_Y) };
+    let world = if isle(world).is_some() { world } else { 1 };
+    let (x, y) = isle(world).map_or((MAP_SPAWN_X, MAP_SPAWN_Y), |i| i.spawn);
     let (cx, cy) = clamp_cam(world, x, y);
     let init = MapState {
         x,
@@ -67,7 +67,8 @@ pub extern "C" fn map_init_world(state: *mut MapState, seed: u32, world: u8) {
         rng: if seed != 0 { seed } else { 0xCAFE_BABE },
         world,
         hidden: false,
-        _pad: [0; 2],
+        over: 0,
+        _pad: 0,
     };
     unsafe {
         core::ptr::write(state, init);
@@ -77,12 +78,12 @@ pub extern "C" fn map_init_world(state: *mut MapState, seed: u32, world: u8) {
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
 pub extern "C" fn map_update(state: *mut MapState, input: *const MapInput, dt: f32) {
-    map_update_gated(state, input, dt, 0xFF);
+    map_update_gated(state, input, dt, ALL_GATES);
 }
 
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
-pub extern "C" fn map_update_gated(state: *mut MapState, input: *const MapInput, dt: f32, unlocked_gates: u8) {
+pub extern "C" fn map_update_gated(state: *mut MapState, input: *const MapInput, dt: f32, unlocked_gates: u16) {
     if state.is_null() || input.is_null() || !dt.is_finite() || dt <= 0.0 {
         return;
     }
@@ -123,8 +124,9 @@ pub extern "C" fn map_update_gated(state: *mut MapState, input: *const MapInput,
         state.x += state.vx * sub_dt;
         state.y += state.vy * sub_dt;
         resolve_map_collisions(state.world, &mut state.x, &mut state.y, unlocked_gates);
-        if let Some(hide) = crossed_passage(state.world, state.x, state.y) {
-            state.hidden = hide;
+        if let Some(order) = passage_order(state.world, state.x, state.y, unlocked_gates) {
+            state.hidden = order < 0;
+            state.over = order.max(0) as u8;
         }
     }
     // Si quedo bloqueado contra un muro, reflejar la velocidad real

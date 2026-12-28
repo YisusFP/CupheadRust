@@ -16,16 +16,36 @@ enum Isle2Level : uint8_t
     ISLE2_NONE = 0xFF,
 };
 
-struct Isle2Progress
+// Niveles de la isla 3, en el orden de Level.world3BossLevels. Tambien son sus compuertas (MAP3_GATE_*).
+enum Isle3Level : uint8_t
 {
-    bool map_valid; // MapData.playerOnePosition de la isla 2, en centesimas
+    ISLE3_BEE = 0,
+    ISLE3_PIRATE = 1,
+    ISLE3_SALLY = 2,
+    ISLE3_MOUSE = 3,
+    ISLE3_ROBOT = 4,
+    ISLE3_MERMAID = 5,
+    ISLE3_TRAIN = 6,
+    ISLE3_BOSSES = 7,
+    ISLE3_HARBOUR = 7,  // Perilous Piers
+    ISLE3_MOUNTAIN = 8, // Rugged Ridge
+    ISLE3_LEVELS = 9,
+    ISLE3_NONE = 0xFF,
+};
+
+template <int LEVELS, int BOSSES> struct IsleProgress
+{
+    static constexpr int levels = LEVELS, bosses = BOSSES; // primero los jefes y luego los dos Run & Gun
+    bool map_valid; // MapData.playerOnePosition de la isla, en centesimas
     int16_t map_x_cm, map_y_cm;
-    uint8_t cleared, contracts, expert, played; // bit = Isle2Level
-    uint8_t grade[ISLE2_LEVELS];                // como best_*_grade
-    uint16_t best_time_s[ISLE2_LEVELS];
-    uint8_t coins[2]; // Funfair Fever y Funhouse Frazzle, bit i = LevelCoin i
+    uint16_t cleared, contracts, expert, played; // bit = nivel
+    uint8_t grade[LEVELS];                       // como best_*_grade
+    uint16_t best_time_s[LEVELS];
+    uint8_t coins[2]; // una por Run & Gun, bit i = LevelCoin i
     bool hidden_coin;
 };
+using Isle2Progress = IsleProgress<ISLE2_LEVELS, ISLE2_BOSSES>;
+using Isle3Progress = IsleProgress<ISLE3_LEVELS, ISLE3_BOSSES>;
 
 struct SlotProgress
 {
@@ -75,6 +95,9 @@ struct SlotProgress
     // v10: isla en la que esta el jugador (PlayerData.CurrentMap; 0 y 1 = la primera) y progreso de la segunda
     uint8_t map_world;
     Isle2Progress isle2;
+    // v11: isla 3 y la casa del dado que lleva a ella (hasVisitedDieHouse y hasKingDiceDisappeared del mapa 2)
+    Isle3Progress isle3;
+    bool die_house2_visited, king_dice2_gone;
 };
 
 enum ChecklistWorld1Idx : uint8_t
@@ -133,11 +156,14 @@ inline uint8_t profile_isle1_unlocked_gates(const SlotProgress &p)
                      | (p.tree_cleared ? 8u : 0u) | (p.frogs_cleared ? 16u : 0u) | (p.blimp_cleared ? 32u : 0u)
                      | (p.flower_cleared ? 64u : 0u) | (p.shmup_tut_cleared ? 128u : 0u));
 }
-inline uint8_t profile_map_world(const SlotProgress &p) { return p.map_world == 2 ? 2 : 1; }
+inline uint8_t profile_map_world(const SlotProgress &p) { return p.map_world == 2 || p.map_world == 3 ? p.map_world : 1; }
 // Compuertas abiertas de la isla en la que esta el jugador.
-inline uint8_t profile_unlocked_gates(const SlotProgress &p)
+inline uint16_t profile_unlocked_gates(const SlotProgress &p)
 {
-    return profile_map_world(p) == 2 ? p.isle2.cleared : profile_isle1_unlocked_gates(p);
+    // MAP3_GATE_THEATRE (SharedMapGate): lo abre Sally o Werner.
+    const uint16_t theatre = (p.isle3.cleared & ((1u << ISLE3_SALLY) | (1u << ISLE3_MOUSE))) != 0 ? 1u << ISLE3_LEVELS : 0u;
+    return profile_map_world(p) == 3 ? static_cast<uint16_t>(p.isle3.cleared | theatre)
+         : profile_map_world(p) == 2 ? p.isle2.cleared : profile_isle1_unlocked_gates(p);
 }
 inline uint8_t isle2_contracts_count(const SlotProgress &p)
 {
@@ -146,10 +172,47 @@ inline uint8_t isle2_contracts_count(const SlotProgress &p)
         c += (p.isle2.contracts & (1u << i)) ? 1u : 0u;
     return c;
 }
+inline uint8_t isle3_contracts_count(const SlotProgress &p)
+{
+    uint8_t c = 0;
+    for (int i = 0; i < ISLE3_BOSSES; ++i)
+        c += (p.isle3.contracts & (1u << i)) ? 1u : 0u;
+    return c;
+}
+// Contratos de la isla en la que esta el jugador.
+inline uint8_t profile_contracts_count(const SlotProgress &p)
+{
+    return profile_map_world(p) == 3 ? isle3_contracts_count(p) : profile_map_world(p) == 2 ? isle2_contracts_count(p) : isle1_contracts_count(p);
+}
+// Lo que pide King Dice para pasar a la isla 3, en el orden de su pizarron (DiceGateLevel.chalkboardCrosses). El original
+// mira PlayerLevelDataObject.completed: cuenta tambien lo vencido en Simple.
+inline uint8_t profile_isle2_dice_mask(const SlotProgress &p)
+{
+    const unsigned m = p.isle2.cleared;
+    return static_cast<uint8_t>((m & 7u) | (m >> ISLE2_WALLY & 1u) << 3 | (m >> ISLE2_GRIM & 1u) << 4);
+}
+// hasVisitedDieHouse y hasKingDiceDisappeared de la isla actual.
+inline bool profile_dice_visited(const SlotProgress &p)
+{
+    return profile_map_world(p) == 2 ? p.die_house2_visited : (p.map_flags & MAP_FLAG_DIE_HOUSE_VISITED) != 0;
+}
+inline bool profile_dice_gone(const SlotProgress &p)
+{
+    return profile_map_world(p) == 2 ? p.king_dice2_gone : (p.map_flags & MAP_FLAG_KING_DICE_GONE) != 0;
+}
+// Moneda escondida del mapa actual.
+inline bool profile_map_coin_taken(const SlotProgress &p)
+{
+    return profile_map_world(p) == 3 ? p.isle3.hidden_coin : profile_map_world(p) == 2 ? p.isle2.hidden_coin
+         : (p.map_flags & MAP_FLAG_HIDDEN_COIN) != 0;
+}
+void profile_take_map_coin(SlotProgress &p);
+// Apunta lo que paso en la casa del dado de la isla actual. Devuelve si cambio algo.
+bool record_dice_gate(SlotProgress &p, bool visited, bool gone);
 // Guarda donde aparece el jugador al volver al mapa de su isla.
 void profile_set_map_position(SlotProgress &p, float x, float y);
 bool profile_map_position(const SlotProgress &p, float &x, float &y);
-// Cambia de isla. Por defecto la isla 2 vuelve junto a la casa del dado.
+// Cambia de isla. Al avanzar se empieza en la entrada; al regresar, donde se dejo la casa del dado.
 void profile_travel(SaveSlot &slot, SlotProgress &p, uint8_t world, bool keep_pos = false);
 inline uint8_t profile_isle1_cleared_mask(const SlotProgress &p)
 {
@@ -181,6 +244,9 @@ bool record_platforming_win(SaveSlot &slot, SlotProgress &progress, bool tree, u
 // `level`: Isle2Level. `coins`: monedas recogidas en este intento (solo Run & Gun).
 bool record_isle2_win(SaveSlot &slot, SlotProgress &progress, uint8_t level, uint8_t grade, uint16_t clear_time_s, bool expert, bool award_contract, uint8_t coins = 0);
 bool record_isle2_played(SlotProgress &progress, uint8_t level);
+// Lo mismo con Isle3Level.
+bool record_isle3_win(SaveSlot &slot, SlotProgress &progress, uint8_t level, uint8_t grade, uint16_t clear_time_s, bool expert, bool award_contract, uint8_t coins = 0);
+bool record_isle3_played(SlotProgress &progress, uint8_t level);
 bool record_mausoleum1_win(SaveSlot &slot, SlotProgress &progress);
 bool record_shmup_tut_win(SaveSlot &slot, SlotProgress &progress);
 bool record_tutorial_coin(SaveSlot &slot, SlotProgress &progress);

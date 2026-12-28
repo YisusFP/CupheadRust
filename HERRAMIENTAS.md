@@ -50,7 +50,9 @@ Para compilar Casual y Dev de una sola vez: `build_psp.bat both` (o `build.bat p
 - **`tools/steam_to_live.py`, `tools/test_steam_live.cpp`, `tools/test_steam_to_live.py`:** conversión de trazas Steam al formato de replay de Live.
 - **`tools/avcheck/`:** verificador A/V (se compila solo con feature `avcheck` en Cargo, nunca en el juego).
 - **`tools/audit_isle.py`, `tools/audit_isle.csv`, `tools/audit_slime_area.py`:** auditoría de fidelidad de Isla 1.
-- **`tools/pack_world2_map.py`:** regenera el mapa de la isla 2 (`python tools/pack_world2_map.py [--assets <Unity>/Assets] [--guids indice.json] [--no-audio]`). Lee la escena de `cuphead.unityRoot`; necesita UnityPy, numpy, Pillow y ffmpeg. En `tools/psp_ge_sim/run.sh`, `FRENTE=1 INICIO=mapa2` abre esta isla, con `SITIO="x y"` y `PASO=<máscara de niveles vencidos>`.
+- **`tools/pack_world2_map.py`:** regenera el mapa de la isla 2 (`python tools/pack_world2_map.py [--assets <Unity>/Assets] [--guids indice.json] [--no-audio]`). Lee la escena de `cuphead.unityRoot`; necesita numpy, Pillow y ffmpeg. En `tools/psp_ge_sim/run.sh`, `FRENTE=1 INICIO=mapa2` abre esta isla, con `SITIO="x y"` y `PASO=<máscara de niveles vencidos>`.
+- **`tools/pack_world3_map.py`:** lo mismo para la isla 3, con las mismas opciones. Los dos usan `tools/world_map_pack.py`. En PC, `--map3` abre esta isla; en el simulador de PSP, `INICIO=mapa3` con `SITIO` y `PASO`.
+- **`tools/pack_dice_gate2.py`:** genera la ventana y el diálogo de King Dice de la isla 2 (`assets/dice_gate_w2.png` y `shared/isle2_dialogue.h`).
 - **`tools/verify_psp.py`:** verifica un paquete PSP frente al manifiesto SHA-256 (`installer/manifests/isla1-r14-sha256.txt` por defecto).
 
 ## 5. Conversión de recursos y empaquetado

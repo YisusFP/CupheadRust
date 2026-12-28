@@ -2,6 +2,7 @@
 #include "render_anim.h"
 #include "dice_gate_atlas.h"
 #include "isle1_dialogue.h"
+#include "isle2_dialogue.h"
 #include "bitmap_font.h"
 #include "lang.h"
 #include "ffi_core.h"
@@ -16,6 +17,8 @@ BitmapFontBank g_dice_fonts;
 bool g_dice_fonts_loaded = false;
 Sprite g_dice_atlas[DICE_SPR_ATLAS_PAGES] = {};
 bool g_dice_atlas_tried = false;
+Sprite g_dice_w2 = {}; // lo que se ve por la ventana al pasar de la isla 2 a la 3
+bool g_dice_w2_tried = false;
 
 struct DiceAudioBank
 {
@@ -71,6 +74,11 @@ void draw_dice_dialogue(SDL_Renderer *r, uint8_t variant, uint8_t page)
     else if (variant == DICE_DLG_COMPLETE)
     {
         lines = KINGDICE_W1_DONE;
+        total = 4;
+    }
+    else if (variant == DICE_DLG_W2_INCOMPLETE || variant == DICE_DLG_W2_COMPLETE)
+    {
+        lines = variant == DICE_DLG_W2_COMPLETE ? KINGDICE_W2_DONE : KINGDICE_W2_FIRST;
         total = 4;
     }
     const int p = std::min(total - 1, std::max(0, (int)page));
@@ -173,10 +181,21 @@ void draw_dice_gate_world(SDL_Renderer *r, const GameState &state, const Assets 
     const float org_x = to_screen_fx(0.0f);
     const float org_y = to_screen_fy(0.0f);
 
-    // 1. Fondo exterior Inkwell Isle 1 + ambas capas de nubes sin costura
+    // 1. Fondo exterior de la isla + ambas capas de nubes sin costura
     if (g_dice_atlas[0].tex)
     {
-        draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_DIE_HOUSE_WORLD1_BG], org_x, org_y, false, false);
+        if (dv.world == 2)
+        {
+            if (!g_dice_w2_tried)
+            {
+                g_dice_w2_tried = true;
+                g_dice_w2 = load_sprite(r, "assets/dice_gate_w2.png");
+            }
+            if (g_dice_w2.tex)
+                draw_sprite_frame(r, &g_dice_w2, DICE_W2_BG, org_x, org_y, false, false);
+        }
+        else
+            draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_DIE_HOUSE_WORLD1_BG], org_x, org_y, false, false);
         const float scroll_b = std::fmod(state.world_time * 9.0f, 1293.0f);
         draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_DIE_HOUSE_CLOUDS_B],
                           org_x - scroll_b * g_cam_zoom, org_y, false, false);
@@ -190,7 +209,7 @@ void draw_dice_gate_world(SDL_Renderer *r, const GameState &state, const Assets 
         draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_DIE_HOUSE_BG], org_x, org_y, false, false);
     }
 
-    // 2. Pizarron de deudores de Isla 1 (tachados conforme se cobran contratos 0..4)
+    // 2. Pizarron de deudores de la isla (tachados conforme se cobran contratos 0..4)
     if (has_view && g_dice_atlas[0].tex)
     {
         for (int i = 0; i < 5; ++i)
@@ -255,8 +274,8 @@ void draw_dice_gate_world(SDL_Renderer *r, const GameState &state, const Assets 
         {
             const float px = (state.x - g_cam_x) * saved_zoom + 640.0f;
             const float py = 360.0f - (state.y + 150.0f) * saved_zoom;
-            const char *msg = (dv.prompt == DICE_PROMPT_PREV) ? "Z: INKWELL ISLE I"
-                            : (dv.prompt == DICE_PROMPT_NEXT) ? "Z: INKWELL ISLE II"
+            const char *msg = (dv.prompt == DICE_PROMPT_PREV) ? (dv.world == 2 ? "Z: INKWELL ISLE II" : "Z: INKWELL ISLE I")
+                            : (dv.prompt == DICE_PROMPT_NEXT) ? (dv.world == 2 ? "Z: INKWELL ISLE III" : "Z: INKWELL ISLE II")
                                                               : "Z: TALK TO KING DICE";
             draw_floating_prompt(r, px, py, msg);
         }

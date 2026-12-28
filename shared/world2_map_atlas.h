@@ -1,20 +1,13 @@
 #pragma once
 // Generado por tools/pack_world2_map.py desde scene_map_world_2.unity. No editar a mano.
-#include "atlas_types.h"
+#include "isle_map.h"
 
 const float W2_LEFT = -15.6f, W2_RIGHT = 12.7f, W2_TOP = 12.5f, W2_BOTTOM = -14.7f;
-const int W2_TILE_W = 1415;
-const int W2_TILE_H = 1360;
+const int W2_COLUMNS = 2;
+const int W2_ROWS = 2;
 const int W2_PAGES = 8;
 const int W2_GATES = 7;
-
-struct W2Step { uint16_t first; uint8_t count; };  // piezas de un cuadro: W2_FRAMES[first ...]
-struct W2Anim { uint16_t first; uint8_t steps; float fps; };  // cuadros: W2_STEPS[first ...]
-enum W2Band : uint8_t { W2_GROUND, W2_SORTED, W2_OVER };
-enum W2When : uint8_t { W2_ALWAYS, W2_OPEN, W2_CLOSED };
-// depth: altura del objeto en el mapa (MapSprite pone z = y). gate: bit de compuerta, W2_GATES = mausoleo, -1 ninguna.
-struct W2Layer { uint8_t anim; float wx, wy, depth; W2Band band; int8_t gate; W2When when; bool wave; };
-struct W2FlagSpot { float wx, wy, shadow_x, shadow_y, depth; };
+const int W2_FLAG_COUNT = 7;
 
 static const SpriteFrame W2_FRAMES[1011] = {
     {6, 1031, 312, 137, 51, -67, -22},
@@ -1030,7 +1023,7 @@ static const SpriteFrame W2_FRAMES[1011] = {
     {7, 175, 332, 65, 96, -31, -39},
 };
 
-static const W2Step W2_STEPS[447] = {
+static const IsleStep W2_STEPS[447] = {
     {0, 1}, {1, 1}, {2, 1}, {3, 1}, {4, 1}, {5, 1}, {6, 1}, {7, 1}, {8, 1}, {9, 1},
     {10, 1}, {11, 1}, {12, 1}, {13, 1}, {14, 1}, {15, 1}, {16, 1}, {17, 1}, {18, 1}, {19, 1},
     {20, 1}, {21, 1}, {22, 1}, {23, 1}, {24, 0}, {24, 0}, {24, 0}, {24, 0}, {24, 0}, {24, 0},
@@ -1078,7 +1071,7 @@ static const W2Step W2_STEPS[447] = {
     {1004, 1}, {1005, 1}, {1006, 1}, {1007, 1}, {1008, 1}, {1009, 1}, {1010, 1},
 };
 
-static const W2Anim W2_ANIMS[98] = {
+static const IsleAnim W2_ANIMS[98] = {
     {0, 6, 12.0f}, // 0: world1_water_wave_tripled_1_0001
     {6, 6, 12.0f}, // 1: world1_water_wave_tripled_2_0001
     {12, 6, 12.0f}, // 2: world1_water_wave_tripled_3_0001
@@ -1167,7 +1160,7 @@ static const W2Anim W2_ANIMS[98] = {
     {343, 1, 0.0f}, // 85: world2_ferris-wheel
     {344, 8, 24.0f}, // 86: w2_npc_quadratus_ripples_0001
     {352, 1, 0.0f}, // 87: world2_circus-bridge-front
-    {353, 1, 0.0f}, // 88: top
+    {353, 1, 0.0f}, // 88: top32767
     {354, 12, 24.0f}, // 89: boss_flag_noA_noContract
     {366, 12, 24.0f}, // 90: boss_flag_ANY_expert
     {378, 12, 24.0f}, // 91: boss_flag_S_expert
@@ -1179,136 +1172,127 @@ static const W2Anim W2_ANIMS[98] = {
     {437, 10, 24.0f}, // 97: level_flag_P
 };
 
-// En orden de dibujo; las W2_SORTED se mezclan con el jugador por `depth`.
+// En orden de dibujo; las ISLE_SORTED se mezclan con el jugador por `depth`.
 const int W2_LAYER_COUNT = 105;
-static const W2Layer W2_LAYERS[W2_LAYER_COUNT] = {
-    {0, -14.280f, 8.160f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_1 (1)
-    {0, 6.890f, 11.540f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_1 (2)
-    {1, -9.930f, -12.000f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_2 (1)
-    {1, -6.400f, 11.310f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_2 (2)
-    {2, -11.750f, -7.080f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_3 (1)
-    {2, -13.190f, -14.490f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_3 (2)
-    {2, -1.810f, -13.730f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_3 (3)
-    {3, 9.646f, 1.476f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_3 (4)
-    {4, 8.931f, 5.970f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_4 (1)
-    {5, -2.260f, 11.170f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_4 (2)
-    {6, -0.945f, 3.349f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_5 (1)
-    {7, -13.710f, -3.500f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_5 (2)
-    {7, -2.910f, -13.050f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_5 (3)
-    {7, 11.130f, -6.350f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_5 (4)
-    {8, 6.205f, 9.708f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_5 (5)
-    {9, -7.720f, 9.510f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_6 (1)
-    {9, -8.630f, -13.380f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_6 (2)
-    {9, 11.710f, -14.050f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_6 (3)
-    {10, 9.285f, 0.391f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_6 (4)
-    {11, -11.958f, 5.909f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_7 (1)
-    {12, -7.970f, 3.050f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_7 (2)
-    {13, 6.760f, -14.000f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_7 (3)
-    {12, 12.290f, -13.660f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_7 (4)
-    {14, 5.650f, -9.260f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_7 (5)
-    {12, 10.530f, -4.760f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_7 (6)
-    {15, 8.124f, 6.491f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_7 (7)
-    {15, 0.810f, 2.930f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_7 (8)
-    {16, -12.740f, 6.380f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_8 (1)
-    {17, -7.420f, 1.509f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_8 (2)
-    {16, -13.624f, -4.689f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_8 (3)
-    {17, 3.170f, 2.810f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_8 (4)
-    {18, -13.980f, -5.330f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_9 (1)
-    {19, 2.585f, -4.103f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_9 (2)
-    {20, 10.480f, -5.800f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_9 (3)
-    {21, -7.420f, -0.573f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_10 (1)
-    {22, 5.761f, -14.426f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_10 (2)
-    {23, 10.321f, 0.718f, 0.000f, W2_GROUND, -1, W2_ALWAYS, true}, // Map2_Wave_Triple_10 (3)
-    {24, -19.958f, -9.168f, 0.000f, W2_GROUND, -1, W2_ALWAYS, false}, // Waterline_World1_Section2
-    {25, -19.958f, -9.168f, 0.000f, W2_GROUND, -1, W2_ALWAYS, false}, // Ripple_World1_Section3
-    {26, 14.080f, -0.994f, 0.000f, W2_GROUND, -1, W2_ALWAYS, false}, // world3_landbase_ripples_section1a
-    {27, 14.083f, -1.015f, 0.000f, W2_GROUND, -1, W2_ALWAYS, false}, // world3_landbase_waterline_section1a
-    {28, -2.230f, 3.270f, 0.000f, W2_GROUND, -1, W2_ALWAYS, false}, // Waterline_World2_Section2
-    {29, 4.480f, -0.790f, 0.000f, W2_GROUND, -1, W2_ALWAYS, false}, // Waterline_World2_Section3
-    {30, -2.250f, 3.280f, 0.000f, W2_GROUND, -1, W2_ALWAYS, false}, // Ripple_World2_Section2
-    {31, 4.480f, -0.810f, 0.000f, W2_GROUND, -1, W2_ALWAYS, false}, // Ripple_World2_Section3
-    {32, -4.970f, 6.150f, 6.150f, W2_GROUND, 7, W2_OPEN, false}, // ToEnable
-    {33, -4.970f, 6.150f, 6.150f, W2_GROUND, 7, W2_CLOSED, false}, // ToDisable
-    {34, -10.898f, 0.001f, 0.001f, W2_GROUND, -1, W2_ALWAYS, false}, // Platforming 2-1
-    {35, -8.310f, 3.510f, 0.000f, W2_GROUND, 4, W2_OPEN, false}, // Background
-    {36, -9.140f, -2.460f, 0.000f, W2_GROUND, 0, W2_CLOSED, false}, // Sprite
-    {37, 0.410f, -7.250f, 0.000f, W2_GROUND, 2, W2_CLOSED, false}, // Background
-    {38, 4.259f, 4.113f, 0.000f, W2_GROUND, 3, W2_OPEN, false}, // Background
-    {39, 9.110f, -2.020f, -2.020f, W2_GROUND, -1, W2_ALWAYS, false}, // DiceHouse2
-    {34, 4.380f, -4.700f, -4.700f, W2_GROUND, -1, W2_ALWAYS, false}, // Platforming 2-2
-    {40, 1.890f, -10.180f, -10.180f, W2_GROUND, -1, W2_ALWAYS, false}, // Clown
-    {41, -15.057f, -6.452f, 0.000f, W2_GROUND, -1, W2_ALWAYS, false}, // Flower
-    {42, -7.610f, 0.380f, 0.000f, W2_GROUND, 5, W2_OPEN, false}, // Background
-    {43, -12.541f, -3.648f, 0.000f, W2_GROUND, -1, W2_ALWAYS, false}, // Waterline_World2_Section1
-    {44, -5.979f, -9.589f, 0.000f, W2_GROUND, -1, W2_ALWAYS, false}, // Waterline_World2_Section4a
-    {45, 6.511f, -9.589f, 0.000f, W2_GROUND, -1, W2_ALWAYS, false}, // Waterline_World2_Section4b
-    {46, -12.537f, -3.651f, 0.000f, W2_GROUND, -1, W2_ALWAYS, false}, // Ripple_World2_Section1
-    {47, -6.031f, -9.590f, 0.000f, W2_GROUND, -1, W2_ALWAYS, false}, // Ripple_World2_Section4a
-    {48, 6.471f, -9.590f, 0.000f, W2_GROUND, -1, W2_ALWAYS, false}, // Ripple_World2_Section4b
-    {94, -14.950f, -5.719f, 0.000f, W2_GROUND, -1, W2_ALWAYS, false}, // Flag_Flower
-    {49, -0.656f, 6.061f, 6.061f, W2_SORTED, -1, W2_ALWAYS, false}, // Scholar
-    {50, 7.449f, 6.820f, 5.680f, W2_SORTED, -1, W2_ALWAYS, false}, // sprite
-    {51, 7.090f, 5.310f, 4.360f, W2_SORTED, -1, W2_ALWAYS, false}, // sprite
-    {52, -10.581f, 5.267f, 4.273f, W2_SORTED, -1, W2_ALWAYS, false}, // sprite
-    {53, 6.190f, 6.100f, 4.250f, W2_SORTED, -1, W2_ALWAYS, false}, // Sprite
-    {54, -1.770f, 4.046f, 4.046f, W2_SORTED, -1, W2_ALWAYS, false}, // world2_mausoleum-bridge_over
-    {55, 8.575f, 4.836f, 4.044f, W2_SORTED, -1, W2_ALWAYS, false}, // sprite
-    {56, -11.951f, 4.364f, 3.562f, W2_SORTED, -1, W2_ALWAYS, false}, // Sprite
-    {57, 6.474f, 3.063f, 2.836f, W2_SORTED, -1, W2_ALWAYS, false}, // sprite
-    {58, -4.180f, 2.430f, 2.430f, W2_SORTED, -1, W2_ALWAYS, false}, // Shop
-    {59, -6.822f, 2.284f, 2.284f, W2_SORTED, -1, W2_ALWAYS, false}, // world2_boat1
-    {60, 7.985f, 2.255f, 2.255f, W2_SORTED, -1, W2_ALWAYS, false}, // Juggler
-    {61, -11.024f, 1.944f, 1.906f, W2_SORTED, -1, W2_ALWAYS, false}, // sprite
-    {62, 6.027f, 1.841f, 1.425f, W2_SORTED, -1, W2_ALWAYS, false}, // sprite
-    {63, -9.422f, 1.116f, 1.116f, W2_SORTED, -1, W2_ALWAYS, false}, // Circusgirl
-    {64, 2.050f, 1.030f, 0.720f, W2_SORTED, -1, W2_ALWAYS, false}, // GameObject
-    {65, -13.516f, 0.064f, 0.064f, W2_SORTED, -1, W2_ALWAYS, false}, // world2_top_hiddenQuartetTent
-    {66, 1.374f, -0.937f, -1.112f, W2_SORTED, -1, W2_ALWAYS, false}, // sprite
-    {67, -8.047f, -2.448f, -2.448f, W2_SORTED, -1, W2_ALWAYS, false}, // Canteen
-    {68, 3.050f, -2.910f, -2.450f, W2_SORTED, 6, W2_OPEN, false}, // Background
-    {69, -5.263f, -2.908f, -3.340f, W2_SORTED, 1, W2_CLOSED, false}, // Sprite
-    {70, -9.040f, -1.911f, -3.765f, W2_SORTED, -1, W2_ALWAYS, false}, // world2_curved-tent-flowers
-    {71, -11.020f, -3.830f, -3.830f, W2_SORTED, -1, W2_ALWAYS, false}, // Baroness
-    {72, -3.600f, -4.090f, -4.090f, W2_SORTED, -1, W2_ALWAYS, false}, // Genie
-    {73, 2.520f, -3.060f, -4.260f, W2_SORTED, 6, W2_OPEN, false}, // Front
-    {74, -2.413f, -4.670f, -5.210f, W2_SORTED, -1, W2_ALWAYS, false}, // sprite
-    {75, -2.433f, -6.111f, -6.111f, W2_SORTED, -1, W2_ALWAYS, false}, // c
-    {76, -2.008f, -6.449f, -6.449f, W2_SORTED, -1, W2_ALWAYS, false}, // a
-    {77, -1.583f, -6.787f, -6.787f, W2_SORTED, -1, W2_ALWAYS, false}, // b
-    {78, -0.107f, -6.888f, -7.160f, W2_SORTED, -1, W2_ALWAYS, false}, // world2_clown-tent_a
-    {79, -9.651f, -7.255f, -7.470f, W2_SORTED, -1, W2_ALWAYS, false}, // world2_booth
-    {80, 0.590f, -6.476f, -8.080f, W2_SORTED, -1, W2_ALWAYS, false}, // world2_clown-tent_b
-    {81, -7.580f, -7.896f, -8.255f, W2_SORTED, -1, W2_ALWAYS, false}, // world2_booth
-    {82, -11.990f, -8.400f, -9.340f, W2_SORTED, -1, W2_ALWAYS, false}, // sprite
-    {83, 0.360f, -9.861f, -9.790f, W2_SORTED, -1, W2_ALWAYS, false}, // sprite
-    {84, -12.800f, -10.810f, -10.810f, W2_SORTED, -1, W2_ALWAYS, false}, // DiceHouse1
-    {85, -4.896f, -9.201f, -10.920f, W2_SORTED, -1, W2_ALWAYS, false}, // world2_ferris-wheel
-    {86, 9.230f, -9.180f, -18.630f, W2_SORTED, -1, W2_ALWAYS, false}, // Ripple
-    {87, -7.750f, 0.090f, 0.000f, W2_OVER, 5, W2_OPEN, false}, // Sprite
-    {88, -15.600f, 12.500f, 0.000f, W2_OVER, -1, W2_ALWAYS, false}, // world2_top-pieces
-    {92, -14.910f, -5.724f, 0.000f, W2_OVER, -1, W2_ALWAYS, false}, // Flag_Flower
+static const IsleLayer W2_LAYERS[W2_LAYER_COUNT] = {
+    {0, -14.280f, 8.160f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_1 (1)
+    {0, 6.890f, 11.540f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_1 (2)
+    {1, -9.930f, -12.000f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_2 (1)
+    {1, -6.400f, 11.310f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_2 (2)
+    {2, -11.750f, -7.080f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_3 (1)
+    {2, -13.190f, -14.490f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_3 (2)
+    {2, -1.810f, -13.730f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_3 (3)
+    {3, 9.646f, 1.476f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_3 (4)
+    {4, 8.931f, 5.970f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_4 (1)
+    {5, -2.260f, 11.170f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_4 (2)
+    {6, -0.945f, 3.349f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_5 (1)
+    {7, -13.710f, -3.500f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_5 (2)
+    {7, -2.910f, -13.050f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_5 (3)
+    {7, 11.130f, -6.350f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_5 (4)
+    {8, 6.205f, 9.708f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_5 (5)
+    {9, -7.720f, 9.510f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_6 (1)
+    {9, -8.630f, -13.380f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_6 (2)
+    {9, 11.710f, -14.050f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_6 (3)
+    {10, 9.285f, 0.391f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_6 (4)
+    {11, -11.958f, 5.909f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_7 (1)
+    {12, -7.970f, 3.050f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_7 (2)
+    {13, 6.760f, -14.000f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_7 (3)
+    {12, 12.290f, -13.660f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_7 (4)
+    {14, 5.650f, -9.260f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_7 (5)
+    {12, 10.530f, -4.760f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_7 (6)
+    {15, 8.124f, 6.491f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_7 (7)
+    {15, 0.810f, 2.930f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_7 (8)
+    {16, -12.740f, 6.380f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_8 (1)
+    {17, -7.420f, 1.509f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_8 (2)
+    {16, -13.624f, -4.689f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_8 (3)
+    {17, 3.170f, 2.810f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_8 (4)
+    {18, -13.980f, -5.330f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_9 (1)
+    {19, 2.585f, -4.103f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_9 (2)
+    {20, 10.480f, -5.800f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_9 (3)
+    {21, -7.420f, -0.573f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_10 (1)
+    {22, 5.761f, -14.426f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_10 (2)
+    {23, 10.321f, 0.718f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, true}, // Map2_Wave_Triple_10 (3)
+    {24, -19.958f, -9.168f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // Waterline_World1_Section2
+    {25, -19.958f, -9.168f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // Ripple_World1_Section3
+    {26, 14.080f, -0.994f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // world3_landbase_ripples_section1a
+    {27, 14.083f, -1.015f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // world3_landbase_waterline_section1a
+    {28, -2.230f, 3.270f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // Waterline_World2_Section2
+    {29, 4.480f, -0.790f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // Waterline_World2_Section3
+    {30, -2.250f, 3.280f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // Ripple_World2_Section2
+    {31, 4.480f, -0.810f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // Ripple_World2_Section3
+    {32, -4.970f, 6.150f, 6.150f, 0, ISLE_GROUND, 7, ISLE_OPEN, false}, // ToEnable
+    {33, -4.970f, 6.150f, 6.150f, 0, ISLE_GROUND, 7, ISLE_CLOSED, false}, // ToDisable
+    {34, -10.898f, 0.001f, 0.001f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // Platforming 2-1
+    {35, -8.310f, 3.510f, 0.000f, 0, ISLE_GROUND, 4, ISLE_OPEN, false}, // Background
+    {36, -9.140f, -2.460f, 0.000f, 0, ISLE_GROUND, 0, ISLE_CLOSED, false}, // Sprite
+    {37, 0.410f, -7.250f, 0.000f, 0, ISLE_GROUND, 2, ISLE_CLOSED, false}, // Background
+    {38, 4.259f, 4.113f, 0.000f, 0, ISLE_GROUND, 3, ISLE_OPEN, false}, // Background
+    {39, 9.110f, -2.020f, -2.020f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // DiceHouse2
+    {34, 4.380f, -4.700f, -4.700f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // Platforming 2-2
+    {40, 1.890f, -10.180f, -10.180f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // Clown
+    {41, -15.057f, -6.452f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // Flower
+    {42, -7.610f, 0.380f, 0.000f, 0, ISLE_GROUND, 5, ISLE_OPEN, false}, // Background
+    {43, -12.541f, -3.648f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // Waterline_World2_Section1
+    {44, -5.979f, -9.589f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // Waterline_World2_Section4a
+    {45, 6.511f, -9.589f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // Waterline_World2_Section4b
+    {46, -12.537f, -3.651f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // Ripple_World2_Section1
+    {47, -6.031f, -9.590f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // Ripple_World2_Section4a
+    {48, 6.471f, -9.590f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // Ripple_World2_Section4b
+    {94, -14.950f, -5.719f, 0.000f, 0, ISLE_GROUND, -1, ISLE_ALWAYS, false}, // Flag_Flower
+    {49, -0.656f, 6.061f, 6.061f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // Scholar
+    {50, 7.449f, 6.820f, 5.680f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // sprite
+    {51, 7.090f, 5.310f, 4.360f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // sprite
+    {52, -10.581f, 5.267f, 4.273f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // sprite
+    {53, 6.190f, 6.100f, 4.250f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // Sprite
+    {54, -1.770f, 4.046f, 4.046f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // world2_mausoleum-bridge_over
+    {55, 8.575f, 4.836f, 4.044f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // sprite
+    {56, -11.951f, 4.364f, 3.562f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // Sprite
+    {57, 6.474f, 3.063f, 2.836f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // sprite
+    {58, -4.180f, 2.430f, 2.430f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // Shop
+    {59, -6.822f, 2.284f, 2.284f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // world2_boat1
+    {60, 7.985f, 2.255f, 2.255f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // Juggler
+    {61, -11.024f, 1.944f, 1.906f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // sprite
+    {62, 6.027f, 1.841f, 1.425f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // sprite
+    {63, -9.422f, 1.116f, 1.116f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // Circusgirl
+    {64, 2.050f, 1.030f, 0.720f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // GameObject
+    {65, -13.516f, 0.064f, 0.064f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // world2_top_hiddenQuartetTent
+    {66, 1.374f, -0.937f, -1.112f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // sprite
+    {67, -8.047f, -2.448f, -2.448f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // Canteen
+    {68, 3.050f, -2.910f, -2.450f, 0, ISLE_SORTED, 6, ISLE_OPEN, false}, // Background
+    {69, -5.263f, -2.908f, -3.340f, 0, ISLE_SORTED, 1, ISLE_CLOSED, false}, // Sprite
+    {70, -9.040f, -1.911f, -3.765f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // world2_curved-tent-flowers
+    {71, -11.020f, -3.830f, -3.830f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // Baroness
+    {72, -3.600f, -4.090f, -4.090f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // Genie
+    {73, 2.520f, -3.060f, -4.260f, 0, ISLE_SORTED, 6, ISLE_OPEN, false}, // Front
+    {74, -2.413f, -4.670f, -5.210f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // sprite
+    {75, -2.433f, -6.111f, -6.111f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // c
+    {76, -2.008f, -6.449f, -6.449f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // a
+    {77, -1.583f, -6.787f, -6.787f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // b
+    {78, -0.107f, -6.888f, -7.160f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // world2_clown-tent_a
+    {79, -9.651f, -7.255f, -7.470f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // world2_booth
+    {80, 0.590f, -6.476f, -8.080f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // world2_clown-tent_b
+    {81, -7.580f, -7.896f, -8.255f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // world2_booth
+    {82, -11.990f, -8.400f, -9.340f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // sprite
+    {83, 0.360f, -9.861f, -9.790f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // sprite
+    {84, -12.800f, -10.810f, -10.810f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // DiceHouse1
+    {85, -4.896f, -9.201f, -10.920f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // world2_ferris-wheel
+    {86, 9.230f, -9.180f, -18.630f, 0, ISLE_SORTED, -1, ISLE_ALWAYS, false}, // Ripple
+    {87, -7.750f, 0.090f, 0.000f, 10, ISLE_OVER, 5, ISLE_OPEN, false}, // Sprite
+    {88, -15.600f, 12.500f, 0.000f, 1010, ISLE_OVER, -1, ISLE_ALWAYS, false}, // fijo de encima, hasta 32767
+    {92, -14.910f, -5.724f, 0.000f, 100, ISLE_OVER, -1, ISLE_ALWAYS, false}, // Flag_Flower
 };
 
-enum W2FlagAnim : uint8_t {
-    W2_FLAG_NONE = 89,
-    W2_FLAG_EXPERT = 90,
-    W2_FLAG_EXPERT_S = 91,
-    W2_FLAG_CONTRACT_A = 92,
-    W2_FLAG_CONTRACT = 93,
-    W2_FLAG_SHADOW = 94,
-    W2_FLAG_RUN = 95,
-    W2_FLAG_RUN_A = 96,
-    W2_FLAG_RUN_P = 97,
-};
+// En el orden de IsleFlag
+static const uint8_t W2_FLAG_ANIMS[ISLE_FLAG_KINDS] = {89, 90, 91, 92, 93, 94, 95, 96, 97};
 
-static const W2FlagSpot W2_FLAG_SPOTS[W2_GATES] = {
-    {-11.230f, -4.654f, -11.270f, -4.649f, -5.518f}, // BARONESS
-    {-3.509f, -4.800f, -3.549f, -4.795f, -5.664f}, // DJIMMI
-    {3.398f, -11.230f, 3.358f, -11.225f, -12.094f}, // CLOWN
-    {7.240f, 4.966f, 7.200f, 4.971f, 4.102f}, // GRIM
-    {-10.974f, 4.249f, -11.014f, 4.254f, 3.385f}, // WALLY
-    {-10.734f, 0.585f, -10.734f, 0.585f, 0.076f}, // CIRCUS
-    {4.541f, -4.116f, 4.541f, -4.116f, -4.625f}, // FUNHOUSE
+static const IsleFlagSpot W2_FLAG_SPOTS[W2_FLAG_COUNT] = {
+    {-11.230f, -4.654f, -11.270f, -4.649f, -5.518f, 0}, // Flag_Baroness
+    {-3.509f, -4.800f, -3.549f, -4.795f, -5.664f, 0}, // Flag_Genie
+    {3.398f, -11.230f, 3.358f, -11.225f, -12.094f, 0}, // Flag_Clown
+    {7.240f, 4.966f, 7.200f, 4.971f, 4.102f, 0}, // Flag_Dragon
+    {-10.974f, 4.249f, -11.014f, 4.254f, 3.385f, 0}, // Flag_Birdhouse
+    {-10.734f, 0.585f, -10.734f, 0.585f, 0.076f, 0}, // Flag_2-1
+    {4.541f, -4.116f, 4.541f, -4.116f, -4.625f, 0}, // Flag_2-2
 };
 
 // MapLevelDependentObstacle.poofRoot

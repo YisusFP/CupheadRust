@@ -106,7 +106,7 @@ struct App
     bool greybox;
     bool sandbox_map;
     AppMode initial_mode;
-    uint8_t initial_world = 1; // --map2 abre la isla 2
+    uint8_t initial_world = 1; // --map2 y --map3 abren esa isla
     uint8_t pending_island = 0; // isla a la que se viaja; 0: ninguna
     float blimp_debug_hp = 0.0f;
     std::string custom_path;
@@ -153,7 +153,7 @@ struct App
     ShopSceneState shop_scene;
     MapObstacleAnimState map_obs_anim;
     MapContractState map_contract;
-    int pending_contract_boss = -1; // CHK_LVL_VEGGIES..CHK_LVL_FROGS o 5 + Isle2Level, pendiente de mostrar al volver al mapa
+    int pending_contract_boss = -1; // CHK_LVL_VEGGIES..CHK_LVL_FROGS, 5 + Isle2Level o 10 + Isle3Level, pendiente de mostrar al volver al mapa
     uint8_t pending_map_notif = 0; // MAP_NOTIF_* pendiente al volver al mapa o cerrar dialogo
     bool map_dlg_open = false;
     char map_dlg_speaker[64] = {};
@@ -274,6 +274,10 @@ void draw_worldmap(App &app);
 void render_island(App &app, const MapState &ms);
 // Isle2Level del nivel en curso, o ISLE2_NONE.
 uint8_t isle2_level_of(AppMode mode);
+// Isle3Level del nivel en curso, o ISLE3_NONE.
+uint8_t isle3_level_of(AppMode mode);
+// LevelCoin.Awake: las monedas ya guardadas no aparecen.
+void apply_saved_coins(App &app);
 // Cambia de isla al entrar al mapa: hasta entonces se sigue viendo la de antes.
 void travel_to_island(App &app);
 void step_retry(App &app);

@@ -57,8 +57,9 @@ void talk(uint8_t id){
 int launch(uint8_t e){
     // Indices in the PSP fight table. House and shop run outside GameState.
     static const int levels[]={-1,0,1,2,4,3,-1,6,7,-1,8,9,10,
-        12,13,11,14,16,21,-1,-1,-1,-1,-1}; // isla 2: Baronesa, Djimmi, Beppi, Grim, Wally y Funfair Fever
-    static const int check[MAP_ENTRY_COUNT]={-1,0,1,4,2,3,-1,5,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1};
+        12,13,11,14,16,21,-1,-1,-1,-1,10, // isla 2: Baronesa, Djimmi, Beppi, Grim, Wally, Funfair Fever y King Dice
+        15,17,-1,18,20,19,-1,-1,22,-1,-1,-1,-1}; // isla 3: Rumor, Brineybeard, Werner, Dr. Kahl, Cala Maria y Rugged Ridge
+    static const int check[]={-1,0,1,4,2,3,-1,5,6}; // ChecklistWorld1Idx, solo la isla 1
     static_assert(sizeof(levels)/sizeof(levels[0])==MAP_ENTRY_COUNT);
     if(!e || e>=sizeof(levels)/sizeof(levels[0])) return FRONT_WAIT;
     auto&i=island;
@@ -66,14 +67,17 @@ int launch(uint8_t e){
     card=0;
     float x,y;
     if(map_entry_return_pos(e,&x,&y)) isle_place(&i.map,x,y);
-    if(check[e]>=0)record_level_played(i.slot(),check[e]);
+    if(e<sizeof(check)/sizeof(check[0]) && check[e]>=0)record_level_played(i.slot(),check[e]);
     record_isle2_played(i.slot(),map_entry_isle2_level(e));
+    record_isle3_played(i.slot(),map_entry_isle3_level(e));
     i.remember();
     if(levels[e]>=0)audio_play_sfx(*i.audio,art.sfx_card_confirm,.75f);
     iris_close();
     if(e==MAP_ENTRY_HOUSE)i.enter(House,kettle_intro_done(i.slot())?2:0);
     else if(map_entry_is_shop(e))i.enter(Shop);
-    else if(e==MAP_ENTRY_DIE_HOUSE_1){if(i.travel(1))i.enter(World);} // MapSceneLoader: directo a la isla 1
+    // MapSceneLoader: la casa del dado de la entrada lleva directo a la isla anterior
+    else if(e==MAP_ENTRY_DIE_HOUSE_1){if(i.travel(1))i.enter(World);}
+    else if(e==MAP_ENTRY_DIE_HOUSE_3){if(i.travel(2))i.enter(World);}
     else if(levels[e]<0)i.enter(World);
     else {
         i.enter(Playing);
@@ -106,13 +110,13 @@ void map_load(){
         warm_world(art);
         // Verify the rotating sets while the loading screen is still active.
         // 16 large water pages and 16 small coin pages have separate LRU pools.
-        // La isla 2 pinta con ocho hojas; su agua ya va dentro.
-        const int wanted=art.world==2?MAP2_ATLAS_PAGES:W1_WAT_PAGES;
+        // Las islas 2 y 3 pintan con ocho y nueve hojas; su agua ya va dentro.
+        const int wanted=art.world!=1?worldmap_isle_pages(art.world):W1_WAT_PAGES;
         int water=0,coins=0,icons=0;
         for(int pass=0;pass<3;++pass){
             water=coins=icons=0;
             for(auto page:art.wat_pages)water+=protect_map_page(page);
-            for(auto page:art.w2_pages)water+=protect_map_page(page);
+            for(auto page:art.isle_pages)water+=protect_map_page(page);
             for(auto page:art.card_coin)coins+=protect_map_page(page);
             for(auto page:{art.glyph_box,art.glyph_tail,art.glyph_circle})
                 icons+=protect_map_page(page);
@@ -215,8 +219,8 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
     if(edge&PSP_CTRL_SELECT){i.remember();i.enter(Title,1);return FRONT_WAIT;}
 #endif
 #ifdef CUPHEAD_PSP_DEV
-    // Edicion de pruebas: Cuadrado salta de una isla a la otra sin pasar por la casa del dado.
-    if(edge&PSP_CTRL_SQUARE){if(i.travel(profile_map_world(p)==2?1:2,true))i.enter(World);return FRONT_WAIT;}
+    // Edicion de pruebas: Cuadrado salta a la isla siguiente (1, 2, 3, 1...) sin pasar por la casa del dado.
+    if(edge&PSP_CTRL_SQUARE){if(i.travel(profile_map_world(p)%3+1,true))i.enter(World);return FRONT_WAIT;}
 #endif
     if(edge&PSP_CTRL_TRIANGLE){
         preload(gear.atlas);
@@ -227,12 +231,9 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
     MapInput move={pad.move_x,pad.move_y};
     isle_step(&i.map,&move,step,profile_unlocked_gates(p));
     worldmap_play_step_sfx(a,art,i.map);
-    const bool second=profile_map_world(p)==2;
-    if(!(second?p.isle2.hidden_coin:(p.map_flags&MAP_FLAG_HIDDEN_COIN)!=0) && map_at_hidden_coin(&i.map)){
+    if(!profile_map_coin_taken(p) && map_at_hidden_coin(&i.map)){
         const auto prev=p;
-        if(second)p.isle2.hidden_coin=true;
-        else p.map_flags|=MAP_FLAG_HIDDEN_COIN;
-        ++p.coins;i.remember();
+        profile_take_map_coin(p);i.remember();
         if(i.save_error) p=prev;
         else worldmap_notif_start(note,MAP_NOTIF_COIN);
     }else if(m.confirm){
@@ -255,21 +256,18 @@ void map_draw(){
     auto&i=island;auto&p=i.slot();auto*r=&i.r;auto&s=i.map;
     if(i.scene==Shop){shop_scene_render(r,shop,gear,art);return;}
     const int contracts=isle1_contracts_count(p);
-    if(s.world==2){
-        const auto&q=p.isle2;
-        const MapWorld2View view={q.cleared,q.contracts,q.expert,q.grade,q.hidden_coin,false};
-        worldmap_render_world2(r,s,art,view,&i.obs,false,false);
-    }else worldmap_render(r,s,art,nullptr,false,false,p.root_pack_cleared,p.slime_cleared,
+    if(s.world!=1)worldmap_render_isle(r,s,art,profile_isle_view(p),&i.obs,false,false);
+    else worldmap_render(r,s,art,nullptr,false,false,p.root_pack_cleared,p.slime_cleared,
         p.best_root_pack_grade,p.best_slime_grade,p.frogs_cleared,p.best_frogs_grade,
         p.blimp_cleared,p.best_blimp_grade,p.flower_cleared,p.best_flower_grade,
         p.map_flags&MAP_FLAG_HIDDEN_COIN,p.forest_cleared,p.tree_cleared,
         profile_isle1_unlocked_gates(p),p.best_forest_grade,p.best_tree_grade,&i.obs,
         p.contracts_mask,p.expert_mask,p.mausoleum1_cleared,contracts>=5||p.die_house_cleared);
-    worldmap_draw_coin_hud(r,art,p.coins,s.world==2?isle2_contracts_count(p):contracts,s.world_time);
+    worldmap_draw_coin_hud(r,art,p.coins,profile_contracts_count(p),s.world_time);
     if(note.active)worldmap_draw_contract(r,note,art,&gear);
     else if(npc)worldmap_draw_dialogue(r,s,art,npc,speaker,lines[page],s.world_time,contracts>=5);
     else if(card)worldmap_draw_difficulty_card(r,art,card,i.difficulty,profile_expert_unlocked(p),
-        card_t,card==MAP_ENTRY_FOREST?p.forest_coins:card==MAP_ENTRY_TREE?p.tree_coins:card==MAP_ENTRY_CIRCUS?p.isle2.coins[0]:card==MAP_ENTRY_FUNHOUSE?p.isle2.coins[1]:0);
+        card_t,map_entry_coins(p,card));
     else if(equip.open)equip_menu_render(r,equip,gear,i.save().is_mugman,&p);
     else worldmap_draw_entry_prompt(r,s,art);
 }

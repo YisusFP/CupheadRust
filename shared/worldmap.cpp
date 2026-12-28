@@ -28,12 +28,13 @@ void worldmap_load_titles(SDL_Renderer *r, WorldMapAssets &assets)
     // La tabla de textos da el nombre de la imagen en cada idioma.
     static const char *const TITLES[MAP_CARD_TITLES] = {
         "title_botanic", "title_ruse", "title_frogs", "title_blimp", "title_flower",
-        "title_w2_baroness", "title_w2_genie", "title_w2_clown", "title_w2_dragon", "title_w2_bird"};
-    const int first = assets.world == 2 ? 5 : 0;
+        "title_w2_baroness", "title_w2_genie", "title_w2_clown", "title_w2_dragon", "title_w2_bird",
+        "title_w3_bee", "title_w3_pirate", "title_w3_sally", "title_w3_mouse", "title_w3_robot", "title_w3_mermaid", "title_w3_train"};
+    const int first = assets.world == 3 ? 10 : assets.world == 2 ? 5 : 0, last = first + (assets.world == 3 ? 7 : 5);
     for (int i = 0; i < MAP_CARD_TITLES; ++i)
-        if (i < first || i >= first + 5)
+        if (i < first || i >= last)
             free_sprite(assets.card_title[i]);
-    for (int i = first; i < first + 5; ++i)
+    for (int i = first; i < last; ++i)
     {
         char path[64];
         std::snprintf(path, sizeof(path), "assets/map_ui/%s.png", tr(TITLES[i]));
@@ -43,22 +44,22 @@ void worldmap_load_titles(SDL_Renderer *r, WorldMapAssets &assets)
     assets.card_title_language = tr(TITLES[first]) != TITLES[first] ? lang_current() : 0;
 }
 
-// Terreno, edificios y agua de una isla. Lo demas (tarjetas, letras, contratos) sirve para las dos.
+// Terreno, edificios y agua de una isla. Lo demas (tarjetas, letras, contratos) sirve para todas.
 static void load_world(SDL_Renderer *r, WorldMapAssets &assets, uint8_t world)
 {
     char path[96];
     assets.world = world;
-    if (world == 2)
+    if (world != 1)
     {
-        for (int i = 0; i < MAP2_TILES; ++i)
+        for (int i = 0; i < worldmap_isle_tiles(world); ++i)
         {
-            std::snprintf(path, sizeof(path), "assets/map_w2_base_%d.png", i);
-            assets.w2_base[i] = load_sprite(r, path, SDL_BLENDMODE_NONE);
+            std::snprintf(path, sizeof(path), "assets/map_w%d_base_%d.png", world, i);
+            assets.isle_base[i] = load_sprite(r, path, SDL_BLENDMODE_NONE);
         }
-        for (int i = 0; i < MAP2_ATLAS_PAGES; ++i)
+        for (int i = 0; i < worldmap_isle_pages(world); ++i)
         {
-            std::snprintf(path, sizeof(path), "assets/map_w2_atlas_%d.png", i);
-            assets.w2_pages[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND);
+            std::snprintf(path, sizeof(path), "assets/map_w%d_atlas_%d.png", world, i);
+            assets.isle_pages[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND);
         }
         return;
     }
@@ -92,15 +93,15 @@ static void free_world(WorldMapAssets &assets)
         free_sprite(assets.ent_pages[i]);
     for (int i = 0; i < W1_WAT_PAGES; i++)
         free_sprite(assets.wat_pages[i]);
-    for (int i = 0; i < MAP2_TILES; ++i)
-        free_sprite(assets.w2_base[i]);
-    for (int i = 0; i < MAP2_ATLAS_PAGES; ++i)
-        free_sprite(assets.w2_pages[i]);
+    for (Sprite &s : assets.isle_base)
+        free_sprite(s);
+    for (Sprite &s : assets.isle_pages)
+        free_sprite(s);
 }
 
 void worldmap_load_assets(SDL_Renderer *r, WorldMapAssets &assets, bool mugman_palette, uint8_t world)
 {
-    world = world == 2 ? 2 : 1;
+    world = world == 2 || world == 3 ? world : 1;
     if (assets.loaded)
     {
         if (assets.world != world)
@@ -564,11 +565,11 @@ static void draw_obstacle_poof(SDL_Renderer *r, const MapState &ms, const WorldM
 static inline float clampf_val(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
 static inline float smoothstep01(float u) { u = clampf_val(u, 0.0f, 1.0f); return u * u * (3.0f - 2.0f * u); }
 
-static int gate_count(const MapState &ms) { return ms.world == 2 ? worldmap2_gate_count() : W1_OBS_COUNT; }
+static int gate_count(const MapState &ms) { return ms.world != 1 ? worldmap_isle_gates(ms.world) : W1_OBS_COUNT; }
 
-void worldmap_begin_unlock_check(MapObstacleAnimState &anim, const MapState &ms, uint8_t unlocked_gates)
+void worldmap_begin_unlock_check(MapObstacleAnimState &anim, const MapState &ms, uint16_t unlocked_gates)
 {
-    anim.pending_gates = (uint8_t)(unlocked_gates & (uint8_t)~anim.seen_gates);
+    anim.pending_gates = (uint16_t)(unlocked_gates & ~anim.seen_gates);
     anim.active_gate = -1;
     anim.phase = 0;
     anim.phase_t = 0.0f;
@@ -591,17 +592,19 @@ bool worldmap_step_unlock_anim(MapObstacleAnimState &anim, MapState &ms, AudioEn
     if (anim.active_gate < 0 || anim.active_gate >= gate_count(ms))
         return false;
     // Map.cameraProperties.bounds de cada isla: izquierda, derecha, abajo, arriba
-    static const float BOUNDS[2][4] = {{-21.5f, 19.1f, -12.2f, 10.3f}, {-15.6f, 12.7f, -14.7f, 12.5f}};
-    const float *b = BOUNDS[ms.world == 2 ? 1 : 0];
+    float b[4] = {-21.5f, 19.1f, -12.2f, 10.3f};
     float spot_x, spot_y;
-    if (ms.world == 2)
-        worldmap2_gate_spot(anim.active_gate, spot_x, spot_y);
+    if (ms.world != 1)
+    {
+        worldmap_isle_bounds(ms.world, b);
+        worldmap_isle_gate_spot(ms.world, anim.active_gate, spot_x, spot_y);
+    }
     else
     {
         spot_x = W1_OBSTACLES[anim.active_gate].poof_wx;
         spot_y = W1_OBSTACLES[anim.active_gate].poof_wy;
     }
-    const uint8_t gate_bit = (uint8_t)(1u << anim.active_gate);
+    const uint16_t gate_bit = (uint16_t)(1u << anim.active_gate);
     const float tgt_x = clampf_val(spot_x, b[0] + 6.4f, b[1] - 6.4f);
     const float tgt_y = clampf_val(spot_y, b[2] + 3.6f, b[3] - 3.6f);
     const float ret_x = clampf_val(ms.x, b[0] + 6.4f, b[1] - 6.4f);
@@ -662,7 +665,7 @@ bool worldmap_step_unlock_anim(MapObstacleAnimState &anim, MapState &ms, AudioEn
             ms.cam_x = ret_x;
             ms.cam_y = ret_y;
             anim.seen_gates |= gate_bit;
-            anim.pending_gates &= (uint8_t)~gate_bit;
+            anim.pending_gates &= (uint16_t)~gate_bit;
             anim.active_gate = -1;
             for (int i = 0; i < gate_count(ms); ++i)
             {
@@ -1302,15 +1305,17 @@ void worldmap_draw_contract(SDL_Renderer *r, const MapContractState &st, const W
         return;
     }
 
-    static const char *const BOSS_UPPER[10] = {
+    static const char *const BOSS_UPPER[MAP_CARD_TITLES] = {
         "THE ROOT PACK", "GOOPY LE GRANDE", "HILDA BERG", "CAGNEY CARNATION", "RIBBY AND CROAKS",
-        "BARONESS VON BON BON", "DJIMMI THE GREAT", "BEPPI THE CLOWN", "GRIM MATCHSTICK", "WALLY WARBLES"
+        "BARONESS VON BON BON", "DJIMMI THE GREAT", "BEPPI THE CLOWN", "GRIM MATCHSTICK", "WALLY WARBLES",
+        "RUMOR HONEYBOTTOMS", "CAPTAIN BRINEYBEARD", "SALLY STAGEPLAY", "WERNER WERMAN", "DR. KAHL'S ROBOT", "CALA MARIA", "PHANTOM EXPRESS"
     };
-    static const char *const BOSS_PROPER[10] = {
+    static const char *const BOSS_PROPER[MAP_CARD_TITLES] = {
         "The Root Pack", "Goopy Le Grande", "Hilda Berg", "Cagney Carnation", "Ribby and Croaks",
-        "Baroness Von Bon Bon", "Djimmi the Great", "Beppi the Clown", "Grim Matchstick", "Wally Warbles"
+        "Baroness Von Bon Bon", "Djimmi the Great", "Beppi the Clown", "Grim Matchstick", "Wally Warbles",
+        "Rumor Honeybottoms", "Captain Brineybeard", "Sally Stageplay", "Werner Werman", "Dr. Kahl's Robot", "Cala Maria", "Phantom Express"
     };
-    const int bi = (st.boss_idx < 10) ? st.boss_idx : 0;
+    const int bi = (st.boss_idx < MAP_CARD_TITLES) ? st.boss_idx : 0;
 
     float bar_u = 1.0f;
     float text_a = 0.0f;

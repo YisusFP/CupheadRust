@@ -23,9 +23,9 @@ void restore_map_position(App &app)
     if (app.active_save < 0 || app.active_save >= 3)
         return;
     SlotProgress &p = app.profile_progress.slots[app.active_save];
-    if (profile_map_world(p) == 2)
+    if (profile_map_world(p) != 1)
     {
-        map_init_world(&app.map_state, app.seed, 2);
+        map_init_world(&app.map_state, app.seed, profile_map_world(p));
         float px, py;
         if (profile_map_position(p, px, py))
             map_place_player(&app.map_state, px, py);
@@ -81,8 +81,12 @@ void travel_to_island(App &app)
     }
     else
     {
+        const uint8_t from = profile_map_world(app.no_progress);
         app.no_progress.map_world = world;
         map_init_world(&app.map_state, app.seed, world);
+        float x, y; // de regreso se aparece en la otra casa del dado
+        if (world < from && map_entry_return_pos(world == 2 ? MAP_ENTRY_DIE_HOUSE_2 : MAP_ENTRY_DIE_HOUSE, &x, &y))
+            map_place_player(&app.map_state, x, y);
     }
     app.map_obs_anim = {};
     app.map_obs_anim.active_gate = -1;
@@ -97,7 +101,7 @@ void enter_worldmap(App &app, bool start_iris)
     app.map_dlg_page = 0;
     app.map_dlg_count = 0;
     app.map_dlg_npc = MAP_NPC_NONE;
-    if (((app.mode == MODE_LEVEL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_BLIMP || app.mode == MODE_FLOWER || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || isle2_level_of(app.mode) != ISLE2_NONE) && app.level_from_map) || app.mode == MODE_HOUSE || app.mode == MODE_TUTORIAL || app.mode == MODE_SHOP)
+    if (((app.mode == MODE_LEVEL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_BLIMP || app.mode == MODE_FLOWER || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || isle2_level_of(app.mode) != ISLE2_NONE || isle3_level_of(app.mode) != ISLE3_NONE) && app.level_from_map) || app.mode == MODE_HOUSE || app.mode == MODE_TUTORIAL || app.mode == MODE_SHOP)
         restore_map_position(app);
     if (app.pending_island != 0)
         travel_to_island(app);

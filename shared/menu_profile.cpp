@@ -40,7 +40,10 @@ constexpr int v9_per_slot = 1;
 constexpr int profile_bytes_v9 = v9_offset + 3 * v9_per_slot;
 constexpr int v10_offset = profile_bytes_v9; // v10: isla actual y progreso de la isla 2
 constexpr int v10_per_slot = 33;
-constexpr int profile_bytes = v10_offset + 3 * v10_per_slot;
+constexpr int profile_bytes_v10 = v10_offset + 3 * v10_per_slot;
+constexpr int v11_offset = profile_bytes_v10; // v11: progreso de la isla 3
+constexpr int v11_per_slot = 42;
+constexpr int profile_bytes = v11_offset + 3 * v11_per_slot;
 constexpr uint8_t options_version_v1 = 1;
 constexpr uint8_t options_version_v2 = 2;
 constexpr uint8_t profile_version_v3 = 3;
@@ -51,7 +54,16 @@ constexpr uint8_t profile_version_v7 = 7;
 constexpr uint8_t profile_version_v8 = 8;
 constexpr uint8_t profile_version_v9 = 9;
 constexpr uint8_t profile_version_v10 = 10;
-constexpr uint8_t profile_version_last = profile_version_v10;
+constexpr uint8_t profile_version_v11 = 11;
+constexpr uint8_t profile_version_last = profile_version_v11;
+
+int popcount16(uint16_t m)
+{
+    int c = 0;
+    for (; m; m = static_cast<uint16_t>(m & (m - 1)))
+        ++c;
+    return c;
+}
 
 uint8_t popcount5(uint8_t m)
 {
@@ -83,10 +95,10 @@ void write_isle2(uint8_t *out, const SlotProgress &p)
     out[1] = static_cast<uint8_t>((q.map_valid ? 1 : 0) | (q.hidden_coin ? 2 : 0));
     put16(out + 2, q.map_x_cm);
     put16(out + 4, q.map_y_cm);
-    out[6] = q.cleared;
-    out[7] = q.contracts;
-    out[8] = q.expert;
-    out[9] = q.played;
+    out[6] = static_cast<uint8_t>(q.cleared);
+    out[7] = static_cast<uint8_t>(q.contracts);
+    out[8] = static_cast<uint8_t>(q.expert);
+    out[9] = static_cast<uint8_t>(q.played);
     for (int i = 0; i < ISLE2_LEVELS; ++i)
     {
         out[10 + i] = q.grade[i];
@@ -100,7 +112,7 @@ void read_isle2(const uint8_t *in, SlotProgress &p)
 {
     constexpr uint8_t levels = (1u << ISLE2_LEVELS) - 1, bosses = (1u << ISLE2_BOSSES) - 1;
     Isle2Progress &q = p.isle2;
-    p.map_world = in[0] == 2 ? 2 : 1;
+    p.map_world = in[0] == 2 || in[0] == 3 ? in[0] : 1;
     q.map_valid = (in[1] & 1) != 0;
     q.hidden_coin = (in[1] & 2) != 0;
     q.map_x_cm = static_cast<int16_t>(get16(in + 2));
@@ -116,6 +128,49 @@ void read_isle2(const uint8_t *in, SlotProgress &p)
     }
     q.coins[0] = in[31] & 31;
     q.coins[1] = in[32] & 31;
+}
+
+// v11, 42 bytes: banderas, posicion, cuatro mascaras de 16 bits, 9 notas, 9 tiempos y monedas de los dos Run & Gun.
+void write_isle3(uint8_t *out, const SlotProgress &p)
+{
+    const Isle3Progress &q = p.isle3;
+    out[0] = static_cast<uint8_t>((q.map_valid ? 1 : 0) | (q.hidden_coin ? 2 : 0) | (p.die_house2_visited ? 4 : 0) | (p.king_dice2_gone ? 8 : 0));
+    put16(out + 1, q.map_x_cm);
+    put16(out + 3, q.map_y_cm);
+    put16(out + 5, q.cleared);
+    put16(out + 7, q.contracts);
+    put16(out + 9, q.expert);
+    put16(out + 11, q.played);
+    for (int i = 0; i < ISLE3_LEVELS; ++i)
+    {
+        out[13 + i] = q.grade[i];
+        put16(out + 22 + i * 2, q.best_time_s[i]);
+    }
+    out[40] = q.coins[0];
+    out[41] = q.coins[1];
+}
+
+void read_isle3(const uint8_t *in, SlotProgress &p)
+{
+    constexpr uint16_t levels = (1u << ISLE3_LEVELS) - 1, bosses = (1u << ISLE3_BOSSES) - 1;
+    Isle3Progress &q = p.isle3;
+    q.map_valid = (in[0] & 1) != 0;
+    q.hidden_coin = (in[0] & 2) != 0;
+    p.die_house2_visited = (in[0] & 4) != 0;
+    p.king_dice2_gone = (in[0] & 8) != 0;
+    q.map_x_cm = static_cast<int16_t>(get16(in + 1));
+    q.map_y_cm = static_cast<int16_t>(get16(in + 3));
+    q.cleared = get16(in + 5) & levels;
+    q.contracts = get16(in + 7) & bosses;
+    q.expert = get16(in + 9) & bosses;
+    q.played = get16(in + 11) & levels;
+    for (int i = 0; i < ISLE3_LEVELS; ++i)
+    {
+        q.grade[i] = in[13 + i] <= (i < ISLE3_BOSSES ? 13 : 14) ? in[13 + i] : 0;
+        q.best_time_s[i] = get16(in + 22 + i * 2);
+    }
+    q.coins[0] = in[40] & 31;
+    q.coins[1] = in[41] & 31;
 }
 
 bool update_best_time(SlotProgress &progress, uint8_t chk_idx, uint16_t clear_time_s, uint8_t grade, uint8_t prev_best_grade)
@@ -153,7 +208,7 @@ ProfileRead read_profile_file(MenuState &ms, ProfileProgress &progress, const ch
     // newer save as an earlier version just because its prefix fits.
     constexpr size_t sizes[] = {0, slot_bytes + options_bytes_v1, progress_offset,
         profile_bytes_v3, profile_bytes_v4, profile_bytes_v5, profile_bytes_v6,
-        profile_bytes_v7, profile_bytes_v8, profile_bytes_v9, profile_bytes};
+        profile_bytes_v7, profile_bytes_v8, profile_bytes_v9, profile_bytes_v10, profile_bytes};
     if (length < slot_bytes || (strict && length != slot_bytes && (bytes[12] == 0 ||
         bytes[12] > profile_version_last || length != sizes[bytes[12]])))
         return ProfileRead::Invalid;
@@ -306,10 +361,14 @@ ProfileRead read_profile_file(MenuState &ms, ProfileProgress &progress, const ch
                                                     | (p.frogs_cleared ? (1u << CHK_LVL_FROGS) : 0u));
         }
     }
-    if (length >= profile_bytes && bytes[12] == profile_version_v10)
+    if (length >= profile_bytes_v10 && from_version(bytes[12], profile_version_v10))
         for (int i = 0; i < 3; ++i)
             if (ms.slots[i].used)
                 read_isle2(bytes + v10_offset + i * v10_per_slot, progress.slots[i]);
+    if (length >= profile_bytes && from_version(bytes[12], profile_version_v11))
+        for (int i = 0; i < 3; ++i)
+            if (ms.slots[i].used)
+                read_isle3(bytes + v11_offset + i * v11_per_slot, progress.slots[i]);
     if (length >= profile_bytes_v5 && at_least_v5(bytes[12]))
     {
         for (int i = 0; i < 3; ++i)
@@ -352,21 +411,24 @@ ProfileRead read_profile_file(MenuState &ms, ProfileProgress &progress, const ch
 
 uint8_t compute_completion_percent(const SlotProgress &progress)
 {
-    // PlayerData.GetCompletionPercentage (PlayerData.cs:1723-1787) para las islas 1 y 2
+    // PlayerData.GetCompletionPercentage (PlayerData.cs:1723-1787) para las islas 1 a 3
     const Isle2Progress &second = progress.isle2;
-    const uint8_t runs2 = static_cast<uint8_t>(second.cleared >> ISLE2_BOSSES);
+    const Isle3Progress &third = progress.isle3;
+    constexpr uint16_t bosses2 = (1u << ISLE2_BOSSES) - 1, bosses3 = (1u << ISLE3_BOSSES) - 1;
     const int bosses_cleared = (progress.root_pack_cleared ? 1 : 0) + (progress.slime_cleared ? 1 : 0)
                              + (progress.frogs_cleared ? 1 : 0) + (progress.blimp_cleared ? 1 : 0)
-                             + (progress.flower_cleared ? 1 : 0) + popcount5(second.cleared);
-    const int bosses_normal_plus = popcount5(progress.contracts_mask) + popcount5(second.contracts);
-    const int bosses_expert = popcount5(progress.expert_mask) + popcount5(second.expert);
-    const int rg_cleared = (progress.forest_cleared ? 1 : 0) + (progress.tree_cleared ? 1 : 0) + popcount5(runs2);
+                             + (progress.flower_cleared ? 1 : 0) + popcount16(second.cleared & bosses2) + popcount16(third.cleared & bosses3);
+    const int bosses_normal_plus = popcount5(progress.contracts_mask) + popcount16(second.contracts) + popcount16(third.contracts);
+    const int bosses_expert = popcount5(progress.expert_mask) + popcount16(second.expert) + popcount16(third.expert);
+    const int rg_cleared = (progress.forest_cleared ? 1 : 0) + (progress.tree_cleared ? 1 : 0)
+                         + popcount16(second.cleared & ~bosses2) + popcount16(third.cleared & ~bosses3);
     const int supers = ((progress.unlocked_supers & 1u) != 0) ? 1 : 0;
     const int coins = ((progress.map_flags & MAP_FLAG_TUT_COIN) ? 1 : 0)
                     + ((progress.map_flags & MAP_FLAG_MAC_COIN) ? 3 : 0)
                     + ((progress.map_flags & MAP_FLAG_HIDDEN_COIN) ? 1 : 0)
                     + popcount5(progress.forest_coins) + popcount5(progress.tree_coins)
-                    + popcount5(second.coins[0]) + popcount5(second.coins[1]) + (second.hidden_coin ? 1 : 0);
+                    + popcount5(second.coins[0]) + popcount5(second.coins[1]) + (second.hidden_coin ? 1 : 0)
+                    + popcount5(third.coins[0]) + popcount5(third.coins[1]) + (third.hidden_coin ? 1 : 0);
     const double pct = bosses_cleared * 1.5 + rg_cleared * 1.5 + coins * 0.5 + supers * 1.5
                      + bosses_normal_plus * 2.0 + bosses_expert * 5.0;
     const long rounded = std::lrint(pct);
@@ -551,36 +613,39 @@ bool record_platforming_win(SaveSlot &slot, SlotProgress &progress, bool tree, u
     return true;
 }
 
-bool record_isle2_played(SlotProgress &progress, uint8_t level)
+namespace
 {
-    if (level >= ISLE2_LEVELS || (progress.isle2.played & (1u << level)) != 0)
+template <class Isle> bool record_played(Isle &q, uint8_t level)
+{
+    if (level >= Isle::levels || (q.played & (1u << level)) != 0)
         return false;
-    progress.isle2.played |= static_cast<uint8_t>(1u << level);
+    q.played |= static_cast<uint16_t>(1u << level);
     return true;
 }
 
-bool record_isle2_win(SaveSlot &slot, SlotProgress &progress, uint8_t level, uint8_t grade, uint16_t clear_time_s, bool expert, bool award_contract, uint8_t coins)
+template <class Isle> bool record_win(SaveSlot &slot, SlotProgress &progress, Isle &q, uint8_t world, uint8_t level, uint8_t grade,
+                                      uint16_t clear_time_s, bool expert, bool award_contract, uint8_t coins)
 {
-    if (!slot.used || level >= ISLE2_LEVELS)
+    if (!slot.used || level >= Isle::levels)
         return false;
-    Isle2Progress &q = progress.isle2;
-    const Isle2Progress before = q;
-    const uint8_t bit = static_cast<uint8_t>(1u << level), prev_best = q.grade[level];
+    const Isle before = q;
+    const uint16_t bit = static_cast<uint16_t>(1u << level);
+    const uint8_t prev_best = q.grade[level];
     q.cleared |= bit;
     q.grade[level] = std::max(grade, prev_best);
     // Se queda el tiempo de la mejor nota, como update_best_time.
     uint16_t &best = q.best_time_s[level];
     if (clear_time_s != 0 && (best == 0 || grade > prev_best || (grade == prev_best && clear_time_s < best)))
         best = clear_time_s;
-    bool changed = record_isle2_played(progress, level);
-    if (level < ISLE2_BOSSES)
+    bool changed = record_played(q, level);
+    if (level < Isle::bosses)
     {
         q.expert |= expert ? bit : 0;
         q.contracts |= award_contract ? bit : 0;
     }
     else
     {
-        uint8_t &saved = q.coins[level - ISLE2_BOSSES];
+        uint8_t &saved = q.coins[level - Isle::bosses];
         const uint8_t added = static_cast<uint8_t>(coins & ~saved & 31);
         saved |= added;
         progress.coins = static_cast<uint16_t>(progress.coins + popcount5(added));
@@ -588,34 +653,90 @@ bool record_isle2_win(SaveSlot &slot, SlotProgress &progress, uint8_t level, uin
     }
     const uint8_t next_pct = compute_completion_percent(progress);
     changed |= q.cleared != before.cleared || q.grade[level] != prev_best || best != before.best_time_s[level]
-            || q.expert != before.expert || q.contracts != before.contracts || slot.world != 2 || slot.percent != next_pct;
-    slot.world = 2;
+            || q.expert != before.expert || q.contracts != before.contracts || slot.world != world || slot.percent != next_pct;
+    slot.world = world;
     slot.percent = next_pct;
     return changed;
 }
 
+// Donde se guarda la posicion del jugador en el mapa actual.
+struct MapSpot { bool &valid; int16_t &x, &y; };
+MapSpot map_spot(SlotProgress &p)
+{
+    switch (profile_map_world(p))
+    {
+    case 3: return {p.isle3.map_valid, p.isle3.map_x_cm, p.isle3.map_y_cm};
+    case 2: return {p.isle2.map_valid, p.isle2.map_x_cm, p.isle2.map_y_cm};
+    default: return {p.map_valid, p.map_x_cm, p.map_y_cm};
+    }
+}
+} // namespace
+
+bool record_isle2_played(SlotProgress &progress, uint8_t level) { return record_played(progress.isle2, level); }
+bool record_isle3_played(SlotProgress &progress, uint8_t level) { return record_played(progress.isle3, level); }
+
+bool record_isle2_win(SaveSlot &slot, SlotProgress &progress, uint8_t level, uint8_t grade, uint16_t clear_time_s, bool expert, bool award_contract, uint8_t coins)
+{
+    return record_win(slot, progress, progress.isle2, 2, level, grade, clear_time_s, expert, award_contract, coins);
+}
+
+bool record_isle3_win(SaveSlot &slot, SlotProgress &progress, uint8_t level, uint8_t grade, uint16_t clear_time_s, bool expert, bool award_contract, uint8_t coins)
+{
+    return record_win(slot, progress, progress.isle3, 3, level, grade, clear_time_s, expert, award_contract, coins);
+}
+
 void profile_set_map_position(SlotProgress &p, float x, float y)
 {
-    const bool second = profile_map_world(p) == 2;
-    (second ? p.isle2.map_valid : p.map_valid) = true;
-    (second ? p.isle2.map_x_cm : p.map_x_cm) = static_cast<int16_t>(std::lround(x * 100.0f));
-    (second ? p.isle2.map_y_cm : p.map_y_cm) = static_cast<int16_t>(std::lround(y * 100.0f));
+    const MapSpot spot = map_spot(p);
+    spot.valid = true;
+    spot.x = static_cast<int16_t>(std::lround(x * 100.0f));
+    spot.y = static_cast<int16_t>(std::lround(y * 100.0f));
 }
 
 bool profile_map_position(const SlotProgress &p, float &x, float &y)
 {
-    const bool second = profile_map_world(p) == 2;
-    x = static_cast<float>(second ? p.isle2.map_x_cm : p.map_x_cm) / 100.0f;
-    y = static_cast<float>(second ? p.isle2.map_y_cm : p.map_y_cm) / 100.0f;
-    return second ? p.isle2.map_valid : p.map_valid;
+    const MapSpot spot = map_spot(const_cast<SlotProgress &>(p));
+    x = static_cast<float>(spot.x) / 100.0f;
+    y = static_cast<float>(spot.y) / 100.0f;
+    return spot.valid;
 }
 
 void profile_travel(SaveSlot &slot, SlotProgress &p, uint8_t world, bool keep_pos)
 {
-    p.map_world = world == 2 ? 2 : 1;
+    const bool forward = world > profile_map_world(p);
+    p.map_world = world == 2 || world == 3 ? world : 1;
     slot.world = p.map_world;
-    if (!keep_pos)
-        p.isle2.map_valid = p.isle2.map_valid && world != 2; // la isla 2 empieza junto a la casa del dado
+    if (forward && !keep_pos)
+        map_spot(p).valid = false; // MapData.EntryMethod.DiceHouseLeft: junto a la casa del dado de la entrada
+}
+
+void profile_take_map_coin(SlotProgress &p)
+{
+    if (profile_map_world(p) == 3)
+        p.isle3.hidden_coin = true;
+    else if (profile_map_world(p) == 2)
+        p.isle2.hidden_coin = true;
+    else
+        p.map_flags |= MAP_FLAG_HIDDEN_COIN;
+    ++p.coins;
+}
+
+bool record_dice_gate(SlotProgress &p, bool visited, bool gone)
+{
+    const uint8_t flags = p.map_flags;
+    const bool before = p.die_house_cleared, visited2 = p.die_house2_visited, gone2 = p.king_dice2_gone;
+    if (profile_map_world(p) == 2)
+    {
+        p.die_house2_visited |= visited;
+        p.king_dice2_gone |= gone;
+    }
+    else
+    {
+        p.map_flags |= visited ? MAP_FLAG_DIE_HOUSE_VISITED : 0;
+        p.map_flags |= gone ? MAP_FLAG_KING_DICE_GONE : 0;
+        p.die_house_cleared |= gone;
+    }
+    return flags != p.map_flags || before != p.die_house_cleared || visited2 != p.die_house2_visited || gone2 != p.king_dice2_gone;
 }
 
 bool record_mausoleum1_win(SaveSlot &slot, SlotProgress &progress)
@@ -708,6 +829,7 @@ bool title_menu_save_profile(const MenuState &ms, const ProfileProgress &progres
             v8[17] = level.expert_mask;
             bytes[v9_offset + i] = level.contracts_mask & 31u;
             write_isle2(bytes + v10_offset + i * v10_per_slot, level);
+            write_isle3(bytes + v11_offset + i * v11_per_slot, level);
         }
     }
     bytes[12] = profile_version_last;

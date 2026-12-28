@@ -485,7 +485,10 @@ void gu_level(uint8_t id) {
         group(art.flower,"flower",25);
         group(art.flower_puff,"flower_puff",1);
         break;
-    case LEVEL_DICE_GATE:warm_scene("dice_gate",DICE_SPR_ATLAS_PAGES);break;
+    case LEVEL_DICE_GATE:
+        warm_scene("dice_gate",DICE_SPR_ATLAS_PAGES);
+        {extern int campaign_map_world(); if(campaign_map_world()==2) warm_page(load_sprite(&renderer,"assets/dice_gate_w2.gu"));} // la ventana, solo al pasar de la isla 2 a la 3
+        break;
     case LEVEL_MAUSOLEUM:{
         Sprite pages[16];
         for(int k=mausoleum_pages(&renderer,false,pages);k--;)warm_page(pages[k]);

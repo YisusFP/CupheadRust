@@ -43,6 +43,25 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-27 18:00 · Claude · Mapa de Inkwell Isle Three jugable, con sus jefes dentro (PC y PSP)
+- Pedido de Yisus: «ya se hizo el segundo mapa del juego [...] me puedes ir ayudando a hacer la tercera isla del proyecto del port??».
+- Qué (1), mapa: la isla 3 completa con el dibujo, las colisiones, los pasadizos, la moneda escondida, las 10 compuertas y los cambios de capa (vía del tren, teatro y pasadizo secreto) de la escena original. En PC se entra a Rumor, Brineybeard, Sally, Werner, Dr. Kahl, Cala Maria, Phantom Express, Perilous Piers, Rugged Ridge y la tienda. En PSP faltan Sally, Phantom Express y Perilous Piers, que no tienen hojas: ahí no aparece la tarjeta.
+- Qué (2), viaje: la segunda casa del dado (isla 2) ya funciona, con su ventana y su diálogo; con los 5 contratos de la isla 2 King Dice deja pasar a la 3. La casa del dado de la isla 3 regresa a la 2.
+- Qué (3), progreso: bandera, nota, mejor tiempo, contrato y monedas de los 9 niveles; lista WORLD 3 en el menú de equipo. Guardado v11 (382 bytes); el v10 se convierte solo.
+- Qué (4), pruebas: `--map3` en PC; en el EBOOT Dev, Cuadrado en el mapa recorre las islas 1, 2 y 3.
+- Por qué: `scene_map_world_3.unity`, `scene_level_dice_gate.unity`, `MapLayerChanger.cs`, `MapLevelDependentObstacle.cs`, `DiceGateLevel*.cs` y `PlayerData.cs`.
+- Archivos nuevos: `core/src/worldmap/world3_data.rs`, `shared/{isle_map.h,world3_map_atlas.h,isle2_dialogue.h}`, `tools/{world_map_pack.py,pack_world3_map.py,pack_dice_gate2.py}`. Assets nuevos (ignorados por git): `assets/map_w3_base_0..8.png`, `assets/map_w3_atlas_0..8.png`, `assets/map_ui/title_w3_*.png`, `assets/audio/bgm_world3.wav`, `assets/dice_gate_w2.png`.
+- Archivos cambiados: `core/src/worldmap/`, `core/src/levels/dice_gate/mod.rs`, `shared/{worldmap*,world2_map_atlas.h,menu_profile*,equip_menu_render.cpp,render_dice_gate.cpp,ffi_core.h,app.h}`, `platforms/pc/{app_*,scene_*}.cpp`, `platforms/psp/{island*,campaign.cpp,gu_world.cpp,isle_stream.h,pack.py}`, `tools/{pack_world2_map,unity_bundle,world_map_scene}.py`, `tools/psp_ge_sim/`.
+- Decisiones:
+  - Las islas 2 y 3 comparten `shared/worldmap2.cpp` y `tools/world_map_pack.py`; cada isla es solo una lista de datos. Los PNG de la isla 2 no se tocaron.
+  - `dice_gate_set_world` va aparte de `dice_gate_set_state` para no pasar de 4 argumentos en la llamada de PSP.
+  - Mausoleo II, Mausoleo III y la entrada del casino se ven pero no responden (`NOT_BUILT`): sus niveles no existen todavía.
+  - Se fusionó con el commit dd61931 (Funhouse), que entró mientras se hacía este trabajo.
+- Descartado: nada.
+- Verificado: `cargo test --release` 1030 de 1030, con las trazas de Steam. Isla 2 dibujada con el motor anterior y el nuevo: 61 cuadros, 0 diferencias. PC compilado en Linux (GCC): las entradas de la isla 3 abren su nivel, el paso por King Dice y la victoria de Brineybeard con bandera, compuerta y contrato. Simulador de PSP: las entradas de la isla 3 con su tarjeta, sin errores ni hojas faltantes. No se compiló con MSVC ni con el PSPSDK.
+- Estado: entregado en la carpeta de trabajo, sin commit.
+- Pendiente: compilar PC y EBOOT (hay que volver a empaquetar para las hojas `map_w3_*`) y medir en consola. Sally, Phantom Express y Perilous Piers siguen en cajas en PC, y Perilous Piers no tiene música. Los NPC de la isla 3 no hablan. Textos nuevos solo en inglés. Un EXE o EBOOT anterior no lee partidas v11.
+
 ## 2026-12-27 16:20 · Claude · Mapa de Inkwell Isle Two jugable, con sus jefes dentro (PC y PSP)
 - Pedido de Yisus: «puedes ayudarme con la isla 2 del proyecto de cuphead para ya poder poner los jefes ahi y que no esten en el menu oculto del titulo?».
 - Qué (1), mapa: la isla 2 completa con el dibujo, las colisiones, los pasadizos, la moneda escondida y las compuertas de la escena original. Se entra a Baronesa, Djimmi, Beppi, Grim, Wally, Funfair Fever, la tienda y, en PC, Funhouse Frazzle.

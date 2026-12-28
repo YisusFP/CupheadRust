@@ -13,7 +13,7 @@
 bool g_running=true;bool nearest=false;
 extern "C"{
 void isle_menu(MenuState*a,const MenuInput*b,float d){menu_update(a,b,d);}void isle_house(HouseState*a,const InputState*b,bool c,float d){house_update(a,b,c,d);}void isle_tutorial(TutorialState*a,const InputState*b,bool c,float d){tutorial_update(a,b,c,d);}
-void isle_shop_tick(void*,float){}void isle_step(MapState*a,const MapInput*b,float d,uint8_t g){map_update_gated(a,b,d,g);}void isle_place(MapState*a,float x,float y){map_place_player(a,x,y);}}
+void isle_shop_tick(void*,float){}void isle_step(MapState*a,const MapInput*b,float d,uint16_t g){map_update_gated(a,b,d,g);}void isle_place(MapState*a,float x,float y){map_place_player(a,x,y);}}
 void campaign_boot(AudioEngine&);int campaign_step(const InputState&,unsigned);
 AudioEngine motor;HouseState* casa_estado();
 LoadingScreen::LoadingScreen(bool){}LoadingScreen::~LoadingScreen(){}
@@ -32,6 +32,12 @@ int main(int c,char**a){if(chdir(getenv("CARPETA")))return 1;int n=atoi(a[1]),ca
   auto& p=island.slot();island.save().used=true;p.root_pack_cleared=p.slime_cleared=p.frogs_cleared=p.blimp_cleared=p.flower_cleared=true;p.contracts_mask=31;
   if(getenv("PASO")){p.isle2.cleared=atoi(getenv("PASO"));p.isle2.contracts=p.isle2.cleared&31;}
   island.travel(2);
+  if(getenv("SITIO")){float x,y;sscanf(getenv("SITIO"),"%f %f",&x,&y);isle_place(&island.map,x,y);}
+  island.enter(World,0);}
+ if(ini&&!strcmp(ini,"mapa3")){
+  auto& p=island.slot();island.save().used=true;p.root_pack_cleared=p.slime_cleared=p.frogs_cleared=p.blimp_cleared=p.flower_cleared=true;p.contracts_mask=31;p.isle2.cleared=p.isle2.contracts=31;
+  if(getenv("PASO")){p.isle3.cleared=atoi(getenv("PASO"));p.isle3.contracts=p.isle3.cleared&127;}
+  island.travel(3);
   if(getenv("SITIO")){float x,y;sscanf(getenv("SITIO"),"%f %f",&x,&y);isle_place(&island.map,x,y);}
   island.enter(World,0);}
  if(ini&&!strcmp(ini,"mausoleo")){

@@ -135,13 +135,7 @@ void step_retry(App &app)
             game_set_plane_bomb(&app.state, unlock_bomb ? 1 : 0);
             g_equipped_charm = lp.equipped_charm;
         }
-        // LevelCoin.Awake: las monedas ya guardadas no aparecen
-        if (app.mode == MODE_FOREST || app.mode == MODE_TREE)
-            platforming_set_saved_coins(&app.state, app.mode == MODE_TREE ? current_progress(app).tree_coins : current_progress(app).forest_coins);
-        else if (app.mode == MODE_CIRCUS)
-            circus_set_saved_coins(&app.state, current_progress(app).isle2.coins[0]);
-        else if (app.mode == MODE_FUNHOUSE)
-            funhouse_set_saved_coins(&app.state, current_progress(app).isle2.coins[1]);
+        apply_saved_coins(app);
         if (app.mode == MODE_BLIMP && app.blimp_debug_hp > 0.0f)
             blimp_debug_set_hp(&app.state, 2600.0f * app.blimp_debug_hp);
         app.displayed_super_meter = app.state.super_meter;
@@ -264,19 +258,13 @@ LoopStep step_special_levels(App &app)
             if (app.active_save >= 0 && app.active_save < 3)
             {
                 SlotProgress &sp = app.profile_progress.slots[app.active_save];
-                if (dv.visited)
-                    sp.map_flags |= MAP_FLAG_DIE_HOUSE_VISITED;
-                if (dv.king_dice_gone)
-                {
-                    sp.map_flags |= MAP_FLAG_KING_DICE_GONE;
-                    sp.die_house_cleared = true;
-                    app.menu_state.slots[app.active_save].percent = compute_completion_percent(sp);
-                }
+                record_dice_gate(sp, dv.visited, dv.king_dice_gone);
+                app.menu_state.slots[app.active_save].percent = compute_completion_percent(sp);
                 autosave_progress(app);
             }
             if (dv.action == DICE_ACT_NEXT_WORLD)
             {
-                app.pending_island = 2;
+                app.pending_island = dv.world == 2 ? 3 : 2;
             }
             start_transition(app, app.level_from_map ? app.return_map : MODE_WORLDMAP, 0,
                              (!app.level_from_map || app.return_map != MODE_SANDBOX_MAP) ? 0.6666667f : 0.35f,

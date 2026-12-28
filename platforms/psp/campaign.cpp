@@ -231,8 +231,10 @@ int isle_commit(const char*temp,const char*path) {
     recovering_invalid=false;
     return 0;
 }
+int campaign_map_world(){return island.quick?1:profile_map_world(island.slot());}
 const char* campaign_fight_music(int choice, const char* fallback){
-    if(choice==10 && !island.quick && (island.slot().map_flags&MAP_FLAG_KING_DICE_GONE))
+    const auto& p=island.slot();
+    if(choice==10 && !island.quick && (profile_dice_gone(p) || (profile_map_world(p)!=2 && p.die_house_cleared)))
         return "dicegate_empty";
     return fallback;
 }
@@ -367,7 +369,7 @@ void Island::enter(Scene next,int spawn) {
         break;
     case World: case Shop:
         map_load();
-        play(next==Shop?"shop":profile_map_world(slot())==2?"world2":"world1",next==World?.18f:.22f);
+        play(next==Shop?"shop":profile_map_world(slot())==3?"world3":profile_map_world(slot())==2?"world2":"world1",next==World?.18f:.22f);
         break;
     case Playing: break;
     }

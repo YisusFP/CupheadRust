@@ -274,7 +274,7 @@ const char *chk_grade_str(uint8_t g)
 
 void draw_checklist(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuState &st, const SlotProgress *p)
 {
-    const bool second = p && profile_map_world(*p) == 2; // la lista es la de la isla en la que esta el jugador
+    const int world = p ? profile_map_world(*p) : 1; // la lista es la de la isla en la que esta el jugador
     ensure_chk_atlas(r);
     if (g_chk_atlas.tex)
         draw_chk_spr(r, CHK_EQUIP_CHECKLIST_BG, 0.0f, 0.0f);
@@ -285,7 +285,7 @@ void draw_checklist(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuSt
         blit(r, a, EQ_BACK_NOISE_CH, 0.0f, EQUIP_BACK_NOISE_Y, EQUIP_CARD_W, 162.0f);
         text(r, a, BMF_MEMPHIS_MEDIUM, "CHECKLIST", 0.0f, EQUIP_BACK_HEADER_Y, 50.0f, SDL_Color{211, 195, 181, 255});
         const SDL_Color head = {54, 54, 54, 255};
-        text(r, a, BMF_VOGUE_EXTRABOLD, second ? "WORLD 2" : "WORLD 1", 0.0f, 129.0f, 28.0f, head);
+        text(r, a, BMF_VOGUE_EXTRABOLD, world == 3 ? "WORLD 3" : world == 2 ? "WORLD 2" : "WORLD 1", 0.0f, 129.0f, 28.0f, head);
         const char *contracts = tr("SOUL CONTRACTS");
         bmf_draw_text(r, a.fonts, BMF_VOGUE_EXTRABOLD, contracts, HALF_W - 200.0f, HALF_H - 86.0f, 20.0f, head, false);
         text(r, a, BMF_VOGUE_EXTRABOLD, "GRADE", 117.5f, 86.0f, 20.0f, head);
@@ -294,10 +294,11 @@ void draw_checklist(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuSt
 
     // Franja de pestanas de mundos (Map_UI.prefab: Icons ap=(-190, +129), World1..Finale en +0/+130/+250/+364)
     const int sel_f = ((int)(st.anim_t * 12.0f)) % 3;
-    draw_chk_spr(r, CHK_EQUIP_CHECKLIST_SELECTOR_0001 + sel_f, second ? -60.0f : -190.0f, 129.0f);
-    draw_chk_spr(r, second ? CHK_EQUIP_CHECKLIST_WORLD_1_DARK : CHK_EQUIP_CHECKLIST_WORLD_1_LIGHT, -190.0f, 129.0f);
-    draw_chk_spr(r, CHK_EQUIP_CHECKLIST_WORLD_2_DARK, -60.0f, 129.0f, 255, 255, 255, second ? 255 : 115);
-    draw_chk_spr(r, CHK_EQUIP_CHECKLIST_WORLD_3_DARK, 60.0f, 129.0f, 255, 255, 255, 115);
+    static const float TAB_X[3] = {-190.0f, -60.0f, 60.0f};
+    draw_chk_spr(r, CHK_EQUIP_CHECKLIST_SELECTOR_0001 + sel_f, TAB_X[world - 1], 129.0f);
+    draw_chk_spr(r, world > 1 ? CHK_EQUIP_CHECKLIST_WORLD_1_DARK : CHK_EQUIP_CHECKLIST_WORLD_1_LIGHT, TAB_X[0], 129.0f);
+    draw_chk_spr(r, CHK_EQUIP_CHECKLIST_WORLD_2_DARK, TAB_X[1], 129.0f, 255, 255, 255, world > 1 ? 255 : 115);
+    draw_chk_spr(r, CHK_EQUIP_CHECKLIST_WORLD_3_DARK, TAB_X[2], 129.0f, 255, 255, 255, world > 2 ? 255 : 115);
     draw_chk_spr(r, CHK_EQUIP_CHECKLIST_FINALE_LIGHT, 174.0f, 129.0f, 137, 127, 118, 145);
 
     // Banner de columnas SOUL CONTRACTS / GRADE / TIME (World123Top ap=(-5, +79))
@@ -334,18 +335,18 @@ void draw_checklist(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuSt
     static const char *const NAMES2[7] = {"Baroness Von Bon Bon", "Beppi the Clown", "Djimmi the Great", "Grim Matchstick",
                                           "Wally Warbles", "Funfair Fever", "Funhouse Frazzle"};
     static const uint8_t LEVELS2[7] = {ISLE2_BARONESS, ISLE2_CLOWN, ISLE2_DJIMMI, ISLE2_GRIM, ISLE2_WALLY, ISLE2_CIRCUS, ISLE2_FUNHOUSE};
-    Row rows[7];
-    for (int i = 0; i < 7; ++i)
-    {
-        rows[i] = first_isle[i];
-        if (!second)
-            continue;
-        const Isle2Progress &q = p->isle2;
-        const int level = LEVELS2[i];
-        const bool boss = level < ISLE2_BOSSES;
-        rows[i] = {NAMES2[i], boss, (q.played >> level & 1) != 0, ((boss ? q.contracts : q.cleared) >> level & 1) != 0,
+    // Level.world3BossLevels y los dos Run & Gun, en el orden de Isle3Level
+    static const char *const NAMES3[9] = {"Rumor Honeybottoms", "Captain Brineybeard", "Sally Stageplay", "Werner Werman", "Dr. Kahl's Robot",
+                                          "Cala Maria", "Phantom Express", "Perilous Piers", "Rugged Ridge"};
+    const auto isle_row = [](const char *name, const auto &q, int level) {
+        const bool boss = level < q.bosses;
+        return Row{name, boss, (q.played >> level & 1) != 0, ((boss ? q.contracts : q.cleared) >> level & 1) != 0,
                    (q.expert >> level & 1) != 0, q.grade[level], q.best_time_s[level]};
-    }
+    };
+    const int count = world == 3 ? 9 : 7;
+    Row rows[9] = {};
+    for (int i = 0; i < count; ++i)
+        rows[i] = world == 3 ? isle_row(NAMES3[i], p->isle3, i) : world == 2 ? isle_row(NAMES2[i], p->isle2, LEVELS2[i]) : first_isle[i];
 
     static const float CHK_OX[5] = {4.2f, 2.8f, 2.1f, 3.8f, 3.8f};
     static const float CHK_OY[5] = {3.7f, 3.1f, 2.7f, 3.8f, 3.8f};
@@ -358,17 +359,18 @@ void draw_checklist(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuSt
     const float dot_end_sx = HALF_W + 78.0f;
     const float dot_step = 11.0f;
 
-    for (int i = 0; i < 7; ++i)
+    for (int i = 0; i < count; ++i)
     {
         const float ly = 47.0f - (float)i * 35.0f;
+        const int look = i % 5; // hay cinco dibujos de casilla y de palomita
         const float sy = HALF_H - ly;
         if (rows[i].has_box)
         {
-            draw_chk_spr(r, CHK_EQUIP_CHECKLIST_BOX_0001 + i, -223.0f, ly);
+            draw_chk_spr(r, CHK_EQUIP_CHECKLIST_BOX_0001 + look, -223.0f, ly);
             if (rows[i].expert)
-                draw_chk_spr(r, CHK_EQUIP_CHECKLIST_EXPERT_STAR_0001 + (i % 3), -223.0f + STAR_OX[i], ly + STAR_OY[i]);
+                draw_chk_spr(r, CHK_EQUIP_CHECKLIST_EXPERT_STAR_0001 + (i % 3), -223.0f + STAR_OX[look], ly + STAR_OY[look]);
             else if (rows[i].cleared)
-                draw_chk_spr(r, CHK_EQUIP_CHECKLIST_CHECKMARK_0001 + i, -223.0f + CHK_OX[i], ly + CHK_OY[i]);
+                draw_chk_spr(r, CHK_EQUIP_CHECKLIST_CHECKMARK_0001 + look, -223.0f + CHK_OX[look], ly + CHK_OY[look]);
         }
 
         const char *title = (rows[i].played || rows[i].cleared || rows[i].grade > 0 || rows[i].time_s > 0) ? tr(rows[i].name) : "?????";

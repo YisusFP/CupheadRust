@@ -152,3 +152,69 @@ def sprite_atlas(path):
                 table[key] = dict(page=struct.unpack('<q', d[0][1])[0], rect=rect, off=off, uv=uv, turn=raw >> 2 & 15,
                                   down=struct.unpack('<f', d[6])[0])
     return table, pages
+
+
+def _floats(values):
+    return struct.unpack(f'<{len(values)}f', b''.join(values))
+
+
+def atlas_drawings(path):
+    """Los dibujos de un bundle atlas_* que trae sus paginas en BC7: {nombre: (imagen, x, y, pixeles por unidad)}.
+
+    La imagen se corta y se abre al pedirla (es una funcion); x, y es su esquina superior izquierda en pixeles desde el
+    pivote, hacia abajo. Un SpriteAtlas apretado deja vecinos dentro del recorte: se quitan con la malla del sprite.
+    """
+    from PIL import Image, ImageChops, ImageDraw
+    turns = {1: Image.Transpose.FLIP_LEFT_RIGHT, 2: Image.Transpose.FLIP_TOP_BOTTOM, 3: Image.Transpose.ROTATE_180,
+             4: Image.Transpose.ROTATE_270}
+    found = files(path)
+    data = next(v for k, v in found.items() if not k.endswith('.resS'))
+    stream = next((v for k, v in found.items() if k.endswith('.resS')), b'')
+    items, sheets, render, sprites = objects(data), {}, {}, {}
+
+    def sheet(pid):
+        if pid not in sheets:
+            v = next(value() for p, cls, value in items if p == pid and cls == 28)
+            w, h, _, kind = struct.unpack('<4i', b''.join(v[3:7]))
+            assert kind == 25, 'solo paginas BC7'
+            at, size = struct.unpack('<II', b''.join(v[-1][:2]))
+            sheets[pid] = Image.frombytes('RGBA', (w, h), stream[at:at + size], 'bcn', 7, 'BC7')  # la fila 0 es la de abajo
+        return sheets[pid]
+
+    for _, cls, value in items:
+        if cls == 687078895:
+            render = {b''.join(guid): d for (guid, _), d in value()[3]}
+        elif cls == 213:
+            v = value()
+            sprites[v[0].decode()] = v
+
+    def cut(v, d):
+        x, y, w, h = _floats(d[2])
+        x0, y0, x1, y1 = round(x), round(y), round(x + w), round(y + h)
+        img = sheet(struct.unpack('<q', d[0][1])[0]).crop((x0, y0, x1, y1)).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        raw = struct.unpack('<I', d[7])[0]
+        if raw & 1 and raw >> 2 & 15:
+            img = img.transpose(turns[raw >> 2 & 15])
+        if raw & 2 == 0:  # apretado
+            mesh = v[11]
+            index = struct.unpack(f'<{len(mesh[3]) // 2}H', mesh[3])
+            count, raw_verts = struct.unpack('<I', mesh[4][1])[0], mesh[4][3]
+            verts = [struct.unpack_from('<2f', raw_verts, len(raw_verts) // count * i) for i in range(count)]
+            unit = struct.unpack('<f', v[4])[0]
+            rect, pivot, off = _floats(v[1]), _floats(v[5]), _floats(d[3])
+            put = lambda p: (p[0] * unit + pivot[0] * rect[2] - off[0],  # noqa: E731
+                             img.height - (p[1] * unit + pivot[1] * rect[3] - off[1]))
+            mask = Image.new('1', img.size)
+            draw = ImageDraw.Draw(mask)
+            for t in range(0, len(index), 3):
+                draw.polygon([put(verts[i]) for i in index[t:t + 3]], fill=1)
+            img.putalpha(ImageChops.multiply(img.getchannel('A'), mask.convert('L')))
+        return img
+
+    def drawing(v):
+        d = render[b''.join(v[8][0])]
+        img = cut(v, d)
+        rect, pivot, off = _floats(v[1]), _floats(v[5]), _floats(d[3])
+        return (img, off[0] - pivot[0] * rect[2], pivot[1] * rect[3] - off[1] - img.height,
+                struct.unpack('<f', v[4])[0])
+    return {name: (lambda v=v: drawing(v)) for name, v in sprites.items()}

@@ -1,6 +1,6 @@
 """Lector de las escenas de mapa de Unity (`scene_map_world_N.unity`): jerarquia, dibujos, animaciones y colisiones.
 
-Lo usa pack_world2_map.py y sirve igual para las demas islas. Todo sale en unidades de mapa (1 = 100 px).
+Lo usa world_map_pack.py (islas 2 y 3). Todo sale en unidades de mapa (1 = 100 px).
 """
 import json
 import math
@@ -116,7 +116,7 @@ class Scene:
                 gate, active = (gate[0], go['name']), True
             else:
                 active = active and go['active']
-            if any(s in ('MapLevelDependentObstacle', 'MapLevelMausoleumEntity', 'BoatmanEnabler') for *_, s in parts):
+            if any(s in ('MapLevelDependentObstacle', 'SharedMapGate', 'MapLevelMausoleumEntity', 'BoatmanEnabler') for *_, s in parts):
                 gate = (go['name'], None)
             yield t, go['name'], active, gate, parts
             for kid in self.nodes[t]['kids']:
@@ -159,6 +159,21 @@ class Scene:
                             sprite=self.names.get(key) if key else None, sorted=sprite_root, tint=tint,
                             layer=int(field(body, 'm_SortingLayer') or 0), animator=clip))
         return out
+
+    def drawings_cache(self):
+        if not hasattr(self, '_drawings'):
+            self._drawings = self.drawings()
+        return self._drawings
+
+    def layer_changers(self):
+        """MapLayerChanger encendidos: (nombre, orden que le ponen al jugador, obstaculo, puntos), uno por linea."""
+        order = {}
+        for _, name, active, gate, parts in self.walk():
+            body = next((b for *_, b, s in parts if s == 'MapLayerChanger'), None)
+            if body and (active or gate):
+                order[name] = int(field(body, 'sortingOrder'))
+        return [(name, order[name], gate, data) for name, _, _, gate, kind, trigger, data in self.colliders()
+                if name in order and trigger and kind == 'edge']
 
     def colliders(self):
         """(nombre, padre, activo, obstaculo, 'edge' | 'circle' | 'box', datos en unidades de mapa)."""

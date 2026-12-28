@@ -69,6 +69,8 @@ const uint8_t DICE_ACT_NEXT_WORLD = 2;
 const uint8_t DICE_DLG_FIRST = 0;
 const uint8_t DICE_DLG_RETURN = 1;
 const uint8_t DICE_DLG_COMPLETE = 2;
+const uint8_t DICE_DLG_W2_INCOMPLETE = 3;
+const uint8_t DICE_DLG_W2_COMPLETE = 4;
 
 const uint8_t SHOP_STATE_INIT = 0;
 const uint8_t SHOP_STATE_SELECTING = 1;
@@ -1229,7 +1231,8 @@ struct DiceGateView
     uint8_t prompt;
     uint8_t action;
     uint8_t way_open;
-    uint8_t _pad[2];
+    uint8_t world; // isla de la que se viene: 1 o 2
+    uint8_t _pad;
     float king_dice_exit_t;
 };
 static_assert(sizeof(DiceGateView) == 16, "FFI DiceGateView size mismatch");
@@ -2541,6 +2544,7 @@ extern "C"
     int32_t shmup_tutorial_view(const GameState *state, ShmupTutView *out);
     void game_init_dice_gate(GameState *state, uint32_t seed);
     void dice_gate_set_state(GameState *state, uint8_t contracts_mask, uint8_t visited, uint8_t king_dice_gone);
+    void dice_gate_set_world(GameState *state, uint8_t world);
     void dice_gate_confirm(GameState *state);
     int32_t dice_gate_view(const GameState *state, DiceGateView *out);
     // Forest Follies / Treetop Trouble: monedas ya guardadas (bit i = LevelCoin i), justo despues de game_init_*

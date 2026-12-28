@@ -117,7 +117,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         worldmap_load_assets(app.renderer, app.map_assets, is_mugman, world);
         equip_menu_load_assets(app.renderer, app.equip_assets);
         app.map_dlg_open = false;
-        music_open_stream(&app.audio, world == 2 ? "assets/audio/bgm_world2.wav" : "assets/audio/bgm_world1.wav", 0.18f);
+        music_open_stream(&app.audio, world == 3 ? "assets/audio/bgm_world3.wav" : world == 2 ? "assets/audio/bgm_world2.wav" : "assets/audio/bgm_world1.wav", 0.18f);
     }
     else if (app.mode == MODE_SHOP)
     {
@@ -187,9 +187,10 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         {
             game_init_dice_gate(&app.state, s_seed);
             const SlotProgress &dp = current_progress(app);
-            const uint8_t vis = (dp.map_flags & MAP_FLAG_DIE_HOUSE_VISITED) ? 1 : 0;
-            const uint8_t gone = (dp.die_house_cleared || (dp.map_flags & MAP_FLAG_KING_DICE_GONE)) ? 1 : 0;
-            dice_gate_set_state(&app.state, profile_isle1_cleared_mask(dp), vis, gone);
+            const bool second = profile_map_world(dp) == 2;
+            const bool gone = profile_dice_gone(dp) || (!second && dp.die_house_cleared);
+            dice_gate_set_state(&app.state, second ? profile_isle2_dice_mask(dp) : profile_isle1_cleared_mask(dp), profile_dice_visited(dp), gone);
+            dice_gate_set_world(&app.state, profile_map_world(dp));
         }
         else if (app.mode == MODE_FOREST)
         {
@@ -329,6 +330,8 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
                 autosave_progress(app);
             if (app.level_from_map && record_isle2_played(app.profile_progress.slots[app.active_save], isle2_level_of(app.mode)))
                 autosave_progress(app);
+            if (app.level_from_map && record_isle3_played(app.profile_progress.slots[app.active_save], isle3_level_of(app.mode)))
+                autosave_progress(app);
         }
         // PlayerLoadout del perfil (armas, super, charm y mini-bombas de avion)
         {
@@ -341,20 +344,14 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
             game_set_plane_bomb(&app.state, unlock_bomb ? 1 : 0);
             g_equipped_charm = lp.equipped_charm;
         }
-        // LevelCoin.Awake: las monedas ya guardadas no aparecen
-        if (app.mode == MODE_FOREST || app.mode == MODE_TREE)
-            platforming_set_saved_coins(&app.state, app.mode == MODE_TREE ? current_progress(app).tree_coins : current_progress(app).forest_coins);
-        else if (app.mode == MODE_CIRCUS)
-            circus_set_saved_coins(&app.state, current_progress(app).isle2.coins[0]);
-        else if (app.mode == MODE_FUNHOUSE)
-            funhouse_set_saved_coins(&app.state, current_progress(app).isle2.coins[1]);
+        apply_saved_coins(app);
         if (app.mode == MODE_BLIMP && app.blimp_debug_hp > 0.0f)
             blimp_debug_set_hp(&app.state, 2600.0f * app.blimp_debug_hp);
         app.displayed_super_meter = app.state.super_meter;
         app.ko = {};
         app.intro = {};
         const SlotProgress &bgm_lp = current_progress(app);
-        const bool dice_gone_bgm = bgm_lp.die_house_cleared || (bgm_lp.map_flags & MAP_FLAG_KING_DICE_GONE) != 0;
+        const bool dice_gone_bgm = profile_dice_gone(bgm_lp) || (profile_map_world(bgm_lp) != 2 && bgm_lp.die_house_cleared);
         music_open_stream(&app.audio,
             (app.mode == MODE_DEVIL) ? "assets/audio/bgm_devil_p1.wav"
             : (app.mode == MODE_SLIME) ? "assets/audio/bgm_slime.wav"
