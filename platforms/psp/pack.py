@@ -165,7 +165,10 @@ def main():
         pages.extend((SOURCE / folder).glob("*.png"))
     for prefix in ("rg_ui_", "winscreen_", "death_card_", "map_", "end_atlas", "contract_", "equip_", "shop_", "tutorial_",
                    "house_", "mausoleum_", "dice_gate_", "shmup_", "tree_", "forest_"):
-        pages.extend(p for p in SOURCE.glob(prefix + "*.png") if not p.name.startswith(("map_w1_base_", "map_w1_top_")))
+        pages.extend(p for p in SOURCE.glob(prefix + "*.png") if not p.name.startswith((
+            "map_w1_base_", "map_w1_top_",
+            "tutorial_atlas_", "shop_atlas_", "mausoleum_atlas_", "dice_gate_atlas_", "shmup_tut_atlas_",
+        )))
     missing = [p.name for p in pages if not p.is_file()]
     if missing:
         raise SystemExit(str(missing))
@@ -177,6 +180,8 @@ def main():
     build_isle1_bg_native(OUT)
     from pack_world1_native import build as build_world1_native
     build_world1_native(OUT)
+    from pack_isle1_rooms_native import build as build_isle1_rooms_native
+    build_isle1_rooms_native(OUT)
     if (SOURCE / "clown_atlas_0.png").is_file():
         from pack_clown import build as build_clown
         build_clown(OUT)

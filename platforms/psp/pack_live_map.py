@@ -16,7 +16,7 @@ def build(out):
     files = {}
     for pattern in ('map_ui/card*.gu','map_ui/title*.gu','map_ui/glyph*.gu',
                     'map_w1_*.gu','world1_sprites/*.gu','world1_obstacles*.gu',
-                    'map_cuphead_atlas.gu','end_atlas_0.gu','fonts/*.gu','shop_atlas_*.gu'):
+                    'map_cuphead_atlas.gu','end_atlas_0.gu','fonts/*.gu','shop_nat_atlas_*.gu'):
         for p in sorted(base.glob(pattern)):
             name=p.relative_to(base)
             alt=mug/name

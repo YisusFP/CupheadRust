@@ -323,8 +323,9 @@ static void draw_veggies_bg_nat(SDL_Renderer *r, int id, float wx, float wy) {
     }
 }
 void gu_veggies_retry(){ veggies_stage.retry(); }
+void room_tab_close_all();
 // Lo que un nivel deja abierto o en memoria de particion (cache_reset).
-void close_loop_film(){dunes.close();wally_stage.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();sally_stage.close();train_stage.close();circus_stage.close();mountain_stage.close();slime_stage.close();veggies_stage.close();flower_stage.close();frogs_stage.close();blimp_stage.close();}
+void close_loop_film(){room_tab_close_all();dunes.close();wally_stage.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();sally_stage.close();train_stage.close();circus_stage.close();mountain_stage.close();slime_stage.close();veggies_stage.close();flower_stage.close();frogs_stage.close();blimp_stage.close();}
 void warm_cards(bool);
 void advance_cards(const GameState&);
 #ifdef CUPHEAD_LIVE
@@ -470,16 +471,16 @@ void gu_level(uint8_t id) {
         flower_stage.load();
         break;
     case LEVEL_DICE_GATE:
-        warm_scene("dice_gate",DICE_SPR_ATLAS_PAGES);
+        warm_scene("dice_gate_nat",DICE_SPR_ATLAS_PAGES);
         {extern int campaign_map_world(); if(campaign_map_world()==2) warm_page(load_sprite(&renderer,"assets/dice_gate_w2.gu"));} // la ventana, solo al pasar de la isla 2 a la 3
         break;
     case LEVEL_MAUSOLEUM:{
-        Sprite pages[16];
+        Sprite pages[32];
         for(int k=mausoleum_pages(&renderer,false,pages);k--;)warm_page(pages[k]);
         mausoleum_load_audio();
         break;}
     case LEVEL_SHMUP_TUTORIAL:
-        warm_scene("shmup_tut",STUT_ATLAS_PAGES);
+        warm_scene("shmup_tut_nat",STUT_ATLAS_PAGES);
         blimp_stage.load_tutorial();
         break;
     case LEVEL_BLIMP:
@@ -680,7 +681,7 @@ static void anticipate(const GameState& state) {
         MausoleumView v;
         if(!mausoleum_view(&state,&v) || !v.won)return;
         const Sprite text=load_sprite(&renderer,psp_full_fonts?"assets/fonts/full_felix_regular.gu":"assets/fonts/bitmap_felix_regular.gu");
-        Sprite pages[17];
+        Sprite pages[32];
         int n=mausoleum_pages(&renderer,true,pages);
         pages[n++]=text;
         for(int k=0;k<n;++k)if(queue_page(pages[k],true))return;

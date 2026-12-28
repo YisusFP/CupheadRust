@@ -46,7 +46,11 @@ void ensure_dice_assets(SDL_Renderer *r)
         char path[64];
         for (int i = 0; i < DICE_SPR_ATLAS_PAGES; ++i)
         {
+#ifdef __PSP__
+            std::snprintf(path, sizeof(path), "assets/dice_gate_nat_atlas_%d.png", i);
+#else
             std::snprintf(path, sizeof(path), "assets/dice_gate_atlas_%d.png", i);
+#endif
             g_dice_atlas[i] = load_sprite(r, path);
         }
     }
@@ -126,6 +130,17 @@ void draw_floating_prompt(SDL_Renderer *r, float sx, float sy, const char *msg)
     bmf_draw_text(r, g_dice_fonts, BMF_VOGUE_EXTRABOLD, msg, x + w * 0.5f, y + h * 0.5f, 18.0f,
                   SDL_Color{255, 246, 220, 255}, true);
 }
+void draw_dice_spr(SDL_Renderer *r, int frame_id, float sx, float sy)
+{
+#ifdef __PSP__
+    const int n = room_tab_count(3, frame_id);
+    const SpriteFrame *parts = room_tab_parts(3, frame_id);
+    for (int i = 0; i < n; ++i)
+        draw_sprite_frame(r, g_dice_atlas, parts[i], sx, sy, false, false);
+#else
+    draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[frame_id], sx, sy, false, false);
+#endif
+}
 } // namespace
 
 void dice_gate_tick_audio(AudioEngine &audio, const GameState &state, float sfx_vol)
@@ -195,18 +210,14 @@ void draw_dice_gate_world(SDL_Renderer *r, const GameState &state, const Assets 
                 draw_sprite_frame(r, &g_dice_w2, DICE_W2_BG, org_x, org_y, false, false);
         }
         else
-            draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_DIE_HOUSE_WORLD1_BG], org_x, org_y, false, false);
+            draw_dice_spr(r, DICE_SPR_DIE_HOUSE_WORLD1_BG, org_x, org_y);
         const float scroll_b = std::fmod(state.world_time * 9.0f, 1293.0f);
-        draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_DIE_HOUSE_CLOUDS_B],
-                          org_x - scroll_b * g_cam_zoom, org_y, false, false);
-        draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_DIE_HOUSE_CLOUDS_B],
-                          org_x + 1293.0f * g_cam_zoom - scroll_b * g_cam_zoom, org_y, false, false);
+        draw_dice_spr(r, DICE_SPR_DIE_HOUSE_CLOUDS_B, org_x - scroll_b * g_cam_zoom, org_y);
+        draw_dice_spr(r, DICE_SPR_DIE_HOUSE_CLOUDS_B, org_x + 1293.0f * g_cam_zoom - scroll_b * g_cam_zoom, org_y);
         const float scroll_a = std::fmod(state.world_time * 16.0f, 1280.0f);
-        draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_DIE_HOUSE_CLOUDS_A],
-                          org_x - scroll_a * g_cam_zoom, org_y, false, false);
-        draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_DIE_HOUSE_CLOUDS_A],
-                          org_x + 1280.0f * g_cam_zoom - scroll_a * g_cam_zoom, org_y, false, false);
-        draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_DIE_HOUSE_BG], org_x, org_y, false, false);
+        draw_dice_spr(r, DICE_SPR_DIE_HOUSE_CLOUDS_A, org_x - scroll_a * g_cam_zoom, org_y);
+        draw_dice_spr(r, DICE_SPR_DIE_HOUSE_CLOUDS_A, org_x + 1280.0f * g_cam_zoom - scroll_a * g_cam_zoom, org_y);
+        draw_dice_spr(r, DICE_SPR_DIE_HOUSE_BG, org_x, org_y);
     }
 
     // 2. Pizarron de deudores de la isla (tachados conforme se cobran contratos 0..4)
@@ -216,8 +227,7 @@ void draw_dice_gate_world(SDL_Renderer *r, const GameState &state, const Assets 
         {
             if ((dv.contracts_mask & (1u << i)) != 0)
             {
-                draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_DIE_HOUSE_CROSSED_OUT_0001 + i],
-                                  to_screen_fx(150.55f), to_screen_fy(-45.74f), false, false);
+                draw_dice_spr(r, DICE_SPR_DIE_HOUSE_CROSSED_OUT_0001 + i, to_screen_fx(150.55f), to_screen_fy(-45.74f));
             }
         }
     }
@@ -230,23 +240,19 @@ void draw_dice_gate_world(SDL_Renderer *r, const GameState &state, const Assets 
         if (dv.king_dice_exiting)
         {
             const int df = std::min(30, std::max(0, (int)(dv.king_dice_exit_t * 24.0f)));
-            draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_KINGDICE_HOUSE_DISAPPEAR_0001 + df],
-                              kx, ky, false, false);
+            draw_dice_spr(r, DICE_SPR_KINGDICE_HOUSE_DISAPPEAR_0001 + df, kx, ky);
         }
         else if (dv.dlg_open)
         {
             const int tf = ((int)(state.world_time * 18.0f)) % 3;
             const int mf = ((int)(state.world_time * 24.0f)) % 21;
-            draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_KINGDICE_HOUSE_TALK_0001 + tf],
-                              kx, ky, false, false);
-            draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_KINGDICE_HOUSE_TALK_MOUTH_0001 + mf],
-                              to_screen_fx(306.0f), to_screen_fy(-56.7f), false, false);
+            draw_dice_spr(r, DICE_SPR_KINGDICE_HOUSE_TALK_0001 + tf, kx, ky);
+            draw_dice_spr(r, DICE_SPR_KINGDICE_HOUSE_TALK_MOUTH_0001 + mf, to_screen_fx(306.0f), to_screen_fy(-56.7f));
         }
         else
         {
             const int kf = ping_pong_frame((int)(state.world_time * 18.0f), 9);
-            draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_KINGDICE_HOUSE_IDLE_0001 + kf],
-                              kx, ky, false, false);
+            draw_dice_spr(r, DICE_SPR_KINGDICE_HOUSE_IDLE_0001 + kf, kx, ky);
         }
     }
 
@@ -257,8 +263,8 @@ void draw_dice_gate_world(SDL_Renderer *r, const GameState &state, const Assets 
     // 5. Foreground y vineta
     if (g_dice_atlas[0].tex)
     {
-        draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_DIE_HOUSE_FG], org_x, org_y, false, false);
-        draw_sprite_frame(r, g_dice_atlas, DICE_SPR_FRAMES[DICE_SPR_DIE_HOUSE_VIGNETTE], org_x, org_y, false, false);
+        draw_dice_spr(r, DICE_SPR_DIE_HOUSE_FG, org_x, org_y);
+        draw_dice_spr(r, DICE_SPR_DIE_HOUSE_VIGNETTE, org_x, org_y);
     }
 
     // 6. Burbuja flotante sobre el jugador o dialogo crema de King Dice

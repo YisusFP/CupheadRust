@@ -54,7 +54,11 @@ void ensure_maus_assets(SDL_Renderer *r)
         char path[64];
         for (int i = 0; i < MAUS_ATLAS_PAGES; ++i)
         {
+#ifdef __PSP__
+            std::snprintf(path, sizeof(path), "assets/mausoleum_nat_atlas_%d.png", i);
+#else
             std::snprintf(path, sizeof(path), "assets/mausoleum_atlas_%d.png", i);
+#endif
             g_maus_atlas[i] = load_sprite(r, path);
         }
         for (int i = 0; i < CHALICE_BEAM_PAGES; ++i)
@@ -111,7 +115,15 @@ int ghost_base_id(const MausoleumGhostView &gh, int &count)
 
 void draw_maus(SDL_Renderer *r, int frame, float wx, float wy, bool flash = false)
 {
+#ifdef __PSP__
+    const int n = room_tab_count(2, frame);
+    const SpriteFrame *parts = room_tab_parts(2, frame);
+    const float sx = to_screen_fx(wx), sy = to_screen_fy(wy);
+    for (int i = 0; i < n; ++i)
+        draw_sprite_frame(r, g_maus_atlas, parts[i], sx, sy, false, flash);
+#else
     draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[frame], to_screen_fx(wx), to_screen_fy(wy), false, flash);
+#endif
 }
 
 /// Chalice_Character. Los clips van a 24 cuadros por segundo; la rafaga magica cuelga de Magic_Burst_Offset.
@@ -221,10 +233,22 @@ int mausoleum_pages(SDL_Renderer *r, bool finale, Sprite *out)
         for (int k = 0; k < count; ++k)
             for (int f = runs[k][0]; f < runs[k][0] + runs[k][1]; ++f)
             {
+#ifdef __PSP__
+                const int np = room_tab_count(2, f);
+                const SpriteFrame *parts = room_tab_parts(2, f);
+                for (int p = 0; p < np; ++p)
+                {
+                    const int page = parts[p].page;
+                    if (!used[page])
+                        out[n++] = g_maus_atlas[page];
+                    used[page] = true;
+                }
+#else
                 const int page = MAUS_FRAMES[f].page;
                 if (!used[page])
                     out[n++] = g_maus_atlas[page];
                 used[page] = true;
+#endif
             }
     };
     if (!finale)
@@ -308,9 +332,14 @@ void draw_mausoleum_world(SDL_Renderer *r, const GameState &state, const Assets 
     SDL_RenderClear(r);
 
     // Fondo oficial Mausoleum World 1 (Background_WORLD1 en (9, -6))
+#ifdef __PSP__
+    if (g_maus_atlas[0].tex)
+        draw_maus(r, MAUS_MAUSOLEUM_BG_W1, 9.0f, -6.0f);
+#else
     if (g_maus_atlas[MAUS_FRAMES[MAUS_MAUSOLEUM_BG_W1].page].tex)
         draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[MAUS_MAUSOLEUM_BG_W1],
                           to_screen_fx(9.0f), to_screen_fy(-6.0f), false, false);
+#endif
 
     MausoleumView mv;
     if (mausoleum_view(&state, &mv))
@@ -356,8 +385,16 @@ void draw_mausoleum_world(SDL_Renderer *r, const GameState &state, const Assets 
                 continue;
             int cnt = 20;
             const int fid = ghost_base_id(gh, cnt) + (int)(gh.anim_t * 24.0f) % cnt;
+#ifdef __PSP__
+            const int np = room_tab_count(2, fid);
+            const SpriteFrame *parts = room_tab_parts(2, fid);
+            for (int p = 0; p < np; ++p)
+                draw_rotated_sprite_frame(r, g_maus_atlas, parts[p], to_screen_fx(gh.x), to_screen_fy(gh.y),
+                                          -gh.angle * 57.29578, gh.flip_y != 0);
+#else
             draw_rotated_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[fid], to_screen_fx(gh.x), to_screen_fy(gh.y),
                                       -gh.angle * 57.29578, gh.flip_y != 0);
+#endif
         }
 
         // Capa Effects: la magia del caliz y el rayo que cae sobre el jugador (PlaySuperPowerup).
@@ -371,9 +408,14 @@ void draw_mausoleum_world(SDL_Renderer *r, const GameState &state, const Assets 
                                       to_screen_fy(state.y < -195.0f ? 146.0f : 368.0f), 0.0, false, 1.0f / CHALICE_BEAM_SCALE);
 
         // Foreground columnas Mausoleum W1 en su coordenada exacta (2.1, 7.3)
+#ifdef __PSP__
+        if (g_maus_atlas[0].tex)
+            draw_maus(r, MAUS_MAUSOLEUM_FG_W1, 2.1f, 7.3f);
+#else
         if (g_maus_atlas[MAUS_FRAMES[MAUS_MAUSOLEUM_FG_W1].page].tex)
             draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[MAUS_MAUSOLEUM_FG_W1],
                               to_screen_fx(2.1f), to_screen_fy(7.3f), false, false);
+#endif
 
         // DialogueInteraction (405.7, 45.9) + speechBubblePosition (0, 200)
         const float bx = to_screen_fx(405.7f), by = to_screen_fy(245.9f);

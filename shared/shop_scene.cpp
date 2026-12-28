@@ -39,7 +39,11 @@ void ensure_shop_sprites(SDL_Renderer *r)
     char path[64];
     for (int i = 0; i < SHOP_SPR_ATLAS_PAGES; ++i)
     {
+#ifdef __PSP__
+        std::snprintf(path, sizeof(path), "assets/shop_nat_atlas_%d.png", i);
+#else
         std::snprintf(path, sizeof(path), "assets/shop_atlas_%d.png", i);
+#endif
         g_shop_atlas[i] = load_sprite(r, path);
     }
 }
@@ -171,6 +175,24 @@ int shop_item_sprite(uint8_t kind, uint8_t id, int anim_f, bool purchased, bool 
 
 void draw_shop_spr(SDL_Renderer *r, int frame_id, float cx, float cy, float scale = 1.0f, Uint8 mod_rgb = 255, Uint8 alpha = 255)
 {
+#ifdef __PSP__
+    const int n = room_tab_count(1, frame_id);
+    const SpriteFrame *parts = room_tab_parts(1, frame_id);
+    for (int i = 0; i < n; ++i)
+    {
+        const SpriteFrame &f = parts[i];
+        SDL_Texture *tex = g_shop_atlas[f.page].tex;
+        if (!tex)
+            continue;
+        SDL_Rect src = {f.x, f.y, f.w, f.h};
+        SDL_FRect dst = {cx + (float)f.ox * scale, cy + (float)f.oy * scale, (float)f.w * scale, (float)f.h * scale};
+        SDL_SetTextureColorMod(tex, mod_rgb, mod_rgb, mod_rgb);
+        SDL_SetTextureAlphaMod(tex, alpha);
+        SDL_RenderCopyF(r, tex, &src, &dst);
+        SDL_SetTextureColorMod(tex, 255, 255, 255);
+        SDL_SetTextureAlphaMod(tex, 255);
+    }
+#else
     const SpriteFrame &f = SHOP_SPR_FRAMES[frame_id];
     SDL_Texture *tex = g_shop_atlas[f.page].tex;
     if (!tex)
@@ -182,12 +204,30 @@ void draw_shop_spr(SDL_Renderer *r, int frame_id, float cx, float cy, float scal
     SDL_RenderCopyF(r, tex, &src, &dst);
     SDL_SetTextureColorMod(tex, 255, 255, 255);
     SDL_SetTextureAlphaMod(tex, 255);
+#endif
 }
 
 void draw_price_digit(SDL_Renderer *r, int val, float cx, float cy, Uint8 cr, Uint8 cg, Uint8 cb)
 {
     if (val < 1 || val > 9)
         return;
+#ifdef __PSP__
+    const int fid = SHOP_SPR_SHOPKEEP_NUMBERS_1 + (val - 1);
+    const int n = room_tab_count(1, fid);
+    const SpriteFrame *parts = room_tab_parts(1, fid);
+    for (int i = 0; i < n; ++i)
+    {
+        const SpriteFrame &f = parts[i];
+        SDL_Texture *tex = g_shop_atlas[f.page].tex;
+        if (!tex)
+            continue;
+        SDL_Rect src = {f.x, f.y, f.w, f.h};
+        SDL_FRect dst = {cx + (float)f.ox, cy + (float)f.oy, (float)f.w, (float)f.h};
+        SDL_SetTextureColorMod(tex, cr, cg, cb);
+        SDL_RenderCopyF(r, tex, &src, &dst);
+        SDL_SetTextureColorMod(tex, 255, 255, 255);
+    }
+#else
     const SpriteFrame &f = SHOP_SPR_FRAMES[SHOP_SPR_SHOPKEEP_NUMBERS_1 + (val - 1)];
     SDL_Texture *tex = g_shop_atlas[f.page].tex;
     if (!tex)
@@ -197,6 +237,7 @@ void draw_price_digit(SDL_Renderer *r, int val, float cx, float cy, Uint8 cr, Ui
     SDL_SetTextureColorMod(tex, cr, cg, cb);
     SDL_RenderCopyF(r, tex, &src, &dst);
     SDL_SetTextureColorMod(tex, 255, 255, 255);
+#endif
 }
 } // namespace
 

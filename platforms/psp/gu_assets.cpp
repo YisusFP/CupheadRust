@@ -1291,7 +1291,8 @@ Sprite load_sprite(SDL_Renderer*, const char* path, SDL_BlendMode mode, bool mug
     t={};
     strcpy(t.path,name);
     t.w=h.w; t.h=h.h; t.tw=h.tw; t.th=h.th; t.slot=-1;
-    t.u_scale=float(h.tw)/h.w;t.v_scale=float(h.th)/h.h;
+    t.u_scale=(h.w==1365 && h.tw==512)?0.375f:float(h.tw)/h.w;
+    t.v_scale=(h.h==1365 && h.th==512)?0.375f:float(h.th)/h.h;
     t.crop={0,0,h.w,h.h};
     t.color={255,255,255,255};
     t.mode=mode;
@@ -1594,4 +1595,62 @@ void save_isle_detail(){
         if(a.bytes)fprintf(f,"%u,%u,%u,%u,%u,%u,%u,%u,%u\n",i,a.bytes,a.tiles,a.hits,a.decodes,a.errors,a.us,a.moved,a.slots);
     }
     fclose(f);
+}
+
+#include "isle1_rooms_native_sheets.h"
+namespace {
+struct RoomTabState {
+    int id = -1;
+    int block = -1;
+    const uint16_t *starts = nullptr;
+    const uint16_t *counts = nullptr;
+    const SpriteFrame *parts = nullptr;
+    int n_frames = 0;
+
+    void close() {
+        if (block >= 0) sceKernelFreePartitionMemory(block);
+        block = -1;
+        id = -1;
+        starts = counts = nullptr;
+        parts = nullptr;
+        n_frames = 0;
+    }
+
+    void ensure(int room) {
+        if (id == room && block >= 0) return;
+        close();
+        static const struct { const char *path; unsigned bytes; int frames; } META[5] = {
+            {"assets/tutorial_nat.tab",  TUTORIAL_NAT_TAB_BYTES,  TUTORIAL_NAT_FRAMES},
+            {"assets/shop_nat.tab",      SHOP_NAT_TAB_BYTES,      SHOP_NAT_FRAMES},
+            {"assets/mausoleum_nat.tab", MAUSOLEUM_NAT_TAB_BYTES, MAUSOLEUM_NAT_FRAMES},
+            {"assets/dice_gate_nat.tab", DICE_GATE_NAT_TAB_BYTES, DICE_GATE_NAT_FRAMES},
+            {"assets/shmup_tut_nat.tab", SHMUP_TUT_NAT_TAB_BYTES, SHMUP_TUT_NAT_FRAMES},
+        };
+        if (room < 0 || room >= 5) return;
+        const auto &m = META[room];
+        const int f = sceIoOpen(m.path, PSP_O_RDONLY, 0);
+        if (f < 0) { boot_log(m.path); return; }
+        block = sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER, "room_tab", PSP_SMEM_Low, m.bytes, nullptr);
+        auto *d = block >= 0 ? static_cast<unsigned char *>(sceKernelGetBlockHeadAddr(block)) : nullptr;
+        const int got = d ? sceIoRead(f, d, m.bytes) : 0;
+        sceIoClose(f);
+        if (!d || got != int(m.bytes)) { boot_log(m.path); close(); return; }
+        id = room;
+        starts = reinterpret_cast<const uint16_t *>(d);
+        counts = starts + m.frames;
+        parts = reinterpret_cast<const SpriteFrame *>(d + m.frames * 4);
+        n_frames = m.frames;
+    }
+};
+RoomTabState g_room_tab;
+}
+void room_tab_close_all() { g_room_tab.close(); }
+int room_tab_count(int room, int fidx) {
+    g_room_tab.ensure(room);
+    return (fidx >= 0 && fidx < g_room_tab.n_frames && g_room_tab.counts) ? int(g_room_tab.counts[fidx]) : 0;
+}
+const SpriteFrame *room_tab_parts(int room, int fidx) {
+    g_room_tab.ensure(room);
+    return (fidx >= 0 && fidx < g_room_tab.n_frames && g_room_tab.starts && g_room_tab.parts)
+           ? (g_room_tab.parts + g_room_tab.starts[fidx]) : nullptr;
 }

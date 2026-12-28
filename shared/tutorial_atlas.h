@@ -1,7 +1,11 @@
 #pragma once
 #include "atlas_types.h"
-
+#ifdef __PSP__
+#include "isle1_rooms_native_sheets.h"
+const int TUTORIAL_ATLAS_PAGES = TUTORIAL_NAT_PAGES;
+#else
 const int TUTORIAL_ATLAS_PAGES = 1;
+#endif
 
 enum TutorialAnim {
     TUT_CUBE_1 = 0,
@@ -84,6 +88,7 @@ static const SpriteAnimDef TUTORIAL_ANIMS[TUTORIAL_ANIM_COUNT] = {
     {  76,  1, 1.0f, false }, // TUT_PROMPT_EXIT
 };
 
+#ifndef __PSP__
 static const SpriteFrame TUTORIAL_FRAMES[77] = {
     { 0,  849,  877,  280,  241,  -120,  -226 }, // TUT_CUBE_1
     { 0,  559,  877,  288,  242,  -123,  -227 }, // TUT_CUBE_2
@@ -163,3 +168,4 @@ static const SpriteFrame TUTORIAL_FRAMES[77] = {
     { 0, 1241, 1711,  306,   75,  -153,   -38 }, // TUT_SIGN_COIN
     { 0, 1860, 1711,  149,   58,   -75,   -58 }, // TUT_PROMPT_EXIT
 };
+#endif

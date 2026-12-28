@@ -2,7 +2,12 @@
 #include "atlas_types.h"
 // Auto-generado por tools/pack_isle1_extras.py a partir de Cuphead oficial (Isla 1).
 
+#ifdef __PSP__
+#include "isle1_rooms_native_sheets.h"
+const int MAUS_ATLAS_PAGES = MAUSOLEUM_NAT_PAGES;
+#else
 const int MAUS_ATLAS_PAGES = 8;
+#endif
 const int MAUS_FRAME_COUNT = 344;
 
 enum MausSpriteId {
@@ -352,6 +357,7 @@ enum MausSpriteId {
     MAUS_MAUSOLEUM_MG_W1_URN_VIBRATESMALL0012 = 343,
 };
 
+#ifndef __PSP__
 static const SpriteFrame MAUS_FRAMES[MAUS_FRAME_COUNT] = {
     {7,  587, 1629,  112,  110,   -55,   -65}, // chalice_appear_0001
     {7,  217, 1629,  110,  111,   -52,   -65}, // chalice_appear_0002
@@ -698,3 +704,4 @@ static const SpriteFrame MAUS_FRAMES[MAUS_FRAME_COUNT] = {
     {4,  674,  802,  223,  272,  -108,  -140}, // mausoleum_mg_w1_urn_vibrateSMALL0011
     {4, 1794, 1621,  222,  270,  -108,  -138}, // mausoleum_mg_w1_urn_vibrateSMALL0012
 };
+#endif

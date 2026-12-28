@@ -2,7 +2,12 @@
 #include "atlas_types.h"
 // Auto-generado por tools/pack_isle1_extras.py a partir de Cuphead oficial (Isla 1).
 
+#ifdef __PSP__
+#include "isle1_rooms_native_sheets.h"
+const int SHOP_SPR_ATLAS_PAGES = SHOP_NAT_PAGES;
+#else
 const int SHOP_SPR_ATLAS_PAGES = 8;
+#endif
 const int SHOP_SPR_FRAME_COUNT = 231;
 
 enum ShopSpriteId {
@@ -239,6 +244,7 @@ enum ShopSpriteId {
     SHOP_SPR_SHOPKEEP_NUMBERS_9 = 230,
 };
 
+#ifndef __PSP__
 static const SpriteFrame SHOP_SPR_FRAMES[SHOP_SPR_FRAME_COUNT] = {
     {0, 1337, 1430,  432,  426,  -212,  -346}, // pig_clock_0001
     {4,    2, 1204,  472,  393,  -206,  -348}, // pig_clock_0002
@@ -472,3 +478,4 @@ static const SpriteFrame SHOP_SPR_FRAMES[SHOP_SPR_FRAME_COUNT] = {
     {7, 1126, 1157,   28,   48,   -39,   -26}, // shopkeep_numbers_8
     {7,  822, 1157,   33,   53,   -44,   -24}, // shopkeep_numbers_9
 };
+#endif

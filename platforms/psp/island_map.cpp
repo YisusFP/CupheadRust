@@ -165,7 +165,7 @@ void map_load(){
     if(i.scene==Shop){
         for(int j=0;j<SHOP_SPR_ATLAS_PAGES;j++){
             char path[48];
-            snprintf(path,sizeof path,"assets/shop_atlas_%d.gu",j);
+            snprintf(path,sizeof path,"assets/shop_nat_atlas_%d.gu",j);
             warm_page(load_sprite(&i.r,path,SDL_BLENDMODE_BLEND));
         }
         shop_scene_open(shop,p.coins,slot_owned_weapons(p),p.owned_charms);

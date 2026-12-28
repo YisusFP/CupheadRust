@@ -30,7 +30,11 @@ void ensure_stut_assets(SDL_Renderer *r)
         char path[64];
         for (int i = 0; i < STUT_ATLAS_PAGES; ++i)
         {
+#ifdef __PSP__
+            std::snprintf(path, sizeof(path), "assets/shmup_tut_nat_atlas_%d.png", i);
+#else
             std::snprintf(path, sizeof(path), "assets/shmup_tut_atlas_%d.png", i);
+#endif
             g_stut_atlas[i] = load_sprite(r, path);
         }
     }
@@ -46,6 +50,17 @@ void fill_circle(SDL_Renderer *r, float cx, float cy, float rad, SDL_Color col)
         SDL_FRect row = {cx - dx, cy + (float)dy, dx * 2.0f, 2.0f};
         SDL_RenderFillRectF(r, &row);
     }
+}
+void draw_stut_spr(SDL_Renderer *r, int frame_id, float sx, float sy, bool flash = false)
+{
+#ifdef __PSP__
+    const int n = room_tab_count(4, frame_id);
+    const SpriteFrame *parts = room_tab_parts(4, frame_id);
+    for (int i = 0; i < n; ++i)
+        draw_sprite_frame(r, g_stut_atlas, parts[i], sx, sy, false, flash);
+#else
+    draw_sprite_frame(r, g_stut_atlas, STUT_FRAMES[frame_id], sx, sy, false, flash);
+#endif
 }
 } // namespace
 
@@ -76,10 +91,8 @@ void draw_shmup_tutorial_world(SDL_Renderer *r, const GameState &state, const As
     if (g_stut_atlas[0].tex)
     {
         const int bg_idx = ((int)(state.world_time * 12.0f)) % 8;
-        draw_sprite_frame(r, g_stut_atlas, STUT_FRAMES[STUT_SHMUP_TUTORIAL_BLUEPRINT_BG_0001 + bg_idx],
-                          640.0f, 360.0f, false, false);
-        draw_sprite_frame(r, g_stut_atlas, STUT_FRAMES[STUT_SHMUP_TUTORIAL_LINEWORK],
-                          640.0f, 360.0f, false, false);
+        draw_stut_spr(r, STUT_SHMUP_TUTORIAL_BLUEPRINT_BG_0001 + bg_idx, 640.0f, 360.0f);
+        draw_stut_spr(r, STUT_SHMUP_TUTORIAL_LINEWORK, 640.0f, 360.0f);
     }
 
     // Esferas rosas oficiales de parry
@@ -89,9 +102,8 @@ void draw_shmup_tutorial_world(SDL_Renderer *r, const GameState &state, const As
             continue;
         const float tx = to_screen_fx(sv.target_x[i]);
         const float ty = to_screen_fy(sv.target_y[i]);
-        if (g_stut_atlas[STUT_FRAMES[STUT_SHMUP_TUTORIAL_PINK_SPHERE_1].page].tex)
-            draw_sprite_frame(r, g_stut_atlas, STUT_FRAMES[STUT_SHMUP_TUTORIAL_PINK_SPHERE_1 + (i % 2)],
-                              tx, ty, false, false);
+        if (g_stut_atlas[0].tex)
+            draw_stut_spr(r, STUT_SHMUP_TUTORIAL_PINK_SPHERE_1 + (i % 2), tx, ty);
         else
             fill_circle(r, tx, ty, 24.0f, SDL_Color{255, 165, 220, 255});
     }
@@ -99,9 +111,9 @@ void draw_shmup_tutorial_world(SDL_Renderer *r, const GameState &state, const As
     // Letrero oficial EXIT (ShmupTutorialExitSign.cs)
     const float ex = to_screen_fx(sv.exit_x);
     const float ey = to_screen_fy(sv.exit_y);
-    if (g_stut_atlas[STUT_FRAMES[STUT_SHMUP_TUTORIAL_EXIT].page].tex)
+    if (g_stut_atlas[0].tex)
     {
-        draw_sprite_frame(r, g_stut_atlas, STUT_FRAMES[STUT_SHMUP_TUTORIAL_EXIT], ex, ey, false, sv.in_exit != 0);
+        draw_stut_spr(r, STUT_SHMUP_TUTORIAL_EXIT, ex, ey, sv.in_exit != 0);
     }
     else
     {

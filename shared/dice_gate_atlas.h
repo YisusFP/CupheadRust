@@ -2,7 +2,12 @@
 #include "atlas_types.h"
 // Auto-generado por tools/pack_isle1_extras.py a partir de Cuphead oficial (Isla 1).
 
+#ifdef __PSP__
+#include "isle1_rooms_native_sheets.h"
+const int DICE_SPR_ATLAS_PAGES = DICE_GATE_NAT_PAGES;
+#else
 const int DICE_SPR_ATLAS_PAGES = 3;
+#endif
 const int DICE_SPR_FRAME_COUNT = 82;
 
 enum DiceSpriteId {
@@ -90,6 +95,7 @@ enum DiceSpriteId {
     DICE_SPR_KINGDICE_HOUSE_TALK_MOUTH_0021 = 81,
 };
 
+#ifndef __PSP__
 static const SpriteFrame DICE_SPR_FRAMES[DICE_SPR_FRAME_COUNT] = {
     {0,    2,    2, 1634,  887,  -817,  -444}, // die_house_bg
     {2,    2, 1278, 1280,  130,  -593,  -198}, // die_house_clouds_a
@@ -174,3 +180,4 @@ static const SpriteFrame DICE_SPR_FRAMES[DICE_SPR_FRAME_COUNT] = {
     {2, 1766, 1278,   86,   59,  -110,  -111}, // kingdice_house_talk_mouth_0020
     {2, 1943, 1278,   87,   58,  -111,  -108}, // kingdice_house_talk_mouth_0021
 };
+#endif

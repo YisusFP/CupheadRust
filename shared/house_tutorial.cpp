@@ -791,7 +791,11 @@ void tutorial_load_assets(SDL_Renderer *r, TutorialAssets &a, bool mugman_palett
     char path[64];
     for (int i = 0; i < TUTORIAL_ATLAS_PAGES; i++)
     {
+#ifdef __PSP__
+        std::snprintf(path, sizeof(path), "assets/tutorial_nat_atlas_%d.png", i);
+#else
         std::snprintf(path, sizeof(path), "assets/tutorial_atlas_%d.png", i);
+#endif
         a.atlas[i] = load_sprite(r, path);
     }
     for (int i = 0; i < CUPHEAD_ATLAS_PAGES; i++)
@@ -881,7 +885,15 @@ static void draw_tut_anim(SDL_Renderer *r, const TutorialAssets &ta, int anim_id
         return;
     const SpriteAnimDef &a = TUTORIAL_ANIMS[anim_id];
     int idx = a.start + pick_anim_frame(a, time, false);
+#ifdef __PSP__
+    const int n = room_tab_count(0, idx);
+    const SpriteFrame *parts = room_tab_parts(0, idx);
+    const float sy = wy_to_sy(wy);
+    for (int i = 0; i < n; ++i)
+        draw_sprite_frame(r, ta.atlas, parts[i], sx, sy, false, hit_flash);
+#else
     draw_sprite_frame(r, ta.atlas, TUTORIAL_FRAMES[idx], sx, wy_to_sy(wy), false, hit_flash);
+#endif
 }
 
 void tutorial_render(SDL_Renderer *r, const TutorialState &ts, const TutorialAssets &ta,
