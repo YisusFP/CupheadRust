@@ -21,8 +21,10 @@ def build(out):
             name=p.relative_to(base)
             alt=mug/name
             files[name]=alt if alt.is_file() else p
+    import re as _re
+    _mug_prefix=_re.search(r'mugPrefix\[\]="([^"]+)"',(Path(__file__).with_name('mug_tiles.inc')).read_text())[1]
     for i in range(3):
-        p=mug/'mug'/f'v7a31bd70_{i}.gu'
+        p=mug/'mug'/f'{_mug_prefix}{i}.gu'
         if p.is_file():
             files[p.relative_to(mug)]=p
     if not files or not base.is_dir():

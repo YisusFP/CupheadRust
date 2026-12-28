@@ -34,6 +34,8 @@ LEVEL = {"veggies": 0, "devil": 1, "slime": 2, "frogs": 3, "flower": 4, "blimp":
          "mermaid": 22, "train": 23, "circus": 24, "mountain": 26}
 # Never in RAM as a whole: sheet_store.h brings each sheet when the fight needs it, always with small bands.
 STREAMED = {"veggies", "flower", "frogs", "blimp", "forest", "tree", "clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "robot", "sally", "mermaid", "train", "circus", "mountain"}
+# Bancos de Mugman precargados en ranuras de 256 KiB (open_fast_pages): mantener ambos <= 2 ranuras (512 KiB).
+FAST_LIMIT = {"mm_foot_v1": 2 * PAGE, "mm_plane_v1": 2 * PAGE}
 # Result screens are requested well ahead, while the last explosions play. If a
 # level is short of memory these pages are the first to be left on the card.
 LAST = ("winscreen_", "end_atlas_", "death_card_extra.")
@@ -204,6 +206,8 @@ def convert(folder, pool):
             return base + sum(len(pages[i].blob) for i in resident)
 
         def fits():
+            if name in FAST_LIMIT and stage_bytes() > FAST_LIMIT[name]:
+                return False
             if level is not None and stage_bytes() > VOLATILE:
                 return False
             if detail:

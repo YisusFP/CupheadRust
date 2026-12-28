@@ -1,8 +1,12 @@
 from pathlib import Path
-import sys,struct,lz4.block
-folder=Path(__file__).resolve().parents[2]/'builds/psp-fast/assets'
+import re,sys,struct,lz4.block
+HERE=Path(__file__).resolve().parent
+folder=HERE.parents[1]/'builds/psp-fast/assets'
 game=Path(sys.argv[1])
-for name,count,limit in [('mm_foot_v1',11,4),('mm_plane_v1',6,2),('cards_v1',35,0)]:
+mug=re.search(r'mugGroup\[\]=\{([^}]+)\}',(HERE/'mug_tiles.inc').read_text())[1]
+groups=[int(x) for x in mug.split(',')]
+hero=int(re.search(r'heroCount=(\d+)',(HERE/'actor_tiles.inc').read_text())[1])
+for name,count,limit in [('mm_foot_v1',groups.count(1)+1,2),('mm_plane_v1',groups.count(2),2),('cards_v1',35+hero,0)]:
     b=(folder/(name+'.lz4')).read_bytes()
     assert struct.unpack_from('<4sI',b)==(b'DLZ1',count)
     assert not limit or len(b)<=limit*262144

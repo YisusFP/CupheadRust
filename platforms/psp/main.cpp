@@ -41,7 +41,7 @@ void gu_upcoming(const GameState*);
 
 PSP_MODULE_INFO("CupheadRust", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
-PSP_HEAP_SIZE_KB(8704);
+PSP_HEAP_SIZE_KB(8448);
 PSP_MAIN_THREAD_STACK_SIZE_KB(512);
 
 // Evita enlazar libstdc++ (demangler, unwinder y tablas de excepciones: ~70+ KB en el EBOOT).

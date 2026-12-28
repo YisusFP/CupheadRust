@@ -538,7 +538,7 @@ void gu_level(uint8_t id) {
     }
     const bool streamed=id==LEVEL_FROGS || id==LEVEL_BLIMP || id==LEVEL_FOREST || id==LEVEL_TREE;
     const bool plane=id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL || plane_boss(id);
-    if(!plane) group(art.cuphead,"cuphead",streamed?0:5,CUPHEAD_ATLAS_PAGES);
+    if(!plane) group(art.cuphead,"cuphead",streamed?0:3,CUPHEAD_ATLAS_PAGES);
     if(run_and_gun(id)) {
         group(art.rg_ui,"rg_ui");
         warm_page(load_sprite(&renderer,"assets/hud_hp_extra.gu"));
@@ -553,7 +553,7 @@ void gu_level(uint8_t id) {
     else if(id==LEVEL_BLIMP)blimp_stage.retry();
     else warm_page(art.hud);
     if(upcoming)warm_weapon_icons(&renderer,*upcoming);
-    if(plane)actors.enabled=false;
+    if(plane || (nativeMug && id!=LEVEL_DEVIL))actors.enabled=false;
     else actors.open(mugman,id==LEVEL_DEVIL);
     warm_opening(id);
     if(id==LEVEL_DEVIL)scenes.intro();

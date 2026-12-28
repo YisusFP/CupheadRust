@@ -51,15 +51,17 @@ def build():
             old=base.resize(size,Image.Resampling.BILINEAR,box=(x*rx,y*ry,(x+w)*rx,(y+h)*ry))
             checks.append((label,player,i,size,goal,abs(composite(old)-goal).mean()))
     players=[Image.open(SOURCE/f'cuphead_atlas_{i}.png').convert('RGBA') for i in range(5)]
-    batch('player',hero,[*range(59),*range(65,106),*range(234,242)],.41,True)
+    batch('player',hero,[*range(59),*range(65,106),*range(234,242)],.375,True)
     common=len(pages)
-    batch('intro_ghost',hero,range(282,334),.41,True)
-    batch('EX',hero,range(109,214),.41,True)
+    batch('intro_ghost',hero,range(282,334),.375,True)
+    batch('EX',hero,range(109,214),.375,True)
     firstDevil=len(pages)
     batch('idle',devil,range(542,558),.32,False)
     batch('attack',devil,range(558,577),.32,False)
     batch('death',devil,range(577,584),.32,False)
     batch('release',devil,range(676,693),.32,False)
+    for old in OUT.glob('actor_v1_*.gu'):
+        old.unlink()
     for i,im in enumerate(pages):
         path=OUT/f'actor_v1_{i}.gu'
         encode_gu(im,path)

@@ -23,6 +23,9 @@
 #include "vector_copy.h"
 #include "page_lz.h"
 bool mug_native();
+#ifdef CUPHEAD_PSP_OPT
+bool is_hot_mug_foot(const char* path);
+#endif
 namespace perf {unsigned hud_frame_us();}
 void close_hd_bank();
 
@@ -465,13 +468,13 @@ bool open_page(SDL_Texture& t,int i) {
                 !strncmp(t.path,"assets/actor_v1_",16))slot.bonus=100;
 #ifdef CUPHEAD_PSP_OPT
         // Finite grace for recurring poses, never pin a slot or bypass GE fences.
-        if((treeLive || forestLive) && (!strcmp(t.path,"assets/mug/v7a31bd70_5.gu") ||
-                        !strcmp(t.path,"assets/mug/v7a31bd70_10.gu") ||
+        if((treeLive || forestLive) && (is_hot_mug_foot(t.path) ||
+                        !strcmp(t.path,"assets/actor_v1_0.gu") ||
+                        !strcmp(t.path,"assets/actor_v1_1.gu") ||
                         !strcmp(t.path,"assets/cuphead_atlas_1.gu") ||
                         !strcmp(t.path,"assets/cuphead_atlas_2.gu")))
             slot.bonus=720;
-        if(treeLive && (!strcmp(t.path,"assets/mug/v7a31bd70_4.gu") ||
-                        !strcmp(t.path,"assets/mug/v7a31bd70_11.gu")))
+        if(treeLive && is_hot_mug_foot(t.path))
             slot.bonus=1200;
 #endif
         // Cache age counts texture touches, not frames. Give only the four
@@ -486,8 +489,9 @@ bool open_page(SDL_Texture& t,int i) {
         if(frogPool && (!strcmp(t.path,"assets/cuphead_atlas_0.gu") ||
                         !strcmp(t.path,"assets/cuphead_atlas_1.gu") ||
                         !strcmp(t.path,"assets/cuphead_atlas_2.gu") ||
-                        !strcmp(t.path,"assets/mug/v7a31bd70_5.gu") ||
-                        !strcmp(t.path,"assets/mug/v7a31bd70_10.gu")))
+                        !strcmp(t.path,"assets/actor_v1_0.gu") ||
+                        !strcmp(t.path,"assets/actor_v1_1.gu") ||
+                        is_hot_mug_foot(t.path)))
             slot.bonus=6000;
 #endif
     }
@@ -992,7 +996,8 @@ void open_fast_pages(bool mug,bool plane,bool predict){
     if(tick || playerSlots)return;
     cardBank.open("assets/cards_v1.lz4");
     if(!mug)return;
-    const int n=plane?2:4;
+    // A escala nativa 3/8 tanto mm_foot_v1.bnd como mm_plane_v1.bnd caben en 2 ranuras (512 KiB).
+    const int n=2;
     playerBank.open(plane?"assets/mm_plane_v1.lz4":"assets/mm_foot_v1.lz4");
     auto* dst=reinterpret_cast<unsigned char*>(&pages)+(baseSlots-n)*pageBytes;
     if(playerBank.preload(dst,n*pageBytes))playerSlots=n;
@@ -1046,18 +1051,17 @@ void live_expand_level(unsigned id){
         load_tree_sheet();
 #endif
         break;
-    case LEVEL_FROGS: allocate_live_pages(8);break;
-#ifdef CUPHEAD_LIVE
-    case LEVEL_FLOWER: allocate_live_pages(13);break;
-#else
-    case LEVEL_FLOWER: allocate_live_pages(12);break;
-#endif
-    case LEVEL_BLIMP: allocate_live_pages(3);break;
-    case LEVEL_SLIME: case LEVEL_VEGGIES: case LEVEL_CLOWN: case LEVEL_BARONESS: case LEVEL_DJIMMI: case LEVEL_GRIM: case LEVEL_BEE: case LEVEL_WALLY: case LEVEL_PIRATE: case LEVEL_MOUSE: case LEVEL_MERMAID: case LEVEL_ROBOT: case LEVEL_SALLY: case LEVEL_TRAIN: case LEVEL_CIRCUS: case LEVEL_MOUNTAIN:
-        allocate_live_pages(8);
-        if(liveCount>=7)warm_live_foot_poses();
+    case LEVEL_FROGS:
+    case LEVEL_FLOWER:
+    case LEVEL_BLIMP:
+        allocate_live_pages(16);
+        if(id!=LEVEL_BLIMP && liveCount>=7)warm_live_foot_poses();
         break;
-    case LEVEL_DEVIL: allocate_live_pages(2);break;
+    case LEVEL_SLIME: case LEVEL_VEGGIES: case LEVEL_CLOWN: case LEVEL_BARONESS: case LEVEL_DJIMMI: case LEVEL_GRIM: case LEVEL_BEE: case LEVEL_WALLY: case LEVEL_PIRATE: case LEVEL_MOUSE: case LEVEL_MERMAID: case LEVEL_ROBOT: case LEVEL_SALLY: case LEVEL_TRAIN: case LEVEL_CIRCUS: case LEVEL_MOUNTAIN:
+        allocate_live_pages(16);
+        if(!plane_boss(id) && liveCount>=7)warm_live_foot_poses();
+        break;
+    case LEVEL_DEVIL: allocate_live_pages(16);break;
     case LEVEL_MAUSOLEUM: case LEVEL_SHMUP_TUTORIAL: case LEVEL_DICE_GATE:
         allocate_live_pages(3);break;
     default:return;
@@ -1588,12 +1592,20 @@ void warm_isle_pose(SDL_Texture* base,SDL_Rect rect){
 #include "menu_detail.h"
 #include "mug_detail.h"
 #ifdef CUPHEAD_PSP_OPT
+bool is_hot_mug_foot(const char* path){
+    if(strncmp(path,"assets/mug/",11))return false;
+    const size_t plen=strlen(mugPrefix);
+    if(strncmp(path+11,mugPrefix,plen))return false;
+    const int idx=atoi(path+11+plen);
+    for(unsigned char h:mugHotFoot)if(idx==int(h))return true;
+    return false;
+}
 void warm_live_foot_poses(){
     // Refresh the first movement and firing poses only after allocating
     // live pages, so they do not displace the opening card during loading.
-    if(!mugActive || !playerSlots || strcmp(mugPrefix,"v7a31bd70_"))return;
-    static_assert(sizeof(mugSheets)/sizeof(*mugSheets)>10);
-    for(int i:{4,5,10})resident(mugSheets[i],false);
+    if(!mugActive || !playerSlots)return;
+    for(unsigned char i:mugHotFoot)
+        if(i<sizeof(mugSheets)/sizeof(*mugSheets))resident(mugSheets[i],false);
 }
 #endif
 SDL_Texture* bind_isle_sprite(SDL_Texture* base,SDL_Rect& rect){

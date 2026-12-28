@@ -192,7 +192,7 @@ bool open_fight_audio(uint8_t level) {
     snprintf(path,sizeof path,"assets/audio/fight%d.bin",level);
     FILE* f=fopen(path,"rb");
     if(!f) { io_report("audio_jefe_abrir",path,errno); return false; }
-    const bool ima=plane_boss(level) || level==LEVEL_FOREST || level==LEVEL_TREE || level==LEVEL_CLOWN || level==LEVEL_BARONESS || level==LEVEL_GRIM || level==LEVEL_BEE || level==LEVEL_PIRATE || level==LEVEL_MOUSE || level==LEVEL_SALLY || level==LEVEL_TRAIN || level==LEVEL_CIRCUS || level==LEVEL_MOUNTAIN;
+    const bool ima=true; // Todos los fight*.bin del juego estan en IMA ADPCM.
     const int count=plane_boss(level)?most:64;
     Entry table[most]={};
     bool ok=fread(table,sizeof(Entry)*count,1,f)==1;

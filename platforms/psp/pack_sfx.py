@@ -382,12 +382,25 @@ def build_banks(source, out):
     for i, key in enumerate(["big_jump", "big_land", "big_punch"]):
         banks[2][32+i] = choose("slime_"+key)
     banks[2][12] = choose("boss_explo")
+    # Todos los fight*.bin del juego usan IMA ADPCM (4 bits/muestra).
+    # Los bucles no recortan silencio final ni aplican fade-out.
+    bank_loops = {
+        1: (),                           # Devil: solo disparos sueltos
+        2: (),                           # Slime (Goopy): solo disparos sueltos
+        3: set(range(32, 41)),           # Frogs: FROGS_LOOPS en bits 32..40
+        4: {32, 33},                     # Flower: laser_hold y gat_loop en bits 32..33
+        5: {1, 4, 19, 32, 33, 36},       # Blimp: pedal, const, wheel, engine, fire_loop, ticktock
+    }
     for level, table in banks.items():
+        items = sorted(table.items())
+        loops = bank_loops[level]
+        with ProcessPoolExecutor(max_workers=4) as pool:
+            clips = list(pool.map(ima_clip, [(path, i in loops) for i, (path, _) in items], chunksize=2))
         header = bytearray(64*8)
-        data = bytearray()
-        for i, (path, vol) in sorted(table.items()):
-            append_clip(header, data, i, path, vol)
-        if len(data)>5*1024*1024:
+        for (i, (_, vol)), (data, gain) in zip(items, clips):
+            struct.pack_into("<IHH", header, i*8, len(data), int(gain*256), int(vol*256))
+        payload = b"".join(data for data, _ in clips)
+        if len(payload) > 5*1024*1024:
             raise ValueError(f"Bank {level} exceeds 5 MiB")
-        (out/"audio"/f"fight{level}.bin").write_bytes(header+data)
-        print(f"Fight {level}: {len(table)} clips, {len(data)} bytes")
+        (out/"audio"/f"fight{level}.bin").write_bytes(header + payload)
+        print(f"Fight {level}: {len(items)} clips, {len(payload)} bytes (IMA)")
