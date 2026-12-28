@@ -1,5 +1,8 @@
 #include "island.h"
 #include "boot_log.h"
+#include "world1_native_sheets.h"
+#include <pspiofilemgr.h>
+#include <pspsysmem.h>
 bool protect_map_page(Sprite);
 void release_map_pages();
 #include "isle_stream.h"
@@ -9,6 +12,46 @@ void release_map_pages();
 #include "../../shared/isle_npc.h"
 extern void campaign_play_map_track(const char*,float=.22f);
 namespace {
+struct W1MapTab {
+    int block=-1;
+    const unsigned char* open(const char* path,unsigned bytes){
+        close();
+        const int f=sceIoOpen(path,PSP_O_RDONLY,0);
+        if(f<0){boot_log(path);return nullptr;}
+        block=sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_USER,"w1_tab",PSP_SMEM_Low,bytes,nullptr);
+        auto* data=block>=0?static_cast<unsigned char*>(sceKernelGetBlockHeadAddr(block)):nullptr;
+        const int got=data?sceIoRead(f,data,bytes):0;
+        sceIoClose(f);
+        if(!data || got!=int(bytes)){boot_log(path);close();return nullptr;}
+        return data;
+    }
+    void close(){
+        if(block>=0)sceKernelFreePartitionMemory(block);
+        block=-1;
+    }
+};
+W1MapTab g_w1_tabs[3];
+const SpriteFrame* g_w1_ent_f=nullptr;
+const SpriteFrame* g_w1_obs_f=nullptr;
+const uint16_t* g_w1_wat_starts=nullptr;
+const uint16_t* g_w1_wat_counts=nullptr;
+const SpriteFrame* g_w1_wat_cells=nullptr;
+void w1_tables_open(){
+    if(g_w1_ent_f && g_w1_obs_f && g_w1_wat_cells)return;
+    g_w1_ent_f=reinterpret_cast<const SpriteFrame*>(g_w1_tabs[0].open("assets/w1_ent_nat.tab",W1_NAT_ENT_TAB_BYTES));
+    g_w1_obs_f=reinterpret_cast<const SpriteFrame*>(g_w1_tabs[1].open("assets/w1_obs_nat.tab",W1_NAT_OBS_TAB_BYTES));
+    const auto* w=g_w1_tabs[2].open("assets/w1_wat_nat.tab",W1_NAT_WAT_TAB_BYTES);
+    if(w){
+        g_w1_wat_starts=reinterpret_cast<const uint16_t*>(w);
+        g_w1_wat_counts=g_w1_wat_starts+W1_NAT_WAT_FRAMES;
+        g_w1_wat_cells=reinterpret_cast<const SpriteFrame*>(w+W1_NAT_WAT_FRAMES*4);
+    }
+}
+void w1_tables_close(){
+    for(auto& t:g_w1_tabs)t.close();
+    g_w1_ent_f=g_w1_obs_f=g_w1_wat_cells=nullptr;
+    g_w1_wat_starts=g_w1_wat_counts=nullptr;
+}
 char npc_dyn_buf[256];
 const char* npc_dyn_ptrs[2];
 WorldMapAssets art;
@@ -97,11 +140,20 @@ int launch(uint8_t e){
     return FRONT_WAIT;
 }
 }
+const SpriteFrame* w1_nat_ent_frames(){return g_w1_ent_f;}
+const SpriteFrame* w1_nat_obs_frames(){return g_w1_obs_f;}
+const uint16_t* w1_nat_wat_starts(){return g_w1_wat_starts;}
+const uint16_t* w1_nat_wat_counts(){return g_w1_wat_counts;}
+const SpriteFrame* w1_nat_wat_cells(){return g_w1_wat_cells;}
+void w1_nat_set_scale(Sprite* pages,int n){
+    for(int i=0;i<n;++i)if(pages[i].tex)pages[i].tex->u_scale=pages[i].tex->v_scale=0.375f;
+}
 void map_load(){
     auto&i=island;
     auto&p=i.slot();
     // World and shop share the cache without a full scene reset.
     release_map_pages();
+    w1_tables_open();
     lang_set(i.menu.language);map_titles=lang_current();
     worldmap_load_assets(&i.r,art,i.save().is_mugman,profile_map_world(p));
     equip_menu_load_assets(&i.r,gear);
@@ -122,12 +174,18 @@ void map_load(){
         // Verify the rotating sets while the loading screen is still active.
         // 16 large water pages and 16 small coin pages have separate LRU pools.
         // Las islas 2 y 3 pintan con ocho y nueve hojas; su agua ya va dentro.
-        const int wanted=art.world!=1?worldmap_isle_pages(art.world):W1_WAT_PAGES;
+        // Isla 1 nativa 3/8 usa 4 hojas de agua + 5 entidades + 2 obstaculos = 11 hojas fijas (antes eran 16 solo de agua).
+        const int wanted=art.world!=1?worldmap_isle_pages(art.world):(W1_WAT_PAGES+W1_ENT_PAGES+W1_OBS_ATLAS_PAGES);
         int water=0,coins=0,icons=0;
         for(int pass=0;pass<3;++pass){
             water=coins=icons=0;
-            for(auto page:art.wat_pages)water+=protect_map_page(page);
-            for(auto page:art.isle_pages)water+=protect_map_page(page);
+            if(art.world==1){
+                for(auto page:art.wat_pages)water+=protect_map_page(page);
+                for(auto page:art.ent_pages)water+=protect_map_page(page);
+                for(auto page:art.obs_pages)water+=protect_map_page(page);
+            }else{
+                for(auto page:art.isle_pages)water+=protect_map_page(page);
+            }
             for(auto page:art.card_coin)coins+=protect_map_page(page);
             for(auto page:{art.glyph_box,art.glyph_tail,art.glyph_circle})
                 icons+=protect_map_page(page);
@@ -146,6 +204,7 @@ void map_load(){
 void release_g_shop_audio();
 void map_free(){
     release_g_shop_audio();
+    w1_tables_close();
     worldmap_free_assets(art);
     equip_menu_free_assets(gear);
     art={};gear={};equip={};note={};

@@ -1,8 +1,15 @@
 #pragma once
 #include "atlas_types.h"
+#ifdef __PSP__
+#include "world1_native_sheets.h"
+#endif
 // Auto-generado por tools/pack_world1_extras.py (obstaculos Isla 1, banderas Run & Gun, humo poof).
 
+#ifdef __PSP__
+const int W1_OBS_ATLAS_PAGES = W1_NAT_OBS_PAGES;
+#else
 const int W1_OBS_ATLAS_PAGES = 1;
+#endif
 const int W1_OBS_COUNT = 8;
 const int W1_OBS_FLAG_NOA_START = 20;
 const int W1_OBS_FLAG_A_START = 30;
@@ -30,6 +37,7 @@ static const W1ObstacleDef W1_OBSTACLES[W1_OBS_COUNT] = {
     { 1u << 7,   8.180f,   6.010f, 18,   8.240f,   6.325f, 19,   8.286f,   6.840f,   6.655f, -1,   0.000f,   0.000f,   0.000f }, // Bridge 4 (Shmup Tutorial)
 };
 
+#ifndef __PSP__
 static const SpriteFrame W1_OBS_FRAMES[70] = {
     { 0,    2,  931,  159,  167,   -80,   -84 }, // world1_stairs_veggie
     { 0, 1179, 1100,   69,   93,   -34,   -46 }, // world1_stairs_veggie_front_top
@@ -102,3 +110,4 @@ static const SpriteFrame W1_OBS_FRAMES[70] = {
     { 0,  163,  931,  213,  159,  -107,  -208 }, // big_cloud_fx_0017
     { 0,  911, 1100,  126,   97,   -76,  -208 }, // big_cloud_fx_0018
 };
+#endif

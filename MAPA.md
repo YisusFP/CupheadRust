@@ -1313,6 +1313,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/psp/native.h](platforms/psp/native.h)
 - [platforms/psp/pack.py](platforms/psp/pack.py)
 - [platforms/psp/pack_isle1_native.py](platforms/psp/pack_isle1_native.py) empaquetador nativo PSP 3/8 (+ 1/4 para fondos anchos) de los 5 jefes de Isla 1 (hojas GU01 + tablas `.tab` externas + `blimp_mug_nat.tab`)
+- [platforms/psp/pack_world1_native.py](platforms/psp/pack_world1_native.py) empaquetador nativo PSP 3/8 del mapa de Isla 1 (`map_w1_nat_base/top_0..5.gu`, `w1_ent/obs/wat_nat`, agua en celdas 224×224 y `world1_native_sheets.h`)
 - [platforms/psp/pack_sfx.py](platforms/psp/pack_sfx.py)
 - [platforms/psp/slime_stage.h](platforms/psp/slime_stage.h), [platforms/psp/veggies_stage.h](platforms/psp/veggies_stage.h), [platforms/psp/flower_stage.h](platforms/psp/flower_stage.h), [platforms/psp/frogs_stage.h](platforms/psp/frogs_stage.h), [platforms/psp/blimp_stage.h](platforms/psp/blimp_stage.h) jefes de Isla 1 (y tutorial aéreo) en PSP con hojas nativas 3/8, tablas `.tab` fuera del EBOOT y streaming por fase en `sheet_store.h`
 - [platforms/psp/slime_native_sheets.h](platforms/psp/slime_native_sheets.h), `potato/onion/carrot/radish/dirt/flower/flower_puff/frogs/frogs_morph/blimp/blimp_extra_native_sheets.h` GENERADOS por `pack_isle1_native.py`

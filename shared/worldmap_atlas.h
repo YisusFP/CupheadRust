@@ -1,12 +1,19 @@
 #pragma once
 #include "atlas_types.h"
+#ifdef __PSP__
+#include "world1_native_sheets.h"
+#endif
 
 const float MAP_PX_PER_UNIT = 100.0f;
 const float MAP_ORG_X = -21.50f;
 const float MAP_ORG_Y = 10.74f;
 const int MAP_TILE_W = 2048;
 const int MAP_TILE_H = 1152;
+#ifdef __PSP__
+const int MAP_TILE_COUNT = W1_NAT_TILE_COUNT;
+#else
 const int MAP_TILE_COUNT = 4;
+#endif
 
 enum MapCupAnim {
     MAP_IDLE_UP = 0,
@@ -180,6 +187,10 @@ static const SpriteFrame MAP_CUP_FRAMES[139] = {
 };
 
 
+#ifdef __PSP__
+const int W1_ENT_PAGES = W1_NAT_ENT_PAGES;
+const int W1_WAT_PAGES = W1_NAT_WAT_PAGES;
+#else
 const int W1_ENT_PAGES = 2;
 const int W1_WAT_PAGES = 16;
 
@@ -578,6 +589,7 @@ static const SpriteFrame W1_ENT_FRAMES[393] = {
     {  1,  283,  688,   77,  122,   -41,   -60 }, // world1_icon_shmup_tutorial_0002
     {  1,  362,  688,   77,  122,   -41,   -60 }, // world1_icon_shmup_tutorial_0003
 };
+#endif
 
 static const uint16_t W1_ENT_SEQ[87] = {
     252, 253, 254, 375, 376, 377, 337, 338, 339, 343, 344, 345, 363, 364, 365, 343,
@@ -635,6 +647,7 @@ static const W1EntityInstance W1_ENTITIES[19] = {
 };
 
 struct W1WatFrame { int16_t page, x, y, w, h, ox, oy; float inv_scale; };
+#ifndef __PSP__
 static const W1WatFrame W1_WAT_FRAMES[57] = {
     { 15,  217, 1141,   68,   97,   -31,   -45, 1.0000f }, // w1_npc_apple_traveller_wave_0006
     { 15,  287, 1141,   66,   97,   -32,   -45, 1.0000f }, // w1_npc_apple_traveller_wave_0007
@@ -694,6 +707,7 @@ static const W1WatFrame W1_WAT_FRAMES[57] = {
     { 15, 1016,  771, 1012,  368,  -548,  -291, 1.0000f }, // world1_landbase_waterline_section3b_0002
     { 15, 1013,  388, 1012,  369,  -548,  -293, 1.0000f }, // world1_landbase_waterline_section3b_0003
 };
+#endif
 
 static const uint16_t W1_WAT_SEQ[43] = {
     45, 46, 47, 21, 22, 23, 24, 25, 26, 48, 49, 50, 27, 28, 29, 30,

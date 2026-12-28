@@ -161,11 +161,11 @@ def main():
         count = int(re.search(r'ATLAS_PAGES\s*=\s*(\d+)', header.read_text(encoding="utf8"))[1])
         ext = "qoi" if group.startswith("devil_") or group in ("blimp", "flower") else "png"
         pages.extend(SOURCE / f"{group}_atlas_{i}.{ext}" for i in range(count))
-    for folder in ("title_menu", "intro_cutscene", "fonts", "world1_sprites", "map_ui"):
+    for folder in ("title_menu", "intro_cutscene", "fonts", "map_ui"):
         pages.extend((SOURCE / folder).glob("*.png"))
-    for prefix in ("rg_ui_", "winscreen_", "death_card_", "map_", "world1_", "end_atlas", "contract_", "equip_", "shop_", "tutorial_",
+    for prefix in ("rg_ui_", "winscreen_", "death_card_", "map_", "end_atlas", "contract_", "equip_", "shop_", "tutorial_",
                    "house_", "mausoleum_", "dice_gate_", "shmup_", "tree_", "forest_"):
-        pages.extend(SOURCE.glob(prefix + "*.png"))
+        pages.extend(p for p in SOURCE.glob(prefix + "*.png") if not p.name.startswith(("map_w1_base_", "map_w1_top_")))
     missing = [p.name for p in pages if not p.is_file()]
     if missing:
         raise SystemExit(str(missing))
@@ -173,6 +173,8 @@ def main():
         list(pool.map(convert, pages))
     from pack_isle1_native import build as build_isle1_native
     build_isle1_native(OUT)
+    from pack_world1_native import build as build_world1_native
+    build_world1_native(OUT)
     if (SOURCE / "clown_atlas_0.png").is_file():
         from pack_clown import build as build_clown
         build_clown(OUT)

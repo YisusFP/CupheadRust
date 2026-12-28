@@ -12,6 +12,20 @@
 #include <string>
 #include <vector>
 
+#ifdef __PSP__
+extern const SpriteFrame *w1_nat_ent_frames();
+extern const SpriteFrame *w1_nat_obs_frames();
+extern const uint16_t *w1_nat_wat_starts();
+extern const uint16_t *w1_nat_wat_counts();
+extern const SpriteFrame *w1_nat_wat_cells();
+extern void w1_nat_set_scale(Sprite *pages, int n);
+static inline const SpriteFrame *w1_ent_frames() { return w1_nat_ent_frames(); }
+static inline const SpriteFrame *w1_obs_frames() { return w1_nat_obs_frames(); }
+#else
+static inline const SpriteFrame *w1_ent_frames() { return W1_ENT_FRAMES; }
+static inline const SpriteFrame *w1_obs_frames() { return W1_OBS_FRAMES; }
+#endif
+
 static inline float map_to_screen_x(const MapState &ms, float wx)
 {
     return (wx - ms.cam_x) * MAP_PX_PER_UNIT + 640.0f;
@@ -65,21 +79,40 @@ static void load_world(SDL_Renderer *r, WorldMapAssets &assets, uint8_t world)
     }
     for (int i = 0; i < MAP_TILE_COUNT; i++)
     {
+#ifdef __PSP__
+        std::snprintf(path, sizeof(path), "assets/map_w1_nat_base_%d.png", i);
+        assets.base_tiles[i] = load_sprite(r, path, SDL_BLENDMODE_NONE);
+        std::snprintf(path, sizeof(path), "assets/map_w1_nat_top_%d.png", i);
+        assets.top_tiles[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND);
+#else
         std::snprintf(path, sizeof(path), "assets/map_w1_base_%d.png", i);
         assets.base_tiles[i] = load_sprite(r, path, SDL_BLENDMODE_NONE);
         std::snprintf(path, sizeof(path), "assets/map_w1_top_%d.png", i);
         assets.top_tiles[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND);
+#endif
     }
     for (int i = 0; i < W1_ENT_PAGES; i++)
     {
+#ifdef __PSP__
+        std::snprintf(path, sizeof(path), "assets/w1_ent_nat_atlas_%d.png", i);
+#else
         std::snprintf(path, sizeof(path), "assets/world1_sprites/w1_entities_atlas_%d.png", i);
+#endif
         assets.ent_pages[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND);
     }
     for (int i = 0; i < W1_WAT_PAGES; i++)
     {
+#ifdef __PSP__
+        std::snprintf(path, sizeof(path), "assets/w1_wat_nat_atlas_%d.png", i);
+#else
         std::snprintf(path, sizeof(path), "assets/world1_sprites/w1_water_atlas_%d.png", i);
+#endif
         assets.wat_pages[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND);
     }
+#ifdef __PSP__
+    w1_nat_set_scale(assets.ent_pages, W1_ENT_PAGES);
+    w1_nat_set_scale(assets.wat_pages, W1_WAT_PAGES);
+#endif
 }
 
 static void free_world(WorldMapAssets &assets)
@@ -122,9 +155,16 @@ void worldmap_load_assets(SDL_Renderer *r, WorldMapAssets &assets, bool mugman_p
     load_world(r, assets, world);
     for (int i = 0; i < W1_OBS_ATLAS_PAGES; i++)
     {
+#ifdef __PSP__
+        std::snprintf(path, sizeof(path), "assets/w1_obs_nat_atlas_%d.png", i);
+#else
         std::snprintf(path, sizeof(path), "assets/world1_obstacles_atlas_%d.png", i);
+#endif
         assets.obs_pages[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND);
     }
+#ifdef __PSP__
+    w1_nat_set_scale(assets.obs_pages, W1_OBS_ATLAS_PAGES);
+#endif
     assets.cuphead = load_sprite(r, "assets/map_cuphead_atlas.png", SDL_BLENDMODE_BLEND, mugman_palette);
     assets.cuphead_is_mugman = mugman_palette;
     assets.entry_font_pages[0] = load_sprite(r, "assets/end_atlas_0.png", SDL_BLENDMODE_BLEND);
@@ -261,25 +301,53 @@ static void draw_tile_grid(SDL_Renderer *r, const MapState &ms, const Sprite til
 {
     float org_sx = map_to_screen_x(ms, MAP_ORG_X);
     float org_sy = map_to_screen_y(ms, MAP_ORG_Y);
-    for (int row = 0; row < 2; row++)
+    for (int idx = 0; idx < MAP_TILE_COUNT; idx++)
     {
-        for (int col = 0; col < 2; col++)
-        {
-            int idx = row * 2 + col;
-            if (!tiles[idx].tex)
-                continue;
-            float x = org_sx + (float)(col * MAP_TILE_W);
-            float y = org_sy + (float)(row * MAP_TILE_H);
-            if (x + (float)MAP_TILE_W < 0.0f || x > 1280.0f || y + (float)MAP_TILE_H < 0.0f || y > 720.0f)
-                continue;
-            SDL_FRect dst = {x, y, (float)MAP_TILE_W, (float)MAP_TILE_H};
-            SDL_RenderCopyF(r, tiles[idx].tex, nullptr, &dst);
-        }
+        if (!tiles[idx].tex)
+            continue;
+        const SDL_Rect tr = map_tile_rect(idx);
+        float x = org_sx + (float)tr.x;
+        float y = org_sy + (float)tr.y;
+        if (x + (float)tr.w < 0.0f || x > 1280.0f || y + (float)tr.h < 0.0f || y > 720.0f)
+            continue;
+        SDL_FRect dst = {x, y, (float)tr.w, (float)tr.h};
+        SDL_RenderCopyF(r, tiles[idx].tex, nullptr, &dst);
     }
 }
 
 static void draw_water_animations(SDL_Renderer *r, const MapState &ms, const Sprite wat_pages[])
 {
+#ifdef __PSP__
+    const uint16_t *starts = w1_nat_wat_starts();
+    const uint16_t *counts = w1_nat_wat_counts();
+    const SpriteFrame *cells = w1_nat_wat_cells();
+    if (!starts || !counts || !cells)
+        return;
+    for (int i = 0; i < W1_WATER_COUNT; i++)
+    {
+        const W1WaterInstance &wi = W1_WATERS[i];
+        const SpriteAnimDef &a = W1_WAT_ANIMS[wi.anim_id];
+        int local = pick_anim_frame(a, ms.world_time, false);
+        const int fi = W1_WAT_SEQ[a.start + local];
+        const float ox0 = map_to_screen_x(ms, wi.wx);
+        const float oy0 = map_to_screen_y(ms, wi.wy);
+        const int s = starts[fi], c = counts[fi];
+        for (int k = 0; k < c; ++k)
+        {
+            const SpriteFrame &f = cells[s + k];
+            SDL_Texture *tex = wat_pages[f.page].tex;
+            if (!tex)
+                continue;
+            const float sx = ox0 + (float)f.ox;
+            const float sy = oy0 + (float)f.oy;
+            if (sx + (float)f.w < -40.0f || sx > 1320.0f || sy + (float)f.h < -40.0f || sy > 760.0f)
+                continue;
+            const SDL_Rect src = {f.x, f.y, f.w, f.h};
+            const SDL_FRect dst = {sx, sy, (float)f.w, (float)f.h};
+            SDL_RenderCopyF(r, tex, &src, &dst);
+        }
+    }
+#else
     for (int i = 0; i < W1_WATER_COUNT; i++)
     {
         const W1WaterInstance &wi = W1_WATERS[i];
@@ -300,14 +368,18 @@ static void draw_water_animations(SDL_Renderer *r, const MapState &ms, const Spr
         SDL_FRect dst = {sx, sy, w, h};
         SDL_RenderCopyF(r, tex, &src, &dst);
     }
+#endif
 }
 
 static void draw_map_entity(SDL_Renderer *r, const MapState &ms, const Sprite ent_pages[],
                             const W1EntityInstance &ei)
 {
+    const SpriteFrame *ef = w1_ent_frames();
+    if (!ef)
+        return;
     const SpriteAnimDef &a = W1_ENT_ANIMS[ei.anim_id];
     int local = pick_anim_frame(a, ms.world_time, false);
-    const SpriteFrame &f = W1_ENT_FRAMES[W1_ENT_SEQ[a.start + local]];
+    const SpriteFrame &f = ef[W1_ENT_SEQ[a.start + local]];
     SDL_Texture *tex = ent_pages[f.page].tex;
     if (!tex)
         return;
@@ -421,9 +493,12 @@ void worldmap_draw_player(SDL_Renderer *r, const MapState &ms, const WorldMapAss
 static void draw_boss_flag(SDL_Renderer *r, const MapState &ms, const Sprite ent_pages[],
                            float wx, float wy, uint8_t grade, bool has_contract, bool is_expert)
 {
+    const SpriteFrame *ef = w1_ent_frames();
+    if (!ef)
+        return;
     // Shadow: W1_ENT_FRAMES[12..14] (boss_flag_shadow_0001..0003)
     const int sf = 12 + ((int)(ms.world_time * 12.0f) % 3);
-    const SpriteFrame &sh = W1_ENT_FRAMES[sf];
+    const SpriteFrame &sh = ef[sf];
     if (SDL_Texture *tex = ent_pages[sh.page].tex)
     {
         const SDL_Rect src = {sh.x, sh.y, sh.w, sh.h};
@@ -438,7 +513,7 @@ static void draw_boss_flag(SDL_Renderer *r, const MapState &ms, const Sprite ent
                    : (has_contract && grade >= 10) ? 39
                    : has_contract ? 51
                    : 0;
-    const SpriteFrame &fl = W1_ENT_FRAMES[base + ((int)(ms.world_time * 12.0f) % 12)];
+    const SpriteFrame &fl = ef[base + ((int)(ms.world_time * 12.0f) % 12)];
     if (SDL_Texture *tex = ent_pages[fl.page].tex)
     {
         const SDL_Rect src = {fl.x, fl.y, fl.w, fl.h};
@@ -452,11 +527,14 @@ static void draw_boss_flag(SDL_Renderer *r, const MapState &ms, const Sprite ent
 static void draw_run_and_gun_flag(SDL_Renderer *r, const MapState &ms, const Sprite obs_pages[],
                                   float wx, float wy, uint8_t grade)
 {
+    const SpriteFrame *of = w1_obs_frames();
+    if (!of)
+        return;
     // Flags/Flag_1-1 & Flag_1-2 (scene_map_world_1.unity): level_flag_* en offset (+0.139, +0.509), 24 fps sin sombra de jefe
     const int base = (grade >= 14) ? W1_OBS_FLAG_P_START
                    : (grade >= 10) ? W1_OBS_FLAG_A_START
                                    : W1_OBS_FLAG_NOA_START;
-    const SpriteFrame &fl = W1_OBS_FRAMES[base + ((int)(ms.world_time * 24.0f) % 10)];
+    const SpriteFrame &fl = of[base + ((int)(ms.world_time * 24.0f) % 10)];
     SDL_Texture *tex = obs_pages ? obs_pages[fl.page].tex : nullptr;
     if (!tex)
         return;
@@ -487,9 +565,10 @@ static int obstacle_flash_mode(int gate_idx, const MapObstacleAnimState *obs_ani
 static void draw_obs_frame(SDL_Renderer *r, const MapState &ms, const Sprite obs_pages[],
                            int spr_idx, float wx, float wy, float scale, int flash_mode)
 {
-    if (spr_idx < 0 || !obs_pages)
+    const SpriteFrame *of = w1_obs_frames();
+    if (spr_idx < 0 || !obs_pages || !of)
         return;
-    const SpriteFrame &f = W1_OBS_FRAMES[spr_idx];
+    const SpriteFrame &f = of[spr_idx];
     SDL_Texture *tex = obs_pages[f.page].tex;
     if (!tex)
         return;

@@ -39,7 +39,13 @@ static const SDL_Rect MAP_NORTH_PLATEAU_LIP = {2516, 330, 357, 183};
 
 static SDL_Rect map_tile_rect(int tile)
 {
+#ifdef __PSP__
+    static const int X0[3] = {0, 1366, 2731};
+    static const int W[3]  = {1366, 1365, 1365};
+    return {X0[tile % 3], (tile / 3) * MAP_TILE_H, W[tile % 3], MAP_TILE_H};
+#else
     return {(tile % 2) * MAP_TILE_W, (tile / 2) * MAP_TILE_H, MAP_TILE_W, MAP_TILE_H};
+#endif
 }
 
 static void subtract_map_rect(std::vector<SDL_Rect> &pieces, const SDL_Rect &cut)
