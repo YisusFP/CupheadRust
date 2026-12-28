@@ -2301,3 +2301,45 @@ Plantilla:
 ## Antes de esta bitácora
 
 El historial anterior está en `git log` (casi todo a nombre de Yisus o JesusAlonsoFelixPerez) y en `../sesiones/<fecha>/`, indexado en `../sesiones/indice.csv`.
+
+## 2026-12-26 18:29 · Claude · Sally Stageplay en PSP y última pulida en PC
+- Qué (PC): entrada con el vestido de novia y el telón; el novio celebra o se asusta y deja de pasear; aplausos, elenco final que saluda, pájaros del K.O., sombras al saltar, restos de botella, regla y ratón, lámparas, fuegos y luna que se mecen, candelabro que tiembla, tarjeta de derrota con la cara y la frase de cada acto. El movimiento se suaviza en pantallas de más de 60 Hz. El ratón se rompe al tocar al jugador, como en el C#.
+- Qué (sonido, PC y PSP): rehecho contra las trazas de Steam, que traen cada sonido con su cuadro. Telón, aplausos y coche sonaban segundos antes; el llanto era de los bebés y es de Sally al ver al novio; la risa de la diosa, la entrada del novio, el oleaje, el aleteo y la muerte del ángel van a su compás; el trueno final suena con el último rayo; se quitó un sonido de entrada que Steam no usa.
+- Qué (PSP): los cuatro actos y la ruta del convento, con sonido y tarjeta de derrota, en «Práctica» de la edición Dev.
+- Por qué: pedido de Yisus: «la mejor pulida al nivel y empezar a hacer lo gráfico para PSP y la optimización».
+- Archivos nuevos: `platforms/psp/{pack_sally.py,sally_sheets.h,sally_stage.h}`, `platforms/pc/sally_audio.h`, `shared/{sally_art,render_sally_card}.h`. Cambios: `core/src/levels/sally/` y las guardas de `ISLAS_2_3` de este nivel; `shared/{render_sally.cpp,render_sally_cast.h,render_end.cpp,ffi_core.h,sally_atlas.h,sally_bg_atlas.h}`; `platforms/pc/{isle3_boss_audio.h,phase_assets.cpp}`; `platforms/psp/{Makefile,ffi_psp.h,fight_audio.cpp,gu_assets.cpp,gu_world.cpp,main.cpp}` y `pack{,_bands,_devil_cache,_sfx}.py`; `tools/{pack_sally_atlas.py,psp_ge_sim,psp_cache_test}`. Cambian las hojas `assets/sally_*.qoi` (24 y 13).
+- Decisiones:
+  - Un decorado son hasta 26 capas. `pack_sally.py` funde las que no se mueven y borra lo que otra siempre tapa; sueltas quedan lámparas, fuegos, luna, nubes de la iglesia, querubines, candelabro, coche y público. Quedan 8 hojas de fondo y 42 de actores; el banco pesa 6 MB.
+  - En PSP no hay viñeta (una pantalla más de transparencia), y nubes de cartón, techo y candilejas no se mueven.
+  - El banco de sonido trae 74 eventos y la máscara de la PSP son 64: `sally_audio.h` lista los 58 que se oyen y dice cuál es cada uno en `isle3_boss_sfx.h`.
+  - El novio solo sube al cielo si lo aplastó el candelabro: sus hojas se piden solo en esa ruta.
+- Descartado: escribir los sonidos solo desde el C# (no dice cuándo se repite cada `.anim`; la traza sí).
+- Verificado:
+  - EBOOT real (Dev) en PPSSPP 1.20.3, en Normal: una derrota en la iglesia con su tarjeta y el reintento, una pelea completa por el convento hasta los resultados y el principio de otra por la casa. 0 errores de textura y 0,98 MB libres. El daño y la vida los ponía un piloto que no va en el commit. Con `TextureBackoffCache` de PPSSPP activado salió un cuadro con hojas cambiadas; apagado, ninguno.
+  - `psp_ge_sim` nivel 21 (tres dificultades, dos rutas, Mugman, súper y 1,2 MB menos de memoria): 0 lecturas de la tarjeta en la pelea; 2,8 pantallas por cuadro de media (3,6 con súper) y 4,9 de máximo; ninguna hoja de Sally se descomprime tarde en las corridas finales. Con ASan y UBSan, limpio.
+  - Cuatro decorados comparados con PC en el mismo instante: iguales salvo la viñeta y los colores de la paleta.
+  - Werner en el simulador: 200 cuadros idénticos a los de `main`. `psp_cache_test` con este banco: 3 semillas sin errores (se le añadieron las llamadas que le faltaban desde `00_LOGS`).
+  - Sonidos de una pelea simulada junto a los de las trazas: mismo orden y mismos cuadros entre uno y otro (telón 151, risa 404, oleaje cada 40, aleteo cada 130, muerte cada 30).
+  - Casual, Dev y Live compilan sin avisos del proyecto. `cargo test --release`: 985 bien y las 7 que leen trazas que no tengo aquí; 21/21 de Sally.
+- Estado: commits en `feat/sally`, con `main` (c3ccd51) ya mezclado; sin integrar en `main`. Para probar en consola: `ConsolaPSP/prueba-sally-20261226/tarjeta` (EBOOT Dev). No se tocó `E:\`.
+- Pendiente: probarlo en la PSP-1000 (el simulador y PPSSPP no miden el GE ni la tarjeta reales) y oír los niveles de sonido. `build_pc.bat`. Al integrar, rehacer `cover_isle3.bin` con `pack.py`. Las frases de la tarjeta están en inglés. En PC faltan los rayos de luz del final, el temblor original del candelabro y la sombra de las cortinas laterales.
+## 2026-12-23 00:55 · Claude · Sally Stageplay: revisión contra el C# y las trazas
+- Qué (núcleo): el corazón espera 21 cuadros antes de moverse (medido en las trazas); el novio títere ya no desaparece al gastar su vida extra, sigue hasta la fase 4; las estrellas del meteoro se van al empezar la fase 4.
+- Qué (dibujo): el orden sigue `m_SortingLayer`/`m_SortingOrder` (antes el suelo tapaba bancas, alfombra y cercas; corazones y rosas iban delante del jugador); el rayo cuelga derecho; animación correcta de ratón, abanico, rosa, estrella y meteoro abierto; letrero del ataque; coche de los novios; Sally llorando; novio y cura se asoman a ratos; el público se levanta con el telón y lanza las rosas; el telón abre a los 2.5 s.
+- Por qué: Yisus pidió una revisada; varias cosas no se notaban en capturas sueltas.
+- Archivos: core/src/levels/sally/{angel,hits,mod,shots,stage,view}.rs, core/src/levels/sally/tests/steam.rs, shared/{ffi_core.h,render_sally.cpp,render_sally_cast.h,sally_atlas.h,sally_bg_atlas.h}, platforms/pc/phase_assets.cpp, tools/pack_sally_atlas.py.
+- Decisiones: `SallyView` lleva `sign` y `sign_drop`; `curtain` sigue bajo cero mientras el telón sube; cada capa del atlas guarda su capa y orden de Unity.
+- Verificado: `cargo test sally` 19/19 (dos pruebas nuevas); suite 952 bien y los mismos 7 fallos por trazas ausentes en la copia; `target_os=psp`; g++ sin avisos; unas 240 capturas por estado.
+- Estado: sin compilar con build_pc.bat (MSVC) ni jugado.
+- Pendiente: rayos de luz y viñeta, animación de entrada, sombra al saltar, restos al romperse ratones, biberones y reglas, pájaros al vencerla, balanceo de lámparas. El asomo de novio y cura va cada 14 s, no al azar entre 8 y 20.
+
+## 2026-12-23 00:10 · Claude · Sally Stageplay: apartado visual en PC
+- Qué: el nivel deja las cajas de colores y se dibuja con los sprites originales: decorados de cada acto (iglesia, casa o convento, purgatorio, final), telón de asbesto, marco y público, Sally y sus animaciones, novio, cura, esposo marioneta, ángel, proyectiles y saludos al final. Además limpieza del core (comentario y `allow` obsoletos).
+- Por qué: pedido de Yisus.
+- Archivos: core/src/levels/sally/{mod,angel,stage,view}.rs, shared/{ffi_core.h,assets.h,render_sally.cpp,render_sally_cast.h,sally_atlas.h,sally_bg_atlas.h}, platforms/pc/{phase_assets.cpp,assets.cpp,isle2_mode.h,app_enter.cpp,app_profile.cpp}, tools/pack_sally_atlas.py, MAPA.md.
+- Decisiones: `SallyView` crece (stage_t, attack_t, husband_wait, groom, moved); atlas QOI por grupos que se cargan según el acto.
+- Descartado: máscaras de luz (`*_mask_for_*`), que sin SpriteMask tapaban el fondo de negro.
+- Verificado: capturas por fase con SDL en Linux; `cargo test sally` 17/17; suite completa 950 bien y 7 fallos por trazas que no están en esa copia; compila para `target_os=psp`; g++ sin avisos.
+- Estado: sin compilar con build_pc.bat (MSVC) ni jugado.
+- Pendiente: rayos de luz y viñeta, animación de entrada, destellos al romperse ratones, biberones y reglas, luces animadas de purgatorio y final, ajustar tiempos del coche y del llanto. Tras fusionar, correr `tools/pack_sally_atlas.py` en el checkout principal.
+

@@ -12,8 +12,21 @@ pub const CUPID_REST: f32 = 477.0;
 /// Bajo esta altura el querubin ya no vuelve.
 const CUPID_LATCH: f32 = 400.0;
 const CUPID_GONE: f32 = 800.0;
+/// Duracion de `fiance_yay` y `fiance_ohno`.
+const YAY: f32 = 0.5833;
+const OH_NO: f32 = 1.0833;
+/// Segundos desde que cae el candelabro hasta que golpea (`Shake(10, 0.4)`).
+const IMPACT: f32 = 1.05;
 /// Cuadros del telon tras salir Sally, segun haya coche de recien casados o sacerdote.
 const CURTAIN: [f32; 2] = [419.0, 315.0];
+
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Act {
+    Walk,
+    Yay,
+    OhNo,
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -21,17 +34,23 @@ pub struct Church {
     pub cupid_y: [f32; 2],
     latched: [bool; 2],
     pub groom_x: f32,
-    leg_from: f32,
+    /// Extremo del que salio (bajo cero = camina a la derecha).
+    pub leg_from: f32,
     leg_t: f32,
-    /// Segundos que le quedan celebrando (no camina).
-    cheer: f32,
+    /// `Yay` al pegarle al jugador, `OhNo` al pegarle a Sally: mientras dura no camina.
+    pub act: Act,
+    pub act_t: f32,
+    /// Segundos desde que se hundio el primer querubin: tiembla el candelabro (-1 = ninguno).
+    pub warn_t: f32,
     /// Segundos desde que aplasto al novio (-1 = no ha caido).
     pub chandelier_t: f32,
     /// Segundos desde que los querubines se retiran (-1 = en su sitio).
     roll_t: f32,
     roll_from: [f32; 2],
-    /// Segundos que faltan para que abra el telon.
+    /// Segundos que faltan para que abra el telon (bajo cero = ya esta subiendo).
     pub curtain: f32,
+    /// Ya se pidio el telon: Sally salio de la iglesia.
+    pub moved: bool,
 }
 
 impl Church {
@@ -42,11 +61,14 @@ impl Church {
             groom_x: -247.0,
             leg_from: -247.0,
             leg_t: 0.0,
-            cheer: 0.0,
+            act: Act::Walk,
+            act_t: 0.0,
+            warn_t: -1.0,
             chandelier_t: -1.0,
             roll_t: -1.0,
             roll_from: [CUPID_REST; 2],
             curtain: 0.0,
+            moved: false,
         }
     }
 
@@ -57,7 +79,14 @@ impl Church {
     }
 
     pub fn close_curtain(&mut self, secret: bool) {
-        self.curtain = CURTAIN[usize::from(secret)] / 60.0;
+        (self.curtain, self.moved) = (CURTAIN[usize::from(secret)] / 60.0, true);
+    }
+
+    /// `Animator.Play`: repetir la que ya suena no la reinicia.
+    pub fn react(&mut self, act: Act) {
+        if self.act != act {
+            (self.act, self.act_t) = (act, 0.0);
+        }
     }
 
     pub fn curtain_open(&self) -> bool {
@@ -85,9 +114,15 @@ impl SallyState {
         let speed = self.props().cupid_speed;
         let ridden = self.rider.riding(2);
         let c = &mut self.church;
-        c.curtain = (c.curtain - dt).max(0.0);
+        if c.moved {
+            c.curtain = (c.curtain - dt).max(-9.0);
+        }
         if c.chandelier_t >= 0.0 {
+            let before = c.chandelier_t;
             c.chandelier_t += dt;
+            if before < IMPACT && c.chandelier_t >= IMPACT {
+                crate::vfx::trigger_shake(state, 10.0, 0.4);
+            }
         }
         if c.roll_t >= 0.0 {
             c.roll_t += dt;
@@ -115,9 +150,21 @@ impl SallyState {
         if self.secret {
             return;
         }
-        c.cheer = if state.hp < self.last_hp { 14.0 / 60.0 } else { (c.cheer - dt).max(0.0) };
+        if c.warn_t >= 0.0 {
+            c.warn_t += dt;
+        } else if c.latched.contains(&true) {
+            c.warn_t = 0.0;
+        }
+        c.act_t += dt;
+        let len = if c.act == Act::Yay { YAY } else { OH_NO };
+        if c.act != Act::Walk && c.act_t >= len {
+            c.act = Act::Walk;
+        }
+        if state.hp < self.last_hp {
+            c.react(Act::Yay);
+        }
         self.last_hp = state.hp;
-        if c.cheer <= 0.0 {
+        if c.act == Act::Walk {
             c.leg_t += dt;
             let to = if c.leg_from < 0.0 { 240.0 } else { -240.0 };
             let k = 0.5 - 0.5 * cosf(core::f32::consts::PI * (c.leg_t / 2.0).min(1.0));
@@ -145,13 +192,11 @@ pub fn platforms_before_player(state: &mut GameState) {
 }
 
 /// Parado sobre un querubin (abajo + salto lo atraviesa).
-#[allow(dead_code)]
 pub fn can_drop_through(state: &GameState) -> bool {
     let g = game_ref(state);
     g.rider.can_drop_through(state, 2, |i| g.church.surface(i, 0.0))
 }
 
-#[allow(dead_code)]
 pub fn drop_through(state: &mut GameState) {
     let mut g = *game(state);
     g.rider.drop_through(state, 2, FLOOR);

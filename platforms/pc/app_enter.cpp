@@ -259,7 +259,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         {
             game_init_sally(&app.state, s_seed);
             load_isle3_boss_audio(app.bank, LEVEL_SALLY);
-            SDL_SetWindowTitle(app.window, "Sally Stageplay (Isla 3 - cajas)");
+            SDL_SetWindowTitle(app.window, "Sally Stageplay");
         }
         else if (app.mode == MODE_MERMAID)
         {

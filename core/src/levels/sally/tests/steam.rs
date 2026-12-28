@@ -254,3 +254,49 @@ fn idle_body_box_follows_the_anim_curve() {
     near((ox, 53.0 + oy), (0.0, -107.42), 0.6);
     near((hw, hh), (40.0, 146.05), 0.6);
 }
+
+#[test]
+fn heart_waits_for_its_intro_like_the_trace() {
+    // `trace_sallystageplay_20261221_224711`: cuadros desde que sale -> (x, y)
+    let trace =
+        [(16, 146.07, 39.41), (24, 138.67, 42.73), (32, 118.68, 138.51), (40, 98.59, 174.99), (48, 78.51, 135.94)];
+    let mut s = start(DIFF_NORMAL, 3);
+    let g = game(&mut s);
+    let p = g.props();
+    shots::heart(&mut g.shots, (146.07, 39.41), 1.0, p);
+    let mut at = 0;
+    for (n, x, y) in trace {
+        while at < n {
+            game(&mut s).step_shots((-600.0, -200.0), DT);
+            at += 1;
+        }
+        let heart = pieces(&s, PieceKind::Heart)[0];
+        near((heart.x, heart.y), (x, y), 1.5);
+    }
+}
+
+#[test]
+fn the_puppet_husband_stays_until_the_finale() {
+    let mut s = start(DIFF_NORMAL, 5);
+    let g = game(&mut s);
+    (g.secret, g.angel.husband, g.angel.phase) = (true, true, 2);
+    g.angel.deity_hp = 5.0;
+    let p = g.props();
+    shots::meteor(&mut g.shots, 600.0, p);
+    g.target = Target::Husband;
+    apply_damage(&mut s, 8.0);
+    let g = game(&mut s);
+    assert!(g.angel.husband && g.angel.deity_hp <= 0.0);
+    // roto, queda la estrella; al empezar el final se va con lo demas
+    g.target = Target::Meteor(0);
+    apply_damage(&mut s, 900.0);
+    assert_eq!(pieces(&s, PieceKind::Star).len(), 1);
+    let g = game(&mut s);
+    (g.stage, g.life.phase) = (2, 3);
+    g.advance_stage();
+    assert!(!g.angel.husband);
+    for _ in 0..180 {
+        game(&mut s).step_shots((-600.0, -200.0), DT);
+    }
+    assert!(pieces(&s, PieceKind::Star).is_empty());
+}

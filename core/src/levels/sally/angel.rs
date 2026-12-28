@@ -27,9 +27,16 @@ pub struct Angel {
     pub husband: bool,
     pub husband_x: f32,
     pub deity_hp: f32,
-    husband_wait: f32,
+    /// Bajo cero el titere esta atacando.
+    pub husband_wait: f32,
     /// Ataque en curso: 0 reposo, `L`, `M` o `T`.
     pub attack: u8,
+    /// Segundos desde que empezo el ataque o, en reposo, desde que termino.
+    pub attack_t: f32,
+    /// Letrero del ataque que viene, cuanto ha bajado y lo que le falta para subir.
+    pub sign: u8,
+    pub sign_drop: f32,
+    sign_hold: f32,
     idle_t: f32,
     wait: f32,
     string: u8,
@@ -76,6 +83,10 @@ impl Angel {
             deity_hp: props.deity_hp,
             husband_wait: 0.0,
             attack: 0,
+            attack_t: 1.0,
+            sign: 0,
+            sign_drop: 0.0,
+            sign_hold: 0.0,
             idle_t: 0.0,
             wait: 0.0,
             string,
@@ -104,6 +115,13 @@ impl Angel {
         self.phase != OFF
     }
 
+    /// `sign_slide_cr`: baja 100 en 0.1 s, espera 1 s y sube igual.
+    fn step_sign(&mut self, dt: f32) {
+        let goal = if self.sign_hold > 0.0 { 100.0 } else { 0.0 };
+        self.sign_hold -= dt;
+        self.sign_drop += (goal - self.sign_drop).clamp(-1000.0 * dt, 1000.0 * dt);
+    }
+
     pub fn husband_boxes(&self) -> [Option<Part>; 3] {
         let at = |dx: f32, dy: f32, hw, hh| {
             self.husband.then(|| Part::boxed(HitRole::Both, self.husband_x + dx, HUSBAND.1 + dy, hw, hh))
@@ -127,10 +145,12 @@ impl SallyState {
             a.start(self.secret);
         }
         (a.phase, a.t, a.attack, a.rise_from, a.husband) = (FINALE, 0.0, 0, a.y, false);
+        a.sign_hold = 0.0;
     }
 
     pub(super) fn step_angel(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
         let p = self.props();
+        self.angel.step_sign(dt);
         match self.angel.phase {
             INTRO => {
                 let a = &mut self.angel;
@@ -144,6 +164,8 @@ impl SallyState {
                     // el primer ataque sale 284 cuadros despues de aparecer
                     a.wait = 284.0 / 60.0 - a.t;
                     a.idle_t = 0.0;
+                    // el primer letrero sale al llegar y aguanta hasta que se vuelve a pedir
+                    (a.sign, a.sign_hold) = (b'M', 2.1);
                     a.husband_wait = rand_range(&mut state.rng, p.deity_delay.0, p.deity_delay.1);
                 }
             }
@@ -175,8 +197,13 @@ impl SallyState {
     fn step_attack(&mut self, state: &mut GameState, player: (f32, f32), p: &Props, dt: f32) {
         let a = &mut self.angel;
         a.step -= dt;
+        a.attack_t += dt;
         match a.attack {
             0 => {
+                if a.attacked && a.wait >= 0.0 && a.wait < dt {
+                    let list = p.angel_attacks[a.string as usize];
+                    (a.sign, a.sign_hold) = (list[(a.letter as usize + 1) % list.len()], 1.1);
+                }
                 a.wait -= dt;
                 a.idle_t += dt;
                 // arranca en el limite del reposo (80 cuadros) una vez cumplida la pausa
@@ -187,6 +214,7 @@ impl SallyState {
                     a.letter = (a.letter + 1) % list.len() as u8;
                     a.attack = list[a.letter as usize];
                     a.step = 0.0;
+                    a.attack_t = 0.0;
                     match a.attack {
                         b'L' => a.bolts = p.bolt_counts[a.count_i as usize] - b'0',
                         b'M' => self.spawn_meteor(p),
@@ -227,7 +255,7 @@ impl SallyState {
 
     fn rest(&mut self, pause: f32) {
         let a = &mut self.angel;
-        (a.attack, a.wait, a.idle_t) = (0, pause, 0.0);
+        (a.attack, a.attack_t, a.wait, a.idle_t) = (0, 0.0, pause, 0.0);
     }
 
     fn spawn_meteor(&mut self, p: &Props) {

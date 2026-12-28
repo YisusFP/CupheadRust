@@ -11,6 +11,8 @@
 #include "pirate_art.h"
 #include "djimmi_atlas.h"
 #include "jpeg_loop.h"
+#include "sally_atlas.h"
+#include "sally_bg_atlas.h"
 #include "mouse_atlas.h"
 #include "mouse_bg_atlas.h"
 #include "qoi_streamer.h"
@@ -21,7 +23,7 @@
 namespace
 {
 QoiStream g_ps(24, true);
-QoiGroupAtlas g_blimp, g_flower, g_djimmi, g_bee, g_bee_bg, g_pirate, g_pirate_bg, g_mouse, g_mouse_bg, g_robot, g_robot_bg, g_circus, g_mountain;
+QoiGroupAtlas g_blimp, g_flower, g_djimmi, g_bee, g_bee_bg, g_pirate, g_pirate_bg, g_mouse, g_mouse_bg, g_robot, g_robot_bg, g_sally, g_sally_bg, g_circus, g_mountain;
 
 // Como qoi_step_atlas, y si el hilo esta libre empieza el primer grupo esperado que falte.
 void step_group_atlas(SDL_Renderer *r, QoiGroupAtlas &a, const bool *need, const bool *want)
@@ -366,6 +368,66 @@ void bee_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
     want[PlaneSet] = airplane && morph;
 
     step_group_atlas(r, g_bee, need, want);
+    qoi_stream_pump(g_ps, r);
+}
+
+void sally_assets_reset(Assets &as)
+{
+    if (g_ps.atlas == &g_sally || g_ps.atlas == &g_sally_bg)
+        qoi_stream_stop(g_ps);
+    g_sally = {as.isle2, sally_art::pages, sally_art::GROUPS, sally_art::group_first, sally_art::group_count,
+               sally_art::clip_group, int(sizeof(sally_art::clip_group)), "assets/sally_atlas_%d.qoi", {}};
+    g_sally_bg = {as.isle2_bg, sally_bg::pages, sally_bg::GROUPS, sally_bg::group_first, sally_bg::group_count,
+                  sally_bg::clip_group, int(sizeof(sally_bg::clip_group)), "assets/sally_bg_atlas_%d.qoi", {}};
+}
+
+void sally_assets_initial(SDL_Renderer *r, Assets &as)
+{
+    sally_assets_reset(as);
+    for (int group : {int(sally_bg::Frame), int(sally_bg::Curtain), int(sally_bg::Church), int(sally_bg::Props)})
+        qoi_load_group_sync(g_ps, r, g_sally_bg, group);
+    qoi_load_group_sync(g_ps, r, g_sally, sally_art::Common);
+    qoi_load_group_sync(g_ps, r, g_sally, sally_art::Church);
+}
+
+void sally_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
+{
+    SallyView v;
+    if (state.level_id != LEVEL_SALLY || !sally_view(&state, &v))
+        return;
+    g_sally.pages = as.isle2;
+    g_sally_bg.pages = as.isle2_bg;
+
+    bool need_art[sally_art::GROUPS] = {}, want_art[sally_art::GROUPS] = {};
+    bool need_bg[sally_bg::GROUPS] = {}, want_bg[sally_bg::GROUPS] = {};
+    const int home_art = sally_art::House, home_bg = v.secret ? sally_bg::Nunnery : sally_bg::House;
+    need_art[sally_art::Common] = true;
+    need_bg[sally_bg::Frame] = need_bg[sally_bg::Curtain] = need_bg[sally_bg::Props] = true;
+    if (v.stage == 0)
+    {
+        need_art[sally_art::Church] = need_bg[sally_bg::Church] = true;
+        // la ruta (casa o convento) no se sabe hasta que cae o no el candelabro
+        want_art[home_art] = true;
+        want_bg[home_bg] = v.secret || v.hp < v.max_hp * .85f;
+    }
+    else if (v.stage == 1)
+    {
+        const bool leaving = !v.moved || v.curtain > 0.f;
+        need_art[sally_art::Church] = need_bg[sally_bg::Church] = leaving;
+        need_art[home_art] = need_bg[home_bg] = true;
+        want_art[sally_art::Angel] = true;
+        want_bg[sally_bg::Purgatory] = v.curtain <= 0.f;
+    }
+    else
+    {
+        need_art[sally_art::Angel] = true;
+        need_art[home_art] = need_bg[home_bg] = v.stage == 2 && v.stage_t < 4.6f;
+        need_bg[sally_bg::Purgatory] = v.stage == 2 || v.stage_t < 2.6f;
+        need_bg[sally_bg::Finale] = need_art[sally_art::Bows] = v.stage == 3;
+        want_bg[sally_bg::Finale] = want_art[sally_art::Bows] = v.stage == 2;
+    }
+    step_group_atlas(r, g_sally_bg, need_bg, want_bg);
+    step_group_atlas(r, g_sally, need_art, want_art);
     qoi_stream_pump(g_ps, r);
 }
 

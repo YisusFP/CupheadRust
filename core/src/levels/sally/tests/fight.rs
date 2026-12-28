@@ -151,3 +151,39 @@ fn a_shot_window_dies_without_hurting_the_boss() {
     assert!(pieces(&s, PieceKind::Window)[0].warning);
     assert_eq!(view(&s).hp, hp);
 }
+
+#[test]
+fn a_mouse_breaks_on_the_player() {
+    let mut s = start(DIFF_NORMAL, 9);
+    let (x, y) = (s.x, s.y);
+    let g = game(&mut s);
+    let p = g.props();
+    shots::mouse(&mut g.shots, (x, y + 40.0), 1.0, p);
+    assert!(super::super::hits_player(&mut s, x, y + 57.0, 25.0, 52.0));
+    assert!(pieces(&s, PieceKind::Mouse).is_empty());
+    assert_eq!((pieces(&s, PieceKind::Burst).len(), pieces(&s, PieceKind::Debris).len()), (1, 3));
+    for _ in 0..90 {
+        game(&mut s).step_shots((x, y), DT);
+    }
+    assert!(pieces(&s, PieceKind::Burst).is_empty() && pieces(&s, PieceKind::Debris).is_empty());
+}
+
+#[test]
+fn the_groom_stops_walking_while_sally_is_hit() {
+    // `OnDamageTaken` toca `OhNo` (1.08 s) y `husband_move_cr` espera a que acabe
+    let mut s = start(DIFF_NORMAL, 9);
+    for _ in 0..30 {
+        frame(&mut s);
+    }
+    game(&mut s).target = Target::Sally;
+    apply_damage(&mut s, 4.0);
+    let at = view(&s).groom_x;
+    for _ in 0..60 {
+        frame(&mut s);
+    }
+    assert!(view(&s).groom == 4 && view(&s).groom_x == at);
+    for _ in 0..10 {
+        frame(&mut s);
+    }
+    assert!(view(&s).groom_x != at);
+}

@@ -198,6 +198,17 @@ def build_mouse(source, out):
     build_ima(source, out, 19, "mouse", rows, [names.index("CanDashLoop")])
 
 
+def build_sally(source, out):
+    """Sally Stageplay: the sounds of platforms/pc/sally_audio.h, in the order of its own list."""
+    if not (source / "audio/sfx_sally_0.wav").is_file():
+        return
+    _, names, groups = isle3_table(source, "sally")
+    code = (source.parent / "platforms/pc/sally_audio.h").read_text(encoding="utf8")
+    heard = re.findall(r"\bX\((\w+)\)", code.split("#define SALLY_SOUNDS(X)")[1].split("enum Sound")[0])
+    loops = [heard.index(name) for name in re.findall(r"out\.loop\((\w+),", code)]
+    build_ima(source, out, 21, "sally", [groups[names.index(name)][0] for name in heard], loops)
+
+
 def build_pirate(source, out):
     """Captain Brineybeard: the first take of each sound that platforms/pc/pirate_audio.h plays, in IMA ADPCM."""
     wav = source / "audio"
@@ -273,6 +284,7 @@ def build_banks(source, out):
     build_bee(source, out)
     build_pirate(source, out)
     build_mouse(source, out)
+    build_sally(source, out)
     build_run_gun(source, out, 24, "circus", "csf")
     build_run_gun(source, out, 26, "mountain", "mtsf")
     pc = source.parent / "shared"

@@ -19,6 +19,7 @@
 #include "mermaid_voices.h"
 #include "../pc/robot_audio.h"
 #include "robot_voices.h"
+#include "../pc/sally_audio.h"
 #include <cstdlib>
 #include <cstdio>
 
@@ -35,6 +36,7 @@ grim_audio::Heard dragon;
 bee_audio::Heard hive;
 pirate_audio::Heard captain;
 mouse_audio::Heard can_rat;
+sally_audio::Heard actress;
 
 void play(AudioEngine& a,int i,bool repeat=false) {
     audio_play_sfx_unlocked(&a,&samples[i],volume[i],repeat);
@@ -155,6 +157,7 @@ void reset_fight_audio() {
     hive={};
     captain={};
     can_rat={};
+    actress={};
     siren={};
 }
 
@@ -186,7 +189,7 @@ bool open_fight_audio(uint8_t level) {
     snprintf(path,sizeof path,"assets/audio/fight%d.bin",level);
     FILE* f=fopen(path,"rb");
     if(!f) { io_report("audio_jefe_abrir",path,errno); return false; }
-    const bool ima=plane_boss(level) || level==LEVEL_BEE || level==LEVEL_PIRATE || level==LEVEL_MOUSE || level==LEVEL_CIRCUS || level==LEVEL_MOUNTAIN;
+    const bool ima=plane_boss(level) || level==LEVEL_BEE || level==LEVEL_PIRATE || level==LEVEL_MOUSE || level==LEVEL_SALLY || level==LEVEL_CIRCUS || level==LEVEL_MOUNTAIN;
     const int count=plane_boss(level)?most:64;
     Entry table[most]={};
     bool ok=fread(table,sizeof(Entry)*count,1,f)==1;
@@ -356,6 +359,13 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
     }
     case LEVEL_MOUSE: {
         const auto cues=can_rat.tick(state);
+        events=cues.play;
+        next=cues.loops;
+        cut=cues.stop;
+        break;
+    }
+    case LEVEL_SALLY: {
+        const auto cues=actress.tick(state);
         events=cues.play;
         next=cues.loops;
         cut=cues.stop;

@@ -10,6 +10,7 @@
 #include "render_pirate_card.h"
 #include "render_mouse_card.h"
 #include "rg_death_cards.h"
+#include "render_sally_card.h" 
 #include "lang.h"
 #include "render.h"
 #include "render_anim.h"
@@ -839,13 +840,7 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
     else if (state.level_id == LEVEL_ROBOT)
         break_count = robot_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_SALLY)
-    {
-        q1 = "\"What a tragic ending\"";
-        q2 = "\"for a little teacup!\"";
-        breaks[0] = 0.25f; breaks[1] = 0.55f;
-        if (state.difficulty != 0) { breaks[2] = 0.80f; break_count = 3; }
-        else                       { break_count = 2; }
-    }
+        break_count = sally_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_MERMAID)
         break_count = mermaid_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_TRAIN)

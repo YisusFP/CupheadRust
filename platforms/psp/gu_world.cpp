@@ -316,10 +316,11 @@ bool queue_page(Sprite sprite,bool asyncOpen);
 #include "wally_stage.h"
 #include "mouse_stage.h"
 #include "robot_stage.h"
+#include "sally_stage.h"
 #include "circus_stage.h"
 #include "mountain_stage.h"
 // Lo que un nivel deja abierto o en memoria de particion (cache_reset).
-void close_loop_film(){dunes.close();wally_stage.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();circus_stage.close();mountain_stage.close();}
+void close_loop_film(){dunes.close();wally_stage.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();sally_stage.close();circus_stage.close();mountain_stage.close();}
 void warm_cards(bool);
 void advance_cards(const GameState&);
 #ifdef CUPHEAD_LIVE
@@ -387,6 +388,7 @@ static void warm_opening(unsigned id){
     case LEVEL_MOUSE:mouse_stage_psp.opening(upcoming);break;
     case LEVEL_MERMAID:mermaid_stage.opening(upcoming);break;
     case LEVEL_ROBOT:robot_stage.opening(upcoming);break;
+    case LEVEL_SALLY:sally_stage.opening(upcoming);break;
     case LEVEL_CIRCUS:circus_stage.opening(upcoming);break;
     case LEVEL_MOUNTAIN:mountain_stage.opening(upcoming);break;
     }
@@ -515,6 +517,7 @@ void gu_level(uint8_t id) {
     case LEVEL_MOUSE:mouse_stage_psp.load();break;
     case LEVEL_MERMAID:mermaid_stage.load();break;
     case LEVEL_ROBOT:robot_stage.load();break;
+    case LEVEL_SALLY:sally_stage.load();break;
     case LEVEL_CIRCUS:circus_stage.load();break;
     case LEVEL_MOUNTAIN:mountain_stage.load();break;
     case LEVEL_FOREST:
@@ -847,6 +850,7 @@ void gu_draw(const GameState& state) {
     case LEVEL_MOUSE: if(mouse_art::frames)draw_mouse_world(r,state,art); break;
     case LEVEL_MERMAID: if(mermaid_art::frames)draw_mermaid_world(r,state,art); break;
     case LEVEL_ROBOT: if(robot_art::frames)draw_robot_world(r,state,art); break;
+    case LEVEL_SALLY: if(sally_art::frames)draw_sally_world(r,state,art); break;
     case LEVEL_CIRCUS: if(circus_art::sprites)draw_circus_world(r,state,art); break;
     case LEVEL_MOUNTAIN: if(mountain_art::sprites)draw_mountain_world(r,state,art); break;
     default: draw_veggies_world(r,state,art); break;
@@ -871,6 +875,7 @@ void gu_draw(const GameState& state) {
     if(state.level_id==LEVEL_MOUSE)mouse_stage_psp.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_MERMAID)mermaid_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_ROBOT)robot_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_SALLY)sally_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_CIRCUS)circus_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_MOUNTAIN)mountain_stage.anticipate(state,spend_prediction());
     if(state.hp>0 && !state.level_won){
