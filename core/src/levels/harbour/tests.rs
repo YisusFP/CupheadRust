@@ -1,8 +1,8 @@
 //! Pruebas de Perilous Piers con los valores medidos en las trazas de Steam platforming_level_3_1 (234421, 234501, 234637
 //! y 234727). No abren archivos: cada numero cita la traza y la fila de donde salio.
 use super::enemies::data::*;
-use super::enemies::{SFX_OCTOPUS_SHOOT, barnacle, lobster_anim, rides, shots, swimmers::*};
-use super::game::{ForestGame, game, game_ref, player_center};
+use super::enemies::{SFX_LOBSTER_BLAST, SFX_OCTOPUS_SHOOT, barnacle, lobster_anim, rides, shots, swimmers::*};
+use super::game::{EXIT_DONE, EXIT_WALKING, ForestGame, game, game_ref, player_center};
 use super::*;
 
 const DT: f32 = 1.0 / 60.0;
@@ -273,6 +273,7 @@ fn iceberg_tucks_the_octopus_and_shots_speed_it_up() {
     assert!(parry_gem(&mut s));
     let y0 = OCTOPUS.1;
     let (mut low, mut fast) = (y0, 0.0f32);
+    let mut struck = 0;
     for _ in 0..700 {
         quiet(game(&mut s));
         let en = &mut game(&mut s).en;
@@ -284,7 +285,11 @@ fn iceberg_tucks_the_octopus_and_shots_speed_it_up() {
         step(&mut s, &idle());
         low = low.min(enemies_ref(&s).octopus.y);
         fast = fast.max(game_ref(&s).cam.auto_mult);
+        let mut v = unsafe { core::mem::zeroed::<view::HarbourView>() };
+        view::harbour_view(&*s, &mut v);
+        struck += (v.ride & view::RIDE_STRUCK != 0) as u32;
     }
+    assert!(struck > 0);
     let g = game_ref(&s);
     assert!(g.en.icebergs & 1 != 0);
     assert!(low < y0 - 480.0 && g.en.octopus.tuck == 0, "{low}");
@@ -326,13 +331,16 @@ fn lobster_crosses_warns_and_returns() {
     assert!(!game(&mut s).en.lobster.damage(79.0).0);
     assert!(game(&mut s).en.lobster.damage(4.0).0);
     let mut away = 0;
+    let mut blasts = 0;
     while enemies_ref(&s).lobster.hp < 80.0 {
         away += 1;
         s.y = -500.0;
         s.y_norm = 0.0;
         step(&mut s, &idle());
+        blasts += (enemies_ref(&s).sfx & SFX_LOBSTER_BLAST != 0) as u32;
         assert!(away < 600);
     }
+    assert!((3..=5).contains(&blasts), "una explosion cada 0.3 s: {blasts}");
     assert!((448..=456).contains(&away), "{away}");
 }
 
@@ -382,15 +390,15 @@ fn coins_exit_and_level_end() {
     set_saved_coins(&mut s, 0b10);
     place(&mut s, 4325.0, 180.0);
     step(&mut s, &idle());
-    assert_eq!(coins(&s), (0b11, 1));
+    assert_eq!((game_ref(&s).coins, game_ref(&s).coin_events), (0b11, 1));
     assert_eq!(exit_elapsed(&s), -1.0);
     place(&mut s, 30050.0, -1180.0);
     let mut frames = 0;
-    while exit_state(&s) != EXIT_DONE {
+    while game_ref(&s).exit_state != EXIT_DONE {
         step(&mut s, &walk(1));
         frames += 1;
         assert!(frames < 200, "x {}", s.x);
-        if exit_state(&s) == EXIT_WALKING {
+        if game_ref(&s).exit_state == EXIT_WALKING {
             // 234727 fila 5652: OnLevelEnd mata a todos
             let en = enemies_ref(&s);
             assert!(en.level_ended && en.barnacles.iter().all(|b| !b.alive) && en.crabs.iter().all(|c| !c.alive));

@@ -2378,3 +2378,33 @@ El historial anterior está en `git log` (casi todo a nombre de Yisus o JesusAlo
 - Estado: commit en `feat/train`, sin integrar en `main`.
 - Pendiente: audio del nivel; revisión de Yisus jugándolo; al integrar con las otras ramas de Isla 3 habrá choques sencillos en `platforms/pc/{assets,phase_assets}.cpp` y `isle2_mode.h` (cada una agrega sus líneas en el mismo sitio).
 
+
+## 2026-12-23 11:25 · Claude · Cartel BRAVO! corregido en los assets
+- Qué: `assets/rg_ui_atlas_16.png` del proyecto principal reemplazada, con permiso de Yisus. Cambian solo los cuadros `level_bravo_0022`, `0023` y `0024`: sin restos del sprite vecino y el 23 al derecho.
+- Por qué: pendiente de la entrada anterior; sale de la corrección de `tools/pack_isle1_extras.py`.
+- Archivos: `assets/rg_ui_atlas_16.png` (ignorada por git); la anterior quedó en `assets/rg_ui_atlas_16.png.bak`.
+- Decisiones: mismos rectángulos, así que `shared/rg_ui_atlas.h` no cambia y no hay que recompilar en PC.
+- Descartado: nada.
+- Verificado: fuera de esos tres cuadros la página es idéntica pixel a pixel.
+- Estado: aplicado en los assets.
+- Pendiente: PSP usa `rg_ui_atlas_16.gu`, que hay que regenerar para que tome el cambio.
+
+## 2026-12-23 02:40 · Claude · Perilous Piers: segunda pasada contra los sprites de las trazas
+- Qué: los efectos y capas de Animator se congelan con el parry; las balas del percebe giran en un sentido u otro al azar; la langosta reaparece sin reiniciar su Idle; explosiones, burbujas y trozos se interpolan en pantallas de más de 60 Hz. En `pack_isle1_extras.py`, el cartel BRAVO! ya no arrastra pedazos del sprite vecino ni espejea el cuadro 23.
+- Por qué: los `_av.jsonl` de las trazas 3_1 traen por cuadro el sprite, la capa, el volteo y la caja de cada objeto. `HarbourPlatformingLevelBarnacleShot.cs` (parámetro `Speed`: signo al azar por 0.9-1.1); `Animator.Play` no reinicia el estado que ya suena; `settingsRaw` 69 = guardado volteado en el atlas de Unity.
+- Archivos: `shared/harbour_fx.{h,cpp}`, `shared/render_harbour_actors.cpp`, `core/src/levels/harbour/enemies/lobster.rs`, `tools/pack_isle1_extras.py`, `platforms/pc/phase_assets.cpp` (comentario).
+- Decisiones: el congelado se detecta con `HarbourView.clock`, que el núcleo no avanza en el hitstop. La máscara del cartel usa las posiciones de la malla, porque a los sprites volteados les faltan las uv en el export.
+- Descartado: nada.
+- Verificado: dibujo contra las 4 trazas, objeto por objeto: capa, escala y volteo iguales en todas las familias que aparecen en ambos lados; tentáculos, salpicaduras y langosta pasan de desfases de hasta 15 cuadros de clip a 0-3. La física da el mismo resultado que antes. Pruebas de harbour 19/19 y suite completa con los mismos 7 fallos por trazas ausentes; AddressSanitizer y UBSan sin errores.
+- Estado: commit en `feat/harbour`, sin integrar en `main`.
+- Pendiente: la página `assets/rg_ui_atlas_16.png` corregida (3 cuadros, misma cabecera) la comparten todos los Run & Gun: se reemplaza cuando Yisus lo apruebe. Las trazas no registran el decorado con parallax ni el agua, así que eso sigue revisado solo a ojo. Lo demás, igual que en la entrada anterior.
+
+## 2026-12-23 02:10 · Claude · Perilous Piers: parte visual y pulida del código
+- Qué: el nivel se dibuja entero con los sprites de Steam (decorado con parallax, agua, enemigos, pulpo, icebergs, monedas, explosiones, carteles de inicio y final, tarjeta de muerte con su retrato). Antes solo se veían cajas. En el núcleo, limpieza de código sin uso y la vista que necesita el dibujo.
+- Por qué: `scene_level_platforming_3_1F.unity`, sus prefabs y `.anim`; `HarbourPlatformingLevel*.cs`, `PlatformingLevelParallax.cs`, `LevelBossDeathExploder.cs` (la langosta explota cada 0.3 s y sacude la cámara).
+- Archivos: `shared/{render_harbour,render_harbour_actors,harbour_fx}.cpp`, `shared/{render_harbour,harbour_fx,harbour_atlas}.h`, `tools/pack_harbour_atlas.py`, `core/src/levels/harbour/`, `platforms/pc/{phase_assets,assets,app_enter,scene_level,debug_draw,audio_dispatch}.cpp`, `shared/{render_end,render_ui,render_rg_box}.cpp`, `shared/ffi_core.h`.
+- Decisiones: 63 páginas QOI (159 MB en disco, ignoradas por git) repartidas por tramo de cámara; en memoria hay de 24 a 49 a la vez. El estado solo visual vive en C++ para no engordar `GameState`. F1 sigue mostrando los colliders.
+- Descartado: tres tramos simétricos: juntaban unas 60 páginas en memoria cerca de cámara x 18016; con tramos propios para la langosta y el pulpo el máximo medido es 49. Los trozos de la almeja al morir no se dibujan: se destruyen antes de entrar en pantalla.
+- Verificado: pruebas de harbour 19/19; suite completa 950 pasan y 7 fallan, las mismas de antes por trazas que no están en este worktree (devil_gm, frogs_gm x2, slime_gate x4); clippy sin avisos propios; las 4 trazas de Steam 3_1 (234421, 234501, 234637, 234727) dan el mismo resultado que antes del cambio; recorrido del nivel con SDL por software, AddressSanitizer y UBSan sin errores.
+- Estado: commit en `feat/harbour`, sin integrar en `main`.
+- Pendiente: compilar con `build_pc.bat` y jugarlo en Windows (cambió `HarbourView`: un .exe viejo no sirve con este núcleo). Sin música ni sonidos: los bits `sfx` ya salen del núcleo. PSP y Android no lo dibujan. No se comparó cuadro a cuadro con video de Steam.

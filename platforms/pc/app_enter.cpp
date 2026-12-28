@@ -293,7 +293,8 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         else if (app.mode == MODE_HARBOUR)
         {
             game_init_harbour(&app.state, s_seed);
-            SDL_SetWindowTitle(app.window, "Perilous Piers (3_1 - cajas)");
+            harbour_fx_reset();
+            SDL_SetWindowTitle(app.window, "Perilous Piers");
         }
         else if (app.mode == MODE_CUSTOM)
         {

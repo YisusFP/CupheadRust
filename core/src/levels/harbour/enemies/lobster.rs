@@ -25,6 +25,8 @@ const ATTACK_PAD: f32 = -250.0;
 const HIDDEN_Y: f32 = -5000.0;
 const EMERGE_TIME: f32 = 0.6;
 const EXPLODE_TIME: f32 = 1.0;
+/// LevelBossDeathExploder.STEADY_DELAY: una explosion (y su temblor) cada 0.3 s mientras dura EXPLODE_TIME.
+const BLAST_DELAY: f32 = 0.3;
 const SINK_TIME: f32 = 1.5;
 /// Escala en mundo tras `localScale = (+-1, 1, 1)` (padre "Lobster" 0.97).
 const SCALE: f32 = 0.97;
@@ -51,6 +53,7 @@ const A_FIRE: u8 = 4;
 pub const EV_EMERGE: u8 = 1;
 pub const EV_SINK: u8 = 2;
 pub const EV_ATTACK: u8 = 4;
+pub const EV_BLAST: u8 = 8;
 
 #[derive(Clone, Copy)]
 pub struct Lobster {
@@ -69,6 +72,7 @@ pub struct Lobster {
     t: f32,
     wait: Wait,
     atk_wait: Wait,
+    blast: Wait,
     pub anim: MiniAnimator,
 }
 
@@ -88,6 +92,7 @@ pub fn init() -> Lobster {
         t: 0.0,
         wait: Wait::default(),
         atk_wait: Wait::default(),
+        blast: Wait::default(),
         anim: MiniAnimator::new(&TABLE, false),
     }
 }
@@ -128,6 +133,7 @@ impl Lobster {
         }
         if dead {
             self.wait = Wait::start(EXPLODE_TIME, dt);
+            self.blast = Wait::start(0.0, dt);
             self.st = M_EXPLODE;
         } else {
             self.start_sink();
@@ -164,7 +170,10 @@ impl Lobster {
             self.st = M_EMERGE;
             return self.emerge(dt) | EV_EMERGE;
         }
-        self.anim.play(S_IDLE);
+        // Animator.Play no reinicia el estado que ya suena (Steam 234501 f2766-2772: sigue la misma vuelta de Idle)
+        if self.anim.state != S_IDLE {
+            self.anim.play(S_IDLE);
+        }
         self.popped = true;
         self.st = M_CROSS;
         self.cross(cam, dt)
@@ -264,9 +273,15 @@ impl Lobster {
             }
             M_LEAVE => self.leave(cam, dt),
             M_HIDDEN if self.wait.poll(dt) => self.head(cam, dt),
-            M_EXPLODE if self.wait.poll(dt) => {
-                self.start_sink();
-                0
+            M_EXPLODE => {
+                let blast = self.blast.poll(dt);
+                if blast {
+                    self.blast = Wait::start(BLAST_DELAY, dt);
+                }
+                if self.wait.poll(dt) {
+                    self.start_sink();
+                }
+                if blast { EV_BLAST } else { 0 }
             }
             M_SINK => {
                 if self.t < SINK_TIME {

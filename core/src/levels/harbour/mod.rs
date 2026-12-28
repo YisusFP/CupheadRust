@@ -2,6 +2,7 @@
 //! Reutiliza el motor de Forest Follies (`levels/forest/{game,geom,motor,movers}`) con su propia escena. Propio del
 //! puerto: la camara (camera.rs: CupheadLevelCamera con autoscroll y OffsetCamera, que usa el pulpo), las plataformas
 //! que llevan los objetos (tentaculos, cangrejos, cabeza del pulpo) y los enemigos (enemies/).
+// Los modulos compartidos del bosque traen ayudas que este nivel no usa.
 #![allow(dead_code, unused_imports)]
 mod camera;
 pub mod enemies;
@@ -24,12 +25,11 @@ pub mod view;
 #[cfg(test)]
 use crate::game_init_harbour as init_projectile_test;
 
-pub use self::game::{EXIT_DONE, EXIT_WALKING, camera_pos, death_progress, exit_elapsed};
+pub use self::game::{camera_pos, death_progress, exit_elapsed};
 pub use self::motor::after_player;
 pub use self::scene_gen::{LEVEL_LEFT, LEVEL_RIGHT};
 use crate::types::*;
 
-pub const LEVEL_ID: u8 = LEVEL_HARBOUR;
 pub const X_BOUNDS: (f32, f32) = (LEVEL_LEFT + 25.0, LEVEL_RIGHT - 25.0);
 
 pub fn init(state: &mut GameState) {
@@ -65,10 +65,6 @@ pub fn before_player(state: &mut GameState, input: &InputState, dt: f32) -> Inpu
     motor::before_player(state, input, dt)
 }
 
-pub fn exit_state(state: &GameState) -> u8 {
-    game::game_ref(state).exit_state
-}
-
 /// LevelCoin.Awake: las monedas ya guardadas (PlayerData.GetCoinCollected) no aparecen. Solo despues del init.
 pub fn set_saved_coins(state: &mut GameState, bits: u8) {
     game::game(state).coins = bits;
@@ -78,11 +74,6 @@ pub fn set_saved_coins(state: &mut GameState, bits: u8) {
 /// Die() sin pasar por OnDamageTaken.
 pub fn is_pacifist(state: &GameState) -> bool {
     game::game_ref(state).pacifist_run
-}
-
-pub fn coins(state: &GameState) -> (u8, u8) {
-    let g = game::game_ref(state);
-    (g.coins, g.coin_events)
 }
 
 pub fn camera_target(state: &GameState) -> f32 {
@@ -125,6 +116,7 @@ pub fn parent_scale(state: &GameState) -> (f32, f32) {
     (g.sx_world, sy)
 }
 
+#[cfg(test)]
 pub fn enemies_ref(state: &GameState) -> &enemies::Enemies {
     &game::game_ref(state).en
 }

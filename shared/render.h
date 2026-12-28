@@ -85,7 +85,11 @@ void draw_funhouse_world(SDL_Renderer *r, const GameState &state, const Assets &
 void draw_mountain_world(SDL_Renderer *r, const GameState &state, const Assets &assets); // render_mountain.cpp; mountain_fx.cpp lleva su estado visual
 void mountain_fx_reset();
 void draw_mountain_mugshot(SDL_Renderer *r, const Assets &assets, float x, float y, float scale, double angle); // en pantalla
+// Perilous Piers (render_harbour.cpp, render_harbour_actors.cpp); harbour_fx.cpp lleva su estado visual.
 void draw_harbour_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
+void harbour_fx_tick(const GameState &state); // una vez por tick
+void harbour_fx_reset();
+void draw_harbour_mugshot(SDL_Renderer *r, const Assets &assets, float x, float y, float scale, double angle); // en pantalla
 void dice_gate_tick_audio(AudioEngine &audio, const GameState &state, float sfx_vol);
 void draw_forest_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 #ifdef CUPHEAD_PSP_OPT

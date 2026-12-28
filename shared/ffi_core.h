@@ -2539,19 +2539,41 @@ struct MountainEnemyView
 static_assert(sizeof(MountainEnemyView) == 8 + 40 * MOUNTAIN_EN_MAX, "FFI MountainEnemyView size mismatch");
 
 // --- Perilous Piers (core/src/levels/harbour/view.rs) ---
-constexpr size_t HARBOUR_MOVERS = 8;
 constexpr size_t HARBOUR_SAG = 4;
 constexpr size_t HARBOUR_EN_MAX = 80;
+// ForestEnemySprite.kind (HK_*) y lo que lleva `anim` en cada uno; sin nota, el estado del Animator.
+enum HarbourKind : uint8_t
+{
+    HARBOUR_BARNACLE,
+    HARBOUR_URCHIN,   // estado + 16 si es de tipo B
+    HARBOUR_CRAB,
+    HARBOUR_FISH,     // letra A..D + 16 si Is1
+    HARBOUR_KRILL,    // letra A..D + 16 * animacion (0 lenta, 1 rapida)
+    HARBOUR_STAR,     // letra A..D
+    HARBOUR_LOBSTER,
+    HARBOUR_CLAM,
+    HARBOUR_OCTOPUS,  // estado + HARBOUR_OCTOPUS_*
+    HARBOUR_TENTACLE, // tipo A..C
+    HARBOUR_BUOY,
+    HARBOUR_ICEBERG,  // dibujo 1..3 (desde 0)
+    HARBOUR_SHOT,     // 0 percebe, 1 almeja, 2 langosta
+    HARBOUR_OCTO_SHOT,
+    HARBOUR_KINDS
+};
+constexpr uint8_t HARBOUR_OCTOPUS_GEM = 16, HARBOUR_OCTOPUS_HIT = 32, HARBOUR_OCTOPUS_RIDE = 64, HARBOUR_OCTOPUS_END = 128;
+constexpr uint8_t HARBOUR_RIDE_ON = 1, HARBOUR_RIDE_STRUCK = 2;    // HarbourView.ride
+constexpr uint32_t HARBOUR_SFX_LOBSTER_BLAST = 1u << 17;           // HarbourEnemyView.sfx
 struct HarbourView
 {
     float cam_x, cam_y;
-    float mover_x[HARBOUR_MOVERS];
-    float mover_y[HARBOUR_MOVERS];
-    float sag[HARBOUR_SAG];
-    float down_y;
+    float sag[HARBOUR_SAG]; // hundimiento de las cajas de x 13406, 14941, 3443 y 10893
+    float down_y;           // suelo bajo el jugador (sombra)
+    float clock;            // tiempo de juego sin pausas (agua, boyas, monedas...)
+    float ride_speed;       // animator.speed del pulpo en "Idle"
     uint8_t coins, coin_events, exit_state, coin_count;
+    uint8_t ride, pad[3];
 };
-static_assert(sizeof(HarbourView) == 96, "FFI HarbourView size mismatch");
+static_assert(sizeof(HarbourView) == 44, "FFI HarbourView size mismatch");
 struct HarbourEnemyView
 {
     uint32_t count, sfx;

@@ -8,7 +8,9 @@ import re
 import subprocess
 import tempfile
 import UnityPy
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw
+
+from unity_extract import parse_sprite_asset
 
 ASSETS_IN = r"G:\Codex_Projects\2026-10-05\que\work\cuphead-unity-pruebas\Assets"
 AB_DIR = os.path.join(ASSETS_IN, "StreamingAssets", "AssetBundles")
@@ -165,6 +167,36 @@ def load_tex_cache():
 
 _SRC_IMG_CACHE = {}
 
+def undo_atlas_flip(crop, txt):
+    """SpritePackingRotation (bits 2-5 de settingsRaw): Unity puede guardar el sprite volteado en su atlas."""
+    raw = re.search(r"settingsRaw:\s*(\d+)", txt)
+    turn = (int(raw.group(1)) >> 2) & 15 if raw else 0
+    if turn > 3:
+        raise ValueError("Sprite girado 90 grados en el atlas: sin soporte")
+    if turn in (1, 3):
+        crop = crop.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    if turn in (2, 3):
+        crop = crop.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    return crop
+
+
+def mask_to_mesh(crop, asset_path, txt, left, bottom):
+    """Borra lo que queda fuera de la malla del sprite: en los atlas apretados el rectangulo pisa a los vecinos.
+
+    `left` y `bottom`: esquina del recorte respecto al pivote, en pixeles. Usa las posiciones y no las uv, que faltan en
+    los sprites volteados del export.
+    """
+    info = parse_sprite_asset(asset_path)
+    ppu = float(re.search(r"m_PixelsToUnits:\s*([\d.]+)", txt).group(1))
+    pts = [(v[0] * ppu - left, crop.height - (v[1] * ppu - bottom)) for v in info["verts"]]
+    mask = Image.new("L", crop.size)
+    draw = ImageDraw.Draw(mask)
+    for t in range(0, len(info["indices"]), 3):
+        draw.polygon([pts[i] for i in info["indices"][t:t + 3]], fill=255)
+    crop.putalpha(ImageChops.multiply(crop.getchannel("A"), mask))
+    return crop
+
+
 def load_standalone_sprite(asset_name, tex_by_guid):
     """Carga un Sprite/*.asset desde Texture2D/*.png convirtiendo rect Unity bottom-up."""
     p = os.path.join(ASSETS_IN, "Sprite", asset_name + ".asset")
@@ -194,7 +226,8 @@ def load_standalone_sprite(asset_name, tex_by_guid):
     toy = float(tro.group(2)) if tro else 0.0
     px, py = (float(pm.group(1)), float(pm.group(2))) if pm else (0.5, 0.5)
     y0 = src.height - (ry + rh)
-    crop = src.crop((rx, y0, rx + rw, y0 + rh))
+    crop = undo_atlas_flip(src.crop((rx, y0, rx + rw, y0 + rh)), txt)
+    crop = mask_to_mesh(crop, p, txt, tox - px * mw, toy - py * mh)
     ox = tox - px * mw
     oy = py * mh - (toy + rh)
     crop, ox, oy = trim_and_offset(crop, ox, oy)

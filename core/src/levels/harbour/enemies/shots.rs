@@ -47,6 +47,15 @@ pub fn spawn(list: &mut [Shot; SHOTS], kind: u8, pos: (f32, f32), rot: f32, spee
     }
 }
 
+/// Escala del transform: Lobster_Projectile 1.2; la perla crece de 0.25 a 1 en 0.2083 s (_projectile_start).
+pub fn scale(s: &Shot) -> f32 {
+    match s.kind {
+        SHOT_LOBSTER => 1.2,
+        SHOT_CLAM => super::curves::eval(&[(0.0, 0.25, 0.0, 0.0), (0.208_333_33, 1.0, 0.0, 0.0)], s.life),
+        _ => 1.0,
+    }
+}
+
 /// CircleCollider2D / BoxCollider2D de cada prefab.
 pub fn shape(s: &Shot) -> Shape {
     let r = s.rot.to_radians();
@@ -60,15 +69,15 @@ pub fn shape(s: &Shot) -> Shape {
             Shape::Circle(p.0, p.1, 26.8)
         }
         SHOT_CLAM => {
-            // anim_platforming_clam_projectile(_start): m_Radius, m_Offset.x y escala de 0.25 a 1 en 0.2083 s
-            let k = super::curves::eval(&[(0.0, 0.25, 0.0, 0.0), (0.208_333_33, 1.0, 0.0, 0.0)], s.life);
+            // anim_platforming_clam_projectile(_start): m_Radius y m_Offset.x
+            let k = scale(s);
             let p = at(3.97 * k, 0.0);
             Shape::Circle(p.0, p.1, 37.34 * k)
         }
         _ => {
-            // Lobster_Projectile: escala 1.2
-            let p = at(50.0 * 1.2, -8.871_582 * 1.2);
-            Shape::Obb(p.0, p.1, 95.0 * 1.2, 17.5 * 1.2, r)
+            let k = scale(s);
+            let p = at(50.0 * k, -8.871_582 * k);
+            Shape::Obb(p.0, p.1, 95.0 * k, 17.5 * k, r)
         }
     }
 }

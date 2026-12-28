@@ -309,6 +309,9 @@ void mountain_assets_reset(Assets &assets);
 void funhouse_assets_initial(SDL_Renderer *r, Assets &assets);
 void funhouse_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void funhouse_assets_reset(Assets &assets);
+void harbour_assets_initial(SDL_Renderer *r, Assets &assets);
+void harbour_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
+void harbour_assets_reset(Assets &assets);
 
 SoundBank load_sound_bank();
 void load_isle3_boss_audio(SoundBank &bank, int level);

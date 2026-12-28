@@ -112,6 +112,10 @@ impl Octopus {
             self.since_shot = 0.0;
         }
     }
+    /// Una bala lo toco en este cuadro (trigger PlayerShooting de su Animator).
+    pub fn struck(&self) -> bool {
+        self.since_shot == 0.0
+    }
     /// OnCollision con un iceberg: se agacha.
     pub fn hit_iceberg(&mut self) -> u8 {
         if self.tuck != 0 {
@@ -226,9 +230,7 @@ impl Tentacle {
         if self.gone || !(self.sinking || stepped_on) {
             return;
         }
-        if !self.sinking {
-            self.sinking = true;
-        }
+        self.sinking = true;
         if self.t < SINK_TIME {
             self.dy = -SINK_DROP * self.t / SINK_TIME;
             self.t += dt;

@@ -342,6 +342,8 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
         play_circus_sfx(audio, bank, state); // avanza tambien circus_fx
     if (state.level_id == LEVEL_MOUNTAIN)
         play_mountain_sfx(audio, bank, state); // avanza tambien mountain_fx
+    if (state.level_id == LEVEL_HARBOUR)
+        harbour_fx_tick(state);
 
     play_super_beam_sfx(audio, bank, state, dt);
     if (state.level_id == LEVEL_MAUSOLEUM)

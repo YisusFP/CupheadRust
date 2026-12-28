@@ -40,7 +40,7 @@
 | --circus | Funfair Fever (Run & Gun 2_1, sprites, efectos y sonido) |
 | --funhouse | Funhouse Frazzle (Run & Gun 2_2, gravedad invertida, sprites en PC) |
 | --mountain | Rugged Ridge (Run & Gun 3_2, sprites, efectos y sonido) |
-| --harbour | Perilous Piers (Run & Gun 3_1, cajas/colliders reales) |
+| --harbour | Perilous Piers (Run & Gun 3_1, sprites y efectos en PC, musica) |
 
 En Inkwell Isle One se camina con las flechas o WASD. Acércate al huerto (The Root Pack) o al árbol de Goopy (Ruse of an Ooze) y presiona Z o Enter para jugar. Al salir de un nivel vuelves a la posición de regreso del original y queda guardada en la ranura. En cualquier momento puedes presionar `F2` para saltar directo a The Devil (Normal), o usar `--devil` al ejecutar. En la casa y el tutorial, Z o Enter también confirma cuando aparece un aviso. M o Tab recorre las escenas de prueba fuera de una partida guardada.
 
@@ -132,6 +132,13 @@ Cada archivo guarda una parte de `DevilState`; la logica es la misma que tenia e
 - [player_hits.rs](core/src/levels/devil/player_hits.rs) parry contra el jefe y dano de peligros al jugador.
 - [contact.rs](core/src/levels/devil/contact.rs) formas que hacen dano por contacto en el subsuelo.
 - [collision_tests.rs](core/src/levels/devil/collision_tests.rs) pruebas de colision del subsuelo.
+
+## Perilous Piers (core/src/levels/harbour/)
+
+- [harbour/](core/src/levels/harbour/mod.rs) nucleo: `game` (cuadro del nivel), `camera`, `enemies/` (un archivo por objeto; `hits` = blancos, parry, contacto e icebergs) y `view` (`HarbourView` de 44 B y `HarbourEnemyView`: tipo, estado del Animator y tiempo).
+- [render_harbour.cpp](shared/render_harbour.cpp) dibuja el decorado por capa y orden (`basePos + camara * speed` de PlatformingLevelParallax, zoom 0.811), el agua por franjas y el retrato de la tarjeta de muerte; [render_harbour_actors.cpp](shared/render_harbour_actors.cpp) traduce la vista a clips. API en [render_harbour.h](shared/render_harbour.h).
+- [harbour_fx.cpp](shared/harbour_fx.cpp) / [harbour_fx.h](shared/harbour_fx.h) guardan lo solo visual, una vez por tick (`harbour_fx_tick`): destello al recibir una bala, capas del pulpo, salpicadura de la langosta, explosiones, burbujas, trozos de iceberg y monedas.
+- [harbour_atlas.h](shared/harbour_atlas.h) GENERADO por [pack_harbour_atlas.py](tools/pack_harbour_atlas.py) desde la escena, los prefabs y los `.anim`: 1698 sprites, 106 clips y 311 decorados en 63 paginas `assets/harbour_atlas_N.qoi`, agrupadas por tramo del nivel. [phase_assets.cpp](platforms/pc/phase_assets.cpp) (`harbour_groups`) las carga y suelta segun la camara (24 a 49 a la vez).
 
 ## Hilda Berg (core/src/levels/blimp/)
 - `core/src/levels/blimp/sync.rs`: replay asistido (solo tests): patrón y esperas al azar de Hilda tomados de Steam.
@@ -1102,6 +1109,9 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/frogs_morph_atlas.h](shared/frogs_morph_atlas.h)
 - [shared/frogs_sfx_table.h](shared/frogs_sfx_table.h)
 - [shared/greybox.h](shared/greybox.h)
+- [shared/harbour_atlas.h](shared/harbour_atlas.h)
+- [shared/harbour_fx.cpp](shared/harbour_fx.cpp)
+- [shared/harbour_fx.h](shared/harbour_fx.h)
 - [shared/hourglass_atlas.h](shared/hourglass_atlas.h)
 - [shared/house_atlas.h](shared/house_atlas.h)
 - [shared/house_tutorial.cpp](shared/house_tutorial.cpp)
@@ -1147,6 +1157,9 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/render_forest.cpp](shared/render_forest.cpp)
 - [shared/render_forest_enemies.cpp](shared/render_forest_enemies.cpp)
 - [shared/render_frogs.cpp](shared/render_frogs.cpp)
+- [shared/render_harbour.cpp](shared/render_harbour.cpp)
+- [shared/render_harbour.h](shared/render_harbour.h)
+- [shared/render_harbour_actors.cpp](shared/render_harbour_actors.cpp)
 - [shared/render_mausoleum.cpp](shared/render_mausoleum.cpp)
 - [shared/render_player.cpp](shared/render_player.cpp)
 - [shared/render_shmup_tutorial.cpp](shared/render_shmup_tutorial.cpp)
@@ -1444,6 +1457,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [tools/pack_frogs_atlas.py](tools/pack_frogs_atlas.py)
 - [tools/pack_frogs_audio.py](tools/pack_frogs_audio.py)
 - [tools/pack_frogs_extra.py](tools/pack_frogs_extra.py)
+- [tools/pack_harbour_atlas.py](tools/pack_harbour_atlas.py)
 - [tools/pack_hud_atlas.py](tools/pack_hud_atlas.py)
 - [tools/pack_hud_weapons.py](tools/pack_hud_weapons.py)
 - [tools/pack_player_hold.py](tools/pack_player_hold.py) poses `*_hold` de Cuphead y Mugman a `assets/player_hold_{ch,mm}.png`
