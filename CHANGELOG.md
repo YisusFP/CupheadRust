@@ -40,6 +40,10 @@ Ningún parche de lanzamiento (rendimiento, idioma, opciones Dev/Casual) puede v
     - `pack_isle1_native.py` ahora empaqueta `blimp`, `blimp_extra`, `frogs`, `frogs_morph` y `flower` en grupos de fase aislados (`BLIMP_ANIM_GROUP`, `FLOWER_ANIM_GROUP` y fases de `frogs`), reduciendo el footprint de Hilda de `58/39/55` hojas por grupo a `10` (común/avión), `23` (Lady), `8/8/5` (Tauro/Géminis/Sagitario) y `49` (Luna), de modo que todo el Día (`~3.5 MB`) y toda la Luna (`~3.6 MB`) caben 100% en `SheetStore`.
     - `blimp_stage.h`, `frogs_stage.h` y `flower_stage.h` actualizados con `store()` por acto/fase, `plan()` + `live_touch` completo y `12` huecos extra en `LEVEL_FLOWER`.
     - `bee_stage.h` corregido: columnas fijas y panales restantes en `store()`, `honey_pool` priorizado antes de ataques futuros, y en `plan()` los ataques del jefe van antes de miel/goteras con refresco cada 1 s en lugar de 0.33 s.
+- **Fix de Treetop Trouble + Mugman (caché sin thrashing):**
+  - Audio de **Forest Follies** (`fight6.bin`, `1,092 → 243 KB`) y **Treetop Trouble** (`fight7.bin`, `3,476 → 854 KB`) convertido de PCM a IMA ADPCM, liberando **~2.62 MB** de montón para subir `LEVEL_TREE` a `allocate_live_pages(16)` (`+9–10` huecos de caché extra) + `warm_live_foot_poses()`.
+  - Corregido `isle1_rg_stage.h` para no precalentar ni refrescar con `live_touch` las 5 hojas de `art.cuphead` cuando `nativeMug` está activo (`+5` huecos recuperados para Mugman → **~44 huecos útiles**, por encima del pico del tronco).
+  - Eliminado el bloque obsoleto `forestLead`/`lead[]` de `gu_world.cpp` (`-104` líneas) que refrescaba índices antiguos del atlas no nativo y desalojaba hojas activas durante la subida del árbol.
 
 ### Pendientes para cerrar `v0.2.0`
 - Integrar generación de textos en español (`text_es_*.bin` y carteles traducidos) dentro del flujo oficial de `main` / `pack.py` (hoy solo existen en `InstaladorPSP`).

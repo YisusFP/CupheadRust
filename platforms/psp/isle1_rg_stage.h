@@ -154,7 +154,7 @@ struct ForestStage {
         of_zone(first, zone(x));
         for (int i = first.count; i--;) warm(first.list[i]);
         warm_page(art.slime_bg[1]);
-        for (auto page : art.cuphead) warm_page(page);
+        if (!nativeMug) for (auto page : art.cuphead) warm_page(page);
         warm_page(art.explo[0]);
         warm_page(art.hud);
         for (int k : {0, 15, 16, 1, 2, 3, 4}) warm_page(art.rg_ui[k]);
@@ -183,7 +183,7 @@ struct ForestStage {
         if (++frame % 8 == 0) for (int i = next; i--;) {
             Sprite page{}; page.tex = soon.list[i]; live_touch(page);
         }
-        if (frame % 8 == 4) for (auto page : art.cuphead) live_touch(page);
+        if (!nativeMug && frame % 8 == 4) for (auto page : art.cuphead) live_touch(page);
     }
 };
 
@@ -270,7 +270,7 @@ struct TreeStage {
         of_zone(first, zone(p));
         for (int i = first.count; i--;) warm(first.list[i]);
         warm_page(art.slime_bg[1]);
-        for (auto page : art.cuphead) warm_page(page);
+        if (!nativeMug) for (auto page : art.cuphead) warm_page(page);
         warm_page(art.explo[0]);
         warm_page(art.hud);
         for (int k : {0, 15, 16, 1, 2, 3, 4}) warm_page(art.rg_ui[k]);
@@ -300,7 +300,7 @@ struct TreeStage {
         if (++frame % 8 == 0) for (int i = next; i--;) {
             Sprite page{}; page.tex = soon.list[i]; live_touch(page);
         }
-        if (frame % 8 == 4) for (auto page : art.cuphead) live_touch(page);
+        if (!nativeMug && frame % 8 == 4) for (auto page : art.cuphead) live_touch(page);
     }
 };
 

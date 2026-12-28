@@ -290,6 +290,25 @@ def build_run_gun(source, out, level, name, prefix):
     print(f"Fight {level}: {len(clips)} clips, {sum(len(data) for data, _ in clips)} bytes")
 
 
+def build_isle1_rg(source, out, level, kind, prefix, loops):
+    """Forest Follies and Treetop Trouble: first take of shared/{kind}_sfx_table.h in IMA ADPCM."""
+    wav = source / "audio"
+    if not list(wav.glob(prefix + "_*_01.wav")):
+        return
+    table = (source.parent / f"shared/{kind}_sfx_table.h").read_text(encoding="utf8")
+    rows = re.findall(r'\{"([^"]*)", (\d+), ([\d.]+)f,', table)
+    assert len(rows) == (24 if level == 6 else 20), kind
+    heard = [(i, wav / f"{prefix}_{name}_01.wav", float(vol), i in loops)
+             for i, (name, count, vol) in enumerate(rows) if int(count)]
+    with ProcessPoolExecutor(max_workers=4) as pool:
+        clips = list(pool.map(ima_clip, [(path, loop) for _, path, _, loop in heard], chunksize=2))
+    header = bytearray(64*8)
+    for (i, _, vol, _), (data, gain) in zip(heard, clips):
+        struct.pack_into("<IHH", header, i*8, len(data), int(gain*256), int(vol*.62*256))
+    (out/"audio"/f"fight{level}.bin").write_bytes(header + b"".join(data for data, _ in clips))
+    print(f"Fight {level}: {len(clips)} clips, {sum(len(data) for data, _ in clips)} bytes")
+
+
 def build_weapons(source, out):
     """WSP1: one row per game_weapon_sfx bit, 16 variants per row."""
     pc = source.parent / "shared"
@@ -328,6 +347,8 @@ def build_banks(source, out):
     build_mouse(source, out)
     build_sally(source, out)
     build_train(source, out)
+    build_isle1_rg(source, out, 6, "forest", "fst", ())
+    build_isle1_rg(source, out, 7, "tree", "tst", tuple(range(12, 20)))
     build_run_gun(source, out, 24, "circus", "csf")
     build_run_gun(source, out, 26, "mountain", "mtsf")
     pc = source.parent / "shared"
@@ -341,13 +362,6 @@ def build_banks(source, out):
             for i, (name, count, vol) in enumerate(re.findall(r'\{"(.*?)", (\d+), ([\d.]+)f\}', group)):
                 if int(count):
                     banks[level][start+i] = (wav / f"{prefix}_{name}_01.wav", float(vol)*.62)
-
-    for level,kind,prefix in ((6,"forest","fst"),(7,"tree","tst")):
-        table=(pc / f"{kind}_sfx_table.h").read_text(encoding="utf8")
-        rows=re.findall(r'\{"([^"]*)", (\d+), ([\d.]+)f,',table)
-        assert len(rows)==(24 if level==6 else 20),kind
-        banks[level]={i:(wav/f"{prefix}_{name}_01.wav",float(vol)*.62)
-                      for i,(name,count,vol) in enumerate(rows) if int(count)}
 
     def choose(name):
         for suffix in ("", "_1", "_01"):

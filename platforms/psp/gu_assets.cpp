@@ -1035,9 +1035,13 @@ void warm_live_foot_poses();
 void live_expand_level(unsigned id){
     // Keep extra slots outside the packed banks and the small/GE pools.
     switch(id){
-    case LEVEL_FOREST: allocate_live_pages(16);break;
+    case LEVEL_FOREST:
+        allocate_live_pages(16);
+        if(liveCount>=7)warm_live_foot_poses();
+        break;
     case LEVEL_TREE:
-        allocate_live_pages(10);
+        allocate_live_pages(16);
+        if(liveCount>=7)warm_live_foot_poses();
 #ifdef CUPHEAD_LIVE
         load_tree_sheet();
 #endif
