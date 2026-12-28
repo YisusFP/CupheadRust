@@ -1,15 +1,17 @@
 """Candado anti-regresiones y presupuesto de RAM PSP-1000 para CupheadRust.
 
 Uso:
-    python tools/release_check.py [--test] [--min-free-kb 1800] [--no-write-manifest]
+    python tools/release_check.py [--test] [--bands] [--skip-cover] [--min-free-kb N] [--no-write-manifest]
 
 Verifica:
   1. Higiene del repositorio (VERSION, commit, cero marcadores de conflicto, LF en scripts).
   2. Presupuesto de RAM en PSP-1000 (24 MiB particion de usuario):
        free_kb = 24576 - (ELF text+data+bss + PSP_HEAP_SIZE_KB + PSP_MAIN_THREAD_STACK_SIZE_KB)
-     Falla si queda menos de --min-free-kb (por defecto 1800 KB, margen para Djimmi dunes + phase_open).
-  3. Integridad de binarios (PC, PSP Casual, PSP Dev) y assets empaquetados en builds/psp/assets/.
-  4. Pruebas unitarias de Rust (si se pasa --test).
+     Falla si Casual queda por debajo de 2420 KB (umbral Djimmi all=1 / Grim 0 lecturas)
+     o Dev por debajo de 2250 KB (salvo override explicito con --min-free-kb).
+  3. Integridad de binarios (PC, PSP Casual, PSP Dev), assets obligatorios (incl. cover_isle4.bin y .tab)
+     y vigencia de mascaras cover*.bin (pack_cover.py --revisar).
+  4. Pruebas unitarias de Rust (si se pasa --test) y bancos .bnd (si se pasa --bands).
   5. Genera builds/psp/BUILD_INFO.txt y builds/psp-dev/BUILD_INFO.txt con version, commit y RAM libre.
 """
 from __future__ import annotations
@@ -23,7 +25,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PSP_USER_RAM_KB = 24 * 1024  # 24,576 KiB en PSP-1000
-DEFAULT_MIN_FREE_KB = 1800
+DEFAULT_MIN_FREE_CASUAL_KB = 2420  # Djimmi all=1 (0 lecturas) y Grim 0 lecturas en Casual
+DEFAULT_MIN_FREE_DEV_KB = 2250     # Dev lleva ~148 KB extra de diagnostico/hitboxes
 
 LF_FILES = [
     "platforms/psp/Makefile",
@@ -36,6 +39,7 @@ REQUIRED_PSP_ASSETS = [
     "cover.bin",
     "cover_isle2.bin",
     "cover_isle3.bin",
+    "cover_isle4.bin",
     "dice_gate_w2.gu",
     "slime_nat.tab",
     "potato_nat.tab",
@@ -82,7 +86,16 @@ REQUIRED_PSP_ASSETS = [
     "clown.tab",
     "baroness.tab",
     "grim.tab",
+    "wally.tab",
     "bee.tab",
+    "pirate.tab",
+    "mouse.tab",
+    "mermaid.tab",
+    "robot.tab",
+    "sally.tab",
+    "train.tab",
+    "circus.tab",
+    "mountain.tab",
     "sally.lz4",
     "train.lz4",
     "circus.lz4",
@@ -175,6 +188,27 @@ def check_psp_assets() -> tuple[list[str], list[str]]:
     return missing, warnings
 
 
+def check_cover_masks() -> tuple[bool, str]:
+    res = run([sys.executable, str(ROOT / "platforms/psp/pack_cover.py"), "--revisar"], cwd=ROOT)
+    out = (res.stdout + "\n" + res.stderr).strip()
+    changed = [l.strip() for l in out.splitlines() if "cambia" in l.lower() or "falta" in l.lower()]
+    if res.returncode != 0 or changed:
+        detail = "; ".join(changed[:4]) if changed else (out.splitlines()[-1] if out else f"rc={res.returncode}")
+        return False, detail
+    equal = [l.strip() for l in out.splitlines() if l.strip().endswith("igual")]
+    return True, f"{len(equal)}/4 cover*.bin vigentes"
+
+
+def check_band_banks() -> tuple[bool, str]:
+    res = run([sys.executable, str(ROOT / "platforms/psp/pack_bands.py"), "--revisar"], cwd=ROOT)
+    out = (res.stdout + "\n" + res.stderr).strip()
+    if res.returncode != 0:
+        detail = out.splitlines()[-1] if out else f"rc={res.returncode}"
+        return False, detail
+    totals = re.findall(r"Total\s+(\d+)", out)
+    return True, f"{'+'.join(totals)} paginas .bnd identicas" if totals else "OK"
+
+
 def run_rust_tests() -> tuple[bool, str]:
     res = run([
         "cargo", "test", "--offline", "--release",
@@ -219,8 +253,10 @@ def write_manifest(dest: pathlib.Path, version: str, sha: str, dirty: bool, bran
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--test", action="store_true", help="Ejecutar suite completa de cargo test --release")
-    ap.add_argument("--min-free-kb", type=int, default=DEFAULT_MIN_FREE_KB,
-                    help=f"RAM libre minima requerida en particion PSP-1000 (default: {DEFAULT_MIN_FREE_KB} KB)")
+    ap.add_argument("--bands", action="store_true", help="Verificar integridad bit a bit de todos los .bnd (pack_bands.py --revisar)")
+    ap.add_argument("--skip-cover", action="store_true", help="Omitir pack_cover.py --revisar")
+    ap.add_argument("--min-free-kb", type=int, default=None,
+                    help=f"Anula el minimo de RAM libre para ambas ediciones (por defecto Casual={DEFAULT_MIN_FREE_CASUAL_KB} KB, Dev={DEFAULT_MIN_FREE_DEV_KB} KB)")
     ap.add_argument("--no-write-manifest", action="store_true", help="No escribir BUILD_INFO.txt en builds/psp*")
     args = ap.parse_args()
 
@@ -243,9 +279,13 @@ def main() -> int:
     if bad_lf:
         blockers.append(f"Finales CRLF prohibidos en: {', '.join(bad_lf)}")
 
-    # Presupuesto RAM PSP-1000
+    # Presupuesto RAM PSP-1000 (umbrales por edicion: Casual >= 2420 KB para Djimmi all=1 y Grim; Dev >= 2250 KB)
     elf_results: dict[str, tuple[tuple[int, int, int, int] | None, int | None]] = {}
-    for edition, elf_name in (("PSP-Casual", "CupheadRustPSP.elf"), ("PSP-Dev", "CupheadRustDev.elf")):
+    editions = (
+        ("PSP-Casual", "CupheadRustPSP.elf", args.min_free_kb if args.min_free_kb is not None else DEFAULT_MIN_FREE_CASUAL_KB),
+        ("PSP-Dev", "CupheadRustDev.elf", args.min_free_kb if args.min_free_kb is not None else DEFAULT_MIN_FREE_DEV_KB),
+    )
+    for edition, elf_name, min_kb in editions:
         stats = elf_size_bytes(elf_name)
         if not stats:
             warnings.append(f"No se encontro {elf_name} (compila build_psp.bat both para medir RAM)")
@@ -256,12 +296,12 @@ def main() -> int:
         used_kb = tot_kb + heap_kb + stack_kb
         free_kb = PSP_USER_RAM_KB - used_kb
         elf_results[edition] = (stats, free_kb)
-        status = "OK" if free_kb >= args.min_free_kb else "FAIL"
+        status = "OK" if free_kb >= min_kb else "FAIL"
         print(f"  [{status}] {edition}: ELF={tot_kb} KB (text={t//1024} data={d//1024} bss={b//1024}) "
               f"+ heap={heap_kb} KB + stack={stack_kb} KB = {used_kb} / {PSP_USER_RAM_KB} KB "
-              f"-> {free_kb} KB libres (minimo {args.min_free_kb} KB)")
-        if free_kb < args.min_free_kb:
-            blockers.append(f"{edition} solo deja {free_kb} KB libres en PSP-1000 (minimo {args.min_free_kb} KB)")
+              f"-> {free_kb} KB libres (minimo {min_kb} KB)")
+        if free_kb < min_kb:
+            blockers.append(f"{edition} solo deja {free_kb} KB libres en PSP-1000 (minimo {min_kb} KB)")
 
     # Binarios
     for label, rel in (
@@ -282,6 +322,20 @@ def main() -> int:
         blockers.append(f"Faltan {len(missing_assets)} assets PSP: {', '.join(missing_assets[:8])}")
     else:
         print(f"  [OK] Assets PSP obligatorios: {len(REQUIRED_PSP_ASSETS)}/{len(REQUIRED_PSP_ASSETS)}")
+
+    # Vigencia de mascaras cover*.bin
+    if not args.skip_cover:
+        cov_ok, cov_msg = check_cover_masks()
+        print(f"  [{'OK' if cov_ok else 'FAIL'}] Mascaras cover*.bin: {cov_msg}")
+        if not cov_ok:
+            blockers.append(f"cover*.bin desactualizados ({cov_msg}) — regenera con python platforms/psp/pack_cover.py")
+
+    # Integridad de bancos .bnd (opcional con --bands)
+    if args.bands:
+        bnd_ok, bnd_msg = check_band_banks()
+        print(f"  [{'OK' if bnd_ok else 'FAIL'}] Bancos .bnd: {bnd_msg}")
+        if not bnd_ok:
+            blockers.append(f"Bancos .bnd desincronizados ({bnd_msg}) — regenera con python platforms/psp/pack_bands.py")
 
     # Rust tests
     if args.test:

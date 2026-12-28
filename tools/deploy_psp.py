@@ -1,14 +1,16 @@
-"""Despliegue seguro a PSP por USB (respeta partidas, controles, logs y respalda EBOOT previo).
+"""Despliegue seguro a PSP por USB (respeta partidas, controles, logs, respalda EBOOT previo y ofrece limpiar hojas viejas).
 
 Uso:
-    python tools/deploy_psp.py [--drive E:] [--edition both|dev|casual] [--allow-failing-ram]
+    python tools/deploy_psp.py [--drive E:] [--edition both|dev|casual] [--prune-assets | --no-prune] [--allow-failing-ram]
 
 Reglas de seguridad:
   - Detecta la unidad removible con PSP\\GAME.
   - Verifica builds/psp/BUILD_INFO.txt; bloquea si CHECK=FAIL salvo --allow-failing-ram.
-  - Nunca borra ni toca isla1.dat, isla1.bak, buttons.dat, buttons.bak, 00_LOGS ni *.csv/*.log.
+  - Nunca borra ni toca isla1.dat, isla1.bak, buttons.dat, buttons.bak, 00_LOGS ni *.csv/*.log ni EBOOT-pre-*.bak.
   - Respalda el EBOOT.PBP anterior como EBOOT-pre-<version|fecha>.bak antes de sobrescribir.
   - Copia EBOOT.PBP, BUILD_INFO.txt y sincroniza assets/ con robocopy /E /FFT (sin /MIR).
+  - Detecta archivos sobrantes dentro de assets/ (hojas viejas que ya no existen en builds/psp/assets),
+    respetando traducciones instaladas aparte (text_es_*, *_es.gu) y solo los borra con confirmacion o --prune-assets.
 """
 from __future__ import annotations
 
@@ -21,6 +23,7 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+PROTECTED_EXTS = {".dat", ".bak", ".log", ".csv", ".txt"}
 
 
 def find_psp_drive() -> pathlib.Path | None:
@@ -42,7 +45,84 @@ def parse_manifest(p: pathlib.Path) -> dict[str, str]:
     return out
 
 
-def deploy_one(src_dir: pathlib.Path, assets_src: pathlib.Path, dst_dir: pathlib.Path, label: str) -> int:
+def is_protected_asset(rel: pathlib.Path) -> bool:
+    name = rel.name.lower()
+    if rel.suffix.lower() in PROTECTED_EXTS:
+        return True
+    # Traducciones instaladas aparte (InstaladorPSP): nunca se borran como sobrantes.
+    if name.startswith("text_es_") or "_es." in name or "_es_" in name:
+        return True
+    return False
+
+
+def find_stale_assets(assets_src: pathlib.Path, assets_dst: pathlib.Path) -> list[pathlib.Path]:
+    if not assets_dst.is_dir():
+        return []
+    expected = {
+        p.relative_to(assets_src).as_posix().lower()
+        for p in assets_src.rglob("*")
+        if p.is_file()
+    }
+    stale: list[pathlib.Path] = []
+    for p in assets_dst.rglob("*"):
+        if not p.is_file():
+            continue
+        rel = p.relative_to(assets_dst)
+        if is_protected_asset(rel):
+            continue
+        if rel.as_posix().lower() not in expected:
+            stale.append(p)
+    return sorted(stale)
+
+
+def prune_stale_assets(assets_src: pathlib.Path, assets_dst: pathlib.Path, label: str, mode: str) -> None:
+    stale = find_stale_assets(assets_src, assets_dst)
+    if not stale:
+        print(f"  [{label}] assets/ limpio (0 archivos sobrantes).")
+        return
+    total_kb = sum(p.stat().st_size for p in stale if p.is_file()) / 1024.0
+    print(f"  [{label}] Detectados {len(stale)} archivos sobrantes en assets/ ({total_kb/1024.0:.2f} MB):")
+    for p in stale[:12]:
+        print(f"      - {p.relative_to(assets_dst).as_posix()}")
+    if len(stale) > 12:
+        print(f"      ... y {len(stale) - 12} mas")
+
+    do_delete = False
+    if mode == "yes":
+        do_delete = True
+    elif mode == "ask" and sys.stdin.isatty():
+        ans = input(f"  [{label}] Borrar estos {len(stale)} sobrantes SOLO dentro de assets/? [s/N]: ").strip().lower()
+        do_delete = ans in ("s", "si", "y", "yes")
+    else:
+        print(f"  [{label}] Conservados (usa --prune-assets para limpiar sobrantes dentro de assets/).")
+        return
+
+    if not do_delete:
+        print(f"  [{label}] Limpieza cancelada; archivos conservados.")
+        return
+
+    removed = 0
+    assets_root = assets_dst.resolve()
+    for p in stale:
+        rp = p.resolve()
+        # Doble candado: nunca borrar nada fuera de assets/.
+        if assets_root not in rp.parents:
+            continue
+        try:
+            rp.unlink()
+            removed += 1
+        except OSError as exc:
+            print(f"  [{label}] Aviso: no se pudo borrar {p.name}: {exc}")
+    # Elimina subcarpetas vacias dentro de assets/.
+    for d in sorted((x for x in assets_dst.rglob("*") if x.is_dir()), reverse=True):
+        try:
+            d.rmdir()
+        except OSError:
+            pass
+    print(f"  [{label}] Limpiados {removed}/{len(stale)} archivos sobrantes de assets/ ({total_kb/1024.0:.2f} MB liberados).")
+
+
+def deploy_one(src_dir: pathlib.Path, assets_src: pathlib.Path, dst_dir: pathlib.Path, label: str, prune_mode: str) -> int:
     dst_dir.mkdir(parents=True, exist_ok=True)
     old_eboot = dst_dir / "EBOOT.PBP"
     if old_eboot.is_file():
@@ -65,6 +145,7 @@ def deploy_one(src_dir: pathlib.Path, assets_src: pathlib.Path, dst_dir: pathlib
     if res.returncode >= 8:
         print(f"  [{label}] ERROR robocopy (code {res.returncode})")
         return res.returncode
+    prune_stale_assets(assets_src, dst_dir / "assets", label, prune_mode)
     print(f"  [{label}] OK -> {old_eboot} ({old_eboot.stat().st_size:,} B)")
     return 0
 
@@ -73,6 +154,10 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--drive", help="Unidad de la PSP, ej. E:")
     ap.add_argument("--edition", choices=("both", "dev", "casual"), default="both")
+    ap.add_argument("--prune-assets", action="store_true",
+                    help="Borrar sin preguntar archivos sobrantes dentro de assets/ (nunca toca partidas/logs/traducciones)")
+    ap.add_argument("--no-prune", action="store_true",
+                    help="Solo listar sobrantes en assets/ sin preguntar ni borrar")
     ap.add_argument("--allow-failing-ram", action="store_true",
                     help="Permitir copia aunque BUILD_INFO.txt tenga CHECK=FAIL (solo pruebas internas)")
     args = ap.parse_args()
@@ -103,10 +188,11 @@ def main() -> int:
             print("  Arregla el presupuesto/bloqueador o pasa --allow-failing-ram solo para diagnostico.")
             return 1
 
+    prune_mode = "yes" if args.prune_assets else ("no" if args.no_prune else "ask")
     assets_src = ROOT / "builds/psp/assets"
     print(f"Desplegando a PSP en {psp} ...")
     for label, src_dir, dst_dir in targets:
-        rc = deploy_one(src_dir, assets_src, dst_dir, label)
+        rc = deploy_one(src_dir, assets_src, dst_dir, label, prune_mode)
         if rc != 0:
             return rc
 

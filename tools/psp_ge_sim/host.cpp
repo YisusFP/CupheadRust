@@ -32,11 +32,13 @@ int sceIoPollAsync(int f,SceInt64*b){auto it=as.find(f);if(it!=as.end()&&int(it-
 alignas(64) static unsigned char vol[4<<20];static bool lockd;
 int sceKernelVolatileMemTryLock(int,void**p,int*n){if(lockd)return -1;lockd=true;*p=vol;*n=sizeof vol;return 0;}int sceKernelVolatileMemUnlock(int){lockd=false;return 0;}
 int sceKernelCreateCallback(const char*,int(*)(int,int,void*),void*){return 1;}int sceKernelDeleteCallback(int){return 0;}int scePowerRegisterCallback(int,int){return 0;}
-static unsigned libre=2707968,tam[9999];static void*blk[9999];static int nb=1,nivelg;
+// Mayor hueco libre real en PSP-1000 Casual tras Oleada 1+2: ~(2481 - 528) * 1024 = 1,999,872 B (sobreescribible con LIBRE=).
+static unsigned libre=1999872,tam[9999];static void*blk[9999];static int nb=1,nivelg;
 unsigned sceKernelMaxFreeMemSize(){return libre;}
 int sceKernelAllocPartitionMemory(int,const char*n,int,unsigned b,void*){b=(b+255)&~255u;if(b>libre)return -1;libre-=b;tam[nb]=b;blk[nb]=memalign(64,b);if(getenv("MEMO"))printf("mem %s %u libre %u\n",n,b,libre);return nb++;}
 void*sceKernelGetBlockHeadAddr(int i){return blk[i];}int sceKernelFreePartitionMemory(int i){libre+=tam[i];free(blk[i]);return 0;}
-unsigned usado_heap(){static unsigned extra=0;unsigned v[]={5110712,6608888,5110712,5110712,5110712,6608888,2449016,4889576,6016000,5355268,4602244};return v[nivelg==14?9:nivelg==15?10:nivelg>=12?8:nivelg]+(extra+=262144)-262144;}
+// Uso de monton (armas + fightN.bin) actualizado tras pasar fight6/7/12/13/16 a IMA ADPCM.
+unsigned usado_heap(){static unsigned extra=0;unsigned v[]={5110712,6608888,5110712,5110712,5110712,6608888,1580016,2205576,3918000,5355268,4602244};return v[nivelg==14?9:nivelg==15?10:nivelg>=12?8:nivelg]+(extra+=262144)-262144;}
 void sceKernelDelayThread(int n){clk+=n;}
 static unsigned fstart_,cuadro_;unsigned gu_ticks_total(){return cuadro_;}
 // Pantalla simulada: comprueba que nunca se dibuje en el bufer visible ni en el que espera su refresco.

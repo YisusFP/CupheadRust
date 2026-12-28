@@ -44,6 +44,10 @@ Ningún parche de lanzamiento (rendimiento, idioma, opciones Dev/Casual) puede v
   - Audio de **Forest Follies** (`fight6.bin`, `1,092 → 243 KB`) y **Treetop Trouble** (`fight7.bin`, `3,476 → 854 KB`) convertido de PCM a IMA ADPCM, liberando **~2.62 MB** de montón para subir `LEVEL_TREE` a `allocate_live_pages(16)` (`+9–10` huecos de caché extra) + `warm_live_foot_poses()`.
   - Corregido `isle1_rg_stage.h` para no precalentar ni refrescar con `live_touch` las 5 hojas de `art.cuphead` cuando `nativeMug` está activo (`+5` huecos recuperados para Mugman → **~44 huecos útiles**, por encima del pico del tronco).
   - Eliminado el bloque obsoleto `forestLead`/`lead[]` de `gu_world.cpp` (`-104` líneas) que refrescaba índices antiguos del atlas no nativo y desalojaba hojas activas durante la subida del árbol.
+- **Oleada 3 de optimización PSP-1000 (Deudas #6, #7 y #14 — candados anti-regresión):**
+  - **Deuda #6 (`tools/release_check.py`):** umbrales de RAM endurecidos a `≥ 2,420 KB` en Casual (Djimmi `all=1` + Grim 0 lecturas) y `≥ 2,250 KB` en Dev; añadidos `cover_isle4.bin` y los 9 `.tab` restantes (`77` assets obligatorios), verificación automática de `pack_cover.py --revisar` y bandera `--bands` (`pack_bands.py --revisar`).
+  - **Deuda #14 (`tools/deploy_psp.py`):** detección y limpieza segura de hojas sobrantes únicamente dentro de `assets/` (con confirmación interactiva o `--prune-assets`), protegiendo partidas, logs, respaldos `EBOOT-pre-*.bak` y traducciones `text_es_*` / `*_es*`.
+  - **Deuda #7 (`tools/psp_ge_sim/host.cpp`):** `libre` por defecto ajustado al mayor hueco real de PSP-1000 Casual (`1,999,872 B` en lugar de `2,707,968 B`) y `usado_heap()` actualizado con los nuevos tamaños IMA ADPCM de `fight6/7/12/13/16.bin`.
 
 ### Pendientes para cerrar `v0.2.0`
 - Integrar generación de textos en español (`text_es_*.bin` y carteles traducidos) dentro del flujo oficial de `main` / `pack.py` (hoy solo existen en `InstaladorPSP`).
