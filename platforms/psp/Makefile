@@ -10,15 +10,19 @@ OBJS = $(addprefix $(OBJDIR)/,diagnostic.o loading.o) $(FRONT) $(ISLE_OBJS) $(ad
        psp_core_bridge.o island_ffi.o) $(SHARED) $(OBJDIR)/libcuphead_core_psp.a
 
 
+VERSION := $(shell tr -d '\r\n' < ../../VERSION 2>/dev/null || echo 0.0.0)
+GIT_SHA := $(shell git rev-parse --short HEAD 2>/dev/null || echo nogit)
+GIT_DIRTY := $(shell git diff --quiet 2>/dev/null || echo -dirty)
+
 INCDIR = . ../../shared ../../third_party/stb
 CFLAGS = -O2 -G0 -Wall -ffunction-sections -fdata-sections -MMD -MP
-CXXFLAGS = -std=gnu++17 -fno-exceptions -fno-rtti -DCUPHEAD_PSP_OPT
+CXXFLAGS = -std=gnu++17 -fno-exceptions -fno-rtti -DCUPHEAD_PSP_OPT -DCUPHEAD_VERSION_STR=\"$(VERSION)\" -DCUPHEAD_GIT_SHA=\"$(GIT_SHA)$(GIT_DIRTY)\"
 ASFLAGS = $(CFLAGS)
 
 LIBS = -llz4 -lpspgu -lpspaudio -lpspctrl -lpspdisplay -lpspge -lpsprtc -lpsppower -lstdc++ -lm
 
 EXTRA_TARGETS = EBOOT.PBP
-PSP_EBOOT_TITLE = Cuphead Port
+PSP_EBOOT_TITLE = Cuphead Port v$(VERSION)
 ifneq ($(wildcard ICON0.PNG),)
 PSP_EBOOT_ICON = ICON0.PNG
 endif
@@ -30,7 +34,7 @@ PSP_FW_VERSION = 660
 ifeq ($(DEV),1)
 TARGET = CupheadRustDev
 OBJDIR := obj/dev
-PSP_EBOOT_TITLE = Cuphead Port
+PSP_EBOOT_TITLE = Cuphead Port Dev v$(VERSION)
 CXXFLAGS += -DCUPHEAD_PSP_DEV
 endif
 
@@ -58,6 +62,7 @@ include $(PSPSDK)/lib/build.mak
 EXTRA_CLEAN += $(patsubst %.o,%.d,$(filter %.o,$(OBJS)))
 $(OBJDIR):
 	mkdir -p $@
+$(OBJDIR)/main.o $(OBJDIR)/port_credits.o: ../../VERSION
 $(filter %.o,$(OBJS)): Makefile | $(OBJDIR)
 $(OBJDIR)/%.o: %.cpp | $(OBJDIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@

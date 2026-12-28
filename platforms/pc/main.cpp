@@ -18,6 +18,7 @@
 #endif
 
 #include "app.h"
+#include "version.h"
 
 #include "audio_dispatch.h"
 
@@ -61,7 +62,7 @@ int main(int argc, char **argv)
     if (!app.greybox && SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
         std::fprintf(stderr, "Audio no disponible: %s\n", SDL_GetError());
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
-    app.window = SDL_CreateWindow(app.sandbox_map ? "Observatorio costero" : "cuphead", SDL_WINDOWPOS_CENTERED,
+    app.window = SDL_CreateWindow(app.sandbox_map ? "Observatorio costero" : "Cuphead Port " CUPHEAD_BUILD_LABEL, SDL_WINDOWPOS_CENTERED,
                                           SDL_WINDOWPOS_CENTERED, 1280, 720,
                                           SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
     if (!app.window)

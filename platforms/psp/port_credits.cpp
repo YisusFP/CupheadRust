@@ -1,4 +1,5 @@
 #include "island.h"
+#include "../../shared/version.h"
 #include <cmath>
 
 namespace {
@@ -99,6 +100,7 @@ void card(SDL_Renderer* r,const TitleMenuAssets& a,const MenuState& m){
         p.line(272,42,ink,"PlayStation Portable");
         p.line(376,35,red,"HECHO POR:","MADE BY:");
         p.line(436,66,ink,"YisusFP e IA","YisusFP and AI");
+        p.line(505,24,ink,"v" CUPHEAD_VERSION_STR " (" CUPHEAD_GIT_SHA ")",nullptr,body);
         break;
     case 1:
         p.line(218,38,red,"CÓMO SE HIZO","HOW IT WAS MADE");

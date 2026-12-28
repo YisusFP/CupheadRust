@@ -390,9 +390,11 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 
 - [.gitignore](.gitignore)
 - [AGENTS.md](AGENTS.md)
+- [CHANGELOG.md](CHANGELOG.md)
 - [CLAUDE.md](CLAUDE.md)
 - [MAPA.md](MAPA.md)
 - [README.md](README.md)
+- [VERSION](VERSION)
 - [build.bat](build.bat)
 - [build_pc.bat](build_pc.bat)
 - [build_psp.bat](build_psp.bat)
@@ -1194,6 +1196,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/ui_atlas.h](shared/ui_atlas.h)
 - [shared/veggies_bg_atlas.h](shared/veggies_bg_atlas.h)
 - [shared/veggies_kf.h](shared/veggies_kf.h)
+- [shared/version.h](shared/version.h) version de compilacion (`VERSION` + commit) para PC y PSP
 - [shared/wally_art.h](shared/wally_art.h) de donde salen las hojas de Wally: las de PC o las de PSP (`wally_sheets.h`)
 - [shared/render_wally_card.h](shared/render_wally_card.h) tarjeta de derrota: cara, frase y marcas de cada fase
 - [shared/mouse_art.h](shared/mouse_art.h) de donde salen las hojas de Werner: las de PC o las de PSP (`mouse_sheets.h`)
@@ -1351,6 +1354,9 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [tools/GoldenMasterMod/GoldenMasterPlugin.cs](tools/GoldenMasterMod/GoldenMasterPlugin.cs)
 - [tools/GoldenMasterMod/ShotCapture.cs](tools/GoldenMasterMod/ShotCapture.cs)
 - [tools/GoldenMasterRecorder.cs](tools/GoldenMasterRecorder.cs)
+- [tools/deploy_psp.py](tools/deploy_psp.py) despliegue seguro a PSP por USB con respaldo y respeto de partidas/logs
+- [tools/release_check.py](tools/release_check.py) candado anti-regresiones (higiene, presupuesto RAM PSP-1000, assets, pruebas y BUILD_INFO.txt)
+- [tools/release_cut.py](tools/release_cut.py) corte y etiquetado de versiones base inmutables (`vX.Y.Z`) en `main`
 - [tools/add_devil_clip.py](tools/add_devil_clip.py)
 - [tools/anim_sprites.py](tools/anim_sprites.py)
 - [tools/atlas_packer.py](tools/atlas_packer.py)

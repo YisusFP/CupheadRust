@@ -53,3 +53,10 @@ Si una tarea pide algo de un nivel superior (ej. un jefe) y falta o falla algo d
 - **Refactors aislados:** Divide archivos grandes en tareas dedicadas exclusivamente a refactorizar, sin mezclar mecánicas nuevas.
 - **Bitácora de IA:** Al empezar una tarea lee "En curso" y las últimas 5 entradas de `BITACORA_IA.md`, anota tu área mientras trabajas y añade una entrada con tu autor al terminar. Para rendimiento PSP revisa `PSP_RENDIMIENTO.md`; para el mapa de herramientas y ediciones PSP (`CUPHEAD_PSP_OPT`, `CUPHEAD_PSP_DEV`, `CUPHEAD_LIVE`) revisa `HERRAMIENTAS.md`.
 - **Mapa vivo:** Si creas o mueves archivos en `CupheadRustByYisusFP/`, actualiza `CupheadRustByYisusFP/MAPA.md` con una línea por archivo.
+
+## 7. Sistema de Versiones y Reglas Anti-Regresión (Base Única)
+- **Fuente única de verdad (`main` + tags `vX.Y.Z`):** Todo arreglo de rendimiento, estabilidad, idioma o ajuste de edición Dev/Casual **debe vivir en `main`**. Queda **prohibido** dejar parches de lanzamiento fuera del repositorio (como `ajustes-dev.patch` o binarios modificados a mano).
+- **Cada versión parte de la anterior:** Toda rama nueva (`feat/*`, `fix/*`, `perf/*`) nace desde el último `main` verificado/etiquetado y se cierra al integrarse. No se arrastran worktrees viejos durante días sin sincronizar con `main`.
+- **Sello visible de versión:** `VERSION` alimenta automáticamente `shared/version.h`, el título `PARAM.SFO` del EBOOT (`Cuphead Port vX.Y.Z` / `Cuphead Port Dev vX.Y.Z`), `00_LOGS/arranque.log`, los créditos del port y la ventana de PC.
+- **Candado obligatorio antes de desplegar o cortar versión:** Ejecutar `python tools/release_check.py --test`. Debe pasar en verde (cero marcadores de conflicto, LF en `Makefile`/`pack.py`/`run.sh`, `cargo test` sin fallos, assets PSP completos y **≥ 1,800 KB libres en partición de usuario PSP-1000**).
+- **Corte y despliegue oficial:** Usar `python tools/release_cut.py X.Y.Z` (tras actualizar `CHANGELOG.md`) para etiquetar la base inmutable `vX.Y.Z`, y `python tools/deploy_psp.py` para copiar a la PSP con respaldo automático y sin tocar partidas ni logs.

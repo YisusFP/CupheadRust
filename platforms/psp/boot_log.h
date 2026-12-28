@@ -3,8 +3,9 @@
 #include <pspiofilemgr.h>
 #include <cstdio>
 #include <cstring>
+#include "../../shared/version.h"
 
-inline constexpr char boot_tag[]="GU isla1 r14 main";
+inline constexpr char boot_tag[]="CupheadPort " CUPHEAD_BUILD_LABEL;
 
 // Logs live inside <game_dir>/00_LOGS/ (sorts first in Explorer, deleted with the game).
 const char* game_log_dir();
