@@ -270,7 +270,7 @@ inline uint8_t worldmap_entry_at(const MapState &ms)
 {
     const uint8_t e = map_entry_at(&ms);
 #ifdef __PSP__
-    if (e == MAP_ENTRY_FUNHOUSE || e == MAP_ENTRY_HARBOUR || e == MAP_ENTRY_SALLY || e == MAP_ENTRY_TRAIN) // todavia sin hojas de PSP
+    if (e == MAP_ENTRY_FUNHOUSE || e == MAP_ENTRY_HARBOUR) // todavia sin hojas de PSP
         return 0;
 #endif
     return e;
