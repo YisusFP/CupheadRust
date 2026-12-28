@@ -1,15 +1,14 @@
 #pragma once
-// Hilda Berg + Shmup Tutorial en PSP: hojas nativas 3/8 (+6 hojas 1/4 para cielos/fondos anchos),
-// tablas .tab y mapa Mugman fuera del EBOOT, y streaming por fase con sheet_store.h.
-// Lo incluye gu_world.cpp.
+// Hilda Berg + Shmup Tutorial en PSP: hojas nativas 3/8 puras (jefa + cielos/fondos partidos blimp_bg_nat),
+// tablas .tab y mapa Mugman fuera del EBOOT, y streaming por fase con sheet_store.h. Lo incluye gu_world.cpp.
 #include "blimp_native_sheets.h"
 #include "blimp_extra_native_sheets.h"
-#include "stage_sheets.h"
 
 void mug_set_blimp_nat(const void *data, unsigned count);
 
 static const SpriteFrame *g_blimp_f = nullptr;
 static const SpriteFrame *g_blimp_extra_f = nullptr;
+static SplitBgTab g_blimp_bg_tab;
 
 static constexpr int BL_OFF_MAIN  = 0;
 static constexpr int BL_OFF_EXTRA = BLIMP_NAT_PAGES;
@@ -19,6 +18,9 @@ const SpriteFrame *blimp_nat_frames() { return g_blimp_f; }
 const SpriteFrame *blimp_nat_extra_frames() { return g_blimp_extra_f; }
 const Sprite *blimp_nat_pages() { return art.isle2 + BL_OFF_MAIN; }
 const Sprite *blimp_nat_extra_pages() { return art.isle2 + BL_OFF_EXTRA; }
+int blimp_bg_nat_count(int fidx) { return g_blimp_bg_tab.count_of(fidx - BLIMP_BG_NAT_BASE); }
+const SpriteFrame *blimp_bg_nat_parts(int fidx) { return g_blimp_bg_tab.parts_of(fidx - BLIMP_BG_NAT_BASE); }
+const Sprite *blimp_bg_nat_pages() { return art.isle2_bg; }
 
 struct BlimpStage {
     StageTable tabs[3];
@@ -27,6 +29,7 @@ struct BlimpStage {
 
     void close() {
         for (auto &t : tabs) t.close();
+        g_blimp_bg_tab.close();
         g_blimp_f = g_blimp_extra_f = nullptr;
         mug_set_blimp_nat(nullptr, 0);
         moment = -1;
@@ -45,29 +48,32 @@ struct BlimpStage {
         }
     }
 
-    bool open_tables_and_sheets() {
+    bool open_tables_and_sheets(bool with_bg) {
         moment = -1;
         released = false;
         g_blimp_f       = reinterpret_cast<const SpriteFrame *>(tabs[0].open("assets/blimp_nat.tab",       BLIMP_NAT_TAB_BYTES));
         g_blimp_extra_f = reinterpret_cast<const SpriteFrame *>(tabs[1].open("assets/blimp_extra_nat.tab", BLIMP_EXTRA_NAT_TAB_BYTES));
         const void *mug = tabs[2].open("assets/blimp_mug_nat.tab", BLIMP_MUG_NAT_BYTES);
-        if (!g_blimp_f || !g_blimp_extra_f) {
+        const bool bg_ok = !with_bg || g_blimp_bg_tab.open("assets/blimp_bg_nat.tab", BLIMP_BG_NAT_TAB_BYTES, BLIMP_BG_NAT_FRAMES);
+        if (!g_blimp_f || !g_blimp_extra_f || !bg_ok) {
             close();
             ++cache_errors;
             return false;
         }
         mug_set_blimp_nat(mug, mug ? BLIMP_MUG_NAT_COUNT : 0u);
         open_stage_bank("assets/blimp.lz4");
+        if (with_bg)
+            load_bg_nat_pages("blimp_bg_nat", BLIMP_BG_NAT_PAGES);
         static_assert(BL_NAT_TOTAL <= int(sizeof(art.isle2) / sizeof(*art.isle2)));
         load_slice(art.isle2 + BL_OFF_MAIN,  "blimp_nat",       BLIMP_NAT_PAGES,       BLIMP_NAT_38_PAGES);
         load_slice(art.isle2 + BL_OFF_EXTRA, "blimp_extra_nat", BLIMP_EXTRA_NAT_PAGES, BLIMP_EXTRA_NAT_38_PAGES);
         return true;
     }
 
-    void load() { open_tables_and_sheets(); }
+    void load() { open_tables_and_sheets(true); }
 
     void load_tutorial() {
-        if (!open_tables_and_sheets()) return;
+        if (!open_tables_and_sheets(false)) return;
         SDL_Texture *list[BL_NAT_TOTAL];
         bool seen[BL_NAT_TOTAL]{};
         int n = 0;
@@ -75,7 +81,9 @@ struct BlimpStage {
             for (int a = a0; a <= a1 && a < BLIMP_ANIM_COUNT; ++a) {
                 const auto &d = BLIMP_ANIMS[a];
                 for (int k = 0; k < d.count; ++k) {
-                    const int p = g_blimp_f[d.start + k].page;
+                    const int idx = d.start + k;
+                    if (idx >= BLIMP_BG_NAT_BASE) continue;
+                    const int p = g_blimp_f[idx].page;
                     if (p < BLIMP_NAT_PAGES && !seen[p]) {
                         seen[p] = true;
                         if (art.isle2[p].tex) list[n++] = art.isle2[p].tex;
@@ -83,8 +91,7 @@ struct BlimpStage {
                 }
             }
         };
-        // Piloto, avion encogido, peashot y explosion + EX en blimp_extra.
-        add_main_range(BL_BASE_PL, BLIMP_ANIM_COUNT - 1);
+        add_main_range(BL_BASE_PL, BBG_SKY - 1);
         add_main_range(BE_3_ENEMYEXPLODE, BE_3_ENEMYEXPLODE);
         for (int i = 0; i < BLIMP_EXTRA_NAT_PAGES; ++i)
             if (art.isle2[BL_OFF_EXTRA + i].tex) list[n++] = art.isle2[BL_OFF_EXTRA + i].tex;
@@ -98,8 +105,9 @@ struct BlimpStage {
         const int key = act * 2 + (results ? 1 : 0);
         if (key == moment) return;
         moment = key;
-        SDL_Texture *list[BL_NAT_TOTAL];
+        SDL_Texture *list[BL_NAT_TOTAL + BLIMP_BG_NAT_PAGES];
         bool seen[BL_NAT_TOTAL]{};
+        bool seen_bg[BLIMP_BG_NAT_PAGES]{};
         int n = 0;
         auto add_page = [&](int idx) {
             if (idx >= 0 && idx < BL_NAT_TOTAL && !seen[idx]) {
@@ -107,18 +115,25 @@ struct BlimpStage {
                 if (art.isle2[idx].tex) list[n++] = art.isle2[idx].tex;
             }
         };
+        auto add_bg = [&](int idx) {
+            if (idx >= 0 && idx < BLIMP_BG_NAT_PAGES && !seen_bg[idx]) {
+                seen_bg[idx] = true;
+                if (art.isle2_bg[idx].tex) list[n++] = art.isle2_bg[idx].tex;
+            }
+        };
         auto add_main_range = [&](int a0, int a1) {
             for (int a = a0; a <= a1 && a < BLIMP_ANIM_COUNT; ++a) {
                 const auto &d = BLIMP_ANIMS[a];
-                for (int k = 0; k < d.count; ++k)
-                    add_page(BL_OFF_MAIN + g_blimp_f[d.start + k].page);
+                for (int k = 0; k < d.count; ++k) {
+                    const int idx = d.start + k;
+                    if (idx < BLIMP_BG_NAT_BASE) add_page(BL_OFF_MAIN + g_blimp_f[idx].page);
+                }
             }
         };
-        // Piloto y fondos siempre primero.
-        add_main_range(BL_BASE_PL, BLIMP_ANIM_COUNT - 1);
-        for (int i = BLIMP_NAT_38_PAGES; i < BLIMP_NAT_PAGES; ++i) add_page(BL_OFF_MAIN + i);
+        // Piloto y fondos 3/8 siempre primero.
+        add_main_range(BL_BASE_PL, BBG_SKY - 1);
+        for (int i = 0; i < BLIMP_BG_NAT_PAGES; ++i) add_bg(i);
         if (act == 0) {
-            // Fases 1-2: Hilda de dia, constelaciones (Taurus/Gemini/Sagittarius), zepelines y proyectiles.
             add_main_range(BL_BASE_BL, BL_BASE_BM - 1);
             add_main_range(BL_BASE_BE, BL_BASE_BUA - 1);
             add_main_range(BL_BASE_BDX, BL_BASE_PL - 1);
@@ -126,7 +141,6 @@ struct BlimpStage {
             add_main_range(BL_BASE_BM, BL_BASE_BE - 1);
             add_main_range(BL_BASE_BUA, BL_BASE_BDX - 1);
         } else {
-            // Fase 3: Luna, humo lunar, OVNIs, estrellas y proyectiles extra.
             add_main_range(BL_BASE_BM, BL_BASE_BE - 1);
             add_main_range(BL_BASE_BUA, BL_BASE_BDX - 1);
             for (int i = 0; i < BLIMP_EXTRA_NAT_PAGES; ++i) add_page(BL_OFF_EXTRA + i);
@@ -143,11 +157,9 @@ struct BlimpStage {
         moment = -1;
         released = false;
         store(0, false, true);
-        for (int i = BLIMP_NAT_38_PAGES; i < BLIMP_NAT_PAGES; ++i)
-            warm_page(art.isle2[BL_OFF_MAIN + i]);
+        for (int i = 0; i < BLIMP_BG_NAT_PAGES && i < 8; ++i) warm_page(art.isle2_bg[i]);
         warm_pose(art.isle2 + BL_OFF_MAIN, g_blimp_f[BLIMP_ANIMS[BL_0_INTROSTART].start]);
         warm_pose(art.isle2 + BL_OFF_MAIN, g_blimp_f[BLIMP_ANIMS[BL_BASE_PL].start]);
-        warm_pose(art.isle2 + BL_OFF_MAIN, g_blimp_f[BLIMP_ANIMS[BBG_SKY].start]);
         warm_page(art.explo[0]);
         warm_page(art.hud);
         for (auto p : art.ui) warm_page(p);
@@ -174,12 +186,20 @@ struct BlimpStage {
         gu_fetch_sheets(false);
         if (!spare || state.hp <= 0 || state.level_won) return;
         if (act == 1 && !v.moon_started) {
-            // Pre-decodifica la entrada lunar y las capas nocturnas antes del cambio de fase.
-            static const uint16_t pre[] = {
+            static const uint16_t pre_bg[] = {
                 BBG_SKY_NIGHT, BBG_STARS_NIGHT_0001, BBG_LIGHT_HILLS_NIGHT, BBG_DARK_HILLS_NIGHT,
-                BBG_MIST_NIGHT_0001, BBG_CLOUDS_NIGHT_0001, BM_0_MOONMORPHSTART, BM_5_MOONIDLE
+                BBG_MIST_NIGHT_0001, BBG_CLOUDS_NIGHT_0001
             };
-            for (int id : pre) {
+            for (int id : pre_bg) {
+                const int fidx = BLIMP_ANIMS[id].start;
+                const int cnt = blimp_bg_nat_count(fidx);
+                const SpriteFrame *ps = blimp_bg_nat_parts(fidx);
+                for (int k = 0; k < cnt; ++k) {
+                    const Sprite &p = art.isle2_bg[ps[k].page];
+                    if (gu_sheet_ready(p.tex) && queue_page(p, true)) return;
+                }
+            }
+            for (int id : {int(BM_0_MOONMORPHSTART), int(BM_5_MOONIDLE)}) {
                 const auto &d = BLIMP_ANIMS[id];
                 if (!d.count) continue;
                 const Sprite &p = art.isle2[BL_OFF_MAIN + g_blimp_f[d.start].page];

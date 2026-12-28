@@ -6,6 +6,9 @@ void forecast_pose(const Sprite*,const SpriteFrame&,unsigned);
 #endif
 #ifdef __PSP__
 extern const SpriteFrame *slime_native_frames();
+extern int slime_bg_nat_count(int fidx);
+extern const SpriteFrame *slime_bg_nat_parts(int fidx);
+extern const Sprite *slime_bg_nat_pages();
 static inline const Sprite *slime_pages(const Assets &assets) { return assets.isle2; }
 static inline const SpriteFrame *slime_frames() { return slime_native_frames(); }
 #else
@@ -120,8 +123,10 @@ static float light_scale(int light)
 static void draw_bg_item(SDL_Renderer *r, const Assets &assets, const SlimeBgItem &it, float time)
 {
     const SpriteAnimDef &anim = SLIME_BG_ANIMS[it.anim];
+#ifndef __PSP__
     if (!assets.slime_bg[0].tex)
         return;
+#endif
     int fidx = anim.start;
     if (anim.count > 1)
         fidx += (int)(time * anim.fps) % anim.count;
@@ -145,7 +150,16 @@ static void draw_bg_item(SDL_Renderer *r, const Assets &assets, const SlimeBgIte
         SDL_RenderCopyExF(r, tex, nullptr, &dst, (double)it.angle, &pivot, SDL_FLIP_NONE);
         return;
     }
+#ifdef __PSP__
+    const int cnt = slime_bg_nat_count(fidx);
+    const SpriteFrame *parts = slime_bg_nat_parts(fidx);
+    const Sprite *bpages = slime_bg_nat_pages();
+    const float sx = to_screen_fx(it.x), sy = to_screen_fy(it.y);
+    for (int k = 0; k < cnt; ++k)
+        draw_sprite_frame(r, bpages, parts[k], sx, sy, false, false);
+#else
     draw_sprite_frame(r, assets.slime_bg, f, to_screen_fx(it.x), to_screen_fy(it.y), false, false);
+#endif
 }
 
 static void draw_bg_layer(SDL_Renderer *r, const Assets &assets, const GameState &state, int layer,

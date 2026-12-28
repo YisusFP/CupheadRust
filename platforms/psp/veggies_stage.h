@@ -1,18 +1,20 @@
 #pragma once
-// The Root Pack en PSP: hojas nativas 3/8 (pack_isle1_native.py) y tablas .tab fuera del EBOOT.
-// Lo incluye gu_world.cpp.
+// The Root Pack en PSP: hojas nativas 3/8 para jefes y fondo (veggies_bg_nat), tablas .tab fuera del EBOOT
+// y SheetStore (5.12 MB -> 100% en RAM con 8 franjas). Lo incluye gu_world.cpp.
 #include "potato_native_sheets.h"
 #include "onion_native_sheets.h"
 #include "carrot_native_sheets.h"
 #include "radish_native_sheets.h"
 #include "dirt_native_sheets.h"
-#include "stage_sheets.h"
 
 static const SpriteFrame *g_veg_potato_f = nullptr;
 static const SpriteFrame *g_veg_onion_f = nullptr;
 static const SpriteFrame *g_veg_carrot_f = nullptr;
 static const SpriteFrame *g_veg_radish_f = nullptr;
 static const SpriteFrame *g_veg_dirt_f = nullptr;
+static const uint16_t *g_veg_bg_starts = nullptr;
+static const uint16_t *g_veg_bg_counts = nullptr;
+static const VeggiesBgPart *g_veg_bg_parts = nullptr;
 
 static constexpr int VEG_OFF_POTATO = 0;
 static constexpr int VEG_OFF_ONION  = VEG_OFF_POTATO + POTATO_NAT_PAGES;
@@ -34,15 +36,19 @@ const Sprite *veggies_nat_radish_pages() { return art.isle2 + VEG_OFF_RADISH; }
 const Sprite *veggies_nat_dirt_pages()   { return art.isle2 + VEG_OFF_DIRT; }
 
 struct VeggiesStage {
-    StageTable tabs[5];
+    StageTable tabs[6];
     int plannedPhase = -1;
     unsigned planPage = 0;
+    bool resWanted = false;
 
     void reset_plan() { plannedPhase = -1; planPage = 0; }
 
     void close() {
         for (auto &t : tabs) t.close();
         g_veg_potato_f = g_veg_onion_f = g_veg_carrot_f = g_veg_radish_f = g_veg_dirt_f = nullptr;
+        g_veg_bg_starts = g_veg_bg_counts = nullptr;
+        g_veg_bg_parts = nullptr;
+        resWanted = false;
         reset_plan();
     }
 
@@ -58,24 +64,37 @@ struct VeggiesStage {
         }
     }
 
+    void want_all(bool results, bool wait) {
+        SDL_Texture *list[VEGGIES_BG_NAT_PAGES];
+        int n = 0;
+        for (int i = 0; i < VEGGIES_BG_NAT_PAGES; ++i)
+            if (art.isle2_bg[i].tex) list[n++] = art.isle2_bg[i].tex;
+        gu_want_sheets(list, n, results);
+        if (wait) gu_fetch_sheets(true);
+    }
+
     void load() {
         reset_plan();
+        resWanted = false;
         g_veg_potato_f = reinterpret_cast<const SpriteFrame *>(tabs[0].open("assets/potato_nat.tab", POTATO_NAT_TAB_BYTES));
         g_veg_onion_f  = reinterpret_cast<const SpriteFrame *>(tabs[1].open("assets/onion_nat.tab",  ONION_NAT_TAB_BYTES));
         g_veg_carrot_f = reinterpret_cast<const SpriteFrame *>(tabs[2].open("assets/carrot_nat.tab", CARROT_NAT_TAB_BYTES));
         g_veg_radish_f = reinterpret_cast<const SpriteFrame *>(tabs[3].open("assets/radish_nat.tab", RADISH_NAT_TAB_BYTES));
         g_veg_dirt_f   = reinterpret_cast<const SpriteFrame *>(tabs[4].open("assets/dirt_nat.tab",   DIRT_NAT_TAB_BYTES));
-        if (!g_veg_potato_f || !g_veg_onion_f || !g_veg_carrot_f || !g_veg_radish_f || !g_veg_dirt_f) {
+        const auto *bg = tabs[5].open("assets/veggies_bg_nat.tab", VEGGIES_BG_NAT_TAB_BYTES);
+        if (!g_veg_potato_f || !g_veg_onion_f || !g_veg_carrot_f || !g_veg_radish_f || !g_veg_dirt_f || !bg) {
             close();
             ++cache_errors;
             return;
         }
+        g_veg_bg_starts = reinterpret_cast<const uint16_t *>(bg);
+        g_veg_bg_counts = g_veg_bg_starts + BG_SPR_COUNT;
+        g_veg_bg_parts  = reinterpret_cast<const VeggiesBgPart *>(bg + BG_SPR_COUNT * 4);
         open_stage_bank("assets/veggies.lz4");
-        art.veggies_bg = load_sprite(&renderer, "assets/veggies_bg_atlas.gu");
-        warm_page(art.veggies_bg);
+        load_bg_nat_pages("veggies_bg_nat", VEGGIES_BG_NAT_PAGES);
         static_assert(VEG_NAT_TOTAL <= int(sizeof(art.isle2) / sizeof(*art.isle2)));
-        load_slice(art.isle2 + VEG_OFF_POTATO, "potato_nat", POTATO_NAT_PAGES, 6);
-        load_slice(art.isle2 + VEG_OFF_DIRT,   "dirt_nat",   DIRT_NAT_PAGES,   2);
+        load_slice(art.isle2 + VEG_OFF_POTATO, "potato_nat", POTATO_NAT_PAGES);
+        load_slice(art.isle2 + VEG_OFF_DIRT,   "dirt_nat",   DIRT_NAT_PAGES);
         load_slice(art.isle2 + VEG_OFF_ONION,  "onion_nat",  ONION_NAT_PAGES);
         load_slice(art.isle2 + VEG_OFF_CARROT, "carrot_nat", CARROT_NAT_PAGES);
         load_slice(art.isle2 + VEG_OFF_RADISH, "radish_nat", RADISH_NAT_PAGES);
@@ -84,14 +103,20 @@ struct VeggiesStage {
 
     void opening() {
         if (!g_veg_potato_f) return;
+        resWanted = false;
+        want_all(false, true);
+        for (int i = 0; i < VEGGIES_BG_NAT_PAGES; ++i) warm_page(art.isle2_bg[i]);
+        for (int i = 0; i < POTATO_NAT_PAGES && i < 6; ++i) warm_page(art.isle2[VEG_OFF_POTATO + i]);
+        for (int i = 0; i < DIRT_NAT_PAGES && i < 2; ++i) warm_page(art.isle2[VEG_OFF_DIRT + i]);
         warm_pose(art.isle2 + VEG_OFF_POTATO, g_veg_potato_f[POTATO_ANIMS[POTATO_INTRO].start]);
     }
 
     void retry() {
         reset_plan();
+        resWanted = false;
         for (int i = 0; i < CARROT_NAT_PAGES; ++i) deprioritize_page(art.isle2[VEG_OFF_CARROT + i]);
         for (int i = 0; i < ONION_NAT_PAGES;  ++i) deprioritize_page(art.isle2[VEG_OFF_ONION + i]);
-        warm_page(art.veggies_bg);
+        for (int i = 0; i < VEGGIES_BG_NAT_PAGES; ++i) warm_page(art.isle2_bg[i]);
         for (int i = 0; i < POTATO_NAT_PAGES && i < 6; ++i) warm_page(art.isle2[VEG_OFF_POTATO + i]);
         for (int i = 0; i < DIRT_NAT_PAGES; ++i) warm_page(art.isle2[VEG_OFF_DIRT + i]);
         for (auto page : art.ui) warm_page(page);
@@ -99,7 +124,14 @@ struct VeggiesStage {
         warm_page(art.hud);
     }
 
-    void anticipate(const GameState &s) {
+    void anticipate(const GameState &s, bool spare) {
+        if (!g_veg_potato_f) return;
+        if (!resWanted && (s.hp <= 0 || s.level_won)) {
+            resWanted = true;
+            want_all(true, false);
+        }
+        gu_fetch_sheets(false);
+        if (!spare || s.hp <= 0 || s.level_won) return;
         const int phase = s.enemy.phase;
         if (plannedPhase != phase) { plannedPhase = phase; planPage = 0; }
         if (s.intro_state != INTRO_STATE_FIGHT || phase >= 2) return;

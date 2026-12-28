@@ -107,14 +107,10 @@ float g_cam_zoom = 1.0f;
 const GameState *g_prev_game_state = nullptr;
 float g_render_alpha = 1.0f;
 
-static void draw_bg_spr(SDL_Renderer *r, SDL_Texture *tex, int id, float wx, float wy)
+static void draw_veggies_bg_nat(SDL_Renderer *r, int id, float wx, float wy);
+static void draw_bg_spr(SDL_Renderer *r, SDL_Texture *, int id, float wx, float wy)
 {
-    if (!tex)
-        return;
-    const BgLayerSprite &s = VEGGIES_BG_SPRITES[id];
-    SDL_Rect src = {s.sx, s.sy, s.sw, s.sh};
-    SDL_FRect dst = {to_screen_fx(wx) + s.ox, to_screen_fy(wy) + s.oy, s.dw, s.dh};
-    SDL_RenderCopyF(r, tex, &src, &dst);
+    draw_veggies_bg_nat(r, id, wx, wy);
 }
 
 void draw_box(SDL_Renderer*r,int x,int y,int w,int h,Uint8 red,Uint8 green,Uint8 blue){
@@ -306,11 +302,26 @@ bool queue_page(Sprite sprite,bool asyncOpen);
 #include "train_stage.h"
 #include "circus_stage.h"
 #include "mountain_stage.h"
+#include "isle1_bg_stage.h"
 #include "slime_stage.h"
 #include "veggies_stage.h"
 #include "flower_stage.h"
 #include "frogs_stage.h"
 #include "blimp_stage.h"
+static void draw_veggies_bg_nat(SDL_Renderer *r, int id, float wx, float wy) {
+    if (id < 0 || id >= BG_SPR_COUNT || !g_veg_bg_starts || !g_veg_bg_counts || !g_veg_bg_parts)
+        return;
+    const float bx = to_screen_fx(wx), by = to_screen_fy(wy);
+    const int s = g_veg_bg_starts[id], c = g_veg_bg_counts[id];
+    for (int k = 0; k < c; ++k) {
+        const VeggiesBgPart &p = g_veg_bg_parts[s + k];
+        SDL_Texture *tex = art.isle2_bg[p.page].tex;
+        if (!tex) continue;
+        const SDL_Rect src = {p.x, p.y, p.w, p.h};
+        const SDL_FRect dst = {bx + p.ox, by + p.oy, p.dw, p.dh};
+        SDL_RenderCopyF(r, tex, &src, &dst);
+    }
+}
 void gu_veggies_retry(){ veggies_stage.retry(); }
 // Lo que un nivel deja abierto o en memoria de particion (cache_reset).
 void close_loop_film(){dunes.close();wally_stage.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();sally_stage.close();train_stage.close();circus_stage.close();mountain_stage.close();slime_stage.close();veggies_stage.close();flower_stage.close();frogs_stage.close();blimp_stage.close();}
@@ -578,13 +589,23 @@ SDL_Texture* slime_ray_texture(SDL_Renderer*,int light,float time) {
     static constexpr float opacity[]={.759f,.866f,.478f,.516f,.903f,1.0f};
     int i=light-1;
     const int anim=(i==5)?LIGHT_RAY_MASK_A:(LIGHT_RAY_MASK_A+(i==4?3:i));
-    const auto& f=SLIME_BG_FRAMES[SLIME_BG_ANIMS[anim].start];
-    auto* base=art.slime_bg[f.page].tex;
+    const int fidx=SLIME_BG_ANIMS[anim].start;
+    SDL_Texture* base=nullptr;
+    SDL_Rect crop{};
+    if(slime_bg_nat_count(fidx)==1){
+        const auto& pf=slime_bg_nat_parts(fidx)[0];
+        base=art.isle2_bg[pf.page].tex;
+        crop={pf.x,pf.y,pf.w,pf.h};
+    }else{
+        const auto& f=SLIME_BG_FRAMES[fidx];
+        base=art.slime_bg[f.page].tex;
+        crop={f.x,f.y,f.w,f.h};
+    }
     if(!base) return nullptr;
     auto& ray=rays[i];
     ray=*base;
     ray.source=base;
-    ray.crop={f.x,f.y,f.w,f.h};
+    ray.crop=crop;
     const Uint8 lightness=(Uint8)(opacity[i]*(32.f+6.f*sinf(time+i)));
     ray.color={lightness,lightness,(Uint8)(lightness*0.85f),255};
     ray.mode=SDL_BLENDMODE_ADD;
@@ -844,6 +865,7 @@ void gu_draw(const GameState& state) {
     if(state.level_id==LEVEL_TRAIN)train_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_CIRCUS)circus_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_MOUNTAIN)mountain_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_VEGGIES)veggies_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_FLOWER)flower_stage.anticipate(state);
     if(state.level_id==LEVEL_FROGS)frogs_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_BLIMP)blimp_stage.anticipate(state,spend_prediction());
@@ -962,9 +984,6 @@ void gu_draw(const GameState& state) {
     }
     }
 #endif
-    if(state.level_id==LEVEL_VEGGIES && state.hp>0 && !state.level_won && spend_prediction()){
-        veggies_stage.anticipate(state);
-    }
     cache_idle(psp_sync);
     if(state.level_id==LEVEL_FLOWER && !state.level_won && state.hp>0){
         const auto* fx=flower_pollen_fx(&state);

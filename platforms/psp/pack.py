@@ -13,10 +13,10 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parents[1] / "assets"
 OUT = HERE.parents[1] / "builds" / "psp" / "assets"
-GROUPS = ("cuphead ui explo slime_bg frogs_bg "
+GROUPS = ("cuphead ui explo slime_bg "
           "devil_bg devil_bg2 devil_p1 "
           "devil_p3 weapons super_fx").split()
-SINGLE = ("hud_atlas hud_mm_cards veggies_bg_atlas frogs_slot frogs_slot_flash player_scared_atlas hud_hp_extra "
+SINGLE = ("hud_atlas hud_mm_cards frogs_slot frogs_slot_flash player_scared_atlas hud_hp_extra "
           "hud_weapon_0 hud_weapon_1 hud_weapon_2 hud_weapon_3 hud_weapon_4 hud_weapon_5 "
           "hud_weapon_6 hud_weapon_7").split()
 MUSIC = "veggies slime frogs flower flying_blimp devil_p1 devil_p3 clown baroness djimmi grim bee wally pirate mouse mermaid robot sally train circus mountain".split()
@@ -67,11 +67,11 @@ def pack_player_hold():
 
 # Boss-exclusive sheets stored in <boss>.bnd/.lz4 (never loaded outside their stage).
 BOSS_PACKED = {
-    "slime": ("slime_nat_atlas_",),
-    "veggies": ("potato_nat_atlas_", "onion_nat_atlas_", "carrot_nat_atlas_", "radish_nat_atlas_", "dirt_nat_atlas_"),
-    "flower": ("flower_nat_atlas_", "flower_puff_nat_atlas_"),
-    "frogs": ("frogs_nat_atlas_", "frogs_morph_nat_atlas_"),
-    "blimp": ("blimp_nat_atlas_", "blimp_extra_nat_atlas_"),
+    "slime": ("slime_nat_atlas_", "slime_bg_nat_atlas_"),
+    "veggies": ("potato_nat_atlas_", "onion_nat_atlas_", "carrot_nat_atlas_", "radish_nat_atlas_", "dirt_nat_atlas_", "veggies_bg_nat_atlas_"),
+    "flower": ("flower_nat_atlas_", "flower_puff_nat_atlas_", "flower_bg_nat_atlas_"),
+    "frogs": ("frogs_nat_atlas_", "frogs_morph_nat_atlas_", "frogs_bg_nat_atlas_"),
+    "blimp": ("blimp_nat_atlas_", "blimp_extra_nat_atlas_", "blimp_bg_nat_atlas_"),
     "clown": ("clown_atlas_", "clown_bg_atlas_"),
     "baroness": ("baroness_atlas_", "baroness_bg_atlas_"),
     "grim": ("grim_atlas_", "grim_bg_atlas_"),
@@ -173,6 +173,8 @@ def main():
         list(pool.map(convert, pages))
     from pack_isle1_native import build as build_isle1_native
     build_isle1_native(OUT)
+    from pack_isle1_bg_native import build as build_isle1_bg_native
+    build_isle1_bg_native(OUT)
     from pack_world1_native import build as build_world1_native
     build_world1_native(OUT)
     if (SOURCE / "clown_atlas_0.png").is_file():

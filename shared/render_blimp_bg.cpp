@@ -11,8 +11,9 @@
 #include <cmath>
 #include <cstdint>
 #ifdef __PSP__
-extern const SpriteFrame *blimp_nat_frames();
-static inline const SpriteFrame *bbg_frames() { return blimp_nat_frames(); }
+extern int blimp_bg_nat_count(int fidx);
+extern const SpriteFrame *blimp_bg_nat_parts(int fidx);
+extern const Sprite *blimp_bg_nat_pages();
 #else
 static inline const SpriteFrame *bbg_frames() { return BLIMP_FRAMES; }
 #endif
@@ -29,8 +30,42 @@ const float K2048 = 2048.0f / 2043.0f;
 void draw_bbg(SDL_Renderer *r, const Sprite *pages, int anim, float wx, float wy, float alpha, float tint = 1.0f,
               float k = 1.0f, bool seam = false)
 {
+    if (alpha <= 0.0f || anim < 0 || anim >= BLIMP_ANIM_COUNT || BLIMP_ANIMS[anim].count == 0)
+        return;
+#ifdef __PSP__
+    (void)pages;
+    const int fidx = BLIMP_ANIMS[anim].start;
+    const int cnt = blimp_bg_nat_count(fidx);
+    const SpriteFrame *parts = blimp_bg_nat_parts(fidx);
+    const Sprite *bpages = blimp_bg_nat_pages();
+    if (!cnt || !parts || !bpages)
+        return;
+    const float z = g_cam_zoom * k;
+    const float bx = to_screen_fx(wx), by = to_screen_fy(wy);
+    const Uint8 c = (Uint8)(tint * 255.0f), a = (Uint8)((alpha > 1.0f ? 1.0f : alpha) * 255.0f);
+    for (int i = 0; i < cnt; ++i)
+    {
+        const SpriteFrame &f = parts[i];
+        SDL_Texture *tex = bpages[f.page].tex;
+        if (!tex)
+            continue;
+        const float sx = bx + f.ox * z, sy = by + f.oy * z;
+        const float w = f.w * z, h = f.h * z;
+        if (sx > 1280.0f || sy > 720.0f || sx + w < 0.0f || sy + h < 0.0f)
+            continue;
+        const int el = (seam && i == 0) ? 4 : 0;
+        const int er = (seam && i == cnt - 1) ? 4 : 0;
+        const SDL_Rect src = {f.x + el, f.y, f.w - el - er, f.h};
+        const SDL_FRect dst = {sx, sy, w, h};
+        SDL_SetTextureColorMod(tex, c, c, c);
+        SDL_SetTextureAlphaMod(tex, a);
+        SDL_RenderCopyF(r, tex, &src, &dst);
+        SDL_SetTextureColorMod(tex, 255, 255, 255);
+        SDL_SetTextureAlphaMod(tex, 255);
+    }
+#else
     const SpriteFrame *frames = bbg_frames();
-    if (!frames || !pages || alpha <= 0.0f || anim < 0 || anim >= BLIMP_ANIM_COUNT || BLIMP_ANIMS[anim].count == 0)
+    if (!frames || !pages)
         return;
     const SpriteFrame &f = frames[BLIMP_ANIMS[anim].start];
     SDL_Texture *tex = pages[f.page].tex;
@@ -41,15 +76,8 @@ void draw_bbg(SDL_Renderer *r, const Sprite *pages, int anim, float wx, float wy
     const float w = f.w * z, h = f.h * z;
     if (sx > 1280.0f || sy > 720.0f || sx + w < 0.0f || sy + h < 0.0f)
         return;
-#ifdef CUPHEAD_PSP_OPT
-    // Hojas a 1/4: la primera y la ultima columna de texeles mezclan el borde transparente y dejaban una
-    // raya vertical en el cielo donde se juntan dos copias.
-    const int edge = seam ? 4 : 0;
-    const SDL_Rect src = {f.x + edge, f.y, f.w - 2 * edge, f.h};
-#else
     (void)seam;
     const SDL_Rect src = {f.x, f.y, f.w, f.h};
-#endif
     const SDL_FRect dst = {sx, sy, w, h};
     const Uint8 c = (Uint8)(tint * 255.0f), a = (Uint8)((alpha > 1.0f ? 1.0f : alpha) * 255.0f);
     SDL_SetTextureColorMod(tex, c, c, c);
@@ -57,6 +85,7 @@ void draw_bbg(SDL_Renderer *r, const Sprite *pages, int anim, float wx, float wy
     SDL_RenderCopyF(r, tex, &src, &dst);
     SDL_SetTextureColorMod(tex, 255, 255, 255);
     SDL_SetTextureAlphaMod(tex, 255);
+#endif
 }
 
 float clamp01(float v)

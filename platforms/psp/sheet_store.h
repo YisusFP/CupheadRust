@@ -4,7 +4,7 @@
 // urgencia (gu_want_sheets); las que quepan se leen de la tarjeta de una en una, sin parar el juego, y ocupan el sitio
 // de las que ya nadie pide. Si una hace falta antes de llegar, se lee en el acto como siempre (Fill::Card).
 struct SheetStore {
-    static constexpr int most=136;
+    static constexpr int most=184;
     struct Sheet {unsigned offset,size;unsigned char* data;bool wanted;uint8_t rank;}; // rank: 0 es la mas urgente
     struct Region {unsigned char* base;unsigned bytes;};
     Sheet sheets[most];

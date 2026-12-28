@@ -711,7 +711,7 @@ void close_hd_bank(){
 static char streamed[40];
 static bool streamed_bank(const char* path){
     streamed[0]=0;
-    for(const char* name:{"assets/flower","assets/frogs","assets/blimp","assets/baroness","assets/grim","assets/bee","assets/wally","assets/pirate","assets/mouse","assets/mermaid","assets/robot","assets/sally","assets/train","assets/circus","assets/mountain"}){
+    for(const char* name:{"assets/veggies","assets/flower","assets/frogs","assets/blimp","assets/baroness","assets/grim","assets/bee","assets/wally","assets/pirate","assets/mouse","assets/mermaid","assets/robot","assets/sally","assets/train","assets/circus","assets/mountain"}){
         const size_t n=strlen(name);
         if(!strncmp(path,name,n) && !strcmp(path+n,".lz4")){strcpy(streamed,name);return true;}
     }

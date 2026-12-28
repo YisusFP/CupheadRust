@@ -7,6 +7,9 @@ extern const SpriteFrame *frogs_nat_frames();
 extern const SpriteFrame *frogs_nat_morph_frames();
 extern const Sprite *frogs_nat_pages();
 extern const Sprite *frogs_nat_morph_pages();
+extern int frogs_bg_nat_count(int fidx);
+extern const SpriteFrame *frogs_bg_nat_parts(int fidx);
+extern const Sprite *frogs_bg_nat_pages();
 static inline const SpriteFrame *fr_frames() { return frogs_nat_frames(); }
 static inline const SpriteFrame *fr_morph_frames() { return frogs_nat_morph_frames(); }
 static inline const Sprite *fr_pages(const Assets &) { return frogs_nat_pages(); }
@@ -122,7 +125,16 @@ void draw_morph(SDL_Renderer *r, const Assets &a, int anim, float t, bool loop, 
 void draw_bg(SDL_Renderer *r, const Assets &a, int anim, float t, float wx, float wy)
 {
     const SpriteAnimDef &d = FROGS_BG_ANIMS[anim];
-    draw_f(r, a.frogs_bg, FROGS_BG_FRAMES[d.start + pick(d, t, true)], wx, wy, false);
+    const int fidx = d.start + pick(d, t, true);
+#ifdef __PSP__
+    const int cnt = frogs_bg_nat_count(fidx);
+    const SpriteFrame *parts = frogs_bg_nat_parts(fidx);
+    const Sprite *bpages = frogs_bg_nat_pages();
+    for (int k = 0; k < cnt; ++k)
+        draw_f(r, bpages, parts[k], wx, wy, false);
+#else
+    draw_f(r, a.frogs_bg, FROGS_BG_FRAMES[fidx], wx, wy, false);
+#endif
 }
 
 // Cuadro de una textura que se repite (Material.mainTextureOffset): offset (u, v) en fracciones de la imagen.
@@ -190,7 +202,16 @@ void draw_backgrounds(SDL_Renderer *r, const Assets &a, float t)
         const bool w_left = (wc >= 8.0f);
         const float wx = w_left ? (820.0f - (wc - 8.0f) * 205.0f) : (-820.0f + wc * 205.0f);
         const SpriteAnimDef &wd = FROGS_BG_ANIMS[BG_CROWD_WAITER];
-        draw_f(r, a.frogs_bg, FROGS_BG_FRAMES[wd.start + pick(wd, t, true)], wx, 33.0f, w_left);
+        const int wfidx = wd.start + pick(wd, t, true);
+#ifdef __PSP__
+        const int wcnt = frogs_bg_nat_count(wfidx);
+        const SpriteFrame *wparts = frogs_bg_nat_parts(wfidx);
+        const Sprite *wbpages = frogs_bg_nat_pages();
+        for (int k = 0; k < wcnt; ++k)
+            draw_f(r, wbpages, wparts[k], wx, 33.0f, w_left);
+#else
+        draw_f(r, a.frogs_bg, FROGS_BG_FRAMES[wfidx], wx, 33.0f, w_left);
+#endif
     }
     draw_bg(r, a, BG_MID, t, 0.0f, 0.0f);
     draw_bg(r, a, BG_CROWD_A, t, 15.0f, 13.0f);

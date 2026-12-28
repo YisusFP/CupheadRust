@@ -11,6 +11,9 @@ extern const SpriteFrame *flower_nat_frames();
 extern const SpriteFrame *flower_nat_puff_frames();
 extern const Sprite *flower_nat_pages();
 extern const Sprite *flower_nat_puff_pages();
+extern int flower_bg_nat_count(int fidx);
+extern const SpriteFrame *flower_bg_nat_parts(int fidx);
+extern const Sprite *flower_bg_nat_pages();
 static inline const SpriteFrame *fl_frames() { return flower_nat_frames(); }
 static inline const SpriteFrame *fl_puff_frames() { return flower_nat_puff_frames(); }
 static inline const Sprite *fl_pages(const Assets &) { return flower_nat_pages(); }
@@ -79,6 +82,18 @@ void draw_a(SDL_Renderer *r, const Assets &a, int anim, float t, float wx, float
     const SpriteAnimDef &d = FLOWER_ANIMS[anim];
     if (d.count == 0)
         return;
+#ifdef __PSP__
+    if (anim >= FL_BG_0 && anim <= FL_BG_8)
+    {
+        const int fidx = d.start + pick(d, t);
+        const int cnt = flower_bg_nat_count(fidx);
+        const SpriteFrame *parts = flower_bg_nat_parts(fidx);
+        const Sprite *bpages = flower_bg_nat_pages();
+        for (int k = 0; k < cnt; ++k)
+            draw_f(r, bpages, parts[k], wx, wy, 1.0f, angle, 255, flash);
+        return;
+    }
+#endif
     const SpriteFrame *ff = fl_frames();
     const Sprite *fp = fl_pages(a);
     if (!ff)

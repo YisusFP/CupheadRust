@@ -92,17 +92,26 @@ def up_to_date(name: str, out: Path) -> bool:
     return min(p.stat().st_mtime for p in outputs) > max(p.stat().st_mtime for p in sources)
 
 
+SKIP_RANGES: dict[str, tuple[int, int]] = {
+    "flower": (1516, 1525),  # FL_BG_0..8 van en flower_bg_nat (partidos a 3/8 puro)
+    "blimp": (1962, 2046),   # BBG_* van en blimp_bg_nat (partidos a 3/8 puro)
+}
+
+
 def build_group(name: str, out: Path) -> int:
     if up_to_date(name, out):
         print(f"{name}_nat: hojas al dia")
         return 0
     out.mkdir(parents=True, exist_ok=True)
     frames, anims = parse_atlas(name)
+    skip_lo, skip_hi = SKIP_RANGES.get(name, (-1, -1))
 
     # Ordena claves unicas agrupadas por animacion para mejorar localidad en la cache PSP.
     ordered_keys: list[tuple[int, int, int, int, int]] = []
     seen: set[tuple[int, int, int, int, int]] = set()
     def visit(idx: int) -> None:
+        if skip_lo <= idx < skip_hi:
+            return
         p, x, y, w, h, _, _ = frames[idx]
         if w <= 0 or h <= 0:
             return
@@ -223,9 +232,9 @@ def build_group(name: str, out: Path) -> int:
 
     # Genera tabla binaria SpriteFrame[len(frames)]
     tab_bytes = bytearray()
-    for p, x, y, w, h, ox, oy in frames:
-        if w <= 0 or h <= 0:
-            tab_bytes += FRAME_STRUCT.pack(0, 0, 0, 0, 0, ox, oy)
+    for idx, (p, x, y, w, h, ox, oy) in enumerate(frames):
+        if w <= 0 or h <= 0 or (skip_lo <= idx < skip_hi):
+            tab_bytes += FRAME_STRUCT.pack(0, 0, 0, w, h, ox, oy)
         else:
             si, u, v, _, _, snum = placed[(p, x, y, w, h)]
             if snum == 3:

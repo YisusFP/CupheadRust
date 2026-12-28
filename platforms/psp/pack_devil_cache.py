@@ -43,10 +43,10 @@ def build(out):
     for level in ("forest", "tree"):
         extra = ("rg_ui_atlas_",) if level in ("forest", "tree") else ()
         pack(out, level, common + (level + "_",) + extra)
-    pack(out, "slime", common + ("slime_bg_", "slime_nat_atlas_"))
-    pack(out, "flower", common + ("flower_nat_atlas_", "flower_puff_nat_atlas_"))
-    pack(out, "frogs", common + ("frogs_bg_", "frogs_slot", "frogs_nat_atlas_", "frogs_morph_nat_atlas_"))
-    pack(out, "blimp", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "blimp_nat_atlas_", "blimp_extra_nat_atlas_"))
+    pack(out, "slime", common + ("slime_bg_nat_atlas_", "slime_nat_atlas_"))
+    pack(out, "flower", common + ("flower_bg_nat_atlas_", "flower_nat_atlas_", "flower_puff_nat_atlas_"))
+    pack(out, "frogs", common + ("frogs_bg_nat_atlas_", "frogs_slot", "frogs_nat_atlas_", "frogs_morph_nat_atlas_"))
+    pack(out, "blimp", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "blimp_bg_nat_atlas_", "blimp_nat_atlas_", "blimp_extra_nat_atlas_"))
     pack(out, "clown", common + ("clown_",))
     pack(out, "baroness", common + ("baroness_",))
     pack(out, "grim", common + ("grim_",))
@@ -61,14 +61,14 @@ def build(out):
     pack(out, "robot", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "robot_"))
     pack(out, "train", common + ("train_",))
     pack(out, "devil", common + ("devil_bg_", "devil_bg2_", "devil_p1_", "devil_p3_", "player_scared_atlas."))
-    pack(out, "veggies", common + ("veggies_bg.", "veggies_bg_atlas.", "potato_nat_atlas_",
+    pack(out, "veggies", common + ("veggies_bg_nat_atlas_", "potato_nat_atlas_",
          "dirt_nat_atlas_", "onion_nat_atlas_", "carrot_nat_atlas_", "radish_nat_atlas_", "end_atlas_", "death_card_extra."))
 
 def pack(out, name, prefixes):
     files = sorted(p for p in out.glob("*.gu") if p.name.startswith(prefixes))
     if name in BOSSES and not any(p.name.startswith(name + "_") for p in files):
         return  # Sin sus hojas.
-    assert 0 < len(files) <= 136
+    assert 0 < len(files) <= 184
     target = out / (name + ".lz4")
     tmp = target.with_suffix(".tmp")
     offset = 8 + len(files) * ENTRY.size
