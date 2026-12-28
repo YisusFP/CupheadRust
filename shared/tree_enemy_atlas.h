@@ -6,7 +6,11 @@
 // cada una: transformacion de su padre respecto a la raiz, capa y orden) -> llaves (tiempo, sprite, posicion local).
 // Las pistas con len > 0 son de un Animator hijo (ramitas): van en bucle con su propio reloj.
 
+#ifdef __PSP__
+const int TREE_EN_ATLAS_PAGES = TREE_EN_NAT_PAGES;
+#else
 const int TREE_EN_ATLAS_PAGES = 17;
+#endif
 
 struct TreeEnKey { float t; int16_t spr; float dx, dy; };
 // sel: SelectColor de la mariposa (1 Purple, 2 Yellow, 3 Pink); 0 = siempre.
@@ -222,6 +226,7 @@ const float TEN_LOG_PIECE_5_B_SX = 1.0f, TEN_LOG_PIECE_5_B_SY = 1.0f;
 const float TEN_LOG_PIECE_5_C_SX = 1.0f, TEN_LOG_PIECE_5_C_SY = 1.0f;
 const float TEN_LOG_PIECE_5_D_SX = 1.0f, TEN_LOG_PIECE_5_D_SY = 1.0f;
 
+#ifndef __PSP__
 const SpriteFrame TREE_EN_FRAMES[990] = {
     {8, 524, 1696, 914, 294, 0, 0},
     {9, 522, 0, 914, 293, 0, 0},
@@ -2206,6 +2211,7 @@ const ForestSprite TREE_EN_SPRITES[990] = {
     {13, 0, 701, 320, 342, -175.9943, 160.996}, // sm_generic_star_b_0013
     {13, 907, 664, 280, 277, -172.0365, 100.9797}, // sm_generic_star_b_0014
 };
+#endif
 const TreeEnKey TREE_EN_KEYS[1195] = {
     {0.0, 0, 0.0, 0.0},
     {0.0833, 1, 0.0, 0.0},

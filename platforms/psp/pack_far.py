@@ -21,7 +21,7 @@ import numpy as np
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
-LEVELS = {6: ("forest", "FOREST", 10), 7: ("tree", "TREE", 11)}  # Group: tag_isle_sprite.
+LEVELS = {}  # Forest y Tree ya son 3/8 puros en streaming (SheetStore).
 SHEET = .25  # Texels per source pixel in the normal sheets.
 STEPS = ((.75, .42), (.5, .5), (.25, .6))  # (at least this far, texels per screen pixel)
 

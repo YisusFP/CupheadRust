@@ -5,7 +5,11 @@
 // Clip -> pistas (un SpriteRenderer cada una: capa y orden de la escena/prefab) -> llaves (tiempo, sprite, desplazamiento
 // local del hijo). El sprite de una pista en el tiempo t es la ultima llave con time <= t (-1 = sin sprite).
 
+#ifdef __PSP__
+const int FOREST_EN_ATLAS_PAGES = FOREST_EN_NAT_PAGES;
+#else
 const int FOREST_EN_ATLAS_PAGES = 15;
+#endif
 
 struct ForestEnKey { float t; int16_t spr; float dx, dy; };
 struct ForestEnTrack { uint16_t key0, nkeys; int16_t order; uint8_t layer; };
@@ -87,6 +91,7 @@ enum ForestEnClipId : uint16_t
     FEN_CLIP_COUNT = 70
 };
 
+#ifndef __PSP__
 const SpriteFrame FOREST_EN_FRAMES[790] = {
     {13, 1629, 1753, 124, 98, 0, 0},
     {11, 1821, 1950, 120, 92, 0, 0},
@@ -1671,6 +1676,7 @@ const ForestSprite FOREST_EN_SPRITES[790] = {
     {8, 239, 1833, 215, 206, -98.4711, 103.4753}, // level_coin_death_0003
     {0, 1754, 1100, 240, 230, -113.5062, 115.5003}, // level_coin_death_0004
 };
+#endif
 const ForestEnKey FOREST_EN_KEYS[910] = {
     {0.0, 0, 0.0, 38.0},
     {0.0417, 1, 0.0, 38.0},

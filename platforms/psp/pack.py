@@ -72,6 +72,8 @@ BOSS_PACKED = {
     "flower": ("flower_nat_atlas_", "flower_puff_nat_atlas_", "flower_bg_nat_atlas_"),
     "frogs": ("frogs_nat_atlas_", "frogs_morph_nat_atlas_", "frogs_bg_nat_atlas_"),
     "blimp": ("blimp_nat_atlas_", "blimp_extra_nat_atlas_", "blimp_bg_nat_atlas_"),
+    "forest": ("forest_nat_atlas_", "forest_en_nat_atlas_"),
+    "tree": ("tree_nat_atlas_", "tree_en_nat_atlas_"),
     "clown": ("clown_atlas_", "clown_bg_atlas_"),
     "baroness": ("baroness_atlas_", "baroness_bg_atlas_"),
     "grim": ("grim_atlas_", "grim_bg_atlas_"),
@@ -164,7 +166,7 @@ def main():
     for folder in ("title_menu", "intro_cutscene", "fonts", "map_ui"):
         pages.extend((SOURCE / folder).glob("*.png"))
     for prefix in ("rg_ui_", "winscreen_", "death_card_", "map_", "end_atlas", "contract_", "equip_", "shop_", "tutorial_",
-                   "house_", "mausoleum_", "dice_gate_", "shmup_", "tree_", "forest_"):
+                   "house_", "mausoleum_", "dice_gate_", "shmup_"):
         pages.extend(p for p in SOURCE.glob(prefix + "*.png") if not p.name.startswith((
             "map_w1_base_", "map_w1_top_",
             "tutorial_atlas_", "shop_atlas_", "mausoleum_atlas_", "dice_gate_atlas_", "shmup_tut_atlas_",
@@ -182,6 +184,8 @@ def main():
     build_world1_native(OUT)
     from pack_isle1_rooms_native import build as build_isle1_rooms_native
     build_isle1_rooms_native(OUT)
+    from pack_isle1_rg_native import build as build_isle1_rg_native
+    build_isle1_rg_native(OUT)
     if (SOURCE / "clown_atlas_0.png").is_file():
         from pack_clown import build as build_clown
         build_clown(OUT)

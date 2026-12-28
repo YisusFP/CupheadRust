@@ -3,11 +3,17 @@
 // GENERADO por tools/pack_forest_atlas.py desde scene_level_platforming_1_1F.unity. No editar a mano.
 // Decorado de Forest Follies: PlatformingLevelParallax (pos = base + camara * speed) y sprites fijos.
 
+#ifdef __PSP__
+#include "isle1_rg_native_sheets.h"
+const int FOREST_ATLAS_PAGES = FOREST_NAT_PAGES;
+#else
 const int FOREST_ATLAS_PAGES = 18;
+#endif
 
 struct ForestSprite { uint8_t page; int16_t x, y, w, h; float ox, oy; }; // ox/oy: esquina sup-izq respecto al pivote (y hacia arriba)
 struct ForestDecor { uint16_t spr; float x, y, spx, spy, sx, sy, rot; uint8_t r, g, b, a; int8_t mover; int16_t order; uint8_t layer; };
 
+#ifndef __PSP__
 /// Mismos rectangulos como SpriteFrame (AtlasSpec de assets.cpp recorta cada pagina a lo usado).
 CH_RODATA SpriteFrame FOREST_FRAMES[133] = {
     {4, 0, 0, 1898, 823, 0, 0},
@@ -280,6 +286,7 @@ CH_RODATA ForestSprite FOREST_SPRITES[133] = {
     {16, 1903, 612, 133, 152, -66.5, 76.0}, // level_world_1_exit_sign
     {15, 762, 1337, 647, 97, -323.5, 48.5}, // lv1-1_bgdark_fence
 };
+#endif
 
 const int FOREST_DECOR_COUNT = 289;
 /// Primer decorado que va delante del jugador (capa de orden >= Player).

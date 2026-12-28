@@ -40,9 +40,8 @@ BOSSES = "clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "mermai
 def build(out):
     common = ("cuphead_atlas_", "ui_atlas_", "explo_atlas_", "hud_atlas.",
               "weapons_atlas_", "super_fx_atlas_", "hud_hp_extra.", "winscreen_")
-    for level in ("forest", "tree"):
-        extra = ("rg_ui_atlas_",) if level in ("forest", "tree") else ()
-        pack(out, level, common + (level + "_",) + extra)
+    pack(out, "forest", common + ("rg_ui_atlas_", "forest_nat_atlas_", "forest_en_nat_atlas_"))
+    pack(out, "tree", common + ("rg_ui_atlas_", "tree_nat_atlas_", "tree_en_nat_atlas_"))
     pack(out, "slime", common + ("slime_bg_nat_atlas_", "slime_nat_atlas_"))
     pack(out, "flower", common + ("flower_bg_nat_atlas_", "flower_nat_atlas_", "flower_puff_nat_atlas_"))
     pack(out, "frogs", common + ("frogs_bg_nat_atlas_", "frogs_slot", "frogs_nat_atlas_", "frogs_morph_nat_atlas_"))

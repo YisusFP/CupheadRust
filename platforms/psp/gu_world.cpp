@@ -302,6 +302,7 @@ bool queue_page(Sprite sprite,bool asyncOpen);
 #include "train_stage.h"
 #include "circus_stage.h"
 #include "mountain_stage.h"
+#include "isle1_rg_stage.h"
 #include "isle1_bg_stage.h"
 #include "slime_stage.h"
 #include "veggies_stage.h"
@@ -325,7 +326,7 @@ static void draw_veggies_bg_nat(SDL_Renderer *r, int id, float wx, float wy) {
 void gu_veggies_retry(){ veggies_stage.retry(); }
 void room_tab_close_all();
 // Lo que un nivel deja abierto o en memoria de particion (cache_reset).
-void close_loop_film(){room_tab_close_all();dunes.close();wally_stage.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();sally_stage.close();train_stage.close();circus_stage.close();mountain_stage.close();slime_stage.close();veggies_stage.close();flower_stage.close();frogs_stage.close();blimp_stage.close();}
+void close_loop_film(){room_tab_close_all();dunes.close();wally_stage.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();sally_stage.close();train_stage.close();circus_stage.close();mountain_stage.close();forest_stage.close();tree_stage.close();slime_stage.close();veggies_stage.close();flower_stage.close();frogs_stage.close();blimp_stage.close();}
 void warm_cards(bool);
 void advance_cards(const GameState&);
 #ifdef CUPHEAD_LIVE
@@ -390,6 +391,8 @@ static void warm_opening(unsigned id){
     case LEVEL_TRAIN:train_stage.opening(upcoming);break;
     case LEVEL_CIRCUS:circus_stage.opening(upcoming);break;
     case LEVEL_MOUNTAIN:mountain_stage.opening(upcoming);break;
+    case LEVEL_FOREST:forest_stage.opening(upcoming);break;
+    case LEVEL_TREE:tree_stage.opening(upcoming);break;
     }
 }
 
@@ -500,37 +503,8 @@ void gu_level(uint8_t id) {
     case LEVEL_TRAIN:train_stage.load();break;
     case LEVEL_CIRCUS:circus_stage.load();break;
     case LEVEL_MOUNTAIN:mountain_stage.load();break;
-    case LEVEL_FOREST:
-        open_stage_bank("assets/forest.lz4");
-        group(art.forest,"forest");
-        group(art.forest_en,"forest_en");
-        for(auto s:art.forest)warm_page(s);
-        art.slime_bg[1]=load_sprite(&renderer,"assets/slime_bg_atlas_1.gu");
-        warm_page(art.slime_bg[1]);
-        warm_far_scenery();
-#ifdef CUPHEAD_PSP_OPT
-        // First wave can already need these five sheets at x=615..811.
-        for(int k:{13,12,5,6,11,3,7,9,8,4})warm_page(art.forest_en[k]);
-#endif
-        break;
-    case LEVEL_TREE:
-        open_stage_bank("assets/tree.lz4");
-        group(art.tree,"tree");
-        group(art.tree_en,"tree_en");
-        for(auto s:art.tree)warm_page(s);
-        art.slime_bg[1]=load_sprite(&renderer,"assets/slime_bg_atlas_1.gu");
-        warm_page(art.slime_bg[1]);
-        warm_far_scenery();
-        tree_window_load(art.tree);
-#ifdef CUPHEAD_PSP_OPT
-        {
-            extern void prepare_tree_bounds();
-            prepare_tree_bounds();
-            // These sheets are used together at the first group of enemies.
-            for(int k:{16,7,9})warm_page(art.tree_en[k]);
-        }
-#endif
-        break;
+    case LEVEL_FOREST:forest_stage.load();break;
+    case LEVEL_TREE:tree_stage.load();break;
     case LEVEL_DEVIL:
         open_stage_bank("assets/devil.lz4");
         group(art.devil_bg,"devil_bg",3);
@@ -559,13 +533,13 @@ void gu_level(uint8_t id) {
         art.cuphead[CUPHEAD_ATLAS_PAGES]=load_sprite(&renderer,"assets/player_scared_atlas.gu");
         break;
     }
-    const bool streamed=id==LEVEL_FROGS || id==LEVEL_BLIMP;
+    const bool streamed=id==LEVEL_FROGS || id==LEVEL_BLIMP || id==LEVEL_FOREST || id==LEVEL_TREE;
     const bool plane=id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL || plane_boss(id);
     if(!plane) group(art.cuphead,"cuphead",streamed?0:5,CUPHEAD_ATLAS_PAGES);
     if(run_and_gun(id)) {
         group(art.rg_ui,"rg_ui");
         warm_page(load_sprite(&renderer,"assets/hud_hp_extra.gu"));
-        for(int k:{0,15,16,1,2,3,4})warm_page(art.rg_ui[k]);
+        if(!streamed) for(int k:{0,15,16,1,2,3,4})warm_page(art.rg_ui[k]);
     }
     if(!plane)
         warm_page(load_sprite(&renderer,"assets/psp_blue_flash.gu"));
@@ -659,7 +633,6 @@ static void anticipate(const GameState& state) {
         }
     }
 #endif
-    const bool inRam=stage_in_ram();
     if(!poll_page()) return;
 #ifdef CUPHEAD_LIVE_ME
     extern bool live_finish_boss_page();
@@ -693,16 +666,9 @@ static void anticipate(const GameState& state) {
     }
     if(state.level_id==LEVEL_FOREST || state.level_id==LEVEL_TREE){
         // Only retire the opening card once its last frame has finished.
-        const bool tree=state.level_id==LEVEL_TREE;
-        auto* enemies=tree?art.tree_en:art.forest_en;
-        const int n=tree?TREE_EN_ATLAS_PAGES:FOREST_EN_ATLAS_PAGES;
-        // draw_iris ends at 40/60 s. Reuse only its five pages until the
-        // title has finished. On Retry rebuild the same opening working set.
         if(state.intro_state==INTRO_STATE_BATTLE && state.intro_timer<40.f/60.f){
             if(stage){
                 stage=cursor=0;
-                // Keep the stage, HUD and player resident across Retry.
-                for(int i=0;i<n;++i)deprioritize_page(enemies[i]);
                 for(int k:{0,15,16,1,2,3,4})warm_page(art.rg_ui[k]);
                 for(auto s:art.ui)warm_page(s);
             }
@@ -716,17 +682,7 @@ static void anticipate(const GameState& state) {
             for(auto s:art.rg_ui)deprioritize_page(s);
             stage=2;
         }
-        // A RAM hit only needs decoding. Raw asynchronous reads here would
-        // evict visible pages and compete with audio on the Memory Stick.
-        if(inRam)return;
-        // The first ladybugs and woodpeckers share pages 16, 8 and 15.
-        static constexpr int order[]={16,8,15,9,10,0,1,4,7,5,3,13,11,12,14,6,2};
-        static_assert(sizeof(order)/sizeof(*order)==TREE_EN_ATLAS_PAGES);
-        while(cursor<(stage==1?5:n)){
-            int idx=tree?order[cursor]:(cursor+9)%n;
-            ++cursor;
-            if(queue_page(enemies[idx],true))return;
-        }
+        return;
 
     } else if(state.level_id==LEVEL_DEVIL) {
         if(scenes.pump(state))return;
@@ -866,6 +822,8 @@ void gu_draw(const GameState& state) {
     if(state.level_id==LEVEL_TRAIN)train_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_CIRCUS)circus_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_MOUNTAIN)mountain_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_FOREST)forest_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_TREE)tree_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_VEGGIES)veggies_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_FLOWER)flower_stage.anticipate(state);
     if(state.level_id==LEVEL_FROGS)frogs_stage.anticipate(state,spend_prediction());

@@ -1312,7 +1312,10 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/psp/main.cpp](platforms/psp/main.cpp)
 - [platforms/psp/native.h](platforms/psp/native.h)
 - [platforms/psp/pack.py](platforms/psp/pack.py)
-- [platforms/psp/pack_isle1_native.py](platforms/psp/pack_isle1_native.py) empaquetador nativo PSP 3/8 (+ 1/4 para fondos anchos) de los 5 jefes de Isla 1 (hojas GU01 + tablas `.tab` externas + `blimp_mug_nat.tab`)
+- [platforms/psp/pack_isle1_native.py](platforms/psp/pack_isle1_native.py) empaquetador nativo PSP 3/8 de los 5 jefes de Isla 1 (hojas GU01 + tablas `.tab` externas + `blimp_mug_nat.tab`)
+- [platforms/psp/pack_isle1_bg_native.py](platforms/psp/pack_isle1_bg_native.py) empaquetador nativo PSP 3/8 puro de todos los fondos de los 5 jefes de Isla 1 (cortes sin costuras > 504 texeles + `isle1_bg_native_sheets.h` + [platforms/psp/isle1_bg_stage.h](platforms/psp/isle1_bg_stage.h))
+- [platforms/psp/pack_isle1_rooms_native.py](platforms/psp/pack_isle1_rooms_native.py) empaquetador nativo PSP 3/8 puro de las 5 salas de Isla 1 (`tutorial`, `shop`, `mausoleum`, `dice_gate`, `shmup_tut` + `isle1_rooms_native_sheets.h`)
+- [platforms/psp/pack_isle1_rg_native.py](platforms/psp/pack_isle1_rg_native.py) empaquetador nativo PSP 3/8 puro de los 2 Run & Gun de Isla 1 (`forest`, `forest_en`, `tree`, `tree_en` + `isle1_rg_native_sheets.h` + [platforms/psp/isle1_rg_stage.h](platforms/psp/isle1_rg_stage.h) con streaming por zonas en `sheet_store.h`)
 - [platforms/psp/pack_world1_native.py](platforms/psp/pack_world1_native.py) empaquetador nativo PSP 3/8 del mapa de Isla 1 (`map_w1_nat_base/top_0..5.gu`, `w1_ent/obs/wat_nat`, agua en celdas 224×224 y `world1_native_sheets.h`)
 - [platforms/psp/pack_sfx.py](platforms/psp/pack_sfx.py)
 - [platforms/psp/slime_stage.h](platforms/psp/slime_stage.h), [platforms/psp/veggies_stage.h](platforms/psp/veggies_stage.h), [platforms/psp/flower_stage.h](platforms/psp/flower_stage.h), [platforms/psp/frogs_stage.h](platforms/psp/frogs_stage.h), [platforms/psp/blimp_stage.h](platforms/psp/blimp_stage.h) jefes de Isla 1 (y tutorial aéreo) en PSP con hojas nativas 3/8, tablas `.tab` fuera del EBOOT y streaming por fase en `sheet_store.h`
@@ -1795,6 +1798,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 ### docs
 
 - [docs/GEMINI.md](docs/GEMINI.md)
+- [docs/GUIA_OPTIMIZACION_PSP.md](docs/GUIA_OPTIMIZACION_PSP.md) — cómo se optimizan los niveles en PSP: memoria, hojas, dibujo, estabilidad, estado de cada nivel y cómo medir.
 - [docs/NIVELES_CUSTOM.md](docs/NIVELES_CUSTOM.md)
 - [docs/PLAN_AVION.md](docs/PLAN_AVION.md)
 

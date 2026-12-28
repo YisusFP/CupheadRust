@@ -87,7 +87,11 @@ void prepare_decor_ranges()
     for (int i = 0; i < FOREST_DECOR_COUNT; ++i)
     {
         const auto &d = FOREST_DECOR[i];
+#ifdef __PSP__
+        const auto &s = forest_nat_orig(d.spr);
+#else
         const auto &s = FOREST_SPRITES[d.spr];
+#endif
         float speed = 1.f - d.spx;
         auto &range = decorRange[i];
         range = {-1.e30f, 1.e30f};
@@ -105,24 +109,11 @@ void prepare_decor_ranges()
 }
 #endif
 
-void draw_decor(SDL_Renderer *r, const Assets &a, const ForestView &v, const ForestDecor &d)
+void draw_decor_part(SDL_Renderer *r, const Assets &a, const ForestDecor &d, const ForestSprite &s, float wx, float wy)
 {
-    const ForestSprite &s = FOREST_SPRITES[d.spr];
     SDL_Texture *tex = a.forest[s.page].tex;
     if (!tex)
         return;
-    // PlatformingLevelParallax.UpdatePosition: base + camara * speed (la camara incluye el temblor).
-    float wx, wy;
-    if (d.mover >= 0)
-    {
-        wx = v.mover_x[d.mover] + d.x;
-        wy = v.mover_y[d.mover] + v.mover_sag[d.mover] + d.y;
-    }
-    else
-    {
-        wx = d.x + g_cam_x * d.spx;
-        wy = d.y + g_cam_y * d.spy;
-    }
     const float z = g_cam_zoom;
     const float asx = std::fabs(d.sx), asy = std::fabs(d.sy);
     const float dw = s.w * asx * z, dh = s.h * asy * z;
@@ -157,6 +148,30 @@ void draw_decor(SDL_Renderer *r, const Assets &a, const ForestView &v, const For
         SDL_SetTextureColorMod(tex, 255, 255, 255);
     if (d.a != 255)
         SDL_SetTextureAlphaMod(tex, 255);
+}
+
+void draw_decor(SDL_Renderer *r, const Assets &a, const ForestView &v, const ForestDecor &d)
+{
+    // PlatformingLevelParallax.UpdatePosition: base + camara * speed (la camara incluye el temblor).
+    float wx, wy;
+    if (d.mover >= 0)
+    {
+        wx = v.mover_x[d.mover] + d.x;
+        wy = v.mover_y[d.mover] + v.mover_sag[d.mover] + d.y;
+    }
+    else
+    {
+        wx = d.x + g_cam_x * d.spx;
+        wy = d.y + g_cam_y * d.spy;
+    }
+#ifdef __PSP__
+    const int n = forest_nat_count(d.spr);
+    const ForestSprite *parts = forest_nat_parts(d.spr);
+    for (int i = 0; i < n; ++i)
+        draw_decor_part(r, a, d, parts[i], wx, wy);
+#else
+    draw_decor_part(r, a, d, FOREST_SPRITES[d.spr], wx, wy);
+#endif
 }
 
 } // namespace

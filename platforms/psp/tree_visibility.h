@@ -20,7 +20,7 @@ struct TreeVisibleDecor {
             // Masks have already been compiled into row spans at level load.
             if (d.mat == 1) continue;
             if (d.mover < 0) {
-                const auto& s = TREE_SPRITES[d.spr];
+                const auto& s = tree_nat_orig(d.spr);
                 const float w = s.w * std::fabs(d.sx), h = s.h * std::fabs(d.sy);
                 const float pad = 1.f + (d.rot != 0.f ? (w > h ? w : h) : 0.f);
                 // A camera displacement moves the sprite by (speed-1)*delta.

@@ -13,7 +13,7 @@ struct Window {
 };
 struct Run { uint8_t row,begin,end; };
 Window windows[11];
-Run runs[768];
+Run runs[1536];
 int count;
 
 int rounded(float x){return int(x+0.5f);}
@@ -25,7 +25,7 @@ void tree_window_load(const Sprite* pages){
     for(int i=0;i<TREE_DECOR_COUNT;++i){
         const auto& d=TREE_DECOR[i];
         if(d.mat!=1)continue;
-        const auto& s=TREE_SPRITES[d.spr];
+        const auto& s=tree_nat_orig(d.spr);
         auto* t=pages[s.page].tex;
         if(!t || t->slot<0 || count>=11){++cache_errors;continue;}
         const int u=rounded(s.x*t->u_scale),v=rounded(s.y*t->v_scale);
@@ -40,7 +40,7 @@ void tree_window_load(const Sprite* pages){
                 const bool on=x<w && cache_opaque(t,u+(d.sx<0?w-1-x:x),v+y);
                 if(on && begin<0)begin=x;
                 if(!on && begin>=0){
-                    if(next>=768){++cache_errors;return;}
+                    if(next>=1536){++cache_errors;return;}
                     runs[next++]={uint8_t(y),uint8_t(begin),uint8_t(x)};
                     begin=-1;
                 }
@@ -51,7 +51,7 @@ void tree_window_load(const Sprite* pages){
 }
 
 void tree_window_draw(SDL_Texture* tex,int index,float wx,float wy){
-    const auto& bg=TREE_SPRITES[TREE_DECOR[index].spr];
+    const auto& bg=tree_nat_orig(TREE_DECOR[index].spr);
     const float left=wx+bg.ox,top=wy+bg.oy;
     const float right=left+bg.w,bottom=top-bg.h;
     const float z=g_cam_zoom;
@@ -77,7 +77,7 @@ void tree_window_draw(SDL_Texture* tex,int index,float wx,float wy){
         const auto& m=windows[j];
         // The original pass accumulates only masks already seen in sorting order.
         if(m.index>=index)break;
-        const auto& s=TREE_SPRITES[TREE_DECOR[m.index].spr];
+        const auto& s=tree_nat_orig(TREE_DECOR[m.index].spr);
         if(m.left>=right || m.left+s.w<=left || m.top<=bottom || m.top-s.h>=top)continue;
         const float x=to_screen_fx(m.left),y=to_screen_fy(m.top);
         if(x>=1280 || y>=720 || x+s.w*z<=0 || y+s.h*z<=0)continue;

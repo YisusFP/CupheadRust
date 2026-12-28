@@ -152,7 +152,11 @@ void draw_decor_raw(SDL_Renderer *r, SDL_Texture *tex, const ForestSprite &s, co
 
 void draw_decor(SDL_Renderer *r, const Assets &a, const TreeView &v, const TreeDecor &d)
 {
+#ifdef __PSP__
+    const ForestSprite &s = tree_nat_orig(d.spr);
+#else
     const ForestSprite &s = TREE_SPRITES[d.spr];
+#endif
     SDL_Texture *tex = a.tree[s.page].tex;
     if (!tex)
         return;
@@ -170,7 +174,18 @@ void draw_decor(SDL_Renderer *r, const Assets &a, const TreeView &v, const TreeD
     }
     if (d.mat == 0)
     {
+#ifdef __PSP__
+        const int n = tree_nat_count(d.spr);
+        const ForestSprite *parts = tree_nat_parts(d.spr);
+        for (int i = 0; i < n; ++i)
+        {
+            SDL_Texture *ptex = a.tree[parts[i].page].tex;
+            if (ptex)
+                draw_decor_raw(r, ptex, parts[i], d, wx, wy);
+        }
+#else
         draw_decor_raw(r, tex, s, d, wx, wy);
+#endif
         return;
     }
 #ifdef __ANDROID__

@@ -182,7 +182,11 @@ void prepare_tree_bounds()
             for (int k=0; k<tr.nkeys; ++k) {
                 const auto &key = TREE_EN_KEYS[tr.key0+k];
                 if (key.spr < 0) continue;
+#ifdef __PSP__
+                const auto &s = tree_en_nat_sprite(key.spr);
+#else
                 const auto &s = TREE_EN_SPRITES[key.spr];
+#endif
                 const float offset = std::fabs(tr.px+key.dx*tr.psx) + std::fabs(tr.py+key.dy*tr.psy);
                 const float w = std::fabs(tr.sx), h = std::fabs(tr.sy);
                 const float rx = (std::fabs(s.ox)+s.w)*w;
@@ -271,7 +275,11 @@ int tree_enemy_draws(const GameState &state, ForestEnDraw *out, int cap)
 
 void draw_tree_enemy(SDL_Renderer *r, const Assets &a, const ForestEnDraw &d)
 {
+#ifdef __PSP__
+    const ForestSprite &s = tree_en_nat_sprite(d.spr);
+#else
     const ForestSprite &s = TREE_EN_SPRITES[d.spr];
+#endif
     SDL_Texture *tex = a.tree_en[s.page].tex;
     if (!tex)
         return;

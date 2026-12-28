@@ -164,7 +164,11 @@ void sort_forest_draws(ForestEnDraw *out, int n)
 
 void draw_forest_enemy(SDL_Renderer *r, const Assets &a, const ForestEnDraw &d)
 {
+#ifdef __PSP__
+    const ForestSprite &s = forest_en_nat_sprite(d.spr);
+#else
     const ForestSprite &s = FOREST_EN_SPRITES[d.spr];
+#endif
     SDL_Texture *tex = a.forest_en[s.page].tex;
     if (!tex)
         return;

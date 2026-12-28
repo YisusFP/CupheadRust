@@ -5,10 +5,15 @@
 // Decorado de Treetop Trouble: PlatformingLevelParallax / ParallaxLayer (pos = base + camara * speed),
 // ScrollingSprite (scroll px/s dentro de wrap, copies copias a cada lado) y sprites fijos o de plataformas moviles.
 
+#ifdef __PSP__
+const int TREE_ATLAS_PAGES = TREE_NAT_PAGES;
+#else
 const int TREE_ATLAS_PAGES = 16;
+#endif
 
 struct TreeDecor { uint16_t spr; float x, y, spx, spy, sx, sy, rot; uint8_t r, g, b, a; int8_t mover; int16_t order; uint8_t layer, mat; float scroll, wrap; uint8_t copies; };
 
+#ifndef __PSP__
 CH_RODATA SpriteFrame TREE_FRAMES[83] = {
     {7, 0, 0, 1789, 961, 0, 0},
     {8, 0, 1809, 2048, 205, 0, 0},
@@ -180,6 +185,7 @@ CH_RODATA ForestSprite TREE_SPRITES[83] = {
     {3, 0, 0, 1628, 1874, -812.9866, 937.0}, // lv1-2_fg_ending-tree
     {1, 0, 1893, 133, 152, -66.5, 76.0}, // level_world_1_exit_sign
 };
+#endif
 
 const int TREE_DECOR_COUNT = 225;
 /// Primer decorado que va delante del jugador (capa de orden > Player).

@@ -23,7 +23,7 @@ from pack_bands import DETAIL as HD, LEVEL, STREAMED, fnv, read_bank, read_detai
 SKIP = ("winscreen_", "ui_atlas", "ui_detail", "end_atlas", "rg_ui_", "hud_", "death_card")
 # Detail sheets that are read straight from the card.
 LOOSE = {"devil": ("devil_bghq_v1", "devil_far_v1", "devil_hd_v1", "dragon_v1", "trans_v1", "devil_props_v1", "scene_v1", "atk_v1", "head_v2", "cry_v1")}
-DETAIL = {**HD, "forest": 6, "tree": 7}  # pack_far.py
+DETAIL = {**HD}  # Forest y Tree ya son 3/8 puros en forest.lz4 / tree.lz4.
 # The 96 KB that open_stage_bank leaves for this next to a streamed bank. One sheet more and nothing would be loaded.
 MOST = 96 * 1024 // 1032
 EMPTY, OPAQUE = 2, 252  # The packer stores opaque ink as 254 and clear paper as 0 to 2.
