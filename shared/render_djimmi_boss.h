@@ -74,7 +74,8 @@ struct Boss
             blend(a, l.body, 1);
         }
         constexpr int MORPH_N = int(sizeof(MORPH_SPIRAL) / sizeof(MORPH_SPIRAL[0]));
-        if (const int f = int(v.clip_t * 24); v.clip == DJIMMI_MORPHING && f >= 0 && f < MORPH_N)
+        const int f = int(v.clip_t * 24);
+        if (v.clip == DJIMMI_MORPHING && f >= 0 && f < MORPH_N)
             a.at(l.top, v.x + MORPH_SPIRAL[f][0], v.y + MORPH_SPIRAL[f][1], MORPH_SPIRAL[f][2], v.clip_t);
         else
             part(l.top, v.clip_t);
