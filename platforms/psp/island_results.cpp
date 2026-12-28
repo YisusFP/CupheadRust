@@ -304,6 +304,15 @@ int campaign_result(GameState&s,unsigned edge){
         }else{
             preload(assets.end_pages);
             result_cursor=0;
+            if(!i.quick){
+                auto& p=i.slot();
+                if(p.death_count<65535u){
+                    const auto prev=p;
+                    ++p.death_count;
+                    i.remember();
+                    if(i.save_error)p=prev;
+                }
+            }
         }
     }
     if(s.level_won&&finish.result_ready)win(s);

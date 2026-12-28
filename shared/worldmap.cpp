@@ -949,12 +949,24 @@ void npc_world_anchor(const MapState &ms, uint8_t npc_id, float &out_wx, float &
 {
     switch (npc_id)
     {
-    case MAP_NPC_APPLE:    out_wx = -4.27f; out_wy = 0.94f; break;
-    case MAP_NPC_MONEYMAN: out_wx = 1.67f;  out_wy = -4.47f; break;
-    case MAP_NPC_CANTEEN:  out_wx = 4.66f;  out_wy = 8.02f; break;
-    case MAP_NPC_AXEMAN:   out_wx = chip_relocated ? 10.96f : 10.60f; out_wy = chip_relocated ? 0.52f : 0.77f; break;
-    case MAP_NPC_FISHGIRL: out_wx = 6.99f;  out_wy = -7.89f; break;
-    default:               out_wx = ms.x;   out_wy = ms.y; break;
+    case MAP_NPC_APPLE:      out_wx = -4.27f;  out_wy = 0.94f;   break;
+    case MAP_NPC_MONEYMAN:   out_wx = 1.67f;   out_wy = -4.47f;  break;
+    case MAP_NPC_CANTEEN:    out_wx = 4.66f;   out_wy = 8.02f;   break;
+    case MAP_NPC_AXEMAN:     out_wx = chip_relocated ? 10.96f : 10.60f; out_wy = chip_relocated ? 0.52f : 0.77f; break;
+    case MAP_NPC_FISHGIRL:   out_wx = 6.99f;   out_wy = -7.89f;  break;
+    case MAP_NPC_CIRCUSGIRL: out_wx = -9.422f; out_wy = 1.116f;  break;
+    case MAP_NPC_QUARTET:    out_wx = -2.720f; out_wy = -6.331f; break;
+    case MAP_NPC_LOSTBARBER: out_wx = -14.653f;out_wy = 0.266f;  break;
+    case MAP_NPC_SCHOLAR:    out_wx = -0.656f; out_wy = 6.061f;  break;
+    case MAP_NPC_QUADRATUS:  out_wx = 9.200f;  out_wy = -8.630f; break;
+    case MAP_NPC_JUGGLER:    out_wx = 7.985f;  out_wy = 2.255f;  break;
+    case MAP_NPC_CANTEEN_2:  out_wx = -8.047f; out_wy = -2.448f; break;
+    case MAP_NPC_PIRATEGIRL: out_wx = -3.241f; out_wy = -13.363f;break;
+    case MAP_NPC_WOLFGANG:   out_wx = -5.470f; out_wy = 4.731f;  break;
+    case MAP_NPC_LUDWIG:     out_wx = -9.570f; out_wy = -2.475f; break;
+    case MAP_NPC_PROFESSIONAL:out_wx = -5.308f;out_wy = -4.045f; break;
+    case MAP_NPC_PACIFIST:   out_wx = 8.706f;  out_wy = -4.087f; break;
+    default:                 out_wx = ms.x;    out_wy = ms.y;    break;
     }
 }
 } // namespace
@@ -1258,7 +1270,7 @@ void worldmap_draw_contract(SDL_Renderer *r, const MapContractState &st, const W
                 }
             }
         }
-        else if (st.kind == MAP_NOTIF_COIN || st.kind == MAP_NOTIF_THREE_COINS)
+        else if (st.kind == MAP_NOTIF_COIN || st.kind == MAP_NOTIF_THREE_COINS || st.kind == MAP_NOTIF_NPC_COIN)
         {
             const int n = (st.kind == MAP_NOTIF_THREE_COINS) ? 3 : 1;
             const int cf = ((int)(pulse_t / 0.07f)) % 16;
@@ -1276,8 +1288,31 @@ void worldmap_draw_contract(SDL_Renderer *r, const MapContractState &st, const W
                 }
                 SDL_SetTextureAlphaMod(c.tex, 255);
             }
-            title = (n == 3) ? "THREE COINS!" : "HIDDEN COIN!";
-            msg = (n == 3) ? "You received 3 coins from Mac!" : "You found a hidden coin!";
+            if (st.kind == MAP_NOTIF_NPC_COIN)
+            {
+                title = "COIN RECEIVED!";
+                msg = "You received a coin!";
+            }
+            else
+            {
+                title = (n == 3) ? "THREE COINS!" : "HIDDEN COIN!";
+                msg = (n == 3) ? "You received 3 coins from Mac!" : "You found a hidden coin!";
+            }
+        }
+        else if (st.kind == MAP_NOTIF_FILTER_TWOSTRIP)
+        {
+            title = "TWO-STRIP FILTER UNLOCKED!";
+            msg = "Visit Options to try the vintage Two-Strip look!";
+        }
+        else if (st.kind == MAP_NOTIF_FILTER_BW)
+        {
+            title = "BLACK & WHITE UNLOCKED!";
+            msg = "Visit Options to play in classic Black & White!";
+        }
+        else if (st.kind == MAP_NOTIF_PIANO)
+        {
+            title = "PIANO MODE UNLOCKED!";
+            msg = "Talk to Ludwig or Wolfgang to switch music styles!";
         }
         else
         {

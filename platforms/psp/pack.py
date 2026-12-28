@@ -273,7 +273,7 @@ def main():
             audio.add(name)
     for count, pattern, start in re.findall(r'load_variant_set\([^,]+, (\d+), "[^"]+", "assets/audio/([^"]+)", (\d+)\)', bank):
         audio.update(pattern % i for i in range(int(start), int(start)+int(count)-1))
-    for track in "title title_alt title_inst intro_cutscene world1 world2 world3 house shop tutorial forest tree mausoleum mausoleum_win dicegate_full dicegate_empty".split():
+    for track in "title title_alt title_inst intro_cutscene world1 world1_piano world2 world2_piano world3 world3_piano barbershop house house_piano shop tutorial forest tree mausoleum mausoleum_win dicegate_full dicegate_empty".split():
         audio.add("bgm_" + track + ".wav")
     for module in "title_menu intro_cutscene worldmap house_tutorial shop_scene equip_menu".split():
         code = (SOURCE.parent / "shared" / (module+".cpp")).read_text(encoding="utf8")

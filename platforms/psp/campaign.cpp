@@ -232,6 +232,16 @@ int isle_commit(const char*temp,const char*path) {
     return 0;
 }
 int campaign_map_world(){return island.quick?1:profile_map_world(island.slot());}
+void campaign_play_map_track(const char* name,float vol){play(name,vol);}
+void campaign_record_parry4(){
+    if(island.quick)return;
+    auto& p=island.slot();
+    if(p.npc_flags&NPC_FLAG_W2_PARRY4)return;
+    const auto prev=p;
+    p.npc_flags|=NPC_FLAG_W2_PARRY4;
+    island.remember();
+    if(island.save_error)p=prev;
+}
 const char* campaign_fight_music(int choice, const char* fallback){
     const auto& p=island.slot();
     if(choice==10 && !island.quick && (profile_dice_gone(p) || (profile_map_world(p)!=2 && p.die_house_cleared)))
@@ -320,6 +330,7 @@ void Island::enter(Scene next,int spawn) {
     case Title:
         menu_init(&menu,spawn!=0);
         profile_blocked=!load_island_profile(menu,progress);
+        profile_sync_filters(menu,progress);
         save_error=profile_blocked || (spawn!=0 && save_error);
         title_menu_load_base(&r,title);
         port_title_begin(title,!spawn);
@@ -356,7 +367,7 @@ void Island::enter(Scene next,int spawn) {
         room_sounds(true);
         house_init(&room,seed,spawn);
         house_set_talk(&room,profile_kettle_talk(slot()));
-        play("house",.20f);
+        play(profile_piano_enabled(slot())?"house_piano":"house",.20f);
         break;
     case Tutorial:
         tutorial_load_assets(&r,tutorial,mug);
@@ -369,7 +380,12 @@ void Island::enter(Scene next,int spawn) {
         break;
     case World: case Shop:
         map_load();
-        play(next==Shop?"shop":profile_map_world(slot())==3?"world3":profile_map_world(slot())==2?"world2":"world1",next==World?.18f:.22f);
+        if(next==Shop)play("shop",.22f);
+        else{
+            const bool piano=profile_piano_enabled(slot());
+            const uint8_t w=profile_map_world(slot());
+            play(w==3?(piano?"world3_piano":"world3"):w==2?(piano?"world2_piano":"world2"):(piano?"world1_piano":"world1"),.18f);
+        }
         break;
     case Playing: break;
     }
@@ -480,6 +496,7 @@ static int title_step(const MenuInput& mi,unsigned edge){
     if(m.action==MENU_ACT_SAVE_SLOTS){
         i.progress.slots[n]={};
         if(!i.store()){m.slots[n]=old; i.progress.slots[n]=prev;}
+        else profile_sync_filters(m,i.progress);
     }
     if(m.action==MENU_ACT_APPLY_OPTIONS && !i.store()){
         m.master_vol=old_master; m.music_vol=old_music; m.sfx_vol=old_sfx; m.language=old_lang;
@@ -501,6 +518,7 @@ static int title_step(const MenuInput& mi,unsigned edge){
             m.pselect_phase=PSEL_ACTIVE;m.pselect_timer=0;
             return FRONT_WAIT;
         }
+        profile_sync_filters(m,i.progress);
         i.place();
         // SlotSelectScreen: una partida ya creada siempre continua en su mapa.
         i.enter(fresh?Book:World);

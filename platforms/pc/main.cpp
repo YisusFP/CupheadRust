@@ -111,6 +111,7 @@ int main(int argc, char **argv)
 
     menu_init(&app.menu_state, false);
     title_menu_load_profile(app.menu_state, app.profile_progress);
+    profile_sync_filters(app.menu_state, app.profile_progress);
 
     
 

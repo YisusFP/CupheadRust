@@ -98,7 +98,24 @@ struct SlotProgress
     // v11: isla 3 y la casa del dado que lleva a ella (hasVisitedDieHouse y hasKingDiceDisappeared del mapa 2)
     Isle3Progress isle3;
     bool die_house2_visited, king_dice2_gone;
+    // v12: NPCs de islas 2 y 3, contador de muertes (Quadratus) y cadena musical Wolfgang/Ludwig
+    uint16_t death_count;
+    uint16_t npc_flags;
+    uint8_t music_chain;
 };
+
+constexpr uint16_t NPC_FLAG_W2_SHORTCUT = 1u << 0;
+constexpr uint16_t NPC_FLAG_W2_GINGER_COIN = 1u << 1;
+constexpr uint16_t NPC_FLAG_W2_BARBER_FOUND = 1u << 2;
+constexpr uint16_t NPC_FLAG_W2_QUARTET_HEARD = 1u << 3;
+constexpr uint16_t NPC_FLAG_W2_QUADRATUS_SPOKEN = 1u << 4;
+constexpr uint16_t NPC_FLAG_W2_PARRY4 = 1u << 5;
+constexpr uint16_t NPC_FLAG_W2_JUGGLER_COIN = 1u << 6;
+constexpr uint16_t NPC_FLAG_W2_CANTEEN_SPOKEN = 1u << 7;
+constexpr uint16_t NPC_FLAG_W3_MINIMALIST_UNLOCKED = 1u << 8;
+constexpr uint16_t NPC_FLAG_W3_RETROCOLOR_UNLOCKED = 1u << 9;
+constexpr uint16_t NPC_FLAG_W3_BW_UNLOCKED = 1u << 10;
+constexpr uint16_t NPC_FLAG_W3_PIANO_ON = 1u << 11;
 
 enum ChecklistWorld1Idx : uint8_t
 {
@@ -184,6 +201,13 @@ inline uint8_t profile_contracts_count(const SlotProgress &p)
 {
     return profile_map_world(p) == 3 ? isle3_contracts_count(p) : profile_map_world(p) == 2 ? isle2_contracts_count(p) : isle1_contracts_count(p);
 }
+// Niveles con nota A- o superior (Professional) y Run & Gun en rango P (Pacifist).
+int profile_a_minus_count(const SlotProgress &p);
+int profile_pacifist_count(const SlotProgress &p);
+inline bool profile_piano_enabled(const SlotProgress &p)
+{
+    return (p.npc_flags & NPC_FLAG_W3_MINIMALIST_UNLOCKED) != 0 && (p.npc_flags & NPC_FLAG_W3_PIANO_ON) != 0;
+}
 // Lo que pide King Dice para pasar a la isla 3, en el orden de su pizarron (DiceGateLevel.chalkboardCrosses). El original
 // mira PlayerLevelDataObject.completed: cuenta tambien lo vencido en Simple.
 inline uint8_t profile_isle2_dice_mask(const SlotProgress &p)
@@ -228,6 +252,28 @@ struct ProfileProgress
 {
     SlotProgress slots[3];
 };
+
+inline uint8_t profile_unlocked_filters(const MenuState &ms, const ProfileProgress &pp)
+{
+    uint8_t mask = 0;
+    for (int i = 0; i < 3; ++i)
+    {
+        if (!ms.slots[i].used)
+            continue;
+        if (pp.slots[i].npc_flags & NPC_FLAG_W3_RETROCOLOR_UNLOCKED)
+            mask |= 1u;
+        if (pp.slots[i].npc_flags & NPC_FLAG_W3_BW_UNLOCKED)
+            mask |= 2u;
+    }
+    return mask;
+}
+inline void profile_sync_filters(MenuState &ms, const ProfileProgress &pp)
+{
+    const uint8_t mask = profile_unlocked_filters(ms, pp);
+    menu_set_unlocked_filters(mask);
+    if ((ms.filter == 1 && !(mask & 1u)) || (ms.filter == 2 && !(mask & 2u)))
+        ms.filter = 0;
+}
 
 uint8_t compute_completion_percent(const SlotProgress &progress);
 void title_menu_load_profile(MenuState &ms, ProfileProgress &progress);

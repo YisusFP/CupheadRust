@@ -97,7 +97,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         app.house_is_mugman = is_mugman;
         house_init(&app.house_state, s_seed, house_spawn_mode);
         house_set_talk(&app.house_state, profile_kettle_talk(current_progress(app)));
-        music_open_stream(&app.audio, "assets/audio/bgm_house.wav", 0.20f);
+        music_open_stream(&app.audio, profile_piano_enabled(current_progress(app)) ? "assets/audio/bgm_house_piano.wav" : "assets/audio/bgm_house.wav", 0.20f);
     }
     else if (app.mode == MODE_TUTORIAL)
     {
@@ -117,7 +117,12 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         worldmap_load_assets(app.renderer, app.map_assets, is_mugman, world);
         equip_menu_load_assets(app.renderer, app.equip_assets);
         app.map_dlg_open = false;
-        music_open_stream(&app.audio, world == 3 ? "assets/audio/bgm_world3.wav" : world == 2 ? "assets/audio/bgm_world2.wav" : "assets/audio/bgm_world1.wav", 0.18f);
+        const bool piano = profile_piano_enabled(current_progress(app));
+        music_open_stream(&app.audio,
+            world == 3 ? (piano ? "assets/audio/bgm_world3_piano.wav" : "assets/audio/bgm_world3.wav")
+          : world == 2 ? (piano ? "assets/audio/bgm_world2_piano.wav" : "assets/audio/bgm_world2.wav")
+                       : (piano ? "assets/audio/bgm_world1_piano.wav" : "assets/audio/bgm_world1.wav"),
+            0.18f);
     }
     else if (app.mode == MODE_SHOP)
     {
@@ -374,6 +379,8 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
             : (app.mode == MODE_FOREST) ? "assets/audio/bgm_forest.wav"
             : (app.mode == MODE_TREE) ? "assets/audio/bgm_tree.wav"
             : (app.mode == MODE_CIRCUS) ? "assets/audio/bgm_circus.wav"
+            : (app.mode == MODE_FUNHOUSE) ? "assets/audio/bgm_funhouse.wav"
+            : (app.mode == MODE_HARBOUR) ? "assets/audio/bgm_harbour.wav"
             : (app.mode == MODE_MOUNTAIN) ? "assets/audio/bgm_mountain.wav"
             : (app.mode == MODE_MAUSOLEUM) ? "assets/audio/bgm_mausoleum.wav"
             : (app.mode == MODE_DICE_GATE) ? (dice_gone_bgm ? "assets/audio/bgm_dicegate_empty.wav" : "assets/audio/bgm_dicegate_full.wav")

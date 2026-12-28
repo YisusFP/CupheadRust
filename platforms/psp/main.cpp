@@ -649,6 +649,17 @@ int main(int argc,char* argv[]) {
             if(measureWeapon)live_weapon_begin();
 #endif
             { perf::Timer timer(perf::frame.logic); psp_core_update(&state,&frame.game,1.f/60.f); }
+            if(state.hp>0 && !state.level_won){
+                static uint8_t s_parry_level=0xFF,s_prev_parries=0,s_parry_streak=0;
+                if(state.level_id!=s_parry_level || state.fight_time<0.05f || state.parries_count<s_prev_parries){
+                    s_parry_level=state.level_id;s_prev_parries=state.parries_count;s_parry_streak=0;
+                }
+                if(state.parries_count>s_prev_parries){
+                    s_parry_streak=(uint8_t)(s_parry_streak+(state.parries_count-s_prev_parries));
+                    s_prev_parries=state.parries_count;
+                    if(s_parry_streak>=4){extern void campaign_record_parry4();campaign_record_parry4();}
+                }else if(state.grounded)s_parry_streak=0;
+            }
 #ifdef CUPHEAD_LIVE
             if(measureWeapon)live::weapons.sample(state,frame.game.shoot_held,psp_sync,
                 perf::frame.logic-beforeLogic);

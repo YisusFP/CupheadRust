@@ -123,6 +123,10 @@ enum MapNotifKind : uint8_t
     MAP_NOTIF_COIN = 2,
     MAP_NOTIF_THREE_COINS = 3,
     MAP_NOTIF_CANTEEN = 4,
+    MAP_NOTIF_NPC_COIN = 5,
+    MAP_NOTIF_PIANO = 6,
+    MAP_NOTIF_FILTER_TWOSTRIP = 7,
+    MAP_NOTIF_FILTER_BW = 8,
 };
 
 struct MapContractState

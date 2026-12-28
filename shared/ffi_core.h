@@ -1008,6 +1008,18 @@ const uint8_t MAP_NPC_MONEYMAN = 2;
 const uint8_t MAP_NPC_CANTEEN = 3;
 const uint8_t MAP_NPC_AXEMAN = 4;
 const uint8_t MAP_NPC_FISHGIRL = 5;
+const uint8_t MAP_NPC_CIRCUSGIRL = 6;
+const uint8_t MAP_NPC_QUARTET = 7;
+const uint8_t MAP_NPC_LOSTBARBER = 8;
+const uint8_t MAP_NPC_SCHOLAR = 9;
+const uint8_t MAP_NPC_QUADRATUS = 10;
+const uint8_t MAP_NPC_JUGGLER = 11;
+const uint8_t MAP_NPC_CANTEEN_2 = 12;
+const uint8_t MAP_NPC_PIRATEGIRL = 13;
+const uint8_t MAP_NPC_WOLFGANG = 14;
+const uint8_t MAP_NPC_LUDWIG = 15;
+const uint8_t MAP_NPC_PROFESSIONAL = 16;
+const uint8_t MAP_NPC_PACIFIST = 17;
 
 // game_weapon_sfx (core/src/weapons/sfx.rs): claves de AudioManager
 const uint32_t WSFX_BOUNCER = 1u << 0;            // player_weapon_bouncer

@@ -224,3 +224,25 @@ fn world3_coin_and_camera_stay_inside_the_island() {
     });
     assert!(coin, "la moneda se alcanza andando");
 }
+
+#[test]
+fn world2_and_world3_npcs_are_reachable() {
+    let check = |world: u8, expected: &[u8]| {
+        let land = walkable(world, ALL_GATES, isle(world).unwrap().spawn);
+        let mut ms = core::mem::MaybeUninit::<MapState>::zeroed();
+        map_init_world(ms.as_mut_ptr(), 7, world);
+        let ms = unsafe { ms.assume_init_mut() };
+        let mut found = std::collections::BTreeSet::new();
+        for &(x, y) in &land {
+            unsafe { map_place_player(ms, x as f32 / 10.0, y as f32 / 10.0) };
+            let id = unsafe { map_npc_at(ms) };
+            if id != MAP_NPC_NONE {
+                found.insert(id);
+            }
+        }
+        let want: std::collections::BTreeSet<u8> = expected.iter().copied().collect();
+        assert_eq!(found, want, "world {world} NPCs");
+    };
+    check(2, &[MAP_NPC_CIRCUSGIRL, MAP_NPC_QUARTET, MAP_NPC_LOSTBARBER, MAP_NPC_SCHOLAR, MAP_NPC_QUADRATUS, MAP_NPC_JUGGLER, MAP_NPC_CANTEEN_2]);
+    check(3, &[MAP_NPC_PIRATEGIRL, MAP_NPC_WOLFGANG, MAP_NPC_LUDWIG, MAP_NPC_PROFESSIONAL, MAP_NPC_PACIFIST]);
+}

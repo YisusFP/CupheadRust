@@ -111,6 +111,7 @@ extern "C"
     void menu_init(MenuState *state, bool skip_splash);
     void menu_open_pause(MenuState *state, bool has_retry, bool has_map);
     void menu_update(MenuState *state, const MenuInput *input, float dt);
+    void menu_set_unlocked_filters(uint8_t mask);
 }
 
 struct TitleMenuAssets

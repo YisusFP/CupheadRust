@@ -108,6 +108,14 @@ LoopStep step_results(App &app)
     else if (!app.photo_paused || app.photo_step)
     {
         end_screen_update(app.end, app.renderer, app.assets, app.audio, app.bank, app.state, app.frame, (float)app.active_dt);
+        if (app.end.mode == END_YOUDIED && app.prev_end_mode != END_YOUDIED
+            && app.level_from_map && app.active_save >= 0 && app.active_save < 3)
+        {
+            SlotProgress &sp = app.profile_progress.slots[app.active_save];
+            if (sp.death_count < 65535u)
+                ++sp.death_count;
+            autosave_progress(app);
+        }
         if (!app.sim_active || app.end.mode != app.prev_end_mode)
         {
             app.tracker.pending_jump = false;

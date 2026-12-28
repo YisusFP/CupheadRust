@@ -87,7 +87,21 @@ fn startup_menu_splash_title_slots_player_select_delete_and_options() {
     ms.opt_cursor = 1;
     menu_update(&mut ms, &confirm, dt);
     assert_eq!(ms.screen, MENU_SCREEN_OPT_VISUAL);
-    ms.sub_cursor = 6; // Filter
+    ms.sub_cursor = 6; // Filter (primero bloqueados, luego desbloqueados)
+    crate::menu::menu_set_unlocked_filters(0);
+    menu_update(&mut ms, &left, dt);
+    assert_eq!(ms.filter, FILTER_NONE);
+    crate::menu::menu_set_unlocked_filters(1);
+    menu_update(&mut ms, &left, dt);
+    assert_eq!(ms.filter, FILTER_2STRIP);
+    menu_update(&mut ms, &left, dt);
+    assert_eq!(ms.filter, FILTER_NONE);
+    crate::menu::menu_set_unlocked_filters(2);
+    menu_update(&mut ms, &left, dt);
+    assert_eq!(ms.filter, FILTER_BW);
+    menu_update(&mut ms, &left, dt);
+    assert_eq!(ms.filter, FILTER_NONE);
+    crate::menu::menu_set_unlocked_filters(3);
     menu_update(&mut ms, &left, dt);
     assert_eq!(ms.filter, FILTER_BW);
     menu_update(&mut ms, &back, dt);

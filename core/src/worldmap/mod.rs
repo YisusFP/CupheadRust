@@ -71,6 +71,18 @@ pub const MAP_NPC_MONEYMAN: u8 = 2; // CoinMoneyman
 pub const MAP_NPC_CANTEEN: u8 = 3; // Canteen Hughes (Plane mini-bombs)
 pub const MAP_NPC_AXEMAN: u8 = 4; // Axeman
 pub const MAP_NPC_FISHGIRL: u8 = 5; // Fishgirl
+pub const MAP_NPC_CIRCUSGIRL: u8 = 6; // Gingerbread (Isla 2, +1 coin tras atajo)
+pub const MAP_NPC_QUARTET: u8 = 7; // Barbershop Quartet (Isla 2)
+pub const MAP_NPC_LOSTBARBER: u8 = 8; // Barbershop/d (Isla 2)
+pub const MAP_NPC_SCHOLAR: u8 = 9; // Scholar (Isla 2)
+pub const MAP_NPC_QUADRATUS: u8 = 10; // Quadratus (Isla 2, conteo de muertes)
+pub const MAP_NPC_JUGGLER: u8 = 11; // Juggler (Isla 2, +1 coin por 4 parries)
+pub const MAP_NPC_CANTEEN_2: u8 = 12; // Canteen Hughes (Isla 2)
+pub const MAP_NPC_PIRATEGIRL: u8 = 13; // Pirategirl (Isla 3)
+pub const MAP_NPC_WOLFGANG: u8 = 14; // Radiohead / Wolfgang (Isla 3)
+pub const MAP_NPC_LUDWIG: u8 = 15; // Phonograph / Ludwig (Isla 3)
+pub const MAP_NPC_PROFESSIONAL: u8 = 16; // Forkington / Professional (Isla 3)
+pub const MAP_NPC_PACIFIST: u8 = 17; // Turtle / Pacifist (Isla 3)
 pub const MAP_HIDDEN_COIN_POS: (f32, f32) = (10.54, 1.44);
 
 pub const MAP_GATE_VEGGIES: u16 = 1 << 0; // Stairs 3
@@ -347,25 +359,43 @@ fn rand_range(rng: &mut u32, min: f32, max: f32) -> f32 {
     min + (max - min) * u
 }
 
-/// NPC cercano al jugador en Isla 1 (MAP_NPC_*). Los de las islas 2 y 3 todavia no hablan.
+/// NPC cercano al jugador (MAP_NPC_*), en las islas 1, 2 y 3 (scene_map_world_*.unity).
 ///
 /// # Safety
 /// A non-null pointer must point to an initialized map state.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn map_npc_at(state: *const MapState) -> u8 {
     let Some(s) = (unsafe { state.as_ref() }) else { return MAP_NPC_NONE };
-    if s.world != 1 {
-        return MAP_NPC_NONE;
-    }
-    const NPCS: [(u8, f32, f32, f32); 5] = [
+    const NPCS_W1: &[(u8, f32, f32, f32)] = &[
         (MAP_NPC_APPLE, -4.27, 0.94, 1.0),
         (MAP_NPC_MONEYMAN, 1.67, -4.47, 1.0),
         (MAP_NPC_CANTEEN, 4.66, 8.02, 1.0),
         (MAP_NPC_AXEMAN, 10.60, 0.77, 1.0),
         (MAP_NPC_FISHGIRL, 6.99, -7.89, 1.0),
     ];
+    const NPCS_W2: &[(u8, f32, f32, f32)] = &[
+        (MAP_NPC_CIRCUSGIRL, -9.422, 1.116, 0.85),
+        (MAP_NPC_QUARTET, -2.720, -6.331, 1.27),
+        (MAP_NPC_LOSTBARBER, -14.653, 0.266, 1.65),
+        (MAP_NPC_SCHOLAR, -0.656, 6.061, 1.0),
+        (MAP_NPC_QUADRATUS, 9.200, -8.630, 2.62),
+        (MAP_NPC_JUGGLER, 7.985, 2.255, 1.0),
+        (MAP_NPC_CANTEEN_2, -8.047, -2.448, 1.0),
+    ];
+    const NPCS_W3: &[(u8, f32, f32, f32)] = &[
+        (MAP_NPC_PIRATEGIRL, -3.241, -13.363, 1.0),
+        (MAP_NPC_WOLFGANG, -5.470, 4.731, 1.0),
+        (MAP_NPC_LUDWIG, -9.570, -2.475, 1.0),
+        (MAP_NPC_PROFESSIONAL, -5.308, -4.045, 1.0),
+        (MAP_NPC_PACIFIST, 8.706, -4.087, 1.0),
+    ];
+    let npcs = match s.world {
+        2 => NPCS_W2,
+        3 => NPCS_W3,
+        _ => NPCS_W1,
+    };
     let mut best = (MAP_NPC_NONE, f32::MAX);
-    for &(id, px, py, d) in &NPCS {
+    for &(id, px, py, d) in npcs {
         let dx = s.x - px;
         let dy = s.y - py;
         let d2 = dx * dx + dy * dy;

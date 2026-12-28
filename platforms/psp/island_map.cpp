@@ -6,7 +6,11 @@ void release_map_pages();
 #include ".isle/lang.h"
 #include ".isle/shop_atlas.h"
 #include "../../shared/isle1_dialogue.h"
+#include "../../shared/isle_npc.h"
+extern void campaign_play_map_track(const char*,float=.22f);
 namespace {
+char npc_dyn_buf[256];
+const char* npc_dyn_ptrs[2];
 WorldMapAssets art;
 EquipMenuAssets gear;
 EquipMenuState equip;
@@ -51,7 +55,14 @@ void talk(uint8_t id){
         speaker="ANGEL";lines=p.mausoleum1_cleared?ANGEL_W1_POST:ANGEL_W1_PRE;
         pages=p.mausoleum1_cleared?4:6;
         break;
-    default:npc=0;
+    default:{
+        int count=0;
+        if(isle_npc_open(id,p,speaker,lines,count,npc_dyn_buf,sizeof npc_dyn_buf,npc_dyn_ptrs))
+            pages=(uint8_t)count;
+        else
+            npc=0;
+        break;
+    }
     }
 }
 int launch(uint8_t e){
@@ -197,6 +208,19 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
                 i.remember();
                 if(i.save_error) p=prev;
                 else worldmap_notif_start(note,MAP_NOTIF_CANTEEN);
+            }else if(npc>=MAP_NPC_CIRCUSGIRL){
+                const auto prev=p;
+                const IsleNpcOutcome o=isle_npc_finish(npc,p);
+                if(o.dirty){
+                    i.remember();
+                    if(i.save_error) p=prev;
+                }
+                if(!o.dirty || !i.save_error){
+                    if(o.dirty) profile_sync_filters(i.menu,i.progress);
+                    if(o.play_barbershop) campaign_play_map_track("barbershop",.22f);
+                    else if(o.music_changed) campaign_play_map_track(profile_piano_enabled(p)?"world3_piano":"world3",.18f);
+                    if(o.notif) worldmap_notif_start(note,o.notif);
+                }
             }
             npc=0;
         }
@@ -231,6 +255,12 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
     MapInput move={pad.move_x,pad.move_y};
     isle_step(&i.map,&move,step,profile_unlocked_gates(p));
     worldmap_play_step_sfx(a,art,i.map);
+    if(i.map.world==2 && i.map.hidden && !(p.npc_flags&NPC_FLAG_W2_SHORTCUT)){
+        const auto prev=p;
+        p.npc_flags|=NPC_FLAG_W2_SHORTCUT;
+        i.remember();
+        if(i.save_error) p=prev;
+    }
     if(!profile_map_coin_taken(p) && map_at_hidden_coin(&i.map)){
         const auto prev=p;
         profile_take_map_coin(p);i.remember();

@@ -36,6 +36,8 @@ void step_retry(App &app)
                 : (app.mode == MODE_FOREST) ? "assets/audio/bgm_forest.wav"
                 : (app.mode == MODE_TREE) ? "assets/audio/bgm_tree.wav"
                 : (app.mode == MODE_CIRCUS) ? "assets/audio/bgm_circus.wav"
+                : (app.mode == MODE_FUNHOUSE) ? "assets/audio/bgm_funhouse.wav"
+                : (app.mode == MODE_HARBOUR) ? "assets/audio/bgm_harbour.wav"
                 : (app.mode == MODE_MOUNTAIN) ? "assets/audio/bgm_mountain.wav"
                 : (app.mode == MODE_MAUSOLEUM) ? "assets/audio/bgm_mausoleum.wav"
                                        : "assets/audio/bgm_veggies.wav",
@@ -210,6 +212,29 @@ void step_simulation(App &app)
             app.tracker.pending_confirm = false;
             app.tracker.menu = {};
             game_update(&app.state, &app.step_input, (float)app.FIXED_DT);
+            if (app.level_from_map && app.active_save >= 0 && app.active_save < 3 && app.state.hp > 0 && !app.state.level_won)
+            {
+                static uint8_t s_parry_level = 0xFF, s_prev_parries = 0, s_parry_streak = 0;
+                if (app.state.level_id != s_parry_level || app.state.fight_time < 0.05f || app.state.parries_count < s_prev_parries)
+                {
+                    s_parry_level = app.state.level_id;
+                    s_prev_parries = app.state.parries_count;
+                    s_parry_streak = 0;
+                }
+                if (app.state.parries_count > s_prev_parries)
+                {
+                    s_parry_streak = static_cast<uint8_t>(s_parry_streak + (app.state.parries_count - s_prev_parries));
+                    s_prev_parries = app.state.parries_count;
+                    SlotProgress &sp = app.profile_progress.slots[app.active_save];
+                    if (s_parry_streak >= 4 && !(sp.npc_flags & NPC_FLAG_W2_PARRY4))
+                    {
+                        sp.npc_flags |= NPC_FLAG_W2_PARRY4;
+                        autosave_progress(app);
+                    }
+                }
+                else if (app.state.grounded)
+                    s_parry_streak = 0;
+            }
             dispatch_tick_audio(app.audio, app.bank, app.state, app.prev_shoot, app.prev_cry, app.ko, app.intro, (float)app.FIXED_DT);
         }
         app.accumulator -= app.FIXED_DT;

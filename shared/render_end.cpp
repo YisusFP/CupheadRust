@@ -9,6 +9,7 @@
 #include "render_mermaid_card.h"
 #include "render_pirate_card.h"
 #include "render_mouse_card.h"
+#include "rg_death_cards.h"
 #include "lang.h"
 #include "render.h"
 #include "render_anim.h"
@@ -212,6 +213,23 @@ static int level_grade_index(const GameState &state, const EndScreenState &end)
         if (pct < MED_THRES[i])
             return i;
     return 11; // A+
+}
+
+static void draw_rg_mugshot(SDL_Renderer *r, const char *path, const SpriteFrame &f,
+                            Sprite &slot, bool &tried, float cx, float cy,
+                            float scale = 1.0f, double angle = 0.0)
+{
+    if (!tried)
+    {
+        tried = true;
+        slot = load_sprite(r, path);
+    }
+    if (!slot.tex)
+        return;
+    SDL_Rect src = {f.x, f.y, f.w, f.h};
+    SDL_FRect dst = {cx + f.ox * scale, cy + f.oy * scale, f.w * scale, f.h * scale};
+    SDL_FPoint pivot = {-f.ox * scale, -f.oy * scale};
+    SDL_RenderCopyExF(r, slot.tex, &src, &dst, angle, &pivot, SDL_FLIP_NONE);
 }
 
 static void draw_dc_frame(SDL_Renderer *r, const Sprite &sheet, int frame_idx, float cx, float cy,
@@ -770,10 +788,22 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
         q2 = "or curb a cliff -- just give up now!\"";
         break_count = 0;
     }
-    else if (state.level_id == LEVEL_FUNHOUSE) // sin retrato: death_card_atlas aun no trae el de 2_2
+    else if (state.level_id == LEVEL_FUNHOUSE)
     {
+        static Sprite funhouse_mug = {};
+        static bool funhouse_mug_tried = false;
+        draw_rg_mugshot(r, "assets/death_card_funhouse.png", DC_RG_FUNHOUSE, funhouse_mug, funhouse_mug_tried, pot_x, pot_y, mug_sc, angle);
         q1 = "\"We ain't toyin' around with you,";
         q2 = "now scram!\"";
+        break_count = 0;
+    }
+    else if (state.level_id == LEVEL_HARBOUR)
+    {
+        static Sprite harbour_mug = {};
+        static bool harbour_mug_tried = false;
+        draw_rg_mugshot(r, "assets/death_card_harbour.png", DC_RG_HARBOUR, harbour_mug, harbour_mug_tried, pot_x, pot_y, mug_sc, angle);
+        q1 = "\"The Fish Federation and the Crustacean Nation";
+        q2 = "are victorious once again!\"";
         break_count = 0;
     }
     else if (state.level_id == LEVEL_MAUSOLEUM)

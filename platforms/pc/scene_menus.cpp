@@ -71,6 +71,10 @@ LoopStep step_title(App &app)
                     app.menu_state.slots[slot_index] = old_slot;
                     app.profile_progress.slots[slot_index] = old_progress;
                 }
+                else
+                {
+                    profile_sync_filters(app.menu_state, app.profile_progress);
+                }
             }
             else if (app.menu_state.action == MENU_ACT_START_NEW_GAME || app.menu_state.action == MENU_ACT_CONTINUE_GAME)
             {

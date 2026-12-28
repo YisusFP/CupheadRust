@@ -43,7 +43,10 @@ constexpr int v10_per_slot = 33;
 constexpr int profile_bytes_v10 = v10_offset + 3 * v10_per_slot;
 constexpr int v11_offset = profile_bytes_v10; // v11: progreso de la isla 3
 constexpr int v11_per_slot = 42;
-constexpr int profile_bytes = v11_offset + 3 * v11_per_slot;
+constexpr int profile_bytes_v11 = v11_offset + 3 * v11_per_slot;
+constexpr int v12_offset = profile_bytes_v11; // v12: NPCs de islas 2 y 3, muertes y cadena musical
+constexpr int v12_per_slot = 5;
+constexpr int profile_bytes = v12_offset + 3 * v12_per_slot;
 constexpr uint8_t options_version_v1 = 1;
 constexpr uint8_t options_version_v2 = 2;
 constexpr uint8_t profile_version_v3 = 3;
@@ -55,7 +58,8 @@ constexpr uint8_t profile_version_v8 = 8;
 constexpr uint8_t profile_version_v9 = 9;
 constexpr uint8_t profile_version_v10 = 10;
 constexpr uint8_t profile_version_v11 = 11;
-constexpr uint8_t profile_version_last = profile_version_v11;
+constexpr uint8_t profile_version_v12 = 12;
+constexpr uint8_t profile_version_last = profile_version_v12;
 
 int popcount16(uint16_t m)
 {
@@ -208,7 +212,8 @@ ProfileRead read_profile_file(MenuState &ms, ProfileProgress &progress, const ch
     // newer save as an earlier version just because its prefix fits.
     constexpr size_t sizes[] = {0, slot_bytes + options_bytes_v1, progress_offset,
         profile_bytes_v3, profile_bytes_v4, profile_bytes_v5, profile_bytes_v6,
-        profile_bytes_v7, profile_bytes_v8, profile_bytes_v9, profile_bytes_v10, profile_bytes};
+        profile_bytes_v7, profile_bytes_v8, profile_bytes_v9, profile_bytes_v10,
+        profile_bytes_v11, profile_bytes};
     if (length < slot_bytes || (strict && length != slot_bytes && (bytes[12] == 0 ||
         bytes[12] > profile_version_last || length != sizes[bytes[12]])))
         return ProfileRead::Invalid;
@@ -365,10 +370,19 @@ ProfileRead read_profile_file(MenuState &ms, ProfileProgress &progress, const ch
         for (int i = 0; i < 3; ++i)
             if (ms.slots[i].used)
                 read_isle2(bytes + v10_offset + i * v10_per_slot, progress.slots[i]);
-    if (length >= profile_bytes && from_version(bytes[12], profile_version_v11))
+    if (length >= profile_bytes_v11 && from_version(bytes[12], profile_version_v11))
         for (int i = 0; i < 3; ++i)
             if (ms.slots[i].used)
                 read_isle3(bytes + v11_offset + i * v11_per_slot, progress.slots[i]);
+    if (length >= profile_bytes && from_version(bytes[12], profile_version_v12))
+        for (int i = 0; i < 3; ++i)
+            if (ms.slots[i].used)
+            {
+                const uint8_t *v12 = bytes + v12_offset + i * v12_per_slot;
+                progress.slots[i].death_count = get16(v12);
+                progress.slots[i].npc_flags = get16(v12 + 2) & 0x0FFFu;
+                progress.slots[i].music_chain = v12[4] <= 7 ? v12[4] : 0;
+            }
     if (length >= profile_bytes_v5 && at_least_v5(bytes[12]))
     {
         for (int i = 0; i < 3; ++i)
@@ -409,6 +423,32 @@ ProfileRead read_profile_file(MenuState &ms, ProfileProgress &progress, const ch
     return ProfileRead::Complete;
 }
 
+int profile_a_minus_count(const SlotProgress &p)
+{
+    int c = 0;
+    const uint8_t g1[7] = {p.best_root_pack_grade, p.best_slime_grade, p.best_blimp_grade, p.best_flower_grade,
+                           p.best_frogs_grade, p.best_forest_grade, p.best_tree_grade};
+    for (uint8_t g : g1)
+        if (g >= 10) ++c;
+    for (int i = 0; i < ISLE2_LEVELS; ++i)
+        if (p.isle2.grade[i] >= 10) ++c;
+    for (int i = 0; i < ISLE3_LEVELS; ++i)
+        if (p.isle3.grade[i] >= 10) ++c;
+    return c;
+}
+
+int profile_pacifist_count(const SlotProgress &p)
+{
+    int c = 0;
+    if (p.best_forest_grade == 14) ++c;
+    if (p.best_tree_grade == 14) ++c;
+    for (int i = ISLE2_BOSSES; i < ISLE2_LEVELS; ++i)
+        if (p.isle2.grade[i] == 14) ++c;
+    for (int i = ISLE3_BOSSES; i < ISLE3_LEVELS; ++i)
+        if (p.isle3.grade[i] == 14) ++c;
+    return c;
+}
+
 uint8_t compute_completion_percent(const SlotProgress &progress)
 {
     // PlayerData.GetCompletionPercentage (PlayerData.cs:1723-1787) para las islas 1 a 3
@@ -428,7 +468,9 @@ uint8_t compute_completion_percent(const SlotProgress &progress)
                     + ((progress.map_flags & MAP_FLAG_HIDDEN_COIN) ? 1 : 0)
                     + popcount5(progress.forest_coins) + popcount5(progress.tree_coins)
                     + popcount5(second.coins[0]) + popcount5(second.coins[1]) + (second.hidden_coin ? 1 : 0)
-                    + popcount5(third.coins[0]) + popcount5(third.coins[1]) + (third.hidden_coin ? 1 : 0);
+                    + popcount5(third.coins[0]) + popcount5(third.coins[1]) + (third.hidden_coin ? 1 : 0)
+                    + ((progress.npc_flags & NPC_FLAG_W2_GINGER_COIN) ? 1 : 0)
+                    + ((progress.npc_flags & NPC_FLAG_W2_JUGGLER_COIN) ? 1 : 0);
     const double pct = bosses_cleared * 1.5 + rg_cleared * 1.5 + coins * 0.5 + supers * 1.5
                      + bosses_normal_plus * 2.0 + bosses_expert * 5.0;
     const long rounded = std::lrint(pct);
@@ -830,6 +872,10 @@ bool title_menu_save_profile(const MenuState &ms, const ProfileProgress &progres
             bytes[v9_offset + i] = level.contracts_mask & 31u;
             write_isle2(bytes + v10_offset + i * v10_per_slot, level);
             write_isle3(bytes + v11_offset + i * v11_per_slot, level);
+            uint8_t *v12 = bytes + v12_offset + i * v12_per_slot;
+            put16(v12, level.death_count);
+            put16(v12 + 2, level.npc_flags & 0x0FFFu);
+            v12[4] = level.music_chain <= 7 ? level.music_chain : 0;
         }
     }
     bytes[12] = profile_version_last;

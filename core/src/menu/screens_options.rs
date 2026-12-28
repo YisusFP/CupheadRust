@@ -1,5 +1,34 @@
 // Extraido de menu/mod.rs (sin cambios de logica).
 use super::*;
+use core::sync::atomic::{AtomicU8, Ordering};
+
+static FILTER_UNLOCK_MASK: AtomicU8 = AtomicU8::new(0); // bit 0 = Two-Strip (1), bit 1 = B&W (2)
+
+/// Desbloqueos globales de filtros visuales (Silverworth y Turtle en Isla 3).
+#[unsafe(no_mangle)]
+pub extern "C" fn menu_set_unlocked_filters(mask: u8) {
+    FILTER_UNLOCK_MASK.store(mask & 3, Ordering::Relaxed);
+}
+
+fn cycle_filter(cur: u8, dir: i8) -> u8 {
+    let mask = FILTER_UNLOCK_MASK.load(Ordering::Relaxed);
+    let mut vals = [FILTER_NONE; 3];
+    let mut n = 1usize;
+    if (mask & 1) != 0 {
+        vals[n] = FILTER_2STRIP;
+        n += 1;
+    }
+    if (mask & 2) != 0 {
+        vals[n] = FILTER_BW;
+        n += 1;
+    }
+    if n == 1 {
+        return FILTER_NONE;
+    }
+    let pos = (0..n).find(|&i| vals[i] == cur).unwrap_or(0);
+    let next = (pos as i8 + dir + n as i8) as usize % n;
+    vals[next]
+}
 
 #[allow(unused_variables)]
 pub(super) fn update_options(s: &mut MenuState, inp: &MenuInput, dt: f32) {
@@ -156,9 +185,14 @@ pub(super) fn update_opt_visual(s: &mut MenuState, inp: &MenuInput, dt: f32) {
                 }
             }
             6 => {
-                s.filter = ((s.filter as i8 + dir + 3) % 3) as u8;
-                s.action = MENU_ACT_APPLY_OPTIONS;
-                s.sfx_flags |= MENU_SFX_SELECT;
+                let nv = cycle_filter(s.filter, dir);
+                if nv != s.filter {
+                    s.filter = nv;
+                    s.action = MENU_ACT_APPLY_OPTIONS;
+                    s.sfx_flags |= MENU_SFX_SELECT;
+                } else {
+                    s.sfx_flags |= MENU_SFX_LOCKED;
+                }
             }
             _ => {}
         }
@@ -169,14 +203,21 @@ pub(super) fn update_opt_visual(s: &mut MenuState, inp: &MenuInput, dt: f32) {
             s.sfx_flags |= MENU_SFX_SELECT;
         } else {
             match s.sub_cursor {
-                0 => s.resolution = (s.resolution + 1) % 3,
-                1 => s.fullscreen = !s.fullscreen,
-                2 => s.vsync = !s.vsync,
-                6 => s.filter = (s.filter + 1) % 3,
-                _ => {}
+                0 => { s.resolution = (s.resolution + 1) % 3; s.action = MENU_ACT_APPLY_OPTIONS; s.sfx_flags |= MENU_SFX_SELECT; }
+                1 => { s.fullscreen = !s.fullscreen; s.action = MENU_ACT_APPLY_OPTIONS; s.sfx_flags |= MENU_SFX_SELECT; }
+                2 => { s.vsync = !s.vsync; s.action = MENU_ACT_APPLY_OPTIONS; s.sfx_flags |= MENU_SFX_SELECT; }
+                6 => {
+                    let nv = cycle_filter(s.filter, 1);
+                    if nv != s.filter {
+                        s.filter = nv;
+                        s.action = MENU_ACT_APPLY_OPTIONS;
+                        s.sfx_flags |= MENU_SFX_SELECT;
+                    } else {
+                        s.sfx_flags |= MENU_SFX_LOCKED;
+                    }
+                }
+                _ => { s.action = MENU_ACT_APPLY_OPTIONS; s.sfx_flags |= MENU_SFX_SELECT; }
             }
-            s.action = MENU_ACT_APPLY_OPTIONS;
-            s.sfx_flags |= MENU_SFX_SELECT;
         }
     } else if inp.back {
         s.screen = MENU_SCREEN_OPTIONS;
