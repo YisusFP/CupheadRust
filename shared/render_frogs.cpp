@@ -3,6 +3,19 @@
 #include "render_anim.h"
 #ifdef __PSP__
 void forecast_pose(const Sprite*,const SpriteFrame&,unsigned);
+extern const SpriteFrame *frogs_nat_frames();
+extern const SpriteFrame *frogs_nat_morph_frames();
+extern const Sprite *frogs_nat_pages();
+extern const Sprite *frogs_nat_morph_pages();
+static inline const SpriteFrame *fr_frames() { return frogs_nat_frames(); }
+static inline const SpriteFrame *fr_morph_frames() { return frogs_nat_morph_frames(); }
+static inline const Sprite *fr_pages(const Assets &) { return frogs_nat_pages(); }
+static inline const Sprite *fr_morph_pages(const Assets &) { return frogs_nat_morph_pages(); }
+#else
+static inline const SpriteFrame *fr_frames() { return FROGS_FRAMES; }
+static inline const SpriteFrame *fr_morph_frames() { return FROGS_MORPH_FRAMES; }
+static inline const Sprite *fr_pages(const Assets &a) { return a.frogs; }
+static inline const Sprite *fr_morph_pages(const Assets &a) { return a.frogs_morph; }
 #endif
 
 #include <cmath>
@@ -66,7 +79,9 @@ void draw_f(SDL_Renderer *r, const Sprite *pages, const SpriteFrame &f, float wx
 void draw_main(SDL_Renderer *r, const Assets &a, int anim, float t, bool loop, float wx, float wy, bool flip,
                double angle = 0.0, bool flip_y = false, bool hit_flash = false)
 {
-    if (anim < 0 || anim >= FROGS_ANIM_COUNT)
+    const SpriteFrame *ff = fr_frames();
+    const Sprite *fp = fr_pages(a);
+    if (!ff || anim < 0 || anim >= FROGS_ANIM_COUNT)
         return;
     const SpriteAnimDef &d = FROGS_ANIMS[anim];
     if (d.count == 0)
@@ -75,17 +90,19 @@ void draw_main(SDL_Renderer *r, const Assets &a, int anim, float t, bool loop, f
     if(d.fps>0 && d.count>1){
         for(int ahead=1;ahead<=2;++ahead){
             int k=pick(d,t+ahead/d.fps,loop);
-            forecast_pose(a.frogs,FROGS_FRAMES[d.start+k],3-ahead);
+            forecast_pose(fp,ff[d.start+k],3-ahead);
         }
     }
 #endif
-    draw_f(r, a.frogs, FROGS_FRAMES[d.start + pick(d, t, loop)], wx, wy, flip, 1.0f, angle, 255, flip_y, hit_flash);
+    draw_f(r, fp, ff[d.start + pick(d, t, loop)], wx, wy, flip, 1.0f, angle, 255, flip_y, hit_flash);
 }
 
 void draw_morph(SDL_Renderer *r, const Assets &a, int anim, float t, bool loop, float wx, float wy, bool flip,
                 float scale = 1.0f, double angle = 0.0, bool hit_flash = false)
 {
-    if (anim < 0 || anim >= FROGS_MORPH_ANIM_COUNT)
+    const SpriteFrame *mf = fr_morph_frames();
+    const Sprite *mp = fr_morph_pages(a);
+    if (!mf || anim < 0 || anim >= FROGS_MORPH_ANIM_COUNT)
         return;
     const SpriteAnimDef &d = FROGS_MORPH_ANIMS[anim];
     if (d.count == 0)
@@ -94,11 +111,11 @@ void draw_morph(SDL_Renderer *r, const Assets &a, int anim, float t, bool loop, 
     if(d.fps>0 && d.count>1){
         for(int ahead=1;ahead<=2;++ahead){
             int k=pick(d,t+ahead/d.fps,loop);
-            forecast_pose(a.frogs_morph,FROGS_MORPH_FRAMES[d.start+k],3-ahead);
+            forecast_pose(mp,mf[d.start+k],3-ahead);
         }
     }
 #endif
-    draw_f(r, a.frogs_morph, FROGS_MORPH_FRAMES[d.start + pick(d, t, loop)], wx, wy, flip, scale, angle, 255, false,
+    draw_f(r, mp, mf[d.start + pick(d, t, loop)], wx, wy, flip, scale, angle, 255, false,
            hit_flash);
 }
 
@@ -181,7 +198,7 @@ void draw_backgrounds(SDL_Renderer *r, const Assets &a, float t)
 
 void draw_tall(SDL_Renderer *r, const Assets &a, const FrogsView &v)
 {
-    if (v.tall_hidden || !a.frogs[0].tex)
+    if (v.tall_hidden || !fr_frames() || !fr_pages(a)[0].tex)
         return;
     int id = v.tall_anim < 16 ? TALL_ANIM[v.tall_anim] : FT_IDLE;
     // OnBossDeath (Simple): SetTrigger("OnDeath") -> clip Death en bucle (hijo Death horneado en el cuadro);
@@ -200,7 +217,7 @@ void draw_tall(SDL_Renderer *r, const Assets &a, const FrogsView &v)
 
 void draw_short(SDL_Renderer *r, const Assets &a, const FrogsView &v)
 {
-    if (v.short_hidden || !a.frogs[0].tex)
+    if (v.short_hidden || !fr_frames() || !fr_pages(a)[0].tex)
         return;
     int id = v.short_anim < 19 ? SHORT_ANIM[v.short_anim] : FS_IDLE;
     if (v.frogs_dead) // OnDeath: clip Death en bucle (hijo Death con escala x -1, ya reflejado en el cuadro)
@@ -221,7 +238,9 @@ void draw_short(SDL_Renderer *r, const Assets &a, const FrogsView &v)
 // (1000) y polvo de delante (2000). Entre las dos van las plataformas de la tragamonedas (orden 500).
 void draw_machine(SDL_Renderer *r, const Assets &a, const FrogsView &v, int pass)
 {
-    if (!v.morph_active || !a.frogs_morph[0].tex)
+    const SpriteFrame *mf = fr_morph_frames();
+    const Sprite *mp = fr_morph_pages(a);
+    if (!v.morph_active || !mf || !mp[0].tex)
         return;
     const float s = MORPH_SCALE;
     // Dust_Effect: el polvo de atras (orden -1000) va detras de la maquina y el de delante (2000) encima
@@ -236,7 +255,7 @@ void draw_machine(SDL_Renderer *r, const Assets &a, const FrogsView &v, int pass
             auto predict = [&](int clip, int local) {
                 const auto &d = FROGS_MORPH_ANIMS[clip];
                 if (local < d.count)
-                    forecast_pose(a.frogs_morph, FROGS_MORPH_FRAMES[d.start + local], 1);
+                    forecast_pose(mp, mf[d.start + local], 1);
             };
             if (v.morph_anim != 6)
             {
@@ -362,7 +381,7 @@ void draw_effects(SDL_Renderer *r, const Assets &a, const FrogsView &v)
 
 void draw_coins(SDL_Renderer *r, const Assets &a, const FrogsView &v)
 {
-    if (!a.frogs_morph[0].tex)
+    if (!fr_morph_frames() || !fr_morph_pages(a)[0].tex)
         return;
     for (int i = 0; i < FROGS_MAX_COINS; ++i)
         if (v.coins[i].alive)
@@ -371,7 +390,9 @@ void draw_coins(SDL_Renderer *r, const Assets &a, const FrogsView &v)
 
 void draw_slot_bullets(SDL_Renderer *r, const Assets &a, const FrogsView &v)
 {
-    if (!a.frogs_morph[0].tex)
+    const SpriteFrame *mf = fr_morph_frames();
+    const Sprite *mp = fr_morph_pages(a);
+    if (!mf || !mp[0].tex)
         return;
     for (int i = 0; i < FROGS_MAX_SLOT_BULLETS; ++i)
     {
@@ -393,7 +414,7 @@ void draw_slot_bullets(SDL_Renderer *r, const Assets &a, const FrogsView &v)
             const SpriteAnimDef &bd = FROGS_MORPH_ANIMS[SLOT_TIGER_BULLET];
             const int k = BALL[(t > 0.0f ? (int)(t * 24.0f) : 0) % 10];
             if (bd.count > k)
-                draw_f(r, a.frogs_morph, FROGS_MORPH_FRAMES[bd.start + k], o.x, o.y + o.extra, false);
+                draw_f(r, mp, mf[bd.start + k], o.x, o.y + o.extra, false);
             draw_morph(r, a, SLOT_TIGER_TOP, t, true, o.x, o.y, false);
             break;
         }
@@ -428,12 +449,12 @@ void draw_slot_bullets(SDL_Renderer *r, const Assets &a, const FrogsView &v)
             // ParryBox (505, rosa) y HurtBox (510, verde): sprite_square 32x32 con pivote al centro, escalado por
             // FrogsLevelOniBullet.SetSize (y = demonParryHeight / demonFlameHeight), centrado en (1, 118) y
             // (0.7, 114): el mismo rectangulo que usan hits.rs::oni_parry / oni_flame.
-            const SpriteFrame &base = FROGS_MORPH_FRAMES[FROGS_MORPH_ANIMS[SLOT_TIGER_IDLE].start];
-            SDL_Texture *tex = a.frogs_morph[base.page].tex;
+            const SpriteFrame &base = mf[FROGS_MORPH_ANIMS[SLOT_TIGER_IDLE].start];
+            SDL_Texture *tex = mp[base.page].tex;
             if (tex)
             {
                 SDL_SetTextureColorMod(tex, 241, 255, 0);
-                draw_f(r, a.frogs_morph, base, o.x, o.y, false);
+                draw_f(r, mp, base, o.x, o.y, false);
                 SDL_SetTextureColorMod(tex, 255, 255, 255);
             }
             SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);

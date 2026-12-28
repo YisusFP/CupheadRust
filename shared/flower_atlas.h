@@ -327,6 +327,7 @@ CH_RODATA SpriteAnimDef FLOWER_ANIMS[FLOWER_ANIM_COUNT] = {
     { 1524,   1, 12.0f, false }, // FL_BG_8
 };
 
+#ifndef __PSP__
 CH_RODATA SpriteFrame FLOWER_FRAMES[1525] = {
     {  1, 1691,  671,  298,  550,  -136,  -456 }, // flower_intro_0001
     {  1, 1394,  671,  295,  552,  -132,  -458 }, // flower_intro_0002
@@ -1854,6 +1855,7 @@ CH_RODATA SpriteFrame FLOWER_FRAMES[1525] = {
     {  0,    2,  354, 1466,  312,  -733,  -156 }, // flower_bg_fg
     {  0, 1529,    2,  431,  820,  -216,  -410 }, // flower_bg_fg-bush
 };
+#endif
 
 // base de cada grupo de controller (suma el indice de estado del core)
 const int FL_BASE_MAN = 0;

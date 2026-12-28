@@ -3,7 +3,6 @@
 #include "diagnostic.h"
 #include "devil_stream.h"
 #include "boss_residency.h"
-#include "fight_stream.h"
 #include "../../shared/render.h"
 #include <cmath>
 #include <initializer_list>
@@ -216,8 +215,6 @@ void psp_player_texture(const Sprite* pages,int index,SDL_Texture*& tex,SDL_Rect
 }
 static int stage, cursor;
 static DevilStream devil_stream;
-static FightStream fight_stream;
-void gu_fight_retry(bool plane){fight_stream.reset(art,plane);}
 void open_stage_bank(const char* path);
 bool stage_in_ram();
 static SDL_Texture rays[6];
@@ -311,9 +308,12 @@ bool queue_page(Sprite sprite,bool asyncOpen);
 #include "mountain_stage.h"
 #include "slime_stage.h"
 #include "veggies_stage.h"
+#include "flower_stage.h"
+#include "frogs_stage.h"
+#include "blimp_stage.h"
 void gu_veggies_retry(){ veggies_stage.retry(); }
 // Lo que un nivel deja abierto o en memoria de particion (cache_reset).
-void close_loop_film(){dunes.close();wally_stage.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();sally_stage.close();train_stage.close();circus_stage.close();mountain_stage.close();slime_stage.close();veggies_stage.close();}
+void close_loop_film(){dunes.close();wally_stage.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();sally_stage.close();train_stage.close();circus_stage.close();mountain_stage.close();slime_stage.close();veggies_stage.close();flower_stage.close();frogs_stage.close();blimp_stage.close();}
 void warm_cards(bool);
 void advance_cards(const GameState&);
 #ifdef CUPHEAD_LIVE
@@ -356,20 +356,13 @@ static void warm_opening(unsigned id){
         slime_stage.opening();
         break;
     case LEVEL_FROGS:
-        // Refresh the opening set *after* the ten Ready pages on load and retry.
-        warm_scene("weapons",3);
-        for(auto bg:art.frogs_bg)warm_page(bg);
-        for(int page:{1,2})warm_page(art.cuphead[page]);
-        warm_pose(art.frogs,FROGS_FRAMES[FROGS_ANIMS[FS_INTRO_START].start]);
-        warm_pose(art.frogs,FROGS_FRAMES[FROGS_ANIMS[FT_INTRO_FULL].start]);
-        warm_pose(art.frogs,FROGS_FRAMES[FROGS_ANIMS[FS_INTRO_INIT].start]);
-        warm_pose(art.frogs,FROGS_FRAMES[FROGS_ANIMS[FT_INTRO_START].start]);
+        frogs_stage.opening();
         break;
     case LEVEL_FLOWER:
-        warm_pose(art.flower,FLOWER_FRAMES[FLOWER_ANIMS[FL_MAN_0_INTROSTART].start]);
+        flower_stage.opening();
         break;
     case LEVEL_BLIMP:
-        warm_pose(art.blimp,BLIMP_FRAMES[BLIMP_ANIMS[BL_0_INTROSTART].start]);
+        blimp_stage.opening();
         break;
     case LEVEL_CLOWN:clown_stage.list=-1;ClownStage::opening();break;
     case LEVEL_BARONESS:baroness_stage.opening(upcoming);break;
@@ -412,7 +405,8 @@ void gu_boss_retry(unsigned id){
         cry.wasFinal=false;
         gu_devil_retry();
     }else if(id==LEVEL_VEGGIES)gu_veggies_retry();
-    else if(id==LEVEL_FROGS || id==LEVEL_BLIMP)gu_fight_retry(id==LEVEL_BLIMP);
+    else if(id==LEVEL_FROGS)frogs_stage.retry();
+    else if(id==LEVEL_BLIMP)blimp_stage.retry();
     warm_opening(id);
 }
 
@@ -459,17 +453,10 @@ void gu_level(uint8_t id) {
         slime_stage.load();
         break;
     case LEVEL_FROGS:
-        open_stage_bank("assets/frogs.lz4");
-        group(art.frogs_bg,"frogs_bg");
-        group(art.frogs,"frogs");
-        group(art.frogs_morph,"frogs_morph");
-        art.frogs_slot=load_sprite(&renderer,"assets/frogs_slot.gu");
-        art.frogs_slot_flash=load_sprite(&renderer,"assets/frogs_slot_flash.gu");
+        frogs_stage.load();
         break;
     case LEVEL_FLOWER:
-        open_stage_bank("assets/flower.lz4");
-        group(art.flower,"flower",25);
-        group(art.flower_puff,"flower_puff",1);
+        flower_stage.load();
         break;
     case LEVEL_DICE_GATE:
         warm_scene("dice_gate",DICE_SPR_ATLAS_PAGES);
@@ -482,14 +469,10 @@ void gu_level(uint8_t id) {
         break;}
     case LEVEL_SHMUP_TUTORIAL:
         warm_scene("shmup_tut",STUT_ATLAS_PAGES);
-        // The pilot and bullet animations are in group 0, before Hilda.
-        group(art.blimp,"blimp",BLIMP_GROUP_COUNT[0]);
-        group(art.blimp_extra,"blimp_extra",8);
+        blimp_stage.load_tutorial();
         break;
     case LEVEL_BLIMP:
-        open_stage_bank("assets/blimp.lz4");
-        group(art.blimp,"blimp");
-        group(art.blimp_extra,"blimp_extra");
+        blimp_stage.load();
         break;
     case LEVEL_CLOWN:ClownStage::load();break;
     case LEVEL_BARONESS:BaronessStage::load();break;
@@ -577,7 +560,8 @@ void gu_level(uint8_t id) {
     group(art.ui,"ui",streamed?0:5);
     group(art.explo,"explo",streamed?0:1);
     art.hud=load_sprite(&renderer,"assets/hud_atlas.gu");
-    if(streamed)gu_fight_retry(id==LEVEL_BLIMP);
+    if(id==LEVEL_FROGS)frogs_stage.retry();
+    else if(id==LEVEL_BLIMP)blimp_stage.retry();
     else warm_page(art.hud);
     if(upcoming)warm_weapon_icons(&renderer,*upcoming);
     if(plane)actors.enabled=false;
@@ -722,11 +706,6 @@ static void anticipate(const GameState& state) {
             if(queue_page(enemies[idx],true))return;
         }
 
-    } else if(state.level_id==LEVEL_BLIMP) {
-#ifndef CUPHEAD_PSP_OPT
-        BlimpView v;
-        if(state.hp>0 && !state.level_won && blimp_view(&state,&v))fight_stream.blimp(art,state,v);
-#endif
     } else if(state.level_id==LEVEL_DEVIL) {
         if(scenes.pump(state))return;
         // Hasta aqui estaba solo en la version de PSPLink: la normal pedia las poses cuando ya hacian falta.
@@ -865,11 +844,11 @@ void gu_draw(const GameState& state) {
     if(state.level_id==LEVEL_TRAIN)train_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_CIRCUS)circus_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_MOUNTAIN)mountain_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_FLOWER)flower_stage.anticipate(state);
+    if(state.level_id==LEVEL_FROGS)frogs_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_BLIMP)blimp_stage.anticipate(state,spend_prediction());
     if(state.hp>0 && !state.level_won){
-        if(state.level_id==LEVEL_BLIMP && spend_prediction()){
-            BlimpView v;
-            if(blimp_view(&state,&v))fight_stream.blimp(art,state,v);
-        }else if(state.level_id==LEVEL_CLOWN){
+        if(state.level_id==LEVEL_CLOWN){
             if(spend_prediction())clown_stage.anticipate(state);
         }else if(state.level_id==LEVEL_DJIMMI){
             if(spend_prediction())djimmi_loader.anticipate(state);
@@ -983,13 +962,8 @@ void gu_draw(const GameState& state) {
     }
     }
 #endif
-    if((state.level_id==LEVEL_VEGGIES || state.level_id==LEVEL_FROGS) &&
-       state.hp>0 && !state.level_won && spend_prediction()){
-        if(state.level_id==LEVEL_VEGGIES)veggies_stage.anticipate(state);
-        else {
-            FrogsView v;
-            if(frogs_view(&state,&v))fight_stream.frogs(art,state,v);
-        }
+    if(state.level_id==LEVEL_VEGGIES && state.hp>0 && !state.level_won && spend_prediction()){
+        veggies_stage.anticipate(state);
     }
     cache_idle(psp_sync);
     if(state.level_id==LEVEL_FLOWER && !state.level_won && state.hp>0){

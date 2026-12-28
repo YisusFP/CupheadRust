@@ -14,6 +14,22 @@ struct BlimpAtlas
     int count;
 };
 
+#ifdef __PSP__
+extern const SpriteFrame *blimp_nat_frames();
+extern const SpriteFrame *blimp_nat_extra_frames();
+extern const Sprite *blimp_nat_pages();
+extern const Sprite *blimp_nat_extra_pages();
+
+inline BlimpAtlas blimp_main_atlas(const Sprite *)
+{
+    return {blimp_nat_pages(), BLIMP_ANIMS, blimp_nat_frames(), BLIMP_ANIM_COUNT};
+}
+
+inline BlimpAtlas blimp_extra_atlas(const Sprite *)
+{
+    return {blimp_nat_extra_pages(), BLIMP_EXTRA_ANIMS, blimp_nat_extra_frames(), BLIMP_EXTRA_ANIM_COUNT};
+}
+#else
 inline BlimpAtlas blimp_main_atlas(const Sprite *pages)
 {
     return {pages, BLIMP_ANIMS, BLIMP_FRAMES, BLIMP_ANIM_COUNT};
@@ -23,6 +39,7 @@ inline BlimpAtlas blimp_extra_atlas(const Sprite *pages)
 {
     return {pages, BLIMP_EXTRA_ANIMS, BLIMP_EXTRA_FRAMES, BLIMP_EXTRA_ANIM_COUNT};
 }
+#endif
 
 // Animacion `anim` del atlas en el punto del mundo (wx, wy). `angle` en grados de SDL (horario);
 // `flip` espeja en x antes de rotar (escala -1 del transform). `flash`: HitFlash (draw_hit_flash).

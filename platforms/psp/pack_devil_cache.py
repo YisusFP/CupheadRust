@@ -40,12 +40,13 @@ BOSSES = "clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "mermai
 def build(out):
     common = ("cuphead_atlas_", "ui_atlas_", "explo_atlas_", "hud_atlas.",
               "weapons_atlas_", "super_fx_atlas_", "hud_hp_extra.", "winscreen_")
-    for level in ("forest", "tree", "flower"):
+    for level in ("forest", "tree"):
         extra = ("rg_ui_atlas_",) if level in ("forest", "tree") else ()
         pack(out, level, common + (level + "_",) + extra)
     pack(out, "slime", common + ("slime_bg_", "slime_nat_atlas_"))
-    for boss in ("frogs", "blimp"):
-        pack(out, boss, common + (boss + "_", "end_atlas_", "death_card_extra."))
+    pack(out, "flower", common + ("flower_nat_atlas_", "flower_puff_nat_atlas_"))
+    pack(out, "frogs", common + ("frogs_bg_", "frogs_slot", "frogs_nat_atlas_", "frogs_morph_nat_atlas_"))
+    pack(out, "blimp", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "blimp_nat_atlas_", "blimp_extra_nat_atlas_"))
     pack(out, "clown", common + ("clown_",))
     pack(out, "baroness", common + ("baroness_",))
     pack(out, "grim", common + ("grim_",))
@@ -79,7 +80,7 @@ def pack(out, name, prefixes):
             return devil_priority(p.name)
         if name in BOSSES:  # Toda la pelea cabe en RAM; los resultados se leen con tiempo de la tarjeta.
             return 1 if p.name.startswith("winscreen_") else 0
-        if name in ("veggies", "slime"):
+        if name in ("veggies", "slime", "flower"):
             if p.name.startswith(("winscreen_", "end_atlas_", "death_card_extra.")):
                 return 2
             if p.name.startswith(("veggies_bg", "slime_bg", "cuphead_", "weapons_", "super_fx_", "hud_", "explo_", "ui_")):

@@ -1312,10 +1312,10 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/psp/main.cpp](platforms/psp/main.cpp)
 - [platforms/psp/native.h](platforms/psp/native.h)
 - [platforms/psp/pack.py](platforms/psp/pack.py)
-- [platforms/psp/pack_isle1_native.py](platforms/psp/pack_isle1_native.py) empaquetador nativo PSP 3/8 para niveles de Isla 1 (hojas GU01 + tabla `.tab` externa)
+- [platforms/psp/pack_isle1_native.py](platforms/psp/pack_isle1_native.py) empaquetador nativo PSP 3/8 (+ 1/4 para fondos anchos) de los 5 jefes de Isla 1 (hojas GU01 + tablas `.tab` externas + `blimp_mug_nat.tab`)
 - [platforms/psp/pack_sfx.py](platforms/psp/pack_sfx.py)
-- [platforms/psp/slime_native_sheets.h](platforms/psp/slime_native_sheets.h) GENERADO por `pack_isle1_native.py`: hojas 3/8 y tabla de Goopy Le Grande
-- [platforms/psp/slime_stage.h](platforms/psp/slime_stage.h) Goopy Le Grande en PSP con hojas nativas 3/8 y `slime_nat.tab` fuera del EBOOT
+- [platforms/psp/slime_stage.h](platforms/psp/slime_stage.h), [platforms/psp/veggies_stage.h](platforms/psp/veggies_stage.h), [platforms/psp/flower_stage.h](platforms/psp/flower_stage.h), [platforms/psp/frogs_stage.h](platforms/psp/frogs_stage.h), [platforms/psp/blimp_stage.h](platforms/psp/blimp_stage.h) jefes de Isla 1 (y tutorial aéreo) en PSP con hojas nativas 3/8, tablas `.tab` fuera del EBOOT y streaming por fase en `sheet_store.h`
+- [platforms/psp/slime_native_sheets.h](platforms/psp/slime_native_sheets.h), `potato/onion/carrot/radish/dirt/flower/flower_puff/frogs/frogs_morph/blimp/blimp_extra_native_sheets.h` GENERADOS por `pack_isle1_native.py`
 - [platforms/psp/pause.cpp](platforms/psp/pause.cpp)
 - [platforms/psp/port_credits.cpp](platforms/psp/port_credits.cpp)
 - [platforms/psp/psp_core_bridge.S](platforms/psp/psp_core_bridge.S)

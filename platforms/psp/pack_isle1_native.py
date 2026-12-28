@@ -43,12 +43,13 @@ def swizzle(indexed: Image.Image) -> bytes:
     return np.asarray(indexed).reshape(h // 8, 8, w // 16, 16).transpose(0, 2, 1, 3).tobytes()
 
 
-def encode_gu_38(rgba: Image.Image, target: Path) -> None:
+def encode_gu(rgba: Image.Image, target: Path, logical: int) -> None:
     indexed = rgba.quantize(256, method=Image.Quantize.FASTOCTREE)
     palette = bytes(indexed.getpalette("RGBA")).ljust(1024, b"\0")
     assert len(palette) == 1024
-    raw = struct.pack("<4s4H4x", b"GU01", LOGICAL_SHEET, LOGICAL_SHEET, PAGE_SIZE, PAGE_SIZE) + palette + swizzle(indexed)
+    raw = struct.pack("<4s4H4x", b"GU01", logical, logical, PAGE_SIZE, PAGE_SIZE) + palette + swizzle(indexed)
     if target.is_file() and target.read_bytes() == raw:
+        target.touch()
         return
     tmp = target.with_suffix(".part")
     tmp.write_bytes(raw)
@@ -80,10 +81,14 @@ def up_to_date(name: str, out: Path) -> bool:
         return False
     pages = int(m.group(1))
     outputs = [out / f"{name}_nat_atlas_{i}.gu" for i in range(pages)] + [tab]
+    if name == "blimp":
+        outputs.append(out / "blimp_mug_nat.tab")
     if not all(p.is_file() for p in outputs):
         return False
     sources = list(SOURCE.glob(f"{name}_atlas_*.png")) + list(SOURCE.glob(f"{name}_atlas_*.qoi"))
     sources += [ROOT / "shared" / f"{name}_atlas.h", Path(__file__)]
+    if name == "blimp":
+        sources.append(HERE / "mug_tiles.inc")
     return min(p.stat().st_mtime for p in outputs) > max(p.stat().st_mtime for p in sources)
 
 
@@ -112,62 +117,75 @@ def build_group(name: str, out: Path) -> int:
     for i in range(len(frames)):
         visit(i)
 
-    # Verifica que todos los cuadros quepan a 3/8 (<= 506 px tras 2 px bleed por lado y alineado a 3).
-    items: list[tuple[tuple[int, int, int, int, int], int, int]] = []
+    # Separa cuadros que caben a escala nativa 3/8 (<= 506 px) de fondos ultra-anchos que van a 1/4 (<= 512 px).
+    items38: list[tuple[tuple[int, int, int, int, int], int, int]] = []
+    items14: list[tuple[tuple[int, int, int, int, int], int, int]] = []
     for k in ordered_keys:
         _, _, _, w, h = k
-        W = max(1, round(w * SCALE))
-        H = max(1, round(h * SCALE))
-        assert W <= PAGE_SIZE - 6 and H <= PAGE_SIZE - 6, f"{name} cuadro {k} excede 512 a 3/8 ({W}x{H})"
-        items.append((k, W, H))
+        W38 = max(1, round(w * SCALE))
+        H38 = max(1, round(h * SCALE))
+        if W38 <= PAGE_SIZE - 6 and H38 <= PAGE_SIZE - 6:
+            items38.append((k, W38, H38))
+        else:
+            W14 = min(PAGE_SIZE, max(1, round(w * 0.25)))
+            H14 = min(PAGE_SIZE, max(1, round(h * 0.25)))
+            items14.append((k, W14, H14))
 
-    # Empaque por estantes (shelf packing) por bloques de altura respetando orden de animacion
-    # dentro de cada hoja: agrupa tiras de 48 items por altura descendente para alta densidad (~80%)
-    # manteniendo buena localidad de fases.
-    pages: list[Image.Image] = []
-    # Cada hoja guarda estantes: [v, row_h, next_u]
-    sheet_shelves: list[list[list[int]]] = []
-    placed: dict[tuple[int, int, int, int, int], tuple[int, int, int, int, int]] = {}
+    def pack_bucket(items: list[tuple[tuple[int, int, int, int, int], int, int]], align: int, base_page: int, scale_num: int):
+        b_pages: list[Image.Image] = []
+        # Cada hoja guarda estantes: [v, row_h, next_u]
+        b_shelves: list[list[list[int]]] = []
+        b_placed: dict[tuple[int, int, int, int, int], tuple[int, int, int, int, int, int]] = {}
+        al = align3 if align == 3 else (lambda x: x)
 
-    CHUNK = 48
-    for base_i in range(0, len(items), CHUNK):
-        chunk = sorted(items[base_i:base_i + CHUNK], key=lambda e: (-e[2], -e[1]))
-        for k, W, H in chunk:
-            need_w = W + 2 * PAD
-            need_h = H + 2 * PAD
-            chosen = None
-            # Busca primero en las ultimas 4 hojas para mantener localidad de animacion.
-            start_s = max(0, len(pages) - 4)
-            for si in range(start_s, len(pages)):
-                for shelf in sheet_shelves[si]:
-                    sv, sh, su = shelf
-                    if need_h <= sh and su + W + PAD <= PAGE_SIZE:
-                        chosen = (si, shelf)
+        CHUNK = 48
+        for base_i in range(0, len(items), CHUNK):
+            chunk = sorted(items[base_i:base_i + CHUNK], key=lambda e: (-e[2], -e[1]))
+            for k, W, H in chunk:
+                px = PAD if W + 2 * PAD + align <= PAGE_SIZE else (1 if W + 2 <= PAGE_SIZE else 0)
+                py = PAD if H + 2 * PAD + align <= PAGE_SIZE else (1 if H + 2 <= PAGE_SIZE else 0)
+                need_h = H + 2 * py
+                chosen = None
+                # Busca primero en las ultimas 6 hojas (localidad), luego cualquier hoja previa con hueco.
+                recent = list(range(max(0, len(b_pages) - 6), len(b_pages)))
+                older = list(range(0, max(0, len(b_pages) - 6)))
+                for si in recent + older:
+                    for shelf in b_shelves[si]:
+                        sv, sh, su = shelf
+                        if need_h <= sh and su + W + px <= PAGE_SIZE:
+                            chosen = (si, shelf, px, py)
+                            break
+                    if chosen:
                         break
-                if chosen:
-                    break
-            if not chosen:
-                # Intenta abrir un nuevo estante en alguna de las ultimas 4 hojas.
-                for si in range(start_s, len(pages)):
-                    shelves = sheet_shelves[si]
-                    nv = align3(shelves[-1][0] + shelves[-1][1] + PAD) if shelves else 3
-                    if nv + H + PAD <= PAGE_SIZE:
-                        shelf = [nv, align3(H + PAD), 3]
-                        shelves.append(shelf)
-                        chosen = (si, shelf)
-                        break
-            if not chosen:
-                pages.append(Image.new("RGBA", (PAGE_SIZE, PAGE_SIZE), (0, 0, 0, 0)))
-                shelf = [3, align3(H + PAD), 3]
-                sheet_shelves.append([shelf])
-                chosen = (len(pages) - 1, shelf)
+                if not chosen:
+                    for si in recent + older:
+                        shelves = b_shelves[si]
+                        nv = al(shelves[-1][0] + shelves[-1][1] + py) if shelves else (al(py) if py else 0)
+                        if nv + H + py <= PAGE_SIZE:
+                            shelf = [nv, al(H + py), al(px) if px else 0]
+                            shelves.append(shelf)
+                            chosen = (si, shelf, px, py)
+                            break
+                if not chosen:
+                    b_pages.append(Image.new("RGBA", (PAGE_SIZE, PAGE_SIZE), (0, 0, 0, 0)))
+                    v0 = al(py) if py else 0
+                    u0 = al(px) if px else 0
+                    shelf = [v0, al(H + py), u0]
+                    b_shelves.append([shelf])
+                    chosen = (len(b_pages) - 1, shelf, px, py)
 
-            si, shelf = chosen
-            sv, _, su = shelf
-            placed[k] = (si, su, sv, W, H)
-            shelf[2] = align3(su + W + 2 * PAD)
+                si, shelf, px, py = chosen
+                sv, _, su = shelf
+                b_placed[k] = (base_page + si, su, sv, W, H, scale_num)
+                shelf[2] = al(su + W + 2 * px)
+        return b_pages, b_placed
 
-    # Carga las paginas fuente y pega cada sprite redimensionado a 3/8 con 2 px de edge bleed.
+    pages38, placed38 = pack_bucket(items38, 3, 0, 3)
+    pages14, placed14 = pack_bucket(items14, 1, len(pages38), 2)
+    pages = pages38 + pages14
+    placed = {**placed38, **placed14}
+
+    # Carga las paginas fuente y pega cada sprite redimensionado con edge bleed.
     src_cache: dict[int, Image.Image] = {}
     def get_src(p: int) -> Image.Image:
         if p not in src_cache:
@@ -181,15 +199,22 @@ def build_group(name: str, out: Path) -> int:
                 raise FileNotFoundError(f"{name}_atlas_{p}.png/.qoi")
         return src_cache[p]
 
-    for k, (si, u, v, W, H) in placed.items():
+    for k, (si, u, v, W, H, _) in placed.items():
         p, x, y, w, h = k
         src = get_src(p)
         crop = src.crop((x, y, x + w, y + h)).resize((W, H), Image.Resampling.LANCZOS)
-        padded = Image.fromarray(np.pad(np.asarray(crop), ((PAD, PAD), (PAD, PAD), (0, 0)), mode="edge"))
-        pages[si].paste(padded, (u - PAD, v - PAD))
+        pl = min(PAD, u)
+        pr = min(PAD, PAGE_SIZE - (u + W))
+        pt = min(PAD, v)
+        pb = min(PAD, PAGE_SIZE - (v + H))
+        arr = np.asarray(crop)
+        if pl or pr or pt or pb:
+            arr = np.pad(arr, ((pt, pb), (pl, pr), (0, 0)), mode="edge")
+        pages[si].paste(Image.fromarray(arr), (u - pl, v - pt))
 
     for i, im in enumerate(pages):
-        encode_gu_38(im, out / f"{name}_nat_atlas_{i}.gu")
+        logical = LOGICAL_SHEET if i < len(pages38) else 2048
+        encode_gu(im, out / f"{name}_nat_atlas_{i}.gu", logical)
     # Limpia hojas sobrantes si antes habia mas
     for stale in out.glob(f"{name}_nat_atlas_*.gu"):
         idx = int(stale.stem.rsplit("_", 1)[1])
@@ -202,32 +227,75 @@ def build_group(name: str, out: Path) -> int:
         if w <= 0 or h <= 0:
             tab_bytes += FRAME_STRUCT.pack(0, 0, 0, 0, 0, ox, oy)
         else:
-            si, u, v, _, _ = placed[(p, x, y, w, h)]
-            assert u % 3 == 0 and v % 3 == 0
-            lx = (u // 3) * 8
-            ly = (v // 3) * 8
+            si, u, v, _, _, snum = placed[(p, x, y, w, h)]
+            if snum == 3:
+                assert u % 3 == 0 and v % 3 == 0
+                lx = (u // 3) * 8
+                ly = (v // 3) * 8
+            else:
+                lx = u * 4
+                ly = v * 4
             tab_bytes += FRAME_STRUCT.pack(si, lx, ly, w, h, ox, oy)
     (out / f"{name}_nat.tab").write_bytes(bytes(tab_bytes))
 
     up = name.upper()
+    extra_hdr = ""
+    if name == "blimp":
+        mug_src = (HERE / "mug_tiles.inc").read_text(encoding="utf-8")
+        mpaths = re.findall(r'"([^"]+)"', mug_src.split("mugPaths[]=")[1].split("};")[0])
+        mtiles = [
+            tuple(map(int, m))
+            for m in re.findall(
+                r"\{(\d+),(\d+),(\d+),(\d+),(\d+),(\d+),(\d+),(\d+),(\d+),(\d+)\}",
+                mug_src.split("mugTiles[]=")[1].split("};")[0],
+            )
+        ]
+        mug_rows = []
+        for mid, t in enumerate(mtiles):
+            mp = mpaths[t[0]]
+            if "blimp_atlas_" not in mp:
+                continue
+            old_p = int(re.search(r"blimp_atlas_(\d+)", mp).group(1))
+            key = (old_p, t[1], t[2], t[3], t[4])
+            si, u, v, _, _, snum = placed[key]
+            lx = (u // 3) * 8 if snum == 3 else u * 4
+            ly = (v // 3) * 8 if snum == 3 else v * 4
+            mug_rows.append((si, lx, ly, t[3], t[4], mid))
+        mug_rows.sort()
+        mug_blob = b"".join(struct.pack("<6H", *r) for r in mug_rows)
+        (out / "blimp_mug_nat.tab").write_bytes(mug_blob)
+        extra_hdr = (
+            f"constexpr unsigned BLIMP_MUG_NAT_COUNT = {len(mug_rows)}u;\n"
+            f"constexpr unsigned BLIMP_MUG_NAT_BYTES = {len(mug_blob)}u;\n"
+        )
+
     hdr = (
         "#pragma once\n"
         f"// Auto-generado por platforms/psp/pack_isle1_native.py ({name}, escala nativa PSP 3/8).\n"
         f"constexpr int {up}_NAT_PAGES = {len(pages)};\n"
+        f"constexpr int {up}_NAT_38_PAGES = {len(pages38)};\n"
         f"constexpr int {up}_NAT_FRAMES = {len(frames)};\n"
         f"constexpr unsigned {up}_NAT_TAB_BYTES = {len(tab_bytes)}u;\n"
+        + extra_hdr
     )
     hdr_path = HERE / f"{name}_native_sheets.h"
     if not hdr_path.is_file() or hdr_path.read_text(encoding="utf-8") != hdr:
         hdr_path.write_text(hdr, encoding="utf-8", newline="\n")
 
-    used_px = sum(W * H for _, _, _, W, H in placed.values())
+    used_px = sum(W * H for _, _, _, W, H, _ in placed.values())
     occ = 100.0 * used_px / (len(pages) * PAGE_SIZE * PAGE_SIZE)
-    print(f"{name}_nat: {len(pages)} hojas 3/8 ({occ:.1f}% ocupado), {len(placed)} cuadros unicos, tab={len(tab_bytes)} B")
+    extra = f" (+{len(pages14)} hojas 1/4)" if pages14 else ""
+    print(f"{name}_nat: {len(pages)} hojas 3/8{extra} ({occ:.1f}% ocupado), {len(placed)} cuadros unicos, tab={len(tab_bytes)} B")
     return len(pages)
 
 
-DEFAULT_GROUPS = ["slime", "potato", "onion", "carrot", "radish", "dirt"]
+DEFAULT_GROUPS = [
+    "slime",
+    "potato", "onion", "carrot", "radish", "dirt",
+    "flower", "flower_puff",
+    "frogs", "frogs_morph",
+    "blimp", "blimp_extra",
+]
 
 
 def build(out: Path, names: list[str] | None = None) -> None:

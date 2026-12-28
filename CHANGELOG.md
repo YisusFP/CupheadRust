@@ -22,9 +22,10 @@ Ningún parche de lanzamiento (rendimiento, idioma, opciones Dev/Casual) puede v
 - 12 NPCs de Islas 2 y 3 con recompensas, música de piano (4 pistas: Casa e Islas 1–3) y bloqueo global de filtros visuales (`Two-Strip` / `B&W`).
 - Jefes y Run & Gun integrados en `main`: **Sally Stageplay** (PC + PSP), **Phantom Express** (PC + PSP), **Funfair Fever** (PC + PSP), **Rugged Ridge** (PC + PSP), **Funhouse Frazzle** (PC) y **Perilous Piers** (PC).
 - Auditorías y arreglos de fidelidad en Isla 1 y audio de Islas 2 y 3.
+- **Dieta de RAM PSP-1000 (`1c3a49f`):** `opt-level="s"` en Rust, `-Os` en escenas/dibujadores, deduplicación `CH_RODATA` de tablas de atlas y eliminación de copias `GameState` en `.bss`, recuperando **> 2,050 KB libres** en Casual (`EBOOT < 4 MB`) y **> 1,900 KB** en Dev (restaurando `film_splash`, `film_book`, `djimmi_dunes.bin` + Súper del Genio y `cache_expand()`).
+- **Isla 1 nativa `3/8` en PSP:** los 5 jefes (**Goopy Le Grande**, **The Root Pack**, **Cagney Carnation**, **Ribby & Croaks** y **Hilda Berg** + tutorial aéreo y soporte nativo de Mugman) reempaquetados a escala nativa PSP (`0.375x`, 1 texel = 1 pixel en `480×272`, con `0.25x` solo en fondos ultra-anchos) y tablas `.tab` fuera del EBOOT, eliminando los bancos dobles legacy `isle_detail_0..5`.
 
-### Bloqueadores pendientes para cerrar `v0.2.0`
-- **Presupuesto de RAM PSP-1000**: el ELF estático (`14.31 MB`) + `PSP_HEAP_SIZE_KB(8704)` + stack (`512 KB`) dejan solo `~708 KB` libres en la partición de 24 MB, lo que impide abrir `djimmi_dunes.bin` (fondo del Genio) y provoca cierre al usar EX/Súper. Meta: recuperar ≥ 1,800 KB libres.
+### Pendientes para cerrar `v0.2.0`
 - Integrar generación de textos en español (`text_es_*.bin` y carteles traducidos) dentro del flujo oficial de `main` / `pack.py` (hoy solo existen en `InstaladorPSP`).
 - Decidir qué ajustes de `ajustes-dev.patch` (`psp_sync = true`, `100 MHz`, `bands-gu.csv`) entran permanentemente a `main`.
 - Integrar `feat/mermaid` (`8d962c6`: cámara vertical de Cala Maria, coral dañino y tiempos contra Steam).

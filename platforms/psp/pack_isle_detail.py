@@ -8,15 +8,7 @@ from PIL import Image
 ROOT=Path(__file__).resolve().parents[2]
 NAMES='potato onion carrot slime frogs frogs_morph blimp flower blimp_extra'.split()
 # Ordered by recurring poses, then attacks, then shorter transitions.
-SETS={
-3:[('frogs',[5,35]),('frogs_morph',[2,4,7,9]),('frogs',[7,9,12,13,18,37,42,43]),('frogs',[39,40,41,44,45]),('frogs',[11,14]),('frogs_morph',[13,14,18,19]),('frogs_morph',[0,1]),('frogs_morph',[6,8]),('frogs_morph',[3,5]),('frogs',[6,8,10]),('frogs_morph',[10,11])],
-4:[('flower',[1,24]),('flower',range(19,22)),('flower',range(26,30)),('flower',range(13,19)),('flower',range(3,13)),('flower',[0,2]),('flower',[25]),('flower',[22,23])],
-# Hilda: every clip seen while she changes shape. Without them the boss went soft for the whole transition.
-5:[('blimp',[17,14,16,21,46]),('blimp',[1,2,3,4,5,11,12]),('blimp',[48,49,50,51]),('blimp',[6,7]),('blimp',[22,23,24]),('blimp',[10]),
-   ('blimp',[20]),('blimp',[41,42,43]),('blimp',[44]),('blimp',[45]),('blimp',[53]),('blimp',[29]),('blimp',[27,30]),
-   ('blimp_extra',[36]),('blimp',[26]),('blimp_extra',[46]),('blimp',[25]),('blimp_extra',[45]),('blimp',[32,34,35,36]),
-   ('blimp',[38,39,40]),('blimp',[8,9]),('blimp',[15]),('blimp',[0,18,19])]
-}
+SETS={}
 @lru_cache(None)
 def atlas(name):
     s=(ROOT/'shared'/f'{name}_atlas.h').read_text()

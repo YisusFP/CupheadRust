@@ -10,6 +10,12 @@
 #include "blimp_atlas.h"
 #include <cmath>
 #include <cstdint>
+#ifdef __PSP__
+extern const SpriteFrame *blimp_nat_frames();
+static inline const SpriteFrame *bbg_frames() { return blimp_nat_frames(); }
+#else
+static inline const SpriteFrame *bbg_frames() { return BLIMP_FRAMES; }
+#endif
 
 namespace
 {
@@ -23,9 +29,10 @@ const float K2048 = 2048.0f / 2043.0f;
 void draw_bbg(SDL_Renderer *r, const Sprite *pages, int anim, float wx, float wy, float alpha, float tint = 1.0f,
               float k = 1.0f, bool seam = false)
 {
-    if (alpha <= 0.0f || anim < 0 || anim >= BLIMP_ANIM_COUNT || BLIMP_ANIMS[anim].count == 0)
+    const SpriteFrame *frames = bbg_frames();
+    if (!frames || !pages || alpha <= 0.0f || anim < 0 || anim >= BLIMP_ANIM_COUNT || BLIMP_ANIMS[anim].count == 0)
         return;
-    const SpriteFrame &f = BLIMP_FRAMES[BLIMP_ANIMS[anim].start];
+    const SpriteFrame &f = frames[BLIMP_ANIMS[anim].start];
     SDL_Texture *tex = pages[f.page].tex;
     if (!tex)
         return;

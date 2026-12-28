@@ -3,6 +3,10 @@
 // QuoteFlyingBlimp* de Resources/LocalizationAsset.asset, en ingles). Antes salia la papa de Veggies.
 #include "render_end.h"
 #include "blimp_extra_atlas.h"
+#ifdef __PSP__
+extern const SpriteFrame *blimp_nat_extra_frames();
+extern const Sprite *blimp_nat_extra_pages();
+#endif
 
 namespace
 {
@@ -34,8 +38,17 @@ bool blimp_death_card(SDL_Renderer *r, const Assets &assets, const GameState &st
     const SpriteAnimDef &d = BLIMP_EXTRA_ANIMS[MUGS[k]];
     if (d.count == 0)
         return true;
+#ifdef __PSP__
+    const SpriteFrame *ef = blimp_nat_extra_frames();
+    const Sprite *ep = blimp_nat_extra_pages();
+    if (!ef || !ep)
+        return true;
+    const SpriteFrame &f = ef[d.start];
+    SDL_Texture *tex = ep[f.page].tex;
+#else
     const SpriteFrame &f = BLIMP_EXTRA_FRAMES[d.start];
     SDL_Texture *tex = assets.blimp_extra[f.page].tex;
+#endif
     if (!tex)
         return true;
     // El retrato gira alrededor de su pivote (centro del sprite de 300 x 300), como la imagen de Unity.

@@ -2,11 +2,14 @@
 #pragma once
 namespace {
 struct MugTile { unsigned short path,x,y,w,h,page,u,v,a,b; };
+struct BlimpMugMap { unsigned short page,x,y,w,h,mug_idx; };
 #include "mug_tiles.inc"
 #include "mug_poses.inc"
 static_assert(sizeof mugPoses/sizeof *mugPoses==sizeof mugTiles/sizeof *mugTiles);
 SDL_Texture mugSheets[sizeof mugGroup];
 unsigned char mugKeys[maxTextures];
+const BlimpMugMap* blimpMugMap=nullptr;
+unsigned blimpMugCount=0;
 bool mugActive=false;
 bool mug_ready(){
     static int status=0;
@@ -24,8 +27,17 @@ bool mug_ready(){
     return true;
 }
 }
+void mug_set_blimp_nat(const void* data,unsigned count){
+    blimpMugMap=static_cast<const BlimpMugMap*>(data);
+    blimpMugCount=count;
+}
 void mug_tag(int idx,const char* path){
     mugKeys[idx]=0;
+    if(!strncmp(path,"assets/blimp_nat_atlas_",23)){
+        int p=atoi(path+23);
+        if(p>=0 && p<128)mugKeys[idx]=static_cast<unsigned char>(128+p);
+        return;
+    }
     for(unsigned i=0;i<sizeof(mugPaths)/sizeof(*mugPaths);++i)
         if(!strcmp(path,mugPaths[i])){mugKeys[idx]=i+1;break;}
 }
@@ -49,7 +61,33 @@ void mug_warm(bool plane,bool devil,bool frogs){
 }
 SDL_Texture* bind_mug(SDL_Texture* base,SDL_Rect& s, const MugPose*& pose){
     if(uintptr_t(base)<uintptr_t(textures)||uintptr_t(base)>=uintptr_t(textures+count))return nullptr;
-    const int path=int(mugKeys[base-textures])-1;
+    const unsigned key=mugKeys[base-textures];
+    if(key>=128){
+        if(!mugActive || !mug_ready() || !blimpMugMap || !blimpMugCount)return nullptr;
+        const int page=int(key-128);
+        unsigned lo=0,hi=blimpMugCount;
+        while(lo<hi){
+            unsigned mid=(lo+hi)/2;
+            const auto& m=blimpMugMap[mid];
+            int cmp=page-int(m.page);
+            if(!cmp)cmp=s.x-int(m.x);
+            if(!cmp)cmp=s.y-int(m.y);
+            if(!cmp)cmp=s.w-int(m.w);
+            if(!cmp)cmp=s.h-int(m.h);
+            if(cmp<0)hi=mid;
+            else if(cmp>0)lo=mid+1;
+            else {
+                const auto& t=mugTiles[m.mug_idx];
+                auto* sheet=&mugSheets[t.page];
+                if(!cache_bind(sheet,t.v,t.v+t.b))return nullptr;
+                pose=&mugPoses[m.mug_idx];
+                s={t.u,t.v,t.a,t.b};
+                return sheet;
+            }
+        }
+        return nullptr;
+    }
+    const int path=int(key)-1;
     if(path<0 || !(path==0?base->mugman:mugActive) || !mug_ready())return nullptr;
     int lo=0,hi=sizeof(mugTiles)/sizeof(*mugTiles);
     while(lo<hi){

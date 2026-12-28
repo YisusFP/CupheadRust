@@ -711,7 +711,7 @@ void close_hd_bank(){
 static char streamed[40];
 static bool streamed_bank(const char* path){
     streamed[0]=0;
-    for(const char* name:{"assets/baroness","assets/grim","assets/bee","assets/wally","assets/pirate","assets/mouse","assets/mermaid","assets/robot","assets/sally","assets/train","assets/circus","assets/mountain"}){
+    for(const char* name:{"assets/flower","assets/frogs","assets/blimp","assets/baroness","assets/grim","assets/bee","assets/wally","assets/pirate","assets/mouse","assets/mermaid","assets/robot","assets/sally","assets/train","assets/circus","assets/mountain"}){
         const size_t n=strlen(name);
         if(!strncmp(path,name,n) && !strcmp(path+n,".lz4")){strcpy(streamed,name);return true;}
     }
@@ -793,7 +793,7 @@ void open_stage_bank(const char* path){
     }
     volatileBytes=bytes<unsigned(capacity)?bytes:unsigned(capacity);
     if(bytes && !devil_bank.sheets() && !stale_bank()){
-        const char* paths[]={"","","","assets/frogs.lz4","assets/flower.lz4","assets/blimp.lz4",
+        const char* paths[]={"","","","","","",
                              "assets/forest.lz4","assets/tree.lz4"};
         const unsigned startOffset=(bytes+63u)&~63u;
         if(startOffset<=unsigned(capacity)){

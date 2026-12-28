@@ -13,8 +13,8 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parents[1] / "assets"
 OUT = HERE.parents[1] / "builds" / "psp" / "assets"
-GROUPS = ("cuphead ui explo slime_bg frogs frogs_bg "
-          "frogs_morph flower flower_puff blimp blimp_extra devil_bg devil_bg2 devil_p1 "
+GROUPS = ("cuphead ui explo slime_bg frogs_bg "
+          "devil_bg devil_bg2 devil_p1 "
           "devil_p3 weapons super_fx").split()
 SINGLE = ("hud_atlas hud_mm_cards veggies_bg_atlas frogs_slot frogs_slot_flash player_scared_atlas hud_hp_extra "
           "hud_weapon_0 hud_weapon_1 hud_weapon_2 hud_weapon_3 hud_weapon_4 hud_weapon_5 "
@@ -69,6 +69,9 @@ def pack_player_hold():
 BOSS_PACKED = {
     "slime": ("slime_nat_atlas_",),
     "veggies": ("potato_nat_atlas_", "onion_nat_atlas_", "carrot_nat_atlas_", "radish_nat_atlas_", "dirt_nat_atlas_"),
+    "flower": ("flower_nat_atlas_", "flower_puff_nat_atlas_"),
+    "frogs": ("frogs_nat_atlas_", "frogs_morph_nat_atlas_"),
+    "blimp": ("blimp_nat_atlas_", "blimp_extra_nat_atlas_"),
     "clown": ("clown_atlas_", "clown_bg_atlas_"),
     "baroness": ("baroness_atlas_", "baroness_bg_atlas_"),
     "grim": ("grim_atlas_", "grim_bg_atlas_"),
@@ -147,8 +150,6 @@ def main():
     (OUT / "audio").mkdir(parents=True, exist_ok=True)
     from pack_native_fonts import build as build_fonts
     build_fonts(OUT / "fonts")
-    from pack_isle_detail import build as build_isle_detail
-    build_isle_detail(OUT)
     from pack_hourglass import pack_hourglass
     pack_hourglass(SOURCE, OUT)
     pack_player_hold()

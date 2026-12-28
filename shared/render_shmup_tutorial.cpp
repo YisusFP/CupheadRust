@@ -117,7 +117,9 @@ void draw_shmup_tutorial_world(SDL_Renderer *r, const GameState &state, const As
     // Avion (reutiliza blimp atlas)
     const BlimpAtlas atlas = blimp_main_atlas(assets.blimp);
     const BlimpAtlas extra = blimp_extra_atlas(assets.blimp_extra);
-    if (assets.blimp[0].tex)
+    const bool has_blimp = atlas.frames && atlas.pages && atlas.pages[0].tex;
+    const bool has_extra = extra.frames && extra.pages && extra.pages[0].tex;
+    if (has_blimp)
     {
         int anim = BL_BASE_PL + sv.plane_anim_state;
         if (sv.shrunk && BLIMP_ANIMS[BL_BASE_PLS + sv.plane_anim_state].count > 0)
@@ -131,7 +133,7 @@ void draw_shmup_tutorial_world(SDL_Renderer *r, const GameState &state, const As
         const Bullet &b = state.bullets[i];
         if (!b.active)
             continue;
-        if (assets.blimp[0].tex)
+        if (has_blimp)
             blimp_draw_anim(r, atlas, BL_BASE_PW + 7, state.world_time + i * 0.04f, b.x, b.y);
     }
 
@@ -141,16 +143,16 @@ void draw_shmup_tutorial_world(SDL_Renderer *r, const GameState &state, const As
         const ShmupTutShotView &sh = sv.shots[i];
         if (!sh.active)
             continue;
-        if (sh.kind == 0 && assets.blimp_extra[0].tex)
+        if (sh.kind == 0 && has_extra)
         {
             blimp_draw_chain(r, extra, BX_EX_FIRE_INTRO, BX_EX_FIRE_LOOP, sh.t, sh.x, sh.y);
             blimp_draw_chain(r, extra, BX_EX_INTRO, BX_EX_LOOP, sh.t, sh.x, sh.y);
         }
-        else if ((sh.kind == 2 || sh.kind == 3) && assets.blimp[0].tex)
+        else if ((sh.kind == 2 || sh.kind == 3) && has_blimp)
         {
             blimp_draw_anim(r, atlas, BE_3_ENEMYEXPLODE, sh.t, sh.x, sh.y);
         }
-        else if (assets.blimp[0].tex)
+        else if (has_blimp)
         {
             blimp_draw_anim(r, atlas, BL_BASE_PW + 7, state.world_time + i * 0.04f, sh.x, sh.y, false, 45.0);
         }

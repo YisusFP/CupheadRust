@@ -6,6 +6,21 @@
 #ifdef CUPHEAD_PSP_OPT
 void forecast_pose(const Sprite*,const SpriteFrame&,unsigned);
 #endif
+#ifdef __PSP__
+extern const SpriteFrame *flower_nat_frames();
+extern const SpriteFrame *flower_nat_puff_frames();
+extern const Sprite *flower_nat_pages();
+extern const Sprite *flower_nat_puff_pages();
+static inline const SpriteFrame *fl_frames() { return flower_nat_frames(); }
+static inline const SpriteFrame *fl_puff_frames() { return flower_nat_puff_frames(); }
+static inline const Sprite *fl_pages(const Assets &) { return flower_nat_pages(); }
+static inline const Sprite *fl_puff_pages(const Assets &) { return flower_nat_puff_pages(); }
+#else
+static inline const SpriteFrame *fl_frames() { return FLOWER_FRAMES; }
+static inline const SpriteFrame *fl_puff_frames() { return FLOWER_PUFF_FRAMES; }
+static inline const Sprite *fl_pages(const Assets &a) { return a.flower; }
+static inline const Sprite *fl_puff_pages(const Assets &a) { return a.flower_puff; }
+#endif
 
 namespace
 {
@@ -64,13 +79,17 @@ void draw_a(SDL_Renderer *r, const Assets &a, int anim, float t, float wx, float
     const SpriteAnimDef &d = FLOWER_ANIMS[anim];
     if (d.count == 0)
         return;
+    const SpriteFrame *ff = fl_frames();
+    const Sprite *fp = fl_pages(a);
+    if (!ff)
+        return;
 #ifdef CUPHEAD_PSP_OPT
     if(anim>=FL_BASE_MAN && anim<FL_BASE_MAN_L2 && d.count>1 && d.fps>0){
         const int next=pick(d,t+1.f/d.fps);
-        if(next!=pick(d,t))forecast_pose(a.flower,FLOWER_FRAMES[d.start+next],2);
+        if(next!=pick(d,t))forecast_pose(fp,ff[d.start+next],2);
     }
 #endif
-    draw_f(r, a.flower, FLOWER_FRAMES[d.start + pick(d, t)], wx, wy, 1.0f, angle, 255, flash);
+    draw_f(r, fp, ff[d.start + pick(d, t)], wx, wy, 1.0f, angle, 255, flash);
 }
 
 float clip_len(int anim)
@@ -88,9 +107,10 @@ float para(float x0, float cam, float pct)
 void draw_scroll(SDL_Renderer *r, const Assets &a, int anim, float x0, float y0, float speed, float t)
 {
     const SpriteAnimDef &d = FLOWER_ANIMS[anim];
-    if (!d.count)
+    const SpriteFrame *ff = fl_frames();
+    if (!d.count || !ff)
         return;
-    const float size = (float)FLOWER_FRAMES[d.start].w;
+    const float size = (float)ff[d.start].w;
     const float dx = std::fmod(t * speed, size);
     for (int k = -1; k <= 1; ++k)
         draw_a(r, a, anim, 0.0f, x0 + dx + k * size, y0);
@@ -192,8 +212,9 @@ void draw_plants(SDL_Renderer *r, const Assets &a, const FlowerView &v)
             {
                 const float scale = std::min(1.f, .3f + 6.f * grow);
                 const auto &clip = FLOWER_ANIMS[FL_CHOMP_L1_2_IDLE1 + o.flag % 3];
-                draw_f(r, a.flower, FLOWER_FRAMES[clip.start + pick(clip, grow)],
-                       o.x, GROUND + (o.y - GROUND) * scale, scale);
+                if (const SpriteFrame *ff = fl_frames())
+                    draw_f(r, fl_pages(a), ff[clip.start + pick(clip, grow)],
+                           o.x, GROUND + (o.y - GROUND) * scale, scale);
             }
         }
     }
@@ -247,10 +268,13 @@ void draw_shots(SDL_Renderer *r, const Assets &a, const FlowerView &v)
         const FlowerObj &o = v.puffs[i];
         if (!o.alive)
             continue;
+        const SpriteFrame *pf = fl_puff_frames();
+        if (!pf)
+            continue;
         const SpriteAnimDef &d = FLOWER_PUFF_ANIMS[FLP_PUFF];
         const int k = std::max(0, std::min((int)d.count - 1, (int)(o.age * d.fps)));
-        const SpriteFrame &f = FLOWER_PUFF_FRAMES[d.start + k];
-        SDL_Texture *tex = a.flower_puff[f.page].tex;
+        const SpriteFrame &f = pf[d.start + k];
+        SDL_Texture *tex = fl_puff_pages(a)[f.page].tex;
         if (!tex)
             continue;
         const float x = to_screen_fx(o.x), y = to_screen_fy(o.y);
@@ -309,7 +333,7 @@ void draw_flower_world(SDL_Renderer *r, const GameState &state, const Assets &as
     SDL_RenderClear(r);
 
     FlowerView v;
-    if (!flower_view(&state, &v) || !assets.flower[0].tex)
+    if (!flower_view(&state, &v) || !fl_frames() || !fl_pages(assets)[0].tex)
         return;
     if (g_prev_game_state && g_render_alpha < 0.999f && g_prev_game_state->level_id == state.level_id)
     {
@@ -367,7 +391,7 @@ void draw_flower_world(SDL_Renderer *r, const GameState &state, const Assets &as
             if (!p.variant || p.variant > 4) continue;
             const auto &clip = FLOWER_ANIMS[FL_X_PETAL_A + p.variant - 1];
             const auto alpha = (Uint8)(255.f * std::min(1.f, std::max(0.f, (3.5f - p.age) * 0.5f)));
-            draw_f(r, assets.flower, FLOWER_FRAMES[clip.start + pick(clip, p.age)], p.x, p.y, 1.f, 0., alpha);
+            draw_f(r, fl_pages(assets), fl_frames()[clip.start + pick(clip, p.age)], p.x, p.y, 1.f, 0., alpha);
         }
     }
     draw_shots(r, assets, v);

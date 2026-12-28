@@ -63,6 +63,7 @@ CH_RODATA SpriteAnimDef FROGS_MORPH_ANIMS[FROGS_MORPH_ANIM_COUNT] = {
     { 166,  13, 24.0f, true  }, // FM_DUST_BACK
 };
 
+#ifndef __PSP__
 CH_RODATA SpriteFrame FROGS_MORPH_FRAMES[179] = {
     { 7,  759,    2, 653, 760,  -504,  -723 }, // tallfrog_slotman_initial_open_0001
     { 7, 1352,  764, 653, 760,  -506,  -723 }, // tallfrog_slotman_initial_open_0002
@@ -245,3 +246,4 @@ CH_RODATA SpriteFrame FROGS_MORPH_FRAMES[179] = {
     { 10, 2025,    2,   1,   1,     0,     0 }, // __frogs_morph_atlas_empty
     { 10, 2025,    2,   1,   1,     0,     0 }, // __frogs_morph_atlas_empty
 };
+#endif

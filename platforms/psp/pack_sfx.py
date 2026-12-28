@@ -140,7 +140,7 @@ def build_plane_boss(source, out, level, boss, loops, table=None):
         add([f"blp_{name}_{i:02}.wav" for i in range(1, min(3, int(count)) + 1)], float(volume)*.62,
             name in ("plane_engine", "plane_fire_loop", "bomb_ticktock"))
     assert len(jobs) <= 128
-    with ProcessPoolExecutor() as pool:
+    with ProcessPoolExecutor(max_workers=4) as pool:
         clips = list(pool.map(ima_clip, jobs, chunksize=4))
     header = bytearray()
     for data, gain in clips:
@@ -160,7 +160,7 @@ def build_ima(source, out, level, boss, rows, loops):
     assert len(rows) <= 64
     heard = [(i, source / f"audio/sfx_{boss}_{clip}.wav", float(vol), i in loops)
              for i, (clip, vol) in enumerate(rows) if float(vol)]
-    with ProcessPoolExecutor() as pool:
+    with ProcessPoolExecutor(max_workers=4) as pool:
         clips = list(pool.map(ima_clip, [(path, loop) for _, path, _, loop in heard], chunksize=2))
     header = bytearray(64*8)
     for (i, _, vol, _), (data, gain) in zip(heard, clips):
@@ -232,7 +232,7 @@ def build_pirate(source, out):
     heard = dict((name, kind == "loop") for kind, name in re.findall(r"s\.(cue|loop)\((\w+),", code))
     jobs = [(i, f"sfx_pirate_{takes[first[i]][0]}.wav", float(takes[first[i]][1]), heard[name])
             for i, name in enumerate(names) if name in heard]
-    with ProcessPoolExecutor() as pool:
+    with ProcessPoolExecutor(max_workers=4) as pool:
         clips = list(pool.map(ima_clip, [(wav / name, loop) for _, name, _, loop in jobs], chunksize=2))
     header = bytearray(64*8)
     for (i, _, vol, _), (data, gain) in zip(jobs, clips):
@@ -248,7 +248,7 @@ def build_run_gun(source, out, level, name, prefix):
     table = (source.parent / f"shared/{name}_sfx_table.h").read_text(encoding="utf8")
     rows = [(i, row, float(vol), float(pitch)) for i, (row, count, vol, pitch) in
             enumerate(re.findall(r'\{"(\w+)", (\d+), ([\d.]+)f, ([\d.]+)f\}', table)) if int(count)]
-    with ProcessPoolExecutor() as pool:
+    with ProcessPoolExecutor(max_workers=4) as pool:
         clips = list(pool.map(ima_clip, [(source / f"audio/{prefix}_{row}_01.wav", row.endswith("_loop"), pitch)
                                          for _, row, _, pitch in rows],
                               chunksize=2))

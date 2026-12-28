@@ -711,6 +711,7 @@ CH_RODATA SpriteAnimDef BLIMP_ANIMS[BLIMP_ANIM_COUNT] = {
     { 2045,   1, 12.0f, false }, // BBG_FOREGROUND_TOWER_NIGHT
 };
 
+#ifndef __PSP__
 CH_RODATA SpriteFrame BLIMP_FRAMES[2046] = {
     {  9, 1732,  808,  282,  450,   -73,  -193 }, // blimp_intro_0001
     { 10,    2,  447,  280,  441,   -74,  -184 }, // blimp_intro_0002
@@ -2759,6 +2760,7 @@ CH_RODATA SpriteFrame BLIMP_FRAMES[2046] = {
     {  3,  629,  999,  134,  283,   -67,  -283 }, // blimp_foreground_tower
     { 26, 1903, 1375,  134,  283,   -67,  -283 }, // blimp_foreground_tower_night
 };
+#endif
 
 // base de cada grupo/capa (suma el indice de estado del core)
 const int BL_BASE_BL = 0;

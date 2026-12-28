@@ -72,7 +72,7 @@ void draw_frame(SDL_Renderer *r, const Sprite *pages, const SpriteFrame &f, floa
 void blimp_draw_anim(SDL_Renderer *r, const BlimpAtlas &a, int anim, float t, float wx, float wy, bool flip,
                      double angle, Uint8 alpha, bool flash, float scale)
 {
-    if (anim < 0 || anim >= a.count)
+    if (!a.frames || !a.pages || anim < 0 || anim >= a.count)
         return;
     const SpriteAnimDef &d = a.anims[anim];
     if (d.count == 0)
@@ -323,7 +323,7 @@ void draw_blimp_world(SDL_Renderer *r, const GameState &state, const Assets &ass
     const float now = state.world_time;
     const BlimpAtlas atlas = blimp_main_atlas(assets.blimp);
     const BlimpAtlas extra = blimp_extra_atlas(assets.blimp_extra);
-    draw_blimp_background(r, assets.blimp, v, now);
+    draw_blimp_background(r, atlas.pages, v, now);
     if (v.dim > 0.001f)
     {
         // BlackDim: capa Background, orden 9 -> oscurece solo el fondo, no a la jefa ni al avion.
@@ -353,6 +353,6 @@ void draw_blimp_world(SDL_Renderer *r, const GameState &state, const Assets &ass
     }
     draw_blimp_objects(r, atlas, extra, v, now);
     draw_plane(r, state, atlas, extra, v, now);
-    draw_blimp_foreground(r, assets.blimp, v, now);
-    draw_constellation(r, assets.blimp, v);
+    draw_blimp_foreground(r, atlas.pages, v, now);
+    draw_constellation(r, atlas.pages, v);
 }

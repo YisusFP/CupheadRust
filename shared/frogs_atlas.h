@@ -125,6 +125,7 @@ CH_RODATA SpriteAnimDef FROGS_ANIMS[FROGS_ANIM_COUNT] = {
     { 720,  40, 24.0f, true  }, // FT_WIND_END
 };
 
+#ifndef __PSP__
 CH_RODATA SpriteFrame FROGS_FRAMES[760] = {
     { 20, 1241,  386, 394, 400,  -329,  -370 }, // shortFrog_idle_0020
     { 20, 1228, 1188, 389, 397,  -328,  -366 }, // shortFrog_idle_0021
@@ -889,3 +890,4 @@ CH_RODATA SpriteFrame FROGS_FRAMES[760] = {
     { 24, 1301,  503,   1,   1,     0,     0 }, // __frogs_empty
     { 24, 1301,  503,   1,   1,     0,     0 }, // __frogs_empty
 };
+#endif

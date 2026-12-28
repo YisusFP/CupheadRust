@@ -275,6 +275,7 @@ CH_RODATA SpriteAnimDef BLIMP_EXTRA_ANIMS[BLIMP_EXTRA_ANIM_COUNT] = {
     { 401,   0, 24.0f, false }, // BXC_BOMB_32
 };
 
+#ifndef __PSP__
 CH_RODATA SpriteFrame BLIMP_EXTRA_FRAMES[401] = {
     { 4,  321, 1950, 149,  92,   -81,   -44 }, // a_blimp_enemy_idle_0001
     { 3, 1178, 1953, 161,  93,   -85,   -45 }, // a_blimp_enemy_idle_0002
@@ -678,6 +679,7 @@ CH_RODATA SpriteFrame BLIMP_EXTRA_FRAMES[401] = {
     { 6, 1877, 1461, 123,  75,   -83,   -52 }, // ch_shmup_super_trans_down_0004
     { 5, 1863,  388, 125,  74,   -84,   -52 }, // ch_shmup_super_trans_down_0002
 };
+#endif
 
 // Generado por tools/pack_blimp_extra_atlas.py; base del grupo del canonero B (indice de estado del core)
 const int BLX_BASE_BEB = 0;
