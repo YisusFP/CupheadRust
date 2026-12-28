@@ -37,6 +37,7 @@ REQUIRED_PSP_ASSETS = [
     "cover_isle2.bin",
     "cover_isle3.bin",
     "dice_gate_w2.gu",
+    "slime_nat.tab",
     "djimmi.bnd",
     "djimmi.tab",
     "djimmi_dunes.bin",

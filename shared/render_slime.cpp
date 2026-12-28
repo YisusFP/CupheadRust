@@ -4,6 +4,14 @@
 #ifdef CUPHEAD_PSP_OPT
 void forecast_pose(const Sprite*,const SpriteFrame&,unsigned);
 #endif
+#ifdef __PSP__
+extern const SpriteFrame *slime_native_frames();
+static inline const Sprite *slime_pages(const Assets &assets) { return assets.isle2; }
+static inline const SpriteFrame *slime_frames() { return slime_native_frames(); }
+#else
+static inline const Sprite *slime_pages(const Assets &assets) { return assets.slime; }
+static inline const SpriteFrame *slime_frames() { return SLIME_FRAMES; }
+#endif
 
 // Posiciones exactas de scene_level_slime.unity (capa -> sprite, mundo XY).
 struct SlimeBgItem
@@ -154,23 +162,26 @@ static void draw_bg_layer(SDL_Renderer *r, const Assets &assets, const GameState
 static void draw_slime_anim(SDL_Renderer *r, const Assets &assets, int anim_id, float time,
                             float x, float y, bool flip, bool hit_flash)
 {
-    if (anim_id < 0 || anim_id >= SLIME_ANIM_COUNT)
+    const SpriteFrame *frames = slime_frames();
+    if (!frames || anim_id < 0 || anim_id >= SLIME_ANIM_COUNT)
         return;
+    const Sprite *pages = slime_pages(assets);
     const SpriteAnimDef &anim = SLIME_ANIMS[anim_id];
     int frame = pick_anim_frame(anim, time, false);
 #ifdef CUPHEAD_PSP_OPT
     for(int ahead=1;ahead<=2 && frame+ahead<anim.count;++ahead)
-        forecast_pose(assets.slime,SLIME_FRAMES[anim.start+frame+ahead],3-ahead);
+        forecast_pose(pages,frames[anim.start+frame+ahead],3-ahead);
 #endif
-    draw_sprite_frame(r, assets.slime, SLIME_FRAMES[anim.start + frame],
+    draw_sprite_frame(r, pages, frames[anim.start + frame],
                       to_screen_fx(x), to_screen_fy(y), flip, hit_flash);
 }
 
 static void draw_slime_shadow(SDL_Renderer *r, const Assets &assets, const GameState &state)
 {
     const SlimeState &sl = state.slime;
+    const SpriteFrame *frames = slime_frames();
     // Unity: shadow.enabled = false en tierra; solo se ve durante el salto.
-    if (!sl.in_air)
+    if (!frames || !sl.in_air)
         return;
     if (sl.mode == SLIME_MODE_TOMB && sl.body_exploded)
         return;
@@ -182,7 +193,7 @@ static void draw_slime_shadow(SDL_Renderer *r, const Assets &assets, const GameS
     int frame = (int)(norm * (float)(anim.count - 1) + 0.5f);
     // El hijo 'Shadow' tiene altura fija en la escena (shadowY): su arte queda a ras
     // del suelo aunque el slime suba; los offsets ya incluyen (-129, +187).
-    draw_sprite_frame(r, assets.slime, SLIME_FRAMES[anim.start + frame],
+    draw_sprite_frame(r, slime_pages(assets), frames[anim.start + frame],
                       to_screen_fx(state.enemy.x), to_screen_fy(state.ground_y), false, false);
 }
 

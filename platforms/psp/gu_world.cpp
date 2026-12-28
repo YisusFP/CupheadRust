@@ -320,8 +320,9 @@ bool queue_page(Sprite sprite,bool asyncOpen);
 #include "train_stage.h"
 #include "circus_stage.h"
 #include "mountain_stage.h"
+#include "slime_stage.h"
 // Lo que un nivel deja abierto o en memoria de particion (cache_reset).
-void close_loop_film(){dunes.close();wally_stage.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();sally_stage.close();train_stage.close();circus_stage.close();mountain_stage.close();}
+void close_loop_film(){dunes.close();wally_stage.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();sally_stage.close();train_stage.close();circus_stage.close();mountain_stage.close();slime_stage.close();}
 void warm_cards(bool);
 void advance_cards(const GameState&);
 #ifdef CUPHEAD_LIVE
@@ -361,7 +362,7 @@ static void warm_opening(unsigned id){
         warm_pose(art.potato,POTATO_FRAMES[POTATO_ANIMS[POTATO_INTRO].start]);
         break;
     case LEVEL_SLIME:
-        warm_pose(art.slime,SLIME_FRAMES[SLIME_ANIMS[SLIME_INTRO].start]);
+        slime_stage.opening();
         break;
     case LEVEL_FROGS:
         // Refresh the opening set *after* the ten Ready pages on load and retry.
@@ -472,9 +473,7 @@ void gu_level(uint8_t id) {
         warm_scene("weapons",4);
         break;
     case LEVEL_SLIME:
-        open_stage_bank("assets/slime.lz4");
-        group(art.slime_bg,"slime_bg",3);
-        group(art.slime,"slime",11);
+        slime_stage.load();
         break;
     case LEVEL_FROGS:
         open_stage_bank("assets/frogs.lz4");

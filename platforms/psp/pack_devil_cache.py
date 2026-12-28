@@ -40,9 +40,10 @@ BOSSES = "clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "mermai
 def build(out):
     common = ("cuphead_atlas_", "ui_atlas_", "explo_atlas_", "hud_atlas.",
               "weapons_atlas_", "super_fx_atlas_", "hud_hp_extra.", "winscreen_")
-    for level in ("forest", "tree", "flower", "slime"):
+    for level in ("forest", "tree", "flower"):
         extra = ("rg_ui_atlas_",) if level in ("forest", "tree") else ()
         pack(out, level, common + (level + "_",) + extra)
+    pack(out, "slime", common + ("slime_bg_", "slime_nat_atlas_"))
     for boss in ("frogs", "blimp"):
         pack(out, boss, common + (boss + "_", "end_atlas_", "death_card_extra."))
     pack(out, "clown", common + ("clown_",))

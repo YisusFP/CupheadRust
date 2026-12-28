@@ -143,6 +143,7 @@ CH_RODATA SpriteAnimDef SLIME_ANIMS[SLIME_ANIM_COUNT] = {
     { 747,   1, 12.0f, false }, // TOMB_FALL
 };
 
+#ifndef __PSP__
 CH_RODATA SpriteFrame SLIME_FRAMES[748] = {
     { 10, 1452,  429, 222, 192,  -104,  -167 }, // slime_jump_0001
     { 7, 1798, 1164, 238, 179,  -113,  -156 }, // slime_jump_0002
@@ -893,3 +894,4 @@ CH_RODATA SpriteFrame SLIME_FRAMES[748] = {
     { 0, 2023, 2021,  21,   8,   -20,     6 }, // lg_slime_shadow_0007
     { 1, 1680,  842, 359, 595,  -184,  -418 }, // slime_tomb_fall_0001
 };
+#endif
