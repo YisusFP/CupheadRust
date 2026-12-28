@@ -258,7 +258,7 @@ def up_to_date(out):
         return False
     counts = re.findall(r"constexpr int pages = (\d+);", header.read_text(encoding="utf8"))
     stems = "bee_atlas", "bee_bg_atlas"
-    sheets = [out / f"{stem}_{i}.gu" for stem, n in zip(stems, counts) for i in range(int(n))]
+    sheets = [out / f"{stem}_{i}.gu" for stem, n in zip(stems, counts) for i in range(int(n))] + [out / "bee.tab"]
     sources = [p for stem in stems for p in (ROOT / "assets").glob(f"{stem}_*.qoi")]
     sources += [ROOT / "shared" / f"{stem}.h" for stem in stems]
     sources += [Path(__file__), HERE / "pack_clown.py", HERE / "pack_baroness.py", HERE / "pack_grim.py"]
@@ -269,12 +269,16 @@ def up_to_date(out):
 def build(out):
     if up_to_date(out):
         return print("bee: hojas al dia")
+    from pack_wally import Tables
     out.mkdir(parents=True, exist_ok=True)
     before = pack_baroness.UNIT, pack_baroness.SPLIT
     pack_baroness.SPLIT = SPLIT
+    tab = Tables("bee")
     text = "#pragma once\n// platforms/psp/pack_bee.py. Include atlas_types.h first.\n"
-    text += pack(BeeAtlas("bee_atlas"), [(GROUPS, UNIT)], "bee_art", out) + "}\n"
-    text += pack(BeeAtlas("bee_bg_atlas"), [(BG_GROUPS, UNIT), (HALF_GROUPS, HALF)], "bee_bg", out) + "}\n"
+    text += pack(BeeAtlas("bee_atlas"), [(GROUPS, UNIT)], "bee_art", out, tab) + tab.declare("bee_art") + "}\n"
+    text += pack(BeeAtlas("bee_bg_atlas"), [(BG_GROUPS, UNIT), (HALF_GROUPS, HALF)], "bee_bg", out, tab) + tab.declare("bee_bg") + "}\n" + tab.text()
+    (out / "bee.tab").write_bytes(tab.data)
+    print(f"bee.tab: {len(tab.data)} bytes", flush=True)
     pack_baroness.UNIT, pack_baroness.SPLIT = before
     target = HERE / "bee_sheets.h"
     if not target.is_file() or target.read_text(encoding="utf8") != text:

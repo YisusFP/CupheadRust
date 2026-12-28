@@ -35,12 +35,35 @@ void gu_upcoming(const GameState*);
 #include "ffi_psp.h"
 #include "input.h"
 #include <cstdio>
+#include <cstdlib>
+#include <new>
 #include "weapon_audio.h"
 
 PSP_MODULE_INFO("CupheadRust", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 PSP_HEAP_SIZE_KB(8704);
 PSP_MAIN_THREAD_STACK_SIZE_KB(512);
+
+// Evita enlazar libstdc++ (demangler, unwinder y tablas de excepciones: ~70+ KB en el EBOOT).
+void *operator new(std::size_t n) {
+    if (void *p = std::malloc(n ? n : 1)) return p;
+    std::abort();
+}
+void *operator new(std::size_t n, const std::nothrow_t &) noexcept {
+    return std::malloc(n ? n : 1);
+}
+void *operator new[](std::size_t n) { return ::operator new(n); }
+void *operator new[](std::size_t n, const std::nothrow_t &t) noexcept { return ::operator new(n, t); }
+void operator delete(void *p) noexcept { std::free(p); }
+void operator delete(void *p, std::size_t) noexcept { std::free(p); }
+void operator delete[](void *p) noexcept { std::free(p); }
+void operator delete[](void *p, std::size_t) noexcept { std::free(p); }
+namespace std {
+void __throw_length_error(const char *) { std::abort(); }
+void __throw_bad_alloc() { std::abort(); }
+void __throw_bad_array_new_length() { std::abort(); }
+void __throw_out_of_range(const char *) { std::abort(); }
+}
 
 void forest_enemies_reset();
 void tree_enemies_reset();

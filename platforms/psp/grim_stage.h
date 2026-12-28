@@ -46,7 +46,15 @@ struct GrimStage {
     static AtlasSheets actors(){return {art.isle2,grim_art::clips,grim_art::first,grim_art::parts};}
     static AtlasSheets scenery(){return {art.isle2_bg,grim_bg::clips,grim_bg::first,grim_bg::parts};}
 
-    static void load(){
+    // Las tablas de cuadros viven solo durante este nivel.
+    void close(){
+        table.close();
+        grim_art::frames=nullptr;
+        grim_bg::frames=nullptr;
+    }
+    void load(){
+        if(const auto* data=table.open("assets/grim.tab",grim_tab::bytes))grim_tab::use(data);
+        else{++cache_errors;return;}
         open_stage_bank("assets/grim.lz4");
         static_assert(grim_art::pages<=int(sizeof(art.isle2)/sizeof(*art.isle2)));
         static_assert(grim_bg::pages<=int(sizeof(art.isle2_bg)/sizeof(*art.isle2_bg)));
@@ -60,6 +68,7 @@ struct GrimStage {
     static bool nearly(const GrimView& v){return v.hp<.12f*v.max_hp;}
     // Antes de levantar el telon, tambien al reintentar.
     void opening(const GameState* state){
+        if(!grim_art::frames)return;
         key=moment=-1;
         GrimView v{};
         v.storm=-1;
@@ -122,6 +131,7 @@ struct GrimStage {
 
     // Despues de dibujar, si sobra tiempo: una hoja por cuadro; page_fill.h la descomprime por franjas.
     void anticipate(const GameState& state,bool spare){
+        if(!grim_art::frames)return;
         const GrimView& v=grim_drawn();
         store(v,state.hp<=0,false);
         gu_fetch_sheets(false);
@@ -190,6 +200,7 @@ struct GrimStage {
         }
     }
     int key=-1,moment=-1,next=0;
+    StageTable table;
     unsigned frame=0;
     Sheets soon;
 };

@@ -22,6 +22,10 @@ inline int grim_death_card(SDL_Renderer *r, const Assets &assets, const GameStat
     isle2::Art b{r, assets.isle2_bg, grim_bg::clips, grim_bg::frames, 0};
 #ifdef __PSP__
     b.parts = grim_bg::parts, b.first = grim_bg::first;
+    const int mode0 = state.difficulty < 2 ? state.difficulty : 2;
+    breaks[0] = MARKS[mode0][0];
+    breaks[1] = MARKS[mode0][1];
+    if (!b.frames) return mode0 ? 2 : 1;
 #endif
     const SpriteFrame &f = grim_bg::frames[grim_bg::clips[grim_bg::Portrait].start + stage];
     b.copy(f, {cx + f.ox * scale, cy + f.oy * scale, f.w * scale, f.h * scale}, SDL_FLIP_NONE, float(angle), false,

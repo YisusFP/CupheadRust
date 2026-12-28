@@ -326,7 +326,7 @@ static void draw_veggies_bg_nat(SDL_Renderer *r, int id, float wx, float wy) {
 void gu_veggies_retry(){ veggies_stage.retry(); }
 void room_tab_close_all();
 // Lo que un nivel deja abierto o en memoria de particion (cache_reset).
-void close_loop_film(){room_tab_close_all();dunes.close();wally_stage.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();sally_stage.close();train_stage.close();circus_stage.close();mountain_stage.close();forest_stage.close();tree_stage.close();slime_stage.close();veggies_stage.close();flower_stage.close();frogs_stage.close();blimp_stage.close();}
+void close_loop_film(){room_tab_close_all();dunes.close();clown_stage.close();baroness_stage.close();grim_stage.close();wally_stage.close();bee_stage_psp.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();sally_stage.close();train_stage.close();circus_stage.close();mountain_stage.close();forest_stage.close();tree_stage.close();slime_stage.close();veggies_stage.close();flower_stage.close();frogs_stage.close();blimp_stage.close();}
 void warm_cards(bool);
 void advance_cards(const GameState&);
 #ifdef CUPHEAD_LIVE
@@ -377,7 +377,7 @@ static void warm_opening(unsigned id){
     case LEVEL_BLIMP:
         blimp_stage.opening();
         break;
-    case LEVEL_CLOWN:clown_stage.list=-1;ClownStage::opening();break;
+    case LEVEL_CLOWN:clown_stage.list=-1;clown_stage.opening();break;
     case LEVEL_BARONESS:baroness_stage.opening(upcoming);break;
     case LEVEL_DJIMMI:djimmi_loader.opening();break;
     case LEVEL_GRIM:grim_stage.opening(upcoming);break;
@@ -492,12 +492,12 @@ void gu_level(uint8_t id) {
     case LEVEL_BLIMP:
         blimp_stage.load();
         break;
-    case LEVEL_CLOWN:ClownStage::load();break;
-    case LEVEL_BARONESS:BaronessStage::load();break;
+    case LEVEL_CLOWN:clown_stage.load();break;
+    case LEVEL_BARONESS:baroness_stage.load();break;
     case LEVEL_DJIMMI:DjimmiArt::load();break;
-    case LEVEL_GRIM:GrimStage::load();break;
+    case LEVEL_GRIM:grim_stage.load();break;
     case LEVEL_WALLY:wally_stage.load();break;
-    case LEVEL_BEE:BeeStage::load();break;
+    case LEVEL_BEE:bee_stage_psp.load();break;
     case LEVEL_PIRATE:pirate_stage.load();break;
     case LEVEL_MOUSE:mouse_stage_psp.load();break;
     case LEVEL_MERMAID:mermaid_stage.load();break;
@@ -785,12 +785,12 @@ void gu_draw(const GameState& state) {
     case LEVEL_DICE_GATE: draw_dice_gate_world(r,state,art); break;
     case LEVEL_SHMUP_TUTORIAL: draw_shmup_tutorial_world(r,state,art); break;
     case LEVEL_DEVIL: draw_devil_world(r,state,art); break;
-    case LEVEL_CLOWN: draw_clown_world(r,state,art); break;
-    case LEVEL_BARONESS: draw_baroness_world(r,state,art); break;
+    case LEVEL_CLOWN: if(clown_art::frames)draw_clown_world(r,state,art); break;
+    case LEVEL_BARONESS: if(baroness_art::frames)draw_baroness_world(r,state,art); break;
     case LEVEL_DJIMMI: if(djimmi_art::frames)draw_djimmi_world(r,state,art); break;
-    case LEVEL_GRIM: draw_grim_world(r,state,art); break;
+    case LEVEL_GRIM: if(grim_art::frames)draw_grim_world(r,state,art); break;
     case LEVEL_WALLY: if(wally_art::frames)draw_wally_world(r,state,art); break;
-    case LEVEL_BEE: draw_bee_world(r,state,art); break;
+    case LEVEL_BEE: if(bee_art::frames)draw_bee_world(r,state,art); break;
     case LEVEL_PIRATE: if(pirate_art::frames)draw_pirate_world(r,state,art); break;
     case LEVEL_MOUSE: if(mouse_art::frames)draw_mouse_world(r,state,art); break;
     case LEVEL_MERMAID: if(mermaid_art::frames)draw_mermaid_world(r,state,art); break;

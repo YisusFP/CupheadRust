@@ -214,7 +214,7 @@ class Sheet:
         return sheet
 
 
-def pack(atlas, groups, space, out):
+def pack(atlas, groups, space, out, tab=None):
     listed = [names.split() for names in groups]
     rest = set(atlas.names) - {n for names in listed for n in names}
     listed.append([n for n in atlas.names if n in rest])
@@ -268,6 +268,9 @@ def pack(atlas, groups, space, out):
     frames = [f"{{{page_of[r[:5]]},0,0,{r[3]},{r[4]},{r[5]},{r[6]}}}" for r in atlas.frames]
 
     def table(kind, name, rows, each):
+        if tab:
+            tab.add(space, kind, name, [tuple(map(int, re.findall(r"-?\d+", str(row)))) for row in rows])
+            return ""
         return f"inline constexpr {kind} {name}[] = {{\n" + "".join(
             ",".join(map(str, rows[i:i + each])) + ",\n" for i in range(0, len(rows), each)) + "};\n"
 
@@ -276,6 +279,8 @@ def pack(atlas, groups, space, out):
     body += "".join(f"{{{a},{b},{fps},{loop}}}, // {n}\n" for (a, b, fps, loop), n in zip(atlas.clips, atlas.names)) + "};\n"
     body += table("SpriteFrame", "frames", frames, 5)
     body += table("SpritePart", "parts", parts, 4) + table("uint16_t", "first", first, 24)
+    if tab:
+        body += tab.declare(space)
     full = sum(p.tw * p.th for s in sheets for p, _, _ in s.items) / (SIDE * SIDE * len(sheets))
     print(f"{atlas.stem}: {len(sheets)} hojas, {full:.0%} ocupado, {len(parts)} piezas para {len(where)} dibujos", flush=True)
     return body + re.sub(r"static constexpr", "inline constexpr", atlas.rest).lstrip()
@@ -288,7 +293,7 @@ def up_to_date(out):
         return False
     counts = re.findall(r"constexpr int pages = (\d+);", header.read_text(encoding="utf8"))
     stems = "baroness_atlas", "baroness_bg_atlas"
-    sheets = [out / f"{stem}_{i}.gu" for stem, n in zip(stems, counts) for i in range(int(n))]
+    sheets = [out / f"{stem}_{i}.gu" for stem, n in zip(stems, counts) for i in range(int(n))] + [out / "baroness.tab"]
     sources = [p for stem in stems for p in (ROOT / "assets").glob(f"{stem}_*.png")]
     sources += [ROOT / "shared" / f"{stem}.h" for stem in stems] + [Path(__file__), HERE / "pack_clown.py"]
     return all(p.is_file() for p in sheets) and min(p.stat().st_mtime for p in sheets) > max(
@@ -298,10 +303,14 @@ def up_to_date(out):
 def build(out):
     if up_to_date(out):
         return print("baroness: hojas al dia")
+    from pack_wally import Tables
     out.mkdir(parents=True, exist_ok=True)
+    tab = Tables("baroness")
     text = "#pragma once\n// platforms/psp/pack_baroness.py. Include atlas_types.h first.\n"
-    text += pack(Atlas("baroness_atlas"), GROUPS, "baroness_art", out)
-    text += pack(Atlas("baroness_bg_atlas"), BG_GROUPS, "baroness_bg", out)
+    text += pack(Atlas("baroness_atlas"), GROUPS, "baroness_art", out, tab)
+    text += pack(Atlas("baroness_bg_atlas"), BG_GROUPS, "baroness_bg", out, tab) + tab.text()
+    (out / "baroness.tab").write_bytes(tab.data)
+    print(f"baroness.tab: {len(tab.data)} bytes", flush=True)
     target = HERE / "baroness_sheets.h"
     if not target.is_file() or target.read_text(encoding="utf8") != text:
         target.write_text(text, encoding="utf8", newline="\n")

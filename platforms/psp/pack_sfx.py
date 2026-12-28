@@ -170,6 +170,37 @@ def build_ima(source, out, level, boss, rows, loops):
     print(f"Fight {level}: {len(clips)} clips, {sum(len(data) for data, _ in clips)} bytes")
 
 
+def build_clown(source, out):
+    """Beppi the Clown: one clip per event of platforms/pc/clown_audio.h, in IMA ADPCM."""
+    if not (source / "audio/sfx_clown_0.wav").is_file():
+        return
+    rows = [(i, 0.28 / 0.65 if 26 <= i <= 28 else 1.0) for i in range(30)]
+    build_ima(source, out, 12, "clown", rows, (26, 27, 28))
+
+
+def build_baroness(source, out):
+    """Baroness Von Bon Bon: first take of each group in platforms/pc/baroness_sfx_table.h, in IMA ADPCM."""
+    if not (source / "audio/sfx_baroness_0.wav").is_file():
+        return
+    table = (source.parent / "platforms/pc/baroness_sfx_table.h").read_text(encoding="utf8")
+    names = re.search(r"enum Sound \{(.*?)\}", table, re.S)[1].replace(",", " ").split()[:-1]
+    groups = re.findall(r"\{([\d.]+)f, \d+, \{(\d+)", table)
+    assert len(groups) == len(names)
+    build_ima(source, out, 13, "baroness", [(clip, vol) for vol, clip in groups],
+              [names.index(n) for n in ("Feet", "Shoot")])
+
+
+def build_grim(source, out):
+    """Grim Matchstick: first audible take of each group in platforms/pc/grim_sfx_table.h, in IMA ADPCM."""
+    if not (source / "audio/sfx_grim_0.wav").is_file():
+        return
+    table = (source.parent / "platforms/pc/grim_sfx_table.h").read_text(encoding="utf8")
+    names = re.search(r"enum Sound \{(.*?)\}", table, re.S)[1].replace(",", " ").split()[:-1]
+    rows = re.findall(r"\{\d+, \{\{(\d+), ([\d.]+)f", table)
+    assert len(rows) == len(names)
+    build_ima(source, out, 16, "grim", rows, [names.index(n) for n in ("Wings", "MeteorFlight", "Torch")])
+
+
 def build_bee(source, out):
     """Rumor Honeybottoms: the sounds of platforms/pc/bee_audio.h that are heard."""
     if not (source / "audio/sfx_bee_0.wav").is_file():
@@ -289,6 +320,9 @@ def build_banks(source, out):
     build_plane_boss(source, out, 15, "wally", ("Death", "Feathers", "Orbit"))
     build_plane_boss(source, out, 22, "mermaid", ("SummonLoop", "MerdusaZapLoop"))
     build_plane_boss(source, out, 20, "robot", ("OrbSparkLoop", "MagnetArmsLoop", "DiamondAttackLoop", "Headspin"), isle3_table)
+    build_clown(source, out)
+    build_baroness(source, out)
+    build_grim(source, out)
     build_bee(source, out)
     build_pirate(source, out)
     build_mouse(source, out)
@@ -334,19 +368,6 @@ def build_banks(source, out):
     for i, key in enumerate(["big_jump", "big_land", "big_punch"]):
         banks[2][32+i] = choose("slime_"+key)
     banks[2][12] = choose("boss_explo")
-    # Beppi: one clip per event of platforms/pc/clown_audio.h. The last three but one are the loops of the train.
-    if (wav / "sfx_clown_0.wav").is_file():
-        banks[12] = {i: (wav / f"sfx_clown_{i}.wav", (.28 if 26 <= i <= 28 else .65)*.62) for i in range(30)}
-    # The Baroness: the first clip of each group in platforms/pc/baroness_sfx_table.h, at the volume it has there.
-    table = source.parent / "platforms/pc/baroness_sfx_table.h"
-    if (wav / "sfx_baroness_0.wav").is_file():
-        groups = re.findall(r"\{([\d.]+)f, \d+, \{(\d+)", table.read_text(encoding="utf8"))
-        banks[13] = {i: (wav / f"sfx_baroness_{clip}.wav", float(vol)*.65*.62) for i, (vol, clip) in enumerate(groups)}
-    # Grim: the first audible take of each group in platforms/pc/grim_sfx_table.h.
-    table = source.parent / "platforms/pc/grim_sfx_table.h"
-    if (wav / "sfx_grim_0.wav").is_file():
-        groups = re.findall(r"\{\d+, \{\{(\d+), ([\d.]+)f", table.read_text(encoding="utf8"))
-        banks[16] = {i: (wav / f"sfx_grim_{clip}.wav", float(vol)*.65*.62) for i, (clip, vol) in enumerate(groups) if float(vol)}
     for level, table in banks.items():
         header = bytearray(64*8)
         data = bytearray()

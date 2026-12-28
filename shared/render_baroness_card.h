@@ -24,6 +24,12 @@ inline int baroness_death_card(SDL_Renderer *r, const Assets &assets, const Game
     isle2::Art b{r, assets.isle2_bg, baroness_bg::clips, baroness_bg::frames, 0};
 #ifdef __PSP__
     b.parts = baroness_bg::parts, b.first = baroness_bg::first;
+    if (!b.frames)
+    {
+        if (!ok) return 0;
+        for (int i = 0; i < 3; ++i) breaks[i] = v.marks[i];
+        return 3;
+    }
 #endif
     const SpriteFrame &f = baroness_bg::frames[baroness_bg::clips[baroness_bg::Portrait].start + who];
     b.copy(f, {cx + f.ox * scale, cy + f.oy * scale, f.w * scale, f.h * scale}, SDL_FLIP_NONE, float(angle), false,

@@ -26,6 +26,12 @@ inline int bee_death_card(SDL_Renderer *r, const Assets &assets, const GameState
     isle2::Art a{r, assets.isle2, bee_art::clips, bee_art::frames, 0};
 #ifdef __PSP__
     a.parts = bee_art::parts, a.first = bee_art::first;
+    if (!a.frames)
+    {
+        breaks[0] = MARKS[mode][0];
+        breaks[1] = MARKS[mode][1];
+        return 2;
+    }
 #endif
     const SpriteFrame &f = bee_art::frames[bee_art::clips[bee_art::Portrait].start + who];
     a.copy(f, {cx + f.ox * scale, cy + f.oy * scale, f.w * scale, f.h * scale}, SDL_FLIP_NONE, float(angle), false,

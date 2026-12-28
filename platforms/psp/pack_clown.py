@@ -204,7 +204,7 @@ def encode(pixels, size, target, stains=()):
         tmp.replace(target)
 
 
-def pack(atlas, groups, space, out):
+def pack(atlas, groups, space, out, tab=None):
     listed = [(names.split(), scale) for names, scale in groups]
     rest = set(atlas.names) - {n for names, _ in listed for n in names}
     listed.append(([n for n in atlas.names if n in rest], SHARP))
@@ -255,19 +255,27 @@ def pack(atlas, groups, space, out):
     body = f"namespace {space} {{\nconstexpr int pages = {len(sheets)};\n"
     body += "enum Clip { " + ", ".join(atlas.names) + " };\ninline constexpr SpriteAnimDef clips[] = {\n"
     body += "".join(f"{{{a},{b},{fps},{loop}}}, // {name}\n" for (a, b, fps, loop), name in zip(atlas.clips, atlas.names))
-    body += "};\ninline constexpr SpriteFrame frames[] = {\n"
-    body += "".join(",".join(lines[i:i + 5]) + ",\n" for i in range(0, len(lines), 5)) + "};"
+    if tab:
+        tab.add(space, "SpriteFrame", "frames", [tuple(map(int, re.findall(r"-?\d+", row))) for row in lines])
+        body += "};\n" + tab.declare(space)
+    else:
+        body += "};\ninline constexpr SpriteFrame frames[] = {\n"
+        body += "".join(",".join(lines[i:i + 5]) + ",\n" for i in range(0, len(lines), 5)) + "};"
     used = sum((c.tw + 2) * (c.th + 2) for s in sheets for c, _, _ in s.cuts) / (SIDE * SIDE * len(sheets))
     print(f"{atlas.stem}: {len(sheets)} hojas, {used:.0%} ocupado", flush=True)
     return body + atlas.rest
 
 
 def build(out):
+    from pack_wally import Tables
     out.mkdir(parents=True, exist_ok=True)
     # No include: .isle/ has its own copy of atlas_types.h and two paths to it would define the structs twice.
+    tab = Tables("clown")
     text = "#pragma once\n// platforms/psp/pack_clown.py. Include atlas_types.h first.\n"
-    text += pack(Atlas("clown_atlas"), GROUPS, "clown_art", out)
-    text += pack(Atlas("clown_bg_atlas"), BG_GROUPS, "clown_bg", out)
+    text += pack(Atlas("clown_atlas"), GROUPS, "clown_art", out, tab)
+    text += pack(Atlas("clown_bg_atlas"), BG_GROUPS, "clown_bg", out, tab) + tab.text()
+    (out / "clown.tab").write_bytes(tab.data)
+    print(f"clown.tab: {len(tab.data)} bytes", flush=True)
     target = HERE / "clown_sheets.h"
     if not target.is_file() or target.read_text(encoding="utf8") != text:
         target.write_text(text, encoding="utf8", newline="\n")

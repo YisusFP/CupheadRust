@@ -197,7 +197,7 @@ def fill(steps, loose, ordered):
     return done
 
 
-def pack(atlas, groups, space, out):
+def pack(atlas, groups, space, out, tab=None):
     blank = {n for n in atlas.names if MISSING.match(n)}
     listed = [line for line in groups.strip().splitlines() if line]
     named = {n for line in listed for n in re.split(r"[\s+]+", line)}
@@ -260,6 +260,9 @@ def pack(atlas, groups, space, out):
         frames.append(f"{{{page.get(key, 0)},0,0,{max(1, w)},{max(1, h)},{ox},{oy}}}")
 
     def table(kind, name, rows, each):
+        if tab:
+            tab.add(space, kind, name, [tuple(map(int, re.findall(r"-?\d+", str(row)))) for row in rows])
+            return ""
         return f"inline constexpr {kind} {name}[] = {{\n" + "".join(
             ",".join(map(str, rows[i:i + each])) + ",\n" for i in range(0, len(rows), each)) + "};\n"
 
@@ -268,6 +271,8 @@ def pack(atlas, groups, space, out):
     body += "".join(f"{{{a},{b},{fps},{loop}}}, // {n}\n" for (a, b, fps, loop), n in zip(clips, atlas.names)) + "};\n"
     body += table("SpriteFrame", "frames", frames, 5)
     body += table("SpritePart", "parts", parts, 4) + table("uint16_t", "first", first, 24)
+    if tab:
+        body += tab.declare(space)
     full = sum(p.tw * p.th for s in sheets for p, _, _ in s.items) / (SIDE * SIDE * len(sheets))
     print(f"{atlas.stem}: {len(sheets)} hojas, {full:.0%} ocupado, {len(parts)} piezas para {len(where)} dibujos", flush=True)
     return body
@@ -329,7 +334,7 @@ def up_to_date(out):
         return False
     counts = re.findall(r"constexpr int pages = (\d+);", header.read_text(encoding="utf8"))
     stems = "grim_atlas", "grim_bg_atlas"
-    sheets = [out / f"{stem}_{i}.gu" for stem, n in zip(stems, counts) for i in range(int(n))]
+    sheets = [out / f"{stem}_{i}.gu" for stem, n in zip(stems, counts) for i in range(int(n))] + [out / "grim.tab"]
     sources = [p for stem in stems for p in (ROOT / "assets").glob(f"{stem}_*.png")]
     sources += [ROOT / "shared" / f"{stem}.h" for stem in stems]
     sources += [Path(__file__), HERE / "pack_clown.py", HERE / "pack_baroness.py"]
@@ -340,12 +345,16 @@ def up_to_date(out):
 def build(out):
     if up_to_date(out):
         return print("grim: hojas al dia")
+    from pack_wally import Tables
     out.mkdir(parents=True, exist_ok=True)
     pack_baroness.pieces, pack_baroness.SPLIT = whole_pieces, SPLIT
     scenery = Atlas("grim_bg_atlas")
+    tab = Tables("grim")
     text = "#pragma once\n// platforms/psp/pack_grim.py. Include atlas_types.h first.\n"
-    text += pack(Atlas("grim_atlas"), GROUPS, "grim_art", out) + "}\n"
-    text += pack(scenery, BG_GROUPS, "grim_bg", out) + tones(scenery) + "}\n"
+    text += pack(Atlas("grim_atlas"), GROUPS, "grim_art", out, tab) + "}\n"
+    text += pack(scenery, BG_GROUPS, "grim_bg", out, tab) + tones(scenery) + "}\n" + tab.text()
+    (out / "grim.tab").write_bytes(tab.data)
+    print(f"grim.tab: {len(tab.data)} bytes", flush=True)
     target = HERE / "grim_sheets.h"
     if not target.is_file() or target.read_text(encoding="utf8") != text:
         target.write_text(text, encoding="utf8", newline="\n")

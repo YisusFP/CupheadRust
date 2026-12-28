@@ -4,9 +4,18 @@
 #include "../../shared/atlas_types.h"
 #include "clown_sheets.h"
 #include "../../shared/clown_timing.h"
+#include "stage_sheets.h"
 
 struct ClownStage {
-    static void load(){
+    // Las tablas de cuadros viven solo durante este nivel.
+    void close(){
+        table.close();
+        clown_art::frames=nullptr;
+        clown_bg::frames=nullptr;
+    }
+    void load(){
+        if(const auto* data=table.open("assets/clown.tab",clown_tab::bytes))clown_tab::use(data);
+        else{++cache_errors;return;}
         open_stage_bank("assets/clown.lz4");
         static_assert(clown_art::pages<=int(sizeof(art.isle2)/sizeof(*art.isle2)));
         static_assert(clown_bg::pages<=int(sizeof(art.isle2_bg)/sizeof(*art.isle2_bg)));
@@ -22,7 +31,8 @@ struct ClownStage {
         if(page.tex->h==1365)page.tex->v_scale=.375f;
     }
     // Lo que se ve al abrir el telon, tambien al reintentar.
-    static void opening(){
+    void opening(){
+        if(!clown_art::frames)return;
         for(int k=0;k<clown_bg::pages;++k)warm_page(art.isle2_bg[k]);
         for(auto page:art.cuphead)warm_page(page);
         for(auto page:art.ui)warm_page(page);
@@ -34,6 +44,7 @@ struct ClownStage {
     // Despues de dibujar, si sobra tiempo. Una pasada por fase: primero lo que va a salir en ella y, desde que
     // Beppi cae derrotado, lo que abre la siguiente. Una hoja por cuadro; page_fill.h la descomprime por franjas.
     void anticipate(const GameState& s){
+        if(!clown_art::frames)return;
         using namespace clown_art;
         static const uint8_t car[]={Drive,Reverse,Wind,Hold,FinalHold,Launch,Rush,Brake,Dust,Duck,Bill,Spin,PinkDuck,PinkBill,PinkSpin,Bulb,FlashDuck,BulbBurst,Crash,Wreck};
         static const uint8_t rising[]={Deflated,Extend,Inflate,Rise,TankBase,TankTop,TankL,TankR,Bottom,Pipes,Body,Head};
@@ -58,6 +69,7 @@ struct ClownStage {
         }
     }
     int list=-1,next=0,frame=0;
+    StageTable table;
     static void warm_clip(int id){
         const auto& clip=clown_art::clips[id];
         for(int k=0;k<clip.count;++k)warm_page(art.isle2[clown_art::frames[clip.start+k].page]);

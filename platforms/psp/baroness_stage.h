@@ -4,6 +4,7 @@
 // mismo de PC, shared/render_baroness*.
 #include "../../shared/baroness_art.h"
 #include "../../shared/baroness_ids.h"
+#include "stage_sheets.h"
 void gu_want_sheets(SDL_Texture* const* list,int n,bool results);
 void gu_fetch_sheets(bool wait);
 bool gu_sheet_ready(const SDL_Texture* t);
@@ -87,7 +88,15 @@ struct BaronessStage {
         void chase(){lunge();*this+=baroness_sets::chase;}
     };
 
-    static void load(){
+    // Las tablas de cuadros viven solo durante este nivel.
+    void close(){
+        table.close();
+        baroness_art::frames=nullptr;
+        baroness_bg::frames=nullptr;
+    }
+    void load(){
+        if(const auto* data=table.open("assets/baroness.tab",baroness_tab::bytes))baroness_tab::use(data);
+        else{++cache_errors;return;}
         open_stage_bank("assets/baroness.lz4");
         static_assert(baroness_art::pages<=int(sizeof(art.isle2)/sizeof(*art.isle2)));
         static_assert(baroness_bg::pages<=int(sizeof(art.isle2_bg)/sizeof(*art.isle2_bg)));
@@ -101,6 +110,7 @@ struct BaronessStage {
 
     // Antes de levantar el telon, tambien al reintentar.
     void opening(const GameState* state){
+        if(!baroness_art::frames)return;
         key=moment=-1;
         past=out=0;
         BaronessView v;
@@ -165,6 +175,7 @@ struct BaronessStage {
 
     // Despues de dibujar, si sobra tiempo: una hoja por cuadro; page_fill.h la descomprime por franjas.
     void anticipate(const GameState& state,bool spare){
+        if(!baroness_art::frames)return;
         const BaronessView& v=baroness_drawn();
         store(v,state.hp<=0,false);
         gu_fetch_sheets(false);
@@ -218,6 +229,7 @@ struct BaronessStage {
         }else if(v.difficulty)soon+=goodbye; // ya no quedan: empieza la transformacion
     }
     int key=-1,moment=-1,next=0,past=0,out=0;
+    StageTable table;
     unsigned rest=0;
     Sheets soon;
 };

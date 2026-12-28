@@ -41,7 +41,15 @@ struct BeeStage {
     static AtlasSheets actors(){return {art.isle2,bee_art::clips,bee_art::first,bee_art::parts};}
     static AtlasSheets scenery(){return {art.isle2_bg,bee_bg::clips,bee_bg::first,bee_bg::parts};}
 
-    static void load(){
+    // Las tablas de cuadros viven solo durante este nivel.
+    void close(){
+        table.close();
+        bee_art::frames=nullptr;
+        bee_bg::frames=nullptr;
+    }
+    void load(){
+        if(const auto* data=table.open("assets/bee.tab",bee_tab::bytes))bee_tab::use(data);
+        else{++cache_errors;return;}
         open_stage_bank("assets/bee.lz4");
         static_assert(bee_art::pages<=int(sizeof(art.isle2)/sizeof(*art.isle2)));
         static_assert(bee_bg::pages<=int(sizeof(art.isle2_bg)/sizeof(*art.isle2_bg)));
@@ -55,6 +63,7 @@ struct BeeStage {
 
     // Antes de levantar el telon, tambien al reintentar.
     void opening(const GameState* state){
+        if(!bee_art::frames)return;
         key=moment=-1;
         BeeView v{};
         if(state)bee_view(state,&v);
@@ -142,6 +151,7 @@ struct BeeStage {
 
     // Despues de dibujar, si sobra tiempo: una hoja por cuadro; page_fill.h la descomprime por franjas.
     void anticipate(const GameState& state,bool spare){
+        if(!bee_art::frames)return;
         BeeView v{};
         if(!bee_view(&state,&v))return;
         store(v,state.difficulty!=0,state.hp<=0,false,drips_near(state));
@@ -211,6 +221,7 @@ struct BeeStage {
         }
     }
     int key=-1,moment=-1,next=0;
+    StageTable table;
     unsigned frame=0;
     Sheets soon;
 };

@@ -29,6 +29,9 @@ inline int clown_death_card(SDL_Renderer *r, const Assets &assets, const GameSta
     const int marks = state.difficulty ? 3 : 2;
     for (int i = 0; i < marks; ++i) breaks[i] = MARKS[state.difficulty ? 1 : 0][i];
 
+#ifdef __PSP__
+    if (!clown_bg::frames) return marks;
+#endif
     const SpriteFrame &f = clown_bg::frames[clown_bg::clips[clown_bg::Portrait].start + stage];
     SDL_Texture *tex = assets.isle2_bg[f.page].tex;
     if (!tex) return marks;

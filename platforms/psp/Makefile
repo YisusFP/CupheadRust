@@ -16,10 +16,10 @@ GIT_DIRTY := $(shell git diff --quiet 2>/dev/null || echo -dirty)
 
 INCDIR = . ../../shared ../../third_party/stb
 CFLAGS = -O2 -G0 -Wall -ffunction-sections -fdata-sections -MMD -MP
-CXXFLAGS = -std=gnu++17 -fno-exceptions -fno-rtti -DCUPHEAD_PSP_OPT -DCUPHEAD_VERSION_STR=\"$(VERSION)\" -DCUPHEAD_GIT_SHA=\"$(GIT_SHA)$(GIT_DIRTY)\"
+CXXFLAGS = -std=gnu++17 -fno-exceptions -fno-rtti -fno-threadsafe-statics -DCUPHEAD_PSP_OPT -DCUPHEAD_VERSION_STR=\"$(VERSION)\" -DCUPHEAD_GIT_SHA=\"$(GIT_SHA)$(GIT_DIRTY)\"
 ASFLAGS = $(CFLAGS)
 
-LIBS = -llz4 -lpspgu -lpspaudio -lpspctrl -lpspdisplay -lpspge -lpsprtc -lpsppower -lstdc++ -lm
+LIBS = -llz4 -lpspgu -lpspaudio -lpspctrl -lpspdisplay -lpspge -lpsprtc -lpsppower -lm
 
 EXTRA_TARGETS = EBOOT.PBP
 PSP_EBOOT_TITLE = Cuphead Port v$(VERSION)
