@@ -21,6 +21,8 @@
 #include "version.h"
 
 #include "audio_dispatch.h"
+#include "randomizer_pc.h"
+#include "speedrun_pc.h"
 
 // Las rutas de assets y de la partida guardada son relativas al directorio de trabajo.
 // Si se lanza el .exe desde otra carpeta, nos movemos a la carpeta del ejecutable.
@@ -50,6 +52,9 @@ int main(int argc, char **argv)
     static App app_storage;
     App &app = app_storage;
     parse_args(app, argc, argv);
+    const int speedrun_exit = speedrun_begin(argc, argv);
+    if (speedrun_exit >= 0)
+        return speedrun_exit;
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0)
     {
         std::fprintf(stderr, "SDL_Init fallo: %s\n", SDL_GetError());
@@ -57,6 +62,12 @@ int main(int argc, char **argv)
     }
     SDL_GameControllerEventState(SDL_ENABLE);
     ensure_executable_working_dir();
+    const int randomizer_exit = randomizer_begin(app, argc, argv);
+    if (randomizer_exit >= 0)
+    {
+        SDL_Quit();
+        return randomizer_exit;
+    }
     WinTimerPeriodGuard timer_period_guard;
     // Sin audio el juego sigue funcionando (audio.dev queda en 0 y todo se omite)
     if (!app.greybox && SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
@@ -190,6 +201,8 @@ int main(int argc, char **argv)
         {
             if (app.event.type == SDL_QUIT)
                 app.running = false;
+            else if (randomizer_event(app, app.event))
+                continue;
             else if (app.event.type == SDL_KEYDOWN)
                 queue_game_button_press(app.tracker, app.event.key);
             else if (app.event.type == SDL_WINDOWEVENT &&
@@ -215,6 +228,9 @@ int main(int argc, char **argv)
         app.equip_now = app.tracker.pending_equip;
         app.tracker.pending_equip = false;
         app.did_step = false;
+        speedrun_frame(app);
+        if (randomizer_frame(app))
+            continue;
 
         if (app.mode != MODE_SANDBOX_MAP && app.return_map != MODE_SANDBOX_MAP && app.frame.devil_toggled && app.trans.phase == SceneTrans::NONE && app.mode != MODE_DEVIL)
         {
@@ -264,7 +280,7 @@ int main(int argc, char **argv)
                 app.frame_time = 2.0 * app.FIXED_DT;
         }
 
-        if (!app.paused && app.mode != MODE_TITLE && app.mode != MODE_INTRO_CUTSCENE && app.trans.phase == SceneTrans::NONE && app.frame.photo_pause_toggled)
+        if (!app.paused && app.mode != MODE_TITLE && app.mode != MODE_INTRO_CUTSCENE && app.mode != MODE_ISLE_CUTSCENE && app.trans.phase == SceneTrans::NONE && app.frame.photo_pause_toggled)
         {
             app.photo_paused = !app.photo_paused;
             if (app.photo_paused)
@@ -315,10 +331,13 @@ int main(int argc, char **argv)
 
         if (step_title(app) == LOOP_CONTINUE)
             continue;
-        if (app.mode != MODE_WORLDMAP && app.mode != MODE_SHOP && app.mode != MODE_INTRO_CUTSCENE)
+        if (app.mode != MODE_WORLDMAP && app.mode != MODE_SHOP && app.mode != MODE_INTRO_CUTSCENE && app.mode != MODE_ISLE_CUTSCENE)
             app.tracker.menu = {};
 
         if (step_intro_cutscene(app) == LOOP_CONTINUE)
+            continue;
+
+        if (step_isle_cutscene(app) == LOOP_CONTINUE)
             continue;
 
         if (step_house(app) == LOOP_CONTINUE)
@@ -334,6 +353,7 @@ int main(int argc, char **argv)
             continue;
 
         step_retry(app);
+        randomizer_gear(app);
 
         step_simulation(app);
 

@@ -2,9 +2,11 @@
 use super::*;
 mod settings;
 pub use self::settings::{
-    SuperBeamView, game_plane_weapon, game_set_charm, game_set_difficulty, game_set_plane_bomb, game_set_super,
-    game_set_weapon, game_super_beam_view, game_switch_weapon, platforming_exit_time, platforming_is_pacifist,
+    SuperBeamView, game_plane_weapon, game_set_charm, game_set_difficulty, game_set_one_hp, game_set_plane_bomb,
+    game_set_super, game_set_weapon, game_super_beam_view, game_switch_weapon, platforming_exit_time,
+    platforming_is_pacifist,
 };
+pub(crate) use self::settings::set_start_hp;
 mod custom_art;
 pub use self::custom_art::{
     custom_art_layers, custom_is_flight, custom_load_art, custom_plane, custom_plane_box, custom_scene,

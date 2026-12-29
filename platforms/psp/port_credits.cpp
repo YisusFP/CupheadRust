@@ -142,6 +142,29 @@ void card(SDL_Renderer* r,const TitleMenuAssets& a,const MenuState& m){
     }
 }
 
+// Modo 1 HP: el que se elige para una partida nueva, o el que ya tiene la ranura marcada.
+bool choosing_mode(const MenuState& m){
+    return m.screen==MENU_SCREEN_PLAYER_SELECT && m.slot_cursor<3 && !m.slots[m.slot_cursor].used &&
+           (m.pselect_phase==PSEL_ZOOM_IN || m.pselect_phase==PSEL_ACTIVE);
+}
+
+void mode_label(SDL_Renderer* r,const TitleMenuAssets& a,const MenuState& m){
+    if(m.slot_cursor>=3)return;
+    const Print p={r,a.fonts,m.language!=0,0,1100};
+    char text[72];
+    if(choosing_mode(m)){
+        snprintf(text,sizeof text,p.es?"MODO:  %s":"MODE:  %s",challenge_name(island.new_mode,p.es));
+        p.line(38,36,gold,text);
+        p.line(72,25,cream,"ARRIBA O ABAJO:  CAMBIAR MODO","UP OR DOWN:  CHANGE MODE");
+        return;
+    }
+    const auto& c=island.progress.challenge[m.slot_cursor];
+    if(m.screen!=MENU_SCREEN_SLOTS || !m.slots[m.slot_cursor].used || c.mode==CHALLENGE_OFF)return;
+    if(c.mode==CHALLENGE_BOSS)snprintf(text,sizeof text,"%s",challenge_name(c.mode,p.es));
+    else snprintf(text,sizeof text,p.es?"%s   INTENTO %u":"%s   ATTEMPT %u",challenge_name(c.mode,p.es),c.attempts+1u);
+    p.line(50,36,gold,text);
+}
+
 void card_input(MenuState& m,const MenuInput& in){
     if(view.closing){
         if(--view.slide==0)view.closing=false;
@@ -207,7 +230,13 @@ void port_title_input(const MenuInput& in,unsigned edge){
             return;
         }
     }
+    const bool arrived=m.screen!=MENU_SCREEN_PLAYER_SELECT;
     menu_step_psp(m,in,edge);
+    if(arrived && m.screen==MENU_SCREEN_PLAYER_SELECT)island.new_mode=CHALLENGE_OFF;
+    else if(choosing_mode(m) && (in.up || in.down)){
+        island.new_mode=(island.new_mode+(in.down?1:CHALLENGE_MODES-1))%CHALLENGE_MODES;
+        m.sfx_flags|=MENU_SFX_MOVE;
+    }
 }
 
 void port_title_draw(TitleMenuAssets& a){
@@ -215,7 +244,11 @@ void port_title_draw(TitleMenuAssets& a){
     auto& m=island.menu;
     if(view.notice){notice(r,a,m.language!=0);return;}
     if(m.screen==MENU_SCREEN_SPLASH && film_splash(r,m,a))return;
-    if(m.screen!=MENU_SCREEN_MAIN){title_menu_render(r,m,a,nullptr);return;}
+    if(m.screen!=MENU_SCREEN_MAIN){
+        title_menu_render(r,m,a,nullptr);
+        mode_label(r,a,m);
+        return;
+    }
     title_menu_render_bg(r,m,a,nullptr);
     if(view.slide)card(r,a,m);
     else main_labels(r,a,m);

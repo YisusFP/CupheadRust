@@ -22,6 +22,7 @@ mod view;
 use boss::Boss;
 use cards::Card;
 pub use hits::{apply_damage, circle_hits, hits_player, target_damageable, try_parry, vulnerable};
+pub(super) use hits::shapes;
 use props::{CARDS_X, PROPS, Props};
 use ring::Ring;
 use stage::Lift;

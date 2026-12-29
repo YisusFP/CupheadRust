@@ -10,18 +10,15 @@ static void gu_hold_group(bool) {}
 
 namespace
 {
-// Sigue corriendo tras el K.O., cuando el reloj del nivel ya se paro.
-float level_clock(const GameState &s) { return s.world_time + std::max(0.f, s.win_timer - WIN_KO_LEN); }
-
 // Entre dos cuadros de la simulacion: lo que se mueve se dibuja donde toca a esta altura del cuadro.
 float smooth(TrainView &v, const GameState &s)
 {
-    const float now = level_clock(s);
+    const float now = s.world_time;
     TrainView was;
     if (!g_prev_game_state || g_render_alpha >= .999f || g_prev_game_state->level_id != s.level_id ||
         !train_view(g_prev_game_state, &was))
         return now;
-    const float before = level_clock(*g_prev_game_state);
+    const float before = g_prev_game_state->world_time;
     if (now <= before || now - before > .05f) return now;
     const float k = g_render_alpha;
     // un salto grande es otra cosa (un hueco que se vuelve a usar): no se mezcla

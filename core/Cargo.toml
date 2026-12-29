@@ -10,6 +10,10 @@ avcheck = []
 psp_islas_2_3 = []
 # `GameState` con la medida de PSP en una compilacion de PC (tools/psp_ge_sim la enlaza con C++ de PSP).
 psp_layout = []
+# Incluye en PSP el modo speedrun (core/src/speedrun/). Apagado: ni un byte en el EBOOT hasta que tenga su pantalla.
+psp_speedrun = []
+# Lo mismo con el modo Randomizer (core/src/randomizer/).
+psp_randomizer = []
 
 [dependencies]
 [lib]

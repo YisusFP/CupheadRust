@@ -17,6 +17,8 @@ EndScreenState finish;
 bool recorded;
 int result_cursor;
 uint8_t coins;
+ChallengeDeath fallen;        // lo que costo la ultima muerte (modo 1 HP)
+BitmapFontBank notice_fonts;
 uint8_t isle2_level(uint8_t id){
     switch(id){
     case LEVEL_BARONESS:return ISLE2_BARONESS;
@@ -160,12 +162,14 @@ unsigned live_config(const GameState& s){
         add(p.plane_bomb_unlocked);
         if(s.level_id==LEVEL_TREE)add(p.tree_coins);
         if(s.level_id==LEVEL_FOREST)add(p.forest_coins);
+        if(challenge_one_hp(i.challenge().mode,s.level_id))add(1); // sin el modo, la firma no cambia
     }
     return v;
 }
 #endif
 void campaign_level(GameState&s){
     result_cursor=0;
+    fallen=ChallengeDeath::Retry;
     auto&i=island;auto&p=i.slot();
     end_screen_reset(finish);
     finish.return_to_map=true;
@@ -231,6 +235,7 @@ void campaign_level(GameState&s){
     if(s.level_id!=LEVEL_BLIMP && s.level_id!=LEVEL_SHMUP_TUTORIAL && !plane_boss(s.level_id))
         game_set_weapon(&s,p.shot_a,slot_shot_b(p));
     game_set_charm(&s,p.equipped_charm);
+    if(challenge_one_hp(i.challenge().mode,s.level_id))game_set_one_hp(&s);
     g_equipped_charm=p.equipped_charm;
     game_set_super(&s,p.equipped_super);
     // Como en PC: en las islas 2 y 3 el avion siempre lleva las bombas (alli Canteen Hughes todavia no habla).
@@ -258,7 +263,11 @@ int campaign_result(GameState&s,unsigned edge){
             auto&p=i.slot();
             const bool dirty=record_dice_gate(p,v.visited,v.king_dice_gone);
             if(dirty || v.action!=DICE_ACT_NONE)i.remember();
-            if(v.action==DICE_ACT_NEXT_WORLD)i.travel(v.world==2?3:2);
+            if(v.action==DICE_ACT_NEXT_WORLD){
+                const uint8_t to=v.world==2?3:2;
+                if(profile_isle_started(p,to))i.travel(to);
+                else i.bound_for=to; // la primera vez, con su escena: campaign_return entra a Voyage
+            }
             if(v.action!=DICE_ACT_NONE)return EXIT_MAP;
         }
     }else if(s.level_id==LEVEL_SHMUP_TUTORIAL){
@@ -306,20 +315,30 @@ int campaign_result(GameState&s,unsigned edge){
             result_cursor=0;
             if(!i.quick){
                 auto& p=i.slot();
-                if(p.death_count<65535u){
-                    const auto prev=p;
-                    ++p.death_count;
-                    i.remember();
-                    if(i.save_error)p=prev;
-                }
+                const auto prev=p;
+                if(p.death_count<65535u)++p.death_count;
+                // Se guarda ya, con «YOU DIED» en pantalla: apagar la consola no salva la partida.
+                fallen=i.fall(s.level_id);
+                i.remember();
+                if(fallen!=ChallengeDeath::Retry){
+                    if(!notice_fonts.tex[BMF_VOGUE_EXTRABOLD].tex)bmf_load(&i.r,notice_fonts,BMF_VOGUE_EXTRABOLD);
+                }else if(i.save_error)p=prev;
             }
         }
     }
+    if(finish.mode!=old && finish.mode==END_GAMEOVER_CARD && fallen!=ChallengeDeath::Retry)finish.menu_idx=1; // al mapa
     if(s.level_won&&finish.result_ready)win(s);
+    // La partida ya retrocedio: no queda pelea que reintentar.
+    if(finish.want_retry && fallen!=ChallengeDeath::Retry)return EXIT_MAP;
     return finish.want_retry?RETRY:finish.want_title?EXIT_TITLE:finish.want_quit?EXIT_MAP:PLAY_ON;
 }
 void campaign_overlay(const GameState&s){
     if(finish.mode!=END_NONE)end_screen_draw(&island.r,finish,gu_art(),s);
+    if(finish.mode==END_GAMEOVER_CARD && !finish.closing){
+        auto& i=island;
+        if(const char* notice=challenge_death_notice(fallen,i.challenge().checkpoint_world,i.menu.language!=0))
+            bmf_draw_text(&i.r,notice_fonts,BMF_VOGUE_EXTRABOLD,notice,640,703,28,SDL_Color{251,210,99,255});
+    }
 }
 bool result_active(){return finish.mode!=END_NONE;}
 bool show_results(){return finish.mode==END_WINSCREEN;}

@@ -1,5 +1,6 @@
 // Niveles en el bucle principal: reintento, ticks del core, salidas especiales y dibujo.
 #include "app.h"
+#include "palace.h"
 #include "parry_chain.h"
 #include <algorithm>
 #include <cstdio>
@@ -10,6 +11,11 @@ void step_retry(App &app)
 {
     if (!app.equip.open && (app.frame.retry_pressed || app.end.want_retry) && app.mode != MODE_DICE_GATE)
     {
+        if (app.mode == MODE_PALACE)
+        {
+            palace_retry(app);
+            return;
+        }
         app.photo_paused = false;
         app.photo_head = 0;
         app.photo_len = 0;
@@ -242,6 +248,8 @@ void step_simulation(App &app)
 // Salidas de la Mausoleum, la puerta del dado y el tutorial de avion.
 LoopStep step_special_levels(App &app)
 {
+    if (app.mode == MODE_PALACE)
+        return step_palace(app);
     if (app.mode == MODE_MAUSOLEUM && app.state.level_won && app.trans.phase == SceneTrans::NONE)
     {
         MausoleumView mv;
@@ -280,6 +288,13 @@ LoopStep step_special_levels(App &app)
             if (dv.action == DICE_ACT_NEXT_WORLD)
             {
                 app.pending_island = dv.world == 2 ? 3 : 2;
+                // DiceGateLevelToNextWorld.go_cr: la primera vez, la escena; en ella entra y sale el circulo negro.
+                if (!profile_isle_started(current_progress(app), app.pending_island))
+                {
+                    start_transition(app, MODE_ISLE_CUTSCENE, 0, 0.6666667f, 2, true);
+                    app.prev_ticks = SDL_GetPerformanceCounter();
+                    return LOOP_CONTINUE;
+                }
             }
             start_transition(app, app.level_from_map ? app.return_map : MODE_WORLDMAP, 0,
                              (!app.level_from_map || app.return_map != MODE_SANDBOX_MAP) ? 0.6666667f : 0.35f,

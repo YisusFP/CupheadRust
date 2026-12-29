@@ -19,6 +19,11 @@ Ningún parche de lanzamiento (rendimiento, idioma, opciones Dev/Casual) puede v
 ### Agregado
 - Sistema formal de versiones (`VERSION`, `CHANGELOG.md`, `shared/version.h`, `tools/release_check.py`, `tools/release_cut.py`, `tools/deploy_psp.py`) con sello visible en XMB (`PARAM.SFO`), `00_LOGS/arranque.log`, créditos del port y ventana de PC.
 - Mapas de **Inkwell Isle Two** e **Inkwell Isle Three**, Die House 2 y guardado v12 con migración automática desde v1..v11.
+- **Viaje entre islas como el original:** King Dice solo se cruza la primera vez; después la casa del dado lleva directo a la isla, en los dos sentidos. La primera llegada a las islas 2 y 3 tiene su escena animada (PC y PSP, en inglés y español).
+- **El palacio del Rey Dado en PC (base):** tablero, nueve minijefes y pelea final jugables de principio a fin con cajas en vez de dibujos, y su música (`--king-dice` y `--dice <nombre>`).
+- **Base del modo Randomizer (PC):** los 17 jefes cambian de lugar en el mapa, con armas, súper y amuleto al azar si se eligen, y un código para compartir el mismo reto (`--randomizer`).
+- **Base del modo speedrun (PC):** categorías y reglas de speedrun.com, cronómetro con y sin cargas, parciales y marcas (`--speedrun list`). Hoy se pueden terminar las islas sueltas y los niveles sueltos.
+- **Modo 1 HP / No-Hit en PSP (base):** se elige al crear la partida, con arriba y abajo. Por jefe (reintentos sin límite), por isla (al morir se repite la isla, con punto de control al llegar a cada una) o por partida (morir contra un jefe la empieza de cero). Guardado v13 solo en partidas con el modo.
 - 12 NPCs de Islas 2 y 3 con recompensas, música de piano (4 pistas: Casa e Islas 1–3) y bloqueo global de filtros visuales (`Two-Strip` / `B&W`).
 - NPCs revisados contra el original: zonas para hablar, condiciones, canción del cuarteto y pista de Quadratus. **Las mini-bombas ya no las da Canteen en la isla 1, sino en la isla 2**; las partidas que ya las tenían las conservan.
 - Jefes y Run & Gun integrados en `main`: **Sally Stageplay** (PC + PSP), **Phantom Express** (PC + PSP), **Funfair Fever** (PC + PSP), **Rugged Ridge** (PC + PSP), **Funhouse Frazzle** (PC) y **Perilous Piers** (PC).

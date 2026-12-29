@@ -16,7 +16,7 @@ LoopStep step_loading_screen(App &app)
         if (app.trans.phase == SceneTrans::LOAD_IN)
         {
             const float icon_a = (app.trans.dur > 0.0f) ? std::max(0.0f, std::min(1.0f, app.trans.t / app.trans.dur)) : 1.0f;
-            draw_hourglass_screen(app, app.trans.load_anim_t, icon_a);
+            draw_hourglass_screen(app, app.trans.load_anim_t, app.trans.plain ? 0.0f : icon_a);
             if (app.trans.t >= app.trans.dur)
             {
                 struct LoadCtx
@@ -48,7 +48,7 @@ LoopStep step_loading_screen(App &app)
                             *s_lctx->run = false;
                     }
                     music_refill(s_lctx->aud);
-                    draw_hourglass_screen(*s_lctx->app, s_lctx->tr->load_anim_t, 1.0f);
+                    draw_hourglass_screen(*s_lctx->app, s_lctx->tr->load_anim_t, s_lctx->tr->plain ? 0.0f : 1.0f);
                 };
 
                 if (app.trans.next_mode == MODE_WORLDMAP)
@@ -60,7 +60,7 @@ LoopStep step_loading_screen(App &app)
                 s_lctx = nullptr;
                 app.trans.phase = SceneTrans::LOAD_HOLD;
                 app.trans.t = 0.0f;
-                app.trans.dur = 0.35f;
+                app.trans.dur = app.trans.plain ? 0.0f : 0.35f;
                 app.prev_ticks = SDL_GetPerformanceCounter();
                 app.accumulator = 0.0;
                 app.first_frame = true;
@@ -68,7 +68,7 @@ LoopStep step_loading_screen(App &app)
         }
         else if (app.trans.phase == SceneTrans::LOAD_HOLD)
         {
-            draw_hourglass_screen(app, app.trans.load_anim_t, 1.0f);
+            draw_hourglass_screen(app, app.trans.load_anim_t, app.trans.plain ? 0.0f : 1.0f);
             if (app.trans.t >= app.trans.dur)
             {
                 app.trans.phase = SceneTrans::LOAD_OUT;
@@ -79,7 +79,7 @@ LoopStep step_loading_screen(App &app)
         else // LOAD_OUT
         {
             const float icon_a = (app.trans.dur > 0.0f) ? std::max(0.0f, std::min(1.0f, 1.0f - app.trans.t / app.trans.dur)) : 0.0f;
-            draw_hourglass_screen(app, app.trans.load_anim_t, icon_a);
+            draw_hourglass_screen(app, app.trans.load_anim_t, app.trans.plain ? 0.0f : icon_a);
             if (app.trans.t >= app.trans.dur)
             {
                 music_set_fade(&app.audio, 1.0f);
@@ -128,7 +128,7 @@ LoopStep step_transition(App &app)
                 music_set_fade(&app.audio, 0.0f);
                 app.trans.phase = SceneTrans::LOAD_IN;
                 app.trans.t = 0.0f;
-                app.trans.dur = 0.40f;
+                app.trans.dur = app.trans.plain ? 0.0f : 0.40f;
                 app.trans.load_anim_t = 0.0f;
                 draw_hourglass_screen(app, 0.0f, 0.0f);
                 app.prev_ticks = SDL_GetPerformanceCounter();

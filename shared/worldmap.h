@@ -310,6 +310,7 @@ void worldmap_draw_dialogue(SDL_Renderer *r, const MapState &ms, const WorldMapA
                             bool chip_relocated = false);
 
 // Tarjeta de seleccion de dificultad que aparece al entrar a un nivel (difficulty: 0 Simple, 1 Regular, 2 Experto).
+// `isle2_started` (profile_isle_started) cambia el rotulo de la casa de King Dice en la isla 1.
 // Para un run and gun dibuja la tarjeta de MapConfirmStartUI con sus monedas (bit i = moneda i recogida).
 void worldmap_draw_difficulty_card(SDL_Renderer *r, const WorldMapAssets &assets, uint8_t entry,
-                                   uint8_t difficulty, bool expert_unlocked, float t, uint8_t coins = 0);
+                                   uint8_t difficulty, bool expert_unlocked, float t, uint8_t coins = 0, bool isle2_started = false);

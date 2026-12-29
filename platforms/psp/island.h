@@ -5,6 +5,7 @@
 #include ".isle/intro_cutscene.h"
 #include ".isle/shop_scene.h"
 #include ".isle/render_end.h"
+#include ".isle/challenge_mode.h"
 #include <pspctrl.h>
 
 extern "C" {
@@ -17,7 +18,7 @@ void isle_tutorial(TutorialState*,const InputState*,bool,float);
 constexpr float step=1.f/60.f;
 // Island::pending: 1 + jefe del contrato (0 a 16), o el aviso del mausoleo.
 constexpr uint8_t MAUSOLEUM_NOTE=20;
-enum Scene { Title, Book, House, Tutorial, World, Shop, Playing };
+enum Scene { Title, Book, House, Tutorial, World, Shop, Playing, Voyage }; // Voyage: la primera llegada a las islas 2 y 3
 struct Island {
     Scene scene;
     AudioEngine* audio;
@@ -29,8 +30,12 @@ struct Island {
     SoundBank clips;
     uint8_t active,difficulty,entry,pending;
     bool save_error,quick;
+    uint8_t bound_for; // isla a la que se viaja al acabar Voyage; 0: ninguna
+    uint8_t new_mode;  // ChallengeMode elegido para la partida que se esta creando
     SlotProgress& slot(){return progress.slots[active];}
     SaveSlot& save(){return menu.slots[active];}
+    ChallengeSlot& challenge(){return progress.challenge[active];}
+    ChallengeDeath fall(uint8_t level); // modo 1 HP: aplica lo que cuesta morir; despues hay que guardar
     bool store();
     void remember();
     bool travel(uint8_t world, bool keep_pos = false); // cambia de isla; despues hay que entrar a World

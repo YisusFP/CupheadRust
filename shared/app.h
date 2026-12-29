@@ -26,6 +26,7 @@
 #include "menu_profile.h"
 #include "house_tutorial.h"
 #include "intro_cutscene.h"
+#include "isle_cutscene.h"
 #include "title_menu.h"
 #include "film_grain.h"
 #include "frogs_sfx_table.h"
@@ -39,6 +40,7 @@ enum AppMode
 {
     MODE_TITLE,
     MODE_INTRO_CUTSCENE,
+    MODE_ISLE_CUTSCENE, // primera llegada a las islas 2 y 3 (la isla va en pending_island)
     MODE_HOUSE,
     MODE_TUTORIAL,
     MODE_WORLDMAP,
@@ -71,7 +73,8 @@ enum AppMode
     MODE_CIRCUS,
     MODE_FUNHOUSE,
     MODE_MOUNTAIN,
-    MODE_HARBOUR
+    MODE_HARBOUR,
+    MODE_PALACE // el palacio del Rey Dado: tablero, minijefes y pelea final (el nivel va en App::palace)
 };
 
 // Transicion entre escenas (fundido, iris o pantalla de carga con reloj de arena).
@@ -84,6 +87,21 @@ struct SceneTrans
     float t;
     float dur;
     float load_anim_t;
+    bool plain; // sin reloj de arena (SceneLoader.Icon.None)
+};
+
+// Una vuelta por el palacio del Rey Dado (platforms/pc/palace.cpp).
+struct PalaceRun
+{
+    Hub hub = {};
+    uint8_t level = LEVEL_KING_DICE; // el que se juega
+    uint8_t next = 0;                // el que carga la transicion; 0 = empezar de cero
+    uint8_t solo = 0;                // --dice <nombre>: solo ese minijefe, una y otra vez
+    bool left = false;               // ya se llamo a dice_hub_leave
+    bool battle = false;             // ya empezo la musica de la pelea final
+    int parries = 0, supers = 0;     // de los niveles anteriores: el Hub solo lleva el tiempo
+    int fights = 0;                  // minijefes vencidos
+    uint8_t track[10] = {};          // PlayerLevelDataObject.bgmPlayListCurrent de cada nivel
 };
 
 // Modo foto: estado guardado de cada cuadro para retroceder.
@@ -132,6 +150,8 @@ struct App
     // Escenas, mapa y sus tarjetas
     IntroCutsceneAssets icut_assets;
     IntroCutsceneState icut_state;
+    IsleCutsceneAssets isle_cut_assets = {};
+    IsleCutsceneState isle_cut_state = {};
     HouseAssets house_assets;
     TutorialAssets tutorial_assets;
     WorldMapAssets map_assets;
@@ -177,6 +197,7 @@ struct App
     MapState map_state;
     OverworldState sandbox_state;
     AppMode return_map = MODE_WORLDMAP;
+    PalaceRun palace;
     // Simulacion (core Rust) y estados anteriores para interpolar el dibujo
     GameState state;
     GameState prev_state;
@@ -265,6 +286,7 @@ LoopStep step_transition(App &app);
 LoopStep step_sandbox_map(App &app);
 LoopStep step_title(App &app);
 LoopStep step_intro_cutscene(App &app);
+LoopStep step_isle_cutscene(App &app);
 LoopStep step_shop(App &app);
 LoopStep step_pause(App &app);
 LoopStep step_house(App &app);

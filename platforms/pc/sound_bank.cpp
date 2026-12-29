@@ -9,6 +9,7 @@
 #include "assets.h"
 #include "ffi_core.h"
 #include "isle3_boss_sfx.h"
+#include "palace_audio.h"
 static_assert(BLIMP_PLANE_COUNT <= 6, "SoundBank::sfx_blimp_plane: amplia el arreglo de assets.h");
 static_assert(BLIMP_PLAYER_COUNT <= 17, "SoundBank::sfx_blimp_player: amplia el arreglo de assets.h");
 
@@ -279,6 +280,7 @@ void free_sound_bank(SoundBank &bank)
     free_variant_set(bank.sfx_grim);
     free_variant_set(bank.sfx_bee);
     free_variant_set(bank.isle3_boss);
+    palace_audio::unload(bank);
     free_variant_set(bank.sfx_djimmi);
     free_variant_set(bank.sfx_wally);
     free_variant_set(bank.sfx_jump);

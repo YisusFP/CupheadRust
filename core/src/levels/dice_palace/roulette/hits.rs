@@ -63,3 +63,25 @@ pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) ->
                 .filter_map(marbles::Marble::center)
                 .any(|(x, y)| circle_box(x, y, marbles::RADIUS, px, py, hw, hh)))
 }
+
+/// Colliders de este cuadro (`dice_debug_shapes`): lo mismo que miran `aim` y `touches_player`.
+pub(in super::super) fn shapes(state: &GameState, out: &mut Shapes) {
+    let g = game_ref(state);
+    out.ground(FLOOR);
+    for (chip, (x, _)) in g.chips.iter().zip(platforms::PLACES) {
+        if chip.armed {
+            out.parry_circle(x, platforms::Y, platforms::RADIUS);
+        }
+        if let Some((hw, hh)) = chip.half() {
+            out.platform(x, platforms::Y + hh, hw, 2.0 * hh);
+        }
+    }
+    if g.life.dead {
+        return;
+    }
+    out.target(body(g.wheel.x));
+    out.hurt(body(g.wheel.was_x));
+    for (x, y) in g.marbles.active().iter().filter_map(marbles::Marble::center) {
+        out.hurt_circle(x, y, marbles::RADIUS);
+    }
+}

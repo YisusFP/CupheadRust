@@ -43,6 +43,8 @@ void free_inactive_assets(App &app, AppMode keep)
         title_menu_free_assets(app.menu_assets);
     if (keep != MODE_INTRO_CUTSCENE)
         intro_cutscene_free_assets(app.icut_assets);
+    if (keep != MODE_ISLE_CUTSCENE)
+        isle_cutscene_free(app.isle_cut_assets);
     if (keep != MODE_HOUSE)
         house_free_assets(app.house_assets);
     if (keep != MODE_TUTORIAL)
@@ -54,7 +56,7 @@ void free_inactive_assets(App &app, AppMode keep)
         app.equip = {};
         app.map_contract = {};
     }
-    bool keep_level = (keep == MODE_LEVEL || keep == MODE_DEVIL || keep == MODE_SLIME || keep == MODE_FROGS || keep == MODE_FLOWER || keep == MODE_BLIMP || keep == MODE_FOREST || keep == MODE_TREE || keep == MODE_MAUSOLEUM || keep == MODE_SHMUP_TUTORIAL || keep == MODE_DICE_GATE || keep == MODE_CUSTOM || keep == MODE_CLOWN || keep == MODE_BARONESS || keep == MODE_DJIMMI || keep == MODE_WALLY || keep == MODE_GRIM || keep == MODE_BEE || keep == MODE_PIRATE || keep == MODE_MOUSE || keep == MODE_ROBOT || keep == MODE_SALLY || keep == MODE_MERMAID || keep == MODE_TRAIN || keep == MODE_CIRCUS || keep == MODE_FUNHOUSE || keep == MODE_MOUNTAIN || keep == MODE_HARBOUR);
+    bool keep_level = (keep == MODE_LEVEL || keep == MODE_DEVIL || keep == MODE_SLIME || keep == MODE_FROGS || keep == MODE_FLOWER || keep == MODE_BLIMP || keep == MODE_FOREST || keep == MODE_TREE || keep == MODE_MAUSOLEUM || keep == MODE_SHMUP_TUTORIAL || keep == MODE_DICE_GATE || keep == MODE_CUSTOM || keep == MODE_CLOWN || keep == MODE_BARONESS || keep == MODE_DJIMMI || keep == MODE_WALLY || keep == MODE_GRIM || keep == MODE_BEE || keep == MODE_PIRATE || keep == MODE_MOUSE || keep == MODE_ROBOT || keep == MODE_SALLY || keep == MODE_MERMAID || keep == MODE_TRAIN || keep == MODE_CIRCUS || keep == MODE_FUNHOUSE || keep == MODE_MOUNTAIN || keep == MODE_HARBOUR || keep == MODE_PALACE);
     const uint8_t island = isle2_kind(keep, app.custom_flight);
     const bool is_isle3_plane = (keep == MODE_MERMAID);
     const bool is_isle3_ground = (keep == MODE_BEE || keep == MODE_PIRATE || keep == MODE_MOUSE || keep == MODE_TRAIN || keep == MODE_CIRCUS || keep == MODE_FUNHOUSE || keep == MODE_MOUNTAIN || keep == MODE_HARBOUR);

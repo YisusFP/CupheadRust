@@ -7,6 +7,7 @@
 #include "grim_voices.h"
 #include "bee_audio.h"
 #include "isle3_boss_audio.h"
+#include "palace_audio.h"
 #include <algorithm>
 #include <cmath>
 
@@ -87,6 +88,18 @@ Cues isle2_cues(const GameState &state)
     {
         RobotView v = {};
         if (robot_view(&state, &v)) c.fly(v.plane);
+        break;
+    }
+    case LEVEL_DICE_HORSE:
+    {
+        HorseView v = {};
+        if (dice_horse_view(&state, &v)) c.fly(v.plane);
+        break;
+    }
+    case LEVEL_DICE_MEMORY:
+    {
+        MemoryView v = {};
+        if (dice_memory_view(&state, &v)) c.fly(v.plane);
         break;
     }
     case LEVEL_SHMUP_TUTORIAL:
@@ -350,6 +363,8 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
         play_mountain_sfx(audio, bank, state); // avanza tambien mountain_fx
     if (state.level_id == LEVEL_HARBOUR)
         harbour_fx_tick(state);
+    if (level_is_palace(state.level_id))
+        palace_audio::tick(audio, bank, state);
 
     play_super_beam_sfx(audio, bank, state, dt);
     if (state.level_id == LEVEL_MAUSOLEUM)
@@ -362,7 +377,16 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
                                  || state.level_id == LEVEL_DICE_GATE);
 
     // Level.startBattle_cr: "Ready?" en 0.4s y "Wallop!" justo al pasar a INTRO_STATE_SPAWN.
-    if (!skip_announcer && !intro.ready && (state.intro_state != INTRO_STATE_BATTLE || state.intro_timer >= INTRO_ANNOUNCE_READY))
+    bool say_ready = state.intro_state != INTRO_STATE_BATTLE || state.intro_timer >= INTRO_ANNOUNCE_READY;
+    bool say_begin = state.intro_state != INTRO_STATE_BATTLE;
+    if (state.level_id == LEVEL_KING_DICE) // en el tablero no se oye: sale al empezar la pelea final (start_ready_wallop)
+    {
+        CourtView v;
+        const bool battle = king_dice_view(&state, &v) && v.battle;
+        say_ready = battle;
+        say_begin = battle && v.battle_t >= 2.0f;
+    }
+    if (!skip_announcer && !intro.ready && say_ready)
     {
         intro.ready = true;
         g_sfx_variant = (uint32_t)(state.rng ^ (uint32_t)SDL_GetPerformanceCounter());
@@ -372,7 +396,7 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
         if (audio.dev)
             SDL_UnlockAudioDevice(audio.dev);
     }
-    if (!skip_announcer && !intro.begin && state.intro_state != INTRO_STATE_BATTLE)
+    if (!skip_announcer && !intro.begin && say_begin)
     {
         intro.begin = true;
         g_sfx_variant = (uint32_t)((state.rng >> 3) ^ (uint32_t)SDL_GetPerformanceCounter());

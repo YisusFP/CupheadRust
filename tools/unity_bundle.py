@@ -163,6 +163,7 @@ def atlas_drawings(path):
 
     La imagen se corta y se abre al pedirla (es una funcion); x, y es su esquina superior izquierda en pixeles desde el
     pivote, hacia abajo. Un SpriteAtlas apretado deja vecinos dentro del recorte: se quitan con la malla del sprite.
+    Si dos dibujos distintos se llaman igual, salen como `nombre@clave` (la `m_RenderDataKey` de su .asset) y no como `nombre`.
     """
     from PIL import Image, ImageChops, ImageDraw
     turns = {1: Image.Transpose.FLIP_LEFT_RIGHT, 2: Image.Transpose.FLIP_TOP_BOTTOM, 3: Image.Transpose.ROTATE_180,
@@ -186,7 +187,7 @@ def atlas_drawings(path):
             render = {b''.join(guid): d for (guid, _), d in value()[3]}
         elif cls == 213:
             v = value()
-            sprites[v[0].decode()] = v
+            sprites.setdefault(v[0].decode(), {})[swap(b''.join(v[8][0]).hex())] = v
 
     def cut(v, d):
         x, y, w, h = _floats(d[2])
@@ -217,4 +218,5 @@ def atlas_drawings(path):
         rect, pivot, off = _floats(v[1]), _floats(v[5]), _floats(d[3])
         return (img, off[0] - pivot[0] * rect[2], pivot[1] * rect[3] - off[1] - img.height,
                 struct.unpack('<f', v[4])[0])
-    return {name: (lambda v=v: drawing(v)) for name, v in sprites.items()}
+    return {name if len(same) == 1 else f'{name}@{key}': (lambda v=v: drawing(v))
+            for name, same in sprites.items() for key, v in same.items()}

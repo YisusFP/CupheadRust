@@ -47,6 +47,14 @@ constexpr int profile_bytes_v11 = v11_offset + 3 * v11_per_slot;
 constexpr int v12_offset = profile_bytes_v11; // v12: NPCs de islas 2 y 3, muertes y cadena musical
 constexpr int v12_per_slot = 5;
 constexpr int profile_bytes = v12_offset + 3 * v12_per_slot;
+// v13: modo 1 HP. Al guardado v12 le siguen 4 bytes por ranura (modo, isla del punto de control e intentos) y los tres
+// puntos de control, que son otro guardado v12 completo. Solo se escribe si alguna ranura usa el modo: una partida
+// normal sigue saliendo en v12, byte por byte.
+constexpr int challenge_offset = profile_bytes;
+constexpr int challenge_per_slot = 4;
+constexpr int checkpoint_offset = challenge_offset + 3 * challenge_per_slot;
+constexpr int profile_bytes_v13 = checkpoint_offset + profile_bytes;
+constexpr uint8_t challenge_mode_last = 3;
 constexpr uint8_t options_version_v1 = 1;
 constexpr uint8_t options_version_v2 = 2;
 constexpr uint8_t profile_version_v3 = 3;
@@ -59,7 +67,8 @@ constexpr uint8_t profile_version_v9 = 9;
 constexpr uint8_t profile_version_v10 = 10;
 constexpr uint8_t profile_version_v11 = 11;
 constexpr uint8_t profile_version_v12 = 12;
-constexpr uint8_t profile_version_last = profile_version_v12;
+constexpr uint8_t profile_version_v13 = 13;
+constexpr uint8_t profile_version_last = profile_version_v13;
 
 int popcount16(uint16_t m)
 {
@@ -197,23 +206,40 @@ void title_menu_load_profile(MenuState &ms, ProfileProgress &progress)
     read_profile_file(ms, progress, profile_path, false); // Keep legacy PC imports compatible.
 }
 
+namespace
+{
+ProfileRead decode_profile(MenuState &ms, ProfileProgress &progress, const uint8_t *bytes, size_t length, bool strict);
+bool read_challenge(const MenuState &ms, ProfileProgress &progress, const uint8_t *bytes);
+} // namespace
+
 ProfileRead read_profile_file(MenuState &ms, ProfileProgress &progress, const char *path, bool strict)
 {
     FILE *file = std::fopen(path, "rb");
     if (!file)
         return errno == ENOENT ? ProfileRead::Missing : ProfileRead::Unreadable;
 
-    uint8_t bytes[profile_bytes + 1] = {};
+    uint8_t bytes[profile_bytes_v13 + 1] = {};
     const size_t length = std::fread(bytes, 1, sizeof(bytes), file);
     const bool failed = std::ferror(file) != 0;
     if (std::fclose(file) || failed)
         return ProfileRead::Unreadable;
+    const ProfileRead result = decode_profile(ms, progress, bytes, length, strict);
+    if (result == ProfileRead::Complete && length >= profile_bytes_v13 && bytes[12] == profile_version_v13)
+        return read_challenge(ms, progress, bytes) ? result : ProfileRead::Invalid;
+    return result;
+}
+
+namespace
+{
+// Un guardado completo, de cualquier version, sin la parte del modo 1 HP.
+ProfileRead decode_profile(MenuState &ms, ProfileProgress &progress, const uint8_t *bytes, size_t length, bool strict)
+{
     // Legacy slot-only saves have no version byte. Never decode a partial
     // newer save as an earlier version just because its prefix fits.
     constexpr size_t sizes[] = {0, slot_bytes + options_bytes_v1, progress_offset,
         profile_bytes_v3, profile_bytes_v4, profile_bytes_v5, profile_bytes_v6,
         profile_bytes_v7, profile_bytes_v8, profile_bytes_v9, profile_bytes_v10,
-        profile_bytes_v11, profile_bytes};
+        profile_bytes_v11, profile_bytes, profile_bytes_v13};
     if (length < slot_bytes || (strict && length != slot_bytes && (bytes[12] == 0 ||
         bytes[12] > profile_version_last || length != sizes[bytes[12]])))
         return ProfileRead::Invalid;
@@ -422,6 +448,34 @@ ProfileRead read_profile_file(MenuState &ms, ProfileProgress &progress, const ch
     }
     return ProfileRead::Complete;
 }
+
+bool read_challenge(const MenuState &ms, ProfileProgress &progress, const uint8_t *bytes)
+{
+    // decode_profile tambien toca los ajustes del menu: los puntos de control se leen sobre una copia.
+    MenuState scratch = ms;
+    ProfileProgress saved;
+    const uint8_t *image = bytes + checkpoint_offset;
+    if (image[12] != profile_version_v12 || decode_profile(scratch, saved, image, profile_bytes, true) != ProfileRead::Complete)
+        return false;
+    for (int i = 0; i < 3; ++i)
+    {
+        const uint8_t *c = bytes + challenge_offset + i * challenge_per_slot;
+        ChallengeSlot &out = progress.challenge[i];
+        out = {};
+        if (!ms.slots[i].used || c[0] > challenge_mode_last)
+            continue;
+        out.mode = c[0];
+        out.attempts = get16(c + 2);
+        // Un punto de control sin su copia dejaria la isla vacia: mejor volver al inicio.
+        if ((c[1] == 2 || c[1] == 3) && scratch.slots[i].used)
+        {
+            out.checkpoint_world = c[1];
+            out.checkpoint = saved.slots[i];
+        }
+    }
+    return true;
+}
+} // namespace
 
 int profile_a_minus_count(const SlotProgress &p)
 {
@@ -815,17 +869,19 @@ bool record_tutorial_coin(SaveSlot &slot, SlotProgress &progress)
     return true;
 }
 
-bool title_menu_save_profile(const MenuState &ms, const ProfileProgress &progress)
+namespace
 {
-    uint8_t bytes[profile_bytes] = {};
+// Un guardado v12 completo en `bytes` (profile_bytes, ya en cero).
+void encode_profile(uint8_t *bytes, const MenuState &ms, const SaveSlot *saves, const SlotProgress *levels)
+{
     for (int i = 0; i < 3; ++i)
     {
-        const SaveSlot &slot = ms.slots[i];
+        const SaveSlot &slot = saves[i];
         bytes[i * 4] = slot.used;
         bytes[i * 4 + 1] = slot.is_mugman;
         bytes[i * 4 + 2] = slot.percent;
         bytes[i * 4 + 3] = slot.world;
-        const SlotProgress &level = progress.slots[i];
+        const SlotProgress &level = levels[i];
         if (slot.used && level.root_pack_cleared)
             bytes[progress_offset + i] = static_cast<uint8_t>(1 + level.best_root_pack_grade);
         if (slot.used)
@@ -878,7 +934,7 @@ bool title_menu_save_profile(const MenuState &ms, const ProfileProgress &progres
             v12[4] = level.music_chain <= 7 ? level.music_chain : 0;
         }
     }
-    bytes[12] = profile_version_last;
+    bytes[12] = profile_version_v12;
     bytes[13] = ms.master_vol;
     bytes[14] = ms.music_vol;
     bytes[15] = ms.sfx_vol;
@@ -891,6 +947,43 @@ bool title_menu_save_profile(const MenuState &ms, const ProfileProgress &progres
     bytes[22] = ms.overscan;
     bytes[23] = ms.brightness;
     bytes[24] = ms.color_bleed;
+}
+
+// Anade el modo 1 HP detras del guardado v12. Devuelve los bytes que hay que escribir.
+size_t encode_challenge(uint8_t *bytes, const MenuState &ms, const ProfileProgress &progress)
+{
+    bool any = false;
+    for (int i = 0; i < 3; ++i)
+        any |= ms.slots[i].used && progress.challenge[i].mode != 0;
+    if (!any)
+        return profile_bytes;
+    SlotProgress points[3] = {};
+    SaveSlot saves[3] = {};
+    for (int i = 0; i < 3; ++i)
+    {
+        const ChallengeSlot &c = progress.challenge[i];
+        if (!ms.slots[i].used || c.mode == 0)
+            continue;
+        uint8_t *out = bytes + challenge_offset + i * challenge_per_slot;
+        out[0] = c.mode;
+        out[1] = c.checkpoint_world;
+        put16(out + 2, c.attempts);
+        if (c.checkpoint_world == 0)
+            continue;
+        points[i] = c.checkpoint;
+        saves[i] = {true, ms.slots[i].is_mugman, 0, c.checkpoint_world};
+    }
+    encode_profile(bytes + checkpoint_offset, ms, saves, points);
+    bytes[12] = profile_version_v13;
+    return profile_bytes_v13;
+}
+} // namespace
+
+bool title_menu_save_profile(const MenuState &ms, const ProfileProgress &progress)
+{
+    uint8_t bytes[profile_bytes_v13] = {};
+    encode_profile(bytes, ms, ms.slots, progress.slots);
+    const size_t total = encode_challenge(bytes, ms, progress);
 
 #ifdef _WIN32
     CreateDirectoryA("build", nullptr);
@@ -907,7 +1000,7 @@ bool title_menu_save_profile(const MenuState &ms, const ProfileProgress &progres
         std::perror(temp);
         return false;
     }
-    const bool written = std::fwrite(bytes, 1, sizeof(bytes), file) == sizeof(bytes);
+    const bool written = std::fwrite(bytes, 1, total, file) == total;
     const bool closed = std::fclose(file) == 0;
     if (written && closed)
     {

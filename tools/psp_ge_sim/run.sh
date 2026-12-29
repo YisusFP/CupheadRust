@@ -11,9 +11,10 @@
 # TARDE=1 lista cada hoja que se descomprime en vivo, con su cuadro.
 # LIBRE=bytes: memoria libre al cargar (libre estimado de release_check - 528 KB). LENTA=2: tarjeta al doble de lenta, como a 99 MHz. ESTADOS=1 guarda el GameState de cada muestra. SEMILLA, DIFICULTAD (0 a 2).
 # FRENTE=1 compila la campana (titulo, libro, casa...) en vez de una pelea. Argumentos: carpeta_psp cuadros cada
-# salida [cuadros en los que se pulsa X...]. INICIO=titulo, casa, casa1..casa4, tutorial, mapa, mapa2 y mapa3 (islas 1 a 3; SITIO="x y", y en la 2 y la 3 PASO=mascara de niveles superados) o mausoleo entra directo; CAMINA=1 mueve al jugador. MUGMAN=1. Lista
+# salida [cuadros en los que se pulsa X...]. INICIO=titulo, casa, casa1..casa4, tutorial, viaje2 y viaje3 (la escena de la primera llegada a esas islas), mapa, mapa2 y mapa3 (islas 1 a 3; SITIO="x y", y en la 2 y la 3 PASO=mascara de niveles superados) o mausoleo entra directo; CAMINA=1 mueve al jugador. MUGMAN=1. Lista
 # los cuadros de mas de 18 ms y la hoja que faltaba. LECTURAS=1 lista cada archivo que se lee de golpe. En el mapa: ENTRADA=n
 # (MAP_ENTRY_*) o NPC=n colocan al jugador ahi, TRI=f y CIR=f pulsan triangulo y circulo, CONTRATO=n muestra el del jefe n. BANDERAS=n y MUERTES=n ponen npc_flags y death_count. ABAJO=f y ABAJO2=f bajan en un menu.
+# INICIO=unhp prueba el modo 1 HP: MODO=1 (jefe), 2 (isla) o 3 (partida) e ISLA=1 o 2.
 # Una franja cuenta 0.85 ms, lo medido en una PSP-1000 a 99 MHz. No mide el tiempo del GE.
 set -e
 here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../.." && pwd)
@@ -160,7 +161,7 @@ if [ -n "$FRENTE" ]; then
 echo 'HouseState* casa_estado(){return &room;}' >> campaign.cpp
 for f in snd ge gu_backend; do echo "$f.cpp"; done > lista
 for f in front campaign port_credits island_map island_results pause controls; do echo "$f.cpp $ISLE"; done >> lista
-MODULOS="$MODULOS render_end render_end_blimp title_menu menu_profile intro_cutscene worldmap worldmap2 worldmap_entry worldmap_card shop_scene equip_menu equip_menu_render"
+MODULOS="$MODULOS render_end render_end_blimp title_menu menu_profile challenge_mode intro_cutscene isle_cutscene worldmap worldmap2 worldmap_entry worldmap_card shop_scene equip_menu equip_menu_render"
 else
 for f in host snd ge gu_backend; do echo "$f.cpp"; done > lista
 fi

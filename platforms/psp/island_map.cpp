@@ -119,6 +119,9 @@ int launch(uint8_t e){
     // MapSceneLoader: la casa del dado de la entrada lleva directo a la isla anterior
     else if(e==MAP_ENTRY_DIE_HOUSE_1){if(i.travel(1))i.enter(World);}
     else if(e==MAP_ENTRY_DIE_HOUSE_3){if(i.travel(2))i.enter(World);}
+    // MapDiceGateSceneLoader: a King Dice solo se le cruza la primera vez
+    else if(e==MAP_ENTRY_DIE_HOUSE && profile_isle_started(i.slot(),2)){if(i.travel(2))i.enter(World);}
+    else if(e==MAP_ENTRY_DIE_HOUSE_2 && profile_isle_started(i.slot(),3)){if(i.travel(3))i.enter(World);}
     else if(levels[e]<0)i.enter(World);
     else {
         i.enter(Playing);
@@ -356,7 +359,7 @@ void map_draw(){
     if(note.active)worldmap_draw_contract(r,note,art,&gear);
     else if(npc)worldmap_draw_dialogue(r,s,art,npc,speaker,lines[page],s.world_time,profile_chip_moved(p));
     else if(card)worldmap_draw_difficulty_card(r,art,card,i.difficulty,profile_expert_unlocked(p),
-        card_t,map_entry_coins(p,card));
+        card_t,map_entry_coins(p,card),profile_isle_started(p,2));
     else if(equip.open)equip_menu_render(r,equip,gear,i.save().is_mugman,&p);
     else if(!song.on)worldmap_draw_entry_prompt(r,s,art,profile_unlocked_gates(p));
 }

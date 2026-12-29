@@ -24,17 +24,21 @@ pub mod cigar;
 pub mod court;
 pub mod domino;
 pub mod eightball;
+#[cfg(test)]
+mod ffi;
 pub mod horse;
 mod hub;
 pub mod memory;
 pub mod rabbit;
 pub mod roulette;
 #[cfg(test)]
-mod run;
+pub(crate) mod run;
+mod shapes;
 #[cfg(test)]
 mod trace;
 #[allow(unused_imports)] // los lee el C++ (`ffi_core.h`)
 pub use hub::{Hub, SPACES, Space, level_of};
+use shapes::Shapes;
 
 /// `Level.startBattle_cr` en el tablero: sin `READY? WALLOP!`, espera 1,5 s fijos. Segundos desde que termina el fundido
 /// hasta que el jugador se puede mover (0,4 + 0,25 + 0,25 + `LevelIntroTime` 1 + 1,5).

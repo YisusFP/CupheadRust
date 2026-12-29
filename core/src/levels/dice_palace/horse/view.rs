@@ -18,7 +18,8 @@ pub enum PieceKind {
     Shoe = 3,
     /// `state` = `riders::RUN` o `BACK` (por el fondo: a media escala y volteado); `look` = dibujo (1 o 2).
     Rider = 4,
-    /// `state` = `riders::SIT..LEAP`; `look` = dibujo (1 a 3; 4 el embozado).
+    /// `state` = `riders::SIT..LEAP`; `look` = dibujo (1 a 3; 4 el embozado) y, en los 5 bits altos, su vida modulo 32:
+    /// cambia con cada golpe y el dibujo destella.
     Jockey = 5,
 }
 
@@ -85,7 +86,8 @@ impl HorseView {
             v.push(HorsePiece { x: r.x, y: r.y, t: r.t, kind: PieceKind::Rider, state: st, look: r.horse, lane });
             if r.act != riders::GONE {
                 let kind = PieceKind::Jockey;
-                v.push(HorsePiece { x: r.jx, y: r.jy, t: r.jt, kind, state: r.act, look: r.caddy, lane });
+                let look = r.caddy | (r.hp.max(0.0) as u32 & 31) as u8 * 8;
+                v.push(HorsePiece { x: r.jx, y: r.jy, t: r.jt, kind, state: r.act, look, lane });
             }
         }
         for p in g.gifts.active().iter().filter(|p| p.st != 0) {

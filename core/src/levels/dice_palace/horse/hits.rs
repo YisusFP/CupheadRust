@@ -89,3 +89,22 @@ pub fn try_parry(state: &mut GameState, _: f32) -> bool {
 pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) -> bool {
     game_ref(state).touches_player((px, py, hw, hh))
 }
+
+/// Colliders de este cuadro (`dice_debug_shapes`): lo mismo que miran `aim` y `touches_player`.
+pub(in super::super) fn shapes(state: &GameState, out: &mut Shapes) {
+    let g = game_ref(state);
+    out.plane(&g.rig);
+    for area in (0..ID_END).filter_map(|id| g.target_box(id)) {
+        out.target(area);
+        out.hurt(area);
+    }
+    let gifts = g.gifts.active().iter().filter_map(Gift::area);
+    g.riders.active().iter().filter_map(|r| r.body()).chain(gifts).for_each(|area| out.hurt(area));
+    for p in g.shoes.active().iter().filter(|p| p.kind != 0) {
+        let (x, y) = shoe_center(p);
+        out.hurt_circle(x, y, p.r);
+        if p.kind == SHOE_PINK {
+            out.parry_circle(x, y, p.r);
+        }
+    }
+}

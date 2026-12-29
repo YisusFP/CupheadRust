@@ -1,6 +1,7 @@
 #include "render.h"
 #include "debug_draw.h"
 #include "render_end.h"
+#include "render_palace.h"
 #include <cmath>
 
 float g_cam_x = 0.0f;
@@ -317,6 +318,11 @@ static void draw_world(SDL_Renderer *r, const GameState &state, const Assets &as
         draw_harbour_world(r, state, assets);
         return;
     }
+    if (level_is_palace(state.level_id))
+    {
+        draw_palace_world(r, state, assets);
+        return;
+    }
     // CupheadLevelCamera UpdateModeRelative (Lerp dt*5f en core) + ParallaxLayer exacto de scene_level_veggies
     g_cam_x = state.cam_x + state.shake_x;
     g_cam_y = state.shake_y;
@@ -441,6 +447,7 @@ void render_game(SDL_Renderer *r, const GameState &state, Assets &assets,
     g_cam_zoom = 1.0f;
 
     draw_hud(r, state, assets.hud, displayed_super_meter);
+    if (state.level_id == LEVEL_KING_DICE) draw_dice_rey_top(r, state, assets);
     draw_ui_cards(r, state, assets);
     if (end && end->mode != END_NONE)
         end_screen_draw(r, *end, assets, state);

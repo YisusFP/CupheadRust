@@ -44,6 +44,11 @@ int main(int c,char**a){if(chdir(getenv("CARPETA")))return 1;int n=atoi(a[1]),ca
   island.travel(3);
   if(getenv("SITIO")){float x,y;sscanf(getenv("SITIO"),"%f %f",&x,&y);isle_place(&island.map,x,y);}
   island.enter(World,0);}
+ // INICIO=viaje2 o viaje3: la primera llegada a esa isla, desde la casa del dado.
+ if(ini&&!strncmp(ini,"viaje",5)){
+  auto& p=island.slot();island.save().used=true;p.root_pack_cleared=p.slime_cleared=p.frogs_cleared=p.blimp_cleared=p.flower_cleared=true;p.contracts_mask=31;
+  if(ini[5]=='3'){p.isle2.cleared=p.isle2.contracts=31;island.travel(2);}
+  island.scene=Playing;island.bound_for=ini[5]-48;island.enter(Voyage,0);}
  if(ini&&!strcmp(ini,"mausoleo")){
   static GameState s;game_init_mausoleum(&s,12345);game_set_weapon(&s,1,0);if(getenv("MUGMAN"))gu_character(true);else gu_character(false);
   gu_level(LEVEL_MAUSOLEUM);live_expand_level(LEVEL_MAUSOLEUM);extern int campaign_result(GameState&,unsigned);
@@ -57,6 +62,28 @@ int main(int c,char**a){if(chdir(getenv("CARPETA")))return 1;int n=atoi(a[1]),ca
    if(perf::frame.misses)printf("f%d fallos %u %s\n",f,perf::frame.misses,perf::frame.texture?perf::frame.texture:"");
    if(keep){char p[200];snprintf(p,200,"%s_%05d.ppm",out,f);shot(p);}
    if(s.level_won){printf("fin f%d\n",f);break;}}
+  printf("errores %u\n",cache_errors);return 0;}
+ // INICIO=unhp: Goopy con el modo 1 HP numero MODO (1 a 3) desde la isla ISLA (1 o 2). Muere, sale la tarjeta, se pulsa X y dice que quedo.
+ if(ini&&!strcmp(ini,"unhp")){
+  extern int campaign_result(GameState&,unsigned);extern void campaign_overlay(const GameState&);
+  const int isla=getenv("ISLA")?atoi(getenv("ISLA")):1;auto& sl=island.save();auto& p=island.slot();
+  sl.used=true;challenge_begin(island.challenge(),getenv("MODO")?atoi(getenv("MODO")):1);
+  p.map_flags=MAP_FLAG_KETTLE_INTRO|MAP_FLAG_TUT_DONE;p.coins=5;p.equipped_charm=CHARM_HEALTH_UP_2;
+  record_root_pack_win(sl,p,9,100);record_slime_win(sl,p,9,100);
+  if(isla==2){island.travel(2);record_isle2_win(sl,p,ISLE2_CLOWN,9,100,false,true);p.coins=1;}
+  auto di=[&](const char* que){printf("%s: isla %d, isla1 %d%d, isla2 %x, monedas %u, intentos %u, muertes %u, %u%%, error %d\n",que,int(profile_map_world(p)),p.root_pack_cleared,p.slime_cleared,p.isle2.cleared,p.coins,island.challenge().attempts,p.death_count,sl.percent,island.save_error);};
+  di("antes");island.enter(Playing);
+  static GameState s;game_init_slime(&s,12345);island.entry=2;island.difficulty=1;gu_character(false);campaign_level(s);printf("vida al entrar %d\n",int(s.hp));
+  gu_level(LEVEL_SLIME);live_expand_level(LEVEL_SLIME);
+  int res=PLAY_ON;
+  for(int f=0;f<n&&res==PLAY_ON;++f){InputState in{};if(f==60)s.hp=0;game_update(&s,&in,1.f/60);
+   res=campaign_result(s,f==n-70?PSP_CTRL_CROSS:0);if(f==60)di("al morir");
+   keep=f%cada==0;cost={};recs.clear();perf::frame={};clk+=3000;gu_begin();gu_draw(s);campaign_overlay(s);gu_present(nullptr,nullptr,true);
+   if(keep){char q[200];snprintf(q,200,"%s_%05d.ppm",out,f);shot(q);}}
+  printf("X da %s\n",res==RETRY?"reintentar":res==EXIT_MAP?"mapa":"otra cosa");
+  if(res==EXIT_MAP){campaign_return(false);for(int f=0;f<90;++f){keep=f==89;cost={};recs.clear();clk+=3000;campaign_step({},0);if(keep){char q[200];snprintf(q,200,"%s_mapa.ppm",out);shot(q);}}}
+  MenuState m2{};static ProfileProgress leido;const bool ok=read_profile_file(m2,leido,"isla1.dat")==ProfileRead::Complete;
+  printf("archivo %s: modo %d, punto de control %d, intentos %u\n",ok?"bien":"MAL",leido.challenge[0].mode,leido.challenge[0].checkpoint_world,leido.challenge[0].attempts);
   printf("errores %u\n",cache_errors);return 0;}
  if(getenv("NPC")){bool ok=false;for(float x=-60;x<60&&!ok;x+=.25f)for(float y=-40;y<40&&!ok;y+=.25f){isle_place(&island.map,x,y);ok=map_npc_at(&island.map,profile_unlocked_gates(island.slot()))==atoi(getenv("NPC"));}printf("npc %d\n",ok);}
  if(getenv("CONTRATO")){island.pending=atoi(getenv("CONTRATO"));island.enter(World,0);puts("contrato");}

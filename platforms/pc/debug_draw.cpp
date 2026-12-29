@@ -52,7 +52,7 @@ static void draw_rotated_box(SDL_Renderer *r, float cx, float cy, float hw, floa
 // 4 circulo de parry (magenta), 5 plataforma (azul, Flower y Ranas: `platforms`; con b > 0 es caja de alto b
 // bajo la cara superior y) o circulo sin dano ni
 // receptor (gris), 6 caja girada que dana, 7 avion del jugador (verde), 8 caja / 9 circulo de proyectil
-// del jugador (cian), 10 caja de parry (magenta) y 11 caja que frena balas sin recibir dano (gris).
+// del jugador (cian), 10 caja de parry (magenta) y 11 caja / 12 circulo que frena balas sin recibir dano (gris).
 // Un collider que recibe y dana llega dos veces (amarillo y luego rojo encima).
 static void draw_core_shapes(SDL_Renderer *r, const float (*sh)[6], uint32_t n, bool platforms)
 {
@@ -65,7 +65,7 @@ static void draw_core_shapes(SDL_Renderer *r, const float (*sh)[6], uint32_t n, 
             cr = 255, cg = 255, cb = 0; // jefe: amarillo
         else if (k == 4 || k == 10)
             cr = 255, cg = 80, cb = 220; // parry: magenta
-        else if (k == 11)
+        else if (k == 11 || k == 12)
             cr = 160, cg = 160, cb = 160; // detiene balas sin recibir dano: gris
         else if (k == 5 && platforms)
             cr = 80, cg = 120, cb = 255; // plataforma: azul
@@ -75,12 +75,12 @@ static void draw_core_shapes(SDL_Renderer *r, const float (*sh)[6], uint32_t n, 
             cr = 80, cg = 255, cb = 80; // avion jugador: verde
         else if (k == 8 || k == 9)
             cr = 80, cg = 230, cb = 255; // proyectiles / super jugador: cian
-        if (k == 0 || k == 3 || k == 4 || k == 9 || (k == 5 && !platforms))
+        if (k == 0 || k == 3 || k == 4 || k == 9 || k == 12 || (k == 5 && !platforms))
         {
             const int px = to_screen_x(x);
             draw_circle(r, px, to_screen_y(y), (float)(to_screen_x(x + a) - px), cr, cg, cb);
         }
-        else if (k == 6 || (k == 1 && sh[i][5] != 0.0f))
+        else if (k == 6 || ((k == 1 || k == 11) && sh[i][5] != 0.0f))
             draw_rotated_box(r, x, y, a, b, std::cos(sh[i][5]), std::sin(sh[i][5]), cr, cg, cb);
         else if (k == 5 && b > 0.0f)
         {
@@ -116,6 +116,14 @@ void draw_debug_overlay(SDL_Renderer *r, const GameState &state)
             draw_rect(r, left, 12, (int)(w * (state.enemy.hp / state.enemy.max_hp)), 5, 80, 220, 80);
         }
         return;
+    }
+
+    if (level_is_palace(state.level_id))
+    {
+        float sh[DICE_MAX_SHAPES][6];
+        draw_core_shapes(r, sh, dice_debug_shapes(&state, sh, DICE_MAX_SHAPES), true);
+        if (level_is_palace_plane(state.level_id))
+            return; // el avion ya va entre las formas
     }
 
     if (state.level_id == LEVEL_CUSTOM && draw_custom_boxes(r, state))

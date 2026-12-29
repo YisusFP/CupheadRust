@@ -115,6 +115,23 @@ fn bullets_stop_at_the_arm_and_only_hurt_during_the_fight() {
     assert!(circle_hits(&mut s, -364.5, -198.0, PEASHOT_RADIUS) && vulnerable(&s) && !target_damageable(&s));
 }
 
+/// `EndBoardGame`: `CleanUpRetry` vacia la cuenta, pero nadie vuelve a tocar las casillas de la escena; el dado se destruye.
+#[test]
+fn the_board_keeps_its_spaces_during_the_fight() {
+    let mut s = start(DIFF_NORMAL, 3);
+    let mut g = *game(&mut s);
+    (g.hub.safe, g.cleared, g.hub.hearts) = (0b1000_0101, 0b1000_0101, [1, -1, 9]);
+    *game(&mut s) = g;
+    let before = CourtView::of(&s);
+    assert_eq!((before.safe, before.hearts), (0b1000_0101, 1 << 1 | 1 << 9));
+    g.start_battle(&mut s);
+    *game(&mut s) = g;
+    let v = CourtView::of(&s);
+    assert!(v.battle);
+    assert_eq!((v.safe, v.hearts, v.die), (before.safe, before.hearts, die::HIDDEN));
+    assert_eq!(hub(&s).safe, 0, "lo guardado si empieza de cero");
+}
+
 /// El parry a una carta da un cuarto de carta y no la rompe; el del dado no da nada.
 #[test]
 fn parries_pay_like_in_steam() {
@@ -183,6 +200,26 @@ fn a_whole_visit_ends_in_a_knockout() {
     }
 }
 
+/// Al caer en un minijefe la casilla ya cuenta como ganada, pero su numero se ve hasta que se vuelve al tablero.
+#[test]
+fn a_square_is_drawn_cleared_only_on_the_next_visit() {
+    let mut s = start(DIFF_NORMAL, 5);
+    game(&mut s).hub.hearts = [-1; 3];
+    while s.level_id == LEVEL_KING_DICE && game_ref(&s).board.next == 0 {
+        update(&mut s, DT);
+        let g = game(&mut s);
+        if g.die.on && g.die.face() == 2 {
+            g.die.parry();
+        }
+        assert_eq!(CourtView::of(&s).safe, 0, "{:?}", game_ref(&s).board.step);
+    }
+    let hub = hub(&s);
+    assert_ne!(hub.safe, 0);
+    crate::game_init_dice(&mut *s, LEVEL_KING_DICE, 5);
+    crate::dice_hub_enter(&mut *s, &hub);
+    assert_eq!(CourtView::of(&s).safe, hub.safe);
+}
+
 /// Volver a empezar: la casilla 13 regresa la ficha a la salida y ya no vuelve a hacerlo.
 #[test]
 fn start_over_sends_the_marker_back_once() {
@@ -204,5 +241,6 @@ fn start_over_sends_the_marker_back_once() {
     let g = game_ref(&s);
     assert_eq!((lowest, g.hub.moved, g.hub.space(12)), (0, 0, Space::Free));
     assert_eq!(g.cues[Cue::StartOver as usize], 1);
+    assert_eq!(CourtView::of(&s).safe, 1 << 12, "esta si cambia en el acto");
     assert_eq!(g.cues[Cue::Counter as usize], 14, "una casilla y trece de vuelta");
 }

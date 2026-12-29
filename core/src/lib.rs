@@ -15,9 +15,14 @@ pub mod menu;
 mod overworld;
 mod plane;
 mod player;
+#[cfg(any(not(target_os = "psp"), feature = "psp_randomizer"))]
+pub mod randomizer;
 mod rig;
 mod rng;
+pub mod rush;
 pub mod shop;
+#[cfg(any(not(target_os = "psp"), feature = "psp_speedrun"))]
+pub mod speedrun;
 mod types;
 mod update;
 mod vfx;

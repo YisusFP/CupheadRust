@@ -1,5 +1,6 @@
 // Fin de nivel: victoria, resultados, equipo tras morir y guardado.
 #include "app.h"
+#include "palace.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -7,6 +8,8 @@
 // Victoria, pantalla de resultados, equipo desde la tarjeta de muerte, guardado del progreso y salidas.
 LoopStep step_results(App &app)
 {
+    if (palace_skips_results(app))
+        return LOOP_NEXT;
     if (!app.end.result_ready && app.state.level_won)
     {
         app.end.is_mugman = (app.active_save >= 0 && app.active_save < 3) ? app.menu_state.slots[app.active_save].is_mugman : false;

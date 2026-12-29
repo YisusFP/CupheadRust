@@ -99,6 +99,11 @@ fn game_ref(state: &GameState) -> &SallyState {
     unsafe { &*state.level_data.as_ptr().cast::<SallyState>() }
 }
 
+/// Vida con la que entra el jugador: con menos de 3 (boss rush, 1 HP) el novio celebraria un golpe que no hubo.
+pub fn set_start_health(state: &mut GameState, hp: i32) {
+    game(state).last_hp = hp;
+}
+
 impl SallyState {
     fn new(difficulty: u8, rng: &mut u32) -> Self {
         let difficulty = difficulty.min(DIFF_HARD);

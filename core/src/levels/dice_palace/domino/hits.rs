@@ -100,3 +100,24 @@ pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) ->
     let g = game_ref(state);
     !g.life.dead && g.touches_player(px, py, hw, hh)
 }
+
+/// Colliders de este cuadro (`dice_debug_shapes`): lo mismo que miran `aim` y `touches_player`.
+pub(in super::super) fn shapes(state: &GameState, out: &mut Shapes) {
+    let g = game_ref(state);
+    out.ground(FLOOR);
+    if g.life.dead {
+        return;
+    }
+    g.floor.shapes(out);
+    let birds = g.birds.active().iter().filter(|b| b.alive()).map(Bird::area);
+    for area in birds.chain([g.pair.area()]) {
+        out.target(area);
+        out.hurt(area);
+    }
+    for b in g.balls.active().iter().filter(|b| b.look != 0) {
+        out.hurt_circle(b.x, b.y, ball::R);
+        if b.look == ball::PINK {
+            out.parry_circle(b.x, b.y, ball::R);
+        }
+    }
+}

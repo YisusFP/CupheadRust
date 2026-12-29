@@ -28,6 +28,8 @@ pub struct BoozePiece {
     pub y: f32,
     /// Segundos en el clip.
     pub t: f32,
+    /// Vida que le queda (bebidas y aceitunas): el dibujo saca de aqui el destello de las aceitunas.
+    pub hp: f32,
     pub kind: PieceKind,
     pub state: u8,
     pub pink: bool,
@@ -50,8 +52,8 @@ pub struct BoozeView {
     pub pieces: [BoozePiece; MAX_PIECES],
 }
 
-const _: () = assert!(core::mem::size_of::<BoozePiece>() == 16);
-const _: () = assert!(core::mem::size_of::<BoozeView>() == 28 + 16 * MAX_PIECES);
+const _: () = assert!(core::mem::size_of::<BoozePiece>() == 20);
+const _: () = assert!(core::mem::size_of::<BoozeView>() == 28 + 20 * MAX_PIECES);
 
 impl BoozeView {
     fn push(&mut self, piece: BoozePiece) {
@@ -76,12 +78,13 @@ impl BoozeView {
         let at = [(536.0, 119.0), (219.0, 9.0), TUMBLER_AT];
         for (i, d) in g.drinks.iter().enumerate() {
             let lit = g.struck as usize == i && state.enemy.hit_flash > 0.083 && !d.dead;
-            let base =
-                BoozePiece { x: at[i].0, y: at[i].1, t: d.t, kind: kinds[i], state: d.clip, ..Default::default() };
+            let ((x, y), t, hp) = (at[i], d.t, d.hp);
+            let base = BoozePiece { x, y, t, hp, kind: kinds[i], state: d.clip, ..Default::default() };
             v.push(BoozePiece { lit, ..base });
         }
         for o in g.olives.iter().filter(|o| o.active) {
-            v.push(BoozePiece { x: o.x, y: o.y, t: o.t, kind: PieceKind::Olive, state: o.clip, ..Default::default() });
+            let (hp, kind) = (o.hp, PieceKind::Olive);
+            v.push(BoozePiece { x: o.x, y: o.y, t: o.t, hp, kind, state: o.clip, ..Default::default() });
         }
         for s in g.sprays.active().iter().filter(|s| s.on) {
             let t = s.tick as f32 / 60.0;

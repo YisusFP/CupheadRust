@@ -193,6 +193,7 @@ impl CourtState {
             Space::StartOver => {
                 self.cue(Cue::StartOver);
                 self.hub.safe |= 1 << i;
+                self.cleared = self.hub.safe;
                 (self.board.step, self.board.left, self.board.to) = (Step::Rewind, REWIND_HOP, self.board.from - 1);
             }
             _ => {

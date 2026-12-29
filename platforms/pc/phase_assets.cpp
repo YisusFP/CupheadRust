@@ -75,6 +75,12 @@ void blimp_assets_initial(SDL_Renderer *r, Assets &as)
     qoi_load_group_sync(g_ps, r, g_blimp, 1);
 }
 
+void blimp_assets_plane(SDL_Renderer *r, Assets &as)
+{
+    blimp_assets_reset(as);
+    qoi_load_group_sync(g_ps, r, g_blimp, 0);
+}
+
 // El plano del tutorial de avion se ve de uno en uno, tambien mientras se desenrolla.
 void shmup_tutorial_paper_step(SDL_Renderer *r, Assets &as, const GameState &state)
 {
@@ -213,7 +219,7 @@ namespace
 // ciclo de 12 s, asi que lleva el mismo reloj que BackgroundShade: 0.667 s mas que el del nivel.
 int dunes_frame(const GameState *s, int ahead)
 {
-    const float now = .667f + (s ? s->world_time + std::max(0.f, s->win_timer - WIN_KO_LEN) : 0);
+    const float now = .667f + (s ? s->world_time : 0);
     const int n = std::max(1, jpeg_loop_frames());
     return n - 1 - (int(now * 24) + ahead) % n;
 }

@@ -14,17 +14,15 @@ constexpr float OVERLAP = 1.f;
 constexpr float SPILL = 1.04f;
 #endif
 
-float level_clock(const GameState &s) { return s.world_time + std::max(0.f, s.win_timer - WIN_KO_LEN); }
-
 // Entre dos cuadros de la simulacion: lo que se mueve se dibuja donde toca a esta altura del cuadro.
 float smooth(PirateView &v, const GameState &s)
 {
-    const float now = level_clock(s);
+    const float now = s.world_time;
     PirateView was;
     if (!g_prev_game_state || g_render_alpha >= .999f || g_prev_game_state->level_id != s.level_id ||
         !pirate_view(g_prev_game_state, &was))
         return now;
-    const float before = level_clock(*g_prev_game_state);
+    const float before = g_prev_game_state->world_time;
     if (now <= before || now - before > .05f) return now;
     const float k = g_render_alpha;
     // un salto grande es otra cosa (un hueco que se vuelve a usar): no se mezcla

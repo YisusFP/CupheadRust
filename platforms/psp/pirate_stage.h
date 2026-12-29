@@ -78,7 +78,7 @@ struct PirateStage {
         store(v,false,false,true);
         Sheets first;
         first.clips(scenery(),pirate_bg::CloudA,pirate_bg::SailFast);
-        waves(first,state?clock(*state):0,16);
+        waves(first,state?state->world_time:0,16);
         first+=pirate_sets::captain;
         first+=pirate_sets::laugh;
         first.frames(actors(),pirate_art::Barrel,0,1<<15);
@@ -95,9 +95,6 @@ struct PirateStage {
         const int at=int(now*c.fps);
         for(int clip:{int(pirate_bg::WaterD),int(pirate_bg::WaterB),int(pirate_bg::WaterA)})s.frames(scenery(),clip,at,n);
     }
-
-    // El reloj del dibujo (render_pirate.cpp): sigue despues del K.O.
-    static float clock(const GameState& s){return s.world_time+(s.win_timer>WIN_KO_LEN?s.win_timer-WIN_KO_LEN:0);}
 
     // Que hojas tener comprimidas en RAM: lo de ahora, lo que sigue y, mientras quepa, lo de despues.
     void store(const PirateView& v,bool last,bool lost,bool wait){ // `last`: en Simple, al pirata le queda poco
@@ -157,10 +154,10 @@ struct PirateStage {
         }
         if(!spare)return;
         const int now=int(v.pirate_clip|v.barrel_stage<<4|v.boat_stage<<7|v.shark_stage<<11|v.squid_stage<<13|(v.coming<<16))
-            +(int(clock(state)*6)<<19);
+            +(int(state.world_time*6)<<19);
         if(now!=key){
             key=now;next=0;soon.count=0;
-            plan(v,clock(state),state.intro_state!=INTRO_STATE_FIGHT);
+            plan(v,state.world_time,state.intro_state!=INTRO_STATE_FIGHT);
         }
         for(;next<soon.count;++next){
             Sprite page{};

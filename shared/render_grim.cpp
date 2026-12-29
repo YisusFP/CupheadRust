@@ -164,18 +164,15 @@ private:
     }
 };
 
-// Tras el K.O. el reloj del nivel ya no avanza, pero al acabar la tarjeta todo sigue moviendose.
-float level_clock(const GameState &s) { return s.world_time + std::max(0.f, s.win_timer - WIN_KO_LEN); }
-
 // Entre dos cuadros de la simulacion: lo que se mueve se dibuja donde toca a esta altura del cuadro. Devuelve el reloj.
 float smooth(GrimView &v, const GameState &s)
 {
-    const float now = level_clock(s);
+    const float now = s.world_time;
     GrimView was;
     if (!g_prev_game_state || g_render_alpha >= .999f || g_prev_game_state->level_id != s.level_id ||
         !grim_view(g_prev_game_state, &was))
         return now;
-    const float before = level_clock(*g_prev_game_state);
+    const float before = g_prev_game_state->world_time;
     if (now <= before || now - before > .05f) return now;
     const float k = g_render_alpha, behind = (1 - k) / 60;
     const auto mix = [k](float &now, float before) { now = render_lerp_pos(before, now, k); };

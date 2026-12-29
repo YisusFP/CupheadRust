@@ -92,3 +92,25 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
 pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) -> bool {
     game_ref(state).touches_player(px, py, hw, hh)
 }
+
+/// Colliders de este cuadro (`dice_debug_shapes`): lo mismo que miran `aim` y `touches_player`.
+pub(in super::super) fn shapes(state: &GameState, out: &mut Shapes) {
+    let g = game_ref(state);
+    out.ground(FLOOR);
+    if g.die.on {
+        out.parry((g.die.x, g.die.y, die::HALF.0, die::HALF.1));
+    }
+    if g.battle && !g.life.dead {
+        out.target(BODY);
+        if let Some((x, y, hw, hh, a)) = g.king.arm() {
+            out.wall_tilted((x, y, hw, hh), a);
+            out.hurt_tilted((x, y, hw, hh), a);
+        }
+    }
+    for c in g.cards.active().iter().filter(|c| c.kind != 0) {
+        out.hurt(c.area());
+        if c.pink() {
+            out.parry(c.area());
+        }
+    }
+}

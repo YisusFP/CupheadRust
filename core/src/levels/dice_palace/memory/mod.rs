@@ -24,6 +24,7 @@ mod view;
 mod volley;
 use board::{Board, Order};
 use notes::{N_NOTES, Note};
+pub(super) use plane::shapes;
 pub use plane::{
     begin_frame, combat, end_frame, step_plane, step_super_paused, super_paused, sync_shrink_prev, update_bullets,
 };

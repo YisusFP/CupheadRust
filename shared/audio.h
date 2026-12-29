@@ -55,6 +55,9 @@ SoundClip load_wav(const char *path);
 void free_wav(SoundClip *clip);
 void music_open_stream(AudioEngine *eng, const char *path, float vol = 0.45f);
 void music_open_stream_playlist(AudioEngine *eng, const char *first_path, const char *loop_path, float vol = 0.45f);
+// AudioManagerComponent.play_track_cr: `count` pistas en rueda, empezando por `first`. `paths` tiene que seguir vivo.
+void music_open_stream_rotation(AudioEngine *eng, const char *const *paths, int count, int first, float vol = 0.45f);
+int music_rotation_track(); // la pista de la rueda que suena ahora (0 sin rueda)
 void music_set_pitch(AudioEngine *eng, float pitch);
 void music_ramp_pitch(AudioEngine *eng, float target_pitch, float duration_sec);
 void music_update_ramp(AudioEngine *eng, float dt);

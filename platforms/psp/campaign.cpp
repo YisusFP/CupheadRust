@@ -5,6 +5,7 @@
 #include "map_perf.h"
 #include "loading.h"
 #include "isle_stream.h"
+#include ".isle/isle_cutscene.h"
 #include "boot_log.h"
 #include <algorithm>
 #include <cerrno>
@@ -18,6 +19,8 @@ FrontStream stream;
 Film film;
 IntroCutsceneAssets book;
 IntroCutsceneState intro;
+IsleCutsceneAssets voyage;
+IsleCutsceneState trip;
 HouseAssets house;
 HouseState room;
 TutorialAssets tutorial;
@@ -89,6 +92,7 @@ void release() {
     switch(i.scene) {
     case Title: title_menu_free_assets(title); title={}; break;
     case Book: intro_cutscene_free_assets(book); book={}; break;
+    case Voyage: isle_cutscene_free(voyage); break;
     case House: room_sounds(false); house_free_assets(house); house={}; break;
     case Tutorial: room_sounds(false); tutorial_free_assets(tutorial); tutorial={}; break;
     case Shop: case World: map_free(); break;
@@ -274,20 +278,35 @@ void Island::place(){
 bool Island::travel(uint8_t world, bool keep_pos){
     const SaveSlot prev_save=save();
     const SlotProgress prev_slot=slot();
+    const ChallengeSlot prev_challenge=challenge();
     const MapState prev_map=map;
     const MapObstacleAnimState prev_obs=obs;
     if(keep_pos)profile_set_map_position(slot(),map.x,map.y);
     profile_travel(save(),slot(),world,keep_pos);
+    challenge_reach_isle(challenge(),slot()); // antes de place y remember: guarda la entrada, no el sitio
     place();
     remember();
     if(save_error){
         save()=prev_save;
         slot()=prev_slot;
+        challenge()=prev_challenge;
         map=prev_map;
         obs=prev_obs;
         return false;
     }
     return true;
+}
+
+ChallengeDeath Island::fall(uint8_t level){
+    const auto result=challenge_apply_death(challenge(),save(),slot(),level);
+    if(result==ChallengeDeath::Retry)return result;
+#ifdef CUPHEAD_PSP_DEV
+    if(result==ChallengeDeath::BackToStart)slot().coins=255; // como en una partida nueva de esta edicion
+#endif
+    pending=bound_for=0;
+    profile_sync_filters(menu,progress);
+    place();
+    return result;
 }
 
 // Partidas anteriores no traen el bit 7: cualquier avance indica que la tetera ya dio la pocion.
@@ -327,6 +346,7 @@ void Island::enter(Scene next,int spawn) {
     const bool mug=save().is_mugman;
     game_log_scene(int(next),mug);
     if(next==House || next==Tutorial || next==World)gu_character(mug); // En las peleas lo elige campaign_enter.
+    if(next!=Voyage)bound_for=0;
     switch(next){
     case Title:
         menu_init(&menu,spawn!=0);
@@ -359,6 +379,21 @@ void Island::enter(Scene next,int spawn) {
         intro_cutscene_init(intro,seed);
         play("intro_cutscene",.24f);
         break;
+    case Voyage:
+        isle_cutscene_init(trip);
+        if(!isle_cutscene_load(&r,voyage,bound_for)){
+            boot_log("escena de la isla: falta assets/isle_cut_w*.bin, se viaja sin ella");
+            trip.done=true;
+            break;
+        }
+        if(menu.language)warm_title_font(r,voyage.fonts.tex[BMF_HENRIETTE],"henriette");
+        for(int shot=0;shot<2 && shot<voyage.shot_count;++shot){
+            uint8_t need[ISLE_CUT_PAGES];
+            const int n=isle_cutscene_shot_pages(voyage,shot,need);
+            for(int k=0;k<n;++k)warm_page(voyage.pages[need[k]]);
+        }
+        play(bound_for==3?"dicegate_empty":"tutorial",.20f); // MUS_DiceGate_Empty y MUS_Tutorial
+        break;
     case House:
         house_load_assets(&r,house,mug);
         mug_warm(false,false,false);
@@ -388,7 +423,7 @@ void Island::enter(Scene next,int spawn) {
         break;
     case Playing: break;
     }
-    irisLeft=!same_map && (next==House || next==Tutorial || next==World)?irisFrames:0;
+    irisLeft=!same_map && (next==House || next==Tutorial || next==World || next==Voyage)?irisFrames:0;
     if(next==World)perf::map_enter(enterStart);
 }
 
@@ -425,6 +460,45 @@ void apply_menu_volume(){
         i.audio->sfx_gain=sfx;
         audio_unlock(i.audio);
     }
+}
+
+// SceneLoader.Transition.Fade al salir de la escena (0,4 s, como en PC).
+static void fade_close(){
+    auto&i=island;
+    irisLeft=0;
+    for(int f=1;f<=24;++f){
+        music_refill(i.audio);
+        gu_begin();
+        campaign_draw_scene();
+        SDL_SetRenderDrawBlendMode(&i.r,SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(&i.r,0,0,0,Uint8(255*f/24));
+        SDL_RenderFillRectF(&i.r,nullptr);
+        gu_present(nullptr,nullptr);
+    }
+}
+
+// Las hojas del plano que se ve y las de los siguientes, en el orden en que salen y una lectura a la vez. queue_page renueva
+// las que ya estan: asi la cache suelta las de los planos pasados. No mas de 26, que caben siempre junto a la letra.
+static void voyage_stream(){
+    static uint8_t list[26];
+    static int count=0,shot=-1;
+    if(!voyage.file){shot=-1;return;}
+    if(shot!=trip.shot){
+        shot=trip.shot;
+        count=0;
+        uint64_t seen=0;
+        for(int s=shot;s<voyage.shot_count;++s){
+            uint8_t need[ISLE_CUT_PAGES];
+            const int n=isle_cutscene_shot_pages(voyage,s,need);
+            for(int k=0;k<n && count<int(sizeof list);++k){
+                if(seen>>need[k]&1)continue;
+                seen|=uint64_t(1)<<need[k];
+                list[count++]=need[k];
+            }
+        }
+    }
+    if(!poll_page())return;
+    for(int k=0;k<count;++k)if(queue_page(voyage.pages[list[k]],true))return;
 }
 
 // title_menu_render_bg (MENU_SCREEN_SPLASH) con los cuadros del rollo. Mismos tiempos.
@@ -466,6 +540,7 @@ void campaign_draw_scene(){
     case House:house_render(&i.r,room,house,nullptr,false,false);break;
     case Tutorial:tutorial_render(&i.r,lesson,tutorial,nullptr,false,false);break;
     case World:case Shop:map_draw();break;
+    case Voyage:isle_cutscene_render(&i.r,trip,voyage);break;
     default:break;
     }
 }
@@ -483,6 +558,7 @@ static int title_step(const MenuInput& mi,unsigned edge){
     const int n=m.slot_cursor;
     const auto old=m.slots[n];
     const auto prev=i.progress.slots[n];
+    const auto prev_challenge=i.progress.challenge[n];
     const uint8_t old_master=m.master_vol, old_music=m.music_vol, old_sfx=m.sfx_vol, old_lang=m.language;
     trace_first("menu input");
     port_title_input(mi,edge);
@@ -494,7 +570,8 @@ static int title_step(const MenuInput& mi,unsigned edge){
     if(m.action==MENU_ACT_QUIT) return FRONT_QUIT;
     if(m.action==MENU_ACT_SAVE_SLOTS){
         i.progress.slots[n]={};
-        if(!i.store()){m.slots[n]=old; i.progress.slots[n]=prev;}
+        challenge_begin(i.progress.challenge[n],CHALLENGE_OFF);
+        if(!i.store()){m.slots[n]=old; i.progress.slots[n]=prev; i.progress.challenge[n]=prev_challenge;}
         else profile_sync_filters(m,i.progress);
     }
     if(m.action==MENU_ACT_APPLY_OPTIONS && !i.store()){
@@ -507,13 +584,16 @@ static int title_step(const MenuInput& mi,unsigned edge){
         i.active=m.active_slot;
         if(i.active>=3) {i.active=prev_active;return FRONT_WAIT;}
         bool fresh=m.action==MENU_ACT_START_NEW_GAME;
-        if(fresh) i.slot()={};
+        if(fresh){
+            i.slot()={};
+            challenge_begin(i.challenge(),i.new_mode);
+        }
 #ifdef CUPHEAD_PSP_DEV
         // PSP test/dev edition. Refill on profile selection only, never on shop entry.
         i.slot().coins=255;
 #endif
         if(!i.store()){
-            m.slots[n]=old;i.progress.slots[n]=prev;i.active=prev_active;
+            m.slots[n]=old;i.progress.slots[n]=prev;i.progress.challenge[n]=prev_challenge;i.active=prev_active;
             m.pselect_phase=PSEL_ACTIVE;m.pselect_timer=0;
             return FRONT_WAIT;
         }
@@ -541,6 +621,16 @@ int campaign_step(const InputState& pad,unsigned edge){
     case Book:
         if(intro_cutscene_update(intro,a,i.clips,book,mi.any_key,edge&PSP_CTRL_START,step))
             i.enter(House);
+        break;
+    case Voyage:
+        for(int n=scene_steps(),k=0;k<n;++k){
+            if(!isle_cutscene_update(trip,a,i.clips,voyage,!k && mi.any_key,!k && (edge&PSP_CTRL_START),step))continue;
+            const uint8_t to=i.bound_for;
+            fade_close();
+            i.travel(to); // si no se pudo guardar, se queda en su isla y el aviso sale en el mapa
+            i.enter(World);
+            break;
+        }
         break;
     case House:
         // Las puertas usan el salto asignado. X fisico solo avanza el dialogo.
@@ -592,6 +682,7 @@ int campaign_step(const InputState& pad,unsigned edge){
     {perf::Timer timer(perf::frame.music);music_refill(&a);}
     if(i.scene==Title) title_menu_sync_stage(&i.r,title,i.menu.screen);
     stream.next(i.scene,i.r,title,i.menu,book,film);
+    if(i.scene==Voyage)voyage_stream();
     trace_first("stage loaded");
     gu_begin();
     campaign_draw_scene();
@@ -616,7 +707,7 @@ int campaign_step(const InputState& pad,unsigned edge){
 void campaign_return(bool title_screen){
     auto&i=island;
     if(title_screen || i.quick) i.enter(Title,1);
-    else i.enter(World);
+    else i.enter(i.bound_for?Voyage:World);
 }
 void campaign_stop(){
     if(island.scene==World || island.scene==Shop) island.remember();

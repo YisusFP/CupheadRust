@@ -112,3 +112,27 @@ pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) ->
     let g = game_ref(state);
     !g.life.dead && g.touches_player(px, py, hw, hh)
 }
+
+/// Colliders de este cuadro (`dice_debug_shapes`): lo mismo que miran `aim` y `touches_player`.
+pub(in super::super) fn shapes(state: &GameState, out: &mut Shapes) {
+    let g = game_ref(state);
+    for (x, top, half) in TRAYS {
+        out.platform(x, top, half, 0.0);
+    }
+    if g.life.dead {
+        return;
+    }
+    if let Some(area) = g.smoker.solid(Smoker::body) {
+        out.target(area);
+        out.hurt(area);
+    }
+    for area in g.smoker.solid(Smoker::head).into_iter().chain([TRAY]) {
+        out.wall(area);
+        out.hurt(area);
+    }
+    g.ghosts.active().iter().filter(|o| o.on).for_each(|o| out.hurt(o.area()));
+    for s in g.spits.active().iter().filter(|s| s.on) {
+        let (x, y) = s.center();
+        out.hurt_circle(x, y, smoke::SPIT_R);
+    }
+}

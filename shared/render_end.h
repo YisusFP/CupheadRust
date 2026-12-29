@@ -52,6 +52,11 @@ struct EndScreenState
     float star_anim_t[3];
     float blink_t;
     bool vo_played;
+    // El palacio del Rey Dado suma los niveles anteriores; en los demas queda en cero (goal 0 = el del nivel)
+    float prior_time;
+    int prior_parries;
+    int prior_supers;
+    float goal_time;
 };
 
 void end_screen_reset(EndScreenState &end);

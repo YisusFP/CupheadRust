@@ -105,6 +105,14 @@ impl Floor {
         let (dx, dy, w, h) = SPIKES;
         wall || self.groups().any(|(.., at)| box_box(at + dx, SPIKES_Y + dy, w, h, x, y, hw, hh))
     }
+
+    /// Los colliders de `hurts` que estan a la vista. La pared, de su cara hacia la izquierda.
+    pub(super) fn shapes(&self, out: &mut Shapes) {
+        const DEEP: f32 = 200.0;
+        out.hurt((self.wall - DEEP, WALL.0, DEEP, WALL.2));
+        let (dx, dy, w, h) = SPIKES;
+        self.groups().filter(|(.., at)| at.abs() < 900.0).for_each(|(.., at)| out.hurt((at + dx, SPIKES_Y + dy, w, h)));
+    }
 }
 
 /// `platforms_before_player`: la fuerza `Ground` de `AddForces`, justo antes del motor. Va aqui, y no despues como en

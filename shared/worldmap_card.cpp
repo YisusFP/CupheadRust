@@ -189,7 +189,7 @@ static void draw_platforming_card(SDL_Renderer *r, const WorldMapAssets &assets,
 }
 
 void worldmap_draw_difficulty_card(SDL_Renderer *r, const WorldMapAssets &assets, uint8_t entry,
-                                   uint8_t difficulty, bool expert_unlocked, float t, uint8_t coins)
+                                   uint8_t difficulty, bool expert_unlocked, float t, uint8_t coins, bool isle2_started)
 {
     const float k = std::min(1.0f, t / 0.2f);
     const Uint8 a = (Uint8)(k * 255.0f);
@@ -210,10 +210,11 @@ void worldmap_draw_difficulty_card(SDL_Renderer *r, const WorldMapAssets &assets
         // BasicStartGUI (Map_UI.prefab): title_card_background_general_area (540x300) + CupheadMemphis-Medium + equip_checklist_selector
         card_blit(r, assets.card_bg_general, cx, cy, 1.0f, a);
 
+        // MapDiceGateSceneLoader.Activate: a la isla 3 pone siempre el nombre de la isla, porque mira si se empezo la 2.
         const char *title = map_entry_is_shop(entry)       ? "PORKRIND'S\nEMPORIUM"
                           : (entry == MAP_ENTRY_DIE_HOUSE_1) ? "INKWELL\nISLE ONE"
-                          : (entry == MAP_ENTRY_DIE_HOUSE_2) ? "DIE HOUSE"
-                          : (entry == MAP_ENTRY_DIE_HOUSE_3) ? "INKWELL\nISLE TWO"
+                          : (entry == MAP_ENTRY_DIE_HOUSE_2) ? "INKWELL\nISLE THREE"
+                          : (entry == MAP_ENTRY_DIE_HOUSE_3 || (entry == MAP_ENTRY_DIE_HOUSE && isle2_started)) ? "INKWELL\nISLE TWO"
                           : (entry == MAP_ENTRY_HELL_GATE) ? "INKWELL\nHELL"
                           : (entry == MAP_ENTRY_MAUSOLEUM_2) ? "MAUSOLEUM II"
                           : (entry == MAP_ENTRY_MAUSOLEUM_3) ? "MAUSOLEUM III"

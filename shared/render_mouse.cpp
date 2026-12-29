@@ -3,9 +3,6 @@
 
 namespace
 {
-// Tras el K.O. el reloj del nivel ya no avanza, pero al acabar la tarjeta todo sigue moviendose.
-float level_clock(const GameState &s) { return s.world_time + std::max(0.f, s.win_timer - WIN_KO_LEN); }
-
 // Entre dos cuadros de la simulacion: lo que se mueve se dibuja donde toca a esta altura del cuadro.
 void smooth(MouseView &v, const GameState &s)
 {
@@ -13,7 +10,7 @@ void smooth(MouseView &v, const GameState &s)
     if (!g_prev_game_state || g_render_alpha >= .999f || g_prev_game_state->level_id != s.level_id ||
         !mouse_view(g_prev_game_state, &was))
         return;
-    const float step = level_clock(s) - level_clock(*g_prev_game_state);
+    const float step = s.world_time - g_prev_game_state->world_time;
     if (step <= 0 || step > .05f) return;
     const float k = g_render_alpha;
     // un salto grande es otra cosa (la lata que se voltea, una casilla que se reutiliza): no se mezcla

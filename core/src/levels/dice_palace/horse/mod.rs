@@ -22,6 +22,7 @@ mod view;
 use areas::Boxed;
 use gifts::{Boss, Gift, MAX_GIFTS, MAX_SHOES};
 pub use hits::{apply_damage, circle_hits, hits_player, target_damageable, try_parry, vulnerable};
+pub(super) use hits::shapes;
 pub use plane::{
     begin_frame, combat, end_frame, step_plane, step_super_paused, super_paused, sync_shrink_prev, update_bullets,
 };

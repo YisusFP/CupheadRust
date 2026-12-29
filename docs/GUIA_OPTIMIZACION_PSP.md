@@ -883,6 +883,14 @@ No usa la memoria volátil ni `SheetStore`: las hojas son archivos sueltos y viv
 - **Tutorial de avión:** 3 hojas propias (`shmup_tut_nat`, antes 9) y la letra, todo tras la carga, más las del avión de Hilda (`blimp_stage.load_tutorial`). El plano ya trae las líneas pintadas: de 2,00 a 1,11 pantallas por cuadro, con 2,76 en la explosión de la Súper [sim]. A cambio, los textos suben de 25 a 218 rectángulos por cuadro.
 - Suena con el banco de Hilda (`fight5.bin`, 1,2 MB de montón); antes no abría ninguno. El plano empieza abierto: desenrollarlo pediría 30 cuadros de pantalla completa. Se mide con `tools/psp_ge_sim/run.sh carpeta_psp 9 900 15 salida` (`BOMBAS=1` lanza la Súper).
 
+### Escena de la primera llegada a las islas 2 y 3
+
+- `Voyage` en `campaign.cpp`, con el dibujo común de `shared/isle_cutscene.cpp`. 25 y 33 hojas a 3/8 exactos (`isle_cut_w2` e `isle_cut_w3`), una paleta por plano.
+- Los recortes salen ya alineados a 8 unidades en la hoja y en la pantalla, y `draw_cell` ajusta al píxel lo que se mueve. Las franjas negras no gastan hoja, y lo que tapan se recorta al empaquetar: el Diablo pasó de 36 hojas a 20.
+- Detrás de la carga entran los dos primeros planos (11 u 8 hojas). `voyage_stream` pide el resto de una en una, en el orden en que salen, con tope de 26 para no desalojar lo que viene.
+- Medido con `INICIO=viaje2` y `viaje3` [sim]: 0 lecturas con la escena a la vista, también pulsando X cada 5 cuadros, con `LENTA=2` y 900 KB libres. Falta la consola.
+- La tabla va en `isle_cut_w*.bin` (20 y 25 KB de montón), no en el EBOOT. El módulo suma 3,8 KB de código.
+
 ## 22. Interfaces: tarjetas, menús y título
 
 Aquí no importan los FPS medios. Importa que **ningún botón congele la pantalla**. Es lo primero que ve el jugador.

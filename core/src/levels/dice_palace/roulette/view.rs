@@ -48,7 +48,8 @@ pub struct RouletteView {
     pub difficulty: u8,
     pub dead: bool,
     pub n_pieces: u8,
-    pub pad: u8,
+    /// El jugador ya cayo: el mezclador del original calla los efectos (`Snapshots.Death`).
+    pub player_down: bool,
     pub pieces: [RoulettePiece; MAX_PIECES],
 }
 
@@ -73,7 +74,7 @@ impl RouletteView {
             difficulty: g.difficulty,
             dead: g.life.dead,
             n_pieces: 0,
-            pad: 0,
+            player_down: state.hp <= 0,
             pieces: [RoulettePiece::default(); MAX_PIECES],
         };
         let w = &g.wheel;

@@ -27,8 +27,10 @@ pub struct ChipsView {
     pub head_t: f32,
     pub hat_t: f32,
     /// Sitio de `MainLayer` y del sombrero.
-    pub body: (f32, f32),
-    pub hat: (f32, f32),
+    pub body_x: f32,
+    pub body_y: f32,
+    pub hat_x: f32,
+    pub hat_y: f32,
     /// `Chip_1` (la cabeza) a `Chip_8`.
     pub chips: [ChipPiece; stack::N],
     /// Contadores de sonido (`Cue`).
@@ -61,8 +63,10 @@ impl ChipsView {
             t: g.clock.t,
             head_t: g.death.head_t,
             hat_t: g.death.hat_t,
-            body: (head.x + BODY_AT.0, head.y + BODY_AT.1),
-            hat: (head.x + death::HAT_AT.0 * side, head.y + death::HAT_AT.1 - g.death.hat_drop),
+            body_x: head.x + BODY_AT.0,
+            body_y: head.y + BODY_AT.1,
+            hat_x: head.x + death::HAT_AT.0 * side,
+            hat_y: head.y + death::HAT_AT.1 - g.death.hat_drop,
             chips: g.stack.chips.map(|c| ChipPiece { x: c.x, y: c.y, turn: c.turn }),
             cues: g.cues,
             clip: g.clock.clip,

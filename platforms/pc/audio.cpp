@@ -16,6 +16,9 @@ struct BgmStreamState
     uint32_t data_bytes = 0;
     uint32_t file_pos = 0;
     char next_path[256] = {};
+    const char *const *rotation = nullptr; // pistas en rueda (music_open_stream_rotation)
+    int rotation_count = 0;
+    std::atomic<int> rotation_track{0};
     int16_t buf[2][BGM_BUF_SAMPLES];
     uint32_t samples[2] = {0, 0};
     std::atomic<bool> ready[2] = {{false}, {false}};
@@ -43,6 +46,12 @@ static uint32_t fill_bgm_half(int idx)
         uint32_t rem = s_bgm.data_bytes - s_bgm.file_pos;
         if (rem == 0)
         {
+            if (s_bgm.rotation_count > 0)
+            {
+                const int next = (s_bgm.rotation_track.load() + 1) % s_bgm.rotation_count;
+                s_bgm.rotation_track.store(next);
+                std::snprintf(s_bgm.next_path, sizeof s_bgm.next_path, "%s", s_bgm.rotation[next]);
+            }
             if (s_bgm.next_path[0] != 0)
             {
                 FILE *nfp = nullptr;
@@ -450,9 +459,13 @@ static bool open_wav_pcm22k(const char *path, FILE **out_fp, uint32_t *out_off, 
     return true;
 }
 
-static void music_open_stream_impl(AudioEngine *eng, const char *path, const char *loop_path, float vol)
+static void music_open_stream_impl(AudioEngine *eng, const char *path, const char *loop_path, float vol,
+                                   const char *const *rotation = nullptr, int rotation_count = 0, int rotation_first = 0)
 {
     music_close(eng);
+    s_bgm.rotation = rotation;
+    s_bgm.rotation_count = rotation_count;
+    s_bgm.rotation_track.store(rotation_first);
     FILE *f = nullptr;
     uint32_t off = 0, bytes = 0;
     if (!open_wav_pcm22k(path, &f, &off, &bytes))
@@ -505,6 +518,16 @@ void music_open_stream(AudioEngine *eng, const char *path, float vol)
 void music_open_stream_playlist(AudioEngine *eng, const char *first_path, const char *loop_path, float vol)
 {
     music_open_stream_impl(eng, first_path, loop_path, vol);
+}
+
+void music_open_stream_rotation(AudioEngine *eng, const char *const *paths, int count, int first, float vol)
+{
+    music_open_stream_impl(eng, paths[first], nullptr, vol, paths, count, first);
+}
+
+int music_rotation_track()
+{
+    return s_bgm.rotation_track.load();
 }
 
 void music_set_pitch(AudioEngine *eng, float pitch)
@@ -626,6 +649,7 @@ void music_close(AudioEngine *eng)
     s_bgm.data_bytes = 0;
     s_bgm.file_pos = 0;
     s_bgm.next_path[0] = 0;
+    s_bgm.rotation_count = 0;
 }
 
 static void start_sfx_voice(AudioEngine *eng, const SoundClip *clip, float vol, bool loop, float pitch)

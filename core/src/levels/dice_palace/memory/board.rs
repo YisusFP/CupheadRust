@@ -230,6 +230,14 @@ impl Board {
         center(i, self.y)
     }
 
+    /// Lo que puede tocar un parry, como `within`.
+    pub(super) fn shapes(&self, out: &mut Shapes) {
+        let (top, on) = self.seen;
+        for (x, y) in (0..N_CARDS).filter(|i| on & (1 << i) != 0).map(|i| center(i, top)) {
+            out.parry_circle(x, y + CARD_DY, CARD_R);
+        }
+    }
+
     /// La carta `i` se puede voltear (lleva su punto rosa).
     pub fn open_to_parry(&self, i: usize) -> bool {
         self.on & (1 << i) != 0

@@ -147,3 +147,29 @@ pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) ->
     let g = game_ref(state);
     !g.life.dead && g.touches_player(px, py, hw, hh)
 }
+
+/// Colliders de este cuadro (`dice_debug_shapes`): lo mismo que miran `aim` y `touches_player`.
+pub(in super::super) fn shapes(state: &GameState, out: &mut Shapes) {
+    let g = game_ref(state);
+    out.ground(FLOOR);
+    if g.life.dead {
+        return;
+    }
+    for (who, d) in g.drinks.iter().enumerate() {
+        let area = g.body(who);
+        if d.dead { out.wall(area) } else { out.target(area) }
+        out.hurt(area);
+    }
+    g.wave().into_iter().chain(g.sprays.active().iter().filter_map(Spray::area)).for_each(|area| out.hurt(area));
+    for o in g.olives.iter().filter(|o| o.alive()) {
+        let (x, y) = o.center();
+        out.target_circle(x, y, olives::RADIUS);
+        out.hurt_circle(x, y, olives::RADIUS);
+    }
+    for p in g.shots.active().iter().filter(|p| p.kind != 0) {
+        out.hurt_circle(p.x, p.y, p.r);
+        if p.kind == PIMENTO_PINK {
+            out.parry_circle(p.x, p.y, p.r);
+        }
+    }
+}

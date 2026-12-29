@@ -179,6 +179,49 @@ LoopStep step_intro_cutscene(App &app)
     return LOOP_NEXT;
 }
 
+// Primera llegada a la isla 2 o 3 (DiceGateLevelToNextWorld: Cutscene.Load). El viaje se aplica al entrar al mapa.
+LoopStep step_isle_cutscene(App &app)
+{
+    if (app.mode != MODE_ISLE_CUTSCENE)
+        return LOOP_NEXT;
+    const bool can_act = (app.trans.phase == SceneTrans::NONE);
+    bool press = can_act && (app.tracker.pending_confirm || app.tracker.pending_jump || app.tracker.pending_dash ||
+                             app.tracker.pending_ex || app.tracker.menu.confirm || app.tracker.menu.back || app.tracker.menu.any_key);
+    bool pause = can_act && app.pause_now;
+    while (app.accumulator >= app.FIXED_DT)
+    {
+        app.tracker.pending_jump = false;
+        app.tracker.pending_dash = false;
+        app.tracker.pending_ex = false;
+        app.tracker.pending_weapon_switch = false;
+        app.tracker.pending_confirm = false;
+        app.tracker.menu = {};
+        app.accumulator -= app.FIXED_DT;
+        app.did_step = true;
+        // Cutscene.Start corre mientras se abre el circulo: la animacion no espera a la transicion.
+        if (isle_cutscene_update(app.isle_cut_state, app.audio, app.bank, app.isle_cut_assets, press, pause, (float)app.FIXED_DT) && can_act)
+        {
+            start_transition(app, MODE_WORLDMAP, 0, 0.40f, 2); // Cutscene.OnCutsceneOver: Fade y luego Iris
+            break;
+        }
+        press = pause = false;
+    }
+    music_refill(&app.audio);
+    if (app.did_step || app.first_frame || app.trans.phase != SceneTrans::NONE)
+    {
+        isle_cutscene_stream(app.renderer, app.isle_cut_assets, app.isle_cut_state);
+        present_with_fx(app, [&]() {
+            isle_cutscene_render(app.renderer, app.isle_cut_state, app.isle_cut_assets);
+        }, []() {});
+        app.first_frame = false;
+    }
+    else
+    {
+        pace_idle_frame(app);
+    }
+    return LOOP_CONTINUE;
+}
+
 // Tienda de Porkrind.
 LoopStep step_shop(App &app)
 {

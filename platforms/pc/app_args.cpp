@@ -1,5 +1,5 @@
 // Argumentos de la linea de comandos: escena inicial (--tree, --devil, --map, --custom...) y modos de prueba.
-#include "app.h"
+#include "palace.h"
 #include <cstdio>
 #include <cstring>
 
@@ -127,6 +127,17 @@ void parse_args(App &app, int argc, char **argv)
                 app.initial_mode = MODE_MOUNTAIN;
             else if (std::strcmp(arg, "--harbour") == 0)
                 app.initial_mode = MODE_HARBOUR;
+            else if (std::strcmp(arg, "--king-dice") == 0)
+                app.initial_mode = MODE_PALACE;
+            else if (std::strcmp(arg, "--dice") == 0)
+            {
+                app.initial_mode = MODE_PALACE;
+                const char *name = i + 1 < argc ? argv[++i] : "";
+                app.palace.solo = palace_level_named(name);
+                if (!app.palace.solo)
+                    std::fprintf(stderr, "--dice '%s' no existe: booze, chips, cigar, domino, eightball, horse, memory, rabbit o roulette. "
+                                         "Se abre el tablero.\n", name);
+            }
             else if (std::strcmp(arg, "--shop") == 0)
                 app.initial_mode = MODE_SHOP;
             else if (std::strcmp(arg, "--blimp-taurus") == 0)

@@ -41,6 +41,10 @@
 | --funhouse | Funhouse Frazzle (Run & Gun 2_2, gravedad invertida, sprites en PC) |
 | --mountain | Rugged Ridge (Run & Gun 3_2, sprites, efectos y sonido) |
 | --harbour | Perilous Piers (Run & Gun 3_1, sprites y efectos en PC, musica) |
+| --king-dice | El palacio del Rey Dado desde el tablero (con cajas) |
+| --dice <nombre> | Un minijefe del palacio: `booze`, `chips`, `cigar`, `domino`, `eightball`, `horse`, `memory`, `rabbit` o `roulette` (con cajas) |
+| --randomizer [código \| continue] | Modo Randomizer: pantalla previa, reto de un código o el último guardado ([guía](docs/MODO_RANDOMIZER.md)) |
+| --speedrun <categoría> [--difficulty] [--nmg] | Modo speedrun; `--speedrun list` enumera las categorías ([guía](docs/MODO_SPEEDRUN.md)) |
 
 En Inkwell Isle One se camina con las flechas o WASD. Acércate al huerto (The Root Pack) o al árbol de Goopy (Ruse of an Ooze) y presiona Z o Enter para jugar. Al salir de un nivel vuelves a la posición de regreso del original y queda guardada en la ranura. En cualquier momento puedes presionar `F2` para saltar directo a The Devil (Normal), o usar `--devil` al ejecutar. En la casa y el tutorial, Z o Enter también confirma cuando aparece un aviso. M o Tab recorre las escenas de prueba fuera de una partida guardada.
 
@@ -53,6 +57,7 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 - [title_menu.cpp](shared/title_menu.cpp) dibuja el menú y gestiona sus recursos y sonidos.
 - [menu_profile.h](shared/menu_profile.h) declara el progreso por ranura.
 - [menu_profile.cpp](shared/menu_profile.cpp) guarda las ranuras, las preferencias, notas, monedas, inventario (armas, amuletos, Super Art I), progreso completo de Isla 1 y equipamiento (perfil v7 con migracion desde v1..v6).
+- [challenge_mode.h](shared/challenge_mode.h) y [challenge_mode.cpp](shared/challenge_mode.cpp) reglas del modo 1 HP / No-Hit (por jefe, por isla o por partida), sin dibujo ni guardado. Se guarda en la v13 de `menu_profile.cpp`; por ahora solo lo usa PSP. Prueba: `tools/challenge_test/run.sh`.
 - [shop.rs](core/src/shop/mod.rs), [shop_scene.h](shared/shop_scene.h), [shop_scene.cpp](shared/shop_scene.cpp) tienda de Porkrind (`ShopState`, catalogo base sin DLC, compra de armas y amuletos).
 - [levels/mausoleum/](core/src/levels/mausoleum/mod.rs) y [render_mausoleum.cpp](shared/render_mausoleum.cpp) Mausoleum I (3 oleadas de fantasmas, urna central, Legendary Chalice).
 - [levels/shmup_tutorial/](core/src/levels/shmup_tutorial/mod.rs) y [render_shmup_tutorial.cpp](shared/render_shmup_tutorial.cpp) Tutorial de avion (`ShmupTutorialLevel`): avion, armas y Super de `plane::fight`, esferas de parry, letrero EXIT y el plano que se desenrolla.
@@ -944,6 +949,13 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/player/hit.rs](core/src/player/hit.rs)
 - [core/src/player/mod.rs](core/src/player/mod.rs)
 - [core/src/player/update.rs](core/src/player/update.rs)
+- [core/src/randomizer/mod.rs](core/src/randomizer/mod.rs) — modo Randomizer: reparto de jefes, equipo sorteado y avance por lugar.
+- [core/src/randomizer/code.rs](core/src/randomizer/code.rs) — código para compartir un reto (versión, opciones, semilla y comprobación).
+- [core/src/randomizer/draw.rs](core/src/randomizer/draw.rs) — sorteos con semilla, sin estado.
+- [core/src/randomizer/ffi.rs](core/src/randomizer/ffi.rs) — frontera con C++ (`shared/ffi_randomizer.h`).
+- [core/src/randomizer/save.rs](core/src/randomizer/save.rs) — partida del reto en 16 bytes.
+- [core/src/randomizer/setup.rs](core/src/randomizer/setup.rs) — lógica de la pantalla previa.
+- [core/src/randomizer/tests/mod.rs](core/src/randomizer/tests/mod.rs), [tests/code.rs](core/src/randomizer/tests/code.rs) y [tests/setup.rs](core/src/randomizer/tests/setup.rs) — pruebas; `spoiler` imprime el reparto de `RANDO_CODE`.
 - [core/src/rig/art.rs](core/src/rig/art.rs)
 - [core/src/rig/mod.rs](core/src/rig/mod.rs)
 - [core/src/rig/tests.rs](core/src/rig/tests.rs)
@@ -951,6 +963,13 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/shop/mod.rs](core/src/shop/mod.rs)
 - [core/src/shop/tests.rs](core/src/shop/tests.rs)
 - [core/src/shop/tick.rs](core/src/shop/tick.rs)
+- [core/src/speedrun/mod.rs](core/src/speedrun/mod.rs) — modo speedrun: qué es y por qué el reloj va en tiempo real.
+- [core/src/speedrun/categories.rs](core/src/speedrun/categories.rs) — tabla de categorías de speedrun.com y qué le falta al port para cada una.
+- [core/src/speedrun/ffi.rs](core/src/speedrun/ffi.rs) — frontera con C++ (`shared/ffi_speedrun.h`).
+- [core/src/speedrun/record.rs](core/src/speedrun/record.rs) — marcas de `build/speedrun.dat`, diferencia de parciales y texto del tiempo.
+- [core/src/speedrun/run.rs](core/src/speedrun/run.rs) — una carrera: reloj, eventos, parciales, faltas y final.
+- [core/src/speedrun/stages.rs](core/src/speedrun/stages.rs) — jefes, run and guns y mausoleos que cuentan, con su bit fijo.
+- [core/src/speedrun/tests.rs](core/src/speedrun/tests.rs) — una prueba por regla.
 - [core/src/tests/devil.rs](core/src/tests/devil.rs)
 - [core/src/tests/devil_rules.rs](core/src/tests/devil_rules.rs)
 - [core/src/tests/ffi.rs](core/src/tests/ffi.rs)
@@ -1108,6 +1127,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/equip_menu_render.cpp](shared/equip_menu_render.cpp)
 - [shared/explo_atlas.h](shared/explo_atlas.h)
 - [shared/ffi_core.h](shared/ffi_core.h)
+- [shared/ffi_randomizer.h](shared/ffi_randomizer.h) — funciones y estructuras del modo Randomizer.
+- [shared/ffi_speedrun.h](shared/ffi_speedrun.h) — funciones y estructuras del modo speedrun.
 - [shared/film_grain.h](shared/film_grain.h)
 - [shared/flower_atlas.h](shared/flower_atlas.h)
 - [shared/flower_puff_atlas.h](shared/flower_puff_atlas.h)
@@ -1137,6 +1158,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/intro_cutscene.h](shared/intro_cutscene.h)
 - [shared/intro_cutscene_atlas.h](shared/intro_cutscene_atlas.h)
 - [shared/isle1_dialogue.h](shared/isle1_dialogue.h)
+- [shared/isle_cutscene.cpp](shared/isle_cutscene.cpp) escena de la primera llegada a las islas 2 y 3 (`GenericCutscene.cs`), para PC y PSP
+- [shared/isle_cutscene.h](shared/isle_cutscene.h) sus tablas (formato de `assets/isle_cut_w{2,3}.bin`) y su estado
 - [shared/mausoleum_atlas.h](shared/mausoleum_atlas.h)
 - [shared/menu_profile.cpp](shared/menu_profile.cpp)
 - [shared/menu_profile.h](shared/menu_profile.h)
@@ -1265,6 +1288,9 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/pc/scene_worldmap_draw.cpp](platforms/pc/scene_worldmap_draw.cpp)
 - [platforms/pc/slime_rays.cpp](platforms/pc/slime_rays.cpp)
 - [platforms/pc/sound_bank.cpp](platforms/pc/sound_bank.cpp)
+- [platforms/pc/randomizer_pc.cpp](platforms/pc/randomizer_pc.cpp) y [randomizer_pc.h](platforms/pc/randomizer_pc.h) — cambia el jefe al salir del mapa, pone el equipo sorteado y guarda el reto en `build/randomizer.dat`.
+- [platforms/pc/randomizer_setup.cpp](platforms/pc/randomizer_setup.cpp) — dibujo y teclado de la pantalla previa del Randomizer.
+- [platforms/pc/speedrun_pc.cpp](platforms/pc/speedrun_pc.cpp) y [speedrun_pc.h](platforms/pc/speedrun_pc.h) — observa `App`, manda eventos al modo speedrun, pone el reloj en el título de la ventana y guarda las marcas.
 
 ### platforms/psp
 
@@ -1327,6 +1353,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/psp/pack_isle1_native.py](platforms/psp/pack_isle1_native.py) empaquetador nativo PSP 3/8 de los 5 jefes de Isla 1 (hojas GU01 + tablas `.tab` externas + `blimp_mug_nat.tab`)
 - [platforms/psp/pack_slime_fx.py](platforms/psp/pack_slime_fx.py) efectos de la lapida de Goopy a 3/8: reescala el cuadro entero, lo corta y agrupa las hojas por momento.
 - [platforms/psp/pack_isle1_bg_native.py](platforms/psp/pack_isle1_bg_native.py) empaquetador nativo PSP 3/8 puro de todos los fondos de los 5 jefes de Isla 1 (cortes sin costuras > 504 texeles + `isle1_bg_native_sheets.h` + [platforms/psp/isle1_bg_stage.h](platforms/psp/isle1_bg_stage.h))
+- [platforms/psp/pack_isle_cutscenes.py](platforms/psp/pack_isle_cutscenes.py) pasa esas hojas a 3/8 para PSP (lo llama `pack.py`)
 - [platforms/psp/pack_isle1_rooms_native.py](platforms/psp/pack_isle1_rooms_native.py) empaquetador nativo PSP 3/8 puro de las 5 salas de Isla 1 (`tutorial`, `shop`, `mausoleum`, `dice_gate`, `shmup_tut` + `isle1_rooms_native_sheets.h`)
 - [platforms/psp/pack_isle1_rg_native.py](platforms/psp/pack_isle1_rg_native.py) empaquetador nativo PSP con zoom (`5/16 = 0.3125`, 64 zonas skyline) de los 2 Run & Gun de Isla 1 (`forest`, `forest_en`, `tree`, `tree_en` + `isle1_rg_native_sheets.h` + [platforms/psp/isle1_rg_stage.h](platforms/psp/isle1_rg_stage.h) con streaming en `sheet_store.h`)
 - [platforms/psp/pack_menu_native.py](platforms/psp/pack_menu_native.py) título, menús, pausa y círculo negro a resolución nativa, en `menu_ui.bnd`; genera `menu_tiles.h` e `iris_tiles.h`. Se revisa con `check_menu_detail.py`
@@ -1491,6 +1518,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [tools/pack_player_hold.py](tools/pack_player_hold.py) poses `*_hold` de Cuphead y Mugman a `assets/player_hold_{ch,mm}.png`
 - [tools/pack_intro_cutscene.py](tools/pack_intro_cutscene.py)
 - [tools/pack_isle1_extras.py](tools/pack_isle1_extras.py)
+- [tools/pack_isle_cutscenes.py](tools/pack_isle_cutscenes.py) genera `assets/isle_cut_w{2,3}.bin` y sus hojas desde `scene_cutscene_world{2,3}.unity`: capas, animadores a 24 cuadros y textos en español
 - [tools/pack_shmup_tutorial.py](tools/pack_shmup_tutorial.py) arte del tutorial de avion: `assets/shmup_tut_paper.jpgs` (el plano cuadro a cuadro, solo PC), `assets/shmup_tut_atlas_0..2.png` y `shared/shmup_tut_atlas.h`
 - [tools/pack_slime_atlas.py](tools/pack_slime_atlas.py)
 - [tools/pack_slime_audio.py](tools/pack_slime_audio.py)
@@ -1816,6 +1844,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [docs/GEMINI.md](docs/GEMINI.md)
 - [GEMINI.md](GEMINI.md) — entrada para Gemini y Antigravity: enlaza a `AGENTS.md` y a la guía de PSP.
 - [docs/GUIA_OPTIMIZACION_PSP.md](docs/GUIA_OPTIMIZACION_PSP.md) — **lectura obligatoria antes de tocar rendimiento o estabilidad en PSP**: cómo se optimiza el port en PSP: niveles, run and guns, mapa, interfaces, memoria, estabilidad y cómo medir.
+- [docs/MODO_RANDOMIZER.md](docs/MODO_RANDOMIZER.md) — modo Randomizer: reglas, formato del código, cómo está hecho y qué falta.
+- [docs/MODO_SPEEDRUN.md](docs/MODO_SPEEDRUN.md) — modo speedrun: categorías, reglas, qué falta para abrir cada una y dónde se conecta.
 - [docs/NIVELES_CUSTOM.md](docs/NIVELES_CUSTOM.md)
 - [docs/PLAN_AVION.md](docs/PLAN_AVION.md)
 
@@ -3539,3 +3569,55 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `core/src/levels/dice_palace/memory/view.rs` — `MemoryView`, lo que necesita el dibujo.
 - `core/src/levels/dice_palace/memory/tests/mod.rs` — y `tests/{rules,steam,replay}.rs`: reglas del C# y las dos peleas grabadas en Steam, repetidas con sus mandos.
 - `core/src/init/palace.rs` — funciones FFI del palacio (`game_init_dice`, `dice_hub_*` y vistas).
+
+### Palacio del Rey Dado en PC
+
+Con cajas hasta que cada chat ponga sus sprites. `<nombre>`: `rey` (tablero y pelea final), `booze`, `chips`, `cigar`, `domino`, `eightball`, `horse`, `memory`, `rabbit` o `roulette`.
+
+- `core/src/levels/dice_palace/shapes.rs` — `dice_debug_shapes`: los colliders de cada nivel, para las cajas y F1.
+- `core/src/levels/dice_palace/ffi.rs` — (solo tests) compara `shared/ffi_dice.h` con Rust: posición y tamaño de cada campo, clips, piezas y avisos de sonido.
+- `shared/ffi_dice.h` — `Hub`, las diez vistas, sus constantes y las funciones del palacio. Lo incluye `ffi_core.h`.
+- `shared/render_palace.h` — y `render_palace.cpp`: qué función dibuja cada nivel.
+- `shared/render_dice_<nombre>.cpp` — dibujo de cada nivel (diez archivos). Hoy, sus cajas.
+- `shared/render_dice_box.h` — y `render_dice_box.cpp`: fondo liso, colliders de colores, letrero de cada pieza y jugador. Se borra cuando ningún nivel lo use.
+- `shared/render_palace_card.h` — qué tarjeta de derrota toca.
+- `shared/render_dice_<nombre>_card.h` — frase y retrato de cada tarjeta (diez archivos). Falta el retrato.
+- `platforms/pc/palace.h` — y `palace.cpp`: flujo de `MODE_PALACE`, lo que se conserva entre niveles, reintento y música.
+- `platforms/pc/palace_assets.cpp` — carga `assets/dice_<nombre>_atlas_N.qoi` y `_bg_atlas_N.qoi`, si existen.
+- `platforms/pc/dice_rey_assets.cpp` — hojas del Rey Dado por fases: carga las del momento y suelta las que ya no salen.
+- `platforms/pc/palace_audio.h` — y `palace_audio.cpp`: tomas, volumen, tono y bucles de los sonidos del palacio.
+- `platforms/pc/dice_<nombre>_audio.h` — qué suena en cada cuadro (diez archivos). Hoy, vacíos.
+- `platforms/pc/palace_sfx.h` — generado: claves, tomas y volúmenes de los diez niveles.
+- `tools/pack_palace_audio.py` — convierte los sonidos y la música del palacio y escribe `palace_sfx.h`.
+- `tools/palace_sounds.json` — lista de sonidos de las diez escenas: archivo, volumen, tono y bucle.
+- `assets/audio/sfx_dice_<nombre>_<n>.wav` — 308 clips.
+- `assets/audio/bgm_casino_{1,2,3}.wav` — música de los minijefes; `bgm_kings_court.wav`, la del tablero, y `bgm_king_dice.wav`, la de la pelea final.
+- `tools/pack_dice_booze_atlas.py` — hojas de Tipsy Troop desde los SpriteAtlas del juego (`assets/dice_booze_{,bg_}atlas_N.qoi`) y `shared/dice_booze_atlas.h`.
+- `shared/render_dice_booze.cpp` — Tipsy Troop con sus sprites: taberna con sus clientes y lámparas, bebidas, chorros, aceitunas y explosiones. Su retrato va en `render_dice_booze_card.h` y sus sonidos en `platforms/pc/dice_booze_audio.h`.
+- `tools/pack_dice_chips_atlas.py` — hojas de Chips Bettigan desde los SpriteAtlas del juego (`assets/dice_chips_{,bg_}atlas_N.qoi`) y `shared/dice_chips_atlas.h`.
+- `shared/render_dice_chips.cpp` — Chips Bettigan con sus sprites: escenario, humo, jefe, derrota y la cámara que se inclina. Su retrato va en `render_dice_chips_card.h` y sus sonidos en `platforms/pc/dice_chips_audio.h`.
+- `tools/pack_dice_eightball_atlas.py` — hojas de Mangosteen desde los SpriteAtlas del juego (`assets/dice_eightball_{,bg_}atlas_N.qoi`) y `shared/dice_eightball_atlas.h`, con las cajas de la máscara y las curvas del fondo.
+- `shared/render_dice_eightball.cpp` — Mangosteen con sus sprites: escenario, portal de la boca, tizas, disparo y derrota. Su retrato va en `render_dice_eightball_card.h` y sus sonidos en `platforms/pc/dice_eightball_audio.h`.
+- `tools/pack_dice_rabbit_atlas.py` — hojas de Hopus Pocus desde los SpriteAtlas del juego (`assets/dice_rabbit_{,bg_}atlas_N.qoi`) y `shared/dice_rabbit_atlas.h`.
+- `shared/render_dice_rabbit.cpp` — Hopus Pocus con sus sprites: escenario, conejo, calaveras, cartas, polvo y tapa. Su retrato va en `render_dice_rabbit_card.h` y sus sonidos en `platforms/pc/dice_rabbit_audio.h`.
+- `tools/pack_dice_memory_atlas.py` — hojas de Mr. Chimes desde los SpriteAtlas del juego (`assets/dice_memory_{,bg_}atlas_N.qoi`) y `shared/dice_memory_atlas.h`.
+- `shared/render_dice_memory.cpp` — Mr. Chimes con sus sprites: vitrina, tablero de cartas y sus giros, mono, garra, notas y avión. Su retrato va en `render_dice_memory_card.h` y sus sonidos en `platforms/pc/dice_memory_audio.h`.
+- `tools/pack_dice_domino_atlas.py` — hojas de Pip and Dot desde los SpriteAtlas del juego (`assets/dice_domino_{,bg_}atlas_N.qoi`) y `shared/dice_domino_atlas.h`, con las curvas de la prensa y los engranes.
+- `shared/render_dice_domino.cpp` — Pip and Dot con sus sprites: escenario, piso, picos, pareja, pájaro, bola, efectos y primer plano. Su retrato va en `render_dice_domino_card.h` y sus sonidos en `platforms/pc/dice_domino_audio.h`.
+- `tools/pack_dice_cigar_atlas.py` — hojas de Mr. Wheezy desde los SpriteAtlas del juego (`assets/dice_cigar_{,bg_}atlas_N.qoi`) y `shared/dice_cigar_atlas.h`.
+- `shared/render_dice_cigar.cpp` — Mr. Wheezy con sus sprites: escenario, fuegos, ceniceros, jefe, espirales y fantasmas. Su retrato va en `render_dice_cigar_card.h` y sus sonidos en `platforms/pc/dice_cigar_audio.h`.
+- `shared/render_dice_cigar_fx.h` — su humo que no está en el núcleo: estelas, jirones y nubes del teletransporte.
+- `tools/pack_dice_rey_atlas.py` — hojas del Rey Dado desde los SpriteAtlas del juego (`assets/dice_rey_{,bg_}atlas_N.qoi`) y `shared/dice_rey_atlas.h`.
+- `shared/render_dice_rey.cpp` — el tablero y la pelea final con sus sprites: escenario, casillas, ficha, dado, Rey Dado, boca y cartas. Su retrato va en `render_dice_rey_card.h` y sus sonidos en `platforms/pc/dice_rey_audio.h`.
+- `tools/pack_dice_horse_atlas.py` — hojas de Phear Lap desde los SpriteAtlas del juego (`assets/dice_horse_{,bg_}atlas_N.qoi`) y `shared/dice_horse_atlas.h`, con la tabla de lo que corre al fondo y al frente, leída de la escena.
+- `shared/render_dice_horse.cpp` — Phear Lap con sus sprites: orden de capas, suavizado y avión. Su retrato va en `render_dice_horse_card.h` y sus sonidos en `platforms/pc/dice_horse_audio.h`.
+- `shared/render_dice_horse_cast.h` — caballo, regalos, herraduras, caballitos, jinetes y resorte; y lo que recuerda el dibujo (dibujo A o B de cada herradura, destello de cada jinete).
+- `shared/render_dice_horse_scenery.h` — la pista: las 38 piezas del fondo y del frente, casi todas con `ScrollingSprite`.
+- `tools/pack_dice_roulette_atlas.py` — hojas de Pirouletta desde los SpriteAtlas del juego (`assets/dice_roulette_{,bg_}atlas_N.qoi`) y `shared/dice_roulette_atlas.h`, con el vaivén de las manos del fondo.
+- `shared/render_dice_roulette.cpp` — Pirouletta con sus sprites: escenario, ruleta, chorro, canicas y fichas con su brillo y destellos. Su retrato va en `render_dice_roulette_card.h` y sus sonidos en `platforms/pc/dice_roulette_audio.h`.
+
+### Boss rush
+
+- `core/src/rush/mod.rs` — el modo: jefes de cada variante, vida, cartas y tiempos entre peleas (`RushRun`) y sus funciones FFI.
+- `core/src/rush/tests.rs` — reglas y la variante 4 completa por la FFI.
+- `shared/ffi_rush.h` — espejo en C++ de `RushRun` y sus funciones.

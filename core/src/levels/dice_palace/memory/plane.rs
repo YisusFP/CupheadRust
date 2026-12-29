@@ -169,3 +169,17 @@ pub fn combat(state: &mut GameState, dt: f32) {
 pub fn update_bullets(state: &mut GameState, dt: f32) {
     fight::update_bullets::<MemoryBoss>(state, dt);
 }
+
+/// Colliders de este cuadro (`dice_debug_shapes`): lo mismo que miran `aim` y `touches_player`.
+pub(in super::super) fn shapes(state: &GameState, out: &mut Shapes) {
+    let g = game_ref(state);
+    out.plane(&g.rig);
+    g.board.shapes(out);
+    if g.life.dead {
+        return;
+    }
+    let (x, y) = g.toy.body;
+    if g.toy.hurts { out.target_circle(x, y, RADIUS) } else { out.wall_circle(x, y, RADIUS) }
+    out.hurt_circle(x, y, RADIUS);
+    g.notes.active().iter().filter(|n| n.harmful()).for_each(|n| out.hurt_circle(n.x, n.y, NOTE_R));
+}

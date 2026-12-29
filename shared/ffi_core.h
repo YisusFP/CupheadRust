@@ -30,6 +30,17 @@ const uint8_t LEVEL_CIRCUS = 24;    // Funfair Fever (run and gun 2_1)
 const uint8_t LEVEL_FUNHOUSE = 25;  // Funhouse Frazzle (run and gun 2_2)
 const uint8_t LEVEL_MOUNTAIN = 26;  // Rugged Ridge (run and gun 3_2)
 const uint8_t LEVEL_HARBOUR = 27;   // Perilous Piers (run and gun 3_1)
+// El palacio del Rey Dado (ffi_dice.h): el tablero con la pelea final y los minijefes de sus casillas.
+const uint8_t LEVEL_KING_DICE = 28;
+const uint8_t LEVEL_DICE_BOOZE = 29;      // Tipsy Troop
+const uint8_t LEVEL_DICE_CHIPS = 30;      // Chips Bettigan
+const uint8_t LEVEL_DICE_CIGAR = 31;      // Mr. Wheezy
+const uint8_t LEVEL_DICE_DOMINO = 32;     // Pip and Dot
+const uint8_t LEVEL_DICE_EIGHT_BALL = 33; // Mangosteen
+const uint8_t LEVEL_DICE_HORSE = 34;      // Phear Lap (avion)
+const uint8_t LEVEL_DICE_MEMORY = 35;     // Mr. Chimes (avion)
+const uint8_t LEVEL_DICE_RABBIT = 36;     // Hopus Pocus
+const uint8_t LEVEL_DICE_ROULETTE = 37;   // Pirouletta
 // Run and guns: cartel RUN 'N GUN!, sin "Ready? Wallop!", monedas en vez de super y nota P.
 inline bool level_is_run_and_gun(uint8_t level)
 {
@@ -2605,6 +2616,7 @@ extern "C"
     void game_set_difficulty(GameState *state, uint8_t difficulty);
     void game_set_weapon(GameState *state, uint8_t primary, uint8_t secondary); // despues del init
     void game_set_charm(GameState *state, uint8_t charm);
+    void game_set_one_hp(GameState *state); // modo 1 HP: una sola vida; despues de game_set_charm
     void game_set_super(GameState *state, uint8_t super_art);
     int32_t game_super_beam_view(const GameState *state, SuperBeamView *out);
     void game_set_plane_bomb(GameState *state, uint8_t unlocked);
@@ -2718,3 +2730,5 @@ extern "C"
     int32_t harbour_enemy_view(const GameState *state, HarbourEnemyView *out);
     uint32_t harbour_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap);
 }
+
+#include "ffi_dice.h" // el palacio del Rey Dado

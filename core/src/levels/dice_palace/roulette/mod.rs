@@ -18,6 +18,7 @@ mod tests;
 mod view;
 mod wheel;
 pub use hits::{apply_damage, circle_hits, hits_player, target_damageable, try_parry, vulnerable};
+pub(super) use hits::shapes;
 use marbles::{Marble, N_MARBLES};
 use platforms::{Chip, N_CHIPS};
 pub use platforms::{can_drop_through, drop_through, platforms_before_player};

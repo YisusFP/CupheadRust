@@ -259,6 +259,13 @@ bool record_dice_gate(SlotProgress &p, bool visited, bool gone);
 // Guarda donde aparece el jugador al volver al mapa de su isla.
 void profile_set_map_position(SlotProgress &p, float x, float y);
 bool profile_map_position(const SlotProgress &p, float &x, float &y);
+// MapData.sessionStarted: si ya se estuvo en esa isla. Al salir de ella siempre queda guardado el sitio (map_valid).
+inline bool profile_isle_started(const SlotProgress &p, uint8_t world)
+{
+    return world == 3 ? p.isle3.map_valid || p.isle3.played || p.isle3.cleared
+         : world == 2 ? p.isle2.map_valid || p.isle2.played || p.isle2.cleared || profile_isle_started(p, 3)
+                      : true;
+}
 // Cambia de isla. Al avanzar se empieza en la entrada; al regresar, donde se dejo la casa del dado.
 void profile_travel(SaveSlot &slot, SlotProgress &p, uint8_t world, bool keep_pos = false);
 inline uint8_t profile_isle1_cleared_mask(const SlotProgress &p)
@@ -271,9 +278,20 @@ inline bool profile_expert_unlocked(const SlotProgress &p)
     return isle1_contracts_count(p) >= 5;
 }
 
+// Modo 1 HP / No-Hit de una ranura. Va fuera de SlotProgress porque sobrevive cuando el progreso vuelve a cero.
+// Las reglas estan en challenge_mode.h.
+struct ChallengeSlot
+{
+    uint8_t mode;             // ChallengeMode; 0 = partida normal
+    uint8_t checkpoint_world; // isla del punto de control; 0 = ninguno, se vuelve al inicio de la partida
+    uint16_t attempts;        // veces que una muerte hizo retroceder la partida
+    SlotProgress checkpoint;  // el progreso tal como estaba al llegar a esa isla
+};
+
 struct ProfileProgress
 {
     SlotProgress slots[3];
+    ChallengeSlot challenge[3];
 };
 
 inline uint8_t profile_unlocked_filters(const MenuState &ms, const ProfileProgress &pp)

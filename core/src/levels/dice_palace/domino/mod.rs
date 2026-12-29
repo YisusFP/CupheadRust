@@ -24,6 +24,7 @@ use bird::Bird;
 pub use floor::platforms_before_player;
 use fx::Fx;
 pub use hits::{apply_damage, circle_hits, hits_player, target_damageable, try_parry, vulnerable};
+pub(super) use hits::shapes;
 use props::{PROPS, Props};
 #[allow(unused_imports)] // los lee el C++ (`ffi_core.h`)
 pub use view::{DominoPiece, DominoView, SpikeGroup};

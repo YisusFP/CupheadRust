@@ -1,5 +1,6 @@
 // Menu de pausa del bucle principal.
 #include "app.h"
+#include "palace.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -8,8 +9,8 @@
 LoopStep step_pause(App &app)
 {
     app.just_paused = false;
-    app.in_boss_level = (app.mode == MODE_LEVEL || app.mode == MODE_DEVIL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_FLOWER || app.mode == MODE_BLIMP || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || app.mode == MODE_CUSTOM || app.mode == MODE_CLOWN || app.mode == MODE_BARONESS || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_GRIM || app.mode == MODE_BEE || app.mode == MODE_PIRATE || app.mode == MODE_MOUSE || app.mode == MODE_ROBOT || app.mode == MODE_SALLY || app.mode == MODE_MERMAID || app.mode == MODE_TRAIN || app.mode == MODE_CIRCUS || app.mode == MODE_FUNHOUSE || app.mode == MODE_MOUNTAIN || app.mode == MODE_HARBOUR);
-    if (!app.paused && app.trans.phase == SceneTrans::NONE && app.mode != MODE_TITLE && app.mode != MODE_INTRO_CUTSCENE && app.pause_now && !app.map_card && !app.map_dlg_open && !app.map_song.on && !app.equip.open && app.map_obs_anim.active_gate < 0 && !app.map_contract.active && app.mode != MODE_SHOP && !(app.in_boss_level && app.end.mode != END_NONE))
+    app.in_boss_level = (app.mode == MODE_LEVEL || app.mode == MODE_DEVIL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_FLOWER || app.mode == MODE_BLIMP || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || app.mode == MODE_CUSTOM || app.mode == MODE_CLOWN || app.mode == MODE_BARONESS || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_GRIM || app.mode == MODE_BEE || app.mode == MODE_PIRATE || app.mode == MODE_MOUSE || app.mode == MODE_ROBOT || app.mode == MODE_SALLY || app.mode == MODE_MERMAID || app.mode == MODE_TRAIN || app.mode == MODE_CIRCUS || app.mode == MODE_FUNHOUSE || app.mode == MODE_MOUNTAIN || app.mode == MODE_HARBOUR || app.mode == MODE_PALACE);
+    if (!app.paused && app.trans.phase == SceneTrans::NONE && app.mode != MODE_TITLE && app.mode != MODE_INTRO_CUTSCENE && app.mode != MODE_ISLE_CUTSCENE && app.pause_now && !app.map_card && !app.map_dlg_open && !app.map_song.on && !app.equip.open && app.map_obs_anim.active_gate < 0 && !app.map_contract.active && app.mode != MODE_SHOP && !(app.in_boss_level && app.end.mode != END_NONE))
     {
         app.paused = true;
         app.just_paused = true;
@@ -55,6 +56,11 @@ LoopStep step_pause(App &app)
                 app.first_frame = true;
                 app.accumulator = 0.0;
                 app.prev_ticks = SDL_GetPerformanceCounter();
+                break;
+            }
+            else if (app.menu_state.action == MENU_ACT_PAUSE_RETRY && app.mode == MODE_PALACE)
+            {
+                palace_retry(app);
                 break;
             }
             else if (app.menu_state.action == MENU_ACT_PAUSE_RETRY)

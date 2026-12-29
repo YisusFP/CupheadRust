@@ -192,6 +192,8 @@ def main():
     build_menu_native(OUT)  # Despues de las letras: el banco del titulo lleva dos.
     from pack_isle1_rooms_native import build as build_isle1_rooms_native
     build_isle1_rooms_native(OUT)
+    from pack_isle_cutscenes import build as build_isle_cutscenes
+    build_isle_cutscenes(OUT)
     from pack_isle1_rg_native import build as build_isle1_rg_native
     build_isle1_rg_native(OUT)
     if (SOURCE / "clown_atlas_0.png").is_file():

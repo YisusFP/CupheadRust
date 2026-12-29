@@ -98,3 +98,17 @@ pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) ->
     let g = game_ref(state);
     !g.life.dead && g.touches_player(px, py, hw, hh)
 }
+
+/// Colliders de este cuadro (`dice_debug_shapes`): lo mismo que miran `aim` y `touches_player`.
+pub(in super::super) fn shapes(state: &GameState, out: &mut Shapes) {
+    let g = game_ref(state);
+    out.ground(FLOOR);
+    if g.life.dead {
+        return;
+    }
+    for i in 0..stack::N {
+        let (x, y, hw, hh, a) = g.body(i);
+        if i == 0 { out.target_tilted((x, y, hw, hh), a) } else { out.wall_tilted((x, y, hw, hh), a) }
+        out.hurt_tilted((x, y, hw, hh), a);
+    }
+}

@@ -12,6 +12,9 @@
 #include "render_mouse_card.h"
 #include "rg_death_cards.h"
 #include "render_sally_card.h"
+#ifndef __PSP__
+#include "render_palace_card.h"
+#endif
 #include "lang.h"
 #include "render.h"
 #include "render_anim.h"
@@ -181,18 +184,29 @@ const char *level_grade_name(uint8_t grade)
     return grade >= 1 && grade <= 14 ? GRADE_NAMES[grade - 1] : "";
 }
 
+static float goal_seconds(const GameState &state, const EndScreenState &end)
+{
+    if (end.goal_time > 0.0f)
+        return end.goal_time;
+    return (state.level_id == LEVEL_DEVIL) ? 180.0f : 120.0f;
+}
+
+static float run_seconds(const GameState &state, const EndScreenState &end) { return end.prior_time + state.fight_time; }
+static int run_parries(const GameState &state, const EndScreenState &end) { return end.prior_parries + (int)state.parries_count; }
+static int run_supers(const GameState &state, const EndScreenState &end) { return end.prior_supers + (int)state.super_used; }
+
 static int level_grade_index(const GameState &state, const EndScreenState &end)
 {
     const bool is_rg = level_is_run_and_gun(state.level_id);
     if (is_rg && end.rg_pacifist)
         return 13; // P
     // LevelScoringData.cs + scoring_data.prefab (goalTime=120s Veggies / 180s Devil, weights 0.25 cada uno)
-    float goal_time = (state.level_id == LEVEL_DEVIL) ? 180.0f : 120.0f;
-    float t_sc = 1.0f - std::max(0.0f, state.fight_time - goal_time) / goal_time;
+    const float goal_time = goal_seconds(state, end);
+    float t_sc = 1.0f - std::max(0.0f, run_seconds(state, end) - goal_time) / goal_time;
     t_sc = std::max(0.0f, std::min(1.0f, t_sc));
     float hp_sc = std::max(0.0f, std::min(3.0f, (float)state.hp)) / 3.0f;
-    float par_sc = std::min((int)state.parries_count, 3) / 3.0f;
-    float sup_sc = is_rg ? (std::min((int)end.rg_coins, 5) / 5.0f) : (std::min((int)state.super_used, 6) / 6.0f);
+    float par_sc = std::min(run_parries(state, end), 3) / 3.0f;
+    float sup_sc = is_rg ? (std::min((int)end.rg_coins, 5) / 5.0f) : (std::min(run_supers(state, end), 6) / 6.0f);
     float pct = (t_sc + hp_sc + par_sc + sup_sc) * 25.0f;
     if (!is_rg && state.difficulty == 0)
     {
@@ -319,10 +333,10 @@ static void update_win_tickers(EndScreenState &end, AudioEngine &audio, const So
     if (end.win_step >= 1 && end.win_step <= 5)
     {
         int tgt = 0;
-        if (end.win_step == 1)      tgt = (int)state.fight_time;
+        if (end.win_step == 1)      tgt = (int)run_seconds(state, end);
         else if (end.win_step == 2) tgt = std::max(0, std::min(3, (int)state.hp));
-        else if (end.win_step == 3) tgt = std::min(3, (int)state.parries_count);
-        else if (end.win_step == 4) tgt = is_rg ? std::min(5, (int)end.rg_coins) : std::min(6, (int)state.super_used);
+        else if (end.win_step == 3) tgt = std::min(3, run_parries(state, end));
+        else if (end.win_step == 4) tgt = is_rg ? std::min(5, (int)end.rg_coins) : std::min(6, run_supers(state, end));
         else                        tgt = (state.difficulty == 0) ? 1 : (state.difficulty == 2) ? 3 : 2;
 
         if (end.disp_val < tgt)
@@ -850,6 +864,10 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
         break_count = mermaid_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_TRAIN)
         break_count = train_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
+#ifndef __PSP__
+    else if (level_is_palace(state.level_id))
+        break_count = palace_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2);
+#endif
     else
     {
         int mug = (state.enemy.phase == 0) ? DC_MUG_POTATO
@@ -1031,15 +1049,15 @@ static void draw_winscreen(SDL_Renderer *r, const EndScreenState &end,
     {
         bmf_draw_text(r, g_win_fonts, BMF_MEMPHIS_MEDIUM, labels[i], bx, rows_y[i], label_sz, cream, false);
         const int skill_stars = (state.difficulty == 0) ? 1 : (state.difficulty == 2) ? 3 : 2;
-        const int target_v = (i == 0) ? (int)state.fight_time
+        const int target_v = (i == 0) ? (int)run_seconds(state, end)
                            : (i == 1) ? std::max(0, std::min(3, (int)state.hp))
-                           : (i == 2) ? std::min(3, (int)state.parries_count)
-                           : (i == 3) ? (is_rg ? std::min(5, (int)end.rg_coins) : std::min(6, (int)state.super_used))
+                           : (i == 2) ? std::min(3, run_parries(state, end))
+                           : (i == 3) ? (is_rg ? std::min(5, (int)end.rg_coins) : std::min(6, run_supers(state, end)))
                                       : skill_stars;
         const int val = (end.win_step < i + 1) ? 0
                       : (end.win_step == i + 1) ? end.disp_val
                       : target_v;
-        const int goal_sec = (state.level_id == LEVEL_DEVIL) ? 180 : 120;
+        const int goal_sec = (int)goal_seconds(state, end);
         const bool perfect = (end.win_step > i + 1 || (end.win_step == i + 1 && end.disp_val >= target_v))
                           && ((i == 0 && val <= goal_sec)
                            || (i == 1 && val == 3)

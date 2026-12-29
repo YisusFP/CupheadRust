@@ -19,6 +19,7 @@ mod props;
 mod tests;
 mod view;
 pub use hits::{apply_damage, circle_hits, hits_player, target_damageable, try_parry, vulnerable};
+pub(super) use hits::shapes;
 use props::{PROPS, Props};
 #[allow(unused_imports)] // los lee el C++ (`ffi_core.h`)
 pub use view::{CourtView, KingCard};
@@ -65,6 +66,10 @@ pub struct CourtState {
     cards: Pool<cards::Card, { cards::N_CARDS }>,
     /// Segundos desde `EndBoardGame`.
     battle_t: f32,
+    /// `clearSpace`: casillas que se ven ganadas. La del minijefe que toca no cambia hasta volver al tablero (`GameSetup`).
+    cleared: u16,
+    /// Casillas con corazon que se quedan dibujadas en la pelea: `CleanUpRetry` borra la cuenta, no el tablero.
+    hearts_left: u16,
     cues: [u8; N_CUES],
     difficulty: u8,
     battle: bool,
@@ -96,6 +101,8 @@ impl CourtState {
             volley: cards::Volley::OFF,
             cards: Pool::default(),
             battle_t: 0.0,
+            cleared: hub.safe,
+            hearts_left: 0,
             cues: [0; N_CUES],
             difficulty,
             battle: false,
@@ -111,9 +118,18 @@ impl CourtState {
         self.cues[cue as usize] = self.cues[cue as usize].wrapping_add(1);
     }
 
+    /// Bits de las casillas que se dibujan con corazon.
+    fn drawn_hearts(&self) -> u16 {
+        if self.battle {
+            return self.hearts_left;
+        }
+        self.hub.hearts.iter().filter(|h| **h >= 0).fold(0, |m, h| m | 1 << *h)
+    }
+
     /// `EndBoardGame`: `CleanUpRetry` y la pelea.
     fn start_battle(&mut self, state: &mut GameState) {
         self.board.step = board::Step::Over;
+        self.hearts_left = self.drawn_hearts();
         self.hub = Hub { entered: true, greeted: true, ..Hub::new(&mut state.rng) };
         (self.battle, self.battle_t) = (true, 0.0);
         (self.king.attacking, self.king.battling) = (true, true);

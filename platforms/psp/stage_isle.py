@@ -184,7 +184,7 @@ static void draw_bottom_prompts(SDL_Renderer*r,const BitmapFontBank& fonts,uint8
             '            const size_t got = std::fread(check, 1, sizeof(check), chk);\n'
             '            const bool ok_read = !std::ferror(chk);\n'
             '            const bool ok_close = std::fclose(chk) == 0;\n'
-            '            verified = ok_read && ok_close && got == sizeof(bytes) && std::memcmp(check, bytes, sizeof(bytes)) == 0;\n'
+            '            verified = ok_read && ok_close && got == total && std::memcmp(check, bytes, total) == 0;\n'
             '        }\n'
             '    }\n'
             '    if (verified)'

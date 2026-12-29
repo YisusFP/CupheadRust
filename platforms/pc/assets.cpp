@@ -738,6 +738,8 @@ void reload_retry_assets(SDL_Renderer *r, Assets &assets)
     if ((g_loaded_level >= LEVEL_CLOWN && g_loaded_level <= LEVEL_GRIM) || g_loaded_level == LEVEL_BEE || g_loaded_level == LEVEL_PIRATE ||
         g_loaded_level == LEVEL_MOUSE || g_loaded_level == LEVEL_MERMAID || g_loaded_level == LEVEL_SALLY || g_loaded_level == LEVEL_TRAIN || (g_loaded_level >= LEVEL_CIRCUS && g_loaded_level <= LEVEL_HARBOUR))
         return;
+    if (g_loaded_level == LEVEL_KING_DICE) // el palacio: palace_assets_load pone las del nivel
+        return;
     if (g_loaded_level == LEVEL_SLIME)
         return;
     free_atlas_staggered(assets.onion, ONION_ATLAS_PAGES, ONION_ATLAS_PAGES);
@@ -859,6 +861,18 @@ Assets load_blimp_assets(SDL_Renderer *r, bool mugman_palette)
     return assets;
 }
 
+void plane_sheets_load(SDL_Renderer *r, Assets &assets)
+{
+    blimp_assets_plane(r, assets);
+    load_atlas_pages(r, assets.blimp_extra, BLIMP_EXTRA_ATLAS_PAGES, BLIMP_EXTRA_ATLAS);
+}
+
+void plane_sheets_free(Assets &assets)
+{
+    blimp_assets_reset(assets);
+    free_atlas_staggered(assets.blimp_extra, BLIMP_EXTRA_ATLAS_PAGES, BLIMP_EXTRA_ATLAS_PAGES);
+}
+
 // Forest Follies: por ahora se carga todo al entrar (18 paginas de decorado y 15 de enemigos). Pendiente: cargar por
 // tramos segun la camara (las paginas no estan agrupadas por zona todavia).
 Assets load_forest_assets(SDL_Renderer *r, bool mugman_palette)
@@ -928,6 +942,8 @@ void free_level_assets(Assets &assets)
     mountain_assets_reset(assets);
     funhouse_assets_reset(assets);
     harbour_assets_reset(assets);
+    if (g_loaded_level == LEVEL_KING_DICE)
+        palace_assets_free(assets);
     jpeg_loop_close(assets.isle2_loop);
     free_atlas_staggered(assets.isle2, 64, 64);
     free_atlas_staggered(assets.isle2_bg, 32, 32);

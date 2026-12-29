@@ -15,7 +15,7 @@ struct DjimmiArt {
     static constexpr unsigned FREE=576*1024; // Lo que queda en la particion para hilos y para cover.bin.
     // El reloj de BackgroundShade y del desierto: 0,667 s por delante del que lleva el nivel (render_djimmi.cpp).
     static int film(const GameState* s){
-        const float clock=s?s->world_time+std::max(0.f,s->win_timer-WIN_KO_LEN):0.f;
+        const float clock=s?s->world_time:0.f;
         return int((clock+.667f)*24);
     }
     static void load(){

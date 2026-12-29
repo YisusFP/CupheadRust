@@ -24,6 +24,7 @@ inline uint8_t isle2_kind(AppMode mode, bool flight)
     case MODE_MOUNTAIN: return LEVEL_MOUNTAIN;
     case MODE_FUNHOUSE: return LEVEL_FUNHOUSE;
     case MODE_HARBOUR: return LEVEL_HARBOUR;
+    case MODE_PALACE: return LEVEL_KING_DICE; // las hojas comunes de los diez niveles; las de cada uno, palace_assets.cpp
     default: return 0;
     }
 }

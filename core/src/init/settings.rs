@@ -103,6 +103,22 @@ pub extern "C" fn game_set_charm(state: *mut GameState, charm: u8) {
         CHARM_HEALTH_UP_2 => 5,
         _ => 3,
     };
+    set_start_hp(s, hp);
+}
+
+/// Modo 1 HP: la pelea empieza con una sola vida, lleve el amuleto que lleve. Va despues de game_set_charm.
+/// El amuleto conserva lo demas (los corazones siguen quitando dano).
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_set_one_hp(state: *mut GameState) {
+    if state.is_null() {
+        return;
+    }
+    set_start_hp(unsafe { &mut *state }, 1);
+}
+
+/// Vida con la que se entra. Los aviones llevan su propia cuenta. Con la pelea ya empezada no hace nada.
+pub(crate) fn set_start_hp(s: &mut GameState, hp: i32) {
     if s.world_time == 0.0 && s.fight_time == 0.0 {
         s.hp = hp;
         if s.level_id == LEVEL_BLIMP {
@@ -123,6 +139,8 @@ pub extern "C" fn game_set_charm(state: *mut GameState, charm: u8) {
             levels::custom::set_plane_health(s, hp);
         } else if s.level_id == LEVEL_SHMUP_TUTORIAL {
             levels::shmup_tutorial::game(s).rig.set_health(hp);
+        } else if s.level_id == LEVEL_SALLY {
+            levels::sally::set_start_health(s, hp);
         }
     }
 }

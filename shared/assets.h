@@ -89,8 +89,15 @@ struct Assets
     Sprite rg_ui[RG_UI_ATLAS_PAGES];             // Run & Gun: banners oficiales RUN 'N GUN! y BRAVO!
 };
 
+// Clips que caben de un nivel del palacio del Rey Dado (platforms/pc/palace_sfx.h: el que mas trae son 38).
+constexpr int PALACE_CLIPS = 48;
+
 struct SoundBank
 {
+#ifndef __PSP__
+    SoundClip palace[PALACE_CLIPS]; // solo el nivel del palacio en curso (platforms/pc/palace_audio.cpp)
+    int palace_level;
+#endif
     SoundClip sfx_wally[41];
     SoundClip sfx_djimmi[96];
     SoundClip sfx_grim[85];
@@ -265,6 +272,7 @@ void devil_assets_reset(Assets &assets);
 void devil_assets_initial(SDL_Renderer *r, Assets &assets);
 // Hilda Berg y Cagney Carnation: carga y descarga por fase en QOI (phase_assets.cpp).
 void blimp_assets_initial(SDL_Renderer *r, Assets &assets);
+void blimp_assets_plane(SDL_Renderer *r, Assets &assets); // solo el avion y sus balas, sin la jefa
 void blimp_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void shmup_tutorial_paper_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void blimp_assets_reset(Assets &assets);
@@ -313,6 +321,10 @@ void funhouse_assets_reset(Assets &assets);
 void harbour_assets_initial(SDL_Renderer *r, Assets &assets);
 void harbour_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void harbour_assets_reset(Assets &assets);
+// El palacio del Rey Dado cambia de nivel sin soltar las hojas comunes (palace_assets.cpp); dos son de avion.
+void palace_assets_free(Assets &assets);
+void plane_sheets_load(SDL_Renderer *r, Assets &assets);
+void plane_sheets_free(Assets &assets);
 
 SoundBank load_sound_bank();
 void load_isle3_boss_audio(SoundBank &bank, int level);

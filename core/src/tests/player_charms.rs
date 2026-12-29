@@ -120,3 +120,43 @@ pub(super) fn base_charms_and_super_beam_and_plane_switch() {
     game_update(sp, &empty_input(), dt);
     assert_eq!(crate::levels::blimp::game_ref(sp).plane.weapons.current, 1);
 }
+
+/// Modo 1 HP: ningun amuleto da vida de mas, el primer golpe mata y despues de empezar ya no se puede cambiar.
+#[test]
+fn one_hp_mode_ignores_heart_charms_on_foot_and_on_the_plane() {
+    let dt = 1.0 / 60.0;
+    for charm in [CHARM_NONE, CHARM_HEALTH_UP_1, CHARM_HEALTH_UP_2] {
+        let mut s = fresh_state(1);
+        game_set_charm(&mut s, charm);
+        game_set_one_hp(&mut s);
+        assert_eq!(s.hp, 1, "amuleto {charm}");
+        assert_eq!(crate::weapons::loadout::charm(&s), charm, "el amuleto sigue puesto");
+        crate::combat::apply_player_hit(&mut s, 1);
+        assert_eq!(s.hp, 0, "un golpe basta");
+    }
+
+    let planes: [(&str, fn(&mut GameState)); 5] = [
+        ("Hilda", |s| game_init_blimp(s, 7)),
+        ("Djimmi", |s| game_init_djimmi(s, 7)),
+        ("Wally", |s| game_init_wally(s, 7)),
+        ("Dr. Kahl", |s| game_init_robot(s, 7)),
+        ("Cala Maria", |s| game_init_mermaid(s, 7)),
+    ];
+    for (name, init) in planes {
+        let mut s = Box::new(fresh_state(1));
+        init(&mut s);
+        game_set_charm(&mut *s, CHARM_HEALTH_UP_2);
+        assert_eq!(s.hp, 5, "{name}");
+        game_set_one_hp(&mut *s);
+        // El avion copia su cuenta a `hp` en cada paso: si solo se cambiara `hp`, aqui volveria a 5.
+        for _ in 0..5 {
+            game_update(&mut *s, &empty_input(), dt);
+        }
+        assert_eq!(s.hp, 1, "{name}");
+    }
+
+    let mut late = fresh_state(1);
+    game_update(&mut late, &empty_input(), dt);
+    game_set_one_hp(&mut late);
+    assert_eq!(late.hp, 3, "con la pelea empezada no hace nada");
+}

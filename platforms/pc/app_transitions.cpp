@@ -13,6 +13,7 @@ void start_transition(App &app, AppMode next_m, uint8_t spawn_m, float out_dur, 
     app.trans.t = 0.0f;
     app.trans.dur = (out_dur > 0.001f) ? out_dur : 0.40f;
     app.trans.load_anim_t = 0.0f;
+    app.trans.plain = false;
     app.paused = false;
     app.menu_state.in_pause = false;
 }
@@ -82,6 +83,8 @@ void travel_to_island(App &app)
     else
     {
         const uint8_t from = profile_map_world(app.no_progress);
+        if (from != 1)
+            profile_set_map_position(app.no_progress, app.map_state.x, app.map_state.y); // esa isla ya se visito
         app.no_progress.map_world = world;
         map_init_world(&app.map_state, app.seed, world);
         float x, y; // de regreso se aparece en la otra casa del dado
@@ -101,7 +104,7 @@ void enter_worldmap(App &app, bool start_iris)
     app.map_dlg_page = 0;
     app.map_dlg_count = 0;
     app.map_dlg_npc = MAP_NPC_NONE;
-    if (((app.mode == MODE_LEVEL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_BLIMP || app.mode == MODE_FLOWER || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || isle2_level_of(app.mode) != ISLE2_NONE || isle3_level_of(app.mode) != ISLE3_NONE) && app.level_from_map) || app.mode == MODE_HOUSE || app.mode == MODE_TUTORIAL || app.mode == MODE_SHOP)
+    if (((app.mode == MODE_LEVEL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_BLIMP || app.mode == MODE_FLOWER || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || isle2_level_of(app.mode) != ISLE2_NONE || isle3_level_of(app.mode) != ISLE3_NONE || app.mode == MODE_PALACE) && app.level_from_map) || app.mode == MODE_HOUSE || app.mode == MODE_TUTORIAL || app.mode == MODE_SHOP)
         restore_map_position(app);
     if (app.pending_island != 0)
         travel_to_island(app);

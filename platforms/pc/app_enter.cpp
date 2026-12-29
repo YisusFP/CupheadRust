@@ -2,6 +2,7 @@
 #include "app.h"
 #include "custom_art.h"
 #include "isle2_mode.h"
+#include "palace.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -16,7 +17,7 @@ void play_map_music(App &app)
 void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
 {
     app.mode = next;
-    if (app.mode != MODE_LEVEL && app.mode != MODE_DEVIL && app.mode != MODE_SLIME && app.mode != MODE_FROGS && app.mode != MODE_FLOWER && app.mode != MODE_BLIMP && app.mode != MODE_FOREST && app.mode != MODE_TREE && app.mode != MODE_MAUSOLEUM && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DICE_GATE && app.mode != MODE_CUSTOM && app.mode != MODE_CLOWN && app.mode != MODE_BARONESS && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_GRIM && app.mode != MODE_BEE && app.mode != MODE_PIRATE && app.mode != MODE_MOUSE && app.mode != MODE_ROBOT && app.mode != MODE_SALLY && app.mode != MODE_MERMAID && app.mode != MODE_TRAIN && app.mode != MODE_CIRCUS && app.mode != MODE_FUNHOUSE && app.mode != MODE_MOUNTAIN && app.mode != MODE_HARBOUR)
+    if (app.mode != MODE_LEVEL && app.mode != MODE_DEVIL && app.mode != MODE_SLIME && app.mode != MODE_FROGS && app.mode != MODE_FLOWER && app.mode != MODE_BLIMP && app.mode != MODE_FOREST && app.mode != MODE_TREE && app.mode != MODE_MAUSOLEUM && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DICE_GATE && app.mode != MODE_CUSTOM && app.mode != MODE_CLOWN && app.mode != MODE_BARONESS && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_GRIM && app.mode != MODE_BEE && app.mode != MODE_PIRATE && app.mode != MODE_MOUSE && app.mode != MODE_ROBOT && app.mode != MODE_SALLY && app.mode != MODE_MERMAID && app.mode != MODE_TRAIN && app.mode != MODE_CIRCUS && app.mode != MODE_FUNHOUSE && app.mode != MODE_MOUNTAIN && app.mode != MODE_HARBOUR && app.mode != MODE_PALACE)
     {
         app.level_from_map = false;
         app.level_difficulty = 1;
@@ -42,7 +43,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
     app.tracker.pending_confirm = false;
     app.tracker.menu = {};
     free_inactive_assets(app, app.mode);
-    if (app.mode == MODE_LEVEL || app.mode == MODE_DEVIL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_FLOWER || app.mode == MODE_BLIMP || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || app.mode == MODE_CUSTOM || app.mode == MODE_CLOWN || app.mode == MODE_BARONESS || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_GRIM || app.mode == MODE_BEE || app.mode == MODE_PIRATE || app.mode == MODE_MOUSE || app.mode == MODE_ROBOT || app.mode == MODE_SALLY || app.mode == MODE_MERMAID || app.mode == MODE_TRAIN || app.mode == MODE_CIRCUS || app.mode == MODE_FUNHOUSE || app.mode == MODE_MOUNTAIN || app.mode == MODE_HARBOUR || app.mode == MODE_SANDBOX_MAP)
+    if (app.mode == MODE_LEVEL || app.mode == MODE_DEVIL || app.mode == MODE_SLIME || app.mode == MODE_FROGS || app.mode == MODE_FLOWER || app.mode == MODE_BLIMP || app.mode == MODE_FOREST || app.mode == MODE_TREE || app.mode == MODE_MAUSOLEUM || app.mode == MODE_SHMUP_TUTORIAL || app.mode == MODE_DICE_GATE || app.mode == MODE_CUSTOM || app.mode == MODE_CLOWN || app.mode == MODE_BARONESS || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_GRIM || app.mode == MODE_BEE || app.mode == MODE_PIRATE || app.mode == MODE_MOUSE || app.mode == MODE_ROBOT || app.mode == MODE_SALLY || app.mode == MODE_MERMAID || app.mode == MODE_TRAIN || app.mode == MODE_CIRCUS || app.mode == MODE_FUNHOUSE || app.mode == MODE_MOUNTAIN || app.mode == MODE_HARBOUR || app.mode == MODE_PALACE || app.mode == MODE_SANDBOX_MAP)
         free_sprite(app.shared_grain);
     else if (!app.shared_grain.tex)
         app.shared_grain = load_sprite(app.renderer, "assets/film_grain_atlas.png", SDL_BLENDMODE_MOD);
@@ -94,6 +95,15 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         intro_cutscene_load_assets(app.renderer, app.icut_assets);
         intro_cutscene_init(app.icut_state, s_seed);
         music_open_stream(&app.audio, "assets/audio/bgm_intro_cutscene.wav", 0.24f);
+    }
+    else if (app.mode == MODE_ISLE_CUTSCENE)
+    {
+        ensure_bank(app);
+        const uint8_t world = app.pending_island == 3 ? 3 : 2;
+        isle_cutscene_init(app.isle_cut_state);
+        app.isle_cut_state.done = !isle_cutscene_load(app.renderer, app.isle_cut_assets, world); // sin la escena se sigue al mapa
+        // MUS_Tutorial y MUS_DiceGate_Empty
+        music_open_stream(&app.audio, world == 3 ? "assets/audio/bgm_dicegate_empty.wav" : "assets/audio/bgm_tutorial.wav", 0.20f);
     }
     else if (app.mode == MODE_HOUSE)
     {
@@ -299,6 +309,8 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
             harbour_fx_reset();
             SDL_SetWindowTitle(app.window, "Perilous Piers");
         }
+        else if (app.mode == MODE_PALACE)
+            palace_enter(app, s_seed);
         else if (app.mode == MODE_CUSTOM)
         {
             int rc = game_init_custom_bytes(&app.state, app.custom_bytes.empty() ? nullptr : app.custom_bytes.data(), app.custom_bytes.size(), s_seed);
@@ -345,15 +357,18 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         // PlayerLoadout del perfil (armas, super, charm y mini-bombas de avion)
         {
             const SlotProgress &lp = current_progress(app);
-            if (app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_ROBOT && app.mode != MODE_MERMAID && !(app.mode == MODE_CUSTOM && app.custom_flight))
+            const bool palace_plane = app.mode == MODE_PALACE && level_is_palace_plane(app.state.level_id);
+            if (app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_ROBOT && app.mode != MODE_MERMAID && !palace_plane && !(app.mode == MODE_CUSTOM && app.custom_flight))
                 game_set_weapon(&app.state, lp.shot_a, slot_shot_b(lp));
             game_set_charm(&app.state, lp.equipped_charm);
             game_set_super(&app.state, lp.equipped_super);
-            const bool unlock_bomb = lp.plane_bomb_unlocked || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_ROBOT || app.mode == MODE_MERMAID || (app.mode == MODE_CUSTOM && app.custom_flight);
+            const bool unlock_bomb = lp.plane_bomb_unlocked || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_ROBOT || app.mode == MODE_MERMAID || palace_plane || (app.mode == MODE_CUSTOM && app.custom_flight);
             game_set_plane_bomb(&app.state, unlock_bomb ? 1 : 0);
             g_equipped_charm = lp.equipped_charm;
         }
         apply_saved_coins(app);
+        if (app.mode == MODE_PALACE)
+            dice_hub_enter(&app.state, &app.palace.hub);
         if (app.mode == MODE_BLIMP && app.blimp_debug_hp > 0.0f)
             blimp_debug_set_hp(&app.state, 2600.0f * app.blimp_debug_hp);
         app.displayed_super_meter = app.state.super_meter;
@@ -361,7 +376,10 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         app.intro = {};
         const SlotProgress &bgm_lp = current_progress(app);
         const bool dice_gone_bgm = profile_dice_gone(bgm_lp) || (profile_map_world(bgm_lp) != 2 && bgm_lp.die_house_cleared);
-        music_open_stream(&app.audio,
+        if (app.mode == MODE_PALACE)
+            palace_music(app);
+        else
+            music_open_stream(&app.audio,
             (app.mode == MODE_DEVIL) ? "assets/audio/bgm_devil_p1.wav"
             : (app.mode == MODE_SLIME) ? "assets/audio/bgm_slime.wav"
             : (app.mode == MODE_FROGS) ? "assets/audio/bgm_frogs.wav"

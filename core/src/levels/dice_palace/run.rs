@@ -19,7 +19,7 @@ fn open(level: u8, difficulty: u8, hub: &Hub, seed: u32) -> Box<GameState> {
 }
 
 /// Salta bajo el dado y lo parrea cuando ensena `face`, hasta que toque un minijefe o empiece la pelea.
-fn play_board(s: &mut GameState, face: u8) {
+pub(crate) fn play_board(s: &mut GameState, face: u8) {
     let mut held = false;
     for _ in 0..60 * 400 {
         if crate::dice_hub_next(s) != 0 || court::CourtView::of(s).battle {
@@ -41,7 +41,7 @@ fn play_board(s: &mut GameState, face: u8) {
 }
 
 /// Deja correr la pelea y le quita vida al jefe por el mismo enganche que las balas.
-fn beat(s: &mut GameState, hp: i32) {
+pub(crate) fn beat(s: &mut GameState, hp: i32) {
     let level = s.level_id;
     for _ in 0..6000 {
         s.invuln_timer = 1.0;

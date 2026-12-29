@@ -255,7 +255,7 @@ fn he_falls_apart_like_in_steam() {
             assert!((v.chips[7].x - b[0]).abs() < 1.0 && (v.chips[7].y - b[1]).abs() < 1.0, "f{k}: ficha 8");
         }
         if let Some((_, b)) = hat.iter().find(|b| b.0 == k) {
-            assert!((v.hat.0 - b[0]).abs() < 0.1 && (v.hat.1 - b[1]).abs() < 1.5, "f{k}: {:?} {b:?}", v.hat);
+            assert!((v.hat_x - b[0]).abs() < 0.1 && (v.hat_y - b[1]).abs() < 1.5, "f{k}: {},{} {b:?}", v.hat_x, v.hat_y);
         }
         assert_eq!(v.head_clip == death::FALL, k < 2202, "f{k}");
         assert!(!hits_player(&mut s, 527.0, y, 25.0, 52.5));

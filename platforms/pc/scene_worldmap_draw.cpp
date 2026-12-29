@@ -32,6 +32,14 @@ void start_map_entry(App &app, uint8_t entry)
         start_transition(app, MODE_WORLDMAP, 0, 0.6666667f, 2, true);
         return;
     }
+    // MapDiceGateSceneLoader.CheckSceneToLoad: la casa de King Dice solo se cruza la primera vez. Despues lleva directo.
+    const uint8_t ahead = entry == MAP_ENTRY_DIE_HOUSE ? 2 : entry == MAP_ENTRY_DIE_HOUSE_2 ? 3 : 0;
+    if (ahead && profile_isle_started(current_progress(app), ahead))
+    {
+        app.pending_island = ahead;
+        start_transition(app, MODE_WORLDMAP, 0, 0.6666667f, 2, true);
+        return;
+    }
     app.level_from_map = true;
     AppMode target_mode = (entry == MAP_ENTRY_SLIME)     ? MODE_SLIME
                         : (entry == MAP_ENTRY_FROGS)     ? MODE_FROGS
@@ -138,7 +146,7 @@ void draw_worldmap(App &app)
             {
                 const SlotProgress &cp = current_progress(app);
                 worldmap_draw_difficulty_card(app.renderer, app.map_assets, app.map_card_entry, app.map_card_diff, profile_expert_unlocked(cp), app.map_card_t,
-                                              map_entry_coins(cp, app.map_card_entry));
+                                              map_entry_coins(cp, app.map_card_entry), profile_isle_started(cp, 2));
             }
             else if (app.trans.phase != SceneTrans::OUT_FADE && app.trans.phase != SceneTrans::OUT_IRIS && !equip_render_st.open && !app.map_contract.active && !app.map_song.on)
                 worldmap_draw_entry_prompt(app.renderer, map_render_st, app.map_assets, profile_unlocked_gates(progress));

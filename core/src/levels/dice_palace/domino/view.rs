@@ -31,6 +31,8 @@ pub struct DominoPiece {
     pub t: f32,
     /// Grados.
     pub rot: f32,
+    /// Pajaro: la vida que le queda (`HitFlash` se enciende al bajar). Bola: segundos desde que nacio.
+    pub life: f32,
     pub kind: PieceKind,
     pub state: u8,
     pub flip_x: bool,
@@ -81,9 +83,9 @@ pub struct DominoView {
     pub pieces: [DominoPiece; MAX_PIECES],
 }
 
-const _: () = assert!(core::mem::size_of::<DominoPiece>() == 24);
+const _: () = assert!(core::mem::size_of::<DominoPiece>() == 28);
 const _: () = assert!(core::mem::size_of::<SpikeGroup>() == 20);
-const _: () = assert!(core::mem::size_of::<DominoView>() == 68 + 20 * MAX_GROUPS + 24 * MAX_PIECES);
+const _: () = assert!(core::mem::size_of::<DominoView>() == 68 + 20 * MAX_GROUPS + 28 * MAX_PIECES);
 
 impl DominoView {
     fn push(&mut self, piece: DominoPiece) {
@@ -132,6 +134,7 @@ impl DominoView {
                 x: b.x,
                 y: b.y,
                 t: b.t,
+                life: b.hp,
                 kind: PieceKind::Bird,
                 state: b.clip,
                 off,
@@ -139,8 +142,9 @@ impl DominoView {
             });
         }
         for b in g.balls.active().iter().filter(|b| b.look != 0) {
-            let (t, rot) = (b.since, b.spin());
-            v.push(DominoPiece { x: b.x, y: b.y, t, rot, kind: PieceKind::Ball, state: b.look, ..Default::default() });
+            let (t, rot, life) = (b.since, b.spin(), b.t);
+            let base = DominoPiece { x: b.x, y: b.y, t, rot, life, ..Default::default() };
+            v.push(DominoPiece { kind: PieceKind::Ball, state: b.look, ..base });
         }
         for e in g.fx.active().iter().filter(|e| e.kind != 0) {
             let base = DominoPiece { x: e.x, y: e.y, t: e.t, rot: e.rot, kind: PieceKind::Fx, ..Default::default() };

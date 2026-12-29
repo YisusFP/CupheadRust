@@ -41,6 +41,11 @@ impl Lift {
     pub fn new() -> Lift {
         Lift { plat: plat_start(PLAT_UP, true), was_y: PLAT_UP, felt: PLAT_UP, was_on: false, let_go: false }
     }
+
+    /// La tapa que se pisa.
+    pub fn shape(&self, out: &mut Shapes) {
+        out.platform(PLAT_X, self.plat.y + PLAT_TOP, PLAT_HALF, 20.0);
+    }
 }
 
 impl RabbitState {
