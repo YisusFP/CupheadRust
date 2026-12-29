@@ -26,6 +26,8 @@ pub(super) struct TraceMeta {
     pub(super) weapon2: u8,
     /// `# charm=` (Charm.cs) -> CHARM_*.
     pub(super) charm: u8,
+    /// `# super=` (Super.cs) -> SUPER_*.
+    pub(super) super_art: u8,
 }
 
 impl Default for TraceMeta {
@@ -48,6 +50,7 @@ impl Default for TraceMeta {
             weapon: WEAPON_PEASHOT,
             weapon2: WEAPON_NONE,
             charm: CHARM_NONE,
+            super_art: SUPER_NONE,
         }
     }
 }
@@ -110,6 +113,16 @@ pub(super) fn parse_weapon(name: &str) -> Option<u8> {
         "level_weapon_charge" => Some(WEAPON_CHARGE),
         "level_weapon_boomerang" => Some(WEAPON_BOOMERANG),
         _ => None,
+    }
+}
+
+/// Super.cs -> SUPER_*. Los de avion no se equipan aqui: sus trazas dicen `None`.
+fn parse_super(name: &str) -> u8 {
+    match name {
+        "level_super_beam" => SUPER_BEAM,
+        "level_super_invincible" => SUPER_INVINCIBLE,
+        "level_super_ghost" => SUPER_GHOST,
+        _ => SUPER_NONE,
     }
 }
 
@@ -236,6 +249,7 @@ fn read_capture(csv: &str) -> Result<(TraceMeta, Vec<TraceRow>, Option<&str>), S
                     "check_hitboxes" => meta.check_hitboxes = parse_bool01(val)?,
                     "weapon" => meta.weapon = parse_weapon(val).unwrap_or(WEAPON_PEASHOT),
                     "weapon2" => meta.weapon2 = parse_weapon(val).unwrap_or(WEAPON_NONE),
+                    "super" => meta.super_art = parse_super(val),
                     "charm" => {
                         meta.charm = match val {
                             "charm_health_up_1" => CHARM_HEALTH_UP_1,
@@ -332,6 +346,10 @@ pub(super) fn init_state_for_trace(meta: &TraceMeta) -> GameState {
     // Armas de la grabacion (game_set_weapon tambien va despues del init).
     crate::game_set_weapon(&mut state, meta.weapon, meta.weapon2);
     crate::game_set_charm(&mut state, meta.charm);
+    // Del rayo solo hay filas antes y despues (PauseAll hasta que acaba): replay.rs reproduce su salto a mano.
+    if meta.super_art != SUPER_BEAM {
+        crate::game_set_super(&mut state, meta.super_art);
+    }
     if meta.level_id == LEVEL_SLIME {
         // SlimeLevel.OnLevelStart llama a IntroContinue. Steam empieza a grabar
         // aqui, tras las tarjetas. Avanzar solo el Animator como en update.rs.

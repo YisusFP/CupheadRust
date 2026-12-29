@@ -252,14 +252,9 @@ pub fn platforms_before_player(state: &mut GameState) {
             fall = true;
         }
     } else if !grounded {
-        if g.ignore_plat >= 0 {
-            let j = g.ignore_plat as usize;
-            let top = super::plats::top(&g.sim.plats, j);
-            if (x - PLAT_X[j]).abs() > PLAT_HIT_HALF_W || y <= top - 20.0 {
-                g.ignore_plat = -1;
-            }
-        }
         for i in 0..3 {
+            // IsPlatformIgnored: 1 s o hasta pisar otra cosa (ResetAll), aunque un golpe lo suba de nuevo por encima
+            // (Steam 111818: baja en f1942, lo golpean en f1951 y en f1960 vuelve a caer a traves de ella).
             if i as i8 == g.ignore_plat {
                 continue;
             }

@@ -12,7 +12,9 @@ pub struct FlowerGame {
     pub sim: FlowerSim,
     pub sfx: u32,
     pub ride: i8,
+    /// PlatformManager.ignoredPlatforms: plataforma de la que se bajo (-1: ninguna) y lo que falta de ignorePlatform_cr.
     pub ignore_plat: i8,
+    pub ignore_t: f32,
     pub last_target: u8,
     pub last_idx: u8,
     pub started: bool,
@@ -38,6 +40,7 @@ pub fn init(state: &mut GameState) {
         sfx: 0,
         ride: -1,
         ignore_plat: -1,
+        ignore_t: 0.0,
         last_target: 0,
         last_idx: 0,
         started: false,
@@ -69,10 +72,20 @@ pub fn init(state: &mut GameState) {
 /// Level.startBattle_cr dispara OnIntroEvent 0.25 s despues del intro de Cuphead.
 pub const INTRO_EVENT_T: f32 = 0.9;
 
+/// LevelPlayerMotor.Properties.platformIgnoreTime.
+const PLATFORM_IGNORE_TIME: f32 = 1.0;
+
 pub fn ignore_current_platform(state: &mut GameState) {
     let g = game(state);
     g.ignore_plat = g.ride;
+    g.ignore_t = PLATFORM_IGNORE_TIME;
     g.ride = -1;
+}
+
+/// LevelPlayerMotor.OnParryComplete -> platformManager.ResetAll (Steam 183935: baja en f544, parry en f553 y en f591 ya
+/// la pisa otra vez).
+pub fn forget_ignored_platform(state: &mut GameState) {
+    game(state).ignore_plat = -1;
 }
 
 /// Avanza las plataformas `frames` cuadros antes de la traza (tiempo entre `Start()` y `Level.Started`).
@@ -121,6 +134,10 @@ pub fn update(state: &mut GameState, dt: f32) {
     state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);
     platforms_after_player(state);
     let g = game(state);
+    g.ignore_t -= dt;
+    if g.ignore_t <= 0.0 {
+        g.ignore_plat = -1;
+    }
     if !g.started {
         g.started = true;
         g.sim.start_fight();

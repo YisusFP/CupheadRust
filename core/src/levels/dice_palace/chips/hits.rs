@@ -74,8 +74,7 @@ pub fn target_damageable(state: &GameState) -> bool {
 }
 
 pub fn apply_damage(state: &mut GameState, dmg: f32) {
-    // `DamageSource.Super`: el unico dano de 14,5 mientras el rayo esta fuera
-    let beam = dmg == SUPER_BEAM_DAMAGE && crate::weapons::loadout::ws_ref(state).super_state == 2;
+    let beam = crate::weapons::loadout::from_super(state, dmg);
     let mut g = *game(state);
     if beam && !g.life.dead {
         g.held = wait_frames(HIT_PAUSE) as u8 + 1;

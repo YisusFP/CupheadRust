@@ -325,9 +325,6 @@ fn clamp_cam(world: u8, tx: f32, ty: f32) -> (f32, f32) {
     )
 }
 
-// Entradas de la escena cuyo destino todavia no existe: no ofrecen entrar.
-const NOT_BUILT: [u8; 2] = [ENTRY_MAUSOLEUM_2, ENTRY_MAUSOLEUM_3];
-
 /// Devuelve el nivel cuya zona de interaccion contiene al jugador (AbstractMapInteractiveEntity.PlayerWithinDistance).
 ///
 /// # Safety
@@ -336,7 +333,7 @@ const NOT_BUILT: [u8; 2] = [ENTRY_MAUSOLEUM_2, ENTRY_MAUSOLEUM_3];
 pub unsafe extern "C" fn map_entry_at(state: *const MapState) -> u8 {
     let Some(state) = (unsafe { state.as_ref() }) else { return ENTRY_NONE };
     let mut best = (ENTRY_NONE, f32::MAX);
-    for e in entries(state.world).iter().filter(|e| !NOT_BUILT.contains(&e.id)) {
+    for e in entries(state.world) {
         let dx = state.x - e.point.0;
         let dy = state.y - e.point.1;
         let d2 = dx * dx + dy * dy;

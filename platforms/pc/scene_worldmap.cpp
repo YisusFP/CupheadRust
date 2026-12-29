@@ -40,7 +40,7 @@ LoopStep step_worldmap(App &app)
             }
             else if (app.pending_map_notif != 0)
             {
-                if (app.pending_map_notif == MAP_NOTIF_SUPER_I)
+                if (map_notif_super(app.pending_map_notif))
                     play_clip(app.audio, app.map_assets.sfx_mausoleum_destr, 0.85f * sfx_scale(app));
                 worldmap_notif_start(app.map_contract, app.pending_map_notif);
                 app.pending_map_notif = 0;

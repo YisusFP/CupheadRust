@@ -37,7 +37,7 @@ pub(super) fn record_death(state: &mut GameState, kind: u8, x: f32, y: f32) {
     }
 }
 
-fn on_screen(state: &GameState, x: f32, y: f32, pad: f32) -> bool {
+pub(crate) fn on_screen(state: &GameState, x: f32, y: f32, pad: f32) -> bool {
     if crate::levels::is_platforming(state.level_id) {
         return crate::levels::platforming_on_screen(state, x, y, (pad, pad, pad));
     }

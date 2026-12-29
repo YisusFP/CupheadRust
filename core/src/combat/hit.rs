@@ -38,6 +38,11 @@ pub(crate) fn apply_player_hit(state: &mut GameState, hit_dir: i8) {
     if crate::weapons::loadout::charm(state) == CHARM_SMOKE_DASH && state.dash_timer > 0.0 {
         return;
     }
+    // PlayerDamageReceiver.TakeDamage: con SuperInvincible no pasa nada (ni empuje ni los 2 s de despues), aunque el
+    // collider sigue encendido y gasta las balas que lo tocan. Los fosos aun lo lanzan (OnPitKnockUp).
+    if crate::player::super_invincible(state) {
+        return;
+    }
     state.sfx_flags |= SFX_HIT | SFX_DAMAGE_CRACK;
     state.hp -= 1;
     state.hit_dir = hit_dir;

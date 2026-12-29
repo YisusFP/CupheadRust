@@ -46,7 +46,7 @@ La lista de lo que tiene el port está en `pc_content()` ([speedrun_pc.cpp](../p
 | King Dice desde el mapa | Any%, All Flags y Low% en Simple, y Simple% |
 | El Diablo desde el mapa, además de lo anterior | Las mismas en Regular, y All S+P Ranks |
 | Expert disponible en una partida nueva | Las mismas en Expert, e Isle I en Expert |
-| Mausoleos II y III, y la moneda 40 | 100% y 200% |
+| La moneda 40 | 100% y 200% |
 | Los 9 minijefes | Full Clear |
 
 ## Cómo está hecho

@@ -573,7 +573,7 @@ uint8_t compute_completion_percent(const SlotProgress &progress)
     const int bosses_expert = popcount5(progress.expert_mask) + popcount16(second.expert) + popcount16(third.expert);
     const int rg_cleared = (progress.forest_cleared ? 1 : 0) + (progress.tree_cleared ? 1 : 0)
                          + popcount16(second.cleared & ~bosses2) + popcount16(third.cleared & ~bosses3);
-    const int supers = ((progress.unlocked_supers & 1u) != 0) ? 1 : 0;
+    const int supers = popcount5(progress.unlocked_supers & 7u);
     const int coins = ((progress.map_flags & MAP_FLAG_TUT_COIN) ? 1 : 0)
                     + ((progress.map_flags & MAP_FLAG_MAC_COIN) ? 3 : 0)
                     + ((progress.map_flags & MAP_FLAG_HIDDEN_COIN) ? 1 : 0)
@@ -918,6 +918,15 @@ bool record_mausoleum1_win(SaveSlot &slot, SlotProgress &progress)
         return false;
     slot.world = next_world;
     slot.percent = next_pct;
+    return true;
+}
+
+bool record_later_mausoleum_win(SaveSlot &slot, SlotProgress &progress, uint8_t isle)
+{
+    if (!slot.used || isle < 2 || isle > 3 || profile_mausoleum_cleared(progress, isle))
+        return false;
+    progress.unlocked_supers |= 1u << (isle - 1);
+    slot.percent = compute_completion_percent(progress);
     return true;
 }
 

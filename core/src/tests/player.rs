@@ -131,7 +131,7 @@ fn parry_grants_hitstop_immunity_against_overlapping_bullet() {
 }
 
 #[test]
-fn jump_hold_lasts_exact_nine_frames_and_buffers_before_landing() {
+fn jump_hold_lasts_exact_nine_frames_and_air_presses_are_not_buffered() {
     let dt = 1.0 / 60.0;
     let mut s = fresh_state(42);
     let mut hold = empty_input();
@@ -152,7 +152,8 @@ fn jump_hold_lasts_exact_nine_frames_and_buffers_before_landing() {
     assert_eq!(hold_frames, 9);
     assert_eq!(impulse_frames, 10);
 
-    // Con parry gastado, pulsar salto justo antes de aterrizar activa buffer de suelo
+    // Con el parry gastado, pulsar salto justo antes de aterrizar no hace nada: LevelPlayerMotor.HandleInput solo guarda
+    // pulsaciones durante el dash o sin control (Steam mausoleum 221426: pulsa en f2563, aterriza en f2569 y no salta).
     let mut s2 = fresh_state(42);
     s2.grounded = false;
     s2.parry_ready = false;
@@ -162,11 +163,11 @@ fn jump_hold_lasts_exact_nine_frames_and_buffers_before_landing() {
     pre_land.jump_pressed = true;
     game_update(&mut s2, &pre_land, dt);
     assert!(s2.grounded);
-    assert_eq!(s2.buffered_input, 1);
+    assert_eq!(s2.buffered_input, 0);
 
     game_update(&mut s2, &empty_input(), dt);
-    assert!(!s2.grounded);
-    assert_ne!(s2.sfx_flags & SFX_JUMP, 0);
+    assert!(s2.grounded);
+    assert_eq!(s2.sfx_flags & SFX_JUMP, 0);
 }
 
 #[test]

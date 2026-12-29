@@ -131,7 +131,15 @@ enum MapNotifKind : uint8_t
     MAP_NOTIF_PIANO = 6,
     MAP_NOTIF_FILTER_TWOSTRIP = 7,
     MAP_NOTIF_FILTER_BW = 8,
+    MAP_NOTIF_SUPER_II = 9,
+    MAP_NOTIF_SUPER_III = 10,
 };
+
+/// Que Super Art anuncia (1 a 3), o 0 si el aviso es de otra cosa.
+inline int map_notif_super(uint8_t kind)
+{
+    return kind == MAP_NOTIF_SUPER_I ? 1 : kind == MAP_NOTIF_SUPER_II ? 2 : kind == MAP_NOTIF_SUPER_III ? 3 : 0;
+}
 
 struct MapContractState
 {
@@ -235,7 +243,7 @@ const uint8_t MAP_ENTRY_WALLY = 17;
 const uint8_t MAP_ENTRY_CIRCUS = 18;      // Funfair Fever (Levels.Platforming_Level_2_1)
 const uint8_t MAP_ENTRY_FUNHOUSE = 19;    // Funhouse Frazzle (Levels.Platforming_Level_2_2)
 const uint8_t MAP_ENTRY_SHOP_2 = 20;
-const uint8_t MAP_ENTRY_MAUSOLEUM_2 = 21; // sin hacer
+const uint8_t MAP_ENTRY_MAUSOLEUM_2 = 21;
 const uint8_t MAP_ENTRY_DIE_HOUSE_1 = 22; // casa del dado que vuelve a la isla 1
 const uint8_t MAP_ENTRY_DIE_HOUSE_2 = 23; // King Dice: paso a la isla 3
 const uint8_t MAP_ENTRY_BEE = 24;
@@ -248,7 +256,7 @@ const uint8_t MAP_ENTRY_TRAIN = 30;
 const uint8_t MAP_ENTRY_HARBOUR = 31;     // Perilous Piers (Levels.Platforming_Level_3_1)
 const uint8_t MAP_ENTRY_MOUNTAIN = 32;    // Rugged Ridge (Levels.Platforming_Level_3_2)
 const uint8_t MAP_ENTRY_SHOP_3 = 33;
-const uint8_t MAP_ENTRY_MAUSOLEUM_3 = 34; // sin hacer
+const uint8_t MAP_ENTRY_MAUSOLEUM_3 = 34;
 const uint8_t MAP_ENTRY_DIE_HOUSE_3 = 35; // casa del dado que vuelve a la isla 2
 const uint8_t MAP_ENTRY_HELL_GATE = 36;   // paso a Inkwell Hell
 const uint8_t MAP_ENTRY_DICE_PALACE = 37; // el casino: King Dice
@@ -291,7 +299,8 @@ inline uint8_t worldmap_entry_at(const MapState &ms)
 {
     const uint8_t e = map_entry_at(&ms);
 #if defined(__PSP__) || defined(__ANDROID__)
-    if (e == MAP_ENTRY_HELL_GATE) // el infierno solo esta en PC (LAST_WORLD, menu_profile.h)
+    // El infierno (LAST_WORLD) y los mausoleos II y III solo estan en PC.
+    if (e == MAP_ENTRY_HELL_GATE || e == MAP_ENTRY_MAUSOLEUM_2 || e == MAP_ENTRY_MAUSOLEUM_3)
         return 0;
 #endif
     return e;

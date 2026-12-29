@@ -41,6 +41,12 @@ const uint8_t LEVEL_DICE_HORSE = 34;      // Phear Lap (avion)
 const uint8_t LEVEL_DICE_MEMORY = 35;     // Mr. Chimes (avion)
 const uint8_t LEVEL_DICE_RABBIT = 36;     // Hopus Pocus
 const uint8_t LEVEL_DICE_ROULETTE = 37;   // Pirouletta
+const uint8_t LEVEL_MAUSOLEUM_2 = 38;     // Mausoleo II (Super Art II: Invincibility)
+const uint8_t LEVEL_MAUSOLEUM_3 = 39;     // Mausoleo III (Super Art III: Giant Ghost)
+inline bool level_is_mausoleum(uint8_t level)
+{
+    return level == LEVEL_MAUSOLEUM || level == LEVEL_MAUSOLEUM_2 || level == LEVEL_MAUSOLEUM_3;
+}
 // Run and guns: cartel RUN 'N GUN!, sin "Ready? Wallop!", monedas en vez de super y nota P.
 inline bool level_is_run_and_gun(uint8_t level)
 {
@@ -69,6 +75,14 @@ const uint32_t MAUS_SFX_JAR_BURST = 1u << 5;
 const uint32_t MAUS_SFX_VICTORY = 1u << 6;
 const uint32_t MAUS_SFX_GHOST_DEATH = 1u << 7; // En el original suena con volumen 0.
 const uint32_t MAUS_SFX_SPEECH = 1u << 8;
+const uint32_t MAUS_SFX_CIRCLE_DEATH = 1u << 9; // Tambien con volumen 0.
+
+// MausoleumGhostView.kind
+const uint8_t MAUS_GHOST_REGULAR = 0;
+const uint8_t MAUS_GHOST_SINE = 1;
+const uint8_t MAUS_GHOST_CIRCLE = 2;
+const uint8_t MAUS_GHOST_BIG = 3;   // al pararlo se parte en dos MAUS_GHOST_SMALL
+const uint8_t MAUS_GHOST_SMALL = 4; // el normal a 0.7
 
 const uint8_t DICE_PROMPT_NONE = 0;
 const uint8_t DICE_PROMPT_PREV = 1;
@@ -1180,6 +1194,18 @@ struct MausoleumGhostView
 };
 static_assert(sizeof(MausoleumGhostView) == 20, "FFI MausoleumGhostView size mismatch");
 
+// Sombrero que suelta un fantasma ondulado al morir.
+struct MausoleumHatView
+{
+    float x;
+    float y;
+    float t;
+    uint8_t variant;
+    uint8_t active;
+    uint16_t _pad;
+};
+static_assert(sizeof(MausoleumHatView) == 16, "FFI MausoleumHatView size mismatch");
+
 struct MausoleumView
 {
     uint8_t wave;
@@ -1193,7 +1219,9 @@ struct MausoleumView
     uint8_t urn_shake_kind;
     uint8_t help_sign_out;
     uint8_t talking;
-    uint8_t _pad;
+    uint8_t isle; // 1 a 3: decorado, urna y fantasmas
+    uint8_t talk; // charla del caliz (0, 1 o 2)
+    uint8_t _pad[3];
     uint32_t sfx_flags;
     float chalice_t;
     float chalice_x;
@@ -1203,8 +1231,9 @@ struct MausoleumView
     float urn_shake_t; // Desde el ultimo temblor de la urna.
     float power_t;     // Power_Up del jugador (< 0: no corre).
     MausoleumGhostView ghosts[24];
+    MausoleumHatView hats[4];
 };
-static_assert(sizeof(MausoleumView) == 524, "FFI MausoleumView size mismatch");
+static_assert(sizeof(MausoleumView) == 592, "FFI MausoleumView size mismatch");
 
 struct DiceGateView
 {
@@ -2597,7 +2626,10 @@ extern "C"
     int32_t tree_enemy_view(const GameState *state, TreeEnemyView *out);
     uint32_t tree_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap); // [tipo, x, y, a, b, angulo]
     void game_init_mausoleum(GameState *state, uint32_t seed);
+    void game_init_mausoleum_2(GameState *state, uint32_t seed); // el de la isla 2
+    void game_init_mausoleum_3(GameState *state, uint32_t seed); // el de la isla 3
     void mausoleum_set_already_cleared(GameState *state, uint8_t cleared);
+    void mausoleum_set_talk(GameState *state, uint8_t won_before); // mausoleos ganados antes: elige lo que dice el caliz
     void mausoleum_confirm(GameState *state);
     int32_t mausoleum_view(const GameState *state, MausoleumView *out);
     void game_init_shmup_tutorial(GameState *state, uint32_t seed);

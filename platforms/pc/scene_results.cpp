@@ -1,5 +1,6 @@
 // Fin de nivel: victoria, resultados, equipo tras morir y guardado.
 #include "app.h"
+#include "mausoleum_mode.h"
 #include "palace.h"
 #include <algorithm>
 #include <cstdio>
@@ -155,7 +156,7 @@ LoopStep step_results(App &app)
                     app.pending_contract_boss = CHK_LVL_BLIMP;
             }
             else if (app.mode == MODE_MAUSOLEUM)
-                changed = record_mausoleum1_win(sl, sp);
+                changed = record_mausoleum_win(app, sl, sp);
             else
             {
                 // LevelCoin.OnLevelComplete: las monedas recogidas en este intento quedan guardadas

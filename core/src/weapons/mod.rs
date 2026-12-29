@@ -26,9 +26,11 @@ mod loadout_fire;
 mod loadout_step;
 pub mod sfx;
 mod shoot;
+mod super_ghost;
 pub mod view;
 #[cfg(target_os = "psp")]
 pub mod probe;
+pub(crate) use self::loadout_step::on_screen;
 pub use self::loadout_step::update as update_loadout;
 
 #[allow(unused_imports)]
@@ -39,6 +41,7 @@ pub use self::ex::*;
 pub use self::hits::*;
 #[allow(unused_imports)]
 pub use self::shoot::*;
+pub(crate) use self::super_ghost::{GhostTimers, hit_super_ghost};
 
 #[cfg(test)]
 std::thread_local! {

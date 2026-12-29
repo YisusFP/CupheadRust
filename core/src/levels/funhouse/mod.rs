@@ -25,7 +25,7 @@ mod tests;
 pub mod view;
 
 pub use self::game::{
-    camera_pos, camera_target, clear_sfx, death_progress, exit_elapsed, init, is_pacifist, parent_scale,
+    camera_pos, camera_target, clear_sfx, death_progress, exit_elapsed, gravity_reversed, init, is_pacifist, parent_scale,
     projectile_hits_solid, projectile_on_screen, update,
 };
 pub use self::gravity::flush_ex;

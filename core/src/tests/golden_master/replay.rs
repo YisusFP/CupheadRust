@@ -58,6 +58,7 @@ pub(super) fn replay_once(
     flower_sync_gm::load(&trace_path, &meta);
     devil_sync_gm::load(&trace_path, &meta);
     let slime_restarts = slime_gm::restarts(&trace_path, &meta);
+    let spins = supers_gm::load_spins(&trace_path);
     let mut ev_notes: Vec<String> = Vec::new();
     let meter_known = rows.iter().any(|r| r.super_meter.is_some());
     let mut ex_log = blimp_gm::ExLog::default();
@@ -136,6 +137,10 @@ pub(super) fn replay_once(
         // LevelEnd.win_cr: PauseManager.Pause() mientras corre la tarjeta KNOCKOUT (WIN_KO_LEN). El grabador
         // no escribe filas con CupheadTime.FixedDelta == 0, asi que esos frames no estan en la traza.
         while state.level_won && state.win_timer < WIN_KO_LEN {
+            game_update(&mut state, &super::super::empty_input(), row.dt);
+        }
+        // Super Art II y III: igual, la intro va en pausa y no tiene filas.
+        while crate::weapons::loadout::super_world_paused(&state) {
             game_update(&mut state, &super::super::empty_input(), row.dt);
         }
         if meta.level_id == LEVEL_BLIMP {
@@ -280,8 +285,9 @@ pub(super) fn replay_once(
             super_gm::sync_shake(&mut state, row);
         }
         // Super Art I (PauseManager.Pause durante todo el rayo -> 0 filas grabadas entre StartSuper y DoPostSuperHop):
-        // al reanudar, super_meter cae de >=50 a <15. Si no se conoce el super equipado en el encabezado, reproducir el salto.
+        // al reanudar, super_meter cae de >=50 a <15. Las trazas con `# super=` de la II o la III lo hacen solas.
         if !meta.check_boss
+            && matches!(meta.super_art, SUPER_NONE | SUPER_BEAM)
             && meta.level_id != LEVEL_BLIMP
             && i > 0
             && !boss_reset
@@ -304,6 +310,7 @@ pub(super) fn replay_once(
         let meter_before = state.super_meter;
         let was_in_ex = state.ex_timer > 0.0;
         ev_gm::set_fire(ev, row.frame);
+        supers_gm::set_frame(&spins, row.frame);
         frogs_gm::set_fan(fan.as_ref(), row.frame);
         frogs_sync_gm::set_frame(row.frame);
         blimp_sync_gm::set_frame(row.frame);
@@ -392,6 +399,7 @@ pub(super) fn replay_once(
             boss_audit_gm::print(trace_level(name), name, f, &state);
         }
         sfx_tally.record(&state);
+        supers_gm::record(row, &state);
         poses.record(row.frame, &mut state);
         for (k, eb) in state.enemy_bullets.iter_mut().enumerate() {
             if k < 64 && parry_mask & (1 << k) != 0 && eb.active {

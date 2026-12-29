@@ -1,6 +1,6 @@
-//! Vista plana C FFI de Mausoleum I.
+//! Vista plana C FFI de los mausoleos.
 use super::consts::*;
-use super::sim::{MAX_GHOSTS, game_ref};
+use super::sim::{MAX_GHOSTS, MAX_HATS, game_ref};
 use crate::types::*;
 
 #[repr(C)]
@@ -14,6 +14,18 @@ pub struct MausoleumGhostView {
     pub variant: u8,
     pub anim_t: f32,
     pub angle: f32,
+}
+
+/// Sombrero que suelta un fantasma ondulado al morir.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct MausoleumHatView {
+    pub x: f32,
+    pub y: f32,
+    pub t: f32,
+    pub variant: u8,
+    pub active: u8,
+    pub _pad: u16,
 }
 
 #[repr(C)]
@@ -30,7 +42,11 @@ pub struct MausoleumView {
     pub urn_shake_kind: u8,
     pub help_sign_out: u8,
     pub talking: u8,
-    pub _pad: u8,
+    /// 1 a 3: decorado y urna.
+    pub isle: u8,
+    /// Charla del caliz (0, 1 o 2): cual de los tres dialogos.
+    pub talk: u8,
+    pub _pad: [u8; 3],
     pub sfx_flags: u32,
     pub chalice_t: f32,
     pub chalice_x: f32,
@@ -42,7 +58,10 @@ pub struct MausoleumView {
     /// Power_Up del jugador (< 0: no corre).
     pub power_t: f32,
     pub ghosts: [MausoleumGhostView; MAX_GHOSTS],
+    pub hats: [MausoleumHatView; MAX_HATS],
 }
+
+const _: () = assert!(core::mem::size_of::<MausoleumView>() == 592);
 
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
@@ -51,8 +70,21 @@ pub extern "C" fn mausoleum_set_already_cleared(state: *mut GameState, cleared: 
         return;
     }
     let s = unsafe { &mut *state };
-    if s.level_id == LEVEL_MAUSOLEUM {
+    if is_mausoleum(s.level_id) {
         super::sim::game(s).no_chalice = cleared != 0;
+    }
+}
+
+/// Cuantos mausoleos se ganaron antes de entrar: de ahi sale lo que dice el caliz.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn mausoleum_set_talk(state: *mut GameState, won_before: u8) {
+    if state.is_null() {
+        return;
+    }
+    let s = unsafe { &mut *state };
+    if is_mausoleum(s.level_id) {
+        super::sim::game(s).talk = won_before.min(2);
     }
 }
 
@@ -63,7 +95,7 @@ pub extern "C" fn mausoleum_confirm(state: *mut GameState) {
         return;
     }
     let s = unsafe { &mut *state };
-    if s.level_id == LEVEL_MAUSOLEUM {
+    if is_mausoleum(s.level_id) {
         super::sim::confirm_dialogue(s);
     }
 }
@@ -75,7 +107,7 @@ pub extern "C" fn mausoleum_view(state: *const GameState, out: *mut MausoleumVie
         return 0;
     }
     let s = unsafe { &*state };
-    if s.level_id != LEVEL_MAUSOLEUM {
+    if !is_mausoleum(s.level_id) {
         return 0;
     }
     let g = game_ref(s);
@@ -96,6 +128,10 @@ pub extern "C" fn mausoleum_view(state: *const GameState, out: *mut MausoleumVie
             n += 1;
         }
     }
+    let mut hats = [MausoleumHatView::default(); MAX_HATS];
+    for (out, h) in hats.iter_mut().zip(&g.hats).filter(|(_, h)| h.active) {
+        *out = MausoleumHatView { x: h.x, y: h.y, t: h.t, variant: h.variant, active: 1, _pad: 0 };
+    }
     let view = MausoleumView {
         wave: g.wave,
         urn_state: if g.urn_hit {
@@ -107,14 +143,16 @@ pub extern "C" fn mausoleum_view(state: *const GameState, out: *mut MausoleumVie
         },
         ghost_count: n as u8,
         won: u8::from(g.won),
-        ghosts_left: GHOST_COUNT.saturating_sub(g.spawn_counter),
+        ghosts_left: g.props().ghost_count.saturating_sub(g.spawn_counter),
         chalice_state: g.chalice_state,
         chalice_page: g.chalice_page,
         no_chalice: u8::from(g.no_chalice),
         urn_shake_kind: g.urn_shake_kind,
         help_sign_out: u8::from(!g.no_chalice && g.help_sign_t < HELP_SIGN_TIME),
         talking: u8::from(g.talking),
-        _pad: 0,
+        isle: g.isle,
+        talk: g.talk.min(2),
+        _pad: [0; 3],
         sfx_flags: g.sfx,
         chalice_t: g.chalice_t,
         chalice_x: g.chalice_x,
@@ -124,6 +162,7 @@ pub extern "C" fn mausoleum_view(state: *const GameState, out: *mut MausoleumVie
         urn_shake_t: g.urn_shake_t,
         power_t: g.power_t,
         ghosts,
+        hats,
     };
     unsafe { *out = view };
     1

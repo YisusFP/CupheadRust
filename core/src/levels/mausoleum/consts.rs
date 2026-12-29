@@ -1,12 +1,13 @@
-//! Constantes de Mausoleum I (MausoleumLevel.cs, LevelProperties.Mausoleum.GetMode(Easy), scene_level_mausoleum.unity).
+//! Constantes de los mausoleos (MausoleumLevel.cs, scene_level_mausoleum.unity). Lo que cambia de una isla a otra
+//! (LevelProperties.Mausoleum.GetMode) esta en `props.rs`.
 
 pub const GROUND_Y: f32 = -294.0;
 pub const X_BOUNDS: (f32, f32) = (-675.0, 675.0);
 pub const SPAWN_P1: (f32, f32) = (-410.0, -285.0);
 
 pub const URN_POS: (f32, f32) = (2.0, -22.0);
-/// Chalice_Character dentro de URN_WORLD1 (0, -20): sale de la urna y viaja 400 px a la derecha.
-pub const CHALICE_POS: (f32, f32) = (3.0, 25.9);
+/// Chalice_Character viaja 400 px a la derecha desde la urna (legendarychaliceappear_cr).
+pub const CHALICE_TRAVEL_X: f32 = 400.0;
 pub const DIST_TO_DIE: f32 = 30.0;
 /// Assets/GameObject/Mausoleum_Regular_Ghost.prefab: offset (0, 3.7), size (79.33, 94.3)
 pub const REG_PARRY_OFF_X: f32 = 0.0;
@@ -18,6 +19,21 @@ pub const SINE_PARRY_OFF_X: f32 = 2.69;
 pub const SINE_PARRY_OFF_Y: f32 = -16.9;
 pub const SINE_PARRY_HW: f32 = 36.4;
 pub const SINE_PARRY_HH: f32 = 33.355;
+/// Assets/GameObject/Mausoleum_Circle_Ghost.prefab: offset (0, 0), size (55.4, 89.1)
+pub const CIRCLE_PARRY_OFF_X: f32 = 0.0;
+pub const CIRCLE_PARRY_OFF_Y: f32 = 0.0;
+pub const CIRCLE_PARRY_HW: f32 = 27.7;
+pub const CIRCLE_PARRY_HH: f32 = 44.55;
+/// Assets/GameObject/Mausoleum_Big_Ghost.prefab: offset (0, -1.06), size (126.9, 157.4)
+pub const BIG_PARRY_OFF_X: f32 = 0.0;
+pub const BIG_PARRY_OFF_Y: f32 = -1.06;
+pub const BIG_PARRY_HW: f32 = 63.45;
+pub const BIG_PARRY_HH: f32 = 78.7;
+/// SmallRoot1 y SmallRoot2: de ahi salen los dos chicos, en un radio de 60 y girados con el grande.
+pub const SMALL_ROOTS: [(f32, f32); 2] = [(-53.0, 69.0), (-55.0, -70.0)];
+pub const SMALL_RADIUS: f32 = 60.0;
+/// MausoleumLevelBigGhost.OnParry: SetScale(0.7).
+pub const SMALL_SCALE: f32 = 0.7;
 
 /// MiddlePlatform en scene_level_mausoleum.unity: (-3.4, -104.1)
 pub const MID_PLAT_X: f32 = -3.4;
@@ -36,15 +52,15 @@ pub const SPAWN_POSITIONS: [(f32, f32); 8] = [
     (854.0, 468.0),   // Position9
 ];
 
-pub const GHOST_COUNT: u8 = 7;
-
-pub const REG_SPEED: f32 = 160.0;
-pub const REG_ADD_DELAY: f32 = 0.6; // Se suma por cada fantasma del grupo (R-R: 1.2 s).
-
-pub const SINE_SPEED: f32 = 240.0;
 pub const SINE_WAVE_SPEED: f32 = 6.0;
 pub const SINE_WAVE_AMOUNT: f32 = 3.0;
-pub const SINE_ADD_DELAY: f32 = 0.7; // Este sustituye a lo acumulado.
+/// Assets/GameObject/Mausoleum_Sine_Ghost_Hat.prefab (SpriteDeathParts): GRAVITY se suma en cada cuadro.
+pub const HAT_VX: (f32, f32) = (-500.0, 500.0);
+pub const HAT_VY: (f32, f32) = (300.0, 500.0);
+pub const HAT_GRAVITY: f32 = -100.0;
+pub const HAT_GONE_Y: f32 = -360.0 - 100.0;
+/// CupheadTime.WaitForSeconds: un cuadro mas de lo pedido.
+pub const WAIT_EXTRA: f32 = 1.0 / 60.0;
 /// main_pattern_cr: entre dos apariciones hay `yield null`, WaitForSeconds (un cuadro mas de lo pedido) y otro
 /// `yield null` (Steam 210114: 99 cuadros para 1 + 0.6 s).
 pub const SPAWN_EXTRA: f32 = 3.0 / 60.0;
@@ -59,9 +75,9 @@ pub const LEVEL_HALF_W: f32 = 700.0;
 pub const DIALOGUE_X: f32 = 101.11;
 /// SpeechBubble.waitForFade: fundido (0.07 s), espera de la flecha (0.125 s) y sus `yield null`.
 pub const PAGE_LOCK: f32 = 17.0 / 60.0;
-pub const CHALICE_PAGES: u8 = 6;
-/// "Speaking of magic... please accept this gift": sale a la vez que PowerUpGiven.
-pub const CHALICE_GIFT_PAGE: u8 = 4;
+/// Dialogo Chalice_R1 (dialoguer_data_object.asset): cambia con los mausoleos ya ganados (variable global 14), no con
+/// la isla. De cada charla, cuantas paginas tiene y cual sale a la vez que PowerUpGiven.
+pub const CHALICE_TALKS: [(u8, u8); 3] = [(6, 4), (4, 3), (4, 2)];
 /// Mensaje "Wait 2" del dialogo tras PowerUpGiven: el boton no responde mientras tanto.
 pub const POWER_UP_LOCK: f32 = 122.0 / 60.0;
 /// Del ultimo boton a pedir el mapa: WaitForSeconds(0.5).
@@ -69,6 +85,11 @@ pub const LEAVE_TIME: f32 = 0.5 + 1.0 / 60.0;
 
 pub const KIND_REGULAR: u8 = 0;
 pub const KIND_SINE: u8 = 1;
+pub const KIND_CIRCLE: u8 = 2;
+/// Al pararlo se parte en dos `KIND_SMALL`.
+pub const KIND_BIG: u8 = 3;
+/// El normal a 0.7 de tamano.
+pub const KIND_SMALL: u8 = 4;
 
 // legendarychaliceappear_cr() & win_no_chalice() (MausoleumLevel.cs)
 pub const CHALICE_STATE_NONE: u8 = 0;
@@ -101,19 +122,4 @@ pub const MAUS_SFX_JAR_BURST: u32 = 1 << 5;
 pub const MAUS_SFX_VICTORY: u32 = 1 << 6;
 pub const MAUS_SFX_GHOST_DEATH: u32 = 1 << 7; // MausoleumLevelRegularGhost.OnParry (el ondulado no suena)
 pub const MAUS_SFX_SPEECH: u32 = 1 << 8; // MausoleumDialogueInteraction.OnDialogueTextSound: en cada pagina
-
-pub const W1_DELAYS: [&str; 3] = ["1,1,1.5,1,1,2", "1,1.5,1,1,1,2", "1,1,1,1.5,1,2"];
-pub const W1_SPAWNS: [&str; 4] = ["1,3,4,6,7,9,4,6", "1,9,3,7,4,6,1,9", "1,4,7,3,6,9,1,4", "7,4,1,9,6,3,7,4"];
-pub const W1_TYPES: [&str; 1] = ["R,R"];
-
-pub const W2_DELAYS: [&str; 3] = ["1.5,1.4,2", "1.4,1.5,2", "1.5,1.5,1.9"];
-pub const W2_SPAWNS: [&str; 6] = ["1,9", "7,3", "4,6", "1,3", "7,9", "4,6"];
-pub const W2_TYPES: [&str; 1] = ["R-R,R,R-R,R,R"];
-
-pub const W3_DELAYS: [&str; 3] = [
-    "1.3,1.3,1.7,1.4,1.4,1.6,1.2,1.2,1.7",
-    "1.3,1.2,1.7,1.4,1.3,1.6,1.2,1.4,1.7",
-    "1.4,1.2,1.7,1.4,1.3,1.7,1.2,1.3,1.6",
-];
-pub const W3_SPAWNS: [&str; 4] = ["4,6,1,9,3,7", "6,4,3,7,1,9", "9,6,3,1,4,7", "7,4,1,3,6,9"];
-pub const W3_TYPES: [&str; 3] = ["R,R,S,R,R,S,R,S", "S,R,R,R,S,R,S,R", "R,S,R,R,S,S,R,R"];
+pub const MAUS_SFX_CIRCLE_DEATH: u32 = 1 << 9; // MausoleumLevelCircleGhost.OnParry

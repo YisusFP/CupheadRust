@@ -1,4 +1,4 @@
-//! MausoleumLevel: un cuadro de la Mausoleum (olas de fantasmas, urna, dialogo y salida).
+//! MausoleumLevel: un cuadro del mausoleo (olas de fantasmas, urna, dialogo y salida).
 use super::*;
 
 pub fn update(state: &mut GameState, dt: f32) {
@@ -9,6 +9,9 @@ pub fn update(state: &mut GameState, dt: f32) {
     let (px, grounded) = (state.x, state.grounded);
     let g = game(state);
     g.sfx = core::mem::take(&mut g.sfx_next);
+    for hat in g.hats.iter_mut().filter(|h| h.active) {
+        hat.step(dt);
+    }
     if g.urn_hit {
         return;
     }
@@ -45,7 +48,7 @@ pub fn update(state: &mut GameState, dt: f32) {
     if urn_failed {
         g.urn_hit = true;
         g.sfx |= MAUS_SFX_JAR_BURST;
-        let progress = (g.wave as f32 / 3.0).clamp(0.0, 1.0);
+        let progress = timeline(g);
         state.hp = 0;
         state.invuln_timer = 0.0;
         state.hit_stun_timer = 0.0;
@@ -59,7 +62,7 @@ pub fn update(state: &mut GameState, dt: f32) {
 
     g.next_t -= dt;
     if g.next_t <= 1e-4 {
-        if g.spawn_counter < GHOST_COUNT {
+        if g.spawn_counter < g.props().ghost_count || g.repeat > 0 {
             g.next_t = spawn_group(g);
         } else if g.ghosts.iter().any(|gh| gh.active) {
             g.next_t = CLEAR_POLL;
@@ -77,45 +80,60 @@ pub fn update(state: &mut GameState, dt: f32) {
     }
 }
 
+/// SetupTimeline: cada ola aporta `ghostCount` y cada grupo que sale gasta uno (de un R2 o un R-R, solo uno).
+pub fn timeline(g: &MausoleumGame) -> f32 {
+    (g.groups as f32 / (g.props().ghost_count as f32 * 3.0)).clamp(0.0, 1.0)
+}
+
 /// Un paso de main_pattern_cr. Devuelve la espera hasta el siguiente.
 fn spawn_group(g: &mut MausoleumGame) -> f32 {
+    let p = g.props();
     let types = type_list(g);
     let group = types.split(',').nth(g.type_idx as usize).unwrap_or("R");
+    // El original mira la primera letra del grupo entero, tambien para los que van detras de un guion.
+    let (kind, multi, add) = match group.as_bytes()[0] {
+        b'S' => (KIND_SINE, p.sine_multi_delay, p.sine_add_delay),
+        b'C' => (KIND_CIRCLE, 0.0, 0.0),
+        b'B' => (KIND_BIG, 0.0, p.big_add_delay),
+        _ => (KIND_REGULAR, p.reg_multi_delay, p.reg_add_delay),
+    };
+    let times = group[1..].parse::<u8>().unwrap_or(0);
+    let mut wait = 0.0f32;
     let mut extra = 0.0f32;
-    for (i, tok) in group.split('-').enumerate() {
-        if tok.starts_with('S') {
-            spawn_ghost(g, KIND_SINE, i == 0);
-            extra = SINE_ADD_DELAY;
-        } else {
-            spawn_ghost(g, KIND_REGULAR, i == 0);
-            extra += REG_ADD_DELAY;
+    if times > 0 {
+        // R2: el mismo sitio, uno tras otro, y despues del ultimo tambien espera.
+        spawn_ghost(g, kind, true);
+        g.repeat += 1;
+        wait = multi + WAIT_EXTRA;
+        if g.repeat < times {
+            return wait;
+        }
+        g.repeat = 0;
+        extra = add;
+        next_spawn_pos(g);
+    } else {
+        for i in 0..group.split('-').count() {
+            spawn_ghost(g, kind, i == 0);
+            extra = if kind == KIND_SINE { add } else { extra + add };
+            next_spawn_pos(g);
         }
     }
+    g.groups = g.groups.saturating_add(1);
     let delays = delay_list(g);
     let base = delays.split(',').nth(g.delay_idx as usize).map(parse_f32_simple).unwrap_or(1.2);
     if (g.delay_idx as usize) + 1 < delays.split(',').count() {
         g.delay_idx += 1;
     } else {
-        let n = match g.wave {
-            0 => W1_DELAYS.len(),
-            1 => W2_DELAYS.len(),
-            _ => W3_DELAYS.len(),
-        };
-        g.delay_main_idx = ((g.delay_main_idx as usize + 1) % n) as u8;
+        g.delay_main_idx = ((g.delay_main_idx as usize + 1) % g.list().delays.len()) as u8;
         g.delay_idx = 0;
     }
     if (g.type_idx as usize) + 1 < types.split(',').count() {
         g.type_idx += 1;
     } else {
-        let n = match g.wave {
-            0 => W1_TYPES.len(),
-            1 => W2_TYPES.len(),
-            _ => W3_TYPES.len(),
-        };
-        g.type_main_idx = ((g.type_main_idx as usize + 1) % n) as u8;
+        g.type_main_idx = ((g.type_main_idx as usize + 1) % g.list().types.len()) as u8;
         g.type_idx = 0;
     }
-    base + extra + SPAWN_EXTRA
+    wait + base + extra + SPAWN_EXTRA
 }
 
 /// legendarychaliceappear_cr, el dialogo y la salida. Devuelve true cuando toca volver al mapa.
@@ -132,6 +150,7 @@ fn step_chalice(g: &mut MausoleumGame, px: f32, grounded: bool, dt: f32, face_ri
         }
     }
     let t = g.chalice_t + 1e-4;
+    let home = g.props().chalice;
     match g.chalice_state {
         CHALICE_STATE_SPARKLE => {
             if t >= CHALICE_SPARKLE_TIME {
@@ -144,19 +163,19 @@ fn step_chalice(g: &mut MausoleumGame, px: f32, grounded: bool, dt: f32, face_ri
             if t >= CHALICE_POP_TIME {
                 g.chalice_t = 0.0;
                 g.chalice_state = CHALICE_STATE_ARC;
-                (g.chalice_x, g.chalice_y) = CHALICE_POS;
+                (g.chalice_x, g.chalice_y) = home;
                 g.sfx |= MAUS_SFX_JAR_TRAVEL;
             }
         }
         CHALICE_STATE_ARC => {
             let val = (g.chalice_t / CHALICE_TRAVEL_TIME).clamp(0.0, 1.0);
             let up = if val < 0.5 { 1.0 - val * 2.0 } else { val * 2.0 - 1.0 };
-            g.chalice_x = CHALICE_POS.0 + 400.0 * ease_in_out_sine(val);
-            g.chalice_y = CHALICE_POS.1 + CHALICE_ARC_HEIGHT * (1.0 - ease_in_out_sine(up));
+            g.chalice_x = home.0 + CHALICE_TRAVEL_X * ease_in_out_sine(val);
+            g.chalice_y = home.1 + CHALICE_ARC_HEIGHT * (1.0 - ease_in_out_sine(up));
             if g.chalice_t >= CHALICE_TRAVEL_TIME + dt * 0.5 {
                 g.chalice_t = 0.0;
-                g.chalice_x = CHALICE_POS.0 + 400.0;
-                g.chalice_y = CHALICE_POS.1;
+                g.chalice_x = home.0 + CHALICE_TRAVEL_X;
+                g.chalice_y = home.1;
                 g.chalice_state = CHALICE_STATE_DIALOGUE;
                 g.chalice_page = 0;
                 g.sfx |= MAUS_SFX_QUEEN_APPEAR;

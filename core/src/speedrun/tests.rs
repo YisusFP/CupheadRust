@@ -171,7 +171,7 @@ fn completion_counts_everything_the_file_does() {
     assert_eq!(r.done, 0, "en Simple no da el contrato");
     win_all(&mut r, BOSSES, DIFF_NORMAL);
     win_all(&mut r, RUN_GUNS, DIFF_NORMAL);
-    r.done |= MAUSOLEUMS; // el II y el III aun no tienen LEVEL_*
+    win_all(&mut r, MAUSOLEUMS, DIFF_NORMAL);
     r.inventory(39, 1, 0);
     assert_eq!(r.state, RUN_ON);
     r.inventory(40, 1, 0);
@@ -181,7 +181,7 @@ fn completion_counts_everything_the_file_does() {
     win_all(&mut r, BOSSES, DIFF_NORMAL);
     assert_eq!(r.done, 0, "200 % pide Experto");
     win_all(&mut r, BOSSES | RUN_GUNS, DIFF_HARD);
-    r.done |= MAUSOLEUMS;
+    win_all(&mut r, MAUSOLEUMS, DIFF_HARD);
     r.inventory(ALL_COINS, SHOP_WEAPONS | 1, SHOP_CHARMS);
     assert_eq!(r.state, RUN_ON, "faltan los minijefes");
     for level in LEVEL_DICE_BOOZE..=LEVEL_DICE_ROULETTE {

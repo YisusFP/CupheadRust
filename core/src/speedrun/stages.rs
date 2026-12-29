@@ -51,8 +51,8 @@ pub static STAGES: [Stage; STAGE_COUNT] = [
     st(LEVEL_MOUNTAIN, c"Rugged Ridge"),
     // Mausoleos
     st(LEVEL_MAUSOLEUM, c"Mausoleum I"),
-    st(NO_LEVEL, c"Mausoleum II"),
-    st(NO_LEVEL, c"Mausoleum III"),
+    st(LEVEL_MAUSOLEUM_2, c"Mausoleum II"),
+    st(LEVEL_MAUSOLEUM_3, c"Mausoleum III"),
 ];
 
 pub const KING_DICE: u8 = 17;

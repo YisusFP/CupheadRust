@@ -65,9 +65,14 @@ pub fn do_parry(state: &mut GameState, cx: f32, cy: f32) {
     }
     state.y_norm = PARRY_POWER;
     state.hitstop_timer = HITSTOP_TIME;
-    state.super_meter = (state.super_meter + EX_COST).min(SUPER_METER_MAX);
+    if !crate::player::super_invincible(state) {
+        state.super_meter = (state.super_meter + EX_COST).min(SUPER_METER_MAX); // CanGainSuperMeter
+    }
     state.sfx_flags |= if state.super_meter >= SUPER_METER_MAX { SFX_PARRY_FULL } else { SFX_PARRY_POWER };
     crate::weapons::loadout::ws(state).whetstone_used = true;
+    if state.level_id == LEVEL_FLOWER {
+        super::flower::forget_ignored_platform(state);
+    }
     crate::vfx::spawn_vfx(state, VFX_PARRY, 0, cx, cy, 0.0, 0.0, 0.0, 0.0, 1);
 }
 

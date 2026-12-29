@@ -89,7 +89,7 @@ struct SlotProgress
     uint16_t coins;
     uint8_t owned_weapons; // bit i = WEAPON_i (Peashooter siempre incluido via slot_owned_weapons)
     uint8_t owned_charms;  // bit i = charm_idx 0..5 (HP1, Coffee, Smoke, PSugar, HP2, Whetstone)
-    uint8_t unlocked_supers; // bit 0 = Super Art I (Energy Beam)
+    uint8_t unlocked_supers; // bit 0 = Super Art I (Energy Beam), bit 1 = II (Invincibility), bit 2 = III (Giant Ghost)
     uint8_t equipped_super;  // SUPER_NONE / SUPER_BEAM
     uint8_t equipped_charm;  // CHARM_*
     bool frogs_cleared;
@@ -364,5 +364,16 @@ bool record_isle3_played(SlotProgress &progress, uint8_t level);
 bool record_isle4_win(SaveSlot &slot, SlotProgress &progress, uint8_t level, uint8_t grade, uint16_t clear_time_s, bool expert);
 bool record_isle4_played(SlotProgress &progress, uint8_t level);
 bool record_mausoleum1_win(SaveSlot &slot, SlotProgress &progress);
+// Los de las islas 2 y 3 no llevan campo propio: MapLevelMausoleumEntity tambien mira solo si se tiene su Super.
+bool record_later_mausoleum_win(SaveSlot &slot, SlotProgress &progress, uint8_t isle);
+inline bool profile_mausoleum_cleared(const SlotProgress &p, uint8_t isle)
+{
+    return isle == 1 ? p.mausoleum1_cleared : (isle == 2 || isle == 3) && (p.unlocked_supers >> (isle - 1) & 1u) != 0;
+}
+// Mausoleos ganados: elige lo que dice el caliz (variable global 14 de Dialoguer).
+inline uint8_t profile_mausoleums_won(const SlotProgress &p)
+{
+    return (uint8_t)(profile_mausoleum_cleared(p, 1) + profile_mausoleum_cleared(p, 2) + profile_mausoleum_cleared(p, 3));
+}
 bool record_shmup_tut_win(SaveSlot &slot, SlotProgress &progress);
 bool record_tutorial_coin(SaveSlot &slot, SlotProgress &progress);

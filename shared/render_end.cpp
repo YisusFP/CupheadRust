@@ -515,7 +515,7 @@ void end_screen_update(EndScreenState &end, SDL_Renderer *r, Assets &assets,
 
     if (end.mode == END_NONE)
     {
-        if (state.level_won && state.level_id != LEVEL_MAUSOLEUM && state.level_id != LEVEL_SHMUP_TUTORIAL
+        if (state.level_won && !level_is_mausoleum(state.level_id) && state.level_id != LEVEL_SHMUP_TUTORIAL
             && state.level_id != LEVEL_DICE_GATE)
         {
             if (!end.result_ready)
@@ -829,6 +829,22 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
         draw_dc_frame(r, assets.death_card_extra, DC_MUG_MAUSOLEUM, pot_x, pot_y, mug_sc, angle);
         q1 = "\"Get lost! You hear me? This tomb";
         q2 = "is only for the eerie!\"";
+        breaks[0] = 1.0f / 3.0f; breaks[1] = 2.0f / 3.0f;
+        break_count = 2;
+    }
+    else if (state.level_id == LEVEL_MAUSOLEUM_2)
+    {
+        draw_mausoleum_mugshot(r, 2, pot_x, pot_y, mug_sc, angle);
+        q1 = "\"Yet another spooktacular performance";
+        q2 = "from the Spectre Syndicate.\"";
+        breaks[0] = 1.0f / 3.0f; breaks[1] = 2.0f / 3.0f;
+        break_count = 2;
+    }
+    else if (state.level_id == LEVEL_MAUSOLEUM_3)
+    {
+        draw_mausoleum_mugshot(r, 3, pot_x, pot_y, mug_sc, angle);
+        q1 = "\"Is success achievable?";
+        q2 = "Not when we are this un-boo-lievable!\"";
         breaks[0] = 1.0f / 3.0f; breaks[1] = 2.0f / 3.0f;
         break_count = 2;
     }

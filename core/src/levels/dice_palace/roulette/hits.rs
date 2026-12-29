@@ -31,7 +31,7 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
         state.sfx_flags |= SFX_BOSS_EXPLO;
         g.wheel.die();
         g.cue(Cue::Death);
-    } else if crate::weapons::loadout::ws_ref(state).super_state == 2 {
+    } else if crate::weapons::loadout::from_super(state, dmg) {
         g.wheel.freeze();
     }
     *game(state) = g;

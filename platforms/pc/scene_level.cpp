@@ -1,5 +1,6 @@
 // Niveles en el bucle principal: reintento, ticks del core, salidas especiales y dibujo.
 #include "app.h"
+#include "mausoleum_mode.h"
 #include "palace.h"
 #include "parry_chain.h"
 #include <algorithm>
@@ -70,10 +71,7 @@ void step_retry(App &app)
         else if (app.mode == MODE_BLIMP)
             game_init_blimp(&app.state, retry_seed);
         else if (app.mode == MODE_MAUSOLEUM)
-        {
-            game_init_mausoleum(&app.state, retry_seed);
-            mausoleum_set_already_cleared(&app.state, current_progress(app).mausoleum1_cleared ? 1 : 0);
-        }
+            init_mausoleum(app, retry_seed);
         else if (app.mode == MODE_SHMUP_TUTORIAL)
             game_init_shmup_tutorial(&app.state, retry_seed);
         else if (app.mode == MODE_FOREST)
@@ -260,10 +258,10 @@ LoopStep step_special_levels(App &app)
             if (!app.win_progress_saved && app.level_from_map && app.active_save >= 0 && app.active_save < 3)
             {
                 app.win_progress_saved = true;
-                if (record_mausoleum1_win(app.menu_state.slots[app.active_save], app.profile_progress.slots[app.active_save]))
+                if (record_mausoleum_win(app, app.menu_state.slots[app.active_save], app.profile_progress.slots[app.active_save]))
                 {
                     autosave_progress(app);
-                    app.pending_map_notif = MAP_NOTIF_SUPER_I;
+                    app.pending_map_notif = mausoleum_notif(app.mausoleum_isle);
                 }
             }
             start_transition(app, app.level_from_map ? app.return_map : MODE_WORLDMAP, 0,

@@ -7,6 +7,12 @@ mod dash;
 mod ex;
 pub use self::ex::{reset_super_and_ex, step_super_beam_intro};
 mod hit;
+mod super_arts;
+pub use self::super_arts::{SuperArts, fixed as step_supers, late as end_supers, start_super, super_invincible};
+mod super_ghost;
+pub use self::super_ghost::try_parry_heart;
+#[cfg(test)]
+pub(crate) use self::super_ghost::{GHOST_DIE, SPIN_ASSIST};
 mod update;
 pub use self::update::update_player;
 

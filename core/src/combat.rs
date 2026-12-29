@@ -78,6 +78,10 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
     // Parry: mismo centro que antes de esta correccion (su geometria se revisa aparte).
     let (parry_cy, _, _) = player_hurtbox(state.y, state.grounded, state.ducking, state.dash_timer > 0.0);
 
+    if !super_paused && crate::player::try_parry_heart(state, parry_cy) {
+        return;
+    }
+
     if state.level_id == LEVEL_DEVIL {
         if state.level_won {
             crate::levels::devil::step_devil_win_explosions(state, dt);

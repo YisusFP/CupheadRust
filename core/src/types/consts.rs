@@ -62,6 +62,14 @@ pub const LEVEL_DICE_HORSE: u8 = 34;
 pub const LEVEL_DICE_MEMORY: u8 = 35;
 pub const LEVEL_DICE_RABBIT: u8 = 36;
 pub const LEVEL_DICE_ROULETTE: u8 = 37;
+/// Mausoleo II (Super Art II: Invincibility).
+pub const LEVEL_MAUSOLEUM_2: u8 = 38;
+/// Mausoleo III (Super Art III: Giant Ghost).
+pub const LEVEL_MAUSOLEUM_3: u8 = 39;
+
+pub const fn is_mausoleum(level_id: u8) -> bool {
+    matches!(level_id, LEVEL_MAUSOLEUM | LEVEL_MAUSOLEUM_2 | LEVEL_MAUSOLEUM_3)
+}
 
 /// Niveles de las islas 2 y 3 (y los custom) conectados al motor. En PSP se dejan fuera porque aun
 /// no tienen graficos ahi y su codigo quita 1.3 MB a la cache de texturas de la PSP-1000. Al portar
@@ -88,6 +96,8 @@ pub const CHARM_PARRY_ATTACK: u8 = 7;
 // Super Arts (Super.cs + PlayerSuperBeam.cs + anim_super_beam_*.anim + Player_Super_Beam.prefab)
 pub const SUPER_NONE: u8 = 0;
 pub const SUPER_BEAM: u8 = 1;
+pub const SUPER_INVINCIBLE: u8 = 2;
+pub const SUPER_GHOST: u8 = 3;
 pub const SUPER_BEAM_INTRO_TIME: f32 = 1.5416666; // anim_super_beam_start.anim m_StopTime
 pub const SUPER_BEAM_TIME: f32 = 1.25; // WeaponProperties.LevelSuperBeam.time
 pub const SUPER_BEAM_DAMAGE: f32 = 14.5; // WeaponProperties.LevelSuperBeam.damage
@@ -98,6 +108,13 @@ pub const SUPER_BEAM_BOX_OFF_X: f32 = 812.0; // Player_Super_Beam.prefab Super (
 pub const SUPER_BEAM_BOX_OFF_Y: f32 = 76.0;
 pub const SUPER_BEAM_BOX_HW: f32 = 766.0;
 pub const SUPER_BEAM_BOX_HH: f32 = 230.0;
+pub const SUPER_INVINCIBLE_INTRO: f32 = 1.333_333_4; // anim_super_invincible_start.anim EndPlayerAnimation
+pub const SUPER_INVINCIBLE_TIME: f32 = 4.85; // WeaponProperties.LevelSuperInvincibility.durationInvincible
+pub const SUPER_INVINCIBLE_FX_TIME: f32 = 4.55; // WeaponProperties.LevelSuperInvincibility.durationFX
+pub const SUPER_INVINCIBLE_KNOCK_UP: f32 = -1.2; // LevelPlayerMotor.Properties.superInvincibleKnockUp
+pub const SUPER_GHOST_INTRO: f32 = 2.625; // anim_super_ghost_start.anim EndPlayerAnimation
+pub const SUPER_GHOST_DAMAGE: f32 = 5.1; // WeaponProperties.LevelSuperGhost.damage
+pub const SUPER_GHOST_RATE: f32 = 0.22; // WeaponProperties.LevelSuperGhost.damageRate
 
 // Level.Mode del original (Easy = Simple, Normal = Regular, Hard = Expert)
 pub const DIFF_EASY: u8 = 0;

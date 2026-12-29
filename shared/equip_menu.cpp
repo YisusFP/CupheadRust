@@ -248,7 +248,9 @@ EquipAction equip_menu_update(EquipMenuState &st, const MenuInput &in, float dt,
     }
     else if (in.confirm)
     {
-        if (!item_owned(st, st.back_slot, st.back_index))
+        // Las Super Art II y III se ganan, pero el core solo tiene la I (game_set_super): equiparlas dejaria sin super.
+        const bool unfinished = st.back_slot == EQUIP_SLOT_SUPER && EQUIP_SUPER_IDS[st.back_index] > SUPER_BEAM;
+        if (!item_owned(st, st.back_slot, st.back_index) || unfinished)
         {
             play(audio, assets.sfx_locked, vol);
             st.locked_t = 0.25f;

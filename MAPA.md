@@ -23,6 +23,8 @@
 | --forest | Forest Follies (primer run and gun, con enemigos) |
 | --tree | Treetop Trouble (segundo run and gun, con enemigos) |
 | --mausoleum | Mausoleum I (minijuego de parry para Super Art I) |
+| --mausoleum2 | Mausoleum II (isla 2, Super Art II; solo PC) |
+| --mausoleum3 | Mausoleum III (isla 3, Super Art III; solo PC) |
 | --shmup-tutorial | Aviation Tutorial (tutorial de avion y cambio a Mini-Bombs) |
 | --dice-gate | Die House Interior (`DiceGateLevel`, King Dice y puertas Isla I/II) |
 | --shop | Porkrind's Emporium (tienda de armas y amuletos de Isla 1) |
@@ -61,7 +63,11 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 - [menu_profile.cpp](shared/menu_profile.cpp) guarda las ranuras, las preferencias, notas, monedas, inventario (armas, amuletos, Super Art I), progreso completo de Isla 1 y equipamiento (perfil v7 con migracion desde v1..v6).
 - [challenge_mode.h](shared/challenge_mode.h) y [challenge_mode.cpp](shared/challenge_mode.cpp) reglas del modo 1 HP / No-Hit (por jefe, por isla o por partida), sin dibujo ni guardado. Se guarda en la v13 de `menu_profile.cpp`; por ahora solo lo usa PSP. Prueba: `tools/challenge_test/run.sh`.
 - [shop.rs](core/src/shop/mod.rs), [shop_scene.h](shared/shop_scene.h), [shop_scene.cpp](shared/shop_scene.cpp) tienda de Porkrind (`ShopState`, catalogo base sin DLC, compra de armas y amuletos).
-- [levels/mausoleum/](core/src/levels/mausoleum/mod.rs) y [render_mausoleum.cpp](shared/render_mausoleum.cpp) Mausoleum I (3 oleadas de fantasmas, urna central, Legendary Chalice).
+- [levels/mausoleum/](core/src/levels/mausoleum/mod.rs) y [render_mausoleum.cpp](shared/render_mausoleum.cpp) Mausoleum I, II y III (3 oleadas de fantasmas, urna central, Legendary Chalice).
+- [mausoleum/props.rs](core/src/levels/mausoleum/props.rs) numeros y listas de oleadas de cada isla: la 1 juega el modo Easy de `LevelProperties.Mausoleum`, la 2 el Normal y la 3 el Hard.
+- [tests/golden_mausoleum.rs](core/src/tests/golden_mausoleum.rs) los mausoleos contra Steam cuadro a cuadro y [golden_mausoleum_waves.rs](core/src/tests/golden_mausoleum_waves.rs) sus olas corriendo solas.
+- [render_mausoleum2.h](shared/render_mausoleum2.h) lo que solo sale en el II y el III (fantasmas circular y grande, tapa girando, fondo, antorchas); `STAGES` tiene lo que cambia entre los dos. [mausoleum2_atlas.h](shared/mausoleum2_atlas.h) y [mausoleum3_atlas.h](shared/mausoleum3_atlas.h) GENERADOS por [pack_mausoleum2.py](tools/pack_mausoleum2.py); solo PC, la PSP no trae sus hojas.
+- [mausoleum_mode.h](platforms/pc/mausoleum_mode.h) que mausoleo arranca y que Super se guarda al ganarlo.
 - [levels/shmup_tutorial/](core/src/levels/shmup_tutorial/mod.rs) y [render_shmup_tutorial.cpp](shared/render_shmup_tutorial.cpp) Tutorial de avion (`ShmupTutorialLevel`): avion, armas y Super de `plane::fight`, esferas de parry, letrero EXIT y el plano que se desenrolla.
 - [levels/dice_gate/mod.rs](core/src/levels/dice_gate/mod.rs) y [render_dice_gate.cpp](shared/render_dice_gate.cpp) Interior del Die House (`LEVEL_DICE_GATE`, King Dice, contratos tachados y dialogo multi-pagina).
 - [levels/sally/](core/src/levels/sally/mod.rs) Sally Stageplay (Isla 3, `LEVEL_SALLY`): 4 actos, ruta secreta, ventanas, querubines y `SallyView`.
@@ -323,7 +329,7 @@ Rust (`core/`): `cargo fmt` con `rustfmt.toml` (las tablas generadas llevan `#[r
 - [shop/mod.rs](core/src/shop/mod.rs) tienda; [shop/tick.rs](core/src/shop/tick.rs) un cuadro de la tienda; [shop/tests.rs](core/src/shop/tests.rs).
 - [init/mod.rs](core/src/init/mod.rs) `game_init`; [init/level_init.rs](core/src/init/level_init.rs) `game_init_<nivel>`; [init/settings.rs](core/src/init/settings.rs) dificultad, armas, amuleto, super y consultas de los run and gun.
 - [player/mod.rs](core/src/player/mod.rs) ayudas del jugador; [player/update.rs](core/src/player/update.rs) `update_player`.
-- [levels/mausoleum/sim/mod.rs](core/src/levels/mausoleum/sim/mod.rs) y [update.rs](core/src/levels/mausoleum/sim/update.rs) un cuadro de la Mausoleum.
+- [levels/mausoleum/sim/mod.rs](core/src/levels/mausoleum/sim/mod.rs) y [update.rs](core/src/levels/mausoleum/sim/update.rs) un cuadro de la Mausoleum; [ghosts.rs](core/src/levels/mausoleum/sim/ghosts.rs) como vuela cada fantasma, el sombrero que suelta el ondulado y los dos chicos en que se parte el grande.
 - [levels/forest/motor/after.rs](core/src/levels/forest/motor/after.rs) LevelPlayerMotor despues del jugador; [levels/forest/game/progress.rs](core/src/levels/forest/game/progress.rs) pozo, salida y monedas (el arbol los incluye con `#[path]`).
 - [levels/forest/enemies/step.rs](core/src/levels/forest/enemies/step.rs) paso de los enemigos del bosque.
 - [plane/fight.rs](core/src/plane/fight.rs) arnes compartido para jefes de avion (`PlaneBoss`, `PlaneRig`, `Probe`, `step_plane`, `combat_step`, `update_bullets`, `super_hits`; lo usan Djimmi, Wally y Cala Maria).
@@ -768,6 +774,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/levels/hooks.rs](core/src/levels/hooks.rs)
 - [core/src/levels/mausoleum/consts.rs](core/src/levels/mausoleum/consts.rs)
 - [core/src/levels/mausoleum/mod.rs](core/src/levels/mausoleum/mod.rs)
+- [core/src/levels/mausoleum/props.rs](core/src/levels/mausoleum/props.rs)
+- [core/src/levels/mausoleum/sim/ghosts.rs](core/src/levels/mausoleum/sim/ghosts.rs)
 - [core/src/levels/mausoleum/sim/mod.rs](core/src/levels/mausoleum/sim/mod.rs)
 - [core/src/levels/mausoleum/sim/update.rs](core/src/levels/mausoleum/sim/update.rs)
 - [core/src/levels/mausoleum/view.rs](core/src/levels/mausoleum/view.rs)
@@ -953,6 +961,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/player/ex.rs](core/src/player/ex.rs)
 - [core/src/player/hit.rs](core/src/player/hit.rs)
 - [core/src/player/mod.rs](core/src/player/mod.rs)
+- [core/src/player/super_arts.rs](core/src/player/super_arts.rs) Super Arts II y III: pulsacion, pausa de la intro, saltito, invencibilidad y vaciado de la barra
+- [core/src/player/super_ghost.rs](core/src/player/super_ghost.rs) fantasma del Super III (vuelo, explosion) y su corazon con parry
 - [core/src/player/update.rs](core/src/player/update.rs)
 - [core/src/randomizer/mod.rs](core/src/randomizer/mod.rs) — modo Randomizer: reparto de jefes, equipo sorteado y avance por lugar.
 - [core/src/randomizer/code.rs](core/src/randomizer/code.rs) — código para compartir un reto (versión, opciones, semilla y comprobación).
@@ -1009,6 +1019,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/tests/golden_devil_sync.rs](core/src/tests/golden_devil_sync.rs)
 - [core/src/tests/golden_boss_audit.rs](core/src/tests/golden_boss_audit.rs)
 - [core/src/tests/golden_super.rs](core/src/tests/golden_super.rs)
+- [core/src/tests/golden_supers.rs](core/src/tests/golden_supers.rs) Super Arts II y III contra Steam: vuelo, golpes a la papa, parry del corazon, barra y proteccion
 - [core/src/tests/golden_tree.rs](core/src/tests/golden_tree.rs)
 - [core/src/tests/golden_tree_beetles.rs](core/src/tests/golden_tree_beetles.rs)
 - [core/src/tests/golden_tree_dragonfly.rs](core/src/tests/golden_tree_dragonfly.rs)
@@ -1021,6 +1032,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/tests/player.rs](core/src/tests/player.rs)
 - [core/src/tests/player_charms.rs](core/src/tests/player_charms.rs)
 - [core/src/tests/player_combat.rs](core/src/tests/player_combat.rs)
+- [core/src/tests/player_supers.rs](core/src/tests/player_supers.rs) reglas de los Super Arts II y III
 - [core/src/tests/scenes.rs](core/src/tests/scenes.rs)
 - [core/src/tests/scenes_menu.rs](core/src/tests/scenes_menu.rs)
 - [core/src/tests/shoot_gesture.rs](core/src/tests/shoot_gesture.rs) gesto de disparo por arma y destellos que siguen al jugador en la casa y el tutorial
@@ -1074,6 +1086,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/weapons/mod.rs](core/src/weapons/mod.rs)
 - [core/src/weapons/sfx.rs](core/src/weapons/sfx.rs)
 - [core/src/weapons/shoot.rs](core/src/weapons/shoot.rs)
+- [core/src/weapons/super_ghost.rs](core/src/weapons/super_ghost.rs) caja girada y golpes del fantasma del Super III
 - [core/src/weapons/view.rs](core/src/weapons/view.rs)
 - [core/src/worldmap/collide.rs](core/src/worldmap/collide.rs)
 - [core/src/worldmap/mod.rs](core/src/worldmap/mod.rs)
@@ -1167,6 +1180,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/isle_cutscene.cpp](shared/isle_cutscene.cpp) escena de la primera llegada a las islas 2 y 3 (`GenericCutscene.cs`), para PC y PSP
 - [shared/isle_cutscene.h](shared/isle_cutscene.h) sus tablas (formato de `assets/isle_cut_w{2,3}.bin`) y su estado
 - [shared/mausoleum_atlas.h](shared/mausoleum_atlas.h)
+- [shared/mausoleum2_atlas.h](shared/mausoleum2_atlas.h) y [shared/mausoleum3_atlas.h](shared/mausoleum3_atlas.h) GENERADOS por `tools/pack_mausoleum2.py`
 - [shared/menu_profile.cpp](shared/menu_profile.cpp)
 - [shared/menu_profile.h](shared/menu_profile.h)
 - [shared/onion_atlas.h](shared/onion_atlas.h)
@@ -1204,6 +1218,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/render_harbour.h](shared/render_harbour.h)
 - [shared/render_harbour_actors.cpp](shared/render_harbour_actors.cpp)
 - [shared/render_mausoleum.cpp](shared/render_mausoleum.cpp)
+- [shared/render_mausoleum2.h](shared/render_mausoleum2.h)
 - [shared/render_player.cpp](shared/render_player.cpp)
 - [shared/render_shmup_tutorial.cpp](shared/render_shmup_tutorial.cpp)
 - [shared/render_slime.cpp](shared/render_slime.cpp)
@@ -1279,6 +1294,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/pc/input.cpp](platforms/pc/input.cpp)
 - [platforms/pc/jpeg_loop.cpp](platforms/pc/jpeg_loop.cpp)
 - [platforms/pc/jpeg_loop.h](platforms/pc/jpeg_loop.h)
+- [platforms/pc/mausoleum_mode.h](platforms/pc/mausoleum_mode.h)
 - [platforms/pc/main.cpp](platforms/pc/main.cpp)
 - [platforms/pc/overworld.cpp](platforms/pc/overworld.cpp)
 - [platforms/pc/phase_assets.cpp](platforms/pc/phase_assets.cpp)
@@ -1524,6 +1540,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [tools/pack_player_hold.py](tools/pack_player_hold.py) poses `*_hold` de Cuphead y Mugman a `assets/player_hold_{ch,mm}.png`
 - [tools/pack_intro_cutscene.py](tools/pack_intro_cutscene.py)
 - [tools/pack_isle1_extras.py](tools/pack_isle1_extras.py)
+- [tools/pack_mausoleum2.py](tools/pack_mausoleum2.py) arte de los mausoleos II y III y piezas que le faltaban al I (`mausoleum2_atlas_0..2.png`, `mausoleum3_atlas_0..2.png`, `mausoleum_extra.png`, `mausoleum_rays.png`), sin UnityPy
 - [tools/pack_isle_cutscenes.py](tools/pack_isle_cutscenes.py) genera `assets/isle_cut_w{2,3}.bin` y sus hojas desde `scene_cutscene_world{2,3}.unity`: capas, animadores a 24 cuadros y textos en español
 - [tools/pack_shmup_tutorial.py](tools/pack_shmup_tutorial.py) arte del tutorial de avion: `assets/shmup_tut_paper.jpgs` (el plano cuadro a cuadro, solo PC), `assets/shmup_tut_atlas_0..2.png` y `shared/shmup_tut_atlas.h`
 - [tools/pack_slime_atlas.py](tools/pack_slime_atlas.py)

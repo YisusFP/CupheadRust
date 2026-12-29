@@ -218,7 +218,7 @@ static void draw_world(SDL_Renderer *r, const GameState &state, const Assets &as
         draw_tree_world(r, state, assets);
         return;
     }
-    if (state.level_id == LEVEL_MAUSOLEUM)
+    if (level_is_mausoleum(state.level_id))
     {
         draw_mausoleum_world(r, state, assets);
         return;

@@ -246,7 +246,7 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         levels::shmup_tutorial::step_super_paused(state, dt);
         return;
     }
-    // PlayerSuperBeam intro (AbstractPlayerSuper.StartSuper -> PauseManager.Pause): solo anima la carga.
+    // Intro de un Super Art (AbstractPlayerSuper.StartSuper -> PauseManager.Pause): solo anima la carga.
     if weapons::loadout::super_world_paused(state) {
         player::step_super_beam_intro(state, dt);
         return;
@@ -262,7 +262,11 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         if state.jump_holding {
             state.y_norm = JUMP_POWER;
         }
-        if state.hitstop_timer < INPUT_BUFFER_TIME {
+        // AbstractParryEffect.hit_cr llama BufferInputs en los ultimos 0.134 s, menos en el cuadro que ya sale del bucle
+        // (pauseTime - t < FixedDelta): esa pulsacion se pierde (Steam: super en veggies 111133 f2283, dash en mouse
+        // 222756 f1320). <= 0 es el cuadro que la pausa del port dura de mas.
+        let last = state.hitstop_timer > 0.0 && state.hitstop_timer <= dt;
+        if state.hitstop_timer < INPUT_BUFFER_TIME && !last {
             player::buffer_inputs(state, &sanitized_input);
         }
         if state.level_id == LEVEL_BLIMP {
@@ -367,6 +371,7 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
     } else {
         player::update_player(state, &sanitized_input, dt);
     }
+    player::start_super(state, dt);
     if state.level_id == LEVEL_BLIMP && levels::blimp::super_paused(state) {
         // El super empezo en este FixedUpdate: el resto del cuadro ya corre en pausa.
         levels::blimp::step_super_paused(state, dt);
@@ -407,6 +412,7 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
     if weapons::loadout::super_world_paused(state) {
         return;
     }
+    player::step_supers(state, dt);
     if state.intro_state == INTRO_STATE_SPAWN {
         if state.level_id == LEVEL_DEVIL {
             levels::devil::step_devil_intro(state, 1.0, 1.0 + dt, dt);
@@ -439,6 +445,7 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         }
         combat::update_combat(state, dt);
     }
+    player::end_supers(state, dt);
     vfx::update_camera(state, dt);
     vfx::update_shake(state, dt);
     vfx::update_vfx(state, dt);

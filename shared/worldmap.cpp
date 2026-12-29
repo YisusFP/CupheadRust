@@ -1208,11 +1208,11 @@ bool worldmap_contract_update(MapContractState &st, bool confirm_pressed, float 
 {
     if (!st.active)
         return false;
+    const bool super = map_notif_super(st.kind) > 0;
     const SoundClip &open_clip = (st.kind == MAP_NOTIF_CONTRACT) ? assets.sfx_contract_open
-                               : (st.kind == MAP_NOTIF_SUPER_I)  ? assets.sfx_notif_super_open
+                               : super                           ? assets.sfx_notif_super_open
                                                                  : assets.sfx_notif_coin_open;
-    const SoundClip &loop_clip = (st.kind == MAP_NOTIF_SUPER_I)  ? assets.sfx_notif_super_loop
-                                                                 : assets.sfx_contract_shimmer;
+    const SoundClip &loop_clip = super ? assets.sfx_notif_super_loop : assets.sfx_contract_shimmer;
     if (!st.open_sfx_played)
     {
         st.open_sfx_played = true;
@@ -1340,14 +1340,16 @@ void worldmap_draw_contract(SDL_Renderer *r, const MapContractState &st, const W
 
         const char *title = nullptr;
         const char *msg = nullptr;
-        if (st.kind == MAP_NOTIF_SUPER_I)
+        if (const int super = map_notif_super(st.kind))
         {
-            title = "SUPER ART I";
-            msg = "You acquired Super Art I - Energy Beam!";
+            title = super == 3 ? "SUPER ART III" : super == 2 ? "SUPER ART II" : "SUPER ART I";
+            msg = super == 3   ? "You acquired Super Art III - Giant Ghost!"
+                  : super == 2 ? "You acquired Super Art II - Invincibility!"
+                               : "You acquired Super Art I - Energy Beam!";
             if (equip_assets && equip_assets->loaded)
             {
                 const int bf = ((int)(pulse_t / 0.07f)) % 3;
-                const SpriteFrame &ef = EQUIP_FRAMES[EQ_S_BEAM + bf];
+                const SpriteFrame &ef = EQUIP_FRAMES[(super == 3 ? EQ_S_GHOST : super == 2 ? EQ_S_INVINCIBLE : EQ_S_BEAM) + bf];
                 SDL_Texture *etex = equip_assets->atlas[ef.page].tex;
                 if (etex)
                 {

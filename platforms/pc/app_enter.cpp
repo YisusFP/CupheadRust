@@ -2,6 +2,7 @@
 #include "app.h"
 #include "custom_art.h"
 #include "isle2_mode.h"
+#include "mausoleum_mode.h"
 #include "palace.h"
 #include <algorithm>
 #include <cstdio>
@@ -195,10 +196,7 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         else if (app.mode == MODE_BLIMP)
             game_init_blimp(&app.state, s_seed);
         else if (app.mode == MODE_MAUSOLEUM)
-        {
-            game_init_mausoleum(&app.state, s_seed);
-            mausoleum_set_already_cleared(&app.state, current_progress(app).mausoleum1_cleared ? 1 : 0);
-        }
+            init_mausoleum(app, s_seed);
         else if (app.mode == MODE_SHMUP_TUTORIAL)
             game_init_shmup_tutorial(&app.state, s_seed);
         else if (app.mode == MODE_DICE_GATE)

@@ -26,7 +26,7 @@ ChallengeFight challenge_fight(uint8_t level_id)
     {
     case LEVEL_FOREST: case LEVEL_TREE: case LEVEL_CIRCUS: case LEVEL_FUNHOUSE: case LEVEL_MOUNTAIN: case LEVEL_HARBOUR:
         return ChallengeFight::RunAndGun;
-    case LEVEL_MAUSOLEUM: case LEVEL_SHMUP_TUTORIAL: case LEVEL_DICE_GATE: case LEVEL_CUSTOM:
+    case LEVEL_MAUSOLEUM: case LEVEL_MAUSOLEUM_2: case LEVEL_MAUSOLEUM_3: case LEVEL_SHMUP_TUTORIAL: case LEVEL_DICE_GATE: case LEVEL_CUSTOM:
         return ChallengeFight::Exempt;
     default:
         return ChallengeFight::Boss;

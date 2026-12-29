@@ -162,6 +162,7 @@ struct App
     bool tut_is_mugman = false;
     bool level_is_mugman = false;
     bool level_from_map = false;
+    uint8_t mausoleum_isle = 1; // MODE_MAUSOLEUM: de que isla es (1 a 3)
     bool map_card = false; // tarjeta de dificultad abierta (MapDifficultySelectStartUI)
     uint8_t map_card_entry = 0;
     uint8_t map_card_diff = 1; // 0 Simple, 1 Regular

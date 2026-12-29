@@ -8,11 +8,6 @@ pub(super) enum Target {
     Bird(u8),
 }
 
-/// El golpe viene del rayo del super (`DamageSource.Super`).
-fn from_super(state: &GameState, dmg: f32) -> bool {
-    crate::weapons::loadout::ws_ref(state).super_state == 2 && dmg >= SUPER_BEAM_DAMAGE
-}
-
 impl DominoState {
     fn aim(&self, x: f32, y: f32, r: f32) -> Option<Target> {
         let inside = |(bx, by, hw, hh): (f32, f32, f32, f32)| circle_box(x, y, r, bx, by, hw, hh);
@@ -50,7 +45,7 @@ pub fn target_damageable(_: &GameState) -> bool {
 
 pub fn apply_damage(state: &mut GameState, dmg: f32) {
     let mut g = *game(state);
-    let beam = from_super(state, dmg);
+    let beam = crate::weapons::loadout::from_super(state, dmg);
     if beam {
         crate::vfx::trigger_shake(state, 10.0, 0.6);
     }

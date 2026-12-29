@@ -118,6 +118,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
     let prev_player_y = state.y;
 
     if state.hit_stun_timer > 0.0 {
+        super_arts::note_look(state, input);
         hit::step_hit_stun(state, input, dt, min_x, max_x, prev_player_y);
         return;
     }
@@ -136,7 +137,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
 
     // Tras ganar el mausoleo: sin disparo y, cuando habla el caliz, el jugador camina solo hasta su sitio.
     let filtered;
-    let input = if state.level_id == LEVEL_MAUSOLEUM {
+    let input = if is_mausoleum(state.level_id) {
         filtered = crate::levels::mausoleum::player_input(state, input);
         &filtered
     } else {
@@ -184,9 +185,10 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         return;
     }
 
-    if ex::try_start_ex(state, input, dt, min_x, max_x) {
+    if !super_arts::claim_press(state, input) && ex::try_start_ex(state, input, dt, min_x, max_x) {
         return;
     }
+    super_arts::note_look(state, input);
 
     let was_dashing = state.dash_timer > 0.0;
     dash::start_dash(state, input, dt);
@@ -264,7 +266,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
     let coyote = !state.grounded && !state.jump_holding && state.jump_timer < 0.0;
     let drop_mausoleum = state.grounded
         && input.move_y < 0
-        && state.level_id == LEVEL_MAUSOLEUM
+        && is_mausoleum(state.level_id)
         && crate::levels::mausoleum::can_drop_through(state);
     if drop_mausoleum && jump_trigger {
         clear_buffer(state);
@@ -348,10 +350,9 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         state.parry_fx = 1;
         // LevelPlayerMotor.HandleParry() no limpia jumpManager.state (si sigue en Hold, HandleJumping sigue aplicando jumpPower:
         // Steam frogs 182857 f4190-f4192).
-    } else if !state.grounded && !state.parry_ready && input.jump_pressed {
-        state.buffered_input = 1;
-        state.buffer_timer = 0.0;
     }
+    // Sin rama para un salto pulsado en el aire con el parry ya gastado: HandleInput solo llama a BufferInputs durante el
+    // dash o sin control, asi que esa pulsacion se pierde (Steam mausoleum 221426 f2563: aterriza en 2569 y no salta).
     if coyote && !state.jump_holding {
         state.jump_timer = (state.jump_timer + dt).min(0.0);
     }

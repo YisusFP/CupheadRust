@@ -89,8 +89,12 @@ void parse_args(App &app, int argc, char **argv)
                 app.initial_mode = MODE_FOREST;
             else if (std::strcmp(arg, "--tree") == 0)
                 app.initial_mode = MODE_TREE;
-            else if (std::strcmp(arg, "--mausoleum") == 0)
+            else if (std::strcmp(arg, "--mausoleum") == 0 || std::strcmp(arg, "--mausoleum2") == 0
+                     || std::strcmp(arg, "--mausoleum3") == 0)
+            {
                 app.initial_mode = MODE_MAUSOLEUM;
+                app.mausoleum_isle = arg[11] ? arg[11] - '0' : 1;
+            }
             else if (std::strcmp(arg, "--shmup-tutorial") == 0)
                 app.initial_mode = MODE_SHMUP_TUTORIAL;
             else if (std::strcmp(arg, "--dice-gate") == 0)

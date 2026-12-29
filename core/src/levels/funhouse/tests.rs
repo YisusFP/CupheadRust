@@ -270,3 +270,26 @@ fn falling_up_hits_a_pit_above_the_camera() {
     near(s.y, game_ref(&s).cam.y + 500.0, 0.5);
     assert!(s.y_norm < 0.0 && game_ref(&s).reversed);
 }
+
+/// AbstractPlayerSuper copia localScale.y y el fantasma niega LookDirection.y: colgado del techo sale hacia abajo y sigue
+/// la direccion pulsada, no la reflejada.
+#[test]
+fn ghost_super_hangs_with_reversed_gravity() {
+    let mut s = new_level();
+    crate::game_set_super(&mut s, SUPER_GHOST);
+    while !game::gravity_reversed(&s) {
+        gravity::flip(&mut s);
+    }
+    s.super_meter = SUPER_METER_MAX;
+    crate::game_update(&mut s, &InputState { ex_pressed: true, ..input(0) }, 1.0 / 60.0);
+    while crate::weapons::loadout::super_world_paused(&s) {
+        crate::game_update(&mut s, &input(0), 1.0 / 60.0);
+    }
+    let ghost = |s: &GameState| crate::weapons::loadout::ws_ref(s).arts.ghost;
+    let start = ghost(&s);
+    near(start.center().1, start.y - 175.0, 0.01);
+    for _ in 0..40 {
+        crate::game_update(&mut s, &InputState { move_y: 1, ..input(0) }, 1.0 / 60.0);
+    }
+    assert!(ghost(&s).y > start.y + 5.0, "arriba en el mando es arriba en el mundo");
+}

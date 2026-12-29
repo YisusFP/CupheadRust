@@ -61,6 +61,7 @@ void draw_blimp_world(SDL_Renderer *r, const GameState &state, const Assets &ass
 void draw_mausoleum_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void mausoleum_tick_audio(AudioEngine &audio, const GameState &state, float sfx_vol);
 void mausoleum_load_audio();
+void draw_mausoleum_mugshot(SDL_Renderer *r, uint8_t isle, float x, float y, float scale, double angle); // en pantalla
 /// Hojas que pide la pelea o la escena final del Mausoleo (como mucho 16). Devuelve cuantas.
 int mausoleum_pages(SDL_Renderer *r, bool finale, Sprite *out);
 void draw_shmup_tutorial_world(SDL_Renderer *r, const GameState &state, const Assets &assets);

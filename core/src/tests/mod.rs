@@ -41,6 +41,7 @@ mod golden_shots_ex_homing;
 mod player;
 mod player_charms;
 mod player_combat;
+mod player_supers;
 mod scenes;
 mod scenes_menu;
 mod slime;

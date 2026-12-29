@@ -367,13 +367,13 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
         palace_audio::tick(audio, bank, state);
 
     play_super_beam_sfx(audio, bank, state, dt);
-    if (state.level_id == LEVEL_MAUSOLEUM)
+    if (level_is_mausoleum(state.level_id))
         mausoleum_tick_audio(audio, state, 1.0f);
     if (state.level_id == LEVEL_DICE_GATE)
         dice_gate_tick_audio(audio, state, 1.0f);
 
     const bool is_rg = level_is_run_and_gun(state.level_id);
-    const bool skip_announcer = (is_rg || state.level_id == LEVEL_MAUSOLEUM || state.level_id == LEVEL_SHMUP_TUTORIAL
+    const bool skip_announcer = (is_rg || level_is_mausoleum(state.level_id) || state.level_id == LEVEL_SHMUP_TUTORIAL
                                  || state.level_id == LEVEL_DICE_GATE);
 
     // Level.startBattle_cr: "Ready?" en 0.4s y "Wallop!" justo al pasar a INTRO_STATE_SPAWN.
@@ -424,7 +424,7 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
                 SDL_UnlockAudioDevice(audio.dev);
         }
     }
-    else if (!ko.active && state.level_id != LEVEL_MAUSOLEUM && state.level_id != LEVEL_SHMUP_TUTORIAL
+    else if (!ko.active && !level_is_mausoleum(state.level_id) && state.level_id != LEVEL_SHMUP_TUTORIAL
              && state.level_id != LEVEL_DICE_GATE && (state.level_won || (flags & SFX_KNOCKOUT)))
     {
         ko.active = true;

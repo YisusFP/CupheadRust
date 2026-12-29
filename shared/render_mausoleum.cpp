@@ -8,6 +8,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#ifndef __PSP__
+#include "render_mausoleum2.h"
+#endif
 
 namespace
 {
@@ -104,10 +107,31 @@ void ensure_maus_audio()
 /// Los dibujos miran a la izquierda: los prefabs llevan FlipX = 1 y flipY solo se suma al salir por la derecha.
 constexpr bool GHOST_FLIP_X = true;
 
+/// Lo que dice el caliz segun los mausoleos ganados antes (CHALICE_TALKS del core).
+const char *chalice_line(const MausoleumView &mv)
+{
+#ifndef __PSP__
+    if (mv.talk)
+    {
+        const char *const *talk = CHALICE_R2; // sin `(a ? R2 : R3)[i]`: GCC 13 devuelve siempre la primera de R3
+        if (mv.talk != 1)
+            talk = CHALICE_R3;
+        return talk[std::min(3, (int)mv.chalice_page)];
+    }
+#endif
+    return CHALICE_R1_FIRST[std::min(5, (int)mv.chalice_page)];
+}
+
 /// Mausoleum_Regular_Ghost.prefab alterna dos dibujos; Mausoleum_Sine_Ghost.prefab usa ghost_e.
 int ghost_frame(const MausoleumGhostView &gh)
 {
     const float t = gh.anim_t + 1.0f / 60.0f; // El Animator ya avanzo en el cuadro en que nace.
+#ifndef __PSP__
+    if (gh.kind == MAUS_GHOST_CIRCLE) // este y el grande, en las hojas de su isla
+        return MAUS2_CIRCLE + (int)(t * 24.0f) % 24;
+    if (gh.kind == MAUS_GHOST_BIG)
+        return MAUS3_BIG + (int)(t * 24.0f) % 25;
+#endif
     if (gh.kind == 1)
         return MAUS_MAUSOLEUM_GHOST_E_0001 + (int)(t * 24.0f) % 22;
     // El controlador empieza en Pick, un estado vacio de 0.1 s que deja a la vista el sprite del prefab.
@@ -182,9 +206,34 @@ void draw_chalice(SDL_Renderer *r, const MausoleumView &mv, float world_time)
     }
 }
 
+#ifndef __PSP__
+/// URN_WORLD2 y URN_WORLD3, con los destellos de las hojas comunes.
+void draw_urn2(SDL_Renderer *r, const MausoleumView &mv, bool front)
+{
+    const bool popped = mv.won && mv.chalice_state >= CHALICE_STATE_LID_POP && mv.chalice_state != CHALICE_STATE_NO_CHALICE;
+    if (!front)
+    {
+        maus2::draw_urn_back(r, mv, popped);
+        return;
+    }
+    if (maus2::urn_shake(mv) >= 0)
+        return;
+    const maus2::Stage &s = maus2::stage(mv);
+    if (mv.won && mv.chalice_state == CHALICE_STATE_SPARKLE)
+        draw_maus(r, MAUS_CHALICE_URN_SPARKLES_0001 + (int)(mv.chalice_t * 24.0f) % 17, s.root.x + s.sparkles.x, s.root.y + s.sparkles.y);
+    if (mv.won && mv.chalice_state == CHALICE_STATE_LID_POP && mv.chalice_t < 14.0f / 24.0f)
+        draw_maus(r, MAUS_CHALICE_SPARK_0001 + (int)(mv.chalice_t * 24.0f), s.root.x + s.spark.x, s.root.y + s.spark.y);
+    maus2::draw_urn_front(r, mv, popped);
+}
+#endif
+
 /// URN_WORLD1. Las tres vibraciones van a 12 cuadros por segundo y ya traen la tapa.
 void draw_urn(SDL_Renderer *r, const MausoleumView &mv, bool front)
 {
+#ifndef __PSP__
+    if (mv.isle >= 2)
+        return draw_urn2(r, mv, front);
+#endif
     const float x = 0.0f, y = -20.0f;
     const bool flash = mv.urn_state == 2;
     const bool popped = mv.won && mv.chalice_state >= CHALICE_STATE_LID_POP && mv.chalice_state != CHALICE_STATE_NO_CHALICE;
@@ -206,11 +255,12 @@ void draw_urn(SDL_Renderer *r, const MausoleumView &mv, bool front)
     if (shaking)
         return;
     if (mv.won && mv.chalice_state == CHALICE_STATE_SPARKLE)
-        draw_maus(r, MAUS_CHALICE_URN_SPARKLES_0001 + (int)(mv.chalice_t * 24.0f) % 17, 5.7f, 25.9f);
+        draw_maus(r, MAUS_CHALICE_URN_SPARKLES_0001 + (int)(mv.chalice_t * 24.0f) % 17, -12.1f, -11.5f); // aun sin mover
     if (mv.won && mv.chalice_state == CHALICE_STATE_LID_POP && mv.chalice_t < 14.0f / 24.0f)
         draw_maus(r, MAUS_CHALICE_SPARK_0001 + (int)(mv.chalice_t * 24.0f), 5.7f, 25.9f);
     if (!popped)
-        draw_maus(r, MAUS_MAUSOLEUM_MG_W1_URN_LID, 5.4f, 48.4f, flash);
+        // La hoja trae el otro sprite que se llama igual, con el pivote 6 px a la derecha y 60 mas abajo que el de la escena.
+        draw_maus(r, MAUS_MAUSOLEUM_MG_W1_URN_LID, 5.4f + 6.0f, 48.4f - 60.0f, flash);
     else if (mv.chalice_state == CHALICE_STATE_LID_POP && mv.chalice_t < 0.9166667f)
         draw_maus(r, MAUS_MAUSOLEUM_MG_W1_URN_LID_NO_GLOW, 5.4f, 48.4f + mv.chalice_t * 478.0f / 0.9166667f);
     draw_maus(r, popped ? MAUS_MAUSOLEUM_MG_W1_URN_NO_GLOW : MAUS_MAUSOLEUM_MG_W1_URN, x, y, flash);
@@ -336,6 +386,15 @@ void draw_mausoleum_world(SDL_Renderer *r, const GameState &state, const Assets 
     SDL_SetRenderDrawColor(r, 20, 14, 30, 255);
     SDL_RenderClear(r);
 
+    MausoleumView mv;
+    const bool playing = mausoleum_view(&state, &mv) != 0;
+#ifndef __PSP__
+    const bool later = playing && mv.isle >= 2; // el II y el III
+    maus2::ensure(r, later ? mv.isle : 1);
+    if (later)
+        maus2::draw_background(r, mv);
+    else
+#endif
     // Fondo oficial Mausoleum World 1 (Background_WORLD1 en (9, -6))
 #ifdef __PSP__
     if (g_maus_atlas[0].tex)
@@ -346,8 +405,7 @@ void draw_mausoleum_world(SDL_Renderer *r, const GameState &state, const Assets 
                           to_screen_fx(9.0f), to_screen_fy(-6.0f), false, false);
 #endif
 
-    MausoleumView mv;
-    if (mausoleum_view(&state, &mv))
+    if (playing)
     {
         if (mv.chalice_state < CHALICE_STATE_DIALOGUE)
             g_maus_talk_since = state.world_time;
@@ -396,14 +454,23 @@ void draw_mausoleum_world(SDL_Renderer *r, const GameState &state, const Assets 
                 draw_rotated_sprite_frame(r, g_maus_atlas, parts[p], to_screen_fx(gh.x), to_screen_fy(gh.y),
                                           -gh.angle * 57.29578, gh.flip_y != 0, 1.0f, GHOST_FLIP_X);
 #else
-            draw_rotated_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[fid], to_screen_fx(gh.x), to_screen_fy(gh.y),
-                                      -gh.angle * 57.29578, gh.flip_y != 0, 1.0f, GHOST_FLIP_X);
+            const bool own = gh.kind == MAUS_GHOST_CIRCLE || gh.kind == MAUS_GHOST_BIG;
+            draw_rotated_sprite_frame(r, own ? maus2::g_pages : g_maus_atlas, own ? maus2::stage(mv).frames[fid] : MAUS_FRAMES[fid],
+                                      to_screen_fx(gh.x), to_screen_fy(gh.y), -gh.angle * 57.29578, gh.flip_y != 0,
+                                      gh.kind == MAUS_GHOST_SMALL ? 0.7f : 1.0f, GHOST_FLIP_X);
 #endif
         }
+#ifndef __PSP__
+        maus2::draw_hats(r, mv);
+#endif
 
         // Capa Effects: la magia del caliz y el rayo que cae sobre el jugador (PlaySuperPowerup).
         if (chalice && magic)
             draw_chalice(r, mv, state.world_time);
+#ifndef __PSP__
+        if (chalice)
+            maus2::draw_sparkle(r, mv);
+#endif
         if (ring < 14)
             draw_ring(ring);
         const int bf = (int)(mv.power_t * 24.0f);
@@ -411,6 +478,14 @@ void draw_mausoleum_world(SDL_Renderer *r, const GameState &state, const Assets 
             draw_rotated_sprite_frame(r, g_maus_beam, CHALICE_BEAM[bf], to_screen_fx(state.x - 10.0f),
                                       to_screen_fy(state.y < -195.0f ? 146.0f : 368.0f), 0.0, false, 1.0f / CHALICE_BEAM_SCALE);
 
+#ifndef __PSP__
+        maus2::draw_window_light(r, state.world_time);
+        // ParallaxLayer (Comparative, -0.2): el primer plano se corre al reves que la camara.
+        const float slide = -0.2f * g_cam_x;
+        if (later)
+            maus2::draw(r, maus2::stage(mv), MAUS2_FG, maus2::stage(mv).fg.x + slide, maus2::stage(mv).fg.y - 0.2f * g_cam_y);
+        else
+#endif
         // Foreground columnas Mausoleum W1 en su coordenada exacta (2.1, 7.3)
 #ifdef __PSP__
         if (g_maus_atlas[0].tex)
@@ -418,7 +493,7 @@ void draw_mausoleum_world(SDL_Renderer *r, const GameState &state, const Assets 
 #else
         if (g_maus_atlas[MAUS_FRAMES[MAUS_MAUSOLEUM_FG_W1].page].tex)
             draw_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[MAUS_MAUSOLEUM_FG_W1],
-                              to_screen_fx(2.1f), to_screen_fy(7.3f), false, false);
+                              to_screen_fx(2.1f + slide), to_screen_fy(7.3f - 0.2f * g_cam_y), false, false);
 #endif
 
         // DialogueInteraction (405.7, 45.9) + speechBubblePosition (0, 200)
@@ -428,8 +503,7 @@ void draw_mausoleum_world(SDL_Renderer *r, const GameState &state, const Assets 
         if (mv.talking)
         {
             const SpeechArt art = {&g_maus_box, &g_maus_tail, &g_maus_arrow, &g_mausoleum_fonts};
-            const char *text = mv.no_chalice ? CHALICE_R1_SECOND[0] : CHALICE_R1_FIRST[std::min(5, (int)mv.chalice_page)];
-            draw_speech_bubble(r, art, text, bx, by, !magic, state.world_time);
+            draw_speech_bubble(r, art, chalice_line(mv), bx, by, !magic, state.world_time);
         }
         g_cam_zoom = saved_zoom;
     }
@@ -439,4 +513,20 @@ void draw_mausoleum_world(SDL_Renderer *r, const GameState &state, const Assets 
         draw_player(r, state, assets.cuphead);
     }
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
+}
+
+/// Retrato de la tarjeta de derrota de los mausoleos II y III (_bossPortraitNormal y Hard). En pantalla.
+void draw_mausoleum_mugshot(SDL_Renderer *r, uint8_t isle, float x, float y, float scale, double angle)
+{
+#ifndef __PSP__
+    maus2::ensure(r, isle);
+    const SpriteFrame &f = maus2::STAGES[isle == 3].frames[MAUS2_MUGSHOT];
+    const SDL_Rect src = {f.x, f.y, f.w, f.h};
+    const SDL_FRect dst = {x + f.ox * scale, y + f.oy * scale, f.w * scale, f.h * scale};
+    const SDL_FPoint pivot = {-f.ox * scale, -f.oy * scale};
+    if (SDL_Texture *tex = maus2::g_pages[f.page].tex)
+        SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, SDL_FLIP_NONE);
+#else
+    (void)r, (void)isle, (void)x, (void)y, (void)scale, (void)angle;
+#endif
 }

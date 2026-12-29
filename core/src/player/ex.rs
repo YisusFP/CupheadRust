@@ -121,7 +121,9 @@ pub(super) fn try_start_ex(state: &mut GameState, input: &InputState, dt: f32, m
     }
     // LevelPlayerWeaponManager procesa el EX despues de LevelPlayerMotor.FixedUpdate: la pulsacion del
     // cuadro N empieza el EX en N+1 (Steam 122534: ex=1 en 1031, aun camina y la barra baja en 1032).
+    // CanUseEx exige CanGainSuperMeter: con el Super Art II activo no hay EX aunque quede barra (Steam 111818 f2473).
     let ex_ready = !state.level_won
+        && !super_invincible(state)
         && state.dash_timer <= 0.0
         && state.super_meter >= EX_COST
         && (state.grounded || state.ex_air_able);
@@ -186,8 +188,12 @@ pub(super) fn try_start_ex(state: &mut GameState, input: &InputState, dt: f32, m
     false
 }
 
-/// Intro de Super Art I con PauseManager.Pause() activo (solo avanza anim_super_beam_start).
+/// Intro de un Super Art con PauseManager.Pause() activo (solo avanza su clip).
 pub fn step_super_beam_intro(state: &mut GameState, dt: f32) {
+    if weapons::loadout::ws_ref(state).arts.intro != 0 {
+        super_arts::step_intro(state, dt);
+        return;
+    }
     step_super_beam(state, dt);
 }
 

@@ -182,8 +182,8 @@ IsleFlag flag_kind(const MapIsleView &view, int level, int bosses)
 MapIsleView profile_isle_view(const SlotProgress &p)
 {
     const auto view = [&](const auto &q) {
-        // Los mausoleos II y III todavia no existen: siempre enteros.
-        return MapIsleView{profile_unlocked_gates(p), (uint8_t)q.contracts, (uint8_t)q.expert, q.grade, q.hidden_coin, false};
+        return MapIsleView{profile_unlocked_gates(p), (uint8_t)q.contracts, (uint8_t)q.expert, q.grade, q.hidden_coin,
+                           profile_mausoleum_cleared(p, profile_map_world(p))};
     };
     return profile_map_world(p) == 4 ? view(p.isle4) : profile_map_world(p) == 3 ? view(p.isle3) : view(p.isle2);
 }

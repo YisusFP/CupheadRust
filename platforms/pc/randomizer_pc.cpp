@@ -111,7 +111,7 @@ SlotProgress fresh_progress()
     SlotProgress p = {};
     p.owned_weapons = 0x3F;
     p.owned_charms = 0x3F;
-    p.unlocked_supers = 1;
+    p.unlocked_supers = 7; // el II y el III, porque es lo que da por hechos sus mausoleos
     p.plane_bomb_unlocked = true;
     p.shmup_tut_cleared = true;
     p.mausoleum1_cleared = true;

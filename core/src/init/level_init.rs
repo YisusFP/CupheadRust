@@ -194,6 +194,32 @@ pub extern "C" fn game_init_mausoleum(state: *mut GameState, seed: u32) {
     levels::mausoleum::init(s);
 }
 
+/// Mausoleo de la isla 2.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_init_mausoleum_2(state: *mut GameState, seed: u32) {
+    if state.is_null() {
+        return;
+    }
+    game_init(state, seed);
+    let s = unsafe { &mut *state };
+    s.level_id = LEVEL_MAUSOLEUM_2;
+    levels::mausoleum::init(s);
+}
+
+/// Mausoleo de la isla 3.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_init_mausoleum_3(state: *mut GameState, seed: u32) {
+    if state.is_null() {
+        return;
+    }
+    game_init(state, seed);
+    let s = unsafe { &mut *state };
+    s.level_id = LEVEL_MAUSOLEUM_3;
+    levels::mausoleum::init(s);
+}
+
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
 pub extern "C" fn game_init_shmup_tutorial(state: *mut GameState, seed: u32) {

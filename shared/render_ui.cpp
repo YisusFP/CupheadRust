@@ -96,7 +96,7 @@ void draw_ui_cards(SDL_Renderer *r, const GameState &state, const Assets &assets
             int local = pick_anim_frame(anim, card_t, false);
             draw_ui_frame(r, assets.ui, UI_FRAMES[anim.start + local], UI_CARD_SX, UI_CARD_SY);
         }
-        else if (state.level_won && state.win_timer < WIN_KO_LEN && state.level_id != LEVEL_MAUSOLEUM)
+        else if (state.level_won && state.win_timer < WIN_KO_LEN && !level_is_mausoleum(state.level_id))
         {
             const SpriteAnimDef &anim = UI_ANIMS[UI_ANIM_KO];
             int local = pick_anim_frame(anim, state.win_timer, false);

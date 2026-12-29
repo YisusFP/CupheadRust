@@ -145,7 +145,7 @@ pub(crate) fn set_start_hp(s: &mut GameState, hp: i32) {
     }
 }
 
-/// Super Art equipado (SUPER_NONE / SUPER_BEAM). Va despues de game_set_weapon.
+/// Super Art equipado (SUPER_*). Va despues de game_set_weapon.
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
 pub extern "C" fn game_set_super(state: *mut GameState, super_art: u8) {
@@ -153,7 +153,7 @@ pub extern "C" fn game_set_super(state: *mut GameState, super_art: u8) {
         return;
     }
     let s = unsafe { &mut *state };
-    crate::weapons::loadout::ws(s).super_art = if super_art <= SUPER_BEAM { super_art } else { SUPER_NONE };
+    crate::weapons::loadout::ws(s).super_art = if super_art <= SUPER_GHOST { super_art } else { SUPER_NONE };
 }
 
 #[repr(C)]

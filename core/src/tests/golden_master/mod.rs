@@ -51,6 +51,8 @@ mod flower_sync_gm;
 mod slime_gm;
 #[path = "../golden_super.rs"]
 mod super_gm;
+#[path = "../golden_supers.rs"]
+mod supers_gm;
 #[path = "../golden_tree_enemies.rs"]
 mod tree_en;
 #[path = "../golden_tree.rs"]

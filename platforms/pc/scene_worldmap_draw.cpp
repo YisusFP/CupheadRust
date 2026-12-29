@@ -42,13 +42,14 @@ void start_map_entry(App &app, uint8_t entry)
         return;
     }
     app.level_from_map = true;
+    app.mausoleum_isle = entry == MAP_ENTRY_MAUSOLEUM_3 ? 3 : entry == MAP_ENTRY_MAUSOLEUM_2 ? 2 : 1;
     AppMode target_mode = (entry == MAP_ENTRY_SLIME)     ? MODE_SLIME
                         : (entry == MAP_ENTRY_FROGS)     ? MODE_FROGS
                         : (entry == MAP_ENTRY_BLIMP)     ? MODE_BLIMP
                         : (entry == MAP_ENTRY_FLOWER)    ? MODE_FLOWER
                         : (entry == MAP_ENTRY_FOREST)    ? MODE_FOREST
                         : (entry == MAP_ENTRY_TREE)      ? MODE_TREE
-                        : (entry == MAP_ENTRY_MAUSOLEUM) ? MODE_MAUSOLEUM
+                        : (entry == MAP_ENTRY_MAUSOLEUM || app.mausoleum_isle > 1) ? MODE_MAUSOLEUM
                         : (entry == MAP_ENTRY_SHMUP_TUT) ? MODE_SHMUP_TUTORIAL
                         : (entry == MAP_ENTRY_DIE_HOUSE || entry == MAP_ENTRY_DIE_HOUSE_2) ? MODE_DICE_GATE
                         : (entry == MAP_ENTRY_BARONESS)  ? MODE_BARONESS

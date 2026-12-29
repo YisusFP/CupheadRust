@@ -108,7 +108,7 @@ pub struct WeaponsState {
     pub plane_switch_pending: bool,
     /// Avion: `plane::weapons::WeaponManager::changed`, para el icono de LevelHUDWeapon.
     pub plane_changed: [u8; 2],
-    /// Super Art equipado (SUPER_NONE / SUPER_BEAM).
+    /// Super Art equipado (SUPER_*).
     pub super_art: u8,
     /// Maquina de estado de Super Art I (0 inactivo, 1 intro, 2 disparo, 3 fin).
     pub super_state: u8,
@@ -119,6 +119,8 @@ pub struct WeaponsState {
     pub super_hit_cd: f32,
     pub super_x: f32,
     pub super_y: f32,
+    /// Super Arts II y III (player/super_arts.rs).
+    pub arts: crate::player::SuperArts,
     /// Clips *_fire / *_hold del jugador (player/anim.rs). Solo dibujo.
     pub(crate) gesture: crate::player::ShootGesture,
 }
@@ -184,6 +186,7 @@ impl WeaponsState {
             super_hit_cd: 0.0,
             super_x: 0.0,
             super_y: 0.0,
+            arts: crate::player::SuperArts::new(),
             gesture: crate::player::ShootGesture::NEW,
             plane_changed: [0; 2],
         }
@@ -274,9 +277,16 @@ pub fn take_plane_switch(state: &mut GameState) -> bool {
     v
 }
 
-/// Desactiva temporalmente la actualizacion del mundo durante el intro de Super Art I (PauseManager.Pause).
+/// Desactiva temporalmente la actualizacion del mundo durante el intro de un Super Art (PauseManager.Pause).
 pub fn super_world_paused(state: &GameState) -> bool {
-    ws_ref(state).super_state == 1
+    let w = ws_ref(state);
+    w.super_state == 1 || w.arts.intro != 0
+}
+
+/// `DamageSource.Super`: el golpe `dmg` que se esta aplicando viene del rayo o del fantasma.
+pub fn from_super(state: &GameState, dmg: f32) -> bool {
+    let w = ws_ref(state);
+    w.arts.hitting || (w.super_state == 2 && dmg >= SUPER_BEAM_DAMAGE)
 }
 
 /// Cambio de arma: el temporizador y la carga del Charge empiezan de cero (AbstractLevelWeapon nuevo).

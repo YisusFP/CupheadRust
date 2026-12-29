@@ -52,7 +52,7 @@ uint32_t stage_bits(const uint8_t *levels, size_t count)
 }
 
 // Actualizar al conectar algo nuevo con el mapa: las categorias se abren solas.
-// Faltan King Dice y sus minijefes, el infierno con su moneda, y los mausoleos II y III.
+// Faltan King Dice y sus minijefes, y el infierno con su moneda.
 SpeedrunContent pc_content()
 {
     static const uint8_t ON_MAP[] = {
@@ -60,7 +60,7 @@ SpeedrunContent pc_content()
         LEVEL_BARONESS, LEVEL_CLOWN, LEVEL_DJIMMI, LEVEL_GRIM, LEVEL_WALLY,
         LEVEL_BEE, LEVEL_PIRATE, LEVEL_SALLY, LEVEL_MOUSE, LEVEL_ROBOT, LEVEL_MERMAID, LEVEL_TRAIN,
         LEVEL_FOREST, LEVEL_TREE, LEVEL_CIRCUS, LEVEL_FUNHOUSE, LEVEL_HARBOUR, LEVEL_MOUNTAIN,
-        LEVEL_MAUSOLEUM};
+        LEVEL_MAUSOLEUM, LEVEL_MAUSOLEUM_2, LEVEL_MAUSOLEUM_3};
     static const uint8_t LOOSE_ONLY[] = {LEVEL_DEVIL}; // --devil
     SpeedrunContent have = {};
     have.on_map = stage_bits(ON_MAP, sizeof(ON_MAP));
