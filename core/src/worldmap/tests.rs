@@ -40,7 +40,7 @@ fn reached(world: u8, unlocked: u16) -> Vec<u8> {
 
 #[test]
 fn return_positions_are_clear_of_static_colliders() {
-    for (world, e) in (1..=3).flat_map(|w| entries(w).iter().map(move |e| (w, e))) {
+    for (world, e) in (1..=4).flat_map(|w| entries(w).iter().map(move |e| (w, e))) {
         let mut x = e.ret.0;
         let mut y = e.ret.1;
         resolve_map_collisions(world, &mut x, &mut y, ALL_GATES);
@@ -225,6 +225,73 @@ fn world3_coin_and_camera_stay_inside_the_island() {
         unsafe { map_at_hidden_coin(ms) }
     });
     assert!(coin, "la moneda se alcanza andando");
+}
+
+fn hell(x: f32, y: f32) -> MapState {
+    let mut ms = core::mem::MaybeUninit::<MapState>::zeroed();
+    map_init_world(ms.as_mut_ptr(), 7, 4);
+    let mut ms = unsafe { ms.assume_init() };
+    unsafe { map_place_player(&mut ms, x, y) };
+    ms
+}
+
+/// scene_map_world_4: al casino se llega siempre; el porton de la torre lo abre el Rey Dado, y vencer al Diablo no abre nada.
+#[test]
+fn world4_king_dice_opens_the_way_to_the_devil() {
+    let start = [ENTRY_DICE_PALACE, ENTRY_HELL_EXIT];
+    let all = [ENTRY_DICE_PALACE, ENTRY_DEVIL, ENTRY_HELL_EXIT];
+    assert_eq!(reached(4, 0), start);
+    assert_eq!(reached(4, MAP4_GATE_DEVIL), start);
+    assert_eq!(reached(4, MAP4_GATE_DICE), all);
+    assert_eq!(reached(4, MAP4_GATE_DICE | MAP4_GATE_DEVIL), all, "la bandera del Diablo no estorba");
+}
+
+/// Se entra por la cueva, junto a la salida; ahi no se ofrece otra cosa y no hay nadie con quien hablar.
+#[test]
+fn world4_starts_at_the_cave_and_has_nobody_to_talk_to() {
+    let mut ms = core::mem::MaybeUninit::<MapState>::zeroed();
+    map_init_world(ms.as_mut_ptr(), 7, 4);
+    let ms = unsafe { ms.assume_init_mut() };
+    assert_eq!((ms.world, (ms.x, ms.y)), (4, world4_data::SPAWN));
+    assert_eq!((ms.cam_x, ms.cam_y), (world4_data::LEFT + MAP_CAM_HALF_W, world4_data::BOTTOM + MAP_CAM_HALF_H));
+    let mut coin = false;
+    for (x, y) in walkable(4, MAP4_GATE_DICE, world4_data::SPAWN) {
+        (ms.x, ms.y) = (x as f32 / 10.0, y as f32 / 10.0);
+        assert!(unsafe { map_npc_at(ms, 0) } == MAP_NPC_NONE && !unsafe { map_in_secret_passage(ms) });
+        coin |= unsafe { map_at_hidden_coin(ms) };
+    }
+    assert!(coin, "la moneda de detras de los dados se alcanza andando");
+}
+
+/// MapZoomOut: al subir al casino la camara se aleja, y al bajar vuelve a su tamano. En las demas islas no cambia.
+#[test]
+fn world4_camera_zooms_out_at_the_casino() {
+    let mut ms = hell(0.6, 0.9);
+    assert_eq!(ms.ortho, MAP_CAM_HALF_H);
+    let still = MapInput { move_x: 0, move_y: 0 };
+    for _ in 0..600 {
+        map_update_gated(&mut ms, &still, 1.0 / 60.0, 0);
+    }
+    // A mano: d = |(0.6-1.15, 0.9-1.94, 0.9)| = 1.481; 1 - d/3.481 = 0.5746; EaseInOutQuad(3.6, 2.38, 0.5746) = 5.118.
+    assert!((ms.ortho - 5.118).abs() < 0.02, "{}", ms.ortho);
+    (ms.x, ms.y) = (-2.0, -4.0);
+    for _ in 0..600 {
+        map_update_gated(&mut ms, &still, 1.0 / 60.0, 0);
+    }
+    assert!((ms.ortho - MAP_CAM_HALF_H).abs() < 0.001, "{}", ms.ortho);
+    let mut ms = isle3(4.0, 7.0);
+    map_update(&mut ms, &still, 1.0 / 60.0);
+    assert_eq!((ms.ortho, ms.shade), (MAP_CAM_HALF_H, 255));
+}
+
+/// ChangeLightingZone: en la entrada se va a menos de la mitad de luz, y al salir de la cueva, con su color.
+#[test]
+fn world4_cave_darkens_the_player() {
+    // 0.2647 + 0.7353 * |(1.21, 1.10)| / 5 = 0.5052
+    let ms = hell(world4_data::SPAWN.0, world4_data::SPAWN.1);
+    assert_eq!(ms.shade, 129);
+    assert_eq!(hell(-1.0, -3.0).shade, 255);
+    assert_eq!(hell(0.6, 0.9).shade, 255, "al volver del Rey Dado se aparece fuera de la cueva");
 }
 
 /// Lo que se cumple en algun punto que se pisa andando desde la entrada de la isla, con todo abierto y la historia `story`.

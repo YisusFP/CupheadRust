@@ -192,6 +192,68 @@ static void saving()
     CHECK(title_menu_save_profile(m2, q) && slurp().size() == 397);
 }
 
+// v14: el infierno, con y sin modo 1 HP.
+static void hell()
+{
+    MenuState ms{};
+    ProfileProgress pp{};
+    for (int i = 0; i < 2; ++i)
+        play_isle1(ms.slots[i], pp.slots[i]);
+    SaveSlot &s = ms.slots[0];
+    SlotProgress &p = pp.slots[0];
+    profile_travel(s, p, 3);
+    profile_set_map_position(p, 10.55f, 10.92f);
+    CHECK(title_menu_save_profile(ms, pp) && slurp().size() == 397 && !profile_isle_started(p, 4));
+
+    profile_travel(s, p, 4);
+    CHECK(profile_map_world(p) == 4 && s.world == 4 && profile_unlocked_gates(p) == 0 && !std::strcmp(profile_map_track(p), "world4"));
+    p.map_flags |= MAP_FLAG_HIDDEN_COIN; // 8 % justo: asi no hay redondeos
+    const int before = compute_completion_percent(p);
+    CHECK(record_isle4_win(s, p, ISLE4_DICE, 11, 421, false) && !record_isle4_win(s, p, ISLE4_DICE, 11, 421, false));
+    CHECK(profile_unlocked_gates(p) == 1 && compute_completion_percent(p) == before + 3);
+    CHECK(record_isle4_win(s, p, ISLE4_DEVIL, 9, 200, true) && compute_completion_percent(p) == before + 3 + 4 + 8);
+    const uint16_t coins = p.coins;
+    profile_take_map_coin(p);
+    CHECK(p.coins == coins + 1 && profile_map_coin_taken(p) && !p.isle3.hidden_coin);
+    profile_set_map_position(p, 3.64f, -0.73f);
+    s.percent = compute_completion_percent(p);
+    CHECK(title_menu_save_profile(ms, pp));
+    const auto normal = slurp();
+    CHECK(normal.size() == 878 && normal[12] == 14);
+
+    MenuState m2{};
+    ProfileProgress q{};
+    CHECK(read_profile_file(m2, q, "build/saves.dat") == ProfileRead::Complete);
+    CHECK(profile_map_world(q.slots[0]) == 4 && profile_map_world(q.slots[1]) == 1 && m2.slots[0].world == 4);
+    CHECK(q.slots[0].isle4.grade[ISLE4_DICE] == 11 && q.slots[0].isle4.best_time_s[ISLE4_DICE] == 421);
+    CHECK(q.slots[0].isle4.expert == 1u << ISLE4_DEVIL && q.slots[0].isle4.cleared == 3 && q.slots[0].isle4.hidden_coin);
+    CHECK(m2.slots[0].percent == compute_completion_percent(p) && q.challenge[0].mode == CHALLENGE_OFF);
+    float x, y;
+    CHECK(profile_map_position(q.slots[0], x, y) && x > 3.63f && x < 3.65f && y > -0.74f && y < -0.72f);
+    CHECK(title_menu_save_profile(m2, q) && slurp() == normal);
+
+    // De regreso, la isla 3 donde se dejo; y el infierno se recuerda.
+    profile_travel(m2.slots[0], q.slots[0], 3);
+    CHECK(profile_map_position(q.slots[0], x, y) && x > 10.5f && profile_isle_started(q.slots[0], 4));
+    CHECK(title_menu_save_profile(m2, q) && read_profile_file(m2, q, "build/saves.dat") == ProfileRead::Complete);
+    CHECK(profile_map_world(q.slots[0]) == 3 && q.slots[0].isle4.cleared == 3);
+
+    // 1 HP por isla: el punto de control del infierno vuelve a su entrada, sin el Rey Dado.
+    challenge_begin(pp.challenge[1], CHALLENGE_ISLE);
+    profile_travel(ms.slots[1], pp.slots[1], 4);
+    CHECK(challenge_reach_isle(pp.challenge[1], pp.slots[1]));
+    record_isle4_win(ms.slots[1], pp.slots[1], ISLE4_DICE, 10, 500, false);
+    CHECK(title_menu_save_profile(ms, pp) && slurp().size() == 878);
+    CHECK(read_profile_file(m2, q, "build/saves.dat") == ProfileRead::Complete && q.challenge[1].checkpoint_world == 4);
+    CHECK(challenge_apply_death(q.challenge[1], m2.slots[1], q.slots[1], LEVEL_DEVIL) == ChallengeDeath::BackToIsle);
+    CHECK(profile_map_world(q.slots[1]) == 4 && q.slots[1].isle4.cleared == 0 && q.slots[1].best_slime_grade == 10);
+
+    auto bad = normal;
+    bad.pop_back();
+    spit(bad);
+    CHECK(read_profile_file(m2, q, "build/saves.dat") == ProfileRead::Invalid);
+}
+
 extern "C" void menu_set_unlocked_filters(uint8_t) {}
 
 int main()
@@ -201,6 +263,7 @@ int main()
     by_isle();
     whole_game();
     saving();
+    hell();
     std::printf(failures ? "%d fallas\n" : "modo 1 HP: todo bien\n", failures);
     return failures != 0;
 }

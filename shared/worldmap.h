@@ -46,15 +46,16 @@ struct MapState
     uint8_t step_sfx;
     MapDust dust[MAX_MAP_DUST];
     uint32_t rng;
-    uint8_t world;  // 1 a 3: isla que se recorre
+    uint8_t world;  // 1 a 4: isla que se recorre (4: el infierno)
     bool hidden;    // en un pasadizo, detras de la montana
     uint8_t over;   // orden de dibujo que le dejo un MapLayerChanger; 0: se ordena por su altura
-    uint8_t _pad;
+    uint8_t shade;  // gris con el que se tine al jugador: 255 menos en la cueva del infierno
+    float ortho;    // CupheadMapCamera.orthographicSize: 3.6 menos junto al casino, donde la camara se aleja
 };
 
 static_assert(sizeof(MapInput) == 2, "FFI MapInput size mismatch");
 static_assert(sizeof(MapDust) == 24, "FFI MapDust size mismatch");
-static_assert(sizeof(MapState) == 236, "FFI MapState size mismatch");
+static_assert(sizeof(MapState) == 240, "FFI MapState size mismatch");
 
 extern "C"
 {
@@ -73,13 +74,13 @@ extern "C"
 const int MAP_ISLE_TILES = 9;
 const int MAP_ISLE_PAGES = 9;
 const int MAP_CARD_WORDS = 6;   // Difficulty Selection, SIMPLE, REGULAR, EXPERT, CONFIRM y la tecla
-const int MAP_CARD_TITLES = 17; // cinco jefes en las islas 1 y 2, y siete en la 3
+const int MAP_CARD_TITLES = 19; // cinco jefes en las islas 1 y 2, siete en la 3 y dos en el infierno
 
 struct WorldMapAssets
 {
     bool loaded;
     uint8_t world; // isla cuyo terreno esta cargado
-    Sprite isle_base[MAP_ISLE_TILES]; // islas 2 y 3
+    Sprite isle_base[MAP_ISLE_TILES]; // islas 2 y 3, y el infierno
     Sprite isle_pages[MAP_ISLE_PAGES];
     bool cuphead_is_mugman;
     Sprite base_tiles[MAP_TILE_COUNT];
@@ -102,6 +103,7 @@ struct WorldMapAssets
     // TitleCards_W1: Botanic Panic, Ruse of an Ooze, Clip Joint Calamity, Threatenin' Zeppelin, Floral Fury.
     // TitleCards_W2: la Baronesa, Djimmi, Beppi, Grim y Wally (Isle2Level + 5).
     // TitleCards_W3: Rumor, Brineybeard, Sally, Werner, Dr. Kahl, Cala Maria y el tren (Isle3Level + 10).
+    // TitleCards_W4: King Dice y el Diablo (Isle4Level + 17).
     // Solo se cargan los de la isla actual.
     Sprite card_title[MAP_CARD_TITLES];
     // ConfirmStartGUI (MapConfirmStartUI, run and gun): title_card_background_platforming, ranura vacia (5 cuadros) y
@@ -185,7 +187,7 @@ void worldmap_render(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &
                      uint8_t contracts_mask = 0, uint8_t expert_mask = 0,
                      bool mausoleum1_cleared = false, bool chip_relocated = false);
 
-// Lo que cambia en el mapa de las islas 2 y 3 con la partida. Las mascaras van por Isle2Level o Isle3Level.
+// Lo que cambia con la partida en los mapas que no son el primero. Las mascaras van por Isle2Level, Isle3Level o Isle4Level.
 struct MapIsleView
 {
     uint16_t gates; // niveles superados: abren su paso y levantan su bandera (profile_unlocked_gates)
@@ -194,17 +196,19 @@ struct MapIsleView
     bool coin_taken;
     bool mausoleum_cleared;
 };
-// La vista de la isla en la que esta el jugador (2 o 3) y las monedas que lleva del Run & Gun de una entrada.
+// La vista de la isla en la que esta el jugador (2 a 4) y las monedas que lleva del Run & Gun de una entrada.
 struct SlotProgress;
 MapIsleView profile_isle_view(const SlotProgress &p);
 uint8_t map_entry_coins(const SlotProgress &p, uint8_t entry);
-// Dibuja la isla `ms.world` (2 o 3).
+// Cuanto se achica el mapa por MapZoomOut: 1 si la camara esta a su distancia de siempre.
+inline float worldmap_zoom(const MapState &ms) { return ms.ortho > 3.601f ? 3.6f / ms.ortho : 1.0f; }
+// Dibuja la isla `ms.world` (2 a 4).
 void worldmap_render_isle(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets, const MapIsleView &view,
                           const MapObstacleAnimState *obs_anim = nullptr, bool show_debug = false, bool present = true);
-// Piezas de worldmap.cpp que usan tambien las islas 2 y 3.
+// Piezas de worldmap.cpp que usan tambien las demas islas.
 void worldmap_draw_player(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets);
 void worldmap_draw_poof(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets, float phase_t, float wx, float wy);
-// Datos de la isla 2 o 3: hojas, mosaicos, compuertas, donde sale la nube de cada una y limites (izquierda, derecha, abajo, arriba).
+// Datos de una isla que no es la primera: hojas, mosaicos, compuertas, donde sale la nube de cada una y limites (izquierda, derecha, abajo, arriba).
 int worldmap_isle_pages(uint8_t world);
 int worldmap_isle_tiles(uint8_t world);
 int worldmap_isle_gates(uint8_t world);
@@ -246,8 +250,11 @@ const uint8_t MAP_ENTRY_MOUNTAIN = 32;    // Rugged Ridge (Levels.Platforming_Le
 const uint8_t MAP_ENTRY_SHOP_3 = 33;
 const uint8_t MAP_ENTRY_MAUSOLEUM_3 = 34; // sin hacer
 const uint8_t MAP_ENTRY_DIE_HOUSE_3 = 35; // casa del dado que vuelve a la isla 2
-const uint8_t MAP_ENTRY_HELL_GATE = 36;   // sin hacer: paso a Inkwell Hell
-const uint8_t MAP_ENTRY_COUNT = 37;
+const uint8_t MAP_ENTRY_HELL_GATE = 36;   // paso a Inkwell Hell
+const uint8_t MAP_ENTRY_DICE_PALACE = 37; // el casino: King Dice
+const uint8_t MAP_ENTRY_DEVIL = 38;       // la torre: el Diablo
+const uint8_t MAP_ENTRY_HELL_EXIT = 39;   // la cueva por la que se vuelve a la isla 3
+const uint8_t MAP_ENTRY_COUNT = 40;
 
 inline bool map_entry_is_shop(uint8_t e) { return e == MAP_ENTRY_SHOP || e == MAP_ENTRY_SHOP_2 || e == MAP_ENTRY_SHOP_3; }
 inline bool map_entry_is_run_and_gun(uint8_t e)
@@ -265,14 +272,26 @@ inline uint8_t map_entry_isle3_level(uint8_t e)
 {
     return e >= MAP_ENTRY_BEE && e <= MAP_ENTRY_MOUNTAIN ? (uint8_t)(e - MAP_ENTRY_BEE) : 0xFF;
 }
-// Titulo de la tarjeta de un jefe de las islas 2 y 3 (WorldMapAssets::card_title).
-inline int map_entry_title(uint8_t e) { return e >= MAP_ENTRY_BEE ? 10 + (e - MAP_ENTRY_BEE) : 5 + (e - MAP_ENTRY_BARONESS); }
+// Isle4Level de una entrada, o 0xFF si no es un jefe del infierno.
+inline uint8_t map_entry_isle4_level(uint8_t e)
+{
+    return e == MAP_ENTRY_DICE_PALACE || e == MAP_ENTRY_DEVIL ? (uint8_t)(e - MAP_ENTRY_DICE_PALACE) : 0xFF;
+}
+// MapDifficultySelectStartUI.SetDifficultyAvailability: en el infierno no se ofrece Simple.
+inline uint8_t map_entry_min_difficulty(uint8_t e) { return map_entry_isle4_level(e) != 0xFF ? 1 : 0; }
+// Titulo de la tarjeta de un jefe de las islas 2 a 4 (WorldMapAssets::card_title).
+inline int map_entry_title(uint8_t e)
+{
+    if (map_entry_isle4_level(e) != 0xFF)
+        return 17 + map_entry_isle4_level(e);
+    return e >= MAP_ENTRY_BEE ? 10 + (e - MAP_ENTRY_BEE) : 5 + (e - MAP_ENTRY_BARONESS);
+}
 // Entrada al alcance del jugador, si su nivel existe en esta plataforma.
 inline uint8_t worldmap_entry_at(const MapState &ms)
 {
     const uint8_t e = map_entry_at(&ms);
-#ifdef __PSP__
-    if (e == MAP_ENTRY_FUNHOUSE || e == MAP_ENTRY_HARBOUR) // todavia sin hojas de PSP
+#if defined(__PSP__) || defined(__ANDROID__)
+    if (e == MAP_ENTRY_HELL_GATE) // el infierno solo esta en PC (LAST_WORLD, menu_profile.h)
         return 0;
 #endif
     return e;
@@ -282,7 +301,7 @@ inline bool map_entry_has_difficulty(uint8_t e)
 {
     return e == MAP_ENTRY_VEGGIES || e == MAP_ENTRY_SLIME || e == MAP_ENTRY_FROGS || e == MAP_ENTRY_BLIMP
            || e == MAP_ENTRY_FLOWER || (e >= MAP_ENTRY_BARONESS && e <= MAP_ENTRY_WALLY)
-           || (e >= MAP_ENTRY_BEE && e <= MAP_ENTRY_TRAIN);
+           || (e >= MAP_ENTRY_BEE && e <= MAP_ENTRY_TRAIN) || map_entry_isle4_level(e) != 0xFF;
 }
 // MapNPCBarbershopSong.sing_cr: mientras cantan nadie se mueve. Acaba con la cancion o, pasado medio segundo, con
 // cualquier boton.

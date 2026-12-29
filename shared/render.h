@@ -83,6 +83,7 @@ void draw_circus_world(SDL_Renderer *r, const GameState &state, const Assets &as
 void circus_fx_reset();
 void draw_circus_mugshot(SDL_Renderer *r, const Assets &assets, float x, float y, float scale, double angle); // en pantalla
 void draw_funhouse_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
+void draw_funhouse_mugshot(SDL_Renderer *r, const Assets &assets, float x, float y, float scale, double angle); // solo PSP
 void draw_mountain_world(SDL_Renderer *r, const GameState &state, const Assets &assets); // render_mountain.cpp; mountain_fx.cpp lleva su estado visual
 void mountain_fx_reset();
 void draw_mountain_mugshot(SDL_Renderer *r, const Assets &assets, float x, float y, float scale, double angle); // en pantalla

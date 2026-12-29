@@ -301,7 +301,9 @@ bool queue_page(Sprite sprite,bool asyncOpen);
 #include "sally_stage.h"
 #include "train_stage.h"
 #include "circus_stage.h"
+#include "funhouse_stage.h"
 #include "mountain_stage.h"
+#include "harbour_stage.h"
 #include "isle1_rg_stage.h"
 #include "isle1_bg_stage.h"
 #include "slime_stage.h"
@@ -326,7 +328,7 @@ static void draw_veggies_bg_nat(SDL_Renderer *r, int id, float wx, float wy) {
 void gu_veggies_retry(){ veggies_stage.retry(); }
 void room_tab_close_all();
 // Lo que un nivel deja abierto o en memoria de particion (cache_reset).
-void close_loop_film(){room_tab_close_all();dunes.close();clown_stage.close();baroness_stage.close();grim_stage.close();wally_stage.close();bee_stage_psp.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();sally_stage.close();train_stage.close();circus_stage.close();mountain_stage.close();forest_stage.close();tree_stage.close();slime_stage.close();veggies_stage.close();flower_stage.close();frogs_stage.close();blimp_stage.close();}
+void close_loop_film(){room_tab_close_all();dunes.close();clown_stage.close();baroness_stage.close();grim_stage.close();wally_stage.close();bee_stage_psp.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();sally_stage.close();train_stage.close();circus_stage.close();funhouse_stage.close();mountain_stage.close();harbour_stage.close();forest_stage.close();tree_stage.close();slime_stage.close();veggies_stage.close();flower_stage.close();frogs_stage.close();blimp_stage.close();}
 void warm_cards(bool);
 void advance_cards(const GameState&);
 #ifdef CUPHEAD_LIVE
@@ -390,7 +392,9 @@ static void warm_opening(unsigned id){
     case LEVEL_SALLY:sally_stage.opening(upcoming);break;
     case LEVEL_TRAIN:train_stage.opening(upcoming);break;
     case LEVEL_CIRCUS:circus_stage.opening(upcoming);break;
+    case LEVEL_FUNHOUSE:funhouse_stage.opening(upcoming);break;
     case LEVEL_MOUNTAIN:mountain_stage.opening(upcoming);break;
+    case LEVEL_HARBOUR:harbour_stage.opening(upcoming);break;
     case LEVEL_FOREST:forest_stage.opening(upcoming);break;
     case LEVEL_TREE:tree_stage.opening(upcoming);break;
     }
@@ -506,7 +510,9 @@ void gu_level(uint8_t id) {
     case LEVEL_SALLY:sally_stage.load();break;
     case LEVEL_TRAIN:train_stage.load();break;
     case LEVEL_CIRCUS:circus_stage.load();break;
+    case LEVEL_FUNHOUSE:funhouse_stage.load();break;
     case LEVEL_MOUNTAIN:mountain_stage.load();break;
+    case LEVEL_HARBOUR:harbour_stage.load();break;
     case LEVEL_FOREST:forest_stage.load();break;
     case LEVEL_TREE:tree_stage.load();break;
     case LEVEL_DEVIL:
@@ -799,7 +805,9 @@ void gu_draw(const GameState& state) {
     case LEVEL_SALLY: if(sally_art::frames)draw_sally_world(r,state,art); break;
     case LEVEL_TRAIN: if(train_art::frames)draw_train_world(r,state,art); break;
     case LEVEL_CIRCUS: if(circus_art::sprites)draw_circus_world(r,state,art); break;
+    case LEVEL_FUNHOUSE: if(funhouse_art::images)draw_funhouse_world(r,state,art); break;
     case LEVEL_MOUNTAIN: if(mountain_art::sprites)draw_mountain_world(r,state,art); break;
+    case LEVEL_HARBOUR: if(harbour_art::sprites)draw_harbour_world(r,state,art); break;
     default: draw_veggies_world(r,state,art); break;
     }
     gu_world_end();
@@ -826,7 +834,9 @@ void gu_draw(const GameState& state) {
     if(state.level_id==LEVEL_SALLY)sally_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_TRAIN)train_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_CIRCUS)circus_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_FUNHOUSE)funhouse_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_MOUNTAIN)mountain_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_HARBOUR)harbour_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_FOREST)forest_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_TREE)tree_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_VEGGIES)veggies_stage.anticipate(state,spend_prediction());

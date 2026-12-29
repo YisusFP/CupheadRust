@@ -109,6 +109,8 @@ const char *challenge_death_notice(ChallengeDeath result, uint8_t world, bool sp
         return spanish ? "LA PARTIDA EMPIEZA DE CERO" : "THE RUN STARTS OVER";
     if (result != ChallengeDeath::BackToIsle)
         return nullptr;
+    if (world == 4)
+        return spanish ? "VUELVES AL INICIO DEL INFIERNO" : "BACK TO THE START OF INKWELL HELL";
     if (world == 3)
         return spanish ? "VUELVES AL INICIO DE LA ISLA 3" : "BACK TO THE START OF ISLE 3";
     return spanish ? "VUELVES AL INICIO DE LA ISLA 2" : "BACK TO THE START OF ISLE 2";

@@ -220,7 +220,7 @@ LoopStep step_worldmap(App &app)
                 app.map_card = true;
                 app.map_card_entry = entry_here;
                 const uint8_t max_d = profile_expert_unlocked(current_progress(app)) ? 2 : 1;
-                app.map_card_diff = std::min(app.last_card_diff[entry_here], max_d);
+                app.map_card_diff = std::max(std::min(app.last_card_diff[entry_here], max_d), map_entry_min_difficulty(entry_here));
                 app.map_card_t = 0.0f;
                 play_clip(app.audio, app.map_assets.sfx_card_confirm, 0.85f * sfx_scale(app));
             }
@@ -233,7 +233,7 @@ LoopStep step_worldmap(App &app)
                     app.map_card = false;
                     play_clip(app.audio, app.map_assets.sfx_card_back, 0.85f * sfx_scale(app));
                 }
-                else if (map_entry_has_difficulty(app.map_card_entry) && mi.left && app.map_card_diff > 0)
+                else if (map_entry_has_difficulty(app.map_card_entry) && mi.left && app.map_card_diff > map_entry_min_difficulty(app.map_card_entry))
                 {
                     app.map_card_diff--;
                     app.last_card_diff[app.map_card_entry] = app.map_card_diff;

@@ -1,15 +1,17 @@
-"""Lo comun de los mapas de las islas 2 y 3: dibujos, animaciones, colisiones, entradas y musica de una escena de Unity.
+"""Lo comun de los mapas de las islas 2 y 3 y del infierno: dibujos, animaciones, colisiones, entradas y musica de una
+escena de Unity.
 
-No se ejecuta solo: lo llaman pack_world2_map.py y pack_world3_map.py con un `Isle`. Escribe, para la isla N:
+No se ejecuta solo: lo llaman pack_world2_map.py, pack_world3_map.py y pack_world4_map.py con un `Isle`. Escribe, para la isla N:
     assets/map_wN_base_{n}.png        terreno ya compuesto (agua, islas y lo que siempre queda debajo del jugador)
     assets/map_wN_atlas_{n}.png       lo demas, recortado en piezas
     assets/map_ui/title_wN_*.png      titulos de las tarjetas de los jefes
-    assets/audio/bgm_worldN.wav       musica
+    assets/audio/bgm_worldN.wav       musica (y bgm_worldN_piano.wav, si `Isle.piano`)
     shared/worldN_map_atlas.h         piezas, animaciones y orden de dibujo (tipos en shared/isle_map.h)
     core/src/worldmap/worldN_data.rs  colisiones, compuertas, entradas y pasadizos
 Necesita Pillow, numpy y ffmpeg. Los SpriteAtlas y la musica se leen de los bundles sin UnityPy (unity_bundle.py).
 """
 import argparse
+import math
 import re
 import subprocess
 import tempfile
@@ -52,11 +54,18 @@ class Isle:
     always_open: tuple = ()  # obstaculos que ya no dependen de ningun nivel del juego
     no_walls: tuple = ()     # objetos cuyo colisionador no cuenta
     first_flag: str = ''     # bandera de otra isla que siempre esta puesta
+    canvas: tuple = ()       # lo que se hornea, si la camara ve mas alla de `bounds` (MapZoomOut); como `bounds`
+    soft: tuple = ()         # [(patron, k)]: luces difuminadas, guardadas a 1/k. Lo fijo que las tapa no se hornea
+    page: int = PAGE
+    piano: str = ''          # bundle de la version de piano, si no la saca pack_missing_music.py
 
     def __post_init__(self):
-        self.left, self.right, self.bottom, self.top = self.bounds
+        self.left, self.right, self.bottom, self.top = self.canvas or self.bounds
         self.width, self.height = round((self.right - self.left) * 100), round((self.top - self.bottom) * 100)
-        self.gate_names = [g[1] for g in self.gates]
+        self.gate_names = [g[1] for g in self.gates if g[1]]  # sin obstaculo solo hay bandera: van al final
+
+    def soft_scale(self, name):
+        return next((k for pattern, k in self.soft if re.match(pattern, name)), 1)
 
 
 class Sprites:
@@ -87,7 +96,9 @@ class Sprites:
         name = self.clean(name)
         if name not in self.done:
             img, x, y, unit = self.items[name]() if name in self.items else self.loose(name)
-            assert abs(unit - 100) < .01 or name.startswith('title_card'), (name, unit)
+            if abs(unit - 100) > .01 and not name.startswith('title_card'):  # PixelsToUnits propio: a pixeles del mapa
+                k = 100 / unit
+                img, x, y = img.resize((round(img.width * k), round(img.height * k)), Image.Resampling.LANCZOS), x * k, y * k
             self.done[name] = (img, x, y)
         img, x, y = self.done[name]
         if scale == 1:
@@ -109,6 +120,18 @@ def placed(isle, sprites, name, matrix, tint=None):
     return img, round((px - isle.left) * 100 + x), round((isle.top - py) * 100 + y)
 
 
+def shrink(img, x, y, k):
+    """Reduce una luz a 1/k con su esquina en un multiplo de k. Se promedia con el alfa ya multiplicado."""
+    left, top = x // k * k, y // k * k
+    w, h = -((left - x - img.width) // k), -((top - y - img.height) // k)
+    big = np.zeros((h * k, w * k, 4), np.float32)
+    big[y - top:y - top + img.height, x - left:x - left + img.width] = np.asarray(img)
+    big[..., :3] *= big[..., 3:] / 255
+    small = big.reshape(h, k, w, k, 4).mean((1, 3))
+    small[..., :3] *= 255 / np.maximum(small[..., 3:], .25)
+    return Image.fromarray(np.clip(np.round(small), 0, 255).astype(np.uint8)), left // k, top // k
+
+
 def over(canvas, img, x, y):
     layer = Image.new('RGBA', canvas.size)
     layer.paste(img, (x, y))
@@ -120,8 +143,8 @@ class Atlas:
         self.items, self.frames, self.steps, self.anims = [], [], [], []
         self.known = {}
 
-    def pieces(self, img, x, y, split, label):
-        """Recorta en celdas, tira lo vacio y ajusta cada una a lo que se ve. Devuelve (primera, cuantas)."""
+    def pieces(self, img, x, y, split, label, floor=6):
+        """Recorta en celdas, tira lo vacio (alfa hasta `floor`) y ajusta cada una a lo que se ve: (primera, cuantas)."""
         key = (label, x, y)
         if key in self.known:
             return self.known[key]
@@ -131,7 +154,7 @@ class Atlas:
         step = CELL if split else max(img.size)
         for top in range(0, img.height, step):
             for left in range(0, img.width, step):
-                part = alpha[top:top + step, left:left + step] > 6
+                part = alpha[top:top + step, left:left + step] > floor
                 if not part.any():
                     continue
                 rows, cols = np.flatnonzero(part.any(1)), np.flatnonzero(part.any(0))
@@ -143,19 +166,19 @@ class Atlas:
         self.known[key] = (first, len(self.frames) - first)
         return self.known[key]
 
-    def anim(self, steps, fps, label):
+    def anim(self, steps, fps, label, scale=1):
         key = tuple(steps)
         for i, a in enumerate(self.anims):
-            if a[3] == key and a[2] == fps:
+            if a[3] == key and a[2] == fps and a[5] == scale:
                 return i
-        self.anims.append((len(self.steps), len(steps), fps, key, label))
+        self.anims.append((len(self.steps), len(steps), fps, key, label, scale))
         self.steps += steps
         return len(self.anims) - 1
 
 
 def frames_of(d, sprites, assets, names):
     """[nombre de sprite] por paso y cuadros por segundo del clip por defecto (o el dibujo fijo)."""
-    if d['animator']:
+    if d['animator'] and d['animator'][0]:
         clip = default_clip(assets, names, d['animator'][0])
         curves = [c for c in clip.curves if c.kind == 'sprite'] if clip else []
         own = '' if d['animator'][1] == d['node'] else d['name']  # la pieza que mueve cada curva
@@ -182,7 +205,7 @@ def gate_of(isle, gate):
 
 
 def build_art(isle, scene, sprites, assets, names):
-    atlas, draws = Atlas(), []
+    atlas, draws, front = Atlas(), [], []
     # seeDisabledOnlyDuringTransition: lo nuevo no sale hasta que se quita lo viejo.
     late = {name for _, name, _, _, parts in scene.walk() for *_, b, s in parts if 'seeDisabledOnlyDuringTransition: 1' in b}
     for d in scene.drawings():
@@ -197,6 +220,9 @@ def build_art(isle, scene, sprites, assets, names):
         if when == OPEN and d['gate'][0] in late:
             when = OPEN_LATE
         steps, fps = frames_of(d, sprites, assets, names)
+        if d['parallax']:
+            front.append(dict(d, steps=steps, fps=fps))
+            continue
         # Las orillas de orden 0 y 1 y los botes estan en el agua, donde el jugador no llega: van con el suelo.
         water = not d['sorted'] and d['order'] in (0, 1) and abs(d['depth']) < .01
         band = SORTED if d['order'] == 0 and not water else GROUND if d['order'] < 0 or water else OVER
@@ -208,12 +234,16 @@ def build_art(isle, scene, sprites, assets, names):
     size = isle.width, isle.height
     base = Image.new('RGBA', size)
     fixed = lambda d: len(d['steps']) == 1 and d['slot'] < 0  # noqa: E731
+    soft = lambda d: isle.soft_scale(d['steps'][0])  # noqa: E731
     ground = [d for d in draws if d['band'] == GROUND]
+    lit = next((i for i, d in enumerate(ground) if soft(d) > 1), len(ground))
+    loose = {id(d) for d in ground[lit:]}  # desde la primera luz, el suelo va por capas y no horneado
+    baked = lambda d: d['band'] != SORTED and fixed(d) and id(d) not in loose  # noqa: E731
     # Lo fijo se hornea; a lo animado o con compuerta se le borra lo que le taparia algo fijo de encima.
     cover = np.ones((isle.height, isle.width), np.float32)
     covers = {}
     for d in reversed(ground):
-        if fixed(d):
+        if baked(d):
             img, x, y = placed(isle, sprites, d['steps'][0], d['matrix'], d['tint'])
             layer = Image.new('L', size)
             layer.paste(img.getchannel('A'), (x, y))
@@ -221,10 +251,11 @@ def build_art(isle, scene, sprites, assets, names):
         else:
             covers[id(d)] = cover
     for d in ground:
-        if fixed(d):
+        if baked(d):
             over(base, *placed(isle, sprites, d['steps'][0], d['matrix'], d['tint']))
     # Lo fijo de encima va en una lamina por tramo: MapLayerChanger sube al jugador entre dos de ellas.
-    cuts = sorted({order for _, order, _, _ in scene.layer_changers() if order > 0}) + [32767]
+    lights = {d['order'] for d in draws if d['band'] == OVER and soft(d) > 1}
+    cuts = sorted({order for _, order, _, _ in scene.layer_changers() if order > 0} | lights) + [32767]
     sheets = {}
     for d in draws:
         if d['band'] == OVER and fixed(d):
@@ -236,13 +267,13 @@ def build_art(isle, scene, sprites, assets, names):
 
     layers = []
     for d in draws:
-        if d['band'] != SORTED and fixed(d):
+        if baked(d):
             continue
-        steps = []
+        steps, k = [], soft(d)
         for name in d['steps']:
             img, x, y = placed(isle, sprites, name, d['matrix'], d['tint'])
             label = f"{name}*{d['matrix'][0]:.3f}" if abs(d['matrix'][0] - 1) > .002 else name
-            if d['band'] == GROUND:
+            if d['band'] == GROUND and id(d) not in loose:
                 hidden = Image.fromarray((covers[id(d)] * 255).astype(np.uint8))
                 clip = Image.new('L', img.size)
                 clip.paste(hidden, (-x, -y))
@@ -254,14 +285,19 @@ def build_art(isle, scene, sprites, assets, names):
                     a[..., 3] = alpha
                     img = Image.fromarray(a)
             ox, oy = round((d['matrix'][4] - isle.left) * 100), round((isle.top - d['matrix'][5]) * 100)
+            if k > 1:
+                small, x, y = shrink(img, x - ox, y - oy, k)
+                steps.append(atlas.pieces(small, x, y, False, f'{label}/{k}', 0))
+                continue
             split = max(img.size) > 420 and ('water' in name or 'ripple' in name or 'tent-flowers' in name)
             steps.append(atlas.pieces(img, x - ox, y - oy, split, label))
-        anim = atlas.anim(steps, d['fps'], d['steps'][0])
+        anim = atlas.anim(steps, d['fps'], d['steps'][0], k)
         layers.append((anim, d['matrix'][4], d['matrix'][5], d['depth'], d['order'], d['band'], d['slot'], d['when'],
                        d['wave'], d['name']))
     for tier, (sheet, order) in sheets.items():
         steps = [atlas.pieces(sheet, 0, 0, True, f'top{tier}')]
-        at = next((i for i, l in enumerate(layers) if l[5] == OVER and l[4] > tier), len(layers))
+        after = order if lights else tier  # una luz del mismo tramo va encima de lo que la precede
+        at = next((i for i, l in enumerate(layers) if l[5] == OVER and l[4] > after), len(layers))
         layers.insert(at, (atlas.anim(steps, 0, f'top{tier}'), isle.left, isle.top, 0, order, OVER, -1, ALWAYS, False,
                            f'fijo de encima, hasta {tier}'))
 
@@ -269,7 +305,10 @@ def build_art(isle, scene, sprites, assets, names):
     size_of = {name: scale for name, *_, scale in flag_spots(isle, scene)}
     for label, name, start, count in FLAGS:
         run = label.startswith('RUN')
-        scale = next(size_of[f] for i, (_, _, f) in enumerate(isle.gates) if f and (i >= isle.bosses) == run)
+        scale = next((size_of[f] for i, (_, _, f) in enumerate(isle.gates) if f and (i >= isle.bosses) == run), None)
+        if scale is None:  # sin Run & Gun no hacen falta sus banderas
+            flags.append((label, 0))
+            continue
         steps = []
         for i in range(count):
             img, x, y = sprites(f'{name}_{start + i:04d}', scale)
@@ -281,12 +320,26 @@ def build_art(isle, scene, sprites, assets, names):
         first_sorted = next(i for i, l in enumerate(layers) if l[5] == SORTED)
         layers.insert(first_sorted, (anims['SHADOW'], sx, sy, 0, 0, GROUND, -1, ALWAYS, False, isle.first_flag))
         layers.append((anims['CONTRACT_A'], x, y, 0, 100, OVER, -1, ALWAYS, False, isle.first_flag))
-    return base, atlas, layers, flags
+    return base, atlas, layers, flags, [parallax_layer(isle, sprites, atlas, d) for d in front]
+
+
+def parallax_layer(isle, sprites, atlas, d):
+    """MapParallaxLayer.UpdateComparative: (animacion, x, y, porcentaje, nombre); la posicion es (x, y) + camara * porcentaje."""
+    img, x, y = placed(isle, sprites, d['steps'][0], d['matrix'], d['tint'])
+    ox, oy = round((d['matrix'][4] - isle.left) * 100), round((isle.top - d['matrix'][5]) * 100)
+    k = isle.soft_scale(d['steps'][0])
+    if k > 1:
+        img, x, y = shrink(img, x - ox, y - oy, k)
+        steps = [atlas.pieces(img, x, y, False, f"{d['steps'][0]}/{k}", 0)]
+    else:
+        steps = [atlas.pieces(img, x - ox, y - oy, True, d['steps'][0])]
+    rate, start = d['parallax']
+    return atlas.anim(steps, 0, d['steps'][0], k), d['matrix'][4] - start[0], d['matrix'][5] - start[1], rate, d['name']
 
 
 def flag_spots(isle, scene, wanted=None):
     """Por bandera: nombre, (x, y) del dibujo, (x, y) de la sombra, altura con la que se ordena, orden si va siempre
-    encima (0: se ordena con el jugador) y escala."""
+    encima (0: se ordena con el jugador) y escala. La sombra que queda bajo el terreno no se ve: va fuera del mapa."""
     out = {}
     for t, name, _, _, _ in scene.walk():
         if name.startswith('Flag_'):
@@ -294,6 +347,8 @@ def flag_spots(isle, scene, wanted=None):
             cloth = scene.nodes[kids['Flag']]['kids'][0]
             a, z = scene.world(cloth), scene.world(kids['Flag'])[5]
             b = scene.world(kids['Shadow']) if 'Shadow' in kids else a
+            if 'Shadow' in kids and any(d['order'] < -100 for d in scene.drawings_cache() if d['node'] == kids['Shadow']):
+                b = [0, 0, 0, 0, -1000, -1000]
             over = next((d['order'] for d in scene.drawings_cache() if d['node'] == cloth and not d['sorted']), 0)
             out[name] = (name, a[4], a[5], b[4], b[5], z, over, a[0])
     return [out[f] for f in (wanted or [flag for *_, flag in isle.gates if flag])]
@@ -310,14 +365,14 @@ def poof_spots(isle, scene):
 
 
 def coin_of(scene):
-    """(x, y, radio del colisionador, escala del dibujo)."""
+    """(x, y, radio del colisionador, escala del dibujo, giro en grados)."""
     t = next(t for t, name, *_ in scene.walk() if name == 'Coin')
     w = scene.world(t)
     radius = next(data[2] for name, *_, kind, _, data in scene.colliders() if name == 'Coin' and kind == 'circle')
-    return w[4], w[5], radius, w[0]
+    return w[4], w[5], radius, math.hypot(w[0], w[1]), math.degrees(math.atan2(w[1], w[0]))
 
 
-def write_header(isle, atlas, layers, flags, scene, pages):
+def write_header(isle, atlas, layers, flags, front, scene, pages):
     w = f'W{isle.number}_'
     page_of = lambda it: (it['page'], it['ax'] + MARGIN, it['ay'] + MARGIN)  # noqa: E731
     out = ['#pragma once',
@@ -325,7 +380,7 @@ def write_header(isle, atlas, layers, flags, scene, pages):
            '#include "isle_map.h"', '',
            f'const float {w}LEFT = {isle.left}f, {w}RIGHT = {isle.right}f, {w}TOP = {isle.top}f, {w}BOTTOM = {isle.bottom}f;',
            f'const int {w}COLUMNS = {isle.tiles[0]};', f'const int {w}ROWS = {isle.tiles[1]};',
-           f'const int {w}PAGES = {len(pages)};', f'const int {w}GATES = {len(isle.gates)};',
+           f'const int {w}PAGES = {len(pages)};', f'const int {w}GATES = {len(isle.gate_names)};',
            f'const int {w}FLAG_COUNT = {len([g for g in isle.gates if g[2]])};', '',
            f'static const SpriteFrame {w}FRAMES[{len(atlas.frames)}] = {{']
     for it, x, y, width, height in atlas.frames:
@@ -335,7 +390,8 @@ def write_header(isle, atlas, layers, flags, scene, pages):
     row = [f'{{{a}, {n}}}' for a, n in atlas.steps]
     out += ['    ' + ', '.join(row[i:i + 10]) + ',' for i in range(0, len(row), 10)]
     out += ['};', '', f'static const IsleAnim {w}ANIMS[{len(atlas.anims)}] = {{']
-    out += [f'    {{{a}, {n}, {fps:.1f}f}}, // {i}: {label}' for i, (a, n, fps, _, label) in enumerate(atlas.anims)]
+    out += [f'    {{{a}, {n}, {fps:.1f}f{f", {k}.0f" if k > 1 else ""}}}, // {i}: {label}'
+            for i, (a, n, fps, _, label, k) in enumerate(atlas.anims)]
     bands = ('ISLE_GROUND', 'ISLE_SORTED', 'ISLE_OVER')
     whens = ('ISLE_ALWAYS', 'ISLE_OPEN', 'ISLE_CLOSED', 'ISLE_OPEN_LATE')
     out += ['};', '', '// En orden de dibujo; las ISLE_SORTED se mezclan con el jugador por `depth`.',
@@ -351,8 +407,17 @@ def write_header(isle, atlas, layers, flags, scene, pages):
             for spot in flag_spots(isle, scene)]
     out += ['};', '', '// MapLevelDependentObstacle.poofRoot', f'static const float {w}POOF[{w}GATES][2] = {{']
     out += [f'    {{{x:.3f}f, {y:.3f}f}}, // {g[0]}' for (x, y), g in zip(poof_spots(isle, scene), isle.gates)]
-    x, y, _, scale = coin_of(scene)
+    x, y, _, scale, angle = coin_of(scene)
     out += ['};', '', f'const float {w}COIN_X = {x:.3f}f, {w}COIN_Y = {y:.3f}f, {w}COIN_SCALE = {scale:.2f}f;']
+    if front:
+        out += ['', '// MapParallaxLayer, delante de todo y en orden: la posicion es (x, y) + camara * rate.',
+                f'const int {w}FRONT_COUNT = {len(front)};', f'static const IsleParallax {w}FRONT[{w}FRONT_COUNT] = {{']
+        out += [f'    {{{anim}, {x:.3f}f, {y:.3f}f, {rate:.2f}f}}, // {name}' for anim, x, y, rate, name in front] + ['};']
+    if isle.canvas:
+        left, right, bottom, top = isle.bounds
+        out += ['', f'const float {w}COIN_ANGLE = {angle:.1f}f;', '// Map.cameraProperties.bounds: lo horneado (LEFT, RIGHT...) es mas '
+                'grande, porque al alejarse la camara se ve mas alla.',
+                f'const float {w}CAM_LEFT = {left}f, {w}CAM_RIGHT = {right}f, {w}CAM_TOP = {top}f, {w}CAM_BOTTOM = {bottom}f;']
     (ROOT / f'shared/world{isle.number}_map_atlas.h').write_text('\n'.join(out) + '\n', encoding='utf8', newline='\n')
 
 
@@ -383,8 +448,8 @@ def write_core(isle, scene):
     when_name = ('Always', 'Open', 'Closed')
     out = [f'// Generado por tools/pack_world{isle.number}_map.py desde scene_map_world_{isle.number}.unity. No editar a mano.',
            'use super::When::*;', 'use super::*;', '',
-           '// Map.cameraProperties.bounds', f'pub const LEFT: f32 = {isle.left};', f'pub const RIGHT: f32 = {isle.right};',
-           f'pub const BOTTOM: f32 = {isle.bottom};', f'pub const TOP: f32 = {isle.top};']
+           '// Map.cameraProperties.bounds', f'pub const LEFT: f32 = {isle.bounds[0]};', f'pub const RIGHT: f32 = {isle.bounds[1]};',
+           f'pub const BOTTOM: f32 = {isle.bounds[2]};', f'pub const TOP: f32 = {isle.bounds[3]};']
     first = next(p for t, n, _, _, p in scene.walk() if n == 'Map')
     first = next(b for _, _, b, s in first if s == 'Map')
     node = scene.blocks[ref(field(first, 'firstNode'))][1]
@@ -415,9 +480,31 @@ def write_core(isle, scene):
             go = next(scene.nodes[t]['go'] for t, n, _, g, _ in scene.walk() if n == 'ToDisable' and g[0] == 'Mausoleum')
         x, y, dist, rx, ry = entry_of(scene, go)
         out.append(f'    EntryDef {{ id: ENTRY_{label}, point: ({f(x)}, {f(y)}), distance: {dist:.2f}, ret: ({f(rx)}, {f(ry)}) }},')
-    x, y, radius, _ = coin_of(scene)
+    x, y, radius, *_ = coin_of(scene)
     out += ['];', '', f'pub const COIN: (f32, f32, f32) = ({f(x)}, {f(y)}, {f(radius)});']
+    out += camera_zones(scene)
     (ROOT / f'core/src/worldmap/world{isle.number}_data.rs').write_text('\n'.join(out) + '\n', encoding='utf8', newline='\n')
+
+
+def camera_zones(scene):
+    """MapZoomOut y ChangeLightingZone: solo los hay en el infierno."""
+    f = lambda v: f'{v:.3f}'  # noqa: E731
+    out, boxes = [], {name: data for name, *_, kind, _, data in scene.colliders() if kind == 'box'}
+    for t, name, _, _, parts in scene.walk():
+        for _, _, body, script in parts:
+            if script not in ('MapZoomOut', 'ChangeLightingZone'):
+                continue
+            w, area = scene.world(t), ', '.join(f(v) for v in boxes[name])
+            if script == 'MapZoomOut':
+                out += ['', '// MapZoomOut: al subir la escalera del casino la camara se aleja.',
+                        f"pub const ZOOM: ZoomOut = ZoomOut {{ x: {f(w[4])}, y: {f(w[5])}, area: ({area}), "
+                        f"max: {float(field(body, '_maxZoomOut'))} }};"]
+            else:
+                low = re.search(r'_minTint: \{r: ([\d.]+)', body)[1]
+                out += ['', '// ChangeLightingZone: en la cueva de la entrada el jugador va a oscuras.',
+                        f"pub const SHADE: Shade = Shade {{ x: {f(w[4])}, y: {f(w[5])}, area: ({area}), "
+                        f"reach: {float(field(body, '_maxDistance'))}, min: {float(low):.4f} }};"]
+    return out
 
 
 def entry_of(scene, go):
@@ -438,16 +525,18 @@ def check_gates(isle, scene):
                 seen[name] = levels_of(body)
     level_of = {label: seen[flag] for label, _, flag in isle.gates if flag}
     for label, gate, flag in isle.gates:
+        if not gate:
+            continue
         if flag:
             assert len(seen[gate]) == 1 and seen[gate] == seen[flag], (label, seen[gate], seen[flag])
         else:
             assert sorted(seen[gate]) == sorted(sum((level_of[n] for n in isle.shared_gates[label]), [])), label
 
 
-def music(isle, assets, out):
+def music(bundle, assets, out):
     with tempfile.TemporaryDirectory() as tmp:
         raw = Path(tmp) / 'in.ogg'
-        raw.write_bytes(clip_to_ogg(assets / 'StreamingAssets/AssetBundles' / isle.music))
+        raw.write_bytes(clip_to_ogg(assets / 'StreamingAssets/AssetBundles' / bundle))
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(raw), '-ar', '22050', '-ac', '2', '-c:a', 'pcm_s16le',
                         '-map_metadata', '-1', '-fflags', '+bitexact', str(out)], check=True)
 
@@ -467,9 +556,9 @@ def main(isle, doc):
     check_gates(isle, scene)
     write_core(isle, scene)
     sprites = Sprites(args.assets, isle.bundles)
-    base, atlas, layers, flags = build_art(isle, scene, sprites, args.assets, names)
-    pages = pack_items_multipage(atlas.items, PAGE, 1)
-    write_header(isle, atlas, layers, flags, scene, pages)
+    base, atlas, layers, flags, front = build_art(isle, scene, sprites, args.assets, names)
+    pages = pack_items_multipage(atlas.items, isle.page, 1)
+    write_header(isle, atlas, layers, flags, front, scene, pages)
     art, (columns, rows) = ROOT / 'assets', isle.tiles
     for i in range(columns * rows):
         # Los mismos cortes que worldmap2.cpp: divisiones enteras del ancho y del alto.
@@ -486,5 +575,7 @@ def main(isle, doc):
         img.crop((img.width // 2 - half, 46, img.width // 2 + half, filled.max() + 1)).save(
             art / f'map_ui/title_w{isle.number}_{name}.png')
     if not args.no_audio:
-        music(isle, args.assets, art / f'audio/bgm_world{isle.number}.wav')
+        music(isle.music, args.assets, art / f'audio/bgm_world{isle.number}.wav')
+        if isle.piano:
+            music(isle.piano, args.assets, art / f'audio/bgm_world{isle.number}_piano.wav')
     print(f'{len(pages)} paginas, {len(atlas.frames)} piezas, {len(atlas.anims)} animaciones, {len(layers)} capas')

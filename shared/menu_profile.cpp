@@ -54,6 +54,11 @@ constexpr int challenge_offset = profile_bytes;
 constexpr int challenge_per_slot = 4;
 constexpr int checkpoint_offset = challenge_offset + 3 * challenge_per_slot;
 constexpr int profile_bytes_v13 = checkpoint_offset + profile_bytes;
+// v14: el infierno. A los bytes de v13 (con el modo 1 HP en cero si nadie lo usa) les siguen los de las tres ranuras y los
+// de sus tres puntos de control. Solo se escribe si alguna llego al infierno: las demas partidas salen como antes.
+constexpr int isle4_offset = profile_bytes_v13;
+constexpr int isle4_per_slot = 12;
+constexpr int profile_bytes_v14 = isle4_offset + 6 * isle4_per_slot;
 constexpr uint8_t challenge_mode_last = 3;
 constexpr uint8_t options_version_v1 = 1;
 constexpr uint8_t options_version_v2 = 2;
@@ -68,7 +73,8 @@ constexpr uint8_t profile_version_v10 = 10;
 constexpr uint8_t profile_version_v11 = 11;
 constexpr uint8_t profile_version_v12 = 12;
 constexpr uint8_t profile_version_v13 = 13;
-constexpr uint8_t profile_version_last = profile_version_v13;
+constexpr uint8_t profile_version_v14 = 14;
+constexpr uint8_t profile_version_last = profile_version_v14;
 
 int popcount16(uint16_t m)
 {
@@ -104,7 +110,7 @@ uint16_t get16(const uint8_t *in) { return static_cast<uint16_t>(in[0] | (in[1] 
 void write_isle2(uint8_t *out, const SlotProgress &p)
 {
     const Isle2Progress &q = p.isle2;
-    out[0] = profile_map_world(p);
+    out[0] = p.map_world >= 2 && p.map_world <= 4 ? std::min<uint8_t>(p.map_world, 3) : 1; // el infierno va en v14
     out[1] = static_cast<uint8_t>((q.map_valid ? 1 : 0) | (q.hidden_coin ? 2 : 0));
     put16(out + 2, q.map_x_cm);
     put16(out + 4, q.map_y_cm);
@@ -186,6 +192,43 @@ void read_isle3(const uint8_t *in, SlotProgress &p)
     q.coins[1] = in[41] & 31;
 }
 
+bool isle4_used(const SlotProgress &p) { return p.map_world == 4 || p.isle4.map_valid || p.isle4.played || p.isle4.cleared || p.isle4.hidden_coin; }
+
+// v14, 12 bytes: banderas (con si esta ahi), posicion, mascaras de dos bits, 2 notas y 2 tiempos.
+void write_isle4(uint8_t *out, const SlotProgress &p)
+{
+    const Isle4Progress &q = p.isle4;
+    out[0] = static_cast<uint8_t>((q.map_valid ? 1 : 0) | (q.hidden_coin ? 2 : 0) | (p.map_world == 4 ? 4 : 0));
+    put16(out + 1, q.map_x_cm);
+    put16(out + 3, q.map_y_cm);
+    out[5] = static_cast<uint8_t>((q.cleared & 3) | (q.contracts & 3) << 2 | (q.expert & 3) << 4 | (q.played & 3) << 6);
+    for (int i = 0; i < ISLE4_LEVELS; ++i)
+    {
+        out[6 + i] = q.grade[i];
+        put16(out + 8 + i * 2, q.best_time_s[i]);
+    }
+}
+
+void read_isle4(const uint8_t *in, SlotProgress &p)
+{
+    Isle4Progress &q = p.isle4;
+    q.map_valid = (in[0] & 1) != 0;
+    q.hidden_coin = (in[0] & 2) != 0;
+    if (in[0] & 4)
+        p.map_world = 4;
+    q.map_x_cm = static_cast<int16_t>(get16(in + 1));
+    q.map_y_cm = static_cast<int16_t>(get16(in + 3));
+    q.cleared = in[5] & 3;
+    q.contracts = in[5] >> 2 & 3;
+    q.expert = in[5] >> 4 & 3;
+    q.played = in[5] >> 6 & 3;
+    for (int i = 0; i < ISLE4_LEVELS; ++i)
+    {
+        q.grade[i] = in[6 + i] <= 13 ? in[6 + i] : 0;
+        q.best_time_s[i] = get16(in + 8 + i * 2);
+    }
+}
+
 bool update_best_time(SlotProgress &progress, uint8_t chk_idx, uint16_t clear_time_s, uint8_t grade, uint8_t prev_best_grade)
 {
     if (chk_idx >= 7 || clear_time_s == 0)
@@ -218,14 +261,26 @@ ProfileRead read_profile_file(MenuState &ms, ProfileProgress &progress, const ch
     if (!file)
         return errno == ENOENT ? ProfileRead::Missing : ProfileRead::Unreadable;
 
-    uint8_t bytes[profile_bytes_v13 + 1] = {};
+    uint8_t bytes[profile_bytes_v14 + 1] = {};
     const size_t length = std::fread(bytes, 1, sizeof(bytes), file);
     const bool failed = std::ferror(file) != 0;
     if (std::fclose(file) || failed)
         return ProfileRead::Unreadable;
     const ProfileRead result = decode_profile(ms, progress, bytes, length, strict);
-    if (result == ProfileRead::Complete && length >= profile_bytes_v13 && bytes[12] == profile_version_v13)
-        return read_challenge(ms, progress, bytes) ? result : ProfileRead::Invalid;
+    if (result != ProfileRead::Complete || length < profile_bytes_v13 || !from_version(bytes[12], profile_version_v13))
+        return result;
+    if (!read_challenge(ms, progress, bytes))
+        return ProfileRead::Invalid;
+    if (length >= profile_bytes_v14 && from_version(bytes[12], profile_version_v14))
+        for (int i = 0; i < 3; ++i)
+        {
+            if (!ms.slots[i].used)
+                continue;
+            read_isle4(bytes + isle4_offset + i * isle4_per_slot, progress.slots[i]);
+            ms.slots[i].percent = compute_completion_percent(progress.slots[i]);
+            if (progress.challenge[i].checkpoint_world != 0)
+                read_isle4(bytes + isle4_offset + (3 + i) * isle4_per_slot, progress.challenge[i].checkpoint);
+        }
     return result;
 }
 
@@ -239,7 +294,7 @@ ProfileRead decode_profile(MenuState &ms, ProfileProgress &progress, const uint8
     constexpr size_t sizes[] = {0, slot_bytes + options_bytes_v1, progress_offset,
         profile_bytes_v3, profile_bytes_v4, profile_bytes_v5, profile_bytes_v6,
         profile_bytes_v7, profile_bytes_v8, profile_bytes_v9, profile_bytes_v10,
-        profile_bytes_v11, profile_bytes, profile_bytes_v13};
+        profile_bytes_v11, profile_bytes, profile_bytes_v13, profile_bytes_v14};
     if (length < slot_bytes || (strict && length != slot_bytes && (bytes[12] == 0 ||
         bytes[12] > profile_version_last || length != sizes[bytes[12]])))
         return ProfileRead::Invalid;
@@ -467,7 +522,7 @@ bool read_challenge(const MenuState &ms, ProfileProgress &progress, const uint8_
         out.mode = c[0];
         out.attempts = get16(c + 2);
         // Un punto de control sin su copia dejaria la isla vacia: mejor volver al inicio.
-        if ((c[1] == 2 || c[1] == 3) && scratch.slots[i].used)
+        if (c[1] >= 2 && c[1] <= 4 && scratch.slots[i].used)
         {
             out.checkpoint_world = c[1];
             out.checkpoint = saved.slots[i];
@@ -488,6 +543,8 @@ int profile_a_minus_count(const SlotProgress &p)
         if (p.isle2.grade[i] >= 10) ++c;
     for (int i = 0; i < ISLE3_LEVELS; ++i)
         if (p.isle3.grade[i] >= 10) ++c;
+    for (int i = 0; i < ISLE4_LEVELS; ++i)
+        if (p.isle4.grade[i] >= 10) ++c;
     return c;
 }
 
@@ -505,7 +562,7 @@ int profile_pacifist_count(const SlotProgress &p)
 
 uint8_t compute_completion_percent(const SlotProgress &progress)
 {
-    // PlayerData.GetCompletionPercentage (PlayerData.cs:1723-1787) para las islas 1 a 3
+    // PlayerData.GetCompletionPercentage (PlayerData.cs:1723-1787)
     const Isle2Progress &second = progress.isle2;
     const Isle3Progress &third = progress.isle3;
     constexpr uint16_t bosses2 = (1u << ISLE2_BOSSES) - 1, bosses3 = (1u << ISLE3_BOSSES) - 1;
@@ -523,10 +580,13 @@ uint8_t compute_completion_percent(const SlotProgress &progress)
                     + popcount5(progress.forest_coins) + popcount5(progress.tree_coins)
                     + popcount5(second.coins[0]) + popcount5(second.coins[1]) + (second.hidden_coin ? 1 : 0)
                     + popcount5(third.coins[0]) + popcount5(third.coins[1]) + (third.hidden_coin ? 1 : 0)
+                    + (progress.isle4.hidden_coin ? 1 : 0)
                     + ((progress.npc_flags & NPC_FLAG_W2_GINGER_COIN) ? 1 : 0)
                     + ((progress.npc_flags & NPC_FLAG_W2_JUGGLER_COIN) ? 1 : 0);
     const double pct = bosses_cleared * 1.5 + rg_cleared * 1.5 + coins * 0.5 + supers * 1.5
-                     + bosses_normal_plus * 2.0 + bosses_expert * 5.0;
+                     + bosses_normal_plus * 2.0 + bosses_expert * 5.0
+                     + ((progress.isle4.cleared >> ISLE4_DICE & 1) ? 3.0 : 0.0) + ((progress.isle4.cleared >> ISLE4_DEVIL & 1) ? 4.0 : 0.0)
+                     + ((progress.isle4.expert >> ISLE4_DICE & 1) ? 7.0 : 0.0) + ((progress.isle4.expert >> ISLE4_DEVIL & 1) ? 8.0 : 0.0);
     const long rounded = std::lrint(pct);
     return static_cast<uint8_t>(std::max<long>(0L, std::min<long>(200L, rounded)));
 }
@@ -761,6 +821,7 @@ MapSpot map_spot(SlotProgress &p)
 {
     switch (profile_map_world(p))
     {
+    case 4: return {p.isle4.map_valid, p.isle4.map_x_cm, p.isle4.map_y_cm};
     case 3: return {p.isle3.map_valid, p.isle3.map_x_cm, p.isle3.map_y_cm};
     case 2: return {p.isle2.map_valid, p.isle2.map_x_cm, p.isle2.map_y_cm};
     default: return {p.map_valid, p.map_x_cm, p.map_y_cm};
@@ -770,6 +831,7 @@ MapSpot map_spot(SlotProgress &p)
 
 bool record_isle2_played(SlotProgress &progress, uint8_t level) { return record_played(progress.isle2, level); }
 bool record_isle3_played(SlotProgress &progress, uint8_t level) { return record_played(progress.isle3, level); }
+bool record_isle4_played(SlotProgress &progress, uint8_t level) { return record_played(progress.isle4, level); }
 
 bool record_isle2_win(SaveSlot &slot, SlotProgress &progress, uint8_t level, uint8_t grade, uint16_t clear_time_s, bool expert, bool award_contract, uint8_t coins)
 {
@@ -779,6 +841,12 @@ bool record_isle2_win(SaveSlot &slot, SlotProgress &progress, uint8_t level, uin
 bool record_isle3_win(SaveSlot &slot, SlotProgress &progress, uint8_t level, uint8_t grade, uint16_t clear_time_s, bool expert, bool award_contract, uint8_t coins)
 {
     return record_win(slot, progress, progress.isle3, 3, level, grade, clear_time_s, expert, award_contract, coins);
+}
+
+bool record_isle4_win(SaveSlot &slot, SlotProgress &progress, uint8_t level, uint8_t grade, uint16_t clear_time_s, bool expert)
+{
+    // En `contracts` queda que se vencio en Regular o mas (aqui no hay Simple): lo mira la bandera.
+    return record_win(slot, progress, progress.isle4, 4, level, grade, clear_time_s, expert, true, 0);
 }
 
 void profile_set_map_position(SlotProgress &p, float x, float y)
@@ -800,7 +868,7 @@ bool profile_map_position(const SlotProgress &p, float &x, float &y)
 void profile_travel(SaveSlot &slot, SlotProgress &p, uint8_t world, bool keep_pos)
 {
     const bool forward = world > profile_map_world(p);
-    p.map_world = world == 2 || world == 3 ? world : 1;
+    p.map_world = world >= 2 && world <= LAST_WORLD ? world : 1;
     slot.world = p.map_world;
     if (forward && !keep_pos)
         map_spot(p).valid = false; // MapData.EntryMethod.DiceHouseLeft: junto a la casa del dado de la entrada
@@ -808,7 +876,9 @@ void profile_travel(SaveSlot &slot, SlotProgress &p, uint8_t world, bool keep_po
 
 void profile_take_map_coin(SlotProgress &p)
 {
-    if (profile_map_world(p) == 3)
+    if (profile_map_world(p) == 4)
+        p.isle4.hidden_coin = true;
+    else if (profile_map_world(p) == 3)
         p.isle3.hidden_coin = true;
     else if (profile_map_world(p) == 2)
         p.isle2.hidden_coin = true;
@@ -977,13 +1047,39 @@ size_t encode_challenge(uint8_t *bytes, const MenuState &ms, const ProfileProgre
     bytes[12] = profile_version_v13;
     return profile_bytes_v13;
 }
+
+// Anade el infierno detras de lo anterior (`total` bytes). Devuelve los que hay que escribir.
+size_t encode_isle4(uint8_t *bytes, const MenuState &ms, const ProfileProgress &progress, size_t total)
+{
+    bool any = false;
+    for (int i = 0; i < 3; ++i)
+        any |= ms.slots[i].used && isle4_used(progress.slots[i]);
+    if (!any)
+        return total;
+    if (total == profile_bytes) // sin modo 1 HP, sus puntos de control van vacios
+    {
+        const SaveSlot saves[3] = {};
+        const SlotProgress points[3] = {};
+        encode_profile(bytes + checkpoint_offset, ms, saves, points);
+    }
+    for (int i = 0; i < 3; ++i)
+    {
+        if (!ms.slots[i].used)
+            continue;
+        write_isle4(bytes + isle4_offset + i * isle4_per_slot, progress.slots[i]);
+        if (progress.challenge[i].mode != 0 && progress.challenge[i].checkpoint_world != 0)
+            write_isle4(bytes + isle4_offset + (3 + i) * isle4_per_slot, progress.challenge[i].checkpoint);
+    }
+    bytes[12] = profile_version_v14;
+    return profile_bytes_v14;
+}
 } // namespace
 
 bool title_menu_save_profile(const MenuState &ms, const ProfileProgress &progress)
 {
-    uint8_t bytes[profile_bytes_v13] = {};
+    uint8_t bytes[profile_bytes_v14] = {};
     encode_profile(bytes, ms, ms.slots, progress.slots);
-    const size_t total = encode_challenge(bytes, ms, progress);
+    const size_t total = encode_isle4(bytes, ms, progress, encode_challenge(bytes, ms, progress));
 
 #ifdef _WIN32
     CreateDirectoryA("build", nullptr);

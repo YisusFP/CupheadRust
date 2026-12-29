@@ -98,8 +98,8 @@ void talk(uint8_t id){
 int launch(uint8_t e){
     // Indices in the PSP fight table. House and shop run outside GameState.
     static const int levels[]={-1,0,1,2,4,3,-1,6,7,-1,8,9,10,
-        12,13,11,14,16,21,-1,-1,-1,-1,10, // isla 2: Baronesa, Djimmi, Beppi, Grim, Wally, Funfair Fever y King Dice
-        15,17,23,18,20,19,24,-1,22,-1,-1,-1,-1}; // isla 3: Rumor, Brineybeard, Sally, Werner, Dr. Kahl, Cala Maria, Phantom Express y Rugged Ridge
+        12,13,11,14,16,21,26,-1,-1,-1,10, // isla 2: Baronesa, Djimmi, Beppi, Grim, Wally, Funfair Fever, Funhouse Frazzle y King Dice
+        15,17,23,18,20,19,24,25,22,-1,-1,-1,-1,-1,-1,-1}; // isla 3 (los tres ultimos son del infierno, solo en PC): Rumor, Brineybeard, Sally, Werner, Dr. Kahl, Cala Maria, Phantom Express, Perilous Piers y Rugged Ridge
     static const int check[]={-1,0,1,4,2,3,-1,5,6}; // ChecklistWorld1Idx, solo la isla 1
     static_assert(sizeof(levels)/sizeof(levels[0])==MAP_ENTRY_COUNT);
     if(!e || e>=sizeof(levels)/sizeof(levels[0])) return FRONT_WAIT;

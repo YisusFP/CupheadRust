@@ -778,6 +778,13 @@ int SDL_RenderCopyExF(SDL_Renderer* r,SDL_Texture* t,const SDL_Rect* src,const S
     SDL_FRect d = dst ? *dst : SDL_FRect{0,0,1280,720};
     d.x+=r->ox; d.y+=r->oy;
     if (d.w<=0 || d.h<=0) return 0;
+    SDL_FPoint turned;
+    if(r->upside_down){
+        d.y=720.f-d.y-d.h;
+        flip=SDL_RendererFlip(flip^SDL_FLIP_VERTICAL);
+        angle=-angle;
+        if(center){turned={center->x,d.h-center->y};center=&turned;}
+    }
     if (!angle && (d.x>=1280 || d.y>=720 || d.x+d.w<=0 || d.y+d.h<=0)) return 0;
     SDL_Rect s = src ? SDL_Rect{t->source ? t->crop.x + src->x : src->x,
                                 t->source ? t->crop.y + src->y : src->y, src->w, src->h}

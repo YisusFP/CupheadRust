@@ -11,6 +11,8 @@
 | --tutorial | Tutorial |
 | --map o --worldmap | Inkwell Isle One |
 | --map2 | Inkwell Isle Two |
+| --map3 | Inkwell Isle Three |
+| --map4 | Inkwell Hell |
 | --level | The Root Pack |
 | --devil | The Devil (Normal, cuatro fases) |
 | --slime | Ruse of an Ooze (Goopy Le Grande; dificultad segun `game_set_difficulty`) |
@@ -303,6 +305,9 @@ Capa base (logica en Rust, sin render todavia). Sin Golden Master aun: la refere
 - [render_funhouse_draw.cpp](shared/render_funhouse_draw.cpp) sprite con espejos y giro, mezclas propias y lienzo auxiliar.
 - [render_funhouse_pieces.cpp](shared/render_funhouse_pieces.cpp) clip, capa y orden de cada `Piece`.
 - [render_funhouse.h](shared/render_funhouse.h) tipos comunes de los tres anteriores.
+- [funhouse_art.h](shared/funhouse_art.h) los atlas en PC y las hojas en PSP, con los mismos nombres.
+- [funhouse_stage.h](platforms/psp/funhouse_stage.h) hojas por zona en PSP: que tener en RAM y que descomprimir antes.
+- [pack_funhouse.py](platforms/psp/pack_funhouse.py) hojas nativas, bandas como cuadrilateros y borde de las tubas; genera `funhouse_sheets.h` y `funhouse.tab`.
 - [funhouse_assets.cpp](platforms/pc/funhouse_assets.cpp) carga y descarga de los atlas por tramos de camara.
 - [../tools/pack_funhouse_atlas.py](tools/pack_funhouse_atlas.py) empaqueta personajes, decorado y mascaras de las bandas.
 - [funhouse_atlas.h](shared/funhouse_atlas.h) clips de personajes y sus grupos; paginas `assets/funhouse_atlas_{0..35}.qoi`.
@@ -1144,6 +1149,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/frogs_morph_atlas.h](shared/frogs_morph_atlas.h)
 - [shared/frogs_sfx_table.h](shared/frogs_sfx_table.h)
 - [shared/greybox.h](shared/greybox.h)
+- [shared/harbour_art.h](shared/harbour_art.h) elige los sprites de Perilous Piers: el atlas de PC o las hojas de PSP.
 - [shared/harbour_atlas.h](shared/harbour_atlas.h)
 - [shared/harbour_fx.cpp](shared/harbour_fx.cpp)
 - [shared/harbour_fx.h](shared/harbour_fx.h)
@@ -1951,7 +1957,7 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 
 - `core/src/worldmap/world2_data.rs` — generado: paredes, círculos, pasadizos, entradas, moneda e inicio de la isla 2.
 - `shared/world2_map_atlas.h` — generado: hojas, piezas, animaciones y capas del dibujo de la isla 2.
-- `shared/worldmap2.cpp` — dibujo de las islas 2 y 3, sus compuertas y sus capas delante y detrás del jugador. Lo usan PC y PSP.
+- `shared/worldmap2.cpp` — dibujo de las islas 2 y 3 y del infierno (este, solo en PC), sus compuertas y sus capas delante y detrás del jugador. Lo usan PC y PSP.
 - `tools/world_map_scene.py` — lector de escenas de mapa de Unity: jerarquía, sprites, colisiones y clips.
 - `tools/pack_world2_map.py` — genera los dos archivos de arriba, `assets/map_w2_*.png`, los títulos `assets/map_ui/title_w2_*.png` y `assets/audio/bgm_world2.wav`.
 
@@ -1961,9 +1967,17 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `shared/world3_map_atlas.h` — generado: hojas, piezas, animaciones y capas del dibujo de la isla 3.
 - `shared/isle_map.h` — tipos comunes de los dos atlas de isla (pasos, animaciones, capas y banderas).
 - `shared/isle2_dialogue.h` — generado: lo que dice King Dice al pasar de la isla 2 a la 3.
-- `tools/world_map_pack.py` — empaquetador común de las islas 2 y 3 (hojas, cabecera, datos de `core` y música). `pack_world2_map.py` y `pack_world3_map.py` solo traen la lista de cada isla.
+- `tools/world_map_pack.py` — empaquetador común de las islas 2 y 3 y del infierno (hojas, cabecera, datos de `core` y música). `pack_world2_map.py`, `pack_world3_map.py` y `pack_world4_map.py` solo traen la lista de cada isla.
 - `tools/pack_world3_map.py` — genera los dos primeros archivos, `assets/map_w3_*.png`, los títulos `assets/map_ui/title_w3_*.png` y `assets/audio/bgm_world3.wav`.
 - `tools/pack_dice_gate2.py` — genera `assets/dice_gate_w2.png` (la ventana de la casa del dado) y `shared/isle2_dialogue.h`.
+
+## Mapa de Inkwell Hell (PC)
+
+- `core/src/worldmap/world4_data.rs` — generado: paredes, portón de la torre, entradas (casino, torre y salida a la isla 3), moneda, zona donde se aleja la cámara y zona oscura de la cueva.
+- `core/src/worldmap/camera.rs` — lo que solo pasa ahí: `MapZoomOut` (`MapState::ortho`) y `ChangeLightingZone` (`MapState::shade`).
+- `shared/world4_map_atlas.h` — generado: hojas, piezas, animaciones, capas y las tres piezas de cueva con paralaje.
+- `tools/pack_world4_map.py` — genera los dos archivos anteriores marcados como generados, `assets/map_w4_*.png`, `assets/map_ui/title_w4_*.png` y `assets/audio/bgm_world4.wav` y `bgm_world4_piano.wav`.
+- La partida guarda el infierno en `SlotProgress::isle4` (guardado v14, solo si alguna ranura llegó ahí). `LAST_WORLD` en `shared/menu_profile.h` dice hasta qué mapa llega cada plataforma: PC 4, PSP y Android 3.
 
 ## Isla 2 en PC
 
@@ -3402,6 +3416,9 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `platforms/psp/pack_mountain.py` — hojas de Rugged Ridge para PSP con el código de `pack_circus.py`. Escribe `mountain_atlas_N.gu`, `mountain.tab` y `mountain_sheets.h`.
 - `platforms/psp/mountain_sheets.h` — generado por `pack_mountain.py`: clips, tablas de `mountain.tab` y en qué tramos se usa cada hoja.
 - `platforms/psp/mountain_stage.h` — carga de Rugged Ridge en PSP: qué hojas van en RAM y cuáles se preparan según avanza la cámara.
+- `platforms/psp/pack_harbour.py` — hojas de Perilous Piers para PSP con las piezas de `pack_circus.py`; el mar, por cuadro y no por capa. Escribe `harbour_atlas_N.gu`, `harbour.tab` y `harbour_sheets.h`.
+- `platforms/psp/harbour_sheets.h` — generado por `pack_harbour.py`: clips, tablas de `harbour.tab`, zonas de cada hoja y hojas del mar de cada cuadro.
+- `platforms/psp/harbour_stage.h` — carga de Perilous Piers en PSP: qué hojas van en RAM y cuáles se preparan, con el mar aparte.
 - `platforms/psp/robot_stage.h` — Dr. Kahl en PSP: qué hojas tener en RAM y cuáles descomprimir en cada momento.
 - `platforms/psp/robot_voices.h` — generado por `pack_sfx.py`: qué clips de `fight20.bin` toca cada sonido.
 - `platforms/psp/pack_sally.py` — rehace las hojas de Sally para PSP: funde las capas quietas de cada decorado y quita lo que otra tapa. Escribe `sally_*.gu`, `sally.tab` y `sally_sheets.h`.

@@ -3,7 +3,7 @@ OBJDIR := obj
 PC = ../../shared
 ISLE = lang forest_enemy_fx tree_enemy_fx tree_enemy_fx_parts atlas_text render_end render_end_blimp render_tree title_menu bitmap_font menu_profile challenge_mode intro_cutscene isle_cutscene worldmap worldmap2 worldmap_entry worldmap_card house_tutorial shop_scene equip_menu equip_menu_render render_mausoleum render_shmup_tutorial render_dice_gate
 ISLE_OBJS = $(addprefix $(OBJDIR)/isle_,$(addsuffix .o,$(ISLE)))
-DRAW = forest forest_enemies tree_enemies player ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg clown baroness djimmi grim bee wally pirate mouse mermaid robot sally train circus circus_actors circus_fx mountain mountain_actors mountain_fx mountain_fx_actors
+DRAW = forest forest_enemies tree_enemies player ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg clown baroness djimmi grim bee wally pirate mouse mermaid robot sally train circus circus_actors circus_fx funhouse funhouse_draw funhouse_pieces mountain mountain_actors mountain_fx mountain_fx_actors harbour harbour_actors harbour_fx
 SHARED = $(addprefix $(OBJDIR)/shared_,$(addsuffix .o,$(DRAW)))
 FRONT = $(addprefix $(OBJDIR)/,campaign.o port_credits.o island_map.o island_results.o pause.o controls.o)
 OBJS = $(addprefix $(OBJDIR)/,diagnostic.o loading.o) $(FRONT) $(ISLE_OBJS) $(addprefix $(OBJDIR)/,main.o gu_backend.o gu_assets.o gu_world.o tree_windows.o fight_audio.o weapon_audio.o audio.o sound_bank.o input.o \
@@ -111,8 +111,8 @@ $(OBJDIR)/shared_slime.o: $(PC)/render_slime.cpp
 # Compilar escenas y dibujadores con -Os ahorra cientos de KB de .text en PSP-1000 sin tocar gu_backend/gu_assets/audio (-O2).
 $(SHARED) $(ISLE_OBJS) $(FRONT) $(OBJDIR)/gu_world.o: CXXFLAGS += -Os
 
-# Los efectos sueltos y los sonidos del nivel: shared/circus_fx.cpp y shared/mountain_fx*.cpp no dibujan.
-$(OBJDIR)/shared_circus_fx.o $(OBJDIR)/shared_mountain_fx.o $(OBJDIR)/shared_mountain_fx_actors.o: $(OBJDIR)/shared_%.o: $(PC)/%.cpp
+# Los efectos sueltos y los sonidos del nivel: shared/circus_fx.cpp, shared/mountain_fx*.cpp y shared/harbour_fx.cpp no dibujan.
+$(OBJDIR)/shared_circus_fx.o $(OBJDIR)/shared_mountain_fx.o $(OBJDIR)/shared_mountain_fx_actors.o $(OBJDIR)/shared_harbour_fx.o: $(OBJDIR)/shared_%.o: $(PC)/%.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 $(OBJDIR)/shared_%.o: $(PC)/render_%.cpp

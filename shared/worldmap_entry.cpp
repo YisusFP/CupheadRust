@@ -27,10 +27,11 @@ void worldmap_draw_entry_prompt(SDL_Renderer *r, const MapState &ms, const World
         return;
 
     const float scale = std::sin(open_t * 1.5707963f);
-    const float sx = (ms.x - ms.cam_x) * MAP_PX_PER_UNIT + 640.0f;
-    const float sy = 360.0f - (ms.y - ms.cam_y) * MAP_PX_PER_UNIT;
+    const float zoom = worldmap_zoom(ms); // la burbuja sigue al jugador, pero no se achica con el mapa
+    const float sx = (ms.x - ms.cam_x) * MAP_PX_PER_UNIT * zoom + 640.0f;
+    const float sy = 360.0f - (ms.y - ms.cam_y) * MAP_PX_PER_UNIT * zoom;
     const float cx = sx;
-    const float cy = sy - 105.0f;
+    const float cy = sy - 105.0f * zoom;
 
     // Map_UI_Interaction_Dialogue.prefab (PC):
     // Back usa world_map_PC_glyph_box (42x51, caja visible 42x41) + world_map_PC_glyph_tail (42x51).

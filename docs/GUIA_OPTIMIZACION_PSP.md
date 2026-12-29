@@ -541,7 +541,7 @@ En la consola una operación inválida de `float` (comparar con un NaN) detiene 
 | Wally | C | 60 (4,9 MB) | 2,51 / 3,69 | 0 / 0 | 0 / 0 | cumple |
 | Grim | C | 84 (7,5 MB) | 4,04 / 6,62 | 81 / 364 | **13 / 55** | ~2.300 KB |
 | Funfair Fever | C | 59 (4,2 MB) | 2,52 / 3,50 | 24 / 387 | 0 / 0 | cumple |
-| Funhouse Frazzle | — | sin hojas de PSP | — | — | — | — |
+| Funhouse Frazzle (29 dic, con trazas de Steam) | C | 58 (4,8 MB) | 3,45 / 5,46 | 169 / 204 | 0 / 0 | cumple; con ~1.270 KB de hueco ya lee |
 
 Con Mugman, la Baronesa lee además 12 franjas de la tarjeta en Casual.
 
@@ -680,7 +680,7 @@ A estos niveles les faltan detalles visuales. Antes de añadir uno, pregúntate:
 
 **Funfair Fever.** Margen de dibujo amplio. Es el modelo a copiar para run and guns (sección 20). Lo nuevo debe declarar su zona real; marcarlo en todas ocupa RAM todo el nivel. Los degradados suaves, en hojas aparte.
 
-**Funhouse Frazzle.** Existe en PC, no en PSP. Copia `pack_circus.py` y `circus_stage.h`, como ya hizo Rugged Ridge. Al quitar su guarda de `ISLAS_2_3` crecerá el EBOOT: resérvale memoria antes.
+**Funhouse Frazzle.** En el simulador cumple salvo unos pocos cuadros con más de 4 franjas en vivo; falta la consola. Lo justo está en la primera pared (zonas 10 a 14, hasta 40 hojas) y en el final (42 a 48, hasta 36): ahí sustituye, no sumes. Las bandas no son sprites: salen de `belt_quads`.
 
 ## 17. Deudas conocidas, por prioridad
 
@@ -774,7 +774,7 @@ Si quieres reintentar algo de aquí, explica qué cambió desde entonces.
 
 ## 20. Run and guns
 
-Cuatro niveles jugables en PSP: Forest Follies, Treetop Trouble, Funfair Fever y Rugged Ridge. Funhouse Frazzle y Perilous Piers aún no tienen hojas.
+Cuatro niveles jugables en PSP: Forest Follies, Treetop Trouble, Funfair Fever y Rugged Ridge. Perilous Piers ya tiene hojas y escenario, sin probar en simulador ni consola. Funhouse Frazzle ya tiene hojas y pasó el simulador con cuatro trazas de Steam; falta la consola.
 
 ### En qué se diferencian de un jefe
 
@@ -831,8 +831,11 @@ Las tres causas, para no repetirlas en otro nivel:
 - **Treetop Trouble.** Además del patrón, carga primero las máscaras de las ventanas del tronco (`tree_window_load`). Pico de 5,57 pantallas. Con Mugman es el peor nivel medido en franjas.
 - **Funfair Fever.** El modelo. Las zonas 35 a 41 suben a 30-34 hojas: es donde menos margen queda.
 - **Rugged Ridge.** Igual, con zonas de 576. En el elevador no se avanza durante 25 segundos: no anticipes zonas ahí. Las zonas 19 y 20 llegan a 30 hojas.
-- **Funhouse Frazzle.** Existe en PC. Al llevarlo a PSP, parte de `pack_circus.py`.
-- **Perilous Piers.** Sin hojas ni música.
+- **Funhouse Frazzle.** Sale de `pack_funhouse.py` y `funhouse_stage.h`. Lo que en PC usa un lienzo se resuelve sin él: bandas con `gu_mapped_quads`, notas cortadas por filas (`bell_edge`) y Cuphead de cabeza con `SDL_Renderer::upside_down`.
+- **Perilous Piers.** 57 hojas del nivel y 30 del mar; por zona de 512, de 10 a 29 sin contar el mar. Comprimido, la zona más cargada pide 2.913 KB con el mar incluido [medido al empaquetar, LZ4 de hoja entera]. Falta medir franjas, lecturas y FPS.
+  - **El mar manda.** Son seis capas de 70 dibujos y todas van en el mismo cuadro a la vez. Empaquetado por cuadro y no por capa, cada cuadro toca una o dos hojas de cada grupo (el de lejos y el de los muelles) y la siguiente siempre se conoce: `HarbourStage::sea` la prepara 0,2 s antes.
+  - El mar entero de la zona va en RAM (281 KB al principio, 1.079 desde la zona 14): da la vuelta en 2,9 s y no hay tiempo de traerlo por partes.
+  - Pide unas diez hojas por segundo. A 100 MHz son unos 200 ms de CPU por segundo [propuesta, con los 20 ms por hoja de la sección 2]: es lo primero que hay que medir.
 
 ### Lista para dar por bueno un run and gun
 

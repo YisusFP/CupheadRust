@@ -28,6 +28,7 @@ struct WithBlend
     ~WithBlend() { SDL_SetTextureBlendMode(tex, old); }
 };
 
+#ifndef __PSP__
 // Lo que se dibuje dentro del ambito va al lienzo auxiliar, vacio al empezar. Al salir deja la escala como estaba: el
 // fondo borroso de la tarjeta de derrota se dibuja en una textura con escala propia.
 struct OnLayer
@@ -50,7 +51,54 @@ struct OnLayer
     }
 };
 
-const SpriteFrame &bg_frame(int clip, float t) { return frame_at(funhouse_bg::clips, funhouse_bg::frames, clip, t); }
+#endif
+
+const Frame &bg_frame(int clip, float t) { return frame_at(funhouse_bg::clips, funhouse_bg::frames, clip, t); }
+
+#ifdef __PSP__
+// Sin lienzo ni mascara: cada hueco de la mascara son unos cuadrilateros fijos en el mundo y lo que corre es el dibujo.
+// En la hoja viene repetido, asi que basta con empezar en la primera vuelta.
+void draw_belt(const Sprite *pages, const funhouse_bg::Belt &b, float clock)
+{
+    SDL_Texture *tex = pages[b.page].tex;
+    if (!tex)
+        return;
+    const float roll = b.step * std::fmod(funhouse_bg::belt_speed * clock + b.start + b.period, b.period);
+    const float wx = g_cam_x - 640 / g_cam_zoom, wy = g_cam_y + 360 / g_cam_zoom, k = 1 / g_cam_zoom;
+    const float *m = b.inverse;
+    for (int i = b.first; i < b.first + b.count; ++i)
+    {
+        const funhouse_bg::BeltRun &run = funhouse_bg::belt_runs[i];
+        SDL_FPoint points[4 * 32];
+        int n = 0;
+        for (int j = run.first; j < run.first + run.count && n < 32; ++j)
+        {
+            const funhouse_bg::BeltQuad &q = funhouse_bg::belt_quads[j];
+            const float x0 = to_screen_fx(q.x0), x1 = to_screen_fx(q.x1);
+            if (x1 <= 0 || x0 >= 1280)
+                continue;
+            SDL_FPoint *p = points + 4 * n++;
+            p[0] = {x0, to_screen_fy(q.top0)};
+            p[1] = {x0, to_screen_fy(q.low0)};
+            p[2] = {x1, to_screen_fy(q.low1)};
+            p[3] = {x1, to_screen_fy(q.top1)};
+        }
+        if (!n)
+            continue;
+        const float turn = b.period * std::floor((run.along - roll) / b.period);
+        const float map[6] = {b.du * m[0] * k, -b.du * m[1] * k, b.u + b.du * (m[0] * wx + m[1] * wy + m[2] - roll - turn),
+                              b.dv * m[3] * k, -b.dv * m[4] * k, b.v + b.dv * (m[3] * wx + m[4] * wy + m[5])};
+        gu_mapped_quads(tex, points, n, map, true);
+    }
+}
+#else
+// Entre que x cae el hueco propio de cada banda. Su mascara ensena tambien un trozo de las vecinas, que traen su dibujo:
+// sin este limite una pinta encima de la otra con las flechas a destiempo. Sale de own_holes (platforms/psp/pack_funhouse.py).
+const float OWN_HOLE[][2] = {
+    {22191, 23153}, {22209, 23167}, {19039, 19801}, {18865, 19361}, {20961, 21723}, {19547, 20249},
+    {21460, 21954}, {17920, 18686}, {16884, 17650}, {20388, 20884}, {15743, 16505}, {15049, 15543},
+    {16784, 17546}, {15692, 16456}, {14167, 14933}, {14087, 14851}, {17693, 18191}};
+static_assert(sizeof(OWN_HOLE) / sizeof(OWN_HOLE[0]) == sizeof(funhouse_bg::belts) / sizeof(funhouse_bg::belts[0]), "una fila por banda");
 
 void draw_belt(SDL_Renderer *r, const Sprite *pages, const funhouse_bg::Belt &belt, Quad q, float clock)
 {
@@ -83,8 +131,12 @@ void draw_belt(SDL_Renderer *r, const Sprite *pages, const funhouse_bg::Belt &be
         SDL_RenderCopyF(r, pages[m.page].tex, &src, &window);
     }
     // fuera de la ventana la mascara no paso: solo se vuelca esa parte
-    SDL_Rect part = {int(std::ceil(window.x)), int(std::ceil(window.y)), 0, 0};
-    part.w = int(window.x + window.w) - part.x;
+    const float *own = OWN_HOLE[&belt - funhouse_bg::belts];
+    const float left = std::max(window.x, to_screen_fx(own[0] - 4)), right = std::min(window.x + window.w, to_screen_fx(own[1] + 4));
+    if (right <= left)
+        return;
+    SDL_Rect part = {int(std::ceil(left)), int(std::ceil(window.y)), 0, 0};
+    part.w = int(right) - part.x;
     part.h = int(window.y + window.h) - part.y;
     const SDL_Rect screen = {0, 0, 1280, 720};
     SDL_Rect seen;
@@ -93,18 +145,71 @@ void draw_belt(SDL_Renderer *r, const Sprite *pages, const funhouse_bg::Belt &be
     SDL_SetTextureBlendMode(layer, SDL_BLENDMODE_BLEND);
     SDL_RenderCopy(r, layer, &seen, &seen);
 }
+#endif
 
 void draw_decor(SDL_Renderer *r, const Assets &a, const funhouse_bg::Decor &d, float clock)
 {
-    Quad q{&bg_frame(d.clip, clock), funhouse_bg::clip_scale[d.clip], d.x + g_cam_x * d.k, d.y + g_cam_y * d.k,
-           d.sx, d.sy, d.rot};
+#ifdef __PSP__
+    if (d.belt >= 0)
+    {
+        draw_belt(a.isle2, funhouse_bg::belts[d.belt], clock);
+        return;
+    }
+    const Sprite *pages = a.isle2; // todas las hojas del nivel van juntas
+    const float scale = 1;
+#else
+    const Sprite *pages = a.isle2_bg;
+    const float scale = funhouse_bg::clip_scale[d.clip];
+#endif
+    Quad q{&bg_frame(d.clip, clock), scale, d.x + g_cam_x * d.k, d.y + g_cam_y * d.k, d.sx, d.sy, d.rot};
     if (d.spin)
         q.rot += std::fmod(d.spin * clock, 360.f);
+#ifndef __PSP__
     if (d.belt >= 0)
-        draw_belt(r, a.isle2_bg, funhouse_bg::belts[d.belt], q, clock);
-    else
-        draw_quad(r, a.isle2_bg, q);
+    {
+        draw_belt(r, pages, funhouse_bg::belts[d.belt], q, clock);
+        return;
+    }
+#endif
+    draw_quad(r, pages, q);
 }
+
+#ifdef __PSP__
+// Solo lo que asoma a la izquierda de la campana, por grupos de filas con el mismo corte. Las notas no giran ni se voltean.
+void draw_note_beside(SDL_Renderer *r, const Assets &a, const FunhousePiece &tuba, const Quad &note)
+{
+    using namespace funhouse_art;
+    const SpriteAnimDef &mask = clips[TubaMask];
+    const Bell &bell = bells[int(std::max(0.f, tuba.t) * mask.fps + 1e-3f) % mask.count];
+    for (const Frame *f = note.f;; ++f)
+    {
+        const float left = note.x + f->left, top = note.y + f->top;
+        const auto width = [&](int row) {
+            const float y = (top - (row + .5f) * f->uy - tuba.y) * tuba.sy; // respecto a la tuba, sin voltear
+            const int at = int(std::floor((bell.top - y) / bell_row));
+            if (at < 0 || at >= bell.count)
+                return int(f->w);
+            const float edge = tuba.x + bell_edge[bell.first + at] * tuba.sx;
+            return std::max(0, std::min(int(f->w), int((edge - left) / f->ux + .5f)));
+        };
+        SDL_Texture *tex = a.isle2[f->page].tex;
+        for (int row = 0; tex && row < f->h;)
+        {
+            const int w = width(row), from = row;
+            while (++row < f->h && width(row) == w)
+                ;
+            if (!w)
+                continue;
+            const SDL_Rect src = {f->x, f->y + from, w, row - from};
+            const SDL_FRect dst = {to_screen_fx(left), to_screen_fy(top - from * f->uy), w * f->ux * g_cam_zoom,
+                                   (row - from) * f->uy * g_cam_zoom};
+            SDL_RenderCopyF(r, tex, &src, &dst);
+        }
+        if (!f->more)
+            return;
+    }
+}
+#endif
 
 // Las notas nacen dentro de la campana: la capa Mask de Tuba_Attack las tapa hasta que asoman.
 void draw_note(SDL_Renderer *r, const Assets &a, const FunhouseEnemyView &v, const Quad &note)
@@ -118,6 +223,12 @@ void draw_note(SDL_Renderer *r, const Assets &a, const FunhouseEnemyView &v, con
         if (p.kind == FH_TUBA && p.act == 2 && away < 400 && (!owner || away < std::fabs(owner->x - note.x)))
             owner = &p;
     }
+#ifdef __PSP__
+    if (owner)
+        draw_note_beside(r, a, *owner, note);
+    else
+        draw_quad(r, a.isle2, note);
+#else
     SDL_Texture *layer = owner ? layer_target(r) : nullptr;
     if (!layer || !a.isle2[note.f->page].tex)
     {
@@ -140,6 +251,7 @@ void draw_note(SDL_Renderer *r, const Assets &a, const FunhouseEnemyView &v, con
     }
     SDL_SetTextureBlendMode(layer, SDL_BLENDMODE_BLEND);
     SDL_RenderCopy(r, layer, nullptr, nullptr);
+#endif
 }
 
 void draw_item(SDL_Renderer *r, const Assets &a, const FunhouseEnemyView &v, const Item &i)
@@ -165,6 +277,16 @@ void draw_item(SDL_Renderer *r, const Assets &a, const FunhouseEnemyView &v, con
 // camara se refleja tambien, asi el lienzo volteado cubre justo la pantalla.
 template <class Draw> void mirrored(SDL_Renderer *r, bool on, float mirror_y, Draw draw)
 {
+#ifdef __PSP__
+    // La PSP no necesita lienzo: el backend voltea cada sprite segun lo recibe.
+    const float camera = g_cam_y;
+    if (on)
+        g_cam_y = 2 * mirror_y - camera;
+    r->upside_down = on;
+    draw();
+    r->upside_down = false;
+    g_cam_y = camera;
+#else
     SDL_Texture *layer = on ? layer_target(r) : nullptr;
     if (!layer)
     {
@@ -181,6 +303,7 @@ template <class Draw> void mirrored(SDL_Renderer *r, bool on, float mirror_y, Dr
     if (SDL_SetTextureBlendMode(layer, premultiplied_blend()) != 0)
         SDL_SetTextureBlendMode(layer, SDL_BLENDMODE_BLEND);
     SDL_RenderCopyEx(r, layer, nullptr, nullptr, 0, nullptr, SDL_FLIP_VERTICAL);
+#endif
 }
 
 bool on_floor(uint8_t kind)
@@ -196,21 +319,27 @@ void draw_player_vfx(SDL_Renderer *r, const GameState &s, const Assets &a, bool 
         draw_vfx(r, s, a, behind);
         return;
     }
-    static GameState one;
-    one = s;
-    for (Vfx &v : one.vfx)
-        if (on_floor(v.kind))
-            v.active = 0;
-    draw_vfx(r, one, a, behind);
-    for (Vfx &v : one.vfx)
-        v.active = 0;
+    // Se apagan un momento los que no tocan, en vez de copiar el estado entero dos veces por cuadro.
+    Vfx *list = const_cast<GameState &>(s).vfx;
+    uint8_t was[MAX_VFX];
     for (int i = 0; i < MAX_VFX; ++i)
-        if (s.vfx[i].active && on_floor(s.vfx[i].kind))
+    {
+        was[i] = list[i].active;
+        if (on_floor(list[i].kind))
+            list[i].active = 0;
+    }
+    draw_vfx(r, s, a, behind);
+    for (int i = 0; i < MAX_VFX; ++i)
+        list[i].active = 0;
+    for (int i = 0; i < MAX_VFX; ++i)
+        if (was[i] && on_floor(list[i].kind))
         {
-            one.vfx[i].active = 1;
-            mirrored(r, true, s.vfx[i].y, [&] { draw_vfx(r, one, a, behind); });
-            one.vfx[i].active = 0;
+            list[i].active = was[i];
+            mirrored(r, true, list[i].y, [&] { draw_vfx(r, s, a, behind); });
+            list[i].active = 0;
         }
+    for (int i = 0; i < MAX_VFX; ++i)
+        list[i].active = was[i];
 }
 
 void draw_cuphead(SDL_Renderer *r, const GameState &s, const Assets &a, const FunhouseView &v)
@@ -219,19 +348,16 @@ void draw_cuphead(SDL_Renderer *r, const GameState &s, const Assets &a, const Fu
     // LevelPlayerShadow: en el suelo (o el techo) que encontro el raycast del motor, tambien en el dash
     if ((!s.grounded || s.dash_timer > 0) && s.hp > 0 && std::fabs(v.down_y) < 9000)
     {
-        static GameState shadow;
-        shadow = s;
-        shadow.ground_y = reversed ? 2 * s.y - v.down_y : v.down_y;
-        mirrored(r, reversed, s.y, [&] { draw_player_shadow(r, shadow, a.cuphead); });
+        const float floor = reversed ? 2 * s.y - v.down_y : v.down_y;
+        mirrored(r, reversed, s.y, [&] { draw_player_shadow_at(r, s, a.cuphead, floor); });
     }
     draw_player_vfx(r, s, a, true, reversed);
     if (reversed && s.anim_id == ANIM_PLAYER_GHOST)
     {
         // OnDeath: el fantasma sale derecho, de donde queda la cabeza (2 * (center.y - y))
-        static GameState ghost;
-        ghost = s;
-        ghost.y -= 124;
-        draw_player(r, ghost, a.cuphead);
+        g_cam_y += 124;
+        draw_player(r, s, a.cuphead);
+        g_cam_y -= 124;
     }
     else
         mirrored(r, reversed, s.y, [&] { draw_player(r, s, a.cuphead); });
@@ -245,6 +371,7 @@ void draw_shots(SDL_Renderer *r, const GameState &s, const Assets &a, bool rever
     mirrored(r, on, beam.y + 76, [&] { draw_bullets(r, s, a.cuphead); });
 }
 
+#ifndef __PSP__ // alli cada cuadro es un paso
 // Reloj y posiciones entre dos pasos de simulacion.
 void interpolate(const GameState &now, FunhouseView &v, FunhouseEnemyView &e)
 {
@@ -270,6 +397,7 @@ void interpolate(const GameState &now, FunhouseView &v, FunhouseEnemyView &e)
             break;
         }
 }
+#endif
 } // namespace
 
 } // namespace funhouse
@@ -277,12 +405,19 @@ void interpolate(const GameState &now, FunhouseView &v, FunhouseEnemyView &e)
 void draw_funhouse_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
 {
     using namespace funhouse;
+#ifdef __PSP__
+    FunhouseEnemyView e; // 17 KB: en la pila, que como estaticos se los quitarian a las hojas de todos los niveles
+    Queue queue;
+#else
     static FunhouseEnemyView e;
     static Queue queue;
+#endif
     FunhouseView v = {};
     if (!funhouse_view(&state, &v) || !funhouse_enemy_view(&state, &e))
         return;
+#ifndef __PSP__
     interpolate(state, v, e);
+#endif
     g_cam_x = v.cam_x + state.shake_x;
     g_cam_y = v.cam_y + state.shake_y;
     g_cam_zoom = ZOOM;
@@ -315,10 +450,34 @@ void draw_funhouse_world(SDL_Renderer *r, const GameState &state, const Assets &
         }
         player_steps(layer, order);
     };
+#ifdef __PSP__
+    for (int i = 0; i < funhouse_bg::decor_count; ++i)
+    {
+        const funhouse_bg::Decor &d = funhouse_bg::decor[i];
+        if (g_cam_x < d.lo || g_cam_x > d.hi)
+            continue;
+#else
     for (const funhouse_bg::Decor &d : funhouse_bg::decor)
     {
+#endif
         advance(d.layer, d.order);
         draw_decor(r, assets, d, state.world_time);
     }
     advance(255, 0);
 }
+
+#ifdef __PSP__
+void draw_funhouse_mugshot(SDL_Renderer *r, const Assets &assets, float x, float y, float scale, double angle)
+{
+    for (const funhouse_art::Image *f = &funhouse_art::images[funhouse_art::mugshot];; ++f)
+    {
+        const SDL_Rect src = {f->x, f->y, f->w, f->h};
+        const SDL_FRect dst = {x + f->left * scale, y - f->top * scale, f->w * f->ux * scale, f->h * f->uy * scale};
+        const SDL_FPoint pivot = {x - dst.x, y - dst.y};
+        if (SDL_Texture *tex = assets.isle2[f->page].tex)
+            SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, SDL_FLIP_NONE);
+        if (!f->more)
+            return;
+    }
+}
+#endif

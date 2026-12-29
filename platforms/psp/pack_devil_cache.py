@@ -35,7 +35,7 @@ def devil_priority(filename):
     return 4
 
 # Cada uno trae sus hojas de su pack_<jefe>.py.
-BOSSES = "clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "mermaid", "robot", "sally", "train", "circus", "mountain"
+BOSSES = "clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "mermaid", "robot", "sally", "train", "circus", "funhouse", "mountain", "harbour"
 
 def build(out):
     common = ("cuphead_atlas_", "ui_atlas_", "explo_atlas_", "hud_atlas.",
@@ -54,7 +54,9 @@ def build(out):
     pack(out, "mouse", common + ("mouse_",))
     pack(out, "sally", common + ("sally_",))
     pack(out, "circus", common + ("rg_ui_atlas_", "circus_"))
+    pack(out, "funhouse", common + ("rg_ui_atlas_", "funhouse_"))
     pack(out, "mountain", common + ("rg_ui_atlas_", "mountain_"))
+    pack(out, "harbour", common + ("rg_ui_atlas_", "harbour_"))
     pack(out, "wally", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "wally_"))  # The plane is in its sheets.
     pack(out, "mermaid", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "mermaid_"))  # Tambien trae el avion.
     pack(out, "robot", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "robot_"))

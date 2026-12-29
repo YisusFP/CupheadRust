@@ -101,6 +101,13 @@ uint8_t isle3_level_of(AppMode mode)
     }
 }
 
+uint8_t isle4_level_of(App &app)
+{
+    if (!app.level_from_map || profile_map_world(current_progress(app)) != 4)
+        return ISLE4_NONE;
+    return app.mode == MODE_PALACE ? ISLE4_DICE : app.mode == MODE_DEVIL ? ISLE4_DEVIL : ISLE4_NONE;
+}
+
 void apply_saved_coins(App &app)
 {
     const SlotProgress &p = current_progress(app);

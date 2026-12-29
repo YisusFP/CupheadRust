@@ -31,9 +31,9 @@ SHARE = {8: .22, 4: .34, 2: .5, 1: .60}
 DETAIL = {}
 LEVEL = {"veggies": 0, "devil": 1, "slime": 2, "frogs": 3, "flower": 4, "blimp": 5,
          "forest": 6, "tree": 7, "clown": 12, "baroness": 13, "wally": 15, "grim": 16, "bee": 17, "pirate": 18, "mouse": 19, "robot": 20, "sally": 21,
-         "mermaid": 22, "train": 23, "circus": 24, "mountain": 26}
+         "mermaid": 22, "train": 23, "circus": 24, "funhouse": 25, "mountain": 26, "harbour": 27}
 # Never in RAM as a whole: sheet_store.h brings each sheet when the fight needs it, always with small bands.
-STREAMED = {"veggies", "flower", "frogs", "blimp", "forest", "tree", "clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "robot", "sally", "mermaid", "train", "circus", "mountain"}
+STREAMED = {"veggies", "flower", "frogs", "blimp", "forest", "tree", "clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "robot", "sally", "mermaid", "train", "circus", "funhouse", "mountain", "harbour"}
 # Bancos de Mugman precargados en ranuras de 256 KiB (open_fast_pages): mantener ambos <= 2 ranuras (512 KiB).
 FAST_LIMIT = {"mm_foot_v1": 2 * PAGE, "mm_plane_v1": 2 * PAGE}
 # Result screens are requested well ahead, while the last explosions play. If a

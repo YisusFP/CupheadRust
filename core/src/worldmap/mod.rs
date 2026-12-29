@@ -4,11 +4,14 @@ pub mod world1_colliders;
 pub mod world2_data;
 #[rustfmt::skip]
 pub mod world3_data;
+#[rustfmt::skip]
+pub mod world4_data;
 
 use crate::math::sqrtf;
 use crate::rng::next_rand;
 use world1_colliders::*;
 
+mod camera;
 mod collide;
 use self::collide::{passage_order, resolve_map_collisions, start_order};
 mod update;
@@ -64,6 +67,11 @@ pub const ENTRY_SHOP_3: u8 = 33; // Porkrind's Emporium
 pub const ENTRY_MAUSOLEUM_3: u8 = 34; // Mausoleum III
 pub const ENTRY_DIE_HOUSE_3: u8 = 35; // MapSceneLoader: vuelve a Inkwell Isle Two
 pub const ENTRY_HELL_GATE: u8 = 36; // MapSceneLoader: paso a Inkwell Hell
+
+// scene_map_world_4.unity (world4_data.rs)
+pub const ENTRY_DICE_PALACE: u8 = 37; // el casino: King Dice (Levels.DicePalaceMain)
+pub const ENTRY_DEVIL: u8 = 38; // la torre: el Diablo (Levels.Devil)
+pub const ENTRY_HELL_EXIT: u8 = 39; // MapSceneLoader: vuelve a Inkwell Isle Three
 
 pub const MAP_NPC_NONE: u8 = 0;
 pub const MAP_NPC_APPLE: u8 = 1; // Appletraveller (+3 coins)
@@ -121,6 +129,10 @@ pub const MAP3_GATE_HARBOUR: u16 = 1 << 7; // escalera del parque (3-1)
 pub const MAP3_GATE_MOUNTAIN: u16 = 1 << 8; // escalera del pueblo (3-2)
 pub const MAP3_GATE_THEATRE: u16 = 1 << 9; // porton del teatro (SharedMapGate: Sally o Werner)
 
+// Inkwell Hell. El segundo bit no abre nada: solo levanta la bandera del Diablo.
+pub const MAP4_GATE_DICE: u16 = 1 << 0; // porton de la torre del Diablo
+pub const MAP4_GATE_DEVIL: u16 = 1 << 1;
+
 pub struct EntryDef {
     id: u8,
     point: (f32, f32),
@@ -171,7 +183,24 @@ pub struct Passage {
     points: &'static [[f32; 2]],
 }
 
-/// Una isla cuyos datos salen enteros de su escena (world2_data.rs y world3_data.rs).
+/// MapZoomOut: dentro de `area` la camara se aleja hasta `max` segun lo cerca que este el jugador del objeto (x, y).
+pub struct ZoomOut {
+    x: f32,
+    y: f32,
+    area: (f32, f32, f32, f32), // centro y medios lados del BoxCollider2D
+    max: f32,
+}
+
+/// ChangeLightingZone: dentro de `area` el jugador va de `min` (en el objeto) a su color normal (a `reach` de el).
+pub struct Shade {
+    x: f32,
+    y: f32,
+    area: (f32, f32, f32, f32),
+    reach: f32,
+    min: f32,
+}
+
+/// Una isla cuyos datos salen enteros de su escena (world2_data.rs, world3_data.rs y world4_data.rs).
 struct Isle {
     bounds: (f32, f32, f32, f32), // izquierda, derecha, abajo, arriba
     spawn: (f32, f32),
@@ -180,6 +209,8 @@ struct Isle {
     passages: &'static [Passage],
     entries: &'static [EntryDef],
     coin: (f32, f32, f32),
+    zoom: Option<ZoomOut>,
+    shade: Option<Shade>,
 }
 
 macro_rules! isle {
@@ -192,12 +223,18 @@ macro_rules! isle {
             passages: $data::PASSAGES,
             entries: $data::ENTRIES,
             coin: $data::COIN,
+            zoom: None,
+            shade: None,
         }
     };
 }
-static ISLES: [Isle; 2] = [isle!(world2_data), isle!(world3_data)];
+static ISLES: [Isle; 3] = [
+    isle!(world2_data),
+    isle!(world3_data),
+    Isle { zoom: Some(world4_data::ZOOM), shade: Some(world4_data::SHADE), ..isle!(world4_data) },
+];
 
-/// Los datos de la isla 2 o 3. La 1 es anterior y lleva los suyos aparte.
+/// Los datos de la isla 2 o 3 o del infierno (4). La 1 es anterior y lleva los suyos aparte.
 fn isle(world: u8) -> Option<&'static Isle> {
     ISLES.get((world as usize).checked_sub(2)?)
 }
@@ -258,16 +295,17 @@ pub struct MapState {
     pub step_sfx: u8, // 1 cuando ocurre WalkStepLeft / WalkStepRight en este tick
     pub dust: [MapDust; MAX_MAP_DUST],
     pub rng: u32,
-    pub world: u8,    // 1 a 3: isla que se recorre
+    pub world: u8,    // 1 a 4: isla que se recorre (4: el infierno)
     pub hidden: bool, // detras de la montana (MapLayerChanger)
     pub over: u8,     // orden de dibujo que le dejo un MapLayerChanger; 0: se ordena por su altura
-    pub _pad: u8,
+    pub shade: u8,    // SpriteRenderer.color del jugador (gris): 255 menos en la cueva del infierno
+    pub ortho: f32,   // CupheadMapCamera.orthographicSize: media altura de lo que se ve
 }
 
 const _: () = {
     assert!(core::mem::size_of::<MapInput>() == 2);
     assert!(core::mem::size_of::<MapDust>() == 24);
-    assert!(core::mem::size_of::<MapState>() == 236);
+    assert!(core::mem::size_of::<MapState>() == 240);
 };
 
 /// Limites de la isla: izquierda, derecha, abajo, arriba (Map.cameraProperties.bounds).
@@ -288,7 +326,7 @@ fn clamp_cam(world: u8, tx: f32, ty: f32) -> (f32, f32) {
 }
 
 // Entradas de la escena cuyo destino todavia no existe: no ofrecen entrar.
-const NOT_BUILT: [u8; 3] = [ENTRY_MAUSOLEUM_2, ENTRY_MAUSOLEUM_3, ENTRY_HELL_GATE];
+const NOT_BUILT: [u8; 2] = [ENTRY_MAUSOLEUM_2, ENTRY_MAUSOLEUM_3];
 
 /// Devuelve el nivel cuya zona de interaccion contiene al jugador (AbstractMapInteractiveEntity.PlayerWithinDistance).
 ///
@@ -315,7 +353,7 @@ pub unsafe extern "C" fn map_entry_at(state: *const MapState) -> u8 {
 /// `x` and `y` must be null or valid for writes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn map_entry_return_pos(id: u8, x: *mut f32, y: *mut f32) -> bool {
-    let Some(e) = (1..=3).flat_map(entries).find(|e| e.id == id) else { return false };
+    let Some(e) = (1..=4).flat_map(entries).find(|e| e.id == id) else { return false };
     if let Some(x) = unsafe { x.as_mut() } {
         *x = e.ret.0;
     }
@@ -346,6 +384,8 @@ pub unsafe extern "C" fn map_place_player(state: *mut MapState, x: f32, y: f32) 
     state.y = y.clamp(bottom, top);
     resolve_map_collisions(world, &mut state.x, &mut state.y, ALL_GATES);
     state.over = start_order(world, state.x, state.y);
+    state.shade = 255; // el de la entrada de la isla, que puso map_init_world, no vale aqui
+    camera::shade(state);
     (state.cam_x, state.cam_y) = clamp_cam(world, state.x, state.y);
 }
 
@@ -366,7 +406,7 @@ fn rand_range(rng: &mut u32, min: f32, max: f32) -> f32 {
     min + (max - min) * u
 }
 
-/// NPC cercano al jugador (MAP_NPC_*), en las islas 1, 2 y 3 (scene_map_world_*.unity): posicion del objeto +
+/// NPC cercano al jugador (MAP_NPC_*), en las islas 1, 2 y 3; en el infierno no hay (scene_map_world_*.unity): posicion del objeto +
 /// interactionPoint e interactionDistance de su MapDialogueInteraction. `unlocked_gates` trae los bits MAP_STORY_*.
 ///
 /// # Safety
@@ -400,6 +440,7 @@ pub unsafe extern "C" fn map_npc_at(state: *const MapState, unlocked_gates: u16)
     let npcs = match s.world {
         2 => NPCS_W2,
         3 => NPCS_W3,
+        4 => &[],
         _ => NPCS_W1,
     };
     let mut best = (MAP_NPC_NONE, f32::MAX);
@@ -430,6 +471,7 @@ pub unsafe extern "C" fn map_in_secret_passage(state: *const MapState) -> bool {
     let lines: &[[[f32; 2]; 2]] = match s.world {
         2 => &[[[6.869, 5.870], [6.854, 7.646]], [[-10.191, 4.398], [-10.206, 6.174]]],
         3 => &[[[-9.456, 5.848], [-9.455, 4.277]]],
+        4 => &[],
         _ => &[[[5.028, 6.190], [5.027, 6.474]]],
     };
     lines.iter().any(|&[[ax, ay], [bx, by]]| {

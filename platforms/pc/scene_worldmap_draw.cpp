@@ -25,10 +25,11 @@ void start_map_entry(App &app, uint8_t entry)
         start_transition(app, MODE_SHOP, 0, 0.6666667f, 2, true);
         return;
     }
-    if (entry == MAP_ENTRY_DIE_HOUSE_1 || entry == MAP_ENTRY_DIE_HOUSE_3)
+    if (entry == MAP_ENTRY_DIE_HOUSE_1 || entry == MAP_ENTRY_DIE_HOUSE_3 || entry == MAP_ENTRY_HELL_GATE || entry == MAP_ENTRY_HELL_EXIT)
     {
-        // MapSceneLoader: la casa del dado de la entrada lleva directo a la isla anterior, sin pasar por King Dice.
-        app.pending_island = entry == MAP_ENTRY_DIE_HOUSE_3 ? 2 : 1;
+        // MapSceneLoader: la casa del dado de la entrada lleva directo a la isla anterior, sin pasar por King Dice. Entre la
+        // isla 3 y el infierno se pasa igual, en los dos sentidos.
+        app.pending_island = entry == MAP_ENTRY_HELL_GATE ? 4 : entry == MAP_ENTRY_HELL_EXIT ? 3 : entry == MAP_ENTRY_DIE_HOUSE_3 ? 2 : 1;
         start_transition(app, MODE_WORLDMAP, 0, 0.6666667f, 2, true);
         return;
     }
@@ -66,6 +67,8 @@ void start_map_entry(App &app, uint8_t entry)
                         : (entry == MAP_ENTRY_TRAIN)     ? MODE_TRAIN
                         : (entry == MAP_ENTRY_HARBOUR)   ? MODE_HARBOUR
                         : (entry == MAP_ENTRY_MOUNTAIN)  ? MODE_MOUNTAIN
+                        : (entry == MAP_ENTRY_DICE_PALACE) ? MODE_PALACE
+                        : (entry == MAP_ENTRY_DEVIL)     ? MODE_DEVIL
                                                          : MODE_LEVEL;
     start_transition(app, target_mode, 0, 0.6666667f, 2, true);
     return;
@@ -110,6 +113,7 @@ void draw_worldmap(App &app)
             map_render_st.y = render_lerp_pos(app.prev_map_state.y, app.map_state.y, ra, 2.0f);
             map_render_st.cam_x = render_lerp_pos(app.prev_map_state.cam_x, app.map_state.cam_x, ra, 2.0f);
             map_render_st.cam_y = render_lerp_pos(app.prev_map_state.cam_y, app.map_state.cam_y, ra, 2.0f);
+            map_render_st.ortho = app.prev_map_state.ortho + (app.map_state.ortho - app.prev_map_state.ortho) * ra;
             if (app.map_state.world_time >= app.prev_map_state.world_time)
                 map_render_st.world_time = app.prev_map_state.world_time + (app.map_state.world_time - app.prev_map_state.world_time) * ra;
             for (int i = 0; i < MAX_MAP_DUST; ++i)

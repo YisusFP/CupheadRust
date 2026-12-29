@@ -109,13 +109,13 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
     if state.level_id == LEVEL_CIRCUS {
         levels::circus::clear_sfx(state);
     }
-    if state.level_id == LEVEL_FUNHOUSE && crate::types::ISLAS_2_3 {
+    if state.level_id == LEVEL_FUNHOUSE {
         levels::funhouse::clear_sfx(state);
     }
     if state.level_id == LEVEL_MOUNTAIN {
         levels::mountain::clear_sfx(state);
     }
-    if state.level_id == LEVEL_HARBOUR && crate::types::ISLAS_2_3 {
+    if state.level_id == LEVEL_HARBOUR {
         levels::harbour::clear_sfx(state);
     }
 
@@ -352,7 +352,7 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         let inp = levels::circus::before_player(state, &sanitized_input, dt);
         player::update_player(state, &inp, dt);
         levels::circus::after_player(state);
-    } else if state.level_id == LEVEL_FUNHOUSE && crate::types::ISLAS_2_3 {
+    } else if state.level_id == LEVEL_FUNHOUSE {
         let inp = levels::funhouse::before_player(state, &sanitized_input, dt);
         player::update_player(state, &inp, dt);
         levels::funhouse::after_player(state);
@@ -360,7 +360,7 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         let inp = levels::mountain::before_player(state, &sanitized_input, dt);
         player::update_player(state, &inp, dt);
         levels::mountain::after_player(state);
-    } else if state.level_id == LEVEL_HARBOUR && crate::types::ISLAS_2_3 {
+    } else if state.level_id == LEVEL_HARBOUR {
         let inp = levels::harbour::before_player(state, &sanitized_input, dt);
         player::update_player(state, &inp, dt);
         levels::harbour::after_player(state);

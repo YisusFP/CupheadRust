@@ -41,7 +41,51 @@ Plantilla:
 
 ## En curso
 
+
 ## Historial
+
+## 2026-12-29 03:20 · Claude · Mapa de Inkwell Hell en PC, con el Rey Dado y el Diablo
+- Qué: el mapa del infierno (`--map4`). Se entra por la puerta del casino de la isla 3 y se vuelve por la cueva. El casino lleva al Rey Dado (`MODE_PALACE`), y vencerlo abre el portón de la torre del Diablo (`MODE_DEVIL`). Moneda escondida, banderas, tarjetas, música (también la de piano) y página FINALE de la lista.
+- Propio de este mapa: la cámara se aleja al subir al casino (`MapZoomOut`), la cueva oscurece al jugador (`ChangeLightingZone`) y tres piezas de cueva van delante con paralaje (`MapParallaxLayer`).
+- Por qué: `scene_map_world_4.unity`, `MapZoomOut.cs`, `ChangeLightingZone.cs`, `MapParallaxLayer.cs`, `MapSceneLoader.cs`, `MapDicePalaceSceneLoader.cs`, `MapDifficultySelectStartUI.cs` (aquí no hay Simple), `MapFlagpole.cs`, `Map.cs` y `PlayerData.GetCompletionPercentage`.
+- Archivos: nuevos `core/src/worldmap/{camera,world4_data}.rs`, `shared/world4_map_atlas.h`, `tools/pack_world4_map.py` y, sin git, `assets/map_w4_*.png`, `assets/map_ui/title_w4_*.png` y `assets/audio/bgm_world4{,_piano}.wav`. Cambiados `core/src/worldmap/{mod,update,tests}.rs`, `shared/{worldmap*,isle_map.h,menu_profile.*,challenge_mode.cpp,equip_menu_render.cpp,app.h}`, `platforms/pc/{app_args,app_enter,app_profile,app_transitions,scene_results,scene_worldmap,scene_worldmap_draw,speedrun_pc}.cpp`, `tools/world_map_{pack,scene}.py`, `tools/challenge_test/test.cpp` y tres `-1` al final de `levels[]` en `platforms/psp/island_map.cpp`.
+- FFI: `MapState` pasa de 236 a 240 bytes (`ortho`, y `shade` en lugar del relleno).
+- Guardado: v14 (878 bytes), solo si alguna ranura llegó al infierno; las demás partidas salen igual que antes, byte por byte. **Un ejecutable anterior no entiende un guardado v14:** no abrir esa partida con uno viejo.
+- Decisiones (1), luces: son 135 cuadros de hasta 2048x1455, casi 1 GB a resolución original. Van a 1/4 los reflectores y a 1/2 las del suelo y la boca cercana de la cueva, que ya vienen difuminados. Reflectores: error de 3 en 255 o menos en el 99,9 % de los píxeles y 10 en el peor. Todo el mapa ocupa 132 MB; la isla 3, 114.
+- Decisiones (2): el alejamiento se dibuja con `SDL_RenderSetScale` y corriendo la cámara. La distancia de `MapZoomOut` es de `Vector3` y la z del jugador es su altura (`MapSprite.Update`): se respeta.
+- Decisiones (3): PSP y Android no entran al infierno (`LAST_WORLD` en `menu_profile.h`). Una partida de PC que ya está ahí sigue en la isla 3 en ellos, sin perder nada.
+- Descartado: hornear en el terreno lo fijo que tapa a las luces; a 1/4 el recorte dejaba borroso el borde del casino. Esas piezas van en capas.
+- Verificado en Linux, sobre esta carpeta ya con Perilous Piers y Funhouse de PSP: `cargo test --offline --release --lib` 1237/1237 (con parte de las trazas), cuatro pruebas nuevas; `tools/challenge_test/run.sh` bien, con el guardado v14; PC compilado como C++14 y jugado con teclado simulado: isla 3 → infierno → isla 3, Rey Dado y Diablo desde su tarjeta hasta quedar guardados (victoria forzada), portón, banderas y moneda.
+- Sin regresiones: las islas 1 y 3 salen idénticas píxel por píxel en ocho cuadros, y `pack_world3_map.py` da los mismos archivos byte por byte. La isla 2 no se comparó. `psp_ge_sim` compila el mapa de PSP.
+- No verificado: `build_pc.bat` con MSVC, Direct3D y la GPU real, el sonido de oído, y nada contra una grabación de Steam (todo sale de la escena y el C#). La PSP real y Android, tampoco.
+- Falta respecto al original: la escena de King Dice antes del palacio (`scene_cutscene_kingdice`) y la del Diablo; los nueve minijefes en la página FINALE (la partida no guarda cuáles cayeron). El experto se sigue abriendo con los contratos de la isla 1, no al vencer al Diablo.
+- Estado: en la carpeta de trabajo de `main`, sin commit. Respaldo en `build/hell_tmp/respaldo_antes/`; el resto de `build/hell_tmp/` se puede borrar (unos 600 MB).
+- Pendiente: compilar con `build_pc.bat`; conectar King Dice y el Diablo al modo speedrun (`docs/MODO_SPEEDRUN.md` dice qué falta); hojas de PSP. `platforms/android/resources.py` mete todo `assets/`: su paquete crece unos 50 MB.
+
+## 2026-12-29 03:09 · Claude · Funhouse Frazzle: capa gráfica de PSP y pulido de las bandas
+- Qué (PSP): hojas nativas, escenario por zonas y enganches del nivel 25, en la práctica y en el mapa de la isla 2. Las 17 bandas son 227 cuadriláteros fijos con el dibujo corriendo por debajo; la onda de las tubas se corta por filas; Cuphead de cabeza sale de `SDL_Renderer::upside_down`, que voltea cada sprite en `gu_backend.cpp`. Sin lienzos ni capas extra.
+- Qué (PC y PSP): cada banda pinta solo su propio hueco. La máscara de una enseña también un trozo de las vecinas, y se pisaban con las flechas a destiempo (`OWN_HOLE`).
+- Qué (PC y PSP): el dibujo ya no copia el `GameState` entero para la sombra, el fantasma y los polvos del techo.
+- Archivos: nuevos `platforms/psp/{pack_funhouse.py,funhouse_stage.h,funhouse_sheets.h}` y `shared/funhouse_art.h`; `shared/render_funhouse*`; enganches en `platforms/psp/`, `tools/psp_ge_sim` y `tools/release_check.py`; en el núcleo solo se quitó la guarda `ISLAS_2_3` de este nivel.
+- Decisiones: el nivel es el 26 de `fights`, porque Perilous Piers ya usaba el 25. `pack.py` llama a `pack_funhouse.py` en otro proceso: comparte módulo con `pack_circus.py` y le cambia los valores.
+- Tocado de otros: `worldmap_entry_at` ya no bloquea Perilous Piers en el mapa de PSP (su entrada dice que se entra desde ahí) y `psp_ge_sim/host.cpp` declara `harbour_fx_*`, que no compilaba.
+- Medido [sim], 4 trazas de Steam, Cuphead con 1.598.464 bytes libres y Mugman con 1.446.912: 3,15 a 3,45 pantallas de media y 5,46 de máximo (sin recorte, 4,78 en la primera traza); 127 a 204 franjas en vivo por partida; 0 de tarjeta, también con `LENTA=2` y `SUPER=1`. Con 1.300.000 bytes libres aparecen 7 lecturas de tarjeta.
+- No se cumple del todo: entre 2 y 9 cuadros por partida pasan de 4 franjas en vivo (el peor, 7 con Cuphead y 9 con Mugman).
+- Verificado en Linux: `cargo test --release --lib` 1226/1233 (las 7 que fallan leen trazas que no estaban en la copia); `psp_ge_sim`, y los dibujos de PC y PSP pasan g++. El simulador se armó antes de los cambios de Inkwell Hell en `worldmap.h` e `island_map.cpp`.
+- No verificado: EBOOT, `build_pc.bat`, PPSSPP y consola; el arreglo de las bandas en PC no se vio en pantalla. No se midió cuánto crece el EBOOT ni el libre estimado.
+- Estado: en la carpeta de trabajo de `main`, sin commit. Respaldo en `build/funhouse_psp_tmp/respaldo_antes_de_aplicar.tgz`.
+- Pendiente: `build_psp.bat` (genera las hojas con `pack.py`), `release_check.py`, medir a 333 y 100 MHz, y los efectos de sonido del nivel, que tampoco existen en PC.
+
+## 2026-12-29 03:00 · Claude · Perilous Piers: capa gráfica de PSP
+- Qué: hojas nativas, escenario y enganches de PSP para el nivel 27, en la práctica y en el mapa de la isla 3. En PC el dibujo no cambia, salvo que la sombra ya no copia el `GameState` entero en cada cuadro de salto.
+- Por qué: patrón de la sección 20 de `docs/GUIA_OPTIMIZACION_PSP.md` y modelo de `mountain_stage.h`.
+- Archivos: `platforms/psp/pack_harbour.py`, `harbour_stage.h`, `harbour_sheets.h` (generado), `shared/harbour_art.h`, `shared/render_harbour*`, `shared/harbour_fx.cpp`, `shared/render_end.cpp`; enganches en `platforms/psp/` (`gu_world`, `gu_assets`, `ffi_psp`, `main`, `island_map`, `island_results`, `gu_hitbox`, `diagnostic`, `fight_audio`, `Makefile`, `pack*.py`), `tools/psp_ge_sim`, `tools/release_check.py`; en el núcleo solo se quitó la guarda `ISLAS_2_3` de este nivel.
+- Decisiones: el mar se empaqueta por cuadro porque sus seis capas comparten reloj; rejilla de texeles fija por capa para que las crestas no tiemblen; paleta de 8 tonos por capa, igual en los 70 cuadros; transparencia en 16 pasos en todas las hojas (10 % menos y menos error).
+- Descartado: mar por cuadro completo en cada hoja (46 hojas; en columnas de 168 son 30); 12 tonos (150 KB más); `WASTE=6` (300 KB más en la zona peor); bajar los personajes a 96, 48 o 32 colores (el error sube de 3,2 a 4,0, 4,8 y 5,8 sobre 255).
+- Verificado: decorado y mar de PSP contra PC en 8 puntos del nivel, con 0,12 % de píxeles distintos como mucho (sin actores). Pasan la revisión de sintaxis de g++ `gu_world`, `gu_assets`, `fight_audio` y los dibujos del puerto.
+- No verificado: `cargo test`, la compilación de PSP y PC, el simulador, PPSSPP y la consola (aquí no hay cargo ni PSPSDK). Tampoco se compiló `main.cpp`, `diagnostic.cpp`, `island_map.cpp` ni `island_results.cpp`.
+- Estado: en la carpeta de trabajo de `main`, sin commit.
+- Pendiente: compilar, medir libre estimado (el EBOOT crece con la lógica del nivel), franjas y FPS a 333 y 100 MHz; efectos de sonido (tampoco existen en PC).
 
 ## 2026-12-29 01:29 · Claude · La mesa del Rey Dado era la equivocada
 - Qué: el tablero ya trae lo que va pintado en la mesa: START, los tres SAFE, LOW, HIGH, 180 FOR 1, los dados, los premios fijos y las líneas entre casillas. Lo vio Yisus con una captura del juego original.

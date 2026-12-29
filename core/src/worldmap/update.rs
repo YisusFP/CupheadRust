@@ -30,7 +30,7 @@ pub extern "C" fn map_init(state: *mut MapState, seed: u32) {
     map_init_world(state, seed, 1);
 }
 
-/// Deja al jugador en la entrada de la isla (Map.firstNode). `world`: 1 a 3.
+/// Deja al jugador en la entrada de la isla (Map.firstNode). `world`: 1 a 4.
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
 pub extern "C" fn map_init_world(state: *mut MapState, seed: u32, world: u8) {
@@ -40,7 +40,7 @@ pub extern "C" fn map_init_world(state: *mut MapState, seed: u32, world: u8) {
     let world = if isle(world).is_some() { world } else { 1 };
     let (x, y) = isle(world).map_or((MAP_SPAWN_X, MAP_SPAWN_Y), |i| i.spawn);
     let (cx, cy) = clamp_cam(world, x, y);
-    let init = MapState {
+    let mut init = MapState {
         x,
         y,
         vx: 0.0,
@@ -68,8 +68,10 @@ pub extern "C" fn map_init_world(state: *mut MapState, seed: u32, world: u8) {
         world,
         hidden: false,
         over: 0,
-        _pad: 0,
+        shade: 255,
+        ortho: MAP_CAM_HALF_H,
     };
+    camera::shade(&mut init);
     unsafe {
         core::ptr::write(state, init);
     }
@@ -186,4 +188,6 @@ pub extern "C" fn map_update_gated(state: *mut MapState, input: *const MapInput,
     let cam_t = (dt * MAP_CAM_LERP).min(1.0);
     state.cam_x += (tx - state.cam_x) * cam_t;
     state.cam_y += (ty - state.cam_y) * cam_t;
+    camera::zoom(state, dt);
+    camera::shade(state);
 }

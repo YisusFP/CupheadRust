@@ -5,6 +5,7 @@
 #include "../../shared/circus_sfx_table.h"
 #include "../../shared/mountain_fx.h"
 #include "../../shared/mountain_sfx_table.h"
+#include "../../shared/harbour_fx.h"
 #include "../pc/baroness_audio.h"
 #include "../pc/clown_audio.h"
 #include "../pc/djimmi_audio.h"
@@ -190,7 +191,7 @@ void close_fight_audio() {
 bool open_fight_audio(uint8_t level) {
     close_fight_audio();
     if(level==LEVEL_SHMUP_TUTORIAL)level=LEVEL_BLIMP; // el avion suena con el banco de Hilda
-    if(level==LEVEL_VEGGIES || (level>=LEVEL_MAUSOLEUM && !isle2_boss(level))) return true;
+    if(level==LEVEL_VEGGIES || level==LEVEL_FUNHOUSE || level==LEVEL_HARBOUR || (level>=LEVEL_MAUSOLEUM && !isle2_boss(level))) return true;
     char path[48];
     snprintf(path,sizeof path,"assets/audio/fight%d.bin",level);
     FILE* f=fopen(path,"rb");
@@ -278,6 +279,9 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
         if(g_mountain_fx.hush)cut=1u<<MOUNTAIN_SFX_SCALE_UP|1u<<MOUNTAIN_SFX_SCALE_DOWN; // la balanza llega y se calla
         break;
     }
+    case LEVEL_HARBOUR: // aun sin banco de sonidos, tampoco en PC: solo avanza su estado visual
+        harbour_fx_tick(state);
+        break;
     case LEVEL_SLIME:
         events=state.slime.sfx_flags;
         if(state.slime.mode==SLIME_MODE_BIG)

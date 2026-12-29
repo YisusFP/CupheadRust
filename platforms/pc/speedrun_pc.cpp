@@ -86,7 +86,7 @@ uint8_t coins_found(const SlotProgress &p)
     n += (p.map_flags & MAP_FLAG_TUT_COIN) ? 1 : 0;
     n += (p.map_flags & MAP_FLAG_MAC_COIN) ? 3 : 0;
     n += (p.map_flags & MAP_FLAG_HIDDEN_COIN) ? 1 : 0;
-    n += (p.isle2.hidden_coin ? 1 : 0) + (p.isle3.hidden_coin ? 1 : 0);
+    n += (p.isle2.hidden_coin ? 1 : 0) + (p.isle3.hidden_coin ? 1 : 0) + (p.isle4.hidden_coin ? 1 : 0);
     n += (p.npc_flags & NPC_FLAG_W2_GINGER_COIN) ? 1 : 0;
     n += (p.npc_flags & NPC_FLAG_W2_JUGGLER_COIN) ? 1 : 0;
     return static_cast<uint8_t>(n);

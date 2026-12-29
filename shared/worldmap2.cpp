@@ -3,9 +3,12 @@
 #include "menu_profile.h"
 #include "world2_map_atlas.h"
 #include "world3_map_atlas.h"
+#ifndef __PSP__
+#include "world4_map_atlas.h"
+#endif
 #include <algorithm>
 
-// Inkwell Isle Two y Three (scene_map_world_2.unity y scene_map_world_3.unity). El terreno fijo viene horneado en
+// Inkwell Isle Two, Three y Hell (scene_map_world_2.unity a scene_map_world_4.unity). El terreno fijo viene horneado en
 // isle_base; lo demas son capas ya en orden: las del suelo, las que se ordenan con el jugador por su altura (MapSprite
 // pone z = y) y las que siempre van encima.
 namespace
@@ -23,22 +26,41 @@ struct IsleArt
     const IsleFlagSpot *flag_spots;
     const float (*poof)[2];
     float coin_x, coin_y, coin_scale;
+    // Lo que solo tiene el infierno
+    float coin_angle;
+    const IsleParallax *front;
+    int front_count;
+    float cam[4]; // Map.cameraProperties.bounds, si no es lo mismo que lo horneado: izquierda, derecha, abajo, arriba
 };
 constexpr int MAX_FLAGS = 9;
 
 #define ISLE_ART(W, BOSSES) \
     {W##_LEFT, W##_RIGHT, W##_TOP, W##_BOTTOM, W##_COLUMNS, W##_ROWS, W##_PAGES, W##_GATES, BOSSES, W##_FLAG_COUNT, \
      W##_FRAMES, W##_STEPS, W##_ANIMS, W##_LAYERS, W##_LAYER_COUNT, W##_FLAG_ANIMS, W##_FLAG_SPOTS, W##_POOF, \
-     W##_COIN_X, W##_COIN_Y, W##_COIN_SCALE}
+     W##_COIN_X, W##_COIN_Y, W##_COIN_SCALE, 0.0f, nullptr, 0, {W##_LEFT, W##_RIGHT, W##_BOTTOM, W##_TOP}}
+#ifdef __PSP__ // el infierno todavia no tiene hojas de PSP (LAST_WORLD)
 const IsleArt ISLES[2] = {ISLE_ART(W2, 5), ISLE_ART(W3, 7)};
+#else
+#define HELL_ART(W, BOSSES) \
+    {W##_LEFT, W##_RIGHT, W##_TOP, W##_BOTTOM, W##_COLUMNS, W##_ROWS, W##_PAGES, W##_GATES, BOSSES, W##_FLAG_COUNT, \
+     W##_FRAMES, W##_STEPS, W##_ANIMS, W##_LAYERS, W##_LAYER_COUNT, W##_FLAG_ANIMS, W##_FLAG_SPOTS, W##_POOF, \
+     W##_COIN_X, W##_COIN_Y, W##_COIN_SCALE, W##_COIN_ANGLE, W##_FRONT, W##_FRONT_COUNT, \
+     {W##_CAM_LEFT, W##_CAM_RIGHT, W##_CAM_BOTTOM, W##_CAM_TOP}}
+const IsleArt ISLES[3] = {ISLE_ART(W2, 5), ISLE_ART(W3, 7), HELL_ART(W4, ISLE4_BOSSES)};
+#undef HELL_ART
+static_assert(W4_PAGES <= MAP_ISLE_PAGES && W4_COLUMNS * W4_ROWS <= MAP_ISLE_TILES && W4_FLAG_COUNT <= MAX_FLAGS, "infierno");
+#endif
 #undef ISLE_ART
 static_assert(W2_PAGES <= MAP_ISLE_PAGES && W3_PAGES <= MAP_ISLE_PAGES, "hojas de la isla (tools/world_map_pack.py)");
 static_assert(W2_COLUMNS * W2_ROWS <= MAP_ISLE_TILES && W3_COLUMNS * W3_ROWS <= MAP_ISLE_TILES, "mosaico del terreno");
 static_assert(W2_FLAG_COUNT <= MAX_FLAGS && W3_FLAG_COUNT <= MAX_FLAGS, "banderas");
 
-const IsleArt &art_of(uint8_t world) { return ISLES[world == 3 ? 1 : 0]; }
+const IsleArt &art_of(uint8_t world) { return ISLES[world >= 2 && world <= LAST_WORLD ? world - 2 : 0]; }
 
 enum Flash : uint8_t { FLASH_NONE, FLASH_WHITE, FLASH_BLACK };
+
+// Lo que se ve, en pixeles del mapa: 1280x720 salvo cuando la camara se aleja en el infierno.
+float g_view_w = 1280.0f, g_view_h = 720.0f;
 
 float screen_x(const MapState &ms, float wx) { return (wx - ms.cam_x) * MAP_PX_PER_UNIT + 640.0f; }
 float screen_y(const MapState &ms, float wy) { return 360.0f - (wy - ms.cam_y) * MAP_PX_PER_UNIT; }
@@ -50,16 +72,19 @@ uint32_t mix(uint32_t v)
     return v ^ (v >> 16);
 }
 
-void draw_step(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets, const IsleStep &step, float wx, float wy,
+struct Pose { IsleStep step; float scale; }; // un cuadro de una animacion y a cuanto se dibuja
+
+void draw_step(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets, const Pose &pose, float wx, float wy,
                Flash flash = FLASH_NONE)
 {
+    const IsleStep &step = pose.step;
     const SpriteFrame *frames = art_of(ms.world).frames;
     const float px = screen_x(ms, wx), py = screen_y(ms, wy);
     for (int i = step.first; i < step.first + step.count; ++i)
     {
         const SpriteFrame &f = frames[i];
-        const SDL_FRect dst = {px + (float)f.ox, py + (float)f.oy, (float)f.w, (float)f.h};
-        if (dst.x >= 1280.0f || dst.y >= 720.0f || dst.x + dst.w <= 0.0f || dst.y + dst.h <= 0.0f)
+        const SDL_FRect dst = {px + (float)f.ox * pose.scale, py + (float)f.oy * pose.scale, (float)f.w * pose.scale, (float)f.h * pose.scale};
+        if (dst.x >= g_view_w || dst.y >= g_view_h || dst.x + dst.w <= 0.0f || dst.y + dst.h <= 0.0f)
             continue;
         SDL_Texture *tex = assets.isle_pages[f.page].tex;
         if (!tex)
@@ -81,10 +106,10 @@ void draw_step(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets
     }
 }
 
-const IsleStep &anim_step(const IsleArt &art, int anim, float time)
+Pose anim_step(const IsleArt &art, int anim, float time)
 {
     const IsleAnim &a = art.anims[anim];
-    return art.steps[a.first + (a.steps > 1 ? (int)(time * a.fps) % a.steps : 0)];
+    return {art.steps[a.first + (a.steps > 1 ? (int)(time * a.fps) % a.steps : 0)], a.scale};
 }
 
 // MapWaterWave.wave_cr: la ola gira sin parar y cada segundo y pico salta a otro punto de su primer tercio.
@@ -160,7 +185,7 @@ MapIsleView profile_isle_view(const SlotProgress &p)
         // Los mausoleos II y III todavia no existen: siempre enteros.
         return MapIsleView{profile_unlocked_gates(p), (uint8_t)q.contracts, (uint8_t)q.expert, q.grade, q.hidden_coin, false};
     };
-    return profile_map_world(p) == 3 ? view(p.isle3) : view(p.isle2);
+    return profile_map_world(p) == 4 ? view(p.isle4) : profile_map_world(p) == 3 ? view(p.isle3) : view(p.isle2);
 }
 
 uint8_t map_entry_coins(const SlotProgress &p, uint8_t entry)
@@ -189,18 +214,33 @@ void worldmap_isle_gate_spot(uint8_t world, int gate, float &wx, float &wy)
 
 void worldmap_isle_bounds(uint8_t world, float out[4])
 {
-    const IsleArt &art = art_of(world);
-    out[0] = art.left;
-    out[1] = art.right;
-    out[2] = art.bottom;
-    out[3] = art.top;
+    std::copy(art_of(world).cam, art_of(world).cam + 4, out);
 }
 
-void worldmap_render_isle(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets, const MapIsleView &view,
+void worldmap_render_isle(SDL_Renderer *r, const MapState &state, const WorldMapAssets &assets, const MapIsleView &view,
                           const MapObstacleAnimState *obs_anim, bool show_debug, bool present)
 {
-    const IsleArt &art = art_of(ms.world);
-    SDL_SetRenderDrawColor(r, 125, 195, 224, 255);
+    const IsleArt &art = art_of(state.world);
+    // MapZoomOut: todo el mapa se dibuja a escala `zoom`. El centro de la pantalla pasa de (640, 360) a la mitad de lo que
+    // se ve; en vez de cambiar cada cuenta, se corre la camara lo mismo.
+    MapState ms = state;
+#ifndef __PSP__
+    const float zoom = worldmap_zoom(state);
+    float scale_x = 1.0f, scale_y = 1.0f;
+    if (zoom != 1.0f)
+    {
+        SDL_RenderGetScale(r, &scale_x, &scale_y);
+        SDL_RenderSetScale(r, scale_x * zoom, scale_y * zoom);
+        g_view_w = 1280.0f / zoom;
+        g_view_h = 720.0f / zoom;
+        ms.cam_x -= (g_view_w - 1280.0f) * 0.5f / MAP_PX_PER_UNIT;
+        ms.cam_y += (g_view_h - 720.0f) * 0.5f / MAP_PX_PER_UNIT;
+    }
+#endif
+    if (state.world == 4)
+        SDL_SetRenderDrawColor(r, 0, 0, 0, 255); // MapCamera.m_BackGroundColor
+    else
+        SDL_SetRenderDrawColor(r, 125, 195, 224, 255);
     SDL_RenderClear(r);
     const int width = (int)((art.right - art.left) * MAP_PX_PER_UNIT + 0.5f), height = (int)((art.top - art.bottom) * MAP_PX_PER_UNIT + 0.5f);
     for (int i = 0; i < art.columns * art.rows; ++i)
@@ -210,7 +250,7 @@ void worldmap_render_isle(SDL_Renderer *r, const MapState &ms, const WorldMapAss
         const int x0 = width * c / art.columns, y0 = height * row / art.rows;
         const SDL_FRect dst = {screen_x(ms, art.left) + (float)x0, screen_y(ms, art.top) + (float)y0,
                                (float)(width * (c + 1) / art.columns - x0), (float)(height * (row + 1) / art.rows - y0)};
-        if (assets.isle_base[i].tex && dst.x < 1280.0f && dst.y < 720.0f && dst.x + dst.w > 0.0f && dst.y + dst.h > 0.0f)
+        if (assets.isle_base[i].tex && dst.x < g_view_w && dst.y < g_view_h && dst.x + dst.w > 0.0f && dst.y + dst.h > 0.0f)
             SDL_RenderCopyF(r, assets.isle_base[i].tex, nullptr, &dst);
     }
 
@@ -230,8 +270,13 @@ void worldmap_render_isle(SDL_Renderer *r, const MapState &ms, const WorldMapAss
         const Sprite &coin = assets.card_coin[(int)(ms.world_time / 0.07f) % 16];
         const float w = (float)coin.w * art.coin_scale, h = (float)coin.h * art.coin_scale;
         const SDL_FRect dst = {screen_x(ms, art.coin_x) - w * 0.5f, screen_y(ms, art.coin_y) - h * 0.5f, w, h};
-        if (coin.tex && dst.x < 1280.0f && dst.y < 720.0f && dst.x + w > 0.0f && dst.y + h > 0.0f)
-            SDL_RenderCopyF(r, coin.tex, nullptr, &dst);
+        if (coin.tex && dst.x < g_view_w && dst.y < g_view_h && dst.x + w > 0.0f && dst.y + h > 0.0f)
+        {
+            if (art.coin_angle != 0.0f)
+                SDL_RenderCopyExF(r, coin.tex, nullptr, &dst, -art.coin_angle, nullptr, SDL_FLIP_NONE);
+            else
+                SDL_RenderCopyF(r, coin.tex, nullptr, &dst);
+        }
     }
 
     // Las capas ya vienen de lejos a cerca: basta con intercalar al jugador y las banderas.
@@ -281,8 +326,22 @@ void worldmap_render_isle(SDL_Renderer *r, const MapState &ms, const WorldMapAss
 
     if (obs_anim && obs_anim->active_gate >= 0 && obs_anim->active_gate < art.gates && obs_anim->phase == 1)
         worldmap_draw_poof(r, ms, assets, obs_anim->phase_t, art.poof[obs_anim->active_gate][0], art.poof[obs_anim->active_gate][1]);
+    // MapParallaxLayer.LateUpdate usa el centro de la camara, sin importar cuanto se aleje.
+    for (int i = 0; i < art.front_count; ++i)
+    {
+        const IsleParallax &p = art.front[i];
+        draw_step(r, ms, assets, anim_step(art, p.anim, 0.0f), p.wx + state.cam_x * p.rate, p.wy + state.cam_y * p.rate);
+    }
     if (show_debug)
         draw_box(r, (int)screen_x(ms, ms.x) - 15, (int)screen_y(ms, ms.y) - 15, 30, 30, 80, 255, 80);
+#ifndef __PSP__
+    if (zoom != 1.0f)
+    {
+        SDL_RenderSetScale(r, scale_x, scale_y);
+        g_view_w = 1280.0f;
+        g_view_h = 720.0f;
+    }
+#endif
     if (present)
         SDL_RenderPresent(r);
 }

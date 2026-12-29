@@ -1,7 +1,6 @@
 // Piezas comunes del dibujo de Funhouse Frazzle: sprites con los dos espejos y giro, mezclas y lienzos auxiliares.
 #pragma once
-#include "funhouse_atlas.h"
-#include "funhouse_bg_atlas.h"
+#include "funhouse_art.h"
 #include "render.h"
 
 namespace funhouse
@@ -42,9 +41,17 @@ struct Queue
 // Traduce las piezas del core a sprites y las deja en el orden de Unity.
 void queue_pieces(const FunhouseEnemyView &v, Queue &out);
 
+#ifdef __PSP__
+using Frame = funhouse_art::Image; // el primer trozo del cuadro
+using FrameTable = uint16_t;
+#else
+using Frame = SpriteFrame;
+using FrameTable = SpriteFrame;
+#endif
+
 struct Quad
 {
-    const SpriteFrame *f;
+    const Frame *f;
     float scale;               // unidades de mundo por pixel de atlas
     float x, y, sx, sy, rot;   // transform; `rot` antihorario
 };
@@ -53,11 +60,13 @@ struct Quad
 void draw_quad(SDL_Renderer *r, const Sprite *pages, const Quad &q, bool lit = false);
 
 SDL_BlendMode screen_blend();
+#ifndef __PSP__
 // Lienzos del tamano de la pantalla para mascaras y para voltear a Cuphead; nullptr si no hay render targets.
 SDL_Texture *layer_target(SDL_Renderer *r);
 SDL_BlendMode premultiplied_blend();
 SDL_BlendMode alpha_multiply_blend(); // destino *= alfa del sprite
 SDL_BlendMode alpha_erase_blend();    // destino *= 1 - alfa del sprite
+#endif
 
-const SpriteFrame &frame_at(const SpriteAnimDef *clips, const SpriteFrame *frames, int clip, float t);
+const Frame &frame_at(const SpriteAnimDef *clips, const FrameTable *frames, int clip, float t);
 } // namespace funhouse

@@ -1,6 +1,6 @@
 #pragma once
 // Piezas de Perilous Piers que comparten el decorado (render_harbour.cpp) y los actores (render_harbour_actors.cpp).
-#include "harbour_atlas.h"
+#include "harbour_art.h"
 #include "render.h"
 
 // Un sprite listo para dibujar, con su capa y orden de la escena.

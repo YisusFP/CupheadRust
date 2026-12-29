@@ -15,6 +15,7 @@ struct SDL_Renderer {
     SDL_Color color;
     SDL_BlendMode mode;
     float ox=0,oy=0;
+    bool upside_down=false; // Todo lo que se dibuje va reflejado de arriba abajo (Funhouse Frazzle, colgado del techo).
 };
 struct Cover { uint32_t some[64][2],full[64][2]; }; // occlusion.h
 struct SDL_Texture {

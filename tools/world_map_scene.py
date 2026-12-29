@@ -1,6 +1,6 @@
 """Lector de las escenas de mapa de Unity (`scene_map_world_N.unity`): jerarquia, dibujos, animaciones y colisiones.
 
-Lo usa world_map_pack.py (islas 2 y 3). Todo sale en unidades de mapa (1 = 100 px).
+Lo usa world_map_pack.py (islas 2 y 3, y el infierno). Todo sale en unidades de mapa (1 = 100 px).
 """
 import json
 import math
@@ -142,12 +142,14 @@ class Scene:
             if body is None:
                 continue
             order, w = int(field(body, 'm_SortingOrder')), self.world(t)
-            depth, sprite_root, clip = w[6], False, None
+            depth, sprite_root, clip, parallax = w[6], False, None, None
             for up in self.ancestors(t):
                 own = [self.blocks[c] for c in self.objects[self.nodes[up]['go']]['parts'] if c in self.blocks]
                 for kind, b in own:
                     if kind == 95 and clip is None:
                         clip = (guid(field(b, 'm_Controller')), up)
+                    if kind == 114 and '_cameraStartPosition:' in b and not parallax:
+                        parallax = float(field(b, 'percentage')), numbers(field(b, '_cameraStartPosition'))
                     if kind == 114 and 'zOffset:' in b and not sprite_root:
                         root = self.world(up)
                         depth = root[5] + float(field(b, 'zOffset')) + w[6] - root[6]
@@ -157,7 +159,7 @@ class Scene:
             tint = [float(x) for x in re.findall(r': ([\d.]+)', field(body, 'm_Color'))]
             out.append(dict(name=name, node=t, active=active, gate=gate, order=order, depth=depth, matrix=w,
                             sprite=self.names.get(key) if key else None, sorted=sprite_root, tint=tint,
-                            layer=int(field(body, 'm_SortingLayer') or 0), animator=clip))
+                            layer=int(field(body, 'm_SortingLayer') or 0), animator=clip, parallax=parallax))
         return out
 
     def drawings_cache(self):

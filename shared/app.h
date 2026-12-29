@@ -124,7 +124,7 @@ struct App
     bool greybox;
     bool sandbox_map;
     AppMode initial_mode;
-    uint8_t initial_world = 1; // --map2 y --map3 abren esa isla
+    uint8_t initial_world = 1; // --map2, --map3 y --map4 abren ese mapa
     uint8_t pending_island = 0; // isla a la que se viaja; 0: ninguna
     float blimp_debug_hp = 0.0f;
     std::string custom_path;
@@ -300,6 +300,9 @@ void render_island(App &app, const MapState &ms);
 uint8_t isle2_level_of(AppMode mode);
 // Isle3Level del nivel en curso, o ISLE3_NONE.
 uint8_t isle3_level_of(AppMode mode);
+// Isle4Level del nivel en curso, o ISLE4_NONE. Al Diablo tambien se entra con el atajo de teclado desde cualquier mapa:
+// solo cuenta si se llego por su torre.
+uint8_t isle4_level_of(App &app);
 // LevelCoin.Awake: las monedas ya guardadas no aparecen.
 void apply_saved_coins(App &app);
 // Cambia de isla al entrar al mapa: hasta entonces se sigue viendo la de antes.

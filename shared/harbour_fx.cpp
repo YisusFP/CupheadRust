@@ -5,7 +5,7 @@
 // - Capas Gems, Tentacles, Splash, Squish y Wince de Octopus.controller y Splash de Lobster.controller.
 // - HarbourPlatformingLevelStarfishBubble, los Rock_Piece (SpriteDeathParts) y Octopus_Effect_Puff.
 #include "harbour_fx.h"
-#include "harbour_atlas.h"
+#include "harbour_art.h"
 #include "tree_enemy_fx_parts.h"
 #include <cmath>
 #include <cstdlib>

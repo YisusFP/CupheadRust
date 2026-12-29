@@ -5,6 +5,7 @@ import re
 from pack_sfx import build_banks
 import shutil
 import subprocess
+import sys
 import struct
 import wave
 import numpy as np
@@ -19,7 +20,7 @@ GROUPS = ("cuphead ui explo slime_bg "
 SINGLE = ("hud_atlas hud_mm_cards frogs_slot frogs_slot_flash player_scared_atlas hud_hp_extra "
           "hud_weapon_0 hud_weapon_1 hud_weapon_2 hud_weapon_3 hud_weapon_4 hud_weapon_5 "
           "hud_weapon_6 hud_weapon_7").split()
-MUSIC = "veggies slime frogs flower flying_blimp devil_p1 devil_p3 clown baroness djimmi grim bee wally pirate mouse mermaid robot sally train circus mountain".split()
+MUSIC = "veggies slime frogs flower flying_blimp devil_p1 devil_p3 clown baroness djimmi grim bee wally pirate mouse mermaid robot sally train circus funhouse mountain harbour".split()
 
 
 def convert(path):
@@ -86,7 +87,9 @@ BOSS_PACKED = {
     "sally": ("sally_atlas_", "sally_bg_atlas_"),
     "train": ("train_atlas_", "train_bg_atlas_"),
     "circus": ("circus_atlas_",),
+    "funhouse": ("funhouse_atlas_",),
     "mountain": ("mountain_atlas_",),
+    "harbour": ("harbour_atlas_",),
 }
 
 
@@ -237,9 +240,15 @@ def main():
     if (SOURCE / "circus_atlas_0.qoi").is_file():
         from pack_circus import build as build_circus
         build_circus(OUT)
+    if (SOURCE / "funhouse_atlas_0.qoi").is_file():
+        # Aparte: pack_funhouse.py y pack_mountain.py reutilizan el mismo modulo con sus propios valores.
+        subprocess.run([sys.executable, str(HERE / "pack_funhouse.py"), str(OUT)], check=True)
     if (SOURCE / "mountain_atlas_0.qoi").is_file():
         from pack_mountain import build as build_mountain
         build_mountain(OUT)
+    if (SOURCE / "harbour_atlas_0.qoi").is_file():
+        from pack_harbour import build as build_harbour
+        build_harbour(OUT)
     from pack_devil_cache import build as build_devil_cache
     build_devil_cache(OUT)
     # Independent row bands of the same pages, so a miss decodes only what is drawn.

@@ -37,6 +37,13 @@ LoopStep step_results(App &app)
                 app.end.prev_best_grade = sp_pre.isle3.grade[level];
                 app.end.prev_has_regular = (sp_pre.isle3.contracts >> level & 1) != 0;
             }
+            else if (isle4_level_of(app) != ISLE4_NONE)
+            {
+                const uint8_t level = isle4_level_of(app);
+                app.end.prev_cleared = (sp_pre.isle4.cleared >> level & 1) != 0;
+                app.end.prev_best_grade = sp_pre.isle4.grade[level];
+                app.end.prev_has_regular = true;
+            }
         }
         if (level_is_run_and_gun(app.state.level_id))
         {
@@ -188,6 +195,15 @@ LoopStep step_results(App &app)
                 autosave_progress(app);
             if (level2 < ISLE2_BOSSES && award_contract && !had_contract)
                 app.pending_contract_boss = 5 + level2;
+        }
+        const uint8_t level4 = isle4_level_of(app);
+        if (level4 != ISLE4_NONE && app.active_save >= 0 && app.active_save < 3)
+        {
+            // Level.ScoringData: el tiempo del Rey Dado es el de todo el palacio.
+            const float all = app.state.fight_time + (level4 == ISLE4_DICE ? app.end.prior_time : 0.0f);
+            if (record_isle4_win(app.menu_state.slots[app.active_save], app.profile_progress.slots[app.active_save], level4,
+                                 static_cast<uint8_t>(app.end.target_grade + 1), static_cast<uint16_t>(std::max(1, static_cast<int>(all))), is_expert))
+                autosave_progress(app);
         }
         const uint8_t level3 = isle3_level_of(app.mode);
         if (level3 != ISLE3_NONE && app.level_from_map && app.active_save >= 0 && app.active_save < 3)

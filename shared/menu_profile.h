@@ -33,6 +33,23 @@ enum Isle3Level : uint8_t
     ISLE3_NONE = 0xFF,
 };
 
+// Los dos del infierno, en el orden de Level.world4BossLevels. El primero abre la torre del Diablo (MAP4_GATE_*).
+enum Isle4Level : uint8_t
+{
+    ISLE4_DICE = 0, // King Dice, con todo su palacio
+    ISLE4_DEVIL = 1,
+    ISLE4_BOSSES = 2,
+    ISLE4_LEVELS = 2,
+    ISLE4_NONE = 0xFF,
+};
+
+// Ultimo mapa con dibujos en esta plataforma. Una partida que llego mas lejos en otra sigue aqui en la isla 3.
+#if defined(__PSP__) || defined(__ANDROID__)
+constexpr uint8_t LAST_WORLD = 3;
+#else
+constexpr uint8_t LAST_WORLD = 4;
+#endif
+
 template <int LEVELS, int BOSSES> struct IsleProgress
 {
     static constexpr int levels = LEVELS, bosses = BOSSES; // primero los jefes y luego los dos Run & Gun
@@ -46,6 +63,7 @@ template <int LEVELS, int BOSSES> struct IsleProgress
 };
 using Isle2Progress = IsleProgress<ISLE2_LEVELS, ISLE2_BOSSES>;
 using Isle3Progress = IsleProgress<ISLE3_LEVELS, ISLE3_BOSSES>;
+using Isle4Progress = IsleProgress<ISLE4_LEVELS, ISLE4_BOSSES>;
 
 struct SlotProgress
 {
@@ -102,6 +120,8 @@ struct SlotProgress
     uint16_t death_count;
     uint16_t npc_flags;
     uint8_t music_chain;
+    // v14: el infierno
+    Isle4Progress isle4;
 };
 
 constexpr uint16_t NPC_FLAG_W2_SHORTCUT = 1u << 0;         // piso un pasadizo secreto, de cualquier isla
@@ -177,7 +197,10 @@ inline uint8_t profile_isle1_unlocked_gates(const SlotProgress &p)
                      | (p.tree_cleared ? 8u : 0u) | (p.frogs_cleared ? 16u : 0u) | (p.blimp_cleared ? 32u : 0u)
                      | (p.flower_cleared ? 64u : 0u) | (p.shmup_tut_cleared ? 128u : 0u));
 }
-inline uint8_t profile_map_world(const SlotProgress &p) { return p.map_world == 2 || p.map_world == 3 ? p.map_world : 1; }
+inline uint8_t profile_map_world(const SlotProgress &p)
+{
+    return p.map_world < 2 || p.map_world > 4 ? 1 : p.map_world > LAST_WORLD ? LAST_WORLD : p.map_world;
+}
 // MapNPCAxeman (CheckLevelsCompleted(world1BossLevels)): vencidos los cinco jefes en cualquier dificultad, Chip se corre.
 inline bool profile_chip_moved(const SlotProgress &p)
 {
@@ -190,7 +213,8 @@ inline uint16_t profile_unlocked_gates(const SlotProgress &p)
     const uint16_t theatre = (p.isle3.cleared & ((1u << ISLE3_SALLY) | (1u << ISLE3_MOUSE))) != 0 ? 1u << ISLE3_LEVELS : 0u;
     const uint16_t chip = profile_chip_moved(p) ? MAP_STORY_CHIP : 0u;
     const uint16_t quartet = (p.npc_flags & NPC_FLAG_W2_BARBER_FOUND) != 0 ? MAP_STORY_QUARTET : 0u;
-    return profile_map_world(p) == 3 ? static_cast<uint16_t>(p.isle3.cleared | theatre)
+    return profile_map_world(p) == 4 ? p.isle4.cleared
+         : profile_map_world(p) == 3 ? static_cast<uint16_t>(p.isle3.cleared | theatre)
          : profile_map_world(p) == 2 ? static_cast<uint16_t>(p.isle2.cleared | quartet)
                                      : static_cast<uint16_t>(profile_isle1_unlocked_gates(p) | chip);
 }
@@ -208,10 +232,10 @@ inline uint8_t isle3_contracts_count(const SlotProgress &p)
         c += (p.isle3.contracts & (1u << i)) ? 1u : 0u;
     return c;
 }
-// Contratos de la isla en la que esta el jugador.
+// Contratos de la isla en la que esta el jugador. En el infierno no hay: ya se juntaron todos.
 inline uint8_t profile_contracts_count(const SlotProgress &p)
 {
-    return profile_map_world(p) == 3 ? isle3_contracts_count(p) : profile_map_world(p) == 2 ? isle2_contracts_count(p) : isle1_contracts_count(p);
+    return profile_map_world(p) == 4 ? 0 : profile_map_world(p) == 3 ? isle3_contracts_count(p) : profile_map_world(p) == 2 ? isle2_contracts_count(p) : isle1_contracts_count(p);
 }
 // Niveles con nota A- o superior (Professional) y Run & Gun en rango P (Pacifist).
 int profile_a_minus_count(const SlotProgress &p);
@@ -223,7 +247,8 @@ inline bool profile_piano_enabled(const SlotProgress &p)
 // Pista del mapa (assets/audio/bgm_<nombre>.wav).
 inline const char *profile_map_track(const SlotProgress &p)
 {
-    static const char *const TRACKS[3][2] = {{"world1", "world1_piano"}, {"world2", "world2_piano"}, {"world3", "world3_piano"}};
+    static const char *const TRACKS[4][2] = {{"world1", "world1_piano"}, {"world2", "world2_piano"},
+                                             {"world3", "world3_piano"}, {"world4", "world4_piano"}};
     return TRACKS[profile_map_world(p) - 1][profile_piano_enabled(p) ? 1 : 0];
 }
 // Lo que pide King Dice para pasar a la isla 3, en el orden de su pizarron (DiceGateLevel.chalkboardCrosses). El original
@@ -242,15 +267,15 @@ inline bool profile_dice_gone(const SlotProgress &p)
 {
     return profile_map_world(p) == 2 ? p.king_dice2_gone : (p.map_flags & MAP_FLAG_KING_DICE_GONE) != 0;
 }
-// MapNPCCoinMoneyman.UpdateCoins: las escondidas en los mapas. La del infierno llegara con su mapa.
+// MapNPCCoinMoneyman.UpdateCoins: las escondidas en los mapas, si se puede llegar a ellas en esta plataforma.
 inline bool profile_all_map_coins(const SlotProgress &p)
 {
-    return (p.map_flags & MAP_FLAG_HIDDEN_COIN) != 0 && p.isle2.hidden_coin && p.isle3.hidden_coin;
+    return (LAST_WORLD < 4 || p.isle4.hidden_coin) && (p.map_flags & MAP_FLAG_HIDDEN_COIN) != 0 && p.isle2.hidden_coin && p.isle3.hidden_coin;
 }
 // Moneda escondida del mapa actual.
 inline bool profile_map_coin_taken(const SlotProgress &p)
 {
-    return profile_map_world(p) == 3 ? p.isle3.hidden_coin : profile_map_world(p) == 2 ? p.isle2.hidden_coin
+    return profile_map_world(p) == 4 ? p.isle4.hidden_coin : profile_map_world(p) == 3 ? p.isle3.hidden_coin : profile_map_world(p) == 2 ? p.isle2.hidden_coin
          : (p.map_flags & MAP_FLAG_HIDDEN_COIN) != 0;
 }
 void profile_take_map_coin(SlotProgress &p);
@@ -262,7 +287,8 @@ bool profile_map_position(const SlotProgress &p, float &x, float &y);
 // MapData.sessionStarted: si ya se estuvo en esa isla. Al salir de ella siempre queda guardado el sitio (map_valid).
 inline bool profile_isle_started(const SlotProgress &p, uint8_t world)
 {
-    return world == 3 ? p.isle3.map_valid || p.isle3.played || p.isle3.cleared
+    return world == 4 ? p.isle4.map_valid || p.isle4.played || p.isle4.cleared
+         : world == 3 ? p.isle3.map_valid || p.isle3.played || p.isle3.cleared || profile_isle_started(p, 4)
          : world == 2 ? p.isle2.map_valid || p.isle2.played || p.isle2.cleared || profile_isle_started(p, 3)
                       : true;
 }
@@ -334,6 +360,9 @@ bool record_isle2_played(SlotProgress &progress, uint8_t level);
 // Lo mismo con Isle3Level.
 bool record_isle3_win(SaveSlot &slot, SlotProgress &progress, uint8_t level, uint8_t grade, uint16_t clear_time_s, bool expert, bool award_contract, uint8_t coins = 0);
 bool record_isle3_played(SlotProgress &progress, uint8_t level);
+// Lo mismo con Isle4Level. Sus dos jefes no tienen contrato.
+bool record_isle4_win(SaveSlot &slot, SlotProgress &progress, uint8_t level, uint8_t grade, uint16_t clear_time_s, bool expert);
+bool record_isle4_played(SlotProgress &progress, uint8_t level);
 bool record_mausoleum1_win(SaveSlot &slot, SlotProgress &progress);
 bool record_shmup_tut_win(SaveSlot &slot, SlotProgress &progress);
 bool record_tutorial_coin(SaveSlot &slot, SlotProgress &progress);

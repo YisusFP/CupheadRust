@@ -93,7 +93,7 @@ struct Totals {
         }
     }
 };
-constexpr unsigned levels=LEVEL_MOUNTAIN+1;
+constexpr unsigned levels=LEVEL_HARBOUR+1;
 Totals totals[levels][4];
 const char* modes[]={"combate","resultado","entrada","reintento"};
 void summary(){

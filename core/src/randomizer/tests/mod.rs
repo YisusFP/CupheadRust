@@ -110,7 +110,7 @@ fn random_gear_is_valid_varied_and_the_same_for_everyone() {
 #[test]
 fn without_a_challenge_nothing_changes() {
     let mut none: RandoRun = unsafe { core::mem::zeroed() };
-    for entry in 0..=ENTRY_HELL_GATE {
+    for entry in 0..=ENTRY_HELL_EXIT {
         assert_eq!(none.enter(entry), entry);
         assert_eq!(none.loadout(MINE), MINE);
         none.result(true);
@@ -122,7 +122,7 @@ fn without_a_challenge_nothing_changes() {
 #[test]
 fn only_bosses_move() {
     let mut run = RandoRun::new(7, OPT_ALL);
-    for entry in (0..=ENTRY_HELL_GATE).filter(|e| !PLACE_ENTRY[..BOSSES].contains(e)) {
+    for entry in (0..=ENTRY_HELL_EXIT).filter(|e| !PLACE_ENTRY[..BOSSES].contains(e)) {
         assert_eq!(run.enter(entry), entry);
     }
     assert_eq!(loadout_at(&mut run, ENTRY_SHOP, MINE), MINE, "fuera de los niveles no hay sorteo");

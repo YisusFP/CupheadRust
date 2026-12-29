@@ -353,6 +353,8 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
                 autosave_progress(app);
             if (app.level_from_map && record_isle3_played(app.profile_progress.slots[app.active_save], isle3_level_of(app.mode)))
                 autosave_progress(app);
+            if (record_isle4_played(app.profile_progress.slots[app.active_save], isle4_level_of(app)))
+                autosave_progress(app);
         }
         // PlayerLoadout del perfil (armas, super, charm y mini-bombas de avion)
         {

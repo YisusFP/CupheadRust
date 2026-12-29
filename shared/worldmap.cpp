@@ -2,6 +2,7 @@
 #include "lang.h"
 #include "equip_menu.h"
 #include "equip_atlas.h"
+#include "menu_profile.h"
 #include "worldmap_depth.h"
 #include "render.h"
 #include "render_anim.h"
@@ -43,8 +44,10 @@ void worldmap_load_titles(SDL_Renderer *r, WorldMapAssets &assets)
     static const char *const TITLES[MAP_CARD_TITLES] = {
         "title_botanic", "title_ruse", "title_frogs", "title_blimp", "title_flower",
         "title_w2_baroness", "title_w2_genie", "title_w2_clown", "title_w2_dragon", "title_w2_bird",
-        "title_w3_bee", "title_w3_pirate", "title_w3_sally", "title_w3_mouse", "title_w3_robot", "title_w3_mermaid", "title_w3_train"};
-    const int first = assets.world == 3 ? 10 : assets.world == 2 ? 5 : 0, last = first + (assets.world == 3 ? 7 : 5);
+        "title_w3_bee", "title_w3_pirate", "title_w3_sally", "title_w3_mouse", "title_w3_robot", "title_w3_mermaid", "title_w3_train",
+        "title_w4_king_dice", "title_w4_devil"};
+    static const int FIRST[5] = {0, 5, 10, 17, MAP_CARD_TITLES}; // donde empiezan los de cada mapa
+    const int first = FIRST[assets.world - 1], last = FIRST[assets.world];
     for (int i = 0; i < MAP_CARD_TITLES; ++i)
         if (i < first || i >= last)
             free_sprite(assets.card_title[i]);
@@ -134,7 +137,7 @@ static void free_world(WorldMapAssets &assets)
 
 void worldmap_load_assets(SDL_Renderer *r, WorldMapAssets &assets, bool mugman_palette, uint8_t world)
 {
-    world = world == 2 || world == 3 ? world : 1;
+    world = world >= 2 && world <= LAST_WORLD ? world : 1;
     if (assets.loaded)
     {
         if (assets.world != world)
@@ -489,7 +492,11 @@ static void draw_map_cuphead(SDL_Renderer *r, const MapState &ms, SDL_Texture *c
     SDL_Rect src = {f.x, f.y, f.w, f.h};
     SDL_FRect dst = {draw_x, sy + (float)f.oy, (float)f.w, (float)f.h};
     SDL_RendererFlip flip = ms.flip_x ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE;
+    if (ms.shade != 255) // ChangeLightingZone
+        SDL_SetTextureColorMod(cup_tex, ms.shade, ms.shade, ms.shade);
     SDL_RenderCopyExF(r, cup_tex, &src, &dst, 0.0, nullptr, flip);
+    if (ms.shade != 255)
+        SDL_SetTextureColorMod(cup_tex, 255, 255, 255);
 }
 
 void worldmap_draw_player(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets)

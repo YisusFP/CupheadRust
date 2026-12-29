@@ -241,6 +241,8 @@ void campaign_level(GameState&s){
     // Como en PC: en las islas 2 y 3 el avion siempre lleva las bombas (alli Canteen Hughes todavia no habla).
     game_set_plane_bomb(&s,p.plane_bomb_unlocked || plane_boss(s.level_id));
     if(s.level_id==LEVEL_CIRCUS)circus_set_saved_coins(&s,p.isle2.coins[0]);
+    if(s.level_id==LEVEL_FUNHOUSE)funhouse_set_saved_coins(&s,p.isle2.coins[1]);
+    if(s.level_id==LEVEL_HARBOUR)platforming_set_saved_coins(&s,p.isle3.coins[0]);
     if(s.level_id==LEVEL_MOUNTAIN)platforming_set_saved_coins(&s,p.isle3.coins[1]);
     if(s.level_id==LEVEL_FOREST||s.level_id==LEVEL_TREE)
         platforming_set_saved_coins(&s,s.level_id==LEVEL_TREE?p.tree_coins:p.forest_coins);
@@ -289,6 +291,8 @@ int campaign_result(GameState&s,unsigned edge){
                       "assets/audio/bgm_winscreen.wav",.28f);
     if(s.level_won && !finish.result_ready && run_and_gun(s.level_id)){
         if(s.level_id==LEVEL_CIRCUS){CircusView v={};if(circus_view(&s,&v))coins=v.coins;}
+        else if(s.level_id==LEVEL_FUNHOUSE){FunhouseView v={};if(funhouse_view(&s,&v))coins=v.coins;}
+        else if(s.level_id==LEVEL_HARBOUR){HarbourView v={};if(harbour_view(&s,&v))coins=v.coins;}
         else if(s.level_id==LEVEL_MOUNTAIN){MountainView v={};if(mountain_view(&s,&v))coins=v.coins;}
         else if(s.level_id==LEVEL_FOREST){ForestView v={};if(forest_view(&s,&v))coins=v.coins;}
         else{TreeView v={};if(tree_view(&s,&v))coins=v.coins;}

@@ -213,7 +213,7 @@ void worldmap_draw_difficulty_card(SDL_Renderer *r, const WorldMapAssets &assets
         // MapDiceGateSceneLoader.Activate: a la isla 3 pone siempre el nombre de la isla, porque mira si se empezo la 2.
         const char *title = map_entry_is_shop(entry)       ? "PORKRIND'S\nEMPORIUM"
                           : (entry == MAP_ENTRY_DIE_HOUSE_1) ? "INKWELL\nISLE ONE"
-                          : (entry == MAP_ENTRY_DIE_HOUSE_2) ? "INKWELL\nISLE THREE"
+                          : (entry == MAP_ENTRY_DIE_HOUSE_2 || entry == MAP_ENTRY_HELL_EXIT) ? "INKWELL\nISLE THREE"
                           : (entry == MAP_ENTRY_DIE_HOUSE_3 || (entry == MAP_ENTRY_DIE_HOUSE && isle2_started)) ? "INKWELL\nISLE TWO"
                           : (entry == MAP_ENTRY_HELL_GATE) ? "INKWELL\nHELL"
                           : (entry == MAP_ENTRY_MAUSOLEUM_2) ? "MAUSOLEUM II"
@@ -257,22 +257,22 @@ void worldmap_draw_difficulty_card(SDL_Renderer *r, const WorldMapAssets &assets
                top + 372.0f + cap_height(FONT_FELIX_START) * s1 * 0.5f, s1, cream);
 
     static const char *NAMES[3] = {"SIMPLE", "REGULAR", "EXPERT"};
-    const int n = expert_unlocked ? 3 : 2;
+    const int from = map_entry_min_difficulty(entry), last = expert_unlocked ? 3 : 2, n = last - from;
     float s2 = 165.0f / (float)measure_text("REGULAR", FONT_VOGUE_START);
     const float pad = 12.0f, tilde_slot = 54.0f;
     const float room = 640.0f - tilde_slot * (float)(n - 1) - pad * 2.0f * (float)n;
     float words = 0.0f;
-    for (int i = 0; i < n; i++)
+    for (int i = from; i < last; i++)
         words += label_width(NAMES[i], FONT_VOGUE_START, s2);
     if (words > room && tr(NAMES[0]) != NAMES[0])
         s2 *= room / words;
     float total = tilde_slot * (float)(n - 1);
-    for (int i = 0; i < n; i++)
+    for (int i = from; i < last; i++)
         total += label_width(NAMES[i], FONT_VOGUE_START, s2) + pad * 2.0f;
     float x = cx - total * 0.5f;
     const float row_y = top + 413.0f;
     const float cap = cap_height(FONT_VOGUE_START) * s2;
-    for (int i = 0; i < n; i++)
+    for (int i = from; i < last; i++)
     {
         const float w = label_width(NAMES[i], FONT_VOGUE_START, s2);
         const bool sel = (i == difficulty);
@@ -281,7 +281,7 @@ void worldmap_draw_difficulty_card(SDL_Renderer *r, const WorldMapAssets &assets
         const SDL_Color col = sel ? SDL_Color{255, 238, 210, a} : SDL_Color{150, 150, 146, a};
         draw_label(r, assets, NAMES[i], FONT_VOGUE_START, x + pad, row_y + cap * 0.5f, s2, col);
         x += w + pad * 2.0f;
-        if (i + 1 < n)
+        if (i + 1 < last)
         {
             card_blit(r, assets.card_tilde, x + tilde_slot * 0.5f, row_y, 0.8f, a);
             x += tilde_slot;

@@ -806,22 +806,20 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
     }
     else if (state.level_id == LEVEL_FUNHOUSE)
     {
+#ifdef __PSP__
+        draw_funhouse_mugshot(r, assets, pot_x, pot_y, mug_sc, angle); // va en sus hojas: sin leer un archivo suelto al perder
+#else
         static Sprite funhouse_mug = {};
         static bool funhouse_mug_tried = false;
         draw_rg_mugshot(r, "assets/death_card_funhouse.png", DC_RG_FUNHOUSE, funhouse_mug, funhouse_mug_tried, pot_x, pot_y, mug_sc, angle);
+#endif
         q1 = "\"We ain't toyin' around with you,";
         q2 = "now scram!\"";
         break_count = 0;
     }
     else if (state.level_id == LEVEL_HARBOUR)
     {
-#ifdef __PSP__
-        static Sprite harbour_mug = {};
-        static bool harbour_mug_tried = false;
-        draw_rg_mugshot(r, "assets/death_card_harbour.png", DC_RG_HARBOUR, harbour_mug, harbour_mug_tried, pot_x, pot_y, mug_sc, angle);
-#else
         draw_harbour_mugshot(r, assets, pot_x, pot_y, mug_sc, angle);
-#endif
         q1 = "\"The Fish Federation and the Crustacean Nation";
         q2 = "are victorious once again!\"";
         break_count = 0;
