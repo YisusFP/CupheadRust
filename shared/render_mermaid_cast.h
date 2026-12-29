@@ -68,7 +68,7 @@ struct Actors
         case 2: once(AnticipationEnd, x, y, pt, lit); break;
         case 3:
             a.at(YellAttack, x, y, 1, pt, lit);
-            a.at(YellTop, x, y, 1, pt);
+            a.at(YellTop, x, y, 1, pt, lit);
             break;
         case 4: once(YellBack, x, y, pt, lit); break;
         default: once(YellEnd, x, y, pt, lit); break;
@@ -97,12 +97,12 @@ struct Actors
         }
         case 7:
             a.at(pick(SpreadLaunchLoop, HomerLaunchLoop), x, y, 1, pt, lit);
-            a.at(pick(SpreadLoopTop, HomerLoopTop), x, y, 1, pt);
+            a.at(pick(SpreadLoopTop, HomerLoopTop), x, y, 1, pt, lit);
             break;
         default:
             once(pick(SpreadLaunch, HomerLaunch), x, y, pt, lit);
             once(FishBody, x, y, pt, lit);
-            once(pick(SpreadLaunchTop, HomerLaunchTop), x, y, pt);
+            once(pick(SpreadLaunchTop, HomerLaunchTop), x, y, pt, lit);
             break;
         }
     }
@@ -127,7 +127,7 @@ struct Actors
 
     void beam() const
     {
-        if (v.merdusa_act != M_ZAP) return;
+        if (v.merdusa_act != M_ZAP || v.dead) return; // en Simple el K.O. puede llegar a mitad del rayo
         // no la sigue: se queda donde estaba al empezar. En el atlas va a media resolucion.
         const float x = beam_x - 833, y = v.merdusa_y - 30;
         a.at(BeamBottom, x, y, clip_scale[BeamBottom], held(BeamBottom, v.merdusa_t));
@@ -161,17 +161,21 @@ struct Actors
     void parts() const
     {
         if (!v.body_on) return;
-        a.at(Body, v.body_x, v.body_y, 1, v.body_t);
-        arm(LeftArm, -4, -16, 200);
+        a.at(Body, v.body_x, v.body_y + bob(v.body_t), 1, v.body_t);
+        arm(LeftArm, -4, -16, 200, 20);
     }
     void right_arm() const
     {
-        if (v.body_on) arm(RightArm, 3, -8, 250);
+        if (v.body_on) arm(RightArm, 3, -8, 250, 0);
     }
-    void arm(int clip, float dx, float dy, float speed) const
+    // `FlyingMermaidLevelFloater` de los trozos: 10 px una vez por segundo, a 24 cuadros por segundo.
+    static float bob(float t) { return 10 * (1 - std::cos(6.2831853f * std::floor(t * 24) / 24)); }
+    // Los brazos dejan de mecerse al empezar a hundirse; el izquierdo ademas gira (`rotationSpeed`).
+    void arm(int clip, float dx, float dy, float speed, float spin) const
     {
         const float fall = std::max(0.f, v.body_t - PART_WAIT);
-        a.at(clip, v.body_x + 300 * fall + dx, v.body_y + (100 - speed) * fall + dy, 1, v.body_t);
+        a.at(clip, v.body_x + 300 * fall + dx, v.body_y + (100 - speed) * fall + dy + bob(std::min(v.body_t, PART_WAIT)),
+             1, v.body_t, false, spin * fall);
     }
 
     void head() const

@@ -86,7 +86,8 @@ fn resolve_isle(isle: &Isle, px: &mut f32, py: &mut f32, unlocked_gates: u16) {
 /// parejas, a menos de su radio), manda la mas cercana: al soltarlas queda la ultima, como en Unity.
 pub(super) fn passage_order(world: u8, x: f32, y: f32, unlocked_gates: u16) -> Option<i16> {
     let mut best = (None, MAP_PLAYER_RADIUS * MAP_PLAYER_RADIUS);
-    for p in isle(world)?.passages.iter().filter(|p| p.when.holds(p.gate, unlocked_gates)) {
+    let passages = isle(world).map_or(MAP_PASSAGES, |i| i.passages);
+    for p in passages.iter().filter(|p| p.when.holds(p.gate, unlocked_gates)) {
         for w in p.points.windows(2) {
             let ([ax, ay], [bx, by]) = (w[0], w[1]);
             let (dx, dy) = (bx - ax, by - ay);
@@ -99,6 +100,16 @@ pub(super) fn passage_order(world: u8, x: f32, y: f32, unlocked_gates: u16) -> O
         }
     }
     best.0
+}
+
+/// Orden con el que aparece el jugador, sin haber cruzado ningun MapLayerChanger: en la isla 1 se puede volver a la meseta
+/// norte (tutorial de avion) y ahi va por encima de ella.
+pub(super) fn start_order(world: u8, x: f32, y: f32) -> u8 {
+    let above = |w: &[[f32; 2]]| {
+        let ([ax, ay], [bx, by]) = (w[0], w[1]);
+        x >= ax && x < bx && y > ay + (by - ay) * (x - ax) / (bx - ax)
+    };
+    if world == 1 && y < 8.0 && MAP_DECK_EDGE.windows(2).any(above) { MAP_RAISED as u8 } else { 0 }
 }
 
 pub(super) fn resolve_map_collisions(world: u8, px: &mut f32, py: &mut f32, unlocked_gates: u16) {
@@ -118,7 +129,9 @@ pub(super) fn resolve_map_collisions(world: u8, px: &mut f32, py: &mut f32, unlo
             }
         }
         for cir in MAP_CIRCLES {
-            push_circle_from_circle(px, py, r, cir[0], cir[1], cir[2]);
+            let chip = (cir[0], cir[1]) == MAP_CHIP && unlocked_gates & MAP_STORY_CHIP != 0;
+            let (x, y) = if chip { MAP_CHIP_AFTER } else { (cir[0], cir[1]) };
+            push_circle_from_circle(px, py, r, x, y, cir[2]);
         }
         for bx in MAP_BOXES {
             push_circle_from_box(px, py, r, bx[0], bx[1], bx[2], bx[3]);

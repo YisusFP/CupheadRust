@@ -18,6 +18,9 @@ pub const P_SPHINX: u8 = 17;
 pub const P_HALF: u8 = 18;
 pub const P_MUMMY: u8 = 19;
 pub const P_RING: u8 = 20;
+/// Esfinge que aun no se parte. Finito y chico: el dibujo pasa `angle` a grados y con `f32::MAX` se desbordaba (en
+/// PSP, una excepcion de la FPU).
+pub const SPHINX_WHOLE: f32 = 1000.0;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -256,7 +259,7 @@ impl DjimmiView {
         }
         for s in g.sphinxes.active().iter().filter(|s| s.on) {
             // `angle` lleva aqui lo que falta para partirse (solo cuando ya llego)
-            let left = if s.stage == 2 { s.split_at - s.age } else { f32::MAX };
+            let left = if s.stage == 2 { s.split_at - s.age } else { SPHINX_WHOLE };
             self.push(DjimmiPiece { look: s.stage, angle: left, ..still(P_SPHINX, s.x, s.y, s.age) });
         }
         for h in g.halves.active().iter().filter(|h| h.on) {

@@ -1,5 +1,6 @@
 // Dr. Kahl's Robot (`scene_level_robot`). Aqui solo se decide el orden, el mismo de Unity: capas Background,
 // Default, Enemies, Player, Projectiles, Effects y Foreground.
+#include <algorithm>
 #include "render_plane.h"
 #include "render_robot_foes.h"
 #include "render_robot_scenery.h"
@@ -36,7 +37,7 @@ float smooth(RobotView &v, const GameState &s)
     const auto mix = [k](float &value, float old) {
         if (std::abs(value - old) < 40) value = render_lerp_pos(old, value, k);
     };
-    mix(v.root_x, was.root_x), mix(v.head_x, was.head_x), mix(v.head_y, was.head_y);
+    mix(v.cam_y, was.cam_y), mix(v.root_x, was.root_x), mix(v.head_x, was.head_x), mix(v.head_y, was.head_y);
     mix(v.heli_x, was.heli_x), mix(v.heli_y, was.heli_y), mix(v.arms_x, was.arms_x), mix(v.arms_y, was.arms_y);
     mix(v.plane.x, was.plane.x), mix(v.plane.y, was.plane.y);
     for (size_t i = 0; i < PLANE_MAX_SHOTS; ++i)
@@ -73,6 +74,11 @@ void draw_robot_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
     RobotView &v = drawn;
     if (!robot_view(&s, &v)) return;
     const float now = smooth(v, s);
+    // La camara sube y baja un poco con el avion (`CupheadLevelCamera`, modo `Relative`).
+    g_cam_y = v.cam_y + s.shake_y;
+#ifdef __PSP__
+    g_cam_y = std::max(-24.f, std::min(24.f, g_cam_y)); // las hojas de PSP acaban ahi (TOP en pack_robot.py)
+#endif
     isle2::Art actors{r, assets.isle2, art::clips, art::frames, now};
     actors.hit_tint = true;
     actors.tint = {154, 244, 255, 160}; // `HitFlash.damageColor` de este nivel

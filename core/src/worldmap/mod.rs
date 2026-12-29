@@ -10,7 +10,7 @@ use crate::rng::next_rand;
 use world1_colliders::*;
 
 mod collide;
-use self::collide::{passage_order, resolve_map_collisions};
+use self::collide::{passage_order, resolve_map_collisions, start_order};
 mod update;
 pub use self::update::{map_init, map_init_world, map_update, map_update_gated};
 
@@ -84,6 +84,12 @@ pub const MAP_NPC_LUDWIG: u8 = 15; // Phonograph / Ludwig (Isla 3)
 pub const MAP_NPC_PROFESSIONAL: u8 = 16; // Forkington / Professional (Isla 3)
 pub const MAP_NPC_PACIFIST: u8 = 17; // Turtle / Pacifist (Isla 3)
 pub const MAP_HIDDEN_COIN_POS: (f32, f32) = (10.54, 1.44);
+
+// Lo que la historia movio en el mapa. Va en los bits altos de `unlocked_gates`, donde no hay compuertas.
+pub const MAP_STORY_CHIP: u16 = 1 << 14; // MapNPCAxeman: vencida la isla 1, Chip se corre a positionAfterWorld1
+pub const MAP_STORY_QUARTET: u16 = 1 << 15; // MapNPCLostBarbershop: el cuarto barbero ya volvio con los suyos
+const MAP_CHIP: (f32, f32) = (10.60, 0.77);
+const MAP_CHIP_AFTER: (f32, f32) = (10.96, 0.52);
 
 pub const MAP_GATE_VEGGIES: u16 = 1 << 0; // Stairs 3
 pub const MAP_GATE_SLIME: u16 = 1 << 1; // Stairs 1
@@ -339,6 +345,7 @@ pub unsafe extern "C" fn map_place_player(state: *mut MapState, x: f32, y: f32) 
     state.x = x.clamp(left, right);
     state.y = y.clamp(bottom, top);
     resolve_map_collisions(world, &mut state.x, &mut state.y, ALL_GATES);
+    state.over = start_order(world, state.x, state.y);
     (state.cam_x, state.cam_y) = clamp_cam(world, state.x, state.y);
 }
 
@@ -359,26 +366,27 @@ fn rand_range(rng: &mut u32, min: f32, max: f32) -> f32 {
     min + (max - min) * u
 }
 
-/// NPC cercano al jugador (MAP_NPC_*), en las islas 1, 2 y 3 (scene_map_world_*.unity).
+/// NPC cercano al jugador (MAP_NPC_*), en las islas 1, 2 y 3 (scene_map_world_*.unity): posicion del objeto +
+/// interactionPoint e interactionDistance de su MapDialogueInteraction. `unlocked_gates` trae los bits MAP_STORY_*.
 ///
 /// # Safety
 /// A non-null pointer must point to an initialized map state.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn map_npc_at(state: *const MapState) -> u8 {
+pub unsafe extern "C" fn map_npc_at(state: *const MapState, unlocked_gates: u16) -> u8 {
     let Some(s) = (unsafe { state.as_ref() }) else { return MAP_NPC_NONE };
     const NPCS_W1: &[(u8, f32, f32, f32)] = &[
         (MAP_NPC_APPLE, -4.27, 0.94, 1.0),
         (MAP_NPC_MONEYMAN, 1.67, -4.47, 1.0),
         (MAP_NPC_CANTEEN, 4.66, 8.02, 1.0),
-        (MAP_NPC_AXEMAN, 10.60, 0.77, 1.0),
+        (MAP_NPC_AXEMAN, MAP_CHIP.0, MAP_CHIP.1, 1.0),
         (MAP_NPC_FISHGIRL, 6.99, -7.89, 1.0),
     ];
     const NPCS_W2: &[(u8, f32, f32, f32)] = &[
-        (MAP_NPC_CIRCUSGIRL, -9.422, 1.116, 0.85),
-        (MAP_NPC_QUARTET, -2.720, -6.331, 1.27),
-        (MAP_NPC_LOSTBARBER, -14.653, 0.266, 1.65),
+        (MAP_NPC_CIRCUSGIRL, -9.422, 0.986, 0.8),
+        (MAP_NPC_QUARTET, -1.690, -6.411, 1.27),
+        (MAP_NPC_LOSTBARBER, -14.453, 0.346, 0.56),
         (MAP_NPC_SCHOLAR, -0.656, 6.061, 1.0),
-        (MAP_NPC_QUADRATUS, 9.200, -8.630, 2.62),
+        (MAP_NPC_QUADRATUS, 9.200, -8.040, 2.62),
         (MAP_NPC_JUGGLER, 7.985, 2.255, 1.0),
         (MAP_NPC_CANTEEN_2, -8.047, -2.448, 1.0),
     ];
@@ -395,7 +403,12 @@ pub unsafe extern "C" fn map_npc_at(state: *const MapState) -> u8 {
         _ => NPCS_W1,
     };
     let mut best = (MAP_NPC_NONE, f32::MAX);
-    for &(id, px, py, d) in npcs {
+    for &(id, mut px, mut py, d) in npcs {
+        match id {
+            MAP_NPC_LOSTBARBER if unlocked_gates & MAP_STORY_QUARTET != 0 => continue,
+            MAP_NPC_AXEMAN if unlocked_gates & MAP_STORY_CHIP != 0 => (px, py) = MAP_CHIP_AFTER,
+            _ => {}
+        }
         let dx = s.x - px;
         let dy = s.y - py;
         let d2 = dx * dx + dy * dy;
@@ -404,6 +417,27 @@ pub unsafe extern "C" fn map_npc_at(state: *const MapState) -> u8 {
         }
     }
     best.0
+}
+
+/// MapSecretAchievementUnlocker: verdadero si el jugador toca la linea de un pasadizo secreto. Vale el de cualquier isla
+/// (el logro FoundSecretPassage que mira MapNPCCircusgirl).
+///
+/// # Safety
+/// A non-null pointer must point to an initialized map state.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn map_in_secret_passage(state: *const MapState) -> bool {
+    let Some(s) = (unsafe { state.as_ref() }) else { return false };
+    let lines: &[[[f32; 2]; 2]] = match s.world {
+        2 => &[[[6.869, 5.870], [6.854, 7.646]], [[-10.191, 4.398], [-10.206, 6.174]]],
+        3 => &[[[-9.456, 5.848], [-9.455, 4.277]]],
+        _ => &[[[5.028, 6.190], [5.027, 6.474]]],
+    };
+    lines.iter().any(|&[[ax, ay], [bx, by]]| {
+        let (dx, dy) = (bx - ax, by - ay);
+        let t = (((s.x - ax) * dx + (s.y - ay) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
+        let (vx, vy) = (s.x - ax - t * dx, s.y - ay - t * dy);
+        vx * vx + vy * vy <= MAP_PLAYER_RADIUS * MAP_PLAYER_RADIUS
+    })
 }
 
 /// Verdadero si el jugador pisa la moneda escondida de su isla: (10.54, 1.44) en la 1 y MapCoin de la escena en las otras.

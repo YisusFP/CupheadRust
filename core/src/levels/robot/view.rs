@@ -96,16 +96,18 @@ pub struct RobotView {
     pub laser_deg: f32,
     pub arms_x: f32,
     pub arms_y: f32,
-    /// Cabeza voladora (fase 2) o Dr. Kahl (fase 3).
+    /// Cabeza voladora (la pequena de la caida o la de la fase 2) o Dr. Kahl (fase 3).
     pub heli_x: f32,
     pub heli_y: f32,
     pub heli_dir: f32,
+    /// Altura de la camara, sin temblor.
+    pub cam_y: f32,
     pub plane: PlaneView,
     pub pieces: [RobotPiece; MAX_PIECES],
 }
 
 const _: () = assert!(core::mem::size_of::<RobotPiece>() == 20);
-const _: () = assert!(core::mem::size_of::<RobotView>() == 120 + core::mem::size_of::<PlaneView>() + 20 * MAX_PIECES);
+const _: () = assert!(core::mem::size_of::<RobotView>() == 124 + core::mem::size_of::<PlaneView>() + 20 * MAX_PIECES);
 
 impl RobotView {
     fn push(&mut self, kind: u8, pink: bool, variant: u8, extra: u8, (x, y): (f32, f32), deg: f32, age: u32) {
@@ -134,8 +136,8 @@ pub(super) fn build(state: &GameState) -> RobotView {
         hatch_alive: (gi.hatch_hp > 0.0) as u8,
         heart_out: gi.heart_out() as u8,
         arms: g.arms.kind * (g.arms.step > 0) as u8,
-        laser_warn: gi.laser_warn as u8,
-        laser_on: gi.laser_on as u8,
+        laser_warn: gi.head.laser_warn as u8,
+        laser_on: gi.head.laser_on as u8,
         heli_on: (g.stage == HELI && g.heli.on()) as u8,
         inventor_step: g.inv.step,
         gem_color: g.inv.color,
@@ -147,9 +149,9 @@ pub(super) fn build(state: &GameState) -> RobotView {
         t: g.t,
         frame: g.frame,
         dead_t: g.dead_t,
-        laser_t: gi.laser_age(p),
-        cannon_t: since(gi.cannon_at > 0, gi.cannon_at),
-        head_dead_t: since(!gi.antenna_on(g.frame), gi.head_off_at()),
+        laser_t: gi.head.laser_age(p),
+        cannon_t: since(gi.head.cannon_at > 0, gi.head.cannon_at),
+        head_dead_t: since(!gi.antenna_on(g.frame), gi.head.off_at),
         chest_dead_t: since(gi.chest_hp <= 0.0, gi.chest_dead_at),
         hatch_dead_t: since(gi.hatch_hp <= 0.0, gi.hatch_dead_at),
         hatch_open_t: since(gi.hatch_opened_at > 0, gi.hatch_opened_at),
@@ -164,12 +166,13 @@ pub(super) fn build(state: &GameState) -> RobotView {
         head_y,
         heart_x,
         heart_y,
-        laser_deg: gi.laser_deg,
+        laser_deg: gi.head.laser_deg,
         arms_x: g.arms.x,
         arms_y: g.arms.y,
         heli_x: if inventor { g.inv.x } else { g.heli.x },
         heli_y: if inventor { g.inv.y } else { g.heli.y },
         heli_dir: g.heli.dir,
+        cam_y: g.cam_y,
         plane: PlaneView::of(&g.rig, plane_waits),
         pieces: [RobotPiece::default(); MAX_PIECES],
     };
@@ -183,7 +186,7 @@ pub(super) fn build(state: &GameState) -> RobotView {
     }
     for b in g.bombs.iter().filter(|b| b.age != 0) {
         let (kind, age) = if b.blast > 0 { (PIECE_BLAST, b.blast_age()) } else { (PIECE_BOMB, b.age) };
-        v.push(kind, false, 0, 0, (b.x, b.y), b.deg, age as u32);
+        v.push(kind, false, 0, 0, (b.x, b.y), angle_of(b.vx, b.vy), age as u32);
     }
     for b in g.bots.iter() {
         if let Some(pos) = b.pos() {

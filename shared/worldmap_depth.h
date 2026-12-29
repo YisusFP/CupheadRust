@@ -24,18 +24,14 @@ static const MapDepthRegion MAP_BRIDGE_DEPTH[] = {
     {{1406,  990, 125,  57}, 1043, 1043}, // West bridge, far left
     {{1678,  990, 108,  60}, 1046, 1046}, // West bridge, far right
     {{1405, 1106, 383,  65}, 1165, 1165}, // West bridge, near rail
-    {{2516,  330, 357, 183},    0,    0}, // North plateau lip (above the secret arch; raised when inside arch)
 };
 
 // The base tiles already contain this terrain. The top patch also contains baked
 // copies of the two sprites rendered separately on the north plateau (they end near
 // y=330). Only that upper part is skipped; the plateau edge and the arch below it
 // stay in the foreground so the player walks behind them (secret under the bridge).
+// On top of the plateau MapState::over raises the player above all of it (MapLayerChanger).
 static const SDL_Rect MAP_NORTH_PLATEAU_PATCH = {2516, 168, 357, 162};
-
-// Lower part of the plateau patch: the grass lip over the "secret" arch. It is sorted by
-// depth so the player walks over the plateau top but behind the lip when he is in the arch.
-static const SDL_Rect MAP_NORTH_PLATEAU_LIP = {2516, 330, 357, 183};
 
 static SDL_Rect map_tile_rect(int tile)
 {

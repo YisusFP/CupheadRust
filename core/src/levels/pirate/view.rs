@@ -43,7 +43,8 @@ pub struct PirateView {
     /// Cuanto ha subido el pirata al salir volando.
     pub pirate_lift: f32,
     pub pirate_present: u32,
-    /// `P_*`: 0 quieto, 1 risa, 2 saca pistola, 3 apunta, 4 dispara, 5 guarda, 6 silba.
+    /// `P_*`: 0 quieto, 1 risa, 2 saca pistola, 3 apunta, 4 dispara, 5 guarda, 6 silba; 7 cierra el ojo, 8 levanta el
+    /// parche y 9 las dos cosas.
     pub pirate_clip: u32,
     pub pirate_clip_t: u32,
     /// `BOAT_*` (0 = sin transformar) y cuadros en la etapa.
@@ -86,7 +87,8 @@ pub struct PirateView {
     pub shark_hurry: u32,
     /// `transform.position.x` del tiburon (la raiz de la que cuelgan aleta, cuerpo y salpicadura).
     pub shark_root: f32,
-    /// Que viene despues de la pistola, o ya esta aqui: 1 pulpo, 2 tiburon, 3 perros, 4 el barco, 0 nada.
+    /// Que viene despues de la pistola, o ya esta aqui: 1 pulpo, 2 tiburon, 3 perros, 4 el barco, 0 nada. En las
+    /// tarjetas, 5 mientras falta la risa.
     pub coming: u32,
     pub dogs: [PirateDog; N_DOGS],
     pub bullets: [PirateShot; N_BULLETS],
@@ -151,6 +153,7 @@ impl PirateView {
             shark_hurry: u32::from(g.shark.hurrying()),
             shark_root: g.shark.root,
             coming: match g.dir.coming(props) {
+                _ if g.lead > gunner::LAUGH_LEAD => 5,
                 b'Q' => 1,
                 b'H' => 2,
                 b'D' => 3,

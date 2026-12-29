@@ -30,7 +30,7 @@ const HEAD_X: f32 = 500.0;
 const BACK_TIME: f32 = 2.0;
 /// Puntos del coral (`PointA..D`) y ancho del tramo que se repite (`BoxCollider2D` de `ScrollingCoral`).
 const POINTS: [(f32, f32); 4] = [(841.2, 138.0), (1510.2, -14.3), (2065.2, 76.0), (2666.2, -41.0)];
-const PERIOD: f32 = 2850.6;
+pub(super) const PERIOD: f32 = 2850.6;
 /// `SnakeRoot` y `EyewaveRoot` respecto de la cabeza.
 const SNAKE_ROOT: (f32, f32) = (-286.0, 16.0);
 const EYE_ROOT: (f32, f32) = (-145.0, -88.0);
@@ -90,7 +90,12 @@ impl MermaidState {
     /// Caja del cuerpo que cae, mientras siga en pantalla.
     pub(super) fn body_box(&self) -> Option<(f32, f32, f32, f32)> {
         let h = &self.head;
-        (h.act != OFF && h.body_t < PART_WAIT + 5.0).then_some((h.body_x + 20.0, h.body_y - 20.0, 75.0, 200.0))
+        (!self.life.dead && h.act != OFF && h.body_t < PART_WAIT + 5.0).then_some((
+            h.body_x + 20.0,
+            h.body_y - 20.0,
+            75.0,
+            200.0,
+        ))
     }
 
     pub(super) fn step_head(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {

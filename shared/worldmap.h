@@ -284,7 +284,26 @@ inline bool map_entry_has_difficulty(uint8_t e)
            || e == MAP_ENTRY_FLOWER || (e >= MAP_ENTRY_BARONESS && e <= MAP_ENTRY_WALLY)
            || (e >= MAP_ENTRY_BEE && e <= MAP_ENTRY_TRAIN);
 }
-void worldmap_draw_entry_prompt(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets);
+// MapNPCBarbershopSong.sing_cr: mientras cantan nadie se mueve. Acaba con la cancion o, pasado medio segundo, con
+// cualquier boton.
+struct BarbershopSong
+{
+    bool on;
+    float t;
+};
+
+// Verdadero en el cuadro en que callan: toca volver a la musica del mapa.
+inline bool barbershop_song_step(BarbershopSong &song, bool any_button, float dt)
+{
+    constexpr float LENGTH = 69.1f; // bgm_barbershop.wav
+    song.t += dt;
+    if (song.t < LENGTH && !(any_button && song.t > 0.5f))
+        return false;
+    song = {};
+    return true;
+}
+
+void worldmap_draw_entry_prompt(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets, uint16_t gates);
 void worldmap_draw_coin_hud(SDL_Renderer *r, const WorldMapAssets &assets, uint16_t coins, uint8_t contracts, float t);
 void worldmap_draw_dialogue(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets,
                             uint8_t npc_id, const char *speaker, const char *body, float anim_t,

@@ -15,6 +15,7 @@
 #include "jpeg_loop.h"
 #include "sally_atlas.h"
 #include "sally_bg_atlas.h"
+#include "shmup_tut_atlas.h"
 #include "mouse_atlas.h"
 #include "mouse_bg_atlas.h"
 #include "qoi_streamer.h"
@@ -72,6 +73,18 @@ void blimp_assets_initial(SDL_Renderer *r, Assets &as)
     // 0 = common, 1 = lady (constelaciones y luna llegan por streaming segun HP)
     qoi_load_group_sync(g_ps, r, g_blimp, 0);
     qoi_load_group_sync(g_ps, r, g_blimp, 1);
+}
+
+// El plano del tutorial de avion se ve de uno en uno, tambien mientras se desenrolla.
+void shmup_tutorial_paper_step(SDL_Renderer *r, Assets &as, const GameState &state)
+{
+    static bool missing = false;
+    ShmupTutView v;
+    if (missing || !shmup_tutorial_view(&state, &v))
+        return;
+    if (!as.isle2_loop.tex)
+        missing = !jpeg_loop_open(r, "assets/shmup_tut_paper.jpgs", STUT_PAPER[v.paper], as.isle2_loop);
+    jpeg_loop_step(r, STUT_PAPER[v.paper], STUT_PAPER[v.paper_next], as.isle2_loop);
 }
 
 void blimp_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)

@@ -35,10 +35,11 @@ pub const HEART_SPRING: [(f32, f32); 60] = [
     (-104.5, -107.4), (-106.7, -109.4), (-109.1, -111.5), (-112.3, -114.5), (-116.4, -118.5),
 ];
 
-/// Recorrido en serpentina del Shotbot (centro de su caja) cada 4 cuadros desde que nace.
-/// Misma traza, segundo Shotbot (cuadro 270), sin las pausas de hitstop.
+/// Recorrido en serpentina del Shotbot (centro de su caja) cada 4 cuadros desde que nace, dentro del robot.
+/// Misma traza: salida del tercero (cuadros 330 a 341) y, desde ahi, el segundo (cuadro 270), sin las pausas de hitstop.
 #[rustfmt::skip]
-pub const SHOTBOT_PATH: [(i16, i16); 149] = [
+pub const SHOTBOT_PATH: [(i16, i16); 152] = [
+    (335,-241), (309,-241), (284,-241),
     (259,-241), (233,-241), (212,-262), (203,-280), (181,-280), (155,-280), (130,-280), (105,-280),
     (79,-280), (54,-280), (29,-280), (4,-280), (-22,-280), (-47,-280), (-73,-280), (-98,-280),
     (-123,-280), (-148,-280), (-174,-280), (-199,-280), (-224,-280), (-250,-280), (-275,-280), (-300,-280),
@@ -58,4 +59,19 @@ pub const SHOTBOT_PATH: [(i16, i16); 149] = [
     (-72,401), (-98,401), (-123,401), (-148,401), (-174,401), (-199,401), (-225,401), (-250,401),
     (-275,401), (-301,401), (-326,401), (-351,401), (-377,401), (-402,401), (-427,401), (-453,401),
     (-478,401), (-501,407), (-518,422), (-527,444), (-527,467),
+];
+
+/// `Body/Head` con la antena puesta: centro relativo a la raiz y media altura, cada 6 cuadros del paso.
+/// Trazas 232817 y 233027 (`_av.jsonl`), cuadros 60 a 114.
+#[rustfmt::skip]
+pub const HEAD_BODY: [(f32, f32, f32); 10] = [
+    (34.4, 161.8, 162.6), (22.7, 161.6, 166.7), (11.3, 161.4, 170.7), (8.6, 164.6, 174.4), (23.3, 174.2, 174.4),
+    (33.5, 180.3, 174.4), (33.5, 180.3, 174.4), (33.5, 180.3, 174.4), (33.5, 180.3, 174.4), (33.5, 180.3, 174.4),
+];
+
+/// Radio de la explosion de la bomba en cada cuadro (`bomb_bot_explode`; cuadros 1321 a 1356 de la 232817).
+#[rustfmt::skip]
+pub const BLAST_R: [u8; 36] = [
+    42, 53, 66, 89, 127, 152, 150, 134, 134, 154, 166, 147, 119, 115, 138, 159, 160, 160,
+    160, 160, 160, 160, 160, 160, 160, 160, 160, 160, 160, 160, 160, 73, 73, 46, 46, 46,
 ];

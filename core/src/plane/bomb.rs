@@ -18,6 +18,13 @@ pub const BOMB_BOX: (f32, f32) = (22.075, 11.95);
 pub const BOOM_RADIUS: f32 = 60.0;
 pub const BOOM_COLLIDER_TIME: f32 = 0.416_666_66;
 pub const BOOM_LIFE: f32 = 0.541_666_7;
+/// Radio real en cada cuadro desde que estalla: el clip lo agranda. Medido en `trace_robot_20261221_{232745,232817}_av`
+/// (72.4 al 2, 96.7 al 5, 117.6 al 11 y 130 desde el 22); los cuadros que faltaban, interpolados.
+#[rustfmt::skip]
+const BOOM_GROWN: [u8; 26] = [
+    60, 64, 72, 82, 90, 97, 102, 106, 109, 112, 115, 118, 120, 122, 124, 125, 127, 128, 129, 129, 130, 130, 130, 130,
+    130, 130,
+];
 
 // WeaponProperties.PlaneWeaponBomb.Ex
 pub const BEX_DAMAGE: f32 = 6.0;
@@ -80,6 +87,11 @@ pub struct Boom {
 impl Boom {
     pub fn collider_on(&self) -> bool {
         self.active && self.t < BOOM_COLLIDER_TIME
+    }
+
+    /// Radio con el crecimiento del clip. El primer contacto se mira un cuadro despues de estallar.
+    pub fn grown_radius(&self) -> f32 {
+        BOOM_GROWN[((self.t * 60.0 + 1.5) as usize).min(BOOM_GROWN.len() - 1)] as f32
     }
 
     pub fn step(&mut self, dt: f32) {

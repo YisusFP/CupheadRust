@@ -20,6 +20,7 @@ Ningún parche de lanzamiento (rendimiento, idioma, opciones Dev/Casual) puede v
 - Sistema formal de versiones (`VERSION`, `CHANGELOG.md`, `shared/version.h`, `tools/release_check.py`, `tools/release_cut.py`, `tools/deploy_psp.py`) con sello visible en XMB (`PARAM.SFO`), `00_LOGS/arranque.log`, créditos del port y ventana de PC.
 - Mapas de **Inkwell Isle Two** e **Inkwell Isle Three**, Die House 2 y guardado v12 con migración automática desde v1..v11.
 - 12 NPCs de Islas 2 y 3 con recompensas, música de piano (4 pistas: Casa e Islas 1–3) y bloqueo global de filtros visuales (`Two-Strip` / `B&W`).
+- NPCs revisados contra el original: zonas para hablar, condiciones, canción del cuarteto y pista de Quadratus. **Las mini-bombas ya no las da Canteen en la isla 1, sino en la isla 2**; las partidas que ya las tenían las conservan.
 - Jefes y Run & Gun integrados en `main`: **Sally Stageplay** (PC + PSP), **Phantom Express** (PC + PSP), **Funfair Fever** (PC + PSP), **Rugged Ridge** (PC + PSP), **Funhouse Frazzle** (PC) y **Perilous Piers** (PC).
 - Auditorías y arreglos de fidelidad en Isla 1 y audio de Islas 2 y 3.
 - **Dieta de RAM PSP-1000 (`1c3a49f`):** `opt-level="s"` en Rust, `-Os` en escenas/dibujadores, deduplicación `CH_RODATA` de tablas de atlas y eliminación de copias `GameState` en `.bss`, recuperando **> 2,050 KB libres** en Casual (`EBOOT < 4 MB`) y **> 1,900 KB** en Dev (restaurando `film_splash`, `film_book`, `djimmi_dunes.bin` + Súper del Genio y `cache_expand()`).

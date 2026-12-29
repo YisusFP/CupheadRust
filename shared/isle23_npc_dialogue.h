@@ -184,3 +184,4 @@ static const char *const PACIFIST_W3_DONE[3] = {
 
 static const char *const QUADRATUS_W2_LINE1 = "Through all your battles, and all my rhymes...";
 static const char *const QUADRATUS_W2_LINE2_FMT = "...you have failed and perished %u times.";
+static const char *const QUADRATUS_W2_HINT = "I sense a need for help in thee...\njust spin in place and count to three!";

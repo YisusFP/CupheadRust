@@ -23,6 +23,14 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         crate::levels::mermaid::step_plane(state, input, dt);
         return;
     }
+    if ISLAS_2_3 && state.level_id == LEVEL_DICE_HORSE {
+        crate::levels::dice_palace::horse::step_plane(state, input, dt);
+        return;
+    }
+    if ISLAS_2_3 && state.level_id == LEVEL_DICE_MEMORY {
+        crate::levels::dice_palace::memory::step_plane(state, input, dt);
+        return;
+    }
     if crate::levels::custom::flying(state) {
         crate::levels::custom::step_plane(state, input, dt);
         return;
@@ -250,6 +258,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         && input.move_y < 0
         && state.level_id == LEVEL_SALLY
         && crate::levels::sally::can_drop_through(state);
+    let drop_palace = state.grounded && input.move_y < 0 && crate::levels::dice_palace::can_drop_through(state);
     // jumpManager sigue en Ready tras caer de una plataforma sin saltar mientras timeInAir <= 0.0834
     // (jump_timer < 0 lo marca; Steam frogs 232809: deja la tapa del tigre en 4289 y salta en 4290).
     let coyote = !state.grounded && !state.jump_holding && state.jump_timer < 0.0;
@@ -315,6 +324,12 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         state.jump_timer = 0.0;
         state.parry_ready = true;
         crate::levels::sally::drop_through(state);
+    } else if drop_palace && jump_trigger {
+        clear_buffer(state);
+        state.jump_holding = false;
+        state.jump_timer = 0.0;
+        state.parry_ready = true;
+        crate::levels::dice_palace::drop_through(state);
     } else if (state.grounded || coyote) && jump_trigger {
         clear_buffer(state);
         state.sfx_flags |= SFX_JUMP; // sonido de salto

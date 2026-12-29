@@ -17,7 +17,8 @@ pub enum FxKind {
 impl FxKind {
     fn secs(self) -> f32 {
         match self {
-            FxKind::HeadPop => 1.0,
+            // pillar_explode: `OnEffectComplete` llega con el cuadro 22 de 23; un poco mas y el clip volvia a empezar
+            FxKind::HeadPop => 22.0 * F,
             FxKind::MummyPop => 0.9,
             FxKind::StreamTail => 14.0 * F,
         }

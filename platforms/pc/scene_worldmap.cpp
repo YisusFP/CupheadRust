@@ -6,7 +6,21 @@
 #include <cstring>
 
 static char s_npc_dyn_buf[256] = {};
-static const char *s_npc_dyn_ptrs[2] = {};
+static const char *s_npc_dyn_ptrs[3] = {};
+
+// Un aviso o la cancion se cierran con cualquier boton. Vacia lo que se haya pulsado.
+static bool take_any_button(App &app)
+{
+    const bool any = app.tracker.menu.confirm || app.tracker.menu.back || app.tracker.pending_confirm
+                  || app.tracker.pending_jump || app.tracker.pending_dash || app.tracker.pending_ex;
+    app.tracker.menu = {};
+    app.tracker.pending_confirm = false;
+    app.tracker.pending_jump = false;
+    app.tracker.pending_dash = false;
+    app.tracker.pending_ex = false;
+    app.tracker.pending_weapon_switch = false;
+    return any;
+}
 
 // Mapa de la isla actual: movimiento, tarjetas de entrada, equipo, dialogos y contratos.
 LoopStep step_worldmap(App &app)
@@ -32,7 +46,7 @@ LoopStep step_worldmap(App &app)
                 app.pending_map_notif = 0;
             }
         }
-        const bool obs_animating = (app.map_obs_anim.active_gate >= 0) || app.map_contract.active;
+        const bool obs_animating = (app.map_obs_anim.active_gate >= 0) || app.map_contract.active || app.map_song.on;
         const bool can_move = (app.trans.phase == SceneTrans::NONE) && !obs_animating;
         const MapInput minp = can_move ? MapInput{app.frame.map_move_x, app.frame.map_move_y} : MapInput{};
         // MapEquipUI: se abre si el mapa esta libre (CanPause: sin tarjeta, dialogo ni transicion)
@@ -50,14 +64,7 @@ LoopStep step_worldmap(App &app)
             app.prev_equip = app.equip;
             if (app.map_contract.active)
             {
-                const bool c_confirm = app.tracker.menu.confirm || app.tracker.menu.back || app.tracker.pending_confirm
-                                    || app.tracker.pending_jump || app.tracker.pending_dash || app.tracker.pending_ex;
-                app.tracker.menu = {};
-                app.tracker.pending_confirm = false;
-                app.tracker.pending_jump = false;
-                app.tracker.pending_dash = false;
-                app.tracker.pending_ex = false;
-                app.tracker.pending_weapon_switch = false;
+                const bool c_confirm = take_any_button(app);
                 app.map_state.world_time += (float)app.FIXED_DT;
                 if (app.map_state.world_time >= 3600.0f)
                     app.map_state.world_time -= 3600.0f;
@@ -78,6 +85,16 @@ LoopStep step_worldmap(App &app)
                 if (app.map_state.world_time >= 3600.0f)
                     app.map_state.world_time -= 3600.0f;
                 worldmap_step_unlock_anim(app.map_obs_anim, app.map_state, app.audio, app.map_assets, (float)app.FIXED_DT, sfx_scale(app));
+                app.accumulator -= app.FIXED_DT;
+                app.did_step = true;
+                continue;
+            }
+            if (app.map_song.on)
+            {
+                const MapInput still = {};
+                map_update_gated(&app.map_state, &still, (float)app.FIXED_DT, profile_unlocked_gates(current_progress(app)));
+                if (barbershop_song_step(app.map_song, take_any_button(app), (float)app.FIXED_DT))
+                    play_map_music(app);
                 app.accumulator -= app.FIXED_DT;
                 app.did_step = true;
                 continue;
@@ -118,12 +135,8 @@ LoopStep step_worldmap(App &app)
             map_update_gated(&app.map_state, (app.map_card || app.map_dlg_open) ? &no_move : &minp, (float)app.FIXED_DT,
                              profile_unlocked_gates(current_progress(app)));
             worldmap_play_step_sfx(app.audio, app.map_assets, app.map_state);
-            if (can_move && app.active_save >= 0 && app.active_save < 3 && app.map_state.world == 2 && app.map_state.hidden
-                && !(app.profile_progress.slots[app.active_save].npc_flags & NPC_FLAG_W2_SHORTCUT))
-            {
-                app.profile_progress.slots[app.active_save].npc_flags |= NPC_FLAG_W2_SHORTCUT;
+            if (can_move && app.active_save >= 0 && app.active_save < 3 && isle_npc_walk(app.map_state, app.profile_progress.slots[app.active_save]))
                 autosave_progress(app);
-            }
             if (can_move && app.active_save >= 0 && app.active_save < 3 && !profile_map_coin_taken(app.profile_progress.slots[app.active_save]) && map_at_hidden_coin(&app.map_state))
             {
                 SlotProgress &sp = app.profile_progress.slots[app.active_save];
@@ -153,17 +166,7 @@ LoopStep step_worldmap(App &app)
                     }
                     else
                     {
-                        if (app.map_dlg_npc == MAP_NPC_APPLE && app.active_save >= 0 && app.active_save < 3
-                            && (app.profile_progress.slots[app.active_save].map_flags & MAP_FLAG_MAC_COIN) == 0)
-                        {
-                            SlotProgress &sp = app.profile_progress.slots[app.active_save];
-                            sp.map_flags |= MAP_FLAG_MAC_COIN;
-                            sp.coins = static_cast<uint16_t>(sp.coins + 3);
-                            app.menu_state.slots[app.active_save].percent = compute_completion_percent(sp);
-                            autosave_progress(app);
-                            worldmap_notif_start(app.map_contract, MAP_NOTIF_THREE_COINS);
-                        }
-                        else if (app.map_dlg_npc >= MAP_NPC_CIRCUSGIRL && app.active_save >= 0 && app.active_save < 3)
+                        if (app.active_save >= 0 && app.active_save < 3)
                         {
                             SlotProgress &sp = app.profile_progress.slots[app.active_save];
                             const IsleNpcOutcome o = isle_npc_finish(app.map_dlg_npc, sp);
@@ -173,10 +176,13 @@ LoopStep step_worldmap(App &app)
                                 profile_sync_filters(app.menu_state, app.profile_progress);
                                 autosave_progress(app);
                             }
-                            if (o.play_barbershop)
+                            if (o.sing)
+                            {
+                                app.map_song.on = true;
                                 music_open_stream(&app.audio, "assets/audio/bgm_barbershop.wav", 0.22f);
+                            }
                             else if (o.music_changed)
-                                music_open_stream(&app.audio, profile_piano_enabled(sp) ? "assets/audio/bgm_world3_piano.wav" : "assets/audio/bgm_world3.wav", 0.18f);
+                                play_map_music(app);
                             if (o.notif != 0)
                                 worldmap_notif_start(app.map_contract, o.notif);
                         }
@@ -189,7 +195,7 @@ LoopStep step_worldmap(App &app)
                 continue;
             }
             const uint8_t entry_here = (can_move && !app.map_card && confirm) ? worldmap_entry_at(app.map_state) : 0;
-            const uint8_t npc_here = (can_move && !app.map_card && entry_here == 0 && confirm) ? map_npc_at(&app.map_state) : 0;
+            const uint8_t npc_here = (can_move && !app.map_card && entry_here == 0 && confirm) ? map_npc_at(&app.map_state, profile_unlocked_gates(current_progress(app))) : 0;
             uint8_t entry = 0;
             if (npc_here != MAP_NPC_NONE)
             {
@@ -198,73 +204,13 @@ LoopStep step_worldmap(App &app)
                 app.map_dlg_page = 0;
                 app.map_dlg_npc = npc_here;
                 const SlotProgress &sp_ro = current_progress(app);
-                if (npc_here == MAP_NPC_APPLE)
-                {
-                    std::snprintf(app.map_dlg_speaker, sizeof(app.map_dlg_speaker), "MAC");
-                    const bool got = (sp_ro.map_flags & MAP_FLAG_MAC_COIN) != 0;
-                    app.map_dlg_pages = got ? MAC_W1_GOTCOIN : MAC_W1_NOCOIN;
-                    app.map_dlg_count = got ? 4 : 5;
-                }
-                else if (npc_here == MAP_NPC_CANTEEN)
-                {
-                    std::snprintf(app.map_dlg_speaker, sizeof(app.map_dlg_speaker), "CANTEEN HUGHES");
-                    if (app.active_save >= 0 && app.active_save < 3)
-                    {
-                        SlotProgress &sp = app.profile_progress.slots[app.active_save];
-                        const bool want_bomb = !sp.plane_bomb_unlocked;
-                        const bool want_flag = (sp.map_flags & MAP_FLAG_CANTEEN_SPOKEN) == 0;
-                        if (want_bomb || want_flag)
-                        {
-                            if (want_bomb)
-                            {
-                                sp.plane_bomb_unlocked = true;
-                                app.pending_map_notif = MAP_NOTIF_CANTEEN;
-                            }
-                            sp.map_flags |= MAP_FLAG_CANTEEN_SPOKEN;
-                            autosave_progress(app);
-                        }
-                    }
-                    const bool post = sp_ro.shmup_tut_cleared;
-                    app.map_dlg_pages = post ? CANTEEN_W1_POST : CANTEEN_W1_PRE;
-                    app.map_dlg_count = post ? 7 : 2;
-                }
-                else if (npc_here == MAP_NPC_MONEYMAN)
-                {
-                    std::snprintf(app.map_dlg_speaker, sizeof(app.map_dlg_speaker), "QUINT");
-                    const bool all_coins = (sp_ro.map_flags & MAP_FLAG_HIDDEN_COIN) != 0;
-                    app.map_dlg_pages = all_coins ? QUINT_W1_COINS : QUINT_W1_STD;
-                    app.map_dlg_count = all_coins ? 3 : 5;
-                }
-                else if (npc_here == MAP_NPC_AXEMAN)
-                {
-                    std::snprintf(app.map_dlg_speaker, sizeof(app.map_dlg_speaker), "CHIP");
-                    const bool done = isle1_contracts_count(sp_ro) >= 5;
-                    app.map_dlg_pages = done ? CHIP_W1_DONE : CHIP_W1_STD;
-                    app.map_dlg_count = 4;
-                }
-                else if (npc_here == MAP_NPC_FISHGIRL)
-                {
-                    std::snprintf(app.map_dlg_speaker, sizeof(app.map_dlg_speaker), "ANGEL");
-                    const bool post = sp_ro.mausoleum1_cleared;
-                    app.map_dlg_pages = post ? ANGEL_W1_POST : ANGEL_W1_PRE;
-                    app.map_dlg_count = post ? 4 : 6;
-                }
+                const char *spkr = "";
+                if (isle_npc_open(npc_here, sp_ro, spkr, app.map_dlg_pages, app.map_dlg_count, s_npc_dyn_buf, sizeof(s_npc_dyn_buf), s_npc_dyn_ptrs))
+                    std::snprintf(app.map_dlg_speaker, sizeof(app.map_dlg_speaker), "%s", spkr);
                 else
                 {
-                    const char *spkr = "";
-                    const char *const *dlg_lines = nullptr;
-                    int dlg_count = 0;
-                    if (isle_npc_open(npc_here, sp_ro, spkr, dlg_lines, dlg_count, s_npc_dyn_buf, sizeof(s_npc_dyn_buf), s_npc_dyn_ptrs))
-                    {
-                        std::snprintf(app.map_dlg_speaker, sizeof(app.map_dlg_speaker), "%s", spkr);
-                        app.map_dlg_pages = dlg_lines;
-                        app.map_dlg_count = dlg_count;
-                    }
-                    else
-                    {
-                        app.map_dlg_open = false;
-                        app.map_dlg_npc = MAP_NPC_NONE;
-                    }
+                    app.map_dlg_open = false;
+                    app.map_dlg_npc = MAP_NPC_NONE;
                 }
                 if (app.map_dlg_open && app.map_dlg_pages && app.map_dlg_count > 0)
                     std::snprintf(app.map_dlg_body, sizeof(app.map_dlg_body), "%s", app.map_dlg_pages[0]);

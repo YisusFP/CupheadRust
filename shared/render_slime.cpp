@@ -1,6 +1,7 @@
 #include "slime_rays.h"
 #include "render_anim.h"
 #include <cmath>
+#include <cstring>
 #ifdef CUPHEAD_PSP_OPT
 void forecast_pose(const Sprite*,const SpriteFrame&,unsigned);
 #endif
@@ -190,6 +191,25 @@ static void draw_slime_anim(SDL_Renderer *r, const Assets &assets, int anim_id, 
                       to_screen_fx(x), to_screen_fy(y), flip, hit_flash);
 }
 
+// Efecto de la lapida: cuadros a tamano real cortados en piezas (tools/slime_fx.py), con el origen de su prefab.
+// Uno que ya paso su ultimo cuadro no se dibuja (OnEffectComplete).
+static void draw_slime_effect(SDL_Renderer *r, const Assets &assets, int anim_id, float time,
+                              float x, float y, bool flip)
+{
+    const SpriteFrame *frames = slime_frames();
+    const SpriteAnimDef &anim = SLIME_ANIMS[anim_id];
+    if (!frames || time < 0.0f || (!anim.loop && time * anim.fps >= (float)anim.count))
+        return;
+    const Sprite *pages = slime_pages(assets);
+    const int at = anim.start + pick_anim_frame(anim, time, false);
+    if (frames[at].w <= 0)
+        return; // Hueco del clip
+    const float sx = to_screen_fx(x), sy = to_screen_fy(y);
+    draw_sprite_frame(r, pages, frames[at], sx, sy, flip, false);
+    for (int i = SLIME_FX_MORE[at - SLIME_FX_FIRST]; i < SLIME_FX_MORE[at - SLIME_FX_FIRST + 1]; ++i)
+        draw_sprite_frame(r, pages, frames[i], sx, sy, flip, false);
+}
+
 static void draw_slime_shadow(SDL_Renderer *r, const Assets &assets, const GameState &state)
 {
     const SlimeState &sl = state.slime;
@@ -206,9 +226,9 @@ static void draw_slime_shadow(SDL_Renderer *r, const Assets &assets, const GameS
     if (norm > 1.0f) norm = 1.0f;
     int frame = (int)(norm * (float)(anim.count - 1) + 0.5f);
     // El hijo 'Shadow' tiene altura fija en la escena (shadowY): su arte queda a ras
-    // del suelo aunque el slime suba; los offsets ya incluyen (-129, +187).
+    // del suelo aunque el slime suba; los offsets ya incluyen (-129, +187). Se espeja con el jefe (Steam: x +-129).
     draw_sprite_frame(r, slime_pages(assets), frames[anim.start + frame],
-                      to_screen_fx(state.enemy.x), to_screen_fy(state.ground_y), false, false);
+                      to_screen_fx(state.enemy.x), to_screen_fy(state.ground_y), sl.facing > 0, false);
 }
 
 static void draw_slime_body(SDL_Renderer *r, const Assets &assets, const GameState &state)
@@ -231,7 +251,8 @@ static void draw_slime_body(SDL_Renderer *r, const Assets &assets, const GameSta
     draw_slime_anim(r, assets, sl.anim, sl.anim_time, e.x, e.y, flip, flash);
 }
 
-// SpikerParent del prefab; QuestionMarksOn aplica ademas la escala del jefe.
+// Signos `?` del morph: el nucleo da el centro (curvas del clip Transform y espejo del jefe), el mismo punto
+// que usa el parry. QuestionMarksOn copia la escala del jefe en cada Spiker y anula su espejo: nunca salen volteados.
 static void draw_slime_question_marks(SDL_Renderer *r, const Assets &assets, const GameState &state)
 {
     const SlimeState &sl = state.slime;
@@ -241,10 +262,10 @@ static void draw_slime_question_marks(SDL_Renderer *r, const Assets &assets, con
     const bool ending = !sl.qmarks_on && t >= 6.1666665f && t < 6.1666665f + 0.16666667f;
     if (!sl.qmarks_on && !ending)
         return;
-    static const float QX[3] = {-209.0f, 0.0f, 209.0f};
-    static const float QY[3] = {226.4f, 403.0f, 226.4f};
+    float at_xy[3][2];
+    if (slime_qmark_centers(&state, at_xy) != 3)
+        return;
     static const int QBASE[3] = {QMARK_A_START, QMARK_B_START, QMARK_C_START};
-    const bool flip = sl.facing > 0;
     for (int i = 0; i < 3; ++i)
     {
         if (sl.qmark_gone & (1u << i))
@@ -266,54 +287,72 @@ static void draw_slime_question_marks(SDL_Renderer *r, const Assets &assets, con
             anim = QBASE[i] + 1; // *_Loop
             at = sl.qmark_timer - 0.16666667f;
         }
-        draw_slime_anim(r, assets, anim, at, state.enemy.x + QX[i], state.ground_y + QY[i], flip, false);
+        draw_slime_anim(r, assets, anim, at, at_xy[i][0], at_xy[i][1], false, false);
     }
 }
 
-static void draw_slime_fx(SDL_Renderer *r, const Assets &assets, const GameState &state, bool front)
+// El polvo del golpe se queda donde cayo la lapida, aunque ella arranque antes de que acabe. Hasta entonces espera
+// quieta (anim_hold) y despues tomb_from_x es ese mismo punto.
+static float slam_x(const GameState &state)
+{
+    return state.slime.anim_hold > 0.0f ? state.enemy.x : state.slime.tomb_from_x;
+}
+
+// Effect.Create(randomMirrorX): cada mitad se espeja o no al azar. Sale de la x del golpe para que no cambie de un
+// cuadro a otro ni gaste la RNG del nucleo.
+static bool slam_mirror(const GameState &state, bool front)
+{
+    const float x = slam_x(state);
+    uint32_t bits;
+    std::memcpy(&bits, &x, sizeof bits);
+    bits *= 2654435761u;
+    return (bits >> (front ? 30 : 29)) & 1u;
+}
+
+// Efectos de la capa Enemies que van detras de la lapida (orden 0 a 900): mitades traseras.
+static void draw_slime_fx_behind(SDL_Renderer *r, const Assets &assets, const GameState &state)
 {
     const SlimeState &sl = state.slime;
-    if (!front && sl.fx_explode_t > 0.0f)
-    {
-        // big_lg_slime_explode: el slime grande revienta bajo la lapida.
-        draw_slime_anim(r, assets, BIG_EXPLODE, sl.fx_explode_t, state.enemy.x,
-                        state.ground_y, false, false);
-    }
+    if (sl.fx_explode_t > 0.0f)
+        draw_slime_effect(r, assets, BIG_EXPLODE_BACK, sl.fx_explode_t, state.enemy.x, state.ground_y, false);
     if (sl.fx_slam_t > 0.0f)
-    {
-        // Slam_Dust_Front/_Back (hijos 'Front'/'Dust' de la lapida)
-        int anim = front ? TOMB_SLAM_FRONT : TOMB_SLAM_BACK;
-        draw_slime_anim(r, assets, anim, sl.fx_slam_t, state.enemy.x, sl.tomb_y, false, false);
-    }
-    if (front)
-        return;
+        draw_slime_effect(r, assets, TOMB_SLAM_BACK, sl.fx_slam_t, slam_x(state), sl.tomb_y, slam_mirror(state, false));
     if (sl.land_puff_t > 0.0f)
-    {
-        // dustPrefab.Create(position) al tocar el suelo (nube del aterrizaje)
-        draw_slime_anim(r, assets, TOMB_DUST_START, sl.land_puff_t, state.enemy.x,
-                        sl.tomb_y - 65.0f, false, false);
-    }
-    if (sl.mode != SLIME_MODE_TOMB)
+        draw_slime_effect(r, assets, TOMB_LAND_DUST_BACK, sl.land_puff_t, state.enemy.x, sl.tomb_y, false);
+}
+
+// Hijos Dust, Dust2 (1001) y Dirt (1002) de la lapida: delante de ella (1000) y detras de Cuphead.
+static void draw_slime_ground_dust(SDL_Renderer *r, const Assets &assets, const GameState &state)
+{
+    const SlimeState &sl = state.slime;
+    if (sl.mode != SLIME_MODE_TOMB || !sl.tomb_dust)
         return;
-    float dirt_y = sl.tomb_y - 70.0f;
-    float dust_y = sl.tomb_y - 65.0f;
-    // DustDirection(): dirt escala 1 con Right, Dust y Dust2 con Left.
-    bool dirt_flip = sl.tomb_dir < 0;
-    bool dust_flip = sl.tomb_dir > 0;
-    if (sl.tomb_dust == 1 || sl.tomb_dust == 2 || sl.tomb_dust == 4)
+    // DustDirection(): Dust escala 1 con Left; Dust2 y Dirt, con Right.
+    const bool right = sl.dust_dir > 0;
+    const float x = state.enemy.x, y = sl.tomb_y, t = sl.fx_dust_t;
+    if (sl.tomb_dust == 3)
     {
-        draw_slime_anim(r, assets, TOMB_DIRT, state.world_time, state.enemy.x, dirt_y, dirt_flip, false);
-        int anim = TOMB_DUST_LOOP;
-        if (sl.tomb_dust == 1)
-            anim = (sl.fx_dust_t < 0.25f) ? TOMB_DUST_START : TOMB_DUST_LOOP;
-        else if (sl.tomb_dust == 4)
-            anim = (sl.fx_dust_t < 0.29166666f) ? TOMB_DUST_START_END : TOMB_DUST_LOOP;
-        draw_slime_anim(r, assets, anim, sl.fx_dust_t, state.enemy.x, dust_y, dust_flip, false);
+        draw_slime_effect(r, assets, TOMB_DUST_END, t, x, y, right);
+        return; // Dirt_Off
     }
-    else if (sl.tomb_dust == 3)
-    {
-        draw_slime_anim(r, assets, TOMB_DUST_END, sl.fx_dust_t, state.enemy.x, dust_y, dirt_flip, false);
-    }
+    if (sl.tomb_dust == 4)
+        draw_slime_effect(r, assets, TOMB_DUST2_START_END, t, x, y, !right);
+    const float start = SLIME_ANIMS[TOMB_DUST_START].count / SLIME_ANIMS[TOMB_DUST_START].fps;
+    draw_slime_effect(r, assets, sl.tomb_dust == 1 ? TOMB_DUST_START : sl.tomb_dust == 4 ? TOMB_DUST_START_END : TOMB_DUST_LOOP,
+                      sl.tomb_dust == 2 ? t - start : t, x, y, right);
+    draw_slime_effect(r, assets, TOMB_DIRT, t, x, y, !right);
+}
+
+// Efectos de la capa Effects: delante de Cuphead (1005 y 1100).
+static void draw_slime_fx_front(SDL_Renderer *r, const Assets &assets, const GameState &state)
+{
+    const SlimeState &sl = state.slime;
+    if (sl.fx_explode_t > 0.0f)
+        draw_slime_effect(r, assets, BIG_EXPLODE, sl.fx_explode_t, state.enemy.x, state.ground_y, false);
+    if (sl.land_puff_t > 0.0f)
+        draw_slime_effect(r, assets, TOMB_LAND_DUST_FRONT, sl.land_puff_t, state.enemy.x, sl.tomb_y, false);
+    if (sl.fx_slam_t > 0.0f)
+        draw_slime_effect(r, assets, TOMB_SLAM_FRONT, sl.fx_slam_t, slam_x(state), sl.tomb_y, slam_mirror(state, true));
 }
 
 static bool tombstone_in_front(const SlimeState &sl)
@@ -355,12 +394,13 @@ void draw_slime_world(SDL_Renderer *r, const GameState &state, const Assets &ass
     draw_bg_layer(r, assets, state, SL_BACKGROUND, -1000, 1000); // bosque, haces c/d/b, suelo (0) y props (10..15)
     draw_bg_layer(r, assets, state, SL_DEFAULT, -1000, 1000);    // slime_bg_stream
 
+    draw_slime_question_marks(r, assets, state); // Spiker: capa Default, detras del slime (Enemies)
     draw_slime_shadow(r, assets, state);
-    draw_slime_fx(r, assets, state, false);
     draw_slime_body(r, assets, state);
+    draw_slime_fx_behind(r, assets, state);
     if (!tombstone_in_front(state.slime))
         draw_slime_tombstone(r, assets, state); // Enemies: detras de Cuphead
-    draw_slime_question_marks(r, assets, state);
+    draw_slime_ground_dust(r, assets, state);
 
     draw_player_shadow(r, state, assets.cuphead);
     draw_vfx(r, state, assets, true);
@@ -370,7 +410,7 @@ void draw_slime_world(SDL_Renderer *r, const GameState &state, const Assets &ass
 
     if (tombstone_in_front(state.slime))
         draw_slime_tombstone(r, assets, state); // Effects: delante de Cuphead solo en los cuadros de aplaste
-    draw_slime_fx(r, assets, state, true);      // Effects: polvo del golpe delante de la lapida
+    draw_slime_fx_front(r, assets, state);
     // Foreground (orden 0..200): Light_Ray_d (1) (0), setas (40/50), hojas (90/100), Light_Ray_a (100), ramas
     draw_bg_layer(r, assets, state, SL_FOREGROUND, -1000, 1000);
 }

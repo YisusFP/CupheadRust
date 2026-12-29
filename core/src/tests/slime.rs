@@ -309,7 +309,12 @@ fn slime_tombstone_shows_fall_sprite_until_it_lands() {
 fn slime_anim_ids_match_generated_atlas_header() {
     // tools/pack_slime_atlas.py genera el enum SlimeAnim; los A_* del core son su contrato.
     let h = include_str!("../../../shared/slime_atlas.h");
-    for (name, id) in [("TOMB_LAND", A_TOMB_LAND), ("SLIME_SHADOW", A_SHADOW), ("TOMB_FALL", A_TOMB_FALL)] {
+    for (name, id) in [
+        ("TOMB_LAND", A_TOMB_LAND),
+        ("SLIME_SHADOW", A_SHADOW),
+        ("TOMB_FALL", A_TOMB_FALL),
+        ("TOMB_DUST2_START_END", A_TOMB_DUST2_START_END),
+    ] {
         assert!(h.contains(&format!("    {name} = {id},")), "{name} = {id} no coincide con slime_atlas.h");
     }
 }

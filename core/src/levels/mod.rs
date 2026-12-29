@@ -10,6 +10,7 @@ pub use hooks::{LEVEL_WORDS, hooks};
 pub mod blimp;
 pub mod devil;
 pub mod dice_gate;
+pub mod dice_palace;
 pub mod djimmi;
 pub mod frogs;
 pub mod funhouse;

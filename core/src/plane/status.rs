@@ -14,6 +14,8 @@ pub enum ShrinkState {
 }
 
 /// Caja de impacto (centro relativo al avion, tamano) del ColliderManager.
+/// Los valores salen de `Player_Plane.prefab`, que pisa los que trae `PlanePlayerColliderManager.cs` (20/75x75 y
+/// 20/45x45); las trazas de Steam dan los mismos (`p_box`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct HitBox {
     pub cx: f32,
@@ -22,8 +24,8 @@ pub struct HitBox {
     pub h: f32,
 }
 
-pub const HITBOX_DEFAULT: HitBox = HitBox { cx: -10.0, cy: 20.0, w: 75.0, h: 75.0 };
-pub const HITBOX_SHRUNK: HitBox = HitBox { cx: -10.0, cy: 20.0, w: 45.0, h: 45.0 };
+pub const HITBOX_DEFAULT: HitBox = HitBox { cx: -10.0, cy: 15.0, w: 75.0, h: 50.0 };
+pub const HITBOX_SHRUNK: HitBox = HitBox { cx: -11.0, cy: 8.0, w: 35.0, h: 14.0 };
 
 #[derive(Clone, Copy, Debug)]
 pub struct PlaneStatus {

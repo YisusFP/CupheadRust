@@ -487,6 +487,7 @@ void gu_level(uint8_t id) {
     case LEVEL_SHMUP_TUTORIAL:
         room_tab_preload(4);
         warm_scene("shmup_tut_nat",STUT_ATLAS_PAGES);
+        warm_page(load_sprite(&renderer,psp_full_fonts?"assets/fonts/full_vogue_bold.gu":"assets/fonts/bitmap_vogue_bold.gu"));
         blimp_stage.load_tutorial();
         break;
     case LEVEL_BLIMP:
@@ -832,13 +833,8 @@ void gu_draw(const GameState& state) {
     if(state.level_id==LEVEL_FLOWER)flower_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_FROGS)frogs_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_BLIMP)blimp_stage.anticipate(state,spend_prediction());
-    if(state.hp>0 && !state.level_won){
-        if(state.level_id==LEVEL_DJIMMI){
-            if(spend_prediction())djimmi_loader.anticipate(state);
-        }else if(state.level_id==LEVEL_SLIME){
-            spend_prediction();
-        }
-    }
+    if(state.level_id==LEVEL_SLIME)slime_stage.anticipate(state,spend_prediction());
+    if(state.hp>0 && !state.level_won && state.level_id==LEVEL_DJIMMI && spend_prediction())djimmi_loader.anticipate(state);
     }
 #endif
     cache_idle(psp_sync);

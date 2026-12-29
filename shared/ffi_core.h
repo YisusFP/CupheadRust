@@ -594,7 +594,7 @@ struct SlimeState
     uint8_t pattern_len;
     uint8_t pattern_idx;
     int8_t punch_dir;
-    uint8_t _spad4;
+    int8_t dust_dir; // DustDirection(): hacia donde miran el polvo y la tierra de la lapida
     float death_timer;
     float morph_timer;
     float tomb_y;
@@ -1195,42 +1195,6 @@ struct MausoleumView
 };
 static_assert(sizeof(MausoleumView) == 524, "FFI MausoleumView size mismatch");
 
-struct ShmupTutShotView
-{
-    float x;
-    float y;
-    uint8_t kind;
-    uint8_t active;
-    uint8_t _pad[2];
-    float t;
-};
-static_assert(sizeof(ShmupTutShotView) == 16, "FFI ShmupTutShotView size mismatch");
-
-struct ShmupTutView
-{
-    float plane_x;
-    float plane_y;
-    float plane_rot;
-    float plane_anim_t;
-    uint8_t plane_anim_state;
-    uint8_t shrunk;
-    uint8_t weapon;
-    uint8_t bomb_unlocked;
-    uint8_t in_exit;
-    uint8_t exit_triggered;
-    uint8_t target_active[2];
-    float target_x[2];
-    float target_y[2];
-    float exit_x;
-    float exit_y;
-    float cam_x;
-    float cam_y;
-    uint8_t shot_count;
-    uint8_t _pad[3];
-    ShmupTutShotView shots[24];
-};
-static_assert(sizeof(ShmupTutView) == 444, "FFI ShmupTutView size mismatch");
-
 struct DiceGateView
 {
     uint8_t contracts_mask;
@@ -1592,6 +1556,23 @@ struct PlaneView
     PlaneShot shots[PLANE_MAX_SHOTS];
 };
 static_assert(sizeof(PlaneView) == 64 + 20 * PLANE_MAX_SHOTS, "FFI PlaneView size mismatch");
+
+// --- Tutorial de avion (core/src/levels/shmup_tutorial/view.rs) ---
+struct ShmupTutView
+{
+    PlaneView plane;
+    float target_x[2]; // las dos esferas
+    float target_y[2];
+    float exit_x; // el letrero de salida
+    float exit_y;
+    float cam_x;
+    float cam_y;
+    uint8_t pink;       // la esfera rosa encendida
+    uint8_t paper;      // cuadro del plano: 0 a 36 mientras se abre y 37 a 45 en bucle (STUT_PAPER)
+    uint8_t paper_next; // el que le sigue
+    uint8_t in_exit;    // se puede aceptar la salida
+};
+static_assert(sizeof(ShmupTutView) == sizeof(PlaneView) + 36, "FFI ShmupTutView size mismatch");
 
 // --- Titeres (core/src/rig/mod.rs) ---
 struct SpriteDraw
@@ -2031,7 +2012,7 @@ struct PirateView
     float bob;
     float pirate_lift;
     uint32_t pirate_present;
-    uint32_t pirate_clip;
+    uint32_t pirate_clip; // `P_*` de render_pirate_cast.h
     uint32_t pirate_clip_t;
     uint32_t boat_stage;
     uint32_t boat_t;
@@ -2061,7 +2042,7 @@ struct PirateView
     uint32_t beam_end_t;
     uint32_t shark_hurry;
     float shark_root;
-    uint32_t coming; // 1 pulpo, 2 tiburon, 3 perros, 4 el barco, 0 nada
+    uint32_t coming; // 1 pulpo, 2 tiburon, 3 perros, 4 el barco, 5 la risa (en las tarjetas), 0 nada
     PirateDog dogs[PIRATE_N_DOGS];
     PirateShot bullets[PIRATE_N_BULLETS];
     PirateShot balls[PIRATE_N_BALLS];
@@ -2217,10 +2198,11 @@ struct RobotView
     float heli_x;
     float heli_y;
     float heli_dir;
+    float cam_y;
     PlaneView plane;
     RobotPiece pieces[ROBOT_MAX_PIECES];
 };
-static_assert(sizeof(RobotView) == 120 + sizeof(PlaneView) + 20 * ROBOT_MAX_PIECES, "FFI RobotView size mismatch");
+static_assert(sizeof(RobotView) == 124 + sizeof(PlaneView) + 20 * ROBOT_MAX_PIECES, "FFI RobotView size mismatch");
 
 // --- Sally Stageplay (core/src/levels/sally/view.rs) ---
 constexpr size_t SALLY_MAX_PIECES = 49;
@@ -2328,6 +2310,7 @@ struct MermaidView
     float hp;
     float max_hp;
     float hit_flash;
+    float cam_y;
     uint8_t difficulty;
     uint8_t stage;
     uint8_t queen_act;
@@ -2344,10 +2327,13 @@ struct MermaidView
     uint8_t dead;
     uint8_t n_pieces;
     uint8_t queen_phase;
+    uint8_t seahorse_flash;
+    uint8_t turtle_flash;
+    uint8_t _pad[2];
     PlaneView plane;
     MermaidPiece pieces[MERMAID_MAX_PIECES];
 };
-static_assert(sizeof(MermaidView) == 640 + MERMAID_MAX_PIECES * sizeof(MermaidPiece), "FFI MermaidView size mismatch");
+static_assert(sizeof(MermaidView) == 648 + MERMAID_MAX_PIECES * sizeof(MermaidPiece), "FFI MermaidView size mismatch");
 
 // --- Phantom Express (core/src/levels/train/view.rs) ---
 constexpr size_t TRAIN_MAX_PIECES = 79;
@@ -2636,6 +2622,7 @@ extern "C"
     uint32_t blimp_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap); // [tipo, x, y, a, b, angulo]
     uint32_t flower_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap); // [tipo, x, y, a, b, angulo]
     uint32_t slime_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap);  // [tipo, x, y, a, b, angulo]
+    uint32_t slime_qmark_centers(const GameState *state, float (*out)[2]); // centros de los 3 signos `?` (parry y dibujo)
     uint32_t frogs_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap);  // [tipo, x, y, a, b, angulo]
 
     int32_t devil_upcoming(const GameState *state, DevilUpcoming *out); // core/src/levels/devil/upcoming.rs
@@ -2650,7 +2637,8 @@ extern "C"
     uint8_t devil_debug_underground_contact(const GameState *state, uint32_t index, float (*bounds)[4]);
 
     // World Map NPCs, moneda oculta y Tienda de Porkrind
-    uint8_t map_npc_at(const struct MapState *state);
+    uint8_t map_npc_at(const struct MapState *state, uint16_t unlocked_gates);
+    bool map_in_secret_passage(const struct MapState *state);
     bool map_at_hidden_coin(const struct MapState *state);
     void shop_init(ShopState *st, uint8_t coins, uint8_t owned_weapons, uint8_t owned_charms);
     void shop_tick(ShopState *st, float dt);

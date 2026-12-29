@@ -22,6 +22,8 @@ pub const BOAT_REST: u8 = 8;
 
 /// `LaunchPirate`: cuadro 3 de `transform_start` (24 fps).
 const LAUNCH_AT: u16 = 8;
+/// La campanilla sale (y se puede danar) cuando acaba `transform_start`: Steam 223312 f9326 a f9487.
+const TRANSFORMED: u16 = 161;
 /// `Shoot`: cuadro 7 de `uvula_shoot`.
 const SHOOT_AT: u16 = 18;
 /// Cuanto suben el pirata y las piezas del barco (1200 px/s durante 1 s).
@@ -115,6 +117,9 @@ impl BoatState {
 
     /// Centro de la campanilla si su collider esta puesto.
     pub fn uvula(&self) -> Option<(f32, f32)> {
+        if self.fly_t <= TRANSFORMED {
+            return None;
+        }
         let on = match self.stage {
             BOAT_SPIT | BOAT_POST_SPIT => self.beam_end_t == 0 || !(2..5).contains(&self.beam_end_t),
             // `beam_start` la apaga en su cuadro 2

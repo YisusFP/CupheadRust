@@ -186,7 +186,7 @@ fn the_boat_timeline_matches_steam() {
 #[test]
 fn the_uvula_and_the_beam_boxes_match_steam() {
     let mut b = BoatState::default();
-    (b.stage, b.fly_t) = (boat::BOAT_SPIT, 100);
+    (b.stage, b.fly_t) = (boat::BOAT_SPIT, 200);
     near(b.uvula().unwrap().0 - 330.0, 270.0, 0.1, "quieta");
     near(b.uvula().unwrap().1, -49.9, 0.1, "y");
     // (9507) 300, (9514) 328.5, (9525) 150.7, (9537) 260

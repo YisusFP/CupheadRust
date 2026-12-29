@@ -53,7 +53,9 @@ def build(out: Path) -> None:
         "// Auto-generado por platforms/psp/pack_isle1_rooms_native.py (5 salas Isla 1 a 3/8 puro).",
     ]
     for name in ROOMS:
-        pages, tab_bytes, n_frames, total_parts = build_split_atlas(name, name, None, out)
+        # El tutorial de avion trae al final dibujos que solo usa PC.
+        native = re.search(r"_NATIVE_FRAMES = (\d+)", (ROOT / f"shared/{name}_atlas.h").read_text(encoding="utf-8"))
+        pages, tab_bytes, n_frames, total_parts = build_split_atlas(name, name, native and (0, int(native[1])), out)
         up = name.upper()
         lines.append(f"constexpr int {up}_NAT_PAGES = {pages};")
         lines.append(f"constexpr int {up}_NAT_FRAMES = {n_frames};")

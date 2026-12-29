@@ -18,6 +18,8 @@ const TURN_LEN: f32 = 0.29166666; // Turn_Left_To_Right / Turn_Right_To_Left
 const DUST_START_LEN: f32 = 0.25; // Dust_Start
 const DUST_START_END_LEN: f32 = 0.29166666; // Dust_Start_End
 const DUST_END_LEN: f32 = 0.20833334;
+const DUST_TURN_AT: f32 = 0.25; // evento DustDirection de Dust_Start_End (en Dust_Start es @0)
+const TAUNT_AT: f32 = 0.083333336; // evento TombstoneTauntsAudio de Dust_Start
 const SMASH_CLIP_LEN: f32 = 0.75;
 const LAND_LEN: f32 = 1.9166665; // anim_level_slime_tombstone_land.anim (Land -> Move_*_Start con exitTime)
 // WaitForAnimationToStart(Smash_Pre_Hold) + WaitForSeconds(anticipationHold) + Continue: Steam 32 cuadros
@@ -53,6 +55,7 @@ pub fn start_intro(state: &mut GameState, s: &mut SlimeState) {
     s.wants_transform = false;
     s.tomb_dust = 0;
     s.fx_dust_t = 0.0;
+    s.dust_dir = 0;
     s.land_puff_t = 0.0;
     // Random.Range(0, attackOffsetString.Length) en Unity; el port usa el numero de offsets (6 en Regular).
     let n_offsets = mode_props(state).tomb.offsets.len() as i32;
@@ -127,9 +130,13 @@ fn set_pass(state: &GameState, s: &mut SlimeState) {
 }
 
 fn start_dust(s: &mut SlimeState) {
-    // move_cr: justStarted ? "Dust_Start" : "Dust_Start_End"; DustDirection()
-    s.tomb_dust = if s.tomb_first_move { 1 } else { 4 };
-    s.fx_dust_t = 0.0;
+    // move_cr: justStarted ? "Dust_Start" : "Dust_Start_End" (la pasada del golpe siempre usa el segundo)
+    let just_started = s.tomb_first_move && s.sub != TOMB_CENTER;
+    s.tomb_dust = if just_started { 1 } else { 4 };
+    s.fx_dust_t = 0.0001; // 0 es "parado": con 0 el polvo se quedaba en su primer cuadro
+    if just_started {
+        s.dust_dir = s.tomb_dir;
+    }
     s.tomb_first_move = false;
 }
 
@@ -139,6 +146,7 @@ pub fn start_move(state: &mut GameState, s: &mut SlimeState, hold: f32) {
     s.timer = 0.0;
     s.tomb_damage = false;
     s.want_smash = false;
+    s.tomb_first_move = true; // justStarted es local de move_cr: vuelve a true despues de cada golpe
     s.tomb_dir = if rand_bool(&mut state.rng) { -1 } else { 1 };
     let tomb = &mode_props(state).tomb;
     s.tomb_offset_idx = (s.tomb_offset_idx + 1) % tomb.offsets.len() as u8;
@@ -165,7 +173,15 @@ pub fn start_move(state: &mut GameState, s: &mut SlimeState, hold: f32) {
     s.tomb_attack_delay = rand_range(&mut state.rng, tomb.attack_min, tomb.attack_max);
 }
 
-fn update_dust(s: &mut SlimeState) {
+fn update_dust(s: &mut SlimeState, dt: f32) {
+    // fx_dust_t ya avanzo este cuadro (logic.rs): `crossed` es verdadero solo en el que pasa por el evento.
+    let crossed = |at: f32| s.fx_dust_t >= at && s.fx_dust_t - dt < at;
+    if s.tomb_dust == 1 && crossed(TAUNT_AT) {
+        s.sfx_flags |= SLIME_SFX_TOMB_TAUNT;
+    }
+    if s.tomb_dust == 4 && s.fx_dust_t >= DUST_TURN_AT {
+        s.dust_dir = s.tomb_dir;
+    }
     match s.tomb_dust {
         1 if s.fx_dust_t >= DUST_START_LEN => s.tomb_dust = 2,
         4 if s.fx_dust_t >= DUST_START_END_LEN => s.tomb_dust = 2,
@@ -196,15 +212,11 @@ fn wait_for_move(state: &GameState, s: &mut SlimeState, dt: f32) -> bool {
         return true;
     }
     // Move_* empezo: Dirt + Dust_Start(_End), slime_tombstone_slide y la tween desde la x actual.
-    let first = s.tomb_first_move;
     s.tomb_turning = false;
     set_anim(s, move_anim(s));
     set_pass(state, s);
     start_dust(s);
     s.sfx_flags |= SLIME_SFX_TOMB_SLIDE;
-    if first {
-        s.sfx_flags |= SLIME_SFX_TOMB_TAUNT;
-    }
     false
 }
 
@@ -225,7 +237,7 @@ fn update_move(state: &mut GameState, s: &mut SlimeState, dt: f32) {
         s.want_smash = true;
     }
     if wait_for_move(state, s, dt) {
-        update_dust(s);
+        update_dust(s, dt);
         return;
     }
     s.tomb_move_t += dt;
@@ -237,7 +249,7 @@ fn update_move(state: &mut GameState, s: &mut SlimeState, dt: f32) {
     } else {
         set_anim(s, move_anim(s));
     }
-    update_dust(s);
+    update_dust(s, dt);
     if progress >= 1.0 {
         // while (!wantsToSmash): la ultima pasada tambien gira y sale en la direccion nueva.
         turn_at_edge(state, s, end_x);
@@ -254,7 +266,7 @@ fn update_move(state: &mut GameState, s: &mut SlimeState, dt: f32) {
 
 fn update_center(state: &mut GameState, s: &mut SlimeState, dt: f32) {
     if wait_for_move(state, s, dt) {
-        update_dust(s);
+        update_dust(s, dt);
         return;
     }
     s.tomb_move_t += dt;
@@ -267,7 +279,7 @@ fn update_center(state: &mut GameState, s: &mut SlimeState, dt: f32) {
     } else {
         set_anim(s, move_anim(s));
     }
-    update_dust(s);
+    update_dust(s, dt);
     let offsets = mode_props(state).tomb.offsets; // attackOffsetString
     let offset = offsets[(s.tomb_offset_idx as usize) % offsets.len()];
     let target = state.x + offset;
@@ -277,7 +289,7 @@ fn update_center(state: &mut GameState, s: &mut SlimeState, dt: f32) {
         // SetPosition(Mathf.Clamp(targetX, -500, 500)) + Dust_End + Dirt_Off + StartSmash()
         state.enemy.x = s.tomb_target_x;
         s.tomb_dust = 3; // Dust_End
-        s.fx_dust_t = 0.0;
+        s.fx_dust_t = 0.0001;
         start_smash(state, s);
     }
 }

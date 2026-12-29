@@ -101,16 +101,21 @@ void ensure_maus_audio()
     split_wav(g_maus_audio.speech, CHALICE_SPEECH_SPAN, 6, g_maus_speech);
 }
 
-int ghost_base_id(const MausoleumGhostView &gh, int &count)
+/// Los dibujos miran a la izquierda: los prefabs llevan FlipX = 1 y flipY solo se suma al salir por la derecha.
+constexpr bool GHOST_FLIP_X = true;
+
+/// Mausoleum_Regular_Ghost.prefab alterna dos dibujos; Mausoleum_Sine_Ghost.prefab usa ghost_e.
+int ghost_frame(const MausoleumGhostView &gh)
 {
-    // Mausoleum_Regular_Ghost.prefab alterna dos dibujos; Mausoleum_Sine_Ghost.prefab usa ghost_e.
+    const float t = gh.anim_t + 1.0f / 60.0f; // El Animator ya avanzo en el cuadro en que nace.
     if (gh.kind == 1)
-    {
-        count = 22;
-        return MAUS_MAUSOLEUM_GHOST_E_0001;
-    }
-    count = gh.variant ? 24 : 20;
-    return gh.variant ? MAUS_MAUSOLEUM_GHOST_D_0001 : MAUS_MAUSOLEUM_GHOST_C_0001;
+        return MAUS_MAUSOLEUM_GHOST_E_0001 + (int)(t * 24.0f) % 22;
+    // El controlador empieza en Pick, un estado vacio de 0.1 s que deja a la vista el sprite del prefab.
+    const float clip = t - 0.1f;
+    if (clip < 0.0f)
+        return MAUS_MAUSOLEUM_GHOST_C_0001;
+    return gh.variant ? MAUS_MAUSOLEUM_GHOST_D_0001 + (int)(clip * 24.0f) % 24
+                      : MAUS_MAUSOLEUM_GHOST_C_0001 + (int)(clip * 24.0f) % 20;
 }
 
 void draw_maus(SDL_Renderer *r, int frame, float wx, float wy, bool flash = false)
@@ -383,17 +388,16 @@ void draw_mausoleum_world(SDL_Renderer *r, const GameState &state, const Assets 
             const MausoleumGhostView &gh = mv.ghosts[i];
             if (!gh.active)
                 continue;
-            int cnt = 20;
-            const int fid = ghost_base_id(gh, cnt) + (int)(gh.anim_t * 24.0f) % cnt;
+            const int fid = ghost_frame(gh);
 #ifdef __PSP__
             const int np = room_tab_count(2, fid);
             const SpriteFrame *parts = room_tab_parts(2, fid);
             for (int p = 0; p < np; ++p)
                 draw_rotated_sprite_frame(r, g_maus_atlas, parts[p], to_screen_fx(gh.x), to_screen_fy(gh.y),
-                                          -gh.angle * 57.29578, gh.flip_y != 0);
+                                          -gh.angle * 57.29578, gh.flip_y != 0, 1.0f, GHOST_FLIP_X);
 #else
             draw_rotated_sprite_frame(r, g_maus_atlas, MAUS_FRAMES[fid], to_screen_fx(gh.x), to_screen_fy(gh.y),
-                                      -gh.angle * 57.29578, gh.flip_y != 0);
+                                      -gh.angle * 57.29578, gh.flip_y != 0, 1.0f, GHOST_FLIP_X);
 #endif
         }
 

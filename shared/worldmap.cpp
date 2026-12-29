@@ -811,16 +811,9 @@ static void draw_map_depth_layers(SDL_Renderer *r, const MapState &ms, const Wor
     const float player_x = (ms.x - MAP_ORG_X) * MAP_PX_PER_UNIT;
     // The animation pivot is above the soles in the map atlas.
     const float player_foot_depth = (MAP_ORG_Y - ms.y) * MAP_PX_PER_UNIT + 15.0f;
-    // MapLayerChanger: solo cuando Cuphead entra al arco secreto debajo de la meseta norte.
-    const bool under_north_arch = player_x >= 2516.0f && player_x <= 2873.0f && player_foot_depth >= 445.0f;
 
     for (int i = 0; i < bridge_count; ++i)
-    {
-        float d = MAP_BRIDGE_DEPTH[i].depth_at(player_x);
-        if (under_north_arch && MAP_BRIDGE_DEPTH[i].map_rect.x == 2516 && MAP_BRIDGE_DEPTH[i].map_rect.y == 330)
-            d = player_foot_depth + 10.0f;
-        items[count++] = {d, Kind::Bridge, i};
-    }
+        items[count++] = {MAP_BRIDGE_DEPTH[i].depth_at(player_x), Kind::Bridge, i};
 
     for (int i = 0; i < W1_OBS_COUNT; ++i)
     {
@@ -852,7 +845,8 @@ static void draw_map_depth_layers(SDL_Renderer *r, const MapState &ms, const Wor
             i,
         };
     }
-    items[count++] = {player_foot_depth, Kind::Player, 0};
+    if (ms.over == 0)
+        items[count++] = {player_foot_depth, Kind::Player, 0};
 
     std::sort(items, items + count, [](const DrawItem &a, const DrawItem &b) {
         if (a.depth != b.depth)
@@ -970,6 +964,8 @@ void worldmap_render(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &
                           forest_cleared, tree_cleared, unlocked_gates, forest_grade, tree_grade, obs_anim,
                           contracts_mask, expert_mask, mausoleum1_cleared, chip_relocated);
     draw_fixed_foreground(r, ms, assets.top_tiles);
+    if (ms.over != 0) // MapLayerChanger: sobre la meseta norte va por encima de la capa superior
+        worldmap_draw_player(r, ms, assets);
     draw_obstacle_poof(r, ms, assets, obs_anim);
 
     draw_map_film_grain(r, film_grain, ms.world_time);
@@ -1042,7 +1038,7 @@ void npc_world_anchor(const MapState &ms, uint8_t npc_id, float &out_wx, float &
     case MAP_NPC_AXEMAN:     out_wx = chip_relocated ? 10.96f : 10.60f; out_wy = chip_relocated ? 0.52f : 0.77f; break;
     case MAP_NPC_FISHGIRL:   out_wx = 6.99f;   out_wy = -7.89f;  break;
     case MAP_NPC_CIRCUSGIRL: out_wx = -9.422f; out_wy = 1.116f;  break;
-    case MAP_NPC_QUARTET:    out_wx = -2.720f; out_wy = -6.331f; break;
+    case MAP_NPC_QUARTET:    out_wx = -2.008f; out_wy = -6.449f; break; // el de en medio
     case MAP_NPC_LOSTBARBER: out_wx = -14.653f;out_wy = 0.266f;  break;
     case MAP_NPC_SCHOLAR:    out_wx = -0.656f; out_wy = 6.061f;  break;
     case MAP_NPC_QUADRATUS:  out_wx = 9.200f;  out_wy = -8.630f; break;
@@ -1404,7 +1400,7 @@ void worldmap_draw_contract(SDL_Renderer *r, const MapContractState &st, const W
         else
         {
             title = "MINI-BOMBS UNLOCKED!";
-            msg = "Press TAB in plane levels to switch between Peashot and Mini-Bombs!";
+            msg = "Press Q in plane levels to switch between Peashot and Mini-Bombs!";
         }
 
         if (title)

@@ -266,6 +266,7 @@ void devil_assets_initial(SDL_Renderer *r, Assets &assets);
 // Hilda Berg y Cagney Carnation: carga y descarga por fase en QOI (phase_assets.cpp).
 void blimp_assets_initial(SDL_Renderer *r, Assets &assets);
 void blimp_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
+void shmup_tutorial_paper_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void blimp_assets_reset(Assets &assets);
 void flower_assets_initial(SDL_Renderer *r, Assets &assets);
 void flower_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);

@@ -29,6 +29,13 @@ namespace
 const float TALL_Y = -233.0f;
 const float MORPH_X = 594.0f, MORPH_Y = -274.0f, MORPH_SCALE = 0.9f;
 
+// FrogsLevelWaiter.waiter_cr (Crowd_Waiter en (900, 33)): 8 s de x = 900 a -900, 2 s de espera fuera de la
+// pantalla, 8 s de vuelta y otros 2 s.
+const float WAITER_X = 900.0f, WAITER_Y = 33.0f, WAITER_WALK = 8.0f, WAITER_WAIT = 2.0f;
+// El dibujo mira a la izquierda y Steam lo voltea hacia donde camina. Aqui va al reves A PROPOSITO: Yisus quiso
+// conservar el moonwalk (28 dic 2026). No es un bug; con false camina como en Steam.
+const bool WAITER_MOONWALK = true;
+
 // SA_* (short.rs + anim.rs) -> FS_*. El core ya resuelve las transiciones automaticas del Animator,
 // asi que cada clip se repite en bucle hasta que el core cambie de estado.
 const int SHORT_ANIM[19] = {FS_IDLE, FS_RAGE_START, FS_RAGE_ANT_LOOP, FS_RAGE_ANT_END, FS_RAGE_ATTACK_LOOP,
@@ -137,27 +144,33 @@ void draw_bg(SDL_Renderer *r, const Assets &a, int anim, float t, float wx, floa
 #endif
 }
 
-// Cuadro de una textura que se repite (Material.mainTextureOffset): offset (u, v) en fracciones de la imagen.
-void draw_wrapped(SDL_Renderer *r, const Sprite &spr, SDL_FRect quad, float u, float v)
+// Tira de un rodillo (Material.mainTextureOffset): offset (u, v) en fracciones de la imagen. En x se repite. En y
+// la textura es Clamp (tallfrog_slotman_slot_TEMP, wrapV 1): fuera de la tira sigue su fila del borde, en blanco;
+// si se repite, arriba de la serpiente asoma la barba del demonio.
+void draw_reel_strip(SDL_Renderer *r, const Sprite &spr, SDL_FRect quad, float u, float v)
 {
     SDL_Texture *tex = spr.tex;
     if (!tex)
         return;
     int tw = 0, th = 0;
     SDL_QueryTexture(tex, nullptr, nullptr, &tw, &th);
-    float fu = u - std::floor(u), fv = v - std::floor(v);
-    // Mitades en y: arriba [ (1-fv)*H, H ] ocupa fv del cuadro; debajo [0,(1-fv)*H].
+    const float fu = u - std::floor(u);
     // Mitades en x: el corrimiento u mueve la textura hacia la izquierda (uv = uv0 + u).
     const float xs[2] = {fu * tw, 0.0f};
     const float xw[2] = {tw - fu * tw, fu * tw};
-    const float ys[2] = {(1.0f - fv) * th, 0.0f};
-    const float yh[2] = {fv * th, (1.0f - fv) * th};
+    // Trozos en y, de arriba (v + 1) a abajo (v). `out` es la parte del cuadro que cae fuera de la tira.
+    const float out = v < -1.0f ? 1.0f : (v > 1.0f ? 1.0f : std::fabs(v));
+    const float in_h = (1.0f - out) * th;
+    const bool above = v >= 0.0f;
+    const float ys[2] = {above ? 0.0f : th - in_h, above ? 0.0f : th - 1.0f};
+    const float yh[2] = {above ? 1.0f : in_h, above ? in_h : 1.0f};
+    const float yd[2] = {above ? out : 1.0f - out, above ? 1.0f - out : out}; // alto en pantalla
     float qy = quad.y;
     for (int j = 0; j < 2; ++j)
     {
-        if (yh[j] <= 0.0f)
+        if (yd[j] <= 0.0f)
             continue;
-        const float dh = quad.h * (yh[j] / (float)th);
+        const float dh = quad.h * yd[j];
         float qx = quad.x;
         for (int i = 0; i < 2; ++i)
         {
@@ -166,7 +179,8 @@ void draw_wrapped(SDL_Renderer *r, const Sprite &spr, SDL_FRect quad, float u, f
             const float dw = quad.w * (xw[i] / (float)tw);
             const SDL_Rect src = {(int)xs[i], (int)ys[j], (int)(xw[i] + 0.5f), (int)(yh[j] + 0.5f)};
             const SDL_FRect dst = {qx, qy, dw, dh};
-            SDL_RenderCopyF(r, tex, &src, &dst);
+            if (src.h > 0)
+                SDL_RenderCopyF(r, tex, &src, &dst);
             qx += dw;
         }
         qy += dh;
@@ -187,7 +201,7 @@ void draw_reels(SDL_Renderer *r, const Assets &a, const FrogsView &v)
         const float cx = to_screen_fx(MORPH_X + CX[i] * MORPH_SCALE);
         const float cy = to_screen_fy(MORPH_Y + CY[i] * MORPH_SCALE);
         const SDL_FRect quad = {cx - W[i] * s * 0.5f, cy - H[i] * s * 0.5f, W[i] * s, H[i] * s};
-        draw_wrapped(r, v.slot_flash[i] ? a.frogs_slot_flash : a.frogs_slot, quad, U[i], v.slot_offset[i]);
+        draw_reel_strip(r, v.slot_flash[i] ? a.frogs_slot_flash : a.frogs_slot, quad, U[i], v.slot_offset[i]);
     }
 }
 
@@ -198,9 +212,12 @@ void draw_backgrounds(SDL_Renderer *r, const Assets &a, float t)
     draw_bg(r, a, BG_CROWD_B, t, -362.0f, 35.0f);
     draw_bg(r, a, BG_CROWD_GIRLS, t, 30.0f, 92.0f);
     {
-        const float wc = std::fmod(t, 16.0f);
-        const bool w_left = (wc >= 8.0f);
-        const float wx = w_left ? (820.0f - (wc - 8.0f) * 205.0f) : (-820.0f + wc * 205.0f);
+        const float leg = WAITER_WALK + WAITER_WAIT;
+        const float wc = std::fmod(t, 2.0f * leg);
+        const bool w_back = wc >= leg; // de vuelta: de izquierda a derecha
+        const float wk = std::fmin((w_back ? wc - leg : wc) / WAITER_WALK, 1.0f);
+        const float wx = (w_back ? -WAITER_X : WAITER_X) * (1.0f - 2.0f * wk);
+        const bool w_flip = w_back != WAITER_MOONWALK;
         const SpriteAnimDef &wd = FROGS_BG_ANIMS[BG_CROWD_WAITER];
         const int wfidx = wd.start + pick(wd, t, true);
 #ifdef __PSP__
@@ -208,9 +225,9 @@ void draw_backgrounds(SDL_Renderer *r, const Assets &a, float t)
         const SpriteFrame *wparts = frogs_bg_nat_parts(wfidx);
         const Sprite *wbpages = frogs_bg_nat_pages();
         for (int k = 0; k < wcnt; ++k)
-            draw_f(r, wbpages, wparts[k], wx, 33.0f, w_left);
+            draw_f(r, wbpages, wparts[k], wx, WAITER_Y, w_flip);
 #else
-        draw_f(r, a.frogs_bg, FROGS_BG_FRAMES[wfidx], wx, 33.0f, w_left);
+        draw_f(r, a.frogs_bg, FROGS_BG_FRAMES[wfidx], wx, WAITER_Y, w_flip);
 #endif
     }
     draw_bg(r, a, BG_MID, t, 0.0f, 0.0f);
@@ -281,9 +298,9 @@ void draw_machine(SDL_Renderer *r, const Assets &a, const FrogsView &v, int pass
             if (v.morph_anim != 6)
             {
                 predict(FM_ATTACK_START, 0);
-                predict(FM_ATTACK_TOP, 0);
                 predict(FM_ATTACK_START, 2);
             }
+            predict(FM_ATTACK_TOP, 0);
             predict(FM_ATTACK_LOOP, 0);
             predict(FM_ATTACK_LOOP, 2);
             if (v.morph_anim == 6)
@@ -307,8 +324,10 @@ void draw_machine(SDL_Renderer *r, const Assets &a, const FrogsView &v, int pass
             }
         }
 #endif
-        if (v.morph_anim == 6 || v.morph_anim == 7)
-            draw_morph(r, a, FM_ATTACK_TOP, v.morph_t, v.morph_anim == 7, MORPH_X, MORPH_Y, false, s);
+        // Top solo tiene curva en attack_loop: en la transicion su sprite es nulo (Steam: 2448 muestras con Top, todas
+        // en attack_loop con el mismo numero de cuadro que el cuerpo). Va en otherRenderers del HitFlash de la maquina.
+        if (v.morph_anim == 7)
+            draw_morph(r, a, FM_ATTACK_TOP, v.morph_t, true, MORPH_X, MORPH_Y, false, s, 0.0, (v.hit_flash & 4u) != 0);
         if (!v.morph_dead && v.morph_anim == 0 && v.morph_t < FROGS_MORPH_ANIMS[FM_DUST].count / FROGS_MORPH_ANIMS[FM_DUST].fps)
             draw_morph(r, a, FM_DUST, v.morph_t, false, dust_x, dust_y, false, 1.0f);
         return;
@@ -326,7 +345,7 @@ void draw_machine(SDL_Renderer *r, const Assets &a, const FrogsView &v, int pass
         t -= 0.125f;
         loop = true;
     }
-    // HitFlash de Frog_Morphed solo tinta su propio SpriteRenderer (includeSelf, sin otherRenderers): el cuerpo
+    // HitFlash de Frog_Morphed tinta el cuerpo (includeSelf) y Top (otherRenderers, en la pasada 1)
     draw_morph(r, a, id, t, loop, MORPH_X, MORPH_Y, false, s, 0.0, (v.hit_flash & 4u) != 0);
     // Capa "Mouth" del Animator: el hijo Coin_Slot (orden 200) se dibuja ENCIMA del cuerpo solo mientras
     // dura Shoot (0.25 s); en Idle su sprite es nulo. Antes reemplazaba al cuerpo y la maquina parpadeaba.
@@ -530,7 +549,7 @@ void draw_frogs_world(SDL_Renderer *r, const GameState &state, const Assets &ass
             v.short_y = render_lerp_pos(pv.short_y, v.short_y, t);
             v.tall_x = render_lerp_pos(pv.tall_x, v.tall_x, t);
             for (int i = 0; i < 3; ++i)
-                v.slot_offset[i] = render_lerp_pos(pv.slot_offset[i], v.slot_offset[i], t, 200.0f);
+                v.slot_offset[i] = render_lerp_pos(pv.slot_offset[i], v.slot_offset[i], t, 0.5f); // salvo el 1 -> 0 del giro
             lerp_frogs_objs(v.fireballs, pv.fireballs, t);
             lerp_frogs_objs(v.claps, pv.claps, t);
             lerp_frogs_objs(v.fireflies, pv.fireflies, t);

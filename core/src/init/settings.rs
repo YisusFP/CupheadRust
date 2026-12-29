@@ -59,6 +59,9 @@ pub extern "C" fn game_set_difficulty(state: *mut GameState, difficulty: u8) {
     if s.level_id == LEVEL_MERMAID {
         levels::mermaid::apply_difficulty(s); // LevelProperties.FlyingMermaid.GetMode
     }
+    if levels::dice_palace::is_palace(s.level_id) {
+        levels::dice_palace::apply_difficulty(s); // LevelProperties.DicePalace*.GetMode
+    }
     if s.level_id == LEVEL_TRAIN {
         levels::train::apply_difficulty(s); // LevelProperties.Train.GetMode
     }
@@ -112,10 +115,14 @@ pub extern "C" fn game_set_charm(state: *mut GameState, charm: u8) {
             levels::robot::set_plane_health(s, hp);
         } else if s.level_id == LEVEL_MERMAID {
             levels::mermaid::set_plane_health(s, hp);
+        } else if ISLAS_2_3 && s.level_id == LEVEL_DICE_HORSE {
+            levels::dice_palace::horse::set_plane_health(s, hp);
+        } else if ISLAS_2_3 && s.level_id == LEVEL_DICE_MEMORY {
+            levels::dice_palace::memory::set_plane_health(s, hp);
         } else if levels::custom::flying(s) {
             levels::custom::set_plane_health(s, hp);
         } else if s.level_id == LEVEL_SHMUP_TUTORIAL {
-            levels::shmup_tutorial::game(s).plane.status.health = hp;
+            levels::shmup_tutorial::game(s).rig.set_health(hp);
         }
     }
 }
@@ -180,6 +187,7 @@ pub extern "C" fn game_set_plane_bomb(state: *mut GameState, unlocked: u8) {
 fn on_plane(s: &GameState) -> bool {
     matches!(s.level_id, LEVEL_BLIMP | LEVEL_SHMUP_TUTORIAL | LEVEL_DJIMMI | LEVEL_WALLY | LEVEL_ROBOT | LEVEL_MERMAID)
         || levels::custom::flying(s)
+        || (ISLAS_2_3 && matches!(s.level_id, LEVEL_DICE_HORSE | LEVEL_DICE_MEMORY))
 }
 
 /// Icono de LevelHUDWeapon en avion: (cambios << 8) | arma elegida (0 peashot, 1 bombas). -1 si no es un nivel de avion.

@@ -159,17 +159,18 @@ fn on_camera(s: Shape) -> bool {
 
 /// PlaneWeaponBombExProjectile.FindTarget: el collider en pantalla mas cercano al punto de mira.
 fn find_target(g: &BlimpGame, aim: (f32, f32)) -> Option<u8> {
-    let mut best: Option<(f32, u8)> = None;
+    // Sin `Option<(f32, _)>`: ver `plane::fight::find_target` (excepcion de la FPU en PSP).
+    let (mut nearest, mut best) = (f32::MAX, None);
     for id in 0..ID_END {
         if let Some(s) = target(g, id).filter(|s| on_camera(*s)) {
             let (x, y) = s.center();
             let d = (aim.0 - x) * (aim.0 - x) + (aim.1 - y) * (aim.1 - y);
-            if best.is_none_or(|(bd, _)| d < bd) {
-                best = Some((d, id));
+            if d < nearest {
+                (nearest, best) = (d, Some(id));
             }
         }
     }
-    best.map(|(_, id)| id)
+    best
 }
 
 /// Un cuadro de todos los proyectiles del avion (mueve, golpea y muere).

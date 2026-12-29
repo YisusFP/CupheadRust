@@ -23,16 +23,19 @@ inline int pick_anim_frame(const SpriteAnimDef &anim, float time, bool ping_pong
 }
 
 inline void draw_rotated_sprite_frame(SDL_Renderer *r, const Sprite *pages, const SpriteFrame &f,
-                                      float x, float y, double angle, bool flip_y = false, float scale = 1.0f)
+                                      float x, float y, double angle, bool flip_y = false, float scale = 1.0f,
+                                      bool flip_x = false)
 {
     SDL_Texture *tex = pages[f.page].tex;
     if (!tex)
         return;
     const float z = g_cam_zoom * scale;
     const SDL_Rect src = {f.x, f.y, f.w, f.h};
-    const SDL_FPoint pivot = {(float)-f.ox * z, (flip_y ? (float)(f.h + f.oy) : (float)-f.oy) * z};
+    const SDL_FPoint pivot = {(flip_x ? (float)(f.w + f.ox) : (float)-f.ox) * z,
+                              (flip_y ? (float)(f.h + f.oy) : (float)-f.oy) * z};
+    const int flip = (flip_x ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE) | (flip_y ? SDL_FLIP_VERTICAL : SDL_FLIP_NONE);
     const SDL_FRect dst = {x - pivot.x, y - pivot.y, (float)f.w * z, (float)f.h * z};
-    SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, flip_y ? SDL_FLIP_VERTICAL : SDL_FLIP_NONE);
+    SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, (SDL_RendererFlip)flip);
 }
 
 inline void draw_hit_flash(SDL_Renderer *r, SDL_Texture *tex, const SDL_Rect &src,

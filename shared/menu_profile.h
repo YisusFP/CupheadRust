@@ -104,18 +104,22 @@ struct SlotProgress
     uint8_t music_chain;
 };
 
-constexpr uint16_t NPC_FLAG_W2_SHORTCUT = 1u << 0;
+constexpr uint16_t NPC_FLAG_W2_SHORTCUT = 1u << 0;         // piso un pasadizo secreto, de cualquier isla
 constexpr uint16_t NPC_FLAG_W2_GINGER_COIN = 1u << 1;
 constexpr uint16_t NPC_FLAG_W2_BARBER_FOUND = 1u << 2;
 constexpr uint16_t NPC_FLAG_W2_QUARTET_HEARD = 1u << 3;
-constexpr uint16_t NPC_FLAG_W2_QUADRATUS_SPOKEN = 1u << 4;
+constexpr uint16_t NPC_FLAG_W2_QUADRATUS_SPOKEN = 1u << 4; // se acerco a Quadratus: Lucien cambia de tema
 constexpr uint16_t NPC_FLAG_W2_PARRY4 = 1u << 5;
 constexpr uint16_t NPC_FLAG_W2_JUGGLER_COIN = 1u << 6;
-constexpr uint16_t NPC_FLAG_W2_CANTEEN_SPOKEN = 1u << 7;
+constexpr uint16_t NPC_FLAG_W2_CANTEEN_SPOKEN = 1u << 7;   // sin uso: manda plane_bomb_unlocked
 constexpr uint16_t NPC_FLAG_W3_MINIMALIST_UNLOCKED = 1u << 8;
 constexpr uint16_t NPC_FLAG_W3_RETROCOLOR_UNLOCKED = 1u << 9;
 constexpr uint16_t NPC_FLAG_W3_BW_UNLOCKED = 1u << 10;
 constexpr uint16_t NPC_FLAG_W3_PIANO_ON = 1u << 11;
+
+// Bits altos de las compuertas del mapa: lo que la historia movio en el (MAP_STORY_* en worldmap/mod.rs).
+constexpr uint16_t MAP_STORY_CHIP = 1u << 14;
+constexpr uint16_t MAP_STORY_QUARTET = 1u << 15;
 
 enum ChecklistWorld1Idx : uint8_t
 {
@@ -131,7 +135,7 @@ enum ChecklistWorld1Idx : uint8_t
 static const uint8_t MAP_FLAG_TUT_COIN = 1u << 0;
 static const uint8_t MAP_FLAG_MAC_COIN = 1u << 1;
 static const uint8_t MAP_FLAG_HIDDEN_COIN = 1u << 2;
-static const uint8_t MAP_FLAG_CANTEEN_SPOKEN = 1u << 3;
+static const uint8_t MAP_FLAG_CANTEEN_SPOKEN = 1u << 3; // sin uso
 static const uint8_t MAP_FLAG_DIE_HOUSE_VISITED = 1u << 4;
 static const uint8_t MAP_FLAG_KING_DICE_GONE = 1u << 5;
 static const uint8_t MAP_FLAG_TUT_DONE = 1u << 6;
@@ -174,13 +178,21 @@ inline uint8_t profile_isle1_unlocked_gates(const SlotProgress &p)
                      | (p.flower_cleared ? 64u : 0u) | (p.shmup_tut_cleared ? 128u : 0u));
 }
 inline uint8_t profile_map_world(const SlotProgress &p) { return p.map_world == 2 || p.map_world == 3 ? p.map_world : 1; }
-// Compuertas abiertas de la isla en la que esta el jugador.
+// MapNPCAxeman (CheckLevelsCompleted(world1BossLevels)): vencidos los cinco jefes en cualquier dificultad, Chip se corre.
+inline bool profile_chip_moved(const SlotProgress &p)
+{
+    return p.die_house_cleared || (p.root_pack_cleared && p.slime_cleared && p.frogs_cleared && p.blimp_cleared && p.flower_cleared);
+}
+// Compuertas abiertas de la isla en la que esta el jugador, con lo que la historia movio en ella (MAP_STORY_*).
 inline uint16_t profile_unlocked_gates(const SlotProgress &p)
 {
     // MAP3_GATE_THEATRE (SharedMapGate): lo abre Sally o Werner.
     const uint16_t theatre = (p.isle3.cleared & ((1u << ISLE3_SALLY) | (1u << ISLE3_MOUSE))) != 0 ? 1u << ISLE3_LEVELS : 0u;
+    const uint16_t chip = profile_chip_moved(p) ? MAP_STORY_CHIP : 0u;
+    const uint16_t quartet = (p.npc_flags & NPC_FLAG_W2_BARBER_FOUND) != 0 ? MAP_STORY_QUARTET : 0u;
     return profile_map_world(p) == 3 ? static_cast<uint16_t>(p.isle3.cleared | theatre)
-         : profile_map_world(p) == 2 ? p.isle2.cleared : profile_isle1_unlocked_gates(p);
+         : profile_map_world(p) == 2 ? static_cast<uint16_t>(p.isle2.cleared | quartet)
+                                     : static_cast<uint16_t>(profile_isle1_unlocked_gates(p) | chip);
 }
 inline uint8_t isle2_contracts_count(const SlotProgress &p)
 {
@@ -208,6 +220,12 @@ inline bool profile_piano_enabled(const SlotProgress &p)
 {
     return (p.npc_flags & NPC_FLAG_W3_MINIMALIST_UNLOCKED) != 0 && (p.npc_flags & NPC_FLAG_W3_PIANO_ON) != 0;
 }
+// Pista del mapa (assets/audio/bgm_<nombre>.wav).
+inline const char *profile_map_track(const SlotProgress &p)
+{
+    static const char *const TRACKS[3][2] = {{"world1", "world1_piano"}, {"world2", "world2_piano"}, {"world3", "world3_piano"}};
+    return TRACKS[profile_map_world(p) - 1][profile_piano_enabled(p) ? 1 : 0];
+}
 // Lo que pide King Dice para pasar a la isla 3, en el orden de su pizarron (DiceGateLevel.chalkboardCrosses). El original
 // mira PlayerLevelDataObject.completed: cuenta tambien lo vencido en Simple.
 inline uint8_t profile_isle2_dice_mask(const SlotProgress &p)
@@ -223,6 +241,11 @@ inline bool profile_dice_visited(const SlotProgress &p)
 inline bool profile_dice_gone(const SlotProgress &p)
 {
     return profile_map_world(p) == 2 ? p.king_dice2_gone : (p.map_flags & MAP_FLAG_KING_DICE_GONE) != 0;
+}
+// MapNPCCoinMoneyman.UpdateCoins: las escondidas en los mapas. La del infierno llegara con su mapa.
+inline bool profile_all_map_coins(const SlotProgress &p)
+{
+    return (p.map_flags & MAP_FLAG_HIDDEN_COIN) != 0 && p.isle2.hidden_coin && p.isle3.hidden_coin;
 }
 // Moneda escondida del mapa actual.
 inline bool profile_map_coin_taken(const SlotProgress &p)

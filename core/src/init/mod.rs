@@ -10,6 +10,12 @@ pub use self::custom_art::{
     custom_art_layers, custom_is_flight, custom_load_art, custom_plane, custom_plane_box, custom_scene,
     custom_view_undressed, rig_check, rig_draw, rig_page,
 };
+mod palace;
+pub use self::palace::{
+    dice_booze_view, dice_chips_view, dice_domino_view, dice_eightball_view, dice_horse_view, dice_hub_enter,
+    dice_hub_leave, dice_hub_next, dice_hub_reset, dice_memory_view, dice_rabbit_view, dice_roulette_view,
+    game_init_dice, king_dice_view,
+};
 mod level_init;
 pub use self::level_init::{
     baroness_view, bee_view, clown_view, custom_arena, custom_view, djimmi_view, forest_camera, game_init_baroness,

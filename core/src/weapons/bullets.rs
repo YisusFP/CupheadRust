@@ -23,6 +23,14 @@ pub fn update_player_bullets(state: &mut GameState, dt: f32) {
         crate::levels::mermaid::update_bullets(state, dt);
         return;
     }
+    if ISLAS_2_3 && state.level_id == LEVEL_DICE_HORSE {
+        crate::levels::dice_palace::horse::update_bullets(state, dt);
+        return;
+    }
+    if ISLAS_2_3 && state.level_id == LEVEL_DICE_MEMORY {
+        crate::levels::dice_palace::memory::update_bullets(state, dt);
+        return;
+    }
     if crate::levels::custom::flying(state) {
         crate::levels::custom::update_bullets(state, dt);
         return;

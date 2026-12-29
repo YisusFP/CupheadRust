@@ -85,7 +85,7 @@ void render_island(App &app, const MapState &ms)
                     &app.map_obs_anim,
                     progress.contracts_mask, progress.expert_mask,
                     progress.mausoleum1_cleared,
-                    isle1_contracts_count(progress) >= 5 || progress.die_house_cleared);
+                    profile_chip_moved(progress));
 }
 
 // Dibujo del mapa (interpolado entre ticks) con la tarjeta, el equipo, los dialogos y los contratos encima.
@@ -133,15 +133,15 @@ void draw_worldmap(App &app)
                                    map_render_st.world_time);
             if (app.map_dlg_open)
                 worldmap_draw_dialogue(app.renderer, map_render_st, app.map_assets, app.map_dlg_npc, app.map_dlg_speaker, app.map_dlg_body, map_render_st.world_time,
-                                       isle1_contracts_count(progress) >= 5 || progress.die_house_cleared);
+                                       profile_chip_moved(progress));
             else if (app.map_card)
             {
                 const SlotProgress &cp = current_progress(app);
                 worldmap_draw_difficulty_card(app.renderer, app.map_assets, app.map_card_entry, app.map_card_diff, profile_expert_unlocked(cp), app.map_card_t,
                                               map_entry_coins(cp, app.map_card_entry));
             }
-            else if (app.trans.phase != SceneTrans::OUT_FADE && app.trans.phase != SceneTrans::OUT_IRIS && !equip_render_st.open && !app.map_contract.active)
-                worldmap_draw_entry_prompt(app.renderer, map_render_st, app.map_assets);
+            else if (app.trans.phase != SceneTrans::OUT_FADE && app.trans.phase != SceneTrans::OUT_IRIS && !equip_render_st.open && !app.map_contract.active && !app.map_song.on)
+                worldmap_draw_entry_prompt(app.renderer, map_render_st, app.map_assets, profile_unlocked_gates(progress));
             if (equip_render_st.open)
                 equip_menu_render(app.renderer, equip_render_st, app.equip_assets,
                                   app.active_save >= 0 && app.active_save < 3 && app.menu_state.slots[app.active_save].is_mugman,

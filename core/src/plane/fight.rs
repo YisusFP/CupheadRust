@@ -8,8 +8,8 @@
 use super::anim_plane_gen as pa;
 use super::peashot::{self, BASIC_BOX, DAMAGE as PEA_DAMAGE, SHRUNK_CIRCLE, SHRUNK_DAMAGE_MULT};
 use super::projectiles::{
-    Arsenal, BEX_DAMAGE, BOMB_BOX, BOMB_DAMAGE, BOMB_SIZE_EXPLOSION, BOOM_RADIUS, EX_DAMAGE_RATE, MAX_BEX, MAX_BOMBS,
-    MAX_BOOMS, MAX_EX, PEA_SEEN, PeaMeta,
+    Arsenal, BEX_DAMAGE, BOMB_BOX, BOMB_DAMAGE, BOMB_SIZE_EXPLOSION, BOOM_RADIUS, Boom, EX_DAMAGE_RATE, MAX_BEX,
+    MAX_BOMBS, MAX_BOOMS, MAX_EX, PEA_SEEN, PeaMeta,
 };
 use super::sfx::*;
 use super::super_bomb::{DAMAGE as SUPER_DAMAGE, DAMAGE_RATE as SUPER_RATE};
@@ -152,7 +152,17 @@ pub trait PlaneBoss {
     fn first_hit(state: &GameState, probe: Probe) -> Option<u8> {
         (0..Self::id_end()).find(|&id| Self::target_touches(state, id, probe))
     }
-    /// Bloque solido que se come las balas sin recibir daño (columnas de Djimmi, escudos).
+    /// Un disparo que toca varios blancos en el mismo cuadro los dana a todos, como `OnTriggerEnter2D` en Unity. Solo en
+    /// los niveles ya comprobados asi; en los demas, al primero de `first_hit`.
+    fn hits_all() -> bool {
+        false
+    }
+    /// Radio de la explosion de la bomba. En Steam crece (`Boom::grown_radius`); el fijo se queda en los niveles que aun
+    /// no se han comparado asi.
+    fn boom_radius(_boom: &Boom) -> f32 {
+        BOOM_RADIUS * BOMB_SIZE_EXPLOSION
+    }
+    /// Bloque solido que se come balas y bombas sin recibir daño (`CollisionDeath.Other`: columnas de Djimmi, orbe).
     fn blocks_bullet(_state: &GameState, _probe: Probe) -> bool {
         false
     }
@@ -160,6 +170,10 @@ pub trait PlaneBoss {
     fn death_progress(state: &GameState) -> f32;
     fn bounds(_state: &GameState) -> PlaneBounds {
         SCREEN_BOUNDS
+    }
+    /// Altura de la camara, sin el temblor (0 donde no sube ni baja con el avion).
+    fn camera_y(_state: &GameState) -> f32 {
+        0.0
     }
     /// Intenta parrear un peligro rosa propio del jefe (sin tocar `plane.parry_hit` ni `hitstop`).
     fn try_parry(state: &mut GameState) -> bool;
@@ -225,6 +239,20 @@ fn hit<B: PlaneBoss>(state: &mut GameState, id: u8, dmg: f32, meter: bool, use_c
     if meter {
         state.super_meter = (state.super_meter + 0.0625 * dmg).min(SUPER_METER_MAX);
     }
+}
+
+/// Un disparo normal (balas y bombas) contra lo que toque. Devuelve si dio en algo.
+fn strike<B: PlaneBoss>(state: &mut GameState, probe: Probe, dmg: f32) -> bool {
+    let Some(first) = B::first_hit(state, probe) else { return false };
+    hit::<B>(state, first, dmg, true, true);
+    if B::hits_all() {
+        for id in first + 1..B::id_end() {
+            if B::target_touches(state, id, probe) {
+                hit::<B>(state, id, dmg, true, true);
+            }
+        }
+    }
+    true
 }
 
 /// Whetstone: 16 de daño al primer blanco dentro del circulo de parry.
@@ -300,9 +328,9 @@ pub fn combat_step<B: PlaneBoss>(state: &mut GameState, dt: f32) {
 }
 
 /// `DestroyedAfterLeavingScreen`: se borra al salir (margen de 150) tras haberse visto.
-fn gone(state: &GameState, x: f32, y: f32, meta: &mut PeaMeta) -> bool {
+fn gone(state: &GameState, cam_y: f32, x: f32, y: f32, meta: &mut PeaMeta) -> bool {
     let inside = (x - state.shake_x).abs() <= SCREEN_BOUNDS.right + 150.0
-        && (y - state.shake_y).abs() <= SCREEN_BOUNDS.ceiling + 150.0;
+        && (y - cam_y - state.shake_y).abs() <= SCREEN_BOUNDS.ceiling + 150.0;
     if inside {
         meta.variant |= PEA_SEEN;
     }
@@ -314,16 +342,18 @@ fn on_camera(x: f32, y: f32) -> bool {
 }
 
 fn find_target<B: PlaneBoss>(state: &GameState, aim: (f32, f32)) -> Option<u8> {
-    let mut best: Option<(f32, u8)> = None;
+    // Sin `Option<(f32, _)>`: en PSP se comparaba con el hueco sin valor de `None`, y si ahi quedaba un NaN la FPU
+    // lanza una excepcion y la consola se apaga.
+    let (mut nearest, mut best) = (f32::MAX, None);
     for id in 0..B::id_end() {
-        if let Some((x, y)) = B::target_center(state, id).filter(|c| on_camera(c.0, c.1)) {
+        if let Some((x, y)) = B::target_center(state, id).filter(|c| on_camera(c.0, c.1 - B::camera_y(state))) {
             let d = (aim.0 - x) * (aim.0 - x) + (aim.1 - y) * (aim.1 - y);
-            if best.is_none_or(|(bd, _)| d < bd) {
-                best = Some((d, id));
+            if d < nearest {
+                (nearest, best) = (d, Some(id));
             }
         }
     }
-    best.map(|(_, id)| id)
+    best
 }
 
 /// `variant`: 0 normal; 1 y 2, el clip A o B del encogido (`shared/render_plane.h`).
@@ -350,13 +380,11 @@ fn update_peas<B: PlaneBoss>(state: &mut GameState, dt: f32, can: bool) {
             (Probe::Box(bx + ox, by + oy, hw, hh), PEA_DAMAGE)
         };
         if can {
-            let id = B::first_hit(state, probe);
-            if id.is_some() || B::blocks_bullet(state, probe) {
+            let struck = strike::<B>(state, probe, dmg);
+            if struck || B::blocks_bullet(state, probe) {
                 state.bullets[i].active = false;
-                if let Some(id) = id {
-                    hit::<B>(state, id, dmg, true, true);
-                    B::rig_mut(state).psfx |= PSFX_SHOOT_HIT;
-                }
+                // `BasicProjectile.OnCollisionDie`: suena distinto contra algo sin `DamageReceiver`
+                B::rig_mut(state).psfx |= if struck { PSFX_SHOOT_HIT } else { PSFX_PEASHOT_MISS };
                 pea_dies(state, i, meta.shrunk);
                 continue;
             }
@@ -368,7 +396,7 @@ fn update_peas<B: PlaneBoss>(state: &mut GameState, dt: f32, can: bool) {
             }
             continue;
         }
-        state.bullets[i].active = !gone(state, bx, by, &mut meta);
+        state.bullets[i].active = !gone(state, B::camera_y(state), bx, by, &mut meta);
         B::rig_mut(state).arsenal.pea[i] = meta;
     }
 }
@@ -385,7 +413,7 @@ pub fn update_bullets<B: PlaneBoss>(state: &mut GameState, dt: f32) {
             continue;
         }
         if can && b.collider_on() {
-            let blast = Probe::Circle(b.x, b.y, BOOM_RADIUS * BOMB_SIZE_EXPLOSION);
+            let blast = Probe::Circle(b.x, b.y, B::boom_radius(&b));
             for id in 0..B::id_end() {
                 if ars.booms[k].hit & (1u64 << id) == 0 && B::target_touches(state, id, blast) {
                     ars.booms[k].hit |= 1u64 << id;
@@ -421,11 +449,10 @@ pub fn update_bullets<B: PlaneBoss>(state: &mut GameState, dt: f32) {
         ars.bombs[k].step(dt);
         let b = ars.bombs[k];
         let probe = Probe::Box(b.x, b.y, BOMB_BOX.0, BOMB_BOX.1);
-        if let Some(id) = B::first_hit(state, probe).filter(|_| can) {
-            hit::<B>(state, id, BOMB_DAMAGE, true, true);
+        if can && (strike::<B>(state, probe, BOMB_DAMAGE) || B::blocks_bullet(state, probe)) {
             ars.bombs[k].active = false;
             ars.add_boom(b.x, b.y);
-        } else if b.y < SCREEN_BOUNDS.ground - 160.0 || b.x.abs() > SCREEN_BOUNDS.right + 160.0 {
+        } else if b.y - B::camera_y(state) < SCREEN_BOUNDS.ground - 160.0 || b.x.abs() > SCREEN_BOUNDS.right + 160.0 {
             ars.bombs[k].active = false;
         }
     }
@@ -438,13 +465,20 @@ pub fn update_bullets<B: PlaneBoss>(state: &mut GameState, dt: f32) {
             ars.bex[k].target = find_target::<B>(state, ars.bex[k].aim_point());
         }
         let tpos = ars.bex[k].target.and_then(|id| B::target_center(state, id));
-        ars.bex[k].step(tpos, dt);
+        // muere al salir de la camara: se mueve en coordenadas de pantalla
+        let cam_y = B::camera_y(state);
+        ars.bex[k].y -= cam_y;
+        ars.bex[k].step(tpos.map(|(x, y)| (x, y - cam_y)), dt);
+        ars.bex[k].y += cam_y;
         if !can || !ars.bex[k].active {
             continue;
         }
         let (x, y, hw, hh, a) = ars.bex[k].obb();
-        if let Some(id) = B::first_hit(state, Probe::Obb(x, y, hw, hh, a)) {
+        let probe = Probe::Obb(x, y, hw, hh, a);
+        if let Some(id) = B::first_hit(state, probe) {
             hit::<B>(state, id, BEX_DAMAGE, false, true);
+            ars.bex[k].active = false;
+        } else if B::blocks_bullet(state, probe) {
             ars.bex[k].active = false;
         }
     }

@@ -28,6 +28,7 @@ use crate::plane::fight::{PlaneRig, Probe};
 use crate::types::*;
 
 mod anim;
+mod coral;
 mod critters;
 mod fish;
 mod head;
@@ -85,6 +86,8 @@ pub struct MermaidState {
     head: head::Head,
     shots: Pool<Proj, N_SHOTS>,
     stone: plane::Stone,
+    /// Altura de la camara, que sigue al avion (`plane::step_camera`).
+    cam_y: f32,
     pub(crate) rig: PlaneRig,
 }
 
@@ -120,6 +123,7 @@ impl MermaidState {
             head: head::Head::default(),
             shots: Pool::default(),
             stone: plane::Stone::NONE,
+            cam_y: 0.0,
             rig: PlaneRig::new(PLANE_START.0, PLANE_START.1),
         };
         g.init_queen(rng);

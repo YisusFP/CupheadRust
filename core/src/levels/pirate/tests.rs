@@ -4,8 +4,10 @@ use super::*;
 use std::boxed::Box;
 
 mod fight;
+mod golden;
 mod parts;
 mod steam;
+mod trace;
 
 const DT: f32 = 1.0 / 60.0;
 

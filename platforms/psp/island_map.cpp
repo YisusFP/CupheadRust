@@ -8,9 +8,9 @@ void release_map_pages();
 #include "isle_stream.h"
 #include ".isle/lang.h"
 #include ".isle/shop_atlas.h"
-#include "../../shared/isle1_dialogue.h"
 #include "../../shared/isle_npc.h"
 extern void campaign_play_map_track(const char*,float=.22f);
+extern void campaign_play_map_music();
 namespace {
 struct W1MapTab {
     int block=-1;
@@ -53,12 +53,13 @@ void w1_tables_close(){
     g_w1_wat_starts=g_w1_wat_counts=nullptr;
 }
 char npc_dyn_buf[256];
-const char* npc_dyn_ptrs[2];
+const char* npc_dyn_ptrs[3];
 WorldMapAssets art;
 EquipMenuAssets gear;
 EquipMenuState equip;
 ShopSceneState shop;
 MapContractState note;
+BarbershopSong song;
 uint8_t card,npc,page,pages;
 float card_t;
 uint8_t map_titles; // idioma con el que se cargaron los titulos
@@ -79,49 +80,20 @@ void ready_list(){
 }
 const char* speaker;
 const char*const* lines;
+// La pista que viene se abre en segundo plano: pulsar un boton no debe esperar a la tarjeta.
+char next_track[48];
+void warm_track(const char* name,float vol){
+    audio_preload_drop();
+    snprintf(next_track,sizeof next_track,"assets/audio/bgm_%s.wav",name);
+    audio_preload(nullptr,0,next_track,vol);
+}
 void talk(uint8_t id){
-    auto&i=island;
-    auto&p=i.slot();
-    npc=id;
+    auto& p=island.slot();
+    int count=0;
     page=0;
-    switch(id){
-    case MAP_NPC_APPLE:{
-        bool got=p.map_flags&MAP_FLAG_MAC_COIN;
-        speaker="MAC";lines=got?MAC_W1_GOTCOIN:MAC_W1_NOCOIN;pages=got?4:5;
-        break;
-    }
-    case MAP_NPC_MONEYMAN:{
-        bool all=(p.map_flags&MAP_FLAG_HIDDEN_COIN)!=0;
-        speaker="QUINT";lines=all?QUINT_W1_COINS:QUINT_W1_STD;pages=all?3:5;
-        break;
-    }
-    case MAP_NPC_AXEMAN:
-        speaker="CHIP";lines=isle1_contracts_count(p)>=5?CHIP_W1_DONE:CHIP_W1_STD;pages=4;
-        break;
-    case MAP_NPC_CANTEEN:
-        speaker="CANTEEN HUGHES";
-        lines=p.shmup_tut_cleared?CANTEEN_W1_POST:CANTEEN_W1_PRE;
-        pages=p.shmup_tut_cleared?7:2;
-        if(p.shmup_tut_cleared && !(p.map_flags&MAP_FLAG_CANTEEN_SPOKEN)){
-            const auto prev=p;
-            p.map_flags|=MAP_FLAG_CANTEEN_SPOKEN;
-            i.remember();
-            if(i.save_error) p=prev;
-        }
-        break;
-    case MAP_NPC_FISHGIRL:
-        speaker="ANGEL";lines=p.mausoleum1_cleared?ANGEL_W1_POST:ANGEL_W1_PRE;
-        pages=p.mausoleum1_cleared?4:6;
-        break;
-    default:{
-        int count=0;
-        if(isle_npc_open(id,p,speaker,lines,count,npc_dyn_buf,sizeof npc_dyn_buf,npc_dyn_ptrs))
-            pages=(uint8_t)count;
-        else
-            npc=0;
-        break;
-    }
-    }
+    npc=isle_npc_open(id,p,speaker,lines,count,npc_dyn_buf,sizeof npc_dyn_buf,npc_dyn_ptrs)?id:0;
+    pages=(uint8_t)count;
+    if(const char* track=isle_npc_next_track(id,p))warm_track(track,id==MAP_NPC_QUARTET?.22f:.18f);
 }
 int launch(uint8_t e){
     // Indices in the PSP fight table. House and shop run outside GameState.
@@ -173,7 +145,7 @@ void map_load(){
     worldmap_load_assets(&i.r,art,i.save().is_mugman,profile_map_world(p));
     equip_menu_load_assets(&i.r,gear);
     ready_list();
-    equip={};card=npc=0;
+    equip={};card=npc=0;song={};
 #ifdef CUPHEAD_LIVE
     extern void live_map_bank();
     live_map_bank();
@@ -274,35 +246,30 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
         }
         return FRONT_WAIT;
     }
+    if(song.on){
+        const MapInput still={};
+        isle_step(&i.map,&still,step,profile_unlocked_gates(p));
+        if(barbershop_song_step(song,edge!=0,step))campaign_play_map_music();
+        return FRONT_WAIT;
+    }
     if(npc){
         if(m.back)npc=0;
         else if(m.confirm && ++page>=pages){
-            if(npc==MAP_NPC_APPLE && !(p.map_flags&MAP_FLAG_MAC_COIN)){
-                const auto prev=p;
-                p.map_flags|=MAP_FLAG_MAC_COIN;p.coins+=3;
+            const auto prev=p;
+            const IsleNpcOutcome o=isle_npc_finish(npc,p);
+            if(o.dirty){
                 i.remember();
                 if(i.save_error) p=prev;
-                else worldmap_notif_start(note,MAP_NOTIF_THREE_COINS);
-            }else if(npc==MAP_NPC_CANTEEN && p.shmup_tut_cleared && !p.plane_bomb_unlocked){
-                const auto prev=p;
-                p.map_flags|=MAP_FLAG_CANTEEN_SPOKEN;
-                p.plane_bomb_unlocked=true;
-                i.remember();
-                if(i.save_error) p=prev;
-                else worldmap_notif_start(note,MAP_NOTIF_CANTEEN);
-            }else if(npc>=MAP_NPC_CIRCUSGIRL){
-                const auto prev=p;
-                const IsleNpcOutcome o=isle_npc_finish(npc,p);
-                if(o.dirty){
-                    i.remember();
-                    if(i.save_error) p=prev;
+            }
+            if(!o.dirty || !i.save_error){
+                if(o.dirty) profile_sync_filters(i.menu,i.progress);
+                if(o.sing){
+                    song={true,0.f};
+                    campaign_play_map_track("barbershop",.22f);
+                    warm_track(profile_map_track(p),.18f);
                 }
-                if(!o.dirty || !i.save_error){
-                    if(o.dirty) profile_sync_filters(i.menu,i.progress);
-                    if(o.play_barbershop) campaign_play_map_track("barbershop",.22f);
-                    else if(o.music_changed) campaign_play_map_track(profile_piano_enabled(p)?"world3_piano":"world3",.18f);
-                    if(o.notif) worldmap_notif_start(note,o.notif);
-                }
+                else if(o.music_changed) campaign_play_map_music();
+                if(o.notif) worldmap_notif_start(note,o.notif);
             }
             npc=0;
         }
@@ -337,12 +304,7 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
     MapInput move={pad.move_x,pad.move_y};
     isle_step(&i.map,&move,step,profile_unlocked_gates(p));
     worldmap_play_step_sfx(a,art,i.map);
-    if(i.map.world==2 && i.map.hidden && !(p.npc_flags&NPC_FLAG_W2_SHORTCUT)){
-        const auto prev=p;
-        p.npc_flags|=NPC_FLAG_W2_SHORTCUT;
-        i.remember();
-        if(i.save_error) p=prev;
-    }
+    isle_npc_walk(i.map,p); // Sin guardar aqui, que se notaria al caminar: queda con el siguiente guardado.
     if(!profile_map_coin_taken(p) && map_at_hidden_coin(&i.map)){
         const auto prev=p;
         profile_take_map_coin(p);i.remember();
@@ -350,7 +312,7 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
         else worldmap_notif_start(note,MAP_NOTIF_COIN);
     }else if(m.confirm){
         uint8_t e=worldmap_entry_at(i.map);
-        if(!e) talk(map_npc_at(&i.map));
+        if(!e) talk(map_npc_at(&i.map,profile_unlocked_gates(p)));
         else {
             if(map_titles!=lang_current()){map_titles=lang_current();worldmap_load_titles(&i.r,art);ready_list();}
             warm_card(art,e);
@@ -364,7 +326,7 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
 // Un cuadro del mapa sin otra lectura en marcha (FrontStream): trae de vuelta lo que falte, de una en una. Solo se mira
 // al llegar a una entrada o a un personaje y al cerrar un aviso, para no pelear por la cache con el terreno.
 void map_prefetch(){
-    const uint8_t entry=worldmap_entry_at(island.map),talker=entry?0:map_npc_at(&island.map);
+    const uint8_t entry=worldmap_entry_at(island.map),talker=entry?0:map_npc_at(&island.map,profile_unlocked_gates(island.slot()));
     const uint8_t spot=entry?entry:talker?talker|0x80:0;
     if(spot!=readySpot){readySpot=spot;readyWant|=entry?MapReady::Card:talker?MapReady::Talk:0;}
     if(!readyWant || note.active)return;
@@ -378,24 +340,23 @@ void map_prefetch(){
     readyWant=0;
 }
 bool map_can_pause(){
-    return !card && !npc && !note.active && !equip.open && island.obs.active_gate<0;
+    return !card && !npc && !song.on && !note.active && !equip.open && island.obs.active_gate<0;
 }
 void map_draw(){
     auto&i=island;auto&p=i.slot();auto*r=&i.r;auto&s=i.map;
     if(i.scene==Shop){shop_scene_render(r,shop,gear,art);return;}
-    const int contracts=isle1_contracts_count(p);
     if(s.world!=1)worldmap_render_isle(r,s,art,profile_isle_view(p),&i.obs,false,false);
     else worldmap_render(r,s,art,nullptr,false,false,p.root_pack_cleared,p.slime_cleared,
         p.best_root_pack_grade,p.best_slime_grade,p.frogs_cleared,p.best_frogs_grade,
         p.blimp_cleared,p.best_blimp_grade,p.flower_cleared,p.best_flower_grade,
         p.map_flags&MAP_FLAG_HIDDEN_COIN,p.forest_cleared,p.tree_cleared,
         profile_isle1_unlocked_gates(p),p.best_forest_grade,p.best_tree_grade,&i.obs,
-        p.contracts_mask,p.expert_mask,p.mausoleum1_cleared,contracts>=5||p.die_house_cleared);
+        p.contracts_mask,p.expert_mask,p.mausoleum1_cleared,profile_chip_moved(p));
     worldmap_draw_coin_hud(r,art,p.coins,profile_contracts_count(p),s.world_time);
     if(note.active)worldmap_draw_contract(r,note,art,&gear);
-    else if(npc)worldmap_draw_dialogue(r,s,art,npc,speaker,lines[page],s.world_time,contracts>=5);
+    else if(npc)worldmap_draw_dialogue(r,s,art,npc,speaker,lines[page],s.world_time,profile_chip_moved(p));
     else if(card)worldmap_draw_difficulty_card(r,art,card,i.difficulty,profile_expert_unlocked(p),
         card_t,map_entry_coins(p,card));
     else if(equip.open)equip_menu_render(r,equip,gear,i.save().is_mugman,&p);
-    else worldmap_draw_entry_prompt(r,s,art);
+    else if(!song.on)worldmap_draw_entry_prompt(r,s,art,profile_unlocked_gates(p));
 }

@@ -36,7 +36,7 @@ struct PirateStage {
     };
     static AtlasSheets actors(){return {art.isle2,pirate_art::clips,pirate_art::first,pirate_art::parts};}
     static AtlasSheets scenery(){return {art.isle2_bg,pirate_bg::clips,pirate_bg::first,pirate_bg::parts};}
-    enum {Squid=1,Shark,Dogs,Boat}; // PirateView::coming
+    enum {Squid=1,Shark,Dogs,Boat,Grin}; // PirateView::coming
 
     // Las tablas de cuadros viven solo durante este nivel.
     void close(){
@@ -121,7 +121,7 @@ struct PirateStage {
             else if(who==Boat){s+=change;s+=whale;}
         };
         if(v.ko){
-            if(v.fly_t)s+=defeat;else s+=easy;
+            if(v.fly_t){s+=defeat;s+=whale;}else s+=easy; // las burbujas siguen volando hasta OnLevelEnd
             creature(visit);
         }else if(v.boat_stage){
             if(!flown)s+=change;
@@ -130,7 +130,7 @@ struct PirateStage {
             creature(visit);
             if(last)s+=easy;
             if(inked)s+=ink;
-            if(v.pirate_clip==1)s+=laugh;
+            if(v.pirate_clip==1 || v.coming==Grin)s+=laugh;
             s+=cannon; // dispara tambien con visita; la pistola y el silbido, no
             if(v.coming!=Boat || !visit){s+=gun;s+=whistle;}
             creature(v.coming);
@@ -156,8 +156,8 @@ struct PirateStage {
             live_touch(page);
         }
         if(!spare)return;
-        const int now=int(v.pirate_clip|v.barrel_stage<<3|v.boat_stage<<6|v.shark_stage<<10|v.squid_stage<<12|(v.coming<<15))
-            +(int(clock(state)*6)<<18);
+        const int now=int(v.pirate_clip|v.barrel_stage<<4|v.boat_stage<<7|v.shark_stage<<11|v.squid_stage<<13|(v.coming<<16))
+            +(int(clock(state)*6)<<19);
         if(now!=key){
             key=now;next=0;soon.count=0;
             plan(v,clock(state),state.intro_state!=INTRO_STATE_FIGHT);
@@ -174,7 +174,8 @@ struct PirateStage {
         using namespace pirate_art;
         waves(soon,now,14);
         if(!v.boat_stage && v.cannon_t){fires=true;ahead(Cannon,v.cannon_t,14);if(v.cannon_t>50)ahead(SmokeA,0);}
-        switch(v.pirate_present?v.pirate_clip:9u){
+        if(v.coming==Grin)ahead(Laugh,0);
+        switch(v.pirate_present?v.pirate_clip:~0u){
         case 1:ahead(Laugh,v.pirate_clip_t);break;
         case 2:ahead(GunStart,v.pirate_clip_t);ahead(GunStartTop,v.pirate_clip_t);ahead(Gun,0);ahead(GunTop,0);break;
         case 3:case 4:ahead(Shoot,v.pirate_clip==4?v.pirate_clip_t:0);ahead(ShootTop,0);ahead(Gun,0);ahead(MuzzleA,0);ahead(PeaA,0);ahead(GunEnd,0,5);ahead(GunEndTop,0,5);break;

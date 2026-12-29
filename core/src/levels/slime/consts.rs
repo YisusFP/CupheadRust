@@ -94,6 +94,11 @@ pub const A_SHADOW: u8 = 64;
 // Estado "Fall" del Animator de la lapida: sin clip (m_Motion 0), conserva el sprite de escena
 // slime_tomb_fall_0001 hasta Continue -> Land (STATIC_SPRITES de tools/pack_slime_atlas.py).
 pub const A_TOMB_FALL: u8 = 65;
+// Efectos que en Unity son dos hijos a la vez (tools/slime_fx.py). Solo los usa render_slime.cpp.
+pub const A_BIG_EXPLODE_BACK: u8 = 66;
+pub const A_TOMB_LAND_DUST_FRONT: u8 = 67;
+pub const A_TOMB_LAND_DUST_BACK: u8 = 68;
+pub const A_TOMB_DUST2_START_END: u8 = 69;
 
 // Patrones de salto (patternString de cada estado)
 pub const PATTERN_MAIN: &str = "HJ,LJ,HJ,LJ,D.5, LJ,RJ,HJ,LJ,HJ,LJ,LJ,HJ,RJ,LJ,LJ";

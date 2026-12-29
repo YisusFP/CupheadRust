@@ -26,11 +26,11 @@ pub(super) struct Director {
     pub wait: u16,
     /// Indice del estado de vida (`Props::states`).
     pub state: u8,
-    list: u8,
-    at: u8,
+    pub(super) list: u8,
+    pub(super) at: u8,
     /// Estado cuyas propiedades capturo el patron en curso.
     pub held: u8,
-    pattern: u8,
+    pub(super) pattern: u8,
     token: u8,
     left: u8,
 }

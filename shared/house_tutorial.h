@@ -198,6 +198,13 @@ struct TutorialAssets
     SoundClip sfx_revive;
 };
 
+#ifdef CUPHEAD_PSP_OPT
+// El dibujo del boton de la consola que tiene asignado esa accion.
+enum PspAction { PAD_JUMP, PAD_SHOOT, PAD_DASH, PAD_EX, PAD_SWITCH, PAD_LOCK, PAD_DOWN };
+void draw_pad_symbol(SDL_Renderer *r, const BitmapFontBank &fonts, int action, float cx, float cy, float size,
+                     SDL_Color ink = {30, 30, 33, 255});
+#endif
+
 // SpeechBubble.cs. base: speechBubblePosition del interlocutor, ya en pantalla.
 struct SpeechArt
 {

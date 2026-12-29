@@ -577,6 +577,11 @@ void step_level_phase_assets(SDL_Renderer *r, Assets &assets, const GameState &s
         blimp_assets_step(r, assets, state);
         return;
     }
+    if (state.level_id == LEVEL_SHMUP_TUTORIAL)
+    {
+        shmup_tutorial_paper_step(r, assets, state);
+        return;
+    }
     if (state.level_id == LEVEL_FLOWER)
     {
         flower_assets_step(r, assets, state);

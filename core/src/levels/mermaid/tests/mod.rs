@@ -4,7 +4,9 @@ use super::*;
 use std::boxed::Box;
 
 mod calib;
+mod cave;
 mod fight;
+mod steam;
 
 pub const DT: f32 = 1.0 / 60.0;
 

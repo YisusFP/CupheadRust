@@ -41,6 +41,8 @@ pub use fx::{
 };
 use fx::{Fx, N_FX};
 use gunner::{Gunner, N_BALLS, N_BULLETS};
+#[cfg(test)]
+pub use hits::PARRY_FROM_TRACE;
 pub use hits::{apply_damage, circle_hits, hits_player, try_parry, vulnerable};
 use props::PROPS;
 use shark::Shark;
@@ -55,6 +57,14 @@ pub const FLOOR: f32 = -241.0;
 const PLAYER_START: (f32, f32) = (-290.0, FLOOR);
 /// `PingPong` del balanceo en el primer cuadro (Steam: barco en y = -132.6, bajando).
 const BOB_PHASE: f32 = 0.249;
+
+/// Cuadros de las tarjetas de inicio, hasta `Level.Started`.
+const INTRO: u16 = ((INTRO_CARD_START + INTRO_READY_LEN) * 60.0 + 0.5) as u16;
+
+/// Una x donde nunca pasa nada (finita: la FPU de la PSP se detiene con los infinitos).
+const NOBODY: f32 = -10_000.0;
+/// Del K.O. a `OnLevelEnd`, sin contar la pausa de la tarjeta.
+const LEVEL_END: u16 = 147;
 
 /// Cuadros de un `WaitForSeconds`.
 fn frames(secs: f32) -> u16 {
@@ -85,6 +95,8 @@ pub struct PirateState {
     target: Target,
     /// `PeekLevelSecondsPassed` en cuadros (balanceo).
     frame: u32,
+    /// Cuadros que faltan para `Level.Started` (0 en la pelea).
+    lead: u16,
     dir: Director,
     gunner: Gunner,
     barrel: BarrelState,
@@ -96,6 +108,8 @@ pub struct PirateState {
     /// Cuadros desde que entro el periscopio (0 = no ha entrado).
     scope_t: u16,
     boat: BoatState,
+    /// Cuadros desde el K.O.
+    over_t: u16,
     fx: Pool<Fx, N_FX>,
 }
 
@@ -121,6 +135,7 @@ impl PirateState {
             difficulty,
             target: Target::Boss,
             frame: 0,
+            lead: 0,
             dir: Director::new(props, rng),
             gunner: Gunner::new(),
             barrel: BarrelState::new(props.barrel.move_time),
@@ -131,6 +146,7 @@ impl PirateState {
             dogs: Pool::default(),
             scope_t: 0,
             boat: BoatState::default(),
+            over_t: 0,
             fx: Pool::default(),
         }
     }
@@ -144,7 +160,7 @@ impl PirateState {
         if self.boat.raised() {
             return 0.0;
         }
-        let t = (self.frame as f32 / 120.0 - BOB_PHASE).abs();
+        let t = ((self.frame as f32 - f32::from(self.lead)) / 120.0 - BOB_PHASE).abs();
         let cycle = t - 2.0 * ((t / 2.0) as u32 as f32);
         let u = if cycle > 1.0 { 2.0 - cycle } else { cycle };
         25.0 * (1.0 - cosf(core::f32::consts::PI * u))
@@ -193,6 +209,7 @@ impl PirateState {
 
     fn step(&mut self, state: &mut GameState, dt: f32) {
         self.frame += 1;
+        self.lead = 0;
         // primero los efectos: el que nazca en este cuadro se dibuja en su cuadro 0
         self.step_fx();
         self.scope_t = self.scope_t.saturating_add(u16::from(self.scope_t > 0));
@@ -203,15 +220,21 @@ impl PirateState {
             self.step_boat();
         } else {
             self.boat.step_beam();
+            if let Some(boat) = self.props().boat.as_ref() {
+                self.boat.step_shots(boat.bullet_speed);
+            }
+            self.over_t = self.over_t.saturating_add(1);
+            if self.over_t == LEVEL_END {
+                self.end_shots();
+            }
         }
         self.step_gunner((state.x, cy), dt);
         let props = self.props();
-        if !self.life.dead {
-            self.barrel.step(&props.barrel, state.x, dt);
-            if self.barrel.smashed() {
-                trigger_shake(state, 8.0, 0.6);
-                self.add_fx(FX_BARREL_DUST, self.barrel.x, self.barrel.y);
-            }
+        // el K.O. no lo detiene; a un jugador muerto no lo busca (`!IsDead`)
+        self.barrel.step(&props.barrel, if state.hp > 0 { state.x } else { NOBODY }, dt);
+        if self.barrel.smashed() {
+            trigger_shake(state, 8.0, 0.6);
+            self.add_fx(FX_BARREL_DUST, self.barrel.x, self.barrel.y);
         }
         self.shark.step(&props.shark, dt);
         if self.shark.bites() {
@@ -243,8 +266,19 @@ pub fn apply_difficulty(state: &mut GameState) {
     init(state);
 }
 
-/// Antes de `WALLOP!` nada se mueve.
-pub fn update_intro(_: &mut GameState, _dt: f32) {}
+/// En las tarjetas el barco se mece, el barril espera y el capitan se rie. Tras `WALLOP!` (`INTRO_STATE_SPAWN`) la
+/// pelea ya corre: ahi es `Level.Started`, el cuadro 0 de las trazas.
+pub fn update_intro(state: &mut GameState, dt: f32) {
+    if state.intro_state != INTRO_STATE_BATTLE {
+        update(state, dt);
+        return;
+    }
+    let lead = frames((INTRO_CARD_START + INTRO_READY_LEN - state.intro_timer).max(0.0));
+    let g = game(state);
+    g.lead = lead;
+    g.gunner.intro(lead);
+    g.barrel.t = INTRO.saturating_sub(lead);
+}
 
 pub fn update(state: &mut GameState, dt: f32) {
     if dt <= 0.0 {

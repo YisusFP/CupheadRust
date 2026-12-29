@@ -83,11 +83,15 @@ inline Sounds listen(const RobotView &a, const RobotView &b, bool first, float w
     s.cue(ArmsHandShoot, q.twisty > p.twisty);
     const uint32_t magnet_frames = (difficulty == 0) ? 120u : 60u;
     s.cue(MagnetArmsStart, b.arms == 2 && b.arms_step == 1 && reaches(a.arms_t, b.arms_t, magnet_frames));
-    s.loop(MagnetArmsLoop, b.arms == 2 && (b.arms_step == 2 || b.arms_step == 3));
-    s.cue(MagnetArmsEnd, step(2, 4));
+    // `magnetStayDelay`: deja de tirar y aun acaba su vuelta antes de bajar
+    const uint32_t stay = (difficulty == 0) ? 240u : 180u;
+    const bool pulls = b.arms == 2 && (b.arms_step == 2 || (b.arms_step == 3 && b.arms_t < stay));
+    const bool pulled = a.arms == 2 && (a.arms_step == 2 || (a.arms_step == 3 && a.arms_t < stay));
+    s.loop(MagnetArmsLoop, pulls);
+    s.cue(MagnetArmsEnd, pulled && !pulls && b.arms == 2);
 
     // Corazon y caida
-    s.cue(HeartSpringOut, reaches(a.heart_t, b.heart_t, 60));
+    s.cue(HeartSpringOut, reaches(a.heart_t, b.heart_t, 70)); // trazas: 68 y 75 cuadros despues de la ultima pieza
     s.cue(HeartSpringCracked, b.heart_broken && !a.heart_broken);
     s.cue(HeartSpringDestroyed, (a.stage == ROBOT_GIANT && b.stage != ROBOT_GIANT) || (b.stage == ROBOT_GIANT && b.dead_t && !a.dead_t));
     s.cue(VocalsDying, a.stage == ROBOT_FALLING && reaches(a.t, b.t, 162));

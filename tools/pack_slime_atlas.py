@@ -2,20 +2,24 @@
 
 Cada clip se muestrea a su m_SampleRate respetando los keyframes (holds incluidos),
 asi que los tiempos coinciden 1:1 con Unity. Los offsets de escena (hijo 'Sprite')
-se hornean en el frame para poder dibujar desde la raiz del jefe.
+se hornean en el frame para poder dibujar desde la raiz del jefe. Los efectos de la
+lapida van a tamano real y en piezas (slime_fx.py).
+
+    python tools/pack_slime_atlas.py [jefe] [fondo]      (sin argumentos, los dos)
 """
 import os
 import re
+import sys
 
 from atlas_packer import pack_items_multipage
+import slime_fx
 from unity_extract import SPRITE_DIR, WORLD_SCALE, build_guid_map, load_sprite
 from PIL import Image
 
-UNITY_ASSETS = r"G:\Codex_Projects\2026-10-05\que\work\cuphead-unity-probas"
-UNITY_ASSETS = r"G:\Codex_Projects\2026-10-05\que\work\cuphead-unity-pruebas\Assets"
+UNITY_ASSETS = os.environ.get("CUPHEAD_UNITY", r"G:\Codex_Projects\2026-10-05\que\work\cuphead-unity-pruebas\Assets")
 CLIP_DIR = os.path.join(UNITY_ASSETS, "AnimationClip")
 from pathlib import Path
-ROOT = str(Path(__file__).resolve().parents[0])
+ROOT = str(Path(__file__).resolve().parents[1])
 ASSETS_OUT = os.path.join(ROOT, "assets")
 SLIME_H = os.path.join(ROOT, "shared", "slime_atlas.h")
 BG_H = os.path.join(ROOT, "shared", "slime_bg_atlas.h")
@@ -63,7 +67,8 @@ def eval_pptr(keys, t):
     return cur
 
 
-def sample_clip(clip_name, guid_map):
+def sample_clip(clip_name, guid_map, child=None):
+    """Cuadros del clip. Con `child`, los de ese hijo hasta OnEffectComplete y None donde no hay sprite."""
     path = os.path.join(CLIP_DIR, clip_name + ".anim")
     with open(path, "r", encoding="utf-8", errors="ignore") as f:
         txt = f.read()
@@ -75,6 +80,11 @@ def sample_clip(clip_name, guid_map):
     sample = float(re.search(r"m_SampleRate:\s*([\d.]+)", txt).group(1))
     stop = float(re.search(r"m_StopTime:\s*([\d.]+)", txt).group(1))
     loop = re.search(r"m_LoopTime:\s*(\d+)", txt).group(1) == "1"
+    if child is not None:
+        done = re.search(r"- time: ([\d.]+)\n\s*functionName: OnEffectComplete", txt)
+        steps = max(1, int(round((float(done.group(1)) if done else stop) * sample)))
+        shown = [eval_pptr(curves[child], k / sample) for k in range(steps)]
+        return [guid_map.get(guid, "<missing>") if fid else None for fid, guid in shown], sample, loop
     steps = max(1, int(round(stop * sample)))
     frames = []
     last_nonzero = next((k[2] for k in primary if k[1] != 0), "")
@@ -102,7 +112,9 @@ def add_frames(items, names, dx, dy, tex_cache, guid_map, scale=1.0):
         items.append({"name": sname, "img": img, "w": img.width, "h": img.height, "ox": ox, "oy": oy})
 
 
-def emit_header(path, pages, items, anims, enum_name, count_name, anims_name, frames_name, pages_name):
+def emit_header(path, pages, items, anims, enum_name, count_name, anims_name, frames_name, pages_name,
+                const="static const", tables=(), psp_table=False):
+    """`tables`: lineas que van entre los clips y los cuadros. `psp_table`: la PSP lee los cuadros de un .tab."""
     lines = [
         "#pragma once",
         '#include "atlas_types.h"',
@@ -117,17 +129,22 @@ def emit_header(path, pages, items, anims, enum_name, count_name, anims_name, fr
     lines.append(f"    {count_name} = {len(anims)}")
     lines.append("};")
     lines.append("")
-    lines.append(f"static const SpriteAnimDef {anims_name}[{count_name}] = {{")
+    lines.append(f"{const} SpriteAnimDef {anims_name}[{count_name}] = {{")
     for aname, start, count, fps, loop in anims:
         lines.append(f"    {{ {start:3d}, {count:3d}, {fps:.1f}f, {'true ' if loop else 'false'} }}, // {aname}")
     lines.append("};")
     lines.append("")
-    lines.append(f"static const SpriteFrame {frames_name}[{len(items)}] = {{")
+    lines.extend(tables)
+    if psp_table:
+        lines.append("#ifndef __PSP__")
+    lines.append(f"{const} SpriteFrame {frames_name}[{len(items)}] = {{")
     for it in items:
         lines.append(
             f"    {{ {it['page']}, {it['ax']:4d}, {it['ay']:4d}, {it['w']:3d}, {it['h']:3d}, {it['ox']:5d}, {it['oy']:5d} }}, // {it['name']}"
         )
     lines.append("};")
+    if psp_table:
+        lines.append("#endif")
     lines.append("")
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
@@ -211,6 +228,9 @@ QMARK_CLIPS = [
     ("QMARK_C_END", "anim_level_slime_question_mark_c_end"),
 ]
 
+# El clip tiene Loop Time, pero su estado sale con exitTime 1: se ve una sola vez.
+PLAYED_ONCE = ("QMARK_A_END",)
+
 SHADOW_CLIPS = [("SLIME_SHADOW", "anim_level_slime_small_slime_shadow")]
 
 # Estados del Animator sin clip (m_Motion fileID 0): el SpriteRenderer conserva el sprite serializado en la
@@ -218,19 +238,6 @@ SHADOW_CLIPS = [("SLIME_SHADOW", "anim_level_slime_small_slime_shadow")]
 # durante TweenPositionY(550, -80, 0.2) hasta Continue -> Land (Steam av 122534: f2790-2796).
 # Van al final para no renumerar los ids A_* existentes.
 STATIC_SPRITES = [("TOMB_FALL", "slime_tomb_fall_0001", TOMB_OFF)]
-
-# Los clips de FX ocupan >1M px por frame en el original; a media resolucion se ven
-# igual en movimiento y caben en el atlas 1024.
-FX_SCALE = {
-    "BIG_EXPLODE": 0.4,
-    "TOMB_SLAM_FRONT": 0.5,
-    "TOMB_SLAM_BACK": 0.5,
-    "TOMB_DUST_START": 0.5,
-    "TOMB_DUST_LOOP": 0.5,
-    "TOMB_DUST_END": 0.5,
-    "TOMB_DUST_START_END": 0.5,
-    "TOMB_DIRT": 0.5,
-}
 
 BG_SPRITES = [
     "slime_bg_bg_far_forest", "slime_bg_bg_evergreens", "slime_bg_bg_forest",
@@ -246,7 +253,7 @@ BG_SPRITES = [
 
 
 
-def main():
+def boss():
     os.makedirs(ASSETS_OUT, exist_ok=True)
     name_map = build_slime_guid_map()     # guid de Sprite -> nombre de sprite
     guid_map = build_guid_map()           # guid de Texture2D -> png
@@ -262,26 +269,64 @@ def main():
     ]
     for clips, (dx, dy) in tables:
         for cpp_name, clip in clips:
+            if cpp_name in slime_fx.CLIPS:
+                anims.append([cpp_name])  # Se completa abajo: sus cuadros van al final
+                continue
             frames, fps, loop = sample_clip(clip, name_map)
             first = len(items)
-            scale = FX_SCALE.get(cpp_name, 1.0)
-            add_frames(items, frames, dx, dy, tex_cache, guid_map, scale)
-            anims.append((cpp_name, first, len(items) - first, fps, loop))
-            print(f"  {cpp_name:22s} {len(frames):3d} frames @{fps:.0f}fps loop={loop}")
+            add_frames(items, frames, dx, dy, tex_cache, guid_map)
+            anims.append((cpp_name, first, len(items) - first, fps, loop and cpp_name not in PLAYED_ONCE))
     for cpp_name, sprite, (dx, dy) in STATIC_SPRITES:
         first = len(items)
         add_frames(items, [sprite], dx, dy, tex_cache, guid_map)
         anims.append((cpp_name, first, 1, 12.0, False))
-        print(f"  {cpp_name:22s}   1 frame  (sprite fijo {sprite})")
+    anims += [[name] for name in slime_fx.ADDED]
 
-    pages = pack_items_multipage(items, BOSS_ATLAS, PADDING)
+    # Efectos: la primera pieza de cada cuadro en su fila y las demas detras de todas.
+    fx_first, fx_frames = len(items), []
+    for row, (cpp_name, *rest) in enumerate(anims):
+        if rest:
+            continue
+        clip, child, (dx, dy) = slime_fx.CLIPS[cpp_name]
+        frames, fps, loop = sample_clip(clip, name_map, child)
+        anims[row] = (cpp_name, fx_first + len(fx_frames), len(frames), fps, loop)
+        for sprite in frames:
+            whole = []
+            if sprite:
+                add_frames(whole, [sprite], dx, dy, tex_cache, guid_map)
+                whole = slime_fx.cut_frame(sprite, whole[0]["img"], whole[0]["ox"], whole[0]["oy"])
+            fx_frames.append(whole)
+    empty = {"name": "vacio", "page": 0, "ax": 0, "ay": 0, "w": 0, "h": 0, "ox": 0, "oy": 0}
+    items += [parts[0] if parts else dict(empty) for parts in fx_frames]
+    more = [len(items)]
+    for parts in fx_frames:
+        items += parts[1:]
+        more.append(len(items))
+
+    pages = pack_items_multipage([it for it in items if it["w"]], BOSS_ATLAS, PADDING)
+    for it in items:
+        rim = it.pop("rim", 0)
+        if rim:
+            it.update(ax=it["ax"] + rim, ay=it["ay"] + rim, w=it["w"] - 2 * rim, h=it["h"] - 2 * rim)
     for i, page in enumerate(pages):
-        path = os.path.join(ASSETS_OUT, f"slime_atlas_{i}.png")
-        page.save(path)
-        print(f"Saved {path} ({page.width}x{page.height})")
-    emit_header(SLIME_H, pages, items, anims, "SlimeAnim", "SLIME_ANIM_COUNT",
-                "SLIME_ANIMS", "SLIME_FRAMES", "SLIME_ATLAS_PAGES")
+        page.save(os.path.join(ASSETS_OUT, f"slime_atlas_{i}.png"))
+    for stale in Path(ASSETS_OUT).glob("slime_atlas_*.png"):
+        if int(stale.stem.rsplit("_", 1)[1]) >= len(pages):
+            stale.unlink()
+    lines = ["// Efectos de la lapida en piezas (tools/slime_fx.py): las que siguen a la primera del cuadro SLIME_FX_FIRST + k",
+             "// son [SLIME_FX_MORE[k], SLIME_FX_MORE[k + 1]).",
+             f"const int SLIME_FX_FIRST = {fx_first};",
+             f"const int SLIME_FX_COUNT = {len(fx_frames)};",
+             "CH_RODATA uint16_t SLIME_FX_MORE[SLIME_FX_COUNT + 1] = {"]
+    lines += ["    " + ", ".join(map(str, more[i:i + 16])) + "," for i in range(0, len(more), 16)]
+    lines += ["};", ""]
+    emit_header(SLIME_H, pages, items, anims, "SlimeAnim", "SLIME_ANIM_COUNT", "SLIME_ANIMS", "SLIME_FRAMES",
+                "SLIME_ATLAS_PAGES", "CH_RODATA", lines, True)
 
+
+def background():
+    os.makedirs(ASSETS_OUT, exist_ok=True)
+    name_map, guid_map, tex_cache = build_slime_guid_map(), build_guid_map(), {}
     bg_items, bg_anims = [], []
     for name in BG_SPRITES:
         first = len(bg_items)
@@ -312,4 +357,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    wanted = sys.argv[1:] or ["jefe", "fondo"]
+    if "jefe" in wanted:
+        boss()
+    if "fondo" in wanted:
+        background()

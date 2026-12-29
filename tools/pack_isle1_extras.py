@@ -6,6 +6,7 @@ import glob
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import UnityPy
 from PIL import Image, ImageChops, ImageDraw
@@ -312,25 +313,8 @@ def pack_mausoleum():
 
 
 def pack_shmup_tutorial():
-    print("[4/7] Packing Shmup Tutorial...")
-
-    def filter_tut(s):
-        n = s.m_Name
-        if n.startswith("shmup_tutorial_blueprint_bg_"):
-            idx = int(n[-4:])
-            return n if idx <= 8 else None
-        if n in ("shmup_tutorial_linework", "shmup_tutorial_pink_sphere_1", "shmup_tutorial_pink_sphere_2"):
-            return n
-        return None
-
-    def filter_text(s):
-        if s.m_Name == "shmup_tutorial_exit(english_only)":
-            return "shmup_tutorial_exit"
-        return None
-
-    items = extract_bundle_sprites("atlas_shmup_tutorial", filter_tut) + extract_bundle_sprites("atlas_shmup_tutorial_text", filter_text)
-    items.sort(key=lambda x: x[0])
-    write_atlas("shmup_tut_atlas_%d.png", "shmup_tut_atlas.h", "STUT", items, enum_name="ShmupTutSpriteId")
+    print("[4/7] Shmup Tutorial: ver tools/pack_shmup_tutorial.py")
+    subprocess.run([sys.executable, str(Path(__file__).with_name("pack_shmup_tutorial.py")), "--assets", ASSETS_IN], check=True)
 
 
 def pack_shop():

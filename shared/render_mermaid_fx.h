@@ -238,7 +238,9 @@ private:
         for (int i = 0; i < last_.n_pieces; ++i)
         {
             const MermaidPiece &was = last_.pieces[i];
-            if (was.kind != K_SKULL || std::abs(was.x) > 640 || v.dead || nearest(v, was, 60)) continue;
+            if (was.kind != K_SKULL || std::abs(was.x) > 640 || std::abs(was.y - last_.cam_y) > 360 || v.dead ||
+                nearest(v, was, 60))
+                continue;
             add(SkullPop, was.x, was.y + 14.2f, PROJECTILES);
             Fx &f = add(SkullDrop, was.x, was.y + 14.2f, PROJECTILES);
             f.vy = -SKULL_FALL, f.gravity = 1500, f.secs = 1;

@@ -59,6 +59,10 @@ static void bajar(GameState&,int);extern "C" void clown_debug_hurt(GameState*,fl
 static void drive(GameState&s,InputState&i,int f,unsigned m){
  if(m==1&&s.intro_state==INTRO_STATE_FIGHT&&s.level_id==1){if(s.enemy.hp>40)s.enemy.hp-=.35f;else if(f%4==0&&s.enemy.hp>1)s.enemy.hp-=.05f; if(s.devil.boss_state>=6&&!s.devil.underground){i.move_x=s.x>0?-1:1;if(fabsf(s.x)<30)i.move_x=0;i.jump_pressed=false;}}
  if(m==1&&s.level_id==5&&f>400){bajar(s,f);}
+ if(s.level_id==LEVEL_SHMUP_TUTORIAL&&f>130){ // Tutorial de avion: vuela, dispara, da un EX, se encoge, parrea las dos esferas y se para en EXIT sin salir. BOMBAS=1.
+  static ShmupTutView v;if(!shmup_tutorial_view(&s,&v))return;if(f==131&&getenv("BOMBAS")){game_set_plane_bomb(&s,1);game_switch_weapon(&s);s.super_meter=50;}
+  const bool sale=f>780;const float x=f<400?-300:sale?v.exit_x:v.target_x[v.pink],y=f<400?(f/70%2?100:-100):sale?v.exit_y:v.target_y[v.pink];
+  i={};i.move_x=s.x<x-8?1:s.x>x+8?-1:0;i.move_y=s.y<y-8?1:s.y>y+8?-1:0;i.shoot_held=f<330;i.dash_held=f>330&&f<400;i.dash_pressed=f==331;i.ex_pressed=f==220;i.jump_pressed=f>=400&&!sale&&!i.move_x&&!i.move_y&&f%30==0;}
  if(m==1&&s.level_id==LEVEL_CLOWN){ // Beppi: unos segundos por fase, para ver todos sus ataques.
   static const float estancia[]={14,14,16,30};ClownView v;if(clown_view(&s,&v)&&!v.dead&&v.transition<=0&&v.phase_t>estancia[v.stage])clown_debug_hurt(&s,50);}
  if(m==1&&s.level_id==LEVEL_BARONESS){ // Baronesa: 12 s por minijefe y 25 de persecucion.
@@ -117,11 +121,11 @@ static void shot(const char*n){FILE*f=fopen(n,"wb");fprintf(f,"P6 480 272 255\n"
 int main(int c,char**a){
  if(c<5){puts("sim nivel cuadros cada salida [modo] [fotos]   (ver run.sh)");return 1;}if(chdir(getenv("CARPETA")?getenv("CARPETA"):"/home/claude/gsim/run"))return 1;
  int level=atoi(a[1]),frames=atoi(a[2]),every=atoi(a[3]);const char*out=a[4];nivelg=level;unsigned mode=c>5?atoi(a[5]):0;
- void(*init[])(GameState*,uint32_t)={psp_core_init,game_init_devil,game_init_slime,game_init_frogs,game_init_flower,game_init_blimp,game_init_forest,game_init_tree,0,0,0,0,game_init_clown,game_init_baroness,game_init_djimmi,game_init_wally,game_init_grim,game_init_bee,game_init_pirate,game_init_mouse,game_init_robot,game_init_sally,game_init_mermaid,game_init_train,game_init_circus,0,game_init_mountain};
+ void(*init[])(GameState*,uint32_t)={psp_core_init,game_init_devil,game_init_slime,game_init_frogs,game_init_flower,game_init_blimp,game_init_forest,game_init_tree,0,game_init_shmup_tutorial,0,0,game_init_clown,game_init_baroness,game_init_djimmi,game_init_wally,game_init_grim,game_init_bee,game_init_pirate,game_init_mouse,game_init_robot,game_init_sally,game_init_mermaid,game_init_train,game_init_circus,0,game_init_mountain};
  if(getenv("LIBRE"))libre=atoi(getenv("LIBRE"));
  static GameState s;init[level](&s,getenv("SEMILLA")?atoi(getenv("SEMILLA")):12345);if(s.level_id!=level){printf("nivel %d\n",s.level_id);return 1;}
  if(getenv("DIFICULTAD"))game_set_difficulty(&s,atoi(getenv("DIFICULTAD")));gu_upcoming(&s);
- if(level!=5&&!plane_boss(level))game_set_weapon(&s,1,0);if(getenv("SUPER"))game_set_super(&s,1);
+ if(level!=5&&level!=9&&!plane_boss(level))game_set_weapon(&s,1,0);if(getenv("SUPER"))game_set_super(&s,1);
  extern void gu_toggle_far();if(getenv("COMPLETOS"))gu_toggle_far();
  extern void gu_toggle_culling();if(getenv("SINRECORTE")&&atoi(getenv("SINRECORTE")))gu_toggle_culling();{extern void register_cache_power_callback();register_cache_power_callback();}gu_init();cache_expand();gu_character(getenv("MUGMAN")!=nullptr);if(level==24){extern void circus_fx_reset();circus_fx_reset();}if(level==26){extern void mountain_fx_reset();mountain_fx_reset();}gu_level(level);live_expand_level(level);if(level==6||level==7)warm_tree_weapons();
  char p[200];snprintf(p,200,"%s.csv",out);FILE*csv=fopen(p,"w");fprintf(csv,"f,x,phase,sub,px,empty,opaque,noblend,texblocks,sprites,calls\n");

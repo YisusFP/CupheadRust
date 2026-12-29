@@ -85,7 +85,7 @@ void release() {
     audio_stop_sfx(i.audio);
     music_close(i.audio);
     film.rewind_scene();
-    if(i.scene==Title)audio_preload_drop();
+    if(i.scene==Title || i.scene==World)audio_preload_drop();
     switch(i.scene) {
     case Title: title_menu_free_assets(title); title={}; break;
     case Book: intro_cutscene_free_assets(book); book={}; break;
@@ -233,6 +233,7 @@ int isle_commit(const char*temp,const char*path) {
 }
 int campaign_map_world(){return island.quick?1:profile_map_world(island.slot());}
 void campaign_play_map_track(const char* name,float vol){play(name,vol);}
+void campaign_play_map_music(){play(profile_map_track(island.slot()),.18f);}
 void campaign_record_parry4(){
     if(island.quick)return;
     auto& p=island.slot();
@@ -383,11 +384,7 @@ void Island::enter(Scene next,int spawn) {
     case World: case Shop:
         map_load();
         if(next==Shop)play("shop",.22f);
-        else{
-            const bool piano=profile_piano_enabled(slot());
-            const uint8_t w=profile_map_world(slot());
-            play(w==3?(piano?"world3_piano":"world3"):w==2?(piano?"world2_piano":"world2"):(piano?"world1_piano":"world1"),.18f);
-        }
+        else campaign_play_map_music();
         break;
     case Playing: break;
     }

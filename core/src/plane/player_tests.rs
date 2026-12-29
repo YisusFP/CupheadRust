@@ -30,10 +30,11 @@ fn plane_moves_right_and_shoots() {
 fn holding_shrink_shrinks_and_slows_nothing() {
     let mut p = PlanePlayer::new();
     p.spawn(0.0, 0.0);
+    // `Player_Plane.prefab` y `p_box` en las trazas de avion
+    assert_eq!(p.hurtbox(), (-10.0, 15.0, 37.5, 25.0));
     st(&mut p, 0, 0, true, false, false);
     assert!(p.shrunk());
-    let hb = p.hurtbox();
-    assert_eq!(hb.2, 22.5);
+    assert_eq!(p.hurtbox(), (-11.0, 8.0, 17.5, 7.0));
     st(&mut p, 0, 0, false, false, false);
     assert!(!p.shrunk());
 }

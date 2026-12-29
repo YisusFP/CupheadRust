@@ -163,6 +163,7 @@ struct App
     int map_dlg_count = 0;
     uint8_t map_dlg_npc = MAP_NPC_NONE;
     bool map_dlg_pending_toast = false;
+    BarbershopSong map_song = {};
     char map_toast_speaker[64] = {};
     char map_toast_body[256] = {};
     bool prev_tut_coin = false;
@@ -244,6 +245,7 @@ void start_transition(App &app, AppMode next_m, uint8_t spawn_m, float out_dur, 
 // Map.CreatePlayers: el jugador aparece en MapData.playerOnePosition (guardada al activar un nivel).
 void restore_map_position(App &app);
 void enter_worldmap(App &app, bool start_iris = true);
+void play_map_music(App &app);
 void draw_hourglass_screen(App &app, float anim_t, float icon_alpha);
 void present_with_fx(App &app, const std::function<void()> &draw_bg_fn, const std::function<void()> &draw_ui_fn);
 void pace_idle_frame(App &app);

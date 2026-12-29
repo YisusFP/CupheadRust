@@ -3,7 +3,8 @@
     python platforms/psp/pack_mermaid.py [assets folder of the console]
 
 One texel per pixel, sprites cut into several rectangles and grouped by moment of the fight, as in pack_bee.py; the
-plane comes from pack_djimmi.py, as in pack_wally.py. The camera never moves, so each drawing loses what is never seen:
+plane comes from pack_djimmi.py, as in pack_wally.py. The camera only goes up and down with the plane (CAMERA) and each
+layer of the sea follows it in part (FOLLOW), so each drawing loses what is never seen:
 
 - What the sea in front always covers. The waves are solid from their lowest crest down (`lines`), so everything that
   stands in the water ends there, and each wave ends where the next one begins.
@@ -97,9 +98,20 @@ UNUSED = {"MerdusaInit"}
 
 # render_mermaid_scenery.h: height of each wave, from the farthest to the nearest.
 WAVES = {"BackD": -250, "BackC": -253, "BackB": -287, "BackA": -350, "FrontA": -399, "FrontB": -367}
-LEFT, RIGHT, TOP, BOTTOM = -664, 664, 384, -404  # What the camera reaches when it shakes.
+LEFT, RIGHT = -664, 664  # What the camera reaches when it shakes.
+CAMERA = (-52, 132)  # Its lowest and highest height (core/src/levels/mermaid/plane.rs), shaking.
+# How much of the camera's way each layer goes (`ParallaxLayer`); the rest stays still in the scene.
+FOLLOW = {"BackD": .42, "BackC": .34, "BackB": .26, "BackA": .15, "FrontA": 0, "FrontB": -.2,
+          "Sky": .5, "FarIslands": .5, "Islands": .47, "MidIslands": .3, "ForeRocks": -.45, "CloseShips": -.6}
+FOLLOW.update({f"Cloud{i}": .5 for i in range(1, 6)})
 MARGIN = 8  # The solid part of a wave begins this far above what is left out.
 ANY = (-9999, 9999)
+
+
+def reach(follow):
+    """Highest and lowest height ever on screen in a layer that follows the camera that much."""
+    low, high = (y * (1 - follow) for y in CAMERA)
+    return high + 368, low - 368
 
 
 def place(x, y, behind=None, scale=1.0):
@@ -125,21 +137,22 @@ for name in "MerdusaIntro MerdusaIdle MerdusaBlink ZapStart ZapLoop ZapEnd Merdu
 for name in "Beam BeamBottom".split():
     PLACES[name] = [place((-530, -456), (88, 92), "FrontA")]
 for name in "HeadIdle HeadSkull HeadBlastAttack HeadBoth HeadDeath HeadDeathLoop".split():
-    PLACES[name] = [place((388, 503), (-45, 282), "FrontA")]
-PLACES["Body"] = [place(ANY, (-616, -114), "FrontA")]
-PLACES["LeftArm"] = [place(ANY, (-1200, -130), "FrontA")]
-PLACES["RightArm"] = [place(ANY, (-1200, -122), "FrontA")]
+    PLACES[name] = [place((388, 503), (-45, 282))]
+PLACES["Body"] = [place(ANY, (-616, -94), "FrontA")]
+# In the cave the two waves of the front go behind everything but the body: nothing hides the head, the right arm or the
+# coral. What turns while it moves (the left arm, the debris, the farthest wreck) is kept whole.
+PLACES["RightArm"] = [place(ANY, (-1200, -102))]
 # The eels at their highest, the ones behind the first wave and the ones between the two of the front.
 EELS = [(-35, "FrontA"), (-144, "FrontA"), (-163, "FrontA"), (-46, "FrontA"),
         (-286, "FrontB"), (-365, "FrontB"), (-229, "FrontB"), (-133, "FrontB")]
 for name in "EelRise EelIntro EelIdle EelAttack EelRecover EelLeave EelSink".split():
     PLACES[name] = [place(ANY, (y - 500, y + 2), wave) for y, wave in EELS]
 for name in "TurtleIntroLoop TurtleIntro TurtleIdle TurtleShootA TurtleShootB TurtleDeath TurtleDeathLoop".split():
-    PLACES[name] = [place(ANY, (-700, -268), "FrontB")]
+    PLACES[name] = [place(ANY, (-700, -260), "FrontB")]
 for name in "SeaIntroLoop SeaIntro SeaSpitStart SeaSpit SeaDeath SeaDeathFx".split():
     PLACES[name] = [place(ANY, (-600, -215), "FrontB")]
 for name in "SprayStart Spray SprayEnd".split():
-    PLACES[name] = [place(ANY, (225, 284), "FrontA")]
+    PLACES[name] = [place(ANY, (215, 290), "FrontA")]
 PLACES["Wake"] = [place((361, 519), (-914, -190), "FrontA")]
 PLACES["HipSplashL"] = PLACES["HipSplashR"] = [place((361, 519), (-194, -170), "FrontA")]
 for name in "LargeBottom1 LargeBottom2 LargeBottom3 LargeTop1 LargeTop2 LargeTop3".split():
@@ -151,11 +164,10 @@ for name in "MediumBottom1 MediumBottom2 MediumTop1 MediumTop2".split():
 PLACES["Sky"] = [place((0, 0), (67, 67), "BackD")]
 PLACES.update({f"Cloud{i}": [place(ANY, (y, y), "BackD")] for i, y in zip((5, 4, 3, 2, 1), (68, 366, 67, 72, 261))})
 PLACES["FarIslands"] = PLACES["Islands"] = [place(ANY, (-460, -460), "BackD")]
-PLACES["MidIslands"] = [place(ANY, (-210, -210), "BackD")]
-PLACES["Debris"] = [place(ANY, (-236, -224), "BackB"), place(ANY, (-279, -267), "BackA")]
+PLACES["MidIslands"] = [place(ANY, (-214, -198), "BackD")]
 PLACES["ForeRocks"] = [place(ANY, (-440, -440))]
-PLACES["CloseShips"] = PLACES["ForeShips"] = [place(ANY, (-480, -480))]
-PLACES["CaveWall"] = [place(ANY, (100, 100), "FrontA", scale) for scale in (1, 1.2)]
+PLACES["CloseShips"] = [place(ANY, (-468, -442))]
+PLACES["CaveWall"] = [place(ANY, (100, 100), None, scale) for scale in (1.2, 1.25)]
 
 
 class MermaidAtlas(BeeAtlas):
@@ -178,16 +190,16 @@ class MermaidAtlas(BeeAtlas):
         return picture, round(ox * k), round(oy * k)
 
     @lru_cache(None)
-    def line(self, wave):
-        """Height from which this wave and the ones in front of it always hide everything."""
-        best, names = BOTTOM, list(WAVES)
+    def line(self, wave, follow):
+        """Height from which this wave and the ones in front of it always hide a layer that follows the camera so."""
+        best, names = reach(follow)[1], list(WAVES)
         for name in names[names.index(wave):]:
-            low = TOP
+            low = 9999
             for n in range(self.clips[self.names.index(name)][1]):
                 picture, _, oy = self.drawn(name, n)
                 solid = (np.asarray(picture)[:-4, 4:-4, 3] >= 240).all(1)  # Its last rows are never on screen.
                 low = min(low, WAVES[name] - oy - (np.flatnonzero(~solid)[-1] + 1))
-            best = max(best, low - MARGIN)
+            best = max(best, low - MARGIN + min(y * (FOLLOW[name] - follow) for y in CAMERA))
         return best
 
     def places(self, name, n):
@@ -195,27 +207,30 @@ class MermaidAtlas(BeeAtlas):
             return PLACES.get(name)
         text = (ROOT / "shared/mermaid_bg_atlas.h").read_text(encoding="utf8").split("coral[] = {")[1].split("};")[0]
         found = []
-        for frame, _, y, _, sy, layer, _ in re.findall(r"\{ *(\d+), (-?\d+), (-?\d+), (\S+)f, (\S+)f, (-?\d), (\d+) *\}", text):
+        for frame, _, y, _, sy, _, _ in re.findall(r"\{ *(\d+), (-?\d+), (-?\d+), (\S+)f, (\S+)f, (-?\d), (\d+) *\}", text):
             if int(frame) == n:
-                found.append(place(ANY, (float(y),) * 2, "FrontB" if int(layer) == 6 else "FrontA", abs(float(sy))))
+                found.append(place(ANY, (float(y),) * 2, None, abs(float(sy))))
         return found
 
     def window(self, name, n):
         """(left, top, right, bottom) of the part of frame `n` that is ever seen, in its own pixels."""
         picture, ox, oy = self.drawn(name, n)
         w, h = picture.size
+        follow = FOLLOW.get(name, 0)
+        top_seen, bottom_seen = reach(follow)
         if name in WAVES:
             names = list(WAVES)
             after = names[names.index(name) + 1:]
-            floor = self.line(after[0]) if after else BOTTOM
+            # The two of the front change places in the cave: neither can count on the other.
+            floor = bottom_seen if name.startswith("Front") else self.line(after[0], follow)
             return 0, 0, w, min(h, round(WAVES[name] - oy - floor))
         places = self.places(name, n)
         if not places:
             return 0, 0, w, h
         seen = []
         for (x0, x1), (y0, y1), behind, k in places:
-            floor = self.scenery.line(behind) if behind else BOTTOM
-            seen.append((LEFT - x1 - ox * k, y0 - oy * k - TOP, RIGHT - x0 - ox * k, y1 - oy * k - floor, k))
+            floor = self.scenery.line(behind, follow) if behind else bottom_seen
+            seen.append((LEFT - x1 - ox * k, y0 - oy * k - top_seen, RIGHT - x0 - ox * k, y1 - oy * k - floor, k))
         left, top = (max(0, int(min(s[i] / s[4] for s in seen)) // UNIT * UNIT) for i in (0, 1))
         right, bottom = (min(size, max(0, -int(-max(s[i] / s[4] for s in seen)) + 1)) for i, size in ((2, w), (3, h)))
         return left, top, right, bottom
@@ -311,7 +326,7 @@ def build(out):
     pack_baroness.SPLIT = SPLIT
     actors, scenery = MermaidAtlas("mermaid_atlas"), MermaidAtlas("mermaid_bg_atlas")
     actors.scenery = scenery.scenery = scenery
-    print("agua:", {name: round(scenery.line(name)) for name in WAVES})
+    print("agua:", {name: round(scenery.line(name, 0)) for name in WAVES})
     tab = Tables("mermaid")
     text = pack(actors, [(GROUPS, UNIT), (HALF_GROUPS, HALF)], "mermaid_art", out, tab)
     own = int(re.search(r"pages = (\d+)", text)[1])

@@ -2,7 +2,7 @@
 # Uso (Linux o WSL, con g++, cargo y liblz4):
 #   bash tools/psp_ge_sim/run.sh carpeta_psp nivel cuadros cada salida [modo] [fotos]
 # carpeta_psp contiene assets/ como en la Memory Stick. nivel: 0 verduras, 1 Diablo, 2 Goopy, 3 ranas,
-# 4 Cagney, 5 Hilda, 6 bosque, 7 arbol, 12 Beppi, 13 la Baronesa, 14 Djimmi, 15 Wally, 16 Grim, 17 la abeja, 18 Brineybeard, 19 Werner, 20 el Dr. Kahl, 21 Sally (CANDELABRO=1 va por el convento), 22 Cala Maria, 23 el Phantom Express, 24 Funfair Fever, 26 Rugged Ridge. modo 1 baja la vida del jefe para pasar por todas sus fases.
+# 4 Cagney, 5 Hilda, 6 bosque, 7 arbol, 9 tutorial de avion, 12 Beppi, 13 la Baronesa, 14 Djimmi, 15 Wally, 16 Grim, 17 la abeja, 18 Brineybeard, 19 Werner, 20 el Dr. Kahl, 21 Sally (CANDELABRO=1 va por el convento), 22 Cala Maria, 23 el Phantom Express, 24 Funfair Fever, 26 Rugged Ridge. modo 1 baja la vida del jefe para pasar por todas sus fases.
 # salida.csv trae pixeles, bloques de textura y rectangulos de un cuadro de cada `cada`.
 # Variables: COMPARA=1 dibuja cada muestra con y sin recorte y cuenta diferencias; EXACTO=1 quita el
 # redondeo a 1/16 de los vertices (sin el, los bordes varian hasta 25/255); SINRECORTE=1; HILDA=1 lista
@@ -11,9 +11,9 @@
 # TARDE=1 lista cada hoja que se descomprime en vivo, con su cuadro.
 # LIBRE=bytes: memoria libre al cargar (libre estimado de release_check - 528 KB). LENTA=2: tarjeta al doble de lenta, como a 99 MHz. ESTADOS=1 guarda el GameState de cada muestra. SEMILLA, DIFICULTAD (0 a 2).
 # FRENTE=1 compila la campana (titulo, libro, casa...) en vez de una pelea. Argumentos: carpeta_psp cuadros cada
-# salida [cuadros en los que se pulsa X...]. INICIO=titulo, casa, casa1..casa4, tutorial, mapa, mapa2 y mapa3 (islas 2 y 3; SITIO="x y" y PASO=mascara de niveles superados) o mausoleo entra directo; CAMINA=1 mueve al jugador. MUGMAN=1. Lista
+# salida [cuadros en los que se pulsa X...]. INICIO=titulo, casa, casa1..casa4, tutorial, mapa, mapa2 y mapa3 (islas 1 a 3; SITIO="x y", y en la 2 y la 3 PASO=mascara de niveles superados) o mausoleo entra directo; CAMINA=1 mueve al jugador. MUGMAN=1. Lista
 # los cuadros de mas de 18 ms y la hoja que faltaba. LECTURAS=1 lista cada archivo que se lee de golpe. En el mapa: ENTRADA=n
-# (MAP_ENTRY_*) o NPC=n colocan al jugador ahi, TRI=f y CIR=f pulsan triangulo y circulo, CONTRATO=n muestra el del jefe n. ABAJO=f y ABAJO2=f bajan en un menu.
+# (MAP_ENTRY_*) o NPC=n colocan al jugador ahi, TRI=f y CIR=f pulsan triangulo y circulo, CONTRATO=n muestra el del jefe n. BANDERAS=n y MUERTES=n ponen npc_flags y death_count. ABAJO=f y ABAJO2=f bajan en un menu.
 # Una franja cuenta 0.85 ms, lo medido en una PSP-1000 a 99 MHz. No mide el tiempo del GE.
 set -e
 here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../.." && pwd)

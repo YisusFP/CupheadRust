@@ -1,5 +1,5 @@
 //! Enemigos sueltos: Shotbots, bombas perseguidoras, orbes (con sus laseres) y balas.
-use super::tables::SHOTBOT_PATH;
+use super::tables::{BLAST_R, SHOTBOT_PATH};
 use super::*;
 use crate::math::{cosf, sinf};
 
@@ -10,12 +10,14 @@ pub const TWISTY_SHOT: u8 = 2;
 
 pub const SHOTBOT_HALF: (f32, f32) = (35.5, 37.5);
 pub const BOMB_R: f32 = 34.6;
-pub const BOMB_BLAST_R: f32 = 159.5;
-/// `bomb_bot_explode` dura 37 cuadros y solo lastima en los primeros.
+/// `bomb_bot_explode` dura 37 cuadros; su collider crece y mengua con el dibujo (`BLAST_R`) y lastima hasta el 35.
 const BOMB_BLAST_FRAMES: u16 = 37;
-pub const BOMB_BLAST_HURTS: u16 = 14;
-/// Vida de la bomba del abdomen (traza: ~1202 cuadros).
+/// `homingEaseTime`: la bomba pasa del impulso inicial a perseguir en 4 s (`HomingProjectile.move_cr`).
+const BOMB_EASE: f32 = 4.0;
+/// `DestroyLifetime`: a los 20 s desaparece sin estallar.
 const BOMB_LIFE: u16 = 1200;
+/// Velocidad de los Shotbots con la que se midio `SHOTBOT_PATH`.
+const SHOTBOT_BASE_SPEED: f32 = 380.0;
 /// Orbe: escala 0.5 -> 1 en 0.9 s; sube hasta `y = -32.6` una vez a la izquierda de `OffsetAfterSpawn`.
 pub const ORB_HALF: (f32, f32) = (38.8, 31.3);
 const ORB_RISE_X: f32 = 174.5;
@@ -24,41 +26,47 @@ const ORB_TOP_Y: f32 = -32.6;
 pub const ORB_LASER_HALF: (f32, f32) = (14.0, 256.0);
 const ORB_LASER_UP: f32 = 249.7;
 const ORB_LASER_DOWN: f32 = -246.4;
-/// Apertura de los escudos.
-const SLIDE: u32 = 30;
 
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 pub struct Shotbot {
     /// Cuadros desde que nacio (0: libre).
     pub age: u16,
-    /// Desplazamiento de la raiz al nacer.
+    /// Desplazamiento de la raiz al nacer: todo el recorrido sale de ahi.
     pub dx: f32,
     pub hp: f32,
+    /// Cuadros de `SHOTBOT_PATH` que recorre en cada cuadro.
+    pub pace: f32,
 }
 
 impl Shotbot {
+    /// Ultimo cuadro del recorrido.
+    const LAST: f32 = 4.0 * (SHOTBOT_PATH.len() - 1) as f32;
+
     /// Centro actual, o `None` si ya salio de la tabla.
     pub fn pos(&self) -> Option<(f32, f32)> {
         if self.age == 0 {
             return None;
         }
-        let n = (self.age - 1) as usize;
-        let (i, k) = (n / 4, (n % 4) as f32 / 4.0);
-        if i + 1 >= SHOTBOT_PATH.len() {
+        self.at((self.age - 1) as f32 * self.pace)
+    }
+
+    fn at(&self, n: f32) -> Option<(f32, f32)> {
+        if n >= Self::LAST {
             return None;
         }
+        let i = (n / 4.0) as usize;
+        let k = n / 4.0 - i as f32;
         let (a, b) = (SHOTBOT_PATH[i], SHOTBOT_PATH[i + 1]);
-        let x = a.0 as f32 + (b.0 - a.0) as f32 * k;
-        // el desplazamiento de la raiz solo afecta a la salida
-        Some((x + self.dx * (1.0 - n as f32 / 60.0).max(0.0), a.1 as f32 + (b.1 - a.1) as f32 * k))
+        let mix = |a: i16, b: i16| a as f32 + (b - a) as f32 * k;
+        Some((mix(a.0, b.0) + self.dx, mix(a.1, b.1)))
     }
 
     /// Hacia donde vuela, en grados (`transform.right`).
     pub fn heading(&self) -> f32 {
-        let last = 4 * (SHOTBOT_PATH.len() as u16 - 1);
-        let near = |age: u16| Shotbot { age: age.clamp(1, last), ..*self }.pos();
-        match (near(self.age.saturating_sub(2)), near(self.age + 2)) {
+        let n = self.age as f32 * self.pace;
+        let near = |n: f32| self.at(n.clamp(0.0, Self::LAST - 1.0));
+        match (near(n - 3.0), near(n + 1.0)) {
             (Some(a), Some(b)) => super::super::proj::angle_of(b.0 - a.0, b.1 - a.1),
             _ => 180.0,
         }
@@ -72,17 +80,54 @@ pub struct Bomb {
     pub age: u16,
     /// Cuadros de explosion que quedan (0: volando).
     pub blast: u16,
+    /// `timeBeforeHoming`, en cuadros.
     straight: u16,
     pub x: f32,
     pub y: f32,
-    pub deg: f32,
+    /// `homingDirection` en grados: apunta al avion desde que nace, aunque aun vuele con el impulso.
+    deg: f32,
     pub hp: f32,
+    /// Impulso inicial, siempre horizontal, y velocidad de este cuadro.
+    launch: f32,
+    pub vx: f32,
+    pub vy: f32,
 }
 
 impl Bomb {
     /// Cuadros desde que estallo (solo con `blast > 0`).
     pub fn blast_age(&self) -> u16 {
         BOMB_BLAST_FRAMES - self.blast
+    }
+
+    /// Circulo que lastima: la bomba, o su explosion mientras dure.
+    pub fn circle(&self) -> Option<(f32, f32, f32)> {
+        if self.age == 0 {
+            return None;
+        }
+        if self.blast == 0 {
+            return Some((self.x, self.y, BOMB_R));
+        }
+        BLAST_R.get(self.blast_age() as usize).map(|&r| (self.x + 5.0, self.y + 4.0, r as f32))
+    }
+
+    /// `HomingProjectile.move_cr`: impulso, 4 s de transicion y persecucion.
+    fn fly(&mut self, p: &Props, target: (f32, f32), dt: f32) {
+        let want = super::super::proj::angle_of(target.0 - self.x, target.1 - self.y);
+        let mut diff = crate::math::wrap_degrees(want - self.deg);
+        if diff > 180.0 {
+            diff -= 360.0;
+        }
+        self.deg += diff * (dt * p.bomb_turn).min(1.0);
+        let t = (self.age as f32 - 1.0 - self.straight as f32) * dt;
+        (self.vx, self.vy) = (self.launch, 0.0);
+        if t >= 0.0 {
+            let k = if t < BOMB_EASE { sinf(t / BOMB_EASE * core::f32::consts::FRAC_PI_2) } else { 1.0 };
+            let rad = self.deg * (core::f32::consts::PI / 180.0);
+            let (hx, hy) = (cosf(rad) * p.bomb_homing, sinf(rad) * p.bomb_homing);
+            (self.vx, self.vy) = (self.launch + (hx - self.launch) * k, hy * k);
+        }
+        self.x += self.vx * dt;
+        self.y += self.vy * dt;
     }
 
     pub fn explode(&mut self) {
@@ -107,7 +152,9 @@ pub struct Orb {
 
 impl Orb {
     pub fn half(&self) -> (f32, f32) {
-        let k = 0.5 + 0.5 * (self.age as f32 / 54.0).min(1.0);
+        // `fade_in_cr`: de 0.5 a 1 en 0.9 s, easeInSine
+        let t = self.age as f32 / 54.0;
+        let k = if t < 1.0 { 1.0 - 0.5 * cosf(t * core::f32::consts::FRAC_PI_2) } else { 1.0 };
         (ORB_HALF.0 * k, ORB_HALF.1 * k)
     }
 
@@ -116,14 +163,15 @@ impl Orb {
         self.age != 0 && !self.open
     }
 
-    /// Edad del orbe en la que empieza a abrirse (`slide_out_cr`).
+    /// Edad del orbe en la que empieza a abrirse (`slide_out_cr`). Trazas: `robot_orb_spark_start` 60 o 61 cuadros
+    /// despues de salir, cuando el orbe ya tiene edad 2, y `robot_orb_spark_loop` 72 mas tarde.
     fn slide_at(p: &Props) -> u32 {
-        SLIDE + frames(p.orb_open_delay) - 18
+        frames(p.orb_open_delay) + 1
     }
 
     /// Edad del orbe en la que se despliegan los laseres.
     fn laser_on_at(p: &Props) -> u32 {
-        Self::slide_at(p) + frames(p.orb_laser_delay)
+        Self::slide_at(p) + frames(p.orb_laser_delay) + 1
     }
 
     /// Para el dibujo: cuadros abriendose (0: cerrado) y cerrandose tras el parry.
@@ -155,16 +203,18 @@ impl RobotState {
     }
 
     pub(super) fn spawn_shotbot(&mut self, dx: f32) {
-        let hp = self.props().shotbot_hp;
+        let (hp, pace) = (self.props().shotbot_hp, self.props().shotbot_speed / SHOTBOT_BASE_SPEED);
         if let Some(b) = self.bots.iter_mut().find(|b| b.age == 0) {
-            *b = Shotbot { age: 1, dx, hp };
+            *b = Shotbot { age: 1, dx, hp, pace };
         }
     }
 
-    pub(super) fn spawn_bomb(&mut self, x: f32, y: f32, deg: f32, straight: u32) {
-        let hp = self.props().bomb_hp;
+    /// `dir`: hacia donde sale, +1 derecha. `straight`: cuadros con el impulso entero antes de empezar a perseguir.
+    pub(super) fn spawn_bomb(&mut self, x: f32, y: f32, dir: f32, straight: u32) {
+        let (hp, launch) = (self.props().bomb_hp, dir * self.props().bomb_speed);
+        let deg = if dir > 0.0 { 0.0 } else { 180.0 };
         if let Some(b) = self.bombs.iter_mut().find(|b| b.age == 0) {
-            *b = Bomb { age: 1, blast: 0, straight: straight as u16, x, y, deg, hp };
+            *b = Bomb { age: 1, straight: straight as u16, x, y, deg, hp, launch, vx: launch, ..Bomb::default() };
         }
     }
 
@@ -201,25 +251,15 @@ impl RobotState {
                 }
                 continue;
             }
-            b.age += 1;
-            let homing = b.age > b.straight;
-            if homing {
-                // `HomingProjectile`: gira hacia el avion una fraccion `dt * rotationSpeed` por cuadro
-                let want = super::super::proj::angle_of(target.0 - b.x, target.1 - b.y);
-                let mut diff = crate::math::wrap_degrees(want - b.deg);
-                if diff > 180.0 {
-                    diff -= 360.0;
-                }
-                b.deg += diff * (dt * p.bomb_turn).min(1.0);
+            if b.age > 1 {
+                b.fly(p, target, dt); // el cuadro en que nace aun no se mueve
             }
-            let speed = if homing { p.bomb_homing } else { p.bomb_speed };
-            let rad = b.deg * (core::f32::consts::PI / 180.0);
-            b.x += cosf(rad) * speed * dt;
-            b.y += sinf(rad) * speed * dt;
+            b.age += 1;
             if b.age >= BOMB_LIFE {
-                b.explode();
+                *b = Bomb::default();
             }
         }
+        self.touch_bombs();
         for o in self.orbs.iter_mut().filter(|o| o.age != 0) {
             o.age += 1;
             o.x -= p.orb_speed * dt;
@@ -228,6 +268,24 @@ impl RobotState {
             }
             if o.x < crate::plane::SCREEN_BOUNDS.left - ORB_HALF.0 {
                 *o = Orb::default();
+            }
+        }
+    }
+
+    /// `RobotLevelHatchBombBot.OnCollisionEnemy`: estallan contra las piezas del robot y contra otra bomba o su
+    /// explosion. Al robot no le quitan vida: el C# guarda `bombBossDamage` pero solo dana al avion.
+    fn touch_bombs(&mut self) {
+        for i in 0..self.bombs.len() {
+            let b = self.bombs[i];
+            if b.age == 0 || b.blast > 0 {
+                continue;
+            }
+            let probe = Probe::Circle(b.x, b.y, BOMB_R);
+            let part = (hits::HEAD..=hits::HATCH)
+                .any(|id| self.target_box(id).is_some_and(|b| probe.hits_box(b.0, b.1, b.2, b.3)));
+            let other = |j: usize| self.bombs[j].circle().is_some_and(|c| probe.hits_circle(c.0, c.1, c.2));
+            if part || (0..self.bombs.len()).any(|j| j != i && other(j)) {
+                self.bombs[i].explode();
             }
         }
     }

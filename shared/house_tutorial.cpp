@@ -51,11 +51,9 @@ static void draw_filled_triangle(SDL_Renderer *r, float x0, float y0, float x1, 
 }
 
 #ifdef CUPHEAD_PSP_OPT
-enum PspAction { PAD_JUMP, PAD_SHOOT, PAD_DASH, PAD_EX, PAD_SWITCH, PAD_LOCK, PAD_DOWN };
-
-static void draw_pad_symbol(SDL_Renderer *r, const BitmapFontBank &fonts, int action, float cx, float cy, float size)
+} // namespace
+void draw_pad_symbol(SDL_Renderer *r, const BitmapFontBank &fonts, int action, float cx, float cy, float size, SDL_Color ink)
 {
-    const SDL_Color ink{30, 30, 33, 255};
     const float h = size * 0.30f;
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
     if (action == PAD_DOWN)
@@ -76,9 +74,11 @@ static void draw_pad_symbol(SDL_Renderer *r, const BitmapFontBank &fonts, int ac
     else if (button == 3)
         draw_filled_triangle(r, cx - h, cy + h * 0.8f, cx + h, cy + h * 0.8f, cx, cy - h, ink);
     else
-        bmf_draw_text(r, fonts, BMF_VOGUE_EXTRABOLD, button == 2 ? "O" : button == 4 ? "L" : button == 5 ? "R" : "X",
+        bmf_draw_text(r, fonts, fonts.tex[BMF_VOGUE_EXTRABOLD].tex ? BMF_VOGUE_EXTRABOLD : BMF_VOGUE_BOLD, button == 2 ? "O" : button == 4 ? "L" : button == 5 ? "R" : "X",
                       cx, cy, size, ink, true);
 }
+namespace
+{
 #endif
 
 static void draw_interaction_prompt(SDL_Renderer *r, const BitmapFontBank &fonts,

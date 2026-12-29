@@ -205,13 +205,12 @@ static void draw_bottom_prompts(SDL_Renderer*r,const BitmapFontBank& fonts,uint8
         if name == "shop_scene.cpp":
             code=code.replace("ESC / X / Z: EXIT","O / TRIANGLE  EXIT").replace("LEFT/RIGHT: BROWSE   Z: BUY   ESC / X: EXIT","LEFT/RIGHT  BROWSE    X  BUY    O / TRIANGLE  EXIT")
         # Avisos de teclado de PC con el boton de PSP. recetas/textos traduce estas mismas frases.
-        for old,new in {"worldmap.cpp":[("Z : CONFIRM","X  CONFIRM"),("Press TAB in plane levels","Press L in plane levels")],
+        for old,new in {"worldmap.cpp":[("Z : CONFIRM","X  CONFIRM"),("Press Q in plane levels","Press L in plane levels")],
                 "render_end.cpp":[('            const SDL_Color sh = {18, 14, 12, 200};\n'
                                    '            const SDL_Color eq = {235, 224, 198, 230};\n'
                                    '            bmf_draw_text_right(r, g_win_fonts, BMF_MEMPHIS_MEDIUM, tr("SHIFT : EQUIP"), 1247.0f, 687.0f, 22.0f, sh);\n'
                                    '            bmf_draw_text_right(r, g_win_fonts, BMF_MEMPHIS_MEDIUM, tr("SHIFT : EQUIP"), 1246.0f, 686.0f, 22.0f, eq);\n',""),
                                   ("PRESS Z TO CONTINUE","PRESS X TO CONTINUE")],
-                "render_shmup_tutorial.cpp":[("Z: EXIT","X: EXIT"),(" (TAB)"," (L)")],
                 "render_dice_gate.cpp":[('"Z: ','"X: '),('"Z (','"X (')]}.get(name,[]):
             assert old in code,(name,old)
             code=code.replace(old,new)

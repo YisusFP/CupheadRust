@@ -6,6 +6,13 @@
 #include <cstdio>
 #include <cstring>
 
+void play_map_music(App &app)
+{
+    char path[64];
+    std::snprintf(path, sizeof(path), "assets/audio/bgm_%s.wav", profile_map_track(current_progress(app)));
+    music_open_stream(&app.audio, path, 0.18f);
+}
+
 void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
 {
     app.mode = next;
@@ -117,12 +124,8 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         worldmap_load_assets(app.renderer, app.map_assets, is_mugman, world);
         equip_menu_load_assets(app.renderer, app.equip_assets);
         app.map_dlg_open = false;
-        const bool piano = profile_piano_enabled(current_progress(app));
-        music_open_stream(&app.audio,
-            world == 3 ? (piano ? "assets/audio/bgm_world3_piano.wav" : "assets/audio/bgm_world3.wav")
-          : world == 2 ? (piano ? "assets/audio/bgm_world2_piano.wav" : "assets/audio/bgm_world2.wav")
-                       : (piano ? "assets/audio/bgm_world1_piano.wav" : "assets/audio/bgm_world1.wav"),
-            0.18f);
+        app.map_song = {};
+        play_map_music(app);
     }
     else if (app.mode == MODE_SHOP)
     {

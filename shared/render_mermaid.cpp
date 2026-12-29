@@ -27,7 +27,7 @@ float smooth(MermaidView &v, const GameState &s)
     const auto mix = [k](float &value, float old) {
         if (std::abs(value - old) < 60) value = render_lerp_pos(old, value, k);
     };
-    mix(v.x, was.x), mix(v.y, was.y);
+    mix(v.cam_y, was.cam_y), mix(v.x, was.x), mix(v.y, was.y);
     mix(v.merdusa_x, was.merdusa_x), mix(v.head_x, was.head_x), mix(v.head_y, was.head_y);
     mix(v.body_x, was.body_x), mix(v.body_y, was.body_y), mix(v.coral_scroll, was.coral_scroll);
     mix(v.seahorse_x, was.seahorse_x), mix(v.seahorse_y, was.seahorse_y);
@@ -81,21 +81,23 @@ const MermaidView &mermaid_drawn() { return g_drawn; }
 void draw_mermaid_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
 {
     isle2::begin(r, s);
-    g_cam_x = s.shake_x; // la camara del nivel de avion no se mueve
     MermaidView &v = g_drawn;
     if (!mermaid_view(&s, &v)) return;
     const float now = smooth(v, s);
+    // la camara sube y baja con el avion; de lado solo tiembla
+    g_cam_x = s.shake_x, g_cam_y = v.cam_y + s.shake_y;
 
     isle2::Art backdrop{r, assets.isle2_bg, mermaid_bg::clips, mermaid_bg::frames, now};
     isle2::Art art{r, assets.isle2, mermaid_art::clips, mermaid_art::frames, now};
     art.hit_tint = true;
+    art.tint = {154, 244, 255, 160}; // `HitFlash.damageColor` de este nivel
 #ifdef __PSP__
     backdrop.parts = mermaid_bg::parts, backdrop.first = mermaid_bg::first;
     art.parts = mermaid_art::parts, art.first = mermaid_art::first;
 #endif
     const bool lit = s.enemy.hit_flash > .083f && !v.dead;
     const bool cave_on = v.head_act != mermaid_cast::H_OFF;
-    const float cave = cave_on ? std::max(0.f, v.body_t - mermaid_cast::PART_WAIT) : -1.f;
+    const float cave = cave_on && v.body_t >= mermaid_cast::PART_WAIT ? v.body_t - mermaid_cast::PART_WAIT : -1.f;
 
     static plane_art::Trail trail(PLANE);
     static mermaid_fx::Effects fx;
@@ -103,9 +105,9 @@ void draw_mermaid_world(SDL_Renderer *r, const GameState &s, const Assets &asset
     watch_parry(trail, art, s);
     fx.update(v, now);
 
-    const mermaid_scenery::Scenery scenery{backdrop, now, cave, v.coral_scroll, cave_on ? now - v.body_t : 1e9f};
+    const mermaid_scenery::Scenery scenery{backdrop, now, cave, v.coral_scroll, cave >= 0 ? now - cave : 1e9f};
     const mermaid_cast::Actors actors{art, v, lit, fx.beam_x, v.dead ? s.win_timer : -1.f};
-    const mermaid_things::Things things{art, v, lit};
+    const mermaid_things::Things things{art, v};
     plane_art::Plane plane{art, assets, s, v.plane, PLANE, trail};
 #ifdef __PSP__
     using namespace mermaid_plane;
@@ -126,6 +128,7 @@ void draw_mermaid_world(SDL_Renderer *r, const GameState &s, const Assets &asset
     scenery.sky();
     scenery.sea();
     actors.parts();
+    if (cave >= 0) scenery.water_front_low(), scenery.water_front_high(); // `CheckParts`: FrontA=100, FrontB=101
     scenery.walls();
     scenery.coral_layer(-1);
 
@@ -138,13 +141,13 @@ void draw_mermaid_world(SDL_Renderer *r, const GameState &s, const Assets &asset
 
     // Enemies
     actors.eels(BEHIND, 3);
+    scenery.coral_layer(1); // Enemies:0, detras de Merdusa_Head (1), Eel 7 (10) y RightArm (99)
     actors.merdusa();
     actors.head();
     actors.eels(OVER, 1);
     actors.queen();
     actors.right_arm();
     things.enemy_shots();
-    scenery.coral_layer(1);
     fx.draw(art, mermaid_fx::ENEMIES);
 
 #ifdef __PSP__
@@ -171,15 +174,16 @@ void draw_mermaid_world(SDL_Renderer *r, const GameState &s, const Assets &asset
     actors.wakes();
 
     // Foreground
-    scenery.water_front_low();
+    if (cave < 0) scenery.water_front_low();
+    scenery.coral_layer(6);
     fx.draw(art, mermaid_fx::FOREGROUND);
     things.puffers();
     things.seahorse();
-    scenery.coral_layer(6);
     things.cannonballs();
     actors.eels(FRONT, 4);
     things.turtle();
-    scenery.water_front_high();
+    if (cave < 0) scenery.water_front_high();
+    things.spread_front();
     things.eel_shots();
     scenery.foreground();
     g_cam_zoom = 1.f;

@@ -169,10 +169,11 @@ fn isle3(x: f32, y: f32) -> MapState {
 #[test]
 fn world3_secret_passage_hides_the_player_behind_the_laboratory() {
     let mut ms = isle3(-13.8, 2.4);
-    let mut hidden_from = None;
+    let (mut hidden_from, mut secret) = (None, false);
     for _ in 0..1200 {
         let input = MapInput { move_x: 1, move_y: if ms.x < -9.2 { 1 } else { -1 } };
         map_update_gated(&mut ms, &input, 1.0 / 60.0, MAP3_GATE_BEE);
+        secret |= unsafe { map_in_secret_passage(&ms) };
         if ms.hidden && hidden_from.is_none() {
             hidden_from = Some(ms.x);
         }
@@ -183,6 +184,7 @@ fn world3_secret_passage_hides_the_player_behind_the_laboratory() {
             break;
         }
     }
+    assert!(secret, "cruza la linea de MapSecretAchievementUnlocker");
     let x = hidden_from.expect("se esconde al entrar");
     assert!((x + 13.0).abs() < 0.4, "{x}");
     assert!(ms.x > -6.4 && !ms.hidden, "sale a la calle del teatro: ({}, {})", ms.x, ms.y);
@@ -225,24 +227,155 @@ fn world3_coin_and_camera_stay_inside_the_island() {
     assert!(coin, "la moneda se alcanza andando");
 }
 
+/// Lo que se cumple en algun punto que se pisa andando desde la entrada de la isla, con todo abierto y la historia `story`.
+fn anywhere(world: u8, story: u16, mut check: impl FnMut(&MapState)) {
+    let mut ms = core::mem::MaybeUninit::<MapState>::zeroed();
+    map_init_world(ms.as_mut_ptr(), 7, world);
+    let ms = unsafe { ms.assume_init_mut() };
+    for &(x, y) in &walkable(world, 0x3FFF | story, (ms.x, ms.y)) {
+        (ms.x, ms.y) = (x as f32 / 10.0, y as f32 / 10.0);
+        check(ms);
+    }
+}
+
+/// Caminando de verdad desde `start` (que ya se alcanza) sin alejarse mas de `reach`: para pasos mas estrechos que la
+/// cuadricula de `walkable`.
+fn on_foot(world: u8, start: (f32, f32), reach: f32, mut check: impl FnMut(&MapState)) {
+    let cell = |v: f32| (v * 10.0).round() as i32;
+    let mut ms = core::mem::MaybeUninit::<MapState>::zeroed();
+    map_init_world(ms.as_mut_ptr(), 7, world);
+    let mut ms = unsafe { ms.assume_init() };
+    assert!(walkable(world, 0x3FFF, (ms.x, ms.y)).contains(&(cell(start.0), cell(start.1))), "{start:?}");
+    (ms.x, ms.y) = start;
+    let (mut seen, mut queue) = (std::collections::HashSet::new(), vec![ms]);
+    while let Some(ms) = queue.pop() {
+        if (ms.x - start.0).hypot(ms.y - start.1) > reach || !seen.insert(((ms.x * 20.0) as i32, (ms.y * 20.0) as i32)) {
+            continue;
+        }
+        check(&ms);
+        for (move_x, move_y) in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)] {
+            let mut next = unsafe { core::ptr::read(&ms) };
+            for _ in 0..3 {
+                map_update_gated(&mut next, &MapInput { move_x, move_y }, 1.0 / 60.0, 0x3FFF);
+            }
+            queue.push(next);
+        }
+    }
+}
+
 #[test]
-fn world2_and_world3_npcs_are_reachable() {
-    let check = |world: u8, expected: &[u8]| {
-        let land = walkable(world, ALL_GATES, isle(world).unwrap().spawn);
+fn every_npc_is_reachable_until_the_story_takes_him_away() {
+    let found = |world: u8, story: u16| {
+        let mut ids = std::collections::BTreeSet::new();
+        anywhere(world, story, |ms| {
+            ids.insert(unsafe { map_npc_at(ms, story) });
+        });
+        ids.remove(&MAP_NPC_NONE);
+        ids.into_iter().collect::<Vec<_>>()
+    };
+    assert_eq!(found(1, 0), (MAP_NPC_APPLE..=MAP_NPC_FISHGIRL).collect::<Vec<_>>());
+    assert_eq!(found(1, MAP_STORY_CHIP), found(1, 0), "Chip se corre, no se va");
+    let isle2 = [MAP_NPC_CIRCUSGIRL, MAP_NPC_QUARTET, MAP_NPC_SCHOLAR, MAP_NPC_QUADRATUS, MAP_NPC_JUGGLER, MAP_NPC_CANTEEN_2];
+    assert_eq!(found(2, 0), isle2);
+    let (mut lost, mut back) = (false, false);
+    on_foot(2, (-12.6, 0.8), 2.0, |ms| {
+        lost |= unsafe { map_npc_at(ms, 0) } == MAP_NPC_LOSTBARBER;
+        back |= unsafe { map_npc_at(ms, MAP_STORY_QUARTET) } == MAP_NPC_LOSTBARBER;
+    });
+    assert_eq!((lost, back), (true, false), "el barbero perdido, antes y despues de volver con los suyos");
+    assert_eq!(found(3, 0), (MAP_NPC_PIRATEGIRL..=MAP_NPC_PACIFIST).collect::<Vec<_>>());
+}
+
+/// Las zonas de scene_map_world_2.unity llevan interactionPoint: no estan centradas en el personaje.
+#[test]
+fn world2_talk_zones_follow_the_interaction_point() {
+    let mut ms = core::mem::MaybeUninit::<MapState>::zeroed();
+    map_init_world(ms.as_mut_ptr(), 7, 2);
+    let ms = unsafe { ms.assume_init_mut() };
+    let mut at = |x: f32, y: f32| {
+        (ms.x, ms.y) = (x, y);
+        unsafe { map_npc_at(ms, 0) }
+    };
+    // A la derecha del trio se habla; a la izquierda, donde quedaba la zona mal centrada, ya no.
+    assert_eq!((at(-0.6, -6.4), at(-3.6, -6.4)), (MAP_NPC_QUARTET, MAP_NPC_NONE));
+    // Al barbero perdido solo se le habla a menos de 0,56.
+    assert_eq!((at(-14.0, 0.35), at(-13.2, 0.35)), (MAP_NPC_LOSTBARBER, MAP_NPC_NONE));
+}
+
+/// MapNPCAxeman.Start mueve el objeto entero: tambien su colision.
+#[test]
+fn chip_moves_with_his_collider() {
+    let pushed = |at: (f32, f32), story: u16| {
+        let (mut x, mut y) = (at.0 - 0.1, at.1);
+        resolve_map_collisions(1, &mut x, &mut y, story);
+        (x - at.0).hypot(y - at.1) >= 0.45
+    };
+    assert!(pushed(MAP_CHIP, 0) && !pushed(MAP_CHIP_AFTER, 0));
+    assert!(pushed(MAP_CHIP_AFTER, MAP_STORY_CHIP) && !pushed(MAP_CHIP, MAP_STORY_CHIP));
+}
+
+#[test]
+fn the_secret_passages_of_islands_one_and_two_are_on_the_way() {
+    for world in 1..=2 {
+        let mut touched = false;
+        anywhere(world, 0, |ms| touched |= unsafe { map_in_secret_passage(ms) });
+        assert!(touched, "isla {world}");
         let mut ms = core::mem::MaybeUninit::<MapState>::zeroed();
         map_init_world(ms.as_mut_ptr(), 7, world);
-        let ms = unsafe { ms.assume_init_mut() };
-        let mut found = std::collections::BTreeSet::new();
-        for &(x, y) in &land {
-            unsafe { map_place_player(ms, x as f32 / 10.0, y as f32 / 10.0) };
-            let id = unsafe { map_npc_at(ms) };
-            if id != MAP_NPC_NONE {
-                found.insert(id);
+        assert!(!unsafe { map_in_secret_passage(ms.as_ptr()) }, "isla {world}: no en la entrada");
+    }
+}
+
+/// scene_map_world_1: por debajo del arco secreto el jugador va siempre detras de la meseta, tambien pegado al techo del
+/// pasadizo; encima de ella va delante, tambien al volver del tutorial de avion.
+#[test]
+fn world1_secret_arch_covers_the_player_and_the_plateau_does_not() {
+    let place = |x: f32, y: f32| {
+        let mut ms = core::mem::MaybeUninit::<MapState>::zeroed();
+        map_init(ms.as_mut_ptr(), 7);
+        let mut ms = unsafe { ms.assume_init() };
+        unsafe { map_place_player(&mut ms, x, y) };
+        ms
+    };
+    // Todo lo que se pisa desde un lado del arco sin salir de el, y todo lo que se pisa arriba.
+    let flood = |start: (f32, f32), inside: fn(f32, f32) -> bool| {
+        let (mut seen, mut queue) = (std::collections::HashSet::new(), vec![place(start.0, start.1)]);
+        let mut top = f32::MIN;
+        let mut orders = std::collections::HashSet::new();
+        while let Some(ms) = queue.pop() {
+            if !inside(ms.x, ms.y) || !seen.insert(((ms.x * 20.0) as i32, (ms.y * 20.0) as i32)) {
+                continue;
+            }
+            top = top.max(ms.y);
+            orders.insert(ms.over != 0);
+            for (move_x, move_y) in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)] {
+                let mut next = unsafe { core::ptr::read(&ms) };
+                for _ in 0..3 {
+                    map_update(&mut next, &MapInput { move_x, move_y }, 1.0 / 60.0);
+                }
+                queue.push(next);
             }
         }
-        let want: std::collections::BTreeSet<u8> = expected.iter().copied().collect();
-        assert_eq!(found, want, "world {world} NPCs");
+        (top, seen.len(), orders)
     };
-    check(2, &[MAP_NPC_CIRCUSGIRL, MAP_NPC_QUARTET, MAP_NPC_LOSTBARBER, MAP_NPC_SCHOLAR, MAP_NPC_QUADRATUS, MAP_NPC_JUGGLER, MAP_NPC_CANTEEN_2]);
-    check(3, &[MAP_NPC_PIRATEGIRL, MAP_NPC_WOLFGANG, MAP_NPC_LUDWIG, MAP_NPC_PROFESSIONAL, MAP_NPC_PACIFIST]);
+    let (top, cells, orders) = flood((4.35, 5.4), |x, y| (4.0..6.7).contains(&x) && y > 4.7);
+    assert!(top > 6.45 && cells > 200, "llega al techo del pasadizo: {top}, {cells}");
+    assert_eq!(orders, [false].into(), "debajo nunca queda por encima de la meseta");
+    let (_, cells, orders) = flood((5.0, 7.2), |x, y| (3.6..6.7).contains(&x) && y > 6.0);
+    assert!(cells > 800, "{cells}");
+    assert_eq!(orders, [true].into(), "arriba nunca queda debajo");
+
+    let e = ENTRIES.iter().find(|e| e.id == ENTRY_SHMUP_TUT).unwrap();
+    assert_ne!(place(e.ret.0, e.ret.1).over, 0, "vuelve del tutorial de avion");
+    let mut ms = place(e.ret.0, e.ret.1);
+    for _ in 0..40 {
+        map_update(&mut ms, &MapInput { move_x: 1, move_y: 0 }, 1.0 / 60.0);
+    }
+    assert_eq!(ms.over, 0, "en el puente se ordena por su altura: ({}, {})", ms.x, ms.y);
+    let mut ms = place(2.6, 7.0);
+    assert_eq!(ms.over, 0);
+    for _ in 0..40 {
+        map_update(&mut ms, &MapInput { move_x: 1, move_y: 0 }, 1.0 / 60.0);
+    }
+    assert_ne!(ms.over, 0, "sube a la meseta por la izquierda: ({}, {})", ms.x, ms.y);
 }

@@ -55,5 +55,8 @@ pub use self::hits::{body_circle, testing_pollen};
 pub use self::hits::{circle_hits, hits_player, platforms_before_player, try_parry};
 #[cfg(test)]
 pub use self::plats::{init as plats_init, step as plats_step};
+/// `FlowerLevelPlatform` suelta, para los niveles que la reutilizan.
+pub(crate) use self::plats::{start as plat_start, step_one as plat_step};
+pub(crate) use self::state::Plat;
 #[cfg(test)]
 mod sim_tests;

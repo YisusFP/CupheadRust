@@ -55,7 +55,7 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 - [menu_profile.cpp](shared/menu_profile.cpp) guarda las ranuras, las preferencias, notas, monedas, inventario (armas, amuletos, Super Art I), progreso completo de Isla 1 y equipamiento (perfil v7 con migracion desde v1..v6).
 - [shop.rs](core/src/shop/mod.rs), [shop_scene.h](shared/shop_scene.h), [shop_scene.cpp](shared/shop_scene.cpp) tienda de Porkrind (`ShopState`, catalogo base sin DLC, compra de armas y amuletos).
 - [levels/mausoleum/](core/src/levels/mausoleum/mod.rs) y [render_mausoleum.cpp](shared/render_mausoleum.cpp) Mausoleum I (3 oleadas de fantasmas, urna central, Legendary Chalice).
-- [levels/shmup_tutorial/](core/src/levels/shmup_tutorial/mod.rs) y [render_shmup_tutorial.cpp](shared/render_shmup_tutorial.cpp) Tutorial de avion (`ShmupTutorialLevel` con esferas de parry, letrero EXIT y bombas).
+- [levels/shmup_tutorial/](core/src/levels/shmup_tutorial/mod.rs) y [render_shmup_tutorial.cpp](shared/render_shmup_tutorial.cpp) Tutorial de avion (`ShmupTutorialLevel`): avion, armas y Super de `plane::fight`, esferas de parry, letrero EXIT y el plano que se desenrolla.
 - [levels/dice_gate/mod.rs](core/src/levels/dice_gate/mod.rs) y [render_dice_gate.cpp](shared/render_dice_gate.cpp) Interior del Die House (`LEVEL_DICE_GATE`, King Dice, contratos tachados y dialogo multi-pagina).
 - [levels/sally/](core/src/levels/sally/mod.rs) Sally Stageplay (Isla 3, `LEVEL_SALLY`): 4 actos, ruta secreta, ventanas, querubines y `SallyView`.
 - [render_sally.cpp](shared/render_sally.cpp) escenario de Sally (decorados por acto, telon, marco, publico); [render_sally_cast.h](shared/render_sally_cast.h) actores, ventanas y proyectiles; [render_sally_card.h](shared/render_sally_card.h) tarjeta de derrota (cara, frase y marcas de cada acto).
@@ -69,7 +69,9 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 - [atlas_text.cpp](shared/atlas_text.cpp) mide y dibuja texto con las fuentes del atlas existente.
 - [bitmap_fonts_data.h](shared/bitmap_fonts_data.h) tabla autogenerada desde `assets/fonts/bitmap_fonts_manifest.json` para las 6 fuentes oficiales (`CupheadVogue-ExtraBold`, `CupheadVogue-Bold`, `CupheadMemphis-Medium`, `CupheadFelix-Regular`, `CupheadHenriette-A`, `Dimbo`).
 - [bitmap_font.h](shared/bitmap_font.h) y [bitmap_font.cpp](shared/bitmap_font.cpp) carga y render de texto UTF-8, multilinea y etiquetas `<color=#RRGGBB>` con las hojas de sprites oficiales en `assets/fonts/`.
-- [worldmap/mod.rs](core/src/worldmap/mod.rs) contiene el movimiento, las colisiones y la cámara del mapa, entradas (`ENTRY_*` 1..12: niveles, tienda, Mausoleum I, Shmup Tutorial, Die House), NPCs (`map_npc_at`) y moneda oculta (`map_at_hidden_coin`).
+- [worldmap/mod.rs](core/src/worldmap/mod.rs) contiene el movimiento, las colisiones y la cámara del mapa, entradas (`ENTRY_*` 1..12: niveles, tienda, Mausoleum I, Shmup Tutorial, Die House), NPCs (`map_npc_at`), pasadizos secretos (`map_in_secret_passage`), lo que la historia mueve (`MAP_STORY_*`, en los bits altos de las compuertas) y moneda oculta (`map_at_hidden_coin`).
+- [isle_npc.h](shared/isle_npc.h) que dice y que da cada personaje de los tres mapas, comun a PC y PSP; [isle23_npc_dialogue.h](shared/isle23_npc_dialogue.h) textos de las islas 2 y 3 ([pack_isle23_npcs.py](tools/pack_isle23_npcs.py)).
+- [parry_chain.h](shared/parry_chain.h) parries seguidos sin tocar el suelo, para el malabarista de la isla 2.
 - [worldmap/collide.rs](core/src/worldmap/collide.rs) empuje del jugador del mapa contra segmentos, circulos y cajas (`resolve_map_collisions`).
 - [world1_colliders.rs](core/src/worldmap/world1_colliders.rs) contiene la geometría de colisión de la isla.
 - [worldmap.cpp](shared/worldmap.cpp) dibuja el mapa y gestiona sus texturas y sonidos.
@@ -94,7 +96,7 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 - [slime/sync.rs](core/src/levels/slime/sync.rs) (solo tests) decisiones de `UnityEngine.Random` que el arnes toma de Steam: indice inicial del `patternString`, `numJumps` y saltos `R` de `jump_cr`; direccion, `attackDelay` y `offsetIndex` de la lapida.
 - [slime/diff.rs](core/src/levels/slime/diff.rs) tabla de dificultad de `LevelProperties.Slime.GetMode` (Simple/Regular/Experto): vida y umbrales del timeline (Simple: `Generic` 0.8, `BigSlime` 0.56, sin lapida), saltos, `Punch` y `Tombstone` por estado; `jump_state` = `CurrentPropertyState` capturado por `jump_cr`.
 - [slime/debug.rs](core/src/levels/slime/debug.rs) `slime_debug_shapes` (FFI): colliders reales de Goopy para el overlay F1/H (circulos del cuerpo, caja raiz, ArmCollider, cuerpo aplastado, signos `?` y lapida al golpear), mismo contrato `[tipo, x, y, a, b, angulo]` que Blimp/Flower.
-- [slime_atlas.h](shared/slime_atlas.h) / [slime_bg_atlas.h](shared/slime_bg_atlas.h) tablas autogeneradas (66 animaciones, incluido el sprite fijo `TOMB_FALL` del estado `Fall` de la lapida, + fondo del bosque).
+- [slime_atlas.h](shared/slime_atlas.h) / [slime_bg_atlas.h](shared/slime_bg_atlas.h) tablas autogeneradas (70 animaciones; los efectos de la lapida van en piezas al final, `SLIME_FX_*`; incluido el sprite fijo `TOMB_FALL` del estado `Fall` de la lapida, + fondo del bosque).
 - [slime_rays.cpp](platforms/pc/slime_rays.cpp) reproduce el shader `LightRay` (dos texturas que se deslizan en sentidos opuestos, recortadas por la mascara del rayo, 24 pasos/s); muestreo por columna y tramos de mascara precalculados.
 - [devil_assets.cpp](platforms/pc/devil_assets.cpp) memoria de The Devil: `devil_p1_atlas` y `devil_p3_atlas` estan agrupados por ataque/fase (tools/repack_devil_atlas.py, `DEVIL_P*_GROUP_*`). Cada cuadro carga de golpe lo que se dibuja, carga en segundo plano lo que avisa el core (`devil_upcoming`, [upcoming.rs](core/src/levels/devil/upcoming.rs)) y libera lo demas. Las paginas van en QOI ([qoi_codec.h](shared/qoi_codec.h), tools/png2qoi.cpp), sin perdida y rapido de decodificar. Los fondos tambien entran ahi: `devil_bg` (sala del trono, sin las capas viejas del infierno, tools/repack_devil_bg.py) vive hasta caer al infierno, y `devil_bg2` (tools/extract_devil_bg2.py, sprites originales de Cuphead_Data a resolucion completa) tiene la cueva de la transicion (grupo 1) y el infierno de Fases 2-4 (grupo 0), segun `devil_transition_view`.
 - [phase_assets.cpp](platforms/pc/phase_assets.cpp) carga y descarga por fase en QOI para Hilda Berg (`blimp_atlas`, 6 grupos: common, lady, taurus, gemini, sagittarius, moon) y Cagney Carnation (`flower_atlas`, 3 grupos: common, phase1, phase2), y Djimmi (`djimmi_atlas`, 7 grupos: comun, cofre, columnas, sarcofago, marioneta, titere pequeno y gigante), generados por `tools/repack_level_atlas.py`. Rumor Honeybottoms (`bee_atlas`, 5 grupos: comun, policia, reina, transformacion y avion; y `bee_bg_atlas` entero) sale de `tools/pack_bee_atlas.py`. Werner Werman (`mouse_atlas`, 5 grupos: comun, lata, lata rota, entrada del gato y gato; y `mouse_bg_atlas` entero) sale de `tools/pack_mouse_atlas.py`.
@@ -105,6 +107,7 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 - [carrot_minis.rs](core/src/levels/veggies/carrot_minis.rs) mini-zanahorias (`VeggiesLevelCarrotHomingProjectile.cs`): homing, `dying_cr`, explosion Dead_A/Dead_B, congelado por el KO y `OnLevelEnd`.
 - [render_slime.cpp](shared/render_slime.cpp) dibuja el bosque por capa (`Background`/`Foreground`) y `m_SortingOrder`, con la rotacion de cada `Light_Ray_*`, la sombra, el slime, la lapida, el polvo y la explosion.
 - [pack_slime_atlas.py](../tools/pack_slime_atlas.py) muestrea los `.anim` originales a su `m_SampleRate` y empaqueta los atlas.
+- [slime_fx.py](tools/slime_fx.py) corta en piezas la explosion y los polvos de la lapida, a tamano real, y dice de que hijo de cada prefab sale cada uno.
 - [pack_slime_audio.py](../tools/pack_slime_audio.py) convierte musica y SFX del nivel a WAV 22050 Hz.
 - [scene_dump.py](../tools/scene_dump.py), [dump_slime_anims.py](../tools/dump_slime_anims.py) y [dump_sprite_bounds.py](../tools/dump_sprite_bounds.py) documentan de donde salen posiciones, tiempos y cajas.
 - [dump_animator.py](../tools/dump_animator.py) vuelca los estados y transiciones de los `AnimatorController` (Intro/Intro_Loop, Jump_Squish_End, Punch_Blink_Start, torns y Smash de la lapida).
@@ -354,21 +357,28 @@ Rust (`core/`): `cargo fmt` con `rustfmt.toml` (las tablas generadas llevan `#[r
 - [levels/mermaid/critters.rs](core/src/levels/mermaid/critters.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): caballito, tortuga y peces globo.
 - [levels/mermaid/merdusa.rs](core/src/levels/mermaid/merdusa.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): Medusacabeza, rayo petrificante y anguilas.
 - [levels/mermaid/head.rs](core/src/levels/mermaid/head.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): cabeza en la cueva, cuerpo que cae y coral.
+- [levels/mermaid/coral.rs](core/src/levels/mermaid/coral.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): el coral de la cueva que lastima (techo y suelo).
 - [levels/mermaid/shots.rs](core/src/levels/mermaid/shots.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): proyectiles enemigos.
 - [levels/mermaid/hits.rs](core/src/levels/mermaid/hits.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): blancos, dano, contacto y parry.
-- [levels/mermaid/plane.rs](core/src/levels/mermaid/plane.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): adaptador de `plane::fight`, piedra y chorro de agua.
+- [levels/mermaid/plane.rs](core/src/levels/mermaid/plane.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): adaptador de `plane::fight`, limites, camara, piedra y chorro de agua.
 - [levels/mermaid/view.rs](core/src/levels/mermaid/view.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): `MermaidView`/`MermaidPiece` (`#[repr(C)]`).
 - [levels/mermaid/util.rs](core/src/levels/mermaid/util.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): tiempos y cadenas de patron.
 - [levels/mermaid/tests/mod.rs](core/src/levels/mermaid/tests/mod.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): arnes de pruebas con el orden de un cuadro.
 - [levels/mermaid/tests/calib.rs](core/src/levels/mermaid/tests/calib.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): calibracion contra trazas de Steam.
 - [levels/mermaid/tests/fight.rs](core/src/levels/mermaid/tests/fight.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): peleas completas en las 3 dificultades.
+- [levels/mermaid/tests/cave.rs](core/src/levels/mermaid/tests/cave.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): camara, limites y coral de la cueva contra Steam.
+- [levels/mermaid/tests/steam.rs](core/src/levels/mermaid/tests/steam.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): repite las cuatro partidas de Steam y compara avion, chorro y camara.
+- [levels/robot/head.rs](core/src/levels/robot/head.rs) Dr. Kahl (`LEVEL_ROBOT = 20`, Isla 3): cabeza del robot gigante: láser, cañón y la caja del cuerpo de la cabeza.
+- [levels/robot/tests/steam.rs](core/src/levels/robot/tests/steam.rs) Dr. Kahl (`LEVEL_ROBOT = 20`, Isla 3): fase 1 contra números de las trazas de Steam (imán, bombas, láser, cañón, brazos, corazón).
+- [levels/robot/tests/steam_late.rs](core/src/levels/robot/tests/steam_late.rs) Dr. Kahl (`LEVEL_ROBOT = 20`, Isla 3): sigue a `steam.rs`: caída, Dr. Kahl, orbe y lo que frena las balas.
+- [levels/robot/tests/replay.rs](core/src/levels/robot/tests/replay.rs) Dr. Kahl (`LEVEL_ROBOT = 20`, Isla 3): repite la fase 1 de las tres partidas de Steam (vida y golpes) y la cámara de las tres enteras.
 - Grim Matchstick (`LEVEL_GRIM = 16`, Isla 2), hecho con LevelKit: [levels/grim/mod.rs](core/src/levels/grim/mod.rs) estado, fases y enganches; [props.rs](core/src/levels/grim/props.rs) valores de Unity por dificultad; [clouds.rs](core/src/levels/grim/clouds.rs) nubes, subirse, bajarse y foso; [dragon.rs](core/src/levels/grim/dragon.rs) meteoros, anillos y cola; [marchers.rs](core/src/levels/grim/marchers.rs) aliento y desfile de fuegos; [heads.rs](core/src/levels/grim/heads.rs) tres cabezas y lanzallamas; [exit.rs](core/src/levels/grim/exit.rs) cambios de fase; [hits.rs](core/src/levels/grim/hits.rs) cajas, dano, parry y contacto; [view.rs](core/src/levels/grim/view.rs) `GrimView` para dibujar; [boxes.rs](core/src/levels/grim/boxes.rs) y [pose.rs](core/src/levels/grim/pose.rs) colliders por animacion, calibrados contra Steam; [anim.rs](core/src/levels/grim/anim.rs) que clip corre en cada Animator. Dibujo: `shared/render_grim*`.
 - Rumor Honeybottoms (`LEVEL_BEE = 17`, Isla 3), hecho con LevelKit: [levels/bee/mod.rs](core/src/levels/bee/mod.rs) estado, fases y enganches; [props.rs](core/src/levels/bee/props.rs) valores de Unity por dificultad; [platforms.rs](core/src/levels/bee/platforms.rs) plataformas, subirse, bajarse y miel; [guard.rs](core/src/levels/bee/guard.rs) policia, bombas y obreras; [queen.rs](core/src/levels/bee/queen.rs) hechizos de la reina; [chain.rs](core/src/levels/bee/chain.rs) cadena y balas en zigzag; [airplane.rs](core/src/levels/bee/airplane.rs) transformacion, avion y turbinas; [saws.rs](core/src/levels/bee/saws.rs) domo y sierras animadas; [hits.rs](core/src/levels/bee/hits.rs) dano, parry y contacto; [scenery.rs](core/src/levels/bee/scenery.rs) lo que solo se ve (fondo que baja, efectos de un uso y reloj del K.O.); [view.rs](core/src/levels/bee/view.rs) `BeeView` para dibujar. Calibrado contra Steam (Normal). Dibujo: `shared/render_bee*`.
 - Editor visual de niveles custom (PC, `python -m tools.level_editor [nivel.json|nivel.chlvl]`): sin ventana, [poses.py](tools/level_editor/poses.py) (donde esta cada cosa en un instante, con el reloj del motor), [lanes.py](tools/level_editor/lanes.py) (eventos de la linea de tiempo), [schema.py](tools/level_editor/schema.py) (campos sacados de `chlvl.py` y sus nombres en pantalla), [model.py](tools/level_editor/model.py) (documento, archivos, deshacer y rehacer), [scene.py](tools/level_editor/scene.py) (figuras, seleccion y arrastre), [reach.py](tools/level_editor/reach.py) (hasta donde llega un salto), [simulate.py](tools/level_editor/simulate.py) (corre el motor real), [trace.py](tools/level_editor/trace.py) (la partida simulada y su reporte) y [session.py](tools/level_editor/session.py) (seleccion, fase, tiempo y ordenes); con `tkinter`, [app.py](tools/level_editor/app.py) (ventana y barra de archivo), [canvas.py](tools/level_editor/canvas.py) (arena), [timeline.py](tools/level_editor/timeline.py) (linea de tiempo), [inspector.py](tools/level_editor/inspector.py) (lista y campos), [forms.py](tools/level_editor/forms.py) (controles por tipo), [simpanel.py](tools/level_editor/simpanel.py) (opciones y reporte de la simulacion) y [theme.py](tools/level_editor/theme.py) (colores). [fixtures/engine.json](tools/level_editor/fixtures/engine.json) guarda poses del motor para [test_level_editor.py](tools/test_level_editor.py). [play.py](tools/level_editor/play.py) (sin ventana) abre el juego de PC con el nivel del editor. Aviones y arte, sin ventana: [flight.py](tools/level_editor/flight.py) (rutas, oleadas y recorridos, como `routes.rs` y `waves.rs`), [air.py](tools/level_editor/air.py) (las rutas en la arena y sus puntos), [shapes.py](tools/level_editor/shapes.py) (las figuras de `scene.py`), [puppets.py](tools/level_editor/puppets.py) (titeres en un instante, como `core/src/rig`), [wardrobe.py](tools/level_editor/wardrobe.py) (que dibujos hay en la arena, como `custom/scene.rs`), [painter.py](tools/level_editor/painter.py) (los pinta con Pillow y vuelve a leer `arte.json` cuando cambia), [puppetdoc.py](tools/level_editor/puppetdoc.py) (editar `arte.json`: piezas, claves, pivotes) y [package.py](tools/level_editor/package.py) (plantillas, revisar y exportar nivel con arte); con `tkinter`, [puppetwin.py](tools/level_editor/puppetwin.py) y [puppetview.py](tools/level_editor/puppetview.py) (ventana de titeres). Pruebas en [test_air.py](tools/level_editor/test_air.py).
 - Nivel de avion y titeres (PC; guia para gente externa en [NIVELES_CUSTOM.md](docs/NIVELES_CUSTOM.md)): [flight.rs](core/src/levels/custom/flight.rs) (el nivel custom como `PlaneBoss`), [routes.rs](core/src/levels/custom/routes.rs) (rutas), [waves.rs](core/src/levels/custom/waves.rs) (oleadas, armas de esbirro y recorridos del jefe), [mod.rs](core/src/rig/mod.rs) (piezas que cuelgan unas de otras y curvas de Hermite como en Unity), [art.rs](core/src/rig/art.rs) (lector del `.charte`), [scene.rs](core/src/levels/custom/scene.rs) (viste el nivel e interpola entre cuadros), [custom_art.rs](core/src/init/custom_art.rs) (FFI), [custom_art.h](shared/custom_art.h) (el arte del nivel que se juega) y [rig_art.h](shared/rig_art.h) (dibujar titeres; `Puppets` para un jefe escrito a mano). Herramientas: [charte.py](tools/charte.py) (`arte.json` a `.charte`), [pngs.py](tools/pngs.py) (PNG con la biblioteca estandar), [unity_anim.py](tools/unity_anim.py) (AnimationClip con sus tangentes), [unity_rig.py](tools/unity_rig.py) (prefab de Unity a titere) y la plantilla `tools/plantillas/avion/`.
 - Simulador de niveles custom (PC, `cargo run --release --example sim_chlvl -- nivel.chlvl`): [sim_chlvl.rs](core/examples/sim_chlvl.rs) compila los archivos de `core/src` con una fila `LEVEL_CUSTOM` en `levels::hooks`; [bot.rs](core/examples/sim_chlvl/bot.rs) (jugador), [sim.rs](core/examples/sim_chlvl/sim.rs) (la partida y sus cuentas), [trace.rs](core/examples/sim_chlvl/trace.rs) (formato de la traza) y [tests.rs](core/examples/sim_chlvl/tests.rs).
 - [worldmap/update.rs](core/src/worldmap/update.rs) un cuadro del mapa; [worldmap/tests.rs](core/src/worldmap/tests.rs).
-- [levels/shmup_tutorial/view.rs](core/src/levels/shmup_tutorial/view.rs) vista para C++; [tests.rs](core/src/levels/shmup_tutorial/tests.rs).
+- [levels/shmup_tutorial/view.rs](core/src/levels/shmup_tutorial/view.rs) vista para C++ (`PlaneView` + esferas, salida y cuadro del plano); [tests.rs](core/src/levels/shmup_tutorial/tests.rs).
 - [levels/tree/enemies/dragonfly/moves.rs](core/src/levels/tree/enemies/dragonfly/moves.rs) corrutinas de movimiento de la libelula; [levels/tree/enemies/paused.rs](core/src/levels/tree/enemies/paused.rs) cuadros en pausa del parry.
 - [levels/frogs/game/tests.rs](core/src/levels/frogs/game/tests.rs); [levels/flower/sim/modes.rs](core/src/levels/flower/sim/modes.rs) tablas por dificultad de Cagney.
 - [tests/player_charms.rs](core/src/tests/player_charms.rs) amuletos, super y cambio a avion; [tests/golden_shots_ex_homing.rs](core/src/tests/golden_shots_ex_homing.rs) EX del Homing; [tests/golden_master/replay.rs](core/src/tests/golden_master/replay.rs) `replay_once`.
@@ -995,6 +1005,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/tests/slime_diff.rs](core/src/tests/slime_diff.rs)
 - [core/src/tests/slime_gate.rs](core/src/tests/slime_gate.rs)
 - [core/src/tests/slime_gate_tomb.rs](core/src/tests/slime_gate_tomb.rs)
+- [core/src/tests/slime_qmarks.rs](core/src/tests/slime_qmarks.rs) signos `?` de Goopy contra los colliders de los `_boss.csv` de Steam, y dibujo y parry en el mismo punto.
+- [core/src/tests/slime_fx.rs](core/src/tests/slime_fx.rs) efectos de la lapida: burla y polvo de arranque tras cada golpe como en Steam, y duracion de cada efecto.
 - [core/src/tests/veggies.rs](core/src/tests/veggies.rs)
 - [core/src/tests/veggies_boss.rs](core/src/tests/veggies_boss.rs)
 - [core/src/tests/veggies_carrot.rs](core/src/tests/veggies_carrot.rs)
@@ -1313,6 +1325,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/psp/native.h](platforms/psp/native.h)
 - [platforms/psp/pack.py](platforms/psp/pack.py)
 - [platforms/psp/pack_isle1_native.py](platforms/psp/pack_isle1_native.py) empaquetador nativo PSP 3/8 de los 5 jefes de Isla 1 (hojas GU01 + tablas `.tab` externas + `blimp_mug_nat.tab`)
+- [platforms/psp/pack_slime_fx.py](platforms/psp/pack_slime_fx.py) efectos de la lapida de Goopy a 3/8: reescala el cuadro entero, lo corta y agrupa las hojas por momento.
 - [platforms/psp/pack_isle1_bg_native.py](platforms/psp/pack_isle1_bg_native.py) empaquetador nativo PSP 3/8 puro de todos los fondos de los 5 jefes de Isla 1 (cortes sin costuras > 504 texeles + `isle1_bg_native_sheets.h` + [platforms/psp/isle1_bg_stage.h](platforms/psp/isle1_bg_stage.h))
 - [platforms/psp/pack_isle1_rooms_native.py](platforms/psp/pack_isle1_rooms_native.py) empaquetador nativo PSP 3/8 puro de las 5 salas de Isla 1 (`tutorial`, `shop`, `mausoleum`, `dice_gate`, `shmup_tut` + `isle1_rooms_native_sheets.h`)
 - [platforms/psp/pack_isle1_rg_native.py](platforms/psp/pack_isle1_rg_native.py) empaquetador nativo PSP con zoom (`5/16 = 0.3125`, 64 zonas skyline) de los 2 Run & Gun de Isla 1 (`forest`, `forest_en`, `tree`, `tree_en` + `isle1_rg_native_sheets.h` + [platforms/psp/isle1_rg_stage.h](platforms/psp/isle1_rg_stage.h) con streaming en `sheet_store.h`)
@@ -1478,6 +1491,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [tools/pack_player_hold.py](tools/pack_player_hold.py) poses `*_hold` de Cuphead y Mugman a `assets/player_hold_{ch,mm}.png`
 - [tools/pack_intro_cutscene.py](tools/pack_intro_cutscene.py)
 - [tools/pack_isle1_extras.py](tools/pack_isle1_extras.py)
+- [tools/pack_shmup_tutorial.py](tools/pack_shmup_tutorial.py) arte del tutorial de avion: `assets/shmup_tut_paper.jpgs` (el plano cuadro a cuadro, solo PC), `assets/shmup_tut_atlas_0..2.png` y `shared/shmup_tut_atlas.h`
 - [tools/pack_slime_atlas.py](tools/pack_slime_atlas.py)
 - [tools/pack_slime_audio.py](tools/pack_slime_audio.py)
 - [tools/pack_speech_bubble.py](tools/pack_speech_bubble.py)
@@ -3257,6 +3271,8 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 
 - `tools/pack_pirate_atlas.py` — sprites, clips y fondo.
 - `core/src/levels/pirate/fx.rs` — efectos visuales (humo, silbato, impactos y manchas).
+- `core/src/levels/pirate/tests/golden.rs` — la pelea entera contra las dos trazas de Steam.
+- `core/src/levels/pirate/tests/trace.rs` — lee esas trazas y saca el orden de los ataques.
 - `shared/render_pirate.cpp` — capas de la escena e interpolación entre cuadros.
 - `shared/render_pirate_cast.h` — pirata, barco, criaturas, proyectiles y efectos.
 - `shared/render_pirate_card.h` — tarjeta de derrota: cara, frase y marcas de cada fase.
@@ -3430,3 +3446,96 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `assets/train_bg_atlas_3.qoi` — página de escenario.
 - `assets/train_bg_atlas_4.qoi` — página de escenario.
 - `assets/train_bg_atlas_5.qoi` — página de escenario.
+- `core/src/levels/dice_palace/mod.rs` — palacio del Rey Dado: niveles, orden de llamadas y piezas comunes.
+- `core/src/levels/dice_palace/hub.rs` — casillas y lo que se conserva entre el tablero y los minijefes (`Hub`).
+- `core/src/levels/dice_palace/trace.rs` — (solo tests) lee las trazas del palacio.
+- `core/src/levels/dice_palace/run.rs` — (solo tests) el palacio entero por la FFI: tablero, minijefes y K.O. final.
+- `core/src/levels/dice_palace/court/mod.rs` — tablero y pelea final (`LEVEL_KING_DICE`): estado y enganches.
+- `core/src/levels/dice_palace/court/board.rs` — la ficha, las casillas, los corazones y volver a empezar.
+- `core/src/levels/dice_palace/court/die.rs` — el dado que flota y se parrea.
+- `core/src/levels/dice_palace/court/king.rs` — animaciones del Rey Dado.
+- `core/src/levels/dice_palace/court/arms.rs` — colliders de sus brazos (tablas de los `.anim`).
+- `core/src/levels/dice_palace/court/cards.rs` — tandas de cartas.
+- `core/src/levels/dice_palace/court/props.rs` — valores por dificultad.
+- `core/src/levels/dice_palace/court/hits.rs` — daño, parry y contacto.
+- `core/src/levels/dice_palace/court/view.rs` — `CourtView`, lo que necesita el dibujo.
+- `core/src/levels/dice_palace/court/tests.rs` — y `court/tests/{steam,fight}.rs`: las 18 trazas del tablero y la pelea final.
+- `core/src/levels/dice_palace/booze/mod.rs` — Tipsy Troop (`LEVEL_DICE_BOOZE`): estado y enganches.
+- `core/src/levels/dice_palace/booze/drinks.rs` — licorera, martini y vaso.
+- `core/src/levels/dice_palace/booze/olives.rs` — aceitunas y pimientos.
+- `core/src/levels/dice_palace/booze/areas.rs` — colliders animados de los chorros y del vaso.
+- `core/src/levels/dice_palace/booze/props.rs` — valores por dificultad.
+- `core/src/levels/dice_palace/booze/hits.rs` — daño, parry y contacto.
+- `core/src/levels/dice_palace/booze/view.rs` — `BoozeView`, lo que necesita el dibujo.
+- `core/src/levels/dice_palace/booze/tests.rs` — pruebas contra las trazas de Tipsy Troop.
+- `core/src/levels/dice_palace/rabbit/mod.rs` — Hopus Pocus (`LEVEL_DICE_RABBIT`): estado y enganches.
+- `core/src/levels/dice_palace/rabbit/boss.rs` — el conejo: Animator y turnos de ataque.
+- `core/src/levels/dice_palace/rabbit/ring.rs` — el círculo de calaveras: gira, se endereza y se cierra.
+- `core/src/levels/dice_palace/rabbit/cards.rs` — las nueve cartas.
+- `core/src/levels/dice_palace/rabbit/stage.rs` — la plataforma (lógica de `flower/plats.rs`) y la cámara.
+- `core/src/levels/dice_palace/rabbit/props.rs` — valores por dificultad.
+- `core/src/levels/dice_palace/rabbit/hits.rs` — daño, parry y contacto.
+- `core/src/levels/dice_palace/rabbit/view.rs` — `RabbitView`, lo que necesita el dibujo.
+- `core/src/levels/dice_palace/rabbit/tests.rs` — y `rabbit/tests/{steam,fight}.rs`: las dos trazas de Hopus Pocus y peleas completas.
+- `core/src/levels/dice_palace/horse/mod.rs` — Phear Lap (`LEVEL_DICE_HORSE`, avión): estado y enganches.
+- `core/src/levels/dice_palace/horse/gifts.rs` — el caballo, sus regalos y las ocho herraduras.
+- `core/src/levels/dice_palace/horse/riders.rs` — los caballitos y el jinete que salta.
+- `core/src/levels/dice_palace/horse/areas.rs` — colliders animados del caballo y del jinete.
+- `core/src/levels/dice_palace/horse/props.rs` — valores por dificultad.
+- `core/src/levels/dice_palace/horse/hits.rs` — daño, parry y contacto.
+- `core/src/levels/dice_palace/horse/plane.rs` — conexión con `plane::fight`.
+- `core/src/levels/dice_palace/horse/view.rs` — `HorseView`, lo que necesita el dibujo.
+- `core/src/levels/dice_palace/horse/tests.rs` — reglas; `horse/tests/steam.rs`: la partida de Steam entera, con sus mandos.
+- `core/src/levels/dice_palace/cigar/mod.rs` — Mr. Wheezy (`LEVEL_DICE_CIGAR`): estado, enganches, ceniceros y foso.
+- `core/src/levels/dice_palace/cigar/smoker.rs` — el jefe: corrutinas, Animator y mudanzas de un cenicero al otro.
+- `core/src/levels/dice_palace/cigar/smoke.rs` — las espirales de humo y los fantasmas del centro.
+- `core/src/levels/dice_palace/cigar/areas.rs` — colliders animados del jefe y del fantasma.
+- `core/src/levels/dice_palace/cigar/props.rs` — valores por dificultad.
+- `core/src/levels/dice_palace/cigar/hits.rs` — daño y contacto.
+- `core/src/levels/dice_palace/cigar/view.rs` — `CigarView`, lo que necesita el dibujo.
+- `core/src/levels/dice_palace/cigar/tests.rs` — y `tests/{steam,fight}.rs`: las tres trazas de Mr. Wheezy, foso y peleas enteras.
+- `core/src/levels/dice_palace/chips/mod.rs` — Chips Bettigan (`LEVEL_DICE_CHIPS`): estado y enganches.
+- `core/src/levels/dice_palace/chips/stack.rs` — la pila de fichas y su corrutina de ataque.
+- `core/src/levels/dice_palace/chips/anim.rs` — Animator de la pila y avisos de sonido.
+- `core/src/levels/dice_palace/chips/death.rs` — la derrota: cabeza, fichas y sombrero.
+- `core/src/levels/dice_palace/chips/props.rs` — valores y tandas por dificultad.
+- `core/src/levels/dice_palace/chips/hits.rs` — daño y contacto.
+- `core/src/levels/dice_palace/chips/view.rs` — `ChipsView`, lo que necesita el dibujo.
+- `core/src/levels/dice_palace/chips/tests.rs` — pruebas contra la traza de Chips Bettigan.
+- `core/src/levels/dice_palace/eightball/mod.rs` — Mangosteen (`LEVEL_DICE_EIGHT_BALL`): estado y enganches.
+- `core/src/levels/dice_palace/eightball/mango.rs` — el jefe: se mece, dispara y suelta las bolas.
+- `core/src/levels/dice_palace/eightball/balls.rs` — las bolas de billar que cruzan a saltos.
+- `core/src/levels/dice_palace/eightball/props.rs` — valores por dificultad.
+- `core/src/levels/dice_palace/eightball/hits.rs` — daño y contacto.
+- `core/src/levels/dice_palace/eightball/view.rs` — `EightBallView`, lo que necesita el dibujo.
+- `core/src/levels/dice_palace/eightball/tests.rs` — y `tests/steam.rs`: reglas, peleas enteras y las dos trazas de Mangosteen.
+- `core/src/levels/dice_palace/domino/mod.rs` — Pip and Dot (`LEVEL_DICE_DOMINO`): estado y enganches.
+- `core/src/levels/dice_palace/domino/pair.rs` — la pareja: balanceo, orden de los ataques y Animator.
+- `core/src/levels/dice_palace/domino/ball.rs` — la bola que rebota.
+- `core/src/levels/dice_palace/domino/bird.rs` — el pájaro que va y vuelve.
+- `core/src/levels/dice_palace/domino/floor.rs` — piso que arrastra al jugador, picos y pared del fondo.
+- `core/src/levels/dice_palace/domino/curves.rs` — curvas de los `.anim` (caja de la pareja y vaivén de la pared).
+- `core/src/levels/dice_palace/domino/fx.rs` — efectos de la bola y el pájaro.
+- `core/src/levels/dice_palace/domino/props.rs` — valores por dificultad.
+- `core/src/levels/dice_palace/domino/hits.rs` — daño, parry y contacto.
+- `core/src/levels/dice_palace/domino/view.rs` — `DominoView`, lo que necesita el dibujo.
+- `core/src/levels/dice_palace/domino/tests.rs` — reglas del C#; `domino/tests/steam.rs`: las tres peleas grabadas en Steam.
+- `core/src/levels/dice_palace/roulette/mod.rs` — Pirouletta (`LEVEL_DICE_ROULETTE`): estado y enganches.
+- `core/src/levels/dice_palace/roulette/wheel.rs` — la ruleta: giros, turnos y Animator, con la aceleración que se acumula.
+- `core/src/levels/dice_palace/roulette/marbles.rs` — las canicas que caen y revientan.
+- `core/src/levels/dice_palace/roulette/platforms.rs` — las cuatro fichas que un parry vuelve plataforma.
+- `core/src/levels/dice_palace/roulette/props.rs` — valores y listas de canicas por dificultad.
+- `core/src/levels/dice_palace/roulette/hits.rs` — daño, parry y contacto.
+- `core/src/levels/dice_palace/roulette/view.rs` — `RouletteView`, lo que necesita el dibujo.
+- `core/src/levels/dice_palace/roulette/tests.rs` — reglas del C#; `roulette/tests/steam.rs`: la pelea grabada en Steam.
+- `core/src/levels/dice_palace/memory/mod.rs` — Mr. Chimes (`LEVEL_DICE_MEMORY`, avión): estado, enganches y avisos de sonido.
+- `core/src/levels/dice_palace/memory/board.rs` — las doce cartas: repartos, parejas y cuándo baja y sube el tablero.
+- `core/src/levels/dice_palace/memory/toy.rs` — el mono: rebotes, rumbo, entrada y castigo por fallar.
+- `core/src/levels/dice_palace/memory/volley.rs` — sus ataques con la caja abierta (varias corrutinas a la vez, como el original).
+- `core/src/levels/dice_palace/memory/notes.rs` — las seis notas de cada disparo.
+- `core/src/levels/dice_palace/memory/anim.rs` — Animator del mono.
+- `core/src/levels/dice_palace/memory/props.rs` — valores, rumbos y repartos por dificultad.
+- `core/src/levels/dice_palace/memory/plane.rs` — conexión con `plane::fight`, cámara, daño, parry y contacto.
+- `core/src/levels/dice_palace/memory/view.rs` — `MemoryView`, lo que necesita el dibujo.
+- `core/src/levels/dice_palace/memory/tests/mod.rs` — y `tests/{rules,steam,replay}.rs`: reglas del C# y las dos peleas grabadas en Steam, repetidas con sus mandos.
+- `core/src/init/palace.rs` — funciones FFI del palacio (`game_init_dice`, `dice_hub_*` y vistas).

@@ -4,6 +4,8 @@
 //! - `goTo_cr`: fija `start`; mientras `t < time`: y = Ease(t/time), t += dt, yield; al salir fija `end`.
 //! - `AddChild` (aterriza): `fall_cr` = goTo(y, YFall, (1 - y/YDown)*0.13, easeOutSine) + goTo(YFall, YDown, 0.12).
 //! - `OnPlayerExit`: StartUp.
+//!
+//! `start` y `step_one` llevan una sola plataforma con su `YPositionUp`: las usa tambien Hopus Pocus (`dice_palace/rabbit`).
 use super::consts::*;
 use super::state::*;
 
@@ -29,7 +31,7 @@ fn ease(kind: u8, a: f32, b: f32, p: f32) -> f32 {
 }
 
 /// Inicia goTo_cr en este cuadro: corre hasta el primer yield.
-fn enter_goto(pl: &mut Plat, start: f32, end: f32, time: f32, next: u8, dt: f32) {
+fn enter_goto(pl: &mut Plat, up: f32, (start, end): (f32, f32), time: f32, next: u8, dt: f32) {
     pl.mode = MODE_GOTO;
     pl.from = start;
     pl.to = end;
@@ -37,7 +39,7 @@ fn enter_goto(pl: &mut Plat, start: f32, end: f32, time: f32, next: u8, dt: f32)
     pl.next = next;
     pl.t = 0.0;
     pl.y = start;
-    goto_body(pl, dt);
+    goto_body(pl, up, dt);
 }
 
 fn ease_kind(pl: &Plat) -> u8 {
@@ -45,7 +47,7 @@ fn ease_kind(pl: &Plat) -> u8 {
 }
 
 /// Cuerpo del while de goTo_cr (o su salida).
-fn goto_body(pl: &mut Plat, dt: f32) {
+fn goto_body(pl: &mut Plat, up: f32, dt: f32) {
     if pl.t < pl.time {
         pl.y = ease(ease_kind(pl), pl.from, pl.to, pl.t / pl.time);
         pl.t += dt;
@@ -53,68 +55,75 @@ fn goto_body(pl: &mut Plat, dt: f32) {
     }
     pl.y = pl.to;
     match pl.next {
-        NEXT_START_UP => start_wait(pl, NEXT_START_DOWN, false),
-        NEXT_START_DOWN => start_wait(pl, NEXT_START_UP, true),
-        NEXT_BOUNCE => enter_goto(pl, PLAT_Y_FALL, PLAT_Y_DOWN, PLAT_BOUNCE_TIME, NEXT_NONE, dt),
+        NEXT_START_UP => start_wait(pl, up, NEXT_START_DOWN, false),
+        NEXT_START_DOWN => start_wait(pl, up, NEXT_START_UP, true),
+        NEXT_BOUNCE => enter_goto(pl, up, (up + PLAT_Y_FALL, up + PLAT_Y_DOWN), PLAT_BOUNCE_TIME, NEXT_NONE, dt),
         _ => pl.mode = MODE_IDLE,
     }
 }
 
 /// StartUp / StartDown: `WaitForSeconds(0)` cede un cuadro. `down`: va de Up a Down.
-fn start_wait(pl: &mut Plat, next_after: u8, down: bool) {
+fn start_wait(pl: &mut Plat, up: f32, next_after: u8, down: bool) {
     pl.mode = MODE_WAIT;
     pl.next = next_after;
-    pl.from = if down { PLAT_Y_UP } else { PLAT_Y_DOWN };
-    pl.to = if down { PLAT_Y_DOWN } else { PLAT_Y_UP };
+    let (high, low) = (up + PLAT_Y_UP, up + PLAT_Y_DOWN);
+    (pl.from, pl.to) = if down { (high, low) } else { (low, high) };
+}
+
+/// `Start` de una plataforma que flota entre `up` y `up - 30`. `down`: su `state` es Down (empieza arriba y baja).
+pub fn start(up: f32, down: bool) -> Plat {
+    let mut pl = PLAT0;
+    if down {
+        // state == Down: SetPosition(YPositionUp) + StartDown
+        pl.y = up + PLAT_Y_UP;
+        start_wait(&mut pl, up, NEXT_START_UP, true);
+    } else {
+        pl.y = up + PLAT_Y_DOWN;
+        start_wait(&mut pl, up, NEXT_START_DOWN, false);
+    }
+    pl
 }
 
 pub fn init() -> [Plat; 3] {
-    let mut p = [PLAT0; 3];
-    for (i, pl) in p.iter_mut().enumerate() {
-        if PLAT_START_DOWN[i] {
-            // state == Down: SetPosition(YPositionUp) + StartDown
-            pl.y = PLAT_Y_UP;
-            start_wait(pl, NEXT_START_UP, true);
-        } else {
-            pl.y = PLAT_Y_DOWN;
-            start_wait(pl, NEXT_START_DOWN, false);
-        }
-    }
-    p
+    PLAT_START_DOWN.map(|down| start(PLAT_Y_UP, down))
 }
 
 /// `landed`: indice de la plataforma donde esta parado el jugador (-1 ninguna).
 pub fn step(p: &mut [Plat; 3], landed: i8, dt: f32) {
     for (i, pl) in p.iter_mut().enumerate() {
-        let on = landed == i as i8;
-        if on && !pl.on {
-            // AddChild -> StopAllCoroutines + fall_cr (corre hasta su primer yield en este cuadro)
-            pl.on = true;
-            // Las coroutines corren despues de Update: el jugador (que llama a AddChild desde el motor)
-            // no ve el primer Ease hasta un cuadro despues, asi que aqui solo se arma goTo_cr.
-            let y = pl.y;
-            pl.mode = MODE_GOTO;
-            pl.from = y;
-            pl.to = PLAT_Y_FALL;
-            pl.time = (1.0 - y / PLAT_Y_DOWN) * PLAT_FALL_TIME;
-            pl.next = NEXT_BOUNCE;
-            pl.t = 0.0;
-            continue;
+        step_one(pl, PLAT_Y_UP, landed == i as i8, dt);
+    }
+}
+
+/// Un cuadro de una plataforma. `on`: el jugador esta parado en ella.
+pub fn step_one(pl: &mut Plat, up: f32, on: bool, dt: f32) {
+    if on && !pl.on {
+        // AddChild -> StopAllCoroutines + fall_cr (corre hasta su primer yield en este cuadro)
+        pl.on = true;
+        // Las coroutines corren despues de Update: el jugador (que llama a AddChild desde el motor)
+        // no ve el primer Ease hasta un cuadro despues, asi que aqui solo se arma goTo_cr.
+        let y = pl.y;
+        pl.mode = MODE_GOTO;
+        pl.from = y;
+        pl.to = up + PLAT_Y_FALL;
+        pl.time = (1.0 - y / (up + PLAT_Y_DOWN)) * PLAT_FALL_TIME;
+        pl.next = NEXT_BOUNCE;
+        pl.t = 0.0;
+        return;
+    }
+    if !on && pl.on {
+        // OnPlayerExit -> StartUp
+        pl.on = false;
+        start_wait(pl, up, NEXT_START_DOWN, false);
+        return;
+    }
+    match pl.mode {
+        MODE_WAIT => {
+            let (path, n) = ((pl.from, pl.to), pl.next);
+            enter_goto(pl, up, path, PLAT_TIME, n, dt);
         }
-        if !on && pl.on {
-            // OnPlayerExit -> StartUp
-            pl.on = false;
-            start_wait(pl, NEXT_START_DOWN, false);
-            continue;
-        }
-        match pl.mode {
-            MODE_WAIT => {
-                let (a, b, n) = (pl.from, pl.to, pl.next);
-                enter_goto(pl, a, b, PLAT_TIME, n, dt);
-            }
-            MODE_GOTO => goto_body(pl, dt),
-            _ => {}
-        }
+        MODE_GOTO => goto_body(pl, up, dt),
+        _ => {}
     }
 }
 

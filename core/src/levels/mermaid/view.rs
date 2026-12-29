@@ -72,6 +72,8 @@ pub struct MermaidView {
     pub hp: f32,
     pub max_hp: f32,
     pub hit_flash: f32,
+    /// Altura de la camara, sin el temblor.
+    pub cam_y: f32,
     pub difficulty: u8,
     /// Indice del estado de `LevelProperties` en esta dificultad.
     pub stage: u8,
@@ -95,12 +97,20 @@ pub struct MermaidView {
     pub n_pieces: u8,
     /// Paso dentro del ataque de la sirena (ver `queen_yell`, `queen_summon` y `queen_fish`).
     pub queen_phase: u8,
+    pub seahorse_flash: bool,
+    pub turtle_flash: bool,
+    pub _pad: [u8; 2],
     pub plane: PlaneView,
     pub pieces: [MermaidPiece; MAX_PIECES],
 }
 
+/// `HitFlash.flash_cr`: cada golpe enciende el color 0.042 s y lo apaga; con fuego continuo parpadea.
+fn lit(flash: f32) -> bool {
+    flash > HIT_FLASH_TIME - 0.0416
+}
+
 const _: () = assert!(core::mem::size_of::<MermaidPiece>() == 32);
-const _: () = assert!(core::mem::size_of::<MermaidView>() == 640 + MAX_PIECES * 32);
+const _: () = assert!(core::mem::size_of::<MermaidView>() == 648 + MAX_PIECES * 32);
 
 impl MermaidView {
     pub fn of(state: &GameState) -> MermaidView {
@@ -132,6 +142,7 @@ impl MermaidView {
             hp: g.life.hp,
             max_hp: g.life.max_hp,
             hit_flash: state.enemy.hit_flash,
+            cam_y: g.cam_y,
             difficulty: g.difficulty,
             stage: g.stage,
             queen_act: q.act,
@@ -148,6 +159,9 @@ impl MermaidView {
             dead: g.life.dead,
             n_pieces: 0,
             queen_phase: q.phase,
+            seahorse_flash: lit(g.sea.flash),
+            turtle_flash: lit(g.turtle.flash),
+            _pad: [0; 2],
             plane: PlaneView::of(&g.rig, state.intro_state == INTRO_STATE_BATTLE && !g.rig.intro_played),
             pieces: [MermaidPiece::default(); MAX_PIECES],
         };
@@ -174,12 +188,12 @@ impl MermaidView {
         for (i, e) in g.eels.iter().enumerate().filter(|(_, e)| e.up()) {
             let (x, y) = g.eel_at(i);
             let mut p = piece(P_EEL, x + EEL_BOX.0, y + EEL_BOX.1, EEL_BOX.2, EEL_BOX.3);
-            (p.t, p.flash, p.variant) = (e.t, e.flash > 0.0, e.st | ((i as u8) << 4));
+            (p.t, p.flash, p.variant) = (e.t, lit(e.flash), e.st | ((i as u8) << 4));
             self.push(p);
         }
         for m in g.puffs.active().iter().filter(|m| m.alive && m.t > 0.0) {
             let mut p = piece(P_PUFF, m.x + 2.0, m.y - 5.0, critters::PUFF_R, critters::PUFF_R);
-            (p.t, p.pink, p.flash, p.variant) = (m.t, m.tag == critters::PINK, m.flash > 0.0, m.tag);
+            (p.t, p.pink, p.flash, p.variant) = (m.t, m.tag == critters::PINK, lit(m.flash), m.tag);
             // suben en vertical: `vx` lleva lo que queda del destello, que vuelve a empezar con cada golpe
             p.vx = m.flash;
             if m.hp < 0.0 {

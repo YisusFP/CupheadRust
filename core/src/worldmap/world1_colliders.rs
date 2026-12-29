@@ -1,5 +1,7 @@
 #![allow(clippy::approx_constant)]
 // Colisionadores exactos de Inkwell Isle 1 (scene_map_world_1.unity, puentes abiertos)
+use super::{Passage, When::Always};
+
 pub const MAP_LEFT: f32 = -21.5;
 pub const MAP_RIGHT: f32 = 19.1;
 pub const MAP_BOTTOM: f32 = -12.2;
@@ -781,4 +783,24 @@ pub const MAP_CIRCLES: &[[f32; 3]] = &[
 
 pub const MAP_BOXES: &[[f32; 4]] = &[
     [6.773, 8.347, 0.4772, 0.7762],
+];
+
+/// `LayerChanger` (1100 en la escena, por encima de la meseta norte y de Canteen) y `LayerChanger 2` (0, para pasar por
+/// debajo del arco secreto). `MapState::over` es un u8 y solo importa que no sea 0.
+pub const MAP_RAISED: i16 = 110;
+
+pub const MAP_PASSAGES: &[Passage] = &[
+    Passage { order: MAP_RAISED, gate: 0, when: Always, points: &[[3.386, 6.353], [3.281, 7.773]] },
+    Passage { order: MAP_RAISED, gate: 0, when: Always, points: &[[7.690, 5.642], [7.264, 6.239], [7.218, 6.297], [7.086, 6.542], [7.000, 6.767], [6.702, 7.983]] },
+    // BoxCollider2D de 0.5 x 0.58 delante del plano: su borde y una linea al centro
+    Passage { order: MAP_RAISED, gate: 0, when: Always, points: &[[6.38, 7.79], [6.38, 7.21], [6.13, 7.21], [6.13, 7.79], [6.63, 7.79], [6.63, 7.21], [6.38, 7.21]] },
+    Passage { order: 0, gate: 0, when: Always, points: &[[3.065, 6.407], [3.038, 7.727]] },
+    Passage { order: 0, gate: 0, when: Always, points: &[[8.170, 6.528], [7.178, 6.534], [7.078, 6.861], [7.035, 7.941], [8.056, 8.005]] },
+];
+
+/// Borde de abajo de la meseta norte (parte de `Island_02_Inner_1`): por encima se anda sobre ella y por debajo se pasa
+/// bajo el arco. Va de un LayerChanger al otro.
+pub const MAP_DECK_EDGE: &[[f32; 2]] = &[
+    [3.386, 6.408], [3.713, 6.424], [4.054, 6.455], [4.384, 6.563], [4.882, 6.670], [5.505, 6.668], [6.006, 6.508],
+    [6.314, 6.261], [6.620, 6.023], [6.901, 5.847], [7.040, 5.783],
 ];

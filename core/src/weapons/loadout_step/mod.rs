@@ -67,6 +67,7 @@ fn arena_floor_y(state: &GameState) -> f32 {
         LEVEL_MOUSE => crate::levels::mouse::FLOOR,
         LEVEL_SALLY => crate::levels::sally::FLOOR,
         LEVEL_TRAIN if crate::types::ISLAS_2_3 => crate::levels::train::floor_y(),
+        id if crate::levels::dice_palace::is_palace(id) => crate::levels::dice_palace::floor(id),
         LEVEL_SLIME => SLIME_GROUND_Y,
         LEVEL_DEVIL if state.devil.underground => -10000.0,
         LEVEL_DEVIL => state.ground_y,
@@ -208,6 +209,7 @@ pub fn update(state: &mut GameState, dt: f32) {
         state.level_id,
         LEVEL_BLIMP | LEVEL_SHMUP_TUTORIAL | LEVEL_DJIMMI | LEVEL_WALLY | LEVEL_ROBOT | LEVEL_MERMAID
     ) || crate::levels::custom::flying(state)
+        || (ISLAS_2_3 && matches!(state.level_id, LEVEL_DICE_HORSE | LEVEL_DICE_MEMORY))
     {
         return;
     }

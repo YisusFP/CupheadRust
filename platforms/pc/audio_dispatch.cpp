@@ -89,6 +89,12 @@ Cues isle2_cues(const GameState &state)
         if (robot_view(&state, &v)) c.fly(v.plane);
         break;
     }
+    case LEVEL_SHMUP_TUTORIAL:
+    {
+        ShmupTutView v = {};
+        if (shmup_tutorial_view(&state, &v)) c.fly(v.plane);
+        break;
+    }
     default: break;
     }
     return c;

@@ -103,6 +103,62 @@ static BLIMP: LevelHooks = LevelHooks {
     camera_x: Some(super::blimp::camera_target),
 };
 
+/// Fila de un nivel del palacio del Rey Dado: todos sus modulos tienen las mismas funciones.
+macro_rules! palace_hooks {
+    ($m:ident) => {
+        LevelHooks {
+            update: super::dice_palace::$m::update,
+            update_intro: super::dice_palace::$m::update_intro,
+            circle_hits: super::dice_palace::$m::circle_hits,
+            vulnerable: super::dice_palace::$m::vulnerable,
+            target_damageable: super::dice_palace::$m::target_damageable,
+            apply_damage: super::dice_palace::$m::apply_damage,
+            try_parry: super::dice_palace::$m::try_parry,
+            hits_player: super::dice_palace::$m::hits_player,
+            death_progress: super::dice_palace::$m::death_progress,
+            platforms_before_player: none_platforms,
+            x_bounds: super::dice_palace::$m::X_BOUNDS,
+            camera_x: Some(super::dice_palace::$m::camera_target),
+        }
+    };
+}
+
+static KING_DICE: LevelHooks = palace_hooks!(court);
+static DICE_BOOZE: LevelHooks = palace_hooks!(booze);
+/// Hopus Pocus: con plataforma.
+static DICE_RABBIT: LevelHooks = LevelHooks {
+    update: super::dice_palace::rabbit::update,
+    update_intro: super::dice_palace::rabbit::update_intro,
+    circle_hits: super::dice_palace::rabbit::circle_hits,
+    vulnerable: super::dice_palace::rabbit::vulnerable,
+    target_damageable: super::dice_palace::rabbit::target_damageable,
+    apply_damage: super::dice_palace::rabbit::apply_damage,
+    try_parry: super::dice_palace::rabbit::try_parry,
+    hits_player: super::dice_palace::rabbit::hits_player,
+    death_progress: super::dice_palace::rabbit::death_progress,
+    platforms_before_player: super::dice_palace::rabbit::platforms_before_player,
+    x_bounds: super::dice_palace::rabbit::X_BOUNDS,
+    camera_x: Some(super::dice_palace::rabbit::camera_target),
+};
+static DICE_HORSE: LevelHooks = palace_hooks!(horse);
+static DICE_MEMORY: LevelHooks = palace_hooks!(memory);
+static DICE_ROULETTE: LevelHooks = LevelHooks {
+    platforms_before_player: super::dice_palace::roulette::platforms_before_player,
+    ..palace_hooks!(roulette)
+};
+/// Mr. Wheezy no tiene suelo: son dos ceniceros sobre un foso.
+static DICE_CIGAR: LevelHooks = LevelHooks {
+    platforms_before_player: super::dice_palace::cigar::platforms_before_player,
+    ..palace_hooks!(cigar)
+};
+/// El piso arrastra al jugador: necesita entrar antes del motor.
+static DICE_DOMINO: LevelHooks = LevelHooks {
+    platforms_before_player: super::dice_palace::domino::platforms_before_player,
+    ..palace_hooks!(domino)
+};
+static DICE_EIGHT_BALL: LevelHooks = palace_hooks!(eightball);
+static DICE_CHIPS: LevelHooks = palace_hooks!(chips);
+
 static FOREST: LevelHooks = LevelHooks {
     update: super::forest::update,
     update_intro: super::forest::update,
@@ -433,6 +489,16 @@ pub fn hooks(level_id: u8) -> Option<&'static LevelHooks> {
         LEVEL_MAUSOLEUM => Some(&MAUSOLEUM),
         LEVEL_SHMUP_TUTORIAL => Some(&SHMUP_TUTORIAL),
         LEVEL_DICE_GATE => Some(&DICE_GATE),
+        LEVEL_KING_DICE if crate::types::ISLAS_2_3 => Some(&KING_DICE),
+        LEVEL_DICE_BOOZE if crate::types::ISLAS_2_3 => Some(&DICE_BOOZE),
+        LEVEL_DICE_RABBIT if crate::types::ISLAS_2_3 => Some(&DICE_RABBIT),
+        LEVEL_DICE_HORSE if crate::types::ISLAS_2_3 => Some(&DICE_HORSE),
+        LEVEL_DICE_MEMORY if crate::types::ISLAS_2_3 => Some(&DICE_MEMORY),
+        LEVEL_DICE_ROULETTE if crate::types::ISLAS_2_3 => Some(&DICE_ROULETTE),
+        LEVEL_DICE_CIGAR if crate::types::ISLAS_2_3 => Some(&DICE_CIGAR),
+        LEVEL_DICE_DOMINO if crate::types::ISLAS_2_3 => Some(&DICE_DOMINO),
+        LEVEL_DICE_EIGHT_BALL if crate::types::ISLAS_2_3 => Some(&DICE_EIGHT_BALL),
+        LEVEL_DICE_CHIPS if crate::types::ISLAS_2_3 => Some(&DICE_CHIPS),
         LEVEL_CUSTOM if super::custom::FITS => Some(&CUSTOM),
         LEVEL_CLOWN => Some(&CLOWN),
         LEVEL_BARONESS => Some(&BARONESS),

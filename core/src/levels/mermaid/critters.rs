@@ -1,6 +1,6 @@
 //! Invocaciones de la fase 1: caballito de mar (`FlyingMermaidLevelSeahorse.cs` + `GroundHomingMovement`), tortuga
 //! (`FlyingMermaidLevelTurtle.cs`) y peces globo (`FlyingMermaidLevelPufferfish.cs`). Los fantasmas son el grito
-//! (`shots.rs`); las olas y salpicaduras de Unity son solo dibujo.
+//! (`shots.rs`).
 use super::util::{count, num, snap, token};
 use super::*;
 use crate::math::{cosf, floorf};
@@ -12,20 +12,16 @@ pub const ACT: u8 = 3;
 pub const COAST: u8 = 4;
 pub const DYING: u8 = 5;
 
-/// Subida del caballito medida en `223940`: de -272.3 a -217.3 a 40 px/s (f1890 -263.6, f1920 -243.6, f1950 -222).
-const SEA_Y0: f32 = -272.3;
-const SEA_RISE: f32 = 55.0;
-const SEA_RISE_T: f32 = 1.375;
+/// `spawnY` y `riseDistance` del caballito y de la tortuga; los dos suben en 1 s (`riseTime`).
+const SEA_Y0: f32 = -277.0;
+const SEA_RISE: f32 = 50.0;
 /// Desde que acaba de subir: `spit_start` en f2082 (chorro) y collider en f2103, 205 y 226 cuadros tras salir.
-const SEA_INTRO: f32 = 2.39;
-const SEA_SPRAY_AT: f32 = 2.04;
-/// Vaiven ya despierto: ±5 px cada 0.65 s alrededor de y = -222.
-const SEA_BOB_Y: f32 = -222.0;
-const SEA_BOB: (f32, f32) = (5.0, 0.65);
-const TURTLE_Y0: f32 = -380.0;
+const SEA_INTRO: f32 = 2.765;
+const SEA_SPRAY_AT: f32 = 2.415;
+const TURTLE_Y0: f32 = -381.85;
 const TURTLE_RISE: f32 = 110.0;
 const TURTLE_INTRO: f32 = 0.483;
-/// Raiz de la bala de cañon respecto del `transform` (traza: (24.85, -108.2) con la tortuga en (-18.15, -270.4)).
+/// Raiz de la bala de cañon respecto del `transform`.
 const CANNON_ROOT: (f32, f32) = (43.0, 162.0);
 /// Un caballito o una tortuga muertos flotan 1.5 s y se hunden durante 1.75 s mas.
 const DEAD_FLOAT: f32 = 1.5;
@@ -80,8 +76,14 @@ pub struct School {
     pub wait: f32,
 }
 
+/// `FlyingMermaidLevelFloater` (`bobAmount` 5, `bobSpeed` 1.5) a los `t` segundos de salir: a 24 cuadros por segundo.
+fn float_y(t: f32) -> f32 {
+    5.0 * (1.0 - cosf(core::f32::consts::TAU * 1.5 * floorf(t * 24.0) / 24.0))
+}
+
 /// Hunde a una invocacion muerta hace `t` segundos; `true` cuando ya desaparecio.
 fn sink_dead(y: &mut f32, t: f32, dt: f32) -> bool {
+    *y += float_y(t) - float_y(t - dt);
     if t <= DEAD_FLOAT {
         return false;
     }
@@ -204,21 +206,20 @@ impl MermaidState {
         s.flash = (s.flash - dt).max(0.0);
         match s.st {
             RISE => {
-                s.y = SEA_Y0 + SEA_RISE * (s.t / SEA_RISE_T).min(1.0);
-                if s.t >= SEA_RISE_T - 1e-3 {
+                s.y = SEA_Y0 + SEA_RISE * s.t.min(1.0) + float_y(s.t);
+                if s.t >= 1.0 - 1e-3 {
                     (s.st, s.t) = (WAKE, 0.0);
                 }
             }
             WAKE => {
-                s.spray = (s.t >= SEA_SPRAY_AT) as u8;
+                (s.y, s.spray) = (SEA_Y0 + SEA_RISE + float_y(1.0 + s.t), (s.t >= SEA_SPRAY_AT) as u8);
                 if s.t >= SEA_INTRO {
                     (s.st, s.t) = (ACT, 0.0);
                 }
             }
             ACT | COAST => {
-                s.y = SEA_BOB_Y + SEA_BOB.0 * cosf(core::f32::consts::TAU * s.t / SEA_BOB.1);
+                s.y = SEA_Y0 + SEA_RISE + float_y(1.0 + SEA_INTRO + s.t);
                 if s.st == ACT && (s.t > p.sea_homing || transform) {
-                    // `t` sigue corriendo: el vaiven no salta
                     (s.st, s.spray) = (COAST, 0);
                 }
                 // `GroundHomingMovement`: acelera hacia el jugador (o sigue su direccion sin homing)
@@ -256,24 +257,25 @@ impl MermaidState {
         t.flash = (t.flash - dt).max(0.0);
         match t.st {
             RISE => {
-                t.y = TURTLE_Y0 + TURTLE_RISE * t.t.min(1.0);
+                t.y = TURTLE_Y0 + TURTLE_RISE * t.t.min(1.0) + float_y(t.t);
                 if t.t >= 1.0 - 1e-3 {
                     (t.st, t.t) = (WAKE, 0.0);
                 }
             }
             WAKE => {
+                t.y = TURTLE_Y0 + TURTLE_RISE + float_y(1.0 + t.t);
                 // collider 89 cuadros despues de salir (`223940`: f270 -> f359 y f2551 -> f2640)
                 if t.t >= TURTLE_INTRO {
                     (t.st, t.t) = (ACT, 0.0);
                     t.wait = rand_range(&mut state.rng, p.turtle_wait.0, p.turtle_wait.1);
                 }
             }
-            ACT => self.turtle_pattern(state, transform, dt),
-            _ => {
-                if sink_dead(&mut t.y, t.t, dt) {
-                    t.st = OFF;
-                }
+            ACT => {
+                t.y = TURTLE_Y0 + TURTLE_RISE + float_y(1.0 + TURTLE_INTRO + t.t);
+                self.turtle_pattern(state, transform, dt);
             }
+            _ if sink_dead(&mut t.y, t.t, dt) => t.st = OFF,
+            _ => {}
         }
     }
 

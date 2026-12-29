@@ -144,7 +144,7 @@ private:
         if (was.kind != PLANE_SHOT_BOMB_EX) return;
         if (s.kind != was.kind || s.t < was.t)
         {
-            if (std::abs(was.x) < 640 && std::abs(was.y) < 360) add(a, c_.magnet_pop, was.x, was.y, false);
+            if (std::abs(was.x) < 640 && std::abs(was.y - g_cam_y) < 360) add(a, c_.magnet_pop, was.x, was.y, false);
         }
         else if (int(s.t / .2f) != int(was.t / .2f))
         {
@@ -293,6 +293,7 @@ private:
     // Plane_Parry_Effect: el remolino va con el avion.
     void swirl(int clip, const Vfx &fx) const
     {
+        if (!parry.anims) return; // el tutorial en PSP no lo carga
         const SpriteAnimDef &d = parry.anims[clip];
         const SpriteFrame &f = parry.frames[d.start + pick_anim_frame(d, fx.anim_time, false)];
         draw_sprite_frame(a.r, parry.pages, f, to_screen_fx(v.x), to_screen_fy(v.y), false, false);

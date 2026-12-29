@@ -59,17 +59,18 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
         return false;
     }
     let px = state.x;
-    let mut best: Option<(f32, Piece)> = None;
+    // Sin `Option<(f32, _)>`: ver `plane::fight::find_target` (excepcion de la FPU en PSP).
+    let (mut nearest, mut best) = (f32::MAX, None);
     pieces::visit(game_ref(state), &mut |p: Piece| {
         if !p.pink || !shape(&p).touches_circle(px, player_cy, PARRY_RADIUS) {
             return;
         }
         let d = (p.x - px) * (p.x - px) + (p.y - player_cy) * (p.y - player_cy);
-        if best.is_none_or(|(b, _)| d < b) {
-            best = Some((d, p));
+        if d < nearest {
+            (nearest, best) = (d, Some(p));
         }
     });
-    let Some((_, piece)) = best else { return false };
+    let Some(piece) = best else { return false };
     let spring = piece.kind == PieceKind::Spring;
     if spring {
         game(state).springs[piece.id as usize].parried();

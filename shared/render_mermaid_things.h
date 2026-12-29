@@ -20,7 +20,6 @@ struct Things
 {
     const Art &a;
     const MermaidView &v;
-    bool lit;
 
     void once(int clip, float x, float y, float t, bool flash = false) const
     {
@@ -32,7 +31,7 @@ struct Things
     {
         if (v.seahorse_st == C_OFF || !v.spray_on) return;
         const float x = v.seahorse_x + 5, y = v.seahorse_y + 499;
-        if (v.seahorse_st == C_WAKE) a.at(SprayStart, x, y, 1, held(SprayStart, v.seahorse_t - 2.04f));
+        if (v.seahorse_st == C_WAKE) a.at(SprayStart, x, y, 1, held(SprayStart, v.seahorse_t - 2.415f));
         else a.at(Spray, x, y);
     }
 
@@ -41,13 +40,14 @@ struct Things
         const float x = v.seahorse_x, y = v.seahorse_y, t = v.seahorse_t;
         switch (v.seahorse_st)
         {
-        case C_RISE: a.at(SeaIntroLoop, x, y, 1, t, lit); break;
-        case C_WAKE: a.at(SeaIntro, x, y, 1, held(SeaIntro, t), lit); break;
-        case C_ACT:
-            if (t < length(SeaSpitStart)) a.at(SeaSpitStart, x, y, 1, held(SeaSpitStart, t), lit);
-            else a.at(SeaSpit, x, y, 1, t, lit);
+        case C_RISE: a.at(SeaIntroLoop, x, y, 1, t, v.seahorse_flash); break;
+        case C_WAKE:
+            // `SeaIntro` dura 2.29 s; en 2.415 s entra `Spit_Start` (0.33 s) y enciende el chorro.
+            if (t < 2.415f) a.at(SeaIntro, x, y, 1, held(SeaIntro, t), v.seahorse_flash);
+            else a.at(SeaSpitStart, x, y, 1, held(SeaSpitStart, t - 2.415f), v.seahorse_flash);
             break;
-        case C_COAST: a.at(SeaSpit, x, y, 1, t, lit); break;
+        case C_ACT:
+        case C_COAST: a.at(SeaSpit, x, y, 1, t, v.seahorse_flash); break;
         case C_DYING:
             a.at(SeaDeath, x, y, 1, t);
             once(SeaDeathFx, x, y, t);
@@ -63,18 +63,18 @@ struct Things
         const bool shot = v.turtle_st == C_ACT && v.turtle_shooting == 3;
         const float since = (1.083f - .292f) - v.turtle_wait; // desde que salio la bala: `Shoot_B` menos el evento
         if (shot) once(ShootFxBack, x + 38, y + 175, since);
-        if (v.turtle_st == C_RISE) a.at(TurtleIntroLoop, x, y, 1, t, lit);
-        else if (v.turtle_st == C_WAKE) a.at(TurtleIntro, x, y, 1, held(TurtleIntro, t), lit);
+        if (v.turtle_st == C_RISE) a.at(TurtleIntroLoop, x, y, 1, t, v.turtle_flash);
+        else if (v.turtle_st == C_WAKE) a.at(TurtleIntro, x, y, 1, held(TurtleIntro, t), v.turtle_flash);
         else if (v.turtle_st == C_DYING)
         {
             if (t < length(TurtleDeath)) a.at(TurtleDeath, x, y, 1, t);
             else a.at(TurtleDeathLoop, x, y, 1, t);
         }
         else if (v.turtle_shooting == 2)
-            a.at(TurtleShootA, x, y, 1, held(TurtleShootA, .292f - v.turtle_wait), lit);
-        else if (shot && since < .083f) a.at(TurtleShootA, x, y, 1, held(TurtleShootA, .292f + since), lit);
-        else if (shot) a.at(TurtleShootB, x, y, 1, held(TurtleShootB, since - .083f), lit);
-        else a.at(TurtleIdle, x, y, 1, t, lit);
+            a.at(TurtleShootA, x, y, 1, held(TurtleShootA, .292f - v.turtle_wait), v.turtle_flash);
+        else if (shot && since < .083f) a.at(TurtleShootA, x, y, 1, held(TurtleShootA, .292f + since), v.turtle_flash);
+        else if (shot) a.at(TurtleShootB, x, y, 1, held(TurtleShootB, since - .083f), v.turtle_flash);
+        else a.at(TurtleIdle, x, y, 1, t, v.turtle_flash);
         if (shot) once(ShootFxFront, x + 38, y + 175, since);
     }
 
@@ -125,7 +125,25 @@ struct Things
         a.at(look + voice * 3, x, y, 1, aimed ? turn : p.t, false, -angle * DEG);
     }
 
-    // Enemies: fantasmas, abanico, teledirigido y el pez que salta.
+    // `FlyingMermaidLevelFishSpreadProjectile`: el enum intercala `SpreadA, SpreadPinkA, SpreadFxA, SpreadB,
+    // SpreadPinkB, SpreadFxB`, asi que `+ half` elegia los clips equivocados. El humo empieza a 0.25..0.5 s.
+    void spread(const MermaidPiece &p) const
+    {
+        const int half = p.variant & 1;
+        const int fx = half ? SpreadFxB : SpreadFxA;
+        const int bullet = p.pink ? (half ? SpreadPinkB : SpreadPinkA) : (half ? SpreadB : SpreadA);
+        const float first = half ? .35f : .25f;
+        for (float born = first; born < p.t; born += .15f)
+        {
+            const float age = p.t - born;
+            if (age < length(fx))
+                a.at(fx, p.x - p.vx * (age + .028f), p.y - p.vy * (age + .028f), 1, held(fx, age), false,
+                     born * 731.f);
+        }
+        a.at(bullet, p.x, p.y, 1, p.t, false, 180.f - std::atan2(p.vy, p.vx) * DEG);
+    }
+
+    // Enemies: fantasmas, abanico (< 0.2 s), teledirigido y el pez que salta.
     void enemy_shots() const
     {
         for (int i = 0; i < v.n_pieces; ++i)
@@ -134,13 +152,7 @@ struct Things
             const float heading = std::atan2(p.vy, p.vx) * DEG;
             const float left_facing = 180.f - heading; // los peces estan dibujados mirando a la izquierda
             if (p.kind == K_YELL) yell(p);
-            else if (p.kind == K_SPREAD)
-            {
-                const int half = p.variant & 1;
-                for (float age = std::fmod(p.t, .1f); age < .4f && age < p.t; age += .1f)
-                    once(SpreadFxA + half, p.x - p.vx * age, p.y - p.vy * age, age);
-                a.at((p.pink ? SpreadPinkA : SpreadA) + half, p.x, p.y, 1, p.t, false, left_facing);
-            }
+            else if (p.kind == K_SPREAD && p.t < .2f) spread(p);
             else if (p.kind == K_HOMER)
             {
                 if (p.t < 1.f) a.at(HomerSlow, p.x, p.y, 1, p.t, false, left_facing);
@@ -153,6 +165,13 @@ struct Things
             }
             else if (p.kind == K_FISH) a.at(p.variant ? JumpHomer : JumpSpread, p.x, p.y, 1, p.t, false, left_facing);
         }
+    }
+
+    // `layer_change_cr`: a los 0.2 s el abanico pasa a Foreground:30.
+    void spread_front() const
+    {
+        for (int i = 0; i < v.n_pieces; ++i)
+            if (v.pieces[i].kind == K_SPREAD && v.pieces[i].t >= .2f) spread(v.pieces[i]);
     }
 
     // Default: las columnas de coral que escupe la cueva.

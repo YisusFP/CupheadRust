@@ -160,6 +160,7 @@ impl MermaidState {
         hit |= puffs
             .iter()
             .any(|m| m.alive && m.t > 0.0 && m.hp >= 0.0 && avion.hits_circle(m.x + 2.0, m.y - 5.0, PUFF_R));
+        hit |= self.coral_touches(x, y, hw, hh);
         hit | self.contact_boxes().as_slice().iter().any(|c| c.touches_box(x, y, hw, hh))
     }
 
@@ -222,7 +223,6 @@ impl MermaidState {
         for e in &mut self.eels {
             e.st = merdusa::E_WAIT;
         }
-        self.head.body_t = 100.0;
         self.stone.left = 0.0;
     }
 }

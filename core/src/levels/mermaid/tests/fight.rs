@@ -169,3 +169,22 @@ fn the_view_announces_the_ray_before_its_animation() {
     // `Zap_Start` dura .625 s
     assert!(asked > 0 && started >= asked + 37, "{asked} {started}");
 }
+
+/// Simple: si el K.O. llega a mitad del rayo, se apaga y ya no convierte al avion en piedra.
+#[test]
+fn a_knockout_during_the_ray_turns_it_off() {
+    let mut s = new_fight(DIFF_EASY, 5);
+    set_life(&mut s, 0.3);
+    run_until(&mut s, 60.0, "Medusacabeza", |s| game_ref(s).med.act == merdusa::IDLE);
+    game(&mut s).med.want = true;
+    run_until(&mut s, 5.0, "rayo", |s| game_ref(s).zapping());
+    let mut g = *game(&mut s);
+    g.stone = plane::Stone::NONE;
+    g.damage_target(&mut s, 0, 1e6);
+    *game(&mut s) = g;
+    for _ in 0..120 {
+        frame(&mut s, &idle_input());
+        let g = game_ref(&s);
+        assert!(s.level_won && !g.zapping() && g.stone.left <= 0.0);
+    }
+}

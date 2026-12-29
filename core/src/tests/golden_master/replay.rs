@@ -354,6 +354,7 @@ pub(super) fn replay_once(
         crate::levels::forest::enemies::PARRY_FROM_TRACE
             .with(|c| c.set(meta.level_id == LEVEL_FOREST && !meta.check_boss));
         crate::levels::tree::enemies::PARRY_FROM_TRACE.with(|c| c.set(meta.level_id == LEVEL_TREE));
+        crate::levels::pirate::PARRY_FROM_TRACE.with(|c| c.set(meta.level_id == LEVEL_PIRATE && !meta.check_boss));
         tree_gm::sync_cam(&tree_cam, row.frame, &mut state);
         tree_gm::set_frame(&tree_sync, row.frame, &state);
         tree_audit.before_tick(row.frame, row.paused, &mut state);
@@ -368,6 +369,7 @@ pub(super) fn replay_once(
         tree_audit.record(row.frame, &state);
         crate::levels::forest::enemies::PARRY_FROM_TRACE.with(|c| c.set(false));
         crate::levels::tree::enemies::PARRY_FROM_TRACE.with(|c| c.set(false));
+        crate::levels::pirate::PARRY_FROM_TRACE.with(|c| c.set(false));
         if let Some(l) = live.as_mut() {
             live_gm::compare(l, &state, row.frame, audit.then_some(name));
         }

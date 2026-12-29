@@ -10,8 +10,14 @@ use crate::plane::fight::{self, PlaneBoss, PlaneRig, Probe};
 
 /// Limites del nivel: ±640, techo 480 y suelo -250 (`scene_level_flying_mermaid`).
 const BOUNDS: PlaneBounds = PlaneBounds { left: -640.0, right: 640.0, ground: -250.0, ceiling: 480.0 };
-/// En la cueva `Level.SetBounds(top: 300)`.
-const CAVE_TOP: f32 = 300.0;
+/// En la cueva `Level.SetBounds(null, null, null, 300)`: el cuarto es `bottom`, el suelo baja y el techo se queda.
+const CAVE_GROUND: f32 = -300.0;
+/// `CupheadLevelCamera` en modo `Relative`: la altura del avion (centro de su caja, +15) entre suelo y techo lleva la
+/// camara de -40 a 120 (limites 480 y 400 menos media pantalla), con `Lerp(delta * 5)`.
+const CAM_LOW: f32 = -40.0;
+const CAM_HIGH: f32 = 120.0;
+const CAM_EASE: f32 = 5.0;
+const CAM_AIM: f32 = 15.0;
 /// El chorro: 150 de ancho y llega 842 px por encima del caballito.
 const SPRAY_HALF: f32 = 75.0;
 const SPRAY_TOP: f32 = 842.0;
@@ -90,6 +96,9 @@ impl PlaneBoss for MermaidBoss {
     fn bounds(state: &GameState) -> PlaneBounds {
         game_ref(state).plane_bounds()
     }
+    fn camera_y(state: &GameState) -> f32 {
+        game_ref(state).cam_y
+    }
     fn try_parry(state: &mut GameState) -> bool {
         let Some((x, y)) = game(state).take_parry() else { return false };
         crate::vfx::spawn_vfx(state, VFX_PARRY, 0, x, y, 0.0, 0.0, 0.0, 0.0, 1);
@@ -102,7 +111,15 @@ impl PlaneBoss for MermaidBoss {
 
 impl MermaidState {
     pub(super) fn plane_bounds(&self) -> PlaneBounds {
-        if self.head.act != head::OFF { PlaneBounds { ceiling: CAVE_TOP, ..BOUNDS } } else { BOUNDS }
+        if self.head.act != head::OFF { PlaneBounds { ground: CAVE_GROUND, ..BOUNDS } } else { BOUNDS }
+    }
+
+    /// `CupheadLevelCamera.Update`: corre antes que el `FixedUpdate` del avion, asi que mira donde quedo el cuadro pasado
+    /// (las cuatro trazas, a menos de 0.1 px).
+    pub(super) fn step_camera(&mut self, dt: f32) {
+        let b = self.plane_bounds();
+        let at = ((self.rig.plane.motor.y + CAM_AIM - b.ground) / (b.ceiling - b.ground)).clamp(0.0, 1.0);
+        self.cam_y += (CAM_LOW + (CAM_HIGH - CAM_LOW) * at - self.cam_y) * (CAM_EASE * dt).min(1.0);
     }
 
     /// Fuerza hacia arriba del chorro sobre el avion (px/s).
@@ -117,7 +134,9 @@ impl MermaidState {
 
 pub(super) fn step_intro(state: &mut GameState, dt: f32) {
     let (intro_state, intro_timer) = (state.intro_state, state.intro_timer);
-    game(state).rig.step_intro(intro_state, intro_timer, dt);
+    let g = game(state);
+    g.step_camera(dt);
+    g.rig.step_intro(intro_state, intro_timer, dt);
 }
 
 pub fn sync_shrink_prev(state: &mut GameState, shrink_held: bool) {
@@ -126,6 +145,7 @@ pub fn sync_shrink_prev(state: &mut GameState, shrink_held: bool) {
 
 pub fn step_plane(state: &mut GameState, input: &InputState, dt: f32) {
     let g = game(state);
+    g.step_camera(dt);
     g.stone.update(input, dt);
     if g.stone.left > 0.0 {
         // de piedra el motor no corre: ni se mueve, ni dispara, ni se encoge

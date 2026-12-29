@@ -45,7 +45,7 @@ pub struct SlimeState {
     pub pattern_len: u8,
     pub pattern_idx: u8,
     pub punch_dir: i8,
-    pub _spad4: u8,
+    pub dust_dir: i8, // direccion con que DustDirection() dejo el polvo y la tierra de la lapida
     pub death_timer: f32,
     pub morph_timer: f32,
     pub tomb_y: f32,

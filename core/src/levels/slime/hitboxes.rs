@@ -78,9 +78,33 @@ pub fn qmark_local(i: usize, t: f32) -> (f32, f32) {
     (x, y)
 }
 
+/// Centro del signo en mundo: collider y pivote del sprite (Spiker esta en (0, 0) de su SpikerParent).
+/// Los SpikerParent son hijos del slime, que se espeja con SetScale(facing == Right ? -1 : 1): mirando a la
+/// derecha `Spiker` (0) queda a la derecha y `Spiker (2)` a la izquierda (Steam 171632: x 154 -> 310.2 y -2.2).
 pub fn qmark_center(state: &GameState, i: usize) -> (f32, f32) {
     let (x, y) = qmark_local(i, state.slime.morph_timer);
-    (state.enemy.x + x, state.ground_y + y)
+    let mirror = if state.slime.facing > 0 { -1.0 } else { 1.0 };
+    (state.enemy.x + x * mirror, state.ground_y + y)
+}
+
+/// Centros de los tres signos para `draw_slime_question_marks` (render_slime.cpp): el dibujo usa el mismo
+/// punto que el parry. Devuelve cuantos escribio (0 fuera de Goopy).
+#[unsafe(no_mangle)]
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+pub extern "C" fn slime_qmark_centers(state: *const GameState, out: *mut [f32; 2]) -> u32 {
+    if state.is_null() || out.is_null() {
+        return 0;
+    }
+    let st = unsafe { &*state };
+    if st.level_id != LEVEL_SLIME {
+        return 0;
+    }
+    let buf = unsafe { core::slice::from_raw_parts_mut(out, 3) };
+    for (i, c) in buf.iter_mut().enumerate() {
+        let (x, y) = qmark_center(st, i);
+        *c = [x, y];
+    }
+    3
 }
 
 // Parry sobre un signo: misma recompensa que parriar un proyectil (PlayerParryEffect).

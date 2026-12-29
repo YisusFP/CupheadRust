@@ -5,6 +5,11 @@ use super::*;
 pub const INTRO_ANIM_LEAD: f32 =
     0.4 + 0.6 + 0.25 + 0.25 + 1.0 + 0.916_666_7 + 3.0 / 60.0 - (INTRO_CARD_START + INTRO_READY_LEN);
 
+// OnEffectComplete de cada prefab: ahi desaparece, aunque su clip siga.
+const EXPLODE_LEN: f32 = 0.6666667; // Slime_Explode
+const SLAM_DUST_LEN: f32 = 0.7083333; // Slime_Tombstone_Slam_Dust_Front; el de atras acaba antes (0.5417)
+const LAND_DUST_LEN: f32 = 1.5833334; // Slime_TombstoneDust
+
 pub fn init(state: &mut GameState) {
     let mut s: SlimeState = unsafe { core::mem::zeroed() };
     s.mode = MODE_SMALL;
@@ -64,13 +69,13 @@ pub fn update(state: &mut GameState, dt: f32) {
 
     if s.fx_explode_t > 0.0 {
         s.fx_explode_t += dt;
-        if s.fx_explode_t >= 1.0833334 {
+        if s.fx_explode_t >= EXPLODE_LEN {
             s.fx_explode_t = 0.0;
         }
     }
     if s.fx_slam_t > 0.0 {
         s.fx_slam_t += dt;
-        if s.fx_slam_t >= 1.0833334 {
+        if s.fx_slam_t >= SLAM_DUST_LEN {
             s.fx_slam_t = 0.0;
         }
     }
@@ -79,7 +84,7 @@ pub fn update(state: &mut GameState, dt: f32) {
     }
     if s.land_puff_t > 0.0 {
         s.land_puff_t += dt;
-        if s.land_puff_t >= 1.0833334 {
+        if s.land_puff_t >= LAND_DUST_LEN {
             s.land_puff_t = 0.0;
         }
     }

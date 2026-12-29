@@ -5,6 +5,8 @@ use super::*;
 use crate::math::atan2f;
 const UNDER_FISH: f32 = -600.0;
 const SPREAD_ROOT: (f32, f32) = (-100.0, -159.0);
+/// `Fish_Launch` entero.
+const LAUNCH: f32 = 1.75;
 const LAUNCH_ROOT: (f32, f32) = (-165.0, -87.0);
 
 impl MermaidState {
@@ -30,7 +32,7 @@ impl MermaidState {
             1 => q.y = Y + (UNDER_FISH - Y) * (1.0 - q.t).clamp(0.0, 1.0),
             3 if q.y < Y => q.y = (q.y + (Y - UNDER_FISH) * dt / 0.25).min(Y),
             // `LaunchFish` es el evento de Fish_Launch a .333 s
-            8 if q.left == 0 && q.t <= 1.833 - 0.333 => {
+            8 if q.left == 0 && q.t <= LAUNCH - 0.333 => {
                 q.left = 1;
                 let at = (q.x + LAUNCH_ROOT.0, q.y + LAUNCH_ROOT.1);
                 let fish = f32::from(q.fish);
@@ -70,11 +72,12 @@ impl MermaidState {
                     // Attack (.125) + Attack_Repeat (.167) + reposo redondeado a vueltas de .375
                     (q.phase, q.t) = (5, 0.29 + snap(delay, 0.375));
                 } else {
-                    (q.phase, q.t) = (7, 0.217 + p.fish_fly_delay + 0.233);
+                    // Attack (.217) y la espera sobre el bucle de .125: 142 cuadros en Regular (`224337` f1288..1430)
+                    (q.phase, q.t) = (7, 0.24 + snap(p.fish_fly_delay, 0.125));
                 }
             }
             5 => (q.phase, q.t) = (4, 1.0 / 6.0),
-            7 => (q.phase, q.t, q.left) = (8, 1.833, 0),
+            7 => (q.phase, q.t, q.left) = (8, LAUNCH, 0),
             _ => self.end_attack(),
         }
     }

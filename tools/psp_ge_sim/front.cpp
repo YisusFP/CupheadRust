@@ -27,10 +27,11 @@ int main(int c,char**a){if(chdir(getenv("CARPETA")))return 1;int n=atoi(a[1]),ca
  const char* ini=getenv("INICIO");
  if(getenv("IDIOMA"))island.menu.language=atoi(getenv("IDIOMA"));
  if(ini&&getenv("MUGMAN"))island.menu.slots[island.active].is_mugman=true;
+ if(getenv("BANDERAS"))island.slot().npc_flags=atoi(getenv("BANDERAS"));if(getenv("MUERTES"))island.slot().death_count=atoi(getenv("MUERTES"));
  if(ini&&!strncmp(ini,"casa",4)){island.enter(House,ini[4]?2:0);if(ini[4]){house_set_talk(casa_estado(),ini[4]-48);casa_estado()->player.x=400;}}
  if(ini&&!strcmp(ini,"tutorial"))island.enter(Tutorial,0);
  if(ini&&!strcmp(ini,"titulo"))island.enter(Title,1); // Como al salir de una partida.
- if(ini&&!strcmp(ini,"mapa"))island.enter(World,0);
+ if(ini&&!strcmp(ini,"mapa")){if(getenv("SITIO")){float x,y;sscanf(getenv("SITIO"),"%f %f",&x,&y);isle_place(&island.map,x,y);}island.enter(World,0);}
  if(ini&&!strcmp(ini,"mapa2")){
   auto& p=island.slot();island.save().used=true;p.root_pack_cleared=p.slime_cleared=p.frogs_cleared=p.blimp_cleared=p.flower_cleared=true;p.contracts_mask=31;
   if(getenv("PASO")){p.isle2.cleared=atoi(getenv("PASO"));p.isle2.contracts=p.isle2.cleared&31;}
@@ -57,7 +58,7 @@ int main(int c,char**a){if(chdir(getenv("CARPETA")))return 1;int n=atoi(a[1]),ca
    if(keep){char p[200];snprintf(p,200,"%s_%05d.ppm",out,f);shot(p);}
    if(s.level_won){printf("fin f%d\n",f);break;}}
   printf("errores %u\n",cache_errors);return 0;}
- if(getenv("NPC")){bool ok=false;for(float x=-60;x<60&&!ok;x+=.25f)for(float y=-40;y<40&&!ok;y+=.25f){isle_place(&island.map,x,y);ok=map_npc_at(&island.map)==atoi(getenv("NPC"));}printf("npc %d\n",ok);}
+ if(getenv("NPC")){bool ok=false;for(float x=-60;x<60&&!ok;x+=.25f)for(float y=-40;y<40&&!ok;y+=.25f){isle_place(&island.map,x,y);ok=map_npc_at(&island.map,profile_unlocked_gates(island.slot()))==atoi(getenv("NPC"));}printf("npc %d\n",ok);}
  if(getenv("CONTRATO")){island.pending=atoi(getenv("CONTRATO"));island.enter(World,0);puts("contrato");}
  if(getenv("ENTRADA")){float x,y;if(map_entry_return_pos(atoi(getenv("ENTRADA")),&x,&y)){int e=atoi(getenv("ENTRADA"));bool ok=false;
   for(float d=0;d<3&&!ok;d+=.05f)for(int g=0;g<32&&!ok;++g){float X=x+d*cosf(g*.19635f),Y=y+d*sinf(g*.19635f);isle_place(&island.map,X,Y);ok=worldmap_entry_at(island.map)==e;}

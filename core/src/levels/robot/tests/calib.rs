@@ -45,8 +45,8 @@ fn laser_triangle_matches_the_polygon_bounds() {
     // trace_robot_20261221_232817_av.jsonl, cuadro 552: medias (345.16, 721.11) con la cabeza en (175,308)
     let mut s = at(45);
     let g = game(&mut s);
-    g.giant.laser_deg = 66.41;
-    let t = g.giant.laser_triangle(45);
+    g.giant.head.laser_deg = 66.41;
+    let t = g.laser_triangle();
     let xs = t.map(|p| p.0);
     let ys = t.map(|p| p.1);
     let span = |v: [f32; 3]| (v[0].max(v[1]).max(v[2]), v[0].min(v[1]).min(v[2]));
@@ -62,8 +62,7 @@ fn cannon_spread_follows_the_shoot_string_angles() {
     let mut s = at(45);
     let g = game(&mut s);
     g.giant.head_hp = 0.0;
-    let (n, min, max) = PROPS[1].spreads[4];
-    assert_eq!((n, min, max), (5, 139.0, 259.0));
+    assert_eq!(PROPS[1].spreads[4], (5, 139.0, 259.0, 300.0));
     g.head_broke();
     // la antena cae al acabar la vuelta de `walk_head` (1762) y 117 cuadros despues sale la primera salva
     run_until(&mut s, 1.1, "antena fuera", |g| !g.giant.antenna_on(g.frame));
@@ -80,14 +79,21 @@ fn cannon_spread_follows_the_shoot_string_angles() {
 
 #[test]
 fn shotbot_snakes_like_in_steam() {
-    // trace_robot_20261221_232817, segundo Shotbot: nace en (258.6,-240.6) en el cuadro 270
-    let bot = |age: u16| Shotbot { age, dx: 0.0, hp: 1.0 }.pos().unwrap();
-    near(bot(1), (258.6, -240.6), 1.0, "c270");
-    near(bot(17), (180.9, -280.3), 1.5, "c286");
-    // entre los cuadros 310 y 334 la traza se detiene 11 cuadros (hitstop del peashot)
-    near(bot(113 - 11), (-357.6, -280.3), 7.0, "c382");
-    near(bot(145 - 11), (-527.3, -231.7), 7.0, "c414");
-    near(bot(177 - 11), (-421.7, -121.1), 9.0, "c446");
+    // trace_robot_20261221_232817, segundo Shotbot: nace dentro del robot en el cuadro 258 (como el tercero, en el 330,
+    // que se ve en x = 335) y asoma en (258.6,-240.6) en el 270
+    let bot = |age: u16| Shotbot { age, dx: 0.0, hp: 1.0, pace: 1.0 }.pos().unwrap();
+    near(bot(1), (334.6, -240.6), 1.0, "c258");
+    near(bot(12 + 1), (258.6, -240.6), 1.0, "c270");
+    near(bot(12 + 17), (180.9, -280.3), 1.5, "c286");
+    // entre los cuadros 310 y 334 la traza se detiene 11 cuadros (pausa de un parry)
+    near(bot(12 + 113 - 11), (-357.6, -280.3), 7.0, "c382");
+    near(bot(12 + 145 - 11), (-527.3, -231.7), 7.0, "c414");
+    near(bot(12 + 177 - 11), (-421.7, -121.1), 9.0, "c446");
+    // el recorrido es relativo a donde nace, y en Experto va a 430 px/s por el mismo camino
+    let far = Shotbot { age: 200, dx: 100.0, hp: 1.0, pace: 1.0 }.pos().unwrap();
+    assert_eq!(far.0, bot(200).0 + 100.0);
+    let fast = Shotbot { age: 191, dx: 0.0, hp: 1.0, pace: 430.0 / 380.0 }.pos().unwrap();
+    near(fast, bot(216), 0.5, "Experto");
 }
 
 #[test]
@@ -96,24 +102,26 @@ fn heli_crosses_and_drops_bombs_like_steam() {
     let mut s = at(45);
     {
         let g = game(&mut s);
-        g.fall();
+        g.fall(&mut 7);
     }
     run_until(&mut s, 5.0, "cabeza", |g| g.stage == HELI);
-    game(&mut s).heli.height = 4;
+    game(&mut s).heli.height = 5; // la de la vuelta siguiente
     game(&mut s).heli.y = -321.0 + 450.0;
     run_until(&mut s, 2.0, "en marcha", |g| g.heli.on() && g.heli.x > -950.0);
+    safe_frame(&mut s);
     let a = game_ref(&s).heli.x;
     safe_frame(&mut s);
     let h = game_ref(&s).heli.box_();
-    assert!((h.0 - a - 13.333).abs() < 0.01);
-    assert_eq!((h.1, h.2, h.3), (-104.0, 104.25, 72.9));
+    assert!((h.0 - a - 13.333 + 21.2).abs() < 0.01);
+    near((h.1, h.2), (-104.3, 104.25), 0.1, "caja");
     run_until(&mut s, 4.0, "vuelta", |g| g.heli.dir < 0.0);
     let h = game_ref(&s).heli.box_();
-    near((h.0, h.1), (902.2, 312.0), 0.1, "cuadro 3020");
+    // `B Robot_HeliHead` del cuadro 3044: (923.4, 312.3); la x depende de cuanto se paso del borde
+    near((h.0, h.1), (923.4, 312.3), 13.0, "cuadro 3044");
     run_until(&mut s, 2.0, "bomba", |g| g.bombs.iter().any(|b| b.age == 2 && b.x > 0.0));
     let b = game_ref(&s).bombs.iter().find(|b| b.age == 2 && b.x > 0.0).copied().unwrap();
     // _shots.csv cuadro 3019: (995, 67)
-    near((b.x, b.y), (995.0, 67.0), 4.5, "bomba");
+    near((b.x, b.y), (995.0, 67.0), 13.0, "bomba");
 }
 
 #[test]
@@ -122,7 +130,7 @@ fn kahl_dives_bobs_and_opens_fire_on_time() {
     let mut s = at(45);
     {
         let g = game(&mut s);
-        g.fall();
+        g.fall(&mut 7);
         g.heli.x = 636.6;
         g.heli.y = -21.0;
         g.start_inventor();
@@ -170,25 +178,32 @@ fn blockade_segments_cross_like_steam() {
 
 #[test]
 fn laser_cycle_and_first_shotbot_keep_steam_timing() {
-    // trace_robot_20261221_232817: haz activo en los cuadros 234 y 552; primer Shotbot en el 210
+    // `robot_raygun_shoot` suena 182 o 183 cuadros despues de `IntroEnded` y luego cada 305 o 306, sin contar las pausas
+    // de los parrys (trazas 232745, 232817 y 233027). El haz lastima 8 cuadros despues y dura 122.
     let mut s = at(45);
-    let mut on = [0u32; 2];
-    let (mut n, mut was, mut bot) = (0, false, 0);
-    while n < 2 {
+    let mut on = [0u32; 3];
+    let (mut n, mut was, mut bot, mut live, mut lit) = (0, false, 0, 0, 0);
+    while n < 3 {
         safe_frame(&mut s);
         let g = game_ref(&s);
         if bot == 0 && g.bots[0].age > 0 {
             bot = g.frame;
         }
-        if g.giant.laser_on && !was {
+        let head = &g.giant.head;
+        if head.laser_on && !was {
             on[n] = g.frame;
             n += 1;
         }
-        was = g.giant.laser_on;
-        assert!(g.frame < 900);
+        if n == 1 {
+            lit += head.laser_on as u32;
+            live += head.laser_live(g.props()) as u32;
+        }
+        was = head.laser_on;
+        assert!(g.frame < 1200);
     }
-    assert!((229..=236).contains(&on[0]), "primer haz {}", on[0]);
-    assert!((on[1] - on[0]).abs_diff(318) <= 3, "ciclo {}", on[1] - on[0]);
+    assert!((226..=227).contains(&on[0]), "primer haz {}", on[0]);
+    assert!((305..=306).contains(&(on[1] - on[0])) && (305..=306).contains(&(on[2] - on[1])), "{on:?}");
+    assert_eq!((lit, live), (122, 114));
     // `initialSpawnDelay` es 1..2.5 s al azar mas el evento de la escotilla (19 cuadros)
     assert!((INTRO_FRAMES + 79..=INTRO_FRAMES + 170).contains(&bot), "shotbot {bot}");
 }

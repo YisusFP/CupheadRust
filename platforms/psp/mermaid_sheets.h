@@ -1,8 +1,8 @@
 #pragma once
 // platforms/psp/pack_mermaid.py. Include atlas_types.h first.
 namespace mermaid_art {
-constexpr int pages = 86, boss_pages = 72;
-constexpr int half_pages = 69; // Desde esta, a la mitad.
+constexpr int pages = 84, boss_pages = 70;
+constexpr int half_pages = 67; // Desde esta, a la mitad.
 enum Clip { SplashSmallA, SplashSmallB, SplashMediumA, SplashMediumB, HipSplashL, HipSplashR, Wake, LargeBottom1, LargeBottom2, LargeBottom3, LargeTop1, LargeTop2, LargeTop3, MediumBottom1, MediumBottom2, MediumTop1, MediumTop2, PuffA, PuffB, PuffC, ShrinkFx, Magnet, MagnetZap, MagnetPop, MagnetTrailA, MagnetTrailB, MagnetTrailC, MagnetTrailD, MagnetTrailE, MagnetTrailF, Bomb, BombBlast, BombDust, ExSpark, SmallDeathA, SmallDeathB, GrowFx, HitDust, HitSpark, ParrySpark, StoneCuphead, ShakeCuphead, CrackCuphead, StoneMugman, ShakeMugman, CrackMugman, StoneFlash, StonePoofA, StonePoofB, StonePoofC, StoneBreak, StoneBreakTop, Portrait, Intro, Idle, YellStart, AnticipationLoop, AnticipationEnd, YellAttack, YellBack, YellEnd, SummonStart, SummonLoop, SummonEnd, Tuckdown, TuckdownLoop, Transform, YellTop, Blink, TransformLeft, SinkLeft, TransformRight, SinkRight, SpreadIdle, SpreadStart, SpreadAttack, SpreadRepeat, SpreadLaunchLoop, SpreadLaunch, SpreadLoopTop, SpreadLaunchTop, HomerIdle, HomerStart, HomerAttack, HomerRepeat, HomerLaunchLoop, HomerLaunch, HomerLoopTop, HomerLaunchTop, FishBody, SpitFx, YellWave, GhostA, GhostFlyA, GhostTurnA, GhostB, GhostFlyB, GhostTurnB, GhostC, GhostFlyC, GhostTurnC, GhostTail, SpreadA, SpreadPinkA, SpreadFxA, SpreadB, SpreadPinkB, SpreadFxB, HomerSlow, HomerTurn, HomerFast, HomerSpark, JumpSpread, JumpHomer, SeaIntro, SeaIntroLoop, SeaSpitStart, SeaSpit, SeaDeath, SeaDeathFx, SprayStart, Spray, SprayEnd, SprayHitA, SprayHitB, SprayHitC, PufferA, PufferB, PufferC, PufferD, PufferDieA, PufferDieB, PufferDieC, PufferDieD, PufferPoof, TurtleIntro, TurtleIntroLoop, TurtleIdle, TurtleShootA, TurtleShootB, TurtleDeath, TurtleDeathLoop, Cannonball, CannonBoom, ShootFxFront, ShootFxBack, Spiral, SpiralFlame, MerdusaInit, MerdusaIntro, MerdusaIdle, ZapStart, ZapLoop, ZapEnd, Beam, MerdusaEasyDeath, MerdusaBlink, BeamBottom, EelIntro, EelRise, EelIdle, EelAttack, EelRecover, EelLeave, EelSink, EelSegmentA, EelSegmentB, EelHead, EelShot, EelShotPink, EelSpark, EelSparkPink, HeadIdle, HeadSkull, HeadBlastAttack, HeadBoth, HeadDeath, HeadDeathLoop, Body, LeftArm, RightArm, Skull, SkullPop, SkullDrop, BubbleA, BubbleB, BubbleC, BubbleD, BlastStart, Blast, PillarTopA, PillarTopB, PillarBottom, PillarPlain, PillarSingle };
 inline constexpr SpriteAnimDef clips[] = {
 {0,22,24.00000f,false}, // SplashSmallA
@@ -217,7 +217,7 @@ inline const SpritePart* parts;
 inline const uint16_t* first;
 }
 namespace mermaid_bg {
-constexpr int pages = 12;
+constexpr int pages = 14;
 enum Clip { Sky, Cloud1, Cloud2, Cloud3, Cloud4, Cloud5, BackA, BackB, BackC, BackD, FrontA, FrontB, FarIslands, Islands, MidIslands, Debris, CloseShips, ForeShips, ForeRocks, CaveWall, CoralFg, CoralDarkFg, Coral };
 inline constexpr SpriteAnimDef clips[] = {
 {0,1,12.00000f,true}, // Sky
@@ -325,7 +325,7 @@ inline constexpr Piece coral[] = {
 }
 namespace mermaid_plane {
 // Primera hoja de cada grupo; las del super, a 1/4, van al final.
-constexpr int common = 72, cuphead = 74, mugman = 77, super = 80;
+constexpr int common = 70, cuphead = 72, mugman = 75, super = 78;
 inline constexpr SpriteAnimDef main_clips[] = {
 {0,0,1.0f,false},
 {0,0,1.0f,false},
@@ -738,18 +738,18 @@ inline const SpriteFrame* extra_frames;
 inline const SpriteFrame* parry_frames;
 }
 namespace mermaid_tab {
-constexpr unsigned bytes = 109722;
+constexpr unsigned bytes = 109498;
 // Reparte la memoria donde se leyo assets/mermaid.tab.
 inline void use(const unsigned char* at) {
     mermaid_art::frames = reinterpret_cast<const SpriteFrame*>(at + 0);
     mermaid_art::parts = reinterpret_cast<const SpritePart*>(at + 41552);
-    mermaid_art::first = reinterpret_cast<const uint16_t*>(at + 87430);
-    mermaid_plane::main_frames = reinterpret_cast<const SpriteFrame*>(at + 93366);
-    mermaid_plane::mug_frames = reinterpret_cast<const SpriteFrame*>(at + 96768);
-    mermaid_plane::extra_frames = reinterpret_cast<const SpriteFrame*>(at + 100170);
-    mermaid_plane::parry_frames = reinterpret_cast<const SpriteFrame*>(at + 102984);
-    mermaid_bg::frames = reinterpret_cast<const SpriteFrame*>(at + 103026);
-    mermaid_bg::parts = reinterpret_cast<const SpritePart*>(at + 105308);
-    mermaid_bg::first = reinterpret_cast<const uint16_t*>(at + 109396);
+    mermaid_art::first = reinterpret_cast<const uint16_t*>(at + 87108);
+    mermaid_plane::main_frames = reinterpret_cast<const SpriteFrame*>(at + 93044);
+    mermaid_plane::mug_frames = reinterpret_cast<const SpriteFrame*>(at + 96446);
+    mermaid_plane::extra_frames = reinterpret_cast<const SpriteFrame*>(at + 99848);
+    mermaid_plane::parry_frames = reinterpret_cast<const SpriteFrame*>(at + 102662);
+    mermaid_bg::frames = reinterpret_cast<const SpriteFrame*>(at + 102704);
+    mermaid_bg::parts = reinterpret_cast<const SpritePart*>(at + 104986);
+    mermaid_bg::first = reinterpret_cast<const uint16_t*>(at + 109172);
 }
 }

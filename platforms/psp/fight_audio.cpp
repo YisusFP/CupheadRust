@@ -33,6 +33,7 @@ float volume[most];
 uint8_t* data;
 uint64_t loops;
 uint8_t super_phase;
+bool small_plane; // tutorial de avion: iba encogido
 grim_audio::Heard dragon;
 bee_audio::Heard hive;
 pirate_audio::Heard captain;
@@ -148,6 +149,7 @@ void robot_tick(AudioEngine& a,const GameState& s){
 void reset_fight_audio() {
     loops=0;
     super_phase=0;
+    small_plane=false;
     plane_loops_cut=false;
     plane_fight={};
     beppi::reset();
@@ -187,6 +189,7 @@ void close_fight_audio() {
 
 bool open_fight_audio(uint8_t level) {
     close_fight_audio();
+    if(level==LEVEL_SHMUP_TUTORIAL)level=LEVEL_BLIMP; // el avion suena con el banco de Hilda
     if(level==LEVEL_VEGGIES || (level>=LEVEL_MAUSOLEUM && !isle2_boss(level))) return true;
     char path[48];
     snprintf(path,sizeof path,"assets/audio/fight%d.bin",level);
@@ -310,6 +313,23 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
         if(v.super_phase==2) next|=1ull<<36;
         if(v.super_phase==3 && super_phase==2) events|=1ull<<37;
         super_phase=v.super_phase;
+        break;
+    }
+    case LEVEL_SHMUP_TUTORIAL: { // los mismos huecos del banco de Hilda, solo los del avion
+        static ShmupTutView v;
+        if(!shmup_tutorial_view(&state,&v)) return;
+        const PlaneView& p=v.plane;
+        const bool small=p.flags&PLANE_SHRUNK;
+        events=uint64_t(p.psfx)<<40;
+        if(small!=small_plane) events|=1ull<<(small?28:30); // plane_shrink y plane_expand
+        small_plane=small;
+        next=1ull<<32;
+        if(p.flags&PLANE_FIRING) next|=1ull<<33;
+        else if(loops&(1ull<<33)) events|=1ull<<34;
+        if(p.super_phase==1 && !super_phase) events|=1ull<<35;
+        if(p.super_phase==2) next|=1ull<<36;
+        if(p.super_phase==3 && super_phase==2) events|=1ull<<37;
+        super_phase=p.super_phase;
         break;
     }
     case LEVEL_CLOWN: {

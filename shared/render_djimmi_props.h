@@ -40,7 +40,7 @@ struct Props
                 const int letter = block_letter(c.heads, i);
                 const bool back = spins_back(c, i);
                 shaded(BlockA + letter * 2, BlockDarkA + letter * 2, c.x, 276.2f - 125.64f * i,
-                       back ? 32 * FRAME - std::fmod(t, 32 * FRAME) - .001f : t);
+                       back ? std::max(0.f, 32 * FRAME - std::fmod(t, 32 * FRAME) - .001f) : t);
             }
         }
     }

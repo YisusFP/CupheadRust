@@ -50,6 +50,18 @@ pub const LEVEL_FUNHOUSE: u8 = 25;
 pub const LEVEL_MOUNTAIN: u8 = 26;
 /// Perilous Piers (run and gun de la Isla 3, platforming_level_3_1).
 pub const LEVEL_HARBOUR: u8 = 27;
+/// Tablero y pelea final del Rey Dado (DicePalaceMainLevel, Isla 3), en `levels/dice_palace/`.
+pub const LEVEL_KING_DICE: u8 = 28;
+/// Minijefes del palacio, uno por casilla del tablero (`dice_palace::level_of`).
+pub const LEVEL_DICE_BOOZE: u8 = 29;
+pub const LEVEL_DICE_CHIPS: u8 = 30;
+pub const LEVEL_DICE_CIGAR: u8 = 31;
+pub const LEVEL_DICE_DOMINO: u8 = 32;
+pub const LEVEL_DICE_EIGHT_BALL: u8 = 33;
+pub const LEVEL_DICE_HORSE: u8 = 34;
+pub const LEVEL_DICE_MEMORY: u8 = 35;
+pub const LEVEL_DICE_RABBIT: u8 = 36;
+pub const LEVEL_DICE_ROULETTE: u8 = 37;
 
 /// Niveles de las islas 2 y 3 (y los custom) conectados al motor. En PSP se dejan fuera porque aun
 /// no tienen graficos ahi y su codigo quita 1.3 MB a la cache de texturas de la PSP-1000. Al portar

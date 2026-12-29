@@ -95,6 +95,7 @@ fn parse_level_id(name: &str) -> Result<u8, String> {
         // Casa de Elder Kettle: no es un nivel de GameState (intro::HouseState), ver golden_house.rs
         "house" => Ok(super::house_gm::LEVEL_HOUSE_TRACE),
         "mausoleum" => Ok(LEVEL_MAUSOLEUM),
+        "pirate" => Ok(LEVEL_PIRATE),
         other => Err(format!("nivel desconocido en metadata: '{other}'")),
     }
 }
@@ -322,6 +323,7 @@ pub(super) fn init_state_for_trace(meta: &TraceMeta) -> GameState {
         LEVEL_FOREST => crate::game_init_forest(state.as_mut_ptr(), meta.seed),
         LEVEL_TREE => crate::game_init_tree(state.as_mut_ptr(), meta.seed),
         LEVEL_MOUNTAIN => crate::game_init_mountain(state.as_mut_ptr(), meta.seed),
+        LEVEL_PIRATE => crate::game_init_pirate(state.as_mut_ptr(), meta.seed),
         _ => crate::game_init(state.as_mut_ptr(), meta.seed),
     }
     let mut state = unsafe { state.assume_init() };

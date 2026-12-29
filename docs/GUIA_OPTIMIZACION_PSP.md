@@ -272,6 +272,7 @@ Texeles guardados por píxel de pantalla, dibujando a escala 1 [código]. Compru
 | Título, menús y pausa | 1 | Resuelto: `pack_menu_native.py` |
 | Círculo negro de los niveles (`ui_atlas_3` y `_4`) | 0,27 | El del título ya es nativo (sección 22) |
 | Letreros READY y RUN & GUN (`ui_detail`) | ≥ 1 | Bien |
+| Explosión y polvo de la lápida de Goopy | 1 | Resuelto: `pack_slime_fx.py`. Estaban a 0,4 y 0,5 y además se dibujaban así de pequeños |
 | Forest Follies y Treetop Trouble | ~1,03 | A 5/16, el múltiplo exacto más cercano a 0,304 |
 
 Pasar Cuphead de 0,25 a 0,375 multiplica sus hojas por 2,25: de 5 a unas 11 o 12. Hazlo junto con el recorte de Mugman y midiendo los niveles a pie.
@@ -280,7 +281,7 @@ Pasar Cuphead de 0,25 a 0,375 multiplica sus hojas por 2,25: de 5 a unas 11 o 12
 
 1. **Agrupa por momento, no por tamaño.** Lo que sale a la vez va en la misma hoja. Es lo que más reduce fallos. `pack_grim.py` y `pack_wally.py` usan `A+B` para clips que avanzan juntos.
 2. **Recorta** el papel vacío (alfa menor de 10).
-3. **Parte en piezas** (`SpritePart`) los cuadros grandes con hueco en medio. No partas lo que gira: se ve el corte.
+3. **Parte en piezas** (`SpritePart`) los cuadros grandes con hueco en medio. No partas lo que gira: se ve el corte. Las salpicaduras y nubes sueltas son el mejor caso: la explosión de Goopy tiene 24,8 Mpx de caja y 2,5 de tinta (`tools/slime_fx.py`).
 4. **Quita lo que otra capa tapa siempre** (`pack_baroness.py`) y lo que la cámara nunca alcanza (`pack_circus.py`).
 5. **Repite el borde** (*bleed*) en piezas cortadas a ras; si no, el filtro bilineal deja una raya oscura.
 6. **Mismo dibujo con otro color → repinta la paleta** (`palette_tone.h`, noche de Grim). No guardes otra hoja.
@@ -496,6 +497,13 @@ La memoria volátil se pierde. `stale_bank()` lo detecta por época y ninguna fr
 - Si cambia una estructura, recompila núcleo y C++ juntos y actualiza `shared/ffi_core.h`.
 - No quites los `--redefine-sym` del `Makefile`: evitan mezclar las dos bibliotecas matemáticas.
 
+### Excepciones de la FPU
+
+En la consola una operación inválida de `float` (comparar con un NaN) detiene el juego: pasó en Treetop Trouble el 18 de diciembre [consola]. El desborde y la división entre cero hay que tratarlos igual. PC y las pruebas no avisan.
+
+- No uses `f32::MAX` ni infinito como «no hay» en algo que otro código multiplica o convierte. Usa un valor finito y chico.
+- No guardes el mejor valor como `Option<(f32, _)>` con `is_none_or(|b| d < b)`: el compilador compara con el hueco vacío antes de mirar si hay valor. Empieza en `f32::MAX` y lleva aparte el índice.
+
 ### Vida del nivel
 
 - Todo lo que abre `load` lo cierra `close`, y `close` está en `close_loop_film()`. Olvidarlo deja memoria tomada para el siguiente nivel.
@@ -544,7 +552,7 @@ Con Mugman, la Baronesa lee además 12 franjas de la tarjeta en Casual.
 | Nivel | Pantallas | En vivo Cuphead / Mugman | De tarjeta Casual / Dev |
 |---|---:|---:|---:|
 | Verduras | 3,91 / 4,68 | 111 / 170 | 0 / 0 |
-| Goopy | 4,09 / 4,87 | 33 / 50 | 0 / 0 |
+| Goopy | 4,09 / 4,88 | 23 / 31 | 0 / 0 |
 | Ranas | 3,09 / 3,92 | 1.403 / 3.081 | **770 / 947** |
 | Cagney | 3,21 / 4,12 | 2.438 / 4.155 | **433 / 560** |
 | Hilda | 3,82 / 7,04 | 3.742 / 3.968 | **2.201 / 2.935** |
@@ -560,6 +568,8 @@ Con Mugman, la Baronesa lee además 12 franjas de la tarjeta en Casual.
 | Rugged Ridge | 3,98 / 4,92 | 24 / 37 | 0 / 0 |
 
 El Diablo no entró en esta tanda.
+
+Goopy se volvió a medir el 28 de diciembre con los efectos de la lápida a tamaño real y nativos (`LIBRE=1998848`, 9.000 cuadros). Con las mismas opciones, antes: 4,08 / 4,85 pantallas y 35 / 40 franjas en vivo. Su banco pasa de 3,27 a 3,72 MB: quedan unos 460 KB de los 4 MB del modelo A.
 
 Forest Follies y Treetop Trouble se midieron en `4215964`, ya agrupados por zona. La historia completa está en la sección 20.
 
@@ -870,6 +880,8 @@ No usa la memoria volátil ni `SheetStore`: las hojas son archivos sueltos y viv
 - `room_tab_preload(sala)` la abre detrás de la pantalla de carga. Sin esa llamada se abriría en el primer dibujo, con la sala ya a la vista: no la olvides en una sala nueva.
 - Las salas entran con `warm_room`: fondo, primer plano, personaje y globos.
 - Los sonidos con variantes se cargan solo en la casa y el tutorial (`room_sounds`) y se liberan al salir.
+- **Tutorial de avión:** 3 hojas propias (`shmup_tut_nat`, antes 9) y la letra, todo tras la carga, más las del avión de Hilda (`blimp_stage.load_tutorial`). El plano ya trae las líneas pintadas: de 2,00 a 1,11 pantallas por cuadro, con 2,76 en la explosión de la Súper [sim]. A cambio, los textos suben de 25 a 218 rectángulos por cuadro.
+- Suena con el banco de Hilda (`fight5.bin`, 1,2 MB de montón); antes no abría ninguno. El plano empieza abierto: desenrollarlo pediría 30 cuadros de pantalla completa. Se mide con `tools/psp_ge_sim/run.sh carpeta_psp 9 900 15 salida` (`BOMBAS=1` lanza la Súper).
 
 ## 22. Interfaces: tarjetas, menús y título
 
@@ -950,7 +962,7 @@ Lo que queda:
 - **Consola:** `perf-mapa.csv`. Mira `max_us`, `texture` y `tex_bytes`. Un `max_us` de más de 25.000 con `tex_bytes` es una lectura en pantalla.
 - **Simulador:** `FRENTE=1 bash tools/psp_ge_sim/run.sh carpeta_psp cuadros cada salida [cuadros en que se pulsa X]`. Con `INICIO=mapa`, `mapa2`, `mapa3`, `casa` o `tutorial` entra directo.
 - `LIBRE=bytes` pone la RAM de una edición concreta (libre estimado − 528 KB) y `LENTA=2` una tarjeta como la de 99 MHz. Prueba siempre con la Dev, que es la más justa. `INICIO=titulo` entra como al salir de una partida y `ABAJO=f` baja en un menú.
-- `LECTURAS=1` lista cada archivo que se lee de golpe. `ENTRADA=n` y `NPC=n` colocan al jugador en un nivel o un personaje; `TRI=f` y `CIR=f` pulsan triángulo y círculo en ese cuadro; `CONTRATO=n` muestra un contrato.
+- `LECTURAS=1` lista cada archivo que se lee de golpe. `ENTRADA=n` y `NPC=n` colocan al jugador en un nivel o un personaje; `TRI=f` y `CIR=f` pulsan triángulo y círculo en ese cuadro; `CONTRATO=n` muestra un contrato; `BANDERAS=n` y `MUERTES=n` ponen `npc_flags` y `death_count`.
 - Usa una copia limpia de la carpeta en cada prueba: el juego guarda la partida ahí y la siguiente corrida empieza con esa isla y ese personaje.
 
 **Meta:** ningún cuadro de más de 25 ms desde el aviso inicial hasta el telón del nivel, salvo con el reloj de arena o la pantalla en negro.

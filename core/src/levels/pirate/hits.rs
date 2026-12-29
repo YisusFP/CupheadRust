@@ -1,6 +1,12 @@
 //! Quien recibe las balas, el cambio de estado de vida, el parry y el contacto.
 use super::*;
 
+#[cfg(test)]
+std::thread_local! {
+    /// Golden Master: los parrys los pone la traza, no las balas de esta pelea.
+    pub static PARRY_FROM_TRACE: core::cell::Cell<bool> = const { core::cell::Cell::new(false) };
+}
+
 fn beam_box(half: f32) -> (f32, f32, f32, f32) {
     (boat::BEAM_X, boat::BEAM_Y, boat::BEAM_HW, half)
 }
@@ -33,6 +39,10 @@ impl PirateState {
         let waiting = props.states[self.dir.state as usize].lists.first() == Some(&&b"B"[..]);
         let open = if self.boat.raised() { self.boat.uvula().is_some() } else { !waiting };
         if !open {
+            // `HitFlash` escucha al `DamageReceiver`: el capitan destella aunque ya no pierda vida
+            if !self.boat.raised() {
+                state.enemy.hit_flash = super::super::boss::HIT_FLASH_TIME;
+            }
             return;
         }
         match self.life.hit(state, dmg) {
@@ -63,13 +73,36 @@ impl PirateState {
 
     fn die(&mut self) {
         self.dir.step = director::STOPPED;
-        self.gunner.stop_cannon();
+        self.gunner.stop();
+        self.boat.end_beam();
+        self.squid.die();
+    }
+
+    /// `AbstractProjectile.OnLevelEnd`: lo que siga volando revienta donde este (Steam 223119: K.O. en f5242 y f5389).
+    pub(super) fn end_shots(&mut self) {
+        for i in 0..self.gunner.bullets.used() {
+            let b = self.gunner.bullets[i];
+            if b.kind != 0 {
+                self.burst(&b);
+            }
+        }
+        if let Some(props) = self.props().boat.as_ref() {
+            for i in 0..self.boat.shots.used() {
+                let s = self.boat.shots[i];
+                if s.age != 0 {
+                    let (x, y) = s.pos(props.bullet_speed, props.bullet_spin);
+                    self.add_fx(FX_BUBBLE_DIE, x, y);
+                }
+            }
+        }
         self.gunner.bullets.clear();
         self.gunner.balls.clear();
-        self.boat.end_beam();
         self.boat.shots.clear();
-        self.squid.die();
-        self.blobs.clear();
+    }
+
+    /// Una bala de la pistola que se deshace.
+    pub(super) fn burst(&mut self, b: &Proj) {
+        self.add_fx_as(if b.kind == 2 { FX_PINK_DIE } else { FX_BULLET_DIE }, b.x, b.y, b.tag);
     }
 
     fn touches_player(&mut self, px: f32, py: f32, hw: f32, hh: f32, ducking: bool) -> bool {
@@ -92,7 +125,7 @@ impl PirateState {
             let b = self.gunner.bullets[i];
             if shot(&b) {
                 self.gunner.bullets[i].kind = 0;
-                self.add_fx_as(if b.kind == 2 { FX_PINK_DIE } else { FX_BULLET_DIE }, b.x, b.y, b.tag);
+                self.burst(&b);
                 return true;
             }
         }
@@ -137,6 +170,10 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
 /// Las balas rosas del pirata y el laser (`ParrySwitch` que da un cuarto de carta, con 0.4 s de enfriamiento).
 pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
     if !can_parry(state) {
+        return false;
+    }
+    #[cfg(test)]
+    if PARRY_FROM_TRACE.with(|c| c.get()) {
         return false;
     }
     let (px, py) = (state.x, player_cy);

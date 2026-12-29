@@ -1,7 +1,7 @@
 //! Dr. Kahl's Robot (`scene_level_robot`, Isla 3, nivel de avion) sobre `crate::plane::fight`.
 //!
 //! - `props.rs`: valores de Unity por dificultad; `tables.rs`: trayectorias animadas medidas en Steam;
-//! - `giant.rs`: fase 1 (antena/laser, canon, escotilla del pecho, orbes, corazon y abdomen);
+//! - `giant.rs`: fase 1 (escotilla del pecho, orbes, corazon y abdomen); `head.rs`: antena con laser, y canon;
 //! - `arms.rs`: brazos retorcidos e iman; `foes.rs`: shotbots, bombas, orbes y balas;
 //! - `heli.rs`: fase 2 (cabeza voladora); `inventor.rs`: fase 3 (Dr. Kahl, gemas y paredes electricas);
 //! - `hits.rs`: blancos, dano, parry y contacto; `plane.rs`: enganche del avion; `view.rs`: dibujo.
@@ -12,7 +12,6 @@
 //! Aproximado o distinto de Unity:
 //! - Simple y Expert no tienen traza;
 //! - los shotbots no disparan: el C# define `fire_cr` pero nunca la arranca;
-//! - las bombas no danan al robot al estrellarse contra el (`bombBossDamage`);
 //! - la variacion de velocidad de cada gema (0.92..1.08) sale de un hash, no del RNG de Unity;
 //! - en Simple el corazon termina la pelea (no hay cabeza voladora).
 use super::boss::{BossLife, Bursts};
@@ -25,6 +24,7 @@ use crate::types::*;
 mod arms;
 mod foes;
 mod giant;
+mod head;
 mod heli;
 mod hits;
 mod inventor;
@@ -65,12 +65,10 @@ pub const FALLING: u8 = 1;
 pub const HELI: u8 = 2;
 pub const INVENTOR: u8 = 3;
 
-/// `death_dance` (+11), `death_fall` y salida: la cabeza voladora aparece 237 cuadros despues.
-const FALL_FRAMES: u32 = 237;
-
 const N_SHOTS: usize = 40;
 const N_BOMBS: usize = 8;
 const N_SHOTBOTS: usize = 8;
+const N_ORBS: usize = 2;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -90,12 +88,14 @@ pub struct RobotState {
     pub(crate) arms: Arms,
     pub(crate) heli: Heli,
     pub(crate) inv: Inventor,
-    pub(crate) orbs: [Orb; 2],
+    pub(crate) orbs: [Orb; N_ORBS],
     pub(crate) bombs: [Bomb; N_BOMBS],
     pub(crate) bots: [Shotbot; N_SHOTBOTS],
     pub(crate) shots: Pool<Proj, N_SHOTS>,
     /// Explosiones del robot en el K.O. (las de Kahl las pone `BossLife`).
     bursts: Bursts,
+    /// Altura de la camara, que sigue al avion (`plane::step_camera`).
+    pub(crate) cam_y: f32,
     pub(crate) rig: PlaneRig,
 }
 
@@ -128,6 +128,7 @@ impl RobotState {
         let parts = p.hose.hp + p.chest_hp + p.hatch_hp + p.heart_hp;
         // `DealDamageToNextNamedState` al morir el corazon: quedan 0.9 * total para la cabeza.
         let rest = if difficulty == DIFF_EASY { 0.0 } else { 0.9 * p.total };
+        let rig = PlaneRig::new(PLANE_START.0, PLANE_START.1);
         RobotState {
             life: BossLife::with_thresholds(parts + rest, &[]),
             difficulty,
@@ -140,12 +141,13 @@ impl RobotState {
             arms: Arms::default(),
             heli: Heli::default(),
             inv: Inventor::default(),
-            orbs: [Orb::default(); 2],
+            orbs: [Orb::default(); N_ORBS],
             bombs: [Bomb::default(); N_BOMBS],
             bots: [Shotbot::default(); N_SHOTBOTS],
             shots: Pool::default(),
             bursts: Bursts::default(),
-            rig: PlaneRig::new(PLANE_START.0, PLANE_START.1),
+            cam_y: plane::camera_goal(&rig),
+            rig,
         }
     }
 
@@ -164,32 +166,28 @@ impl RobotState {
         self.t += 1;
         match self.stage {
             GIANT => self.step_giant(state, center),
-            FALLING => {
-                if self.t >= FALL_FRAMES {
-                    self.start_heli(state);
-                }
-            }
+            FALLING => self.step_fall(state),
             HELI => self.step_heli(),
-            _ => self.step_inventor(state),
+            _ => self.step_inventor(state, dt),
         }
         self.step_arms(state);
         self.step_foes(center, dt);
     }
 
     /// Murio el corazon: se apaga todo lo del robot gigante.
-    pub(crate) fn fall(&mut self) {
+    pub(crate) fn fall(&mut self, rng: &mut u32) {
         self.enter(FALLING);
-        self.giant.laser_on = false;
-        self.giant.laser_warn = false;
-        self.arms.leave();
+        self.giant.head.laser_off();
+        self.arms.leave(rng);
+        self.drop_head();
     }
 
     fn clear_hazards(&mut self) {
         self.shots.clear();
-        self.orbs = [Orb::default(); 2];
+        self.orbs = [Orb::default(); N_ORBS];
         self.bombs = [Bomb::default(); N_BOMBS];
         self.bots = [Shotbot::default(); N_SHOTBOTS];
-        self.giant.laser_on = false;
+        self.giant.head.laser_off();
         self.inv.clear_hazards();
     }
 }

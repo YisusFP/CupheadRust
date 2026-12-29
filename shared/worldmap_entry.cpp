@@ -8,7 +8,7 @@
 // MapUIInteractionDialogue: burbuja negra con el boton de aceptar sobre el jugador.
 // Medidas del prefab Map_UI_Interaction_Dialogue: fondo 71.7x51, tecla 40x28 (color 1E1E21);
 // aparece con easeOutSine en 0.3 s (AbstractUIInteractionDialogue.OpenTween).
-void worldmap_draw_entry_prompt(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets)
+void worldmap_draw_entry_prompt(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets, uint16_t gates)
 {
     static float open_t = 0.0f;
     static Uint32 last_ticks = 0;
@@ -20,7 +20,7 @@ void worldmap_draw_entry_prompt(SDL_Renderer *r, const MapState &ms, const World
     if (ms.world_time < 0.05f)
         open_t = 0.0f;
 
-    const bool in_range = worldmap_entry_at(ms) != 0 || map_npc_at(&ms) != 0;
+    const bool in_range = worldmap_entry_at(ms) != 0 || map_npc_at(&ms, gates) != 0;
     open_t += (in_range ? dt : -dt) / 0.3f;
     open_t = open_t < 0.0f ? 0.0f : (open_t > 1.0f ? 1.0f : open_t);
     if (open_t <= 0.0f || !assets.glyph_box.tex)

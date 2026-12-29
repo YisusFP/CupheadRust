@@ -110,7 +110,7 @@ void draw_worldmap(App &app)
                 worldmap_draw_difficulty_card(app.renderer, app.map_assets, app.map_card_entry, app.map_card_diff, profile_expert_unlocked(cp), app.map_card_t, card_coins);
             }
             else if (app.trans.phase != SceneTrans::OUT_FADE && app.trans.phase != SceneTrans::OUT_IRIS && !equip_render_st.open && !app.map_contract.active)
-                worldmap_draw_entry_prompt(app.renderer, map_render_st, app.map_assets);
+                worldmap_draw_entry_prompt(app.renderer, map_render_st, app.map_assets, profile_unlocked_gates(current_progress(app)));
             if (equip_render_st.open)
                 equip_menu_render(app.renderer, equip_render_st, app.equip_assets,
                                   app.active_save >= 0 && app.active_save < 3 && app.menu_state.slots[app.active_save].is_mugman,

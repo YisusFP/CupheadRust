@@ -135,8 +135,8 @@ impl MermaidState {
                 }
             }
             ZAP => {
-                // `Lightning_Start`
-                if m.clock >= 0.8333 {
+                // `Lightning_Start` y los dos cuadros que tarda en volver: 52 o 53 en las siete de Steam
+                if m.clock >= 0.875 {
                     (m.act, m.clock) = (ZAP_END, 0.0);
                 }
             }
@@ -220,9 +220,9 @@ impl MermaidState {
         }
     }
 
-    /// El rayo tiene el collider activo.
+    /// El rayo tiene el collider activo. En Simple el K.O. puede llegar a mitad del rayo: ahi se apaga.
     pub(super) fn zapping(&self) -> bool {
-        self.med.act == ZAP
+        self.med.act == ZAP && !self.life.dead
     }
 
     /// `PolygonCollider2D` de `Merdusa_Eyebeam` (hijo en (-833, -30)): ancho a la izquierda, una franja junto al

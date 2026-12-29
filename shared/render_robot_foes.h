@@ -89,12 +89,8 @@ struct Foes
         });
     }
 
-    // `magnetArmsIntro_cr` gira de 60 a 0 grados mientras sube, y al irse al reves.
-    float tilt() const
-    {
-        const float k = std::min(1.f, v.arms_t / 108.f);
-        return v.arms_step == 2 ? 60 - 60 * k : v.arms_step == 4 ? 60 * k : 0;
-    }
+    // `magnetArmsIntro_cr` gira de 60 a 0 grados mientras sube (de -834 a -76), y al irse al reves.
+    float tilt() const { return 60 * std::max(0.f, std::min(1.f, (-76 - v.arms_y) / 758)); }
 
     void arms() const
     {
@@ -197,8 +193,9 @@ struct Foes
     {
         if (v.stage == ROBOT_FALLING)
         {
-            const float x = 49.7f - 13.333f * (int(v.t) - 162);
-            if (v.t >= 162 && x > -960) loop(a, art::HeliSmall, x, -56.8f, clock(), false, -90);
+            // ya se le puede pegar mientras escapa
+            const bool flash = glow > .083f && v.target == HIT_HELI;
+            if (v.t >= 163) loop(a, art::HeliSmall, v.heli_x, -56.8f, clock(), flash, -90);
             return;
         }
         const bool diving = v.stage == ROBOT_INVENTOR && v.inventor_step == 0, rising = v.stage == ROBOT_INVENTOR && v.inventor_step == 1;

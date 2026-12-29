@@ -163,7 +163,7 @@ LoopStep step_worldmap(App &app)
                 continue;
             }
             const uint8_t entry_here = (can_move && !app.map_card && confirm) ? map_entry_at(&app.map_state) : 0;
-            const uint8_t npc_here = (can_move && !app.map_card && entry_here == 0 && confirm) ? map_npc_at(&app.map_state) : 0;
+            const uint8_t npc_here = (can_move && !app.map_card && entry_here == 0 && confirm) ? map_npc_at(&app.map_state, profile_unlocked_gates(current_progress(app))) : 0;
             uint8_t entry = 0;
             if (npc_here != MAP_NPC_NONE)
             {

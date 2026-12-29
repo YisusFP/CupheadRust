@@ -5,8 +5,14 @@ pub struct Hose {
     pub hp: f32,
     pub warning: f32,
     pub beam: f32,
+    /// `attackDelayRange`: se sortea una vez por pelea.
     pub delay: (f32, f32),
+    /// `delayMinus`: lo que se adelanta el laser por cada otra pieza rota.
+    pub minus: f32,
 }
+
+/// `spreadVariableGroups`: (balas, angulo minimo, angulo maximo, velocidad).
+pub type Spread = (u8, f32, f32, f32);
 
 /// `ShotBot` + `Cannon` + `Orb` + `BombBot` + gemas, juntos en una fila por dificultad.
 pub struct Props {
@@ -19,13 +25,13 @@ pub struct Props {
     pub shotbot_delay: f32,
     pub shotbot_first: (f32, f32),
     pub shotbot_wave: (f32, f32),
+    pub shotbot_speed: f32,
+    /// `shotbotSpawnDelayMinus`: igual que `Hose::minus`, para la siguiente tanda.
+    pub shotbot_minus: f32,
     pub cannon_delay: f32,
-    pub cannon_speed: f32,
-    /// `spreadVariableGroups`: (cantidad, angulo minimo, angulo maximo).
-    pub spreads: [(u8, f32, f32); 6],
-    /// `shootString`: indices (1..=6) sobre `spreads`.
-    pub strings: [[u8; 3]; 6],
-    pub n_strings: u8,
+    pub spreads: &'static [Spread],
+    /// `shootString`: indices (1..) sobre `spreads`. El ultimo de cada grupo casi nunca sale (`Length - 1`).
+    pub strings: &'static [&'static [u8]],
     pub cannon_group_delay: (f32, f32),
     pub chest_hp: f32,
     pub orb_speed: f32,
@@ -86,29 +92,41 @@ const fn gem(spin: f32, max: f32, min: f32, accel: f32, delay: f32, life: f32, p
     Gem { spin, speed: (min, max), accel, delay, life, points }
 }
 
+static SPREADS_EASY: [Spread; 4] =
+    [(4, 120.0, 240.0, 300.0), (5, 134.0, 226.0, 300.0), (4, 125.0, 245.0, 300.0), (5, 139.0, 259.0, 300.0)];
+static SPREADS: [Spread; 6] = [
+    (6, 120.0, 240.0, 300.0),
+    (5, 134.0, 226.0, 300.0),
+    (7, 120.0, 240.0, 300.0),
+    (6, 125.0, 245.0, 300.0),
+    (5, 139.0, 259.0, 300.0),
+    (7, 125.0, 245.0, 300.0),
+];
+static SPREADS_HARD: [Spread; 6] = [
+    (6, 120.0, 240.0, 360.0),
+    (5, 134.0, 226.0, 360.0),
+    (7, 120.0, 240.0, 370.0),
+    (6, 125.0, 245.0, 370.0),
+    (5, 139.0, 259.0, 380.0),
+    (7, 125.0, 245.0, 380.0),
+];
+
 pub static PROPS: [Props; 3] = [
     // Simple
     Props {
         total: 500.0,
-        hose: Hose { hp: 250.0, warning: 2.0, beam: 2.0, delay: (4.0, 7.0) },
+        hose: Hose { hp: 250.0, warning: 2.0, beam: 2.0, delay: (4.0, 7.0), minus: 1.0 },
         hatch_hp: 250.0,
         shotbot_hp: 16.0,
         shotbot_count: 2,
         shotbot_delay: 1.5,
         shotbot_first: (1.0, 2.0),
         shotbot_wave: (2.5, 5.0),
+        shotbot_speed: 380.0,
+        shotbot_minus: 0.3,
         cannon_delay: 2.5,
-        cannon_speed: 300.0,
-        spreads: [
-            (4, 120.0, 240.0),
-            (5, 134.0, 226.0),
-            (4, 125.0, 245.0),
-            (5, 139.0, 259.0),
-            (4, 120.0, 240.0),
-            (5, 134.0, 226.0),
-        ],
-        strings: [[1, 2, 1], [4, 3, 4], [1, 2, 1], [4, 3, 4], [1, 2, 1], [4, 3, 4]],
-        n_strings: 2,
+        spreads: &SPREADS_EASY,
+        strings: &[&[1, 2, 1, 2], &[4, 3, 4, 3]],
         cannon_group_delay: (3.0, 5.5),
         chest_hp: 250.0,
         orb_speed: 100.0,
@@ -149,25 +167,18 @@ pub static PROPS: [Props; 3] = [
     // Regular
     Props {
         total: 1400.0,
-        hose: Hose { hp: 150.0, warning: 1.5, beam: 2.0, delay: (0.01, 0.011) },
+        hose: Hose { hp: 150.0, warning: 1.5, beam: 2.0, delay: (0.01, 0.011), minus: 1.0 },
         hatch_hp: 150.0,
         shotbot_hp: 16.0,
         shotbot_count: 4,
         shotbot_delay: 1.0,
         shotbot_first: (1.0, 2.5),
         shotbot_wave: (3.0, 5.5),
+        shotbot_speed: 380.0,
+        shotbot_minus: 0.4,
         cannon_delay: 2.2,
-        cannon_speed: 300.0,
-        spreads: [
-            (6, 120.0, 240.0),
-            (5, 134.0, 226.0),
-            (7, 120.0, 240.0),
-            (6, 125.0, 245.0),
-            (5, 139.0, 259.0),
-            (7, 125.0, 245.0),
-        ],
-        strings: [[1, 2, 1], [4, 5, 4], [1, 2, 3], [2, 1, 2], [5, 4, 5], [4, 5, 6]],
-        n_strings: 6,
+        spreads: &SPREADS,
+        strings: &[&[1, 2, 1], &[4, 5, 4], &[1, 2, 3], &[2, 1, 2], &[5, 4, 5], &[4, 5, 6]],
         cannon_group_delay: (3.0, 5.5),
         chest_hp: 150.0,
         orb_speed: 125.0,
@@ -208,25 +219,18 @@ pub static PROPS: [Props; 3] = [
     // Expert
     Props {
         total: 1800.0,
-        hose: Hose { hp: 180.0, warning: 1.5, beam: 1.0, delay: (2.0, 5.0) },
+        hose: Hose { hp: 180.0, warning: 1.5, beam: 1.0, delay: (2.0, 5.0), minus: 0.8 },
         hatch_hp: 180.0,
         shotbot_hp: 16.0,
         shotbot_count: 4,
         shotbot_delay: 1.0,
         shotbot_first: (1.0, 2.0),
         shotbot_wave: (3.0, 5.5),
+        shotbot_speed: 430.0,
+        shotbot_minus: 0.5,
         cannon_delay: 1.8,
-        cannon_speed: 360.0,
-        spreads: [
-            (6, 120.0, 240.0),
-            (5, 134.0, 226.0),
-            (7, 120.0, 240.0),
-            (6, 125.0, 245.0),
-            (5, 139.0, 259.0),
-            (7, 125.0, 245.0),
-        ],
-        strings: [[4, 5, 6], [5, 4, 5], [2, 1, 2], [1, 2, 3], [4, 5, 4], [4, 5, 6]],
-        n_strings: 6,
+        spreads: &SPREADS_HARD,
+        strings: &[&[4, 5, 6], &[5, 4, 5], &[2, 1, 2], &[1, 2, 3], &[4, 5, 4], &[4, 5, 6]],
         cannon_group_delay: (2.5, 4.5),
         chest_hp: 180.0,
         orb_speed: 150.0,

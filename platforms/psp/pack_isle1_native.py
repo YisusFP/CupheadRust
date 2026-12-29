@@ -20,6 +20,7 @@ import struct
 import sys
 import numpy as np
 from PIL import Image
+import pack_slime_fx
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -128,6 +129,8 @@ def up_to_date(name: str, out: Path) -> bool:
         return False
     sources = list(SOURCE.glob(f"{name}_atlas_*.png")) + list(SOURCE.glob(f"{name}_atlas_*.qoi"))
     sources += [ROOT / "shared" / f"{name}_atlas.h", Path(__file__)]
+    if name == "slime":
+        sources.append(HERE / "pack_slime_fx.py")
     if name == "blimp":
         sources.append(HERE / "mug_tiles.inc")
     return min(p.stat().st_mtime for p in outputs) > max(p.stat().st_mtime for p in sources)
@@ -146,6 +149,8 @@ def build_group(name: str, out: Path) -> int:
     out.mkdir(parents=True, exist_ok=True)
     frames, anims, raw_groups = parse_atlas(name)
     skip_lo, skip_hi = SKIP_RANGES.get(name, (-1, -1))
+    text = (ROOT / "shared" / f"{name}_atlas.h").read_text(encoding="utf-8")
+    fx_from = pack_slime_fx.read(text)[0] if name == "slime" else len(frames)  # De ahi en adelante, pack_slime_fx.py
     anim_groups = custom_anim_groups(name, len(anims), raw_groups)
     multi_group = len(set(anim_groups)) > 1
 
@@ -153,7 +158,7 @@ def build_group(name: str, out: Path) -> int:
     grouped_keys: dict[int, list[tuple[int, int, int, int, int]]] = {}
     seen: set[tuple[int, int, int, int, int]] = set()
     def visit(idx: int, grp: int) -> None:
-        if skip_lo <= idx < skip_hi:
+        if skip_lo <= idx < skip_hi or idx >= fx_from:
             return
         p, x, y, w, h, _, _ = frames[idx]
         if w <= 0 or h <= 0:
@@ -281,6 +286,14 @@ def build_group(name: str, out: Path) -> int:
             arr = np.pad(arr, ((pt, pb), (pl, pr), (0, 0)), mode="edge")
         pages[si].paste(Image.fromarray(arr), (u - pl, v - pt))
 
+    fx_first, fx_fall = len(pages), 0
+    if fx_from < len(frames):
+        assert not pages14
+        fx_pages, fx_placed, fx_fall = pack_slime_fx.pack(text, frames, get_src, len(pages))
+        pages += fx_pages
+        pages38 = pages
+        placed.update(fx_placed)
+
     for i, im in enumerate(pages):
         logical = LOGICAL_SHEET if i < len(pages38) else 2048
         encode_gu(im, out / f"{name}_nat_atlas_{i}.gu", logical)
@@ -336,6 +349,13 @@ def build_group(name: str, out: Path) -> int:
         extra_hdr = (
             f"constexpr unsigned BLIMP_MUG_NAT_COUNT = {len(mug_rows)}u;\n"
             f"constexpr unsigned BLIMP_MUG_NAT_BYTES = {len(mug_blob)}u;\n"
+        )
+
+    if fx_from < len(frames):
+        extra_hdr = (
+            "// Efectos de la lapida (pack_slime_fx.py): primero las hojas de la caida, en el orden en que se ven.\n"
+            f"constexpr int {up}_NAT_FX_FIRST = {fx_first};\n"
+            f"constexpr int {up}_NAT_FX_FALL = {fx_fall};\n"
         )
 
     hdr = (

@@ -7,7 +7,7 @@
 namespace pirate_cast
 {
 // `core/src/levels/pirate`: estados que se dibujan distinto.
-enum PirateClip { P_IDLE, P_LAUGH, P_GUN_START, P_GUN, P_SHOOT, P_GUN_END, P_WHISTLE };
+enum PirateClip { P_IDLE, P_LAUGH, P_GUN_START, P_GUN, P_SHOOT, P_GUN_END, P_WHISTLE, P_BLINK, P_PATCH, P_BOTH };
 enum Boat { B_NONE, B_PAUSE, B_WINCE, B_LAUNCH, B_SPIT, B_POST_SPIT, B_CHARGE, B_BEAM, B_REST };
 enum BarrelStage { BAR_MOVE, BAR_FALL, BAR_HOLD, BAR_UP, BAR_SAFE };
 enum Shark { SH_NONE, SH_FIN, SH_ATTACK, SH_EXIT };
@@ -23,25 +23,6 @@ inline uint32_t dice(uint32_t a, uint32_t b)
 {
     const uint32_t h = a * 0x9e3779b9u ^ b * 0x85ebca6bu;
     return h ^ h >> 15;
-}
-
-// `PirateLevelPirate.OnIdleEnd`: unas vueltas quieto (de 3 a 5 entre parpadeos) y luego cierra el ojo, levanta el parche
-// (25%) o las dos cosas (15%). `t` pasa a contar desde el principio de la vuelta.
-inline int idle_clip(float &t, uint32_t seed)
-{
-    using namespace pirate_art;
-    constexpr float LEN = 17.f / 24.f;
-    int left = 1 + dice(seed, 0) % 4;
-    for (uint32_t loop = 1;; ++loop, t -= LEN)
-    {
-        const bool blink = left == 0;
-        if (t < LEN)
-        {
-            const uint32_t chance = dice(seed, loop) % 100;
-            return !blink ? Idle : chance <= 15 ? IdleBP : chance <= 40 ? IdleP : IdleB;
-        }
-        left = blink ? 3 + int(dice(seed, loop + 97) % 3) : left - 1;
-    }
 }
 
 // `PirateLevelBoat.IdleManager`: el barco parpadea tras 21 vueltas de 0.25 s la primera vez y de 21 a 61 las demas.
@@ -99,16 +80,13 @@ struct Cast
             draw(Knockout, 506.9f, 167.9f + v.bob, s.win_timer);
             return;
         }
-        float t = secs(float(v.pirate_clip_t));
+        const float t = secs(float(v.pirate_clip_t));
         switch (v.pirate_clip)
         {
-        case P_IDLE: {
-            // el cuadro en que empezo a estar quieto: igual mientras dure
-            const uint32_t since = uint32_t(int(s.world_time * 60.f + .5f) - int(v.pirate_clip_t));
-            const int clip = idle_clip(t, since);
-            draw(clip, x, y, t, lit);
-            break;
-        }
+        case P_IDLE: draw(Idle, x, y, t, lit); break;
+        case P_BLINK: draw(IdleB, x, y, t, lit); break;
+        case P_PATCH: draw(IdleP, x, y, t, lit); break;
+        case P_BOTH: draw(IdleBP, x, y, t, lit); break;
         case P_LAUGH: draw(Laugh, x, y, t, lit); break;
         case P_GUN_START: draw(GunStart, x, y, t, lit); break;
         case P_GUN: draw(Gun, x, y, t, lit); break;
@@ -216,12 +194,18 @@ struct Cast
         {
         case BAR_FALL: draw(BarrelFall, x, y, t); break;
         case BAR_HOLD: draw(t < turn ? BarrelSmash : BarrelDown, x, y, t < turn ? t : t - turn); break;
-        case BAR_UP: draw(t < turn ? BarrelUp : BarrelRise, x, y, t < turn ? t : t - turn); break;
-        case BAR_SAFE: draw(BarrelSafe, x, y, t); break;
-        default:
-            // al volver de "a salvo" se da la vuelta
-            if (t < 5.f / 24.f && clock > 1.f) draw(BarrelReady, x, y, t);
-            else loop(Barrel, x, y);
+        case BAR_UP:
+            // `Smash_Reverse` (el mismo golpe al reves), `Up` y `Up_Loop`
+            if (t < turn) draw(BarrelSmash, x, y, turn - t - 1.f / 60.f);
+            else if (t < 2 * turn) draw(BarrelUp, x, y, t - turn);
+            else draw(BarrelRise, x, y, t - 2 * turn);
+            break;
+        case BAR_SAFE:
+            // `Safe_Trans` avisa que ya no va a caer; al volver a estar listo cambia de golpe
+            if (t < 5.f / 24.f) draw(BarrelReady, x, y, t);
+            else draw(BarrelSafe, x, y, t - 5.f / 24.f);
+            break;
+        default: draw(Barrel, x, y, t);
         }
     }
 

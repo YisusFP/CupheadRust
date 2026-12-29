@@ -110,3 +110,128 @@ fn the_camera_shakes_with_the_heavy_hits() {
     }
     assert!(s.shake_amount == 2.0 && s.shake_timer < 0.05, "{} {}", s.shake_amount, s.shake_timer);
 }
+
+/// Desde el principio, con las tarjetas: el barco se mece, el capitan se rie y la pelea empieza en `WALLOP!`.
+#[test]
+fn the_ship_is_alive_during_the_cards_and_the_fight_starts_at_wallop() {
+    let mut s = test_state(1);
+    crate::game_init_pirate(&mut *s, 1);
+    crate::game_set_difficulty(&mut *s, DIFF_NORMAL);
+    let (mut bobs, mut laughs, mut started) = (std::vec::Vec::new(), 0, 0);
+    let mut shot = 0;
+    for f in 1..900u32 {
+        play(&mut s);
+        let v = view(&s);
+        if s.intro_state == INTRO_STATE_BATTLE {
+            assert_eq!((v.barrel_x, v.barrel_stage), (153.0, 0), "el barril espera");
+            bobs.push(v.bob);
+            laughs = if v.pirate_clip == u32::from(gunner::P_LAUGH) { laughs + 1 } else { 0 };
+            started = f;
+        }
+        if v.bullets.iter().any(|b| b.kind != 0) {
+            shot = f;
+            break;
+        }
+    }
+    assert!(bobs.iter().any(|&b| b > 45.0) && bobs.windows(2).all(|w| (w[0] - w[1]).abs() < 1.0), "{bobs:?}");
+    // A: la risa va por el cuadro 83 en `Level.Started` y el primer disparo sale en f297
+    near_u(laughs, 83, 2, "risa");
+    near_u(shot - started, 297, 3, "primer disparo");
+}
+
+fn near_u(got: u32, want: u32, tol: u32, what: &str) {
+    assert!(got.abs_diff(want) <= tol, "{what}: {got} != {want}");
+}
+
+/// `Idle -> Gun_Start` espera a que acabe la vuelta: el disparo sale a su hora y la pistola aparece poco antes.
+#[test]
+fn the_gun_comes_out_when_the_idle_turn_ends() {
+    let mut s = start(DIFF_NORMAL, 1);
+    let first = |s: &mut GameState, clip: u8| {
+        (0..400).position(|_| {
+            idle(s, 1);
+            game_ref(s).gunner.clip == clip
+        })
+    };
+    let draw = first(&mut s, gunner::P_GUN_START).unwrap() as u32;
+    near_u(draw, 196, 3, "gun_start (A f196, B f197)");
+    let shoot = first(&mut s, gunner::P_SHOOT).unwrap() as u32 + draw + 1;
+    near_u(shoot, 281, 2, "gun_shoot (A f281)");
+}
+
+/// `hit_cr` y `fade_cr`: dos gotas suman aunque la primera aun no se vea entera, y al salir se aclara enseguida.
+#[test]
+fn ink_adds_up_and_clears_like_the_overlay() {
+    let props = &PROPS[1].squid;
+    let mut s = start(DIFF_NORMAL, 4);
+    let g = game(&mut s);
+    g.ink.hit(props);
+    g.ink.hit(props);
+    let mut dark = std::vec::Vec::new();
+    for _ in 0..600 {
+        g.step_squid(&mut 1, (0.0, 0.0, 1.0, 1.0), DT);
+        dark.push(g.ink.dark);
+    }
+    let held = 24 + 198;
+    assert!((dark[24] - 0.8).abs() < 1e-3 && dark[12] > 0.7 && (dark[held] - 0.8).abs() < 0.01);
+    assert!(dark[held + 60] < 0.01, "un segundo despues: {}", dark[held + 60]);
+    assert_eq!(*dark.last().unwrap(), 0.0);
+}
+
+/// `CollisionDeath.OnlyBounds`: la bala que falla revienta en la cubierta (A f2829 y f7366).
+#[test]
+fn a_gun_bullet_bursts_on_the_deck() {
+    let mut s = start(DIFF_NORMAL, 4);
+    let g = game(&mut s);
+    g.gunner.bullets.add(Proj { kind: 2, x: -300.0, y: -215.0, vy: -300.0, r: 15.0, ttl: 8.0, ..Proj::default() });
+    let burst = (0..10).any(|_| {
+        g.step_gunner((-600.0, 0.0), DT);
+        g.fx.active().iter().any(|f| f.kind == fx::FX_PINK_DIE)
+    });
+    assert!(burst && g.gunner.bullets.active().iter().all(|b| b.kind == 0));
+}
+
+/// A f9326-f9487: la campanilla no se puede danar mientras el barco se transforma.
+#[test]
+fn the_uvula_opens_when_the_transformation_ends() {
+    let props = PROPS[1].boat.as_ref().unwrap();
+    let mut b = BoatState::default();
+    b.stage = boat::BOAT_PAUSE;
+    let mut started = 0;
+    let open = (1..600).find(|&f| {
+        b.step(props);
+        started = if b.fly_t == 1 { f } else { started };
+        b.uvula().is_some()
+    });
+    assert_eq!(open.unwrap() - started, 161);
+}
+
+/// En el estado `Boat` el capitan ya no pierde vida, pero `HitFlash` sigue avisando que la bala llego.
+#[test]
+fn the_pirate_still_flashes_when_he_stops_losing_health() {
+    let mut s = start(DIFF_NORMAL, 4);
+    apply_damage(&mut s, 1000.0);
+    s.enemy.hit_flash = 0.0;
+    let hp = s.enemy.hp;
+    apply_damage(&mut s, 4.0);
+    assert!(s.enemy.hp == hp && s.enemy.hit_flash > 0.0);
+}
+
+/// B: K.O. en f5242 y la burbuja sigue girando hasta f5389, donde revienta.
+#[test]
+fn shots_keep_flying_after_the_knockout_until_the_level_ends() {
+    let mut s = start(DIFF_NORMAL, 4);
+    let g = game(&mut s);
+    (g.boat.stage, g.boat.fly_t, g.life.hp) = (boat::BOAT_SPIT, 300, 1.0);
+    g.boat.shots.add(boat::Orbiter { age: 30 });
+    float_at(&mut s, -600.0, 300.0);
+    apply_damage(&mut s, 5.0);
+    assert!(s.level_won && view(&s).shots[0].kind != 0);
+    let paused = (WIN_KO_LEN * 60.0) as u32;
+    let gone = (1..400).find(|_| {
+        play(&mut s);
+        view(&s).shots[0].kind == 0
+    });
+    near_u(gone.unwrap(), paused + 147, 3, "OnLevelEnd");
+    assert!(view(&s).fx.iter().any(|f| f.kind == u32::from(fx::FX_BUBBLE_DIE)));
+}

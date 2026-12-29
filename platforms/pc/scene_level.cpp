@@ -1,5 +1,6 @@
 // Niveles en el bucle principal: reintento, ticks del core, salidas especiales y dibujo.
 #include "app.h"
+#include "parry_chain.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -217,26 +218,12 @@ void step_simulation(App &app)
             game_update(&app.state, &app.step_input, (float)app.FIXED_DT);
             if (app.level_from_map && app.active_save >= 0 && app.active_save < 3 && app.state.hp > 0 && !app.state.level_won)
             {
-                static uint8_t s_parry_level = 0xFF, s_prev_parries = 0, s_parry_streak = 0;
-                if (app.state.level_id != s_parry_level || app.state.fight_time < 0.05f || app.state.parries_count < s_prev_parries)
+                SlotProgress &sp = app.profile_progress.slots[app.active_save];
+                if (parry_chain_step(app.state) && !(sp.npc_flags & NPC_FLAG_W2_PARRY4))
                 {
-                    s_parry_level = app.state.level_id;
-                    s_prev_parries = app.state.parries_count;
-                    s_parry_streak = 0;
+                    sp.npc_flags |= NPC_FLAG_W2_PARRY4;
+                    autosave_progress(app);
                 }
-                if (app.state.parries_count > s_prev_parries)
-                {
-                    s_parry_streak = static_cast<uint8_t>(s_parry_streak + (app.state.parries_count - s_prev_parries));
-                    s_prev_parries = app.state.parries_count;
-                    SlotProgress &sp = app.profile_progress.slots[app.active_save];
-                    if (s_parry_streak >= 4 && !(sp.npc_flags & NPC_FLAG_W2_PARRY4))
-                    {
-                        sp.npc_flags |= NPC_FLAG_W2_PARRY4;
-                        autosave_progress(app);
-                    }
-                }
-                else if (app.state.grounded)
-                    s_parry_streak = 0;
             }
             dispatch_tick_audio(app.audio, app.bank, app.state, app.prev_shoot, app.prev_cry, app.ko, app.intro, (float)app.FIXED_DT);
         }

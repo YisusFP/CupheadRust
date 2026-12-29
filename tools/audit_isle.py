@@ -27,7 +27,7 @@ def slime_atlas():
     # El mismo ID puede contener familias distintas. SLIME_IDLE, por ejemplo,
     # usa sprites slime_intro. Leer las tablas que usa draw_slime_anim.
     text = (ROOT / "shared/slime_atlas.h").read_text(encoding="utf-8")
-    defs, sprites = text.split("static const SpriteFrame SLIME_FRAMES[")
+    defs, sprites = re.split(r"\w+(?: const)? SpriteFrame SLIME_FRAMES\[", text)
     clips = re.findall(r"\{\s*(\d+),\s*(\d+),\s*([\d.]+)f,\s*(true|false)\s*\}", defs)
     names = re.findall(r"\},?\s*// (\w+)", sprites.split("};", 1)[0])
     if not clips or any(int(i)+int(n)>len(names) for i,n,_,_ in clips):

@@ -68,28 +68,47 @@ impl Squid {
     }
 }
 
+const INK_NONE: u8 = 0;
+const INK_RISE: u8 = 1;
+const INK_HOLD: u8 = 2;
+const INK_FADE: u8 = 3;
+
+/// `PirateLevelSquidInkOverlay`: `alpha`, `targetAlpha` y en que parte de `hit_cr` / `fade_cr` va.
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 pub(super) struct Ink {
     pub dark: f32,
     target: f32,
-    hold: u16,
+    stage: u8,
+    t: u16,
 }
 
 impl Ink {
     pub fn hit(&mut self, props: &super::defs::Squid) {
-        self.target = (self.dark + props.ink_add).min(1.0);
-        self.hold = frames(props.ink_hold);
+        // cada gota suma sobre lo pedido, no sobre lo que ya se ve
+        self.target = (self.target + props.ink_add).min(1.0);
+        (self.stage, self.t) = (INK_RISE, 0);
     }
 
+    /// Los dos `Lerp` parten de la opacidad del cuadro anterior: cubre en medio tiempo y la salida de 5 s ya no se ve
+    /// al primer segundo.
     fn step(&mut self, props: &super::defs::Squid) {
-        if self.dark < self.target {
-            self.dark = (self.dark + props.ink_add / frames(props.ink_add_time) as f32).min(self.target);
-        } else if self.hold > 0 {
-            self.hold -= 1;
-        } else {
-            self.target = 0.0;
-            self.dark = (self.dark - 1.0 / frames(props.ink_fade) as f32).max(0.0);
+        let (len, next) = match self.stage {
+            INK_RISE => (frames(props.ink_add_time), INK_HOLD),
+            INK_HOLD => (frames(props.ink_hold), INK_FADE),
+            INK_FADE => (frames(props.ink_fade), INK_NONE),
+            _ => return,
+        };
+        self.t += 1;
+        let u = (self.t as f32 / len as f32).min(1.0);
+        if self.stage == INK_RISE {
+            self.dark += (self.target - self.dark) * u;
+        } else if self.stage == INK_FADE {
+            self.dark -= self.dark * u;
+            self.target = self.dark;
+        }
+        if self.t >= len {
+            (self.stage, self.t) = (next, 0);
         }
     }
 }

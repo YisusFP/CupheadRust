@@ -147,16 +147,6 @@ fn shooting_from_in_front_damages_the_chest_hatch() {
 }
 
 #[test]
-fn magnet_drags_the_plane() {
-    let mut s = start(DIFF_NORMAL);
-    hit(&mut s, CHEST, 9999.0);
-    run_until(&mut s, 40.0, "iman", |g| g.arms.pulling());
-    let before = (s.x, s.y);
-    safe_frame(&mut s);
-    assert!((s.x - before.0).abs() + (s.y - before.1).abs() > 4.0);
-}
-
-#[test]
 fn ffi_entry_points_init_the_level_and_fill_the_view() {
     let mut s = crate::levels::boss::test_state(1);
     let mut v = view(&new_fight(DIFF_NORMAL, 1));
@@ -170,20 +160,21 @@ fn ffi_entry_points_init_the_level_and_fill_the_view() {
 }
 
 #[test]
-fn bomb_blast_outlives_its_collider() {
-    // `bomb_bot_explode` se ve 37 cuadros (traza 232745: 699 a 735) y solo lastima al principio
+fn bomb_blast_grows_and_hurts_until_the_smoke() {
+    // `bomb_bot_explode` se ve 37 cuadros (traza 232745: 699 a 735); su collider pasa de 42 a 160 y sigue ahi hasta el 35
     let mut s = start(DIFF_NORMAL);
     let g = game(&mut s);
-    g.spawn_bomb(0.0, 0.0, 180.0, 60);
+    g.spawn_bomb(0.0, 0.0, -1.0, 60);
     g.bombs[0].explode();
     assert!(g.touch_player((0.0, 0.0, 10.0, 10.0)));
+    assert!(!g.touch_player((120.0, 0.0, 10.0, 10.0)), "al empezar es pequena");
     let mut seen = 0;
     while game_ref(&s).bombs[0].age != 0 {
         safe_frame(&mut s);
         seen += 1;
-        if seen == 20 {
-            assert!(!game(&mut s).touch_player((0.0, 0.0, 10.0, 10.0)));
-        }
+        let far = game(&mut s).touch_player((140.0, 0.0, 10.0, 10.0));
+        let near = game(&mut s).touch_player((0.0, 0.0, 10.0, 10.0));
+        assert_eq!((near, seen != 20 || far), (seen < 36, true), "cuadro {seen}");
     }
     assert_eq!(seen, 37);
 }

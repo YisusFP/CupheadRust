@@ -108,6 +108,9 @@ def main():
     q2 = clean_line(extract_raw(loc, "Quadratus_W2_S1_NotSquare_Line2_B"), keep_deaths=True)
     out.append(f"static const char *const QUADRATUS_W2_LINE1 = {json.dumps(q1, ensure_ascii=False)};")
     out.append(f"static const char *const QUADRATUS_W2_LINE2_FMT = {json.dumps(q2, ensure_ascii=False)};")
+    # La pista con 49, 64, 81... muertes. {BR} es un salto de linea.
+    hint = "\n".join(clean_line(part) for part in extract_raw(loc, "Quadratus_W2_S4_DjimmiHint").split("{BR}"))
+    out.append(f"static const char *const QUADRATUS_W2_HINT = {json.dumps(hint, ensure_ascii=False)};")
     out.append("")
 
     dst = ROOT / "shared" / "isle23_npc_dialogue.h"

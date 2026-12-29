@@ -10,7 +10,7 @@ fn freeze(s: &mut GameState) {
     (g.seq.wait, g.queen.want) = (1e9, 0);
 }
 
-fn idle_queen(seed: u32) -> Box<GameState> {
+pub(super) fn idle_queen(seed: u32) -> Box<GameState> {
     let mut s = new_fight(DIFF_NORMAL, seed);
     freeze(&mut s);
     run_until(&mut s, 5.0, "reposo", |s| game_ref(s).queen.act == queen::IDLE);
@@ -21,7 +21,7 @@ fn shot(s: &GameState, k: Kind) -> Proj {
     *game_ref(s).shots.active().iter().find(|p| p.kind != 0 && p.tag == k as u8).expect("sin proyectil")
 }
 
-fn near(a: f32, b: f32, tol: f32, what: &str) {
+pub(super) fn near(a: f32, b: f32, tol: f32, what: &str) {
     assert!((a - b).abs() <= tol, "{what}: {a} != {b} (±{tol})");
 }
 
@@ -57,7 +57,8 @@ fn turtle_wakes_and_fires() {
     *game(&mut s) = g;
     let n = run_until(&mut s, 3.0, "collider", |s| game_ref(s).turtle.st == critters::ACT);
     near(n as f32, 89.0, 2.0, "despertar");
-    near(game_ref(&s).turtle.y, -270.0, 0.5, "y");
+    // f359..459: se mece entre -271.85 y -261.85
+    near(game_ref(&s).turtle.y, -266.85, 5.1, "y");
     run_until(&mut s, 8.0, "bala", |s| shots(s, Kind::Cannon) > 0);
     let (t, ball) = (game_ref(&s).turtle, shot(&s, Kind::Cannon));
     near(ball.x - t.x, 43.0, 0.1, "raiz x");
@@ -73,7 +74,7 @@ fn seahorse_box() {
     let n = run_until(&mut s, 6.0, "collider", |s| game_ref(s).seahorse_ready());
     near(n as f32, 226.0, 3.0, "despertar");
     let sea = game_ref(&s).sea;
-    near(sea.y + hits::SEA_BOX.1, -242.0, 5.2, "centro y");
+    near(sea.y + hits::SEA_BOX.1, -241.93, 5.1, "centro y");
     near(2.0 * hits::SEA_BOX.2, 61.72, 0.1, "ancho");
     near(2.0 * hits::SEA_BOX.3, 194.59, 0.1, "alto");
 }
