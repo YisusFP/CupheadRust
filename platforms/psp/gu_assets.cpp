@@ -941,10 +941,11 @@ bool wait_for_resume(volatile bool& running){
     const unsigned began=perf::now();
     for(int n=0;n<25 && running && !resumeComplete.load();++n)sceKernelDelayThread(10000);
     // Probe a real asset before reopening audio and filling the map cache.
+    static constexpr const char* wakeProbe="assets/hud_atlas.gu";
     bool ready=false;
     int lastRc=-1;
     for(int n=0;n<80 && running;++n){
-        int probe=sceIoOpen("assets/world1_sprites/w1_water_atlas_0.gu",PSP_O_RDONLY,0);
+        int probe=sceIoOpen(wakeProbe,PSP_O_RDONLY,0);
         if(probe>=0){
             char tag[4];
             ready=sceIoRead(probe,tag,4)==4 && !memcmp(tag,"GU01",4);
@@ -956,7 +957,7 @@ bool wait_for_resume(volatile bool& running){
         }
         sceKernelDelayThread(50000);
     }
-    if(!ready)io_report("almacenamiento_reposo","assets/world1_sprites/w1_water_atlas_0.gu",lastRc);
+    if(!ready)io_report("almacenamiento_reposo",wakeProbe,lastRc);
     char msg[80];
     snprintf(msg,sizeof msg,"wake: complete=%d storage=%d wait_us=%u",int(resumeComplete.load()),int(ready),perf::now()-began);
     boot_log(msg);
