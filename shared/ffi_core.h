@@ -171,6 +171,7 @@ const uint8_t VFX_DEVIL_SPARKLE = 20;
 const uint8_t VFX_DEVIL_SPARKLE_PINK = 21;
 const uint8_t VFX_SLIME_DUST = 22; // variant: 0 y 1 del pequeno, 2 y 3 del grande
 const uint8_t VFX_BLIMP_PIECE = 23; // variant: 0 a 4 piezas del canonero B (a_blimp_enemy_piece_A a E), 5 a 10 del A
+const uint8_t VFX_SMOKE_DASH = 24; // variant: 0 = SMOKE_A (inicio), 1 = SMOKE_B (reaparicion)
 const float SLIME_BOSS_Y = -247.0f; // Raiz de Goopy en tierra (el piso de Cuphead esta 3 px mas abajo)
 
 const uint32_t DEVIL_SFX_INTRO_PUPILS = 1u << 0;

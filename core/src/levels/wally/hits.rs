@@ -1,6 +1,6 @@
 //! Balas del jugador contra el jefe y los pajaritos, y peligros contra la caja del avion.
 use super::fx::FxKind;
-use super::shots::{FEATHER_HALF, Kind, LASER_HALF, center, heading};
+use super::shots::{FEATHER_HALF, Kind, LASER_HALF, SON_LASER_HALF, center, heading};
 use super::*;
 use crate::plane::PARRY_RADIUS;
 
@@ -75,13 +75,19 @@ impl WallyState {
 
     /// Consume un objeto rosa al alcance del parry; devuelve donde estaba.
     pub(super) fn take_parry(&mut self) -> Option<(f32, f32)> {
-        let (x, y, ..) = self.rig.plane.hurtbox();
+        // Plane_Parry_Effect va centrado en el avion (motor.x, motor.y), como en Djimmi.
+        let (x, y) = (self.rig.plane.motor.x, self.rig.plane.motor.y);
         let near = |cx: f32, cy: f32, r: f32| {
             (cx - x) * (cx - x) + (cy - y) * (cy - y) <= (r + PARRY_RADIUS) * (r + PARRY_RADIUS)
         };
         for s in self.shots.active_mut().iter_mut().filter(|s| s.kind == 2) {
             let (sx, sy) = center(s);
-            if near(sx, sy, s.r) {
+            let hit = if Kind::from_tag(s.tag) == Kind::SonLaser {
+                obb_box(sx, sy, SON_LASER_HALF.0, SON_LASER_HALF.1, heading(s), x, y, PARRY_RADIUS * 0.85, PARRY_RADIUS * 0.85)
+            } else {
+                near(sx, sy, s.r)
+            };
+            if hit {
                 s.kind = 0;
                 return Some((sx, sy));
             }

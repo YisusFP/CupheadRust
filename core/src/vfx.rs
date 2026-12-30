@@ -142,6 +142,11 @@ pub fn update_vfx(state: &mut GameState, dt: f32) {
                     v.active = false;
                 }
             }
+            VFX_SMOKE_DASH => {
+                if v.anim_time >= 16.0 / 24.0 {
+                    v.active = false;
+                }
+            }
             VFX_RUN_DUST => {
                 if v.anim_time >= 10.0 / 12.6 {
                     v.active = false;

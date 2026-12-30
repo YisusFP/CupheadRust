@@ -295,10 +295,6 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
     // En Casual se sale desde la pausa.
     if(edge&PSP_CTRL_SELECT){i.remember();i.enter(Title,1);return FRONT_WAIT;}
 #endif
-#ifdef CUPHEAD_PSP_DEV
-    // Edicion de pruebas: Cuadrado salta a la isla siguiente (1, 2, 3, 1...) sin pasar por la casa del dado.
-    if(edge&PSP_CTRL_SQUARE){if(i.travel(profile_map_world(p)%3+1,true))i.enter(World);return FRONT_WAIT;}
-#endif
     if(edge&PSP_CTRL_TRIANGLE){
         preload(gear.atlas);
         equip_menu_open(equip,p.shot_a,slot_shot_b(p),p.equipped_super,p.equipped_charm,

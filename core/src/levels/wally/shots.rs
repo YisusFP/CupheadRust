@@ -55,9 +55,9 @@ impl Kind {
     }
 }
 
-/// Caja del `HandBullet` (laser de la casa) y de la pluma, giradas con su rumbo: semiejes y cuanto queda el
-/// centro a la derecha del rumbo.
+/// Caja del `HandBullet` (laser de la casa), del laser del hijo y de la pluma, giradas con su rumbo.
 pub const LASER_HALF: (f32, f32) = (50.0, 30.0);
+pub const SON_LASER_HALF: (f32, f32) = (65.0, 22.0);
 pub const FEATHER_HALF: (f32, f32) = (50.0, 8.0);
 const LASER_SIDE: f32 = 7.0;
 const FEATHER_SIDE: f32 = 5.0;
@@ -75,7 +75,7 @@ const NO_FLOOR: f32 = -1.0e6;
 
 impl WallyState {
     pub(super) fn spawn_shot(&mut self, k: Kind, x: f32, y: f32, vx: f32, vy: f32) {
-        let pink = matches!(k, Kind::SonLaser | Kind::PinkBoot);
+        let pink = matches!(k, Kind::SonLaser | Kind::PinkBoot | Kind::PinkPill);
         let kind = if pink { 2 } else { 1 };
         let pill = matches!(k, Kind::Pill | Kind::PinkPill);
         let bounces = if pill { 0 } else { self.next_look() };

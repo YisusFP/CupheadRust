@@ -41,7 +41,7 @@ pub fn target(g: &DjimmiState, id: u8) -> Option<Rect> {
         }
         _ => {
             let m = &g.mummies[(id - ID_MUMMY) as usize];
-            m.m.alive.then(|| hits::mummy_box(m))
+            (m.m.alive && m.m.x < g.coffin.x + 115.0).then(|| hits::mummy_box(m))
         }
     }
 }

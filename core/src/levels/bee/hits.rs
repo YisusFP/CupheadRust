@@ -39,7 +39,8 @@ impl BeeState {
         }
         let guard = self.guard.circle().map(|(x, y, r)| round(x, y, r));
         let body = match self.queen.act {
-            Act::Chain => self.chain_body().map(|y| rect((self.queen.x, y + 60.0, BODY_HW, BODY_HH))),
+            // El torso queda arriba en MID (300) mientras la cabeza baja en cadena: nunca poner hitbox en la cadena.
+            Act::Chain => self.chain_body().map(|y| rect((self.queen.x, y.max(chain::MID) + 60.0, BODY_HW, BODY_HH))),
             Act::Morph => Some(rect((self.queen.x, self.queen.y + 60.0, 80.0, 135.0))),
             _ => self.queen.spell_box().map(rect),
         };

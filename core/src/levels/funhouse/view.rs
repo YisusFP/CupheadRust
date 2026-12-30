@@ -129,7 +129,7 @@ fn enemy_boxes(g: &Funhouse, mut add: impl FnMut(f32, f32, f32, f32)) {
     for n in en.tubas.notes.iter().filter(|n| n.on) {
         rect(tuba::note_box(n));
     }
-    en.walls.list.iter().filter_map(wall::tongue).for_each(&mut rect);
+    en.walls.list.iter().enumerate().filter_map(|(k, w)| wall::tongue(w, k)).for_each(&mut rect);
 }
 
 /// Colliders cerca de la camara como `[tipo, x, y, hw, hh, angulo en radianes]` (F1): 5 suelo, 11 pared o techo,

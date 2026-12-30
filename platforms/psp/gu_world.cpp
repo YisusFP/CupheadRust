@@ -369,6 +369,10 @@ static void warm_opening(unsigned id){
     }
 #endif
     if(!plane_boss(id))mug_warm(id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL,id==LEVEL_DEVIL,id==LEVEL_FROGS);
+    if(!plane_boss(id) && id!=LEVEL_BLIMP && id!=LEVEL_SHMUP_TUTORIAL && g_equipped_charm==CHARM_SMOKE_DASH){
+        warm_page(load_sprite(&renderer,"assets/super_fx_atlas_4.gu"));
+        warm_page(load_sprite(&renderer,"assets/super_fx_atlas_5.gu"));
+    }
     if(id!=LEVEL_DICE_GATE && id!=LEVEL_SHMUP_TUTORIAL)warm_cards(run_and_gun(id));
     switch(id){
 #ifdef CUPHEAD_LIVE

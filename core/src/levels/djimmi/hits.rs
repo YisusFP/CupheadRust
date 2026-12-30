@@ -21,8 +21,26 @@ pub fn boss_box(g: &DjimmiState) -> Option<Rect> {
     match g.stage {
         Stage::Intro | Stage::Treasure | Stage::TreasureExit => Some(at(g.bx, g.by, BOX_CHEST)),
         Stage::Coffin if g.coffin.open => {
+            let intro_t = g.st - 1.0 - COFFIN_OPEN;
+            // Primeros 2 cuadros de Goop::In aun estan ocultos detras de la tapa del sarcofago.
+            if intro_t < 2.0 / 24.0 {
+                return None;
+            }
             let (x, y) = coffin::goop_at(&g.coffin);
-            Some(at(x, y, GOOP_BOX))
+            if intro_t < GOOP_INTRO {
+                // Embestida al salir del sarcofago (cuadros 2..20): sigue la cabeza visible hacia la izquierda.
+                let k = ((intro_t - 2.0 / 24.0) / (GOOP_INTRO - 2.0 / 24.0)).clamp(0.0, 1.0);
+                let lunge = crate::math::sinf(k * core::f32::consts::PI);
+                Some(at(x, y, (145.0 - 155.0 * lunge, 36.9, 145.0, 110.0)))
+            } else {
+                let atk_lunge = if g.coffin.attack_t >= 0.25 && g.coffin.attack_t <= 0.85 {
+                    let k = (g.coffin.attack_t - 0.25) / 0.60;
+                    crate::math::sinf(k * core::f32::consts::PI) * 95.0
+                } else {
+                    0.0
+                };
+                Some(at(x, y, (155.0 - atk_lunge, 36.9, 155.0, 105.0)))
+            }
         }
         Stage::Morph if !g.skipped => Some(at(g.bx, g.by, morph_box(g.st))),
         Stage::Marionette => Some(at(g.bx, g.by, BOX_MARIONETTE)),
@@ -135,10 +153,12 @@ pub fn hits_player(g: &DjimmiState, b: Rect) -> bool {
         || g.sphinxes.active().iter().any(|s| s.on && overlaps((s.x, s.y + 8.4, SPHINX_HALF.0, SPHINX_HALF.1), b))
         || g.halves.active().iter().any(|h| h.on && overlaps((h.x, h.y + 7.0, HALF_HALF.0, HALF_HALF.1), b))
         || g.columns.active().iter().any(|c| column_touches(c, b))
-        || g.mummies.active().iter().any(|m| m.m.alive && overlaps(mummy_box(m), b))
+        || g.mummies.active().iter().any(|m| m.m.alive && m.m.x < g.coffin.x + 115.0 && overlaps(mummy_box(m), b))
         || (g.hat.on && !g.hat.leaving && circle(g.hat.x, g.hat.y, HAT_R, b))
         || (g.tiny.on && g.tiny.stage < 4 && overlaps(at(g.tiny.x, g.tiny.y, TINY_BOX), b))
-        || g.rings.active().iter().any(|r| r.on && r.drop && rotated(r.dx, r.dy, RING_HALF.0, RING_HALF.1, r.angle, b))
+        || g.rings.active().iter().any(|r| {
+            r.on && r.x > -720.0 && r.y.abs() < 440.0 && rotated(r.x, r.y, RING_HALF.0, RING_HALF.1, r.angle, b)
+        })
         || pyramid_touches(g, b)
 }
 

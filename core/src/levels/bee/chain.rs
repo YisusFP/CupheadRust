@@ -22,7 +22,7 @@ const RETURN_AFTER: u16 = 29;
 const BODY_OUT_AFTER: u16 = 80;
 const GONE_AFTER: u16 = BODY_OUT_AFTER + 37;
 const HIGH: f32 = 550.0;
-const MID: f32 = 300.0;
+pub(super) const MID: f32 = 300.0;
 const LOW: f32 = -100.0;
 
 fn frac(t: u16, from: u16) -> f32 {

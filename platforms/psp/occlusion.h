@@ -132,11 +132,15 @@ static bool solve_turned(Item& it,uint32_t* covered,int c0,int c1,int r0,int r1,
     const bool solid=(points[it.extra].color>>24)>=252 && it.mode<SDL_BLENDMODE_ADD;
     constexpr float half=cell*.5f,one=65536.f;
     const float es=half*(fabsf(turn.sx)+fabsf(turn.sy)),et=half*(fabsf(turn.tx)+fabsf(turn.ty));
-    const int eu=int((fabsf(turn.du)*es+.6f)*one)+64,ev=int((fabsf(turn.dv)*et+.6f)*one)+64;
     const float ds=turn.sx*cell,dt=turn.tx*cell;
     const bool flatS=fabsf(ds)<1e-5f,flatT=fabsf(dt)<1e-5f;
     const float is=flatS?0.f:1.f/ds,itt=flatT?0.f:1.f/dt;
-    const int stepU=int(ds*turn.du*one),stepV=int(dt*turn.dv*one);
+    // Evitar overflow en trunc.w.s (FPU Exception IUV en MIPS) si un sprite girado queda casi plano.
+    if(cover && !(fabsf(turn.du)*es<=256.f && fabsf(turn.dv)*et<=256.f &&
+                  fabsf(ds*turn.du)<=512.f && fabsf(dt*turn.dv)<=512.f))
+        cover=nullptr;
+    const int eu=cover?int((fabsf(turn.du)*es+.6f)*one)+64:0,ev=cover?int((fabsf(turn.dv)*et+.6f)*one)+64:0;
+    const int stepU=cover?int(ds*turn.du*one):0,stepV=cover?int(dt*turn.dv*one):0;
     const int lastU=(page.tw-1)>>3,lastV=(page.th-1)>>3;
     const uint32_t reach=span(c0,c1);
     bool any=false;
@@ -257,8 +261,12 @@ static void solve(){
         uint32_t* vis=visible+used;
         Columns col;
         // Texeles en coma fija 16.16: cada celda de pantalla avanza lo mismo en la hoja.
+        // Si el sprite esta aplastado a una franja sub-pixel (ej. rodillos de Ranas), du/dv puede
+        // dispararse y desbordar int32 en trunc.w.s (FPU Exception IUV en PSP): dibujarlo entero.
         constexpr float one=65536.f;
+        if(!baked && (it.x1-it.x0<.25f || it.y1-it.y0<.25f))continue;
         const float du=baked?baked->su:(it.u1-it.u0)/(it.x1-it.x0),dv=baked?baked->sv:(it.v1-it.v0)/(it.y1-it.y0);
+        if(!(fabsf(du)<=32.f && fabsf(dv)<=32.f))continue;
         const float u0=baked?0.f:it.u0,v0=baked?0.f:it.v0;
         const int reachU=baked?64:39400; // 0,6 texeles: lo que alcanza el filtro bilineal.
         const int lastU=baked?63:(it.page.tw-1)>>3,lastV=baked?63:(it.page.th-1)>>3;

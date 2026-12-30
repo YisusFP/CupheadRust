@@ -110,6 +110,10 @@ impl Platforms {
 
     fn surface(&self, i: usize, px: f32) -> Option<MovingPlatform> {
         let (x, top, hw) = self.at(i)?;
+        // No dejar que una plataforma subiendo saque al jugador por arriba de la camara (+360).
+        if top > 280.0 {
+            return None;
+        }
         let p = MovingPlatform::with_delta(x, top, hw, 0.0, self.dy);
         p.in_reach(px).then_some(p)
     }
@@ -138,6 +142,14 @@ impl BeeState {
         let x = state.x;
         rider.after_player(state, N_PLATFORMS, floor_y(), |i| self.platforms.surface(i, x));
         self.rider = rider;
+        // Mantener al jugador siempre dentro de la camara (evita salir por el techo o bordes).
+        const MAX_PLAYER_Y: f32 = 255.0;
+        if state.y > MAX_PLAYER_Y {
+            state.y = MAX_PLAYER_Y;
+            state.y_norm = state.y_norm.max(0.0);
+            state.jump_holding = false;
+        }
+        state.x = state.x.clamp(state.cam_x - 620.0, state.cam_x + 620.0);
     }
 }
 

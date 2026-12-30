@@ -161,11 +161,14 @@ impl BeeState {
     pub(super) fn start_morph(&mut self) {
         (self.queen.x, self.queen.y) = (0.0, morph_y(0));
         self.queen.enter(Act::Morph);
-        self.platforms.target = -self.props().plane_scroll;
     }
 
     pub(super) fn step_morph(&mut self) {
         self.queen.y = morph_y(self.queen.t);
+        // Invertir las plataformas al despegar convertida en avion (no antes de bajar con el libro).
+        if self.queen.t == 543 {
+            self.platforms.target = -self.props().plane_scroll;
+        }
         if self.queen.t >= MORPH {
             self.queen.enter(Act::Gone);
             let p = &mut self.plane;
@@ -186,10 +189,12 @@ impl BeeState {
             Flight::Intro => {
                 p.y += INTRO_SPEED * dt;
                 if p.y >= IDLE_Y {
-                    p.enter(Flight::Idle);
                     p.moving_right = false;
                     p.wing_at = rand_int(rng, 0, counts as i32) as u8;
                     p.pattern = rand_int(rng, 0, 2) as u8;
+                    // Breve pausa de preparacion antes del primer ataque de la fase 3.
+                    p.rest = 90;
+                    p.enter(Flight::Hesitate);
                 }
             }
             Flight::Idle => {

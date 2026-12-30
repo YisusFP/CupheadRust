@@ -550,7 +550,7 @@ void draw_vfx(SDL_Renderer *r, const GameState &state, const Assets &assets, boo
         const Vfx &v = state.vfx[i];
         if (!v.active)
             continue;
-        bool is_behind = (v.kind == VFX_PEASHOT_MUZZLE || v.kind == VFX_EX_CHARGE || v.kind == VFX_EX_DUST);
+        bool is_behind = (v.kind == VFX_PEASHOT_MUZZLE || v.kind == VFX_EX_CHARGE || v.kind == VFX_EX_DUST || v.kind == VFX_DASH_DUST);
 #ifdef __PSP__
         if(v.kind==VFX_PEASHOT_MUZZLE)is_behind=(v.variant&4)==0;
 #endif
@@ -666,6 +666,11 @@ void draw_vfx(SDL_Renderer *r, const GameState &state, const Assets &assets, boo
             SDL_FRect dst = {sx + (float)f.ox, sy + (float)f.oy, (float)f.w, (float)f.h};
             SDL_FPoint pivot = {(float)-f.ox, (float)-f.oy};
             SDL_RenderCopyExF(r, tex, &src, &dst, (double)v.rot, &pivot, SDL_FLIP_NONE);
+        }
+        else if (v.kind == VFX_SMOKE_DASH)
+        {
+            extern void draw_smoke_dash_vfx(SDL_Renderer *, float, float, float, uint8_t, bool);
+            draw_smoke_dash_vfx(r, sx, sy, v.anim_time, v.variant, v.facing < 0);
         }
         else if (v.kind == VFX_EX_DUST)
         {

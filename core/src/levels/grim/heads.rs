@@ -134,9 +134,10 @@ pub struct HeadsState {
 }
 
 /// `now` acaba de pasar por `mark` (cuadros de la vuelta de las cabezas).
+/// Usa cambio de vuelta con floorf para que marcas enteras (como B:A = 70.0) no se salten por redondeo f32.
 fn crossed(now: f32, mark: f32, dt: f32) -> bool {
-    let at = now * 60.0 - mark;
-    at - crate::math::floorf(at / IDLE_LOOP) * IDLE_LOOP < dt * 60.0 - 1e-3
+    let lap = |t: f32| crate::math::floorf((t * 60.0 - mark) / IDLE_LOOP);
+    lap(now) > lap(now - dt)
 }
 
 impl GrimState {

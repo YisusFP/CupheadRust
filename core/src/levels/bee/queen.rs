@@ -232,14 +232,17 @@ impl BeeState {
         if self.queen.attack == Attack::Triangle {
             let angle = rand_range(rng, 0.0, 360.0);
             let spin = if rand_int(rng, 0, 2) == 0 { -1 } else { 1 };
+            let tx = player.0.clamp(self.cam_x - 520.0, self.cam_x + 520.0);
+            let ty = player.1.clamp(-240.0, 240.0);
             let tri =
-                Triangle { alive: true, spin, t: 0, x: player.0, y: player.1, vx: 0.0, vy: 0.0, angle, volleys: 0 };
+                Triangle { alive: true, spin, t: 0, x: tx, y: ty, vx: 0.0, vy: 0.0, angle, volleys: 0 };
             self.triangles.add(tri);
         } else {
             // followerRoot = reina + (-295, 159)·lado, mas un desvio de hasta 200 px en una de 8 direcciones
             let (dx, dy) = (rand_int(rng, -1, 2) as f32, rand_int(rng, -1, 2) as f32);
             let r = rand_range(rng, 0.0, 200.0) / sqrtf((dx * dx + dy * dy).max(1.0));
-            let (x, y) = (-5.0 * self.queen.side + dx * r, 159.0 + dy * r);
+            let x = (-5.0 * self.queen.side + dx * r).clamp(self.cam_x - 540.0, self.cam_x + 540.0);
+            let y = (159.0 + dy * r).clamp(-240.0, 260.0);
             self.followers.add(Follower { alive: true, t: 0, x, y, heading: 0.0, cooldown: 0 });
         }
     }

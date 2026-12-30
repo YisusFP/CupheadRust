@@ -131,7 +131,7 @@ pub(super) fn step_platform_player(
         p.locked = false;
         p.is_shooting = false;
         p.parry_timer = 0.0;
-        spawn_vfx(vfx, VFX_DASH_DUST, p.x, p.y, p.dash_dir);
+        spawn_vfx(vfx, VFX_DASH_DUST, p.x, p.y + 60.0, p.dash_dir);
         if !p.grounded {
             p.air_dash_used = true;
         }

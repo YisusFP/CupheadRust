@@ -28,31 +28,6 @@ Sprite g_hold; // assets/player_hold_ch.png
 bool g_hold_tried = false;
 #endif
 
-struct SmokePuff
-{
-    bool active;
-    float x, y, t;
-    bool flip_x;
-    uint8_t variant; // 0 = SMOKE_A, 1 = SMOKE_B
-};
-constexpr int MAX_SMOKE_PUFFS = 4;
-float g_smoke_prev_wt = 0.0f;
-float g_smoke_prev_dash = 0.0f;
-SmokePuff g_smoke_puffs[MAX_SMOKE_PUFFS] = {};
-int g_smoke_next = 0;
-
-void spawn_smoke_puff(float x, float y, bool flip_x, uint8_t variant)
-{
-    SmokePuff &p = g_smoke_puffs[g_smoke_next];
-    g_smoke_next = (g_smoke_next + 1) % MAX_SMOKE_PUFFS;
-    p.active = true;
-    p.x = x;
-    p.y = y;
-    p.t = 0.0f;
-    p.flip_x = flip_x;
-    p.variant = variant;
-}
-
 void ensure_hud_hp_extra(SDL_Renderer *r)
 {
     if (!g_hud_hp_extra_tried)
@@ -165,13 +140,23 @@ static double peashot_angle(float vx, float vy)
     return 45.0;
 }
 
+void draw_smoke_dash_vfx(SDL_Renderer *r, float sx, float sy, float anim_time, uint8_t variant, bool flip_x)
+{
+    ensure_super_fx(r);
+    const int fidx = std::min(15, std::max(0, (int)(anim_time * 24.0f)));
+    const int base_spr = (variant == 0) ? SFX_FX_SMOKE_A_0001 : SFX_FX_SMOKE_B_0001;
+    const int spr = base_spr + fidx;
+    if (g_super_fx[SFX_FX_FRAMES[spr].page].tex)
+        draw_sprite_frame(r, g_super_fx, SFX_FX_FRAMES[spr], sx, sy, flip_x, false, 255);
+}
+
 void draw_player_shadow_at(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[], float gy)
 {
     supers_note_ground(gy);
     // LevelPlayerShadow.cs: sombra en el suelo solo en el aire o durante dash (maxDistance = 250)
     if ((state.grounded && state.dash_timer <= 0.0f) || state.hp <= 0)
         return;
-    if (g_equipped_charm == CHARM_SMOKE_DASH && (state.dash_timer > 0.0f || state.anim_id == ANIM_DASH))
+    if (g_equipped_charm == CHARM_SMOKE_DASH && state.dash_timer > 0.0f)
         return;
     if (state.level_id == LEVEL_DEVIL && (state.devil.plunging_hole || (state.devil.hole_open && state.x > -95.0f && state.x < 95.0f)))
         return;
@@ -210,83 +195,20 @@ void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_p
     float sx = to_screen_fx(state.x);
     float sy = to_screen_fy(state.y - (state.anim_id == ANIM_PLAYER_GHOST ? 0.0f : PLAYER_FOOT_DROP));
 
-    // Smoke Bomb (CHARM_SMOKE_DASH): nubes ancladas en el punto de inicio y reaparicion
-    if (state.world_time < 0.08f || state.world_time < g_smoke_prev_wt)
-    {
-        g_smoke_prev_wt = state.world_time;
-        g_smoke_prev_dash = state.dash_timer;
-        for (int i = 0; i < MAX_SMOKE_PUFFS; ++i)
-            g_smoke_puffs[i].active = false;
-        g_smoke_next = 0;
-    }
-    const float smoke_dt = std::max(0.0f, std::min(0.05f, state.world_time - g_smoke_prev_wt));
-    g_smoke_prev_wt = state.world_time;
-    bool any_smoke_puff = false;
-    for (int i = 0; i < MAX_SMOKE_PUFFS; ++i)
-    {
-        if (!g_smoke_puffs[i].active)
-            continue;
-        g_smoke_puffs[i].t += smoke_dt;
-        if (g_smoke_puffs[i].t >= 16.0f / 24.0f)
-            g_smoke_puffs[i].active = false;
-        else
-            any_smoke_puff = true;
-    }
-    if (g_equipped_charm == CHARM_SMOKE_DASH)
-    {
-        if (g_smoke_prev_dash <= 0.0f && state.dash_timer > 0.0f)
-        {
-            spawn_smoke_puff(state.x, state.y + 46.0f, state.facing < 0, 0);
-            any_smoke_puff = true;
-        }
-        if (g_smoke_prev_dash > 0.0f && state.dash_timer <= 0.0f)
-        {
-            spawn_smoke_puff(state.x, state.y + 46.0f, state.facing < 0, 1);
-            any_smoke_puff = true;
-        }
-    }
-    g_smoke_prev_dash = state.dash_timer;
-
-    auto draw_smoke_puffs = [&]() {
-        if (!any_smoke_puff)
-            return;
-        ensure_super_fx(r);
-        for (int i = 0; i < MAX_SMOKE_PUFFS; ++i)
-        {
-            const SmokePuff &p = g_smoke_puffs[i];
-            if (!p.active)
-                continue;
-            const int fidx = std::min(15, std::max(0, (int)(p.t * 24.0f)));
-            const int base_spr = (p.variant == 0) ? SFX_FX_SMOKE_A_0001 : SFX_FX_SMOKE_B_0001;
-            const int spr = base_spr + fidx;
-            if (g_super_fx[SFX_FX_FRAMES[spr].page].tex)
-                draw_sprite_frame(r, g_super_fx, SFX_FX_FRAMES[spr], to_screen_fx(p.x),
-                                  to_screen_fy(p.y), p.flip_x, false, 255);
-        }
-    };
-
-    if (g_equipped_charm == CHARM_SMOKE_DASH && (state.dash_timer > 0.0f || state.anim_id == ANIM_DASH))
-    {
-        draw_smoke_puffs();
+    // Smoke Bomb (CHARM_SMOKE_DASH): solo oculta al jugador mientras dash_timer > 0 (los humos viven en state.vfx).
+    if (g_equipped_charm == CHARM_SMOKE_DASH && state.dash_timer > 0.0f)
         return;
-    }
 
     // Super Arts II y III: durante la pausa el cuerpo lo pone el super.
     SuperArtsView arts;
     game_super_arts_view(&state, &arts);
     if (arts.intro)
-    {
-        draw_smoke_puffs();
         return;
-    }
 
     // Super Art I: PlayerSuperBeam usa su propia animacion de cuerpo + rayo (oculta cuerpo normal)
     SuperBeamView sb_hide;
     if (game_super_beam_view(&state, &sb_hide))
-    {
-        draw_smoke_puffs();
         return;
-    }
 
     // Whetstone (CHARM_PARRY_ATTACK): ParryAttack, el hacha girando. Que parry la usa lo decide el Animator del core.
     if (state.anim_id == ANIM_PARRY_AXE)
@@ -305,17 +227,13 @@ void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_p
                 draw_sprite_frame(r, pages, mm ? SUPER_FX_MM[MM_WHET_SPARK + sp_idx] : SFX_FX_FRAMES[SFX_FX_WHET_SPARK_0001 + sp_idx],
                                   sx, to_screen_fy(state.y + 52.0f), state.facing < 0, false);
             }
-            draw_smoke_puffs();
             return;
         }
     }
     // La pausa de un parry con acierto: LevelPlayerParryAnimator cambia el dibujo por el rosa.
     PlayerSprite body;
     if (!player_sprite(r, cuphead_pages, state.anim_id, state.anim_time, state.hitstop_timer > 0.0f, body))
-    {
-        draw_smoke_puffs();
         return;
-    }
     const SpriteFrame &f = *body.f;
     SDL_Texture *tex = body.tex;
 
@@ -357,7 +275,6 @@ void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_p
             SDL_SetTextureAlphaMod(gold, 255);
             SDL_SetTextureAlphaMod(tex, 255);
             SDL_SetTextureColorMod(tex, 255, 255, 255);
-            draw_smoke_puffs();
             return;
         }
         SDL_SetTextureColorMod(tex, 255, 222, 33); // sin la hoja dorada: al menos lo blanco
@@ -378,8 +295,6 @@ void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_p
         SDL_SetTextureColorMod(tex, 255, 255, 255);
     if (alpha != 255)
         SDL_SetTextureAlphaMod(tex, 255);
-
-    draw_smoke_puffs();
 }
 
 void draw_bullets(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[])
@@ -413,6 +328,15 @@ void draw_bullets(SDL_Renderer *r, const GameState &state, const Sprite cuphead_
     // Spread, Chaser, Lobber, Charge y Roundabout (state.weapons)
     draw_weapon_shots(r, state);
 
+    if (!g_defer_super_beam)
+        draw_super_beam(r, state);
+    draw_supers_over(r, state);
+}
+
+bool g_defer_super_beam = false;
+
+void draw_super_beam(SDL_Renderer *r, const GameState &state)
+{
     // Super Art I (Energy Beam)
     SuperBeamView bv;
     if (game_super_beam_view(&state, &bv))
@@ -494,8 +418,6 @@ void draw_bullets(SDL_Renderer *r, const GameState &state, const Sprite cuphead_
             }
         }
     }
-
-    draw_supers_over(r, state);
 }
 
 void draw_hud(SDL_Renderer *r, const GameState &state, const Sprite &hud, float displayed_super_meter)

@@ -93,7 +93,7 @@ fn start(g: &mut DjimmiState) {
 }
 
 fn first_delay(g: &mut DjimmiState) -> f32 {
-    PYRAMID_FADE + g.cue_pyr_delay.next_num(g.props.pyramid_delays)
+    PYRAMID_FADE * 0.5 + g.cue_pyr_delay.next_num(g.props.pyramid_delays)
 }
 
 /// Rayo `arm` de una piramide: aviso (apertura + warning + arranque) y luego activo.
@@ -105,8 +105,9 @@ pub fn beam_spec(warning: f32, active: f32, arm: usize) -> BeamSpec {
         angle,
         length: BEAM_LENGTH,
         width: BEAM_WIDTH,
-        telegraph_secs: PYRAMID_OPEN + warning + PYRAMID_SHOOT_START,
-        active_secs: 0.25 + active,
+        // 0.15 s del arranque visual del rayo van al aviso para que no dañe antes de extenderse.
+        telegraph_secs: PYRAMID_OPEN + warning + PYRAMID_SHOOT_START + 0.15,
+        active_secs: 0.10 + active,
         anchor: BeamAnchor::Boss,
         ..BeamSpec::NONE
     }

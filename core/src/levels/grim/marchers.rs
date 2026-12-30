@@ -133,7 +133,8 @@ impl GrimState {
     pub(super) fn enter_marchers(&mut self, rng: &mut u32) {
         let p = self.props().marchers;
         self.leader_in = LEADER_WAIT;
-        self.spawn_in = uwait(p.spawn_delay);
+        // El primer fueguito normal sale tras el lider (no en paralelo a solo 0.15 s de distancia).
+        self.spawn_in = LEADER_WAIT + uwait(p.spawn_delay);
         self.jump_in = uwait(rand_range(rng, p.jump_delay.0, p.jump_delay.1));
         self.breath = Breath::default();
     }

@@ -195,8 +195,8 @@ pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) ->
             ball(c.0, c.1, cannon::RADIUS)
         })
         || en.cannons.stars.iter().any(|s| s.on && ball(s.x, s.y, cannon::SHOT_R))
-        || en.tubas.list.iter().enumerate().any(|(k, s)| tuba::body(s, k).is_some_and(boxed))
+        || en.tubas.list.iter().enumerate().any(|(k, s)| s.st < tuba::TS_DYING && tuba::body(s, k).is_some_and(boxed))
         || en.tubas.notes.iter().any(|n| n.on && boxed(tuba::note_box(n)))
         || en.walls.kisses.iter().any(|s| s.on && ball(s.x, s.y, wall::KISS_R))
-        || en.walls.list.iter().any(|w| wall::tongue(w).is_some_and(boxed))
+        || en.walls.list.iter().enumerate().any(|(k, w)| wall::tongue(w, k).is_some_and(boxed))
 }

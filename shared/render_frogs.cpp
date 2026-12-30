@@ -179,7 +179,7 @@ void draw_reel_strip(SDL_Renderer *r, const Sprite &spr, SDL_FRect quad, float u
             const float dw = quad.w * (xw[i] / (float)tw);
             const SDL_Rect src = {(int)xs[i], (int)ys[j], (int)(xw[i] + 0.5f), (int)(yh[j] + 0.5f)};
             const SDL_FRect dst = {qx, qy, dw, dh};
-            if (src.h > 0)
+            if (src.w > 0 && src.h > 0 && dw >= 0.5f && dh >= 0.5f)
                 SDL_RenderCopyF(r, tex, &src, &dst);
             qx += dw;
         }

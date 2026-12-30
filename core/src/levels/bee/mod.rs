@@ -219,13 +219,10 @@ pub fn apply_difficulty(state: &mut GameState) {
     init(state);
 }
 
-/// Antes de `WALLOP!` nada se mueve; el jugador ya esta sobre su plataforma.
-pub fn update_intro(state: &mut GameState, _dt: f32) {
+/// Antes de `WALLOP!` nada se mueve; durante `INTRO_STATE_SPAWN` avanza el policia y las plataformas (como Grim/Baroness/Clown).
+pub fn update_intro(state: &mut GameState, dt: f32) {
     if state.intro_state == INTRO_STATE_SPAWN {
-        let mut g = *game(state);
-        g.pit_check = true;
-        g.after_player(state);
-        *game(state) = g;
+        update(state, dt);
     }
 }
 
@@ -255,7 +252,7 @@ pub fn death_progress(state: &GameState) -> f32 {
     game_ref(state).life.death_progress()
 }
 
-/// La camara sigue al jugador en x (±80).
+/// La camara sigue al jugador en x (±80) sin doble suavizado.
 pub fn camera_target(state: &GameState) -> f32 {
-    game_ref(state).cam_x
+    (state.x * 80.0 / 680.0).clamp(-80.0, 80.0)
 }

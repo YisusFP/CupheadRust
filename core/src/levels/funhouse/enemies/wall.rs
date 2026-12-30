@@ -176,9 +176,24 @@ pub fn circle(k: usize) -> (f32, f32, f32) {
 }
 
 /// Caja de la lengua mientras esta fuera (BoxCollider2D 504x52 offset (-252, 0)).
-pub fn tongue(w: &Wall) -> Option<(f32, f32, f32, f32)> {
+/// Solo aplica a la pared con lengua (`WALLS[k].tongue`) y acompana el despliegue y repliegue visual.
+pub fn tongue(w: &Wall, k: usize) -> Option<(f32, f32, f32, f32)> {
+    if !WALLS[k].tongue || w.st != W_LOCKED || w.mouth != M_OPEN || w.t >= TONGUE_TIME {
+        return None;
+    }
+    let frac = if w.since < TONGUE_LOOP {
+        (w.since / TONGUE_LOOP).clamp(0.0, 1.0)
+    } else if w.since >= TONGUE_OUT {
+        (1.0 - (w.since - TONGUE_OUT) / (TONGUE_TIME - TONGUE_OUT)).clamp(0.0, 1.0)
+    } else {
+        1.0
+    };
+    if frac <= 0.08 {
+        return None;
+    }
+    let hw = 252.0 * frac;
     let y = if w.top { TONGUE_POS.1 } else { TONGUE_POS.2 };
-    (w.st == W_LOCKED && w.mouth == M_OPEN && w.t < TONGUE_TIME).then_some((TONGUE_POS.0 - 252.0, y, 252.0, 26.0))
+    Some((TONGUE_POS.0 - hw, y, hw, 26.0))
 }
 
 /// Grupos de colliders de la pared `k`: (boca arriba, boca abajo, centro, muerta).

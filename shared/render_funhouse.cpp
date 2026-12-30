@@ -373,10 +373,14 @@ void draw_cuphead(SDL_Renderer *r, const GameState &s, const Assets &a, const Fu
 
 void draw_shots(SDL_Renderer *r, const GameState &s, const Assets &a, bool reversed)
 {
-    // El core guarda el rayo de forma que su caja quede bajo el techo: se refleja sobre su propio centro (y + 76).
+    // Solo reflejar el Super Beam (no las balas normales activas en pantalla).
     SuperBeamView beam = {};
     const bool on = reversed && game_super_beam_view(&s, &beam);
-    mirrored(r, on, beam.y + 76, [&] { draw_bullets(r, s, a.cuphead); });
+    g_defer_super_beam = on;
+    draw_bullets(r, s, a.cuphead);
+    g_defer_super_beam = false;
+    if (on)
+        mirrored(r, true, beam.y + 76, [&] { draw_super_beam(r, s); });
 }
 
 #ifndef __PSP__ // alli cada cuadro es un paso

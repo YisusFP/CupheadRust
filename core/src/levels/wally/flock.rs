@@ -27,7 +27,11 @@ const SPEC: MinionSpec = {
 };
 
 /// Centro del collider de un pajarito (`Minion::t` = edad).
+/// El pajaro rosa (`flappy_bird_fly_pink`) casi no sube/baja en su sprite (centro visual ~+14 px).
 pub fn center(b: &Minion) -> (f32, f32) {
+    if b.tag == PINK {
+        return (b.x + OFF_X, b.y + 14.0);
+    }
     let i = ((b.t * 60.0 + 0.5) as u32 + BOB_START) as usize % BOB.len();
     (b.x + OFF_X, b.y + f32::from(BOB[i]))
 }

@@ -10,7 +10,7 @@ pub const BOX_CHEST: (f32, f32, f32, f32) = (210.0, 50.0, 105.0, 170.0);
 pub const BOX_HEADROLL: (f32, f32, f32, f32) = (200.0, 55.0, 100.0, 200.0);
 pub const BOX_MORPH: (f32, f32, f32, f32) = (0.0, 140.0, 75.0, 225.0);
 pub const BOX_MARIONETTE: (f32, f32, f32, f32) = (51.3, 117.5, 75.0, 175.0);
-pub const BOX_GIANT: (f32, f32, f32, f32) = (190.0, -80.0, 175.0, 300.0);
+pub const BOX_GIANT: (f32, f32, f32, f32) = (130.0, -25.0, 210.0, 355.0);
 /// Duraciones (s) de los clips que las corrutinas esperan.
 /// Steam: `chest_intro` empieza en el cuadro 109 con `introHesitate` = 1 s; este es el resto (clips de entrada).
 pub const INTRO_LEN: f32 = 109.0 / 60.0 - 1.0;
@@ -94,6 +94,7 @@ pub const TOMB_BOX: (f32, f32, f32, f32) = (62.6, 50.6, 94.0, 355.0);
 pub const GOOP_X: f32 = -83.0;
 pub const GOOP_START_Y: f32 = -17.0;
 pub const GOOP_RANGE: (f32, f32) = (-220.0, 103.5);
+#[allow(dead_code)]
 pub const GOOP_BOX: (f32, f32, f32, f32) = (174.5, 36.9, 167.0, 48.5);
 pub const HEART_TOP: (f32, f32) = (-83.0, 117.0);
 pub const HEART_BOTTOM: (f32, f32) = (-87.0, -32.0);
@@ -174,8 +175,8 @@ pub const GIANT_ROOT: (f32, f32) = (330.0, 0.0);
 pub const GIANT_OFF_X: f32 = 818.0;
 pub const PULL_SPEED: f32 = 700.0;
 pub const PULL_TOP: f32 = 960.0;
-/// Pyramid.prefab: caja del cuerpo y origen/angulo de cada rayo.
-pub const PYRAMID_BOX: (f32, f32, f32, f32) = (1.7, -0.5, 80.0, 72.5);
+/// Pyramid.prefab: caja ajustada al cuerpo triangular (sin esquinas vacias arriba).
+pub const PYRAMID_BOX: (f32, f32, f32, f32) = (1.7, -14.0, 58.0, 56.0);
 pub const BEAM_ARMS: [(f32, f32, f32); 4] =
     [(9.0, -38.0, 90.0), (-1.0, 0.0, 270.0), (-17.0, -28.0, 0.0), (13.0, -22.0, 180.0)];
 pub const BEAM_LENGTH: f32 = 1162.0;

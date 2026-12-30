@@ -36,8 +36,11 @@ pub(super) fn start_dash(state: &mut GameState, input: &InputState, dt: f32) {
         state.is_shooting = false;
         state.parry_timer = 0.0; // OnDashCancel en LevelPlayerParryEffect.cs
         state.parry_fx = 0;
-        if crate::weapons::loadout::charm(state) != CHARM_SMOKE_DASH {
-            crate::vfx::spawn_vfx(state, VFX_DASH_DUST, 0, state.x, state.y, 0.0, 0.0, 0.0, 0.0, state.dash_dir);
+        if crate::weapons::loadout::charm(state) == CHARM_SMOKE_DASH {
+            crate::vfx::spawn_vfx(state, VFX_SMOKE_DASH, 0, state.x, state.y + 46.0, 0.0, 0.0, 0.0, 0.0, state.dash_dir);
+        } else {
+            // LevelPlayerAnimationController.OnDashStart: el polvo nace en el centro del jugador, no en los pies.
+            crate::vfx::spawn_vfx(state, VFX_DASH_DUST, 0, state.x, state.y + 60.0, 0.0, 0.0, 0.0, 0.0, state.dash_dir);
         }
         if !state.grounded {
             state.air_dash_used = true;
@@ -73,6 +76,9 @@ pub(super) fn step_dash(state: &mut GameState, input: &InputState, dt: f32, min_
     state.dash_timer = if next_timer <= 1e-5 { 0.0 } else { next_timer };
     if state.dash_timer <= 0.0 {
         refresh_ducking(state, input);
+        if crate::weapons::loadout::charm(state) == CHARM_SMOKE_DASH {
+            crate::vfx::spawn_vfx(state, VFX_SMOKE_DASH, 1, state.x, state.y + 46.0, 0.0, 0.0, 0.0, 0.0, state.facing);
+        }
         // DashComplete: P. Sugar hace ForceParry
         if crate::weapons::loadout::charm(state) == CHARM_PARRY_PLUS {
             super::force_parry(state);

@@ -488,7 +488,8 @@ bool open_page(SDL_Texture& t,int i) {
     if(predictive){
         if(!strncmp(t.path,"assets/weapons_",15))slot.bonus=180;
         else if(!strncmp(t.path,"assets/mug/",11) || !strncmp(t.path,"assets/cuphead_",15) ||
-                !strncmp(t.path,"assets/actor_v1_",16) || !strncmp(t.path,"pose/",5))slot.bonus=100;
+                !strncmp(t.path,"assets/actor_v1_",16) || !strncmp(t.path,"pose/",5) ||
+                !strncmp(t.path,"assets/super_fx_atlas_",22))slot.bonus=100;
 #ifdef CUPHEAD_PSP_OPT
         // Finite grace for recurring poses, never pin a slot or bypass GE fences.
         if((treeLive || forestLive) && (is_hot_mug_foot(t.path) ||

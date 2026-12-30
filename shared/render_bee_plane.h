@@ -48,7 +48,9 @@ struct Airplane
         else if (v.plane_flight == SAW_MOVE || v.plane_flight == SAW_WARN) part(SawAnti, t, side, lit);
         else if (v.plane_flight == SAW_END)
         {
-            part(SawEndArm, held(SawEndArm, t), side, lit);
+            // SawEnd cuadros 1..20 ya traen el brazo replegandose horneado; SawEndArm solo va en 0 (risa) y 21 (idle).
+            const int f = int(held(SawEnd, t) * 24.f);
+            if (f == 0 || f >= 21) part(SawEndArm, held(SawEndArm, t), side, lit);
             part(SawEnd, held(SawEnd, t), side, lit);
         }
         else if (v.plane_t < 30) part(SawContinue, held(SawContinue, t), side, lit);

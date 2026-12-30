@@ -167,6 +167,7 @@ pub const VFX_DEVIL_SPARKLE: u8 = 20;
 pub const VFX_DEVIL_SPARKLE_PINK: u8 = 21;
 pub const VFX_SLIME_DUST: u8 = 22; // variant: 0 y 1 del pequeno, 2 y 3 del grande
 pub const VFX_BLIMP_PIECE: u8 = 23; // variant: 0 a 4 piezas del canonero B de Hilda, 5 a 10 del A
+pub const VFX_SMOKE_DASH: u8 = 24; // variant: 0 = SMOKE_A (inicio), 1 = SMOKE_B (reaparicion)
 
 // Sonidos propios de The Devil Fase 1 (bitmask en DevilState.sfx_flags)
 pub const DEVIL_SFX_INTRO_PUPILS: u32 = 1 << 0;

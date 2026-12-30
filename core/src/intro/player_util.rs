@@ -81,7 +81,7 @@ pub(super) fn vfx_duration(kind: u8) -> f32 {
     match kind {
         VFX_PARRY => 0.333,
         VFX_GROUND_DUST => 0.458,
-        VFX_DASH_DUST => 0.417,
+        VFX_DASH_DUST => 8.0 / 12.8,
         VFX_RUN_DUST => 0.500,
         VFX_PEASHOT_MUZZLE => 0.167,
         VFX_PEASHOT_DIE => 0.250,

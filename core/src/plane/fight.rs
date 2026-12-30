@@ -301,8 +301,9 @@ fn parry_step<B: PlaneBoss>(state: &mut GameState) -> bool {
 /// Parry, Whetstone, contacto, Smoke Dash y explosion del super.
 pub fn combat_step<B: PlaneBoss>(state: &mut GameState, dt: f32) {
     if state.hp > 0 && !B::rig(state).plane.paused {
+        let parried = !state.level_won && parry_step::<B>(state);
         if !state.level_won
-            && !parry_step::<B>(state)
+            && !parried
             && crate::weapons::loadout::charm(state) == CHARM_PARRY_ATTACK
             && !B::rig(state).plane.attack_parry_used
             && B::rig(state).plane.parrying()
@@ -313,18 +314,21 @@ pub fn combat_step<B: PlaneBoss>(state: &mut GameState, dt: f32) {
             pl.sfx |= PSFX_PARRY;
             state.hitstop_timer = 0.13875;
         }
-        let area = B::rig(state).plane.hurtbox();
-        let invulnerable = B::rig(state).plane.invulnerable();
-        if B::touch_player(state, area) && !invulnerable {
-            if state.level_won {
-                B::rig_mut(state).plane.hit_ending();
-            } else if B::rig(state).plane.weapons.in_super {
-                B::rig_mut(state).plane.hit();
-            } else if !(crate::weapons::loadout::charm(state) == CHARM_SMOKE_DASH && B::rig(state).plane.shrinking) {
-                damage_player::<B>(state);
+        // En el mismo cuadro en que un parry acierta (entra hitstop), no herir al avion por un objeto solapado.
+        if !parried {
+            let area = B::rig(state).plane.hurtbox();
+            let invulnerable = B::rig(state).plane.invulnerable();
+            if B::touch_player(state, area) && !invulnerable {
+                if state.level_won {
+                    B::rig_mut(state).plane.hit_ending();
+                } else if B::rig(state).plane.weapons.in_super {
+                    B::rig_mut(state).plane.hit();
+                } else if !(crate::weapons::loadout::charm(state) == CHARM_SMOKE_DASH && B::rig(state).plane.shrinking) {
+                    damage_player::<B>(state);
+                }
             }
+            B::after_contact(state, area);
         }
-        B::after_contact(state, area);
     }
     let p = &B::rig(state).plane;
     if p.super_active() || p.weapons.in_super {

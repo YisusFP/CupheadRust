@@ -59,12 +59,13 @@ struct Heard
         out.cue(HeartStart, enters(WALLY_HEART_IN));
         out.cue(HeartEnd, enters(WALLY_HEART_OUT));
 
-        // La primera muestra de una pieza a 60 Hz tiene t=1/60. Una rafaga del
-        // corazon emite un solo sonido aunque genere varios proyectiles.
-        for (int i = 0; !v->dead && i < v->n_pieces && i < int(WALLY_MAX_PIECES); ++i)
+        // La primera muestra de una pieza a 60 Hz tiene t=1/60. Omitir t==0 (parry+hitstop) y
+        // cuadros congelados evita disparar BirdDown 9 veces seguidas al parrear el pajaro rosa.
+        const bool frozen = (v->clip == clip && v->clip_t == t && v->son_clip == sonClip);
+        for (int i = 0; !frozen && !v->dead && i < v->n_pieces && i < int(WALLY_MAX_PIECES); ++i)
         {
             const auto &p = v->pieces[i];
-            if (p.t > 1.f / 60.f + .0001f) continue;
+            if (p.t <= 0.f || p.t > 1.f / 60.f + .0001f) continue;
             switch (p.kind)
             {
             case WALLY_EGG_BREAK: out.cue(Explode, true); out.cue(Break, true); break;

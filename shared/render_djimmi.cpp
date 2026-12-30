@@ -152,7 +152,7 @@ float smooth(DjimmiView &v, const GameState &s)
     {
         DjimmiPiece &p = v.pieces[i];
         const bool gem = p.kind == DJIMMI_GEM || p.kind == DJIMMI_GEM_BIG;
-        if (gem && p.t < .25f) continue;
+        if ((gem && p.t < .25f) || p.kind == DJIMMI_RING) continue;
         p.x -= p.vx * behind;
         if (p.kind != DJIMMI_EYE) p.y -= p.vy * behind;
     }

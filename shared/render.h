@@ -41,6 +41,9 @@ void draw_player_shadow_at(SDL_Renderer *r, const GameState &state, const Sprite
 void draw_player_shadow(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[]);
 void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[]);
 void draw_bullets(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[]);
+extern bool g_defer_super_beam;
+void draw_super_beam(SDL_Renderer *r, const GameState &state);
+void draw_smoke_dash_vfx(SDL_Renderer *r, float sx, float sy, float anim_time, uint8_t variant, bool flip_x);
 void draw_hud(SDL_Renderer *r, const GameState &state, const Sprite &hud, float displayed_super_meter);
 void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_bg_carrots(SDL_Renderer *r, const GameState &state, const Assets &assets);
