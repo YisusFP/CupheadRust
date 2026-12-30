@@ -95,7 +95,7 @@ fn candy_corn_bounces_climbs_and_drops_minis() {
     let m = game_ref(&s).corn[0];
     let b = mini_box(&m);
     assert!(hurts_at(&mut s, b.x, b.y));
-    while game_ref(&s).corn[0].alive && shoot_at(&mut s, b.x, b.y, 4.0) && game_ref(&s).corn[0].hp > 0.0 {}
+    while game_ref(&s).corn[0].alive && shoot_at(&mut s, b.x, b.y, 4.0) {}
     assert!(!game_ref(&s).corn[0].alive, "el maiz chico se rompe");
     hit_main(&mut s, 225.0);
     assert_eq!(game_ref(&s).boss.id(), 0, "el candy corn muere al llegar a 0");
@@ -134,7 +134,7 @@ fn jawbreaker_hunts_with_a_tail_that_dies_one_by_one() {
         assert_eq!(count(&s, PieceKind::MiniJawbreaker), minis);
         let Mini::Jaw(j) = game_ref(&s).boss else { unreachable!() };
         let p = &PROPS[difficulty as usize].jaw;
-        for (i, (x, y)) in j.minis(p).enumerate() {
+        for (i, (x, y)) in j.minis().enumerate() {
             let d = sqrtf((x - j.x) * (x - j.x) + (y - j.y) * (y - j.y));
             assert!(d <= (p.mini_space + 135.0) * (i + 1) as f32 + 1.0 && d > 40.0, "bola {i} a {d}");
         }

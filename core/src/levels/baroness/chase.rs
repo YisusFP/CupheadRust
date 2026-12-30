@@ -5,7 +5,7 @@ use super::boxes::ball;
 use super::shots::Head;
 use super::*;
 
-/// Transformacion del castillo (Steam: 369 cuadros desde `baroness_to_idle_1`).
+/// Transformacion del castillo (Steam: 358 cuadros desde `baroness_to_idle_1`).
 pub const INTRO_SECS: f32 = CHASE_INTRO_SECS;
 /// Si la Baronesa estaba asomada, primero se esconde y pasa 1 s.
 const HIDE_SECS: f32 = 1.0;
@@ -19,7 +19,8 @@ const FIRE_AT: f32 = 0.792;
 /// `open_teeth_cr`: 1 s con la boca abierta antes de la menta y 0.5 s despues.
 const TEETH_BEFORE: f32 = 1.0;
 const TEETH_AFTER: f32 = 0.5;
-/// `scrollForce` (suelo), cuando el jugador esta a menos de 200 px de -360.
+/// `scrollForce` (suelo), cuando el jugador esta a menos de 200 px de -360. Se apaga con `PauseScroll`: el suelo da un
+/// tiron con cada paso de los brazos (212544 f4255 -> f4264, parado).
 const DRAG: f32 = 190.0;
 const DRAG_BELOW: f32 = -160.0;
 const PEPPERMINT_R: f32 = 105.0;
@@ -33,7 +34,9 @@ pub enum Teeth {
     Waiting,
     /// Espera al evento del bucle que abre la boca.
     Arming,
+    /// Abierta: falta que salga la menta.
     Open,
+    /// Ya salio; medio segundo despues se puede cerrar.
     Shutting,
 }
 
@@ -43,6 +46,8 @@ pub struct Chase {
     pub t: f32,
     pub teeth: Teeth,
     teeth_t: f32,
+    /// `peppermint_cr`: segundos para pedir la siguiente menta. Corre por su cuenta mientras la boca se abre y se cierra.
+    mint_wait: f32,
     /// La menta rodando y su posicion.
     pub rolling: bool,
     pub mint_x: f32,
@@ -63,6 +68,7 @@ impl Chase {
             t: 0.0,
             teeth: Teeth::Waiting,
             teeth_t: 0.0,
+            mint_wait: 0.0,
             rolling: false,
             mint_x: 0.0,
             mint_cooldown: 0.0,
@@ -72,6 +78,14 @@ impl Chase {
             toss_at: -TOSS_LEN,
             mouth: MouthClip::None,
             mouth_t: 0.0,
+        }
+    }
+
+    /// La menta sigue rodando aunque caiga la Baronesa (213136: vencida en f7397, la menta sale por la izquierda en f7488).
+    pub fn roll(&mut self, speed: f32, dt: f32) {
+        if self.rolling {
+            self.mint_x -= speed * dt;
+            self.rolling = self.mint_x > PEPPERMINT_GONE;
         }
     }
 
@@ -90,11 +104,13 @@ impl BaronessState {
     pub(super) fn start_chase_intro(&mut self) {
         self.stage = Stage::ChaseIntro;
         self.chase = Chase::new();
-        if self.baroness.popped() {
-            self.chase.t = -HIDE_SECS;
-        }
         self.baroness.active = false;
-        self.baroness.leave();
+        if self.baroness.out {
+            self.chase.t = -HIDE_SECS;
+            self.baroness.leave();
+        } else {
+            self.baroness.hide();
+        }
         self.beans_spawner.on = false;
     }
 
@@ -103,43 +119,51 @@ impl BaronessState {
         self.stage = Stage::Chase;
         let c = &mut self.chase;
         c.t = 0.0;
-        c.teeth_t = rand_range(rng, p.peppermint_wait.0, p.peppermint_wait.1);
+        c.mint_wait = rand_range(rng, p.peppermint_wait.0, p.peppermint_wait.1);
         c.toss = Cue::start(p.head.head_toss, rng);
         c.toss_wait = p.head.final_initial_delay;
     }
 
-    pub(super) fn step_chase(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
+    /// `aim`: los pies del jugador.
+    pub(super) fn step_chase(&mut self, state: &mut GameState, aim: (f32, f32), dt: f32) {
         let p = self.props();
         if self.stage == Stage::ChaseIntro {
+            let before = self.chase.t;
             self.chase.t += dt;
+            if before < 0.0 && self.chase.t >= 0.0 {
+                self.baroness.hide(); // `Play("Baroness_To_Idle_1")`
+            }
             if self.chase.t >= INTRO_SECS {
                 self.start_chase(&mut state.rng);
             }
             return;
         }
-        if state.grounded && state.y < DRAG_BELOW {
-            state.x = (state.x + DRAG * dt).min(X_BOUNDS.1);
-        }
         let c = &mut self.chase;
         let t0 = c.t;
         c.t += dt;
+        if state.grounded && state.y < DRAG_BELOW && !anim::scroll_paused(c.t) {
+            state.x = (state.x + DRAG * dt).min(X_BOUNDS.1);
+        }
         c.mint_cooldown = (c.mint_cooldown - dt).max(0.0);
         c.mouth_t += dt;
         if c.mouth == MouthClip::Close && c.mouth_t >= CLOSE_LEN {
             c.mouth = MouthClip::None;
         }
-        if c.rolling {
-            c.mint_x -= p.peppermint_speed * dt;
-            c.rolling = c.mint_x > PEPPERMINT_GONE;
-        }
+        c.roll(p.peppermint_speed, dt);
         c.teeth_t -= dt;
-        let crossed = |at: f32| floorf((c.t - at) / LOOP) > floorf((t0 - at) / LOOP);
+        c.mint_wait -= dt;
+        // `castle_head_toss` dura dos vueltas y solo trae los eventos de la boca en la primera
+        let second_lap = c.tossing().is_some_and(|u| u >= LOOP);
+        let crossed = |at: f32| !second_lap && floorf((c.t - at) / LOOP) > floorf((t0 - at) / LOOP);
         // `CloseTeeth` del bucle la cierra cuando ya salio la menta
         if c.mouth == MouthClip::Open && matches!(c.teeth, Teeth::Waiting | Teeth::Arming) && crossed(CLOSE_AT) {
             (c.mouth, c.mouth_t) = (MouthClip::Close, 0.0);
         }
+        if c.mint_wait <= 0.0 {
+            c.teeth = Teeth::Arming;
+            c.mint_wait = rand_range(&mut state.rng, p.peppermint_wait.0, p.peppermint_wait.1);
+        }
         match c.teeth {
-            Teeth::Waiting if c.teeth_t <= 0.0 => c.teeth = Teeth::Arming,
             Teeth::Arming if crossed(OPEN_AT) => {
                 (c.teeth, c.teeth_t) = (Teeth::Open, TEETH_BEFORE);
                 (c.mouth, c.mouth_t) = (MouthClip::Open, 0.0);
@@ -148,17 +172,14 @@ impl BaronessState {
                 (c.rolling, c.mint_x) = (true, EMERGE.0);
                 (c.teeth, c.teeth_t) = (Teeth::Shutting, TEETH_AFTER);
             }
-            Teeth::Shutting if c.teeth_t <= 0.0 => {
-                c.teeth = Teeth::Waiting;
-                c.teeth_t = rand_range(&mut state.rng, p.peppermint_wait.0, p.peppermint_wait.1);
-            }
+            Teeth::Shutting if c.teeth_t <= 0.0 => c.teeth = Teeth::Waiting,
             _ => {}
         }
         if c.fire > 0.0 {
             c.fire -= dt;
             if c.fire <= 0.0 {
                 c.fire = 0.0;
-                self.heads.add(Head::toss(player));
+                self.heads.add(Head::toss(aim));
             }
         }
         c.toss_wait -= dt;

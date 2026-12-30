@@ -4,7 +4,8 @@ use super::*;
 /// Steam: el primer minijefe sale en el cuadro 65 (212544 f66, 212818 f67, puerta cerrada en 212724 f125).
 /// Dos cuadros los gastan los cambios `Intro` -> `Shut` -> `Opening`.
 pub const INTRO_SECS: f32 = 62.5 / 60.0;
-pub const OPEN_SECS: f32 = 0.417;
+/// `castle_close`: 10 cuadros, y el `WaitForAnimationToEnd` lo nota en el 27 (212818 f1237 -> f1264).
+pub const CLOSE_SECS: f32 = 26.5 / 60.0;
 /// Puerta abierta -> sale el siguiente (abrir, rabieta y 1.5 s). Steam: 226 cuadros (212724 f747 -> f973).
 pub const NEXT_SECS: f32 = 225.5 / 60.0;
 /// Minijefes por pelea (`miniBossAmount`).
@@ -62,15 +63,11 @@ impl BaronessState {
             // la puerta espera a que desaparezca el vencido (en Simple la fase final empieza ya)
             Gate::Shut if matches!(self.boss, Mini::None) && self.husk_gone() => {
                 if (self.castle.released as usize) < N_MINIS {
-                    if self.baroness.popped() {
-                        self.baroness.leave(); // `open_cr` espera a que se esconda
-                    } else {
-                        if self.castle.released > 0 {
-                            self.beans_spawner.tighten = true;
-                            self.baroness.mad();
-                        }
-                        self.castle.set(Gate::Opening);
+                    self.beans_spawner.tighten = true;
+                    if self.castle.released > 0 {
+                        self.baroness.mad();
                     }
+                    self.castle.set(Gate::Opening);
                 } else if self.props().chase {
                     self.start_chase_intro();
                 } else {
@@ -84,8 +81,20 @@ impl BaronessState {
                     self.release(&mut state.rng);
                 }
             }
-            Gate::Out if self.castle.t >= self.castle.hold => self.castle.set(Gate::Closing),
-            Gate::Closing if self.castle.t >= OPEN_SECS => self.castle.set(Gate::Shut),
+            Gate::Out if self.castle.t >= self.castle.hold => {
+                self.castle.set(Gate::Closing);
+                if self.props().beans.start == self.castle.released {
+                    self.beans_spawner.start();
+                }
+            }
+            Gate::Closing if self.castle.t >= CLOSE_SECS => {
+                self.castle.set(Gate::Shut);
+                // `shoot_cr` empieza con la puerta ya cerrada
+                let head = &self.props().head;
+                if head.mini_boss_start == self.castle.released {
+                    self.baroness.start(head);
+                }
+            }
             _ => {}
         }
     }
@@ -101,12 +110,6 @@ impl BaronessState {
         self.castle.hold = if id == mini::JAW { 3.0 + 0.5 * p.jaw.minis as f32 } else { 1.0 };
         self.castle.released += 1;
         self.boss_age = 0.0;
-        if p.beans.start == self.castle.released {
-            self.beans_spawner.on = true;
-        }
-        if p.head.mini_boss_start == self.castle.released {
-            self.baroness.start(&p.head);
-        }
         self.castle.set(Gate::Out);
     }
 
@@ -115,16 +118,13 @@ impl BaronessState {
         if matches!(self.boss, Mini::None) {
             return;
         }
-        state.enemy.hit_flash = HIT_FLASH_TIME;
+        state.enemy.hit_flash = flash_again(state.enemy.hit_flash);
         let counted = dmg.min(self.boss_hp.max(0.0));
         self.mini_dealt += counted;
         self.boss_hp -= dmg;
         if self.boss.dies_with(self.boss_hp) {
-            let p = self.props();
-            let (x, y) = self.boss.pos();
             state.sfx_flags |= SFX_BOSS_EXPLO;
-            boom(state, x, y);
-            self.husk = self.boss.husk(p, &mut self.stopped);
+            self.husk = self.boss.husk(&mut self.stopped);
             self.boss = Mini::None;
             self.start_bursts();
         }

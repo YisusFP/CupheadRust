@@ -20,13 +20,13 @@ impl ClownState {
     /// Lo que toca la bala, de adelante hacia atras. Un objeto cubre al jefe.
     fn aim(&self, x: f32, y: f32, r: f32) -> Option<Target> {
         let ducks = self.ducks.active().iter().position(|d| d.pose().is_some_and(|p| p.circle_hits_hurtbox(x, y, r)));
-        let mobs = || self.live_mobs().find(|(_, m)| m.box_now().touches_circle(x, y, r)).map(|(i, _)| i);
-        let bulb = || self.live_shots().any(|p| p.tag == BULB && ball(p.x, p.y, p.r).touches_circle(x, y, r));
+        let mobs = || self.live_mobs().find(|(_, m)| m.touches(|b| b.touches_circle(x, y, r))).map(|(i, _)| i);
+        let bulb = |p: &&Proj| p.kind != 0 && p.tag == BULB && ball(p.x, p.y, p.r).touches_circle(x, y, r);
         let boss = || self.boss_boxes().any(|b| b.role.is_hurt() && b.touches_circle(x, y, r));
         ducks
             .map(|i| Target::Duck(i as u8))
             .or_else(|| mobs().map(|i| Target::Mob(i as u8)))
-            .or_else(|| bulb().then_some(Target::Wall))
+            .or_else(|| self.shots.active().iter().position(|p| bulb(&p)).map(|i| Target::Bulb(i as u8)))
             .or_else(|| boss().then_some(Target::Boss))
     }
 
@@ -53,8 +53,11 @@ impl ClownState {
         if !self.fighting() {
             return;
         }
-        state.enemy.hit_flash = HIT_FLASH_TIME;
-        match self.life.hit(state, self.capped(dmg)) {
+        let flash = flash_again(state.enemy.hit_flash);
+        let outcome = self.life.hit(state, self.capped(dmg));
+        state.enemy.hit_flash = flash;
+        super::super::hit_pause::hit(state, &mut self.car.held, dmg); // sacude la camara en todas las fases
+        match outcome {
             DamageOutcome::PhaseChanged(next) => {
                 self.train.call(next);
                 if self.stage == CAR {
@@ -68,9 +71,11 @@ impl ClownState {
                 let (x, y, ..) = self.target_box();
                 state.sfx_flags |= SFX_BOSS_EXPLO;
                 boom(state, x, y);
-                self.mobs.clear();
-                self.shots.clear();
+                // los pinguinos caen con el (`OnDeath`); pelotas, herraduras y perros siguen su vuelo
+                self.mobs.active_mut().iter_mut().filter(|m| m.foe.tag == PENGUIN).for_each(|m| m.foe.alive = false);
+                self.mobs.trim();
                 self.script.clear();
+                self.attack.stop();
             }
             _ => {}
         }
@@ -84,6 +89,14 @@ impl ClownState {
         }
     }
 
+    /// El pato que solto el foco `i` y aun no gira: tambien oye los golpes que recibe su foco (`OnDamageTaken`).
+    fn owner_of(&self, i: usize) -> Option<usize> {
+        let x = self.shots[i].x - boxes::BULB.0;
+        let ducks = self.ducks.active().iter().enumerate();
+        let mine = ducks.filter(|(_, d)| d.kind != 0 && d.dropped && d.spin <= 0.0 && d.x <= x + 1.0);
+        mine.min_by(|a, b| (x - a.1.x).total_cmp(&(x - b.1.x))).map(|(i, _)| i)
+    }
+
     /// Lo rosa mas cercano al alcance del parry: (que es, casilla, x, y).
     fn nearest_pink(&self, x: f32, y: f32) -> Option<(Pink, usize, f32, f32)> {
         let near = |b: &PlacedBox| b.touches_circle(x, y, PARRY_RADIUS);
@@ -91,7 +104,7 @@ impl ClownState {
             let (_, b) = d.pose()?.iter().find(|(_, b)| near(b))?;
             Some((Pink::Duck, i, b.x, b.y))
         });
-        let mobs = self.live_mobs().filter(|(_, m)| m.body.kind == 2 && near(&m.box_now()));
+        let mobs = self.live_mobs().filter(|(_, m)| m.body.kind == 2 && m.touches(|b| near(&b)));
         let shots = self.shots.active().iter().enumerate();
         let shots = shots.filter(|(_, p)| p.kind == 2 && near(&ball(p.x, p.y, p.r)));
         let nose = self.train.nose().filter(near);
@@ -110,7 +123,7 @@ impl ClownState {
         let riders = self.train_props().map(|p| self.train.riders(p.cars));
         self.boss_boxes().any(|b| b.role.is_hazard() && hit(b))
             || self.ducks.active().iter().any(|d| d.pose().is_some_and(|p| p.box_hits_hazard(px, py, hw, hh)))
-            || self.live_mobs().any(|(_, m)| hit(m.box_now()))
+            || self.live_mobs().any(|(_, m)| m.touches(hit))
             || self.live_shots().any(|p| hit(ball(p.x, p.y, p.r)))
             || self.gold.active().iter().any(|s| !s.is_free() && hit(ball(s.x, s.y, horse::SHOE_R)))
             || self.train.engine_touches(px, py, hw, hh)
@@ -127,8 +140,13 @@ enum Pink {
 }
 
 impl Mob {
-    pub(super) fn box_now(&self) -> PlacedBox {
-        self.foe.body(if self.body.tag == PENGUIN { &carousel::PENGUIN_SPEC } else { &balloon::DOG_SPEC })
+    /// Su caja; `None` si no se le puede tocar.
+    pub(super) fn box_now(&self) -> Option<PlacedBox> {
+        if self.foe.tag == PENGUIN { self.penguin.body() } else { Some(self.foe.body(&balloon::DOG_SPEC)) }
+    }
+
+    fn touches(&self, hit: impl Fn(PlacedBox) -> bool) -> bool {
+        self.box_now().is_some_and(hit)
     }
 }
 
@@ -146,14 +164,13 @@ pub fn vulnerable(state: &GameState) -> bool {
     !state.level_won && (g.target != Target::Boss || g.fighting())
 }
 
-/// `DamageReceiver.enabled`: el foco y un pinguino que rueda detienen la bala, pero no cuentan como golpe.
+/// `DamageReceiver.enabled`: un pinguino que rueda detiene la bala, pero no cuenta como golpe.
 pub fn target_damageable(state: &GameState) -> bool {
     let g = game_ref(state);
     match g.target {
-        Target::Wall => false,
         Target::Mob(i) => {
             let m = &g.mobs[i as usize];
-            m.body.tag != PENGUIN || g.penguin_ready(m)
+            m.foe.tag != PENGUIN || m.penguin.there
         }
         _ => true,
     }
@@ -169,10 +186,17 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
     match core::mem::replace(&mut g.target, Target::Boss) {
         Target::Boss => g.hurt_boss(state, dmg),
         Target::Duck(i) => g.spin_duck(i as usize, g.props().duck.spin_secs),
+        Target::Bulb(i) => {
+            if let Some(duck) = g.owner_of(i as usize) {
+                g.spin_duck(duck, g.props().duck.spin_secs);
+            }
+        }
         Target::Mob(i) if damageable => {
             let mut m = g.mobs[i as usize];
-            m.foe.damage(dmg);
-            if m.foe.hp <= 0.0 {
+            m.foe.hp -= dmg;
+            m.foe.flash = flash_again(m.foe.flash);
+            // un perro muere con `health < 0`; un pinguino, con `HP <= 0`
+            if m.foe.hp < 0.0 || (m.foe.hp == 0.0 && m.foe.tag == PENGUIN) {
                 g.kill_mob(&mut m, state);
             }
             g.mobs[i as usize] = m;

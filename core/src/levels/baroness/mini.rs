@@ -42,6 +42,8 @@ pub struct Husk {
     /// 1 como el sprite, -1 espejado, y segundos desde que se dio la vuelta.
     pub face: f32,
     pub turn_t: f32,
+    /// Destello de sus explosiones.
+    pub flash: f32,
 }
 
 impl Husk {
@@ -171,22 +173,24 @@ impl Mini {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn step(
         &mut self,
         p: &Props,
         shots: &mut Shots,
         corn: &mut Pool<Minion, { candy_corn::N_CORN }>,
         player: (f32, f32),
+        held: bool,
         rng: &mut u32,
         dt: f32,
     ) {
         match self {
             Mini::None => {}
-            Mini::Gumball(m) => m.step(&p.gumball, shots, rng, dt),
-            Mini::Waffle(m) => m.step(&p.waffle, rng, dt),
-            Mini::Candy(m) => m.step(&p.candy, corn, rng, dt),
-            Mini::Cupcake(m) => m.step(&p.cupcake, shots, dt),
-            Mini::Jaw(m) => m.step(&p.jaw, player, dt),
+            Mini::Gumball(m) => m.step(&p.gumball, shots, held, rng, dt),
+            Mini::Waffle(m) => m.step(&p.waffle, held, rng, dt),
+            Mini::Candy(m) => m.step(&p.candy, corn, held, rng, dt),
+            Mini::Cupcake(m) => m.step(&p.cupcake, shots, held, dt),
+            Mini::Jaw(m) => m.step(&p.jaw, player, held, dt),
         }
     }
 
@@ -201,14 +205,14 @@ impl Mini {
     }
 
     /// Lo que queda al vencerlo.
-    pub fn husk(&self, p: &Props, stopped: &mut [Stopped; MAX_MINIS]) -> Husk {
+    pub fn husk(&self, stopped: &mut [Stopped; MAX_MINIS]) -> Husk {
         let (mut x, mut y) = self.pos();
         if let Mini::Cupcake(c) = self {
             (x, y) = (x + DEATH_ROOT.0 * c.scale(), y + DEATH_ROOT.1);
         }
         if let Mini::Jaw(j) = self {
-            let n = j.minis(&p.jaw).count();
-            for (i, ((sx, sy), s)) in j.minis(&p.jaw).zip(stopped.iter_mut()).enumerate() {
+            let n = j.minis().count();
+            for (i, ((sx, sy), s)) in j.minis().zip(stopped.iter_mut()).enumerate() {
                 let left = MINI_DEATH_GAP * (n - 1 - i) as f32;
                 *s = Stopped { x: sx, y: sy, left, delay: left, age: 0.0, face: j.facing[i].face, on: true };
             }
@@ -224,6 +228,6 @@ impl Mini {
             Mini::Jaw(j) => j.body.face,
             _ => 1.0,
         };
-        Husk { id: self.id(), x, y, t: 0.0, roll, leaving: false, face, turn_t: f32::MAX }
+        Husk { id: self.id(), x, y, t: 0.0, roll, leaving: false, face, turn_t: f32::MAX, flash: 0.0 }
     }
 }

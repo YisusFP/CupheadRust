@@ -11,18 +11,18 @@ void draw_clown_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
     isle2::begin(r, s);
     ClownView v = {};
     if (!clown_view(&s, &v)) return;
-    // Tras el K.O. el reloj del nivel se para, pero las animaciones siguen.
-    const float ko = v.dead ? s.win_timer : 0.f, now = s.world_time + ko;
+    const float ko = v.dead ? s.win_timer : 0.f, now = s.world_time;
     Art art{r, assets.isle2, clips, frames, now};
     const Art fair_art{r, assets.isle2_bg, bg::clips, bg::frames, now};
     art.hit_tint = true;
+    art.tint = {154, 244, 255, 160}; // `HitFlash.damageColor` de este nivel
 
     static Playback play;
     play.update(v, piece_count(v), now);
     const Fair fair(fair_art, play, s.cam_x);
-    const Train train(art, v);
+    const Train train(art, v, play.train_lap());
     const Props props{art, v};
-    const Boss boss{art, v, play, ko, v.hit_flash > .083f};
+    const Boss boss{art, v, play, ko, isle2::flash_turn(v.hit_flash) > .083f};
     const bool car = v.stage == CAR && !tank_rising(v);
     const bool wreck = car && v.transition > 0 && car_exit_age(v) >= CAR_BEHIND_TRACK;
 

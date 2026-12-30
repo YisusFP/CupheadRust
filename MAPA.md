@@ -337,8 +337,8 @@ Rust (`core/`): `cargo fmt` con `rustfmt.toml` (las tablas generadas llevan `#[r
 - [plane/fight.rs](core/src/plane/fight.rs) arnes compartido para jefes de avion (`PlaneBoss`, `PlaneRig`, `Probe`, `step_plane`, `combat_step`, `update_bullets`, `super_hits`; lo usan Djimmi, Wally y Cala Maria).
 - [levels/blimp/hits/player.rs](core/src/levels/blimp/hits/player.rs) golpes contra el avion; [levels/blimp/game/plane.rs](core/src/levels/blimp/game/plane.rs) avion del jugador.
 - LevelKit (piezas comunes para los jefes de la Isla 2 y base del editor de niveles): [levels/pool.rs](core/src/levels/pool.rs) pool de tamano fijo (`Pool`, `Slot`); [levels/seq.rs](core/src/levels/seq.rs) linea de tiempo `Sched`/`uwait` (ranas la reexporta desde [frogs/sched.rs](core/src/levels/frogs/sched.rs)); [levels/boss.rs](core/src/levels/boss.rs) `BossLife` (fases, K.O., destello); [levels/pattern.rs](core/src/levels/pattern.rs) `PatternDeck`; [levels/platform.rs](core/src/levels/platform.rs) `MovingPlatform`; [levels/path.rs](core/src/levels/path.rs) `Path` (`Orbit`, `Figure8`, `Arc`, `Waypoints`); [levels/chain.rs](core/src/levels/chain.rs) `Chain` (cuerpos articulados); [levels/anim.rs](core/src/levels/anim.rs) `AnimClip`/`AnimState` (clips por cuadros y `crossed_frame`); [levels/hitbox.rs](core/src/levels/hitbox.rs) `HitTable` (cajas `Hurt`/`Hazard` fijas o animadas con claves); [levels/proj.rs](core/src/levels/proj.rs) `Proj`/`Motion` (recto, gravedad con rebotes, perseguidor, onda); [levels/beam.rs](core/src/levels/beam.rs) `BeamSpec`/`Beam` (laser con aviso); [levels/pit.rs](core/src/levels/pit.rs) suelo de peligro; [levels/minion.rs](core/src/levels/minion.rs) `MinionSpec`/`Minion` (esbirros con vida); [levels/custom.rs](core/src/levels/custom.rs) nivel de datos `LevelSpec` con [spec.rs](core/src/levels/custom/spec.rs) (`LevelSpec`) y [spec_parts.rs](core/src/levels/custom/spec_parts.rs) (sus tipos `#[repr(C)]`), [codec.rs](core/src/levels/custom/codec.rs) con [codec/wire.rs](core/src/levels/custom/codec/wire.rs) (archivo `.chlvl`; [tools/chlvl.py](tools/chlvl.py) lo convierte desde y hacia `.json`, y `tests/fixtures/` ata los bytes de los dos), [state.rs](core/src/levels/custom/state.rs) (estado vivo y simulacion; el nivel queda fuera de `level_data`), [moves.rs](core/src/levels/custom/moves.rs) (movimiento del jefe, `MoveSpec`), [boxes.rs](core/src/levels/custom/boxes.rs) (cajas de golpe del jefe), [beams.rs](core/src/levels/custom/beams.rs) (laseres), [fire.rs](core/src/levels/custom/fire.rs) (disparadores y proyectiles), [groups.rs](core/src/levels/custom/groups.rs) (`GroupSpec`: ataques al azar con `PatternDeck`), [difficulty.rs](core/src/levels/custom/difficulty.rs) (Simple, Regular y Expert), [view.rs](core/src/levels/custom/view.rs) (`CustomView`: lo que se dibuja en un cuadro), [timeline.rs](core/src/levels/custom/timeline.rs) (reloj comun de las tablas), [minions.rs](core/src/levels/custom/minions.rs) (esbirros y reparto del dano), [switches.rs](core/src/levels/custom/switches.rs) (parry, interruptores y avisos), [platforms.rs](core/src/levels/custom/platforms.rs) (jugador sobre las plataformas, drop-through), [hooks.rs](core/src/levels/custom/hooks.rs) (funciones con la forma de `LevelHooks`), [sample.rs](core/src/levels/custom/sample.rs) (`SAMPLE_SPEC`), [sample_hazard.rs](core/src/levels/custom/sample_hazard.rs) (`HAZARD_SPEC`), [sample_train.rs](core/src/levels/custom/sample_train.rs) (`TRAIN_SPEC`) y [tests.rs](core/src/levels/custom/tests.rs) con [tests/engine.rs](core/src/levels/custom/tests/engine.rs) (motor real del jugador), [tests/moves.rs](core/src/levels/custom/tests/moves.rs), [tests/boxes.rs](core/src/levels/custom/tests/boxes.rs), [tests/phases.rs](core/src/levels/custom/tests/phases.rs), [tests/attacks.rs](core/src/levels/custom/tests/attacks.rs), [tests/hazard.rs](core/src/levels/custom/tests/hazard.rs), [tests/minions.rs](core/src/levels/custom/tests/minions.rs), [tests/switches.rs](core/src/levels/custom/tests/switches.rs), [tests/codec.rs](core/src/levels/custom/tests/codec.rs), [tests/groups.rs](core/src/levels/custom/tests/groups.rs), [tests/difficulty.rs](core/src/levels/custom/tests/difficulty.rs), [tests/view.rs](core/src/levels/custom/tests/view.rs) y [tests/train.rs](core/src/levels/custom/tests/train.rs). Es `LEVEL_CUSTOM`. [levels/rider.rs](core/src/levels/rider.rs) `Rider`: subirse a plataformas de un solo sentido, viajar en ellas y bajar con abajo + salto (lo usan `custom/` y Beppi); [levels/script.rs](core/src/levels/script.rs) `Cue`: listas de texto de Unity con inicio al azar. `HitPose::flipped` refleja las cajas de un jefe que se voltea, `Part`/`sample_keys`/`BoxList` agregan cajas giradas (OBB), interpolacion lineal y listas de tamano fijo, `Ease::InSine`/`Ease::OutBounce`/`MovingPlatform::with_delta`/`PlatformStream` amplian plataformas, `common::do_quarter_parry` unifica `ParryOneQuarter`, `script::{parse_wait_token, pick_distinct_indices}` apoyan listas de Unity, y un `Minion` puede ser redondo y seguir un `Path` o un `Proj`.
-- Beppi the Clown (`LEVEL_CLOWN = 12`, Isla 2), hecho con LevelKit: [levels/clown/mod.rs](core/src/levels/clown/mod.rs) estado, fases y enganches; [props.rs](core/src/levels/clown/props.rs) valores de Unity por dificultad; [boxes.rs](core/src/levels/clown/boxes.rs) cajas y [hits.rs](core/src/levels/clown/hits.rs) balas, parry y contacto; [car.rs](core/src/levels/clown/car.rs), [balloon.rs](core/src/levels/clown/balloon.rs), [horse.rs](core/src/levels/clown/horse.rs) y [carousel.rs](core/src/levels/clown/carousel.rs) una fase cada uno; [exit.rs](core/src/levels/clown/exit.rs) cambios de fase; [coaster.rs](core/src/levels/clown/coaster.rs) montana rusa; [rides.rs](core/src/levels/clown/rides.rs) subirse a columpios y vagones; [view.rs](core/src/levels/clown/view.rs) `ClownView` para dibujar.
-- Baroness von Bon Bon (`LEVEL_BARONESS = 13`, Isla 2), hecha con LevelKit: [mod.rs](core/src/levels/baroness/mod.rs) estado, fases y enganches; [props.rs](core/src/levels/baroness/props.rs) valores de Unity por dificultad; [boxes.rs](core/src/levels/baroness/boxes.rs) colliders; [castle.rs](core/src/levels/baroness/castle.rs) puerta y turno de los minijefes; [head.rs](core/src/levels/baroness/head.rs) la Baronesa asomada; [mini.rs](core/src/levels/baroness/mini.rs) el minijefe en turno y sus restos; [gumball.rs](core/src/levels/baroness/gumball.rs) maquina de chicles; [waffle.rs](core/src/levels/baroness/waffle.rs) waffle; [candy_corn.rs](core/src/levels/baroness/candy_corn.rs) candy corn; [cupcake.rs](core/src/levels/baroness/cupcake.rs) cupcake y [cupcake_boxes.rs](core/src/levels/baroness/cupcake_boxes.rs) sus cajas por cuadro; [jawbreaker.rs](core/src/levels/baroness/jawbreaker.rs) rompemuelas (jawbreaker); [jellybeans.rs](core/src/levels/baroness/jellybeans.rs) gomitas; [chase.rs](core/src/levels/baroness/chase.rs) persecucion, menta y cabezas; [shots.rs](core/src/levels/baroness/shots.rs) proyectiles; [rides.rs](core/src/levels/baroness/rides.rs) plataforma movil; [hits.rs](core/src/levels/baroness/hits.rs) balas, parry y contacto; [view.rs](core/src/levels/baroness/view.rs) `BaronessView` para dibujar y [view_fill.rs](core/src/levels/baroness/view_fill.rs) sus piezas; [anim.rs](core/src/levels/baroness/anim.rs) el clip de cada Animator; [fx.rs](core/src/levels/baroness/fx.rs) efectos que se desvanecen; [orbit.rs](core/src/levels/baroness/orbit.rs) giro del racimo de palomitas; [tests/anim.rs](core/src/levels/baroness/tests/anim.rs) pruebas de clips; [tests/bunch.rs](core/src/levels/baroness/tests/bunch.rs) pruebas del racimo; [tests.rs](core/src/levels/baroness/tests.rs) pruebas; [tests/fight.rs](core/src/levels/baroness/tests/fight.rs) pelea completa; [tests/minis.rs](core/src/levels/baroness/tests/minis.rs) pruebas por minijefe; [tests/phases.rs](core/src/levels/baroness/tests/phases.rs) pruebas por fase; [tests/steam.rs](core/src/levels/baroness/tests/steam.rs) calibracion contra las trazas de Steam.
+- Beppi the Clown (`LEVEL_CLOWN = 12`, Isla 2), hecho con LevelKit: [levels/clown/mod.rs](core/src/levels/clown/mod.rs) estado, fases y enganches; [props.rs](core/src/levels/clown/props.rs) valores de Unity por dificultad; [boxes.rs](core/src/levels/clown/boxes.rs) cajas y [hits.rs](core/src/levels/clown/hits.rs) balas, parry y contacto; [car.rs](core/src/levels/clown/car.rs), [balloon.rs](core/src/levels/clown/balloon.rs), [horse.rs](core/src/levels/clown/horse.rs) y [carousel.rs](core/src/levels/clown/carousel.rs) una fase cada uno; [face.rs](core/src/levels/clown/face.rs) la cara del carrusel y [penguin.rs](core/src/levels/clown/penguin.rs) sus pingüinos, estado por estado de su Animator; [exit.rs](core/src/levels/clown/exit.rs) cambios de fase; [coaster.rs](core/src/levels/clown/coaster.rs) montana rusa; [rides.rs](core/src/levels/clown/rides.rs) subirse a columpios y vagones; [view.rs](core/src/levels/clown/view.rs) `ClownView` para dibujar. [tests/golden.rs](core/src/levels/clown/tests/golden.rs) repite la grabación de Steam entera y compara todas las cajas.
+- Baroness von Bon Bon (`LEVEL_BARONESS = 13`, Isla 2), hecha con LevelKit: [mod.rs](core/src/levels/baroness/mod.rs) estado, fases y enganches; [props.rs](core/src/levels/baroness/props.rs) valores de Unity por dificultad; [boxes.rs](core/src/levels/baroness/boxes.rs) colliders; [castle.rs](core/src/levels/baroness/castle.rs) puerta y turno de los minijefes; [head.rs](core/src/levels/baroness/head.rs) la Baronesa asomada; [mini.rs](core/src/levels/baroness/mini.rs) el minijefe en turno y sus restos; [gumball.rs](core/src/levels/baroness/gumball.rs) maquina de chicles; [waffle.rs](core/src/levels/baroness/waffle.rs) waffle; [candy_corn.rs](core/src/levels/baroness/candy_corn.rs) candy corn; [cupcake.rs](core/src/levels/baroness/cupcake.rs) cupcake y [cupcake_boxes.rs](core/src/levels/baroness/cupcake_boxes.rs) sus cajas por cuadro; [jawbreaker.rs](core/src/levels/baroness/jawbreaker.rs) rompemuelas (jawbreaker) y [tail.rs](core/src/levels/baroness/tail.rs) las bolas chicas que siguen su estela; [jellybeans.rs](core/src/levels/baroness/jellybeans.rs) gomitas; [chase.rs](core/src/levels/baroness/chase.rs) persecucion, menta y cabezas; [shots.rs](core/src/levels/baroness/shots.rs) proyectiles; [rides.rs](core/src/levels/baroness/rides.rs) plataforma movil; [hits.rs](core/src/levels/baroness/hits.rs) balas, parry y contacto; [view.rs](core/src/levels/baroness/view.rs) `BaronessView` para dibujar y [view_fill.rs](core/src/levels/baroness/view_fill.rs) sus piezas; [anim.rs](core/src/levels/baroness/anim.rs) el clip de cada Animator; [fx.rs](core/src/levels/baroness/fx.rs) efectos que se desvanecen; [orbit.rs](core/src/levels/baroness/orbit.rs) giro del racimo de palomitas; [tests/anim.rs](core/src/levels/baroness/tests/anim.rs) pruebas de clips; [tests/bunch.rs](core/src/levels/baroness/tests/bunch.rs) pruebas del racimo; [tests.rs](core/src/levels/baroness/tests.rs) pruebas; [tests/fight.rs](core/src/levels/baroness/tests/fight.rs) pelea completa; [tests/minis.rs](core/src/levels/baroness/tests/minis.rs) pruebas por minijefe; [tests/phases.rs](core/src/levels/baroness/tests/phases.rs) pruebas por fase; [tests/steam.rs](core/src/levels/baroness/tests/steam.rs) calibracion contra las trazas de Steam; [tests/golden.rs](core/src/levels/baroness/tests/golden.rs) cada minijefe y disparo cuadro a cuadro contra esas trazas, que lee [tests/trace.rs](core/src/levels/baroness/tests/trace.rs).
 - Werner Werman (`LEVEL_MOUSE = 19`, Isla 3), en `core/src/levels/mouse/`: [mod.rs](core/src/levels/mouse/mod.rs) estado, fases y enganches; [props.rs](core/src/levels/mouse/props.rs) valores por dificultad de `LevelProperties.Mouse`; [boxes.rs](core/src/levels/mouse/boxes.rs) cajas y curvas de los prefabs y clips; [can.rs](core/src/levels/mouse/can.rs) lata: movimiento, vaivén y explosión; [attacks.rs](core/src/levels/mouse/attacks.rs) embestida, catapulta y cañón de cherry bombs; [shots.rs](core/src/levels/mouse/shots.rs) bolas, bombas cherry y resortes; [broken.rs](core/src/levels/mouse/broken.rs) lata rota: tijera y lanzallamas; [saws.rs](core/src/levels/mouse/saws.rs) sierras de ambos lados; [cat.rs](core/src/levels/mouse/cat.rs) gato: cabeza, patrones y mandíbula; [claw.rs](core/src/levels/mouse/claw.rs) zarpazos y tablas que caen; [ghosts.rs](core/src/levels/mouse/ghosts.rs) fantasmas y sus bolas; [pieces.rs](core/src/levels/mouse/pieces.rs) lista única de colisionadores; [hits.rs](core/src/levels/mouse/hits.rs) daño, puntería, parry y contacto; [platforms.rs](core/src/levels/mouse/platforms.rs) carrito, repisa y empuje; [fx.rs](core/src/levels/mouse/fx.rs) nubes, bocanadas y restos; [scenery.rs](core/src/levels/mouse/scenery.rs) repisa que brinca, gato asomado y cola; [clips.rs](core/src/levels/mouse/clips.rs) qué clip corre cada Animator de la lata y del ratón; [sheet.rs](core/src/levels/mouse/sheet.rs) dibujos sueltos del cuadro; [view.rs](core/src/levels/mouse/view.rs) `MouseView` para el dibujo; [tests/mod.rs](core/src/levels/mouse/tests/mod.rs) utilidades y tamaños; [tests/fight.rs](core/src/levels/mouse/tests/fight.rs) peleas completas en las 3 dificultades; [tests/steam.rs](core/src/levels/mouse/tests/steam.rs) calibración contra la traza de Steam; [tests/clips.rs](core/src/levels/mouse/tests/clips.rs) clips y relojes de la vista.
 - [levels/djimmi/mod.rs](core/src/levels/djimmi/mod.rs) Djimmi the Great (`LEVEL_DJIMMI = 14`, Isla 2, avion): estado en `level_data` y enganches sobre `plane::fight`.
 - [levels/djimmi/state.rs](core/src/levels/djimmi/state.rs) `DjimmiState` y etapas de la pelea.
@@ -551,13 +551,16 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/levels/baroness/props.rs](core/src/levels/baroness/props.rs)
 - [core/src/levels/baroness/rides.rs](core/src/levels/baroness/rides.rs)
 - [core/src/levels/baroness/shots.rs](core/src/levels/baroness/shots.rs)
+- [core/src/levels/baroness/tail.rs](core/src/levels/baroness/tail.rs)
 - [core/src/levels/baroness/tests.rs](core/src/levels/baroness/tests.rs)
 - [core/src/levels/baroness/tests/anim.rs](core/src/levels/baroness/tests/anim.rs)
 - [core/src/levels/baroness/tests/bunch.rs](core/src/levels/baroness/tests/bunch.rs)
 - [core/src/levels/baroness/tests/fight.rs](core/src/levels/baroness/tests/fight.rs)
+- [core/src/levels/baroness/tests/golden.rs](core/src/levels/baroness/tests/golden.rs)
 - [core/src/levels/baroness/tests/minis.rs](core/src/levels/baroness/tests/minis.rs)
 - [core/src/levels/baroness/tests/phases.rs](core/src/levels/baroness/tests/phases.rs)
 - [core/src/levels/baroness/tests/steam.rs](core/src/levels/baroness/tests/steam.rs)
+- [core/src/levels/baroness/tests/trace.rs](core/src/levels/baroness/tests/trace.rs)
 - [core/src/levels/baroness/view.rs](core/src/levels/baroness/view.rs)
 - [core/src/levels/baroness/view_fill.rs](core/src/levels/baroness/view_fill.rs)
 - [core/src/levels/baroness/waffle.rs](core/src/levels/baroness/waffle.rs)
@@ -593,9 +596,11 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/levels/clown/carousel.rs](core/src/levels/clown/carousel.rs)
 - [core/src/levels/clown/coaster.rs](core/src/levels/clown/coaster.rs)
 - [core/src/levels/clown/exit.rs](core/src/levels/clown/exit.rs)
+- [core/src/levels/clown/face.rs](core/src/levels/clown/face.rs)
 - [core/src/levels/clown/hits.rs](core/src/levels/clown/hits.rs)
 - [core/src/levels/clown/horse.rs](core/src/levels/clown/horse.rs)
 - [core/src/levels/clown/mod.rs](core/src/levels/clown/mod.rs)
+- [core/src/levels/clown/penguin.rs](core/src/levels/clown/penguin.rs)
 - [core/src/levels/clown/props.rs](core/src/levels/clown/props.rs)
 - [core/src/levels/clown/rides.rs](core/src/levels/clown/rides.rs)
 - [core/src/levels/clown/tests.rs](core/src/levels/clown/tests.rs)
@@ -604,7 +609,9 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/levels/clown/tests/carousel.rs](core/src/levels/clown/tests/carousel.rs)
 - [core/src/levels/clown/tests/coaster.rs](core/src/levels/clown/tests/coaster.rs)
 - [core/src/levels/clown/tests/fight.rs](core/src/levels/clown/tests/fight.rs)
+- [core/src/levels/clown/tests/golden.rs](core/src/levels/clown/tests/golden.rs)
 - [core/src/levels/clown/tests/horse.rs](core/src/levels/clown/tests/horse.rs)
+- [core/src/levels/clown/tests/seats.rs](core/src/levels/clown/tests/seats.rs)
 - [core/src/levels/clown/view.rs](core/src/levels/clown/view.rs)
 - [core/src/levels/common.rs](core/src/levels/common.rs)
 - [core/src/levels/custom.rs](core/src/levels/custom.rs)
@@ -2043,7 +2050,7 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 ### clown
 
 - `tools/pack_clown_atlas.py` — sprites y fondo.
-- `tools/pack_clown_audio.py` — música y treinta efectos.
+- `tools/pack_clown_audio.py` — música, 33 sonidos en 106 tomas y `clown_sfx_table.h`.
 - `shared/render_clown.cpp` — solo el orden de dibujo de Beppi: Background, Default, Player, Projectiles, Effects y Foreground, como en `scene_level_clown.unity`.
 - `shared/render_clown_boss.h` — los cuatro Beppis (coche, globo, caballo, carrusel) y cómo se va cada uno.
 - `shared/render_clown_props.h` — patos, focos, herraduras, perros, pingüinos, pelotas y columpios.
@@ -2055,7 +2062,8 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `platforms/psp/pack_clown.py` — rehace las hojas de Beppi para PSP a un texel por píxel, agrupadas por fase, y `clown_sheets.h`.
 - `platforms/psp/clown_sheets.h` — generado: los mismos clips que `clown_atlas.h` y `clown_bg_atlas.h` sobre las hojas de PSP.
 - `platforms/psp/clown_stage.h` — carga de Beppi en PSP y orden en que se preparan sus hojas en cada fase.
-- `platforms/pc/clown_audio.h` — eventos de sonido y bucles del tren de Beppi.
+- `platforms/pc/clown_audio.h` — eventos de sonido y bucles de Beppi, en los cuadros de Steam.
+- `platforms/pc/clown_sfx_table.h` — generado: las tomas de cada sonido de Beppi y su volumen en la escena.
 - `shared/clown_atlas.h` — clips y fotogramas de personajes y proyectiles.
 - `assets/clown_atlas_0.png` — página de personajes y proyectiles.
 - `assets/clown_atlas_1.png` — página de personajes y proyectiles.
@@ -2114,10 +2122,87 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `assets/audio/sfx_clown_27.wav` — efecto 27 de clown.
 - `assets/audio/sfx_clown_28.wav` — efecto 28 de clown.
 - `assets/audio/sfx_clown_29.wav` — efecto 29 de clown.
+- `assets/audio/sfx_clown_30.wav` — Beppi, HorseBounce.
+- `assets/audio/sfx_clown_31.wav` — Beppi, DogChomp.
+- `assets/audio/sfx_clown_32.wav` — Beppi, HorseEnd.
+- `assets/audio/sfx_clown_33.wav` — Beppi, Dash.
+- `assets/audio/sfx_clown_34.wav` — Beppi, Dash.
+- `assets/audio/sfx_clown_35.wav` — Beppi, Chomp.
+- `assets/audio/sfx_clown_36.wav` — Beppi, Chomp.
+- `assets/audio/sfx_clown_37.wav` — Beppi, Chomp.
+- `assets/audio/sfx_clown_38.wav` — Beppi, Chomp.
+- `assets/audio/sfx_clown_39.wav` — Beppi, Chomp.
+- `assets/audio/sfx_clown_40.wav` — Beppi, Chomp.
+- `assets/audio/sfx_clown_41.wav` — Beppi, Chomp.
+- `assets/audio/sfx_clown_42.wav` — Beppi, Chomp.
+- `assets/audio/sfx_clown_43.wav` — Beppi, Chomp.
+- `assets/audio/sfx_clown_44.wav` — Beppi, Chomp.
+- `assets/audio/sfx_clown_45.wav` — Beppi, Chomp.
+- `assets/audio/sfx_clown_46.wav` — Beppi, DogSpawn.
+- `assets/audio/sfx_clown_47.wav` — Beppi, DogSpawn.
+- `assets/audio/sfx_clown_48.wav` — Beppi, HorseSpit.
+- `assets/audio/sfx_clown_49.wav` — Beppi, HorseSpit.
+- `assets/audio/sfx_clown_50.wav` — Beppi, RollStart.
+- `assets/audio/sfx_clown_51.wav` — Beppi, RollStart.
+- `assets/audio/sfx_clown_52.wav` — Beppi, RollStart.
+- `assets/audio/sfx_clown_53.wav` — Beppi, RollStart.
+- `assets/audio/sfx_clown_54.wav` — Beppi, Brake.
+- `assets/audio/sfx_clown_55.wav` — Beppi, Brake.
+- `assets/audio/sfx_clown_56.wav` — Beppi, Spin.
+- `assets/audio/sfx_clown_57.wav` — Beppi, Spin.
+- `assets/audio/sfx_clown_58.wav` — Beppi, Clap.
+- `assets/audio/sfx_clown_59.wav` — Beppi, Clap.
+- `assets/audio/sfx_clown_60.wav` — Beppi, Clap.
+- `assets/audio/sfx_clown_61.wav` — Beppi, Clap.
+- `assets/audio/sfx_clown_62.wav` — Beppi, BulbBurst.
+- `assets/audio/sfx_clown_63.wav` — Beppi, BulbBurst.
+- `assets/audio/sfx_clown_64.wav` — Beppi, DogPop.
+- `assets/audio/sfx_clown_65.wav` — Beppi, DogPop.
+- `assets/audio/sfx_clown_66.wav` — Beppi, DogPop.
+- `assets/audio/sfx_clown_67.wav` — Beppi, DogPop.
+- `assets/audio/sfx_clown_68.wav` — Beppi, DogPop.
+- `assets/audio/sfx_clown_69.wav` — Beppi, Tanks.
+- `assets/audio/sfx_clown_70.wav` — Beppi, Tanks.
+- `assets/audio/sfx_clown_71.wav` — Beppi, Drop.
+- `assets/audio/sfx_clown_72.wav` — Beppi, Drop.
+- `assets/audio/sfx_clown_73.wav` — Beppi, Land.
+- `assets/audio/sfx_clown_74.wav` — Beppi, Land.
+- `assets/audio/sfx_clown_75.wav` — Beppi, Land.
+- `assets/audio/sfx_clown_76.wav` — Beppi, FaceIn.
+- `assets/audio/sfx_clown_77.wav` — Beppi, FaceIn.
+- `assets/audio/sfx_clown_78.wav` — Beppi, FaceIn.
+- `assets/audio/sfx_clown_79.wav` — Beppi, FaceOut.
+- `assets/audio/sfx_clown_80.wav` — Beppi, FaceOut.
+- `assets/audio/sfx_clown_81.wav` — Beppi, FaceOut.
+- `assets/audio/sfx_clown_82.wav` — Beppi, RollEnd.
+- `assets/audio/sfx_clown_83.wav` — Beppi, RollEnd.
+- `assets/audio/sfx_clown_84.wav` — Beppi, RollEnd.
+- `assets/audio/sfx_clown_85.wav` — Beppi, PenguinDeath.
+- `assets/audio/sfx_clown_86.wav` — Beppi, PenguinDeath.
+- `assets/audio/sfx_clown_87.wav` — Beppi, PenguinDeath.
+- `assets/audio/sfx_clown_88.wav` — Beppi, PenguinDeath.
+- `assets/audio/sfx_clown_89.wav` — Beppi, Move.
+- `assets/audio/sfx_clown_90.wav` — Beppi, HorseBounce.
+- `assets/audio/sfx_clown_91.wav` — Beppi, HorseBounce.
+- `assets/audio/sfx_clown_92.wav` — Beppi, HorseBounce.
+- `assets/audio/sfx_clown_93.wav` — Beppi, HorseBounce.
+- `assets/audio/sfx_clown_94.wav` — Beppi, HorseBounce.
+- `assets/audio/sfx_clown_95.wav` — Beppi, DogChomp.
+- `assets/audio/sfx_clown_96.wav` — Beppi, DogChomp.
+- `assets/audio/sfx_clown_97.wav` — Beppi, DogChomp.
+- `assets/audio/sfx_clown_98.wav` — Beppi, DogChomp.
+- `assets/audio/sfx_clown_99.wav` — Beppi, DogChomp.
+- `assets/audio/sfx_clown_100.wav` — Beppi, DogChomp.
+- `assets/audio/sfx_clown_101.wav` — Beppi, DogChomp.
+- `assets/audio/sfx_clown_102.wav` — Beppi, DogChomp.
+- `assets/audio/sfx_clown_103.wav` — Beppi, DogChomp.
+- `assets/audio/sfx_clown_104.wav` — Beppi, DogChomp.
+- `assets/audio/sfx_clown_105.wav` — Beppi, DogChomp.
 
 ### baroness
 
 - `tools/pack_baroness_atlas.py` — sprites y fondo.
+- `tools/add_baroness_art.py` — agrega al atlas de la Baronesa el arte que faltaba (waffle vencido, estelas, otra muerte de las gomitas, explosión chica). Se corre después del anterior; se puede repetir.
 - `tools/pack_baroness_audio.py` — música y 89 efectos en 34 grupos.
 - `shared/render_baroness.cpp` — capas de la escena e interpolación entre cuadros.
 - `shared/render_baroness_scene.h` — cielo, suelo y primer plano que se desplazan.

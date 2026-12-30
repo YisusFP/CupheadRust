@@ -1,5 +1,5 @@
 //! `BaronessLevelGumball`: cruza de lado a lado y, con la tapa abierta, escupe chicles en parabola.
-use super::anim::GumAnim;
+use super::anim::{GumAnim, GumClip};
 use super::boxes::{BoxList, ball, rect};
 use super::shots::{self, Shots};
 use super::*;
@@ -52,7 +52,9 @@ pub struct Gumball {
     pub y: f32,
     pub t: f32,
     pub roll: Roll,
+    /// Bool `Open`, y `State.On`: escupiendo, desde que la tapa empieza a abrirse.
     pub open: bool,
+    pub on: bool,
     pub anim: GumAnim,
     phase: f32,
     fire: f32,
@@ -62,15 +64,18 @@ impl Gumball {
     pub fn new(p: &props::Gumball, rng: &mut u32) -> Self {
         let (x, y) = (EMERGE.0, EMERGE.1 + 100.0);
         let phase = rand_range(rng, p.off.0, p.off.1);
-        Gumball { x, y, t: 0.0, roll: Roll::new(p), open: false, anim: GumAnim::default(), phase, fire: 0.0 }
+        Gumball { x, y, t: 0.0, roll: Roll::new(p), open: false, on: false, anim: GumAnim::default(), phase, fire: 0.0 }
     }
 
-    pub fn step(&mut self, p: &props::Gumball, shots: &mut Shots, rng: &mut u32, dt: f32) {
+    /// `held`: un golpe de super apago su Animator; rueda y escupe igual.
+    pub fn step(&mut self, p: &props::Gumball, shots: &mut Shots, held: bool, rng: &mut u32, dt: f32) {
         self.t += dt;
         self.x = self.roll.step(p, dt);
-        self.anim.step(self.open, self.roll.far(p), dt);
-        self.phase -= dt;
+        if !held {
+            self.anim.step(self.open, self.roll.far(p), dt);
+        }
         if !self.open {
+            self.phase -= dt;
             if self.phase <= 0.0 {
                 self.open = true;
                 self.phase = rand_range(rng, p.on.0, p.on.1);
@@ -78,6 +83,12 @@ impl Gumball {
             }
             return;
         }
+        // `on_cr` espera a que empiece `Run_Open_Trans`: la tapa solo se abre al volver a `Run_Body_Start`
+        if !self.on {
+            self.on = self.anim.clip == GumClip::OpenTrans;
+            return;
+        }
+        self.phase -= dt;
         // `if (t > rate) dispara; else t += dt`: con 0.23 s sale uno cada 15 cuadros
         if self.fire > p.rate {
             self.fire = 0.0;
@@ -89,7 +100,7 @@ impl Gumball {
             self.fire += dt;
         }
         if self.phase <= 0.0 {
-            self.open = false;
+            (self.open, self.on) = (false, false);
             self.phase = rand_range(rng, p.off.0, p.off.1);
         }
     }

@@ -12,7 +12,9 @@ mod car;
 mod carousel;
 mod coaster;
 mod fight;
+mod golden;
 mod horse;
+mod seats;
 
 const DT: f32 = 1.0 / 60.0;
 

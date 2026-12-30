@@ -2,7 +2,7 @@
 // platforms/psp/pack_baroness.py. Include atlas_types.h first.
 namespace baroness_art {
 constexpr int pages = 26;
-enum Clip { GumBody0, GumLid0, GumBody1, GumLid1, GumBody2, GumLid2, GumBody3, GumLid3, GumBody4, GumLid4, GumBody5, GumLid5, GumBody6, GumLid6, GumBody7, GumLid7, GumBody8, GumLid8, GumBody9, GumLid9, GumBody10, GumLid10, GumLegs, GumShadow, GumDust, GumBroken, GumBrokenTurn, GumSpark, GumHead, WaffleFlap, WaffleTurn, WaffleTuck, WaffleTuckLoop, WaffleBurst, WaffleReturn, WaffleMouth, WafflePart0, WafflePart1, WafflePart2, WafflePart3, WafflePart4, WafflePart5, WafflePart6, WafflePart7, WaffleDead, WaffleDeadMouth, WaffleSplit, WaffleReform, CornTurnA, CornBetween, CornTurnB, CornTurnEnd, CornDeathStart, CornDeath, TinyAppear, Tiny, TinyDeath, CakeStart, CakeUp, CakeCurl, CakeFall, CakeFlat, CakeHold, CakeDeath, SplashA, SplashB, SplashC, Jaw, JawTurn, JawDeath, JawGhost, MiniBlue, MiniBlueTurn, MiniBlueDie, MiniBlueDie2, MiniRed, MiniRedTurn, MiniRedDie, MiniRedDie2, Bean, BeanDie, PinkBean, PinkBeanDie, Pop0, PopFx0, Pop1, PopFx1, Pop2, PopFx2, Ball0, BallDie0, Ball1, BallDie1, Ball2, BallDie2, Ball3, BallDie3, Ball4, BallDie4, Ball5, BallDie5, BallTrail, Head, Mint, MintShine, MintShadow, Platform, FlapL, FlapR, FlapFastL, FlapFastR, Sweat };
+enum Clip { GumBody0, GumLid0, GumBody1, GumLid1, GumBody2, GumLid2, GumBody3, GumLid3, GumBody4, GumLid4, GumBody5, GumLid5, GumBody6, GumLid6, GumBody7, GumLid7, GumBody8, GumLid8, GumBody9, GumLid9, GumBody10, GumLid10, GumLegs, GumShadow, GumDust, GumBroken, GumBrokenTurn, GumSpark, GumHead, WaffleFlap, WaffleTurn, WaffleTuck, WaffleTuckLoop, WaffleBurst, WaffleReturn, WaffleMouth, WafflePart0, WafflePart1, WafflePart2, WafflePart3, WafflePart4, WafflePart5, WafflePart6, WafflePart7, WaffleDead, WaffleDeadMouth, WaffleSplit, WaffleReform, CornTurnA, CornBetween, CornTurnB, CornTurnEnd, CornDeathStart, CornDeath, TinyAppear, Tiny, TinyDeath, CakeStart, CakeUp, CakeCurl, CakeFall, CakeFlat, CakeHold, CakeDeath, SplashA, SplashB, SplashC, Jaw, JawTurn, JawDeath, JawGhost, MiniBlue, MiniBlueTurn, MiniBlueDie, MiniBlueDie2, MiniRed, MiniRedTurn, MiniRedDie, MiniRedDie2, Bean, BeanDie, PinkBean, PinkBeanDie, Pop0, PopFx0, Pop1, PopFx1, Pop2, PopFx2, Ball0, BallDie0, Ball1, BallDie1, Ball2, BallDie2, Ball3, BallDie3, Ball4, BallDie4, Ball5, BallDie5, BallTrail, Head, Mint, MintShine, MintShadow, Platform, FlapL, FlapR, FlapFastL, FlapFastR, Sweat, WafflePain, WaffleTrail, WaffleTrailDie, BeanDieB, PinkBeanDieB, Poof };
 inline constexpr SpriteAnimDef clips[] = {
 {0,1,24.00000f,false}, // GumBody0
 {1,1,24.00000f,false}, // GumLid0
@@ -116,6 +116,12 @@ inline constexpr SpriteAnimDef clips[] = {
 {1124,5,24.00000f,true}, // FlapFastL
 {1129,5,24.00000f,true}, // FlapFastR
 {1134,10,24.00000f,false}, // Sweat
+{1144,14,24.00000f,true}, // WafflePain
+{1158,15,24.00000f,true}, // WaffleTrail
+{1173,3,24.00000f,true}, // WaffleTrailDie
+{1176,4,24.00000f,false}, // BeanDieB
+{1180,4,24.00000f,false}, // PinkBeanDieB
+{1184,14,24.00000f,false}, // Poof
 };
 inline const SpriteFrame* frames;
 inline const SpritePart* parts;
@@ -276,14 +282,14 @@ inline constexpr int16_t castle_part[16][11] = {
 inline constexpr int16_t lady_clip[16] = {-1, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115};
 }
 namespace baroness_tab {
-constexpr unsigned bytes = 67658;
+constexpr unsigned bytes = 69152;
 // Reparte la memoria donde se leyo assets/baroness.tab.
 inline void use(const unsigned char* at) {
     baroness_art::frames = reinterpret_cast<const SpriteFrame*>(at + 0);
-    baroness_art::parts = reinterpret_cast<const SpritePart*>(at + 16016);
-    baroness_art::first = reinterpret_cast<const uint16_t*>(at + 30044);
-    baroness_bg::frames = reinterpret_cast<const SpriteFrame*>(at + 32332);
-    baroness_bg::parts = reinterpret_cast<const SpritePart*>(at + 51078);
-    baroness_bg::first = reinterpret_cast<const uint16_t*>(at + 64980);
+    baroness_art::parts = reinterpret_cast<const SpritePart*>(at + 16772);
+    baroness_art::first = reinterpret_cast<const uint16_t*>(at + 31430);
+    baroness_bg::frames = reinterpret_cast<const SpriteFrame*>(at + 33826);
+    baroness_bg::parts = reinterpret_cast<const SpritePart*>(at + 52572);
+    baroness_bg::first = reinterpret_cast<const uint16_t*>(at + 66474);
 }
 }

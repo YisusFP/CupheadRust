@@ -33,16 +33,18 @@ static const BaronessClips fall[]={SET(C14_MAIN,C14_WALL),SET(Defeat,Defeat),SET
 static const BaronessClips easy_fall[]={SET(C15_MAIN,C15_WALL),SET(Lady15,Lady15)};
 static const BaronessClips face[]={SET(Portrait,Portrait)};
 static const BaronessClips loose[]={ACTOR(Platform,Sweat),ACTOR(Pop0,PopFx2),ACTOR(Bean,PinkBeanDie)};
+// Aparte: con el castillo transformandose no sobra ni una hoja, y para entonces ya casi no quedan gomitas.
+static const BaronessClips pops[]={ACTOR(BeanDieB,Poof)};
 // Por `boss_id`: lo que hace vivo y como se deshace.
 static const BaronessClips mini[][3]={{},
     {ACTOR(GumBody0,GumDust),ACTOR(GumSpark,GumSpark),ACTOR(Ball0,BallTrail)},
-    {ACTOR(WaffleFlap,WafflePart7),ACTOR(WaffleSplit,WaffleReform)},
+    {ACTOR(WaffleFlap,WafflePart7),ACTOR(WaffleSplit,WaffleReform),ACTOR(WaffleTrail,WaffleTrailDie)},
     {ACTOR(CornTurnA,CornTurnEnd),ACTOR(TinyAppear,TinyDeath)},
     {ACTOR(CakeStart,CakeHold),ACTOR(SplashA,SplashC)},
     {ACTOR(Jaw,JawTurn),ACTOR(MiniBlue,MiniRedDie2)}};
 static const BaronessClips husk[][3]={{},
-    {ACTOR(GumBroken,GumBrokenTurn),ACTOR(GumHead,GumHead)},
-    {ACTOR(WaffleDead,WaffleDeadMouth)},
+    {ACTOR(GumBroken,GumBrokenTurn),ACTOR(GumHead,GumHead),ACTOR(GumLegs,GumDust)},
+    {ACTOR(WafflePain,WafflePain),ACTOR(WaffleDeadMouth,WaffleDeadMouth),ACTOR(WafflePart0,WafflePart7)},
     {ACTOR(CornDeathStart,CornDeath)},
     {ACTOR(CakeDeath,CakeDeath)},
     {ACTOR(JawDeath,JawGhost)}};
@@ -158,6 +160,7 @@ struct BaronessStage {
         }else{
             s+=castle;
             s+=loose;
+            s+=pops;
             if(!past && !v.boss_id)s+=intro;
             // El que se acaba de vencer sigue un rato en pantalla.
             if(!v.boss_id && out)s+=husk[out];

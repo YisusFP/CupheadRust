@@ -7,7 +7,7 @@ namespace beppi
 class Train
 {
 public:
-    Train(const Art &art, const ClownView &view) : a(art), v(view)
+    Train(const Art &art, const ClownView &view, float lap_secs) : a(art), v(view), lap(lap_secs)
     {
         for (int i = 0; i < piece_count(v); ++i)
         {
@@ -49,8 +49,8 @@ public:
             }, i);
             a.at(!i ? FrontCar : i % 2 ? Cart : Blue, cars[i]->x + TOP_X, cars[i]->y + TOP_Y);
         }
-        if (engine) a.at(Engine, engine->x - 62.27f, engine->y + 22.2f);
-        if (nose) a.at(Nose, nose->x + 11.6f, nose->y - 102);
+        if (engine) a.at(Engine, engine->x - 62.27f, engine->y + 22.2f, 1, lap);
+        if (nose) a.at(Nose, nose->x + 11.6f, nose->y - 102, 1, lap);
     }
 
     // BackCoasterSetup: la misma vuelta por la via del fondo, a escala 0.44, inclinada 17.57 grados y mas oscura.
@@ -58,10 +58,10 @@ public:
     {
         if (v.far_train < 0) return;
         const float cs = .95335f, sn = .30187f;
-        auto part = [&](int clip, float x, float y) {
+        auto part = [&](int clip, float x, float y, const Art *other = nullptr) {
             const float along = v.far_train - .44f * x;
             const float px = -313 + cs * along - sn * .44f * y, py = -205 + sn * along + cs * .44f * y;
-            if (px > -760 && px < 760) a.tinted(clip, px, py, 182 / 255.f, -.44f, -17.57f);
+            if (px > -760 && px < 760) (other ? *other : a).tinted(clip, px, py, 182 / 255.f, -.44f, -17.57f);
         };
         const int tail = CARS;
         for (int i = tail; i >= 0; --i)
@@ -80,8 +80,10 @@ public:
             }
             part(!i ? FrontCar : i == tail ? RearCar : i % 2 ? Cart : Blue, x, y);
         }
-        part(Engine, 0, 0);
-        part(Nose, 0, 0);
+        Art bite = a;
+        bite.clock = lap;
+        part(Engine, 0, 0, &bite);
+        part(Nose, 0, 0, &bite);
     }
 
 private:
@@ -91,6 +93,7 @@ private:
 
     const Art &a;
     const ClownView &v;
+    const float lap; // lo que lleva la vuelta: la mordida corre desde que asoma por el fondo, a la par de su sonido
     const ClownPiece *engine = nullptr, *nose = nullptr, *cars[CARS] = {};
     int n_cars = 0;
 

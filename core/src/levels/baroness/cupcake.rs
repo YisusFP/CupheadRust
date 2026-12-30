@@ -74,13 +74,18 @@ impl Cupcake {
         self.t = 0.0;
     }
 
-    pub fn step(&mut self, p: &props::Cupcake, shots: &mut Shots, dt: f32) {
-        self.t += dt;
+    /// `held`: con un golpe de super se para su dibujo y no avanza ni cae, pero si venia subiendo sigue subiendo.
+    pub fn step(&mut self, p: &props::Cupcake, shots: &mut Shots, held: bool, dt: f32) {
+        // en el aplastado `hold` es un `WaitForSeconds`: corre igual
+        if !held || self.mode == Mode::Hold {
+            self.t += dt;
+        }
         let n = self.frame();
         match self.mode {
             Mode::Up => {
                 if self.y < TOP_Y {
-                    self.x += if self.right { self.speed * dt } else { -self.speed * dt };
+                    let run = if held { 0.0 } else { self.speed * dt };
+                    self.x += if self.right { run } else { -run };
                     self.y += UP * dt;
                     if (self.x < -WALL && !self.right) || (self.x > WALL && self.right) {
                         self.right = !self.right;
@@ -91,13 +96,15 @@ impl Cupcake {
             }
             Mode::Curl if n >= CURL_FRAMES => self.set(Mode::Down),
             Mode::Down => {
-                self.y = (self.y - DOWN * dt).max(LAND_Y);
+                if !held {
+                    self.y = (self.y - DOWN * dt).max(LAND_Y);
+                }
                 if n >= FALL_FRAMES && self.y <= LAND_Y {
                     self.set(Mode::Flat);
                 }
             }
             Mode::Flat => {
-                if p.splashes && n == SPLASH_FRAME {
+                if p.splashes && n == SPLASH_FRAME && !held {
                     shots::splashes(shots, self.x + SPLASH_ROOT * self.scale());
                 }
                 if n >= FLAT_FRAMES {

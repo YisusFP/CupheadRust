@@ -45,8 +45,11 @@ fn castle_releases_in_order_starts_beans_and_then_the_baroness() {
             }
             play(&mut s, 1);
         }
+        assert_eq!(game_ref(&s).boss.id(), *id);
+        while game_ref(&s).castle.gate != Gate::Shut {
+            play(&mut s, 1);
+        }
         let g = game_ref(&s);
-        assert_eq!(g.boss.id(), *id);
         assert_eq!(g.beans_spawner.on, n >= 1, "gomitas desde el segundo");
         assert_eq!(g.baroness.active, n >= 2, "se asoma desde el tercero");
         // el waffle solo muere girando
@@ -80,7 +83,7 @@ fn baroness_shoots_one_bunch_a_hit_hides_her_and_pink_can_be_parried() {
     assert!(popped, "nunca disparo");
     let before = game_ref(&s).mini_dealt;
     assert!(shoot_at(&mut s, 520.0, 300.0, 4.0), "la cabeza recibe la bala");
-    assert!(game_ref(&s).baroness.hit);
+    assert!(game_ref(&s).baroness.flash > 0.0);
     assert_eq!(game_ref(&s).mini_dealt, before, "no quita vida");
     secs(&mut s, 0.4);
     let pink = view(&s).pieces().iter().find(|p| p.pink).copied().expect("bola rosa");
@@ -138,7 +141,9 @@ fn simple_ends_with_the_baroness_on_top() {
     assert!(shoot_at(&mut s, 520.0, 300.0, 300.0));
     assert!(s.level_won);
     assert_eq!(death_progress(&s), 1.0);
-    assert_eq!(count(&s, PieceKind::Bunch), 0);
+    let left =
+        view(&s).pieces().iter().find(|p| p.kind == PieceKind::Bunch).copied().expect("las bolas siguen volando");
+    assert!(!hurts_at(&mut s, left.x, left.y), "pero ya no lastiman");
 }
 
 #[test]
@@ -147,9 +152,16 @@ fn chase_drags_the_player_rolls_peppermint_and_tosses_heads() {
         let mut s = after_minis(d, 12);
         secs(&mut s, chase::INTRO_SECS + 0.1);
         assert_eq!(game_ref(&s).stage, Stage::Chase);
-        s.x = -400.0;
-        secs(&mut s, 1.0);
-        assert!((s.x - -210.0).abs() < 10.0, "arrastre de 190 px/s: {}", s.x);
+        // el suelo corre a 190 px/s y se detiene un momento en cada paso de los brazos
+        let mut still = 0;
+        for _ in 0..115 {
+            s.x = -400.0;
+            play(&mut s, 1);
+            let dx = s.x + 400.0;
+            assert!(dx == 0.0 || (dx - 190.0 * DT).abs() < 0.01, "{dx}");
+            still += (dx == 0.0) as i32;
+        }
+        assert_eq!(still, 20, "10 cuadros parado en cada una de las dos vueltas");
         assert!(hurts_at(&mut s, 500.0, -200.0), "el frente del castillo lastima");
         let (mut mint, mut head, mut most) = (false, false, 0);
         for _ in 0..1200 {

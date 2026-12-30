@@ -10,13 +10,18 @@ fn with_train(stage: u8, x: f32) -> Box<GameState> {
     if stage == SWING {
         g.t = 6.0;
     }
-    until(&mut s, |g| g.train.in_front());
+    until(&mut s, moving);
     let g = game(&mut s);
     g.mobs.clear();
     g.shots.clear();
     g.gold.clear();
     g.train.x = x;
     s
+}
+
+/// Ya arranco por la via de adelante (antes espera a la derecha de la pantalla, con sus cajas puestas).
+fn moving(g: &ClownState) -> bool {
+    g.train.in_front() && g.train.x < FRONT_START_X
 }
 
 /// Cuadros hasta que se cumple `f`.
@@ -66,12 +71,12 @@ fn it_starts_with_phase_two_and_is_harmless_in_the_back() {
             }
             let max = s.enemy.max_hp;
             apply_damage(&mut s, max * 0.17 + 1.0);
-            let wait = until(&mut s, |g| g.train.in_front()) as f32 * DT;
+            let wait = until(&mut s, moving) as f32 * DT;
             // Steam (Regular): 668 cuadros del umbral a que se mueve, con `first` de 4 a 6 s
             let speed = PROPS[difficulty as usize].coaster[0].as_ref().unwrap().speed;
-            let lap = 2376.0 / 0.95335 / speed + 1.0;
+            let lap = 2351.0 / 0.95335 / speed + 1.0;
             assert!(wait > first.0 + lap - 0.1 && wait < first.1 + lap + 0.15, "{wait}");
-            assert_eq!(game(&mut s).train.x, FRONT_START_X);
+            assert!(close(game(&mut s).train.x, FRONT_START_X - speed * DT, 0.01));
         }
     }
     // mientras da la vuelta no hay nada que tocar
@@ -98,10 +103,10 @@ fn simple_has_no_coaster() {
 fn the_last_train_waits_for_the_carousel_to_open() {
     let mut s = at_stage(DIFF_NORMAL, SWING, 1);
     game(&mut s).train.call(SWING);
-    until(&mut s, |g| g.train.in_front());
+    until(&mut s, moving);
     // Steam: se abrio cerca del 3528 y el tren salio en el 3692
     let t = game(&mut s).t - 5.5;
-    assert!(close(t, 164.0 / 60.0, 0.12), "{t}");
+    assert!(close(t, 165.0 / 60.0, 0.12), "{t}");
 }
 
 #[test]
@@ -116,7 +121,7 @@ fn it_finishes_its_lap_before_changing_speed() {
     game(&mut s).train.call(HORSE);
     assert!(close(speed(&mut s), 425.0, 0.5), "la vuelta que lleva no cambia");
     until(&mut s, |g| !g.train.in_front());
-    until(&mut s, |g| g.train.in_front());
+    until(&mut s, moving);
     assert!(close(speed(&mut s), 475.0, 0.5));
 }
 
@@ -141,7 +146,7 @@ fn the_nose_is_parried_once_per_lap_for_a_quarter_card() {
     assert!(s.sfx_flags & SFX_PARRY != 0 && s.sfx_flags & SFX_PARRY_FULL == 0);
     assert!(!parry_at(&mut s, 26.0, -20.0) && pieces(&s, PieceKind::TrainNose).is_empty(), "una vez por vuelta");
     until(&mut s, |g| !g.train.in_front());
-    until(&mut s, |g| g.train.in_front());
+    until(&mut s, moving);
     let x = game(&mut s).train.x - 73.87;
     s.super_meter = SUPER_METER_MAX - 1.0;
     assert!(parry_at(&mut s, x, -20.0));
@@ -174,6 +179,35 @@ fn the_engine_throws_the_player_up() {
         top = top.max(s.y);
     }
     assert!(s.hp == 3 && top > FLOOR + 250.0);
+}
+
+/// `Clown_Coaster_Head` (1464: 44.2 px delante del centro de la locomotora, 217.2 de semiancho, tapa a -166.5) asoma por
+/// delante de lo que lastima: ahi se puede ir parado.
+#[test]
+fn the_snout_carries_the_player_without_hurting() {
+    let mut s = with_train(BALLOON, 400.0);
+    (s.x, s.y, s.y_norm, s.grounded, s.hp) = (400.0 - 210.0, -120.0, 0.0, false, 3);
+    let idle = pad(0, 0, false);
+    while !s.grounded {
+        play(&mut s, 1, &idle);
+        s.x = game(&mut s).train.x - 210.0;
+    }
+    let x = s.x;
+    play(&mut s, 30, &idle);
+    assert!(close(s.y, -166.5, 0.01) && close(s.x - x, -425.0 * 0.5, 7.2) && s.hp == 3, "{} {}", s.x - x, s.y);
+    assert!(!can_drop_through(&s));
+}
+
+/// El enganche si se atraviesa con abajo + salto (`canFallThrough`).
+#[test]
+fn only_the_coupling_lets_the_player_drop() {
+    for (i, loose) in [(0usize, true), (1, false), (2, false)] {
+        let mut s = with_train(BALLOON, 0.0);
+        let car = game(&mut s).train.car(i).unwrap();
+        (s.x, s.y, s.ground_y, s.grounded) = (car.x, car.top_y(), car.top_y(), true);
+        game(&mut s).rider.ride = (N_SEATS + i) as i8;
+        assert_eq!(can_drop_through(&s), loose, "vagon {i}");
+    }
 }
 
 #[test]

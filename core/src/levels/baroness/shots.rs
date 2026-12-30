@@ -15,9 +15,14 @@ pub const SPLASH: u8 = 4;
 const BUNCH_R: [f32; 3] = [39.53, 36.0, 37.19];
 /// El racimo crece durante sus primeros 0.3 s.
 const GROW: f32 = 0.3;
-/// `projectileHP`, guardado en `Proj::bounces`.
-const BUNCH_HP: u8 = 3;
+/// `projectileHP`, guardado en `Proj::ttl` (aqui nadie lo descuenta).
+const BUNCH_HP: f32 = 3.0;
+const STEP: f32 = 1.0 / 60.0;
+/// Lo que dura encendida una bola del racimo golpeada, en `Proj::bounces`.
+pub const LIT_FRAMES: u8 = 3;
 const GUM_R: f32 = 14.91;
+/// Donde el chicle toca el suelo. Steam: vuela hasta y = -236.3 y se queda pegado donde cae, entre -236.9 y -254.
+const GUM_LAND: f32 = -236.5;
 /// La salpicadura lastima 0.333 s y su efecto dura 0.458 s.
 const SPLASH_HURTS: f32 = 0.333;
 const SPLASH_END: f32 = 0.458;
@@ -26,8 +31,10 @@ pub fn bunch(shots: &mut Shots, from: (f32, f32), at: (f32, f32), aim_from: (f32
     let (ux, uy) = unit_to(aim_from.0, aim_from.1, at.0, at.1);
     for (tag, r) in BUNCH_R.iter().enumerate() {
         let kind = if tag as u8 == BUNCH_PINK { 2 } else { 1 };
-        let p = Proj { kind, tag: tag as u8, bounces: BUNCH_HP, x: from.0, y: from.1, r: *r, ..Proj::default() };
-        shots.add(Proj { vx: ux * speed, vy: uy * speed, ..p });
+        let (vx, vy) = (ux * speed, uy * speed);
+        // su `Update` empieza a mover un cuadro despues de nacer (212544 f3286 -> f3287)
+        let (x, y) = (from.0 - vx * STEP, from.1 - vy * STEP);
+        shots.add(Proj { kind, tag: tag as u8, ttl: BUNCH_HP, x, y, vx, vy, r: *r, ..Proj::default() });
     }
 }
 
@@ -85,13 +92,15 @@ pub fn step(shots: &mut Shots, fx: &mut Effects, gravity: f32, dt: f32) {
                 p.x += p.vx * dt;
                 p.y += p.vy * dt;
                 p.vy -= gravity * dt;
-                if p.y <= FLOOR {
+                let down = p.y <= GUM_LAND;
+                if down {
                     fx::spawn(fx, FxKind::Gum, p.bounces, p.x, p.y);
                 }
-                p.y <= FLOOR
+                down
             }
             SPLASH => p.t >= SPLASH_END,
             _ => {
+                p.bounces = p.bounces.saturating_sub(1);
                 p.x += p.vx * dt;
                 p.y += p.vy * dt;
                 p.x < LEFT - 150.0 || p.x > 800.0 || p.y < -500.0 || p.y > 600.0

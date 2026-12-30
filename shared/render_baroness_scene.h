@@ -62,9 +62,11 @@ inline void floor_layer(const Art &b, float scroll)
     for (; x > -1310; x -= w)
         b.at(bg::Floor, x, -269, 1, 0);
     b.at(bg::Border, 383 + dx, -243, 1, 0);
-    b.at(bg::FloorEnd, 519 + dx, -263, 1, 0);
-    b.at(bg::Border, 829 + dx, -335, 1, 0);
 }
+
+// Los dos pedazos de suelo que van en `Default`: el primero, debajo de todo (0); la cerca, encima (12).
+inline void floor_end(const Art &b, float scroll) { b.at(bg::FloorEnd, 519 + 200 * scroll, -263, 1, 0); }
+inline void near_border(const Art &b, float scroll) { b.at(bg::Border, 829 + 200 * scroll, -335, 1, 0); }
 
 // Capa `Foreground`: golosinas, alas del globo y farol.
 inline void foreground(const Art &b, float scroll)

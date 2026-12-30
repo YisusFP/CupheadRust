@@ -250,16 +250,21 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
             if (bon.play & bit) play_clip(audio,*clip,volume);
         }
     }
-    static_assert(sizeof(bank.sfx_clown)/sizeof(SoundClip)==beppi::SoundCount, "Clown sound bank mismatch");
+    static_assert(sizeof(bank.sfx_clown)/sizeof(SoundClip)==beppi::ClipCount, "Clown sound bank mismatch");
     if (clown.changed())
     {
         for (int k=0;k<beppi::SoundCount;++k)
         {
-            const auto *clip=&bank.sfx_clown[k];
-            unsigned bit=1u<<k;
-            if (clown.stop & bit) audio_stop_clip(&audio,clip);
-            if (clown.start & bit) audio_play_sfx_loop_unlocked(&audio,clip,.28f);
-            if (clown.play & bit) play_clip(audio,*clip,.65f);
+            const uint64_t bit=1ull<<k;
+            const auto &group=beppi::groups[k];
+            if (clown.stop & bit)
+                for (int j=0;j<group.count;++j) audio_stop_clip(&audio,&bank.sfx_clown[group.takes[j].clip]);
+            if (!((clown.play | clown.start) & bit)) continue;
+            const auto &take=beppi::pick_take(k);
+            const auto *clip=&bank.sfx_clown[take.clip];
+            if (take.volume<=0) continue; // la vuelta por el fondo esta silenciada en la escena
+            if (clown.start & bit) audio_play_sfx_loop_unlocked(&audio,clip,.65f*take.volume);
+            if (clown.play & bit) play_clip(audio,*clip,.65f*take.volume);
         }
     }
     if (cues.grim.changed()) grim_audio::dispatch(audio, bank, cues.grim);

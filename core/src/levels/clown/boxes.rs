@@ -24,13 +24,14 @@ const fn wheel(clip: u8) -> Hitbox {
 /// Cuerpo y rueda del coche en cada clip de Unity (`anim_level_clown_clown_*`). Son sus poses a 60 Hz reducidas a las
 /// claves que hacen falta: se apartan menos de 2.5 px del original (8 px en el frenado, que tiembla a cada cuadro).
 #[rustfmt::skip]
-pub static CAR: HitTable<10, 64> = HitTable::new()
+pub static CAR: HitTable<10, 65> = HitTable::new()
     .with_clip(body(FORWARD), &[k(0.0, -20.7, 51.4, 67.0, 129.5)])
     .with_clip(wheel(FORWARD), &[k(0.0, -135.0, -23.6, 94.0, 0.0), k(0.6667, -135.0, 9.9, 94.0, 0.0)])
     .with_clip(body(BACK), &[k(0.0, -20.7, 51.4, 67.0, 129.5)])
     .with_clip(wheel(BACK), &[k(0.0, -135.0, 11.6, 94.0, 0.0), k(0.6333, -135.0, -19.0, 94.0, 0.0)])
     .with_clip(body(WARN), &[
         k(0.0, -11.3, 64.3, 44.5, 130.8), k(0.3667, 189.3, 40.5, 46.5, 115.3), k(0.4, 195.3, 40.0, 46.5, 115.0),
+        k(0.4167, 195.3, 51.4, 67.0, 129.5),
     ])
     .with_clip(wheel(WARN), &[
         k(0.0, -135.0, -23.6, 94.0, 0.0), k(0.1167, -43.4, -31.5, 94.0, 0.0), k(0.15, -21.8, -32.5, 94.0, 0.0),
@@ -38,10 +39,10 @@ pub static CAR: HitTable<10, 64> = HitTable::new()
         k(0.4, 31.1, -16.5, 94.0, 0.0),
     ])
     .with_clip(body(DASH), &[
-        k(0.0, 188.7, 40.0, 60.0, 115.0), k(0.0833, 134.4, 30.0, 60.0, 115.0), k(0.1, 105.3, 30.0, 44.1, 115.0),
+        k(0.0, 188.7, 40.0, 60.0, 115.0), k(0.125, 134.4, 30.0, 60.0, 115.0), k(0.375, 105.3, 30.0, 44.1, 115.0),
     ])
     .with_clip(wheel(DASH), &[
-        k(0.0, 23.7, -21.0, 107.1, 0.0), k(0.0833, -55.9, -26.9, 107.6, 0.0), k(0.1, -104.7, -17.5, 95.1, 0.0),
+        k(0.0, 23.7, -21.0, 107.1, 0.0), k(0.125, -55.9, -26.9, 107.6, 0.0), k(0.375, -104.7, -17.5, 95.1, 0.0),
     ])
     .with_clip(body(BRAKE), &[
         k(0.0, -20.7, 51.4, 67.0, 129.5), k(0.0333, -162.4, 86.9, 52.4, 141.2), k(0.05, -180.9, 97.3, 45.1, 147.9),
@@ -77,6 +78,9 @@ pub static DUCK: HitTable<3, 0> = HitTable::new()
     .with(Hitbox::fixed(Both, -1.9, -150.26, Shape::Box { hw: 36.33, hh: 23.05 }))
     .with(Hitbox::fixed(Both, -33.6, -112.48, Shape::Box { hw: 10.6, hh: 23.05 }))
     .with(Hitbox::fixed(Both, BULB.0, BULB.1, Shape::Circle { r: BULB_R }).gated());
+/// El pato rosa solo tiene la caja grande (`Clown_Pink_Duck`): el cuerpo no lleva `Collider2D`.
+pub static PINK_DUCK: HitTable<3, 0> =
+    HitTable::new().with(Hitbox::fixed(Both, -5.0, -130.0, Shape::Box { hw: 50.0, hh: 40.0 }));
 pub const DUCK_BULB_OPEN: u32 = 1 << 2;
 pub const BULB: (f32, f32) = (5.02, -221.4);
 pub const BULB_R: f32 = 25.2;

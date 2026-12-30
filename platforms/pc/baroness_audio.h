@@ -125,7 +125,8 @@ inline Sounds sounds(const GameState &s)
     cue(Pop, lady(L_MAD_START, 0) || lady(L_MAD_END, 0));
     cue(Effort, lady(L_INTRO, 62 * FRAME) || lady(L_POP_UP, FRAME) || lady(L_TO_IDLE_1, FRAME));
     cue(HeadOpen, lady(L_POP_UP, 0));
-    cue(HeadClosed, lady(L_LEAVE, 0));
+    // suena al decidir irse; el clip de esconderse espera a que acabe el que va
+    cue(HeadClosed, last.v.lady.out[0] && !v.lady.out[0]);
     // El mecanismo del baston no tiene evento explicito en el export.
     cue(Clockwork, lady(L_GRAB, 0));
     cue(Cane, lady(L_BREAK, 0));
@@ -138,7 +139,7 @@ inline Sounds sounds(const GameState &s)
     cue(Fire, now.count[P_BUNCH] > last.count[P_BUNCH]);
     cue(Roll, now.count[P_MINT] > last.count[P_MINT]);
     cue(BeanSpawn, now.count[P_BEAN] > last.count[P_BEAN]);
-    cue(BeanDeath, now.bean_deaths > last.bean_deaths);
+    cue(BeanDeath, now.bean_deaths < last.bean_deaths); // `DeathComplete`: al acabar de deshacerse
     cue(LidOpen, now.gum(5, 8) && !last.gum(5, 8) && !last.gum(10, 10));
     cue(LidClose, now.gum(9, 9) && !last.gum(9, 9));
     const auto cycle = [&](int id, int frame, int period)
@@ -175,7 +176,7 @@ inline Sounds sounds(const GameState &s)
     if (!v.dead && rolling)
     {
         next |= 1ull << Feet;
-        if (now.gum(5, 8) || now.gum(10, 10)) next |= 1ull << Shoot;
+        if (v.boss_id == B_GUMBALL && v.boss.out[0]) next |= 1ull << Shoot;
     }
     out.start = next & ~loops;
     out.stop |= loops & ~next;

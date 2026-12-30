@@ -2,7 +2,7 @@
 //!
 //! `ClownView::of` copia todo en coordenadas del mundo. Es `#[repr(C)]`, `Copy` y sin punteros: en C++ es un `struct` con
 //! una lista de tamano fijo, igual en PC y en PSP. Las piezas van de atras hacia adelante.
-use super::carousel::{ACT_LEAP, IN_MOUTH, PENGUIN_AT};
+use super::super::boss::flash_lit;
 use super::coaster::N_CARS;
 use super::*;
 
@@ -44,7 +44,7 @@ pub struct ClownPiece {
     /// Semiejes; en un circulo los dos son el radio.
     pub half_w: f32,
     pub half_h: f32,
-    /// Velocidad, para girar el sprite.
+    /// Velocidad, para girar el sprite. En un pinguino, el punto de su dibujo: su caja se mueve aparte.
     pub vx: f32,
     pub vy: f32,
     /// Reloj de la pieza. En un pato, lo que le queda girando; en un columpio, los grados de su varilla; en la
@@ -52,12 +52,12 @@ pub struct ClownPiece {
     pub t: f32,
     pub kind: PieceKind,
     pub circle: bool,
-    /// Se puede parrear.
+    /// Se puede parrear. En un pinguino, que ya llego a su lugar.
     pub pink: bool,
     /// Destello de golpe.
     pub flash: bool,
     /// Pinguino: 0 salta, 1 rueda, 2 parado, 3 aplaude. Herradura dorada: 0 se va, 1 vuelve por arriba, 2 espera sobre
-    /// su columna, 3 cae.
+    /// su columna, 3 cae. Perro: 1 si salio de un tubo de la derecha (va de cabeza). Coche: 1 si ya acabo el paso.
     pub act: u8,
 }
 
@@ -75,7 +75,7 @@ pub struct ClownView {
     pub phase_t: f32,
     pub anim_t: f32,
     /// Segundos que le quedan al cambio de fase (0 = se esta peleando). Mientras tanto no hay piezas `Boss`: (`x`, `y`) es
-    /// el que se va y, en la salida del coche, cuando quedan menos de 5.33 s, el globo que sube.
+    /// el que se va y, en la salida del coche, cuando quedan menos de 6.25 s, el globo que sube.
     pub transition: f32,
     /// Ataque del caballo o de la cara del carrusel: segundos desde que empezo; negativo, desde que acabo.
     pub attack_t: f32,
@@ -124,7 +124,7 @@ impl ClownView {
             phase_t: g.t,
             anim_t: g.car.anim.t,
             transition: g.exit,
-            attack_t: g.attack.t,
+            attack_t: if g.stage == SWING { g.face.attack_t() } else { g.attack.t },
             far_train: g.far_train(),
             difficulty: g.difficulty,
             stage: g.stage,
@@ -140,7 +140,7 @@ impl ClownView {
             full_cars: g.train_props().map_or(0, |p| full_cars(p.cars)),
             pieces: [ClownPiece::default(); MAX_PIECES],
         };
-        g.draw(&mut v, state.enemy.hit_flash > 0.0);
+        g.draw(&mut v, flash_lit(state.enemy.hit_flash));
         v
     }
 }
@@ -166,7 +166,7 @@ fn surface(kind: PieceKind, p: MovingPlatform) -> ClownPiece {
 impl ClownState {
     fn draw(&self, v: &mut ClownView, flash: bool) {
         for b in self.boss_boxes() {
-            v.put(ClownPiece { flash, ..piece(PieceKind::Boss, b) });
+            v.put(ClownPiece { flash, act: self.car_rests() as u8, ..piece(PieceKind::Boss, b) });
         }
         for (x, y, rod, back) in self.all_seats() {
             let kind = if back { PieceKind::BackSeat } else { PieceKind::Seat };
@@ -194,14 +194,20 @@ impl ClownState {
             }
         }
         for (_, m) in self.live_mobs() {
-            let kind = if m.body.tag == PENGUIN { PieceKind::Penguin } else { PieceKind::Dog };
-            let (vx, vy, pink, flash) = (m.body.vx, m.body.vy, m.body.kind == 2, m.foe.flash > 0.0);
-            let (act, t) = if kind == PieceKind::Penguin { self.penguin_act(m) } else { (0, m.foe.t) };
-            v.put(ClownPiece { t, act, vx, vy, pink, flash, ..piece(kind, m.box_now()) });
-        }
-        for t in self.in_mouth() {
-            let ((x, y), kind) = (PENGUIN_AT, PieceKind::Penguin);
-            v.put(ClownPiece { kind, x, y, t: t.min(IN_MOUTH), act: ACT_LEAP, ..ClownPiece::default() });
+            let flash = flash_lit(m.foe.flash);
+            if m.foe.tag == PENGUIN {
+                let (kind, (act, t)) = (PieceKind::Penguin, m.penguin.act());
+                // el que sigue en la boca no tiene caja
+                let base = match m.penguin.body() {
+                    Some(b) => piece(kind, b),
+                    None => ClownPiece { kind, x: m.penguin.x, y: penguin::ORIGIN_Y, ..ClownPiece::default() },
+                };
+                let pink = m.penguin.there;
+                v.put(ClownPiece { t, act, flash, pink, vx: m.penguin.x, vy: penguin::ORIGIN_Y, ..base });
+            } else if let Some(b) = m.box_now() {
+                let (t, act, pink) = (m.foe.t, m.body.bounces, m.body.kind == 2);
+                v.put(ClownPiece { t, act, vx: m.body.vx, vy: m.body.vy, pink, flash, ..piece(PieceKind::Dog, b) });
+            }
         }
         for p in self.live_shots() {
             let kind = match p.tag {

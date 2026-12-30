@@ -9,16 +9,18 @@ use super::*;
 pub const CLIP_FRAME: f32 = 1.0 / 24.0;
 const F: f32 = 1.0 / 60.0;
 
-/// Un clip y los segundos que lleva.
+/// Un clip y los segundos que lleva. `out`, solo del minijefe en turno: chicles, 1 mientras escupe; waffle, cuadros que
+/// llevan fuera los trozos en diagonal y los rectos (0 = dentro); la Baronesa, 1 mientras esta asomada.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Track {
     pub t: f32,
     pub clip: u8,
+    pub out: [u8; 2],
 }
 
 fn track<C: Into<u8>>(clip: C, t: f32) -> Track {
-    Track { t, clip: clip.into() }
+    Track { t, clip: clip.into(), out: [0; 2] }
 }
 
 macro_rules! clips {
@@ -42,8 +44,22 @@ clips!(
 clips!(
     /// `BaronessPhase1`: la Baronesa en la torre.
     LadyClip {
-        Hidden, IntroStart, Intro, PopUp, Idle, Shoot, Leave, MadStart, MadLoop, MadEnd, ToIdle1, ToIdle2, Grab, Pull,
-        Break, Dead
+        Hidden,
+        IntroStart,
+        Intro,
+        PopUp,
+        Idle,
+        Shoot,
+        Leave,
+        MadStart,
+        MadLoop,
+        MadEnd,
+        ToIdle1,
+        ToIdle2,
+        Grab,
+        Pull,
+        Break,
+        Dead
     }
 );
 clips!(
@@ -69,33 +85,41 @@ const OPEN_LEN: f32 = 10.0 * CLIP_FRAME;
 const MAD_LOOP_AT: f32 = 33.0 * F;
 const MAD_END_AT: f32 = 109.0 * F;
 const MAD_LEN: f32 = 141.0 * F;
-const SHOOT_LEN: f32 = 10.0 * CLIP_FRAME;
+/// La rabieta empieza cuando acaba `Castle_Open` (212544 f1275 -> f1302).
+const MAD_AT: f32 = 27.0 * F;
 
-/// Transformacion, en cuadros de juego desde `baroness_to_idle_1` (212544, 212818 y 213136 coinciden).
+/// Transformacion, en cuadros de juego desde `baroness_to_idle_1` (212544, 212818 y 213136 coinciden, sin contar los 11
+/// cuadros de la pausa del parry que hay en las tres).
 const TO_IDLE_2: f32 = 35.0 * F;
-const GRAB_AT: f32 = 136.0 * F;
-const PULL_AT: f32 = 151.0 * F;
-const BREAK_AT: f32 = 166.0 * F;
-const BREAK_END: f32 = 186.0 * F;
-/// El baston sigue volando un poco despues de `transition_3`.
-const CANE_END: f32 = 203.0 * F;
+const GRAB_AT: f32 = 125.0 * F;
+const PULL_AT: f32 = 140.0 * F;
+const BREAK_AT: f32 = 155.0 * F;
+const BREAK_END: f32 = 175.0 * F;
+/// El baston sale con `OnCandyCaneExit`, al acabar `transition_2`: `transition_3_top`, 12 cuadros.
+const CANE_END: f32 = BREAK_AT + 12.0 * CLIP_FRAME;
 /// Donde empieza cada clip del castillo, de `Tr4` a `Tr11`, y donde empieza la persecucion.
 const CASTLE_AT: [f32; 9] =
-    [187.0 * F, 190.0 * F, 207.0 * F, 266.0 * F, 269.0 * F, 302.0 * F, 305.0 * F, 357.0 * F, 369.0 * F];
+    [176.0 * F, 179.0 * F, 197.0 * F, 255.0 * F, 258.0 * F, 291.0 * F, 293.0 * F, 346.0 * F, 358.0 * F];
 /// Lo que dura `chase_intro_cr`.
 pub const CHASE_INTRO_SECS: f32 = CASTLE_AT[8];
 
 /// `castle_head_toss`: dos vueltas del bucle.
 pub const TOSS_LEN: f32 = 42.0 * CLIP_FRAME;
-/// `castle_phase_2_arms`: 23 cuadros; `PauseScroll` en el 7 y en el 11.
+/// `castle_phase_2_arms`: 23 cuadros; `PauseScroll` en el 7 y en el 11. Steam lo aplica un cuadro antes que nuestro reloj
+/// (212544 f4255 -> f4264 y 213136 f5185, 270 cuadros quieto en el suelo).
 const ARMS_LOOP: f32 = 23.0 * CLIP_FRAME;
-const PAUSE_AT: f32 = 7.0 * CLIP_FRAME;
+const PAUSE_AT: f32 = 7.0 * CLIP_FRAME - F;
 const PAUSE_LEN: f32 = 4.0 * CLIP_FRAME;
 
 /// Segundos que el escenario lleva corriendo: se detiene un momento en cada paso de los brazos.
 pub fn scroll_secs(t: f32) -> f32 {
     let laps = floorf(t / ARMS_LOOP);
     t - laps * PAUSE_LEN - (t - laps * ARMS_LOOP - PAUSE_AT).clamp(0.0, PAUSE_LEN)
+}
+
+/// Entre los dos `PauseScroll` de cada paso: ni el escenario ni el suelo arrastran.
+pub fn scroll_paused(t: f32) -> bool {
+    (PAUSE_AT..PAUSE_AT + PAUSE_LEN).contains(&(t - floorf(t / ARMS_LOOP) * ARMS_LOOP))
 }
 
 /// Un `Animator` que mira a un lado: repite su bucle y, al terminar una vuelta, se da la vuelta si hace falta.
@@ -180,7 +204,9 @@ impl GumAnim {
         if matches!(self.clip, G::Turn | G::TurnOpen) && !self.switched && self.t >= GUM_SWITCH {
             (self.face, self.switched) = (-self.face, true);
         }
-        let len = GUM_SECS[self.clip as usize];
+        // `Run_Body_Start` pasa a `Run_Open_Trans` sin esperar a que acabe (212544 f2967 -> f2968)
+        let cut = open && self.clip == G::RunStart;
+        let len = if cut { self.t } else { GUM_SECS[self.clip as usize] };
         if self.t < len - 1e-4 {
             return;
         }
@@ -268,7 +294,7 @@ impl BaronessState {
         let b = &self.baroness;
         let popped = match b.pose {
             Pose::Popping => Some(track(L::PopUp, b.t)),
-            Pose::Ready if b.shot_t < SHOOT_LEN => Some(track(L::Shoot, b.shot_t)),
+            Pose::Ready if b.shooting => Some(track(L::Shoot, b.t)),
             Pose::Ready => Some(track(L::Idle, b.t)),
             Pose::Leaving => Some(track(L::Leave, b.t)),
             _ => None,
@@ -302,7 +328,7 @@ impl BaronessState {
             };
         }
         let u = match c.gate {
-            castle::Gate::Opening => c.t - OPEN_LEN,
+            castle::Gate::Opening => c.t - MAD_AT,
             _ => -1.0,
         };
         match u {
@@ -324,10 +350,11 @@ impl BaronessState {
     pub(super) fn boss_track(&self) -> Track {
         match &self.boss {
             Mini::None => Track::default(),
-            Mini::Gumball(m) => track(m.anim.clip, m.anim.t),
+            Mini::Gumball(m) => Track { out: [m.on as u8, 0], ..track(m.anim.clip, m.anim.t) },
             Mini::Waffle(m) => {
-                let (clip, t) = m.anim(&self.props().waffle);
-                track(clip, t)
+                let p = &self.props().waffle;
+                let (clip, t) = m.anim(p);
+                Track { out: m.away(p), ..track(clip, t) }
             }
             Mini::Candy(m) => track(0u8, m.t),
             Mini::Cupcake(m) => track(m.mode as u8, m.t),

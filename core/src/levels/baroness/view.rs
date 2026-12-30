@@ -30,6 +30,7 @@ pub enum PieceKind {
     Mini = 6,
     /// Bola chica viva: `variant` = color (bit 0), girando (bit 1), espejada (bit 2); `t` es el reloj de su clip.
     MiniJawbreaker = 7,
+    /// `variant`: espejado (bit 0) y capa en la que nacio (bits 1 y 2: 0 `Enemies`, 1 `Default`, 2 `Background`).
     MiniCandyCorn = 8,
     Jellybean = 9,
     /// Bola del racimo: `variant` 0..2 (la 2 es la rosa). `x`/`y` es el origen del racimo y `half_w` su radio.
@@ -40,7 +41,8 @@ pub enum PieceKind {
     Splash = 12,
     TossedHead = 13,
     Peppermint = 14,
-    /// Efecto sin colliders: `variant` es el `FxKind` y `half_w` la bola de chicle.
+    /// Efecto sin colliders: `variant` es el `FxKind`, `half_w` su variante (bola de chicle, muerte de la gomita) y
+    /// `half_h` los grados al azar con que sale.
     Fx = 15,
     /// Bola chica muriendo: `variant` = color (bit 0) y espejada (bit 2); `t` < 0 mientras aun esta quieta.
     DyingMini = 16,
@@ -61,7 +63,8 @@ pub struct BaronessPiece {
     pub vy: f32,
     pub kind: PieceKind,
     pub variant: u8,
-    pub circle: bool,
+    /// Encendida por su `HitFlash`.
+    pub lit: bool,
     /// Se puede parrear.
     pub pink: bool,
 }
@@ -72,6 +75,7 @@ pub struct BaronessView {
     /// Vida que le queda a la pelea entera (minijefes y castillo) y la total.
     pub hp: f32,
     pub max_hp: f32,
+    /// Destello del jefe en turno (`flash_again`: por encima de 0.13 hay otra vuelta en espera).
     pub hit_flash: f32,
     /// Transform del minijefe en turno (0, 0 si no hay).
     pub boss_x: f32,
@@ -153,8 +157,8 @@ impl BaronessView {
             husk_face: g.husk.face,
             husk_turn: g.husk.turn_t,
             castle: g.castle_track(clock),
-            lady: g.lady_track(clock),
-            mouth: Track { clip: mouth.into(), t: g.chase.mouth_t },
+            lady: Track { out: [g.baroness.out as u8, 0], ..g.lady_track(clock) },
+            mouth: Track { clip: mouth.into(), t: g.chase.mouth_t, ..Track::default() },
             boss: g.boss_track(),
             waffle,
             marks: death_marks(g),

@@ -11,9 +11,11 @@ use std::vec::Vec;
 mod anim;
 mod bunch;
 mod fight;
+mod golden;
 mod minis;
 mod phases;
 mod steam;
+mod trace;
 
 const DT: f32 = 1.0 / 60.0;
 

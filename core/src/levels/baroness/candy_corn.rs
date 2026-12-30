@@ -30,7 +30,7 @@ pub struct Candy {
     right: bool,
     switched: bool,
     /// Por donde va `changeLevelString` (-1 = todavia no eligio donde empezar).
-    index: i8,
+    pub(super) index: i8,
     next_mini: f32,
 }
 
@@ -51,16 +51,39 @@ impl Candy {
         }
     }
 
-    pub fn step(&mut self, p: &props::CandyCorn, minis: &mut Pool<Minion, N_CORN>, rng: &mut u32, dt: f32) {
-        self.t += dt;
+    /// `held`: un golpe de super lo tiene parado, dibujo incluido.
+    pub fn step(&mut self, p: &props::CandyCorn, minis: &mut Pool<Minion, N_CORN>, held: bool, rng: &mut u32, dt: f32) {
+        self.next_mini -= dt;
+        let born = (self.t == 0.0).then_some((self.x, self.y));
+        if !held {
+            self.t += dt;
+            self.fly(p, rng, dt);
+        }
+        let phase = self.t - CYCLE * floorf(self.t / CYCLE);
+        let turning = phase < TURN_A || (TURN_B_AT..TURN_B_END).contains(&phase);
+        if p.minis && turning && self.next_mini <= 0.0 {
+            // `flipX = Rand.Bool()`, sin gastar azar de la pelea, y la capa del grande en ese momento: `Default` al nacer,
+            // `Background` los primeros 3 s y luego `Enemies`
+            let layer = if born.is_some() { 1 } else { 2 * (self.t < 3.0) as u8 };
+            let tag = ((self.x.to_bits() >> 4) as u8 & 1) | (layer << 1);
+            // el primero sale en cuanto nace el grande, antes de que se mueva (213136 f2880)
+            let (x, y) = born.unwrap_or((self.x, self.y));
+            minis.add(Minion { alive: true, tag, x, y, hp: MINI_HP, ..Minion::default() });
+            self.next_mini = rand_range(rng, p.mini_delay.0, p.mini_delay.1);
+        }
+    }
+
+    fn fly(&mut self, p: &props::CandyCorn, rng: &mut u32, dt: f32) {
         let step = p.speed * dt;
         if self.climbing {
             self.step_y(step);
         } else {
             let inside = if self.right { self.x < WALL_R } else { self.x > WALL_L };
             if inside {
+                // `MoveAlongX` mide la distancia al centro antes de moverse
+                let near = (self.x - CENTER_X).abs() < 10.0;
                 self.x += if self.right { step } else { -step };
-                if (self.x - CENTER_X).abs() < 10.0 && !self.switched {
+                if near && !self.switched {
                     self.choose(p, rng);
                 }
             } else {
@@ -68,13 +91,6 @@ impl Candy {
                 self.switched = false;
                 self.right = !self.right;
             }
-        }
-        self.next_mini -= dt;
-        let phase = self.t - CYCLE * floorf(self.t / CYCLE);
-        let turning = phase < TURN_A || (TURN_B_AT..TURN_B_END).contains(&phase);
-        if p.minis && turning && self.next_mini <= 0.0 {
-            minis.add(Minion { alive: true, x: self.x, y: self.y, hp: MINI_HP, ..Minion::default() });
-            self.next_mini = rand_range(rng, p.mini_delay.0, p.mini_delay.1);
         }
     }
 
@@ -85,7 +101,8 @@ impl Candy {
                 return;
             }
             self.top = true;
-        } else if self.y > self.bottom {
+        // Steam baja los mismos pasos que subio (212724 f310 -> f357); sin holgura, el redondeo daba uno de mas
+        } else if self.y > self.bottom + 0.01 {
             self.y -= step;
             return;
         } else {

@@ -3,7 +3,7 @@ use super::boxes::{BoxList, castle_wall_box, chase_hurt_box, head_box};
 use super::candy_corn::mini_box;
 use super::fx::{self, FxKind};
 use super::jawbreaker::MINI_RADIUS;
-use super::shots::{self, BUNCH_PINK};
+use super::shots::{self, BUNCH_PINK, LIT_FRAMES};
 use super::*;
 
 /// A quien toco la ultima bala (`circle_hits`), para el `apply_damage` que sigue.
@@ -61,11 +61,6 @@ impl BaronessState {
             .or_else(|| head().then_some(Target::Head))
     }
 
-    fn pop_bean(&mut self, b: &Bean) {
-        let kind = if b.pink { FxKind::PinkBean } else { FxKind::Bean };
-        fx::spawn(&mut self.fx, kind, 0, b.x, b.y);
-    }
-
     fn hurt_main(&mut self, state: &mut GameState, dmg: f32) {
         match self.stage {
             Stage::Castle => self.hurt_mini(state, dmg),
@@ -73,10 +68,16 @@ impl BaronessState {
                 if self.stage == Stage::LastStand && !self.baroness.hittable() {
                     return;
                 }
-                if self.life.hit(state, dmg) == DamageOutcome::Knockout {
+                let flash = flash_again(state.enemy.hit_flash);
+                let out = self.life.hit(state, dmg);
+                state.enemy.hit_flash = flash;
+                if out == DamageOutcome::Knockout {
                     state.sfx_flags |= SFX_BOSS_EXPLO;
-                    boom(state, 436.0, 168.0);
-                    self.clear_field();
+                    // `OnDeathEvent` solo quita las cabezas; lo demas sigue su camino sin hacer dano
+                    self.heads.clear();
+                    self.stopped = Default::default();
+                    self.beans_spawner.on = false;
+                    self.bursts.start();
                 }
             }
         }
@@ -115,7 +116,7 @@ impl BaronessState {
     /// Las bolas chicas que lastiman: las que siguen al rompemuelas y las que quedaron paradas.
     pub(super) fn jaw_minis(&self) -> impl Iterator<Item = (f32, f32)> + '_ {
         let live = match &self.boss {
-            Mini::Jaw(j) => Some(j.minis(&self.props().jaw)),
+            Mini::Jaw(j) => Some(j.minis()),
             _ => None,
         };
         let stopped = self.stopped.iter().filter(|s| s.left > 0.0).map(|s| (s.x, s.y));
@@ -143,12 +144,19 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
     }
     let mut g = *game(state);
     match core::mem::replace(&mut g.target, Target::Main) {
-        Target::Main => g.hurt_main(state, dmg),
-        Target::Head => g.baroness.hit = true,
+        Target::Main => {
+            g.hurt_main(state, dmg);
+            if !g.life.dead {
+                hit_pause::hit(state, &mut g.held, dmg);
+            }
+        }
+        // solo su destello: se va cuando le toca, con golpes o sin ellos (`attackCount` 1)
+        Target::Head => g.baroness.flash = flash_again(g.baroness.flash),
         Target::Corn(i) => {
             let m = &mut g.corn[i as usize];
-            m.damage(dmg);
-            m.alive = m.hp > 0.0;
+            m.flash = flash_again(m.flash);
+            m.hp -= dmg;
+            m.alive = m.hp >= 0.0; // `health < 0`
             let (alive, x, y) = (m.alive, m.x, m.y);
             if !alive {
                 fx::spawn(&mut g.fx, FxKind::Corn, 0, x, y);
@@ -156,18 +164,22 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
         }
         Target::Bean(i) => {
             let b = &mut g.beans[i as usize];
+            b.flash = flash_again(b.flash);
             b.damage(dmg);
             let b = *b;
             if !b.alive {
-                g.pop_bean(&b);
+                let speed = g.props().beans.speed;
+                fx::bean(&mut g.fx, &b, speed);
             }
         }
         Target::Shot(i) => {
             let p = &mut g.shots[i as usize];
-            let left = p.bounces as f32 - dmg;
-            p.bounces = left.max(0.0) as u8;
-            if left <= 0.0 {
+            p.ttl -= dmg; // `projectileHP`
+            p.bounces = LIT_FRAMES;
+            if p.ttl < 0.0 {
                 p.kind = 0;
+                let (x, y) = (p.x, p.y);
+                fx::spawn(&mut g.fx, FxKind::Poof, 0, x, y);
             }
         }
     }
@@ -182,12 +194,13 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
     let mut g = *game(state);
     let Some((what, x, y)) = g.nearest_pink(state.x, player_cy) else { return false };
     match what {
-        Pink::Bean(i) => {
-            g.beans[i].alive = false;
-            let b = g.beans[i];
-            g.pop_bean(&b);
+        // `OnParryDie` la destruye sin su animacion; las bolas del racimo sueltan su explosion en `Die`
+        Pink::Bean(i) => g.beans[i].alive = false,
+        Pink::Shot(i) => {
+            g.shots[i].kind = 0;
+            let (x, y) = (g.shots[i].x, g.shots[i].y);
+            fx::spawn(&mut g.fx, FxKind::Poof, 0, x, y);
         }
-        Pink::Shot(i) => g.shots[i].kind = 0,
         Pink::Mint => g.parry_mint(),
     }
     *game(state) = g;
@@ -200,5 +213,6 @@ pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
 }
 
 pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) -> bool {
-    game_ref(state).touches_player(px, py, hw, hh)
+    let g = game_ref(state);
+    !g.life.dead && g.touches_player(px, py, hw, hh)
 }

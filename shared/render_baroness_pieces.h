@@ -34,82 +34,91 @@ inline void small_jaw(const Art &a, const BaronessPiece &p)
     a.at(id, p.x, p.y, s, p.kind == P_DYING_JAW ? a.clock : p.t);
 }
 
-// `BaronessLevelBonbonProjectile` deja una huella cada 0.2 s por donde paso.
+// `BaronessLevelGumballProjectile` deja una huella cada 0.2 s por donde paso (`Default`, girada al azar).
 inline void gumball_trail(const Art &a, const BaronessView &v, const BaronessPiece &p)
 {
+    if (p.kind != P_GUMBALL) return;
     const float gravity = v.difficulty == 0 ? 850.f : 950.f;
-    for (float born = 0.2f * std::floor(p.t / 0.2f); born > 0 && p.t - born < 7 * FRAME; born -= 0.2f)
+    int n = int(p.t / 0.2f);
+    for (float born = 0.2f * float(n); n >= 0 && p.t - born < 7 * FRAME; born -= 0.2f, --n)
     {
-        const float back = p.t - born;
-        a.at(art::BallTrail, p.x - p.vx * back, p.y - p.vy * back - .5f * gravity * back * back, 1, back);
+        const float back = p.t - born, turn = float((n * 137 + p.variant * 61) % 360);
+        a.at(art::BallTrail, p.x - p.vx * back, p.y - p.vy * back - .5f * gravity * back * back, 1, back, false, turn);
     }
 }
 
-// Capa `Enemies`: lo que va detras de Cuphead.
-inline void creature(const Art &a, const BaronessPiece &p)
+// Un maiz chico va justo detras del grande que lo solto, en la capa que este llevaba.
+enum CornLayer { CORN_ENEMIES, CORN_DEFAULT, CORN_BACKGROUND };
+inline void small_corn(const Boss &boss, const BaronessPiece &p, int layer)
 {
-    switch (p.kind)
-    {
-    case P_MINI_JAW:
-    case P_DYING_JAW: small_jaw(a, p); break;
-    case P_CORN:
-        if (p.t < 10 * FRAME)
-            a.at(art::TinyAppear, p.x, p.y + 6.2f, 1, p.t);
-        else
-            a.at(art::Tiny, p.x, p.y + 6.2f, 1, p.t - 10 * FRAME);
-        break;
-    // la caja va (-55.6, -46) del transform
-    case P_BEAN: a.at(p.pink ? art::PinkBean : art::Bean, p.x + 55.6f, p.y + 46, 1, p.t); break;
-    }
+    if (p.kind != P_CORN || (p.variant >> 1) != layer) return;
+    const bool born = p.t < 10 * FRAME;
+    boss.corn().at(born ? art::TinyAppear : art::Tiny, p.x, p.y + 6.2f, p.variant & 1 ? -1.f : 1.f,
+                   born ? p.t : p.t - 10 * FRAME, p.lit);
 }
 
-// Capa `Projectiles`: delante de Cuphead.
-inline void projectile(const Art &a, const BaronessView &v, const BaronessPiece &p)
+// Las bolas chicas pasan a `Enemies` 3 s despues de salir, y salen una cada 0.9 s.
+inline bool ball_behind(const BaronessView &v, const BaronessPiece &p)
 {
-    switch (p.kind)
+    return p.kind == P_MINI_JAW && v.boss_id == B_JAW && v.boss_age < 3 + .9f * float(1 + (p.variant & 1));
+}
+
+// La caja de una gomita va (-55.6, -46) del transform.
+inline void bean(const Art &a, const BaronessPiece &p)
+{
+    Art b = a.washed(.9f);
+    b.tint = {255, 255, 255, 160};
+    b.at(p.pink ? art::PinkBean : art::Bean, p.x + 55.6f, p.y + 46, 1, p.t, p.lit);
+}
+
+// El racimo: los sprites ya traen la orbita y el crecimiento alrededor del origen.
+inline int bunch_ball(const BaronessPiece &p) { return std::min<int>(p.variant, 2); }
+
+inline void mint_main(const Art &a, const BaronessPiece &p)
+{
+    // `fade_color_cr`: solo el caramelo sale en negro y se aclara en 0.7 s; la sombra y el brillo no
+    const Uint8 c = Uint8(255 * std::min(1.f, p.t / .7f));
+    const auto tint = [&a](Uint8 k)
     {
-    // los sprites del racimo ya traen la orbita y el crecimiento alrededor del origen
-    case P_BUNCH:
-    {
-        const int k = std::min<int>(p.variant, 2);
-        a.at(art::pop_ball[k], p.x, p.y, 1, p.t);
-        a.at(art::pop_fx[k], p.x, p.y, 1, p.t);
-        break;
-    }
-    case P_GUMBALL:
-        gumball_trail(a, v, p);
-        a.at(art::gum_ball[p.variant % 6], p.x, p.y, 1, p.t);
-        break;
-    case P_SPLASH:
-    {
-        static constexpr int SPLASH[] = {art::SplashA, art::SplashB, art::SplashC};
+        for (int i = 0; i < art::pages; ++i)
+            if (a.pages[i].tex) SDL_SetTextureColorMod(a.pages[i].tex, k, k, k);
+    };
+    if (c < 255) tint(c);
+    a.at(art::Mint, p.x + 3.68f, p.y - 6.1f, 1, p.t);
+    if (c < 255) tint(255);
+}
+
+// `Baroness_Follow_Projectile`: escala 0.664 y la caja en (2.74, -6.64).
+inline void tossed_head(const Art &a, const BaronessPiece &p)
+{
+    a.at(art::Head, p.x - 2.74f, p.y + 6.64f, .66373f, p.t);
+}
+
+// Capa `Projectiles`: los chicles, delante de Cuphead, tambien mientras se deshacen (`half_w` dice cual es).
+inline void gumball(const Art &a, const BaronessPiece &p)
+{
+    if (p.kind == P_GUMBALL) a.at(art::gum_ball[p.variant % 6], p.x, p.y, 1, p.t);
+    if (p.kind == P_FX && p.variant == FX_GUM) a.at(art::gum_die[int(p.half_w) % 6], p.x, p.y, 1, p.t);
+}
+
+// Capa `Effects`: salpicaduras del cupcake y las explosiones chicas de las gomitas y del racimo.
+inline void splash(const Art &a, const BaronessPiece &p)
+{
+    static constexpr int SPLASH[] = {art::SplashA, art::SplashB, art::SplashC};
+    if (p.kind == P_SPLASH)
         a.at(SPLASH[std::min(p.variant & 3, 2)], p.x, p.y, p.variant & 4 ? 1.f : -1.f, p.t);
-        break;
-    }
-    // `Baroness_Follow_Projectile`: escala 0.664 y la caja en (2.74, -6.64)
-    case P_HEAD: a.at(art::Head, p.x - 2.74f, p.y + 6.64f, .66373f, p.t); break;
-    case P_MINT:
-    {
-        const float x = p.x + 3.68f, y = p.y - 6.1f;
-        a.at(art::MintShadow, x, y, 1, p.t);
-        a.at(art::Mint, x, y, 1, p.t);
-        a.at(art::MintShine, x, y, 1, p.t);
-        break;
-    }
-    }
+    if (p.kind == P_FX && p.variant == FX_POOF) a.at(art::Poof, p.x, p.y, 1, p.t, false, p.half_h);
 }
 
-// Capa `Effects`. `half_w` trae la bola de los chicles deshechos.
+// Capa `Default`, orden 0: lo que se deshace.
 inline void effect(const Art &a, const BaronessPiece &p)
 {
+    const bool b = p.half_w > 0;
     switch (p.variant)
     {
-    case FX_BEAN:
-    case FX_PINK_BEAN:
-        a.at(p.variant == FX_PINK_BEAN ? art::PinkBeanDie : art::BeanDie, p.x, p.y, 1, p.t);
-        break;
-    case FX_CORN: a.at(art::TinyDeath, p.x, p.y, 1, p.t); break;
-    case FX_GUM: a.at(art::gum_die[int(p.half_w) % 6], p.x, p.y, 1, p.t); break;
+    case FX_BEAN: a.at(b ? art::BeanDieB : art::BeanDie, p.x, p.y, 1, p.t); break;
+    case FX_PINK_BEAN: a.at(b ? art::PinkBeanDieB : art::PinkBeanDie, p.x, p.y, 1, p.t); break;
+    case FX_CORN: a.at(art::TinyDeath, p.x, p.y, 1, p.t, false, p.half_h); break;
     case FX_GHOST: a.at(art::JawGhost, p.x, p.y, 1, p.t); break;
     }
 }

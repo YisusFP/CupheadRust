@@ -6,6 +6,7 @@
 //! - `car.rs` (fase 1), `balloon.rs` (2), `horse.rs` (3) y `carousel.rs` (4): los ataques de cada fase;
 //! - `attack.rs`: el reloj del ataque en curso, para la vista;
 //! - `exit.rs`: como se va cada uno (y sus explosiones) y llega el siguiente;
+//! - `face.rs` y `penguin.rs`: la cara del carrusel y lo que sale de ella;
 //! - `coaster.rs`: la montana rusa; `rides.rs`: subirse a sus vagones y a los columpios;
 //! - `view.rs`: lo que hace falta para dibujar un cuadro.
 //!
@@ -16,9 +17,9 @@
 //! La montana rusa sigue a Unity: arranca al cruzar el umbral de la fase 2, asi que la primera pasa cuando el coche ya
 //! se fue, y en Simple no hay. Simple termina con el caballo.
 //!
-//! Aproximado: la duracion de las animaciones que no estan en el C# (palmada del pinguino, inflado del perro).
-//! Falta: el foco que ya cae detiene balas, pero darle no hace girar a su pato; los pinguinos no brincan al disparar.
-use super::boss::HIT_FLASH_TIME;
+//! Un `update` es un cuadro de Unity: las esperas cuentan cuadros enteros (`seq::uwait`) y cada pieza avanza primero su
+//! corrutina y despues su Animator. `tests/golden.rs` repite la grabacion entera y compara todas las cajas.
+use super::boss::flash_again;
 use super::common::*;
 use super::pattern::DeckMode;
 use super::platform::Ease;
@@ -33,8 +34,10 @@ mod car;
 mod carousel;
 mod coaster;
 mod exit;
+mod face;
 mod hits;
 mod horse;
+mod penguin;
 mod props;
 mod rides;
 #[cfg(test)]
@@ -43,8 +46,10 @@ mod view;
 use attack::Attack;
 use car::{Car, Duck};
 use coaster::Coaster;
+use face::Face;
 pub use hits::{apply_damage, circle_hits, hits_player, target_damageable, try_parry, vulnerable};
 use horse::{GoldShoe, Horse};
+use penguin::Penguin;
 use props::{PROPS, Props};
 pub use rides::{can_drop_through, drop_through, platforms_before_player};
 pub use view::ClownView;
@@ -70,6 +75,14 @@ const N_SHOTS: usize = 20;
 const N_GOLD: usize = 12;
 const N_SEATS: usize = 6;
 
+/// Holgura de los relojes que cuentan cuadros enteros.
+const TICK_EPS: f32 = 1e-3;
+
+/// Cuadros de 60 Hz en `secs`.
+fn ticks(secs: f32) -> u16 {
+    (secs * 60.0 + 0.5) as u16
+}
+
 /// A quien toco la ultima bala (`circle_hits`), para el `apply_damage` que sigue.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -77,20 +90,18 @@ enum Target {
     Boss,
     Duck(u8),
     Mob(u8),
-    /// Algo que detiene la bala sin perder vida (el foco que cae).
-    Wall,
+    /// Un foco que cae: su pato lo resiente.
+    Bulb(u8),
 }
 
-/// Un perro globo o un pinguino: `foe` es quien esta ahi (vida, lugar y caja) y `body`, el vuelo del perro y su tipo.
+/// Un perro globo o un pinguino (`foe.tag`): `foe` es su vida y su destello; `body`, el vuelo y el tipo del perro;
+/// `penguin`, lo que hace el pinguino.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
 struct Mob {
     body: Proj,
     foe: Minion,
-    /// Pinguino: adonde rueda, segundos para su proxima pelota y reloj de su palmada (0 = quieto).
-    goal: f32,
-    fuse: f32,
-    clap: f32,
+    penguin: Penguin,
 }
 
 impl Slot for Mob {
@@ -131,6 +142,7 @@ pub struct ClownState {
     /// Segundos para la proxima explosion de la salida.
     burst: f32,
     attack: Attack,
+    face: Face,
     /// Lo que le falta al ataque en curso (caballo, tanda de pinguinos).
     script: Sched,
     /// Segundos para el proximo pato o perro, y sus listas.
@@ -162,6 +174,11 @@ fn game(state: &mut GameState) -> &mut ClownState {
 fn game_ref(state: &GameState) -> &ClownState {
     debug_assert_eq!(state.level_id, LEVEL_CLOWN);
     unsafe { &*state.level_data.as_ptr().cast::<ClownState>() }
+}
+
+/// Un cuadro menos de destello.
+fn fade_flash(left: f32, dt: f32) -> f32 {
+    if left > dt + TICK_EPS { left - dt } else { 0.0 }
 }
 
 /// `Random.Range(0, n)` y de ahi en orden: como recorre Unity sus listas de tandas.
@@ -197,6 +214,7 @@ impl ClownState {
             from: (0.0, 0.0),
             burst: 0.0,
             attack: Attack::IDLE,
+            face: Face::NEW,
             script: Sched::new(),
             spawn_in: 0.0,
             order: Cue::default(),
@@ -259,18 +277,27 @@ impl ClownState {
     fn step(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
         self.t += dt;
         self.attack.step(dt);
+        if self.stage != SWING {
+            self.step_face(&mut state.rng, dt); // nadie la ve, pero su reposo ya corre
+        }
         if self.exit > 0.0 {
             self.step_exit(dt, &mut state.rng);
             self.step_bursts(state, dt);
         } else {
             match self.stage {
-                CAR => self.step_car(state, dt),
+                CAR => self.step_car(dt),
                 BALLOON => self.step_balloon(player, dt),
                 HORSE => self.step_horse(&mut state.rng, dt),
-                _ => self.step_swing(dt),
+                _ => self.step_swing(&mut state.rng, dt),
             }
         }
+        self.send_ducks(&mut state.rng, dt);
         self.step_ducks(player, dt);
+        self.step_loose(state, player, dt);
+    }
+
+    /// Lo que ya solto y va por su cuenta: sigue su vuelo aunque el caiga.
+    fn step_loose(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
         self.step_mobs(state, player, dt);
         self.step_shots(state, player, dt);
         self.step_gold(dt);
@@ -316,12 +343,13 @@ pub fn update(state: &mut GameState, dt: f32) {
     if g.life.dead {
         let (x, y, ..) = g.target_box();
         g.life.tick(state, dt, x, y);
+        g.step_loose(state, (state.x, state.y), dt);
     } else {
-        state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);
+        state.enemy.hit_flash = fade_flash(state.enemy.hit_flash, dt);
         let player = (state.x, state.y);
         g.step(state, player, dt);
     }
-    // tras el K.O. los columpios y el tren siguen: el jugador puede ir encima
+    // tras el K.O. los columpios y el tren tambien siguen: el jugador puede ir encima
     g.step_seats(dt);
     g.step_coaster(&mut state.rng, dt);
     let (cy, hw, hh) = player_combat_box(state);

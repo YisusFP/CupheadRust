@@ -69,22 +69,82 @@ fn it_warns_then_dashes_across_and_turns_around() {
     }
 }
 
+/// Lo que avanza cada paso. El Animator va y viene entre dos clips sin mirar la direccion, y el clip decide cuando se
+/// detiene: 19 o 24 cuadros. De reversa solo avanza uno de cada dos.
 #[test]
-fn it_backs_up_at_half_speed_and_stops_before_the_wall() {
+fn steps_alternate_their_clip_and_travel_like_in_steam() {
     let mut s = start(DIFF_NORMAL, 1);
-    let mut step = |clip, x: f32, scale: f32| {
-        let g = game(&mut s);
-        (g.t, g.spawn_in, g.x, g.scale) = (1.0, 99.0, x, scale);
-        g.car.clip = clip;
-        g.car.anim = AnimState::new(AnimClip::hold(24.0, 17));
+    let g = game(&mut s);
+    g.car.steps = steps(&["F", "B", "B", "F"]);
+    g.car.clip = boxes::FORWARD; // First_Forward
+    g.car.next_step();
+    g.car.dash_in = 9999;
+    let mut stops = Vec::new();
+    let mut resting = true;
+    for f in 0..260 {
         update(&mut s, DT);
-        game(&mut s).x - x
-    };
-    // Unity espera dos cuadros por cada avance de reversa
-    assert!(close(step(boxes::FORWARD, 100.0, 1.0), -500.0 * DT, 0.01));
-    assert!(close(step(boxes::BACK, 100.0, 1.0), 250.0 * DT, 0.01));
-    assert!(close(step(boxes::BACK, 100.0, -1.0), -250.0 * DT, 0.01));
-    assert_eq!(step(boxes::BACK, 531.0, 1.0), 0.0, "a 150 px de la pared ya no retrocede");
+        let g = game(&mut s);
+        if g.car_rests() && !resting {
+            stops.push((f, g.x, g.y, g.car.clip));
+        }
+        resting = g.car_rests();
+    }
+    // Steam (0..180): 376 -> 175.3 -> 258.1 -> 358.8 -> 200.3
+    let steam = [
+        (43, 175.3, boxes::BACK),
+        (84, 258.1, boxes::FORWARD),
+        (129, 358.8, boxes::BACK),
+        (169, 200.3, boxes::FORWARD),
+    ];
+    for (got, (f, x, clip)) in stops.iter().zip(steam) {
+        assert!(i32::abs_diff(got.0, f) <= 1, "{got:?} en vez de {f}");
+        assert!(close(got.1, x, 1.5) && got.2 == -181.0 && got.3 == clip, "{got:?} en vez de {x}");
+    }
+    assert!(stops.len() >= 4);
+}
+
+/// La lista de pasos de Unity, empezando donde da `want`.
+fn steps(want: &[&str]) -> Cue {
+    let lines = super::super::props::CAR_STEPS;
+    (1..5000u32)
+        .map(|mut seed| Cue::start(lines, &mut seed))
+        .find(|c| {
+            let mut c = *c;
+            want.iter().all(|w| c.next(lines) == *w)
+        })
+        .expect("esa parte de la lista existe")
+}
+
+#[test]
+fn it_stops_backing_up_near_the_wall() {
+    let mut s = start(DIFF_NORMAL, 1);
+    let g = game(&mut s);
+    g.car.steps = steps(&["B", "B"]);
+    g.car.next_step();
+    (g.t, g.x) = (1.0, 528.0);
+    for _ in 0..40 {
+        update(&mut s, DT);
+    }
+    // el ultimo avance empieza antes de los 530 y ya no hay otro
+    assert!((530.0..=536.4).contains(&game(&mut s).x), "{}", game(&mut s).x);
+}
+
+/// Un super lo deja clavado a media embestida 0.15 s (`hitPauseCoefficient`).
+#[test]
+fn a_super_freezes_the_dash() {
+    let mut s = start(DIFF_NORMAL, 1);
+    while game(&mut s).car.clip != boxes::DASH {
+        update(&mut s, DT);
+    }
+    update(&mut s, DT);
+    let x = game(&mut s).x;
+    game(&mut s).car.held = 9;
+    for _ in 0..9 {
+        update(&mut s, DT);
+        assert_eq!(game(&mut s).x, x);
+    }
+    update(&mut s, DT);
+    assert!(close((game(&mut s).x - x).abs(), 1300.0 / 60.0, 0.1));
 }
 
 #[test]
@@ -147,8 +207,8 @@ fn shooting_a_duck_makes_it_spin_and_drop_its_bulb() {
     assert!(g.ducks[0].spin == 12.0 && !g.ducks[0].bulb && g.shots[0].tag == BULB);
     assert!(!hurts_at(&mut s, -1.9, 149.7) && !circle_hits(&mut s, -1.9, 149.7, 2.0), "girando no se le toca");
     assert!(hurts_at(&mut s, 5.0, 78.6), "el foco lastima mientras cae");
-    // el foco detiene la bala sin contar como golpe
-    assert!(circle_hits(&mut s, 5.0, 78.6, 2.0) && !target_damageable(&s));
+    // el foco detiene la bala: tiene su `DamageReceiver`, pero ni se rompe ni le quita vida a Beppi
+    assert!(circle_hits(&mut s, 5.0, 78.6, 2.0) && target_damageable(&s));
     apply_damage(&mut s, 4.0);
     assert_eq!((s.enemy.hp, game(&mut s).shots[0].kind), (hp, 1));
     // al parar de girar vuelve a lastimar
@@ -156,6 +216,28 @@ fn shooting_a_duck_makes_it_spin_and_drop_its_bulb() {
     game(&mut s).step_ducks((9999.0, 0.0), DT);
     let d = game(&mut s).ducks[0];
     assert!(hurts_at(&mut s, d.x - 1.9, d.y - 150.26));
+}
+
+/// El foco le avisa a su pato aunque ya lo haya soltado.
+#[test]
+fn shooting_a_falling_bulb_spins_its_duck() {
+    let mut s = start(DIFF_NORMAL, 1);
+    add_duck(&mut s, 1, true);
+    game(&mut s).step_ducks((0.0, FLOOR), DT); // el jugador pasa por debajo
+    let b = game(&mut s).shots[0];
+    assert!(b.tag == BULB && game(&mut s).ducks[0].spin == 0.0);
+    assert!(circle_hits(&mut s, b.x, b.y - 20.0, 2.0) && game(&mut s).target == Target::Bulb(0));
+    apply_damage(&mut s, 4.0);
+    assert_eq!(game(&mut s).ducks[0].spin, 12.0);
+}
+
+/// Una sola caja, grande (Steam 726: [633.62, 180.2, 50, 40] con el pato en 638.6): se alcanza por los lados.
+#[test]
+fn the_pink_duck_has_one_big_box() {
+    let mut s = start(DIFF_NORMAL, 1);
+    add_duck(&mut s, 2, false);
+    assert!(hurts_at(&mut s, -53.0, 170.0) && hurts_at(&mut s, 43.0, 135.0));
+    assert!(!hurts_at(&mut s, -58.0, 170.0) && !hurts_at(&mut s, 0.0, 125.0));
 }
 
 #[test]
@@ -222,5 +304,6 @@ fn the_car_finishes_its_dash_before_leaving() {
         update(&mut s, DT);
         frames += 1;
     }
-    assert!((445..=447).contains(&frames), "{frames}: de la embestida a la cabeza inflada");
+    // Steam: 957 -> 1400
+    assert_eq!(frames, 443, "de la embestida a la cabeza inflada");
 }

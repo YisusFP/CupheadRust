@@ -12,8 +12,9 @@
 //! Fuentes: `BaronessLevel*.cs`, `LevelProperties.Baroness`, los prefabs, los clips y `scene_level_baroness.unity`.
 //! Tiempos y cajas calibrados con seis trazas de Steam en Regular (`tests/steam.rs`). Simple y Expert usan las
 //! mismas formulas con sus valores, sin traza propia. Los minijefes no son invulnerables al salir (Steam tampoco).
-use super::boss::{BossLife, DamageOutcome, HIT_FLASH_TIME};
+use super::boss::{BossLife, DamageOutcome, flash_again};
 use super::common::*;
+use super::hit_pause;
 use super::hitbox::{HitRole, PlacedBox, Shape};
 use super::minion::Minion;
 use super::pattern::{DeckMode, PatternDeck};
@@ -44,6 +45,7 @@ mod orbit;
 mod props;
 mod rides;
 mod shots;
+mod tail;
 #[cfg(test)]
 mod tests;
 mod view;
@@ -75,6 +77,10 @@ pub const X_BOUNDS: (f32, f32) = (LEFT + 25.0, RIGHT - 25.0);
 const PLAYER_START_X: f32 = -410.0;
 const EMERGE: (f32, f32) = (481.7, -168.0);
 const PIVOT: (f32, f32) = (-74.0, -24.0);
+
+/// `LevelBossDeathExploder` del castillo: su transform mas `offset`, y `radius`.
+const KO_BLAST: (f32, f32) = (186.0 + 207.14, 11.0 - 48.1);
+const KO_BLAST_R: f32 = 260.67;
 
 const N_SHOTS: usize = 32;
 const N_BEANS: usize = 8;
@@ -123,6 +129,10 @@ pub struct BaronessState {
     ko_t: f32,
     /// Segundos desde que salio el minijefe en turno.
     boss_age: f32,
+    /// Cuadros que le quedan parado al jefe en turno por un golpe de super (`hit_pause`).
+    held: u8,
+    /// El jugador en el cuadro anterior (x, centro, pies): asi lo ven el rompemuelas y el racimo.
+    seen: Option<(f32, f32, f32)>,
     fx: fx::Effects,
     bursts: super::boss::Bursts,
 }
@@ -138,10 +148,6 @@ fn game(state: &mut GameState) -> &mut BaronessState {
 fn game_ref(state: &GameState) -> &BaronessState {
     debug_assert_eq!(state.level_id, LEVEL_BARONESS);
     unsafe { &*state.level_data.as_ptr().cast::<BaronessState>() }
-}
-
-fn boom(state: &mut GameState, x: f32, y: f32) {
-    crate::vfx::spawn_vfx(state, VFX_BOSS_EXPLO, 0, x, y, 0.0, 0.0, 0.0, 0.0, 1);
 }
 
 impl BaronessState {
@@ -175,6 +181,8 @@ impl BaronessState {
             clock: 0.0,
             ko_t: 0.0,
             boss_age: 0.0,
+            held: 0,
+            seen: None,
             fx: Pool::default(),
             bursts: Default::default(),
         }
@@ -184,35 +192,26 @@ impl BaronessState {
         &PROPS[self.difficulty as usize]
     }
 
-    fn clear_field(&mut self) {
-        self.shots.clear();
-        self.heads.clear();
-        self.beans.clear();
-        self.corn.clear();
-        self.stopped = Default::default();
-        self.chase.rolling = false;
-        self.beans_spawner.on = false;
-    }
-
-    /// `player` es el centro del jugador (`player.center`).
+    /// `player` es el centro del jugador (`player.center`); el racimo y las cabezas van a sus pies (`transform.position`).
     fn step(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
         let p = self.props();
+        let feet = (state.x, state.y);
+        let held = hit_pause::step(&mut self.held);
         match self.stage {
             Stage::Castle => self.step_castle(state, dt),
-            Stage::ChaseIntro | Stage::Chase => self.step_chase(state, player, dt),
+            Stage::ChaseIntro | Stage::Chase => self.step_chase(state, feet, dt),
             Stage::LastStand => {}
         }
         self.boss_age += dt;
-        self.boss.step(p, &mut self.shots, &mut self.corn, player, &mut state.rng, dt);
+        let now = (player.0, player.1, state.y);
+        let (sx, center, below) = self.seen.replace(now).unwrap_or(now);
+        self.boss.step(p, &mut self.shots, &mut self.corn, (sx, center), held, &mut state.rng, dt);
         let shut = self.castle.gate == castle::Gate::Shut;
-        self.baroness.step(&p.head, &mut self.shots, shut, player, &mut state.rng, dt);
+        self.baroness.step(&p.head, &mut self.shots, (sx, below), &mut state.rng, dt);
         let may = self.stage == Stage::LastStand || (shut && !matches!(self.boss, Mini::None));
         self.beans_spawner.step(&p.beans, &mut self.beans, may, &mut state.rng, dt);
-        jellybeans::step_beans(&mut self.beans, p.beans.speed, dt);
-        candy_corn::step_minis(&mut self.corn, p.candy.mini_speed, dt);
-        shots::step(&mut self.shots, &mut self.fx, p.gumball.gravity, dt);
         for h in self.heads.active_mut().iter_mut().filter(|h| h.alive) {
-            h.step(&p.head, player, dt);
+            h.step(&p.head, feet, dt);
         }
         self.heads.trim();
     }
@@ -262,11 +261,12 @@ pub fn update(state: &mut GameState, dt: f32) {
     let mut g = *game(state);
     g.after_player(state);
     g.clock += dt;
+    state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);
     if g.life.dead {
         g.ko_t += dt;
-        g.life.tick(state, dt, 436.0, 168.0);
+        g.chase.roll(g.props().peppermint_speed, dt);
+        g.bursts.step(state, KO_BLAST, KO_BLAST_R, dt);
     } else {
-        state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);
         let player = (state.x, player_combat_box(state).0);
         g.step(state, player, dt);
     }
@@ -279,6 +279,10 @@ pub fn update(state: &mut GameState, dt: f32) {
 impl BaronessState {
     /// Lo que sigue moviendose aunque la pelea haya terminado.
     fn step_leftovers(&mut self, state: &mut GameState, dt: f32) {
+        let p = self.props();
+        jellybeans::step_beans(&mut self.beans, p.beans.speed, dt);
+        candy_corn::step_minis(&mut self.corn, p.candy.mini_speed, dt);
+        shots::step(&mut self.shots, &mut self.fx, p.gumball.gravity, dt);
         let husk = self.husk;
         self.husk.step(self.props(), dt);
         if husk.id == mini::JAW && self.husk.id == 0 {

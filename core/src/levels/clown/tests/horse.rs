@@ -69,7 +69,7 @@ fn head_and_body_match_steam_and_only_the_head_takes_shots() {
 fn a_green_shoe_waves_like_the_one_in_steam() {
     let mut s = at_stage(DIFF_NORMAL, HORSE, 2);
     let g = game(&mut s);
-    (g.x, g.y, g.scale) = (-440.0, 255.0, -1.0);
+    (g.x, g.y, g.scale) = (-440.0, 260.0, -1.0);
     g.spit_green(1.0, false);
     let mut p = g.shots[0];
     // salio en el cuadro 1973 por la izquierda

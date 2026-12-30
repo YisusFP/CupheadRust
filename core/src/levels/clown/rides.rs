@@ -1,11 +1,13 @@
 //! Subirse a los columpios y a los vagones. Las reglas son las de `Rider` (`levels/rider.rs`); aqui solo va cuales
 //! superficies hay y el golpe de la locomotora, que lanza al jugador por los aires.
 use super::super::pit;
-use super::coaster::{N_CARS, TRACK_Y};
+use super::coaster::{N_TOPS, TRACK_Y};
 use super::*;
 
-/// Superficies: primero los columpios y despues los vagones.
-pub(super) const N_RIDES: usize = N_SEATS + N_CARS;
+/// Superficies: primero los columpios y despues el tren (enganche, vagones y trompa).
+pub(super) const N_RIDES: usize = N_SEATS + N_TOPS;
+/// Las que se atraviesan con abajo + salto (`canFallThrough`): los columpios y el enganche.
+const N_LOOSE: usize = N_SEATS + 1;
 /// `OnPitKnockUp(y, 0.85)`.
 const KNOCK_SCALE: f32 = 0.85;
 
@@ -36,16 +38,16 @@ impl ClownState {
     }
 }
 
-/// El jugador esta parado sobre un columpio (los vagones no se atraviesan hacia abajo).
+/// El jugador esta parado sobre un columpio o el enganche (los vagones no se atraviesan hacia abajo).
 pub fn can_drop_through(state: &GameState) -> bool {
     let g = game_ref(state);
-    g.rider.can_drop_through(state, N_SEATS, |i| g.seat(i))
+    g.rider.can_drop_through(state, N_LOOSE, |i| g.ride(i))
 }
 
-/// Abajo + salto sobre un columpio: cae hacia el suelo sin volver a aterrizar en el mismo asiento.
+/// Abajo + salto sobre uno de ellos: cae hacia el suelo sin volver a aterrizar en el mismo asiento.
 pub fn drop_through(state: &mut GameState) {
     let mut rider = game_ref(state).rider;
-    rider.drop_through(state, N_SEATS, FLOOR);
+    rider.drop_through(state, N_LOOSE, FLOOR);
     game(state).rider = rider;
 }
 

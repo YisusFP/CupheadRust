@@ -19,6 +19,11 @@ impl Attack {
         self.left = secs;
     }
 
+    /// Deja de atacar en este cuadro.
+    pub(super) fn stop(&mut self) {
+        (self.t, self.left) = (-1e-3, 0.0);
+    }
+
     pub(super) fn step(&mut self, dt: f32) {
         if self.left <= 0.0 {
             self.t -= dt;

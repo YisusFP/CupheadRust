@@ -14,7 +14,8 @@ struct Castle
     const Art &b;
     const BaronessView &v;
     float chase_t; // reloj de la persecucion (para los brazos)
-    bool flash;    // destello del golpe sobre la Baronesa
+    bool flash;    // destello del golpe sobre la Baronesa: abajo, al perseguir
+    bool head;     // y asomada en la torre (`mat_boss_screen_30`)
 
     int row() const { return std::min<int>(v.castle.clip, 15); }
     float t() const { return v.castle.t; }
@@ -55,7 +56,7 @@ struct Castle
     {
         const int clip = std::min<int>(v.lady.clip, L_DEAD);
         const int id = baroness_bg::lady_clip[clip];
-        if (id >= 0) b.at(id, lady_x(clip), lady_y(clip), 1, v.lady.t, flash);
+        if (id >= 0) b.washed(.3f).at(id, lady_x(clip), lady_y(clip), 1, v.lady.t, head);
     }
     static float lady_x(int clip)
     {
@@ -73,7 +74,6 @@ struct Castle
     // Detras del suelo y de la plataforma.
     void back() const
     {
-        if (chasing()) b.at(bg::WallFix, 186, v.dead ? -45.f : -19.f, 1, 0);
         if (row() == C_DEATH) extra_wall();
         wall();
         part(bg::BOTTOM, 186, 11);
@@ -102,22 +102,30 @@ struct Castle
         part(bg::TOP, 186, 11);
         if (!switched()) part(bg::BLINK, 186, 11);
     }
-    // Capa `Default`: con la persecucion el cuerpo del castillo pasa aqui.
-    void defaults() const
+    // `castleWallFix`: persiguiendo esta en `Default` 2, con el castillo; al caer baja y vuelve a `Background` 15.
+    void wall_fix(bool fallen) const
+    {
+        if (chasing() && v.dead == uint8_t(fallen)) b.at(bg::WallFix, 186, fallen ? -45.f : -19.f, 1, 0);
+    }
+    // Capa `Default`, de abajo arriba: con la persecucion el cuerpo del castillo pasa aqui. Entre `shell` y `trim` van
+    // las bolas del racimo, los trozos del waffle y la menta, que asi sale por detras de los dientes.
+    void inside() const
     {
         // `BaronessPhase2Dead` es `Default` 0 y el castillo `Default` 2: cae dentro, con la pared por delante.
         if (row() == C_DEATH)
-        {
             b.at(bg::Defeat, 426, 99, 1, v.ko_t);
-            part(bg::MAIN, 186, 11);
-            return;
-        }
-        if (switched())
-        {
+        else if (switched())
             body();
-            part(bg::MAIN, 186, 11, false);
-        }
-        if (eyes()) b.at(bg::EyesTop, 186, 11, 1, row() == C_OPEN ? 0 : t());
+    }
+    void shell() const
+    {
+        wall_fix(false);
+        if (switched()) part(bg::MAIN, 186, 11);
+        if (row() != C_DEATH && eyes()) b.at(bg::EyesTop, 186, 11, 1, row() == C_OPEN ? 0 : t());
+    }
+    void trim() const
+    {
+        if (row() == C_DEATH) return;
         if (v.cane >= 0) b.at(bg::Cane, 186, 20, 1, v.cane);
         part(bg::LADY_TOP, 186, 11, flash);
         teeth();

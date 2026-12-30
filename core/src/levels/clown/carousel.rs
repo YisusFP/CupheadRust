@@ -1,14 +1,13 @@
 //! Fase 4 (`ClownLevelClownSwing`, `ClownLevelSwings`, `ClownLevelEnemy`): el carrusel sube desde el foso, abre su
-//! sombrilla de columpios y, cada vez que termina de pasar el tren, suelta una tanda de pinguinos.
-use super::super::seq::uwait;
+//! sombrilla de columpios y, cada vez que termina de pasar el tren, suelta una tanda de pinguinos (`face.rs`, `penguin.rs`).
 use super::horse::CEILING;
 use super::*;
 
 /// Reposo del carrusel, y cuanto sube (`swingStopPosition`).
 const REST: (f32, f32) = (-11.8, 1.88);
 const START: (f32, f32) = (-4.8, -1407.2);
-/// Subida, y medio segundo mas para abrir la sombrilla: hasta entonces es `State.Intro`.
-const OPEN_AT: f32 = RISE_SECS + 0.5;
+/// Subida, y medio segundo mas para abrir la sombrilla: hasta entonces es `State.Intro` (Steam: 3197 -> 3528).
+const OPEN_AT: f32 = RISE_SECS + 0.5 + super::super::seq::UNITY_DT;
 
 /// Seis columpios a 381 px (`spacing`): se ven tres o cuatro a la vez.
 const SEAT_GAP: f32 = 381.0;
@@ -28,46 +27,19 @@ const BACK_GAP: f32 = 352.0;
 const BACK_FIRST_X: f32 = 992.0;
 const BACK_CENTER: (f32, f32) = (-450.0, 675.0);
 
-/// Desde que se va el tren: la cara reacciona, abre la boca y ahi nace el pinguino. A la vista del jugador (y con su
-/// collider) queda en el cuadro 11 de su salto (`SwitchLayer`), y rueda (`StartMoving`) 0.4583 s despues.
-const FACE_INTRO: f32 = 0.22 + 1.0;
-pub(super) const IN_MOUTH: f32 = 11.0 / 24.0;
-const LEAP: f32 = 11.0 / 24.0;
-/// Lo que le queda al clip del salto cuando ya se ve; despues sigue el de rodar por el suelo.
-const LEAP_CLIP: f32 = 8.0 / 24.0;
-const PENGUIN_X: f32 = 42.2;
-/// Altura exacta en que nace el pinguino en Steam (`trace_clown_20261204_001142_av.jsonl` f4110): su borde
-/// superior queda bien debajo del columpio en `SEAT_TOP` (19.5), asi no golpea a quien pasa arriba.
-const PENGUIN_SPAWN_Y: f32 = -75.89;
-const PENGUIN_Y: f32 = -156.1;
-pub(super) const PENGUIN_AT: (f32, f32) = (PENGUIN_X, PENGUIN_SPAWN_Y);
-pub(super) const PENGUIN_R: f32 = 45.6;
-/// Lo que tarda desde que decide atacar hasta que aparece la pelota (`ShootBullet`, cuadro 18 de 31 de su palmada). En
-/// Steam la palmada entra ya por el cuadro 9.
-const CLAP: f32 = 2.3;
-const CLAP_FROM: f32 = 9.0 / 24.0;
-const CLAP_BALL: f32 = 18.0 / 24.0;
-const CLAP_CLIP: f32 = 31.0 / 24.0;
-const BALL_WAIT: f32 = 0.3;
-const BALL_Y: f32 = -8.7;
-pub(super) const BALL_R: f32 = 26.98;
-/// Punto del pinguino desde el que se mide el tiro (`transform.position`).
-const AIM_Y: f32 = -85.0;
+/// Eventos de `script`: nace un pinguino (`a` = `targetPosition`), y la cara cierra la boca.
+pub(super) const EV_PENGUIN: u8 = 1;
+pub(super) const EV_SHUT: u8 = 2;
 
-const EV_PENGUIN: u8 = 1; // a = `targetPosition`
-
-pub(super) const PENGUIN_SPEC: MinionSpec = MinionSpec::circle(PENGUIN_R);
-
-/// Que esta haciendo un pinguino (`ClownPiece::act`), con el reloj de esa animacion.
-pub(super) const ACT_LEAP: u8 = 0;
-pub(super) const ACT_ROLL: u8 = 1;
-pub(super) const ACT_IDLE: u8 = 2;
-pub(super) const ACT_CLAP: u8 = 3;
-
-/// `rotation_cr`: la varilla parte de 40 grados y se endereza 0.001 mas en cada cuadro, hasta 10.
-fn rod_angle(secs: f32) -> f32 {
-    let k = secs.max(0.0) * 60.0;
-    (40.0 - 0.0005 * k * (k - 1.0).max(0.0)).max(10.0)
+/// `rotation_cr`: la varilla parte de 40 grados (`enterAngle` menos al abrirse la sombrilla) y se endereza 0.001 mas en
+/// cada cuadro, hasta 10. `StopCoroutine` no para la anterior: si al dar la vuelta iba a medias (`old`), empujan las dos.
+fn rod_angle(enter: f32, secs: f32, old: f32) -> f32 {
+    let turned = |secs: f32| {
+        let k = secs.max(0.0) * 60.0;
+        0.0005 * k * (k - 1.0).max(0.0)
+    };
+    let both = if old > 0.0 { turned(old + secs) - turned(old) } else { 0.0 };
+    (40.0 - enter - turned(secs) - both).max(10.0)
 }
 
 /// `move_swing_y_cr`: baja al pasar por el centro y sube en los lados.
@@ -88,100 +60,43 @@ impl ClownState {
     }
 
     pub(super) fn swing_open(&self) -> bool {
-        self.stage == SWING && self.t >= OPEN_AT
+        self.stage == SWING && self.t >= OPEN_AT - TICK_EPS
     }
 
-    pub(super) fn step_swing(&mut self, dt: f32) {
+    pub(super) fn step_swing(&mut self, rng: &mut u32, dt: f32) {
         let k = Ease::InOutSine.apply((self.t / RISE_SECS).min(1.0));
         (self.x, self.y) = (START.0 + (REST.0 - START.0) * k, START.1 + (REST.1 - START.1) * k);
         self.script.advance(dt);
-        while let Some(e) = self.script.pop_due() {
-            self.spawn_penguin(e.a);
-        }
+        self.open_mouth();
+        self.step_face(rng, dt);
+        self.open_mouth(); // al abrirse sale el primero
     }
 
-    /// `OnCoasterLeave`: la tanda que sigue, un pinguino cada 0.8 s.
-    pub(super) fn send_penguins(&mut self, rng: &mut u32) {
-        let waves = self.props().swing.waves;
-        let wave = waves[self.waves.next(rng) as usize];
-        self.script.clear();
-        let mut born = FACE_INTRO;
-        for goal in script::nums(wave) {
-            self.script.push(born + IN_MOUTH, EV_PENGUIN, goal, 0.0);
-            born += uwait(props::SWING_SPAWN_DELAY);
+    fn open_mouth(&mut self) {
+        while let Some(e) = self.script.pop_due() {
+            if e.kind == EV_PENGUIN {
+                self.spawn_penguin(e.a);
+            }
         }
-        self.attack.hold(born);
     }
 
     pub(super) fn spawn_penguin(&mut self, goal: f32) {
-        let (p, x, y) = (&self.props().swing, PENGUIN_X, PENGUIN_SPAWN_Y);
-        let foe = Minion::spawn(&MinionSpec { x, y, hp: p.enemy_hp, ..PENGUIN_SPEC }, PENGUIN, (0.0, 0.0));
-        let body = Proj { kind: 1, tag: PENGUIN, ..Proj::default() }; // no vuela: sigue `penguin_path`
-        self.mobs.add(Mob { body, foe, goal: goal - 640.0 + PENGUIN_X, fuse: p.first_attack + CLAP, clap: 0.0 });
+        let foe =
+            Minion::spawn(&MinionSpec { hp: self.props().swing.enemy_hp, ..MinionSpec::NONE }, PENGUIN, (0.0, 0.0));
+        self.mobs.add(Mob { foe, penguin: Penguin::bound_for(goal), ..Mob::default() });
     }
 
-    /// Los que ya nacieron pero siguen dentro de la boca, sin collider: el reloj de su salto.
-    pub(super) fn in_mouth(&self) -> impl Iterator<Item = f32> {
-        let left = self.script.ev[self.script.i as usize..self.script.n as usize].iter().map(|e| e.t - self.script.t);
-        left.take_while(|t| *t < IN_MOUTH).filter(|_| self.stage == SWING).map(|t| IN_MOUTH - t)
-    }
-
-    /// Que animacion le toca a un pinguino y su reloj.
-    pub(super) fn penguin_act(&self, m: &Mob) -> (u8, f32) {
-        let (t, landed) = (m.foe.t, m.foe.t - self.penguin_path(m).duration());
-        match () {
-            _ if t < LEAP_CLIP => (ACT_LEAP, t + IN_MOUTH),
-            _ if landed < 0.0 => (ACT_ROLL, t - LEAP_CLIP),
-            _ if m.clap > 0.0 => (ACT_CLAP, m.clap),
-            _ => (ACT_IDLE, landed),
-        }
-    }
-
-    /// Salta del carrusel y rueda hasta su lugar.
-    pub(super) fn penguin_path(&self, m: &Mob) -> Waypoints<3> {
-        let roll = (m.goal - PENGUIN_X).abs() / self.props().swing.enemy_speed;
-        let points = [(PENGUIN_X, PENGUIN_SPAWN_Y), (PENGUIN_X, PENGUIN_Y), (m.goal, PENGUIN_Y)];
-        Waypoints::timed(&points, &[LEAP, roll], PathMode::Clamp)
-    }
-
-    /// `damageReceiver.enabled`: rodando no se le puede danar.
-    pub(super) fn penguin_ready(&self, m: &Mob) -> bool {
-        self.penguin_path(m).done(m.foe.t)
-    }
-
+    /// Un cuadro de un pinguino, con la pelota que suelte.
     pub(super) fn step_penguin(&mut self, m: &mut Mob, player: (f32, f32), rng: &mut u32, dt: f32) {
-        let path = self.penguin_path(m);
-        let arrived = m.foe.follow(&path, dt);
-        if self.train.engine_touches(m.foe.x, m.foe.y, PENGUIN_R, PENGUIN_R) {
+        m.foe.t += dt;
+        if m.penguin.step(&self.props().swing, rng, dt) {
+            self.shots.add(m.penguin.ball(player));
+        }
+        if let Some(b) = m.penguin.body() {
+            (m.foe.x, m.foe.y) = (b.x, b.y);
+        }
+        if m.penguin.hit_by(&self.train) {
             m.foe.alive = false; // el tren lo atropella
-            return;
-        }
-        if !arrived {
-            return;
-        }
-        m.fuse -= dt;
-        m.clap = match m.clap + dt {
-            _ if m.fuse <= CLAP_BALL - CLAP_FROM => CLAP_BALL - m.fuse,
-            t if m.clap > 0.0 && t < CLAP_CLIP => t,
-            _ => 0.0,
-        };
-        if m.fuse <= 0.0 {
-            let (min, max) = self.props().swing.attack;
-            m.fuse += rand_range(rng, min, max);
-            let x = m.foe.x;
-            let (ux, uy) = super::super::proj::unit_to(x - PENGUIN_X, AIM_Y, player.0, player.1);
-            let (vx, vy) = (ux * props::BALL_SPEED, uy * props::BALL_SPEED);
-            self.shots.add(Proj {
-                kind: 1,
-                tag: BALL,
-                x,
-                y: BALL_Y,
-                vx,
-                vy,
-                r: BALL_R,
-                t: -BALL_WAIT,
-                ..Proj::default()
-            });
         }
     }
 
@@ -213,16 +128,25 @@ impl ClownState {
     /// Todos los asientos para dibujarlos: (x, y de su punto, grados de su varilla, si es de la fila de atras).
     pub(super) fn all_seats(&self) -> impl Iterator<Item = (f32, f32, f32, bool)> {
         let (open, speed) = (self.t - OPEN_AT, self.props().swing.speed);
-        // `run` es lo que ha andado desde que salio; la varilla vuelve a empezar cuando el asiento da la vuelta
-        let rod = move |run: f32, turn: f32| {
-            let lapped = run < open * speed - 1.0;
-            rod_angle(if lapped { (run - turn) / speed } else { open })
+        // `run` es lo que ha andado el asiento `i` desde que salio, y `turn`, donde lo deja su primera vuelta: ahi la
+        // varilla vuelve a empezar
+        let rod = move |i: usize, run: f32, turn: f32, gap: f32| {
+            let short = open * speed - run; // una fila entera por cada vuelta que ha dado
+            if short < 1.0 {
+                return rod_angle(i as f32, open, 0.0);
+            }
+            let since = (run - turn) / speed;
+            let half_way = short < 1.5 * gap * N_SEATS as f32 && rod_angle(i as f32, open - since, 0.0) > 10.0;
+            rod_angle(0.0, since, if half_way { open - since } else { 0.0 })
         };
-        let front = self.seats.iter().map(move |s| {
-            let turn = SEAT_LAST_X - FRONT_FIRST_X - SEAT_GAP * N_SEATS as f32;
-            (s.x, s.y - SEAT_TOP, rod(s.x - FRONT_FIRST_X, turn), false)
+        let front = self.seats.iter().enumerate().map(move |(i, s)| {
+            let (from, turn) = (FRONT_FIRST_X + SEAT_GAP * i as f32, SEAT_LAST_X - SEAT_GAP * N_SEATS as f32);
+            (s.x, s.y - SEAT_TOP, rod(i, s.x - from, turn - from, SEAT_GAP), false)
         });
-        let back = self.back_seats.iter().map(move |&(x, y)| (x, y, rod(BACK_FIRST_X - x, 0.0), true));
+        let back = self.back_seats.iter().enumerate().map(move |(i, &(x, y))| {
+            let from = BACK_FIRST_X - BACK_GAP * i as f32;
+            (x, y, rod(i, from - x, from - BACK_FIRST_X, BACK_GAP), true)
+        });
         front.chain(back).filter(|_| self.swing_open())
     }
 

@@ -1532,11 +1532,13 @@ static_assert(sizeof(ClownView) == 56 + 36 * CLOWN_MAX_PIECES, "FFI ClownView si
 
 // --- Baroness von Bon Bon (core/src/levels/baroness/view.rs) ---
 constexpr size_t BARONESS_MAX_PIECES = 84;
-// El clip de un `Animator` y sus segundos.
+// El clip de un `Animator` y sus segundos. `out`, del minijefe en turno: chicles, 1 mientras escupe; waffle, cuadros que
+// llevan fuera los trozos en diagonal y los rectos (0 = dentro). En `lady`, 1 mientras esta asomada.
 struct BaronessTrack
 {
     float t;
     uint8_t clip;
+    uint8_t out[2];
 };
 static_assert(sizeof(BaronessTrack) == 8, "FFI BaronessTrack size mismatch");
 struct BaronessPiece
@@ -1550,7 +1552,7 @@ struct BaronessPiece
     float vy;
     uint8_t kind;
     uint8_t variant;
-    uint8_t circle;
+    uint8_t lit; // encendida por su `HitFlash`
     uint8_t pink;
 };
 static_assert(sizeof(BaronessPiece) == 32, "FFI BaronessPiece size mismatch");

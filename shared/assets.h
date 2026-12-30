@@ -105,7 +105,7 @@ struct SoundBank
     SoundClip isle3_boss[219];
     int isle3_sound_level;
     SoundClip sfx_baroness[89];
-    SoundClip sfx_clown[30];
+    SoundClip sfx_clown[106];
     SoundClip sfx_jump[3];             // player_jump_01..03
     SoundClip sfx_dash[3];             // player_dash_01..03
     SoundClip sfx_shoot;

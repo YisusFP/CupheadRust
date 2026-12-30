@@ -1,9 +1,9 @@
 #pragma once
 #include "atlas_types.h"
-// tools/pack_baroness_atlas.py
+// tools/pack_baroness_atlas.py y tools/add_baroness_art.py
 namespace baroness_art {
-constexpr int pages = 12;
-enum Clip { GumBody0, GumLid0, GumBody1, GumLid1, GumBody2, GumLid2, GumBody3, GumLid3, GumBody4, GumLid4, GumBody5, GumLid5, GumBody6, GumLid6, GumBody7, GumLid7, GumBody8, GumLid8, GumBody9, GumLid9, GumBody10, GumLid10, GumLegs, GumShadow, GumDust, GumBroken, GumBrokenTurn, GumSpark, GumHead, WaffleFlap, WaffleTurn, WaffleTuck, WaffleTuckLoop, WaffleBurst, WaffleReturn, WaffleMouth, WafflePart0, WafflePart1, WafflePart2, WafflePart3, WafflePart4, WafflePart5, WafflePart6, WafflePart7, WaffleDead, WaffleDeadMouth, WaffleSplit, WaffleReform, CornTurnA, CornBetween, CornTurnB, CornTurnEnd, CornDeathStart, CornDeath, TinyAppear, Tiny, TinyDeath, CakeStart, CakeUp, CakeCurl, CakeFall, CakeFlat, CakeHold, CakeDeath, SplashA, SplashB, SplashC, Jaw, JawTurn, JawDeath, JawGhost, MiniBlue, MiniBlueTurn, MiniBlueDie, MiniBlueDie2, MiniRed, MiniRedTurn, MiniRedDie, MiniRedDie2, Bean, BeanDie, PinkBean, PinkBeanDie, Pop0, PopFx0, Pop1, PopFx1, Pop2, PopFx2, Ball0, BallDie0, Ball1, BallDie1, Ball2, BallDie2, Ball3, BallDie3, Ball4, BallDie4, Ball5, BallDie5, BallTrail, Head, Mint, MintShine, MintShadow, Platform, FlapL, FlapR, FlapFastL, FlapFastR, Sweat };
+constexpr int pages = 13;
+enum Clip { GumBody0, GumLid0, GumBody1, GumLid1, GumBody2, GumLid2, GumBody3, GumLid3, GumBody4, GumLid4, GumBody5, GumLid5, GumBody6, GumLid6, GumBody7, GumLid7, GumBody8, GumLid8, GumBody9, GumLid9, GumBody10, GumLid10, GumLegs, GumShadow, GumDust, GumBroken, GumBrokenTurn, GumSpark, GumHead, WaffleFlap, WaffleTurn, WaffleTuck, WaffleTuckLoop, WaffleBurst, WaffleReturn, WaffleMouth, WafflePart0, WafflePart1, WafflePart2, WafflePart3, WafflePart4, WafflePart5, WafflePart6, WafflePart7, WaffleDead, WaffleDeadMouth, WaffleSplit, WaffleReform, CornTurnA, CornBetween, CornTurnB, CornTurnEnd, CornDeathStart, CornDeath, TinyAppear, Tiny, TinyDeath, CakeStart, CakeUp, CakeCurl, CakeFall, CakeFlat, CakeHold, CakeDeath, SplashA, SplashB, SplashC, Jaw, JawTurn, JawDeath, JawGhost, MiniBlue, MiniBlueTurn, MiniBlueDie, MiniBlueDie2, MiniRed, MiniRedTurn, MiniRedDie, MiniRedDie2, Bean, BeanDie, PinkBean, PinkBeanDie, Pop0, PopFx0, Pop1, PopFx1, Pop2, PopFx2, Ball0, BallDie0, Ball1, BallDie1, Ball2, BallDie2, Ball3, BallDie3, Ball4, BallDie4, Ball5, BallDie5, BallTrail, Head, Mint, MintShine, MintShadow, Platform, FlapL, FlapR, FlapFastL, FlapFastR, Sweat, WafflePain, WaffleTrail, WaffleTrailDie, BeanDieB, PinkBeanDieB, Poof };
 static constexpr SpriteAnimDef clips[] = {
     {0, 1, 24.00000f, false}, // GumBody0
     {1, 1, 24.00000f, false}, // GumLid0
@@ -117,6 +117,12 @@ static constexpr SpriteAnimDef clips[] = {
     {1124, 5, 24.00000f, true}, // FlapFastL
     {1129, 5, 24.00000f, true}, // FlapFastR
     {1134, 10, 24.00000f, false}, // Sweat
+    {1144, 14, 24.00000f, true}, // WafflePain
+    {1158, 15, 24.00000f, true}, // WaffleTrail
+    {1173, 3, 24.00000f, true}, // WaffleTrailDie
+    {1176, 4, 24.00000f, false}, // BeanDieB
+    {1180, 4, 24.00000f, false}, // PinkBeanDieB
+    {1184, 14, 24.00000f, false}, // Poof
 };
 static constexpr SpriteFrame frames[] = {
     { 8, 1542, 1334, 139, 274, -66, -152 }, // gumball_body_run_0001
@@ -1263,6 +1269,60 @@ static constexpr SpriteFrame frames[] = {
     { 1, 825, 2018, 36, 27, 45, 18 }, // baroness_candy_platform_sweat_0008
     { 1, 2, 2025, 38, 20, 47, 29 }, // baroness_candy_platform_sweat_0009
     { 0, 1931, 2025, 1, 1, 0, 0 }, // (vacio)
+    { 12, 2, 2, 295, 305, -132, -144 }, // waffle_pain_0001
+    { 12, 2, 2, 295, 305, -132, -144 }, // waffle_pain_0001
+    { 12, 2, 309, 295, 302, -133, -141 }, // waffle_pain_0002
+    { 12, 299, 2, 290, 292, -131, -132 }, // waffle_pain_0003
+    { 12, 286, 1456, 281, 281, -131, -126 }, // waffle_pain_0004
+    { 12, 288, 1180, 280, 273, -133, -118 }, // waffle_pain_0005
+    { 12, 290, 906, 280, 272, -133, -116 }, // waffle_pain_0006
+    { 12, 2, 613, 296, 291, -148, -132 }, // waffle_pain_0007
+    { 12, 2, 613, 296, 291, -148, -132 }, // waffle_pain_0007
+    { 12, 299, 296, 287, 282, -141, -126 }, // waffle_pain_0008
+    { 12, 2, 1456, 282, 276, -142, -117 }, // waffle_pain_0009
+    { 12, 2, 1180, 284, 274, -142, -116 }, // waffle_pain_0010
+    { 12, 2, 906, 286, 272, -142, -114 }, // waffle_pain_0011
+    { 12, 2, 1734, 282, 272, -140, -116 }, // waffle_pain_0012
+    { 12, 807, 2, 43, 65, -20, -42 }, // waffle_trail_0001
+    { 12, 750, 2, 55, 76, -27, -42 }, // waffle_trail_0002
+    { 12, 750, 1949, 49, 79, -26, -42 }, // waffle_trail_0003
+    { 12, 781, 1872, 44, 74, -24, -42 }, // waffle_trail_0004
+    { 12, 750, 80, 59, 72, -30, -43 }, // waffle_trail_0005
+    { 12, 563, 752, 45, 79, -20, -43 }, // waffle_trail_0006
+    { 12, 610, 752, 54, 62, -28, -42 }, // waffle_trail_0007
+    { 12, 642, 1949, 53, 80, -27, -43 }, // waffle_trail_0008
+    { 12, 848, 1990, 36, 42, -18, -27 }, // waffle_trail_0009
+    { 12, 781, 1794, 56, 76, -29, -42 }, // waffle_trail_0010
+    { 12, 801, 1948, 45, 62, -25, -40 }, // waffle_trail_0011
+    { 12, 697, 1949, 51, 80, -26, -43 }, // waffle_trail_0012
+    { 12, 848, 1933, 42, 55, -19, -38 }, // waffle_trail_0013
+    { 12, 569, 1632, 54, 80, -25, -43 }, // waffle_trail_0014
+    { 12, 827, 1872, 46, 59, -20, -43 }, // waffle_trail_0015
+    { 12, 807, 2, 43, 65, -20, -42 }, // waffle_trail_0001
+    { 12, 781, 1872, 44, 74, -24, -42 }, // waffle_trail_0004
+    { 12, 848, 1990, 36, 42, -18, -27 }, // waffle_trail_0009
+    { 12, 504, 1949, 67, 87, -90, -1 }, // jellybean_death_b_0001
+    { 12, 588, 466, 100, 98, -99, -52 }, // jellybean_death_b_0002
+    { 12, 591, 171, 103, 113, -76, -72 }, // jellybean_death_b_0003
+    { 12, 570, 1356, 105, 72, -48, -89 }, // jellybean_death_b_0004
+    { 12, 573, 1949, 67, 85, -90, 1 }, // pink_jellybean_death_b_0001
+    { 12, 404, 1921, 98, 98, -100, -52 }, // pink_jellybean_death_b_0002
+    { 12, 696, 171, 102, 113, -77, -72 }, // pink_jellybean_death_b_0003
+    { 12, 677, 1356, 102, 72, -47, -89 }, // pink_jellybean_death_b_0004
+    { 12, 563, 833, 68, 70, -14, -45 }, // xs_explosion_light_0001
+    { 12, 286, 1921, 116, 125, -40, -69 }, // xs_explosion_light_0002
+    { 12, 435, 754, 126, 139, -46, -74 }, // xs_explosion_light_0003
+    { 12, 300, 754, 133, 150, -46, -79 }, // xs_explosion_light_0004
+    { 12, 634, 1794, 145, 153, -55, -83 }, // xs_explosion_light_0005
+    { 12, 634, 1632, 149, 160, -54, -84 }, // xs_explosion_light_0006
+    { 12, 588, 296, 152, 168, -58, -90 }, // xs_explosion_light_0007
+    { 12, 467, 580, 161, 170, -64, -94 }, // xs_explosion_light_0008
+    { 12, 591, 2, 157, 167, -59, -92 }, // xs_explosion_light_0009
+    { 12, 300, 580, 165, 172, -62, -93 }, // xs_explosion_light_0010
+    { 12, 570, 1180, 172, 174, -69, -98 }, // xs_explosion_light_0011
+    { 12, 569, 1455, 169, 175, -66, -97 }, // xs_explosion_light_0012
+    { 12, 461, 1739, 171, 179, -64, -98 }, // xs_explosion_light_0013
+    { 12, 286, 1739, 173, 180, -68, -103 }, // xs_explosion_light_0014
 };
 static constexpr int16_t gum_body[11] = {0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20};
 static constexpr int16_t gum_lid[11] = {1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21};

@@ -12,14 +12,13 @@ pub(super) const HIDDEN_Y: f32 = 860.0;
 const SIDE_X: f32 = 440.0;
 pub(super) const CEILING: f32 = 360.0;
 /// `projectileRoot` respecto del caballo.
-const MOUTH: (f32, f32) = (159.0, -180.1);
+const MOUTH: (f32, f32) = (159.0, -185.0);
 pub(super) const SHOE_R: f32 = 37.85;
 /// `wave_cr`: 900 px/s de vaiven con el angulo adelantado 30 radianes.
 const WAVE_PUSH: f32 = 900.0;
 const WAVE_LEAD: f32 = 30.0;
-/// `WaveBulletDelay`, y lo que la boca sigue abierta entre una dorada y la siguiente.
+/// `WaveBulletDelay`.
 const GREEN_EVERY: f32 = 0.3;
-const MOUTH_OPEN: f32 = 0.25;
 /// Las doradas dan la vuelta fuera de la pantalla y regresan a esta altura.
 const EDGE_X: f32 = 740.0;
 const DROP_Y: f32 = 260.0;
@@ -29,6 +28,7 @@ const MAX_COLS: usize = 8;
 const EV_GREEN: u8 = 1; // a = sentido de la onda (±1), b = 1 si es rosa
 const EV_GOLD: u8 = 2; // a = columna, b = espera antes de caer
 const EV_LEAVE: u8 = 3;
+const EV_SHUT: u8 = 4; // `Spit` = false
 
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -151,13 +151,14 @@ impl ClownState {
                 while let Some(e) = self.script.pop_due() {
                     match e.kind {
                         EV_GREEN => {
-                            self.attack.hold(uwait(GREEN_EVERY));
+                            self.attack.hold(f32::INFINITY);
                             self.spit_green(e.a, e.b > 0.0);
                         }
                         EV_GOLD => {
-                            self.attack.hold(MOUTH_OPEN);
+                            self.attack.hold(f32::INFINITY);
                             self.spit_gold(e.a, e.b);
                         }
+                        EV_SHUT => self.attack.stop(),
                         _ => self.horse.act = Move::Up,
                     }
                 }
@@ -181,6 +182,7 @@ impl ClownState {
                 self.script.push(t, EV_GREEN, side, pink as u8 as f32);
                 t += uwait(GREEN_EVERY);
             }
+            self.script.push(t, EV_SHUT, 0.0, 0.0);
             t += uwait(p.wave_delay);
         }
         self.script.push(t + uwait(props::WAVE_HESITATE), EV_LEAVE, 0.0, 0.0);
@@ -209,6 +211,7 @@ impl ClownState {
                 t += uwait((cols[i + 1] - cols[i]) / p.drop_speed);
             }
         }
+        self.script.push(t, EV_SHUT, 0.0, 0.0);
         t += uwait(p.drop_after) + uwait(p.drop_hesitate);
         self.script.push(t, EV_LEAVE, 0.0, 0.0);
     }
@@ -254,7 +257,7 @@ impl ClownState {
                 GREEN => green_motion(p, freq),
                 _ => Motion::Linear,
             };
-            if p.tag == BALL && p.t < 0.0 {
+            if p.tag == BALL && p.t < -TICK_EPS {
                 p.t += dt; // la pelota espera quieta antes de salir
                 continue;
             }

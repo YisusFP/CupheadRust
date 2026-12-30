@@ -16,6 +16,12 @@ fn only_the_head(s: &mut GameState) {
     g.train = Coaster::default();
 }
 
+fn only_the_head_but_dogs(s: &mut GameState) {
+    let g = game(s);
+    g.spawn_in = 99.0;
+    g.train = Coaster::default();
+}
+
 #[test]
 fn the_head_sways_like_in_steam() {
     let mut s = at_stage(DIFF_NORMAL, BALLOON, 1);
@@ -56,6 +62,30 @@ fn touching_the_head_never_hurts() {
         }
         let boss: Vec<_> = boxes::BOSS.at(0.0, 0.0, BALLOON, 0.0).iter().collect();
         assert!(boss.len() == 1 && boss[0].1.role == HitRole::Hurt);
+    }
+}
+
+/// Los tres primeros de la grabacion: tubo, donde estaba el jugador al nacer (1407, 1540 y 1625) y centro de su caja.
+#[test]
+fn dogs_leave_the_pipe_where_steam_does_and_wait_to_inflate() {
+    for (pipe, pink, player, x, y) in [
+        (2, false, (1.8, 69.1), -542.3, 257.0),
+        (4, false, (83.5, 190.2), 296.1, 244.8),
+        (1, true, (-168.1, -174.7), -574.4, -24.6),
+    ] {
+        let mut s = at_stage(DIFF_NORMAL, BALLOON, 1);
+        only_the_head(&mut s);
+        game(&mut s).spawn_dog(pipe, pink, player);
+        let b = game(&mut s).mobs[0].body;
+        assert!(close(b.x, x, 0.3) && close(b.y, y, 0.3), "tubo {pipe}: {} {}", b.x, b.y);
+        // sale 33 cuadros despues de nacer
+        let mut n = 0;
+        while game(&mut s).mobs[0].foe.x == b.x {
+            only_the_head_but_dogs(&mut s);
+            update(&mut s, DT);
+            n += 1;
+        }
+        assert_eq!(n, 34, "un cuadro para nacer y 33 quieto");
     }
 }
 
@@ -104,8 +134,8 @@ fn a_dog_flies_like_the_one_in_steam() {
 #[test]
 fn the_wave_always_starts_to_the_right() {
     let mut s = at_stage(DIFF_NORMAL, BALLOON, 1);
-    // hacia abajo y hacia arriba (`CalculateSin` da una normal con x positiva)
-    for (pipe, target) in [(3, (-374.0, FLOOR)), (1, (-635.0, 400.0))] {
+    // derecho hacia abajo y hacia arriba (`CalculateSin` da una normal con x positiva)
+    for (pipe, target) in [(3, (-366.0, FLOOR)), (1, (-621.4, 400.0))] {
         let g = game(&mut s);
         g.mobs.clear();
         g.spawn_dog(pipe, false, target);
@@ -134,8 +164,12 @@ fn dogs_come_out_of_the_pipes_aimed_at_the_player() {
             most = most.max(new.len());
             for m in new {
                 assert!(m.foe.hp == p.dog_hp && m.foe.contact_free());
-                let (dx, dy) = (s.x - m.foe.x, s.y - m.foe.y);
-                assert!((dx * m.body.vy - dy * m.body.vx).abs() < 1.0, "apunta a los pies del jugador");
+                // la recta que apunta sale del tubo; su caja va 12 o 17 px a un lado de ella
+                let (dx, dy, speed) = (s.x - m.foe.x, s.y - m.foe.y, p.dog_speed);
+                let aside = (dx * m.body.vy - dy * m.body.vx).abs() / speed;
+                let nose = if m.body.kind == 2 { 16.62 } else { 12.4 };
+                assert!(close(aside, nose, 0.1), "apunta a los pies del jugador: {aside}");
+                assert_eq!(m.body.bounces == 1, m.foe.x > 0.0, "los de la derecha van de cabeza");
                 (left, right) = (left || m.foe.x < 0.0, right || m.foe.x > 0.0);
                 pink |= m.body.kind == 2;
             }

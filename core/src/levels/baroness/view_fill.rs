@@ -1,4 +1,5 @@
 //! Las piezas de `BaronessView`: lo que se mueve suelto por la arena.
+use super::super::boss::flash_lit;
 use super::candy_corn::mini_box;
 use super::jawbreaker::MINI_RADIUS;
 use super::shots::{self, GUMBALL, SPLASH};
@@ -12,6 +13,7 @@ struct Extra {
     t: f32,
     vel: (f32, f32),
     pink: bool,
+    lit: bool,
 }
 
 fn extra(variant: u8, t: f32) -> Extra {
@@ -24,13 +26,13 @@ impl BaronessView {
         if n >= MAX_PIECES {
             return;
         }
-        let (half_w, half_h, circle) = match b.shape {
-            Shape::Box { hw, hh } => (hw, hh, false),
-            Shape::Circle { r } => (r, r, true),
+        let (half_w, half_h) = match b.shape {
+            Shape::Box { hw, hh } => (hw, hh),
+            Shape::Circle { r } => (r, r),
         };
         let (x, y, vx, vy) = (b.x, b.y, e.vel.0, e.vel.1);
-        let (t, variant, pink) = (e.t, e.variant, e.pink);
-        self.pieces[n] = BaronessPiece { x, y, half_w, half_h, t, vx, vy, kind, variant, circle, pink };
+        let (t, variant, pink, lit) = (e.t, e.variant, e.pink, e.lit);
+        self.pieces[n] = BaronessPiece { x, y, half_w, half_h, t, vx, vy, kind, variant, lit, pink };
         self.n_pieces += 1;
     }
 
@@ -44,14 +46,16 @@ impl BaronessView {
         let speed = g.platform.delta().0 * 60.0;
         self.push(K::Platform, deck, Extra { vel: (speed, 0.0), ..Extra::default() });
         if g.baroness.popped() {
-            self.push(K::Baroness, boxes::head_box(), extra(0, g.baroness.t));
+            let lit = flash_lit(g.baroness.flash);
+            self.push(K::Baroness, boxes::head_box(), Extra { lit, ..extra(0, g.baroness.t) });
         }
         if matches!(g.stage, Stage::ChaseIntro | Stage::Chase) {
             self.push(K::ChaseBaroness, boxes::chase_hurt_box(), extra(0, g.chase.t));
             self.push(K::CastleWall, boxes::castle_wall_box(), extra(0, g.chase.t));
         }
         if g.husk.id != 0 {
-            self.point(K::Husk, g.husk.x, g.husk.y, extra(g.husk.id, g.husk.t));
+            let lit = flash_lit(g.husk.flash);
+            self.point(K::Husk, g.husk.x, g.husk.y, Extra { lit, ..extra(g.husk.id, g.husk.t) });
         }
         for b in g.boss_boxes().as_slice() {
             self.push(K::Mini, *b, extra(g.boss.id(), 0.0));
@@ -59,11 +63,13 @@ impl BaronessView {
         self.fill_minis(g);
         for m in g.corn.active().iter().filter(|m| m.alive) {
             let up = (0.0, g.props().candy.mini_speed);
-            self.push(K::MiniCandyCorn, mini_box(m), Extra { vel: up, t: m.t, ..Extra::default() });
+            let e = Extra { vel: up, t: m.t, variant: m.tag, lit: flash_lit(m.flash), ..Extra::default() };
+            self.push(K::MiniCandyCorn, mini_box(m), e);
         }
         for b in g.beans.active().iter().filter(|b| b.alive) {
             let run = (-g.props().beans.speed, 0.0);
-            self.push(K::Jellybean, b.shape(), Extra { vel: run, t: b.t, pink: b.pink, ..Extra::default() });
+            let e = Extra { vel: run, t: b.t, pink: b.pink, lit: flash_lit(b.flash), ..Extra::default() };
+            self.push(K::Jellybean, b.shape(), e);
         }
         for p in g.shots.active() {
             self.fill_shot(p);
@@ -77,16 +83,18 @@ impl BaronessView {
             self.push(K::Peppermint, b, Extra { vel: (-speed, 0.0), t, pink: true, ..Extra::default() });
         }
         for f in g.fx.active().iter().filter(|f| f.kind != fx::FxKind::None) {
-            self.point(K::Fx, f.x, f.y, extra(f.kind as u8, f.t));
+            self.point(K::Fx, f.x, f.y, Extra { vel: (f.vx, 0.0), ..extra(f.kind as u8, f.t) });
             if let Some(p) = self.pieces.get_mut(self.n_pieces as usize - 1) {
                 p.half_w = f.variant as f32;
+                // `Effect.randomRotation`, sin gastar azar de la pelea
+                p.half_h = ((f.x.to_bits() ^ f.y.to_bits()) >> 6) as u16 as f32 * (360.0 / 65536.0);
             }
         }
     }
 
     fn fill_minis(&mut self, g: &BaronessState) {
         if let Mini::Jaw(j) = &g.boss {
-            for (i, (x, y)) in j.minis(&g.props().jaw).enumerate() {
+            for (i, (x, y)) in j.minis().enumerate() {
                 let f = j.facing[i];
                 let variant = (i as u8 % 2) | ((f.turning as u8) << 1) | (((f.face < 0.0) as u8) << 2);
                 let at = boxes::ball(x, y, MINI_RADIUS, HitRole::Hazard);
@@ -121,6 +129,7 @@ impl BaronessView {
                 (K::Bunch, tag)
             }
         };
-        self.push(kind, b, Extra { variant, t: p.t, vel: (p.vx, p.vy), pink: p.kind == 2 });
+        let lit = shots::destructible(p) && p.bounces > 0;
+        self.push(kind, b, Extra { variant, t: p.t, vel: (p.vx, p.vy), pink: p.kind == 2, lit });
     }
 }

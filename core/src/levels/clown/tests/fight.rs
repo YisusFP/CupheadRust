@@ -131,6 +131,9 @@ fn the_knockout_clears_the_arena_and_explodes() {
     let p = game(&mut s).seats[i];
     (s.x, s.y, s.ground_y, s.grounded, s.hp) = (p.x, p.top_y(), p.top_y(), true, 3);
     s.sfx_flags = 0;
+    let ball = Proj { kind: 1, tag: BALL, x: -300.0, y: -100.0, vx: 500.0, r: 27.0, ..Proj::default() };
+    game(&mut s).shots.clear();
+    game(&mut s).shots.add(ball);
     assert!(circle_hits(&mut s, -10.0, 120.0, 5.0) && game(&mut s).target == Target::Boss);
     apply_damage(&mut s, 1e6);
     assert!(s.level_won && !s.enemy.alive && s.sfx_flags & SFX_KNOCKOUT != 0);
@@ -141,6 +144,8 @@ fn the_knockout_clears_the_arena_and_explodes() {
         platforms_before_player(&mut s);
     }
     assert!(close(s.x - x, 600.0, 11.0) && s.grounded, "el columpio lo sigue llevando, al doble: {}", s.x - x);
+    // los pinguinos caen con el, pero la pelota que ya volaba sigue (Steam 4398..4530)
+    assert!(close(game(&mut s).shots[0].x, 200.0, 10.0), "{:?}", game(&mut s).shots[0]);
     for _ in 0..60 * 3 {
         update(&mut s, DT);
     }
@@ -188,7 +193,7 @@ fn the_intro_waits_for_the_cards() {
 #[test]
 fn only_the_head_and_the_horse_explode_on_their_way_out() {
     // (LevelBossDeathExploder) una cada 0.3 s, hasta el final de la salida o hasta que el caballo baja
-    for (stage, bursts) in [(CAR, 0..=0), (BALLOON, 11..=12), (HORSE, 25..=26)] {
+    for (stage, bursts) in [(CAR, 0..=0), (BALLOON, 11..=12), (HORSE, 26..=27)] {
         let mut s = at_stage(DIFF_NORMAL, stage, 4);
         let rng = s.rng;
         s.vfx.iter_mut().for_each(|v| v.active = false);

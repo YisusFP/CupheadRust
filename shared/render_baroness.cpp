@@ -84,6 +84,22 @@ struct Scene
         for (int i = 0; i < pieces_of(v); ++i)
             draw(v.pieces[i]);
     }
+    template <typename F> void each(int kind, F draw) const
+    {
+        each([&](const BaronessPiece &p) { if (p.kind == kind) draw(p); });
+    }
+    void corn(int layer) const
+    {
+        each([&](const BaronessPiece &p) { small_corn(boss, p, layer); });
+    }
+    // Las bolas chicas del rompemuelas, en `Background` o ya en `Enemies`.
+    void balls(bool behind) const
+    {
+        each([&](const BaronessPiece &p)
+        {
+            if ((p.kind == P_MINI_JAW || p.kind == P_DYING_JAW) && ball_behind(v, p) == behind) small_jaw(a, p);
+        });
+    }
     // Un minijefe suelta varias cajas, pero es un solo sprite.
     bool boss_alive() const { return previous(v, P_MINI, 0) != nullptr; }
     // Los primeros segundos esta detras de las almenas.
@@ -91,30 +107,75 @@ struct Scene
 
     void stage_and_castle() const
     {
+        const bool alive = boss_alive();
         castle.back();
         floor_layer(b, v.scroll);
         castle.right_arm();
-        each([this](const BaronessPiece &p) { if (p.kind == P_PLATFORM) platform(a, v, p); });
-        if (boss_alive() && emerging()) boss.draw();
+        castle.wall_fix(true);
+        each(P_PLATFORM, [&](const BaronessPiece &p) { platform(a, v, p); });
+        if (emerging())
+        {
+            if (alive) boss.behind();
+            corn(CORN_BACKGROUND);
+            if (alive) boss.draw();
+        }
+        balls(true);
         castle.front();
-        castle.defaults();
+        if (!emerging())
+        {
+            corn(CORN_BACKGROUND);
+            if (alive) boss.behind();
+        }
+        each(P_HUSK, [&](const BaronessPiece &p) { boss.husk_behind(p); });
+    }
+    // Capa `Default`, por orden.
+    void defaults() const
+    {
+        const bool alive = boss_alive();
+        corn(CORN_DEFAULT);
+        floor_end(b, v.scroll);
+        castle.inside();
+        each(P_BEAN, [&](const BaronessPiece &p) { bean(a, p); });
+        each([&](const BaronessPiece &p) { gumball_trail(a, v, p); });
+        each(P_FX, [&](const BaronessPiece &p) { effect(a, p); });
+        each(P_HUSK, [&](const BaronessPiece &p) { boss.husk_default(p); });
+        if (alive) boss.trails(false);
+        each(P_BUNCH, [&](const BaronessPiece &p) { a.at(art::pop_fx[bunch_ball(p)], p.x, p.y, 1, p.t); });
+        castle.shell();
+        if (alive) boss.trails(true);
+        const Art popcorn = a.washed(Art::WASH_OVERLAY);
+        each(P_BUNCH, [&](const BaronessPiece &p)
+             { popcorn.at(art::pop_ball[bunch_ball(p)], p.x, p.y, 1, p.t, p.lit); });
+        each(P_MINT, [&](const BaronessPiece &p)
+        {
+            a.at(art::MintShadow, p.x + 3.68f, p.y - 6.1f, 1, p.t);
+            mint_main(a, p);
+            a.at(art::MintShine, p.x + 3.68f, p.y - 6.1f, 1, p.t);
+        });
+        if (alive) boss.parts();
+        castle.trim();
+        each(P_HEAD, [&](const BaronessPiece &p) { tossed_head(a, p); });
+        near_border(b, v.scroll);
     }
     void enemies() const
     {
-        each([this](const BaronessPiece &p)
-        {
-            if (p.kind == P_HUSK) boss.husk(p.variant, p.x, p.y, p.t);
-        });
+        corn(CORN_ENEMIES);
+        balls(false);
+        each(P_HUSK, [&](const BaronessPiece &p) { boss.husk(p); });
         if (boss_alive() && !emerging()) boss.draw();
-        each([this](const BaronessPiece &p) { creature(a, p); });
     }
     void projectiles() const
     {
-        each([this](const BaronessPiece &p) { projectile(a, v, p); });
+        each([&](const BaronessPiece &p) { gumball(a, p); });
     }
     void effects() const
     {
-        each([this](const BaronessPiece &p) { if (p.kind == P_FX) effect(a, p); });
+        if (boss_alive()) boss.sparks();
+        each(P_HUSK, [&](const BaronessPiece &p)
+        {
+            if (p.variant == B_GUMBALL) boss.dust(p.x, p.y, v.husk_face < 0 ? -1.f : 1.f);
+        });
+        each([&](const BaronessPiece &p) { splash(a, p); });
     }
 };
 }
@@ -131,15 +192,19 @@ void draw_baroness_world(SDL_Renderer *r, const GameState &s, const Assets &asse
     const float now = smooth(v, s);
     Art a{r, assets.isle2, baroness_art::clips, baroness_art::frames, now};
     a.hit_tint = true;
+    a.tint = {154, 244, 255, 160}; // `HitFlash.damageColor` de casi todo el nivel
     Art b{r, assets.isle2_bg, baroness_bg::clips, baroness_bg::frames, now};
     b.hit_tint = true;
+    b.tint = a.tint;
+    b.wash = .5f; // `mat_boss_screen_50`
 #ifdef __PSP__
     a.parts = baroness_art::parts, a.first = baroness_art::first;
     b.parts = baroness_bg::parts, b.first = baroness_bg::first;
 #endif
-    const bool hit = v.hit_flash > .083f;
+    const bool hit = isle2::flash_turn(v.hit_flash) > .083f;
     const bool minion = v.boss_id != B_NONE;
-    const Castle castle{b, v, chase_clock(v), hit && !minion};
+    const BaronessPiece *tower = previous(v, P_BARONESS, 0);
+    const Castle castle{b, v, chase_clock(v), hit && !minion, (hit && v.stage == 1) || (tower && tower->lit)};
     const Boss boss{a, v, hit && minion};
     const Scene scene{a, b, v, castle, boss};
 
@@ -147,6 +212,7 @@ void draw_baroness_world(SDL_Renderer *r, const GameState &s, const Assets &asse
     scene.stage_and_castle();
 
     draw_player_shadow(r, s, assets.cuphead);
+    scene.defaults();
     draw_vfx(r, s, assets, true);
     scene.enemies();
     draw_player(r, s, assets.cuphead);

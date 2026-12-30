@@ -11,7 +11,7 @@ pub const N_FX: usize = 12;
 pub enum FxKind {
     #[default]
     None,
-    /// `jellybean_death_a` / `_b`.
+    /// `jellybean_death_a` / `_b` (`variant`): sigue corriendo mientras se deshace, y al final revienta (`Poof`).
     Bean,
     PinkBean,
     /// `mini_candycorn_death_effect`.
@@ -20,6 +20,8 @@ pub enum FxKind {
     Gum,
     /// `BaronessLevelJawbreakerGhost`: sube girando.
     Ghost,
+    /// `Explosion_Small_Light`: gomitas y bolas del racimo.
+    Poof,
 }
 
 #[repr(C)]
@@ -27,6 +29,7 @@ pub enum FxKind {
 pub struct Fx {
     pub x: f32,
     pub y: f32,
+    pub vx: f32,
     pub t: f32,
     pub kind: FxKind,
     pub variant: u8,
@@ -36,11 +39,13 @@ pub struct Fx {
 fn life(kind: FxKind) -> f32 {
     match kind {
         FxKind::None => 0.0,
-        FxKind::Bean | FxKind::PinkBean => 4.0 / 24.0,
+        // evento `DeathComplete`
+        FxKind::Bean | FxKind::PinkBean => 3.0 / 24.0,
         FxKind::Corn => 17.0 / 24.0,
         FxKind::Gum => 10.0 / 24.0,
         // sube 2.3 px por cuadro hasta salir de la pantalla
         FxKind::Ghost => 6.0,
+        FxKind::Poof => 14.0 / 24.0,
     }
 }
 
@@ -53,18 +58,28 @@ impl Slot for Fx {
 pub type Effects = Pool<Fx, N_FX>;
 
 pub fn spawn(fx: &mut Effects, kind: FxKind, variant: u8, x: f32, y: f32) {
-    fx.add(Fx { x, y, t: 0.0, kind, variant });
+    fx.add(Fx { x, y, kind, variant, ..Fx::default() });
+}
+
+/// Una gomita vencida en su transform. `variant` sin azar de la pelea.
+pub fn bean(fx: &mut Effects, b: &Bean, speed: f32) {
+    let kind = if b.pink { FxKind::PinkBean } else { FxKind::Bean };
+    fx.add(Fx { x: b.x, y: b.y, vx: -speed, t: 0.0, kind, variant: (b.t * 60.0) as u8 & 1 });
 }
 
 pub fn step(fx: &mut Effects, dt: f32) {
     for f in fx.active_mut().iter_mut().filter(|f| f.kind != FxKind::None) {
         f.t += dt;
+        f.x += f.vx * dt;
         if f.kind == FxKind::Ghost {
             f.x += sinf(f.t) * 0.4 * 60.0 * dt;
             f.y += 138.0 * dt;
         }
         if f.t >= life(f.kind) {
-            f.kind = FxKind::None;
+            *f = match f.kind {
+                FxKind::Bean | FxKind::PinkBean => Fx { x: f.x, y: f.y, kind: FxKind::Poof, ..Fx::default() },
+                _ => Fx::default(),
+            };
         }
     }
     fx.trim();
@@ -87,7 +102,11 @@ impl BaronessState {
         }
         let ((ox, oy), radius) = blast(self.husk.id);
         let at = (self.husk.x + ox, self.husk.y + oy);
-        self.bursts.step(state, at, radius, dt);
+        self.husk.flash = (self.husk.flash - dt).max(0.0);
+        // `go_cr` enciende el `HitFlash` del mismo objeto; el cupcake lo tiene en su `BoxCollider`
+        if self.bursts.step(state, at, radius, dt) && self.husk.id != mini::CUPCAKE {
+            self.husk.flash = flash_again(self.husk.flash);
+        }
     }
 
     pub(super) fn start_bursts(&mut self) {

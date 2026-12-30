@@ -171,11 +171,14 @@ def build_ima(source, out, level, boss, rows, loops):
 
 
 def build_clown(source, out):
-    """Beppi the Clown: one clip per event of platforms/pc/clown_audio.h, in IMA ADPCM."""
+    """Beppi the Clown: first audible take of each group in platforms/pc/clown_sfx_table.h, in IMA ADPCM."""
     if not (source / "audio/sfx_clown_0.wav").is_file():
         return
-    rows = [(i, 0.28 / 0.65 if 26 <= i <= 28 else 1.0) for i in range(30)]
-    build_ima(source, out, 12, "clown", rows, (26, 27, 28))
+    table = (source.parent / "platforms/pc/clown_sfx_table.h").read_text(encoding="utf8")
+    names = re.search(r"enum Sound \{(.*?)\}", table, re.S)[1].replace(",", " ").split()[:-1]
+    rows = re.findall(r"\{\d+, \{\{(\d+), ([\d.]+)f", table)
+    assert len(rows) == len(names)
+    build_ima(source, out, 12, "clown", rows, [names.index(n) for n in ("HorseDeath", "Warning", "Ratchet", "Distant")])
 
 
 def build_baroness(source, out):

@@ -62,7 +62,7 @@ fn cupcake_follows_the_steam_boxes_for_two_jumps() {
     let mut k = 0;
     for (at, x, y, w, h) in WANT {
         while k < at {
-            c.step(p, &mut shots, DT);
+            c.step(p, &mut shots, false, DT);
             k += 1;
         }
         let mut out = BoxList::new();
@@ -89,7 +89,7 @@ fn gumball_turns_and_spits_like_steam() {
     let (mut xs, mut born) = (Vec::new(), Vec::new());
     for k in 1..=600usize {
         let before = shots.active().len();
-        g.step(p, &mut shots, &mut rng, DT);
+        g.step(p, &mut shots, false, &mut rng, DT);
         xs.push(g.x);
         if shots.active().len() > before {
             let s = shots.active()[before];
@@ -126,7 +126,7 @@ fn waffle_mirrors_after_crossing_and_rests_after_exploding() {
     let (mut attack, mut whole, mut moved) = (0, 0, 0);
     for k in 1..2000usize {
         let face = w.face;
-        w.step(p, &mut rng, DT);
+        w.step(p, false, &mut rng, DT);
         if w.mode == WaffleMode::Move && attack == 0 {
             let below = w.y < PIVOT.1;
             if k > 100 && below != side && crossed == 0 {

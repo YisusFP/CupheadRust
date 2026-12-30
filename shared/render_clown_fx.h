@@ -13,20 +13,17 @@ namespace beppi
 using namespace clown_art;
 using isle2::Art;
 
-// Del centro del collider del pinguino al pivote de sus sprites. La altura es fija: hasta el salto se dibuja en el mismo
-// lienzo que el carrusel.
-constexpr float PENGUIN_DX = -42.18f, PENGUIN_Y = -73.92f;
-
 struct DogPose { float x, y, dir, angle; };
 
-// Gira alrededor del hocico. El perro rosa tiene el collider en otro lugar.
+// Mira hacia donde vuela; los que salen de los tubos de la derecha (`act`) llevan ademas `localScale.y` = -1. De (x, y),
+// el centro del collider, al pivote; el perro rosa lo tiene en otro lugar.
 inline DogPose dog_pose(const ClownPiece &p)
 {
-    const float dir = p.vx < 0 ? -1.f : 1.f;
-    const float angle = std::atan2(p.vy, std::abs(p.vx));
-    const float cs = std::cos(angle), sn = std::sin(angle);
-    const float dx = p.pink ? 57.7f : 54.2f, dy = p.pink ? 16.62f : 12.4f;
-    return {p.x - dir * (dx * cs + dy * sn), p.y - dx * sn + dy * cs, dir, -dir * angle * 57.29578f};
+    const float angle = std::atan2(p.vy, p.vx), cs = std::cos(angle), sn = std::sin(angle);
+    const float dx = p.pink ? 57.7f : 54.2f, dy = (p.pink ? 16.62f : 12.4f) * (p.act ? 1 : -1);
+    const float x = p.x - (dx * cs - dy * sn), y = p.y - (dx * sn + dy * cs), turn = -angle * 57.29578f;
+    // voltear de arriba abajo es voltear de lado y girar media vuelta
+    return p.act ? DogPose{x, y, -1, turn + 180} : DogPose{x, y, 1, turn};
 }
 
 // Memoria del dibujo entre cuadros: lo que la simulacion ya quito (un perro que revienta) o nunca tuvo (humo, chispas,
@@ -50,6 +47,7 @@ public:
         shoes(v, n);
         horse_spray(v);
         balloon_puffs(v);
+        if (v.far_train >= 0 && (first || last_.far_train < 0)) lap_at_ = now;
         for (Light &l : lights_)
         {
             if (first) l.dark = random(0, 2);
@@ -77,6 +75,8 @@ public:
                    ARROW, SIGN, LIGHTS };
     float light(LightId id) const { return lights_[id].level; }
     float clock() const { return time_; }
+    // Segundos que lleva la vuelta del tren, desde que asoma por el fondo.
+    float train_lap() const { return time_ - lap_at_; }
 
 private:
     struct Fx
@@ -115,7 +115,7 @@ private:
 
     Fx fx_[96] = {};
     int next_ = 0;
-    float time_ = -1, spray_at_ = 0, pipe_at_ = 0, tank_at_ = 0, spark_at_ = 0;
+    float time_ = -1, spray_at_ = 0, pipe_at_ = 0, tank_at_ = 0, spark_at_ = 0, lap_at_ = 0;
     int spray_ = 0, pipe_ = 0;
     bool tank_right_ = false;
     uint32_t seed_ = 0x51ED270Bu;
@@ -160,9 +160,10 @@ private:
             const ClownPiece &p = last_.pieces[j];
             if (!leaves_a_mark(p) || std::abs(p.x) > 720) continue;
             const bool alive = std::any_of(v.pieces, v.pieces + n, [&](const ClownPiece &q) {
+                if (q.kind != p.kind) return false;
+                if (p.kind == CLOWN_PIECE_PENGUIN) return std::abs(q.vx - p.vx) <= 15 + dt * 1800; // su caja brinca
                 const bool same_leg = p.kind != CLOWN_PIECE_GOLD_SHOE || p.act != FALLING || q.act == FALLING;
-                return q.kind == p.kind && same_leg && std::abs(q.x - p.x) <= 15 + dt * 1800 &&
-                       std::abs(q.y - p.y) <= 16 + dt * 1200;
+                return same_leg && std::abs(q.x - p.x) <= 15 + dt * 1800 && std::abs(q.y - p.y) <= 16 + dt * 1200;
             });
             if (!alive) gone(p, dt);
         }
@@ -177,7 +178,7 @@ private:
             add(p.pink ? PinkPop : DogPop, d.x, d.y, FRONT, d.dir, d.angle);
         }
         else if (p.kind == CLOWN_PIECE_PENGUIN)
-            add(PenguinPop, p.x + PENGUIN_DX, PENGUIN_Y, FRONT);
+            add(PenguinPop, p.vx, p.vy, FRONT);
         else if (p.kind == CLOWN_PIECE_GOLD_SHOE && p.act == FALLING && p.y < -100)
         {
             add(GoldBurst, p.x, -207, FRONT);
@@ -241,20 +242,26 @@ private:
         spray_at_ = time_ + random(.125f, .21f);
     }
 
-    // pipe_puffs_cr y tank_effects_cr: los tubos y los tanques sueltan helio.
+    // pipe_puffs_cr y tank_effects_cr: los tubos y los tanques sueltan helio desde que el globo acaba de subir.
+    static bool puffing(const ClownView &v)
+    {
+        return v.stage == BALLOON ? v.transition <= 0 : v.stage == CAR && v.transition > 0 && v.transition <= INFLATE_SECS;
+    }
     void balloon_puffs(const ClownView &v)
     {
-        if (v.stage != BALLOON || v.transition > 0) return;
-        if (last_.stage != BALLOON)
+        if (!puffing(v)) return;
+        if (!puffing(last_))
         {
             pipe_ = pick(10);
-            pipe_at_ = tank_at_ = time_;
+            tank_right_ = pick(2) != 0;
+            pipe_at_ = time_ + random(.16f, .65f);
+            tank_at_ = time_ + random(.16f, .85f);
         }
         if (time_ >= pipe_at_)
         {
             // Punta de cada tubo y su giro (Unity), y de cada bocanada respecto de la punta.
             static const struct { float x, y, turn; } PIPE[6] = {{-621.4f, 12.8f, 25}, {-589, 287.2f, 0}, {-366, 279, 0},
-                                                                 {344, 273, 0}, {568.5f, 280.6f, 0}, {596, 11.3f, -25}};
+                                                                 {344, 273, 0}, {563, 279, 0}, {596, 11.3f, -25}};
             static const SDL_FPoint PUFF[3] = {{-.6f, 4.1f}, {-8.1f, 17.7f}, {-11.2f, 8.9f}};
             static const int ORDER[10] = {0, 5, 1, 4, 2, 3, 5, 1, 2, 3};
             const auto &pipe = PIPE[ORDER[pipe_]];

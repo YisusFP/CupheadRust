@@ -28,14 +28,15 @@ RIM = 4
 GROUPS = [
     "Platform FlapL FlapR FlapFastL FlapFastR Sweat Pop0 PopFx0 Pop1 PopFx1 Pop2 PopFx2",
     "Bean BeanDie PinkBean PinkBeanDie",
+    "BeanDieB PinkBeanDieB Poof",
     "GumBody0 GumLid0 GumBody1 GumLid1 GumBody2 GumLid2 GumBody3 GumLid3 GumBody4 GumLid4 GumLid5 GumLid6 GumLid7 "
     "GumLid8 GumLid9 GumLid10 GumLegs GumShadow GumDust GumSpark Ball0 Ball1 Ball2 Ball3 Ball4 Ball5 BallTrail "
     "BallDie0 BallDie1 BallDie2 BallDie5",
     "GumBroken GumBrokenTurn GumHead",
     "WaffleFlap WaffleTurn WaffleTuck WaffleTuckLoop",
-    "WaffleBurst WaffleMouth WafflePart0 WafflePart1 WafflePart2 WafflePart3 WafflePart4 WafflePart5 WafflePart6 "
-    "WafflePart7 WaffleSplit WaffleReturn WaffleReform",
-    "WaffleDead WaffleDeadMouth",
+    "WaffleMouth WafflePart0 WafflePart1 WafflePart2 WafflePart3 WafflePart4 WafflePart5 WafflePart6 "
+    "WafflePart7 WaffleTrail WaffleTrailDie WaffleSplit WaffleReturn WaffleReform",
+    "WafflePain WaffleDeadMouth",
     "CornTurnA CornBetween CornTurnB CornTurnEnd TinyAppear Tiny TinyDeath",
     "CornDeathStart CornDeath",
     "CakeStart CakeUp CakeCurl CakeFall CakeFlat CakeHold SplashA SplashB SplashC",
@@ -44,6 +45,8 @@ GROUPS = [
     "JawDeath JawGhost",
     "Head Mint MintShine MintShadow",
 ]
+# Clips of the atlas that the game never shows (checked against Steam): they take no memory.
+UNUSED = {"WaffleBurst", "WaffleDead"}
 BG_GROUPS = [
     "Sky Far Near Fence Floor HillsA HillsB Cloud1 Cloud2 Cloud3 Cloud4 Cloud5 Candy1 Candy2 Candy3 Candy4 Low Mid "
     "Lantern FarLantern Ground FloorFix FloorEnd Border FenceEnd WallFix Wing1 Wing2",
@@ -216,7 +219,7 @@ class Sheet:
 
 def pack(atlas, groups, space, out, tab=None):
     listed = [names.split() for names in groups]
-    rest = set(atlas.names) - {n for names in listed for n in names}
+    rest = set(atlas.names) - {n for names in listed for n in names} - UNUSED
     listed.append([n for n in atlas.names if n in rest])
     bg = space == "baroness_bg"
     hidden = hidden_ink(atlas) if bg else {}
@@ -243,6 +246,8 @@ def pack(atlas, groups, space, out, tab=None):
         for name in names:
             used[name] = len(mine)
         loose = mine[-1:]  # Small groups finish the sheet that the previous one left half empty.
+    for row in atlas.frames:
+        where.setdefault(row[:5], [])
     for old in out.glob(f"{atlas.stem}_*.gu"):
         if int(old.stem.rsplit("_", 1)[1]) >= len(sheets):
             old.unlink()
