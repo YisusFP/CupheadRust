@@ -1,5 +1,6 @@
 // enter_mode: carga y prepara cada escena (assets, estado del core, musica y dificultad).
 #include "app.h"
+#include "gold_player.h"
 #include "custom_art.h"
 #include "isle2_mode.h"
 #include "mausoleum_mode.h"
@@ -156,9 +157,9 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
     else
     {
         ensure_bank(app);
-        const uint8_t island = isle2_kind(app.mode, app.custom_flight);
+        const uint8_t island = isle2_kind(app.mode, app.custom_flight, app.mausoleum_isle);
         const bool is_isle3_plane = (app.mode == MODE_MERMAID);
-        uint8_t want_kind = island ? island : (app.mode == MODE_DEVIL) ? 2 : (app.mode == MODE_SLIME) ? 3 : (app.mode == MODE_FROGS) ? 4 : (app.mode == MODE_FLOWER) ? 5 : (app.mode == MODE_BLIMP || app.mode == MODE_SHMUP_TUTORIAL || is_isle3_plane) ? 6 : (app.mode == MODE_FOREST) ? 7 : (app.mode == MODE_TREE) ? 8 : 1;
+        uint8_t want_kind = island ? island : (app.mode == MODE_DEVIL) ? 2 : (app.mode == MODE_SLIME) ? 3 : (app.mode == MODE_FROGS) ? 4 : (app.mode == MODE_FLOWER) ? 5 : (app.mode == MODE_BLIMP || app.mode == MODE_SHMUP_TUTORIAL || is_isle3_plane) ? 6 : (app.mode == MODE_FOREST) ? 7 : (app.mode == MODE_TREE) ? 9 : 1; // el 8 es LEVEL_MAUSOLEUM
         if (app.level_assets_loaded && (app.level_is_mugman != is_mugman || app.loaded_level_kind != want_kind))
         {
             free_level_assets(app.assets);
@@ -358,10 +359,12 @@ void enter_mode(App &app, AppMode next, uint8_t house_spawn_mode)
         {
             const SlotProgress &lp = current_progress(app);
             const bool palace_plane = app.mode == MODE_PALACE && level_is_palace_plane(app.state.level_id);
-            if (app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_ROBOT && app.mode != MODE_MERMAID && !palace_plane && !(app.mode == MODE_CUSTOM && app.custom_flight))
+            const bool on_foot = app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_ROBOT && app.mode != MODE_MERMAID && !palace_plane && !(app.mode == MODE_CUSTOM && app.custom_flight);
+            if (on_foot)
                 game_set_weapon(&app.state, lp.shot_a, slot_shot_b(lp));
             game_set_charm(&app.state, lp.equipped_charm);
             game_set_super(&app.state, lp.equipped_super);
+            supers_enter_level(app.renderer, app.state, on_foot, is_mugman);
             const bool unlock_bomb = lp.plane_bomb_unlocked || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_ROBOT || app.mode == MODE_MERMAID || palace_plane || (app.mode == MODE_CUSTOM && app.custom_flight);
             game_set_plane_bomb(&app.state, unlock_bomb ? 1 : 0);
             g_equipped_charm = lp.equipped_charm;

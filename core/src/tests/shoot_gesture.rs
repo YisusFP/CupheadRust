@@ -1,4 +1,4 @@
-//! Gesto de disparo de Cuphead (player/anim.rs) y destellos que lo siguen en la casa y el tutorial.
+//! Gesto de disparo de Cuphead (player/animator.rs) y destellos que lo siguen en la casa y el tutorial.
 use super::*;
 
 const DT: f32 = 1.0 / 60.0;

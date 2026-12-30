@@ -43,6 +43,8 @@ pub struct Enemy {
     pub anim_id: u8,
     pub anim_time: f32,
     pub shot_fired: bool,
+    /// Otro golpe durante el destello: al acabar la vuelta empieza otra (levels/hit_flash.rs). Cabe en el relleno.
+    pub flash_again: bool,
     pub burst_index: i32,
     pub phase: u8,
     pub beam_vx: f32,
@@ -131,6 +133,6 @@ pub struct VeggiesState {
     pub bg_carrots: [BgCarrot; MAX_BG_CARROTS],
     pub carrot_homing_right: bool, // VeggiesLevelCarrot.GetHomingRoot(): alterna persistente entre tandas
     pub onion_drops: u8,           // numero de salpicaduras de lagrima en este tick
-    pub _vpad0: u8,
-    pub _vpad1: u8,
+    pub held: u8,      // cuadros de hit_pause.rs que le quedan al Animator de la verdura
+    pub held_shot: u8, // los que paso apagado desde el ultimo disparo de la papa
 }

@@ -1,5 +1,6 @@
 #pragma once
 #include "render.h"
+#include "blend_fx.h"
 #include "render_anim.h"
 #include <algorithm>
 #include <cmath>
@@ -15,6 +16,9 @@ inline void begin(SDL_Renderer *r, const GameState &s)
     SDL_RenderClear(r);
 }
 
+// Lo que le queda a la vuelta en curso de `HitFlash.flash_cr` (`boss::flash_again` del core encadena dos).
+inline float flash_turn(float left) { return left > .13f ? left - 8 / 60.f : left; }
+
 struct Art
 {
     SDL_Renderer *r;
@@ -24,9 +28,16 @@ struct Art
     float clock;
     bool hit_tint=false; // el destello azulado de HitFlash (draw_hit_flash) en vez del aditivo
     SDL_Color tint={125,208,255,160}; // su color (`HitFlash.damageColor`)
+    float wash=0; // PC: `_Amount` del material del que destella (`mat_boss_screen_NN`); 0 = `draw_hit_flash`
+    static constexpr float WASH_OVERLAY=-1, WASH_TINT=-2; // `mat_boss_overlay_100` y el material corriente (solo tine)
+    bool overlay=false; // PC: `mat_overlay_blend` contra lo que hay detras
     // Solo en PSP: los trozos de cada cuadro, si el atlas viene cortado.
     const SpritePart *parts=nullptr;
     const uint16_t *first=nullptr;
+
+    // El mismo pincel con el material de otro renderer.
+    Art washed(float amount) const { Art b=*this; b.wash=amount; return b; }
+    Art overlaid() const { Art b=*this; b.overlay=true; return b; }
 
     const SpriteFrame &frame(int id, float time, bool repeat) const
     {
@@ -73,6 +84,20 @@ struct Art
                bool flash, SDL_FPoint pivot) const
     {
         if (!tex) return;
+        if (flash && wash == WASH_TINT)
+        {
+            SDL_SetTextureColorMod(tex, tint.r, tint.g, tint.b);
+            SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, mode);
+            SDL_SetTextureColorMod(tex, 255, 255, 255);
+            return;
+        }
+#ifndef __PSP__
+        if (overlay && blend_fx::ready(r, src)) return blend_fx::overlay(r, tex, src, dst, angle, &pivot, mode);
+        if (flash && wash > 0 && blend_fx::ready(r, src))
+            return blend_fx::hit_wash(r, tex, src, dst, angle, &pivot, mode, tint, wash);
+        if (flash && wash == WASH_OVERLAY && blend_fx::ready(r, src))
+            return blend_fx::hit_overlay(r, tex, src, dst, angle, &pivot, mode, tint);
+#endif
         SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, mode);
         if (flash && hit_tint)
             draw_hit_flash(r, tex, src, dst, angle, mode, &pivot, tint);
@@ -99,6 +124,25 @@ struct Art
         float dx = f.ox*sx - (sx<0 ? w : 0), dy = f.oy*sy;
         draw(f, x+dx, y-dy, w, h, sx<0, angle, flash, -dx, -dy);
     }
+
+    // Un trozo de tira que se repite: como `at`, sin la columna de cada orilla, que el filtro mezcla con el vacio de al
+    // lado y dejaba una raya vertical en cada union. Los trozos van a `strip_step`, borde con borde. Solo PC.
+    void strip(int id, float x, float y, float sx, float sy, float t) const
+    {
+        SpriteFrame f = frame(id, t, true);
+        const int cols = strip_cols(id);
+        const float k = std::abs(sx), left = (sx < 0 ? -f.ox-cols-1 : f.ox+1)*k;
+        ++f.x, f.w = int16_t(cols);
+        draw(f, x+left, y-f.oy*sy, cols*k, f.h*sy, sx<0, 0, false, 0, 0);
+    }
+    // El cuadro mas angosto manda: algunas olas miden un pixel mas en unos cuadros que en otros.
+    int strip_cols(int id) const
+    {
+        int cols = frames[clips[id].start].w;
+        for (int i = 1; i < clips[id].count; ++i) cols = std::min<int>(cols, frames[clips[id].start+i].w);
+        return cols-2;
+    }
+    float strip_step(int id, float scale) const { return strip_cols(id)*scale; }
 
     void glow(int id, float x, float y, float alpha, float angle=0) const
     {

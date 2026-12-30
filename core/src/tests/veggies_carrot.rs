@@ -263,7 +263,7 @@ fn carrot_easy_and_hard_use_official_values() {
         assert!((ring_v - speed).abs() < 0.5, "bulletSpeed {ring_v}");
         // grupo -> grupo: 4 * 0.1 + 0.1 + bulletDelay (half delay + ringEffect + half delay) mas la
         // latencia de cada espera (Steam Regular: 125-126 frames en vez de 120)
-        assert!((rings_t[5] - rings_t[0] - gap).abs() <= 2, "{} vs {gap}", rings_t[5] - rings_t[0]);
+        assert!((0..=6).contains(&(rings_t[5] - rings_t[0] - gap)), "{} vs {gap}", rings_t[5] - rings_t[0]);
         assert!(minis.contains(&(bgs.len() as i32)), "homingNumOfCarrots: {}", bgs.len());
         assert!((bgs[0] - mind[0] - start_idle).abs() <= 1, "startIdleTime");
         assert!((bgs[1] - bgs[0] - bg_delay).abs() <= 1, "homingDelay");

@@ -66,6 +66,7 @@ pub(crate) fn apply_player_hit(state: &mut GameState, hit_dir: i8) {
     state.ex_fired = false;
     state.ex_recoil = 0;
     state.grounded = false;
+    crate::player::start_hit(state);
     // OnDamageTaken no toca jumpManager: un salto en Hold sigue en Hold y, al acabar el damageStun,
     // HandleJumping aplica jumpPower una vez mas antes de pasar a Used (Steam 155128: golpe en 1113,
     // sube 18.72 en 1132 sin pulsar salto).

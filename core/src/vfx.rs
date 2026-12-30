@@ -15,11 +15,6 @@ pub fn trigger_shake(state: &mut GameState, amount: f32, duration: f32) {
 
 // CupheadLevelCamera.cs: UpdateModeRelative (Level.Left/Right = Â±680; Â±860 en Devil Fases 2-4) -> Vector3.Lerp(..., dt * 5f)
 pub fn update_camera(state: &mut GameState, dt: f32) {
-    if state.level_id == LEVEL_SLIME {
-        // CupheadLevelCamera queda fijo: la arena de Goopy cabe en una pantalla.
-        state.cam_x = 0.0;
-        return;
-    }
     if crate::levels::is_platforming(state.level_id) {
         // CupheadLevelCamera (modo Path) ya suaviza su posicion en el update del nivel.
         state.cam_x = crate::levels::platforming_camera(state).0;
@@ -32,6 +27,8 @@ pub fn update_camera(state: &mut GameState, dt: f32) {
         // ZoomOut changes the level limits, while camera bounds stay at ±700.
         let span = 700.0 - 640.0 * state.devil.cam_zoom;
         (state.x / 932.0).clamp(-1.0, 1.0) * span
+    } else if state.level_id == LEVEL_SLIME {
+        crate::levels::slime::camera_target(state)
     } else {
         ((state.x / ARENA_BOUND_X).clamp(-1.0, 1.0)) * 40.0
     };
@@ -175,7 +172,7 @@ pub fn update_vfx(state: &mut GameState, dt: f32) {
                 }
             }
             VFX_POTATO_PINK_DIE => {
-                if v.anim_time >= 5.0 / 24.0 {
+                if v.anim_time >= 4.0 / 24.0 { // OnDieAnimationComplete en el cuarto cuadro
                     v.active = false;
                 }
             }
@@ -202,6 +199,20 @@ pub fn update_vfx(state: &mut GameState, dt: f32) {
             }
             VFX_DEVIL_SPARKLE | VFX_DEVIL_SPARKLE_PINK => {
                 if v.anim_time >= 8.0 / 24.0 {
+                    v.active = false;
+                }
+            }
+            VFX_BLIMP_PIECE => {
+                // FlyingBlimpLevelEnemyDeathPart.FixedUpdate: mueve y luego suma la gravedad.
+                v.x += v.vx * dt;
+                v.y += v.vy * dt;
+                v.vy += v.gravity * dt;
+                if v.y < -360.0 {
+                    v.active = false;
+                }
+            }
+            VFX_SLIME_DUST => {
+                if v.anim_time >= crate::levels::slime::DUST_LEN[(v.variant & 3) as usize] {
                     v.active = false;
                 }
             }

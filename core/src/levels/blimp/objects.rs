@@ -1,6 +1,7 @@
 //! Objetos de Hilda Berg: canoneros, proyectiles, estrellas, flechas, OVNIs, orbe de Geminis,
 //! tornado, nubes y el generador de canoneros. Todo es plano para vivir en `GameState.level_data`.
 use crate::animctl::Animator;
+use crate::levels::hit_flash::HitFlash;
 
 #[derive(Clone, Copy)]
 pub struct Cloud {
@@ -119,6 +120,7 @@ pub struct Arrow {
     pub launch_y: f32,
     pub speed: f32,
     pub hp: f32,
+    pub flash: HitFlash,
     pub t: f32,
     pub death_t: f32,
     pub homing: bool,
@@ -135,6 +137,7 @@ impl Arrow {
         launch_y: 0.0,
         speed: 0.0,
         hp: 0.0,
+        flash: HitFlash::NEW,
         t: 0.0,
         death_t: 0.0,
         homing: true,

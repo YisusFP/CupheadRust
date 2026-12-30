@@ -118,8 +118,8 @@ inline void draw_bar(SDL_Renderer *r, float hp, float max_hp, int phase, float f
 inline void draw_plane_player(SDL_Renderer *r, const GameState &s, const Assets &assets,
                               float px, float py, uint8_t anim, bool shrunk, bool hidden)
 {
-    auto a = blimp_main_atlas(assets.blimp);
-    auto extra = blimp_extra_atlas(assets.blimp_extra);
+    auto a = blimp_main_atlas(assets.blimp, r);
+    auto extra = blimp_extra_atlas(assets.blimp_extra, r);
     bool firing = false;
     for (int i = 0; i < MAX_BULLETS; ++i)
     {

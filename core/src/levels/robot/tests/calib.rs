@@ -81,7 +81,7 @@ fn cannon_spread_follows_the_shoot_string_angles() {
 fn shotbot_snakes_like_in_steam() {
     // trace_robot_20261221_232817, segundo Shotbot: nace dentro del robot en el cuadro 258 (como el tercero, en el 330,
     // que se ve en x = 335) y asoma en (258.6,-240.6) en el 270
-    let bot = |age: u16| Shotbot { age, dx: 0.0, hp: 1.0, pace: 1.0 }.pos().unwrap();
+    let bot = |age: u16| Shotbot { age, dx: 0.0, hp: 1.0, pace: 1.0, flash: 0.0 }.pos().unwrap();
     near(bot(1), (334.6, -240.6), 1.0, "c258");
     near(bot(12 + 1), (258.6, -240.6), 1.0, "c270");
     near(bot(12 + 17), (180.9, -280.3), 1.5, "c286");
@@ -90,9 +90,9 @@ fn shotbot_snakes_like_in_steam() {
     near(bot(12 + 145 - 11), (-527.3, -231.7), 7.0, "c414");
     near(bot(12 + 177 - 11), (-421.7, -121.1), 9.0, "c446");
     // el recorrido es relativo a donde nace, y en Experto va a 430 px/s por el mismo camino
-    let far = Shotbot { age: 200, dx: 100.0, hp: 1.0, pace: 1.0 }.pos().unwrap();
+    let far = Shotbot { age: 200, dx: 100.0, hp: 1.0, pace: 1.0, flash: 0.0 }.pos().unwrap();
     assert_eq!(far.0, bot(200).0 + 100.0);
-    let fast = Shotbot { age: 191, dx: 0.0, hp: 1.0, pace: 430.0 / 380.0 }.pos().unwrap();
+    let fast = Shotbot { age: 191, dx: 0.0, hp: 1.0, pace: 430.0 / 380.0, flash: 0.0 }.pos().unwrap();
     near(fast, bot(216), 0.5, "Experto");
 }
 

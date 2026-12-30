@@ -53,7 +53,7 @@ void win(const GameState& s){
     uint16_t time=(uint16_t)std::max(1,(int)s.fight_time);
     const bool hard=s.difficulty==2,contract=s.difficulty!=0;
     const unsigned before=p.contracts_mask,before2=p.isle2.contracts,before3=p.isle3.contracts;
-    const bool maus=p.mausoleum1_cleared;
+    const uint8_t supers=p.unlocked_supers;
     switch(s.level_id){
     case LEVEL_VEGGIES:record_root_pack_win(sl,p,grade,time,hard,contract);break;
     case LEVEL_SLIME:record_slime_win(sl,p,grade,time,hard,contract);break;
@@ -63,6 +63,7 @@ void win(const GameState& s){
     case LEVEL_TREE: case LEVEL_FOREST:
         record_platforming_win(sl,p,s.level_id==LEVEL_TREE,coins,grade,time);break;
     case LEVEL_MAUSOLEUM:record_mausoleum1_win(sl,p);break;
+    case LEVEL_MAUSOLEUM_2: case LEVEL_MAUSOLEUM_3:record_later_mausoleum_win(sl,p,mausoleum_isle(s.level_id));break;
     case LEVEL_SHMUP_TUTORIAL:record_shmup_tut_win(sl,p);break;
     default:
         if(isle2_level(s.level_id)!=ISLE2_NONE)record_isle2_win(sl,p,isle2_level(s.level_id),grade,time,hard,contract,coins);
@@ -73,7 +74,7 @@ void win(const GameState& s){
     if(earned)i.pending=1+__builtin_ctz(earned);
     if(earned2)i.pending=6+__builtin_ctz(earned2);
     if(earned3)i.pending=11+__builtin_ctz(earned3);
-    if(!maus && p.mausoleum1_cleared)i.pending=MAUSOLEUM_NOTE;
+    if(p.unlocked_supers!=supers)i.pending=MAUSOLEUM_NOTE+mausoleum_isle(s.level_id);
     i.remember();
     recorded=true;
 }
@@ -246,7 +247,10 @@ void campaign_level(GameState&s){
     if(s.level_id==LEVEL_MOUNTAIN)platforming_set_saved_coins(&s,p.isle3.coins[1]);
     if(s.level_id==LEVEL_FOREST||s.level_id==LEVEL_TREE)
         platforming_set_saved_coins(&s,s.level_id==LEVEL_TREE?p.tree_coins:p.forest_coins);
-    if(s.level_id==LEVEL_MAUSOLEUM)mausoleum_set_already_cleared(&s,p.mausoleum1_cleared);
+    if(level_is_mausoleum(s.level_id)){
+        mausoleum_set_already_cleared(&s,profile_mausoleum_cleared(p,mausoleum_isle(s.level_id)));
+        mausoleum_set_talk(&s,profile_mausoleums_won(p));
+    }
     if(s.level_id==LEVEL_DICE_GATE){
         const bool second=profile_map_world(p)==2;
         dice_gate_set_state(&s,second?profile_isle2_dice_mask(p):profile_isle1_cleared_mask(p),
@@ -275,18 +279,22 @@ int campaign_result(GameState&s,unsigned edge){
     }else if(s.level_id==LEVEL_SHMUP_TUTORIAL){
         if(confirm)shmup_tutorial_confirm(&s);
         if(s.level_won){win(s);return EXIT_MAP;}
-    }else if(s.level_id==LEVEL_MAUSOLEUM){
+    }else if(level_is_mausoleum(s.level_id)){
         if(confirm)mausoleum_confirm(&s);
         mausoleum_tick_audio(*i.audio,s,.75f);
         MausoleumView v={};
-        if(s.level_won && mausoleum_view(&s,&v) && v.chalice_t>=.5f &&
+        const bool seen=mausoleum_view(&s,&v);
+        // Abrir la musica del caliz cuesta mas de 0.1 s: se hace detras de la ultima ola, como en los jefes.
+        if(seen && !v.won && !v.no_chalice && v.wave>=MAUSOLEUM_LAST_WAVE)
+            audio_preload(nullptr,0,"assets/audio/bgm_mausoleum_win.wav",.42f);
+        if(s.level_won && seen && v.chalice_t>=.5f &&
            (v.chalice_state==CHALICE_STATE_DONE || v.chalice_state==CHALICE_STATE_NO_CHALICE)){
             win(s);return EXIT_MAP;
         }
     }
     if(!s.level_won && s.hp>0)return PLAY_ON;
     if(s.level_won && finish.mode==END_NONE && s.win_timer>0 && s.win_timer<6.1f &&
-       s.level_id!=LEVEL_DICE_GATE && s.level_id!=LEVEL_MAUSOLEUM && s.level_id!=LEVEL_SHMUP_TUTORIAL)
+       s.level_id!=LEVEL_DICE_GATE && !level_is_mausoleum(s.level_id) && s.level_id!=LEVEL_SHMUP_TUTORIAL)
         audio_preload(result_audio,sizeof(result_audio)/sizeof(*result_audio),
                       "assets/audio/bgm_winscreen.wav",.28f);
     if(s.level_won && !finish.result_ready && run_and_gun(s.level_id)){

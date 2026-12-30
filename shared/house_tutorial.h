@@ -78,7 +78,7 @@ struct IntroPlayer
     bool ducking, is_shooting, parry_ready, ex_fired;
     bool ex_air_able;
     uint8_t jump_buffer, landing;
-    uint8_t gesture[7]; // ShootGesture (core/src/player/anim.rs)
+    uint8_t animator[7]; // PlayerAnimator (core/src/player/animator.rs)
     uint32_t sfx_flags;
     uint32_t rng;
 };

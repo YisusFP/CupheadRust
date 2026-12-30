@@ -89,6 +89,7 @@ struct WorldMapAssets
     Sprite wat_pages[W1_WAT_PAGES];
     Sprite obs_pages[W1_OBS_ATLAS_PAGES];
     Sprite cuphead;
+    const SpriteFrame *cuphead_frames; // MAP_CUP_FRAMES o MAP_MM_FRAMES
     Sprite entry_font_pages[END_ATLAS_PAGES];
     Sprite card_words[MAP_CARD_WORDS]; // Solo en PSP: los rotulos de la tarjeta en ingles (pack_map_ui_native.py).
     Sprite bubble[4];   // img_map_ui_bubble_001..004 (MapUIInteractionDialogue)
@@ -139,6 +140,11 @@ enum MapNotifKind : uint8_t
 inline int map_notif_super(uint8_t kind)
 {
     return kind == MAP_NOTIF_SUPER_I ? 1 : kind == MAP_NOTIF_SUPER_II ? 2 : kind == MAP_NOTIF_SUPER_III ? 3 : 0;
+}
+// El que da el mausoleo de esa isla.
+inline uint8_t mausoleum_notif(uint8_t isle)
+{
+    return isle == 3 ? MAP_NOTIF_SUPER_III : isle == 2 ? MAP_NOTIF_SUPER_II : MAP_NOTIF_SUPER_I;
 }
 
 struct MapContractState
@@ -299,8 +305,12 @@ inline uint8_t worldmap_entry_at(const MapState &ms)
 {
     const uint8_t e = map_entry_at(&ms);
 #if defined(__PSP__) || defined(__ANDROID__)
-    // El infierno (LAST_WORLD) y los mausoleos II y III solo estan en PC.
-    if (e == MAP_ENTRY_HELL_GATE || e == MAP_ENTRY_MAUSOLEUM_2 || e == MAP_ENTRY_MAUSOLEUM_3)
+    // El infierno (LAST_WORLD) solo esta en PC, y los mausoleos II y III, en PC y PSP.
+    if (e == MAP_ENTRY_HELL_GATE)
+        return 0;
+#endif
+#ifdef __ANDROID__
+    if (e == MAP_ENTRY_MAUSOLEUM_2 || e == MAP_ENTRY_MAUSOLEUM_3)
         return 0;
 #endif
     return e;

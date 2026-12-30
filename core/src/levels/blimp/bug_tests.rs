@@ -304,5 +304,5 @@ fn bug8_ufo_beam_tail_is_visible_while_it_hurts() {
     game(&mut st).ufos[0].beam_clock = UFO_BEAM_END_LEN;
     let u = view(&st);
     assert!(u.age <= 0.0 && u.flag & 6 == 0);
-    assert_eq!(core::mem::size_of::<super::view::BlimpView>(), 1528, "layout FFI (psfx y ploops al final)");
+    assert_eq!(core::mem::size_of::<super::view::BlimpView>(), 1532, "layout FFI (psfx y ploops al final)");
 }

@@ -68,6 +68,7 @@ struct Foes
     float glow; // `enemy.hit_flash`
 
     float clock() const { return secs(v.frame); }
+    bool lit() const { return isle2::flash_turn(glow) > .083f; }
 
     template <class F> void each(uint8_t kind, F draw) const
     {
@@ -75,11 +76,14 @@ struct Foes
             if (v.pieces[i].kind == kind) draw(v.pieces[i], i);
     }
 
-    // Default: lo que pasa por detras de los enemigos.
+    // Default: lo que pasa por detras de los enemigos. El rayo de los orbes (orden 2), sobre los restos de los Shotbots.
     void behind() const
     {
         if (v.arms == 2 && v.arms_step > 1) loop(a, art::MagnetLines, v.arms_x + 4, v.arms_y + 2, secs(v.arms_t), false, -tilt());
         each(ROBOT_TWISTY_SHOT, [&](const RobotPiece &p, int) { loop(a, art::TwistyShot, p.x, p.y, clock(), false, -p.deg); });
+    }
+    void orb_lasers() const
+    {
         each(ROBOT_ORB_LASER, [&](const RobotPiece &p, int) {
             const float t = secs(p.age), in = length(a, art::OrbLaserIn);
             const int clip = t < in ? art::OrbLaserIn : p.variant ? art::OrbLaserB : art::OrbLaser;
@@ -155,17 +159,20 @@ struct Foes
         part(in || end ? art::SparkBtmIn : art::SparkBtm, low + 1.1f, end ? out : in ? spark : t);
     }
 
+    // Los orbes (orden -8 a -3) salen del pecho por detras de los Shotbots (-2) y de las paredes.
     void enemies() const
     {
+        const isle2::Art b = a.washed(isle2::Art::WASH_TINT);
+        each(ROBOT_ORB, [&](const RobotPiece &p, int) { orb(p); });
         each(ROBOT_SHOTBOT, [&](const RobotPiece &p, int) {
-            a.at(art::Bot, p.x, p.y, -1, std::fmod(secs(p.age), length(a, art::Bot)), false, -p.deg);
+            // lleva el material corriente: su `HitFlash` solo lo tine
+            b.at(art::Bot, p.x, p.y, -1, std::fmod(secs(p.age), length(a, art::Bot)), p.pink & 2, -p.deg);
         });
         each(ROBOT_BLOCK, [&](const RobotPiece &p, int) {
             loop(a, art::WallFlame, p.x, p.y, secs(p.age));
             loop(a, art::Wall, p.x, p.y, secs(p.age));
             loop(a, art::WallZap, p.x, p.y, secs(p.age));
         });
-        each(ROBOT_ORB, [&](const RobotPiece &p, int) { orb(p); });
     }
 
     // Las gemas van por encima de Kahl (orden 4) y vuelan hacia `-transform.right`.
@@ -180,10 +187,11 @@ struct Foes
 
     void projectiles() const
     {
+        const isle2::Art b = a.washed(.4f);
         each(ROBOT_BOLT, [&](const RobotPiece &p, int) { loop(a, art::Bolt, p.x, p.y, clock(), false, -p.deg); });
         each(ROBOT_NUT, [&](const RobotPiece &p, int) { loop(a, art::Nut, p.x, p.y, clock(), false, -p.deg); });
         // `HomingProjectile`: `spriteRotation` 180
-        each(ROBOT_BOMB, [&](const RobotPiece &p, int) { loop(a, art::Bomb, p.x, p.y, secs(p.age), false, 180 - p.deg); });
+        each(ROBOT_BOMB, [&](const RobotPiece &p, int) { loop(b, art::Bomb, p.x, p.y, secs(p.age), p.pink & 2, 180 - p.deg); });
         each(ROBOT_BLAST, [&](const RobotPiece &p, int) { once(a, art::BombBlast, p.x, p.y, secs(p.age)); });
     }
 
@@ -191,23 +199,25 @@ struct Foes
     // robot se desploma, la cabeza sale volando por detras, en pequeno.
     void head() const
     {
+        const isle2::Art b = a.washed(.6f);
         if (v.stage == ROBOT_FALLING)
         {
             // ya se le puede pegar mientras escapa
-            const bool flash = glow > .083f && v.target == HIT_HELI;
-            if (v.t >= 163) loop(a, art::HeliSmall, v.heli_x, -56.8f, clock(), flash, -90);
+            const bool flash = lit() && v.target == HIT_HELI;
+            if (v.t >= 163) loop(b, art::HeliSmall, v.heli_x, -56.8f, clock(), flash, -90);
             return;
         }
         const bool diving = v.stage == ROBOT_INVENTOR && v.inventor_step == 0, rising = v.stage == ROBOT_INVENTOR && v.inventor_step == 1;
         if (!diving && !rising && !(v.stage == ROBOT_HELI && v.heli_on)) return;
-        loop(a, art::Heli, v.heli_x, v.heli_y, clock(), glow > .083f && v.target == HIT_HELI, rising ? 0.f : v.heli_dir < 0 ? -90.f : 90.f);
+        loop(b, art::Heli, v.heli_x, v.heli_y, clock(), lit() && v.target == HIT_HELI, rising ? 0.f : v.heli_dir < 0 ? -90.f : 90.f);
     }
 
     void inventor() const
     {
         if (v.stage != ROBOT_INVENTOR || v.inventor_step < 2) return;
         const float x = v.heli_x, y = v.heli_y;
-        const bool flash = glow > .083f && (v.target == HIT_INV_BODY || v.target == HIT_INV_CORE);
+        const bool flash = lit() && (v.target == HIT_INV_BODY || v.target == HIT_INV_CORE);
+        const isle2::Art b = a.washed(.6f);
         if (v.dead_t)
         {
             const float t = secs(v.dead_t), first = length(a, art::InvDeath);
@@ -223,16 +233,16 @@ struct Foes
             float left = t;
             for (int clip : {int(art::InvIntro), int(art::InvEyeSpin), int(art::InvPause), int(art::InvIntroEnd)})
             {
-                if (left < length(a, clip)) return hold(a, clip, x, y, left, flash);
+                if (left < length(a, clip)) return hold(b, clip, x, y, left, flash);
                 left -= length(a, clip);
             }
-            loop(a, art::InvIdle, x, y, left, flash);
+            loop(b, art::InvIdle, x, y, left, flash);
         }
         else if (v.inventor_step == 3)
-            hold(a, red ? art::RedStart : art::BlueStart, x, y, t, flash);
+            hold(b, red ? art::RedStart : art::BlueStart, x, y, t, flash);
         else if (v.inventor_step == 4)
         {
-            loop(a, art::InvAttack, x, y, t, flash);
+            loop(b, art::InvAttack, x, y, t, flash);
             loop(a, red ? art::RedGem : art::BlueGem, x, y, t);
         }
         else
@@ -240,25 +250,26 @@ struct Foes
             // al descansar el color ya cambio: la salida es la del anterior, cortada a 0.8125 de su clip
             const int end = red ? art::BlueEnd : art::RedEnd;
             const float cut = length(a, end) * .8125f;
-            if (t < cut) hold(a, end, x, y, t, flash);
-            else loop(a, art::InvIdle, x, y, t - cut, flash);
+            if (t < cut) hold(b, end, x, y, t, flash);
+            else loop(b, art::InvIdle, x, y, t - cut, flash);
         }
     }
 
-    // Effects: el resplandor de la gema. Si el doctor cae atacando, nadie lo apaga.
+    // Effects: el resplandor de la gema (`GemFX`, con `mat_overlay_blend`: enciende lo que tiene detras). Si el doctor cae atacando, nadie lo apaga.
     void inventor_glow() const
     {
         if (v.stage != ROBOT_INVENTOR || v.inventor_step < 4) return;
         const float x = v.heli_x + 40, y = v.heli_y - 149, t = secs(v.inv_t + v.dead_t);
         const bool red = v.gem_color != 0;
+        const isle2::Art b = a.overlaid();
         if (v.inventor_step == 5)
         {
-            if (!v.dead_t) once(a, red ? art::BlueFxEnd : art::RedFxEnd, x, y, t);
+            if (!v.dead_t) once(b, red ? art::BlueFxEnd : art::RedFxEnd, x, y, t);
             return;
         }
         const int in = red ? art::RedFxIntro : art::BlueFxIntro;
-        if (t < length(a, in)) hold(a, in, x, y, t);
-        else loop(a, red ? art::RedFxLoop : art::BlueFxLoop, x, y, t - length(a, in));
+        if (t < length(a, in)) hold(b, in, x, y, t);
+        else loop(b, red ? art::RedFxLoop : art::BlueFxLoop, x, y, t - length(a, in));
     }
 };
 }

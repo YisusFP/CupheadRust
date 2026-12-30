@@ -107,6 +107,7 @@ SDL_Texture* bind_mug(SDL_Texture* base,SDL_Rect& s, const MugPose*& pose){
         else if(cmp>0)lo=mid+1;
         else {
             auto* sheet=&mugSheets[t.page];
+            gu_repaint(sheet,base->tone,base->tone_level);
             if(!cache_bind(sheet,t.v,t.v+t.b))return nullptr;
             pose=&mugPoses[mid];
             s={t.u,t.v,t.a,t.b};

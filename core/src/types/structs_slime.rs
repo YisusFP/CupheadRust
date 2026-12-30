@@ -29,7 +29,7 @@ pub struct SlimeState {
     pub qmark_gone: u8, // bitmask de signos ya parriados (QuestionMarks On/Off)
     pub tomb_turning: bool,
     pub jump_state: u8, // CurrentPropertyState capturado por jump_cr (slime::JS_MAIN/GENERIC/BIG)
-    pub _spad3: u8,
+    pub held: u8, // cuadros de hit_pause.rs que le quedan al Animator
     pub timer: f32,
     pub anim_time: f32,
     pub vy: f32,
@@ -58,7 +58,8 @@ pub struct SlimeState {
     pub tomb_dust: u8,
     pub body_exploded: bool,
     pub want_smash: bool,
-    pub _spad5: [u8; 3],
+    pub squish_held: u8, // cuadros de Jump_Squish_Loop que paso con el Animator apagado
+    pub _spad5: [u8; 2],
     pub tomb_attack_timer: f32,
     pub tomb_attack_delay: f32,
     pub tomb_smash_timer: f32,

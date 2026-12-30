@@ -41,6 +41,7 @@ fn enter_carrot_phase(state: &mut GameState) {
     // Veggies_Carrot.prefab: root (0, -181), CircleCollider2D offset (-9.31, 388.69), r = 70
     state.sfx_flags |= SFX_CARROT_RISE;
     state.enemy.phase = 2;
+    state.veggies.held = 0;
     state.enemy.x = -9.31;
     state.enemy.y = 207.69;
     state.enemy.half_w = 70.0;
@@ -104,7 +105,7 @@ fn step_boss_death_explosions(state: &mut GameState, dt: f32) {
         // LevelBossDeathExploder.go_cr: por cada explosion sacude la camara y hace
         // HitFlash al jefe; el sonido suena UNA sola vez (StartExplosion -> sfx_level_knockout_boom_01).
         crate::vfx::trigger_shake(state, 10.0, 0.40);
-        state.enemy.hit_flash = 0.125;
+        crate::levels::hit_flash::hit(&mut state.enemy);
         if state.enemy.burst_index == 1 {
             state.sfx_flags |= SFX_BOSS_EXPLO;
         }
@@ -143,10 +144,13 @@ pub fn update_ai(state: &mut GameState, dt: f32) {
         onion::update_radish(state, dt);
     }
 
+    // Una super apaga el Animator (`anim_time`); las corrutinas siguen con `dt`.
+    let anim_dt = if crate::levels::hit_pause::step(&mut state.veggies.held) { 0.0 } else { dt };
+
     if state.level_won && state.enemy.phase == 2 && state.enemy.anim_id == 5 {
         step_boss_death_explosions(state, dt);
         carrot::update_after_ko(state, dt);
-        state.enemy.anim_time += dt;
+        state.enemy.anim_time += anim_dt;
         // anim_level_veggies_carrot_death.anim (LoopTime=1, sin salida): 35 frames @24fps en bucle
         if state.enemy.anim_time >= 35.0 / 24.0 {
             state.enemy.anim_time -= 35.0 / 24.0;
@@ -159,7 +163,7 @@ pub fn update_ai(state: &mut GameState, dt: f32) {
     }
 
     let prev_t = state.enemy.anim_time;
-    state.enemy.anim_time += dt;
+    state.enemy.anim_time += anim_dt;
 
     if state.veggies.carrot_spark_timer > 0.0 {
         state.veggies.carrot_spark_timer = (state.veggies.carrot_spark_timer - dt).max(0.0);
@@ -183,7 +187,7 @@ pub fn update_ai(state: &mut GameState, dt: f32) {
             if prev_t < 0.9583333 && state.enemy.anim_time >= 0.9583333 {
                 carrot::start_fight(state);
             } else if prev_t >= 0.9583333 {
-                carrot::update(state, dt);
+                carrot::update(state, dt, anim_dt);
             }
         }
         let intro_dur = match state.enemy.phase {
@@ -231,6 +235,7 @@ pub fn update_ai(state: &mut GameState, dt: f32) {
         } else if state.enemy.phase == 0 && state.enemy.anim_time >= 4.542 {
             state.sfx_flags |= SFX_ONION_RISE;
             state.enemy.phase = 1;
+            state.veggies.held = 0;
             state.enemy.x = 0.0;
             state.enemy.y = -115.0;
             state.enemy.half_w = 220.0;
@@ -258,8 +263,8 @@ pub fn update_ai(state: &mut GameState, dt: f32) {
     }
 
     match state.enemy.phase {
-        0 => potato::update(state, dt),
+        0 => potato::update(state, dt, anim_dt),
         1 => onion::update(state, dt),
-        _ => carrot::update(state, dt),
+        _ => carrot::update(state, dt, anim_dt),
     }
 }

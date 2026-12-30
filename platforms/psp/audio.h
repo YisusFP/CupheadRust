@@ -43,6 +43,8 @@ struct MusicStream {
 struct AudioEngine {
     int32_t music_gain=256,sfx_gain=256;
     unsigned pollenSamples=0, pollenFrac=0;
+    static constexpr int ownPitch=1<<24;
+    int musicRate=ownPitch, musicGoal=ownPitch, musicStep=0; // Tono de la musica (Super Arts II y III).
     SceUID sema;
     SceUID thread;
     std::atomic<bool> running{false};
@@ -66,6 +68,7 @@ void music_release_devil();
 void music_refill(AudioEngine *eng);
 void music_reopen_after_sleep(AudioEngine *eng);
 void music_close(AudioEngine *eng);
+void music_ramp_pitch(AudioEngine *eng, float pitch, float seconds); // Con audio_lock puesto.
 void audio_play_sfx_unlocked(AudioEngine *eng, const SoundClip *clip, float vol, bool loop=false);
 void audio_set_shoot_loop_unlocked(AudioEngine *eng, const SoundClip *clip, bool playing, float vol);
 void audio_stop_clip(AudioEngine *eng, const SoundClip *clip);

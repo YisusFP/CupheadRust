@@ -29,6 +29,8 @@ pub const TAURUS_COLLIDER_DEFAULT: (bool, f32, f32, f32, f32) = (false, 0.0, 0.0
 /// Hijos usados como punto de disparo (posicion de escena - BlimpLady).
 pub const PROJECTILE_ROOT: (f32, f32) = (-29.0, 1.8);
 pub const ARROW_ROOT: (f32, f32) = (-5.2, 97.4);
+/// `Cloud::kind` del destello de las flechas (1, explosion del dash; 2 a 4, nubecitas).
+pub const CLOUD_ARROW_FX: u8 = 5;
 pub const ARROW_STAR_ROOT: (f32, f32) = (-85.0, 90.8);
 pub const ARROW_SPAWN: (f32, f32) = (164.2, 1.5);
 /// TransformationPoint.x: al volver del dash, las nubes empiezan en este x.
@@ -128,6 +130,10 @@ pub const X_BOUNDS: (f32, f32) = (PLANE_BOUNDS.0 + 70.0, PLANE_BOUNDS.1 - 30.0);
 pub const PLANE_START: (f32, f32) = (-420.0, 0.0);
 pub const PLANE_BOUNDS: (f32, f32, f32, f32) = (-640.0, 640.0, -374.0, 395.0);
 /// PlanePlayerColliderManager (Player_Plane.prefab): caja 75x50 en (-10, 15); encogido 35x14 en (-11, 8).
+/// Level.bounds.top y bottom de scene_level_flying_blimp.unity; los de la camara son los mismos y ella mide 720 de alto.
+pub const LEVEL_TOP: f32 = 395.0;
+pub const LEVEL_BOTTOM: f32 = 374.0;
+pub const CAM_Y: (f32, f32) = (360.0 - LEVEL_BOTTOM, LEVEL_TOP - 360.0);
 pub const PLANE_HITBOX: (f32, f32, f32, f32) = (-10.0, 15.0, 37.5, 25.0);
 pub const PLANE_SHRUNK_HITBOX: (f32, f32, f32, f32) = (-11.0, 8.0, 17.5, 7.0);
 pub const PLANE_MUZZLE: f32 = 40.0;

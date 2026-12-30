@@ -13,6 +13,7 @@
 
 Island island;
 void mug_warm(bool plane,bool devil,bool frogs);
+void psp_player_pose_load(bool mug,bool warm);
 namespace {
 TitleMenuAssets title;
 FrontStream stream;
@@ -314,6 +315,12 @@ bool kettle_intro_done(const SlotProgress& p){
     return p.map_flags || profile_isle1_unlocked_gates(p);
 }
 
+// Como en PC, el grano queda debajo del iris y del fundido, y falta en el segundo negro antes del logo.
+void campaign_grain(){
+    if(island.scene==Title && island.menu.screen==MENU_SCREEN_SPLASH && island.menu.timer<1.f)gu_skip_film_grain();
+    else gu_film_grain();
+}
+
 void iris_close(){
     auto&i=island;
     irisLeft=0;
@@ -325,6 +332,7 @@ void iris_close(){
         music_refill(i.audio);
         gu_begin();
         campaign_draw_scene();
+        campaign_grain();
         iris_mask(1.f-float(f)/irisFrames);
         gu_present(nullptr,nullptr);
     }
@@ -397,6 +405,7 @@ void Island::enter(Scene next,int spawn) {
     case House:
         house_load_assets(&r,house,mug);
         mug_warm(false,false,false);
+        psp_player_pose_load(mug,true);
         warm_room(house);preload(house.kettle);preload(house.power_up);warm_page(house.hud);
         warm_page(house.speech_box);warm_page(house.speech_tail);warm_page(house.speech_arrow);
         warm_title_font(r,house.fonts.tex[BMF_FELIX_REGULAR],"felix_regular");
@@ -410,6 +419,7 @@ void Island::enter(Scene next,int spawn) {
         tutorial_load_assets(&r,tutorial,mug);
         room_tab_preload(0);
         mug_warm(false,false,false);
+        psp_player_pose_load(mug,true);
         warm_room(tutorial);preload(tutorial.atlas);warm_page(tutorial.hud);
         room_sounds(true);
         tutorial_init(&lesson,seed);
@@ -470,6 +480,7 @@ static void fade_close(){
         music_refill(i.audio);
         gu_begin();
         campaign_draw_scene();
+        campaign_grain();
         SDL_SetRenderDrawBlendMode(&i.r,SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(&i.r,0,0,0,Uint8(255*f/24));
         SDL_RenderFillRectF(&i.r,nullptr);
@@ -686,6 +697,7 @@ int campaign_step(const InputState& pad,unsigned edge){
     trace_first("stage loaded");
     gu_begin();
     campaign_draw_scene();
+    campaign_grain();
     if(irisLeft>0)iris_mask(1.f-float(irisLeft--)/irisFrames);
     trace_first("rendered");
     static char notice[64];

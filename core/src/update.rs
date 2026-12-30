@@ -153,7 +153,7 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         let (intro_anim, intro_len) = if devil {
             (levels::devil::PLAYER_ANIM_SCARED, levels::devil::PLAYER_SCARED_LEN)
         } else {
-            (40, 28.0 / 24.0)
+            (40, 52.0 / 24.0) // anim_player_intro_cuphead: acaba con el WALLOP! (2.8167 s)
         };
         #[allow(non_snake_case)]
         let PLAYER_INTRO_LEN = intro_len;

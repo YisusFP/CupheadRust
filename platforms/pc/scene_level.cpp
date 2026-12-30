@@ -1,5 +1,7 @@
 // Niveles en el bucle principal: reintento, ticks del core, salidas especiales y dibujo.
 #include "app.h"
+#include "pollen_fx.h"
+#include "gold_player.h"
 #include "mausoleum_mode.h"
 #include "palace.h"
 #include "parry_chain.h"
@@ -137,10 +139,12 @@ void step_retry(App &app)
         // PlayerLoadout del perfil (armas, super, charm y mini-bombas de avion)
         {
             const SlotProgress &lp = current_progress(app);
-            if (app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_ROBOT && app.mode != MODE_MERMAID && !(app.mode == MODE_CUSTOM && app.custom_flight))
+            const bool on_foot = app.mode != MODE_BLIMP && app.mode != MODE_SHMUP_TUTORIAL && app.mode != MODE_DJIMMI && app.mode != MODE_WALLY && app.mode != MODE_ROBOT && app.mode != MODE_MERMAID && !(app.mode == MODE_CUSTOM && app.custom_flight);
+            if (on_foot)
                 game_set_weapon(&app.state, lp.shot_a, slot_shot_b(lp));
             game_set_charm(&app.state, lp.equipped_charm);
             game_set_super(&app.state, lp.equipped_super);
+            supers_enter_level(app.renderer, app.state, on_foot, render_player_is_mugman());
             const bool unlock_bomb = lp.plane_bomb_unlocked || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_ROBOT || app.mode == MODE_MERMAID || (app.mode == MODE_CUSTOM && app.custom_flight);
             game_set_plane_bomb(&app.state, unlock_bomb ? 1 : 0);
             g_equipped_charm = lp.equipped_charm;
@@ -229,6 +233,9 @@ void step_simulation(App &app)
                     autosave_progress(app);
                 }
             }
+            static pollen::Warble warble; // AudioWarble del polen de Cagney
+            if (const float pitch = warble.tick(app.state))
+                music_set_pitch(&app.audio, pitch);
             dispatch_tick_audio(app.audio, app.bank, app.state, app.prev_shoot, app.prev_cry, app.ko, app.intro, (float)app.FIXED_DT);
         }
         app.accumulator -= app.FIXED_DT;

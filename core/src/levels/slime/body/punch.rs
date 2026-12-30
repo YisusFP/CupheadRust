@@ -12,15 +12,19 @@ pub(super) fn land(state: &mut GameState, s: &mut SlimeState) {
     let shake = if s.high_jump { 1.5 } else { 1.0 };
     let shake = shake * if big { 2.0 } else { 1.0 };
     crate::vfx::trigger_shake(state, 5.0 * shake, 0.2 * shake);
-    crate::vfx::spawn_vfx(state, VFX_GROUND_DUST, 0, state.enemy.x, state.ground_y, 0.0, 0.0, 0.0, 0.0, 1);
+    spawn_dust(state, big);
     s.sfx_flags |= SLIME_SFX_LAND; // evento SmallLandAudio/BigLandAudio de Jump_Squish_Start
     set_anim(s, squish_start(big));
     s.anim_time = 0.0;
     s.timer = 0.0;
 
     if s.die_on_land {
+        // jump_cr: LandingDeath lleva directo a Death_Loop (Death_Ground es la muerte que empieza en tierra).
         s.die_on_land = false;
         begin_big_death(s);
+        s.death_timer = 0.0;
+        set_anim(s, A_BIG_DEATH_LOOP);
+        s.sfx_flags = s.sfx_flags & !SLIME_SFX_LAND | SLIME_SFX_BIG_DEATH; // BigLandAudio es de Jump_Squish_Start
         return;
     }
     if s.wants_transform {
@@ -73,6 +77,11 @@ pub(super) fn start_punch(state: &mut GameState, s: &mut SlimeState) {
     s.punch_main_hold = main_hold;
     // Land -> Jump_Squish_Start (land() ya lo puso); el clip de apertura espera al bucle.
     set_anim(s, squish_start(big));
+}
+
+/// punch_cr esta en un `WaitForSeconds` (preHold o mainHold): cuenta aunque el Animator este apagado.
+pub fn punch_waits(s: &SlimeState) -> bool {
+    matches!(s.anim, A_SMALL_PUNCH_PRE | A_BIG_PUNCH_PRE | A_SMALL_PUNCH_HOLD | A_BIG_PUNCH_HOLD)
 }
 
 pub(super) fn update_punch(state: &mut GameState, s: &mut SlimeState, dt: f32) {

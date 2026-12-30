@@ -5,6 +5,7 @@ use super::consts::{SHORT_POS, State};
 use super::hits::platforms_after_player;
 use super::morph::*;
 use super::sim::*;
+use crate::levels::hit_pause;
 use crate::types::*;
 
 pub const FROGS_GROUND_Y: f32 = super::consts::GROUND_Y;
@@ -109,6 +110,7 @@ pub fn init(state: &mut GameState) {
         anim_id: 0,
         anim_time: 0.0,
         shot_fired: false,
+        flash_again: false,
         burst_index: 0,
         phase: 0,
         beam_vx: 0.0,
@@ -201,7 +203,7 @@ pub fn update(state: &mut GameState, dt: f32) {
     g.short_anim_t = g.sim.short.anim_t;
     g.tall_anim_t = g.sim.tall.anim_t;
     if step_fx {
-        g.morph_anim_t += dt;
+        g.morph_anim_t += if hit_pause::step(&mut g.sim.held[2]) { 0.0 } else { dt };
         let (sim_ref, fa, ca, ffa, coa, sla) =
             (g.sim, &mut g.fire_age, &mut g.clap_age, &mut g.firefly_age, &mut g.coin_age, &mut g.slot_age);
         age(fa, |i| sim_ref.fireballs[i].alive, dt);
@@ -278,6 +280,12 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
         T_DEMON => g.sim.hit_demon_trigger(),
         _ => {}
     }
+    if let Some(k) = [T_SHORT, T_TALL, T_MORPHED].iter().position(|&k| k == t) {
+        let mut held = game_ref(state).sim.held[k];
+        hit_pause::hit(state, &mut held, dmg);
+        game(state).sim.held[k] = held;
+    }
+    let g = game(state);
     if g.sim.hp <= 0.0 {
         if super::assist::trace_assist() {
             g.sim.hp = f32::MIN_POSITIVE; // el K.O. llega con el boss_hp = 0 de la traza
@@ -348,6 +356,11 @@ pub fn vulnerable(state: &GameState) -> bool {
 pub fn target_damageable(state: &GameState) -> bool {
     let g = game_ref(state);
     g.last_target != T_MORPHED || g.sim.morphed.damageable
+}
+
+/// CupheadLevelCamera.UpdateModeRelative: Level.bounds +-640 y camara con limites +-680 (se mueve +-40).
+pub fn camera_target(state: &GameState) -> f32 {
+    (state.x / super::consts::RIGHT).clamp(-1.0, 1.0) * 40.0
 }
 
 pub fn on_player_death_progress(state: &GameState) -> f32 {

@@ -30,7 +30,7 @@ pub const PIECE_BLOCK: u8 = 10;
 #[derive(Clone, Copy, Default)]
 pub struct RobotPiece {
     pub kind: u8,
-    /// 1 si se puede parrear.
+    /// Bit 0: se puede parrear. Bit 1: `HitFlash` encendido (bombas y shotbots).
     pub pink: u8,
     /// Gemas: 0 azul, 1 roja. Paredes: 0 baja, 1 sube. Orbes: cuadros cerrandose tras el parry.
     pub variant: u8,
@@ -118,6 +118,13 @@ impl RobotView {
             self.n_pieces += 1;
         }
     }
+
+    /// Enciende el destello de la pieza recien puesta (`from`: cuantas habia antes).
+    fn light(&mut self, from: u32, flash: f32) {
+        if self.n_pieces as u32 > from && crate::levels::boss::flash_lit(flash) {
+            self.pieces[from as usize].pink |= 2;
+        }
+    }
 }
 
 pub(super) fn build(state: &GameState) -> RobotView {
@@ -186,11 +193,15 @@ pub(super) fn build(state: &GameState) -> RobotView {
     }
     for b in g.bombs.iter().filter(|b| b.age != 0) {
         let (kind, age) = if b.blast > 0 { (PIECE_BLAST, b.blast_age()) } else { (PIECE_BOMB, b.age) };
+        let n = v.n_pieces as u32;
         v.push(kind, false, 0, 0, (b.x, b.y), angle_of(b.vx, b.vy), age as u32);
+        v.light(n, b.flash);
     }
     for b in g.bots.iter() {
         if let Some(pos) = b.pos() {
+            let n = v.n_pieces as u32;
             v.push(PIECE_SHOTBOT, false, 0, 0, pos, b.heading(), b.age as u32);
+            v.light(n, b.flash);
         }
     }
     for o in g.orbs.iter().filter(|o| o.age != 0) {

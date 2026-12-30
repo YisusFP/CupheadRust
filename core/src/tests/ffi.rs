@@ -70,15 +70,18 @@ fn ffi_header_matches_rust_constants() {
         ("VFX_DEVIL_BOUNCE_PINK", VFX_DEVIL_BOUNCE_PINK),
         ("VFX_DEVIL_SPARKLE", VFX_DEVIL_SPARKLE),
         ("VFX_DEVIL_SPARKLE_PINK", VFX_DEVIL_SPARKLE_PINK),
+        ("VFX_SLIME_DUST", VFX_SLIME_DUST),
+        ("VFX_BLIMP_PIECE", VFX_BLIMP_PIECE),
     ];
     for (name, value) in vfx {
         let line = header
             .lines()
             .find(|l| l.contains(&format!("const uint8_t {} ", name)))
             .unwrap_or_else(|| panic!("{} falta en ffi_core.h", name));
-        let v: u8 = line.split("= ").nth(1).unwrap().trim_end_matches(';').trim().parse().unwrap();
+        let v: u8 = line.split("= ").nth(1).unwrap().split(';').next().unwrap().trim().parse().unwrap();
         assert_eq!(v, *value, "{} no coincide", name);
     }
+    assert!(header.contains(&format!("const float SLIME_BOSS_Y = {:.1}f;", SLIME_BOSS_Y)));
 }
 
 // Las vistas planas de los niveles: el static_assert(sizeof(...)) de ffi_core.h debe coincidir con Rust.

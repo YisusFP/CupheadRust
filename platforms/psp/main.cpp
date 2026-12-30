@@ -30,6 +30,7 @@ bool wait_for_resume(volatile bool&);
 void cancel_pause_after_sleep();
 void gu_boss_retry(unsigned id);
 void gu_upcoming(const GameState*);
+void gu_level_super(const GameState&);
 #include "fight_audio.h"
 #include "audio.h"
 #include "ffi_psp.h"
@@ -39,6 +40,7 @@ void gu_upcoming(const GameState*);
 #include <cstdlib>
 #include <new>
 #include "weapon_audio.h"
+#include "super_audio.h"
 
 PSP_MODULE_INFO("CupheadRust", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
@@ -244,6 +246,8 @@ static const Fight fights[]={
     {"Phantom Express","train",game_init_train},
     {"Perilous Piers","harbour",game_init_harbour},
     {"Funhouse Frazzle","funhouse",game_init_funhouse},
+    {"Mausoleum II","mausoleum",game_init_mausoleum_2},
+    {"Mausoleum III","mausoleum",game_init_mausoleum_3},
 };
 #include "quick_setup.h"
 // Lo que ofrece la practica. Los demas numeros de `fights` los pide la campana (campaign.cpp).
@@ -404,6 +408,7 @@ int main(int argc,char* argv[]) {
         if(!g_running)break;
         const bool abandon=resumed && !menu;
         if(resumed){
+            gu_wake_film_grain(); // El reposo borra la VRAM.
 #ifdef CUPHEAD_LIVE
             live::Event wake(live::Resume);
 #endif
@@ -495,6 +500,7 @@ int main(int argc,char* argv[]) {
             close_fight_audio();
             previous_loop=nullptr;
             close_weapon_audio();
+            close_super_audio();
 #ifdef CUPHEAD_PSP_DEV
             if(!abandon){extern void report_fast_pages();report_fast_pages();}
 #endif
@@ -608,11 +614,12 @@ int main(int argc,char* argv[]) {
 #endif
                 bank=load_sound_bank(state.level_id==LEVEL_VEGGIES,rg ? int(sceKernelGetSystemTimeLow()%4) : -1);
                 audio_ok=(earlyDevil || open_fight_audio(state.level_id)) && bank.sfx_jump.data && bank.sfx_win_voice.data;
-                if(!open_weapon_audio(state))audio_ok=false;
+                if(!open_weapon_audio(state) || !open_super_audio(state))audio_ok=false;
 #ifdef CUPHEAD_LIVE
                 if(state.level_id==LEVEL_DEVIL)
                     std::printf("DEVAUDIO early=%d ready=%d engine=%d\n",earlyDevil,audio_ok,int(engine.running));
 #endif
+                gu_level_super(state);
 #ifdef CUPHEAD_PSP_OPT
                 live_expand_level(state.level_id);
                 if(rg && state.level_id!=LEVEL_CIRCUS && state.level_id!=LEVEL_FUNHOUSE && state.level_id!=LEVEL_MOUNTAIN && state.level_id!=LEVEL_HARBOUR)warm_tree_weapons();
@@ -629,6 +636,7 @@ int main(int argc,char* argv[]) {
             pollenSerial=0;
             audio_lock(&engine);
             engine.pollenSamples=engine.pollenFrac=0;
+            music_ramp_pitch(&engine,1,0);
             audio_unlock(&engine);
             tracker={};
             tracker.prev_jump=gameplay&PSP_CTRL_CROSS;
@@ -705,6 +713,7 @@ int main(int argc,char* argv[]) {
             }
             tick_fight_audio(engine,state);
             dispatch_tick_audio(engine,bank,state,previous_loop,prev_cry,ko,1.f/60.f);
+            super_audio_tick(engine,state);
 #ifdef CUPHEAD_LIVE
             // Present this exact tick before catching up. Keep unspent steps.
             if(replayTick && tape::cursor<tape::plan.count &&
@@ -728,7 +737,7 @@ int main(int argc,char* argv[]) {
         }
         { perf::Timer timer(perf::frame.music); music_refill(&engine); }
         gu_begin();
-        if(!show_results())gu_draw(state);
+        if(!show_results())gu_draw(state,!result_active());
         campaign_overlay(state);
         const char* info=cache_errors?"Error de textura. Comprueba assets/":(!engine.running || !audio_ok)?"Error de audio":nullptr;
         // Keep frame-driven results at display cadence. Gameplay uses the 60 Hz accumulator.
@@ -765,6 +774,7 @@ int main(int argc,char* argv[]) {
     release_results();
     audio_shutdown(&engine);
     close_weapon_audio();
+    close_super_audio();
     close_fight_audio();
     free_sound_bank(bank);
     gu_release();

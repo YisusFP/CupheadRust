@@ -49,7 +49,9 @@ struct FrogsStage {
         }
         void morph_range(int a0, int a1) { for (int a = a0; a <= a1; ++a) morph_anim(a); }
         void idle_intro() { main_range(FS_INTRO_INIT, FS_IDLE); main_range(FT_INTRO_START, FT_IDLE); main_anim(FS_DEATH); main_anim(FT_DEATH); }
-        void phase1() { main_range(FS_RAGE_START, FS_RAGE_ATTACK_END); main_range(FX_FIREBALL, FX_SPARK_C); main_range(FT_SPIT_START_BUILDUP, FT_SPIT_DELAY_END); main_range(FIREFLY_IDLE, FIREFLY_DEATH); }
+        void fireflies() { main_range(FIREFLY_IDLE, FIREFLY_DEATH); }
+        void fists() { main_range(FS_RAGE_START, FS_RAGE_ATTACK_END); main_range(FX_FIREBALL, FX_SPARK_C); }
+        void phase1() { fists(); main_range(FT_SPIT_START_BUILDUP, FT_SPIT_DELAY_END); fireflies(); }
         void phase2() { main_range(FS_CLAP_START, FS_ROLLING_END); main_range(FX_CLAP_EFFECT, FX_CLAP_BULLET); main_range(FT_FAN_START, FT_FAN_END); main_range(FT_WIND_START, FT_WIND_END); main_range(FT_MORPH_START, FT_MORPH_END); }
         void morph_body() { add(art.frogs_slot.tex); add(art.frogs_slot_flash.tex); morph_range(FM_OPEN, SLOT_COIN); morph_range(FM_ATTACK_TOP, FM_DUST_BACK); }
         void morph_all() { morph_body(); morph_range(SLOT_BISON_IDLE, SLOT_BISON_TOP); }
@@ -104,8 +106,10 @@ struct FrogsStage {
     }
 
     // 3 actos: 0=Fase 1 (boxeo+luciernagas), 1=Fase 2 (rodar+ventilador+aplauso+morph), 2=Fase 3 (tragamonedas).
-    void store(int act, bool results, bool wait) {
-        const int now = act * 2 + (results ? 1 : 0);
+    // `left`: lo que queda de la fase 1 en pantalla durante la 2 (bit 0 luciernagas, bit 1 punos); sus hojas van antes
+    // que la maquina.
+    void store(int act, int left, bool results, bool wait) {
+        const int now = act * 8 + left * 2 + (results ? 1 : 0);
         if (now == moment) return;
         moment = now;
         List s;
@@ -118,6 +122,8 @@ struct FrogsStage {
         } else if (act == 1) {
             s.idle_intro();
             s.phase2();
+            if (left & 1) s.fireflies();
+            if (left & 2) s.fists();
             s.morph_all();
             s.phase1();
         } else {
@@ -135,7 +141,7 @@ struct FrogsStage {
         next = 0;
         soon.count = 0;
         released = false;
-        store(0, false, true);
+        store(0, 0, false, true);
         warm_scene("weapons", 3);
         for (int i = 0; i < FROGS_BG_NAT_PAGES; ++i) warm_page(art.isle2_bg[i]);
         for (int page : {1, 2}) warm_page(art.cuphead[page]);
@@ -191,8 +197,18 @@ struct FrogsStage {
         }
         const bool simple = state.difficulty == 0;
         const bool near_morph = !simple && state.enemy.max_hp > 0 && state.enemy.hp <= state.enemy.max_hp * .48f;
-        const int act = (v.morph_active || v.state == 2) ? 2 : (v.state == 1 || near_morph) ? 1 : 0;
-        store(act, state.hp <= 0 || v.morph_dead || v.frogs_dead || state.level_won, false);
+        // Con poca vida siguen los punos y las luciernagas hasta el ultimo ataque: sus hojas no se sueltan antes del cambio
+        // de fase (si no, cada puno se leia de la tarjeta). La fase 2 ya va detras de ellas en el acto 0.
+        // El estado 2 empieza con el ventilador todavia soplando: hasta que sale la maquina manda la lista de la fase 2.
+        const int act = v.morph_active ? 2 : v.state ? 1 : 0;
+        int left = 0;
+        if (act == 1) {
+            for (const auto &f : v.fireflies) if (f.alive) left |= 1;
+            for (const auto &f : v.fireballs) if (f.alive) left |= 2;
+            for (const auto &f : v.fx) if (f.alive && f.kind < 3) left |= 2;
+            if (v.short_anim >= FS_RAGE_START && v.short_anim <= FS_RAGE_ATTACK_END) left |= 2;
+        }
+        store(act, left, state.hp <= 0 || v.morph_dead || v.frogs_dead || state.level_won, false);
         gu_fetch_sheets(false);
         if (state.hp <= 0 || state.level_won) return;
         extern void live_touch(Sprite);

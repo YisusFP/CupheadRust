@@ -37,6 +37,8 @@ pub struct Shotbot {
     pub hp: f32,
     /// Cuadros de `SHOTBOT_PATH` que recorre en cada cuadro.
     pub pace: f32,
+    /// `HitFlash` propio, como en `Bomb`.
+    pub flash: f32,
 }
 
 impl Shotbot {
@@ -91,6 +93,7 @@ pub struct Bomb {
     launch: f32,
     pub vx: f32,
     pub vy: f32,
+    pub flash: f32,
 }
 
 impl Bomb {
@@ -205,7 +208,7 @@ impl RobotState {
     pub(super) fn spawn_shotbot(&mut self, dx: f32) {
         let (hp, pace) = (self.props().shotbot_hp, self.props().shotbot_speed / SHOTBOT_BASE_SPEED);
         if let Some(b) = self.bots.iter_mut().find(|b| b.age == 0) {
-            *b = Shotbot { age: 1, dx, hp, pace };
+            *b = Shotbot { age: 1, dx, hp, pace, flash: 0.0 };
         }
     }
 
@@ -238,12 +241,14 @@ impl RobotState {
         }
         self.shots.trim();
         for b in self.bots.iter_mut().filter(|b| b.age != 0) {
+            b.flash = (b.flash - dt).max(0.0);
             b.age += 1;
             if b.pos().is_none() {
                 *b = Shotbot::default();
             }
         }
         for b in self.bombs.iter_mut().filter(|b| b.age != 0) {
+            b.flash = (b.flash - dt).max(0.0);
             if b.blast > 0 {
                 b.blast -= 1;
                 if b.blast == 0 {

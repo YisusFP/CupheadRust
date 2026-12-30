@@ -1,4 +1,6 @@
 pub mod common;
+pub mod hit_flash;
+pub mod hit_pause;
 pub mod mermaid;
 pub mod pool;
 pub mod seq;

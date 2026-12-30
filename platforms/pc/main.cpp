@@ -18,6 +18,7 @@
 #endif
 
 #include "app.h"
+#include "gold_player.h"
 #include "version.h"
 
 #include "audio_dispatch.h"
@@ -387,6 +388,7 @@ int main(int argc, char **argv)
     if (app.level_assets_loaded)
         free_level_assets(app.assets);
     close_gamepad(app.tracker);
+    supers_shutdown();
     SDL_DestroyRenderer(app.renderer);
     SDL_DestroyWindow(app.window);
     SDL_Quit();

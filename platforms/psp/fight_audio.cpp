@@ -24,6 +24,7 @@
 #include "../pc/sally_audio.h"
 #include <cstdlib>
 #include <cstdio>
+#include <cstring>
 
 namespace {
 struct Entry { uint32_t bytes; uint16_t gain,volume; };
@@ -32,6 +33,8 @@ constexpr int most=128; // Los de avion llevan unos cien clips en IMA; los demas
 SoundClip samples[most];
 float volume[most];
 uint8_t* data;
+uint8_t* more;             // Las tomas de mas de los jefes de la Isla 1 (extra_takes de pack_sfx.py): samples[64] en adelante.
+uint8_t firstTake[64],takes[64],turn[64]; // De cada sonido: donde empiezan, cuantas son y cual toca.
 uint64_t loops;
 uint8_t super_phase;
 bool small_plane; // tutorial de avion: iba encogido
@@ -43,7 +46,34 @@ sally_audio::Heard actress;
 train_audio::Heard phantom;
 
 void play(AudioEngine& a,int i,bool repeat=false) {
-    audio_play_sfx_unlocked(&a,&samples[i],volume[i],repeat);
+    const int take=turn[i];
+    audio_play_sfx_unlocked(&a,&samples[take?firstTake[i]+take-1:i],volume[i],repeat);
+    if(takes[i])turn[i]=uint8_t(take<takes[i]?take+1:0);
+}
+void stop(AudioEngine& a,int i) {
+    audio_stop_clip(&a,&samples[i]);
+    for(int k=0;k<takes[i];++k)audio_stop_clip(&a,&samples[firstTake[i]+k]);
+}
+
+// La segunda tabla del banco, si la trae. Sin ella, o sin memoria, cada sonido se queda con su primera toma.
+void open_takes(FILE* f) {
+    Entry table[64];
+    if(fread(table,sizeof table,1,f)!=1)return;
+    uint32_t total=0;
+    for(const auto& e:table){
+        if(e.bytes>1024*1024-total || e.gain>896 || e.volume>=64)return;
+        total+=e.bytes;
+    }
+    more=total?(uint8_t*)malloc(total):nullptr;
+    if(!more)return;
+    if(fread(more,1,total,f)!=total){free(more);more=nullptr;return;}
+    uint32_t pos=0;
+    for(int k=0;k<64 && table[k].bytes;++k){
+        const auto& e=table[k];
+        samples[64+k]={more+pos,e.bytes,e.gain,true};
+        if(!takes[e.volume]++)firstTake[e.volume]=uint8_t(64+k);
+        pos+=e.bytes;
+    }
 }
 
 // Los jefes que se pelean en avion: los avisos de su version de PC y, como en Hilda, los del avion.
@@ -183,8 +213,11 @@ void silence_fight_loops(AudioEngine& a) {
 // Llamar siempre despues de detener las voces del combate.
 void close_fight_audio() {
     free(data);
-    data=nullptr;
+    free(more);
+    data=more=nullptr;
     for(auto& s:samples) s={};
+    memset(takes,0,sizeof takes);
+    memset(turn,0,sizeof turn);
     reset_fight_audio();
 }
 
@@ -219,6 +252,7 @@ bool open_fight_audio(uint8_t level) {
         data=(uint8_t*)malloc(total);
         if(!data) { io_report("audio_jefe_mem",path,errno); ok=false; }
         else if(fread(data,1,total,f)!=total) { io_report("audio_jefe_leer",path,ferror(f)?errno:0); ok=false; }
+        else if(level==LEVEL_SLIME || level==LEVEL_FROGS || level==LEVEL_BLIMP) open_takes(f);
     }
     fclose(f);
     if(!ok) { close_fight_audio(); return false; }
@@ -286,6 +320,11 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
         events=state.slime.sfx_flags;
         if(state.slime.mode==SLIME_MODE_BIG)
             events=(events&~uint64_t(28))|((events&28)<<30);
+        if(events&SLIME_SFX_INTRO)events|=1u<<13; // slime_tiphat, a la vez
+        if(events&SLIME_SFX_TOMB_SPLAT){          // Smash_Pre_Hold: calla el arrastre y suena tambien splat_start
+            events|=1u<<14;
+            cut=SLIME_SFX_TOMB_SLIDE;
+        }
         break;
     case LEVEL_FROGS: {
         FrogsView v;
@@ -416,7 +455,7 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
     for(int i=0;changed;i++,changed>>=1) {
         if(!(changed&1)) continue;
         uint64_t bit=1ull<<i;
-        if(((loops|cut)&bit) && !(next&bit)) audio_stop_clip(&a,&samples[i]);
+        if(((loops|cut)&bit) && !(next&bit)) stop(a,i);
         if((next&bit) && !(loops&bit)) play(a,i,true);
         if(events&bit) play(a,i);
     }

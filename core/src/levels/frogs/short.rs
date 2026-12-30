@@ -41,8 +41,9 @@ pub fn build_rage(s: &mut Sched, rng: &mut u32, w: f32, p: &ShortRage) {
     s.push(t, K_ANIM, SA_RAGE_ATTACK_LOOP as f32, 0.0);
     let parry = p.parry_patterns[rand_int(rng, 0, p.parry_patterns.len() as i32) as usize].as_bytes();
     let (mut root, mut pi) = (0usize, 0usize);
-    for _ in 0..p.shot_count {
-        t += uwait(p.shot_delay);
+    for shot in 0..p.shot_count {
+        // 0,65 s son 39 cuadros justos: con el Delta real de Unity caen en 39 o en 40, mitad y mitad (14 peleas de Steam).
+        t += uwait(p.shot_delay) + (shot & 1) as f32 * UNITY_DT;
         s.push(t, K_FIREBALL, root as f32, if parry[pi].eq_ignore_ascii_case(&b'p') { 1.0 } else { 0.0 });
         root = (root + 1) % RAGE_ROOTS.len();
         pi = (pi + 1) % parry.len();

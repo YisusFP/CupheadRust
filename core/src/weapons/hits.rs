@@ -95,7 +95,11 @@ pub(super) fn damage_boss(state: &mut GameState, dmg: f32, gain_meter: bool, use
     let applied = if use_charm { dmg * crate::weapons::loadout::charm_damage_mult(state) } else { dmg };
     // Aunque no pierda HP todavia (SPAWN antes de LevelInitWithGroup o Intro de Papa/Cebolla),
     // el Collider2D + HitFlash siguen activos y las balas parpadean en blanco.
-    state.enemy.hit_flash = 0.125;
+    if matches!(state.level_id, LEVEL_VEGGIES | LEVEL_SLIME | LEVEL_FLOWER) {
+        crate::levels::hit_flash::hit(&mut state.enemy);
+    } else {
+        state.enemy.hit_flash = 0.125;
+    }
     if gain_meter {
         state.super_meter = (state.super_meter + 0.0625 * dmg).min(SUPER_METER_MAX);
     }
@@ -132,6 +136,9 @@ pub(super) fn damage_boss(state: &mut GameState, dmg: f32, gain_meter: bool, use
     if !enemy_vuln {
         return true;
     }
+    let mut held = state.veggies.held;
+    crate::levels::hit_pause::hit(state, &mut held, applied);
+    state.veggies.held = held;
     if state.enemy.phase == 1
         && (state.enemy.anim_id == 0 || state.enemy.anim_id == 3 || state.enemy.anim_id == 4)
         && state.veggies.onion_passive

@@ -208,6 +208,11 @@ pub(super) fn step_intro(state: &mut GameState, dt: f32) {
 }
 
 impl Invincible {
+    /// Reloj de super_cr.
+    pub(super) fn wait(&self) -> f32 {
+        self.wait
+    }
+
     fn drain(&mut self, dt: f32) {
         self.meter = (self.meter - SUPER_METER_MAX * dt / SUPER_INVINCIBLE_FX_TIME).max(0.0);
     }

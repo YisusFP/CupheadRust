@@ -125,13 +125,15 @@ pub const DIFF_HARD: u8 = 2;
 pub const MOVE_SPEED: f32 = 490.0; //velocidad de movimiento
 pub const GROUND_Y: f32 = -250.0; //altura del piso en Unity
 pub const DEVIL_GROUND_Y: f32 = -303.9711; //altura del piso en scene_level_devil.unity (Left/Middle/RightGround top = -303.9736, Steam -303.9711)
-pub const SLIME_GROUND_Y: f32 = -247.0; //raiz de BigSlime/Slime en scene_level_slime.unity
+pub const SLIME_GROUND_Y: f32 = -250.0; //piso del jugador en scene_level_slime.unity (Level.bounds.bottom); Goopy tiene su raiz en SLIME_BOSS_Y
+pub const SLIME_BOSS_Y: f32 = -247.0; //onGroundY: raiz de BigSlime/Slime en scene_level_slime.unity
 
 pub const ARENA_BOUND_X: f32 = 680.0;
 pub const PLAYER_MIN_X: f32 = -655.0;
 pub const PLAYER_MAX_X: f32 = 655.0;
 /// scene_level_slime.unity: Level.bounds left/right = 658 (menos el semiancho del jugador, 25). Steam: x en [-633, 633].
 pub const SLIME_PLAYER_BOUND_X: f32 = 633.0;
+pub const SLIME_BOUND_X: f32 = 658.0;
 pub const MAX_BG_CARROTS: usize = 6;
 pub const MAX_DEVIL_IMPS: usize = 4;
 pub const MAX_DEVIL_FLAMES: usize = 8;
@@ -163,6 +165,8 @@ pub const VFX_DEVIL_BOUNCE: u8 = 18;
 pub const VFX_DEVIL_BOUNCE_PINK: u8 = 19;
 pub const VFX_DEVIL_SPARKLE: u8 = 20;
 pub const VFX_DEVIL_SPARKLE_PINK: u8 = 21;
+pub const VFX_SLIME_DUST: u8 = 22; // variant: 0 y 1 del pequeno, 2 y 3 del grande
+pub const VFX_BLIMP_PIECE: u8 = 23; // variant: 0 a 4 piezas del canonero B de Hilda, 5 a 10 del A
 
 // Sonidos propios de The Devil Fase 1 (bitmask en DevilState.sfx_flags)
 pub const DEVIL_SFX_INTRO_PUPILS: u32 = 1 << 0;

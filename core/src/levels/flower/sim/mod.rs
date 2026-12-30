@@ -57,6 +57,8 @@ pub struct FlowerSim {
     pub pol_type: u8,
     pub pol_spawned: bool,
     pub mini_alive: bool,
+    /// hit_pause.rs: Animator del cuerpo (con su enredadera y su brillo) apagado por una super
+    pub held: u8,
     pub intro_done: bool,
     pub shake: f32,
     pub px: f32,
@@ -121,6 +123,7 @@ impl FlowerSim {
             pol_type: 0,
             pol_spawned: false,
             mini_alive: false,
+            held: 0,
             intro_done: false,
             shake: 0.0,
             px: 0.0,
@@ -215,9 +218,12 @@ impl FlowerSim {
             self.step_plants(dt);
             return;
         }
-        let e0 = self.man.step(&am::TABLE, dt);
-        let e1 = self.vine.step(&am::TABLE_L1, dt);
-        self.twinkle.step(&am::TABLE_L2, dt);
+        let (mut e0, mut e1) = (0, 0);
+        if !crate::levels::hit_pause::step(&mut self.held) {
+            e0 = self.man.step(&am::TABLE, dt);
+            e1 = self.vine.step(&am::TABLE_L1, dt);
+            self.twinkle.step(&am::TABLE_L2, dt);
+        }
         self.ev = e0 | e1;
         self.on_events(e0, e1);
         self.track_state();
@@ -233,7 +239,17 @@ impl FlowerSim {
         let s = self.man.state;
         if s != self.last_state {
             if s == am::S_TOPLASERATTACKPAUSE || s == am::S_BOTTOMLASERATTACKPAUSE {
-                self.timers.add(K_LASER_CHARGE, self.state().laser.antic_hold);
+                // El segundo de anticHold acaba justo en el cambio de vuelta del clip (60 cuadros): si llega un cuadro
+                // tarde espera otra vuelta (67). Con el Delta real de Steam entra a tiempo en 18 de 26 laseres.
+                let early = 1.0 / 60.0;
+                #[cfg(test)] // En el replay, cada laser carga lo que cargo en su traza.
+                let early = if super::sync::late_laser() { 0.0 } else { early };
+                self.timers.add(K_LASER_CHARGE, self.state().laser.antic_hold - early);
+            }
+            if s == am::S_BLINK {
+                // Idle -> Blink tiene m_TransitionOffset 0.19393907: el parpadeo entra ya empezado y dura 15 cuadros,
+                // no 18 (animator_level_flower_man.controller; en las trazas de Steam los 59 parpadeos duran 15).
+                self.man.t += 0.19393907 * am::TABLE.states[s as usize].len;
             }
             self.last_state = s;
         }

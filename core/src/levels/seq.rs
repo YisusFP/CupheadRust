@@ -72,6 +72,11 @@ impl Sched {
         self.t += dt;
     }
 
+    /// Tipo y primer argumento del evento que sigue.
+    pub fn next(&self) -> Option<(u8, f32)> {
+        self.running().then(|| (self.ev[self.i as usize].kind, self.ev[self.i as usize].a))
+    }
+
     pub fn pop_due(&mut self) -> Option<Ev> {
         if self.i < self.n && self.ev[self.i as usize].t <= self.t {
             self.i += 1;

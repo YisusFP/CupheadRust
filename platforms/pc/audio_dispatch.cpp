@@ -367,6 +367,7 @@ void dispatch_tick_audio(AudioEngine &audio, const SoundBank &bank, const GameSt
         palace_audio::tick(audio, bank, state);
 
     play_super_beam_sfx(audio, bank, state, dt);
+    play_super_arts_sfx(audio, bank, state);
     if (level_is_mausoleum(state.level_id))
         mausoleum_tick_audio(audio, state, 1.0f);
     if (state.level_id == LEVEL_DICE_GATE)

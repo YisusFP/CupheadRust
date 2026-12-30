@@ -247,9 +247,10 @@ impl FlowerSim {
         fx.remaining = (fx.remaining - dt).max(0.);
         for petal in &mut fx.petals {
             if petal.variant != 0 {
+                let (life, speed) = FALLERS[petal.variant as usize];
                 petal.age += dt;
-                petal.y -= 100. * dt;
-                if petal.age >= 3.5 { petal.variant = 0; }
+                petal.y -= speed * dt;
+                if petal.age >= life { petal.variant = 0; }
             }
         }
         for (i,p) in self.pollen.iter_mut().enumerate().filter(|(_,p)| p.alive) {
@@ -292,6 +293,23 @@ impl FlowerSim {
             }
         }
         let _ = am::S_IDLE;
+    }
+}
+
+/// `Petal::variant`: vida y velocidad de caida. 1 a 4 son del polen; 5 y 6, las hojas de la venus y el chomper; de 7 a 10,
+/// los petalos A y B de la mini flor roja y de la azul. Se apagan de opacos a nada en toda su vida (`fade_cr`).
+const FALLERS: [(f32, f32); 11] = [
+    (0.0, 0.0), (3.5, 100.0), (3.5, 100.0), (3.5, 100.0), (3.5, 100.0), (0.8, 125.0), (1.0, 100.0), (0.8, 100.0),
+    (1.0, 100.0), (0.8, 100.0), (1.0, 100.0),
+];
+
+/// `SpawnPetals` de las plantas: la A en su sitio y la B 50 px mas abajo.
+pub fn drop_petals(fx: &mut PollenFx, rng: &mut u32, x: f32, y: f32, first: u32) {
+    let y = y + crate::levels::rand::rand_int(rng, -10, 10) as f32;
+    for (variant, y) in [(first, y), (first + 1, y - 50.0)] {
+        if let Some(slot) = fx.petals.iter_mut().find(|a| a.variant == 0) {
+            *slot = Petal { x, y, age: 0.0, variant };
+        }
     }
 }
 

@@ -25,11 +25,13 @@ pub(super) struct Shark {
     pub root: f32,
     /// Cuadros que dura el apuro por recibir balas (`SHOT_DELAY`).
     hurry: u16,
+    /// `HitFlash`: destella con cada bala aunque no tenga vida.
+    pub flash: f32,
 }
 
 impl Shark {
     pub fn spawn(props: &super::defs::Shark) -> Self {
-        Shark { stage: SHARK_FIN, t: 0, root: props.x, hurry: 0 }
+        Shark { stage: SHARK_FIN, t: 0, root: props.x, hurry: 0, flash: 0.0 }
     }
 
     pub fn hurrying(&self) -> bool {
@@ -61,6 +63,7 @@ impl Shark {
     }
 
     pub fn shot(&mut self) {
+        self.flash = super::super::boss::flash_again(self.flash);
         if self.stage == SHARK_EXIT {
             self.hurry = 60;
         }
@@ -71,6 +74,7 @@ impl Shark {
             return;
         }
         self.t = self.t.saturating_add(1);
+        self.flash = (self.flash - dt).max(0.0);
         if self.stage == SHARK_FIN && self.t >= frames(props.fin_time) + frames(props.attack_delay) {
             (self.stage, self.t) = (SHARK_ATTACK, 0);
         } else if self.stage == SHARK_ATTACK && self.t >= EXIT_AT {

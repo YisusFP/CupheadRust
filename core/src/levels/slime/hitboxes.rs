@@ -84,7 +84,7 @@ pub fn qmark_local(i: usize, t: f32) -> (f32, f32) {
 pub fn qmark_center(state: &GameState, i: usize) -> (f32, f32) {
     let (x, y) = qmark_local(i, state.slime.morph_timer);
     let mirror = if state.slime.facing > 0 { -1.0 } else { 1.0 };
-    (state.enemy.x + x * mirror, state.ground_y + y)
+    (state.enemy.x + x * mirror, SLIME_BOSS_Y + y)
 }
 
 /// Centros de los tres signos para `draw_slime_question_marks` (render_slime.cpp): el dibujo usa el mismo

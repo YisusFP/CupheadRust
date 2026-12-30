@@ -13,10 +13,6 @@ pub(super) fn start_dash(state: &mut GameState, input: &InputState, dt: f32) {
     }
 
     if input.move_x != 0 {
-        if state.dash_timer <= 0.0 && state.grounded && !state.locked && !state.ducking && input.move_x != state.facing
-        {
-            state.turn_timer = 0.0833; // anim_player_run_turnaround.anim
-        }
         state.facing = input.move_x;
     }
 
@@ -140,5 +136,5 @@ pub(super) fn step_dash(state: &mut GameState, input: &InputState, dt: f32, min_
             }
         }
     }
-    set_anim(state, 4, dt);
+    anim::finish_anim(state, input, dt);
 }

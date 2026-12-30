@@ -1,6 +1,7 @@
 #pragma once
 #include <SDL.h>
 #include "atlas_types.h"
+#include "hit_screen.h"
 #include "render.h"
 
 inline int ping_pong_frame(int step, int count)
@@ -59,7 +60,8 @@ inline void draw_hit_flash(SDL_Renderer *r, SDL_Texture *tex, const SDL_Rect &sr
 }
 
 inline void draw_sprite_frame(SDL_Renderer *r, const Sprite *pages, const SpriteFrame &f,
-                              float base_x, float base_y, bool flip_x, bool hit_flash, Uint8 alpha = 255)
+                              float base_x, float base_y, bool flip_x, bool hit_flash, Uint8 alpha = 255,
+                              int screen = 0) // `screen`: el golpe va en modo pantalla a ese % (hit_screen.h)
 {
     SDL_Texture *tex = pages[f.page].tex;
     if (!tex)
@@ -77,7 +79,9 @@ inline void draw_sprite_frame(SDL_Renderer *r, const Sprite *pages, const Sprite
         SDL_SetTextureAlphaMod(tex, alpha);
     SDL_RenderCopyExF(r, tex, &src, &dst, 0.0, nullptr, flip);
 
-    if (hit_flash)
+    if (hit_flash && screen)
+        draw_hit_screen(r, tex, src, dst, 0.0, flip, nullptr, screen);
+    else if (hit_flash)
         draw_hit_flash(r, tex, src, dst, 0.0, flip);
     if (alpha != 255)
         SDL_SetTextureAlphaMod(tex, 255);

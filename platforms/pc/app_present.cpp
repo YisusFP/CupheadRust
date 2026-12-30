@@ -1,5 +1,6 @@
 // Presentacion del cuadro con los filtros del menu y ritmo de cuadros ocioso.
 #include "app.h"
+#include "pollen_fx.h"
 #ifdef _WIN32
 #include <immintrin.h>
 #endif
@@ -12,6 +13,11 @@ void present_with_fx(App &app, const std::function<void()> &draw_bg_fn, const st
     const bool in_menu = (app.mode == MODE_TITLE || app.paused);
     const bool tone_needed = (app.menu_state.filter != 0) || (app.menu_state.brightness != 5) || (app.menu_state.overscan != 0);
     const bool game_bleed = !in_menu && (app.menu_state.color_bleed > 0);
+
+    const int bleed = app.menu_state.color_bleed;
+    ChromaShift haze; // polen de Cagney; con la aberracion apagada se ve al minimo del juego
+    const bool dizzy = !in_menu && app.mode == MODE_FLOWER &&
+                       pollen::shift(app.state, bleed ? 1.0f + (bleed - 5) * (bleed < 5 ? 0.125f : 0.1f) : 0.5f, haze);
 
     const bool splash_wait = (app.mode == MODE_TITLE && app.menu_state.screen == MENU_SCREEN_SPLASH && app.menu_state.timer < 1.0f);
     if (in_menu && app.menu_state.color_bleed > 0)
@@ -33,15 +39,16 @@ void present_with_fx(App &app, const std::function<void()> &draw_bg_fn, const st
                 title_menu_draw_grain(app.renderer, app.shared_grain.tex, app.menu_state.world_time);
         }
     }
-    else if (tone_needed || game_bleed)
+    else if (tone_needed || game_bleed || dizzy)
     {
-        const bool fx = title_menu_begin_postfx(app.renderer, app.menu_state, app.menu_assets, in_menu);
+        const bool fx = title_menu_begin_postfx(app.renderer, app.menu_state, app.menu_assets, in_menu || dizzy);
         draw_bg_fn();
         draw_ui_fn();
         if (in_menu && !splash_wait)
             title_menu_draw_grain(app.renderer, app.shared_grain.tex, app.menu_state.world_time);
         if (fx)
-            title_menu_end_postfx(app.renderer, app.menu_state, app.menu_assets, in_menu, game_bleed, tone_needed);
+            title_menu_end_postfx(app.renderer, app.menu_state, app.menu_assets, in_menu, game_bleed, tone_needed, 1.0f,
+                                  dizzy ? &haze : nullptr);
     }
     else
     {

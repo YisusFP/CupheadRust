@@ -286,6 +286,10 @@ pub fn fire_arrows_stars(game: &mut BlimpGame) {
         let death = rand_range(&mut game.rng, p.homing_duration_range.0, p.homing_duration_range.1);
         shots::spawn_arrow(game, ax, ay, angle, p.arrow_initial_speed, p.arrow_hp as f32, death, p.homing_speed);
     }
+    // arrowEffect.Create(arrowEffectRoot.position): cinco dibujos en el sitio de donde salen las estrellas
+    if let Some(c) = game.clouds.iter_mut().find(|c| c.t >= 2.0) {
+        *c = Cloud { x: ax, y: ay, vx: 0.0, vy: 0.0, t: 0.0, kind: CLOUD_ARROW_FX };
+    }
     let (mx, my) = (game.lady.x + ARROW_ROOT.0, game.lady.y + ARROW_ROOT.1);
     shots::spawn_main_arrow(game, mx, my, p.arrow_initial_speed);
     game.sfx |= SFX_SAG_ATTACK;

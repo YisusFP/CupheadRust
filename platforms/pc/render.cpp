@@ -334,8 +334,8 @@ static void draw_world(SDL_Renderer *r, const GameState &state, const Assets &as
     SDL_Texture *bg_tex = assets.veggies_bg.tex;
     float cx = state.cam_x;
 
-    // 1. Cielo (veggie_bg_0012, order -1000)
-    draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0012, cx * 0.90f, 0.0f);
+    // 1. Cielo (veggie_bg_0012, order -1000): sin ParallaxLayer, quieto en el mundo
+    draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0012, 0.0f, 0.0f);
 
     // 2. 7 nubes con ScrollingSprite.cs (order -200, velocidades exactas de scene_level_veggies.unity)
     static const float CLOUD_SPEEDS[7] = {20.0f, 30.0f, 22.0f, 40.0f, 23.0f, 25.0f, 33.0f};
@@ -344,8 +344,9 @@ static void draw_world(SDL_Renderer *r, const GameState &state, const Assets &as
     {
         float scroll = std::fmod(state.world_time * CLOUD_SPEEDS[i], CLOUD_WRAP);
         int sid = BG_SPR_VEGGIE_BG_CLOUDS_0001 + i;
-        draw_bg_spr(r, bg_tex, sid, -scroll, 0.0f);
-        draw_bg_spr(r, bg_tex, sid, -scroll + CLOUD_WRAP, 0.0f);
+        // Clouds es un ParallaxLayer MinMax con sus dos esquinas en 0: va pegado a la camara
+        draw_bg_spr(r, bg_tex, sid, g_cam_x - scroll, g_cam_y);
+        draw_bg_spr(r, bg_tex, sid, g_cam_x - scroll + CLOUD_WRAP, g_cam_y);
     }
 
     // 3. Mini-zanahorias de fondo (order -110, detras de las colinas lejanas)

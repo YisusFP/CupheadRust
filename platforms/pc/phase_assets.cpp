@@ -71,8 +71,10 @@ void blimp_assets_initial(SDL_Renderer *r, Assets &as)
 {
     blimp_assets_reset(as);
     // 0 = common, 1 = lady (constelaciones y luna llegan por streaming segun HP)
+    // El ultimo grupo es el arte agregado (tools/add_isle1_art.py): siempre residente.
     qoi_load_group_sync(g_ps, r, g_blimp, 0);
     qoi_load_group_sync(g_ps, r, g_blimp, 1);
+    qoi_load_group_sync(g_ps, r, g_blimp, BLIMP_GROUP_COUNT_N - 1);
 }
 
 void blimp_assets_plane(SDL_Renderer *r, Assets &as)
@@ -103,7 +105,7 @@ void blimp_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
         return;
 
     bool need[8] = {}, want[8] = {};
-    need[0] = true; // common: avion, balas, canoneros, fondo diurno
+    need[0] = need[BLIMP_GROUP_COUNT_N - 1] = true; // common: avion, balas, canoneros, fondo diurno; y lo agregado
     if (v.lady_state != 10)
     {
         need[1] = true; // lady
@@ -169,6 +171,7 @@ void flower_assets_initial(SDL_Renderer *r, Assets &as)
     // 0 = common, 1 = phase1 (phase2 llega por streaming antes de la transicion)
     qoi_load_group_sync(g_ps, r, g_flower, 0);
     qoi_load_group_sync(g_ps, r, g_flower, 1);
+    qoi_load_group_sync(g_ps, r, g_flower, FLOWER_GROUP_COUNT_N - 1); // petalos de tools/add_isle1_art.py: residentes
 }
 
 void flower_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
@@ -181,7 +184,7 @@ void flower_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
         return;
 
     bool need[8] = {}, want[8] = {};
-    need[0] = true; // common: fondo, plataformas, idle, blink
+    need[0] = need[FLOWER_GROUP_COUNT_N - 1] = true; // common: fondo, plataformas, idle, blink; y lo agregado
     mark_flower(need, FL_BASE_MAN + v.man_state);
     if (v.vine_state != 0)
         mark_flower(need, FL_BASE_MAN_L1 + v.vine_state);

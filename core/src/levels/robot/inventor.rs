@@ -168,9 +168,30 @@ pub struct Inventor {
 }
 
 impl Inventor {
-    pub fn clear_hazards(&mut self) {
-        self.waves = [Wave::default(); N_WAVES];
-        self.blocks = [Block::default(); N_BLOCKS];
+    /// Avanzan las gemas y las paredes que ya estan fuera.
+    fn fly_gems(&mut self, p: &Props) {
+        for w in self.waves.iter_mut().filter(|w| w.age != 0) {
+            w.age += 1;
+            let life = if w.color == BLUE { p.blue.life } else { p.red.life };
+            if w.age as u32 > frames(life) {
+                *w = Wave::default();
+            }
+        }
+    }
+
+    fn move_blocks(&mut self, p: &Props) {
+        for b in self.blocks.iter_mut().filter(|b| b.age != 0) {
+            b.age += 1;
+            if b.pos(p).0 < -BLOCK_X - 60.0 {
+                *b = Block::default();
+            }
+        }
+    }
+
+    /// Tras el K.O. nada nuevo sale, pero lo que volaba termina su camino.
+    pub fn linger(&mut self, p: &Props) {
+        self.fly_gems(p);
+        self.move_blocks(p);
     }
 
     /// Cajas que reciben dano: la maquina y el doctor con su corazon (`InventorCollider`).
@@ -271,13 +292,7 @@ impl RobotState {
     fn step_gems(&mut self, state: &mut GameState) {
         let p = self.props();
         let v = &mut self.inv;
-        for w in v.waves.iter_mut().filter(|w| w.age != 0) {
-            w.age += 1;
-            let life = if w.color == BLUE { p.blue.life } else { p.red.life };
-            if w.age as u32 > frames(life) {
-                *w = Wave::default();
-            }
-        }
+        v.fly_gems(p);
         if v.step != CHARGE && v.step != ATTACK {
             return;
         }
@@ -305,12 +320,7 @@ impl RobotState {
     fn step_blocks(&mut self) {
         let p = self.props();
         let v = &mut self.inv;
-        for b in v.blocks.iter_mut().filter(|b| b.age != 0) {
-            b.age += 1;
-            if b.pos(p).0 < -BLOCK_X - 60.0 {
-                *b = Block::default();
-            }
-        }
+        v.move_blocks(p);
         // corre desde el primer `* Gem Attack` (antes solo esta `ENTRANCE`) y ya no se detiene
         if v.block_t > 0 {
             v.block_t -= 1;

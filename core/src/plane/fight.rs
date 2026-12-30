@@ -171,6 +171,10 @@ pub trait PlaneBoss {
     fn bounds(_state: &GameState) -> PlaneBounds {
         SCREEN_BOUNDS
     }
+    /// La pelea ya corre con `WALLOP!` (`Level.Started`, el cuadro 0 de las trazas) y el avion queda suelto ahi mismo.
+    fn starts_with_wallop() -> bool {
+        false
+    }
     /// Altura de la camara, sin el temblor (0 donde no sube ni baja con el avion).
     fn camera_y(_state: &GameState) -> f32 {
         0.0
@@ -185,7 +189,9 @@ pub trait PlaneBoss {
 
 /// `Player::update` compartido del nivel de avion.
 pub fn step_plane<B: PlaneBoss>(state: &mut GameState, input: &InputState, dt: f32) {
-    let flying = state.intro_state == INTRO_STATE_FIGHT && state.hp > 0;
+    let started = state.intro_state == INTRO_STATE_FIGHT
+        || (state.intro_state == INTRO_STATE_SPAWN && B::starts_with_wallop());
+    let flying = started && state.hp > 0;
     let fighting = flying && !state.level_won;
     let switch_pressed = crate::weapons::loadout::take_plane_switch(state);
     let bomb_unlocked = crate::weapons::loadout::ws_ref(state).plane_bomb_unlocked;

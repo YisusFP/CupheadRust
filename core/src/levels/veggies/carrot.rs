@@ -88,6 +88,12 @@ pub fn props(difficulty: u8) -> &'static CarrotProps {
 // rings_cr(): 5 anillos por grupo separados por 0.1s
 const RINGS_PER_GROUP: i32 = 5;
 const RING_GAP: f32 = 0.10;
+
+/// `WaitForSeconds(0.1f)` son 6 cuadros justos: con el Delta real de Unity unas veces entran en 6 y otras en 7 (Steam, 15
+/// peleas: mitad y mitad, 421 cuadros de media por ataque). Aqui el reloj es exacto, asi que se alternan.
+fn ring_gap(shots: i32, dt: f32) -> f32 {
+    RING_GAP + (shots & 1) as f32 * 0.5 * dt
+}
 // anim_level_veggies_carrot_idle.anim (LoopTime=1): 22 frames @ 24fps
 const IDLE_LEN: f32 = 22.0 / 24.0;
 // anim_level_veggies_carrot_attack_start.anim: 10 frames @ 24fps
@@ -186,7 +192,7 @@ pub fn update_after_ko(state: &mut GameState, dt: f32) {
     crate::levels::veggies::carrot_minis::level_end_projectiles(state, dt);
 }
 
-pub fn update(state: &mut GameState, dt: f32) {
+pub fn update(state: &mut GameState, dt: f32, anim_dt: f32) {
     update_bg_carrots(state, dt);
 
     // Attack_End -> Idle por exit time (el ciclo siguiente ya empezo en paralelo)
@@ -195,7 +201,8 @@ pub fn update(state: &mut GameState, dt: f32) {
         state.enemy.anim_time -= ATTACK_END_LEN;
     }
 
-    state.veggies.carrot_beam_timer -= dt;
+    // Attack_Start es un clip: se para con el Animator.
+    state.veggies.carrot_beam_timer -= if state.veggies.carrot_beam_state == 1 { anim_dt } else { dt };
     if state.veggies.carrot_beam_timer > 0.0 {
         return;
     }
@@ -208,7 +215,7 @@ pub fn update(state: &mut GameState, dt: f32) {
             // al final de una vuelta de Idle (Steam: los 6 primeros anillos medidos caen a +-1 frame
             // del final de vuelta de Idle + 0.4167 + bulletDelay).
             let loops_now = (state.enemy.anim_time / IDLE_LEN) as i32;
-            let loops_prev = ((state.enemy.anim_time - dt).max(0.0) / IDLE_LEN) as i32;
+            let loops_prev = ((state.enemy.anim_time - anim_dt).max(0.0) / IDLE_LEN) as i32;
             if state.enemy.anim_id != 0 || loops_now == loops_prev {
                 state.veggies.carrot_beam_timer = 0.0;
                 return;
@@ -244,15 +251,15 @@ pub fn update(state: &mut GameState, dt: f32) {
             state.enemy.beam_vy = (dy / dist) * p.bullet_speed;
             state.veggies.carrot_beam_state = 4;
             state.veggies.carrot_beam_timer = 0.0;
-            fire_ring(state, half_delay, p.bullet_count * RINGS_PER_GROUP);
+            fire_ring(state, dt, half_delay, p.bullet_count * RINGS_PER_GROUP);
         }
         _ => {
-            fire_ring(state, half_delay, p.bullet_count * RINGS_PER_GROUP);
+            fire_ring(state, dt, half_delay, p.bullet_count * RINGS_PER_GROUP);
         }
     }
 }
 
-fn fire_ring(state: &mut GameState, half_delay: f32, total: i32) {
+fn fire_ring(state: &mut GameState, dt: f32, half_delay: f32, total: i32) {
     if state.enemy_shot_count >= total {
         // 0.1s tras el ultimo anillo: Trigger("AttackEnd") y rings_cr vuelve al inicio del while
         // sin esperar el clip (Steam: ultimo beam -> mindmeld_start = 6-7 frames en los 7 ciclos).
@@ -269,8 +276,8 @@ fn fire_ring(state: &mut GameState, half_delay: f32, total: i32) {
     if state.enemy_shot_count % RINGS_PER_GROUP == 0 && state.enemy_shot_count < total {
         // 0.10s tras el 5.o anillo + bulletDelay * 0.5 hasta el ringEffect del grupo siguiente
         state.veggies.carrot_beam_state = 2;
-        state.veggies.carrot_beam_timer = RING_GAP + half_delay;
+        state.veggies.carrot_beam_timer = ring_gap(state.enemy_shot_count, dt) + half_delay;
     } else {
-        state.veggies.carrot_beam_timer = RING_GAP;
+        state.veggies.carrot_beam_timer = ring_gap(state.enemy_shot_count, dt);
     }
 }

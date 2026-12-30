@@ -114,9 +114,10 @@ def reach(follow):
     return high + 368, low - 368
 
 
-def place(x, y, behind=None, scale=1.0):
-    """Where the pivot can be: (least x, most x), (least y, most y), and which wave hides what is lower."""
-    return tuple(map(float, x)), tuple(map(float, y)), behind, scale
+def place(x, y, behind=None, scale=1.0, flipped=False):
+    """Where the pivot can be: (least x, most x), (least y, most y), which wave hides what is lower, and if it is drawn
+    upside down."""
+    return tuple(map(float, x)), tuple(map(float, y)), behind, scale, flipped
 
 
 # shared/render_mermaid_cast.h, render_mermaid_things.h and render_mermaid_fx.h. The reach of each actor was measured in
@@ -167,7 +168,8 @@ PLACES["FarIslands"] = PLACES["Islands"] = [place(ANY, (-460, -460), "BackD")]
 PLACES["MidIslands"] = [place(ANY, (-214, -198), "BackD")]
 PLACES["ForeRocks"] = [place(ANY, (-440, -440))]
 PLACES["CloseShips"] = [place(ANY, (-468, -442))]
-PLACES["CaveWall"] = [place(ANY, (100, 100), None, scale) for scale in (1.2, 1.25)]
+# FAR_WALLS and NEAR_WALLS: drawing, height and if it is upside down.
+WALLS = [(0, 1, False), (1, 1, False), (2, 1.25, False), (0, 1, True), (1, 1.2, True), (0, 1.2, True), (2, 1.32, True)]
 
 
 class MermaidAtlas(BeeAtlas):
@@ -202,15 +204,24 @@ class MermaidAtlas(BeeAtlas):
             best = max(best, low - MARGIN + min(y * (FOLLOW[name] - follow) for y in CAMERA))
         return best
 
-    def places(self, name, n):
-        if self is not self.scenery or name != "Coral":
-            return PLACES.get(name)
+    @lru_cache(None)
+    def coral(self, n):
+        """The pieces of the coral with drawing `n`: [(y, height, turn)]."""
         text = (ROOT / "shared/mermaid_bg_atlas.h").read_text(encoding="utf8").split("coral[] = {")[1].split("};")[0]
-        found = []
-        for frame, _, y, _, sy, _, _ in re.findall(r"\{ *(\d+), (-?\d+), (-?\d+), (\S+)f, (\S+)f, (-?\d), (\d+) *\}", text):
-            if int(frame) == n:
-                found.append(place(ANY, (float(y),) * 2, None, abs(float(sy))))
-        return found
+        rows = [[float(v.rstrip("f")) for v in row.split(",")] for row in re.findall(r"\{([^{}]+)\}", text)]
+        return [(y, sy, angle) for frame, _, y, _, sy, angle, _, _ in rows if int(frame) == n]
+
+    def turned(self, name, n):
+        return self is self.scenery and name == "Coral" and any(angle for _, _, angle in self.coral(n))
+
+    def places(self, name, n):
+        if self is not self.scenery or name not in ("Coral", "CaveWall"):
+            return PLACES.get(name)
+        if name == "CaveWall":
+            return [place(ANY, (100, 100), None, k, flipped) for wall, k, flipped in WALLS if wall == n]
+        if self.turned(name, n):
+            return None
+        return [place(ANY, (y, y), None, abs(sy), sy < 0) for y, sy, _ in self.coral(n)]
 
     def window(self, name, n):
         """(left, top, right, bottom) of the part of frame `n` that is ever seen, in its own pixels."""
@@ -228,8 +239,11 @@ class MermaidAtlas(BeeAtlas):
         if not places:
             return 0, 0, w, h
         seen = []
-        for (x0, x1), (y0, y1), behind, k in places:
+        for (x0, x1), (y0, y1), behind, k, flipped in places:
             floor = self.scenery.line(behind, follow) if behind else bottom_seen
+            if flipped:  # Its first row is the lowest.
+                seen.append((LEFT - x1 - ox * k, floor - y1 - oy * k, RIGHT - x0 - ox * k, top_seen - y0 - oy * k, k))
+                continue
             seen.append((LEFT - x1 - ox * k, y0 - oy * k - top_seen, RIGHT - x0 - ox * k, y1 - oy * k - floor, k))
         left, top = (max(0, int(min(s[i] / s[4] for s in seen)) // UNIT * UNIT) for i in (0, 1))
         right, bottom = (min(size, max(0, -int(-max(s[i] / s[4] for s in seen)) + 1)) for i, size in ((2, w), (3, h)))
@@ -259,7 +273,10 @@ class MermaidAtlas(BeeAtlas):
         hidden = np.ones(pixels.shape[:2], bool)
         hidden[window[1]:window[3], window[0]:window[2]] = False
         pixels[..., 3][hidden] = 0
-        return Image.fromarray(pixels)
+        picture = Image.fromarray(pixels)
+        if self.turned(name, n):
+            picture.info["whole"] = True
+        return picture
 
     def wave(self, name, n, wide, bottom):
         picture = self.drawn(name, n)[0]

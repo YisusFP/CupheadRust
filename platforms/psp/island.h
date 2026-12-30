@@ -16,7 +16,7 @@ void isle_house(HouseState*,const InputState*,bool,float);
 void isle_tutorial(TutorialState*,const InputState*,bool,float);
 }
 constexpr float step=1.f/60.f;
-// Island::pending: 1 + jefe del contrato (0 a 16), o el aviso del mausoleo.
+// Island::pending: 1 + jefe del contrato (0 a 16), o esto + la isla del mausoleo que se acaba de ganar.
 constexpr uint8_t MAUSOLEUM_NOTE=20;
 enum Scene { Title, Book, House, Tutorial, World, Shop, Playing, Voyage }; // Voyage: la primera llegada a las islas 2 y 3
 struct Island {
@@ -50,7 +50,6 @@ void map_draw();
 bool map_can_pause();
 void iris_close();
 bool kettle_intro_done(const SlotProgress&);
-bool result_active();
 void campaign_draw_scene();
 void apply_menu_volume();
 void port_title_begin(TitleMenuAssets&,bool initial);

@@ -3,10 +3,10 @@ OBJDIR := obj
 PC = ../../shared
 ISLE = lang forest_enemy_fx tree_enemy_fx tree_enemy_fx_parts atlas_text render_end render_end_blimp render_tree title_menu bitmap_font menu_profile challenge_mode intro_cutscene isle_cutscene worldmap worldmap2 worldmap_entry worldmap_card house_tutorial shop_scene equip_menu equip_menu_render render_mausoleum render_shmup_tutorial render_dice_gate
 ISLE_OBJS = $(addprefix $(OBJDIR)/isle_,$(addsuffix .o,$(ISLE)))
-DRAW = forest forest_enemies tree_enemies player ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg clown baroness djimmi grim bee wally pirate mouse mermaid robot sally train circus circus_actors circus_fx funhouse funhouse_draw funhouse_pieces mountain mountain_actors mountain_fx mountain_fx_actors harbour harbour_actors harbour_fx
+DRAW = forest forest_enemies tree_enemies player player_body supers ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg clown baroness djimmi grim bee wally pirate mouse mermaid robot sally train circus circus_actors circus_fx funhouse funhouse_draw funhouse_pieces mountain mountain_actors mountain_fx mountain_fx_actors harbour harbour_actors harbour_fx
 SHARED = $(addprefix $(OBJDIR)/shared_,$(addsuffix .o,$(DRAW)))
 FRONT = $(addprefix $(OBJDIR)/,campaign.o port_credits.o island_map.o island_results.o pause.o controls.o)
-OBJS = $(addprefix $(OBJDIR)/,diagnostic.o loading.o) $(FRONT) $(ISLE_OBJS) $(addprefix $(OBJDIR)/,main.o gu_backend.o gu_assets.o gu_world.o tree_windows.o fight_audio.o weapon_audio.o audio.o sound_bank.o input.o \
+OBJS = $(addprefix $(OBJDIR)/,diagnostic.o loading.o) $(FRONT) $(ISLE_OBJS) $(addprefix $(OBJDIR)/,main.o gu_backend.o gu_assets.o gu_world.o tree_windows.o fight_audio.o weapon_audio.o super_audio.o audio.o sound_bank.o input.o \
        psp_core_bridge.o island_ffi.o) $(SHARED) $(OBJDIR)/libcuphead_core_psp.a
 
 
@@ -102,11 +102,6 @@ $(SHARED) $(addprefix $(OBJDIR)/,gu_world.o gu_assets.o tree_windows.o): CXXFLAG
 # newlib usa long para int32_t. Ajuste local para la deduccion de std::max.
 $(OBJDIR)/shared_player.o: $(PC)/render_player.cpp
 	sed 's|#include "render_anim.h"|#include "$(PC)/render_anim.h"|;s/std::max(0, state.hp - 4)/std::max<int>(0, state.hp - 4)/' $< | $(CXX) $(CXXFLAGS) -x c++ -c - -o $@
-
-# El enum privado de PC ubica el arroyo en 19, pero el atlas actual coloca las mascaras
-# en 19..22 y el arroyo en 23. Vincular el dibujo PSP a los nombres generados.
-$(OBJDIR)/shared_slime.o: $(PC)/render_slime.cpp
-	sed 's|#include "render_anim.h"|#include "$(PC)/render_anim.h"|;s/^    SG_STREAM,/    SG_STREAM = BG_STREAM,/;s/^    SG_LIGHT_A,.*/    SG_LIGHT_A = LIGHT_RAY_MASK_A,/' $< | $(CXX) $(CXXFLAGS) -x c++ -c - -o $@
 
 # Compilar escenas y dibujadores con -Os ahorra cientos de KB de .text en PSP-1000 sin tocar gu_backend/gu_assets/audio (-O2).
 $(SHARED) $(ISLE_OBJS) $(FRONT) $(OBJDIR)/gu_world.o: CXXFLAGS += -Os

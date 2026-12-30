@@ -30,7 +30,7 @@ inline uint32_t dice(uint32_t a, uint32_t b)
 inline float boat_blink(float clock)
 {
     constexpr float LEN = 7.f / 24.f;
-    float at = 21 * .25f;
+    float at = 21 * .25f - .7f; // la escena de Steam arranca 0.7 s antes que nuestras tarjetas: 1er parpadeo en el cuadro 102
     for (uint32_t n = 1; clock >= at; ++n)
     {
         if (clock < at + LEN) return clock - at;
@@ -57,10 +57,10 @@ struct Cast
         draw(clip, x, y, clock + phase, false, angle);
     }
 
-    // La mandibula y la campanilla destellan en naranja (`HitFlash.damageColor` de `Bottom` y `Ully`).
+    // La mandibula y la campanilla destellan en naranja (`HitFlash.damageColor` de `Bottom` y `Ully`) y con otro material.
     void warm(int clip, float x, float y, float t, bool flash) const
     {
-        isle2::Art a = art;
+        isle2::Art a = art.washed(isle2::Art::WASH_OVERLAY);
         a.tint = {255, 127, 0, 160};
         a.at(clip, x, y, pirate_art::clip_scale[clip], std::max(0.f, t), flash);
     }
@@ -117,8 +117,12 @@ struct Cast
         using namespace pirate_art;
         const float x = 330.f, y = boat_y(), t = secs(float(v.boat_t));
         const bool hurt = lit && raised();
+        // La campanilla no se oculta nunca desde que aparece, 1 s despues de `OnTransformContinue`: lo que `beam_start` y
+        // `beam_start_shoot` apagan es su `BoxCollider2D`. Va detras del barco (orden 90) y asoma por la boca.
+        const bool tongue = v.fly_t >= 60;
         if (v.ko)
         {
+            if (tongue) uvula(hurt);
             draw(v.fly_t ? WhaleDeath : EasyDeath, x, y, clock, hurt);
             return;
         }
@@ -138,6 +142,7 @@ struct Cast
         }
         if (secs(float(v.fly_t)) < 64.f / 24.f)
         {
+            if (tongue) uvula(hurt);
             draw(Transform, x, y, secs(float(v.fly_t - 1)), hurt);
             return;
         }
@@ -150,8 +155,7 @@ struct Cast
             draw(Whale, x, y, clock, hurt);
             return;
         }
-        const bool tongue = (v.boat_stage == B_CHARGE && v.boat_t < 5) || (v.boat_stage == B_BEAM && v.boat_t >= 8);
-        if (tongue) uvula(hurt);
+        if (v.boat_stage != B_CHARGE || v.boat_t < 5) uvula(hurt); // con la boca cerrada no se ve
         if (v.boat_stage == B_CHARGE)
             draw(t < .25f ? BeamCharge : BeamDelay, x, y, t < .25f ? t : t - .25f, hurt);
         else if (v.boat_stage == B_BEAM)
@@ -211,7 +215,7 @@ struct Cast
 
     void fin() const
     {
-        if (v.shark_stage == SH_FIN) loop(pirate_art::Fin, v.shark_fin_x, -143.f);
+        if (v.shark_stage == SH_FIN) draw(pirate_art::Fin, v.shark_fin_x, -143.f, clock, v.shark_lit);
     }
 
     void shark() const
@@ -222,11 +226,11 @@ struct Cast
         {
             // curva de `shark_attack`: de -951 a -420 en 0.625 s
             const float x = v.shark_root - 951.f + 531.f * std::min(1.f, t / .625f);
-            if (t < 16.f / 24.f) draw(Bite, x, -60.f, t);
-            else draw(BiteEnd, x, -60.f, t - 16.f / 24.f);
+            if (t < 16.f / 24.f) draw(Bite, x, -60.f, t, v.shark_lit);
+            else draw(BiteEnd, x, -60.f, t - 16.f / 24.f, v.shark_lit);
         }
         else if (v.shark_stage == SH_EXIT)
-            draw(v.shark_hurry ? LeaveHurt : Leave, v.shark_root - 420.f, -60.f, t);
+            draw(v.shark_hurry ? LeaveHurt : Leave, v.shark_root - 420.f, -60.f, t, v.shark_lit);
     }
 
     void shark_splash() const
@@ -241,17 +245,20 @@ struct Cast
         using namespace pirate_art;
         if (v.squid_stage == SQ_NONE) return;
         const float x = v.squid_x, y = v.squid_y, t = secs(float(v.squid_t));
+        const bool flash = v.squid_lit;
+        const isle2::Art b = art.washed(.4f); // `mat_boss_screen_40`
+        const auto body = [&](int clip, float at) { b.at(clip, x, y, clip_scale[clip], std::max(0.f, at), flash); };
         switch (v.squid_stage)
         {
-        case SQ_ENTER: draw(SquidEnter, x, y, t); break;
+        case SQ_ENTER: body(SquidEnter, t); break;
         case SQ_ATTACK:
             // `OnEnterAnimationComplete` salta 5 cuadros antes de que acabe `squid_enter`
-            if (t < 5.f / 60.f) draw(SquidEnter, x, y, 40.f / 60.f + t);
-            else if (t < 12.5f / 60.f) draw(SquidStart, x, y, t - 5.f / 60.f);
-            else draw(SquidAttack, x, y, t - 12.5f / 60.f);
+            if (t < 5.f / 60.f) body(SquidEnter, 40.f / 60.f + t);
+            else if (t < 12.5f / 60.f) body(SquidStart, t - 5.f / 60.f);
+            else body(SquidAttack, t - 12.5f / 60.f);
             break;
-        case SQ_EXIT: draw(SquidExit, x, y, t); break;
-        default: draw(SquidDie, x, y, t);
+        case SQ_EXIT: body(SquidExit, t); break;
+        default: body(SquidDie, t);
         }
         if (v.squid_stage == SQ_ENTER && t < 13.f / 24.f)
             draw(int(v.squid_x) & 1 ? SquidSplashA : SquidSplashB, x, -260.f, t);
@@ -303,12 +310,13 @@ struct Cast
     }
 
     // Efectos sueltos del nucleo: `bursts` dibuja solo los proyectiles que mueren y, si no, lo de la capa Effects.
-    void effects(bool bursts) const
+    // `dust`: el polvo y las astillas del barril (orden 5 y 10) van por delante del resto.
+    void effects(bool bursts, bool dust = false) const
     {
         using namespace pirate_art;
         for (const PirateFxView &f : v.fx)
         {
-            if (!f.kind || f.t < 0 || bursting(f.kind) != bursts) continue;
+            if (!f.kind || f.t < 0 || bursting(f.kind) != bursts || (f.kind == PIRATE_FX_BARREL_DUST) != dust) continue;
             const float t = secs(float(f.t));
             const uint32_t n = f.variant;
             const auto one = [&](int clip) { draw(clip, f.x, f.y, t); };

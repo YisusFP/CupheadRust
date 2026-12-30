@@ -286,9 +286,7 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
         state.enemy_bullets[i] = eb;
     }
 
-    if state.enemy.hit_flash > 0.0 {
-        state.enemy.hit_flash -= dt;
-    }
+    crate::levels::hit_flash::fade(&mut state.enemy, dt);
 }
 
 // VeggiesLevelOnionTearProjectile.Die(): transform.SetScale(MathUtils.RandomBool() ? 1 : -1).

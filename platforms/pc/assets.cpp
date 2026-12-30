@@ -10,6 +10,7 @@
 #include "clown_atlas.h"
 #include "clown_bg_atlas.h"
 #include "slime_rays.h"
+#include "render_player_body.h"
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
@@ -250,7 +251,7 @@ static void load_atlas_pages(SDL_Renderer *r, Sprite *pages, int count, const At
         unsigned char *pixels = stbi_load(path, &width, &height, nullptr, 4);
         if (!pixels)
             std::fprintf(stderr, "No se pudo cargar %s: %s\n", path, stbi_failure_reason());
-        else if (mugman)
+        else if (mugman && !player_body_exists()) // con player_body, de aqui solo salen los efectos
             swap_mugman_palette(pixels, width, height);
         pages[i] = upload_atlas_page(r, pixels, width, height, atlas, i);
     }
@@ -403,7 +404,8 @@ Assets load_devil_assets(SDL_Renderer *r, bool mugman_palette)
 {
     Assets assets = {};
     load_atlas_pages(r, assets.cuphead, CUPHEAD_ATLAS_PAGES, CUPHEAD_ATLAS, mugman_palette);
-    assets.cuphead[CUPHEAD_ATLAS_PAGES] = load_player_scared(r, mugman_palette);
+    if (!player_body_exists())
+        assets.cuphead[CUPHEAD_ATLAS_PAGES] = load_player_scared(r, mugman_palette);
     assets.hud = load_sprite(r, "assets/hud_atlas.png");
     load_atlas_pages(r, assets.explo, EXPLO_ATLAS_PAGES, EXPLO_ATLAS);
     load_atlas_pages(r, assets.ui, UI_ATLAS_PAGES, UI_ATLAS);
@@ -607,6 +609,31 @@ void step_level_phase_assets(SDL_Renderer *r, Assets &assets, const GameState &s
         sally_assets_step(r, assets, state);
         return;
     }
+    if (state.level_id == LEVEL_PIRATE)
+    {
+        pirate_assets_step(r, assets, state);
+        return;
+    }
+    if (state.level_id == LEVEL_MOUSE)
+    {
+        mouse_assets_step(r, assets, state);
+        return;
+    }
+    if (state.level_id == LEVEL_MERMAID)
+    {
+        mermaid_assets_step(r, assets, state);
+        return;
+    }
+    if (state.level_id == LEVEL_ROBOT)
+    {
+        robot_assets_step(r, assets, state);
+        return;
+    }
+    if (state.level_id == LEVEL_CIRCUS)
+    {
+        circus_assets_step(r, assets, state);
+        return;
+    }
     if (state.level_id == LEVEL_MOUNTAIN)
     {
         mountain_assets_step(r, assets, state);
@@ -740,7 +767,7 @@ void reload_retry_assets(SDL_Renderer *r, Assets &assets)
         return;
     if (g_loaded_level == LEVEL_KING_DICE) // el palacio: palace_assets_load pone las del nivel
         return;
-    if (g_loaded_level == LEVEL_SLIME)
+    if (g_loaded_level == LEVEL_SLIME || level_is_mausoleum(g_loaded_level))
         return;
     free_atlas_staggered(assets.onion, ONION_ATLAS_PAGES, ONION_ATLAS_PAGES);
     free_atlas_staggered(assets.carrot, CARROT_ATLAS_PAGES, CARROT_ATLAS_PAGES);
@@ -829,6 +856,11 @@ Assets load_isle2_assets(SDL_Renderer *r, uint8_t level, bool mugman)
     case LEVEL_HARBOUR:
         load_atlas_pages(r, a.rg_ui, RG_UI_ATLAS_PAGES, RG_UI_ATLAS);
         harbour_assets_initial(r, a);
+        break;
+    case LEVEL_MAUSOLEUM:
+    case LEVEL_MAUSOLEUM_2:
+    case LEVEL_MAUSOLEUM_3:
+        mausoleum_assets_initial(r, mausoleum_isle(level));
         break;
     default: break;
     }
@@ -942,6 +974,7 @@ void free_level_assets(Assets &assets)
     mountain_assets_reset(assets);
     funhouse_assets_reset(assets);
     harbour_assets_reset(assets);
+    mausoleum_assets_reset();
     if (g_loaded_level == LEVEL_KING_DICE)
         palace_assets_free(assets);
     jpeg_loop_close(assets.isle2_loop);

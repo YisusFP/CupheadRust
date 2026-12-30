@@ -2,7 +2,9 @@ use crate::types::*;
 use crate::weapons;
 
 mod anim;
-pub use self::anim::ShootGesture;
+pub(crate) use self::anim::start_hit;
+pub(crate) mod animator;
+pub use self::animator::PlayerAnimator;
 mod dash;
 mod ex;
 pub use self::ex::{reset_super_and_ex, step_super_beam_intro};
@@ -10,6 +12,7 @@ mod hit;
 mod super_arts;
 pub use self::super_arts::{SuperArts, fixed as step_supers, late as end_supers, start_super, super_invincible};
 mod super_ghost;
+mod super_view;
 pub use self::super_ghost::try_parry_heart;
 #[cfg(test)]
 pub(crate) use self::super_ghost::{GHOST_DIE, SPIN_ASSIST};
@@ -105,11 +108,7 @@ fn has_buffered(state: &GameState, kind: u8) -> bool {
 /// que un aterrizaje o el fin de un dash con abajo mantenido ya dejan la caja agachada en la fila siguiente
 /// (Steam 155411 f721 -> 722, 155128 f942 -> 943).
 fn refresh_ducking(state: &mut GameState, input: &InputState) {
-    let duck = input.move_y < 0 && !input.lock_held && state.grounded;
-    if duck && !state.ducking {
-        state.duck_trans_timer = 4.0 / 24.0; // anim_player_duck_transition_in.anim
-    }
-    state.ducking = duck;
+    state.ducking = input.move_y < 0 && !input.lock_held && state.grounded;
 }
 
 /// OnGrounded() para los niveles que hacen sus propios raycasts (plataformas): sin snap, como HandleRaycasts.
@@ -176,6 +175,7 @@ pub fn force_parry(state: &mut GameState) {
     state.parry_ready = false;
     state.parry_timer = PARRY_DURATION;
     state.parry_fx = 1;
+    anim::start_parry(state);
 }
 
 /// LeaveGround: con P. Sugar y sin dash, ForceParry.

@@ -107,6 +107,7 @@ pub struct BlimpView {
     pub psfx: u32,
     /// Bucles del avion: 1 = player_plane_weapon_fire_loop_cuphead (al apagarse suena el _end).
     pub ploops: u32,
+    pub cam_y: f32,
 }
 
 /// Rellena la vista del nivel. Devuelve 0 si el GameState no es de este nivel.
@@ -128,6 +129,11 @@ pub extern "C" fn blimp_view(state: *const GameState, out: *mut BlimpView) -> i3
     v.lady_y = g.lady.y;
     v.lady_anim = g.lady.anim.state;
     v.lady_anim_t = g.lady.anim.clip_time(&super::anim_lady_gen::TABLE);
+    let (shown, t, left) = g.lady.fade[0];
+    if left > 0.0 {
+        (v.lady_anim, v.lady_anim_t) = (shown, t);
+    }
+    v.cam_y = g.cam_y;
     v.l1 = g.lady.l1.state;
     v.l1_t = g.lady.l1.clip_time(&super::anim_lady_gen::TABLE_L1);
     v.l2 = g.lady.l2.state;
@@ -195,6 +201,7 @@ pub extern "C" fn blimp_view(state: *const GameState, out: *mut BlimpView) -> i3
         // flag: 1 activo (tambien mientras explota: variant == 4 y anim 3 = Enemy_Explode), 2 parry, 4 volteado.
         d.flag |= (s.parry as u8) << 1;
         d.flag |= (s.flip as u8) << 2;
+        d.flag |= ((s.flash > 0.0832) as u8) << 3; // HitFlash
     }
     for (d, s) in v.shots.iter_mut().zip(g.shots.iter()) {
         *d = BlimpObj {
@@ -228,7 +235,7 @@ pub extern "C" fn blimp_view(state: *const GameState, out: *mut BlimpView) -> i3
             age: a.t,
             kind: a.homing as u8,
             variant: 0,
-            flag: a.active as u8,
+            flag: a.active as u8 | (a.flash.on() as u8) << 1, // 2: HitFlash
             anim: 0,
         };
     }

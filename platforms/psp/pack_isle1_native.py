@@ -21,6 +21,7 @@ import sys
 import numpy as np
 from PIL import Image
 import pack_slime_fx
+from pack_clown import palette_of
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -39,16 +40,38 @@ def align3(v: int) -> int:
     return ((v + 2) // 3) * 3
 
 
-def swizzle(indexed: Image.Image) -> bytes:
-    w, h = indexed.size
+def swizzle(indexed: np.ndarray) -> bytes:
+    h, w = indexed.shape
     return np.asarray(indexed).reshape(h // 8, 8, w // 16, 16).transpose(0, 2, 1, 3).tobytes()
 
 
+BANDING = 4.0  # Error de color (de 255) que ya se ve como un escalon
+
+
+def actor_palette(pixels: np.ndarray):
+    """El octree de Pillow, y k-means (pack_clown.py) solo si aplana algun degradado.
+
+    k-means ocupa un 20 % mas comprimido y en los dibujos de color plano no se nota: con todas las hojas asi, las de
+    Hilda, Ranas y Verduras dejaban de caber en la RAM. Se mira el color medio de cada bloque de 8x8, que es lo que ve el ojo."""
+    image = Image.fromarray(pixels).quantize(256, method=Image.Quantize.FASTOCTREE)
+    palette = np.frombuffer(bytes(image.getpalette("RGBA")).ljust(1024, b"\0"), np.uint8).reshape(256, 4)
+    indexed = np.asarray(image)
+    h, w = indexed.shape
+
+    def ink(c):
+        return c[..., :3].astype(np.float32) * c[..., 3:] / 255
+
+    blocks = (h // 8, 8, w // 8, 8)
+    error = np.abs((ink(palette[indexed]) - ink(pixels)).reshape(*blocks, 3).mean((1, 3))).max(2)
+    solid = (pixels[..., 3] > 200).reshape(blocks).mean((1, 3)) > 0.9
+    if solid.any() and np.percentile(error[solid], 95) > BANDING:
+        return palette_of(pixels)
+    return palette, indexed
+
+
 def encode_gu(rgba: Image.Image, target: Path, logical: int) -> None:
-    indexed = rgba.quantize(256, method=Image.Quantize.FASTOCTREE)
-    palette = bytes(indexed.getpalette("RGBA")).ljust(1024, b"\0")
-    assert len(palette) == 1024
-    raw = struct.pack("<4s4H4x", b"GU01", logical, logical, PAGE_SIZE, PAGE_SIZE) + palette + swizzle(indexed)
+    palette, indexed = actor_palette(np.asarray(rgba).copy())
+    raw = struct.pack("<4s4H4x", b"GU01", logical, logical, PAGE_SIZE, PAGE_SIZE) + palette.tobytes() + swizzle(indexed)
     if target.is_file() and target.read_bytes() == raw:
         target.touch()
         return
@@ -150,7 +173,7 @@ def build_group(name: str, out: Path) -> int:
     frames, anims, raw_groups = parse_atlas(name)
     skip_lo, skip_hi = SKIP_RANGES.get(name, (-1, -1))
     text = (ROOT / "shared" / f"{name}_atlas.h").read_text(encoding="utf-8")
-    fx_from = pack_slime_fx.read(text)[0] if name == "slime" else len(frames)  # De ahi en adelante, pack_slime_fx.py
+    fx = pack_slime_fx.span(text) if name == "slime" else range(0)  # Esas filas son de pack_slime_fx.py
     anim_groups = custom_anim_groups(name, len(anims), raw_groups)
     multi_group = len(set(anim_groups)) > 1
 
@@ -158,7 +181,7 @@ def build_group(name: str, out: Path) -> int:
     grouped_keys: dict[int, list[tuple[int, int, int, int, int]]] = {}
     seen: set[tuple[int, int, int, int, int]] = set()
     def visit(idx: int, grp: int) -> None:
-        if skip_lo <= idx < skip_hi or idx >= fx_from:
+        if skip_lo <= idx < skip_hi or idx in fx:
             return
         p, x, y, w, h, _, _ = frames[idx]
         if w <= 0 or h <= 0:
@@ -286,10 +309,10 @@ def build_group(name: str, out: Path) -> int:
             arr = np.pad(arr, ((pt, pb), (pl, pr), (0, 0)), mode="edge")
         pages[si].paste(Image.fromarray(arr), (u - pl, v - pt))
 
-    fx_first, fx_fall = len(pages), 0
-    if fx_from < len(frames):
+    fx_first, fx_fall, fx_dust = len(pages), 0, 0
+    if fx:
         assert not pages14
-        fx_pages, fx_placed, fx_fall = pack_slime_fx.pack(text, frames, get_src, len(pages))
+        fx_pages, fx_placed, fx_fall, fx_dust = pack_slime_fx.pack(text, frames, get_src, len(pages))
         pages += fx_pages
         pages38 = pages
         placed.update(fx_placed)
@@ -351,11 +374,12 @@ def build_group(name: str, out: Path) -> int:
             f"constexpr unsigned BLIMP_MUG_NAT_BYTES = {len(mug_blob)}u;\n"
         )
 
-    if fx_from < len(frames):
+    if fx:
         extra_hdr = (
             "// Efectos de la lapida (pack_slime_fx.py): primero las hojas de la caida, en el orden en que se ven.\n"
             f"constexpr int {up}_NAT_FX_FIRST = {fx_first};\n"
             f"constexpr int {up}_NAT_FX_FALL = {fx_fall};\n"
+            f"constexpr int {up}_NAT_FX_DUST = {fx_first + fx_dust}; // De ahi al final, el polvo de cada aterrizaje\n"
         )
 
     hdr = (

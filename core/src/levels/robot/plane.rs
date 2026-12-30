@@ -30,6 +30,9 @@ impl PlaneBoss for RobotBoss {
     fn hits_all() -> bool {
         true
     }
+    fn starts_with_wallop() -> bool {
+        true
+    }
     fn target_center(state: &GameState, id: u8) -> Option<(f32, f32)> {
         game_ref(state).target_box(id).map(|b| (b.0, b.1))
     }

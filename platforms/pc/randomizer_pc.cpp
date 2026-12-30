@@ -14,6 +14,7 @@
 #endif
 
 #include "app.h"
+#include "gold_player.h"
 #include "ffi_randomizer.h"
 #include "randomizer_pc.h"
 
@@ -381,6 +382,7 @@ void randomizer_gear(App &app)
         game_set_weapon(&app.state, l.shot_a, l.shot_b);
     game_set_charm(&app.state, l.charm);
     game_set_super(&app.state, l.super_art);
+    supers_enter_level(app.renderer, app.state, !is_plane(app.mode), render_player_is_mugman());
     game_set_plane_bomb(&app.state, l.plane_bomb);
     g_equipped_charm = l.charm;
     app.prev_state = app.state;

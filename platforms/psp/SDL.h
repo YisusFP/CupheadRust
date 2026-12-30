@@ -56,6 +56,10 @@ bool gu_mugman();
 void gu_dunes(float shade);
 void gu_group_hold(bool on); // occlusion.h
 void gu_lamp_sprite(SDL_Texture*,const SDL_Rect& src,const SDL_FRect& dst,const Uint8* lamp,float shade);
+// Un sprite girado (como SDL_RenderCopyExF) con un color por vertice de una rejilla: `knots` son las alturas de sus filas y
+// `span`, las celdas de cada una que se pintan.
+void gu_shaded_grid(SDL_Renderer*,SDL_Texture*,const SDL_Rect& src,const SDL_FRect& dst,float angle,const SDL_FPoint& pivot,
+                    int cols,int rows,const float* knots,const Uint8 (*span)[2],const Uint32* color);
 // `n` cuadrilateros (cuatro puntos de pantalla cada uno) con la imagen que da el mapa {u=ax+by+c, v=dx+ey+f}.
 void gu_mapped_quads(SDL_Texture*,const SDL_FPoint*,int n,const float* map,bool solid);
 // Triangulos sueltos con o sin textura, o un cuadrilatero liso con indices.

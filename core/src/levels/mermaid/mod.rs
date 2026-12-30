@@ -18,7 +18,7 @@
 //! - Simple y Expert no tienen traza: usan los mismos clips y sus valores del C#;
 //! - el collider poligonal del pez que salta es una caja;
 //! - los segmentos de anguila, brazos y burbujitas son solo dibujo y no se simulan.
-use super::boss::HIT_FLASH_TIME;
+use super::boss::flash_again;
 use super::common::*;
 use super::minion::Minion;
 use super::pool::Pool;
@@ -51,8 +51,9 @@ pub use shots::Kind;
 use util::expired;
 pub use view::MermaidView;
 
-/// `spawns.playerOneSingle` de la escena.
-pub const PLANE_START: (f32, f32) = (-520.0, 0.0);
+/// Donde esta el avion en el cuadro 0 de las cuatro trazas. `spawns.playerOneSingle` de la escena dice (-520, 0) y no se
+/// usa, igual que en Dr. Kahl.
+pub const PLANE_START: (f32, f32) = (-550.0, 74.3);
 /// El avion se limita solo con sus `PlaneBounds`; esto es para la tabla de enganches.
 pub const X_BOUNDS: (f32, f32) = (-570.0, 610.0);
 const N_SHOTS: usize = 48;
@@ -243,9 +244,14 @@ fn sync_enemy(state: &mut GameState, g: &MermaidState) {
     state.enemy.phase = g.stage;
 }
 
-/// Tarjetas READY?/WALLOP!: solo entra el avion; la sirena sale del agua ya con el combate.
+/// En `READY?` solo entra el avion. Con `WALLOP!` (`INTRO_STATE_SPAWN`) la pelea ya corre y la sirena sale del agua: es
+/// `Level.Started`, el cuadro 0 de las trazas.
 pub fn update_intro(state: &mut GameState, dt: f32) {
-    plane::step_intro(state, dt);
+    if state.intro_state == INTRO_STATE_SPAWN {
+        update(state, dt);
+    } else {
+        plane::step_intro(state, dt);
+    }
 }
 
 pub fn update(state: &mut GameState, dt: f32) {
@@ -254,7 +260,8 @@ pub fn update(state: &mut GameState, dt: f32) {
     }
     let mut g = *game(state);
     if g.life.dead {
-        g.clear_hazards();
+        let (cx, cy, ..) = g.rig.plane.hurtbox();
+        g.linger((cx, cy), dt);
         let (x, y) = g.blast_center();
         g.life.tick(state, dt, x, y);
     } else {

@@ -3,6 +3,7 @@ use super::arms::OFF;
 use super::foes::{BOMB_R, SHOTBOT_HALF};
 use super::inventor::{BLOCK_HALF, GEM_R};
 use super::*;
+use crate::levels::boss::flash_again;
 
 pub const HEAD: u8 = 0;
 pub const CHEST: u8 = 1;
@@ -118,6 +119,13 @@ impl RobotState {
         }
     }
 
+    /// `BossLife::hit` sin cortar el destello en marcha.
+    fn hurt_boss(&mut self, state: &mut GameState, dmg: f32) {
+        let flash = flash_again(state.enemy.hit_flash);
+        self.life.hit(state, dmg);
+        state.enemy.hit_flash = flash;
+    }
+
     pub(super) fn damage(&mut self, state: &mut GameState, id: u8, dmg: f32) {
         if self.life.dead || self.target_box(id).is_none() || dmg <= 0.0 {
             return;
@@ -134,7 +142,7 @@ impl RobotState {
         };
         let Some(hp) = hp else {
             // cabeza voladora e inventor: todo va a `TotalHealth`
-            self.life.hit(state, dmg);
+            self.hurt_boss(state, dmg);
             if matches!(self.stage, FALLING | HELI) {
                 self.heli.hp -= dmg;
                 if self.heli.hp <= 0.0 && !self.life.dead {
@@ -148,7 +156,7 @@ impl RobotState {
         let broke = *hp <= 0.0;
         // en Simple el corazon es el ultimo golpe: que el redondeo no deje el jefe con 0.001 de vida
         let last = broke && id == HEART && self.difficulty == DIFF_EASY;
-        self.life.hit(state, if last { self.life.hp } else { took });
+        self.hurt_boss(state, if last { self.life.hp } else { took });
         if !broke {
             return;
         }
@@ -160,7 +168,7 @@ impl RobotState {
             HATCH => self.hatch_broke(),
             CHEST => self.giant.chest_dead_at = self.frame,
             _ if !self.life.dead => self.fall(&mut state.rng),
-            _ => self.clear_hazards(),
+            _ => self.giant.head.laser_off(),
         }
     }
 
@@ -170,12 +178,14 @@ impl RobotState {
         }
         if id < BOT0 {
             let b = &mut self.bombs[(id - BOMB0) as usize];
+            b.flash = flash_again(b.flash);
             b.hp -= dmg;
             if b.hp <= 0.0 {
                 b.explode();
             }
         } else {
             let b = &mut self.bots[(id - BOT0) as usize];
+            b.flash = flash_again(b.flash);
             b.hp -= dmg;
             if b.hp <= 0.0 {
                 *b = Shotbot::default();

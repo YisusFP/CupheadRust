@@ -13,6 +13,8 @@ pub struct SteamAttack {
     /// Manos: proyectil de cada apertura en orden (b'B' boomerang, b'S' semillas; 0 = no se vio).
     pub pods: [u8; 8],
     pub n_pods: u8,
+    /// Laser: cuadros que duro en Steam (156 o 157, o 163 si la carga espero otra vuelta del clip).
+    pub len: u32,
 }
 
 #[derive(Default)]
@@ -21,6 +23,8 @@ pub struct FlowerSync {
     pub attacks: Vec<SteamAttack>,
     /// Laser que eligio el director para el ataque en curso (arriba = true).
     pub laser: Option<bool>,
+    /// El laser en curso es de los que cargaron una vuelta mas.
+    pub late: bool,
     /// Fase 2: escupitajos de Steam por episodio (1 o 2 polenes seguidos), en orden.
     pub spits: Vec<u8>,
     /// Ya se ajusto el primer episodio de polen.
@@ -42,6 +46,7 @@ pub(super) fn next_attack() -> Option<u8> {
         let f = s.frame as i64;
         let i = s.attacks.iter().position(|a| (a.frame as i64) >= f - 6 && (a.frame as i64) <= f + 260)?;
         s.pod = (s.attacks[i].kind == 2).then_some((i, 0));
+        s.late = s.attacks[i].kind < 2 && s.attacks[i].len >= 160;
         Some(s.attacks[i].kind)
     })
 }
@@ -67,6 +72,11 @@ pub(super) fn pod_type() -> Option<u8> {
         let a = &s.attacks[i];
         (k < a.n_pods && a.pods[k as usize] != 0).then_some(a.pods[k as usize])
     })
+}
+
+/// Laser_Attack_Pause: en 8 de 26 laseres de Steam `anticHold` acaba un cuadro despues del cambio de vuelta.
+pub(super) fn late_laser() -> bool {
+    FLOWER_SYNC.with(|c| c.borrow().as_ref().is_some_and(|s| s.late))
 }
 
 pub(super) fn set_laser(t: Option<bool>) {

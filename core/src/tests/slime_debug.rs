@@ -126,7 +126,7 @@ fn slime_debug_shapes_follow_tombstone_smash() {
     let mut s = fresh(13);
     s.slime.mode = MODE_TOMB;
     s.slime.body_exploded = true;
-    s.slime.tomb_y = s.ground_y;
+    s.slime.tomb_y = SLIME_BOSS_Y;
     // Golpe en la ventana de dano y sin receptor (Disable @0.125 .. Enable @0.5): solo rojo, en TOMB_CLIPS[2].
     s.slime.tomb_smash_timer = 0.3;
     s.slime.tomb_damage = true;

@@ -30,7 +30,7 @@ pub fn init(state: &mut GameState) {
     state.enemy = Enemy {
         alive: true,
         x: 369.0, // scene_level_slime.unity: raiz del slime pequeno
-        y: SLIME_GROUND_Y,
+        y: SLIME_BOSS_Y,
         half_w: 80.0,
         half_h: 80.0,
         hp: SLIME_HP,
@@ -39,6 +39,7 @@ pub fn init(state: &mut GameState) {
         anim_id: 0,
         anim_time: 0.0,
         shot_fired: false,
+        flash_again: false,
         burst_index: 0,
         phase: 0,
         beam_vx: 0.0,
@@ -79,8 +80,8 @@ pub fn update(state: &mut GameState, dt: f32) {
             s.fx_slam_t = 0.0;
         }
     }
-    if s.fx_dust_t > 0.0 {
-        s.fx_dust_t += dt;
+    if s.fx_dust_t > 0.0 && s.held == 0 {
+        s.fx_dust_t += dt; // hijos del Animator de la lapida
     }
     if s.land_puff_t > 0.0 {
         s.land_puff_t += dt;
@@ -88,8 +89,13 @@ pub fn update(state: &mut GameState, dt: f32) {
             s.land_puff_t = 0.0;
         }
     }
-    if state.enemy.hit_flash > 0.0 {
-        state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);
+    crate::levels::hit_flash::fade(&mut state.enemy, dt);
+
+    // La caida de la lapida es un TweenPositionY: no mira la pausa.
+    if crate::levels::hit_pause::step(&mut s.held) && s.sub != TOMB_FALL {
+        step_held(state, &mut s, dt);
+        state.slime = s;
+        return;
     }
 
     if state.level_won {
@@ -105,9 +111,40 @@ pub fn update(state: &mut GameState, dt: f32) {
     state.slime = s;
 }
 
+/// OnEffectComplete de cada polvo de aterrizaje: Slime_Small_Dust A y B, Slime_Big_Dust A y B.
+pub const DUST_LEN: [f32; 4] = [0.25, 0.375, 0.666_666_7, 0.416_666_66];
+
+/// dustPrefab.Create(transform.position): Effect sortea el clip (A o B) y el espejo (randomMirrorX).
+pub(super) fn spawn_dust(state: &mut GameState, big: bool) {
+    let variant = big as u8 * 2 + rand_bool(&mut state.vfx_rng) as u8;
+    let side = if rand_bool(&mut state.vfx_rng) { 1 } else { -1 };
+    crate::vfx::spawn_vfx(state, VFX_SLIME_DUST, variant, state.enemy.x, SLIME_BOSS_Y, 0.0, 0.0, 0.0, 0.0, side);
+}
+
+/// CupheadLevelCamera.UpdateModeRelative: Level.bounds +-658 y camara con limites +-680 (se mueve +-40).
+pub fn camera_target(state: &GameState) -> f32 {
+    (state.x / SLIME_BOUND_X).clamp(-1.0, 1.0) * 40.0
+}
+
+/// Animator apagado y `hitPauseCoefficient` en 0: solo avanzan las esperas de las corrutinas.
+fn step_held(state: &mut GameState, s: &mut SlimeState, dt: f32) {
+    if state.level_won {
+        step_bursts(state, s, dt);
+        return;
+    }
+    match s.sub {
+        SUB_SQUISH if s.anim == A_SMALL_SQUISH_LOOP || s.anim == A_BIG_SQUISH_LOOP => s.squish_held += 1,
+        SUB_PUNCH if body::punch_waits(s) => s.timer += dt,
+        SUB_MORPH if s.qmarks_on => s.qmark_timer += dt,
+        SUB_DYING if s.anim == A_BIG_DEATH_LOOP => s.death_timer += dt,
+        TOMB_MOVE => s.tomb_attack_timer += dt,
+        TOMB_SMASH if s.anim == A_TOMB_SMASH_PRE => s.timer += dt,
+        _ => {}
+    }
+}
+
 // LevelBossDeathExploder + LevelEnd.win_cr: una explosion cada 0.3s con sacudida y flash.
 pub(super) fn step_knockout(state: &mut GameState, s: &mut SlimeState, dt: f32) {
-    s.ko_timer += dt;
     s.anim_time += dt;
     s.death_timer += dt;
     if s.die_on_land {
@@ -115,12 +152,12 @@ pub(super) fn step_knockout(state: &mut GameState, s: &mut SlimeState, dt: f32) 
         s.vy = s.vy.min(0.0);
         s.vy -= s.gravity.max(6500.0) * dt;
         state.enemy.y += s.vy * dt;
-        if state.enemy.y <= state.ground_y {
-            state.enemy.y = state.ground_y;
+        if state.enemy.y <= SLIME_BOSS_Y {
+            state.enemy.y = SLIME_BOSS_Y;
             s.in_air = false;
             s.die_on_land = false;
             // airDeath_cr: dustPrefab + Shake(12.5, 0.5) + Continue -> Death_Loop (exitTime=0)
-            crate::vfx::spawn_vfx(state, VFX_GROUND_DUST, 0, state.enemy.x, state.ground_y, 0.0, 0.0, 0.0, 0.0, 1);
+            spawn_dust(state, true);
             crate::vfx::trigger_shake(state, 12.5, 0.5);
             s.anim = A_BIG_DEATH_LOOP;
             s.anim_time = 0.0;
@@ -133,6 +170,11 @@ pub(super) fn step_knockout(state: &mut GameState, s: &mut SlimeState, dt: f32) 
         s.anim_time = 0.0;
         s.sfx_flags |= SLIME_SFX_BIG_DEATH;
     }
+    step_bursts(state, s, dt);
+}
+
+fn step_bursts(state: &mut GameState, s: &mut SlimeState, dt: f32) {
+    s.ko_timer += dt;
     if s.ko_burst < 9 && s.ko_timer >= 0.30 {
         s.ko_timer -= 0.30;
         s.ko_burst += 1;
@@ -140,7 +182,7 @@ pub(super) fn step_knockout(state: &mut GameState, s: &mut SlimeState, dt: f32) 
         let oy = rand_range(&mut state.vfx_rng, -40.0, 160.0);
         crate::vfx::spawn_vfx(state, VFX_BOSS_EXPLO, 0, state.enemy.x + ox, state.enemy.y + oy, 0.0, 0.0, 0.0, 0.0, 1);
         crate::vfx::trigger_shake(state, 10.0, 0.40);
-        state.enemy.hit_flash = 0.125;
+        crate::levels::hit_flash::hit(&mut state.enemy);
         if s.ko_burst == 1 {
             state.sfx_flags |= SFX_BOSS_EXPLO;
         }
@@ -152,6 +194,9 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
         return;
     }
     state.enemy.hp -= dmg;
+    let mut held = state.slime.held;
+    crate::levels::hit_pause::hit(state, &mut held, dmg);
+    state.slime.held = held;
     if state.enemy.hp <= 0.0 {
         state.enemy.hp = 0.0;
         on_knockout(state);

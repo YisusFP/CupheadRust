@@ -1,4 +1,5 @@
 """Lee de la escena de Cala Maria los SpriteRenderer con su posicion de mundo (para `mermaid_bg.py`)."""
+import math
 import re
 from pathlib import Path
 
@@ -20,7 +21,13 @@ def _fid(body, key):
 
 
 def _vec(text):
-    return [float(x) for x in re.findall(r'[xyz]: (-?[\d.e+-]+)', text)]
+    return [float(x) for x in re.findall(r'[xyzw]: (-?[\d.eE+-]+)', text)]
+
+
+def _turn(body):
+    """Giro de un Transform en grados, de -180 a 180 y al derecho de Unity (contra el reloj)."""
+    z, w = _vec(_get(body, 'm_LocalRotation'))[2:]
+    return (math.degrees(2 * math.atan2(z, w)) + 180) % 360 - 180
 
 
 def pieces(scene):
@@ -40,8 +47,13 @@ def pieces(scene):
             continue
         x = y = 0.0
         sx, sy = _vec(_get(transforms[owner], 'm_LocalScale'))[:2]
+        flip_x, flip_y = _get(body, 'm_FlipX') == '1', _get(body, 'm_FlipY') == '1'
+        angle = _turn(transforms[owner])
+        if abs(abs(angle) - 180) < .01:  # media vuelta: los dos espejos, sin girar nada
+            angle, flip_x, flip_y = 0.0, not flip_x, not flip_y
         node, path = transforms[owner], []
         while node:
+            assert node is transforms[owner] or not round(_turn(node), 3), 'un padre girado: falta sumar su giro'
             px, py = _vec(_get(node, 'm_LocalPosition'))[:2]
             kx, ky = _vec(_get(node, 'm_LocalScale'))[:2]
             x, y = x * kx + px, y * ky + py
@@ -49,6 +61,6 @@ def pieces(scene):
             parent = _fid(node, 'm_Father')
             node = docs[parent][1] if parent in docs else None
         out.append(dict(path='/'.join(reversed(path)), sprite=names[sprite[1]], x=x, y=y, sx=sx, sy=sy,
-                        flip=_get(body, 'm_FlipX') == '1', layer=int(_get(body, 'm_SortingLayer')),
+                        flip=flip_x, flip_y=flip_y, angle=angle, layer=int(_get(body, 'm_SortingLayer')),
                         order=int(_get(body, 'm_SortingOrder'))))
     return out

@@ -188,3 +188,64 @@ fn a_knockout_during_the_ray_turns_it_off() {
         assert!(s.level_won && !g.zapping() && g.stone.left <= 0.0);
     }
 }
+
+/// Con `WALLOP!` ya corre la pelea y el avion se mueve: es el cuadro 0 de las trazas, con el avion en (-550, 74.3). Los
+/// primeros 60 cuadros son los mismos que con el nivel ya en `INTRO_STATE_FIGHT`.
+#[test]
+fn the_fight_starts_with_the_wallop_card() {
+    let up = InputState { move_y: 1, shoot_held: true, ..idle_input() };
+    let play = |stage: u8| {
+        let mut s = new_fight(DIFF_NORMAL, 3);
+        s.intro_state = stage;
+        let m = game_ref(&s).rig.plane.motor;
+        assert_eq!((m.x, m.y), (-550.0, 74.3));
+        for _ in 0..60 {
+            begin_frame(&mut s);
+            step_plane(&mut s, &up, DT);
+            if stage == INTRO_STATE_SPAWN { update_intro(&mut s, DT) } else { update(&mut s, DT) }
+            end_frame(&mut s, DT);
+        }
+        let g = game_ref(&s);
+        assert!(s.is_shooting && g.rig.plane.motor.y > 94.3);
+        (g.queen.act, g.queen.clock, g.queen.y, g.rig.plane.motor.y)
+    };
+    assert_eq!(play(INTRO_STATE_SPAWN), play(INTRO_STATE_FIGHT));
+    assert_ne!(play(INTRO_STATE_SPAWN).1, 0.0);
+}
+
+/// La tortuga dispara cada 120 o 121 cuadros (diez pares en las cuatro trazas, sin contar pausas de parry).
+#[test]
+fn turtle_shots_are_120_frames_apart_like_in_steam() {
+    let mut s = new_fight(DIFF_NORMAL, 5);
+    let mut g = *game(&mut s);
+    g.summon_turtle(&mut s);
+    g.turtle.list = 0; // D0.6, D0.6
+    *game(&mut s) = g;
+    let balls = |s: &GameState| game_ref(s).shots.active().iter().filter(|b| b.kind != 0 && b.tag == Kind::Cannon as u8 && b.t < 0.02).count();
+    let mut at = std::vec![];
+    let mut had = 0;
+    for n in 0..900 {
+        heal(&mut s);
+        frame(&mut s, &idle_input());
+        let now = balls(&s);
+        if now > had {
+            at.push(n);
+        }
+        had = now;
+    }
+    let gaps: std::vec::Vec<i32> = at.windows(2).map(|w| w[1] - w[0]).collect();
+    assert!(gaps.len() == 2 && gaps.iter().all(|g| (119..=122).contains(g)), "{gaps:?}");
+}
+
+/// Ninguna bala muere al tocar el avion (`CollisionDeath.Player` = 0 en todos los prefabs).
+#[test]
+fn shots_go_through_the_plane() {
+    let mut s = new_fight(DIFF_NORMAL, 5);
+    let (x, y, ..) = game_ref(&s).rig.plane.hurtbox();
+    game(&mut s).shoot(Kind::Homer, false, (x, y), (1.0, 0.0), 0.0);
+    assert!(game(&mut s).touch_player());
+    assert_eq!(game_ref(&s).shots.active().iter().filter(|b| b.kind != 0).count(), 1);
+    // y tras el K.O. ya no lastiman
+    game(&mut s).life.dead = true;
+    assert!(!game(&mut s).touch_player());
+}

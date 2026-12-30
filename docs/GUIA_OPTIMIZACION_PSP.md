@@ -153,7 +153,7 @@ Orden real en `main.cpp` y `gu_world.cpp`:
 ### Partición de usuario
 
 ```
-libre estimado (KB) = 24576 − módulo (text+data+bss) − montón (8704) − pila (512)
+libre estimado (KB) = 24576 − módulo (text+data+bss) − montón (8448) − pila (512)
 ```
 
 `tools/release_check.py` calcula ese número. En `3b342bb`:
@@ -190,7 +190,7 @@ La reserva de 1.120 KB es 1.024 + 96. Los 96 KB alcanzan para **95 máscaras**. 
 | `pending`, `transfer`, `commands`, `small` | ~256 cada uno |
 | `DevilBank::block` | 144 |
 | `textures` (1.024 descriptores) | 140 |
-| `hud_trial`, `slots`, `player_hold` | 128, 97, 72 |
+| `hud_trial`, `slots` | 128, 97 |
 
 ### VRAM (2.048 KB)
 
@@ -200,13 +200,22 @@ La reserva de 1.120 KB es 1.024 + 96. Los 96 KB alcanzan para **95 máscaras**. 
 | Cuatro huecos de hoja | 1.024 |
 | Tercer búfer | 272 |
 | Hoja del marcador (bosque, árbol y ranas) | 32 |
+| Grano de película: un trozo de grano y la hoja de motas | 48 |
 | Franjas del polen de Cagney o tragamonedas de las ranas | 128 |
 
-Los `static_assert` de `gu_assets.cpp` vigilan que nada se pise. No los quites: ajusta el reparto.
+Los `static_assert` de `gu_assets.cpp` vigilan que nada se pise. No los quites: ajusta el reparto. Con el grano no queda VRAM libre.
 
-### Montón (8.704 KB)
+### Montón (8.448 KB)
 
-Guarda el audio del nivel y hasta 16 huecos de hoja extra (`live_expand_level`). Se conceden mientras queden 1.792 KB para el resto. **Menos audio en el montón son más huecos de textura.**
+Guarda el audio del nivel y hasta 16 huecos de hoja extra (`live_expand_level`). Se conceden mientras queden 1.664 KB para el resto (`live_cache.h`). **Menos audio en el montón son más huecos de textura.**
+
+Con el Super Art II o el III equipado, su archivo entra aquí antes que los huecos (`super_bank.h`): 0,3 MB el II y 0,8 el III, más 70 y 140 KB de sonido. Son uno o dos huecos menos con el II y cuatro con el III, y ninguna lectura en la pelea. `00_LOGS/arranque.log` dice si cupo («en RAM»); si no, se leería de la tarjeta al salir.
+
+Con el jugador a pie, `player_pose_{ch,mm}.bin` entra antes que los Super Arts (`pose_bank.h`): 96 KB Cuphead y 120 Mugman, comprimidos. Son las poses que `cuphead_atlas` no trae. Al salir una, se descomprimen sus franjas (dos o menos casi siempre) en un hueco normal: nada es fijo y nada se lee de la tarjeta. La hoja `player_hold` (72 KB) también vive en el montón desde el arranque; antes estaba en el módulo y se los quitaba al libre estimado. Las dos cosas juntas cuestan como mucho un hueco LIVE.
+
+Goopy, Ranas e Hilda llevan además hasta 64 tomas de repuesto de sus sonidos (`extra_takes` de `pack_sfx.py`), con un tope de 272 KB por jefe: 249, 187 y 234 KB. Es un hueco LIVE menos en cada uno, y en el simulador ninguna lectura más. Van en una segunda tabla al final de `fightN.bin`: un EBOOT anterior la ignora, y si no cabe en el montón cada sonido se queda con su primera toma.
+
+El grano de película (`film_grain.h`) deja aquí 19 KB de tablas desde el arranque. En el simulador ningún nivel pierde un hueco LIVE.
 
 ### Reglas
 
@@ -287,7 +296,7 @@ Pasar Cuphead de 0,25 a 0,375 multiplica sus hojas por 2,25: de 5 a unas 11 o 12
 6. **Mismo dibujo con otro color → repinta la paleta** (`palette_tone.h`, noche de Grim). No guardes otra hoja.
 7. **Sombra o luz fija → color por vértice** (`gu_lamp_sprite`, columnas de Djimmi).
 8. **Degradados suaves en hojas aparte.** Mezclados con el resto, 256 colores dejan manchas.
-9. Paleta con k-means (`pack_clown.palette_of`) mejor que solo octree.
+9. Paleta con k-means (`pack_clown.palette_of`) mejor que solo octree. Donde el banco va justo, no en todas: sus índices se comprimen peor. En la isla 1, k-means en todas las hojas engordaba los bancos entre 13 y 20 %, y Verduras, Ranas e Hilda dejaban de caber. `actor_palette` (`pack_isle1_native.py`) lo usa en los fondos y, en los personajes, solo si con octree quedan manchas: error medio de un bloque de 8 × 8 mayor de 4 en el percentil 95.
 
 ### Bancos
 
@@ -298,6 +307,7 @@ Pasar Cuphead de 0,25 a 0,375 multiplica sus hojas por 2,25: de 5 a unas 11 o 12
 | `djimmi.bnd` | `DLZ3` sin `.lz4` al lado |
 | `devil_hd.bnd`, `djimmi_super.bnd` (`HDB1`) | Muchas hojas sueltas en un archivo que queda abierto |
 | `menu_ui.bnd` (`HDB1`) | Título, menús y sus letras, abierto mientras dura el título |
+| `super{2,3}_{ch,mm}.bin` (`SUP1`) | Super Arts II y III: tablas, manchas en triángulos y hojas por orden de uso. Solo se carga el equipado (`pack_supers.py`) |
 | `cover*.bin` (`CVR1`) | Qué celdas de 8 × 8 están vacías u opacas |
 | `gu.idx` (`GUI1`) | Cabeceras de las hojas sueltas |
 
@@ -346,7 +356,7 @@ sitio = 4096 KB + max(0, mayor hueco − tabla del nivel − 1120 KB)
 
 Una hoja comprimida ocupa de 50 a 90 KB. A pie caben a la vez unas **40 hojas del jefe**; en avión, unas 55.
 
-Lo común (Cuphead, armas, súper, HUD, explosiones) entra siempre primero: `gu_want_sheets` lo pone delante. Quedan fuera los resultados (`winscreen`) y los letreros de run and gun, que se piden aparte.
+Lo común (Cuphead, armas, súper, HUD, explosiones) entra siempre primero: `gu_want_sheets` lo pone delante. Quedan fuera los resultados (`winscreen`) y los letreros de run and gun, que se piden aparte, y las cuatro hojas del rayo (`super_fx_atlas_0` a `3`, 119 KB) si no se lleva el Super Art I.
 
 ## 7. El patrón de un `*_stage.h`
 
@@ -434,8 +444,17 @@ Otras reglas:
 - **Descarta antes de enlazar.** Un sprite fuera de pantalla no debe pedir su hoja. En decorado fijo, calcula una vez el rango de cámara en que se ve (`prepare_decor_ranges`).
 - Los sprites anchos van en **tiras de 64 px**. Medido: 64 y 128 empatan, 32 y 16 empeoran, 512 hunde el rendimiento (60 FPS frente a 200) [consola].
 - Fondo opaco → `SDL_BLENDMODE_NONE`.
-- Evita capas transparentes a pantalla completa. Cada una es una pantalla más.
-- Un efecto que en PC es otra pasada puede ser color por vértice o paleta en PSP.
+- Evita capas transparentes a pantalla completa. Cada una es una pantalla más. La única fija es el grano de película.
+- **El grano de película: 127 imágenes en una sola pasada** (`film_grain.h`, `pack_film_grain.py`). Tal cual serían dos pasadas, multiplicar y sumar, y 33 MB de hojas. Se separó por lo que es cada parte:
+  - La viñeta es suave: va en el alfa de una rejilla de 9×9 vértices, con dos formas y dos pesos por cuadro.
+  - El grano es ruido sin relación entre cuadros: basta un trozo de 256×128 en T4 (16 KB), leído desde otro sitio y en otro sentido en cada una de las 16 piezas de la pantalla. Cada pieza ocupa 4 KB, así que cabe en la caché de textura.
+  - Motas, pelos y rayones sí se reconocen: 22 recortes por cuadro de media (54 como mucho), de 16×16 o menos, en otra hoja T4 de 32 KB.
+  - Las dos primeras se pintan juntas: `pantalla × alfa del vértice + textura`.
+  - Va antes de `cache_idle` (`gu_draw(estado, true)`), para que el GE lo pinte mientras la CPU descomprime. Con pausa, resultados o el polen de Cagney, al final.
+- **En 5-6-5, multiplicar toda la pantalla ensucia los colores.** El GE trunca al guardar: una viñeta sola tiñe los degradados y los deja en bandas. Dos cosas lo arreglan: el grano ya trae el tramado sumado, y la pantalla se multiplica como mucho por 248/255, con lo que rojo y azul caen justo en un paso de 5 bits. El error medio queda en 0,3 de 255 en rojo y 0,1 en verde. Se ve en el simulador con `PANTALLA565=1`.
+- Un efecto que en PC es otra pasada puede ser color por vértice o paleta en PSP. Dos ejemplos de la isla 1: el destello de golpe (mezcla Screen) repinta la paleta (`hit_screen.h`), y los rayos de luz de Goopy son la máscara con los colores de una rejilla (`light_rays.h`).
+- **Una silueta en diagonal deja vacía casi toda su caja, y el GE la cobra igual.** Pintar solo las celdas con algo bajó los cinco rayos de Goopy de 2,3 a 1,4 pantallas.
+- **Una mancha de un solo color no necesita hoja.** Las líneas de velocidad y los destellos blancos de los súpers ocupan hasta tres pantallas: como textura eran ocho hojas; en triángulos (`pack_shapes.py`, `super_shapes.h`) son 80 KB, con el borde suave en el color de los vértices.
 - El destello de golpe dibuja el sprite dos veces: cuidado en sprites enormes.
 - Los ángulos repetidos se guardan (32 últimos, valor exacto). No aproximes ángulos para «ahorrar».
 - Vídeo a pantalla completa: `film.h` (T8) o `dune_film.h` (DXT, 1,4 MB/s de tarjeta).
@@ -460,6 +479,7 @@ El núcleo es el mismo en todas las plataformas y lo vigilan las trazas de Steam
 - **Usa IMA ADPCM** (`build_ima`, `build_plane_boss`, `build_run_gun` en `pack_sfx.py`): un cuarto de la memoria. Beppi, la Baronesa y Grim siguen en PCM (sección 17).
 - Recorta el silencio final y usa una sola toma por sonido si falta sitio.
 - Un evento suena **una vez**. Si un aviso se queda encendido varios cuadros, el sonido se repite: la abeja disparó el mismo 576 veces en una pelea.
+- `music_ramp_pitch` cambia el tono de la música poco a poco (los súpers II y III). Remuestrea en el mezclador, como el polen de Cagney, y lee la tarjeta hasta 1,8 veces más rápido.
 - Los bucles se cortan al pausar, perder y salir (`silence_fight_loops`).
 - Lo de resultados se precarga durante el K.O. (`audio_preload.h`). Abrir esos 11 archivos al entrar congelaba 2,1 s.
 
@@ -489,6 +509,7 @@ La memoria volátil se pierde. `stale_bank()` lo detecta por época y ninguna fr
 - Nunca guardes ahí algo que no se pueda volver a leer.
 - Si `sceKernelVolatileMemTryLock` falla, el nivel debe seguir (más lento), no romperse.
 - Tras despertar, reabre archivos y reintenta (`game_io_retry_epoch`).
+- La VRAM también se pierde. Lo que viva ahí fijo hay que volver a cargarlo (`gu_wake_film_grain`) y no pintarlo hasta entonces.
 
 ### Frontera Rust ↔ C++
 
@@ -571,6 +592,33 @@ El Diablo no entró en esta tanda.
 
 Goopy se volvió a medir el 28 de diciembre con los efectos de la lápida a tamaño real y nativos (`LIBRE=1998848`, 9.000 cuadros). Con las mismas opciones, antes: 4,08 / 4,85 pantallas y 35 / 40 franjas en vivo. Su banco pasa de 3,27 a 3,72 MB: quedan unos 460 KB de los 4 MB del modelo A.
 
+Los cinco jefes de la isla 1 se volvieron a medir el 29 de diciembre, después de su auditoría de fidelidad (arte nuevo, paletas, tomas de sonido, rayos). Mismas opciones antes y después: 9.000 cuadros, `SEMILLA=1`, `LIBRE` de 2.054.144 (Casual) y 1.901.568 (Dev) y `MONTON` de 2.300.000 más el banco de sonido del jefe, que se parece más a hoy que el valor por defecto. No se comparan con la tabla de arriba, que usa otra RAM.
+
+| Nivel (antes → después) | Pantallas, media / máximo | En vivo Cuphead / Mugman | De tarjeta Casual / Dev |
+|---|---:|---:|---:|
+| Verduras | 3,90 / 4,66 → 3,81 / 4,63 | 22 → 47 / 23 → 48 | 0 / 0 → 0 / 0 |
+| Goopy | 4,11 / 5,14 → 4,29 / 5,43 | 12 → 12 / 13 → 13 | 0 / 0 → 0 / 0 |
+| Ranas | 3,12 / 4,13 → 2,84 / 3,78 | 1.589 → 1.460 / 1.591 → 1.462 | **270 / 291** → 0 / 0 |
+| Cagney | 3,17 / 4,12 → 2,97 / 4,00 | 645 → 644 / 649 → 648 | 0 / 0 → 0 / 0 |
+| Hilda | 3,93 / 7,29 → 3,83 / 7,25 | 1.002 → 1.005 / 1.002 → 1.005 | **49 / 49** → 4 / 18 |
+
+- **Ranas:** `store` soltaba las hojas de los puños y las luciérnagas al acercarse el cambio de fase, con puños todavía en pantalla, y las del ventilador en cuanto empezaba la fase 3, con el ventilador soplando. Ahora el acto cambia cuando sale la máquina, y lo que queda de la fase anterior (`left`) va por delante. Con otras semillas aún salen hasta 14 franjas de tarjeta en 7.000 cuadros; antes, hasta 485.
+- **Hilda:** con poca vida se pedía la Luna antes que la constelación en curso, y Tauro no se pedía. Ahora la que está en pantalla va primero.
+
+**Todas las tablas de esta sección son sin el grano de película: súmale una pantalla a cada cifra.** Medido el 29 de diciembre con las mismas opciones, sin y con grano (6.000 cuadros, `SEMILLA=3`, `LIBRE=2048000`) [sim]. Las franjas en vivo, las lecturas de tarjeta y los huecos LIVE no cambian en ninguno.
+
+| Nivel | Pantallas sin grano, media / máximo | Con grano |
+|---|---:|---:|
+| Verduras | 3,78 / 4,64 | 4,78 / 5,64 |
+| Goopy | 4,25 / 5,41 | 5,25 / 6,42 |
+| Ranas | 2,85 / 3,81 | 3,86 / 4,82 |
+| Cagney | 2,99 / 4,21 | 4,00 / 5,21 |
+| Hilda | 3,81 / 7,61 | 4,81 / 8,61 |
+| Grim | 4,01 / 7,08 | 5,01 / 8,08 |
+| Perilous Piers | 2,63 / 3,47 | 3,64 / 4,48 |
+
+A ~1,6 ms por pantalla, los picos de Hilda y Grim piden unos 13 a 14 ms de GE de los 16,7. Es lo primero que hay que mirar en consola: la edición Dev apaga el grano en los ajustes PSP para comparar.
+
 Forest Follies y Treetop Trouble se midieron en `4215964`, ya agrupados por zona. La historia completa está en la sección 20.
 
 **Qué cambió con los fondos nativos (`60580e6` → `1cf24dd`)** [sim, Casual, Cuphead]. Se pinta menos, pero se lee más de la tarjeta: las hojas nuevas compiten por la misma memoria.
@@ -614,7 +662,9 @@ LIBRE=1598464 bash tools/psp_ge_sim/run.sh carpeta_psp 16 9000 30 salida 1
 - `FALLOS=archivo`: hojas y franjas en vivo por cuadro. `TARDE=1`: qué hoja faltó y si vino de la tarjeta.
 - `MEMO=1`: reservas de memoria. Si falta `gu_cover`, el recorte no se cargó.
 - `COMPARA=1 EXACTO=1`: la imagen con y sin recorte debe ser la misma.
+- `POSES=1`: el jugador pasa por el dash, agacharse, girar, apuntar a los ocho lados y el parry. Al acabar, el simulador dice cuántos huecos LIVE hubo.
 - `MUGMAN=1`, `SUPER=1`, `BOMBAS=1`, `DIFICULTAD=0..2`, `SEMILLA=n`.
+- `SINGRANO=1` quita el grano de película (`COMPARA=1` también). `PANTALLA565=1` redondea la pantalla a 5-6-5 como la consola; sin eso las fotos salen a 8 bits y no se ve el tramado.
 - `RAPIDO=1` reutiliza la última compilación.
 - `FRENTE=1` prueba título, mapa y menús (sección 22).
 
@@ -693,7 +743,7 @@ Las causas están comprobadas en código, simulador o consola. Las soluciones so
 5. **Audio en PCM.** Beppi (2,4 MB), Baronesa (2,6) y Grim (2,4). En IMA serían ~0,6 MB cada uno. Libera montón, que da más huecos de caché; si además se baja el montón, da RAM contigua.
 6. **`release_check.py` acepta 1.800 KB**, por debajo de lo que piden Beppi, Djimmi y Grim. Tampoco exige `cover_isle4.bin` ni detecta un `cover*.bin` viejo. *Opción:* mínimo por nivel y llamar a `pack_cover.py --revisar`.
 7. **El simulador usa más RAM de la real** por defecto (sección 15).
-8. **Hilda, Ranas, Cagney y la abeja** necesitan mejores listas `store` y `plan`. Hilda es la peor de los niveles medidos: hasta 14 franjas tarde en un cuadro con Cuphead y 21 con Mugman. En `60580e6`, Hilda y Ranas seguían leyendo la tarjeta aun con 3.800 KB libres: es un problema de lista, no solo de RAM.
+8. **Hilda, Ranas, Cagney y la abeja** necesitan mejores listas `store` y `plan`. Hilda es la peor de los niveles medidos: hasta 14 franjas tarde en un cuadro con Cuphead y 21 con Mugman. En `60580e6`, Hilda y Ranas seguían leyendo la tarjeta aun con 3.800 KB libres: es un problema de lista, no solo de RAM. **El 29 de diciembre se rehicieron las `store` de las dos** y casi no leen (sección 14); siguen con más de mil franjas en vivo.
 9. **~65 KB de código de depuración de C++** (*demangler* y *unwinder*) viajan en el EBOOT aunque se compila sin excepciones. *Opción:* un `__verbose_terminate_handler` propio. Hay que comprobar que enlaza.
 10. **Djimmi no tiene máscaras de recorte.** Con 2,29 pantallas de media no urge.
 11. **Treetop Trouble con Mugman aún tira de la caché, y Forest Follies lee 67 franjas de la tarjeta** (sección 20). El resto se resolvió en `4215964`.
@@ -806,7 +856,7 @@ Si un cuadro usa más hojas de las que hay en la caché, se desalojan entre ella
 | Forest Follies | — | 23 / 36 | 48 | 219 / 347 |
 | Treetop Trouble | — | **30 / 37** | 39 | 145 / 20.345 |
 
-[sim], Casual. El simulador no imprime todavía las hojas distintas: se contaron con un añadido temporal en `resident()`. **[propuesta]** Dejarlo fijo en `psp_ge_sim`.
+[sim], Casual. Las hojas distintas se contaron con un añadido temporal en `resident()`; desde el 29 de diciembre `psp_ge_sim` las da en la columna `hojas` del CSV.
 
 ### Forest Follies y Treetop Trouble: qué pasó y cómo arreglarlo
 
@@ -879,12 +929,26 @@ No usa la memoria volátil ni `SheetStore`: las hojas son archivos sueltos y viv
 
 ### Salas: casa, tutorial, tienda, mausoleo, casa del dado, tutorial de avión
 
-- Las cinco salas de la isla 1 con hojas nativas usan `RoomTabState` (`gu_assets.cpp`): **una sola tabla `.tab` en memoria, la de la sala actual**. Al pedir otra, libera la anterior.
+- Las salas de la isla 1 y los tres mausoleos usan `RoomTabState` (`gu_assets.cpp`): **una sola tabla `.tab` en memoria, la de la sala actual**. Al pedir otra, libera la anterior.
 - `room_tab_preload(sala)` la abre detrás de la pantalla de carga. Sin esa llamada se abriría en el primer dibujo, con la sala ya a la vista: no la olvides en una sala nueva.
 - Las salas entran con `warm_room`: fondo, primer plano, personaje y globos.
 - Los sonidos con variantes se cargan solo en la casa y el tutorial (`room_sounds`) y se liberan al salir.
 - **Tutorial de avión:** 3 hojas propias (`shmup_tut_nat`, antes 9) y la letra, todo tras la carga, más las del avión de Hilda (`blimp_stage.load_tutorial`). El plano ya trae las líneas pintadas: de 2,00 a 1,11 pantallas por cuadro, con 2,76 en la explosión de la Súper [sim]. A cambio, los textos suben de 25 a 218 rectángulos por cuadro.
-- Suena con el banco de Hilda (`fight5.bin`, 1,2 MB de montón); antes no abría ninguno. El plano empieza abierto: desenrollarlo pediría 30 cuadros de pantalla completa. Se mide con `tools/psp_ge_sim/run.sh carpeta_psp 9 900 15 salida` (`BOMBAS=1` lanza la Súper).
+- Suena con el banco de Hilda (`fight5.bin`, 1,4 MB de montón); antes no abría ninguno. El plano empieza abierto: desenrollarlo pediría 30 cuadros de pantalla completa. Se mide con `tools/psp_ge_sim/run.sh carpeta_psp 9 900 15 salida` (`BOMBAS=1` lanza la Súper).
+
+- **Mausoleos I, II y III** (`pack_mausoleum.py`, 29 dic). El nivel se ve con zoom 0,9, así que van a **0,3375**, no a 3/8. La rejilla de texeles se pone en el pivote de cada dibujo: la tabla lleva posiciones enteras en texeles y `maus::draw` (`shared/render_mausoleum2.h`) lo deja en su píxel entero, con la cámara redondeada aparte. Con el decorado en movimiento se ve un 20 % más nítido que con posiciones a medias.
+  - 19 hojas para los tres (el I solo tenía 17, por tamaño), en grupos seguidos: pelea común (1), cada isla (3, 3 y 5), escena del cáliz (5) y luz de la ventana (2). En la pelea hay 6, 6 u 8 en memoria.
+  - La luz de la ventana son 120 cuadros de un degradado suave a 0,08 texeles por unidad: en pantalla cambia 0,7 de 255 de media frente a la nativa.
+  - `anticipate` refresca las de la pelea en cada cuadro y lee las del cáliz y su música durante la última ola (`MAUSOLEUM_LAST_WAVE`), no al ganar.
+
+| [sim] | Pantallas | Hojas por cuadro | Hojas propias tras la carga | Lecturas de ~90 ms en la pelea |
+|---|---:|---:|---:|---:|
+| I, antes | 2,16 / 3,11 | 8,9 | 15 | 6 |
+| I | 1,74 / 2,69 | 6,9 | 6 | 0 |
+| II | 1,69 / 2,65 | 6,9 | 6 | 0 |
+| III | 1,80 / 2,74 | 7,0 | 8 | 0 |
+
+  Casual y Dev, con Cuphead y Mugman, y con `LENTA=2`. Se mide con `tools/psp_ge_sim/run.sh carpeta_psp 8 6000 5 salida` (38 y 39, los otros dos; `PIERDE=1`) y la visita entera desde el mapa con `FRENTE=1 INICIO=mausoleo2`. Falta la consola.
 
 ### Escena de la primera llegada a las islas 2 y 3
 

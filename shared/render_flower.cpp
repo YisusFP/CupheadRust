@@ -54,7 +54,7 @@ int pick(const SpriteAnimDef &a, float t)
 }
 
 void draw_f(SDL_Renderer *r, const Sprite *pages, const SpriteFrame &f, float wx, float wy, float scale = 1.0f,
-            FlowerAngle angle = 0, Uint8 alpha = 255, bool flash = false)
+            FlowerAngle angle = 0, Uint8 alpha = 255, int flash = 0)
 {
     SDL_Texture *tex = pages[f.page].tex;
     if (!tex)
@@ -69,13 +69,13 @@ void draw_f(SDL_Renderer *r, const Sprite *pages, const SpriteFrame &f, float wx
         SDL_SetTextureAlphaMod(tex, alpha);
     SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, SDL_FLIP_NONE);
     if (flash)
-        draw_hit_flash(r, tex, src, dst, angle, SDL_FLIP_NONE, &pivot);
+        draw_hit_screen(r, tex, src, dst, angle, SDL_FLIP_NONE, &pivot, flash); // mat_boss_screen_NN
     if (alpha != 255)
         SDL_SetTextureAlphaMod(tex, 255);
 }
 
 // Dibuja el clip `anim` (indice de FlowerAnim) en el tiempo t; el bucle sale de la definicion del clip.
-void draw_a(SDL_Renderer *r, const Assets &a, int anim, float t, float wx, float wy, FlowerAngle angle = 0, bool flash = false)
+void draw_a(SDL_Renderer *r, const Assets &a, int anim, float t, float wx, float wy, FlowerAngle angle = 0, int flash = 0)
 {
     if (anim < 0 || anim >= FLOWER_ANIM_COUNT)
         return;
@@ -162,167 +162,7 @@ void draw_platforms(SDL_Renderer *r, const Assets &a, const FlowerView &v, float
     }
 }
 
-void draw_hands(SDL_Renderer *r, const Assets &a, const FlowerView &v, bool back)
-{
-    static const int FRONT[5] = {FL_X_HAND_F_START, FL_X_HAND_F_FIRST, FL_X_HAND_F_GROW, FL_X_HAND_F_SECOND, FL_X_HAND_F_RETRACT};
-    static const int BACK[5] = {FL_X_HAND_B_START, FL_X_HAND_B_FIRST, FL_X_HAND_B_GROW, FL_X_HAND_B_SECOND, FL_X_HAND_B_RETRACT};
-    for (int i = 0; i < FLOWER_MAX_HANDS; ++i)
-    {
-        const FlowerObj &o = v.hands[i];
-        if (!o.alive || o.kind > 4)
-            continue;
-        draw_a(r, a, (back ? BACK : FRONT)[o.kind], o.age, o.x, HAND_Y);
-    }
-}
-
-void draw_plants(SDL_Renderer *r, const Assets &a, const FlowerView &v)
-{
-    for (int i = 0; i < FLOWER_MAX_SPROUTS; ++i)
-    {
-        const FlowerObj &o = v.sprouts[i];
-        if (o.alive)
-        {
-            const int id = FL_X_SPROUT_A + o.kind;
-            const float tail = o.age - clip_len(id);
-            if (tail < 0) draw_a(r, a, id, o.age, o.x, GROUND);
-            else draw_a(r, a, FL_SEED_L1_5_GROUNDBURST, tail, o.x, GROUND);
-        }
-    }
-    for (int i = 0; i < FLOWER_MAX_SEEDS; ++i)
-    {
-        const FlowerObj &o = v.seeds[i];
-        if (!o.alive)
-            continue;
-        // kind 0 A venus, 1 B chomper, 2 C mini flor, 3 venus sin parry
-        static const int FALL[4] = {FL_SEED_4_VENUSFALLINGONE, FL_SEED_7_CHOMPERFALLINGONE, FL_SEED_10_MINIFLOWERFALLINGONE, FL_SEED_4_VENUSFALLINGONE};
-        static const int LAND[4] = {FL_SEED_17_VENUSLANDING, FL_SEED_16_CHOMPERLANDING, FL_SEED_18_MINIFLOWERLAND, FL_SEED_17_VENUSLANDING};
-        if (!o.flag)
-            draw_a(r, a, FALL[o.kind & 3], o.age, o.x, o.y);
-        else
-        {
-            const float t = o.extra - 20.f / 24.f;
-            if (t < 0 || o.kind == 1) draw_a(r, a, LAND[o.kind & 3], o.extra, o.x, o.y);
-            else if (t < .5f) draw_a(r, a, FL_SEED_2_GROUNDBURSTSTART, t, o.x, GROUND);
-            else draw_a(r, a, FL_SEED_1_GROUNDBURSTEND, t - .5f, o.x, GROUND);
-        }
-    }
-    for (int i = 0; i < FLOWER_MAX_CHOMPS; ++i)
-    {
-        const FlowerObj &o = v.chomps[i];
-        if (!o.alive)
-            continue;
-        if (o.kind)
-        {
-            draw_a(r, a, FL_CHOMP_L1_5_DEATH, o.age, o.x, o.y);
-            draw_a(r, a, FL_X_CHOMP_DEATH_EXPLO, o.age, o.x, o.y);
-        }
-        else
-        {
-            const float end = o.age - clip_len(FL_CHOMP_0_SPROUTSTART);
-            if (end < 0) draw_a(r, a, FL_CHOMP_0_SPROUTSTART, o.age, o.x, GROUND);
-            else if (end < clip_len(FL_CHOMP_1_SPROUTEND))
-                draw_a(r, a, FL_CHOMP_1_SPROUTEND, end, o.x, GROUND);
-            const float grow = o.age - 5.f / 24.f;
-            if (grow >= 0)
-            {
-                const float scale = std::min(1.f, .3f + 6.f * grow);
-                const auto &clip = FLOWER_ANIMS[FL_CHOMP_L1_2_IDLE1 + o.flag % 3];
-                if (const SpriteFrame *ff = fl_frames())
-                    draw_f(r, fl_pages(a), ff[clip.start + pick(clip, grow)],
-                           o.x, GROUND + (o.y - GROUND) * scale, scale);
-            }
-        }
-    }
-    for (int i = 0; i < FLOWER_MAX_VENUS; ++i)
-    {
-        const FlowerObj &o = v.venus[i];
-        if (!o.alive)
-            continue;
-        const FlowerAngle ang = -(o.extra + PI_F) * FlowerAngle(180) / PI_F; // transform.right apunta contra el avance
-        if (o.kind)
-            draw_a(r, a, FL_VENUS_5_DEATH, o.age, o.x, o.y, ang);
-        else if (o.age < clip_len(FL_VENUS_0_SPAWN))
-            draw_a(r, a, FL_VENUS_0_SPAWN, o.age, o.x, o.y);
-        else if (o.age < 10.f / 24.f)
-            draw_a(r, a, o.flag >= 3 ? FL_VENUS_2_PATHBSTART : FL_VENUS_1_PATHASTART, o.age - .25f, o.x, o.y);
-        else
-        {
-            static const int bite[] = {FL_VENUS_3_PATHACHOMP1, FL_VENUS_7_PATHACHOMP2, FL_VENUS_8_PATHACHOMP3,
-                                       FL_VENUS_4_PATHBCHOMP1, FL_VENUS_9_PATHBCHOMP2, FL_VENUS_10_PATHBCHOMP3};
-            draw_a(r, a, bite[o.flag % 6], o.age - 10.f / 24.f, o.x, o.y, ang);
-        }
-    }
-    if (v.mini_alive)
-    {
-        draw_a(r, a, FL_BASE_MINI + v.mini_state, v.mini_t, v.mini_x, v.mini_y, -v.mini_rot); // move_cr: giro z
-        if (v.mini_state == 6) // FL_MINI_6_DEATH
-            draw_a(r, a, FL_X_MINI_DEATH_EXPLO, v.mini_t, v.mini_x, v.mini_y);
-    }
-}
-
-void draw_shots(SDL_Renderer *r, const Assets &a, const FlowerView &v)
-{
-    for (int i = 0; i < FLOWER_MAX_BOOMS; ++i)
-        if (v.booms[i].alive)
-        {
-            if (v.booms[i].kind != 2)
-                draw_a(r, a, FL_X_BOOM_SHADOW, v.booms[i].age, v.booms[i].x, GROUND);
-            draw_a(r, a, FL_BOOM_0_IDLE, v.booms[i].age, v.booms[i].x, v.booms[i].y);
-        }
-    for (int i = 0; i < FLOWER_MAX_BULS; ++i)
-    {
-        const FlowerObj &o = v.buls[i];
-        if (!o.alive)
-            continue;
-        const int clip = o.flag2 ? FL_BUL_2_FLOWERBULLETPOOF : (o.flag ? FL_BUL_1_IDLE : FL_BUL_0_SPIN);
-        draw_a(r, a, clip, o.age, o.x, o.y, -(o.extra + PI_F) * FlowerAngle(180) / PI_F);
-    }
-    // Flower_Puff: escala x -1 del prefab, LookAt2D al jugador y espejo Y al azar (Effect.randomMirrorY)
-    for (int i = 0; i < FLOWER_MAX_PUFFS; ++i)
-    {
-        const FlowerObj &o = v.puffs[i];
-        if (!o.alive)
-            continue;
-        const SpriteFrame *pf = fl_puff_frames();
-        if (!pf)
-            continue;
-        const SpriteAnimDef &d = FLOWER_PUFF_ANIMS[FLP_PUFF];
-        const int k = std::max(0, std::min((int)d.count - 1, (int)(o.age * d.fps)));
-        const SpriteFrame &f = pf[d.start + k];
-        SDL_Texture *tex = fl_puff_pages(a)[f.page].tex;
-        if (!tex)
-            continue;
-        const float x = to_screen_fx(o.x), y = to_screen_fy(o.y);
-        const bool fy = o.flag != 0;
-        const float dx = x - f.ox - f.w, dy = fy ? (y - f.oy - f.h) : (y + f.oy);
-        const SDL_Rect src = {f.x, f.y, f.w, f.h};
-        const SDL_FRect dst = {dx, dy, (float)f.w, (float)f.h};
-        const SDL_FPoint pivot = {x - dx, y - dy};
-        const int fl = SDL_FLIP_HORIZONTAL | (fy ? SDL_FLIP_VERTICAL : 0);
-        SDL_RenderCopyExF(r, tex, &src, &dst, -o.extra * FlowerAngle(180) / PI_F, &pivot, (SDL_RendererFlip)fl);
-    }
-    for (int i = 0; i < FLOWER_MAX_CLOUDS; ++i)
-    {
-        const FlowerObj &o = v.clouds[i];
-        if (o.alive)
-            draw_a(r, a, o.kind ? FL_CLOUD_1_EXPLODING : FL_CLOUD_0_IDLE, o.age, o.x, o.y);
-    }
-    for (int i = 0; i < FLOWER_MAX_POLLEN; ++i)
-    {
-        const FlowerObj &o = v.pollen[i];
-        if (!o.alive)
-            continue;
-        // giro de 420 grados/s a 24 fotogramas por segundo
-        const FlowerAngle ang = std::floor(o.age * 24.0f) * (FlowerAngle(420) / 24);
-        draw_a(r, a, o.kind ? FL_POLLEN_1_PINKIDLE : FL_POLLEN_0_IDLE, o.age, o.x, o.y, ang);
-    }
-    for (int i = 0; i < FLOWER_MAX_MBULS; ++i)
-    {
-        const FlowerObj &o = v.mbuls[i];
-        if (o.alive)
-            draw_a(r, a, FL_MBUL_0_IDLE, o.age, o.x, o.y, -o.extra * FlowerAngle(180) / PI_F - 90);
-    }
-}
+#include "render_flower_objects.h"
 } // namespace
 
 template <int N>
@@ -380,36 +220,41 @@ void draw_flower_world(SDL_Renderer *r, const GameState &state, const Assets &as
     const float t = state.world_time;
     const float cam = state.cam_x;
 
+    // Orden de scene_level_flower.unity: todo lo de Default (-1 manos de atras, 0, 1, 4, 5, 6) va detras de Cagney.
     draw_bg_back(r, assets, cam, t);
-    draw_platforms(r, assets, v, t);
     draw_hands(r, assets, v, true);
+    draw_platforms(r, assets, v, t);
     if (v.vine_state != 0)
         draw_a(r, assets, FL_BASE_MAN_L1 + v.vine_state, v.vine_t, VINE_X, VINE_Y);
-    draw_a(r, assets, FL_BASE_MAN + v.man_state, v.man_t, FLOWER_X, FLOWER_Y, 0.0, state.enemy.hit_flash > 0.083f);
+    draw_chompers(r, assets, v);
+    for (int i = 0; i < FLOWER_MAX_CLOUDS; ++i)
+        if (v.clouds[i].alive)
+            draw_a(r, assets, v.clouds[i].kind ? FL_CLOUD_1_EXPLODING : FL_CLOUD_0_IDLE, v.clouds[i].age, v.clouds[i].x, v.clouds[i].y);
     if (v.man_state == FL_MAN_20_GATTLINGGUNLOOP)
         draw_a(r, assets, FL_X_GAT_FX, v.man_t, 383.8f, 244.0f); // Flower_Gattling_FX en Steam (_av: centro 383.8, 384.5; pivote abajo-centro de 180x281)
+    draw_acorns(r, assets, v);
+    draw_hands(r, assets, v, false);
+    draw_seeds(r, assets, v);
+    for (int i = 0; i < FLOWER_MAX_MBULS; ++i)
+        if (v.mbuls[i].alive)
+            draw_a(r, assets, FL_MBUL_0_IDLE, v.mbuls[i].age, v.mbuls[i].x, v.mbuls[i].y, -v.mbuls[i].extra * FlowerAngle(180) / PI_F - 90);
+    draw_petals(r, assets, state, true);
+
+    // Enemies:10 y 11
+    draw_a(r, assets, FL_BASE_MAN + v.man_state, v.man_t, FLOWER_X, FLOWER_Y, 0.0, state.enemy.hit_flash > 0.083f ? 30 : 0);
     if (v.man_state == FL_MAN_15_POTHANDSOPEN || v.man_state == FL_MAN_16_POTHANDSOPENHOLD)
         draw_a(r, assets, FL_X_POD_FX, v.man_t, 237.0f, 53.0f);
     if (v.twinkle_state != 0)
         draw_a(r, assets, FL_BASE_MAN_L2 + v.twinkle_state, v.twinkle_t, FX_X, FX_Y);
-    draw_plants(r, assets, v);
 
     draw_player_shadow(r, state, assets.cuphead);
     draw_vfx(r, state, assets, true);
     draw_player(r, state, assets.cuphead);
-    draw_hands(r, assets, v, false);
+    draw_sprouts(r, assets, v);
+    draw_projectiles(r, assets, v);
     draw_bullets(r, state, assets.cuphead);
-    if (const auto *fx = flower_pollen_fx(&state))
-    {
-        for (const auto &p : fx->petals)
-        {
-            if (!p.variant || p.variant > 4) continue;
-            const auto &clip = FLOWER_ANIMS[FL_X_PETAL_A + p.variant - 1];
-            const auto alpha = (Uint8)(255.f * std::min(1.f, std::max(0.f, (3.5f - p.age) * 0.5f)));
-            draw_f(r, fl_pages(assets), fl_frames()[clip.start + pick(clip, p.age)], p.x, p.y, 1.f, 0., alpha);
-        }
-    }
-    draw_shots(r, assets, v);
+    draw_puffs(r, assets, v);
+    draw_petals(r, assets, state, false);
     draw_vfx(r, state, assets, false);
     draw_bg_front(r, assets, cam);
 }

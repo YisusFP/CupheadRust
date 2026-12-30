@@ -3,6 +3,7 @@
 // La logica vive en core/src/levels/funhouse; aqui solo se dibuja lo que dan funhouse_view() y funhouse_enemy_view().
 #include "render_funhouse.h"
 #include "render_anim.h"
+#include "render_supers.h"
 #include <algorithm>
 #include <cmath>
 
@@ -350,6 +351,7 @@ void draw_cuphead(SDL_Renderer *r, const GameState &s, const Assets &a, const Fu
     {
         const float floor = reversed ? 2 * s.y - v.down_y : v.down_y;
         mirrored(r, reversed, s.y, [&] { draw_player_shadow_at(r, s, a.cuphead, floor); });
+        supers_note_ground(v.down_y);
     }
     draw_player_vfx(r, s, a, true, reversed);
     if (reversed && s.anim_id == ANIM_PLAYER_GHOST)
@@ -360,7 +362,13 @@ void draw_cuphead(SDL_Renderer *r, const GameState &s, const Assets &a, const Fu
         g_cam_y -= 124;
     }
     else
+    {
+        // Los Super Arts II y III ya traen su scale.y.
+        draw_supers_under(r, s);
+        g_supers_under = false;
         mirrored(r, reversed, s.y, [&] { draw_player(r, s, a.cuphead); });
+        g_supers_under = true;
+    }
 }
 
 void draw_shots(SDL_Renderer *r, const GameState &s, const Assets &a, bool reversed)

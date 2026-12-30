@@ -61,9 +61,15 @@ void draw_blimp_world(SDL_Renderer *r, const GameState &state, const Assets &ass
 void draw_mausoleum_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void mausoleum_tick_audio(AudioEngine &audio, const GameState &state, float sfx_vol);
 void mausoleum_load_audio();
-void draw_mausoleum_mugshot(SDL_Renderer *r, uint8_t isle, float x, float y, float scale, double angle); // en pantalla
-/// Hojas que pide la pelea o la escena final del Mausoleo (como mucho 16). Devuelve cuantas.
-int mausoleum_pages(SDL_Renderer *r, bool finale, Sprite *out);
+void draw_mausoleum_mugshot(SDL_Renderer *r, uint8_t isle, float x, float y, float scale, float angle); // en pantalla
+#ifdef __PSP__
+/// Hojas que pide la pelea o la escena final del mausoleo de esa isla (como mucho 32). Devuelve cuantas.
+int mausoleum_pages(SDL_Renderer *r, uint8_t isle, bool finale, Sprite *out);
+#else
+/// Las piezas sueltas (rayo, aro, globo, luz de la ventana): las hojas grandes son de mausoleum_assets.cpp.
+void mausoleum_load_art(SDL_Renderer *r);
+void mausoleum_free_art();
+#endif
 void draw_shmup_tutorial_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_dice_gate_world(SDL_Renderer *r, const GameState &state, const Assets &assets);
 void draw_custom_world(SDL_Renderer *r, const GameState &state, const Assets &assets);

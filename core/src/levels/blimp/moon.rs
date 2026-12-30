@@ -42,8 +42,11 @@ pub fn start_death(game: &mut BlimpGame) {
 
 /// Un cuadro de la luna y sus estrellas/OVNIs.
 pub fn update(game: &mut BlimpGame, dt: f32, px: f32, py: f32) {
-    let ev = game.moon.anim.step(&mo::TABLE, dt);
-    game.moon.l1.step(&mo::TABLE_L1, dt);
+    let mut ev = 0;
+    if !crate::levels::hit_pause::step(&mut game.held) {
+        ev = game.moon.anim.step(&mo::TABLE, dt);
+        game.moon.l1.step(&mo::TABLE_L1, dt);
+    }
     if ev & (1 << mo::EV_SMOKEEFFECT) != 0 {
         game.moon.l1.play(mo::S_L1_MOON_SMOKE);
     }

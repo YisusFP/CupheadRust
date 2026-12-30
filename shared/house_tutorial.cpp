@@ -2,6 +2,7 @@
 #include "lang.h"
 #include "render.h"
 #include "render_anim.h"
+#include "render_player_body.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -450,18 +451,17 @@ static void draw_intro_player(SDL_Renderer *r, const IntroPlayer &p, const Sprit
         }
     }
 
-    Sprite hold = {};
-    if (const SpriteFrame *hf = player_hold_frame(r, p.anim_id, p.anim_time, hold.tex))
-    {
-        draw_sprite_frame(r, hold.tex ? &hold : cuphead_pages, *hf, wx_to_sx(p.x, cam_x), wy_to_sy(p.y - PLAYER_FOOT_DROP),
-                          p.facing < 0, false);
+    PlayerSprite body;
+    if (!player_sprite(r, cuphead_pages, p.anim_id, p.anim_time, p.hitstop_timer > 0.0f, body))
         return;
-    }
-    int id = (p.anim_id < ANIM_COUNT) ? p.anim_id : 0;
-    const SpriteAnimDef &anim = CUPHEAD_ANIMS[id];
-    int local = pick_anim_frame(anim, p.anim_time, id == ANIM_IDLE || id == ANIM_DUCK);
-    const SpriteFrame &f = CUPHEAD_FRAMES[anim.start + local];
-    draw_sprite_frame(r, cuphead_pages, f, wx_to_sx(p.x, cam_x), wy_to_sy(p.y - PLAYER_FOOT_DROP), p.facing < 0, false);
+    Sprite page = {body.tex, 0, 0};
+    SpriteFrame f = *body.f;
+    f.page = 0;
+    if (body.pink)
+        SDL_SetTextureColorMod(page.tex, 255, 165, 225);
+    draw_sprite_frame(r, &page, f, wx_to_sx(p.x, cam_x), wy_to_sy(p.y - PLAYER_FOOT_DROP), p.facing < 0, false);
+    if (body.pink)
+        SDL_SetTextureColorMod(page.tex, 255, 255, 255);
 }
 
 static void draw_intro_bullets(SDL_Renderer *r, const IntroBullet bullets[], const IntroExBullet exs[],
@@ -580,6 +580,18 @@ static void draw_tut_hud(SDL_Renderer *r, const IntroPlayer &p, const Sprite &hu
 // ELDER KETTLE'S HOUSE
 // =========================================================================
 
+// cuphead_atlas solo se repinta de azul si el cuerpo de Mugman sale de ahi; con player_body quedan los efectos.
+static bool repaint_cuphead(SDL_Renderer *r, bool mugman)
+{
+#ifdef __PSP__
+    (void)r;
+    return mugman;
+#else
+    player_body_load(r);
+    return mugman && !player_body_exists();
+#endif
+}
+
 void house_load_assets(SDL_Renderer *r, HouseAssets &a, bool mugman_palette)
 {
     if (a.loaded)
@@ -598,10 +610,11 @@ void house_load_assets(SDL_Renderer *r, HouseAssets &a, bool mugman_palette)
         std::snprintf(path, sizeof(path), "assets/house_power_%s_%d.png", mugman_palette ? "mm" : "ch", i);
         a.power_up[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND);
     }
+    const bool repaint = repaint_cuphead(r, mugman_palette);
     for (int i = 0; i < CUPHEAD_ATLAS_PAGES; i++)
     {
         std::snprintf(path, sizeof(path), "assets/cuphead_atlas_%d.png", i);
-        a.cuphead[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND, mugman_palette);
+        a.cuphead[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND, repaint);
     }
     a.voices = load_wav("assets/audio/sfx_ek_voices.wav");
     split_wav(a.voices, HOUSE_VOICE_SPAN, HOUSE_VOICE_CLIPS, a.ek_voice);
@@ -798,10 +811,11 @@ void tutorial_load_assets(SDL_Renderer *r, TutorialAssets &a, bool mugman_palett
 #endif
         a.atlas[i] = load_sprite(r, path);
     }
+    const bool repaint = repaint_cuphead(r, mugman_palette);
     for (int i = 0; i < CUPHEAD_ATLAS_PAGES; i++)
     {
         std::snprintf(path, sizeof(path), "assets/cuphead_atlas_%d.png", i);
-        a.cuphead[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND, mugman_palette);
+        a.cuphead[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND, repaint);
     }
     for (int i = 0; i < EXPLO_ATLAS_PAGES; i++)
     {

@@ -167,7 +167,7 @@ struct Plane
     // Hojas propias de cada jefe (pack_djimmi.py): las de Hilda no caben a la vez.
     BlimpAtlas main = {}, extra = {}, parry = {};
 #else
-    BlimpAtlas main = blimp_main_atlas(assets.blimp), extra = blimp_extra_atlas(assets.blimp_extra);
+    BlimpAtlas main = blimp_main_atlas(assets.blimp, a.r), extra = blimp_extra_atlas(assets.blimp_extra, a.r);
     BlimpAtlas parry = {assets.cuphead, CUPHEAD_ANIMS, CUPHEAD_FRAMES, 0}; // el remolino es del jugador a pie
 #endif
 

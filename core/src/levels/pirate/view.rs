@@ -53,7 +53,11 @@ pub struct PirateView {
     /// Cuadros de la animacion del canon (0 = quieto).
     pub cannon_t: u32,
     /// Campanilla: 0 = collider apagado.
-    pub uvula_on: u32,
+    pub uvula_on: u8,
+    /// `HitFlash` del pulpo y del tiburon, encendido en este cuadro.
+    pub squid_lit: bool,
+    pub shark_lit: bool,
+    pub _pad: u8,
     pub uvula_x: f32,
     pub uvula_y: f32,
     /// Semialto del laser (0 = apagado); va de x = -1510 a 490 en y = -64.86.
@@ -127,7 +131,10 @@ impl PirateView {
             boat_stage: g.boat.stage as u32,
             boat_t: g.boat.t as u32,
             cannon_t: g.gunner.cannon_anim as u32,
-            uvula_on: uvula.is_some() as u32,
+            uvula_on: uvula.is_some() as u8,
+            squid_lit: super::super::boss::flash_lit(g.squid.flash),
+            shark_lit: super::super::boss::flash_lit(g.shark.flash),
+            _pad: 0,
             uvula_x: uvula.map_or(0.0, |u| u.0),
             uvula_y: uvula.map_or(0.0, |u| u.1),
             beam_half: g.boat.beam_half().unwrap_or(0.0),

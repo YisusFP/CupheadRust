@@ -14,7 +14,7 @@ const Sprite *slime_bg_nat_pages() { return art.isle2_bg; }
 struct SlimeStage {
     // DOOMED: el slime grande agoniza 3,5 s antes de que caiga la lapida. En el ultimo tramo se prepara la caida, que
     // pasa por nueve hojas en 0,67 s.
-    enum Moment { NOTHING, DOOMED, FALL, TOMB, TOMB_LOW };
+    enum Moment { NOTHING, SMALL, BIG, DOOMED, FALL, TOMB, TOMB_LOW };
     static constexpr float DOOMED_FROM = 2.2f;
     static constexpr int FALL_LATER = 4; // Las ultimas de la caida se piden al soltar la lapida: aun faltan de 20 a 40 cuadros
     StageTable table;
@@ -76,15 +76,17 @@ struct SlimeStage {
             if (!kept)
                 deprioritize_page(art.isle2[i]);
         }
+        for (int i = SLIME_NAT_FX_DUST; i < SLIME_NAT_PAGES; ++i)
+            deprioritize_page(art.isle2[i]);
         soon.count = 0;
     }
 
     static Moment moment_of(const GameState &s) {
         const SlimeState &sl = s.slime;
         if (sl.mode == SLIME_MODE_BIG)
-            return sl.anim == BIG_DEATH_LOOP && sl.death_timer >= DOOMED_FROM ? DOOMED : NOTHING;
+            return sl.anim == BIG_DEATH_LOOP && sl.death_timer >= DOOMED_FROM ? DOOMED : BIG;
         if (sl.mode != SLIME_MODE_TOMB)
-            return NOTHING;
+            return SMALL;
         if (!sl.tomb_landed || sl.land_puff_t > 0.f)
             return FALL;
         return s.enemy.hp < .06f * s.enemy.max_hp ? TOMB_LOW : TOMB;
@@ -101,6 +103,9 @@ struct SlimeStage {
                     deprioritize_page(art.isle2[SLIME_NAT_FX_FIRST + i]);
             moment = now;
             soon.count = next = 0;
+            if (now == SMALL || now == BIG) // Polvo de cada aterrizaje
+                for (int i = SLIME_NAT_FX_DUST; i < SLIME_NAT_PAGES; ++i)
+                    soon.add(art.isle2[i]);
             if (now == DOOMED) {
                 retire();
                 clip(BIG_DEATH_LOOP);
@@ -117,7 +122,7 @@ struct SlimeStage {
             if (now == TOMB_LOW)
                 clip(TOMB_DEATH);
             if (now == FALL || now == TOMB) // Polvo de cada pasada y de cada golpe
-                for (int i = SLIME_NAT_FX_FIRST + SLIME_NAT_FX_FALL; i < SLIME_NAT_PAGES; ++i)
+                for (int i = SLIME_NAT_FX_FIRST + SLIME_NAT_FX_FALL; i < SLIME_NAT_FX_DUST; ++i)
                     soon.add(art.isle2[i]);
         }
         if (!spare || s.hp <= 0)

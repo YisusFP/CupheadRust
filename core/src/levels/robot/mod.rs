@@ -182,13 +182,12 @@ impl RobotState {
         self.drop_head();
     }
 
-    fn clear_hazards(&mut self) {
-        self.shots.clear();
-        self.orbs = [Orb::default(); N_ORBS];
-        self.bombs = [Bomb::default(); N_BOMBS];
-        self.bots = [Shotbot::default(); N_SHOTBOTS];
-        self.giant.head.laser_off();
-        self.inv.clear_hazards();
+    /// Un cuadro del K.O.: balas, gemas, bombas, orbes y paredes siguen su vuelo hasta el final (232817: K.O. en f5974 y la
+    /// ultima gema en f6108; 233027: gemas a la vista 316 cuadros despues). Ya no lastiman (`touch_player`).
+    fn linger(&mut self, center: (f32, f32), dt: f32) {
+        self.step_foes(center, dt);
+        let p = self.props();
+        self.inv.linger(p);
     }
 }
 
@@ -219,9 +218,14 @@ fn sync_enemy(state: &mut GameState, g: &RobotState) {
     state.enemy.phase = g.stage;
 }
 
-/// Tarjetas READY?/WALLOP!: solo entra el avion.
+/// En `READY?` solo entra el avion. Con `WALLOP!` (`INTRO_STATE_SPAWN`) la pelea ya corre: es `Level.Started`, el cuadro 0
+/// de las trazas.
 pub fn update_intro(state: &mut GameState, dt: f32) {
-    plane::step_intro(state, dt);
+    if state.intro_state == INTRO_STATE_SPAWN {
+        update(state, dt);
+    } else {
+        plane::step_intro(state, dt);
+    }
 }
 
 pub fn update(state: &mut GameState, dt: f32) {
@@ -232,7 +236,8 @@ pub fn update(state: &mut GameState, dt: f32) {
     if g.life.dead {
         g.t += 1;
         g.dead_t += 1;
-        g.clear_hazards();
+        let (cx, cy, ..) = g.rig.plane.hurtbox();
+        g.linger((cx, cy), dt);
         // `LevelBossDeathExploder` de la cabeza y del robot gigante, que sigue en la escena
         let giant = (ROOT_X + g.giant.dx + 30.3, -76.7);
         let (x, y) = if g.stage == INVENTOR { (g.inv.x + 148.7, g.inv.y - 109.9) } else { giant };

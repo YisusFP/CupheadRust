@@ -1,7 +1,9 @@
 #include "render_anim.h"
-#include "player_scared_atlas.h"
+#include "render_player_body.h"
 #include "mugman_atlas.h"
+#include "plane_mugman.h"
 #include "render_weapons.h"
+#include "render_supers.h"
 #include "hud_hp_extra.h"
 #include "super_fx_atlas.h"
 #include "bitmap_font.h"
@@ -38,9 +40,6 @@ float g_smoke_prev_wt = 0.0f;
 float g_smoke_prev_dash = 0.0f;
 SmokePuff g_smoke_puffs[MAX_SMOKE_PUFFS] = {};
 int g_smoke_next = 0;
-bool g_whet_used_air = false;
-bool g_whet_hit_cur = false;
-float g_whet_prev_parry = 0.0f;
 
 void spawn_smoke_puff(float x, float y, bool flip_x, uint8_t variant)
 {
@@ -110,7 +109,7 @@ const SpriteFrame *player_hold_frame(SDL_Renderer *r, int anim_id, float t, SDL_
         g_hold = load_sprite(r, "assets/player_hold_ch.png", SDL_BLENDMODE_BLEND, g_super_fx_mugman);
     }
     tex = g_hold.tex;
-    const int hero = 0; // en PC Mugman es Cuphead repintado
+    const int hero = 0; // la hoja de Cuphead repintada: solo se usa si faltan las de player_body
 #endif
     if (tex)
         return &PLAYER_HOLD_FRAMES[hero][clip * 3 + (int)(t * 24.0f + 0.001f) % 3];
@@ -130,6 +129,8 @@ void render_player_set_mugman(bool is_mugman)
 #ifndef __PSP__
     free_sprite(g_hold);
     g_hold_tried = false;
+    player_body_free();
+    plane_mugman_free();
 #endif
     for (int i = 0; i < SFX_FX_ATLAS_PAGES; ++i)
         free_sprite(g_super_fx[i]);
@@ -166,6 +167,7 @@ static double peashot_angle(float vx, float vy)
 
 void draw_player_shadow_at(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[], float gy)
 {
+    supers_note_ground(gy);
     // LevelPlayerShadow.cs: sombra en el suelo solo en el aire o durante dash (maxDistance = 250)
     if ((state.grounded && state.dash_timer <= 0.0f) || state.hp <= 0)
         return;
@@ -194,6 +196,8 @@ void draw_player_shadow(SDL_Renderer *r, const GameState &state, const Sprite cu
 
 void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_pages[])
 {
+    if (g_supers_under)
+        draw_supers_under(r, state);
     // LevelPlayerAnimationController.cs: tras 0.417s alterna SetAlpha(0.3f) 0.05s / 1.0f 0.20s
     Uint8 alpha = 255;
     if (state.invuln_timer > 0.0f && state.invuln_timer <= 1.583f)
@@ -214,15 +218,6 @@ void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_p
         for (int i = 0; i < MAX_SMOKE_PUFFS; ++i)
             g_smoke_puffs[i].active = false;
         g_smoke_next = 0;
-        g_whet_used_air = false;
-        g_whet_hit_cur = false;
-        g_whet_prev_parry = 0.0f;
-    }
-    if (state.grounded)
-    {
-        g_whet_used_air = false;
-        g_whet_hit_cur = false;
-        g_whet_prev_parry = 0.0f;
     }
     const float smoke_dt = std::max(0.0f, std::min(0.05f, state.world_time - g_smoke_prev_wt));
     g_smoke_prev_wt = state.world_time;
@@ -276,6 +271,15 @@ void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_p
         return;
     }
 
+    // Super Arts II y III: durante la pausa el cuerpo lo pone el super.
+    SuperArtsView arts;
+    game_super_arts_view(&state, &arts);
+    if (arts.intro)
+    {
+        draw_smoke_puffs();
+        return;
+    }
+
     // Super Art I: PlayerSuperBeam usa su propia animacion de cuerpo + rayo (oculta cuerpo normal)
     SuperBeamView sb_hide;
     if (game_super_beam_view(&state, &sb_hide))
@@ -284,78 +288,45 @@ void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_p
         return;
     }
 
-    // Whetstone (CHARM_PARRY_ATTACK): hacha girando reemplaza al cuerpo normal solo en el primer parry en el aire
-    if (g_equipped_charm == CHARM_PARRY_ATTACK)
+    // Whetstone (CHARM_PARRY_ATTACK): ParryAttack, el hacha girando. Que parry la usa lo decide el Animator del core.
+    if (state.anim_id == ANIM_PARRY_AXE)
     {
-        const bool parry_hit_sfx = (state.sfx_flags & (SFX_PARRY | SFX_PARRY_POWER | SFX_PARRY_FULL)) != 0;
-        if (!g_whet_used_air && (state.parry_timer > 0.0f || g_whet_prev_parry > 0.0f) &&
-            (parry_hit_sfx || (g_whet_hit_cur && state.hitstop_timer > 0.0f)))
+        ensure_super_fx(r);
+        const int widx = (int)(state.anim_time * 30.0f) % 8;
+        const int spr = SFX_FX_WHET_0001 + widx;
+        if (g_super_fx[SFX_FX_FRAMES[spr].page].tex)
         {
-            g_whet_hit_cur = true;
-        }
-        if (!g_whet_used_air && (state.parry_timer > 0.0f || (g_whet_hit_cur && state.hitstop_timer > 0.0f)))
-        {
-            const bool struck = g_whet_hit_cur && (state.hitstop_timer > 0.0f || parry_hit_sfx);
-            ensure_super_fx(r);
-            const float elapsed = state.parry_timer > 0.0f ? std::max(0.0f, 0.22f - state.parry_timer) : 0.22f;
-            const int widx = ((int)(elapsed * 30.0f)) % 8;
-            const int spr = SFX_FX_WHET_0001 + widx;
-            if (g_super_fx[SFX_FX_FRAMES[spr].page].tex)
+            const bool mm = g_super_fx_mugman && g_super_mm.tex;
+            const Sprite *pages = mm ? &g_super_mm : g_super_fx;
+            draw_sprite_frame(r, pages, mm ? SUPER_FX_MM[MM_WHET + widx] : SFX_FX_FRAMES[spr], sx, sy, state.facing < 0, false);
+            if (state.hitstop_timer > 0.0f)
             {
-                const bool mm = g_super_fx_mugman && g_super_mm.tex;
-                const Sprite *pages = mm ? &g_super_mm : g_super_fx;
-                draw_sprite_frame(r, pages, mm ? SUPER_FX_MM[MM_WHET + widx] : SFX_FX_FRAMES[spr], sx, sy, state.facing < 0, false);
-                if (struck)
-                {
-                    const int sp_idx = ((int)(state.world_time * 30.0f)) % 5;
-                    draw_sprite_frame(r, pages, mm ? SUPER_FX_MM[MM_WHET_SPARK + sp_idx] : SFX_FX_FRAMES[SFX_FX_WHET_SPARK_0001 + sp_idx],
-                                      sx, to_screen_fy(state.y + 52.0f), state.facing < 0, false);
-                }
-                draw_smoke_puffs();
-                g_whet_prev_parry = state.parry_timer;
-                return;
+                const int sp_idx = ((int)(state.world_time * 30.0f)) % 5;
+                draw_sprite_frame(r, pages, mm ? SUPER_FX_MM[MM_WHET_SPARK + sp_idx] : SFX_FX_FRAMES[SFX_FX_WHET_SPARK_0001 + sp_idx],
+                                  sx, to_screen_fy(state.y + 52.0f), state.facing < 0, false);
             }
+            draw_smoke_puffs();
+            return;
         }
-        else if (g_whet_hit_cur && state.parry_timer <= 0.0f && state.hitstop_timer <= 0.0f)
-        {
-            g_whet_used_air = true;
-            g_whet_hit_cur = false;
-        }
-        g_whet_prev_parry = state.parry_timer;
     }
-    SDL_Texture *hold_tex = nullptr;
-    const SpriteFrame *fp = player_hold_frame(r, state.anim_id, state.anim_time, hold_tex);
-    if (fp)
-        ;
-    else if (state.anim_id == ANIM_PLAYER_SCARED)
-    {
-        // Intro_Scared: cuadros propios + vuelta por cuphead_idle (ver player_scared_atlas.h)
-        int k = std::min(44, std::max(0, (int)(state.anim_time * PLAYER_SCARED_FPS)));
-        int v = PLAYER_SCARED_SEQ[k];
-        fp = (v >= 0) ? &PLAYER_SCARED_FRAMES[v] : &CUPHEAD_FRAMES[CUPHEAD_ANIMS[ANIM_IDLE].start + (-v - 1)];
-    }
-    else
-    {
-        int id = (state.anim_id < ANIM_COUNT) ? state.anim_id : 0;
-        const SpriteAnimDef &anim = CUPHEAD_ANIMS[id];
-        int local_frame = pick_anim_frame(anim, state.anim_time, id == ANIM_IDLE || id == ANIM_DUCK);
-        fp = &CUPHEAD_FRAMES[anim.start + local_frame];
-    }
-    const SpriteFrame &f = *fp;
-    SDL_Texture *tex = hold_tex ? hold_tex : cuphead_pages[f.page].tex;
-    if (!tex)
+    // La pausa de un parry con acierto: LevelPlayerParryAnimator cambia el dibujo por el rosa.
+    PlayerSprite body;
+    if (!player_sprite(r, cuphead_pages, state.anim_id, state.anim_time, state.hitstop_timer > 0.0f, body))
     {
         draw_smoke_puffs();
         return;
     }
+    const SpriteFrame &f = *body.f;
+    SDL_Texture *tex = body.tex;
 
     const float z = g_cam_zoom;
     SDL_Rect src = {f.x, f.y, f.w, f.h};
 #ifdef __PSP__
     // Scared poses live in a different array. Keep the base geometry and pivot.
-    if(!hold_tex && f.page!=PLAYER_SCARED_PAGE){
-        extern void psp_player_texture(const Sprite*,int,SDL_Texture*&,SDL_Rect&);
-        psp_player_texture(cuphead_pages,int(fp-CUPHEAD_FRAMES),tex,src);
+    if (body.base >= 0)
+    {
+        extern void psp_player_texture(const Sprite *, int, SDL_Texture *&, SDL_Rect &);
+        psp_player_texture(cuphead_pages, body.base, tex, src);
     }
 #endif
     float fw = (float)f.w * z;
@@ -368,13 +339,42 @@ void draw_player(SDL_Renderer *r, const GameState &state, const Sprite cuphead_p
 
     if (alpha != 255)
         SDL_SetTextureAlphaMod(tex, alpha);
-    const bool parry_tint = (state.parry_timer > 0.0f && state.hp > 0);
-    if (parry_tint)
+    if (body.pink)
         SDL_SetTextureColorMod(tex, 255, 165, 225);
+    // SetMaterial(superMaterial): el Super Art II lo pone dorado
+#ifdef __PSP__
+    extern void gu_repaint(SDL_Texture *, const PaletteTone *, float);
+    if (arts.gold)
+        gu_repaint(tex, &SUPER_GOLD, 1.0f);
+#else
+    if (arts.gold)
+    {
+        SDL_Texture *gold = g_gold_frame ? g_gold_frame(r, body.sheet, src) : nullptr;
+        if (gold)
+        {
+            SDL_SetTextureAlphaMod(gold, alpha);
+            SDL_RenderCopyExF(r, gold, &src, &dst, 0.0, nullptr, flip);
+            SDL_SetTextureAlphaMod(gold, 255);
+            SDL_SetTextureAlphaMod(tex, 255);
+            SDL_SetTextureColorMod(tex, 255, 255, 255);
+            draw_smoke_puffs();
+            return;
+        }
+        SDL_SetTextureColorMod(tex, 255, 222, 33); // sin la hoja dorada: al menos lo blanco
+    }
+    const bool tinted = arts.gold != 0;
+#endif
 
     SDL_RenderCopyExF(r, tex, &src, &dst, 0.0, nullptr, flip);
+#ifdef __PSP__
+    if (arts.gold)
+        gu_repaint(tex, nullptr, 0.0f);
+#else
+    if (tinted)
+        SDL_SetTextureColorMod(tex, 255, 255, 255);
+#endif
 
-    if (parry_tint)
+    if (body.pink)
         SDL_SetTextureColorMod(tex, 255, 255, 255);
     if (alpha != 255)
         SDL_SetTextureAlphaMod(tex, 255);
@@ -494,6 +494,8 @@ void draw_bullets(SDL_Renderer *r, const GameState &state, const Sprite cuphead_
             }
         }
     }
+
+    draw_supers_over(r, state);
 }
 
 void draw_hud(SDL_Renderer *r, const GameState &state, const Sprite &hud, float displayed_super_meter)

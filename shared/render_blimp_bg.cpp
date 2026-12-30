@@ -76,8 +76,9 @@ void draw_bbg(SDL_Renderer *r, const Sprite *pages, int anim, float wx, float wy
     const float w = f.w * z, h = f.h * z;
     if (sx > 1280.0f || sy > 720.0f || sx + w < 0.0f || sy + h < 0.0f)
         return;
-    (void)seam;
-    const SDL_Rect src = {f.x, f.y, f.w, f.h};
+    // Las copias se tocan: en posiciones fraccionarias el filtro leia el hueco de la hoja y dejaba una raya vertical.
+    const int edge = seam ? 1 : 0;
+    const SDL_Rect src = {f.x + edge, f.y, f.w - 2 * edge, f.h};
     const SDL_FRect dst = {sx, sy, w, h};
     const Uint8 c = (Uint8)(tint * 255.0f), a = (Uint8)((alpha > 1.0f ? 1.0f : alpha) * 255.0f);
     SDL_SetTextureColorMod(tex, c, c, c);
@@ -124,13 +125,14 @@ struct Scroll
     Fade fade;
     int follow; // >= 0: hijo de otra capa (se mueve con ella, sin velocidad propia)
     float k = 1.0f;
+    float par = 0.05f; // ParallaxLayer.percentage: CloudLayer y Stars 0.05, DarkHills 0.25, LightHills 0.5
 };
 
 // Background (281.9, 131.8) + CloudLayer (-272.7, -162.5) = (9.19, -30.76); GroundLayer = (30.97, -110.55);
 // Stars = (-466.67, 58.29). Orden de dibujo = sortingOrder de la capa Background.
 const Scroll SCROLLS[] = {
-    {BBG_LIGHT_HILLS, 30.97f, 34.03f, -383.55f, 300.0f, 2048.0f, true, KEEP, -1, K2048},       // 0  order -100
-    {BBG_LIGHT_HILLS_NIGHT, 30.97f, 4.0f, -181.0f, 0.0f, 2048.0f, false, NIGHT, 0, K2048},     // 1  order -100
+    {BBG_LIGHT_HILLS, 30.97f, 34.03f, -383.55f, 300.0f, 2048.0f, true, KEEP, -1, K2048, 0.5f},       // 0  order -100
+    {BBG_LIGHT_HILLS_NIGHT, 30.97f, 4.0f, -181.0f, 0.0f, 2048.0f, false, NIGHT, 0, K2048, 0.5f},     // 1  order -100
     {BBG_SKY, 9.19f, -22.72f, 23.75f, 10.0f, 1540.0f, true, KEEP, -1},                  // 2  order 0
     {BBG_SKY_NIGHT, 9.19f, -22.72f, 57.0f, 10.0f, 1783.0f, false, NIGHT, -1},           // 3  order 1
     {BBG_CLOUDS_0001, 9.19f, -944.19f, 213.0f, 30.0f, 3596.0f, true, DAY, -1},          // Cloud3
@@ -152,8 +154,8 @@ const Scroll SCROLLS[] = {
     {BBG_TWINKLE_NIGHT_0001, -466.67f, 466.67f, -70.0f, 30.0f, 1437.9f, false, TWINKLE, -1},
     {BBG_TWINKLE_NIGHT_0002, -466.67f, 466.67f, -50.0f, 40.0f, 1344.0f, false, TWINKLE, -1},
     {BBG_TWINKLE_NIGHT_0003, -466.67f, 466.67f, -79.0f, 50.0f, 1438.0f, false, TWINKLE, -1},
-    {BBG_DARK_HILLS, 30.97f, -30.97f, -391.0f, 200.0f, 2048.0f, true, KEEP, -1, K2048},        // 23 order 2
-    {BBG_DARK_HILLS_NIGHT, 30.97f, 0.0f, -252.0f, 0.0f, 2048.0f, false, NIGHT, 23, K2048},     // order 3
+    {BBG_DARK_HILLS, 30.97f, -30.97f, -391.0f, 200.0f, 2048.0f, true, KEEP, -1, K2048, 0.25f},        // 23 order 2
+    {BBG_DARK_HILLS_NIGHT, 30.97f, 0.0f, -252.0f, 0.0f, 2048.0f, false, NIGHT, 23, K2048, 0.25f},     // order 3
 };
 const int N_SCROLLS = (int)(sizeof(SCROLLS) / sizeof(SCROLLS[0]));
 
@@ -207,9 +209,10 @@ void draw_blimp_background(SDL_Renderer *r, const Sprite *pages, const BlimpView
         const float a = scroll_alpha(s, i, now, v.night_t);
         if (a <= 0.0f)
             continue;
+        // UpdateComparative: la capa sigue a la camara en y (la x de la camara no se mueve aqui).
         // El original y sus dos copias (count = 1): a -size, 0 y +size.
         for (int c = -1; c <= 1; c++)
-            draw_bbg(r, pages, s.anim, x + c * s.size, s.y, a, 1.0f, s.k, true);
+            draw_bbg(r, pages, s.anim, x + c * s.size, s.y + v.cam_y * s.par, a, 1.0f, s.k, true);
     }
 }
 

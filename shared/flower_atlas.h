@@ -2,7 +2,7 @@
 #include "atlas_types.h"
 // Auto-generado por tools/pack_slime_atlas.py (scene_level_slime.unity)
 
-const int FLOWER_ATLAS_PAGES = 25;
+const int FLOWER_ATLAS_PAGES = 26;
 
 enum FlowerAnim {
     FL_MAN_0_INTROSTART = 0,
@@ -160,14 +160,18 @@ enum FlowerAnim {
     FL_BG_6 = 152,
     FL_BG_7 = 153,
     FL_BG_8 = 154,
-    FLOWER_ANIM_COUNT = 155
+    FL_X_MINI_PETAL_A = 155,
+    FL_X_MINI_PETAL_B = 156,
+    FL_X_MINI_PETAL_BLUE_A = 157,
+    FL_X_MINI_PETAL_BLUE_B = 158,
+    FLOWER_ANIM_COUNT = 159
 };
 
 // Grupos de carga (tools/repack_level_atlas.py): common, phase1, phase2
-const int FLOWER_GROUP_COUNT_N = 3;
-CH_RODATA int FLOWER_GROUP_FIRST[3] = {0, 7, 17};
-CH_RODATA int FLOWER_GROUP_COUNT[3] = {7, 10, 8};
-CH_RODATA uint8_t FLOWER_ANIM_GROUP[FLOWER_ANIM_COUNT] = {0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+const int FLOWER_GROUP_COUNT_N = 4;
+CH_RODATA int FLOWER_GROUP_FIRST[4] = {0, 7, 17, 25};
+CH_RODATA int FLOWER_GROUP_COUNT[4] = {7, 10, 8, 1};
+CH_RODATA uint8_t FLOWER_ANIM_GROUP[FLOWER_ANIM_COUNT] = {0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1};
 
 CH_RODATA SpriteAnimDef FLOWER_ANIMS[FLOWER_ANIM_COUNT] = {
     {   0,   3, 12.0f, true  }, // FL_MAN_0_INTROSTART
@@ -325,10 +329,14 @@ CH_RODATA SpriteAnimDef FLOWER_ANIMS[FLOWER_ANIM_COUNT] = {
     { 1522,   1, 12.0f, false }, // FL_BG_6
     { 1523,   1, 12.0f, false }, // FL_BG_7
     { 1524,   1, 12.0f, false }, // FL_BG_8
+    { 1525,  20, 24.0f, true  }, // FL_X_MINI_PETAL_A
+    { 1545,  20, 24.0f, true  }, // FL_X_MINI_PETAL_B
+    { 1565,  10, 12.0f, true  }, // FL_X_MINI_PETAL_BLUE_A
+    { 1575,  20, 12.0f, true  }, // FL_X_MINI_PETAL_BLUE_B
 };
 
 #ifndef __PSP__
-CH_RODATA SpriteFrame FLOWER_FRAMES[1525] = {
+CH_RODATA SpriteFrame FLOWER_FRAMES[1595] = {
     {  1, 1691,  671,  298,  550,  -136,  -456 }, // flower_intro_0001
     {  1, 1394,  671,  295,  552,  -132,  -458 }, // flower_intro_0002
     {  2, 1477,  619,  296,  550,  -133,  -455 }, // flower_intro_0003
@@ -1854,6 +1862,76 @@ CH_RODATA SpriteFrame FLOWER_FRAMES[1525] = {
     {  0,    2,  668, 1448,  825,  -724,  -412 }, // flower_bg_main
     {  0,    2,  354, 1466,  312,  -733,  -156 }, // flower_bg_fg
     {  0, 1529,    2,  431,  820,  -216,  -410 }, // flower_bg_fg-bush
+    { 25,  776,   69,  87,  64,   -26,   -26 }, // mini_flower_petalA_0004
+    { 25,  776,   69,  87,  64,   -26,   -26 }, // mini_flower_petalA_0004
+    { 25,  861,  209,  86,  64,   -43,   -20 }, // mini_flower_petalA_0005
+    { 25,  861,  209,  86,  64,   -43,   -20 }, // mini_flower_petalA_0005
+    { 25,  687,    2,  89,  65,   -59,   -21 }, // mini_flower_petalA_0006
+    { 25,  687,    2,  89,  65,   -59,   -21 }, // mini_flower_petalA_0006
+    { 25,  172,  215,  83,  64,   -71,   -22 }, // mini_flower_petalA_0007
+    { 25,  172,  215,  83,  64,   -71,   -22 }, // mini_flower_petalA_0007
+    { 25,  776,   69,  87,  64,   -26,   -26 }, // mini_flower_petalA_0004
+    { 25,  861,  209,  86,  64,   -43,   -20 }, // mini_flower_petalA_0005
+    { 25,  687,    2,  89,  65,   -59,   -21 }, // mini_flower_petalA_0006
+    { 25,  172,  215,  83,  64,   -71,   -22 }, // mini_flower_petalA_0007
+    { 25,    2,  210,  83,  65,   -78,   -26 }, // mini_flower_petalA_0008
+    { 25,  170,  354,  81,  70,   -86,   -35 }, // mini_flower_petalA_0009
+    { 25,  170,  354,  81,  70,   -86,   -35 }, // mini_flower_petalA_0009
+    { 25,  170,  354,  81,  70,   -86,   -35 }, // mini_flower_petalA_0009
+    { 25,  464,   74,  85,  69,   -76,   -29 }, // mini_flower_petalA_0010
+    { 25,  274,  145,  84,  63,   -68,   -23 }, // mini_flower_petalA_0011
+    { 25,  685,  143,  86,  65,   -54,   -20 }, // mini_flower_petalA_0012
+    { 25,  376,   74,  86,  63,   -44,   -21 }, // mini_flower_petalA_0013
+    { 25,  359,  285,  81,  73,   -98,   -44 }, // mini_flower_petalB_0001
+    { 25,  359,  285,  81,  73,   -98,   -44 }, // mini_flower_petalB_0001
+    { 25,  359,  285,  81,  73,   -98,   -44 }, // mini_flower_petalB_0001
+    { 25,    2,  277,  82,  73,   -89,   -40 }, // mini_flower_petalB_0002
+    { 25,  463,  145,  84,  70,   -82,   -35 }, // mini_flower_petalB_0003
+    { 25,  596,   73,  87,  69,   -64,   -28 }, // mini_flower_petalB_0004
+    { 25,    2,   72,  92,  66,   -41,   -24 }, // mini_flower_petalB_0005
+    { 25,    2,  140,  91,  68,   -18,   -24 }, // mini_flower_petalB_0006
+    { 25,    2,    2, 202,  68,  -111,   -27 }, // mini_flower_petalB_0007
+    { 25,  170,  281,  82,  71,    13,   -35 }, // mini_flower_petalB_0008
+    { 25,  549,  210,  76,  81,    25,   -47 }, // mini_flower_petalB_0009
+    { 25,  549,  210,  76,  81,    25,   -47 }, // mini_flower_petalB_0009
+    { 25,  549,  210,  76,  81,    25,   -47 }, // mini_flower_petalB_0009
+    { 25,    2,  425,  80,  72,    17,   -35 }, // mini_flower_petalB_0010
+    { 25,  865,  142,  86,  65,     3,   -24 }, // mini_flower_petalB_0011
+    { 25,  376,  139,  85,  68,   -10,   -23 }, // mini_flower_petalB_0012
+    { 25,  190,   72,  91,  71,   -40,   -23 }, // mini_flower_petalB_0013
+    { 25,  504,    2,  90,  70,   -62,   -26 }, // mini_flower_petalB_0014
+    { 25,  869,   68,  87,  72,   -79,   -32 }, // mini_flower_petalB_0015
+    { 25,  360,  209,  83,  74,   -87,   -38 }, // mini_flower_petalB_0016
+    { 25,  776,  135,  87,  64,   -26,   -26 }, // blue_mini_flower_petalA_0004
+    { 25,  869,    2,  88,  64,   -45,   -20 }, // blue_mini_flower_petalA_0005
+    { 25,  778,    2,  89,  65,   -59,   -21 }, // blue_mini_flower_petalA_0006
+    { 25,  551,  144,  85,  64,   -73,   -22 }, // blue_mini_flower_petalA_0007
+    { 25,  776,  135,  87,  64,   -26,   -26 }, // blue_mini_flower_petalA_0004
+    { 25,  869,    2,  88,  64,   -45,   -20 }, // blue_mini_flower_petalA_0005
+    { 25,  778,    2,  89,  65,   -59,   -21 }, // blue_mini_flower_petalA_0006
+    { 25,  551,  144,  85,  64,   -73,   -22 }, // blue_mini_flower_petalA_0007
+    { 25,   87,  210,  83,  65,   -78,   -26 }, // blue_mini_flower_petalA_0008
+    { 25,   86,  424,  81,  70,   -86,   -35 }, // blue_mini_flower_petalA_0009
+    { 25,  254,  286,  81,  73,   -98,   -44 }, // blue_mini_flower_petalB_0001
+    { 25,  254,  286,  81,  73,   -98,   -44 }, // blue_mini_flower_petalB_0001
+    { 25,  254,  286,  81,  73,   -98,   -44 }, // blue_mini_flower_petalB_0001
+    { 25,   86,  277,  82,  73,   -89,   -40 }, // blue_mini_flower_petalB_0002
+    { 25,   86,  352,  82,  70,   -82,   -35 }, // blue_mini_flower_petalB_0003
+    { 25,  596,    2,  89,  69,   -64,   -28 }, // blue_mini_flower_petalB_0004
+    { 25,   96,   72,  92,  66,   -41,   -24 }, // blue_mini_flower_petalB_0005
+    { 25,   95,  140,  91,  68,   -18,   -24 }, // blue_mini_flower_petalB_0006
+    { 25,  206,    2, 202,  68,  -111,   -27 }, // blue_mini_flower_petalB_0007
+    { 25,    2,  352,  82,  71,    13,   -35 }, // blue_mini_flower_petalB_0008
+    { 25,  445,  217,  76,  81,    25,   -47 }, // blue_mini_flower_petalB_0009
+    { 25,  445,  217,  76,  81,    25,   -47 }, // blue_mini_flower_petalB_0009
+    { 25,  445,  217,  76,  81,    25,   -47 }, // blue_mini_flower_petalB_0009
+    { 25,  627,  210,  80,  72,    17,   -35 }, // blue_mini_flower_petalB_0010
+    { 25,  773,  201,  86,  65,     3,   -24 }, // blue_mini_flower_petalB_0011
+    { 25,  188,  145,  84,  68,    -9,   -23 }, // blue_mini_flower_petalB_0012
+    { 25,  283,   72,  91,  71,   -40,   -23 }, // blue_mini_flower_petalB_0013
+    { 25,  410,    2,  92,  70,   -62,   -26 }, // blue_mini_flower_petalB_0014
+    { 25,  687,   69,  87,  72,   -79,   -32 }, // blue_mini_flower_petalB_0015
+    { 25,  274,  210,  83,  74,   -87,   -38 }, // blue_mini_flower_petalB_0016
 };
 #endif
 

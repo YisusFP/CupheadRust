@@ -51,6 +51,14 @@ pub struct Lady {
     /// fade_constellation_cr / final_fade_cr en curso: 0 nada, 1 entra, 2 sale, 3 final.
     pub cst_mode: u8,
     pub cst_fade_t: f32,
+    /// Lo que se ve durante una mezcla del Animator: (estado, su reloj, segundos que le quedan). Ver `lady::crossfade`.
+    pub fade: [(u8, f32, f32); 2],
+}
+
+/// CupheadLevelCamera.UpdateModeRelative en y: donde quiere estar con el avion en `y` (transform.position).
+pub fn camera_goal(y: f32) -> f32 {
+    let at = ((y + PLANE_HITBOX.1 + LEVEL_BOTTOM) / (LEVEL_TOP + LEVEL_BOTTOM)).clamp(0.0, 1.0);
+    CAM_Y.0 + (CAM_Y.1 - CAM_Y.0) * at
 }
 
 impl Lady {
@@ -114,6 +122,10 @@ pub struct BlimpGame {
     pub ko_t: f32,
     /// Segundos desde el K.O. (LevelEnd.win_cr: los AbstractProjectile mueren a BossDeathTime + 0.3).
     pub ko_clock: f32,
+    /// CupheadLevelCamera.moveY: sigue al avion entre CAM_Y.0 y CAM_Y.1
+    pub cam_y: f32,
+    /// hit_pause.rs: Animator de Hilda (o de la luna) apagado por la bomba
+    pub held: u8,
     /// Solo el arnes Golden Master (`check_boss=0`): la vida del jefe la dicta la traza de Steam y los
     /// impactos de Rust no la cambian (si siguen sumando barra y dañando esbirros).
     pub hp_from_trace: bool,
@@ -191,6 +203,7 @@ impl BlimpGame {
                 dim_target: 0.0,
                 cst_mode: 0,
                 cst_fade_t: 0.0,
+                fade: [(0, 0.0, 0.0); 2],
             },
             moon: Moon {
                 anim: Animator::new(&mo::TABLE),
@@ -234,6 +247,8 @@ impl BlimpGame {
             intro_clock: 0.0,
             ko_t: 0.0,
             ko_clock: 0.0,
+            cam_y: camera_goal(PLANE_START.1),
+            held: 0,
             hp_from_trace: false,
             night_t: 0.0,
             ko_burst: 0,

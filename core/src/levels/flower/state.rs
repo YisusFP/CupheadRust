@@ -1,6 +1,7 @@
 //! Objetos de la arena de Cagney Carnation (datos puros, copiables, sin asignaciones).
 use super::anim_mini_gen as mg;
 use crate::animctl::Animator;
+use crate::levels::hit_flash::HitFlash;
 pub const MAX_SEEDS: usize = 8;
 pub const MAX_BOOM: usize = 2;
 pub const MAX_BUL: usize = 6;
@@ -57,6 +58,8 @@ pub struct Seed {
     pub landed: bool,
     pub land_t: f32,
     pub spawned: bool,
+    /// diseno al caer (Variant del Animator): uno de tres
+    pub look: u8,
 }
 
 #[derive(Clone, Copy)]
@@ -138,7 +141,9 @@ pub struct Venus {
     pub ang: f32,
     pub hp: f32,
     pub t: f32,
+    /// segundos que le quedan muriendo (VENUS_DEATH)
     pub dying: f32,
+    pub flash: HitFlash,
     pub lock: bool,
     pub off: f32,
 }
@@ -152,6 +157,7 @@ pub struct Chomp {
     pub hp: f32,
     pub t: f32,
     pub dying: f32,
+    pub flash: HitFlash,
 }
 
 #[derive(Clone, Copy)]
@@ -168,6 +174,7 @@ pub struct Mini {
     pub dir: f32,
     pub shoot_in: f32,
     pub dying: f32,
+    pub flash: HitFlash,
     /// giro z en grados (move_cr: RotateTowards 8/10 grados por cuadro)
     pub rot: f32,
     pub anim: Animator,
@@ -188,6 +195,7 @@ impl Mini {
             dir: 1.0,
             shoot_in: 0.0,
             dying: 0.0,
+            flash: HitFlash::NEW,
             rot: 0.0,
             anim: Animator::new(&mg::TABLE),
         }
@@ -214,7 +222,7 @@ pub struct Sprout {
 
 pub const PLAT0: Plat = Plat { y: 0.0, from: 0.0, to: 0.0, t: 0.0, mode: 0, time: 0.0, next: 0, on: false };
 pub const SEED0: Seed =
-    Seed { alive: false, kind: 0, x: 0.0, y: 0.0, age: 0.0, landed: false, land_t: 0.0, spawned: false };
+    Seed { alive: false, kind: 0, x: 0.0, y: 0.0, age: 0.0, landed: false, land_t: 0.0, spawned: false, look: 0 };
 pub const BOOM0: Boom = Boom { alive: false, x: 0.0, y: 0.0, vx: 0.0, stage: 0, t: 0.0 };
 pub const BUL0: Bul =
     Bul { alive: false, launched: false, x: 0.0, y: 0.0, dx: 0.0, dy: 0.0, t: 0.0, spin_t: 0.0, dead_t: 0.0 };
@@ -224,7 +232,7 @@ pub const POLLEN0: Pollen =
     Pollen { alive: false, pink: false, moving: false, x: 0.0, y: 0.0, y0: 0.0, time: 0.0, pct: 0.0, age: 0.0 };
 pub const MBUL0: MBul = MBul { alive: false, friendly: false, x: 0.0, y: 0.0, dx: 0.0, dy: 0.0, age: 0.0 };
 pub const VENUS0: Venus =
-    Venus { variant: 0, alive: false, x: 0.0, y: 0.0, ang: 0.0, hp: 0.0, t: 0.0, dying: 0.0, lock: false, off: 0.0 };
-pub const CHOMP0: Chomp = Chomp { variant: 0, alive: false, x: 0.0, y: 0.0, hp: 0.0, t: 0.0, dying: 0.0 };
+    Venus { variant: 0, alive: false, x: 0.0, y: 0.0, ang: 0.0, hp: 0.0, t: 0.0, dying: 0.0, flash: HitFlash::NEW, lock: false, off: 0.0 };
+pub const CHOMP0: Chomp = Chomp { variant: 0, alive: false, x: 0.0, y: 0.0, hp: 0.0, t: 0.0, dying: 0.0, flash: HitFlash::NEW };
 pub const HAND0: Hand = Hand { alive: false, x: 0.0, stage: 0, t: 0.0 };
 pub const SPROUT0: Sprout = Sprout { alive: false, kind: 0, x: 0.0, t: 0.0 };

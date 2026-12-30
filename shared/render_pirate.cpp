@@ -7,10 +7,8 @@ namespace
 {
 constexpr float EDGE = 660.f; // media pantalla mas lo que se mueve la camara
 #ifdef __PSP__
-constexpr float OVERLAP = 0; // las nubes miden una vuelta justa
 constexpr float SPILL = 1.f; // sus hojas ya vienen estiradas (platforms/psp/pack_pirate.py)
 #else
-constexpr float OVERLAP = 1.f;
 constexpr float SPILL = 1.04f;
 #endif
 
@@ -62,9 +60,14 @@ struct Stage
     // `ScrollingSprite`: corre a la izquierda y se repite con su propio ancho.
     void cloud(int clip, float y, float speed) const
     {
-        const SpriteFrame &f = art.frames[art.clips[clip].start];
-        const float width = f.w * pirate_bg::clip_scale[clip] - OVERLAP;
+        const float scale = pirate_bg::clip_scale[clip];
+#ifdef __PSP__
+        const float width = art.frames[art.clips[clip].start].w * scale; // las nubes miden una vuelta justa
         for (float x = -EDGE - std::fmod(clock * speed, width); x < EDGE; x += width) loop(clip, x, y);
+#else
+        const float width = art.strip_step(clip, scale);
+        for (float x = -EDGE - std::fmod(clock * speed, width); x < EDGE; x += width) art.strip(clip, x, y, scale, scale, clock);
+#endif
     }
 
     void behind() const
@@ -125,13 +128,15 @@ void draw_pirate_world(SDL_Renderer *r, const GameState &s, const Assets &assets
 
     isle2::Art art{r, assets.isle2, pirate_art::clips, pirate_art::frames, now};
     art.hit_tint = true;
+    art.tint = {154, 244, 255, 160}; // `HitFlash.damageColor` de este nivel
+    art.wash = .3f; // `mat_boss_screen_30`: capitan, pistola, barco y tiburon
     isle2::Art back{r, assets.isle2_bg, pirate_bg::clips, pirate_bg::frames, now};
 #ifdef __PSP__
     art.parts = pirate_art::parts, art.first = pirate_art::first;
     back.parts = pirate_bg::parts, back.first = pirate_bg::first;
 #endif
     const Stage stage{back, now};
-    const pirate_cast::Cast cast{art, s, v, now, s.enemy.hit_flash > .083f};
+    const pirate_cast::Cast cast{art, s, v, now, isle2::flash_turn(s.enemy.hit_flash) > .083f};
     using namespace pirate_bg;
 
     // Background (el cielo llega justo al borde: si la camara tiembla hacia arriba, sigue su color)
@@ -182,6 +187,7 @@ void draw_pirate_world(SDL_Renderer *r, const GameState &s, const Assets &assets
     // Effects
     cast.shark_splash();
     cast.effects(false);
+    cast.effects(false, true);
     draw_vfx(r, s, assets, false);
     explosions(r, s, assets);
 

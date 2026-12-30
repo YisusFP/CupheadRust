@@ -81,6 +81,7 @@ pub struct GameState {
     pub ex_aim_x: i8,
     pub ex_aim_y: i8,
     pub ex_bullets: [ExBullet; MAX_EX_BULLETS],
+    /// Estos dos ya no se usan: el giro y el agachado los lleva player/animator.rs.
     pub turn_timer: f32,
     pub duck_trans_timer: f32,
     // Secuencia de inicio de pelea (Level.startBattle_cr) y KO (LevelEnd.win_cr)

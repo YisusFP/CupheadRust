@@ -1,5 +1,5 @@
-"""Empaquetador nativo 3/8 (1 texel = 1 pixel en PSP 480x272) para las 5 salas de Isla 1:
-tutorial, shop, mausoleum, dice_gate y shmup_tut.
+"""Empaquetador nativo 3/8 (1 texel = 1 pixel en PSP 480x272) para las salas de Isla 1:
+tutorial, shop, dice_gate y shmup_tut. Las de los mausoleos las hace pack_mausoleum.py.
 
     python platforms/psp/pack_isle1_rooms_native.py [carpeta builds/psp/assets]
 
@@ -20,7 +20,7 @@ SOURCE = ROOT / "assets"
 
 from pack_isle1_bg_native import build_split_atlas
 
-ROOMS = ("tutorial", "shop", "mausoleum", "dice_gate", "shmup_tut")
+ROOMS = ("tutorial", "shop", "dice_gate", "shmup_tut")
 
 
 def up_to_date(out: Path) -> bool:
@@ -50,7 +50,7 @@ def build(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     lines = [
         "#pragma once",
-        "// Auto-generado por platforms/psp/pack_isle1_rooms_native.py (5 salas Isla 1 a 3/8 puro).",
+        "// Auto-generado por platforms/psp/pack_isle1_rooms_native.py (salas de Isla 1 a 3/8 puro).",
     ]
     for name in ROOMS:
         # El tutorial de avion trae al final dibujos que solo usa PC.
@@ -63,6 +63,7 @@ def build(out: Path) -> None:
         lines.append(f"constexpr int {up}_NAT_PARTS = {total_parts};")
     lines += [
         "struct SpriteFrame;",
+        "enum Room { ROOM_TUTORIAL, ROOM_SHOP, ROOM_MAUSOLEUM, ROOM_DICE_GATE, ROOM_SHMUP_TUT }; // en el orden de RoomTabState (gu_assets.cpp)",
         "void room_tab_close_all();",
         "void room_tab_preload(int room);",
         "int room_tab_count(int room, int fidx);",

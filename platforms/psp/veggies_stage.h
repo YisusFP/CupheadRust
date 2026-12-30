@@ -37,11 +37,31 @@ const Sprite *veggies_nat_dirt_pages()   { return art.isle2 + VEG_OFF_DIRT; }
 
 struct VeggiesStage {
     StageTable tabs[6];
-    int plannedPhase = -1;
-    unsigned planPage = 0;
+    SheetList soon;
+    int planned = -1, next = 0;
+    unsigned frame = 0;
     bool resWanted = false;
 
-    void reset_plan() { plannedPhase = -1; planPage = 0; }
+    void reset_plan() { planned = -1; soon.count = next = 0; }
+
+    void clips(const SpriteFrame *frames, const SpriteAnimDef *anims, int off, std::initializer_list<int> ids) {
+        for (int id : ids)
+            for (int k = 0; k < anims[id].count; ++k) soon.add(art.isle2[off + frames[anims[id].start + k].page]);
+    }
+    // Lo que se ve al salir la siguiente verdura, en ese orden: sus hojas ya no caben todas a la vez con las de la que se va.
+    void arrival(bool onion) {
+        for (int i = 0; i < DIRT_NAT_PAGES; ++i) soon.add(art.isle2[VEG_OFF_DIRT + i]);
+        if (onion) clips(g_veg_onion_f, ONION_ANIMS, VEG_OFF_ONION, {ONION_INTRO, ONION_ARMS_INTRO, ONION_IDLE, ONION_ARMS_IDLE});
+        else clips(g_veg_carrot_f, CARROT_ANIMS, VEG_OFF_CARROT,
+                   {CARROT_DIRT_SHAKE, CARROT_DIRT_BACK, CARROT_DIRT_FRONT, CARROT_INTRO, CARROT_IDLE});
+    }
+    // Y ya en pelea, sus ataques.
+    void fight(bool onion) {
+        if (onion) clips(g_veg_onion_f, ONION_ANIMS, VEG_OFF_ONION,
+                         {ONION_SAD_START, ONION_STREAM_IN, ONION_CRY, ONION_STREAM, ONION_TEAR, ONION_PINK, ONION_TEAR_DIE});
+        else clips(g_veg_carrot_f, CARROT_ANIMS, VEG_OFF_CARROT,
+                   {CARROT_ATTACK_START, CARROT_SPARK, CARROT_RING, CARROT_BOMB, CARROT_SHOOT, CARROT_ATTACK_END, CARROT_BG});
+    }
 
     void close() {
         for (auto &t : tabs) t.close();
@@ -131,18 +151,32 @@ struct VeggiesStage {
             want_all(true, false);
         }
         gu_fetch_sheets(false);
+        // La espera hasta que sale la siguiente dura segundos: sin renovarlas, las de la Papa las echarian.
+        extern void live_touch(Sprite);
+        if (++frame % 8 == 0 && (planned & 1)) {
+            for (int i = soon.count; i--;) {
+                Sprite page{};
+                page.tex = soon.list[i];
+                live_touch(page);
+            }
+        }
         if (!spare || s.hp <= 0 || s.level_won) return;
+        if (s.intro_state != INTRO_STATE_FIGHT) return;
         const int phase = s.enemy.phase;
-        if (plannedPhase != phase) { plannedPhase = phase; planPage = 0; }
-        if (s.intro_state != INTRO_STATE_FIGHT || phase >= 2) return;
-        if (s.enemy.anim_id != 5 && s.enemy.anim_id != 7 &&
-            (s.enemy.max_hp <= 0 || s.enemy.hp > s.enemy.max_hp * .40f)) return;
-        const bool onion = phase == 0 && s.difficulty != 0;
-        const Sprite *next = onion ? (art.isle2 + VEG_OFF_ONION) : (art.isle2 + VEG_OFF_CARROT);
-        const unsigned total = onion ? unsigned(ONION_NAT_PAGES) : unsigned(CARROT_NAT_PAGES);
-        while (planPage < total) {
-            const Sprite &page = next[planPage++];
-            if (page.tex && page.tex->slot < 0 && queue_page(page, true)) return;
+        const bool leaving = phase < 2 && (s.enemy.anim_id == 5 || s.enemy.anim_id == 7 ||
+                                           (s.enemy.max_hp > 0 && s.enemy.hp <= s.enemy.max_hp * .40f));
+        const int key = phase * 2 + (leaving ? 1 : 0);
+        if (planned != key) {
+            planned = key;
+            next = soon.count = 0;
+            const bool onion = s.difficulty != 0 && phase == (leaving ? 0 : 1);
+            if (leaving) arrival(onion);
+            else if (phase) fight(onion);
+        }
+        while (next < soon.count) {
+            Sprite page{};
+            page.tex = soon.list[next++];
+            if (page.tex->slot < 0 && queue_page(page, true)) return;
         }
     }
 };

@@ -53,6 +53,7 @@ pub extern "C" fn game_init_devil(state: *mut GameState, seed: u32) {
         anim_id: 0,
         anim_time: 0.0,
         shot_fired: false,
+        flash_again: false,
         burst_index: 0,
         phase: 0,
         beam_vx: 0.0,
@@ -70,12 +71,10 @@ pub extern "C" fn game_init_slime(state: *mut GameState, seed: u32) {
     let s = unsafe { &mut *state };
     s.level_id = LEVEL_SLIME;
     s.ground_y = SLIME_GROUND_Y;
-    s.x = -420.0;
+    s.x = -410.0; // Level.spawns.playerOneSingle
     s.y = SLIME_GROUND_Y;
     levels::slime::init(s);
-    s.x = -420.0;
-    s.y = SLIME_GROUND_Y;
-    s.cam_x = 0.0; // camara fija: la arena de Goopy cabe en una pantalla
+    s.cam_x = levels::slime::camera_target(s);
 }
 
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
@@ -88,10 +87,10 @@ pub extern "C" fn game_init_frogs(state: *mut GameState, seed: u32) {
     let s = unsafe { &mut *state };
     s.level_id = LEVEL_FROGS;
     s.ground_y = levels::frogs::FROGS_GROUND_Y;
-    s.x = -420.0;
+    s.x = -410.0; // Level.spawns.playerOneSingle
     s.y = levels::frogs::FROGS_GROUND_Y;
     levels::frogs::init(s);
-    s.cam_x = 0.0; // camara fija: el salon de Ribby & Croaks cabe en una pantalla
+    s.cam_x = levels::frogs::camera_target(s);
 }
 
 #[allow(clippy::not_unsafe_ptr_arg_deref)]

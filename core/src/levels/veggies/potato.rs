@@ -56,7 +56,7 @@ pub fn props(difficulty: u8) -> &'static PotatoProps {
 const START_SHOOTING_TIME: f32 = 0.6;
 
 // VeggiesLevelPotato.cs + animator_level_veggies_potato.controller (AnyState -> Shoot, hasExit=0)
-pub fn update(state: &mut GameState, dt: f32) {
+pub fn update(state: &mut GameState, dt: f32, anim_dt: f32) {
     let p = props(state.difficulty);
     if state.enemy.anim_id == 0 {
         state.enemy_fire_timer -= dt;
@@ -71,6 +71,7 @@ pub fn update(state: &mut GameState, dt: f32) {
     if state.enemy.anim_id == 1 {
         if state.enemy.anim_time >= 0.375 && !state.enemy.shot_fired {
             state.enemy.shot_fired = true;
+            state.veggies.held_shot = 0;
             state.enemy_shot_count += 1;
             // projectileParryFlag = shots == bulletCount (ultimo disparo de cada serie)
             let parry = state.enemy_shot_count % p.bullet_count == 0;
@@ -80,6 +81,12 @@ pub fn update(state: &mut GameState, dt: f32) {
             spawn_enemy_bullet(&mut state.enemy_bullets, 0, parry, 0.0, 180.0, -184.0, p.bullet_speed, 0.0);
         }
 
+        // Las esperas de potato_cr corren aunque una super tenga apagado el Animator.
+        if state.enemy.shot_fired && anim_dt == 0.0 {
+            state.veggies.held_shot += 1;
+        }
+        let held = state.veggies.held_shot as f32 / 60.0;
+
         let delay = p.delays[(state.enemy.burst_index.max(0) as usize).min(2)];
         let is_group_end = state.enemy_shot_count % p.bullet_count == 0;
 
@@ -87,7 +94,7 @@ pub fn update(state: &mut GameState, dt: f32) {
         // didShoot (evento Shoot @0.375) un frame despues (`while (!didShoot) yield return null`) y
         // recien ahi empieza WaitForSeconds(delay). Steam 203456/215735 (Regular): series 2 y 3 a
         // 48-49 y 36-37 frames = 1 + ceil(delay*60) + 23; sin ese frame salian 47 y 35.
-        if !is_group_end && state.enemy.anim_time >= 0.375 + dt + delay {
+        if !is_group_end && state.enemy.anim_time + held >= 0.375 + dt + delay {
             state.enemy.anim_id = 1;
             state.enemy.anim_time = 0.0;
             state.enemy.shot_fired = false;
@@ -99,7 +106,7 @@ pub fn update(state: &mut GameState, dt: f32) {
         if state.enemy.anim_time >= ANIM_DUR {
             state.enemy.anim_id = 0;
             state.enemy.anim_time = 0.0;
-            let rest_of_shoot = ANIM_DUR - 0.375;
+            let rest_of_shoot = ANIM_DUR - 0.375 + held;
 
             if is_group_end {
                 // potato_cr: tambien tras el ultimo Shoot se reanuda el while

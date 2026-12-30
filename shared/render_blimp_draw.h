@@ -5,6 +5,7 @@
 #include "render_anim.h"
 #include "blimp_atlas.h"
 #include "blimp_extra_atlas.h"
+#include "plane_mugman.h"
 
 struct BlimpAtlas
 {
@@ -20,31 +21,36 @@ extern const SpriteFrame *blimp_nat_extra_frames();
 extern const Sprite *blimp_nat_pages();
 extern const Sprite *blimp_nat_extra_pages();
 
-inline BlimpAtlas blimp_main_atlas(const Sprite *)
+inline BlimpAtlas blimp_main_atlas(const Sprite *, SDL_Renderer * = nullptr)
 {
     return {blimp_nat_pages(), BLIMP_ANIMS, blimp_nat_frames(), BLIMP_ANIM_COUNT};
 }
 
-inline BlimpAtlas blimp_extra_atlas(const Sprite *)
+inline BlimpAtlas blimp_extra_atlas(const Sprite *, SDL_Renderer * = nullptr)
 {
     return {blimp_nat_extra_pages(), BLIMP_EXTRA_ANIMS, blimp_nat_extra_frames(), BLIMP_EXTRA_ANIM_COUNT};
 }
 #else
-inline BlimpAtlas blimp_main_atlas(const Sprite *pages)
+inline BlimpAtlas blimp_main_atlas(const Sprite *pages, SDL_Renderer *r = nullptr)
 {
-    return {pages, BLIMP_ANIMS, BLIMP_FRAMES, BLIMP_ANIM_COUNT};
+    BlimpAtlas a = {pages, BLIMP_ANIMS, BLIMP_FRAMES, BLIMP_ANIM_COUNT};
+    plane_mugman(a, false, r);
+    return a;
 }
 
-inline BlimpAtlas blimp_extra_atlas(const Sprite *pages)
+inline BlimpAtlas blimp_extra_atlas(const Sprite *pages, SDL_Renderer *r = nullptr)
 {
-    return {pages, BLIMP_EXTRA_ANIMS, BLIMP_EXTRA_FRAMES, BLIMP_EXTRA_ANIM_COUNT};
+    BlimpAtlas a = {pages, BLIMP_EXTRA_ANIMS, BLIMP_EXTRA_FRAMES, BLIMP_EXTRA_ANIM_COUNT};
+    plane_mugman(a, true, r);
+    return a;
 }
 #endif
 
 // Animacion `anim` del atlas en el punto del mundo (wx, wy). `angle` en grados de SDL (horario);
-// `flip` espeja en x antes de rotar (escala -1 del transform). `flash`: HitFlash (draw_hit_flash).
+// `flip` espeja en x antes de rotar (escala -1 del transform). `flash`: HitFlash, el % de su
+// material mat_boss_screen_NN (hit_screen.h) o 0.
 void blimp_draw_anim(SDL_Renderer *r, const BlimpAtlas &a, int anim, float t, float wx, float wy, bool flip = false,
-                     double angle = 0.0, Uint8 alpha = 255, bool flash = false, float scale = 1.0f);
+                     double angle = 0.0, Uint8 alpha = 255, int flash = 0, float scale = 1.0f);
 
 // Duracion del clip en segundos (para encadenar un clip de entrada con su bucle).
 float blimp_anim_len(const BlimpAtlas &a, int anim);

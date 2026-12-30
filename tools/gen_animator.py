@@ -171,4 +171,5 @@ def main():
     print("ok", ctrl, len(states), "estados", len(params), "parametros", len(any_tr), "any")
 
 
-main()
+if __name__ == "__main__":
+    main()

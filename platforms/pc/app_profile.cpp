@@ -57,10 +57,10 @@ void free_inactive_assets(App &app, AppMode keep)
         app.map_contract = {};
     }
     bool keep_level = (keep == MODE_LEVEL || keep == MODE_DEVIL || keep == MODE_SLIME || keep == MODE_FROGS || keep == MODE_FLOWER || keep == MODE_BLIMP || keep == MODE_FOREST || keep == MODE_TREE || keep == MODE_MAUSOLEUM || keep == MODE_SHMUP_TUTORIAL || keep == MODE_DICE_GATE || keep == MODE_CUSTOM || keep == MODE_CLOWN || keep == MODE_BARONESS || keep == MODE_DJIMMI || keep == MODE_WALLY || keep == MODE_GRIM || keep == MODE_BEE || keep == MODE_PIRATE || keep == MODE_MOUSE || keep == MODE_ROBOT || keep == MODE_SALLY || keep == MODE_MERMAID || keep == MODE_TRAIN || keep == MODE_CIRCUS || keep == MODE_FUNHOUSE || keep == MODE_MOUNTAIN || keep == MODE_HARBOUR || keep == MODE_PALACE);
-    const uint8_t island = isle2_kind(keep, app.custom_flight);
+    const uint8_t island = isle2_kind(keep, app.custom_flight, app.mausoleum_isle);
     const bool is_isle3_plane = (keep == MODE_MERMAID);
     const bool is_isle3_ground = (keep == MODE_BEE || keep == MODE_PIRATE || keep == MODE_MOUSE || keep == MODE_TRAIN || keep == MODE_CIRCUS || keep == MODE_FUNHOUSE || keep == MODE_MOUNTAIN || keep == MODE_HARBOUR);
-    uint8_t want_kind = island ? island : (keep == MODE_DEVIL) ? 2 : (keep == MODE_SLIME) ? 3 : (keep == MODE_FROGS) ? 4 : (keep == MODE_FLOWER) ? 5 : (keep == MODE_BLIMP || keep == MODE_SHMUP_TUTORIAL || is_isle3_plane) ? 6 : (keep == MODE_FOREST) ? 7 : (keep == MODE_TREE) ? 8 : (keep == MODE_LEVEL || keep == MODE_MAUSOLEUM || keep == MODE_DICE_GATE || keep == MODE_CUSTOM || is_isle3_ground) ? 1 : 0;
+    uint8_t want_kind = island ? island : (keep == MODE_DEVIL) ? 2 : (keep == MODE_SLIME) ? 3 : (keep == MODE_FROGS) ? 4 : (keep == MODE_FLOWER) ? 5 : (keep == MODE_BLIMP || keep == MODE_SHMUP_TUTORIAL || is_isle3_plane) ? 6 : (keep == MODE_FOREST) ? 7 : (keep == MODE_TREE) ? 9 : (keep == MODE_LEVEL || keep == MODE_DICE_GATE || keep == MODE_CUSTOM || is_isle3_ground) ? 1 : 0;
     if (app.level_assets_loaded && (!keep_level || app.loaded_level_kind != want_kind))
     {
         free_level_assets(app.assets);

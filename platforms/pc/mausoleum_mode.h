@@ -19,8 +19,3 @@ inline bool record_mausoleum_win(const App &app, SaveSlot &slot, SlotProgress &p
     return app.mausoleum_isle == 1 ? record_mausoleum1_win(slot, progress)
                                    : record_later_mausoleum_win(slot, progress, app.mausoleum_isle);
 }
-
-inline uint8_t mausoleum_notif(uint8_t isle)
-{
-    return isle == 3 ? MAP_NOTIF_SUPER_III : isle == 2 ? MAP_NOTIF_SUPER_II : MAP_NOTIF_SUPER_I;
-}

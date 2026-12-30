@@ -315,6 +315,11 @@ pub fn super_hits(state: &mut GameState) {
         if touching && super::game::game(state).plane.sup.timers.try_hit(id, SUPER_RATE) {
             damage(state, id, SUPER_DAMAGE, false, false);
             if id == 0 || id == ID_TAURUS {
+                if hits::boss_takes_damage(super::game::game_ref(state)) {
+                    let mut held = 0;
+                    crate::levels::hit_pause::start(state, &mut held);
+                    super::game::game(state).held = held;
+                }
                 super::game::game(state).plane.sup.boss_hits += 1;
             }
         }

@@ -88,11 +88,12 @@ void draw_mermaid_world(SDL_Renderer *r, const GameState &s, const Assets &asset
     isle2::Art art{r, assets.isle2, mermaid_art::clips, mermaid_art::frames, now};
     art.hit_tint = true;
     art.tint = {154, 244, 255, 160}; // `HitFlash.damageColor` de este nivel
+    art.wash = .4f; // `mat_boss_screen_40`: la sirena, sus peces, la Medusa y sus invocaciones
 #ifdef __PSP__
     backdrop.parts = mermaid_bg::parts, backdrop.first = mermaid_bg::first;
     art.parts = mermaid_art::parts, art.first = mermaid_art::first;
 #endif
-    const bool lit = s.enemy.hit_flash > .083f && !v.dead;
+    const bool lit = isle2::flash_turn(s.enemy.hit_flash) > .083f && !v.dead;
     const bool cave_on = v.head_act != mermaid_cast::H_OFF;
     const float cave = cave_on && v.body_t >= mermaid_cast::PART_WAIT ? v.body_t - mermaid_cast::PART_WAIT : -1.f;
 
@@ -124,28 +125,35 @@ void draw_mermaid_world(SDL_Renderer *r, const GameState &s, const Assets &asset
     // Background
     scenery.sky();
     scenery.sea();
+    fx.draw(art, mermaid_fx::FAR_SEA);
+    scenery.sea_near();
+    fx.draw(art, mermaid_fx::NEAR_SEA);
     actors.parts();
-    if (cave >= 0) scenery.water_front_low(), scenery.water_front_high(); // `CheckParts`: FrontA=100, FrontB=101
+    if (cave >= 0) scenery.water_front_high(), scenery.water_front_low(); // `CheckParts`: `wave1` (FrontB)=100, `wave2` (FrontA)=101
     scenery.walls();
     scenery.coral_layer(-1);
 
     // Default
-    fx.draw(art, mermaid_fx::DEFAULT);
+    things.ghost_tails();
     actors.hip_splashes();
-    actors.beam();
     things.pillars();
+    actors.beam();
+    fx.draw(art, mermaid_fx::DEFAULT);
     plane.small_shots();
 
     // Enemies
     actors.eels(BEHIND, 3);
+    fx.draw(art, mermaid_fx::BEHIND_BOSS);
     scenery.coral_layer(1); // Enemies:0, detras de Merdusa_Head (1), Eel 7 (10) y RightArm (99)
     actors.merdusa();
-    actors.head();
-    actors.eels(OVER, 1);
     actors.queen();
-    actors.right_arm();
+    actors.head();
     things.enemy_shots();
+    actors.queen_over();
+    actors.eels(OVER, 1);
     fx.draw(art, mermaid_fx::ENEMIES);
+    actors.right_arm();
+    fx.draw(art, mermaid_fx::OVER_BOSS);
 
 #ifdef __PSP__
     gu_group_hold(false);
@@ -161,14 +169,18 @@ void draw_mermaid_world(SDL_Renderer *r, const GameState &s, const Assets &asset
     scenery.coral_layer(3);
     things.projectiles();
     plane.shots();
+    fx.draw(art, mermaid_fx::BUBBLES);
+    things.skulls();
     fx.draw(art, mermaid_fx::PROJECTILES);
 
     // Effects
     things.queen_effects();
     things.cannon_blasts();
+    things.puffer_poofs();
     plane.effects();
     fx.draw(art, mermaid_fx::EFFECTS);
     actors.wakes();
+    fx.draw(art, mermaid_fx::CREST);
 
     // Foreground
     if (cave < 0) scenery.water_front_low();
@@ -179,9 +191,12 @@ void draw_mermaid_world(SDL_Renderer *r, const GameState &s, const Assets &asset
     things.cannonballs();
     actors.eels(FRONT, 4);
     things.turtle();
+    fx.draw(art, mermaid_fx::BY_EELS);
     if (cave < 0) scenery.water_front_high();
-    things.spread_front();
+    fx.draw(art, mermaid_fx::OVER_WATER);
     things.eel_shots();
+    things.fish_front();
+    fx.draw(art, mermaid_fx::TOPMOST);
     scenery.foreground();
     g_cam_zoom = 1.f;
 }

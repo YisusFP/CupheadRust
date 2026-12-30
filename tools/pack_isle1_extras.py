@@ -278,38 +278,8 @@ def pack_super_fx():
 
 
 def pack_mausoleum():
-    print("[3/7] Packing Mausoleum I...")
-    prefixes = (
-        "mausoleum_bg_w1",
-        "mausoleum_fg_w1",
-        "mausoleum_mg_w1_",
-        "chalice_urn_sparkles_",
-        "chalice_appear_",
-        "chalice_spark_",
-        "chalice_help_",
-        "legendary_ghost_",
-        "mausoleum_ghost_a_",
-        "mausoleum_ghost_b_",
-        "mausoleum_ghost_c_",
-        "mausoleum_ghost_d_",
-        "mausoleum_ghost_e_",
-    )
-
-    def filter_maus(s):
-        n = s.m_Name
-        if n.startswith("mausoleum_mg_w1_urn"):
-            return n
-        for p in prefixes:
-            if n == p or n.startswith(p):
-                # Omitir variantes hat/extra innecesarias para mantener atlas compacto
-                if "hat" in n or "down_beam" in n:
-                    return None
-                return n
-        return None
-
-    items = extract_bundle_sprites("atlas_mausoleumlevel", filter_maus)
-    items.sort(key=lambda x: x[0])
-    write_atlas("mausoleum_atlas_%d.png", "mausoleum_atlas.h", "MAUS", items, enum_name="MausSpriteId")
+    print("[3/7] Mausoleos: ver tools/pack_mausoleum_atlas.py")
+    subprocess.run([sys.executable, str(Path(__file__).with_name("pack_mausoleum_atlas.py")), "--assets", ASSETS_IN], check=True)
 
 
 def pack_shmup_tutorial():

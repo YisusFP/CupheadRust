@@ -16,14 +16,22 @@ inline void scroll(const isle2::Art &b, const Scroller &s)
 {
     const SpriteFrame &f = b.frame(s.clip, 0, false);
     const float scale = bg::clip_scale[s.clip], width = f.w * scale;
-    // Las hojas de PSP ya vienen a la medida de su vuelta: los pocos pixeles que se montan en PC alli serian una raya.
-    const float period = width - (b.first && s.offset > 0 ? 0 : s.offset);
+    // Las hojas de PSP ya vienen a la medida de su vuelta. En PC las que se tocan pierden la orilla (`Art::strip`).
+#ifdef __PSP__
+    const bool joined = false;
+    const float period = width - std::min(0.f, s.offset);
+#else
+    const bool joined = s.speed > 0 && s.offset >= 0;
+    const float period = joined ? b.strip_step(s.clip, scale) : width - s.offset;
+#endif
     const float shift = s.speed > 0 ? std::fmod(b.clock * s.speed, period) : 0.f;
     const int copies = s.speed > 0 ? 3 : 0;
     for (int k = -copies; k <= copies; ++k)
     {
         const float x = s.x + k * period - shift;
-        if (x + width * .5f > -660 && x - width * .5f < 660) b.at(s.clip, x, s.y, scale, 0);
+        if (x + width * .5f <= -660 || x - width * .5f >= 660) continue;
+        if (joined) b.strip(s.clip, x, s.y, scale, scale, 0);
+        else b.at(s.clip, x, s.y, scale, 0);
     }
 }
 
@@ -33,6 +41,12 @@ inline void spawn(const isle2::Art &b, const Spawner &s)
     constexpr int N = 48;
     const SpriteAnimDef &set = b.clips[s.clip];
     const float scale = bg::clip_scale[s.clip];
+    const bool mist = s.average <= 0;
+#ifdef __PSP__
+    const bool joined = false;
+#else
+    const bool joined = mist;
+#endif
     float at[N], total = 0;
     int pick[N], last = -1;
     for (int i = 0; i < N; ++i)
@@ -44,7 +58,7 @@ inline void spawn(const isle2::Art &b, const Spawner &s)
         pick[i] = last = n;
         at[i] = total;
         float gap = chance(seed + 1) * s.least - std::log(1.f - .98f * chance(seed + 2)) * (s.average - s.least);
-        if (gap <= 0) gap = b.frames[set.start + n].w * scale - 2; // niebla: una pegada a otra
+        if (mist) gap = joined ? b.strip_step(s.clip, scale) : b.frames[set.start + n].w * scale - 2; // una pegada a otra
         total += gap;
     }
     const float travel = std::fmod(b.clock * s.speed + 2560.f, total);
@@ -59,7 +73,9 @@ inline void spawn(const isle2::Art &b, const Spawner &s)
         const float y = s.y + (chance(seed + 3) * 2 - 1) * s.jitter;
         const float flip = chance(seed + 4) < .5f ? -1.f : 1.f;
         // los sprites de la fila van uno por "cuadro" del clip
-        b.at(s.clip, x, y, scale * flip, (pick[i] + .5f) / set.fps, false, 0, scale);
+        const float cell = (pick[i] + .5f) / set.fps;
+        if (joined) b.strip(s.clip, x, y, scale * flip, scale, cell);
+        else b.at(s.clip, x, y, scale * flip, cell, false, 0, scale);
     }
 }
 

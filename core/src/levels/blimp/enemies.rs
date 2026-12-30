@@ -131,6 +131,7 @@ pub fn update(game: &mut BlimpGame, dt: f32, px: f32, py: f32) {
         e.flash = (e.flash - dt).max(0.0);
         match e.state {
             0 => {
+                e.anim_t += dt; // Enemy_Idle: 12 dibujos en bucle desde que nace
                 // mientras (x > stopPoint) x -= speed * FixedDelta
                 e.x -= p.speed * dt;
                 if e.x <= e.stop_x {
@@ -141,6 +142,7 @@ pub fn update(game: &mut BlimpGame, dt: f32, px: f32, py: f32) {
             }
             1 => {
                 e.t += dt;
+                e.anim_t += dt;
                 if e.t >= p.shot_delay {
                     e.anim = 2; // Enemy_Attack
                     e.anim_t = 0.0;
@@ -247,7 +249,9 @@ pub fn circle_hits(game: &mut BlimpGame, cx: f32, cy: f32, r: f32, dmg: f32) -> 
         let (bx, by) = (e.x + ENEMY_OFF.0, e.y + ENEMY_OFF.1);
         if crate::levels::common::circle_box(cx, cy, r, bx, by, ENEMY_HALF.0, ENEMY_HALF.1) {
             e.hp -= dmg;
-            e.flash = 0.125;
+            if e.flash <= 0.0 {
+                e.flash = 0.125; // flash_cr: 0.0416 s con color y 0.0832 s sin el
+            }
             return true;
         }
     }

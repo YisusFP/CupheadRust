@@ -301,7 +301,7 @@ fn onion_comma_delay_carrot_alternating_homing_ring_gap_and_radish_tilt() {
     c.enemy_shot_count = 4;
     game_update(&mut c, &empty_input(), dt);
     assert_eq!(c.enemy_shot_count, 5);
-    assert!((c.veggies.carrot_beam_timer - 0.85).abs() < 0.001);
+    assert!((0.85..0.86).contains(&c.veggies.carrot_beam_timer)); // medio cuadro de mas tras los impares (ring_gap)
 
     // 3. Rabano inclina rot hacia +pi/60 cuando el jugador esta a su derecha
     let mut r = fresh_state(77);

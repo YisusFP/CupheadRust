@@ -81,7 +81,7 @@ pub(super) fn step_hit_stun(
         state.y_norm = (state.y_norm + GRAVITY_RATE * dt).min(1.0);
         state.y += (-state.y_norm.clamp(-1.0, 1.0) * MAX_SPEED_Y) * dt;
     }
-    set_anim(state, 9, dt);
+    anim::finish_anim(state, input, dt);
 
     if state.level_id == LEVEL_DEVIL && state.devil.underground {
         if !state.grounded

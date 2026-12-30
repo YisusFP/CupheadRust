@@ -20,13 +20,19 @@ const Cover* cover_load(SDL_Texture*);
 void gu_bake_close();
 const Cover* cover_known(const SDL_Texture*); // Nulo hasta que la hoja se enlaza por primera vez.
 void gu_pollen_effect(float remaining);
+// Grano de pelicula (film_grain.h). gu_present lo pone solo; se llama antes solo si algo va por encima.
+void gu_film_grain();
+void gu_skip_film_grain();
+void gu_wake_film_grain();
+bool gu_film_grain_on();
+void gu_toggle_film_grain();
 void gu_toggle_stats();
 void gu_count_tick(unsigned level);
 void gu_present(const char* menu, const char* stats, bool sync = true);
 void gu_stop();
 void gu_character(bool);
 void gu_level(uint8_t id);
-void gu_draw(const GameState& s);
+void gu_draw(const GameState& s, bool last = false); // last: nadie pinta nada encima; el grano puede ir ya.
 void gu_release();
 void cache_reset();
 void cache_frame();

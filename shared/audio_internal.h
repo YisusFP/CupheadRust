@@ -65,3 +65,4 @@ void play_frogs_sfx(AudioEngine &audio, const SoundBank &bank, uint32_t fflags, 
 void play_flower_sfx(AudioEngine &audio, const SoundBank &bank, const GameState &state, uint32_t wflags);
 void play_slime_sfx(AudioEngine &audio, const SoundBank &bank, const GameState &state, uint32_t sflags);
 void play_super_beam_sfx(AudioEngine &audio, const SoundBank &bank, const GameState &state, float dt);
+void play_super_arts_sfx(AudioEngine &audio, const SoundBank &bank, const GameState &state);

@@ -212,7 +212,7 @@ impl MermaidState {
     pub(super) fn hurt_eel(&mut self, state: &mut GameState, i: usize, dmg: f32) {
         let e = &mut self.eels[i];
         e.hp -= dmg;
-        e.flash = HIT_FLASH_TIME;
+        e.flash = flash_again(e.flash);
         if e.hp < 0.0 && e.up() {
             let (x, y) = self.eel_at(i);
             crate::vfx::spawn_vfx(state, VFX_BOSS_EXPLO, 0, x + EEL_BOX.0, y, 0.0, 0.0, 0.0, 0.0, 1);

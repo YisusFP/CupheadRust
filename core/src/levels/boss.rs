@@ -16,6 +16,30 @@ use crate::types::*;
 pub const MAX_PHASES: usize = 4;
 /// Duracion del destello blanco tras un golpe (`hit_flash`).
 pub const HIT_FLASH_TIME: f32 = 0.125;
+/// Lo que `HitFlash.Flash` deja pendiente (`time = 0.1`).
+const HIT_FLASH_HOLD: f32 = 0.1;
+/// Una vuelta entera a 60 Hz: 3 cuadros encendida y 5 apagada.
+const HIT_FLASH_TURN: f32 = 8.0 / 60.0;
+
+/// `HitFlash.flash_cr` con otro golpe cuando al destello le quedan `left` segundos: la vuelta (0.0416 encendido y 0.0832
+/// apagado) no se corta, y al acabar empieza otra si el golpe llego en sus ultimos 0.1 s. Asi, con fuego continuo
+/// parpadea 3 cuadros de cada 8 en vez de quedarse encendido. Por encima de 0.13 hay otra vuelta en espera.
+pub fn flash_again(left: f32) -> f32 {
+    if left <= 0.0 {
+        HIT_FLASH_TIME
+    } else if left < HIT_FLASH_HOLD {
+        left + HIT_FLASH_TURN
+    } else {
+        left
+    }
+}
+
+/// Encendido o apagado dentro de la vuelta en curso.
+pub fn flash_lit(left: f32) -> bool {
+    let turn = if left > 0.13 { left - HIT_FLASH_TURN } else { left };
+    turn > HIT_FLASH_TIME - 0.0416
+}
+
 /// Segundos entre explosiones del K.O.
 pub const KO_BURST_PERIOD: f32 = 0.30;
 /// Cantidad de explosiones del K.O.
@@ -255,6 +279,29 @@ mod tests {
         assert_eq!(b.damage(0.0), DamageOutcome::Ignored);
         assert_eq!(b.damage(-4.0), DamageOutcome::Ignored);
         assert_eq!(b.hp, 10.0);
+    }
+
+    #[test]
+    fn steady_fire_blinks_three_frames_out_of_eight() {
+        for every in [1, 2, 4, 5, 6] {
+            let (mut left, mut lit) = (0.0f32, 0);
+            for n in 0..800 {
+                left = (left - 1.0 / 60.0).max(0.0);
+                if n % every == 0 {
+                    left = flash_again(left);
+                }
+                lit += flash_lit(left) as u32;
+            }
+            assert!((280..=330).contains(&lit), "un golpe cada {every}: {lit} de 800");
+        }
+        // un golpe suelto: tres cuadros y ya
+        let mut left = flash_again(0.0);
+        let mut lit = 0;
+        for _ in 0..60 {
+            lit += flash_lit(left) as u32;
+            left = (left - 1.0 / 60.0).max(0.0);
+        }
+        assert_eq!(lit, 3);
     }
 
     #[test]

@@ -263,6 +263,10 @@ SoundBank load_sound_bank()
     bank.sfx_super_beam_loop = load_wav("assets/audio/sfx_super_beam_loop.wav");
     bank.sfx_super_beam_end = load_wav("assets/audio/sfx_super_beam_end.wav");
     bank.sfx_super_beam_hit = load_wav("assets/audio/sfx_super_beam_hit.wav");
+    bank.sfx_super_invincibility = load_wav("assets/audio/sfx_super_invincibility.wav");
+    bank.sfx_super_ghost = load_wav("assets/audio/sfx_super_ghost.wav");
+    load_variant_set(bank.sfx_super_ghost_voice, 4, "assets/audio/sfx_super_ghost_voice_01.wav",
+                     "assets/audio/sfx_super_ghost_voice_%02d.wav", 2);
     load_variant_set(bank.sfx_bravo, 4, "assets/audio/sfx_bravo_01.wav", "assets/audio/sfx_bravo_%02d.wav", 4);
     load_variant_set(bank.sfx_clown, int(sizeof(bank.sfx_clown)/sizeof(SoundClip)), "assets/audio/sfx_clown_0.wav", "assets/audio/sfx_clown_%d.wav", 1);
     load_variant_set(bank.sfx_baroness, int(sizeof(bank.sfx_baroness)/sizeof(SoundClip)), "assets/audio/sfx_baroness_0.wav", "assets/audio/sfx_baroness_%d.wav", 1);
@@ -430,5 +434,8 @@ void free_sound_bank(SoundBank &bank)
     free_wav(&bank.sfx_super_beam_loop);
     free_wav(&bank.sfx_super_beam_end);
     free_wav(&bank.sfx_super_beam_hit);
+    free_wav(&bank.sfx_super_invincibility);
+    free_wav(&bank.sfx_super_ghost);
+    free_variant_set(bank.sfx_super_ghost_voice);
     free_variant_set(bank.sfx_bravo);
 }

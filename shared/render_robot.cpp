@@ -121,11 +121,13 @@ void draw_robot_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
     if (v.stage == ROBOT_GIANT && giant.walking()) giant.behind();
     foes.behind();
     wrecks.pieces(actors, v.frame);
+    foes.orb_lasers();
     plane.small_shots();
 
     // Enemies
     if (v.stage <= ROBOT_FALLING) giant.back();
     foes.enemies();
+    if (v.stage <= ROBOT_FALLING) giant.middle();
     foes.arms();
     if (v.stage <= ROBOT_FALLING) giant.front();
     foes.head();

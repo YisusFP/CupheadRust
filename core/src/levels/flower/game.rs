@@ -2,6 +2,7 @@
 use super::anim_man_gen as am;
 use super::consts::*;
 use super::hits::*;
+use super::plants::{CHOMP_DEATH, VENUS_DEATH};
 use super::sim::*;
 use crate::types::*;
 
@@ -62,6 +63,7 @@ pub fn init(state: &mut GameState) {
         anim_id: 0,
         anim_time: 0.0,
         shot_fired: false,
+        flash_again: false,
         burst_index: 0,
         phase: 0,
         beam_vx: 0.0,
@@ -131,7 +133,7 @@ pub fn update(state: &mut GameState, dt: f32) {
     let px = state.x;
     let feet_y = state.y;
     let won = state.level_won;
-    state.enemy.hit_flash = (state.enemy.hit_flash - dt).max(0.0);
+    crate::levels::hit_flash::fade(&mut state.enemy, dt);
     platforms_after_player(state);
     let g = game(state);
     g.ignore_t -= dt;
@@ -171,10 +173,10 @@ fn kill(state: &mut GameState) {
         b.alive = false;
     }
     for v in g.sim.venus.iter_mut().filter(|v| v.alive && v.dying <= 0.0) {
-        v.dying = 0.5;
+        v.dying = VENUS_DEATH;
     }
     for c in g.sim.chomps.iter_mut().filter(|c| c.alive && c.dying <= 0.0) {
-        c.dying = 0.5;
+        c.dying = CHOMP_DEATH;
     }
     if g.sim.mini.alive && !g.sim.mini.dead {
         g.sim.kill_mini();
@@ -235,13 +237,13 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
         T_VENUS => {
             s.venus[i].hp -= dmg;
             if s.venus[i].hp <= 0.0 && s.venus[i].dying <= 0.0 {
-                s.venus[i].dying = 0.5;
+                s.venus[i].dying = VENUS_DEATH;
             }
         }
         T_CHOMP => {
             s.chomps[i].hp -= dmg;
             if s.chomps[i].hp <= 0.0 && s.chomps[i].dying <= 0.0 {
-                s.chomps[i].dying = 0.5;
+                s.chomps[i].dying = CHOMP_DEATH;
             }
         }
         T_MINI => {
@@ -252,6 +254,12 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
         }
         _ => {}
     }
+    if t == T_BODY {
+        let mut held = s.held;
+        crate::levels::hit_pause::hit(state, &mut held, dmg);
+        game(state).sim.held = held;
+    }
+    let s = &mut game(state).sim;
     if s.hp <= 0.0 && !trace_owns_hp() {
         s.hp = 0.0;
         kill(state);

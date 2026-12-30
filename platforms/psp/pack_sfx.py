@@ -333,8 +333,48 @@ def build_weapons(source, out):
     print(f"Weapon SFX: {sum(len(files) for files,_ in groups.values())} clips, {len(data)} bytes")
 
 
+def build_supers(source, out):
+    """SUA1: sounds of Super Arts II and III, in the order of super_audio.cpp, in IMA ADPCM."""
+    rows = [("super_invincibility", .62), ("super_ghost", .5), *((f"super_ghost_voice_{i:02d}", .5) for i in range(1, 5)),
+            ("super_beam_hit", .56)]
+    with ProcessPoolExecutor(4) as pool:
+        clips = list(pool.map(ima_clip, [(source / f"audio/sfx_{name}.wav", False) for name, _ in rows]))
+    header = b"".join(struct.pack("<IHH", len(data), int(gain*256), int(vol*256)) for (_, vol), (data, gain) in zip(rows, clips))
+    (out/"audio"/"supers.bin").write_bytes(b"SUA1" + header + b"".join(data for data, _ in clips))
+    print(f"Super Arts II and III: {[len(data) for data, _ in clips]} bytes")
+
+
+# Extra takes of a sound of the Isle 1 bosses. Without a limit Goopy would need 0.55 MB more, and each 256 KB of sound in
+# the heap is a page less for the drawings.
+TAKES_ROOM = 272 * 1024
+# Goopy: the bits of SLIME_SFX_* (small jump, land and punch; the big ones are at 32), and at 13 and 14 the two sounds that
+# go with the intro and the splat. Volumes and takes of play_slime_sfx (platforms/pc/audio_sfx_levels.cpp).
+SLIME_SOUNDS = {
+    0: ("intro", 0, .70), 1: ("blink", 3, .55), 2: ("small_jump", 4, .55), 3: ("small_land", 5, .52),
+    4: ("stretch_punch", 2, .60), 5: ("transform", 0, .66), 6: ("big_death", 0, .76), 7: ("tomb_drop", 0, .80),
+    8: ("tomb_slide", 5, .55), 9: ("tomb_splat", 5, .75), 10: ("tomb_taunt", (1, 2, 4, 5), .55), 11: ("tomb_death", 0, .82),
+    13: ("tiphat", 3, .62), 14: ("tomb_splat_start", 0, .80),
+    32: ("big_jump", 5, .62), 33: ("big_land", 6, .62), 34: ("big_punch", 4, .70),
+}
+
+
+def extra_takes(takes, loops):
+    """[(sound, path)]: the second take of every sound, then the third ones... while they fit in TAKES_ROOM."""
+    spare = []
+    for i, paths in takes.items():
+        if i not in loops:
+            spare += [(turn, path.stat().st_size, i, path) for turn, path in enumerate(paths[1:], 1)]
+    chosen, used = [], 0
+    for turn, size, i, path in sorted(spare):
+        if used + size // 8 <= TAKES_ROOM and len(chosen) < 64:
+            used += size // 8
+            chosen.append((i, turn, path))
+    return [(i, path) for i, _, path in sorted(chosen)]
+
+
 def build_banks(source, out):
     build_weapons(source, out)
+    build_supers(source, out)
     build_plane_boss(source, out, 14, "djimmi", ("Magic", "QuietMagic", "PillarHum", "PillarCrack"))
     build_plane_boss(source, out, 15, "wally", ("Death", "Feathers", "Orbit"))
     build_plane_boss(source, out, 22, "mermaid", ("SummonLoop", "MerdusaZapLoop"))
@@ -354,6 +394,7 @@ def build_banks(source, out):
     pc = source.parent / "shared"
     wav = source / "audio"
     banks = {i: {} for i in range(1, 6)}
+    takes = {i: {} for i in range(1, 6)}
     for level, boss, prefix in [(3, "frogs", "frg"), (4, "flower", "flw"), (5, "blimp", "blp")]:
         table = (pc / f"{boss}_sfx_table.h").read_text(encoding="utf8")
         groups = re.findall(r'static const \w+ \w+\[\w+\] = \{(.*?)\};', table, re.S)
@@ -362,6 +403,7 @@ def build_banks(source, out):
             for i, (name, count, vol) in enumerate(re.findall(r'\{"(.*?)", (\d+), ([\d.]+)f\}', group)):
                 if int(count):
                     banks[level][start+i] = (wav / f"{prefix}_{name}_01.wav", float(vol)*.62)
+                    takes[level][start+i] = [wav / f"{prefix}_{name}_{k:02}.wav" for k in range(1, int(count)+1)]
 
     def choose(name):
         for suffix in ("", "_1", "_01"):
@@ -376,12 +418,12 @@ def build_banks(source, out):
         if name == "devil_player_scared":
             name = "player_intro_scared"
         banks[1][int(bit) + (32 if key.startswith("DEVIL_P3") else 0)] = choose(name)
-    for i, key in enumerate(("intro blink small_jump small_land stretch_punch transform big_death "
-                             "tomb_drop tomb_slide tomb_splat tomb_taunt tomb_death").split()):
-        banks[2][i] = choose("slime_"+key)
-    for i, key in enumerate(["big_jump", "big_land", "big_punch"]):
-        banks[2][32+i] = choose("slime_"+key)
-    banks[2][12] = choose("boss_explo")
+    for i, (name, count, vol) in SLIME_SOUNDS.items():
+        numbers = count if isinstance(count, tuple) else range(1, count+1)
+        files = [wav / f"sfx_slime_{name}_{k:02}.wav" for k in numbers] or [wav / f"sfx_slime_{name}.wav"]
+        banks[2][i] = (files[0], vol)
+        takes[2][i] = files
+    banks[2][12] = (choose("boss_explo")[0], .85)
     # Todos los fight*.bin del juego usan IMA ADPCM (4 bits/muestra).
     # Los bucles no recortan silencio final ni aplican fade-out.
     bank_loops = {
@@ -394,13 +436,20 @@ def build_banks(source, out):
     for level, table in banks.items():
         items = sorted(table.items())
         loops = bank_loops[level]
+        extra = extra_takes(takes[level], loops)
         with ProcessPoolExecutor(max_workers=4) as pool:
             clips = list(pool.map(ima_clip, [(path, i in loops) for i, (path, _) in items], chunksize=2))
+            more = list(pool.map(ima_clip, [(path, False) for _, path in extra], chunksize=2))
         header = bytearray(64*8)
         for (i, (_, vol)), (data, gain) in zip(items, clips):
             struct.pack_into("<IHH", header, i*8, len(data), int(gain*256), int(vol*256))
         payload = b"".join(data for data, _ in clips)
+        if more:  # A second table behind the first bank: its third number is the sound that each take belongs to.
+            tail = bytearray(64*8)
+            for k, ((i, _), (data, gain)) in enumerate(zip(extra, more)):
+                struct.pack_into("<IHH", tail, k*8, len(data), int(gain*256), i)
+            payload += tail + b"".join(data for data, _ in more)
         if len(payload) > 5*1024*1024:
             raise ValueError(f"Bank {level} exceeds 5 MiB")
         (out/"audio"/f"fight{level}.bin").write_bytes(header + payload)
-        print(f"Fight {level}: {len(items)} clips, {len(payload)} bytes (IMA)")
+        print(f"Fight {level}: {len(items)}+{len(more)} clips, {len(payload)} bytes (IMA)")

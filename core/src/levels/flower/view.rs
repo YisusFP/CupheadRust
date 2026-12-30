@@ -84,15 +84,20 @@ pub extern "C" fn flower_view(state: *const GameState, out: *mut FlowerView) -> 
     v.vine_t = s.vine.t;
     v.twinkle_t = s.twinkle.t;
     v.mini_alive = s.mini.alive as u8;
-    v.mini_friendly = s.mini.friendly as u8;
+    v.mini_friendly = s.mini.friendly as u8 | (s.mini.flash.on() as u8) << 1; // 2: HitFlash
     v.mini_state = s.mini.anim.state;
     v.mini_t = s.mini.anim.t;
+    if let Some((t, body)) = s.mini.dead_for() {
+        // 2: explotando, con el cuerpo aun a la vista; 3: ya solo la explosion
+        v.mini_alive *= if body { 2 } else { 3 };
+        v.mini_t = t;
+    }
     v.mini_x = s.mini.x;
     v.mini_y = s.mini.y;
     for i in 0..3 {
         v.plat_y[i] = s.plats[i].y;
     }
-    fill(&mut v.seeds, &s.seeds, |q| o(q.alive, q.kind, q.landed as u8, 0, q.x, q.y, q.age, q.land_t));
+    fill(&mut v.seeds, &s.seeds, |q| o(q.alive, q.kind, q.landed as u8, q.look, q.x, q.y, q.age, q.land_t));
     fill(&mut v.booms, &s.booms, |q| o(q.alive, q.stage, 0, 0, q.x, q.y, q.t, q.vx));
     // flag2 = 1: Flower_Bullet_Poof en el suelo (age = tiempo desde el choque)
     fill(&mut v.buls, &s.buls, |q| {
@@ -116,10 +121,10 @@ pub extern "C" fn flower_view(state: *const GameState, out: *mut FlowerView) -> 
             q.alive,
             (q.dying > 0.0) as u8,
             q.variant,
-            0,
+            q.flash.on() as u8,
             q.x,
             q.y,
-            if q.dying > 0.0 { (0.5 - q.dying).max(0.0) } else { q.t },
+            if q.dying > 0.0 { super::plants::VENUS_DEATH - q.dying } else { q.t },
             q.ang,
         )
     });
@@ -128,10 +133,10 @@ pub extern "C" fn flower_view(state: *const GameState, out: *mut FlowerView) -> 
             q.alive,
             (q.dying > 0.0) as u8,
             q.variant,
-            0,
+            q.flash.on() as u8,
             q.x,
             q.y,
-            if q.dying > 0.0 { (0.5 - q.dying).max(0.0) } else { q.t },
+            if q.dying > 0.0 { super::plants::CHOMP_DEATH - q.dying } else { q.t },
             0.0,
         )
     });

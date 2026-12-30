@@ -23,8 +23,8 @@
 | --forest | Forest Follies (primer run and gun, con enemigos) |
 | --tree | Treetop Trouble (segundo run and gun, con enemigos) |
 | --mausoleum | Mausoleum I (minijuego de parry para Super Art I) |
-| --mausoleum2 | Mausoleum II (isla 2, Super Art II; solo PC) |
-| --mausoleum3 | Mausoleum III (isla 3, Super Art III; solo PC) |
+| --mausoleum2 | Mausoleum II (isla 2, Super Art II) |
+| --mausoleum3 | Mausoleum III (isla 3, Super Art III) |
 | --shmup-tutorial | Aviation Tutorial (tutorial de avion y cambio a Mini-Bombs) |
 | --dice-gate | Die House Interior (`DiceGateLevel`, King Dice y puertas Isla I/II) |
 | --shop | Porkrind's Emporium (tienda de armas y amuletos de Isla 1) |
@@ -66,7 +66,9 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 - [levels/mausoleum/](core/src/levels/mausoleum/mod.rs) y [render_mausoleum.cpp](shared/render_mausoleum.cpp) Mausoleum I, II y III (3 oleadas de fantasmas, urna central, Legendary Chalice).
 - [mausoleum/props.rs](core/src/levels/mausoleum/props.rs) numeros y listas de oleadas de cada isla: la 1 juega el modo Easy de `LevelProperties.Mausoleum`, la 2 el Normal y la 3 el Hard.
 - [tests/golden_mausoleum.rs](core/src/tests/golden_mausoleum.rs) los mausoleos contra Steam cuadro a cuadro y [golden_mausoleum_waves.rs](core/src/tests/golden_mausoleum_waves.rs) sus olas corriendo solas.
-- [render_mausoleum2.h](shared/render_mausoleum2.h) lo que solo sale en el II y el III (fantasmas circular y grande, tapa girando, fondo, antorchas); `STAGES` tiene lo que cambia entre los dos. [mausoleum2_atlas.h](shared/mausoleum2_atlas.h) y [mausoleum3_atlas.h](shared/mausoleum3_atlas.h) GENERADOS por [pack_mausoleum2.py](tools/pack_mausoleum2.py); solo PC, la PSP no trae sus hojas.
+- [render_mausoleum2.h](shared/render_mausoleum2.h) como se pinta un dibujo de sus hojas (en PSP, a trozos de un texel por pixel y en su pixel entero), lo que solo sale en el II y el III (`STAGES` tiene lo que cambia entre los dos) y los adornos de los tres: luz de la ventana, sombreros y destello del caliz.
+- [mausoleum_assets.cpp](shared/mausoleum_assets.cpp) carga y descarga de sus hojas en PC y Android, por momentos: pelea, isla y escena del caliz.
+- [mausoleum_atlas.h](shared/mausoleum_atlas.h) GENERADO por [pack_mausoleum_atlas.py](tools/pack_mausoleum_atlas.py): los tres mausoleos en `mausoleum_atlas_N.qoi`. [mausoleum_native_sheets.h](platforms/psp/mausoleum_native_sheets.h) GENERADO por [pack_mausoleum.py](platforms/psp/pack_mausoleum.py): las mismas, para la PSP.
 - [mausoleum_mode.h](platforms/pc/mausoleum_mode.h) que mausoleo arranca y que Super se guarda al ganarlo.
 - [levels/shmup_tutorial/](core/src/levels/shmup_tutorial/mod.rs) y [render_shmup_tutorial.cpp](shared/render_shmup_tutorial.cpp) Tutorial de avion (`ShmupTutorialLevel`): avion, armas y Super de `plane::fight`, esferas de parry, letrero EXIT y el plano que se desenrolla.
 - [levels/dice_gate/mod.rs](core/src/levels/dice_gate/mod.rs) y [render_dice_gate.cpp](shared/render_dice_gate.cpp) Interior del Die House (`LEVEL_DICE_GATE`, King Dice, contratos tachados y dialogo multi-pagina).
@@ -77,7 +79,7 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 - [sally_atlas.h](shared/sally_atlas.h) / [sally_bg_atlas.h](shared/sally_bg_atlas.h) tablas autogeneradas por [pack_sally_atlas.py](tools/pack_sally_atlas.py) (las paginas `assets/sally_*.qoi` no van en git).
 - [isle1_dialogue.h](shared/isle1_dialogue.h) dialogos ingleses literales de `LocalizationAsset.asset` para Isla 1 (`CHIP`, `QUINT`, `ANGEL`, `CANTEEN`, `MAC`, `CHALICE`, `KINGDICE`).
 - [pack_isle1_extras.py](../tools/pack_isle1_extras.py) empaqueta atlas PNG y WAV oficiales extra de Isla 1 (`hud_hp_extra`, `super_fx_atlas`, `mausoleum_atlas`, `shmup_tut_atlas`, `shop_atlas`, `dice_gate_atlas`, `checklist_atlas` y audio oficial).
-- [equip_menu.cpp](shared/equip_menu.cpp) y [equip_menu_render.cpp](shared/equip_menu_render.cpp) tarjeta de equipamiento completa (Shot-A, Shot-B, Super Art I, amuletos y Checklist de Isla 1).
+- [equip_menu.cpp](shared/equip_menu.cpp) y [equip_menu_render.cpp](shared/equip_menu_render.cpp) tarjeta de equipamiento completa (Shot-A, Shot-B, los tres Super Arts, amuletos y Checklist de Isla 1).
 - [atlas_text.h](shared/atlas_text.h) declara las funciones compartidas de texto de atlas.
 - [atlas_text.cpp](shared/atlas_text.cpp) mide y dibuja texto con las fuentes del atlas existente.
 - [bitmap_fonts_data.h](shared/bitmap_fonts_data.h) tabla autogenerada desde `assets/fonts/bitmap_fonts_manifest.json` para las 6 fuentes oficiales (`CupheadVogue-ExtraBold`, `CupheadVogue-Bold`, `CupheadMemphis-Medium`, `CupheadFelix-Regular`, `CupheadHenriette-A`, `Dimbo`).
@@ -771,6 +773,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/levels/hitbox.rs](core/src/levels/hitbox.rs)
 - [core/src/levels/hitbox/pose.rs](core/src/levels/hitbox/pose.rs)
 - [core/src/levels/hitbox/tests.rs](core/src/levels/hitbox/tests.rs)
+- [core/src/levels/hit_flash.rs](core/src/levels/hit_flash.rs) destello de golpe de los enemigos chicos (`HitFlash.cs`): 3 cuadros encendido y 5 apagado con fuego continuo; tambien el ritmo de `Enemy.hit_flash`.
+- [core/src/levels/hit_pause.rs](core/src/levels/hit_pause.rs) `DamageReceiver.pauseAnim_cr`: el golpe de una super apaga 0,15 s el Animator del jefe y sacude la camara.
 - [core/src/levels/hooks.rs](core/src/levels/hooks.rs)
 - [core/src/levels/mausoleum/consts.rs](core/src/levels/mausoleum/consts.rs)
 - [core/src/levels/mausoleum/mod.rs](core/src/levels/mausoleum/mod.rs)
@@ -956,12 +960,15 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/plane/view.rs](core/src/plane/view.rs)
 - [core/src/plane/weapons.rs](core/src/plane/weapons.rs)
 - [core/src/plane/weapons_tests.rs](core/src/plane/weapons_tests.rs)
-- [core/src/player/anim.rs](core/src/player/anim.rs)
+- [core/src/player/anim.rs](core/src/player/anim.rs) une el motor con el Animator del jugador y saca el polvo de carrera
+- [core/src/player/animator.rs](core/src/player/animator.rs) Animator de Cuphead y Mugman a pie (estado, parametros y transiciones de Unity); decide `anim_id` y `anim_time`, no toca el movimiento. Lo usan las peleas, la casa y el tutorial
+- [core/src/player/animator_table.rs](core/src/player/animator_table.rs) GENERADO por [tools/gen_player_animator.py](tools/gen_player_animator.py) desde `animator_player.controller`
 - [core/src/player/dash.rs](core/src/player/dash.rs)
 - [core/src/player/ex.rs](core/src/player/ex.rs)
 - [core/src/player/hit.rs](core/src/player/hit.rs)
 - [core/src/player/mod.rs](core/src/player/mod.rs)
 - [core/src/player/super_arts.rs](core/src/player/super_arts.rs) Super Arts II y III: pulsacion, pausa de la intro, saltito, invencibilidad y vaciado de la barra
+- [core/src/player/super_view.rs](core/src/player/super_view.rs) `SuperArtsView`: lo que C++ dibuja y hace sonar de los Super Arts II y III
 - [core/src/player/super_ghost.rs](core/src/player/super_ghost.rs) fantasma del Super III (vuelo, explosion) y su corazon con parry
 - [core/src/player/update.rs](core/src/player/update.rs)
 - [core/src/randomizer/mod.rs](core/src/randomizer/mod.rs) — modo Randomizer: reparto de jefes, equipo sorteado y avance por lugar.
@@ -1028,6 +1035,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [core/src/tests/golden_tree_ladybugs.rs](core/src/tests/golden_tree_ladybugs.rs)
 - [core/src/tests/golden_tree_logs.rs](core/src/tests/golden_tree_logs.rs)
 - [core/src/tests/golden_tree_mosq.rs](core/src/tests/golden_tree_mosq.rs)
+- [core/src/tests/isle1_fidelity.rs](core/src/tests/isle1_fidelity.rs) lo corregido en la auditoria de la isla 1: tiempos, muertes, polvo, destello y camara de los cinco jefes contra el C# y los `.anim`.
 - [core/src/tests/mod.rs](core/src/tests/mod.rs)
 - [core/src/tests/player.rs](core/src/tests/player.rs)
 - [core/src/tests/player_charms.rs](core/src/tests/player_charms.rs)
@@ -1100,6 +1108,8 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/app.h](shared/app.h)
 - [shared/assets.h](shared/assets.h)
 - [shared/bee_art.h](shared/bee_art.h) de donde salen las hojas de la abeja: las de PC o las de PSP (`bee_sheets.h`)
+- [shared/chroma_shift.h](shared/chroma_shift.h) cuanto separa los colores el polen de Cagney; lo usa `title_menu_end_postfx`.
+- [shared/hit_screen.h](shared/hit_screen.h) `draw_hit_screen`: el destello blanco de los jefes de la isla 1, la mezcla Screen exacta de `mat_boss_screen_NN` (PC con un render aparte, PSP repintando la paleta).
 - [shared/render_bee_card.h](shared/render_bee_card.h) tarjeta de derrota: cara y frase de cada fase
 - [shared/atlas_text.cpp](shared/atlas_text.cpp)
 - [shared/atlas_text.h](shared/atlas_text.h)
@@ -1180,7 +1190,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/isle_cutscene.cpp](shared/isle_cutscene.cpp) escena de la primera llegada a las islas 2 y 3 (`GenericCutscene.cs`), para PC y PSP
 - [shared/isle_cutscene.h](shared/isle_cutscene.h) sus tablas (formato de `assets/isle_cut_w{2,3}.bin`) y su estado
 - [shared/mausoleum_atlas.h](shared/mausoleum_atlas.h)
-- [shared/mausoleum2_atlas.h](shared/mausoleum2_atlas.h) y [shared/mausoleum3_atlas.h](shared/mausoleum3_atlas.h) GENERADOS por `tools/pack_mausoleum2.py`
+- [shared/mausoleum_assets.cpp](shared/mausoleum_assets.cpp)
 - [shared/menu_profile.cpp](shared/menu_profile.cpp)
 - [shared/menu_profile.h](shared/menu_profile.h)
 - [shared/onion_atlas.h](shared/onion_atlas.h)
@@ -1201,6 +1211,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/render_circus.cpp](shared/render_circus.cpp) decorado de Funfair Fever por capa y orden, letras moviles, ventanas de la carpa y jugador.
 - [shared/render_circus.h](shared/render_circus.h) piezas comunes de los dos render.
 - [shared/render_circus_actors.cpp](shared/render_circus_actors.cpp) enemigos, tablas, mastiles, trampolin y monedas a sprites.
+- [shared/render_flower_objects.h](shared/render_flower_objects.h) semillas, enemigos y proyectiles de Cagney, por capa. Lo incluye `render_flower.cpp`.
 - [shared/render_mountain.cpp](shared/render_mountain.cpp) decorado de Rugged Ridge por capa y orden: parallax, fondos del elevador, bosque por los agujeros del castillo y jugador.
 - [shared/render_mountain.h](shared/render_mountain.h) piezas comunes de los dos render.
 - [shared/render_mountain_actors.cpp](shared/render_mountain_actors.cpp) enemigos, balanzas, plataformas, helices y monedas a sprites.
@@ -1238,6 +1249,10 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/slime_bg_atlas.h](shared/slime_bg_atlas.h)
 - [shared/slime_rays.h](shared/slime_rays.h)
 - [shared/super_fx_atlas.h](shared/super_fx_atlas.h)
+- [shared/render_supers.cpp](shared/render_supers.cpp) y [shared/render_supers.h](shared/render_supers.h) dibujo de los Super Arts II y III en PC y PSP: entrada, vaso gigante, destellos, fantasma y corazon
+- [shared/super_arts_cues.h](shared/super_arts_cues.h) sonidos y tono de la musica de los Super Arts II y III
+- [shared/super_arts_types.h](shared/super_arts_types.h) cuadro y trozo de sus hojas
+- [shared/super_arts_clips.h](shared/super_arts_clips.h) y [shared/super_arts_pages.h](shared/super_arts_pages.h) GENERADOS por [tools/pack_supers.py](tools/pack_supers.py): sus clips y sus hojas de PC
 - [shared/title_menu.cpp](shared/title_menu.cpp)
 - [shared/title_menu.h](shared/title_menu.h)
 - [shared/title_menu_atlas.h](shared/title_menu_atlas.h)
@@ -1285,6 +1300,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/pc/audio_dispatch.cpp](platforms/pc/audio_dispatch.cpp)
 - [platforms/pc/audio_sfx_bosses.cpp](platforms/pc/audio_sfx_bosses.cpp)
 - [platforms/pc/audio_sfx_levels.cpp](platforms/pc/audio_sfx_levels.cpp)
+- [platforms/pc/gold_player.cpp](platforms/pc/gold_player.cpp) y [platforms/pc/gold_player.h](platforms/pc/gold_player.h) el jugador dorado del Super Art II, y la carga de las hojas de los supers al entrar en un nivel
 - [platforms/pc/circus_audio.cpp](platforms/pc/circus_audio.cpp) reproduce los sonidos de Funfair Fever.
 - [platforms/pc/mountain_audio.cpp](platforms/pc/mountain_audio.cpp) reproduce los sonidos de Rugged Ridge.
 - [platforms/pc/debug_draw.cpp](platforms/pc/debug_draw.cpp)
@@ -1298,6 +1314,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/pc/main.cpp](platforms/pc/main.cpp)
 - [platforms/pc/overworld.cpp](platforms/pc/overworld.cpp)
 - [platforms/pc/phase_assets.cpp](platforms/pc/phase_assets.cpp)
+- [platforms/pc/pollen_fx.h](platforms/pc/pollen_fx.h) polen de Cagney en PC: desenfoque de color en pantalla y musica que tiembla.
 - [platforms/pc/qoi_streamer.cpp](platforms/pc/qoi_streamer.cpp)
 - [platforms/pc/render.cpp](platforms/pc/render.cpp)
 - [platforms/pc/scene_house.cpp](platforms/pc/scene_house.cpp)
@@ -1343,14 +1360,21 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/psp/hd_bank.h](platforms/psp/hd_bank.h) lee las hojas nítidas del Diablo de `devil_hd.bnd`
 - [platforms/psp/pack_hd_bank.py](platforms/psp/pack_hd_bank.py) genera y revisa ese archivo
 - [platforms/psp/pose_hold.h](platforms/psp/pose_hold.h) mantiene la última pose nítida del Diablo mientras llega la siguiente
-- [platforms/psp/player_hold.h](platforms/psp/player_hold.h) hoja fija en RAM (74 KB) con las poses de espera del disparo
+- [platforms/psp/player_hold.h](platforms/psp/player_hold.h) hoja fija en RAM (74 KB, en el monton) con las poses de espera del disparo; `psp_player_pose`
+- [platforms/psp/pose_bank.h](platforms/psp/pose_bank.h) las poses del jugador que `cuphead_atlas` no trae (dash, golpe, apuntar, parry completo y rosa, agacharse, entrada de Mugman): `player_pose_{ch,mm}.bin` comprimido en el monton
+- [platforms/psp/pack_player_pose.py](platforms/psp/pack_player_pose.py) escribe esos dos archivos desde `assets/player_body_*.png` y `shared/player_clips.h`; lo llama `pack.py`
 - [platforms/psp/pack_devil_dragon.py](platforms/psp/pack_devil_dragon.py) hojas del ataque del dragón y de los cambios de fase, y `devil_dragon_tiles.inc`
 - [platforms/psp/pack_far.py](platforms/psp/pack_far.py) hojas ligeras de los fondos lejanos y `devil_far_tiles.inc`
 - [platforms/psp/audio_preload.h](platforms/psp/audio_preload.h) audio de resultados en un hilo de fondo
 - [shared/mugman_atlas.h](shared/mugman_atlas.h) GENERADO por [tools/pack_mugman.py](tools/pack_mugman.py): Mugman en Super Art I, Whetstone y cartas
+- [shared/render_player_body.cpp](shared/render_player_body.cpp) y [shared/render_player_body.h](shared/render_player_body.h) `player_sprite`: que dibujo del jugador toca y en que hoja esta (PC y Android: `player_body`; PSP: `cuphead_atlas`, y lo que no trae, `pose_bank.h`)
+- [shared/player_clips.h](shared/player_clips.h) GENERADO por [tools/pack_player_pc.py](tools/pack_player_pc.py): los clips `.anim` del jugador cuadro a cuadro y las hojas `assets/player_body_{ch,mm}_N.png`
+- [shared/plane_mugman.cpp](shared/plane_mugman.cpp) y [shared/plane_mugman.h](shared/plane_mugman.h) el avion, las balas y el BOOM! de Mugman en PC y Android; [shared/plane_mm_atlas.h](shared/plane_mm_atlas.h) GENERADO por [tools/pack_player_pc.py](tools/pack_player_pc.py)
+- [shared/map_mugman_atlas.h](shared/map_mugman_atlas.h) GENERADO por [tools/pack_player_pc.py](tools/pack_player_pc.py): Mugman en el mapa, en el orden de `MAP_CUP_FRAMES`
 - [platforms/psp/film.h](platforms/psp/film.h) animaciones a pantalla completa en rollo (`film_*.bin`): logo y libro
 - [platforms/psp/pack_film.py](platforms/psp/pack_film.py) genera esos rollos
-- [tools/psp_ge_sim/front.cpp](tools/psp_ge_sim/front.cpp) campaña en PC (título, libro, casa, mausoleo) con `FRENTE=1`
+- [tools/add_isle1_art.py](tools/add_isle1_art.py) agrega a los atlas de la isla 1 el arte que faltaba y corrige pivotes de Verduras contra los `.anim` y los prefabs. Se puede repetir sin duplicar.
+- [tools/psp_ge_sim/front.cpp](tools/psp_ge_sim/front.cpp) campaña en PC (título, libro, casa, los tres mausoleos de ida y vuelta al mapa) con `FRENTE=1`
 - [tools/psp_ge_sim/run.sh](tools/psp_ge_sim/run.sh) juego real en PC con un GE por software: píxeles por cuadro e imagen con y sin recorte
 - [platforms/psp/page_fill.h](platforms/psp/page_fill.h) páginas dibujables por franjas y relleno en tiempo libre
 - [platforms/psp/page_lz.h](platforms/psp/page_lz.h) descompresor LZ4 reanudable y formatos de página
@@ -1374,9 +1398,13 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/psp/pack.py](platforms/psp/pack.py)
 - [platforms/psp/pack_isle1_native.py](platforms/psp/pack_isle1_native.py) empaquetador nativo PSP 3/8 de los 5 jefes de Isla 1 (hojas GU01 + tablas `.tab` externas + `blimp_mug_nat.tab`)
 - [platforms/psp/pack_slime_fx.py](platforms/psp/pack_slime_fx.py) efectos de la lapida de Goopy a 3/8: reescala el cuadro entero, lo corta y agrupa las hojas por momento.
+- [platforms/psp/light_rays.h](platforms/psp/light_rays.h) los rayos de luz de Goopy en PSP: el shader `LightRay` en los colores de una rejilla de vertices. Su tabla, `light_ray_table.h`, la GENERA [platforms/psp/pack_light_rays.py](platforms/psp/pack_light_rays.py).
+- [platforms/psp/film_grain.h](platforms/psp/film_grain.h) el grano de película en PSP (`ChromaticAberrationFilmGrain.cs`, sin la aberración): viñeta y grano en una pasada, y las motas, pelos y rayones como recortes. Los datos (`film_grain.bin`) los hace [platforms/psp/pack_film_grain.py](platforms/psp/pack_film_grain.py) desde `assets/film_grain/*.png`; lo llama `pack.py`.
 - [platforms/psp/pack_isle1_bg_native.py](platforms/psp/pack_isle1_bg_native.py) empaquetador nativo PSP 3/8 puro de todos los fondos de los 5 jefes de Isla 1 (cortes sin costuras > 504 texeles + `isle1_bg_native_sheets.h` + [platforms/psp/isle1_bg_stage.h](platforms/psp/isle1_bg_stage.h))
 - [platforms/psp/pack_isle_cutscenes.py](platforms/psp/pack_isle_cutscenes.py) pasa esas hojas a 3/8 para PSP (lo llama `pack.py`)
-- [platforms/psp/pack_isle1_rooms_native.py](platforms/psp/pack_isle1_rooms_native.py) empaquetador nativo PSP 3/8 puro de las 5 salas de Isla 1 (`tutorial`, `shop`, `mausoleum`, `dice_gate`, `shmup_tut` + `isle1_rooms_native_sheets.h`)
+- [platforms/psp/pack_isle1_rooms_native.py](platforms/psp/pack_isle1_rooms_native.py) empaquetador nativo PSP 3/8 puro de las salas de Isla 1 (`tutorial`, `shop`, `dice_gate`, `shmup_tut` + `isle1_rooms_native_sheets.h`)
+- [platforms/psp/pack_mausoleum.py](platforms/psp/pack_mausoleum.py) hojas PSP de los tres mausoleos a 0,3375 texeles por unidad (zoom 0,9), por momentos (`mausoleum_nat_atlas_N.gu`, `mausoleum_nat.tab`)
+- [platforms/psp/mausoleum_native_sheets.h](platforms/psp/mausoleum_native_sheets.h) GENERADO por `pack_mausoleum.py`
 - [platforms/psp/pack_isle1_rg_native.py](platforms/psp/pack_isle1_rg_native.py) empaquetador nativo PSP con zoom (`5/16 = 0.3125`, 64 zonas skyline) de los 2 Run & Gun de Isla 1 (`forest`, `forest_en`, `tree`, `tree_en` + `isle1_rg_native_sheets.h` + [platforms/psp/isle1_rg_stage.h](platforms/psp/isle1_rg_stage.h) con streaming en `sheet_store.h`)
 - [platforms/psp/pack_menu_native.py](platforms/psp/pack_menu_native.py) título, menús, pausa y círculo negro a resolución nativa, en `menu_ui.bnd`; genera `menu_tiles.h` e `iris_tiles.h`. Se revisa con `check_menu_detail.py`
 - [platforms/psp/pack_map_ui_native.py](platforms/psp/pack_map_ui_native.py) empaquetador nativo PSP 3/8 de `assets/map_ui/*.png`: compacta 41 sprites comunes en `map_ui_common_nat.gu`, los rayos y rótulos de la tarjeta en `map_ui_fader_nat.gu` y los 17 títulos de jefes en `map_titles_w{1,2,3}_nat.gu` + `map_ui_native_sheets.h`
@@ -1407,6 +1435,10 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/psp/pack_mouse.py](platforms/psp/pack_mouse.py) hojas de PSP de Werner, a partir de `assets/mouse_*`
 - [platforms/psp/weapon_audio.cpp](platforms/psp/weapon_audio.cpp)
 - [platforms/psp/weapon_audio.h](platforms/psp/weapon_audio.h)
+- [platforms/psp/super_audio.cpp](platforms/psp/super_audio.cpp) y [platforms/psp/super_audio.h](platforms/psp/super_audio.h) sonido de los Super Arts II y III (`supers.bin`, solo el equipado)
+- [platforms/psp/super_bank.h](platforms/psp/super_bank.h) su archivo en RAM; [platforms/psp/super_turn.h](platforms/psp/super_turn.h) que hojas descomprimir antes de que salgan; [platforms/psp/super_format.h](platforms/psp/super_format.h) sus tablas
+- [platforms/psp/super_shapes.h](platforms/psp/super_shapes.h) lineas de velocidad y destellos blancos en triangulos, sin textura
+- [platforms/psp/pack_supers.py](platforms/psp/pack_supers.py) escribe `super{2,3}_{ch,mm}.bin` desde las hojas de PC; [platforms/psp/pack_shapes.py](platforms/psp/pack_shapes.py) convierte una mancha lisa en triangulos
 
 ### installer
 
@@ -1464,6 +1496,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [tools/extract_player_scared.py](tools/extract_player_scared.py)
 - [tools/find_sprite_guid.py](tools/find_sprite_guid.py)
 - [tools/gen_animator.py](tools/gen_animator.py)
+- [tools/gen_player_animator.py](tools/gen_player_animator.py) aplana `animator_player.controller` a Rust y saca `clips.json` (secuencia de dibujos de cada clip)
 - [tools/gen_collider_curves.py](tools/gen_collider_curves.py)
 - [tools/gen_colliders.py](tools/gen_colliders.py)
 - [tools/gen_devil_colliders.py](tools/gen_devil_colliders.py)
@@ -1538,9 +1571,11 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [tools/pack_hud_atlas.py](tools/pack_hud_atlas.py)
 - [tools/pack_hud_weapons.py](tools/pack_hud_weapons.py)
 - [tools/pack_player_hold.py](tools/pack_player_hold.py) poses `*_hold` de Cuphead y Mugman a `assets/player_hold_{ch,mm}.png`
+- [tools/pack_player_pc.py](tools/pack_player_pc.py) hojas de PC del jugador: Cuphead y Mugman a pie, Mugman en avion y en el mapa. Pide el `clips.json` de `gen_player_animator.py`
 - [tools/pack_intro_cutscene.py](tools/pack_intro_cutscene.py)
 - [tools/pack_isle1_extras.py](tools/pack_isle1_extras.py)
-- [tools/pack_mausoleum2.py](tools/pack_mausoleum2.py) arte de los mausoleos II y III y piezas que le faltaban al I (`mausoleum2_atlas_0..2.png`, `mausoleum3_atlas_0..2.png`, `mausoleum_extra.png`, `mausoleum_rays.png`), sin UnityPy
+- [tools/pack_mausoleum_atlas.py](tools/pack_mausoleum_atlas.py) arte de los tres mausoleos para PC (`mausoleum_atlas_0..18.qoi` por grupos y `mausoleum_rays.png`), sin UnityPy
+- [tools/pack_supers.py](tools/pack_supers.py) Super Arts II y III desde Unity: hojas de PC, relojes de sus clips y sonidos
 - [tools/pack_isle_cutscenes.py](tools/pack_isle_cutscenes.py) genera `assets/isle_cut_w{2,3}.bin` y sus hojas desde `scene_cutscene_world{2,3}.unity`: capas, animadores a 24 cuadros y textos en español
 - [tools/pack_shmup_tutorial.py](tools/pack_shmup_tutorial.py) arte del tutorial de avion: `assets/shmup_tut_paper.jpgs` (el plano cuadro a cuadro, solo PC), `assets/shmup_tut_atlas_0..2.png` y `shared/shmup_tut_atlas.h`
 - [tools/pack_slime_atlas.py](tools/pack_slime_atlas.py)
@@ -2001,6 +2036,7 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `tools/pack_isle2.py` — lectura de clips, capas de escena, atlas PNG y conversión de audio a 22050 Hz.
 - `platforms/pc/isle2_mode.h` — selección del banco por nivel para entrada y liberación.
 - `shared/render_isle2.h` — fotogramas, pivotes, reflejo, destello y jugador en tierra.
+- `shared/blend_fx.h` — mezclas de los shaders de Cuphead que SDL no trae, solo en PC: destello Screen y Overlay de `HitFlash`, y `mat_overlay_blend`.
 - `shared/render_isle2_plane.h` — avión, disparos y bombas con los atlas de vuelo.
 - `shared/render_plane.h` — avión desde `PlaneView` con las capas y efectos de Unity: humo, inclinación, encogerse, golpes, parry, EX, bombas, imanes y súper.
 

@@ -99,3 +99,24 @@ fn acorn_bullets_spin_before_launch_and_pollen_parry_cadence_matches_unity() {
     }
     assert_eq!(pinks_hard, 2);
 }
+
+/// Steam (26 laseres): Laser_Attack_Pause dura 60 cuadros en 18 y 67 en 8.
+#[test]
+fn laser_pause_ends_with_the_loop_of_its_clip() {
+    let mut sim = FlowerSim::new(5);
+    let (mut frames, mut runs) = (0, 0);
+    run(&mut sim, 0.5);
+    sim.intro_event();
+    run(&mut sim, 3.0);
+    sim.start_fight();
+    for _ in 0..12_000 {
+        run(&mut sim, 0.017);
+        if matches!(sim.man.state, am::S_TOPLASERATTACKPAUSE | am::S_BOTTOMLASERATTACKPAUSE) {
+            frames += 1;
+        } else if frames > 0 {
+            assert!((59..=61).contains(&frames), "{frames}");
+            (frames, runs) = (0, runs + 1);
+        }
+    }
+    assert!(runs >= 3, "{runs}");
+}

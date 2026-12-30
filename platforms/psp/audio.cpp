@@ -170,13 +170,25 @@ static void mix_audio_samples(AudioEngine *eng, int16_t *out, int total_out) {
             }
             int avail = (int)(m.buf_samples[cb] - m.cur_pos);
             int chunk = (avail < rem) ? avail : rem;
-            if (avail >= 2 && eng->pollenSamples) {
+            if (avail >= 2 && (eng->pollenSamples || eng->musicRate != eng->ownPitch || eng->musicStep)) {
                 // Remuestreo estereo exclusivo de la musica. Nunca leer la otra mitad
                 // hasta que el productor publique buf_ready.
-                const unsigned elapsed = 22050 - eng->pollenSamples;
-                const unsigned phase = (elapsed + 1102) % 4410;
-                const unsigned tri = phase < 2205 ? phase : 4410 - phase;
-                const unsigned rate = 32768 + (tri * 65536u) / 2205;
+                unsigned rate = 65536;
+                if (eng->pollenSamples) {
+                    const unsigned elapsed = 22050 - eng->pollenSamples--;
+                    // warble_pitch_cr: 0.1 por cuadro entre 0.5 y 1.5 y un cuadro de espera en cada punta: 22 cuadros
+                    const unsigned phase = (elapsed + 2021) % 8086;
+                    const unsigned tri = phase < 4043 ? phase : 8086 - phase;
+                    rate = 32768 + (tri * 65536u) / 4043;
+                }
+                if (eng->musicStep) {
+                    eng->musicRate += eng->musicStep;
+                    if ((eng->musicStep > 0) == (eng->musicRate >= eng->musicGoal)) {
+                        eng->musicRate = eng->musicGoal;
+                        eng->musicStep = 0;
+                    }
+                }
+                rate = (rate >> 4) * (unsigned(eng->musicRate) >> 12) >> 8;
                 const int16_t *src = m.buf[cb] + m.cur_pos;
                 const int gain = (m.vol_q8*eng->music_gain)>>8;
                 for(int c=0;c<2;++c){
@@ -188,7 +200,6 @@ static void mix_audio_samples(AudioEngine *eng, int16_t *out, int total_out) {
                 const unsigned advance = eng->pollenFrac >> 16;
                 m.cur_pos += (advance*2u > unsigned(avail)) ? unsigned(avail) : advance*2u;
                 eng->pollenFrac &= 65535;
-                --eng->pollenSamples;
                 rem-=2;
                 out_off+=2;
             } else if (chunk > 0) {
@@ -589,6 +600,8 @@ void music_close(AudioEngine *eng) {
     audio_lock(eng);
     eng->music.active = false;
     eng->pollenSamples=eng->pollenFrac=0;
+    eng->musicRate=eng->musicGoal=eng->ownPitch;
+    eng->musicStep=0;
     eng->music.buf_ready[0].store(false, std::memory_order_relaxed);
     eng->music.buf_ready[1].store(false, std::memory_order_relaxed);
     FILE *fp = eng->music.fp;
@@ -596,6 +609,13 @@ void music_close(AudioEngine *eng) {
     audio_unlock(eng);
     if (fp) std::fclose(fp);
     g_music_path[0] = 0;
+}
+
+void music_ramp_pitch(AudioEngine *eng, float pitch, float seconds) {
+    eng->musicGoal=int(pitch*eng->ownPitch);
+    const int samples=int(seconds*22050);
+    eng->musicStep=samples>0?(eng->musicGoal-eng->musicRate)/samples:0;
+    if(!eng->musicStep)eng->musicRate=eng->musicGoal;
 }
 
 void audio_play_sfx_unlocked(AudioEngine *eng, const SoundClip *clip, float vol, bool loop) {

@@ -6,6 +6,8 @@
 #endif
 #include "diagnostic.h"
 #include "../../shared/render.h"
+#include "../../shared/render_supers.h"
+#include "super_format.h"
 #include "phase_plan.h"
 #include <pspgu.h>
 #include <pspsuspend.h>
@@ -19,10 +21,12 @@
 #include <cerrno>
 #include <cstring>
 #include <cmath>
+#include <algorithm>
 #include "prediction_policy.h"
 #include "vector_copy.h"
 #include "page_lz.h"
 bool mug_native();
+uint32_t player_clips_id(); // shared/render_player_body.cpp
 #ifdef CUPHEAD_PSP_OPT
 bool is_hot_mug_foot(const char* path);
 #endif
@@ -269,6 +273,8 @@ unsigned coverSerial=1;
 unsigned sliced=0,finishedOnDemand=0;
 #include "page_fill.h"
 #include "phase_bank.h"
+#include "super_bank.h"
+#include "pose_bank.h"
 void close_phases(){
     // Las hojas del banco viven en su memoria: nadie puede quedarse apuntando a ellas.
     if(phaseBank.sheets)for(int i=0;i<slotCount;++i){
@@ -315,7 +321,24 @@ bool open_page(SDL_Texture& t,int i) {
         PageFormat format=PageFormat::Single;
         DevilBank* bank=nullptr;
         DevilBank::Source source{};
-        if(t.path[0]=='#'){
+        if(const int k=poseBank.index(&t);k>=0){
+            blob=poseBank.blob(k);
+            size=poseBank.use[k].size;
+            format=PageFormat::Bands;
+        }else if(const int k=superBank.index(&t);k>=0){
+            blob=superBank.cached(k);
+            if(!blob){
+                if(blockSlot>=0 && !finish_page(blockSlot))lose_page(blockSlot);
+                const unsigned before=perf::now();
+                blob=superBank.blob(k,DevilBank::scratch());
+                perf::frame.io+=perf::now()-before;
+                ++cardBands;
+                if(!blob)return false;
+                blockSlot=i;
+            }
+            size=superBank.use[k].size;
+            format=PageFormat::Bands;
+        }else if(t.path[0]=='#'){
             blob=isleDetail.blob(t,size);
             if(!blob)return false;
             format=isleDetail.format;
@@ -465,7 +488,7 @@ bool open_page(SDL_Texture& t,int i) {
     if(predictive){
         if(!strncmp(t.path,"assets/weapons_",15))slot.bonus=180;
         else if(!strncmp(t.path,"assets/mug/",11) || !strncmp(t.path,"assets/cuphead_",15) ||
-                !strncmp(t.path,"assets/actor_v1_",16))slot.bonus=100;
+                !strncmp(t.path,"assets/actor_v1_",16) || !strncmp(t.path,"pose/",5))slot.bonus=100;
 #ifdef CUPHEAD_PSP_OPT
         // Finite grace for recurring poses, never pin a slot or bypass GE fences.
         if((treeLive || forestLive) && (is_hot_mug_foot(t.path) ||
@@ -822,8 +845,10 @@ void gu_want_sheets(SDL_Texture* const* list,int n,bool results){
     if(!store || stale_bank())return;
     uint8_t order[SheetStore::most*2];
     int total=0;
+    const auto beam=[](const char* name){return !strncmp(name,"assets/super_fx_atlas_",22) && name[22]<'4';};
     for(int i=0;i<devil_bank.size();++i)
         if(strncmp(devil_bank.name(i),streamed,strlen(streamed)) && strncmp(devil_bank.name(i),"assets/winscreen",16) &&
+           (equippedSuper==SUPER_BEAM || !beam(devil_bank.name(i))) &&
            strncmp(devil_bank.name(i),"assets/rg_ui",12)) // los letreros solo se piden al entrar y al salir
             order[total++]=i;
     for(int k=0;k<n && total<int(sizeof order);++k){
@@ -849,6 +874,7 @@ void gu_fetch_sheets(bool wait){
 bool gu_sheet_ready(const SDL_Texture* t){return t && (t->slot>=0 || (!stale_bank() && devil_bank.cached(t->path)));}
 // Pocas hojas a la vez: Mugman trae las suyas (playerSlots), o quedo poca memoria al arrancar.
 bool gu_tight_cache(){return activeSlots-playerSlots+liveCount<37;}
+#include "super_turn.h"
 bool stage_in_ram(){return volatileHeld || packedSlots!=0;}
 
 // Abre el banco y llena todos los sitios: lo fijo y, en los dos turnos, las dos primeras fases.
@@ -1063,7 +1089,7 @@ void live_expand_level(unsigned id){
         if(!plane_boss(id) && liveCount>=7)warm_live_foot_poses();
         break;
     case LEVEL_DEVIL: allocate_live_pages(16);break;
-    case LEVEL_MAUSOLEUM: case LEVEL_SHMUP_TUTORIAL: case LEVEL_DICE_GATE:
+    case LEVEL_MAUSOLEUM: case LEVEL_MAUSOLEUM_2: case LEVEL_MAUSOLEUM_3: case LEVEL_SHMUP_TUTORIAL: case LEVEL_DICE_GATE:
         allocate_live_pages(3);break;
     default:return;
     }
@@ -1120,6 +1146,8 @@ void cache_reset() {
         s.openingPinned=false;
         s.stamp=0;
     }
+    superBank.close();
+    poseBank.close();
 #ifdef CUPHEAD_PSP_OPT
     // After finishing the GE list, invalidating owners and closing the bank.
     frogPool=false;
@@ -1224,7 +1252,8 @@ const Cover* cover_known(const SDL_Texture* t){return t->coverLevel==coverSerial
 // Rows y0..y1 are the only ones the caller will sample.
 bool cache_bind(SDL_Texture* t,int y0,int y1) {
     if(t==&player_hold::texture){
-        gu_bind(t,player_hold::pixels,player_hold::palette);
+        const uint32_t* palette=t->tone?toned.of(t,player_hold::palette):player_hold::palette;
+        gu_bind(t,player_hold::pixels,palette?palette:player_hold::palette);
         bound=nullptr;
         return true;
     }
@@ -1483,11 +1512,14 @@ unsigned live_slot_count(){
 }
 #endif
 unsigned hud_volatile_kib(){return volatileBytes/1024;}
+unsigned gu_power_epoch(){return powerEpoch.load();}
 unsigned hud_vram_kib(){
+    constexpr int grain=48*1024; // film_grain.h, justo detras de la hoja del marcador.
 #ifdef CUPHEAD_PSP_OPT
-    if(frogPool)return (hudOffset+hudBytes+2*frogBytes)/1024;
+    static_assert(hudOffset+hudBytes+grain<=frogOffset);
+    if(frogPool)return (hudOffset+hudBytes+grain+2*frogBytes)/1024;
 #endif
-    return (hudOffset+(forestCache?hudBytes:0))/1024;
+    return (hudOffset+grain+(forestCache?hudBytes:0))/1024;
 }
 
 // El banco HD de Hilda ya trae la luna y sus transiciones: sus hojas pequenas sobran en la cache.
@@ -1633,7 +1665,7 @@ void save_isle_detail(){
     fclose(f);
 }
 
-#include "isle1_rooms_native_sheets.h"
+#include "mausoleum_native_sheets.h"
 namespace {
 struct RoomTabState {
     int id = -1;
@@ -1658,7 +1690,7 @@ struct RoomTabState {
         static const struct { const char *path; unsigned bytes; int frames; } META[5] = {
             {"assets/tutorial_nat.tab",  TUTORIAL_NAT_TAB_BYTES,  TUTORIAL_NAT_FRAMES},
             {"assets/shop_nat.tab",      SHOP_NAT_TAB_BYTES,      SHOP_NAT_FRAMES},
-            {"assets/mausoleum_nat.tab", MAUSOLEUM_NAT_TAB_BYTES, MAUSOLEUM_NAT_FRAMES},
+            {"assets/mausoleum_nat.tab", MAUS_NAT_TAB_BYTES,      MAUS_NAT_FRAMES},
             {"assets/dice_gate_nat.tab", DICE_GATE_NAT_TAB_BYTES, DICE_GATE_NAT_FRAMES},
             {"assets/shmup_tut_nat.tab", SHMUP_TUT_NAT_TAB_BYTES, SHMUP_TUT_NAT_FRAMES},
         };

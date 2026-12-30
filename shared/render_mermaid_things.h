@@ -61,7 +61,9 @@ struct Things
         if (v.turtle_st == C_OFF) return;
         const float x = v.turtle_x, y = v.turtle_y, t = v.turtle_t;
         const bool shot = v.turtle_st == C_ACT && v.turtle_shooting == 3;
-        const float since = (1.083f - .292f) - v.turtle_wait; // desde que salio la bala: `Shoot_B` menos el evento
+        // desde que salio la bala (`TURTLE_AFTER` del core); en los ultimos 0.05 s ya manda `Idle`
+        const float since = .8208f - v.turtle_wait;
+        const bool back = shot && v.turtle_wait < .05f;
         if (shot) once(ShootFxBack, x + 38, y + 175, since);
         if (v.turtle_st == C_RISE) a.at(TurtleIntroLoop, x, y, 1, t, v.turtle_flash);
         else if (v.turtle_st == C_WAKE) a.at(TurtleIntro, x, y, 1, held(TurtleIntro, t), v.turtle_flash);
@@ -73,7 +75,7 @@ struct Things
         else if (v.turtle_shooting == 2)
             a.at(TurtleShootA, x, y, 1, held(TurtleShootA, .292f - v.turtle_wait), v.turtle_flash);
         else if (shot && since < .083f) a.at(TurtleShootA, x, y, 1, held(TurtleShootA, .292f + since), v.turtle_flash);
-        else if (shot) a.at(TurtleShootB, x, y, 1, held(TurtleShootB, since - .083f), v.turtle_flash);
+        else if (shot && !back) a.at(TurtleShootB, x, y, 1, held(TurtleShootB, since - .083f), v.turtle_flash);
         else a.at(TurtleIdle, x, y, 1, t, v.turtle_flash);
         if (shot) once(ShootFxFront, x + 38, y + 175, since);
     }
@@ -87,9 +89,15 @@ struct Things
             const int look = p.variant & 7, kind = p.pink ? 3 : look % 3;
             const bool dead = (p.variant & PUFF_DYING) != 0;
             const int clip = (dead ? PufferDieA : PufferA) + kind;
-            a.at(clip, p.x - 2, p.y + 5, 1, std::max(0.f, p.t), p.flash != 0);
-            if (dead) once(PufferPoof, p.x, p.y, p.t);
+            const Art b = p.pink ? a.washed(.3f) : a; // el rosa lleva `mat_boss_screen_30`
+            b.at(clip, p.x - 2, p.y + 5, 1, std::max(0.f, p.t), p.flash != 0);
         }
+    }
+    // Effects: la nubecita queda por detras del pez, que sigue en Foreground.
+    void puffer_poofs() const
+    {
+        for (int i = 0; i < v.n_pieces; ++i)
+            if (v.pieces[i].kind == K_PUFF && v.pieces[i].variant & PUFF_DYING) once(PufferPoof, v.pieces[i].x, v.pieces[i].y, v.pieces[i].t);
     }
 
     // Al reventar, la bala de cañon deja su explosion donde nacieron las espirales.
@@ -111,7 +119,7 @@ struct Things
         }
     }
 
-    void yell(const MermaidPiece &p) const
+    void yell(const MermaidPiece &p, bool tail) const
     {
         const bool aimed = p.t >= .5125f;
         const float angle = aimed ? std::atan2(p.vy, p.vx) + 3.14159265f : 0.f;
@@ -119,7 +127,11 @@ struct Things
         // el transform respecto del centro de la caja, girado con ella
         const float x = p.x + 37.8f * c - 3.15f * s, y = p.y + 37.8f * s + 3.15f * c;
         const int voice = p.variant % 3;
-        if (p.t < .41f || aimed) a.at(GhostTail, x, y, 1, p.t, false, -angle * DEG);
+        if (tail)
+        {
+            if (p.t < .41f || aimed) a.at(GhostTail, x, y, 1, p.t, false, -angle * DEG);
+            return;
+        }
         const float turn = p.t - .5125f; // `Continue`: gira hacia el jugador en dos cuadros
         const int look = !aimed ? GhostFlyA : turn < length(GhostTurnA) ? GhostTurnA : GhostA;
         a.at(look + voice * 3, x, y, 1, aimed ? turn : p.t, false, -angle * DEG);
@@ -151,27 +163,41 @@ struct Things
             const MermaidPiece &p = v.pieces[i];
             const float heading = std::atan2(p.vy, p.vx) * DEG;
             const float left_facing = 180.f - heading; // los peces estan dibujados mirando a la izquierda
-            if (p.kind == K_YELL) yell(p);
+            if (p.kind == K_YELL) yell(p, false);
             else if (p.kind == K_SPREAD && p.t < .2f) spread(p);
-            else if (p.kind == K_HOMER)
-            {
-                if (p.t < 1.f) a.at(HomerSlow, p.x, p.y, 1, p.t, false, left_facing);
-                else if (p.t < 1.f + length(HomerTurn))
-                {
-                    a.at(HomerTurn, p.x, p.y, 1, held(HomerTurn, p.t - 1.f), false, left_facing);
-                    a.at(HomerSpark, p.x, p.y, 1, held(HomerSpark, p.t - 1.f), false, left_facing);
-                }
-                else a.at(HomerFast, p.x, p.y, 1, p.t, false, left_facing);
-            }
+            else if (p.kind == K_HOMER && !p.variant && p.t < .2f) homer(p);
             else if (p.kind == K_FISH) a.at(p.variant ? JumpHomer : JumpSpread, p.x, p.y, 1, p.t, false, left_facing);
         }
     }
-
-    // `layer_change_cr`: a los 0.2 s el abanico pasa a Foreground:30.
-    void spread_front() const
+    // Default: la cola de los fantasmas, detras de la sirena.
+    void ghost_tails() const
     {
         for (int i = 0; i < v.n_pieces; ++i)
-            if (v.pieces[i].kind == K_SPREAD && v.pieces[i].t >= .2f) spread(v.pieces[i]);
+            if (v.pieces[i].kind == K_YELL) yell(v.pieces[i], true);
+    }
+
+    // Mientras sigue al jugador va en `Slow`; al rendirse (`variant` 1) da el aviso y acelera en linea recta.
+    void homer(const MermaidPiece &p) const
+    {
+        const float left_facing = 180.f - std::atan2(p.vy, p.vx) * DEG, turn = p.t;
+        if (!p.variant) a.at(HomerSlow, p.x, p.y, 1, p.t, false, left_facing);
+        else if (turn >= length(HomerTurn)) a.at(HomerFast, p.x, p.y, 1, turn - length(HomerTurn), false, left_facing);
+        else
+        {
+            a.at(HomerTurn, p.x, p.y, 1, held(HomerTurn, turn), false, left_facing);
+            a.at(HomerSpark, p.x, p.y, 1, held(HomerSpark, turn), false, left_facing);
+        }
+    }
+
+    // `layer_change_cr` y `timer_cr`: a los 0.2 s el abanico y el teledirigido pasan a Foreground:30.
+    void fish_front() const
+    {
+        for (int i = 0; i < v.n_pieces; ++i)
+        {
+            const MermaidPiece &p = v.pieces[i];
+            if (p.kind == K_SPREAD && p.t >= .2f) spread(p);
+            else if (p.kind == K_HOMER && (p.variant || p.t >= .2f)) homer(p);
+        }
     }
 
     // Default: las columnas de coral que escupe la cueva.
@@ -185,7 +211,14 @@ struct Things
         }
     }
 
-    // Projectiles: espirales, craneos y el rayo del ojo.
+    // Projectiles:3: los craneos, por delante de sus burbujas (2) y de todo lo demas (0).
+    void skulls() const
+    {
+        for (int i = 0; i < v.n_pieces; ++i)
+            if (v.pieces[i].kind == K_SKULL) a.at(Skull, v.pieces[i].x, v.pieces[i].y + 14.2f, 1, v.pieces[i].t);
+    }
+
+    // Projectiles: espirales y el rayo del ojo.
     void projectiles() const
     {
         for (int i = 0; i < v.n_pieces; ++i)
@@ -198,7 +231,6 @@ struct Things
                 a.at(SpiralFlame, x, y, 1, p.t, false, -angle * DEG);
                 a.at(Spiral, x, y, 1, p.t, false, -angle * DEG);
             }
-            else if (p.kind == K_SKULL) a.at(Skull, p.x, p.y + 14.2f, 1, p.t);
             else if (p.kind == K_BLAST)
             {
                 const float x = p.x + 94.2f, y = p.y - 10.5f;

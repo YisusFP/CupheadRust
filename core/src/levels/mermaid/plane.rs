@@ -6,6 +6,7 @@
 use super::hits::ID_END;
 use super::*;
 use crate::plane::PlaneBounds;
+use crate::plane::bomb::Boom;
 use crate::plane::fight::{self, PlaneBoss, PlaneRig, Probe};
 
 /// Limites del nivel: ±640, techo 480 y suelo -250 (`scene_level_flying_mermaid`).
@@ -84,6 +85,12 @@ impl PlaneBoss for MermaidBoss {
     }
     fn first_hit(state: &GameState, probe: Probe) -> Option<u8> {
         game_ref(state).first_hit(probe)
+    }
+    fn starts_with_wallop() -> bool {
+        true
+    }
+    fn boom_radius(boom: &Boom) -> f32 {
+        boom.grown_radius()
     }
     fn damage(state: &mut GameState, id: u8, dmg: f32) {
         let mut g = *game(state);

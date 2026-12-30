@@ -21,6 +21,12 @@ const SEA_SPRAY_AT: f32 = 2.415;
 const TURTLE_Y0: f32 = -381.85;
 const TURTLE_RISE: f32 = 110.0;
 const TURTLE_INTRO: f32 = 0.483;
+/// Evento `OnShootFX` de `Shoot_A`, y lo que falta desde ahi hasta que `Shoot_B` pasa del todo a `Idle`: sale a los 0.9 de
+/// su duracion con una mezcla de 0.1 s en la que `Idle` ya corre (`animator_level_flying_mermaid_turtle`).
+const TURTLE_FIRE: f32 = 0.292;
+const TURTLE_AFTER: f32 = 0.0833 + 0.9 * 0.7083 + TURTLE_BLEND;
+const TURTLE_BLEND: f32 = 0.1;
+const TURTLE_IDLE: f32 = 1.0 / 3.0;
 /// Raiz de la bala de cañon respecto del `transform`.
 const CANNON_ROOT: (f32, f32) = (43.0, 162.0);
 /// Un caballito o una tortuga muertos flotan 1.5 s y se hunden durante 1.75 s mas.
@@ -59,6 +65,8 @@ pub struct Turtle {
     pub list: u8,
     pub i: u8,
     pub t: f32,
+    /// `t` en el que empezo la vuelta de `Idle` en curso.
+    pub idle: f32,
     pub wait: f32,
     pub hp: f32,
     pub flash: f32,
@@ -303,27 +311,27 @@ impl MermaidState {
                     t.wait = num(d);
                 } else if !transform {
                     t.i += 1;
-                    // `Shoot` espera el fin de la vuelta de reposo (1/3 s)
-                    let left = snap(t.t, 1.0 / 3.0) - t.t;
+                    // `Shoot` espera el fin de la vuelta de reposo
+                    let clock = t.t - t.idle;
+                    let left = snap(clock, TURTLE_IDLE) - clock;
                     (t.shooting, t.wait) = (1, left);
                 }
             }
-            // evento `OnShootFX` a .292 s de Shoot_A
             1 if t.wait <= 0.0 => {
-                (t.shooting, t.wait) = (2, 0.292);
+                (t.shooting, t.wait) = (2, t.wait + TURTLE_FIRE);
             }
             2 if t.wait <= 0.0 => {
                 let at = (t.x + CANNON_ROOT.0, t.y + CANNON_ROOT.1);
-                (t.shooting, t.wait) = (3, 1.083 - 0.292);
+                (t.shooting, t.wait) = (3, t.wait + TURTLE_AFTER);
                 let time = rand_range(&mut state.rng, p.turtle_boom.0, p.turtle_boom.1);
                 let target = p.turtle_bullet * time;
                 let speed = crate::math::sqrtf(4000.0 * (target + 50.0));
                 self.shoot(Kind::Cannon, false, at, (at.1 + target, speed), 0.0);
             }
             3 if t.wait <= 0.0 => {
-                // vuelve a andar al acabar Shoot_B; la cadena sigue desde el reposo
+                // vuelve a andar; un disparo cada 120-121 cuadros en las cuatro trazas
+                t.idle = t.t + t.wait - TURTLE_BLEND;
                 (t.shooting, t.wait) = (0, 0.0);
-                t.t = floorf(t.t * 3.0) / 3.0;
             }
             _ => {}
         }
@@ -333,7 +341,7 @@ impl MermaidState {
     pub(super) fn hurt_seahorse(&mut self, dmg: f32) {
         let s = &mut self.sea;
         s.hp -= dmg;
-        s.flash = HIT_FLASH_TIME;
+        s.flash = flash_again(s.flash);
         if s.hp < 0.0 && s.st != DYING {
             (s.st, s.t, s.spray) = (DYING, 0.0, 0);
         }
@@ -342,7 +350,7 @@ impl MermaidState {
     pub(super) fn hurt_turtle(&mut self, dmg: f32) {
         let t = &mut self.turtle;
         t.hp -= dmg;
-        t.flash = HIT_FLASH_TIME;
+        t.flash = flash_again(t.flash);
         if t.hp < 0.0 && t.st != DYING {
             (t.st, t.t) = (DYING, 0.0);
         }

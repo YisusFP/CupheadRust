@@ -22,16 +22,17 @@ void draw_enemies(SDL_Renderer *r, const BlimpAtlas &atlas, const BlimpAtlas &ex
         // kind 0 = FlyingBlimp_EnemyA (sprites b_blimp_enemy_*), 1 = EnemyB (a_blimp_enemy_*, atlas extra).
         // Al morir (variant 4) el core pasa a Enemy_Explode (anim 3, enemy_explode / enemy_explode_2).
         const bool flip = (e.flag & 4) != 0;
+        const bool hit = (e.flag & 8) != 0; // HitFlash: mat_boss_screen_40 el A y _50 el B
         if (e.kind == 1)
         {
-            blimp_draw_anim(r, extra, BLX_BASE_BEB + enemy_b_state(e.anim), e.age, e.x, e.y, flip);
+            blimp_draw_anim(r, extra, BLX_BASE_BEB + enemy_b_state(e.anim), e.age, e.x, e.y, flip, 0.0, 255, hit ? 50 : 0);
             // hijo `spark` en (27.77, -27.76) que anima enemy_explode_2
             const float sx = flip ? -27.771866f : 27.771866f;
             blimp_draw_anim(r, extra, BLX_BASE_C_SPARK_B + enemy_b_state(e.anim), e.age, e.x + sx, e.y - 27.760075f, flip);
         }
         else
         {
-            blimp_draw_anim(r, atlas, BL_BASE_BE + e.anim, e.age, e.x, e.y, flip);
+            blimp_draw_anim(r, atlas, BL_BASE_BE + e.anim, e.age, e.x, e.y, flip, 0.0, 255, hit ? 40 : 0);
             blimp_draw_anim(r, extra, BLX_BASE_C_SPARK_A + e.anim, e.age, e.x, e.y, flip); // hijo `spark` en (0, 0)
         }
     }
@@ -102,7 +103,7 @@ void draw_stars(SDL_Renderer *r, const BlimpAtlas &atlas, const BlimpView &v, fl
         const BlimpObj &a = v.arrows[i];
         if (!(a.flag & 1))
             continue;
-        blimp_draw_anim(r, atlas, BL_BASE_BGS + 0, a.age, a.x, a.y, true, -(double)a.rot);
+        blimp_draw_anim(r, atlas, BL_BASE_BGS + 0, a.age, a.x, a.y, true, -(double)a.rot, 255, (a.flag & 2) ? 50 : 0);
     }
 }
 }
@@ -117,6 +118,11 @@ void draw_blimp_objects(SDL_Renderer *r, const BlimpAtlas &atlas, const BlimpAtl
             continue;
         if (c.kind == 1)
             blimp_draw_anim(r, atlas, BL_BASE_BDX + 0, c.age, c.x, c.y);
+        else if (c.kind == 5) // destello al soltar la flecha de Sagitario (sagg_arrow_fx)
+        {
+            if (c.age < blimp_anim_len(atlas, BL_X_ARROW_FX))
+                blimp_draw_anim(r, atlas, BL_X_ARROW_FX, c.age, c.x, c.y);
+        }
         else
             blimp_draw_anim(r, atlas, BSZ_SMALL_CLOUD, c.age, c.x, c.y);
     }

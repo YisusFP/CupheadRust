@@ -29,9 +29,9 @@ extern bool treeMeEnabled,treeMeFailed;
 struct PspOptions {
     bool open=false;
 #ifdef CUPHEAD_LIVE_ME
-    static constexpr int rows=14;
+    static constexpr int rows=15;
 #else
-    static constexpr int rows=13;
+    static constexpr int rows=14;
 #endif
     int row=0;
     bool handle(unsigned buttons,unsigned edge,bool menu){
@@ -67,8 +67,9 @@ struct PspOptions {
                 case 10:gu_toggle_pacing();break;
                 case 11:gu_toggle_far();break;
                 case 12:gu_toggle_hitboxes();break;
+                case 13:gu_toggle_film_grain();break;
 #ifdef CUPHEAD_LIVE_ME
-                case 13:if(!treeMeFailed)treeMeEnabled=!treeMeEnabled;break;
+                case 14:if(!treeMeFailed)treeMeEnabled=!treeMeEnabled;break;
 #endif
             }
         }
@@ -77,7 +78,7 @@ struct PspOptions {
     }
     void draw()const{
         const char* panels[]={"Apagado","Solo FPS","Resumen","Detallado"};
-        const char* labels[]={"Rendimiento","Filtro de imagen","Vida y cartas EX","Fuentes","Limite en combate","Jefes Isla 1","CPU / bateria","VFPU rotaciones","VFPU copias","Recorte de lo tapado","Tercer bufer","Fondos lejanos","Hitboxes"
+        const char* labels[]={"Rendimiento","Filtro de imagen","Vida y cartas EX","Fuentes","Limite en combate","Jefes Isla 1","CPU / bateria","VFPU rotaciones","VFPU copias","Recorte de lo tapado","Tercer bufer","Fondos lejanos","Hitboxes","Grano de pelicula"
 #ifdef CUPHEAD_LIVE_ME
             ,"Media Engine / niveles"
 #endif
@@ -96,6 +97,7 @@ struct PspOptions {
 #else
             "Apagadas"
 #endif
+            ,gu_film_grain_on()?"Activo":"Apagado"
 #ifdef CUPHEAD_LIVE_ME
             ,treeMeFailed?"Fallo / CPU":treeMeEnabled?"Proxima carga":"Apagado"
 #endif
@@ -104,7 +106,7 @@ struct PspOptions {
         int n=snprintf(buf,sizeof buf,"\n     CUPHEAD RUST    /    AJUSTES PSP\n     ----------------------------------------------\n");
         static_assert(sizeof(labels)/sizeof(*labels)==rows && sizeof(values)/sizeof(*values)==rows);
         for(int i=0;i<rows;++i)
-            n+=snprintf(buf+n,sizeof buf-n,"     %c  %-24s  %s\n\n",row==i?'>':' ',labels[i],values[i]);
+            n+=snprintf(buf+n,sizeof buf-n,rows>14?"     %c  %-24s  %s\n":"     %c  %-24s  %s\n\n",row==i?'>':' ',labels[i],values[i]); // 34 lineas de alto
         snprintf(buf+n,sizeof buf-n,"     ----------------------------------------------\n     Arriba / Abajo   Elegir     Izq / Der o X   Cambiar\n     O o START   Volver          Solo esta sesion");
         gu_begin();
         SDL_Renderer r={{31,25,38,255},SDL_BLENDMODE_NONE};

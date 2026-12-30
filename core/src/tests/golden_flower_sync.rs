@@ -66,9 +66,14 @@ pub(super) fn load(trace_path: &Path, meta: &TraceMeta) {
             }
         }
         let k = attack_kind(spr);
+        if let (Some(p), Some(a)) = (prev, attacks.last_mut()) {
+            if k != Some(p) {
+                a.len = f - a.frame;
+            }
+        }
         if let Some(k) = k {
             if prev != Some(k) {
-                attacks.push(SteamAttack { frame: f, kind: k, pods: [0; 8], n_pods: 0 });
+                attacks.push(SteamAttack { frame: f, kind: k, pods: [0; 8], n_pods: 0, len: 0 });
             }
         }
         // PotHandsOpen = flower_phase_one_hands_0013..0018: una apertura por entrada
@@ -98,7 +103,7 @@ pub(super) fn load(trace_path: &Path, meta: &TraceMeta) {
         }
     }
     FLOWER_SYNC.with(|c| {
-        *c.borrow_mut() = Some(FlowerSync { frame: 0, attacks, laser: None, pod: None, spits, first_spit_done: false })
+        *c.borrow_mut() = Some(FlowerSync { frame: 0, attacks, laser: None, late: false, pod: None, spits, first_spit_done: false })
     });
 }
 

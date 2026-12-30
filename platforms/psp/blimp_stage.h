@@ -67,6 +67,12 @@ struct BlimpStage {
                 }
             }
         }
+        // Todo lo de una constelacion: 0 = Tauro, 1 = Sagitario, 2 = Geminis (BlimpView::constellation).
+        void sign(int c) {
+            main_group(c == 1 ? 4 : c == 2 ? 3 : 2, false, true);
+            if (c == 1) extra_range(48, 77);
+            else if (c == 2) extra_range(20, 47);
+        }
     };
 
     StageTable tabs[3];
@@ -140,7 +146,10 @@ struct BlimpStage {
         if (!g_blimp_f) return;
         const bool near_moon = !simple && v.max_hp > 0 && v.hp <= .44f * v.max_hp;
         const int act = v.moon_started ? 3 : near_moon ? 2 : (v.constellation > 0 ? 1 : 0);
-        const int now = (act * 4 + (v.constellation & 3)) * 4 + (lost ? 2 : 0) + (results ? 1 : 0);
+        // Con la constelacion en pantalla sus hojas van antes que las de Lady: si no caben todas, espera Lady.
+        const int look = v.lady_anim < BLIMP_ANIM_COUNT ? BLIMP_ANIM_GROUP[v.lady_anim] : 0;
+        const bool up = act < 3 && look >= 2 && look <= 4;
+        const int now = ((act * 4 + (v.constellation & 3)) * 2 + (up ? 1 : 0)) * 4 + (lost ? 2 : 0) + (results ? 1 : 0);
         if (now == moment) return;
         moment = now;
         List s;
@@ -156,31 +165,25 @@ struct BlimpStage {
             s.main_group(0, true, false);
             if (lost) s.main_group(1, false, true);
         } else if (act == 2) {
-            // Transicion a Luna: fondo dia + noche + Lady + Luna + constelacion actual.
+            // Transicion a Luna: dia + Lady + la constelacion en curso, que se dibuja hasta que acaba su ataque (Tauro
+            // tambien: antes no se pedia) y detras la noche y la Luna, que entran en cuanto cambia la constelacion.
             s.main_group(0, true, false);
-            s.main_group(5, true, false);
+            if (up) s.sign(v.constellation);
             s.main_group(1, false, true);
+            if (!up) s.main_group(5, true, false);
+            s.sign(v.constellation);
+            s.main_group(5, true, false);
             s.main_group(5, false, true);
             s.extra_range(78, 88);
-            if (v.constellation == 1) { s.main_group(4, false, true); s.extra_range(48, 77); }
-            else if (v.constellation == 2) { s.main_group(3, false, true); s.extra_range(20, 47); }
         } else {
-            // Dia (Intro, Lady, Taurus, Gemini, Sagittarius): todo el dia cabe 100% en SheetStore (~3.5 MB).
+            // Dia (Intro, Lady, Taurus, Gemini, Sagittarius).
             s.main_group(0, true, false);
+            if (up) s.sign(v.constellation);
             s.main_group(1, false, true);
-            if (act == 0) {
-                s.main_group(2, false, true);
-                s.main_group(3, false, true); s.extra_range(20, 47);
-                s.main_group(4, false, true); s.extra_range(48, 77);
-            } else if (v.constellation == 1) {
-                s.main_group(4, false, true); s.extra_range(48, 77);
-                s.main_group(3, false, true); s.extra_range(20, 47);
-                s.main_group(2, false, true);
-            } else {
-                s.main_group(3, false, true); s.extra_range(20, 47);
-                s.main_group(4, false, true); s.extra_range(48, 77);
-                s.main_group(2, false, true);
-            }
+            const int c = act == 0 ? 0 : v.constellation;
+            s.sign(c);
+            s.sign(c == 1 ? 2 : c == 2 ? 1 : 2);
+            s.sign(c == 0 ? 1 : 0);
             if (!simple) { s.main_group(5, true, false); s.main_group(5, false, true); s.extra_range(78, 88); }
         }
         gu_want_sheets(s.list, s.count, results);

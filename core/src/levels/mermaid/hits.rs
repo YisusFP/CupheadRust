@@ -104,7 +104,9 @@ impl MermaidState {
         match id {
             0 => {
                 if self.boss_ball().is_some() {
+                    let flash = flash_again(state.enemy.hit_flash);
                     self.life.hit(state, dmg);
+                    state.enemy.hit_flash = flash;
                 }
             }
             ID_SEA => self.hurt_seahorse(dmg),
@@ -113,7 +115,7 @@ impl MermaidState {
                 let m = &mut self.puffs[(id - ID_PUFF) as usize];
                 if m.alive && m.hp >= 0.0 {
                     m.hp -= dmg;
-                    m.flash = HIT_FLASH_TIME;
+                    m.flash = flash_again(m.flash);
                     if m.hp < 0.0 {
                         (m.x0, m.y0) = (0.0, 0.0);
                     }
@@ -125,6 +127,9 @@ impl MermaidState {
 
     /// Algo lastima al avion. Los rayos (piedra) no hacen daño: se atienden aqui mismo.
     pub(super) fn touch_player(&mut self) -> bool {
+        if self.life.dead {
+            return false; // lo que sigue volando tras el K.O. ya no lastima
+        }
         let (x, y, hw, hh) = self.rig.plane.hurtbox();
         let avion = Probe::Box(x, y, hw, hh);
         let box_shape = |p: Probe| match p {
@@ -140,21 +145,15 @@ impl MermaidState {
             }
             match Kind::from_tag(s.tag) {
                 Kind::Blast => stoned = true,
-                // los pilares no desaparecen al tocar
-                Kind::Dot | Kind::Fish => hit = true,
-                _ => {
-                    hit = true;
-                    s.kind = 0;
-                }
+                // ninguna muere al tocar: `CollisionDeath.Player` es 0 en todos los prefabs, y en `223940` la bala del
+                // pez (f1599), la de la tortuga (f2842) y el grito (f4320) siguen su vuelo
+                _ => hit = true,
             }
         }
         self.shots.trim();
         if stoned || self.beam_hits(x, y, hw, hh) {
             let time = self.stone_time();
             self.stone.petrify(time);
-        }
-        if self.life.dead {
-            return hit;
         }
         let puffs = self.puffs.active();
         hit |= puffs
@@ -215,8 +214,10 @@ impl MermaidState {
     }
 
     /// K.O.: todo lo que lastima se apaga.
-    pub(super) fn clear_hazards(&mut self) {
-        self.shots.clear();
+    /// Un cuadro del K.O.: se van las criaturas, pero lo que ya volaba termina su camino (`223940`: K.O. en f5514 y la
+    /// ultima columna de burbujas en f5646).
+    pub(super) fn linger(&mut self, player: (f32, f32), dt: f32) {
+        self.step_shots(player, dt);
         self.puffs.clear();
         self.school.on = false;
         (self.sea.st, self.turtle.st) = (OFF, OFF);

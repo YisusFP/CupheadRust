@@ -12,6 +12,7 @@ use super::rand::*;
 use super::sched::{Sched, UNITY_DT, uwait};
 use super::short::*;
 use super::tall::*;
+use crate::levels::hit_pause;
 use crate::math::{cosf, sinf};
 
 mod attacks;
@@ -72,6 +73,17 @@ impl ShortFrog {
         self.anim_seq = self.anim_seq.wrapping_add(1);
         self.anim_t = 0.0;
     }
+
+    /// La corrutina espera a que el Animator acabe un clip: con el apagado no avanza (hit_pause.rs).
+    fn waits_for_clip(&self) -> bool {
+        let next = self.sched.next();
+        match self.anim {
+            SA_IDLE => matches!(next, Some((K_ANIM, a)) if a != SA_CLAP_SHOOT as f32 && a != SA_CLAP_END as f32),
+            SA_RAGE_START | SA_RAGE_ANTIC_END | SA_ROLLING_START => true,
+            SA_CLAP_SHOOT | SA_CLAP_END => matches!(next, Some((K_CLAP, _))),
+            _ => false,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -96,6 +108,14 @@ impl TallFrog {
         self.anim = a;
         self.anim_seq = self.anim_seq.wrapping_add(1);
         self.anim_t = 0.0;
+    }
+
+    fn waits_for_clip(&self) -> bool {
+        match self.anim {
+            TA_IDLE => self.sched.next() == Some((K_T_ANIM, TA_SPIT_START as f32)),
+            TA_SPIT_START | TA_SPIT_BUILDUP | TA_SPIT_DELAY_END | TA_SPIT_SHOOT | TA_SPIT_REPEAT => true,
+            _ => false,
+        }
     }
 }
 
@@ -131,6 +151,7 @@ pub struct FrogsSim {
     cur_short: bool, // el patron en curso usa la rana baja
     cur_tall: bool,
     roll_stage: u8, // 0 espera ranas, 1 rodando, 2 patron de roll
+    pub held: [u8; 3], // hit_pause.rs: Ribby, Croaks y la tragamonedas
     fan_gap: f32,   // espera antes del siguiente abanico en Roll (-1 = sin esperar)
 }
 
@@ -207,6 +228,7 @@ impl FrogsSim {
             cur_short: false,
             cur_tall: false,
             roll_stage: 0,
+            held: [0; 3],
             fan_gap: -1.0,
         }
     }
@@ -279,10 +301,12 @@ impl FrogsSim {
     pub fn step(&mut self, dt: f32, px: f32, py: f32) {
         self.time += dt;
         super::fx::step(&mut self.fx, dt);
-        self.short.anim_t += dt;
-        self.tall.anim_t += dt;
-        self.step_short(dt);
-        self.step_tall(dt);
+        // Una super apaga el Animator de la rana que toca; su corrutina sigue si esta contando segundos.
+        let [short_off, tall_off] = [0, 1].map(|i| hit_pause::step(&mut self.held[i]));
+        self.short.anim_t += if short_off { 0.0 } else { dt };
+        self.tall.anim_t += if tall_off { 0.0 } else { dt };
+        self.step_short(if short_off && self.short.waits_for_clip() { 0.0 } else { dt });
+        self.step_tall(if tall_off && self.tall.waits_for_clip() { 0.0 } else { dt });
         self.step_bullets(dt, px, py);
         self.update_state();
         self.direct(dt);

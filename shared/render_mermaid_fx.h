@@ -10,8 +10,12 @@ using mermaid_cast::held;
 using mermaid_cast::length;
 using namespace mermaid_art;
 
-// Capas de Unity en las que caen los efectos.
-enum Layer : uint8_t { DEFAULT, ENEMIES, PLAYER, PROJECTILES, EFFECTS, FOREGROUND };
+// Capas de Unity en las que caen los efectos. Con apellido, las que dependen del `sortingOrder`: `FAR_SEA` es
+// Background:75 y `NEAR_SEA`, 81; `BEHIND_BOSS`, Enemies -30 a -9 (lo de las anguilas del fondo) y `OVER_BOSS`, 1000;
+// `BUBBLES`, Projectiles:2; `CREST`, Effects:100 y 200, por encima de la ola; `BY_EELS`, Foreground:10 y 11;
+// `OVER_WATER`, Foreground:21; `TOPMOST`, Foreground:31.
+enum Layer : uint8_t { FAR_SEA, NEAR_SEA, DEFAULT, BEHIND_BOSS, ENEMIES, OVER_BOSS, PLAYER, BUBBLES, PROJECTILES, EFFECTS,
+                       CREST, FOREGROUND, BY_EELS, OVER_WATER, TOPMOST };
 
 constexpr float WATER = -238.7f;       // borde de arriba del disparador de `SplashManager`
 constexpr float SKULL_FALL = 205.f;    // `velocity` del craneo
@@ -48,7 +52,10 @@ public:
         {
             const float age = now_ - f.start;
             if (age < 0 || age >= f.secs) continue;
-            if ((f.surface > 0 && age >= f.surface ? FOREGROUND : f.layer) != layer) continue;
+            // `LayerUp`: dentro de Foreground y del mar sube un escalon; lo demas pasa a Foreground:1
+            const Layer up = f.layer == TOPMOST ? TOPMOST : f.layer == FAR_SEA ? NEAR_SEA :
+                             f.layer == BY_EELS || f.layer == OVER_WATER ? OVER_WATER : FOREGROUND;
+            if ((f.surface > 0 && age >= f.surface ? up : f.layer) != layer) continue;
             const float x = f.x + f.vx * age, y = f.y + f.vy * age - f.gravity * age * age * .5f;
             a.at(f.clip, x, y, f.dir, age + f.phase, false, f.angle);
         }
@@ -113,13 +120,13 @@ private:
 
     void large_splash(float x, float y)
     {
-        for (int i = 0; i < 3; ++i) add(LargeBottom1 + i, x, y, DEFAULT);
+        for (int i = 2; i >= 0; --i) add(LargeBottom1 + i, x, y, DEFAULT);
         for (int i = 2; i >= 0; --i) add(LargeTop1 + i, x, y, EFFECTS);
     }
     void medium_burst(float x, float y)
     {
-        for (int i = 0; i < 2; ++i) add(MediumBottom1 + i, x, y, DEFAULT);
-        for (int i = 1; i >= 0; --i) add(MediumTop1 + i, x, y, EFFECTS);
+        for (int i = 1; i >= 0; --i) add(MediumBottom1 + i, x, y, DEFAULT);
+        for (int i = 1; i >= 0; --i) add(MediumTop1 + i, x, y, CREST);
     }
     void splash(bool medium, float x, float y, Layer layer)
     {
@@ -153,7 +160,8 @@ private:
         case K_HOMER: splash(true, p.x, p.y, EFFECTS); break;
         case K_SKULL: splash(true, p.x, p.y - 17, PROJECTILES); break;
         case K_SPIRAL: splash(false, p.x - 35 * std::cos(angle), p.y - 35 * std::sin(angle), EFFECTS); break;
-        case K_SPREAD: case K_EEL_SHOT: splash(false, p.x, p.y, EFFECTS); break;
+        case K_SPREAD: splash(false, p.x, p.y, EFFECTS); break;
+        case K_EEL_SHOT: splash(false, p.x, p.y, TOPMOST); break; // la bala lleva su sprite en la raiz (Foreground:30)
         default: break;
         }
     }
@@ -194,11 +202,12 @@ private:
             for (int k = 0; k < v.n_pieces; ++k)
                 if (v.pieces[k].kind == 33 && v.pieces[k].variant >> 4 == index) is = &v.pieces[k];
             const bool front = index >= 3 && index <= 6;
+            const Layer own = front ? BY_EELS : index == 7 ? ENEMIES : BEHIND_BOSS;
             const float water = front ? -380.f : -270.f;
             const float x = was.x - EEL_DX, y = was.y - EEL_DY;
             if (is && st == E_SINK && y >= water - 80 && is->y - EEL_DY < water - 80)
-                splash(true, x + 35, water + 80, front ? FOREGROUND : ENEMIES);
-            if (!is && st >= E_IDLE && st <= E_LEAVE) burst(x, y, water, front ? FOREGROUND : ENEMIES);
+                splash(true, x + 35, water + 80, own);
+            if (!is && st >= E_IDLE && st <= E_LEAVE) burst(x, y, water, own);
         }
     }
     void burst(float x, float y, float water, Layer own)
@@ -208,7 +217,10 @@ private:
             const float at = y - 295 + 470 * i / 11.f;
             if (at < water + 30) continue;
             const int side = pick(3);
-            Fx &f = add(i == 11 ? EelHead : EelSegmentA + pick(2), x, at, side == 0 ? ENEMIES : side == 1 ? own : FOREGROUND);
+            // un tercio al fondo, otro en su sitio y otro delante
+            const bool front = own == BY_EELS;
+            const Layer where = side == 1 ? own : side == 0 ? (front ? OVER_BOSS : FAR_SEA) : front ? OVER_WATER : FOREGROUND;
+            Fx &f = add(i == 11 ? EelHead : EelSegmentA + pick(2), x, at, where);
             const float angle = random(20, 160) / mermaid_things::DEG;
             f.vx = 700 * std::cos(angle), f.vy = 700 * std::sin(angle), f.gravity = 2500;
             f.angle = random(0, 360), f.dir = random(0, 1) < .5f ? -1.f : 1.f, f.phase = random(0, .6f);
@@ -218,7 +230,7 @@ private:
             const float surface = WATER + 40;
             if (i % 3 || at <= surface) continue; // los de abajo ya nacen en el agua
             const float wet = when(surface), sx = x + f.vx * wet;
-            Fx &drop = add(SplashMediumA, sx, WATER + 10, ENEMIES, wet);
+            Fx &drop = add(SplashMediumA, sx, WATER + 10, where, wet);
             drop.surface = .375f;
         }
     }
@@ -233,7 +245,7 @@ private:
             if (p.kind != K_SKULL || int(p.t / .2f) == int((p.t - dt_) / .2f)) continue;
             const int clip = BubbleA + pick(4);
             const float x = p.x + random(-15, 15);
-            add(clip, x, p.y + 14.2f + random(-15, 15), PROJECTILES);
+            add(clip, x, p.y + 14.2f + random(-15, 15), BUBBLES);
         }
         for (int i = 0; i < last_.n_pieces; ++i)
         {
@@ -241,7 +253,7 @@ private:
             if (was.kind != K_SKULL || std::abs(was.x) > 640 || std::abs(was.y - last_.cam_y) > 360 || v.dead ||
                 nearest(v, was, 60))
                 continue;
-            add(SkullPop, was.x, was.y + 14.2f, PROJECTILES);
+            add(SkullPop, was.x, was.y + 14.2f, DEFAULT);
             Fx &f = add(SkullDrop, was.x, was.y + 14.2f, PROJECTILES);
             f.vy = -SKULL_FALL, f.gravity = 1500, f.secs = 1;
         }

@@ -30,6 +30,7 @@ mod devil_rules;
 mod ffi;
 mod flower;
 mod frogs;
+mod isle1_fidelity;
 mod frogs_diff;
 mod frogs_sfx;
 mod golden_av;

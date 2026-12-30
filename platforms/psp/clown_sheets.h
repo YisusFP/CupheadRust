@@ -148,6 +148,7 @@ inline constexpr SpriteAnimDef clips[] = {
 {1531,1,12.00000f,true}, // TankTop
 };
 inline const SpriteFrame* frames;
+
 }
 namespace clown_bg {
 constexpr int pages = 4;
@@ -206,6 +207,7 @@ inline constexpr SpriteAnimDef clips[] = {
 {50,4,12.00000f,true}, // Portrait
 };
 inline const SpriteFrame* frames;
+
 }
 namespace clown_bg {
 struct PosKey { float t, x, y, ix, iy, ox, oy; };

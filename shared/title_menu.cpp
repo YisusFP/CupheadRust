@@ -670,7 +670,7 @@ void title_menu_draw_grain(SDL_Renderer *r, SDL_Texture *film_grain, float world
 }
 
 void title_menu_end_postfx(SDL_Renderer *r, const MenuState &ms, TitleMenuAssets &a, bool in_menu,
-                           bool apply_chroma, bool apply_tone, float chroma_weight)
+                           bool apply_chroma, bool apply_tone, float chroma_weight, const ChromaShift *shift)
 {
     if (!a.postfx_target || !a.postfx_stream || !a.postfx_buf)
     {
@@ -679,7 +679,7 @@ void title_menu_end_postfx(SDL_Renderer *r, const MenuState &ms, TitleMenuAssets
     }
 
     const int bleed_scale = (int)ms.color_bleed;
-    const bool use_chroma = apply_chroma && (chroma_weight > 0.01f) && (bleed_scale > 0);
+    const bool use_chroma = shift || (apply_chroma && (chroma_weight > 0.01f) && (bleed_scale > 0));
     const bool use_tone = apply_tone && ((ms.filter != 0) || (ms.brightness != 5));
     const bool need_pixel_pass = use_chroma || use_tone;
 
@@ -687,9 +687,7 @@ void title_menu_end_postfx(SDL_Renderer *r, const MenuState &ms, TitleMenuAssets
                            : (bleed_scale <= 5) ? (0.5f + (float)(bleed_scale - 1) * 0.125f)
                                                 : (1.0f + (float)(bleed_scale - 5) * 0.10f);
     const float cs = bleed_unit * chroma_weight;
-    const float r_dy = use_chroma ? (-1.333f * cs) : 0.0f;
-    const float g_dx = use_chroma ? (-0.667f * cs) : 0.0f;
-    const float b_dx = use_chroma ? ( 2.000f * cs) : 0.0f;
+    const ChromaShift by = shift ? *shift : ChromaShift{0.0f, -1.333f * cs, -0.667f * cs, 0.0f, 2.0f * cs, 0.0f, 0.0f};
     const float os_scale = apply_tone ? (1.0f - 0.10f * ((float)ms.overscan / 10.0f)) : 1.0f;
     const SDL_FRect dst = {
         (1280.0f - 1280.0f * os_scale) * 0.5f,
@@ -716,17 +714,26 @@ void title_menu_end_postfx(SDL_Renderer *r, const MenuState &ms, TitleMenuAssets
             SDL_RenderSetClipRect(r, &clip);
         SDL_SetTextureBlendMode(a.postfx_target, SDL_BLENDMODE_ADD);
 
-        SDL_SetTextureColorMod(a.postfx_target, 255, 0, 0);
-        SDL_FRect dst_r = {dst.x, dst.y - r_dy * os_scale, dst.w, dst.h};
-        SDL_RenderCopyF(r, a.postfx_target, nullptr, &dst_r);
-
-        SDL_SetTextureColorMod(a.postfx_target, 0, 255, 0);
-        SDL_FRect dst_g = {dst.x - g_dx * os_scale, dst.y, dst.w, dst.h};
-        SDL_RenderCopyF(r, a.postfx_target, nullptr, &dst_g);
-
-        SDL_SetTextureColorMod(a.postfx_target, 0, 0, 255);
-        SDL_FRect dst_b = {dst.x - b_dx * os_scale, dst.y, dst.w, dst.h};
-        SDL_RenderCopyF(r, a.postfx_target, nullptr, &dst_b);
+        // Con desenfoque, cada color va en cinco copias: la del centro y cuatro alrededor.
+        const float d = by.blur * 2.4f;
+        const float tap[5][2] = {{0.0f, 0.0f}, {d, 0.0f}, {-d, 0.0f}, {0.0f, d}, {0.0f, -d}};
+        const float move[3][2] = {{by.r_dx, by.r_dy}, {by.g_dx, by.g_dy}, {by.b_dx, by.b_dy}};
+        for (int c = 0; c < 3; ++c)
+            for (int k = 0; k < (by.blur > 0.0f ? 5 : 1); ++k)
+            {
+                const Uint8 w = by.blur <= 0.0f ? 255 : k ? 38 : 103;
+                SDL_SetTextureColorMod(a.postfx_target, c == 0 ? w : 0, c == 1 ? w : 0, c == 2 ? w : 0);
+                const SDL_FRect at = {dst.x + (tap[k][0] - move[c][0]) * os_scale, dst.y + (tap[k][1] - move[c][1]) * os_scale,
+                                      dst.w, dst.h};
+                SDL_RenderCopyF(r, a.postfx_target, nullptr, &at);
+                if (!shift)
+                    continue;
+                // La textura de Unity se repite en su borde: la primera y la ultima fila tapan el hueco que deja el vaiven.
+                const SDL_Rect first = {0, 0, 1280, 1}, last = {0, 719, 1280, 1};
+                const SDL_FRect above = {at.x, at.y - 24.0f, at.w, 24.0f}, below = {at.x, at.y + at.h, at.w, 24.0f};
+                SDL_RenderCopyF(r, a.postfx_target, &first, &above);
+                SDL_RenderCopyF(r, a.postfx_target, &last, &below);
+            }
 
         SDL_SetTextureColorMod(a.postfx_target, 255, 255, 255);
         SDL_SetTextureBlendMode(a.postfx_target, SDL_BLENDMODE_NONE);
@@ -779,9 +786,9 @@ void title_menu_end_postfx(SDL_Renderer *r, const MenuState &ms, TitleMenuAssets
                 int rch, gch, bch;
                 if (use_chroma)
                 {
-                    rch = sample_bilinear_chan(src_all, (float)x, (float)y + r_dy, 16);
-                    gch = sample_bilinear_chan(src_all, (float)x + g_dx, (float)y, 8);
-                    bch = sample_bilinear_chan(src_all, (float)x + b_dx, (float)y, 0);
+                    rch = sample_bilinear_chan(src_all, (float)x + by.r_dx, (float)y + by.r_dy, 16);
+                    gch = sample_bilinear_chan(src_all, (float)x + by.g_dx, (float)y + by.g_dy, 8);
+                    bch = sample_bilinear_chan(src_all, (float)x + by.b_dx, (float)y + by.b_dy, 0);
                 }
                 else
                 {

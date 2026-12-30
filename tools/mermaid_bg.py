@@ -24,7 +24,7 @@ CAVE = {
 
 
 def coral_pieces():
-    """Los sprites de `ScrollingCoral`: (nombre, x, y, escala x, escala y, espejo, capa, orden)."""
+    """Los sprites de `ScrollingCoral`: nombre, sitio, escala, espejos, giro, capa y orden."""
     from mermaid_scene import pieces
     return [p for p in pieces(SCENE) if p['path'].startswith('ScrollingCoral/')]
 
@@ -48,12 +48,14 @@ def background(a):
     pieces = coral_pieces()
     kinds = sorted({p['sprite'] for p in pieces})
     a.add('Coral', kinds, 1, False)
-    rows = ['struct Piece { uint8_t frame; int16_t x, y; float sx, sy; int8_t layer; uint8_t order; };',
+    # escala negativa: espejo en ese eje; `angle`, en grados y a favor del reloj, como en SDL
+    rows = ['struct Piece { uint8_t frame; int16_t x, y; float sx, sy, angle; int8_t layer; uint8_t order; };',
             'static constexpr Piece coral[] = {']
     for p in sorted(pieces, key=lambda p: (p['layer'], p['order'], p['x'])):
         sx = -p['sx'] if p['flip'] else p['sx']
-        rows.append('    {{ {}, {}, {}, {:.4f}f, {:.4f}f, {}, {} }},'.format(
-            kinds.index(p['sprite']), round(p['x']), round(p['y']), sx, p['sy'], p['layer'], p['order']))
+        sy = -p['sy'] if p['flip_y'] else p['sy']
+        rows.append('    {{ {}, {}, {}, {:.4f}f, {:.4f}f, {:.2f}f, {}, {} }},'.format(
+            kinds.index(p['sprite']), round(p['x']), round(p['y']), sx, sy, 0.0 - p['angle'], p['layer'], p['order']))
     rows.append('};')
     a.extra.append('\n'.join(rows))
     print('coral', len(pieces), 'piezas,', len(kinds), 'sprites')

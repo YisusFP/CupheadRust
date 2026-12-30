@@ -3,6 +3,8 @@ use super::anim_mini_gen as mg;
 use super::colliders::*;
 use super::colliders_plants::*;
 use super::consts::*;
+use super::shots::drop_petals;
+use crate::levels::hit_flash::HitFlash;
 use super::sim::*;
 use super::state::*;
 use crate::levels::common::*;
@@ -17,6 +19,21 @@ const SPROUT_RELEASE: [f32; 3] = [0.8333, 0.8333, 1.0];
 const SPROUT_SPAWN: [(f32, f32); 3] = [(-12.3, 222.9), (5.7, 280.9), (-45.7, 349.7)];
 const CHOMPER_LANDING_LEN: f32 = 20.0 / 24.0;
 const VENUS_MOVE_START: f32 = 10.0 / 24.0;
+/// Lo que se ve morir cada planta. La venus, su clip; el chomper, 0,0625 s y un cuadro y luego la explosion (1 s); la mini
+/// flor, la explosion (1,1667 s), que empieza con el clip del cuerpo (0,25 s). Las hojas caen a los 0,25 s, 0,33 s y 0,1667 s.
+pub const VENUS_DEATH: f32 = 1.0;
+pub const CHOMP_DEATH: f32 = CHOMP_BLAST + 1.0;
+pub const CHOMP_BLAST: f32 = 0.0625 + 1.0 / 60.0;
+pub const MINI_DEATH: f32 = 14.0 / 12.0;
+const MINI_BODY: f32 = 0.25;
+const PETALS_AT: [f32; 3] = [0.25, CHOMP_BLAST + 0.25, 2.0 / 12.0];
+
+/// Descuenta la muerte `left` de una planta que dura `len`. `true` en el cuadro en que suelta los petalos.
+fn wilt(left: &mut f32, len: f32, petals_at: f32, dt: f32) -> bool {
+    let before = len - *left;
+    *left -= dt;
+    before < petals_at && len - *left >= petals_at
+}
 
 pub fn hand_len(stage: usize) -> f32 {
     VINE_HAND_COLS[stage].len() as f32 / 24.0
@@ -44,6 +61,24 @@ fn seed_landing_precedes_ground_burst_and_vine() {
     assert!(!sim.sprouts[0].alive);
 }
 
+/// Hueco para otra planta. Si todos estan ocupados, el de la que lleva mas tiempo muriendo: Steam no tiene tope, y una que ya
+/// solo se despide no puede impedir que salga la siguiente. `look`: (viva, lo que le queda muriendo).
+fn room<T>(list: &mut [T], look: impl Fn(&T) -> (bool, f32)) -> Option<&mut T> {
+    let free = list.iter().position(|q| !look(q).0);
+    let oldest = || {
+        let fading = list.iter().enumerate().filter(|(_, q)| look(q).1 > 0.0);
+        fading.min_by(|a, b| look(a.1).1.total_cmp(&look(b.1).1)).map(|(i, _)| i)
+    };
+    free.or_else(oldest).map(move |i| &mut list[i])
+}
+
+impl Mini {
+    /// Segundos desde que murio, o `None` si sigue viva. `body`: aun se ve su cuerpo.
+    pub fn dead_for(&self) -> Option<(f32, bool)> {
+        self.dead.then(|| (MINI_DEATH - self.dying, MINI_DEATH - self.dying < MINI_BODY))
+    }
+}
+
 impl FlowerSim {
     pub fn spawn_seed(&mut self, x: f32, t: u8) {
         let kind = match t {
@@ -51,8 +86,9 @@ impl FlowerSim {
             b'C' => 2,
             _ => 0,
         };
+        let look = crate::levels::rand::rand_int(&mut self.petal_rng, 0, 3) as u8;
         if let Some(s) = self.seeds.iter_mut().find(|s| !s.alive) {
-            *s = Seed { alive: true, kind, x, y: HEIGHT, age: 0.0, landed: false, land_t: 0.0, spawned: false };
+            *s = Seed { alive: true, kind, x, y: HEIGHT, age: 0.0, landed: false, land_t: 0.0, spawned: false, look };
         }
     }
 
@@ -129,7 +165,7 @@ impl FlowerSim {
             }
         }
         for v in new_venus.iter().take(nv) {
-            if let Some(q) = self.venus.iter_mut().find(|q| !q.alive) {
+            if let Some(q) = room(&mut self.venus, |q| (q.alive, q.dying)) {
                 *q = Venus {
                     variant: crate::levels::rand::rand_int(&mut self.petal_rng, 0, 6) as u8,
                     alive: true,
@@ -139,15 +175,16 @@ impl FlowerSim {
                     hp: ep.venus_plant_hp as f32,
                     t: 0.0,
                     dying: 0.0,
+                    flash: HitFlash::NEW,
                     lock: false,
                     off: 0.0,
                 };
             }
         }
         if let Some((x, y)) = new_chomp {
-            if let Some(q) = self.chomps.iter_mut().find(|q| !q.alive) {
+            if let Some(q) = room(&mut self.chomps, |q| (q.alive, q.dying)) {
                 let variant = crate::levels::rand::rand_int(&mut self.petal_rng, 0, 3) as u8;
-                *q = Chomp { variant, alive: true, x, y, hp: ep.chomper_plant_hp as f32, t: 0.0, dying: 0.0 };
+                *q = Chomp { variant, alive: true, x, y, hp: ep.chomper_plant_hp as f32, t: 0.0, dying: 0.0, flash: HitFlash::NEW };
             }
         }
         self.step_venus(dt);
@@ -167,6 +204,7 @@ impl FlowerSim {
         }
         for c in self.chomps.iter_mut().filter(|c| c.alive) {
             c.t += dt;
+            c.flash.step(c.hp, dt);
             if c.dying <= 0.0
                 && let Some(vb) = vine_hit
             {
@@ -174,12 +212,14 @@ impl FlowerSim {
                 if box_box(vb.0, vb.1, vb.2, vb.3, cb.0, cb.1, cb.2, cb.3) {
                     c.hp -= 1.0;
                     if c.hp <= 0.0 {
-                        c.dying = 0.5;
+                        c.dying = CHOMP_DEATH;
                     }
                 }
             }
             if c.dying > 0.0 {
-                c.dying -= dt;
+                if wilt(&mut c.dying, CHOMP_DEATH, PETALS_AT[1], dt) {
+                    drop_petals(&mut self.fx_pollen, &mut self.petal_rng, c.x, c.y + 70.0, 5);
+                }
                 if c.dying <= 0.0 {
                     c.alive = false;
                 }
@@ -194,8 +234,11 @@ impl FlowerSim {
         let (px, py) = (self.px, self.py);
         for v in self.venus.iter_mut().filter(|v| v.alive) {
             v.t += dt;
+            v.flash.step(v.hp, dt);
             if v.dying > 0.0 {
-                v.dying -= dt;
+                if wilt(&mut v.dying, VENUS_DEATH, PETALS_AT[0], dt) {
+                    drop_petals(&mut self.fx_pollen, &mut self.petal_rng, v.x, v.y, 5);
+                }
                 if v.dying <= 0.0 {
                     v.alive = false;
                 }
@@ -227,7 +270,7 @@ impl FlowerSim {
             v.x += cosf(v.ang) * sp;
             v.y += sinf(v.ang) * sp;
             if v.y <= GROUND_Y {
-                v.dying = 0.5; // OnCollisionGround -> Die
+                v.dying = VENUS_DEATH; // OnCollisionGround -> Die
             } else if v.x < LEFT || v.x > RIGHT || v.y > CEILING_Y {
                 v.off += dt; // paredes y techo: offScreenDeath_cr destruye a los 0.5 s
                 if v.off >= 0.5 {
@@ -246,8 +289,12 @@ impl FlowerSim {
         let (px, py) = (self.px, self.py);
         let m = &mut self.mini;
         let ev = m.anim.step(&mg::TABLE, dt);
+        m.flash.step(m.hp, dt);
         if m.dying > 0.0 {
-            m.dying -= dt;
+            if wilt(&mut m.dying, MINI_DEATH, PETALS_AT[2], dt) {
+                let first = if m.friendly { 9 } else { 7 };
+                drop_petals(&mut self.fx_pollen, &mut self.petal_rng, m.x, m.y, first);
+            }
             if m.dying <= 0.0 {
                 m.alive = false;
             }
@@ -310,7 +357,7 @@ impl FlowerSim {
 
     pub fn kill_mini(&mut self) {
         self.mini.dead = true;
-        self.mini.dying = 0.6;
+        self.mini.dying = MINI_DEATH;
         self.mini.anim.set_trigger(mg::P_ONDEATH);
         self.mini_alive = false;
     }

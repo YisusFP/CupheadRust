@@ -10,6 +10,7 @@ int campaign_result(GameState&,unsigned edge);
 void campaign_return(bool title=false);
 void campaign_stop();
 void campaign_overlay(const GameState&);
+bool result_active();
 bool show_results();
 void release_results();
 const char* campaign_fight_music(int choice, const char* fallback);

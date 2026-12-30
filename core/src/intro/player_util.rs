@@ -1,5 +1,6 @@
 // Extraido de intro/mod.rs (sin cambios de logica).
 use super::*;
+use crate::player::animator::{Motor, run_dust};
 
 pub(super) fn empty_bullet() -> IntroBullet {
     IntroBullet { x: 0.0, y: 0.0, vx: 0.0, vy: 0.0, active: false, _p0: 0, _p1: 0, _p2: 0 }
@@ -63,7 +64,7 @@ pub(super) fn init_player(x: f32, y: f32, seed: u32) -> IntroPlayer {
         ex_air_able: true,
         jump_buffer: 0,
         landing: 0,
-        gesture: crate::player::ShootGesture::NEW,
+        animator: crate::player::PlayerAnimator::NEW,
         sfx_flags: 0,
         rng: if seed != 0 { seed } else { 0x1357_9BDF },
     }
@@ -115,20 +116,24 @@ pub(super) fn set_anim(p: &mut IntroPlayer, new_anim: u8, dt: f32) {
     }
 }
 
-pub(super) fn ex_anim_id(p: &IntroPlayer) -> u8 {
-    let dir_off: u8 = if p.ex_aim_y > 0 && p.ex_aim_x == 0 {
-        1
-    } else if p.ex_aim_y > 0 {
-        2
-    } else if p.ex_aim_y < 0 && p.ex_aim_x == 0 {
-        3
-    } else if p.ex_aim_y < 0 {
-        4
-    } else {
-        0
+/// El mismo Animator que en las peleas (player/animator.rs). Devuelve si toca OnRunDust.
+pub(super) fn animate(p: &mut IntroPlayer, inp: &InputState, dy: f32, fired: bool, dt: f32) -> bool {
+    let motor = Motor {
+        look: (inp.move_x, inp.move_y),
+        facing: p.facing,
+        dy,
+        grounded: p.grounded,
+        locked: p.locked,
+        ducking: p.ducking,
+        dashing: p.dash_timer > 0.0,
+        acting: p.ex_timer > 0.0,
+        shooting: p.is_shooting,
+        fired,
     };
-    let base_ex: u8 = if p.grounded { 18 } else { 23 };
-    base_ex + dir_off
+    let prev = (p.anim_id, p.anim_time);
+    let now = p.animator.frame(prev, &motor, dt);
+    (p.anim_id, p.anim_time) = now;
+    p.grounded && run_dust(prev, now, dt)
 }
 
 pub(super) fn muzzle_pos(p: &IntroPlayer) -> (f32, f32) {

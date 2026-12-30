@@ -49,12 +49,47 @@ pub fn update(game: &mut BlimpGame, dt: f32) {
     paths_and_fx(game, dt);
 }
 
+/// Media mezcla de 0,25 s: hasta ahi Unity sigue ensenando los sprites del clip que sale.
+const HALF_BLEND: f32 = 0.125;
+/// Dash_Deflate sale en la segunda vuelta de su exitTime (1,142857 x 0,2917 s), no en cuanto llega Move (0,2 s).
+const DEFLATE_LEFT: f32 = 1.1428571 * 0.29166666 - 0.2;
+
+/// Solo cambia el dibujo. Steam: Shoot_End llega a blimp_shoot_0016 (la tabla lo corta en el 13), Dash_Deflate dura unos 28
+/// cuadros y Dash_Dashing, de un solo dibujo (blimp_dash_0020), unos 15.
+fn crossfade(l: &mut Lady, was: (u8, f32), dt: f32) {
+    if l.fade[0].2 > 0.0 {
+        l.fade[0].1 += dt;
+        l.fade[0].2 -= dt;
+        if l.fade[0].2 <= 0.0 {
+            l.fade = [l.fade[1], (0, 0.0, 0.0)];
+        }
+    }
+    const NONE: (u8, f32, f32) = (0, 0.0, 0.0);
+    let now = l.anim.state;
+    if now == was.0 {
+        return;
+    }
+    l.fade = match (was.0, now) {
+        (la::S_SHOOT_END, la::S_IDLE) | (la::S_DASH_FINISH, la::S_SUMMON_START) => [(was.0, was.1, HALF_BLEND), NONE],
+        (la::S_DASH_DEFLATE, _) => {
+            [(was.0, was.1, DEFLATE_LEFT + HALF_BLEND), (la::S_DASH_DASHING, 0.0, 2.0 * HALF_BLEND)]
+        }
+        (la::S_DASH_DASHING, la::S_DASH_FINISH) => l.fade,
+        _ => [NONE; 2],
+    };
+}
+
 /// Avanza los 5 Animator (cuerpo + 3 capas + constelacion) y despacha sus eventos.
 pub(super) fn step_animators(game: &mut BlimpGame, dt: f32) {
-    let ev = game.lady.anim.step(&la::TABLE, dt);
-    let ev1 = game.lady.l1.step(&la::TABLE_L1, dt);
-    game.lady.l2.step(&la::TABLE_L2, dt);
-    game.lady.l3.step(&la::TABLE_L3, dt);
+    let (mut ev, mut ev1) = (0, 0);
+    if game.moon_started || !crate::levels::hit_pause::step(&mut game.held) {
+        let was = (game.lady.anim.state, game.lady.anim.t);
+        ev = game.lady.anim.step(&la::TABLE, dt);
+        ev1 = game.lady.l1.step(&la::TABLE_L1, dt);
+        game.lady.l2.step(&la::TABLE_L2, dt);
+        game.lady.l3.step(&la::TABLE_L3, dt);
+        crossfade(&mut game.lady, was, dt);
+    }
     game.lady.cst.step(&super::anim_const_gen::TABLE, dt);
     if ev & (1 << la::EV_STARTSMOKE) != 0 {
         game.lady.l1.play(la::S_L1_DASH_SMOKE);

@@ -40,6 +40,7 @@ fn ease_in_out_sine(t: f32) -> f32 {
 
 pub fn start_intro(state: &mut GameState, s: &mut SlimeState) {
     s.mode = MODE_TOMB;
+    s.held = 0; // otro objeto
     s.sub = TOMB_FALL;
     s.tomb_y = START_Y;
     s.timer = 0.0;

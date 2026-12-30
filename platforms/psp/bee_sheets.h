@@ -144,14 +144,14 @@ inline constexpr SpriteAnimDef clips[] = {
 {529,40,12.00000f,true}, // HoneyAScr
 {569,40,12.00000f,true}, // HoneyB
 };
-inline const SpriteFrame* frames;
-inline const SpritePart* parts;
-inline const uint16_t* first;
 inline constexpr float clip_scale[] = {
 1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,
 1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,1.f,
 1.f,1.f,1.f,1.f,1.f,
 };
+inline const SpriteFrame* frames;
+inline const SpritePart* parts;
+inline const uint16_t* first;
 }
 namespace bee_tab {
 constexpr unsigned bytes = 65830;

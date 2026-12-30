@@ -138,6 +138,7 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
     // La Papa emerge en potatoStart_cr (t=1.0s), junto con Cuphead y el locutor
     if (!e.alive || (state.intro_state == INTRO_STATE_BATTLE && state.intro_timer < INTRO_POTATO_SPAWN))
         return;
+    const int screen = e.phase == 0 ? 30 : 40; // mat_boss_screen_30 la Papa y _40 la Cebolla y la Zanahoria
     const SpriteFrame *pframes = veg_potato_frames();
     const SpriteFrame *oframes = veg_onion_frames();
     const SpriteFrame *cframes = veg_carrot_frames();
@@ -145,8 +146,9 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
     if (!pframes || !oframes || !cframes || !dtframes)
         return;
 
-    float base_x = to_screen_fx(e.phase == 0 ? 245.0f : (e.phase == 1 ? 18.67f : 0.0f));
-    float base_y = to_screen_fy(e.phase == 0 ? -258.8f : (e.phase == 1 ? -282.0f : -212.3f));
+    // Raices de Veggies_Potato, _Onion y _Carrot: los cuadros llevan el pivote de Unity (tools/add_isle1_art.py)
+    float base_x = to_screen_fx(e.phase == 0 ? 245.0f : 0.0f);
+    float base_y = to_screen_fy(e.phase == 0 ? -90.0f : (e.phase == 1 ? -115.0f : -181.0f));
 
     // Zanahoria en In: la tierra frontal (hijo Dirt_Front en (0,0) sobre la raiz (0,-181))
     // la mantiene tapada durante el primer estiron y se abre al salir en el segundo.
@@ -160,7 +162,7 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
         // anim_level_veggies_carrot_in: sprite nulo hasta 0.9167s y luego intro_0001..0025 a 24 fps
         const int in_f = veggies_kf_frame(CARROT_KF_IN, e.anim_time);
         if (in_f >= 0)
-            draw_sprite_frame(r, veg_carrot_pages(assets), cframes[in_f], base_x, base_y, false, e.hit_flash > 0.083f);
+            draw_sprite_frame(r, veg_carrot_pages(assets), cframes[in_f], base_x, base_y, false, e.hit_flash > 0.083f, 255, 40);
         int front = carrot_in_dirt_index(e.anim_time, true);
         draw_sprite_frame(r, veg_carrot_pages(assets), cframes[CARROT_ANIMS[CARROT_DIRT_SHAKE].start + front], dx, dy, false, false);
         return;
@@ -192,6 +194,11 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
         int fidx = dba.start + pick_anim_frame(dba, dirt_t, false);
         draw_sprite_frame(r, dpages, dframes[fidx], dirt_x, dirt_y, false, false, dirt_alpha);
     }
+    // anim_level_veggies_potato_shoot: al escupir (cuadro 6) el monton de delante se queda solo con su borde y el resto
+    // pasa atras (hijo Dirt_Shit, orden -10)
+    const bool spitting = e.phase == 0 && e.anim_id == 1 && e.anim_time >= 6.0f / 24.0f;
+    if (spitting)
+        draw_sprite_frame(r, dpages, dframes[DIRT_KF_SHOOT.f[0]], dirt_x, dirt_y, false, false);
 
     bool show_boss = !use_shake;
     if (e.phase == 0 && e.anim_id == 5 && e.anim_time >= 3.333f)
@@ -266,7 +273,7 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
             if(next>=0 && next!=kf_frame)forecast_pose(kpg,kfr[next],3-i);
         }
 #endif
-        draw_sprite_frame(r, kpg, kfr[kf_frame], base_x, base_y, false, e.hit_flash > 0.083f);
+        draw_sprite_frame(r, kpg, kfr[kf_frame], base_x, base_y, false, e.hit_flash > 0.083f, 255, screen);
     }
     else if (show_boss && kf_frame == -2)
     {
@@ -337,7 +344,7 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
 #ifdef __PSP__
         if(local_frame+1<anim.count)forecast_pose(pages,frames[anim.start+local_frame+1],2);
 #endif
-        draw_sprite_frame(r, pages, frames[anim.start + local_frame], base_x, base_y, false, e.hit_flash > 0.083f);
+        draw_sprite_frame(r, pages, frames[anim.start + local_frame], base_x, base_y, false, e.hit_flash > 0.083f, 255, screen);
     }
 
     if (e.phase == 2 && state.veggies.carrot_spark_timer > 0.0f)
@@ -347,10 +354,20 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
         draw_sprite_frame(r, veg_carrot_pages(assets), cframes[sf], to_screen_fx(-9.0f), to_screen_fy(280.3f), false, false);
     }
 
+    // anim_level_veggies_onion_in: tierra que se le cae a la Cebolla (hijo Dirt, orden 1), cuadros 36 a 48
+    if (e.phase == 1 && e.anim_id == 4)
+    {
+        const int crumbs = veggies_kf_frame(ONION_KF_DIRT_IN, e.anim_time);
+        if (crumbs >= 0)
+            draw_sprite_frame(r, veg_onion_pages(assets), oframes[crumbs], base_x, base_y, false, false);
+    }
+
     if (dirt_alpha > 0)
     {
         int fidx;
-        if (e.phase <= 1 && use_shake)
+        if (spitting)
+            fidx = DIRT_KF_SHOOT.f[6];
+        else if (e.phase <= 1 && use_shake)
             fidx = potato_shake_dirt_index(dirt_t);
         else if (e.phase <= 1 && e.anim_id == 4)
             fidx = danims[id_front].start + 2 + std::min(10, (int)(dirt_t * 24.0f));
@@ -362,23 +379,18 @@ void draw_enemy(SDL_Renderer *r, const GameState &state, const Assets &assets)
         draw_sprite_frame(r, dpages, dframes[fidx], dirt_x, dirt_y, false, false, dirt_alpha);
     }
 
-    // Veggies_Onion.prefab: capa Arms (order 3) se dibuja POR DELANTE de Dirt_Front (order 2).
-    // Debe coincidir exactamente con el frame del cuerpo (el atlas solo trae brazos impares
-    // en idle 1..7 y bashful 1..7; si se dibuja otro frame encima se ven 4 brazos).
+    // Veggies_Onion.prefab: capa Arms (order 3) se dibuja POR DELANTE de Dirt_Front (order 2), con el cuadro del cuerpo.
     if (e.phase == 1 && show_boss)
     {
         int arm_kf = -1;
         if (e.anim_id == 0 || e.anim_id == 3)
-        {
-            if (kf_frame >= 0 && kf_frame < 4)
-                arm_kf = 149 + kf_frame * 2; // arms_veggie_onion_idle_0001, 0003, 0005, 0007
-        }
+            arm_kf = veggies_kf_frame(ONION_KF_ARMS_IDLE, e.anim_time);
         else if (e.anim_id == 7)
             arm_kf = veggies_kf_frame(ONION_KF_ARMS_BASHFUL, e.anim_time);
         else if (e.anim_id == 4)
             arm_kf = veggies_kf_frame(ONION_KF_ARMS_IN, e.anim_time);
         if (arm_kf >= 0)
-            draw_sprite_frame(r, veg_onion_pages(assets), oframes[arm_kf], base_x, base_y, false, e.hit_flash > 0.083f);
+            draw_sprite_frame(r, veg_onion_pages(assets), oframes[arm_kf], base_x, base_y, false, e.hit_flash > 0.083f, 255, screen);
     }
 
     // Los chorros van en la capa Map (orden 4) del original, por encima del jefe y de la tierra
@@ -413,9 +425,17 @@ void draw_radish(SDL_Renderer *r, const GameState &state, const Assets &assets)
     const SpriteFrame *rframes = veg_radish_frames();
     if (!rad.active || !rframes)
         return;
-    int aid = (rad.anim_id == 0) ? RADISH_INTRO : (rad.anim_id == 1) ? RADISH_MOVE : RADISH_DEATH;
-    const SpriteAnimDef &anim = RADISH_ANIMS[aid];
-    int fidx = anim.start + pick_anim_frame(anim, rad.anim_time, false);
+    if (rad.anim_id == 2) // hijo Leaves (capa Default): sus hojas vuelan mientras el cuerpo ya es humo
+    {
+        const int leaves = veggies_kf_frame(RADISH_KF_DEATH_LEAVES, rad.anim_time);
+        if (leaves >= 0)
+            draw_sprite_frame(r, veg_radish_pages(assets), rframes[leaves], to_screen_fx(rad.x), to_screen_fy(rad.y),
+                              rad.facing < 0, false);
+    }
+    const int fidx = veggies_kf_frame(rad.anim_id == 0 ? RADISH_KF_INTRO : rad.anim_id == 1 ? RADISH_KF_MOVE : RADISH_KF_DEATH,
+                                      rad.anim_time);
+    if (fidx < 0)
+        return;
     const SpriteFrame &f = rframes[fidx];
     SDL_Texture *tex = veg_radish_pages(assets)[f.page].tex;
     if (!tex)
@@ -431,7 +451,7 @@ void draw_radish(SDL_Renderer *r, const GameState &state, const Assets &assets)
     double rot = (rad.anim_id == 1) ? (double)(-rad.rot * (360.0f / 3.14159265f)) : 0.0;
     SDL_RenderCopyExF(r, tex, &src, &dst, rot, &pivot, flip);
     if (rad.hit_flash > 0.083f)
-        draw_hit_flash(r, tex, src, dst, rot, flip, &pivot);
+        draw_hit_screen(r, tex, src, dst, rot, flip, &pivot, 70); // mat_boss_screen_70
 }
 
 void draw_enemy_bullet(SDL_Renderer *r, const GameState &state, const Assets &assets)
@@ -560,12 +580,12 @@ void draw_vfx(SDL_Renderer *r, const GameState &state, const Assets &assets, boo
         else if (v.kind == VFX_POTATO_SPIT)
         {
             if (const SpriteFrame *pf = veg_potato_frames())
-                draw_atlas_vfx(r, veg_potato_pages(assets), POTATO_ANIMS, pf, POTATO_SPIT_FX, v.anim_time, sx, sy);
+                draw_sprite_frame(r, veg_potato_pages(assets), pf[veggies_kf_frame(POTATO_KF_SPIT_FX, v.anim_time)], sx, sy, false, false);
         }
         else if (v.kind == VFX_POTATO_SHOT_DIE)
         {
             if (const SpriteFrame *pf = veg_potato_frames())
-                draw_atlas_vfx(r, veg_potato_pages(assets), POTATO_ANIMS, pf, POTATO_SHOT_DIE, v.anim_time, sx, sy);
+                draw_sprite_frame(r, veg_potato_pages(assets), pf[veggies_kf_frame(POTATO_KF_SHOT_DIE, v.anim_time)], sx, sy, false, false);
         }
         else if (v.kind == VFX_POTATO_PINK_DIE)
         {

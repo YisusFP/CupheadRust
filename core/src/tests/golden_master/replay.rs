@@ -472,13 +472,16 @@ pub(super) fn replay_once(
             return Err((format!("{name}: paridad de audio de armas: {}", bad.join(", ")), None));
         }
     }
-    // Postura y clip a la vez, cuadro a cuadro. El margen es de las entradas y salidas de cada postura.
     if poses.total >= 60 {
-        std::println!("  {name}: gesto de disparo {} de {} cuadros ({} empates)", poses.same, poses.total, poses.ties);
-        // No es 1.0: en unas rafagas el port hace el gesto en los tiros pares y Steam en los nones (mismo ritmo).
-        // Total de las trazas: 91.7%; la peor, 77%. Repetir siempre *_fire, como antes, no pasa de 60%.
+        std::println!(
+            "  {name}: Animator del jugador {} de {} cuadros ({} al mismo tiempo del clip, {} empates)",
+            poses.same, poses.total, poses.in_time, poses.ties
+        );
+        poses.dump(name);
+        // 95 % en total; la peor traza, 89 %. Lo que falta es un cuadro de mas o de menos en los cambios, porque Steam
+        // mueve el Animator al ritmo de dibujo, y los tiros del Peashooter que caen al otro lado de ese cuadro.
         if (poses.same as f32) < poses.total as f32 * 0.75 {
-            return Err((format!("{name}: gesto de disparo {} de {} cuadros", poses.same, poses.total), None));
+            return Err((format!("{name}: Animator del jugador {} de {} cuadros", poses.same, poses.total), None));
         }
     }
     mountain.report(name);

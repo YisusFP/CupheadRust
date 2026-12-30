@@ -104,12 +104,6 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
     }
 
     state.buffer_timer += dt;
-    if state.turn_timer > 0.0 {
-        state.turn_timer = (state.turn_timer - dt).max(0.0);
-    }
-    if state.duck_trans_timer > 0.0 {
-        state.duck_trans_timer = (state.duck_trans_timer - dt).max(0.0);
-    }
 
     if let Some(h) = crate::levels::hooks(state.level_id) {
         // plataformas moviles del nivel (tragamonedas de las ranas, plataformas de la flor): arrastre y suelo
@@ -211,13 +205,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
     // asi que en el cuadro del salto Locked/Ducking ya leen Grounded == false y si camina (Steam frogs 232809 f617).
     let jumps_now = state.grounded && (input.jump_pressed || has_buffered(state, 1));
     state.locked = input.lock_held && state.grounded && !jumps_now;
-    let prev_ducking = state.ducking;
     state.ducking = input.move_y < 0 && !state.locked && state.grounded && !jumps_now;
-    if !prev_ducking && state.ducking {
-        state.duck_trans_timer = 4.0 / 24.0; // anim_player_duck_transition_in.anim
-    } else if !state.ducking {
-        state.duck_trans_timer = 0.0;
-    }
 
     if !state.ducking && !state.locked {
         state.x += (input.move_x as f32) * MOVE_SPEED * dt;
@@ -348,6 +336,7 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         state.parry_ready = false;
         state.parry_timer = PARRY_DURATION;
         state.parry_fx = 1;
+        anim::start_parry(state);
         // LevelPlayerMotor.HandleParry() no limpia jumpManager.state (si sigue en Hold, HandleJumping sigue aplicando jumpPower:
         // Steam frogs 182857 f4190-f4192).
     }

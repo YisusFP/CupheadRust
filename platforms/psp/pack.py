@@ -158,6 +158,8 @@ def main():
     from pack_hourglass import pack_hourglass
     pack_hourglass(SOURCE, OUT)
     pack_player_hold()
+    from pack_player_pose import build as build_player_pose
+    build_player_pose(OUT)
     pages = [SOURCE / (name + ".png") for name in SINGLE]
     if (SOURCE / "psp_blue_flash.png").is_file():
         pages.append(SOURCE / "psp_blue_flash.png")
@@ -176,7 +178,7 @@ def main():
                    "house_", "mausoleum_", "dice_gate_", "shmup_"):
         pages.extend(p for p in SOURCE.glob(prefix + "*.png") if not p.name.startswith((
             "map_w1_base_", "map_w1_top_",
-            "tutorial_atlas_", "shop_atlas_", "mausoleum_atlas_", "dice_gate_atlas_", "shmup_tut_atlas_",
+            "tutorial_atlas_", "shop_atlas_", "mausoleum_atlas_", "mausoleum_rays", "dice_gate_atlas_", "shmup_tut_atlas_",
         )))
     missing = [p.name for p in pages if not p.is_file()]
     if missing:
@@ -195,10 +197,17 @@ def main():
     build_menu_native(OUT)  # Despues de las letras: el banco del titulo lleva dos.
     from pack_isle1_rooms_native import build as build_isle1_rooms_native
     build_isle1_rooms_native(OUT)
+    from pack_mausoleum import build as build_mausoleum
+    build_mausoleum(OUT)
+    if sys.path[0] != str(HERE):
+        sys.path.insert(0, str(HERE))
     from pack_isle_cutscenes import build as build_isle_cutscenes
     build_isle_cutscenes(OUT)
     from pack_isle1_rg_native import build as build_isle1_rg_native
     build_isle1_rg_native(OUT)
+    if (SOURCE / "super2_fx_0.png").is_file():
+        from pack_supers import build as build_supers
+        build_supers(OUT)
     if (SOURCE / "clown_atlas_0.png").is_file():
         from pack_clown import build as build_clown
         build_clown(OUT)
@@ -284,6 +293,8 @@ def main():
     if copied_detail:
         print(f"PSP Devil detail packs copied: {copied_detail} pages")
     build_banks(SOURCE, OUT)
+    from pack_film_grain import build as build_film_grain
+    build_film_grain(OUT)
     # Logo del arranque a pantalla completa (film.h). El libro sale de Unity: pack_film.py salida <Assets>.
     if not (OUT / "film_splash_0.bin").is_file():
         try:

@@ -2,6 +2,7 @@
 #include <cmath>
 #include <SDL.h>
 #include <cstdint>
+#include "chroma_shift.h"
 #include "assets.h"
 #include "audio.h"
 #include "bitmap_font.h"
@@ -156,7 +157,8 @@ void title_menu_dispatch_audio(AudioEngine &audio, TitleMenuAssets &assets, cons
 bool title_menu_needs_postfx(const MenuState &ms, bool in_menu = false);
 bool title_menu_begin_postfx(SDL_Renderer *r, const MenuState &ms, TitleMenuAssets &assets, bool in_menu = false);
 void title_menu_end_postfx(SDL_Renderer *r, const MenuState &ms, TitleMenuAssets &assets, bool in_menu = false,
-                           bool apply_chroma = true, bool apply_tone = true, float chroma_weight = 1.0f);
+                           bool apply_chroma = true, bool apply_tone = true, float chroma_weight = 1.0f,
+                           const ChromaShift *shift = nullptr); // `shift`: el de este cuadro en vez del fijo
 void title_menu_draw_grain(SDL_Renderer *r, SDL_Texture *film_grain, float world_time);
 void title_menu_draw_projector(SDL_Renderer *r, TitleMenuAssets &assets, float world_time, bool strong = false);
 void title_menu_render_bg(SDL_Renderer *r, const MenuState &ms, TitleMenuAssets &assets, SDL_Texture *film_grain);

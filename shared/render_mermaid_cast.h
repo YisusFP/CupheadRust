@@ -68,7 +68,6 @@ struct Actors
         case 2: once(AnticipationEnd, x, y, pt, lit); break;
         case 3:
             a.at(YellAttack, x, y, 1, pt, lit);
-            a.at(YellTop, x, y, 1, pt, lit);
             break;
         case 4: once(YellBack, x, y, pt, lit); break;
         default: once(YellEnd, x, y, pt, lit); break;
@@ -97,14 +96,23 @@ struct Actors
         }
         case 7:
             a.at(pick(SpreadLaunchLoop, HomerLaunchLoop), x, y, 1, pt, lit);
-            a.at(pick(SpreadLoopTop, HomerLoopTop), x, y, 1, pt, lit);
             break;
         default:
             once(pick(SpreadLaunch, HomerLaunch), x, y, pt, lit);
             once(FishBody, x, y, pt, lit);
-            once(pick(SpreadLaunchTop, HomerLaunchTop), x, y, pt, lit);
             break;
         }
+    }
+
+    // `Overlay` y `*FishOverlay` (orden 2): la boca y las manos van por delante de lo que sale de ella (orden 1).
+    void queen_over() const
+    {
+        const float x = v.x, y = v.y, pt = v.queen_pt;
+        const bool homer = v.fish == 2;
+        if (v.queen_act == Q_YELL && v.queen_phase == 3) a.at(YellTop, x, y, 1, pt, lit);
+        if (v.queen_act != Q_FISH || v.queen_phase < 6) return;
+        if (v.queen_phase == 7) a.at(homer ? HomerLoopTop : SpreadLoopTop, x, y, 1, pt, lit);
+        else once(homer ? HomerLaunchTop : SpreadLaunchTop, x, y, pt, lit);
     }
 
     // Las dos anguilas que se le desprenden van delante, colgando a los lados.
@@ -188,13 +196,14 @@ struct Actors
             else a.at(HeadDeathLoop, x, y, 1, ko);
             return;
         }
+        const Art b = a.washed(.3f); // `mat_boss_screen_30`
         if (v.head_act == H_ATTACK)
         {
             const int clip = v.head_attack == 0 ? HeadSkull : v.head_attack == 1 ? HeadBlastAttack : HeadBoth;
-            once(clip, x, y, t, lit);
+            b.at(clip, x, y, 1, held(clip, t), lit);
         }
         else
-            a.at(HeadIdle, x, y, 1, -1, lit);
+            b.at(HeadIdle, x, y, 1, -1, lit);
     }
 
     // `p` es la caja de la anguila; su sprite cuelga de la esquina.
@@ -202,15 +211,16 @@ struct Actors
     {
         const float x = p.x - EEL_DX, y = p.y - EEL_DY;
         const bool flash = p.flash != 0;
+        const Art b = a.washed(.6f); // `mat_boss_screen_60`
         switch (p.variant & 15)
         {
-        case E_RISE: a.at(EelRise, x, y, 1, p.t, flash); break;
-        case E_SETTLE: once(EelIntro, x, y, length(EelIntro) - p.t, flash); break;
-        case E_IDLE: a.at(EelIdle, x, y, 1, -1, flash); break;
-        case E_ATTACK: once(EelAttack, x, y, length(EelAttack) - p.t, flash); break;
-        case E_RECOVER: once(EelRecover, x, y, length(EelRecover) - p.t, flash); break;
-        case E_LEAVE: once(EelLeave, x, y, length(EelLeave) - p.t, flash); break;
-        case E_SINK: a.at(EelSink, x, y, 1, p.t, flash); break;
+        case E_RISE: b.at(EelRise, x, y, 1, p.t, flash); break;
+        case E_SETTLE: b.at(EelIntro, x, y, 1, held(EelIntro, length(EelIntro) - p.t), flash); break;
+        case E_IDLE: b.at(EelIdle, x, y, 1, -1, flash); break;
+        case E_ATTACK: b.at(EelAttack, x, y, 1, held(EelAttack, length(EelAttack) - p.t), flash); break;
+        case E_RECOVER: b.at(EelRecover, x, y, 1, held(EelRecover, length(EelRecover) - p.t), flash); break;
+        case E_LEAVE: b.at(EelLeave, x, y, 1, held(EelLeave, length(EelLeave) - p.t), flash); break;
+        case E_SINK: b.at(EelSink, x, y, 1, p.t, flash); break;
         default: break;
         }
     }
@@ -228,7 +238,8 @@ struct Actors
     void blink(int clip, float x, float y, float t, unsigned turns, int cycle) const
     {
         const int turn = int(std::max(0.f, t - .0417f) / length(clip));
-        if (turns >> turn % cycle & 1u) a.at(clip, x, y, 1, t, lit);
+        const Art b = clip == MerdusaBlink ? a.washed(Art::WASH_OVERLAY) : a; // `mat_boss_overlay_100`
+        if (turns >> turn % cycle & 1u) b.at(clip, x, y, 1, t, lit);
     }
 
     // Eventos `RightSplash` y `LeftSplash` del reposo de cada forma. Van en Default: por detras de su cuerpo.

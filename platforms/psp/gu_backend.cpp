@@ -19,6 +19,7 @@ unsigned hud_volatile_kib();
 unsigned hud_vram_kib();
 namespace perf { unsigned hud_frame_us(); }
 void cache_ge_finished();
+void psp_player_hold_reserve();
 namespace { namespace panel { void init(); } }
 
 namespace {
@@ -183,8 +184,10 @@ bool gu_nearest_filter() { return nearest_filter; }
 void gu_toggle_filter() { nearest_filter = !nearest_filter; }
 
 #include "hud_trial.h"
+#include "film_grain.h"
 void gu_init() {
     hud_trial::init();
+    psp_player_hold_reserve();
     pspDebugScreenInitEx(sceGeEdramGetAddr(), PSP_DISPLAY_PIXEL_FORMAT_565, 0);
     sceGuInit();
     panel::init();
@@ -208,6 +211,7 @@ void gu_init() {
     sceGuClearColor(0xff000000);
     sceGuClear(GU_COLOR_BUFFER_BIT);
     finish();
+    film_grain::load();
     sceDisplayWaitVblankStart();
     sceGuDisplay(GU_TRUE);
 }
@@ -443,7 +447,8 @@ unsigned gu_paced_elapsed(unsigned measured){return paced?pace.elapsed(measured)
 bool gu_pacing(){return paced;}
 void gu_toggle_pacing(){paced=!paced;}
 void gu_present(const char* menu, const char* stats, bool sync) {
-    if(!menu){PERF_PROF(PROF_PANEL);panel::render();}
+    if(!menu){gu_film_grain();PERF_PROF(PROF_PANEL);panel::render();}
+    film_grain::drawn=false;
     finish();
     const uint32_t draw_us=sceKernelGetSystemTimeLow()-drawing_started;
     pspDebugScreenSetOffset(drawOffset);
@@ -531,7 +536,7 @@ void gu_pollen_effect(float remaining) {
     submit_pending();
     const float t=std::max(0.f,2.2f-remaining);
     const float amp=std::min(1.f,std::max(0.f,(1.7f-t)*2.f));
-    const float phase=std::sin(t*8.f)*15.f*sy*amp;
+    const float phase=std::sin(t*8.f)*15.f*(272.f/1080.f)*amp; // amount va en pixeles de 1080 lineas
     const float blur=std::min(1.f,remaining)*0.48f;
     if(sceGuCheckList()>int(sizeof(commands))-24576)gu_flush();
     auto* base=static_cast<unsigned char*>(sceGeEdramGetAddr());
@@ -659,6 +664,8 @@ int SDL_RenderGeometry(SDL_Renderer*r,SDL_Texture*t,const SDL_Vertex*v,int n,con
     return 0;
 }
 
+#include "super_shapes.h"
+
 // Cada cuadrilatero va en una tira de cuatro, unidas por triangulos sin area.
 void gu_mapped_quads(SDL_Texture* t,const SDL_FPoint* p,int n,const float* map,bool solid){
     if(!t || n<=0)return;
@@ -722,6 +729,53 @@ void gu_lamp_sprite(SDL_Texture* t,const SDL_Rect& src,const SDL_FRect& dst,cons
         if(r)out[i++]=corner(0,r);
         for(int c=0;c<=cols;++c){out[i++]=corner(c,r);out[i++]=corner(c,r+1);}
         if(r+1<rows)out[i++]=corner(cols,r+1);
+    }
+    ++perf::frame.calls;
+    sceGuDrawArray(GU_TRIANGLE_STRIP,GU_TEXTURE_32BITF|GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,n,nullptr,out);
+}
+
+void gu_shaded_grid(SDL_Renderer* r,SDL_Texture* t,const SDL_Rect& src,const SDL_FRect& dst,float angle,const SDL_FPoint& pivot,
+                    int cols,int rows,const float* knots,const Uint8 (*span)[2],const Uint32* color){
+    if(!t)return;
+    PERF_PROF(PROF_PRIM);
+    const float a=angle*0.01745329252f,ca=angle?cosf(a):1.f,sa=angle?sinf(a):0.f;
+    const float x0=dst.x+r->ox+pivot.x,y0=dst.y+r->oy+pivot.y;
+    // Solo las filas que se ven.
+    const auto place=[&](float u,float v)->SDL_FPoint{
+        const float x=u*dst.w-pivot.x,y=v*dst.h-pivot.y;
+        return {x0+x*ca-y*sa,y0+x*sa+y*ca};
+    };
+    const auto seen=[&](int k){
+        const float a=float(span[k][0])/cols,b=float(span[k][1])/cols;
+        const SDL_FPoint p[]={place(a,knots[k]),place(b,knots[k]),place(a,knots[k+1]),place(b,knots[k+1])};
+        unsigned outside=15;
+        for(const auto& q:p)outside&=unsigned(q.x<0)|unsigned(q.x>1280)<<1|unsigned(q.y<0)<<2|unsigned(q.y>720)<<3;
+        return !outside;
+    };
+    int first=0,last=rows;
+    while(first<last && !seen(first))++first;
+    while(last>first && !seen(last-1))--last;
+    if(first==last)return;
+    const float top=src.y*t->v_scale,tall=src.h*t->v_scale;
+    int n=-2;
+    for(int k=first;k<last;++k)n+=2*(span[k][1]-span[k][0]+1)+2;
+    if(sceGuCheckList()>int(sizeof(commands)-2048-n*sizeof(Vertex)))gu_flush();
+    if(!cache_bind(t,int(top+tall*knots[first]),int(top+tall*knots[last])+1))return;
+    if(occ::mode==occ::Group)occ::direct(true);
+    blend(SDL_BLENDMODE_BLEND);
+    // Una tira por fila, unidas por triangulos sin area.
+    auto* out=(Vertex*)sceGuGetMemory(n*sizeof(Vertex));
+    const auto corner=[&](int c,int k)->Vertex{
+        const float u=float(c)/cols;
+        const SDL_FPoint p=place(u,knots[k]);
+        return {(src.x+src.w*u)*t->u_scale,top+tall*knots[k],color[k*(cols+1)+c],p.x*sx,p.y*sy,0};
+    };
+    int i=0;
+    for(int k=first;k<last;++k){
+        const int from=span[k][0],to=span[k][1];
+        if(k>first)out[i++]=corner(from,k);
+        for(int c=from;c<=to;++c){out[i++]=corner(c,k);out[i++]=corner(c,k+1);}
+        if(k+1<last)out[i++]=corner(to,k+1);
     }
     ++perf::frame.calls;
     sceGuDrawArray(GU_TRIANGLE_STRIP,GU_TEXTURE_32BITF|GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,n,nullptr,out);

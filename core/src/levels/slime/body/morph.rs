@@ -15,6 +15,7 @@ pub(super) fn update_morph(state: &mut GameState, s: &mut SlimeState, dt: f32) {
     if s.morph_timer >= MORPH_TO_BIG {
         // evento TurnBig: desaparece el pequeno y arranca el grande en su sitio
         s.mode = MODE_BIG;
+        s.held = 0; // otro objeto
         s.first_time = true;
         s.first_punch = false;
         s.punch_blink = true; // FirstPunch = true hasta el primer punetazo
@@ -25,7 +26,7 @@ pub(super) fn update_morph(state: &mut GameState, s: &mut SlimeState, dt: f32) {
         s.vy = 0.0;
         s.turn_timer = 0.0;
         s.move_dir = s.facing;
-        state.enemy.y = state.ground_y;
+        state.enemy.y = SLIME_BOSS_Y;
         let p = mode_props(state);
         if p.tomb_trigger > 0.0 && state.enemy.hp / p.hp < p.tomb_trigger {
             // Un golpe grande pudo cruzar ambos umbrales del timeline antes del morph.
@@ -43,11 +44,11 @@ pub(super) fn update_dying(state: &mut GameState, s: &mut SlimeState, dt: f32) {
         s.vy -= s.gravity.max(6500.0) * dt;
         state.enemy.y += s.vy * dt;
         set_anim(s, A_BIG_DEATH_FALLING);
-        if state.enemy.y <= state.ground_y {
-            state.enemy.y = state.ground_y;
+        if state.enemy.y <= SLIME_BOSS_Y {
+            state.enemy.y = SLIME_BOSS_Y;
             s.in_air = false;
             s.die_on_land = false;
-            crate::vfx::spawn_vfx(state, VFX_GROUND_DUST, 0, state.enemy.x, state.ground_y, 0.0, 0.0, 0.0, 0.0, 1);
+            spawn_dust(state, true);
             crate::vfx::trigger_shake(state, 12.5, 0.5); // 5 * 2.5 / 0.2 * 2.5
             s.death_timer = 0.0;
             set_anim(s, A_BIG_DEATH_LOOP);

@@ -36,12 +36,6 @@ pub(super) fn step_platform_player(
     if p.fire_timer > 0.0 {
         p.fire_timer = (p.fire_timer - dt).max(0.0);
     }
-    if p.turn_timer > 0.0 {
-        p.turn_timer = (p.turn_timer - dt).max(0.0);
-    }
-    if p.duck_trans_timer > 0.0 {
-        p.duck_trans_timer = (p.duck_trans_timer - dt).max(0.0);
-    }
     if p.drop_timer > 0.0 {
         p.drop_timer = (p.drop_timer - dt).max(0.0);
     }
@@ -82,8 +76,7 @@ pub(super) fn step_platform_player(
         if p.ex_fired && !(p.ex_aim_x == 0 && p.ex_aim_y != 0) {
             p.x -= (p.facing as f32) * EX_KNOCKBACK * dt;
         }
-        let dir_anim = ex_anim_id(p);
-        set_anim(p, dir_anim, dt);
+        animate(p, inp, 0.0, false, dt);
         if p.ex_timer <= 0.0 {
             p.ex_timer = 0.0;
         }
@@ -116,17 +109,14 @@ pub(super) fn step_platform_player(
         }
         p.sfx_flags |= SFX_EX_FIRE;
         spawn_vfx(vfx, VFX_EX_CHARGE, p.x, p.y + 70.0, p.facing);
-        let dir_anim = ex_anim_id(p);
-        set_anim(p, dir_anim, dt);
+        p.animator.ex(p.grounded);
+        animate(p, inp, 0.0, false, dt);
         update_vfx(vfx, dt, false);
         return;
     }
 
     // 2. Facing & Dash
     if p.dash_timer <= 0.0 && inp.move_x != 0 {
-        if p.grounded && !p.locked && !p.ducking && inp.move_x != p.facing {
-            p.turn_timer = 0.0833;
-        }
         p.facing = inp.move_x;
     }
 
@@ -164,7 +154,7 @@ pub(super) fn step_platform_player(
         if p.grounded && !has_support_below(p.x, p.y, HALF_W, ground_y, solids, plats, p.drop_timer > 0.0) {
             p.grounded = false;
         }
-        set_anim(p, 4, dt);
+        animate(p, inp, 0.0, false, dt);
         follow_sparks(p, vfx, (prev_x, prev_y));
         update_vfx(vfx, dt, false);
         return;
@@ -175,13 +165,7 @@ pub(super) fn step_platform_player(
     let jump_trigger = inp.jump_pressed || p.jump_buffer > 0;
     let jumps_now = p.grounded && jump_trigger;
     p.locked = inp.lock_held && p.grounded && !jumps_now;
-    let prev_ducking = p.ducking;
     p.ducking = inp.move_y < 0 && !p.locked && p.grounded && !jumps_now;
-    if !prev_ducking && p.ducking {
-        p.duck_trans_timer = 4.0 / 24.0;
-    } else if !p.ducking {
-        p.duck_trans_timer = 0.0;
-    }
 
     if !p.ducking && !p.locked {
         p.x += (inp.move_x as f32) * MOVE_SPEED * dt;
@@ -211,6 +195,7 @@ pub(super) fn step_platform_player(
         p.jump_buffer = 0;
         p.parry_ready = false;
         p.parry_timer = PARRY_DURATION;
+        p.animator.parry(false, false);
     } else if !p.grounded && !p.parry_ready && inp.jump_pressed {
         p.jump_buffer = JUMP_BUFFER_FRAMES;
     }
@@ -300,51 +285,9 @@ pub(super) fn step_platform_player(
     let running = inp.move_x != 0 && p.grounded && !p.locked && !p.ducking;
     let fired = p.is_shooting && fire_peashot(p, bullets, vfx, running);
 
-    // 6. Animacion de Cuphead: el mismo gesto de disparo que en las peleas (player/anim.rs)
-    let mut gesture = p.gesture;
-    let (shooting, run_shoot) = gesture.tick(p.is_shooting);
-    let clip = if p.parry_timer <= 0.0 && p.grounded && (p.ducking || p.locked || inp.move_x == 0) {
-        gesture.still((p.anim_id, p.anim_time), (p.ducking, p.locked, p.aim_x, p.aim_y), shooting, fired, dt)
-    } else {
-        gesture.leave();
-        None
-    };
-    p.gesture = gesture;
-    if let Some((id, t)) = clip {
-        (p.anim_id, p.anim_time) = (id, t);
-        update_vfx(vfx, dt, false);
-        return;
+    // 6. Animacion
+    if animate(p, inp, p.y - prev_y, fired, dt) {
+        spawn_vfx(vfx, VFX_RUN_DUST, p.x - (p.facing as f32) * 14.0, p.y + 8.0, 1);
     }
-    let new_anim: u8 = if p.parry_timer > 0.0 {
-        8
-    } else if !p.grounded {
-        2
-    } else if p.ducking {
-        if p.duck_trans_timer > 0.0 { 31 } else { 3 }
-    } else if !p.locked && inp.move_x != 0 {
-        if p.turn_timer > 0.0 {
-            if run_shoot { 33 } else { 32 }
-        } else if run_shoot {
-            if p.aim_y > 0 { 12 } else { 11 }
-        } else {
-            1
-        }
-    } else {
-        0
-    };
-
-    let prev_anim = p.anim_id;
-    let prev_t = p.anim_time;
-    set_anim(p, new_anim, dt);
-
-    if p.grounded && (new_anim == 1 || new_anim == 11 || new_anim == 12) && prev_anim == new_anim {
-        const CYCLE: f32 = 16.0 / 24.0;
-        let a = prev_t % CYCLE;
-        let b = a + dt;
-        if (a < 0.25 && b >= 0.25) || (a < 0.50 && b >= 0.50) {
-            spawn_vfx(vfx, VFX_RUN_DUST, p.x - (p.facing as f32) * 14.0, p.y + 8.0, 1);
-        }
-    }
-
     update_vfx(vfx, dt, false);
 }

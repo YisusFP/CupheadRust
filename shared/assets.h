@@ -242,6 +242,9 @@ struct SoundBank
     SoundClip sfx_super_beam_loop;
     SoundClip sfx_super_beam_end;
     SoundClip sfx_super_beam_hit;
+    SoundClip sfx_super_invincibility;
+    SoundClip sfx_super_ghost;
+    SoundClip sfx_super_ghost_voice[4];
     SoundClip sfx_bravo[4];            // sfx_platforming_outro_bravo_a..d
 };
 
@@ -321,6 +324,11 @@ void funhouse_assets_reset(Assets &assets);
 void harbour_assets_initial(SDL_Renderer *r, Assets &assets);
 void harbour_assets_step(SDL_Renderer *r, Assets &assets, const GameState &state);
 void harbour_assets_reset(Assets &assets);
+// Los tres mausoleos: la pelea y la isla al entrar, y la escena del caliz durante la ultima ola. `step` lo llama el dibujo, y da
+// las hojas: sin `initial` antes (Android) las carga en el primer cuadro.
+void mausoleum_assets_initial(SDL_Renderer *r, uint8_t isle);
+const Sprite *mausoleum_assets_step(SDL_Renderer *r, const MausoleumView &view);
+void mausoleum_assets_reset();
 // El palacio del Rey Dado cambia de nivel sin soltar las hojas comunes (palace_assets.cpp); dos son de avion.
 void palace_assets_free(Assets &assets);
 void plane_sheets_load(SDL_Renderer *r, Assets &assets);

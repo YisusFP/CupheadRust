@@ -20,6 +20,7 @@ UNIT, TEXEL, PAGE = 8, 3, 512
 CELLS = 170     # Casillas de 3 texeles por lado; la primera deja sitio al borde
 LAND_AT = 0.05  # La lapida toca el suelo 0,05 s despues de aplastar al slime (tombstone.rs: y 70 -> -80)
 FALL = {"BIG_EXPLODE": 0.0, "BIG_EXPLODE_BACK": 0.0, "TOMB_LAND_DUST_FRONT": LAND_AT, "TOMB_LAND_DUST_BACK": LAND_AT}
+DUST = "SLIME_DUST_A", "SLIME_DUST_B", "BIG_DUST_A", "BIG_DUST_B"  # Cada aterrizaje, antes de la lapida: hojas propias
 
 
 def read(text):
@@ -32,6 +33,13 @@ def read(text):
             rows = range(int(start), int(start) + int(n))
             clips[name] = float(fps), [[at, *range(more[at - first], more[at - first + 1])] for at in rows]
     return first, clips
+
+
+def span(text):
+    """Filas de SLIME_FRAMES que son de los efectos: la primera pieza de cada cuadro y las que le siguen."""
+    first = int(re.search(r"SLIME_FX_FIRST = (\d+)", text)[1])
+    more = re.findall(r"\d+", re.search(r"SLIME_FX_MORE\[[^\]]*\] = \{(.*?)\};", text, re.S)[1])
+    return range(first, int(more[-1]))
 
 
 def slices(rows, frames, source):
@@ -54,13 +62,16 @@ def slices(rows, frames, source):
 
 
 def pack(text, frames, source, base):
-    """Hojas, sitio de cada rectangulo (como `placed` de pack_isle1_native) y cuantas hojas son de la caida."""
+    """Hojas, sitio de cada rectangulo (como `placed` de pack_isle1_native), cuantas hojas son de la caida y cuantas van
+    antes de las del polvo de aterrizaje."""
     _, clips = read(text)
     steps = sorted((FALL[name] + i / fps, name, i) for name, (fps, shown) in clips.items() if name in FALL
                    for i in range(len(shown)))
     falling = [clips[name][1][i] for _, name, i in steps]
-    looping = [rows for name, (_, shown) in clips.items() if name not in FALL for rows in shown]
-    sheets, placed, fall = [], {}, 0
+    looping = [rows for name, (_, shown) in clips.items() if name not in FALL and name not in DUST
+               for rows in shown]
+    dust = [rows for name in DUST for rows in clips[name][1]]
+    sheets, placed, ends = [], {}, []
 
     def room(w, h):
         """Sitio en una de las dos ultimas hojas de este momento, o en una nueva."""
@@ -72,7 +83,7 @@ def pack(text, frames, source, base):
         open_sheets.append((len(sheets) - 1, [(1, 1, CELLS, CELLS)]))
         return len(sheets) - 1, _place_in_page(open_sheets[-1][1], w + 1, h + 1)
 
-    for moment in (falling, looping):
+    for moment in (falling, looping, dust):
         open_sheets = []
         for rows in moment:
             for key, art in sorted(slices(rows, frames, source).items(), key=lambda e: -e[1].shape[0] * e[1].shape[1]):
@@ -82,5 +93,5 @@ def pack(text, frames, source, base):
                 u, v = pos[0] * TEXEL, pos[1] * TEXEL
                 sheets[sheet][v - 1:v - 1 + art.shape[0], u - 1:u - 1 + art.shape[1]] = art
                 placed[key] = base + sheet, u, v, art.shape[1] - 2, art.shape[0] - 2, 3
-        fall = fall or len(sheets)
-    return [Image.fromarray(s) for s in sheets], placed, fall
+        ends.append(len(sheets))
+    return [Image.fromarray(s) for s in sheets], placed, ends[0], ends[1]

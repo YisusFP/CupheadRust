@@ -84,8 +84,8 @@ pub struct IntroPlayer {
     pub jump_buffer: u8,
     /// Acaba de aterrizar: los pies se asientan en el cuadro siguiente.
     pub landing: u8,
-    /// Gesto de disparo (player/anim.rs).
-    pub gesture: crate::player::ShootGesture,
+    /// Clip que se dibuja (player/animator.rs).
+    pub animator: crate::player::PlayerAnimator,
     pub sfx_flags: u32,
     pub rng: u32,
 }

@@ -55,7 +55,7 @@ static FROGS: LevelHooks = LevelHooks {
     death_progress: super::frogs::on_player_death_progress,
     platforms_before_player: super::frogs::platforms_before_player,
     x_bounds: (super::frogs::PLAYER_MIN, super::frogs::PLAYER_MAX),
-    camera_x: None,
+    camera_x: Some(super::frogs::camera_target),
 };
 
 static FLOWER: LevelHooks = LevelHooks {

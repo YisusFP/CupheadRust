@@ -46,9 +46,9 @@ struct Giant
     float clock() const { return secs(v.frame); }
     int step() const { return int(v.frame * 24 / 60) % 24; } // cuadro del torso: todas las capas van con el
     bool intro() const { return v.frame < INTRO_FRAMES; }
-    bool hit(Target t) const { return glow > .083f && v.target == t; }
+    bool hit(Target t) const { return isle2::flash_turn(glow) > .083f && v.target == t; }
     // `damageEffect_cr`: 1/24 s encendido y 1/24 s apagado.
-    bool spark(Target t) const { return v.target == t && glow > 0 && !(int((.125f - glow) * 24 + .01f) & 1); }
+    bool spark(Target t) const { return v.target == t && glow > 0 && !(int((.125f - isle2::flash_turn(glow)) * 24 + .01f) & 1); }
     bool chest_dead() const { return v.chest_dead_t != NEVER; }
     // La caida empieza con la cabeza rota sobre el cuerpo que aun camina.
     bool walking() const { return v.stage == ROBOT_GIANT ? !v.dead_t : v.stage == ROBOT_FALLING && v.t < 10; }
@@ -74,8 +74,12 @@ struct Giant
             hold(a, art::BeamStart, x, y, t, false, angle);
             return;
         }
-        loop(a, art::Beam, x, y, t - start, false, angle);
-        loop(a, art::BeamFade, x, y, t - start, false, angle);
+        // `head_raygun_beam_loop`: el brillo de encima se va apagando y vuelve mientras se apaga el haz, para que el
+        // final de la vuelta case con el principio
+        const float turn = std::fmod(t - start, length(a, art::Beam)), back = (turn - .8333f) / .125f;
+        const float shine = back < 0 ? 1 - ease(turn / .8333f) : ease(back);
+        faded(art::Beam, x, y, turn, angle, back < 0 ? 1 : 1 - ease(back));
+        faded(art::BeamFade, x, y, turn, angle, shine);
     }
 
     // Lo que queda por detras de los Shotbots y los orbes que salen de el (hasta el orden -3).
@@ -92,18 +96,25 @@ struct Giant
         hatch();
     }
 
-    // Y lo que los tapa.
-    void front() const
+    // Y lo que los tapa (hasta el orden -1).
+    void middle() const
     {
         if (intro() || !walking()) return;
         if (!chest_dead()) walk(art::WalkTorsoTop);
         if (door_open()) loop(a, art::HatchA, v.root_x - 9, -226, clock());
         head();
+    }
+
+    // Por delante de los brazos secundarios (orden 0), que asoman entre la cabeza y el brazo.
+    void front() const
+    {
+        if (intro() || !walking()) return;
         if (v.hatch_dead_t != NEVER) loop(a, art::HatchDamTop, v.root_x + 1, -73, clock());
         if (v.head_alive)
         {
-            walk(art::WalkHeadTop, -70, hit(HIT_HEAD));
-            walk(art::WalkHose, ROOT_Y, hit(HIT_HEAD));
+            const isle2::Art b = a.washed(.8f);
+            loop(b, art::WalkHeadTop, v.root_x, -70, clock(), hit(HIT_HEAD));
+            loop(b, art::WalkHose, v.root_x, ROOT_Y, clock(), hit(HIT_HEAD));
         }
         arm(true, step());
         porthole();
@@ -115,8 +126,8 @@ struct Giant
         if (!walking()) return;
         const float x = v.root_x;
         if (v.chest_alive && spark(HIT_CHEST))
-            a.at(art::HitTop, CHEST_SPARK[step() / 2][0] + dx(), CHEST_SPARK[step() / 2][1], 1, 0);
-        if (v.hatch_alive && spark(HIT_HATCH)) a.at(art::HitLow, 281.3f + dx(), -235.8f, 1, 0);
+            a.overlaid().at(art::HitTop, CHEST_SPARK[step() / 2][0] + dx(), CHEST_SPARK[step() / 2][1], 1, 0);
+        if (v.hatch_alive && spark(HIT_HATCH)) a.overlaid().at(art::HitLow, 281.3f + dx(), -235.8f, 1, 0);
         if (v.cannon_t != NEVER) once(a, art::CannonSmoke, x - 92, 145, secs(v.cannon_t) - .042f);
         smokes(v.chest_dead_t, 101, x - 10, -90);
         smokes(v.hatch_dead_t, 202, x - 10, -226);
@@ -124,6 +135,16 @@ struct Giant
     }
 
 private:
+    static float ease(float k) { return k * k * (3 - 2 * k); } // curva de animacion con las dos puntas planas
+    void faded(int clip, float x, float y, float t, float angle, float alpha) const
+    {
+        SDL_Texture *tex = a.pages[a.frame(clip, t, true).page].tex;
+        if (alpha <= 0 || !tex) return;
+        SDL_SetTextureAlphaMod(tex, Uint8(255 * std::min(1.f, alpha) + .5f));
+        hold(a, clip, x, y, t, false, angle);
+        SDL_SetTextureAlphaMod(tex, 255);
+    }
+
     // `death_effects_cr`: donde hubo una pieza sale humo, y otra vez cada 2 a 5 s.
     void smokes(uint32_t since, uint32_t seed, float x, float y) const
     {
@@ -191,9 +212,10 @@ private:
         if (v.heart_t < 60) return;
         const float x = v.root_x - 10;
         const bool flash = hit(HIT_HEART);
-        if (v.heart_t < 120) hold(a, art::HeartIntro, x, -90, secs(v.heart_t - 60), flash);
-        else if (v.heart_broken) loop(a, art::HeartBreak, x, -90, clock(), flash);
-        else loop(a, art::Heart, x, -90, secs(v.heart_t - 120), flash);
+        const isle2::Art b = a.washed(.7f);
+        if (v.heart_t < 120) hold(b, art::HeartIntro, x, -90, secs(v.heart_t - 60), flash);
+        else if (v.heart_broken) loop(b, art::HeartBreak, x, -90, clock(), flash);
+        else loop(b, art::Heart, x, -90, secs(v.heart_t - 120), flash);
     }
 
     // El ojo de buey gira cerrado, se abre para soltar el orbe y vuelve a cerrarse dos vueltas despues.
@@ -201,9 +223,10 @@ private:
     {
         if (!v.chest_alive || v.frame < 102) return;
         const bool flash = hit(HIT_CHEST);
+        const isle2::Art b = a.washed(.7f);
         if (v.orb_in <= 18)
         {
-            hold(a, art::PortOpen, v.root_x, -71, secs(18 - v.orb_in), flash);
+            hold(b, art::PortOpen, v.root_x, -71, secs(18 - v.orb_in), flash);
             return;
         }
         uint32_t youngest = NEVER;
@@ -211,8 +234,8 @@ private:
             if (v.pieces[i].kind == ROBOT_ORB) youngest = std::min(youngest, v.pieces[i].age);
         if (youngest < 114) return;
         const uint32_t closing = youngest < 126 ? youngest - 114 : v.frame < 114 ? v.frame - 102 : NEVER;
-        if (closing != NEVER) hold(a, art::PortClose, v.root_x, -71, secs(closing), flash);
-        else loop(a, art::PortIdle, v.root_x, -71, clock(), flash);
+        if (closing != NEVER) hold(b, art::PortClose, v.root_x, -71, secs(closing), flash);
+        else loop(b, art::PortIdle, v.root_x, -71, clock(), flash);
     }
 
     bool door_open() const
@@ -225,17 +248,19 @@ private:
     {
         const float x = v.root_x - 10, y = -226;
         const bool flash = hit(HIT_HATCH);
+        const isle2::Art b = a.washed(.7f);
         if (v.hatch_dead_t != NEVER) return loop(a, art::HatchDam, v.root_x + 2, -73, clock());
         if (v.hatch_open_t == NEVER) return;
         const bool closing = v.hatch_close_t < v.hatch_open_t;
         if (door_open())
         {
-            loop(a, art::HatchC, x, y, clock(), flash);
+            loop(b, art::HatchC, x, y, clock(), flash);
             loop(a, art::HatchB, x, y, clock());
         }
         // la puerta solo se ve mientras se mueve: cuadros 2 a 8 y 14 a 20 de la vuelta
-        if (closing && v.hatch_close_t < 50) once(a, art::HatchClose, x, y, secs(v.hatch_close_t) - 13 / 24.f);
-        else if (!closing && v.hatch_open_t >= 3) once(a, art::HatchOpen, x, y, secs(v.hatch_open_t) - 1 / 24.f);
+        const int door = closing ? art::HatchClose : art::HatchOpen;
+        const float at = closing ? secs(v.hatch_close_t) - 13 / 24.f : secs(v.hatch_open_t) - 1 / 24.f;
+        if ((!closing || v.hatch_close_t < 50) && at >= 0 && at < length(b, door)) hold(b, door, x, y, at, flash);
     }
 };
 }

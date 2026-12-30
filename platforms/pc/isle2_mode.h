@@ -3,7 +3,7 @@
 
 // Kind 6 alone would leave the previous boss resident when switching planes.
 // `flight`: el nivel custom que se juega es de avion y necesita sus hojas.
-inline uint8_t isle2_kind(AppMode mode, bool flight)
+inline uint8_t isle2_kind(AppMode mode, bool flight, uint8_t mausoleum_isle)
 {
     switch (mode)
     {
@@ -25,6 +25,7 @@ inline uint8_t isle2_kind(AppMode mode, bool flight)
     case MODE_FUNHOUSE: return LEVEL_FUNHOUSE;
     case MODE_HARBOUR: return LEVEL_HARBOUR;
     case MODE_PALACE: return LEVEL_KING_DICE; // las hojas comunes de los diez niveles; las de cada uno, palace_assets.cpp
+    case MODE_MAUSOLEUM: return mausoleum_isle == 3 ? LEVEL_MAUSOLEUM_3 : mausoleum_isle == 2 ? LEVEL_MAUSOLEUM_2 : LEVEL_MAUSOLEUM;
     default: return 0;
     }
 }

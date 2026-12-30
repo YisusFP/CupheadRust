@@ -12,6 +12,7 @@ using isle2::Art;
 using namespace mermaid_bg;
 
 constexpr float SPAWN_X = 1280.f;
+constexpr float LEAD = 1280.f; // al arrancar, un soltador ya llena desde aqui a la izquierda de su sitio (`leadTime`)
 constexpr float CORAL_PERIOD = 2850.6f; // ancho del `ScrollingCoral` que se repite
 
 inline float noise(uint32_t seed, uint32_t n)
@@ -33,14 +34,20 @@ struct Layer
 
 inline const SpriteFrame &variant(const Art &a, int clip, int n) { return a.frames[a.clips[clip].start + n]; }
 
-// Un cuadro fijo con su pivote; `flip_y` para las filas de coral del techo.
+// Un cuadro fijo con su pivote; `flip_y` para lo que va de cabeza. `angle`, a favor del reloj y despues de los espejos.
 inline void piece(const Art &a, const SpriteFrame &f, float x, float y, float sx = 1, float sy = 1, bool flip_y = false,
                   float angle = 0)
 {
     const float w = f.w * std::abs(sx), h = f.h * std::abs(sy);
     const float left = sx < 0 ? x - f.ox * std::abs(sx) - w : x + f.ox * sx;
     const float top = flip_y ? y + f.oy * sy + h : y - f.oy * sy;
-    if (left > 700 || left + w < -700) return;
+    if (angle)
+    {
+        const float radius = std::hypot(std::max(std::abs(x - left), std::abs(left + w - x)),
+                                        std::max(std::abs(top - y), std::abs(y - top + h)));
+        if (x - radius > 700 || x + radius < -700) return;
+    }
+    else if (left > 700 || left + w < -700) return;
     const auto mode = SDL_RendererFlip((sx < 0 ? SDL_FLIP_HORIZONTAL : 0) | (flip_y ? SDL_FLIP_VERTICAL : 0));
     a.copy(f, {to_screen_fx(left), to_screen_fy(top), w * g_cam_zoom, h * g_cam_zoom}, mode, angle, false,
            {(x - left) * g_cam_zoom, (top - y) * g_cam_zoom});
@@ -55,6 +62,14 @@ constexpr Float CLOSE_SHIP[] = {{8, .5f, 0}, {8, .5f, 0}}, FORE_SHIP[] = {{10, .
 // La tira de agua sobre la que flota algo: donde empieza y a que velocidad corre.
 struct Water { int clip; float x, speed; };
 
+// Como viene el prefab: su dibujo, su escala (negativa: `m_FlipX`) y si va de cabeza (`m_FlipY`).
+struct Look { uint8_t frame; float sx, sy; bool flip_y; };
+// `mermaid_ph3_cave_wall_dark_1..4`: anchas arriba. `_5..8`: de cabeza, anchas abajo; entre las dos filas tapan el mar.
+constexpr Look FAR_WALLS[] = {{0, 1, 1, false}, {1, 1, 1, false}, {2, 1, 1.25f, false}, {0, 1, 1, true}};
+constexpr Look NEAR_WALLS[] = {{1, -1, 1.2f, true}, {0, -1, 1.2f, true}, {0, -1.2f, 1.2f, true}, {2, -1.32f, 1.32f, true}};
+// `mermaid_ph3_coral_cluster_fg_1..4`
+constexpr Look CLUSTERS[] = {{0, 1.3f, 1.3f, false}, {1, 1.3f, 1.3f, true}, {2, 1.3f, 1.3f, false}, {3, 1.3f, 1.3f, true}};
+
 struct Stream
 {
     int clip;
@@ -64,13 +79,19 @@ struct Stream
     float start = SPAWN_X, scale = 1;
     const Float *floats = nullptr;
     Water water = {};
+    const Look *looks = nullptr; // sus cuatro prefabs, si no salen todos igual
 };
 
-// Las piezas que un soltador ha sacado entre `0` y `until` segundos, vistas en el segundo `now`.
-inline void stream(const Art &a, const Stream &st, float now, float until)
+// `MathUtils.ExpRandom(averageSpacing - minSpacing)`
+inline float extra_gap(const Stream &st, int n)
 {
-    float born = 0;
-    const int kinds = a.clips[st.clip].count;
+    return -std::log(1.f - .98f * noise(st.seed + 7, n)) * std::max(0.f, st.avg_gap - st.min_gap);
+}
+
+// Las piezas que un soltador ha sacado entre `born` y `until` segundos, vistas en el segundo `now`.
+inline void stream(const Art &a, const Stream &st, float now, float until, float born = 0)
+{
+    const int kinds = st.looks ? 4 : a.clips[st.clip].count;
     int last = -1;
     for (int i = 0; i < 2000 && born <= std::min(now, until); ++i)
     {
@@ -79,8 +100,9 @@ inline void stream(const Art &a, const Stream &st, float now, float until)
         int kind = std::min(options - 1, int(noise(st.seed, i) * options));
         if (options < kinds && kind >= last) ++kind;
         last = kind;
-        const SpriteFrame &f = variant(a, st.clip, kind);
-        const float w = f.w * st.scale;
+        const Look look = st.looks ? st.looks[kind] : Look{uint8_t(kind), st.scale, st.scale, false};
+        const SpriteFrame &f = variant(a, st.clip, look.frame);
+        const float w = f.w * std::abs(look.sx);
         const float x = st.start + w * .5f - st.speed * (now - born);
         if (x > -700 - w)
         {
@@ -92,10 +114,9 @@ inline void stream(const Art &a, const Stream &st, float now, float until)
                 const float at = (x - st.water.x + st.water.speed * tick) * 6.2831853f / wave;
                 y += on.rise * (1 - std::cos(at)), angle = -(on.lean + on.tilt * std::sin(at));
             }
-            piece(a, f, x, y, st.scale, st.scale, st.flip_y, angle);
+            piece(a, f, x, y, look.sx, look.sy, st.flip_y != look.flip_y, angle);
         }
-        const float extra = -std::log(1.f - .98f * noise(st.seed + 7, i)) * std::max(0.f, st.avg_gap - st.min_gap);
-        born += (st.min_gap + extra + w) / st.speed;
+        born += (st.min_gap + extra_gap(st, i) + w) / st.speed;
     }
 }
 
@@ -104,10 +125,17 @@ inline void strip(const Art &a, int clip, float x, float y, float speed, float o
 {
     const float scale = clip_scale[clip];
     const float width = a.frame(clip, now, true).w * scale;
-    const float period = std::max(64.f, width - offset);
+#ifdef __PSP__
+    const bool joined = false;
+#else
+    const bool joined = offset >= 0;
+#endif
+    const float period = joined ? a.strip_step(clip, scale) : std::max(64.f, width - offset);
     float left = x - std::fmod(speed * now, period);
     while (left > -640 - width) left -= period;
-    for (float at = left; at < 640 + width; at += period) a.at(clip, at, y, scale, -1, false, 0, scale);
+    for (float at = left; at < 640 + width; at += period)
+        if (joined) a.strip(clip, at, y, scale, scale, now);
+        else a.at(clip, at, y, scale, -1, false, 0, scale);
 }
 
 struct Scenery
@@ -145,7 +173,7 @@ struct Scenery
     // Capa Background: islas y agua por detras de todo, de lejos a cerca.
     void sea() const
     {
-        const Water c = {BackC, -497, 450}, b = {BackB, -581, 600}, near = {BackA, -427, 800};
+        const Water c = {BackC, -497, 450}, b = {BackB, -581, 600};
         drift(.5f, {FarIslands, -460, 120, 200, 400, 11});
         drift(.47f, {Islands, -460, 200, 700, 1800, 23});
         drift(.3f, {MidIslands, -210, 300, 1000, 2000, 37, false, SPAWN_X, 1, MID_SHIP, c});
@@ -153,28 +181,27 @@ struct Scenery
         water(.34f, c, -253, 3);
         drift(.26f, {Debris, -230, 400, 3000, 6000, 41, false, SPAWN_X, 1, DEBRIS, b});
         water(.26f, b, -287);
+    }
+    // Desde el orden 80: los pedazos de anguila que caen al fondo (75) quedan entre las dos partes.
+    void sea_near() const
+    {
+        const Water near = {BackA, -427, 800};
         drift(.15f, {Debris, -273, 540, 4000, 8000, 53, false, SPAWN_X, 1, DEBRIS, near});
         water(.15f, near, -350);
+    }
+
+    // Un soltador de la cueva (`StartLoop`): el primer hueco va de 0 a `minSpacing`, mas el azar de siempre.
+    void grow(const Stream &st) const
+    {
+        stream(a, st, cave, cave, (st.min_gap * noise(st.seed + 13, 0) + extra_gap(st, 5000)) / st.speed);
     }
 
     // Las paredes entran por la derecha y tapan el mar (`CaveSpawnerFar` y `CaveSpawnerLessFar`).
     void walls() const
     {
         if (cave < 0) return;
-        const float speeds[] = {260, 300}, starts[] = {2295, 2163};
-        for (int row = 0; row < 2; ++row)
-        {
-            float left = starts[row] - 441 - speeds[row] * cave;
-            for (int i = 0; left < 660 && i < 400; ++i)
-            {
-                const int kind = (i + row * 2) % a.clips[CaveWall].count;
-                const SpriteFrame &f = variant(a, CaveWall, kind);
-                // Como los prefabs `dark_3..8`: cubren hasta cam_y = 120 (+12 temblor) sin dejar ver el cielo.
-                const float scale = kind == 2 ? 1.25f : 1.2f;
-                if (left + f.w * scale > -660) piece(a, f, left - f.ox * scale, 100, scale, scale);
-                left += f.w * scale - 6;
-            }
-        }
+        grow({CaveWall, 100, 260, 0, 0, 107, false, 2295 - LEAD, 1, nullptr, {}, FAR_WALLS});
+        grow({CaveWall, 100, 300, 0, 0, 109, false, 2163 - LEAD, 1, nullptr, {}, NEAR_WALLS});
     }
 
     // Una capa de Unity del coral por cuyos huecos sube y baja la cabeza.
@@ -185,10 +212,10 @@ struct Scenery
         {
             if (p.layer != layer) continue;
             const SpriteFrame &f = variant(a, Coral, p.frame);
-            const float reach = f.w * std::abs(p.sx);
+            const float reach = std::max(f.w * std::abs(p.sx), f.h * std::abs(p.sy)); // las hay tumbadas
             float x = p.x - this->coral;
             while (x < -660 - reach) x += CORAL_PERIOD;
-            if (x < 660 + reach) piece(a, f, x, p.y, p.sx, p.sy);
+            if (x < 660 + reach) piece(a, f, x, p.y, p.sx, std::abs(p.sy), p.sy < 0, p.angle);
         }
     }
 
@@ -202,10 +229,10 @@ struct Scenery
         drift(-.6f, {CloseShips, -463, 1550, 10000, 13000, 71, false, 1123, 1, CLOSE_SHIP, FRONT});
         drift(-.9f, {ForeShips, -463, 1800, 15000, 19000, 83, false, 1123, 1, FORE_SHIP, FRONT});
         if (cave < 0) return;
-        stream(a, {CoralDarkFg, -300, 700, 200, 500, 89, false, 3013, 1.1f}, cave, cave);
-        stream(a, {CoralDarkFg, 375, 700, 200, 500, 97, true, 3013, 1.1f}, cave, cave);
-        stream(a, {CoralFg, -292, 1000, 1000, 4500, 101, false, 2295, 1.3f}, cave, cave);
-        stream(a, {CoralFg, 386, 1000, 1000, 4500, 103, true, 2295, 1.3f}, cave, cave);
+        grow({CoralDarkFg, -300, 700, 200, 500, 89, false, 3013 - LEAD, 1.1f});
+        grow({CoralDarkFg, 375, 700, 200, 500, 97, true, 3013 - LEAD, 1.1f});
+        grow({CoralFg, -292, 1000, 1000, 4500, 101, false, 2295 - LEAD, 1, nullptr, {}, CLUSTERS});
+        grow({CoralFg, 386, 1000, 1000, 4500, 103, true, 2295 - LEAD, 1, nullptr, {}, CLUSTERS});
     }
 };
 }

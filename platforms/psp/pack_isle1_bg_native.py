@@ -19,6 +19,7 @@ import struct
 import sys
 import numpy as np
 from PIL import Image
+from pack_clown import palette_of
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -38,16 +39,14 @@ def align3(v: int) -> int:
     return ((v + 2) // 3) * 3
 
 
-def swizzle(indexed: Image.Image) -> bytes:
-    w, h = indexed.size
+def swizzle(indexed: np.ndarray) -> bytes:
+    h, w = indexed.shape
     return np.asarray(indexed).reshape(h // 8, 8, w // 16, 16).transpose(0, 2, 1, 3).tobytes()
 
 
 def encode_gu(rgba: Image.Image, target: Path) -> None:
-    indexed = rgba.quantize(256, method=Image.Quantize.FASTOCTREE)
-    palette = bytes(indexed.getpalette("RGBA")).ljust(1024, b"\0")
-    assert len(palette) == 1024
-    raw = struct.pack("<4s4H4x", b"GU01", LOGICAL_SHEET, LOGICAL_SHEET, PAGE_SIZE, PAGE_SIZE) + palette + swizzle(indexed)
+    palette, indexed = palette_of(np.asarray(rgba).copy())  # k-means, como pack_isle1_native.py
+    raw = struct.pack("<4s4H4x", b"GU01", LOGICAL_SHEET, LOGICAL_SHEET, PAGE_SIZE, PAGE_SIZE) + palette.tobytes() + swizzle(indexed)
     if target.is_file() and target.read_bytes() == raw:
         target.touch()
         return

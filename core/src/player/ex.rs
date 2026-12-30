@@ -84,8 +84,7 @@ pub(super) fn step_ex_active(state: &mut GameState, input: &InputState, dt: f32,
     if crate::levels::is_platforming(state.level_id) && state.grounded {
         state.y = state.ground_y;
     }
-    let dir_anim = ex_anim_id(state);
-    set_anim(state, dir_anim, dt);
+    anim::finish_anim(state, input, dt);
 }
 
 /// Cobro y arranque del EX / Super Art I (LevelPlayerWeaponManager). Devuelve true si empezo este cuadro.
@@ -181,8 +180,9 @@ pub(super) fn try_start_ex(state: &mut GameState, input: &InputState, dt: f32, m
         crate::weapons::loadout::start_ex_aim(state);
         state.sfx_flags |= SFX_EX_FIRE;
         crate::vfx::spawn_vfx(state, VFX_EX_CHARGE, 0, state.x, state.y + 70.0, 0.0, 0.0, 0.0, 0.0, state.facing);
-        let dir_anim = ex_anim_id(state);
-        set_anim(state, dir_anim, dt);
+        let grounded = state.grounded;
+        crate::weapons::loadout::ws(state).animator.ex(grounded);
+        anim::finish_anim(state, input, dt);
         return true;
     }
     false

@@ -25,6 +25,8 @@ pub(super) struct Squid {
     pub stage: u8,
     pub x: f32,
     pub hp: f32,
+    /// `HitFlash` propio.
+    pub flash: f32,
     /// Cuadros desde que aparecio (balanceo) y en la etapa.
     age: u16,
     pub t: u16,
@@ -35,7 +37,7 @@ impl Squid {
         let x = rand_range(rng, props.x.0, props.x.1);
         // `MinMax.RandomFloat` sobre hp
         let hp = rand_range(rng, props.hp.0, props.hp.1);
-        Squid { stage: SQUID_ENTER, x, hp, age: 0, t: 0 }
+        Squid { stage: SQUID_ENTER, x, hp, flash: 0.0, age: 0, t: 0 }
     }
 
     pub fn attacking_or_entering(&self) -> bool {
@@ -55,6 +57,7 @@ impl Squid {
     }
 
     pub fn damage(&mut self, dmg: f32) {
+        self.flash = super::super::boss::flash_again(self.flash);
         self.hp -= dmg;
         if self.hp <= 0.0 {
             self.die();
@@ -119,6 +122,7 @@ impl PirateState {
     pub(super) fn step_squid(&mut self, rng: &mut u32, player: (f32, f32, f32, f32), dt: f32) -> bool {
         let props = &self.props().squid;
         let s = &mut self.squid;
+        s.flash = (s.flash - dt).max(0.0);
         if s.stage != SQUID_NONE {
             s.age = s.age.saturating_add(1);
             s.t = s.t.saturating_add(1);

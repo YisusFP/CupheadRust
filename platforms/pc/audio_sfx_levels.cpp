@@ -1,5 +1,6 @@
-// Sonido de Ribby & Croaks, Cagney Carnation, Goopy Le Grande y el Super Art I.
+// Sonido de Ribby & Croaks, Cagney Carnation, Goopy Le Grande y los Super Arts.
 #include "audio_internal.h"
+#include "super_arts_cues.h"
 
 // Ribby & Croaks.
 void play_frogs_sfx(AudioEngine &audio, const SoundBank &bank, uint32_t fflags, uint32_t floops)
@@ -171,3 +172,28 @@ void play_super_beam_sfx(AudioEngine &audio, const SoundBank &bank, const GameSt
 
 }
 
+// Super Arts II (invencible) y III (fantasma), con el tono de la musica.
+void play_super_arts_sfx(AudioEngine &audio, const SoundBank &bank, const GameState &state)
+{
+    static SuperArtsCues cues;
+    if (state.world_time < 0.08f)
+        cues = SuperArtsCues();
+    const int now = cues.step(state);
+    if (cues.seconds > 0.0f)
+        music_ramp_pitch(&audio, cues.pitch, cues.seconds);
+    if (!now)
+        return;
+    if (audio.dev)
+        SDL_LockAudioDevice(audio.dev);
+    if (now & SUPER_CUE_CUP)
+        play_clip(audio, bank.sfx_super_invincibility, 0.72f);
+    if (now & SUPER_CUE_GHOST)
+        play_clip(audio, bank.sfx_super_ghost, 0.58f);
+    if (now & SUPER_CUE_RELEASE)
+    {
+        play_variant(audio, bank.sfx_super_ghost_voice, 4, 0.58f);
+        play_clip(audio, bank.sfx_super_beam_hit, 0.72f); // player_super_beam: el mismo clip
+    }
+    if (audio.dev)
+        SDL_UnlockAudioDevice(audio.dev);
+}

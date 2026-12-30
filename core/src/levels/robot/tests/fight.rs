@@ -76,11 +76,17 @@ fn full_fight_reaches_knockout_on_every_difficulty() {
             }
         }
         assert!(s.level_won && death_progress(&s) == 1.0);
-        for _ in 0..240 {
+        // lo que volaba al caer sigue su camino, no sale nada nuevo y se acaba solo (232817: K.O. f5974, ultima gema f6108)
+        let live = |g: &RobotState| g.inv.waves.iter().filter(|w| w.age != 0).count();
+        let mut left = live(game_ref(&s));
+        for _ in 0..460 {
             safe_frame(&mut s);
+            let now = live(game_ref(&s));
+            assert!(now <= left, "sale una gema tras el K.O.");
+            left = now;
         }
         let g = game_ref(&s);
-        assert!(g.life.ko_finished() && g.shots.used() == 0 && g.inv.waves.iter().all(|w| w.age == 0));
+        assert!(g.life.ko_finished() && left == 0);
         assert!((0..ID_END).all(|id| g.target_box(id).is_none() || diff == DIFF_EASY));
     }
 }
@@ -195,4 +201,29 @@ fn arms_and_shots_survive_the_fall_of_the_robot() {
         safe_frame(&mut s);
         assert_eq!(game_ref(&s).arms.kind, arms::OFF);
     }
+}
+
+/// Con `WALLOP!` (`INTRO_STATE_SPAWN`) ya corre la pelea y el avion se mueve y dispara: es el cuadro 0 de las trazas, y en
+/// `232817` el avion ya sube en f3.
+#[test]
+fn the_fight_starts_with_the_wallop_card() {
+    let mut s = new_fight(DIFF_NORMAL, 3);
+    s.intro_state = INTRO_STATE_SPAWN;
+    let y = game_ref(&s).rig.plane.motor.y;
+    let up = InputState { move_y: 1, shoot_held: true, ..idle_input() };
+    for _ in 0..20 {
+        begin_frame(&mut s);
+        step_plane(&mut s, &up, DT);
+        update_intro(&mut s, DT);
+        end_frame(&mut s, DT);
+    }
+    let g = game_ref(&s);
+    assert_eq!(g.frame, 20);
+    assert!(g.rig.plane.motor.y > y + 20.0 && s.is_shooting && s.bullets.iter().any(|b| b.active));
+    // con `READY?` todavia no
+    let mut s = new_fight(DIFF_NORMAL, 3);
+    s.intro_state = INTRO_STATE_BATTLE;
+    step_plane(&mut s, &up, DT);
+    update_intro(&mut s, DT);
+    assert!(game_ref(&s).frame == 0 && !s.is_shooting);
 }

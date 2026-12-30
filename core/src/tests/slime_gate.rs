@@ -75,7 +75,7 @@ fn landing(big: bool, x: f32, jumps_left: i32) -> GameState {
     s.slime.gravity = 6500.0;
     s.slime.anim = if big { A_BIG_AIR_DOWN } else { A_SMALL_AIR_DOWN };
     s.enemy.x = x;
-    s.enemy.y = s.ground_y - 5.0;
+    s.enemy.y = SLIME_BOSS_Y - 5.0;
     s.slime.facing = -1;
     s.slime.move_dir = -1;
     s.slime.jumps_left = jumps_left;
@@ -181,7 +181,7 @@ fn ground_runs(big: bool) -> Vec<usize> {
         s.slime.jumps_left = 99;
         // Steam cuenta el collider exactamente en el suelo (b_box y -172 / -117): el cuadro del ultimo paso,
         // con el cuerpo aun bajo el suelo, no es suelo.
-        if (s.enemy.y - s.ground_y).abs() < 0.001 {
+        if (s.enemy.y - SLIME_BOSS_Y).abs() < 0.001 {
             n += 1;
         } else if n > 0 {
             out.push(n);

@@ -2,7 +2,7 @@
 #include "atlas_types.h"
 // Auto-generado por tools/pack_slime_atlas.py (scene_level_slime.unity)
 
-const int BLIMP_ATLAS_PAGES = 41;
+const int BLIMP_ATLAS_PAGES = 42;
 
 enum BlimpAnim {
     BL_0_INTROSTART = 0,
@@ -352,14 +352,26 @@ enum BlimpAnim {
     BBG_FOREGROUND_SOCK_NIGHT = 344,
     BBG_FOREGROUND_TOWER = 345,
     BBG_FOREGROUND_TOWER_NIGHT = 346,
-    BLIMP_ANIM_COUNT = 347
+    BL_X_PIECE_A_A = 347,
+    BL_X_PIECE_A_B = 348,
+    BL_X_PIECE_A_C = 349,
+    BL_X_PIECE_A_D = 350,
+    BL_X_PIECE_A_E = 351,
+    BL_X_PIECE_B_A = 352,
+    BL_X_PIECE_B_B = 353,
+    BL_X_PIECE_B_C = 354,
+    BL_X_PIECE_B_D = 355,
+    BL_X_PIECE_B_E = 356,
+    BL_X_PIECE_B_F = 357,
+    BL_X_ARROW_FX = 358,
+    BLIMP_ANIM_COUNT = 359
 };
 
 // Grupos de carga (tools/repack_level_atlas.py): common, lady, taurus, gemini, sagittarius, moon
-const int BLIMP_GROUP_COUNT_N = 6;
-CH_RODATA int BLIMP_GROUP_FIRST[6] = {0, 7, 15, 18, 21, 23};
-CH_RODATA int BLIMP_GROUP_COUNT[6] = {7, 8, 3, 3, 2, 18};
-CH_RODATA uint8_t BLIMP_ANIM_GROUP[BLIMP_ANIM_COUNT] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 3, 1, 1, 1, 1, 4, 4, 4, 4, 3, 3, 1, 1, 1, 1, 4, 4, 3, 3, 3, 3, 1, 4, 3, 2, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 5, 5, 5, 5, 0, 0, 0, 5, 5, 5, 0, 5, 0, 5, 5, 5, 5, 5, 5, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5};
+const int BLIMP_GROUP_COUNT_N = 7;
+CH_RODATA int BLIMP_GROUP_FIRST[7] = {0, 7, 15, 18, 21, 23, 41};
+CH_RODATA int BLIMP_GROUP_COUNT[7] = {7, 8, 3, 3, 2, 18, 1};
+CH_RODATA uint8_t BLIMP_ANIM_GROUP[BLIMP_ANIM_COUNT] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 3, 1, 1, 1, 1, 4, 4, 4, 4, 3, 3, 1, 1, 1, 1, 4, 4, 3, 3, 3, 3, 1, 4, 3, 2, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 5, 5, 5, 5, 0, 0, 0, 5, 5, 5, 0, 5, 0, 5, 5, 5, 5, 5, 5, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4};
 
 CH_RODATA SpriteAnimDef BLIMP_ANIMS[BLIMP_ANIM_COUNT] = {
     {   0,  33, 24.0f, false }, // BL_0_INTROSTART
@@ -709,10 +721,22 @@ CH_RODATA SpriteAnimDef BLIMP_ANIMS[BLIMP_ANIM_COUNT] = {
     { 2043,   1, 12.0f, false }, // BBG_FOREGROUND_SOCK_NIGHT
     { 2044,   1, 12.0f, false }, // BBG_FOREGROUND_TOWER
     { 2045,   1, 12.0f, false }, // BBG_FOREGROUND_TOWER_NIGHT
+    { 2046,   8, 24.0f, true  }, // BL_X_PIECE_A_A
+    { 2054,   8, 24.0f, true  }, // BL_X_PIECE_A_B
+    { 2062,   8, 24.0f, true  }, // BL_X_PIECE_A_C
+    { 2070,   8, 24.0f, true  }, // BL_X_PIECE_A_D
+    { 2078,   8, 24.0f, true  }, // BL_X_PIECE_A_E
+    { 2086,   8, 24.0f, true  }, // BL_X_PIECE_B_A
+    { 2094,   8, 24.0f, true  }, // BL_X_PIECE_B_B
+    { 2102,   8, 24.0f, true  }, // BL_X_PIECE_B_C
+    { 2110,   8, 24.0f, true  }, // BL_X_PIECE_B_D
+    { 2118,   8, 24.0f, true  }, // BL_X_PIECE_B_E
+    { 2126,   8, 24.0f, true  }, // BL_X_PIECE_B_F
+    { 2134,   5, 24.0f, false }, // BL_X_ARROW_FX
 };
 
 #ifndef __PSP__
-CH_RODATA SpriteFrame BLIMP_FRAMES[2046] = {
+CH_RODATA SpriteFrame BLIMP_FRAMES[2139] = {
     {  9, 1732,  808,  282,  450,   -73,  -193 }, // blimp_intro_0001
     { 10,    2,  447,  280,  441,   -74,  -184 }, // blimp_intro_0002
     { 10,  438,  889,  282,  435,   -78,  -179 }, // blimp_intro_0003
@@ -2759,6 +2783,99 @@ CH_RODATA SpriteFrame BLIMP_FRAMES[2046] = {
     { 29,  428, 1609,  178,  365,   -89,  -365 }, // blimp_foreground_sock_night
     {  3,  629,  999,  134,  283,   -67,  -283 }, // blimp_foreground_tower
     { 26, 1903, 1375,  134,  283,   -67,  -283 }, // blimp_foreground_tower_night
+    { 41,  409,  239,  47,  50,   -21,   -27 }, // a_blimp_enemy_piece_A_0001
+    { 41,  884,    2,  66,  23,   -24,   -11 }, // a_blimp_enemy_piece_A_0002
+    { 41,  645,  386,  48,  48,   -20,   -19 }, // a_blimp_enemy_piece_A_0003
+    { 41,  911,   77,  26,  62,   -12,   -25 }, // a_blimp_enemy_piece_A_0004
+    { 41,  671,  439,  46,  46,   -22,   -19 }, // a_blimp_enemy_piece_A_0005
+    { 41,  597,  169,  59,  41,   -36,   -22 }, // a_blimp_enemy_piece_A_0006
+    { 41,  927,  260,  41,  56,   -22,   -33 }, // a_blimp_enemy_piece_A_0007
+    { 41,  949,   28,  26,  63,   -14,   -37 }, // a_blimp_enemy_piece_A_0008
+    { 41,  834,  344,  42,  53,   -29,   -28 }, // a_blimp_enemy_piece_B_0001
+    { 41,  770,  361,  52,  47,   -25,   -30 }, // a_blimp_enemy_piece_B_0002
+    { 41,  884,   27,  63,  48,   -33,   -24 }, // a_blimp_enemy_piece_B_0003
+    { 41,  560,  296,  51,  53,   -25,   -21 }, // a_blimp_enemy_piece_B_0004
+    { 41,  658,  169,  38,  59,   -20,   -29 }, // a_blimp_enemy_piece_B_0005
+    { 41,  463,  193,  55,  42,   -32,   -21 }, // a_blimp_enemy_piece_B_0006
+    { 41,  805,  260,  56,  43,   -33,   -19 }, // a_blimp_enemy_piece_B_0007
+    { 41,  628,  281,  54,  43,   -34,   -26 }, // a_blimp_enemy_piece_B_0008
+    { 41,  719,  459,  46,  45,   -28,   -25 }, // a_blimp_enemy_piece_C_0001
+    { 41,  309,  198,  51,  46,   -28,   -21 }, // a_blimp_enemy_piece_C_0002
+    { 41,  972,  519,  42,  43,   -23,   -19 }, // a_blimp_enemy_piece_C_0003
+    { 41,  695,  389,  36,  48,   -23,   -23 }, // a_blimp_enemy_piece_C_0004
+    { 41,  309,  246,  38,  51,   -19,   -21 }, // a_blimp_enemy_piece_C_0005
+    { 41,  907,  468,  30,  46,   -20,   -21 }, // a_blimp_enemy_piece_C_0006
+    { 41,  811,  494,  40,  46,   -22,   -19 }, // a_blimp_enemy_piece_C_0007
+    { 41,  580,  432,  42,  48,   -26,   -21 }, // a_blimp_enemy_piece_C_0008
+    { 41,  698,  229,  47,  56,   -27,   -25 }, // a_blimp_enemy_piece_D_0001
+    { 41,  409,  291,  41,  50,   -24,   -24 }, // a_blimp_enemy_piece_D_0002
+    { 41,  211,  198,  47,  51,   -23,   -25 }, // a_blimp_enemy_piece_D_0003
+    { 41,  684,  287,  54,  42,   -29,   -19 }, // a_blimp_enemy_piece_D_0004
+    { 41,  970,  260,  45,  55,   -23,   -25 }, // a_blimp_enemy_piece_D_0005
+    { 41,  972,  374,  39,  52,   -23,   -24 }, // a_blimp_enemy_piece_D_0006
+    { 41,  634,  230,  54,  49,   -29,   -23 }, // a_blimp_enemy_piece_D_0007
+    { 41,  753,  197,  58,  48,   -30,   -25 }, // a_blimp_enemy_piece_D_0008
+    { 41,  918,  364,  52,  48,   -24,   -24 }, // a_blimp_enemy_piece_E_0001
+    { 41,  520,  193,  55,  35,   -26,   -15 }, // a_blimp_enemy_piece_E_0002
+    { 41,  545,  351,  48,  49,   -21,   -25 }, // a_blimp_enemy_piece_E_0003
+    { 41,  613,  326,  49,  53,   -25,   -29 }, // a_blimp_enemy_piece_E_0004
+    { 41,  824,  399,  52,  45,   -29,   -21 }, // a_blimp_enemy_piece_E_0005
+    { 41,  972,  478,  44,  39,   -23,   -18 }, // a_blimp_enemy_piece_E_0006
+    { 41,  767,  459,  42,  46,   -25,   -21 }, // a_blimp_enemy_piece_E_0007
+    { 41,  878,  344,  38,  53,   -16,   -21 }, // a_blimp_enemy_piece_E_0008
+    { 41,  362,  239,  45,  51,   -18,   -27 }, // b_blimp_enemy_piece_A_0001
+    { 41,  952,    2,  65,  24,   -23,   -11 }, // b_blimp_enemy_piece_A_0002
+    { 41,  493,  379,  48,  49,   -18,   -19 }, // b_blimp_enemy_piece_A_0003
+    { 41,  884,   77,  25,  63,   -11,   -25 }, // b_blimp_enemy_piece_A_0004
+    { 41,  624,  436,  45,  47,   -21,   -19 }, // b_blimp_enemy_piece_A_0005
+    { 41,  910,  142,  58,  42,   -35,   -22 }, // b_blimp_enemy_piece_A_0006
+    { 41,  970,  142,  40,  58,   -21,   -34 }, // b_blimp_enemy_piece_A_0007
+    { 41,  977,   28,  26,  63,   -13,   -36 }, // b_blimp_enemy_piece_A_0008
+    { 41,  519,  286,  39,  54,   -26,   -28 }, // b_blimp_enemy_piece_B_0001
+    { 41,  715,  339,  53,  48,   -24,   -30 }, // b_blimp_enemy_piece_B_0002
+    { 41,  939,   93,  61,  47,   -30,   -24 }, // b_blimp_enemy_piece_B_0003
+    { 41,  520,  230,  50,  54,   -24,   -21 }, // b_blimp_enemy_piece_B_0004
+    { 41,  815,  135,  37,  60,   -19,   -29 }, // b_blimp_enemy_piece_B_0005
+    { 41,  572,  249,  54,  45,   -31,   -23 }, // b_blimp_enemy_piece_B_0006
+    { 41,  920,  318,  55,  44,   -32,   -19 }, // b_blimp_enemy_piece_B_0007
+    { 41,  406,  193,  55,  44,   -33,   -26 }, // b_blimp_enemy_piece_B_0008
+    { 41,  815,  446,  46,  46,   -27,   -25 }, // b_blimp_enemy_piece_C_0001
+    { 41,  458,  289,  50,  47,   -27,   -21 }, // b_blimp_enemy_piece_C_0002
+    { 41,  853,  516,  41,  43,   -22,   -18 }, // b_blimp_enemy_piece_C_0003
+    { 41,  543,  402,  35,  49,   -22,   -23 }, // b_blimp_enemy_piece_C_0004
+    { 41,  878,  414,  39,  52,   -18,   -21 }, // b_blimp_enemy_piece_C_0005
+    { 41,  939,  478,  31,  45,   -19,   -19 }, // b_blimp_enemy_piece_C_0006
+    { 41,  733,  410,  39,  47,   -21,   -19 }, // b_blimp_enemy_piece_C_0007
+    { 41,  774,  410,  39,  47,   -23,   -21 }, // b_blimp_enemy_piece_C_0008
+    { 41,  969,  202,  46,  56,   -26,   -26 }, // b_blimp_enemy_piece_D_0001
+    { 41,  452,  338,  39,  50,   -22,   -25 }, // b_blimp_enemy_piece_D_0002
+    { 41,  260,  198,  47,  51,   -25,   -26 }, // b_blimp_enemy_piece_D_0003
+    { 41,  740,  295,  54,  42,   -29,   -20 }, // b_blimp_enemy_piece_D_0004
+    { 41,  977,  317,  43,  55,   -23,   -26 }, // b_blimp_enemy_piece_D_0005
+    { 41,  919,  414,  39,  52,   -23,   -25 }, // b_blimp_enemy_piece_D_0006
+    { 41,  463,  237,  54,  50,   -29,   -25 }, // b_blimp_enemy_piece_D_0007
+    { 41,  869,  238,  56,  48,   -30,   -26 }, // b_blimp_enemy_piece_D_0008
+    { 41,  960,  428,  51,  48,   -24,   -25 }, // b_blimp_enemy_piece_E_0001
+    { 41,  577,  212,  55,  35,   -26,   -16 }, // b_blimp_enemy_piece_E_0002
+    { 41,  595,  381,  48,  49,   -21,   -26 }, // b_blimp_enemy_piece_E_0003
+    { 41,  664,  331,  49,  53,   -25,   -30 }, // b_blimp_enemy_piece_E_0004
+    { 41,  349,  292,  50,  44,   -29,   -22 }, // b_blimp_enemy_piece_E_0005
+    { 41,  896,  525,  43,  39,   -23,   -19 }, // b_blimp_enemy_piece_E_0006
+    { 41,  863,  468,  42,  46,   -25,   -22 }, // b_blimp_enemy_piece_E_0007
+    { 41,  796,  305,  36,  54,   -16,   -23 }, // b_blimp_enemy_piece_E_0008
+    { 41,  910,  186,  57,  50,   -33,   -22 }, // b_blimp_enemy_piece_F_0001
+    { 41,  753,  135,  60,  60,   -32,   -31 }, // b_blimp_enemy_piece_F_0002
+    { 41,  698,  169,  53,  58,   -27,   -27 }, // b_blimp_enemy_piece_F_0003
+    { 41,  863,  288,  55,  54,   -34,   -21 }, // b_blimp_enemy_piece_F_0004
+    { 41,  747,  247,  56,  46,   -32,   -17 }, // b_blimp_enemy_piece_F_0005
+    { 41,  813,  202,  54,  56,   -32,   -26 }, // b_blimp_enemy_piece_F_0006
+    { 41,  854,  142,  54,  58,   -29,   -27 }, // b_blimp_enemy_piece_F_0007
+    { 41,  493,  342,  50,  35,   -24,   -11 }, // b_blimp_enemy_piece_F_0008
+    { 41,  753,    2, 129, 131,   -69,   -67 }, // sagg_arrow_fx_0001
+    { 41,  597,    2, 154, 165,   -87,   -93 }, // sagg_arrow_fx_0002
+    { 41,  406,    2, 189, 189,  -108,  -106 }, // sagg_arrow_fx_0003
+    { 41,  211,    2, 193, 194,  -108,  -107 }, // sagg_arrow_fx_0004
+    { 41,    2,    2, 207, 203,  -113,  -112 }, // sagg_arrow_fx_0005
 };
 #endif
 

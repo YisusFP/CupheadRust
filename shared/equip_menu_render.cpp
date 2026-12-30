@@ -103,13 +103,25 @@ int charm_idx_from_id(uint8_t c)
     return -1;
 }
 
+int super_idx_from_id(uint8_t s)
+{
+    for (int i = 0; i < EQUIP_SUPER_COUNT; ++i)
+        if (EQUIP_SUPER_IDS[i] == s)
+            return i;
+    return -1;
+}
+
 const char *front_title(const EquipMenuState &st)
 {
     switch (st.front_index)
     {
         case EQUIP_SLOT_SHOT_A: return st.shot_a <= WEAPON_BOOMERANG ? EQUIP_WEAPON_TEXT[st.shot_a].name : EQUIP_EMPTY_NAME;
         case EQUIP_SLOT_SHOT_B: return st.shot_b <= WEAPON_BOOMERANG ? EQUIP_WEAPON_TEXT[st.shot_b].name : EQUIP_EMPTY_NAME;
-        case EQUIP_SLOT_SUPER: return st.super_art == SUPER_BEAM ? EQUIP_SUPER_TEXT[0].name : EQUIP_EMPTY_NAME;
+        case EQUIP_SLOT_SUPER:
+        {
+            const int si = super_idx_from_id(st.super_art);
+            return si >= 0 ? EQUIP_SUPER_TEXT[si].name : EQUIP_EMPTY_NAME;
+        }
         case EQUIP_SLOT_CHARM:
         {
             const int ci = charm_idx_from_id(st.charm);
@@ -127,11 +139,11 @@ void draw_front(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuState 
         blit(r, a, EQ_FRONT_MM_1P, 218.0f, 247.5f, 111.0f, 133.0f); // Mugman1POverlay (un jugador)
     blit(r, a, EQ_FRONT_NOISE, 0.0f, 0.0f, EQUIP_CARD_W, EQUIP_CARD_H);
 
-    const int ci = charm_idx_from_id(st.charm);
+    const int ci = charm_idx_from_id(st.charm), si = super_idx_from_id(st.super_art);
     const int icons[5] = {
         weapon_icon(st.shot_a, st.anim_t, false),
         weapon_icon(st.shot_b, st.anim_t, false),
-        st.super_art == SUPER_BEAM ? EQUIP_SUPER_ICON[0] + anim_frame(st.anim_t, 3) : EQ_EMPTY,
+        si >= 0 ? EQUIP_SUPER_ICON[si] + anim_frame(st.anim_t, 3) : EQ_EMPTY,
         ci >= 0 ? EQUIP_CHARM_ICON[ci] + anim_frame(st.anim_t, 3) : EQ_EMPTY,
         EQ_LIST + anim_frame(st.anim_t, 4),
     };

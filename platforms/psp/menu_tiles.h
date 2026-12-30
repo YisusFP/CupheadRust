@@ -462,4 +462,4 @@ static const MenuTile ui_tiles[]={
 };
 static constexpr int menu_native=24,menu_pages=39;
 static constexpr int menu_old=31;
-static const char menu_prefix[]="n81e6559e_",menu_old_prefix[]="m8ca045ad_";
+static const char menu_prefix[]="ne8357a92_",menu_old_prefix[]="m8ca045ad_";

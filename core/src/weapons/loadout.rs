@@ -121,8 +121,8 @@ pub struct WeaponsState {
     pub super_y: f32,
     /// Super Arts II y III (player/super_arts.rs).
     pub arts: crate::player::SuperArts,
-    /// Clips *_fire / *_hold del jugador (player/anim.rs). Solo dibujo.
-    pub(crate) gesture: crate::player::ShootGesture,
+    /// Animator del jugador (player/animator.rs). Solo dibujo.
+    pub(crate) animator: crate::player::PlayerAnimator,
 }
 
 const _: () = assert!(core::mem::size_of::<WeaponsState>() <= WEAPON_WORDS * 8);
@@ -187,7 +187,7 @@ impl WeaponsState {
             super_x: 0.0,
             super_y: 0.0,
             arts: crate::player::SuperArts::new(),
-            gesture: crate::player::ShootGesture::NEW,
+            animator: crate::player::PlayerAnimator::NEW,
             plane_changed: [0; 2],
         }
     }

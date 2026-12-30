@@ -47,6 +47,11 @@ inline bool level_is_mausoleum(uint8_t level)
 {
     return level == LEVEL_MAUSOLEUM || level == LEVEL_MAUSOLEUM_2 || level == LEVEL_MAUSOLEUM_3;
 }
+const uint8_t MAUSOLEUM_LAST_WAVE = 2; // MausoleumView::wave: durante ella se prepara la escena del caliz
+inline uint8_t mausoleum_isle(uint8_t level)
+{
+    return level == LEVEL_MAUSOLEUM_3 ? 3 : level == LEVEL_MAUSOLEUM_2 ? 2 : 1;
+}
 // Run and guns: cartel RUN 'N GUN!, sin "Ready? Wallop!", monedas en vez de super y nota P.
 inline bool level_is_run_and_gun(uint8_t level)
 {
@@ -164,6 +169,9 @@ const uint8_t VFX_DEVIL_BOUNCE = 18;
 const uint8_t VFX_DEVIL_BOUNCE_PINK = 19;
 const uint8_t VFX_DEVIL_SPARKLE = 20;
 const uint8_t VFX_DEVIL_SPARKLE_PINK = 21;
+const uint8_t VFX_SLIME_DUST = 22; // variant: 0 y 1 del pequeno, 2 y 3 del grande
+const uint8_t VFX_BLIMP_PIECE = 23; // variant: 0 a 4 piezas del canonero B (a_blimp_enemy_piece_A a E), 5 a 10 del A
+const float SLIME_BOSS_Y = -247.0f; // Raiz de Goopy en tierra (el piso de Cuphead esta 3 px mas abajo)
 
 const uint32_t DEVIL_SFX_INTRO_PUPILS = 1u << 0;
 const uint32_t DEVIL_SFX_RAM_START    = 1u << 1;
@@ -312,6 +320,7 @@ struct Enemy
     uint8_t anim_id;
     float anim_time;
     bool shot_fired;
+    bool flash_again;
     int32_t burst_index;
     uint8_t phase;
     float beam_vx;
@@ -396,8 +405,8 @@ struct VeggiesState
     BgCarrot bg_carrots[MAX_BG_CARROTS];
     bool carrot_homing_right;
     uint8_t onion_drops;
-    uint8_t _vpad0;
-    uint8_t _vpad1;
+    uint8_t held;
+    uint8_t held_shot;
 };
 
 struct DevilImp
@@ -603,7 +612,7 @@ struct SlimeState
     uint8_t qmark_gone;
     bool tomb_turning;
     uint8_t jump_state; // CurrentPropertyState capturado por jump_cr (solo lo usa el core)
-    uint8_t _spad3;
+    uint8_t held;
     float timer;
     float anim_time;
     float vy;
@@ -632,7 +641,8 @@ struct SlimeState
     uint8_t tomb_dust;
     bool body_exploded;
     bool want_smash;
-    uint8_t _spad5[3];
+    uint8_t squish_held;
+    uint8_t _spad5[2];
     float tomb_attack_timer;
     float tomb_attack_delay;
     float tomb_smash_timer;
@@ -892,8 +902,9 @@ struct BlimpView
     float super_boom;    // escala del hijo Boom de Plane_Super_Bomb (boomScale_cr)
     uint32_t psfx;       // sonidos del jugador: bit i = BLIMP_PLAYER_SFX[i] (core/src/plane/sfx.rs)
     uint32_t ploops;     // 1 = player_plane_weapon_fire_loop_cuphead sonando (al apagarse suena el _end)
+    float cam_y;         // la camara sigue al avion en y
 };
-static_assert(sizeof(BlimpView) == 1528, "FFI BlimpView size mismatch");
+static_assert(sizeof(BlimpView) == 1532, "FFI BlimpView size mismatch");
 
 
 // bits de FrogsView.sfx / FrogsView.loops: el orden es el de FROGS_ONESHOTS / FROGS_LOOPS (frogs_sfx_table.h)
@@ -1021,6 +1032,8 @@ const uint8_t CHARM_PARRY_ATTACK = 7;
 // Super Arts (Super.cs, core/src/types/consts.rs)
 const uint8_t SUPER_NONE = 0;
 const uint8_t SUPER_BEAM = 1;
+const uint8_t SUPER_INVINCIBLE = 2;
+const uint8_t SUPER_GHOST = 3;
 
 // Tienda (core/src/shop.rs)
 const uint8_t SHOP_KIND_WEAPON = 0;
@@ -1180,6 +1193,33 @@ struct SuperBeamView
     float y;
 };
 static_assert(sizeof(SuperBeamView) == 16, "FFI SuperBeamView size mismatch");
+
+// Super Arts II y III (core/src/player/super_view.rs).
+const uint8_t SUPER_GHOST_OFF = 0;
+const uint8_t SUPER_GHOST_START = 1;
+const uint8_t SUPER_GHOST_SLOW = 2;
+const uint8_t SUPER_GHOST_FAST = 3;
+const uint8_t SUPER_GHOST_DIE = 4;
+struct SuperArtsView
+{
+    uint8_t equipped; // SUPER_*
+    uint8_t intro;    // SUPER_* mientras el mundo esta en pausa; 0 fuera
+    uint8_t clip;     // SUPER_* cuyo clip de entrada se ve; sigue un poco tras la pausa
+    uint8_t airborne;
+    int8_t facing;
+    int8_t scale_y;
+    uint8_t gold;  // el jugador va dorado
+    uint8_t ghost; // SUPER_GHOST_*
+    int8_t heart;  // 0, o hacia donde sube (1 o -1)
+    uint8_t _pad[3];
+    float clip_t;
+    float x, y;
+    float fx_t; // segundos desde que la II solto al jugador; 0 si no esta activa
+    float ghost_t, ghost_x, ghost_y;
+    float ghost_sin, ghost_cos;
+    float heart_x, heart_y, heart_t;
+};
+static_assert(sizeof(SuperArtsView) == 60, "FFI SuperArtsView size mismatch");
 
 struct MausoleumGhostView
 {
@@ -2057,7 +2097,10 @@ struct PirateView
     uint32_t boat_stage;
     uint32_t boat_t;
     uint32_t cannon_t;
-    uint32_t uvula_on;
+    uint8_t uvula_on;
+    bool squid_lit; // `HitFlash` encendido en este cuadro
+    bool shark_lit;
+    uint8_t _pad;
     float uvula_x;
     float uvula_y;
     float beam_half;
@@ -2651,6 +2694,7 @@ extern "C"
     void game_set_one_hp(GameState *state); // modo 1 HP: una sola vida; despues de game_set_charm
     void game_set_super(GameState *state, uint8_t super_art);
     int32_t game_super_beam_view(const GameState *state, SuperBeamView *out);
+    int32_t game_super_arts_view(const GameState *state, SuperArtsView *out); // 1: hay algo que dibujar
     void game_set_plane_bomb(GameState *state, uint8_t unlocked);
     void game_switch_weapon(GameState *state);
     // Avion: (cambios << 8) | arma elegida (0 peashot, 1 bombas). -1 en los demas niveles.

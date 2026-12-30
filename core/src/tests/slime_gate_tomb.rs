@@ -9,7 +9,7 @@ fn tomb_run(px: f32, frames: usize) -> (GameState, Vec<(bool, bool, f32, u8, f32
     let mut s = slime();
     s.slime.mode = MODE_BIG;
     s.enemy.x = 56.7;
-    s.enemy.y = s.ground_y;
+    s.enemy.y = SLIME_BOSS_Y;
     s.enemy.hp = 300.0;
     let mut sl = s.slime;
     tombstone::start_intro(&mut s, &mut sl);
@@ -17,7 +17,7 @@ fn tomb_run(px: f32, frames: usize) -> (GameState, Vec<(bool, bool, f32, u8, f32
     let mut out = Vec::new();
     for _ in 0..frames {
         step(&mut s, px);
-        let touch = contact_hits_player(&s, s.enemy.x, s.ground_y + 60.0, 25.0, 52.5);
+        let touch = contact_hits_player(&s, s.enemy.x, SLIME_BOSS_Y + 60.0, 25.0, 52.5);
         out.push((vulnerable(&s), touch, s.enemy.x, s.slime.sub, s.slime.tomb_smash_timer));
     }
     (s, out)

@@ -7,7 +7,6 @@
 #include <cmath>
 #include <initializer_list>
 #include "../../shared/shmup_tut_atlas.h"
-#include "../../shared/mausoleum_atlas.h"
 #include "../../shared/dice_gate_atlas.h"
 #include <cstdio>
 #include <cstring>
@@ -137,8 +136,8 @@ static void draw_veggies_world(SDL_Renderer* r, const GameState& state, const As
     SDL_Texture *bg_tex = assets.veggies_bg.tex;
     float cx = state.cam_x;
 
-    // 1. Cielo (veggie_bg_0012, order -1000)
-    draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0012, cx * 0.90f, 0.0f);
+    // 1. Cielo (veggie_bg_0012, order -1000): sin ParallaxLayer, quieto en el mundo
+    draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0012, 0.0f, 0.0f);
 
     // 2. 7 nubes con ScrollingSprite.cs (order -200, velocidades exactas de scene_level_veggies.unity)
     static const float CLOUD_SPEEDS[7] = {20.0f, 30.0f, 22.0f, 40.0f, 23.0f, 25.0f, 33.0f};
@@ -147,8 +146,9 @@ static void draw_veggies_world(SDL_Renderer* r, const GameState& state, const As
     {
         float scroll = std::fmod(state.world_time * CLOUD_SPEEDS[i], CLOUD_WRAP);
         int sid = BG_SPR_VEGGIE_BG_CLOUDS_0001 + i;
-        draw_bg_spr(r, bg_tex, sid, -scroll, 0.0f);
-        draw_bg_spr(r, bg_tex, sid, -scroll + CLOUD_WRAP, 0.0f);
+        // Clouds es un ParallaxLayer MinMax con sus dos esquinas en 0: va pegado a la camara
+        draw_bg_spr(r, bg_tex, sid, g_cam_x - scroll, g_cam_y);
+        draw_bg_spr(r, bg_tex, sid, g_cam_x - scroll + CLOUD_WRAP, g_cam_y);
     }
 
     // 3. Mini-zanahorias de fondo (order -110, detras de las colinas lejanas)
@@ -218,6 +218,7 @@ extern bool psp_full_fonts;
 static bool mugman;
 void hud_trial_character(bool);
 void psp_player_hold_load(bool);
+void psp_player_pose_load(bool,bool);
 void gu_character(bool mug){
     mugman=mug;
     nativeMug=mug_select(mug);
@@ -307,6 +308,7 @@ bool queue_page(Sprite sprite,bool asyncOpen);
 #include "isle1_rg_stage.h"
 #include "isle1_bg_stage.h"
 #include "slime_stage.h"
+#include "light_rays.h"
 #include "veggies_stage.h"
 #include "flower_stage.h"
 #include "frogs_stage.h"
@@ -337,7 +339,23 @@ static unsigned devilRefresh;
 #endif
 // La pelea que esta por empezar, para preparar solo lo que va a salir en ella. La pone main.cpp antes de cargar.
 static const GameState* upcoming=nullptr;
-void gu_upcoming(const GameState* state){upcoming=state;}
+void gu_loadout(int super_art);
+void gu_open_super(int super_art,bool mug);
+void gu_super_turn(const SuperArtsView& v,bool charged);
+void gu_upcoming(const GameState* state){
+    upcoming=state;
+    SuperArtsView v;
+    game_super_arts_view(state,&v);
+    gu_loadout(v.equipped);
+}
+// Las poses del jugador (pose_bank.h) y los Super Arts II y III (super_bank.h). En avion no salen.
+void gu_level_super(const GameState& s){
+    SuperArtsView v;
+    game_super_arts_view(&s,&v);
+    if(s.level_id==LEVEL_BLIMP || s.level_id==LEVEL_SHMUP_TUTORIAL || plane_boss(s.level_id))return;
+    psp_player_pose_load(mugman,false);
+    gu_open_super(v.equipped,mugman);
+}
 void warm_weapon_icons(SDL_Renderer*,const GameState&);
 static void warm_opening(unsigned id){
 #ifdef CUPHEAD_LIVE
@@ -482,10 +500,10 @@ void gu_level(uint8_t id) {
         warm_scene("dice_gate_nat",DICE_SPR_ATLAS_PAGES);
         {extern int campaign_map_world(); if(campaign_map_world()==2) warm_page(load_sprite(&renderer,"assets/dice_gate_w2.gu"));} // la ventana, solo al pasar de la isla 2 a la 3
         break;
-    case LEVEL_MAUSOLEUM:{
-        room_tab_preload(2);
+    case LEVEL_MAUSOLEUM: case LEVEL_MAUSOLEUM_2: case LEVEL_MAUSOLEUM_3:{
+        room_tab_preload(ROOM_MAUSOLEUM);
         Sprite pages[32];
-        for(int k=mausoleum_pages(&renderer,false,pages);k--;)warm_page(pages[k]);
+        for(int k=mausoleum_pages(&renderer,mausoleum_isle(id),false,pages);k--;)warm_page(pages[k]);
         mausoleum_load_audio();
         break;}
     case LEVEL_SHMUP_TUTORIAL:
@@ -545,7 +563,7 @@ void gu_level(uint8_t id) {
     }
     const bool streamed=id==LEVEL_FROGS || id==LEVEL_BLIMP || id==LEVEL_FOREST || id==LEVEL_TREE;
     const bool plane=id==LEVEL_BLIMP || id==LEVEL_SHMUP_TUTORIAL || plane_boss(id);
-    if(!plane) group(art.cuphead,"cuphead",streamed?0:3,CUPHEAD_ATLAS_PAGES);
+    if(!plane) group(art.cuphead,"cuphead",streamed?0:level_is_mausoleum(id) && !mugman?CUPHEAD_ATLAS_PAGES:3,CUPHEAD_ATLAS_PAGES);
     if(run_and_gun(id)) {
         group(art.rg_ui,"rg_ui");
         warm_page(load_sprite(&renderer,"assets/hud_hp_extra.gu"));
@@ -568,7 +586,7 @@ void gu_level(uint8_t id) {
     if(id==LEVEL_FOREST)bake_forest_decor(&renderer,art);
 }
 
-// Reutiliza las mascaras del bosque. El GE modula el alfa sin recrear texturas por cuadro.
+// El rayo de los bosques (6): su mascara con el alfa modulado, sin recrear texturas por cuadro. Los de Goopy, light_rays.h.
 SDL_Texture* slime_ray_texture(SDL_Renderer*,int light,float time) {
     if(light<1 || light>6) return nullptr;
     static constexpr float opacity[]={.759f,.866f,.478f,.516f,.903f,1.0f};
@@ -649,7 +667,7 @@ static void anticipate(const GameState& state) {
     if(live_finish_boss_page())return;
 #endif
     if(state.level_won && state.win_timer>=2.5f && state.level_id!=LEVEL_DICE_GATE &&
-       state.level_id!=LEVEL_MAUSOLEUM && state.level_id!=LEVEL_SHMUP_TUTORIAL){
+       !level_is_mausoleum(state.level_id) && state.level_id!=LEVEL_SHMUP_TUTORIAL){
         extern void anticipate_results(const GameState&);
         anticipate_results(state);
         return;
@@ -659,14 +677,17 @@ static void anticipate(const GameState& state) {
         anticipate_card();
     }
     if(actors.pump(state.level_id==LEVEL_DEVIL && state.devil.boss_state>=9))return;
-    if(state.level_id==LEVEL_MAUSOLEUM){
-        // La escena final se lee durante los destellos de la urna: junto con la pelea no cabe en la cache.
+    if(level_is_mausoleum(state.level_id)){
+        // Las hojas de la pelea se refrescan siempre: la luz de la ventana tarda ocho segundos en volver a la misma. La escena
+        // del caliz se lee durante la ultima ola: al caer el ultimo fantasma ya tienen que estar los destellos.
         MausoleumView v;
-        if(!mausoleum_view(&state,&v) || !v.won)return;
-        const Sprite text=load_sprite(&renderer,psp_full_fonts?"assets/fonts/full_felix_regular.gu":"assets/fonts/bitmap_felix_regular.gu");
+        if(!mausoleum_view(&state,&v))return;
         Sprite pages[32];
-        int n=mausoleum_pages(&renderer,true,pages);
-        pages[n++]=text;
+        live_touch(art.cuphead[0]); // la sombra, que con Mugman solo sale al saltar
+        for(int n=mausoleum_pages(&renderer,v.isle,false,pages);n--;)if(queue_page(pages[n],true))return;
+        if(v.no_chalice || (!v.won && v.wave<MAUSOLEUM_LAST_WAVE))return;
+        int n=mausoleum_pages(&renderer,v.isle,true,pages);
+        pages[n++]=load_sprite(&renderer,psp_full_fonts?"assets/fonts/full_felix_regular.gu":"assets/fonts/bitmap_felix_regular.gu");
         for(int k=0;k<n;++k)if(queue_page(pages[k],true))return;
         return;
     }
@@ -769,7 +790,7 @@ static void anticipate(const GameState& state) {
 }
 
 extern bool psp_sync;
-void gu_draw(const GameState& state) {
+void gu_draw(const GameState& state, bool last) {
     cache_lazy(true);
 #ifdef CUPHEAD_PSP_OPT
     extern void live_tree_position(int);
@@ -788,7 +809,7 @@ void gu_draw(const GameState& state) {
     case LEVEL_BLIMP: draw_blimp_world(r,state,art); break;
     case LEVEL_FOREST: draw_forest_world(r,state,art); break;
     case LEVEL_TREE: draw_tree_world(r,state,art); break;
-    case LEVEL_MAUSOLEUM: draw_mausoleum_world(r,state,art); break;
+    case LEVEL_MAUSOLEUM: case LEVEL_MAUSOLEUM_2: case LEVEL_MAUSOLEUM_3: draw_mausoleum_world(r,state,art); break;
     case LEVEL_DICE_GATE: draw_dice_gate_world(r,state,art); break;
     case LEVEL_SHMUP_TUTORIAL: draw_shmup_tutorial_world(r,state,art); break;
     case LEVEL_DEVIL: draw_devil_world(r,state,art); break;
@@ -820,8 +841,18 @@ void gu_draw(const GameState& state) {
     draw_hud(r,state,art.hud,state.super_meter);
     draw_ui_cards(r,state,art);
     }
+    const FlowerPollenFx* pollen=nullptr;
+    if(state.level_id==LEVEL_FLOWER && !state.level_won && state.hp>0)pollen=flower_pollen_fx(&state);
+    const bool hazy=pollen && pollen->remaining>0.f;
+    // Ya: asi el GE lo pinta mientras la CPU predice y descomprime, y no al final, con todo lo demas esperandolo.
+    if(last && !hazy)gu_film_grain();
 #ifdef CUPHEAD_PSP_OPT
     {PERF_PROF(PROF_TAIL);
+    if(state.hp>0 && !state.level_won){
+        SuperArtsView v;
+        game_super_arts_view(&state,&v);
+        gu_super_turn(v,state.super_meter>=50.f);
+    }
     if(state.level_id==LEVEL_CLOWN)clown_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_BARONESS)baroness_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_GRIM)grim_stage.anticipate(state,spend_prediction());
@@ -848,8 +879,5 @@ void gu_draw(const GameState& state) {
     }
 #endif
     cache_idle(psp_sync);
-    if(state.level_id==LEVEL_FLOWER && !state.level_won && state.hp>0){
-        const auto* fx=flower_pollen_fx(&state);
-        if(fx && fx->remaining>0.f)gu_pollen_effect(fx->remaining);
-    }
+    if(hazy)gu_pollen_effect(pollen->remaining);
 }

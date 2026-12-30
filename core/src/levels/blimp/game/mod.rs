@@ -53,6 +53,7 @@ pub fn init(state: &mut GameState) {
         anim_id: 0,
         anim_time: 0.0,
         shot_fired: false,
+        flash_again: false,
         burst_index: 0,
         phase: 0,
         beam_vx: 0.0,
@@ -83,6 +84,7 @@ pub fn update_intro(state: &mut GameState, dt: f32) {
         INTRO_CARD_START + INTRO_READY_LEN + state.intro_timer
     };
     let g = game(state);
+    step_camera(g, dt);
     if g.lady_started || total - elapsed <= LADY_LEAD {
         sim::lady_prestep(g, dt);
     }
@@ -101,7 +103,10 @@ pub fn preroll_lady(state: &mut GameState, frames: u32) {
 pub fn update(state: &mut GameState, dt: f32) {
     let (pos, center) = plane_aim(game_ref(state));
     let g = game(state);
+    step_camera(g, dt);
     sim::step(g, dt, pos, center);
+    drop_pieces(state, dt);
+    let g = game(state);
     // Sincroniza el estado visible en GameState (HUD, muerte, etc.)
     let hp = g.hp;
     let lady_x = if g.moon_started { g.moon.x } else { g.lady.x };
@@ -132,6 +137,31 @@ pub fn update(state: &mut GameState, dt: f32) {
     }
     if state.level_won {
         knockout(state, dt);
+    }
+}
+
+/// `CupheadLevelCamera.Update` corre antes que el paso del avion: mira donde quedo el cuadro pasado.
+fn step_camera(g: &mut BlimpGame, dt: f32) {
+    g.cam_y += (camera_goal(g.plane.motor.y) - g.cam_y) * (5.0 * dt).min(1.0);
+}
+
+/// FlyingBlimpLevelEnemy.CreatePieces: evento de Enemy_Explode en su segundo cuadro. EnemyA suelta seis piezas
+/// (FlyingBlimp_PieceA_B a F_B) y EnemyB cinco (PieceA_A a E_A); caen fuera de la pantalla.
+fn drop_pieces(state: &mut GameState, dt: f32) {
+    const AT: f32 = 1.0 / 24.0;
+    /// `velocity.x - gear.bounceSpeed` (-255 en todos los modos).
+    const DRIFT: f32 = 255.0;
+    for i in 0..game_ref(state).enemies.len() {
+        let e = game_ref(state).enemies[i];
+        if !e.active || e.state != 4 || e.anim_t < AT || e.anim_t - dt >= AT {
+            continue;
+        }
+        let (first, count) = if e.variant == 0 { (5, 6) } else { (0, 5) };
+        for piece in first..first + count {
+            let vx = crate::levels::common::rand_range(&mut state.vfx_rng, -500.0, 500.0) + DRIFT;
+            let vy = crate::levels::common::rand_range(&mut state.vfx_rng, 500.0, 1200.0);
+            crate::vfx::spawn_vfx(state, VFX_BLIMP_PIECE, piece, e.x, e.y, vx, vy, -6000.0, 0.0, 1);
+        }
     }
 }
 

@@ -98,8 +98,8 @@ void talk(uint8_t id){
 int launch(uint8_t e){
     // Indices in the PSP fight table. House and shop run outside GameState.
     static const int levels[]={-1,0,1,2,4,3,-1,6,7,-1,8,9,10,
-        12,13,11,14,16,21,26,-1,-1,-1,10, // isla 2: Baronesa, Djimmi, Beppi, Grim, Wally, Funfair Fever, Funhouse Frazzle y King Dice
-        15,17,23,18,20,19,24,25,22,-1,-1,-1,-1,-1,-1,-1}; // isla 3 (los tres ultimos son del infierno, solo en PC): Rumor, Brineybeard, Sally, Werner, Dr. Kahl, Cala Maria, Phantom Express, Perilous Piers y Rugged Ridge
+        12,13,11,14,16,21,26,-1,27,-1,10, // isla 2: Baronesa, Djimmi, Beppi, Grim, Wally, Funfair Fever, Funhouse Frazzle, el mausoleo y King Dice
+        15,17,23,18,20,19,24,25,22,-1,28,-1,-1,-1,-1,-1}; // isla 3 (los tres ultimos son del infierno, solo en PC): Rumor, Brineybeard, Sally, Werner, Dr. Kahl, Cala Maria, Phantom Express, Perilous Piers, Rugged Ridge y el mausoleo
     static const int check[]={-1,0,1,4,2,3,-1,5,6}; // ChecklistWorld1Idx, solo la isla 1
     static_assert(sizeof(levels)/sizeof(levels[0])==MAP_ENTRY_COUNT);
     if(!e || e>=sizeof(levels)/sizeof(levels[0])) return FRONT_WAIT;
@@ -168,6 +168,7 @@ void map_load(){
         if(i.pending)preload(art.contract_pages);
         else for(int k=0;k<ready.count;++k)warm_page(ready.list[k]);
         warm_world(i.r,art);
+        if(i.pending>MAUSOLEUM_NOTE){preload(art.contract_pages);warm_page(gear.atlas[0]);} // destello y Super Art: salen en el primer cuadro
         // Verify the rotating sets while the loading screen is still active.
         // Isla 1 nativa 3/8 usa 4 hojas de agua + 5 entidades + 2 obstaculos + 1 map_ui_common_nat (+ 1 titulos) = 13 hojas fijas.
         const int wanted=art.world!=1?worldmap_isle_pages(art.world):(W1_WAT_PAGES+W1_ENT_PAGES+W1_OBS_ATLAS_PAGES);
@@ -192,7 +193,7 @@ void map_load(){
         char msg[80];
         snprintf(msg,sizeof msg,"map: water=%d coins=%d icons=%d",water,coins,icons);
         boot_log(msg);
-        if(i.pending==MAUSOLEUM_NOTE) worldmap_notif_start(note,MAP_NOTIF_SUPER_I);
+        if(i.pending>MAUSOLEUM_NOTE) worldmap_notif_start(note,mausoleum_notif(i.pending-MAUSOLEUM_NOTE));
         else if(i.pending) worldmap_contract_start(note,i.pending-1);
         i.pending=0;
         worldmap_begin_unlock_check(i.obs,i.map,profile_unlocked_gates(p));

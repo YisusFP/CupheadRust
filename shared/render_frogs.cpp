@@ -63,7 +63,7 @@ int pick(const SpriteAnimDef &a, float t, bool loop)
 
 // Dibuja un fotograma con origen en (wx, wy) del mundo; escala, giro y espejo opcionales.
 void draw_f(SDL_Renderer *r, const Sprite *pages, const SpriteFrame &f, float wx, float wy, bool flip,
-            float scale = 1.0f, double angle = 0.0, Uint8 alpha = 255, bool flip_y = false, bool hit_flash = false)
+            float scale = 1.0f, double angle = 0.0, Uint8 alpha = 255, bool flip_y = false, int hit_flash = 0)
 {
     SDL_Texture *tex = pages[f.page].tex;
     if (!tex)
@@ -81,13 +81,13 @@ void draw_f(SDL_Renderer *r, const Sprite *pages, const SpriteFrame &f, float wx
     const int fl = (flip ? SDL_FLIP_HORIZONTAL : 0) | (flip_y ? SDL_FLIP_VERTICAL : 0);
     SDL_RenderCopyExF(r, tex, &src, &dst, angle, &pivot, (SDL_RendererFlip)fl);
     if (hit_flash) // HitFlash.flash_cr: color de dano encima del mismo cuadro y pivote
-        draw_hit_flash(r, tex, src, dst, angle, (SDL_RendererFlip)fl, &pivot);
+        draw_hit_screen(r, tex, src, dst, angle, (SDL_RendererFlip)fl, &pivot, hit_flash); // mat_boss_screen_NN
     if (alpha != 255)
         SDL_SetTextureAlphaMod(tex, 255);
 }
 
 void draw_main(SDL_Renderer *r, const Assets &a, int anim, float t, bool loop, float wx, float wy, bool flip,
-               double angle = 0.0, bool flip_y = false, bool hit_flash = false)
+               double angle = 0.0, bool flip_y = false, int hit_flash = 0)
 {
     const SpriteFrame *ff = fr_frames();
     const Sprite *fp = fr_pages(a);
@@ -108,7 +108,7 @@ void draw_main(SDL_Renderer *r, const Assets &a, int anim, float t, bool loop, f
 }
 
 void draw_morph(SDL_Renderer *r, const Assets &a, int anim, float t, bool loop, float wx, float wy, bool flip,
-                float scale = 1.0f, double angle = 0.0, bool hit_flash = false)
+                float scale = 1.0f, double angle = 0.0, int hit_flash = 0)
 {
     const SpriteFrame *mf = fr_morph_frames();
     const Sprite *mp = fr_morph_pages(a);
@@ -205,18 +205,23 @@ void draw_reels(SDL_Renderer *r, const Assets &a, const FrogsView &v)
     }
 }
 
-void draw_backgrounds(SDL_Renderer *r, const Assets &a, float t)
+// ParallaxLayer Comparative con la camara de `state.cam_x` (+-40): Booths 0.4, Stage y su publico 0.2, Tables -0.2,
+// Plants -0.4. Hall (BG_MID) y Crowd_A van con el mundo.
+const float PAR_BOOTHS = 0.4f, PAR_STAGE = 0.2f, PAR_TABLES = -0.2f, PAR_PLANTS = -0.4f;
+
+void draw_backgrounds(SDL_Renderer *r, const Assets &a, float t, float cam)
 {
-    draw_bg(r, a, BG_BOOTHS, t, 0.0f, 0.0f);
-    draw_bg(r, a, BG_STAGE, t, 0.0f, 0.0f);
-    draw_bg(r, a, BG_CROWD_B, t, -362.0f, 35.0f);
-    draw_bg(r, a, BG_CROWD_GIRLS, t, 30.0f, 92.0f);
+    const float stage = cam * PAR_STAGE;
+    draw_bg(r, a, BG_BOOTHS, t, cam * PAR_BOOTHS, 0.0f);
+    draw_bg(r, a, BG_STAGE, t, stage, 0.0f);
+    draw_bg(r, a, BG_CROWD_B, t, stage - 362.0f, 35.0f);
+    draw_bg(r, a, BG_CROWD_GIRLS, t, stage + 30.0f, 92.0f);
     {
         const float leg = WAITER_WALK + WAITER_WAIT;
         const float wc = std::fmod(t, 2.0f * leg);
         const bool w_back = wc >= leg; // de vuelta: de izquierda a derecha
         const float wk = std::fmin((w_back ? wc - leg : wc) / WAITER_WALK, 1.0f);
-        const float wx = (w_back ? -WAITER_X : WAITER_X) * (1.0f - 2.0f * wk);
+        const float wx = stage + (w_back ? -WAITER_X : WAITER_X) * (1.0f - 2.0f * wk);
         const bool w_flip = w_back != WAITER_MOONWALK;
         const SpriteAnimDef &wd = FROGS_BG_ANIMS[BG_CROWD_WAITER];
         const int wfidx = wd.start + pick(wd, t, true);
@@ -250,7 +255,7 @@ void draw_tall(SDL_Renderer *r, const Assets &a, const FrogsView &v)
         const float k = v.tall_t < 1.0f ? v.tall_t : 1.0f;
         y = TALL_Y + (-314.0f - TALL_Y) * (0.5f - 0.5f * std::cos(k * 3.14159265f));
     }
-    draw_main(r, a, id, tt, true, v.tall_x, y, false, 0.0, false, (v.hit_flash & 2u) != 0);
+    draw_main(r, a, id, tt, true, v.tall_x, y, false, 0.0, false, (v.hit_flash & 2u) ? 30 : 0);
 }
 
 void draw_short(SDL_Renderer *r, const Assets &a, const FrogsView &v)
@@ -261,7 +266,7 @@ void draw_short(SDL_Renderer *r, const Assets &a, const FrogsView &v)
     if (v.frogs_dead) // OnDeath: clip Death en bucle (hijo Death con escala x -1, ya reflejado en el cuadro)
         id = FS_DEATH;
     draw_main(r, a, id, v.short_t, true, v.short_x, v.short_y, v.short_right != 0, 0.0, false,
-              (v.hit_flash & 1u) != 0);
+              (v.hit_flash & 1u) ? 30 : 0);
     // PlayIntroEffect (evento a 0.25 s de Intro): polvo de 0.333 s donde esta la rana
     float dust = -1.0f;
     if (v.short_anim == 16 && v.short_t >= 0.25f)
@@ -327,7 +332,7 @@ void draw_machine(SDL_Renderer *r, const Assets &a, const FrogsView &v, int pass
         // Top solo tiene curva en attack_loop: en la transicion su sprite es nulo (Steam: 2448 muestras con Top, todas
         // en attack_loop con el mismo numero de cuadro que el cuerpo). Va en otherRenderers del HitFlash de la maquina.
         if (v.morph_anim == 7)
-            draw_morph(r, a, FM_ATTACK_TOP, v.morph_t, true, MORPH_X, MORPH_Y, false, s, 0.0, (v.hit_flash & 4u) != 0);
+            draw_morph(r, a, FM_ATTACK_TOP, v.morph_t, true, MORPH_X, MORPH_Y, false, s, 0.0, (v.hit_flash & 4u) ? 30 : 0);
         if (!v.morph_dead && v.morph_anim == 0 && v.morph_t < FROGS_MORPH_ANIMS[FM_DUST].count / FROGS_MORPH_ANIMS[FM_DUST].fps)
             draw_morph(r, a, FM_DUST, v.morph_t, false, dust_x, dust_y, false, 1.0f);
         return;
@@ -346,7 +351,7 @@ void draw_machine(SDL_Renderer *r, const Assets &a, const FrogsView &v, int pass
         loop = true;
     }
     // HitFlash de Frog_Morphed tinta el cuerpo (includeSelf) y Top (otherRenderers, en la pasada 1)
-    draw_morph(r, a, id, t, loop, MORPH_X, MORPH_Y, false, s, 0.0, (v.hit_flash & 4u) != 0);
+    draw_morph(r, a, id, t, loop, MORPH_X, MORPH_Y, false, s, 0.0, (v.hit_flash & 4u) ? 30 : 0);
     // Capa "Mouth" del Animator: el hijo Coin_Slot (orden 200) se dibuja ENCIMA del cuerpo solo mientras
     // dura Shoot (0.25 s); en Idle su sprite es nulo. Antes reemplazaba al cuerpo y la maquina parpadeaba.
     if (v.mouth_t > 0.0f)
@@ -389,7 +394,7 @@ void draw_fireflies(SDL_Renderer *r, const Assets &a, const FrogsView &v)
         if (!o.alive)
             continue;
         const bool right = o.flag != 0;
-        const bool hf = (v.hit_flash >> (3 + i)) & 1u; // HitFlash del prefab Frogs_Tall_Firefly
+        const int hf = ((v.hit_flash >> (3 + i)) & 1u) ? 90 : 0; // HitFlash del prefab Frogs_Tall_Firefly
         if (o.flag2)
             draw_main(r, a, FIREFLY_DEATH, 0.375f - o.extra, false, o.x, o.y, right, 0.0, false, hf);
         else if (o.kind == 2)
@@ -529,7 +534,7 @@ void lerp_frogs_objs(FrogsObj (&cur)[N], const FrogsObj (&prev)[N], float t)
 
 void draw_frogs_world(SDL_Renderer *r, const GameState &state, const Assets &assets)
 {
-    // Camara fija (el salon cabe en una pantalla) + temblor.
+    // La camara sigue a Cuphead +-40 (frogs::camera_target) + temblor.
     g_cam_x = state.cam_x + state.shake_x;
     g_cam_y = state.shake_y;
     g_cam_zoom = 1.0f;
@@ -559,9 +564,11 @@ void draw_frogs_world(SDL_Renderer *r, const GameState &state, const Assets &ass
         }
     }
 
-    draw_backgrounds(r, assets, state.world_time);
-    draw_tall(r, assets, v);          // Frog_Tall, order -100
+    draw_backgrounds(r, assets, state.world_time, state.cam_x);
+    draw_fireflies(r, assets, v);  // Frogs_Tall_Firefly: Default, detras de las ranas y de Cuphead
+    draw_tall(r, assets, v);       // Enemies: Frog_Tall, order -100
     draw_machine(r, assets, v, 0); // Frog_Morphed, order -100 (y Coin_Slot 200)
+    draw_fireballs(r, assets, v);  // Frogs_Short_Fireball, order -10: entre las dos ranas
     draw_short(r, assets, v);         // Frog_Short, order 0
     draw_slot_bullets(r, assets, v);  // Frog_Snake / Frogs_Tiger / Frogs_Bison / Frog_Oni: Enemies, order 500
     draw_machine(r, assets, v, 1); // Top 1000 y polvo de delante 2000
@@ -571,14 +578,12 @@ void draw_frogs_world(SDL_Renderer *r, const GameState &state, const Assets &ass
     draw_player(r, state, assets.cuphead);
     draw_bullets(r, state, assets.cuphead);
 
-    draw_fireballs(r, assets, v);
-    draw_claps(r, assets, v);
-    draw_fireflies(r, assets, v);
+    draw_claps(r, assets, v); // capa Projectiles
     draw_coins(r, assets, v);
     draw_effects(r, assets, v);
     draw_vfx(r, state, assets, false);
 
     // Foreground: mesas (order 90) y plantas (order 100)
-    draw_bg(r, assets, BG_TABLES, state.world_time, 0.0f, 0.0f);
-    draw_bg(r, assets, BG_PLANTS, state.world_time, 0.0f, 0.0f);
+    draw_bg(r, assets, BG_TABLES, state.world_time, state.cam_x * PAR_TABLES, 0.0f);
+    draw_bg(r, assets, BG_PLANTS, state.world_time, state.cam_x * PAR_PLANTS, 0.0f);
 }

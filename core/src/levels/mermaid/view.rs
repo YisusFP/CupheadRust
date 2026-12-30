@@ -104,10 +104,7 @@ pub struct MermaidView {
     pub pieces: [MermaidPiece; MAX_PIECES],
 }
 
-/// `HitFlash.flash_cr`: cada golpe enciende el color 0.042 s y lo apaga; con fuego continuo parpadea.
-fn lit(flash: f32) -> bool {
-    flash > HIT_FLASH_TIME - 0.0416
-}
+use crate::levels::boss::flash_lit as lit;
 
 const _: () = assert!(core::mem::size_of::<MermaidPiece>() == 32);
 const _: () = assert!(core::mem::size_of::<MermaidView>() == 648 + MAX_PIECES * 32);
@@ -133,7 +130,7 @@ impl MermaidView {
             seahorse_t: g.sea.t,
             turtle_x: g.turtle.x,
             turtle_y: g.turtle.y,
-            turtle_t: g.turtle.t,
+            turtle_t: if g.turtle.st == super::critters::ACT { g.turtle.t - g.turtle.idle } else { g.turtle.t },
             coral_scroll: h.scroll,
             queen_pt: q.pt,
             turtle_wait: g.turtle.wait,
@@ -211,6 +208,11 @@ impl MermaidView {
             (p.vx, p.vy, p.t, p.pink) = (s.vx, s.vy, s.t, s.kind == 2);
             if matches!(Kind::from_tag(s.tag), Kind::Yell | Kind::Spread | Kind::Fish | Kind::Dot) {
                 p.variant = s.r as u8;
+            }
+            // el teledirigido cambia de dibujo al dejar de seguir (`timer_cr`: `StopTracking`); `t` cuenta desde ahi
+            let life = g.props().homer_life;
+            if s.tag == Kind::Homer as u8 && s.t > life {
+                (p.variant, p.t) = (1, s.t - life);
             }
             // la bala de cañon guarda la altura en vx: su velocidad real es vertical
             if s.tag == Kind::Cannon as u8 {

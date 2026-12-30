@@ -11,8 +11,8 @@ void plane(const Art &art, const Assets &assets, const GameState &s, const View 
            float time, bool invulnerable, int first, int bomb, int explosion, int magnet)
 {
     auto r=art.r;
-    auto a=blimp_main_atlas(assets.blimp);
-    auto extra=blimp_extra_atlas(assets.blimp_extra);
+    auto a=blimp_main_atlas(assets.blimp,r);
+    auto extra=blimp_extra_atlas(assets.blimp_extra,r);
     float now=art.clock;
     bool firing=false;
     for (int i=0;i<MAX_BULLETS;++i)

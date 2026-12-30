@@ -21,7 +21,7 @@ void audio_preload(char const*const*,int,char const*m,float){printf("adelanta %s
 namespace perf{void map_enter(unsigned){}void map_sample(){}void map_wake(bool){}}
 int main(int c,char**a){if(chdir(getenv("CARPETA")))return 1;int n=atoi(a[1]),cada=atoi(a[2]);const char*out=a[3];
  if(getenv("LIBRE"))libre=atoi(getenv("LIBRE"));
- gu_init();campaign_boot(motor);cache_expand();{unsigned l=libre;printf("libre %u\n",l);}
+ if(getenv("SINGRANO"))gu_toggle_film_grain();gu_init();campaign_boot(motor);cache_expand();{unsigned l=libre;printf("libre %u\n",l);}
  int peor=0;unsigned largo=0;
  // INICIO=casa|casa1..casa4 entra directo a la casa; INICIO=mausoleo juega el mausoleo con un bot que hace parry.
  const char* ini=getenv("INICIO");
@@ -49,19 +49,30 @@ int main(int c,char**a){if(chdir(getenv("CARPETA")))return 1;int n=atoi(a[1]),ca
   auto& p=island.slot();island.save().used=true;p.root_pack_cleared=p.slime_cleared=p.frogs_cleared=p.blimp_cleared=p.flower_cleared=true;p.contracts_mask=31;
   if(ini[5]=='3'){p.isle2.cleared=p.isle2.contracts=31;island.travel(2);}
   island.scene=Playing;island.bound_for=ini[5]-48;island.enter(Voyage,0);}
- if(ini&&!strcmp(ini,"mausoleo")){
-  static GameState s;game_init_mausoleum(&s,12345);game_set_weapon(&s,1,0);if(getenv("MUGMAN"))gu_character(true);else gu_character(false);
-  gu_level(LEVEL_MAUSOLEUM);live_expand_level(LEVEL_MAUSOLEUM);extern int campaign_result(GameState&,unsigned);
-  int et=-1,pg=-1;
-  for(int f=0;f<n;++f){InputState in{};MausoleumView v;mausoleum_view(&s,&v);unsigned edge=0;
-   if(!v.won)for(int k=0;k<v.ghost_count;++k){auto&g=v.ghosts[k];if(hypotf(g.x-2,g.y+22)<230){s.x=g.x;s.y=g.y;s.grounded=false;in.jump_pressed=f%2;in.jump_held=true;break;}}
-   if(v.won&&f%60==0){edge=PSP_CTRL_CROSS;in.jump_pressed=v.chalice_state<4;}
-   s.hp=3;game_update(&s,&in,1.f/60);if(edge)mausoleum_confirm(&s);mausoleum_view(&s,&v);
+ // INICIO=mausoleo, mausoleo2 o mausoleo3: la visita entera desde el mapa de su isla. El bot para a los fantasmas (con PIERDE=1 no, y sale la
+ // tarjeta de derrota) y al acabar se vuelve al mapa, con el aviso del Super. HECHOS=mascara de Super Arts que ya se tienen.
+ if(ini&&!strncmp(ini,"mausoleo",8)){
+  extern int campaign_result(GameState&,unsigned);extern void campaign_overlay(const GameState&);
+  const int isla=ini[8]?ini[8]-48:1;auto& p=island.slot();island.save().used=true;p.map_flags=MAP_FLAG_KETTLE_INTRO|MAP_FLAG_TUT_DONE;
+  if(isla>1){p.root_pack_cleared=p.slime_cleared=p.frogs_cleared=p.blimp_cleared=p.flower_cleared=true;p.contracts_mask=31;}if(isla>2)p.isle2.cleared=p.isle2.contracts=31;
+  if(getenv("HECHOS")){p.unlocked_supers=atoi(getenv("HECHOS"));p.mausoleum1_cleared=p.unlocked_supers&1;}
+  if(isla>1)island.travel(isla);{float x,y;if(map_entry_return_pos(isla==3?MAP_ENTRY_MAUSOLEUM_3:isla==2?MAP_ENTRY_MAUSOLEUM_2:MAP_ENTRY_MAUSOLEUM,&x,&y))isle_place(&island.map,x,y);}island.enter(Playing);
+  static GameState s;(isla==3?game_init_mausoleum_3:isla==2?game_init_mausoleum_2:game_init_mausoleum)(&s,12345);gu_character(getenv("MUGMAN")!=nullptr);campaign_level(s);
+  gu_level(s.level_id);live_expand_level(s.level_id);
+  int et=-1,pg=-1,res=PLAY_ON,fin=0,muere=0;
+  for(int f=0;f<n&&res==PLAY_ON;++f){InputState in{};MausoleumView v;mausoleum_view(&s,&v);unsigned edge=0;
+   if(!v.won&&f%3==0&&!getenv("PIERDE"))for(int k=0;k<v.ghost_count;++k){auto&g=v.ghosts[k];if(hypotf(g.x-v.urn_x,g.y-v.urn_y)<(g.kind==MAUS_GHOST_CIRCLE?230:320)){s.x=g.x+25;s.y=max(-200.f,g.y-20);s.grounded=false;s.parry_ready=true;in.jump_pressed=true;break;}}
+   if(v.won&&v.talking&&f%90==0)edge=PSP_CTRL_CROSS;if(s.hp<=0&&++muere==400)edge=PSP_CTRL_DOWN;if(muere==440)edge=PSP_CTRL_CROSS; // la segunda opcion: al mapa
+   if(s.hp>0)game_update(&s,&in,1.f/60);res=campaign_result(s,edge);mausoleum_view(&s,&v);
    if(v.chalice_state!=et||v.chalice_page!=pg){printf("f%d ola %d estado %d pagina %d\n",f,v.wave,v.chalice_state,v.chalice_page);et=v.chalice_state;pg=v.chalice_page;}
-   keep=f%cada==0;cost={};recs.clear();perf::frame={};unsigned t=clk;clk+=3000;gu_begin();gu_draw(s);gu_present(nullptr,nullptr,true);
+   keep=f%cada==0;cost={};recs.clear();perf::frame={};clk+=3000;gu_begin();gu_draw(s);campaign_overlay(s);gu_present(nullptr,nullptr,true);
    if(perf::frame.misses)printf("f%d fallos %u %s\n",f,perf::frame.misses,perf::frame.texture?perf::frame.texture:"");
-   if(keep){char p[200];snprintf(p,200,"%s_%05d.ppm",out,f);shot(p);}
-   if(s.level_won){printf("fin f%d\n",f);break;}}
+   if(keep){char q[200];snprintf(q,200,"%s_%05d.ppm",out,f);shot(q);}fin=f;}
+  printf("f%d %s\n",fin,res==RETRY?"reintentar":res==EXIT_MAP?"al mapa":res==PLAY_ON?"sigue":"titulo");
+  if(res==EXIT_MAP){campaign_return(false);for(int f=0;f<420;++f){keep=f%60==59;cost={};recs.clear();perf::frame={};clk+=3000;campaign_step({},0);if(perf::frame.misses)printf("mapa f%d falta %s\n",f,perf::frame.texture?perf::frame.texture:"");
+   if(keep){char q[200];snprintf(q,200,"%s_mapa%03d.ppm",out,f);shot(q);}}}
+  MenuState m2{};static ProfileProgress leido;const bool ok=read_profile_file(m2,leido,"isla1.dat")==ProfileRead::Complete;
+  printf("archivo %s: supers %d, muertes %u, %u%%\n",ok?"bien":"MAL",leido.slots[0].unlocked_supers,leido.slots[0].death_count,m2.slots[0].percent);
   printf("errores %u\n",cache_errors);return 0;}
  // INICIO=unhp: Goopy con el modo 1 HP numero MODO (1 a 3) desde la isla ISLA (1 o 2). Muere, sale la tarjeta, se pulsa X y dice que quedo.
  if(ini&&!strcmp(ini,"unhp")){

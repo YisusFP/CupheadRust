@@ -4,6 +4,9 @@
 #include "equip_atlas.h"
 #include "menu_profile.h"
 #include "worldmap_depth.h"
+#ifndef __PSP__
+#include "map_mugman_atlas.h"
+#endif
 #include "render.h"
 #include "render_anim.h"
 #include <algorithm>
@@ -135,6 +138,25 @@ static void free_world(WorldMapAssets &assets)
         free_sprite(s);
 }
 
+// Cuphead o Mugman con su polvo. Sin la hoja de Mugman (y en PSP, que la cambia al dibujar), la de Cuphead repintada.
+static void load_map_player(SDL_Renderer *r, WorldMapAssets &assets, bool mugman)
+{
+    assets.cuphead_is_mugman = mugman;
+    assets.cuphead_frames = MAP_CUP_FRAMES;
+#ifndef __PSP__
+    if (mugman)
+    {
+        assets.cuphead = load_sprite(r, "assets/map_mugman_atlas.png", SDL_BLENDMODE_BLEND);
+        if (assets.cuphead.tex)
+        {
+            assets.cuphead_frames = MAP_MM_FRAMES;
+            return;
+        }
+    }
+#endif
+    assets.cuphead = load_sprite(r, "assets/map_cuphead_atlas.png", SDL_BLENDMODE_BLEND, mugman);
+}
+
 void worldmap_load_assets(SDL_Renderer *r, WorldMapAssets &assets, bool mugman_palette, uint8_t world)
 {
     world = world >= 2 && world <= LAST_WORLD ? world : 1;
@@ -149,8 +171,7 @@ void worldmap_load_assets(SDL_Renderer *r, WorldMapAssets &assets, bool mugman_p
         if (assets.cuphead_is_mugman != mugman_palette)
         {
             free_sprite(assets.cuphead);
-            assets.cuphead = load_sprite(r, "assets/map_cuphead_atlas.png", SDL_BLENDMODE_BLEND, mugman_palette);
-            assets.cuphead_is_mugman = mugman_palette;
+            load_map_player(r, assets, mugman_palette);
         }
         return;
     }
@@ -168,8 +189,7 @@ void worldmap_load_assets(SDL_Renderer *r, WorldMapAssets &assets, bool mugman_p
 #ifdef __PSP__
     w1_nat_set_scale(assets.obs_pages, W1_OBS_ATLAS_PAGES);
 #endif
-    assets.cuphead = load_sprite(r, "assets/map_cuphead_atlas.png", SDL_BLENDMODE_BLEND, mugman_palette);
-    assets.cuphead_is_mugman = mugman_palette;
+    load_map_player(r, assets, mugman_palette);
     assets.entry_font_pages[0] = load_sprite(r, "assets/end_atlas_0.png", SDL_BLENDMODE_BLEND);
     for (int i = 0; i < 4; i++)
     {
@@ -454,7 +474,7 @@ static void draw_bridge_region(SDL_Renderer *r, const MapState &ms, const Sprite
     }
 }
 
-static void draw_map_dust(SDL_Renderer *r, const MapState &ms, SDL_Texture *cup_tex)
+static void draw_map_dust(SDL_Renderer *r, const MapState &ms, SDL_Texture *cup_tex, const SpriteFrame *frames)
 {
     if (!cup_tex)
         return;
@@ -465,7 +485,7 @@ static void draw_map_dust(SDL_Renderer *r, const MapState &ms, SDL_Texture *cup_
         if (!d.active)
             continue;
         int fidx = da.start + pick_anim_frame(da, d.anim_time, false);
-        const SpriteFrame &f = MAP_CUP_FRAMES[fidx];
+        const SpriteFrame &f = frames[fidx];
         float sx = map_to_screen_x(ms, d.x) + (float)f.ox * d.scale;
         float sy = map_to_screen_y(ms, d.y) + (float)f.oy * d.scale;
         SDL_Rect src = {f.x, f.y, f.w, f.h};
@@ -477,7 +497,7 @@ static void draw_map_dust(SDL_Renderer *r, const MapState &ms, SDL_Texture *cup_
     SDL_SetTextureAlphaMod(cup_tex, 255);
 }
 
-static void draw_map_cuphead(SDL_Renderer *r, const MapState &ms, SDL_Texture *cup_tex)
+static void draw_map_cuphead(SDL_Renderer *r, const MapState &ms, SDL_Texture *cup_tex, const SpriteFrame *frames)
 {
     if (!cup_tex)
         return;
@@ -485,7 +505,7 @@ static void draw_map_cuphead(SDL_Renderer *r, const MapState &ms, SDL_Texture *c
     int aid = (ms.walking ? MAP_WALK_UP : MAP_IDLE_UP) + dir;
     const SpriteAnimDef &anim = MAP_CUP_ANIMS[aid];
     int local = pick_anim_frame(anim, ms.anim_time, false);
-    const SpriteFrame &f = MAP_CUP_FRAMES[anim.start + local];
+    const SpriteFrame &f = frames[anim.start + local];
     float sx = map_to_screen_x(ms, ms.x);
     float sy = map_to_screen_y(ms, ms.y);
     float draw_x = ms.flip_x ? (sx - (float)f.ox - (float)f.w) : (sx + (float)f.ox);
@@ -501,8 +521,8 @@ static void draw_map_cuphead(SDL_Renderer *r, const MapState &ms, SDL_Texture *c
 
 void worldmap_draw_player(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets)
 {
-    draw_map_dust(r, ms, assets.cuphead.tex);
-    draw_map_cuphead(r, ms, assets.cuphead.tex);
+    draw_map_dust(r, ms, assets.cuphead.tex, assets.cuphead_frames);
+    draw_map_cuphead(r, ms, assets.cuphead.tex, assets.cuphead_frames);
 }
 
 static void draw_boss_flag(SDL_Renderer *r, const MapState &ms, const Sprite ent_pages[],

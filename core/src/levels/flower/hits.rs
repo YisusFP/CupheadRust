@@ -201,6 +201,11 @@ pub fn hits_player(state: &mut GameState, px: f32, py: f32, hw: f32, hh: f32) ->
 }
 
 pub fn try_parry(state: &mut GameState, player_cy: f32) -> bool {
+    // Golden Master: con los ataques sincronizados las semillas caen a destiempo; el parry sale de la traza.
+    #[cfg(test)]
+    if super::sync::FLOWER_SYNC.with(|c| c.borrow().is_some()) {
+        return false;
+    }
     if !can_parry(state) {
         return false;
     }

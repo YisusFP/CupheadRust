@@ -66,7 +66,7 @@ fn slime_jumps_after_the_hat_tip_intro() {
         }
     }
     assert!(left_ground, "el slime debe saltar tras la intro");
-    assert!(s.enemy.y >= SLIME_GROUND_Y);
+    assert!(s.enemy.y >= SLIME_BOSS_Y);
 }
 
 #[test]
@@ -168,13 +168,13 @@ fn slime_punch_has_no_extended_hitbox() {
     // es hurtbox, no DamageDealer. El punetazo no extiende el dano; solo el cuerpo.
     let mut s = fresh_slime_state(13);
     s.enemy.x = 0.0;
-    s.enemy.y = SLIME_GROUND_Y;
+    s.enemy.y = SLIME_BOSS_Y;
     s.slime.mode = MODE_BIG;
     s.slime.sub = SUB_PUNCH;
     s.slime.punch_damage = true;
     s.slime.facing = -1;
-    assert!(!crate::levels::slime::contact_hits_player(&s, -400.0, SLIME_GROUND_Y + 60.0, 25.0, 52.5));
-    assert!(crate::levels::slime::contact_hits_player(&s, 0.0, SLIME_GROUND_Y + 120.0, 25.0, 52.5));
+    assert!(!crate::levels::slime::contact_hits_player(&s, -400.0, SLIME_BOSS_Y + 60.0, 25.0, 52.5));
+    assert!(crate::levels::slime::contact_hits_player(&s, 0.0, SLIME_BOSS_Y + 120.0, 25.0, 52.5));
 }
 
 #[test]
@@ -199,7 +199,7 @@ fn slime_plays_intro_loop_during_ready_cards() {
     }
     assert_ne!(s.slime.anim, A_SMALL_INTRO);
     assert_ne!(s.slime.sub, SUB_INTRO);
-    assert!(s.enemy.y >= SLIME_GROUND_Y);
+    assert!(s.enemy.y >= SLIME_BOSS_Y);
 }
 
 #[test]
@@ -270,12 +270,12 @@ fn slime_tombstone_first_pass_uses_dust_start_then_landing_puff() {
 fn slime_body_contact_uses_scene_colliders() {
     let mut s = fresh_slime_state(17);
     s.enemy.x = 0.0;
-    s.enemy.y = SLIME_GROUND_Y;
+    s.enemy.y = SLIME_BOSS_Y;
     // slime pequeno: CircleCollider2D offset (0,75) radio 80
     let (cx, cy, r) = crate::levels::slime::hurtbox_circle(&s);
-    assert_eq!((cx, cy, r), (0.0, SLIME_GROUND_Y + 75.0, 80.0));
-    assert!(crate::levels::slime::contact_hits_player(&s, 0.0, SLIME_GROUND_Y + 60.0, 25.0, 52.5));
-    assert!(!crate::levels::slime::contact_hits_player(&s, 0.0, SLIME_GROUND_Y + 400.0, 25.0, 52.5));
+    assert_eq!((cx, cy, r), (0.0, SLIME_BOSS_Y + 75.0, 80.0));
+    assert!(crate::levels::slime::contact_hits_player(&s, 0.0, SLIME_BOSS_Y + 60.0, 25.0, 52.5));
+    assert!(!crate::levels::slime::contact_hits_player(&s, 0.0, SLIME_BOSS_Y + 400.0, 25.0, 52.5));
 }
 
 #[test]

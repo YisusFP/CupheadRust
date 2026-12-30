@@ -1,5 +1,6 @@
 //! Quien recibe las balas, el cambio de estado de vida, el parry y el contacto.
 use super::*;
+use crate::levels::boss::flash_again;
 
 #[cfg(test)]
 std::thread_local! {
@@ -41,11 +42,16 @@ impl PirateState {
         if !open {
             // `HitFlash` escucha al `DamageReceiver`: el capitan destella aunque ya no pierda vida
             if !self.boat.raised() {
-                state.enemy.hit_flash = super::super::boss::HIT_FLASH_TIME;
+                state.enemy.hit_flash = flash_again(state.enemy.hit_flash);
             }
             return;
         }
-        match self.life.hit(state, dmg) {
+        let flash = flash_again(state.enemy.hit_flash);
+        let outcome = self.life.hit(state, dmg);
+        if outcome != DamageOutcome::Ignored {
+            state.enemy.hit_flash = flash;
+        }
+        match outcome {
             DamageOutcome::Knockout => {
                 state.sfx_flags |= SFX_BOSS_EXPLO;
                 self.die();

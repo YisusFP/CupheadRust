@@ -116,6 +116,7 @@ pub(super) fn update_squish(state: &mut GameState, s: &mut SlimeState, dt: f32) 
         set_anim(s, squish_loop(big));
         s.sfx_flags |= SLIME_SFX_JUMP;
         s.timer = 0.0;
+        s.squish_held = 0;
         resolve_delay_tokens(s);
     }
     if s.anim != squish_loop(big) {
@@ -124,8 +125,9 @@ pub(super) fn update_squish(state: &mut GameState, s: &mut SlimeState, dt: f32) 
     // jump_cr: WaitForAnimationToStart(Loop) + WaitForSeconds(delay) + Continue (CR_LAG); la salida
     // Jump_Squish_Loop -> Jump_Squish_End tiene exitTime y espera al final del ciclo del bucle.
     // Steam: 34 cuadros en el suelo (chico, 0.2 s), 37-38 (grande, 0.3 s), 54 (D.5).
-    let ready = s.ground_delay + CR_LAG;
-    let exit = crate::math::ceilf(ready / SQUISH_LOOP - 1.0e-3) * SQUISH_LOOP;
+    // `s.timer` es el reloj del bucle: lo que paso apagado por una super cuenta para la espera, no para el ciclo.
+    let ready = s.ground_delay + CR_LAG - s.squish_held as f32 / 60.0;
+    let exit = crate::math::ceilf(ready.max(0.001) / SQUISH_LOOP - 1.0e-3) * SQUISH_LOOP;
     if s.timer + 1.0e-4 < exit {
         return;
     }
@@ -180,7 +182,7 @@ pub(super) fn update_takeoff(state: &mut GameState, s: &mut SlimeState, dt: f32)
 pub(super) fn update_air(state: &mut GameState, s: &mut SlimeState, dt: f32) {
     let big = s.mode == MODE_BIG;
     s.timer += dt;
-    let ground = state.ground_y;
+    let ground = SLIME_BOSS_Y;
 
     // Turn(): la direccion de movimiento cambia al instante, el sprite gira al
     // terminar el clip Up_Turn / Down_Turn.

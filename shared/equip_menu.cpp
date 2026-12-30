@@ -113,7 +113,10 @@ void equip_menu_open(EquipMenuState &st, uint8_t shot_a, uint8_t shot_b,
     st.unlocked_supers = unlocked_supers;
     st.shot_a = (shot_a <= WEAPON_BOOMERANG && (st.owned_weapons & (1u << shot_a))) ? shot_a : WEAPON_PEASHOT;
     st.shot_b = (shot_b <= WEAPON_BOOMERANG && shot_b != st.shot_a && (st.owned_weapons & (1u << shot_b))) ? shot_b : WEAPON_NONE;
-    st.super_art = (super_art == SUPER_BEAM && (unlocked_supers & 1u)) ? SUPER_BEAM : SUPER_NONE;
+    st.super_art = SUPER_NONE;
+    for (int i = 0; i < EQUIP_SUPER_COUNT; ++i)
+        if (EQUIP_SUPER_IDS[i] == super_art && (unlocked_supers & (1u << i)))
+            st.super_art = super_art;
     st.charm = CHARM_NONE;
     for (int i = 0; i < EQUIP_CHARM_COUNT; ++i)
         if (EQUIP_CHARM_IDS[i] == charm && (owned_charms & (1u << i)))
@@ -248,9 +251,7 @@ EquipAction equip_menu_update(EquipMenuState &st, const MenuInput &in, float dt,
     }
     else if (in.confirm)
     {
-        // Las Super Art II y III se ganan, pero el core solo tiene la I (game_set_super): equiparlas dejaria sin super.
-        const bool unfinished = st.back_slot == EQUIP_SLOT_SUPER && EQUIP_SUPER_IDS[st.back_index] > SUPER_BEAM;
-        if (!item_owned(st, st.back_slot, st.back_index) || unfinished)
+        if (!item_owned(st, st.back_slot, st.back_index))
         {
             play(audio, assets.sfx_locked, vol);
             st.locked_t = 0.25f;

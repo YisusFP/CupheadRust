@@ -2,6 +2,7 @@
 //! flechas de Sagitario, estrellas de la luna y el tornado. Las colisiones viven en hits.rs.
 use super::consts::*;
 use super::state::*;
+use crate::levels::hit_flash::HitFlash;
 use crate::math::{atan2f, cosf, sinf};
 
 /// Devuelve el indice ocupado (None si no quedan huecos).
@@ -87,6 +88,7 @@ pub fn spawn_arrow(game: &mut BlimpGame, x: f32, y: f32, angle_deg: f32, launch:
                 launch_y: dy * launch,
                 speed,
                 hp,
+                flash: HitFlash::NEW,
                 t: 0.0,
                 death_t: death,
                 homing: true,
@@ -169,6 +171,7 @@ pub fn update(game: &mut BlimpGame, dt: f32, pos: (f32, f32), center: (f32, f32)
                 continue;
             }
             ar.t += dt;
+            ar.flash.step(ar.hp, dt);
             let ease = p.homing_delay.max(0.0001);
             if ar.homing {
                 // Slerp(a, b, min(1, FixedDelta * rotationSpeed)) sobre el angulo actual
