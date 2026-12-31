@@ -215,7 +215,15 @@ struct Things
     void skulls() const
     {
         for (int i = 0; i < v.n_pieces; ++i)
-            if (v.pieces[i].kind == K_SKULL) a.at(Skull, v.pieces[i].x, v.pieces[i].y + 14.2f, 1, v.pieces[i].t);
+            if (v.pieces[i].kind == K_SKULL)
+                a.at(v.pieces[i].variant ? SkullDrop : Skull, v.pieces[i].x, v.pieces[i].y + 14.2f, 1, v.pieces[i].t);
+    }
+    // Default: la burbuja que revienta al tocar al avion, detras de su calavera (`Pop_Effect`) y pegada a ella.
+    void skull_pops() const
+    {
+        for (int i = 0; i < v.n_pieces; ++i)
+            if (v.pieces[i].kind == K_SKULL && v.pieces[i].variant)
+                once(SkullPop, v.pieces[i].x, v.pieces[i].y + 14.2f, v.pieces[i].t);
     }
 
     // Projectiles: espirales y el rayo del ojo.

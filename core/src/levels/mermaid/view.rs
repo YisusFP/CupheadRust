@@ -2,7 +2,7 @@
 //!
 //! `MermaidView` es `#[repr(C)]`, `Copy` y sin punteros (igual en PC y PSP). Las piezas van de atras hacia adelante.
 use super::merdusa::EEL_BOX;
-use super::shots::{Kind, shape};
+use super::shots::{Kind, POPPED, shape};
 use super::*;
 use crate::plane::view::PlaneView;
 
@@ -33,7 +33,7 @@ pub struct MermaidPiece {
     /// Destello de golpe.
     pub flash: bool,
     /// Dibujo: pez globo A-D (+[`PUFF_DYING`]), anguila `estado | indice << 4`, voz del grito, mitad del abanico,
-    /// pez que salta o tipo de pilar.
+    /// pez que salta, tipo de pilar o craneo reventado.
     pub variant: u8,
 }
 
@@ -213,6 +213,10 @@ impl MermaidView {
             let life = g.props().homer_life;
             if s.tag == Kind::Homer as u8 && s.t > life {
                 (p.variant, p.t) = (1, s.t - life);
+            }
+            // la burbuja del craneo ya revento: `t` cuenta desde el golpe
+            if s.tag == Kind::Skull as u8 && s.bounces == POPPED {
+                (p.variant, p.t) = (1, s.ttl);
             }
             // la bala de cañon guarda la altura en vx: su velocidad real es vertical
             if s.tag == Kind::Cannon as u8 {

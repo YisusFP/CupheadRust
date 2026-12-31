@@ -1,13 +1,10 @@
 #pragma once
+#include "shop_native_sheets.h"
 // Auto-generado por platforms/psp/pack_isle1_rooms_native.py (salas de Isla 1 a 3/8 puro).
 constexpr int TUTORIAL_NAT_PAGES = 2;
 constexpr int TUTORIAL_NAT_FRAMES = 77;
 constexpr unsigned TUTORIAL_NAT_TAB_BYTES = 1386u;
 constexpr int TUTORIAL_NAT_PARTS = 77;
-constexpr int SHOP_NAT_PAGES = 16;
-constexpr int SHOP_NAT_FRAMES = 231;
-constexpr unsigned SHOP_NAT_TAB_BYTES = 4200u;
-constexpr int SHOP_NAT_PARTS = 234;
 constexpr int DICE_GATE_NAT_PAGES = 7;
 constexpr int DICE_GATE_NAT_FRAMES = 82;
 constexpr unsigned DICE_GATE_NAT_TAB_BYTES = 1532u;

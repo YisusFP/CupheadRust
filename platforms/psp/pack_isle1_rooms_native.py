@@ -1,5 +1,5 @@
 """Empaquetador nativo 3/8 (1 texel = 1 pixel en PSP 480x272) para las salas de Isla 1:
-tutorial, shop, dice_gate y shmup_tut. Las de los mausoleos las hace pack_mausoleum.py.
+tutorial, dice_gate y shmup_tut. Las de los mausoleos las hace pack_mausoleum.py, y las de la tienda, pack_shop.py.
 
     python platforms/psp/pack_isle1_rooms_native.py [carpeta builds/psp/assets]
 
@@ -20,7 +20,7 @@ SOURCE = ROOT / "assets"
 
 from pack_isle1_bg_native import build_split_atlas
 
-ROOMS = ("tutorial", "shop", "dice_gate", "shmup_tut")
+ROOMS = ("tutorial", "dice_gate", "shmup_tut")
 
 
 def up_to_date(out: Path) -> bool:
@@ -50,6 +50,7 @@ def build(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     lines = [
         "#pragma once",
+        '#include "shop_native_sheets.h"',
         "// Auto-generado por platforms/psp/pack_isle1_rooms_native.py (salas de Isla 1 a 3/8 puro).",
     ]
     for name in ROOMS:

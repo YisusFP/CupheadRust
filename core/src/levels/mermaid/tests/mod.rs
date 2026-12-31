@@ -6,6 +6,7 @@ use std::boxed::Box;
 mod calib;
 mod cave;
 mod fight;
+mod golden;
 mod steam;
 
 pub const DT: f32 = 1.0 / 60.0;

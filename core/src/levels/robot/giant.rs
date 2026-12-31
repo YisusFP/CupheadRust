@@ -35,9 +35,16 @@ pub struct Giant {
     hatch_t: u32,
     /// Lo que se adelanta la proxima tanda por las piezas rotas durante esta.
     hatch_cut: f32,
+    /// `primaryAttackDelay` de la proxima tanda, desde que sale el ultimo Shotbot de esta.
+    hatch_wait: f32,
+    /// Cuadro en que se pidio la tanda (aun falta que el paso de la vuelta) y en que se acaba de cerrar la puerta.
+    hatch_ask_at: u32,
+    hatch_shut_at: u32,
     wave_left: u8,
     /// Cuadros desde que se rompio la ultima parte (0: aun quedan).
     pub heart_t: u32,
+    /// Valor de `heart_t` con el que empieza `heart_intro`: tras `heart_cr`, espera a que el paso de la vuelta.
+    heart_at: u32,
     /// Para el dibujo: cuadro en que se rompio el pecho.
     pub chest_dead_at: u32,
     /// Para el dibujo: cuadro en que se rompio la escotilla.
@@ -54,6 +61,7 @@ fn on_beat(now: u32, wait: u32, event: u32) -> u32 {
 
 impl Giant {
     pub fn new(p: &Props, rng: &mut u32) -> Self {
+        let bot = frames_in(rng, p.shotbot_first);
         Giant {
             head_hp: p.hose.hp,
             chest_hp: p.chest_hp,
@@ -61,7 +69,8 @@ impl Giant {
             heart_hp: p.heart_hp,
             head: Head::new(p, rng),
             orb_t: on_beat(INTRO_FRAMES, frames_in(rng, p.orb_first), ORB_EVENT),
-            hatch_t: on_beat(INTRO_FRAMES, frames_in(rng, p.shotbot_first), HATCH_EVENT),
+            hatch_t: on_beat(INTRO_FRAMES, bot, HATCH_EVENT),
+            hatch_ask_at: INTRO_FRAMES + bot,
             wave_left: p.shotbot_count,
             ..Giant::default()
         }
@@ -103,13 +112,17 @@ impl Giant {
         (ROOT_X + self.dx - 30.61, -82.8, 33.02, 38.32)
     }
 
+    /// Cuadros que lleva `heart_intro` (`None`: el corazon aun no asoma, aunque su collider ya este puesto).
+    pub fn heart_age(&self) -> Option<u32> {
+        if self.heart_at == 0 { None } else { self.heart_t.checked_sub(self.heart_at) }
+    }
+
     /// El corazon sale por la escotilla, baja y queda rebotando en su resorte.
     pub fn heart_box(&self) -> (f32, f32, f32, f32) {
-        let n = self.heart_t.saturating_sub(HEART_DELAY);
-        let (x, y) = match n {
-            0..14 => (-30.61, -82.8),
-            14..34 => (-119.0, -121.0),
-            _ => HEART_SPRING[((n - 34) % 60) as usize],
+        let (x, y) = match self.heart_age() {
+            None => (-30.61, -82.8),
+            Some(0..20) => (-119.0, -121.0),
+            Some(n) => HEART_SPRING[((n - 20) % 60) as usize],
         };
         (ROOT_X + self.dx + x, y, 33.02, 38.32)
     }
@@ -145,7 +158,7 @@ impl Giant {
 }
 
 impl RobotState {
-    pub(super) fn step_giant(&mut self, state: &mut GameState, center: (f32, f32)) {
+    pub(super) fn step_giant(&mut self, state: &mut GameState, held: bool, center: (f32, f32)) {
         if self.frame <= INTRO_FRAMES {
             return;
         }
@@ -153,10 +166,17 @@ impl RobotState {
         let goal = if center.0 > ROOT_X + self.giant.dx { ROOT_BACK_X - ROOT_X } else { 0.0 };
         let step = (ROOT_BACK_X - ROOT_X) / 240.0;
         self.giant.dx += (goal - self.giant.dx).clamp(-step, step);
-        self.step_head(state, center);
+        self.step_head(state, held, center);
+        if held {
+            return; // pecho, escotilla y corazon esperan a sus animaciones
+        }
         self.step_chest();
         self.step_hatch(state);
         if self.giant.parts_broken() {
+            if self.giant.heart_t == 0 {
+                // trazas: asoma en 1822 y 2076, 14 y 7 cuadros despues de encenderse el collider; en la vuelta en las dos
+                self.giant.heart_at = on_beat(self.frame, HEART_DELAY - 1, 1);
+            }
             self.giant.heart_t += 1;
         }
     }
@@ -200,14 +220,22 @@ impl RobotState {
             // `spawnShotbotWave_cr`: tambien espera tras el ultimo, y 0.4 s mas
             self.giant.hatch_closed_at = self.frame + on_beat(self.frame, frames(p.shotbot_delay) + 24, 0);
         }
-        self.giant.hatch_t = if self.giant.wave_left > 0 {
-            frames(p.shotbot_delay)
+        if self.giant.wave_left > 0 {
+            self.giant.hatch_t = frames(p.shotbot_delay);
         } else {
-            let shut = self.giant.hatch_closed_at + WALK;
-            let wait = rand_range(&mut state.rng, p.shotbot_wave.0, p.shotbot_wave.1);
             let cut = core::mem::take(&mut self.giant.hatch_cut);
-            shut - self.frame + on_beat(shut, frames(wait - cut), HATCH_EVENT)
-        };
+            self.giant.hatch_wait = rand_range(&mut state.rng, p.shotbot_wave.0, p.shotbot_wave.1) - cut;
+            self.giant.hatch_shut_at = self.giant.hatch_closed_at + WALK;
+            self.plan_wave();
+        }
+    }
+
+    /// La espera entre tandas corre desde que se cierra la puerta.
+    fn plan_wave(&mut self) {
+        let g = &mut self.giant;
+        let wait = frames(g.hatch_wait);
+        g.hatch_ask_at = g.hatch_shut_at + wait;
+        g.hatch_t = g.hatch_shut_at - self.frame + on_beat(g.hatch_shut_at, wait, HATCH_EVENT);
     }
 
     /// El abdomen se acaba de romper: la primera bomba sale 91 cuadros despues.
@@ -222,8 +250,15 @@ impl RobotState {
         if self.giant.head_hp > 0.0 {
             self.giant.head.hurry(p);
         }
-        // la espera de la escotilla se lee al acabar la tanda: solo cuentan las piezas rotas mientras sale
-        if self.giant.hatch_hp > 0.0 && (1..p.shotbot_count).contains(&self.giant.wave_left) {
+        // `primaryAttackDelay` se sortea al pedir la tanda y se lee al cerrarse la puerta: cuentan las piezas rotas entre
+        // los dos momentos
+        if self.giant.hatch_hp <= 0.0 {
+            return;
+        }
+        if self.giant.wave_left == 0 && self.frame < self.giant.hatch_shut_at {
+            self.giant.hatch_wait -= p.shotbot_minus;
+            self.plan_wave();
+        } else if self.frame >= self.giant.hatch_ask_at {
             self.giant.hatch_cut += p.shotbot_minus;
         }
     }

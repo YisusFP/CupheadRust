@@ -135,21 +135,21 @@ fn kahl_dives_bobs_and_opens_fire_on_time() {
         g.heli.y = -21.0;
         g.start_inventor();
     }
-    for _ in 0..60 {
+    for _ in 0..61 {
         safe_frame(&mut s);
     }
     near((game_ref(&s).inv.x, game_ref(&s).inv.y), (320.0, -760.0), 0.1, "fondo");
     for _ in 0..60 {
         safe_frame(&mut s);
     }
-    near((game_ref(&s).inv.x, game_ref(&s).inv.y), (120.0, 30.0), 0.1, "casa");
-    let mut n = 120;
+    near((game_ref(&s).inv.x, game_ref(&s).inv.y), (120.0, 31.67), 0.1, "casa");
+    let mut n = 121;
     while game_ref(&s).inv.waves[0].age == 0 {
         safe_frame(&mut s);
         n += 1;
         assert!(n < 400);
     }
-    assert!((n as i32 - (4053 - 3742)).abs() <= 6, "primera oleada en {n}");
+    assert!((n as i32 - (4053 - 3741)).abs() <= 2, "primera oleada en {n}");
 }
 
 #[test]

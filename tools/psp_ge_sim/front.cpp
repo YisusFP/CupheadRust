@@ -13,7 +13,7 @@
 bool g_running=true;bool nearest=false;
 extern "C"{
 void isle_menu(MenuState*a,const MenuInput*b,float d){menu_update(a,b,d);}void isle_house(HouseState*a,const InputState*b,bool c,float d){house_update(a,b,c,d);}void isle_tutorial(TutorialState*a,const InputState*b,bool c,float d){tutorial_update(a,b,c,d);}
-void isle_shop_tick(void*,float){}void isle_step(MapState*a,const MapInput*b,float d,uint16_t g){map_update_gated(a,b,d,g);}void isle_place(MapState*a,float x,float y){map_place_player(a,x,y);}}
+void isle_shop_tick(void*a,float d){shop_tick(static_cast<ShopState*>(a),d);}void isle_step(MapState*a,const MapInput*b,float d,uint16_t g){map_update_gated(a,b,d,g);}void isle_place(MapState*a,float x,float y){map_place_player(a,x,y);}}
 void campaign_boot(AudioEngine&);int campaign_step(const InputState&,unsigned);
 AudioEngine motor;HouseState* casa_estado();
 LoadingScreen::LoadingScreen(bool){}LoadingScreen::~LoadingScreen(){}
@@ -22,7 +22,7 @@ namespace perf{void map_enter(unsigned){}void map_sample(){}void map_wake(bool){
 int main(int c,char**a){if(chdir(getenv("CARPETA")))return 1;int n=atoi(a[1]),cada=atoi(a[2]);const char*out=a[3];
  if(getenv("LIBRE"))libre=atoi(getenv("LIBRE"));
  if(getenv("SINGRANO"))gu_toggle_film_grain();gu_init();campaign_boot(motor);cache_expand();{unsigned l=libre;printf("libre %u\n",l);}
- int peor=0;unsigned largo=0;
+ int peor=0;unsigned largo=0;double suma=0,maximo=0;unsigned medidos=0; // MIDE=1: pantallas pintadas en cada cuadro guardado
  // INICIO=casa|casa1..casa4 entra directo a la casa; INICIO=mausoleo juega el mausoleo con un bot que hace parry.
  const char* ini=getenv("INICIO");
  if(getenv("IDIOMA"))island.menu.language=atoi(getenv("IDIOMA"));
@@ -44,6 +44,10 @@ int main(int c,char**a){if(chdir(getenv("CARPETA")))return 1;int n=atoi(a[1]),ca
   island.travel(3);
   if(getenv("SITIO")){float x,y;sscanf(getenv("SITIO"),"%f %f",&x,&y);isle_place(&island.map,x,y);}
   island.enter(World,0);}
+ // INICIO=tienda: la de Porkrind, con MONEDAS y con ARMAS y AMULETOS (mascaras) ya comprados. PULSA="cuadro:boton ..." con D, I, X y O.
+ if(ini&&!strcmp(ini,"tienda")){
+  auto& p=island.slot();island.save().used=true;p.map_flags=MAP_FLAG_KETTLE_INTRO|MAP_FLAG_TUT_DONE;p.coins=getenv("MONEDAS")?atoi(getenv("MONEDAS")):40;
+  if(getenv("ARMAS"))p.owned_weapons|=atoi(getenv("ARMAS"));if(getenv("AMULETOS"))p.owned_charms=atoi(getenv("AMULETOS"));island.enter(Shop,0);}
  // INICIO=viaje2 o viaje3: la primera llegada a esa isla, desde la casa del dado.
  if(ini&&!strncmp(ini,"viaje",5)){
   auto& p=island.slot();island.save().used=true;p.root_pack_cleared=p.slime_cleared=p.frogs_cleared=p.blimp_cleared=p.flower_cleared=true;p.contracts_mask=31;
@@ -96,6 +100,12 @@ int main(int c,char**a){if(chdir(getenv("CARPETA")))return 1;int n=atoi(a[1]),ca
   MenuState m2{};static ProfileProgress leido;const bool ok=read_profile_file(m2,leido,"isla1.dat")==ProfileRead::Complete;
   printf("archivo %s: modo %d, punto de control %d, intentos %u\n",ok?"bien":"MAL",leido.challenge[0].mode,leido.challenge[0].checkpoint_world,leido.challenge[0].attempts);
   printf("errores %u\n",cache_errors);return 0;}
+ // TODO=1: partida con todo comprado y las listas de jefes llenas, para mirar el menu de equipo.
+ if(getenv("TODO")){auto& p=island.slot();p.owned_weapons=63;p.owned_charms=63;p.unlocked_supers=7;slot_set_shots(p,1,4);p.equipped_super=2;p.equipped_charm=5;
+  p.played_mask=127;p.contracts_mask=31;p.expert_mask=5;p.root_pack_cleared=p.slime_cleared=p.blimp_cleared=p.flower_cleared=p.frogs_cleared=p.forest_cleared=p.tree_cleared=true;
+  p.best_root_pack_grade=13;p.best_slime_grade=12;p.best_blimp_grade=11;p.best_flower_grade=10;p.best_frogs_grade=9;p.best_forest_grade=14;p.best_tree_grade=8;
+  for(int k=0;k<7;++k)p.best_time_s[k]=83+k*17;
+  auto llena=[](auto& q,int n){for(int k=0;k<n;++k){q.played|=1<<k;q.cleared|=1<<k;q.contracts|=1<<k;q.grade[k]=5+k;q.best_time_s[k]=95+k*21;}q.expert=5;};llena(p.isle2,7);llena(p.isle3,9);}
  if(getenv("NPC")){bool ok=false;for(float x=-60;x<60&&!ok;x+=.25f)for(float y=-40;y<40&&!ok;y+=.25f){isle_place(&island.map,x,y);ok=map_npc_at(&island.map,profile_unlocked_gates(island.slot()))==atoi(getenv("NPC"));}printf("npc %d\n",ok);}
  if(getenv("CONTRATO")){island.pending=atoi(getenv("CONTRATO"));island.enter(World,0);puts("contrato");}
  if(getenv("ENTRADA")){float x,y;if(map_entry_return_pos(atoi(getenv("ENTRADA")),&x,&y)){int e=atoi(getenv("ENTRADA"));bool ok=false;
@@ -107,10 +117,17 @@ int main(int c,char**a){if(chdir(getenv("CARPETA")))return 1;int n=atoi(a[1]),ca
   if(getenv("TRI")&&f==atoi(getenv("TRI")))edge=PSP_CTRL_TRIANGLE;
   if(getenv("CIR")&&f==atoi(getenv("CIR")))edge=PSP_CTRL_CIRCLE;
   if(getenv("ABAJO")&&f==atoi(getenv("ABAJO")))abajo=true;if(getenv("ABAJO2")&&f==atoi(getenv("ABAJO2")))abajo=true;
+  bool lado=false; // DER="f f f": cuadros en los que se pulsa a la derecha.
+  if(const char* q=getenv("DER"))for(char* e;*q;q=e){if(strtol(q,&e,10)==f&&e!=q)lado=true;if(e==q)break;}
+  int mueve=lado;if(const char*q=getenv("PULSA"))for(;q&&*q;q=strchr(q,' ')){while(*q==' ')++q;int g=-1;char b=0;if(sscanf(q,"%d:%c",&g,&b)==2&&g==f){
+   if(b=='X')edge=PSP_CTRL_CROSS;if(b=='O')edge=PSP_CTRL_CIRCLE;if(b=='D')mueve=1;if(b=='I')mueve=-1;}}
   if(edge)printf("== f%d boton %x\n",f,edge);
-  InputState in{};in.jump_pressed=edge;if(abajo)in.move_y=-1;if(getenv("CAMINA")){in.move_x=(f/200)%2?-1:1;in.jump_held=f%60<20;in.jump_pressed|=f%60==0;in.shoot_held=f%120>60;if(f%90==45)in.dash_pressed=true;}keep=f%cada==0;cost={};recs.clear();perf::frame={};unsigned t=clk;clk+=3000;unsigned er=perf::frame.misses;
-  campaign_step(in,edge);unsigned d=clk-t;if(d>18000){++largo;printf("f%d escena %d pantalla %d t%.2f: %u us fallos %u %s\n",f,int(island.scene),island.menu.screen,island.menu.timer,d,perf::frame.misses,perf::frame.texture?perf::frame.texture:"");}
+  InputState in{};in.jump_pressed=edge;if(abajo)in.move_y=-1;if(mueve)in.move_x=mueve;if(getenv("CAMINA")){in.move_x=(f/200)%2?-1:1;in.jump_held=f%60<20;in.jump_pressed|=f%60==0;in.shoot_held=f%120>60;if(f%90==45)in.dash_pressed=true;}keep=f%cada==0;cost={};recs.clear();perf::frame={};unsigned t=clk;clk+=3000;unsigned er=perf::frame.misses;
+  campaign_step(in,edge);unsigned d=clk-t;
+  if(getenv("MIDE")&&f>2&&keep){const double p=cost.px/130560.;suma+=p;++medidos;if(p>maximo)maximo=p;}
+  if(d>18000){++largo;printf("f%d escena %d pantalla %d t%.2f: %u us fallos %u %s\n",f,int(island.scene),island.menu.screen,island.menu.timer,d,perf::frame.misses,perf::frame.texture?perf::frame.texture:"");}
   {static int v=-1;int w=int(island.scene)*100+island.menu.screen;if(w!=v){printf("-- f%d escena %d pantalla %d\n",f,int(island.scene),island.menu.screen);v=w;}}
   if(keep){char p[200];snprintf(p,200,"%s_%05d.ppm",out,f);shot(p);}
  }
+ if(getenv("MIDE"))printf("pantallas %.2f de media, %.2f de maximo\n",medidos?suma/medidos:0,maximo);
  printf("cuadros largos %u, errores %u\n",largo,cache_errors);}

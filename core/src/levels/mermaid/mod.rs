@@ -211,8 +211,8 @@ impl MermaidState {
         self.step_sequencer(dt);
         self.step_queen(state, center, dt);
         self.step_merdusa(state, dt);
-        self.step_head(state, center, dt);
-        self.step_critters(state, center, dt);
+        self.step_head(state, dt);
+        self.step_critters(state, dt);
         self.step_shots(center, dt);
     }
 }

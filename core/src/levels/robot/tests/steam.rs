@@ -129,7 +129,7 @@ fn bombs_blow_up_against_the_heart_and_each_other() {
     let mut s = fight();
     let g = game(&mut s);
     let (x, y, ..) = g.target_box(CHEST).unwrap();
-    g.spawn_bomb(x - 50.0, y, -1.0, 60);
+    g.spawn_bomb(x - 8.0, y, -1.0, 60); // el circulo va 42 px por delante
     g.step_foes((0.0, 0.0), DT);
     assert!(g.bombs[0].blast > 0);
     // 232817: la bomba revienta con 25 de dano guardado, pero la vida del corazon no baja

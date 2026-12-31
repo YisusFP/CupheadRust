@@ -12,6 +12,9 @@ pub const NEVER: u32 = u32::MAX;
 /// `Heart.heartDamageChangePercentage`, igual en las tres dificultades.
 const HEART_BROKEN_PCT: f32 = 35.0;
 
+/// Del centro de la caja de una pared a su `transform`, que es donde va el dibujo.
+const BLOCK_ART: (f32, f32) = (10.5, 8.0);
+
 /// `RobotPiece::kind`.
 #[allow(dead_code)]
 pub const PIECE_NONE: u8 = 0;
@@ -34,7 +37,7 @@ pub struct RobotPiece {
     pub pink: u8,
     /// Gemas: 0 azul, 1 roja. Paredes: 0 baja, 1 sube. Orbes: cuadros cerrandose tras el parry.
     pub variant: u8,
-    /// Orbes: cuadros abriendose. Gemas: sorteo propio de cada una, para que no brillen a la vez.
+    /// Orbes: cuadros abriendose. Gemas, tornillos y tuercas: sorteo propio de cada una, para que no vayan a la vez.
     pub extra: u8,
     pub x: f32,
     pub y: f32,
@@ -56,6 +59,7 @@ pub struct RobotView {
     pub arms: u8,
     pub laser_warn: u8,
     pub laser_on: u8,
+    /// Fase 2: la cabeza esta en pantalla. Fase 3: 2 si se zambulle la pequena, la que aun caia con el robot.
     pub heli_on: u8,
     /// Paso del inventor (`inventor::DIVE`..`REST`).
     pub inventor_step: u8,
@@ -84,6 +88,7 @@ pub struct RobotView {
     /// Cuadros que faltan para el proximo orbe y el proximo evento de la escotilla.
     pub orb_in: u32,
     pub hatch_in: u32,
+    /// Cuadros de `heart_intro`, contando el primero (0: el corazon aun no asoma).
     pub heart_t: u32,
     /// Cuadros dentro del paso actual de los brazos y del Dr. Kahl.
     pub arms_t: u32,
@@ -145,7 +150,7 @@ pub(super) fn build(state: &GameState) -> RobotView {
         arms: g.arms.kind * (g.arms.step > 0) as u8,
         laser_warn: gi.head.laser_warn as u8,
         laser_on: gi.head.laser_on as u8,
-        heli_on: (g.stage == HELI && g.heli.on()) as u8,
+        heli_on: if inventor { 2 * g.heli.small as u8 } else { (g.stage == HELI && g.heli.on()) as u8 },
         inventor_step: g.inv.step,
         gem_color: g.inv.color,
         n_pieces: 0,
@@ -165,9 +170,9 @@ pub(super) fn build(state: &GameState) -> RobotView {
         hatch_close_t: since(gi.hatch_closed_at > 0 && gi.hatch_closed_at <= g.frame, gi.hatch_closed_at.min(g.frame)),
         orb_in,
         hatch_in,
-        heart_t: gi.heart_t,
+        heart_t: gi.heart_age().map_or(0, |n| n + 1),
         arms_t: g.arms.t,
-        inv_t: g.inv.t,
+        inv_t: g.inv.clip_t(),
         root_x: ROOT_X + gi.dx,
         head_x,
         head_y,
@@ -189,7 +194,10 @@ pub(super) fn build(state: &GameState) -> RobotView {
             TWISTY_SHOT => PIECE_TWISTY_SHOT,
             _ => PIECE_NUT,
         };
-        v.push(kind, false, 0, 0, (s.x, s.y), angle_of(s.vx, s.vy), g.frame);
+        let deg = angle_of(s.vx, s.vy);
+        // tornillos y tuercas arrancan en uno de sus cuadros al azar (`bolt_1..5`, `nut_1..4`); las de los brazos, juntas
+        let seed = if s.tag == TWISTY_SHOT { 0 } else { (deg as u32 * 37 % 16) as u8 };
+        v.push(kind, false, 0, seed, (s.x, s.y), deg, g.t);
     }
     for b in g.bombs.iter().filter(|b| b.age != 0) {
         let (kind, age) = if b.blast > 0 { (PIECE_BLAST, b.blast_age()) } else { (PIECE_BOMB, b.age) };
@@ -198,7 +206,7 @@ pub(super) fn build(state: &GameState) -> RobotView {
         v.light(n, b.flash);
     }
     for b in g.bots.iter() {
-        if let Some(pos) = b.pos() {
+        if let Some(pos) = b.root() {
             let n = v.n_pieces as u32;
             v.push(PIECE_SHOTBOT, false, 0, 0, pos, b.heading(), b.age as u32);
             v.light(n, b.flash);
@@ -214,7 +222,8 @@ pub(super) fn build(state: &GameState) -> RobotView {
         }
     }
     for b in g.inv.blocks.iter().filter(|b| b.age != 0) {
-        v.push(PIECE_BLOCK, false, (b.dir < 0) as u8, 0, b.pos(p), 0.0, b.age as u32);
+        let (x, y) = b.pos(p);
+        v.push(PIECE_BLOCK, false, (b.dir < 0) as u8, 0, (x + BLOCK_ART.0, y + BLOCK_ART.1), 0.0, b.age as u32);
     }
     for w in g.inv.waves.iter().filter(|w| w.age != 0) {
         for i in (0..w.count(p)).filter(|i| w.gone & (1 << i) == 0) {

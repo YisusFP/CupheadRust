@@ -5,7 +5,7 @@ ISLE = lang forest_enemy_fx tree_enemy_fx tree_enemy_fx_parts atlas_text render_
 ISLE_OBJS = $(addprefix $(OBJDIR)/isle_,$(addsuffix .o,$(ISLE)))
 DRAW = forest forest_enemies tree_enemies player player_body supers ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg clown baroness djimmi grim bee wally pirate mouse mermaid robot sally train circus circus_actors circus_fx funhouse funhouse_draw funhouse_pieces mountain mountain_actors mountain_fx mountain_fx_actors harbour harbour_actors harbour_fx
 SHARED = $(addprefix $(OBJDIR)/shared_,$(addsuffix .o,$(DRAW)))
-FRONT = $(addprefix $(OBJDIR)/,campaign.o port_credits.o island_map.o island_results.o pause.o controls.o)
+FRONT = $(addprefix $(OBJDIR)/,campaign.o port_credits.o island_map.o equip_native.o island_results.o pause.o controls.o)
 OBJS = $(addprefix $(OBJDIR)/,diagnostic.o loading.o) $(FRONT) $(ISLE_OBJS) $(addprefix $(OBJDIR)/,main.o gu_backend.o gu_assets.o gu_world.o tree_windows.o fight_audio.o weapon_audio.o super_audio.o audio.o sound_bank.o input.o \
        psp_core_bridge.o island_ffi.o) $(SHARED) $(OBJDIR)/libcuphead_core_psp.a
 

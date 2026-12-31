@@ -29,12 +29,23 @@ pub const SHOP_SFX_DROP: u32 = 1 << 7;
 const START_DELAY: f32 = 1.1; // ShopScenePlayer.in_cr()
 const DOOR_TIME: f32 = 1.0;
 const FLOAT_TIME: f32 = 0.3;
-const PURCHASE_TIME: f32 = 0.45;
+// scaleCoin_cr: el contador crece de 1,21 a 1,4 veces eso sumando 0,03 por cuadro y vuelve igual: 17 cuadros y 17.
+const PURCHASE_TIME: f32 = 34.0 / 60.0;
+// cantBuy_cr: baja 10 a 1 por cuadro, espera 0,1 s y sube a 1,5 por cuadro.
+const CANT_BUY_TIME: f32 = 10.0 / 60.0 + 0.1 + 7.0 / 60.0;
 const RESTOCK_FALL_TIME: f32 = 0.50;
 const RESTOCK_BOUNCE_TIME: f32 = 0.10;
 const RESTOCK_SETTLE_TIME: f32 = 0.20;
+// Lo que duran anim_shop_pig_*. Welcome, Nod y Clock vuelven a Idle al acabar; al acabar Bye se carga el mapa.
 const PIG_WELCOME_TIME: f32 = 27.0 / 24.0;
-const BYE_TIME: f32 = 34.0 / 24.0;
+const PIG_IDLE_TIME: f32 = 15.0 / 24.0;
+const PIG_NOD_TIME: f32 = 14.0 / 24.0;
+const PIG_CLOCK_TIME: f32 = 26.0 / 24.0;
+const BYE_TIME: f32 = 35.0 / 24.0;
+// ShopScenePig: vueltas de Idle antes de mirar el reloj. La primera vez son 35; despues, de 20 a 34 al azar.
+const CLOCK_LOOPS_FIRST: u8 = 35;
+const CLOCK_LOOPS_MIN: u32 = 20;
+const CLOCK_LOOPS_SPAN: u32 = 15;
 
 // ShopScenePlayer.weaponItemPrefabs (scene_shop.unity, juego base sin DLC)
 const WEAPON_PREFABS: [(u8, u8); 5] = [
@@ -76,7 +87,7 @@ pub struct ShopState {
     pub shelf_pos_idx: [u8; 5],
     pub restock_slot: u8,
     pub restock_phase: u8,
-    pub _pad: u8,
+    pub pig_loops: u8, // vueltas de Idle que faltan para mirar el reloj
     pub state_t: f32,
     pub pig_t: f32,
     pub door_t: f32,
@@ -84,8 +95,27 @@ pub struct ShopState {
     pub restock_t: f32,
     pub restock_y: f32,
     pub restock_shadow: f32,
-    pub item_float: [f32; 5],
+    pub item_float: [f32; 5], // 0 en la mesa, 1 arriba (40 unidades), ya suavizado
+    pub item_from: [f32; 5],  // float_cr: de donde salio y cuanto lleva
+    pub item_t: [f32; 5],
+    pub item_goal: [u8; 5],
+    pub _pad: [u8; 3],
     pub sfx_flags: u32,
+}
+
+impl ShopState {
+    fn rest_item(&mut self, i: usize) {
+        self.item_float[i] = 0.0;
+        self.item_from[i] = 0.0;
+        self.item_t[i] = 0.0;
+        self.item_goal[i] = 0;
+    }
+
+    /// El articulo elegido: brilla y flota. Nadie lo esta hasta que se abre la puerta, ni al irse.
+    fn selected(&self) -> Option<usize> {
+        let on = self.state == SHOP_STATE_SELECTING || (self.state == SHOP_STATE_INIT && self.state_t >= START_DELAY);
+        (on && self.shelf_count > 0).then_some(self.cursor as usize)
+    }
 }
 
 fn next_reserve_item(s: &ShopState, kind: u8) -> Option<(u8, u8)> {
@@ -163,7 +193,9 @@ fn populate_shelf(st: &mut ShopState) {
     st.restock_t = 0.0;
     st.restock_y = 0.0;
     st.restock_shadow = 1.0;
-    st.item_float = [0.0; 5];
+    for i in 0..5 {
+        st.rest_item(i);
+    }
 }
 
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
@@ -188,7 +220,7 @@ pub extern "C" fn shop_init(st: *mut ShopState, coins: u8, owned_weapons: u8, ow
         shelf_pos_idx: [0; 5],
         restock_slot: 255,
         restock_phase: 0,
-        _pad: 0,
+        pig_loops: CLOCK_LOOPS_FIRST,
         state_t: 0.0,
         pig_t: 0.0,
         door_t: 0.0,
@@ -197,6 +229,10 @@ pub extern "C" fn shop_init(st: *mut ShopState, coins: u8, owned_weapons: u8, ow
         restock_y: 0.0,
         restock_shadow: 1.0,
         item_float: [0.0; 5],
+        item_from: [0.0; 5],
+        item_t: [0.0; 5],
+        item_goal: [0; 5],
+        _pad: [0; 3],
         sfx_flags: SHOP_SFX_WELCOME,
     };
     populate_shelf(&mut s);
@@ -213,9 +249,10 @@ pub extern "C" fn shop_move(st: *mut ShopState, dir: i8) {
     if s.state != SHOP_STATE_SELECTING || s.shelf_count <= 1 || dir == 0 {
         return;
     }
-    let n = s.shelf_count as i32;
-    let d = if dir > 0 { 1 } else { -1 };
-    s.cursor = ((s.cursor as i32 + d + n) % n) as u8;
+    // CurrentItem hace Clamp: en la punta suena, pero no da la vuelta.
+    let last = s.shelf_count as i32 - 1;
+    s.cursor = (s.cursor as i32 + if dir > 0 { 1 } else { -1 }).clamp(0, last) as u8;
+    s.cant_buy_t = 0.0;
     s.sfx_flags |= SHOP_SFX_MOVE;
 }
 
@@ -232,7 +269,7 @@ pub extern "C" fn shop_buy(st: *mut ShopState) -> u8 {
     let idx = (s.cursor as usize).min(s.shelf_count as usize - 1);
     let price = s.shelf_price[idx];
     if s.shelf_purchased[idx] != 0 || s.coins < price {
-        s.cant_buy_t = 0.35;
+        s.cant_buy_t = CANT_BUY_TIME;
         s.sfx_flags |= SHOP_SFX_CANT_BUY;
         return 0;
     }
@@ -246,6 +283,7 @@ pub extern "C" fn shop_buy(st: *mut ShopState) -> u8 {
     }
     s.state = SHOP_STATE_PURCHASING;
     s.state_t = 0.0;
+    s.cant_buy_t = 0.0;
     s.pig_state = PIG_NOD;
     s.pig_t = 0.0;
     s.sfx_flags |= SHOP_SFX_BUY | SHOP_SFX_NOD;
@@ -259,8 +297,8 @@ pub extern "C" fn shop_exit(st: *mut ShopState) {
         return;
     }
     let s = unsafe { &mut *st };
-    if s.state == SHOP_STATE_EXITING || s.state == SHOP_STATE_EXITED {
-        return;
+    if s.state != SHOP_STATE_SELECTING {
+        return; // ShopScenePlayer.Update solo mira el boton mientras se elige
     }
     s.state = SHOP_STATE_EXITING;
     s.state_t = 0.0;
@@ -268,6 +306,7 @@ pub extern "C" fn shop_exit(st: *mut ShopState) {
     s.restock_slot = 255;
     s.restock_y = 0.0;
     s.restock_shadow = 1.0;
+    s.cant_buy_t = 0.0;
     s.pig_state = PIG_BYE;
     s.pig_t = 0.0;
     s.sfx_flags |= SHOP_SFX_BYE;

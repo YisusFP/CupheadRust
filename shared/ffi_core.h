@@ -1311,7 +1311,7 @@ struct ShopState
     uint8_t shelf_pos_idx[5];
     uint8_t restock_slot;
     uint8_t restock_phase;
-    uint8_t _pad;
+    uint8_t pig_loops;
     float state_t;
     float pig_t;
     float door_t;
@@ -1319,10 +1319,14 @@ struct ShopState
     float restock_t;
     float restock_y;
     float restock_shadow;
-    float item_float[5];
+    float item_float[5]; // 0 en la mesa, 1 arriba, ya suavizado
+    float item_from[5];
+    float item_t[5];
+    uint8_t item_goal[5];
+    uint8_t _pad[3];
     uint32_t sfx_flags;
 };
-static_assert(sizeof(ShopState) == 88, "FFI ShopState size mismatch");
+static_assert(sizeof(ShopState) == 136, "FFI ShopState size mismatch");
 
 // Espejo C++ de core/src/levels/custom/{spec_parts.rs,view.rs}
 const int CUSTOM_MAX_PLATS = 6;
@@ -2695,6 +2699,7 @@ extern "C"
     void game_set_weapon(GameState *state, uint8_t primary, uint8_t secondary); // despues del init
     void game_set_charm(GameState *state, uint8_t charm);
     void game_set_one_hp(GameState *state); // modo 1 HP: una sola vida; despues de game_set_charm
+    void game_bench_keep_alive(GameState *state); // solo CupheadLive: evita muerte en replay de benchmark
     void game_set_super(GameState *state, uint8_t super_art);
     int32_t game_super_beam_view(const GameState *state, SuperBeamView *out);
     int32_t game_super_arts_view(const GameState *state, SuperArtsView *out); // 1: hay algo que dibujar

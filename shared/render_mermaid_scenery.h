@@ -13,6 +13,7 @@ using namespace mermaid_bg;
 
 constexpr float SPAWN_X = 1280.f;
 constexpr float LEAD = 1280.f; // al arrancar, un soltador ya llena desde aqui a la izquierda de su sitio (`leadTime`)
+constexpr float SEA_LEAD = 2560.f; // los del mar: de borde a borde, asi la pelea empieza con sus islas puestas
 constexpr float CORAL_PERIOD = 2850.6f; // ancho del `ScrollingCoral` que se repite
 
 inline float noise(uint32_t seed, uint32_t n)
@@ -59,6 +60,9 @@ constexpr Float DEBRIS[] = {{28, 10, 25}, {15, 5, 0}, {15, 5, 0}, {7, 3, 0}};
 constexpr Float MID_SHIP[] = {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {4, .5f, 0}, {4, .5f, 0}, {4, .5f, 0}, {4, .5f, 0}};
 constexpr Float CLOSE_SHIP[] = {{8, .5f, 0}, {8, .5f, 0}}, FORE_SHIP[] = {{10, .5f, 0}, {50, 10, -25}};
 
+// Tres islas y cuatro barcos (la mitad de probables); de los restos, los dos de en medio salen el doble.
+constexpr uint8_t MID_WEIGHTS[] = {2, 2, 2, 1, 1, 1, 1}, DEBRIS_WEIGHTS[] = {1, 2, 2, 1};
+
 // La tira de agua sobre la que flota algo: donde empieza y a que velocidad corre.
 struct Water { int clip; float x, speed; };
 
@@ -80,12 +84,29 @@ struct Stream
     const Float *floats = nullptr;
     Water water = {};
     const Look *looks = nullptr; // sus cuatro prefabs, si no salen todos igual
+    const uint8_t *weights = nullptr; // `weight` de cada prefab, si no salen todos lo mismo
 };
 
 // `MathUtils.ExpRandom(averageSpacing - minSpacing)`
 inline float extra_gap(const Stream &st, int n)
 {
     return -std::log(1.f - .98f * noise(st.seed + 7, n)) * std::max(0.f, st.avg_gap - st.min_gap);
+}
+
+// El prefab que toca segun su peso; nunca dos seguidos iguales.
+inline int pick(const Stream &st, int kinds, int last, float luck)
+{
+    const auto weight = [&](int k) { return k == last && kinds > 1 ? 0 : st.weights ? st.weights[k] : 1; };
+    int total = 0, found = 0;
+    for (int k = 0; k < kinds; ++k) total += weight(k);
+    float left = luck * total;
+    for (int k = 0; k < kinds; ++k)
+    {
+        if (!weight(k)) continue;
+        found = k;
+        if ((left -= weight(k)) < 0) break;
+    }
+    return found;
 }
 
 // Las piezas que un soltador ha sacado entre `born` y `until` segundos, vistas en el segundo `now`.
@@ -95,11 +116,7 @@ inline void stream(const Art &a, const Stream &st, float now, float until, float
     int last = -1;
     for (int i = 0; i < 2000 && born <= std::min(now, until); ++i)
     {
-        // nunca dos seguidas iguales
-        const int options = last < 0 || kinds == 1 ? kinds : kinds - 1;
-        int kind = std::min(options - 1, int(noise(st.seed, i) * options));
-        if (options < kinds && kind >= last) ++kind;
-        last = kind;
+        const int kind = last = pick(st, kinds, last, noise(st.seed, i));
         const Look look = st.looks ? st.looks[kind] : Look{uint8_t(kind), st.scale, st.scale, false};
         const SpriteFrame &f = variant(a, st.clip, look.frame);
         const float w = f.w * std::abs(look.sx);
@@ -147,10 +164,16 @@ struct Scenery
     float cave_born; // reloj del nivel en que dejaron de salir barcos e islas
     static constexpr Water FRONT = {FrontB, -403, 1400};
 
+    // Cuando sale la primera pieza: su hueco va de 0 a `minSpacing`, mas el azar de siempre.
+    static float first(const Stream &st)
+    {
+        return (st.min_gap * noise(st.seed + 13, 0) + extra_gap(st, 5000)) / st.speed;
+    }
+
     void drift(float pct, const Stream &st) const
     {
         const Layer layer(pct);
-        stream(a, st, now, cave_born);
+        stream(a, st, now, cave_born, first(st) - SEA_LEAD / st.speed);
     }
 
     void water(float pct, const Water &w, float y, float offset = 0) const
@@ -176,24 +199,24 @@ struct Scenery
         const Water c = {BackC, -497, 450}, b = {BackB, -581, 600};
         drift(.5f, {FarIslands, -460, 120, 200, 400, 11});
         drift(.47f, {Islands, -460, 200, 700, 1800, 23});
-        drift(.3f, {MidIslands, -210, 300, 1000, 2000, 37, false, SPAWN_X, 1, MID_SHIP, c});
+        drift(.3f, {MidIslands, -210, 300, 1000, 2000, 37, false, SPAWN_X, 1, MID_SHIP, c, nullptr, MID_WEIGHTS});
         water(.42f, {BackD, -590, 350}, -250);
         water(.34f, c, -253, 3);
-        drift(.26f, {Debris, -230, 400, 3000, 6000, 41, false, SPAWN_X, 1, DEBRIS, b});
+        drift(.26f, {Debris, -230, 400, 3000, 6000, 41, false, SPAWN_X, 1, DEBRIS, b, nullptr, DEBRIS_WEIGHTS});
         water(.26f, b, -287);
     }
     // Desde el orden 80: los pedazos de anguila que caen al fondo (75) quedan entre las dos partes.
     void sea_near() const
     {
         const Water near = {BackA, -427, 800};
-        drift(.15f, {Debris, -273, 540, 4000, 8000, 53, false, SPAWN_X, 1, DEBRIS, near});
+        drift(.15f, {Debris, -273, 540, 4000, 8000, 53, false, SPAWN_X, 1, DEBRIS, near, nullptr, DEBRIS_WEIGHTS});
         water(.15f, near, -350);
     }
 
-    // Un soltador de la cueva (`StartLoop`): el primer hueco va de 0 a `minSpacing`, mas el azar de siempre.
+    // Un soltador de la cueva (`StartLoop`).
     void grow(const Stream &st) const
     {
-        stream(a, st, cave, cave, (st.min_gap * noise(st.seed + 13, 0) + extra_gap(st, 5000)) / st.speed);
+        stream(a, st, cave, cave, first(st));
     }
 
     // Las paredes entran por la derecha y tapan el mar (`CaveSpawnerFar` y `CaveSpawnerLessFar`).
@@ -227,7 +250,7 @@ struct Scenery
     {
         drift(-.45f, {ForeRocks, -440, 1200, 500, 4500, 61});
         drift(-.6f, {CloseShips, -463, 1550, 10000, 13000, 71, false, 1123, 1, CLOSE_SHIP, FRONT});
-        drift(-.9f, {ForeShips, -463, 1800, 15000, 19000, 83, false, 1123, 1, FORE_SHIP, FRONT});
+        drift(-.9f, {ForeShips, -463, 1800, 15000, 19000, 84, false, 1123, 1, FORE_SHIP, FRONT});
         if (cave < 0) return;
         grow({CoralDarkFg, -300, 700, 200, 500, 89, false, 3013 - LEAD, 1.1f});
         grow({CoralDarkFg, 375, 700, 200, 500, 97, true, 3013 - LEAD, 1.1f});

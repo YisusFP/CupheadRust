@@ -81,6 +81,7 @@ impl MermaidState {
             body_x: x + BODY_ROOT.0,
             body_y: y + BODY_ROOT.1,
             dot_list: rand_int(&mut state.rng, 0, DOTS.len() as i32) as u8,
+            clock: self.head.clock,
             ..Head::default()
         };
         self.seq.wait = 0.0;
@@ -98,8 +99,13 @@ impl MermaidState {
         ))
     }
 
-    pub(super) fn step_head(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
-        if self.head.act == OFF || self.head.act == DEAD {
+    pub(super) fn step_head(&mut self, state: &mut GameState, dt: f32) {
+        if self.head.act == OFF {
+            // su Animator late desde el cuadro 0: por eso el primer ataque cae 124, 136 o 146 cuadros despues de partirse
+            self.head.clock += dt;
+            return;
+        }
+        if self.head.act == DEAD {
             return;
         }
         let p = self.props();
@@ -110,8 +116,9 @@ impl MermaidState {
             h.body_y -= 100.0 * dt;
         }
         if h.act == INTRO {
+            h.clock += dt;
             if h.body_t > PART_WAIT {
-                (h.act, h.clock) = (IDLE, 0.0);
+                h.act = IDLE;
                 h.dot_wait = rand_range(&mut state.rng, p.dot_wait.0, p.dot_wait.1);
                 self.next_segment();
             }
@@ -126,7 +133,7 @@ impl MermaidState {
             self.next_segment();
         }
         self.spawn_dots(state, dt);
-        self.head_attack(state, player, dt);
+        self.head_attack(state, dt);
     }
 
     /// `move_head_cr`: apunta al punto del coral mas cercano por delante.
@@ -172,7 +179,7 @@ impl MermaidState {
         }
     }
 
-    fn head_attack(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
+    fn head_attack(&mut self, state: &mut GameState, dt: f32) {
         let p = self.props();
         let h = &mut self.head;
         h.clock += dt;
@@ -193,7 +200,9 @@ impl MermaidState {
                 h.fired |= (skull as u8) | ((blast as u8) << 1);
                 if skull {
                     let at = (x + SNAKE_ROOT.0, y + SNAKE_ROOT.1);
-                    let deg = atan2f(player.1 - y, player.0 - x) * (180.0 / core::f32::consts::PI);
+                    // apunta al `transform` del avion, no al centro de su caja
+                    let to = self.rig.plane.motor;
+                    let deg = atan2f(to.y - y, to.x - x) * (180.0 / core::f32::consts::PI);
                     // `BasicSineProjectile.CalculateSin` con direccion (0,0): perpendicular al vector al origen
                     let slope = if at.1.abs() < 1e-3 { 0.0 } else { -at.0 / at.1 };
                     let dir = rotate(1.0, 0.0, deg);

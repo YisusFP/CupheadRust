@@ -203,7 +203,7 @@ struct Actors
             b.at(clip, x, y, 1, held(clip, t), lit);
         }
         else
-            b.at(HeadIdle, x, y, 1, -1, lit);
+            b.at(HeadIdle, x, y, 1, t, lit); // su reloj: el ataque sale justo al acabar la vuelta
     }
 
     // `p` es la caja de la anguila; su sprite cuelga de la esquina.
@@ -216,7 +216,13 @@ struct Actors
         {
         case E_RISE: b.at(EelRise, x, y, 1, p.t, flash); break;
         case E_SETTLE: b.at(EelIntro, x, y, 1, held(EelIntro, length(EelIntro) - p.t), flash); break;
-        case E_IDLE: b.at(EelIdle, x, y, 1, -1, flash); break;
+        case E_IDLE:
+        {
+            // le queda un numero entero de vueltas al llegar a 0
+            const float turn = length(EelIdle);
+            b.at(EelIdle, x, y, 1, std::max(0.f, std::ceil(p.t / turn - .001f) * turn - p.t), flash);
+            break;
+        }
         case E_ATTACK: b.at(EelAttack, x, y, 1, held(EelAttack, length(EelAttack) - p.t), flash); break;
         case E_RECOVER: b.at(EelRecover, x, y, 1, held(EelRecover, length(EelRecover) - p.t), flash); break;
         case E_LEAVE: b.at(EelLeave, x, y, 1, held(EelLeave, length(EelLeave) - p.t), flash); break;

@@ -22,8 +22,12 @@ pub const REST: u8 = 5;
 const HOME: (f32, f32) = (120.0, 30.0);
 const DIVE_AT: (f32, f32) = (320.0, -760.0);
 const LERP: u32 = 60;
+/// La zambullida gasta un cuadro mas: `pct` suma 60 veces 1/60 y se queda en 0.9999993 (232817: 3741 a 3802, y arriba en 3862).
+const DIVE_FRAMES: u32 = LERP + 1;
 /// `Inventor Intro` + `Eye Spin` + `Pause` + `End`, y la espera hasta el primer ataque (traza: 167).
 const ENTRANCE_FRAMES: u32 = 167;
+/// Lo que duran sus cuatro clips.
+const ENTRANCE_CLIPS: u32 = 91;
 /// `* Gem Attack` antes de la primera oleada.
 const CHARGE_FRAMES: u32 = 23;
 /// Del fin del ataque a `Inventor Idle`, y vuelta de ese clip.
@@ -58,6 +62,16 @@ pub struct Wave {
     pub y: f32,
 }
 
+/// Lo que lleva recorrido una gema a los `n` cuadros. `speed_cr` suma mientras `Speed < maxSpeed`: el ultimo empujon se
+/// pasa del tope, y con esa velocidad se queda.
+pub(super) fn travel(g: &Gem, var: f32, n: f32) -> f32 {
+    let min = g.speed.0 * var;
+    let steps = (g.speed.1 * var - min) / g.accel;
+    let full = steps as u32 as f32 + if steps > steps as u32 as f32 { 1.0 } else { 0.0 };
+    let ramp = full.min(n);
+    (n * min + g.accel * (ramp * (ramp + 1.0) * 0.5 + (n - ramp) * full)) / 60.0
+}
+
 impl Wave {
     fn gem(&self, p: &Props) -> Gem {
         if self.color == BLUE { p.blue } else { p.red }
@@ -76,11 +90,7 @@ impl Wave {
         let g = self.gem(p);
         let deg = self.deg + 360.0 * i as f32 / g.points as f32;
         let hash = (self.deg as u32).wrapping_mul(31).wrapping_add(i as u32 * 97 + self.pink as u32 * 13);
-        let var = 0.92 + 0.16 * (hash % 17) as f32 / 16.0;
-        let (min, max, a) = (g.speed.0 * var, g.speed.1 * var, g.accel);
-        let n = self.age as f32;
-        let ramp = (((max - min) / a) as u32 as f32).min(n);
-        let dist = (ramp * min + a * ramp * (ramp + 1.0) * 0.5 + (n - ramp) * max) / 60.0;
+        let dist = travel(&g, 0.92 + 0.16 * (hash % 17) as f32 / 16.0, self.age as f32);
         let rad = deg * (core::f32::consts::PI / 180.0);
         (self.x + cosf(rad) * dist, self.y + sinf(rad) * dist, deg)
     }
@@ -157,6 +167,8 @@ pub struct Inventor {
     calm_at: u32,
     /// Cuadros que durara el paso actual.
     len: u32,
+    /// Cuadros de este paso con el Animator apagado por un golpe del super (`hit_pause`).
+    lost: u32,
     rot: f32,
     wave_t: u32,
     pub(crate) pink: u8,
@@ -212,9 +224,14 @@ impl Inventor {
     pub fn head_box(&self, heli: &Heli) -> Option<(f32, f32, f32, f32)> {
         match self.step {
             DIVE => Some(heli.box_at(self.x, self.y)),
-            RISE => Some((self.x + 233.3, self.y - 21.2, 72.9, 104.25)),
+            RISE => Some(heli.upright_box(self.x, self.y)),
             _ => None,
         }
+    }
+
+    /// Cuadros que lleva su clip en marcha.
+    pub fn clip_t(&self) -> u32 {
+        self.t - self.lost
     }
 
     #[cfg(test)]
@@ -222,10 +239,15 @@ impl Inventor {
         self.len = len;
     }
 
+    /// Fuerza lo que dura el paso y cuando se calma la onda, para seguir una traza.
+    #[cfg(test)]
+    pub fn pace_for_test(&mut self, len: u32, calm_at: u32) {
+        (self.len, self.calm_at) = (len, calm_at);
+    }
+
     fn goto(&mut self, step: u8, len: u32) {
-        self.step = step;
-        self.len = len;
-        self.t = 0;
+        (self.step, self.len) = (step, len);
+        (self.t, self.lost) = (0, 0);
     }
 }
 
@@ -237,33 +259,40 @@ impl RobotState {
         self.inv = Inventor { x: from.0, y: from.1, from, block_dir: 1, ..Inventor::default() };
     }
 
-    pub(super) fn step_inventor(&mut self, state: &mut GameState, dt: f32) {
+    pub(super) fn step_inventor(&mut self, state: &mut GameState, held: bool, dt: f32) {
         let p = self.props();
         let v = &mut self.inv;
         v.t += 1;
+        if held {
+            v.lost += 1;
+            // estas esperas son `WaitForAnimationToEnd`: si el clip se para, se alargan (232817: carga de 33 cuadros)
+            v.len += (v.step == CHARGE || (v.step == ENTRANCE && v.clip_t() < ENTRANCE_CLIPS)) as u32;
+        }
         match v.step {
             DIVE | RISE => {
-                let (from, to) = if v.step == DIVE { (v.from, DIVE_AT) } else { (DIVE_AT, HOME) };
+                let (from, to, len) =
+                    if v.step == DIVE { (v.from, DIVE_AT, DIVE_FRAMES) } else { (DIVE_AT, HOME, LERP) };
                 let k = (v.t as f32 / LERP as f32).min(1.0);
                 (v.x, v.y) = (from.0 + (to.0 - from.0) * k, from.1 + (to.1 - from.1) * k);
-                if v.t >= LERP {
+                if v.t >= len {
                     if v.step == DIVE {
                         v.goto(RISE, LERP);
                     } else {
                         v.color = rand_int(&mut state.rng, 0, 2) as u8;
-                        (v.rate, v.amp) = (2.0, (50.0, 0.0));
+                        (v.rate, v.amp, v.time) = (2.0, (50.0, 0.0), 2.0 * dt);
+                        v.y += sinf(v.time) * v.amp.0; // el primer paso de la onda aun va a velocidad 1
                         v.goto(ENTRANCE, ENTRANCE_FRAMES + frames(p.initial_attack) - 61);
                     }
                 }
                 return;
             }
             ENTRANCE | REST if v.t >= v.len => {
-                v.rot = if v.color == BLUE { 236.0 } else { 89.0 };
+                // `rotation` vuelve a 0 y `rotate_cr` suma un giro antes de la primera oleada
+                v.rot = crate::math::wrap_degrees(if v.color == BLUE { p.blue.spin } else { p.red.spin });
                 v.wave_t = CHARGE_FRAMES + 1;
                 v.goto(CHARGE, CHARGE_FRAMES);
             }
             CHARGE if v.t >= v.len => {
-                v.rate = p.idle_mult;
                 v.rush.start(v.amp);
                 let len = frames_in(&mut state.rng, p.attack_time);
                 v.goto(ATTACK, len);
@@ -283,6 +312,9 @@ impl RobotState {
         v.time += 2.0 * dt;
         v.x = HOME.0 + sinf(crate::math::wrap_degrees(v.time * 2.0 * v.rate * 57.29578) * 0.017453292) * v.amp.1;
         v.y = HOME.1 + sinf(crate::math::wrap_degrees(v.time * v.rate * 57.29578) * 0.017453292) * v.amp.0;
+        if v.step == ATTACK && v.t > 0 {
+            v.rate = p.idle_mult; // `easeValues_cr`, con la primera oleada y ya movido: cuenta desde el cuadro siguiente
+        }
         self.step_gems(state);
         if self.inv.step != ENTRANCE {
             self.step_blocks();
@@ -331,10 +363,11 @@ impl RobotState {
         }
         v.block_dir = -v.block_dir;
         v.block_n += 1;
-        v.block_t = frames(p.block_delay);
+        // cada `WaitForSeconds` va seguido de un `yield return null` (trazas: 242 cuadros entre paredes y 543 entre grupos)
+        v.block_t = frames(p.block_delay) + 1;
         if v.block_n >= p.block_group {
             v.block_n = 0;
-            v.block_t += frames(p.block_group_delay);
+            v.block_t += frames(p.block_group_delay) + 1;
         }
     }
 }

@@ -78,7 +78,7 @@ pub struct RobotState {
     pub(crate) stage: u8,
     /// Ultimo blanco tocado por una bala.
     pub(crate) target: u8,
-    /// Cuadros desde que empezo el combate.
+    /// Cuadros desde que empezo el combate, sin contar las pausas de `held`.
     pub(crate) frame: u32,
     /// Cuadros dentro de la etapa actual.
     pub(crate) t: u32,
@@ -94,6 +94,8 @@ pub struct RobotState {
     pub(crate) shots: Pool<Proj, N_SHOTS>,
     /// Explosiones del robot en el K.O. (las de Kahl las pone `BossLife`).
     bursts: Bursts,
+    /// Cuadros que le quedan apagados a los Animator del jefe tras un golpe del super.
+    held: u8,
     /// Altura de la camara, que sigue al avion (`plane::step_camera`).
     pub(crate) cam_y: f32,
     pub(crate) rig: PlaneRig,
@@ -146,6 +148,7 @@ impl RobotState {
             bots: [Shotbot::default(); N_SHOTBOTS],
             shots: Pool::default(),
             bursts: Bursts::default(),
+            held: 0,
             cam_y: plane::camera_goal(&rig),
             rig,
         }
@@ -162,13 +165,15 @@ impl RobotState {
 
     /// Un cuadro de la pelea. `center` es el centro de la caja del avion.
     fn step(&mut self, state: &mut GameState, center: (f32, f32), dt: f32) {
-        self.frame += 1;
+        // `frame` es el reloj de los Animator: con el super se detiene, y con el todo lo que espera a una vuelta del paso
+        let held = super::hit_pause::step(&mut self.held);
+        self.frame += !held as u32;
         self.t += 1;
         match self.stage {
-            GIANT => self.step_giant(state, center),
+            GIANT => self.step_giant(state, held, center),
             FALLING => self.step_fall(state),
             HELI => self.step_heli(),
-            _ => self.step_inventor(state, dt),
+            _ => self.step_inventor(state, held, dt),
         }
         self.step_arms(state);
         self.step_foes(center, dt);
@@ -178,14 +183,15 @@ impl RobotState {
     pub(crate) fn fall(&mut self, rng: &mut u32) {
         self.enter(FALLING);
         self.giant.head.laser_off();
-        self.arms.leave(rng);
+        self.arms.leave(false, rng);
         self.drop_head();
     }
 
     /// Un cuadro del K.O.: balas, gemas, bombas, orbes y paredes siguen su vuelo hasta el final (232817: K.O. en f5974 y la
     /// ultima gema en f6108; 233027: gemas a la vista 316 cuadros despues). Ya no lastiman (`touch_player`).
-    fn linger(&mut self, center: (f32, f32), dt: f32) {
+    fn linger(&mut self, state: &mut GameState, center: (f32, f32), dt: f32) {
         self.step_foes(center, dt);
+        self.step_arms(state); // en Simple el corazon cae con los brazos fuera: se retiran durante el K.O.
         let p = self.props();
         self.inv.linger(p);
     }
@@ -237,7 +243,7 @@ pub fn update(state: &mut GameState, dt: f32) {
         g.t += 1;
         g.dead_t += 1;
         let (cx, cy, ..) = g.rig.plane.hurtbox();
-        g.linger((cx, cy), dt);
+        g.linger(state, (cx, cy), dt);
         // `LevelBossDeathExploder` de la cabeza y del robot gigante, que sigue en la escena
         let giant = (ROOT_X + g.giant.dx + 30.3, -76.7);
         let (x, y) = if g.stage == INVENTOR { (g.inv.x + 148.7, g.inv.y - 109.9) } else { giant };

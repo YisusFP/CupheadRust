@@ -279,7 +279,7 @@ fn head_follows_the_coral_like_steam() {
     let (mut n, mut worst) = (0, 0.0f32);
     for (frame, x, y) in path {
         while n < frame {
-            g.step_head(&mut s, (-520.0, 0.0), DT);
+            g.step_head(&mut s, DT);
             n += 1;
         }
         worst = worst.max((g.head.x - x).abs()).max((g.head.y - y).abs());

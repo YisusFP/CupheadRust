@@ -202,8 +202,6 @@ static void draw_bottom_prompts(SDL_Renderer*r,const BitmapFontBank& fonts,uint8
     if name.endswith(".cpp"):
         if name in ("worldmap_entry.cpp","worldmap_card.cpp","house_tutorial.cpp"):
             code=code.replace('"Z"', '"X"')
-        if name == "shop_scene.cpp":
-            code=code.replace("ESC / X / Z: EXIT","O / TRIANGLE  EXIT").replace("LEFT/RIGHT: BROWSE   Z: BUY   ESC / X: EXIT","LEFT/RIGHT  BROWSE    X  BUY    O / TRIANGLE  EXIT")
         # Avisos de teclado de PC con el boton de PSP. recetas/textos traduce estas mismas frases.
         for old,new in {"worldmap.cpp":[("Z : CONFIRM","X  CONFIRM"),("Press Q in plane levels","Press L in plane levels")],
                 "render_end.cpp":[('            const SDL_Color sh = {18, 14, 12, 200};\n'

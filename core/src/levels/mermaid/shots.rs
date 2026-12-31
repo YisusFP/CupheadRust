@@ -32,8 +32,15 @@ impl Kind {
 /// `launchSpeed`, `stopTime`, `waitTime` y `attackEaseTime` del grito.
 const YELL_LAUNCH: f32 = 2500.0;
 const YELL_STOP: f32 = 0.4125;
-const YELL_AIM: f32 = YELL_STOP + 0.1;
+/// 25 cuadros frenando y 6 parado: Unity cuenta cada tramo desde cero, en pasos enteros.
+const YELL_AIM: f32 = 31.0 / 60.0 - 1e-4;
 const YELL_EASE: f32 = 0.25;
+
+/// Un craneo que ya toco al avion (`isDead`, en `Proj::bounces`): sigue la onda mientras revienta la burbuja y despues cae,
+/// 205 px/s y 25 mas por cuadro (`224505` f4643..4690). `Proj::ttl` cuenta desde el golpe.
+pub const POPPED: u8 = 1;
+pub(super) const POP: f32 = 13.0 / 60.0;
+const POP_FALL: f32 = 1500.0;
 
 /// Forma de un proyectil en el mundo.
 pub fn shape(s: &Proj) -> Probe {
@@ -83,8 +90,9 @@ impl MermaidState {
         let mut n = 0;
         for s in self.shots.active_mut().iter_mut().filter(|s| s.kind != 0) {
             let kind = Kind::from_tag(s.tag);
-            // Unity no mueve el proyectil en el cuadro en que nace (salvo el grito: en `223940` f521 ya avanzo)
-            if s.ttl > 9.5 && kind != Kind::Yell {
+            // Unity no mueve el proyectil en el cuadro en que nace, salvo los que van en `FixedUpdate`: el grito (`223940` f521)
+            // y el teledirigido (`224144` f479) ya avanzaron
+            if s.ttl > 9.5 && !matches!(kind, Kind::Yell | Kind::Homer) {
                 s.ttl = 9.0;
                 continue;
             }
@@ -152,6 +160,13 @@ impl MermaidState {
                     let side = sinf(WAVE_SPEED * s.t) * WAVE_AMOUNT;
                     s.x += side / len + s.vx * BUBBLE_SPEED * dt;
                     s.y += side * s.r / len + s.vy * BUBBLE_SPEED * dt;
+                    if s.bounces == POPPED {
+                        s.ttl += dt;
+                        let fall = s.ttl - POP - dt;
+                        if fall > -1e-4 {
+                            s.y -= (BUBBLE_SPEED + POP_FALL * fall) * dt;
+                        }
+                    }
                 }
                 _ => {
                     s.x += s.vx * dt;

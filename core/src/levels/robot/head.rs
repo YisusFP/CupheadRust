@@ -126,7 +126,7 @@ impl Head {
 }
 
 impl RobotState {
-    pub(super) fn step_head(&mut self, state: &mut GameState, center: (f32, f32)) {
+    pub(super) fn step_head(&mut self, state: &mut GameState, held: bool, center: (f32, f32)) {
         let p = self.props();
         let now = self.frame;
         let (hx, hy, ..) = self.giant.head_box(now);
@@ -135,8 +135,8 @@ impl RobotState {
             h.step_laser(p, &mut state.rng, (hx, hy), center);
             return;
         }
-        if now < h.off_at {
-            h.t += 1; // el laser que ya salio sigue
+        h.t += 1; // el laser que ya salio sigue, y su zumbido hasta despues de caer la antena
+        if held || now < h.off_at {
             return;
         }
         if now == h.off_at {

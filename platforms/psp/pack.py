@@ -177,8 +177,8 @@ def main():
     for prefix in ("rg_ui_", "winscreen_", "death_card_", "map_", "end_atlas", "contract_", "equip_", "shop_", "tutorial_",
                    "house_", "mausoleum_", "dice_gate_", "shmup_"):
         pages.extend(p for p in SOURCE.glob(prefix + "*.png") if not p.name.startswith((
-            "map_w1_base_", "map_w1_top_",
-            "tutorial_atlas_", "shop_atlas_", "mausoleum_atlas_", "mausoleum_rays", "dice_gate_atlas_", "shmup_tut_atlas_",
+            "map_w1_base_", "map_w1_top_", "equip_atlas_",
+            "tutorial_atlas_", "shop_atlas_", "shop_extra_", "mausoleum_atlas_", "mausoleum_rays", "dice_gate_atlas_", "shmup_tut_atlas_",
         )))
     missing = [p.name for p in pages if not p.is_file()]
     if missing:
@@ -193,10 +193,14 @@ def main():
     build_world1_native(OUT)
     from pack_map_ui_native import build as build_map_ui_native
     build_map_ui_native(OUT)
+    from pack_equip_native import build as build_equip_native
+    build_equip_native(OUT)
     from pack_menu_native import build as build_menu_native
     build_menu_native(OUT)  # Despues de las letras: el banco del titulo lleva dos.
     from pack_isle1_rooms_native import build as build_isle1_rooms_native
     build_isle1_rooms_native(OUT)
+    from pack_shop import build as build_shop
+    build_shop(OUT)
     from pack_mausoleum import build as build_mausoleum
     build_mausoleum(OUT)
     if sys.path[0] != str(HERE):

@@ -62,7 +62,7 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 - [menu_profile.h](shared/menu_profile.h) declara el progreso por ranura.
 - [menu_profile.cpp](shared/menu_profile.cpp) guarda las ranuras, las preferencias, notas, monedas, inventario (armas, amuletos, Super Art I), progreso completo de Isla 1 y equipamiento (perfil v7 con migracion desde v1..v6).
 - [challenge_mode.h](shared/challenge_mode.h) y [challenge_mode.cpp](shared/challenge_mode.cpp) reglas del modo 1 HP / No-Hit (por jefe, por isla o por partida), sin dibujo ni guardado. Se guarda en la v13 de `menu_profile.cpp`; por ahora solo lo usa PSP. Prueba: `tools/challenge_test/run.sh`.
-- [shop.rs](core/src/shop/mod.rs), [shop_scene.h](shared/shop_scene.h), [shop_scene.cpp](shared/shop_scene.cpp) tienda de Porkrind (`ShopState`, catalogo base sin DLC, compra de armas y amuletos).
+- [shop.rs](core/src/shop/mod.rs), [shop_scene.h](shared/shop_scene.h), [shop_scene.cpp](shared/shop_scene.cpp) tienda de Porkrind (`ShopState`, catalogo base sin DLC, compra de armas y amuletos); los dibujos, en el orden y los sitios de `scene_shop.unity`.
 - [levels/mausoleum/](core/src/levels/mausoleum/mod.rs) y [render_mausoleum.cpp](shared/render_mausoleum.cpp) Mausoleum I, II y III (3 oleadas de fantasmas, urna central, Legendary Chalice).
 - [mausoleum/props.rs](core/src/levels/mausoleum/props.rs) numeros y listas de oleadas de cada isla: la 1 juega el modo Easy de `LevelProperties.Mausoleum`, la 2 el Normal y la 3 el Hard.
 - [tests/golden_mausoleum.rs](core/src/tests/golden_mausoleum.rs) los mausoleos contra Steam cuadro a cuadro y [golden_mausoleum_waves.rs](core/src/tests/golden_mausoleum_waves.rs) sus olas corriendo solas.
@@ -102,6 +102,7 @@ En el menú, Z, Enter o Espacio confirma, las flechas o WASD cambian la selecci�
 - [greybox.h](shared/greybox.h) declara la configuración compartida de los modos greybox.
 - [greybox.cpp](platforms/pc/greybox.cpp) actualiza los modos greybox a 60 Hz.
 - [main.cpp](platforms/pc/main.cpp) coordina las transiciones y libera los recursos de cada escena.
+- [diorama_fx.h](platforms/pc/diorama_fx.h) y [diorama_fx.cpp](platforms/pc/diorama_fx.cpp) efecto visual opcional solo para PC (`F6` activar/desactivar, `F7` presets): profundidad de campo tilt-shift, bloom real por luminancia, contraste filmico con sombras tenidas y brasas con bokeh (apagado por defecto).
 
 ## Ruse of an Ooze (Goopy Le Grande)
 
@@ -385,10 +386,13 @@ Rust (`core/`): `cargo fmt` con `rustfmt.toml` (las tablas generadas llevan `#[r
 - [levels/mermaid/tests/calib.rs](core/src/levels/mermaid/tests/calib.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): calibracion contra trazas de Steam.
 - [levels/mermaid/tests/fight.rs](core/src/levels/mermaid/tests/fight.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): peleas completas en las 3 dificultades.
 - [levels/mermaid/tests/cave.rs](core/src/levels/mermaid/tests/cave.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): camara, limites y coral de la cueva contra Steam.
+- [levels/mermaid/tests/golden.rs](core/src/levels/mermaid/tests/golden.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): cada proyectil de Steam repetido con el avion en su sitio, y los ritmos de peces, anguilas y cabeza.
 - [levels/mermaid/tests/steam.rs](core/src/levels/mermaid/tests/steam.rs) Cala Maria (`LEVEL_MERMAID = 22`, Isla 3): repite las cuatro partidas de Steam y compara avion, chorro y camara.
 - [levels/robot/head.rs](core/src/levels/robot/head.rs) Dr. Kahl (`LEVEL_ROBOT = 20`, Isla 3): cabeza del robot gigante: láser, cañón y la caja del cuerpo de la cabeza.
 - [levels/robot/tests/steam.rs](core/src/levels/robot/tests/steam.rs) Dr. Kahl (`LEVEL_ROBOT = 20`, Isla 3): fase 1 contra números de las trazas de Steam (imán, bombas, láser, cañón, brazos, corazón).
 - [levels/robot/tests/steam_late.rs](core/src/levels/robot/tests/steam_late.rs) Dr. Kahl (`LEVEL_ROBOT = 20`, Isla 3): sigue a `steam.rs`: caída, Dr. Kahl, orbe y lo que frena las balas.
+- [levels/robot/tests/golden.rs](core/src/levels/robot/tests/golden.rs) Dr. Kahl (`LEVEL_ROBOT = 20`, Isla 3): cuadro a cuadro contra Steam: bombas, cabeza voladora, recorrido de Kahl, gemas, paredes y el latido del corazón.
+- [levels/robot/tests/trace.rs](core/src/levels/robot/tests/trace.rs) Dr. Kahl (`LEVEL_ROBOT = 20`, Isla 3): lector de las trazas para `golden.rs`: disparos por objeto y pausas.
 - [levels/robot/tests/replay.rs](core/src/levels/robot/tests/replay.rs) Dr. Kahl (`LEVEL_ROBOT = 20`, Isla 3): repite la fase 1 de las tres partidas de Steam (vida y golpes) y la cámara de las tres enteras.
 - Grim Matchstick (`LEVEL_GRIM = 16`, Isla 2), hecho con LevelKit: [levels/grim/mod.rs](core/src/levels/grim/mod.rs) estado, fases y enganches; [props.rs](core/src/levels/grim/props.rs) valores de Unity por dificultad; [clouds.rs](core/src/levels/grim/clouds.rs) nubes, subirse, bajarse y foso; [dragon.rs](core/src/levels/grim/dragon.rs) meteoros, anillos y cola; [marchers.rs](core/src/levels/grim/marchers.rs) aliento y desfile de fuegos; [heads.rs](core/src/levels/grim/heads.rs) tres cabezas y lanzallamas; [exit.rs](core/src/levels/grim/exit.rs) cambios de fase; [hits.rs](core/src/levels/grim/hits.rs) cajas, dano, parry y contacto; [view.rs](core/src/levels/grim/view.rs) `GrimView` para dibujar; [boxes.rs](core/src/levels/grim/boxes.rs) y [pose.rs](core/src/levels/grim/pose.rs) colliders por animacion, calibrados contra Steam; [anim.rs](core/src/levels/grim/anim.rs) que clip corre en cada Animator. Dibujo: `shared/render_grim*`.
 - Rumor Honeybottoms (`LEVEL_BEE = 17`, Isla 3), hecho con LevelKit: [levels/bee/mod.rs](core/src/levels/bee/mod.rs) estado, fases y enganches; [props.rs](core/src/levels/bee/props.rs) valores de Unity por dificultad; [platforms.rs](core/src/levels/bee/platforms.rs) plataformas, subirse, bajarse y miel; [guard.rs](core/src/levels/bee/guard.rs) policia, bombas y obreras; [queen.rs](core/src/levels/bee/queen.rs) hechizos de la reina; [chain.rs](core/src/levels/bee/chain.rs) cadena y balas en zigzag; [airplane.rs](core/src/levels/bee/airplane.rs) transformacion, avion y turbinas; [saws.rs](core/src/levels/bee/saws.rs) domo y sierras animadas; [hits.rs](core/src/levels/bee/hits.rs) dano, parry y contacto; [scenery.rs](core/src/levels/bee/scenery.rs) lo que solo se ve (fondo que baja, efectos de un uso y reloj del K.O.); [view.rs](core/src/levels/bee/view.rs) `BeeView` para dibujar. Calibrado contra Steam (Normal). Dibujo: `shared/render_bee*`.
@@ -1250,6 +1254,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [shared/rig_art.h](shared/rig_art.h)
 - [shared/shmup_tut_atlas.h](shared/shmup_tut_atlas.h)
 - [shared/shop_atlas.h](shared/shop_atlas.h)
+- [shared/shop_extra_atlas.h](shared/shop_extra_atlas.h) contador de monedas y polvo de la tienda (generado por `tools/pack_shop_extra.py`)
 - [shared/shop_scene.cpp](shared/shop_scene.cpp)
 - [shared/shop_scene.h](shared/shop_scene.h)
 - [shared/slime_atlas.h](shared/slime_atlas.h)
@@ -1409,11 +1414,15 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [platforms/psp/film_grain.h](platforms/psp/film_grain.h) el grano de película en PSP (`ChromaticAberrationFilmGrain.cs`, sin la aberración): viñeta y grano en una pasada, y las motas, pelos y rayones como recortes. Los datos (`film_grain.bin`) los hace [platforms/psp/pack_film_grain.py](platforms/psp/pack_film_grain.py) desde `assets/film_grain/*.png`; lo llama `pack.py`.
 - [platforms/psp/pack_isle1_bg_native.py](platforms/psp/pack_isle1_bg_native.py) empaquetador nativo PSP 3/8 puro de todos los fondos de los 5 jefes de Isla 1 (cortes sin costuras > 504 texeles + `isle1_bg_native_sheets.h` + [platforms/psp/isle1_bg_stage.h](platforms/psp/isle1_bg_stage.h))
 - [platforms/psp/pack_isle_cutscenes.py](platforms/psp/pack_isle_cutscenes.py) pasa esas hojas a 3/8 para PSP (lo llama `pack.py`)
-- [platforms/psp/pack_isle1_rooms_native.py](platforms/psp/pack_isle1_rooms_native.py) empaquetador nativo PSP 3/8 puro de las salas de Isla 1 (`tutorial`, `shop`, `dice_gate`, `shmup_tut` + `isle1_rooms_native_sheets.h`)
+- [platforms/psp/pack_isle1_rooms_native.py](platforms/psp/pack_isle1_rooms_native.py) empaquetador nativo PSP 3/8 puro de las salas de Isla 1 (`tutorial`, `dice_gate`, `shmup_tut` + `isle1_rooms_native_sheets.h`)
+- [platforms/psp/pack_shop.py](platforms/psp/pack_shop.py) hojas de la tienda a un texel por pixel, con sus letras, y [shop_native_sheets.h](platforms/psp/shop_native_sheets.h)
 - [platforms/psp/pack_mausoleum.py](platforms/psp/pack_mausoleum.py) hojas PSP de los tres mausoleos a 0,3375 texeles por unidad (zoom 0,9), por momentos (`mausoleum_nat_atlas_N.gu`, `mausoleum_nat.tab`)
 - [platforms/psp/mausoleum_native_sheets.h](platforms/psp/mausoleum_native_sheets.h) GENERADO por `pack_mausoleum.py`
 - [platforms/psp/pack_isle1_rg_native.py](platforms/psp/pack_isle1_rg_native.py) empaquetador nativo PSP con zoom (`5/16 = 0.3125`, 64 zonas skyline) de los 2 Run & Gun de Isla 1 (`forest`, `forest_en`, `tree`, `tree_en` + `isle1_rg_native_sheets.h` + [platforms/psp/isle1_rg_stage.h](platforms/psp/isle1_rg_stage.h) con streaming en `sheet_store.h`)
 - [platforms/psp/pack_menu_native.py](platforms/psp/pack_menu_native.py) título, menús, pausa y círculo negro a resolución nativa, en `menu_ui.bnd`; genera `menu_tiles.h` e `iris_tiles.h`. Se revisa con `check_menu_detail.py`
+- [platforms/psp/pack_equip_native.py](platforms/psp/pack_equip_native.py) menú de equipo, lista de jefes, aviso de Super Art y sus letras a resolución nativa: `equip_card_nat_{ch,mm}.gu`, `equip_icons_nat.gu` y `equip_native_sheets.h`
+- [platforms/psp/equip_native.cpp](platforms/psp/equip_native.cpp) y [platforms/psp/equip_native.h](platforms/psp/equip_native.h) dibujo de esas hojas en píxeles enteros; los usan `equip_menu_render.cpp` y `worldmap.cpp`
+- [platforms/psp/equip_native_sheets.h](platforms/psp/equip_native_sheets.h) (generado)
 - [platforms/psp/pack_map_ui_native.py](platforms/psp/pack_map_ui_native.py) empaquetador nativo PSP 3/8 de `assets/map_ui/*.png`: compacta 41 sprites comunes en `map_ui_common_nat.gu`, los rayos y rótulos de la tarjeta en `map_ui_fader_nat.gu` y los 17 títulos de jefes en `map_titles_w{1,2,3}_nat.gu` + `map_ui_native_sheets.h`
 - [platforms/psp/pack_world1_native.py](platforms/psp/pack_world1_native.py) empaquetador nativo PSP 3/8 del mapa de Isla 1 (`map_w1_nat_base/top_0..5.gu`, `w1_ent/obs/wat_nat`, agua en celdas 224×224 y `world1_native_sheets.h`)
 - [platforms/psp/pack_sfx.py](platforms/psp/pack_sfx.py)
@@ -1581,6 +1590,7 @@ Rutas relativas al repositorio. Se omiten artefactos, caché, bibliotecas y recu
 - [tools/pack_player_pc.py](tools/pack_player_pc.py) hojas de PC del jugador: Cuphead y Mugman a pie, Mugman en avion y en el mapa. Pide el `clips.json` de `gen_player_animator.py`
 - [tools/pack_intro_cutscene.py](tools/pack_intro_cutscene.py)
 - [tools/pack_isle1_extras.py](tools/pack_isle1_extras.py)
+- [tools/pack_shop_extra.py](tools/pack_shop_extra.py) saca del proyecto de Unity lo que le faltaba a `shop_atlas`: `assets/shop_extra_atlas.png`
 - [tools/pack_mausoleum_atlas.py](tools/pack_mausoleum_atlas.py) arte de los tres mausoleos para PC (`mausoleum_atlas_0..18.qoi` por grupos y `mausoleum_rays.png`), sin UnityPy
 - [tools/pack_supers.py](tools/pack_supers.py) Super Arts II y III desde Unity: hojas de PC, relojes de sus clips y sonidos
 - [tools/pack_isle_cutscenes.py](tools/pack_isle_cutscenes.py) genera `assets/isle_cut_w{2,3}.bin` y sus hojas desde `scene_cutscene_world{2,3}.unity`: capas, animadores a 24 cuadros y textos en español

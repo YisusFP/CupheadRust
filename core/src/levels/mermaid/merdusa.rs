@@ -1,7 +1,7 @@
 //! Fase 2: la Medusacabeza (`FlyingMermaidLevelMerdusa.cs`), su rayo petrificante (`FlyingMermaidLevelLaser.cs`) y
 //! las 8 anguilas (`FlyingMermaidLevelEel.cs`), que van por su cuenta.
 use super::props::EEL_PINK;
-use super::util::{count, token};
+use super::util::{count, snap, token};
 use super::*;
 use crate::math::floorf;
 
@@ -15,6 +15,8 @@ pub const ZAP_END: u8 = 5;
 pub const DEAD: u8 = 6;
 
 const IDLE_LOOP: f32 = 5.0 / 6.0;
+/// Vuelta de `eel_idle`: ataca o se va solo al terminar una (80, 120, 160 o 200 cuadros en las trazas).
+const EEL_LOOP: f32 = 2.0 / 3.0;
 
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
@@ -166,7 +168,7 @@ impl MermaidState {
             E_RISE if e.t >= 1.0 - 1e-3 => (e.st, e.t) = (E_SETTLE, 2.0 / 3.0),
             E_SETTLE if e.t <= 1e-4 => {
                 e.left = rand_int(&mut state.rng, p.eel_attacks.0, p.eel_attacks.1) as u8 + 1;
-                (e.st, e.t) = (E_IDLE, rand_range(&mut state.rng, p.eel_idle.0, p.eel_idle.1));
+                (e.st, e.t) = (E_IDLE, snap(rand_range(&mut state.rng, p.eel_idle.0, p.eel_idle.1), EEL_LOOP));
             }
             E_IDLE if e.t <= 1e-4 => {
                 if e.left > 0 {
@@ -181,7 +183,9 @@ impl MermaidState {
                 e.left -= 1;
                 self.fire_eel(i);
             }
-            E_RECOVER if e.t <= 1e-4 => (e.st, e.t) = (E_IDLE, rand_range(&mut state.rng, p.eel_idle.0, p.eel_idle.1)),
+            E_RECOVER if e.t <= 1e-4 => {
+                (e.st, e.t) = (E_IDLE, snap(rand_range(&mut state.rng, p.eel_idle.0, p.eel_idle.1), EEL_LOOP));
+            }
             E_LEAVE if e.t <= 1e-4 => (e.st, e.t) = (E_SINK, 0.0),
             E_SINK if e.t >= 1.0 - 1e-3 => self.despawn_eel(state, i),
             _ => {}

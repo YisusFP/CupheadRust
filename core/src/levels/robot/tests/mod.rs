@@ -60,6 +60,8 @@ pub fn run_until(s: &mut GameState, secs: f32, what: &str, mut done: impl FnMut(
 
 mod calib;
 mod fight;
+mod golden;
 mod replay;
 mod steam;
 mod steam_late;
+mod trace;

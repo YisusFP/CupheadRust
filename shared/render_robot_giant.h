@@ -87,7 +87,7 @@ struct Giant
     {
         if (intro()) return opening();
         if (!walking()) return falling();
-        walk(art::WalkWaist);
+        loop(a, art::WalkWaist, v.root_x, ROOT_Y, clock() + .2f); // su capa no arranca con las demas
         arm(false, (step() + 10) % 24);
         walk(art::WalkTorso);
         if (chest_dead()) loop(a, art::PortDam, v.root_x, -71, clock());
@@ -201,21 +201,22 @@ private:
         const uint32_t t = v.head_dead_t;
         if (v.cannon_t < 17) hold(a, art::HeadShoot, x, ROOT_Y, secs(v.cannon_t));
         else if (v.cannon_t != NEVER) loop(a, art::HeadIdle, x, ROOT_Y, secs(v.cannon_t - 17));
-        else if (t < 80) loop(a, art::HeadAngry, x, ROOT_Y, secs(t));
+        else if (t < 88) loop(a, art::HeadAngry, x, ROOT_Y, secs(t)); // la mezcla con `head_trans` se come sus tres primeros cuadros
         else if (t < 98) hold(a, art::HeadTrans, x, ROOT_Y, secs(t - 80));
         else loop(a, art::HeadIdle, x, ROOT_Y, secs(t - 98));
     }
 
-    // `heart_cr`: sale 60 cuadros despues de romper la ultima pieza.
+    // `heart_cr`: sale con la primera vuelta del paso, un segundo despues de romper la ultima pieza.
     void heart() const
     {
-        if (v.heart_t < 60) return;
+        if (!v.heart_t) return;
         const float x = v.root_x - 10;
         const bool flash = hit(HIT_HEART);
         const isle2::Art b = a.washed(.7f);
-        if (v.heart_t < 120) hold(b, art::HeartIntro, x, -90, secs(v.heart_t - 60), flash);
-        else if (v.heart_broken) loop(b, art::HeartBreak, x, -90, clock(), flash);
-        else loop(b, art::Heart, x, -90, secs(v.heart_t - 120), flash);
+        const float t = secs(v.heart_t - 1);
+        if (v.heart_broken) loop(b, art::HeartBreak, x, -90, clock(), flash);
+        else if (t < 1) hold(b, art::HeartIntro, x, -90, t, flash);
+        else loop(b, art::Heart, x, -90, t, flash);
     }
 
     // El ojo de buey gira cerrado, se abre para soltar el orbe y vuelve a cerrarse dos vueltas despues.

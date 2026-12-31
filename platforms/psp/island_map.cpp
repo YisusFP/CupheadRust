@@ -1,10 +1,12 @@
 #include "island.h"
 #include "boot_log.h"
 #include "world1_native_sheets.h"
+#include "equip_native.h"
 #include <pspiofilemgr.h>
 #include <pspsysmem.h>
 bool protect_map_page(Sprite);
 void release_map_pages();
+void live_expand_map();
 #include "isle_stream.h"
 #include ".isle/lang.h"
 #include ".isle/shop_atlas.h"
@@ -70,7 +72,7 @@ void ready_list(){
     auto& r=island.r;
     ready={};
     // De lo que menos urge a lo que mas: si no caben todas, la cache suelta las primeras.
-    ready.add(gear.atlas[0],MapReady::Equip);
+    for(auto* t:{equip_nat::card_sheet(),equip_nat::icon_sheet()})if(t)ready.add({t,t->w,t->h},MapReady::Equip);
     ready.add(title_font(r,art.fonts.tex[BMF_FELIX_REGULAR],"felix_regular"),MapReady::Talk|MapReady::Card);
     ready.add(title_font(r,art.fonts.tex[BMF_MEMPHIS_MEDIUM],"memphis_medium"),MapReady::Card);
     ready.add(art.card_title[art.world==3?10:art.world==2?5:0],MapReady::Card);
@@ -147,11 +149,14 @@ void map_load(){
     lang_set(i.menu.language);map_titles=lang_current();
     worldmap_load_assets(&i.r,art,i.save().is_mugman,profile_map_world(p));
     equip_menu_load_assets(&i.r,gear);
+    equip_nat::load(&i.r,i.save().is_mugman);
     ready_list();
     equip={};card=npc=0;song={};
 #ifdef CUPHEAD_LIVE
     extern void live_map_bank();
     live_map_bank();
+#else
+    live_expand_map();
 #endif
     if(i.scene==Shop){
         room_tab_preload(1);
@@ -160,7 +165,7 @@ void map_load(){
             snprintf(path,sizeof path,"assets/shop_nat_atlas_%d.gu",j);
             warm_page(load_sprite(&i.r,path,SDL_BLENDMODE_BLEND));
         }
-        preload(art.card_coin);
+        // Las letras y el contador van en sus hojas: ni la letra comun ni las monedas del mapa hacen falta.
         shop_scene_open(shop,p.coins,slot_owned_weapons(p),p.owned_charms);
     }else{
         // Antes que el terreno: con Mugman sobra una hoja y se suelta la mas antigua, la del menu de equipo.
@@ -168,7 +173,7 @@ void map_load(){
         if(i.pending)preload(art.contract_pages);
         else for(int k=0;k<ready.count;++k)warm_page(ready.list[k]);
         warm_world(i.r,art);
-        if(i.pending>MAUSOLEUM_NOTE){preload(art.contract_pages);warm_page(gear.atlas[0]);} // destello y Super Art: salen en el primer cuadro
+        if(i.pending>MAUSOLEUM_NOTE){preload(art.contract_pages);warm_page({equip_nat::icon_sheet()});} // destello y Super Art: salen en el primer cuadro
         // Verify the rotating sets while the loading screen is still active.
         // Isla 1 nativa 3/8 usa 4 hojas de agua + 5 entidades + 2 obstaculos + 1 map_ui_common_nat (+ 1 titulos) = 13 hojas fijas.
         const int wanted=art.world!=1?worldmap_isle_pages(art.world):(W1_WAT_PAGES+W1_ENT_PAGES+W1_OBS_ATLAS_PAGES);
@@ -296,7 +301,7 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
     if(edge&PSP_CTRL_SELECT){i.remember();i.enter(Title,1);return FRONT_WAIT;}
 #endif
     if(edge&PSP_CTRL_TRIANGLE){
-        preload(gear.atlas);
+        warm_page({equip_nat::card_sheet()});warm_page({equip_nat::icon_sheet()});
         equip_menu_open(equip,p.shot_a,slot_shot_b(p),p.equipped_super,p.equipped_charm,
                         slot_owned_weapons(p),p.owned_charms,p.unlocked_supers);
         return FRONT_WAIT;

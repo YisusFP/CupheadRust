@@ -59,7 +59,11 @@ inline Sounds listen(const RobotView &a, const RobotView &b, bool first, float w
     s.cue(RaygunCharge, b.laser_warn && !a.laser_warn);
     s.cue(RaygunShoot, b.laser_on && !a.laser_on);
     const bool beam_off = a.laser_on && !b.laser_on;
-    s.cut(RaygunCharge, beam_off || (a.laser_warn && !b.laser_warn && !b.laser_on));
+    // Con la antena caida, `warningLaser_cr` y `attackLaser_cr` siguen: el zumbido se apaga cuando le tocaba (trazas: 90 y
+    // 91 cuadros despues de empezar, con la antena fuera desde el 77 y el 11)
+    const uint32_t warned = difficulty == 0 ? 120u : 90u, beamed = warned + (difficulty == 2 ? 62u : 122u);
+    const bool late = b.stage == ROBOT_GIANT && !b.head_alive && (reaches(a.laser_t, b.laser_t, warned) || reaches(a.laser_t, b.laser_t, beamed));
+    s.cut(RaygunCharge, late || (b.head_alive && (beam_off || (a.laser_warn && !b.laser_warn && !b.laser_on))));
     s.cue(VocalsLaugh, beam_off && b.head_alive == 1 && chuckle);
     // La antena grita en cuanto se rompe (2) y se suelta al acabar la vuelta (0)
     const bool head = !b.head_alive && a.head_alive;
@@ -68,13 +72,13 @@ inline Sounds listen(const RobotView &a, const RobotView &b, bool first, float w
     s.cue(LowerChestPortDestroyed, broke(a.hatch_dead_t, b.hatch_dead_t));
     s.cue(VocalsAngry, (b.head_alive == 2 && a.head_alive == 1) || broke(a.chest_dead_t, b.chest_dead_t) || broke(a.hatch_dead_t, b.hatch_dead_t));
     s.cue(HeadShoot, b.cannon_t != ~0u && b.cannon_t < a.cannon_t);
-    s.cue(ShotbotDeath, b.stage == ROBOT_GIANT && q.bots < p.bots && !p.escaped);
+    s.cue(ShotbotDeath, q.bots < p.bots && !p.escaped);
     s.cue(BombbotDeath, q.blasts != p.blasts); // `Die` suena al estallar y otra vez al acabar la explosion
     s.cue(OrbSparkStart, q.sliding > p.sliding);
     s.cue(OrbDeath, q.parried > p.parried);
     s.loop(OrbSparkLoop, q.rays > 0 || (p.rays > 0 && q.closing > 0));
 
-    // Brazos. Iman: 1 espera abajo, 2 sube, 3 atrae, 4 baja. Retorcidos: 1 y 2 avisan, 3 cruza, 5 se van
+    // Brazos. Iman: 1 espera abajo, 2 sube, 3 atrae, 4 baja, 6 se queda sin robot. Retorcidos: 1 y 2 avisan, 3 cruza, 5 se van
     const auto step = [&](int kind, int n) { return b.arms == kind && b.arms_step == n && (a.arms != kind || a.arms_step != n); };
     s.cue(ArmsExtendAppear, step(1, 1));
     s.cue(VocalsLaugh, (step(1, 1) || step(2, 1)) && chuckle);
@@ -88,10 +92,10 @@ inline Sounds listen(const RobotView &a, const RobotView &b, bool first, float w
     const bool pulls = b.arms == 2 && (b.arms_step == 2 || (b.arms_step == 3 && b.arms_t < stay));
     const bool pulled = a.arms == 2 && (a.arms_step == 2 || (a.arms_step == 3 && a.arms_t < stay));
     s.loop(MagnetArmsLoop, pulls);
-    s.cue(MagnetArmsEnd, pulled && !pulls && b.arms == 2);
+    s.cue(MagnetArmsEnd, pulled && !pulls && b.arms == 2 && b.stage == ROBOT_GIANT && !b.dead_t); // si cae el corazon, se corta sin mas
 
     // Corazon y caida
-    s.cue(HeartSpringOut, reaches(a.heart_t, b.heart_t, 70)); // trazas: 68 y 75 cuadros despues de la ultima pieza
+    s.cue(HeartSpringOut, b.heart_t && !a.heart_t); // `HeartIntroSFX`, en el primer cuadro del clip
     s.cue(HeartSpringCracked, b.heart_broken && !a.heart_broken);
     s.cue(HeartSpringDestroyed, (a.stage == ROBOT_GIANT && b.stage != ROBOT_GIANT) || (b.stage == ROBOT_GIANT && b.dead_t && !a.dead_t));
     s.cue(VocalsDying, a.stage == ROBOT_FALLING && reaches(a.t, b.t, 162));

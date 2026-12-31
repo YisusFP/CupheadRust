@@ -80,7 +80,7 @@ struct Foes
     void behind() const
     {
         if (v.arms == 2 && v.arms_step > 1) loop(a, art::MagnetLines, v.arms_x + 4, v.arms_y + 2, secs(v.arms_t), false, -tilt());
-        each(ROBOT_TWISTY_SHOT, [&](const RobotPiece &p, int) { loop(a, art::TwistyShot, p.x, p.y, clock(), false, -p.deg); });
+        each(ROBOT_TWISTY_SHOT, [&](const RobotPiece &p, int) { loop(a, art::TwistyShot, p.x, p.y, secs(p.age), false, -p.deg); });
     }
     void orb_lasers() const
     {
@@ -188,8 +188,8 @@ struct Foes
     void projectiles() const
     {
         const isle2::Art b = a.washed(.4f);
-        each(ROBOT_BOLT, [&](const RobotPiece &p, int) { loop(a, art::Bolt, p.x, p.y, clock(), false, -p.deg); });
-        each(ROBOT_NUT, [&](const RobotPiece &p, int) { loop(a, art::Nut, p.x, p.y, clock(), false, -p.deg); });
+        each(ROBOT_BOLT, [&](const RobotPiece &p, int) { loop(a, art::Bolt, p.x, p.y, secs(p.age) + p.extra / 24.f, false, -p.deg); });
+        each(ROBOT_NUT, [&](const RobotPiece &p, int) { loop(a, art::Nut, p.x, p.y, secs(p.age) + p.extra / 24.f, false, -p.deg); });
         // `HomingProjectile`: `spriteRotation` 180
         each(ROBOT_BOMB, [&](const RobotPiece &p, int) { loop(b, art::Bomb, p.x, p.y, secs(p.age), p.pink & 2, 180 - p.deg); });
         each(ROBOT_BLAST, [&](const RobotPiece &p, int) { once(a, art::BombBlast, p.x, p.y, secs(p.age)); });
@@ -204,12 +204,14 @@ struct Foes
         {
             // ya se le puede pegar mientras escapa
             const bool flash = lit() && v.target == HIT_HELI;
-            if (v.t >= 163) loop(b, art::HeliSmall, v.heli_x, -56.8f, clock(), flash, -90);
+            if (v.t >= 163) loop(b, art::HeliSmall, v.heli_x, v.heli_y, clock(), flash, -90);
             return;
         }
         const bool diving = v.stage == ROBOT_INVENTOR && v.inventor_step == 0, rising = v.stage == ROBOT_INVENTOR && v.inventor_step == 1;
         if (!diving && !rising && !(v.stage == ROBOT_HELI && v.heli_on)) return;
-        loop(b, art::Heli, v.heli_x, v.heli_y, clock(), lit() && v.target == HIT_HELI, rising ? 0.f : v.heli_dir < 0 ? -90.f : 90.f);
+        // si la tumban antes de acabar su primera pasada, la que se zambulle aun es la pequena
+        const int clip = v.heli_on == 2 ? art::HeliSmall : art::Heli;
+        loop(b, clip, v.heli_x, v.heli_y, clock(), lit() && v.target == HIT_HELI, rising ? 0.f : v.heli_dir < 0 ? -90.f : 90.f);
     }
 
     void inventor() const
@@ -242,7 +244,7 @@ struct Foes
             hold(b, red ? art::RedStart : art::BlueStart, x, y, t, flash);
         else if (v.inventor_step == 4)
         {
-            loop(b, art::InvAttack, x, y, t, flash);
+            loop(b, art::InvAttack, x, y, 2 * t, flash); // su estado va al doble (trazas: 3 vueltas por segundo)
             loop(a, red ? art::RedGem : art::BlueGem, x, y, t);
         }
         else

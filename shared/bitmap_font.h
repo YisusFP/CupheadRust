@@ -11,6 +11,11 @@ struct BitmapFontBank
 bool bmf_load(SDL_Renderer *r, BitmapFontBank &bank, BitmapFontId id);
 void bmf_free_all(BitmapFontBank &bank);
 
+// Quien tenga letras ya dibujadas a su tamano las pone aqui mientras dibuja (la tienda en PSP). `glyph`: indice en
+// BMF_DEFS[id].glyphs; `x`: la pluma; `baseline`: la linea base. Devuelve false si no tiene ese tamano y se usa la hoja comun.
+typedef bool (*BmfGlyphHook)(SDL_Renderer *r, BitmapFontId id, float target_size, int glyph, float x, float baseline, SDL_Color col);
+extern BmfGlyphHook g_bmf_glyph_hook;
+
 float bmf_measure_line(BitmapFontId id, const char *line_start, const char *line_end, float scale);
 // Tamano con el que la linea mas ancha de `text` cabe en max_width. Nunca crece.
 float bmf_fit(BitmapFontId id, const char *text, float target_size, float max_width);

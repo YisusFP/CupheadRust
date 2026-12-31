@@ -139,6 +139,7 @@ void draw_mermaid_world(SDL_Renderer *r, const GameState &s, const Assets &asset
     things.pillars();
     actors.beam();
     fx.draw(art, mermaid_fx::DEFAULT);
+    things.skull_pops();
     plane.small_shots();
 
     // Enemies

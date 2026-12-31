@@ -1,5 +1,6 @@
 // Presentacion del cuadro con los filtros del menu y ritmo de cuadros ocioso.
 #include "app.h"
+#include "diorama_fx.h"
 #include "pollen_fx.h"
 #ifdef _WIN32
 #include <immintrin.h>
@@ -20,12 +21,23 @@ void present_with_fx(App &app, const std::function<void()> &draw_bg_fn, const st
                        pollen::shift(app.state, bleed ? 1.0f + (bleed - 5) * (bleed < 5 ? 0.125f : 0.1f) : 0.5f, haze);
 
     const bool splash_wait = (app.mode == MODE_TITLE && app.menu_state.screen == MENU_SCREEN_SPLASH && app.menu_state.timer < 1.0f);
+    const bool in_non_level = (app.mode == MODE_TITLE || app.mode == MODE_HOUSE || app.mode == MODE_TUTORIAL
+                               || app.mode == MODE_WORLDMAP || app.mode == MODE_SHOP || app.mode == MODE_SANDBOX_MAP);
+    const float fx_t = in_menu
+        ? app.menu_state.world_time
+        : (float)((double)(SDL_GetPerformanceCounter() - app.render_start_ticks) / app.freq);
+    auto draw_bg_with_diorama = [&]() {
+        const bool use_dfx = in_non_level && !splash_wait && diorama_fx_begin_scene(app.renderer);
+        draw_bg_fn();
+        if (use_dfx)
+            diorama_fx_end_ambient(app.renderer, fx_t);
+    };
     if (in_menu && app.menu_state.color_bleed > 0)
     {
         // Igual que el original: fondo + letras + grano pasan juntos por la aberracion cromatica (RenderCamera.prefab)
         if (title_menu_begin_postfx(app.renderer, app.menu_state, app.menu_assets, true))
         {
-            draw_bg_fn();
+            draw_bg_with_diorama();
             draw_ui_fn();
             if (!splash_wait)
                 title_menu_draw_grain(app.renderer, app.shared_grain.tex, app.menu_state.world_time);
@@ -33,7 +45,7 @@ void present_with_fx(App &app, const std::function<void()> &draw_bg_fn, const st
         }
         else
         {
-            draw_bg_fn();
+            draw_bg_with_diorama();
             draw_ui_fn();
             if (!splash_wait)
                 title_menu_draw_grain(app.renderer, app.shared_grain.tex, app.menu_state.world_time);
@@ -42,7 +54,7 @@ void present_with_fx(App &app, const std::function<void()> &draw_bg_fn, const st
     else if (tone_needed || game_bleed || dizzy)
     {
         const bool fx = title_menu_begin_postfx(app.renderer, app.menu_state, app.menu_assets, in_menu || dizzy);
-        draw_bg_fn();
+        draw_bg_with_diorama();
         draw_ui_fn();
         if (in_menu && !splash_wait)
             title_menu_draw_grain(app.renderer, app.shared_grain.tex, app.menu_state.world_time);
@@ -52,7 +64,7 @@ void present_with_fx(App &app, const std::function<void()> &draw_bg_fn, const st
     }
     else
     {
-        draw_bg_fn();
+        draw_bg_with_diorama();
         draw_ui_fn();
         if (in_menu && !splash_wait)
             title_menu_draw_grain(app.renderer, app.shared_grain.tex, app.menu_state.world_time);

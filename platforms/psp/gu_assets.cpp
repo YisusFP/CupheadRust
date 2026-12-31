@@ -1098,6 +1098,9 @@ void live_expand_level(unsigned id){
     std::printf("CACHE level=%u extra=%d\n",id,liveCount);
 #endif
 }
+// El mapa llenaba los 32 huecos fijos, y con Mugman no cabia: el menu de equipo o las tarjetas se leian al pulsar.
+// Solo se conceden si en el monton queda la reserva (live_cache.h). Se devuelven en cache_reset, al salir.
+void live_expand_map(){allocate_live_pages(4);}
 #ifdef CUPHEAD_LIVE
 void live_map_bank(){
     if(mapData || livePages[0])return;

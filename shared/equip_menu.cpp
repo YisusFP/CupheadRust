@@ -337,12 +337,14 @@ void equip_menu_load_assets(SDL_Renderer *r, EquipMenuAssets &assets)
 {
     if (assets.loaded)
         return;
+#ifndef __PSP__ // La consola usa sus propias hojas (platforms/psp/equip_native.cpp).
     for (int i = 0; i < EQUIP_ATLAS_PAGES && i < 4; ++i)
     {
         char path[64];
         std::snprintf(path, sizeof(path), "assets/equip_atlas_%d.png", i);
         assets.atlas[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND);
     }
+#endif
     bmf_load(r, assets.fonts, BMF_MEMPHIS_MEDIUM);
     bmf_load(r, assets.fonts, BMF_VOGUE_EXTRABOLD);
     assets.sfx_up = load_wav("assets/audio/sfx_menu_card_up.wav");

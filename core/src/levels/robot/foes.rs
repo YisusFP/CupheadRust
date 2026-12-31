@@ -10,6 +10,9 @@ pub const TWISTY_SHOT: u8 = 2;
 
 pub const SHOTBOT_HALF: (f32, f32) = (35.5, 37.5);
 pub const BOMB_R: f32 = 34.6;
+/// Su circulo va por delante del `transform`, hacia donde vuela, y algo a la derecha: `m_Offset` (-42.06, 1.23) con el
+/// giro de `spriteRotation` 180 (igual en los 2295 cuadros de bomba en vuelo de las tres trazas).
+const BOMB_AHEAD: (f32, f32) = (42.06, -1.23);
 /// `bomb_bot_explode` dura 37 cuadros; su collider crece y mengua con el dibujo (`BLAST_R`) y lastima hasta el 35.
 const BOMB_BLAST_FRAMES: u16 = 37;
 /// `homingEaseTime`: la bomba pasa del impulso inicial a perseguir en 4 s (`HomingProjectile.move_cr`).
@@ -64,6 +67,14 @@ impl Shotbot {
         Some((mix(a.0, b.0) + self.dx, mix(a.1, b.1)))
     }
 
+    /// `transform`, que es donde va el dibujo: 6.6 px por detras del centro de su caja y 5.4 a la izquierda.
+    pub fn root(&self) -> Option<(f32, f32)> {
+        let (x, y) = self.pos()?;
+        let rad = self.heading() * (core::f32::consts::PI / 180.0);
+        let (s, c) = (sinf(rad), cosf(rad));
+        Some((x - 6.6 * c - 5.4 * s, y - 6.6 * s + 5.4 * c))
+    }
+
     /// Hacia donde vuela, en grados (`transform.right`).
     pub fn heading(&self) -> f32 {
         let n = self.age as f32 * self.pace;
@@ -102,13 +113,21 @@ impl Bomb {
         BOMB_BLAST_FRAMES - self.blast
     }
 
+    /// Centro de su circulo en vuelo.
+    pub fn center(&self) -> (f32, f32) {
+        let (ux, uy) = super::super::proj::unit_to(0.0, 0.0, self.vx, self.vy);
+        let (f, l) = BOMB_AHEAD;
+        (self.x + ux * f - uy * l, self.y + uy * f + ux * l)
+    }
+
     /// Circulo que lastima: la bomba, o su explosion mientras dure.
     pub fn circle(&self) -> Option<(f32, f32, f32)> {
         if self.age == 0 {
             return None;
         }
         if self.blast == 0 {
-            return Some((self.x, self.y, BOMB_R));
+            let (x, y) = self.center();
+            return Some((x, y, BOMB_R));
         }
         BLAST_R.get(self.blast_age() as usize).map(|&r| (self.x + 5.0, self.y + 4.0, r as f32))
     }
@@ -285,7 +304,8 @@ impl RobotState {
             if b.age == 0 || b.blast > 0 {
                 continue;
             }
-            let probe = Probe::Circle(b.x, b.y, BOMB_R);
+            let (x, y) = b.center();
+            let probe = Probe::Circle(x, y, BOMB_R);
             let part = (hits::HEAD..=hits::HATCH)
                 .any(|id| self.target_box(id).is_some_and(|b| probe.hits_box(b.0, b.1, b.2, b.3)));
             let other = |j: usize| self.bombs[j].circle().is_some_and(|c| probe.hits_circle(c.0, c.1, c.2));

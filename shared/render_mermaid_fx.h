@@ -18,7 +18,6 @@ enum Layer : uint8_t { FAR_SEA, NEAR_SEA, DEFAULT, BEHIND_BOSS, ENEMIES, OVER_BO
                        CREST, FOREGROUND, BY_EELS, OVER_WATER, TOPMOST };
 
 constexpr float WATER = -238.7f;       // borde de arriba del disparador de `SplashManager`
-constexpr float SKULL_FALL = 205.f;    // `velocity` del craneo
 constexpr float FISH_SPLASH_Y = -109.f; // altura del pez lanzado al tocar ese disparador (trazas)
 
 class Effects
@@ -235,27 +234,17 @@ private:
         }
     }
 
-    // Cada craneo suelta burbujitas cada 0.2 s; si toca al avion, revienta y la calavera cae.
+    // Cada craneo suelta burbujitas cada 0.2 s, hasta que revienta.
     void skulls(const MermaidView &v)
     {
         using mermaid_things::K_SKULL;
         for (int i = 0; i < v.n_pieces; ++i)
         {
             const MermaidPiece &p = v.pieces[i];
-            if (p.kind != K_SKULL || int(p.t / .2f) == int((p.t - dt_) / .2f)) continue;
+            if (p.kind != K_SKULL || p.variant || int(p.t / .2f) == int((p.t - dt_) / .2f)) continue;
             const int clip = BubbleA + pick(4);
             const float x = p.x + random(-15, 15);
             add(clip, x, p.y + 14.2f + random(-15, 15), BUBBLES);
-        }
-        for (int i = 0; i < last_.n_pieces; ++i)
-        {
-            const MermaidPiece &was = last_.pieces[i];
-            if (was.kind != K_SKULL || std::abs(was.x) > 640 || std::abs(was.y - last_.cam_y) > 360 || v.dead ||
-                nearest(v, was, 60))
-                continue;
-            add(SkullPop, was.x, was.y + 14.2f, DEFAULT);
-            Fx &f = add(SkullDrop, was.x, was.y + 14.2f, PROJECTILES);
-            f.vy = -SKULL_FALL, f.gravity = 1500, f.secs = 1;
         }
     }
 

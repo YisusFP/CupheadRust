@@ -27,6 +27,8 @@ const YELL_ROOT: (f32, f32) = (-156.0, 19.0);
 const SINK: f32 = 0.5;
 const SINK_Y: f32 = -100.0;
 pub const ANIM_TRANSFORM: f32 = 5.708;
+/// `transformMoveTime`.
+const SHIFT: f32 = 1.7;
 /// Eventos `DisableColliders` y `SpawnMerdusa` de `mermaid_transform`.
 const NO_COLLIDER: f32 = 1.708;
 const SPAWN_MERDUSA: f32 = 5.5;
@@ -103,7 +105,7 @@ impl MermaidState {
             INTRO => self.queen_intro(),
             IDLE => self.queen_idle(state, dt),
             YELL => self.queen_yell(dt),
-            SUMMON => self.queen_summon(state, player, dt),
+            SUMMON => self.queen_summon(state, dt),
             FISH => self.queen_fish(state, player, dt),
             _ => self.queen_transform(dt),
         }
@@ -144,7 +146,7 @@ impl MermaidState {
         let q = &mut self.queen;
         let turn = floorf(q.clock / IDLE_LOOP + 0.01) != floorf((q.clock - dt) / IDLE_LOOP + 0.01);
         if self.transforming {
-            if q.shift >= 1.7 && turn {
+            if q.shift >= SHIFT && turn {
                 (q.act, q.clock) = (TRANSFORM, 0.0);
             } else {
                 self.shift_queen(dt);
@@ -177,11 +179,20 @@ impl MermaidState {
             q.shift = 0.0;
         }
         q.shift += dt;
-        q.x = X_FRONT - 70.0 * (q.shift / 1.7).min(1.0);
+        q.x = X_FRONT - 70.0 * (q.shift / SHIFT).min(1.0);
     }
 
     pub(super) fn end_attack(&mut self) {
         (self.queen.act, self.queen.clock) = (IDLE, 0.0);
+    }
+
+    /// `Yell_End` y `Fish_Launch` tienen salida directa a `Transform`: si ya la pidio, no pasa por el reposo (`224337`
+    /// f2980). `Summon_End` no la tiene y espera una vuelta entera (`223940` f2636..2716).
+    pub(super) fn end_or_transform(&mut self) {
+        self.end_attack();
+        if self.transforming && self.queen.shift >= SHIFT {
+            self.queen.act = TRANSFORM;
+        }
     }
 
     /// `yell_cr`. Fases: 0 Yell_Start, 1 espera, 2 Anticipation_End, 3 boca abierta, 4 Yell_Back, 5 Yell_End.
@@ -223,7 +234,7 @@ impl MermaidState {
                     (q.phase, q.t) = (5, 1.4);
                 }
             }
-            _ => self.end_attack(),
+            _ => self.end_or_transform(),
         }
     }
 
@@ -237,7 +248,7 @@ impl MermaidState {
     }
 
     /// `summon_cr`. Fases: 0 Summon_Start, 1 antes de invocar, 2 despues, 3 Summon_End.
-    fn queen_summon(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
+    fn queen_summon(&mut self, state: &mut GameState, dt: f32) {
         if self.transforming {
             self.shift_queen(dt);
         }
@@ -254,7 +265,7 @@ impl MermaidState {
                 q.summon_i = (q.summon_i + 1) % 3;
                 let what = ORDERS[q.summon_order as usize % 6][q.summon_i as usize];
                 match what {
-                    0 => self.summon_seahorse(player),
+                    0 => self.summon_seahorse((self.rig.plane.motor.x, 0.0)),
                     1 => self.summon_school(state),
                     _ => self.summon_turtle(state),
                 }

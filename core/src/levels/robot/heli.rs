@@ -29,6 +29,8 @@ pub struct Heli {
     wait: u32,
     idle: u32,
     pub height: u8,
+    /// Aun es la pequena que sale volando del robot: cambia de clip y de caja al acabar su primera pasada.
+    pub small: bool,
     /// Vida que le queda antes de que llegue el Dr. Kahl (0.1 del total).
     pub hp: f32,
 }
@@ -43,11 +45,16 @@ impl Heli {
     }
 
     pub fn box_at(&self, x: f32, y: f32) -> (f32, f32, f32, f32) {
+        if self.small {
+            return (x + SMALL_BOX.0, y + SMALL_BOX.1, SMALL_BOX.2, SMALL_BOX.3);
+        }
         (x - self.dir * BOX_OFF.0, y - self.dir * BOX_OFF.1, HELI_HALF.0, HELI_HALF.1)
     }
 
-    fn small_box(&self) -> (f32, f32, f32, f32) {
-        (self.x + SMALL_BOX.0, self.y + SMALL_BOX.1, SMALL_BOX.2, SMALL_BOX.3)
+    /// Ya derecha, mientras sube.
+    pub fn upright_box(&self, x: f32, y: f32) -> (f32, f32, f32, f32) {
+        let (ox, oy, hw, hh) = if self.small { SMALL_BOX } else { (BOX_OFF.0, BOX_OFF.1, HELI_HALF.0, HELI_HALF.1) };
+        (x + oy, y - ox, hh, hw)
     }
 }
 
@@ -55,7 +62,7 @@ impl RobotState {
     /// Caja de la cabeza en vuelo: la pequena de la caida, la de la fase 2 o la que se zambulle al empezar la 3.
     pub(super) fn heli_box(&self) -> Option<(f32, f32, f32, f32)> {
         match self.stage {
-            FALLING => (self.t >= SMALL_AT).then(|| self.heli.small_box()),
+            FALLING => (self.t >= SMALL_AT).then(|| self.heli.box_()),
             HELI => self.heli.on().then(|| self.heli.box_()),
             INVENTOR => self.inv.head_box(&self.heli),
             _ => None,
@@ -65,7 +72,7 @@ impl RobotState {
     /// Cae el robot: la cabeza ya tiene la vida de la fase 2, porque se la puede danar mientras escapa.
     pub(super) fn drop_head(&mut self) {
         let (x, y) = SMALL_FROM;
-        self.heli = Heli { x, y, dir: -1.0, hp: 0.1 * self.props().total, ..Heli::default() };
+        self.heli = Heli { x, y, dir: -1.0, small: true, hp: 0.1 * self.props().total, ..Heli::default() };
     }
 
     /// `death_dance` (+11), `death_fall`, y la cabeza pequena que cruza hacia la izquierda.
@@ -80,6 +87,7 @@ impl RobotState {
 
     fn start_heli(&mut self, state: &mut GameState) {
         self.enter(HELI);
+        self.heli.small = false;
         self.heli.height = rand_int(&mut state.rng, 0, HELI_HEIGHTS.len() as i32) as u8;
         self.leave_screen();
     }

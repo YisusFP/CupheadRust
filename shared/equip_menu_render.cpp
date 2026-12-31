@@ -8,6 +8,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#ifdef __PSP__
+#include "../equip_native.h" // platforms/psp: todo a la resolucion de la consola.
+#endif
 
 // Dibujo de MapEquipUICard: la tarjeta (Front o Back_Select) se arma en una textura de 595x668 con las posiciones de
 // Map_UI.prefab y luego se copia con la rotacion Y del Container (ancho * |cos|) y el roll de la tarjeta.
@@ -23,6 +26,10 @@ const float BACK6_ROOT[6][2] = {{-100.0f, 100.0f}, {0.0f, 100.0f}, {100.0f, 100.
 const float BACK_SUPER_ROOT[3][2] = {{-100.0f, 100.0f}, {0.0f, 100.0f}, {100.0f, 100.0f}};
 const float BACK_CURSOR_DX = -3.1499953f, BACK_CURSOR_DY = -0.900007f; // Back_Select/Cursor/Image
 
+#ifdef __PSP__
+bool g_back = false; // Cara que se esta dibujando: sus iconos son de otro tamano.
+#endif
+
 int anim_frame(float t, int count)
 {
     return count <= 1 ? 0 : (int)(t / FRAME_DELAY) % count;
@@ -33,6 +40,22 @@ void blit(SDL_Renderer *r, const EquipMenuAssets &a, int frame, float lx, float 
 {
     if (frame < 0 || frame >= EQ_FRAME_COUNT)
         return;
+#ifdef __PSP__
+    // Los fondos ya traen su textura (y el 1P de Mugman); los iconos van a su tamano de cada cara.
+    switch (frame)
+    {
+        case EQ_FRONT_CH: case EQ_FRONT_MM: return equip_nat::part(r, equip_nat::Front, HALF_W, HALF_H);
+        case EQ_BACK_CH: case EQ_BACK_MM: return equip_nat::part(r, equip_nat::Back, HALF_W, HALF_H);
+        case EQ_BACK_6: return equip_nat::part(r, equip_nat::RingSix, HALF_W, HALF_H);
+        case EQ_BACK_SUPER: return equip_nat::part(r, equip_nat::RingSuper, HALF_W, HALF_H);
+        case EQ_FRONT_NOISE: case EQ_FRONT_MM_1P: case EQ_BACK_NOISE_CH: case EQ_BACK_NOISE_MM: return;
+    }
+    const bool cursor = frame >= EQ_SELECTOR && frame < EQ_EMPTY;
+    const float drawn = !g_back ? (cursor ? 100.0f : EQUIP_FRONT_ICON_SIZE)
+                      : cursor  ? 100.0f * EQUIP_BACK_CURSOR_SCALE
+                      : frame >= EQ_EQUIP_E && frame < EQ_W_PEASHOT ? EQUIP_E_W : EQUIP_BACK_ICON_SIZE;
+    equip_nat::icon(r, frame, g_back, HALF_W + lx, HALF_H - ly, w / drawn, alpha);
+#else
     const SpriteFrame &f = EQUIP_FRAMES[frame];
     const EquipRect &rc = EQUIP_RECTS[frame];
     SDL_Texture *tex = a.atlas[f.page].tex;
@@ -46,6 +69,19 @@ void blit(SDL_Renderer *r, const EquipMenuAssets &a, int frame, float lx, float 
     SDL_SetTextureAlphaMod(tex, alpha);
     SDL_RenderCopyF(r, tex, &src, &dst);
     SDL_SetTextureAlphaMod(tex, 255);
+#endif
+}
+
+// Una frase con su tamano ya decidido. En PSP, con las letras dibujadas a ese tamano; las que no estan (una traduccion
+// encogida o con acentos) salen de la hoja comun.
+void line(SDL_Renderer *r, const EquipMenuAssets &a, BitmapFontId id, const char *s, float x, float y, float size,
+          SDL_Color col, bool centered)
+{
+#ifdef __PSP__
+    if (equip_nat::text(r, id, s, x, y, size, col, centered))
+        return;
+#endif
+    bmf_draw_text(r, a.fonts, id, s, x, y, size, col, centered);
 }
 
 void text(SDL_Renderer *r, const EquipMenuAssets &a, BitmapFontId id, const char *s, float lx, float ly, float size,
@@ -67,7 +103,7 @@ void text(SDL_Renderer *r, const EquipMenuAssets &a, BitmapFontId id, const char
         }
         size = fit;
     }
-    bmf_draw_text(r, a.fonts, id, shown, HALF_W + lx, HALF_H - ly, size, col, true);
+    line(r, a, id, shown, HALF_W + lx, HALF_H - ly, size, col, true);
 }
 
 // MapEquipUICursor: animacion Locked = sacudida horizontal corta
@@ -134,6 +170,9 @@ const char *front_title(const EquipMenuState &st)
 
 void draw_front(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuState &st, bool mugman)
 {
+#ifdef __PSP__
+    g_back = false;
+#endif
     blit(r, a, mugman ? EQ_FRONT_MM : EQ_FRONT_CH, 0.0f, 0.0f, EQUIP_CARD_W, EQUIP_CARD_H);
     if (mugman)
         blit(r, a, EQ_FRONT_MM_1P, 218.0f, 247.5f, 111.0f, 133.0f); // Mugman1POverlay (un jugador)
@@ -157,6 +196,9 @@ void draw_front(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuState 
 
 void draw_back(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuState &st, bool mugman)
 {
+#ifdef __PSP__
+    g_back = true;
+#endif
     blit(r, a, mugman ? EQ_BACK_MM : EQ_BACK_CH, 0.0f, 0.0f, EQUIP_CARD_W, EQUIP_CARD_H);
     blit(r, a, mugman ? EQ_BACK_NOISE_MM : EQ_BACK_NOISE_CH, 0.0f, EQUIP_BACK_NOISE_Y, EQUIP_CARD_W, 162.0f);
     text(r, a, BMF_MEMPHIS_MEDIUM, EQUIP_SLOT_TITLE[st.back_slot & 3], 0.0f, EQUIP_BACK_HEADER_Y, 50.0f,
@@ -249,21 +291,33 @@ void draw_back(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuState &
 }
 
 Sprite g_chk_atlas = {};
-bool g_chk_atlas_tried = false;
+[[maybe_unused]] bool g_chk_atlas_tried = false;
 
 void ensure_chk_atlas(SDL_Renderer *r)
 {
+#ifdef __PSP__
+    // Va en la hoja de la tarjeta. Sus rotulos estan en ingles: con otro idioma se escriben (draw_checklist).
+    g_chk_atlas.tex = std::strcmp(tr("CHECKLIST"), "CHECKLIST") ? nullptr : equip_nat::card_sheet();
+#else
     if (!g_chk_atlas_tried)
     {
         g_chk_atlas_tried = true;
         g_chk_atlas = load_sprite(r, "assets/checklist_atlas_0.png");
     }
+#endif
 }
 
 void draw_chk_spr(SDL_Renderer *r, int id, float lx, float ly,
                   Uint8 cr = 255, Uint8 cg = 255, Uint8 cb = 255, Uint8 ca = 255)
 {
-    if (!g_chk_atlas.tex || id < 0 || id >= CHK_FRAME_COUNT)
+    if (id < 0 || id >= CHK_FRAME_COUNT)
+        return;
+#ifdef __PSP__
+    // Las casillas y sus marcas no llevan letras: salen en todos los idiomas.
+    if (g_chk_atlas.tex || id >= CHK_EQUIP_CHECKLIST_BOX_0001)
+        equip_nat::check(r, id, HALF_W + lx, HALF_H - ly, {cr, cg, cb, ca});
+#else
+    if (!g_chk_atlas.tex)
         return;
     const SpriteFrame &f = CHK_FRAMES[id];
     const SDL_Rect src = {f.x, f.y, f.w, f.h};
@@ -273,6 +327,7 @@ void draw_chk_spr(SDL_Renderer *r, int id, float lx, float ly,
     SDL_RenderCopyF(r, g_chk_atlas.tex, &src, &dst);
     SDL_SetTextureColorMod(g_chk_atlas.tex, 255, 255, 255);
     SDL_SetTextureAlphaMod(g_chk_atlas.tex, 255);
+#endif
 }
 
 const char *chk_grade_str(uint8_t g)
@@ -292,7 +347,7 @@ void draw_checklist(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuSt
         draw_chk_spr(r, CHK_EQUIP_CHECKLIST_BG, 0.0f, 0.0f);
     else
     {
-        // Sin el atlas (PSP) los encabezados se escriben, y asi tambien siguen el idioma.
+        // Sin el atlas (o traducido, en PSP) los encabezados se escriben, y asi tambien siguen el idioma.
         blit(r, a, EQ_BACK_CH, 0.0f, 0.0f, EQUIP_CARD_W, EQUIP_CARD_H);
         blit(r, a, EQ_BACK_NOISE_CH, 0.0f, EQUIP_BACK_NOISE_Y, EQUIP_CARD_W, 162.0f);
         text(r, a, BMF_MEMPHIS_MEDIUM, "CHECKLIST", 0.0f, EQUIP_BACK_HEADER_Y, 50.0f, SDL_Color{211, 195, 181, 255});
@@ -392,23 +447,23 @@ void draw_checklist(SDL_Renderer *r, const EquipMenuAssets &a, const EquipMenuSt
 
         const char *title = (rows[i].played || rows[i].cleared || rows[i].grade > 0 || rows[i].time_s > 0) ? tr(rows[i].name) : "?????";
         const float name_sx = HALF_W + name_lx;
-        bmf_draw_text(r, a.fonts, BMF_MEMPHIS_MEDIUM, title, name_sx, sy, font_sz, ink, false);
+        line(r, a, BMF_MEMPHIS_MEDIUM, title, name_sx, sy, font_sz, ink, false);
 
         const float name_w = bmf_measure_line(BMF_MEMPHIS_MEDIUM, title, title + std::strlen(title), sc);
         const float dot_start_sx = name_sx + name_w + 8.0f;
         const int first_col = (int)std::ceil((dot_start_sx - HALF_W) / dot_step);
         for (float dx_s = HALF_W + (float)first_col * dot_step; dx_s <= dot_end_sx; dx_s += dot_step)
-            bmf_draw_text(r, a.fonts, BMF_MEMPHIS_MEDIUM, ".", dx_s, sy, font_sz, ink, true);
+            line(r, a, BMF_MEMPHIS_MEDIUM, ".", dx_s, sy, font_sz, ink, true);
 
         const char *gtxt = (rows[i].cleared || rows[i].grade > 0) ? chk_grade_str(rows[i].grade) : "?";
-        bmf_draw_text(r, a.fonts, BMF_MEMPHIS_MEDIUM, gtxt, HALF_W + grade_lx, sy, font_sz, ink, true);
+        line(r, a, BMF_MEMPHIS_MEDIUM, gtxt, HALF_W + grade_lx, sy, font_sz, ink, true);
 
         char tbuf[16];
         if (rows[i].time_s > 0)
             std::snprintf(tbuf, sizeof(tbuf), "%u:%02u", rows[i].time_s / 60u, rows[i].time_s % 60u);
         else
             std::snprintf(tbuf, sizeof(tbuf), "?");
-        bmf_draw_text(r, a.fonts, BMF_MEMPHIS_MEDIUM, tbuf, HALF_W + time_lx, sy, font_sz, ink, true);
+        line(r, a, BMF_MEMPHIS_MEDIUM, tbuf, HALF_W + time_lx, sy, font_sz, ink, true);
     }
 }
 } // namespace

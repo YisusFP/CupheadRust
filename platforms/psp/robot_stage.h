@@ -26,6 +26,7 @@ static const RobotClips cannon[]={SET(HeadAngry,HeadShoot),SET(CannonSmoke,Canno
 static const RobotClips heart[]={SET(HeartIntro,HeartBreak)};
 static const RobotClips fall[]={ONE(HeadDeath),SET(DeathDance,HeliSmall)};
 static const RobotClips heli[]={ONE(Heli),SET(Bomb,BombBlast)};
+static const RobotClips small[]={ONE(HeliSmall)};
 static const RobotClips kahl_in[]={SET(InvIntro,InvIntroEnd)};
 static const RobotClips doctor[]={ONE(InvIdle),ONE(InvAttack),SET(RedStart,RedGem),SET(BlueStart,BlueGem),SET(ShotRed,ShotPink),SET(Wall,WallZap)};
 static const RobotClips glow[]={SET(RedFxIntro,RedFxEnd),SET(BlueFxIntro,BlueFxEnd)};
@@ -137,7 +138,7 @@ struct JunkyardStage { // `RobotStage` ya es la fase de la pelea (ffi_core.h)
             s+=heli;s+=kahl_in;
             [[fallthrough]];
         default:
-            if(v.stage==ROBOT_INVENTOR && v.inventor_step<3){s+=heli;s+=kahl_in;}
+            if(v.stage==ROBOT_INVENTOR && v.inventor_step<3){if(v.heli_on==2)s+=small;s+=heli;s+=kahl_in;}
             if(v.dead_t)s+=defeat;
             s+=doctor;s+=glow;s+=defeat;
         }
@@ -186,7 +187,7 @@ struct JunkyardStage { // `RobotStage` ya es la fase de la pelea (ffi_core.h)
             if(v.t>120){ahead(DeathFall,v.t>162?v.t-162:0,14);ahead(HeliSmall,v.frame,16);}
             if(v.t>162){ahead(Heli,v.frame,16);ahead(Bomb,0);}
         }else if(v.stage==ROBOT_HELI || v.inventor_step<2){
-            ahead(Heli,v.frame,16);
+            ahead(v.heli_on==2?HeliSmall:Heli,v.frame,16);
             ahead(Bomb,0);ahead(BombBlast,0);
             if(v.stage==ROBOT_INVENTOR){several(InvIntro,InvIntroEnd,0,16);ahead(InvIdle,0);}
         }else kahl(v);
@@ -199,7 +200,7 @@ struct JunkyardStage { // `RobotStage` ya es la fase de la pelea (ffi_core.h)
             if(v.chest_alive){ahead(FrTrans,0);ahead(BkTrans,0);ahead(FrPanic,0);}
             if(!v.hatch_alive){ahead(Bomb,0);ahead(BombBlast,0);}
         }
-        if(v.stage!=ROBOT_GIANT || v.dead_t || (v.heart_t!=never && v.heart_t>60))soon.add(art.explo[0]);
+        if(v.stage!=ROBOT_GIANT || v.dead_t || v.heart_t)soon.add(art.explo[0]);
         // El letrero del K.O.
         if(s.enemy.hp<s.enemy.max_hp*.06f)for(int k:{1,2,3})soon.add(art.ui[k]);
     }
@@ -219,7 +220,7 @@ struct JunkyardStage { // `RobotStage` ya es la fase de la pelea (ffi_core.h)
         if(v.head_alive){several(WalkHose,WalkHeadTop,from);}
         else if(v.cannon_t!=never){ahead(HeadIdle,0);ahead(HeadShoot,0,7);ahead(CannonSmoke,0,17);ahead(CannonSmokeBack,0,17);ahead(Bolt,0,16);ahead(Nut,0);}
         else{
-            if(v.head_dead_t<80)ahead(HeadAngry,v.head_dead_t);
+            if(v.head_dead_t<88)ahead(HeadAngry,v.head_dead_t);
             if(v.head_dead_t<98)ahead(HeadTrans,0);
             ahead(HeadIdle,0);
         }
@@ -246,7 +247,7 @@ struct JunkyardStage { // `RobotStage` ya es la fase de la pelea (ffi_core.h)
         }else if(v.laser_on)ahead(Beam,v.laser_t>8?v.laser_t-8:0,10);
         else if(v.head_alive)ahead(BeamWarnStart,0);
         if(v.heart_t!=never){
-            if(v.heart_t<120)ahead(HeartIntro,v.heart_t>60?v.heart_t-60:0,16);
+            if(v.heart_t<60)ahead(HeartIntro,v.heart_t,16);
             ahead(v.heart_broken?HeartBreak:Heart,now);
             if(v.heart_broken){ahead(HeartBreak,now+30);ahead(HeadDeath,0);ahead(DeathDance,0);}
         }
@@ -266,7 +267,7 @@ struct JunkyardStage { // `RobotStage` ya es la fase de la pelea (ffi_core.h)
         case 2:several(InvIntro,InvIntroEnd,0,16);ahead(InvIdle,0,16);ahead(start,0);break;
         case 3:ahead(start,v.inv_t);ahead(InvAttack,0);ahead(red?RedGem:BlueGem,0);several(fx,fx+1,0);several(ShotRed,ShotPink,0,20);break;
         case 4:
-            ahead(InvAttack,v.inv_t);ahead(red?RedGem:BlueGem,0);ahead(fx+1,v.inv_t);
+            ahead(InvAttack,2*v.inv_t);ahead(red?RedGem:BlueGem,0);ahead(fx+1,v.inv_t);
             several(ShotRed,ShotPink,0,20);ahead(red?RedEnd:BlueEnd,0,6);
             break;
         default:ahead(red?BlueEnd:RedEnd,v.inv_t);ahead(red?BlueFxEnd:RedFxEnd,0);ahead(InvIdle,v.inv_t,16);ahead(start,0);

@@ -43,8 +43,13 @@ impl PlaneBoss for RobotBoss {
         boom.grown_radius()
     }
     fn damage(state: &mut GameState, id: u8, dmg: f32) {
-        game(state).target = id;
+        let g = game(state);
+        g.target = id;
+        let by_super = dmg == crate::plane::super_bomb::DAMAGE && g.rig.plane.super_active();
         apply_damage(state, dmg);
+        if by_super {
+            hits::super_pause(state, id);
+        }
     }
     fn death_progress(state: &GameState) -> f32 {
         death_progress(state)
@@ -92,7 +97,7 @@ pub fn sync_shrink_prev(state: &mut GameState, shrink_held: bool) {
 pub fn step_plane(state: &mut GameState, input: &InputState, dt: f32) {
     let g = game(state);
     g.step_camera(dt);
-    if let Some((mx, my)) = g.arms.pull(g.props()).filter(|_| g.stage == GIANT && !g.rig.plane.dead()) {
+    if let Some((mx, my)) = g.arms.pull(g.props()).filter(|_| g.stage == GIANT && !g.life.dead && !g.rig.plane.dead()) {
         let pull = -0.5 * g.props().magnet_force * dt;
         let (x, y, ..) = g.rig.plane.hurtbox();
         let (ux, uy) = super::super::proj::unit_to(x, y, mx, my);

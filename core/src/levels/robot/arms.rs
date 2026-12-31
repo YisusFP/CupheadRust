@@ -32,11 +32,13 @@ const TW_MUZZLE: f32 = 391.0;
 #[derive(Clone, Copy, Default)]
 pub struct Arms {
     pub kind: u8,
-    /// 0 espera, luego los pasos de cada ataque.
+    /// 0 espera, luego los pasos de cada ataque. Iman: 1 abajo, 2 sube, 3 tira, 4 baja, 6 acaba su vuelta para irse.
     pub step: u8,
     pub t: u32,
     pub x: f32,
     pub y: f32,
+    /// De donde baja el iman.
+    from: (f32, f32),
     /// Cuadros que dura el paso actual, cuando se sortea.
     wait: u32,
     /// Altura de los retorcidos: empieza al azar y va en orden (`twistyArmsPositionIndex`).
@@ -57,13 +59,17 @@ impl Arms {
         on.then_some((self.x + MAG_PULL.0, self.y + MAG_PULL.1))
     }
 
-    /// `ExitCurrentAttacks`: si estaban fuera se retiran; si no, ya no salen.
-    pub fn leave(&mut self, rng: &mut u32) {
+    /// `ExitCurrentAttacks`: si el ataque ya habia empezado se retiran; si no, ya no salen. `easy`: el K.O. de Simple
+    /// (`isPermaDeath`).
+    pub fn leave(&mut self, easy: bool, rng: &mut u32) {
         match (self.kind, self.step) {
             (TWISTY, 1..=4) => self.retreat(rng),
-            (MAGNET, 2 | 3) => {
-                (self.x, self.y) = MAG_TO;
-                self.goto(4);
+            // acaba su vuelta de medio segundo y baja desde arriba aunque aun no hubiera salido (232817: el corazon cae en
+            // 2607 con el iman abajo, y en 2629 aparece en su sitio y se va); en Simple, desde donde este
+            (MAGNET, 1..=3) => {
+                self.from = if easy { (self.x, self.y) } else { MAG_TO };
+                self.wait = rand_int(rng, 0, MAG_LOOP) as u32;
+                self.goto(6);
             }
             (_, 4 | 5) => {}
             _ => *self = Arms::default(),
@@ -88,7 +94,7 @@ impl Arms {
 
 impl RobotState {
     pub(super) fn step_arms(&mut self, state: &mut GameState) {
-        if self.giant.chest_hp > 0.0 || (self.stage != GIANT && self.arms.kind == OFF) {
+        if self.giant.chest_hp > 0.0 || ((self.stage != GIANT || self.life.dead) && self.arms.kind == OFF) {
             return;
         }
         let p = self.props();
@@ -129,9 +135,16 @@ impl RobotState {
                     a.wait = frames(p.magnet_stay) + 1 + rand_int(&mut state.rng, 0, MAG_LOOP) as u32;
                 }
             }
-            3 if a.t >= a.wait => a.goto(4),
+            3 if a.t >= a.wait => {
+                a.from = MAG_TO;
+                a.goto(4);
+            }
+            6 if a.t >= a.wait => {
+                (a.x, a.y) = a.from;
+                a.goto(4);
+            }
             4 => {
-                (a.x, a.y) = lerp(MAG_TO, MAG_FROM);
+                (a.x, a.y) = lerp(a.from, MAG_FROM);
                 if a.t >= MAG_TRAVEL {
                     self.next_arms(state);
                 }
@@ -143,7 +156,6 @@ impl RobotState {
     fn step_twisty(&mut self, state: &mut GameState) {
         let p = self.props();
         let speed = p.twisty_speed / 60.0;
-        let dead = self.giant.parts_broken();
         let a = &mut self.arms;
         match a.step {
             1 => {
@@ -164,7 +176,7 @@ impl RobotState {
             }
             4 if a.t >= frames(p.twisty_stay) => a.retreat(&mut state.rng),
             5 => {
-                a.x -= speed * if dead { 2.0 } else { 1.0 };
+                a.x -= speed; // el doble solo con `isPermaDeath`, en Simple, que no los tiene
                 let (x, y, t) = (a.x, a.y - 20.0, a.t);
                 if x <= TW_HOME {
                     a.solid = false;
@@ -180,7 +192,7 @@ impl RobotState {
     }
 
     fn next_arms(&mut self, state: &mut GameState) {
-        if self.stage != GIANT {
+        if self.stage != GIANT || self.life.dead {
             self.arms = Arms::default();
             return;
         }

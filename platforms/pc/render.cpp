@@ -1,4 +1,5 @@
 #include "render.h"
+#include "diorama_fx.h"
 #include "debug_draw.h"
 #include "render_end.h"
 #include "render_palace.h"
@@ -365,6 +366,7 @@ static void draw_world(SDL_Renderer *r, const GameState &state, const Assets &as
     draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0007, cx * 0.25f, 0.0f);
     draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0006, cx * 0.20f, 0.0f);
     draw_bg_spr(r, bg_tex, BG_SPR_VEGGIE_BG_0005, cx * 0.15f, 0.0f);
+    diorama_fx_draw_mid_haze(r, state.world_time);
 
     // 5. Zanahoria (orders -13/-12/-11: entre veggie_bg_0005 [-20] y veggie_bg_0004 [-10])
     if (state.enemy.phase == 2)
@@ -441,7 +443,10 @@ void render_game(SDL_Renderer *r, const GameState &state, Assets &assets,
     }
     else
     {
+        const bool dfx = diorama_fx_begin_scene(r);
         draw_world(r, state, assets);
+        if (dfx)
+            diorama_fx_end_level(r, state, render_time);
     }
 
     const float world_zoom = g_cam_zoom;

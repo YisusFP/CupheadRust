@@ -72,7 +72,8 @@ impl RobotState {
             INV_CORE => (self.stage == INVENTOR).then(|| self.inv.boxes()).flatten().map(|b| b[1]),
             _ if id < BOT0 => {
                 let b = &self.bombs[(id - BOMB0) as usize];
-                (b.age != 0 && b.blast == 0).then_some((b.x, b.y, BOMB_R, BOMB_R))
+                let (x, y) = b.center();
+                (b.age != 0 && b.blast == 0).then_some((x, y, BOMB_R, BOMB_R))
             }
             _ if id < ORB0 => {
                 let b = &self.bots[(id - BOT0) as usize];
@@ -168,7 +169,10 @@ impl RobotState {
             HATCH => self.hatch_broke(),
             CHEST => self.giant.chest_dead_at = self.frame,
             _ if !self.life.dead => self.fall(&mut state.rng),
-            _ => self.giant.head.laser_off(),
+            _ => {
+                self.giant.head.laser_off();
+                self.arms.leave(true, &mut state.rng);
+            }
         }
     }
 
@@ -301,6 +305,16 @@ pub fn apply_damage(state: &mut GameState, dmg: f32) {
     g.damage(state, g.target, dmg);
     sync_enemy(state, &g);
     *game(state) = g;
+}
+
+/// `DamageReceiver.pauseAnim_cr`: el super sacude la camara con cada golpe y apaga 0.15 s el Animator del que lo recibe.
+/// Pecho y escotilla apagan ademas el del robot entero (`animatorsEffectedByPause`); la antena no tiene, y a los enemigos
+/// sueltos no se les nota.
+pub(super) fn super_pause(state: &mut GameState, id: u8) {
+    let mut held = game(state).held;
+    let was = held;
+    crate::levels::hit_pause::start(state, &mut held);
+    game(state).held = if id == HEAD || id >= BOMB0 { was } else { held };
 }
 
 pub fn try_parry(state: &mut GameState, _: f32) -> bool {

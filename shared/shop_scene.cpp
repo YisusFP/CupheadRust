@@ -1,16 +1,21 @@
 #include "shop_scene.h"
 #include "lang.h"
 #include "equip_menu_data.h"
-#include "render_anim.h"
 #include "shop_atlas.h"
+#include "shop_extra_atlas.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
+#include <utility>
 
 namespace
 {
 Sprite g_shop_atlas[SHOP_SPR_ATLAS_PAGES] = {};
 bool g_shop_atlas_tried = false;
+#ifndef __PSP__
+Sprite g_shop_extra = {}; // en la PSP va dentro de shop_nat
+#endif
 
 struct ShopAudioBank
 {
@@ -26,10 +31,22 @@ struct ShopAudioBank
 };
 ShopAudioBank g_shop_audio = {};
 bool g_welcome_pending = false;
-float g_buy_puff_t = -1.0f;
-int g_buy_puff_slot = 0;
-float g_drop_puff_t = -1.0f;
-int g_drop_puff_slot = 0;
+
+// Lo que suelta un articulo al comprarlo (BuyAnimation.prefab) y al caer el siguiente (Poof_Dust.prefab).
+struct Puff
+{
+    float t = -1.0f; // menos de 0: no hay
+    float x, y;      // en unidades, desde el centro de la pantalla y hacia arriba
+    bool charm;      // los amuletos van delante de las armas
+};
+struct FlyingCoin // ShopSceneBuyCoin
+{
+    float vx, vy, spin_x, spin_y;
+    bool side; // CoinB
+};
+Puff g_buy, g_dust;
+FlyingCoin g_coins[3];
+uint32_t g_seed = 1;
 
 void ensure_shop_sprites(SDL_Renderer *r)
 {
@@ -46,6 +63,9 @@ void ensure_shop_sprites(SDL_Renderer *r)
 #endif
         g_shop_atlas[i] = load_sprite(r, path);
     }
+#ifndef __PSP__
+    g_shop_extra = load_sprite(r, "assets/shop_extra_atlas.png");
+#endif
 }
 
 void ensure_shop_audio()
@@ -92,153 +112,308 @@ float ease_out_bounce(float t)
     return 7.5625f * t * t + 0.984375f;
 }
 
-float ease_out_sine(float t)
+float ease_in_out_sine(float t)
 {
-    const float c = std::max(0.0f, std::min(1.0f, t));
-    return std::sin(c * 1.5707963f);
+    return 0.5f - 0.5f * std::cos(std::max(0.0f, std::min(1.0f, t)) * 3.1415926f);
 }
 
-int anim_step_12(float t, int count)
+float random_between(float lo, float hi)
 {
-    return count <= 1 ? 0 : (int)(t * 12.0f) % count;
+    g_seed = g_seed * 1664525u + 1013904223u;
+    return lo + (hi - lo) * (float)(g_seed >> 16) / 65535.0f;
 }
 
-bool shop_item_has_sold_sprite(uint8_t kind, uint8_t id)
+const int EXTRA = SHOP_SPR_FRAME_COUNT; // los dibujos de shop_extra_atlas van detras de los de shop_atlas
+
+// Cada prefab de articulo. Las alturas son de sus hijos Inactive/Selected; la sombra se queda en la mesa.
+struct ItemArt
 {
-    if (kind == SHOP_KIND_WEAPON)
-        return id == WEAPON_SPREAD || id == WEAPON_HOMING;
-    return id <= 2;
+    int dim, glow[3];
+    float y;                    // Inactive y Selected
+    float puff_x, puff_y;       // centro del dibujo apagado: ahi sale BuyAnimation
+    int shadow;
+    float shadow_x, shadow_y, shadow_scale;
+    Uint8 shadow_alpha;
+};
+#define GLOW(a) {SHOP_SPR_SHOP_##a##_0001_GLOW, SHOP_SPR_SHOP_##a##_0002_GLOW, SHOP_SPR_SHOP_##a##_0003_GLOW}
+#define PLAIN(a) {SHOP_SPR_SHOP_##a##_0001, SHOP_SPR_SHOP_##a##_0002, SHOP_SPR_SHOP_##a##_0003}
+const ItemArt WEAPON_ART[EQUIP_WEAPON_COUNT] = { // por WEAPON_*
+    {},
+    {SHOP_SPR_SHOP_WEAPON_SPREAD_DIM, GLOW(WEAPON_SPREAD), 0.0f, 0.0f, -23.0f, SHOP_SPR_SHOP_SHADOW_B_0001, 0.7f, -126.1f, 1.2f, 255},
+    {SHOP_SPR_SHOP_WEAPON_HOMING_DIM, GLOW(WEAPON_HOMING), 0.0f, 6.5f, 2.5f, SHOP_SPR_SHOP_SHADOW_C_0001, 4.9f, -125.0f, 1.0f, 255},
+    {SHOP_SPR_SHOP_WEAPON_BOUNCE_DIM, GLOW(WEAPON_BOUNCE), 0.0f, 1.5f, -33.5f, SHOP_SPR_SHOP_SHADOW_C_0001, -2.8f, -123.0f, 1.1f, 255},
+    {SHOP_SPR_SHOP_WEAPON_CHARGE_DIM, GLOW(WEAPON_CHARGE), 0.0f, -1.0f, -15.5f, SHOP_SPR_SHOP_SHADOW_C_0001, -1.9f, -122.0f, 0.95f, 255},
+    {SHOP_SPR_SHOP_WEAPON_BOOMERANG_DIM, GLOW(WEAPON_BOOMERANG), 0.0f, 3.0f, -5.0f, SHOP_SPR_SHOP_SHADOW_C_0001, 1.6f, -115.9f, 1.3f, 255},
+};
+const ItemArt CHARM_ART[EQUIP_CHARM_COUNT] = { // en el orden de EQUIP_CHARM_TEXT
+    {SHOP_SPR_SHOP_CHARM_HP_ONE_DIM, PLAIN(CHARM_HP_ONE), 0.0f, 1.5f, -35.5f, SHOP_SPR_SHOP_SHADOW_B_0001, 1.0f, -130.3f, 0.6f, 255},
+    {SHOP_SPR_SHOP_CHARM_COFFEE_0001_DIM, GLOW(CHARM_COFFEE), -64.0f, 1.0f, -69.0f, SHOP_SPR_SHOP_SHADOW_C_0001, 0.6f, -128.1f, 1.0f, 255},
+    {SHOP_SPR_SHOP_CHARM_SMOKE_DASH_DIM, PLAIN(CHARM_SMOKE_DASH), 0.0f, 5.5f, -74.0f, SHOP_SPR_SHOP_SHADOW_A_0001, 0.0f, -130.1f, 0.7f, 255},
+    {SHOP_SPR_SHOP_ITEM_SUGARCUBE_0001_DIM, GLOW(ITEM_SUGARCUBE), -68.7f, -3.5f, -68.7f, SHOP_SPR_SHOP_SHADOW_A_0001, -2.2f, -130.7f, 1.0f, 213},
+    {SHOP_SPR_SHOP_ITEM_HP2_0001_DIM, GLOW(ITEM_HP2), -40.6f, -2.0f, -35.1f, SHOP_SPR_SHOP_SHADOW_B_0001, -0.1f, -132.9f, 0.65f, 255},
+    {SHOP_SPR_SHOP_ITEM_WHETSTONE_0001_DIM, GLOW(ITEM_WHETSTONE), -89.6f, -2.5f, -92.6f, SHOP_SPR_SHOP_SHADOW_B_0001, -0.7f, -125.7f, 1.25f, 255},
+};
+#undef GLOW
+#undef PLAIN
+
+const float ITEM_LIFT = 40.0f; // ShopSceneItem.Init: endPosition
+// Los cinco articulos de PlayerOne/Items: arma, amuleto, arma, amuleto, arma.
+const float SLOT_POS[5][2] = {{-547.8f, 81.5f}, {-494.5f, 69.3f}, {-413.2f, 87.8f}, {-329.4f, 72.0f}, {-278.7f, 84.8f}};
+
+const ItemArt &item_art(const ShopState &st, int i)
+{
+    return st.shelf_kind[i] == SHOP_KIND_WEAPON ? WEAPON_ART[std::min<int>(st.shelf_id[i], EQUIP_WEAPON_COUNT - 1)]
+                                                : CHARM_ART[std::min<int>(st.shelf_id[i], EQUIP_CHARM_COUNT - 1)];
 }
 
-float shop_item_y_offset(uint8_t kind, uint8_t id)
+const float *slot_pos(const ShopState &st, int i)
 {
-    if (kind == SHOP_KIND_CHARM)
+    return SLOT_POS[std::min<int>(st.shelf_pos_idx[i], 4)];
+}
+
+/// El elegido brilla; el que viene cayendo tambien (su prefab trae Selected encendido).
+bool item_glows(const ShopState &st, int i)
+{
+    if (st.restock_phase != 0 && i == (int)st.restock_slot)
+        return true;
+    return i == (int)st.cursor && (st.state == SHOP_STATE_SELECTING || (st.state == SHOP_STATE_INIT && st.door_t > 0.0f));
+}
+
+/// cantBuy_cr: baja 10 unidades a 1 por cuadro, espera 0,1 s y sube a 1,5 por cuadro.
+float cant_buy_dip(float left)
+{
+    const float up = left * 90.0f; // lo que falta por subir
+    const float down = (10.0f / 60.0f + 0.1f + 7.0f / 60.0f - left) * 60.0f;
+    return left > 0.0f ? std::max(0.0f, std::min(10.0f, std::min(up, down))) : 0.0f;
+}
+
+/// Altura del articulo sobre su sitio en la mesa.
+float item_height(const ShopState &st, int i)
+{
+    float y = st.item_float[i] * ITEM_LIFT;
+    if (st.restock_phase != 0 && i == (int)st.restock_slot)
+        y += st.restock_y;
+    if (i == (int)st.cursor)
+        y -= cant_buy_dip(st.cant_buy_t);
+    return y;
+}
+
+/// Un dibujo con su pivote en (x, y), en unidades desde el centro de la pantalla y hacia arriba, como en la escena.
+void draw(SDL_Renderer *r, int frame, float x, float y, float sx = 1.0f, float sy = 1.0f, Uint8 alpha = 255)
+{
+#ifdef __PSP__
+    // Hojas de pack_shop.py: un texel por pixel. El pivote cae en un pixel entero; a medio camino se emborrona.
+    const float px = std::floor(240.0f + x * 480.0f / 1280.0f + 0.5f), py = std::floor(136.0f - y * 272.0f / 720.0f + 0.5f);
+    const float ux = 1280.0f / 480.0f, uy = 720.0f / 272.0f;
+    const SpriteFrame *f = room_tab_parts(ROOM_SHOP, frame);
+    for (int n = room_tab_count(ROOM_SHOP, frame); n > 0; --n, ++f)
     {
-        if (id == 3) return 60.0f; // P. Sugar
-        if (id == 4) return 35.0f; // Twin Heart
-        if (id == 5) return 85.0f; // Whetstone
-    }
-    return 0.0f;
-}
-
-int shop_item_sprite(uint8_t kind, uint8_t id, int anim_f, bool purchased, bool selected)
-{
-    const int f = (anim_f < 0 || anim_f >= 3) ? 0 : anim_f;
-    if (kind == SHOP_KIND_WEAPON)
+        SDL_Texture *tex = g_shop_atlas[f->page].tex;
+        const SDL_FRect dst = {(px + (float)f->ox * sx) * ux, (py + (float)f->oy * sy) * uy, (float)f->w * sx * ux, (float)f->h * sy * uy};
+#else
+    const SpriteFrame *f = frame < EXTRA ? &SHOP_SPR_FRAMES[frame] : &SHOP_EXTRA_FRAMES[frame - EXTRA];
     {
-        switch (id)
+        SDL_Texture *tex = frame < EXTRA ? g_shop_atlas[f->page].tex : g_shop_extra.tex;
+        const SDL_FRect dst = {640.0f + x + (float)f->ox * sx, 360.0f - y + (float)f->oy * sy, (float)f->w * sx, (float)f->h * sy};
+#endif
+        if (tex)
         {
-        case WEAPON_SPREAD:
-            return purchased ? SHOP_SPR_SHOP_WEAPON_SPREAD_SOLD
-                             : (selected ? (SHOP_SPR_SHOP_WEAPON_SPREAD_0001_GLOW + f) : SHOP_SPR_SHOP_WEAPON_SPREAD_DIM);
-        case WEAPON_HOMING:
-            return purchased ? SHOP_SPR_SHOP_WEAPON_HOMING_SOLD
-                             : (selected ? (SHOP_SPR_SHOP_WEAPON_HOMING_0001_GLOW + f) : SHOP_SPR_SHOP_WEAPON_HOMING_DIM);
-        case WEAPON_BOUNCER:
-            return (!purchased && selected) ? (SHOP_SPR_SHOP_WEAPON_BOUNCE_0001_GLOW + f) : SHOP_SPR_SHOP_WEAPON_BOUNCE_DIM;
-        case WEAPON_CHARGE:
-            return (!purchased && selected) ? (SHOP_SPR_SHOP_WEAPON_CHARGE_0001_GLOW + f) : SHOP_SPR_SHOP_WEAPON_CHARGE_DIM;
-        case WEAPON_BOOMERANG:
-            return (!purchased && selected) ? (SHOP_SPR_SHOP_WEAPON_BOOMERANG_0001_GLOW + f) : SHOP_SPR_SHOP_WEAPON_BOOMERANG_DIM;
-        default:
-            return SHOP_SPR_SHOP_WEAPON_SPREAD_DIM;
+            const SDL_Rect src = {f->x, f->y, f->w, f->h};
+            SDL_SetTextureAlphaMod(tex, alpha);
+            SDL_RenderCopyF(r, tex, &src, &dst);
+            SDL_SetTextureAlphaMod(tex, 255);
         }
     }
-    switch (id)
+}
+
+#ifdef __PSP__
+/// Las letras de la pizarra ya vienen a su tamano en shop_nat: ni se encogen ni hay que leer la hoja comun.
+bool native_glyph(SDL_Renderer *r, BitmapFontId id, float size, int glyph, float x, float baseline, SDL_Color col)
+{
+    const int first = id == BMF_VOGUE_EXTRABOLD && size == SHOP_NAT_NAME_SIZE  ? SHOP_NAT_NAME
+                      : id == BMF_VOGUE_EXTRABOLD && size == SHOP_NAT_SUB_SIZE ? SHOP_NAT_SUB
+                      : id == BMF_MEMPHIS_MEDIUM && size == SHOP_NAT_DESC_SIZE ? SHOP_NAT_DESC
+                      : id == BMF_MEMPHIS_MEDIUM && size == SHOP_NAT_HINT_SIZE ? SHOP_NAT_HINT
+                                                                               : -1;
+    if (first < 0)
+        return false;
+    if (room_tab_count(ROOM_SHOP, first + glyph) == 0)
+        return true;
+    SDL_Texture *tex = g_shop_atlas[room_tab_parts(ROOM_SHOP, first + glyph)->page].tex;
+    if (tex)
+        SDL_SetTextureColorMod(tex, col.r, col.g, col.b);
+    draw(r, first + glyph, x - 640.0f, 360.0f - baseline, 1.0f, 1.0f, col.a);
+    if (tex)
+        SDL_SetTextureColorMod(tex, 255, 255, 255);
+    return true;
+}
+#endif
+
+/// Cuadro de anim_shop_pig_*, todas a 24 por segundo.
+int pig_frame(const ShopState &st)
+{
+    static const uint8_t IDLE[15] = {0, 0, 0, 1, 2, 3, 4, 4, 5, 5, 5, 4, 3, 2, 1};
+    static const uint8_t CLOCK[26] = {0,  1,  2,  3,  4,  5,  6,  7,  8,  9,  10, 11, 12,
+                                      13, 13, 14, 14, 14, 15, 16, 17, 18, 19, 20, 21, 22};
+    const int f = (int)(st.pig_t * 24.0f);
+    switch (st.pig_state)
     {
-    case 0:
-        return purchased ? SHOP_SPR_SHOP_CHARM_HP_ONE_SOLD
-                         : (selected ? (SHOP_SPR_SHOP_CHARM_HP_ONE_0001 + f) : SHOP_SPR_SHOP_CHARM_HP_ONE_DIM);
-    case 1:
-    {
-        static const int COFFEE_GLOW[3] = {
-            SHOP_SPR_SHOP_CHARM_COFFEE_0001,
-            SHOP_SPR_SHOP_CHARM_COFFEE_0002,
-            SHOP_SPR_SHOP_CHARM_COFFEE_0003,
-        };
-        return purchased ? SHOP_SPR_SHOP_CHARM_COFFEE_SOLD
-                         : (selected ? COFFEE_GLOW[f] : SHOP_SPR_SHOP_CHARM_COFFEE_DIM);
-    }
-    case 2:
-        return purchased ? SHOP_SPR_SHOP_CHARM_SMOKE_DASH_SOLD
-                         : (selected ? (SHOP_SPR_SHOP_CHARM_SMOKE_DASH_0001 + f) : SHOP_SPR_SHOP_CHARM_SMOKE_DASH_DIM);
-    case 3:
-        return (!purchased && selected) ? (SHOP_SPR_SHOP_ITEM_SUGARCUBE_0001_GLOW + f) : SHOP_SPR_SHOP_ITEM_SUGARCUBE_0001_DIM;
-    case 4:
-        return (!purchased && selected) ? (SHOP_SPR_SHOP_ITEM_HP2_0001_GLOW + f) : SHOP_SPR_SHOP_ITEM_HP2_0001_DIM;
-    case 5:
-        return (!purchased && selected) ? (SHOP_SPR_SHOP_ITEM_WHETSTONE_0001_GLOW + f) : SHOP_SPR_SHOP_ITEM_WHETSTONE_0001_DIM;
+    case PIG_WELCOME:
+        return SHOP_SPR_PIG_WELCOME_0001 + std::min(26, f);
+    case PIG_NOD:
+        return SHOP_SPR_PIG_NOD_0000 + std::min(13, f);
+    case PIG_CLOCK:
+        return SHOP_SPR_PIG_CLOCK_0001 + CLOCK[std::min(25, f)];
+    case PIG_BYE: // el septimo dura dos
+        return SHOP_SPR_PIG_GOODBYE_0001 + std::min(33, f > 6 ? f - 1 : f);
     default:
-        return SHOP_SPR_SHOP_CHARM_HP_ONE_DIM;
+        return SHOP_SPR_PIG_IDLE_0001 + IDLE[f % 15];
     }
 }
 
-void draw_shop_spr(SDL_Renderer *r, int frame_id, float cx, float cy, float scale = 1.0f, Uint8 mod_rgb = 255, Uint8 alpha = 255)
+void start_buy_puff(const ShopState &st)
 {
-#ifdef __PSP__
-    const int n = room_tab_count(1, frame_id);
-    const SpriteFrame *parts = room_tab_parts(1, frame_id);
-    for (int i = 0; i < n; ++i)
+    const int i = std::min<int>(st.cursor, 4);
+    const ItemArt &art = item_art(st, i);
+    g_buy.t = 0.0f;
+    g_buy.x = slot_pos(st, i)[0] + art.puff_x;
+    g_buy.y = slot_pos(st, i)[1] + item_height(st, i) + art.puff_y;
+    g_buy.charm = st.shelf_kind[i] == SHOP_KIND_CHARM;
+    // ShopSceneBuyAnimation enciende tres de seis monedas: tres de cada clase.
+    uint8_t left[6] = {0, 0, 0, 1, 1, 1};
+    for (int k = 0; k < 3; ++k)
     {
-        const SpriteFrame &f = parts[i];
-        SDL_Texture *tex = g_shop_atlas[f.page].tex;
-        if (!tex)
-            continue;
-        SDL_Rect src = {f.x, f.y, f.w, f.h};
-        SDL_FRect dst = {cx + (float)f.ox * scale, cy + (float)f.oy * scale, (float)f.w * scale, (float)f.h * scale};
-        SDL_SetTextureColorMod(tex, mod_rgb, mod_rgb, mod_rgb);
-        SDL_SetTextureAlphaMod(tex, alpha);
-        SDL_RenderCopyF(r, tex, &src, &dst);
-        SDL_SetTextureColorMod(tex, 255, 255, 255);
-        SDL_SetTextureAlphaMod(tex, 255);
+        std::swap(left[k], left[std::min(5, k + (int)random_between(0.0f, (float)(6 - k)))]);
+        g_coins[k] = {random_between(-500.0f, 500.0f), random_between(500.0f, 1000.0f), random_between(-500.0f, 500.0f),
+                      random_between(-500.0f, 500.0f), left[k] != 0};
     }
-#else
-    const SpriteFrame &f = SHOP_SPR_FRAMES[frame_id];
-    SDL_Texture *tex = g_shop_atlas[f.page].tex;
-    if (!tex)
-        return;
-    SDL_Rect src = {f.x, f.y, f.w, f.h};
-    SDL_FRect dst = {cx + (float)f.ox * scale, cy + (float)f.oy * scale, (float)f.w * scale, (float)f.h * scale};
-    SDL_SetTextureColorMod(tex, mod_rgb, mod_rgb, mod_rgb);
-    SDL_SetTextureAlphaMod(tex, alpha);
-    SDL_RenderCopyF(r, tex, &src, &dst);
-    SDL_SetTextureColorMod(tex, 255, 255, 255);
-    SDL_SetTextureAlphaMod(tex, 255);
-#endif
 }
 
-void draw_price_digit(SDL_Renderer *r, int val, float cx, float cy, Uint8 cr, Uint8 cg, Uint8 cb)
+void start_dust(const ShopState &st)
 {
-    if (val < 1 || val > 9)
-        return;
-#ifdef __PSP__
-    const int fid = SHOP_SPR_SHOPKEEP_NUMBERS_1 + (val - 1);
-    const int n = room_tab_count(1, fid);
-    const SpriteFrame *parts = room_tab_parts(1, fid);
-    for (int i = 0; i < n; ++i)
-    {
-        const SpriteFrame &f = parts[i];
-        SDL_Texture *tex = g_shop_atlas[f.page].tex;
-        if (!tex)
-            continue;
-        SDL_Rect src = {f.x, f.y, f.w, f.h};
-        SDL_FRect dst = {cx + (float)f.ox, cy + (float)f.oy, (float)f.w, (float)f.h};
-        SDL_SetTextureColorMod(tex, cr, cg, cb);
-        SDL_RenderCopyF(r, tex, &src, &dst);
-        SDL_SetTextureColorMod(tex, 255, 255, 255);
-    }
-#else
-    const SpriteFrame &f = SHOP_SPR_FRAMES[SHOP_SPR_SHOPKEEP_NUMBERS_1 + (val - 1)];
-    SDL_Texture *tex = g_shop_atlas[f.page].tex;
-    if (!tex)
-        return;
-    SDL_Rect src = {f.x, f.y, f.w, f.h};
-    SDL_FRect dst = {cx + (float)f.ox, cy + (float)f.oy, (float)f.w, (float)f.h};
-    SDL_SetTextureColorMod(tex, cr, cg, cb);
-    SDL_RenderCopyF(r, tex, &src, &dst);
-    SDL_SetTextureColorMod(tex, 255, 255, 255);
-#endif
+    const int i = std::min<int>(st.restock_slot, 4);
+    g_dust.charm = st.shelf_kind[i] == SHOP_KIND_CHARM;
+    g_dust.t = 0.0f;
+    g_dust.x = slot_pos(st, i)[0];
+    // poofOffset. P. Sugar es el unico amuleto que lo trae a -120.
+    g_dust.y = slot_pos(st, i)[1] - (g_dust.charm && st.shelf_id[i] != 3 ? 100.0f : 120.0f);
 }
+
+void step_puff(Puff &p, float dt, float end)
+{
+    if (p.t >= 0.0f && (p.t += dt) >= end)
+        p.t = -1.0f;
+}
+
+void draw_items(SDL_Renderer *r, const ShopSceneState &sc)
+{
+    const ShopState &st = sc.shop;
+    const int count = std::min<int>(st.shelf_count, 5);
+    for (int i = 0; i < count; ++i) // las sombras, debajo de todos
+    {
+        if (st.shelf_purchased[i])
+            continue;
+        const ItemArt &art = item_art(st, i);
+        const bool falling = st.restock_phase != 0 && i == (int)st.restock_slot;
+        const float scale = art.shadow_scale * (1.0f - 0.2f * st.item_float[i]) * (falling ? st.restock_shadow : 1.0f);
+        if (scale > 0.01f)
+            draw(r, art.shadow, slot_pos(st, i)[0] + art.shadow_x, slot_pos(st, i)[1] + art.shadow_y, scale, scale, art.shadow_alpha);
+    }
+    for (int kind = 0; kind < 2; ++kind) // armas (399 y 400), amuletos (499 y 500); en cada grupo, el que brilla va delante
+    {
+        const bool charm = kind == 1;
+        for (int glow = 0; glow < 2; ++glow)
+        {
+            for (int i = 0; i < count; ++i)
+            {
+                if ((st.shelf_kind[i] == SHOP_KIND_CHARM) != charm || st.shelf_purchased[i] || item_glows(st, i) != (glow != 0))
+                    continue;
+                const ItemArt &art = item_art(st, i);
+                draw(r, glow ? art.glow[(int)(sc.anim_t * 12.0f) % 3] : art.dim, slot_pos(st, i)[0],
+                     slot_pos(st, i)[1] + art.y + item_height(st, i));
+            }
+        }
+        if (g_dust.t >= 0.0f && g_dust.charm == charm)
+            draw(r, EXTRA + SHOP_EXTRA_DUST + std::min(3, (int)(g_dust.t * 12.0f)), g_dust.x, g_dust.y);
+        if (g_buy.t >= 0.0f && g_buy.t < 10.0f / 24.0f && g_buy.charm == charm)
+            draw(r, SHOP_SPR_SHOP_ITEM_COIN_PUFF_FX_0001 + (int)(g_buy.t * 24.0f), g_buy.x, g_buy.y);
+    }
+    if (g_buy.t < 0.0f)
+        return;
+    for (const FlyingCoin &c : g_coins)
+    {
+        const float n = g_buy.t * 60.0f; // cada cuadro la gravedad suma 100 a la caida
+        const float y = g_buy.y + c.vy * g_buy.t - 50.0f * n * (n - 1.0f) / 60.0f;
+        if (y < -420.0f)
+            continue;
+        const float turn = g_buy.t * 0.0174533f;
+        draw(r, (c.side ? SHOP_SPR_SHOP_ITEM_PUFF_FX_COIN_B_0001 : SHOP_SPR_SHOP_ITEM_PUFF_FX_COIN_A_0001) + (int)(g_buy.t * 24.0f) % 8,
+             g_buy.x + (c.vx - 300.0f) * g_buy.t, y, std::fabs(std::cos(c.spin_y * turn)), std::fabs(std::cos(c.spin_x * turn)),
+             (Uint8)(255.0f * (1.0f - ease_in_out_sine(g_buy.t))));
+    }
+}
+
+/// PlayerOne/ShopCanvas: nombre, frase y descripcion, con los tamanos y colores de sus TextMeshPro.
+void draw_board(SDL_Renderer *r, const ShopState &st, const EquipMenuAssets &eq)
+{
+    const char *name = "OUT OF STOCK", *sub = "You've purchased everything!", *desc = "";
+    if (st.shelf_count > 0)
+    {
+        const int i = std::min<int>(st.cursor, st.shelf_count - 1);
+        const EquipItemText &txt = st.shelf_kind[i] == SHOP_KIND_WEAPON ? EQUIP_WEAPON_TEXT[std::min<int>(st.shelf_id[i], EQUIP_WEAPON_COUNT - 1)]
+                                                                        : EQUIP_CHARM_TEXT[std::min<int>(st.shelf_id[i], EQUIP_CHARM_COUNT - 1)];
+        const bool bought = st.state == SHOP_STATE_PURCHASING; // hasta que se elige el siguiente
+        name = bought ? "PURCHASED" : txt.name;
+        sub = bought ? "Item no longer available!" : txt.subtext;
+        desc = bought ? "" : txt.desc;
+        draw(r, SHOP_SPR_SHOP_CHALK_COIN, -64.3f, -151.1f);
+        const int price = st.shelf_price[i];
+        if (price >= 1 && price <= 9)
+            draw(r, SHOP_SPR_SHOPKEEP_NUMBERS_1 + price - 1, -64.2f, -157.8f);
+    }
+    const SDL_Color grey = {226, 226, 226, 255}, white = {255, 255, 255, 255};
+    bmf_draw_text(r, eq.fonts, BMF_VOGUE_EXTRABOLD, tr(name), 332.3f, 525.9f, 41.5f, grey);
+    bmf_draw_text(r, eq.fonts, BMF_VOGUE_EXTRABOLD, tr(sub), 342.3f, 566.4f, 32.0f, white);
+    // DescriptionText va de 26 a 23,1 y encoge hasta caber en su caja: con dos renglones queda en 23,7.
+    const char *text = tr(desc);
+    const bool tight = bmf_wrapped_lines(BMF_MEMPHIS_MEDIUM, text, 23.7f, 490.0f) > 2;
+    bmf_draw_text_wrapped(r, eq.fonts, BMF_MEMPHIS_MEDIUM, text, 342.3f, 613.0f, tight ? 22.0f : 23.7f, 490.0f, white, true, tight ? 0.86f : 1.0f);
+}
+
+/// PlayerOne/CurrencyCanvas: la moneda y el numero crecen y vuelven al pagar (scaleCoin_cr).
+void draw_currency(SDL_Renderer *r, const ShopState &st)
+{
+    float scale = 1.21f;
+    if (st.state == SHOP_STATE_PURCHASING && st.restock_phase == 0)
+    {
+        const float n = std::floor(st.state_t * 60.0f + 0.5f);
+        scale += 0.03f * std::max(0.0f, n <= 17.0f ? n : 34.0f - n);
+    }
+    const float x = -568.887f - 16.097f * scale, y = 303.929f + 8.566f * scale;
+#ifdef __PSP__
+    const float k = scale / SHOP_NAT_HUD, kn = k;
+#else
+    const float k = scale, kn = scale * 74.8f / 73.0f; // CurrencyNb_Image estira un poco su dibujo
+#endif
+    draw(r, EXTRA + SHOP_EXTRA_COIN, x, y, k, k);
+    draw(r, EXTRA + SHOP_EXTRA_NUMBER + std::min<int>(st.coins, SHOP_EXTRA_COIN - 1), x + 43.8f * scale, y + scale, kn, kn);
+}
+
+#ifdef __PSP__
+/// UI/Canvas/Layout: CONFIRM y BACK con su boton, pegados a la derecha.
+void draw_hints(SDL_Renderer *r, const EquipMenuAssets &eq)
+{
+    static const struct { const char *text; int button; } HINTS[2] = {{"BACK", SHOP_NAT_CIRCLE}, {"CONFIRM", SHOP_NAT_CROSS}};
+    float x = 1248.0f;
+    for (const auto &h : HINTS)
+    {
+        draw(r, h.button, x - 20.0f - 640.0f, 360.0f - 691.0f);
+        bmf_draw_text_right(r, eq.fonts, BMF_MEMPHIS_MEDIUM, tr(h.text), x - 50.0f, 691.0f, 22.0f, SDL_Color{255, 255, 255, 255});
+        const char *text = tr(h.text);
+        x -= 80.0f + bmf_measure_line(BMF_MEMPHIS_MEDIUM, text, text + std::strlen(text), 22.0f / (float)BMF_DEFS[BMF_MEMPHIS_MEDIUM].size);
+    }
+}
+#endif
 } // namespace
 
 void shop_scene_open(ShopSceneState &sc, uint16_t coins, uint8_t owned_weapons, uint8_t owned_charms)
@@ -246,9 +421,9 @@ void shop_scene_open(ShopSceneState &sc, uint16_t coins, uint8_t owned_weapons, 
     sc = {};
     const uint8_t clamped_coins = coins > 255 ? 255 : (uint8_t)coins;
     shop_init(&sc.shop, clamped_coins, owned_weapons, owned_charms);
+    ensure_shop_audio(); // con la carga delante: son ocho lecturas de la tarjeta, y en el primer cuadro se notaban
     g_welcome_pending = true;
-    g_buy_puff_t = -1.0f;
-    g_drop_puff_t = -1.0f;
+    g_buy.t = g_dust.t = -1.0f;
 }
 
 bool shop_scene_update(ShopSceneState &sc, const MenuInput &in, float dt, AudioEngine &audio,
@@ -258,18 +433,9 @@ bool shop_scene_update(ShopSceneState &sc, const MenuInput &in, float dt, AudioE
     sc.anim_t += dt;
     if (sc.feedback_t > 0.0f)
         sc.feedback_t = std::max(0.0f, sc.feedback_t - dt);
-    if (g_buy_puff_t >= 0.0f)
-    {
-        g_buy_puff_t += dt;
-        if (g_buy_puff_t >= 0.45f)
-            g_buy_puff_t = -1.0f;
-    }
-    if (g_drop_puff_t >= 0.0f)
-    {
-        g_drop_puff_t += dt;
-        if (g_drop_puff_t >= 0.42f)
-            g_drop_puff_t = -1.0f;
-    }
+    step_puff(g_buy, dt, 1.0f);          // lo que tardan en borrarse las monedas
+    step_puff(g_dust, dt, 7.0f / 24.0f); // Poof_Dust sale a 0,5385 de sus 13 cuadros
+    ++g_seed;
 
     if (g_welcome_pending)
     {
@@ -281,16 +447,14 @@ bool shop_scene_update(ShopSceneState &sc, const MenuInput &in, float dt, AudioE
     shop_tick(&sc.shop, dt);
 
     bool bought = false;
-    if (sc.shop.state == SHOP_STATE_INIT || sc.shop.state == SHOP_STATE_SELECTING || sc.shop.state == SHOP_STATE_PURCHASING)
+    if (sc.shop.state == SHOP_STATE_SELECTING)
     {
-        const bool want_exit = in.back || in.delete_pressed
-                            || (sc.shop.state == SHOP_STATE_SELECTING && sc.shop.sold_out != 0 && in.confirm);
-        if (want_exit)
+        if (in.back || in.delete_pressed)
         {
             shop_exit(&sc.shop);
             play_clip_vol(audio, g_shop_audio.close, 0.72f * sfx_vol);
         }
-        else if (sc.shop.state == SHOP_STATE_SELECTING)
+        else
         {
             if (in.left)
             {
@@ -302,13 +466,12 @@ bool shop_scene_update(ShopSceneState &sc, const MenuInput &in, float dt, AudioE
             }
             else if (in.confirm)
             {
+                const ShopState before = sc.shop; // el humo sale de donde estaba flotando
                 if (shop_buy(&sc.shop))
                 {
                     sc.feedback_t = 0.40f;
                     sc.feedback_ok = true;
-                    g_buy_puff_t = 0.0f;
-                    const int ci = std::min<int>(sc.shop.cursor, 4);
-                    g_buy_puff_slot = std::min<int>(sc.shop.shelf_pos_idx[ci], 4);
+                    start_buy_puff(before);
                     bought = true;
                 }
                 else
@@ -334,11 +497,7 @@ bool shop_scene_update(ShopSceneState &sc, const MenuInput &in, float dt, AudioE
     if (sf & SHOP_SFX_DROP)
     {
         play_clip_vol(audio, g_shop_audio.drop, 0.82f * sfx_vol);
-        if (sc.shop.restock_slot < sc.shop.shelf_count && sc.shop.restock_slot < 5)
-        {
-            g_drop_puff_t = 0.0f;
-            g_drop_puff_slot = std::min<int>(sc.shop.shelf_pos_idx[sc.shop.restock_slot], 4);
-        }
+        start_dust(sc.shop);
     }
     if (sf & SHOP_SFX_BYE)
         play_clip_vol(audio, g_shop_audio.bye, 0.82f * sfx_vol);
@@ -350,168 +509,42 @@ bool shop_scene_update(ShopSceneState &sc, const MenuInput &in, float dt, AudioE
 }
 
 void shop_scene_render(SDL_Renderer *r, const ShopSceneState &sc, const EquipMenuAssets &eq_assets,
-                       const WorldMapAssets &map_assets)
+                       const WorldMapAssets &)
 {
     ensure_shop_sprites(r);
+    const ShopState &st = sc.shop;
 
-    SDL_SetRenderDrawColor(r, 26, 16, 12, 255);
+    SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
     SDL_RenderClear(r);
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+#ifdef __PSP__
+    g_bmf_glyph_hook = native_glyph;
+#endif
 
-    // scene_shop.unity: todos los layers ambientales centrados en (0, 0) = (640, 360) a escala 1.0
-    if (g_shop_atlas[0].tex)
+    // En el orden de scene_shop.unity (m_SortingLayer y m_SortingOrder): Porkrind va delante de la mesa, con el brazo encima.
+    draw(r, SHOP_SPR_SHOP_BACKGROUND, 0.0f, 0.0f);
+    if (st.door_t > 0.0f) // con la puerta cerrada no se ve la pizarra
     {
-        draw_shop_spr(r, SHOP_SPR_SHOP_BACKGROUND, 640.0f, 360.0f);
-
-        // Porkrind detras del mostrador
-        int pig_fid = SHOP_SPR_PIG_IDLE_0001;
-        if (sc.shop.pig_state == PIG_WELCOME)
-            pig_fid = SHOP_SPR_PIG_WELCOME_0001 + std::min(26, (int)(sc.shop.pig_t * 24.0f));
-        else if (sc.shop.pig_state == PIG_NOD)
-            pig_fid = SHOP_SPR_PIG_NOD_0000 + std::min(13, (int)(sc.shop.pig_t * 24.0f));
-        else if (sc.shop.pig_state == PIG_BYE)
-            pig_fid = SHOP_SPR_PIG_GOODBYE_0001 + std::min(33, (int)(sc.shop.pig_t * 24.0f));
-        else if (sc.shop.pig_state == PIG_CLOCK)
-            pig_fid = SHOP_SPR_PIG_CLOCK_0001 + std::min(22, (int)(sc.shop.pig_t * 20.0f));
-        else
-            pig_fid = SHOP_SPR_PIG_IDLE_0001 + ping_pong_frame((int)(sc.shop.pig_t * 14.0f), 6);
-        draw_shop_spr(r, pig_fid, 640.0f, 360.0f);
-
-        // Pizarron debajo del hueco de la mesa
-        draw_shop_spr(r, SHOP_SPR_SHOP_TABLE_CHALKBOARD, 640.0f, 360.0f);
-
-        // Texto del pizarron dentro de la ventana izquierda de la mesa (Solo 1P, revelado al abrir drawers)
-        if (!sc.shop.sold_out && sc.shop.shelf_count > 0 && sc.shop.door_t > 0.05f)
-        {
-            const int ci = std::min<int>(sc.shop.cursor, sc.shop.shelf_count - 1);
-            const bool bought_cur = sc.shop.shelf_purchased[ci] != 0;
-            const bool can_afford = !bought_cur && sc.shop.coins >= sc.shop.shelf_price[ci];
-            const EquipItemText &txt = (sc.shop.shelf_kind[ci] == SHOP_KIND_WEAPON && sc.shop.shelf_id[ci] < EQUIP_WEAPON_COUNT)
-                                           ? EQUIP_WEAPON_TEXT[sc.shop.shelf_id[ci]]
-                                           : EQUIP_CHARM_TEXT[std::min<int>(sc.shop.shelf_id[ci], EQUIP_CHARM_COUNT - 1)];
-            bmf_draw_text_wrapped(r, eq_assets.fonts, BMF_VOGUE_EXTRABOLD, tr(txt.name), 332.3f, 526.0f, 32.0f, 420.0f,
-                                  SDL_Color{245, 240, 228, 255}, true);
-            bmf_draw_text_wrapped(r, eq_assets.fonts, BMF_VOGUE_EXTRABOLD, tr(bought_cur ? "PURCHASED" : txt.subtext),
-                                  342.3f, 566.0f, 22.0f, 460.0f,
-                                  bought_cur ? SDL_Color{150, 235, 165, 255} : SDL_Color{240, 224, 178, 255}, true);
-            bmf_draw_text_wrapped(r, eq_assets.fonts, BMF_MEMPHIS_MEDIUM,
-                                  tr(bought_cur ? "Equip it from the world map!" : txt.desc),
-                                  342.3f, 620.0f, 19.0f, 460.0f,
-                                  SDL_Color{232, 228, 216, 255}, true, 1.05f);
-            if (!bought_cur)
-            {
-                draw_shop_spr(r, SHOP_SPR_SHOP_CHALK_COIN, 640.0f - 64.3f, 360.0f + 151.1f);
-                draw_price_digit(r, sc.shop.shelf_price[ci], 640.0f - 64.2f, 360.0f + 157.8f,
-                                 can_afford ? 255 : 230, can_afford ? 235 : 95, can_afford ? 130 : 95);
-            }
-        }
-        else if (sc.shop.sold_out || sc.shop.shelf_count == 0)
-        {
-            bmf_draw_text(r, eq_assets.fonts, BMF_VOGUE_EXTRABOLD, tr("SOLD OUT!"), 335.0f, 545.0f, 42.0f,
-                          SDL_Color{255, 224, 128, 255}, true);
-        }
-
-        // Puerta corrediza 1P izquierda (-505, 0) animada; puerta 2P derecha cerrada en 1 jugador
-        draw_shop_spr(r, SHOP_SPR_SHOP_DRAWER_RIGHT, 640.0f, 360.0f);
-        if (sc.shop.door_t < 0.99f)
-        {
-            const float clamped = std::max(0.0f, std::min(1.0f, sc.shop.door_t));
-            const float bounce = 1.0f - ease_out_bounce(1.0f - clamped);
-            draw_shop_spr(r, SHOP_SPR_SHOP_DRAWER_LEFT, 640.0f - 505.0f * bounce, 360.0f);
-        }
-
-        // Mesa (marco con ventana transparente) y tela superior
-        draw_shop_spr(r, SHOP_SPR_SHOP_TABLE, 640.0f, 360.0f);
-        draw_shop_spr(r, SHOP_SPR_SHOP_DRAPED_FABRIC, 640.0f, 360.0f);
+        draw(r, SHOP_SPR_SHOP_TABLE_CHALKBOARD, 0.0f, 0.0f);
+        draw_board(r, st, eq_assets);
     }
-
-    // 5 articulos exactos de PlayerOne/Items sobre la mesa (trasera 0,2,4 luego delantera 1,3)
-    if (!sc.shop.sold_out && sc.shop.shelf_count > 0 && g_shop_atlas[0].tex)
-    {
-        struct ItemSlotPos
-        {
-            float wx, wy, sh_dx, sh_dy, sh_scale;
-            int depth;
-        };
-        static const ItemSlotPos SLOTS[5] = {
-            {-547.8f, 81.5f,  4.9f, -125.0f, 1.00f, 0},
-            {-494.5f, 69.3f,  1.0f, -130.3f, 0.65f, 1},
-            {-413.2f, 87.8f,  0.7f, -126.1f, 1.10f, 0},
-            {-329.4f, 72.0f,  0.0f, -130.1f, 0.70f, 1},
-            {-278.7f, 84.8f,  1.6f, -115.9f, 1.15f, 0},
-        };
-        for (int pass = 0; pass < 2; ++pass)
-        {
-            for (int i = 0; i < sc.shop.shelf_count && i < 5; ++i)
-            {
-                const int pos_idx = std::min<int>(sc.shop.shelf_pos_idx[i], 4);
-                if (SLOTS[pos_idx].depth != pass)
-                    continue;
-                const float sx = 640.0f + SLOTS[pos_idx].wx;
-                const float sy = 360.0f - SLOTS[pos_idx].wy;
-                const bool restocking = (sc.shop.restock_phase != 0 && i == (int)sc.shop.restock_slot);
-                const bool sel = (i == (int)sc.shop.cursor) && !restocking;
-                const bool bought = sc.shop.shelf_purchased[i] != 0;
-                const float fease = ease_out_sine(sc.shop.item_float[i]);
-                const float lift = fease * 40.0f;
-                const float deny_dip = (sel && sc.shop.cant_buy_t > 0.0f)
-                                           ? std::sin(sc.shop.cant_buy_t / 0.35f * 3.1415926f) * 14.0f
-                                           : 0.0f;
-                const float drop_lift = restocking ? sc.shop.restock_y : 0.0f;
-                const float sh_restock = restocking ? sc.shop.restock_shadow : 1.0f;
-                const float sh_scale = SLOTS[pos_idx].sh_scale * (1.0f - 0.2f * fease) * sh_restock;
-                if (sh_scale > 0.01f)
-                {
-                    draw_shop_spr(r, SHOP_SPR_SHOP_SHADOW_A_0001,
-                                  sx + SLOTS[pos_idx].sh_dx, sy - SLOTS[pos_idx].sh_dy, sh_scale, 255, bought ? 110 : 210);
-                }
-
-                const int boil = anim_step_12(sc.anim_t, 3);
-                const int spr_id = shop_item_sprite(sc.shop.shelf_kind[i], sc.shop.shelf_id[i], boil, bought, sel);
-                const Uint8 tint = (bought && !shop_item_has_sold_sprite(sc.shop.shelf_kind[i], sc.shop.shelf_id[i])) ? 110 : 255;
-                const float base_dy = shop_item_y_offset(sc.shop.shelf_kind[i], sc.shop.shelf_id[i]);
-                draw_shop_spr(r, spr_id, sx, sy + base_dy - lift - drop_lift + deny_dip, 1.0f, tint, 255);
-            }
-            for (int pos = 0; pos < 5; ++pos)
-            {
-                if (SLOTS[pos].depth != pass)
-                    continue;
-                const float px = 640.0f + SLOTS[pos].wx;
-                const float py = 360.0f - SLOTS[pos].wy;
-                if (g_buy_puff_t >= 0.0f && g_buy_puff_slot == pos)
-                {
-                    const int pf = std::min(9, (int)(g_buy_puff_t * 24.0f));
-                    const int cf = std::min(7, (int)(g_buy_puff_t * 22.0f));
-                    draw_shop_spr(r, SHOP_SPR_SHOP_ITEM_COIN_PUFF_FX_0001 + pf, px, py - 28.0f);
-                    draw_shop_spr(r, SHOP_SPR_SHOP_ITEM_PUFF_FX_COIN_A_0001 + cf, px, py - 50.0f);
-                }
-                if (g_drop_puff_t >= 0.0f && g_drop_puff_slot == pos)
-                {
-                    const int pf = std::min(9, (int)(g_drop_puff_t * 24.0f));
-                    draw_shop_spr(r, SHOP_SPR_SHOP_ITEM_COIN_PUFF_FX_0001 + pf, px, py + 70.0f, 0.80f, 255, 220);
-                }
-            }
-        }
-    }
-
-    // Contador de monedas arriba a la derecha con card_coin funcional
-    {
-        const int cf = (int)(sc.anim_t / 0.07f) % 16;
-        if (map_assets.card_coin[cf].tex)
-        {
-            const SDL_FRect cdst = {1126.0f, 32.0f, 44.0f, 44.0f};
-            SDL_RenderCopyF(r, map_assets.card_coin[cf].tex, nullptr, &cdst);
-        }
-        char coins_buf[16];
-        std::snprintf(coins_buf, sizeof(coins_buf), "x %d", (int)sc.shop.coins);
-        bmf_draw_text_right(r, eq_assets.fonts, BMF_VOGUE_EXTRABOLD, coins_buf, 1248.0f, 54.0f, 34.0f,
-                            SDL_Color{255, 232, 130, 255});
-    }
-    if (sc.shop.state == SHOP_STATE_SELECTING)
-    {
-        const char *hint = sc.shop.sold_out ? "ESC / X / Z: EXIT" : "LEFT/RIGHT: BROWSE   Z: BUY   ESC / X: EXIT";
-        bmf_draw_text_right(r, eq_assets.fonts, BMF_VOGUE_EXTRABOLD, tr(hint), 1246.0f, 686.0f, 18.0f,
-                            SDL_Color{235, 224, 198, 215});
-    }
+    draw(r, SHOP_SPR_SHOP_DRAWER_RIGHT, 0.0f, 0.0f); // la del segundo jugador no se abre
+    // Las dos veces es TweenValue con easeOutBounce, asi que rebota al abrir y tambien al cerrar.
+    const float door = st.state == SHOP_STATE_EXITING || st.state == SHOP_STATE_EXITED ? 1.0f - ease_out_bounce(1.0f - st.door_t)
+                                                                                      : ease_out_bounce(st.door_t);
+    draw(r, SHOP_SPR_SHOP_DRAWER_LEFT, -505.0f * door, 0.0f);
+    draw(r, SHOP_SPR_SHOP_TABLE, 0.0f, 0.0f);
+    draw(r, SHOP_SPR_SHOP_DRAPED_FABRIC, 0.0f, 0.0f);
+    draw(r, pig_frame(st), 0.0f, 0.0f);
+    draw_items(r, sc);
+    draw_currency(r, st);
+#ifdef __PSP__
+    draw_hints(r, eq_assets);
+    g_bmf_glyph_hook = nullptr;
+#else
+    char hint[96];
+    std::snprintf(hint, sizeof(hint), "Z  %s      ESC  %s", tr("CONFIRM"), tr("BACK"));
+    bmf_draw_text_right(r, eq_assets.fonts, BMF_MEMPHIS_MEDIUM, hint, 1248.0f, 691.0f, 22.0f, SDL_Color{255, 255, 255, 255});
+#endif
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
 }

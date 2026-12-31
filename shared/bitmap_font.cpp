@@ -75,6 +75,8 @@ static bool parse_color_tag(const char *&p, const char *end, SDL_Color &out_col,
 }
 } // namespace
 
+BmfGlyphHook g_bmf_glyph_hook = nullptr;
+
 bool bmf_load(SDL_Renderer *r, BitmapFontBank &bank, BitmapFontId id)
 {
     if (id < 0 || id >= BMF_COUNT)
@@ -222,7 +224,8 @@ void bmf_draw_text(SDL_Renderer *r, const BitmapFontBank &bank, BitmapFontId id,
                 g = find_glyph(id, ' ');
             if (!g)
                 continue;
-            if (g->w > 0 && g->h > 0 && cp != ' ')
+            if (g->w > 0 && g->h > 0 && cp != ' ' &&
+                !(g_bmf_glyph_hook && g_bmf_glyph_hook(r, id, target_size, (int)(g - def.glyphs), cur_x, baseline_y, cur_col)))
             {
                 SDL_Rect src = {(int)g->x, (int)g->y, (int)g->w, (int)g->h};
                 SDL_FRect dst = {

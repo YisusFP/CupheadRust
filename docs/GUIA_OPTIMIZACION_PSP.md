@@ -275,7 +275,8 @@ Texeles guardados por píxel de pantalla, dibujando a escala 1 [código]. Compru
 |---|---:|---|
 | **Cuphead** (`cuphead_atlas`), armas, explosiones, súper | 0,67 | El personaje principal se ve por debajo de la nitidez de los jefes. En el Diablo hay hojas nítidas (`actor_v1`) |
 | **Mugman** (`assets/mug`) | ~1,2 | De más: 21 hojas a 0,46. A 0,375 ocuparía cerca de un tercio menos y aliviaría todos los niveles a pie |
-| Menú de equipo, contratos, resultados, letras `end_atlas` | 0,67 | Fondo de resultados: 0,86 |
+| Contratos, resultados, letras `end_atlas` | 0,67 | Fondo de resultados: 0,86 |
+| Menú de equipo, lista de jefes y aviso de Super Art | 1 | Resuelto: `pack_equip_native.py`, letras incluidas |
 | Tarjetas, títulos y globos del mapa | 1 | Resuelto: 5 hojas de `pack_map_ui_native.py` |
 | Letras `full_*` | 2,7 | Depende del tamaño con que se dibujan |
 | Título, menús y pausa | 1 | Resuelto: `pack_menu_native.py` |
@@ -916,8 +917,8 @@ Las tres causas, para no repetirlas en otro nivel:
 No usa la memoria volátil ni `SheetStore`: las hojas son archivos sueltos y viven en los 32 huecos de caché.
 
 - `protect_map_page` fija el agua, los edificios y los obstáculos para que no se desalojen.
-- En la isla 1, el terreno y lo que puede salir al pulsar un botón ocupan 31 de los 32 huecos. **No hay sitio para otra hoja fija**: si añades una, quita otra.
-- Con Mugman no caben todas. `map_load` carga primero lo que menos urge (el menú de equipo), que es lo que la caché suelta.
+- En la isla 1, el terreno y lo que puede salir al pulsar un botón ocupan los 32 huecos. `live_expand_map` pide hasta 4 más al montón (30 dic); si no los hay, se pierde lo que menos urge. **No añadas otra hoja fija** contando con ellos.
+- Sin esos huecos, con Mugman no caben todas. `map_load` carga primero lo que menos urge (el menú de equipo), que es lo que la caché suelta.
 - `map_prefetch` trae de vuelta en segundo plano lo que falte, solo al llegar a una entrada o a un personaje y al cerrar un aviso.
 - Precarga siempre la letra que se dibuja (`warm_title_font`), no la base: antes se leían dos hojas que nadie usaba.
 - El mapa no pasa por el recorte de `occlusion.h`: cada capa cuenta entera.
@@ -936,6 +937,10 @@ No usa la memoria volátil ni `SheetStore`: las hojas son archivos sueltos y viv
 - **Tutorial de avión:** 3 hojas propias (`shmup_tut_nat`, antes 9) y la letra, todo tras la carga, más las del avión de Hilda (`blimp_stage.load_tutorial`). El plano ya trae las líneas pintadas: de 2,00 a 1,11 pantallas por cuadro, con 2,76 en la explosión de la Súper [sim]. A cambio, los textos suben de 25 a 218 rectángulos por cuadro.
 - Suena con el banco de Hilda (`fight5.bin`, 1,4 MB de montón); antes no abría ninguno. El plano empieza abierto: desenrollarlo pediría 30 cuadros de pantalla completa. Se mide con `tools/psp_ge_sim/run.sh carpeta_psp 9 900 15 salida` (`BOMBAS=1` lanza la Súper).
 
+- **Tienda** (`pack_shop.py`, 30 dic). Estaba a 3/8, pero cada dibujo se reducía desde su esquina y se colocaba en unidades: caía a medio píxel y el filtro lo emborronaba. **Estar a 3/8 no basta: hay que caer en un píxel entero.** Ahora la rejilla va en el pivote, a 480/1280 por 272/720, y la tabla lleva texeles enteros. Nitidez frente al original reducido: de 0,78 a 0,82 veces, a 0,99 a 1,03.
+  - 15 hojas (antes 16), con una paleta por tanda; el fondo lleva tramado y ya no hace manchas. Las letras de la pizarra van dibujadas a su tamaño (`g_bmf_glyph_hook`, en `bitmap_font.h`): la letra común encogida perdía los trazos finos, y además se leía de la tarjeta al abrirse la puerta.
+  - Los 8 sonidos se leían en el primer cuadro, con la sala a la vista; ahora, en `shop_scene_open`, detrás de la carga.
+  - Sin grano: de 2,56 / 2,72 a 2,14 / 2,29 pantallas por cuadro (media / máximo), y de 2 paradas de ~100 ms a 0 [sim]. Se mide con `FRENTE=1 INICIO=tienda MIDE=1` (`PULSA`, `MONEDAS`, `ARMAS`, `AMULETOS`). Falta la consola.
 - **Mausoleos I, II y III** (`pack_mausoleum.py`, 29 dic). El nivel se ve con zoom 0,9, así que van a **0,3375**, no a 3/8. La rejilla de texeles se pone en el pivote de cada dibujo: la tabla lleva posiciones enteras en texeles y `maus::draw` (`shared/render_mausoleum2.h`) lo deja en su píxel entero, con la cámara redondeada aparte. Con el decorado en movimiento se ve un 20 % más nítido que con posiciones a medias.
   - 19 hojas para los tres (el I solo tenía 17, por tamaño), en grupos seguidos: pelea común (1), cada isla (3, 3 y 5), escena del cáliz (5) y luz de la ventana (2). En la pelea hay 6, 6 u 8 en memoria.
   - La luz de la ventana son 120 cuadros de un degradado suave a 0,08 texeles por unidad: en pantalla cambia 0,7 de 255 de media frente a la nativa.
@@ -972,7 +977,8 @@ Todos tenían la misma raíz: **el archivo se abría cuando el jugador ya había
 | Tarjeta de un run and gun | 10 archivos + letra | ~850 ms [sim] | 0 |
 | Tarjeta de tienda, casa, mausoleo | 5 archivos + letra | ~500 ms [sim] | 0 |
 | Hablar con un personaje | 4 archivos | ~330 ms [sim] | 0 |
-| Abrir el equipo | `equip_atlas_0` y la letra | 100 a 134 ms cada una [consola] | 0 |
+| Abrir el equipo | `equip_atlas_0` y la letra | 100 a 134 ms cada una [consola] | 0, también con Mugman (91 ms hasta el 30 dic) |
+| Abrir la lista de jefes | `checklist_atlas_0`, que no existía en PSP | 233 ms y un error [sim] | 0 |
 | Contrato tras vencer a un jefe | 4 hojas y la letra | 5 paradas de ~100 ms [sim] | 0; con Mugman, 2 |
 | Primeros pasos en el mapa | la letra, y dos hojas con Mugman | 80 a 200 ms [consola] | 0 |
 
@@ -986,6 +992,14 @@ Las filas [sim] cobran 70 ms por abrir y 20 por leer 257 KB, ajustado con los re
 - **Un texel por píxel no basta si la pieza cae a medio píxel**: el filtro mezcla dos y se ve borroso. `native_rect` (`worldmap_card.cpp`) la ajusta al píxel entero, y las piezas se completan a múltiplos de 8 unidades antes de reducir.
 - «SIMPLE / REGULAR / EXPERT» se componen al empaquetar con la letra original. La hoja `end_atlas` guarda 0,67 texeles por píxel y agrandada se veía borrosa. La letra de mapa de bits es nítida, pero un 27 % más ancha: no sirve como sustituta.
 - Paleta con k-means: con octree, el brillo de los títulos dejaba recuadros visibles.
+
+### Menú de equipo y lista de jefes
+
+- Dos hojas en memoria: `equip_card_nat_{ch,mm}` (frente, reverso y lista del personaje, con anillos, casillas y pestañas) y `equip_icons_nat` (iconos a cada tamaño, cursor y letras). `equip_atlas_0` ya no se empaqueta.
+- Cada pieza se reduce con el desfase exacto de su sitio en pantalla, en X y en Y (0,3778, no 3/8), y `equip_native.cpp` la pone en un píxel entero.
+- **Letra pequeña nítida:** `full_*.gu` tiene 2,7 texeles por píxel y el filtro bilineal se salta trazos. Aquí cada tamaño trae sus letras ya reducidas y dos dibujos por letra, en el píxel y a medio píxel, para no perder el espaciado. Sirve de modelo para las demás interfaces.
+- Son seis tamaños y signos sin acentos. Un texto traducido que se encoge o lleva acentos usa la letra común. Al agregar el español, amplía `FACES`.
+- Las tablas ocupan unos 9 KB del EBOOT [estimado].
 
 ### Confirmar el nivel
 

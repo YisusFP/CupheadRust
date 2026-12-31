@@ -176,12 +176,12 @@ impl MermaidState {
         }
     }
 
-    pub(super) fn step_critters(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
+    pub(super) fn step_critters(&mut self, state: &mut GameState, dt: f32) {
         if self.merdusa_started() {
             self.school.on = false;
         }
         self.step_school(state, dt);
-        self.step_seahorse(player.0, dt);
+        self.step_seahorse(self.rig.plane.motor.x, dt);
         self.step_turtle(state, dt);
         for m in self.puffs.active_mut().iter_mut().filter(|m| m.alive) {
             m.t += dt;

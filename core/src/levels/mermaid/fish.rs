@@ -47,7 +47,9 @@ impl MermaidState {
         match q.phase {
             0 => (q.phase, q.t) = (1, 1.0),
             1 => {
-                (q.phase, q.t, q.y) = (2, 0.583, UNDER_FISH);
+                // 84 cuadros desde que empieza a bajar hasta que asoma, en siete de los ocho de Steam (al otro lo alargo un
+                // parry de 11 cuadros)
+                (q.phase, q.t, q.y) = (2, 0.4, UNDER_FISH);
                 q.fish_i = (q.fish_i + 1) % 2;
                 q.fish = (q.fish_order + q.fish_i) % 2;
                 // indices: se avanza antes de leer
@@ -78,7 +80,7 @@ impl MermaidState {
             }
             5 => (q.phase, q.t) = (4, 1.0 / 6.0),
             7 => (q.phase, q.t, q.left) = (8, LAUNCH, 0),
-            _ => self.end_attack(),
+            _ => self.end_or_transform(),
         }
     }
 

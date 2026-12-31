@@ -18,6 +18,7 @@
 #endif
 
 #include "app.h"
+#include "diorama_fx.h"
 #include "gold_player.h"
 #include "version.h"
 
@@ -205,14 +206,42 @@ int main(int argc, char **argv)
             else if (randomizer_event(app, app.event))
                 continue;
             else if (app.event.type == SDL_KEYDOWN)
-                queue_game_button_press(app.tracker, app.event.key);
+            {
+                if (!app.event.key.repeat && app.event.key.keysym.scancode == SDL_SCANCODE_F6)
+                {
+                    diorama_fx_toggle();
+                    char title_buf[160];
+                    if (diorama_fx_is_enabled())
+                        std::snprintf(title_buf, sizeof(title_buf), "Cuphead Port " CUPHEAD_BUILD_LABEL " [DioramaFX: %s | F6/F7]", diorama_fx_preset_name());
+                    else
+                        std::snprintf(title_buf, sizeof(title_buf), "%s", app.sandbox_map ? "Observatorio costero" : "Cuphead Port " CUPHEAD_BUILD_LABEL);
+                    SDL_SetWindowTitle(app.window, title_buf);
+                    app.did_step = true;
+                }
+                else if (!app.event.key.repeat && app.event.key.keysym.scancode == SDL_SCANCODE_F7)
+                {
+                    diorama_fx_next_preset();
+                    char title_buf[160];
+                    std::snprintf(title_buf, sizeof(title_buf), "Cuphead Port " CUPHEAD_BUILD_LABEL " [DioramaFX: %s | F6/F7]", diorama_fx_preset_name());
+                    SDL_SetWindowTitle(app.window, title_buf);
+                    app.did_step = true;
+                }
+                else
+                {
+                    queue_game_button_press(app.tracker, app.event.key);
+                }
+            }
             else if (app.event.type == SDL_WINDOWEVENT &&
                      (app.event.window.event == SDL_WINDOWEVENT_MOVED ||
                       app.event.window.event == SDL_WINDOWEVENT_DISPLAY_CHANGED ||
                       app.event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED))
                 app.display_hz = query_display_refresh_hz(app.window);
-            else if (app.event.type == SDL_RENDER_TARGETS_RESET && app.level_assets_loaded)
-                app.assets.defeat_background_captured = false;
+            else if (app.event.type == SDL_RENDER_TARGETS_RESET)
+            {
+                diorama_fx_reset();
+                if (app.level_assets_loaded)
+                    app.assets.defeat_background_captured = false;
+            }
             else
                 handle_gamepad_event(app.tracker, app.event);
         }
@@ -380,6 +409,7 @@ int main(int argc, char **argv)
     for (int i = 0; i < HGLASS_ATLAS_PAGES; ++i)
         free_sprite(app.hourglass_pages[i]);
     film_grain_free();
+    diorama_fx_free();
     if (app.bank_loaded)
     {
         free_sound_bank(app.bank);

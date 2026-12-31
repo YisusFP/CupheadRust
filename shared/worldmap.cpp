@@ -2,6 +2,9 @@
 #include "lang.h"
 #include "equip_menu.h"
 #include "equip_atlas.h"
+#ifdef __PSP__
+#include "../equip_native.h" // platforms/psp
+#endif
 #include "menu_profile.h"
 #include "worldmap_depth.h"
 #ifndef __PSP__
@@ -1369,7 +1372,11 @@ void worldmap_draw_contract(SDL_Renderer *r, const MapContractState &st, const W
             if (equip_assets && equip_assets->loaded)
             {
                 const int bf = ((int)(pulse_t / 0.07f)) % 3;
-                const SpriteFrame &ef = EQUIP_FRAMES[(super == 3 ? EQ_S_GHOST : super == 2 ? EQ_S_INVINCIBLE : EQ_S_BEAM) + bf];
+                const int icon = (super == 3 ? EQ_S_GHOST : super == 2 ? EQ_S_INVINCIBLE : EQ_S_BEAM) + bf;
+#ifdef __PSP__
+                equip_nat::super_icon(r, icon, cx, cy, ca_u8);
+#else
+                const SpriteFrame &ef = EQUIP_FRAMES[icon];
                 SDL_Texture *etex = equip_assets->atlas[ef.page].tex;
                 if (etex)
                 {
@@ -1380,6 +1387,7 @@ void worldmap_draw_contract(SDL_Renderer *r, const MapContractState &st, const W
                     SDL_RenderCopyF(r, etex, &src, &dst);
                     SDL_SetTextureAlphaMod(etex, 255);
                 }
+#endif
             }
         }
         else if (st.kind == MAP_NOTIF_COIN || st.kind == MAP_NOTIF_THREE_COINS || st.kind == MAP_NOTIF_NPC_COIN)

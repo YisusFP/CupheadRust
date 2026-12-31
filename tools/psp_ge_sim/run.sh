@@ -16,6 +16,8 @@
 # salida [cuadros en los que se pulsa X...]. INICIO=titulo, casa, casa1..casa4, tutorial, viaje2 y viaje3 (la escena de la primera llegada a esas islas), mapa, mapa2 y mapa3 (islas 1 a 3; SITIO="x y", y en la 2 y la 3 PASO=mascara de niveles superados) entra directo; mausoleo, mausoleo2 y mausoleo3 juegan ese mausoleo y vuelven al mapa (PIERDE=1, HECHOS=mascara de Super Arts); CAMINA=1 mueve al jugador. MUGMAN=1. Lista
 # los cuadros de mas de 18 ms y la hoja que faltaba. LECTURAS=1 lista cada archivo que se lee de golpe. En el mapa: ENTRADA=n
 # (MAP_ENTRY_*) o NPC=n colocan al jugador ahi, TRI=f y CIR=f pulsan triangulo y circulo, CONTRATO=n muestra el del jefe n. BANDERAS=n y MUERTES=n ponen npc_flags y death_count. ABAJO=f y ABAJO2=f bajan en un menu.
+# INICIO=tienda abre la de Porkrind: MONEDAS=n, ARMAS y AMULETOS=mascaras ya compradas, PULSA="200:D 330:X 600:O" (cuadro y boton: D, I, X, O).
+# MIDE=1: pantallas pintadas por cuadro.
 # INICIO=unhp prueba el modo 1 HP: MODO=1 (jefe), 2 (isla) o 3 (partida) e ISLA=1 o 2.
 # SINGRANO=1 quita el grano de pelicula (COMPARA=1 tambien). PANTALLA565=1 redondea la pantalla a 5-6-5 como la consola: con eso
 # se mira el tramado del grano; sin eso, los colores salen a 8 bits.
@@ -165,7 +167,7 @@ MODULOS="lang forest_enemy_fx tree_enemy_fx tree_enemy_fx_parts atlas_text rende
 if [ -n "$FRENTE" ]; then
 echo 'HouseState* casa_estado(){return &room;}' >> campaign.cpp
 for f in snd ge gu_backend; do echo "$f.cpp"; done > lista
-for f in front campaign port_credits island_map island_results pause controls; do echo "$f.cpp $ISLE"; done >> lista
+for f in front campaign port_credits island_map equip_native island_results pause controls; do echo "$f.cpp $ISLE"; done >> lista
 MODULOS="$MODULOS render_end render_end_blimp title_menu menu_profile challenge_mode intro_cutscene isle_cutscene worldmap worldmap2 worldmap_entry worldmap_card shop_scene equip_menu equip_menu_render"
 else
 for f in host snd ge gu_backend; do echo "$f.cpp"; done > lista

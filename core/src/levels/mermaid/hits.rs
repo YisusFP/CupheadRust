@@ -1,7 +1,7 @@
 //! Balas del jugador contra la jefa y sus invocaciones, y peligros contra la caja del avion.
 use super::critters::{ACT, COAST, OFF, PINK, PUFF_R};
 use super::merdusa::EEL_BOX;
-use super::shots::{Kind, shape};
+use super::shots::{Kind, POPPED, shape};
 use super::*;
 use crate::levels::hitbox::{BoxList, HitRole, PlacedBox, Shape};
 use crate::plane::PARRY_RADIUS;
@@ -145,6 +145,9 @@ impl MermaidState {
             }
             match Kind::from_tag(s.tag) {
                 Kind::Blast => stoned = true,
+                // revienta aunque el avion este invulnerable, y ya no lastima
+                Kind::Skull if s.bounces == POPPED => {}
+                Kind::Skull => (hit, s.bounces, s.ttl) = (true, POPPED, 0.0),
                 // ninguna muere al tocar: `CollisionDeath.Player` es 0 en todos los prefabs, y en `223940` la bala del
                 // pez (f1599), la de la tortuga (f2842) y el grito (f4320) siguen su vuelo
                 _ => hit = true,

@@ -331,7 +331,7 @@ void robot_assets_step(SDL_Renderer *r, Assets &as, const GameState &state)
     bool need[GROUPS] = {}, want[GROUPS] = {};
     need[Always] = true;
     // los brazos, los orbes y las balas viven en el grupo del gigante y pueden sobrevivirle
-    need[GiantSet] = v.stage <= ROBOT_FALLING || v.arms;
+    need[GiantSet] = v.stage <= ROBOT_FALLING || v.arms || (v.stage == ROBOT_INVENTOR && v.heli_on == 2 && v.inventor_step < 2);
     for (int i = 0; i < v.n_pieces; ++i)
         need[GiantSet] |= v.pieces[i].kind <= ROBOT_TWISTY_SHOT || v.pieces[i].kind == ROBOT_ORB;
     need[HeliSet] = v.stage == ROBOT_HELI || (v.stage == ROBOT_INVENTOR && v.inventor_step < 2);
