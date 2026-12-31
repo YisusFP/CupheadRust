@@ -145,7 +145,8 @@ void step_retry(App &app)
             game_set_charm(&app.state, lp.equipped_charm);
             game_set_super(&app.state, lp.equipped_super);
             supers_enter_level(app.renderer, app.state, on_foot, render_player_is_mugman());
-            const bool unlock_bomb = lp.plane_bomb_unlocked || app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_ROBOT || app.mode == MODE_MERMAID || (app.mode == MODE_CUSTOM && app.custom_flight);
+            // En campana solo al hablar con Canteen Hughes en la Isla 2 (MAP_NPC_CANTEEN_2); en lanzamientos directos sin mapa siguen activas.
+            const bool unlock_bomb = lp.plane_bomb_unlocked || (!app.level_from_map && (app.mode == MODE_DJIMMI || app.mode == MODE_WALLY || app.mode == MODE_ROBOT || app.mode == MODE_MERMAID)) || (app.mode == MODE_CUSTOM && app.custom_flight);
             game_set_plane_bomb(&app.state, unlock_bomb ? 1 : 0);
             g_equipped_charm = lp.equipped_charm;
         }

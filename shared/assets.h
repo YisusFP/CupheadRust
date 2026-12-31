@@ -82,6 +82,9 @@ struct Assets
     Sprite flower_puff[FLOWER_PUFF_ATLAS_PAGES]; // soplo de la bellota (tools/pack_flower_puff.py)
     Sprite blimp[BLIMP_ATLAS_PAGES];             // Hilda Berg: jefa, constelaciones, luna, avion y fondo
     Sprite blimp_extra[BLIMP_EXTRA_ATLAS_PAGES]; // canonero B y peashot encogido (pack_blimp_extra_atlas.py)
+#ifndef __PSP__
+    Sprite plane_bomb;                           // mini-bombas, explosion e iman EX para Hilda Berg (pack_plane_bombs.py)
+#endif
     Sprite forest[FOREST_ATLAS_PAGES];           // Forest Follies: decorado (tools/pack_forest_atlas.py)
     Sprite forest_en[FOREST_EN_ATLAS_PAGES];     // Forest Follies: enemigos y efectos (tools/pack_forest_enemies.py)
     Sprite tree[TREE_ATLAS_PAGES];               // Treetop Trouble: decorado (tools/pack_tree_atlas.py)

@@ -304,3 +304,42 @@ pub extern "C" fn blimp_view(state: *const GameState, out: *mut BlimpView) -> i3
     unsafe { *out = v };
     1
 }
+
+/// Proyectiles secundarios del avion (mini-bombas, explosiones e iman EX) en Hilda Berg.
+/// Mismo formato `PlaneShot` y posiciones fijas `[bombs | booms | bex]` que `PlaneView::fill_shots`.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn blimp_plane_shots(
+    state: *const GameState,
+    out: *mut crate::plane::view::PlaneShot,
+    max_out: i32,
+) -> i32 {
+    use crate::plane::view::{PlaneShot, SHOT_BOMB, SHOT_BOMB_EX, SHOT_BOOM};
+    if state.is_null() || out.is_null() || max_out <= 0 {
+        return 0;
+    }
+    let st = unsafe { &*state };
+    if st.level_id != LEVEL_BLIMP {
+        return 0;
+    }
+    let a = &super::game::game_ref(st).arsenal;
+    let shot = |on: bool, kind: u8, x: f32, y: f32, t: f32, rot: f32| {
+        if on { PlaneShot { x, y, t, rot, kind, _pad: [0; 3] } } else { PlaneShot::default() }
+    };
+    let cap = max_out as usize;
+    let mut n = 0usize;
+    for s in a
+        .bombs
+        .iter()
+        .map(|b| shot(b.active, SHOT_BOMB, b.x, b.y, b.life, 0.0))
+        .chain(a.booms.iter().map(|b| shot(b.active, SHOT_BOOM, b.x, b.y, b.t, 0.0)))
+        .chain(a.bex.iter().map(|b| shot(b.active, SHOT_BOMB_EX, b.x, b.y, b.t, b.rotation)))
+    {
+        if n >= cap {
+            break;
+        }
+        unsafe { *out.add(n) = s };
+        n += 1;
+    }
+    n as i32
+}

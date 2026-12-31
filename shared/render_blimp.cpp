@@ -153,8 +153,93 @@ void draw_moon(SDL_Renderer *r, const BlimpAtlas &a, const BlimpAtlas &x, const 
     draw_blimp_ufos(r, a, v, diff == 2 ? 0.65f : 0.5f);
 }
 
+struct BlimpBombFx
+{
+    int clip;
+    float x, y, start, secs, angle;
+    bool flip;
+};
+
+void draw_plane_secondary(SDL_Renderer *r, const BlimpAtlas &bombs, const PlaneShot *pshots, int pcount, float now)
+{
+    static BlimpBombFx fx[24] = {};
+    static PlaneShot prev[PLANE_MAX_SHOTS] = {};
+    static float prev_now = -1.0f;
+    static int next_fx = 0;
+    static uint32_t seed = 0x2545F491u;
+    auto rnd = [&](float lo, float hi) {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        return lo + (hi - lo) * float(seed >> 8) / 16777216.0f;
+    };
+    auto add_fx = [&](int clip, float x, float y) {
+        const SpriteAnimDef &d = bombs.anims[clip];
+        fx[next_fx] = {clip, x, y, now, d.count / d.fps, rnd(0.0f, 360.0f), rnd(0.0f, 1.0f) < 0.5f};
+        next_fx = (next_fx + 1) % 24;
+    };
+
+    if (now < prev_now || now - prev_now > 0.25f)
+    {
+        for (BlimpBombFx &e : fx) e.secs = 0.0f;
+        for (PlaneShot &p : prev) p = {};
+        prev_now = now;
+    }
+    if (now > prev_now)
+    {
+        for (int i = 0; i < pcount && i < int(PLANE_MAX_SHOTS); ++i)
+        {
+            const PlaneShot &cur = pshots[i];
+            const PlaneShot &was = prev[i];
+            if (was.kind == PLANE_SHOT_BOMB_EX)
+            {
+                if (cur.kind != was.kind || cur.t < was.t)
+                {
+                    if (std::abs(was.x) < 640.0f && std::abs(was.y - g_cam_y) < 360.0f)
+                        add_fx(PB_MAGNETPOP, was.x, was.y);
+                }
+                else if (int(cur.t / 0.2f) != int(was.t / 0.2f))
+                {
+                    const float rad = cur.rot * 0.017453293f;
+                    const int pick_t = int(rnd(0.0f, 6.0f));
+                    add_fx(PB_MAGNETTRAILA + (pick_t < 6 ? pick_t : 5),
+                           cur.x - 19.7f * std::cos(rad) + rnd(-14.0f, 14.0f),
+                           cur.y - 19.7f * std::sin(rad) + rnd(-14.0f, 14.0f));
+                }
+            }
+            prev[i] = cur;
+        }
+        prev_now = now;
+    }
+    if (!bombs.frames || !bombs.pages)
+        return;
+
+    for (int i = 0; i < pcount; ++i)
+    {
+        const PlaneShot &p = pshots[i];
+        if (p.kind == PLANE_SHOT_BOMB_EX)
+        {
+            blimp_draw_anim(r, bombs, PB_MAGNET, p.t, p.x, p.y, false, -double(p.rot));
+            blimp_draw_anim(r, bombs, PB_MAGNETZAP, p.t, p.x, p.y, false, -double(p.rot));
+        }
+        else if (p.kind == PLANE_SHOT_BOMB)
+            blimp_draw_anim(r, bombs, PB_BOMB, p.t, p.x, p.y);
+        else if (p.kind == PLANE_SHOT_BOOM)
+        {
+            blimp_draw_anim(r, bombs, PB_BLASTDUST, p.t, p.x, p.y);
+            blimp_draw_anim(r, bombs, PB_BLAST, p.t, p.x, p.y);
+        }
+    }
+    for (const BlimpBombFx &e : fx)
+    {
+        const float age = now - e.start;
+        if (e.secs > 0.0f && age >= 0.0f && age < e.secs)
+            blimp_draw_anim(r, bombs, e.clip, age, e.x, e.y, e.flip, e.angle);
+    }
+}
+
 void draw_plane(SDL_Renderer *r, const GameState &state, const BlimpAtlas &a, const BlimpAtlas &x,
-                const BlimpView &v, float now)
+                const BlimpAtlas &bombs, const BlimpView &v, const PlaneShot *pshots, int pcount, float now)
 {
     const float night_u = (v.night_t > 0.01f) ? (v.night_t >= 10.0f ? 1.0f : (v.night_t / 10.0f)) : 0.0f;
     g_blimp_tint_r = (Uint8)(255.0f - 55.0f * night_u);
@@ -216,6 +301,8 @@ void draw_plane(SDL_Renderer *r, const GameState &state, const BlimpAtlas &a, co
         blimp_draw_chain(r, x, BX_EX_FIRE_INTRO, BX_EX_FIRE_LOOP, ex.age, ex.x, ex.y);
         blimp_draw_chain(r, x, BX_EX_INTRO, BX_EX_LOOP, ex.age, ex.x, ex.y);
     }
+    // Mini-Bombs, su explosion y su EX (iman) desde plane_bomb_atlas (mismos sprites que Wally).
+    draw_plane_secondary(r, bombs, pshots, pcount, now);
     // Muerte del peashot (anim_player_plane_weapon_peashot_basic_die) al chocar o al agotar su distancia.
     for (int i = 0; i < MAX_VFX; i++)
     {
@@ -264,8 +351,20 @@ void draw_blimp_world(SDL_Renderer *r, const GameState &state, const Assets &ass
     BlimpView v;
     if (!blimp_view(&state, &v))
         return;
+    PlaneShot pshots[PLANE_MAX_SHOTS] = {};
+    const int pcount = blimp_plane_shots(&state, pshots, int32_t(PLANE_MAX_SHOTS));
     if (g_prev_game_state && g_render_alpha < 0.999f && g_prev_game_state->level_id == state.level_id)
     {
+        PlaneShot prev_ps[PLANE_MAX_SHOTS] = {};
+        const int prev_pn = blimp_plane_shots(g_prev_game_state, prev_ps, int32_t(PLANE_MAX_SHOTS));
+        for (int i = 0; i < pcount && i < prev_pn; ++i)
+        {
+            if (pshots[i].kind != 0 && pshots[i].kind == prev_ps[i].kind && pshots[i].t >= prev_ps[i].t)
+            {
+                pshots[i].x = render_lerp_pos(prev_ps[i].x, pshots[i].x, g_render_alpha);
+                pshots[i].y = render_lerp_pos(prev_ps[i].y, pshots[i].y, g_render_alpha);
+            }
+        }
         BlimpView pv;
         if (blimp_view(g_prev_game_state, &pv))
         {
@@ -307,6 +406,11 @@ void draw_blimp_world(SDL_Renderer *r, const GameState &state, const Assets &ass
     const float now = state.world_time;
     const BlimpAtlas atlas = blimp_main_atlas(assets.blimp, r);
     const BlimpAtlas extra = blimp_extra_atlas(assets.blimp_extra, r);
+#ifdef __PSP__
+    const BlimpAtlas bombs = blimp_bomb_atlas(nullptr);
+#else
+    const BlimpAtlas bombs = blimp_bomb_atlas(&assets.plane_bomb);
+#endif
     draw_blimp_background(r, atlas.pages, v, now);
     if (v.dim > 0.001f)
     {
@@ -340,7 +444,7 @@ void draw_blimp_world(SDL_Renderer *r, const GameState &state, const Assets &ass
         SDL_RenderCopyF(r, etex, &esrc, &edst);
     }
     draw_blimp_objects(r, atlas, extra, v, now);
-    draw_plane(r, state, atlas, extra, v, now);
+    draw_plane(r, state, atlas, extra, bombs, v, pshots, pcount, now);
     draw_blimp_foreground(r, atlas.pages, v, now);
     draw_constellation(r, atlas.pages, v);
 }

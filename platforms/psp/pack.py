@@ -187,6 +187,8 @@ def main():
         list(pool.map(convert, pages))
     from pack_isle1_native import build as build_isle1_native
     build_isle1_native(OUT)
+    from pack_plane_bombs import build as build_plane_bombs
+    build_plane_bombs(OUT)
     from pack_isle1_bg_native import build as build_isle1_bg_native
     build_isle1_bg_native(OUT)
     from pack_world1_native import build as build_world1_native

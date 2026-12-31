@@ -4,21 +4,26 @@
 // Solo lo incluye gu_world.cpp.
 #include "blimp_native_sheets.h"
 #include "blimp_extra_native_sheets.h"
+#include "plane_bomb_native_sheets.h"
 
 void mug_set_blimp_nat(const void *data, unsigned count);
 
 static const SpriteFrame *g_blimp_f = nullptr;
 static const SpriteFrame *g_blimp_extra_f = nullptr;
+static const SpriteFrame *g_blimp_bomb_f = nullptr;
 static SplitBgTab g_blimp_bg_tab;
 
 static constexpr int BL_OFF_MAIN  = 0;
 static constexpr int BL_OFF_EXTRA = BLIMP_NAT_PAGES;
-static constexpr int BL_NAT_TOTAL = BL_OFF_EXTRA + BLIMP_EXTRA_NAT_PAGES;
+static constexpr int BL_OFF_BOMB  = BL_OFF_EXTRA + BLIMP_EXTRA_NAT_PAGES;
+static constexpr int BL_NAT_TOTAL = BL_OFF_BOMB + PLANE_BOMB_NAT_PAGES;
 
 const SpriteFrame *blimp_nat_frames() { return g_blimp_f; }
 const SpriteFrame *blimp_nat_extra_frames() { return g_blimp_extra_f; }
+const SpriteFrame *blimp_nat_bomb_frames() { return g_blimp_bomb_f; }
 const Sprite *blimp_nat_pages() { return art.isle2 + BL_OFF_MAIN; }
 const Sprite *blimp_nat_extra_pages() { return art.isle2 + BL_OFF_EXTRA; }
+const Sprite *blimp_nat_bomb_pages() { return art.isle2 + BL_OFF_BOMB; }
 int blimp_bg_nat_count(int fidx) { return g_blimp_bg_tab.count_of(fidx - BLIMP_BG_NAT_BASE); }
 const SpriteFrame *blimp_bg_nat_parts(int fidx) { return g_blimp_bg_tab.parts_of(fidx - BLIMP_BG_NAT_BASE); }
 const Sprite *blimp_bg_nat_pages() { return art.isle2_bg; }
@@ -75,7 +80,7 @@ struct BlimpStage {
         }
     };
 
-    StageTable tabs[3];
+    StageTable tabs[4];
     int moment = -1, key = -1, next = 0;
     unsigned frame = 0;
     bool released = false;
@@ -84,7 +89,7 @@ struct BlimpStage {
     void close() {
         for (auto &t : tabs) t.close();
         g_blimp_bg_tab.close();
-        g_blimp_f = g_blimp_extra_f = nullptr;
+        g_blimp_f = g_blimp_extra_f = g_blimp_bomb_f = nullptr;
         mug_set_blimp_nat(nullptr, 0);
         moment = key = -1;
         next = 0;
@@ -112,6 +117,7 @@ struct BlimpStage {
         g_blimp_f       = reinterpret_cast<const SpriteFrame *>(tabs[0].open("assets/blimp_nat.tab",       BLIMP_NAT_TAB_BYTES));
         g_blimp_extra_f = reinterpret_cast<const SpriteFrame *>(tabs[1].open("assets/blimp_extra_nat.tab", BLIMP_EXTRA_NAT_TAB_BYTES));
         const void *mug = tabs[2].open("assets/blimp_mug_nat.tab", BLIMP_MUG_NAT_BYTES);
+        g_blimp_bomb_f  = with_bg ? reinterpret_cast<const SpriteFrame *>(tabs[3].open("assets/plane_bomb_nat.tab", PLANE_BOMB_NAT_TAB_BYTES)) : nullptr;
         const bool bg_ok = !with_bg || g_blimp_bg_tab.open("assets/blimp_bg_nat.tab", BLIMP_BG_NAT_TAB_BYTES, BLIMP_BG_NAT_FRAMES);
         if (!g_blimp_f || !g_blimp_extra_f || !bg_ok) {
             close();
@@ -125,6 +131,11 @@ struct BlimpStage {
         static_assert(BL_NAT_TOTAL <= int(sizeof(art.isle2) / sizeof(*art.isle2)));
         load_slice(art.isle2 + BL_OFF_MAIN,  "blimp_nat",       BLIMP_NAT_PAGES,       BLIMP_NAT_38_PAGES);
         load_slice(art.isle2 + BL_OFF_EXTRA, "blimp_extra_nat", BLIMP_EXTRA_NAT_PAGES, BLIMP_EXTRA_NAT_38_PAGES);
+        if (with_bg && g_blimp_bomb_f) {
+            art.isle2[BL_OFF_BOMB] = load_sprite(&renderer, "assets/plane_bomb_nat_atlas_0.gu");
+            if (art.isle2[BL_OFF_BOMB].tex)
+                art.isle2[BL_OFF_BOMB].tex->u_scale = art.isle2[BL_OFF_BOMB].tex->v_scale = PLANE_BOMB_NAT_SCALE;
+        }
         return true;
     }
 
@@ -153,10 +164,11 @@ struct BlimpStage {
         if (now == moment) return;
         moment = now;
         List s;
-        // 1. Comun + avion + EX/Super (grupo 0 fg: ~10 hojas + extra comun).
+        // 1. Comun + avion + EX/Super (grupo 0 fg: ~10 hojas + extra comun + 1 hoja de mini-bombas/iman).
         s.main_group(0, false, true);
         s.extra_range(0, 19);
         s.extra_range(89, BLIMP_EXTRA_ANIM_COUNT - 1);
+        if (g_blimp_bomb_f) s.add(art.isle2[BL_OFF_BOMB].tex);
         if (act >= 3) {
             // Fase Luna: fondo nocturno + Luna/UFOs/Estrellas + capa inferior Luna.
             s.main_group(5, true, false);
@@ -206,6 +218,7 @@ struct BlimpStage {
         first.main_anim(BL_18_INTROCONTINUE);
         first.main_anim(BL_BASE_PL);
         for (int i = 0; i < first.count && i < 12; ++i) warm(first.list[i]);
+        if (g_blimp_bomb_f) warm_page(art.isle2[BL_OFF_BOMB]);
         warm_page(art.explo[0]);
         warm_page(art.hud);
         for (auto p : art.ui) warm_page(p);
@@ -216,6 +229,7 @@ struct BlimpStage {
         next = 0;
         soon.count = 0;
         released = false;
+        if (g_blimp_bomb_f) warm_page(art.isle2[BL_OFF_BOMB]);
         warm_page(art.explo[0]);
         warm_page(art.hud);
         for (auto p : art.ui) warm_page(p);

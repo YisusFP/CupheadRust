@@ -2718,6 +2718,7 @@ extern "C"
     const FlowerPollenFx *flower_pollen_fx(const GameState *state);
     int32_t flower_view(const GameState *state, FlowerView *out);
     int32_t blimp_view(const GameState *state, BlimpView *out);
+    int32_t blimp_plane_shots(const GameState *state, struct PlaneShot *out, int32_t max_out);
     void blimp_debug_set_hp(GameState *state, float hp);
     uint32_t blimp_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap); // [tipo, x, y, a, b, angulo]
     uint32_t flower_debug_shapes(const GameState *state, float (*out)[6], uint32_t cap); // [tipo, x, y, a, b, angulo]

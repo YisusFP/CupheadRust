@@ -44,6 +44,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-30 21:18 · Antigravity · Hilda Berg: mini-bombas/EX visibles en PC y PSP + desbloqueo de Canteen Hughes en campaña
+- Qué: (1) se exponen y dibujan `PLANE_SHOT_BOMB`, `PLANE_SHOT_BOOM` y `PLANE_SHOT_BOMB_EX` en Hilda Berg con `blimp_plane_shots(state, out, max_out)` (sin alterar `sizeof(BlimpView)`) y una hoja empaquetada aparte (`assets/plane_bomb_atlas_0.png` en PC y `plane_bomb_nat_atlas_0.gu` + `plane_bomb_nat.tab` a 3/8 en PSP); (2) en campaña (PC y PSP) las mini-bombas ya no se regalan en jefes de avión de islas 2 y 3 sino solo con `plane_bomb_unlocked` al hablar con Canteen Hughes (`MAP_NPC_CANTEEN_2`).
+- Por qué: reporte de Discord (`Rebel_2026`) y pruebas de Yisus: al cambiar a mini-bombas en Hilda el disparo hacía daño pero no se veía, y en campaña aparecían desbloqueadas antes de tiempo.
+- Archivos: `core/src/levels/blimp/view.rs`, `shared/{assets.h,ffi_core.h,plane_bomb_atlas.h,render_blimp.cpp,render_blimp_draw.h}`, `platforms/pc/{app_enter,assets,scene_level}.cpp`, `platforms/psp/{blimp_stage.h,island_results.cpp,pack.py,pack_plane_bombs.py,plane_bomb_native_sheets.h}`.
+- Decisiones: las 12 animaciones (`Bomb`, `Blast`, `BlastDust`, `Magnet*`) se empaquetan desde `shared/wally_atlas.h` + `assets/wally_atlas_*.png` en una sola hoja PSP de 512×512 (263 KB, 72.4 % ocupada) cargada en `BL_OFF_BOMB = 129` sin inflar `BlimpView`. En lanzamientos directos sin mapa en PC (`!app.level_from_map`) y vuelos custom se mantienen activas.
+- Descartado: nada.
+- Verificado: `cargo test --release --lib blimp` (38/38 OK) y suite completa `cargo test --release --lib` (1336/1336 OK); `build_pc.bat` (exit 0); `build_psp.bat both` (exit 0; antes de integrar el palacio del Rey Dado daba Casual 2468 KB libres y Dev 2319 KB libres, 102/102 assets); `platforms/psp/pack.py` conserva LF (`crlf=0`).
+- Estado: integrado en commit propio de `main` (sin mezclar los cambios de Rey Dado/Inkwell Hell de Claude ni el resto de `BITACORA_IA.md`).
+- Pendiente: copiar `plane_bomb_nat_atlas_0.gu` y `plane_bomb_nat.tab` (o desplegar EBOOT nuevo) a la PSP y probar visualmente en consola real; `release_check.py` actual falla por RAM global al sumar el palacio del Rey Dado (Casual 2271/2420 KB, Dev 2123/2250 KB).
+
 ## 2026-12-30 22:22 · Antigravity · Djimmi the Great: pirámides, caja gigante, GiantIntro, vida < 0, sombrero y dibujo contra Steam y Unity
 - Qué: corrección de los fallos verificados de Djimmi en núcleo Rust y dibujo compartido: las pirámides sólidas bloquean balas del jugador con su triángulo exacto, `BOX_GIANT` igualado a Steam (`[520, -80, 175, 300]`), daño habilitado en `GiantIntro`, muerte de cabezas/momias/títere con `health < 0.0`, rango/resorteo/rotación/huida del sombrero, cofre en `(-27, 20)`, `plane.small_shots()` en capa `Projectiles` y rotación de balas del sombrero.
 - Por qué: pruebas de Yisus en PSP-1000 contrastadas contra `cuphead.unityRoot` (`FlyingGenieLevelSpawner.cs`, `FlyingGenieLevelGenieHead.cs`, `FlyingGenieLevelPyramid.prefab`, `Plane_Weapon_Peashot_Basic.prefab`, `MinMax.cs`, `scene_level_flying_genie.csv`), `Auditoria_isla_2.md` (D1, D3, D4, D6, D8) y trazas de Steam `trace_flyinggenie_20261221_{213639,213900,214623}`.

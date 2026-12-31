@@ -5,6 +5,7 @@
 #include "render_anim.h"
 #include "blimp_atlas.h"
 #include "blimp_extra_atlas.h"
+#include "plane_bomb_atlas.h"
 #include "plane_mugman.h"
 
 struct BlimpAtlas
@@ -18,8 +19,10 @@ struct BlimpAtlas
 #ifdef __PSP__
 extern const SpriteFrame *blimp_nat_frames();
 extern const SpriteFrame *blimp_nat_extra_frames();
+extern const SpriteFrame *blimp_nat_bomb_frames();
 extern const Sprite *blimp_nat_pages();
 extern const Sprite *blimp_nat_extra_pages();
+extern const Sprite *blimp_nat_bomb_pages();
 
 inline BlimpAtlas blimp_main_atlas(const Sprite *, SDL_Renderer * = nullptr)
 {
@@ -29,6 +32,11 @@ inline BlimpAtlas blimp_main_atlas(const Sprite *, SDL_Renderer * = nullptr)
 inline BlimpAtlas blimp_extra_atlas(const Sprite *, SDL_Renderer * = nullptr)
 {
     return {blimp_nat_extra_pages(), BLIMP_EXTRA_ANIMS, blimp_nat_extra_frames(), BLIMP_EXTRA_ANIM_COUNT};
+}
+
+inline BlimpAtlas blimp_bomb_atlas(const Sprite *)
+{
+    return {blimp_nat_bomb_pages(), PLANE_BOMB_ANIMS, blimp_nat_bomb_frames(), PLANE_BOMB_ANIM_COUNT};
 }
 #else
 inline BlimpAtlas blimp_main_atlas(const Sprite *pages, SDL_Renderer *r = nullptr)
@@ -43,6 +51,11 @@ inline BlimpAtlas blimp_extra_atlas(const Sprite *pages, SDL_Renderer *r = nullp
     BlimpAtlas a = {pages, BLIMP_EXTRA_ANIMS, BLIMP_EXTRA_FRAMES, BLIMP_EXTRA_ANIM_COUNT};
     plane_mugman(a, true, r);
     return a;
+}
+
+inline BlimpAtlas blimp_bomb_atlas(const Sprite *page)
+{
+    return {page, PLANE_BOMB_ANIMS, PLANE_BOMB_FRAMES, PLANE_BOMB_ANIM_COUNT};
 }
 #endif
 

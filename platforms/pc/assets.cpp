@@ -879,6 +879,7 @@ Assets load_blimp_assets(SDL_Renderer *r, bool mugman_palette)
     assets.film_grain = load_film_grain(r);
     blimp_assets_initial(r, assets);
     load_atlas_pages(r, assets.blimp_extra, BLIMP_EXTRA_ATLAS_PAGES, BLIMP_EXTRA_ATLAS);
+    assets.plane_bomb = load_sprite(r, "assets/plane_bomb_atlas_0.png");
     g_phase_loaded[0] = false;
     g_phase_loaded[1] = false;
     g_phase_loaded[2] = false;
@@ -903,6 +904,7 @@ void plane_sheets_free(Assets &assets)
 {
     blimp_assets_reset(assets);
     free_atlas_staggered(assets.blimp_extra, BLIMP_EXTRA_ATLAS_PAGES, BLIMP_EXTRA_ATLAS_PAGES);
+    free_sprite(assets.plane_bomb);
 }
 
 // Forest Follies: por ahora se carga todo al entrar (18 paginas de decorado y 15 de enemigos). Pendiente: cargar por
@@ -1006,6 +1008,7 @@ void free_level_assets(Assets &assets)
     free_atlas_staggered(assets.flower_puff, FLOWER_PUFF_ATLAS_PAGES, FLOWER_PUFF_ATLAS_PAGES);
     blimp_assets_reset(assets);
     free_atlas_staggered(assets.blimp_extra, BLIMP_EXTRA_ATLAS_PAGES, BLIMP_EXTRA_ATLAS_PAGES);
+    free_sprite(assets.plane_bomb);
     free_atlas_staggered(assets.forest, FOREST_ATLAS_PAGES, FOREST_ATLAS_PAGES);
     free_atlas_staggered(assets.forest_en, FOREST_EN_ATLAS_PAGES, FOREST_EN_ATLAS_PAGES);
     free_atlas_staggered(assets.tree, TREE_ATLAS_PAGES, TREE_ATLAS_PAGES);

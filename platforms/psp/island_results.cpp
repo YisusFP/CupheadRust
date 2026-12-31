@@ -239,8 +239,8 @@ void campaign_level(GameState&s){
     if(challenge_one_hp(i.challenge().mode,s.level_id))game_set_one_hp(&s);
     g_equipped_charm=p.equipped_charm;
     game_set_super(&s,p.equipped_super);
-    // Como en PC: en las islas 2 y 3 el avion siempre lleva las bombas (alli Canteen Hughes todavia no habla).
-    game_set_plane_bomb(&s,p.plane_bomb_unlocked || plane_boss(s.level_id));
+    // Las mini-bombas solo se desbloquean al hablar con Canteen Hughes en la Isla 2 (MAP_NPC_CANTEEN_2).
+    game_set_plane_bomb(&s,p.plane_bomb_unlocked);
     if(s.level_id==LEVEL_CIRCUS)circus_set_saved_coins(&s,p.isle2.coins[0]);
     if(s.level_id==LEVEL_FUNHOUSE)funhouse_set_saved_coins(&s,p.isle2.coins[1]);
     if(s.level_id==LEVEL_HARBOUR)platforming_set_saved_coins(&s,p.isle3.coins[0]);
