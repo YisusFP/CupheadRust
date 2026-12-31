@@ -261,7 +261,7 @@ struct Foes
     void inventor_glow() const
     {
         if (v.stage != ROBOT_INVENTOR || v.inventor_step < 4) return;
-        const float x = v.heli_x + 40, y = v.heli_y - 149, t = secs(v.inv_t + v.dead_t);
+        const float x = v.heli_x + 40.3f, y = v.heli_y - 149.3f, t = secs(v.inv_t + v.dead_t);
         const bool red = v.gem_color != 0;
         const isle2::Art b = a.overlaid();
         if (v.inventor_step == 5)

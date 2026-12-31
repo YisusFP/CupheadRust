@@ -12,7 +12,7 @@
 //! Aproximado o distinto de Unity:
 //! - Simple y Expert no tienen traza;
 //! - los shotbots no disparan: el C# define `fire_cr` pero nunca la arranca;
-//! - la variacion de velocidad de cada gema (0.92..1.08) sale de un hash, no del RNG de Unity;
+//! - la variacion de velocidad de cada gema (0.92..1.08) se guarda cuantizada a `i8` (error <= 0.0006);
 //! - en Simple el corazon termina la pelea (no hay cabeza voladora).
 use super::boss::{BossLife, Bursts};
 use super::pool::Pool;

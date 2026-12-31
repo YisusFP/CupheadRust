@@ -232,3 +232,60 @@ fn portholes_and_hatch_keep_the_beat_of_the_walk() {
     // 180 entre el primero y el ultimo, 60 + 24 mas, cerrar (60) y `shotbotWaveDelay` de 3 a 5.5 s
     assert!(waves.windows(2).all(|w| (540..=720).contains(&(w[1] - w[0]))), "{waves:?}");
 }
+
+#[test]
+fn inventor_entrance_and_charge_boxes_match_steam() {
+    let mut s = new_fight(DIFF_NORMAL, 3);
+    let g = game(&mut s);
+    g.stage = INVENTOR;
+    g.inv.step = inventor::ENTRANCE;
+    g.inv.x = 0.0;
+    g.inv.y = 0.0;
+    // intro_start (232817 f3864): InventorCollider aun apagado
+    g.inv.t = 0;
+    assert!(g.inv.boxes().unwrap().1.is_none());
+    // intro_eye_spin (233027 f3030), pause (232817 f3918), end (232817 f3936)
+    g.inv.t = 20;
+    let (b, Some(c)) = g.inv.boxes().unwrap() else { panic!("sin core en eye_spin") };
+    near((b.2, b.3), (69.7, 95.65), 0.1, "eye_spin body");
+    near((c.0, c.1), (213.05, 96.63), 0.1, "eye_spin core");
+    near((c.2, c.3), (46.57, 72.5), 0.1, "eye_spin core size");
+    g.inv.t = 55;
+    let (_, Some(c)) = g.inv.boxes().unwrap() else { panic!("sin core en pause") };
+    near((c.2, c.3), (51.8, 62.05), 0.1, "pause core size");
+    g.inv.t = 70;
+    let (_, Some(c)) = g.inv.boxes().unwrap() else { panic!("sin core en end") };
+    near((c.2, c.3), (46.48, 101.2), 0.1, "end core size");
+    // CHARGE rojo (232817 f4035, ~t=6) y azul (233027 f3186, ~t=9)
+    g.inv.step = inventor::CHARGE;
+    g.inv.color = inventor::RED;
+    g.inv.t = 6;
+    let (_, Some(c)) = g.inv.boxes().unwrap() else { panic!("sin core en red charge") };
+    near((c.0, c.1), (190.0, 81.0), 0.5, "red charge center");
+    near((c.2, c.3), (71.8, 94.0), 0.5, "red charge size");
+    g.inv.color = inventor::BLUE;
+    g.inv.t = 12;
+    let (_, Some(c)) = g.inv.boxes().unwrap() else { panic!("sin core en blue charge") };
+    near((c.0, c.1), (175.0, 84.9), 0.6, "blue charge center");
+    near((c.2, c.3), (84.4, 97.2), 0.2, "blue charge size");
+}
+
+#[test]
+fn orb_gem_offsets_and_easy_props_match_unity() {
+    // Robot_Orb.prefab + 232817 f870: m_Offset.y = -2.65 y laseres en +247 / -249
+    let o = Orb { age: 200, x: -31.23, y: -29.94, ..Orb::default() };
+    let b = o.box_();
+    near((b.0, b.1), (-31.23, -32.59), 0.1, "orb box");
+    near((b.2, b.3), (38.81, 31.25), 0.1, "orb size");
+    let [top, btm] = o.lasers(&PROPS[DIFF_NORMAL as usize]).unwrap();
+    near((top.1, top.2), (217.06, 14.2), 0.1, "orb laser top");
+    near((btm.1, btm.2), (-278.94, 13.865), 0.1, "orb laser btm");
+    // Robot_Gem_Projectile.prefab + 232817 f4068: 1.37 px por delante
+    near(inventor::gem_hit(10.0, 20.0, 89.0), (10.02, 21.37), 0.05, "gem hit");
+    // LevelProperties.Robot.GetMode(Easy)
+    let e = &PROPS[DIFF_EASY as usize];
+    assert_eq!(e.twisty_y, &[100.0, 300.0, 500.0, 200.0, 400.0]);
+    assert_eq!((e.blue.spin, e.red.spin), (5.0, 5.0));
+    assert_eq!((e.blue.wave_amp, e.blue.wave_rate), (100.0, 2.0));
+    assert_eq!(e.gem_colors, &[1, 0, 1, 1, 0]);
+}

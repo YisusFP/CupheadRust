@@ -22,13 +22,14 @@ const BOMB_LIFE: u16 = 1200;
 /// Velocidad de los Shotbots con la que se midio `SHOTBOT_PATH`.
 const SHOTBOT_BASE_SPEED: f32 = 380.0;
 /// Orbe: escala 0.5 -> 1 en 0.9 s; sube hasta `y = -32.6` una vez a la izquierda de `OffsetAfterSpawn`.
+/// `Robot_Orb.prefab`: `m_Offset` `(0, -2.65)`, `m_Size` `(77.62, 62.5)`.
 pub const ORB_HALF: (f32, f32) = (38.8, 31.3);
+const ORB_OFF_Y: f32 = -2.65;
 const ORB_RISE_X: f32 = 174.5;
 const ORB_TOP_Y: f32 = -32.6;
-/// Laseres del orbe: medias medidas y distancia de su centro al del orbe.
-pub const ORB_LASER_HALF: (f32, f32) = (14.0, 256.0);
-const ORB_LASER_UP: f32 = 249.7;
-const ORB_LASER_DOWN: f32 = -246.4;
+/// Laseres del orbe (`Robot_Orb.prefab`, verificados en `232745 f930` y `232817 f870`): `(dy, hw, hh)`.
+const ORB_LASER_TOP: (f32, f32, f32) = (247.0, 14.2, 256.0);
+const ORB_LASER_BTM: (f32, f32, f32) = (-249.0, 13.865, 256.0);
 
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
@@ -173,11 +174,16 @@ pub struct Orb {
 }
 
 impl Orb {
-    pub fn half(&self) -> (f32, f32) {
+    fn scale(&self) -> f32 {
         // `fade_in_cr`: de 0.5 a 1 en 0.9 s, easeInSine
         let t = self.age as f32 / 54.0;
-        let k = if t < 1.0 { 1.0 - 0.5 * cosf(t * core::f32::consts::FRAC_PI_2) } else { 1.0 };
-        (ORB_HALF.0 * k, ORB_HALF.1 * k)
+        if t < 1.0 { 1.0 - 0.5 * cosf(t * core::f32::consts::FRAC_PI_2) } else { 1.0 }
+    }
+
+    /// Caja del orbe en mundo (`m_Offset.y = -2.65` escalado; trazas `232745 f348` y `232817 f294/f870`).
+    pub fn box_(&self) -> (f32, f32, f32, f32) {
+        let k = self.scale();
+        (self.x, self.y + ORB_OFF_Y * k, ORB_HALF.0 * k, ORB_HALF.1 * k)
     }
 
     /// Rosa (se puede parrear) mientras tenga los escudos.
@@ -210,9 +216,9 @@ impl Orb {
     /// Cajas de los dos laseres una vez desplegados.
     pub fn lasers(&self, p: &Props) -> Option<[(f32, f32, f32, f32); 2]> {
         let on = Self::laser_on_at(p);
-        let (hw, hh) = ORB_LASER_HALF;
+        let (t, b) = (ORB_LASER_TOP, ORB_LASER_BTM);
         (self.pink() && self.age as u32 >= on)
-            .then_some([(self.x, self.y + ORB_LASER_UP, hw, hh), (self.x, self.y + ORB_LASER_DOWN, hw, hh)])
+            .then_some([(self.x, self.y + t.0, t.1, t.2), (self.x, self.y + b.0, b.1, b.2)])
     }
 }
 

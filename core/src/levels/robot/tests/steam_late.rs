@@ -1,7 +1,7 @@
 //! Sigue a `steam.rs`: caida del robot, cabeza, Dr. Kahl y lo que frena o no las balas.
 use super::steam::{fight, hit, near};
 use super::*;
-use crate::levels::robot::hits::{HELI_BODY, ID_END, INV_CORE, ORB0};
+use crate::levels::robot::hits::{HELI_BODY, ID_END, ORB0};
 use crate::levels::robot::inventor::{ATTACK, DIVE, REST};
 
 #[test]
@@ -135,9 +135,9 @@ fn kahl_takes_each_hit_once() {
     let mut s = fight();
     game(&mut s).fall(&mut 7);
     game(&mut s).start_inventor();
-    run_until(&mut s, 4.0, "Dr. Kahl", |g| g.target_box(INV_CORE).is_some());
+    run_until(&mut s, 4.0, "Dr. Kahl", |g| g.inv.boxes().is_some_and(|(_, c)| c.is_some()));
     let g = game_ref(&s);
-    let [a, b] = g.inv.boxes().unwrap();
+    let (a, Some(b)) = g.inv.boxes().unwrap() else { unreachable!() };
     let both = Probe::Box(a.0, (a.1 + b.1) / 2.0, 60.0, 60.0);
     assert!(both.hits_box(a.0, a.1, a.2, a.3) && both.hits_box(b.0, b.1, b.2, b.3));
     assert_eq!((0..ID_END).filter(|&id| g.touches(id, both)).count(), 1);

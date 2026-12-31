@@ -69,7 +69,7 @@ impl RobotState {
             HELI_BODY => self.heli_box(),
             // la maquina y el doctor son un solo `DamageReceiver`: un blanco con dos cajas (`touches`)
             INV_BODY => None,
-            INV_CORE => (self.stage == INVENTOR).then(|| self.inv.boxes()).flatten().map(|b| b[1]),
+            INV_CORE => (self.stage == INVENTOR).then(|| self.inv.boxes()).flatten().map(|(body, core)| core.unwrap_or(body)),
             _ if id < BOT0 => {
                 let b = &self.bombs[(id - BOMB0) as usize];
                 let (x, y) = b.center();
@@ -81,15 +81,14 @@ impl RobotState {
             }
             _ => {
                 let o = self.orbs.get((id - ORB0) as usize)?;
-                let (hw, hh) = o.half();
-                (o.age != 0).then_some((o.x, o.y, hw, hh))
+                (o.age != 0).then(|| o.box_())
             }
         }
     }
 
     pub(super) fn touches(&self, id: u8, probe: Probe) -> bool {
         self.target_box(id).is_some_and(|b| inside(probe, b))
-            || (id == INV_CORE && self.stage == INVENTOR && self.inv.boxes().is_some_and(|b| inside(probe, b[0])))
+            || (id == INV_CORE && self.stage == INVENTOR && self.inv.boxes().is_some_and(|(body, _)| inside(probe, body)))
     }
 
     pub(super) fn first_hit(&self, probe: Probe) -> Option<u8> {
@@ -115,7 +114,7 @@ impl RobotState {
             GIANT if self.giant.heart_out() => self.giant.heart_box(),
             GIANT => (ROOT_X + self.giant.dx + 77.0, -139.0, 163.4, 184.1),
             HELI => self.heli.box_(),
-            INVENTOR => self.inv.boxes().map_or((self.inv.x, self.inv.y, 70.0, 90.0), |b| b[1]),
+            INVENTOR => self.inv.boxes().map_or((self.inv.x, self.inv.y, 70.0, 90.0), |(body, core)| core.unwrap_or(body)),
             _ => (ROOT_X + self.giant.dx, 100.0, 90.0, 90.0),
         }
     }
@@ -203,8 +202,8 @@ impl RobotState {
         let probe = Probe::Circle(px, py, r);
         let p = self.props();
         for o in self.orbs.iter_mut().filter(|o| o.pink()) {
-            let (hw, hh) = o.half();
-            if probe.hits_box(o.x, o.y, hw, hh) {
+            let b = o.box_();
+            if probe.hits_box(b.0, b.1, b.2, b.3) {
                 (o.open, o.open_at) = (true, o.age);
                 return Some((o.x, o.y));
             }
@@ -212,10 +211,11 @@ impl RobotState {
         for w in self.inv.waves.iter_mut().filter(|w| w.age != 0) {
             for i in 0..w.count(p) {
                 if w.pink(i) && w.gone & (1 << i) == 0 {
-                    let (x, y, _) = w.bullet(p, i);
-                    if probe.hits_circle(x, y, GEM_R) {
+                    let (x, y, deg) = w.bullet(p, i);
+                    let (cx, cy) = inventor::gem_hit(x, y, deg);
+                    if probe.hits_circle(cx, cy, GEM_R) {
                         w.gone |= 1 << i;
-                        return Some((x, y));
+                        return Some((cx, cy));
                     }
                 }
             }
@@ -258,11 +258,12 @@ impl RobotState {
         }
         hit |= self.heli_box().is_some_and(|b| inside(probe, b));
         if self.stage == INVENTOR {
-            hit |= self.inv.boxes().is_some_and(|b| b.iter().any(|&b| inside(probe, b)));
+            hit |= self.inv.boxes().is_some_and(|(body, core)| inside(probe, body) || core.is_some_and(|c| inside(probe, c)));
             for w in self.inv.waves.iter_mut().filter(|w| w.age != 0) {
                 for i in 0..w.count(p) {
-                    let (x, y, _) = w.bullet(p, i);
-                    if w.gone & (1 << i) == 0 && probe.hits_circle(x, y, GEM_R) {
+                    let (x, y, deg) = w.bullet(p, i);
+                    let (cx, cy) = inventor::gem_hit(x, y, deg);
+                    if w.gone & (1 << i) == 0 && probe.hits_circle(cx, cy, GEM_R) {
                         w.gone |= 1 << i;
                         hit = true;
                     }

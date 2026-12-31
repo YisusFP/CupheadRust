@@ -47,7 +47,7 @@ pub struct Props {
     pub twisty_speed: f32,
     pub twisty_stay: f32,
     pub twisty_bullet: f32,
-    pub twisty_y: [f32; 3],
+    pub twisty_y: &'static [f32],
     pub heart_hp: f32,
     pub bomb_hp: f32,
     pub bomb_speed: f32,
@@ -59,6 +59,8 @@ pub struct Props {
     pub heli_wait: f32,
     pub blue: Gem,
     pub red: Gem,
+    /// `gemColourString`: 0 azul, 1 rojo.
+    pub gem_colors: &'static [u8],
     pub idle_mult: f32,
     pub initial_attack: f32,
     pub attack_time: (f32, f32),
@@ -81,6 +83,9 @@ pub struct Gem {
     pub delay: f32,
     pub life: f32,
     pub points: u8,
+    /// `bulletSineWaveStrength` y `bulletWaveSpeedMultiplier` (solo Simple tiene onda != 0).
+    pub wave_amp: f32,
+    pub wave_rate: f32,
 }
 
 /// `onScreenHeight`, igual en las tres dificultades.
@@ -88,8 +93,18 @@ pub const HELI_HEIGHTS: [f32; 8] = [250.0, 300.0, 350.0, 400.0, 450.0, 400.0, 35
 /// `pinkString`: doce "R" y una "P".
 pub const PINK_EVERY: u32 = 13;
 
-const fn gem(spin: f32, max: f32, min: f32, accel: f32, delay: f32, life: f32, points: u8) -> Gem {
-    Gem { spin, speed: (min, max), accel, delay, life, points }
+const fn gem(
+    spin: f32,
+    max: f32,
+    min: f32,
+    accel: f32,
+    delay: f32,
+    life: f32,
+    points: u8,
+    wave_amp: f32,
+    wave_rate: f32,
+) -> Gem {
+    Gem { spin, speed: (min, max), accel, delay, life, points, wave_amp, wave_rate }
 }
 
 static SPREADS_EASY: [Spread; 4] =
@@ -142,7 +157,7 @@ pub static PROPS: [Props; 3] = [
         twisty_speed: 550.0,
         twisty_stay: 1.0,
         twisty_bullet: 200.0,
-        twisty_y: [100.0, 300.0, 500.0],
+        twisty_y: &[100.0, 300.0, 500.0, 200.0, 400.0],
         heart_hp: 500.0,
         bomb_hp: 20.0,
         bomb_speed: 200.0,
@@ -152,8 +167,9 @@ pub static PROPS: [Props; 3] = [
         bomb_turn: 2.0,
         heli_speed: 700.0,
         heli_wait: 0.05,
-        blue: gem(100.0, 300.0, 100.0, 30.0, 1.0, 5.0, 3),
-        red: gem(100.0, 300.0, 100.0, 30.0, 1.0, 5.0, 3),
+        blue: gem(5.0, 300.0, 100.0, 30.0, 1.0, 5.0, 3, 100.0, 2.0),
+        red: gem(5.0, 300.0, 100.0, 30.0, 1.0, 5.0, 3, 100.0, 2.0),
+        gem_colors: &[1, 0, 1, 1, 0],
         idle_mult: 2.0,
         initial_attack: 5.0,
         attack_time: (10.0, 15.0),
@@ -194,7 +210,7 @@ pub static PROPS: [Props; 3] = [
         twisty_speed: 350.0,
         twisty_stay: 0.5,
         twisty_bullet: 200.0,
-        twisty_y: [350.0, 355.0, 345.0],
+        twisty_y: &[350.0, 355.0, 345.0],
         heart_hp: 225.0,
         bomb_hp: 16.0,
         bomb_speed: 250.0,
@@ -204,8 +220,9 @@ pub static PROPS: [Props; 3] = [
         bomb_turn: 2.3,
         heli_speed: 800.0,
         heli_wait: 0.5,
-        blue: gem(656.0, 500.0, 150.0, 30.0, 0.4, 2.5, 6),
-        red: gem(1214.0, 450.0, 100.0, 40.0, 0.45, 2.5, 8),
+        blue: gem(656.0, 500.0, 150.0, 30.0, 0.4, 2.5, 6, 0.0, 0.1),
+        red: gem(1214.0, 450.0, 100.0, 40.0, 0.45, 2.5, 8, 0.0, 0.0),
+        gem_colors: &[1, 0],
         idle_mult: 0.5,
         initial_attack: 1.0,
         attack_time: (8.0, 12.0),
@@ -246,7 +263,7 @@ pub static PROPS: [Props; 3] = [
         twisty_speed: 380.0,
         twisty_stay: 0.5,
         twisty_bullet: 200.0,
-        twisty_y: [350.0, 355.0, 345.0],
+        twisty_y: &[350.0, 355.0, 345.0],
         heart_hp: 300.0,
         bomb_hp: 16.0,
         bomb_speed: 290.0,
@@ -256,8 +273,9 @@ pub static PROPS: [Props; 3] = [
         bomb_turn: 2.5,
         heli_speed: 900.0,
         heli_wait: 0.5,
-        blue: gem(865.0, 525.0, 150.0, 30.0, 0.3, 7.0, 5),
-        red: gem(212.0, 450.0, 100.0, 35.0, 0.42, 7.0, 8),
+        blue: gem(865.0, 525.0, 150.0, 30.0, 0.3, 7.0, 5, 0.0, 0.1),
+        red: gem(212.0, 450.0, 100.0, 35.0, 0.42, 7.0, 8, 0.0, 0.0),
+        gem_colors: &[1, 0],
         idle_mult: 0.5,
         initial_attack: 1.0,
         attack_time: (8.0, 12.0),
