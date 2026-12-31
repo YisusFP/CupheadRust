@@ -180,14 +180,15 @@ impl BeeState {
     }
 
     fn step(&mut self, state: &mut GameState, player: (f32, f32), dt: f32) {
+        let center = (state.x, player_combat_box(state).0);
         let rng = &mut state.rng;
         self.direct(rng);
         self.step_guard(rng, dt);
         self.step_grunts(player.0, dt);
-        self.step_queen(player, rng);
+        self.step_queen(center, rng);
         self.step_plane(player.0, rng, dt);
         self.step_bombs(dt);
-        self.step_spells(player, dt);
+        self.step_spells(center, dt);
         self.step_spits(dt);
         self.step_bolts(dt);
         if let Some(center) = self.guard.blast_center() {

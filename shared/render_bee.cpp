@@ -121,9 +121,9 @@ void draw_bee_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
     actors.trails();
     draw_bullets(r, s, assets.cuphead);
     actors.shots();
+    actors.bomb_blasts();
 
     // Effects
-    actors.bursts();
     draw_vfx(r, s, assets, false);
     explosions(r, s, assets);
 

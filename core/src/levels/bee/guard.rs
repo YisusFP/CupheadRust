@@ -224,7 +224,8 @@ impl BeeState {
                 continue;
             }
             b.t += 1;
-            if b.t >= BOMB_TWEEN + p.idle + p.warning {
+            // Steam 222556: lanzada en f238 y estalla en f439 (201 cuadros; `b.t` ya avanza el mismo cuadro de lanzamiento).
+            if b.t >= BOMB_TWEEN + p.idle + p.warning + 2 {
                 b.alive = false;
                 let (x, y) = b.pos();
                 self.scenery.add(FxKind::Blast, x, y);
@@ -245,14 +246,16 @@ impl BeeState {
         let p = &self.props().grunts;
         for g in self.grunts.active_mut().iter_mut().filter(|g| g.alive) {
             if g.case_t > 0 {
-                // maletin: sigue a 200 px/s, sube medio segundo y cae
+                // maletin (`BeeLevelGruntBriefcase`): sigue a 200 px/s; sube 0.5 s y baja 0.5 s con easeOutSine, luego -1500.
+                let secs = f32::from(g.case_t - 1) / 60.0;
                 g.case_t += 1;
-                let secs = f32::from(g.case_t) / 60.0;
                 g.x += 200.0 * f32::from(g.dir) * dt;
                 g.y += if secs < 0.5 {
                     1500.0 * (1.0 - Ease::OutSine.apply(secs * 2.0))
+                } else if secs < 1.0 {
+                    -1500.0 * Ease::OutSine.apply((secs - 0.5) * 2.0)
                 } else {
-                    -3000.0 * (secs - 0.5).min(0.5)
+                    -1500.0
                 } * dt;
             } else {
                 g.x += p.speed * f32::from(g.dir) * dt;

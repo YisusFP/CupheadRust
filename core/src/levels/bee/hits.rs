@@ -33,7 +33,7 @@ fn triangle_box(c: [(f32, f32); 3], px: f32, py: f32, hw: f32, hh: f32) -> bool 
 
 impl BeeState {
     /// Los colliders del jefe (policia, reina o avion): reciben balas y lastiman.
-    fn boss_parts(&self) -> [Option<PlacedBox>; 3] {
+    pub(super) fn boss_parts(&self) -> [Option<PlacedBox>; 3] {
         if self.life.dead {
             return [None; 3];
         }
@@ -41,7 +41,14 @@ impl BeeState {
         let body = match self.queen.act {
             // El torso queda arriba en MID (300) mientras la cabeza baja en cadena: nunca poner hitbox en la cadena.
             Act::Chain => self.chain_body().map(|y| rect((self.queen.x, y.max(chain::MID) + 60.0, BODY_HW, BODY_HH))),
-            Act::Morph => Some(rect((self.queen.x, self.queen.y + 60.0, 80.0, 135.0))),
+            // Steam 222556: desactivada en warning_2 (t < 90) y fly_down (t >= 543); entre t = 320 y 328 pasa de
+            // (-50, y + 60, 80, 135) a (-50, y + 10, 80, 150).
+            Act::Morph if (90..543).contains(&self.queen.t) => {
+                let u = ((f32::from(self.queen.t) - 320.0) / 8.0).clamp(0.0, 1.0);
+                let k = u * u * (3.0 - 2.0 * u);
+                Some(rect((self.queen.x - 50.0, self.queen.y + 60.0 - 50.0 * k, 80.0, 135.0 + 15.0 * k)))
+            }
+            Act::Morph => None,
             _ => self.queen.spell_box().map(rect),
         };
         let p = &self.plane;

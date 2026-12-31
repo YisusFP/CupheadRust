@@ -150,12 +150,24 @@ struct Actors
         each(BEE_FOLLOWER, [&](const BeePiece &p) { a.at(Follower, p.x, p.y, .9f, p.t / 60.f, false, -p.angle); });
     }
 
-    // Enemies: las obreras.
+    // Enemies: las obreras y su animacion de muerte (en Steam `bee_grunt_death` va en Enemies con espejo X/Y al azar).
     void grunts() const
     {
         each(BEE_GRUNT, [&](const BeePiece &p) {
             a.at(Grunt, p.x, p.y, p.facing ? -1.f : 1.f, -1, p.flash != 0);
         });
+        for (int i = 0; i < v.n_fx; ++i)
+        {
+            const BeeFx &f = v.fx[i];
+            if (f.kind != 2) continue;
+            const SpriteFrame &fr = a.frame(GruntDie, held(GruntDie, f.t / 60.f), false);
+            const bool fx = (f.variant & 1) != 0, fy = (f.variant & 2) != 0;
+            const float dx = fx ? -float(fr.ox + fr.w) : float(fr.ox);
+            const float dy = fy ? -float(fr.oy + fr.h) : float(fr.oy);
+            const auto mode = SDL_RendererFlip((fx ? SDL_FLIP_HORIZONTAL : 0) | (fy ? SDL_FLIP_VERTICAL : 0));
+            a.copy(fr, {to_screen_fx(f.x + dx), to_screen_fy(f.y - dy), fr.w * g_cam_zoom, fr.h * g_cam_zoom}, mode,
+                   f.variant * 1.4f, false, {-dx * g_cam_zoom, -dy * g_cam_zoom});
+        }
     }
 
     // Projectiles, -1000: las estelas, por detras de todo lo que se dispara.
@@ -193,14 +205,13 @@ struct Actors
         });
     }
 
-    // Effects: bombas que revientan y obreras deshechas. El humo (`puffs`) va en Default.
-    void bursts() const
+    // Projectiles: bombas que revientan (en Steam `bee_bomb_explode` va en Projectiles).
+    void bomb_blasts() const
     {
         for (int i = 0; i < v.n_fx; ++i)
         {
             const BeeFx &f = v.fx[i];
             if (f.kind == 1) once(BombBlast, f.x, f.y, 1, f.t / 60.f);
-            else if (f.kind == 2) once(GruntDie, f.x, f.y, f.variant & 1 ? -1.f : 1.f, f.t / 60.f, false, f.variant * 1.4f);
         }
     }
 

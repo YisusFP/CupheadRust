@@ -38,8 +38,11 @@ const GROW: [BoxKey; 7] = [
     (25, 198.2, 184.9, 123.4, 200.0),
     (28, 200.0, 190.0, 132.5, 200.0),
 ];
-const SHRINK: [BoxKey; 3] =
-    [(0, 200.0, 190.0, 132.5, 200.0), (10, 200.0, 337.0, 132.5, 50.0), (ATTACK_END, 200.0, 377.0, 132.5, 10.0)];
+const SHRINK: [BoxKey; 3] = [
+    (0, 200.0, 236.9, 132.5, 150.6),
+    (10, 200.0, 374.9, 132.5, 12.6),
+    (ATTACK_END, 200.0, 374.9, 132.5, 12.6),
+];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[repr(u8)]
@@ -97,7 +100,10 @@ impl Queen {
     pub fn spell_box(&self) -> Option<(f32, f32, f32, f32)> {
         let (table, t): (&[BoxKey], u16) = match self.act {
             Act::SpellStart => (&GROW, self.t),
-            Act::Charge | Act::ChargeEnd | Act::AttackStart | Act::AttackLoop | Act::Repeat => (&GROW, 28),
+            Act::Charge | Act::AttackStart | Act::Repeat => (&GROW, 28),
+            // Steam 222556 y anim_level_bee_queen_spell_attack_loop_follower.anim.
+            Act::ChargeEnd => return Some((self.x + self.side * 200.0, 206.4, 132.5, 183.6)),
+            Act::AttackLoop => return Some((self.x + self.side * 200.0, 213.6, 132.5, 176.4)),
             Act::AttackEnd => (&SHRINK, self.t),
             _ => return None,
         };
@@ -232,17 +238,13 @@ impl BeeState {
         if self.queen.attack == Attack::Triangle {
             let angle = rand_range(rng, 0.0, 360.0);
             let spin = if rand_int(rng, 0, 2) == 0 { -1 } else { 1 };
-            let tx = player.0.clamp(self.cam_x - 520.0, self.cam_x + 520.0);
-            let ty = player.1.clamp(-240.0, 240.0);
-            let tri =
-                Triangle { alive: true, spin, t: 0, x: tx, y: ty, vx: 0.0, vy: 0.0, angle, volleys: 0 };
+            let tri = Triangle { alive: true, spin, t: 0, x: player.0, y: player.1, vx: 0.0, vy: 0.0, angle, volleys: 0 };
             self.triangles.add(tri);
         } else {
-            // followerRoot = reina + (-295, 159)·lado, mas un desvio de hasta 200 px en una de 8 direcciones
-            let (dx, dy) = (rand_int(rng, -1, 2) as f32, rand_int(rng, -1, 2) as f32);
+            // followerRoot = reina + (-295, 159)·lado; Unity `Random.Range(-1, 1)` entero solo devuelve -1 o 0.
+            let (dx, dy) = (rand_int(rng, -1, 1) as f32, rand_int(rng, -1, 1) as f32);
             let r = rand_range(rng, 0.0, 200.0) / sqrtf((dx * dx + dy * dy).max(1.0));
-            let x = (-5.0 * self.queen.side + dx * r).clamp(self.cam_x - 540.0, self.cam_x + 540.0);
-            let y = (159.0 + dy * r).clamp(-240.0, 260.0);
+            let (x, y) = (-5.0 * self.queen.side + dx * r, 159.0 + dy * r);
             self.followers.add(Follower { alive: true, t: 0, x, y, heading: 0.0, cooldown: 0 });
         }
     }
@@ -307,9 +309,8 @@ impl BeeState {
             }
             let age = f.t - p.intro;
             let toward = angle_of(player.0 - f.x, player.1 - f.y);
-            if age == 0 {
-                f.heading = toward;
-            } else if age < FOLLOW_RAMP + p.homing {
+            // `BeeLevelQueenFollower`: parte mirando a 0° y gira con `Quaternion.Slerp` hacia `player.center`.
+            if age < FOLLOW_RAMP + p.homing {
                 let mut diff = wrap_degrees(toward - f.heading);
                 if diff > 180.0 {
                     diff -= 360.0;

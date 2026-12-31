@@ -52,9 +52,9 @@ fn bomb_like_t_frames_258_and_492() {
     close(y, 47.0, 1.0, "bomba y");
     close(r, 37.34, 0.01, "radio");
     until(&mut s, &mut f, 492);
-    // proyectil de 0 grados: x = 586 en f492 (sale en f439 en Steam)
+    // proyectil de 0 grados: x = 585.76 en f492 (sale en f439 en Steam)
     let bit = game_ref(&s).bits.active()[0];
-    close(bit.x, 586.0, 25.0, "proyectil");
+    close(bit.x, 585.76, 1.5, "proyectil");
     close(bit.y, 62.0, 1.0, "proyectil y");
 }
 
@@ -141,7 +141,13 @@ fn airplane_enters_like_t_frames_3392_to_4190() {
     close(game_ref(&s).plane.y - 148.3, -797.21, 8.0, "caja f4100");
     until(&mut s, &mut f, 4195);
     close(game_ref(&s).plane.y, -55.6, 2.0, "avion arriba");
-    assert!(game_ref(&s).platforms.speed < 0.0, "la pantalla sube");
+    assert!(game_ref(&s).platforms.target == 150.0, "fase 3 acelera hacia abajo a 150 px/s");
+    assert!(game_ref(&s).platforms.speed > 100.0 && game_ref(&s).platforms.dy < 0.0, "sigue bajando como en Steam");
+    assert!(
+        matches!(game_ref(&s).plane.flight, Flight::Idle | Flight::SawStart | Flight::Turbine),
+        "sin pausa de 90 cuadros al terminar la entrada: {:?}",
+        game_ref(&s).plane.flight
+    );
 }
 
 #[test]
@@ -262,4 +268,173 @@ fn the_head_shakes_the_camera_like_t_frames_1614_and_2329() {
     // T: `bee_chain_head_spit_delay` suena en f1809, f1899... f2171, y ya no con el ultimo escupitajo (f2262)
     assert_eq!(left.len(), 7, "{left:?}");
     assert!((left[1].0 - 1809).abs() <= 4 && (left[6].0 - 2262).abs() <= 4 && left[6].1 == 0, "{left:?}");
+}
+
+#[test]
+fn player_can_go_above_255_and_ride_high_platforms() {
+    let mut s = start(DIFF_NORMAL, 1);
+    let g = game(&mut s);
+    g.platforms.target = 150.0;
+    let high = (0..super::super::platforms::N_PLATFORMS)
+        .find_map(|i| g.platforms.at(i).filter(|&(_, top, _)| (285.0..=400.0).contains(&top)))
+        .expect("plataforma alta");
+    (s.x, s.y, s.y_norm, s.grounded, s.invuln_timer) = (high.0, high.1 + 5.0, 0.0, false, 1.0);
+    play(&mut s, false);
+    assert!(s.y > 280.0, "no debe clavar al jugador en y = 255: {}", s.y);
+    assert!(s.grounded && (s.y - high.1).abs() < 4.0, "debe poder pararse sobre plataformas altas: {} vs {}", s.y, high.1);
+}
+
+#[test]
+fn morph_and_spell_hitboxes_match_steam_222556() {
+    let mut s = start(DIFF_NORMAL, 6);
+    let g = game(&mut s);
+    (g.guard.step, g.life.phase, g.grunt_line.wait) = (Step::Gone, 2, 0);
+    g.start_morph();
+    let box_of = |s: &GameState| {
+        let g = game_ref(s);
+        let b = g.boss_parts()[1].map(|p| match p.shape {
+            Shape::Box { hw, hh } => (p.x, p.y, hw, hh),
+            Shape::Circle { r } => (p.x, p.y, r, r),
+        });
+        (g.queen.t, g.queen.y, b)
+    };
+    let mut checked = 0;
+    for _ in 0..MORPH {
+        hover(&mut s, -405.0, 100.0);
+        let (t, y, b) = box_of(&s);
+        match t {
+            89 | 543 | 600 => {
+                assert!(b.is_none(), "morph t={t}: debe estar apagado {b:?}");
+                checked += 1;
+            }
+            90 | 320 => {
+                let (cx, cy, hw, hh) = b.expect("morph encendido");
+                close(cx, -50.0, 0.1, "morph cx");
+                close(cy, y + 60.0, 0.5, "morph cy");
+                close(hw, 80.0, 0.1, "morph hw");
+                close(hh, 135.0, 0.5, "morph hh");
+                checked += 1;
+            }
+            328 | 542 => {
+                let (cx, cy, hw, hh) = b.expect("morph encendido");
+                close(cx, -50.0, 0.1, "morph cx");
+                close(cy, y + 10.0, 0.5, "morph cy");
+                close(hw, 80.0, 0.1, "morph hw");
+                close(hh, 150.0, 0.5, "morph hh");
+                checked += 1;
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(checked, 7);
+
+    let q = &mut game(&mut s).queen;
+    (q.x, q.side) = (-290.0, -1.0);
+    q.enter(Act::ChargeEnd);
+    assert_eq!(q.spell_box(), Some((-490.0, 206.4, 132.5, 183.6)));
+    q.enter(Act::AttackLoop);
+    assert_eq!(q.spell_box(), Some((-490.0, 213.6, 132.5, 176.4)));
+    q.enter(Act::AttackEnd);
+    assert_eq!(q.spell_box(), Some((-490.0, 236.9, 132.5, 150.6)));
+    q.t = 10;
+    let (cx, cy, hw, hh) = q.spell_box().expect("shrink t=10");
+    for (got, want) in [(cx, -490.0), (cy, 374.9), (hw, 132.5), (hh, 12.6)] {
+        close(got, want, 0.01, "shrink t=10");
+    }
+}
+
+#[test]
+fn follower_and_triangle_match_unity_spawn_and_aim() {
+    let mut s = start(DIFF_NORMAL, 1);
+    let center_y = crate::player_combat_box(&s).0;
+    let g = game(&mut s);
+    (g.guard.step, g.life.phase, g.order_phase, g.grunt_line.wait) = (Step::Gone, 1, 1, 0);
+    g.start_attack(Attack::Follower, &mut 5);
+    g.queen.side = -1.0;
+    g.queen.enter(Act::AttackStart);
+    g.queen.t = 12;
+    hover(&mut s, -405.0, 100.0);
+    let f = game_ref(&s).followers.active()[0];
+    assert!(f.alive && f.x <= 5.001 && f.y <= 159.001, "Random.Range(-1,1): ({}, {})", f.x, f.y);
+    // tras intro sigue partiendo desde 0° y gira gradualmente hacia player.center
+    let g = game(&mut s);
+    g.followers[0].t = 59;
+    g.followers[0].heading = 0.0;
+    hover(&mut s, -405.0, 100.0);
+    assert!(game_ref(&s).followers[0].heading.abs() < 5.0, "heading {}", game_ref(&s).followers[0].heading);
+    // triangulo nace en player.center sin recortar y = 240
+    let mut s2 = start(DIFF_NORMAL, 1);
+    (s2.x, s2.y, s2.grounded) = (189.7, 302.5, false);
+    let g2 = game(&mut s2);
+    (g2.guard.step, g2.life.phase, g2.order_phase, g2.grunt_line.wait) = (Step::Gone, 1, 1, 0);
+    g2.start_attack(Attack::Triangle, &mut 5);
+    g2.queen.enter(Act::AttackStart);
+    g2.queen.t = 12;
+    hover(&mut s2, 189.7, 302.5);
+    let expected_cy = crate::player_combat_box(&s2).0;
+    let tri = game_ref(&s2).triangles.active()[0];
+    assert!(
+        tri.alive && (tri.x - 189.7).abs() < 0.1 && (tri.y - expected_cy).abs() < 0.5 && tri.y > 300.0,
+        "{:?} vs {expected_cy}",
+        (tri.x, tri.y)
+    );
+    let _ = center_y;
+}
+
+#[test]
+fn briefcase_falls_with_ease_out_sine_like_222556() {
+    let mut s = start(DIFF_NORMAL, 1);
+    let g = game(&mut s);
+    (g.guard.step, g.grunt_line.wait) = (Step::Gone, 0);
+    g.grunts.add(super::super::guard::Grunt { alive: true, dir: 1, x: 0.0, y: 0.0, hp: 8.0, flash: 0.0, case_t: 1 });
+    let mut dys = [0.0f32; 5];
+    for frame in 1..=76u32 {
+        hover(&mut s, -405.0, 100.0);
+        if let Some(pos) = [15, 30, 45, 60, 75].iter().position(|&k| k == frame) {
+            dys[pos] = game_ref(&s).grunts.active()[0].y;
+        }
+    }
+    // Steam 222556 id=-1454682: [226.3, 260.1, 129.4, -204.6, -579.5]
+    for ((got, want), tol) in dys.into_iter().zip([226.3, 260.1, 129.4, -204.6, -579.5]).zip([25.0, 30.0, 30.0, 30.0, 30.0]) {
+        close(got, want, tol, "maletin");
+    }
+}
+
+/// Contrasta directamente las trazas de Steam en disco (si estan presentes) contra las invariantes del port.
+#[test]
+fn steam_trace_222556_matches_bee_fixes() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tests/traces");
+    let main_path = dir.join("trace_bee_20261221_222556.csv");
+    let boss_path = dir.join("trace_bee_20261221_222556_boss.csv");
+    if !main_path.exists() || !boss_path.exists() {
+        return;
+    }
+    let main = std::fs::read_to_string(&main_path).unwrap();
+    let mut lines = main.lines().filter(|l| !l.starts_with('#') && !l.is_empty());
+    let y_col = lines.next().unwrap().split(',').position(|c| c == "y").unwrap();
+    let max_y = lines
+        .filter_map(|l| l.split(',').nth(y_col)?.parse::<f32>().ok())
+        .fold(f32::NEG_INFINITY, f32::max);
+    assert!(max_y > 350.0, "Steam supera y=255 (max={max_y})");
+
+    let boss = std::fs::read_to_string(&boss_path).unwrap();
+    let plat_y = |frame: &str| -> std::vec::Vec<f32> {
+        boss.lines()
+            .filter(|l| l.starts_with(frame) && l.contains(",L,2,"))
+            .filter_map(|l| l.split(',').nth(4)?.parse::<f32>().ok())
+            .collect()
+    };
+    let (a, b) = (plat_y("4500,"), plat_y("4560,"));
+    assert!(!a.is_empty() && a.iter().any(|&y1| b.iter().any(|&y2| (y2 - y1 + 150.0).abs() < 1.0)));
+
+    let mut q_off = (false, false);
+    for l in boss.lines() {
+        if l.starts_with("3481,B,QueenBee;") && l.ends_with(",0,BoxCollider2D") {
+            q_off.0 = true;
+        }
+        if l.starts_with("3935,B,QueenBee;") && l.ends_with(",0,BoxCollider2D") {
+            q_off.1 = true;
+        }
+    }
+    assert_eq!(q_off, (true, true), "QueenBee box apagada en warning_2 y fly_down");
 }
