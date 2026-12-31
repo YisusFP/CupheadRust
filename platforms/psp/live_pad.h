@@ -25,8 +25,14 @@ struct Parser {
         }
         unsigned mask=words[1],ms=words[2];
         if((mask&~0xf3f9u) || (mask&0x50)==0x50 || (mask&0xa0)==0xa0)return false;
-        // No buttons: 0 release, 1 ping, 2..4 tape, 5 screenshot, 6 replay+captures, 7 Steam trace, 8..10 record clip (1/2, 1/1 debug, 1/4), 11 stop clip.
-        if(mask?(ms<30 || ms>1000):ms>11)return false;
+        // No buttons: 0 release, 1 ping, 2..4 tape, 5 screenshot, 6 replay+captures, 7 Steam trace,
+        // 8..10 record clip (1/2, 1/1 debug, 1/4), 11 stop clip, 12 bench immortal replay, 13 query,
+        // 0x1000|p set MHz profile (0..14), 0x2000|b set sync (0/1), 0x3000|c launch choice (0..31; 31=exit to selector).
+        bool ext=!mask && (
+            ((ms&0xf000u)==0x1000u && (ms&0x0fffu)<16u) ||
+            ((ms&0xf000u)==0x2000u && (ms&0x0fffu)<=1u) ||
+            ((ms&0xf000u)==0x3000u && (ms&0x0fffu)<32u));
+        if(mask?(ms<30 || ms>1000):(ms>13 && !ext))return false;
         out={words[0],mask,ms,0};
         return true;
     }
@@ -52,6 +58,7 @@ void stop_rec();
 inline std::atomic<bool> pending{false};
 inline Command mailbox{};
 inline Pad pad{};
+inline int req_mhz=-1, req_sync=-1, req_launch=-1;
 inline int reader(SceSize,void*){
     Parser parser;
     char bytes[64];
@@ -88,12 +95,21 @@ inline unsigned poll(bool resumed,unsigned physical){
         else if(!c.mask && c.ms==9)request_rec(c.id,1);
         else if(!c.mask && c.ms==10)request_rec(c.id,4);
         else if(!c.mask && c.ms==11)stop_rec();
+        else if(!c.mask && c.ms==12)tape::command(12);
+        else if(!c.mask && c.ms==13){/* query only */}
+        else if(!c.mask && (c.ms&0xf000u)==0x1000u)req_mhz=int(c.ms&0x0fffu);
+        else if(!c.mask && (c.ms&0xf000u)==0x2000u)req_sync=int(c.ms&0x0fffu);
+        else if(!c.mask && (c.ms&0xf000u)==0x3000u)req_launch=int(c.ms&0x0fffu);
         else if(!c.mask && c.ms>=2)tape::command(c.ms);
         else ok=pad.apply(c,now);
         if(c.id>=0x8000 && (c.mask || !c.ms)){
             unsigned age=sceKernelGetSystemTimeLow()-c.received;
             std::printf("CHPAD,%04X,%s,%04X,%u,%04X,%u,%u,%u,%u,%u,%u\n",
                 c.id,ok?"OK":"EXPIRED",c.mask,c.ms,physical|pad.sample(now),age,
+                unsigned(scePowerGetCpuClockFrequencyInt()),live::scene,live::level,live::lastSync,live::attempt);
+        }else if(!c.mask && (c.ms==13 || (c.ms&0xf000u)>=0x1000u)){
+            std::printf("CHPAD,%04X,OK,0000,%u,%04X,%u,%u,%u,%u,%u\n",
+                c.id,c.ms,physical|pad.sample(now),
                 unsigned(scePowerGetCpuClockFrequencyInt()),live::scene,live::level,live::lastSync,live::attempt);
         }else{
             std::printf("CHPAD,%04X,%s,%04X,%u,%04X\n",c.id,ok?"OK":"EXPIRED",c.mask,c.ms,physical|pad.sample(now));

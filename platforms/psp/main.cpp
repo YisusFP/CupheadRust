@@ -430,6 +430,23 @@ int main(int argc,char* argv[]) {
         sceCtrlPeekBufferPositive(&pad,1);
 #ifdef CUPHEAD_LIVE
         pad.Buttons|=live_pad::poll(resumed,pad.Buttons);
+        if(live_pad::req_sync>=0){
+            psp_sync=live_pad::req_sync!=0;
+            live_pad::req_sync=-1;
+        }
+        if(live_pad::req_mhz>=0){
+            int p=live_pad::req_mhz;
+            live_pad::req_mhz=-1;
+            if(p<powerlab::profileCount){
+                powerlab::selected=p;
+                powerlab::profile=p;
+                powerlab::fault=false;
+                powerlab::restart();
+                powerlab::apply(powerlab::initialSpeed(p),true);
+                if(p==1)psp_sync=true;
+            }
+        }
+        if(live_pad::req_launch>=0)options.open=false;
 #endif
         uint32_t edge=resumed?0:(pad.Buttons & ~old);
         old=pad.Buttons;
@@ -482,6 +499,9 @@ int main(int argc,char* argv[]) {
 #ifdef CUPHEAD_PSP_DEV
                      (edge&PSP_CTRL_SELECT) ||
 #endif
+#ifdef CUPHEAD_LIVE
+                     live_pad::req_launch>=0 ||
+#endif
                      action==EXIT_MAP || action==EXIT_TITLE)){
 #ifdef CUPHEAD_LIVE
             {
@@ -527,6 +547,24 @@ int main(int argc,char* argv[]) {
             tracker={};
             continue;
         }
+#ifdef CUPHEAD_LIVE
+        bool live_launch=false;
+        if(menu && live_pad::req_launch>=0){
+            int want=live_pad::req_launch;
+            live_pad::req_launch=-1;
+            if(want==31){
+                if(!quick){campaign_enter_quick();quick=true;}
+                setupOpen=false;options.open=false;
+            }else if(want>=0 && want<int(sizeof(fights)/sizeof(*fights))){
+                if(!quick){campaign_enter_quick();quick=true;}
+                choice=want;setupOpen=false;options.open=false;
+                live_launch=true;
+            }
+        }
+        if(live_launch){
+            // Fall through directly to starting_level.
+        }else
+#endif
         if(menu && !quick){
             pad.Buttons=gameplay;
             auto nav=poll_frame_input(tracker,pad);
@@ -687,6 +725,9 @@ int main(int argc,char* argv[]) {
             if(measureWeapon)live_weapon_begin();
 #endif
             { perf::Timer timer(perf::frame.logic); psp_core_update(&state,&frame.game,1.f/60.f); }
+#ifdef CUPHEAD_LIVE
+            if(tape::mode==tape::Replay && tape::bench_immortal)game_bench_keep_alive(&state);
+#endif
             if(state.hp>0 && !state.level_won){
                 if(parry_chain_step(state)){extern void campaign_record_parry4();campaign_record_parry4();}
             }

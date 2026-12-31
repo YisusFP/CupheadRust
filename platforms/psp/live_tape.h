@@ -74,6 +74,7 @@ struct Sample {float x,y;int32_t hp;float boss;};
 static_assert(sizeof(Sample)==16 && sizeof(Header)==28);
 inline Sample samples[3072];
 inline bool steam=false,armSteam=false;
+inline bool bench_immortal=false,armBench=false;
 inline bool compatible(){
     return data.h.choice==0 && (data.h.config==steamProfile || data.h.config==eventProfile) && data.h.count<=3072;
 }
@@ -114,7 +115,7 @@ inline void report(const char* event){
 }
 inline void finish(){
     const auto previous=mode;
-    mode=Off;change=false;
+    mode=Off;change=false;bench_immortal=false;
     if(previous==Capture && index){
         data.h.count=index;data.h.trajectory=hash;data.h.checksum=checksum(data);
         int fd=sceIoOpen("host0:/live_take.part",PSP_O_WRONLY|PSP_O_CREAT|PSP_O_TRUNC,0666);
@@ -137,13 +138,15 @@ inline void finish(){
 inline void command(unsigned op){
     armSteam=op==7;
     armShots=op==6;
-    if(op==4){armed=Off;finish();return;}
+    armBench=op==12;
+    if(op==4){armed=Off;armBench=false;finish();return;}
     armed=op==2?Capture:Replay;
-    report(armed==Capture?"ARM_RECORD":"ARM_PLAY");
+    report(armed==Capture?"ARM_RECORD":armBench?"ARM_BENCH":"ARM_PLAY");
 }
 inline unsigned prepare(unsigned choice,unsigned seed){
     finish();
     bool requested=armSteam;steam=armSteam=false;
+    bool wantBench=armBench;bench_immortal=armBench=false;
     mode=armed;armed=Off;index=0;hash=2166136261u;
     plan.count=cursor=0;
     bool useShots=armShots;armShots=false;
@@ -160,6 +163,7 @@ inline unsigned prepare(unsigned choice,unsigned seed){
         if(n<0 || !valid(unsigned(n),choice) || (requested&&!compatible())){mode=Off;report("INVALID_OR_WRONG_LEVEL");}
         else {
             steam=requested;
+            bench_immortal=wantBench;
             if(useShots){
                 int f=sceIoOpen("host0:/tickplan.bin",PSP_O_RDONLY,0);
                 int bytes=f<0?-1:sceIoRead(f,&plan,sizeof plan);

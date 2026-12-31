@@ -117,6 +117,38 @@ pub extern "C" fn game_set_one_hp(state: *mut GameState) {
     set_start_hp(unsafe { &mut *state }, 1);
 }
 
+/// Solo para pruebas automatizadas de rendimiento en CupheadLive: mantiene >= 3 HP durante
+/// la reproduccion de trazas de Steam para recorrer todas las fases sin morir por RNG.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[unsafe(no_mangle)]
+pub extern "C" fn game_bench_keep_alive(state: *mut GameState) {
+    if state.is_null() {
+        return;
+    }
+    let s = unsafe { &mut *state };
+    if s.level_won {
+        return;
+    }
+    if s.hp < 3 {
+        s.hp = 3;
+        if s.level_id == LEVEL_BLIMP {
+            levels::blimp::game(s).plane.status.health = 3;
+        } else if s.level_id == LEVEL_DJIMMI {
+            levels::djimmi::set_plane_health(s, 3);
+        } else if s.level_id == LEVEL_WALLY {
+            levels::wally::set_plane_health(s, 3);
+        } else if s.level_id == LEVEL_ROBOT {
+            levels::robot::set_plane_health(s, 3);
+        } else if s.level_id == LEVEL_MERMAID {
+            levels::mermaid::set_plane_health(s, 3);
+        } else if ISLAS_2_3 && s.level_id == LEVEL_DICE_HORSE {
+            levels::dice_palace::horse::set_plane_health(s, 3);
+        } else if ISLAS_2_3 && s.level_id == LEVEL_DICE_MEMORY {
+            levels::dice_palace::memory::set_plane_health(s, 3);
+        }
+    }
+}
+
 /// Vida con la que se entra. Los aviones llevan su propia cuenta. Con la pelea ya empezada no hace nada.
 pub(crate) fn set_start_hp(s: &mut GameState, hp: i32) {
     if s.world_time == 0.0 && s.fight_time == 0.0 {

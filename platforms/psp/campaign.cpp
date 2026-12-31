@@ -556,6 +556,10 @@ void campaign_draw_scene(){
     }
 }
 
+void campaign_enter_quick(){
+    island.quick=true;
+    island.enter(Playing);
+}
 static int title_step(const MenuInput& mi,unsigned edge){
     auto&i=island;auto&m=i.menu;
 #ifdef CUPHEAD_PSP_DEV

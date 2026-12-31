@@ -10,12 +10,34 @@ BUTTONS=dict(select=1,start=8,up=16,right=32,down=64,left=128,l=256,r=512,
              triangle=4096,circle=8192,x=16384,square=32768)
 
 
+MHZ_PROFILES={
+    '333':0,'auto':1,'266':2,'222':3,'166':4,'133':5,
+    '100':6,'80':7,'66':8,'60':9,'50':10,'40':11,'30':12,'25':13,'20':14,
+}
+
+
 def packet(tag,keys,duration=100):
     mask=0
     actions=('release','ping','record','play','stop','shot','shots','steam',
-             'rec','rec_debug','rec_light','rec_stop')
+             'rec','rec_debug','rec_light','rec_stop','play_bench','query')
     if keys in actions:
         duration=actions.index(keys)
+    elif keys.startswith('mhz:'):
+        val=keys.split(':',1)[1].lower()
+        if val not in MHZ_PROFILES:
+            raise ValueError('MHz validos: '+' '.join(MHZ_PROFILES))
+        duration=0x1000|MHZ_PROFILES[val]
+    elif keys.startswith('sync:'):
+        val=int(keys.split(':',1)[1])
+        if val not in (0,1):
+            raise ValueError('Usa sync:0 o sync:1')
+        duration=0x2000|val
+    elif keys.startswith('launch:'):
+        val=keys.split(':',1)[1].lower()
+        choice=31 if val=='exit' else int(val)
+        if not 0<=choice<32:
+            raise ValueError('Choice fuera de rango (0..31 o exit)')
+        duration=0x3000|choice
     else:
         for key in keys.lower().split('+'):
             if key not in BUTTONS:
