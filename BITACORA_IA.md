@@ -44,6 +44,16 @@ Plantilla:
 
 ## Historial
 
+## 2026-12-30 22:22 · Antigravity · Djimmi the Great: pirámides, caja gigante, GiantIntro, vida < 0, sombrero y dibujo contra Steam y Unity
+- Qué: corrección de los fallos verificados de Djimmi en núcleo Rust y dibujo compartido: las pirámides sólidas bloquean balas del jugador con su triángulo exacto, `BOX_GIANT` igualado a Steam (`[520, -80, 175, 300]`), daño habilitado en `GiantIntro`, muerte de cabezas/momias/títere con `health < 0.0`, rango/resorteo/rotación/huida del sombrero, cofre en `(-27, 20)`, `plane.small_shots()` en capa `Projectiles` y rotación de balas del sombrero.
+- Por qué: pruebas de Yisus en PSP-1000 contrastadas contra `cuphead.unityRoot` (`FlyingGenieLevelSpawner.cs`, `FlyingGenieLevelGenieHead.cs`, `FlyingGenieLevelPyramid.prefab`, `Plane_Weapon_Peashot_Basic.prefab`, `MinMax.cs`, `scene_level_flying_genie.csv`), `Auditoria_isla_2.md` (D1, D3, D4, D6, D8) y trazas de Steam `trace_flyinggenie_20261221_{213639,213900,214623}`.
+- Archivos: `core/src/levels/djimmi/{consts,hits,marionette,pillars,targets}.rs`, `core/src/levels/djimmi/tests/steam.rs`, `shared/{render_djimmi.cpp,render_djimmi_boss.h,render_djimmi_props.h}`.
+- Decisiones: en `targets.rs` las momias restan `dmg.max(0.0)` directo sin pasar por `Minion::damage` porque ese helper recorta la vida en `0.0` y con `< 0.0` dejaban de morir. `chest_box()`/`chest_lid()` escritos en C++14 (MSVC en `build_pc.bat` no pasa `/std:c++17`). La fase 2 (`columns`, `saws`, `hieroglyphs`) se dejó detrás del jugador igual que Steam.
+- Descartado: nada.
+- Verificado: `cargo test --release --lib djimmi` (43/43 OK, incl. 3 tests nuevos en `tests/steam.rs`); suite completa `cargo test --release --lib` (1336/1336 OK); `build_pc.bat` (exit 0); `build_psp.bat both` (exit 0).
+- Estado: integrado en commit propio de `main` (sin mezclar los cambios de Rey Dado/Inkwell Hell de Claude ni el resto de `BITACORA_IA.md`).
+- Pendiente: regrabar toma de Djimmi en PSP tras desplegar; quedan fuera D2 (ritmo de joyas), D5 (tandas de esfinges) y D7 (cierre del sarcófago) de `Auditoria_isla_2.md`. `release_check.py` falla por presupuesto de RAM tras sumar el palacio del Rey Dado (Casual 2271/2420 KB, Dev 2123/2250 KB).
+
 ## 2026-12-31 10:28 · Antigravity · Auditoría y correcciones de Phantom Express (train) contra Steam y Unity
 - Qué: comparativa completa de Phantom Express (`LEVEL_TRAIN`) contra Steam y Unity, integración de los 5 arreglos sin commit de `D:\CupheadProyecto\train`, corrección de lógica/tiempos/colisiones/render/audio/PSP y nueva prueba que lee directamente las 4 trazas de Steam.
 - Por qué: pedido de Yisus para comparar el jefe del tren de la isla 3 contra Steam (`trace_train_20261221_{234937,235144,235353,235541}`, Normal; `235541` llega a K.O.) y Unity (`TrainLevel*.cs`, `LevelProperties.cs:18934-19306`, `scene_level_train.unity`, prefabs, `.controller` y `.anim`), arreglar todo lo hallado y registrar el cambio en commit propio.

@@ -213,7 +213,6 @@ void draw_djimmi_world(SDL_Renderer *r, const GameState &s, const Assets &assets
     props.pyramids();
     props.columns();
     scenery.hieroglyphs();
-    plane.small_shots();
 
     // Enemies
     boss.tiny();
@@ -233,6 +232,7 @@ void draw_djimmi_world(SDL_Renderer *r, const GameState &s, const Assets &assets
     // Projectiles
     props.shots();
     props.hat();
+    plane.small_shots();
     plane.shots();
 
     // Effects

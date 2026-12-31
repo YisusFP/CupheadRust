@@ -89,8 +89,17 @@ struct Boss
         if (v.clip == DJIMMI_HAND_PUPPET_LOOP) toys();
     }
 
-    void chest_box() const { part(layers().box, chest_t()); }
-    void chest_lid() const { part(layers().lid, chest_t()); }
+    // scene_level_flying_genie: Chest y ChestTop estan en (-27, 20) respecto al genio.
+    void chest_box() const
+    {
+        const int clip = layers().box;
+        if (clip >= 0) a.at(clip, v.x - 27.f, v.y + 20.f, 1, chest_t());
+    }
+    void chest_lid() const
+    {
+        const int clip = layers().lid;
+        if (clip >= 0) a.at(clip, v.x - 27.f, v.y + 20.f, 1, chest_t());
+    }
 
     // Enemies, 200: el humo con el que aparecio, que se va por la izquierda.
     void smoke() const

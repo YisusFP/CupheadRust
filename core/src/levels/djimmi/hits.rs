@@ -44,6 +44,9 @@ pub fn boss_box(g: &DjimmiState) -> Option<Rect> {
         }
         Stage::Morph if !g.skipped => Some(at(g.bx, g.by, morph_box(g.st))),
         Stage::Marionette => Some(at(g.bx, g.by, BOX_MARIONETTE)),
+        // Steam 213639/214623: sigue recibiendo daño mientras sube la marioneta y al entrar el gigante.
+        Stage::GiantIntro if g.st < 100.0 && !g.skipped => Some(at(g.bx, g.by, BOX_MARIONETTE)),
+        Stage::GiantIntro if g.st >= 100.7 => Some(at(g.bx, g.by, BOX_GIANT)),
         Stage::Giant => Some(at(g.bx, g.by, BOX_GIANT)),
         _ => None,
     }
@@ -125,6 +128,23 @@ fn column_touches(c: &Column, b: Rect) -> bool {
     block || (c.ball && circle(c.x + c.bx, c.by, BALL_R, b))
 }
 
+/// Interseccion exacta entre la caja `b` y el triangulo `PolygonCollider2D` de la piramide.
+pub fn pyramid_blocks(g: &DjimmiState, b: Rect) -> bool {
+    if !giant::pyramids_solid(g) {
+        return false;
+    }
+    let (ox, y_bot, y_top, base_hw) = PYRAMID_TRI;
+    let (b_bot, b_top) = (b.1 - b.3, b.1 + b.3);
+    g.pyramids.iter().any(|py| {
+        if b_top < py.y + y_bot || b_bot > py.y + y_top {
+            return false;
+        }
+        let y_lo = b_bot.max(py.y + y_bot);
+        let tri_hw = base_hw * (py.y + y_top - y_lo) / (y_top - y_bot);
+        (b.0 - (py.x + ox)).abs() <= b.2 + tri_hw
+    })
+}
+
 fn pyramid_touches(g: &DjimmiState, b: Rect) -> bool {
     if g.orbit_t < 0.0 {
         return false;
@@ -154,7 +174,7 @@ pub fn hits_player(g: &DjimmiState, b: Rect) -> bool {
         || g.halves.active().iter().any(|h| h.on && overlaps((h.x, h.y + 7.0, HALF_HALF.0, HALF_HALF.1), b))
         || g.columns.active().iter().any(|c| column_touches(c, b))
         || g.mummies.active().iter().any(|m| m.m.alive && m.m.x < g.coffin.x + 115.0 && overlaps(mummy_box(m), b))
-        || (g.hat.on && !g.hat.leaving && circle(g.hat.x, g.hat.y, HAT_R, b))
+        || (g.hat.on && circle(g.hat.x, g.hat.y, HAT_R, b))
         || (g.tiny.on && g.tiny.stage < 4 && overlaps(at(g.tiny.x, g.tiny.y, TINY_BOX), b))
         || g.rings.active().iter().any(|r| {
             r.on && r.x > -720.0 && r.y.abs() < 440.0 && rotated(r.x, r.y, RING_HALF.0, RING_HALF.1, r.angle, b)

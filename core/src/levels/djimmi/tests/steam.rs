@@ -4,9 +4,9 @@ use super::steam_data::PLAYER_F424;
 use super::*;
 use crate::levels::common::{Minion, Proj};
 use crate::levels::djimmi::consts::*;
-use crate::levels::djimmi::objects::Mummy;
+use crate::levels::djimmi::objects::{Column, Mummy, Pyramid};
 use crate::levels::djimmi::state::{DjimmiState, Stage};
-use crate::levels::djimmi::{coffin, hits, shots};
+use crate::levels::djimmi::{coffin, hits, pillars, shots, targets};
 use crate::types::*;
 
 fn near(got: (f32, f32), want: (f32, f32), tol: f32) {
@@ -219,4 +219,65 @@ fn sphinx_splits_at_the_end_of_its_loop() {
         let got = crate::levels::djimmi::treasure::split_time(arrive / 60.0) * 60.0;
         assert!((got - split).abs() < 1.0, "{got} {split}");
     }
+}
+
+/// Steam 213639/213900/214623: caja de Djimmi gigante constante [520, -80, 175, 300] y daño activo en GiantIntro.
+#[test]
+fn giant_box_and_transition_match_steam() {
+    let mut st = fresh(DIFF_NORMAL);
+    let s = g(&mut st);
+    (s.stage, s.st, s.bx, s.by, s.skipped) = (Stage::Giant, 1.0, GIANT_ROOT.0, GIANT_ROOT.1, false);
+    assert_eq!(hits::boss_box(s), Some((520.0, -80.0, 175.0, 300.0)));
+    (s.stage, s.st, s.bx, s.by) = (Stage::GiantIntro, 1.2, 434.6, -100.0);
+    assert_eq!(hits::boss_box(s), Some((485.9, 17.5, 75.0, 175.0)));
+    s.st = 100.8;
+    (s.bx, s.by) = GIANT_ROOT;
+    assert_eq!(hits::boss_box(s), Some((520.0, -80.0, 175.0, 300.0)));
+    s.skipped = true;
+    s.st = 1.2;
+    assert_eq!(hits::boss_box(s), None);
+}
+
+/// Steam 213900 f9046 y 214623 f6592: las piramides bloquean balas del jugador con su triangulo una vez solidas.
+#[test]
+fn pyramids_block_player_bullets_like_steam() {
+    let mut st = fresh(DIFF_NORMAL);
+    let s = g(&mut st);
+    s.stage = Stage::Giant;
+    s.pyramids[0] = Pyramid { x: -10.5, y: -231.4, ..Default::default() };
+    s.pyramids[1] = Pyramid { x: 86.3, y: -45.5, ..Default::default() };
+    s.pyramids[2] = Pyramid { x: -500.0, y: 200.0, ..Default::default() };
+    s.orbit_t = 0.5;
+    assert!(!targets::solid(s, (-31.5, -233.4, 8.0, 8.0)));
+    s.orbit_t = PYRAMID_FADE + 0.1;
+    assert!(targets::solid(s, (-31.5, -233.4, 8.0, 8.0)));
+    assert!(targets::solid(s, (78.7, -54.9, 8.0, 8.0)));
+    // esquina superior vacia fuera del triangulo
+    assert!(!targets::solid(s, (-75.0, -170.0, 5.0, 5.0)));
+}
+
+/// Steam / Unity: `health < 0f` destruye cabezas y momias, no `<= 0f`.
+#[test]
+fn heads_and_mummies_die_only_below_zero() {
+    let mut st = fresh(DIFF_NORMAL);
+    until(&mut st, Stage::Treasure, 10.0);
+    let hp = g(&mut st).props.head_hp;
+    let mhp = g(&mut st).props.mummy_hp;
+    let c = Column { on: true, heads: 1, x: 200.0, hp: [hp; 5], ..Default::default() };
+    g(&mut st).stage = Stage::Pillars;
+    g(&mut st).columns.add(c);
+    targets::damage(&mut st, targets::ID_HEAD, hp);
+    assert!(pillars::block_alive(&g(&mut st).columns[0], 0));
+    assert!(targets::target(g(&mut st), targets::ID_HEAD).is_some());
+    targets::damage(&mut st, targets::ID_HEAD, 0.1);
+    assert!(!pillars::block_alive(&g(&mut st).columns[0], 0));
+    let mut m = Mummy::default();
+    m.m.alive = true;
+    m.m.hp = mhp;
+    g(&mut st).coffin.x = 500.0;
+    g(&mut st).mummies.add(m);
+    targets::damage(&mut st, targets::ID_MUMMY, mhp);
+    assert!(g(&mut st).mummies[0].m.alive);
+    targets::damage(&mut st, targets::ID_MUMMY, 0.1);
+    assert!(!g(&mut st).mummies[0].m.alive);
 }

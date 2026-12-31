@@ -5,7 +5,7 @@ use super::consts::*;
 use super::shots::{self, *};
 use super::state::*;
 use super::treasure::move_towards;
-use crate::levels::common::{Cue, rand_int};
+use crate::levels::common::{Cue, rand_int, rand_range};
 use crate::levels::proj::{angle_of, rotate, unit_to};
 use crate::math::ceilf;
 
@@ -49,12 +49,17 @@ pub fn morph(g: &mut DjimmiState, shrunk: bool, dt: f32) {
     }
 }
 
-fn spawn_hat(g: &mut DjimmiState) {
+/// MinMax.RandomInt() en Unity usa Random.Range(int, int), exclusivo en el maximo.
+fn next_hat_moves(g: &mut DjimmiState) -> u8 {
     let p = g.props;
-    let span = (p.hat_moves.1 - p.hat_moves.0).max(0);
-    let max = p.hat_moves.0 + rand_int(&mut g.rng, 0, span + 1);
-    g.hat =
-        Hat { on: true, x: g.bx, y: HAT_START_Y, max_moves: max.min(255) as u8, shot_t: -1.0, ..Default::default() };
+    let span = (p.hat_moves.1 - p.hat_moves.0).max(1);
+    (p.hat_moves.0 + rand_int(&mut g.rng, 0, span)).min(255) as u8
+}
+
+fn spawn_hat(g: &mut DjimmiState) {
+    let max = next_hat_moves(g);
+    let rot = rand_range(&mut g.rng, 0.0, 360.0);
+    g.hat = Hat { on: true, x: g.bx, y: HAT_START_Y, max_moves: max, rot, shot_t: -1.0, ..Default::default() };
 }
 
 fn count(g: &DjimmiState) -> (u8, u8) {
@@ -160,11 +165,8 @@ pub fn update_objects(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
     if h.shot_t >= 0.0 {
         h.shot_t += dt;
     }
-    if h.leaving {
-        h.y += PULL_SPEED * dt;
-        h.on = h.y < HAT_START_Y;
-        g.hat = h;
-        return;
+    if g.stage > Stage::Marionette {
+        h.leaving = true;
     }
     h.wait -= dt;
     match h.stage {
@@ -173,7 +175,11 @@ pub fn update_objects(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
                 (h.stage, h.wait) = (1, 0.0);
             }
         }
-        // elige el siguiente punto, hacia el jugador
+        // elige el siguiente punto, hacia el jugador (o huye recto hacia el al caer la marioneta)
+        1 if h.leaving => {
+            let (ux, uy) = unit_to(h.x, h.y, player.0, player.1);
+            (h.tx, h.ty, h.stage) = (ux, uy, 4);
+        }
         1 if h.wait <= 0.0 => {
             let (ux, uy) = unit_to(h.x, h.y, player.0, player.1);
             h.tx = (h.x + ux * p.hat_distance).clamp(-640.0 + HAT_R, 640.0 - HAT_R);
@@ -203,14 +209,19 @@ pub fn update_objects(g: &mut DjimmiState, player: (f32, f32), dt: f32) {
             if h.volleys >= p.hat_shots {
                 h.moves = 0;
                 (h.stage, h.wait) = (1, p.hat_shot_delay + p.hat_hesitate);
+                g.hat = h;
+                g.hat.max_moves = next_hat_moves(g);
+                return;
             }
+        }
+        4 => {
+            h.x += h.tx * p.hat_speed * dt;
+            h.y += h.ty * p.hat_speed * dt;
+            h.on = !shots::offscreen(h.x, h.y);
         }
         _ => {}
     }
     g.hat = h;
-    if g.stage > Stage::Marionette {
-        g.hat.leaving = true;
-    }
 }
 
 /// Lista de colores del titere pequeño (Scan.bulletString).

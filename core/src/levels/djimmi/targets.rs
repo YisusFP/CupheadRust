@@ -33,7 +33,7 @@ pub fn target(g: &DjimmiState, id: u8) -> Option<Rect> {
         _ if id < ID_MUMMY => {
             let (i, l) = head_of(id);
             let c = &g.columns[i];
-            let head = c.on && c.heads & (1 << l) != 0 && c.hp[l] > 0.0;
+            let head = c.on && c.heads & (1 << l) != 0 && c.hp[l] >= 0.0;
             head.then(|| {
                 let (x, y) = pillars::block_at(c, l);
                 (x, y, BLOCK_HALF.0, BLOCK_HALF.1)
@@ -46,14 +46,14 @@ pub fn target(g: &DjimmiState, id: u8) -> Option<Rect> {
     }
 }
 
-/// Bloque macizo de columna: se come las balas sin recibir daño.
+/// Bloque macizo de columna o piramide solida: se come las balas sin recibir daño.
 pub fn solid(g: &DjimmiState, b: Rect) -> bool {
     g.columns.active().iter().filter(|c| c.on).any(|c| {
         (0..5).filter(|&l| c.heads & (1 << l) == 0).any(|l| {
             let (x, y) = pillars::block_at(c, l);
             crate::levels::common::box_box(x, y, BLOCK_HALF.0, BLOCK_HALF.1, b.0, b.1, b.2, b.3)
         })
-    })
+    }) || hits::pyramid_blocks(g, b)
 }
 
 /// Daño al jefe (balas propias, cabezas o enganche generico).
@@ -76,16 +76,16 @@ pub fn damage(state: &mut GameState, id: u8, dmg: f32) {
         ID_TINY => {
             g.tiny.hp -= dmg;
             g.tiny.flash = HIT_FLASH_TIME;
-            if g.tiny.hp <= 0.0 {
+            if g.tiny.hp < 0.0 {
                 super::giant::tiny_dies(g);
                 state.sfx_flags |= crate::types::SFX_BOSS_EXPLO;
             }
         }
         _ if id < ID_MUMMY => {
-            // GenieHead.OnDamageTaken: la cabeza pierde vida y el jefe recibe el mismo daño
+            // GenieHead.OnDamageTaken: la cabeza pierde vida (`health < 0f`) y el jefe recibe el mismo daño
             let (i, l) = head_of(id);
             g.columns[i].hp[l] -= dmg;
-            if g.columns[i].hp[l] <= 0.0 {
+            if g.columns[i].hp[l] < 0.0 {
                 let (x, y) = pillars::block_at(&g.columns[i], l);
                 g.fx.add(FxKind::HeadPop, (x, y), 0.0, 0.0);
             }
@@ -93,8 +93,12 @@ pub fn damage(state: &mut GameState, id: u8, dmg: f32) {
         }
         _ => {
             let m = &mut g.mummies[(id - ID_MUMMY) as usize].m;
-            m.damage(dmg);
-            if m.hp <= 0.0 {
+            // FlyingGenieLevelMummy mata con `health < 0f`; Minion::damage recorta en 0.
+            m.hp -= dmg.max(0.0);
+            if dmg > 0.0 {
+                m.flash = HIT_FLASH_TIME;
+            }
+            if m.hp < 0.0 {
                 m.alive = false;
                 let (at, lived) = ((m.x, m.y), m.t);
                 g.fx.add(FxKind::MummyPop, at, 0.0, lived);

@@ -170,7 +170,7 @@ struct Props
                 a.at(p.t < 7 * FRAME ? SkullIn : Skull, p.x, p.y, 1, p.t);
                 break;
             case DJIMMI_GHOST: a.at(p.pink ? GhostPink : Ghost, p.x, p.y, 1, p.t, false, turn); break;
-            case DJIMMI_CHILD: a.at(ChildA + pick(p, 3), p.x, p.y, 1, p.t); break;
+            case DJIMMI_CHILD: a.at(ChildA + pick(p, 3), p.x, p.y, 1, p.t, false, turn); break;
             case DJIMMI_TINY_SHOT:
                 if (p.pink) a.at(TinyShotPink, p.x, p.y, 1, p.t, false, turn);
                 break;

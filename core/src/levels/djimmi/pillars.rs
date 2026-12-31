@@ -54,9 +54,9 @@ pub fn block_at(c: &Column, l: usize) -> (f32, f32) {
     (c.x, 360.0 - l as f32 * BLOCK_STEP - BLOCK_STEP / 1.5 - 10.0)
 }
 
-/// El bloque `l` sigue ahi: uno solido, o una cabeza con vida.
+/// El bloque `l` sigue ahi: uno solido, o una cabeza con vida (Unity destruye con `health < 0`).
 pub fn block_alive(c: &Column, l: usize) -> bool {
-    c.heads & (1 << l) == 0 || c.hp[l] > 0.0
+    c.heads & (1 << l) == 0 || c.hp[l] >= 0.0
 }
 
 pub fn update_objects(g: &mut DjimmiState, dt: f32) {

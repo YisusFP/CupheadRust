@@ -10,7 +10,8 @@ pub const BOX_CHEST: (f32, f32, f32, f32) = (210.0, 50.0, 105.0, 170.0);
 pub const BOX_HEADROLL: (f32, f32, f32, f32) = (200.0, 55.0, 100.0, 200.0);
 pub const BOX_MORPH: (f32, f32, f32, f32) = (0.0, 140.0, 75.0, 225.0);
 pub const BOX_MARIONETTE: (f32, f32, f32, f32) = (51.3, 117.5, 75.0, 175.0);
-pub const BOX_GIANT: (f32, f32, f32, f32) = (130.0, -25.0, 210.0, 355.0);
+/// Steam 213639/213900/214623 (654 muestras): [520, -80, 175, 300] desde GIANT_ROOT (330, 0).
+pub const BOX_GIANT: (f32, f32, f32, f32) = (190.0, -80.0, 175.0, 300.0);
 /// Duraciones (s) de los clips que las corrutinas esperan.
 /// Steam: `chest_intro` empieza en el cuadro 109 con `introHesitate` = 1 s; este es el resto (clips de entrada).
 pub const INTRO_LEN: f32 = 109.0 / 60.0 - 1.0;
@@ -175,6 +176,9 @@ pub const GIANT_ROOT: (f32, f32) = (330.0, 0.0);
 pub const GIANT_OFF_X: f32 = 818.0;
 pub const PULL_SPEED: f32 = 700.0;
 pub const PULL_TOP: f32 = 960.0;
+/// Pyramid.prefab: PolygonCollider2D triangular (0,100), (80,-45), (-80,-45) con offset (1.69,-28.37):
+/// (offset_x, y_base, y_punta, semiancho_base).
+pub const PYRAMID_TRI: (f32, f32, f32, f32) = (1.69, -73.37, 71.63, 80.0);
 /// Pyramid.prefab: caja ajustada al cuerpo triangular (sin esquinas vacias arriba).
 pub const PYRAMID_BOX: (f32, f32, f32, f32) = (1.7, -14.0, 58.0, 56.0);
 pub const BEAM_ARMS: [(f32, f32, f32); 4] =
