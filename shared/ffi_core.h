@@ -2453,8 +2453,10 @@ struct TrainFx
     float y;
     float t;
     uint8_t kind; // `FxKind` de core/src/levels/train/fx.rs
-    uint8_t _pad[3];
+    uint8_t flags; // TRAIN_FX_FLIP_X
+    uint8_t _pad[2];
 };
+enum : uint8_t { TRAIN_FX_FLIP_X = 1 };
 static_assert(sizeof(TrainFx) == 16, "FFI TrainFx size mismatch");
 
 struct TrainView

@@ -16,9 +16,13 @@ const DROP_HALF: (f32, f32) = (57.65, 20.26);
 /// Vuelta de `run` y de `attack` (16 cuadros a 24 fps).
 const CYCLE: f32 = 40.0;
 const DROP_AT: f32 = 10.0;
-const DOOR_OPENING: f32 = 45.0;
-const DOOR_CLOSING: f32 = 30.0;
-const FIRE_WARM: f32 = 12.0;
+/// `SpawnProjectile` en `anim_level_train_engine_boss_fire_spawn.anim` (0.0833 s = 5 cuadros).
+const FIRE_WARM: f32 = 5.0;
+
+/// Eventos de `anim_level_train_engine_boss_door.anim` (vuelta de 40 cuadros a 60 Hz sobre `engine.t`).
+fn cross_grid(prev_f: f32, cur_f: f32, offset: f32, period: f32) -> bool {
+    crate::math::floorf((cur_f - offset) / period) > crate::math::floorf((prev_f - offset) / period)
+}
 
 pub const CLOSED: u8 = 0;
 pub const OPENING: u8 = 1;
@@ -78,6 +82,8 @@ pub struct Engine {
     attack_wait: f32,
     pub attack_t: f32,
     pub door: u8,
+    /// `desiredDoorState`: 1 = quiere abrir, 0 = quiere cerrar.
+    door_want: u8,
     /// Segundos en el estado actual de la puerta.
     pub door_t: f32,
     open_for: f32,
@@ -101,6 +107,7 @@ impl Engine {
             attack_wait: 0.0,
             attack_t: -1.0,
             door: CLOSED,
+            door_want: 0,
             door_t: 0.0,
             open_for: 0.0,
             tail_on: false,
@@ -118,7 +125,7 @@ impl Engine {
 
     pub fn kill(&mut self) {
         self.hp = 0.0;
-        (self.tail_on, self.door, self.attack_t) = (false, CLOSED, -1.0);
+        (self.tail_on, self.door, self.door_want, self.attack_t) = (false, CLOSED, 0, -1.0);
         (self.leg, self.leg_t, self.from) = (3, 0.0, self.x);
     }
 
@@ -151,7 +158,7 @@ impl Engine {
             return;
         }
         self.tail_on = false;
-        (self.door, self.door_t) = (OPENING, 0.0);
+        self.door_want = 1;
         let frac = (self.hp / p.hp).clamp(0.0, 1.0);
         self.open_for = (p.door_time.0 + (p.door_time.1 - p.door_time.0) * frac) * 60.0;
     }
@@ -208,15 +215,22 @@ impl Engine {
         if !self.on {
             return;
         }
+        let prev_f = self.t * 60.0;
         self.t += dt;
+        let cur_f = self.t * 60.0;
         self.drive(p, dt);
         if self.hp <= 0.0 {
             return;
         }
         self.attack(p, dt);
         self.door_t += dt;
+        // Eventos de `anim_level_train_engine_boss_door.anim` (24 fps: abrir 1/5/9/13, fin abrir 0/4/8/12, cerrar 15, fin 1)
+        let open_started = cross_grid(prev_f, cur_f, 2.5, 10.0);
+        let open_done = cross_grid(prev_f, cur_f, 0.0, 10.0);
+        let close_started = cross_grid(prev_f, cur_f, 37.5, 40.0);
+        let close_done = cross_grid(prev_f, cur_f, 2.5, 40.0);
         match self.door {
-            OPENING if reached(self.door_t, DOOR_OPENING) => {
+            OPENING if open_done => {
                 (self.door, self.door_t, self.fire_t) = (OPEN, 0.0, FIRE_WARM);
             }
             OPEN => {
@@ -230,11 +244,15 @@ impl Engine {
                     self.fires.add(Proj { kind: 1, x, y, vx, vy, r: FIRE_R, ttl: 10.0, ..Proj::default() });
                 }
                 if reached(self.door_t, self.open_for) {
+                    self.door_want = 0;
+                }
+                if self.door_want == 0 && close_started {
                     (self.door, self.door_t) = (CLOSING, 0.0);
                 }
             }
-            CLOSING if reached(self.door_t, DOOR_CLOSING) => (self.door, self.tail_t) = (CLOSED, 0.0),
-            CLOSED if !self.tail_on => {
+            CLOSING if close_done => (self.door, self.door_t, self.tail_t) = (CLOSED, 0.0, 0.0),
+            CLOSED if self.door_want == 1 && open_started => (self.door, self.door_t) = (OPENING, 0.0),
+            CLOSED if self.door_want == 0 && !self.tail_on => {
                 self.tail_t += dt;
                 if reached(self.tail_t, p.tail_delay * 60.0) {
                     self.tail_on = true;
@@ -264,7 +282,8 @@ impl Engine {
                     d.vy -= p.drop_gravity * dt;
                 } else {
                     d.dir = if target.0 > d.x { 1 } else { -1 };
-                    fx.add(FxKind::BombDust, d.x, d.y);
+                    let flags = if d.dir < 0 { super::fx::FX_FLIP_X } else { 0 };
+                    fx.add_flags(FxKind::BombDust, d.x, d.y, flags);
                 }
             } else {
                 d.x += d.dir as f32 * p.drop_speed * dt;

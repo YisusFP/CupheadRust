@@ -22,6 +22,9 @@ pub enum FxKind {
     BombDust = 7,
 }
 
+/// Espeja el efecto en horizontal (`BombDust` cuando la bomba corre a la izquierda).
+pub const FX_FLIP_X: u8 = 1;
+
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct TrainFx {
@@ -29,7 +32,8 @@ pub struct TrainFx {
     pub y: f32,
     pub t: f32,
     pub kind: FxKind,
-    pub pad: [u8; 3],
+    pub flags: u8,
+    pub pad: [u8; 2],
 }
 
 #[repr(C)]
@@ -46,7 +50,11 @@ impl Effects {
 
     /// Ocupa el hueco mas viejo: perder un efecto no cambia la partida.
     pub fn add(&mut self, kind: FxKind, x: f32, y: f32) {
-        self.list[self.next as usize % N_FX] = TrainFx { x, y, t: 0.0, kind, pad: [0; 3] };
+        self.add_flags(kind, x, y, 0);
+    }
+
+    pub fn add_flags(&mut self, kind: FxKind, x: f32, y: f32, flags: u8) {
+        self.list[self.next as usize % N_FX] = TrainFx { x, y, t: 0.0, kind, flags, pad: [0; 2] };
         self.next = (self.next + 1) % N_FX as u8;
     }
 

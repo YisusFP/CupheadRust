@@ -193,12 +193,13 @@ impl TrainView {
             let head = TrainPiece { x: at.0, y: at.1, half_w, half_h, vx: k.head_x(), t: k.t, ..TrainPiece::default() };
             self.push(TrainPiece { kind: PieceKind::Skull, state: k.clip, flags: lit(true), ..head });
             let (l, r) = k.hands_x();
+            let (hand_state, hand_t) = k.hand_view();
             for (x, side) in [(l, 0), (r, MIRROR)] {
                 let (half_w, half_h) = skeleton::HAND_HALF;
                 let flags = side | flag(!k.slapping(), WARNING);
                 let (y, vx) = (skeleton::HAND_Y, k.slap_time());
-                let hand = TrainPiece { x, y, half_w, half_h, vx, t: k.t, ..TrainPiece::default() };
-                self.push(TrainPiece { kind: PieceKind::Hand, state: k.clip, flags, ..hand });
+                let hand = TrainPiece { x, y, half_w, half_h, vx, t: hand_t, ..TrainPiece::default() };
+                self.push(TrainPiece { kind: PieceKind::Hand, state: hand_state, flags, ..hand });
             }
         }
         if g.stage == GHOULS {
@@ -208,7 +209,8 @@ impl TrainView {
                 let (x, y, r) = g.ghouls.head(i, &p.ghouls).unwrap_or(dead);
                 let slide = side * (ghouls::ROOT.0 - g.ghouls.slide(i, &p.ghouls));
                 let head = TrainPiece { x, y, half_w: r, half_h: r, vx: slide, vy: gh.fallen, ..TrainPiece::default() };
-                let flags = flag(i == 1, MIRROR) | lit(g.struck as usize == i);
+                let flags = flag(i == 1, MIRROR) | flag(gh.clip == ghouls::DYING && gh.cut, WARNING)
+                    | lit(g.struck as usize == i);
                 self.push(TrainPiece { t: gh.t, kind: PieceKind::Ghoul, state: gh.clip, flags, ..head });
                 if let Some((x, y, hw, hh)) = g.ghouls.bolt(i, &p.ghouls) {
                     self.add(PieceKind::Bolt, (x, y), (hw, hh), 0, gh.sweep);

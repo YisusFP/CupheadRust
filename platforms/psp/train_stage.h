@@ -154,8 +154,7 @@ struct TrainStage {
             s+=locomotive;
             [[fallthrough]];
         default:
-            if(v.dead)s+=defeat;
-            s+=engine;s+=defeat;
+            if(v.dead){s+=defeat;s+=engine;}else{s+=engine;s+=defeat;}
         }
         gu_want_sheets(s.list,s.count,v.dead);
         if(wait)gu_fetch_sheets(true);

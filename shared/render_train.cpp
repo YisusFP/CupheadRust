@@ -145,6 +145,7 @@ void draw_train_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
     cast.skeleton(true);
     cast.eyes();
     cast.shots();
+    cast.effects(true);
     cast.ghosts();
     cast.pumpkins();
     draw_bullets(r, s, assets.cuphead);
@@ -154,7 +155,7 @@ void draw_train_world(SDL_Renderer *r, const GameState &s, const Assets &assets)
     cast.bolts(true);
     cast.cannon_smoke();
     if (train) cars.explosions(roof_time(cast));
-    cast.effects();
+    cast.effects(false);
     draw_vfx(r, s, assets, false);
     explosions(r, s, assets);
 }

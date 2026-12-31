@@ -27,7 +27,7 @@ struct Heard
     float time = -1, clock = 0, between = 0, cannon = -1, attack = -9, slap = -1, run = -1;
     float fallen[2] = {-1, -1};
     uint64_t loops = 0;
-    uint8_t stage = 0, specter = 0, skull = 0, door = 0, eyes = 0, rising = 0, pumpkins = 0, ghosts = 0;
+    uint8_t stage = 0, specter = 0, skull = 0, hand = 0, door = 0, eyes = 0, rising = 0, pumpkins = 0, ghosts = 0;
     uint8_t ghoul[2] = {8, 8};
     bool intro = false, valves = true, engine = false, dead = false;
 
@@ -58,7 +58,7 @@ struct Heard
 private:
     void look(const TrainView &v)
     {
-        specter = skull = door = eyes = rising = pumpkins = ghosts = 0;
+        specter = skull = hand = door = eyes = rising = pumpkins = ghosts = 0;
         ghoul[0] = ghoul[1] = 8;
         fallen[0] = fallen[1] = slap = run = -1;
         for (int i = 0; i < v.n_pieces && i < int(TRAIN_MAX_PIECES); ++i)
@@ -71,7 +71,7 @@ private:
             case EYE: ++eyes, rising += p.state == 0; break;
             case PUMPKIN: pumpkins += p.state == 1; break;
             case SKULL: skull = p.state; break;
-            case HAND: slap = p.vx; break;
+            case HAND: hand = p.state, slap = p.vx; break;
             case GHOUL: ghoul[right] = p.state, fallen[right] = p.vy; break;
             case GHOST: ghosts += p.state == 3; break;
             case HEART: door = p.state, run = p.t; break;
@@ -106,7 +106,7 @@ private:
         s.cue(PassengerCarExplode, next && b.stage == 1);
         s.cue(SkeletonUp, enters(a.skull, b.skull, 1));
         s.cue(SkeletonHandSlap, crosses(a.slap, b.slap, 0) && b.skull != 4);
-        s.cue(SkeletonHandOut, enters(a.skull, b.skull, 3));
+        s.cue(SkeletonHandOut, enters(a.hand, b.hand, 3) && b.skull != 4);
         s.cue(SkeletonHandDeath, enters(a.skull, b.skull, 4));
         // Fase 3 (ghoul: 3 carga, 5 rayo, 6 termina)
         s.cue(LollipopGhoulIntro, next && b.stage == 2);
@@ -125,8 +125,8 @@ private:
         s.cue(EngineBossRunStart, b.engine && !a.engine);
         s.loop(EngineBossRunLoop, b.engine && b.run >= 3);
         s.loop(EngineBossFireIdle, b.engine && b.run >= 3);
-        // se oye al pedir el ataque, unos 14 cuadros antes de que `run` termine su vuelta
-        s.cue(EngineBossAttack, crosses(a.attack, b.attack, -14.f / 60));
+        // se oye al pedir el ataque (`projectileDelay` = 4.2 s -> 28 f antes de terminar la vuelta de `run`)
+        s.cue(EngineBossAttack, crosses(a.attack, b.attack, -28.f / 60));
         s.cue(EngineBossDoor, enters(a.door, b.door, 2));
         s.cue(EngineBossDoorShut, a.door == 3 && b.door == 0 && !b.dead);
         s.cue(EngineStep, b.engine && !b.dead && b.attack < 0 && steps(b.run) > steps(a.run));

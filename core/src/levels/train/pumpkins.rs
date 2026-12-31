@@ -152,6 +152,9 @@ impl Pumpkins {
             b.t += dt;
             b.flash -= dt;
             if b.dying {
+                // `Die()` detiene `x_cr` y llama a `Drop()`, que arranca `y_cr` mientras corre el clip.
+                b.y += b.rise * dt;
+                b.rise *= 1.1;
                 b.alive = !reached(b.t, 25.0);
                 continue;
             }

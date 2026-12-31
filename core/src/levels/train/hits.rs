@@ -118,22 +118,25 @@ impl TrainState {
         if self.life.dead || !self.boss_open() {
             return;
         }
-        self.since_hit = 0.0;
         let easy_end = self.props().engine.hp <= 0.0;
         match self.stage {
             SPECTER => {
+                self.since_hit = 0.0;
                 if Self::drain(&mut self.life, state, &mut self.specter.hp, dmg, false) {
                     self.specter.kill();
                 }
             }
             SKELETON => {
-                let shown = self.skeleton.head().is_some();
-                if shown && Self::drain(&mut self.life, state, &mut self.skeleton.hp, dmg, false) {
-                    self.skeleton.kill();
+                if self.skeleton.head().is_some() {
+                    self.since_hit = 0.0;
+                    if Self::drain(&mut self.life, state, &mut self.skeleton.hp, dmg, false) {
+                        self.skeleton.kill();
+                    }
                 }
             }
             GHOULS => {
                 let Some(i) = ghoul.or_else(|| (0..2).find(|&i| self.ghouls.list[i].hp > 0.0)) else { return };
+                self.since_hit = 0.0;
                 self.struck = i as u8;
                 let last = easy_end && self.ghouls.list[1 - i].hp <= 0.0;
                 if Self::drain(&mut self.life, state, &mut self.ghouls.list[i].hp, dmg, last) {
@@ -141,8 +144,11 @@ impl TrainState {
                 }
             }
             _ => {
-                if self.engine.on && Self::drain(&mut self.life, state, &mut self.engine.hp, dmg, true) {
-                    self.engine.kill();
+                if self.engine.on {
+                    self.since_hit = 0.0;
+                    if Self::drain(&mut self.life, state, &mut self.engine.hp, dmg, true) {
+                        self.engine.kill();
+                    }
                 }
             }
         }
@@ -178,14 +184,14 @@ impl TrainState {
     fn spend_on_player(&mut self, px: f32, py: f32, hw: f32, hh: f32) -> bool {
         let mut hit = false;
         for g in self.cannons.ghosts.active_mut().iter_mut().filter(|g| g.hurtable()) {
-            let (cx, cy, _) = g.body();
-            if box_box(cx, cy, cannons::GHOST_HALF.0, cannons::GHOST_HALF.1, px, py, hw, hh) {
+            if ghost_hits_box(g, px, py, hw, hh) {
                 g.die();
                 hit = true;
             }
         }
         for f in self.engine.fires.active_mut().iter_mut().filter(|f| f.kind != 0) {
             if circle_box(f.x, f.y, f.r, px, py, hw, hh) {
+                self.fx.add(FxKind::FireDie, f.x, f.y);
                 f.kind = 0;
                 hit = true;
             }
@@ -245,6 +251,19 @@ impl TrainState {
 
 fn brick_area(x: f32, y: f32) -> Area {
     Area::boxed(x, y, BRICK_HALF.0, BRICK_HALF.1)
+}
+
+/// SAT entre la caja rotada del fantasma (`heading`) y la caja del jugador.
+fn ghost_hits_box(g: &cannons::Ghost, px: f32, py: f32, hw: f32, hh: f32) -> bool {
+    let (cx, cy, tilt) = g.body();
+    let (s, c) = (sinf(tilt), cosf(tilt));
+    let (ac, as_) = (c.abs(), s.abs());
+    let (dx, dy) = (px - cx, py - cy);
+    let (gw, gh) = cannons::GHOST_HALF;
+    dx.abs() <= hw + gw * ac + gh * as_
+        && dy.abs() <= hh + gw * as_ + gh * ac
+        && (dx * c + dy * s).abs() <= gw + hw * ac + hh * as_
+        && (-dx * s + dy * c).abs() <= gh + hw * as_ + hh * ac
 }
 
 /// Anota a quien toco para el `apply_damage` que sigue.

@@ -8,7 +8,8 @@ const BOLT_DX: f32 = -66.0;
 const INTRO: f32 = 28.0;
 const IDLE_LOOP: f32 = 107.5;
 const START: f32 = 90.0;
-const CHARGE_END: f32 = 16.0;
+/// `anim_level_train_lollipop_ghoul_attack_charge_end.anim` (0.0833 s = 5 cuadros).
+const CHARGE_END: f32 = 5.0;
 const END: f32 = 68.0;
 const DIE_WAIT: f32 = 18.0;
 const DIE: f32 = 130.0;
@@ -28,6 +29,8 @@ pub const GONE: u8 = 8;
 pub struct Ghoul {
     pub hp: f32,
     pub clip: u8,
+    /// Murio mientras soltaba el rayo (para apagarlo al empezar `DYING`, aunque `slide` fuera chico).
+    pub cut: bool,
     pub t: f32,
     /// Segundos que lleva el barrido.
     pub sweep: f32,
@@ -46,7 +49,7 @@ pub struct Ghouls {
 
 impl Ghouls {
     pub fn new(hp: f32, rng: &mut u32) -> Self {
-        let g = Ghoul { hp, clip: GONE, t: 0.0, sweep: 0.0, fallen: -1.0 };
+        let g = Ghoul { hp, clip: GONE, cut: false, t: 0.0, sweep: 0.0, fallen: -1.0 };
         Ghouls { list: [g; 2], next: rand_int(rng, 0, 2) as u8, wait: -1.0 }
     }
 
@@ -134,7 +137,8 @@ impl Ghouls {
                 // `die_cr`: 0.3 s con lo que estuviera haciendo, rayo incluido
                 g.fallen += dt;
                 if reached(g.fallen, DIE_WAIT) {
-                    if g.clip != BEAM {
+                    g.cut = g.clip == BEAM;
+                    if !g.cut {
                         g.sweep = 0.0;
                     }
                     (g.clip, g.t) = (DYING, 0.0);

@@ -137,10 +137,17 @@ impl Eye {
         Eye { alive: true, leg: 0, hp, x, y, time_x, time_y, top, root, base: y, age: 0.0, flip: false, flash: 0.0, leg_t: 0.0 }
     }
 
-    /// Escala vertical del dibujo: el rebote lo aplasta entre el primer y el segundo cuadro de 24 fps.
+    /// Escala vertical del dibujo: tras tocar el suelo/vagon aplasta a 0.5 y luego a 0.3 (1 cuadro a 24 fps c/u).
     pub fn squash(&self) -> f32 {
-        let flat = self.leg == 2 && reached(self.leg_t, 2.5) && !reached(self.leg_t, 5.0);
-        if flat { 0.5 } else { 1.0 }
+        if self.leg != 2 {
+            1.0
+        } else if reached(self.leg_t, 5.0) {
+            0.3
+        } else if reached(self.leg_t, 2.5) {
+            0.5
+        } else {
+            1.0
+        }
     }
 
     pub fn step(&mut self, cart: &Cart, dt: f32) {

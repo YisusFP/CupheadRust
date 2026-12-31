@@ -29,7 +29,11 @@ pub struct Skeleton {
     /// Sitio de la cabeza: 0 izquierda, 1 centro, 2 derecha.
     pub spot: u8,
     first: bool,
+    /// Las manos ya recibieron `Out()` (salen al instante desde `Slap_Hold`, aunque la cabeza espere su vuelta).
+    hand_out: bool,
     pub t: f32,
+    /// Segundos desde que las manos empezaron a salir.
+    pub hand_t: f32,
     /// Desde `In()`: marca la palmada y la salida.
     pub cycle: f32,
     delay: f32,
@@ -38,7 +42,18 @@ pub struct Skeleton {
 
 impl Skeleton {
     pub fn new(hp: f32) -> Self {
-        Skeleton { hp, clip: HIDDEN, spot: 1, first: true, t: 0.0, cycle: 0.0, delay: 0.0, appear: 0.0 }
+        Skeleton {
+            hp,
+            clip: HIDDEN,
+            spot: 1,
+            first: true,
+            hand_out: false,
+            t: 0.0,
+            hand_t: 0.0,
+            cycle: 0.0,
+            delay: 0.0,
+            appear: 0.0,
+        }
     }
 
     fn set(&mut self, clip: u8) {
@@ -47,11 +62,12 @@ impl Skeleton {
 
     pub fn start(&mut self) {
         self.set(COMING);
-        (self.cycle, self.delay) = (0.0, -1.0);
+        (self.hand_out, self.hand_t, self.cycle, self.delay) = (false, 0.0, 0.0, -1.0);
     }
 
     pub fn kill(&mut self) {
         self.hp = 0.0;
+        self.hand_out = false;
         self.set(DYING);
     }
 
@@ -96,15 +112,27 @@ impl Skeleton {
         if self.delay < 0.0 { -1.0 } else { self.cycle - self.slap_at() / 60.0 }
     }
 
-    /// Las cajas de las manos estan puestas (desde el cuadro 11/24 de la palmada).
+    /// Estado y tiempo de animacion de las manos (`LEAVING` en cuanto `Out()` dispara, antes que la cabeza).
+    pub fn hand_view(&self) -> (u8, f32) {
+        if self.hand_out && self.clip != DYING && self.clip != HIDDEN {
+            (LEAVING, self.hand_t)
+        } else {
+            (self.clip, self.t)
+        }
+    }
+
+    /// Las cajas de las manos estan puestas (desde el cuadro 11/24 de la palmada hasta que reciben `Out()`).
     pub fn slapping(&self) -> bool {
         let up = self.clip == COMING || self.clip == WAITING || (self.clip == LEAVING && !reached(self.t, 4.0));
-        self.hp > 0.0 && self.delay >= 0.0 && up && reached(self.cycle, self.slap_at() + 27.0)
+        self.hp > 0.0 && self.delay >= 0.0 && up && !self.hand_out && reached(self.cycle, self.slap_at() + 27.0)
     }
 
     pub fn step(&mut self, p: &props::Skeleton, state: &mut GameState, dt: f32) {
         self.t += dt;
         self.cycle += dt;
+        if self.hand_out {
+            self.hand_t += dt;
+        }
         if self.clip == DYING {
             if reached(self.t, DEATH) {
                 self.set(HIDDEN);
@@ -119,18 +147,23 @@ impl Skeleton {
             let frac = self.hp / p.hp;
             self.delay = (p.delay_low + (p.delay_full - p.delay_low) * frac.clamp(0.0, 1.0)) * 60.0;
         }
+        let out_at = self.slap_at() + p.hold * 60.0;
+        if !self.hand_out && (self.clip == COMING || self.clip == WAITING) && reached(self.cycle, out_at) {
+            (self.hand_out, self.hand_t) = (true, 0.0);
+        }
         let before = self.slapping();
         match self.clip {
             COMING if reached(self.t, INTRO) => self.set(WAITING),
             WAITING => {
-                // `Out` espera a que termine la vuelta de `idle` en curso
-                let trigger = self.slap_at() + p.hold * 60.0 + 3.0 - INTRO;
+                // `head.Out` espera a que termine la vuelta de `idle` en curso (`hasExitTime = 1`)
+                let trigger = out_at + 3.0 - INTRO;
                 let loops = crate::math::ceilf(trigger / IDLE_LOOP).max(1.0);
                 if reached(self.t, loops * IDLE_LOOP) {
                     self.set(LEAVING);
                 }
             }
             LEAVING if reached(self.t, OUT) => {
+                self.hand_out = false;
                 self.set(HIDDEN);
                 self.appear = p.appear * 60.0 + 2.0;
             }

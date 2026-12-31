@@ -11,8 +11,8 @@
 //! 235353,235541}` (Normal; 235541 llega al K.O.). Simple y Experto salen del C#, sin medir en Steam. Simple no tiene
 //! calabazas (`bossPhaseOn = "0"`) ni locomotora: termina al caer los dos ghouls.
 //!
-//! Falta al integrar: `weapons/loadout_step` usar `floor_y()` como suelo de `LEVEL_TRAIN`. El vagon no se atraviesa
-//! hacia abajo (`canFallThrough = 0`).
+//! `weapons/loadout_step/mod.rs` usa `floor_y()` como suelo de `LEVEL_TRAIN`. El vagon no se atraviesa hacia abajo
+//! (`canFallThrough = 0`).
 use super::common::*;
 use super::pit;
 use crate::math::{cosf, sinf};

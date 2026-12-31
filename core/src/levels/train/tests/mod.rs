@@ -1,6 +1,7 @@
-//! Pruebas autocontenidas: las cifras de Steam van escritas aqui con su traza y cuadro (`trace_train_20261221_*`).
+//! Pruebas autocontenidas y lectura directa de las cuatro trazas de Steam (`trace_train_20261221_*`).
 mod calibration;
 mod fights;
+mod steam;
 
 use super::super::boss::test_state;
 use super::*;

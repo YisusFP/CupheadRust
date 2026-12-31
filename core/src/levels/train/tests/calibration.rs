@@ -199,13 +199,15 @@ fn ghouls_attack_and_sweep_like_steam() {
         }
         if g.list[left].clip == ghouls::BEAM && beam == 0 {
             beam = f;
+            break;
         }
     }
     near(start as f32, 3686.0, 4.0, "attack_start");
-    near(beam as f32, 3853.0, 5.0, "rayo");
+    // 234937: start->loop = 67 f (60 warning + 5 charge_end); 235541 incluye ~11 f de hitstop (3853)
+    near(beam as f32, 3842.0, 4.0, "rayo");
     let side = if left == 0 { 1.0 } else { -1.0 };
-    let mut f = 3855;
-    for (at, x) in [(3900, -292.3), (3948, 28.6), (4008, 267.7), (4068, 61.9), (4128, -329.4)] {
+    let mut f = 0;
+    for (at, x) in [(47, -292.3), (95, 28.6), (155, 267.7), (215, 61.9), (275, -329.4)] {
         while f < at {
             g.step(p, DT);
             f += 1;

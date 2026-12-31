@@ -39,8 +39,9 @@ impl TrainState {
         self.cart.step(self.clock, dt);
         self.ghouls.step(&p.ghouls, dt);
         self.engine.step(&p.engine, &mut state.rng, &mut self.fx, dt);
-        // lo que ya iba por el aire termina su vuelo (235541: fuego hasta f7128)
+        // lo que ya iba por el aire termina su vuelo (235541: fuego hasta f7128; en Experto tambien calabazas/ladrillos)
         let player = (state.x, state.y + PLAYER_CENTER);
+        self.pumpkins.step(&p.pumpkins, false, false, &mut self.cart, &mut self.fx, dt);
         self.cannons.step_shots(&p.ghouls, player, &mut self.cart, &mut self.fx, dt);
         self.engine.step_shots(&p.engine, player, &self.cart, &mut self.fx, dt);
         let (x, y) =

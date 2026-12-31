@@ -3593,6 +3593,7 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `core/src/levels/train/tests/mod.rs` — utilidades de las pruebas.
 - `core/src/levels/train/tests/calibration.rs` — calibración contra Steam.
 - `core/src/levels/train/tests/fights.rs` — peleas completas.
+- `core/src/levels/train/tests/steam.rs` — validaciones directas contra las 4 trazas de Steam (`trace_train_20261221_*_av.jsonl`).
 - `tools/pack_train_atlas.py` — sprites, clips y fondo (las tiras largas se parten en trozos).
 - `shared/render_train.cpp` — fondo, orden de capas e interpolación entre cuadros.
 - `shared/render_train_cars.h` — vagones, pasajeros, locomotora de paso y techos que revientan.

@@ -143,3 +143,47 @@ fn the_skeleton_stays_down_after_the_knockout() {
         update(&mut s, DT);
     }
 }
+
+/// En Experto hay calabazas en fase 4; tras el K.O. las que ya iban en escena siguen moviendose y no nacen nuevas.
+#[test]
+fn pumpkins_and_bricks_keep_moving_after_expert_knockout() {
+    let mut s = arena(3, DIFF_HARD);
+    {
+        let g = game(&mut s);
+        g.stage = ENGINE;
+        g.engine.start();
+    }
+    let mut ready = false;
+    for _ in 0..60 * 12 {
+        update(&mut s, DT);
+        let g = game_ref(&s);
+        if g.pumpkins.list.active().iter().any(|p| p.alive && !p.dying)
+            && g.pumpkins.bricks.active().iter().any(|b| b.alive)
+        {
+            ready = true;
+            break;
+        }
+    }
+    assert!(ready, "en Experto fase 4 debe salir una calabaza y soltar su bloque");
+    let (start_px, start_by) = {
+        let g = game(&mut s);
+        let px = g.pumpkins.list.active().iter().find(|p| p.alive && !p.dying).unwrap().x;
+        let by = g.pumpkins.bricks.active().iter().find(|b| b.alive).unwrap().y;
+        g.life.damage(1e9);
+        g.engine.kill();
+        (px, by)
+    };
+    let (mut pumpkin_moved, mut brick_moved) = (false, false);
+    for _ in 0..20 {
+        update(&mut s, DT);
+        let g = game_ref(&s);
+        pumpkin_moved |= g.pumpkins.list.active().iter().any(|p| p.alive && (p.x - start_px).abs() > 1.0);
+        brick_moved |= g.pumpkins.bricks.active().iter().any(|b| b.alive && b.y < start_by - 1.0);
+    }
+    assert!(pumpkin_moved, "la calabaza se congelo en el K.O.");
+    assert!(brick_moved, "el bloque dejo de caer en el K.O.");
+    for _ in 0..420 {
+        update(&mut s, DT);
+    }
+    assert!(game(&mut s).pumpkins.list.active().iter().all(|p| !p.alive), "no deben nacer calabazas nuevas tras el K.O.");
+}

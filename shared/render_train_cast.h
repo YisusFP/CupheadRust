@@ -159,8 +159,8 @@ struct Cast
     void bolts(bool front) const
     {
         each(GHOUL, [&](const TrainPiece &p) {
-            // si muere a medio barrido, el rayo se apaga donde estaba
-            const bool cut = p.state == G_DYING && std::abs(std::abs(p.vx) - 365) > 1;
+            // si muere a medio barrido, el rayo se apaga donde estaba (TRAIN_WARNING marca muerte en pleno rayo)
+            const bool cut = p.state == G_DYING && ((p.flags & TRAIN_WARNING) || std::abs(std::abs(p.vx) - 365) > 1);
             const bool ending = p.state == G_ENDING || cut;
             const float side = this->side(p), x = p.vx - 42 * side, y = 49;
             const auto part = [&](int start, int loop, int end, float dy) {
@@ -183,14 +183,17 @@ struct Cast
             art.at(BoltFlame, x - 24 * side, y - 261, side);
             art.at(BoltSpark, x - 43 * side, y - 274.7f, side);
             art.at(BoltSpark, x - 23 * side, y - 245, -side, std::fmod(art.clock + .3f, length(BoltSpark)));
-            // los ocho estallidos sueltos alrededor del suelo, a destiempo
-            static constexpr float BURSTS[][2] = {{-182, -257}, {204, -296}, {-238, -369}, {199, -356},
-                                                  {-173, -404}, {143, -265}, {-230, -301}, {148, -395}};
-            const float beat = .21f;
-            const unsigned n = unsigned(p.t / beat);
-            const int clip = n % 2 ? BurstB : BurstA;
-            const float t = p.t - n * beat, *at = BURSTS[(n * 5) % 8];
-            if (t < length(clip)) art.at(clip, x + at[0] * side, y + at[1], side, t);
+            // `animator_level_train_lollipop_burst_fx.anim`: ocho estallidos independientes (28 cuadros a 24 fps)
+            static constexpr struct { int clip; float x, y, start; } BURSTS[8] = {
+                {BurstA, -182, -257, 0.f / 24},  {BurstB, 204, -296, 3.f / 24},  {BurstB, -238, -369, 6.f / 24},
+                {BurstA, 199, -356, 9.f / 24},   {BurstB, -173, -404, 13.f / 24}, {BurstA, 143, -265, 16.f / 24},
+                {BurstA, -230, -301, 19.f / 24}, {BurstB, 148, -395, 22.f / 24},
+            };
+            for (const auto &b : BURSTS)
+            {
+                const float t = p.t - b.start;
+                if (t >= 0 && std::fmod(t, 28.f / 24) < 5.f / 24) art.at(b.clip, x + b.x * side, y + b.y, side, t);
+            }
         });
     }
 
@@ -245,7 +248,8 @@ struct Cast
         if (v.dead) return art.at(DieBack, x, y);
         const bool attack = v.attack_t >= 0;
         const float t = attack ? v.attack_t : tail->t;
-        const bool on = lit(*first(HEART));
+        const TrainPiece *heart = first(HEART);
+        const bool on = heart && lit(*heart);
         art.at(tail->flags & TRAIN_PINK ? (attack ? TailOnAttack : TailOn) : (attack ? TailOffAttack : TailOff), x, y, 1, t, on);
         art.at(attack ? RunBackAttack : RunBack, x, y, 1, t, on);
     }
@@ -330,10 +334,12 @@ struct Cast
         });
     }
 
-    void effects() const
+    // `projectiles`: `BombDust` va en la capa Projectiles en Steam; el resto en Effects.
+    void effects(bool projectiles) const
     {
         for (const TrainFx &f : v.fx)
         {
+            if ((f.kind == 7) != projectiles) continue;
             int clip;
             switch (f.kind)
             {
@@ -346,7 +352,8 @@ struct Cast
             case 7: clip = int(std::abs(f.x)) % 2 ? BombDustA : BombDustB; break;
             default: continue;
             }
-            if (f.t < length(clip)) art.at(clip, f.x, f.y, 1, f.t);
+            const float sx = f.flags & TRAIN_FX_FLIP_X ? -1.f : 1.f;
+            if (f.t < length(clip)) art.at(clip, f.x, f.y, sx, f.t);
         }
     }
 };
