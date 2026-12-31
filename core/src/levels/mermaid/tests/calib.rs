@@ -287,3 +287,85 @@ fn head_follows_the_coral_like_steam() {
     }
     assert!(worst < 2.0, "desviacion {worst}");
 }
+
+/// `PlayerStatsManager.TakeDamage`: recibir daño real limpia `StoneTime`, pero `in_super` o no recibir golpe no lo hace.
+#[test]
+fn damage_clears_stone() {
+    let mut s = new_fight(DIFF_NORMAL, 21);
+    let (cx, cy, ..) = game_ref(&s).rig.plane.hurtbox();
+    game(&mut s).stone.petrify(2.3);
+    game(&mut s).shoot(Kind::Homer, false, (cx, cy), (1.0, 0.0), 0.0);
+    // con super activo no recibe daño real ni rompe la piedra
+    game(&mut s).rig.plane.weapons.in_super = true;
+    combat(&mut s, DT);
+    assert!(game_ref(&s).stone.left > 0.0);
+    assert_eq!(game_ref(&s).rig.plane.status.health, 3);
+    // sin super y sin i-frames, el golpe quita vida y rompe la piedra en el mismo cuadro
+    game(&mut s).rig.plane.weapons.in_super = false;
+    game(&mut s).rig.plane.status.clear_invulnerable();
+    combat(&mut s, DT);
+    assert_eq!(game_ref(&s).stone.left, 0.0);
+    assert_eq!(game_ref(&s).rig.plane.status.health, 2);
+}
+
+/// `summonPufferFish_cr` comprueba `t < spawnDuration` antes de esperar `delay`: 7 en Simple, 9 en Regular y 9 en Expert.
+#[test]
+fn pufferfish_wave_counts_match_unity() {
+    for (diff, expected) in [(DIFF_EASY, 7), (DIFF_NORMAL, 9), (DIFF_HARD, 9)] {
+        let mut s = new_fight(diff, 22);
+        let mut g = *game(&mut s);
+        (g.seq.wait, g.queen.want) = (1e9, 0);
+        g.summon_school(&mut s);
+        let mut waves = 1usize;
+        let mut prev_i = g.school.i;
+        for _ in 0..1200 {
+            if !g.school.on {
+                break;
+            }
+            g.step_critters(&mut s, DT);
+            if g.school.i != prev_i {
+                waves += 1;
+                prev_i = g.school.i;
+            }
+        }
+        *game(&mut s) = g;
+        assert_eq!(waves, expected, "dificultad {diff}");
+    }
+}
+
+/// `FlyingMermaid_Fish_A/C.prefab`: `PolygonCollider2D` inclinado de 4 vertices.
+#[test]
+fn jumping_fish_uses_unity_polygon() {
+    let mut s = new_fight(DIFF_NORMAL, 23);
+    game(&mut s).shots.clear();
+    game(&mut s).shoot(Kind::Fish, false, (0.0, 0.0), (-1000.0, 300.0), 0.0);
+    // hurtbox en (120, -75): dentro del poligono real, fuera de la caja antigua 85x45
+    let m = &mut game(&mut s).rig.plane.motor;
+    (m.x, m.y) = (130.0, -90.0);
+    assert!(game(&mut s).touch_player());
+    // hurtbox en [32.5..107.5, 35..85]: fuera del poligono real, dentro de la caja antigua 85x45
+    let m = &mut game(&mut s).rig.plane.motor;
+    (m.x, m.y) = (80.0, 45.0);
+    assert!(!game(&mut s).touch_player());
+}
+
+/// `FlyingMermaidLevelMerdusa.intro_cr`: el clip acaba en 0.75 s, pero el nivel espera 1.0 s para pedir el primer patron.
+#[test]
+fn merdusa_sequencer_waits_full_intro_second() {
+    let mut s = new_fight(DIFF_NORMAL, 24);
+    let mut g = *game(&mut s);
+    g.stage = 1;
+    g.queen.act = queen::GONE;
+    g.seq = Sequencer::default();
+    g.start_merdusa(375.0, 120.0);
+    for n in 0..70 {
+        g.step(&mut s, (-550.0, 74.3), DT);
+        if n == 46 {
+            assert_eq!(g.med.act, merdusa::IDLE);
+            assert!(!g.seq.running && !g.med.want && g.seq.wait == 0.0);
+        }
+        if n == 61 {
+            assert!(g.seq.running || g.med.want || g.seq.wait > 0.0);
+        }
+    }
+}

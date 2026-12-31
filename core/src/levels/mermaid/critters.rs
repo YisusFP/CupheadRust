@@ -170,9 +170,11 @@ impl MermaidState {
             });
         }
         self.school.wait = p.puff_delay;
-        self.school.t += p.puff_delay;
-        if self.school.t > p.puff_duration {
+        // `summonPufferFish_cr` comprueba `t < spawnDuration` antes de esperar `delay` para la siguiente tanda.
+        if self.school.t >= p.puff_duration - 1e-4 {
             self.school.on = false;
+        } else {
+            self.school.t += p.puff_delay;
         }
     }
 

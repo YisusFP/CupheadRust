@@ -152,15 +152,13 @@ private:
         const float line = p.kind == K_FISH ? FISH_SPLASH_Y : WATER + half;
         if (p.y > line || before(p) <= line || std::abs(p.x) > 700) return;
         const float angle = std::atan2(p.vy, p.vx);
+        // En Unity, `Fish_Spreadshot_Bullet`, `Fish_Homer_Bullet`, `Eel_Bullet`, `Bubble_Skull` y `HeadBlast`
+        // llevan `FlyingMermaidLevelNoSplashMarker` y no salpican (confirmado en `223940_av.jsonl`).
         switch (p.kind)
         {
         case K_FISH: medium_burst(p.x, p.y - 77); break;
         case K_YELL: splash(true, p.x, p.y - 25, ENEMIES); break;
-        case K_HOMER: splash(true, p.x, p.y, EFFECTS); break;
-        case K_SKULL: splash(true, p.x, p.y - 17, PROJECTILES); break;
         case K_SPIRAL: splash(false, p.x - 35 * std::cos(angle), p.y - 35 * std::sin(angle), EFFECTS); break;
-        case K_SPREAD: splash(false, p.x, p.y, EFFECTS); break;
-        case K_EEL_SHOT: splash(false, p.x, p.y, TOPMOST); break; // la bala lleva su sprite en la raiz (Foreground:30)
         default: break;
         }
     }

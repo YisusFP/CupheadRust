@@ -16,7 +16,6 @@
 //! - en Simple no hay fase de la cabeza: muere como Medusacabeza (`DieEasyMode`);
 //! - no hay ataque de fantasmas piratas ni de olas: las salpicaduras son solo dibujo;
 //! - Simple y Expert no tienen traza: usan los mismos clips y sus valores del C#;
-//! - el collider poligonal del pez que salta es una caja;
 //! - los segmentos de anguila, brazos y burbujitas son solo dibujo y no se simulan.
 use super::boss::flash_again;
 use super::common::*;
@@ -174,7 +173,8 @@ impl MermaidState {
 
     fn step_sequencer(&mut self, dt: f32) {
         let idle = match self.stage_id() {
-            props::MERDUSA => self.med.act == merdusa::IDLE && !self.med.want,
+            // `FlyingMermaidLevelMerdusa.intro_cr`: el clip dura 0.75 s, pero `state = Idle` entra a 1 s.
+            props::MERDUSA => self.med.act == merdusa::IDLE && self.med.moved >= 1.0 && !self.med.want,
             props::HEAD => self.head.act == head::IDLE && self.head.want == 0,
             _ => self.queen.act == queen::IDLE && self.queen.want == 0,
         };

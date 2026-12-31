@@ -1,7 +1,7 @@
 //! Balas del jugador contra la jefa y sus invocaciones, y peligros contra la caja del avion.
 use super::critters::{ACT, COAST, OFF, PINK, PUFF_R};
 use super::merdusa::EEL_BOX;
-use super::shots::{Kind, POPPED, shape};
+use super::shots::{Kind, POPPED, fish_hits_box, shape};
 use super::*;
 use crate::levels::hitbox::{BoxList, HitRole, PlacedBox, Shape};
 use crate::plane::PARRY_RADIUS;
@@ -131,6 +131,7 @@ impl MermaidState {
             return false; // lo que sigue volando tras el K.O. ya no lastima
         }
         let (x, y, hw, hh) = self.rig.plane.hurtbox();
+        self.stone.was_vuln = !self.rig.plane.invulnerable() && !self.rig.plane.weapons.in_super;
         let avion = Probe::Box(x, y, hw, hh);
         let box_shape = |p: Probe| match p {
             Probe::Circle(a, b, r) => avion.hits_circle(a, b, r),
@@ -140,10 +141,12 @@ impl MermaidState {
         let mut hit = false;
         let mut stoned = false;
         for s in self.shots.active_mut().iter_mut().filter(|s| s.kind != 0) {
-            if !box_shape(shape(s)) {
+            let kind = Kind::from_tag(s.tag);
+            let touches = if kind == Kind::Fish { fish_hits_box(s.x, s.y, x, y, hw, hh) } else { box_shape(shape(s)) };
+            if !touches {
                 continue;
             }
-            match Kind::from_tag(s.tag) {
+            match kind {
                 Kind::Blast => stoned = true,
                 // revienta aunque el avion este invulnerable, y ya no lastima
                 Kind::Skull if s.bounces == POPPED => {}

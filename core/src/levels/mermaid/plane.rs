@@ -33,10 +33,12 @@ pub struct Stone {
     pub(super) since: f32,
     /// Botones mantenidos el cuadro anterior.
     held: u8,
+    /// `true` si en `touch_player` el avion podia recibir daño (`after_contact` limpia la piedra al entrar el golpe).
+    pub(super) was_vuln: bool,
 }
 
 impl Stone {
-    pub(super) const NONE: Stone = Stone { left: 0.0, since: 1000.0, held: 0 };
+    pub(super) const NONE: Stone = Stone { left: 0.0, since: 1000.0, held: 0, was_vuln: false };
 
     pub(super) fn petrify(&mut self, time: f32) {
         if time > 0.0 && self.left <= 0.0 && self.since > 1.0 {
@@ -113,6 +115,16 @@ impl PlaneBoss for MermaidBoss {
     }
     fn touch_player(state: &mut GameState, _area: (f32, f32, f32, f32)) -> bool {
         game(state).touch_player()
+    }
+    /// `PlayerStatsManager.TakeDamage`: recibir daño real rompe la petrificacion (`StoneTime = 0`).
+    fn after_contact(state: &mut GameState, _area: (f32, f32, f32, f32)) {
+        let won = state.level_won;
+        let g = game(state);
+        let took_hit = g.stone.was_vuln && (g.rig.plane.invulnerable() || g.rig.plane.dead());
+        g.stone.was_vuln = false;
+        if !won && took_hit && g.stone.left > 0.0 {
+            g.stone.left = 0.0;
+        }
     }
 }
 

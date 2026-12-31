@@ -64,6 +64,15 @@ Plantilla:
 - Estado: integrado en commit propio de `main` (sin mezclar los demás cambios sin commit del árbol de trabajo).
 - Pendiente: Simple y Expert sin trazas de Steam (solo revisados contra C#); no se recompiló `cuphead_demake.exe` completo ni `EBOOT.PBP` de PSP ni se probó en ejecución.
 
+## 2026-12-30 23:45 · Gemini · Cala Maria: daño rompe piedra, tandas de peces globo, polígono del pez, intro de Medusacabeza y salpicaduras
+- Pedido de Yisus: comparar Cala Maria contra Steam y el proyecto Unity y arreglar las diferencias encontradas.
+- Qué: (1) recibir daño real rompe la petrificación (`stone.left = 0.0`), ignorando golpes bloqueados por super o i-frames; (2) `summonPufferFish_cr` comprueba `t >= puff_duration` antes de sumar `delay` (7 tandas en Simple, 9 en Regular y 9 en Expert); (3) `Kind::Fish` usa el `PolygonCollider2D` exacto de 4 vértices (`SAT`) manteniendo `(s.x, s.y)` para el sprite; (4) `step_sequencer` de `Merdusa` espera `med.moved >= 1.0` (`state = Idle` a 1.0 s, clip a 0.75 s); (5) `render_mermaid_fx.h` ya no genera salpicaduras para `K_HOMER`, `K_SKULL`, `K_SPREAD` ni `K_EEL_SHOT` (`FlyingMermaidLevelNoSplashMarker`).
+- Por qué: `PlayerStatsManager.cs` (L630-633), `FlyingMermaidLevelMermaid.cs` (`summonPufferFish_cr`), `FlyingMermaid_Fish_A/C.prefab`, `FlyingMermaidLevelMerdusa.cs` (L133), `FlyingMermaidLevelSplashManager.cs` (L45) y las trazas `trace_flyingmermaid_20261221_*` (incl. `223940_av.jsonl`).
+- Archivos: `core/src/levels/mermaid/{mod,plane,critters,shots,hits}.rs`, `core/src/levels/mermaid/tests/calib.rs`, `shared/render_mermaid_fx.h`.
+- Verificado: `cargo test --offline --release --lib -- mermaid --nocapture` (45/45 OK, incl. trazas `223940/224144/224337/224505` y 4 tests nuevos); `cargo test --offline --release --lib` (1324/1324 OK, 0 fallos); MSVC `cl /nologo /Zs /W3` sobre `shared/render_mermaid.cpp` (exit 0, sin avisos en archivos de Cala Maria).
+- Estado: integrado en commit propio de `main` (sin mezclar los demás cambios sin commit del árbol de trabajo).
+- Pendiente: Simple y Expert siguen sin traza Golden Master de Steam; `build_pc.bat`, `build_psp.bat`, consola y simulador PSP no se ejecutaron en esta sesión.
+
 ## 2026-12-30 16:58 · Claude · Tienda de Porkrind: pulida contra scene_shop.unity (PC y PSP) y hojas nativas de verdad en PSP
 - Pedido de Yisus: «darle una pulida a la tienda de mi port además de pasar sus assets a calidad nativa de la PSP».
 - Qué, dibujo: (1) Porkrind va delante de la mesa (orden 100; la mesa, 10): se le cortaba el brazo. (2) Cada artículo con la altura, la sombra y la escala de su prefab, no las del hueco; las sombras, debajo de todos. (3) Contador real (`ch_world_map_gold_number_*` y su moneda) arriba a la izquierda, que crece al pagar. (4) Al comprar, el artículo desaparece (quedaba una silueta negra) y saltan 3 de las 6 monedas de `BuyAnimation`; al caer el siguiente, el polvo de `Poof_Dust`. (5) Textos con los tamaños, colores y frases del original. (6) Los clips de Porkrind con sus claves: Idle no es un vaivén parejo, Clock va a 24 y no a 20.

@@ -42,6 +42,38 @@ pub const POPPED: u8 = 1;
 pub(super) const POP: f32 = 13.0 / 60.0;
 const POP_FALL: f32 = 1500.0;
 
+/// `PolygonCollider2D` de `FlyingMermaid_Fish_A.prefab` y `FlyingMermaid_Fish_C.prefab` (escala 1, sin rotacion).
+const FISH_POLY: [(f32, f32); 4] =
+    [(-17.491516, 66.9306), (177.0832, -71.325035), (-50.7126, -130.55199), (-231.26492, -16.108826)];
+
+/// Interseccion exacta entre el poligono convexo de [`Kind::Fish`] en `(fx, fy)` y la caja `(bx, by, hw, hh)` (SAT).
+pub(super) fn fish_hits_box(fx: f32, fy: f32, bx: f32, by: f32, hw: f32, hh: f32) -> bool {
+    let v = FISH_POLY.map(|(px, py)| (fx + px - bx, fy + py - by));
+    let (mut min_x, mut max_x, mut min_y, mut max_y) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
+    for &(x, y) in &v {
+        (min_x, max_x) = (min_x.min(x), max_x.max(x));
+        (min_y, max_y) = (min_y.min(y), max_y.max(y));
+    }
+    if max_x < -hw || min_x > hw || max_y < -hh || min_y > hh {
+        return false;
+    }
+    for i in 0..4 {
+        let (ax, ay) = v[i];
+        let (cx, cy) = v[(i + 1) & 3];
+        let (nx, ny) = (-(cy - ay), cx - ax);
+        let (mut lo, mut hi) = (f32::MAX, f32::MIN);
+        for &(x, y) in &v {
+            let d = x * nx + y * ny;
+            (lo, hi) = (lo.min(d), hi.max(d));
+        }
+        let r = hw * nx.abs() + hh * ny.abs();
+        if hi < -r || lo > r {
+            return false;
+        }
+    }
+    true
+}
+
 /// Forma de un proyectil en el mundo.
 pub fn shape(s: &Proj) -> Probe {
     let heading = || atan2f(s.vy, s.vx);
