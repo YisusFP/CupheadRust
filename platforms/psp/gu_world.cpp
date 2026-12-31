@@ -305,6 +305,16 @@ bool queue_page(Sprite sprite,bool asyncOpen);
 #include "funhouse_stage.h"
 #include "mountain_stage.h"
 #include "harbour_stage.h"
+#include "dice_rey_stage.h"
+#include "dice_booze_stage.h"
+#include "dice_chips_stage.h"
+#include "dice_cigar_stage.h"
+#include "dice_domino_stage.h"
+#include "dice_rabbit_stage.h"
+#include "dice_horse_stage.h"
+#include "dice_memory_stage.h"
+#include "dice_roulette_stage.h"
+#include "dice_eightball_stage.h"
 #include "isle1_rg_stage.h"
 #include "isle1_bg_stage.h"
 #include "slime_stage.h"
@@ -330,7 +340,7 @@ static void draw_veggies_bg_nat(SDL_Renderer *r, int id, float wx, float wy) {
 void gu_veggies_retry(){ veggies_stage.retry(); }
 void room_tab_close_all();
 // Lo que un nivel deja abierto o en memoria de particion (cache_reset).
-void close_loop_film(){room_tab_close_all();dunes.close();clown_stage.close();baroness_stage.close();grim_stage.close();wally_stage.close();bee_stage_psp.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();sally_stage.close();train_stage.close();circus_stage.close();funhouse_stage.close();mountain_stage.close();harbour_stage.close();forest_stage.close();tree_stage.close();slime_stage.close();veggies_stage.close();flower_stage.close();frogs_stage.close();blimp_stage.close();}
+void close_loop_film(){room_tab_close_all();dunes.close();clown_stage.close();baroness_stage.close();grim_stage.close();wally_stage.close();bee_stage_psp.close();pirate_stage.close();mouse_stage_psp.close();mermaid_stage.close();robot_stage.close();sally_stage.close();train_stage.close();circus_stage.close();funhouse_stage.close();mountain_stage.close();harbour_stage.close();dice_rey_stage.close();dice_booze_stage.close();dice_chips_stage.close();dice_cigar_stage.close();dice_domino_stage.close();dice_rabbit_stage.close();dice_horse_stage.close();dice_memory_stage.close();dice_roulette_stage.close();dice_eightball_stage.close();forest_stage.close();tree_stage.close();slime_stage.close();veggies_stage.close();flower_stage.close();frogs_stage.close();blimp_stage.close();}
 void warm_cards(bool);
 void advance_cards(const GameState&);
 #ifdef CUPHEAD_LIVE
@@ -417,6 +427,16 @@ static void warm_opening(unsigned id){
     case LEVEL_FUNHOUSE:funhouse_stage.opening(upcoming);break;
     case LEVEL_MOUNTAIN:mountain_stage.opening(upcoming);break;
     case LEVEL_HARBOUR:harbour_stage.opening(upcoming);break;
+    case LEVEL_KING_DICE:dice_rey_stage.opening(upcoming);break;
+    case LEVEL_DICE_BOOZE:dice_booze_stage.opening();break;
+    case LEVEL_DICE_CHIPS:dice_chips_stage.opening();break;
+    case LEVEL_DICE_CIGAR:dice_cigar_stage.opening(upcoming);break;
+    case LEVEL_DICE_DOMINO:dice_domino_stage.opening();break;
+    case LEVEL_DICE_RABBIT:dice_rabbit_stage.opening();break;
+    case LEVEL_DICE_HORSE:dice_horse_stage.opening(upcoming);break;
+    case LEVEL_DICE_MEMORY:dice_memory_stage.opening(upcoming);break;
+    case LEVEL_DICE_ROULETTE:dice_roulette_stage.opening();break;
+    case LEVEL_DICE_EIGHT_BALL:dice_eightball_stage.opening();break;
     case LEVEL_FOREST:forest_stage.opening(upcoming);break;
     case LEVEL_TREE:tree_stage.opening(upcoming);break;
     }
@@ -535,6 +555,16 @@ void gu_level(uint8_t id) {
     case LEVEL_FUNHOUSE:funhouse_stage.load();break;
     case LEVEL_MOUNTAIN:mountain_stage.load();break;
     case LEVEL_HARBOUR:harbour_stage.load();break;
+    case LEVEL_KING_DICE:dice_rey_stage.load();break;
+    case LEVEL_DICE_BOOZE:dice_booze_stage.load();break;
+    case LEVEL_DICE_CHIPS:dice_chips_stage.load();break;
+    case LEVEL_DICE_CIGAR:dice_cigar_stage.load();break;
+    case LEVEL_DICE_DOMINO:dice_domino_stage.load();break;
+    case LEVEL_DICE_RABBIT:dice_rabbit_stage.load();break;
+    case LEVEL_DICE_HORSE:dice_horse_stage.load();break;
+    case LEVEL_DICE_MEMORY:dice_memory_stage.load();break;
+    case LEVEL_DICE_ROULETTE:dice_roulette_stage.load();break;
+    case LEVEL_DICE_EIGHT_BALL:dice_eightball_stage.load();break;
     case LEVEL_FOREST:forest_stage.load();break;
     case LEVEL_TREE:tree_stage.load();break;
     case LEVEL_DEVIL:
@@ -670,6 +700,7 @@ static void anticipate(const GameState& state) {
     extern bool live_finish_boss_page();
     if(live_finish_boss_page())return;
 #endif
+    if(state.level_won && level_is_palace(state.level_id) && state.level_id!=LEVEL_KING_DICE)return; // sin resultados
     if(state.level_won && state.win_timer>=2.5f && state.level_id!=LEVEL_DICE_GATE &&
        !level_is_mausoleum(state.level_id) && state.level_id!=LEVEL_SHMUP_TUTORIAL){
         extern void anticipate_results(const GameState&);
@@ -833,6 +864,16 @@ void gu_draw(const GameState& state, bool last) {
     case LEVEL_FUNHOUSE: if(funhouse_art::images)draw_funhouse_world(r,state,art); break;
     case LEVEL_MOUNTAIN: if(mountain_art::sprites)draw_mountain_world(r,state,art); break;
     case LEVEL_HARBOUR: if(harbour_art::sprites)draw_harbour_world(r,state,art); break;
+    case LEVEL_KING_DICE: if(dice_rey_art::frames)draw_dice_rey(r,state,art); break;
+    case LEVEL_DICE_BOOZE: if(dice_booze_art::frames)draw_dice_booze(r,state,art); break;
+    case LEVEL_DICE_CHIPS: if(dice_chips_art::frames)draw_dice_chips(r,state,art); break;
+    case LEVEL_DICE_CIGAR: if(dice_cigar_art::frames)draw_dice_cigar(r,state,art); break;
+    case LEVEL_DICE_DOMINO: if(dice_domino_art::frames)draw_dice_domino(r,state,art); break;
+    case LEVEL_DICE_RABBIT: if(dice_rabbit_art::frames)draw_dice_rabbit(r,state,art); break;
+    case LEVEL_DICE_HORSE: if(dice_horse_art::frames)draw_dice_horse(r,state,art); break;
+    case LEVEL_DICE_MEMORY: if(dice_memory_art::frames)draw_dice_memory(r,state,art); break;
+    case LEVEL_DICE_ROULETTE: if(dice_roulette_art::frames)draw_dice_roulette(r,state,art); break;
+    case LEVEL_DICE_EIGHT_BALL: if(dice_eightball_art::frames)draw_dice_eightball(r,state,art); break;
     default: draw_veggies_world(r,state,art); break;
     }
     gu_world_end();
@@ -843,6 +884,7 @@ void gu_draw(const GameState& state, bool last) {
     g_cam_zoom=1;
     {PERF_PROF(PROF_HUD);
     draw_hud(r,state,art.hud,state.super_meter);
+    if(state.level_id==LEVEL_KING_DICE && dice_rey_art::frames)draw_dice_rey_top(r,state,art);
     draw_ui_cards(r,state,art);
     }
     const FlowerPollenFx* pollen=nullptr;
@@ -872,6 +914,16 @@ void gu_draw(const GameState& state, bool last) {
     if(state.level_id==LEVEL_FUNHOUSE)funhouse_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_MOUNTAIN)mountain_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_HARBOUR)harbour_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_KING_DICE)dice_rey_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_DICE_BOOZE)dice_booze_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_DICE_CHIPS)dice_chips_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_DICE_CIGAR)dice_cigar_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_DICE_DOMINO)dice_domino_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_DICE_RABBIT)dice_rabbit_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_DICE_HORSE)dice_horse_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_DICE_MEMORY)dice_memory_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_DICE_ROULETTE)dice_roulette_stage.anticipate(state,spend_prediction());
+    if(state.level_id==LEVEL_DICE_EIGHT_BALL)dice_eightball_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_FOREST)forest_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_TREE)tree_stage.anticipate(state,spend_prediction());
     if(state.level_id==LEVEL_VEGGIES)veggies_stage.anticipate(state,spend_prediction());

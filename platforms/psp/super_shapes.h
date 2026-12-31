@@ -28,6 +28,14 @@ struct Strip {
 struct Ring {float at,left;};
 constexpr Ring glow[]={{-.2f,.78f},{1.3f,.43f},{3.2f,.18f},{6,0}};
 constexpr Ring edge[]={{-.1f,.6f},{.9f,0}};
+// Con la camara inclinada (gu_tilt), un vertice que ya va en pixeles de la consola.
+static Solid lean_panel(const SDL_Renderer* r,Solid v){
+    if(!r->tilt)return v;
+    float x=v.x/sx,y=v.y/sy;
+    lean(r,x,y);
+    v.x=x*sx;v.y=y*sy;
+    return v;
+}
 }
 void psp_super_shapes(SDL_Renderer* r,const SuperFrame& f,float x,float y,float kx,float ky,float alpha){
     using namespace super_shapes;
@@ -57,7 +65,7 @@ void psp_super_shapes(SDL_Renderer* r,const SuperFrame& f,float x,float y,float 
         for(int i=0;i<s.strips;++i){
             const auto& run=t.strips[s.strip+i];
             const SuperRow* row=t.rows+run.first;
-            const auto side=[&](int j,int v)->Solid{return {full,bx+v*ax,by+row[j].y*ay,0};};
+            const auto side=[&](int j,int v)->Solid{return lean_panel(r,{full,bx+v*ax,by+row[j].y*ay,0});};
             Solid p=side(0,row[0].left),q=side(0,row[0].right);
             strip.open=false;
             for(int j=1;j<run.count;++j){
@@ -73,7 +81,7 @@ void psp_super_shapes(SDL_Renderer* r,const SuperFrame& f,float x,float y,float 
                 const Ring in=rings[b],out=rings[b+1];
                 const uint32_t c0=rgb|uint32_t(a*in.left)<<24,c1=rgb|uint32_t(a*out.left)<<24;
                 const auto spot=[&](const SuperPoint& p,float d,uint32_t c)->Solid{
-                    return {c,bx+p.x*ax+p.nx*ux*d,by+p.y*ay+p.ny*uy*d,0};
+                    return lean_panel(r,{c,bx+p.x*ax+p.nx*ux*d,by+p.y*ay+p.ny*uy*d,0});
                 };
                 Solid p=spot(at[run.count-1],in.at,c0),q=spot(at[run.count-1],out.at,c1);
                 strip.open=false;

@@ -48,11 +48,11 @@ pub fn update_combat(state: &mut GameState, dt: f32) {
         crate::levels::mermaid::combat(state, dt);
         return;
     }
-    if ISLAS_2_3 && state.level_id == LEVEL_DICE_HORSE {
+    if state.level_id == LEVEL_DICE_HORSE {
         crate::levels::dice_palace::horse::combat(state, dt);
         return;
     }
-    if ISLAS_2_3 && state.level_id == LEVEL_DICE_MEMORY {
+    if state.level_id == LEVEL_DICE_MEMORY {
         crate::levels::dice_palace::memory::combat(state, dt);
         return;
     }

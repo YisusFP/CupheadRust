@@ -44,9 +44,22 @@ use shapes::Shapes;
 /// hasta que el jugador se puede mover (0,4 + 0,25 + 0,25 + `LevelIntroTime` 1 + 1,5).
 pub const COURT_INTRO: f32 = 3.4;
 
-/// Es uno de los niveles del palacio. En PSP nunca, hasta que tengan graficos: asi su codigo no ocupa RAM (`ISLAS_2_3`).
+/// Es uno de los niveles del palacio: el tablero con su pelea final y los nueve minijefes. En PSP ya estan todos, asi que
+/// ninguno lleva la guarda `ISLAS_2_3`.
 pub fn is_palace(level_id: u8) -> bool {
-    ISLAS_2_3 && (LEVEL_KING_DICE..=LEVEL_DICE_ROULETTE).contains(&level_id)
+    matches!(
+        level_id,
+        LEVEL_KING_DICE
+            | LEVEL_DICE_BOOZE
+            | LEVEL_DICE_CHIPS
+            | LEVEL_DICE_CIGAR
+            | LEVEL_DICE_DOMINO
+            | LEVEL_DICE_RABBIT
+            | LEVEL_DICE_HORSE
+            | LEVEL_DICE_MEMORY
+            | LEVEL_DICE_ROULETTE
+            | LEVEL_DICE_EIGHT_BALL
+    )
 }
 
 /// Ya esta portado (su fila va en `levels/hooks.rs`).
@@ -120,12 +133,11 @@ pub fn floor(level_id: u8) -> f32 {
 
 /// El jugador esta sobre una plataforma del palacio que se atraviesa con abajo + salto.
 pub fn can_drop_through(state: &GameState) -> bool {
-    ISLAS_2_3
-        && match state.level_id {
-            LEVEL_DICE_ROULETTE => roulette::can_drop_through(state),
-            LEVEL_DICE_RABBIT => rabbit::can_drop_through(state),
-            _ => false,
-        }
+    match state.level_id {
+        LEVEL_DICE_ROULETTE => roulette::can_drop_through(state),
+        LEVEL_DICE_RABBIT => rabbit::can_drop_through(state),
+        _ => false,
+    }
 }
 
 /// Abajo + salto sobre ella.

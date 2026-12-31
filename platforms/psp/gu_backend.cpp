@@ -36,6 +36,12 @@ uint32_t drawing_started;
 struct Vertex { float u,v; uint32_t color; float x,y,z; };
 struct Solid { uint32_t color; float x,y,z; };
 uint32_t rgba(SDL_Color c) { return GU_RGBA(c.r,c.g,c.b,c.a); }
+// Un punto de 1280x720 con la camara inclinada (gu_tilt).
+void lean(const SDL_Renderer* r,float& x,float& y){
+    const float dx=x-640.f,dy=y-360.f;
+    x=640.f+dx*r->tilt_c-dy*r->tilt_s;
+    y=360.f+dx*r->tilt_s+dy*r->tilt_c;
+}
 
 void blend(SDL_BlendMode m) {
     if (m == lastBlend) return;
@@ -226,6 +232,12 @@ void gu_begin() {
 void gu_flush() {
     finish();
     start_list();
+}
+void gu_tilt(SDL_Renderer* r,float degrees){
+    const float a=degrees*0.01745329252f;
+    r->tilt=degrees;
+    r->tilt_c=degrees?cosf(a):1.f;
+    r->tilt_s=degrees?sinf(a):0.f;
 }
 namespace {
 #include "performance_panel.h"
@@ -605,6 +617,7 @@ int SDL_RenderClear(SDL_Renderer* r) {
 
 static int solid(SDL_Renderer* r,float x,float y,float x2,float y2,int kind) {
     PERF_PROF(PROF_PRIM);
+    if(r->tilt && kind==GU_LINES){lean(r,x,y);lean(r,x2,y2);}
     if(occ::mode==occ::Group){
         const bool wait=kind==GU_SPRITES && occ::wide(x*sx,y*sy,x2*sx,y2*sy);
         if(!wait || !occ::room_for(0))occ::flush();
@@ -625,7 +638,7 @@ static int solid(SDL_Renderer* r,float x,float y,float x2,float y2,int kind) {
 }
 
 // Como en SDL, el color sale de los vertices y no del que tenga puesto la textura.
-static int textured_triangles(SDL_Texture* t,const SDL_Vertex* v,int n){
+static int textured_triangles(const SDL_Renderer* r,SDL_Texture* t,const SDL_Vertex* v,int n){
     constexpr int most=900; // Por lote: caben en la lista aunque este recien empezada.
     const float us=t->w*t->u_scale,vs=t->h*t->v_scale;
     float top=1.f,low=0.f;
@@ -638,7 +651,8 @@ static int textured_triangles(SDL_Texture* t,const SDL_Vertex* v,int n){
         blend(t->mode);
         auto* out=(Vertex*)sceGuGetMemory(part*sizeof(Vertex));
         for(int i=0;i<part;++i){
-            const auto& a=v[at+i];
+            auto a=v[at+i];
+            if(r->tilt)lean(r,a.position.x,a.position.y);
             out[i]={a.tex_coord.x*us,a.tex_coord.y*vs,rgba(a.color),a.position.x*sx,a.position.y*sy,0};
         }
         ++perf::frame.calls;
@@ -651,14 +665,14 @@ int SDL_RenderGeometry(SDL_Renderer*r,SDL_Texture*t,const SDL_Vertex*v,int n,con
     const bool quad=n==4 && idx;
     if(n<3 || (!quad && (idx || n%3))) return -1;
     PERF_PROF(PROF_PRIM);
-    if(t)return quad?-1:textured_triangles(t,v,n);
+    if(t)return quad?-1:textured_triangles(r,t,v,n);
     const int count=quad?6:n;
     if(occ::mode==occ::Group)occ::flush();
     if(sceGuCheckList()>int(sizeof(commands)-2048-count*sizeof(Solid)))gu_flush();
     blend(r->mode);
     sceGuDisable(GU_TEXTURE_2D);
     auto out=(Solid*)sceGuGetMemory(count*sizeof(Solid));
-    for(int i=0;i<count;i++) { const auto& a=v[idx?idx[i]:i]; out[i]={rgba(a.color),a.position.x*sx,a.position.y*sy,0}; }
+    for(int i=0;i<count;i++) { auto a=v[idx?idx[i]:i]; if(r->tilt)lean(r,a.position.x,a.position.y); out[i]={rgba(a.color),a.position.x*sx,a.position.y*sy,0}; }
     ++perf::frame.calls; sceGuDrawArray(GU_TRIANGLES,GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,count,nullptr,out);
     sceGuEnable(GU_TEXTURE_2D);
     return 0;
@@ -833,11 +847,23 @@ int SDL_RenderCopyExF(SDL_Renderer* r,SDL_Texture* t,const SDL_Rect* src,const S
     d.x+=r->ox; d.y+=r->oy;
     if (d.w<=0 || d.h<=0) return 0;
     SDL_FPoint turned;
+    if(r->zoom!=1.f){
+        const float z=r->zoom;
+        d={d.x*z,d.y*z,d.w*z,d.h*z};
+        if(center){turned={center->x*z,center->y*z};center=&turned;}
+    }
     if(r->upside_down){
         d.y=720.f-d.y-d.h;
         flip=SDL_RendererFlip(flip^SDL_FLIP_VERTICAL);
         angle=-angle;
         if(center){turned={center->x,d.h-center->y};center=&turned;}
+    }
+    if(r->tilt){ // El sprite gira con su pivote, y el pivote con la pantalla.
+        const float px=d.x+(center?center->x:d.w*.5f),py=d.y+(center?center->y:d.h*.5f);
+        float x=px,y=py;
+        lean(r,x,y);
+        d.x+=x-px;d.y+=y-py;
+        angle+=r->tilt;
     }
     if (!angle && (d.x>=1280 || d.y>=720 || d.x+d.w<=0 || d.y+d.h<=0)) return 0;
     SDL_Rect s = src ? SDL_Rect{t->source ? t->crop.x + src->x : src->x,

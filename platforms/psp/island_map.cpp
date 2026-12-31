@@ -1,6 +1,7 @@
 #include "island.h"
 #include "boot_log.h"
 #include "world1_native_sheets.h"
+#include "world4_native_sheets.h"
 #include "equip_native.h"
 #include <pspiofilemgr.h>
 #include <pspsysmem.h>
@@ -11,6 +12,7 @@ void live_expand_map();
 #include ".isle/lang.h"
 #include ".isle/shop_atlas.h"
 #include "../../shared/isle_npc.h"
+#include ".isle/isle_map.h"
 extern void campaign_play_map_track(const char*,float=.22f);
 extern void campaign_play_map_music();
 namespace {
@@ -49,6 +51,16 @@ void w1_tables_open(){
         g_w1_wat_cells=reinterpret_cast<const SpriteFrame*>(w+W1_NAT_WAT_FRAMES*4);
     }
 }
+// Las piezas del infierno viven en RAM solo mientras se esta en el (pack_world4_native.py).
+W1MapTab hell_tab;
+void hell_table(bool wanted){
+    if(!wanted){worldmap_hell_table(nullptr,nullptr);hell_tab.close();return;}
+    if(hell_tab.block>=0)return;
+    const auto* t=hell_tab.open("assets/w4_nat.tab",W4_NAT_TAB_BYTES);
+    static_assert(W4_NAT_TAB_BYTES==W4_NAT_FRAMES*sizeof(SpriteFrame)+W4_NAT_STEPS*sizeof(IsleStep));
+    // Los pasos van detras de los cuadros. Los dos tipos se alinean a 2 bytes.
+    worldmap_hell_table(reinterpret_cast<const SpriteFrame*>(t),t?reinterpret_cast<const IsleStep*>(t+W4_NAT_FRAMES*sizeof(SpriteFrame)):nullptr);
+}
 void w1_tables_close(){
     for(auto& t:g_w1_tabs)t.close();
     g_w1_ent_f=g_w1_obs_f=g_w1_wat_cells=nullptr;
@@ -75,7 +87,7 @@ void ready_list(){
     for(auto* t:{equip_nat::card_sheet(),equip_nat::icon_sheet()})if(t)ready.add({t,t->w,t->h},MapReady::Equip);
     ready.add(title_font(r,art.fonts.tex[BMF_FELIX_REGULAR],"felix_regular"),MapReady::Talk|MapReady::Card);
     ready.add(title_font(r,art.fonts.tex[BMF_MEMPHIS_MEDIUM],"memphis_medium"),MapReady::Card);
-    ready.add(art.card_title[art.world==3?10:art.world==2?5:0],MapReady::Card);
+    ready.add(art.card_title[first_card_title(art.world)],MapReady::Card);
     ready.add(art.card_fader,MapReady::Card);
     ready.add(art.card_bg,MapReady::Card);
     readyWant=readySpot=0;
@@ -97,11 +109,12 @@ void talk(uint8_t id){
     pages=(uint8_t)count;
     if(const char* track=isle_npc_next_track(id,p))warm_track(track,id==MAP_NPC_QUARTET?.22f:.18f);
 }
-int launch(uint8_t e){
-    // Indices in the PSP fight table. House and shop run outside GameState.
-    static const int levels[]={-1,0,1,2,4,3,-1,6,7,-1,8,9,10,
+// Indices in the PSP fight table. House and shop run outside GameState.
+const int levels[]={-1,0,1,2,4,3,-1,6,7,-1,8,9,10,
         12,13,11,14,16,21,26,-1,27,-1,10, // isla 2: Baronesa, Djimmi, Beppi, Grim, Wally, Funfair Fever, Funhouse Frazzle, el mausoleo y King Dice
-        15,17,23,18,20,19,24,25,22,-1,28,-1,-1,-1,-1,-1}; // isla 3 (los tres ultimos son del infierno, solo en PC): Rumor, Brineybeard, Sally, Werner, Dr. Kahl, Cala Maria, Phantom Express, Perilous Piers, Rugged Ridge y el mausoleo
+        15,17,23,18,20,19,24,25,22,-1,28,-1, // isla 3: Rumor, Brineybeard, Sally, Werner, Dr. Kahl, Cala Maria, Phantom Express, Perilous Piers, Rugged Ridge y el mausoleo
+        -1,-1,1,-1}; // Inkwell Hell: la puerta, el Rey Dado (falta su pelea: al ponerla aqui se abre el casino), el Diablo y la salida
+int launch(uint8_t e){
     static const int check[]={-1,0,1,4,2,3,-1,5,6}; // ChecklistWorld1Idx, solo la isla 1
     static_assert(sizeof(levels)/sizeof(levels[0])==MAP_ENTRY_COUNT);
     if(!e || e>=sizeof(levels)/sizeof(levels[0])) return FRONT_WAIT;
@@ -113,6 +126,7 @@ int launch(uint8_t e){
     if(e<sizeof(check)/sizeof(check[0]) && check[e]>=0)record_level_played(i.slot(),check[e]);
     record_isle2_played(i.slot(),map_entry_isle2_level(e));
     record_isle3_played(i.slot(),map_entry_isle3_level(e));
+    record_isle4_played(i.slot(),map_entry_isle4_level(e));
     if(levels[e]>=0)audio_play_sfx(*i.audio,art.sfx_card_confirm,.75f);
     iris_close();
     i.remember();
@@ -121,6 +135,9 @@ int launch(uint8_t e){
     // MapSceneLoader: la casa del dado de la entrada lleva directo a la isla anterior
     else if(e==MAP_ENTRY_DIE_HOUSE_1){if(i.travel(1))i.enter(World);}
     else if(e==MAP_ENTRY_DIE_HOUSE_3){if(i.travel(2))i.enter(World);}
+    // Entre la isla 3 y el infierno se pasa igual, sin nadie en medio
+    else if(e==MAP_ENTRY_HELL_GATE){if(i.travel(4))i.enter(World);}
+    else if(e==MAP_ENTRY_HELL_EXIT){if(i.travel(3))i.enter(World);}
     // MapDiceGateSceneLoader: a King Dice solo se le cruza la primera vez
     else if(e==MAP_ENTRY_DIE_HOUSE && profile_isle_started(i.slot(),2)){if(i.travel(2))i.enter(World);}
     else if(e==MAP_ENTRY_DIE_HOUSE_2 && profile_isle_started(i.slot(),3)){if(i.travel(3))i.enter(World);}
@@ -132,6 +149,7 @@ int launch(uint8_t e){
     return FRONT_WAIT;
 }
 }
+bool psp_palace_ready(){return levels[MAP_ENTRY_DICE_PALACE]>=0;}
 const SpriteFrame* w1_nat_ent_frames(){return g_w1_ent_f;}
 const SpriteFrame* w1_nat_obs_frames(){return g_w1_obs_f;}
 const uint16_t* w1_nat_wat_starts(){return g_w1_wat_starts;}
@@ -146,6 +164,7 @@ void map_load(){
     // World and shop share the cache without a full scene reset.
     release_map_pages();
     w1_tables_open();
+    hell_table(profile_map_world(p)==4);
     lang_set(i.menu.language);map_titles=lang_current();
     worldmap_load_assets(&i.r,art,i.save().is_mugman,profile_map_world(p));
     equip_menu_load_assets(&i.r,gear);
@@ -177,7 +196,7 @@ void map_load(){
         // Verify the rotating sets while the loading screen is still active.
         // Isla 1 nativa 3/8 usa 4 hojas de agua + 5 entidades + 2 obstaculos + 1 map_ui_common_nat (+ 1 titulos) = 13 hojas fijas.
         const int wanted=art.world!=1?worldmap_isle_pages(art.world):(W1_WAT_PAGES+W1_ENT_PAGES+W1_OBS_ATLAS_PAGES);
-        const int first_title=art.world==3?10:art.world==2?5:0;
+        const int first_title=first_card_title(art.world);
         int water=0,coins=0,icons=0;
         for(int pass=0;pass<3;++pass){
             water=coins=icons=0;
@@ -208,6 +227,7 @@ void release_g_shop_audio();
 void map_free(){
     release_g_shop_audio();
     w1_tables_close();
+    hell_table(false);
     worldmap_free_assets(art);
     equip_menu_free_assets(gear);
     art={};gear={};equip={};note={};
@@ -290,7 +310,7 @@ int map_step(const MenuInput&m,const InputState& pad,unsigned edge){
         else if(m.confirm)return launch(card);
         else if(map_entry_has_difficulty(card)){
             auto old=i.difficulty;
-            if(m.left && old)i.difficulty--;
+            if(m.left && old>map_entry_min_difficulty(card))i.difficulty--;
             if(m.right && old<(profile_expert_unlocked(p)?2:1))i.difficulty++;
             if(old!=i.difficulty)audio_play_sfx(a,art.sfx_card_move,.7f);
         }

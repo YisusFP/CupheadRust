@@ -45,6 +45,10 @@ uint8_t isle3_level(uint8_t id){
     default:return ISLE3_NONE;
     }
 }
+uint8_t isle4_level(uint8_t id){
+    if(profile_map_world(island.slot())!=4)return ISLE4_NONE;
+    return id==LEVEL_DEVIL?ISLE4_DEVIL:ISLE4_NONE;
+}
 void win(const GameState& s){
     auto&i=island;
     if(recorded||i.quick)return;
@@ -68,6 +72,7 @@ void win(const GameState& s){
     default:
         if(isle2_level(s.level_id)!=ISLE2_NONE)record_isle2_win(sl,p,isle2_level(s.level_id),grade,time,hard,contract,coins);
         else if(isle3_level(s.level_id)!=ISLE3_NONE)record_isle3_win(sl,p,isle3_level(s.level_id),grade,time,hard,contract,coins);
+        else if(isle4_level(s.level_id)!=ISLE4_NONE)record_isle4_win(sl,p,isle4_level(s.level_id),grade,time,hard);
         else return;
     }
     const unsigned earned=p.contracts_mask & ~before,earned2=p.isle2.contracts & ~before2,earned3=p.isle3.contracts & ~before3;
@@ -193,6 +198,12 @@ void campaign_level(GameState&s){
             finish.prev_cleared=p.isle3.cleared>>third&1;
             finish.prev_has_regular=p.isle3.contracts>>third&1;
         }
+        const uint8_t fourth=isle4_level(s.level_id);
+        if(fourth!=ISLE4_NONE){
+            finish.prev_best_grade=p.isle4.grade[fourth];
+            finish.prev_cleared=p.isle4.cleared>>fourth&1;
+            finish.prev_has_regular=true;
+        }
     }
     const bool run=run_and_gun(s.level_id);
     if(i.quick){
@@ -258,6 +269,14 @@ void campaign_level(GameState&s){
         dice_gate_set_world(&s,profile_map_world(p));
     }
 }
+// ScoringData junta el tiempo, los parrys y los supers de todas las visitas al palacio.
+void campaign_palace(float time,unsigned parries,unsigned supers,unsigned fights){
+    finish.prior_time=time;
+    finish.prior_parries=int(parries);
+    finish.prior_supers=int(supers);
+    finish.goal_time=60.f*float(1+fights); // `goalTime` de cada escena
+    finish.prev_has_regular=true; // aqui no sale TRY REGULAR MODE
+}
 int campaign_result(GameState&s,unsigned edge){
     auto&i=island;
     const bool confirm=edge&PSP_CTRL_CROSS;
@@ -293,6 +312,7 @@ int campaign_result(GameState&s,unsigned edge){
         }
     }
     if(!s.level_won && s.hp>0)return PLAY_ON;
+    if(s.level_won && level_is_palace(s.level_id) && s.level_id!=LEVEL_KING_DICE)return PLAY_ON; // un minijefe no lleva resultados
     if(s.level_won && finish.mode==END_NONE && s.win_timer>0 && s.win_timer<6.1f &&
        s.level_id!=LEVEL_DICE_GATE && !level_is_mausoleum(s.level_id) && s.level_id!=LEVEL_SHMUP_TUTORIAL)
         audio_preload(result_audio,sizeof(result_audio)/sizeof(*result_audio),

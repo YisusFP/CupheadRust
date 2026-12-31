@@ -1,6 +1,7 @@
 #pragma once
-#include "dice_horse_atlas.h"
+#include "dice_horse_art.h"
 #include "render_isle2.h"
+#include "still_grid.h"
 
 // La pista de Phear Lap: todo corre con `ScrollingSprite`, lo del fondo hacia la derecha y lo de cerca hacia la izquierda.
 namespace dice_horse_scenery
@@ -21,6 +22,27 @@ struct Scenery
     }
 
 private:
+#ifdef __PSP__
+    // Cada capa es un solo dibujo, ya a su tamano, y su esquina cae en un pixel entero. Sin `double`: alli va por programa, y
+    // a los cinco minutos de pelea el error de `float` no llega a la decima de unidad.
+    void layer(const dice_horse_bg::Layer &l) const
+    {
+        float x = l.start;
+        if (l.size > 0)
+        {
+            x += l.speed * (now + LEAD);
+            x -= l.size * float(int(x / l.size));
+        }
+        const SpriteFrame &f = a.frames[a.clips[l.clip].start];
+        for (int copy = l.twice ? -1 : 0; copy <= (l.twice ? 1 : 0); ++copy)
+        {
+            const float left = l.x + x + float(copy) * l.step + l.left;
+            if (left > 680 || left + f.w < -680) continue;
+            const StillPoint p = still({left, l.y + l.top});
+            a.copy(f, {to_screen_fx(p.x), to_screen_fy(p.y), float(f.w), float(f.h)}, SDL_FLIP_NONE);
+        }
+    }
+#else
     void layer(const dice_horse_bg::Layer &l) const
     {
         double x = l.start;
@@ -42,5 +64,6 @@ private:
             x += w;
         }
     }
+#endif
 };
 }

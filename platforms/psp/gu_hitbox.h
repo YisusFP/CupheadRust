@@ -181,7 +181,8 @@ inline void draw(SDL_Renderer *r, const GameState &state)
     // Jefes/tutorial de avion sin *_debug_shapes todavia: no dibujar caja de suelo.
     if (state.level_id == LEVEL_DJIMMI || state.level_id == LEVEL_WALLY ||
         state.level_id == LEVEL_MERMAID || state.level_id == LEVEL_ROBOT ||
-        state.level_id == LEVEL_SHMUP_TUTORIAL)
+        state.level_id == LEVEL_SHMUP_TUTORIAL || state.level_id == LEVEL_DICE_HORSE ||
+        state.level_id == LEVEL_DICE_MEMORY)
     {
         r->mode = prev;
         return;

@@ -207,9 +207,15 @@ fn hit_all_targets_ex(state: &mut GameState, x: f32, y: f32, r: f32, dmg: f32) -
 pub fn update(state: &mut GameState, dt: f32) {
     if matches!(
         state.level_id,
-        LEVEL_BLIMP | LEVEL_SHMUP_TUTORIAL | LEVEL_DJIMMI | LEVEL_WALLY | LEVEL_ROBOT | LEVEL_MERMAID
+        LEVEL_BLIMP
+            | LEVEL_SHMUP_TUTORIAL
+            | LEVEL_DJIMMI
+            | LEVEL_WALLY
+            | LEVEL_ROBOT
+            | LEVEL_MERMAID
+            | LEVEL_DICE_HORSE
+            | LEVEL_DICE_MEMORY
     ) || crate::levels::custom::flying(state)
-        || (ISLAS_2_3 && matches!(state.level_id, LEVEL_DICE_HORSE | LEVEL_DICE_MEMORY))
     {
         return;
     }

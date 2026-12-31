@@ -1,6 +1,7 @@
 #pragma once
-#include "dice_horse_atlas.h"
+#include "dice_horse_art.h"
 #include "render_isle2.h"
+#include "still_grid.h"
 
 // El caballo, sus regalos y herraduras, y los caballitos con sus jinetes.
 namespace dice_horse_cast
@@ -104,7 +105,8 @@ struct Cast
     {
         using namespace dice_horse::boss;
         const HorsePiece &p = v.pieces[0];
-        const auto play = [&](int clip) { a.at(clip, p.x, p.y, 1, p.t, lit); };
+        const StillPoint at = still({p.x, p.y});
+        const auto play = [&](int clip) { a.at(clip, at.x, at.y, 1, p.t, lit); };
         switch (p.state)
         {
         case HIDDEN: play(Hidden); break;
@@ -191,11 +193,10 @@ private:
 
     void put(int clip, float x, float y, float scale, float t, bool grey, bool lit = false) const
     {
-        SDL_Texture *tex = a.pages[a.frame(clip, t, false).page].tex;
-        if (!tex) return;
-        if (grey) SDL_SetTextureColorMod(tex, 0xC5, 0xC5, 0xC5); // `move_cr`: C5C5C5 al volver
-        a.at(clip, x, y, scale, t, lit);
-        if (grey) SDL_SetTextureColorMod(tex, 255, 255, 255);
+        if (!grey) return a.at(clip, x, y, scale, t, lit);
+        isle2::Art dim = a.washed(isle2::Art::WASH_TINT);
+        dim.tint = {0xC5, 0xC5, 0xC5, 255}; // `move_cr`: C5C5C5 al volver
+        dim.at(clip, x, y, scale, t, true);
     }
 };
 }

@@ -31,9 +31,9 @@ SHARE = {8: .22, 4: .34, 2: .5, 1: .60}
 DETAIL = {}
 LEVEL = {"veggies": 0, "devil": 1, "slime": 2, "frogs": 3, "flower": 4, "blimp": 5,
          "forest": 6, "tree": 7, "clown": 12, "baroness": 13, "wally": 15, "grim": 16, "bee": 17, "pirate": 18, "mouse": 19, "robot": 20, "sally": 21,
-         "mermaid": 22, "train": 23, "circus": 24, "funhouse": 25, "mountain": 26, "harbour": 27}
+         "mermaid": 22, "train": 23, "circus": 24, "funhouse": 25, "mountain": 26, "harbour": 27, "dice_rey": 28, "dice_booze": 29, "dice_chips": 30, "dice_cigar": 31, "dice_domino": 32, "dice_rabbit": 36, "dice_horse": 34, "dice_memory": 35, "dice_roulette": 37, "dice_eightball": 33}
 # Never in RAM as a whole: sheet_store.h brings each sheet when the fight needs it, always with small bands.
-STREAMED = {"veggies", "flower", "frogs", "blimp", "forest", "tree", "clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "robot", "sally", "mermaid", "train", "circus", "funhouse", "mountain", "harbour"}
+STREAMED = {"veggies", "flower", "frogs", "blimp", "forest", "tree", "clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "robot", "sally", "mermaid", "train", "circus", "funhouse", "mountain", "harbour", "dice_rey", "dice_booze", "dice_chips", "dice_cigar", "dice_domino", "dice_rabbit", "dice_horse", "dice_memory", "dice_roulette", "dice_eightball"}
 # Bancos de Mugman precargados en ranuras de 256 KiB (open_fast_pages): mantener ambos <= 2 ranuras (512 KiB).
 FAST_LIMIT = {"mm_foot_v1": 2 * PAGE, "mm_plane_v1": 2 * PAGE}
 # Result screens are requested well ahead, while the last explosions play. If a

@@ -141,9 +141,9 @@ pub extern "C" fn game_bench_keep_alive(state: *mut GameState) {
             levels::robot::set_plane_health(s, 3);
         } else if s.level_id == LEVEL_MERMAID {
             levels::mermaid::set_plane_health(s, 3);
-        } else if ISLAS_2_3 && s.level_id == LEVEL_DICE_HORSE {
+        } else if s.level_id == LEVEL_DICE_HORSE {
             levels::dice_palace::horse::set_plane_health(s, 3);
-        } else if ISLAS_2_3 && s.level_id == LEVEL_DICE_MEMORY {
+        } else if s.level_id == LEVEL_DICE_MEMORY {
             levels::dice_palace::memory::set_plane_health(s, 3);
         }
     }
@@ -163,9 +163,9 @@ pub(crate) fn set_start_hp(s: &mut GameState, hp: i32) {
             levels::robot::set_plane_health(s, hp);
         } else if s.level_id == LEVEL_MERMAID {
             levels::mermaid::set_plane_health(s, hp);
-        } else if ISLAS_2_3 && s.level_id == LEVEL_DICE_HORSE {
+        } else if s.level_id == LEVEL_DICE_HORSE {
             levels::dice_palace::horse::set_plane_health(s, hp);
-        } else if ISLAS_2_3 && s.level_id == LEVEL_DICE_MEMORY {
+        } else if s.level_id == LEVEL_DICE_MEMORY {
             levels::dice_palace::memory::set_plane_health(s, hp);
         } else if levels::custom::flying(s) {
             levels::custom::set_plane_health(s, hp);
@@ -235,9 +235,17 @@ pub extern "C" fn game_set_plane_bomb(state: *mut GameState, unlocked: u8) {
 }
 
 fn on_plane(s: &GameState) -> bool {
-    matches!(s.level_id, LEVEL_BLIMP | LEVEL_SHMUP_TUTORIAL | LEVEL_DJIMMI | LEVEL_WALLY | LEVEL_ROBOT | LEVEL_MERMAID)
-        || levels::custom::flying(s)
-        || (ISLAS_2_3 && matches!(s.level_id, LEVEL_DICE_HORSE | LEVEL_DICE_MEMORY))
+    matches!(
+        s.level_id,
+        LEVEL_BLIMP
+            | LEVEL_SHMUP_TUTORIAL
+            | LEVEL_DJIMMI
+            | LEVEL_WALLY
+            | LEVEL_ROBOT
+            | LEVEL_MERMAID
+            | LEVEL_DICE_HORSE
+            | LEVEL_DICE_MEMORY
+    ) || levels::custom::flying(s)
 }
 
 /// Icono de LevelHUDWeapon en avion: (cambios << 8) | arma elegida (0 peashot, 1 bombas). -1 si no es un nivel de avion.

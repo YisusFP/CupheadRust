@@ -3,7 +3,7 @@
     python platforms/psp/pack_map_ui_native.py [carpeta builds/psp/assets]
 
 Compacta los 41 archivos sueltos de tarjetas, monedas, globos, iconos y burbujas de dialogo en UNA SOLA hoja
-512x512 (`map_ui_common_nat.gu`), el sombreado con rayos y los rotulos de la tarjeta en `map_ui_fader_nat.gu`, y los 17 titulos de jefes en 1 hoja por isla (`map_titles_w{1,2,3}_nat.gu`).
+512x512 (`map_ui_common_nat.gu`), el sombreado con rayos y los rotulos de la tarjeta en `map_ui_fader_nat.gu`, y los 19 titulos de jefes en 1 hoja por isla (`map_titles_w{1,2,3,4}_nat.gu`).
 Genera `platforms/psp/map_ui_native_sheets.h` para que `load_sprite()` en PSP devuelva subtexturas con
 `source` + `crop` exacto a 3/8 sin abrir 45+ archivos ni tocar los dibujantes de `shared/`.
 """
@@ -39,6 +39,7 @@ TITLE_GROUPS = [
     ("map_titles_w1_nat", ["title_botanic", "title_ruse", "title_frogs", "title_blimp", "title_flower"]),
     ("map_titles_w2_nat", ["title_w2_baroness", "title_w2_genie", "title_w2_clown", "title_w2_dragon", "title_w2_bird"]),
     ("map_titles_w3_nat", ["title_w3_bee", "title_w3_pirate", "title_w3_sally", "title_w3_mouse", "title_w3_robot", "title_w3_mermaid", "title_w3_train"]),
+    ("map_titles_w4_nat", ["title_w4_king_dice", "title_w4_devil"]),
 ]
 
 WORD_NAMES = ["word_difficulty", "word_simple", "word_regular", "word_expert", "word_confirm", "word_key"]
@@ -95,7 +96,7 @@ def write_sheet(page: Image.Image, target: Path) -> None:
     """Paleta con k-means sobre color premultiplicado: el brillo suave de los titulos no deja recuadros."""
     palette, indexed = palette_of(np.asarray(page))
     raw = struct.pack("<4s4H4x", b"GU01", LOGICAL_SHEET, LOGICAL_SHEET, PAGE_SIZE, PAGE_SIZE) \
-        + np.asarray(palette, np.uint8).tobytes() + swizzle(Image.fromarray(indexed.astype(np.uint8)))
+        + np.asarray(palette, np.uint8).tobytes() + swizzle(indexed.astype(np.uint8))
     if not target.is_file() or target.read_bytes() != raw:
         tmp = target.with_suffix(".part")
         tmp.write_bytes(raw)
@@ -156,7 +157,7 @@ def build(out: Path) -> None:
     lines = [
         "#pragma once",
         "#include <cstdint>",
-        "// Auto-generado por platforms/psp/pack_map_ui_native.py (map_ui en 5 hojas 3/8).",
+        "// Auto-generado por platforms/psp/pack_map_ui_native.py (map_ui en 6 hojas 3/8).",
         f"constexpr int MAP_UI_NAT_SHEET_COUNT = {len(sheets)};",
         "static const char *const MAP_UI_NAT_SHEETS[MAP_UI_NAT_SHEET_COUNT] = {",
         *[f'    "{s}",' for s in sheets],

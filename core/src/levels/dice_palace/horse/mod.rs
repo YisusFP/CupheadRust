@@ -78,7 +78,7 @@ pub struct HorseState {
     rig: PlaneRig,
 }
 
-const _: () = assert!(core::mem::size_of::<HorseState>() <= crate::levels::LEVEL_WORDS * 8 || !ISLAS_2_3);
+const _: () = assert!(core::mem::size_of::<HorseState>() <= crate::levels::LEVEL_WORDS * 8);
 const _: () = assert!(core::mem::align_of::<HorseState>() <= 8);
 
 fn game(state: &mut GameState) -> &mut HorseState {

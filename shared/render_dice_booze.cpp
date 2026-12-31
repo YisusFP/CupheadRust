@@ -1,9 +1,10 @@
-// Tipsy Troop (LEVEL_DICE_BOOZE) en PC. Aqui van la taberna, las tres bebidas, sus chorros y el orden de dibujo, el mismo de
+// Tipsy Troop (LEVEL_DICE_BOOZE). Aqui van la taberna, las tres bebidas, sus chorros y el orden de dibujo, el mismo de
 // Unity: capas Background, Default, Enemies, Player, Projectiles, Effects y Foreground, y dentro de cada una su sortingOrder.
-#include "dice_booze_atlas.h"
+#include "dice_booze_art.h"
 #include "explo_atlas.h"
 #include "render_isle2.h"
 #include "render_palace.h"
+#include "still_grid.h"
 
 namespace
 {
@@ -139,7 +140,11 @@ struct Tavern
     isle2::Art art;
     float now;
 
-    void put(int clip, float x, float y) const { art.at(clip, x, y, 1, 0); }
+    void put(int clip, float x, float y) const
+    {
+        const StillPoint p = still({x, y});
+        art.at(clip, p.x, p.y, 1, 0);
+    }
     void lamp(int i, int clip, float x, float y) const { art.at(clip, x, y, 1, 0, false, -g_memory.swing(i, now)); }
 
     // `DicePalaceBoozeLevelCharacterFader`: los clientes van y vienen cada 3 a 6 s, en medio segundo.
@@ -243,8 +248,9 @@ struct Troop
         for (int i = 0; i < 3; ++i)
         {
             const BoozePiece &p = v.pieces[i];
+            const StillPoint at = still({p.x, p.y});
             const bool falls = p.state == drink::DEATH && (v.dead || p.t < 1.6f); // dying_cr: estalla 1,5 s
-            art.at(CLIPS[i][p.state], p.x, p.y, 1, p.t, p.lit || (falls && blast));
+            art.at(CLIPS[i][p.state], at.x, at.y, 1, p.t, p.lit || (falls && blast));
         }
         // En el cuadro del evento se ve el sprite que trae puesto `tumbler_attack`: el segundo del chorro.
         const float t = now - g_memory.wave + 1e-4f;
@@ -324,13 +330,19 @@ void explosions(SDL_Renderer *r, const GameState &s, const Assets &assets)
 void draw_dice_booze(SDL_Renderer *r, const GameState &s, const Assets &assets)
 {
     isle2::begin(r, s);
+    still_camera();
     BoozeView v;
     if (!dice_booze_view(&s, &v)) return;
     g_memory.step(s, v);
     const float now = smooth(v, s);
     isle2::Art art{r, assets.isle2, dice_booze_art::clips, dice_booze_art::frames, now};
     art.hit_tint = true;
-    const Tavern tavern{{r, assets.isle2_bg, dice_booze_bg::clips, dice_booze_bg::frames, now}, now};
+    isle2::Art set{r, assets.isle2_bg, dice_booze_bg::clips, dice_booze_bg::frames, now};
+#ifdef __PSP__ // sus hojas vienen en trozos
+    art.parts = dice_booze_art::parts, art.first = dice_booze_art::first;
+    set.parts = dice_booze_bg::parts, set.first = dice_booze_bg::first;
+#endif
+    const Tavern tavern{set, now};
     const Troop troop{art, v, now, blasting(s)};
 
     tavern.background();

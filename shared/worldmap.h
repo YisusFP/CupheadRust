@@ -72,7 +72,11 @@ extern "C"
 
 // Lo mas que ocupa una isla de las que salen de su escena (map_wN_base_*.png y map_wN_atlas_*.png). En memoria solo hay una.
 const int MAP_ISLE_TILES = 9;
+#ifdef __PSP__
+const int MAP_ISLE_PAGES = 14; // las del infierno llevan tambien el terreno
+#else
 const int MAP_ISLE_PAGES = 9;
+#endif
 const int MAP_CARD_WORDS = 6;   // Difficulty Selection, SIMPLE, REGULAR, EXPERT, CONFIRM y la tecla
 const int MAP_CARD_TITLES = 19; // cinco jefes en las islas 1 y 2, siete en la 3 y dos en el infierno
 
@@ -228,6 +232,11 @@ int worldmap_isle_tiles(uint8_t world);
 int worldmap_isle_gates(uint8_t world);
 void worldmap_isle_gate_spot(uint8_t world, int gate, float &wx, float &wy);
 void worldmap_isle_bounds(uint8_t world, float out[4]);
+#ifdef __PSP__
+// Cuadros y pasos de w4_nat.tab (pack_world4_native.py), o nulos al soltarla: sin ella el infierno sale vacio.
+struct IsleStep;
+void worldmap_hell_table(const SpriteFrame *frames, const IsleStep *steps);
+#endif
 
 const uint8_t MAP_ENTRY_VEGGIES = 1;
 const uint8_t MAP_ENTRY_SLIME = 2;
@@ -300,17 +309,21 @@ inline int map_entry_title(uint8_t e)
         return 17 + map_entry_isle4_level(e);
     return e >= MAP_ENTRY_BEE ? 10 + (e - MAP_ENTRY_BEE) : 5 + (e - MAP_ENTRY_BARONESS);
 }
+#ifdef __PSP__
+bool psp_palace_ready(); // island_map.cpp
+#endif
 // Entrada al alcance del jugador, si su nivel existe en esta plataforma.
 inline uint8_t worldmap_entry_at(const MapState &ms)
 {
     const uint8_t e = map_entry_at(&ms);
-#if defined(__PSP__) || defined(__ANDROID__)
-    // El infierno (LAST_WORLD) solo esta en PC, y los mausoleos II y III, en PC y PSP.
-    if (e == MAP_ENTRY_HELL_GATE)
+#ifdef __ANDROID__
+    // El infierno (LAST_WORLD) y los mausoleos II y III solo estan en PC y PSP.
+    if (e == MAP_ENTRY_HELL_GATE || e == MAP_ENTRY_MAUSOLEUM_2 || e == MAP_ENTRY_MAUSOLEUM_3)
         return 0;
 #endif
-#ifdef __ANDROID__
-    if (e == MAP_ENTRY_MAUSOLEUM_2 || e == MAP_ENTRY_MAUSOLEUM_3)
+#ifdef __PSP__
+    // Mientras el palacio del Rey Dado no tenga su pelea en la tabla de launch() (island_map.cpp), el casino no se ofrece.
+    if (e == MAP_ENTRY_DICE_PALACE && !psp_palace_ready())
         return 0;
 #endif
     return e;

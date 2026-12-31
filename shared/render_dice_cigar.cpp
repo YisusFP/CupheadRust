@@ -1,9 +1,10 @@
-// Mr. Wheezy (LEVEL_DICE_CIGAR) en PC. El orden de dibujo es el de Unity: capas Background, Default, Enemies, Player, Map,
+// Mr. Wheezy (LEVEL_DICE_CIGAR). El orden de dibujo es el de Unity: capas Background, Default, Enemies, Player, Map,
 // Projectiles, Effects y Foreground, y dentro de cada una su sortingOrder (scene_level_dice_palace_cigar.unity).
 #include "render_palace.h"
 #include "explo_atlas.h"
 #include "render_dice_cigar_fx.h"
 #include "render_isle2.h"
+#include "still_grid.h"
 #include <initializer_list>
 
 namespace
@@ -18,6 +19,12 @@ constexpr float SCENE_LEAD = .679f;
 // El nucleo suma 1/60 en `f32`: sin esto, un cuadro que empieza justo en un tick puede salir en el siguiente.
 constexpr float EDGE = .002f;
 constexpr float HIT_FRAME = .083f; // `HitFlash`: los primeros 0,0416 s de los 0,125 del nucleo
+#ifdef __PSP__
+constexpr float WALL_SCALE = 1; // sus hojas ya lo traen a la medida de la escena
+constexpr float WALL_WIDTH = 2074;
+#else
+constexpr float WALL_SCALE = bg::smokers_scale, WALL_WIDTH = bg::smokers_width;
+#endif
 
 // El dibujo puede caer entre dos ticks: `s` ya trae el jugador, la camara y el reloj en ese punto, pero la vista es la del
 // ultimo tick.
@@ -57,7 +64,11 @@ struct Stage
     isle2::Art b;
     float t; // reloj de la escena
 
-    void put(int clip, float x, float y) const { b.at(clip, x, y, 1, t); }
+    void put(int clip, float x, float y) const
+    {
+        const StillPoint p = still({x, y});
+        b.at(clip, p.x, p.y, 1, t);
+    }
 
     // `ParallaxLayer` Comparative: 0,2 de la camara, que en su Start esta en 0
     void parallax(int clip, float x, float y) const { put(clip, x + g_cam_x * .2f, y + g_cam_y * .2f); }
@@ -65,17 +76,22 @@ struct Stage
     // `ScrollingSprite`: a la izquierda a 15 px/s, con una copia a cada lado
     void smokers() const
     {
-        const float x = 199.319f - std::fmod(t * 15.f, bg::smokers_width);
-        for (float at : {x - bg::smokers_width, x, x + bg::smokers_width})
-            for (int half : {bg::SmokersL, bg::SmokersR}) b.at(half, at, 132.259f, bg::smokers_scale, 0);
+        const float x = 199.319f - std::fmod(t * 15.f, WALL_WIDTH);
+        for (float at : {x - WALL_WIDTH, x, x + WALL_WIDTH})
+        {
+            const StillPoint p = still({at, 132.259f});
+            for (int half : {bg::SmokersL, bg::SmokersR}) b.at(half, p.x, p.y, WALL_SCALE, 0);
+        }
     }
 
     // SmokeTop y SmokeTop2: el mismo humo con medio ciclo de diferencia, uno sube mientras el otro baja. Shader Screen.
     void smoke_top() const
     {
+#ifndef __PSP__
         static const SDL_BlendMode screen = SDL_ComposeCustomBlendMode(
             SDL_BLENDFACTOR_ONE, SDL_BLENDFACTOR_ONE_MINUS_SRC_COLOR, SDL_BLENDOPERATION_ADD, SDL_BLENDFACTOR_ZERO,
             SDL_BLENDFACTOR_ONE, SDL_BLENDOPERATION_ADD);
+#endif
         const SpriteAnimDef &clip = bg::clips[bg::SmokeTopL];
         const float loop = std::fmod(t, float(clip.count) / clip.fps);
         // `m_Color.a`: 0 -> 1 en 3 s y de vuelta en los 2,8333 siguientes, con las tangentes en cero
@@ -87,6 +103,16 @@ struct Stage
             const Uint8 level = Uint8(255.f * (layer ? 1 - rise : rise) + .5f);
             if (!level) continue;
             const float at = (float((n + (layer ? 35 : 0)) % clip.count) + .5f) / clip.fps;
+#ifdef __PSP__ // sus hojas solo llevan humo, un cuadro puede venir repartido en dos y las dos mitades van juntas
+            const auto tone = [&](Uint8 v) {
+                for (int i = bg::half_pages; i < bg::pages; ++i)
+                    if (SDL_Texture *page = b.pages[i].tex) SDL_SetTextureBlendMode(page, SDL_BLENDMODE_SCREEN), SDL_SetTextureColorMod(page, v, v, v);
+            };
+            const StillPoint p = still({-15, 0});
+            tone(level);
+            b.at(bg::SmokeTopL, p.x, p.y, 1, at);
+            tone(255);
+#else
             for (int half : {bg::SmokeTopL, bg::SmokeTopR})
             {
                 SDL_Texture *tex = b.pages[b.frame(half, at, false).page].tex;
@@ -98,6 +124,7 @@ struct Stage
                 SDL_SetTextureColorMod(tex, 255, 255, 255);
                 SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
             }
+#endif
         }
     }
 };
@@ -110,7 +137,11 @@ struct Cast
     bool lit;
 
     float side() const { return v.flip ? -1.f : 1.f; }
-    void own(int clip, bool flash = false) const { a.at(clip, v.x, v.y, side(), v.t + EDGE, flash); }
+    void own(int clip, bool flash = false) const
+    {
+        const StillPoint p = still({v.x, v.y});
+        a.at(clip, p.x, p.y, side(), v.t + EDGE, flash);
+    }
 
     // Clip de Top o Bottom: el que mueva el estado del Animator o, si ninguno, el sprite de la escena
     static int ash(uint8_t clip, bool top)
@@ -125,7 +156,11 @@ struct Cast
     }
 
     // leftAsh y rightAsh: la que dejo en el otro cenicero, la izquierda en espejo
-    void leftover(int clip) const { a.at(clip, v.on_right ? -398.f : 370.f, 116.f, v.on_right ? -1.f : 1.f, 0); }
+    void leftover(int clip) const
+    {
+        const StillPoint p = still({v.on_right ? -398.f : 370.f, 116.f});
+        a.at(clip, p.x, p.y, v.on_right ? -1.f : 1.f, 0);
+    }
 
     void body() const { own(art::Intro + v.clip, lit); }
 
@@ -134,8 +169,9 @@ struct Cast
     {
         if (v.clip > boss::WAKE) return;
         const int arm = v.clip == boss::INTRO ? art::IntroArm : art::WakeArm;
-        a.at(arm + 1, -1, 286, 1, v.t + EDGE);
-        a.at(arm, -1, 286, 1, v.t + EDGE);
+        const StillPoint p = still({-1, 286});
+        a.at(arm + 1, p.x, p.y, 1, v.t + EDGE);
+        a.at(arm, p.x, p.y, 1, v.t + EDGE);
     }
 
     void pieces(uint8_t kind) const
@@ -196,14 +232,20 @@ void draw_dice_cigar(SDL_Renderer *r, const GameState &s, const Assets &assets)
     g_cam_x = s.cam_x + s.shake_x;
     g_cam_y = s.shake_y;
     g_cam_zoom = 1.f;
+    still_camera();
     SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
     SDL_RenderClear(r);
 
     const float now = s.world_time + SCENE_LEAD;
-    const Stage stage{r, {r, assets.isle2_bg, bg::clips, bg::frames, now}, now};
+    isle2::Art scenery{r, assets.isle2_bg, bg::clips, bg::frames, now};
     isle2::Art actors{r, assets.isle2, art::clips, art::frames, now};
     actors.hit_tint = true;
     actors.tint = {154, 244, 255, 160}; // `HitFlash.damageColor` de Cigar
+#ifdef __PSP__ // sus hojas vienen en trozos
+    actors.parts = art::parts, actors.first = art::first;
+    scenery.parts = bg::parts, scenery.first = bg::first;
+#endif
+    const Stage stage{r, scenery, now};
     const bool lit = v.hit_flash > HIT_FRAME || explosions(r, s, assets, false);
     const Cast cast{actors, v, smoke, lit};
     const bool fallen = v.clip >= boss::DEATH && (v.clip > boss::DEATH || v.t >= .125f); // `SwitchLayer`

@@ -222,7 +222,7 @@ El grano de película (`film_grain.h`) deja aquí 19 KB de tablas desde el arran
 - Tabla grande y constante → fuera del EBOOT, en un `.tab` que se abre con `StageTable` (Wally y Funfair Fever son el modelo).
 - Tabla en un `.h` incluido por varios `.cpp` → `CH_RODATA` o `inline constexpr`. Con `static const` se duplica en cada uno.
 - No copies `GameState` en variables globales.
-- Escenas y dibujadores van con `-Os`; `gu_backend`, `gu_assets` y `audio`, con `-O2`; el núcleo, con `opt-level="s"`.
+- Escenas, dibujadores, `main` y `fight_audio` van con `-Os`; `gu_backend`, `gu_assets` y `audio`, con `-O2`; el núcleo, con `opt-level="s"`.
 - Niveles sin gráficos de PSP siguen detrás de `ISLAS_2_3`.
 - No subas `PSP_HEAP_SIZE_KB` ni `baseSlots` «por si acaso»: sale del mismo sitio.
 - **Tras cada cambio, compara el libre estimado antes y después.** Si baja, dilo en la bitácora.
@@ -277,7 +277,7 @@ Texeles guardados por píxel de pantalla, dibujando a escala 1 [código]. Compru
 | **Mugman** (`assets/mug`) | ~1,2 | De más: 21 hojas a 0,46. A 0,375 ocuparía cerca de un tercio menos y aliviaría todos los niveles a pie |
 | Contratos, resultados, letras `end_atlas` | 0,67 | Fondo de resultados: 0,86 |
 | Menú de equipo, lista de jefes y aviso de Super Art | 1 | Resuelto: `pack_equip_native.py`, letras incluidas |
-| Tarjetas, títulos y globos del mapa | 1 | Resuelto: 5 hojas de `pack_map_ui_native.py` |
+| Tarjetas, títulos y globos del mapa | 1 | Resuelto: 6 hojas de `pack_map_ui_native.py` |
 | Letras `full_*` | 2,7 | Depende del tamaño con que se dibujan |
 | Título, menús y pausa | 1 | Resuelto: `pack_menu_native.py` |
 | Círculo negro de los niveles (`ui_atlas_3` y `_4`) | 0,27 | El del título ya es nativo (sección 22) |
@@ -422,6 +422,12 @@ Nunca:
 
 El límite en los niveles con muchas capas es el GE. Forest Follies pintaba 7 a 8 pantallas por cuadro y solo se ven 1,3.
 
+**La cámara inclinada (Chips Bettigan) no usa lienzo.** `gu_tilt(r, grados)` gira cada vértice alrededor del centro de la pantalla: no cuesta VRAM ni otra pasada, y la imagen se filtra una sola vez. Tres cosas hacen falta:
+
+- Los trozos de un sprite se pisan 1 unidad (`isle2::Art::lap`); sin eso, el redondeo de los bordes girados puede dejar píxeles sin pintar. Con mezcla Screen no: aclararía dos veces.
+- Lo girado y ancho también va en tiras de 64 px (`occlusion.h`).
+- Un relleno liso de pantalla completa no gira; líneas, triángulos y sprites, sí.
+
 **`occlusion.h`** recorre los sprites del último al primero en una rejilla de 16 × 16 y omite las celdas vacías o tapadas por algo opaco.
 
 | Modo | Para qué | Funciones |
@@ -438,7 +444,7 @@ Para que funcione:
 - La hoja necesita su registro en `cover*.bin`. Sin él se pinta entera y no tapa a nadie. **Djimmi no tiene ninguno.**
 - Solo tapa lo opaco: alfa ≥ 252, color sin transparencia y mezcla normal.
 - **Si cambias una hoja y no rehaces `cover*.bin`, pierdes el recorte sin ningún error.** El hash de la paleta no coincide y la hoja se pinta entera. Pasó el 28 de diciembre: durante unos minutos `builds/psp/assets` tuvo un `cover.bin` anterior a los fondos nativos y los cinco jefes de la isla 1 pintaban entre 32 y 42 % más [sim]. Ya se regeneró.
-- Compruébalo siempre con `python platforms/psp/pack_cover.py --revisar`. Debe decir `igual` en los cuatro archivos.
+- Compruébalo siempre con `python platforms/psp/pack_cover.py --revisar`. Debe decir `igual` en los cinco archivos.
 
 Otras reglas:
 
@@ -588,6 +594,41 @@ Con Mugman, la Baronesa lee además 12 franjas de la tarjeta en Casual.
 | Cala Maria | 3,96 / 6,13 | 45 / 43 | 12 / 12 |
 | Phantom Express | 3,67 / 5,42 | 5 / 153 | 0 / 0 |
 | Rugged Ridge | 3,98 / 4,92 | 24 / 37 | 0 / 0 |
+| Rey Dado, tablero (30 dic) | 3,65 / 4,99 | 43 / 81 | 0 / 0 |
+| Rey Dado, pelea final (30 dic) | 3,94 / 5,11 | 33 / 40 | 0 / 0 |
+| Tipsy Troop (30 dic) | 4,65 / 6,85 | 19 / 29 | 0 / 0 |
+| Chips Bettigan (30 dic) | 3,10 / 4,01 | 7 / 7 | 0 / 0 |
+| Mr. Wheezy (31 dic) | 4,15 / 5,59 | 17 / 26 | 0 / 0 |
+| Pip and Dot (31 dic) | 4,54 / 6,00 | 11 / 11 | 0 / 0 |
+| Hopus Pocus (31 dic) | 3,64 / 4,71 | 11 / 12 | 0 / 0 |
+| Phear Lap (31 dic) | 4,42 / 5,60 | 4 / 4 | 0 / 0 |
+| Pirouletta (31 dic) | 2,53 / 3,47 | 11 / 11 | 0 / 0 |
+| Mangosteen (31 dic) | 2,21 / 3,28 | 11 / 15 | 0 / 0 |
+| Mr. Chimes (31 dic) | 2,83 / 4,09 | 0 / 0 | 0 / 0 |
+
+Rey Dado: modelo C, 83 hojas (5,6 MB comprimidas). `store` se guía por la casilla que viene (`look`): el tablero lleva la boca **o** la pelea, nunca las dos. El fondo está fijo, así que su rejilla va en el pivote y la cámara se redondea al píxel. El negro de la boca se pinta sin textura.
+
+Tipsy Troop: 22 hojas (3,5 MB comprimidas), todas residentes. Al pasar del tablero a un minijefe solo se recargan las hojas y el sonido del nivel.
+
+Chips Bettigan: 20 hojas (1,5 MB comprimidas), todas residentes. Ocho son de humo, a la mitad del tamaño nativo y en pasos de 4 por color: a tamaño nativo serían unas 27 hojas y no caben en la caché. Los dos jugadores del fondo van en hojas distintas: en una sola faltaban colores y los trajes salían grises.
+
+Mr. Wheezy: 29 hojas (2,3 MB comprimidas), todas residentes en RAM; `plan` elige las que van a la caché. Los tres fuegos comparten reloj y sitio, así que cada cuadro se guarda sin lo que tapan el fuego de delante y los ceniceros: de 10 hojas a 7. Sirve para cualquier capa animada que siempre se vea detrás de los mismos cuadros.
+
+Pip and Dot: 21 hojas (1,6 MB comprimidas), todas residentes. Cinco capas corren y se repiten, y su largo no da texeles enteros (1.260 unidades son 472,5): cada una se guarda con el principio de la copia siguiente al final y cada copia cae en su píxel. Así se pisan un píxel, siempre con el mismo dibujo, y no hay raya ni borrón. El dibujo usa el largo real, no el de la hoja.
+
+Hopus Pocus: 20 hojas (1,5 MB comprimidas), todas residentes. Las capas con `ParallaxLayer` se mueven con la cámara **más** su proporción: al recortar lo que nunca se ve hay que dejar ese margen o asoma el fondo en la orilla.
+
+Pirouletta: 16 hojas (1,6 MB comprimidas), todas residentes. **Lo que casi siempre se ve a otra escala se guarda ya a esa escala** (sus fichas esperan a 0,83): se dibuja a 1, cae en la rejilla y no se emborrona. Las manos del fondo se mecen a unos 6 píxeles por segundo: esas no se ajustan al píxel, porque irían a saltos.
+
+Mangosteen: 19 hojas (1,4 MB comprimidas), todas residentes. Es el minijefe que menos pinta. **Un destello de `mat_boss_screen_NN` no pide otra pasada:** si el jefe es opaco, basta dibujarlo una vez con la paleta de `hit_screen::TONES` puesta. **No hay recorte por rectángulo del GE:** para ver algo por un hueco, corta el trozo y su origen a la vez en unidades enteras (`peep` de `render_dice_eightball.cpp`). Lo oscuro y suave (primer plano) va en su hoja: junto a colores vivos, la paleta lo deja en bandas.
+
+Phear Lap: 34 hojas suyas y del avión (2,7 MB comprimidas; con lo común, 3,5), todas residentes en RAM; `plan` elige las que van a la caché. Es de avión: no carga a Cuphead a pie ni sus armas. Tres cosas que sirven para Mr. Chimes:
+
+- El avión sale de `pack_mermaid.plane(..., "dice_NAME")`. Sus tablas de clips son iguales a las de Cala Maria, así que la cabecera usa esas (`using mermaid_plane::main_clips`) y no repite unos 5 KB en el EBOOT.
+- El sonido va con `build_plane_boss(..., palace_table)`: los avisos del minijefe y los del avión en un solo banco.
+- **k-means deja lo opaco a 250 de 255** cuando lo mezcla con su orilla suave: la hoja se ve bien, pero no tapa a nadie (`occlusion.h` pide 252) y el negro sale gris. `firm` devuelve esas entradas a 255. Conviene mirarlo en cualquier hoja con siluetas desenfocadas (columna `op` de los `.txt` del simulador).
+
+Mr. Chimes: 29 hojas suyas y del avión (2,3 MB comprimidas), todas residentes en RAM. Es de avión, como Phear Lap, y el único minijefe sin una franja en vivo, ni con un solo hueco LIVE: un cuadro usa 14 hojas como mucho y `plan` sigue al Animator del mono (de cada clip solo se puede pasar a uno o dos). **Un dibujo que PC centra (`Art::center`) no se puede centrar con las hojas de PSP:** vienen con papel de más a la izquierda y arriba para que el pivote caiga en un texel, y quedaría corrido. Se dibuja por su pivote (`at`). **Un bucle que se apaga a media pelea** (la grúa) hay que cortarlo a mano: `plane_fight.tick` solo recibe los que empiezan, así que los que acaban van en `stop`.
 
 El Diablo no entró en esta tanda.
 
@@ -745,7 +786,7 @@ Las causas están comprobadas en código, simulador o consola. Las soluciones so
 6. **`release_check.py` acepta 1.800 KB**, por debajo de lo que piden Beppi, Djimmi y Grim. Tampoco exige `cover_isle4.bin` ni detecta un `cover*.bin` viejo. *Opción:* mínimo por nivel y llamar a `pack_cover.py --revisar`.
 7. **El simulador usa más RAM de la real** por defecto (sección 15).
 8. **Hilda, Ranas, Cagney y la abeja** necesitan mejores listas `store` y `plan`. Hilda es la peor de los niveles medidos: hasta 14 franjas tarde en un cuadro con Cuphead y 21 con Mugman. En `60580e6`, Hilda y Ranas seguían leyendo la tarjeta aun con 3.800 KB libres: es un problema de lista, no solo de RAM. **El 29 de diciembre se rehicieron las `store` de las dos** y casi no leen (sección 14); siguen con más de mil franjas en vivo.
-9. **~65 KB de código de depuración de C++** (*demangler* y *unwinder*) viajan en el EBOOT aunque se compila sin excepciones. *Opción:* un `__verbose_terminate_handler` propio. Hay que comprobar que enlaza.
+9. **~65 KB de código de depuración de C++** (*demangler* y *unwinder*) viajan en el EBOOT aunque se compila sin excepciones. *Opción:* un `__verbose_terminate_handler` propio. Hay que comprobar que enlaza. **Ya no aplica:** el EBOOT del 30 de diciembre no trae ninguno de los dos (sus símbolos, revisados el 31).
 10. **Djimmi no tiene máscaras de recorte.** Con 2,29 pantallas de media no urge.
 11. **Treetop Trouble con Mugman aún tira de la caché, y Forest Follies lee 67 franjas de la tarjeta** (sección 20). El resto se resolvió en `4215964`.
 12. ~~La tarjeta de nivel, los personajes y los contratos congelan el mapa.~~ **Resuelto el 28 de diciembre** (sección 22). Falta medirlo en consola.
@@ -912,6 +953,17 @@ Las tres causas, para no repetirlas en otro nivel:
 - **Cada hoja tiene su propia paleta**, y en un cielo o una pradera se vería el salto. La base opaca usa tramado Floyd-Steinberg para disimularlo. La capa superior, con transparencia, no lo lleva.
 - El agua animada va en celdas de 224 × 224: 4 hojas en vez de 16.
 
+### Inkwell Hell (30 dic)
+
+`pack_world4_native.py`: 13 hojas con el terreno dentro (la isla 3 usa 18) y `w4_nat.tab` (18 KB, en RAM solo mientras se está ahí). Lo dibuja `draw_hell_step` en `worldmap2.cpp`.
+
+- **Todo cae en un píxel entero.** La tabla va en píxeles de la consola, a 480/1280 por 272/720, desde el pivote redondeado de cada capa, y `snap_camera` pone la cámara en un píxel. Con la cámara alejada junto al casino (hasta 5,27 de 3,6 a pie) se dibuja con `SDL_Renderer::zoom` y ya no se redondea.
+- **No se guarda lo que nunca se ve:** lo que tapa algo fijo de encima, la boca de la cueva, o queda fuera del alcance de la cámara. Se calcula con la orilla y el alejamiento de `world4_data.rs`. Si cambian, hay que volver a empaquetar.
+- **Luces:** 48 y 39 cuadros de media pantalla. Son degradados: van a un texel cada 4 píxeles (error medio frente a nativo, 0,8 y 0,2 de 255). Los puntos del suelo van a tamaño nativo, recortados: el 96 % de su papel está vacío.
+- **Paletas por material:** las rocas oscuras viraban a gris al compartir hoja con los edificios. Terreno, luces, edificios, rocas y banderas van aparte. Frente al arte de PC reducido, la diferencia media de la entrada es de 4 de 255 (la mayor de cada píxel).
+- [sim] Caminando por todo el mapa: 3,4 pantallas de media y 4,2 de máximo sin grano (4,5 y 5,1 con él); isla 3, 1,8 y 1,9. **Es el mapa que más pinta**, por las luces: a 100 MHz conviene mirarlo. 0 lecturas con el mapa a la vista en 3.300 cuadros, con Cuphead y Mugman, `LENTA=2` y `LIBRE=1999872` y `1408000`. Falta la consola.
+- Se mide con `FRENTE=1 INICIO=mapa4` (`PASO`, `PORTON=1`, `RUMBO`).
+
 ### Memoria del mapa
 
 No usa la memoria volátil ni `SheetStore`: las hojas son archivos sueltos y viven en los 32 huecos de caché.
@@ -986,7 +1038,7 @@ Las filas [sim] cobran 70 ms por abrir y 20 por leer 257 KB, ajustado con los re
 
 ### Cómo quedó
 
-- `pack_map_ui_native.py` junta 65 piezas en 5 hojas a resolución nativa: `map_ui_common_nat` (tarjetas, monedas, globos), `map_ui_fader_nat` (rayos del fondo y rótulos) y una de títulos por isla.
+- `pack_map_ui_native.py` junta 67 piezas en 6 hojas a resolución nativa: `map_ui_common_nat` (tarjetas, monedas, globos), `map_ui_fader_nat` (rayos del fondo y rótulos) y una de títulos por isla.
 - `load_sprite` devuelve cada pieza como una textura con `source` (la hoja) y `crop` (su sitio), así que el dibujo común no cambia. Para preparar o comprobar una pieza, mira su `source`.
 - Todo se carga detrás del reloj de arena (`MapReady` en `isle_stream.h`). Los títulos traducidos, si se añaden, irían sueltos: habría que empaquetarlos por idioma.
 - **Un texel por píxel no basta si la pieza cae a medio píxel**: el filtro mezcla dos y se ve borroso. `native_rect` (`worldmap_card.cpp`) la ajusta al píxel entero, y las piezas se completan a múltiplos de 8 unidades antes de reducir.
@@ -1049,7 +1101,7 @@ Lo que queda:
 ### Cómo medirlas
 
 - **Consola:** `perf-mapa.csv`. Mira `max_us`, `texture` y `tex_bytes`. Un `max_us` de más de 25.000 con `tex_bytes` es una lectura en pantalla.
-- **Simulador:** `FRENTE=1 bash tools/psp_ge_sim/run.sh carpeta_psp cuadros cada salida [cuadros en que se pulsa X]`. Con `INICIO=mapa`, `mapa2`, `mapa3`, `casa` o `tutorial` entra directo.
+- **Simulador:** `FRENTE=1 bash tools/psp_ge_sim/run.sh carpeta_psp cuadros cada salida [cuadros en que se pulsa X]`. Con `INICIO=mapa`, `mapa2`, `mapa3`, `mapa4`, `casa` o `tutorial` entra directo.
 - `LIBRE=bytes` pone la RAM de una edición concreta (libre estimado − 528 KB) y `LENTA=2` una tarjeta como la de 99 MHz. Prueba siempre con la Dev, que es la más justa. `INICIO=titulo` entra como al salir de una partida y `ABAJO=f` baja en un menú.
 - `LECTURAS=1` lista cada archivo que se lee de golpe. `ENTRADA=n` y `NPC=n` colocan al jugador en un nivel o un personaje; `TRI=f` y `CIR=f` pulsan triángulo y círculo en ese cuadro; `CONTRATO=n` muestra un contrato; `BANDERAS=n` y `MUERTES=n` ponen `npc_flags` y `death_count`.
 - Usa una copia limpia de la carpeta en cada prueba: el juego guarda la partida ahí y la siguiente corrida empieza con esa isla y ese personaje.

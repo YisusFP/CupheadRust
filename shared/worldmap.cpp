@@ -72,6 +72,17 @@ static void load_world(SDL_Renderer *r, WorldMapAssets &assets, uint8_t world)
 {
     char path[96];
     assets.world = world;
+#ifdef __PSP__
+    if (world == 4) // El terreno va en las mismas hojas (pack_world4_native.py).
+    {
+        for (int i = 0; i < worldmap_isle_pages(world); ++i)
+        {
+            std::snprintf(path, sizeof(path), "assets/w4_nat_atlas_%d.png", i);
+            assets.isle_pages[i] = load_sprite(r, path, SDL_BLENDMODE_BLEND);
+        }
+        return;
+    }
+#endif
     if (world != 1)
     {
         for (int i = 0; i < worldmap_isle_tiles(world); ++i)

@@ -82,14 +82,12 @@ void draw_ui_cards(SDL_Renderer *r, const GameState &state, const Assets &assets
             card_t = state.intro_timer - INTRO_CARD_START;
         else if (state.fight_time < (INTRO_CARD_LEN - INTRO_READY_LEN))
             card_t = INTRO_READY_LEN + state.fight_time;
-#ifndef __PSP__
         // El tablero del Rey Dado no lleva tarjeta; sale al empezar la pelea final, con el jugador ya suelto.
         if (state.level_id == LEVEL_KING_DICE)
         {
             CourtView v;
             card_t = king_dice_view(&state, &v) && v.battle ? v.battle_t : -1.0f;
         }
-#endif
         if (card_t >= 0.0f && card_t < INTRO_CARD_LEN)
         {
             const SpriteAnimDef &anim = UI_ANIMS[UI_ANIM_READY];

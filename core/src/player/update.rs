@@ -23,11 +23,11 @@ pub fn update_player(state: &mut GameState, input: &InputState, dt: f32) {
         crate::levels::mermaid::step_plane(state, input, dt);
         return;
     }
-    if ISLAS_2_3 && state.level_id == LEVEL_DICE_HORSE {
+    if state.level_id == LEVEL_DICE_HORSE {
         crate::levels::dice_palace::horse::step_plane(state, input, dt);
         return;
     }
-    if ISLAS_2_3 && state.level_id == LEVEL_DICE_MEMORY {
+    if state.level_id == LEVEL_DICE_MEMORY {
         crate::levels::dice_palace::memory::step_plane(state, input, dt);
         return;
     }

@@ -1,17 +1,18 @@
 // El tablero del Rey Dado y su pelea final (LEVEL_KING_DICE), con los sitios, capas y orden de su escena
 // (`scene_level_dice_palace_main`): Background, Default, Enemies, Player, Projectiles, Effects, Foreground y Top, y en cada
 // capa su sortingOrder.
-// Los clips van en dice_rey_atlas.h (tools/pack_dice_rey_atlas.py); que toca en cada cuadro lo dice `CourtView`.
+// Los clips van en dice_rey_atlas.h (tools/pack_dice_rey_atlas.py) y, en PSP, en dice_rey_sheets.h; que toca en cada cuadro
+// lo dice `CourtView`.
 #include "render_palace.h"
-#include "dice_rey_atlas.h"
+#include "dice_rey_art.h"
 #include "explo_atlas.h"
 #include "render_isle2.h"
+#include "still_grid.h"
 
 namespace
 {
-struct Point { float x, y; };
-
-constexpr Point KING = {-3.f, 51.f};
+using Point = StillPoint;
+constexpr Point KING = still({-3.f, 51.f});
 // `Space_*`: la casilla (`kd_gb_space_*`) y su premio (`kd_gb_main_odds_*`, en el mismo sitio que `kd_gb_heart_*`).
 struct Square { Point at, odds; };
 constexpr Square SPACES[9] = {
@@ -32,6 +33,9 @@ constexpr Point PIVOTS[15] = {
 };
 constexpr float HOP_LEN = 18.5f / 60.f; // lo que tarda de una a otra (`HOP_MOVE` de board.rs)
 
+#ifdef __PSP__
+void smooth(CourtView &, const GameState &) {} // un paso por cuadro
+#else
 // Entre dos cuadros de la simulacion: lo que se mueve se dibuja donde toca a esta altura del cuadro.
 void smooth(CourtView &v, const GameState &s)
 {
@@ -56,6 +60,17 @@ void smooth(CourtView &v, const GameState &s)
             break;
         }
 }
+#endif
+
+// Las hojas de cada plataforma: las de PSP vienen en trozos.
+isle2::Art actors(SDL_Renderer *r, const Assets &assets, float clock)
+{
+    isle2::Art art{r, assets.isle2, dice_rey_art::clips, dice_rey_art::frames, clock};
+#ifdef __PSP__
+    art.parts = dice_rey_art::parts, art.first = dice_rey_art::first;
+#endif
+    return art;
+}
 
 struct Court
 {
@@ -69,6 +84,7 @@ struct Court
     void place(int clip, int frame, Point at) const
     {
         const SpriteFrame &f = set.frames[set.clips[clip].start + frame];
+        at = still(at);
         set.draw(f, at.x + f.ox, at.y - f.oy, f.w, f.h, false, 0, false, 0, 0);
     }
 
@@ -188,13 +204,39 @@ struct Court
     {
         const Pose p = pose();
         if (p.body >= 0) art.at(p.body, KING.x, KING.y, 1, v.king_t);
+        inside();
         art.at(p.king, KING.x, KING.y, 1, v.king_t, lit); // solo destella el, no `Body`
+    }
+
+    // El fondo negro de la boca: en PC va en el dibujo; en PSP es un rectangulo sin textura, debajo de el.
+    void inside() const
+    {
+#ifdef __PSP__
+        using namespace dice_rey_art;
+        const int last = clips[Eat].count - 1;
+        const int frame = v.king == dice_rey::king::EAT ? std::min(last, int(v.king_t * clips[Eat].fps))
+                        : v.king == dice_rey::king::EAT_END ? last : -1;
+        if (frame < 0 || !dark[frame].w) return;
+        const Dark &d = dark[frame];
+        const SDL_FRect box{to_screen_fx(KING.x + d.x), to_screen_fy(KING.y - d.y), float(d.w), float(d.h)};
+        SDL_SetRenderDrawBlendMode(art.r, SDL_BLENDMODE_NONE);
+        SDL_SetRenderDrawColor(art.r, 0, 0, 0, 255);
+        SDL_RenderFillRectF(art.r, &box);
+        SDL_SetRenderDrawBlendMode(art.r, SDL_BLENDMODE_BLEND);
+#endif
+    }
+
+    // `EatScreen` ya se ve.
+    bool gapes() const
+    {
+        return v.king == dice_rey::king::EAT_END || (v.king == dice_rey::king::EAT && art.frame(dice_rey_art::EatMouth, v.king_t, false).w > 1);
     }
 
     // `EatScreen`: desde el cuadro 21, la misma boca otra vez en la capa `Top`, que tapa el HUD.
     void mouth() const
     {
         using namespace dice_rey_art;
+        if (gapes()) inside();
         if (v.king == dice_rey::king::EAT) art.at(EatMouth, KING.x, KING.y, 1, v.king_t);
         else if (v.king == dice_rey::king::EAT_END) art.at(EatEnd, KING.x, KING.y, 1, v.king_t);
     }
@@ -256,15 +298,22 @@ void draw_dice_rey(SDL_Renderer *r, const GameState &s, const Assets &assets)
     if (!king_dice_view(&s, &v)) return;
     smooth(v, s);
     isle2::begin(r, s);
+    still_camera();
     const float clock = s.world_time;
-    isle2::Art art{r, assets.isle2, dice_rey_art::clips, dice_rey_art::frames, clock};
+    isle2::Art art = actors(r, assets, clock);
     art.hit_tint = true;
     art.tint = {125, 208, 255, 80}; // `mat_boss_screen_20`: la mitad que los jefes con `mat_boss_screen_40`
-    const isle2::Art set{r, assets.isle2_bg, dice_rey_bg::clips, dice_rey_bg::frames, clock};
+    isle2::Art set{r, assets.isle2_bg, dice_rey_bg::clips, dice_rey_bg::frames, clock};
+#ifdef __PSP__
+    set.parts = dice_rey_bg::parts, set.first = dice_rey_bg::first;
+#endif
     // Medido en las 121 cartas y los 87 corazones de las trazas: el Animator de lo que nace va un cuadro por delante de su
     // sitio, salvo en la pausa del parry, donde la carta alcanza a dar un paso mas y el dibujo no.
     const float ahead = (s.hitstop_timer > 0 ? -.25f : .75f) / 60.f;
     const Court court{art, set, v, clock, ahead, v.battle && !v.dead && v.hit_flash > .083f};
+#ifdef __PSP__
+    if (v.king == dice_rey::king::EAT_END) return; // la boca ya tapa toda la pantalla (`draw_dice_rey_top`)
+#endif
 
     // Background (`OnDeath` pasa al Rey Dado a esta capa)
     court.board();
@@ -282,7 +331,11 @@ void draw_dice_rey(SDL_Renderer *r, const GameState &s, const Assets &assets)
     // Player (al tragarse la pantalla, el Rey Dado va delante del jugador)
     draw_vfx(r, s, assets, true);
     draw_player(r, s, assets.cuphead);
+#ifdef __PSP__
+    if (court.swallows() && !court.gapes()) court.king(); // la capa `Top` dibuja la misma boca otra vez: con esa basta
+#else
     if (court.swallows()) court.king();
+#endif
 
     // Projectiles y Effects
     draw_bullets(r, s, assets.cuphead);
@@ -299,6 +352,7 @@ void draw_dice_rey_top(SDL_Renderer *r, const GameState &s, const Assets &assets
     if (!king_dice_view(&s, &v)) return;
     g_cam_x = s.cam_x + s.shake_x;
     g_cam_y = s.shake_y;
-    const isle2::Art art{r, assets.isle2, dice_rey_art::clips, dice_rey_art::frames, s.world_time};
+    still_camera();
+    const isle2::Art art = actors(r, assets, s.world_time);
     Court{art, art, v, s.world_time, 0, false}.mouth();
 }

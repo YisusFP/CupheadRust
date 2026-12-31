@@ -1,7 +1,7 @@
 // Chips Bettigan (LEVEL_DICE_CHIPS) en PC: escenario, jefe y orden de dibujo, el de Unity: capas Background, Default, Enemies,
 // Player, Projectiles, Effects y Foreground, y dentro de cada una su sortingOrder. Sitios y clips: scene_level_dice_palace_chips
 // y sus controladores (tools/pack_dice_chips_atlas.py).
-#include "dice_chips_atlas.h"
+#include "dice_chips_art.h"
 #include "render_isle2.h"
 #include "render_palace.h"
 
@@ -12,6 +12,24 @@ namespace bg = dice_chips_bg;
 using namespace dice_chips;
 
 // `CupheadLevelCamera.rotate_camera`: la camara se inclina sin(t / 2) grados. De los niveles del palacio solo la usa este.
+#ifdef __PSP__
+// Alli no sobra memoria para un lienzo: gira cada vertice.
+class Tilt
+{
+    SDL_Renderer *r;
+
+public:
+    Tilt(SDL_Renderer *renderer, float deg) : r(renderer)
+    {
+        SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
+        SDL_RenderClear(r);
+        gu_tilt(r, deg);
+    }
+    ~Tilt() { gu_tilt(r, 0); }
+    Tilt(const Tilt &) = delete;
+    Tilt &operator=(const Tilt &) = delete;
+};
+#else
 // Se dibuja en un lienzo un 5 % mayor que la pantalla y se gira al copiarlo, para que no asomen las esquinas. Dentro va todo a
 // tamano real: la escala del lienzo deshace el zoom de la camara. Asi lo que llena "la pantalla" entera (el oscurecimiento de
 // la super, 1280 x 720) tambien tapa el margen.
@@ -63,6 +81,7 @@ public:
     Tilt(const Tilt &) = delete;
     Tilt &operator=(const Tilt &) = delete;
 };
+#endif
 
 // Entre dos cuadros de la simulacion, lo que se mueve va donde toca a esta altura del cuadro.
 void smooth(ChipsView &v, const GameState &s)
@@ -105,8 +124,20 @@ struct Stage
     // Shader `Sprites/Blend Modes/Screen`: la hoja trae el color ya multiplicado por su alfa y aqui solo falta la opacidad.
     void screen(int clip, float x, float y, float time, float alpha) const
     {
-        SDL_Texture *tex = a.pages[a.frame(clip, time, true).page].tex;
         const Uint8 level = Uint8(255 * alpha + .5f);
+#ifdef __PSP__ // sus hojas solo llevan humo, y un cuadro puede venir repartido en dos
+        if (!level) return;
+        const auto tone = [&](Uint8 v) {
+            for (int i = bg::half_pages; i < bg::pages; ++i)
+                if (SDL_Texture *page = a.pages[i].tex) SDL_SetTextureBlendMode(page, SDL_BLENDMODE_SCREEN), SDL_SetTextureColorMod(page, v, v, v);
+        };
+        isle2::Art smoke = a;
+        smoke.lap = 0; // donde dos trozos se pisan, Screen aclara dos veces
+        tone(level);
+        smoke.at(clip, x, y, 1, time);
+        tone(255);
+#else
+        SDL_Texture *tex = a.pages[a.frame(clip, time, true).page].tex;
         if (!tex || !level) return;
         static const SDL_BlendMode mode = SDL_ComposeCustomBlendMode(
             SDL_BLENDFACTOR_ONE, SDL_BLENDFACTOR_ONE_MINUS_SRC_COLOR, SDL_BLENDOPERATION_ADD,
@@ -117,6 +148,7 @@ struct Stage
         a.at(clip, x, y, 1, time);
         SDL_SetTextureColorMod(tex, 255, 255, 255);
         SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+#endif
     }
 
     // Dos capas del mismo humo, desfasadas: mientras una vuelve a empezar solo se ve la otra.
@@ -199,7 +231,12 @@ void draw_dice_chips(SDL_Renderer *r, const GameState &s, const Assets &assets)
     isle2::Art actors{r, assets.isle2, art::clips, art::frames, v.scene_t};
     actors.hit_tint = true;
     actors.tint = {154, 244, 255, 160}; // `HitFlash.damageColor` de este nivel
-    const Stage stage{{r, assets.isle2_bg, bg::clips, bg::frames, v.scene_t}, v.scene_t};
+    isle2::Art scenery{r, assets.isle2_bg, bg::clips, bg::frames, v.scene_t};
+#ifdef __PSP__ // sus hojas vienen en trozos
+    actors.parts = art::parts, actors.first = art::first, actors.lap = 1;
+    scenery.parts = bg::parts, scenery.first = bg::first, scenery.lap = 1;
+#endif
+    const Stage stage{scenery, v.scene_t};
     const Cast cast{actors, v, v.hit_flash > .083f};
 
     // Background

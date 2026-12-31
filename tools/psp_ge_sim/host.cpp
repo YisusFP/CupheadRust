@@ -59,7 +59,7 @@ void reloj(unsigned n){clk+=n;}
 bool psp_sync=true,psp_full_fonts=true;void anticipate_card(){}void anticipate_results(const GameState&){}
 bool lab_vfpu=false;int lab_margin=0;unsigned lab_tail=0;
 void gu_begin();void gu_draw(const GameState&,bool=false);void gu_level(uint8_t);void gu_present(const char*,const char*,bool);void gu_character(bool);void gu_init();void cache_expand();void warm_tree_weapons();bool live_expand_level(unsigned);void gu_count_tick(unsigned);
-static void bajar(GameState&,int);extern "C" void clown_debug_hurt(GameState*,float);extern "C" void baroness_debug_hurt(GameState*,float);extern "C" void grim_debug_hurt(GameState*,float);extern "C" void bee_debug_hurt(GameState*,float);extern "C" void pirate_debug_hurt(GameState*,float);extern "C" void mouse_debug_hurt(GameState*,float);extern "C" void mermaid_debug_hurt(GameState*,float);extern "C" void djimmi_debug_step(GameState*,float);extern "C" void wally_debug_step(GameState*,float);extern "C" void robot_debug_step(GameState*,int,float);extern "C" void sally_debug_step(GameState*,float,int);extern "C" void train_debug_step(GameState*,float,int);void gu_upcoming(const GameState*);
+static void bajar(GameState&,int);extern "C" void clown_debug_hurt(GameState*,float);extern "C" void baroness_debug_hurt(GameState*,float);extern "C" void grim_debug_hurt(GameState*,float);extern "C" void bee_debug_hurt(GameState*,float);extern "C" void pirate_debug_hurt(GameState*,float);extern "C" void mouse_debug_hurt(GameState*,float);extern "C" void mermaid_debug_hurt(GameState*,float);extern "C" void djimmi_debug_step(GameState*,float);extern "C" void wally_debug_step(GameState*,float);extern "C" void robot_debug_step(GameState*,int,float);extern "C" void sally_debug_step(GameState*,float,int);extern "C" void train_debug_step(GameState*,float,int);extern "C" void court_debug_step(GameState*,float,int);extern "C" void booze_debug_step(GameState*,float);extern "C" void chips_debug_step(GameState*,float);extern "C" void cigar_debug_step(GameState*,float);extern "C" void domino_debug_step(GameState*,float);extern "C" void rabbit_debug_step(GameState*,float);extern "C" void horse_debug_step(GameState*,float);extern "C" void roulette_debug_step(GameState*,float);extern "C" void memory_debug_step(GameState*,float);extern "C" void eightball_debug_step(GameState*,float);void gu_upcoming(const GameState*);
 static void drive(GameState&s,InputState&i,int f,unsigned m){
  if(m==1&&s.intro_state==INTRO_STATE_FIGHT&&s.level_id==1){if(s.enemy.hp>40)s.enemy.hp-=.35f;else if(f%4==0&&s.enemy.hp>1)s.enemy.hp-=.05f; if(s.devil.boss_state>=6&&!s.devil.underground){i.move_x=s.x>0?-1:1;if(fabsf(s.x)<30)i.move_x=0;i.jump_pressed=false;}}
  if(m==1&&s.level_id==5&&f>400){bajar(s,f);}
@@ -118,11 +118,69 @@ static void drive(GameState&s,InputState&i,int f,unsigned m){
   if(v.won){if(v.talking&&f%90==0)mausoleum_confirm(&s);return;}if(getenv("PIERDE"))return;int n=-1;float cerca=1e9f;
   for(int k=0;k<v.ghost_count;++k){const float d=hypotf(v.ghosts[k].x-v.urn_x,v.ghosts[k].y-v.urn_y);if(d<cerca)cerca=d,n=k;}
   if(n>=0&&f%3==0){const auto&g=v.ghosts[n];if(cerca<(g.kind==MAUS_GHOST_CIRCLE?230:g.kind==MAUS_GHOST_BIG?300:330)){s.x=g.x+25;s.y=max(-200.f,g.y-20);s.grounded=false;s.parry_ready=true;i.jump_pressed=true;}}}
+ if(s.level_id==LEVEL_KING_DICE){ // Rey Dado: parrea el dado a los 2 s de verlo girar, cruza la mesa y pelea 60 s (DURA). TIRO=1..3 fija el numero.
+  static CourtView v;if(!king_dice_view(&s,&v))return;static float gira=0;static const int tiro=getenv("TIRO")?atoi(getenv("TIRO")):0;
+  gira=v.die==1?gira+1/60.f:0;if(gira>2&&f%3==0&&(!tiro||v.die_face==tiro||gira>12)){s.x=v.die_x;s.y=v.die_y-20;s.grounded=false;s.parry_ready=true;i.jump_pressed=true;}
+  static const float dura=getenv("DURA")?atof(getenv("DURA")):60;court_debug_step(&s,m==1&&v.battle&&!v.dead?v.max_hp/dura/60:0,0);}
+ if(s.level_id==LEVEL_DICE_BOOZE){ // Tipsy Troop: de lado a lado, saltando; una bebida cada 20 s (DURA=segundos).
+  static const float dura=getenv("DURA")?atof(getenv("DURA")):60;booze_debug_step(&s,m==1&&!s.level_won&&s.intro_state==INTRO_STATE_FIGHT?s.enemy.max_hp/dura/60:0);}
+ if(s.level_id==LEVEL_DICE_CHIPS){ // Chips Bettigan: cae a los 60 s (DURA=segundos).
+  static const float dura=getenv("DURA")?atof(getenv("DURA")):60;chips_debug_step(&s,m==1&&!s.level_won&&s.intro_state==INTRO_STATE_FIGHT?s.enemy.max_hp/dura/60:0);}
+ if(s.level_id==LEVEL_DICE_CIGAR){ // Mr. Wheezy: cae a los 60 s (DURA=segundos). Va y viene sin caer al foso; cada 15 s salta al otro cenicero.
+  static const float dura=getenv("DURA")?atof(getenv("DURA")):60;const float lado=(f/900)%2?410.f:-430.f;
+  if(fabsf(s.x-lado)>260){s.x=lado;s.y=-60;s.grounded=false;}if(s.x>lado+120)i.move_x=-1;else if(s.x<lado-120)i.move_x=1;
+  cigar_debug_step(&s,m==1&&!s.level_won&&s.intro_state==INTRO_STATE_FIGHT?s.enemy.max_hp/dura/60:0);}
+ if(s.level_id==LEVEL_DICE_DOMINO){ // Pip and Dot: caen a los 60 s (DURA=segundos).
+  static const float dura=getenv("DURA")?atof(getenv("DURA")):60;domino_debug_step(&s,m==1&&!s.level_won&&s.intro_state==INTRO_STATE_FIGHT?s.enemy.max_hp/dura/60:0);}
+ if(s.level_id==LEVEL_DICE_RABBIT){ // Hopus Pocus: cae a los 60 s (DURA=segundos). Cada 10 s sube a la plataforma y se queda 4.
+  static const float dura=getenv("DURA")?atof(getenv("DURA")):60;if(f%600==0){s.x=-200;s.y=60;s.grounded=false;}
+  if(f%600<240){i.move_x=0;i.jump_pressed=f%600==160;}else if(s.x>300)i.move_x=-1;
+  rabbit_debug_step(&s,m==1&&!s.level_won&&s.intro_state==INTRO_STATE_FIGHT?s.enemy.max_hp/dura/60:0);}
+ if(s.level_id==LEVEL_DICE_ROULETTE){ // Pirouletta: cae a los 60 s (DURA=segundos). Cada 9 s parrea la ficha que le toca y se queda encima 2.
+  static const float dura=getenv("DURA")?atof(getenv("DURA")):60,sitio[]={-392,-143,107,384};const int k=f%540,n=f/540%4;
+  if(s.intro_state==INTRO_STATE_FIGHT&&!s.level_won){if(k==60){s.x=sitio[n];s.y=-30;s.grounded=false;s.parry_ready=true;i.jump_pressed=true;}if(k>=60&&k<200){i.move_x=0;if(k>60)i.jump_pressed=false;i.dash_pressed=false;}}
+  roulette_debug_step(&s,m==1&&!s.level_won&&s.intro_state==INTRO_STATE_FIGHT?s.enemy.max_hp/dura/60:0);}
+ if(s.level_id==LEVEL_DICE_EIGHT_BALL){ // Mangosteen: cae a los 60 s (DURA=segundos). GOLPES=0 no lo hace destellar en cada cuadro.
+  static const float dura=getenv("DURA")?atof(getenv("DURA")):60;static const bool sigue=!getenv("GOLPES")||atoi(getenv("GOLPES"));
+  if(sigue||f%60==0)eightball_debug_step(&s,m==1&&!s.level_won&&s.intro_state==INTRO_STATE_FIGHT?s.enemy.max_hp/dura/(sigue?60:1):0);}
+ if(s.level_id==LEVEL_DICE_HORSE){ // Phear Lap: cae a los 60 s (DURA=segundos). Vuela de lado a lado, sin morir. BOMBAS=1 cambia de arma; ENCOGE=1 se encoge a ratos.
+  static const float dura=getenv("DURA")?atof(getenv("DURA")):60;static const bool bombas=getenv("BOMBAS"),encoge=getenv("ENCOGE");
+  if(s.intro_state==INTRO_STATE_FIGHT){i.move_x=(f/110)%2?1:-1;i.move_y=(f/70)%2?1:-1;if(s.x>100)i.move_x=-1;i.jump_pressed=f%50==0;i.dash_held=encoge&&f%600>400;i.dash_pressed=encoge&&f%600==401;i.ex_pressed=f%240==0;
+   static bool cambio=false;if(bombas&&!cambio){game_set_plane_bomb(&s,1);game_switch_weapon(&s);cambio=true;}}
+  horse_debug_step(&s,m==1&&!s.level_won&&s.intro_state==INTRO_STATE_FIGHT?s.enemy.max_hp/dura/60:0);}
+ if(s.level_id==LEVEL_DICE_MEMORY){ // Mr. Chimes: vuela a parrear las cartas, sin morir: dos parejas buenas y un fallo, por turnos (FALLA=1, siempre mal). DURA=segundos con el mono abierto. BOMBAS=1 y ENCOGE=1, como en Phear Lap.
+  static const float dura=getenv("DURA")?atof(getenv("DURA")):60;static const bool bombas=getenv("BOMBAS"),encoge=getenv("ENCOGE"),falla=getenv("FALLA");
+  static MemoryView v;static int carta=-1,turno=0;if(!dice_memory_view(&s,&v))return;
+  if(s.intro_state==INTRO_STATE_FIGHT&&!s.level_won){i.move_x=(f/110)%2?1:-1;i.move_y=(f/70)%2?1:-1;if(s.x>100)i.move_x=-1;i.jump_pressed=false;i.ex_pressed=f%240==0;
+   if(carta>=0&&!v.cards[carta].pink)carta=-1;
+   if(carta<0&&f%60==0){int libres[12],n=0,arriba=-1;for(int k=0;k<12;++k){if(v.cards[k].pink)libres[n++]=k;if(v.cards[k].up&&!v.cards[k].kept)arriba=k;}
+    if(n){const bool mal=falla||turno%3==1;carta=libres[(f/60*7)%n];if(arriba>=0){for(int k=0;k<n;++k)if((v.cards[libres[k]].face==v.cards[arriba].face)!=mal)carta=libres[k];++turno;}}}
+   const float dx=carta>=0?v.cards[carta].x-v.plane.x:0,dy=carta>=0?v.cards[carta].y-v.plane.y:0;
+   if(carta>=0){i.move_x=dx>12?1:dx<-12?-1:0;i.move_y=dy>12?1:dy<-12?-1:0;i.jump_pressed=fabsf(dx)<30&&fabsf(dy)<30&&f%4==0;}
+   else i.dash_held=encoge&&f%600>400,i.dash_pressed=encoge&&f%600==401;
+   static bool cambio=false;if(bombas&&!cambio){game_set_plane_bomb(&s,1);game_switch_weapon(&s);cambio=true;}}
+  memory_debug_step(&s,m==1&&!s.level_won&&s.intro_state==INTRO_STATE_FIGHT?s.enemy.max_hp/dura/60:0);}
  if(m==1&&s.level_id==LEVEL_GRIM){ // Grim: 20 s en cada una de sus tres fases. Se mantiene sobre las nubes.
   static float vivo=0;static int fase=0;static GrimView v;if(grim_view(&s,&v)&&!v.dead){if(v.stage!=fase){fase=v.stage;vivo=0;}if((vivo+=1/60.f)>20&&f%6==0&&v.clip!=GRIM_SIDE_BURN&&v.clip!=GRIM_GROW&&v.dash_t<0)grim_debug_hurt(&s,12);}
   if(s.y<-200||s.x<-560||s.x>200){const GrimPiece*n=nullptr;for(int k=0;k<v.n_pieces;++k){auto&p=v.pieces[k];if(p.kind==GRIM_CLOUD&&p.x>-450&&p.x<100&&p.y<150&&(!n||p.x>n->x))n=&p;}if(n){s.x=n->x;s.y=n->y+90;}}
   i.move_x=0;i.dash_pressed=false;}
 }
+// El palacio, como platforms/psp/palace.h: de un minijefe se vuelve al tablero con esa casilla ganada. CASILLA=n empieza en la n.
+static Hub palacio;
+static void tablero(GameState*s,uint32_t k){dice_hub_reset(&palacio,k);if(getenv("CASILLA")){palacio.moved=atoi(getenv("CASILLA"));palacio.hp=3;palacio.safe=(1<<palacio.moved)-1;palacio.entered=true;}game_init_dice(s,LEVEL_KING_DICE,k);}
+static void bebidas(GameState*s,uint32_t k){dice_hub_reset(&palacio,k);game_init_dice(s,LEVEL_DICE_BOOZE,k);}
+static void fichas(GameState*s,uint32_t k){dice_hub_reset(&palacio,k);game_init_dice(s,LEVEL_DICE_CHIPS,k);}
+static void puro(GameState*s,uint32_t k){dice_hub_reset(&palacio,k);game_init_dice(s,LEVEL_DICE_CIGAR,k);}
+static void parejita(GameState*s,uint32_t k){dice_hub_reset(&palacio,k);game_init_dice(s,LEVEL_DICE_DOMINO,k);}
+static void conejo(GameState*s,uint32_t k){dice_hub_reset(&palacio,k);game_init_dice(s,LEVEL_DICE_RABBIT,k);}
+static void caballo(GameState*s,uint32_t k){dice_hub_reset(&palacio,k);game_init_dice(s,LEVEL_DICE_HORSE,k);}
+static void mono(GameState*s,uint32_t k){dice_hub_reset(&palacio,k);game_init_dice(s,LEVEL_DICE_MEMORY,k);}
+static void ruleta(GameState*s,uint32_t k){dice_hub_reset(&palacio,k);game_init_dice(s,LEVEL_DICE_ROULETTE,k);}
+static void bola8(GameState*s,uint32_t k){dice_hub_reset(&palacio,k);game_init_dice(s,LEVEL_DICE_EIGHT_BALL,k);}
+static void siguiente(GameState&s,int f){const bool mesa=s.level_id==LEVEL_KING_DICE;const int n=mesa?dice_hub_next(&s):0;if(mesa?!n:!s.level_won||s.win_timer<6.425f)return;
+ dice_hub_leave(&s,&palacio);const int va=mesa&&(n==LEVEL_DICE_BOOZE||n==LEVEL_DICE_CHIPS||n==LEVEL_DICE_CIGAR||n==LEVEL_DICE_DOMINO||n==LEVEL_DICE_RABBIT||n==LEVEL_DICE_HORSE||n==LEVEL_DICE_MEMORY||n==LEVEL_DICE_ROULETTE||n==LEVEL_DICE_EIGHT_BALL)?n:LEVEL_KING_DICE;printf("f%d %s: vida %d, casilla %d -> nivel %d\n",f,mesa?"tablero":"minijefe",palacio.hp,palacio.moved,va);
+ const bool otro=va!=s.level_id;const int d=s.difficulty,sup=getenv("SUPER")?atoi(getenv("SUPER")):0;game_init_dice(&s,va,f+77);game_set_difficulty(&s,d);if(!plane_boss(va))game_set_weapon(&s,1,0);if(sup)game_set_super(&s,sup);dice_hub_enter(&s,&palacio);
+ extern void gu_boss_retry(unsigned);extern void gu_level_super(const GameState&);gu_upcoming(&s);if(otro){gu_level(va);gu_level_super(s);live_expand_level(va);}else gu_boss_retry(va);}
 void harbour_fx_reset();void harbour_fx_tick(const GameState&); // shared/harbour_fx.cpp
 extern "C" void blimp_debug_set_hp(GameState*,float);
 static void bajar(GameState&s,int f){static float hp=-1;if(hp<0)hp=s.enemy.hp;if(f%30==0&&hp>5){hp=min(hp,s.enemy.hp)-8;blimp_debug_set_hp(&s,hp);}}
@@ -131,12 +189,12 @@ static void shot(const char*n){FILE*f=fopen(n,"wb");fprintf(f,"P6 480 272 255\n"
 int main(int c,char**a){
  if(c<5){puts("sim nivel cuadros cada salida [modo] [fotos]   (ver run.sh)");return 1;}if(chdir(getenv("CARPETA")?getenv("CARPETA"):"/home/claude/gsim/run"))return 1;
  int level=atoi(a[1]),frames=atoi(a[2]),every=atoi(a[3]);const char*out=a[4];nivelg=level;unsigned mode=c>5?atoi(a[5]):0;
- void(*init[])(GameState*,uint32_t)={psp_core_init,game_init_devil,game_init_slime,game_init_frogs,game_init_flower,game_init_blimp,game_init_forest,game_init_tree,0,game_init_shmup_tutorial,0,0,game_init_clown,game_init_baroness,game_init_djimmi,game_init_wally,game_init_grim,game_init_bee,game_init_pirate,game_init_mouse,game_init_robot,game_init_sally,game_init_mermaid,game_init_train,game_init_circus,game_init_funhouse,game_init_mountain,game_init_harbour};
+ void(*init[])(GameState*,uint32_t)={psp_core_init,game_init_devil,game_init_slime,game_init_frogs,game_init_flower,game_init_blimp,game_init_forest,game_init_tree,0,game_init_shmup_tutorial,0,0,game_init_clown,game_init_baroness,game_init_djimmi,game_init_wally,game_init_grim,game_init_bee,game_init_pirate,game_init_mouse,game_init_robot,game_init_sally,game_init_mermaid,game_init_train,game_init_circus,game_init_funhouse,game_init_mountain,game_init_harbour,tablero,bebidas,fichas,puro,parejita,bola8,caballo,mono,conejo,ruleta};
  if(getenv("LIBRE"))libre=atoi(getenv("LIBRE"));
  const auto inicia=level==LEVEL_MAUSOLEUM?game_init_mausoleum:level==LEVEL_MAUSOLEUM_2?game_init_mausoleum_2:level==LEVEL_MAUSOLEUM_3?game_init_mausoleum_3:init[level];
  static GameState s;inicia(&s,getenv("SEMILLA")?atoi(getenv("SEMILLA")):12345);if(s.level_id!=level){printf("nivel %d\n",s.level_id);return 1;}
  if(getenv("DIFICULTAD"))game_set_difficulty(&s,atoi(getenv("DIFICULTAD")));
- if(level!=5&&level!=9&&!plane_boss(level))game_set_weapon(&s,1,0);static const int super=getenv("SUPER")?atoi(getenv("SUPER")):0;if(super)game_set_super(&s,super);gu_upcoming(&s);
+ if(level!=5&&level!=9&&!plane_boss(level))game_set_weapon(&s,1,0);static const int super=getenv("SUPER")?atoi(getenv("SUPER")):0;if(super)game_set_super(&s,super);if(level_is_palace(level))dice_hub_enter(&s,&palacio);gu_upcoming(&s);
  extern void gu_toggle_far();if(getenv("COMPLETOS"))gu_toggle_far();
  extern void gu_toggle_culling();if(getenv("SINRECORTE")&&atoi(getenv("SINRECORTE")))gu_toggle_culling();if(getenv("SINGRANO")||getenv("COMPARA")){extern void gu_toggle_film_grain();gu_toggle_film_grain();}{extern void register_cache_power_callback();register_cache_power_callback();}gu_init();cache_expand();gu_character(getenv("MUGMAN")!=nullptr);if(level==24){extern void circus_fx_reset();circus_fx_reset();}if(level==26){extern void mountain_fx_reset();mountain_fx_reset();}if(level==27)harbour_fx_reset();gu_level(level);{extern void gu_level_super(const GameState&);gu_level_super(s);}live_expand_level(level);if(level==6||level==7)warm_tree_weapons();
  char p[200];snprintf(p,200,"%s.csv",out);FILE*csv=fopen(p,"w");fprintf(csv,"f,x,phase,sub,px,empty,opaque,noblend,texblocks,sprites,calls,hojas\n");
@@ -166,6 +224,7 @@ int main(int c,char**a){
    fila[0]=0;}
   if(getenv("ALTERNA")&&f%atoi(getenv("ALTERNA"))==0)gu_toggle_far();
   if(super&&fight){s.super_meter=50;i.ex_pressed=f%(super==1?200:600)==(super==1?0:super==2?120:60);if(super==3&&f%600>220)i.move_x=(f/40)%2?1:-1;}
+  if(level==LEVEL_KING_DICE)siguiente(s,f); // con el 29, la pelea suelta
   s.hp=3;game_update(&s,&i,1.f/60);if(conTraza){s.x=tx;s.y=ty;}if(level==24){extern uint32_t circus_fx_tick(const GameState&,uint32_t&);uint32_t l;circus_fx_tick(s,l);}if(level==26){extern uint32_t mountain_fx_tick(const GameState&,uint32_t&);uint32_t l;mountain_fx_tick(s,l);}if(level==27)harbour_fx_tick(s);if(getenv("CARGA"))clk+=rand()%atoi(getenv("CARGA"));gu_count_tick(level);
   if(level<6||true){cost={};keep=(f%every==0);recs.clear();maps.clear();wantMaps=keep&&getenv("MAPAS");perf::frame={};cuadro_=f;fstart_=clk;clk+=(level>=6?3000:900)+2500;gu_begin();gu_draw(s,true);wantMaps=false;if(!maps.empty()){static FILE*mf=fopen((string(out)+".maps").c_str(),"wb");int nn[2]={(int)maps.size(),(int)s.x};fwrite(nn,4,2,mf);for(auto&m:maps)fwrite(m.data(),1,m.size(),mf);fflush(mf);}gu_present(nullptr,nullptr,true);Cost k=cost;
    if(keep&&getenv("COMPARA")){for(int z=0;z<3;z++){cost={};recs.clear();gu_begin();gu_draw(s);gu_present(nullptr,nullptr,true);}static uint32_t A[272][512];memcpy(A,fb,sizeof fb);Cost c1=cost;extern bool gu_culling();extern void gu_toggle_culling();cost={};recs.clear();gu_toggle_culling();gu_begin();gu_draw(s);gu_present(nullptr,nullptr,true);gu_toggle_culling();
@@ -175,13 +234,13 @@ int main(int c,char**a){
      if(f+every>=frames||s.x>24500)printf("RESUMEN n%d cuadros %d: pantallas %.2f -> %.2f  quads %.0f -> %.0f  peor dif %d, px>3: %d\n",level,N,SB/N/130560,SA/N/130560,SR/N,SQ/N,MX,BG);k=c1;}
    if(getenv("HILDA")&&level==5){BlimpView v;blimp_view(&s,&v);static int la=-1,ma=-1,l1=-1;int m=v.moon_started?v.moon_anim:-1;if(v.lady_anim!=la||m!=ma||v.l1!=l1){printf("%d jefa %d luna %d nube %d hp %.0f miss %u copia\n",f,v.lady_anim,m,v.l1,v.hp,perf::frame.misses);la=v.lady_anim;ma=m;l1=v.l1;}}
    {extern unsigned hud_fallos();static FILE*mf=getenv("FALLOS")?fopen(getenv("FALLOS"),"w"):nullptr;if(mf){BlimpView v;blimp_view(&s,&v);fprintf(mf,"%d,%u,%u,%d,%d,%d\n",f,perf::frame.misses,hud_fallos(),v.lady_anim,v.moon_started?v.moon_anim:-1,v.l1);}}
-   ClownView cv={};if(level==12)clown_view(&s,&cv);static BaronessView bv;if(level==13)baroness_view(&s,&bv);static GrimView gv;if(level==16)grim_view(&s,&gv);DjimmiView dv={};if(level==14)djimmi_view(&s,&dv);static WallyView wv;if(level==15)wally_view(&s,&wv);static BeeView ev;if(level==17)bee_view(&s,&ev);static PirateView iv;if(level==18)pirate_view(&s,&iv);static MouseView mv;if(level==19)mouse_view(&s,&mv);static RobotView kv;if(level==20)robot_view(&s,&kv);static MermaidView mmv;if(level==22)mermaid_view(&s,&mmv);static SallyView sv;if(level==21)sally_view(&s,&sv);static TrainView tv;if(level==23)train_view(&s,&tv);MausoleumView um={};if(level_is_mausoleum(level))mausoleum_view(&s,&um);int ph=level_is_mausoleum(level)?um.won*100+um.chalice_state*10+(um.power_t>=0):level==23?tv.stage*100+tv.between*10+(tv.dead?1000:0)+(tv.n_pieces?tv.pieces[0].state:0):level==21?sv.stage*1000+sv.secret*100+(sv.stage>1?(sv.angel_attack?10:0)+sv.sign%8:sv.clip)+(sv.dead?10000:0):level==22?mmv.head_act*10000+mmv.merdusa_act*1000+mmv.queen_act*100+mmv.queen_phase:level==20?kv.stage*1000+kv.arms*100+(kv.chest_alive?0:1)+(kv.hatch_alive?0:2)+(kv.head_alive?0:4)+(kv.stage==ROBOT_INVENTOR?kv.inventor_step*10:0)+(kv.dead_t?10000:0):level==19?mv.stage*100+(mv.stage<2?mv.can_clip*10+(mv.top_clip>2)+(mv.top_clip>6):mv.stage<4?mv.rat_clip:mv.cat_t<300?90:mv.head_clip)+(mv.dead?1000:0):level==18?iv.boat_stage*1000+(iv.squid_stage?100:iv.shark_stage?200:iv.dogs[0].stage?300:0)+iv.pirate_clip+(iv.ko?10000:0):level==17?ev.phase*100+ev.queen_act+ev.plane_flight*1000:level==1?s.devil.boss_state:level==12?cv.stage:level==13?bv.stage*10+bv.boss_id+(bv.dead?100:0):level==14?dv.stage:level==15?wv.form*100+wv.clip+(wv.dead?1000:0):level==16?gv.stage*100+gv.clip+(gv.dead?1000:0):s.enemy.phase,sb=level==1?s.devil.sub_phase:0;
+   ClownView cv={};if(level==12)clown_view(&s,&cv);static BaronessView bv;if(level==13)baroness_view(&s,&bv);static GrimView gv;if(level==16)grim_view(&s,&gv);DjimmiView dv={};if(level==14)djimmi_view(&s,&dv);static WallyView wv;if(level==15)wally_view(&s,&wv);static BeeView ev;if(level==17)bee_view(&s,&ev);static PirateView iv;if(level==18)pirate_view(&s,&iv);static MouseView mv;if(level==19)mouse_view(&s,&mv);static RobotView kv;if(level==20)robot_view(&s,&kv);static MermaidView mmv;if(level==22)mermaid_view(&s,&mmv);static SallyView sv;if(level==21)sally_view(&s,&sv);static TrainView tv;if(level==23)train_view(&s,&tv);static CourtView qv={};if(level==LEVEL_KING_DICE)king_dice_view(&s,&qv);static BoozeView zv;const bool copas=dice_booze_view(&s,&zv);MausoleumView um={};if(level_is_mausoleum(level))mausoleum_view(&s,&um);int ph=copas?2000+zv.pieces[0].state*100+zv.pieces[1].state*10+zv.pieces[2].state+(zv.dead?1000:0):level==LEVEL_KING_DICE?qv.battle*100+qv.king+(qv.dead?1000:0):level_is_mausoleum(level)?um.won*100+um.chalice_state*10+(um.power_t>=0):level==23?tv.stage*100+tv.between*10+(tv.dead?1000:0)+(tv.n_pieces?tv.pieces[0].state:0):level==21?sv.stage*1000+sv.secret*100+(sv.stage>1?(sv.angel_attack?10:0)+sv.sign%8:sv.clip)+(sv.dead?10000:0):level==22?mmv.head_act*10000+mmv.merdusa_act*1000+mmv.queen_act*100+mmv.queen_phase:level==20?kv.stage*1000+kv.arms*100+(kv.chest_alive?0:1)+(kv.hatch_alive?0:2)+(kv.head_alive?0:4)+(kv.stage==ROBOT_INVENTOR?kv.inventor_step*10:0)+(kv.dead_t?10000:0):level==19?mv.stage*100+(mv.stage<2?mv.can_clip*10+(mv.top_clip>2)+(mv.top_clip>6):mv.stage<4?mv.rat_clip:mv.cat_t<300?90:mv.head_clip)+(mv.dead?1000:0):level==18?iv.boat_stage*1000+(iv.squid_stage?100:iv.shark_stage?200:iv.dogs[0].stage?300:0)+iv.pirate_clip+(iv.ko?10000:0):level==17?ev.phase*100+ev.queen_act+ev.plane_flight*1000:level==1?s.devil.boss_state:level==12?cv.stage:level==13?bv.stage*10+bv.boss_id+(bv.dead?100:0):level==14?dv.stage:level==15?wv.form*100+wv.clip+(wv.dead?1000:0):level==16?gv.stage*100+gv.clip+(gv.dead?1000:0):s.enemy.phase,sb=level==1?s.devil.sub_phase:0;
    if(keep){std::set<std::string> hojas;for(auto&q:recs)if(q.tex)hojas.insert(q.tex);fprintf(csv,"%d,%.0f,%d,%d,%u,%u,%u,%u,%u,%u,%u,%u\n",f,s.x,ph,sb,k.px,k.empty,k.opaque,k.noblend,k.texblocks,k.sprites,k.calls,unsigned(hojas.size()));}
    if(f%every==0){for(int y=0;y<272;y++)fwrite(fb[y],4,480,raw);}
    if(getenv("ESTADOS")&&keep){snprintf(p,200,"%s_%05d.bin",out,f);FILE*t=fopen(p,"wb");fwrite(&s,1,sizeof s,t);fclose(t);}
    if(c>6&&f%every==0){snprintf(p,200,"%s_%05d.ppm",out,f);shot(p);snprintf(p,200,"%s_%05d.txt",out,f);FILE*t=fopen(p,"w");for(auto&r:recs)fprintf(t,"%7u vac%3u%% op%3u%% tb%5u spr%3u prim%d  %5.0f,%5.0f %5.0f,%5.0f %s\n",r.c.px,r.c.px?r.c.empty*100/r.c.px:0,r.c.px?r.c.opaque*100/r.c.px:0,r.c.texblocks,r.c.sprites,r.prim,r.x0,r.y0,r.x1,r.y1,r.tex);fclose(t);}
   }
-  if(s.level_won&&s.win_timer>6)break;
+  if(s.level_won&&s.win_timer>6&&!(level==LEVEL_KING_DICE&&s.level_id!=level))break;
   if(level_is_mausoleum(level)&&s.level_won){MausoleumView v;if(mausoleum_view(&s,&v)&&(v.chalice_state==CHALICE_STATE_DONE||v.chalice_state==CHALICE_STATE_NO_CHALICE)&&v.chalice_t>.5f){printf("gana f%d\n",f);break;}}
  }
  if(getenv("DETALLE")){extern void save_devil_detail();save_devil_detail();}

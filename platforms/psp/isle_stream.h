@@ -26,6 +26,8 @@ inline Sprite title_font(SDL_Renderer& r,Sprite base,const char* name){
 }
 inline void warm_title_font(SDL_Renderer& r,Sprite base,const char* name){warm_page(title_font(r,base,name));}
 
+// Titulo con el que empiezan los de cada isla en WorldMapAssets::card_title: van todos en su hoja.
+inline int first_card_title(uint8_t world){return world==4?17:world==3?10:world==2?5:0;}
 inline void warm_world(SDL_Renderer& r,const WorldMapAssets& a){
     // Base, personaje, edificios, agua y el atlas comun de tarjetas/monedas/globos (1 sola hoja 3/8)
     // mas la hoja de titulos de la isla actual y las fuentes full_ reales (sin cargar bitmap_ sin uso).
@@ -35,7 +37,7 @@ inline void warm_world(SDL_Renderer& r,const WorldMapAssets& a){
     preload(a.top_tiles);preload(a.ent_pages);preload(a.obs_pages);
     preload(a.wat_pages);preload(a.isle_pages);
     warm_page(a.card_bg); // calienta map_ui_common_nat.gu (monedas, tarjetas, globos, iconos y dialogos)
-    const int first=a.world==3?10:a.world==2?5:0;
+    const int first=first_card_title(a.world);
     if(!a.card_title_language) warm_page(a.card_title[first]); // calienta map_titles_w<N>_nat.gu
     warm_title_font(r,a.fonts.tex[BMF_VOGUE_EXTRABOLD],"vogue_extrabold");
     warm_title_font(r,a.fonts.tex[BMF_MEMPHIS_MEDIUM],"memphis_medium");

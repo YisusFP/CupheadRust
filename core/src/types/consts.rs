@@ -77,7 +77,11 @@ pub const fn is_mausoleum(level_id: u8) -> bool {
 /// Baronesa (`LEVEL_BARONESS`), Djimmi (`LEVEL_DJIMMI`), Wally (`LEVEL_WALLY`), Grim (`LEVEL_GRIM`), la abeja (`LEVEL_BEE`),
 /// Brineybeard (`LEVEL_PIRATE`), Werner (`LEVEL_MOUSE`), el Dr. Kahl (`LEVEL_ROBOT`), Sally Stageplay (`LEVEL_SALLY`),
 /// Cala Maria (`LEVEL_MERMAID`), Phantom Express (`LEVEL_TRAIN`), Funfair Fever (`LEVEL_CIRCUS`), Funhouse Frazzle
-/// (`LEVEL_FUNHOUSE`), Rugged Ridge (`LEVEL_MOUNTAIN`) y Perilous Piers (`LEVEL_HARBOUR`).
+/// (`LEVEL_FUNHOUSE`), Rugged Ridge (`LEVEL_MOUNTAIN`), Perilous Piers (`LEVEL_HARBOUR`) y el tablero y la pelea final del
+/// Rey Dado (`LEVEL_KING_DICE`), con Tipsy Troop (`LEVEL_DICE_BOOZE`), Chips Bettigan (`LEVEL_DICE_CHIPS`),
+/// Mr. Wheezy (`LEVEL_DICE_CIGAR`), Pip and Dot (`LEVEL_DICE_DOMINO`), Hopus Pocus (`LEVEL_DICE_RABBIT`),
+/// Phear Lap (`LEVEL_DICE_HORSE`), Pirouletta (`LEVEL_DICE_ROULETTE`), Mangosteen (`LEVEL_DICE_EIGHT_BALL`) y
+/// Mr. Chimes (`LEVEL_DICE_MEMORY`): los nueve minijefes.
 /// No cambia PC ni Android.
 pub const ISLAS_2_3: bool = cfg!(any(not(target_os = "psp"), feature = "psp_islas_2_3"));
 

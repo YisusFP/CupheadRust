@@ -2,7 +2,7 @@
 # Uso (Linux o WSL, con g++, cargo y liblz4):
 #   bash tools/psp_ge_sim/run.sh carpeta_psp nivel cuadros cada salida [modo] [fotos]
 # carpeta_psp contiene assets/ como en la Memory Stick. nivel: 0 verduras, 1 Diablo, 2 Goopy, 3 ranas,
-# 4 Cagney, 5 Hilda, 6 bosque, 7 arbol, 9 tutorial de avion, 12 Beppi, 13 la Baronesa, 14 Djimmi, 15 Wally, 16 Grim, 17 la abeja, 18 Brineybeard, 19 Werner, 20 el Dr. Kahl, 21 Sally (CANDELABRO=1 va por el convento), 22 Cala Maria, 23 el Phantom Express, 24 Funfair Fever, 25 Funhouse Frazzle, 26 Rugged Ridge, 27 Perilous Piers. modo 1 baja la vida del jefe para pasar por todas sus fases.
+# 4 Cagney, 5 Hilda, 6 bosque, 7 arbol, 9 tutorial de avion, 12 Beppi, 13 la Baronesa, 14 Djimmi, 15 Wally, 16 Grim, 17 la abeja, 18 Brineybeard, 19 Werner, 20 el Dr. Kahl, 21 Sally (CANDELABRO=1 va por el convento), 22 Cala Maria, 23 el Phantom Express, 24 Funfair Fever, 25 Funhouse Frazzle, 26 Rugged Ridge, 27 Perilous Piers, 28 el tablero del Rey Dado y su pelea (CASILLA=n empieza en la n, TIRO=1 a 3 fija el dado; si cae en Tipsy Troop, Chips Bettigan, Mr. Wheezy, Pip and Dot, Hopus Pocus, Phear Lap, Pirouletta, Mangosteen o Mr. Chimes, lo juega y vuelve), 29 Tipsy Troop, 30 Chips Bettigan, 31 Mr. Wheezy, 32 Pip and Dot, 33 Mangosteen, 34 Phear Lap (BOMBAS=1 y ENCOGE=1, como en Wally), 35 Mr. Chimes (parrea parejas; FALLA=1 las falla todas), 36 Hopus Pocus, 37 Pirouletta (cada 9 s parrea una ficha y se sube). modo 1 baja la vida del jefe para pasar por todas sus fases.
 # 8, 38 y 39 son los mausoleos I, II y III (PIERDE=1 deja pasar a los fantasmas).
 # salida.csv trae pixeles, bloques de textura y rectangulos de un cuadro de cada `cada`.
 # Variables: COMPARA=1 dibuja cada muestra con y sin recorte y cuenta diferencias; EXACTO=1 quita el
@@ -13,7 +13,7 @@
 # TARDE=1 lista cada hoja que se descomprime en vivo, con su cuadro.
 # MONTON=bytes: monton usado por el sonido. LIBRE=bytes: memoria libre al cargar (libre estimado de release_check - 528 KB). LENTA=2: tarjeta al doble de lenta, como a 99 MHz. ESTADOS=1 guarda el GameState de cada muestra. SEMILLA, DIFICULTAD (0 a 2).
 # FRENTE=1 compila la campana (titulo, libro, casa...) en vez de una pelea. Argumentos: carpeta_psp cuadros cada
-# salida [cuadros en los que se pulsa X...]. INICIO=titulo, casa, casa1..casa4, tutorial, viaje2 y viaje3 (la escena de la primera llegada a esas islas), mapa, mapa2 y mapa3 (islas 1 a 3; SITIO="x y", y en la 2 y la 3 PASO=mascara de niveles superados) entra directo; mausoleo, mausoleo2 y mausoleo3 juegan ese mausoleo y vuelven al mapa (PIERDE=1, HECHOS=mascara de Super Arts); CAMINA=1 mueve al jugador. MUGMAN=1. Lista
+# salida [cuadros en los que se pulsa X...]. INICIO=titulo, casa, casa1..casa4, tutorial, viaje2 y viaje3 (la escena de la primera llegada a esas islas), mapa, mapa2, mapa3 y mapa4 (islas 1 a 3 y el infierno; SITIO="x y", y desde la 2 PASO=mascara de niveles superados; RUMBO="cuadro:x,y ..." camina hacia ahi desde ese cuadro; PORTON=1 abre la torre del Diablo al llegar) entra directo; mausoleo, mausoleo2 y mausoleo3 juegan ese mausoleo y vuelven al mapa (PIERDE=1, HECHOS=mascara de Super Arts); CAMINA=1 mueve al jugador. MUGMAN=1. Lista
 # los cuadros de mas de 18 ms y la hoja que faltaba. LECTURAS=1 lista cada archivo que se lee de golpe. En el mapa: ENTRADA=n
 # (MAP_ENTRY_*) o NPC=n colocan al jugador ahi, TRI=f y CIR=f pulsan triangulo y circulo, CONTRATO=n muestra el del jefe n. BANDERAS=n y MUERTES=n ponen npc_flags y death_count. ABAJO=f y ABAJO2=f bajan en un menu.
 # INICIO=tienda abre la de Porkrind: MONEDAS=n, ARMAS y AMULETOS=mascaras ya compradas, PULSA="200:D 330:X 600:O" (cuadro y boton: D, I, X, O).
@@ -79,6 +79,46 @@ pub extern "C" fn train_debug_step(state: *mut GameState, hurt: f32, tail: i32) 
     levels::train::debug_step(unsafe { &mut *state }, hurt, tail != 0)
 }
 #[unsafe(no_mangle)]
+pub extern "C" fn court_debug_step(state: *mut GameState, hurt: f32, _spare: i32) {
+    levels::dice_palace::court::debug_step(unsafe { &mut *state }, hurt)
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn booze_debug_step(state: *mut GameState, hurt: f32) {
+    levels::dice_palace::booze::debug_step(unsafe { &mut *state }, hurt)
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn chips_debug_step(state: *mut GameState, hurt: f32) {
+    levels::dice_palace::chips::debug_step(unsafe { &mut *state }, hurt)
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn cigar_debug_step(state: *mut GameState, hurt: f32) {
+    levels::dice_palace::cigar::debug_step(unsafe { &mut *state }, hurt)
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn domino_debug_step(state: *mut GameState, hurt: f32) {
+    levels::dice_palace::domino::debug_step(unsafe { &mut *state }, hurt)
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn rabbit_debug_step(state: *mut GameState, hurt: f32) {
+    levels::dice_palace::rabbit::debug_step(unsafe { &mut *state }, hurt)
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn roulette_debug_step(state: *mut GameState, hurt: f32) {
+    levels::dice_palace::roulette::debug_step(unsafe { &mut *state }, hurt)
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn eightball_debug_step(state: *mut GameState, hurt: f32) {
+    levels::dice_palace::eightball::debug_step(unsafe { &mut *state }, hurt)
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn horse_debug_step(state: *mut GameState, hurt: f32) {
+    levels::dice_palace::horse::debug_step(unsafe { &mut *state }, hurt)
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn memory_debug_step(state: *mut GameState, hurt: f32) {
+    levels::dice_palace::memory::debug_step(unsafe { &mut *state }, hurt)
+}
+#[unsafe(no_mangle)]
 pub extern "C" fn djimmi_debug_step(state: *mut GameState, hurt: f32) {
     levels::djimmi::debug_step(unsafe { &mut *state }, hurt)
 }
@@ -121,6 +161,86 @@ pub fn debug_step(state: &mut GameState, hurt: f32, tail: bool) {
         let p = g.props();
         g.engine.parry_tail(&p.engine);
         *game(state) = g;
+    }
+}
+X
+cat >> "$work/core/src/levels/dice_palace/court/mod.rs" <<'X'
+pub fn debug_step(state: &mut GameState, hurt: f32) {
+    if hurt > 0.0 {
+        game(state).target = hits::Target::Boss;
+        apply_damage(state, hurt);
+    }
+}
+X
+cat >> "$work/core/src/levels/dice_palace/booze/mod.rs" <<'X'
+pub fn debug_step(state: &mut GameState, hurt: f32) {
+    if hurt > 0.0 {
+        let who = game_ref(state).main_target() as u8;
+        game(state).target = hits::Target::Drink(who);
+        apply_damage(state, hurt);
+    }
+}
+X
+cat >> "$work/core/src/levels/dice_palace/chips/mod.rs" <<'X'
+pub fn debug_step(state: &mut GameState, hurt: f32) {
+    if hurt > 0.0 {
+        game(state).target = hits::Target::Head;
+        apply_damage(state, hurt);
+    }
+}
+X
+cat >> "$work/core/src/levels/dice_palace/cigar/mod.rs" <<'X'
+pub fn debug_step(state: &mut GameState, hurt: f32) {
+    if hurt > 0.0 {
+        game(state).target = hits::Target::Boss;
+        apply_damage(state, hurt);
+    }
+}
+X
+cat >> "$work/core/src/levels/dice_palace/eightball/mod.rs" <<'X'
+pub fn debug_step(state: &mut GameState, hurt: f32) {
+    if hurt > 0.0 {
+        apply_damage(state, hurt);
+    }
+}
+X
+cat >> "$work/core/src/levels/dice_palace/roulette/mod.rs" <<'X'
+pub fn debug_step(state: &mut GameState, hurt: f32) {
+    if hurt > 0.0 {
+        apply_damage(state, hurt);
+    }
+}
+X
+cat >> "$work/core/src/levels/dice_palace/rabbit/mod.rs" <<'X'
+pub fn debug_step(state: &mut GameState, hurt: f32) {
+    if hurt > 0.0 {
+        game(state).blocked = false;
+        apply_damage(state, hurt);
+    }
+}
+X
+cat >> "$work/core/src/levels/dice_palace/domino/mod.rs" <<'X'
+pub fn debug_step(state: &mut GameState, hurt: f32) {
+    if hurt > 0.0 {
+        game(state).target = hits::Target::Pair;
+        apply_damage(state, hurt);
+    }
+}
+X
+cat >> "$work/core/src/levels/dice_palace/horse/mod.rs" <<'X'
+pub fn debug_step(state: &mut GameState, hurt: f32) {
+    game(state).rig.plane.status.health = 3;
+    if hurt > 0.0 {
+        game(state).target = hits::ID_BOSS;
+        apply_damage(state, hurt);
+    }
+}
+X
+cat >> "$work/core/src/levels/dice_palace/memory/mod.rs" <<'X'
+pub fn debug_step(state: &mut GameState, hurt: f32) {
+    game(state).rig.plane.status.health = 3;
+    if hurt > 0.0 {
+        apply_damage(state, hurt); // solo con el mono abierto
     }
 }
 X
@@ -173,7 +293,7 @@ else
 for f in host snd ge gu_backend; do echo "$f.cpp"; done > lista
 fi
 for f in gu_assets gu_world tree_windows; do echo "$f.cpp $PC"; done >> lista
-for f in forest forest_enemies tree_enemies player player_body supers ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg clown baroness djimmi grim bee wally pirate mouse mermaid robot sally train circus circus_actors funhouse funhouse_draw funhouse_pieces mountain mountain_actors harbour harbour_actors; do echo "../../shared/render_$f.cpp $PC"; done >> lista
+for f in forest forest_enemies tree_enemies player player_body supers ui weapons veggies slime frogs flower blimp blimp_bg blimp_objects devil devil_bg clown baroness djimmi grim bee wally pirate mouse mermaid robot sally train circus circus_actors funhouse funhouse_draw funhouse_pieces mountain mountain_actors harbour harbour_actors dice_rey dice_booze dice_chips dice_cigar dice_domino dice_rabbit dice_horse dice_memory dice_roulette dice_eightball; do echo "../../shared/render_$f.cpp $PC"; done >> lista
 for f in circus_fx mountain_fx mountain_fx_actors harbour_fx; do echo "../../shared/$f.cpp $PC"; done >> lista
 for f in $MODULOS; do echo ".isle/$f.cpp $ISLE"; done >> lista
 xargs -P"$(nproc)" -I{} sh -c "set -- {}; g++ $FLAGS -c \$* -o \$(echo \$1 | tr '/.' '__').o" < lista

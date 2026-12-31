@@ -44,6 +44,13 @@ int main(int c,char**a){if(chdir(getenv("CARPETA")))return 1;int n=atoi(a[1]),ca
   island.travel(3);
   if(getenv("SITIO")){float x,y;sscanf(getenv("SITIO"),"%f %f",&x,&y);isle_place(&island.map,x,y);}
   island.enter(World,0);}
+ // INICIO=mapa4: Inkwell Hell con todo lo anterior ganado. PASO=1 con el Rey Dado vencido, 3 tambien el Diablo. PORTON=1: acaba de vencerlo.
+ if(ini&&!strcmp(ini,"mapa4")){
+  auto& p=island.slot();island.save().used=true;p.root_pack_cleared=p.slime_cleared=p.frogs_cleared=p.blimp_cleared=p.flower_cleared=true;p.contracts_mask=31;p.isle2.cleared=p.isle2.contracts=31;p.isle3.cleared=p.isle3.contracts=127;
+  if(getenv("PASO")){p.isle4.cleared=p.isle4.contracts=atoi(getenv("PASO"));p.isle4.grade[0]=p.isle4.grade[1]=getenv("NOTA")?atoi(getenv("NOTA")):8;}
+  island.travel(3);island.travel(4);if(getenv("PORTON"))island.obs.seen_gates=0;
+  if(getenv("SITIO")){float x,y;sscanf(getenv("SITIO"),"%f %f",&x,&y);isle_place(&island.map,x,y);}
+  island.enter(World,0);}
  // INICIO=tienda: la de Porkrind, con MONEDAS y con ARMAS y AMULETOS (mascaras) ya comprados. PULSA="cuadro:boton ..." con D, I, X y O.
  if(ini&&!strcmp(ini,"tienda")){
   auto& p=island.slot();island.save().used=true;p.map_flags=MAP_FLAG_KETTLE_INTRO|MAP_FLAG_TUT_DONE;p.coins=getenv("MONEDAS")?atoi(getenv("MONEDAS")):40;
@@ -117,12 +124,14 @@ int main(int c,char**a){if(chdir(getenv("CARPETA")))return 1;int n=atoi(a[1]),ca
   if(getenv("TRI")&&f==atoi(getenv("TRI")))edge=PSP_CTRL_TRIANGLE;
   if(getenv("CIR")&&f==atoi(getenv("CIR")))edge=PSP_CTRL_CIRCLE;
   if(getenv("ABAJO")&&f==atoi(getenv("ABAJO")))abajo=true;if(getenv("ABAJO2")&&f==atoi(getenv("ABAJO2")))abajo=true;
+  int rumbo_x=0,rumbo_y=0; // RUMBO="cuadro:x,y ...": desde ese cuadro camina hacia ahi
+  if(const char*q=getenv("RUMBO"))for(;q&&*q;q=strchr(q,' ')){while(*q==' ')++q;int g,x,y;if(sscanf(q,"%d:%d,%d",&g,&x,&y)==3&&g<=f){rumbo_x=x;rumbo_y=y;}}
   bool lado=false; // DER="f f f": cuadros en los que se pulsa a la derecha.
   if(const char* q=getenv("DER"))for(char* e;*q;q=e){if(strtol(q,&e,10)==f&&e!=q)lado=true;if(e==q)break;}
   int mueve=lado;if(const char*q=getenv("PULSA"))for(;q&&*q;q=strchr(q,' ')){while(*q==' ')++q;int g=-1;char b=0;if(sscanf(q,"%d:%c",&g,&b)==2&&g==f){
    if(b=='X')edge=PSP_CTRL_CROSS;if(b=='O')edge=PSP_CTRL_CIRCLE;if(b=='D')mueve=1;if(b=='I')mueve=-1;}}
   if(edge)printf("== f%d boton %x\n",f,edge);
-  InputState in{};in.jump_pressed=edge;if(abajo)in.move_y=-1;if(mueve)in.move_x=mueve;if(getenv("CAMINA")){in.move_x=(f/200)%2?-1:1;in.jump_held=f%60<20;in.jump_pressed|=f%60==0;in.shoot_held=f%120>60;if(f%90==45)in.dash_pressed=true;}keep=f%cada==0;cost={};recs.clear();perf::frame={};unsigned t=clk;clk+=3000;unsigned er=perf::frame.misses;
+  InputState in{};in.jump_pressed=edge;if(abajo)in.move_y=-1;if(mueve)in.move_x=mueve;if(rumbo_x||rumbo_y){in.move_x=rumbo_x;in.move_y=rumbo_y;}if(getenv("CAMINA")){in.move_x=(f/200)%2?-1:1;in.jump_held=f%60<20;in.jump_pressed|=f%60==0;in.shoot_held=f%120>60;if(f%90==45)in.dash_pressed=true;}keep=f%cada==0;cost={};recs.clear();perf::frame={};unsigned t=clk;clk+=3000;unsigned er=perf::frame.misses;
   campaign_step(in,edge);unsigned d=clk-t;
   if(getenv("MIDE")&&f>2&&keep){const double p=cost.px/130560.;suma+=p;++medidos;if(p>maximo)maximo=p;}
   if(d>18000){++largo;printf("f%d escena %d pantalla %d t%.2f: %u us fallos %u %s\n",f,int(island.scene),island.menu.screen,island.menu.timer,d,perf::frame.misses,perf::frame.texture?perf::frame.texture:"");}

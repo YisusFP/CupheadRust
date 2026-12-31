@@ -3,7 +3,8 @@
 // DicePalaceFlyingMemoryLevelCard.cs.
 #include "render_palace.h"
 #include "render_plane.h"
-#include "dice_memory_atlas.h"
+#include "dice_memory_art.h"
+#include "still_grid.h"
 
 namespace
 {
@@ -28,6 +29,10 @@ constexpr float CLAW_FRONT = 28.f / 24.f;         // `ChangeLayer(1)`, en el cli
 float smooth(MemoryView &v, const GameState &s)
 {
     const float now = s.world_time;
+#ifdef __PSP__ // alli se dibuja siempre el ultimo cuadro
+    (void)v;
+    return now;
+#else
     MemoryView was;
     if (!g_prev_game_state || g_render_alpha >= .999f || g_prev_game_state->level_id != s.level_id ||
         !dice_memory_view(g_prev_game_state, &was))
@@ -58,6 +63,7 @@ float smooth(MemoryView &v, const GameState &s)
         if (p.kind == q.kind && p.t >= q.t) mix(p.x, q.x), mix(p.y, q.y);
     }
     return before + (now - before) * k;
+#endif
 }
 
 // `ParallaxLayer` comparativo: la capa se mueve `follow` veces lo que la camara, sacudidas incluidas.
@@ -74,7 +80,18 @@ constexpr Layer BACK_PLUSH = {bg::BackPlush, -5, -253, -.4f};
 constexpr Layer MID_PLUSH = {bg::MidPlush, -5, -222.82f, -.5f};
 constexpr Layer FRONT_PLUSH = {bg::FrontPlush, -5, -259.39f, -.6f};
 
-void layer(const isle2::Art &a, const Layer &l) { a.center(l.clip, l.x + g_cam_x * l.follow, l.y + g_cam_y * l.follow); }
+// Un dibujo por su centro. En PSP, por su pivote y en un pixel entero: asi cada texel de sus hojas cae en el suyo.
+void put(const isle2::Art &a, int clip, float x, float y)
+{
+#ifdef __PSP__
+    const StillPoint p = still({x, y});
+    a.at(clip, p.x, p.y, 1, 0);
+#else
+    a.center(clip, x, y);
+#endif
+}
+
+void layer(const isle2::Art &a, const Layer &l) { put(a, l.clip, l.x + g_cam_x * l.follow, l.y + g_cam_y * l.follow); }
 
 // `fade_pink_cr`: los puntos rosas de las cartas sin voltear salen y se van juntos.
 class PinkDots
@@ -110,16 +127,25 @@ float turned(float t)
 // Las varillas que cuelgan de una fila a otra: van con el tablero, y la escena las trae boca abajo (escala -1).
 void bars(const isle2::Art &a, const MemoryView &v)
 {
+#ifdef __PSP__ // sus hojas ya las traen asi
+    put(a, bg::Bars, 18, v.cards[0].y - 360);
+#else
     const SpriteFrame &f = a.frame(bg::Bars, 0, false);
     a.copy(f, {to_screen_fx(18) - f.w / 2.f, to_screen_fy(v.cards[0].y - 360) - f.h / 2.f, float(f.w), float(f.h)},
            SDL_FLIP_VERTICAL);
+#endif
 }
 
 // Una pieza de carta girada: `wide` es lo que devuelve `turned`.
 void piece(const isle2::Art &a, int clip, float x, float y, float wide, float t = 0)
 {
+#ifdef __PSP__
+    const StillPoint p = still({x, y});
+    a.at(clip, p.x, p.y, wide < 0 ? std::min(-.01f, wide) : std::max(.01f, wide), t, false, 0, 1);
+#else
     const SpriteFrame &f = a.frame(clip, t, false);
     a.center(clip, x, y, std::max(.01f, f.w * std::abs(wide)), f.h, wide < 0, false, 0, t);
+#endif
 }
 
 void cards(const isle2::Art &a, const MemoryView &v, float dots)
@@ -143,9 +169,10 @@ void cards(const isle2::Art &a, const MemoryView &v, float dots)
 void monkey(const isle2::Art &a, const MemoryView &v, bool lit)
 {
     const bool behind = v.clip == toy::INTRO && v.t < CLAW_FRONT;
-    if (behind) a.at(art::ClawIntroLoop + v.clip, v.x, v.y, 1, v.t, lit);
-    a.at(v.clip, v.x, v.y, 1, v.t, lit);
-    if (!behind) a.at(art::ClawIntroLoop + v.clip, v.x, v.y, 1, v.t, lit);
+    const StillPoint p = still({v.x, v.y});
+    if (behind) a.at(art::ClawIntroLoop + v.clip, p.x, p.y, 1, v.t, lit);
+    a.at(v.clip, p.x, p.y, 1, v.t, lit);
+    if (!behind) a.at(art::ClawIntroLoop + v.clip, p.x, p.y, 1, v.t, lit);
 }
 
 void notes(const isle2::Art &a, const MemoryView &v)
@@ -154,32 +181,50 @@ void notes(const isle2::Art &a, const MemoryView &v)
     for (const MemoryNote &n : v.notes)
     {
         if (!n.on) continue;
-        if (n.age < WANE) a.at(art::NoteLoop, n.x, n.y, 1, (n.age + .9f) / 60); // el Animator ya corrio en su primer cuadro
-        else if (n.age < BURST) a.at(art::NoteDeath, n.x, n.y, 1, (n.age - WANE) / 60.f);
-        else a.at(art::NoteBurst, n.x, n.y, 1, (n.age - BURST) / 60.f);
+        const StillPoint p = still({n.x, n.y});
+        if (n.age < WANE) a.at(art::NoteLoop, p.x, p.y, 1, (n.age + .9f) / 60); // el Animator ya corrio en su primer cuadro
+        else if (n.age < BURST) a.at(art::NoteDeath, p.x, p.y, 1, (n.age - WANE) / 60.f);
+        else a.at(art::NoteBurst, p.x, p.y, 1, (n.age - BURST) / 60.f);
     }
 }
 }
+
+static MemoryView g_drawn;
+MemoryView &dice_memory_drawn() { return g_drawn; } // platforms/psp/dice_memory_stage.h
 
 // Aqui solo se decide el orden, el mismo de Unity: capas Background, Default, Enemies, Player, Projectiles, Effects y
 // Foreground, y dentro de cada una su sortingOrder.
 void draw_dice_memory(SDL_Renderer *r, const GameState &state, const Assets &assets)
 {
-    MemoryView v;
+    MemoryView &v = g_drawn;
     if (!dice_memory_view(&state, &v)) return;
     const float now = smooth(v, state);
     g_cam_x = v.cam_x + state.shake_x, g_cam_y = state.shake_y, g_cam_zoom = 1;
+    still_camera();
     SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
     SDL_RenderClear(r);
 
-    const isle2::Art backdrop{r, assets.isle2_bg, bg::clips, bg::frames, now};
+    isle2::Art backdrop{r, assets.isle2_bg, bg::clips, bg::frames, now};
     isle2::Art actors{r, assets.isle2, art::clips, art::frames, now};
     actors.hit_tint = true, actors.tint = FLASH;
+#ifdef __PSP__ // sus hojas vienen en trozos
+    backdrop.parts = bg::parts, backdrop.first = bg::first;
+    actors.parts = art::parts, actors.first = art::first;
+#endif
 
     static plane_art::Trail trail(PLANE);
     static PinkDots dots;
     trail.update(actors, state, v.plane, now);
-    const plane_art::Plane plane{actors, assets, state, v.plane, PLANE, trail};
+    plane_art::Plane plane{actors, assets, state, v.plane, PLANE, trail};
+#ifdef __PSP__
+    using namespace dice_memory_plane;
+    const auto atlas = [&](const auto &table, const SpriteFrame *cells) {
+        return BlimpAtlas{assets.isle2, table, cells, int(sizeof table / sizeof *table)};
+    };
+    plane.main = atlas(main_clips, gu_mugman() ? mug_frames : main_frames);
+    plane.extra = atlas(extra_clips, extra_frames);
+    plane.parry = atlas(parry_clips, parry_frames);
+#endif
 
     // Background
     layer(backdrop, FAR_WALL);

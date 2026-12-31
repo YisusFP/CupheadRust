@@ -35,7 +35,7 @@ def devil_priority(filename):
     return 4
 
 # Cada uno trae sus hojas de su pack_<jefe>.py.
-BOSSES = "clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "mermaid", "robot", "sally", "train", "circus", "funhouse", "mountain", "harbour"
+BOSSES = "clown", "baroness", "grim", "bee", "wally", "pirate", "mouse", "mermaid", "robot", "sally", "train", "circus", "funhouse", "mountain", "harbour", "dice_rey", "dice_booze", "dice_chips", "dice_cigar", "dice_domino", "dice_rabbit", "dice_horse", "dice_memory", "dice_roulette", "dice_eightball"
 
 def build(out):
     common = ("cuphead_atlas_", "ui_atlas_", "explo_atlas_", "hud_atlas.",
@@ -57,6 +57,16 @@ def build(out):
     pack(out, "funhouse", common + ("rg_ui_atlas_", "funhouse_"))
     pack(out, "mountain", common + ("rg_ui_atlas_", "mountain_"))
     pack(out, "harbour", common + ("rg_ui_atlas_", "harbour_"))
+    pack(out, "dice_rey", common + ("dice_rey_",))
+    pack(out, "dice_booze", common + ("dice_booze_",))
+    pack(out, "dice_chips", common + ("dice_chips_",))
+    pack(out, "dice_cigar", common + ("dice_cigar_",))
+    pack(out, "dice_domino", common + ("dice_domino_",))
+    pack(out, "dice_rabbit", common + ("dice_rabbit_",))
+    pack(out, "dice_roulette", common + ("dice_roulette_",))
+    pack(out, "dice_eightball", common + ("dice_eightball_",))
+    pack(out, "dice_horse", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "dice_horse_"))  # Trae el avion.
+    pack(out, "dice_memory", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "dice_memory_"))  # Tambien.
     pack(out, "wally", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "wally_"))  # The plane is in its sheets.
     pack(out, "mermaid", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "mermaid_"))  # Tambien trae el avion.
     pack(out, "robot", ("ui_atlas_", "explo_atlas_", "hud_atlas.", "winscreen_", "robot_"))

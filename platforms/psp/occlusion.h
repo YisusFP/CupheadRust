@@ -415,7 +415,10 @@ static void emit(const Item& it){
     }
     if(it.kind==Rotated && it.vis>=0){
         const Turn turn(it);
-        each_rect(it,[&](float x,float y,float x2,float y2){send_turned(turn,it.color,x,y,x2,y2);});
+        each_rect(it,[&](float x,float y,float x2,float y2){ // Lo ancho, en tiras de 64 px, como send_rect.
+            const float step=x2-x>128.f && y2-y>float(cell)?64.f:480.f;
+            for(;x<x2;x+=step)send_turned(turn,it.color,x,y,std::min(x2,x+step),y2);
+        });
         send_batch(GU_TRIANGLES);
         return;
     }

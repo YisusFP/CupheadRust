@@ -739,7 +739,7 @@ void close_hd_bank(){
 static char streamed[40];
 static bool streamed_bank(const char* path){
     streamed[0]=0;
-    for(const char* name:{"assets/veggies","assets/flower","assets/frogs","assets/blimp","assets/forest","assets/tree","assets/clown","assets/baroness","assets/grim","assets/bee","assets/wally","assets/pirate","assets/mouse","assets/mermaid","assets/robot","assets/sally","assets/train","assets/circus","assets/funhouse","assets/mountain","assets/harbour"}){
+    for(const char* name:{"assets/veggies","assets/flower","assets/frogs","assets/blimp","assets/forest","assets/tree","assets/clown","assets/baroness","assets/grim","assets/bee","assets/wally","assets/pirate","assets/mouse","assets/mermaid","assets/robot","assets/sally","assets/train","assets/circus","assets/funhouse","assets/mountain","assets/harbour","assets/dice_rey","assets/dice_booze","assets/dice_chips","assets/dice_cigar","assets/dice_domino","assets/dice_rabbit","assets/dice_horse","assets/dice_memory","assets/dice_roulette","assets/dice_eightball"}){
         const size_t n=strlen(name);
         if(!strncmp(path,name,n) && !strcmp(path+n,".lz4")){strcpy(streamed,name);return true;}
     }
@@ -1085,7 +1085,7 @@ void live_expand_level(unsigned id){
         allocate_live_pages(16);
         if(id!=LEVEL_BLIMP && liveCount>=7)warm_live_foot_poses();
         break;
-    case LEVEL_SLIME: case LEVEL_VEGGIES: case LEVEL_CLOWN: case LEVEL_BARONESS: case LEVEL_DJIMMI: case LEVEL_GRIM: case LEVEL_BEE: case LEVEL_WALLY: case LEVEL_PIRATE: case LEVEL_MOUSE: case LEVEL_MERMAID: case LEVEL_ROBOT: case LEVEL_SALLY: case LEVEL_TRAIN: case LEVEL_CIRCUS: case LEVEL_FUNHOUSE: case LEVEL_MOUNTAIN: case LEVEL_HARBOUR:
+    case LEVEL_SLIME: case LEVEL_VEGGIES: case LEVEL_CLOWN: case LEVEL_BARONESS: case LEVEL_DJIMMI: case LEVEL_GRIM: case LEVEL_BEE: case LEVEL_WALLY: case LEVEL_PIRATE: case LEVEL_MOUSE: case LEVEL_MERMAID: case LEVEL_ROBOT: case LEVEL_SALLY: case LEVEL_TRAIN: case LEVEL_CIRCUS: case LEVEL_FUNHOUSE: case LEVEL_MOUNTAIN: case LEVEL_HARBOUR: case LEVEL_KING_DICE: case LEVEL_DICE_BOOZE: case LEVEL_DICE_CHIPS: case LEVEL_DICE_CIGAR: case LEVEL_DICE_DOMINO: case LEVEL_DICE_RABBIT: case LEVEL_DICE_HORSE: case LEVEL_DICE_MEMORY: case LEVEL_DICE_ROULETTE: case LEVEL_DICE_EIGHT_BALL:
         allocate_live_pages(16);
         if(!plane_boss(id) && liveCount>=7)warm_live_foot_poses();
         break;

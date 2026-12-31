@@ -1,9 +1,10 @@
-// Mangosteen (LEVEL_DICE_EIGHT_BALL) en PC: escenario, jefe y orden de dibujo, el de Unity: capas Background, Default, Enemies,
+// Mangosteen (LEVEL_DICE_EIGHT_BALL): escenario, jefe y orden de dibujo, el de Unity: capas Background, Default, Enemies,
 // Player, Projectiles, Effects y Foreground, y dentro de cada una su sortingOrder. Sitios y clips:
 // scene_level_dice_palace_eight_ball, sus prefabs y controladores (tools/pack_dice_eightball_atlas.py).
-#include "dice_eightball_atlas.h"
+#include "dice_eightball_art.h"
 #include "render_isle2.h"
 #include "render_palace.h"
+#include "still_grid.h"
 
 namespace
 {
@@ -12,15 +13,22 @@ namespace bg = dice_eightball_bg;
 using namespace dice_eightball;
 
 static_assert(art::Death - art::IntroStart == boss::DEATH && art::BSmashStart - art::ASmashStart == ball::FLIP_JUMP_BOIL + 1 &&
-                  art::CSmashStart - art::BSmashStart == art::BSmashStart - art::ASmashStart &&
-                  art::LitDeath - art::LitIntroStart == boss::DEATH,
+                  art::CSmashStart - art::BSmashStart == art::BSmashStart - art::ASmashStart,
               "los clips van en el orden de la vista");
+#ifndef __PSP__ // alli el destello repinta la paleta del propio jefe
+static_assert(art::LitDeath - art::LitIntroStart == boss::DEATH, "las siluetas van en el orden de la vista");
+#endif
 
 // Lo que ya lleva la escena cuando empieza la introduccion: en Steam, 3,529 s al empezar la pelea (la tira de colores de las dos
 // trazas), que aqui llega a los 170 cuadros.
 constexpr float SCENE_LEAD = 3.529f - 170 / 60.f;
 constexpr SDL_FPoint AT = {-13, 153};     // `8Ball`
 constexpr float FLOOR_Y = AT.y - 332;     // sus hijos `Top` y `Bottom`
+#ifdef __PSP__
+constexpr float BACK_SCALE = 1.04f; // `Back` ya viene asi de grande en sus hojas (`BACK` de pack_dice_eightball.py)
+#else
+constexpr float BACK_SCALE = 1;
+#endif
 
 // Reloj de la escena: el fondo se mece desde que carga, se para con la tarjeta del K.O. y luego sigue.
 float scene_clock(const GameState &s) { return SCENE_LEAD + s.world_time; }
@@ -61,6 +69,7 @@ struct Leftovers
     }
 } g_left;
 
+#ifndef __PSP__ // ahi se dibuja un cuadro por paso
 // Entre dos cuadros de la simulacion, lo que se mueve va donde toca a esta altura del cuadro. Devuelve el reloj de la escena.
 float smooth(EightBallView &v, const GameState &s)
 {
@@ -89,6 +98,14 @@ float smooth(EightBallView &v, const GameState &s)
     }
     return before + (now - before) * g_render_alpha;
 }
+#endif
+
+// Un dibujo con su pivote en un pixel entero de la pantalla (`still_grid.h`): en PSP, a medio pixel se emborrona.
+void put(const isle2::Art &a, int clip, float x, float y, float sx = 1, float t = 0, float angle = 0)
+{
+    const StillPoint p = still({x, y});
+    a.at(clip, p.x, p.y, sx, t, false, angle);
+}
 
 struct Stage
 {
@@ -107,7 +124,8 @@ struct Stage
         return (2 * u3 - 3 * u2 + 1) * k->v + (u3 - 2 * u2 + u) * d * k->out + (3 * u2 - 2 * u3) * k[1].v + (u3 - u2) * d * k[1].in;
     }
 
-    // Lo que se mece: `x`, `y` y `scale` son los de la escena para lo que su clip no mueve.
+    // Lo que se mece: `x`, `y` y `scale` son los de la escena para lo que su clip no mueve. Va tan despacio que de pixel en
+    // pixel iria a saltos: no se ajusta.
     void sway(int clip, float x = 0, float y = 0, float scale = 1) const
     {
         const float t = std::fmod(clock, bg::lengths[clip]);
@@ -119,7 +137,7 @@ struct Stage
 
     void behind() const
     {
-        sway(bg::Back, 9.5089f, 35.531f, 1.05f); // en un padre que lo agranda (`scaler_bg_background`)
+        sway(bg::Back, 9.5089f, 35.531f, 1.05f / BACK_SCALE); // en un padre que lo agranda (`scaler_bg_background`)
         sway(bg::Red);
         sway(bg::Cue, 9, -173);
         for (int clip : {bg::Rack, bg::Blue, bg::Green, bg::Purple, bg::Stripe, bg::Orange}) sway(clip);
@@ -128,12 +146,12 @@ struct Stage
     // La mesa y la bola amarilla van en la capa del jefe, detras de el.
     void table() const
     {
-        a.at(bg::Table, 11.235f, -292.8391f, 1, 0);
+        put(a, bg::Table, 11.235f, -292.8391f);
         sway(bg::Yolk);
     }
 
     // `ParallaxLayer` comparativo: acompana a la camara una parte de lo que se mueve.
-    void layer(int clip, float x, float y, float share) const { a.at(clip, x + g_cam_x * share, y + g_cam_y * share, 1, 0); }
+    void layer(int clip, float x, float y, float share) const { put(a, clip, x + g_cam_x * share, y + g_cam_y * share); }
 
     void front() const
     {
@@ -159,17 +177,56 @@ struct Cast
         else if (v.clip == boss::ATTACK) n = 7 + frame % 3;
         else if (v.clip == boss::ATTACK_END) n = 10 + std::min(frame, 5);
         const art::Hole &h = art::holes[n];
-        const int left = int(std::lround(to_screen_fx(AT.x + h.x))), top = int(std::lround(to_screen_fy(AT.y - h.y)));
-        const SDL_Rect hole = {left, top, h.w, h.h};
-        SDL_RenderSetClipRect(a.r, &hole);
         // `ScrollingSprite`: 500 px/s a la izquierda; mide 500 menos un `offset` de 100
         constexpr float STEP = 400;
         const float x = AT.x - std::fmod(clock * 500, STEP);
+#ifdef __PSP__ // sin stencil ni recorte del GE: de cada copia solo se dibuja lo que cae en la caja
+        if (n == 0 && !v.dead) return; // la tapa el jefe
+        const float left = AT.x + h.x, top = AT.y - h.y;
+        peep(x - STEP, 0, left, top, h);
+        peep(x + STEP, 0, left, top, h);
+        peep(x, v.dead ? 0 : clock, left, top, h);
+#else
+        const int left = int(std::lround(to_screen_fx(AT.x + h.x))), top = int(std::lround(to_screen_fy(AT.y - h.y)));
+        const SDL_Rect hole = {left, top, h.w, h.h};
+        SDL_RenderSetClipRect(a.r, &hole);
         a.at(art::Portal, x - STEP, AT.y, 1, 0); // sus dos copias no se animan
         a.at(art::Portal, x + STEP, AT.y, 1, 0);
         a.at(art::Portal, x, AT.y, 1, v.dead ? 0 : clock);
         SDL_RenderSetClipRect(a.r, nullptr);
+#endif
     }
+
+#ifdef __PSP__
+    // La tira de colores con el centro en `x`, por la caja `h` que empieza en (`left`, `top`). Se corta en unidades enteras de
+    // su hoja, para que sus texeles sigan cayendo en los de la pantalla: la orilla de la caja la tapa el jefe.
+    void peep(float x, float t, float left, float top, const art::Hole &h) const
+    {
+        const StillPoint at = still({x, AT.y});
+        const SpriteFrame &f = a.frame(art::Portal, t, true);
+        for (const SpritePart *p = a.parts + a.first[&f - a.frames];; ++p)
+        {
+            const float px = at.x + f.ox + p->dx, py = at.y - f.oy - p->dy; // su esquina, en la escena
+            const int l = std::max(0, int(std::ceil(left - px))), u = std::max(0, int(std::ceil(py - top)));
+            const int w = std::min(int(p->w), int(left + h.w - px)) - l, tall = std::min(int(p->h), int(py - top + h.h)) - u;
+            if (w > 0 && tall > 0)
+                a.piece(a.pages[p->page].tex, {p->x + l, p->y + u, w, tall},
+                        {to_screen_fx(px + l), to_screen_fy(py - u), float(w), float(tall)}, SDL_FLIP_NONE, 0, false, {0, 0});
+            if (!p->more) return;
+        }
+    }
+
+    // El mismo destello en una sola pasada: la hoja lleva paleta y basta repintarla (`hit_screen.h`).
+    void tone(int clip, const PaletteTone *look) const
+    {
+        const SpriteFrame &f = a.frame(clip, v.t, false);
+        for (const SpritePart *p = a.parts + a.first[&f - a.frames];; ++p)
+        {
+            if (SDL_Texture *tex = a.pages[p->page].tex) gu_repaint(tex, look, 1);
+            if (!p->more) return;
+        }
+    }
+#else
 
     // Shader `SpriteBlendDynamic/Screen` al 40 % con `damageColor` (0,603, 0,957, 1). Sumarle su propio dibujo, como a otros
     // jefes, no aclararia el negro: se pinta su silueta (`Lit`, a la mitad).
@@ -187,14 +244,22 @@ struct Cast
         SDL_SetTextureColorMod(tex, 255, 255, 255);
         SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
     }
+#endif
 
     void eight_ball() const
     {
         portal();
-        if (v.dead) a.at(art::SplashBack, AT.x, FLOOR_Y, 1, v.t);
-        a.at(art::IntroStart + v.clip, AT.x, AT.y, 1, v.t);
+        if (v.dead) put(a, art::SplashBack, AT.x, FLOOR_Y, 1, v.t);
+        const int clip = art::IntroStart + v.clip;
+#ifdef __PSP__
+        if (lit) tone(clip, &hit_screen::TONES[4]);
+        put(a, clip, AT.x, AT.y, 1, v.t);
+        if (lit) tone(clip, nullptr);
+#else
+        a.at(clip, AT.x, AT.y, 1, v.t);
         if (lit) flash(art::LitIntroStart + v.clip);
-        if (v.dead) a.at(art::SplashFront, AT.x, FLOOR_Y, 1, v.t);
+#endif
+        if (v.dead) put(a, art::SplashFront, AT.x, FLOOR_Y, 1, v.t);
     }
 
     template <class Draw> void each(int kind, Draw draw) const
@@ -206,26 +271,26 @@ struct Cast
     // Por `sortingOrder`: sombra -20, polvo de atras -10, bolas A 0, B 1 y C 2, polvo de delante 10.
     void balls() const
     {
-        each(piece::Shadow, [&](const EightBallPiece &p) { a.at(art::Shadow, p.x, p.y, 1, p.t); });
-        each(piece::Dust, [&](const EightBallPiece &p) { a.at(art::DustBack, p.x, p.y - 9.4f, 1, p.t); });
+        each(piece::Shadow, [&](const EightBallPiece &p) { put(a, art::Shadow, p.x, p.y, 1, p.t); });
+        each(piece::Dust, [&](const EightBallPiece &p) { put(a, art::DustBack, p.x, p.y - 9.4f, 1, p.t); });
         for (int color = 0; color < 3; ++color)
             each(piece::Ball, [&](const EightBallPiece &p) {
                 if (p.color == color)
-                    a.at(art::ASmashStart + color * (art::BSmashStart - art::ASmashStart) + p.state, p.x, p.y, 1, p.t);
+                    put(a, art::ASmashStart + color * (art::BSmashStart - art::ASmashStart) + p.state, p.x, p.y, 1, p.t);
             });
-        each(piece::Dust, [&](const EightBallPiece &p) { a.at(art::DustFront, p.x, p.y - 50.7f, 1, p.t); });
+        each(piece::Dust, [&](const EightBallPiece &p) { put(a, art::DustFront, p.x, p.y - 50.7f, 1, p.t); });
     }
 
     void shots() const
     {
-        each(piece::Charge, [&](const EightBallPiece &p) { a.at(art::ChargeBack, p.x, p.y, 1, p.t); });
+        each(piece::Charge, [&](const EightBallPiece &p) { put(a, art::ChargeBack, p.x, p.y, 1, p.t); });
         each(piece::Shot, [&](const EightBallPiece &p) { a.at(art::Shot, p.x, p.y, 1, p.t, false, -p.rot); });
-        each(piece::Charge, [&](const EightBallPiece &p) { a.at(art::Charge, p.x, p.y, 1, p.t); });
+        each(piece::Charge, [&](const EightBallPiece &p) { put(a, art::Charge, p.x, p.y, 1, p.t); });
     }
 
     void burst() const
     {
-        each(piece::Flash, [&](const EightBallPiece &p) { a.at(art::Flash, p.x, p.y, p.flip_x ? -1.f : 1.f, p.t); });
+        each(piece::Flash, [&](const EightBallPiece &p) { put(a, art::Flash, p.x, p.y, p.flip_x ? -1.f : 1.f, p.t); });
     }
 };
 }
@@ -235,11 +300,20 @@ void draw_dice_eightball(SDL_Renderer *r, const GameState &s, const Assets &asse
     EightBallView v;
     if (!dice_eightball_view(&s, &v)) return;
     g_left.apply(v, scene_clock(s));
+#ifdef __PSP__
+    const float clock = scene_clock(s);
+#else
     const float clock = smooth(v, s);
+#endif
 
     isle2::begin(r, s);
-    const Stage stage{{r, assets.isle2_bg, bg::clips, bg::frames, clock}, clock};
-    const Cast cast{{r, assets.isle2, art::clips, art::frames, clock}, v, clock, v.hit_flash > .083f};
+    still_camera();
+    Stage stage{{r, assets.isle2_bg, bg::clips, bg::frames, clock}, clock};
+    Cast cast{{r, assets.isle2, art::clips, art::frames, clock}, v, clock, v.hit_flash > .083f};
+#ifdef __PSP__ // sus hojas vienen en trozos
+    stage.a.parts = bg::parts, stage.a.first = bg::first;
+    cast.a.parts = art::parts, cast.a.first = art::first;
+#endif
 
     // Background
     stage.behind();

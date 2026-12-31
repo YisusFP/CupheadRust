@@ -2040,13 +2040,15 @@ Los proyectiles se emparejan uno a uno por tipo y posición con tolerancia de 0,
 - `tools/pack_world3_map.py` — genera los dos primeros archivos, `assets/map_w3_*.png`, los títulos `assets/map_ui/title_w3_*.png` y `assets/audio/bgm_world3.wav`.
 - `tools/pack_dice_gate2.py` — genera `assets/dice_gate_w2.png` (la ventana de la casa del dado) y `shared/isle2_dialogue.h`.
 
-## Mapa de Inkwell Hell (PC)
+## Mapa de Inkwell Hell (PC y PSP)
 
 - `core/src/worldmap/world4_data.rs` — generado: paredes, portón de la torre, entradas (casino, torre y salida a la isla 3), moneda, zona donde se aleja la cámara y zona oscura de la cueva.
 - `core/src/worldmap/camera.rs` — lo que solo pasa ahí: `MapZoomOut` (`MapState::ortho`) y `ChangeLightingZone` (`MapState::shade`).
 - `shared/world4_map_atlas.h` — generado: hojas, piezas, animaciones, capas y las tres piezas de cueva con paralaje.
 - `tools/pack_world4_map.py` — genera los dos archivos anteriores marcados como generados, `assets/map_w4_*.png`, `assets/map_ui/title_w4_*.png` y `assets/audio/bgm_world4.wav` y `bgm_world4_piano.wav`.
-- La partida guarda el infierno en `SlotProgress::isle4` (guardado v14, solo si alguna ranura llegó ahí). `LAST_WORLD` en `shared/menu_profile.h` dice hasta qué mapa llega cada plataforma: PC 4, PSP y Android 3.
+- La partida guarda el infierno en `SlotProgress::isle4` (guardado v14, solo si alguna ranura llegó ahí). `LAST_WORLD` en `shared/menu_profile.h` dice hasta qué mapa llega cada plataforma: PC y PSP 4, Android 3.
+- `platforms/psp/pack_world4_native.py` — el mismo mapa a un texel por pixel: `w4_nat_atlas_*.gu`, `w4_nat.tab` y `world4_native_sheets.h`. Hay que repetirlo si cambia algo de lo que genera `pack_world4_map.py`.
+- `platforms/psp/world4_native_sheets.h` — generado: cuantas hojas, cuadros y pasos, y pixeles por texel de cada animacion.
 
 ## Isla 2 en PC
 
@@ -3748,6 +3750,41 @@ Con cajas hasta que cada chat ponga sus sprites. `<nombre>`: `rey` (tablero y pe
 - `shared/render_dice_box.h` — y `render_dice_box.cpp`: fondo liso, colliders de colores, letrero de cada pieza y jugador. Se borra cuando ningún nivel lo use.
 - `shared/render_palace_card.h` — qué tarjeta de derrota toca.
 - `shared/render_dice_<nombre>_card.h` — frase y retrato de cada tarjeta (diez archivos). Falta el retrato.
+- `shared/dice_rey_art.h` — elige los sprites del tablero y la pelea final: el atlas de PC o las hojas de PSP.
+- `platforms/psp/palace.h` — el palacio en PSP: lo que se conserva entre visitas al tablero, vuelta de un minijefe y música.
+- `platforms/psp/dice_rey_stage.h` — qué hojas del Rey Dado tener en RAM y cuáles preparar.
+- `platforms/psp/pack_dice_rey.py` — hojas de PSP del Rey Dado; genera `dice_rey_sheets.h`, `dice_rey.tab` y `dice_rey_*.gu`.
+- `platforms/psp/pack_palace.py` — lo común de las hojas de PSP del palacio: rejilla en el pivote, recorte, paletas y tabla. Para un minijefe nuevo, copiar `pack_dice_booze.py`.
+- `platforms/psp/pack_dice_booze.py` — hojas de PSP de Tipsy Troop; genera `dice_booze_sheets.h`, `dice_booze.tab` y `dice_booze_*.gu`.
+- `platforms/psp/dice_booze_stage.h` — Tipsy Troop en RAM: todo residente durante la pelea.
+- `shared/dice_booze_art.h` — elige los sprites de Tipsy Troop: el atlas de PC o las hojas de PSP.
+- `platforms/psp/pack_dice_chips.py` — hojas de PSP de Chips Bettigan, con el humo a la mitad y en hojas aparte; genera `dice_chips_sheets.h`, `dice_chips.tab` y `dice_chips_*.gu`.
+- `platforms/psp/dice_chips_stage.h` — Chips Bettigan en RAM: todo residente durante la pelea.
+- `shared/dice_chips_art.h` — elige los sprites de Chips Bettigan: el atlas de PC o las hojas de PSP.
+- `platforms/psp/pack_dice_cigar.py` — hojas de PSP de Mr. Wheezy: los fuegos sin lo que se tapan entre ellos y el humo a la mitad; genera `dice_cigar_sheets.h`, `dice_cigar.tab` y `dice_cigar_*.gu`.
+- `platforms/psp/dice_cigar_stage.h` — Mr. Wheezy: todo residente en RAM y qué hojas preparar según lo que hace el jefe.
+- `shared/dice_cigar_art.h` — elige los sprites de Mr. Wheezy: el atlas de PC o las hojas de PSP.
+- `platforms/psp/pack_dice_domino.py` — hojas de PSP de Pip and Dot: las capas que corren traen el principio de su copia y la viñeta va a la mitad; genera `dice_domino_sheets.h`, `dice_domino.tab` y `dice_domino_*.gu`.
+- `platforms/psp/dice_domino_stage.h` — Pip and Dot en RAM: todo residente durante la pelea.
+- `shared/dice_domino_art.h` — elige los sprites de Pip and Dot: el atlas de PC o las hojas de PSP.
+- `platforms/psp/pack_dice_rabbit.py` — hojas de PSP de Hopus Pocus: el escenario repartido por colores y los focos a la mitad; genera `dice_rabbit_sheets.h`, `dice_rabbit.tab` y `dice_rabbit_*.gu`.
+- `platforms/psp/dice_rabbit_stage.h` — Hopus Pocus en RAM: todo residente durante la pelea.
+- `shared/dice_rabbit_art.h` — elige los sprites de Hopus Pocus: el atlas de PC o las hojas de PSP.
+- `platforms/psp/pack_dice_horse.py` — hojas de PSP de Phear Lap: cada capa de la pista en un solo dibujo, lo desenfocado a la mitad y el avión de `pack_mermaid.plane`; genera `dice_horse_sheets.h`, `dice_horse.tab` y `dice_horse_*.gu`. Para Mr. Chimes, que también es de avión, copiar este.
+- `platforms/psp/dice_horse_stage.h` — Phear Lap: todo residente en RAM y qué hojas preparar según lo que hace el caballo y la barra de súper.
+- `platforms/psp/dice_horse_voices.h` — generado por `pack_sfx.py` (`palace_table`): qué clips de `fight34.bin` toca cada sonido, con los del avión detrás.
+- `shared/dice_horse_art.h` — elige los sprites de Phear Lap: el atlas de PC o las hojas de PSP.
+- `platforms/psp/pack_dice_roulette.py` — hojas de PSP de Pirouletta: las fichas ya a 0,83, los de atrás sin lo que tapa la mesa y una hoja por color del escenario; genera `dice_roulette_sheets.h`, `dice_roulette.tab` y `dice_roulette_*.gu`.
+- `platforms/psp/dice_roulette_stage.h` — Pirouletta en RAM: todo residente durante la pelea.
+- `shared/dice_roulette_art.h` — elige los sprites de Pirouletta: el atlas de PC o las hojas de PSP.
+- `platforms/psp/pack_dice_eightball.py` — hojas de PSP de Mangosteen: sin las siluetas del destello, el fondo ya a 1,04 y el primer plano en su hoja; genera `dice_eightball_sheets.h`, `dice_eightball.tab` y `dice_eightball_*.gu`.
+- `platforms/psp/dice_eightball_stage.h` — Mangosteen en RAM: todo residente durante la pelea.
+- `shared/dice_eightball_art.h` — elige los sprites de Mangosteen: el atlas de PC o las hojas de PSP.
+- `platforms/psp/pack_dice_memory.py` — hojas de PSP de Mr. Chimes: cada capa de la vitrina sin lo que nunca se ve, las varillas ya al derecho y el avión de `pack_mermaid.plane`; genera `dice_memory_sheets.h`, `dice_memory.tab` y `dice_memory_*.gu`.
+- `platforms/psp/dice_memory_stage.h` — Mr. Chimes: todo residente en RAM y qué hojas preparar según el clip del mono y la barra de súper.
+- `platforms/psp/dice_memory_voices.h` — generado por `pack_sfx.py` (`palace_table`): qué clips de `fight35.bin` toca cada sonido, con los del avión detrás.
+- `shared/dice_memory_art.h` — elige los sprites de Mr. Chimes: el atlas de PC o las hojas de PSP.
+- `shared/still_grid.h` — ajusta al píxel de la PSP lo que no se mueve (fondo, muebles). En PC no hace nada.
 - `platforms/pc/palace.h` — y `palace.cpp`: flujo de `MODE_PALACE`, lo que se conserva entre niveles, reintento y música.
 - `platforms/pc/palace_assets.cpp` — carga `assets/dice_<nombre>_atlas_N.qoi` y `_bg_atlas_N.qoi`, si existen.
 - `platforms/pc/dice_rey_assets.cpp` — hojas del Rey Dado por fases: carga las del momento y suelta las que ya no salen.

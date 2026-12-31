@@ -1,9 +1,10 @@
-// Pirouletta (LEVEL_DICE_ROULETTE) en PC. El orden es el de Unity: capas Background, Default, Enemies, Player, Projectiles,
+// Pirouletta (LEVEL_DICE_ROULETTE). El orden es el de Unity: capas Background, Default, Enemies, Player, Projectiles,
 // Effects y Foreground, y dentro de cada una su sortingOrder. Posiciones, capas y curvas de
 // scene_level_dice_palace_roulette, sus prefabs y controladores; que clip toca lo dice el nucleo (`RouletteView`).
-#include "dice_roulette_atlas.h"
+#include "dice_roulette_art.h"
 #include "render_isle2.h"
 #include "render_palace.h"
+#include "still_grid.h"
 
 namespace
 {
@@ -13,12 +14,37 @@ constexpr float LEAD = 3.525f - 1.9f - .9166667f; // lo que la escena lleva viva
 constexpr float STEP = 1.f / 60.f, CHIP_SCALE = .83f;
 constexpr float EPS = 2e-5f; // los cuadros de los clips caen justo en un cuadro de 60 Hz
 
+#ifdef __PSP__
+// Lo que casi siempre se ve a `CHIP_SCALE` ya viene asi, y en su altura, en sus hojas (`SMALL` de pack_dice_roulette.py).
+constexpr float SHEEN_DOWN = 0, SPARKLES_DOWN = 0;
+constexpr float small(float scale) { return scale == CHIP_SCALE ? 1.f : scale / CHIP_SCALE; }
+#else
+constexpr float SHEEN_DOWN = 2.9f, SPARKLES_DOWN = 5.f;
+constexpr float small(float scale) { return scale; }
+#endif
+
 // `SpriteRenderer` con el pivote del lienzo original, medio pixel incluido. `turn` en grados, como en Unity.
 void put(const isle2::Art &art, const float (&half)[2], const SpriteFrame &f, float x, float y, float scale = 1, float turn = 0,
          bool flash = false)
 {
+#ifdef __PSP__ // el pivote ya va en un pixel entero (`snap`)
+    (void)half;
+    const float ox = f.ox * scale, oy = f.oy * scale;
+#else
     const float ox = (f.ox + half[0]) * scale, oy = (f.oy + half[1]) * scale;
+#endif
     art.copy(f, {to_screen_fx(x) + ox, to_screen_fy(y) + oy, f.w * scale, f.h * scale}, SDL_FLIP_NONE, -turn, flash, {-ox, -oy});
+}
+
+// Donde cae ese pivote. En PSP, en un pixel entero de la pantalla (`still_grid.h`): a medio pixel el dibujo se emborrona.
+StillPoint snap(const float (&half)[2], float x, float y)
+{
+#ifdef __PSP__
+    return ::still({x + half[0], y - half[1]});
+#else
+    (void)half;
+    return {x, y};
+#endif
 }
 
 // Lo que solo se ve y el nucleo no lleva: el brillo y los destellos de las fichas (`CheckSheen` y `sparkles_cr`, con su
@@ -101,6 +127,7 @@ struct Looks
     }
 } g_looks;
 
+#ifndef __PSP__ // ahi se dibuja un cuadro por paso
 // Entre dos cuadros de la simulacion, lo que se mueve se dibuja donde toca a esta altura del cuadro.
 void smooth(RouletteView &v, const GameState &s)
 {
@@ -126,12 +153,17 @@ void smooth(RouletteView &v, const GameState &s)
         }
     }
 }
+#endif
 
 struct Stage
 {
     isle2::Art art;
 
-    void still(int clip, float x, float y) const { put(art, bg::half[clip], art.frames[art.clips[clip].start], x, y); }
+    void still(int clip, float x, float y) const
+    {
+        const StillPoint p = snap(bg::half[clip], x, y);
+        put(art, bg::half[clip], art.frames[art.clips[clip].start], p.x, p.y);
+    }
 
     static float curve(const uint8_t (&c)[2], float t)
     {
@@ -143,6 +175,7 @@ struct Stage
                (u3 - u2) * d * k[1].into;
     }
 
+    // Van tan despacio que de pixel en pixel irian a saltos: estos no se ajustan.
     void sway(int clip, bg::SwayId id) const
     {
         const bg::Sway &s = bg::sways[id];
@@ -180,7 +213,8 @@ struct Cast
 
     void draw(int clip, float x, float y, float t, float scale = 1, bool flash = false) const
     {
-        put(art, pic::half[clip], art.frame(clip, std::max(0.f, t) + EPS, false), x, y, scale, 0, flash);
+        const StillPoint p = snap(pic::half[clip], x, y);
+        put(art, pic::half[clip], art.frame(clip, std::max(0.f, t) + EPS, false), p.x, p.y, scale, 0, flash);
     }
 
     template <class F> void each(uint8_t kind, F &&f) const
@@ -201,8 +235,8 @@ struct Cast
         else if (p.state == chip::IDLE || held)
         {
             const float t = held ? look.idle_t : p.t;
-            draw(pic::IdleA + side, p.x, p.y, t, scale);
-            if (look.sheen) draw(pic::SheenA + side, p.x, p.y - 2.9f * scale, t, scale);
+            draw(pic::IdleA + side, p.x, p.y, t, small(scale));
+            if (look.sheen) draw(pic::SheenA + side, p.x, p.y - SHEEN_DOWN * scale, t, small(scale));
         }
         else
         {
@@ -216,7 +250,7 @@ struct Cast
             draw(pic::TurnPink, p.x, p.y, t, scale);
             if (tex) SDL_SetTextureAlphaMod(tex, 255);
         }
-        if (look.sparkle >= 0) draw(pic::Sparkles, p.x, p.y - 5.f * scale, look.sparkle, scale);
+        if (look.sparkle >= 0) draw(pic::Sparkles, p.x, p.y - SPARKLES_DOWN * scale, look.sparkle, small(scale));
     }
 
     void chips() const
@@ -253,15 +287,22 @@ struct Cast
 void draw_dice_roulette(SDL_Renderer *r, const GameState &s, const Assets &assets)
 {
     isle2::begin(r, s);
+    still_camera();
     RouletteView v;
     if (!dice_roulette_view(&s, &v)) return;
     g_looks.step(s, v);
+#ifndef __PSP__
     smooth(v, s);
+#endif
 
-    const Stage stage{{r, assets.isle2_bg, bg::clips, bg::frames, g_looks.background()}};
+    Stage stage{{r, assets.isle2_bg, bg::clips, bg::frames, g_looks.background()}};
     Cast cast{{r, assets.isle2, pic::clips, pic::frames, 0}, v};
     cast.art.hit_tint = true;
     cast.art.tint = {154, 244, 255, 160}; // `HitFlash.damageColor`
+#ifdef __PSP__ // sus hojas vienen en trozos
+    stage.art.parts = bg::parts, stage.art.first = bg::first;
+    cast.art.parts = pic::parts, cast.art.first = pic::first;
+#endif
 
     stage.behind();                                 // Background
     draw_player_shadow(r, s, assets.cuphead);       // Default

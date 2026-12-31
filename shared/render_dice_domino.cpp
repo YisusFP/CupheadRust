@@ -1,10 +1,11 @@
-// Pip and Dot (LEVEL_DICE_DOMINO) en PC. Las capas van en el orden de Unity: Background, Default, Enemies, Player,
+// Pip and Dot (LEVEL_DICE_DOMINO). Las capas van en el orden de Unity: Background, Default, Enemies, Player,
 // Projectiles, Effects y Foreground, y dentro de cada una su sortingOrder. Sitios de `scene_level_dice_palace_domino` y sus
 // prefabs; clips y curvas de los .anim (tools/pack_dice_domino_atlas.py).
-#include "dice_domino_atlas.h"
+#include "dice_domino_art.h"
 #include "explo_atlas.h"
 #include "render_isle2.h"
 #include "render_palace.h"
+#include "still_grid.h"
 
 namespace
 {
@@ -20,6 +21,8 @@ constexpr float MELT_X = -410.f, SPIKES_Y = -268.646f;
 constexpr float TEETH[] = {0.f, 48.3f, 98.1f};        // `Top`, `Mid` y `Btm`, desde su grupo
 constexpr float LAST_GROUP = -1076.f;                 // el grupo mas a la derecha de una mitad, desde ella
 constexpr float BOUNCE = 1.f / 6.f;                   // `anim_level_domino_gem_bounce`
+// Lo que mide cada dibujo de los que se repiten: en PSP sus hojas traen ademas el principio de la copia que sigue.
+constexpr float FAR_TALL = 714.f, CLOSE_TALL = 811.f, MID_WIDE = 1260.f, TEETH_WIDE = 972.f, FLOOR_WIDE = 936.f;
 
 // Lo que tarda cada Animator en llegar a su clip (arrancan en un estado vacio o esperan un trigger), en cuadros de 60 Hz.
 // Calibrado con la traza 000959, donde cada valor es el que menos dibujos deja distintos.
@@ -96,30 +99,34 @@ struct Scene
     float shift; // lo que le falta al piso para llegar a su sitio de este cuadro
     float tick;  // `scene_clock` del cuadro de la simulacion
 
+    // Lo que no gira cae en un pixel entero (`still_grid.h`, solo en PSP), tambien lo que corre: a medio pixel se emborrona.
     void actor(int clip, float x, float y, float t, bool flash = false, float turn = 0) const
     {
-        actors.at(clip, x, y, 1, std::max(0.f, t), flash, -turn);
+        const StillPoint p = turn ? StillPoint{x, y} : ::still({x, y});
+        actors.at(clip, p.x, p.y, 1, std::max(0.f, t), flash, -turn);
     }
-    void still(int clip, float x, float y, float turn = 0) const { back.at(clip, x, y, 1, 0, false, -turn); }
+    void still(int clip, float x, float y, float turn = 0) const
+    {
+        const StillPoint p = turn ? StillPoint{x, y} : ::still({x, y});
+        back.at(clip, p.x, p.y, 1, 0, false, -turn);
+    }
 
     // `ScrollingSprite`: el dibujo y sus copias, hasta tapar la pantalla.
-    void row(int clip, float x, float y) const
+    void row(int clip, float w, float x, float y) const
     {
-        const float w = bg::frames[bg::clips[clip].start].w;
         for (x = wrap(x + 660 + w / 2, w) - 660 - w / 2; x - w / 2 < 660; x += w) still(clip, x, y);
     }
-    void column(int clip, float x, float y) const
+    void column(int clip, float h, float x, float y) const
     {
-        const float h = bg::frames[bg::clips[clip].start].h;
         for (y = wrap(y + 380 + h / 2, h) - 380 - h / 2; y - h / 2 < 380; y += h) still(clip, x, y);
     }
 
     void background() const
     {
         still(bg::White, -45, -6);
-        column(bg::Far, 143, 63.011f + 50 * clock);
-        row(bg::Mid, -152 - 75 * clock, 92);
-        column(bg::Close, -15, -.395f - 100 * clock);
+        column(bg::Far, FAR_TALL, 143, 63.011f + 50 * clock);
+        row(bg::Mid, MID_WIDE, -152 - 75 * clock, 92);
+        column(bg::Close, CLOSE_TALL, -15, -.395f - 100 * clock);
         const float turn = wrap(clock, TURN), left = curve(bg::TurnLeft, turn), right = curve(bg::TurnRight, turn);
         still(bg::Cog4, -600.446f, -129.983f, right);
         still(bg::Cog3, -621.753f, -212.286f, left);
@@ -127,8 +134,8 @@ struct Scene
         still(bg::Cog2, -619.846f, 66.417f, right);
         still(bg::Cog1, -616, 187, right);
         still(bg::Under, -125, -389.513f);
-        row(bg::Teeth, -78.591f - run - shift, -363.143f);
-        row(bg::Floor, FLOOR_START[0] - run - shift - 3067.261f, -288.789f);
+        row(bg::Teeth, TEETH_WIDE, -78.591f - run - shift, -363.143f);
+        row(bg::Floor, FLOOR_WIDE, FLOOR_START[0] - run - shift - 3067.261f, -288.789f);
         const float sway = wrap(clock, SWAY), mid = curve(bg::MidX, sway), press = mid + curve(bg::HydraulicX, sway);
         still(bg::WallShadow, mid + curve(bg::WallShadowX, sway), -269.974f);
         still(bg::FloorShadow, 589, -285);
@@ -176,22 +183,32 @@ struct Scene
     void squashed(int clip, const DominoPiece &p) const
     {
         const SpriteFrame &f = actors.frame(clip, p.life - GEM_LATE, true);
-        const Sprite &page = actors.pages[f.page];
-        if (!page.tex) return;
         const float half = p.t < BOUNCE / 2 ? p.t : BOUNCE - p.t, u = half / (BOUNCE / 2), k = .2f * u * u * (3 - 2 * u);
         const float a = -p.rot * float(M_PI) / 180, c = std::cos(a), n = std::sin(a);
-        SDL_Vertex quad[4];
-        for (int i = 0; i < 4; ++i)
+        const SpritePart whole{f.page, 0, f.x, f.y, f.w, f.h, 0, 0};
+        for (const SpritePart *q = actors.first ? actors.parts + actors.first[&f - actors.frames] : &whole;; ++q)
         {
-            const int right = i == 1 || i == 2, low = i >= 2;
-            const float x = f.ox + right * f.w, y = f.oy + low * f.h;
-            quad[i].position = {to_screen_fx(p.x) + (x * c - y * n) * (1 + k) * g_cam_zoom,
-                                to_screen_fy(p.y) + (x * n + y * c) * (1 - k) * g_cam_zoom};
-            quad[i].color = {255, 255, 255, 255};
-            quad[i].tex_coord = {float(f.x + right * f.w) / page.w, float(f.y + low * f.h) / page.h};
+            const Sprite &page = actors.pages[q->page];
+            if (!page.tex) return;
+            SDL_Vertex quad[4];
+            for (int i = 0; i < 4; ++i)
+            {
+                const int right = i == 1 || i == 2, low = i >= 2;
+                const float x = f.ox + q->dx + right * q->w, y = f.oy + q->dy + low * q->h;
+                quad[i].position = {to_screen_fx(p.x) + (x * c - y * n) * (1 + k) * g_cam_zoom,
+                                    to_screen_fy(p.y) + (x * n + y * c) * (1 - k) * g_cam_zoom};
+                quad[i].color = {255, 255, 255, 255};
+                quad[i].tex_coord = {float(q->x + right * q->w) / page.w, float(q->y + low * q->h) / page.h};
+            }
+#ifdef __PSP__ // sin indices
+            const SDL_Vertex two[] = {quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]};
+            SDL_RenderGeometry(r, page.tex, two, 6, nullptr, 0);
+#else
+            static const int CORNERS[] = {0, 1, 2, 0, 2, 3};
+            SDL_RenderGeometry(r, page.tex, quad, 4, CORNERS, 6);
+#endif
+            if (!q->more) return;
         }
-        static const int CORNERS[] = {0, 1, 2, 0, 2, 3};
-        SDL_RenderGeometry(r, page.tex, quad, 4, CORNERS, 6);
     }
 
     void gem(const DominoPiece &p) const
@@ -206,7 +223,10 @@ struct Scene
     void effect(int clip, const DominoPiece &p, float late = 0) const
     {
         const SpriteFrame &f = actors.frame(clip, p.t - late, false);
-        draw_rotated_sprite_frame(r, actors.pages, f, to_screen_fx(p.x), to_screen_fy(p.y), -p.rot, p.flip_y, 1, p.flip_x);
+        const SDL_FPoint pivot{(p.flip_x ? f.w + f.ox : -f.ox) * g_cam_zoom, (p.flip_y ? f.h + f.oy : -f.oy) * g_cam_zoom};
+        const int flip = (p.flip_x ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE) | (p.flip_y ? SDL_FLIP_VERTICAL : SDL_FLIP_NONE);
+        actors.copy(f, {to_screen_fx(p.x) - pivot.x, to_screen_fy(p.y) - pivot.y, f.w * g_cam_zoom, f.h * g_cam_zoom},
+                    SDL_RendererFlip(flip), -p.rot, false, pivot);
     }
 
     template <class F> void each(uint8_t kind, F draw) const
@@ -232,6 +252,7 @@ struct Scene
     }
 };
 
+#ifndef __PSP__ // ahi se dibuja un cuadro por paso
 // Entre dos cuadros de la simulacion: lo que se mueve se dibuja donde toca a esta altura del cuadro.
 void smooth(Scene &d)
 {
@@ -259,6 +280,7 @@ void smooth(Scene &d)
         }
     }
 }
+#endif
 
 // Las explosiones del K.O. que suelta el nucleo alrededor de la pareja.
 void explosions(SDL_Renderer *r, const GameState &s, const Assets &assets)
@@ -286,7 +308,12 @@ void draw_dice_domino(SDL_Renderer *r, const GameState &s, const Assets &assets)
     const float tick = scene_clock(s, v);
     Scene d{r, s, {r, assets.isle2, art::clips, art::frames, tick, true}, {r, assets.isle2_bg, bg::clips, bg::frames, tick},
             v, tick, floor_run(v, tick), 0, tick};
+#ifdef __PSP__
+    d.actors.parts = art::parts, d.actors.first = art::first;
+    d.back.parts = bg::parts, d.back.first = bg::first;
+#else
     smooth(d);
+#endif
 
     d.background();
 
@@ -301,7 +328,8 @@ void draw_dice_domino(SDL_Renderer *r, const GameState &s, const Assets &assets)
     // Enemies
     d.actor(art::IntroStart + v.clip, d.v.x, d.v.y, v.t, s.enemy.hit_flash > .083f);
     d.still(bg::Wall, d.v.wall_x, 25.306f);
-    d.back.at(bg::BackWall, d.v.wall_x + 29.86f, 39.306f, 1, d.clock - WALL_LATE);
+    const StillPoint spikes = ::still({d.v.wall_x + 29.86f, 39.306f});
+    d.back.at(bg::BackWall, spikes.x, spikes.y, 1, d.clock - WALL_LATE);
 
     // Player
     draw_vfx(r, s, assets, true);

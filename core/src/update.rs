@@ -28,17 +28,23 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
     let state = unsafe { &mut *state };
     let plane_boss = matches!(
         state.level_id,
-        LEVEL_BLIMP | LEVEL_DJIMMI | LEVEL_WALLY | LEVEL_ROBOT | LEVEL_MERMAID | LEVEL_SHMUP_TUTORIAL
-    ) || levels::custom::flying(state)
-        || (ISLAS_2_3 && matches!(state.level_id, LEVEL_DICE_HORSE | LEVEL_DICE_MEMORY));
+        LEVEL_BLIMP
+            | LEVEL_DJIMMI
+            | LEVEL_WALLY
+            | LEVEL_ROBOT
+            | LEVEL_MERMAID
+            | LEVEL_SHMUP_TUTORIAL
+            | LEVEL_DICE_HORSE
+            | LEVEL_DICE_MEMORY
+    ) || levels::custom::flying(state);
     match state.level_id {
         LEVEL_BLIMP => levels::blimp::begin_frame(state),
         LEVEL_DJIMMI => levels::djimmi::begin_frame(state),
         LEVEL_WALLY => levels::wally::begin_frame(state),
         LEVEL_ROBOT => levels::robot::begin_frame(state),
         LEVEL_MERMAID => levels::mermaid::begin_frame(state),
-        LEVEL_DICE_HORSE if ISLAS_2_3 => levels::dice_palace::horse::begin_frame(state),
-        LEVEL_DICE_MEMORY if ISLAS_2_3 => levels::dice_palace::memory::begin_frame(state),
+        LEVEL_DICE_HORSE => levels::dice_palace::horse::begin_frame(state),
+        LEVEL_DICE_MEMORY => levels::dice_palace::memory::begin_frame(state),
         LEVEL_SHMUP_TUTORIAL => levels::shmup_tutorial::begin_frame(state),
         _ if levels::custom::flying(state) => levels::custom::begin_frame(state),
         _ => {}
@@ -55,8 +61,8 @@ pub extern "C" fn game_update(state: *mut GameState, input: *const InputState, d
         LEVEL_WALLY => levels::wally::end_frame(state, dt_c),
         LEVEL_ROBOT => levels::robot::end_frame(state, dt_c),
         LEVEL_MERMAID => levels::mermaid::end_frame(state, dt_c),
-        LEVEL_DICE_HORSE if ISLAS_2_3 => levels::dice_palace::horse::end_frame(state, dt_c),
-        LEVEL_DICE_MEMORY if ISLAS_2_3 => levels::dice_palace::memory::end_frame(state, dt_c),
+        LEVEL_DICE_HORSE => levels::dice_palace::horse::end_frame(state, dt_c),
+        LEVEL_DICE_MEMORY => levels::dice_palace::memory::end_frame(state, dt_c),
         LEVEL_SHMUP_TUTORIAL => levels::shmup_tutorial::end_frame(state, dt_c),
         _ if levels::custom::flying(state) => levels::custom::end_frame(state, dt_c),
         _ => {}
@@ -230,11 +236,11 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         levels::mermaid::step_super_paused(state, dt);
         return;
     }
-    if ISLAS_2_3 && state.level_id == LEVEL_DICE_HORSE && levels::dice_palace::horse::super_paused(state) {
+    if state.level_id == LEVEL_DICE_HORSE && levels::dice_palace::horse::super_paused(state) {
         levels::dice_palace::horse::step_super_paused(state, dt);
         return;
     }
-    if ISLAS_2_3 && state.level_id == LEVEL_DICE_MEMORY && levels::dice_palace::memory::super_paused(state) {
+    if state.level_id == LEVEL_DICE_MEMORY && levels::dice_palace::memory::super_paused(state) {
         levels::dice_palace::memory::step_super_paused(state, dt);
         return;
     }
@@ -284,10 +290,10 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         } else if state.level_id == LEVEL_MERMAID {
             let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
             levels::mermaid::sync_shrink_prev(state, held);
-        } else if ISLAS_2_3 && state.level_id == LEVEL_DICE_HORSE {
+        } else if state.level_id == LEVEL_DICE_HORSE {
             let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
             levels::dice_palace::horse::sync_shrink_prev(state, held);
-        } else if ISLAS_2_3 && state.level_id == LEVEL_DICE_MEMORY {
+        } else if state.level_id == LEVEL_DICE_MEMORY {
             let held = sanitized_input.lock_held || sanitized_input.dash_held || sanitized_input.dash_pressed;
             levels::dice_palace::memory::sync_shrink_prev(state, held);
             levels::dice_palace::memory::paused(state, dt);
@@ -393,11 +399,11 @@ fn update_frame(state: &mut GameState, raw_in: &InputState, dt: f32) {
         levels::mermaid::step_super_paused(state, dt);
         return;
     }
-    if ISLAS_2_3 && state.level_id == LEVEL_DICE_HORSE && levels::dice_palace::horse::super_paused(state) {
+    if state.level_id == LEVEL_DICE_HORSE && levels::dice_palace::horse::super_paused(state) {
         levels::dice_palace::horse::step_super_paused(state, dt);
         return;
     }
-    if ISLAS_2_3 && state.level_id == LEVEL_DICE_MEMORY && levels::dice_palace::memory::super_paused(state) {
+    if state.level_id == LEVEL_DICE_MEMORY && levels::dice_palace::memory::super_paused(state) {
         levels::dice_palace::memory::step_super_paused(state, dt);
         return;
     }

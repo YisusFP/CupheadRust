@@ -1,9 +1,10 @@
-// Hopus Pocus (LEVEL_DICE_RABBIT) en PC. Escenario, actores y orden de dibujo, el mismo de Unity: capas Background, Default,
+// Hopus Pocus (LEVEL_DICE_RABBIT). Escenario, actores y orden de dibujo, el mismo de Unity: capas Background, Default,
 // Enemies, Player, Projectiles, Effects y Foreground, y dentro de cada una su sortingOrder. Sitios y capas de
 // `scene_level_dice_palace_rabbit` y sus prefabs; tiempos de sus controladores y de `DicePalaceRabbitLevel*.cs`.
 #include "render_palace.h"
 #include "render_isle2.h"
-#include "dice_rabbit_atlas.h"
+#include "dice_rabbit_art.h"
+#include "still_grid.h"
 
 namespace
 {
@@ -56,9 +57,15 @@ struct Stage
         SDL_Texture *tex = art.pages[art.frame(l.clip, 0, true).page].tex;
         if (!tex || alpha <= 0) return;
         const float x = l.x + g_cam_x * l.shift, y = l.y + g_cam_y * l.shift;
+#ifdef __PSP__ // sus hojas ya cuentan desde el centro; lo que se apaga va en una sola. La niebla del frente nunca se para.
+        const StillPoint p = l.clip == dice_rabbit_bg::Mist ? StillPoint{x, y} : still({x, y});
+        SDL_SetTextureAlphaMod(tex, Uint8(255 * alpha + .5f));
+        art.at(l.clip, p.x, p.y, 1, 0);
+#else
         SDL_SetTextureAlphaMod(tex, Uint8(255 * alpha + .5f));
         if (l.clip == dice_rabbit_bg::Skull) art.at(l.clip, x, y, 1, 0); // el unico con el pivote fuera del centro
         else art.center(l.clip, x, y);
+#endif
         SDL_SetTextureAlphaMod(tex, 255);
     }
 
@@ -141,8 +148,9 @@ struct Cast
     void hand() const
     {
         each(piece::Rabbit, [&](const RabbitPiece &p) {
-            if (p.state == boss::INTRO_CONTINUE) draw(dice_rabbit_art::HandContinue, p.x, p.y, p.t, RABBIT_PHASE);
-            if (p.state == boss::IDLE_START) draw(dice_rabbit_art::HandIdle, p.x, p.y, p.t, RABBIT_PHASE);
+            const StillPoint at = still({p.x, p.y});
+            if (p.state == boss::INTRO_CONTINUE) draw(dice_rabbit_art::HandContinue, at.x, at.y, p.t, RABBIT_PHASE);
+            if (p.state == boss::IDLE_START) draw(dice_rabbit_art::HandIdle, at.x, at.y, p.t, RABBIT_PHASE);
         });
     }
 
@@ -161,9 +169,10 @@ struct Cast
         static_assert(int(dice_rabbit_art::Death) == int(boss::DEATH), "los clips del conejo van en el orden del nucleo");
         each(piece::Rabbit, [&](const RabbitPiece &p) {
             const bool hat = p.state <= boss::INTRO_CONTINUE;
-            if (hat) draw(dice_rabbit_art::HatBack, p.x, p.y, clock);
-            draw(p.state, p.x, p.y, p.t, RABBIT_PHASE, lit());
-            if (hat) draw(dice_rabbit_art::HatFront, p.x, p.y, clock);
+            const StillPoint at = still({p.x, p.y});
+            if (hat) draw(dice_rabbit_art::HatBack, at.x, at.y, clock);
+            draw(p.state, at.x, at.y, p.t, RABBIT_PHASE, lit());
+            if (hat) draw(dice_rabbit_art::HatFront, at.x, at.y, clock);
         });
     }
 
@@ -197,6 +206,7 @@ struct Cast
 void draw_dice_rabbit(SDL_Renderer *r, const GameState &s, const Assets &assets)
 {
     isle2::begin(r, s);
+    still_camera();
     RabbitView v;
     if (!dice_rabbit_view(&s, &v)) return;
     smooth(v, s);
@@ -204,7 +214,12 @@ void draw_dice_rabbit(SDL_Renderer *r, const GameState &s, const Assets &assets)
 
     isle2::Art art{r, assets.isle2, dice_rabbit_art::clips, dice_rabbit_art::frames, clock};
     art.hit_tint = true;
-    const Stage stage{{r, assets.isle2_bg, dice_rabbit_bg::clips, dice_rabbit_bg::frames, clock}, clock};
+    isle2::Art scenery{r, assets.isle2_bg, dice_rabbit_bg::clips, dice_rabbit_bg::frames, clock};
+#ifdef __PSP__ // sus hojas vienen en trozos
+    art.parts = dice_rabbit_art::parts, art.first = dice_rabbit_art::first;
+    scenery.parts = dice_rabbit_bg::parts, scenery.first = dice_rabbit_bg::first;
+#endif
+    const Stage stage{scenery, clock};
     const Cast cast{art, s, v, clock};
 
     // Background

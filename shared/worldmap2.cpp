@@ -3,10 +3,12 @@
 #include "menu_profile.h"
 #include "world2_map_atlas.h"
 #include "world3_map_atlas.h"
-#ifndef __PSP__
 #include "world4_map_atlas.h"
+#ifdef __PSP__
+#include "../world4_native_sheets.h"
 #endif
 #include <algorithm>
+#include <cmath>
 
 // Inkwell Isle Two, Three y Hell (scene_map_world_2.unity a scene_map_world_4.unity). El terreno fijo viene horneado en
 // isle_base; lo demas son capas ya en orden: las del suelo, las que se ordenan con el jugador por su altura (MapSprite
@@ -38,18 +40,28 @@ constexpr int MAX_FLAGS = 9;
     {W##_LEFT, W##_RIGHT, W##_TOP, W##_BOTTOM, W##_COLUMNS, W##_ROWS, W##_PAGES, W##_GATES, BOSSES, W##_FLAG_COUNT, \
      W##_FRAMES, W##_STEPS, W##_ANIMS, W##_LAYERS, W##_LAYER_COUNT, W##_FLAG_ANIMS, W##_FLAG_SPOTS, W##_POOF, \
      W##_COIN_X, W##_COIN_Y, W##_COIN_SCALE, 0.0f, nullptr, 0, {W##_LEFT, W##_RIGHT, W##_BOTTOM, W##_TOP}}
-#ifdef __PSP__ // el infierno todavia no tiene hojas de PSP (LAST_WORLD)
-const IsleArt ISLES[2] = {ISLE_ART(W2, 5), ISLE_ART(W3, 7)};
+#ifdef __PSP__
+// El infierno trae sus propias hojas y tabla, en pixeles de la consola; de W4_* solo se usan las capas y los tiempos.
+const SpriteFrame *g_hell_frames = nullptr;
+const IsleStep *g_hell_steps = nullptr;
+#define HELL_SHEETS W4_NAT_PAGES
+#define HELL_FRAMES nullptr
+#define HELL_STEPS nullptr
+static_assert(sizeof(SpriteFrame) == 14 && sizeof(IsleStep) == 4, "w4_nat.tab");
+static_assert(sizeof(W4_STEPS) / sizeof(*W4_STEPS) == W4_NAT_GROUND, "repite pack_world4_native.py");
 #else
+#define HELL_SHEETS W4_PAGES
+#define HELL_FRAMES W4_FRAMES
+#define HELL_STEPS W4_STEPS
+#endif
 #define HELL_ART(W, BOSSES) \
-    {W##_LEFT, W##_RIGHT, W##_TOP, W##_BOTTOM, W##_COLUMNS, W##_ROWS, W##_PAGES, W##_GATES, BOSSES, W##_FLAG_COUNT, \
-     W##_FRAMES, W##_STEPS, W##_ANIMS, W##_LAYERS, W##_LAYER_COUNT, W##_FLAG_ANIMS, W##_FLAG_SPOTS, W##_POOF, \
+    {W##_LEFT, W##_RIGHT, W##_TOP, W##_BOTTOM, W##_COLUMNS, W##_ROWS, HELL_SHEETS, W##_GATES, BOSSES, W##_FLAG_COUNT, \
+     HELL_FRAMES, HELL_STEPS, W##_ANIMS, W##_LAYERS, W##_LAYER_COUNT, W##_FLAG_ANIMS, W##_FLAG_SPOTS, W##_POOF, \
      W##_COIN_X, W##_COIN_Y, W##_COIN_SCALE, W##_COIN_ANGLE, W##_FRONT, W##_FRONT_COUNT, \
      {W##_CAM_LEFT, W##_CAM_RIGHT, W##_CAM_BOTTOM, W##_CAM_TOP}}
 const IsleArt ISLES[3] = {ISLE_ART(W2, 5), ISLE_ART(W3, 7), HELL_ART(W4, ISLE4_BOSSES)};
 #undef HELL_ART
-static_assert(W4_PAGES <= MAP_ISLE_PAGES && W4_COLUMNS * W4_ROWS <= MAP_ISLE_TILES && W4_FLAG_COUNT <= MAX_FLAGS, "infierno");
-#endif
+static_assert(HELL_SHEETS <= MAP_ISLE_PAGES && W4_COLUMNS * W4_ROWS <= MAP_ISLE_TILES && W4_FLAG_COUNT <= MAX_FLAGS, "infierno");
 #undef ISLE_ART
 static_assert(W2_PAGES <= MAP_ISLE_PAGES && W3_PAGES <= MAP_ISLE_PAGES, "hojas de la isla (tools/world_map_pack.py)");
 static_assert(W2_COLUMNS * W2_ROWS <= MAP_ISLE_TILES && W3_COLUMNS * W3_ROWS <= MAP_ISLE_TILES, "mosaico del terreno");
@@ -74,9 +86,62 @@ uint32_t mix(uint32_t v)
 
 struct Pose { IsleStep step; float scale; }; // un cuadro de una animacion y a cuanto se dibuja
 
+void draw_piece(SDL_Renderer *r, SDL_Texture *tex, const SDL_Rect &src, const SDL_FRect &dst, Flash flash)
+{
+    if (!tex)
+        return;
+    if (flash == FLASH_BLACK)
+        SDL_SetTextureColorMod(tex, 18, 18, 18);
+    SDL_RenderCopyF(r, tex, &src, &dst);
+    if (flash == FLASH_BLACK)
+        SDL_SetTextureColorMod(tex, 255, 255, 255);
+    if (flash == FLASH_WHITE)
+    {
+        SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_ADD);
+        SDL_SetTextureAlphaMod(tex, 210);
+        SDL_RenderCopyF(r, tex, &src, &dst);
+        SDL_SetTextureAlphaMod(tex, 255);
+        SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+    }
+}
+
+#ifdef __PSP__
+constexpr float PSP_X = 480.0f / 1280.0f, PSP_Y = 272.0f / 720.0f;
+// Un punto del mapa en pixeles enteros de la consola desde su esquina: lo mismo que `pivot_px` de pack_world4_native.py.
+float hell_px(float wx) { return std::floor((wx - W4_LEFT) * MAP_PX_PER_UNIT * PSP_X + 0.5f); }
+float hell_py(float wy) { return std::floor((W4_TOP - wy) * MAP_PX_PER_UNIT * PSP_Y + 0.5f); }
+// Con la camara en su distancia de siempre, la esquina del mapa cae en un pixel entero, y con ella todo lo demas.
+void snap_camera(MapState &ms)
+{
+    const float x = (W4_LEFT - ms.cam_x) * MAP_PX_PER_UNIT * PSP_X, y = (ms.cam_y - W4_TOP) * MAP_PX_PER_UNIT * PSP_Y;
+    ms.cam_x += (x - std::floor(x + 0.5f)) / (MAP_PX_PER_UNIT * PSP_X);
+    ms.cam_y -= (y - std::floor(y + 0.5f)) / (MAP_PX_PER_UNIT * PSP_Y);
+}
+
+// Un paso del infierno con su pivote en (px, py), en pixeles de la consola desde la esquina del mapa. pose.scale: pixeles por texel.
+void draw_hell_step(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets, const Pose &pose, float px, float py, Flash flash)
+{
+    if (!g_hell_frames)
+        return;
+    const float left = screen_x(ms, W4_LEFT) + px / PSP_X, top = screen_y(ms, W4_TOP) + py / PSP_Y;
+    for (int i = pose.step.first; i < pose.step.first + pose.step.count; ++i)
+    {
+        const SpriteFrame &f = g_hell_frames[i];
+        const SDL_FRect dst = {left + (float)f.ox / PSP_X, top + (float)f.oy / PSP_Y, (float)f.w * pose.scale / PSP_X,
+                               (float)f.h * pose.scale / PSP_Y};
+        if (dst.x < g_view_w && dst.y < g_view_h && dst.x + dst.w > 0.0f && dst.y + dst.h > 0.0f)
+            draw_piece(r, assets.isle_pages[f.page].tex, {f.x, f.y, f.w, f.h}, dst, flash);
+    }
+}
+#endif
+
 void draw_step(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets, const Pose &pose, float wx, float wy,
                Flash flash = FLASH_NONE)
 {
+#ifdef __PSP__
+    if (ms.world == 4)
+        return draw_hell_step(r, ms, assets, pose, hell_px(wx), hell_py(wy), flash);
+#endif
     const IsleStep &step = pose.step;
     const SpriteFrame *frames = art_of(ms.world).frames;
     const float px = screen_x(ms, wx), py = screen_y(ms, wy);
@@ -86,29 +151,21 @@ void draw_step(SDL_Renderer *r, const MapState &ms, const WorldMapAssets &assets
         const SDL_FRect dst = {px + (float)f.ox * pose.scale, py + (float)f.oy * pose.scale, (float)f.w * pose.scale, (float)f.h * pose.scale};
         if (dst.x >= g_view_w || dst.y >= g_view_h || dst.x + dst.w <= 0.0f || dst.y + dst.h <= 0.0f)
             continue;
-        SDL_Texture *tex = assets.isle_pages[f.page].tex;
-        if (!tex)
-            continue;
-        const SDL_Rect src = {f.x, f.y, f.w, f.h};
-        if (flash == FLASH_BLACK)
-            SDL_SetTextureColorMod(tex, 18, 18, 18);
-        SDL_RenderCopyF(r, tex, &src, &dst);
-        if (flash == FLASH_BLACK)
-            SDL_SetTextureColorMod(tex, 255, 255, 255);
-        if (flash == FLASH_WHITE)
-        {
-            SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_ADD);
-            SDL_SetTextureAlphaMod(tex, 210);
-            SDL_RenderCopyF(r, tex, &src, &dst);
-            SDL_SetTextureAlphaMod(tex, 255);
-            SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
-        }
+        draw_piece(r, assets.isle_pages[f.page].tex, {f.x, f.y, f.w, f.h}, dst, flash);
     }
 }
 
 Pose anim_step(const IsleArt &art, int anim, float time)
 {
     const IsleAnim &a = art.anims[anim];
+#ifdef __PSP__
+    if (art.anims == W4_ANIMS)
+    {
+        if (!g_hell_steps)
+            return {{0, 0}, 1.0f};
+        return {g_hell_steps[a.first + (a.steps > 1 ? (int)(time * a.fps) % a.steps : 0)], (float)W4_NAT_TEXEL[anim]};
+    }
+#endif
     return {art.steps[a.first + (a.steps > 1 ? (int)(time * a.fps) % a.steps : 0)], a.scale};
 }
 
@@ -202,6 +259,14 @@ uint8_t map_entry_coins(const SlotProgress &p, uint8_t entry)
     }
 }
 
+#ifdef __PSP__
+void worldmap_hell_table(const SpriteFrame *frames, const IsleStep *steps)
+{
+    g_hell_frames = frames;
+    g_hell_steps = frames ? steps : nullptr;
+}
+#endif
+
 int worldmap_isle_pages(uint8_t world) { return art_of(world).pages; }
 int worldmap_isle_tiles(uint8_t world) { return art_of(world).columns * art_of(world).rows; }
 int worldmap_isle_gates(uint8_t world) { return art_of(world).gates; }
@@ -224,7 +289,6 @@ void worldmap_render_isle(SDL_Renderer *r, const MapState &state, const WorldMap
     // MapZoomOut: todo el mapa se dibuja a escala `zoom`. El centro de la pantalla pasa de (640, 360) a la mitad de lo que
     // se ve; en vez de cambiar cada cuenta, se corre la camara lo mismo.
     MapState ms = state;
-#ifndef __PSP__
     const float zoom = worldmap_zoom(state);
     float scale_x = 1.0f, scale_y = 1.0f;
     if (zoom != 1.0f)
@@ -236,12 +300,19 @@ void worldmap_render_isle(SDL_Renderer *r, const MapState &state, const WorldMap
         ms.cam_x -= (g_view_w - 1280.0f) * 0.5f / MAP_PX_PER_UNIT;
         ms.cam_y += (g_view_h - 720.0f) * 0.5f / MAP_PX_PER_UNIT;
     }
+#ifdef __PSP__
+    else if (state.world == 4)
+        snap_camera(ms);
 #endif
     if (state.world == 4)
         SDL_SetRenderDrawColor(r, 0, 0, 0, 255); // MapCamera.m_BackGroundColor
     else
         SDL_SetRenderDrawColor(r, 125, 195, 224, 255);
     SDL_RenderClear(r);
+#ifdef __PSP__
+    if (state.world == 4 && g_hell_steps)
+        draw_hell_step(r, ms, assets, {g_hell_steps[W4_NAT_GROUND], 1.0f}, 0.0f, 0.0f, FLASH_NONE);
+#endif
     const int width = (int)((art.right - art.left) * MAP_PX_PER_UNIT + 0.5f), height = (int)((art.top - art.bottom) * MAP_PX_PER_UNIT + 0.5f);
     for (int i = 0; i < art.columns * art.rows; ++i)
     {
@@ -334,14 +405,12 @@ void worldmap_render_isle(SDL_Renderer *r, const MapState &state, const WorldMap
     }
     if (show_debug)
         draw_box(r, (int)screen_x(ms, ms.x) - 15, (int)screen_y(ms, ms.y) - 15, 30, 30, 80, 255, 80);
-#ifndef __PSP__
     if (zoom != 1.0f)
     {
         SDL_RenderSetScale(r, scale_x, scale_y);
         g_view_w = 1280.0f;
         g_view_h = 720.0f;
     }
-#endif
     if (present)
         SDL_RenderPresent(r);
 }

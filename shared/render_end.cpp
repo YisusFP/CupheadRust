@@ -12,7 +12,18 @@
 #include "render_mouse_card.h"
 #include "rg_death_cards.h"
 #include "render_sally_card.h"
-#ifndef __PSP__
+#ifdef __PSP__
+#include "render_dice_rey_card.h" // de los minijefes, solo los que ya estan en PSP
+#include "render_dice_booze_card.h"
+#include "render_dice_chips_card.h"
+#include "render_dice_cigar_card.h"
+#include "render_dice_domino_card.h"
+#include "render_dice_rabbit_card.h"
+#include "render_dice_horse_card.h"
+#include "render_dice_memory_card.h"
+#include "render_dice_roulette_card.h"
+#include "render_dice_eightball_card.h"
+#else
 #include "render_palace_card.h"
 #endif
 #include "lang.h"
@@ -878,7 +889,28 @@ static void draw_gameover_card(SDL_Renderer *r, const EndScreenState &end,
         break_count = mermaid_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
     else if (state.level_id == LEVEL_TRAIN)
         break_count = train_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2, breaks);
-#ifndef __PSP__
+#ifdef __PSP__
+    else if (state.level_id == LEVEL_KING_DICE)
+        break_count = 0, dice_rey_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2);
+    else if (state.level_id == LEVEL_DICE_BOOZE)
+        break_count = 0, dice_booze_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2);
+    else if (state.level_id == LEVEL_DICE_CHIPS)
+        break_count = 0, dice_chips_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2);
+    else if (state.level_id == LEVEL_DICE_CIGAR)
+        break_count = 0, dice_cigar_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2);
+    else if (state.level_id == LEVEL_DICE_DOMINO)
+        break_count = 0, dice_domino_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2);
+    else if (state.level_id == LEVEL_DICE_RABBIT)
+        break_count = 0, dice_rabbit_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2);
+    else if (state.level_id == LEVEL_DICE_HORSE)
+        break_count = 0, dice_horse_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2);
+    else if (state.level_id == LEVEL_DICE_MEMORY)
+        break_count = 0, dice_memory_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2);
+    else if (state.level_id == LEVEL_DICE_ROULETTE)
+        break_count = 0, dice_roulette_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2);
+    else if (state.level_id == LEVEL_DICE_EIGHT_BALL)
+        break_count = 0, dice_eightball_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2);
+#else
     else if (level_is_palace(state.level_id))
         break_count = palace_death_card(r, assets, state, pot_x, pot_y, mug_sc, angle, &q1, &q2);
 #endif

@@ -18,9 +18,10 @@ struct CoverStore {
     }
     void open(unsigned level){
         close();
-        // Ocho niveles por archivo: del 8 al 23, los jefes de las Islas 2 y 3; del 24 en adelante, sus run and gun.
-        if(level>31)return;
-        static const char* const files[]={"assets/cover.bin","assets/cover_isle2.bin","assets/cover_isle3.bin","assets/cover_isle4.bin"};
+        // Ocho niveles por archivo: del 8 al 23, los jefes de las Islas 2 y 3; hasta el 31, sus run and gun y el Rey Dado; hasta
+        // el 37, los demas minijefes. Los mausoleos II y III (38 y 39) no traen datos: ni se abre.
+        if(level>LEVEL_DICE_ROULETTE)return;
+        static const char* const files[]={"assets/cover.bin","assets/cover_isle2.bin","assets/cover_isle3.bin","assets/cover_isle4.bin","assets/cover_isle5.bin"};
         const int f=sceIoOpen(files[level/8],PSP_O_RDONLY,0);
         level&=7;
         if(f<0)return;

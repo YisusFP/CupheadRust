@@ -1,16 +1,17 @@
 #pragma once
 #include <cstdint>
-// Auto-generado por platforms/psp/pack_map_ui_native.py (map_ui en 5 hojas 3/8).
-constexpr int MAP_UI_NAT_SHEET_COUNT = 5;
+// Auto-generado por platforms/psp/pack_map_ui_native.py (map_ui en 6 hojas 3/8).
+constexpr int MAP_UI_NAT_SHEET_COUNT = 6;
 static const char *const MAP_UI_NAT_SHEETS[MAP_UI_NAT_SHEET_COUNT] = {
     "assets/map_ui_common_nat.gu",
     "assets/map_titles_w1_nat.gu",
     "assets/map_titles_w2_nat.gu",
     "assets/map_titles_w3_nat.gu",
+    "assets/map_titles_w4_nat.gu",
     "assets/map_ui_fader_nat.gu",
 };
 struct MapUiNatAlias { const char *path; uint8_t sheet; int16_t x, y, w, h; };
-constexpr int MAP_UI_NAT_ALIAS_COUNT = 65;
+constexpr int MAP_UI_NAT_ALIAS_COUNT = 67;
 static const MapUiNatAlias MAP_UI_NAT_ALIASES[MAP_UI_NAT_ALIAS_COUNT] = {
     {"assets/map_ui/card_bg.gu", 0, 8, 8, 776, 568},
     {"assets/map_ui/card_bg_general.gu", 0, 712, 592, 540, 300},
@@ -70,11 +71,13 @@ static const MapUiNatAlias MAP_UI_NAT_ALIASES[MAP_UI_NAT_ALIAS_COUNT] = {
     {"assets/map_ui/title_w3_robot.gu", 3, 648, 320, 602, 291},
     {"assets/map_ui/title_w3_mermaid.gu", 3, 8, 8, 664, 294},
     {"assets/map_ui/title_w3_train.gu", 3, 8, 936, 636, 288},
-    {"assets/map_ui/card_fader.gu", 4, 8, 8, 1280, 720},
-    {"assets/map_ui/word_difficulty.gu", 4, 528, 744, 240, 32},
-    {"assets/map_ui/word_simple.gu", 4, 208, 744, 144, 48},
-    {"assets/map_ui/word_regular.gu", 4, 8, 744, 184, 48},
-    {"assets/map_ui/word_expert.gu", 4, 368, 744, 144, 48},
-    {"assets/map_ui/word_confirm.gu", 4, 784, 744, 72, 32},
-    {"assets/map_ui/word_key.gu", 4, 1304, 8, 24, 24},
+    {"assets/map_ui/title_w4_king_dice.gu", 4, 8, 320, 656, 295},
+    {"assets/map_ui/title_w4_devil.gu", 4, 8, 8, 682, 289},
+    {"assets/map_ui/card_fader.gu", 5, 8, 8, 1280, 720},
+    {"assets/map_ui/word_difficulty.gu", 5, 528, 744, 240, 32},
+    {"assets/map_ui/word_simple.gu", 5, 208, 744, 144, 48},
+    {"assets/map_ui/word_regular.gu", 5, 8, 744, 184, 48},
+    {"assets/map_ui/word_expert.gu", 5, 368, 744, 144, 48},
+    {"assets/map_ui/word_confirm.gu", 5, 784, 744, 72, 32},
+    {"assets/map_ui/word_key.gu", 5, 1304, 8, 24, 24},
 };

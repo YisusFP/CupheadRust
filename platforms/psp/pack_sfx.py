@@ -107,7 +107,20 @@ def isle3_table(source, boss):
                          for name, (a, n) in zip(names, rows, strict=True)]
 
 
-def build_plane_boss(source, out, level, boss, loops, table=None):
+def palace_table(source, boss):
+    """The same for a level of King Dice's palace that is fought in the plane (`boss`: dice_NAME)."""
+    file = "platforms/pc/palace_sfx.h"
+    table = re.split(rf"\bnamespace {boss[len('dice_'):]}\s", (source.parent / file).read_text(encoding="utf8"))[1].split("\nnamespace ")[0]
+    names = re.findall(r"^\s+(\w+), // ", re.search(r"enum Key\s*\{(.*?)\}", table, re.S)[1], re.M)
+    takes = [(int(i), float(v)) for i, v, pitch in re.findall(r"\{(\d+), ([\d.]+)f, ([\d.]+)f, \w+\}", table) if float(pitch) == 1]
+    code = (source.parent / f"platforms/pc/{boss}_audio.h").read_text(encoding="utf8")
+    rows = re.findall(r"\{(\d+), (\d+)\}, //", table)
+    assert sum(int(n) for _, n in rows) == len(takes)
+    return file, names, [takes[int(a):int(a) + int(n)] if re.search(rf"\(({name})\b", code) else []
+                         for name, (a, n) in zip(names, rows, strict=True)]
+
+
+def build_plane_boss(source, out, level, boss, loops, table=None, most=3, limit=4):
     """A boss that is fought in the plane, and the plane: about a hundred clips. As plain samples they would be 7 MB of
     the 8.5 that the whole game has."""
     wav = source / "audio"
@@ -124,14 +137,14 @@ def build_plane_boss(source, out, level, boss, loops, table=None):
     voices, jobs = [], []
 
     def add(files, volume, loop=False):
-        # Up to three takes, enough not to notice the repeats, while they stay under four seconds.
+        # `most` takes, enough not to notice the repeats, while they stay under `limit` seconds.
         seconds = np.cumsum([(wav / f).stat().st_size / 88200 for f in files])
-        files = files[:max(1, int((seconds <= 4).sum()))] if files else files
+        files = files[:max(1, int((seconds <= limit).sum()))] if files else files
         voices.append((len(jobs), len(files), volume))
         jobs.extend((wav / f, loop) for f in files)
 
     for name, group in zip(names, groups):
-        takes = [t for t in group if t[1] > 0][:3]
+        takes = [t for t in group if t[1] > 0][:most]
         add([f"sfx_{boss}_{i}.wav" for i, _ in takes], (takes[0][1] if takes else 0)*.65*.62, name in loops)
     plane = (source.parent / "shared/blimp_sfx_table.h").read_text(encoding="utf8")
     rows = [re.findall(r'\{"(.*?)", (\d+), ([\d.]+)f\}', group)
@@ -375,13 +388,65 @@ def extra_takes(takes, loops):
     return [(i, path) for i, _, path in sorted(chosen)]
 
 
+def build_palace(source, out, level, name):
+    """A level of King Dice's palace: what platforms/pc/dice_NAME_audio.h plays, with the volumes and takes of palace_sfx.h."""
+    if not (source / f"audio/sfx_dice_{name}_0.wav").is_file():
+        return
+    pc = source.parent / "platforms/pc"
+    table = re.split(rf"\bnamespace {name}\s", (pc / "palace_sfx.h").read_text(encoding="utf8"))[1].split("\nnamespace ")[0]
+    keys = re.findall(r"^\s+(\w+), // ", re.search(r"enum Key\s*\{(.*?)\}", table, re.S)[1], re.M)
+    rows = [(int(clip), float(vol), float(pitch)) for clip, vol, pitch in
+            re.findall(r"\{(\d+), ([\d.]+)f, ([\d.]+)f, \w+\}", table)]
+    spans = [(int(a), int(n)) for a, n in re.findall(r"\{(\d+), (\d+)\}", table)]
+    assert len(spans) == len(keys) and sum(n for _, n in spans) == len(rows)
+    code = (pc / f"dice_{name}_audio.h").read_text(encoding="utf8")
+    # `suena` is what some of them call s.cue(key, ...) through.
+    heard = dict((key, kind == "s.loop") for kind, key in re.findall(r"(s\.cue|s\.loop|suena)\((\w+),", code) if key != "key")
+    assert set(heard) <= set(keys)
+    jobs, takes = [], {}
+    for i, (key, (first, count)) in enumerate(zip(keys, spans)):
+        if key not in heard:
+            continue
+        mine = {clip: (vol, pitch) for clip, vol, pitch in rows[first:first + count]}
+        files = [source / f"audio/sfx_dice_{name}_{clip}.wav" for clip in mine]
+        vol, pitch = next(iter(mine.values()))
+        if not any(v for v, _ in mine.values()):
+            continue  # Silent in the scene (chips_death): not worth its memory nor a voice.
+        jobs.append((i, files[0], heard[key], pitch, vol))
+        takes[i] = files
+    extra = extra_takes(takes, {i for i, _, loop, _, _ in jobs if loop})
+    pitches = {i: pitch for i, _, _, pitch, _ in jobs}
+    with ProcessPoolExecutor(max_workers=4) as pool:
+        clips = list(pool.map(ima_clip, [(path, loop, pitch) for _, path, loop, pitch, _ in jobs], chunksize=2))
+        more = list(pool.map(ima_clip, [(path, False, pitches[i]) for i, path in extra], chunksize=2))
+    header, tail = bytearray(64 * 8), bytearray(64 * 8)
+    for (i, _, _, _, vol), (data, gain) in zip(jobs, clips):
+        struct.pack_into("<IHH", header, i * 8, len(data), int(gain * 256), int(vol * .65 * .62 * 256))
+    for k, ((i, _), (data, gain)) in enumerate(zip(extra, more)):
+        struct.pack_into("<IHH", tail, k * 8, len(data), int(gain * 256), i)
+    payload = b"".join(data for data, _ in clips) + bytes(tail) + b"".join(data for data, _ in more)
+    (out / "audio" / f"fight{level}.bin").write_bytes(header + payload)
+    print(f"Fight {level}: {len(clips)}+{len(more)} clips, {len(payload)} bytes (IMA)")
+
+
 def build_banks(source, out):
     build_weapons(source, out)
+    build_palace(source, out, 28, "rey")
+    build_palace(source, out, 29, "booze")
+    build_palace(source, out, 30, "chips")
+    build_palace(source, out, 31, "cigar")
+    build_palace(source, out, 32, "domino")
+    build_palace(source, out, 33, "eightball")
+    build_palace(source, out, 36, "rabbit")
+    build_palace(source, out, 37, "roulette")
     build_supers(source, out)
     build_plane_boss(source, out, 14, "djimmi", ("Magic", "QuietMagic", "PillarHum", "PillarCrack"))
     build_plane_boss(source, out, 15, "wally", ("Death", "Feathers", "Orbit"))
     build_plane_boss(source, out, 22, "mermaid", ("SummonLoop", "MerdusaZapLoop"))
     build_plane_boss(source, out, 20, "robot", ("OrbSparkLoop", "MagnetArmsLoop", "DiamondAttackLoop", "Headspin"), isle3_table)
+    build_plane_boss(source, out, 34, "dice_horse", ("FlyingHorseDeathLoop",), palace_table, 10, 12)
+    build_plane_boss(source, out, 35, "dice_memory", ("MemoryMonkeyCraneMovement", "MemoryMonkeyShake", "MemoryMonkeyDeath"),
+                     palace_table, 10, 12)
     build_clown(source, out)
     build_baroness(source, out)
     build_grim(source, out)

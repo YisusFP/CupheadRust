@@ -41,6 +41,7 @@ void gu_level_super(const GameState&);
 #include <new>
 #include "weapon_audio.h"
 #include "super_audio.h"
+#include "palace.h"
 
 PSP_MODULE_INFO("CupheadRust", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
@@ -248,14 +249,24 @@ static const Fight fights[]={
     {"Funhouse Frazzle","funhouse",game_init_funhouse},
     {"Mausoleum II","mausoleum",game_init_mausoleum_2},
     {"Mausoleum III","mausoleum",game_init_mausoleum_3},
+    {"King Dice","kings_court",palace::init},
+    {"Tipsy Troop","casino_1",palace::init_booze},
+    {"Chips Bettigan","casino_1",palace::init_chips},
+    {"Mr. Wheezy","casino_1",palace::init_cigar},
+    {"Hopus Pocus","casino_1",palace::init_rabbit},
+    {"Pip and Dot","casino_1",palace::init_domino},
+    {"Phear Lap","casino_1",palace::init_horse},
+    {"Pirouletta","casino_1",palace::init_roulette},
+    {"Mangosteen","casino_1",palace::init_eightball},
+    {"Mr. Chimes","casino_1",palace::init_memory},
 };
 #include "quick_setup.h"
 // Lo que ofrece la practica. Los demas numeros de `fights` los pide la campana (campaign.cpp).
-constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,16,14,21,26,15,17,18,19,22,25,20,23,24};
+constexpr int listed[]={0,1,2,3,4,5,6,7,11,12,13,16,14,21,26,15,17,18,19,22,25,20,23,24,29,30,31,32,33,34,35,36,37,38};
 constexpr int total=sizeof(listed)/sizeof(*listed), shown=15; // renglones que caben en la pantalla
 static int row_of(int choice){int row=0;while(row<total-1 && listed[row]!=choice)++row;return row;}
 constexpr bool run_gun(int choice){return choice==6 || choice==7 || choice==21 || choice==22 || choice==25 || choice==26;}
-constexpr bool in_plane(int choice){return choice==4 || choice==13 || choice==16 || choice==19 || choice==20;}
+constexpr bool in_plane(int choice){return choice==4 || choice==13 || choice==16 || choice==19 || choice==20 || choice==35 || choice==38;}
 static GameState state;
 #include "power_lab.h"
 #include "psp_options.h"
@@ -349,10 +360,10 @@ static void menu_frame(int choice) {
     gu_present(title,nullptr);
 }
 
-static void music(const char* name) {
+static void music(const char* name,float volume=.34f) {
     char path[64];
     snprintf(path,sizeof path,"assets/audio/bgm_%s.wav",name);
-    music_open_stream(&engine,path,.34f);
+    music_open_stream(&engine,path,volume);
 }
 
 int main(int argc,char* argv[]) {
@@ -495,6 +506,10 @@ int main(int argc,char* argv[]) {
             continue;
         }
         if(!menu && action==PLAY_ON)action=campaign_result(state,edge);
+        if(!menu && action==PLAY_ON){
+            const auto step=palace::leave(state);
+            if(step!=palace::STAY)action=step==palace::GO?RETRY:EXIT_MAP;
+        }
         if(!menu && (
 #ifdef CUPHEAD_PSP_DEV
                      (edge&PSP_CTRL_SELECT) ||
@@ -617,10 +632,18 @@ int main(int argc,char* argv[]) {
             live::Event loadingEvent(menu?live::Load:live::Retry);
             ++live::attempt;
 #endif
-            LoadingScreen loading(menu);
+            const bool swap=!menu && palace::changes(state.level_id); // del tablero a un minijefe, o al reves
+            const bool load=menu || swap;
+            LoadingScreen loading(load);
             weapon_pending=false;
             audio_stop_sfx(&engine);
             release_results();
+            if(swap){
+                music_close(&engine);
+                close_fight_audio();
+                close_weapon_audio();
+                close_super_audio();
+            }
             unsigned seed=sceKernelGetSystemTimeLow()|1u;
 #ifdef CUPHEAD_LIVE
             seed=tape::prepare(choice,seed);
@@ -635,12 +658,13 @@ int main(int argc,char* argv[]) {
             if(state.level_id==LEVEL_MOUNTAIN)mountain_fx_reset();
             if(state.level_id==LEVEL_HARBOUR)harbour_fx_reset();
             campaign_level(state);
+            palace::enter(state); // siempre despues de las armas y el amuleto
 #ifdef CUPHEAD_LIVE
             tape::configure(live_config(state));
 #endif
             reset_fight_audio();
             gu_upcoming(&state);
-            if(menu) {
+            if(load) {
                 gu_level(state.level_id);
                 const bool rg=run_and_gun(state.level_id);
 #ifdef CUPHEAD_LIVE
@@ -650,7 +674,7 @@ int main(int argc,char* argv[]) {
 #else
                 constexpr bool earlyDevil=false;
 #endif
-                bank=load_sound_bank(state.level_id==LEVEL_VEGGIES,rg ? int(sceKernelGetSystemTimeLow()%4) : -1);
+                if(menu)bank=load_sound_bank(state.level_id==LEVEL_VEGGIES,rg ? int(sceKernelGetSystemTimeLow()%4) : -1);
                 audio_ok=(earlyDevil || open_fight_audio(state.level_id)) && bank.sfx_jump.data && bank.sfx_win_voice.data;
                 if(!open_weapon_audio(state) || !open_super_audio(state))audio_ok=false;
 #ifdef CUPHEAD_LIVE
@@ -663,9 +687,10 @@ int main(int argc,char* argv[]) {
                 if(rg && state.level_id!=LEVEL_CIRCUS && state.level_id!=LEVEL_FUNHOUSE && state.level_id!=LEVEL_MOUNTAIN && state.level_id!=LEVEL_HARBOUR)warm_tree_weapons();
 #endif
             }
-            if(!menu)gu_boss_retry(state.level_id);
+            else gu_boss_retry(state.level_id);
             if(state.level_id==LEVEL_DEVIL)music_prepare_devil(&engine);
-            music(campaign_fight_music(choice,fights[choice].music));
+            if(level_is_palace(state.level_id))music(palace::track(state.level_id),state.level_id==LEVEL_KING_DICE?.34f:.45f);
+            else music(campaign_fight_music(choice,fights[choice].music));
             menu=false;
             hell=false;
             previous_loop=nullptr;
@@ -776,6 +801,11 @@ int main(int argc,char* argv[]) {
             if(!music_start_devil(&engine))music("devil_p3");
             hell=true;
         }
+        if(palace::starts(state)) {
+            perf::Timer timer(perf::frame.music);
+            music("king_dice");
+        }
+        if(palace::hushes(state))music_close(&engine);
         { perf::Timer timer(perf::frame.music); music_refill(&engine); }
         gu_begin();
         if(!show_results())gu_draw(state,!result_active());

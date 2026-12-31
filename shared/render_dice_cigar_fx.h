@@ -2,7 +2,7 @@
 // (`spawn_fx_cr`) y las nubes del teletransporte (`SmokeB`, `SmokeAB`). No estan en el nucleo: salen de mirar la vista en cada
 // tick, con su propio azar. Los tiempos y el sitio de cada uno, comprobados en las trazas trace_dicepalacecigar_*_av.
 #pragma once
-#include "dice_cigar_atlas.h"
+#include "dice_cigar_art.h"
 #include "ffi_core.h"
 #include <cmath>
 

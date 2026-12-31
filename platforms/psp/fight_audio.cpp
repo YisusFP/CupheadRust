@@ -22,6 +22,18 @@
 #include "../pc/robot_audio.h"
 #include "robot_voices.h"
 #include "../pc/sally_audio.h"
+#include "../pc/dice_rey_audio.h"
+#include "../pc/dice_booze_audio.h"
+#include "../pc/dice_chips_audio.h"
+#include "../pc/dice_cigar_audio.h"
+#include "../pc/dice_domino_audio.h"
+#include "../pc/dice_rabbit_audio.h"
+#include "../pc/dice_roulette_audio.h"
+#include "../pc/dice_eightball_audio.h"
+#include "../pc/dice_horse_audio.h"
+#include "dice_horse_voices.h"
+#include "../pc/dice_memory_audio.h"
+#include "dice_memory_voices.h"
 #include <cstdlib>
 #include <cstdio>
 #include <cstring>
@@ -44,6 +56,7 @@ pirate_audio::Heard captain;
 mouse_audio::Heard can_rat;
 sally_audio::Heard actress;
 train_audio::Heard phantom;
+bool palace_heard; // ya hay un cuadro anterior con que comparar
 
 void play(AudioEngine& a,int i,bool repeat=false) {
     const int take=turn[i];
@@ -53,6 +66,21 @@ void play(AudioEngine& a,int i,bool repeat=false) {
 void stop(AudioEngine& a,int i) {
     audio_stop_clip(&a,&samples[i]);
     for(int k=0;k<takes[i];++k)audio_stop_clip(&a,&samples[firstTake[i]+k]);
+}
+
+// El palacio: lo que suena sale de comparar la vista con la del cuadro anterior, como en PC (palace_audio.cpp).
+template<class View> bool palace_tick(const GameState& s,int32_t (*read)(const GameState*,View*),
+        palace_audio::Sounds (*listen)(const View&,const View&,bool),uint64_t& play,uint64_t& loop,uint64_t& stop){
+    static View views[2];
+    static uint8_t at;
+    View& now=views[at^1];
+    if(!read(&s,&now))return false;
+    if(!palace_heard)views[at]={};
+    const auto out=listen(views[at],now,!palace_heard);
+    palace_heard=true;
+    at^=1;
+    play=out.play;loop=out.loops;stop=out.stop;
+    return true;
 }
 
 // La segunda tabla del banco, si la trae. Sin ella, o sin memoria, cada sonido se queda con su primera toma.
@@ -127,10 +155,14 @@ static_assert(sizeof djimmi_voices::list/sizeof(VoiceTakes)<=sizeof plane_fight.
 static_assert(sizeof wally_voices::list/sizeof(VoiceTakes)<=sizeof plane_fight.take);
 static_assert(sizeof mermaid_voices::list/sizeof(VoiceTakes)<=sizeof plane_fight.take);
 static_assert(sizeof robot_voices::list/sizeof(VoiceTakes)<=sizeof plane_fight.take);
+static_assert(sizeof dice_horse_voices::list/sizeof(VoiceTakes)<=sizeof plane_fight.take);
+static_assert(sizeof dice_memory_voices::list/sizeof(VoiceTakes)<=sizeof plane_fight.take);
 djinni::Heard genie;
 mermaid_audio::Heard siren;
 aviary::Heard aviary_heard;
 robot_audio::Heard junkyard;
+struct {uint8_t cues[DICE_HORSE_CUES];uint32_t loops;} derby; // Phear Lap: lo que ya sono
+struct {uint8_t cues[DICE_MEMORY_CUES];uint8_t clip;float t;uint32_t loops;} cabinet; // Mr. Chimes: lo mismo
 
 bool plane_loops_cut = false;
 void djimmi_tick(AudioEngine& a,const GameState& s){
@@ -175,6 +207,41 @@ void robot_tick(AudioEngine& a,const GameState& s){
     const auto out=junkyard.tick(valid?&v:nullptr,s);
     plane_fight.tick(a,out.play,out.stop,out.loops&~before,valid?&v.plane:nullptr);
 }
+
+void horse_tick(AudioEngine& a,const GameState& s){
+    HorseView v,old; // En la pila: del cuadro anterior solo hacen falta los avisos.
+    if(!dice_horse_view(&s,&v))return;
+    const bool was=plane_fight.on;
+    if(!plane_fight.list)plane_fight.list=dice_horse_voices::list,plane_fight.boss=dice_horse_voices::boss;
+    const uint32_t before=(was && !plane_loops_cut)?derby.loops:0;
+    plane_loops_cut=false;
+    memcpy(old.cues,derby.cues,sizeof old.cues);
+    const auto out=dice_horse_audio::listen(old,v,!palace_heard);
+    palace_heard=true;
+    memcpy(derby.cues,v.cues,sizeof v.cues);
+    derby.loops=out.loops;
+    plane_fight.tick(a,out.play,out.stop,out.loops&~before,&v.plane);
+}
+
+void memory_tick(AudioEngine& a,const GameState& s){
+    MemoryView v,old; // Como en Phear Lap: del cuadro anterior solo hacen falta los avisos y el clip.
+    if(!dice_memory_view(&s,&v))return;
+    const bool was=plane_fight.on;
+    if(!plane_fight.list)plane_fight.list=dice_memory_voices::list,plane_fight.boss=dice_memory_voices::boss;
+    const uint32_t before=(was && !plane_loops_cut)?cabinet.loops:0;
+    plane_loops_cut=false;
+    memcpy(old.cues,cabinet.cues,sizeof old.cues);
+    old.clip=cabinet.clip;
+    old.t=cabinet.t;
+    const auto out=dice_memory_audio::listen(old,v,!palace_heard);
+    palace_heard=true;
+    memcpy(cabinet.cues,v.cues,sizeof v.cues);
+    cabinet.clip=v.clip;
+    cabinet.t=v.t;
+    cabinet.loops=out.loops;
+    // La grua para y arranca durante toda la pelea: lo que deja de sonar se corta.
+    plane_fight.tick(a,out.play,out.stop|(before&~out.loops),out.loops&~before,&v.plane);
+}
 }
 
 void reset_fight_audio() {
@@ -188,12 +255,15 @@ void reset_fight_audio() {
     genie={};
     aviary_heard={};
     junkyard={};
+    derby={};
+    cabinet={};
     dragon={};
     hive={};
     captain={};
     can_rat={};
     actress={};
     phantom={};
+    palace_heard=false;
     siren={};
 }
 
@@ -252,7 +322,7 @@ bool open_fight_audio(uint8_t level) {
         data=(uint8_t*)malloc(total);
         if(!data) { io_report("audio_jefe_mem",path,errno); ok=false; }
         else if(fread(data,1,total,f)!=total) { io_report("audio_jefe_leer",path,ferror(f)?errno:0); ok=false; }
-        else if(level==LEVEL_SLIME || level==LEVEL_FROGS || level==LEVEL_BLIMP) open_takes(f);
+        else if(level==LEVEL_SLIME || level==LEVEL_FROGS || level==LEVEL_BLIMP || level_is_palace(level)) open_takes(f);
     }
     fclose(f);
     if(!ok) { close_fight_audio(); return false; }
@@ -278,6 +348,10 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
             else if(state.level_id==LEVEL_WALLY && wally_view(&state,&wv)) p=&wv.plane;
             else if(state.level_id==LEVEL_MERMAID && mermaid_view(&state,&mv)) p=&mv.plane;
             else if(state.level_id==LEVEL_ROBOT && robot_view(&state,&rv)) p=&rv.plane;
+            HorseView hv;
+            if(state.level_id==LEVEL_DICE_HORSE && dice_horse_view(&state,&hv)) p=&hv.plane;
+            MemoryView cv;
+            if(state.level_id==LEVEL_DICE_MEMORY && dice_memory_view(&state,&cv)) p=&cv.plane;
             if(p && p->psfx){
                 audio_lock(&a);
                 for(int i=0;i<BLIMP_PLAYER_COUNT;++i)
@@ -400,6 +474,12 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
     case LEVEL_ROBOT:
         robot_tick(a,state);
         return;
+    case LEVEL_DICE_HORSE:
+        horse_tick(a,state);
+        return;
+    case LEVEL_DICE_MEMORY:
+        memory_tick(a,state);
+        return;
     case LEVEL_GRIM: {
         static GrimView v;
         if(!grim_view(&state,&v))return;
@@ -444,6 +524,30 @@ void tick_fight_audio(AudioEngine& a,const GameState& state) {
         cut=cues.stop;
         break;
     }
+    case LEVEL_KING_DICE:
+        if(!palace_tick<CourtView>(state,king_dice_view,dice_rey_audio::listen,events,next,cut))return;
+        break;
+    case LEVEL_DICE_BOOZE:
+        if(!palace_tick<BoozeView>(state,dice_booze_view,dice_booze_audio::listen,events,next,cut))return;
+        break;
+    case LEVEL_DICE_CHIPS:
+        if(!palace_tick<ChipsView>(state,dice_chips_view,dice_chips_audio::listen,events,next,cut))return;
+        break;
+    case LEVEL_DICE_CIGAR:
+        if(!palace_tick<CigarView>(state,dice_cigar_view,dice_cigar_audio::listen,events,next,cut))return;
+        break;
+    case LEVEL_DICE_DOMINO:
+        if(!palace_tick<DominoView>(state,dice_domino_view,dice_domino_audio::listen,events,next,cut))return;
+        break;
+    case LEVEL_DICE_RABBIT:
+        if(!palace_tick<RabbitView>(state,dice_rabbit_view,dice_rabbit_audio::listen,events,next,cut))return;
+        break;
+    case LEVEL_DICE_ROULETTE:
+        if(!palace_tick<RouletteView>(state,dice_roulette_view,dice_roulette_audio::listen,events,next,cut))return;
+        break;
+    case LEVEL_DICE_EIGHT_BALL:
+        if(!palace_tick<EightBallView>(state,dice_eightball_view,dice_eightball_audio::listen,events,next,cut))return;
+        break;
     case LEVEL_DEVIL:
         events=state.devil.sfx_flags|(uint64_t(state.devil.sfx_p3_flags)<<32);
         break;

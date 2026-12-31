@@ -1,5 +1,5 @@
 #pragma once
-#include "dice_roulette_atlas.h"
+#include "dice_roulette_art.h"
 #include "render_isle2.h"
 
 // Tarjeta de derrota de Pirouletta (LevelGameOverGUI): `_bossPortrait` y `_bossQuote` de su escena. El retrato va centrado en
@@ -9,7 +9,11 @@ inline void dice_roulette_card(SDL_Renderer *r, const Assets &assets, const Game
 {
     *q1 = "\"Ah-ha! You've noticed that my style";
     *q2 = "is very Russian!\"";
-    const isle2::Art a{r, assets.isle2, dice_roulette_art::clips, dice_roulette_art::frames, 0};
+    isle2::Art a{r, assets.isle2, dice_roulette_art::clips, dice_roulette_art::frames, 0};
+#ifdef __PSP__
+    if (!a.frames) return; // faltan sus hojas
+    a.parts = dice_roulette_art::parts, a.first = dice_roulette_art::first;
+#endif
     const SpriteFrame &f = a.frame(dice_roulette_art::Portrait, 0, false);
     a.copy(f, {cx + f.ox * scale, cy + f.oy * scale, f.w * scale, f.h * scale}, SDL_FLIP_NONE, float(angle), false,
            {-f.ox * scale, -f.oy * scale});

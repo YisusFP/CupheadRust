@@ -16,6 +16,10 @@ constexpr plane_art::Clips PLANE = {PuffA, ShrinkFx, GrowFx, HitDust, HitSpark, 
 float smooth(HorseView &v, const GameState &s)
 {
     const float now = s.world_time;
+#ifdef __PSP__ // alli se dibuja siempre el ultimo cuadro
+    (void)v;
+    return now;
+#else
     static HorseView was;
     if (!g_prev_game_state || g_render_alpha >= .999f || g_prev_game_state->level_id != s.level_id ||
         !dice_horse_view(g_prev_game_state, &was))
@@ -49,6 +53,7 @@ float smooth(HorseView &v, const GameState &s)
         if (near) mix(p.x, near->x), mix(p.y, near->y);
     }
     return before + (now - before) * k;
+#endif
 }
 
 // El destello del parry nace donde estaba lo que se golpeo.
@@ -66,29 +71,48 @@ void watch_parry(plane_art::Trail &trail, const isle2::Art &art, const GameState
 }
 }
 
+static HorseView g_drawn;
+HorseView &dice_horse_drawn() { return g_drawn; } // platforms/psp/dice_horse_stage.h
+
 // Aqui solo se decide el orden, el mismo de Unity: capas Background, Default, Enemies, Player, Projectiles, Effects y
 // Foreground, y dentro de cada una su sortingOrder.
 void draw_dice_horse(SDL_Renderer *r, const GameState &s, const Assets &assets)
 {
-    isle2::begin(r, s);
+    g_cam_x = s.cam_x + s.shake_x;
+    g_cam_y = s.shake_y;
+    g_cam_zoom = 1.f;
+    still_camera();
     SDL_SetRenderDrawColor(r, 0, 0, 0, 255); // el fondo de la camara de la escena
     SDL_RenderClear(r);
-    static HorseView v;
+    HorseView &v = g_drawn;
     if (!dice_horse_view(&s, &v)) return;
 
     static dice_horse_cast::Memory memory;
     memory.update(v, s.world_time);
     const float now = smooth(v, s);
 
-    const isle2::Art backdrop{r, assets.isle2_bg, dice_horse_bg::clips, dice_horse_bg::frames, now};
+    isle2::Art backdrop{r, assets.isle2_bg, dice_horse_bg::clips, dice_horse_bg::frames, now};
     isle2::Art art{r, assets.isle2, clips, frames, now};
     art.hit_tint = true;
     art.tint = {154, 244, 255, 160}; // `HitFlash.damageColor`, el mismo en el caballo y en los jinetes
+#ifdef __PSP__ // sus hojas vienen en trozos
+    backdrop.parts = dice_horse_bg::parts, backdrop.first = dice_horse_bg::first;
+    art.parts = parts, art.first = first;
+#endif
 
     static plane_art::Trail trail(PLANE);
     trail.update(art, s, v.plane, now);
     watch_parry(trail, art, s);
-    const plane_art::Plane plane{art, assets, s, v.plane, PLANE, trail};
+    plane_art::Plane plane{art, assets, s, v.plane, PLANE, trail};
+#ifdef __PSP__
+    using namespace dice_horse_plane;
+    const auto atlas = [&](const auto &table, const SpriteFrame *cells) {
+        return BlimpAtlas{assets.isle2, table, cells, int(sizeof table / sizeof *table)};
+    };
+    plane.main = atlas(main_clips, gu_mugman() ? mug_frames : main_frames);
+    plane.extra = atlas(extra_clips, extra_frames);
+    plane.parry = atlas(parry_clips, parry_frames);
+#endif
     const dice_horse_scenery::Scenery scenery{backdrop, now};
     const dice_horse_cast::Cast cast{art, v, memory, s.world_time};
 

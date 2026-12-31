@@ -20,7 +20,7 @@ GROUPS = ("cuphead ui explo slime_bg "
 SINGLE = ("hud_atlas hud_mm_cards frogs_slot frogs_slot_flash player_scared_atlas hud_hp_extra "
           "hud_weapon_0 hud_weapon_1 hud_weapon_2 hud_weapon_3 hud_weapon_4 hud_weapon_5 "
           "hud_weapon_6 hud_weapon_7").split()
-MUSIC = "veggies slime frogs flower flying_blimp devil_p1 devil_p3 clown baroness djimmi grim bee wally pirate mouse mermaid robot sally train circus funhouse mountain harbour".split()
+MUSIC = "veggies slime frogs flower flying_blimp devil_p1 devil_p3 clown baroness djimmi grim bee wally pirate mouse mermaid robot sally train circus funhouse mountain harbour kings_court king_dice casino_1 casino_2 casino_3".split()
 
 
 def convert(path):
@@ -90,6 +90,16 @@ BOSS_PACKED = {
     "funhouse": ("funhouse_atlas_",),
     "mountain": ("mountain_atlas_",),
     "harbour": ("harbour_atlas_",),
+    "dice_rey": ("dice_rey_atlas_", "dice_rey_bg_atlas_"),
+    "dice_booze": ("dice_booze_atlas_", "dice_booze_bg_atlas_"),
+    "dice_chips": ("dice_chips_atlas_", "dice_chips_bg_atlas_"),
+    "dice_cigar": ("dice_cigar_atlas_", "dice_cigar_bg_atlas_"),
+    "dice_domino": ("dice_domino_atlas_", "dice_domino_bg_atlas_"),
+    "dice_rabbit": ("dice_rabbit_atlas_", "dice_rabbit_bg_atlas_"),
+    "dice_horse": ("dice_horse_atlas_", "dice_horse_bg_atlas_"),
+    "dice_memory": ("dice_memory_atlas_", "dice_memory_bg_atlas_"),
+    "dice_roulette": ("dice_roulette_atlas_", "dice_roulette_bg_atlas_"),
+    "dice_eightball": ("dice_eightball_atlas_", "dice_eightball_bg_atlas_"),
 }
 
 
@@ -177,7 +187,7 @@ def main():
     for prefix in ("rg_ui_", "winscreen_", "death_card_", "map_", "end_atlas", "contract_", "equip_", "shop_", "tutorial_",
                    "house_", "mausoleum_", "dice_gate_", "shmup_"):
         pages.extend(p for p in SOURCE.glob(prefix + "*.png") if not p.name.startswith((
-            "map_w1_base_", "map_w1_top_", "equip_atlas_",
+            "map_w1_base_", "map_w1_top_", "map_w4_", "equip_atlas_",
             "tutorial_atlas_", "shop_atlas_", "shop_extra_", "mausoleum_atlas_", "mausoleum_rays", "dice_gate_atlas_", "shmup_tut_atlas_",
         )))
     missing = [p.name for p in pages if not p.is_file()]
@@ -193,6 +203,8 @@ def main():
     build_isle1_bg_native(OUT)
     from pack_world1_native import build as build_world1_native
     build_world1_native(OUT)
+    from pack_world4_native import build as build_world4_native
+    build_world4_native(OUT)
     from pack_map_ui_native import build as build_map_ui_native
     build_map_ui_native(OUT)
     from pack_equip_native import build as build_equip_native
@@ -264,6 +276,36 @@ def main():
     if (SOURCE / "harbour_atlas_0.qoi").is_file():
         from pack_harbour import build as build_harbour
         build_harbour(OUT)
+    if (SOURCE / "dice_rey_atlas_0.qoi").is_file():
+        from pack_dice_rey import build as build_dice_rey
+        build_dice_rey(OUT)
+    if (SOURCE / "dice_booze_atlas_0.qoi").is_file():
+        from pack_dice_booze import build as build_dice_booze
+        build_dice_booze(OUT)
+    if (SOURCE / "dice_chips_atlas_0.qoi").is_file():
+        from pack_dice_chips import build as build_dice_chips
+        build_dice_chips(OUT)
+    if (SOURCE / "dice_cigar_atlas_0.qoi").is_file():
+        from pack_dice_cigar import build as build_dice_cigar
+        build_dice_cigar(OUT)
+    if (SOURCE / "dice_domino_atlas_0.qoi").is_file():
+        from pack_dice_domino import build as build_dice_domino
+        build_dice_domino(OUT)
+    if (SOURCE / "dice_rabbit_atlas_0.qoi").is_file():
+        from pack_dice_rabbit import build as build_dice_rabbit
+        build_dice_rabbit(OUT)
+    if (SOURCE / "dice_horse_atlas_0.qoi").is_file():
+        from pack_dice_horse import build as build_dice_horse
+        build_dice_horse(OUT)
+    if (SOURCE / "dice_memory_atlas_0.qoi").is_file():
+        from pack_dice_memory import build as build_dice_memory
+        build_dice_memory(OUT)
+    if (SOURCE / "dice_roulette_atlas_0.qoi").is_file():
+        from pack_dice_roulette import build as build_dice_roulette
+        build_dice_roulette(OUT)
+    if (SOURCE / "dice_eightball_atlas_0.qoi").is_file():
+        from pack_dice_eightball import build as build_dice_eightball
+        build_dice_eightball(OUT)
     from pack_devil_cache import build as build_devil_cache
     build_devil_cache(OUT)
     # Independent row bands of the same pages, so a miss decodes only what is drawn.
@@ -328,6 +370,7 @@ def main():
     (OUT / "cover_isle2.bin").write_bytes(build_cover(OUT, 1))
     (OUT / "cover_isle3.bin").write_bytes(build_cover(OUT, 2))
     (OUT / "cover_isle4.bin").write_bytes(build_cover(OUT, 3))
+    (OUT / "cover_isle5.bin").write_bytes(build_cover(OUT, 4))
     audio = {f"bgm_{track}.wav" for track in MUSIC}
     bank = (HERE / "sound_bank.cpp").read_text(encoding="utf8")
     for name in re.findall(r'"assets/audio/([^"]+\.wav)"', bank):
@@ -335,7 +378,7 @@ def main():
             audio.add(name)
     for count, pattern, start in re.findall(r'load_variant_set\([^,]+, (\d+), "[^"]+", "assets/audio/([^"]+)", (\d+)\)', bank):
         audio.update(pattern % i for i in range(int(start), int(start)+int(count)-1))
-    for track in "title title_alt title_inst intro_cutscene world1 world1_piano world2 world2_piano world3 world3_piano barbershop house house_piano shop tutorial forest tree mausoleum mausoleum_win dicegate_full dicegate_empty".split():
+    for track in "title title_alt title_inst intro_cutscene world1 world1_piano world2 world2_piano world3 world3_piano world4 world4_piano barbershop house house_piano shop tutorial forest tree mausoleum mausoleum_win dicegate_full dicegate_empty".split():
         audio.add("bgm_" + track + ".wav")
     for module in "title_menu intro_cutscene worldmap house_tutorial shop_scene equip_menu".split():
         code = (SOURCE.parent / "shared" / (module+".cpp")).read_text(encoding="utf8")

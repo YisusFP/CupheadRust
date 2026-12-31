@@ -44,7 +44,7 @@ enum Isle4Level : uint8_t
 };
 
 // Ultimo mapa con dibujos en esta plataforma. Una partida que llego mas lejos en otra sigue aqui en la isla 3.
-#if defined(__PSP__) || defined(__ANDROID__)
+#ifdef __ANDROID__
 constexpr uint8_t LAST_WORLD = 3;
 #else
 constexpr uint8_t LAST_WORLD = 4;

@@ -15,6 +15,8 @@ struct SDL_Renderer {
     SDL_Color color;
     SDL_BlendMode mode;
     float ox=0,oy=0;
+    float zoom=1; // SDL_RenderSetScale, igual en los dos ejes: solo lo usa el mapa del infierno, y solo en los sprites.
+    float tilt=0,tilt_c=1,tilt_s=0; // gu_tilt: todo gira estos grados con el centro de la pantalla (la camara de Chips Bettigan).
     bool upside_down=false; // Todo lo que se dibuje va reflejado de arriba abajo (Funhouse Frazzle, colgado del techo).
 };
 struct Cover { uint32_t some[64][2],full[64][2]; }; // occlusion.h
@@ -47,6 +49,8 @@ inline int SDL_QueryTexture(SDL_Texture* t, Uint32*, int*, int* w, int* h) {
     if(h) *h=t->h;
     return 0;
 }
+inline int SDL_RenderSetScale(SDL_Renderer* r, float x, float) { r->zoom=x; return 0; }
+inline void SDL_RenderGetScale(SDL_Renderer* r, float* x, float* y) { *x=*y=r->zoom; }
 inline int SDL_SetRenderDrawBlendMode(SDL_Renderer* r, SDL_BlendMode m) { r->mode=m; return 0; }
 inline int SDL_SetRenderDrawColor(SDL_Renderer* r, Uint8 a, Uint8 b, Uint8 c, Uint8 d) {
     r->color={a,b,c,d}; return 0;
@@ -55,6 +59,7 @@ inline int SDL_SetRenderDrawColor(SDL_Renderer* r, Uint8 a, Uint8 b, Uint8 c, Ui
 bool gu_mugman();
 void gu_dunes(float shade);
 void gu_group_hold(bool on); // occlusion.h
+void gu_tilt(SDL_Renderer*,float degrees); // lo liso que llena la pantalla no gira; 0 lo quita
 void gu_lamp_sprite(SDL_Texture*,const SDL_Rect& src,const SDL_FRect& dst,const Uint8* lamp,float shade);
 // Un sprite girado (como SDL_RenderCopyExF) con un color por vertice de una rejilla: `knots` son las alturas de sus filas y
 // `span`, las celdas de cada una que se pintan.

@@ -34,6 +34,7 @@ struct Art
     // Solo en PSP: los trozos de cada cuadro, si el atlas viene cortado.
     const SpritePart *parts=nullptr;
     const uint16_t *first=nullptr;
+    int lap=0; // Lo que cada trozo pisa del vecino: al girar, los bordes redondeados dejarian algun pixel sin pintar entre los dos.
 
     // El mismo pincel con el material de otro renderer.
     Art washed(float amount) const { Art b=*this; b.wash=amount; return b; }
@@ -71,10 +72,10 @@ struct Art
                 const int left=mode & SDL_FLIP_HORIZONTAL ? f.w-p->dx-p->w : p->dx;
                 const int top=mode & SDL_FLIP_VERTICAL ? f.h-p->dy-p->h : p->dy;
                 // El borde de un trozo y el del vecino salen de la misma cuenta: ni raya vacia ni fila repetida.
-                const float x=dst.x+left*sx, y=dst.y+top*sy;
-                piece(pages[p->page].tex, {p->x, p->y, p->w, p->h},
-                      {x, y, dst.x+(left+p->w)*sx-x, dst.y+(top+p->h)*sy-y},
-                      mode, angle, flash, {pivot.x-left*sx, pivot.y-top*sy});
+                const float x=dst.x+(left-lap)*sx, y=dst.y+(top-lap)*sy;
+                piece(pages[p->page].tex, {p->x-lap, p->y-lap, p->w+2*lap, p->h+2*lap},
+                      {x, y, dst.x+(left+p->w+lap)*sx-x, dst.y+(top+p->h+lap)*sy-y},
+                      mode, angle, flash, {pivot.x-(left-lap)*sx, pivot.y-(top-lap)*sy});
             }
             if (!p->more) return;
         }

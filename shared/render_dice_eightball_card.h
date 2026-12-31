@@ -1,5 +1,5 @@
 #pragma once
-#include "dice_eightball_atlas.h"
+#include "dice_eightball_art.h"
 #include "render_isle2.h"
 
 // Tarjeta de derrota de Mangosteen (LevelGameOverGUI): `_bossPortrait` y `_bossQuote` de su escena. El retrato va centrado en
@@ -9,8 +9,12 @@ inline void dice_eightball_card(SDL_Renderer *r, const Assets &assets, const Gam
 {
     *q1 = "\"Fault, scratch and choke --";
     *q2 = "are you trying to hustle me?\"";
-    const isle2::Art a{r, assets.isle2, dice_eightball_art::clips, dice_eightball_art::frames, 0};
-    const SpriteFrame &f = dice_eightball_art::frames[dice_eightball_art::clips[dice_eightball_art::Portrait].start];
+    isle2::Art a{r, assets.isle2, dice_eightball_art::clips, dice_eightball_art::frames, 0};
+#ifdef __PSP__
+    if (!a.frames) return; // faltan sus hojas
+    a.parts = dice_eightball_art::parts, a.first = dice_eightball_art::first;
+#endif
+    const SpriteFrame &f = a.frame(dice_eightball_art::Portrait, 0, false);
     a.copy(f, {cx + f.ox * scale, cy + f.oy * scale, f.w * scale, f.h * scale}, SDL_FLIP_NONE, float(angle), false,
            {-f.ox * scale, -f.oy * scale});
 }

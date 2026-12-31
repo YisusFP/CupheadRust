@@ -120,7 +120,7 @@ impl Hub {
         if state.level_id == LEVEL_DICE_HORSE {
             horse::set_plane_health(state, state.hp); // el avion lleva su propia cuenta
         }
-        if ISLAS_2_3 && state.level_id == LEVEL_DICE_MEMORY {
+        if state.level_id == LEVEL_DICE_MEMORY {
             memory::set_plane_health(state, state.hp);
         }
         if state.level_id == LEVEL_KING_DICE {

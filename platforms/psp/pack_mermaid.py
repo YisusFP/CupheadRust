@@ -295,8 +295,8 @@ def coral_text():
     return text[at:text.index("};\n", text.index("coral[]")) + 3].replace("static constexpr", "inline constexpr")
 
 
-def plane(out, before, tab):
-    """The sheets of the plane, after `before` of the boss: ([(name, first sheet)], total, text)."""
+def plane(out, before, tab, boss="mermaid"):
+    """The sheets of the plane, after `before` of `boss`: ([(name, first sheet)], total, text)."""
     packer = pack_djimmi.Packer()
     tables = pack_djimmi.plane(packer, out)
     packer.number()
@@ -306,16 +306,16 @@ def plane(out, before, tab):
         def rows(lines):
             return [tuple(map(int, re.findall(r"-?\d+", line))) for line in lines]
         clips += clip_table(f"{name}_clips", rows_of)
-        tab.add("mermaid_plane", "SpriteFrame", f"{name}_frames", rows(frames))
+        tab.add(f"{boss}_plane", "SpriteFrame", f"{name}_frames", rows(frames))
         if name == "main":
-            tab.add("mermaid_plane", "SpriteFrame", "mug_frames", rows(mugs))
+            tab.add(f"{boss}_plane", "SpriteFrame", "mug_frames", rows(mugs))
     segments, at = [], before
     for name in ("Common", "Cuphead", "Mugman", "Super"):
         segments.append((name.lower(), at))
         at += len(packer.sheets[name])
     for number, sheet in enumerate(packer.order, before):
         units, texels = sheet.scale
-        encode(sheet.pixels(), (SIDE * units // texels,) * 2, out / f"mermaid_atlas_{number}.gu")
+        encode(sheet.pixels(), (SIDE * units // texels,) * 2, out / f"{boss}_atlas_{number}.gu")
     print(f"avion: {len(packer.order)} hojas, {segments}")
     return segments, at, clips
 
