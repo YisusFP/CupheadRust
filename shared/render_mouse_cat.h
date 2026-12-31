@@ -175,7 +175,7 @@ struct Props : Player
             const float intro = clip_len(PinkBallIntro);
             const int clip = (t < intro ? PinkBallIntro : PinkBall) + (s.variant ? 0 : BlueBall - PinkBall);
             const float at = t < intro ? t : std::fmod(t - intro, clip_len(PinkBall));
-            if (s.state) a.at(clip, s.x, s.y, .5f, at, false, s.angle > 90 ? 180.f : 0.f);
+            if (s.state) a.at(clip, s.x, s.y, s.angle > 90 ? -.5f : .5f, at, false, 90.f, .5f);
             else
             {
                 // `Sprite` va 5 px a un lado del centro, y gira con la bola (0 grados = hacia arriba)
@@ -202,7 +202,7 @@ struct Props : Player
         static constexpr uint8_t SAW[12] = {0, 3, 4, 0, 5, 1, 5, 0, 1, 2, 0, 3};
         static constexpr uint8_t STICK[12] = {7, 0, 5, 2, 4, 2, 2, 3, 6, 1, 7, 0};
         // giro con que empieza cada tapa (localRotation)
-        static constexpr float TURN[12] = {127, -155, -100, 159, 163, 146, 67, -135, 143, -114, -164, 141};
+        static constexpr float TURN[12] = {127, -155, -100, 159, 163, 146, 67, -135, 143, -114, -16, 141};
         for (int pass = 0; pass < 2; ++pass)
             each(MOUSE_SAW, [&](const MouseSprite &s, float t) {
                 const int i = s.variant % 12;

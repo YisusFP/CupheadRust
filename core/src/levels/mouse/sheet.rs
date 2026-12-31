@@ -98,7 +98,7 @@ impl Sheet {
             let (kind, state, variant) = match s.tag {
                 shots::CATAPULT => (SpriteKind::CatapultBall, 0, s.bounces),
                 shots::GHOST_BALL => (SpriteKind::GhostBall, 0, pink as u8),
-                // las dos mitades de una bola rosa son rosas, aunque solo una se parree
+                // ambas mitades de una bola rosa son rosas y parreables
                 _ => (SpriteKind::GhostBall, 1, s.bounces),
             };
             let t = (s.t * 60.0 + 0.5) as u16;

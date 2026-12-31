@@ -169,9 +169,12 @@ pub fn visit(g: &MouseState, f: &mut dyn FnMut(Piece)) {
     for c in g.cherries.active() {
         match c.kind {
             shots::BOMB => f(ball(PieceKind::Cherry, HAZARD, c.x, c.y, shots::BOMB_RADIUS)),
-            shots::BURST => f(ball(PieceKind::CherryBurst, 0, c.x, c.y, shots::BOMB_RADIUS)),
+            shots::BURST => {
+                let (dx, dy, r) = shots::burst_circle(c.clock);
+                f(ball(PieceKind::CherryBurst, HAZARD, c.x + dx, c.y + dy, r));
+            }
             shots::CHILD => {
-                let (dx, dy, hw, hh) = shots::CHILD_BOX;
+                let (dx, dy, hw, hh) = shots::child_box(c.clock);
                 let dir = c.vx.signum();
                 f(boxed(PieceKind::CherryChild, HAZARD, (c.x - dx * dir, c.y - dy * dir, hw, hh)));
             }
@@ -184,7 +187,8 @@ pub fn visit(g: &MouseState, f: &mut dyn FnMut(Piece)) {
             shots::GHOST_BALL => PieceKind::GhostBall,
             _ => PieceKind::BallHalf,
         };
-        f(Piece { id: i as u8, pink: s.kind == 2, ..ball(kind, HAZARD, s.x, s.y, s.r) });
+        let x = if s.tag == shots::BALL_HALF { s.x + shots::BALL_HALF_OFFSET_X } else { s.x };
+        f(Piece { id: i as u8, pink: s.kind == 2, ..ball(kind, HAZARD, x, s.y, s.r) });
     }
     for d in g.debris.active().iter().filter(|d| d.alive) {
         f(ball(PieceKind::Debris, HAZARD, d.x, d.y, claw::DEBRIS_RADIUS));

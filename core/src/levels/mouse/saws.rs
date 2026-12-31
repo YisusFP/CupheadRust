@@ -32,7 +32,9 @@ pub struct Saws {
     list: u8,
     /// Lugar de la lista de cada lado.
     at: [u8; 2],
-    next: u16,
+    /// `MouseLevelSawBladeSide`: 0 `Pattern`, 1 espera a que las 6 esten quietas para `FullAttack`, 2 `FullAttack`.
+    side_mode: [u8; 2],
+    next: [u16; 2],
     full: u16,
     /// Cuadros de ataque de cada sierra (`IDLE` = quieta): el suelto y el de todo el lado.
     single: [[u16; PER_SIDE]; 2],
@@ -80,7 +82,8 @@ impl Saws {
             t: 0,
             list: rand_int(rng, 0, lists) as u8,
             at: [rand_int(rng, 0, PER_SIDE as i32) as u8, rand_int(rng, 0, PER_SIDE as i32) as u8],
-            next: 0,
+            side_mode: [0; 2],
+            next: [0; 2],
             full: 0,
             single: [[IDLE; PER_SIDE]; 2],
             all: [IDLE; 2],
@@ -181,24 +184,49 @@ impl Saws {
             }
         }
         let Some(list) = p.saw_patterns.get(self.list as usize) else { return };
-        if self.next > 0 {
-            self.next -= 1;
-        } else {
-            for side in 0..2 {
-                let n = list.split(',').nth(self.at[side] as usize % PER_SIDE);
-                let i = n.and_then(|s| s.trim().parse::<usize>().ok()).unwrap_or(1).clamp(1, PER_SIDE) - 1;
-                self.single[side][i] = 0;
-                self.at[side] = (self.at[side] + 1) % PER_SIDE as u8;
+        for side in 0..2 {
+            match self.side_mode[side] {
+                0 => {
+                    if self.next[side] > 0 {
+                        self.next[side] -= 1;
+                    } else {
+                        let n = list.split(',').nth(self.at[side] as usize % PER_SIDE);
+                        let i = n.and_then(|s| s.trim().parse::<usize>().ok()).unwrap_or(1).clamp(1, PER_SIDE) - 1;
+                        self.single[side][i] = 0;
+                        self.at[side] = (self.at[side] + 1) % PER_SIDE as u8;
+                        self.next[side] = frames(p.saw_next) - 1;
+                    }
+                }
+                1 => {
+                    if self.single[side].iter().all(|&t| t == IDLE) {
+                        self.all[side] = 0;
+                        self.side_mode[side] = 2;
+                    }
+                }
+                _ => {
+                    if self.all[side] == IDLE {
+                        self.side_mode[side] = 0;
+                        self.next[side] = frames(p.saw_next) - 1;
+                    }
+                }
             }
-            self.next = frames(p.saw_next) - 1;
         }
-        if self.full == 0 {
-            self.full = frames(rand_range(rng, p.saw_full.0, p.saw_full.1));
-        } else if self.full == 1 {
-            self.all[(player_x > 0.0) as usize] = 0;
-            self.full = 0;
-        } else {
-            self.full -= 1;
+        // `MouseLevelSawBladeManager.fullAttack_cr`: solo avanza cuando ambos lados estan en `Pattern`
+        if self.side_mode == [0, 0] {
+            if self.full == 0 {
+                self.full = frames(rand_range(rng, p.saw_full.0, p.saw_full.1));
+            } else if self.full == 1 {
+                let side = (player_x > 0.0) as usize;
+                self.full = 0;
+                if self.single[side].iter().all(|&t| t == IDLE) {
+                    self.all[side] = 0;
+                    self.side_mode[side] = 2;
+                } else {
+                    self.side_mode[side] = 1;
+                }
+            } else {
+                self.full -= 1;
+            }
         }
     }
 
@@ -208,7 +236,7 @@ impl Saws {
             SawStage::Intro => {
                 self.t += 1;
                 if self.t > Self::intro_frames(p) {
-                    (self.stage, self.next) = (SawStage::Pattern, frames(p.saw_next) - 1);
+                    (self.stage, self.next) = (SawStage::Pattern, [frames(p.saw_next) - 1; 2]);
                 }
             }
             SawStage::Pattern => self.step_pattern(p, player_x, rng),

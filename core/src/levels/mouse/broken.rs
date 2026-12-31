@@ -72,6 +72,8 @@ pub struct Broken {
     sway_secs: f32,
     stop: u16,
     left: bool,
+    /// `StartPattern` llama `move_cr()` antes de asignar `direction`: el primer vaiven siempre sale hacia la izquierda.
+    first_sway: bool,
     /// `overrideMove`: el proximo trayecto es al centro; `home` = ya va o ya llego.
     leaving: bool,
     home: bool,
@@ -93,7 +95,8 @@ impl Broken {
             sway_t: 0.0,
             sway_secs: 0.0,
             stop: 0,
-            left: true,
+            left: scale > 0.0,
+            first_sway: true,
             leaving: false,
             home: false,
             parked: false,
@@ -157,7 +160,9 @@ impl Broken {
         if self.sway_secs <= 0.0 {
             let reach = rand_range(rng, p.broken_range.0, p.broken_range.1);
             self.from = self.x;
-            self.to = if self.left { -reach } else { reach };
+            let go_left = self.first_sway || self.left;
+            self.first_sway = false;
+            self.to = if go_left { -reach } else { reach };
             if self.leaving {
                 (self.to, self.home) = (0.0, true);
             }

@@ -166,7 +166,7 @@ pub static PROPS: [Props; DIFF_HARD as usize + 1] = [
     Props {
         hp: 2100.0,
         thresholds: &[0.73, 0.37],
-        main: &[B, C, D, C, B, D, C, D, C, B, D],
+        main: &[B, C, D, B, D, C, D, C, B, D],
         cat: &[R, L, G, L, R, G, R, L, G],
         can_speed: 300.0,
         can_range: (250.0, 450.0),

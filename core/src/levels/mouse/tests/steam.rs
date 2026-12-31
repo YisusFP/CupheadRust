@@ -1,4 +1,5 @@
 //! Calibracion contra Steam (`trace_mouse_20261221_222917`, Regular). Entre parentesis, el cuadro de la traza.
+use super::super::pieces::{HAZARD, Piece, PieceKind};
 use super::super::attacks;
 use super::super::boxes::RISE_UP;
 use super::super::broken::{Broken, FlameStep};
@@ -132,16 +133,42 @@ fn a_burst_cherry_leaves_two_children_on_the_floor() {
     let kids: Vec<Cherry> = g.cherries.active().iter().filter(|c| c.kind == shots::CHILD).copied().collect();
     assert_eq!(kids.len(), 2);
     near(kids[0].y, -254.31, 0.01); // (1426)
-    shots::step(g, NORMAL);
-    let right = g.cherries.active().iter().find(|c| c.kind == shots::CHILD && c.vx > 0.0).unwrap();
-    near(right.x, 289.35, 0.05); // (1427)
-    let box_right = pieces(&s, PieceKind::CherryChild).into_iter().find(|p| p.x > 230.0 && p.x < 260.0).unwrap();
-    near(box_right.x, 289.35 - 50.4, 0.1); // (1458: caja 50.4 px detras)
+    // la explosion sigue haciendo dano y cambia radio/offset segun `anim_level_mouse_cherrybomb_explosion.anim`
+    // en `BURST_SPAWN = 5` (0.0833 s): clave `r = 46.06, oy = 1.8`
+    let burst = pieces(&s, PieceKind::CherryBurst)[0];
+    assert_eq!(burst.roles & HAZARD, HAZARD);
+    near(burst.half_w, 46.06, 0.05);
+    near(burst.y - (-214.31), 1.8, 0.05);
+    // cerca de 0.0417 s (pico)
+    let (_, dy_peak, r_peak) = shots::burst_circle(3);
+    near(r_peak, 65.6, 2.0);
+    near(dy_peak, 15.9, 2.0);
+    // frame 0 de `fire_intro` (1800 en 222917): caja chica antes de abrirse a `CHILD_BOX`
+    let intro_r = pieces(&s, PieceKind::CherryChild).into_iter().find(|p| p.x < 275.19).unwrap();
+    near(intro_r.half_w, 7.08, 0.05);
+    near(intro_r.half_h, 6.9, 0.05);
+    // tras `fire_intro` (>= 8 cuadros): caja de `fire_loop` (1458)
+    for _ in 0..8 {
+        shots::step(game(&mut s), NORMAL);
+    }
+    let right_x = game_ref(&s).cherries.active().iter().find(|c| c.kind == shots::CHILD && c.vx > 0.0).unwrap().x;
+    near(right_x, 275.19 + 8.0 * NORMAL.cherry_child_speed * DT, 0.05);
+    let box_right = pieces(&s, PieceKind::CherryChild).into_iter().find(|p| p.x < right_x && p.x > 275.19).unwrap();
+    near(box_right.x, right_x - 50.4, 0.1); // (1458: caja 50.4 px detras)
     near(box_right.y, -257.2, 0.1);
     // el de la izquierda va girado media vuelta respecto al otro: su caja queda mas alta (1458: -251.43)
-    let box_left = pieces(&s, PieceKind::CherryChild).into_iter().find(|p| p.x > 300.0).unwrap();
+    let box_left = pieces(&s, PieceKind::CherryChild).into_iter().find(|p| p.x < 275.19).unwrap();
     near(box_left.y, -251.43, 0.1);
     near(box_right.half_w, 53.07, 0.01);
+    // valores exactos del inicio y final de la curva `CherryBurst`
+    let (dx0, dy0, r0) = shots::burst_circle(0);
+    near(dx0, 0.0, 0.01);
+    near(dy0, 0.0, 0.01);
+    near(r0, 52.0, 0.01);
+    let (dx4, dy4, r4) = shots::burst_circle(10);
+    near(dx4, 4.9, 0.01);
+    near(dy4, -39.5, 0.01);
+    near(r4, 23.17, 0.01);
 }
 
 #[test]
@@ -358,4 +385,157 @@ fn pink_ball_and_ghost_boxes_match() {
     near(left.x, -315.0, 0.1); // (3948)
     near(left.y, y + 14.4, 0.1);
     assert_eq!((left.half_w, left.half_h), (64.0, 125.6));
+}
+
+#[test]
+fn both_pink_ghost_ball_halves_are_parryable_with_right_offset() {
+    for (ball_kind, want_pink) in [(2u8, true), (1u8, false)] {
+        let mut s = start(DIFF_NORMAL, 6);
+        game(&mut s).shots.add(Proj {
+            kind: ball_kind,
+            tag: shots::GHOST_BALL,
+            x: 403.86,
+            y: FLOOR - 1.0,
+            vx: 0.0,
+            vy: -10.0,
+            r: if ball_kind == 2 { 40.0 } else { 30.0 },
+            ..Proj::default()
+        });
+        shots::step(game(&mut s), NORMAL);
+        let halves = pieces(&s, PieceKind::BallHalf);
+        assert_eq!(halves.len(), 2);
+        for h in &halves {
+            assert_eq!(h.pink, want_pink);
+            assert_eq!(h.roles & HAZARD, HAZARD);
+            // `Mouse_Ghost_*_Ball_Child.prefab`: `m_Offset.x = +10` en ambas mitades
+            near(h.x, 403.86 + 10.0, 0.01);
+            near(h.half_w, 20.0, 0.01);
+        }
+    }
+}
+
+#[test]
+fn expert_main_patterns_match_level_properties() {
+    use super::super::props::Pattern::{Catapult as C, CherryBomb as B, Dash as D};
+    assert_eq!(PROPS[DIFF_HARD as usize].main, &[B, C, D, B, D, C, D, C, B, D]);
+}
+
+#[test]
+fn broken_can_repeats_left_when_mirrored() {
+    let turns = |scale: f32| {
+        let mut b = Broken::new(scale);
+        let mut rng = 42;
+        let mut stops = Vec::new();
+        let (mut prev, mut same) = (b.x, 0u16);
+        for _ in 0..400 {
+            b.step(NORMAL, &mut rng);
+            if (b.x - prev).abs() < 0.0001 {
+                same += 1;
+                if same == 5 && b.x.abs() > 1.0 {
+                    stops.push(b.x);
+                }
+            } else {
+                same = 0;
+            }
+            prev = b.x;
+            if stops.len() == 4 {
+                break;
+            }
+        }
+        stops
+    };
+    let mir = turns(-1.0);
+    assert!(mir[0] < 0.0 && mir[1] < 0.0 && mir[2] > 0.0 && mir[3] < 0.0, "{mir:?}");
+    let norm = turns(1.0);
+    assert!(norm[0] < 0.0 && norm[1] > 0.0 && norm[2] < 0.0 && norm[3] > 0.0, "{norm:?}");
+}
+
+#[test]
+fn saw_full_attack_waits_for_idle_and_pauses_single_saws() {
+    let mut saws = Saws::new(NORMAL, &mut 5);
+    let mut rng = 5;
+    saws.begin();
+    let mut saw_wall = false;
+    let mut prev_warn = 0usize;
+    let mut wall_frames = 0u32;
+    let mut ends = 0u32;
+    for _ in 0..1800 {
+        saws.step(NORMAL, -200.0, &mut rng);
+        if saws.stage != SawStage::Pattern {
+            continue;
+        }
+        let warn = (0..saws::PER_SIDE).filter(|&i| saws.warning(0, i)).count();
+        if warn == saws::PER_SIDE && prev_warn != saws::PER_SIDE {
+            // 0, o 1 si la ultima sierra suelta termino justo en este cuadro (`fullAttack_cr`)
+            assert!(prev_warn <= 1, "la pared espero a que las 6 sierras estuvieran quietas: prev={prev_warn}");
+            saw_wall = true;
+        }
+        if prev_warn == saws::PER_SIDE && warn != saws::PER_SIDE {
+            assert_eq!(warn, 0, "ninguna sierra suelta debe seguir activa tras la pared: {warn}");
+            ends += 1;
+        }
+        if warn == saws::PER_SIDE {
+            wall_frames += 1;
+        }
+        prev_warn = warn;
+    }
+    assert!(saw_wall && ends >= 1, "la pared de sierras debe dispararse y terminar limpia");
+    assert!(wall_frames > 120, "{wall_frames}");
+}
+
+#[test]
+fn steam_traces_confirm_pink_halves_sways_and_burst_hazard() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/src/tests/traces/");
+    // 1. `222756`: ambas mitades de la bola rosa son parreables (`*`) y tienen offset +10 px en `_av.jsonl`.
+    let shots_path = format!("{dir}trace_mouse_20261221_222756_shots.csv");
+    if let Ok(text) = std::fs::read_to_string(&shots_path) {
+        let kids: Vec<_> = text
+            .lines()
+            .filter(|l| l.contains(",Mouse_Ghost_Pink_Ball_Child*,") && l.starts_with("3903,S,"))
+            .collect();
+        assert_eq!(kids.len(), 2, "ambas mitades parreables en 222756 f3903: {kids:?}");
+    }
+    let av_path = format!("{dir}trace_mouse_20261221_222756_av.jsonl");
+    if let Ok(text) = std::fs::read_to_string(&av_path) {
+        let f3906 = text.lines().find(|l| l.starts_with("{\"f\":3906,")).unwrap();
+        assert!(f3906.contains("363.86") && f3906.contains("373.86"));
+        assert!(f3906.contains("443.86") && f3906.contains("453.86"));
+        let f276 = text.lines().find(|l| l.starts_with("{\"f\":276,")).unwrap();
+        assert!(f276.contains("mouse_cherrybomb_explode_0001") && f276.contains(",52,52]"));
+    }
+    // 2. `222756` y `222917`: con `scale = -1`, el carrito en Steam se detiene dos veces seguidas en x < 0.
+    for (file, start_f, s1, s2, s3) in [
+        ("trace_mouse_20261221_222756_boss.csv", 1850u32, -36.1f32, -27.81f32, 49.24f32),
+        ("trace_mouse_20261221_222917_boss.csv", 2170u32, -26.93f32, -46.66f32, 23.8f32),
+    ] {
+        let boss_path = format!("{dir}{file}");
+        let Ok(text) = std::fs::read_to_string(&boss_path) else { continue };
+        let pts: Vec<(u32, f32)> = text
+            .lines()
+            .filter_map(|l| {
+                let mut it = l.split(',');
+                let f: u32 = it.next()?.parse().ok()?;
+                if f < start_f || it.next()? != "A" || it.next()? != "Mouse_BrokenCan" {
+                    return None;
+                }
+                let x: f32 = it.next()?.parse().ok()?;
+                Some((f, x))
+            })
+            .collect();
+        let mut stops = Vec::new();
+        let mut i = 0;
+        while i < pts.len() {
+            let mut j = i;
+            while j < pts.len() && (pts[j].1 - pts[i].1).abs() < 0.01 {
+                j += 1;
+            }
+            if j - i >= 5 && pts[i].1.abs() > 1.0 && pts[i].1.abs() < 60.0 {
+                stops.push(pts[i].1);
+            }
+            i = j.max(i + 1);
+        }
+        near(stops[0], s1, 0.05);
+        near(stops[1], s2, 0.05);
+        near(stops[2], s3, 0.05);
+    }
 }
