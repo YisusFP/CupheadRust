@@ -42,8 +42,17 @@ Plantilla:
 ## En curso
 
 
-
 ## Historial
+
+## 2026-12-31 10:20 · Antigravity · Auditoría y correcciones de Captain Brineybeard (pirate) contra Steam y Unity
+- Qué: comparativa completa de Captain Brineybeard contra Steam y Unity y corrección de las 6 divergencias encontradas en lógica, FFI y dibujo (8 archivos), más verificación de balas de cañón contra perritos/focas.
+- Por qué: pedido de Yisus para comparar al jefe pirata contra Steam (`trace_pirate_20261221_{223119,223312}`, Normal) y Unity (`PirateLevel*.cs`, `LevelProperties.cs`, `DamageDealer.cs`, `scene_level_pirate.unity`, 21 prefabs, controladores y 112 `.anim`), verificar si las balas de cañón destruyen a los perros marinos y corregir los hallazgos.
+- Archivos: `core/src/levels/pirate/{barrel,dogfish,hits,view}.rs`, `core/src/levels/pirate/tests/parts.rs`, `shared/{ffi_core.h,render_pirate.cpp,render_pirate_cast.h}`.
+- Decisiones: (1) `PirateShot` añade `angle: f32` (20 bytes) para que las balas de la pistola conserven fija su rotación de disparo en vuelo en vez de recalcularse con `v.bob` (error medido: hasta `6.22°` en `223119` y `4.08°` en `223312`). (2) Eliminado `barrel.armed`: el collider de `Level/Barrel` nace encendido desde `f0` en escena y Steam. (3) `DogFish` añade `flash: f32` y `PirateDog` añade `lit: u32` (20 bytes) dibujados con `art.washed(.7f)` (`mat_boss_screen_70` y `HitFlash` en `NormalHitBox`). (4) `PirateView` pasa a `1896` bytes (`static_assert` actualizado en `view.rs` y `ffi_core.h`). (5) `Cannonball` se dibuja en `b.y - 2.f` para compensar el offset `+2 px` ya incluido en `pirate_atlas.h`. (6) `sail()` alterna de forma determinista con `pirate_cast::dice` `3..5` vueltas normales (la primera `4`, `0..=target` → 5 ciclos) y `5..9` rápidas (6..10 ciclos). (7) `WhaleDeath`/`EasyDeath` usan `s.win_timer` en lugar de `clock`. (8) Cuatro pruebas nuevas en `tests/parts.rs`.
+- Descartado: las balas de cañón **no** destruyen a los perros marinos ni en Unity (`DamagesType.OnlyPlayer()`), ni en Steam (`223312` `f3300..3312`: la bala `-1671666` cruza al perro `-1671508` y sobrevive; la única muerte en `f1140` coincide con `+player_shoot_hit_cuphead`), ni en Rust. También se confirmó que `Ully` en Steam permanece en `m_Offset.x = 270.0` durante el láser (no `233.20`), que `level_pirate_squid_splash` no tiene `AudioClip` ni entrada en la escena, que el balanceo del barco sí se detiene en hitstop en Steam, que las 43 manchas de tinta (`SPLATS`) y el 100% de los sprites vistos en Steam (`28/28` objetos) coinciden y que `D:/CupheadProyecto/pirate` es un commit viejo (`7f310e1`).
+- Verificado: `cargo test --release -- pirate` 37/37 (incluidas las 4 pruebas nuevas y `golden::the_whole_fight_follows_steam`); `cargo test --release` completo 1320/1320 (con `golden_master`); `cl /Zs` sobre `shared/render_pirate.cpp` y `platforms/pc/phase_assets.cpp` sin errores.
+- Estado: integrado en commit propio de `main` (sin mezclar los demás cambios sin commit del árbol de trabajo ni los otros bloques de `shared/ffi_core.h` y `BITACORA_IA.md`).
+- Pendiente: Simple y Experto solo verificados contra C# (sin trazas de Steam); no se recompiló `cuphead_demake.exe` completo ni `EBOOT.PBP` de PSP ni se probó en ejecución.
 
 ## 2026-12-31 10:18 · Antigravity · Auditoría y correcciones de Rumor Honeybottoms (bee) contra Steam y Unity
 - Qué: corregidas las divergencias medidas de Rumor Honeybottoms en lógica, hitboxes, física de plataformas/maletín y capas de render (9 archivos de `bee`).

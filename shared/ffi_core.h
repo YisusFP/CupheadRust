@@ -2072,8 +2072,9 @@ struct PirateShot
     float y;
     uint32_t kind;
     uint32_t skin; // cual de los tres dibujos lleva
+    float angle;   // angulo fijo de la velocidad en grados (balas de la pistola)
 };
-static_assert(sizeof(PirateShot) == 16, "FFI PirateShot size mismatch");
+static_assert(sizeof(PirateShot) == 20, "FFI PirateShot size mismatch");
 
 struct PirateDog
 {
@@ -2081,8 +2082,9 @@ struct PirateDog
     float y;
     uint32_t stage;
     uint32_t t;
+    uint32_t lit; // `HitFlash` encendido en este cuadro
 };
-static_assert(sizeof(PirateDog) == 16, "FFI PirateDog size mismatch");
+static_assert(sizeof(PirateDog) == 20, "FFI PirateDog size mismatch");
 
 struct PirateFxView
 {
@@ -2140,7 +2142,7 @@ struct PirateView
     PirateShot blobs[PIRATE_N_BLOBS];
     PirateFxView fx[PIRATE_N_FX];
 };
-static_assert(sizeof(PirateView) == 1704, "FFI PirateView size mismatch");
+static_assert(sizeof(PirateView) == 1896, "FFI PirateView size mismatch");
 
 // --- Werner Werman (core/src/levels/mouse/view.rs) ---
 constexpr size_t MOUSE_MAX_SPRITES = 90;

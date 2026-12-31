@@ -23,8 +23,6 @@ pub(super) struct BarrelState {
     pub x: f32,
     pub y: f32,
     pub stage: u8,
-    /// El collider se enciende con la primera caida.
-    pub armed: bool,
     right: bool,
     tick: bool,
     /// Reloj de `move_cr` y de la caida.
@@ -58,7 +56,6 @@ impl BarrelState {
     pub fn step(&mut self, props: &super::defs::Barrel, player_x: f32, dt: f32) {
         if self.stage == BARREL_MOVE && player_x > self.x - RANGE && player_x < self.x + RANGE {
             self.to(BARREL_FALL);
-            self.armed = true;
         }
         self.t = self.t.saturating_add(1);
         match self.stage {

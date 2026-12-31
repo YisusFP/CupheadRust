@@ -79,12 +79,21 @@ struct Stage
         cloud(CloudA, -210.f, 200.f);
     }
 
-    // `PirateLevelBoatSail`: unas vueltas normales y otras rapidas.
+    // `PirateLevelBoatSail`: alterna 3..5 vueltas normales (la primera 4) y 5..9 rapidas (`0..=target`).
     void sail(float y) const
     {
-        const float t = std::fmod(clock, 3.6f);
-        if (t < 3.f) draw(pirate_bg::Sail, 602.f, y, t);
-        else draw(pirate_bg::SailFast, 602.f, y, t - 3.f);
+        constexpr float REG = .75f, FAST = 1.f / 12.f;
+        const float now = std::max(0.f, clock);
+        float at = 0;
+        for (uint32_t n = 0;; ++n)
+        {
+            const float reg = float(n ? 4 + pirate_cast::dice(n, 13) % 3 : 5) * REG;
+            if (now < at + reg) { draw(pirate_bg::Sail, 602.f, y, now - at); return; }
+            at += reg;
+            const float fast = float(6 + pirate_cast::dice(n, 17) % 5) * FAST;
+            if (now < at + fast) { draw(pirate_bg::SailFast, 602.f, y, now - at); return; }
+            at += fast;
+        }
     }
 };
 

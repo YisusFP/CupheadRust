@@ -235,3 +235,57 @@ fn shots_keep_flying_after_the_knockout_until_the_level_ends() {
     near_u(gone.unwrap(), paused + 147, 3, "OnLevelEnd");
     assert!(view(&s).fx.iter().any(|f| f.kind == u32::from(fx::FX_BUBBLE_DIE)));
 }
+
+/// Steam `223119`/`223312` y `scene_level_pirate.unity`: el collider del barril nace encendido desde f0.
+#[test]
+fn the_barrel_collider_is_active_before_the_first_drop() {
+    let mut s = start(DIFF_NORMAL, 4);
+    assert_eq!(game_ref(&s).barrel.stage, barrel::BARREL_MOVE);
+    assert!(circle_hits(&mut s, 153.0, 250.0, 10.0));
+    assert!(game_ref(&s).target == Target::Barrel);
+    assert!(hits_player(&mut s, 153.0, 250.0, 25.0, 52.5));
+}
+
+/// `Pirate_DogFish.prefab` tiene `HitFlash` en `NormalHitBox`; con dano no letal destella y luego se apaga.
+#[test]
+fn a_dog_flashes_when_hurt_without_dying() {
+    let mut s = start(DIFF_NORMAL, 4);
+    let mut d = DogFish::spawn(3.0, (700.0, 500.0));
+    d.damage(2.0);
+    assert_eq!(d.stage, dogfish::DOG_JUMP);
+    game(&mut s).dogs.add(d);
+    assert_eq!(view(&s).dogs[0].lit, 1);
+    for _ in 0..10 {
+        game(&mut s).step_dogs(DT);
+    }
+    assert_eq!(view(&s).dogs[0].lit, 0);
+}
+
+/// Steam `223119`/`223312`: las balas de la pistola conservan fija su rotacion de disparo aunque el barco se balancee.
+#[test]
+fn gun_bullets_keep_their_firing_angle_while_the_boat_bobs() {
+    let mut s = start(DIFF_NORMAL, 4);
+    let g = game(&mut s);
+    g.gunner.bullets.add(Proj { kind: 1, x: 200.0, y: 20.0, vx: -550.0, vy: 110.0, r: 15.0, ttl: 8.0, ..Proj::default() });
+    let a0 = view(&s).bullets[0].angle;
+    for _ in 0..30 {
+        play(&mut s);
+    }
+    let b = view(&s).bullets[0];
+    assert!(b.kind != 0 && (b.angle - a0).abs() < 1e-4, "{a0} != {}", b.angle);
+}
+
+/// `PirateLevelBoat.cs` (`DamagesType.OnlyPlayer`) y Steam `223312` f3300..3312: las balas de canon no danan perros.
+#[test]
+fn cannonballs_do_not_destroy_dogfish() {
+    let mut s = start(DIFF_NORMAL, 4);
+    let g = game(&mut s);
+    let mut d = DogFish::spawn(3.0, (700.0, 500.0));
+    (d.stage, d.x, d.y, d.t) = (dogfish::DOG_SLIDE, -500.0, -210.0, 60);
+    g.dogs.add(d);
+    g.gunner.balls.add(Proj { kind: 1, x: -500.0, y: -226.0, vx: -850.0, r: 42.0, ttl: 8.0, ..Proj::default() });
+    for _ in 0..10 {
+        play(&mut s);
+    }
+    assert_eq!(view(&s).dogs[0].stage, u32::from(dogfish::DOG_SLIDE));
+}

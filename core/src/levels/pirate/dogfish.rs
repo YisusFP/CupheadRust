@@ -44,6 +44,8 @@ pub(super) struct DogFish {
     pub x: f32,
     pub y: f32,
     pub hp: f32,
+    /// `HitFlash` propio (en `NormalHitBox`).
+    pub flash: f32,
     pub t: u16,
     slide_t: f32,
     /// `startSpeed` / `endSpeed` del estado en que nacio.
@@ -58,7 +60,7 @@ impl Slot for DogFish {
 
 impl DogFish {
     pub fn spawn(hp: f32, speed: (f32, f32)) -> Self {
-        DogFish { stage: DOG_JUMP, x: 0.0, y: Y, hp, t: 0, slide_t: 0.0, speed }
+        DogFish { stage: DOG_JUMP, x: 0.0, y: Y, hp, flash: 0.0, t: 0, slide_t: 0.0, speed }
     }
 
     /// Caja de contacto (centro y semiejes); el que flota muerto no tiene.
@@ -78,6 +80,7 @@ impl DogFish {
     }
 
     pub fn damage(&mut self, dmg: f32) {
+        self.flash = super::super::boss::flash_again(self.flash);
         self.hp -= dmg;
         if self.hp < 0.0 {
             self.die();
@@ -94,6 +97,7 @@ impl DogFish {
         if self.stage == DOG_NONE {
             return;
         }
+        self.flash = (self.flash - dt).max(0.0);
         self.t = self.t.saturating_add(1);
         if self.stage == DOG_JUMP && self.t as usize >= JUMP.len() {
             self.stage = DOG_SLIDE;

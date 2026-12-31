@@ -10,6 +10,8 @@ pub struct PirateShot {
     pub kind: u32,
     /// Cual de los tres dibujos lleva (balas de la pistola).
     pub skin: u32,
+    /// Angulo fijo de la velocidad en grados (balas de la pistola).
+    pub angle: f32,
 }
 
 #[repr(C)]
@@ -21,6 +23,8 @@ pub struct PirateDog {
     pub stage: u32,
     /// Cuadros en la etapa.
     pub t: u32,
+    /// `HitFlash` encendido en este cuadro.
+    pub lit: u32,
 }
 
 /// Un efecto suelto: `kind` 0 = libre, `FX_*`.
@@ -102,10 +106,15 @@ pub struct PirateView {
     pub fx: [PirateFxView; N_FX],
 }
 
-const _: () = assert!(core::mem::size_of::<PirateView>() == 1704);
+const _: () = assert!(core::mem::size_of::<PirateView>() == 1896);
 
 fn shot(p: &Proj) -> PirateShot {
-    PirateShot { x: p.x, y: p.y, kind: p.kind as u32, skin: p.tag as u32 }
+    let angle = if p.vx != 0.0 || p.vy != 0.0 {
+        crate::math::atan2f(p.vy, p.vx) * (180.0 / core::f32::consts::PI)
+    } else {
+        0.0
+    };
+    PirateShot { x: p.x, y: p.y, kind: p.kind as u32, skin: p.tag as u32, angle }
 }
 
 // `derive(Default)` no llega a arreglos de mas de 32.
@@ -170,7 +179,8 @@ impl PirateView {
             ..PirateView::default()
         };
         for (out, d) in v.dogs.iter_mut().zip(g.dogs.active()) {
-            *out = PirateDog { x: d.x, y: d.y, stage: d.stage as u32, t: d.t as u32 };
+            let lit = u32::from(super::super::boss::flash_lit(d.flash));
+            *out = PirateDog { x: d.x, y: d.y, stage: d.stage as u32, t: d.t as u32, lit };
         }
         for (out, p) in v.bullets.iter_mut().zip(g.gunner.bullets.active()) {
             *out = shot(p);
@@ -184,7 +194,7 @@ impl PirateView {
         if let Some(b) = props.boat.as_ref() {
             for (out, s) in v.shots.iter_mut().zip(g.boat.shots.active()) {
                 let (x, y) = s.pos(b.bullet_speed, b.bullet_spin);
-                *out = PirateShot { x, y, kind: u32::from(s.age), skin: 0 };
+                *out = PirateShot { x, y, kind: u32::from(s.age), skin: 0, angle: 0.0 };
             }
         }
         for (out, f) in v.fx.iter_mut().zip(g.fx.active()) {

@@ -28,7 +28,7 @@ impl PirateState {
         if self.shark.body_x().is_some_and(|sx| hit((sx, shark::Y, shark::HALF.0, shark::HALF.1))) {
             return Some(Target::Shark);
         }
-        if self.barrel.armed && hit((self.barrel.x, self.barrel.y, barrel::HALF.0, barrel::HALF.1)) {
+        if hit((self.barrel.x, self.barrel.y, barrel::HALF.0, barrel::HALF.1)) {
             return Some(Target::Barrel);
         }
         self.boss_box().is_some_and(hit).then_some(Target::Boss)
@@ -136,7 +136,7 @@ impl PirateState {
             }
         }
         self.gunner.balls.active().iter().any(shot)
-            || (self.barrel.armed && rect((self.barrel.x, self.barrel.y, barrel::HALF.0, barrel::HALF.1)))
+            || rect((self.barrel.x, self.barrel.y, barrel::HALF.0, barrel::HALF.1))
             || self.shark.body_x().is_some_and(|x| rect((x, shark::Y, shark::HALF.0, shark::HALF.1)))
             || self.dogs.active().iter().any(|d| d.body().is_some_and(rect))
             // `PirateLevelBoatBeam`: agachado no dana

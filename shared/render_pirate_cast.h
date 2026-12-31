@@ -14,7 +14,6 @@ enum Shark { SH_NONE, SH_FIN, SH_ATTACK, SH_EXIT };
 enum Squid { SQ_NONE, SQ_ENTER, SQ_ATTACK, SQ_EXIT, SQ_DIE };
 // `LaunchPirate` (cuadro de `fly_t`) y lo que tardan las piezas del barco en salir de cuadro.
 constexpr uint32_t LAUNCH_AT = 8;
-constexpr float GUN_X = 253.9f, GUN_Y = 22.92f;
 
 inline float secs(float frames) { return frames / 60.f; }
 
@@ -123,7 +122,7 @@ struct Cast
         if (v.ko)
         {
             if (tongue) uvula(hurt);
-            draw(v.fly_t ? WhaleDeath : EasyDeath, x, y, clock, hurt);
+            draw(v.fly_t ? WhaleDeath : EasyDeath, x, y, s.win_timer, hurt);
             return;
         }
         if (v.boat_stage == B_WINCE)
@@ -267,12 +266,14 @@ struct Cast
     void dogs() const
     {
         using namespace pirate_art;
+        const isle2::Art dog = art.washed(.7f); // `mat_boss_screen_70`
         for (const PirateDog &d : v.dogs)
         {
             const float t = secs(float(d.t));
-            if (d.stage == 1) draw(DogJump, d.x, d.y, t);
-            else if (d.stage == 2) draw(DogSlide, d.x, d.y, t);
-            else if (d.stage == 3) draw(DogDead, d.x, d.y, t);
+            const bool flash = d.lit != 0;
+            if (d.stage == 1) dog.at(DogJump, d.x, d.y, clip_scale[DogJump], std::max(0.f, t), flash);
+            else if (d.stage == 2) dog.at(DogSlide, d.x, d.y, clip_scale[DogSlide], std::max(0.f, t), flash);
+            else if (d.stage == 3) dog.at(DogDead, d.x, d.y, clip_scale[DogDead], std::max(0.f, t), flash);
         }
     }
 
@@ -284,13 +285,12 @@ struct Cast
         {
             const PirateShot &b = v.bullets[i];
             if (!b.kind) continue;
-            // el sprite mira a la izquierda (escala -1, -1 sobre el angulo de `Gun_Root`)
-            const float aim = std::atan2(b.y - GUN_Y - v.bob, b.x - GUN_X) * 57.29578f;
+            // el sprite mira a la izquierda (escala -1, -1 sobre el angulo de disparo fijo)
             const int pea[] = {PeaA, PeaB, PeaC}, pink[] = {PinkA, PinkB, PinkC};
-            draw((b.kind == 2 ? pink : pea)[b.skin % 3], b.x, b.y, clock, false, -(aim + 180.f));
+            draw((b.kind == 2 ? pink : pea)[b.skin % 3], b.x, b.y, clock, false, -(b.angle + 180.f));
         }
         for (const PirateShot &b : v.balls)
-            if (b.kind) loop(Cannonball, b.x, b.y);
+            if (b.kind) loop(Cannonball, b.x, b.y - 2.f);
         for (size_t i = 0; i < PIRATE_N_BLOBS; ++i)
             if (v.blobs[i].kind) loop(Blob, v.blobs[i].x, v.blobs[i].y, 0, i * .13f);
         for (const PirateShot &b : v.shots)
